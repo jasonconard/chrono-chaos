@@ -166,7 +166,7 @@ export class Shooting {
       const angle = body.yaw - Math.atan2(-x, -z);
       this.hurt = { id: ++this.count, angle };
       this.sounds.play(dead ? "die" : "hurt");
-      this.sounds.cry(me.id, me.cast, dead, 0.7);
+      this.sounds.cry(me.id, me.cast, { dead, mine: true }, 0.8);
       this.haptics.play(dead ? "die" : "hurt");
       if (dead) {
         this.notice = { id: this.count, text: `Coup fatal de ${by.name}` };
@@ -175,7 +175,8 @@ export class Shooting {
     }
     this.from(who, dead ? `fall-${zone}` : `gag-${zone}`);
     const { volume, pan } = this.heard(who);
-    this.sounds.cry(who.id, who.cast, dead, volume, pan);
+    const mine = by === me;
+    this.sounds.cry(who.id, who.cast, { dead, mine }, volume, pan);
     if (by === me) {
       this.mark = { id: ++this.count, bull: zone === "head", down: dead };
       this.sounds.play(dead ? "point" : "tick");

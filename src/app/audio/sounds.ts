@@ -1,5 +1,6 @@
 import type { CastId } from "../sim/fighter";
 import type { Zone } from "../sim/zones";
+import { CryPace } from "./cry-pace";
 import { CRIES, Clip, EFFECTS } from "./bank";
 
 /** Un numéro au hasard sous `count`, différent du dernier */
@@ -61,6 +62,7 @@ export class Sounds {
   private bank: AudioBuffer | null = null;
   /** Le dernier cri de chacun, par numéro de combattant */
   private readonly shouts = new Map<number, Shout>();
+  private readonly pace = new CryPace();
   private quiet = false;
   /** Sortie du son en cours de fabrication */
   private bus: AudioNode = this.out;
@@ -111,16 +113,31 @@ export class Sounds {
     }
   }
 
-  /** Un cri au hasard de cette voix ; il coupe le précédent de la même personne */
-  cry(who: number, cast: CastId, dead: boolean, volume = 1, pan = 0): void {
-    if (!this.route(volume, pan)) {
+  /**
+   * Un cri au hasard de cette voix, s'il est temps d'en entendre un ; il coupe le
+   * précédent de la même personne. `mine` : le joueur tire ou est touché.
+   */
+  cry(
+    who: number,
+    cast: CastId,
+    { dead, mine }: { dead: boolean; mine: boolean },
+    volume = 1,
+    pan = 0,
+  ): void {
+    const { currentTime } = this.context;
+    if (
+      !this.route(volume, pan) ||
+      !this.pace.allows(currentTime, who, { dead, mine })
+    ) {
       return;
     }
     const clips = CRIES[cast][dead ? "fall" : "hit"];
     const last = this.shouts.get(who);
     last?.source?.stop();
     const index = other(clips.length, last?.index ?? -1, Math.random);
-    const source = this.clip(clips[index]!, 0.7);
+    const [at, length] = clips[index]!;
+    const short: Clip = [at, Math.min(length, dead ? 1.1 : 0.55)];
+    const source = this.clip(short, dead ? 0.42 : 0.32);
     this.shouts.set(who, { index, source });
   }
 
@@ -151,9 +168,14 @@ export class Sounds {
     const gain = context.createGain();
     source.buffer = bank;
     source.playbackRate.value = rate;
-    gain.gain.value = volume;
+    const start = context.currentTime + delay;
+    const end = start + length / rate;
+    gain.gain.setValueAtTime(volume, start);
+    // (un son raccourci s'éteint au lieu d'être tranché)
+    gain.gain.setValueAtTime(volume, end - Math.min(0.12, length / 3));
+    gain.gain.linearRampToValueAtTime(0, end);
     source.connect(gain).connect(this.bus);
-    source.start(context.currentTime + delay, at, length);
+    source.start(start, at, length);
     return source;
   }
 
