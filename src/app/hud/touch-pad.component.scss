@@ -64,6 +64,13 @@ button {
   height: 70px;
 }
 
+.crouch {
+  right: calc(var(--safe-x) + 125px);
+  bottom: calc(var(--safe-y) + 87px);
+  width: 70px;
+  height: 70px;
+}
+
 .reload {
   right: calc(var(--safe-x) + 34px);
   bottom: calc(var(--safe-y) + 134px);

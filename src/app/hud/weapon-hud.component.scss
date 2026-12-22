@@ -56,6 +56,17 @@ small {
   color: var(--gold);
 }
 
+.cover {
+  font-weight: 700;
+  color: var(--gold);
+
+  small {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--cream);
+  }
+}
+
 .health {
   width: 150px;
   height: 14px;

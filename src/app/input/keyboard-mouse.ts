@@ -10,6 +10,7 @@ const KEYS = {
   left: ["KeyA", "ArrowLeft"],
   right: ["KeyD", "ArrowRight"],
   jump: ["Space"],
+  crouch: ["KeyC", "ShiftLeft"],
   reload: ["KeyR"],
   pause: ["Escape", "KeyP"],
 } as const;
@@ -85,6 +86,7 @@ export class KeyboardMouseSource implements Source {
     out.yaw += this.yaw;
     out.pitch += this.pitch;
     out.fire ||= this.button || this.shot;
+    out.crouch ||= down(KEYS.crouch) === 1 || hit(KEYS.crouch);
     out.jump ||= hit(KEYS.jump);
     out.reload ||= hit(KEYS.reload);
     out.pause ||= hit(KEYS.pause);

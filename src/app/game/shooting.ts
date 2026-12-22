@@ -7,6 +7,7 @@ import { TargetsView } from "../render/targets-view";
 import type { Carrier } from "../render/weapon-motion";
 import { WeaponView } from "../render/weapon-view";
 import type { Fighter } from "../sim/fighter";
+import type { Mode } from "../sim/stance";
 import type { World, WorldEvent } from "../sim/world";
 import type { HitMark, Hurt, Notice } from "./hud-state";
 import { Troupe } from "./troupe";
@@ -28,6 +29,7 @@ export class Shooting {
   private readonly spot = new Vector3();
   private eject = 0;
   private grounded = true;
+  private stance: Mode = "stand";
 
   private constructor(
     private readonly stage: Stage,
@@ -76,6 +78,13 @@ export class Shooting {
       this.effects.casings(this.spot);
     }
     this.effects.update(dt);
+    const { mode } = this.world.me.body.stance;
+    if (mode !== this.stance) {
+      this.stance = mode;
+      if (mode === "slide" || mode === "cover") {
+        this.sounds.play(mode);
+      }
+    }
     if (by.grounded !== this.grounded) {
       this.grounded = by.grounded;
       this.sounds.play(by.grounded ? "land" : "jump");

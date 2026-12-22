@@ -1,4 +1,5 @@
 import type { Device } from "../input/actions";
+import type { Mode } from "../sim/stance";
 import type { Rank } from "./standings";
 
 /** Le dernier tir au but. Un nouvel objet à chaque fois. */
@@ -28,6 +29,7 @@ export interface HudState {
   readonly locked: boolean;
   readonly firing: boolean;
   readonly alive: boolean;
+  readonly stance: Mode;
   /** 0 à 100 */
   readonly health: number;
   readonly ammo: number;

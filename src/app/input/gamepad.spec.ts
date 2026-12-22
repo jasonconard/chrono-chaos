@@ -56,6 +56,11 @@ describe("GamepadSource", () => {
     return { out, active };
   };
 
+  it("s'accroupit tant que B est tenu", () => {
+    expect(read(pad([], [1]), pad([], [1])).out.crouch).toBe(true);
+    expect(read(pad([], [1]), pad()).out.crouch).toBe(false);
+  });
+
   it("avance quand le stick gauche est poussé vers le haut", () => {
     expect(read(pad([0, -1, 0, 0])).out.moveY).toBeCloseTo(1, 6);
   });

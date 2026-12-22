@@ -10,7 +10,7 @@ import {
 } from "./fighter";
 import type { Level } from "./level";
 import { Nav } from "./nav";
-import { MOVE, MoveInput, Player, eyeHeight, stepPlayer } from "./player";
+import { MOVE, MoveInput, Player, eyeOf, stepPlayer } from "./player";
 import { Hit, castRay } from "./ray";
 import { Rng, createRng } from "./rng";
 import type { Room, Spot } from "./room";
@@ -213,14 +213,12 @@ function shoot(world: World, by: Fighter, emit: Emit): void {
   const { room, targets, fighters } = world;
   const { body } = by;
   const { yaw, pitch } = body;
-  const ray = {
-    x: body.x,
-    y: eyeHeight(body),
-    z: body.z,
+  const ray = eyeOf(body, {
+    ...{ x: 0, y: 0, z: 0 },
     dx: -Math.sin(yaw) * Math.cos(pitch),
     dy: Math.sin(pitch),
     dz: -Math.cos(yaw) * Math.cos(pitch),
-  };
+  });
   const { range, damage } = by.weapon.def;
   const solid = castRay(ray, room.blocks, targets, range);
   let hit: ShotHit | null = solid && { ...solid, fighter: null, zone: null };

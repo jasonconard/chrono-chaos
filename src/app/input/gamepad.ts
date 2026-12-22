@@ -85,6 +85,7 @@ export class GamepadSource implements Source {
     out.yaw -= lx * LOOK.yaw * dt;
     out.pitch -= ly * LOOK.pitch * dt;
     out.fire ||= fire;
+    out.crouch ||= pad.buttons[PAD.b]?.pressed === true;
     out.jump ||= pressed(PAD.a);
     out.reload ||= pressed(PAD.x);
     out.pause ||= pressed(PAD.start);

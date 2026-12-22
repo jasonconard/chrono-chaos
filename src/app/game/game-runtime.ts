@@ -248,7 +248,9 @@ export class GameRuntime {
     const { body: player } = this.world.me;
     this.carrier.yaw = yaw - this.lastYaw;
     this.carrier.pitch = pitch - this.lastPitch;
-    this.carrier.speed = Math.hypot(player.vx, player.vz);
+    // (l'arme ne se balance pas pendant une glissade)
+    const sliding = player.stance.mode === "slide";
+    this.carrier.speed = sliding ? 0 : Math.hypot(player.vx, player.vz);
     this.carrier.grounded = player.grounded;
     this.lastYaw = yaw;
     this.lastPitch = pitch;
@@ -286,6 +288,7 @@ export class GameRuntime {
       locked: this.mouse.locked,
       firing: this.firing,
       alive: me.alive,
+      stance: me.body.stance.mode,
       health: Math.ceil(me.health),
       ammo: me.weapon.ammo,
       magazine: me.weapon.def.magazine,

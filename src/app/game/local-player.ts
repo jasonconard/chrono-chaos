@@ -1,5 +1,5 @@
 import type { Actions } from "../input/actions";
-import { clampPitch, eyeHeight } from "../sim/player";
+import { clampPitch, eyeOf } from "../sim/player";
 import { PlayerInput, World, WorldEvent, stepWorld } from "../sim/world";
 
 export interface View {
@@ -19,6 +19,10 @@ export class LocalPlayer {
   private readonly before = { x: 0, y: 0, z: 0 };
   private readonly out: View = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
   private readonly input: PlayerInput;
+  private readonly eye = { x: 0, y: 0, z: 0 };
+  /** Bouton « s'accroupir » : tenu, et appuyé depuis le dernier pas */
+  private crouch = false;
+  private crouched = false;
 
   constructor(
     private readonly world: World,
@@ -36,7 +40,8 @@ export class LocalPlayer {
     const { input } = this;
     // (à terre, le regard ne bouge plus)
     if (!this.world.me.alive) {
-      input.fire = input.jump = input.reload = false;
+      input.fire = input.jump = input.reload = input.crouch = false;
+      this.crouch = this.crouched = false;
       return;
     }
     input.moveX = actions.moveX;
@@ -44,6 +49,9 @@ export class LocalPlayer {
     input.yaw += actions.yaw * slow;
     input.pitch = clampPitch(input.pitch + actions.pitch * slow);
     // (retenus jusqu'au prochain pas de simulation)
+    this.crouch = actions.crouch;
+    this.crouched ||= actions.crouch;
+    input.crouch = this.crouched;
     input.jump ||= actions.jump;
     input.fire ||= actions.fire;
     input.reload ||= actions.reload;
@@ -60,15 +68,18 @@ export class LocalPlayer {
       this.wake();
     }
     input.jump = input.fire = input.reload = false;
+    this.crouched = false;
+    input.crouch = this.crouch;
   }
 
   /** L'œil, à la fraction `alpha` du pas en cours. L'objet rendu est réutilisé. */
   view(alpha: number): Readonly<View> {
     const { before, out, input } = this;
-    const body = this.world.me.body;
-    out.x = before.x + (body.x - before.x) * alpha;
-    out.y = before.y + (eyeHeight(body) - before.y) * alpha;
-    out.z = before.z + (body.z - before.z) * alpha;
+    const { body } = this.world.me;
+    const eye = eyeOf(body, this.eye);
+    out.x = before.x + (eye.x - before.x) * alpha;
+    out.y = before.y + (eye.y - before.y) * alpha;
+    out.z = before.z + (eye.z - before.z) * alpha;
     out.yaw = input.yaw;
     out.pitch = input.pitch;
     out.roll = 0;
@@ -77,7 +88,7 @@ export class LocalPlayer {
       // On tombe sur le côté, avec un petit rebond
       const t = Math.min(1, since / 0.55);
       const k = t * t - 0.12 * Math.sin(Math.min(1, since / 0.8) * Math.PI) * t;
-      out.y -= 1.3 * k;
+      out.y += (body.y + 0.3 - out.y) * k;
       out.roll = 1.25 * k;
       out.pitch *= 1 - k;
     }
@@ -92,9 +103,6 @@ export class LocalPlayer {
   }
 
   private remember(): void {
-    const { body: player } = this.world.me;
-    this.before.x = player.x;
-    this.before.y = eyeHeight(player);
-    this.before.z = player.z;
+    eyeOf(this.world.me.body, this.before);
   }
 }

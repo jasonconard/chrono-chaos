@@ -10,6 +10,8 @@ type Simple =
   | "down"
   | "jump"
   | "land"
+  | "slide"
+  | "cover"
   | "tick"
   | "point"
   | "hurt"
@@ -179,6 +181,19 @@ export class Sounds {
   private land(): void {
     this.noise({ length: 0.13, frequency: 260, volume: 0.6 });
     this.tone(95, 45, 0.1, 0.3);
+  }
+
+  private slide(): void {
+    this.noise({
+      ...{ length: 0.7, frequency: 900, volume: 0.5 },
+      ...{ type: "bandpass", q: 0.8 },
+    });
+  }
+
+  /** Le dos contre l'obstacle */
+  private cover(): void {
+    this.noise({ length: 0.1, frequency: 380, volume: 0.6 });
+    this.tone(120, 70, 0.08, 0.3);
   }
 
   /** Confirme un tir sur un adversaire */

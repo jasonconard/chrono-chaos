@@ -39,6 +39,9 @@ import type { HudState } from "../game/hud-state";
     }
     @if (hud().alive) {
       <div class="bottom">
+        @if (hud().stance === "cover") {
+          <p class="cover">À couvert <small>tenir : se cacher</small></p>
+        }
         @if (hud().goal) {
           <div
             class="health"

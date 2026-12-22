@@ -14,6 +14,7 @@ import type { StickView } from "../input/touch";
     <button type="button" class="pause" data-touch="pause" aria-label="Pause">
       <i></i>
     </button>
+    <button type="button" class="crouch" data-touch="crouch">Baissé</button>
     <button type="button" class="jump" data-touch="jump">Saut</button>
     <button type="button" class="reload" data-touch="reload">Recharger</button>
     <button type="button" class="fire" data-touch="fire">Tir</button>

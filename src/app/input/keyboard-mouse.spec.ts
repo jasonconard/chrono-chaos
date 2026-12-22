@@ -34,6 +34,13 @@ describe("KeyboardMouseSource", () => {
     surface.remove();
   });
 
+  it("s'accroupit tant que C ou Maj est tenu", () => {
+    key("keydown", "KeyC");
+    expect([read().crouch, read().crouch]).toEqual([true, true]);
+    key("keyup", "KeyC");
+    expect(read().crouch).toBe(false);
+  });
+
   it("avance avec la touche physique W (Z en AZERTY) et la flèche", () => {
     key("keydown", "KeyW");
     expect(read().moveY).toBe(1);

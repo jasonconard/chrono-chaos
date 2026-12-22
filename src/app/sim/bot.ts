@@ -1,3 +1,4 @@
+import { BODY } from "./collide";
 import type { Fighter } from "./fighter";
 import { LEVELS, Level } from "./level";
 import type { Nav } from "./nav";
@@ -153,9 +154,11 @@ function sees(
   blocks: readonly Block[],
 ): boolean {
   const { body } = bot;
-  const x = other.body.x - body.x;
-  const y = other.body.y + 1.4 - eyeHeight(body);
-  const z = other.body.z - body.z;
+  // (un joueur caché derrière une caisse ne se voit pas)
+  const { stance } = other.body;
+  const x = other.body.x + stance.leanX - body.x;
+  const y = eyeHeight(other.body) - 0.15 - eyeHeight(body);
+  const z = other.body.z + stance.leanZ - body.z;
   const off = Math.abs(wrap(Math.atan2(-x, -z) - body.yaw));
   const alert = gap < BOT.hearing || bot.hurtAge < 1;
   if (off > BOT.view && !alert) {
@@ -184,14 +187,16 @@ function fight(
   const { body } = bot;
   brain.seen += dt;
   brain.react -= dt;
-  const x = enemy.body.x - body.x;
-  const z = enemy.body.z - body.z;
+  const { drop: low, leanX, leanZ } = enemy.body.stance;
+  const high = brain.aimAt / BODY.eye;
+  const x = enemy.body.x + leanX * high - body.x;
+  const z = enemy.body.z + leanZ * high - body.z;
   const gap = Math.hypot(x, z);
   const skill = LEVELS[around.level];
   const [wild, calm] = skill.error;
   const error = calm + (wild - calm) * Math.max(0, 1 - brain.seen / BOT.settle);
   const goalYaw = Math.atan2(-x, -z) + Math.sin(wobble * 2.3) * error;
-  const drop = enemy.body.y + brain.aimAt - eyeHeight(body);
+  const drop = enemy.body.y + brain.aimAt - low * high - eyeHeight(body);
   const goalPitch =
     Math.atan2(drop, gap) + Math.sin(wobble * 3.1 + 2) * error * 0.6;
   const left = turnTo(body.yaw, goalYaw, dt, out);

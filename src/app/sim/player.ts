@@ -1,5 +1,6 @@
 import { BODY, Body, moveBody } from "./collide";
 import type { Block, Spot } from "./room";
+import { STANCE, Stance, createStance, standUp, stepStance } from "./stance";
 
 /** Un déplacement demandé : clavier, doigt, manette, réseau ou bot */
 export interface MoveInput {
@@ -10,6 +11,8 @@ export interface MoveInput {
   yaw: number;
   pitch: number;
   jump: boolean;
+  /** Tenu. Absent : jamais accroupi (les bots) */
+  crouch?: boolean;
 }
 
 export interface Player extends Body {
@@ -20,6 +23,7 @@ export interface Player extends Body {
   /** Temps depuis le sol, et depuis la dernière demande de saut (s) */
   airTime: number;
   jumpAge: number;
+  readonly stance: Stance;
 }
 
 export const MOVE = {
@@ -38,12 +42,25 @@ export const MOVE = {
 export const createPlayer = ({ x, y, z, yaw }: Spot): Player => ({
   ...{ x, y, z, yaw, vx: 0, vy: 0, vz: 0, pitch: 0 },
   ...{ grounded: true, eyeLag: 0, airTime: 0, jumpAge: Infinity },
+  stance: createStance(),
 });
 
 export const clampPitch = (pitch: number): number =>
   Math.min(MOVE.maxPitch, Math.max(-MOVE.maxPitch, pitch));
 
-export const eyeHeight = (p: Player): number => p.y + BODY.eye - p.eyeLag;
+export const eyeHeight = (p: Player): number =>
+  p.y + BODY.eye - p.eyeLag - p.stance.drop;
+
+/** Les yeux, d'où partent aussi les tirs. Écrits dans `out`. */
+export function eyeOf<T extends { x: number; y: number; z: number }>(
+  p: Player,
+  out: T,
+): T {
+  out.x = p.x + p.stance.leanX;
+  out.y = eyeHeight(p);
+  out.z = p.z + p.stance.leanZ;
+  return out;
+}
 
 export function stepPlayer(
   p: Player,
@@ -53,6 +70,7 @@ export function stepPlayer(
 ): void {
   p.yaw = input.yaw;
   p.pitch = clampPitch(input.pitch);
+  stepStance(p, input, blocks, dt);
   steer(p, input, dt);
 
   p.jumpAge = input.jump ? 0 : p.jumpAge + dt;
@@ -61,6 +79,7 @@ export function stepPlayer(
     p.vy = MOVE.jump;
     p.grounded = false;
     p.jumpAge = p.airTime = Infinity;
+    standUp(p.stance);
   }
   if (!p.grounded) {
     p.vy -= MOVE.gravity * dt;
@@ -76,8 +95,22 @@ export function stepPlayer(
 
 /** Rapproche la vitesse de celle demandée, moins vite en l'air */
 function steer(p: Player, input: MoveInput, dt: number): void {
+  const { mode, cover } = p.stance;
+  if (mode === "slide") {
+    return;
+  }
+  if (cover) {
+    // Rejoint sa place contre l'obstacle
+    const x = cover.x - p.x;
+    const z = cover.z - p.z;
+    const pace = Math.min(12, 4 / Math.max(1e-6, Math.hypot(x, z)));
+    p.vx = x * pace;
+    p.vz = z * pace;
+    return;
+  }
   const { moveX, moveY, yaw } = input;
-  const scale = MOVE.speed / Math.max(1, Math.hypot(moveX, moveY));
+  const speed = mode === "crouch" ? STANCE.crouchSpeed : MOVE.speed;
+  const scale = speed / Math.max(1, Math.hypot(moveX, moveY));
   const sin = Math.sin(yaw);
   const cos = Math.cos(yaw);
   const dx = (moveX * cos - moveY * sin) * scale - p.vx;

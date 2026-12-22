@@ -57,6 +57,22 @@ describe("LocalPlayer", () => {
     expect(view.x).toBeCloseTo(world.me.body.x, 6);
   });
 
+  it("garde le bouton accroupi tenu, même avec deux pas par image", () => {
+    const world = createWorld(ROOM);
+    const player = new LocalPlayer(world, () => undefined);
+    player.look({ ...emptyActions(), crouch: true });
+    player.tick(STEP);
+    player.tick(STEP);
+    expect(world.me.body.stance.held).toBeCloseTo(STEP * 2, 6);
+    // Un appui plus court qu'un pas compte quand même
+    player.look(emptyActions());
+    player.tick(STEP);
+    player.look({ ...emptyActions(), crouch: true });
+    player.look(emptyActions());
+    player.tick(STEP);
+    expect(world.me.body.stance.held).toBeCloseTo(STEP, 6);
+  });
+
   it("ralentit le regard, sauf à la souris", () => {
     const { player } = setup();
     player.look({ ...emptyActions(), yaw: 0.4 }, 0.5);

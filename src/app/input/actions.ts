@@ -10,6 +10,7 @@ export interface Actions {
   pitch: number;
   /** Tenu */
   fire: boolean;
+  crouch: boolean;
   /** Vrai une seule fois par appui */
   jump: boolean;
   reload: boolean;
@@ -18,7 +19,7 @@ export interface Actions {
 
 export const emptyActions = (): Actions => ({
   ...{ moveX: 0, moveY: 0, yaw: 0, pitch: 0 },
-  ...{ fire: false, jump: false, reload: false, pause: false },
+  ...{ fire: false, crouch: false, jump: false, reload: false, pause: false },
 });
 
 export interface Source {
