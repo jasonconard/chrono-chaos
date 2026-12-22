@@ -239,8 +239,10 @@ describe("bots", () => {
   });
 
   it("mettent du temps à abattre un joueur immobile", () => {
+    // (assez de parties pour que le hasard se compense)
+    const games = 20;
     let total = 0;
-    for (let seed = 1; seed <= 5; seed++) {
+    for (let seed = 1; seed <= games; seed++) {
       const { world, go } = setup(seed);
       let t = 0;
       while (world.me.deaths === 0 && t < 60) {
@@ -249,7 +251,7 @@ describe("bots", () => {
       }
       total += t;
     }
-    expect(total / 5).toBeGreaterThan(5);
-    expect(total / 5).toBeLessThan(45);
+    expect(total / games).toBeGreaterThan(5);
+    expect(total / games).toBeLessThan(45);
   });
 });
