@@ -148,3 +148,7 @@ node tools/make-bank.mjs                            # réunit les sons gardés p
 Avant toute mise en ligne, vérifier les conditions de l'offre ElevenLabs utilisée (usage commercial, mention de la marque).
 
 Les gros fichiers de `design/roster/web/` (page de démonstration) ne sont pas versionnés : `build.py`, `anims.py` et `weapons.py` les refont.
+
+## Jeu en ligne (en cours)
+
+`tools/worker/worker.js` est le code du Worker Cloudflare `mobile-arcade-fps`. Il donne au jeu des identifiants TURN valables une heure. La clé TURN reste dans ses réglages (`TURN_KEY_ID` et `TURN_KEY_API_TOKEN`, de type Secret), jamais dans le jeu ni dans Git. Seules les pages du jeu et les adresses locales reçoivent une réponse.
