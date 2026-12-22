@@ -9,12 +9,8 @@ import { partsOf } from "./sound-parts.mjs";
 const dir = fileURLToPath(new URL("../design/sounds/", import.meta.url));
 
 const CARDS = [
-  [
-    "bonk-1",
-    "Coup sur la tête 1",
-    "Maillet sur une noix de coco (dans le jeu pour l'instant)",
-  ],
-  ["bonk-2", "Coup sur la tête 2", "Poêle à frire"],
+  ["bonk-1", "Coup sur la tête 1", "Maillet sur une noix de coco"],
+  ["bonk-2", "Coup sur la tête 2", "Poêle à frire (dans le jeu)"],
   ["bonk-3", "Coup sur la tête 3", "Bois creux et petit ressort"],
   ["cries-cowboy", "Le Cow-boy", "Voix éraillée (Callum)"],
   ["cries-rosa", "Rosa", "Voix claire et joueuse (Jessica)"],
