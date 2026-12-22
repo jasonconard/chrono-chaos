@@ -1,0 +1,10 @@
+/dist
+/tmp
+/out-tsc
+/node_modules
+/.angular
+/coverage
+/design
+/src/assets
+/.idea
+package-lock.json

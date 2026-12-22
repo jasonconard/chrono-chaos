@@ -1,0 +1,60 @@
+---
+name: fps-regles
+description: Règles du projet mobile-arcade-fps (architecture, contrôles, art, performance, définition de « terminé »). À lire avant d'écrire ou de modifier du code, un modèle, une texture ou un écran de ce jeu.
+---
+
+# Règles du FPS arcade
+
+Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers, noms et contenus originaux.
+
+## Décisions prises
+
+- Vue à la première personne. Les personnages complets servent aux adversaires, aux bots et aux menus.
+- WebGPU (`three/webgpu`), avec le WebGL 2 intégré à three en secours. Pas de shader GLSL : TSL seulement.
+- Hébergement : GitHub Pages. Adresses en `#/…`.
+- Appareil de référence : RedMagic 11 Pro. L'iPad ancien doit marcher, sans objectif de 60 FPS.
+
+## Architecture
+
+- `src/app/sim/` : règles, collisions, armes, bots. TypeScript pur : ni Angular, ni Three.js, ni DOM, ni `Math.random`, ni `Date.now` (ESLint le vérifie). Tout y est testé.
+- `src/app/render/` : Three.js. Lit l'état simulé, ne le modifie jamais.
+- `src/app/game/` : relie simulation, rendu et entrées. Une seule boucle.
+- `src/app/hud/`, `src/app/pages/`, `src/app/shared/` : Angular, sans zone.js, `OnPush`, signals.
+- `src/app/input/` (jalon 1), `src/app/net/` et `worker/` (jalon 4).
+- Simulation à pas fixe de 60 Hz (`FixedLoop`), rendu interpolé. Le HUD ne reçoit que des valeurs qui changent, jamais un signal écrit à chaque image.
+- La simulation accepte des entrées locales, distantes ou de bot, sans savoir d'où elles viennent.
+- Projectiles et effets réutilisés (pooling), aucune allocation par image dans la boucle. Toute ressource Three.js est libérée (`disposeTree`).
+- Three.js ne se charge qu'à l'ouverture du jeu : ne jamais l'importer depuis le menu.
+- Petits fichiers, une responsabilité chacun. Pas de nouvelle dépendance sans l'expliquer d'abord.
+
+## Contrôles
+
+- Le jeu lit des actions (`move`, `look`, `fire`, `reload`, `jump`, `switchWeapon`, `pause`), jamais un périphérique.
+- Toute nouvelle action marche au clavier/souris (`event.code`), au tactile et à la manette, menus compris.
+- Zones sûres de l'écran respectées (`--safe-x`, `--safe-y`), cibles tactiles d'au moins 48 px.
+
+## Art
+
+- 1 unité = 1 mètre. Low-poly, `NearestFilter` de près, textures de décor de 64 ou 128 px à 32 texels par mètre.
+- Modèles en `.glb`. Sources `.blend` et `.pen` versionnées dans `design/`, avec les scripts qui les construisent.
+- Ne jamais écraser un `.blend` que l'utilisateur peut avoir ouvert.
+- PixelLab : demander avant toute série de générations (crédits).
+
+## Budgets provisoires (à revoir après mesure sur le téléphone)
+
+| | Téléphone | Ordinateur |
+| --- | --- | --- |
+| Images par seconde | 60 visées, 30 au minimum | 60 au minimum |
+| Draw calls | 100 | 200 |
+| Triangles | 100 000 | 250 000 |
+| Netteté (pixel ratio) | 1,5 | 2 |
+
+- Un personnage : 5 000 triangles, 1 texture. Une seule lumière avec ombre.
+- Téléchargement : 100 Ko pour le menu, 15 Mo pour tout le jeu.
+
+## Terminé, ça veut dire
+
+- `npm run lint`, `npm run test:once` et `npm run build` passent. Ces vérifications et les optimisations utiles au jeu ne sautent jamais par souci de simplicité.
+- Essayé avec les contrôles concernés. Dire clairement ce qui reste à vérifier sur un vrai appareil.
+- Budgets respectés (panneau de debug), `README.md` à jour, commit clair.
+- Rien n'est envoyé sur GitHub ni mis en ligne sans l'accord de l'utilisateur.

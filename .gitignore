@@ -1,0 +1,22 @@
+/dist
+/tmp
+/out-tsc
+/coverage
+/.angular/cache
+/node_modules
+/.idea
+.vscode/*
+.DS_Store
+npm-debug.log
+
+# Secrets locaux (clé TURN, jetons)
+.env
+.env.*
+.dev.vars
+
+# Blender : sauvegardes, et ce que les scripts de design/ savent refaire
+*.blend1
+__pycache__/
+/design/**/renders/
+/design/roster/web/*.js
+!/design/roster/web/roster.js

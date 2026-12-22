@@ -1,0 +1,33 @@
+:host {
+  display: block;
+  position: fixed;
+  inset: 0;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.corner {
+  position: absolute;
+  top: var(--safe-y);
+  left: var(--safe-x);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.notice {
+  position: absolute;
+  inset: auto 0 18%;
+  max-width: 36ch;
+  margin: auto;
+  padding: 14px 18px;
+  border-radius: 8px;
+  line-height: 1.4;
+  text-align: center;
+  background: #2a1016e6;
+}

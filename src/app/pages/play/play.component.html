@@ -1,0 +1,16 @@
+<canvas #canvas aria-label="Salle d’essai en 3D"></canvas>
+<div class="corner">
+  <a class="button" routerLink="/">Quitter</a>
+  <app-debug-panel [stats]="stats()" />
+</div>
+@switch (state()) {
+  @case ("loading") {
+    <p class="notice" role="status">Chargement…</p>
+  }
+  @case ("failed") {
+    <p class="notice" role="alert">
+      Le jeu n’a pas pu démarrer. Vérifiez votre connexion et mettez votre
+      navigateur à jour, puis rechargez la page.
+    </p>
+  }
+}

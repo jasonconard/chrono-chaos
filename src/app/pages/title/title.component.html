@@ -1,0 +1,22 @@
+<main>
+  <h1>FPS Arcade</h1>
+  <p class="lead">
+    Parties courtes, bots teigneux et armes de toutes les époques.
+  </p>
+  <div class="actions">
+    <button class="button button-main" type="button" (click)="play()">
+      Jouer
+    </button>
+    @if (pwa.canPrompt()) {
+      <button class="button" type="button" (click)="pwa.install()">
+        Installer le jeu
+      </button>
+    }
+  </div>
+  @if (pwa.ios && !pwa.installed()) {
+    <p class="hint">
+      Pour jouer en plein écran sur iPhone ou iPad, ouvrez le menu Partager de
+      Safari, puis « Sur l’écran d’accueil ».
+    </p>
+  }
+</main>

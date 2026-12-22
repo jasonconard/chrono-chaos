@@ -1,0 +1,67 @@
+:root {
+  --ink: #2a1016;
+  --panel: #54222c;
+  --cream: #fff1d6;
+  --gold: #ffce7a;
+  --red: #c8281c;
+  --safe-x: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --safe-y: max(16px, env(safe-area-inset-top), env(safe-area-inset-bottom));
+  font-family: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  font-size: 18px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  color: var(--cream);
+  background: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--cream);
+  background: var(--panel);
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    background: #6b2d39;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 3px;
+  }
+}
+
+.button-main {
+  background: var(--red);
+
+  &:hover {
+    background: #e03a2c;
+  }
+}

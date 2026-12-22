@@ -1,0 +1,61 @@
+import { defineConfig, globalIgnores } from "eslint/config";
+import js from "@eslint/js";
+import tseslint from "typescript-eslint";
+import angular from "angular-eslint";
+import prettier from "eslint-plugin-prettier/recommended";
+
+/** La simulation reste pure : ni Angular, ni Three.js, ni rendu, ni navigateur. */
+const simOnly = {
+  files: ["src/app/sim/**/*.ts"],
+  rules: {
+    "no-restricted-imports": [
+      "error",
+      {
+        patterns: [
+          {
+            group: ["@angular/*", "rxjs", "rxjs/*", "three", "three/*", "../*"],
+            message: "sim/ ne dépend que d'elle-même.",
+          },
+        ],
+      },
+    ],
+    "no-restricted-globals": [
+      "error",
+      "window",
+      "document",
+      "navigator",
+      "performance",
+      "requestAnimationFrame",
+    ],
+    "no-restricted-properties": [
+      "error",
+      { object: "Math", property: "random", message: "Tirage à graine." },
+      { object: "Date", property: "now", message: "Le temps vient du pas fixe." },
+    ],
+  },
+};
+
+export default defineConfig([
+  globalIgnores(["src/assets/**/*", "design/**/*", "dist/**/*"]),
+  {
+    files: ["**/*.ts"],
+    extends: [
+      js.configs.recommended,
+      tseslint.configs.recommended,
+      angular.configs.tsRecommended,
+      prettier,
+    ],
+    processor: angular.processInlineTemplates,
+    rules: { "@typescript-eslint/no-explicit-any": "error" },
+  },
+  simOnly,
+  {
+    files: ["**/*.html"],
+    extends: [
+      angular.configs.templateRecommended,
+      angular.configs.templateAccessibility,
+      prettier,
+    ],
+    rules: { "prettier/prettier": ["error", { parser: "angular" }] },
+  },
+]);
