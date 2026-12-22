@@ -1,0 +1,279 @@
+import { Injectable, signal } from "@angular/core";
+import { cleanName, randomCode } from "./code";
+import { SEATS, VERSION } from "./config";
+import { GuestPlay } from "./guest-play";
+import { HostPlay } from "./host-play";
+import { iceServers } from "./ice";
+import type { Link } from "./link";
+import type { Party, Plan } from "./play";
+import { RtcLink } from "./rtc-link";
+import { Room, RoomError, RoomRefused } from "./signal";
+
+type Trouble = RoomError | "link" | "version" | "left";
+
+export type Lobby =
+  | { readonly step: "idle"; readonly trouble: Trouble | null }
+  | { readonly step: "connecting" }
+  | {
+      readonly step: "lobby";
+      readonly code: string;
+      readonly host: boolean;
+      readonly names: readonly string[];
+      readonly me: number;
+    }
+  | { readonly step: "ready" };
+
+const CASTS = ["cowboy", "rosa", "rascasse"] as const;
+
+/** Les places : les joueurs d'abord, puis des bots pour finir à quatre */
+export function makePlan(names: readonly string[], seed: number): Plan {
+  const cast = (i: number) => CASTS[i % CASTS.length]!;
+  return {
+    seed,
+    humans: names.map((name, i) => ({ name, cast: cast(i) })),
+    bots: Array.from({ length: Math.max(0, SEATS - names.length) }, (_, i) =>
+      cast(names.length + i),
+    ),
+  };
+}
+
+/** Le plan reçu de l'hôte, s'il est utilisable */
+export function readPlan(value: unknown): Plan | null {
+  const plan = value as Partial<Plan> | null;
+  const known = (cast: unknown) => CASTS.some((name) => name === cast);
+  const good =
+    typeof plan?.seed === "number" &&
+    Array.isArray(plan.humans) &&
+    Array.isArray(plan.bots) &&
+    plan.humans.length + plan.bots.length <= SEATS &&
+    plan.humans.every((human) => known(human?.cast)) &&
+    plan.bots.every(known);
+  if (!good) {
+    return null;
+  }
+  const { seed, humans, bots } = plan as Plan;
+  return {
+    ...{ seed, bots },
+    humans: humans.map(({ name, cast }, i) => ({
+      name: cleanName(name, `Joueur ${i + 1}`),
+      cast,
+    })),
+  };
+}
+
+interface Guest {
+  readonly id: string;
+  readonly link: RtcLink;
+  name: string | null;
+}
+
+/**
+ * Le salon d'une partie en ligne : créer, rejoindre, lancer. Les liaisons vivent
+ * ici, pour survivre au passage de l'écran du salon à celui du jeu.
+ */
+@Injectable({ providedIn: "root" })
+export class OnlineService {
+  readonly lobby = signal<Lobby>({ step: "idle", trouble: null });
+  private party: Party | null = null;
+  private room: Room | null = null;
+  private guests: Guest[] = [];
+  private host: RtcLink | null = null;
+  private name = "";
+  private code = "";
+  /** Change à chaque essai : les réponses d'un essai abandonné ne comptent plus */
+  private attempt = 0;
+
+  async create(typed: string): Promise<void> {
+    const attempt = this.begin();
+    this.name = cleanName(typed, "Joueur 1");
+    try {
+      const servers = await iceServers();
+      let room: Room | null = null;
+      while (!room) {
+        this.code = randomCode();
+        room = await Room.open(this.code, "hote").catch((error: unknown) => {
+          if (error instanceof RoomRefused && error.reason === "taken") {
+            return null;
+          }
+          throw error;
+        });
+      }
+      if (attempt !== this.attempt) {
+        room.close();
+        return;
+      }
+      this.room = room;
+      room.onJoin = (id) => this.welcome(id, servers);
+      room.onData = (from, data) =>
+        this.guests.find(({ id }) => id === from)?.link.take(data);
+      room.onClose = () => this.fail("network");
+      this.show();
+    } catch (error) {
+      this.stop(attempt, error);
+    }
+  }
+
+  async join(code: string, typed: string): Promise<void> {
+    const attempt = this.begin();
+    this.name = cleanName(typed, "Joueur");
+    this.code = code;
+    try {
+      const servers = await iceServers();
+      const room = await Room.open(code, "invite");
+      if (attempt !== this.attempt) {
+        room.close();
+        return;
+      }
+      this.room = room;
+      const link = new RtcLink(servers, true, (letter) => room.send(letter));
+      this.host = link;
+      room.onData = (_, data) => link.take(data);
+      await link.ready();
+      if (attempt !== this.attempt) {
+        return;
+      }
+      room.close();
+      this.room = null;
+      link.listen(
+        (message) => this.hearHost(link, message),
+        () => this.fail("left"),
+      );
+      link.send(true, ["hello", VERSION, this.name]);
+    } catch (error) {
+      this.stop(attempt, error);
+    }
+  }
+
+  /** L'hôte lance la partie avec ceux qui sont là */
+  start(): void {
+    const present = this.guests.filter(({ name }) => name !== null);
+    const names = [this.name, ...present.map(({ name }) => name!)];
+    const plan = makePlan(names, Math.floor(Math.random() * 1e9));
+    this.guests
+      .filter((guest) => !present.includes(guest))
+      .forEach(({ link }) => link.close());
+    const seats = present.map(({ link }, i) => {
+      link.listen(null);
+      link.send(true, ["start", plan, i + 1]);
+      return { seat: i + 1, link };
+    });
+    this.closeRoom();
+    this.guests = [];
+    this.launch({
+      ...{ plan, me: 0, host: true },
+      join: (world) => new HostPlay(world, seats),
+    });
+  }
+
+  leave(): void {
+    this.attempt++;
+    this.reset();
+    this.lobby.set({ step: "idle", trouble: null });
+  }
+
+  /** La partie prête, une seule fois */
+  take(): Party | null {
+    const { party } = this;
+    this.party = null;
+    this.lobby.set({ step: "idle", trouble: null });
+    return party;
+  }
+
+  private begin(): number {
+    this.leave();
+    this.lobby.set({ step: "connecting" });
+    return this.attempt;
+  }
+
+  private welcome(id: string, servers: RTCIceServer[]): void {
+    const link = new RtcLink(servers, false, (letter) =>
+      this.room?.send(letter, id),
+    );
+    const guest: Guest = { id, link, name: null };
+    this.guests.push(guest);
+    link.ready().catch(() => undefined);
+    link.listen(
+      ([type, version, name]) => {
+        if (type !== "hello") {
+          return;
+        }
+        if (version !== VERSION) {
+          link.send(true, ["version"]);
+          return;
+        }
+        const seat = this.guests.indexOf(guest) + 2;
+        guest.name = cleanName(name, `Joueur ${seat}`);
+        this.show();
+      },
+      () => {
+        this.guests = this.guests.filter((other) => other !== guest);
+        this.show();
+      },
+    );
+  }
+
+  private hearHost(link: Link, message: readonly unknown[]): void {
+    const [type, a, b] = message;
+    if (type === "lobby" && Array.isArray(a) && typeof b === "number") {
+      const names = a.map((name, i) => cleanName(name, `Joueur ${i + 1}`));
+      const { code } = this;
+      this.lobby.set({ step: "lobby", code, host: false, names, me: b });
+    } else if (type === "version") {
+      this.fail("version");
+    } else if (type === "start" && typeof b === "number") {
+      const plan = readPlan(a);
+      if (!plan?.humans[b]) {
+        this.fail("version");
+        return;
+      }
+      link.listen(null);
+      this.host = null;
+      this.launch({
+        ...{ plan, me: b, host: false },
+        join: (world) => new GuestPlay(world, link),
+      });
+    }
+  }
+
+  /** Montre qui est là, ici et chez les invités */
+  private show(): void {
+    const present = this.guests.filter(({ name }) => name !== null);
+    const names = [this.name, ...present.map(({ name }) => name!)];
+    present.forEach(({ link }, i) => link.send(true, ["lobby", names, i + 1]));
+    const { code } = this;
+    this.lobby.set({ step: "lobby", code, host: true, names, me: 0 });
+  }
+
+  private launch(party: Party): void {
+    this.party = party;
+    this.lobby.set({ step: "ready" });
+  }
+
+  private stop(attempt: number, error: unknown): void {
+    if (attempt === this.attempt) {
+      this.fail(error instanceof RoomRefused ? error.reason : "link");
+    }
+  }
+
+  private fail(trouble: Trouble): void {
+    this.attempt++;
+    this.reset();
+    this.lobby.set({ step: "idle", trouble });
+  }
+
+  private reset(): void {
+    this.closeRoom();
+    const { guests, host } = this;
+    this.guests = [];
+    this.host = this.party = null;
+    for (const link of [...guests.map((guest) => guest.link), host]) {
+      link?.listen(null);
+      link?.close();
+    }
+  }
+
+  private closeRoom(): void {
+    this.room?.close();
+    this.room = null;
+  }
+}

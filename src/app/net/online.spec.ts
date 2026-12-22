@@ -1,0 +1,58 @@
+import { cleanCode, cleanName, randomCode } from "./code";
+import { iceServers } from "./ice";
+import { makePlan, readPlan } from "./online.service";
+
+describe("code de partie", () => {
+  it("se tape en minuscules, avec des espaces ou des tirets", () => {
+    expect(cleanCode(" ab-c 2z9")).toBe("ABC2Z");
+    expect(cleanCode("O0I1")).toBe("");
+  });
+
+  it("ne contient que des signes faciles à dicter", () => {
+    for (let i = 0; i < 50; i++) {
+      const code = randomCode();
+      expect(cleanCode(code)).toBe(code);
+      expect(code).toHaveLength(5);
+    }
+  });
+});
+
+describe("noms", () => {
+  it("restent courts et sans balise", () => {
+    expect(cleanName("  <b>Jo-Ann</b> la terrible", "?")).toBe(
+      "bJo-Annb la te",
+    );
+    expect(cleanName("", "Joueur 2")).toBe("Joueur 2");
+    expect(cleanName({}, "Joueur 2")).toBe("Joueur 2");
+  });
+});
+
+describe("plan de partie", () => {
+  it("complète avec des bots jusqu'à quatre", () => {
+    const plan = makePlan(["Ana", "Bob"], 7);
+    expect(plan.humans.map((h) => h.cast)).toEqual(["cowboy", "rosa"]);
+    expect(plan.bots).toEqual(["rascasse", "cowboy"]);
+    expect(readPlan(JSON.parse(JSON.stringify(plan)))).toEqual(plan);
+  });
+
+  it("refuse un plan abîmé", () => {
+    const plan = makePlan(["Ana"], 7);
+    expect(readPlan(null)).toBeNull();
+    expect(readPlan({ ...plan, bots: ["intrus"] })).toBeNull();
+    expect(readPlan({ ...plan, humans: [null] })).toBeNull();
+    expect(readPlan({ ...plan, bots: Array(9).fill("rosa") })).toBeNull();
+  });
+});
+
+describe("serveurs de connexion", () => {
+  it("viennent du Worker, sinon la connexion directe seulement", async () => {
+    const list = [{ urls: ["turn:x"], username: "u", credential: "c" }];
+    const good = async () => Response.json({ iceServers: list });
+    expect(await iceServers(good)).toEqual(list);
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+    const bad = async () => Response.json({ error: "turn" }, { status: 502 });
+    expect((await iceServers(bad))[0]!.urls).toContain("stun:");
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+});

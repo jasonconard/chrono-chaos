@@ -4,6 +4,7 @@ import {
   computed,
   input,
 } from "@angular/core";
+import type { LinkInfo } from "../net/link";
 import type { FrameStats } from "../game/frame-stats";
 
 @Component({
@@ -23,6 +24,10 @@ import type { FrameStats } from "../game/frame-stats";
         <dd>{{ triangles() }}</dd>
         <dt>Rendu</dt>
         <dd>{{ s.api === "webgpu" ? "WebGPU" : "WebGL 2" }}</dd>
+        @if (link(); as l) {
+          <dt>Liaison</dt>
+          <dd>{{ l.relay ? "relais" : "directe" }} {{ l.ping ?? "?" }} ms</dd>
+        }
       </dl>
     }
   `,
@@ -48,6 +53,8 @@ import type { FrameStats } from "../game/frame-stats";
 })
 export class DebugPanelComponent {
   readonly stats = input.required<FrameStats | null>();
+  /** En ligne : chemin et aller-retour */
+  readonly link = input<LinkInfo | null>(null);
   protected readonly triangles = computed(() =>
     Math.round(this.stats()?.triangles ?? 0).toLocaleString("fr-FR"),
   );

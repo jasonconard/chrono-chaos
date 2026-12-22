@@ -1,0 +1,190 @@
+import {
+  Pose,
+  WireEvent,
+  applyEvent,
+  applyPose,
+  concerns,
+  isPose,
+  packHit,
+  packPose,
+} from "../sim/wire";
+import { PlayerInput, World, restart, stepWorld } from "../sim/world";
+import type { Link, LinkInfo } from "./link";
+import { EVERY, Emit, Play, PlayState } from "./play";
+import { Timeline } from "./timeline";
+
+/** Sans nouvelles : on prévient, puis on abandonne (s) */
+const WORRY = 1.5;
+const GIVE_UP = 15;
+/** L'hôte a prévenu qu'il s'absentait : on l'attend plus longtemps (s) */
+const GIVE_UP_AWAY = 60;
+/** Une nouvelle plus vieille que cela s'applique sans bruit (s) */
+const STALE = 1;
+
+/**
+ * Un invité : il bouge et tire chez lui sans attendre, et rejoue ce que raconte
+ * l'hôte pour tous les autres.
+ */
+export class GuestPlay implements Play {
+  readonly host = false;
+  say: (text: string) => void = () => undefined;
+  onAgain: () => void = () => undefined;
+  private readonly states = new Timeline<readonly Pose[]>();
+  private news: { at: number; wire: WireEvent }[] = [];
+  private started = false;
+  private gone = false;
+  private hostAway = false;
+  private silent = 0;
+  private time = 0;
+  private count = 0;
+  private life = 0;
+
+  constructor(
+    private readonly world: World,
+    private readonly link: Link,
+  ) {
+    link.listen(
+      (message) => this.hear(message),
+      () => (this.gone = true),
+    );
+    link.send(true, ["ready"]);
+  }
+
+  get state(): PlayState {
+    if (this.gone) {
+      return "lost";
+    }
+    if (!this.started) {
+      return "waiting";
+    }
+    return this.hostAway || this.silent > WORRY ? "away" : "on";
+  }
+
+  step(input: PlayerInput, dt: number, emit: Emit): void {
+    const { world, link } = this;
+    this.time += dt;
+    this.silent += dt;
+    if (this.gone) {
+      return;
+    }
+    const limit = this.hostAway || !this.started ? GIVE_UP_AWAY : GIVE_UP;
+    if (this.silent > limit) {
+      this.leave();
+      return;
+    }
+    if (!this.started) {
+      return;
+    }
+    const moment = this.states.advance(dt);
+    this.replay(emit);
+    if (moment) {
+      for (const fighter of world.fighters) {
+        const from = moment.from[fighter.id];
+        const to = moment.to[fighter.id];
+        if (fighter.remote && fighter.alive && from && to) {
+          applyPose(fighter, from, to, moment.k);
+        }
+      }
+    }
+    // (l'hôte absent, la partie est arrêtée pour tous)
+    if (this.state !== "on") {
+      return;
+    }
+    stepWorld(world, input, dt, (event) => {
+      emit(event);
+      if (event.type === "shot") {
+        link.send(true, ["shot", packHit(world, event.hit)]);
+      } else if (event.type === "reload") {
+        link.send(true, ["reload"]);
+      }
+    });
+    if (++this.count % EVERY === 0) {
+      const at = Math.round(this.time * 1000) / 1000;
+      link.send(false, ["p", at, this.life, packPose(world.me)]);
+    }
+  }
+
+  /** Seul l'hôte relance */
+  again(): void {
+    return;
+  }
+
+  away(): void {
+    return;
+  }
+
+  info(): Promise<LinkInfo> {
+    return this.link.info();
+  }
+
+  leave(): void {
+    this.gone = true;
+    this.link.listen(null);
+    this.link.close();
+  }
+
+  private hear(message: readonly unknown[]): void {
+    const { world } = this;
+    const [type, a, b, c] = message;
+    this.silent = 0;
+    switch (type) {
+      case "s":
+        if (typeof a === "number" && typeof b === "number" && isPoses(c)) {
+          this.started = true;
+          this.hostAway = false;
+          this.states.push(a, c);
+          if (world.match) {
+            world.match.left = b;
+          }
+        }
+        break;
+      case "e":
+        if (typeof a === "number" && Array.isArray(b)) {
+          this.news.push({ at: a, wire: b as unknown as WireEvent });
+        }
+        break;
+      case "away":
+        this.hostAway = a === true;
+        break;
+      case "left": {
+        const fighter = typeof a === "number" ? world.fighters[a] : undefined;
+        if (fighter) {
+          fighter.human = false;
+          this.say(`${fighter.name} est parti : un bot le remplace`);
+        }
+        break;
+      }
+      case "again":
+        this.news = [];
+        this.life++;
+        this.states.clear();
+        restart(world);
+        this.onAgain();
+    }
+  }
+
+  /**
+   * Les nouvelles des autres attendent que l'image en soit là ; les miennes (touché,
+   * réapparu, point marqué) passent tout de suite.
+   */
+  private replay(emit: Emit): void {
+    const { world, states } = this;
+    const { me } = world;
+    this.news = this.news.filter(({ at, wire }) => {
+      if (at > states.now && !concerns(wire, me.id)) {
+        return true;
+      }
+      if (wire[0] === "respawn" && wire[1] === me.id) {
+        this.life++;
+      }
+      const event = applyEvent(world, wire);
+      if (event && at > states.now - STALE) {
+        emit(event);
+      }
+      return false;
+    });
+  }
+}
+
+const isPoses = (value: unknown): value is readonly Pose[] =>
+  Array.isArray(value) && value.every(isPose);

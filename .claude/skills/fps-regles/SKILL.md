@@ -68,3 +68,9 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 - Essayé avec les contrôles concernés. Dire clairement ce qui reste à vérifier sur un vrai appareil.
 - Budgets respectés (panneau de debug), `README.md` à jour, commit clair.
 - Rien n'est envoyé sur GitHub ni mis en ligne sans l'accord de l'utilisateur.
+
+## Réseau
+- `src/app/net/` : l'hôte décide des dégâts, du score et des bots ; chaque joueur déplace son propre corps et annonce ses tirs. Un combattant `remote` ne se simule jamais ici.
+- Tout message reçu est vérifié avant de toucher au monde (`sim/wire.ts`). Changer un message : augmenter `VERSION` (`net/config.ts`).
+- Tests avec `Airwaves` (`net/memory-link.ts`) : retard, désordre et pertes.
+- `wrangler` n'existe que dans `tools/worker`. Mettre le Worker à jour en ligne : demander avant.

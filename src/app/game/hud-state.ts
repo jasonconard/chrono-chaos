@@ -1,4 +1,5 @@
 import type { Device } from "../input/actions";
+import type { PlayState } from "../net/play";
 import type { Mode } from "../sim/stance";
 import type { Rank } from "./standings";
 
@@ -24,6 +25,8 @@ export interface Notice {
 /** Ce que le HUD sait du jeu. Envoyé seulement quand une valeur change. */
 export interface HudState {
   readonly paused: boolean;
+  /** L'état de la partie en ligne ; nul hors ligne */
+  readonly online: PlayState | null;
   readonly device: Device;
   /** Souris capturée par le jeu */
   readonly locked: boolean;

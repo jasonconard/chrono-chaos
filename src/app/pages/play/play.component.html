@@ -10,7 +10,7 @@
 @if (hud(); as h) {
   <app-weapon-hud [hud]="h" />
 }
-<app-debug-panel [stats]="stats()" />
+<app-debug-panel [stats]="stats()" [link]="link()" />
 @switch (state()) {
   @case ("loading") {
     <p class="notice" role="status">Chargement…</p>
@@ -25,17 +25,34 @@
     </div>
   }
   @case ("ready") {
-    @if (hud()?.ranks; as ranks) {
-      <app-match-over [ranks]="ranks" (again)="again()" />
+    @if (hud()?.online === "lost" && !hud()?.ranks) {
+      <div class="notice" role="alert">
+        <p>La partie est terminée : l’hôte n’est plus là.</p>
+        <a class="button" routerLink="/en-ligne">Retour</a>
+      </div>
+    } @else if (hud()?.ranks; as ranks) {
+      <app-match-over
+        [ranks]="ranks"
+        [host]="host()"
+        [lost]="hud()?.online === 'lost'"
+        (again)="again()"
+      />
     } @else if (hud()?.paused) {
       <app-pause-menu
-        [versus]="mode() !== 'cibles'"
+        [versus]="mode() !== 'cibles' && host()"
+        [bench]="!mode()"
         [crowd]="crowd()"
         [settings]="settings()"
         (changed)="change($event)"
         (resumed)="resume()"
         (crowded)="addCrowd()"
       />
+    } @else if (hud()?.online === "waiting") {
+      <p class="notice hint" role="status">En attente des autres joueurs…</p>
+    } @else if (hud()?.online === "away") {
+      <p class="notice hint" role="status">
+        L’hôte ne répond plus. On l’attend…
+      </p>
     } @else if (hud()?.alive) {
       <app-crosshair
         [firing]="hud()?.firing ?? false"

@@ -151,4 +151,18 @@ Les gros fichiers de `design/roster/web/` (page de démonstration) ne sont pas v
 
 ## Jeu en ligne (en cours)
 
-`tools/worker/worker.js` est le code du Worker Cloudflare `mobile-arcade-fps`. Il donne au jeu des identifiants TURN valables une heure. La clé TURN reste dans ses réglages (`TURN_KEY_ID` et `TURN_KEY_API_TOKEN`, de type Secret), jamais dans le jeu ni dans Git. Seules les pages du jeu et les adresses locales reçoivent une réponse.
+« En ligne » sur l'écran titre : un joueur crée la partie et donne son code de cinq signes, les autres le saisissent. Des bots complètent jusqu'à quatre.
+
+- **L'hôte** calcule les bots, les dégâts, le score et le temps (`src/app/net/host-play.ts`). S'il part, la partie s'arrête.
+- **Les invités** déplacent leur personnage chez eux, sans attendre, et annoncent leurs tirs tels qu'ils les ont vus ; l'hôte écarte ceux qui sont impossibles (`guest-play.ts`). Un invité qui part est remplacé par un bot.
+- Les autres s'affichent avec un dixième de seconde de retard, pour rester fluides malgré les pertes (`timeline.ts`).
+- Tout passe en direct entre les appareils (WebRTC), ou par le relais Cloudflare si c'est impossible. Le panneau de mesures indique le chemin et l'aller-retour.
+
+Pour essayer, les salons tournent sur l'ordinateur, rien n'est en ligne :
+
+```bash
+cd tools/worker && npm install && npm run dev     # le serveur des salons
+adb reverse tcp:8787 tcp:8787                     # le téléphone, branché en USB, le joint aussi
+```
+
+`tools/worker/worker.js` est le code du Worker Cloudflare `mobile-arcade-fps` : les salons, et des identifiants TURN valables une heure. La clé TURN reste dans ses réglages (`TURN_KEY_ID` et `TURN_KEY_API_TOKEN`, de type Secret), jamais dans le jeu ni dans Git. La version en ligne ne contient pas encore les salons.

@@ -1,0 +1,220 @@
+import type { Fighter } from "./fighter";
+import { revive } from "./fighter";
+import type { Mode } from "./stance";
+import { ShotHit, World, WorldEvent, hurt, wound } from "./world";
+import type { Zone } from "./zones";
+
+/**
+ * La partie en listes de nombres, pour le réseau. Tout ce qui arrive est vérifié
+ * avant de toucher au monde : un message abîmé est ignoré.
+ */
+
+const MODES: readonly Mode[] = ["stand", "crouch", "slide", "cover", "roll"];
+const ZONE_LIST: readonly Zone[] = ["head", "torso", "arm", "leg", "foot"];
+
+/** Position et posture de quelqu'un : de quoi le dessiner et le viser */
+export type Pose = readonly number[];
+const POSE = 14;
+
+const round = (v: number) => Math.round(v * 1000) / 1000;
+
+export function packPose({ body, weapon }: Fighter): Pose {
+  const { x, y, z, yaw, pitch, vx, vz, grounded, stance } = body;
+  const { mode, hidden, side, drop, leanX, leanZ, cover } = stance;
+  const flags = (grounded ? 1 : 0) + (hidden ? 2 : 0) + (side > 0 ? 4 : 0);
+  return [
+    ...[x, y, z, yaw, pitch, vx, vz, MODES.indexOf(mode), flags],
+    ...[drop, leanX, leanZ, cover?.hide ?? 0, weapon.reloading],
+  ].map(round);
+}
+
+export const isPose = (value: unknown): value is Pose =>
+  Array.isArray(value) &&
+  value.length === POSE &&
+  value.every((v) => typeof v === "number" && Math.abs(v) < 1e4);
+
+/** Au-delà, c'est une réapparition : on ne glisse pas jusque-là (m) */
+const JUMP = 1.5;
+
+const angle = (a: number, b: number, k: number) => {
+  const gap = b - a;
+  return a + (gap - Math.PI * 2 * Math.round(gap / (Math.PI * 2))) * k;
+};
+
+/** Place quelqu'un entre deux poses reçues ; `k` : de 0 à 1 */
+export function applyPose(
+  { body, weapon }: Fighter,
+  from: Pose,
+  to: Pose,
+  k: number,
+): void {
+  const far = Math.hypot(to[0]! - from[0]!, to[2]! - from[2]!) > JUMP;
+  const t = far ? 1 : k;
+  const mid = (i: number) => from[i]! + (to[i]! - from[i]!) * t;
+  body.x = mid(0);
+  body.y = mid(1);
+  body.z = mid(2);
+  body.yaw = angle(from[3]!, to[3]!, t);
+  body.pitch = mid(4);
+  body.vx = mid(5);
+  body.vz = mid(6);
+  const now = t < 0.5 ? from : to;
+  const flags = now[8]!;
+  const { stance } = body;
+  body.grounded = (flags & 1) !== 0;
+  stance.mode = MODES[now[7]!] ?? "stand";
+  stance.hidden = (flags & 2) !== 0;
+  stance.side = (flags & 4) !== 0 ? 1 : -1;
+  stance.drop = mid(9);
+  stance.leanX = mid(10);
+  stance.leanZ = mid(11);
+  const hide = now[12]!;
+  if (hide === 0) {
+    stance.cover = null;
+  } else if (stance.cover?.hide !== hide) {
+    const { x, z } = body;
+    stance.cover = { x, z, hide, peek: hide, leanX: 0, leanZ: 0 };
+  }
+  weapon.reloading = now[13]!;
+}
+
+/** Ce qu'un tir a touché : qui, où, puis le point et sa normale */
+export type WireHit = readonly number[];
+const HIT = 11;
+
+export function packHit(world: World, hit: ShotHit | null): WireHit | null {
+  if (!hit) {
+    return null;
+  }
+  const { fighter, zone, side, block, t, x, y, z, nx, ny, nz } = hit;
+  return [
+    fighter?.id ?? -1,
+    zone ? ZONE_LIST.indexOf(zone) : -1,
+    side === "R" ? 1 : 0,
+    block ? world.room.blocks.indexOf(block) : -1,
+    ...[t, x, y, z, nx, ny, nz].map(round),
+  ];
+}
+
+export function readHit(world: World, value: unknown): ShotHit | null {
+  const ok =
+    Array.isArray(value) &&
+    value.length === HIT &&
+    value.every((v) => typeof v === "number" && Number.isFinite(v));
+  if (!ok) {
+    return null;
+  }
+  const [who, zoneAt, right, blockAt, t, x, y, z, nx, ny, nz] = value as [
+    ...[number, number, number, number, number, number],
+    ...[number, number, number, number, number],
+  ];
+  const fighter = world.fighters[who] ?? null;
+  const zone = fighter ? (ZONE_LIST[zoneAt] ?? null) : null;
+  return {
+    ...{ t, x, y, z, nx, ny, nz, fighter, zone, target: null },
+    ...{ side: right ? "R" : "L", block: world.room.blocks[blockAt] ?? null },
+    bull: zone === "head",
+  };
+}
+
+/** Écart accepté entre le point annoncé et le corps vu par l'hôte (m) */
+const DOUBT = 2;
+
+/**
+ * Le tir d'un joueur à distance, tel qu'il l'a vu chez lui. L'hôte lui fait
+ * confiance si c'est plausible, puis décide des dégâts.
+ */
+export function claimShot(
+  world: World,
+  by: Fighter,
+  value: unknown,
+  emit: (event: WorldEvent) => void,
+): void {
+  if (!by.alive || world.match?.over) {
+    return;
+  }
+  const hit = readHit(world, value);
+  emit({ type: "shot", by, hit, down: false });
+  const who = hit?.fighter;
+  if (!hit || !who || !hit.zone || who === by) {
+    return;
+  }
+  const { x, y, z, stance } = who.body;
+  const gap = Math.hypot(hit.x - x - stance.leanX, hit.z - z - stance.leanZ);
+  const up = hit.y - y;
+  if (gap < DOUBT && up > -DOUBT && up < DOUBT + 1.8) {
+    hurt(world, who, by, hit.zone, hit.side, by.weapon.def.damage, emit);
+  }
+}
+
+export type WireEvent = readonly [string, ...unknown[]];
+
+/** Un événement à raconter aux autres ; nul s'il ne les regarde pas */
+export function packEvent(world: World, event: WorldEvent): WireEvent | null {
+  switch (event.type) {
+    case "shot":
+      return ["shot", event.by.id, packHit(world, event.hit)];
+    case "reload":
+      return ["reload", event.by.id];
+    case "loaded":
+      return null;
+    case "hurt": {
+      const { who, by, zone, side } = event;
+      const right = side === "R" ? 1 : 0;
+      const at = ZONE_LIST.indexOf(zone);
+      return ["hurt", who.id, by.id, at, right, round(who.health)];
+    }
+    case "respawn": {
+      const { x, y, z, yaw } = event.who.body;
+      return ["respawn", event.who.id, ...[x, y, z, yaw].map(round)];
+    }
+    case "over":
+      return ["over"];
+  }
+}
+
+const isNumber = (v: unknown): v is number =>
+  typeof v === "number" && Number.isFinite(v);
+
+/** Applique ce que l'hôte raconte, et le rend pour l'image et le son */
+export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
+  const [type, a, b, c, d, e] = wire;
+  const who = isNumber(a) ? world.fighters[a] : undefined;
+  if (type === "over" && world.match) {
+    world.match.over = true;
+    return { type };
+  }
+  if (!who) {
+    return null;
+  }
+  switch (type) {
+    case "shot":
+      return { type, by: who, hit: readHit(world, b), down: false };
+    case "reload":
+      return { type, by: who };
+    case "hurt": {
+      const by = isNumber(b) ? world.fighters[b] : undefined;
+      const zone = isNumber(c) ? ZONE_LIST[c] : undefined;
+      if (!by || !zone || !isNumber(e) || !who.alive) {
+        return null;
+      }
+      const side = d ? "R" : "L";
+      const dead = wound(who, by, zone, side, e);
+      return { type, who, by, zone, side, dead };
+    }
+    case "respawn": {
+      if (isNumber(b) && isNumber(c) && isNumber(d) && isNumber(e)) {
+        revive(who, { x: b, y: c, z: d, yaw: e });
+        return { type, who };
+      }
+      return null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** Qui est concerné : ces nouvelles-là n'attendent pas */
+export const concerns = (wire: WireEvent, id: number): boolean =>
+  (wire[0] === "hurt" && (wire[1] === id || wire[2] === id)) ||
+  (wire[0] === "respawn" && wire[1] === id);

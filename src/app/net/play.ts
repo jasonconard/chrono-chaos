@@ -1,0 +1,43 @@
+import type { PlayerInput, World, WorldEvent } from "../sim/world";
+import type { LinkInfo } from "./link";
+
+/** `waiting` : les autres chargent ; `away` : l'hôte ne répond plus ; `lost` : fini */
+export type PlayState = "waiting" | "on" | "away" | "lost";
+
+export type Emit = (event: WorldEvent) => void;
+
+/** Une partie en ligne, vue par le jeu : elle remplace le pas de simulation */
+export interface Play {
+  readonly state: PlayState;
+  /** Vrai si cet appareil peut relancer une partie */
+  readonly host: boolean;
+  /** Reçoit les nouvelles à afficher : départs, retours */
+  say: (text: string) => void;
+  /** Appelé quand une nouvelle partie commence */
+  onAgain: () => void;
+  step(input: PlayerInput, dt: number, emit: Emit): void;
+  again(): void;
+  /** Le jeu passe en arrière-plan, ou en revient */
+  away(on: boolean): void;
+  info(): Promise<LinkInfo>;
+  leave(): void;
+}
+
+/** Ce que tous les appareils doivent savoir pour construire la même partie */
+export interface Plan {
+  readonly seed: number;
+  readonly humans: readonly { name: string; cast: CastName }[];
+  readonly bots: readonly CastName[];
+}
+type CastName = World["fighters"][number]["cast"];
+
+/** Ma place dans une partie prête à commencer */
+export interface Party {
+  readonly plan: Plan;
+  readonly me: number;
+  readonly host: boolean;
+  join(world: World): Play;
+}
+
+/** Un état sur deux pas : 30 par seconde */
+export const EVERY = 2;

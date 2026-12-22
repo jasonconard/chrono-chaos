@@ -1,0 +1,246 @@
+import { FIGHT } from "../sim/fighter";
+import { createRng } from "../sim/rng";
+import { ROOM } from "../sim/room";
+import { PlayerInput, WorldEvent, createWorld, hurt } from "../sim/world";
+import { GuestPlay } from "./guest-play";
+import { HostPlay } from "./host-play";
+import { Airwaves, MemoryLink } from "./memory-link";
+import type { Plan } from "./play";
+
+const DT = 1 / 60;
+const still: PlayerInput = {
+  ...{ moveX: 0, moveY: 0, yaw: 0, pitch: 0 },
+  ...{ jump: false, fire: false, reload: false },
+};
+const WIFI = { delay: 0.01, jitter: 0.01, loss: 0.01 };
+const MOBILE = { delay: 0.06, jitter: 0.04, loss: 0.08 };
+
+const setup = (weather = WIFI, bots: Plan["bots"] = [], guests = 1) => {
+  const air = new Airwaves(weather, createRng(5));
+  const names = ["Ana", "Bob", "Cléo", "Dan"].slice(0, guests + 1);
+  const humans = names.map((name) => ({ name, cast: "rosa" as const }));
+  const options = { seed: 3, humans, bots };
+  const world = createWorld(ROOM, { ...options, me: 0 });
+  const pairs = Array.from({ length: guests }, () => MemoryLink.pair(air));
+  const host = new HostPlay(
+    world,
+    pairs.map(([link], i) => ({ seat: i + 1, link })),
+  );
+  const others = pairs.map(([, link], i) => {
+    const mine = createWorld(ROOM, { ...options, me: i + 1, mirror: true });
+    return { world: mine, play: new GuestPlay(mine, link), link };
+  });
+  const log: { at: "host" | number; event: WorldEvent }[] = [];
+  const go = (
+    seconds: number,
+    asHost: Partial<PlayerInput> = {},
+    asGuest: Partial<PlayerInput> = {},
+  ) => {
+    for (let i = 0; i < Math.round(seconds / DT); i++) {
+      air.advance(DT);
+      host.step({ ...still, ...asHost }, DT, (event) =>
+        log.push({ at: "host", event }),
+      );
+      others.forEach(({ play }, k) =>
+        play.step({ ...still, ...asGuest }, DT, (event) =>
+          log.push({ at: k, event }),
+        ),
+      );
+    }
+  };
+  const [first] = others;
+  return { air, world, host, others, guest: first!, go, log };
+};
+const gap = (a: { x: number; z: number }, b: { x: number; z: number }) =>
+  Math.hypot(a.x - b.x, a.z - b.z);
+
+describe("partie en ligne", () => {
+  it("attend que tout le monde ait chargé, puis commence", () => {
+    const { host, guest, go } = setup();
+    expect([host.state, guest.play.state]).toEqual(["waiting", "waiting"]);
+    go(0.5);
+    expect([host.state, guest.play.state]).toEqual(["on", "on"]);
+  });
+
+  it("montre à chacun les mouvements de l'autre, même en 4G", () => {
+    const { world, guest, go } = setup(MOBILE);
+    go(0.5);
+    go(0.8, { moveY: 1 }, { moveX: 1 });
+    go(0.6);
+    expect(gap(world.fighters[0]!.body, ROOM.spawns[0]!)).toBeGreaterThan(2);
+    expect(gap(world.fighters[1]!.body, ROOM.spawns[1]!)).toBeGreaterThan(1);
+    for (const id of [0, 1]) {
+      const [a, b] = [world.fighters[id]!.body, guest.world.fighters[id]!.body];
+      expect(gap(a, b)).toBeLessThan(0.05);
+    }
+  });
+
+  it("bouge les autres sans à-coup malgré les pertes", () => {
+    const { guest, go } = setup(MOBILE);
+    go(0.6, { moveX: 1 });
+    const { body } = guest.world.fighters[0]!;
+    let most = 0;
+    let last = body.x;
+    for (let i = 0; i < 40; i++) {
+      go(DT, { moveX: 1 });
+      most = Math.max(most, Math.abs(body.x - last));
+      last = body.x;
+    }
+    // (6,5 m/s : 0,11 m par pas)
+    expect(most).toBeLessThan(0.26);
+  });
+
+  it("laisse l'invité bouger sans attendre l'hôte", () => {
+    const { guest, go } = setup({ delay: 0.3, jitter: 0, loss: 0 });
+    go(1.2);
+    const { x, z } = guest.world.me.body;
+    go(0.1, {}, { moveX: 1 });
+    expect(gap(guest.world.me.body, { x, z })).toBeGreaterThan(0.2);
+  });
+
+  const duel = (weather = WIFI) => {
+    const all = setup(weather);
+    const { world, guest, go } = all;
+    go(0.5 + FIGHT.safe);
+    // Face à face : l'hôte au nord, l'invité au sud
+    Object.assign(world.me.body, { x: 0, y: 0, z: 0, yaw: Math.PI });
+    Object.assign(guest.world.me.body, { x: 0, y: 0, z: 3, yaw: 0 });
+    go(0.6, { yaw: Math.PI });
+    return all;
+  };
+
+  it("compte le tir de l'invité tel qu'il l'a vu", () => {
+    const { world, guest, go, log } = duel(MOBILE);
+    go(DT, { yaw: Math.PI }, { fire: true, pitch: -0.1 });
+    go(0.4, { yaw: Math.PI });
+    expect(world.me.health).toBeLessThan(FIGHT.health);
+    expect(guest.world.fighters[0]!.health).toBeCloseTo(world.me.health, 0);
+    const heard = log.filter(({ event }) => event.type === "shot");
+    // (une fois chacun : son propre tir ne lui revient pas)
+    expect(heard.map(({ at }) => at)).toEqual([0, "host"]);
+  });
+
+  it("compte celui de l'hôte, la mort et la réapparition", () => {
+    const { world, guest, go } = duel(MOBILE);
+    for (let i = 0; i < 4; i++) {
+      go(DT, { fire: true, yaw: Math.PI, pitch: -0.1 });
+      go(0.5, { yaw: Math.PI });
+    }
+    expect(world.me.kills).toBe(1);
+    const { me } = guest.world;
+    expect(me).toMatchObject({ alive: false, deaths: 1 });
+    expect(guest.world.fighters[0]!.kills).toBe(1);
+    go(FIGHT.respawn + 0.5, { yaw: Math.PI });
+    expect(me.alive).toBe(true);
+    expect(gap(me.body, world.fighters[1]!.body)).toBeLessThan(0.05);
+    expect(gap(me.body, { x: 0, z: 3 })).toBeGreaterThan(3);
+  });
+
+  it("refuse un tir impossible ou abîmé", () => {
+    const { world, guest, go } = duel();
+    const { link } = guest;
+    link.send(true, ["shot", [0, 0, 1, -1, 3, 9, 1.7, 9, 0, 0, 1]]);
+    go(0.4, { yaw: Math.PI });
+    link.send(true, ["shot", "n'importe quoi"]);
+    link.send(true, ["shot", [0, 99, null]]);
+    link.send(false, ["p", 999, 0, [1, 2]]);
+    link.send(true, [{}]);
+    go(0.4, { yaw: Math.PI });
+    expect(world.me.health).toBe(FIGHT.health);
+  });
+
+  it("limite la cadence annoncée", () => {
+    const { guest, go, log } = duel();
+    for (let i = 0; i < 30; i++) {
+      guest.link.send(true, ["shot", [0, 1, 1, -1, 3, 0, 1.2, 0, 0, 0, 1]]);
+    }
+    go(0.3, { yaw: Math.PI });
+    const hits = log.filter(
+      ({ at, event }) => at === "host" && event.type === "hurt",
+    );
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.length).toBeLessThan(3);
+  });
+
+  it("donne à tous les mêmes bots et le même score", () => {
+    const { world, guest, go, others } = setup(MOBILE, ["cowboy"], 2);
+    go(40);
+    go(0.5);
+    expect(others).toHaveLength(2);
+    const kills = world.fighters.map((f) => f.kills);
+    expect(kills.reduce((a, b) => a + b)).toBeGreaterThan(0);
+    for (const other of others) {
+      expect(other.world.fighters.map((f) => f.kills)).toEqual(kills);
+    }
+    const [a, b] = [world.fighters[3]!.body, guest.world.fighters[3]!.body];
+    expect(gap(a, b)).toBeLessThan(1.5);
+    expect(guest.world.match!.left).toBeCloseTo(world.match!.left, 0);
+  });
+
+  it("finit et recommence ensemble", () => {
+    const { world, host, guest, go } = duel();
+    const again = vi.fn();
+    guest.play.onAgain = again;
+    world.me.kills = world.match!.goal - 1;
+    hurt(
+      world,
+      world.fighters[1]!,
+      world.me,
+      "head",
+      "L",
+      999,
+      () => undefined,
+    );
+    go(0.5);
+    expect(guest.world.match!.over).toBe(true);
+    host.again();
+    go(0.5, { yaw: 0 }, { moveX: 1 });
+    expect(again).toHaveBeenCalledOnce();
+    expect(guest.world.match!.over).toBe(false);
+    expect(world.fighters.every((f) => f.alive && f.kills === 0)).toBe(true);
+    const [a, b] = [world.fighters[1]!.body, guest.world.me.body];
+    expect(gap(a, b)).toBeLessThan(1);
+  });
+});
+
+describe("départs", () => {
+  it("un bot remplace l'invité parti", () => {
+    const { world, host, guest, go } = setup();
+    const said: string[] = [];
+    host.say = (text) => said.push(text);
+    go(0.5);
+    guest.play.leave();
+    go(3);
+    expect(said[0]).toContain("Bob");
+    expect(world.fighters[1]!.brain).not.toBeNull();
+    expect(gap(world.fighters[1]!.body, ROOM.spawns[1]!)).toBeGreaterThan(0.5);
+    expect(host.state).toBe("on");
+  });
+
+  it("prévient quand l'hôte part", () => {
+    const { host, guest, go } = setup();
+    go(0.5);
+    host.leave();
+    go(0.2);
+    expect(guest.play.state).toBe("lost");
+  });
+
+  it("attend l'hôte passé en arrière-plan, puis abandonne", () => {
+    const { host, guest, air, go } = setup();
+    go(0.5);
+    host.away(true);
+    const wait = (seconds: number) => {
+      for (let i = 0; i < seconds / DT; i++) {
+        air.advance(DT);
+        guest.play.step(still, DT, () => undefined);
+      }
+    };
+    wait(20);
+    expect(guest.play.state).toBe("away");
+    go(0.3);
+    expect(guest.play.state).toBe("on");
+    host.away(true);
+    wait(62);
+    expect(guest.play.state).toBe("lost");
+  });
+});

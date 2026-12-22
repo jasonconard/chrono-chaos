@@ -28,7 +28,7 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
           </tr>
         </thead>
         <tbody>
-          @for (rank of ranks(); track rank.name) {
+          @for (rank of ranks(); track $index) {
             <tr [class.me]="rank.me">
               <td>{{ rank.name }}</td>
               <td>{{ rank.kills }}</td>
@@ -37,15 +37,21 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
           }
         </tbody>
       </table>
-      <button
-        #first
-        class="button button-main"
-        type="button"
-        (click)="again.emit()"
-      >
-        Rejouer
-      </button>
-      <a class="button" routerLink="/">Quitter</a>
+      @if (lost()) {
+        <p>L’hôte n’est plus là.</p>
+      } @else if (host()) {
+        <button
+          #first
+          class="button button-main"
+          type="button"
+          (click)="again.emit()"
+        >
+          Rejouer
+        </button>
+      } @else {
+        <p role="status">L’hôte peut relancer une partie.</p>
+      }
+      <a #first class="button" routerLink="/">Quitter</a>
     </div>
   `,
   styleUrls: ["./pause-menu.component.scss", "./match-over.component.scss"],
@@ -53,13 +59,15 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
 })
 export class MatchOverComponent {
   readonly ranks = input.required<readonly Rank[]>();
+  /** Seul l'hôte relance une partie en ligne */
+  readonly host = input(true);
+  readonly lost = input(false);
   readonly again = output<void>();
   protected readonly title = computed(() => {
     const [best] = this.ranks();
     return best?.me ? "Victoire !" : `${best?.name} l'emporte`;
   });
-  private readonly first =
-    viewChild.required<ElementRef<HTMLButtonElement>>("first");
+  private readonly first = viewChild.required<ElementRef<HTMLElement>>("first");
 
   constructor() {
     // (on tire encore quand la partie s'arrête : pas d'appui par mégarde)

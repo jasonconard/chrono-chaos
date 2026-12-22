@@ -44,7 +44,7 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
           </button>
         }
       </div>
-      @if (versus()) {
+      @if (bench()) {
         <button class="button" type="button" (click)="crowded.emit()">
           + 10 cow-boys
           @if (crowd() > 0) {
@@ -81,6 +81,8 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PauseMenuComponent {
+  /** Montre le banc d'essai */
+  readonly bench = input(true);
   /** Contre des bots, et non à l'entraînement */
   readonly versus = input(true);
   /** Banc d'essai : personnages ajoutés */

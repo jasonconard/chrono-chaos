@@ -1,0 +1,94 @@
+<main appPadMenu>
+  <h1>En ligne</h1>
+  @let lobby = online.lobby();
+  @switch (lobby.step) {
+    @case ("idle") {
+      @if (trouble(); as text) {
+        <p class="trouble" role="alert">{{ text }}</p>
+      }
+      <label>
+        Votre nom
+        <input
+          type="text"
+          maxlength="14"
+          autocomplete="off"
+          placeholder="Joueur"
+          [value]="name()"
+          (input)="rename($event)"
+        />
+      </label>
+      <div class="ways">
+        <button class="button button-main" type="button" (click)="create()">
+          Créer une partie
+        </button>
+        <form (submit)="join($event)">
+          <label>
+            Code reçu
+            <input
+              class="code"
+              type="text"
+              autocapitalize="characters"
+              autocomplete="off"
+              spellcheck="false"
+              [value]="code()"
+              (input)="type($event)"
+            />
+          </label>
+          <button
+            class="button"
+            type="submit"
+            [disabled]="code().length < length"
+          >
+            Rejoindre
+          </button>
+        </form>
+      </div>
+      <a class="button" routerLink="/">Retour</a>
+    }
+    @case ("connecting") {
+      <p role="status">Connexion…</p>
+      <button class="button" type="button" (click)="online.leave()">
+        Annuler
+      </button>
+    }
+    @case ("lobby") {
+      <p>
+        Code de la partie <strong class="code">{{ lobby.code }}</strong>
+      </p>
+      <ul>
+        @for (player of lobby.names; track $index) {
+          <li [class.me]="$index === lobby.me">{{ player }}</li>
+        }
+        @if (bots() > 0) {
+          <li class="bots">+ {{ bots() }} bot{{ bots() > 1 ? "s" : "" }}</li>
+        }
+      </ul>
+      <div class="ways">
+        @if (lobby.host) {
+          <button
+            class="button button-main"
+            type="button"
+            [disabled]="lobby.names.length < 2"
+            (click)="online.start()"
+          >
+            Lancer la partie
+          </button>
+        } @else {
+          <p role="status">L’hôte va lancer la partie…</p>
+        }
+        <button class="button" type="button" (click)="online.leave()">
+          Quitter
+        </button>
+      </div>
+      @if (lobby.host) {
+        <p class="hint">
+          Donnez ce code à vos amis. Gardez le jeu ouvert : c’est votre appareil
+          qui fait tourner la partie.
+        </p>
+      }
+    }
+    @case ("ready") {
+      <p role="status">C’est parti…</p>
+    }
+  }
+</main>

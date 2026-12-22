@@ -104,6 +104,10 @@ export class Shooting {
     }
   }
 
+  say(text: string): void {
+    this.notice = { id: ++this.count, text };
+  }
+
   /** Une nouvelle partie commence */
   reset(): void {
     this.mark = this.hurt = this.notice = null;

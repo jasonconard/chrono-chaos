@@ -1,0 +1,19 @@
+{
+  "name": "mobile-arcade-fps",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "send_metrics": false,
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // Par adresse et par minute : le TURN est payant au-delà du quota gratuit
+  "ratelimits": [
+    {
+      "name": "LIMIT",
+      "namespace_id": "4401",
+      "simple": { "limit": 30, "period": 60 },
+    },
+  ],
+}

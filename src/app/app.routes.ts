@@ -12,5 +12,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import("./pages/play/play.component").then((m) => m.PlayComponent),
   },
+  {
+    path: "en-ligne",
+    loadComponent: () =>
+      import("./pages/online/online.component").then((m) => m.OnlineComponent),
+  },
   { path: "**", redirectTo: "" },
 ];

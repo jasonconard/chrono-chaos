@@ -4,7 +4,7 @@ const state: HudState = {
   ...{ paused: false, device: "touch", locked: false, firing: false },
   ...{ ammo: 6, magazine: 6, reloading: false, mark: null, alive: true },
   ...{ health: 100, score: 0, goal: 10, rival: 0, left: 180 },
-  ...{ stance: "stand", shelter: false },
+  ...{ stance: "stand", shelter: false, online: null },
   ...{ hurt: null, notice: null, ranks: null },
 };
 

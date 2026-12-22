@@ -7,6 +7,8 @@ import type { Fighter } from "../sim/fighter";
 import type { World } from "../sim/world";
 
 /** Les adversaires à l'écran */
+const rivals = ({ fighters, me }: World) => fighters.filter((f) => f !== me);
+
 export class Troupe {
   readonly views: readonly FighterView[];
   private readonly stars: DizzyStars;
@@ -18,7 +20,7 @@ export class Troupe {
     bodies: readonly CharacterView[],
   ) {
     this.views = bodies.map(
-      (body, i) => new FighterView(body, world.fighters[i + 1]!),
+      (body, i) => new FighterView(body, rivals(world)[i]!),
     );
     this.stars = new DizzyStars(Math.max(1, bodies.length));
     stage.scene.add(this.stars.mesh, ...this.views.map(({ root }) => root));
@@ -26,15 +28,15 @@ export class Troupe {
 
   static async load(stage: Stage, world: World): Promise<Troupe> {
     const bodies = await Promise.all(
-      world.fighters
-        .slice(1)
-        .map(({ cast }) => CharacterView.load(`assets/cast/${cast}.glb`)),
+      rivals(world).map(({ cast }) =>
+        CharacterView.load(`assets/cast/${cast}.glb`),
+      ),
     );
     return new Troupe(stage, world, bodies);
   }
 
   of(fighter: Fighter): FighterView | null {
-    return this.views[fighter.id - 1] ?? null;
+    return this.views.find((view) => view.fighter === fighter) ?? null;
   }
 
   /** Avant chaque pas de simulation */

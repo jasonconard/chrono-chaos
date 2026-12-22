@@ -1,0 +1,11 @@
+{
+  "name": "mobile-arcade-fps-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --ip 127.0.0.1 --port 8787"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

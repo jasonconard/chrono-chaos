@@ -4,6 +4,12 @@ import { PlayerInput, World, WorldEvent, stepWorld } from "../sim/world";
 
 const HOLDS = ["crouch", "cover"] as const;
 
+type Advance = (
+  input: PlayerInput,
+  step: number,
+  emit: (event: WorldEvent) => void,
+) => void;
+
 export interface View {
   x: number;
   y: number;
@@ -29,6 +35,9 @@ export class LocalPlayer {
   constructor(
     private readonly world: World,
     private readonly emit: (event: WorldEvent) => void,
+    /** En ligne, la partie remplace le pas de simulation */
+    private readonly advance: Advance = (input, step, emit) =>
+      stepWorld(world, input, step, emit),
   ) {
     this.input = {
       ...{ moveX: 0, moveY: 0, pitch: 0, yaw: world.me.body.yaw },
@@ -69,7 +78,7 @@ export class LocalPlayer {
     const { input } = this;
     const { me } = this.world;
     const { alive } = me;
-    stepWorld(this.world, input, step, this.emit);
+    this.advance(input, step, this.emit);
     if (!alive && me.alive) {
       this.wake();
     }

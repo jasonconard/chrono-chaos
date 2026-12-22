@@ -43,7 +43,7 @@ export interface Gag {
 /** Quelqu'un dans la partie : joueur ou bot, même corps et mêmes règles */
 export interface Fighter {
   readonly id: number;
-  readonly name: string;
+  name: string;
   readonly cast: CastId;
   body: Player;
   weapon: Weapon;
@@ -61,9 +61,11 @@ export interface Fighter {
   fatal: Zone;
   killer: Fighter | null;
   /** Un humain garde toujours la main : pas de gag */
-  readonly human: boolean;
+  human: boolean;
+  /** Déplacé par un autre appareil : son corps vient du réseau */
+  remote: boolean;
   brain: Brain | null;
-  readonly strength: number;
+  strength: number;
 }
 
 export function createFighter(
@@ -78,7 +80,7 @@ export function createFighter(
     ...{ weapon: createWeapon(REVOLVER), health: FIGHT.health, alive: true },
     ...{ since: 0, hurtAge: Infinity, safe: 0, kills: 0, deaths: 0 },
     ...{ gag: null, fatal: "torso", killer: null },
-    human: brain === null,
+    ...{ human: brain === null, remote: false },
     strength: brain ? FIGHT.botStrength : 1,
   };
 }

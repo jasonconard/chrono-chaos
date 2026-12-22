@@ -3,7 +3,8 @@
 /out-tsc
 /coverage
 /.angular/cache
-/node_modules
+node_modules
+.wrangler
 /.idea
 .vscode/*
 .DS_Store

@@ -9,7 +9,7 @@ import {
   signal,
   viewChild,
 } from "@angular/core";
-import { RouterLink } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
 import type { FrameStats } from "../../game/frame-stats";
 import { GameRuntime } from "../../game/game-runtime";
 import type { HudState } from "../../game/hud-state";
@@ -18,6 +18,8 @@ import { CrosshairComponent } from "../../hud/crosshair.component";
 import { DebugPanelComponent } from "../../hud/debug-panel.component";
 import { MatchOverComponent } from "../../hud/match-over.component";
 import { PauseMenuComponent } from "../../hud/pause-menu.component";
+import type { LinkInfo } from "../../net/link";
+import { OnlineService } from "../../net/online.service";
 import { TouchPadComponent } from "../../hud/touch-pad.component";
 import { WeaponHudComponent } from "../../hud/weapon-hud.component";
 
@@ -40,14 +42,17 @@ export class PlayComponent {
   /** #/jeu?rendu=webgl2 : force le rendu de secours, pour comparer */
   readonly rendu = input<string>();
 
-  /** #/jeu?mode=cibles : l'entraînement, sans adversaire */
+  /** #/jeu?mode=cibles : l'entraînement ; en-ligne : la partie du salon */
   readonly mode = input<string>();
 
   protected readonly state = signal<"loading" | "ready" | "failed">("loading");
   protected readonly stats = signal<FrameStats | null>(null);
+  protected readonly link = signal<LinkInfo | null>(null);
   protected readonly hud = signal<HudState | null>(null);
   /** Banc d'essai : personnages ajoutés */
   protected readonly crowd = signal(0);
+  /** Peut relancer une partie et régler les bots */
+  protected readonly host = signal(true);
   protected readonly settings = signal(loadSettings());
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
@@ -57,12 +62,21 @@ export class PlayComponent {
   private runtime: GameRuntime | null = null;
 
   constructor() {
+    const online = inject(OnlineService);
+    const router = inject(Router);
     let left = false;
     inject(DestroyRef).onDestroy(() => {
       left = true;
       this.runtime?.dispose();
     });
     afterNextRender(async () => {
+      const party = online.take();
+      if (this.mode() === "en-ligne" && !party) {
+        // (page rechargée : la partie n'existe plus)
+        void router.navigate(["/en-ligne"]);
+        return;
+      }
+      this.host.set(party?.host ?? true);
       try {
         const runtime = await GameRuntime.start({
           canvas: this.canvas().nativeElement,
@@ -70,7 +84,11 @@ export class PlayComponent {
           forceWebGL: this.rendu() === "webgl2",
           settings: this.settings(),
           bots: this.mode() === "cibles" ? [] : ["cowboy", "rosa", "rascasse"],
-          onStats: (stats) => this.stats.set(stats),
+          party,
+          onStats: (stats, link) => {
+            this.stats.set(stats);
+            this.link.set(link);
+          },
           onHud: (hud) => this.hud.set(hud),
           onStick: (view) => this.touchPad().moveStick(view),
         });

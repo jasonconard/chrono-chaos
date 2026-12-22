@@ -1,9 +1,12 @@
+import { emptyActions } from "../input/actions";
 import { Controls } from "../input/controls";
 import { GamepadSource } from "../input/gamepad";
 import { GyroSource } from "../input/gyro";
 import { createMotionSensor } from "../input/motion-sensors";
 import { KeyboardMouseSource } from "../input/keyboard-mouse";
 import { StickView, TouchSource } from "../input/touch";
+import type { LinkInfo } from "../net/link";
+import type { Party, Play } from "../net/play";
 import { CharacterView } from "../render/character-view";
 import { disposeTree } from "../render/dispose";
 import { pixelRatio } from "../render/pixel-ratio";
@@ -30,13 +33,17 @@ export interface RuntimeOptions {
   settings: Settings;
   /** Sans bot : l'entraînement, avec les cibles */
   bots: readonly CastId[];
+  /** Une partie en ligne, prête à commencer */
+  party: Party | null;
   /** Deux fois par seconde */
-  onStats: (stats: FrameStats) => void;
+  onStats: (stats: FrameStats, link: LinkInfo | null) => void;
   /** Seulement quand une valeur change */
   onHud: (state: HudState) => void;
   /** À chaque mouvement du joystick : à écrire dans le DOM, pas dans un signal */
   onStick: (view: StickView | null) => void;
 }
+
+const IDLE = emptyActions();
 
 const coarse = () => window.matchMedia("(pointer: coarse)").matches;
 
@@ -65,6 +72,8 @@ export class GameRuntime {
   private hud: HudState | null = null;
   private shelter = false;
   private shelterAge = 0;
+  private readonly net: Play | null;
+  private link: LinkInfo | null = null;
   private rivals: readonly Fighter[] | null = null;
   private ranks: readonly Rank[] | null = null;
 
@@ -75,7 +84,17 @@ export class GameRuntime {
     private readonly world: World,
     private readonly shooting: Shooting,
   ) {
-    this.player = new LocalPlayer(world, (event) => shooting.on(event));
+    const net = options.party?.join(world) ?? null;
+    this.net = net;
+    this.player = new LocalPlayer(
+      world,
+      (event) => shooting.on(event),
+      net ? (input, step, emit) => net.step(input, step, emit) : undefined,
+    );
+    if (net) {
+      net.say = (text) => shooting.say(text);
+      net.onAgain = () => this.renew();
+    }
     const { surface, canvas, onStick } = options;
     this.mouse = new KeyboardMouseSource(surface, (locked) => {
       // (Échap libère la souris sans envoyer la touche)
@@ -96,6 +115,7 @@ export class GameRuntime {
     this.apply(options.settings);
     this.controls.enable(true);
     document.addEventListener("visibilitychange", this.onHidden);
+    window.addEventListener("pagehide", this.onLeave);
 
     this.fit();
     this.resize.observe(canvas);
@@ -110,8 +130,14 @@ export class GameRuntime {
     const gpu = await createRenderer(options.canvas, options.forceWebGL);
     try {
       const stage = new Stage(ROOM);
+      const { bots, party } = options;
       const seed = Math.floor(Math.random() * 1e9);
-      const world = createWorld(ROOM, { bots: options.bots, seed });
+      const world = createWorld(
+        ROOM,
+        party
+          ? { ...party.plan, me: party.me, mirror: !party.host }
+          : { bots, seed },
+      );
       const shooting = await Shooting.load(stage, world);
       // Une première image cachée, éclair de tir compris : pas d'à-coup au premier tir
       gpu.renderer.shadowMap.enabled = true;
@@ -156,9 +182,19 @@ export class GameRuntime {
     this.updateHud();
   }
 
-  /** Après l'écran de fin */
+  /** Après l'écran de fin. En ligne, l'hôte relance pour tout le monde. */
   restart(): void {
-    restart(this.world);
+    if (this.net) {
+      this.net.again();
+    } else {
+      restart(this.world);
+      this.renew();
+    }
+  }
+
+  private renew(): void {
+    this.paused = false;
+    this.shooting.pause(false);
     this.ranks = null;
     this.shooting.reset();
     this.player.wake();
@@ -201,7 +237,9 @@ export class GameRuntime {
 
   dispose(): void {
     document.removeEventListener("visibilitychange", this.onHidden);
+    window.removeEventListener("pagehide", this.onLeave);
     this.resize.disconnect();
+    this.net?.leave();
     this.controls.dispose();
     void this.gpu.renderer.setAnimationLoop(null);
     this.crowd.forEach((extra) => extra.dispose());
@@ -210,7 +248,11 @@ export class GameRuntime {
     this.gpu.renderer.dispose();
   }
 
+  /** Page fermée : les autres le savent tout de suite */
+  private readonly onLeave = () => this.net?.leave();
+
   private readonly onHidden = () => {
+    this.net?.away(document.hidden);
     if (document.hidden) {
       this.pause();
     }
@@ -220,7 +262,8 @@ export class GameRuntime {
     const elapsed = this.last === null ? 0 : (now - this.last) / 1000;
     this.last = now;
     const start = performance.now();
-    if (!this.paused) {
+    // (en ligne, la partie continue pendant le menu)
+    if (!this.paused || this.net) {
       this.play(elapsed);
     }
     this.draw();
@@ -229,12 +272,16 @@ export class GameRuntime {
     if (summary) {
       const { drawCalls, triangles } = this.gpu.renderer.info.render;
       const { api } = this.gpu;
-      this.options.onStats({ ...summary, drawCalls, triangles, api });
+      void this.net?.info().then((link) => (this.link = link));
+      const stats = { ...summary, drawCalls, triangles, api };
+      this.options.onStats(stats, this.link);
     }
   }
 
   private play(elapsed: number): void {
-    const actions = this.controls.read(Math.min(elapsed, 0.1));
+    const actions = this.paused
+      ? IDLE
+      : this.controls.read(Math.min(elapsed, 0.1));
     this.player.look(actions, this.slowdown());
     this.firing = actions.fire;
     if (actions.pause) {
@@ -276,8 +323,8 @@ export class GameRuntime {
       return 1;
     }
     const { yaw, pitch, ...eye } = this.player.view(1);
-    const { targets, room, fighters } = this.world;
-    this.rivals ??= fighters.slice(1);
+    const { targets, room, fighters, me } = this.world;
+    this.rivals ??= fighters.filter((fighter) => fighter !== me);
     return aimSlowdown(eye, yaw, pitch, targets, room.blocks, this.rivals);
   }
 
@@ -293,6 +340,7 @@ export class GameRuntime {
     }
     const next: HudState = {
       paused: this.paused,
+      online: this.net?.state ?? null,
       device: this.controls.device,
       locked: this.mouse.locked,
       firing: this.firing,

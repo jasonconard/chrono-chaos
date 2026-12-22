@@ -4,7 +4,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
-import { Router } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
 import {
   LEVEL_NAMES,
   loadSettings,
@@ -17,7 +17,7 @@ import { PwaInstallService } from "../../shared/pwa-install.service";
 
 @Component({
   selector: "app-title",
-  imports: [PadMenuDirective],
+  imports: [PadMenuDirective, RouterLink],
   templateUrl: "./title.component.html",
   styleUrl: "./title.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -48,11 +48,17 @@ export interface World {
   /** Où les bots peuvent se couvrir */
   readonly hideouts: readonly Hideout[];
   readonly rng: Rng;
+  /** Copie d'une partie calculée ailleurs : l'hôte décide des coups et du score */
+  readonly mirror: boolean;
   /** Peut changer en pleine partie */
   level: Level;
 }
 
-export type ShotHit = Hit & { fighter: Fighter | null; zone: Zone | null };
+export type ShotHit = Hit & {
+  fighter: Fighter | null;
+  zone: Zone | null;
+  side: Side;
+};
 
 /** Ce qui se voit ou s'entend. Le rendu et le son écoutent, sans rien décider. */
 export type WorldEvent =
@@ -78,23 +84,38 @@ export interface WorldOptions {
   /** Sans bot : l'entraînement, avec les cibles */
   readonly bots?: readonly CastId[];
   readonly seed?: number;
+  /** En ligne : tous les joueurs, dans le même ordre pour tous, et ma place */
+  readonly humans?: readonly { name: string; cast: CastId }[];
+  readonly me?: number;
+  readonly mirror?: boolean;
 }
 
+const ALONE = [{ name: "Vous", cast: "cowboy" }] as const;
+
 export function createWorld(room: Room, options: WorldOptions = {}): World {
-  const { bots = [], seed = 1 } = options;
+  const { bots = [], seed = 1, humans = ALONE, mirror = false } = options;
   const rng = createRng(seed);
-  const me = createFighter(0, "Vous", "cowboy", room.spawn, null);
-  const others = bots.map((cast, i) =>
-    createFighter(
-      ...([i + 1, CAST[cast].name, cast] as const),
-      room.spawns[(i + 1) % room.spawns.length] ?? room.spawn,
-      createBrain(createRng(seed * 31 + i)),
-    ),
+  const place = (i: number) =>
+    room.spawns[i % room.spawns.length] ?? room.spawn;
+  const players = humans.map(({ name, cast }, i) =>
+    createFighter(i, name, cast, place(i), null),
   );
-  const versus = others.length > 0;
+  const others = bots.map((cast, i) => {
+    const id = players.length + i;
+    const brain = mirror ? null : createBrain(createRng(seed * 31 + i));
+    const bot = createFighter(id, CAST[cast].name, cast, place(id), brain);
+    bot.human = false;
+    return bot;
+  });
+  const fighters = [...players, ...others];
+  const me = fighters[options.me ?? 0]!;
+  for (const fighter of fighters) {
+    fighter.remote = fighter !== me && (mirror || fighter.human);
+  }
+  const versus = fighters.length > 1;
   const nav = new Nav(room.blocks);
   return {
-    ...{ room, me, rng, fighters: [me, ...others], downs: 0 },
+    ...{ room, me, rng, fighters, mirror, downs: 0 },
     targets: versus ? [] : room.targets.map(createTarget),
     match: versus ? { goal: RULES.goal, left: RULES.time, over: false } : null,
     nav,
@@ -141,19 +162,23 @@ export function stepWorld(
   }
   for (const fighter of fighters) {
     stepFighter(fighter, dt);
-    if (!fighter.alive && fighter.since >= FIGHT.respawn) {
+    const due = !world.mirror && fighter.since >= FIGHT.respawn;
+    if (!fighter.alive && due) {
       revive(fighter, spawnFor(world, fighter));
       if (fighter.brain) {
         resetBrain(fighter.brain);
       }
       emit({ type: "respawn", who: fighter });
     }
-    act(world, fighter, fighter === me ? input : null, dt, emit);
+    if (!fighter.remote) {
+      act(world, fighter, fighter === me ? input : null, dt, emit);
+    }
   }
   keepApart(fighters, targets);
   if (match) {
     match.left = Math.max(0, match.left - dt);
-    if (match.left === 0 || fighters.some((f) => f.kills >= match.goal)) {
+    const end = match.left === 0 || fighters.some((f) => f.kills >= match.goal);
+    if (end && !world.mirror) {
       match.over = true;
       emit({ type: "over" });
     }
@@ -234,18 +259,19 @@ function shoot(world: World, by: Fighter, emit: Emit): void {
   });
   const { range, damage } = by.weapon.def;
   const solid = castRay(ray, room.blocks, targets, range);
-  let hit: ShotHit | null = solid && { ...solid, fighter: null, zone: null };
-  let side: Side = "R";
+  let hit: ShotHit | null = solid && {
+    ...solid,
+    ...{ fighter: null, zone: null, side: "R" as const },
+  };
   for (const other of fighters) {
     if (other === by || !other.alive) {
       continue;
     }
     const near = rayZones(ray, other.body, CAST[other.cast].legs, touch);
     if (near && touch.t < (hit?.t ?? range)) {
-      const { t, zone, nx, ny, nz } = touch;
-      ({ side } = touch);
+      const { t, zone, side, nx, ny, nz } = touch;
       hit = {
-        ...{ t, zone, nx, ny, nz, fighter: other },
+        ...{ t, zone, side, nx, ny, nz, fighter: other },
         ...{ block: null, target: null, bull: zone === "head" },
         x: ray.x + ray.dx * t,
         y: ray.y + ray.dy * t,
@@ -256,8 +282,8 @@ function shoot(world: World, by: Fighter, emit: Emit): void {
   const down = hit?.target != null && hitTarget(hit.target, damage, hit.bull);
   world.downs += down ? 1 : 0;
   emit({ type: "shot", by, hit, down });
-  if (hit?.fighter && hit.zone) {
-    hurt(world, hit.fighter, by, hit.zone, side, damage, emit);
+  if (hit?.fighter && hit.zone && !world.mirror) {
+    hurt(world, hit.fighter, by, hit.zone, hit.side, damage, emit);
   }
 }
 
@@ -274,9 +300,22 @@ export function hurt(
   if (!who.alive || who.safe > 0 || world.match?.over) {
     return;
   }
-  who.health -= damage * by.strength * ZONES[zone].damage;
+  const health = who.health - damage * by.strength * ZONES[zone].damage;
+  const dead = wound(who, by, zone, side, health);
+  emit({ type: "hurt", who, by, zone, side, dead });
+}
+
+/** Ce que fait un coup, la santé restante étant connue ; vrai s'il est fatal */
+export function wound(
+  who: Fighter,
+  by: Fighter,
+  zone: Zone,
+  side: Side,
+  health: number,
+): boolean {
+  who.health = health;
   who.hurtAge = 0;
-  const dead = who.health <= 0;
+  const dead = health <= 0;
   if (!who.human) {
     // (touché, il lâche son abri ou sa roulade)
     standUp(who.body.stance);
@@ -299,7 +338,7 @@ export function hurt(
       ...{ awayX: x / gap, awayZ: z / gap },
     };
   }
-  emit({ type: "hurt", who, by, zone, side, dead });
+  return dead;
 }
 
 /** L'endroit le plus loin des autres, avec un peu de hasard */
@@ -339,11 +378,14 @@ function keepApart(
       const gap = Math.hypot(x, z);
       const level = Math.abs(a.body.y - b.body.y) < 1.7;
       if (a.alive && b.alive && level && gap < FIGHT.gap && gap > 1e-6) {
-        const push = (FIGHT.gap - gap) / 2 / gap;
-        a.body.x -= x * push;
-        a.body.z -= z * push;
-        b.body.x += x * push;
-        b.body.z += z * push;
+        // (celui qu'un autre appareil déplace n'est pas poussé d'ici)
+        const push = (FIGHT.gap - gap) / gap;
+        const pushA = a.remote ? 0 : b.remote ? push : push / 2;
+        const pushB = b.remote ? 0 : a.remote ? push : push / 2;
+        a.body.x -= x * pushA;
+        a.body.z -= z * pushA;
+        b.body.x += x * pushB;
+        b.body.z += z * pushB;
       }
     }
   }
