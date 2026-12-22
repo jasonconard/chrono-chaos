@@ -8,6 +8,7 @@ import {
   Object3D,
 } from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { disposeTree } from "./dispose";
 
 /** Un personnage animé, chargé depuis un .glb */
@@ -18,7 +19,7 @@ export class CharacterView {
 
   private constructor(
     readonly root: Object3D,
-    clips: AnimationClip[],
+    private readonly clips: AnimationClip[],
   ) {
     this.mixer = new AnimationMixer(root);
     for (const clip of clips) {
@@ -41,6 +42,11 @@ export class CharacterView {
       }
     });
     return new CharacterView(scene, animations);
+  }
+
+  /** Un double, animé à part : géométrie et texture partagées */
+  copy(): CharacterView {
+    return new CharacterView(clone(this.root), this.clips);
   }
 
   play(name: string, once = false): void {

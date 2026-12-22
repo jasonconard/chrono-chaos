@@ -41,6 +41,7 @@ export class GameRuntime {
   private angle = { before: 0, now: 0 };
   private nextShow = 5;
   private clock = 0;
+  private readonly crowd: CharacterView[] = [];
 
   private constructor(
     private readonly options: RuntimeOptions,
@@ -81,9 +82,27 @@ export class GameRuntime {
     }
   }
 
+  /** Banc d'essai : `count` personnages de plus, en rangs autour du premier */
+  addCrowd(count: number): number {
+    for (let i = 0; i < count; i++) {
+      const extra = this.hero.copy();
+      const n = this.crowd.length;
+      const ring = 1 + Math.floor(n / 16);
+      const a = ((n % 16) + ring * 0.5) * (Math.PI / 8);
+      const r = 3.6 + ring * 0.8;
+      extra.root.position.set(Math.sin(a) * r, 0, Math.cos(a) * r);
+      extra.root.rotation.y = a + Math.PI;
+      extra.update(n * 0.37);
+      this.scene.add(extra.root);
+      this.crowd.push(extra);
+    }
+    return this.crowd.length;
+  }
+
   dispose(): void {
     this.resize.disconnect();
     void this.gpu.renderer.setAnimationLoop(null);
+    this.crowd.forEach((extra) => extra.dispose());
     this.hero.dispose();
     this.scene.children.slice().forEach((child) => disposeTree(child));
     this.gpu.renderer.dispose();
@@ -102,15 +121,23 @@ export class GameRuntime {
   private frame(now: number): void {
     const elapsed = this.last === null ? 0 : (now - this.last) / 1000;
     this.last = now;
+    const start = performance.now();
     const alpha = this.loop.advance(elapsed);
     const { before, now: after } = this.angle;
     const a = before + (after - before) * alpha;
     this.camera.position.set(Math.sin(a) * ORBIT, EYE, Math.cos(a) * ORBIT);
     this.camera.lookAt(0, 1.05, 0);
-    this.hero.update(Math.min(elapsed, 0.1));
+    const animated = Math.min(elapsed, 0.1);
+    this.hero.update(animated);
+    for (const extra of this.crowd) {
+      extra.update(animated);
+    }
     const { renderer, api } = this.gpu;
     renderer.render(this.scene, this.camera);
-    const summary = this.meter.frame(elapsed);
+    const summary = this.meter.frame(
+      elapsed,
+      (performance.now() - start) / 1000,
+    );
     if (summary) {
       const { drawCalls, triangles } = renderer.info.render;
       this.options.onStats({ ...summary, drawCalls, triangles, api });

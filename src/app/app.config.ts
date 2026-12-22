@@ -6,6 +6,7 @@ import {
 } from "@angular/router";
 import { provideServiceWorker } from "@angular/service-worker";
 import { routes } from "./app.routes";
+import { isNativeApp } from "./shared/native";
 
 // Sans zone.js : la boucle de jeu ne réveille jamais la détection de changements
 export const appConfig: ApplicationConfig = {
@@ -13,7 +14,8 @@ export const appConfig: ApplicationConfig = {
     // (adresses en #/… : GitHub Pages ne sert que index.html)
     provideRouter(routes, withHashLocation(), withComponentInputBinding()),
     provideServiceWorker("ngsw-worker.js", {
-      enabled: !isDevMode(),
+      // (l'app contient déjà tous ses fichiers)
+      enabled: !isDevMode() && !isNativeApp(),
       registrationStrategy: "registerWhenStable:10000",
     }),
   ],

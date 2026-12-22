@@ -20,6 +20,7 @@ npm start        # http://localhost:4200/
 | `npm run lint` / `npm run lint:fix` | ESLint et Prettier. |
 | `npm run build` | Build de production dans `dist/`. |
 | `npm run phone` | Build, puis HTTPS sur le réseau local (port 4443), pour l'essayer sur un téléphone. |
+| `npm run apk` | Construit l'app Android de test, `dist/fps-arcade.apk` (il faut Android Studio). |
 | `npm run icons` | Redessine les icônes de l'application. |
 
 ## Essayer sur un téléphone
@@ -29,6 +30,19 @@ npm start        # http://localhost:4200/
 3. L'ouvrir sur le téléphone et accepter l'avertissement : le certificat est fabriqué par l'ordinateur.
 
 WebGPU exige le HTTPS. Avec ce certificat, l'installation et le hors-ligne ne marchent pas : ils se vérifient sur GitHub Pages.
+
+## L'app Android
+
+Le même jeu dans une app Capacitor. Elle demande la fréquence maximale de l'écran, cache les barres du système et se déclare comme un jeu.
+
+- Par câble : `npm run apk`, puis `adb install -r dist/fps-arcade.apk`.
+- Par Wi-Fi : `npm run apk`, puis `node tools/serve-https.mjs`, qui affiche l'adresse de l'APK.
+
+L'APK est signé avec la clé de test de l'ordinateur : il ne sert qu'aux essais.
+
+## Mesurer
+
+Le bouton « + 10 cow-boys » charge la scène. Dans le panneau, « Calcul » est le temps du processeur pour préparer une image : il dit la marge restante même quand les FPS sont bloqués par l'écran.
 
 `#/jeu?rendu=webgl2` force le rendu de secours.
 
@@ -50,6 +64,7 @@ WebGPU exige le HTTPS. Avec ce certificat, l'installation et le hors-ligne ne ma
 | `src/app/render/` | La scène Three.js. |
 | `src/app/game/` | La boucle qui relie tout. |
 | `src/app/pages/`, `hud/`, `shared/` | Les écrans Angular. |
+| `android/` | Le projet de l'app Android (Capacitor). |
 | `design/` | Sources Blender : 14 personnages, 14 armes, animations et leurs scripts. |
 
 Les gros fichiers de `design/roster/web/` (page de démonstration) ne sont pas versionnés : `build.py`, `anims.py` et `weapons.py` les refont.

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FPS Arcade</string>
+    <string name="title_activity_main">FPS Arcade</string>
+    <string name="package_name">com.conardjason.fpsarcade</string>
+    <string name="custom_url_scheme">com.conardjason.fpsarcade</string>
+</resources>

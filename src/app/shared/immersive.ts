@@ -1,9 +1,11 @@
+import { isNativeApp } from "./native";
+
 /**
  * Plein écran et paysage, demandés pendant un appui. Tout est facultatif : iPhone
  * et ordinateurs refusent, le jeu continue sans.
  */
 export async function goImmersive(): Promise<void> {
-  if (!window.matchMedia("(pointer: coarse)").matches) {
+  if (isNativeApp() || !window.matchMedia("(pointer: coarse)").matches) {
     return;
   }
   try {

@@ -13,6 +13,7 @@ import path from "node:path";
 
 const root = path.resolve(process.argv[2] ?? "dist/mobile-arcade-fps");
 const port = Number(process.argv[3] ?? 4443);
+const apk = path.resolve("dist/fps-arcade.apk");
 const certDir = path.resolve("tmp/https");
 const cert = path.join(certDir, "cert.pem");
 const key = path.join(certDir, "key.pem");
@@ -65,6 +66,16 @@ const server = https.createServer(
   { cert: fs.readFileSync(cert), key: fs.readFileSync(key) },
   (req, res) => {
     const url = new URL(req.url ?? "/", "https://localhost");
+    // L'app Android, si elle a été construite (npm run apk)
+    if (url.pathname === "/fps-arcade.apk" && fs.existsSync(apk)) {
+      res.writeHead(200, {
+        "content-type": "application/vnd.android.package-archive",
+        "content-length": fs.statSync(apk).size,
+        "cache-control": "no-store",
+      });
+      fs.createReadStream(apk).pipe(res);
+      return;
+    }
     let file = path.join(root, decodeURIComponent(url.pathname));
     if (!file.startsWith(root)) {
       res.writeHead(403).end();
@@ -89,5 +100,8 @@ server.listen(port, "0.0.0.0", () => {
   console.log(`Build servi depuis ${root}`);
   for (const address of addresses) {
     console.log(`  ${address}`);
+    if (fs.existsSync(apk)) {
+      console.log(`  ${address}fps-arcade.apk`);
+    }
   }
 });

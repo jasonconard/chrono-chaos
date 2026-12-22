@@ -1,4 +1,5 @@
-// Dessine l'icône du jeu (un viseur) et écrit les PNG de la PWA, sans dépendance.
+// Dessine l'icône du jeu (un viseur) : les PNG de la PWA et de l'app Android, sans
+// dépendance.
 //   npm run icons
 import fs from "node:fs";
 import zlib from "node:zlib";
@@ -65,3 +66,14 @@ for (const size of [192, 512]) {
   fs.writeFileSync(new URL(`maskable-${size}.png`, out), png(size, 0.72));
 }
 fs.writeFileSync(new URL("apple-touch-icon.png", out), png(180, 0.82));
+
+// Android : une icône simple, et le premier plan de l'icône adaptative (108 dp, dont
+// seuls les 66 du milieu sont toujours visibles)
+const res = new URL("../android/app/src/main/res/", import.meta.url);
+const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
+for (const [name, k] of Object.entries(DENSITIES)) {
+  const file = (icon) => new URL(`mipmap-${name}/${icon}.png`, res);
+  fs.writeFileSync(file("ic_launcher"), png(48 * k, 0.95));
+  fs.writeFileSync(file("ic_launcher_round"), png(48 * k, 0.78));
+  fs.writeFileSync(file("ic_launcher_foreground"), png(108 * k, 0.56));
+}

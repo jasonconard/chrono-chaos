@@ -1,6 +1,14 @@
 <canvas #canvas aria-label="Salle d’essai en 3D"></canvas>
 <div class="corner">
   <a class="button" routerLink="/">Quitter</a>
+  @if (state() === "ready") {
+    <button class="button" type="button" (click)="addCrowd()">
+      + 10 cow-boys
+      @if (crowd() > 0) {
+        ({{ crowd() }})
+      }
+    </button>
+  }
   <app-debug-panel [stats]="stats()" />
 </div>
 @switch (state()) {

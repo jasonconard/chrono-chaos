@@ -30,16 +30,23 @@ export class PlayComponent {
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
 
+  private runtime: GameRuntime | null = null;
+  /** Banc d'essai : personnages ajoutés */
+  protected readonly crowd = signal(0);
+
+  protected addCrowd() {
+    this.crowd.set(this.runtime?.addCrowd(10) ?? 0);
+  }
+
   constructor() {
-    let runtime: GameRuntime | null = null;
     let left = false;
     inject(DestroyRef).onDestroy(() => {
       left = true;
-      runtime?.dispose();
+      this.runtime?.dispose();
     });
     afterNextRender(async () => {
       try {
-        runtime = await GameRuntime.start({
+        const runtime = await GameRuntime.start({
           canvas: this.canvas().nativeElement,
           forceWebGL: this.rendu() === "webgl2",
           onStats: (stats) => this.stats.set(stats),
@@ -49,6 +56,7 @@ export class PlayComponent {
           runtime.dispose();
           return;
         }
+        this.runtime = runtime;
         this.state.set("ready");
       } catch (error) {
         console.error(error);

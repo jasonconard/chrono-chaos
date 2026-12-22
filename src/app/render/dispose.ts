@@ -1,4 +1,4 @@
-import { Material, Mesh, Object3D, Texture } from "three/webgpu";
+import { Material, Mesh, Object3D, SkinnedMesh, Texture } from "three/webgpu";
 
 /** Libère tout ce qu'une branche de la scène garde sur le GPU */
 export function disposeTree(root: Object3D): void {
@@ -7,6 +7,11 @@ export function disposeTree(root: Object3D): void {
     const mesh = object as Partial<Mesh>;
     if (mesh.geometry) {
       seen.add(mesh.geometry);
+    }
+    // (la texture des os d'un personnage)
+    const { skeleton } = mesh as Partial<SkinnedMesh>;
+    if (skeleton) {
+      seen.add(skeleton);
     }
     for (const material of [mesh.material ?? []].flat() as Material[]) {
       seen.add(material);

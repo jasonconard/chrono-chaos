@@ -12,6 +12,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 - Vue à la première personne. Les personnages complets servent aux adversaires, aux bots et aux menus.
 - WebGPU (`three/webgpu`), avec le WebGL 2 intégré à three en secours. Pas de shader GLSL : TSL seulement.
 - Hébergement : GitHub Pages. Adresses en `#/…`.
+- Une app Android (Capacitor, `android/`) en plus de la PWA, pour la fréquence de l'écran et le mode jeu du téléphone. Le jeu ne dépend jamais de Capacitor : il doit marcher dans un navigateur.
 - Appareil de référence : RedMagic 11 Pro. L'iPad ancien doit marcher, sans objectif de 60 FPS.
 
 ## Architecture

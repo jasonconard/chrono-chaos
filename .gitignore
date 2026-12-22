@@ -20,3 +20,7 @@ __pycache__/
 /design/**/renders/
 /design/roster/web/*.js
 !/design/roster/web/roster.js
+
+# Copié dans l'APK par « npx cap sync »
+/android/app/src/main/assets/
+*.apk

@@ -15,6 +15,8 @@ import type { FrameStats } from "../game/frame-stats";
         <dd>{{ s.fps }}</dd>
         <dt>Pire image</dt>
         <dd>{{ s.worst }} ms</dd>
+        <dt>Calcul</dt>
+        <dd>{{ s.busy.toLocaleString("fr-FR") }} ms</dd>
         <dt>Draw calls</dt>
         <dd>{{ s.drawCalls }}</dd>
         <dt>Triangles</dt>
