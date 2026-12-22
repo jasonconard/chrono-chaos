@@ -18,10 +18,12 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 ## Architecture
 
 - `src/app/sim/` : règles, collisions, armes, bots. TypeScript pur : ni Angular, ni Three.js, ni DOM, ni `Math.random`, ni `Date.now` (ESLint le vérifie). Tout y est testé.
+- Collisions : un cylindre contre des blocs et des rampes (`sim/collide.ts`), sans moteur physique. Le décor et les collisions lisent les mêmes blocs.
 - `src/app/render/` : Three.js. Lit l'état simulé, ne le modifie jamais.
 - `src/app/game/` : relie simulation, rendu et entrées. Une seule boucle.
 - `src/app/hud/`, `src/app/pages/`, `src/app/shared/` : Angular, sans zone.js, `OnPush`, signals.
-- `src/app/input/` (jalon 1), `src/app/net/` et `worker/` (jalon 4).
+- `src/app/input/` : une `Source` par périphérique, réunies par `Controls` en `Actions`.
+- `src/app/net/` et `worker/` (jalon 4).
 - Simulation à pas fixe de 60 Hz (`FixedLoop`), rendu interpolé. Le HUD ne reçoit que des valeurs qui changent, jamais un signal écrit à chaque image.
 - La simulation accepte des entrées locales, distantes ou de bot, sans savoir d'où elles viennent.
 - Projectiles et effets réutilisés (pooling), aucune allocation par image dans la boucle. Toute ressource Three.js est libérée (`disposeTree`).
@@ -30,7 +32,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 
 ## Contrôles
 
-- Le jeu lit des actions (`move`, `look`, `fire`, `reload`, `jump`, `switchWeapon`, `pause`), jamais un périphérique.
+- Le jeu lit des actions (`move`, `look`, `fire`, `reload`, `jump`, `switchWeapon`, `pause`), jamais un périphérique. `reload` et `switchWeapon` arrivent avec les armes.
 - Toute nouvelle action marche au clavier/souris (`event.code`), au tactile et à la manette, menus compris.
 - Zones sûres de l'écran respectées (`--safe-x`, `--safe-y`), cibles tactiles d'au moins 48 px.
 
@@ -45,7 +47,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 
 | | Téléphone | Ordinateur |
 | --- | --- | --- |
-| Images par seconde | 60 visées, 30 au minimum | 60 au minimum |
+| Images par seconde | 144 visées sur le RedMagic, 30 au minimum ailleurs | 60 au minimum |
 | Draw calls | 100 | 200 |
 | Triangles | 100 000 | 250 000 |
 | Netteté (pixel ratio) | 1,5 | 2 |

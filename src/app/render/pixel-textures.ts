@@ -18,7 +18,9 @@ const grain = (x: number, y: number, seed: number) => {
 const shade = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k];
 
 /** Couleur de chaque texel : provisoire, en attendant les textures PixelLab */
-const PAINT: Record<Block["look"], (x: number, y: number) => Rgb> = {
+type Look = Exclude<Block["look"], "hidden">;
+
+const PAINT: Record<Look, (x: number, y: number) => Rgb> = {
   floor: (x, y) => {
     const joint = x % 32 === 0 || y % 32 === 0;
     const light = (x >> 5) + (y >> 5) === 1;
@@ -44,7 +46,7 @@ const PAINT: Record<Block["look"], (x: number, y: number) => Rgb> = {
 };
 
 /** Une texture de 64 px : texels nets de près, adoucis de loin */
-export function pixelTexture(look: Block["look"]): DataTexture {
+export function pixelTexture(look: Look): DataTexture {
   const data = new Uint8Array(SIZE * SIZE * 4);
   for (let y = 0; y < SIZE; y++) {
     for (let x = 0; x < SIZE; x++) {

@@ -12,11 +12,21 @@ import {
 import { RouterLink } from "@angular/router";
 import type { FrameStats } from "../../game/frame-stats";
 import { GameRuntime } from "../../game/game-runtime";
+import type { HudState } from "../../game/hud-state";
+import { CrosshairComponent } from "../../hud/crosshair.component";
 import { DebugPanelComponent } from "../../hud/debug-panel.component";
+import { PauseMenuComponent } from "../../hud/pause-menu.component";
+import { TouchPadComponent } from "../../hud/touch-pad.component";
 
 @Component({
   selector: "app-play",
-  imports: [DebugPanelComponent, RouterLink],
+  imports: [
+    CrosshairComponent,
+    DebugPanelComponent,
+    PauseMenuComponent,
+    RouterLink,
+    TouchPadComponent,
+  ],
   templateUrl: "./play.component.html",
   styleUrl: "./play.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,16 +37,15 @@ export class PlayComponent {
 
   protected readonly state = signal<"loading" | "ready" | "failed">("loading");
   protected readonly stats = signal<FrameStats | null>(null);
-  private readonly canvas =
-    viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
-
-  private runtime: GameRuntime | null = null;
+  protected readonly hud = signal<HudState | null>(null);
   /** Banc d'essai : personnages ajoutés */
   protected readonly crowd = signal(0);
-
-  protected addCrowd() {
-    this.crowd.set(this.runtime?.addCrowd(10) ?? 0);
-  }
+  private readonly canvas =
+    viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
+  private readonly surface =
+    viewChild.required<ElementRef<HTMLElement>>("surface");
+  private readonly touchPad = viewChild.required(TouchPadComponent);
+  private runtime: GameRuntime | null = null;
 
   constructor() {
     let left = false;
@@ -48,8 +57,11 @@ export class PlayComponent {
       try {
         const runtime = await GameRuntime.start({
           canvas: this.canvas().nativeElement,
+          surface: this.surface().nativeElement,
           forceWebGL: this.rendu() === "webgl2",
           onStats: (stats) => this.stats.set(stats),
+          onHud: (hud) => this.hud.set(hud),
+          onStick: (view) => this.touchPad().moveStick(view),
         });
         // (la page a pu être quittée pendant le chargement)
         if (left) {
@@ -63,5 +75,13 @@ export class PlayComponent {
         this.state.set("failed");
       }
     });
+  }
+
+  protected resume() {
+    this.runtime?.resume();
+  }
+
+  protected addCrowd() {
+    this.crowd.set(this.runtime?.addCrowd(10) ?? 0);
   }
 }

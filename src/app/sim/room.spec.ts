@@ -1,4 +1,4 @@
-import { Block, TEST_ROOM } from "./room";
+import { Block, ROOM } from "./room";
 
 const AXES = [0, 1, 2] as const;
 const overlap = (a: Block, b: Block) =>
@@ -6,14 +6,16 @@ const overlap = (a: Block, b: Block) =>
 
 describe("la salle d'essai", () => {
   it("n'a que des blocs d'épaisseur positive", () => {
-    for (const block of TEST_ROOM) {
+    for (const block of ROOM.blocks) {
       expect(AXES.every((k) => block.max[k] > block.min[k])).toBe(true);
     }
   });
 
   it("n'a pas de blocs qui se traversent", () => {
-    TEST_ROOM.forEach((a, i) =>
-      TEST_ROOM.slice(i + 1).forEach((b) => expect(overlap(a, b)).toBe(false)),
+    ROOM.blocks.forEach((a, i) =>
+      ROOM.blocks
+        .slice(i + 1)
+        .forEach((b) => expect(overlap(a, b)).toBe(false)),
     );
   });
 });

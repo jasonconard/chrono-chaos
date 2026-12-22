@@ -1,0 +1,153 @@
+import type { Actions, Source } from "./actions";
+
+/**
+ * `event.code` nomme la place de la touche, pas sa lettre : KeyW est Z sur un
+ * clavier AZERTY. ZQSD et WASD sont donc les mêmes quatre codes.
+ */
+const KEYS = {
+  forward: ["KeyW", "ArrowUp"],
+  back: ["KeyS", "ArrowDown"],
+  left: ["KeyA", "ArrowLeft"],
+  right: ["KeyD", "ArrowRight"],
+  jump: ["Space"],
+  pause: ["Escape", "KeyP"],
+} as const;
+const HANDLED = new Set<string>(Object.values(KEYS).flat());
+
+/** Radians par pixel de souris */
+const LOOK = 0.0022;
+
+export class KeyboardMouseSource implements Source {
+  readonly device = "keyboard";
+  private readonly abort = new AbortController();
+  private readonly held = new Set<string>();
+  /** Appuis depuis la dernière lecture */
+  private readonly pressed = new Set<string>();
+  private button = false;
+  private shot = false;
+  private yaw = 0;
+  private pitch = 0;
+  private on = false;
+  private used = false;
+
+  constructor(
+    private readonly surface: HTMLElement,
+    /** La souris vient d'être capturée, ou libérée (Échap) */
+    private readonly onLock: (locked: boolean) => void,
+  ) {
+    const { signal } = this.abort;
+    window.addEventListener("keydown", (e) => this.keyDown(e), { signal });
+    window.addEventListener("keyup", (e) => this.held.delete(e.code), {
+      signal,
+    });
+    window.addEventListener("blur", () => this.release(), { signal });
+    window.addEventListener("mouseup", (e) => this.mouseUp(e), { signal });
+    surface.addEventListener("mousedown", (e) => this.mouseDown(e), { signal });
+    document.addEventListener("mousemove", (e) => this.mouseMove(e), {
+      signal,
+    });
+    document.addEventListener(
+      "pointerlockchange",
+      () => this.onLock(this.locked),
+      { signal },
+    );
+  }
+
+  get locked(): boolean {
+    return document.pointerLockElement === this.surface;
+  }
+
+  /** Capture la souris. Le navigateur peut refuser : un clic réessaiera. */
+  async lock(): Promise<void> {
+    if (this.locked) {
+      return;
+    }
+    try {
+      // (sans l'accélération du système, quand c'est possible)
+      await this.surface.requestPointerLock?.({ unadjustedMovement: true });
+    } catch (error) {
+      if ((error as DOMException).name === "NotSupportedError") {
+        await Promise.resolve(this.surface.requestPointerLock()).catch(
+          () => undefined,
+        );
+      }
+    }
+  }
+
+  poll(_dt: number, out: Actions): boolean {
+    const down = (codes: readonly string[]) =>
+      codes.some((code) => this.held.has(code)) ? 1 : 0;
+    const hit = (codes: readonly string[]) =>
+      codes.some((code) => this.pressed.has(code));
+    out.moveX += down(KEYS.right) - down(KEYS.left);
+    out.moveY += down(KEYS.forward) - down(KEYS.back);
+    out.yaw += this.yaw;
+    out.pitch += this.pitch;
+    out.fire ||= this.button || this.shot;
+    out.jump ||= hit(KEYS.jump);
+    out.pause ||= hit(KEYS.pause);
+    const active = this.used || this.held.size > 0;
+    this.pressed.clear();
+    this.yaw = this.pitch = 0;
+    this.shot = this.used = false;
+    return active;
+  }
+
+  enable(on: boolean): void {
+    this.on = on;
+    this.release();
+  }
+
+  dispose(): void {
+    this.abort.abort();
+    if (this.locked) {
+      document.exitPointerLock();
+    }
+  }
+
+  private release(): void {
+    this.held.clear();
+    this.pressed.clear();
+    this.button = this.shot = this.used = false;
+    this.yaw = this.pitch = 0;
+  }
+
+  private keyDown(event: KeyboardEvent): void {
+    if (!this.on || !HANDLED.has(event.code)) {
+      return;
+    }
+    event.preventDefault();
+    if (!event.repeat) {
+      this.held.add(event.code);
+      this.pressed.add(event.code);
+      this.used = true;
+    }
+  }
+
+  private mouseDown(event: MouseEvent): void {
+    if (!this.on) {
+      return;
+    }
+    this.used = true;
+    if (!this.locked) {
+      void this.lock();
+    } else if (event.button === 0) {
+      this.button = this.shot = true;
+    }
+  }
+
+  private mouseUp(event: MouseEvent): void {
+    if (event.button === 0) {
+      this.button = false;
+    }
+  }
+
+  private mouseMove(event: MouseEvent): void {
+    if (!this.on || !this.locked) {
+      return;
+    }
+    this.yaw -= event.movementX * LOOK;
+    this.pitch -= event.movementY * LOOK;
+    this.used = true;
+  }
+}

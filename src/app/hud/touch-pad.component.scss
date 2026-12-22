@@ -1,0 +1,79 @@
+.stick {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 112px;
+  height: 112px;
+  margin: -56px;
+  border: 3px solid #fff1d6a6;
+  border-radius: 50%;
+  background: #2a101640;
+  pointer-events: none;
+  // Au repos : là où le pouce se pose
+  translate: calc(var(--safe-x) + 92px) calc(100dvh - var(--safe-y) - 82px);
+  opacity: 0.55;
+
+  &.held {
+    opacity: 1;
+  }
+
+  i {
+    position: absolute;
+    inset: 27px;
+    border-radius: 50%;
+    background: var(--cream);
+    translate: var(--dx, 0) var(--dy, 0);
+  }
+}
+
+button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 3px solid #fff1d6a6;
+  border-radius: 50%;
+  color: var(--cream);
+  background: #2a101680;
+  font: inherit;
+  font-weight: 700;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+
+  &:active {
+    border-color: var(--gold);
+    scale: 0.94;
+  }
+}
+
+.fire {
+  right: calc(var(--safe-x) + 22px);
+  bottom: calc(var(--safe-y) + 26px);
+  width: 92px;
+  height: 92px;
+  font-size: 1.2rem;
+  background: #c8281cb3;
+}
+
+.jump {
+  right: calc(var(--safe-x) + 128px);
+  bottom: calc(var(--safe-y) + 6px);
+  width: 70px;
+  height: 70px;
+}
+
+.pause {
+  top: var(--safe-y);
+  right: var(--safe-x);
+  width: 48px;
+  height: 48px;
+
+  i {
+    width: 16px;
+    height: 18px;
+    border: solid var(--cream);
+    border-width: 0 5px;
+  }
+}

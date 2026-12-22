@@ -1,0 +1,38 @@
+:host {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  overflow: auto;
+  padding: var(--safe-y) var(--safe-x);
+  background: #2a1016c7;
+}
+
+.panel {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 400px);
+  margin: auto;
+}
+
+h1 {
+  font-size: 2.4rem;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+}
+
+dt {
+  font-weight: 700;
+  color: var(--gold);
+}
+
+dd {
+  margin: 0;
+}

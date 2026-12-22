@@ -32,13 +32,33 @@ export function buildRoom(blocks: readonly Block[]): Group {
   return room;
 }
 
-function blockGeometry({ min, max, look }: Block): BufferGeometry {
+/** Abaisse au ras du sol le bord bas d'une rampe */
+function slope(
+  geometry: BufferGeometry,
+  rise: NonNullable<Block["rise"]>,
+  height: number,
+): void {
+  const position = geometry.getAttribute("position");
+  const up = rise[1] === "+" ? 1 : -1;
+  for (let i = 0; i < position.count; i++) {
+    const along = rise[0] === "x" ? position.getX(i) : position.getZ(i);
+    if (position.getY(i) > 0 && along * up < 0) {
+      position.setY(i, -height / 2);
+    }
+  }
+  geometry.computeVertexNormals();
+}
+
+function blockGeometry({ min, max, look, rise }: Block): BufferGeometry {
   const [w, h, d] = [0, 1, 2].map((k) => max[k]! - min[k]!) as [
     number,
     number,
     number,
   ];
   const geometry = new BoxGeometry(w, h, d);
+  if (rise) {
+    slope(geometry, rise, h);
+  }
   // (une caisse montre toujours son dessin entier)
   if (look !== "crate") {
     const uv = geometry.getAttribute("uv");

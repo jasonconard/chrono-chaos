@@ -1,0 +1,34 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  viewChild,
+} from "@angular/core";
+import type { StickView } from "../input/touch";
+
+/** Le dessin des contrôles tactiles. `TouchSource` lit les `data-touch`. */
+@Component({
+  selector: "app-touch-pad",
+  template: `
+    <div #stick class="stick" aria-hidden="true"><i></i></div>
+    <button type="button" class="pause" data-touch="pause" aria-label="Pause">
+      <i></i>
+    </button>
+    <button type="button" class="jump" data-touch="jump">Saut</button>
+    <button type="button" class="fire" data-touch="fire">Tir</button>
+  `,
+  styleUrl: "./touch-pad.component.scss",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class TouchPadComponent {
+  private readonly stick = viewChild.required<ElementRef<HTMLElement>>("stick");
+
+  /** Écrit directement dans le DOM : bouge à chaque image */
+  moveStick(view: StickView | null): void {
+    const { style, classList } = this.stick().nativeElement;
+    classList.toggle("held", view !== null);
+    style.translate = view ? `${view.x}px ${view.y}px` : "";
+    style.setProperty("--dx", `${view?.dx ?? 0}px`);
+    style.setProperty("--dy", `${view?.dy ?? 0}px`);
+  }
+}

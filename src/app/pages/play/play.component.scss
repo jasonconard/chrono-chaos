@@ -11,13 +11,21 @@ canvas {
   touch-action: none;
 }
 
-.corner {
+.surface {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+.away {
+  visibility: hidden;
+}
+
+app-debug-panel {
   position: absolute;
   top: var(--safe-y);
   left: var(--safe-x);
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  pointer-events: none;
 }
 
 .notice {
@@ -30,4 +38,12 @@ canvas {
   line-height: 1.4;
   text-align: center;
   background: #2a1016e6;
+}
+
+.notice .button {
+  margin-top: 12px;
+}
+
+.hint {
+  pointer-events: none;
 }
