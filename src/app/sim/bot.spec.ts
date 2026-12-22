@@ -111,7 +111,7 @@ describe("roulade", () => {
       nz: 0,
     } as const;
     const ray = { x: body.x, y: 1.4, z: body.z - 5, dx: 0, dy: 0, dz: 1 };
-    expect(rayZones(ray, body, CAST.rosa.legs, { ...out })).toBe(false);
+    expect(rayZones(ray, body, CAST.rosa, { ...out })).toBe(false);
   });
 
   it("s'arrête net si un tir touche", () => {

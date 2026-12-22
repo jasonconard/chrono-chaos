@@ -47,7 +47,8 @@ for c,(fn,d,loop,fps) in G.items():
     if c in SIDED: CL[c+'R']=(fn,d,loop,fps); CL[c+'L']=(mirror(fn),d,loop,fps)
     else: CL[c]=(fn,d,loop,fps)
 HANDS={v.index for v in ob.data.vertices if sum(e.weight for e in v.groups if ob.vertex_groups[e.group].name.split('.')[0] in('hand','weapon','forearm'))>.5}
-KEEP=np.array([v.index not in HANDS for v in ob.data.vertices])
+LOOSE=getattr(mod,'LOOSE',lambda v:False)   # ce qui pend (manteau, sabre) peut traverser le sol
+KEEP=np.array([v.index not in HANDS and not LOOSE(v.co) for v in ob.data.vertices])
 def pose(B):
     for n,m in B.items(): rig.pose.bones[n].matrix_basis=rg.L[n].inverted()@m
 def low_z():   # point le plus bas du corps (sans les mains), en hauteur de personnage

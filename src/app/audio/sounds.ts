@@ -1,4 +1,4 @@
-import type { CastId } from "../sim/fighter";
+import { CAST, type CastId } from "../sim/fighter";
 import type { Zone } from "../sim/zones";
 import { CryPace } from "./cry-pace";
 import { CRIES, Clip, EFFECTS } from "./bank";
@@ -133,7 +133,7 @@ export class Sounds {
     ) {
       return;
     }
-    const clips = CRIES[cast][dead ? "fall" : "hit"];
+    const clips = CRIES[CAST[cast].voice][dead ? "fall" : "hit"];
     const last = this.shouts.get(who);
     last?.source?.stop();
     const index = other(clips.length, last?.index ?? -1, Math.random);

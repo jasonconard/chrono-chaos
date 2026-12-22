@@ -1,19 +1,42 @@
 import type { Brain } from "./bot";
 import { Player, createPlayer } from "./player";
 import type { Spot } from "./room";
+import { createRng } from "./rng";
 import { REVOLVER, Weapon, createWeapon } from "./weapon";
-import type { Side, Zone } from "./zones";
+import type { Build, Side, Zone } from "./zones";
 
-export type CastId = "cowboy" | "rosa" | "rascasse";
+export type CastId =
+  "cowboy" | "rosa" | "rascasse" | "noel" | "alba" | "anselme" | "johnny";
 
-/** `legs` : épaisseur à toucher sous la taille (m) */
-export const CAST: Readonly<
-  Record<CastId, { readonly name: string; readonly legs: number }>
-> = {
-  cowboy: { name: "Le Cow-boy", legs: 0.13 },
-  rosa: { name: "Rosa", legs: 0.26 },
-  rascasse: { name: "Rascasse", legs: 0.18 },
+/** Les voix enregistrées (cris) : un personnage peut emprunter celle d'un autre */
+export type Voice = "cowboy" | "rosa" | "rascasse";
+
+export interface Role extends Build {
+  readonly name: string;
+  readonly voice: Voice;
+}
+
+export const CAST: Readonly<Record<CastId, Role>> = {
+  cowboy: { name: "Le Cow-boy", voice: "cowboy", legs: 0.13 },
+  rosa: { name: "Rosa", voice: "rosa", legs: 0.26 },
+  rascasse: { name: "Rascasse", voice: "rascasse", legs: 0.18 },
+  noel: { name: "Père Noël", voice: "rascasse", legs: 0.15, belly: 0.3 },
+  alba: { name: "Capitaine Alba", voice: "rosa", legs: 0.2 },
+  anselme: { name: "Anselme", voice: "cowboy", legs: 0.12 },
+  johnny: { name: "Johnny Flamingo", voice: "cowboy", legs: 0.14 },
 };
+
+export const CASTS = Object.keys(CAST) as readonly CastId[];
+
+/** `count` personnages tous différents, tirés au sort */
+export function drawCast(seed: number, count: number): CastId[] {
+  const rng = createRng(seed);
+  const left = [...CASTS];
+  return Array.from(
+    { length: Math.min(count, left.length) },
+    () => left.splice(Math.floor(rng() * left.length), 1)[0]!,
+  );
+}
 
 export const FIGHT = {
   health: 100,

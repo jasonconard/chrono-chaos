@@ -15,7 +15,7 @@ import { Stage } from "../render/stage";
 import { findCover } from "../sim/cover";
 import { FixedLoop, STEP } from "../sim/fixed-loop";
 import { ROOM } from "../sim/room";
-import type { CastId, Fighter } from "../sim/fighter";
+import { drawCast, type Fighter } from "../sim/fighter";
 import { World, createWorld, restart } from "../sim/world";
 import { aimSlowdown } from "../sim/aim";
 import { FrameMeter, FrameStats } from "./frame-stats";
@@ -32,7 +32,8 @@ export interface RuntimeOptions {
   forceWebGL: boolean;
   settings: Settings;
   /** Sans bot : l'entraînement, avec les cibles */
-  bots: readonly CastId[];
+  /** Nombre d'adversaires en solo, tirés au sort dans la troupe */
+  bots: number;
   /** Une partie en ligne, prête à commencer */
   party: Party | null;
   /** Deux fois par seconde */
@@ -136,7 +137,7 @@ export class GameRuntime {
         ROOM,
         party
           ? { ...party.plan, me: party.me, mirror: !party.host }
-          : { bots, seed },
+          : { bots: drawCast(seed, bots), seed },
       );
       const shooting = await Shooting.load(stage, world);
       // Une première image cachée, éclair de tir compris : pas d'à-coup au premier tir

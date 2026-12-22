@@ -56,7 +56,7 @@ On commence avec un seul revolver. Un deuxième se ramasse au milieu de la salle
 
 ## Les deux modes
 
-- **Jouer** (`#/jeu`) : chacun pour soi contre le cow-boy, Rosa et le pirate Rascasse. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé remonte après 5 secondes sans être touché.
+- **Jouer** (`#/jeu`) : chacun pour soi contre trois adversaires tirés au sort parmi sept : le cow-boy, Rosa, le pirate Rascasse, le Père Noël, la capitaine Alba, Anselme (le majordome de Rosa) et Johnny Flamingo. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé remonte après 5 secondes sans être touché.
 - **Entraînement** (`#/jeu?mode=cibles`) : les cibles, sans adversaire.
 
 La difficulté (facile, normal, difficile) se choisit sur l'écran titre ou dans le menu Pause. Elle règle surtout la précision des bots : environ 22, 38 et 47 % de leurs tirs touchent (`src/app/sim/level.ts`).
@@ -131,7 +131,7 @@ cp design/viewmodels/revolver.glb src/assets/weapons/
 cp design/props/pistol.glb src/assets/props/
 ```
 
-Les personnages du jeu (`cowboy`, `rosa`, `rascasse`) se refont avec `design/roster/game.py` ; leurs réactions sont dans `gags.py`. Avec `sheet` et des noms d'animation, il dessine une planche de contrôle dans `design/roster/renders/` :
+Les personnages du jeu (`cowboy`, `rosa`, `rascasse`, `noel`, `alba`, `anselme`, `johnny`) se refont avec `design/roster/game.py` ; leurs réactions sont dans `gags.py`. Leur nom, leur corpulence et leur voix sont dans `src/app/sim/fighter.ts` (les quatre derniers empruntent la voix d'un autre). Avec `sheet` et des noms d'animation, il dessine une planche de contrôle dans `design/roster/renders/` :
 
 ```bash
 cd design/roster

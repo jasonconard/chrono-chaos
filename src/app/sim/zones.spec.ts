@@ -1,10 +1,21 @@
 import { Zone, Side, ZoneHit, rayZones } from "./zones";
 
 /** Un tir vers -z, sur quelqu'un qui regarde le tireur (vers +z : cap de 180°) */
-const shoot = (x: number, y: number, yaw = Math.PI, legs = 0.11) => {
+const shoot = (
+  x: number,
+  y: number,
+  yaw = Math.PI,
+  legs = 0.11,
+  belly?: number,
+) => {
   const out: ZoneHit = { t: 0, zone: "torso", side: "R", nx: 0, ny: 0, nz: 0 };
   const ray = { x, y, z: 5, dx: 0, dy: 0, dz: -1 };
-  const hit = rayZones(ray, { x: 0, y: 0, z: 0, yaw, pitch: 0 }, legs, out);
+  const hit = rayZones(
+    ray,
+    { x: 0, y: 0, z: 0, yaw, pitch: 0 },
+    { legs, belly },
+    out,
+  );
   return hit ? out : null;
 };
 const at = (x: number, y: number): [Zone, Side] | null => {
@@ -13,6 +24,11 @@ const at = (x: number, y: number): [Zone, Side] | null => {
 };
 
 describe("rayZones", () => {
+  it("touche un gros ventre là où un autre serait manqué", () => {
+    expect(shoot(0.27, 1.05)).toBeNull();
+    expect(shoot(0.27, 1.05, Math.PI, 0.11, 0.3)?.zone).toBe("torso");
+  });
+
   it("distingue la tête, le torse, la jambe et le pied", () => {
     expect(at(0, 1.7)?.[0]).toBe("head");
     expect(at(0, 1.15)?.[0]).toBe("torso");

@@ -60,7 +60,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 | Triangles | 100 000 | 250 000 |
 | Netteté (pixel ratio) | 1,5 | 2 |
 
-- Un personnage : 5 000 triangles visés, 1 texture. Rosa et Rascasse en ont 8 000 à 9 500 : accepté tant que la scène tient dans le budget. Une seule lumière avec ombre.
+- Un personnage : 5 000 triangles visés, 1 texture. Rosa, Rascasse et Alba en ont 8 000 à 9 600 : accepté tant que la scène tient dans le budget. Une seule lumière avec ombre.
 - Téléchargement : 100 Ko pour le menu, 15 Mo pour tout le jeu.
 
 ## Terminé, ça veut dire

@@ -30,8 +30,11 @@ describe("noms", () => {
 describe("plan de partie", () => {
   it("complète avec des bots jusqu'à quatre", () => {
     const plan = makePlan(["Ana", "Bob"], 7);
-    expect(plan.humans.map((h) => h.cast)).toEqual(["cowboy", "rosa"]);
-    expect(plan.bots).toEqual(["rascasse", "cowboy"]);
+    const all = [...plan.humans.map((h) => h.cast), ...plan.bots];
+    expect(plan.humans.map((h) => h.name)).toEqual(["Ana", "Bob"]);
+    // (quatre personnages différents, tirés au sort)
+    expect(new Set(all).size).toBe(4);
+    expect(makePlan(["Ana", "Bob"], 8).bots).not.toEqual(plan.bots);
     expect(readPlan(JSON.parse(JSON.stringify(plan)))).toEqual(plan);
   });
 

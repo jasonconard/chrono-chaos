@@ -98,7 +98,7 @@ describe("à couvert derrière une caisse", () => {
         const far = Math.hypot(d.x, d.y, d.z);
         const ray = { ...from, dx: d.x / far, dy: d.y / far, dz: d.z / far };
         const touch = { ...out };
-        const body = rayZones(ray, p, 0.13, touch as never);
+        const body = rayZones(ray, p, { legs: 0.13 }, touch as never);
         const solid = castRay(ray, [floor, crate], [], 30);
         seen += body && (!solid || solid.t > touch.t) ? 1 : 0;
       }

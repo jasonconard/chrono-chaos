@@ -1,5 +1,6 @@
 import { Injectable, signal } from "@angular/core";
 import { cleanName, randomCode } from "./code";
+import { CASTS, drawCast } from "../sim/fighter";
 import { SEATS, VERSION } from "./config";
 import { GuestPlay } from "./guest-play";
 import { HostPlay } from "./host-play";
@@ -23,17 +24,13 @@ export type Lobby =
     }
   | { readonly step: "ready" };
 
-const CASTS = ["cowboy", "rosa", "rascasse"] as const;
-
 /** Les places : les joueurs d'abord, puis des bots pour finir à quatre */
 export function makePlan(names: readonly string[], seed: number): Plan {
-  const cast = (i: number) => CASTS[i % CASTS.length]!;
+  const cast = drawCast(seed, Math.max(SEATS, names.length));
   return {
     seed,
-    humans: names.map((name, i) => ({ name, cast: cast(i) })),
-    bots: Array.from({ length: Math.max(0, SEATS - names.length) }, (_, i) =>
-      cast(names.length + i),
-    ),
+    humans: names.map((name, i) => ({ name, cast: cast[i]! })),
+    bots: cast.slice(names.length),
   };
 }
 

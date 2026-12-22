@@ -1,5 +1,5 @@
 // Fabriqué par tools/make-bank.mjs : ne pas modifier à la main
-import type { CastId } from "../sim/fighter";
+import type { Voice } from "../sim/fighter";
 
 /** Début et durée dans bank.mp3 (s) */
 export type Clip = readonly [at: number, length: number];
@@ -12,7 +12,7 @@ export const EFFECTS = {
 
 export const CRIES: Readonly<
   Record<
-    CastId,
+    Voice,
     { readonly hit: readonly Clip[]; readonly fall: readonly Clip[] }
   >
 > = {

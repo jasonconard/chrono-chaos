@@ -75,14 +75,19 @@ export interface Stance {
   };
 }
 
-/**
- * La première partie du corps touchée par le rayon, écrite dans `out`. `legs` :
- * épaisseur des jambes, plus grande sous une robe ou un long manteau.
- */
+/** Corpulence, en épaisseur à toucher (m) */
+export interface Build {
+  /** Sous la taille : plus grande sous une robe ou un long manteau */
+  readonly legs: number;
+  /** Le torse, si le ventre dépasse */
+  readonly belly?: number;
+}
+
+/** La première partie du corps touchée par le rayon, écrite dans `out` */
 export function rayZones(
   ray: Ray,
   body: Stance,
-  legs: number,
+  { legs, belly }: Build,
   out: ZoneHit,
 ): boolean {
   // (loin du corps, inutile de regarder chaque membre)
@@ -110,7 +115,8 @@ export function rayZones(
     const bx = body.x + to[0] * cos - to[2] * sin + leanX * lb;
     const by = body.y + to[1] * tall + lift;
     const bz = body.z - to[0] * sin - to[2] * cos + leanZ * lb;
-    const r = zone === "leg" ? legs : radius;
+    const r =
+      zone === "leg" ? legs : zone === "torso" ? (belly ?? radius) : radius;
     const t = rayCapsule(ray, ax, ay, az, bx, by, bz, r);
     if (t < best) {
       best = t;

@@ -287,7 +287,7 @@ function shoot(world: World, by: Fighter, emit: Emit): void {
     if (other === by || !other.alive) {
       continue;
     }
-    const near = rayZones(ray, other.body, CAST[other.cast].legs, touch);
+    const near = rayZones(ray, other.body, CAST[other.cast], touch);
     if (near && touch.t < (hit?.t ?? range)) {
       const { t, zone, side, nx, ny, nz } = touch;
       hit = {
