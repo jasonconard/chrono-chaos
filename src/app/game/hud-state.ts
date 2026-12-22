@@ -30,6 +30,8 @@ export interface HudState {
   readonly firing: boolean;
   readonly alive: boolean;
   readonly stance: Mode;
+  /** Un obstacle est assez près pour se couvrir */
+  readonly shelter: boolean;
   /** 0 à 100 */
   readonly health: number;
   readonly ammo: number;

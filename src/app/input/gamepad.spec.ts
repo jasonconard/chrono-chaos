@@ -61,6 +61,11 @@ describe("GamepadSource", () => {
     expect(read(pad([], [1]), pad()).out.crouch).toBe(false);
   });
 
+  it("se couvre tant que la gâchette gauche est tenue", () => {
+    expect(read(pad([], [6]), pad([], [6])).out.cover).toBe(true);
+    expect(read(pad([], [6]), pad()).out.cover).toBe(false);
+  });
+
   it("avance quand le stick gauche est poussé vers le haut", () => {
     expect(read(pad([0, -1, 0, 0])).out.moveY).toBeCloseTo(1, 6);
   });

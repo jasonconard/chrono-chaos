@@ -1,6 +1,7 @@
 <div #surface class="surface">
   <canvas #canvas aria-label="Le jeu, en 3D"></canvas>
   <app-touch-pad
+    [shelter]="hud()?.shelter ?? false"
     [class.away]="
       hud()?.device !== 'touch' || hud()?.paused === true || !!hud()?.ranks
     "

@@ -9,6 +9,7 @@ import { disposeTree } from "../render/dispose";
 import { pixelRatio } from "../render/pixel-ratio";
 import { CreatedRenderer, createRenderer } from "../render/renderer-factory";
 import { Stage } from "../render/stage";
+import { findCover } from "../sim/cover";
 import { FixedLoop, STEP } from "../sim/fixed-loop";
 import { ROOM } from "../sim/room";
 import type { CastId, Fighter } from "../sim/fighter";
@@ -62,6 +63,8 @@ export class GameRuntime {
   private lastPitch = 0;
   private firing = false;
   private hud: HudState | null = null;
+  private shelter = false;
+  private shelterAge = 0;
   private rivals: readonly Fighter[] | null = null;
   private ranks: readonly Rank[] | null = null;
 
@@ -255,6 +258,12 @@ export class GameRuntime {
     this.lastYaw = yaw;
     this.lastPitch = pitch;
     this.shooting.update(animated, alpha * STEP, alpha, this.carrier);
+    // (dix fois par seconde suffisent pour allumer un bouton)
+    this.shelterAge += animated;
+    if (this.shelterAge > 0.1) {
+      this.shelterAge = 0;
+      this.shelter = findCover(player, ROOM.blocks) !== null;
+    }
     if (this.world.match?.over && !this.ranks) {
       this.finish();
     }
@@ -289,6 +298,7 @@ export class GameRuntime {
       firing: this.firing,
       alive: me.alive,
       stance: me.body.stance.mode,
+      shelter: this.shelter,
       health: Math.ceil(me.health),
       ammo: me.weapon.ammo,
       magazine: me.weapon.def.magazine,

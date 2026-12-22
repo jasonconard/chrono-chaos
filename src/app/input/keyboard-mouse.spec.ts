@@ -41,6 +41,18 @@ describe("KeyboardMouseSource", () => {
     expect(read().crouch).toBe(false);
   });
 
+  it("se couvre tant que E ou le clic droit est tenu", () => {
+    key("keydown", "KeyE");
+    expect([read().cover, read().cover]).toEqual([true, true]);
+    key("keyup", "KeyE");
+    expect(read().cover).toBe(false);
+    locked = surface;
+    mouse("mousedown", { button: 2 });
+    expect(read()).toMatchObject({ cover: true, fire: false });
+    mouse("mouseup", { button: 2 });
+    expect(read().cover).toBe(false);
+  });
+
   it("avance avec la touche physique W (Z en AZERTY) et la flèche", () => {
     key("keydown", "KeyW");
     expect(read().moveY).toBe(1);

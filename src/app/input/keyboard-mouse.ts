@@ -11,6 +11,7 @@ const KEYS = {
   right: ["KeyD", "ArrowRight"],
   jump: ["Space"],
   crouch: ["KeyC", "ShiftLeft"],
+  cover: ["KeyE"],
   reload: ["KeyR"],
   pause: ["Escape", "KeyP"],
 } as const;
@@ -26,6 +27,8 @@ export class KeyboardMouseSource implements Source {
   /** Appuis depuis la dernière lecture */
   private readonly pressed = new Set<string>();
   private button = false;
+  /** Clic droit tenu */
+  private shelter = false;
   private shot = false;
   private yaw = 0;
   private pitch = 0;
@@ -45,6 +48,9 @@ export class KeyboardMouseSource implements Source {
     window.addEventListener("blur", () => this.release(), { signal });
     window.addEventListener("mouseup", (e) => this.mouseUp(e), { signal });
     surface.addEventListener("mousedown", (e) => this.mouseDown(e), { signal });
+    surface.addEventListener("contextmenu", (e) => e.preventDefault(), {
+      signal,
+    });
     document.addEventListener("mousemove", (e) => this.mouseMove(e), {
       signal,
     });
@@ -87,6 +93,7 @@ export class KeyboardMouseSource implements Source {
     out.pitch += this.pitch;
     out.fire ||= this.button || this.shot;
     out.crouch ||= down(KEYS.crouch) === 1 || hit(KEYS.crouch);
+    out.cover ||= this.shelter || down(KEYS.cover) === 1 || hit(KEYS.cover);
     out.jump ||= hit(KEYS.jump);
     out.reload ||= hit(KEYS.reload);
     out.pause ||= hit(KEYS.pause);
@@ -112,7 +119,7 @@ export class KeyboardMouseSource implements Source {
   private release(): void {
     this.held.clear();
     this.pressed.clear();
-    this.button = this.shot = this.used = false;
+    this.button = this.shelter = this.shot = this.used = false;
     this.yaw = this.pitch = 0;
   }
 
@@ -137,12 +144,16 @@ export class KeyboardMouseSource implements Source {
       void this.lock();
     } else if (event.button === 0) {
       this.button = this.shot = true;
+    } else if (event.button === 2) {
+      this.shelter = true;
     }
   }
 
   private mouseUp(event: MouseEvent): void {
     if (event.button === 0) {
       this.button = false;
+    } else if (event.button === 2) {
+      this.shelter = false;
     }
   }
 

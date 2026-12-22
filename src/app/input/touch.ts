@@ -6,7 +6,8 @@ const DEAD = 0.12;
 /** Radians par pixel : un pouce qui traverse la moitié droite fait demi-tour */
 const LOOK = { yaw: 0.0075, pitch: 0.006 } as const;
 
-type Role = "stick" | "look" | "fire" | "crouch" | "jump" | "reload" | "pause";
+type Role =
+  "stick" | "look" | "fire" | "crouch" | "cover" | "jump" | "reload" | "pause";
 
 interface Finger {
   role: Role;
@@ -39,6 +40,7 @@ export class TouchSource implements Source {
   private pitch = 0;
   private shot = false;
   private duck = false;
+  private shelter = false;
   private jump = false;
   private reload = false;
   private pause = false;
@@ -77,12 +79,15 @@ export class TouchSource implements Source {
     out.pitch += this.pitch;
     let firing = this.shot;
     let crouching = this.duck;
+    let covering = this.shelter;
     for (const finger of this.fingers.values()) {
       firing ||= finger.role === "fire";
       crouching ||= finger.role === "crouch";
+      covering ||= finger.role === "cover";
     }
     out.fire ||= firing;
     out.crouch ||= crouching;
+    out.cover ||= covering;
     out.jump ||= this.jump;
     out.reload ||= this.reload;
     out.pause ||= this.pause;
@@ -90,6 +95,7 @@ export class TouchSource implements Source {
     this.yaw = this.pitch = 0;
     this.shot =
       this.duck =
+      this.shelter =
       this.jump =
       this.reload =
       this.pause =
@@ -104,6 +110,7 @@ export class TouchSource implements Source {
     this.yaw = this.pitch = 0;
     this.shot =
       this.duck =
+      this.shelter =
       this.jump =
       this.reload =
       this.pause =
@@ -123,6 +130,7 @@ export class TouchSource implements Source {
     this.fingers.set(pointerId, { role, x, y });
     this.shot ||= role === "fire";
     this.duck ||= role === "crouch";
+    this.shelter ||= role === "cover";
     this.jump ||= role === "jump";
     this.reload ||= role === "reload";
     this.pause ||= role === "pause";
@@ -145,7 +153,8 @@ export class TouchSource implements Source {
 
   private move(event: PointerEvent): void {
     const finger = this.fingers.get(event.pointerId);
-    if (!finger) {
+    // (le pouce gauche, sur « Couvert », ne dévie pas la visée du droit)
+    if (!finger || finger.role === "cover") {
       return;
     }
     let dx = event.clientX - finger.x;

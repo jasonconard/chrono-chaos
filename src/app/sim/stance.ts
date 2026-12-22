@@ -5,9 +5,9 @@ import type { Block } from "./room";
 export type Mode = "stand" | "crouch" | "slide" | "cover";
 
 /**
- * Un seul bouton : un appui bref accroupit ou relève ; tenu en courant, il fait
- * glisser ; tenu près d'un obstacle, il met à couvert. À couvert, tenu il cache tout
- * à fait, relâché il laisse viser. Bouger fait sortir.
+ * « S'accroupir » : un appui bref accroupit ou relève ; tenu en courant, il fait
+ * glisser. « Couvert », près d'un obstacle : tenu il cache tout à fait, relâché il
+ * laisse viser. Tirer caché relève le temps du tir. Bouger fait sortir.
  */
 export interface Stance {
   mode: Mode;
@@ -21,6 +21,11 @@ export interface Stance {
   cover: Cover | null;
   /** Joystick relâché depuis la mise à couvert : le prochain mouvement fait sortir */
   settled: boolean;
+  /** Sorti en gardant le bouton tenu : il faut le relâcher pour y revenir */
+  spent: boolean;
+  /** Tir demandé à couvert, et temps restant à découvert pour lui (s) */
+  trigger: boolean;
+  exposed: number;
   /** Combien les yeux descendent et se décalent (m), en douceur */
   drop: number;
   leanX: number;
@@ -40,13 +45,14 @@ export const STANCE = {
   runUp: 4.5,
   /** Au-delà, l'appui n'est plus bref (s) */
   tap: 0.2,
-  /** Temps d'appui avant de se mettre à couvert (s) */
-  hold: 0.15,
+  /** Temps passé à découvert pour un tir (s) */
+  expose: 0.45,
 } as const;
 
 export const createStance = (): Stance => ({
   ...{ mode: "stand", held: 0, latched: false, slid: 0, rest: 0 },
-  ...{ cover: null, settled: false, drop: 0, leanX: 0, leanZ: 0 },
+  ...{ cover: null, settled: false, spent: false, trigger: false },
+  ...{ exposed: 0, drop: 0, leanX: 0, leanZ: 0 },
 });
 
 interface Mover {
@@ -64,12 +70,33 @@ interface Wish {
   readonly moveX: number;
   readonly moveY: number;
   readonly crouch?: boolean;
+  readonly cover?: boolean;
+  readonly fire?: boolean;
 }
 
 export function standUp(stance: Stance): void {
   stance.mode = "stand";
   stance.latched = false;
   stance.cover = null;
+  stance.trigger = false;
+  stance.exposed = 0;
+}
+
+/** Le tir part-il à ce pas ? À couvert, il attend que la ligne de tir soit libre. */
+export function pullTrigger(stance: Stance, fire: boolean): boolean {
+  const { cover } = stance;
+  if (!cover) {
+    return fire;
+  }
+  const lean = Math.abs(stance.leanX) + Math.abs(stance.leanZ);
+  const full = Math.abs(cover.leanX) + Math.abs(cover.leanZ);
+  const clear =
+    BODY.eye - stance.drop > cover.peek - 0.06 && lean >= full * 0.85;
+  const shoot = stance.trigger && clear;
+  if (shoot) {
+    stance.trigger = false;
+  }
+  return shoot;
 }
 
 /** Choisit la posture pour ce pas, avant le déplacement */
@@ -85,12 +112,16 @@ export function stepStance(
   stance.held = want ? before + dt : 0;
   stance.rest = Math.max(0, stance.rest - dt);
   const moving = Math.hypot(wish.moveX, wish.moveY) > 0.3;
+  stance.spent &&= wish.cover === true;
+  if (stance.mode !== "cover" && wish.cover && !stance.spent && p.grounded) {
+    takeCover(p, wish, blocks, moving);
+  }
   if (stance.mode === "stand" && want && before === 0) {
     stance.mode = "crouch";
   }
   switch (stance.mode) {
     case "crouch":
-      crouched(p, wish, blocks, before, moving);
+      crouched(p, before, moving);
       break;
     case "slide":
       stance.slid += dt;
@@ -108,18 +139,20 @@ export function stepStance(
       stance.settled ||= !moving;
       if (!p.grounded || (moving && stance.settled)) {
         standUp(stance);
+        stance.spent = true;
+        break;
+      }
+      stance.exposed = Math.max(0, stance.exposed - dt);
+      if (wish.fire) {
+        stance.trigger = true;
+        stance.exposed = STANCE.expose;
       }
   }
-  settle(stance, want, dt);
+  const hidden = (want || wish.cover === true) && stance.exposed === 0;
+  settle(stance, hidden, dt);
 }
 
-function crouched(
-  p: Mover,
-  wish: Wish,
-  blocks: readonly Block[],
-  before: number,
-  moving: boolean,
-): void {
+function crouched(p: Mover, before: number, moving: boolean): void {
   const { stance } = p;
   const { held } = stance;
   if (held === 0) {
@@ -143,12 +176,20 @@ function crouched(
     const boost = Math.max(1, STANCE.slideSpeed / speed);
     p.vx *= boost;
     p.vz *= boost;
-    return;
   }
-  const cover = held >= STANCE.hold ? findCover(p, blocks) : null;
+}
+
+function takeCover(
+  p: Mover,
+  wish: Wish,
+  blocks: readonly Block[],
+  moving: boolean,
+): void {
+  const cover = findCover(p, blocks);
   if (cover && (!moving || towards(p, wish, cover))) {
+    const { stance } = p;
+    standUp(stance);
     stance.mode = "cover";
-    stance.latched = false;
     stance.cover = cover;
     stance.settled = !moving;
   }

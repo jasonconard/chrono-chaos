@@ -2,6 +2,7 @@ import { STEP } from "./fixed-loop";
 import { castRay } from "./ray";
 import { Player, createPlayer, eyeOf, stepPlayer } from "./player";
 import { type Block, ROOM } from "./room";
+import { pullTrigger } from "./stance";
 import { rayZones } from "./zones";
 
 const floor: Block = { look: "floor", min: [-20, -1, -20], max: [20, 0, 20] };
@@ -21,6 +22,7 @@ const setup = (blocks: Block[] = [floor], z = 0, x = 0) => {
 };
 const speed = (p: Player) => Math.hypot(p.vx, p.vz);
 const HOLD = { crouch: true };
+const COVER = { cover: true };
 const RUN = { moveY: 1 };
 
 describe("s'accroupir", () => {
@@ -106,7 +108,7 @@ describe("à couvert derrière une caisse", () => {
 
   it("colle à l'obstacle, caché tant que le bouton est tenu", () => {
     const { p, go, eye } = setup([floor, crate], 0);
-    go(0.8, HOLD);
+    go(0.8, COVER);
     expect(p.stance.mode).toBe("cover");
     expect(p.z).toBeCloseTo(-0.63, 1);
     expect(eye().y).toBeLessThan(1.2);
@@ -116,7 +118,7 @@ describe("à couvert derrière une caisse", () => {
   it("relâché, voit et tire par-dessus en s'exposant bien moins que debout", () => {
     const open = setup([floor, crate], -0.63);
     const { p, go, eye } = setup([floor, crate], 0);
-    go(0.8, HOLD);
+    go(0.8, COVER);
     go(0.5);
     expect(p.stance.mode).toBe("cover");
     expect(eye().y).toBeGreaterThan(1.3);
@@ -127,7 +129,7 @@ describe("à couvert derrière une caisse", () => {
 
   it("se quitte en bougeant", () => {
     const { p, go } = setup([floor, crate], 0);
-    go(0.8, HOLD);
+    go(0.8, COVER);
     go(0.3);
     go(0.2, { moveX: 1 });
     expect(p.stance.mode).toBe("stand");
@@ -137,23 +139,70 @@ describe("à couvert derrière une caisse", () => {
   it("s'atteint au bout d'une glissade, sans lâcher le joystick", () => {
     const { p, go } = setup([floor, crate], 5);
     go(0.4, RUN);
-    go(1.4, { ...RUN, ...HOLD });
+    go(0.2, { ...RUN, ...HOLD });
+    expect(p.stance.mode).toBe("slide");
+    go(1, { ...RUN, ...COVER });
     expect(p.stance.mode).toBe("cover");
     go(0.3, RUN);
     expect(p.stance.mode).toBe("cover");
   });
 
+  it("ne se prend pas avec le bouton pour s'accroupir", () => {
+    const { p, go } = setup([floor, crate], 0);
+    go(0.8, HOLD);
+    expect(p.stance.mode).toBe("crouch");
+  });
+
+  it("ne reprend pas tant que le bouton n'a pas été relâché", () => {
+    const { p, go } = setup([floor, crate], 0);
+    go(0.8, COVER);
+    go(0.1, { ...COVER, moveX: 1 });
+    go(0.3, COVER);
+    expect(p.stance.mode).toBe("stand");
+    go(0.1);
+    go(0.3, COVER);
+    expect(p.stance.mode).toBe("cover");
+  });
+
+  it("se prend en arrivant avec le bouton déjà tenu", () => {
+    const { p, go } = setup([floor, crate], 2);
+    go(0.6, { ...COVER, moveY: 1 });
+    expect(p.stance.mode).toBe("cover");
+  });
+
+  it("tirer caché : se relève, tire une fois exposé, puis se recache", () => {
+    const { p, go, eye } = setup([floor, crate], 0);
+    go(0.8, COVER);
+    const hiddenAt = eye().y;
+    const shots: number[] = [];
+    for (let i = 0; i < 60; i++) {
+      go(STEP, { ...COVER, fire: i === 0 });
+      if (pullTrigger(p.stance, i === 0)) {
+        shots.push(eye().y);
+      }
+    }
+    expect(shots).toHaveLength(1);
+    expect(shots[0]).toBeGreaterThan(1.22);
+    expect(eye().y).toBeCloseTo(hiddenAt, 1);
+  });
+
+  it("hors couverture, le tir part tout de suite", () => {
+    const { p } = setup();
+    expect(pullTrigger(p.stance, true)).toBe(true);
+    expect(pullTrigger(p.stance, false)).toBe(false);
+  });
+
   it("ne prend pas un obstacle qu'on a dans le dos", () => {
     const { p, go } = setup([floor, crate], 0);
-    go(0.8, { ...HOLD, yaw: Math.PI });
-    expect(p.stance.mode).toBe("crouch");
+    go(0.8, { ...COVER, yaw: Math.PI });
+    expect(p.stance.mode).toBe("stand");
   });
 });
 
 describe("à couvert au coin d'un mur", () => {
   it("se cache derrière, puis se penche au-delà du coin", () => {
     const { p, go, eye } = setup([floor, wall], -0.4, -0.5);
-    go(0.8, HOLD);
+    go(0.8, COVER);
     expect(p.stance.mode).toBe("cover");
     expect(eye().x).toBeLessThan(-0.15);
     go(0.5);
@@ -163,8 +212,8 @@ describe("à couvert au coin d'un mur", () => {
 
   it("ne se cache pas au milieu d'un long mur", () => {
     const { p, go } = setup([floor, wall], -0.4, -3);
-    go(0.8, HOLD);
-    expect(p.stance.mode).toBe("crouch");
+    go(0.8, COVER);
+    expect(p.stance.mode).toBe("stand");
   });
 });
 
@@ -182,7 +231,7 @@ describe("dans la salle d'essai", () => {
       ] as const) {
         const { p, go, eye } = setup([...ROOM.blocks], z, x);
         p.yaw = yaw;
-        go(0.8, { ...HOLD, yaw });
+        go(0.8, { ...COVER, yaw });
         go(0.5, { yaw });
         const e = eye();
         const inside = ROOM.blocks.some(

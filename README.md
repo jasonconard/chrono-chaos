@@ -32,15 +32,21 @@ npm start        # http://localhost:4200/
 | Tirer | Clic gauche | Tir | Gâchette droite |
 | Recharger | R | Recharger | X |
 | Sauter | Espace | Saut | A |
-| Se baisser, glisser, se couvrir | C ou Maj gauche | Baissé | B |
+| Se baisser, glisser | C ou Maj gauche | Baissé (à droite) | B |
+| Se couvrir | E ou clic droit | Couvert (à gauche) | Gâchette gauche |
 | Pause | Échap ou P | Bouton en haut à droite | Start |
 | Menus | Flèches, Entrée | Toucher | Croix ou stick, A, B |
 
-Un seul bouton pour se baisser :
+« Baissé » :
 
 - appui bref : accroupi, puis debout à l'appui suivant ;
-- tenu en courant : une glissade, plus rapide que la course ;
-- tenu près d'une caisse ou d'un coin de mur : à couvert. Relâché, on vise par-dessus ou au-delà du coin, à moitié exposé ; tenu, on est caché. Bouger fait sortir.
+- tenu en courant : une glissade, plus rapide que la course.
+
+« Couvert », près d'une caisse ou d'un coin de mur (le bouton tactile s'allume) :
+
+- tenu : caché. Tirer relève juste le temps du tir ;
+- relâché : on vise par-dessus ou au-delà du coin, à moitié exposé ;
+- bouger fait sortir.
 
 Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche abat une cible, il en faut deux ailleurs. Changer d'arme viendra avec la deuxième.
 

@@ -2,6 +2,8 @@ import type { Actions } from "../input/actions";
 import { clampPitch, eyeOf } from "../sim/player";
 import { PlayerInput, World, WorldEvent, stepWorld } from "../sim/world";
 
+const HOLDS = ["crouch", "cover"] as const;
+
 export interface View {
   x: number;
   y: number;
@@ -20,9 +22,9 @@ export class LocalPlayer {
   private readonly out: View = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
   private readonly input: PlayerInput;
   private readonly eye = { x: 0, y: 0, z: 0 };
-  /** Bouton « s'accroupir » : tenu, et appuyé depuis le dernier pas */
-  private crouch = false;
-  private crouched = false;
+  /** Boutons tenus, et ceux appuyés depuis le dernier pas */
+  private readonly held = { crouch: false, cover: false };
+  private readonly pressed = { crouch: false, cover: false };
 
   constructor(
     private readonly world: World,
@@ -40,8 +42,10 @@ export class LocalPlayer {
     const { input } = this;
     // (à terre, le regard ne bouge plus)
     if (!this.world.me.alive) {
-      input.fire = input.jump = input.reload = input.crouch = false;
-      this.crouch = this.crouched = false;
+      input.fire = input.jump = input.reload = false;
+      for (const key of HOLDS) {
+        input[key] = this.held[key] = this.pressed[key] = false;
+      }
       return;
     }
     input.moveX = actions.moveX;
@@ -49,9 +53,11 @@ export class LocalPlayer {
     input.yaw += actions.yaw * slow;
     input.pitch = clampPitch(input.pitch + actions.pitch * slow);
     // (retenus jusqu'au prochain pas de simulation)
-    this.crouch = actions.crouch;
-    this.crouched ||= actions.crouch;
-    input.crouch = this.crouched;
+    for (const key of HOLDS) {
+      this.held[key] = actions[key];
+      this.pressed[key] ||= actions[key];
+      input[key] = this.pressed[key];
+    }
     input.jump ||= actions.jump;
     input.fire ||= actions.fire;
     input.reload ||= actions.reload;
@@ -68,8 +74,10 @@ export class LocalPlayer {
       this.wake();
     }
     input.jump = input.fire = input.reload = false;
-    this.crouched = false;
-    input.crouch = this.crouch;
+    for (const key of HOLDS) {
+      this.pressed[key] = false;
+      input[key] = this.held[key];
+    }
   }
 
   /** L'œil, à la fraction `alpha` du pas en cours. L'objet rendu est réutilisé. */

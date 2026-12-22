@@ -29,7 +29,7 @@ describe("TouchSource", () => {
 
   beforeEach(() => {
     surface = document.body.appendChild(document.createElement("div"));
-    surface.innerHTML = `<button data-touch="fire"><i></i></button><button data-touch="crouch"></button><button data-touch="jump"></button><button data-touch="reload"></button><button data-touch="pause"></button>`;
+    surface.innerHTML = `<button data-touch="fire"><i></i></button><button data-touch="crouch"></button><button data-touch="cover"></button><button data-touch="jump"></button><button data-touch="reload"></button><button data-touch="pause"></button>`;
     surface.getBoundingClientRect = () => new DOMRect(0, 0, 800, 400);
     source = new TouchSource(surface);
     source.enable(true);
@@ -49,6 +49,18 @@ describe("TouchSource", () => {
     touch("pointerdown", 2, 700, 200, button("crouch"));
     touch("pointerup", 2, 700, 200, button("crouch"));
     expect([read().crouch, read().crouch]).toEqual([true, false]);
+  });
+
+  it("se couvre du pouce gauche pendant que le droit vise", () => {
+    touch("pointerdown", 1, 80, 200, button("cover"));
+    touch("pointerdown", 2, 600, 200);
+    // (le pouce qui tient « Couvert » peut bouger sans dévier la visée)
+    touch("pointermove", 1, 100, 210, button("cover"));
+    expect(read()).toMatchObject({ cover: true, yaw: 0, moveX: 0 });
+    touch("pointermove", 2, 620, 200);
+    const out = read();
+    expect(out.cover).toBe(true);
+    expect(out.yaw).toBeLessThan(0);
   });
 
   it("pose le joystick sous le pouce gauche et avance en poussant", () => {

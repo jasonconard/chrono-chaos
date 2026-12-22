@@ -13,6 +13,9 @@ export interface MoveInput {
   jump: boolean;
   /** Tenu. Absent : jamais accroupi (les bots) */
   crouch?: boolean;
+  /** Tenu. Absent : jamais à couvert */
+  cover?: boolean;
+  fire?: boolean;
 }
 
 export interface Player extends Body {

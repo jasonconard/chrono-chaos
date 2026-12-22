@@ -21,7 +21,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 - `stepWorld` (`sim/world.ts`) avance tout d'un pas et signale les événements (`shot`, `reload`…). Le rendu et le son les écoutent (`game/shooting.ts`), sans rien décider.
 - Combattants : le joueur et les bots sont des `Fighter` (`sim/fighter.ts`), avancés par les mêmes règles. Un bot (`sim/bot.ts`) ne fait que produire des commandes, et cherche son chemin avec `sim/nav.ts`.
 - Zones touchées : `sim/zones.ts` donne dégâts et durée du gag. Le gag bloque les bots, jamais le joueur. Une zone = `Hit<Zone>` (`L`/`R` pour les membres) et `Die<Zone>` dans le `.glb`, un bruitage `gag-` et un `fall-` (`audio/sounds.ts`), un cri au hasard de sa voix (`audio/bank.ts`, fabriqué par `tools/make-bank.mjs`), volontairement rare et discret (`audio/cry-pace.ts`). Réactions brèves (moins d'une seconde, sauf le pied) et légères ; le comique est pour les chutes. Le rouge des taches (`render/stains.ts`) marque l'endroit touché, sans autre sang.
-- Postures : `sim/stance.ts` (accroupi, glissade, couverture, un seul bouton) et `sim/cover.ts` (où se cacher, déduit des blocs). Les yeux (`eyeOf`) servent à la caméra, aux tirs et à la vue des bots ; les zones touchées suivent la posture. Les bots ne s'accroupissent pas encore : il leur faudrait des animations.
+- Postures : `sim/stance.ts` (accroupi et glissade sur un bouton, couverture sur un autre ; à couvert, un tir attend que la ligne soit libre) et `sim/cover.ts` (où se cacher, déduit des blocs). Les yeux (`eyeOf`) servent à la caméra, aux tirs et à la vue des bots ; les zones touchées suivent la posture. Les bots ne s'accroupissent pas encore : il leur faudrait des animations.
 - Collisions : un cylindre contre des blocs et des rampes (`sim/collide.ts`), sans moteur physique. Le décor et les collisions lisent les mêmes blocs.
 - `src/app/render/` : Three.js. Lit l'état simulé, ne le modifie jamais.
 - `src/app/game/` : relie simulation, rendu et entrées. Une seule boucle.
@@ -36,7 +36,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 
 ## Contrôles
 
-- Le jeu lit des actions (`move`, `look`, `fire`, `reload`, `jump`, `crouch`, `switchWeapon`, `pause`), jamais un périphérique. `switchWeapon` arrive avec la deuxième arme.
+- Le jeu lit des actions (`move`, `look`, `fire`, `reload`, `jump`, `crouch`, `cover`, `switchWeapon`, `pause`), jamais un périphérique. `switchWeapon` arrive avec la deuxième arme.
 - Toute nouvelle action marche au clavier/souris (`event.code`), au tactile et à la manette, menus compris.
 - Gyroscope et vibrations : `FeelPlugin.java` dans l'app Android, avec un secours web (`input/motion-sensors.ts`, `haptics/haptics.ts`). Le gyroscope ajoute au regard sans jamais changer de périphérique. Un motif de vibration remplace le précédent : un seul par événement.
 - Zones sûres de l'écran respectées (`--safe-x`, `--safe-y`), cibles tactiles d'au moins 48 px.

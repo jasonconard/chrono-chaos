@@ -11,6 +11,7 @@ export const PAD = {
   a: 0,
   b: 1,
   x: 2,
+  lt: 6,
   rt: 7,
   start: 9,
   up: 12,
@@ -86,6 +87,7 @@ export class GamepadSource implements Source {
     out.pitch -= ly * LOOK.pitch * dt;
     out.fire ||= fire;
     out.crouch ||= pad.buttons[PAD.b]?.pressed === true;
+    out.cover ||= (pad.buttons[PAD.lt]?.value ?? 0) > 0.3;
     out.jump ||= pressed(PAD.a);
     out.reload ||= pressed(PAD.x);
     out.pause ||= pressed(PAD.start);

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  input,
   viewChild,
 } from "@angular/core";
 import type { StickView } from "../input/touch";
@@ -14,6 +15,14 @@ import type { StickView } from "../input/touch";
     <button type="button" class="pause" data-touch="pause" aria-label="Pause">
       <i></i>
     </button>
+    <button
+      type="button"
+      class="cover"
+      data-touch="cover"
+      [class.near]="shelter()"
+    >
+      Couvert
+    </button>
     <button type="button" class="crouch" data-touch="crouch">Baissé</button>
     <button type="button" class="jump" data-touch="jump">Saut</button>
     <button type="button" class="reload" data-touch="reload">Recharger</button>
@@ -23,6 +32,8 @@ import type { StickView } from "../input/touch";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TouchPadComponent {
+  /** Allume « Couvert » : un obstacle est à portée */
+  readonly shelter = input(false);
   private readonly stick = viewChild.required<ElementRef<HTMLElement>>("stick");
 
   /** Écrit directement dans le DOM : bouge à chaque image */

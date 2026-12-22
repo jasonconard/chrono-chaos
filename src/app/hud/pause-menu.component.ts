@@ -58,16 +58,21 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
         <dd>pouce gauche pour bouger, pouce droit pour viser</dd>
         <dt>Clavier</dt>
         <dd>
-          ZQSD, souris, clic pour tirer, R pour recharger, Espace pour sauter, C
-          pour se baisser
+          ZQSD, souris, clic pour tirer, R recharger, Espace sauter, C se
+          baisser, E ou clic droit se couvrir
         </dd>
         <dt>Manette</dt>
         <dd>
-          sticks, gâchette droite pour tirer, X pour recharger, A pour sauter, B
-          pour se baisser
+          sticks, gâchette droite pour tirer, gauche pour se couvrir, X
+          recharger, A sauter, B se baisser
         </dd>
         <dt>Baissé</dt>
-        <dd>tenu en courant : glisser ; tenu près d'un obstacle : à couvert</dd>
+        <dd>tenu en courant : glisser</dd>
+        <dt>Couvert</dt>
+        <dd>
+          près d'une caisse ou d'un coin : tenu pour se cacher, relâché pour
+          viser
+        </dd>
       </dl>
     </div>
   `,

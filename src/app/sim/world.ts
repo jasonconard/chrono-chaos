@@ -14,6 +14,7 @@ import { MOVE, MoveInput, Player, eyeOf, stepPlayer } from "./player";
 import { Hit, castRay } from "./ray";
 import { Rng, createRng } from "./rng";
 import type { Room, Spot } from "./room";
+import { pullTrigger } from "./stance";
 import { TARGET, Target, createTarget, hitTarget, stepTarget } from "./targets";
 import { stepWeapon } from "./weapon";
 import { Side, ZONES, Zone, ZoneHit, rayZones } from "./zones";
@@ -181,7 +182,12 @@ function act(
   if (!free) {
     return;
   }
-  const event = stepWeapon(fighter.weapon, wish.fire, wish.reload, dt);
+  const event = stepWeapon(
+    fighter.weapon,
+    pullTrigger(body.stance, wish.fire),
+    wish.reload,
+    dt,
+  );
   if (event === "shot") {
     shoot(world, fighter, emit);
   } else if (event) {
