@@ -1,12 +1,13 @@
 import { Object3D, Quaternion, Vector3 } from "three/webgpu";
 import { FIGHT, Fighter, Gag } from "../sim/fighter";
 import type { Hit } from "../sim/ray";
+import type { Stance } from "../sim/stance";
 import type { Zone } from "../sim/zones";
 import { CharacterView } from "./character-view";
 import { Stains } from "./stains";
 
-/** Vitesse de l'animation de course (m/s) */
-const RUN = 3.2;
+/** Vitesse des animations qui avancent (m/s), pour que les pieds ne glissent pas */
+const PACE: Readonly<Record<string, number>> = { RunAim: 3.2, Sneak: 2.8 };
 /** Durée de l'animation de rechargement (s), jouée plus vite ici */
 const RELOAD = 2.45;
 /** Le corps disparaît un peu avant la réapparition (s) */
@@ -25,6 +26,28 @@ const TITLE: Record<Zone, string> = {
 /** Le nom de l'animation de réaction (design/roster/gags.py) */
 export const gagClip = ({ zone, side }: Pick<Gag, "zone" | "side">): string =>
   `Hit${TITLE[zone]}${zone === "head" || zone === "torso" ? "" : side}`;
+
+/** L'animation des jambes, et du corps entier hors rechargement */
+export function legsClip(
+  { mode, cover, hidden }: Pick<Stance, "mode" | "cover" | "hidden">,
+  grounded: boolean,
+  moving: boolean,
+): string {
+  // (derrière un mur, il reste debout ; derrière une caisse, il se baisse)
+  if (cover !== null && cover.hide < 1.2) {
+    return hidden ? "Duck" : "Crouch";
+  }
+  if (!grounded) {
+    return "Air";
+  }
+  if (mode === "slide") {
+    return "Slide";
+  }
+  if (mode === "crouch") {
+    return moving ? "Sneak" : "Low";
+  }
+  return moving ? "RunAim" : "Aim";
+}
 
 /** Un adversaire à l'écran : suit la simulation et choisit ses animations */
 export class FighterView {
@@ -189,31 +212,28 @@ export class FighterView {
     }
     this.rolling = false;
     const speed = Math.hypot(vx, vz);
+    const moving = speed > 0.4;
+    const legs = legsClip(stance, grounded, moving);
+    const stride = PACE[legs];
     let goal = 0;
     let pace = 1;
-    if (speed > 0.4) {
+    if (moving) {
       goal = wrap(Math.atan2(-vx, -vz) - yaw);
-      pace = speed / RUN;
+      pace = stride ? speed / stride : 1;
       // Vers l'arrière : la course se joue à l'envers
       if (Math.abs(goal) > 1.75) {
         goal = wrap(goal + Math.PI);
-        pace = -pace;
+        pace = stride ? -pace : 1;
       }
     }
     this.stride += (goal - this.stride) * (1 - Math.exp(-12 * dt));
-    const { cover, hidden } = stance;
-    // (derrière un mur, il reste debout ; derrière une caisse, il se baisse)
-    const low = cover !== null && cover.hide < 1.2;
-    let legs = !grounded ? "Air" : speed > 0.4 ? "RunAim" : "Aim";
-    if (low) {
-      legs = hidden ? "Duck" : "Crouch";
-    }
+    const { hidden } = stance;
     if (weapon.reloading > 0) {
       const fast = RELOAD / weapon.def.reload;
-      body.gesture("Reload", legs, fast, legs === "RunAim" ? pace : 1);
+      body.gesture("Reload", legs, fast, pace);
     } else {
       const arms = hidden ? "Duck" : legs;
-      body.play(legs, arms, legs === "RunAim" ? pace : 1);
+      body.play(legs, arms, pace);
     }
     return !hidden;
   }

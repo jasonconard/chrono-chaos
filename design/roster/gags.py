@@ -32,6 +32,21 @@ def gags(rg,mod):
     TUCK=N((.42,-.45,-.9),(-.05,-.55,1),(.05,-.15,1),(0,1,0))
     def duck(t): x=sin(2*pi*t/2.4); return A(ST.set(hz=-.52,hlean=14,slean=26,look=(0,-14,0),fL=(.22,-.26,0,10,0),fR=(.18,.24,0,18,44)),TUCK).add(slean=1.2*x,look=(5*x,0,0))
     G['Duck']=(duck,2.4,1,8)
+    # --- accroupi a decouvert : la tete a la hauteur des zones touchees (sim/zones.ts), immobile puis en marche (2,8 m/s)
+    LOWP=aim(0).set(hz=-.61,hlean=6,slean=17,look=(0,-2,0),off=(0,.05),fL=(.20,-.24,0,10,0),fR=(.17,.26,0,14,52))
+    def low(t): return LOWP.add(slean=.8*sin(2*pi*t/2.4))
+    G['Low']=(low,2.4,1,8)
+    SN,SF,SL=.44,.55,.34   # duree du cycle, part au sol, demi-pas
+    def sneak(t):
+        def foot_(p,x):
+            p%=1
+            if p<SF: u=p/SF; return (x,-SL+2*SL*u,0,8,42*ss(.55,1,u))
+            u=(p-SF)/(1-SF); return (x,SL-2*SL*smooth(u),.13*sin(pi*u),8,42*(1-ss(0,.7,u)))
+        p=t/SN; return LOWP.set(hz=-.60+.025*cos(4*pi*(p-.05)),fL=foot_(p,.17),fR=foot_(p+.5,.17),sroll=2.5*sin(2*pi*p))
+    G['Sneak']=(sneak,SN,1,30)
+    # --- glissade : assis, une jambe tendue devant, l'autre repliee, les revolvers toujours pointes
+    def slide(t): x=sin(2*pi*t/.4); return aim(0).set(hz=-.80,hlean=-22,slean=-12,look=(0,2,0),off=(0,-.10),fL=(.12,-.92,.03,4,-52),fR=(.24,-.56,0,20,-8)).add(slean=1.2*x,look=(0,1.5*x,0),fL=(0,0,.015*x,0,0))
+    G['Slide']=(slide,.4,1,20)
     # --- roulade de cote, en 0,75 s : celle d'anims.py acceleree jusqu'au genou a terre (R : vers sa droite)
     ROLL_=.75; quick=lambda fn:lambda t:keys([(0,RDY),(.08,fn(.08*RK/ROLL_))])(t) if t<.08 else fn(min(t,ROLL_)*RK/ROLL_)
     G['RollR']=(quick(C['Roll']),ROLL_,0,30); G['RollL']=(quick(C['RollL']),ROLL_,0,30)

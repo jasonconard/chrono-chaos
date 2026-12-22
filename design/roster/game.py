@@ -56,9 +56,9 @@ def rows(c):
     fn,d,loop,fps=CL[c]; n=max(2,round(d*fps)); ts=[i*d/n for i in range(n+1)]
     if c in C: _,R=rg.bake(fn,ts,kit_,loop,not loop,C['Idle'](0))
     else: R=[rg.solve(fn(t),kit_) for t in ts]
-    if c[:3] in('Hit','Die','Rol'):   # rien ne s'enfonce dans le sol, et un corps couche le touche
+    if c[:3] in('Hit','Die','Rol','Sli'):   # rien ne s'enfonce dans le sol, et un corps couche le touche
         z=[]
-        for t,B in zip(ts,R): pose(B); v=low_z(); lying=c[:3]=='Die' and abs(fn(t)['tum'][0])>60 and fn(t)['tz'][0]<.02 or c=='DieLeg' and t>.6; z.append(-v*ss(.25,.36,t) if c[:3]=='Rol' and v>0 else -v if v<0 or lying else 0)
+        for t,B in zip(ts,R): pose(B); v=low_z(); lying=c[:3]=='Die' and abs(fn(t)['tum'][0])>60 and fn(t)['tz'][0]<.02 or c=='DieLeg' and t>.6 or c=='Slide'; z.append(-v*ss(.25,.36,t) if c[:3]=='Rol' and v>0 else -v if v<0 or lying else 0)
         q=np.pad(z,1,mode='edge'); q=np.maximum(q[:-2]*.25+q[1:-1]*.5+q[2:]*.25,0)*1.0 if min(z)>=0 else q[1:-1]
         for B,v in zip(R,q): B['root']=Matrix.Translation((0,0,v))@B['root']
     return ts,R
@@ -69,7 +69,7 @@ if "sheet" in A_:
         ts,R=rows(c); P=[]; n=10
         for i in range(n):
             j=round(i*(len(ts)-1)/(n-1)); pose(R[j]); bpy.context.view_layer.update(); p=os.path.join(bpy.app.tempdir,f'{c}{i}.png'); shot(p,VUE,(0,.1,.88*k_),40,(210,300)); P.append(p)
-        sheet(P,os.path.join(OUT,'renders','g_'+cid+'_'+c+'.png')); print('PLANCHE',cid,c)
+        sheet(P,os.path.join(OUT,'renders','g_'+cid+'_'+c+'.png')); print('PLANCHE',cid,c,'tete',np.round(np.array(rig.pose.bones['head'].tail)[1:],2),np.round(np.array(rig.pose.bones['head'].head)[1:],2))
     sys.exit()
 ad=rig.animation_data_create()
 for c in CL:
