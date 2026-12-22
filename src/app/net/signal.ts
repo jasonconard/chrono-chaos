@@ -32,7 +32,25 @@ export class Room {
 
   private constructor(private readonly socket: WebSocket) {}
 
-  static open(code: string, role: "hote" | "invite"): Promise<Room> {
+  /** Réessaie si le réseau a flanché ; un refus, lui, est définitif */
+  static async open(
+    code: string,
+    role: "hote" | "invite",
+    tries = 3,
+  ): Promise<Room> {
+    try {
+      return await Room.enter(code, role);
+    } catch (error) {
+      const again = error instanceof RoomRefused && error.reason === "network";
+      if (!again || tries <= 1) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      return Room.open(code, role, tries - 1);
+    }
+  }
+
+  private static enter(code: string, role: string): Promise<Room> {
     return new Promise((resolve, reject) => {
       const socket = new WebSocket(`${ROOMS_URL}/salon/${code}?role=${role}`);
       const room = new Room(socket);
