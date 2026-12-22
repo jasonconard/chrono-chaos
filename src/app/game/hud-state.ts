@@ -1,10 +1,23 @@
 import type { Device } from "../input/actions";
+import type { Rank } from "./standings";
 
 /** Le dernier tir au but. Un nouvel objet à chaque fois. */
 export interface HitMark {
   readonly id: number;
+  /** Mouche d'une cible, ou tête d'un adversaire */
   readonly bull: boolean;
   readonly down: boolean;
+}
+
+/** Le dernier coup reçu. `angle` : 0 devant, positif vers la droite (rad) */
+export interface Hurt {
+  readonly id: number;
+  readonly angle: number;
+}
+
+export interface Notice {
+  readonly id: number;
+  readonly text: string;
 }
 
 /** Ce que le HUD sait du jeu. Envoyé seulement quand une valeur change. */
@@ -14,12 +27,23 @@ export interface HudState {
   /** Souris capturée par le jeu */
   readonly locked: boolean;
   readonly firing: boolean;
+  readonly alive: boolean;
+  /** 0 à 100 */
+  readonly health: number;
   readonly ammo: number;
   readonly magazine: number;
   readonly reloading: boolean;
-  /** Cibles abattues */
-  readonly downs: number;
+  /** Cibles ou adversaires abattus */
+  readonly score: number;
+  /** Partie seulement : points à atteindre, meilleur rival, secondes restantes */
+  readonly goal: number | null;
+  readonly rival: number;
+  readonly left: number;
   readonly mark: HitMark | null;
+  readonly hurt: Hurt | null;
+  readonly notice: Notice | null;
+  /** Le classement, une fois la partie finie */
+  readonly ranks: readonly Rank[] | null;
 }
 
 export const sameHud = (a: HudState, b: HudState): boolean =>

@@ -18,7 +18,7 @@ const grain = (x: number, y: number, seed: number) => {
 const shade = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k];
 
 /** Couleur de chaque texel : provisoire, en attendant les textures PixelLab */
-type Look = Exclude<Block["look"], "hidden">;
+type Look = Block["look"];
 
 const PAINT: Record<Look, (x: number, y: number) => Rgb> = {
   floor: (x, y) => {

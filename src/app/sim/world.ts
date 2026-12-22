@@ -1,14 +1,21 @@
+import { createBrain, driveBot, resetBrain } from "./bot";
 import {
-  MoveInput,
-  Player,
-  createPlayer,
-  eyeHeight,
-  stepPlayer,
-} from "./player";
+  CAST,
+  CastId,
+  FIGHT,
+  Fighter,
+  createFighter,
+  revive,
+  stepFighter,
+} from "./fighter";
+import { Nav } from "./nav";
+import { MOVE, MoveInput, Player, eyeHeight, stepPlayer } from "./player";
 import { Hit, castRay } from "./ray";
-import type { Room } from "./room";
+import { Rng, createRng } from "./rng";
+import type { Room, Spot } from "./room";
 import { TARGET, Target, createTarget, hitTarget, stepTarget } from "./targets";
-import { REVOLVER, Weapon, createWeapon, stepWeapon } from "./weapon";
+import { stepWeapon } from "./weapon";
+import { Side, ZONES, Zone, ZoneHit, rayZones } from "./zones";
 
 /** Tout ce qu'un joueur peut demander pour un pas */
 export interface PlayerInput extends MoveInput {
@@ -16,67 +23,311 @@ export interface PlayerInput extends MoveInput {
   reload: boolean;
 }
 
+export interface Match {
+  readonly goal: number;
+  /** Temps restant (s) */
+  left: number;
+  over: boolean;
+}
+
 export interface World {
   readonly room: Room;
-  readonly player: Player;
-  readonly weapon: Weapon;
+  readonly fighters: readonly Fighter[];
+  /** Le joueur de cet écran */
+  readonly me: Fighter;
+  /** Vides pendant une partie */
   readonly targets: readonly Target[];
   /** Cibles abattues */
   downs: number;
+  /** Nulle à l'entraînement */
+  readonly match: Match | null;
+  readonly nav: Nav;
+  readonly rng: Rng;
 }
+
+export type ShotHit = Hit & { fighter: Fighter | null; zone: Zone | null };
 
 /** Ce qui se voit ou s'entend. Le rendu et le son écoutent, sans rien décider. */
 export type WorldEvent =
-  | { type: "shot"; hit: Hit | null; down: boolean }
-  | { type: "reload" }
-  | { type: "loaded" };
+  | { type: "shot"; by: Fighter; hit: ShotHit | null; down: boolean }
+  | { type: "reload"; by: Fighter }
+  | { type: "loaded"; by: Fighter }
+  | {
+      type: "hurt";
+      who: Fighter;
+      by: Fighter;
+      zone: Zone;
+      side: Side;
+      dead: boolean;
+    }
+  | { type: "respawn"; who: Fighter }
+  | { type: "over" };
 
-export const createWorld = (room: Room): World => ({
-  room,
-  player: createPlayer(room.spawn),
-  weapon: createWeapon(REVOLVER),
-  targets: room.targets.map(createTarget),
-  downs: 0,
+type Emit = (event: WorldEvent) => void;
+
+export const RULES = { goal: 10, time: 180 } as const;
+
+export interface WorldOptions {
+  /** Sans bot : l'entraînement, avec les cibles */
+  readonly bots?: readonly CastId[];
+  readonly seed?: number;
+}
+
+export function createWorld(room: Room, options: WorldOptions = {}): World {
+  const { bots = [], seed = 1 } = options;
+  const rng = createRng(seed);
+  const me = createFighter(0, "Vous", "cowboy", room.spawn, null);
+  const others = bots.map((cast, i) =>
+    createFighter(
+      ...([i + 1, CAST[cast].name, cast] as const),
+      room.spawns[(i + 1) % room.spawns.length] ?? room.spawn,
+      createBrain(createRng(seed * 31 + i)),
+    ),
+  );
+  const versus = others.length > 0;
+  return {
+    ...{ room, me, rng, fighters: [me, ...others], downs: 0 },
+    targets: versus ? [] : room.targets.map(createTarget),
+    match: versus ? { goal: RULES.goal, left: RULES.time, over: false } : null,
+    nav: new Nav(room.blocks),
+  };
+}
+
+/** Une nouvelle partie dans la même arène, avec les mêmes adversaires */
+export function restart(world: World): void {
+  const { room, fighters, match } = world;
+  fighters.forEach((fighter, i) => {
+    revive(fighter, room.spawns[i % room.spawns.length] ?? room.spawn);
+    fighter.kills = fighter.deaths = 0;
+    if (fighter.brain) {
+      resetBrain(fighter.brain);
+    }
+  });
+  if (match) {
+    match.left = RULES.time;
+    match.over = false;
+  }
+}
+
+const command = (): PlayerInput => ({
+  ...{ moveX: 0, moveY: 0, yaw: 0, pitch: 0 },
+  ...{ jump: false, fire: false, reload: false },
 });
+/** Réutilisé pour chaque bot à chaque pas */
+const order = command();
 
 export function stepWorld(
   world: World,
   input: PlayerInput,
   dt: number,
-  emit: (event: WorldEvent) => void,
+  emit: Emit,
 ): void {
-  const { room, player, weapon, targets } = world;
+  const { fighters, match, targets, me } = world;
+  if (match?.over) {
+    return;
+  }
   for (const target of targets) {
     stepTarget(target, dt);
   }
-  stepPlayer(player, input, room.blocks, dt);
-  for (const target of targets) {
-    keepOut(player, target);
+  for (const fighter of fighters) {
+    stepFighter(fighter, dt);
+    if (!fighter.alive && fighter.since >= FIGHT.respawn) {
+      revive(fighter, spawnFor(world, fighter));
+      if (fighter.brain) {
+        resetBrain(fighter.brain);
+      }
+      emit({ type: "respawn", who: fighter });
+    }
+    act(world, fighter, fighter === me ? input : null, dt, emit);
   }
-  const event = stepWeapon(weapon, input.fire, input.reload, dt);
-  if (event === "shot") {
-    emit(shoot(world));
-  } else if (event) {
-    emit({ type: event });
+  keepApart(fighters, targets);
+  if (match) {
+    match.left = Math.max(0, match.left - dt);
+    if (match.left === 0 || fighters.some((f) => f.kills >= match.goal)) {
+      match.over = true;
+      emit({ type: "over" });
+    }
   }
 }
 
-function shoot(world: World): WorldEvent {
-  const { room, player, weapon, targets } = world;
-  const { yaw, pitch } = player;
+function act(
+  world: World,
+  fighter: Fighter,
+  input: PlayerInput | null,
+  dt: number,
+  emit: Emit,
+): void {
+  const { body, brain, gag } = fighter;
+  const free = fighter.alive && !gag;
+  if (!input || !free) {
+    order.moveX = order.moveY = 0;
+    order.jump = order.fire = order.reload = false;
+    order.yaw = body.yaw;
+    order.pitch = body.pitch;
+    if (free && brain) {
+      const { fighters, nav, room } = world;
+      const around = { fighters, nav, blocks: room.blocks };
+      driveBot(fighter, brain, around, dt, order);
+    } else if (gag) {
+      recoil(order, gag, body.yaw);
+    }
+  }
+  const wish = input && free ? input : order;
+  stepPlayer(body, wish, world.room.blocks, dt);
+  if (!free) {
+    return;
+  }
+  const event = stepWeapon(fighter.weapon, wish.fire, wish.reload, dt);
+  if (event === "shot") {
+    shoot(world, fighter, emit);
+  } else if (event) {
+    emit({ type: event, by: fighter });
+  }
+}
+
+/** Un tir dans le ventre repousse, pendant que l'animation le plie en deux */
+function recoil(
+  out: PlayerInput,
+  gag: NonNullable<Fighter["gag"]>,
+  yaw: number,
+): void {
+  if (gag.zone !== "torso" || gag.since > 0.35) {
+    return;
+  }
+  const pace = 2.2 / MOVE.speed;
+  const sin = Math.sin(yaw);
+  const cos = Math.cos(yaw);
+  out.moveX = (gag.awayX * cos - gag.awayZ * sin) * pace;
+  out.moveY = (-gag.awayX * sin - gag.awayZ * cos) * pace;
+}
+
+const touch: ZoneHit = {
+  ...{ t: 0, zone: "torso", side: "R", nx: 0, ny: 0, nz: 0 },
+};
+
+function shoot(world: World, by: Fighter, emit: Emit): void {
+  const { room, targets, fighters } = world;
+  const { body } = by;
+  const { yaw, pitch } = body;
   const ray = {
-    x: player.x,
-    y: eyeHeight(player),
-    z: player.z,
+    x: body.x,
+    y: eyeHeight(body),
+    z: body.z,
     dx: -Math.sin(yaw) * Math.cos(pitch),
     dy: Math.sin(pitch),
     dz: -Math.cos(yaw) * Math.cos(pitch),
   };
-  const { range, damage } = weapon.def;
-  const hit = castRay(ray, room.blocks, targets, range);
+  const { range, damage } = by.weapon.def;
+  const solid = castRay(ray, room.blocks, targets, range);
+  let hit: ShotHit | null = solid && { ...solid, fighter: null, zone: null };
+  let side: Side = "R";
+  for (const other of fighters) {
+    if (other === by || !other.alive) {
+      continue;
+    }
+    const near = rayZones(ray, other.body, CAST[other.cast].legs, touch);
+    if (near && touch.t < (hit?.t ?? range)) {
+      const { t, zone, nx, ny, nz } = touch;
+      ({ side } = touch);
+      hit = {
+        ...{ t, zone, nx, ny, nz, fighter: other },
+        ...{ block: null, target: null, bull: zone === "head" },
+        x: ray.x + ray.dx * t,
+        y: ray.y + ray.dy * t,
+        z: ray.z + ray.dz * t,
+      };
+    }
+  }
   const down = hit?.target != null && hitTarget(hit.target, damage, hit.bull);
   world.downs += down ? 1 : 0;
-  return { type: "shot", hit, down };
+  emit({ type: "shot", by, hit, down });
+  if (hit?.fighter && hit.zone) {
+    hurt(world, hit.fighter, by, hit.zone, side, damage, emit);
+  }
+}
+
+/** Blesse quelqu'un. Un bot touché joue sa réaction, un joueur garde la main. */
+export function hurt(
+  world: World,
+  who: Fighter,
+  by: Fighter,
+  zone: Zone,
+  side: Side,
+  damage: number,
+  emit: Emit,
+): void {
+  if (!who.alive || who.safe > 0 || world.match?.over) {
+    return;
+  }
+  who.health -= damage * by.strength * ZONES[zone].damage;
+  who.hurtAge = 0;
+  const dead = who.health <= 0;
+  if (dead) {
+    who.health = 0;
+    who.alive = false;
+    who.since = 0;
+    who.gag = null;
+    who.fatal = zone;
+    who.killer = by;
+    who.deaths++;
+    by.kills++;
+  } else if (!who.human) {
+    const x = who.body.x - by.body.x;
+    const z = who.body.z - by.body.z;
+    const gap = Math.hypot(x, z) || 1;
+    who.gag = {
+      ...{ zone, side, since: 0, length: ZONES[zone].gag },
+      ...{ awayX: x / gap, awayZ: z / gap },
+    };
+  }
+  emit({ type: "hurt", who, by, zone, side, dead });
+}
+
+/** L'endroit le plus loin des autres, avec un peu de hasard */
+function spawnFor({ room, fighters, rng }: World, who: Fighter): Spot {
+  let best = room.spawn;
+  let most = -1;
+  for (const spot of room.spawns) {
+    let near = Infinity;
+    for (const other of fighters) {
+      if (other !== who && other.alive) {
+        const { x, z } = other.body;
+        near = Math.min(near, Math.hypot(x - spot.x, z - spot.z));
+      }
+    }
+    const score = Math.min(near, 40) + rng() * 2;
+    if (score > most) {
+      most = score;
+      best = spot;
+    }
+  }
+  return best;
+}
+
+function keepApart(
+  fighters: readonly Fighter[],
+  targets: readonly Target[],
+): void {
+  for (let i = 0; i < fighters.length; i++) {
+    const a = fighters[i]!;
+    for (const target of targets) {
+      keepOut(a.body, target);
+    }
+    for (let j = i + 1; j < fighters.length; j++) {
+      const b = fighters[j]!;
+      const x = b.body.x - a.body.x;
+      const z = b.body.z - a.body.z;
+      const gap = Math.hypot(x, z);
+      const level = Math.abs(a.body.y - b.body.y) < 1.7;
+      if (a.alive && b.alive && level && gap < FIGHT.gap && gap > 1e-6) {
+        const push = (FIGHT.gap - gap) / 2 / gap;
+        a.body.x -= x * push;
+        a.body.z -= z * push;
+        b.body.x += x * push;
+        b.body.z += z * push;
+      }
+    }
+  }
 }
 
 /** Une cible repousse le joueur, même quand elle avance sur lui */

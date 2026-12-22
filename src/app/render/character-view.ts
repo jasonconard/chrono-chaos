@@ -11,24 +11,67 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { disposeTree } from "./dispose";
 
-/** Un personnage animé, chargé depuis un .glb */
-export class CharacterView {
-  private readonly mixer: AnimationMixer;
-  private readonly actions = new Map<string, AnimationAction>();
-  private current: AnimationAction | null = null;
+const LEGS = /^(root|hips|thigh|shin|foot)/;
 
-  private constructor(
-    readonly root: Object3D,
-    private readonly clips: AnimationClip[],
-  ) {
-    this.mixer = new AnimationMixer(root);
+export interface Halves {
+  readonly name: string;
+  readonly legs: AnimationClip;
+  readonly arms: AnimationClip;
+}
+
+/** Une moitié du corps, qui passe d'une animation à l'autre en fondu */
+class Half {
+  name = "";
+  current: AnimationAction | null = null;
+  private readonly actions = new Map<string, AnimationAction>();
+
+  constructor(mixer: AnimationMixer, clips: Halves[], part: "legs" | "arms") {
     for (const clip of clips) {
-      const action = this.mixer.clipAction(clip);
+      const action = mixer.clipAction(clip[part]);
       if (action) {
         this.actions.set(clip.name, action);
       }
     }
-    this.mixer.addEventListener("finished", () => this.play("Idle"));
+  }
+
+  play(name: string, once: boolean, speed: number, restart: boolean): void {
+    const next = this.actions.get(name);
+    if (!next) {
+      return;
+    }
+    next.timeScale = speed;
+    if (next === this.current && !restart) {
+      return;
+    }
+    // (rejouer le même gag repart de zéro, sans fondu possible avec lui-même)
+    const same = next === this.current;
+    next.reset().setLoop(once ? LoopOnce : LoopRepeat, once ? 1 : Infinity);
+    next.clampWhenFinished = once;
+    next.play();
+    if (this.current && !same) {
+      this.current.crossFadeTo(next, once ? 0.07 : 0.16, false);
+    }
+    this.current = next;
+    this.name = name;
+  }
+}
+
+/**
+ * Un personnage animé, chargé depuis un .glb. Jambes et buste jouent chacun leur
+ * animation : on peut courir en rechargeant.
+ */
+export class CharacterView {
+  private readonly mixer: AnimationMixer;
+  private readonly legs: Half;
+  private readonly arms: Half;
+
+  private constructor(
+    readonly root: Object3D,
+    private readonly clips: Halves[],
+  ) {
+    this.mixer = new AnimationMixer(root);
+    this.legs = new Half(this.mixer, clips, "legs");
+    this.arms = new Half(this.mixer, clips, "arms");
     this.play("Idle");
   }
 
@@ -41,7 +84,7 @@ export class CharacterView {
         object.frustumCulled = false;
       }
     });
-    return new CharacterView(scene, animations);
+    return new CharacterView(scene, animations.map(split));
   }
 
   /** Un double, animé à part : géométrie et texture partagées */
@@ -49,16 +92,22 @@ export class CharacterView {
     return new CharacterView(clone(this.root), this.clips);
   }
 
-  play(name: string, once = false): void {
-    const next = this.actions.get(name);
-    if (!next || next === this.current) {
-      return;
-    }
-    next.reset().setLoop(once ? LoopOnce : LoopRepeat, once ? 1 : Infinity);
-    next.clampWhenFinished = once;
-    next.play();
-    this.current?.crossFadeTo(next, 0.2, false);
-    this.current = next;
+  /** Une boucle, jambes et buste ensemble ou séparés */
+  play(legs: string, arms = legs, speed = 1): void {
+    this.legs.play(legs, false, speed, false);
+    this.arms.play(arms, false, arms === legs ? speed : 1, false);
+  }
+
+  /** Une fois, depuis le début ; la dernière pose est tenue */
+  act(name: string): void {
+    this.legs.play(name, true, 1, true);
+    this.arms.play(name, true, 1, true);
+  }
+
+  /** Un geste du buste, une fois, sans toucher aux jambes */
+  gesture(name: string, legs: string, speed: number, pace = 1): void {
+    this.legs.play(legs, false, pace, false);
+    this.arms.play(name, true, speed, false);
   }
 
   update(elapsed: number): void {
@@ -69,4 +118,17 @@ export class CharacterView {
     this.mixer.stopAllAction();
     disposeTree(this.root);
   }
+}
+
+function split({ name, tracks, duration }: AnimationClip): Halves {
+  const isLeg = (track: { name: string }) => LEGS.test(track.name);
+  return {
+    name,
+    legs: new AnimationClip(`${name}.legs`, duration, tracks.filter(isLeg)),
+    arms: new AnimationClip(
+      `${name}.arms`,
+      duration,
+      tracks.filter((track) => !isLeg(track)),
+    ),
+  };
 }

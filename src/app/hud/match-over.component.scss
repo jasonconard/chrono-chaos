@@ -1,0 +1,40 @@
+// (on voit le vainqueur danser derrière)
+:host {
+  background: #2a101699;
+  animation: arrive 500ms ease-out both;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+th {
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 5px 10px;
+
+  & + & {
+    text-align: right;
+  }
+}
+
+.me {
+  color: var(--ink);
+  background: var(--gold);
+  font-weight: 700;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    // Rien ne se clique pendant l'arrivée
+    visibility: hidden;
+  }
+}

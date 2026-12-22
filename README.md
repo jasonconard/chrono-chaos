@@ -37,7 +37,24 @@ npm start        # http://localhost:4200/
 
 Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche abat une cible, il en faut deux ailleurs. Changer d'arme viendra avec la deuxième.
 
-Le gyroscope (non, doux, normal, vif) et les vibrations se règlent dans le menu Pause. « Doux » tourne le regard autant que le téléphone, « vif » trois fois plus. L'app Android lit le capteur 200 fois par seconde et dose la force des vibrations ; un navigateur mobile fait les deux plus simplement, et l'iPad ne vibre pas.
+## Les deux modes
+
+- **Jouer** (`#/jeu`) : chacun pour soi contre le cow-boy, Rosa et le pirate Rascasse. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé remonte après 5 secondes sans être touché.
+- **Entraînement** (`#/jeu?mode=cibles`) : les cibles, sans adversaire.
+
+Un bot réagit selon l'endroit touché, et tombe aussi d'une façon différente :
+
+| Zone | Dégâts | Touché | Abattu |
+| --- | --- | --- | --- |
+| Tête | 75 | La tête fait la toupie, puis il voit des étoiles | Tombe raide comme une planche |
+| Torse | 40 | Plié en deux, puis cherche le trou | Salto arrière, à plat ventre |
+| Jambe | 30 | Patine sur place, puis grand écart | S'assoit, puis se couche |
+| Bras | 25 | Le bras part en hélice, l'autre main l'arrête | Toupie, puis étoile sur le dos |
+| Pied | 20 | Sautille sur un pied en tenant l'autre | Sautille, puis tombe sur le nez |
+
+## Gyroscope et vibrations
+
+Le gyroscope (non, doux, normal, vif) et les vibrations se règlent dans le menu Pause. « Doux » tourne le regard autant que le téléphone, « vif » trois fois plus. L'app démarre sur « normal », un navigateur sur « non » (il doit d'abord demander l'accès). L'app Android lit le capteur 200 fois par seconde et dose la force des vibrations ; un navigateur mobile fait les deux plus simplement, et l'iPad ne vibre pas.
 
 ## Essayer sur un téléphone
 
@@ -67,7 +84,7 @@ Le bouton « + 10 cow-boys » du menu Pause charge la scène. Dans le panneau, �
 - [x] **0. Socle** : écran titre, salle d'essai avec un personnage animé, boucle à pas fixe, panneau de debug, PWA. 144 images par seconde sur un RedMagic 11 Pro.
 - [x] **1.** Déplacement, visée et collisions, avec les trois contrôles.
 - [x] **2.** Le revolver de bout en bout, des cibles, une aide légère à la visée (doigt et manette).
-- [ ] **3.** Bots, santé, deathmatch local.
+- [x] **3.** Bots, santé, réapparition, deathmatch local, une réaction par zone touchée.
 - [ ] **4.** Réseau.
 - [ ] **5.** Arène définitive, 3 armes, menus, sons.
 - [ ] **6.** Hors ligne, mises à jour, finitions.
@@ -91,6 +108,15 @@ Le bouton « + 10 cow-boys » du menu Pause charge la scène. Dans le panneau, �
 ```bash
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/viewmodels/revolver.py
 cp design/viewmodels/revolver.glb src/assets/weapons/
+```
+
+Les personnages du jeu (`cowboy`, `rosa`, `rascasse`) se refont avec `design/roster/game.py` ; leurs réactions sont dans `gags.py`. Avec `sheet` et des noms d'animation, il dessine une planche de contrôle dans `design/roster/renders/` :
+
+```bash
+cd design/roster
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P game.py -- rosa
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P game.py -- rosa sheet HitHead DieLeg
+cp game/rosa.glb ../../src/assets/cast/
 ```
 
 Les gros fichiers de `design/roster/web/` (page de démonstration) ne sont pas versionnés : `build.py`, `anims.py` et `weapons.py` les refont.

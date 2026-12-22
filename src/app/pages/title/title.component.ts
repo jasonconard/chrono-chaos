@@ -15,8 +15,8 @@ export class TitleComponent {
   protected readonly pwa = inject(PwaInstallService);
   private readonly router = inject(Router);
 
-  protected play() {
+  protected play(mode?: string) {
     void goImmersive();
-    void this.router.navigate(["/jeu"]);
+    void this.router.navigate(["/jeu"], { queryParams: { mode } });
   }
 }

@@ -1,0 +1,45 @@
+import { Zone, Side, ZoneHit, rayZones } from "./zones";
+
+/** Un tir vers -z, sur quelqu'un qui regarde le tireur (vers +z : cap de 180°) */
+const shoot = (x: number, y: number, yaw = Math.PI, legs = 0.11) => {
+  const out: ZoneHit = { t: 0, zone: "torso", side: "R", nx: 0, ny: 0, nz: 0 };
+  const ray = { x, y, z: 5, dx: 0, dy: 0, dz: -1 };
+  const hit = rayZones(ray, { x: 0, y: 0, z: 0, yaw, pitch: 0 }, legs, out);
+  return hit ? out : null;
+};
+const at = (x: number, y: number): [Zone, Side] | null => {
+  const hit = shoot(x, y);
+  return hit && [hit.zone, hit.side];
+};
+
+describe("rayZones", () => {
+  it("distingue la tête, le torse, la jambe et le pied", () => {
+    expect(at(0, 1.7)?.[0]).toBe("head");
+    expect(at(0, 1.15)?.[0]).toBe("torso");
+    expect(at(0.14, 0.5)?.[0]).toBe("leg");
+    expect(at(0.15, 0.06)?.[0]).toBe("foot");
+    expect(at(0.18, 1.36)?.[0]).toBe("arm");
+  });
+
+  it("sait de quel côté, vu par celui qui est touché", () => {
+    // (face au tireur, sa gauche est à la droite du tireur)
+    expect(at(0.14, 0.5)?.[1]).toBe("L");
+    expect(at(-0.14, 0.5)?.[1]).toBe("R");
+    expect(shoot(0.14, 0.5, 0)?.side).toBe("R");
+  });
+
+  it("laisse passer un tir à côté", () => {
+    expect(at(0.6, 1.2)).toBeNull();
+    expect(at(0, 2.1)).toBeNull();
+  });
+
+  it("touche une robe plus large que des jambes", () => {
+    expect(shoot(0.33, 0.4)).toBeNull();
+    expect(shoot(0.33, 0.4, Math.PI, 0.26)?.zone).toBe("leg");
+  });
+
+  it("rend la distance du point touché", () => {
+    expect(shoot(0, 1.15)!.t).toBeGreaterThan(4.6);
+    expect(shoot(0, 1.15)!.t).toBeLessThan(5);
+  });
+});

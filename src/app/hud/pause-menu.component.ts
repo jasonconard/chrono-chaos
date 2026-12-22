@@ -39,12 +39,14 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
           </button>
         }
       </div>
-      <button class="button" type="button" (click)="crowded.emit()">
-        + 10 cow-boys
-        @if (crowd() > 0) {
-          ({{ crowd() }})
-        }
-      </button>
+      @if (bench()) {
+        <button class="button" type="button" (click)="crowded.emit()">
+          + 10 cow-boys
+          @if (crowd() > 0) {
+            ({{ crowd() }})
+          }
+        </button>
+      }
       <a class="button" routerLink="/">Quitter</a>
       <dl>
         <dt>Tactile</dt>
@@ -65,7 +67,8 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PauseMenuComponent {
-  /** Banc d'essai : personnages ajoutés */
+  /** Banc d'essai proposé, et personnages ajoutés */
+  readonly bench = input(true);
   readonly crowd = input(0);
   readonly settings = input.required<Settings>();
   readonly changed = output<Settings>();

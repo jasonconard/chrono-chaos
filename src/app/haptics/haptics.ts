@@ -38,6 +38,17 @@ export const PATTERNS = {
     [26, 1],
   ],
   land: [[22, 0.45]],
+  /** Touché : un coup sourd, plus long que ceux de l'arme */
+  hurt: [
+    [45, 0.8],
+    [40, 0.3],
+  ],
+  die: [
+    [90, 1],
+    [60, 0],
+    [160, 0.6],
+    [120, 0.25],
+  ],
 } as const satisfies Record<string, readonly Step[]>;
 
 export type HapticName = keyof typeof PATTERNS;

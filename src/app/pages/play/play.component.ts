@@ -16,6 +16,7 @@ import type { HudState } from "../../game/hud-state";
 import { Settings, loadSettings, saveSettings } from "../../game/settings";
 import { CrosshairComponent } from "../../hud/crosshair.component";
 import { DebugPanelComponent } from "../../hud/debug-panel.component";
+import { MatchOverComponent } from "../../hud/match-over.component";
 import { PauseMenuComponent } from "../../hud/pause-menu.component";
 import { TouchPadComponent } from "../../hud/touch-pad.component";
 import { WeaponHudComponent } from "../../hud/weapon-hud.component";
@@ -25,6 +26,7 @@ import { WeaponHudComponent } from "../../hud/weapon-hud.component";
   imports: [
     CrosshairComponent,
     DebugPanelComponent,
+    MatchOverComponent,
     PauseMenuComponent,
     RouterLink,
     TouchPadComponent,
@@ -37,6 +39,9 @@ import { WeaponHudComponent } from "../../hud/weapon-hud.component";
 export class PlayComponent {
   /** #/jeu?rendu=webgl2 : force le rendu de secours, pour comparer */
   readonly rendu = input<string>();
+
+  /** #/jeu?mode=cibles : l'entraînement, sans adversaire */
+  readonly mode = input<string>();
 
   protected readonly state = signal<"loading" | "ready" | "failed">("loading");
   protected readonly stats = signal<FrameStats | null>(null);
@@ -64,6 +69,7 @@ export class PlayComponent {
           surface: this.surface().nativeElement,
           forceWebGL: this.rendu() === "webgl2",
           settings: this.settings(),
+          bots: this.mode() === "cibles" ? [] : ["cowboy", "rosa", "rascasse"],
           onStats: (stats) => this.stats.set(stats),
           onHud: (hud) => this.hud.set(hud),
           onStick: (view) => this.touchPad().moveStick(view),
@@ -90,6 +96,10 @@ export class PlayComponent {
     this.settings.set(settings);
     saveSettings(settings);
     this.runtime?.apply(settings);
+  }
+
+  protected again() {
+    this.runtime?.restart();
   }
 
   protected addCrowd() {

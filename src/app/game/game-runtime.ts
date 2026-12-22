@@ -11,13 +11,15 @@ import { CreatedRenderer, createRenderer } from "../render/renderer-factory";
 import { Stage } from "../render/stage";
 import { FixedLoop, STEP } from "../sim/fixed-loop";
 import { ROOM } from "../sim/room";
-import { World, createWorld } from "../sim/world";
+import type { CastId, Fighter } from "../sim/fighter";
+import { World, createWorld, restart } from "../sim/world";
 import { aimSlowdown } from "../sim/aim";
 import { FrameMeter, FrameStats } from "./frame-stats";
 import { HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
 import { GYRO_GAIN, Settings } from "./settings";
 import { Shooting } from "./shooting";
+import { Rank, standings } from "./standings";
 
 export interface RuntimeOptions {
   canvas: HTMLCanvasElement;
@@ -25,6 +27,8 @@ export interface RuntimeOptions {
   surface: HTMLElement;
   forceWebGL: boolean;
   settings: Settings;
+  /** Sans bot : l'entraînement, avec les cibles */
+  bots: readonly CastId[];
   /** Deux fois par seconde */
   onStats: (stats: FrameStats) => void;
   /** Seulement quand une valeur change */
@@ -42,7 +46,10 @@ const coarse = () => window.matchMedia("(pointer: coarse)").matches;
 export class GameRuntime {
   private readonly player: LocalPlayer;
   private readonly meter = new FrameMeter();
-  private readonly loop = new FixedLoop((step) => this.player.tick(step));
+  private readonly loop = new FixedLoop((step) => {
+    this.shooting.troupe.remember();
+    this.player.tick(step);
+  });
   private readonly resize = new ResizeObserver(() => this.fit());
   private readonly mouse: KeyboardMouseSource;
   private readonly gyro = new GyroSource(createMotionSensor());
@@ -55,13 +62,14 @@ export class GameRuntime {
   private lastPitch = 0;
   private firing = false;
   private hud: HudState | null = null;
+  private rivals: readonly Fighter[] | null = null;
+  private ranks: readonly Rank[] | null = null;
 
   private constructor(
     private readonly options: RuntimeOptions,
     private readonly gpu: CreatedRenderer,
     private readonly stage: Stage,
     private readonly world: World,
-    private readonly hero: CharacterView,
     private readonly shooting: Shooting,
   ) {
     this.player = new LocalPlayer(world, (event) => shooting.on(event));
@@ -86,10 +94,6 @@ export class GameRuntime {
     this.controls.enable(true);
     document.addEventListener("visibilitychange", this.onHidden);
 
-    const { x, y, z, yaw } = ROOM.host;
-    hero.root.position.set(x, y, z);
-    hero.root.rotation.y = yaw;
-    stage.scene.add(hero.root);
     this.fit();
     this.resize.observe(canvas);
     this.updateHud();
@@ -103,13 +107,13 @@ export class GameRuntime {
     const gpu = await createRenderer(options.canvas, options.forceWebGL);
     try {
       const stage = new Stage(ROOM);
-      const world = createWorld(ROOM);
-      const hero = await CharacterView.load("assets/cast/cowboy.glb");
-      const shooting = await Shooting.load(stage, world, hero);
+      const seed = Math.floor(Math.random() * 1e9);
+      const world = createWorld(ROOM, { bots: options.bots, seed });
+      const shooting = await Shooting.load(stage, world);
       // Une première image cachée, éclair de tir compris : pas d'à-coup au premier tir
       gpu.renderer.shadowMap.enabled = true;
       gpu.renderer.render(stage.scene, stage.camera);
-      return new GameRuntime(options, gpu, stage, world, hero, shooting);
+      return new GameRuntime(options, gpu, stage, world, shooting);
     } catch (error) {
       gpu.renderer.dispose();
       throw error;
@@ -122,7 +126,7 @@ export class GameRuntime {
   }
 
   pause(): void {
-    if (this.paused) {
+    if (this.paused || this.ranks) {
       return;
     }
     this.paused = true;
@@ -148,10 +152,36 @@ export class GameRuntime {
     this.updateHud();
   }
 
+  /** Après l'écran de fin */
+  restart(): void {
+    restart(this.world);
+    this.ranks = null;
+    this.shooting.reset();
+    this.player.wake();
+    this.lastYaw = this.world.me.body.yaw;
+    this.controls.enable(true);
+    if (this.controls.device === "keyboard") {
+      void this.mouse.lock();
+    }
+    this.updateHud();
+  }
+
+  /** La partie est finie : le classement, et les commandes rendues aux menus */
+  private finish(): void {
+    const { fighters, me } = this.world;
+    this.ranks = standings(fighters, me);
+    this.firing = false;
+    this.controls.enable(false);
+    if (this.mouse.locked) {
+      document.exitPointerLock();
+    }
+  }
+
   /** Banc d'essai : `count` personnages de plus, en rangs autour de la salle */
   addCrowd(count: number): number {
-    for (let i = 0; i < count; i++) {
-      const extra = this.hero.copy();
+    const [first] = this.shooting.troupe.views;
+    for (let i = 0; first && i < count; i++) {
+      const extra = first.body.copy();
       const n = this.crowd.length;
       const ring = 1 + Math.floor(n / 16);
       const a = ((n % 16) + ring * 0.5) * (Math.PI / 8);
@@ -171,7 +201,6 @@ export class GameRuntime {
     this.controls.dispose();
     void this.gpu.renderer.setAnimationLoop(null);
     this.crowd.forEach((extra) => extra.dispose());
-    this.hero.dispose();
     this.shooting.dispose();
     this.stage.scene.children.slice().forEach((child) => disposeTree(child));
     this.gpu.renderer.dispose();
@@ -209,21 +238,23 @@ export class GameRuntime {
       return;
     }
     const alpha = this.loop.advance(elapsed);
-    const { x, y, z, yaw, pitch } = this.player.view(alpha);
-    this.stage.look(x, y, z, yaw, pitch);
+    const { x, y, z, yaw, pitch, roll } = this.player.view(alpha);
+    this.stage.look(x, y, z, yaw, pitch, roll);
     const animated = Math.min(elapsed, 0.1);
-    this.hero.update(animated);
     for (const extra of this.crowd) {
       extra.update(animated);
     }
-    const { player } = this.world;
+    const { body: player } = this.world.me;
     this.carrier.yaw = yaw - this.lastYaw;
     this.carrier.pitch = pitch - this.lastPitch;
     this.carrier.speed = Math.hypot(player.vx, player.vz);
     this.carrier.grounded = player.grounded;
     this.lastYaw = yaw;
     this.lastPitch = pitch;
-    this.shooting.update(animated, alpha * STEP, this.carrier);
+    this.shooting.update(animated, alpha * STEP, alpha, this.carrier);
+    if (this.world.match?.over && !this.ranks) {
+      this.finish();
+    }
     this.updateHud();
   }
 
@@ -233,8 +264,9 @@ export class GameRuntime {
       return 1;
     }
     const { yaw, pitch, ...eye } = this.player.view(1);
-    const { targets, room } = this.world;
-    return aimSlowdown(eye, yaw, pitch, targets, room.blocks);
+    const { targets, room, fighters } = this.world;
+    this.rivals ??= fighters.slice(1);
+    return aimSlowdown(eye, yaw, pitch, targets, room.blocks, this.rivals);
   }
 
   private draw(): void {
@@ -242,16 +274,29 @@ export class GameRuntime {
   }
 
   private updateHud(): void {
+    const { me, match, downs, fighters } = this.world;
+    let rival = 0;
+    for (const other of fighters) {
+      rival = other === me ? rival : Math.max(rival, other.kills);
+    }
     const next: HudState = {
       paused: this.paused,
       device: this.controls.device,
       locked: this.mouse.locked,
       firing: this.firing,
-      ammo: this.world.weapon.ammo,
-      magazine: this.world.weapon.def.magazine,
-      reloading: this.world.weapon.reloading > 0,
-      downs: this.world.downs,
+      alive: me.alive,
+      health: Math.ceil(me.health),
+      ammo: me.weapon.ammo,
+      magazine: me.weapon.def.magazine,
+      reloading: me.weapon.reloading > 0,
+      score: match ? me.kills : downs,
+      goal: match?.goal ?? null,
+      rival,
+      left: Math.ceil(match?.left ?? 0),
       mark: this.shooting.mark,
+      hurt: this.shooting.hurt,
+      notice: this.shooting.notice,
+      ranks: this.ranks,
     };
     if (!this.hud || !sameHud(this.hud, next)) {
       this.hud = next;

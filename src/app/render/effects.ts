@@ -10,7 +10,7 @@ import {
   Quaternion,
   Vector3,
 } from "three/webgpu";
-import type { Hit } from "../sim/ray";
+import type { ShotHit } from "../sim/world";
 import type { Block } from "../sim/room";
 
 const CHIPS = 120;
@@ -25,12 +25,13 @@ const HIDDEN = new Matrix4().makeScale(0, 0, 0);
 const FORWARD = new Vector3(0, 0, 1);
 
 /** Éclats selon la matière touchée */
-const DUST: Record<Block["look"] | "target", readonly string[]> = {
+const DUST: Record<Block["look"] | "target" | "fighter", readonly string[]> = {
   floor: ["#b26a4a", "#8a4c36", "#d69a72"],
   wall: ["#5d6a5f", "#454f49", "#98a498"],
   crate: ["#d08a2c", "#8c4f18", "#f0b75a"],
-  hidden: ["#fff1d6", "#ffce7a"],
   target: ["#fff1d6", "#c8281c", "#8a5530"],
+  // (des étoiles et de la poussière, pas de sang)
+  fighter: ["#fff1d6", "#ffce7a", "#ffb03a"],
 };
 
 interface Chip {
@@ -76,9 +77,10 @@ export class Effects {
     }
   }
 
-  impact(hit: Hit): void {
-    const { x, y, z, nx, ny, nz, block, target } = hit;
-    const colors = DUST[target ? "target" : (block?.look ?? "wall")];
+  impact(hit: ShotHit): void {
+    const { x, y, z, nx, ny, nz, block, target, fighter } = hit;
+    const colors =
+      DUST[fighter ? "fighter" : target ? "target" : (block?.look ?? "wall")];
     for (let i = 0; i < 9; i++) {
       this.chip(
         ...([x, y, z] as const),
@@ -90,7 +92,7 @@ export class Effects {
       );
     }
     // (une cible bouge et tombe : elle ne garde pas d'impact)
-    if (block && block.look !== "hidden") {
+    if (block) {
       const { dummy } = this;
       const lift = 0.004;
       dummy.position.set(x + nx * lift, y + ny * lift, z + nz * lift);
@@ -120,6 +122,26 @@ export class Effects {
     this.tracers.instanceMatrix.needsUpdate = true;
     this.tracerLife[this.nextTracer] = TRACER_LIFE;
     this.nextTracer = (this.nextTracer + 1) % TRACERS;
+  }
+
+  /** L'éclair au bout du revolver d'un adversaire */
+  flash({ x, y, z }: Vector3): void {
+    this.chip(x, y, z, 0, 0.4, 0, 0.17, "#ffd98a", 0.06);
+    this.chip(x, y, z, 0, 0.4, 0, 0.1, "#fff6d8", 0.09);
+  }
+
+  /** Un nuage à l'endroit où quelqu'un réapparaît */
+  puff(x: number, y: number, z: number): void {
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      const lift = 0.2 + (i % 3) * 0.6;
+      this.chip(
+        ...([x + Math.cos(a) * 0.3, y + lift, z + Math.sin(a) * 0.3] as const),
+        ...([Math.cos(a) * 2, 2.2 + Math.random(), Math.sin(a) * 2] as const),
+        0.07 + Math.random() * 0.06,
+        i % 2 ? "#fff1d6" : "#ffce7a",
+      );
+    }
   }
 
   /** Les six douilles tombent du barillet */
@@ -153,7 +175,9 @@ export class Effects {
         bit.at.addScaledVector(bit.speed, dt);
         dummy.position.copy(bit.at);
         dummy.rotation.set(bit.life * 11 + i, bit.life * 7 + i, 0);
-        dummy.scale.setScalar(bit.size * Math.min(1, bit.life * 5));
+        dummy.scale.setScalar(
+          bit.size * Math.min(1, bit.life * (bit.size > 0.09 ? 20 : 5)),
+        );
         dummy.updateMatrix();
         this.chips.setMatrixAt(i, dummy.matrix);
       }
@@ -180,13 +204,14 @@ export class Effects {
     vz: number,
     size: number,
     color: string,
+    life = 0.45 + Math.random() * 0.35,
   ): void {
     const i = this.nextChip;
     this.nextChip = (i + 1) % CHIPS;
     const bit = this.bits[i]!;
     bit.at.set(x, y, z);
     bit.speed.set(vx, vy, vz);
-    bit.life = 0.45 + Math.random() * 0.35;
+    bit.life = life;
     bit.size = size;
     this.chips.setColorAt(i, this.color.set(color));
     this.chips.instanceColor!.needsUpdate = true;

@@ -37,9 +37,16 @@ export class Stage {
     this.scene.add(this.camera);
   }
 
-  look(x: number, y: number, z: number, yaw: number, pitch: number): void {
+  look(
+    x: number,
+    y: number,
+    z: number,
+    yaw: number,
+    pitch: number,
+    roll = 0,
+  ): void {
     this.camera.position.set(x, y, z);
-    this.camera.rotation.set(pitch, yaw, 0);
+    this.camera.rotation.set(pitch, yaw, roll);
   }
 
   fit(aspect: number): void {

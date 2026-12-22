@@ -44,6 +44,19 @@ describe("LocalPlayer", () => {
     expect(events).toEqual(["shot"]);
   });
 
+  it("regarde vers le centre en réapparaissant, sans glisser jusque-là", () => {
+    const world = createWorld(ROOM, { bots: ["rosa"] });
+    const player = new LocalPlayer(world, () => undefined);
+    world.me.alive = false;
+    world.me.since = 3.19;
+    player.look({ ...emptyActions(), yaw: 2 });
+    player.tick(STEP);
+    const view = { ...player.view(0) };
+    expect(world.me.alive).toBe(true);
+    expect(view.yaw).toBeCloseTo(world.me.body.yaw, 6);
+    expect(view.x).toBeCloseTo(world.me.body.x, 6);
+  });
+
   it("ralentit le regard, sauf à la souris", () => {
     const { player } = setup();
     player.look({ ...emptyActions(), yaw: 0.4 }, 0.5);

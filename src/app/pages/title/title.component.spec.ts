@@ -21,7 +21,13 @@ describe("l'écran titre", () => {
     go.mockResolvedValue(true);
     const { page } = await show();
     page.querySelector<HTMLButtonElement>(".button-main")?.click();
-    expect(go).toHaveBeenCalledWith(["/jeu"]);
+    expect(go).toHaveBeenCalledWith(["/jeu"], {
+      queryParams: { mode: undefined },
+    });
+    page.querySelectorAll("button")[1]?.click();
+    expect(go).toHaveBeenCalledWith(["/jeu"], {
+      queryParams: { mode: "cibles" },
+    });
   });
 
   it("propose l'installation quand le navigateur l'offre", async () => {
@@ -34,7 +40,7 @@ describe("l'écran titre", () => {
     Object.assign(window, { __installPrompt: offer });
     window.dispatchEvent(new Event("installpromptready"));
     await fixture.whenStable();
-    const install = page.querySelectorAll("button")[1];
+    const install = page.querySelectorAll("button")[2];
     expect(install?.textContent).toContain("Installer");
     install?.click();
     expect(offer.prompt).toHaveBeenCalled();

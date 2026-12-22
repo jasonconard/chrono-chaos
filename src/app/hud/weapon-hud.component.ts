@@ -6,65 +6,61 @@ import {
 } from "@angular/core";
 import type { HudState } from "../game/hud-state";
 
-/** Balles restantes et cibles abattues */
+/** Santé, balles, score et temps */
 @Component({
   selector: "app-weapon-hud",
   template: `
-    <p class="downs" aria-label="Cibles abattues">
-      <span class="disc" aria-hidden="true"></span>{{ hud().downs }}
-    </p>
-    <p class="ammo" [attr.aria-label]="hud().ammo + ' balles'">
-      @for (loaded of rounds(); track $index) {
-        <i [class.spent]="!loaded"></i>
+    <div class="top">
+      <p class="score" [attr.aria-label]="'Score : ' + hud().score">
+        <span class="disc" aria-hidden="true"></span>{{ hud().score }}
+        @if (hud().goal; as goal) {
+          <small>/ {{ goal }}</small>
+        }
+      </p>
+      @if (hud().goal) {
+        <p [class.late]="hud().left <= 20" aria-label="Temps restant">
+          {{ clock() }}
+        </p>
+        <p class="rival" [class.ahead]="hud().rival > hud().score">
+          <small>Rival</small> {{ hud().rival }}
+        </p>
       }
-    </p>
-  `,
-  styles: `
-    :host {
-      pointer-events: none;
+    </div>
+    @if (hud().notice; as notice) {
+      @for (n of [notice]; track n.id) {
+        <p class="notice" role="status">{{ n.text }}</p>
+      }
     }
-    p {
-      position: absolute;
-      display: flex;
-      align-items: center;
-      filter: drop-shadow(0 1px 1px #2a1016);
+    @if (hud().hurt; as hurt) {
+      @for (h of [hurt]; track h.id) {
+        <span class="wound"></span>
+        <span class="from" [style.rotate.rad]="h.angle"></span>
+      }
     }
-    .downs {
-      top: var(--safe-y);
-      left: 50%;
-      gap: 8px;
-      translate: -50% 0;
-      font-size: 1.7rem;
-      font-weight: 700;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-    }
-    .disc {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: radial-gradient(
-        var(--gold) 0 22%,
-        var(--red) 24% 44%,
-        var(--cream) 46%
-      );
-    }
-    .ammo {
-      bottom: calc(var(--safe-y) + 4px);
-      left: 50%;
-      gap: 5px;
-      translate: -50% 0;
-    }
-    i {
-      width: 9px;
-      height: 25px;
-      border-radius: 5px 5px 1px 1px;
-      background: linear-gradient(#c06a40 0 36%, var(--gold) 36%);
-    }
-    .spent {
-      background: #fff1d64d;
+    @if (hud().alive) {
+      <div class="bottom">
+        @if (hud().goal) {
+          <div
+            class="health"
+            role="meter"
+            aria-label="Santé"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="hud().health"
+            [class.low]="hud().health <= 30"
+          >
+            <span [style.scale]="hud().health / 100 + ' 1'"></span>
+          </div>
+        }
+        <p class="ammo" [attr.aria-label]="hud().ammo + ' balles'">
+          @for (loaded of rounds(); track $index) {
+            <i [class.spent]="!loaded"></i>
+          }
+        </p>
+      </div>
     }
   `,
+  styleUrl: "./weapon-hud.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WeaponHudComponent {
@@ -72,5 +68,9 @@ export class WeaponHudComponent {
   protected readonly rounds = computed(() => {
     const { ammo, magazine, reloading } = this.hud();
     return Array.from({ length: magazine }, (_, i) => !reloading && i < ammo);
+  });
+  protected readonly clock = computed(() => {
+    const { left } = this.hud();
+    return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
   });
 }

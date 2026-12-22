@@ -4,8 +4,7 @@ import type { TargetSpot } from "./targets";
 export interface Block {
   readonly min: readonly [x: number, y: number, z: number];
   readonly max: readonly [x: number, y: number, z: number];
-  /** « hidden » : solide mais pas dessiné */
-  readonly look: "floor" | "wall" | "crate" | "hidden";
+  readonly look: "floor" | "wall" | "crate";
   /** Une rampe : le dessus monte de min.y à max.y dans cette direction */
   readonly rise?: "x+" | "x-" | "z+" | "z-";
 }
@@ -21,8 +20,8 @@ export interface Spot {
 export interface Room {
   readonly blocks: readonly Block[];
   readonly spawn: Spot;
-  /** Où se tient le cow-boy de démonstration */
-  readonly host: Spot;
+  /** Où réapparaître pendant une partie. Le premier est celui du joueur. */
+  readonly spawns: readonly Spot[];
   readonly targets: readonly TargetSpot[];
 }
 
@@ -33,15 +32,30 @@ const box = (
   rise?: Block["rise"],
 ): Block => ({ look, min: [x0, y0, z0], max: [x1, y1, z1], rise });
 
+/** Un départ tourné vers le centre */
+const facing = (x: number, y: number, z: number): Spot => ({
+  ...{ x, y, z },
+  yaw: Math.atan2(x, z),
+});
+
 /**
  * La salle d'essai. Le rendu en tire ses maillages et les collisions lisent les
  * mêmes blocs : ce qu'on voit est ce qu'on touche.
  */
 export const ROOM: Room = {
   spawn: { x: 0, y: 0, z: 7.5, yaw: 0 },
-  host: { x: 0, y: 0, z: -4, yaw: 0 },
+  spawns: [
+    facing(0, 0, 7.5),
+    facing(-9.5, 1.2, -7),
+    facing(10, 1.8, -7),
+    facing(0, 0, -7.5),
+    facing(10.5, 0, 7.5),
+    facing(-10.8, 0, 7.5),
+    facing(-10.8, 0, -1),
+    facing(7, 0, -1.5),
+  ],
   targets: [
-    // Au fond, derrière le cow-boy, sur un rail
+    // Au fond, sur un rail
     { x: -1.5, y: 0, z: -7.6, yaw: 0, slide: { x: 3.2, z: 0, period: 6 } },
     { x: -10.4, y: 1.2, z: -7.4, yaw: 0.7 },
     { x: 8.6, y: 1.8, z: -7.8, yaw: -0.35 },
@@ -78,7 +92,5 @@ export const ROOM: Room = {
     box("crate", [-8.2, 0, 2.4], [-7, 1.2, 3.6]),
     box("crate", [-9.2, 1.2, 2.6], [-8.4, 2, 3.4]),
     box("crate", [6.4, 0, 5.4], [7.6, 1.2, 6.6]),
-    // Le corps du cow-boy
-    box("hidden", [-0.3, 0, -4.3], [0.3, 1.8, -3.7]),
   ],
 };

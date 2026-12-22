@@ -1,3 +1,4 @@
+import type { Fighter } from "./fighter";
 import { castRay } from "./ray";
 import type { Block } from "./room";
 import { TARGET, Target } from "./targets";
@@ -17,30 +18,42 @@ export function aimSlowdown(
   pitch: number,
   targets: readonly Target[],
   blocks: readonly Block[],
+  /** Les adversaires debout comptent aussi */
+  fighters: readonly Fighter[] = [],
 ): number {
   const { x, y, z } = eye;
   const dx = -Math.sin(yaw) * Math.cos(pitch);
   const dy = Math.sin(pitch);
   const dz = -Math.cos(yaw) * Math.cos(pitch);
   let slow = 1;
-  for (const target of targets) {
-    const tx = target.x - x;
-    const ty = target.y + TARGET.center - y;
-    const tz = target.z - z;
+  const near = (px: number, py: number, pz: number, radius: number): void => {
+    const tx = px - x;
+    const ty = py - y;
+    const tz = pz - z;
     const ahead = tx * dx + ty * dy + tz * dz;
-    if (!target.up || ahead <= 0) {
-      continue;
+    if (ahead <= 0) {
+      return;
     }
     // Écart entre la cible et la ligne de mire, à la distance de la cible
     const off = Math.hypot(tx - dx * ahead, ty - dy * ahead, tz - dz * ahead);
-    const k = off / (TARGET.radius * REACH);
+    const k = off / (radius * REACH);
     if (k >= 1) {
-      continue;
+      return;
     }
     const far = Math.hypot(tx, ty, tz);
     const ray = { x, y, z, dx: tx / far, dy: ty / far, dz: tz / far };
     if (!castRay(ray, blocks, [], far)) {
       slow = Math.min(slow, SLOWEST + (1 - SLOWEST) * k * k);
+    }
+  };
+  for (const target of targets) {
+    if (target.up) {
+      near(target.x, target.y + TARGET.center, target.z, TARGET.radius);
+    }
+  }
+  for (const { alive, body } of fighters) {
+    if (alive) {
+      near(body.x, body.y + 1.15, body.z, 0.42);
     }
   }
   return slow;

@@ -19,6 +19,8 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 
 - `src/app/sim/` : règles, collisions, armes, bots. TypeScript pur : ni Angular, ni Three.js, ni DOM, ni `Math.random`, ni `Date.now` (ESLint le vérifie). Tout y est testé.
 - `stepWorld` (`sim/world.ts`) avance tout d'un pas et signale les événements (`shot`, `reload`…). Le rendu et le son les écoutent (`game/shooting.ts`), sans rien décider.
+- Combattants : le joueur et les bots sont des `Fighter` (`sim/fighter.ts`), avancés par les mêmes règles. Un bot (`sim/bot.ts`) ne fait que produire des commandes, et cherche son chemin avec `sim/nav.ts`.
+- Zones touchées : `sim/zones.ts` donne dégâts et durée du gag. Le gag bloque les bots, jamais le joueur. Une zone = `Hit<Zone>` (`L`/`R` pour les membres) et `Die<Zone>` dans le `.glb`, un bruitage `gag-` et un `fall-` (`audio/sounds.ts`). Ton de dessin animé, sans sang.
 - Collisions : un cylindre contre des blocs et des rampes (`sim/collide.ts`), sans moteur physique. Le décor et les collisions lisent les mêmes blocs.
 - `src/app/render/` : Three.js. Lit l'état simulé, ne le modifie jamais.
 - `src/app/game/` : relie simulation, rendu et entrées. Une seule boucle.
@@ -55,7 +57,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 | Triangles | 100 000 | 250 000 |
 | Netteté (pixel ratio) | 1,5 | 2 |
 
-- Un personnage : 5 000 triangles, 1 texture. Une seule lumière avec ombre.
+- Un personnage : 5 000 triangles visés, 1 texture. Rosa et Rascasse en ont 8 000 à 9 500 : accepté tant que la scène tient dans le budget. Une seule lumière avec ombre.
 - Téléchargement : 100 Ko pour le menu, 15 Mo pour tout le jeu.
 
 ## Terminé, ça veut dire

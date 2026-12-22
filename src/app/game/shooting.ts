@@ -1,23 +1,29 @@
 import { Vector3 } from "three/webgpu";
-import { Sounds } from "../audio/sounds";
+import { SoundName, Sounds } from "../audio/sounds";
 import { Haptics } from "../haptics/haptics";
-import type { CharacterView } from "../render/character-view";
 import { Effects } from "../render/effects";
 import type { Stage } from "../render/stage";
 import { TargetsView } from "../render/targets-view";
-import { WeaponView } from "../render/weapon-view";
 import type { Carrier } from "../render/weapon-motion";
+import { WeaponView } from "../render/weapon-view";
+import type { Fighter } from "../sim/fighter";
 import type { World, WorldEvent } from "../sim/world";
-import type { HitMark } from "./hud-state";
+import type { HitMark, Hurt, Notice } from "./hud-state";
+import { Troupe } from "./troupe";
 
 /** Moment du rechargement où les douilles tombent (s) */
 const EJECT = 0.42;
 
-/** Traduit ce qui se passe dans la simulation en images, en sons et en vibrations */
+type Of<T extends WorldEvent["type"]> = Extract<WorldEvent, { type: T }>;
+
+/** Traduit la simulation en images, en sons et en vibrations */
 export class Shooting {
   readonly haptics = new Haptics();
-  private readonly sounds = new Sounds();
   mark: HitMark | null = null;
+  hurt: Hurt | null = null;
+  notice: Notice | null = null;
+  private count = 0;
+  private readonly sounds = new Sounds();
   private readonly effects = new Effects();
   private readonly spot = new Vector3();
   private eject = 0;
@@ -26,42 +32,45 @@ export class Shooting {
   private constructor(
     private readonly stage: Stage,
     private readonly world: World,
-    private readonly host: CharacterView,
     private readonly weapon: WeaponView,
     private readonly targets: TargetsView,
+    readonly troupe: Troupe,
   ) {
     stage.camera.add(weapon.root);
     stage.scene.add(this.effects.root, targets.root);
   }
 
-  static async load(
-    stage: Stage,
-    world: World,
-    host: CharacterView,
-  ): Promise<Shooting> {
-    const [weapon, targets] = await Promise.all([
+  static async load(stage: Stage, world: World): Promise<Shooting> {
+    const [weapon, targets, troupe] = await Promise.all([
       WeaponView.load("assets/weapons/revolver.glb"),
       TargetsView.load("assets/props/target.glb", world.targets),
+      Troupe.load(stage, world),
     ]);
-    return new Shooting(stage, world, host, weapon, targets);
+    return new Shooting(stage, world, weapon, targets, troupe);
   }
 
   /** Appelé pendant un pas de simulation */
   on(event: WorldEvent): void {
-    if (event.type === "reload") {
-      this.weapon.play("Reload");
-      this.sounds.play("reload");
-      this.haptics.play("reload");
-      this.eject = EJECT;
-    } else if (event.type === "shot") {
-      this.shot(event);
+    switch (event.type) {
+      case "shot":
+        return this.shot(event);
+      case "hurt":
+        return this.wound(event);
+      case "reload":
+        return this.reload(event.by);
+      case "respawn":
+        return this.respawn(event.who);
+      case "over":
+        return this.sounds.play("over");
     }
   }
 
   /** `ahead` : temps écoulé depuis le dernier pas de simulation (s) */
-  update(dt: number, ahead: number, by: Carrier): void {
+  update(dt: number, ahead: number, alpha: number, by: Carrier): void {
+    this.weapon.root.visible = this.world.me.alive;
     this.weapon.update(dt, by);
     this.targets.update(ahead);
+    this.troupe.update(dt, alpha);
     if (this.eject > 0 && (this.eject -= dt) <= 0) {
       this.stage.camera.localToWorld(this.spot.set(0.07, -0.12, -0.3));
       this.effects.casings(this.spot);
@@ -76,6 +85,13 @@ export class Shooting {
     }
   }
 
+  /** Une nouvelle partie commence */
+  reset(): void {
+    this.mark = this.hurt = this.notice = null;
+    this.eject = 0;
+    this.weapon.play("Draw");
+  }
+
   pause(on: boolean): void {
     this.sounds.mute(on);
     if (on) {
@@ -88,27 +104,101 @@ export class Shooting {
     this.sounds.dispose();
     this.weapon.dispose();
     this.targets.dispose();
+    this.troupe.dispose();
   }
 
-  private shot({ hit, down }: Extract<WorldEvent, { type: "shot" }>): void {
-    this.weapon.fire();
-    this.sounds.play("shot");
-    // (un motif remplace le précédent : un seul par tir)
-    this.haptics.play(down ? "down" : hit?.target ? "hit" : "shot");
+  private shot({ by, hit, down }: Of<"shot">): void {
+    const { me } = this.world;
+    const mine = by === me;
+    const view = this.troupe.of(by);
+    if (mine) {
+      this.weapon.fire();
+      this.sounds.play("shot");
+      this.weapon.muzzleAt(this.spot);
+    } else if (view) {
+      view.fire();
+      this.from(by, "shot", 0.8);
+      this.effects.flash(view.muzzleAt(this.spot));
+    }
+    const good = !!hit?.target || (!!hit?.fighter && hit.fighter.safe <= 0);
+    if (mine && !hit?.fighter) {
+      // (un motif remplace le précédent : un seul par tir)
+      this.haptics.play(down ? "down" : good ? "hit" : "shot");
+    }
     if (!hit) {
       return;
     }
-    this.effects.tracer(this.weapon.muzzleAt(this.spot), hit.x, hit.y, hit.z);
-    this.effects.impact(hit);
-    if (hit.target) {
-      const { bull } = hit;
-      this.mark = { id: (this.mark?.id ?? 0) + 1, bull, down };
-      this.sounds.play(bull ? "bull" : "knock");
+    this.effects.tracer(this.spot, hit.x, hit.y, hit.z);
+    if (hit.fighter !== me) {
+      this.effects.impact(hit);
+    }
+    if (mine && hit.target) {
+      this.mark = { id: ++this.count, bull: hit.bull, down };
+      this.sounds.play(hit.bull ? "bull" : "knock");
       if (down) {
         this.sounds.play("down");
       }
-    } else if (hit.block?.look === "hidden") {
-      this.host.play("Hit", true);
+    } else if (mine && hit.fighter && !good) {
+      this.haptics.play("shot");
     }
+  }
+
+  private wound({ who, by, zone, dead }: Of<"hurt">): void {
+    const { me } = this.world;
+    if (who === me) {
+      const { body } = me;
+      const x = by.body.x - body.x;
+      const z = by.body.z - body.z;
+      // 0 : devant ; positif vers la droite
+      const angle = body.yaw - Math.atan2(-x, -z);
+      this.hurt = { id: ++this.count, angle };
+      this.sounds.play(dead ? "die" : "hurt");
+      this.haptics.play(dead ? "die" : "hurt");
+      if (dead) {
+        this.notice = { id: this.count, text: `Coup fatal de ${by.name}` };
+      }
+      return;
+    }
+    this.from(who, dead ? `fall-${zone}` : `gag-${zone}`);
+    if (by === me) {
+      this.mark = { id: ++this.count, bull: zone === "head", down: dead };
+      this.sounds.play(dead ? "point" : "tick");
+      this.haptics.play(dead ? "down" : "hit");
+      if (dead) {
+        this.notice = { id: this.count, text: `Vous avez eu ${who.name} !` };
+      }
+    }
+  }
+
+  private reload(by: Fighter): void {
+    if (by === this.world.me) {
+      this.weapon.play("Reload");
+      this.sounds.play("reload");
+      this.haptics.play("reload");
+      this.eject = EJECT;
+    } else {
+      this.from(by, "reload", 0.5);
+    }
+  }
+
+  private respawn(who: Fighter): void {
+    const { x, y, z } = who.body;
+    if (who === this.world.me) {
+      this.weapon.play("Draw");
+      this.eject = 0;
+    } else {
+      this.effects.puff(x, y, z);
+      this.from(who, "pop");
+    }
+  }
+
+  /** Un son placé dans l'espace : plus faible au loin, à gauche ou à droite */
+  private from({ body }: Fighter, name: SoundName, volume = 1): void {
+    const { body: ear } = this.world.me;
+    const x = body.x - ear.x;
+    const z = body.z - ear.z;
+    const far = Math.hypot(x, z);
+    const right = (x * Math.cos(ear.yaw) - z * Math.sin(ear.yaw)) / (far + 1);
+    this.sounds.play(name, volume / (1 + (far / 7) ** 2), right * 0.8);
   }
 }

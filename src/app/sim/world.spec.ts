@@ -11,7 +11,7 @@ const still: PlayerInput = {
 const range: Room = {
   blocks: [{ look: "floor", min: [-9, -1, -20], max: [9, 0, 9] }],
   spawn: { x: 0, y: 0, z: 0, yaw: 0 },
-  host: { x: 0, y: 0, z: 0, yaw: 0 },
+  spawns: [],
   targets: [{ x: 0, y: 0, z: -6, yaw: 0 }],
 };
 const setup = (room: Room) => {
@@ -44,7 +44,7 @@ describe("stepWorld", () => {
   it("ne laisse pas passer à travers une cible debout", () => {
     const { world, go } = setup(range);
     go({ moveY: 1 }, 120);
-    expect(world.player.z).toBeGreaterThan(-6);
+    expect(world.me.body.z).toBeGreaterThan(-6);
   });
 
   it("pose toutes les cibles de la salle à l'air libre", () => {

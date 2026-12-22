@@ -7,6 +7,9 @@
     <button class="button button-main" type="button" (click)="play()">
       Jouer
     </button>
+    <button class="button" type="button" (click)="play('cibles')">
+      Entraînement
+    </button>
     @if (pwa.canPrompt()) {
       <button class="button" type="button" (click)="pwa.install()">
         Installer le jeu

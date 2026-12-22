@@ -1,0 +1,66 @@
+import { Vector3 } from "three/webgpu";
+import { CharacterView } from "../render/character-view";
+import { DizzyStars } from "../render/dizzy-stars";
+import { FighterView } from "../render/fighter-view";
+import type { Stage } from "../render/stage";
+import type { Fighter } from "../sim/fighter";
+import type { World } from "../sim/world";
+
+/** Les adversaires à l'écran */
+export class Troupe {
+  readonly views: readonly FighterView[];
+  private readonly stars: DizzyStars;
+  private readonly head = new Vector3();
+
+  private constructor(
+    stage: Stage,
+    private readonly world: World,
+    bodies: readonly CharacterView[],
+  ) {
+    this.views = bodies.map(
+      (body, i) => new FighterView(body, world.fighters[i + 1]!),
+    );
+    this.stars = new DizzyStars(Math.max(1, bodies.length));
+    stage.scene.add(this.stars.mesh, ...this.views.map(({ root }) => root));
+  }
+
+  static async load(stage: Stage, world: World): Promise<Troupe> {
+    const bodies = await Promise.all(
+      world.fighters
+        .slice(1)
+        .map(({ cast }) => CharacterView.load(`assets/cast/${cast}.glb`)),
+    );
+    return new Troupe(stage, world, bodies);
+  }
+
+  of(fighter: Fighter): FighterView | null {
+    return this.views[fighter.id - 1] ?? null;
+  }
+
+  /** Avant chaque pas de simulation */
+  remember(): void {
+    for (const view of this.views) {
+      view.remember();
+    }
+  }
+
+  update(dt: number, alpha: number): void {
+    const { match, fighters } = this.world;
+    const most = match?.over ? Math.max(...fighters.map((f) => f.kills)) : 0;
+    this.stars.tick(dt);
+    this.views.forEach((view, i) => {
+      const { fighter } = view;
+      const winner = match?.over ? fighter.kills === most : null;
+      view.update(dt, alpha, winner);
+      const { gag, alive, fatal, since } = fighter;
+      const dizzy = alive
+        ? gag?.zone === "head" && gag.since > 0.6
+        : (fatal === "head" || fatal === "leg") && since > 0.4 && since < 2.9;
+      this.stars.set(i, dizzy ? view.headAt(this.head) : null);
+    });
+  }
+
+  dispose(): void {
+    this.views.forEach((view) => view.dispose());
+  }
+}

@@ -1,7 +1,9 @@
 <div #surface class="surface">
   <canvas #canvas aria-label="Le jeu, en 3D"></canvas>
   <app-touch-pad
-    [class.away]="hud()?.device !== 'touch' || hud()?.paused === true"
+    [class.away]="
+      hud()?.device !== 'touch' || hud()?.paused === true || !!hud()?.ranks
+    "
   />
 </div>
 @if (hud(); as h) {
@@ -22,15 +24,18 @@
     </div>
   }
   @case ("ready") {
-    @if (hud()?.paused) {
+    @if (hud()?.ranks; as ranks) {
+      <app-match-over [ranks]="ranks" (again)="again()" />
+    } @else if (hud()?.paused) {
       <app-pause-menu
+        [bench]="mode() !== 'cibles'"
         [crowd]="crowd()"
         [settings]="settings()"
         (changed)="change($event)"
         (resumed)="resume()"
         (crowded)="addCrowd()"
       />
-    } @else {
+    } @else if (hud()?.alive) {
       <app-crosshair
         [firing]="hud()?.firing ?? false"
         [mark]="hud()?.mark ?? null"

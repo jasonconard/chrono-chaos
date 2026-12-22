@@ -1,3 +1,5 @@
+import { nativeFeel } from "../shared/native-feel";
+
 /** Vitesse du regard pour un même mouvement du téléphone. 1 : autant que lui. */
 export const GYRO_GAIN = { off: 0, soft: 1, normal: 2, fast: 3 } as const;
 
@@ -8,7 +10,11 @@ export interface Settings {
   readonly haptics: boolean;
 }
 
-export const DEFAULTS: Settings = { gyro: "off", haptics: true };
+/** Dans l'app, le gyroscope est prêt ; un navigateur doit d'abord le demander */
+export const DEFAULTS: Settings = {
+  gyro: nativeFeel()?.hasGyro() ? "normal" : "off",
+  haptics: true,
+};
 
 const KEY = "fps-settings";
 const SPEEDS = Object.keys(GYRO_GAIN) as GyroSpeed[];
