@@ -1,6 +1,24 @@
 import type { CastId } from "../sim/fighter";
 import type { Zone } from "../sim/zones";
-import { cryOf, shout } from "./voice";
+import { CRIES, Clip, EFFECTS } from "./bank";
+
+/** Un numéro au hasard sous `count`, différent du dernier */
+export function other(
+  count: number,
+  last: number,
+  random: () => number,
+): number {
+  if (last < 0 || count < 2) {
+    return Math.floor(random() * count);
+  }
+  const next = Math.floor(random() * (count - 1));
+  return next < last ? next : next + 1;
+}
+
+interface Shout {
+  index: number;
+  source: AudioBufferSourceNode | null;
+}
 
 type Simple =
   | "shot"
@@ -31,14 +49,18 @@ interface Noise {
 }
 
 /**
- * Tous les sons sont fabriqués ici, sans fichier : du bruit filtré et des notes.
- * Le navigateur n'autorise le son qu'après un premier appui.
+ * Les cris, le tir et le coup sur la tête viennent de bank.mp3 ; les autres sons sont
+ * fabriqués ici : du bruit filtré et des notes. Le navigateur n'autorise le son
+ * qu'après un premier appui.
  */
 export class Sounds {
   private readonly context = new AudioContext({ latencyHint: "interactive" });
   private readonly out = this.context.createGain();
   private readonly hiss: AudioBuffer;
   private readonly abort = new AbortController();
+  private bank: AudioBuffer | null = null;
+  /** Le dernier cri de chacun, par numéro de combattant */
+  private readonly shouts = new Map<number, Shout>();
   private quiet = false;
   /** Sortie du son en cours de fabrication */
   private bus: AudioNode = this.out;
@@ -61,6 +83,7 @@ export class Sounds {
       });
     }
     this.wake();
+    this.load().catch((error: unknown) => console.warn(error));
   }
 
   /** En pause, les sons en cours s'arrêtent là et reprendront */
@@ -88,16 +111,50 @@ export class Sounds {
     }
   }
 
-  cry(cast: CastId, zone: Zone, dead: boolean, volume = 1, pan = 0): void {
-    if (this.route(volume, pan)) {
-      const cry = cryOf(cast, zone, dead, Math.random);
-      shout(this.context, this.hiss, this.bus, cry);
+  /** Un cri au hasard de cette voix ; il coupe le précédent de la même personne */
+  cry(who: number, cast: CastId, dead: boolean, volume = 1, pan = 0): void {
+    if (!this.route(volume, pan)) {
+      return;
     }
+    const clips = CRIES[cast][dead ? "fall" : "hit"];
+    const last = this.shouts.get(who);
+    last?.source?.stop();
+    const index = other(clips.length, last?.index ?? -1, Math.random);
+    const source = this.clip(clips[index]!, 0.7);
+    this.shouts.set(who, { index, source });
   }
 
   dispose(): void {
     this.abort.abort();
     void this.context.close();
+  }
+
+  private async load(): Promise<void> {
+    const answer = await fetch("assets/sounds/bank.mp3");
+    if (!answer.ok) {
+      throw new Error(`bank.mp3 : ${answer.status}`);
+    }
+    this.bank = await this.context.decodeAudioData(await answer.arrayBuffer());
+  }
+
+  private clip(
+    [at, length]: Clip,
+    volume: number,
+    delay = 0,
+    rate = 1,
+  ): AudioBufferSourceNode | null {
+    const { bank, context } = this;
+    if (!bank) {
+      return null;
+    }
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = bank;
+    source.playbackRate.value = rate;
+    gain.gain.value = volume;
+    source.connect(gain).connect(this.bus);
+    source.start(context.currentTime + delay, at, length);
+    return source;
   }
 
   /** Prépare la sortie du prochain son ; faux s'il ne s'entendrait pas */
@@ -125,16 +182,8 @@ export class Sounds {
   }
 
   private shot(): void {
-    const pitch = 0.94 + Math.random() * 0.12;
-    this.noise({
-      length: 0.05,
-      frequency: 5200,
-      volume: 0.7,
-      type: "highpass",
-    });
-    this.noise({ length: 0.42, frequency: 2600 * pitch, volume: 1 });
-    this.noise({ length: 0.9, frequency: 480, volume: 0.6, delay: 0.02 });
-    this.tone(175 * pitch, 38, 0.22, 0.9);
+    // (jamais tout à fait le même)
+    this.clip(EFFECTS.shot, 1.2, 0, 0.95 + Math.random() * 0.1);
   }
 
   /** Calé sur l'animation : ouvrir, éjecter, insérer, refermer */
@@ -150,8 +199,7 @@ export class Sounds {
       ...{ length: 0.16, frequency: 2600, volume: 0.16, delay: 0.98 },
       ...{ type: "bandpass", q: 2 },
     });
-    this.click(1.17, 2300, 0.95);
-    this.tone(260, 120, 0.06, 0.35, 1.17);
+    this.clip(EFFECTS.reload, 0.9, 1.15);
   }
 
   private knock(): void {
@@ -232,8 +280,7 @@ export class Sounds {
   private gag(zone: Zone): void {
     switch (zone) {
       case "head":
-        this.tone(620, 410, 0.12, 0.6);
-        this.tone(1240, 900, 0.08, 0.25);
+        this.clip(EFFECTS.bonk, 0.8);
         break;
       case "torso":
         this.tone(230, 62, 0.22, 0.8);
@@ -265,7 +312,7 @@ export class Sounds {
     const land = { head: 1.14, torso: 0.95, arm: 1.84, leg: 0.44, foot: 1.5 };
     const at = land[zone];
     if (zone === "head") {
-      this.tone(620, 410, 0.12, 0.7);
+      this.clip(EFFECTS.bonk, 0.9);
     }
     if (zone === "arm") {
       for (let i = 0; i < 10; i++) {

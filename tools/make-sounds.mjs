@@ -1,0 +1,105 @@
+/**
+ * Fabrique les sons du jeu avec ElevenLabs, une fois pour toutes, dans design/sounds/.
+ *   node --env-file=.env tools/make-sounds.mjs              liste ce qui manque, ne dépense rien
+ *   node --env-file=.env tools/make-sounds.mjs <nom> …      fabrique ces sons (crédits)
+ * Un son déjà présent n'est jamais refait : effacer son fichier pour une autre prise.
+ * La clé reste dans .env : le jeu ne reçoit que des fichiers audio.
+ */
+import { existsSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
+
+const API = "https://api.elevenlabs.io/v1";
+const OUT = new URL("../design/sounds/", import.meta.url);
+
+const VOICES = {
+  cowboy: "N2lVS1w4EtoT3dr4eOWO", // Callum, voix éraillée
+  rosa: "cgSgspJ2msm6clMCkdW9", // Jessica, claire et joueuse
+  rascasse: "SOYHLrjzK2X1ezoPC6cr", // Harry, guerrier rugueux
+};
+
+/** Plusieurs cris par prise, séparés par des silences : on les découpe ensuite */
+const cries = (voice) => ({
+  voice,
+  text: "[in pain] Ow! ... [grunts in pain] Ugh! ... [yelps] Aïe! ... [screams, falling] Aaaargh!",
+});
+
+const SOUNDS = {
+  "cries-cowboy": cries("cowboy"),
+  "cries-rosa": cries("rosa"),
+  "cries-rascasse": cries("rascasse"),
+  shot: {
+    effect: "Single punchy old west revolver gunshot, close, dry, arcade game",
+    seconds: 1,
+  },
+  reload: {
+    effect:
+      "Revolver reload: cylinder clicks open, brass casings drop, cylinder snaps shut, close and dry",
+    seconds: 1.5,
+  },
+  "bonk-1": {
+    effect:
+      "Loud cartoon bonk: a wooden mallet hits a coconut, one hollow knock, close-up, comedic",
+    seconds: 1,
+  },
+  "bonk-2": {
+    effect:
+      "Loud cartoon frying pan hitting a head, one metallic clang with short ring, slapstick comedy",
+    seconds: 1,
+  },
+  "bonk-3": {
+    effect:
+      "Loud comedic head hit: deep hollow wood block knock with a tiny spring wobble, slapstick",
+    seconds: 1,
+  },
+};
+
+const request = ({ voice, text, effect, seconds }) =>
+  voice
+    ? [
+        `/text-to-speech/${VOICES[voice]}`,
+        {
+          text,
+          model_id: "eleven_v4",
+          voice_settings: { stability: 0.3, similarity_boost: 0.8 },
+        },
+      ]
+    : [
+        "/sound-generation",
+        {
+          text: effect,
+          model_id: "eleven_text_to_sound_v3",
+          duration_seconds: seconds,
+          prompt_influence: 0.6,
+        },
+      ];
+
+const fileOf = (name) => new URL(`${name}.mp3`, OUT);
+const wanted = process.argv.slice(2);
+if (wanted.length === 0) {
+  const missing = Object.keys(SOUNDS).filter((n) => !existsSync(fileOf(n)));
+  console.log(`À fabriquer : ${missing.join(", ") || "rien"}`);
+}
+for (const name of wanted) {
+  if (!SOUNDS[name]) {
+    throw new Error(`Son inconnu : ${name}`);
+  }
+  if (existsSync(fileOf(name))) {
+    console.log(`${name} : déjà là`);
+    continue;
+  }
+  const [path, body] = request(SOUNDS[name]);
+  const answer = await fetch(`${API}${path}?output_format=mp3_44100_128`, {
+    method: "POST",
+    headers: {
+      "xi-api-key": process.env.ELEVENLABS_API_KEY,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  if (!answer.ok) {
+    throw new Error(`${name} : ${answer.status} ${await answer.text()}`);
+  }
+  await writeFile(fileOf(name), Buffer.from(await answer.arrayBuffer()));
+  const cost = answer.headers.get("character-cost");
+  console.log(`${name} : fait (${cost ?? "?"} crédits)`);
+}

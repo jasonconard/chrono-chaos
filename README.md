@@ -106,7 +106,7 @@ Le bouton « + 10 cow-boys » du menu Pause charge la scène. Dans le panneau, �
 | `src/app/input/` | Clavier, souris, tactile et manette, réunis en actions. |
 | `src/app/render/` | La scène Three.js. |
 | `src/app/haptics/` | Les vibrations, calées sur les sons. |
-| `src/app/audio/` | Les sons, fabriqués sans fichier. |
+| `src/app/audio/` | Les sons : quelques-uns enregistrés (`bank.mp3`), les autres fabriqués par le jeu. |
 | `src/app/game/` | La boucle qui relie tout. |
 | `src/app/pages/`, `hud/`, `shared/` | Les écrans Angular. |
 | `android/` | Le projet de l'app Android (Capacitor). |
@@ -127,5 +127,16 @@ cd design/roster
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P game.py -- rosa sheet HitHead DieLeg
 cp game/rosa.glb ../../src/assets/cast/
 ```
+
+Les cris, le tir, le rechargement et le coup sur la tête viennent d'ElevenLabs (prises dans `design/sounds/`). La clé `ELEVENLABS_API_KEY` reste dans `.env`, qui n'est pas versionné : le jeu ne reçoit que des fichiers audio. Il faut `ffmpeg`.
+
+```bash
+node --env-file=.env tools/make-sounds.mjs          # ce qui manque, sans rien dépenser
+node --env-file=.env tools/make-sounds.mjs <nom>    # fabrique ce son (crédits)
+node tools/listen.mjs                               # page d'écoute : design/sounds/ecoute.html
+node tools/make-bank.mjs                            # réunit les sons gardés pour le jeu
+```
+
+Avant toute mise en ligne, vérifier les conditions de l'offre ElevenLabs utilisée (usage commercial, mention de la marque).
 
 Les gros fichiers de `design/roster/web/` (page de démonstration) ne sont pas versionnés : `build.py`, `anims.py` et `weapons.py` les refont.

@@ -24,3 +24,4 @@ __pycache__/
 # Copié dans l'APK par « npx cap sync »
 /android/app/src/main/assets/
 *.apk
+design/sounds/ecoute.html

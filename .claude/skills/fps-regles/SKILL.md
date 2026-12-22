@@ -20,7 +20,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 - `src/app/sim/` : règles, collisions, armes, bots. TypeScript pur : ni Angular, ni Three.js, ni DOM, ni `Math.random`, ni `Date.now` (ESLint le vérifie). Tout y est testé.
 - `stepWorld` (`sim/world.ts`) avance tout d'un pas et signale les événements (`shot`, `reload`…). Le rendu et le son les écoutent (`game/shooting.ts`), sans rien décider.
 - Combattants : le joueur et les bots sont des `Fighter` (`sim/fighter.ts`), avancés par les mêmes règles. Un bot (`sim/bot.ts`) ne fait que produire des commandes, et cherche son chemin avec `sim/nav.ts`.
-- Zones touchées : `sim/zones.ts` donne dégâts et durée du gag. Le gag bloque les bots, jamais le joueur. Une zone = `Hit<Zone>` (`L`/`R` pour les membres) et `Die<Zone>` dans le `.glb`, un bruitage `gag-` et un `fall-` (`audio/sounds.ts`), un cri (`audio/voice.ts`, voix de synthèse). Réactions brèves (moins d'une seconde, sauf le pied) et légères ; le comique est pour les chutes. Le rouge des taches (`render/stains.ts`) marque l'endroit touché, sans autre sang.
+- Zones touchées : `sim/zones.ts` donne dégâts et durée du gag. Le gag bloque les bots, jamais le joueur. Une zone = `Hit<Zone>` (`L`/`R` pour les membres) et `Die<Zone>` dans le `.glb`, un bruitage `gag-` et un `fall-` (`audio/sounds.ts`), un cri au hasard de sa voix (`audio/bank.ts`, fabriqué par `tools/make-bank.mjs`). Réactions brèves (moins d'une seconde, sauf le pied) et légères ; le comique est pour les chutes. Le rouge des taches (`render/stains.ts`) marque l'endroit touché, sans autre sang.
 - Postures : `sim/stance.ts` (accroupi, glissade, couverture, un seul bouton) et `sim/cover.ts` (où se cacher, déduit des blocs). Les yeux (`eyeOf`) servent à la caméra, aux tirs et à la vue des bots ; les zones touchées suivent la posture. Les bots ne s'accroupissent pas encore : il leur faudrait des animations.
 - Collisions : un cylindre contre des blocs et des rampes (`sim/collide.ts`), sans moteur physique. Le décor et les collisions lisent les mêmes blocs.
 - `src/app/render/` : Three.js. Lit l'état simulé, ne le modifie jamais.
@@ -47,6 +47,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 - Modèles en `.glb`. Sources `.blend` et `.pen` versionnées dans `design/`, avec les scripts qui les construisent.
 - Ne jamais écraser un `.blend` que l'utilisateur peut avoir ouvert.
 - Arme à la première personne : un seul maillage à os rigides (`design/viewmodels/`), 5 000 triangles, texture de 512 px. Les durées de `sim/weapon.ts` sont celles des animations. Elle est dessinée réduite et près de l'œil pour ne jamais traverser un mur.
+- ElevenLabs : clé dans `.env` seulement, jamais dans le jeu ni dans Git. Demander avant toute série de générations (crédits).
 - PixelLab : demander avant toute série de générations (crédits).
 
 ## Budgets provisoires (à revoir après mesure sur le téléphone)
