@@ -120,7 +120,8 @@ export class GameRuntime {
     }
   }
 
-  apply({ gyro, haptics }: Settings): void {
+  apply({ gyro, haptics, level }: Settings): void {
+    this.world.level = level;
     this.gyro.setGain(GYRO_GAIN[gyro]);
     this.shooting.haptics.on = haptics;
   }

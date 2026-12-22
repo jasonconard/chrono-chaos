@@ -1,4 +1,5 @@
 import { FIGHT, Fighter } from "./fighter";
+import type { Level } from "./level";
 import { ROOM } from "./room";
 import { ZONES, Zone } from "./zones";
 import {
@@ -68,6 +69,12 @@ describe("dégâts", () => {
 });
 
 describe("gags", () => {
+  it("restent brefs", () => {
+    for (const { gag } of Object.values(ZONES)) {
+      expect(gag).toBeLessThan(1.5);
+    }
+  });
+
   it("empêchent un bot de bouger et de tirer, puis passent", () => {
     const { world, go, hit } = setup();
     const bot = world.fighters[1]!;
@@ -75,10 +82,10 @@ describe("gags", () => {
     expect(bot.gag).toMatchObject({ zone: "foot", side: "L" });
     const { x, z } = bot.body;
     const { ammo } = bot.weapon;
-    go(1);
+    go(ZONES.foot.gag - 0.1);
     expect(Math.hypot(bot.body.x - x, bot.body.z - z)).toBeLessThan(0.1);
     expect(bot.weapon.ammo).toBe(ammo);
-    go(1.5);
+    go(0.2);
     expect(bot.gag?.zone).not.toBe("foot");
   });
 
@@ -203,6 +210,32 @@ describe("bots", () => {
       return world.fighters.map((f) => [f.body.x, f.body.z, f.health]);
     };
     expect(run()).toEqual(run());
+  });
+
+  it("visent de mieux en mieux avec la difficulté", () => {
+    const share = (level: Level) => {
+      let shots = 0;
+      let hits = 0;
+      for (let seed = 1; seed <= 5; seed++) {
+        const { world, events, go } = setup(seed);
+        world.level = level;
+        go(40);
+        for (const event of events) {
+          if (event.type === "shot") {
+            shots++;
+            hits += event.hit?.fighter ? 1 : 0;
+          }
+        }
+      }
+      return hits / shots;
+    };
+    const [easy, normal, hard] = [
+      share("easy"),
+      share("normal"),
+      share("hard"),
+    ];
+    expect(easy).toBeLessThan(normal * 0.8);
+    expect(hard).toBeGreaterThan(normal * 1.1);
   });
 
   it("mettent du temps à abattre un joueur immobile", () => {

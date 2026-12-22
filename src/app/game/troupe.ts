@@ -52,10 +52,12 @@ export class Troupe {
       const { fighter } = view;
       const winner = match?.over ? fighter.kills === most : null;
       view.update(dt, alpha, winner);
-      const { gag, alive, fatal, since } = fighter;
-      const dizzy = alive
-        ? gag?.zone === "head" && gag.since > 0.6
-        : (fatal === "head" || fatal === "leg") && since > 0.4 && since < 2.9;
+      const { alive, fatal, since } = fighter;
+      const dizzy =
+        !alive &&
+        (fatal === "head" || fatal === "leg") &&
+        since > 0.4 &&
+        since < 2.9;
       this.stars.set(i, dizzy ? view.headAt(this.head) : null);
     });
   }

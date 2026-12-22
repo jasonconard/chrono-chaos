@@ -1,4 +1,6 @@
+import type { CastId } from "../sim/fighter";
 import type { Zone } from "../sim/zones";
+import { cryOf, shout } from "./voice";
 
 type Simple =
   | "shot"
@@ -71,18 +73,8 @@ export class Sounds {
 
   /** `pan` : -1 à gauche, 1 à droite */
   play(name: SoundName, volume = 1, pan = 0): void {
-    const { context, out } = this;
-    if (context.state !== "running" || volume < 0.02) {
+    if (!this.route(volume, pan)) {
       return;
-    }
-    this.bus = out;
-    if (volume !== 1 || pan !== 0) {
-      const gain = context.createGain();
-      const side = context.createStereoPanner();
-      gain.gain.value = volume;
-      side.pan.value = Math.min(1, Math.max(-1, pan));
-      gain.connect(side).connect(out);
-      this.bus = gain;
     }
     const [kind, zone] = name.split("-") as [string, Zone | undefined];
     if (kind === "gag" && zone) {
@@ -94,9 +86,34 @@ export class Sounds {
     }
   }
 
+  cry(cast: CastId, zone: Zone, dead: boolean, volume = 1, pan = 0): void {
+    if (this.route(volume, pan)) {
+      const cry = cryOf(cast, zone, dead, Math.random);
+      shout(this.context, this.hiss, this.bus, cry);
+    }
+  }
+
   dispose(): void {
     this.abort.abort();
     void this.context.close();
+  }
+
+  /** Prépare la sortie du prochain son ; faux s'il ne s'entendrait pas */
+  private route(volume: number, pan: number): boolean {
+    const { context, out } = this;
+    if (context.state !== "running" || volume < 0.02) {
+      return false;
+    }
+    this.bus = out;
+    if (volume !== 1 || pan !== 0) {
+      const gain = context.createGain();
+      const side = context.createStereoPanner();
+      gain.gain.value = volume;
+      side.pan.value = Math.min(1, Math.max(-1, pan));
+      gain.connect(side).connect(out);
+      this.bus = gain;
+    }
+    return true;
   }
 
   private wake(): void {
@@ -200,54 +217,31 @@ export class Sounds {
   private gag(zone: Zone): void {
     switch (zone) {
       case "head":
-        // Un coup sur la caboche, la tête qui tourne, puis les petits oiseaux
-        this.tone(620, 410, 0.12, 0.7);
-        this.tone(1240, 900, 0.08, 0.3);
-        for (let i = 0; i < 9; i++) {
-          this.tone(
-            500 + i * 25,
-            800,
-            0.05,
-            0.13,
-            0.08 + i * (0.05 + i * 0.004),
-          );
-        }
-        for (let i = 0; i < 5; i++) {
-          const delay = 0.95 + i * 0.22;
-          this.tone(2300, 3100, 0.06, 0.09, delay);
-          this.tone(3000, 2500, 0.05, 0.07, delay + 0.07);
-        }
+        this.tone(620, 410, 0.12, 0.6);
+        this.tone(1240, 900, 0.08, 0.25);
         break;
       case "torso":
-        this.tone(230, 62, 0.22, 0.9);
+        this.tone(230, 62, 0.22, 0.8);
         this.noise({ length: 0.2, frequency: 500, volume: 0.5 });
-        this.boing(0.38, 150, 0.45);
-        [0.78, 0.9, 1.02, 1.14, 1.26].forEach((at) => this.pat(at));
         break;
       case "arm":
-        // L'hélice ralentit, puis la main la rattrape
-        for (let i = 0, at = 0.03; i < 8; i++) {
+        // La main secouée
+        for (let i = 0; i < 3; i++) {
           this.noise({
-            ...{ length: 0.09, frequency: 1500 - i * 110, volume: 0.4 },
-            ...{ type: "bandpass", q: 2, delay: at },
+            ...{ length: 0.07, frequency: 1500, volume: 0.25 },
+            ...{ type: "bandpass", q: 2, delay: 0.16 + i * 0.115 },
           });
-          at += 0.075 + i * 0.016;
         }
-        this.pat(1.12, 1.6);
-        this.tone(480, 300, 0.2, 0.12, 1.45);
+        this.pat(0, 1.4);
         break;
       case "leg":
-        // Les semelles qui patinent, puis le grand écart
-        for (let i = 0; i < 9; i++) {
-          this.tone(900 + (i % 2) * 260, 1300, 0.06, 0.13, 0.06 + i * 0.105);
-        }
-        this.whistle(500, 1300, 0.2, 0.22, 1.04);
-        this.boing(1.24, 210, 0.5);
+        this.pat(0, 1.4);
+        this.boing(0.12, 210, 0.3);
         break;
       case "foot":
-        this.whistle(700, 1500, 0.16, 0.22);
-        for (let i = 0; i < 5; i++) {
-          this.boing(0.3 + i * 0.25, 190 + (i % 2) * 50, 0.32);
+        this.whistle(700, 1500, 0.16, 0.2);
+        for (let i = 0; i < 4; i++) {
+          this.boing(0.22 + i * 0.21, 190 + (i % 2) * 50, 0.3);
         }
     }
   }

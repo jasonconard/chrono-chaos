@@ -1,4 +1,5 @@
 import type { Fighter } from "./fighter";
+import { LEVELS, Level } from "./level";
 import type { Nav } from "./nav";
 import { eyeHeight } from "./player";
 import { castRay } from "./ray";
@@ -6,16 +7,11 @@ import type { Block } from "./room";
 import type { PlayerInput } from "./world";
 import type { Rng } from "./rng";
 
-/** Tout ce qui règle la difficulté */
+/** Ce qui ne change pas avec la difficulté (voir level.ts) */
 export const BOT = {
   /** Part de la vitesse du joueur */
   speed: 0.55,
-  /** Temps avant le premier tir sur quelqu'un qui apparaît (s) */
-  react: [0.45, 0.9],
-  /** Entre deux tirs (s) */
-  pause: [0.4, 0.95],
-  /** Erreur de visée (rad) au premier regard, puis une fois installé */
-  error: [0.12, 0.028],
+  /** Temps pour que la visée s'installe (s) */
   settle: 2.5,
   /** Rotation la plus rapide (rad/s) */
   turn: 5.5,
@@ -81,6 +77,7 @@ export interface Surroundings {
   readonly fighters: readonly Fighter[];
   readonly blocks: readonly Block[];
   readonly nav: Nav;
+  readonly level: Level;
 }
 
 /** Décide des commandes d'un bot pour ce pas, comme un joueur le ferait */
@@ -139,7 +136,7 @@ function look(bot: Fighter, brain: Brain, around: Surroundings): void {
     return;
   }
   if (best !== brain.enemy || brain.lost > 1) {
-    brain.react = between(brain.rng, BOT.react);
+    brain.react = between(brain.rng, LEVELS[around.level].react);
     brain.seen = 0;
   }
   brain.enemy = best;
@@ -190,7 +187,8 @@ function fight(
   const x = enemy.body.x - body.x;
   const z = enemy.body.z - body.z;
   const gap = Math.hypot(x, z);
-  const [wild, calm] = BOT.error;
+  const skill = LEVELS[around.level];
+  const [wild, calm] = skill.error;
   const error = calm + (wild - calm) * Math.max(0, 1 - brain.seen / BOT.settle);
   const goalYaw = Math.atan2(-x, -z) + Math.sin(wobble * 2.3) * error;
   const drop = enemy.body.y + brain.aimAt - eyeHeight(body);
@@ -201,7 +199,7 @@ function fight(
 
   if (brain.react <= 0 && brain.pause <= 0 && Math.abs(left) < 0.08) {
     out.fire = true;
-    brain.pause = between(rng, BOT.pause);
+    brain.pause = between(rng, skill.pause);
     brain.aimAt = AIM_AT[Math.floor(rng() * AIM_AT.length)]!;
   }
 

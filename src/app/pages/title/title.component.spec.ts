@@ -1,5 +1,6 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
+import { loadSettings } from "../../game/settings";
 import { TitleComponent } from "./title.component";
 
 describe("l'écran titre", () => {
@@ -16,6 +17,21 @@ describe("l'écran titre", () => {
     return { fixture, page: fixture.nativeElement as HTMLElement };
   };
 
+  const button = (page: HTMLElement, text: string) =>
+    [...page.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes(text),
+    );
+
+  it("change la difficulté et la retient", async () => {
+    localStorage.clear();
+    const { fixture, page } = await show();
+    button(page, "Bots : normal")?.click();
+    await fixture.whenStable();
+    expect(button(page, "Bots : difficile")).toBeDefined();
+    expect(loadSettings().level).toBe("hard");
+    localStorage.clear();
+  });
+
   it("lance le jeu", async () => {
     const go = vi.spyOn(TestBed.inject(Router), "navigate");
     go.mockResolvedValue(true);
@@ -24,7 +40,7 @@ describe("l'écran titre", () => {
     expect(go).toHaveBeenCalledWith(["/jeu"], {
       queryParams: { mode: undefined },
     });
-    page.querySelectorAll("button")[1]?.click();
+    button(page, "Entraînement")?.click();
     expect(go).toHaveBeenCalledWith(["/jeu"], {
       queryParams: { mode: "cibles" },
     });
@@ -40,7 +56,7 @@ describe("l'écran titre", () => {
     Object.assign(window, { __installPrompt: offer });
     window.dispatchEvent(new Event("installpromptready"));
     await fixture.whenStable();
-    const install = page.querySelectorAll("button")[2];
+    const install = button(page, "Installer");
     expect(install?.textContent).toContain("Installer");
     install?.click();
     expect(offer.prompt).toHaveBeenCalled();

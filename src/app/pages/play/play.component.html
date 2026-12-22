@@ -28,7 +28,7 @@
       <app-match-over [ranks]="ranks" (again)="again()" />
     } @else if (hud()?.paused) {
       <app-pause-menu
-        [bench]="mode() !== 'cibles'"
+        [versus]="mode() !== 'cibles'"
         [crowd]="crowd()"
         [settings]="settings()"
         (changed)="change($event)"

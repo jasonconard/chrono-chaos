@@ -42,14 +42,16 @@ Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche 
 - **Jouer** (`#/jeu`) : chacun pour soi contre le cow-boy, Rosa et le pirate Rascasse. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé remonte après 5 secondes sans être touché.
 - **Entraînement** (`#/jeu?mode=cibles`) : les cibles, sans adversaire.
 
-Un bot réagit selon l'endroit touché, et tombe aussi d'une façon différente :
+La difficulté (facile, normal, difficile) se choisit sur l'écran titre ou dans le menu Pause. Elle règle surtout la précision des bots : environ 22, 38 et 47 % de leurs tirs touchent (`src/app/sim/level.ts`).
+
+Un bot réagit selon l'endroit touché, avec un cri à sa voix, et tombe aussi d'une façon différente. Le rouge marque l'endroit touché jusqu'à sa réapparition :
 
 | Zone | Dégâts | Touché | Abattu |
 | --- | --- | --- | --- |
-| Tête | 75 | La tête fait la toupie, puis il voit des étoiles | Tombe raide comme une planche |
-| Torse | 40 | Plié en deux, puis cherche le trou | Salto arrière, à plat ventre |
-| Jambe | 30 | Patine sur place, puis grand écart | S'assoit, puis se couche |
-| Bras | 25 | Le bras part en hélice, l'autre main l'arrête | Toupie, puis étoile sur le dos |
+| Tête | 75 | Rejetée en arrière, il se secoue | Tombe raide comme une planche |
+| Torse | 40 | Plié, le souffle coupé | Salto arrière, à plat ventre |
+| Jambe | 30 | Un petit saut sur l'autre jambe | S'assoit, puis se couche |
+| Bras | 25 | Secoue le bras | Toupie, puis étoile sur le dos |
 | Pied | 20 | Sautille sur un pied en tenant l'autre | Sautille, puis tombe sur le nez |
 
 ## Gyroscope et vibrations

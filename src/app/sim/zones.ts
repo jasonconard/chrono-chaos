@@ -21,11 +21,11 @@ export interface ZoneHit {
 export const ZONES: Readonly<
   Record<Zone, { readonly damage: number; readonly gag: number }>
 > = {
-  head: { damage: 1.5, gag: 2.2 },
-  torso: { damage: 0.8, gag: 2 },
-  leg: { damage: 0.6, gag: 2.05 },
-  arm: { damage: 0.5, gag: 2.05 },
-  foot: { damage: 0.4, gag: 2 },
+  head: { damage: 1.5, gag: 0.85 },
+  torso: { damage: 0.8, gag: 0.75 },
+  leg: { damage: 0.6, gag: 0.7 },
+  arm: { damage: 0.5, gag: 0.7 },
+  foot: { damage: 0.4, gag: 1.4 },
 };
 
 type Point = readonly [right: number, up: number, ahead: number];

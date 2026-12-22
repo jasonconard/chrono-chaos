@@ -20,7 +20,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 - `src/app/sim/` : règles, collisions, armes, bots. TypeScript pur : ni Angular, ni Three.js, ni DOM, ni `Math.random`, ni `Date.now` (ESLint le vérifie). Tout y est testé.
 - `stepWorld` (`sim/world.ts`) avance tout d'un pas et signale les événements (`shot`, `reload`…). Le rendu et le son les écoutent (`game/shooting.ts`), sans rien décider.
 - Combattants : le joueur et les bots sont des `Fighter` (`sim/fighter.ts`), avancés par les mêmes règles. Un bot (`sim/bot.ts`) ne fait que produire des commandes, et cherche son chemin avec `sim/nav.ts`.
-- Zones touchées : `sim/zones.ts` donne dégâts et durée du gag. Le gag bloque les bots, jamais le joueur. Une zone = `Hit<Zone>` (`L`/`R` pour les membres) et `Die<Zone>` dans le `.glb`, un bruitage `gag-` et un `fall-` (`audio/sounds.ts`). Ton de dessin animé, sans sang.
+- Zones touchées : `sim/zones.ts` donne dégâts et durée du gag. Le gag bloque les bots, jamais le joueur. Une zone = `Hit<Zone>` (`L`/`R` pour les membres) et `Die<Zone>` dans le `.glb`, un bruitage `gag-` et un `fall-` (`audio/sounds.ts`), un cri (`audio/voice.ts`, voix de synthèse). Réactions brèves (moins d'une seconde, sauf le pied) et légères ; le comique est pour les chutes. Le rouge des taches (`render/stains.ts`) marque l'endroit touché, sans autre sang.
 - Collisions : un cylindre contre des blocs et des rampes (`sim/collide.ts`), sans moteur physique. Le décor et les collisions lisent les mêmes blocs.
 - `src/app/render/` : Three.js. Lit l'état simulé, ne le modifie jamais.
 - `src/app/game/` : relie simulation, rendu et entrées. Une seule boucle.

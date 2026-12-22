@@ -20,7 +20,7 @@ def gags(rg,mod):
     G={}
     # --- en jeu -------------------------------------------------------
     def aim(t): x=sin(2*pi*t/2.4); return A(C['Idle'](t).set(slean=6,look=(0,1,0)),AIM).add(hz=-.03,slean=.8*x)
-    G['Aim']=(aim,2.4,1,8)
+    G['Aim']=(aim,2.4,1,8); RDY=aim(0)   # les reactions partent de la visee et y reviennent
     def runaim(t): P=C['Run'](t); return A(P.set(slean=9,hlean=7,tw=P['tw'][0]*.15,look=(0,1,0)),AIM)
     G['RunAim']=(runaim,RT,1,30)
     def air(t):   # il pedale dans le vide
@@ -33,38 +33,31 @@ def gags(rg,mod):
         if not t0<t<t0+per*n: return P
         a=(t-t0)/per; b=abs(sin(pi*a)); i=int(a); return P.add(hz=h*b,fL=(0,0,h*1.15*b,0,26*b),fR=(0,0,h*b,0,0),look=(0,-8*b,(9 if i%2 else -9)*b),sroll=(4 if i%2 else -4)*b)
     def foot(t):
-        P=keys([(0,IDLE),(.10,JOLT,out),(.30,HP),(1.55,HP),(1.72,HP.set(fR=(.2,-.1,.12,8,0),look=(-6,18,0))),(2.0,IDLE)])(t); return hops(P,t,.30,.25,5).add(yaw=360*ss(.30,1.5,t))
-    G['HitFoot']=(foot,2.0,0,30)
-    # --- jambe droite : il patine comme sur du verglas, grand ecart, puis se rattrape
+        P=keys([(0,RDY),(.08,JOLT,out),(.22,HP),(1.06,HP),(1.18,HP.set(fR=(.2,-.1,.12,8,0),look=(-6,18,0))),(1.4,RDY)])(t); return hops(P,t,.22,.21,4).add(yaw=360*ss(.22,1.04,t))
+    G['HitFoot']=(foot,1.4,0,30)
+    # --- jambe droite : un petit saut sur l'autre jambe
     def leg_(t):
-        u=ss(.06,.2,t)*(1-ss(1.05,1.18,t)); p=2*pi*4.6*max(0,t-.06); s_,c_=sin(p),cos(p)
-        sk=A(ST.set(hz=-.13+.03*sin(2*p),off=(.03*s_,.06),hlean=-12,slean=-10+8*s_,sroll=6*c_,tw=14*c_,look=(8*s_,14,6*c_),fL=(.15,-.44*s_,.05+.12*max(0,c_),6,18*c_),fR=(.15,.44*s_,.05+.12*max(0,-c_),6,-18*c_)),spin(180+p*57.3,.5),spin(p*57.3,.5))
-        SP=A(ST.set(hz=-.50,hlean=4,slean=16,look=(0,-6,0),fL=(.10,-.66,0,4,-22),fR=(.10,.60,0,4,48)),STAR); W=A(ST.set(hz=-.03,slean=-12,hlean=-4,look=(0,-12,8),fL=(.10,-.03,0,4,0),fR=(.10,.03,0,4,0)),STAR)
-        P=keys([(0,IDLE),(1.05,IDLE),(1.22,SP,out),(1.42,SP.add(hz=-.03,look=(0,10,0))),(1.60,W,out),(1.76,W.set(slean=14,look=(0,10,-6))),(2.05,IDLE)])(t); return mix(P,sk,u)
-    G['HitLeg']=(leg_,2.05,0,30)
-    # --- bras droit : il tourne comme une helice, l'autre main finit par l'attraper
+        U=RDY.set(hz=-.07,hlean=6,slean=15,sroll=-7,look=(-6,14,-4),off=(.06,0),fL=(.08,0,0,6,0),fR=(.17,-.10,.20,8,14))
+        P=keys([(0,RDY),(.10,U.add(hz=-.04),out),(.42,U),(.50,U.set(hz=-.10,fR=(.2,-.04,.05,10,6))),(.7,RDY)])(t); h=.11*sin(pi*clamp((t-.10)/.32)); return P.add(hz=h,fL=(0,0,h*1.1,0,170*h),fR=(0,0,h,0,0))
+    G['HitLeg']=(leg_,.7,0,30)
+    # --- bras droit : il est chasse en arriere, puis il le secoue
     def arm(t):
-        turn=1440*(1-(1-clamp((t-.04)/1.0))**1.7); S_=spin(20+turn,.45); w=ss(0,.08,t)*(1-ss(1.04,1.14,t)); f_=sin(math.radians(turn))
-        LK=A(ST.set(slean=2,sroll=7,tw=-6,look=(-46,-6,-8),fL=(.27,.05,0,10,0),fR=(.25,-.05,0,10,0)),N((.45,.1,-1),(.3,-.7,-.4),(.2,-1,0),(0,0,1)),LIMP)
-        GR=LK.set(aL=wr(-.17,-.24,1.18,(.5,-.2,-1),(-1,-.2,-.1),(0,-.3,1)),aR=N((.25,-.10,-1),(.0,-.75,-.7),(0,-.8,-.6),(0,-.6,.8)),look=(-30,20,-6),slean=12)
-        SH=LK.set(aR=LIMP,aL=LOW,look=(-22,14,6),sroll=-6,slean=9); x=sin(2*pi*(t-1.4)/.13)*(ss(1.40,1.46,t)-ss(1.72,1.80,t))
-        P=keys([(0,IDLE),(.12,LK,out),(1.02,LK),(1.12,GR,out),(1.36,GR),(1.46,SH),(1.72,SH),(2.05,IDLE)])(t); aR=nlrow(P['aR'],S_,w); return P.set(aR=aR if abs(x)<1e-6 else nlrow(aR,spin(24*x,.3),.8)).add(sroll=5*f_*w+3*x,hz=.012*f_*w,look=(5*f_*w,8*f_*w,4*x))
-    G['HitArm']=(arm,2.05,0,30)
-    # --- torse : plie en deux et souleve, puis il cherche le trou sur son ventre
-    REACH=N((.12,-1,-.10),(.05,-1,-.2),(.03,-1,-.3),(0,0,1)); BY=lambda s:wr(.05,-.235,1.13+.09*s,(.9,-.2,-.8),(-.75,-.35,.1),(0,-.9,.3))
-    FO=A(ST.set(off=(0,.36),hz=.12,hlean=34,slean=76,look=(0,-20,0),fL=(.15,-.30,.32,4,-30),fR=(.15,-.22,.26,4,-30)),REACH); LA=FO.set(off=(0,.10),hz=-.22,slean=50,hlean=20,fL=(.24,.04,0,10,0),fR=(.24,.14,0,14,0),look=(0,-20,0))
+        J=RDY.set(aR=N((.65,.10,-.75),(.55,-.80,.30),(.35,-.9,.45),(0,0,1)),tw=-9,sroll=4,slean=3,look=(-14,2,0)); K=J.set(aR=N((.45,-.15,-1),(.35,-1,-.25),(.25,-1,-.35),(0,0,1)),look=(-20,14,-4),tw=-4)
+        x=sin(2*pi*(t-.14)/.115)*ss(.12,.18,t)*(1-ss(.42,.54,t)); P=keys([(0,RDY),(.07,J,out),(.18,K),(.48,K),(.7,RDY)])(t); return P.add(aR=[.05*x,0,0,.22*x,0,.10*x,.45*x,0,.2*x,0,0,0],sroll=.8*x)
+    G['HitArm']=(arm,.7,0,30)
+    # --- torse : le souffle coupe
     def torso(t):
-        PT=lambda s:A(ST.set(hz=-.07,slean=17,look=(7*s,36,0),sroll=2*s),BY(s),BY(-s)); SHR=A(ST.set(hz=-.03,slean=-3,look=(0,-6,9)),N((.55,-.1,-.8),(.75,-.55,.35),(.8,-.5,.3),(0,.2,1)))
-        return keys([(0,IDLE),(.10,FO,out),(.22,FO.add(hz=.05,fL=(0,0,.05,0,0),fR=(0,0,.05,0,0)),out),(.38,LA,inn),(.58,LA.add(hz=.03)),(.78,PT(1)),(.90,PT(-1)),(1.02,PT(1)),(1.14,PT(-1)),(1.26,PT(1)),(1.48,SHR,out),(1.70,SHR.set(look=(0,-4,-7))),(2.0,IDLE)])(t)
-    G['HitTorso']=(torso,2.0,0,30)
-    # --- tete : elle fait deux tours complets, puis vertige
-    def dizzy(t,g=1.0): p=2*pi*t/.62; s_,c_=sin(p),cos(p); return A(ST.set(hz=-.12-.02*sin(2*p),off=(.10*g*s_,.07*g*c_),hroll=6*g*s_,hlean=4,slean=9+9*g*c_,sroll=-11*g*s_,tw=8*g*c_,look=(14*g*c_,8+10*g*s_,18*g*c_),fL=(.27+.05*c_,-.10,.05*max(0,s_),14,0),fR=(.27-.05*c_,.10,.05*max(0,-s_),18,0)),LIMP).add(aL=[0,-.22*s_,0,0,-.3*s_,0]+[0]*6,aR=[0,.22*s_,0,0,.3*s_,0]+[0]*6)
+        F=RDY.set(off=(0,.10),hz=-.09,hlean=10,slean=34,look=(0,-12,0),aL=N((.25,-.55,-1),(-.1,-1,-.35),(-.05,-1,-.4),(0,0,1)),aR=N((.25,-.55,-1),(-.1,-1,-.35),(-.05,-1,-.4),(0,0,1)))
+        return keys([(0,RDY),(.09,F,out),(.24,F.add(slean=5,look=(0,8,0))),(.48,F.set(slean=16,hlean=4,hz=-.05,off=(0,.04),look=(0,2,0))),(.75,RDY)])(t)
+    G['HitTorso']=(torso,.75,0,30)
+    # --- tete : rejetee en arriere, puis il se secoue
     def head(t):
-        J=A(ST.set(hz=.0,slean=-9,hlean=-3,look=(0,-14,0),fL=(.17,-.03,0,5,14),fR=(.17,.03,0,5,14)),STAR); P=keys([(0,IDLE),(.08,J,out),(.72,J.set(slean=-2))])(t); u=ss(.70,.88,t)*(1-ss(1.95,2.2,t)); P=mix(P if t<1.2 else IDLE,dizzy(t-.7),u) if t>.7 else P
-        return P.add(look=(1080*(1-(1-clamp((t-.04)/.80))**2),0,0))
-    G['HitHead']=(head,2.2,0,30)
+        B=RDY.set(slean=-10,hlean=-3,hz=-.02,look=(10,-26,8),aL=N((.35,-.9,-.35),(.15,-1,.45),(.1,-1,.5),(0,0,1)),aR=N((.35,-.9,-.35),(.15,-1,.45),(.1,-1,.5),(0,0,1)))
+        x=sin(2*pi*(t-.26)/.17)*ss(.24,.30,t)*(1-ss(.52,.66,t)); P=keys([(0,RDY),(.07,B,out),(.22,B.add(look=(0,4,0))),(.36,RDY.set(slean=10,look=(0,12,0))),(.58,RDY.set(slean=9,look=(0,8,0))),(.85,RDY)])(t); return P.add(look=(17*x,0,5*x))
+    G['HitHead']=(head,.85,0,30)
     # --- chutes : la derniere pose est tenue ---------------------------
     B0=dict(tp=(.08,0))
+    REACH=N((.12,-1,-.10),(.05,-1,-.2),(.03,-1,-.3),(0,0,1))
     PL=A(ST.set(hz=.005,hlean=0,slean=0,look=(0,0,0),fL=(.09,0,0,8,0),fR=(.09,0,0,8,0),**B0),SIDE)   # raide comme une planche
     def dhead(t): 
         P=keys([(0,IDLE.set(**B0)),(.10,PL.add(look=(0,-22,0)),out),(.24,PL,out),(.42,PL.set(tum=5)),(.60,PL.set(tum=-5)),(.72,PL.set(tum=-7)),(1.14,PL.set(tum=-90),inn),(1.24,PL.set(tum=-82),out),(1.34,PL.set(tum=-90),inn),(2.3,PL.set(tum=-90))])(t)

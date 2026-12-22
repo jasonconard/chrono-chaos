@@ -88,6 +88,7 @@ export class Shooting {
   /** Une nouvelle partie commence */
   reset(): void {
     this.mark = this.hurt = this.notice = null;
+    this.troupe.views.forEach((view) => view.clean());
     this.eject = 0;
     this.weapon.play("Draw");
   }
@@ -132,6 +133,9 @@ export class Shooting {
     if (hit.fighter !== me) {
       this.effects.impact(hit);
     }
+    if (hit.fighter && good) {
+      this.troupe.of(hit.fighter)?.stain(hit);
+    }
     if (mine && hit.target) {
       this.mark = { id: ++this.count, bull: hit.bull, down };
       this.sounds.play(hit.bull ? "bull" : "knock");
@@ -153,6 +157,7 @@ export class Shooting {
       const angle = body.yaw - Math.atan2(-x, -z);
       this.hurt = { id: ++this.count, angle };
       this.sounds.play(dead ? "die" : "hurt");
+      this.sounds.cry(me.cast, zone, dead, 0.7);
       this.haptics.play(dead ? "die" : "hurt");
       if (dead) {
         this.notice = { id: this.count, text: `Coup fatal de ${by.name}` };
@@ -160,6 +165,8 @@ export class Shooting {
       return;
     }
     this.from(who, dead ? `fall-${zone}` : `gag-${zone}`);
+    const { volume, pan } = this.heard(who);
+    this.sounds.cry(who.cast, zone, dead, volume, pan);
     if (by === me) {
       this.mark = { id: ++this.count, bull: zone === "head", down: dead };
       this.sounds.play(dead ? "point" : "tick");
@@ -187,18 +194,24 @@ export class Shooting {
       this.weapon.play("Draw");
       this.eject = 0;
     } else {
+      this.troupe.of(who)?.clean();
       this.effects.puff(x, y, z);
       this.from(who, "pop");
     }
   }
 
   /** Un son placé dans l'espace : plus faible au loin, à gauche ou à droite */
-  private from({ body }: Fighter, name: SoundName, volume = 1): void {
+  private from(who: Fighter, name: SoundName, loud = 1): void {
+    const { volume, pan } = this.heard(who);
+    this.sounds.play(name, loud * volume, pan);
+  }
+
+  private heard({ body }: Fighter): { volume: number; pan: number } {
     const { body: ear } = this.world.me;
     const x = body.x - ear.x;
     const z = body.z - ear.z;
     const far = Math.hypot(x, z);
     const right = (x * Math.cos(ear.yaw) - z * Math.sin(ear.yaw)) / (far + 1);
-    this.sounds.play(name, volume / (1 + (far / 7) ** 2), right * 0.8);
+    return { volume: 1 / (1 + (far / 7) ** 2), pan: right * 0.8 };
   }
 }

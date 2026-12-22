@@ -8,6 +8,7 @@ import {
   revive,
   stepFighter,
 } from "./fighter";
+import type { Level } from "./level";
 import { Nav } from "./nav";
 import { MOVE, MoveInput, Player, eyeHeight, stepPlayer } from "./player";
 import { Hit, castRay } from "./ray";
@@ -43,6 +44,8 @@ export interface World {
   readonly match: Match | null;
   readonly nav: Nav;
   readonly rng: Rng;
+  /** Peut changer en pleine partie */
+  level: Level;
 }
 
 export type ShotHit = Hit & { fighter: Fighter | null; zone: Zone | null };
@@ -90,6 +93,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     targets: versus ? [] : room.targets.map(createTarget),
     match: versus ? { goal: RULES.goal, left: RULES.time, over: false } : null,
     nav: new Nav(room.blocks),
+    level: "normal",
   };
 }
 
@@ -165,8 +169,8 @@ function act(
     order.yaw = body.yaw;
     order.pitch = body.pitch;
     if (free && brain) {
-      const { fighters, nav, room } = world;
-      const around = { fighters, nav, blocks: room.blocks };
+      const { fighters, nav, room, level } = world;
+      const around = { fighters, nav, level, blocks: room.blocks };
       driveBot(fighter, brain, around, dt, order);
     } else if (gag) {
       recoil(order, gag, body.yaw);
@@ -191,7 +195,7 @@ function recoil(
   gag: NonNullable<Fighter["gag"]>,
   yaw: number,
 ): void {
-  if (gag.zone !== "torso" || gag.since > 0.35) {
+  if (gag.zone !== "torso" || gag.since > 0.25) {
     return;
   }
   const pace = 2.2 / MOVE.speed;

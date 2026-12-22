@@ -8,7 +8,7 @@ import {
   viewChild,
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import { Settings, nextGyro } from "../game/settings";
+import { LEVEL_NAMES, Settings, nextGyro, nextLevel } from "../game/settings";
 import { hasHaptics } from "../haptics/haptics";
 import { allowGyro, hasGyro } from "../input/motion-sensors";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
@@ -28,6 +28,11 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
         Reprendre
       </button>
       <div class="settings">
+        @if (versus()) {
+          <button class="button" type="button" (click)="turnLevel()">
+            Bots : {{ levels[settings().level] }}
+          </button>
+        }
         @if (gyro) {
           <button class="button" type="button" (click)="turnGyro()">
             Gyroscope : {{ speeds[settings().gyro] }}
@@ -39,7 +44,7 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
           </button>
         }
       </div>
-      @if (bench()) {
+      @if (versus()) {
         <button class="button" type="button" (click)="crowded.emit()">
           + 10 cow-boys
           @if (crowd() > 0) {
@@ -67,8 +72,9 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PauseMenuComponent {
-  /** Banc d'essai proposé, et personnages ajoutés */
-  readonly bench = input(true);
+  /** Contre des bots, et non à l'entraînement */
+  readonly versus = input(true);
+  /** Banc d'essai : personnages ajoutés */
   readonly crowd = input(0);
   readonly settings = input.required<Settings>();
   readonly changed = output<Settings>();
@@ -76,6 +82,7 @@ export class PauseMenuComponent {
   readonly crowded = output<void>();
   protected readonly gyro = hasGyro();
   protected readonly haptics = hasHaptics();
+  protected readonly levels = LEVEL_NAMES;
   protected readonly speeds = {
     off: "non",
     soft: "doux",
@@ -94,6 +101,11 @@ export class PauseMenuComponent {
     if (gyro === "off" || (await allowGyro())) {
       this.changed.emit({ ...this.settings(), gyro });
     }
+  }
+
+  protected turnLevel() {
+    const level = nextLevel(this.settings().level);
+    this.changed.emit({ ...this.settings(), level });
   }
 
   protected turnHaptics() {

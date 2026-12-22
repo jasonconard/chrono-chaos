@@ -1,7 +1,9 @@
 import { Object3D, Quaternion, Vector3 } from "three/webgpu";
 import { FIGHT, Fighter, Gag } from "../sim/fighter";
+import type { Hit } from "../sim/ray";
 import type { Zone } from "../sim/zones";
 import { CharacterView } from "./character-view";
+import { Stains } from "./stains";
 
 /** Vitesse de l'animation de course (m/s) */
 const RUN = 3.2;
@@ -24,6 +26,9 @@ export const gagClip = ({ zone, side }: Pick<Gag, "zone" | "side">): string =>
 /** Un adversaire à l'écran : suit la simulation et choisit ses animations */
 export class FighterView {
   readonly root: Object3D;
+  private readonly stains: Stains;
+  private readonly wound = new Vector3();
+  private readonly aim = new Vector3();
   private readonly before = { x: 0, y: 0, z: 0 };
   /** Écart entre la course et le regard (rad) */
   private stride = 0;
@@ -43,6 +48,7 @@ export class FighterView {
     readonly fighter: Fighter,
   ) {
     this.root = body.root;
+    this.stains = new Stains(body.root);
     const bone = (name: string) => {
       const found = body.root.getObjectByName(name);
       if (!found) {
@@ -61,6 +67,19 @@ export class FighterView {
   remember(): void {
     const { x, y, z } = this.fighter.body;
     Object.assign(this.before, { x, y, z });
+  }
+
+  /** Marque l'endroit touché, donné par la simulation */
+  stain({ x, y, z, nx, ny, nz }: Hit): void {
+    const { body } = this.fighter;
+    const { position } = this.root;
+    // (l'image a un peu de retard sur la simulation)
+    this.wound.set(x - body.x, y - body.y, z - body.z).add(position);
+    this.stains.add(this.wound, this.aim.set(-nx, -ny, -nz));
+  }
+
+  clean(): void {
+    this.stains.clear();
   }
 
   fire(): void {
