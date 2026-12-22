@@ -66,7 +66,8 @@ describe("GamepadSource", () => {
     expect(out.pitch).toBeGreaterThan(0);
   });
 
-  it("tire avec la gâchette droite, saute avec A, met en pause avec Start", () => {
+  it("tire avec la gâchette droite, saute avec A, recharge avec X, met en pause avec Start", () => {
+    expect(read(pad([0, 0, 0, 0], [2])).out.reload).toBe(true);
     expect(read(pad([0, 0, 0, 0], [7])).out.fire).toBe(true);
     expect(read(pad([0, 0, 0, 0], [0])).out.jump).toBe(true);
     expect(read(pad([0, 0, 0, 0], [9])).out.pause).toBe(true);

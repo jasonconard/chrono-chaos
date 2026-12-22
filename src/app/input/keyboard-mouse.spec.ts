@@ -76,6 +76,12 @@ describe("KeyboardMouseSource", () => {
     expect(read().yaw).toBe(0);
   });
 
+  it("recharge avec R", () => {
+    key("keydown", "KeyR");
+    expect(read().reload).toBe(true);
+    expect(read().reload).toBe(false);
+  });
+
   it("lâche tout quand la fenêtre perd le focus", () => {
     key("keydown", "KeyW");
     window.dispatchEvent(new Event("blur"));

@@ -17,7 +17,7 @@ export class Controls {
   read(dt: number): Readonly<Actions> {
     const { out } = this;
     out.moveX = out.moveY = out.yaw = out.pitch = 0;
-    out.fire = out.jump = out.pause = false;
+    out.fire = out.jump = out.reload = out.pause = false;
     for (const source of this.sources) {
       if (source.poll(dt, out)) {
         this.device = source.device;

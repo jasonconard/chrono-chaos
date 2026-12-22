@@ -18,6 +18,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 ## Architecture
 
 - `src/app/sim/` : règles, collisions, armes, bots. TypeScript pur : ni Angular, ni Three.js, ni DOM, ni `Math.random`, ni `Date.now` (ESLint le vérifie). Tout y est testé.
+- `stepWorld` (`sim/world.ts`) avance tout d'un pas et signale les événements (`shot`, `reload`…). Le rendu et le son les écoutent (`game/shooting.ts`), sans rien décider.
 - Collisions : un cylindre contre des blocs et des rampes (`sim/collide.ts`), sans moteur physique. Le décor et les collisions lisent les mêmes blocs.
 - `src/app/render/` : Three.js. Lit l'état simulé, ne le modifie jamais.
 - `src/app/game/` : relie simulation, rendu et entrées. Une seule boucle.
@@ -32,7 +33,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 
 ## Contrôles
 
-- Le jeu lit des actions (`move`, `look`, `fire`, `reload`, `jump`, `switchWeapon`, `pause`), jamais un périphérique. `reload` et `switchWeapon` arrivent avec les armes.
+- Le jeu lit des actions (`move`, `look`, `fire`, `reload`, `jump`, `switchWeapon`, `pause`), jamais un périphérique. `switchWeapon` arrive avec la deuxième arme.
 - Toute nouvelle action marche au clavier/souris (`event.code`), au tactile et à la manette, menus compris.
 - Zones sûres de l'écran respectées (`--safe-x`, `--safe-y`), cibles tactiles d'au moins 48 px.
 
@@ -41,6 +42,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 - 1 unité = 1 mètre. Low-poly, `NearestFilter` de près, textures de décor de 64 ou 128 px à 32 texels par mètre.
 - Modèles en `.glb`. Sources `.blend` et `.pen` versionnées dans `design/`, avec les scripts qui les construisent.
 - Ne jamais écraser un `.blend` que l'utilisateur peut avoir ouvert.
+- Arme à la première personne : un seul maillage à os rigides (`design/viewmodels/`), 5 000 triangles, texture de 512 px. Les durées de `sim/weapon.ts` sont celles des animations. Elle est dessinée réduite et près de l'œil pour ne jamais traverser un mur.
 - PixelLab : demander avant toute série de générations (crédits).
 
 ## Budgets provisoires (à revoir après mesure sur le téléphone)

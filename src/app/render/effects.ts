@@ -1,0 +1,208 @@
+import {
+  BoxGeometry,
+  CircleGeometry,
+  Color,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  MeshBasicMaterial,
+  Object3D,
+  Quaternion,
+  Vector3,
+} from "three/webgpu";
+import type { Hit } from "../sim/ray";
+import type { Block } from "../sim/room";
+
+const CHIPS = 120;
+const HOLES = 40;
+const TRACERS = 6;
+const TRACER_LIFE = 0.055;
+/** Le trait commence un peu devant le canon : trop près de l'œil, il serait énorme */
+const TRACER_GAP = 1.6;
+const GRAVITY = 9;
+
+const HIDDEN = new Matrix4().makeScale(0, 0, 0);
+const FORWARD = new Vector3(0, 0, 1);
+
+/** Éclats selon la matière touchée */
+const DUST: Record<Block["look"] | "target", readonly string[]> = {
+  floor: ["#b26a4a", "#8a4c36", "#d69a72"],
+  wall: ["#5d6a5f", "#454f49", "#98a498"],
+  crate: ["#d08a2c", "#8c4f18", "#f0b75a"],
+  hidden: ["#fff1d6", "#ffce7a"],
+  target: ["#fff1d6", "#c8281c", "#8a5530"],
+};
+
+interface Chip {
+  readonly at: Vector3;
+  readonly speed: Vector3;
+  life: number;
+  size: number;
+}
+
+/**
+ * Éclats, douilles, impacts et traits de balle. Tout est créé une fois et réutilisé :
+ * trois maillages instanciés, donc trois draw calls au plus.
+ */
+export class Effects {
+  readonly root = new Group();
+  private readonly chips = instances(new BoxGeometry(1, 1, 1), CHIPS);
+  private readonly holes = instances(new CircleGeometry(0.045, 7), HOLES);
+  private readonly tracers = instances(new BoxGeometry(1, 1, 1), TRACERS);
+  private readonly bits: Chip[] = Array.from({ length: CHIPS }, () => ({
+    at: new Vector3(),
+    speed: new Vector3(),
+    life: 0,
+    size: 0,
+  }));
+  private readonly tracerLife = new Float32Array(TRACERS);
+  private nextChip = 0;
+  private nextHole = 0;
+  private nextTracer = 0;
+  private readonly dummy = new Object3D();
+  private readonly color = new Color();
+  private readonly turn = new Quaternion();
+  private readonly normal = new Vector3();
+
+  constructor() {
+    this.root.add(this.chips, this.holes, this.tracers);
+    const ink = this.color.set("#1c1410");
+    for (let i = 0; i < HOLES; i++) {
+      this.holes.setColorAt(i, ink);
+    }
+    const spark = this.color.set("#ffe2a0");
+    for (let i = 0; i < TRACERS; i++) {
+      this.tracers.setColorAt(i, spark);
+    }
+  }
+
+  impact(hit: Hit): void {
+    const { x, y, z, nx, ny, nz, block, target } = hit;
+    const colors = DUST[target ? "target" : (block?.look ?? "wall")];
+    for (let i = 0; i < 9; i++) {
+      this.chip(
+        ...([x, y, z] as const),
+        nx * 1.8 + (Math.random() - 0.5) * 2.6,
+        ny * 1.8 + Math.random() * 2.4,
+        nz * 1.8 + (Math.random() - 0.5) * 2.6,
+        0.018 + Math.random() * 0.03,
+        colors[i % colors.length]!,
+      );
+    }
+    // (une cible bouge et tombe : elle ne garde pas d'impact)
+    if (block && block.look !== "hidden") {
+      const { dummy } = this;
+      const lift = 0.004;
+      dummy.position.set(x + nx * lift, y + ny * lift, z + nz * lift);
+      this.turn.setFromUnitVectors(FORWARD, this.normal.set(nx, ny, nz));
+      dummy.quaternion.copy(this.turn);
+      dummy.scale.setScalar(0.8 + Math.random() * 0.5);
+      dummy.updateMatrix();
+      this.holes.setMatrixAt(this.nextHole, dummy.matrix);
+      this.holes.instanceMatrix.needsUpdate = true;
+      this.nextHole = (this.nextHole + 1) % HOLES;
+    }
+  }
+
+  tracer(from: Vector3, x: number, y: number, z: number): void {
+    const { dummy } = this;
+    dummy.position.set(x, y, z);
+    const length = dummy.position.distanceTo(from) - TRACER_GAP;
+    if (length <= 0) {
+      return;
+    }
+    // Milieu du trait, entre l'impact et son début
+    dummy.position.lerp(from, length / 2 / (length + TRACER_GAP));
+    dummy.lookAt(x, y, z);
+    dummy.scale.set(0.014, 0.014, length);
+    dummy.updateMatrix();
+    this.tracers.setMatrixAt(this.nextTracer, dummy.matrix);
+    this.tracers.instanceMatrix.needsUpdate = true;
+    this.tracerLife[this.nextTracer] = TRACER_LIFE;
+    this.nextTracer = (this.nextTracer + 1) % TRACERS;
+  }
+
+  /** Les six douilles tombent du barillet */
+  casings(from: Vector3): void {
+    for (let i = 0; i < 6; i++) {
+      this.chip(
+        from.x + (Math.random() - 0.5) * 0.04,
+        from.y,
+        from.z + (Math.random() - 0.5) * 0.04,
+        (Math.random() - 0.5) * 0.8,
+        -0.4 - Math.random() * 0.5,
+        (Math.random() - 0.5) * 0.8,
+        0.013,
+        "#f0b440",
+      );
+    }
+  }
+
+  update(dt: number): void {
+    const { dummy } = this;
+    for (let i = 0; i < CHIPS; i++) {
+      const bit = this.bits[i]!;
+      if (bit.life <= 0) {
+        continue;
+      }
+      bit.life -= dt;
+      if (bit.life <= 0) {
+        this.chips.setMatrixAt(i, HIDDEN);
+      } else {
+        bit.speed.y -= GRAVITY * dt;
+        bit.at.addScaledVector(bit.speed, dt);
+        dummy.position.copy(bit.at);
+        dummy.rotation.set(bit.life * 11 + i, bit.life * 7 + i, 0);
+        dummy.scale.setScalar(bit.size * Math.min(1, bit.life * 5));
+        dummy.updateMatrix();
+        this.chips.setMatrixAt(i, dummy.matrix);
+      }
+      this.chips.instanceMatrix.needsUpdate = true;
+    }
+    for (let i = 0; i < TRACERS; i++) {
+      const life = this.tracerLife[i]!;
+      if (life > 0) {
+        this.tracerLife[i] = life - dt;
+        if (life <= dt) {
+          this.tracers.setMatrixAt(i, HIDDEN);
+          this.tracers.instanceMatrix.needsUpdate = true;
+        }
+      }
+    }
+  }
+
+  private chip(
+    x: number,
+    y: number,
+    z: number,
+    vx: number,
+    vy: number,
+    vz: number,
+    size: number,
+    color: string,
+  ): void {
+    const i = this.nextChip;
+    this.nextChip = (i + 1) % CHIPS;
+    const bit = this.bits[i]!;
+    bit.at.set(x, y, z);
+    bit.speed.set(vx, vy, vz);
+    bit.life = 0.45 + Math.random() * 0.35;
+    bit.size = size;
+    this.chips.setColorAt(i, this.color.set(color));
+    this.chips.instanceColor!.needsUpdate = true;
+  }
+}
+
+function instances(
+  geometry: BoxGeometry | CircleGeometry,
+  count: number,
+): InstancedMesh {
+  const mesh = new InstancedMesh(geometry, new MeshBasicMaterial(), count);
+  mesh.frustumCulled = false;
+  const white = new Color("#ffffff");
+  for (let i = 0; i < count; i++) {
+    mesh.setMatrixAt(i, HIDDEN);
+    mesh.setColorAt(i, white);
+  }
+  return mesh;
+}

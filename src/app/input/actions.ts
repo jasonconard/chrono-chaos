@@ -12,12 +12,13 @@ export interface Actions {
   fire: boolean;
   /** Vrai une seule fois par appui */
   jump: boolean;
+  reload: boolean;
   pause: boolean;
 }
 
 export const emptyActions = (): Actions => ({
   ...{ moveX: 0, moveY: 0, yaw: 0, pitch: 0 },
-  ...{ fire: false, jump: false, pause: false },
+  ...{ fire: false, jump: false, reload: false, pause: false },
 });
 
 export interface Source {

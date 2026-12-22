@@ -1,9 +1,9 @@
 import { BODY } from "./collide";
-import { PlayerInput, createPlayer, eyeHeight, stepPlayer } from "./player";
+import { MoveInput, createPlayer, eyeHeight, stepPlayer } from "./player";
 import { Block, ROOM } from "./room";
 
 const FLOOR: Block = { look: "floor", min: [-90, -1, -90], max: [90, 0, 90] };
-const still: PlayerInput = {
+const still: MoveInput = {
   moveX: 0,
   moveY: 0,
   yaw: 0,
@@ -12,7 +12,7 @@ const still: PlayerInput = {
 };
 const setup = (blocks: readonly Block[] = [FLOOR]) => {
   const p = createPlayer({ x: 0, y: 0, z: 0, yaw: 0 });
-  const go = (input: Partial<PlayerInput>, steps = 1) => {
+  const go = (input: Partial<MoveInput>, steps = 1) => {
     let top = p.y;
     for (let i = 0; i < steps; i++) {
       stepPlayer(p, { ...still, ...input }, blocks, 1 / 60);
@@ -46,7 +46,7 @@ describe("stepPlayer", () => {
   });
 
   it("ne va pas plus vite en diagonale", () => {
-    const speed = (input: Partial<PlayerInput>) => {
+    const speed = (input: Partial<MoveInput>) => {
       const { p, go } = setup();
       go(input, 60);
       return Math.hypot(p.vx, p.vz);

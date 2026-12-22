@@ -12,7 +12,7 @@ import { buildRoom } from "./room-view";
 /** Le décor, ses lumières et l'œil du joueur */
 export class Stage {
   readonly scene = new Scene();
-  readonly camera = new PerspectiveCamera(65, 1, 0.05, 60);
+  readonly camera = new PerspectiveCamera(65, 1, 0.02, 60);
 
   constructor(room: Room) {
     this.scene.background = new Color("#1c1420");
@@ -33,6 +33,8 @@ export class Stage {
     this.scene.add(sky, sun, buildRoom(room.blocks));
     // (lacet, puis tangage : l'horizon reste droit)
     this.camera.rotation.order = "YXZ";
+    // (l'arme est accrochée à la caméra)
+    this.scene.add(this.camera);
   }
 
   look(x: number, y: number, z: number, yaw: number, pitch: number): void {

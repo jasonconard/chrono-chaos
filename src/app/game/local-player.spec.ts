@@ -1,10 +1,11 @@
 import { emptyActions } from "../input/actions";
 import { ROOM } from "../sim/room";
+import { createWorld } from "../sim/world";
 import { LocalPlayer } from "./local-player";
 
 const STEP = 1 / 60;
 const setup = () => {
-  const player = new LocalPlayer(ROOM);
+  const player = new LocalPlayer(createWorld(ROOM), () => undefined);
   const act = (over = {}) => player.look({ ...emptyActions(), ...over });
   return { player, act };
 };
@@ -30,6 +31,23 @@ describe("LocalPlayer", () => {
     player.tick(STEP);
     player.tick(STEP);
     expect(player.view(1).y).toBeGreaterThan(1.7);
+  });
+
+  it("garde un tir plus court qu'un pas de simulation", () => {
+    const events: string[] = [];
+    const player = new LocalPlayer(createWorld(ROOM), (e) =>
+      events.push(e.type),
+    );
+    player.look({ ...emptyActions(), fire: true });
+    player.look(emptyActions());
+    player.tick(STEP);
+    expect(events).toEqual(["shot"]);
+  });
+
+  it("ralentit le regard, sauf à la souris", () => {
+    const { player } = setup();
+    player.look({ ...emptyActions(), yaw: 0.4 }, 0.5);
+    expect(player.view(0).yaw).toBeCloseTo(0.2, 6);
   });
 
   it("interpole la position entre deux pas", () => {

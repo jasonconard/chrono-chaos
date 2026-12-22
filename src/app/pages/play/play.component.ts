@@ -17,6 +17,7 @@ import { CrosshairComponent } from "../../hud/crosshair.component";
 import { DebugPanelComponent } from "../../hud/debug-panel.component";
 import { PauseMenuComponent } from "../../hud/pause-menu.component";
 import { TouchPadComponent } from "../../hud/touch-pad.component";
+import { WeaponHudComponent } from "../../hud/weapon-hud.component";
 
 @Component({
   selector: "app-play",
@@ -26,6 +27,7 @@ import { TouchPadComponent } from "../../hud/touch-pad.component";
     PauseMenuComponent,
     RouterLink,
     TouchPadComponent,
+    WeaponHudComponent,
   ],
   templateUrl: "./play.component.html",
   styleUrl: "./play.component.scss",

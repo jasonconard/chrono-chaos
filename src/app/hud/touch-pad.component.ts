@@ -15,6 +15,7 @@ import type { StickView } from "../input/touch";
       <i></i>
     </button>
     <button type="button" class="jump" data-touch="jump">Saut</button>
+    <button type="button" class="reload" data-touch="reload">Recharger</button>
     <button type="button" class="fire" data-touch="fire">Tir</button>
   `,
   styleUrl: "./touch-pad.component.scss",

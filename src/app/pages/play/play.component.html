@@ -4,6 +4,9 @@
     [class.away]="hud()?.device !== 'touch' || hud()?.paused === true"
   />
 </div>
+@if (hud(); as h) {
+  <app-weapon-hud [hud]="h" />
+}
 <app-debug-panel [stats]="stats()" />
 @switch (state()) {
   @case ("loading") {
@@ -26,7 +29,10 @@
         (crowded)="addCrowd()"
       />
     } @else {
-      <app-crosshair [firing]="hud()?.firing ?? false" />
+      <app-crosshair
+        [firing]="hud()?.firing ?? false"
+        [mark]="hud()?.mark ?? null"
+      />
       @if (hud()?.device === "keyboard" && !hud()?.locked) {
         <p class="notice hint">Cliquez pour viser à la souris</p>
       }

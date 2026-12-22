@@ -1,0 +1,81 @@
+:host {
+  --gap: 6px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+}
+
+:host(.firing) {
+  --gap: 12px;
+}
+
+i {
+  position: absolute;
+  width: 3px;
+  height: 10px;
+  margin: -10px -1.5px;
+  background: var(--cream);
+  box-shadow: 0 0 0 1px #2a1016b3;
+  transform-origin: 50% 100%;
+  transform: rotate(var(--turn)) translateY(calc(-1 * var(--gap)));
+  transition: transform 70ms ease-out;
+
+  &:nth-child(1) {
+    --turn: 0deg;
+  }
+
+  &:nth-child(2) {
+    --turn: 90deg;
+  }
+
+  &:nth-child(3) {
+    --turn: 180deg;
+  }
+
+  &:nth-child(4) {
+    --turn: 270deg;
+  }
+}
+
+b {
+  --ink: var(--cream);
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px;
+  // Quatre branches en croix, vides au centre
+  background:
+    linear-gradient(var(--ink), var(--ink)) 50% 0 / 4px 13px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 50% 100% / 4px 13px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 0 50% / 13px 4px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 100% 50% / 13px 4px no-repeat;
+  filter: drop-shadow(0 0 1px #2a1016);
+  rotate: 45deg;
+  animation: mark 320ms ease-out both;
+
+  &.down {
+    --ink: #ff5a48;
+  }
+
+  &.bull {
+    --ink: var(--gold);
+  }
+}
+
+@keyframes mark {
+  from {
+    opacity: 1;
+    scale: 1.35;
+  }
+
+  30% {
+    opacity: 1;
+    scale: 1;
+  }
+
+  to {
+    opacity: 0;
+    scale: 1;
+  }
+}

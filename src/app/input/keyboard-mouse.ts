@@ -10,6 +10,7 @@ const KEYS = {
   left: ["KeyA", "ArrowLeft"],
   right: ["KeyD", "ArrowRight"],
   jump: ["Space"],
+  reload: ["KeyR"],
   pause: ["Escape", "KeyP"],
 } as const;
 const HANDLED = new Set<string>(Object.values(KEYS).flat());
@@ -85,6 +86,7 @@ export class KeyboardMouseSource implements Source {
     out.pitch += this.pitch;
     out.fire ||= this.button || this.shot;
     out.jump ||= hit(KEYS.jump);
+    out.reload ||= hit(KEYS.reload);
     out.pause ||= hit(KEYS.pause);
     const active = this.used || this.held.size > 0;
     this.pressed.clear();

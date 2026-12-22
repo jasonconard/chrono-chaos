@@ -1,0 +1,147 @@
+import {
+  AdditiveBlending,
+  AnimationAction,
+  AnimationClip,
+  AnimationMixer,
+  BufferGeometry,
+  Float32BufferAttribute,
+  Group,
+  LoopOnce,
+  Mesh,
+  MeshBasicMaterial,
+  Object3D,
+  PointLight,
+  Vector3,
+} from "three/webgpu";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { disposeTree } from "./dispose";
+import { Carrier, WeaponMotion } from "./weapon-motion";
+
+/** Place de la poignée devant l'œil (m), comme dans design/viewmodels */
+const HOLD = { x: 0.128, y: -0.178, z: -0.35 } as const;
+/**
+ * L'arme est dessinée réduite et plus près de l'œil : même image, mais elle reste
+ * dans le corps du joueur et ne traverse donc jamais un mur.
+ */
+const SHRINK = 0.4;
+const FLASH = 0.045;
+
+export type WeaponClip = "Draw" | "Fire" | "Reload";
+
+/** L'arme et les mains, accrochées à la caméra */
+export class WeaponView {
+  readonly root = new Group();
+  private readonly motion = new WeaponMotion();
+  private readonly mixer: AnimationMixer;
+  private readonly actions = new Map<string, AnimationAction>();
+  private readonly flash = muzzleFlash();
+  private readonly light = new PointLight("#ffb45a", 0, 9, 1.6);
+  private readonly muzzle: Object3D;
+  private lit = 0;
+
+  private constructor(
+    private readonly model: Group,
+    clips: readonly AnimationClip[],
+  ) {
+    model.rotation.y = Math.PI;
+    model.traverse((object) => {
+      if (object instanceof Mesh) {
+        object.receiveShadow = true;
+        object.frustumCulled = false;
+      }
+    });
+    this.root.scale.setScalar(SHRINK);
+    this.muzzle = model.getObjectByName("muzzle") ?? model;
+    this.muzzle.add(this.flash);
+    this.root.add(model, this.light);
+    this.light.position.set(0, 0.3, -1.2);
+    this.mixer = new AnimationMixer(model);
+    for (const clip of clips) {
+      const action = this.mixer.clipAction(clip);
+      if (action) {
+        this.actions.set(clip.name, action.setLoop(LoopOnce, 1));
+      }
+    }
+    this.play("Draw");
+  }
+
+  static async load(url: string): Promise<WeaponView> {
+    const { scene, animations } = await new GLTFLoader().loadAsync(url);
+    return new WeaponView(scene, animations);
+  }
+
+  /** Chaque mouvement part de la pose de repos et y revient */
+  play(name: WeaponClip): void {
+    this.mixer.stopAllAction();
+    this.actions.get(name)?.reset().play();
+  }
+
+  fire(): void {
+    this.play("Fire");
+    this.motion.kick();
+    this.lit = FLASH;
+    this.flash.rotation.y = Math.random() * Math.PI;
+    this.flash.scale.setScalar(0.85 + Math.random() * 0.4);
+  }
+
+  update(dt: number, by: Carrier): void {
+    this.mixer.update(dt);
+    const { motion, root } = this;
+    motion.update(dt, by);
+    root.position
+      .set(HOLD.x + motion.x, HOLD.y + motion.y, HOLD.z + motion.z)
+      .multiplyScalar(SHRINK);
+    root.rotation.x = motion.pitch;
+    this.lit -= dt;
+    this.flash.visible = this.lit > 0;
+    this.light.intensity = this.lit > 0 ? 14 : 0;
+  }
+
+  /** Bout du canon, dans le monde */
+  muzzleAt(out: Vector3): Vector3 {
+    return this.muzzle.getWorldPosition(out);
+  }
+
+  dispose(): void {
+    this.mixer.stopAllAction();
+    disposeTree(this.root);
+  }
+}
+
+/** Une étoile de feu à facettes, face au tireur */
+function muzzleFlash(): Mesh {
+  const points: number[] = [];
+  const colors: number[] = [];
+  const spikes = 7;
+  const star = (size: number, z: number, [r, g, b]: number[]) => {
+    const at = (i: number) => {
+      const a = (i / (spikes * 2)) * Math.PI * 2;
+      const long = i % 4 === 0 ? 1 : 0.72;
+      const radius = size * (i % 2 === 0 ? long : 0.36);
+      return [Math.cos(a) * radius, Math.sin(a) * radius, z];
+    };
+    for (let i = 0; i < spikes * 2; i++) {
+      points.push(0, 0, z, ...at(i), ...at((i + 1) % (spikes * 2)));
+      colors.push(r!, g!, b!, r!, g!, b!, r!, g!, b!);
+    }
+  };
+  star(0.15, 0, [1, 0.42, 0.08]);
+  star(0.09, -0.004, [1, 0.9, 0.6]);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(points, 3));
+  geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+  // (dans le repère du canon, l'avant est l'axe y)
+  geometry.rotateX(Math.PI / 2);
+  const mesh = new Mesh(
+    geometry,
+    new MeshBasicMaterial({
+      vertexColors: true,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      transparent: true,
+      side: 2,
+    }),
+  );
+  mesh.frustumCulled = false;
+  return mesh;
+}

@@ -64,6 +64,14 @@ button {
   height: 70px;
 }
 
+.reload {
+  right: calc(var(--safe-x) + 34px);
+  bottom: calc(var(--safe-y) + 134px);
+  width: 68px;
+  height: 68px;
+  font-size: 0.78rem;
+}
+
 .pause {
   top: var(--safe-y);
   right: var(--safe-x);

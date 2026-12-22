@@ -1,3 +1,5 @@
+import type { TargetSpot } from "./targets";
+
 /** Un bloc plein, aligné sur les axes. Mètres, y vers le haut. */
 export interface Block {
   readonly min: readonly [x: number, y: number, z: number];
@@ -21,6 +23,7 @@ export interface Room {
   readonly spawn: Spot;
   /** Où se tient le cow-boy de démonstration */
   readonly host: Spot;
+  readonly targets: readonly TargetSpot[];
 }
 
 const box = (
@@ -37,6 +40,17 @@ const box = (
 export const ROOM: Room = {
   spawn: { x: 0, y: 0, z: 7.5, yaw: 0 },
   host: { x: 0, y: 0, z: -4, yaw: 0 },
+  targets: [
+    // Au fond, derrière le cow-boy, sur un rail
+    { x: -1.5, y: 0, z: -7.6, yaw: 0, slide: { x: 3.2, z: 0, period: 6 } },
+    { x: -10.4, y: 1.2, z: -7.4, yaw: 0.7 },
+    { x: 8.6, y: 1.8, z: -7.8, yaw: -0.35 },
+    { x: 11, y: 0, z: 3, yaw: -Math.PI / 2 },
+    {
+      ...{ x: -11, y: 0, z: -0.5, yaw: Math.PI / 2 },
+      slide: { x: 0, z: 2, period: 4.5 },
+    },
+  ],
   blocks: [
     box("floor", [-12, -0.5, -9], [12, 0, 9]),
     box("wall", [-12.5, 0, -9.5], [12.5, 4, -9]),

@@ -1,0 +1,135 @@
+import type { Block } from "./room";
+import { TARGET, Target } from "./targets";
+
+/** Un point et une direction de longueur 1 */
+export interface Ray {
+  x: number;
+  y: number;
+  z: number;
+  dx: number;
+  dy: number;
+  dz: number;
+}
+
+/** Distance et normale de la face touchée */
+export interface Touch {
+  t: number;
+  nx: number;
+  ny: number;
+  nz: number;
+}
+
+export interface Hit extends Touch {
+  x: number;
+  y: number;
+  z: number;
+  /** Ce qui est touché : l'un ou l'autre */
+  block: Block | null;
+  target: Target | null;
+  /** En pleine mouche */
+  bull: boolean;
+}
+
+/** Première face d'un bloc ou d'une rampe touchée par le rayon, vue de dehors */
+export function rayBlock(ray: Ray, { min, max, rise }: Block): Touch | null {
+  let enter = -Infinity;
+  let leave = Infinity;
+  let nx = 0;
+  let ny = 0;
+  let nz = 0;
+  // Un bloc est l'intersection de demi-espaces (a, b, c) · p <= limit
+  const cut = (a: number, b: number, c: number, limit: number): void => {
+    const speed = a * ray.dx + b * ray.dy + c * ray.dz;
+    const gap = limit - (a * ray.x + b * ray.y + c * ray.z);
+    if (Math.abs(speed) < 1e-9) {
+      if (gap < 0) {
+        leave = -Infinity;
+      }
+    } else if (speed > 0) {
+      leave = Math.min(leave, gap / speed);
+    } else if (gap / speed > enter) {
+      enter = gap / speed;
+      nx = a;
+      ny = b;
+      nz = c;
+    }
+  };
+  cut(1, 0, 0, max[0]);
+  cut(-1, 0, 0, -min[0]);
+  cut(0, 1, 0, max[1]);
+  cut(0, -1, 0, -min[1]);
+  cut(0, 0, 1, max[2]);
+  cut(0, 0, -1, -min[2]);
+  if (rise) {
+    const k = rise[0] === "x" ? 0 : 2;
+    const up = rise[1] === "+" ? 1 : -1;
+    const run = max[k] - min[k];
+    const height = max[1] - min[1];
+    const size = Math.hypot(run, height);
+    const along = (-up * height) / size;
+    const b = run / size;
+    const low = up > 0 ? min[k] : max[k];
+    const limit = along * low + b * min[1];
+    cut(k === 0 ? along : 0, b, k === 2 ? along : 0, limit);
+  }
+  return enter >= 0 && enter <= leave ? { t: enter, nx, ny, nz } : null;
+}
+
+/** Une cible debout est un disque, touché des deux côtés */
+function rayTarget(ray: Ray, target: Target): (Touch & { off: number }) | null {
+  const nx = Math.sin(target.yaw);
+  const nz = Math.cos(target.yaw);
+  const speed = nx * ray.dx + nz * ray.dz;
+  if (!target.up || Math.abs(speed) < 1e-6) {
+    return null;
+  }
+  const t = (nx * (target.x - ray.x) + nz * (target.z - ray.z)) / speed;
+  const off = Math.hypot(
+    ray.x + ray.dx * t - target.x,
+    ray.y + ray.dy * t - (target.y + TARGET.center),
+    ray.z + ray.dz * t - target.z,
+  );
+  const side = speed > 0 ? -1 : 1;
+  return t > 0 && off <= TARGET.radius
+    ? { t, nx: nx * side, ny: 0, nz: nz * side, off }
+    : null;
+}
+
+/** Ce que touche un tir, au plus près */
+export function castRay(
+  ray: Ray,
+  blocks: readonly Block[],
+  targets: readonly Target[],
+  range: number,
+): Hit | null {
+  let best: Touch | null = null;
+  let hitBlock: Block | null = null;
+  let hitTarget: Target | null = null;
+  let bull = false;
+  for (const block of blocks) {
+    const touch = rayBlock(ray, block);
+    if (touch && touch.t < (best?.t ?? range)) {
+      best = touch;
+      hitBlock = block;
+    }
+  }
+  for (const target of targets) {
+    const touch = rayTarget(ray, target);
+    if (touch && touch.t < (best?.t ?? range)) {
+      best = touch;
+      hitBlock = null;
+      hitTarget = target;
+      bull = touch.off <= TARGET.bull;
+    }
+  }
+  if (!best) {
+    return null;
+  }
+  const { t, nx, ny, nz } = best;
+  return {
+    ...{ t, nx, ny, nz, bull, block: hitBlock, target: hitTarget },
+    x: ray.x + ray.dx * t,
+    y: ray.y + ray.dy * t,
+    z: ray.z + ray.dz * t,
+  };
+}

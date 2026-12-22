@@ -30,11 +30,12 @@ npm start        # http://localhost:4200/
 | Bouger | ZQSD, WASD ou flèches | Joystick, moitié gauche | Stick gauche |
 | Viser | Souris (un clic la capture) | Glisser à droite, même depuis un bouton | Stick droit |
 | Tirer | Clic gauche | Tir | Gâchette droite |
+| Recharger | R | Recharger | X |
 | Sauter | Espace | Saut | A |
 | Pause | Échap ou P | Bouton en haut à droite | Start |
 | Menus | Flèches, Entrée | Toucher | Croix ou stick, A, B |
 
-Le tir n'anime que le viseur en attendant la première arme (jalon 2).
+Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche abat une cible, il en faut deux ailleurs. Changer d'arme viendra avec la deuxième.
 
 ## Essayer sur un téléphone
 
@@ -63,7 +64,7 @@ Le bouton « + 10 cow-boys » du menu Pause charge la scène. Dans le panneau, �
 
 - [x] **0. Socle** : écran titre, salle d'essai avec un personnage animé, boucle à pas fixe, panneau de debug, PWA. 144 images par seconde sur un RedMagic 11 Pro.
 - [x] **1.** Déplacement, visée et collisions, avec les trois contrôles.
-- [ ] **2.** Une arme de bout en bout, des cibles.
+- [x] **2.** Le revolver de bout en bout, des cibles, une aide légère à la visée (doigt et manette).
 - [ ] **3.** Bots, santé, deathmatch local.
 - [ ] **4.** Réseau.
 - [ ] **5.** Arène définitive, 3 armes, menus, sons.
@@ -76,9 +77,17 @@ Le bouton « + 10 cow-boys » du menu Pause charge la scène. Dans le panneau, �
 | `src/app/sim/` | Les règles du jeu, sans Angular ni Three.js. |
 | `src/app/input/` | Clavier, souris, tactile et manette, réunis en actions. |
 | `src/app/render/` | La scène Three.js. |
+| `src/app/audio/` | Les sons, fabriqués sans fichier. |
 | `src/app/game/` | La boucle qui relie tout. |
 | `src/app/pages/`, `hud/`, `shared/` | Les écrans Angular. |
 | `android/` | Le projet de l'app Android (Capacitor). |
 | `design/` | Sources Blender : 14 personnages, 14 armes, animations et leurs scripts. |
+
+`design/viewmodels/` contient les armes vues à la première personne, `design/props/` les objets du décor. Chaque script refait son `.glb`, à copier dans `src/assets/` :
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/viewmodels/revolver.py
+cp design/viewmodels/revolver.glb src/assets/weapons/
+```
 
 Les gros fichiers de `design/roster/web/` (page de démonstration) ne sont pas versionnés : `build.py`, `anims.py` et `weapons.py` les refont.

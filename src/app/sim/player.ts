@@ -1,8 +1,8 @@
 import { BODY, Body, moveBody } from "./collide";
 import type { Block, Spot } from "./room";
 
-/** Ce qu'un joueur demande pour un pas : clavier, doigt, manette, réseau ou bot */
-export interface PlayerInput {
+/** Un déplacement demandé : clavier, doigt, manette, réseau ou bot */
+export interface MoveInput {
   /** -1 à 1 : vers la droite, vers l'avant */
   moveX: number;
   moveY: number;
@@ -47,7 +47,7 @@ export const eyeHeight = (p: Player): number => p.y + BODY.eye - p.eyeLag;
 
 export function stepPlayer(
   p: Player,
-  input: PlayerInput,
+  input: MoveInput,
   blocks: readonly Block[],
   dt: number,
 ): void {
@@ -75,7 +75,7 @@ export function stepPlayer(
 }
 
 /** Rapproche la vitesse de celle demandée, moins vite en l'air */
-function steer(p: Player, input: PlayerInput, dt: number): void {
+function steer(p: Player, input: MoveInput, dt: number): void {
   const { moveX, moveY, yaw } = input;
   const scale = MOVE.speed / Math.max(1, Math.hypot(moveX, moveY));
   const sin = Math.sin(yaw);

@@ -35,9 +35,13 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
         <dt>Tactile</dt>
         <dd>pouce gauche pour bouger, pouce droit pour viser</dd>
         <dt>Clavier</dt>
-        <dd>ZQSD, souris, clic pour tirer, Espace pour sauter</dd>
+        <dd>
+          ZQSD, souris, clic pour tirer, R pour recharger, Espace pour sauter
+        </dd>
         <dt>Manette</dt>
-        <dd>sticks, gâchette droite pour tirer, A pour sauter</dd>
+        <dd>
+          sticks, gâchette droite pour tirer, X pour recharger, A pour sauter
+        </dd>
       </dl>
     </div>
   `,

@@ -7,11 +7,14 @@ import { disposeTree } from "../render/dispose";
 import { pixelRatio } from "../render/pixel-ratio";
 import { CreatedRenderer, createRenderer } from "../render/renderer-factory";
 import { Stage } from "../render/stage";
-import { FixedLoop } from "../sim/fixed-loop";
+import { FixedLoop, STEP } from "../sim/fixed-loop";
 import { ROOM } from "../sim/room";
+import { World, createWorld } from "../sim/world";
+import { aimSlowdown } from "../sim/aim";
 import { FrameMeter, FrameStats } from "./frame-stats";
 import { HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
+import { Shooting } from "./shooting";
 
 export interface RuntimeOptions {
   canvas: HTMLCanvasElement;
@@ -33,8 +36,7 @@ const coarse = () => window.matchMedia("(pointer: coarse)").matches;
  * d'Angular : pas fixes pour la simulation, puis une image interpolée.
  */
 export class GameRuntime {
-  private readonly stage = new Stage(ROOM);
-  private readonly player = new LocalPlayer(ROOM);
+  private readonly player: LocalPlayer;
   private readonly meter = new FrameMeter();
   private readonly loop = new FixedLoop((step) => this.player.tick(step));
   private readonly resize = new ResizeObserver(() => this.fit());
@@ -43,14 +45,21 @@ export class GameRuntime {
   private readonly crowd: CharacterView[] = [];
   private last: number | null = null;
   private paused = false;
+  private readonly carrier = { yaw: 0, pitch: 0, speed: 0, grounded: true };
+  private lastYaw = ROOM.spawn.yaw;
+  private lastPitch = 0;
   private firing = false;
   private hud: HudState | null = null;
 
   private constructor(
     private readonly options: RuntimeOptions,
     private readonly gpu: CreatedRenderer,
+    private readonly stage: Stage,
+    private readonly world: World,
     private readonly hero: CharacterView,
+    private readonly shooting: Shooting,
   ) {
+    this.player = new LocalPlayer(world, (event) => shooting.on(event));
     const { surface, canvas, onStick } = options;
     this.mouse = new KeyboardMouseSource(surface, (locked) => {
       // (Échap libère la souris sans envoyer la touche)
@@ -69,8 +78,7 @@ export class GameRuntime {
     const { x, y, z, yaw } = ROOM.host;
     hero.root.position.set(x, y, z);
     hero.root.rotation.y = yaw;
-    this.stage.scene.add(hero.root);
-    gpu.renderer.shadowMap.enabled = true;
+    stage.scene.add(hero.root);
     this.fit();
     this.resize.observe(canvas);
     this.updateHud();
@@ -83,8 +91,14 @@ export class GameRuntime {
   static async start(options: RuntimeOptions): Promise<GameRuntime> {
     const gpu = await createRenderer(options.canvas, options.forceWebGL);
     try {
+      const stage = new Stage(ROOM);
+      const world = createWorld(ROOM);
       const hero = await CharacterView.load("assets/cast/cowboy.glb");
-      return new GameRuntime(options, gpu, hero);
+      const shooting = await Shooting.load(stage, world, hero);
+      // Une première image cachée, éclair de tir compris : pas d'à-coup au premier tir
+      gpu.renderer.shadowMap.enabled = true;
+      gpu.renderer.render(stage.scene, stage.camera);
+      return new GameRuntime(options, gpu, stage, world, hero, shooting);
     } catch (error) {
       gpu.renderer.dispose();
       throw error;
@@ -97,6 +111,7 @@ export class GameRuntime {
     }
     this.paused = true;
     this.firing = false;
+    this.shooting.sounds.mute(true);
     this.controls.enable(false);
     if (this.mouse.locked) {
       document.exitPointerLock();
@@ -109,6 +124,7 @@ export class GameRuntime {
       return;
     }
     this.paused = false;
+    this.shooting.sounds.mute(false);
     this.controls.enable(true);
     if (this.controls.device === "keyboard") {
       void this.mouse.lock();
@@ -140,6 +156,7 @@ export class GameRuntime {
     void this.gpu.renderer.setAnimationLoop(null);
     this.crowd.forEach((extra) => extra.dispose());
     this.hero.dispose();
+    this.shooting.dispose();
     this.stage.scene.children.slice().forEach((child) => disposeTree(child));
     this.gpu.renderer.dispose();
   }
@@ -169,7 +186,7 @@ export class GameRuntime {
 
   private play(elapsed: number): void {
     const actions = this.controls.read(Math.min(elapsed, 0.1));
-    this.player.look(actions);
+    this.player.look(actions, this.slowdown());
     this.firing = actions.fire;
     if (actions.pause) {
       this.pause();
@@ -183,7 +200,25 @@ export class GameRuntime {
     for (const extra of this.crowd) {
       extra.update(animated);
     }
+    const { player } = this.world;
+    this.carrier.yaw = yaw - this.lastYaw;
+    this.carrier.pitch = pitch - this.lastPitch;
+    this.carrier.speed = Math.hypot(player.vx, player.vz);
+    this.carrier.grounded = player.grounded;
+    this.lastYaw = yaw;
+    this.lastPitch = pitch;
+    this.shooting.update(animated, alpha * STEP, this.carrier);
     this.updateHud();
+  }
+
+  /** Aide à la visée : au doigt et à la manette seulement */
+  private slowdown(): number {
+    if (this.controls.device === "keyboard") {
+      return 1;
+    }
+    const { yaw, pitch, ...eye } = this.player.view(1);
+    const { targets, room } = this.world;
+    return aimSlowdown(eye, yaw, pitch, targets, room.blocks);
   }
 
   private draw(): void {
@@ -196,6 +231,11 @@ export class GameRuntime {
       device: this.controls.device,
       locked: this.mouse.locked,
       firing: this.firing,
+      ammo: this.world.weapon.ammo,
+      magazine: this.world.weapon.def.magazine,
+      reloading: this.world.weapon.reloading > 0,
+      downs: this.world.downs,
+      mark: this.shooting.mark,
     };
     if (!this.hud || !sameHud(this.hud, next)) {
       this.hud = next;

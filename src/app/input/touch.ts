@@ -6,7 +6,7 @@ const DEAD = 0.12;
 /** Radians par pixel : un pouce qui traverse la moitié droite fait demi-tour */
 const LOOK = { yaw: 0.0075, pitch: 0.006 } as const;
 
-type Role = "stick" | "look" | "fire" | "jump" | "pause";
+type Role = "stick" | "look" | "fire" | "jump" | "reload" | "pause";
 
 interface Finger {
   role: Role;
@@ -39,6 +39,7 @@ export class TouchSource implements Source {
   private pitch = 0;
   private shot = false;
   private jump = false;
+  private reload = false;
   private pause = false;
   private on = false;
   private used = false;
@@ -79,10 +80,11 @@ export class TouchSource implements Source {
     }
     out.fire ||= firing;
     out.jump ||= this.jump;
+    out.reload ||= this.reload;
     out.pause ||= this.pause;
     const active = this.used || this.fingers.size > 0;
     this.yaw = this.pitch = 0;
-    this.shot = this.jump = this.pause = this.used = false;
+    this.shot = this.jump = this.reload = this.pause = this.used = false;
     return active;
   }
 
@@ -90,7 +92,7 @@ export class TouchSource implements Source {
     this.on = on;
     this.fingers.clear();
     this.yaw = this.pitch = 0;
-    this.shot = this.jump = this.pause = this.used = false;
+    this.shot = this.jump = this.reload = this.pause = this.used = false;
     this.releaseStick();
   }
 
@@ -105,6 +107,7 @@ export class TouchSource implements Source {
     this.fingers.set(pointerId, { role, x, y });
     this.shot ||= role === "fire";
     this.jump ||= role === "jump";
+    this.reload ||= role === "reload";
     this.pause ||= role === "pause";
     if (role === "stick") {
       this.showStick(x, y, 0, 0);
