@@ -2,9 +2,11 @@ import { BODY } from "./collide";
 import type { Fighter } from "./fighter";
 import { LEVELS, Level } from "./level";
 import type { Nav } from "./nav";
-import { eyeHeight } from "./player";
+import { Hideout, pickHideout, shelters } from "./hideouts";
+import { eyeHeight, eyeOf } from "./player";
 import { castRay } from "./ray";
 import type { Block } from "./room";
+import { STANCE } from "./stance";
 import type { PlayerInput } from "./world";
 import type { Rng } from "./rng";
 
@@ -23,6 +25,17 @@ export const BOT = {
   near: 3.5,
   far: 8.5,
   think: 0.2,
+  /** Pour rejoindre un abri, il court */
+  dash: 0.8,
+  /** Abri : distance acceptée (m), durée totale, attente avant le suivant (s) */
+  hideReach: 8,
+  hideStay: [5, 9],
+  hideRest: [2.5, 5.5],
+  /** À couvert : temps caché, puis à découvert (s) */
+  duck: [0.7, 1.7],
+  peek: [1.7, 2.9],
+  /** Entre deux roulades (s) */
+  rollRest: [3.5, 8],
   /** Temps à chercher quelqu'un perdu de vue (s) */
   memory: 4,
 } as const;
@@ -51,6 +64,15 @@ export interface Brain {
   strafe: number;
   strafeFor: number;
   hop: boolean;
+  /** L'abri choisi, le temps qu'il lui reste, et l'attente avant le suivant (s) */
+  hideout: Hideout | null;
+  hideFor: number;
+  hideRest: number;
+  /** À couvert : caché ou à découvert, et pour combien de temps (s) */
+  ducked: boolean;
+  phase: number;
+  rollRest: number;
+  roll: -1 | 0 | 1;
   /** Pour s'apercevoir qu'on est coincé */
   markX: number;
   markZ: number;
@@ -65,6 +87,8 @@ export const createBrain = (rng: Rng): Brain => ({
   ...{ visible: false, lastX: 0, lastZ: 0, lost: Infinity, seen: 0 },
   ...{ react: 0, pause: 0, aimAt: 1.15, wobble: rng() * 9 },
   ...{ strafe: 1, strafeFor: 0, hop: false },
+  ...{ hideout: null, hideFor: 0, hideRest: 1.5, ducked: true, phase: 0 },
+  ...{ rollRest: 2 + rng() * 3, roll: 0 },
   ...{ markX: Infinity, markZ: Infinity, markFor: 0 },
 });
 
@@ -78,6 +102,7 @@ export interface Surroundings {
   readonly fighters: readonly Fighter[];
   readonly blocks: readonly Block[];
   readonly nav: Nav;
+  readonly hideouts: readonly Hideout[];
   readonly level: Level;
 }
 
@@ -91,19 +116,33 @@ export function driveBot(
 ): void {
   const { body } = bot;
   out.moveX = out.moveY = 0;
-  out.jump = out.fire = out.reload = false;
+  out.jump = out.fire = out.reload = out.cover = false;
+  out.roll = 0;
   out.yaw = body.yaw;
   out.pitch = body.pitch;
   brain.think -= dt;
   brain.lost += dt;
   brain.pause -= dt;
   brain.wobble += dt;
+  brain.hideRest -= dt;
+  brain.rollRest -= dt;
+  if (body.stance.mode === "roll") {
+    return;
+  }
   if (brain.think <= 0) {
     brain.think += BOT.think;
     look(bot, brain, around);
+    scheme(bot, brain, around);
+  }
+  if (brain.roll !== 0) {
+    out.roll = brain.roll;
+    brain.roll = 0;
+    return;
   }
   const { enemy } = brain;
-  if (enemy && brain.visible) {
+  if (enemy && brain.hideout) {
+    shelter(bot, enemy, brain.hideout, brain, around, dt, out);
+  } else if (enemy && brain.visible) {
     fight(bot, enemy, brain, around, dt, out);
   } else {
     brain.seen = 0;
@@ -144,8 +183,163 @@ function look(bot: Fighter, brain: Brain, around: Surroundings): void {
   brain.lost = 0;
   brain.lastX = best.body.x;
   brain.lastZ = best.body.z;
+  if (!brain.hideout) {
+    brain.path.length = 0;
+  }
+}
+
+/** Ruses : gagner un abri, ou surprendre d'une roulade */
+function scheme(bot: Fighter, brain: Brain, around: Surroundings): void {
+  const { rng, enemy } = brain;
+  const { body, weapon } = bot;
+  const { cunning } = LEVELS[around.level];
+  if (!enemy) {
+    return;
+  }
+  if (brain.hideout) {
+    const gone = !enemy.alive || brain.lost > BOT.memory;
+    // (contourné, l'abri ne protège plus)
+    const useless = !shelters(brain.hideout, enemy.body, around.blocks);
+    if (brain.hideFor <= 0 || gone || (brain.visible && useless)) {
+      leave(brain);
+      if (!gone && rng() < 0.5 * cunning) {
+        tryRoll(bot, brain, around);
+      }
+    }
+    return;
+  }
+  if (!brain.visible) {
+    return;
+  }
+  const gap = Math.hypot(enemy.body.x - body.x, enemy.body.z - body.z);
+  const urge =
+    weapon.ammo < 2 || weapon.reloading > 0 || bot.health < 60 ? 0.5 : 0.1;
+  if (brain.hideRest <= 0 && rng() < urge * cunning) {
+    const spot = pickHideout(
+      ...([body, enemy.body, around.hideouts, around.blocks] as const),
+      BOT.hideReach,
+    );
+    if (spot) {
+      brain.hideout = spot;
+      brain.hideFor = between(rng, BOT.hideStay);
+      brain.ducked = true;
+      brain.phase = between(rng, BOT.duck);
+      const { cover } = spot;
+      around.nav.path(body.x, body.z, cover.x, cover.z, brain.path);
+      brain.at = Math.min(1, brain.path.length);
+      return;
+    }
+    brain.hideRest = 1;
+  }
+  // Tenu en joue, ou tout juste touché : il s'esquive
+  const x = body.x - enemy.body.x;
+  const z = body.z - enemy.body.z;
+  const aimed = Math.abs(wrap(Math.atan2(-x, -z) - enemy.body.yaw)) < 0.12;
+  const chance = (aimed ? 0.07 : 0.015) + (bot.hurtAge < 1.2 ? 0.12 : 0);
+  if (brain.rollRest <= 0 && gap > 3 && rng() < chance * cunning) {
+    tryRoll(bot, brain, around);
+  }
+}
+
+function leave(brain: Brain): void {
+  brain.hideout = null;
+  brain.hideRest = between(brain.rng, BOT.hideRest);
   brain.path.length = 0;
 }
+
+/** Prépare une roulade du côté libre, s'il y en a un */
+function tryRoll(bot: Fighter, brain: Brain, { nav }: Surroundings): void {
+  const { x, z, yaw } = bot.body;
+  const start = nav.near(x, z);
+  if (start < 0) {
+    return;
+  }
+  const first = brain.rng() < 0.5 ? -1 : 1;
+  for (const side of [first, -first] as const) {
+    const far = side * (STANCE.rollLength + 0.3);
+    const free = nav.straight(
+      ...([nav.x(start), nav.z(start)] as const),
+      x + Math.cos(yaw) * far,
+      z - Math.sin(yaw) * far,
+    );
+    if (free) {
+      brain.roll = side > 0 ? 1 : -1;
+      brain.rollRest = between(brain.rng, BOT.rollRest);
+      // (il tire dès qu'il se relève)
+      brain.react = Math.min(brain.react, 0.1);
+      brain.pause = 0;
+      return;
+    }
+  }
+}
+
+/** Court à son abri en faisant face, puis se cache et se montre tour à tour */
+function shelter(
+  bot: Fighter,
+  enemy: Fighter,
+  { cover }: Hideout,
+  brain: Brain,
+  around: Surroundings,
+  dt: number,
+  out: PlayerInput,
+): void {
+  const { body, weapon } = bot;
+  brain.hideFor -= dt;
+  const low = weapon.ammo < 3;
+  if (brain.visible) {
+    aim(bot, enemy, brain, around.level, dt, out);
+  } else {
+    brain.seen = 0;
+    const x = brain.lastX - body.x;
+    const z = brain.lastZ - body.z;
+    turnTo(body.yaw, Math.atan2(-x, -z), dt, out);
+    out.pitch += clamp(-body.pitch, 2 * dt);
+    out.reload = low;
+  }
+  if (body.stance.mode === "cover") {
+    brain.phase -= dt;
+    // (caché, il ne se montre pas avant d'avoir rechargé)
+    if (brain.phase <= 0 && !(brain.ducked && weapon.reloading > 0)) {
+      brain.ducked = !brain.ducked;
+      brain.phase = between(brain.rng, brain.ducked ? BOT.duck : BOT.peek);
+    }
+    if (weapon.ammo === 0 || weapon.reloading > 0) {
+      brain.ducked = true;
+    }
+    out.cover = brain.ducked;
+    out.fire &&= !brain.ducked;
+    return;
+  }
+  const { path } = brain;
+  const { nav } = around;
+  while (
+    brain.at < path.length &&
+    Math.hypot(
+      nav.x(path[brain.at]!) - body.x,
+      nav.z(path[brain.at]!) - body.z,
+    ) < 0.35
+  ) {
+    brain.at++;
+  }
+  const cell = path[brain.at];
+  const last = cell === undefined;
+  const x = (last ? cover.x : nav.x(cell)) - body.x;
+  const z = (last ? cover.z : nav.z(cell)) - body.z;
+  const left = Math.hypot(x, z);
+  if (Math.hypot(cover.x - body.x, cover.z - body.z) < 0.5) {
+    out.cover = !body.stance.spent;
+    brain.hideFor -= dt * 3;
+  } else {
+    // (il avance de côté ou à reculons, sans quitter l'adversaire des yeux)
+    const sin = Math.sin(body.yaw);
+    const cos = Math.cos(body.yaw);
+    out.moveX = ((x * cos - z * sin) / left) * BOT.dash;
+    out.moveY = ((-x * sin - z * cos) / left) * BOT.dash;
+  }
+}
+
+/** Réutilisé pour chaque regard */
+const spot = { x: 0, y: 0, z: 0 };
 
 function sees(
   bot: Fighter,
@@ -156,9 +350,10 @@ function sees(
   const { body } = bot;
   // (un joueur caché derrière une caisse ne se voit pas)
   const { stance } = other.body;
-  const x = other.body.x + stance.leanX - body.x;
-  const y = eyeHeight(other.body) - 0.15 - eyeHeight(body);
-  const z = other.body.z + stance.leanZ - body.z;
+  const eye = eyeOf(body, spot);
+  const x = other.body.x + stance.leanX - eye.x;
+  const y = eyeHeight(other.body) - 0.15 - eye.y;
+  const z = other.body.z + stance.leanZ - eye.z;
   const off = Math.abs(wrap(Math.atan2(-x, -z) - body.yaw));
   const alert = gap < BOT.hearing || bot.hurtAge < 1;
   if (off > BOT.view && !alert) {
@@ -169,10 +364,47 @@ function sees(
     return true;
   }
   const ray = {
-    ...{ x: body.x, y: eyeHeight(body), z: body.z },
+    ...{ x: eye.x, y: eye.y, z: eye.z },
     ...{ dx: x / far, dy: y / far, dz: z / far },
   };
   return !castRay(ray, blocks, [], far);
+}
+
+/** Suit l'adversaire et tire ; rend la distance qui les sépare */
+function aim(
+  bot: Fighter,
+  enemy: Fighter,
+  brain: Brain,
+  level: Level,
+  dt: number,
+  out: PlayerInput,
+): number {
+  const { rng, wobble } = brain;
+  const { body } = bot;
+  brain.seen += dt;
+  brain.react -= dt;
+  const eye = eyeOf(body, spot);
+  const { drop: low, leanX, leanZ } = enemy.body.stance;
+  const high = brain.aimAt / BODY.eye;
+  const x = enemy.body.x + leanX * high - eye.x;
+  const z = enemy.body.z + leanZ * high - eye.z;
+  const gap = Math.hypot(x, z);
+  const skill = LEVELS[level];
+  const [wild, calm] = skill.error;
+  const error = calm + (wild - calm) * Math.max(0, 1 - brain.seen / BOT.settle);
+  const goalYaw = Math.atan2(-x, -z) + Math.sin(wobble * 2.3) * error;
+  const drop = enemy.body.y + brain.aimAt - low * high - eye.y;
+  const goalPitch =
+    Math.atan2(drop, gap) + Math.sin(wobble * 3.1 + 2) * error * 0.6;
+  const left = turnTo(body.yaw, goalYaw, dt, out);
+  out.pitch += clamp(goalPitch - body.pitch, BOT.turn * 0.6 * dt);
+
+  if (brain.react <= 0 && brain.pause <= 0 && Math.abs(left) < 0.08) {
+    out.fire = true;
+    brain.pause = between(rng, skill.pause);
+    brain.aimAt = AIM_AT[Math.floor(rng() * AIM_AT.length)]!;
+  }
+  return gap;
 }
 
 function fight(
@@ -183,29 +415,22 @@ function fight(
   dt: number,
   out: PlayerInput,
 ): void {
-  const { rng, wobble } = brain;
+  const { rng } = brain;
   const { body } = bot;
-  brain.seen += dt;
-  brain.react -= dt;
-  const { drop: low, leanX, leanZ } = enemy.body.stance;
-  const high = brain.aimAt / BODY.eye;
-  const x = enemy.body.x + leanX * high - body.x;
-  const z = enemy.body.z + leanZ * high - body.z;
-  const gap = Math.hypot(x, z);
-  const skill = LEVELS[around.level];
-  const [wild, calm] = skill.error;
-  const error = calm + (wild - calm) * Math.max(0, 1 - brain.seen / BOT.settle);
-  const goalYaw = Math.atan2(-x, -z) + Math.sin(wobble * 2.3) * error;
-  const drop = enemy.body.y + brain.aimAt - low * high - eyeHeight(body);
-  const goalPitch =
-    Math.atan2(drop, gap) + Math.sin(wobble * 3.1 + 2) * error * 0.6;
-  const left = turnTo(body.yaw, goalYaw, dt, out);
-  out.pitch += clamp(goalPitch - body.pitch, BOT.turn * 0.6 * dt);
-
-  if (brain.react <= 0 && brain.pause <= 0 && Math.abs(left) < 0.08) {
-    out.fire = true;
-    brain.pause = between(rng, skill.pause);
-    brain.aimAt = AIM_AT[Math.floor(rng() * AIM_AT.length)]!;
+  const gap = aim(bot, enemy, brain, around.level, dt, out);
+  // Collé à un obstacle, en sortant de son abri : il s'en écarte d'abord
+  if (!around.nav.walkable(body.x, body.z)) {
+    const cell = around.nav.near(body.x, body.z);
+    if (cell >= 0) {
+      const x = around.nav.x(cell) - body.x;
+      const z = around.nav.z(cell) - body.z;
+      const far = Math.hypot(x, z) || 1;
+      const sin = Math.sin(body.yaw);
+      const cos = Math.cos(body.yaw);
+      out.moveX = ((x * cos - z * sin) / far) * BOT.speed;
+      out.moveY = ((-x * sin - z * cos) / far) * BOT.speed;
+      return;
+    }
   }
 
   brain.strafeFor -= dt;

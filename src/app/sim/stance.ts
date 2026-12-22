@@ -2,7 +2,7 @@ import { BODY } from "./collide";
 import { Cover, findCover } from "./cover";
 import type { Block } from "./room";
 
-export type Mode = "stand" | "crouch" | "slide" | "cover";
+export type Mode = "stand" | "crouch" | "slide" | "cover" | "roll";
 
 /**
  * « S'accroupir » : un appui bref accroupit ou relève ; tenu en courant, il fait
@@ -15,10 +15,14 @@ export interface Stance {
   held: number;
   /** Accroupi par un appui bref : il le reste sans tenir le bouton */
   latched: boolean;
-  /** Durée de la glissade, et attente avant la suivante (s) */
+  /** Durée de la glissade ou de la roulade, et attente avant la suivante (s) */
   slid: number;
   rest: number;
+  /** Roulade vers sa droite (1) ou sa gauche (-1) */
+  side: -1 | 1;
   cover: Cover | null;
+  /** À couvert, et entièrement caché */
+  hidden: boolean;
   /** Joystick relâché depuis la mise à couvert : le prochain mouvement fait sortir */
   settled: boolean;
   /** Sorti en gardant le bouton tenu : il faut le relâcher pour y revenir */
@@ -41,6 +45,10 @@ export const STANCE = {
   slideBrake: 6,
   slideTime: 0.8,
   slideRest: 0.5,
+  /** Roulade de côté : durée de l'animation (design/roster/gags.py) et distance */
+  rollTime: 0.75,
+  rollLength: 3,
+  rollDrop: 0.95,
   /** Il faut courir pour glisser */
   runUp: 4.5,
   /** Au-delà, l'appui n'est plus bref (s) */
@@ -51,7 +59,14 @@ export const STANCE = {
 
 export const createStance = (): Stance => ({
   ...{ mode: "stand", held: 0, latched: false, slid: 0, rest: 0 },
-  ...{ cover: null, settled: false, spent: false, trigger: false },
+  ...{
+    side: 1,
+    cover: null,
+    hidden: false,
+    settled: false,
+    spent: false,
+    trigger: false,
+  },
   ...{ exposed: 0, drop: 0, leanX: 0, leanZ: 0 },
 });
 
@@ -72,6 +87,7 @@ interface Wish {
   readonly crouch?: boolean;
   readonly cover?: boolean;
   readonly fire?: boolean;
+  readonly roll?: -1 | 0 | 1;
 }
 
 export function standUp(stance: Stance): void {
@@ -86,7 +102,7 @@ export function standUp(stance: Stance): void {
 export function pullTrigger(stance: Stance, fire: boolean): boolean {
   const { cover } = stance;
   if (!cover) {
-    return fire;
+    return fire && stance.mode !== "roll";
   }
   const lean = Math.abs(stance.leanX) + Math.abs(stance.leanZ);
   const full = Math.abs(cover.leanX) + Math.abs(cover.leanZ);
@@ -116,6 +132,14 @@ export function stepStance(
   if (stance.mode !== "cover" && wish.cover && !stance.spent && p.grounded) {
     takeCover(p, wish, blocks, moving);
   }
+  if (stance.mode === "stand" && wish.roll && p.grounded) {
+    stance.mode = "roll";
+    stance.side = wish.roll;
+    stance.slid = 0;
+    const pace = (wish.roll * STANCE.rollLength) / STANCE.rollTime;
+    p.vx = Math.cos(p.yaw) * pace;
+    p.vz = -Math.sin(p.yaw) * pace;
+  }
   if (stance.mode === "stand" && want && before === 0) {
     stance.mode = "crouch";
   }
@@ -135,6 +159,12 @@ export function stepStance(
         stance.mode = "crouch";
       }
       break;
+    case "roll":
+      stance.slid += dt;
+      if (stance.slid > STANCE.rollTime) {
+        standUp(stance);
+      }
+      break;
     case "cover":
       stance.settled ||= !moving;
       if (!p.grounded || (moving && stance.settled)) {
@@ -149,6 +179,7 @@ export function stepStance(
       }
   }
   const hidden = (want || wish.cover === true) && stance.exposed === 0;
+  stance.hidden = stance.cover !== null && hidden;
   settle(stance, hidden, dt);
 }
 
@@ -223,6 +254,9 @@ function settle(stance: Stance, hidden: boolean, dt: number): void {
     drop = BODY.eye - (hidden ? cover.hide : cover.peek);
   } else if (mode === "slide") {
     drop = STANCE.slideDrop;
+  } else if (mode === "roll") {
+    // (il se relève sur la fin)
+    drop = stance.slid < STANCE.rollTime * 0.8 ? STANCE.rollDrop : 0.4;
   } else if (mode === "crouch") {
     drop = STANCE.crouchDrop;
   }

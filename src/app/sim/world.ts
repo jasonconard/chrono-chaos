@@ -14,7 +14,8 @@ import { MOVE, MoveInput, Player, eyeOf, stepPlayer } from "./player";
 import { Hit, castRay } from "./ray";
 import { Rng, createRng } from "./rng";
 import type { Room, Spot } from "./room";
-import { pullTrigger } from "./stance";
+import { Hideout, findHideouts } from "./hideouts";
+import { pullTrigger, standUp } from "./stance";
 import { TARGET, Target, createTarget, hitTarget, stepTarget } from "./targets";
 import { stepWeapon } from "./weapon";
 import { Side, ZONES, Zone, ZoneHit, rayZones } from "./zones";
@@ -44,6 +45,8 @@ export interface World {
   /** Nulle à l'entraînement */
   readonly match: Match | null;
   readonly nav: Nav;
+  /** Où les bots peuvent se couvrir */
+  readonly hideouts: readonly Hideout[];
   readonly rng: Rng;
   /** Peut changer en pleine partie */
   level: Level;
@@ -89,11 +92,13 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     ),
   );
   const versus = others.length > 0;
+  const nav = new Nav(room.blocks);
   return {
     ...{ room, me, rng, fighters: [me, ...others], downs: 0 },
     targets: versus ? [] : room.targets.map(createTarget),
     match: versus ? { goal: RULES.goal, left: RULES.time, over: false } : null,
-    nav: new Nav(room.blocks),
+    nav,
+    hideouts: versus ? findHideouts(nav, room.blocks) : [],
     level: "normal",
   };
 }
@@ -166,12 +171,14 @@ function act(
   const free = fighter.alive && !gag;
   if (!input || !free) {
     order.moveX = order.moveY = 0;
-    order.jump = order.fire = order.reload = false;
+    order.jump = order.fire = order.reload = order.cover = false;
+    order.roll = 0;
     order.yaw = body.yaw;
     order.pitch = body.pitch;
     if (free && brain) {
-      const { fighters, nav, room, level } = world;
-      const around = { fighters, nav, level, blocks: room.blocks };
+      const { fighters, nav, hideouts, room, level } = world;
+      const { blocks } = room;
+      const around = { fighters, nav, hideouts, level, blocks };
       driveBot(fighter, brain, around, dt, order);
     } else if (gag) {
       recoil(order, gag, body.yaw);
@@ -270,6 +277,10 @@ export function hurt(
   who.health -= damage * by.strength * ZONES[zone].damage;
   who.hurtAge = 0;
   const dead = who.health <= 0;
+  if (!who.human) {
+    // (touché, il lâche son abri ou sa roulade)
+    standUp(who.body.stance);
+  }
   if (dead) {
     who.health = 0;
     who.alive = false;

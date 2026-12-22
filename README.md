@@ -48,6 +48,8 @@ npm start        # http://localhost:4200/
 - relâché : on vise par-dessus ou au-delà du coin, à moitié exposé ;
 - bouger fait sortir.
 
+Les bots se couvrent aussi, surtout blessés ou à court de balles, et font parfois une roulade de côté quand on les vise. Ils rusent plus ou moins selon la difficulté (`cunning` dans `src/app/sim/level.ts`). Leurs abris sont trouvés tout seuls à partir des blocs de l'arène.
+
 Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche abat une cible, il en faut deux ailleurs. Changer d'arme viendra avec la deuxième.
 
 ## Les deux modes

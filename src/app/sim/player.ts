@@ -11,11 +11,13 @@ export interface MoveInput {
   yaw: number;
   pitch: number;
   jump: boolean;
-  /** Tenu. Absent : jamais accroupi (les bots) */
+  /** Tenu. Absent : jamais accroupi */
   crouch?: boolean;
   /** Tenu. Absent : jamais à couvert */
   cover?: boolean;
   fire?: boolean;
+  /** Roulade vers sa droite (1) ou sa gauche (-1) : les bots seulement */
+  roll?: -1 | 0 | 1;
 }
 
 export interface Player extends Body {
@@ -99,7 +101,7 @@ export function stepPlayer(
 /** Rapproche la vitesse de celle demandée, moins vite en l'air */
 function steer(p: Player, input: MoveInput, dt: number): void {
   const { mode, cover } = p.stance;
-  if (mode === "slide") {
+  if (mode === "slide" || mode === "roll") {
     return;
   }
   if (cover) {

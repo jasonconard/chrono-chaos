@@ -31,6 +31,7 @@ type Simple =
   | "land"
   | "slide"
   | "cover"
+  | "roll"
   | "tick"
   | "point"
   | "hurt"
@@ -258,6 +259,13 @@ export class Sounds {
       ...{ length: 0.7, frequency: 900, volume: 0.5 },
       ...{ type: "bandpass", q: 0.8 },
     });
+  }
+
+  /** Plongeon, puis le dos qui roule */
+  private roll(): void {
+    this.noise({ length: 0.2, frequency: 500, volume: 0.35 });
+    this.noise({ length: 0.3, frequency: 240, volume: 0.6, delay: 0.3 });
+    this.tone(90, 50, 0.12, 0.3, 0.33);
   }
 
   /** Le dos contre l'obstacle */

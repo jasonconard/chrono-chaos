@@ -63,6 +63,14 @@ export class Nav {
     return !Number.isNaN(this.heightAt(x, z));
   }
 
+  eachCell(visit: (cell: number) => void): void {
+    this.heights.forEach((y, cell) => {
+      if (!Number.isNaN(y)) {
+        visit(cell);
+      }
+    });
+  }
+
   /** Une case libre au hasard ; `pick` : de 0 à 1 */
   anywhere(pick: () => number): number {
     for (let i = 0; i < 60; i++) {
@@ -142,8 +150,8 @@ export class Nav {
     return i < 0 || j < 0 || i >= this.w || j >= this.h ? -1 : j * this.w + i;
   }
 
-  /** La case libre la plus proche, à trois cases au plus */
-  private near(x: number, z: number): number {
+  /** La case libre la plus proche, à trois cases au plus ; -1 sinon */
+  near(x: number, z: number): number {
     let best = -1;
     let least = Infinity;
     for (let dj = -3; dj <= 3; dj++) {

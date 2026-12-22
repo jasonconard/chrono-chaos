@@ -12,6 +12,9 @@ const RELOAD = 2.45;
 /** Le corps disparaît un peu avant la réapparition (s) */
 const VANISH = FIGHT.respawn - 0.25;
 
+/** À un coin, le corps suit les yeux qui se penchent */
+const LEAN = 0.85;
+
 const UP = new Vector3(0, 1, 0);
 const SIDE = new Vector3(1, 0, 0);
 
@@ -34,6 +37,7 @@ export class FighterView {
   private stride = 0;
   private kick = 0;
   private gag: Gag | null = null;
+  private rolling = false;
   private dead = false;
   private left = false;
   private readonly bones: Record<"spine" | "chest" | "head", Object3D>;
@@ -74,7 +78,10 @@ export class FighterView {
     const { body } = this.fighter;
     const { position } = this.root;
     // (l'image a un peu de retard sur la simulation)
-    this.wound.set(x - body.x, y - body.y, z - body.z).add(position);
+    const { leanX, leanZ } = body.stance;
+    this.wound
+      .set(x - body.x - leanX * LEAN, y - body.y, z - body.z - leanZ * LEAN)
+      .add(position);
     this.stains.add(this.wound, this.aim.set(-nx, -ny, -nz));
   }
 
@@ -90,13 +97,13 @@ export class FighterView {
   /** `alpha` : fraction du pas en cours ; `winner` : la partie est finie */
   update(dt: number, alpha: number, winner: boolean | null): void {
     const { fighter, root, before, body, bones, rest } = this;
-    const { x, y, z, yaw, pitch } = fighter.body;
+    const { x, y, z, yaw, pitch, stance } = fighter.body;
     const jump = Math.hypot(x - before.x, z - before.z) > 1.5;
     const k = jump ? 1 : alpha;
     root.position.set(
-      before.x + (x - before.x) * k,
+      before.x + (x - before.x) * k + stance.leanX * LEAN,
       before.y + (y - before.y) * k,
-      before.z + (z - before.z) * k,
+      before.z + (z - before.z) * k + stance.leanZ * LEAN,
     );
     // (le mélangeur n'écrit que ce qui change : on lui rend sa pose)
     bones.spine.quaternion.copy(rest.spine);
@@ -127,13 +134,13 @@ export class FighterView {
 
   /** Bout du revolver qui vient de tirer */
   muzzleAt(out: Vector3): Vector3 {
-    const { yaw, pitch } = this.fighter.body;
+    const { yaw, pitch, stance } = this.fighter.body;
     const side = this.left ? -0.12 : 0.12;
     const ahead = 0.95;
     const { x, y, z } = this.root.position;
     return out.set(
       x + Math.cos(yaw) * side - Math.sin(yaw) * ahead,
-      y + 1.38 + Math.sin(pitch) * 0.7,
+      y + 1.38 - stance.drop * 0.85 + Math.sin(pitch) * 0.7,
       z - Math.sin(yaw) * side - Math.cos(yaw) * ahead,
     );
   }
@@ -157,6 +164,7 @@ export class FighterView {
     }
     this.dead = false;
     if (gag) {
+      this.rolling = false;
       if (gag !== this.gag) {
         this.gag = gag;
         body.act(gagClip(gag));
@@ -170,7 +178,16 @@ export class FighterView {
       body.play(winner ? "Dance" : "Idle");
       return false;
     }
-    const { vx, vz, yaw, grounded } = fighter.body;
+    const { vx, vz, yaw, grounded, stance } = fighter.body;
+    if (stance.mode === "roll") {
+      if (!this.rolling) {
+        this.rolling = true;
+        body.act(stance.side > 0 ? "RollR" : "RollL");
+      }
+      this.stride *= Math.exp(-20 * dt);
+      return false;
+    }
+    this.rolling = false;
     const speed = Math.hypot(vx, vz);
     let goal = 0;
     let pace = 1;
@@ -184,14 +201,21 @@ export class FighterView {
       }
     }
     this.stride += (goal - this.stride) * (1 - Math.exp(-12 * dt));
-    const legs = !grounded ? "Air" : speed > 0.4 ? "RunAim" : "Aim";
+    const { cover, hidden } = stance;
+    // (derrière un mur, il reste debout ; derrière une caisse, il se baisse)
+    const low = cover !== null && cover.hide < 1.2;
+    let legs = !grounded ? "Air" : speed > 0.4 ? "RunAim" : "Aim";
+    if (low) {
+      legs = hidden ? "Duck" : "Crouch";
+    }
     if (weapon.reloading > 0) {
       const fast = RELOAD / weapon.def.reload;
       body.gesture("Reload", legs, fast, legs === "RunAim" ? pace : 1);
     } else {
-      body.play(legs, legs, legs === "RunAim" ? pace : 1);
+      const arms = hidden ? "Duck" : legs;
+      body.play(legs, arms, legs === "RunAim" ? pace : 1);
     }
-    return true;
+    return !hidden;
   }
 
   private keepPose(): void {

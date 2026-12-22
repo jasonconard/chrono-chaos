@@ -30,6 +30,7 @@ export class Shooting {
   private eject = 0;
   private grounded = true;
   private stance: Mode = "stand";
+  private readonly rolling = new Set<Fighter>();
 
   private constructor(
     private readonly stage: Stage,
@@ -83,6 +84,15 @@ export class Shooting {
       this.stance = mode;
       if (mode === "slide" || mode === "cover") {
         this.sounds.play(mode);
+      }
+    }
+    for (const who of this.world.fighters) {
+      const rolling = who.body.stance.mode === "roll";
+      if (rolling && !this.rolling.has(who)) {
+        this.rolling.add(who);
+        this.from(who, "roll");
+      } else if (!rolling) {
+        this.rolling.delete(who);
       }
     }
     if (by.grounded !== this.grounded) {

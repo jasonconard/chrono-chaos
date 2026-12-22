@@ -26,6 +26,15 @@ def gags(rg,mod):
     def air(t):   # il pedale dans le vide
         p=2*pi*t/.4; return A(ST.set(hz=.02,slean=4,look=(0,12,0),fL=(.12,-.30*cos(p),.12+.10*sin(p),4,20),fR=(.12,.30*cos(p),.12-.10*sin(p),4,20)),spin(150+40*sin(p),.8),spin(150-40*sin(p),.8))
     G['Air']=(air,.4,1,20)
+    # --- a couvert : par-dessus une caisse, puis accroupi derriere, les revolvers contre soi
+    def crouch(t): x=sin(2*pi*t/2.4); return aim(0).set(hz=-.30,hlean=8,slean=14,look=(0,-4,0),fL=(.22,-.24,0,8,0),fR=(.20,.20,0,18,22)).add(slean=.8*x)
+    G['Crouch']=(crouch,2.4,1,8)
+    TUCK=N((.42,-.45,-.9),(-.05,-.55,1),(.05,-.15,1),(0,1,0))
+    def duck(t): x=sin(2*pi*t/2.4); return A(ST.set(hz=-.52,hlean=14,slean=26,look=(0,-14,0),fL=(.22,-.26,0,10,0),fR=(.18,.24,0,18,44)),TUCK).add(slean=1.2*x,look=(5*x,0,0))
+    G['Duck']=(duck,2.4,1,8)
+    # --- roulade de cote, en 0,75 s : celle d'anims.py acceleree jusqu'au genou a terre (R : vers sa droite)
+    ROLL_=.75; quick=lambda fn:lambda t:keys([(0,RDY),(.08,fn(.08*RK/ROLL_))])(t) if t<.08 else fn(min(t,ROLL_)*RK/ROLL_)
+    G['RollR']=(quick(C['Roll']),ROLL_,0,30); G['RollL']=(quick(C['RollL']),ROLL_,0,30)
     # --- pied droit : cloche-pied, le pied dans les mains, en tournant sur lui-meme
     HOLD_=wr(.03,-.40,.90,(.9,.2,-.3),(-.35,-.55,-.7),(0,-1,.4)); JOLT=A(ST.set(hz=.02,hlean=-6,slean=-14,look=(0,-26,0),fL=(.14,0,0,5,20),fR=(.16,-.22,.30,5,-10)),UPS)
     HP=A(ST.set(hz=-.06,hlean=18,slean=34,look=(0,-14,0),off=(.07,.05),fL=(.06,.0,0,4,0),fR=(.05,-.36,.50,-14,-28)),HOLD_)
