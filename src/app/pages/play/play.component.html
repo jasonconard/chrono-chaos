@@ -25,6 +25,8 @@
     @if (hud()?.paused) {
       <app-pause-menu
         [crowd]="crowd()"
+        [settings]="settings()"
+        (changed)="change($event)"
         (resumed)="resume()"
         (crowded)="addCrowd()"
       />

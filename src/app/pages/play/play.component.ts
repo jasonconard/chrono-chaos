@@ -13,6 +13,7 @@ import { RouterLink } from "@angular/router";
 import type { FrameStats } from "../../game/frame-stats";
 import { GameRuntime } from "../../game/game-runtime";
 import type { HudState } from "../../game/hud-state";
+import { Settings, loadSettings, saveSettings } from "../../game/settings";
 import { CrosshairComponent } from "../../hud/crosshair.component";
 import { DebugPanelComponent } from "../../hud/debug-panel.component";
 import { PauseMenuComponent } from "../../hud/pause-menu.component";
@@ -42,6 +43,7 @@ export class PlayComponent {
   protected readonly hud = signal<HudState | null>(null);
   /** Banc d'essai : personnages ajoutés */
   protected readonly crowd = signal(0);
+  protected readonly settings = signal(loadSettings());
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
   private readonly surface =
@@ -61,6 +63,7 @@ export class PlayComponent {
           canvas: this.canvas().nativeElement,
           surface: this.surface().nativeElement,
           forceWebGL: this.rendu() === "webgl2",
+          settings: this.settings(),
           onStats: (stats) => this.stats.set(stats),
           onHud: (hud) => this.hud.set(hud),
           onStick: (view) => this.touchPad().moveStick(view),
@@ -81,6 +84,12 @@ export class PlayComponent {
 
   protected resume() {
     this.runtime?.resume();
+  }
+
+  protected change(settings: Settings) {
+    this.settings.set(settings);
+    saveSettings(settings);
+    this.runtime?.apply(settings);
   }
 
   protected addCrowd() {

@@ -1,5 +1,6 @@
 import { Vector3 } from "three/webgpu";
 import { Sounds } from "../audio/sounds";
+import { Haptics } from "../haptics/haptics";
 import type { CharacterView } from "../render/character-view";
 import { Effects } from "../render/effects";
 import type { Stage } from "../render/stage";
@@ -12,9 +13,10 @@ import type { HitMark } from "./hud-state";
 /** Moment du rechargement où les douilles tombent (s) */
 const EJECT = 0.42;
 
-/** Traduit ce qui se passe dans la simulation en images et en sons */
+/** Traduit ce qui se passe dans la simulation en images, en sons et en vibrations */
 export class Shooting {
-  readonly sounds = new Sounds();
+  readonly haptics = new Haptics();
+  private readonly sounds = new Sounds();
   mark: HitMark | null = null;
   private readonly effects = new Effects();
   private readonly spot = new Vector3();
@@ -49,6 +51,7 @@ export class Shooting {
     if (event.type === "reload") {
       this.weapon.play("Reload");
       this.sounds.play("reload");
+      this.haptics.play("reload");
       this.eject = EJECT;
     } else if (event.type === "shot") {
       this.shot(event);
@@ -67,10 +70,21 @@ export class Shooting {
     if (by.grounded !== this.grounded) {
       this.grounded = by.grounded;
       this.sounds.play(by.grounded ? "land" : "jump");
+      if (by.grounded) {
+        this.haptics.play("land");
+      }
+    }
+  }
+
+  pause(on: boolean): void {
+    this.sounds.mute(on);
+    if (on) {
+      this.haptics.stop();
     }
   }
 
   dispose(): void {
+    this.haptics.stop();
     this.sounds.dispose();
     this.weapon.dispose();
     this.targets.dispose();
@@ -79,6 +93,8 @@ export class Shooting {
   private shot({ hit, down }: Extract<WorldEvent, { type: "shot" }>): void {
     this.weapon.fire();
     this.sounds.play("shot");
+    // (un motif remplace le précédent : un seul par tir)
+    this.haptics.play(down ? "down" : hit?.target ? "hit" : "shot");
     if (!hit) {
       return;
     }

@@ -8,6 +8,9 @@ import {
   viewChild,
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
+import { Settings, nextGyro } from "../game/settings";
+import { hasHaptics } from "../haptics/haptics";
+import { allowGyro, hasGyro } from "../input/motion-sensors";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
 
 @Component({
@@ -24,6 +27,18 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
       >
         Reprendre
       </button>
+      <div class="settings">
+        @if (gyro) {
+          <button class="button" type="button" (click)="turnGyro()">
+            Gyroscope : {{ speeds[settings().gyro] }}
+          </button>
+        }
+        @if (haptics) {
+          <button class="button" type="button" (click)="turnHaptics()">
+            Vibrations : {{ settings().haptics ? "oui" : "non" }}
+          </button>
+        }
+      </div>
       <button class="button" type="button" (click)="crowded.emit()">
         + 10 cow-boys
         @if (crowd() > 0) {
@@ -52,12 +67,34 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
 export class PauseMenuComponent {
   /** Banc d'essai : personnages ajoutés */
   readonly crowd = input(0);
+  readonly settings = input.required<Settings>();
+  readonly changed = output<Settings>();
   readonly resumed = output<void>();
   readonly crowded = output<void>();
+  protected readonly gyro = hasGyro();
+  protected readonly haptics = hasHaptics();
+  protected readonly speeds = {
+    off: "non",
+    soft: "doux",
+    normal: "normal",
+    fast: "vif",
+  };
   private readonly first =
     viewChild.required<ElementRef<HTMLButtonElement>>("first");
 
   constructor() {
     afterNextRender(() => this.first().nativeElement.focus());
+  }
+
+  protected async turnGyro() {
+    const gyro = nextGyro(this.settings().gyro);
+    if (gyro === "off" || (await allowGyro())) {
+      this.changed.emit({ ...this.settings(), gyro });
+    }
+  }
+
+  protected turnHaptics() {
+    const haptics = !this.settings().haptics;
+    this.changed.emit({ ...this.settings(), haptics });
   }
 }

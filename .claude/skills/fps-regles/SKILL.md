@@ -35,6 +35,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 
 - Le jeu lit des actions (`move`, `look`, `fire`, `reload`, `jump`, `switchWeapon`, `pause`), jamais un périphérique. `switchWeapon` arrive avec la deuxième arme.
 - Toute nouvelle action marche au clavier/souris (`event.code`), au tactile et à la manette, menus compris.
+- Gyroscope et vibrations : `FeelPlugin.java` dans l'app Android, avec un secours web (`input/motion-sensors.ts`, `haptics/haptics.ts`). Le gyroscope ajoute au regard sans jamais changer de périphérique. Un motif de vibration remplace le précédent : un seul par événement.
 - Zones sûres de l'écran respectées (`--safe-x`, `--safe-y`), cibles tactiles d'au moins 48 px.
 
 ## Art

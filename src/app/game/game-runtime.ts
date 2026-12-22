@@ -1,5 +1,7 @@
 import { Controls } from "../input/controls";
 import { GamepadSource } from "../input/gamepad";
+import { GyroSource } from "../input/gyro";
+import { createMotionSensor } from "../input/motion-sensors";
 import { KeyboardMouseSource } from "../input/keyboard-mouse";
 import { StickView, TouchSource } from "../input/touch";
 import { CharacterView } from "../render/character-view";
@@ -14,6 +16,7 @@ import { aimSlowdown } from "../sim/aim";
 import { FrameMeter, FrameStats } from "./frame-stats";
 import { HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
+import { GYRO_GAIN, Settings } from "./settings";
 import { Shooting } from "./shooting";
 
 export interface RuntimeOptions {
@@ -21,6 +24,7 @@ export interface RuntimeOptions {
   /** Reçoit les doigts et la souris : le canvas et les boutons tactiles */
   surface: HTMLElement;
   forceWebGL: boolean;
+  settings: Settings;
   /** Deux fois par seconde */
   onStats: (stats: FrameStats) => void;
   /** Seulement quand une valeur change */
@@ -41,6 +45,7 @@ export class GameRuntime {
   private readonly loop = new FixedLoop((step) => this.player.tick(step));
   private readonly resize = new ResizeObserver(() => this.fit());
   private readonly mouse: KeyboardMouseSource;
+  private readonly gyro = new GyroSource(createMotionSensor());
   private readonly controls: Controls;
   private readonly crowd: CharacterView[] = [];
   private last: number | null = null;
@@ -69,9 +74,15 @@ export class GameRuntime {
       this.updateHud();
     });
     this.controls = new Controls(
-      [this.mouse, new TouchSource(surface, onStick), new GamepadSource()],
+      [
+        this.mouse,
+        new TouchSource(surface, onStick),
+        new GamepadSource(),
+        this.gyro,
+      ],
       coarse() ? "touch" : "keyboard",
     );
+    this.apply(options.settings);
     this.controls.enable(true);
     document.addEventListener("visibilitychange", this.onHidden);
 
@@ -105,13 +116,18 @@ export class GameRuntime {
     }
   }
 
+  apply({ gyro, haptics }: Settings): void {
+    this.gyro.setGain(GYRO_GAIN[gyro]);
+    this.shooting.haptics.on = haptics;
+  }
+
   pause(): void {
     if (this.paused) {
       return;
     }
     this.paused = true;
     this.firing = false;
-    this.shooting.sounds.mute(true);
+    this.shooting.pause(true);
     this.controls.enable(false);
     if (this.mouse.locked) {
       document.exitPointerLock();
@@ -124,7 +140,7 @@ export class GameRuntime {
       return;
     }
     this.paused = false;
-    this.shooting.sounds.mute(false);
+    this.shooting.pause(false);
     this.controls.enable(true);
     if (this.controls.device === "keyboard") {
       void this.mouse.lock();

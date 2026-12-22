@@ -14,6 +14,20 @@
   margin: auto;
 }
 
+.settings {
+  display: flex;
+  gap: 10px;
+
+  &:empty {
+    display: none;
+  }
+
+  .button {
+    flex: 1;
+    padding-inline: 8px;
+  }
+}
+
 h1 {
   font-size: 2.4rem;
   line-height: 1;

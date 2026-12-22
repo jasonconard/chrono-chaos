@@ -28,7 +28,7 @@ npm start        # http://localhost:4200/
 | Action | Clavier et souris | Tactile | Manette |
 | --- | --- | --- | --- |
 | Bouger | ZQSD, WASD ou flèches | Joystick, moitié gauche | Stick gauche |
-| Viser | Souris (un clic la capture) | Glisser à droite, même depuis un bouton | Stick droit |
+| Viser | Souris (un clic la capture) | Glisser à droite, même depuis un bouton, ou bouger le téléphone (gyroscope) | Stick droit |
 | Tirer | Clic gauche | Tir | Gâchette droite |
 | Recharger | R | Recharger | X |
 | Sauter | Espace | Saut | A |
@@ -36,6 +36,8 @@ npm start        # http://localhost:4200/
 | Menus | Flèches, Entrée | Toucher | Croix ou stick, A, B |
 
 Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche abat une cible, il en faut deux ailleurs. Changer d'arme viendra avec la deuxième.
+
+Le gyroscope (non, doux, normal, vif) et les vibrations se règlent dans le menu Pause. « Doux » tourne le regard autant que le téléphone, « vif » trois fois plus. L'app Android lit le capteur 200 fois par seconde et dose la force des vibrations ; un navigateur mobile fait les deux plus simplement, et l'iPad ne vibre pas.
 
 ## Essayer sur un téléphone
 
@@ -77,6 +79,7 @@ Le bouton « + 10 cow-boys » du menu Pause charge la scène. Dans le panneau, �
 | `src/app/sim/` | Les règles du jeu, sans Angular ni Three.js. |
 | `src/app/input/` | Clavier, souris, tactile et manette, réunis en actions. |
 | `src/app/render/` | La scène Three.js. |
+| `src/app/haptics/` | Les vibrations, calées sur les sons. |
 | `src/app/audio/` | Les sons, fabriqués sans fichier. |
 | `src/app/game/` | La boucle qui relie tout. |
 | `src/app/pages/`, `hud/`, `shared/` | Les écrans Angular. |
