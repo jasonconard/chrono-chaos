@@ -50,6 +50,10 @@ def gags(rg,mod):
     # --- roulade de cote, en 0,75 s : celle d'anims.py acceleree jusqu'au genou a terre (R : vers sa droite)
     ROLL_=.75; quick=lambda fn:lambda t:keys([(0,RDY),(.08,fn(.08*RK/ROLL_))])(t) if t<.08 else fn(min(t,ROLL_)*RK/ROLL_)
     G['RollR']=(quick(C['Roll']),ROLL_,0,30); G['RollL']=(quick(C['RollL']),ROLL_,0,30)
+    # --- un seul revolver : tenu a deux mains, devant soi. Seul le haut du corps change (game.py)
+    ONER,ONEL=wr(.015,-.47,1.33,(.6,.1,-1),(-.02,-1,0),(0,0,1)),wr(.045,-.45,1.29,(.8,.1,-1),(-.45,-1,.1),(.3,0,1))
+    one=lambda fn:lambda t:fn(t).set(aR=ONER,aL=ONEL)
+    for c in('Aim','RunAim','Crouch','Low','Sneak','Slide'): fn_,d_,l_,f_=G[c]; G[c+'One']=(one(fn_),d_,l_,f_)
     # --- pied droit : cloche-pied, le pied dans les mains, en tournant sur lui-meme
     HOLD_=wr(.03,-.40,.90,(.9,.2,-.3),(-.35,-.55,-.7),(0,-1,.4)); JOLT=A(ST.set(hz=.02,hlean=-6,slean=-14,look=(0,-26,0),fL=(.14,0,0,5,20),fR=(.16,-.22,.30,5,-10)),UPS)
     HP=A(ST.set(hz=-.06,hlean=18,slean=34,look=(0,-14,0),off=(.07,.05),fL=(.06,.0,0,4,0),fR=(.05,-.36,.50,-14,-28)),HOLD_)

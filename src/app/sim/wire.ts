@@ -1,5 +1,6 @@
 import type { Fighter } from "./fighter";
 import { revive } from "./fighter";
+import { take } from "./pickups";
 import type { Mode } from "./stance";
 import { ShotHit, World, WorldEvent, hurt, wound } from "./world";
 import type { Zone } from "./zones";
@@ -168,6 +169,8 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
       const { x, y, z, yaw } = event.who.body;
       return ["respawn", event.who.id, ...[x, y, z, yaw].map(round)];
     }
+    case "pick":
+      return ["pick", event.who.id, event.at];
     case "over":
       return ["over"];
   }
@@ -209,6 +212,14 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
       }
       return null;
     }
+    case "pick": {
+      const pickup = isNumber(b) ? world.pickups[b] : undefined;
+      if (!pickup || !isNumber(b)) {
+        return null;
+      }
+      take(who, pickup);
+      return { type, who, at: b };
+    }
     default:
       return null;
   }
@@ -217,4 +228,4 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
 /** Qui est concerné : ces nouvelles-là n'attendent pas */
 export const concerns = (wire: WireEvent, id: number): boolean =>
   (wire[0] === "hurt" && (wire[1] === id || wire[2] === id)) ||
-  (wire[0] === "respawn" && wire[1] === id);
+  ((wire[0] === "respawn" || wire[0] === "pick") && wire[1] === id);

@@ -23,6 +23,8 @@ export interface Room {
   /** Où réapparaître pendant une partie. Le premier est celui du joueur. */
   readonly spawns: readonly Spot[];
   readonly targets: readonly TargetSpot[];
+  /** Où se ramasse le deuxième revolver */
+  readonly pickups: readonly { x: number; y: number; z: number }[];
 }
 
 const box = (
@@ -53,6 +55,11 @@ export const ROOM: Room = {
     facing(-10.8, 0, 7.5),
     facing(-10.8, 0, -1),
     facing(7, 0, -1.5),
+  ],
+  pickups: [
+    // Au milieu, à découvert, et en haut des caisses pour qui sait sauter
+    { x: 0, y: 0, z: -2 },
+    { x: -8.8, y: 2, z: 3 },
   ],
   targets: [
     // Au fond, sur un rail

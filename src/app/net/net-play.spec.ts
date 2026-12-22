@@ -75,6 +75,28 @@ describe("partie en ligne", () => {
     }
   });
 
+  it("donne la paire de revolvers à celui qui la ramasse, chez tous", () => {
+    const { world, guest, go, log } = setup(MOBILE);
+    go(0.5);
+    const { x, y, z } = guest.world.pickups[0]!;
+    Object.assign(guest.world.me.body, { x, y, z });
+    go(1);
+    for (const w of [world, guest.world]) {
+      expect(w.fighters.map((f) => f.weapon.def.id)).toEqual([
+        ...["revolver", "pair"],
+      ]);
+      expect(w.pickups[0]!.wait).toBeGreaterThan(0);
+    }
+    const count = log.filter(({ event }) => event.type === "pick").length;
+    expect(count).toBe(2);
+    // L'hôte accepte sa cadence, plus rapide
+    const shots = () =>
+      log.filter((l) => l.at === "host" && l.event.type === "shot").length;
+    go(1, {}, { fire: true });
+    go(0.3);
+    expect(shots()).toBeGreaterThanOrEqual(5);
+  });
+
   it("bouge les autres sans à-coup malgré les pertes", () => {
     const { guest, go } = setup(MOBILE);
     go(0.6, { moveX: 1 });

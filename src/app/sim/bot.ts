@@ -3,10 +3,12 @@ import type { Fighter } from "./fighter";
 import { LEVELS, Level } from "./level";
 import type { Nav } from "./nav";
 import { Hideout, pickHideout, shelters } from "./hideouts";
+import type { Pickup } from "./pickups";
 import { eyeHeight, eyeOf } from "./player";
 import { castRay } from "./ray";
 import type { Block } from "./room";
 import { STANCE } from "./stance";
+import { PAIR } from "./weapon";
 import type { PlayerInput } from "./world";
 import type { Rng } from "./rng";
 
@@ -104,6 +106,7 @@ export interface Surroundings {
   readonly nav: Nav;
   readonly hideouts: readonly Hideout[];
   readonly level: Level;
+  readonly pickups: readonly Pickup[];
 }
 
 /** Décide des commandes d'un bot pour ce pas, comme un joueur le ferait */
@@ -147,7 +150,7 @@ export function driveBot(
   } else {
     brain.seen = 0;
     out.reload = bot.weapon.ammo < 4;
-    travel(bot, brain, around.nav, dt, out);
+    travel(bot, brain, around, dt, out);
   }
 }
 
@@ -401,7 +404,9 @@ function aim(
 
   if (brain.react <= 0 && brain.pause <= 0 && Math.abs(left) < 0.08) {
     out.fire = true;
-    brain.pause = between(rng, skill.pause);
+    // (à deux revolvers, il tire plus souvent)
+    const haste = bot.weapon.def === PAIR ? 0.6 : 1;
+    brain.pause = between(rng, skill.pause) * haste;
     brain.aimAt = AIM_AT[Math.floor(rng() * AIM_AT.length)]!;
   }
   return gap;
@@ -467,7 +472,7 @@ function fight(
 function travel(
   bot: Fighter,
   brain: Brain,
-  nav: Nav,
+  { nav, pickups }: Surroundings,
   dt: number,
   out: PlayerInput,
 ): void {
@@ -477,8 +482,13 @@ function travel(
     const chase = brain.enemy !== null && brain.lost < BOT.memory;
     brain.enemy = null;
     const cell = chase ? -1 : nav.anywhere(brain.rng);
-    const x = chase ? brain.lastX : nav.x(cell);
-    const z = chase ? brain.lastZ : nav.z(cell);
+    // (le revolver posé au sol le tente ; celui des caisses est hors de portée)
+    const [bait] = pickups;
+    const tempted =
+      bait?.wait === 0 && bot.weapon.def !== PAIR && brain.rng() < 0.4;
+    const goal = tempted ? bait : { x: nav.x(cell), z: nav.z(cell) };
+    const x = chase ? brain.lastX : goal.x;
+    const z = chase ? brain.lastZ : goal.z;
     nav.path(body.x, body.z, x, z, path);
     brain.at = Math.min(1, path.length);
     brain.markFor = 0;

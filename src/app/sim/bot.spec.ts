@@ -203,7 +203,13 @@ describe("ruses des bots", () => {
       null,
     );
     const enemy = createFighter(0, "", "cowboy", { ...foe, yaw: 0 }, null);
-    const around = { fighters: [bot, enemy], blocks, nav, hideouts } as const;
+    const around = {
+      fighters: [bot, enemy],
+      blocks,
+      nav,
+      hideouts,
+      pickups: [],
+    } as const;
     // (dans le couloir de la porte, il n'y a pas la place)
     Object.assign(bot.body, { x: 0, z: 4.3, yaw: Math.PI });
     const brain = createBrain(createRng(4));

@@ -58,7 +58,7 @@ def rows(c):
     else: R=[rg.solve(fn(t),kit_) for t in ts]
     if c[:3] in('Hit','Die','Rol','Sli'):   # rien ne s'enfonce dans le sol, et un corps couche le touche
         z=[]
-        for t,B in zip(ts,R): pose(B); v=low_z(); lying=c[:3]=='Die' and abs(fn(t)['tum'][0])>60 and fn(t)['tz'][0]<.02 or c=='DieLeg' and t>.6 or c=='Slide'; z.append(-v*ss(.25,.36,t) if c[:3]=='Rol' and v>0 else -v if v<0 or lying else 0)
+        for t,B in zip(ts,R): pose(B); v=low_z(); lying=c[:3]=='Die' and abs(fn(t)['tum'][0])>60 and fn(t)['tz'][0]<.02 or c=='DieLeg' and t>.6 or c[:5]=='Slide'; z.append(-v*ss(.25,.36,t) if c[:3]=='Rol' and v>0 else -v if v<0 or lying else 0)
         q=np.pad(z,1,mode='edge'); q=np.maximum(q[:-2]*.25+q[1:-1]*.5+q[2:]*.25,0)*1.0 if min(z)>=0 else q[1:-1]
         for B,v in zip(R,q): B['root']=Matrix.Translation((0,0,v))@B['root']
     return ts,R
@@ -67,6 +67,7 @@ if "sheet" in A_:
     from tslib import shot,sheet
     for c in A_[2:]:
         ts,R=rows(c); P=[]; n=10
+        for g in guns: g.hide_render=c.endswith('One') and g.parent_bone=='weapon.L'
         for i in range(n):
             j=round(i*(len(ts)-1)/(n-1)); pose(R[j]); bpy.context.view_layer.update(); p=os.path.join(bpy.app.tempdir,f'{c}{i}.png'); shot(p,VUE,(0,.1,.88*k_),40,(210,300)); P.append(p)
         sheet(P,os.path.join(OUT,'renders','g_'+cid+'_'+c+'.png')); print('PLANCHE',cid,c,'tete',np.round(np.array(rig.pose.bones['head'].tail)[1:],2),np.round(np.array(rig.pose.bones['head'].head)[1:],2))
@@ -76,6 +77,7 @@ for c in CL:
     ts,R=rows(c); act=bpy.data.actions.new(c); act.use_fake_user=True; ad.action=act; fps=bpy.context.scene.render.fps; prev={}
     for t,B in zip(ts,R):
         for n,m in B.items():
+            if c.endswith('One') and n in LOW_B: continue   # les jambes viennent de l'autre animation
             b=rig.pose.bones[n]; b.rotation_mode='QUATERNION'; q=rg.L[n].inverted()@m; b.matrix_basis=q
             if n in prev and prev[n].dot(b.rotation_quaternion)<0: b.rotation_quaternion.negate()
             prev[n]=b.rotation_quaternion.copy(); b.keyframe_insert('rotation_quaternion',frame=t*fps)

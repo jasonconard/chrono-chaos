@@ -37,6 +37,7 @@ type Simple =
   | "hurt"
   | "die"
   | "pop"
+  | "pick"
   | "over";
 
 export type SoundName = Simple | `gag-${Zone}` | `fall-${Zone}`;
@@ -223,6 +224,14 @@ export class Sounds {
       ...{ type: "bandpass", q: 2 },
     });
     this.clip(EFFECTS.reload, 0.9, 1.15);
+  }
+
+  /** Une arme de plus : deux déclics et deux notes qui montent */
+  private pick(): void {
+    this.click(0, 1500, 0.6);
+    this.click(0.09, 2100, 0.6);
+    this.tone(784, 780, 0.16, 0.2, 0.05);
+    this.tone(1175, 1170, 0.3, 0.2, 0.15);
   }
 
   private knock(): void {

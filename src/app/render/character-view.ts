@@ -92,10 +92,10 @@ export class CharacterView {
     return new CharacterView(clone(this.root), this.clips);
   }
 
-  /** Une boucle, jambes et buste ensemble ou séparés */
-  play(legs: string, arms = legs, speed = 1): void {
+  /** Une boucle, jambes et buste ensemble ou séparés, chacun à son allure */
+  play(legs: string, arms = legs, speed = 1, armSpeed = speed): void {
     this.legs.play(legs, false, speed, false);
-    this.arms.play(arms, false, arms === legs ? speed : 1, false);
+    this.arms.play(arms, false, armSpeed, false);
   }
 
   /** Une fois, depuis le début ; la dernière pose est tenue */

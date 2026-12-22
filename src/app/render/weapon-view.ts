@@ -13,6 +13,7 @@ import {
   PointLight,
   Vector3,
 } from "three/webgpu";
+import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { disposeTree } from "./dispose";
 import { Carrier, WeaponMotion } from "./weapon-motion";
@@ -25,10 +26,12 @@ const HOLD = { x: 0.128, y: -0.178, z: -0.35 } as const;
  */
 const SHRINK = 0.4;
 const FLASH = 0.045;
+/** De combien l'arme descend pour sortir de l'écran (m) */
+const DIP = 0.42;
 
 export type WeaponClip = "Draw" | "Fire" | "Reload";
 
-/** L'arme et les mains, accrochées à la caméra */
+/** Une arme et sa main, accrochées à la caméra. La gauche est la droite en miroir. */
 export class WeaponView {
   readonly root = new Group();
   private readonly motion = new WeaponMotion();
@@ -42,6 +45,7 @@ export class WeaponView {
   private constructor(
     private readonly model: Group,
     clips: readonly AnimationClip[],
+    private readonly side: 1 | -1,
   ) {
     model.rotation.y = Math.PI;
     model.traverse((object) => {
@@ -50,10 +54,14 @@ export class WeaponView {
         object.frustumCulled = false;
       }
     });
-    this.root.scale.setScalar(SHRINK);
+    this.root.scale.set(SHRINK * side, SHRINK, SHRINK);
     this.muzzle = model.getObjectByName("muzzle") ?? model;
     this.muzzle.add(this.flash);
-    this.root.add(model, this.light);
+    this.root.add(model);
+    // (une seule lumière pour les deux mains)
+    if (side > 0) {
+      this.root.add(this.light);
+    }
     this.light.position.set(0, 0.3, -1.2);
     this.mixer = new AnimationMixer(model);
     for (const clip of clips) {
@@ -65,9 +73,13 @@ export class WeaponView {
     this.play("Draw");
   }
 
-  static async load(url: string): Promise<WeaponView> {
+  static async loadPair(url: string): Promise<[WeaponView, WeaponView]> {
     const { scene, animations } = await new GLTFLoader().loadAsync(url);
-    return new WeaponView(scene, animations);
+    const twin = clone(scene) as Group;
+    return [
+      new WeaponView(scene, animations, 1),
+      new WeaponView(twin, animations, -1),
+    ];
   }
 
   /** Chaque mouvement part de la pose de repos et y revient */
@@ -84,14 +96,19 @@ export class WeaponView {
     this.flash.scale.setScalar(0.85 + Math.random() * 0.4);
   }
 
-  update(dt: number, by: Carrier): void {
+  /** `dip` : de 0, arme levée, à 1, hors de l'écran */
+  update(dt: number, by: Carrier, dip: number): void {
     this.mixer.update(dt);
     const { motion, root } = this;
     motion.update(dt, by);
     root.position
-      .set(HOLD.x + motion.x, HOLD.y + motion.y, HOLD.z + motion.z)
+      .set(
+        HOLD.x * this.side + motion.x,
+        HOLD.y + motion.y - dip * DIP,
+        HOLD.z + motion.z,
+      )
       .multiplyScalar(SHRINK);
-    root.rotation.x = motion.pitch;
+    root.rotation.x = motion.pitch - dip * 0.6;
     this.lit -= dt;
     this.flash.visible = this.lit > 0;
     this.light.intensity = this.lit > 0 ? 14 : 0;

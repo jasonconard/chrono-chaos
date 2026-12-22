@@ -11,6 +11,7 @@ import {
 import type { Level } from "./level";
 import { Nav } from "./nav";
 import { MOVE, MoveInput, Player, eyeOf, stepPlayer } from "./player";
+import { Pickup, reaches, take } from "./pickups";
 import { Hit, castRay } from "./ray";
 import { Rng, createRng } from "./rng";
 import type { Room, Spot } from "./room";
@@ -40,6 +41,7 @@ export interface World {
   readonly me: Fighter;
   /** Vides pendant une partie */
   readonly targets: readonly Target[];
+  readonly pickups: readonly Pickup[];
   /** Cibles abattues */
   downs: number;
   /** Nulle à l'entraînement */
@@ -74,6 +76,8 @@ export type WorldEvent =
       dead: boolean;
     }
   | { type: "respawn"; who: Fighter }
+  /** `at` : lequel des revolvers à ramasser */
+  | { type: "pick"; who: Fighter; at: number }
   | { type: "over" };
 
 type Emit = (event: WorldEvent) => void;
@@ -116,6 +120,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   const nav = new Nav(room.blocks);
   return {
     ...{ room, me, rng, fighters, mirror, downs: 0 },
+    pickups: room.pickups.map((spot) => ({ ...spot, wait: 0 })),
     targets: versus ? [] : room.targets.map(createTarget),
     match: versus ? { goal: RULES.goal, left: RULES.time, over: false } : null,
     nav,
@@ -134,6 +139,7 @@ export function restart(world: World): void {
       resetBrain(fighter.brain);
     }
   });
+  world.pickups.forEach((pickup) => (pickup.wait = 0));
   if (match) {
     match.left = RULES.time;
     match.over = false;
@@ -175,6 +181,7 @@ export function stepWorld(
     }
   }
   keepApart(fighters, targets);
+  collect(world, dt, emit);
   if (match) {
     match.left = Math.max(0, match.left - dt);
     const end = match.left === 0 || fighters.some((f) => f.kills >= match.goal);
@@ -183,6 +190,19 @@ export function stepWorld(
       emit({ type: "over" });
     }
   }
+}
+
+function collect(world: World, dt: number, emit: Emit): void {
+  world.pickups.forEach((pickup, at) => {
+    pickup.wait = Math.max(0, pickup.wait - dt);
+    const who = world.mirror
+      ? undefined
+      : world.fighters.find((fighter) => reaches(fighter, pickup));
+    if (who) {
+      take(who, pickup);
+      emit({ type: "pick", who, at });
+    }
+  });
 }
 
 function act(
@@ -201,9 +221,9 @@ function act(
     order.yaw = body.yaw;
     order.pitch = body.pitch;
     if (free && brain) {
-      const { fighters, nav, hideouts, room, level } = world;
+      const { fighters, nav, hideouts, room, level, pickups } = world;
       const { blocks } = room;
-      const around = { fighters, nav, hideouts, level, blocks };
+      const around = { fighters, nav, hideouts, level, blocks, pickups };
       driveBot(fighter, brain, around, dt, order);
     } else if (gag) {
       recoil(order, gag, body.yaw);

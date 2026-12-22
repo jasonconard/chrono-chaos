@@ -2,10 +2,11 @@ import { Vector3 } from "three/webgpu";
 import { SoundName, Sounds } from "../audio/sounds";
 import { Haptics } from "../haptics/haptics";
 import { Effects } from "../render/effects";
+import { HandsView } from "../render/hands-view";
+import { PickupsView } from "../render/pickups-view";
 import type { Stage } from "../render/stage";
 import { TargetsView } from "../render/targets-view";
 import type { Carrier } from "../render/weapon-motion";
-import { WeaponView } from "../render/weapon-view";
 import type { Fighter } from "../sim/fighter";
 import type { Mode } from "../sim/stance";
 import type { World, WorldEvent } from "../sim/world";
@@ -35,21 +36,23 @@ export class Shooting {
   private constructor(
     private readonly stage: Stage,
     private readonly world: World,
-    private readonly weapon: WeaponView,
+    private readonly hands: HandsView,
+    private readonly pickups: PickupsView,
     private readonly targets: TargetsView,
     readonly troupe: Troupe,
   ) {
-    stage.camera.add(weapon.root);
-    stage.scene.add(this.effects.root, targets.root);
+    stage.camera.add(hands.root);
+    stage.scene.add(this.effects.root, targets.root, pickups.root);
   }
 
   static async load(stage: Stage, world: World): Promise<Shooting> {
-    const [weapon, targets, troupe] = await Promise.all([
-      WeaponView.load("assets/weapons/revolver.glb"),
+    const [hands, pickups, targets, troupe] = await Promise.all([
+      HandsView.load("assets/weapons/revolver.glb"),
+      PickupsView.load("assets/props/pistol.glb", world.pickups),
       TargetsView.load("assets/props/target.glb", world.targets),
       Troupe.load(stage, world),
     ]);
-    return new Shooting(stage, world, weapon, targets, troupe);
+    return new Shooting(stage, world, hands, pickups, targets, troupe);
   }
 
   /** Appelé pendant un pas de simulation */
@@ -63,6 +66,8 @@ export class Shooting {
         return this.reload(event.by);
       case "respawn":
         return this.respawn(event.who);
+      case "pick":
+        return this.pick(event.who);
       case "over":
         return this.sounds.play("over");
     }
@@ -70,8 +75,10 @@ export class Shooting {
 
   /** `ahead` : temps écoulé depuis le dernier pas de simulation (s) */
   update(dt: number, ahead: number, alpha: number, by: Carrier): void {
-    this.weapon.root.visible = this.world.me.alive;
-    this.weapon.update(dt, by);
+    const { me } = this.world;
+    this.hands.root.visible = me.alive;
+    this.hands.update(dt, by, me.weapon);
+    this.pickups.update(dt);
     this.targets.update(ahead);
     this.troupe.update(dt, alpha);
     if (this.eject > 0 && (this.eject -= dt) <= 0) {
@@ -79,7 +86,7 @@ export class Shooting {
       this.effects.casings(this.spot);
     }
     this.effects.update(dt);
-    const { mode } = this.world.me.body.stance;
+    const { mode } = me.body.stance;
     if (mode !== this.stance) {
       this.stance = mode;
       if (mode === "slide" || mode === "cover") {
@@ -113,7 +120,7 @@ export class Shooting {
     this.mark = this.hurt = this.notice = null;
     this.troupe.views.forEach((view) => view.clean());
     this.eject = 0;
-    this.weapon.play("Draw");
+    this.hands.play("Draw", this.world.me.weapon);
   }
 
   pause(on: boolean): void {
@@ -126,7 +133,8 @@ export class Shooting {
   dispose(): void {
     this.haptics.stop();
     this.sounds.dispose();
-    this.weapon.dispose();
+    this.hands.dispose();
+    this.pickups.dispose();
     this.targets.dispose();
     this.troupe.dispose();
   }
@@ -136,9 +144,9 @@ export class Shooting {
     const mine = by === me;
     const view = this.troupe.of(by);
     if (mine) {
-      this.weapon.fire();
+      this.hands.fire(me.weapon);
       this.sounds.play("shot");
-      this.weapon.muzzleAt(this.spot);
+      this.hands.muzzleAt(this.spot);
     } else if (view) {
       view.fire();
       this.from(by, "shot", 0.8);
@@ -203,7 +211,7 @@ export class Shooting {
 
   private reload(by: Fighter): void {
     if (by === this.world.me) {
-      this.weapon.play("Reload");
+      this.hands.play("Reload", by.weapon);
       this.sounds.play("reload");
       this.haptics.play("reload");
       this.eject = EJECT;
@@ -212,10 +220,22 @@ export class Shooting {
     }
   }
 
+  private pick(who: Fighter): void {
+    if (who === this.world.me) {
+      this.hands.pick();
+      this.sounds.play("pick");
+      this.haptics.play("pick");
+      this.eject = 0;
+      this.say("Deux revolvers !");
+    } else {
+      this.from(who, "pick", 0.7);
+    }
+  }
+
   private respawn(who: Fighter): void {
     const { x, y, z } = who.body;
     if (who === this.world.me) {
-      this.weapon.play("Draw");
+      this.hands.play("Draw", who.weapon);
       this.eject = 0;
     } else {
       this.troupe.of(who)?.clean();

@@ -13,6 +13,7 @@ const range: Room = {
   spawn: { x: 0, y: 0, z: 0, yaw: 0 },
   spawns: [],
   targets: [{ x: 0, y: 0, z: -6, yaw: 0 }],
+  pickups: [],
 };
 const setup = (room: Room) => {
   const world = createWorld(room);

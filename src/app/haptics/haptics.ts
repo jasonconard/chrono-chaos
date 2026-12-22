@@ -38,6 +38,11 @@ export const PATTERNS = {
     [26, 1],
   ],
   land: [[22, 0.45]],
+  pick: [
+    [16, 0.6],
+    [70, 0],
+    [24, 1],
+  ],
   /** Touché : un coup sourd, plus long que ceux de l'arme */
   hurt: [
     [45, 0.8],

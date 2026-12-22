@@ -2,6 +2,7 @@ import { Object3D, Quaternion, Vector3 } from "three/webgpu";
 import { FIGHT, Fighter, Gag } from "../sim/fighter";
 import type { Hit } from "../sim/ray";
 import type { Stance } from "../sim/stance";
+import { PAIR } from "../sim/weapon";
 import type { Zone } from "../sim/zones";
 import { CharacterView } from "./character-view";
 import { Stains } from "./stains";
@@ -49,6 +50,13 @@ export function legsClip(
   return moving ? "RunAim" : "Aim";
 }
 
+/** Les animations où il vise : avec un seul revolver, il le tient à deux mains */
+const AIMING = new Set(["Aim", "RunAim", "Crouch", "Low", "Sneak", "Slide"]);
+
+/** L'animation du buste */
+export const armsClip = (legs: string, hidden: boolean, pair: boolean) =>
+  hidden ? "Duck" : !pair && AIMING.has(legs) ? `${legs}One` : legs;
+
 /** Un adversaire à l'écran : suit la simulation et choisit ses animations */
 export class FighterView {
   readonly root: Object3D;
@@ -63,6 +71,8 @@ export class FighterView {
   private rolling = false;
   private dead = false;
   private left = false;
+  /** Le revolver de la main gauche : seulement avec la paire */
+  private readonly second: Object3D | null;
   private readonly bones: Record<"spine" | "chest" | "head", Object3D>;
   private readonly rest = {
     spine: new Quaternion(),
@@ -86,6 +96,8 @@ export class FighterView {
     this.bones = {
       ...{ spine: bone("spine"), chest: bone("chest"), head: bone("head") },
     };
+    // (GLTFLoader retire le point de « weapon.L »)
+    this.second = body.root.getObjectByName("weaponL")?.children[0] ?? null;
     this.keepPose();
     this.remember();
   }
@@ -114,7 +126,11 @@ export class FighterView {
 
   fire(): void {
     this.kick = 1;
-    this.left = !this.left;
+    this.left = this.pair && !this.left;
+  }
+
+  private get pair(): boolean {
+    return this.fighter.weapon.def === PAIR;
   }
 
   /** `alpha` : fraction du pas en cours ; `winner` : la partie est finie */
@@ -146,6 +162,9 @@ export class FighterView {
         this.turn.setFromAxisAngle(SIDE, lean),
       );
     }
+    if (this.second) {
+      this.second.visible = this.pair;
+    }
     // Clignote pendant sa protection
     const blink = fighter.safe > 0 && Math.floor(fighter.safe * 14) % 2 === 0;
     root.visible = !blink && (fighter.alive || fighter.since < VANISH);
@@ -158,7 +177,7 @@ export class FighterView {
   /** Bout du revolver qui vient de tirer */
   muzzleAt(out: Vector3): Vector3 {
     const { yaw, pitch, stance } = this.fighter.body;
-    const side = this.left ? -0.12 : 0.12;
+    const side = !this.pair ? 0 : this.left ? -0.12 : 0.12;
     const ahead = 0.95;
     const { x, y, z } = this.root.position;
     return out.set(
@@ -232,8 +251,8 @@ export class FighterView {
       const fast = RELOAD / weapon.def.reload;
       body.gesture("Reload", legs, fast, pace);
     } else {
-      const arms = hidden ? "Duck" : legs;
-      body.play(legs, arms, pace);
+      const arms = armsClip(legs, hidden, this.pair);
+      body.play(legs, arms, pace, arms === "Duck" ? 1 : pace);
     }
     return !hidden;
   }

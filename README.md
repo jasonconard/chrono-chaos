@@ -50,7 +50,9 @@ npm start        # http://localhost:4200/
 
 Les bots se couvrent aussi, surtout blessés ou à court de balles, et font parfois une roulade de côté quand on les vise. Ils rusent plus ou moins selon la difficulté (`cunning` dans `src/app/sim/level.ts`). Leurs abris sont trouvés tout seuls à partir des blocs de l'arène.
 
-Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche abat une cible, il en faut deux ailleurs. Changer d'arme viendra avec la deuxième.
+Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche abat une cible, il en faut deux ailleurs.
+
+On commence avec un seul revolver. Un deuxième se ramasse au milieu de la salle et en haut des caisses (il revient au bout de 20 s) : les deux tirent tour à tour, presque deux fois plus vite, 12 balles en tout. La paire se perd en mourant. Changer d'arme viendra avec un autre type d'arme.
 
 ## Les deux modes
 
@@ -125,6 +127,8 @@ Le bouton « + 10 cow-boys » du menu Pause charge la scène. Dans le panneau, �
 ```bash
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/viewmodels/revolver.py
 cp design/viewmodels/revolver.glb src/assets/weapons/
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/props/pistol.py   # celui à ramasser
+cp design/props/pistol.glb src/assets/props/
 ```
 
 Les personnages du jeu (`cowboy`, `rosa`, `rascasse`) se refont avec `design/roster/game.py` ; leurs réactions sont dans `gags.py`. Avec `sheet` et des noms d'animation, il dessine une planche de contrôle dans `design/roster/renders/` :

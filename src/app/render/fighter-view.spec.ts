@@ -1,5 +1,5 @@
 import { createStance } from "../sim/stance";
-import { gagClip, legsClip } from "./fighter-view";
+import { armsClip, gagClip, legsClip } from "./fighter-view";
 
 describe("gagClip", () => {
   it("distingue le côté pour les bras, les jambes et les pieds", () => {
@@ -39,5 +39,14 @@ describe("legsClip", () => {
     expect(legsClip({ ...stance, hidden: true }, true, false)).toBe("Duck");
     const wall = { ...stance, cover: { ...box, hide: 1.6 } };
     expect(legsClip(wall, true, false)).toBe("Aim");
+  });
+});
+
+describe("armsClip", () => {
+  it("tient un seul revolver à deux mains, la paire bras écartés", () => {
+    expect(armsClip("Sneak", false, false)).toBe("SneakOne");
+    expect(armsClip("Sneak", false, true)).toBe("Sneak");
+    expect(armsClip("Air", false, false)).toBe("Air");
+    expect(armsClip("Aim", true, false)).toBe("Duck");
   });
 });

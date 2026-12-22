@@ -1,6 +1,6 @@
 /** Les chiffres d'une arme. Tout ce qui se règle est ici. */
 export interface WeaponDef {
-  readonly id: "revolver";
+  readonly id: "revolver" | "pair";
   readonly damage: number;
   /** Temps entre deux tirs, et pour recharger (s) */
   readonly interval: number;
@@ -15,6 +15,16 @@ export const REVOLVER: WeaponDef = {
   ...{ id: "revolver", damage: 50, magazine: 6, range: 60 },
   ...{ interval: 0.34, reload: 1.5 },
 };
+
+/** Un revolver dans chaque main, qui tirent tour à tour : deux fois plus de balles */
+export const PAIR: WeaponDef = {
+  ...{ id: "pair", damage: 50, magazine: 12, range: 60 },
+  ...{ interval: 0.18, reload: 2 },
+};
+
+/** La main qui vient de tirer, la droite d'abord */
+export const handOf = ({ def, ammo }: Weapon): "R" | "L" =>
+  def === PAIR && ammo % 2 === 0 ? "L" : "R";
 
 export interface Weapon {
   readonly def: WeaponDef;
