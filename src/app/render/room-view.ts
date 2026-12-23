@@ -1,8 +1,6 @@
 import {
   BoxGeometry,
   BufferGeometry,
-  Color,
-  Float32BufferAttribute,
   Group,
   Mesh,
   MeshLambertMaterial,
@@ -25,7 +23,7 @@ export function buildRoom(all: readonly Block[]): Group {
     }
     const mesh = new Mesh(
       mergeGeometries(parts),
-      new MeshLambertMaterial({ map: pixelTexture(look), vertexColors: true }),
+      new MeshLambertMaterial({ map: pixelTexture(look) }),
     );
     parts.forEach((part) => part.dispose());
     mesh.castShadow = look !== "floor" && look !== "wall" && look !== "sand";
@@ -52,7 +50,7 @@ function slope(
   geometry.computeVertexNormals();
 }
 
-function blockGeometry({ min, max, look, rise, tint }: Block): BufferGeometry {
+function blockGeometry({ min, max, look, rise }: Block): BufferGeometry {
   const [w, h, d] = [0, 1, 2].map((k) => max[k]! - min[k]!) as [
     number,
     number,
@@ -76,10 +74,6 @@ function blockGeometry({ min, max, look, rise, tint }: Block): BufferGeometry {
       );
     }
   }
-  const { r, g, b } = new Color(tint ?? "#ffffff");
-  const { count } = geometry.getAttribute("position");
-  const colors = Array.from({ length: count }, () => [r, g, b]).flat();
-  geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
   geometry.translate(min[0] + w / 2, min[1] + h / 2, min[2] + d / 2);
   return geometry;
 }

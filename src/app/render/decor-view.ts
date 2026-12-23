@@ -37,8 +37,8 @@ const WEST = -23;
 const LENGTH = 54;
 
 /**
- * Tout ce qui habille la ville : un seul maillage (design/town/town.py), les portes du
- * saloon, les virevoltants, le ciel. Rien ici n'arrête une balle : voir sim/town.ts.
+ * Tout ce qui habille la ville : les bâtiments et le décor en quatre quartiers
+ * (design/town/town.py), les portes du saloon, les virevoltants, le ciel. Rien ici n'arrête une balle : voir sim/town.ts.
  */
 export class DecorView {
   readonly root = new Group();
@@ -50,9 +50,9 @@ export class DecorView {
   private readonly weeds: readonly Object3D[];
   private time = 0;
 
-  private constructor(decor: Mesh, leaf: Mesh, weed: Mesh) {
-    decor.receiveShadow = decor.castShadow = leaf.castShadow = true;
-    weed.castShadow = true;
+  private constructor(decor: readonly Mesh[], leaf: Mesh, weed: Mesh) {
+    decor.forEach((mesh) => (mesh.receiveShadow = true));
+    [...decor, leaf, weed].forEach((mesh) => (mesh.castShadow = true));
     this.doors = DOORS.map((at) => {
       const frame = new Group();
       const [left, right] = [leaf.clone(), leaf.clone()];
@@ -66,7 +66,7 @@ export class DecorView {
       return { at, leaves: [left, right], swing: createSwing() };
     });
     this.weeds = WEEDS.map(() => weed.clone());
-    this.root.add(decor, ...this.weeds, sky(), mesas());
+    this.root.add(...decor, ...this.weeds, sky(), mesas());
   }
 
   static async load(url: string): Promise<DecorView> {
@@ -78,15 +78,15 @@ export class DecorView {
       }
       return mesh;
     };
-    const decor = part("decor");
-    const { map } = decor.material as MeshLambertMaterial;
+    const decor = [0, 1, 2, 3].map((quarter) => part(`decor${quarter}`));
+    const { map } = decor[0]!.material as MeshLambertMaterial;
     if (map) {
       map.magFilter = NearestFilter;
     }
-    const material = new MeshLambertMaterial({ map });
-    const parts = [decor, part("batwing"), part("weed")] as const;
-    parts.forEach((mesh) => (mesh.material = material));
-    return new DecorView(...parts);
+    const material = new MeshLambertMaterial({ map, vertexColors: true });
+    const [leaf, weed] = [part("batwing"), part("weed")];
+    [...decor, leaf, weed].forEach((mesh) => (mesh.material = material));
+    return new DecorView(decor, leaf, weed);
   }
 
   update(dt: number, fighters: readonly Fighter[]): void {

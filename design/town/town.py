@@ -1,17 +1,19 @@
 """Decor de la ville de western : tout ce qui n'est pas un bloc de src/app/sim/town.ts, en un seul maillage et une seule texture.
 Coordonnees du jeu (x est, y haut, z sud, en metres). Un modele remplit le bloc « model » qui porte ses collisions.
-python3 atlas.py, puis  Blender -b --factory-startup -P town.py            (town.blend, town.glb)
+node tools/town-blocks.mjs (depuis la racine, si l'arene change) et python3 atlas.py, puis
+                        Blender -b --factory-startup -P town.py            (town.blend, town.glb)
                         Blender -b --factory-startup -P town.py -- vues     (et des vues de controle dans renders/)"""
 import bpy,math,os,sys,random
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 from atlas import CELLS,SIGNS,cell
+import buildings,json
 from mathutils import Matrix,Vector as V
-random.seed(7); pi=math.pi; S=512
+random.seed(7); pi=math.pi; S=1024
 class Part:
     """faces a plat : chaque face a ses sommets. T : transformation en cours"""
-    def __init__(s): s.v=[];s.f=[];s.uv=[];s.T=Matrix()
+    def __init__(s): s.v=[];s.f=[];s.uv=[];s.c=[];s.T=Matrix();s.tint='ffffff'
     def face(s,P,UV):
-        n=len(s.v); s.v+=[s.T@V(p) for p in P]; s.f.append(tuple(range(n,n+len(P)))); s.uv+=UV
+        n=len(s.v); s.v+=[s.T@V(p) for p in P]; s.f.append(tuple(range(n,n+len(P)))); s.uv+=UV; s.c+=[s.tint]*len(P)
     def quad(s,a,b,c,d,mat,stretch=2.0,rot=False):
         """a b c d dans le sens direct vu de dehors ; a-b : largeur, a-d : hauteur. Coupe en carreaux de 2 m"""
         a,b,c,d=map(V,(a,b,c,d)); w=max((b-a).length,(c-d).length); h=max((d-a).length,(c-b).length); nu,nv=max(1,math.ceil(w/stretch-1e-6)),max(1,math.ceil(h/stretch-1e-6)); X,Y=cell(mat)
@@ -123,13 +125,10 @@ g.box((-23.6,.72,-2.4),(-20.8,1.0,4),'rust',T='wood'); g.box((-23.1,.45,-2.2),(-
 for z in(-1.6,-.7,2.3,3.2): wheel(-22.95,.42,z,.34,'x',.1,'iron'); wheel(-21.45,.42,z,.34,'x',.1,'iron')
 [g.box((x-.05,1.0,z),(x+.05,1.7,z+.1),'iron') for x in(-23.5,) for z in(-.6,1,2.6)]; g.bar((-23.5,1.6,-.5),(-23.5,1.6,2.7),.03,'iron'); g.box((-23.4,0,17.2),(-21.0,1.0,17.6),'dark'); g.box((-22.95,.55,17.0),(-21.45,.85,17.2),'red')
 # ---- epicerie
-frame_sign_x('store',-13.0,-8.4,1.25,2.2,-17,1); g.box((-22,3.35,-7.46),(-20.2,3.45,-6.94),'white'); g.box((-18.8,3.35,-7.46),(-17,3.45,-6.94),'white')
 for i,z in enumerate((-9.1,-10.0,-13.6)): barrel(-16.72,0,z,.75,i*20)
 sack(-16.75,0,-10.8,10,.9); sack(-16.75,0,-11.35,60,.8); sack(-16.75,.42,-11.05,30,.7)
 # ---- saloon [-13.6,-1.6] x [-14,-6]
-frame_sign('saloon',-11.6,-3.6,4.35,5.55,-6,1); g.box((-13.8,5.75,-6.45),(-1.4,5.95,-5.85),'gold'); g.box((-13.7,5.6,-6.4),(-1.5,5.75,-5.92),'white')
-for x in(-13.4,-9.5,-5.7,-1.8): post(x,-4.2,.2,3.1,'white'); braces(x,-4.2,3.1,'white')
-g.box((-13.6,2.92,-4.24),(-1.6,3.1,-4.12),'white'); [lantern(x,2.72,-4.2) for x in(-11.4,-3.8)]; [barrel(x,.2,-5.65,.85) for x in(-13.15,-9.3,-2.1)]
+[lantern(x,2.72,-4.2) for x in(-11.4,-3.8)]; [barrel(x,.2,-5.65,.85) for x in(-13.15,-9.3,-2.1)]
 g.box((-11.8,.2,-11.68),(-7,1.24,-11.12),'dark',stretch=4); g.box((-11.9,1.24,-11.78),(-6.9,1.36,-11.0),'wood'); g.bar((-11.8,.45,-10.98),(-7,.45,-10.98),.03,'gold',5); [g.box((x,.3,-11.12),(x+.08,1.2,-11.06),'gold') for x in(-11.7,-10.2,-8.7,-7.2)]
 for i,x in enumerate((-11.2,-10.6,-9.2,-7.7)): g.lathe((x,1.36,-11.4),[(.045,0),(.045,.16),(.018,.21),(.018,.29)],['cactus','rust','glass','gold'][i],6)
 g.box((-12.9,.9,-13.65),(-5.9,1.0,-13.35),'wood'); g.box((-12.9,1.75,-13.65),(-5.9,1.83,-13.4),'wood')
@@ -138,20 +137,11 @@ for i,x in enumerate((-12.9,-9.4)):
 for x,z in((-10.45,-8.35),(-5.85,-9.85),(-3.85,-7.65)): barrel(x,.2,z,1.0,x*30); g.lathe((x,1.06,z),[(.55,0),(.55,.09)],'wood',10); g.lathe((x+.2,1.15,z-.1),[(.05,0),(.05,.18),(.02,.24),(.02,.32)],'rust',6); g.box((x-.25,1.15,z+.05),(x-.1,1.165,z+.27),'white')
 g.box((-2.35,.2,-13.4),(-1.95,1.5,-11.6),'dark'); g.box((-2.75,.75,-13.4),(-2.35,.9,-11.6),'dark'); [g.box((-2.72,.2,z),(-2.62,.75,z+.1),'dark') for z in(-13.35,-11.75)]; g.T=Matrix.Translation((-2.55,.905,-12.5))@Matrix.Rotation(-pi/2,4,'Y'); g.sign((-.85,0,.17),(.85,0,.17),(.85,0,-.17),(-.85,0,-.17),'piano'); g.home(); g.box((-2.42,1.1,-12.8),(-2.36,1.4,-12.2),'canvas')
 # ---- banque [1.8,9.8]
-frame_sign('bank',3.7,7.9,4.45,5.3,-6,1); g.box((1.6,5.4,-6.5),(10,5.6,-5.86),'white')
-for x in(2.15,4.45,7.35,9.45): g.lathe((x,.2,-5.86),[(.2,0),(.2,.18),(.14,.24),(.13,3.6),(.2,3.72),(.2,3.9)],'white',8)
-g.box((2.0,4.1,-6),(9.6,4.3,-5.66),'white'); g.box((2.1,1.3,-10.06),(6.45,1.42,-9.3),'dark')
+g.box((2.1,1.3,-10.06),(6.45,1.42,-9.3),'dark')
 for i in range(15): x=2.3+i*.28; g.bar((x,1.42,-9.7),(x,2.15,-9.7),.014,'gold')
 g.box((2.15,2.13,-9.74),(6.4,2.2,-9.66),'gold'); sack(5.9,.2,-13.2,0,1.1); sack(6.4,.2,-12.8,50); sack(8.9,.2,-13.2,30); g.lathe((6.8,1.75,-12.3),[(.95,-.02),(.95,-.12),(.8,-.16)][::-1],'iron',14,'x'); g.lathe((6.62,1.75,-12.3),[(.3,-.12),(.3,0)],'gold',8,'x'); [g.bar((6.55,1.75,-12.3),(6.55,1.75+.42*math.sin(t),-12.3+.42*math.cos(t)),.025,'gold') for t in(0,pi/3*2,pi/3*4)]
 g.at(8.4,3.1,-6.0); g.home()
 # ---- eglise [13.2,19.4] x [-14,-5.6], clocher [15,17.6]
-g.gable(13.2,19.4,-14,-5.6,5,2.5,'shingle','white'); g.box((14.85,8.2,-7.95),(17.75,8.4,-5.45),'dark')
-for t in range(4):
-    c=V((16.3,0,-6.7)); a=[V((1.55,8.4,1.35)),V((1.55,8.4,-1.35)),V((-1.55,8.4,-1.35)),V((-1.55,8.4,1.35))]; p,q=c+a[t],c+a[(t+1)%4]; top=c+V((0,12.2,0))
-    for i in range(3): f0,f1=i/3,(i+1)/3; g.quad(p.lerp(top,f0),q.lerp(top,f0),q.lerp(top,min(f1,.995)),p.lerp(top,min(f1,.995)),'shingle')
-g.box((16.24,12.1,-6.76),(16.36,13.2,-6.64),'gold'); g.box((15.95,12.7,-6.76),(16.65,12.82,-6.64),'gold')
-for f,s_ in((-5.6,1),(-7.8,-1)): g.box((15.7,6.3,min(f,f+s_*.04)),(16.9,7.8,max(f,f+s_*.04)),'black'); [g.box((15.65,y,min(f,f+s_*.09)),(16.95,y+.07,max(f,f+s_*.09)),'white') for y in(6.25,6.65,7.05,7.45,7.8)]
-g.sign((15.85,5.15,-5.56),(16.75,5.15,-5.56),(16.75,6.05,-5.56),(15.85,6.05,-5.56),'clock')
 for z in(-10,-8):
     for a,b in((13.55,15.2),(17.4,19.05)): g.box((a,.55,z),(b,.65,z+.4),'wood'); g.box((a,.6,z+.32),(b,1.1,z+.4),'wood'); [g.box((x,.2,z+.02),(x+.07,1.12,z+.42),'dark') for x in(a,b-.07)]
 g.box((16.2,2.0,-13.63),(16.4,3.9,-13.55),'dark'); g.box((15.7,3.1,-13.63),(16.9,3.3,-13.55),'dark'); [g.lathe((x,.2,-13.4),[(.12,0),(.05,.1),(.04,1.1),(.1,1.2)],'gold',6) for x in(14.6,18.0)]; [g.lathe((x,1.4,-13.4),[(.04,0),(.04,.22),(.0,.3,'fire')],'white',5) for x in(14.6,18.0)]
@@ -169,39 +159,30 @@ g.gable(21.4,24,-18,-16,2.8,.8,'stone','stone','z',.12,.12); g.box((22.2,0,-16.0
 for i in range(9): x=22.05+i*.24; g.box((x-.05,0,-4.84),(x+.05,.95,-4.78),'white'); 
 g.box((22,.3,-4.78),(24,.4,-4.72),'white'); g.box((22,.68,-4.78),(24,.78,-4.72),'white')
 # ---- barbier [25,32] x [-13,-6]
-frame_sign('barber',25.6,31.4,3.72,4.65,-6,1); g.box((24.85,4.8,-6.45),(32,4.95,-5.86),'white')
 for x in(27.55,30.65): g.lathe((x,1.2,-5.8),[(.1,0),(.13,.08)],'gold',8); g.lathe((x,1.28,-5.8),[(.1,0),(.1,1.0)],'stripe',8); g.lathe((x,2.28,-5.8),[(.13,0),(.1,.08),(.06,.2)],'gold',8)
 g.lathe((28.9,.2,-9.5),[(.36,0),(.3,.08),(.09,.12),(.09,.5)],'iron',8); g.box((28.6,.68,-9.8),(29.2,.84,-9.2),'leather'); g.box((28.6,.84,-9.88),(29.2,1.75,-9.74),'leather'); [g.box((x,.84,-9.8),(x+.1,1.08,-9.25),'gold') for x in(28.5,29.2)]; g.box((28.65,.35,-9.05),(29.15,.42,-8.75),'iron')
 g.box((31.6,1.0,-10.6),(32,1.08,-8.4),'wood'); g.box((31.93,1.3,-10.2),(31.98,2.4,-8.8),'gold'); g.box((31.9,1.38,-10.1),(31.95,2.32,-8.9),'glass'); [g.lathe((31.75,1.08,z),[(.05,0),(.05,.14),(.02,.2)],m,6) for z,m in((-10.2,'blue'),(-9.9,'red'),(-8.8,'cactus'))]
 # ---- sherif [-7.4,.6] x [6.6,13.6] : la facade regarde le nord
-frame_sign('sheriff',-5.7,-1.1,3.88,4.85,6.6,-1); g.box((-7.6,5.0,6.46),(.8,5.15,7.05),'white')
-for i,(n,x,y) in enumerate((('want1',-4.62,1.25),('want2',-1.62,1.3),('want3',-1.62,2.35))): g.sign((x+.55,y,6.585),(x,y,6.585),(x,y+.74,6.585),(x+.55,y+.74,6.585),n)
-g.box((-1.66,1.12,8.92),(-.54,1.22,10.88),'dark'); g.box((-1.3,1.22,9.5),(-.95,1.235,9.95),'white'); g.lathe((-.85,1.22,10.4),[(.1,0),(.02,.05),(.02,.3)],'gold',6); g.lathe((-.85,1.5,10.4),[(.13,0),(.05,.16)],'cactus',6)
-for i in range(8): y=2.0; x=-6.9+i*.38; g.bar((x,2.4,13.2),(x,3.2,13.2),.02,'iron')
+for i,(n,x,y) in enumerate((('want1',-4.62,1.25),('want2',-1.62,1.3),('want3',-1.62,2.35))): g.sign((x+.55,y,6.57),(x,y,6.57),(x,y+.74,6.57),(x+.55,y+.74,6.57),n)
+g.box((-1.66,1.12,8.92),(-.54,1.22,10.88),'dark'); [g.box((-1.6,.2,a),(-.6,1.12,a+.55),'wood') for a in(9.0,10.25)]; g.box((-1.52,.45,9.55),(-1.46,1.12,10.25),'wood'); [g.box((-.6,y,a+.2),(-.57,y+.05,a+.35),'gold') for a in(9.0,10.25) for y in(.45,.8)]; g.box((-1.3,1.22,9.5),(-.95,1.235,9.95),'white'); g.lathe((-.85,1.22,10.4),[(.1,0),(.02,.05),(.02,.3)],'gold',6); g.lathe((-.85,1.5,10.4),[(.13,0),(.05,.16)],'cactus',6)
+# soupirail de la cellule, sur le mur du fond
+g.box((-6.65,2.25,13.16),(-5.25,3.05,13.25),'stone'); g.box((-6.5,2.4,13.13),(-5.4,2.9,13.17),'water'); [g.bar((-6.4+i*.18,2.38,13.11),(-6.4+i*.18,2.92,13.11),.018,'iron') for i in range(6)]
 g.box((-7.03,.55,12.5),(-5.0,.65,13.22),'wood'); g.box((-7.03,.65,12.55),(-6.5,.78,13.2),'canvas'); [g.box((x,.2,12.52),(x+.08,.55,12.6),'wood') for x in(-7.0,-5.1)]
 for z in(12.0,12.5): g.bar((.2,.9,z),(.2,2.2,z+.12),.02,'iron'); g.box((.14,.75,z-.06),(.22,1.2,z+.06),'wood')
 barrel(-7.05,.2,6.2,.85); barrel(.2,.2,6.2,.85)
 # ---- grange [-20.6,-10.8] x [7,14.35]
-g.gable(-20.6,-10.8,7,14.35,4.8,3.0,'shingle','red','z',.45)
-for z,s_ in((7,-1),(14.35,1)):
-    f=lambda a,b,y0,y1,m,d=.06:g.box((a,y0,min(z,z+s_*d)),(b,y1,max(z,z+s_*d)),m)
-    f(-16.7,-14.7,5.1,6.7,'dark'); f(-16.8,-14.6,5.0,5.12,'white',.1); f(-16.8,-14.6,6.65,6.78,'white',.1); f(-16.8,-16.66,5.0,6.78,'white',.1); f(-14.74,-14.6,5.0,6.78,'white',.1)
-    for a,b in((-16.7,-14.7),(-14.7,-16.7)): g.bar((a,5.1,z+s_*.09),(b,6.7,z+s_*.09),.05,'white')
 g.bar((-15.7,7.1,6.0),(-15.7,7.1,7.0),.07,'dark'); g.bar((-15.7,7.0,6.2),(-15.7,4.6,6.2),.015,'rope'); g.box((-16.0,4.2,5.9),(-15.4,4.65,6.5),'straw')
 for a,s_ in((-17.45,-1),(-13.75,1)):   # portes ouvertes, plaquees au mur
     x0,x1=sorted((a,a+s_*1.75)); g.box((x0,.08,6.84),(x1,3.1,6.96),'red',rot=True); [g.box((x0,y,6.8),(x1,y+.14,6.84),'white') for y in(.1,2.94)]; [g.box((x,.1,6.8),(x+.14,3.08,6.84),'white') for x in(x0,x1-.14)]; g.bar((x0+.1,.2,6.8),(x1-.1,2.96,6.8),.05,'white')
 [g.bar((x,.1,13.9),(x+.25,1.9,13.97),.022,'wood') for x in(-15.2,-14.7)]; g.lathe((-10.72,1.9,12.6),[(.3,0),(.3,.06)],'iron',10,'x'); g.lathe((-10.66,1.9,12.6),[(.2,0),(.2,.02)],'red',10,'x')
 # ---- forge [4.2,11.4] x [7,12.95]
-frame_sign('forge',6.2,9.4,3.32,4.2,7,-1); [post(x,7.12,0,3.2,'dark',.09) for x in(4.4,7.8,11.2)]; [braces(x,7.12,3.2,'dark') for x in(7.8,)]
 g.box((5.3,.45,10.86),(6.7,1.05,10.92),'fire'); g.box((4.9,1.3,10.8),(7.1,1.42,12.6),'stone'); g.box((5.3,1.42,11.4),(6.7,1.52,12.3),'fire'); P=[(5,1.9,10.95),(7,1.9,10.95),(7,1.9,12.6),(5,1.9,12.6)]; Q=[(5.6,3.2,11.5),(6.4,3.2,11.5),(6.4,3.2,12.2),(5.6,3.2,12.2)]
 for i in range(4): j=(i+1)%4; g.quad(P[j],P[i],Q[i],Q[j],'iron')
-g.box((5.6,3.6,11.5),(6.4,5.6,12.3),'stone'); g.box((5.5,5.6,11.4),(6.5,5.75,12.4),'iron'); [g.box((x,1.42,12.35),(x+.12,1.95,12.55),'iron') for x in(5.02,6.86)]
+[g.box((x,1.42,12.35),(x+.12,1.95,12.55),'iron') for x in(5.02,6.86)]
 g.lathe((7.65,0,8.9),[(.3,0),(.26,.5)],'wood',8); g.box((7.42,.5,8.78),(7.88,.62,9.02),'iron'); g.box((7.52,.62,8.8),(7.78,.74,9.0),'iron'); g.box((7.22,.74,8.76),(7.92,.93,9.04),'iron'); g.box((7.92,.8,8.84),(8.12,.92,8.96),'iron'); g.bar((7.5,.97,8.9),(7.9,.97,8.75),.02,'wood'); g.box((7.42,.93,8.86),(7.56,1.02,9.0),'iron')
 for i in range(5): g.lathe((10.98,1.6+.02*i,8.4+i*.5),[(.17,-.03),(.17,.0)],'rust',8,'x')
 barrel(10.7,0,12.2,.95); wheel(10.98,.62,10.9,.6,'x')
 # ---- hotel [14.6,22.8] x [6.6,13.6]
-frame_sign('hotel',15.4,22.0,5.05,6.15,6.6,-1); g.box((14.4,6.4,6.46),(23,6.58,7.05),'white'); [post(x,4.98,.2,3.1,'white') for x in(14.8,17.5,20.3,22.6)]; [braces(x,4.98,3.1,'white') for x in(17.5,20.3)]; g.box((14.6,2.94,4.92),(22.8,3.1,5.04),'white')
-for x in(15.8,18.2,20.6): g.box((x,3.55,6.54),(x+1.0,4.6,6.6),'glass'); g.box((x-.08,3.45,6.5),(x+1.08,3.55,6.6),'white'); g.box((x-.08,4.6,6.5),(x+1.08,4.7,6.6),'white'); [g.box((a,3.5,6.52),(a+.32,4.64,6.58),'purple') for a in(x-.4,x+1.08)]
 g.box((16.5,1.3,9.32),(18.5,1.4,10.08),'dark'); g.lathe((18.0,1.4,9.6),[(.1,0),(.09,.06),(.02,.1)],'gold',8); g.box((16.9,1.4,9.5),(17.4,1.46,9.85),'canvas'); g.sign((14.965,1.7,12.6),(14.965,1.7,11.1),(14.965,2.7,11.1),(14.965,2.7,12.6),'keys')
 g.box((20.0,.3,12.0),(22.35,.6,13.2),'wood'); g.box((20.05,.6,12.05),(22.3,.8,13.15),'purple'); g.box((21.7,.8,12.2),(22.25,.95,13.05),'white'); g.box((22.33,.2,12.0),(22.42,1.5,13.2),'dark'); lantern(18.9,2.6,5.6); [barrel(x,.2,6.2,.8) for x in(15.0,)]
 # ---- chateau d'eau, sur la plateforme [26.2,32] x [9.4,15] ; reservoir [29.4,32] x [12.4,15]
@@ -224,6 +205,7 @@ def rim(x0,z0,x1,z1,nx,nz):
     L=math.hypot(x1-x0,z1-z0); n=int(L/2.6)
     for i in range(n+1): f=i/n; x,z=x0+(x1-x0)*f,z0+(z1-z0)*f; r=1.3+random.random()*.9; rock_(x-nx*(r*.75),5.2+random.random()*.6,z-nz*(r*.75),r,1.4+random.random()*2.0)
 rim(-24,-18,32,-18,0,1); rim(-24,18,32,18,0,-1); rim(-24,-18,-24,18,1,0); rim(32,-18,32,18,-1,0)
+buildings.build(g)
 # ---- pieces mobiles
 door=Part(); W,H=1.16,1.25   # un battant : charniere a l'origine, vers +x
 for y0,y1 in((0,.14),(H*.5-.06,H*.5+.06),(H-.12,H)): door.box((0,y0,-.03),(W,y1,.03),'red')
@@ -236,13 +218,73 @@ for k in range(9):
     for i in range(8): p,q=P[i],P[(i+1)%8]; o=p.cross(q).normalized()*.022; weed.quad(p-o,q-o,q+o,p+o,'straw',4); weed.quad(p+o,q+o,q-o,p-o,'straw',4)
 # ---- maillages, texture, export
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene
-img=bpy.data.images.load(os.path.join(HERE,'atlas.png')); img.pack(); mt=bpy.data.materials.new('town'); mt.use_nodes=True; nt=mt.node_tree; bs=nt.nodes['Principled BSDF']; tx=nt.nodes.new('ShaderNodeTexImage'); tx.image=img; tx.interpolation='Closest'; nt.links.new(tx.outputs[0],bs.inputs['Base Color']); bs.inputs['Roughness'].default_value=1; mt.use_backface_culling=True
+img=bpy.data.images.load(os.path.join(HERE,'atlas.png')); img.pack(); mt=bpy.data.materials.new('town'); mt.use_nodes=True; nt=mt.node_tree; bs=nt.nodes['Principled BSDF']; tx=nt.nodes.new('ShaderNodeTexImage'); tx.image=img; tx.interpolation='Closest'; vc=nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name='Col'; mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs[0].default_value=1; nt.links.new(tx.outputs[0],mx.inputs[6]); nt.links.new(vc.outputs[0],mx.inputs[7]); nt.links.new(mx.outputs[2],bs.inputs['Base Color']); bs.inputs['Roughness'].default_value=1; mt.use_backface_culling=True
+lin=lambda h:[((v+.055)/1.055)**2.4 if v>.04045 else v/12.92 for v in(int(h[i:i+2],16)/255 for i in(0,2,4))]
+def quarters(p):
+    """le decor en quatre quartiers : ceux que la camera ne voit pas ne sont pas dessines"""
+    out=[Part() for _ in range(4)]; ao=shade(p); A=[[] for _ in range(4)]; at=0
+    for f in p.f:
+        P=[p.v[i] for i in f]; n=len(P); m=sum(P,V((0,0,0)))/n; q=(m.x>10.8)+2*(m.z>1); o=out[q]; k=len(o.v)
+        o.v+=P; o.f.append(tuple(range(k,k+n))); o.uv+=p.uv[at:at+n]; o.c+=p.c[at:at+n]; A[q]+=[ao[i] for i in f]; at+=n
+    return [(f'decor{i}',o,a) for i,(o,a) in enumerate(zip(out,A))]
+def pack(path):
+    """normales, uv et couleurs sur 4 octets chacune (KHR_mesh_quantization) : le fichier fond de moitie"""
+    import struct,numpy as np
+    b=open(path,'rb').read(); n=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+n]); B=b[28+n:]; use={}; col=set()
+    for m in j['meshes']:
+        for r in m['primitives']:
+            for k,i in r['attributes'].items(): use[i]=k
+    where={a['bufferView']:i for i,a in enumerate(j['accessors'])}; out=b''
+    for v,view in enumerate(j['bufferViews']):
+        d=B[view.get('byteOffset',0):][:view['byteLength']]; i=where.get(v); k=use.get(i,'')
+        if k=='NORMAL': q=np.frombuffer(d,'<f4').reshape(-1,3); d=np.c_[np.rint(q*127),np.zeros(len(q))].astype('i1').tobytes(); j['accessors'][i].update(componentType=5120,normalized=True); view['byteStride']=4
+        if k=='TEXCOORD_0': d=np.rint(np.clip(np.frombuffer(d,'<f4'),0,1)*65535).astype('<u2').tobytes(); j['accessors'][i].update(componentType=5123,normalized=True)
+        if k=='COLOR_0': d=np.rint(np.frombuffer(d,'<u2')/257).astype('u1').tobytes(); j['accessors'][i].update(componentType=5121,normalized=True)
+        view.update(byteOffset=len(out),byteLength=len(d)); out+=d+b'\0'*(-len(d)%4)
+    for key in('extensionsUsed','extensionsRequired'): j[key]=sorted({*j.get(key,[]),'KHR_mesh_quantization'})
+    j['buffers'][0]['byteLength']=len(out); h=json.dumps(j,separators=(',',':')).encode(); h+=b' '*(-len(h)%4)
+    open(path,'wb').write(struct.pack('<4sIIII',b'glTF',2,28+len(h)+len(out),len(h),0x4E4F534A)+h+struct.pack('<II',len(out),0x004E4942)+out)
+def shade(p):
+    """ombre de contact de chaque sommet : part du ciel cachee a moins de 2,5 m, par le decor et par les blocs dessines (blocks.json)"""
+    import numpy as np
+    from mathutils.bvhtree import BVHTree
+    rv=[tuple(v) for v in p.v]; rf=[list(f) for f in p.f]
+    for b in json.load(open(os.path.join(HERE,'blocks.json'))):
+        if b.get('hidden') or b.get('rise'): continue
+        (x0,y0,z0),(x1,y1,z1)=b['min'],b['max']; n=len(rv); rv+=[(x,y,z) for x in(x0,x1) for y in(y0,y1) for z in(z0,z1)]; rf+=[[n+i for i in q] for q in((0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3))]
+    T=BVHTree.FromPolygons(rv,rf); R=random.Random(3); D=[]
+    for i in range(20): z=math.sqrt((i+.5)/20); t=i*2.39996; q=math.sqrt(1-z*z); D.append((q*math.cos(t),q*math.sin(t),z))
+    out=[1.0]*len(p.v); memo={}
+    for f in p.f:
+        P=[p.v[i] for i in f]; n=V((0,0,0))
+        for a,b in zip(P,P[1:]+P[:1]): n+=a.cross(b)
+        if n.length<1e-12: continue
+        n.normalize(); c=sum(P,V((0,0,0)))/len(P); x=n.orthogonal().normalized(); y=n.cross(x); key_n=tuple(round(v,2) for v in n)
+        for i,a in zip(f,P):
+            k=(round(a.x,2),round(a.y,2),round(a.z,2),key_n)
+            if k not in memo:
+                d=c-a; o=a+d*min(.12,.05/max(d.length,1e-6))+n*.02; hit=0
+                for q in D:
+                    h=T.ray_cast(o,x*q[0]+y*q[1]+n*q[2],2.5)
+                    if h[0] is not None: hit+=1-.6*h[3]/2.5
+                memo[k]=1-.62*(hit/len(D))**.9
+            out[i]=memo[k]
+    return out
 O=[]
-for n,p in(('decor',g),('batwing',door),('weed',weed)):
-    me=bpy.data.meshes.new(n); me.from_pydata([(v.x,-v.z,v.y) for v in p.v],[],p.f); uv=me.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv',[c for q in p.uv for c in q]); me.materials.append(mt); me.validate(); me.update(); o=bpy.data.objects.new(n,me); sc.collection.objects.link(o); O.append(o); print(n,'triangles',sum(len(f)-2 for f in p.f),'sommets',len(p.v))
-bpy.ops.object.select_all(action='SELECT'); f=os.path.join(HERE,'town.glb'); bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',use_selection=True,export_image_format='AUTO',export_animations=False); print('GLB',os.path.getsize(f)//1024,'Ko'); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE,'town.blend'))
+for n,p,ao in(*quarters(g),('batwing',door,None),('weed',weed,None)):
+    me=bpy.data.meshes.new(n); me.from_pydata([(v.x,-v.z,v.y) for v in p.v],[],p.f); uv=me.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv',[c for q in p.uv for c in q])
+    ao=ao or [1.0]*len(p.v); T_={h:lin(h) for h in set(p.c)}; at=me.color_attributes.new('Col','BYTE_COLOR','CORNER'); at.data.foreach_set('color',[v for h,a in zip(p.c,ao) for v in(*(w*a for w in T_[h]),1.0)]); me.color_attributes.active_color=at
+    me.materials.append(mt); me.update(); o=bpy.data.objects.new(n,me); sc.collection.objects.link(o); O.append(o); print(n,'triangles',sum(len(f)-2 for f in p.f),'sommets',len(p.v))
+bpy.ops.object.select_all(action='SELECT'); f=os.path.join(HERE,'town.glb'); bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',use_selection=True,export_image_format='AUTO',export_animations=False,export_vertex_color='ACTIVE'); pack(f); print('GLB',os.path.getsize(f)//1024,'Ko'); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE,'town.blend'))
 if 'vues' in sys.argv:
-    os.makedirs(os.path.join(HERE,'renders'),exist_ok=True); O[1].hide_render=O[2].hide_render=True; w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.9,.75,.6,1); w.node_tree.nodes['Background'].inputs[1].default_value=.7
+    os.makedirs(os.path.join(HERE,'renders'),exist_ok=True); O[-1].hide_render=O[-2].hide_render=True; w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.9,.75,.6,1); w.node_tree.nodes['Background'].inputs[1].default_value=.7
     su=bpy.data.objects.new('s',bpy.data.lights.new('s','SUN')); su.data.energy=3; su.rotation_euler=(.7,-.3,.4); sc.collection.objects.link(su); cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera=cam; cam.data.lens=24; sc.render.engine='BLENDER_EEVEE'; sc.view_settings.view_transform='Standard'; sc.render.resolution_x,sc.render.resolution_y=720,440
-    for i,(e,t) in enumerate((((-4,2.2,5),(1,1.2,-.5)),((-13.5,2.4,4),(-8,1.6,-4)),((6,3,6),(10,2,0)),((20,3.4,-2),(16,3,-8)),((-9.2,1.9,-6.8),(-9.6,1.2,-13)),((27,3.4,6),(30.7,3.6,13.7)),((-19,3,8),(-22.4,.6,0)),((8.4,1.8,4),(7.4,1.2,10)))):
+    fl=bpy.data.materials.new('sol'); fl.use_nodes=True; fl.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.62,.40,.2,1)
+    for b in json.load(open(os.path.join(HERE,'blocks.json'))):
+        if b.get('hidden'): continue
+        (x0,y0,z0),(x1,y1,z1)=b['min'],b['max']; bpy.ops.mesh.primitive_cube_add(size=1,location=((x0+x1)/2,-(z0+z1)/2,(y0+y1)/2)); q=bpy.context.object; q.scale=(x1-x0,z1-z0,y1-y0); q.data.materials.append(fl)
+    V_=[((-7.6,1.7,3.6),(-7.6,4.2,-6)),((5.8,1.7,4),(5.8,4.0,-6)),((11.5,1.7,3.5),(16.3,6.5,-7)),((26,1.7,2.5),(28.6,2.8,-6)),((-13,2.2,-3),(-18,2.4,-10)),((-3.4,1.7,-3.4),(-3.4,3.2,7)),((-13.5,1.7,-3.5),(-15.7,5,8)),((8,1.7,-3),(7.8,3,8)),((16.5,1.7,-4.0),(19.2,5.2,7)),((3,16,3),(3,2,-3)),((-7.6,1.8,-6.8),(-8,1.7,-13)),((5.8,1.8,-6.8),(5.4,2,-13)),((16.3,1.8,-6.3),(16.3,2.2,-14)),((-3,1.8,7.4),(-4,1.8,13)),((18.8,1.8,7.4),(18.8,2,13)),((-14,1.8,7.6),(-17,2.4,13))]
+    W_=[int(a) for a in sys.argv[sys.argv.index('vues')+1:]] or range(len(V_))
+    for i in W_:
+        e,t=V_[i]
         a,b=V((e[0],-e[2],e[1])),V((t[0],-t[2],t[1])); cam.location=a; cam.rotation_euler=(b-a).to_track_quat('-Z','Y').to_euler(); sc.render.filepath=os.path.join(HERE,'renders',f'vue{i}.png'); bpy.ops.render.render(write_still=True)

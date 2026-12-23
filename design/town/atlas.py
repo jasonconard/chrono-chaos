@@ -1,14 +1,18 @@
-"""Planche de textures du decor : 512 x 512, 32 texels par metre. python3 atlas.py ecrit atlas.png
+"""Planche de textures du decor : 1024 x 512 (rangee dans 1024 x 1024), 32 texels par metre. python3 atlas.py ecrit atlas.png
 En haut, des matieres de 64 x 64 (2 m x 2 m) ; en bas, les enseignes et les affiches. town.py lit CELLS et SIGNS."""
-import os,random
+import os,random,math
 HERE=os.path.dirname(os.path.abspath(__file__))
 CELLS='wood dark white red iron gold stone rock canvas cactus glass rope black straw yellow green blue purple shingle leather fire barrel bone water stripe skin sack rust'.split()
 # nom : (x, y, largeur, hauteur) en pixels
 SIGNS=dict(saloon=(0,256,256,40),hotel=(256,256,224,40),barber=(0,300,224,36),bank=(228,300,128,32),sheriff=(360,300,150,32),store=(0,340,150,32),forge=(154,340,100,28),want1=(258,340,30,40),want2=(292,340,30,40),want3=(326,340,30,40),clock=(360,340,40,40),keys=(404,340,60,40),piano=(0,384,64,16),bottles=(70,384,128,36),rip1=(204,384,44,30),rip2=(250,384,44,30),rip3=(296,384,44,30))
-def cell(n): i=CELLS.index(n); return (i%8*64,i//8*64)
+# matieres des batiments, a droite ; les claires (clap, batten, scales, plaster, trim) prennent la teinte donnee aux sommets
+MORE='clap batten scales plaster trim brick adobe field log tin slate copper paperr paperg paperp tile stained lit curtain dirtwood limestone'.split()
+def cell(n):
+    if n in MORE: i=MORE.index(n); return (512+i%8*64,i//8*64)
+    i=CELLS.index(n); return (i%8*64,i//8*64)
 if __name__=='__main__':
     from PIL import Image,ImageDraw,ImageFont
-    random.seed(4); im=Image.new('RGB',(512,512),'#5a3a22'); px=im.load(); R=random.random
+    random.seed(4); im=Image.new('RGB',(1024,1024),'#5a3a22'); px=im.load(); R=random.random
     def h(c): return tuple(int(c[i:i+2],16) for i in(1,3,5))
     def mul(c,k): return tuple(max(0,min(255,int(v*k))) for v in c)
     def paint(n,f):
@@ -29,6 +33,38 @@ if __name__=='__main__':
     paint('straw',lambda x,y:mul(h('#dcb65a'),.72+.4*N(x//3,y))); paint('shingle',lambda x,y:mul(h('#7a4a38'),.55 if y%8==0 or (x+(y//8%2)*6)%12==0 else .82+.3*N((x+(y//8%2)*6)//12,y//8)))
     paint('leather',plain('#7c4224',.25,3)); paint('fire',lambda x,y:mul(h('#ff9a2e') if N(x,y,4)<.55 else h('#ffe07a'),.9+.2*N(x,y))); paint('barrel',lambda x,y:mul(h('#9a6538'),.6 if x%8==0 else .85+.25*N(x//8,y//9)))
     paint('bone',plain('#efe4c8',.12,3)); paint('water',lambda x,y:mul(h('#5f9fb0'),1.35 if N(x//6,y//2)>.86 else .95+.08*N(x,y,4))); paint('stripe',lambda x,y:h('#c9382c') if (x+y)%24<8 else h('#f4efe4') if (x+y)%24<16 else h('#3a62a0')); paint('skin',plain('#d9a27a'))
+    # ---- batiments
+    G=lambda x,y,k=0:noise[int(y+k*7)%64][int(x+k*13)%64]
+    paint('clap',lambda x,y:mul(h('#f0ece4'),.60 if y%8==7 else .74 if y%8==6 else (.93+.07*N(x//5,y//8))*(.84 if N(x,y,2)>.95 else 1)))
+    paint('batten',lambda x,y:mul(h('#ece6dc'),.62 if x%16 in(0,4) else 1.04 if x%16 in(1,2,3) else .86+.10*N(x//16,3)+.06*N(x,y//5)))
+    def scales(x,y):
+        r=y//8; u=(x+(r%2)*4)%8-3.5; v=y%8; edge=u*u/3.2+1>=8-v if v>3 else False
+        return mul(h('#ece6e0'),.62 if edge else .86+.12*G((x+(r%2)*4)//8,r)+.03*v/8)
+    paint('scales',scales); paint('plaster',lambda x,y:mul(h('#ece6da'),(.94+.05*N(x,y,8)+.03*N(x,y))*(.86 if N(x,y,3)>.97 else 1))); paint('trim',lambda x,y:mul(h('#f2eee6'),.95+.05*N(x//8,y//2)))
+    def brick(x,y):
+        r=y//5; u=x+(r%2)*5; j=y%5==4 or u%10==0; return h('#b9a08c') if j and N(x,y,2)<.9 else mul(h('#a34a36'),.74+.36*G(u//10,r)+.06*N(x,y))
+    paint('brick',brick)
+    paint('adobe',lambda x,y:mul(h('#dba36e'),(.88+.10*N(x,y,8)+.07*N(x,y,3)+.03*N(x,y))*(.80 if abs((x*.7+6*math.sin(y/7))%47-20)<.6 and N(x,y,8)>.55 else 1)))
+    # moellons : cellules de Voronoi qui se repetent
+    seeds=[(i*11+R()*8,j*9+R()*6,.74+.36*R(),R()) for i in range(6) for j in range(7)]
+    def field(x,y):
+        q=sorted((((min(abs(x-a),64-abs(x-a)))/1.25)**2+(min(abs(y-b),64-abs(y-b)))**2,k,w) for a,b,k,w in seeds)[:2]; (d,k,w),(e,_,_)=q
+        return h('#6e645c') if e**.5-d**.5<1.1 else mul(h('#b0a69a') if w>.35 else h('#b8977a'),k*(1.06 if e**.5-d**.5>3 else .92)+.05*N(x,y))
+    paint('field',field)
+    def log(x,y):
+        v=y%16; return h('#c9b08c') if v>13 else mul(h('#7a5334'),(.62+.5*math.sin((v+1)/15*math.pi))*(.9+.14*N(x//7,y//2)))
+    paint('log',log); paint('dirtwood',lambda x,y:mul(h('#7d6a58'),.55 if x%9==0 else .84+.22*N(x//9,y//6)+.06*N(x,y)))
+    paint('tin',lambda x,y:mul(h('#a7a29a') if N(x//2,y//3,2)+y/200<.62 else h('#a8623c'),(.72+.36*(.5+.5*math.sin(x/64*2*math.pi*10)))*(.7 if y%32==0 else 1)))
+    paint('slate',lambda x,y:mul(h('#59647a'),.55 if y%8==7 or (x+(y//8%2)*5)%10==0 else .80+.34*G((x+(y//8%2)*5)//10,y//8)))
+    paint('copper',lambda x,y:mul(h('#5fa08c'),(1.18 if x%16==1 else .7 if x%16==0 else .92+.12*N(x,y,4))))
+    def damask(bg,fg):
+        def f(x,y): u=(x+(y//16%2)*8)%16-7.5; v=y%16-7.5; r=abs(u)+abs(v)*.8; return mul(h(fg) if r<3 or 4.6<r<5.6 else h(bg),.94+.08*N(x,y,2))
+        return f
+    paint('paperr',damask('#7a2430','#a8503c')); paint('paperg',lambda x,y:mul(h('#4f6b56') if x%16<8 else h('#5f7f66'),.94+.08*N(x,y,2)-(.12 if x%8==0 else 0))); paint('paperp',damask('#8a739c','#c2a8c8'))
+    paint('tile',lambda x,y:mul(h('#f2f0e8') if (x//8+y//8)%2 else h('#7fb8ac'),.7 if x%8==0 or y%8==0 else .95+.05*N(x,y)))
+    SG=['#c83c34','#3a6fb8','#e8b43a','#4f9a58','#8a4fa8','#e07a34']
+    paint('stained',lambda x,y:h('#2a2226') if (x+y)%12==0 or (x-y)%12==0 or x%32==0 else mul(h(SG[((x+y)//12*3+(x-y+64)//12*5)%6]),.9+.25*N(x,y,3)))
+    paint('lit',lambda x,y:mul(h('#ffd27a'),1.05-.25*(y/64)-.12*N(x,y,6))); paint('curtain',lambda x,y:mul(h('#a83238'),.72+.34*(.5+.5*math.sin(x/64*2*math.pi*8))+.04*N(x,y))); paint('limestone',lambda x,y:mul(h('#d9cdb4'),.72 if y%16==0 or (x+(y//16%2)*16)%32==0 else .94+.07*N(x,y,4)))
     # ---- enseignes : planches, cadre, lettres nettes (sans lissage), ombrees
     d=ImageDraw.Draw(im); d.fontmode='1'; F=lambda s:ImageFont.truetype('/System/Library/Fonts/Supplemental/Rockwell.ttc',s,index=2)
     def board(n,bg,frame):

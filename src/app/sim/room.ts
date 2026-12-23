@@ -15,9 +15,7 @@ export interface Block {
     | "stone"
     | "hay"
     | "rock";
-  /** Couleur par laquelle multiplier la texture */
-  readonly tint?: string;
-  /** Pas dessinée : un modèle du décor est à sa place (design/town/town.py) */
+  /** Pas dessinée : un modèle du décor est à sa place (design/town/) */
   readonly hidden?: true;
   /** Une rampe : le dessus monte de min.y à max.y dans cette direction */
   readonly rise?: "x+" | "x-" | "z+" | "z-";

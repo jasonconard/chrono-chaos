@@ -92,7 +92,7 @@ Un bot réagit selon l'endroit touché, avec un cri à sa voix, et tombe aussi d
 
 ## L'arène
 
-Les parties se jouent dans une ville de western de 56 × 36 m (`src/app/sim/town.ts`), l'entraînement dans la salle aux cibles (`src/app/sim/room.ts`). C'est pour l'instant un plan jouable : des blocs simples et des textures provisoires, à habiller une fois la disposition validée.
+Les parties se jouent dans une ville de western de 56 × 36 m (`src/app/sim/town.ts`), l'entraînement dans la salle aux cibles (`src/app/sim/room.ts`). Le plan et les collisions sont des blocs simples ; neuf bâtiments à l'architecture différente (saloon à balcon, banque à dôme, église à flèche, hôtel à tourelle, grange, prison de moellons, forge en rondins, barbier, épicerie en adobe) les habillent.
 
 ```
  nord   épicerie (arc sur le toit) | saloon (paire) | banque (lance-pierre) | église | cimetière | barbier (paire)
@@ -100,7 +100,7 @@ Les parties se jouent dans une ville de western de 56 × 36 m (`src/app/sim/town
  sud    grange                     | shérif (lance-pierre) | forge          | hôtel              | château d'eau (paire)
 ```
 
-Le décor (enseignes, diligence, comptoir, tonneaux, cactus…) est un seul maillage avec une seule texture, sans collision : `design/town/atlas.py` peint la planche, `design/town/town.py` construit `town.glb` (à copier dans `src/assets/town/`). Un modèle qui arrête les balles remplit un bloc `hidden` de `sim/town.ts`. Les portes du saloon et les virevoltants sont animés dans `render/decor-view.ts`.
+Le décor (enseignes, diligence, comptoir, tonneaux, cactus…) et les bâtiments partagent une seule texture, sans collision, en quatre quartiers pour ne dessiner que ce qui est en vue (environ 61 000 triangles en tout) : `design/town/atlas.py` peint la planche, `design/town/buildings.py` modélise les bâtiments, `design/town/town.py` construit `town.glb` (à copier dans `src/assets/town/`). Les murs de `buildings.py` et de `sim/town.ts` ont les mêmes mesures : changer une porte se fait dans les deux, puis `node tools/town-blocks.mjs` met à jour les blocs lus par Blender. Un modèle qui arrête les balles remplit un bloc `hidden` de `sim/town.ts`. Les portes du saloon et les virevoltants sont animés dans `render/decor-view.ts`.
 
 Une ruelle passe derrière chaque rangée. `sim/town.spec.ts` vérifie que tout est relié, que les départs ne se voient pas et que les bots y jouent vraiment.
 
