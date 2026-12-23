@@ -13,7 +13,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const RATE = 32000;
 const TAU = Math.PI * 2;
 
-let seed = 7;
+let seed = 0;
 /** Toujours la même suite : refaire les sons donne les mêmes */
 const random = () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -126,24 +126,6 @@ const thud = (seconds, frequency, tail = 14) => {
   );
 };
 
-/** Une voix : une corde vocale (dents de scie douces) à travers une bouche */
-function voice(seconds, pitch, level, mouth) {
-  const parts = mouth.map(([, q]) => [filter(), q]);
-  let phase = 0;
-  return make(seconds, (t) => {
-    phase = (phase + pitch(t) / RATE) % 1;
-    const source = (1 - 2 * phase) * 0.7 + hiss() * 0.12;
-    return (
-      level(t) *
-      parts.reduce((sum, [f, q], i) => {
-        const [frequency, , gain] = mouth[i];
-        const at = typeof frequency === "function" ? frequency(t) : frequency;
-        return sum + f(source, at, q).band * gain;
-      }, 0)
-    );
-  });
-}
-
 // ─── En boucle ───────────────────────────────────────────────────────────────
 
 function wind() {
@@ -163,36 +145,6 @@ function wind() {
     }),
     length,
   );
-}
-
-function insects() {
-  const length = 10;
-  const out = blank(length);
-  // Des grillons, chacun sa note, son rythme et sa distance
-  for (let who = 0; who < 5; who++) {
-    const note = between(3900, 5100);
-    const calls = 5 + Math.floor(random() * 5);
-    const far = between(0.25, 1);
-    for (let i = 0; i < calls; i++) {
-      const at = ((i + between(0, 0.25)) * length) / calls;
-      for (let pulse = 0; pulse < 3; pulse++) {
-        const chirp = make(
-          0.035,
-          (t) => Math.sin(TAU * note * t) * swell(t, 0.035, 0.008, 0.02),
-        );
-        add(out, chirp, at + pulse * 0.052, far * 0.5, true);
-      }
-    }
-  }
-  // La cigale, au loin, qui enfle et retombe
-  const f = filter();
-  const cicada = make(length, (t) => {
-    const rise = Math.sin((Math.PI * t) / length) ** 2;
-    const buzz = 0.5 + 0.5 * Math.sin(TAU * 42 * t);
-    return f(hiss(), 5600, 7).band * buzz * rise * 0.35;
-  });
-  add(out, cicada, 3, 1, true);
-  return out;
 }
 
 const NOTES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -306,58 +258,6 @@ function piano() {
   });
 }
 
-/** Des gens qui parlent tous à la fois : aucun mot, seulement des syllabes */
-function crowd() {
-  const length = 12;
-  const out = blank(length);
-  for (let who = 0; who < 11; who++) {
-    const woman = random() < 0.35;
-    const base = woman ? between(170, 230) : between(85, 140);
-    let at = between(0, 2);
-    while (at < length + 1) {
-      const talk = between(0.9, 2.6);
-      const pace = between(3.6, 5.6);
-      const shift = random() * TAU;
-      const vowel = (t, a, b) =>
-        a + b * Math.sin(t * pace * 2.7 + shift) * Math.sin(t * 3.1 + who);
-      const phrase = voice(
-        talk,
-        (t) =>
-          base * (1.12 - (0.2 * t) / talk + 0.09 * Math.sin(t * 5 + shift)),
-        (t) =>
-          swell(t, talk, 0.08, 0.2) *
-          (0.12 + Math.max(0, Math.sin(TAU * pace * t + shift)) ** 0.7),
-        [
-          [(t) => vowel(t, 520, 190), 5, 1],
-          [(t) => vowel(t + 1, 1300, 450), 7, 0.5],
-          [2600, 6, 0.12],
-        ],
-      );
-      add(out, phrase, at % length, between(0.35, 1), true);
-      at += talk + between(0.4, 2.4);
-    }
-  }
-  // Les verres
-  for (let i = 0; i < 6; i++) {
-    const note = between(2300, 3900);
-    const glass = make(
-      0.35,
-      (t) =>
-        (Math.sin(TAU * note * t) + 0.5 * Math.sin(TAU * note * 2.32 * t)) *
-        Math.exp(-17 * t) *
-        Math.min(1, t / 0.001),
-    );
-    add(out, glass, between(0, length), between(0.08, 0.22), true);
-  }
-  return echo(out, {
-    size: 0.043,
-    decay: 0.72,
-    wet: 0.35,
-    dark: 0.35,
-    wrap: true,
-  });
-}
-
 // ─── De temps en temps ───────────────────────────────────────────────────────
 
 function gust() {
@@ -378,15 +278,6 @@ const IRON = [
   [1870, 30, 0.6],
   [2950, 26, 0.35],
 ];
-/** Une enseigne pendue à ses anneaux : un aller, un retour plus faible */
-function sign(pitch) {
-  const out = blank(2.8);
-  const iron = IRON.map(([f, q, gain]) => [f * pitch, q, gain]);
-  add(out, creak(0.95, [38, 150 * pitch], iron), 0.05);
-  add(out, creak(1.15, [30, 115 * pitch], iron), 1.25, 0.65);
-  return echo(out, { size: 0.05, decay: 0.45, wet: 0.12, dark: 0.4 });
-}
-
 /** Les battants du saloon : le ressort grince, puis ils claquent de moins en moins */
 function doors() {
   const out = blank(1.7);
@@ -410,87 +301,6 @@ function wood() {
   add(out, thud(0.25, 120, 24), 1.05, 0.12);
   add(out, creak(0.5, [18, 46], plank, 0.3), 1.2, 0.6);
   return echo(out, { size: 0.028, decay: 0.55, wet: 0.2, dark: 0.35 });
-}
-
-/** Un virevoltant : des brindilles sur le sable, à chaque rebond */
-function weed() {
-  const f = filter();
-  return make(1.6, (t) => {
-    const bounce = Math.max(0, Math.sin(TAU * 1.9 * t)) ** 2;
-    const twig = random() < 0.012 * bounce ? between(-9, 9) : 0;
-    const soft = hiss() * 0.16 * bounce;
-    return f(twig + soft, 2700, 0.9).band * swell(t, 1.6, 0.3, 0.6);
-  });
-}
-
-function horse() {
-  const out = blank(2.9);
-  // Il hennit : la voix monte, tremble et redescend
-  const long = 1.55;
-  const whinny = voice(
-    long,
-    (t) => {
-      const k = t / long;
-      const line = 520 + 620 * smooth(k * 5) - 640 * k ** 1.3;
-      return line * (1 + 0.1 * Math.sin(TAU * (9 + 3 * k) * t) * smooth(k * 3));
-    },
-    (t) =>
-      swell(t, long, 0.06, 0.55) * (0.7 + 0.3 * Math.sin(TAU * 11 * t + 1)),
-    [
-      [980, 2.5, 1],
-      [1900, 4, 0.7],
-      [3300, 4, 0.35],
-    ],
-  );
-  add(out, whinny, 0.02, 0.9);
-  // puis s'ébroue : les lèvres qui battent
-  const lips = filter();
-  const snort = make(0.8, (t) => {
-    const flap = Math.max(0, Math.sin(TAU * (27 - 9 * t) * t)) ** 1.5;
-    return lips(hiss(), 620, 0.9).low * flap * swell(t, 0.8, 0.05, 0.5);
-  });
-  add(out, snort, 1.9, 1.4);
-  return echo(out, { size: 0.045, decay: 0.5, wet: 0.16, dark: 0.35 });
-}
-
-function crow() {
-  const out = blank(1.7);
-  [0, 0.48, 1].forEach((at, i) => {
-    const long = 0.3 + i * 0.03;
-    const caw = voice(
-      long,
-      (t) => (560 - 170 * (t / long)) * (1 + 0.16 * Math.sin(TAU * 74 * t)),
-      (t) =>
-        swell(t, long, 0.025, 0.12) * (0.55 + 0.45 * Math.sin(TAU * 74 * t)),
-      [
-        [1250, 3, 1],
-        [2100, 4, 0.8],
-        [3400, 4, 0.3],
-      ],
-    );
-    add(out, caw, at, 1 - i * 0.18);
-  });
-  return echo(out, { size: 0.11, decay: 0.4, wet: 0.12, dark: 0.3 });
-}
-
-/** Au loin : une plainte qui monte, tient et retombe, et la vallée qui répond */
-function coyote() {
-  const out = blank(4.4);
-  const howl = (long, top) => {
-    let phase = 0;
-    return make(long, (t) => {
-      const k = t / long;
-      const rise = smooth(k * 4.5) - 0.42 * smooth((k - 0.62) / 0.38);
-      const f = (0.52 + 0.48 * rise) * top * (1 + 0.008 * Math.sin(38 * t));
-      phase += (TAU * f) / RATE;
-      const tone = Math.sin(phase) + 0.3 * Math.sin(2 * phase);
-      return (tone + 0.1 * Math.sin(3 * phase)) * swell(t, long, 0.2, 0.7);
-    });
-  };
-  [0, 0.17, 0.33].forEach((at) => add(out, howl(0.13, 780), at, 0.4));
-  add(out, howl(2.3, 880), 0.55, 0.8);
-  add(out, howl(1.5, 1010), 1.5, 0.3);
-  return echo(out, { size: 0.19, decay: 0.62, wet: 0.45, dark: 0.22 });
 }
 
 function bell() {
@@ -556,10 +366,17 @@ function train() {
 
 // ─── Réunion ─────────────────────────────────────────────────────────────────
 
-const LOOPS = { wind, insects, piano, crowd };
-const PASSING = {
-  ...{ gust, sign1: () => sign(1), sign2: () => sign(1.32), doors, wood },
-  ...{ weed, horse, crow, coyote, bell, train },
+const LOOPS = { wind, piano };
+const PASSING = { gust, doors, wood, bell, train };
+/** Le tirage de chaque prise retenue : en changer donne une autre prise */
+const TAKES = {
+  wind: 7,
+  piano: 655026134,
+  gust: 907129269,
+  doors: 826496391,
+  wood: -1709217393,
+  bell: 959791629,
+  train: 959791629,
 };
 /** Marge autour des sons : le mp3 bave un peu, et une boucle doit se refermer (s) */
 const EDGE = 0.1;
@@ -602,6 +419,7 @@ const push = (part) => {
   count += part.length;
 };
 for (const [name, build] of Object.entries({ ...LOOPS, ...PASSING })) {
+  seed = TAKES[name];
   const looped = name in LOOPS;
   const sound = level(build(), looped);
   if (!sound.every(Number.isFinite)) {

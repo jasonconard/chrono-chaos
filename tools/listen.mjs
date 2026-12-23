@@ -23,18 +23,10 @@ const CARDS = [
   ["reload", "Rechargement", ""],
   // L'ambiance de la ville, fabriquée par tools/make-ambience.mjs
   ["air/wind", "Vent", "En boucle"],
-  ["air/insects", "Insectes", "En boucle"],
   ["air/piano", "Piano du saloon", "En boucle"],
-  ["air/crowd", "Brouhaha du saloon", "En boucle"],
   ["air/gust", "Rafale", ""],
-  ["air/sign1", "Enseigne 1", ""],
-  ["air/sign2", "Enseigne 2", ""],
   ["air/doors", "Portes du saloon", ""],
   ["air/wood", "Bois qui craque", ""],
-  ["air/weed", "Virevoltant", ""],
-  ["air/horse", "Cheval", ""],
-  ["air/crow", "Corbeau", ""],
-  ["air/coyote", "Coyote", ""],
   ["air/bell", "Cloche", ""],
   ["air/train", "Train", ""],
 ]

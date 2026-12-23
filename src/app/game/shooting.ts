@@ -37,9 +37,6 @@ const EJECT = 0.42;
 /** Un coup armé au moins autant s'entend comme un coup fort */
 const HEAVY = 0.6;
 
-/** Un virevoltant s'entend de près seulement (m) */
-const NEAR = 5;
-
 type Of<T extends WorldEvent["type"]> = Extract<WorldEvent, { type: T }>;
 
 /** Traduit la simulation en images, en sons et en vibrations */
@@ -52,8 +49,6 @@ export class Shooting {
   private readonly sounds = new Sounds();
   /** Les bruits de la ville ; nul à l'entraînement */
   private air: Ambience | null = null;
-  /** Avant le prochain virevoltant (s) */
-  private rustle = 0;
   private readonly effects = new Effects();
   /** Le projectile du dernier coup, le temps du ralenti */
   private film: FinaleView | null = null;
@@ -189,23 +184,12 @@ export class Shooting {
 
   /** La ville s'entend de là où l'on est */
   private live(dt: number): void {
-    const { air, decor, world } = this;
-    if (!air || !decor) {
+    const { air, world } = this;
+    if (!air) {
       return;
     }
     const { x, y, z, yaw } = world.me.body;
     air.update(dt, { x, y: y + 1.6, z, yaw });
-    this.rustle -= dt;
-    if (this.rustle > 0) {
-      return;
-    }
-    const weed = decor.weeds.find(
-      ({ position: at }) => Math.hypot(at.x - x, at.y - y, at.z - z) < NEAR,
-    );
-    if (weed) {
-      this.rustle = 1.5;
-      air.play({ name: "weed", ...this.heard(weed.position) });
-    }
   }
 
   private flights(alpha: number): void {

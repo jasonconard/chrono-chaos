@@ -50,7 +50,7 @@ export class DecorView {
     readonly swing: ReturnType<typeof createSwing>;
     pushed: boolean;
   }[];
-  readonly weeds: readonly Object3D[];
+  private readonly weeds: readonly Object3D[];
   /** Quelqu'un arrive dans les battants */
   onDoor: ((x: number, z: number) => void) | null = null;
   private time = 0;
