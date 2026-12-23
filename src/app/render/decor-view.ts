@@ -14,6 +14,7 @@ import {
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Fighter } from "../sim/fighter";
 import { createRng } from "../sim/rng";
+import { pixelTexture } from "./pixel-textures";
 import { createSwing, stepSwing } from "./swing";
 
 /** Les entrées du saloon : milieu, demi-largeur, et l'axe du mur */
@@ -38,7 +39,8 @@ const LENGTH = 54;
 
 /**
  * Tout ce qui habille la ville : les bâtiments et le décor en quatre quartiers
- * (design/town/town.py), les portes du saloon, les virevoltants, le ciel. Rien ici n'arrête une balle : voir sim/town.ts.
+ * (design/town/town.py), les portes du saloon, les virevoltants,
+ * et au loin un paysage en basse résolution. Rien ici n'arrête une balle : voir sim/town.ts.
  */
 export class DecorView {
   readonly root = new Group();
@@ -50,7 +52,12 @@ export class DecorView {
   private readonly weeds: readonly Object3D[];
   private time = 0;
 
-  private constructor(decor: readonly Mesh[], leaf: Mesh, weed: Mesh) {
+  private constructor(
+    decor: readonly Mesh[],
+    leaf: Mesh,
+    weed: Mesh,
+    far: Mesh,
+  ) {
     decor.forEach((mesh) => (mesh.receiveShadow = true));
     [...decor, leaf, weed].forEach((mesh) => (mesh.castShadow = true));
     this.doors = DOORS.map((at) => {
@@ -66,7 +73,7 @@ export class DecorView {
       return { at, leaves: [left, right], swing: createSwing() };
     });
     this.weeds = WEEDS.map(() => weed.clone());
-    this.root.add(...decor, ...this.weeds, sky(), mesas());
+    this.root.add(...decor, ...this.weeds, far, desert(), sky(), mesas());
   }
 
   static async load(url: string): Promise<DecorView> {
@@ -84,9 +91,9 @@ export class DecorView {
       map.magFilter = NearestFilter;
     }
     const material = new MeshLambertMaterial({ map, vertexColors: true });
-    const [leaf, weed] = [part("batwing"), part("weed")];
-    [...decor, leaf, weed].forEach((mesh) => (mesh.material = material));
-    return new DecorView(decor, leaf, weed);
+    const [leaf, weed, far] = [part("batwing"), part("weed"), part("far")];
+    [...decor, leaf, weed, far].forEach((mesh) => (mesh.material = material));
+    return new DecorView(decor, leaf, weed, far);
   }
 
   update(dt: number, fighters: readonly Fighter[]): void {
@@ -150,8 +157,55 @@ function sky(): Mesh {
   return new Mesh(
     geometry,
     new MeshBasicMaterial({
-      ...{ vertexColors: true, side: BackSide, depthWrite: false },
+      ...{ vertexColors: true, side: BackSide, depthWrite: false, fog: false },
     }),
+  );
+}
+
+/** Bords de l'arène, la route vers l'est et la voie vers le sud : là, c'est plat */
+const [LEFT, RIGHT, BACK, FRONT] = [-24, 32, -18, 18];
+const flat = (x: number, z: number) =>
+  (x > RIGHT && Math.abs(z) < 9) || (z > FRONT && Math.abs(x + 22) < 7);
+
+/** Le désert autour de la ville : la même matière que la rue, et des dunes au loin */
+function desert(): Mesh {
+  const rng = createRng(5);
+  const steps = [0, 4, 9, 16, 26, 38, 54, 74, 100, 140];
+  const line = (low: number, high: number) => [
+    ...steps.map((s) => low - s).reverse(),
+    ...[0.25, 0.5, 0.75].map((k) => low + (high - low) * k),
+    ...steps.map((s) => high + s),
+  ];
+  const xs = line(LEFT, RIGHT);
+  const zs = line(BACK, FRONT);
+  const inside = (x: number, z: number) =>
+    x >= LEFT && x <= RIGHT && z >= BACK && z <= FRONT;
+  const points = zs.flatMap((z) =>
+    xs.flatMap((x) => {
+      const gap = Math.max(LEFT - x, x - RIGHT, BACK - z, z - FRONT, 0);
+      const bump = rng() * Math.min(3.2, Math.max(0, gap - 8) * 0.06);
+      return [x, flat(x, z) ? 0 : bump, z];
+    }),
+  );
+  const index: number[] = [];
+  for (let j = 0; j + 1 < zs.length; j++) {
+    for (let i = 0; i + 1 < xs.length; i++) {
+      const a = j * xs.length + i;
+      const c = a + xs.length;
+      if (!inside((xs[i]! + xs[i + 1]!) / 2, (zs[j]! + zs[j + 1]!) / 2)) {
+        index.push(a, c, a + 1, a + 1, c, c + 1);
+      }
+    }
+  }
+  const geometry = new BufferGeometry();
+  const uv = points.filter((_, i) => i % 3 !== 1).map((v) => v / 2);
+  geometry.setAttribute("position", new Float32BufferAttribute(points, 3));
+  geometry.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  return new Mesh(
+    geometry,
+    new MeshLambertMaterial({ map: pixelTexture("sand") }),
   );
 }
 
@@ -164,9 +218,9 @@ function mesas(): Mesh {
   const haze = new Color("#f3b987");
   for (let i = 0; i < 26; i++) {
     const turn = (i / 26 + rng() * 0.03) * Math.PI * 2;
-    const far = 78 + rng() * 50;
+    const far = 98 + rng() * 36;
     const wide = 7 + rng() * 11;
-    const high = 13 + rng() * 17 + (far - 78) * 0.12;
+    const high = 13 + rng() * 17 + (far - 98) * 0.12;
     const [cx, cz] = [4 + Math.cos(turn) * far, Math.sin(turn) * far];
     const levels = [
       [1.35, -1],
@@ -181,7 +235,7 @@ function mesas(): Mesh {
     };
     const face = (shade: number, ...corners: number[][]) => {
       tone.set("#b4583a").multiplyScalar(shade);
-      tone.lerp(haze, 0.35 + ((far - 78) / 50) * 0.35);
+      tone.lerp(haze, 0.35 + ((far - 98) / 36) * 0.35);
       for (const corner of corners) {
         points.push(...corner);
         colors.push(tone.r, tone.g, tone.b);
@@ -206,5 +260,8 @@ function mesas(): Mesh {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(points, 3));
   geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
-  return new Mesh(geometry, new MeshBasicMaterial({ vertexColors: true }));
+  return new Mesh(
+    geometry,
+    new MeshBasicMaterial({ vertexColors: true, fog: false }),
+  );
 }

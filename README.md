@@ -92,7 +92,7 @@ Un bot réagit selon l'endroit touché, avec un cri à sa voix, et tombe aussi d
 
 ## L'arène
 
-Les parties se jouent dans une ville de western de 56 × 36 m (`src/app/sim/town.ts`), l'entraînement dans la salle aux cibles (`src/app/sim/room.ts`). Le plan et les collisions sont des blocs simples ; neuf bâtiments à l'architecture différente (saloon à balcon, banque à dôme, église à flèche, hôtel à tourelle, grange, prison de moellons, forge en rondins, barbier, épicerie en adobe) les habillent. On monte à l'étage du saloon et de l'hôtel par un escalier intérieur ou par celui de la ruelle, et on ressort sur le balcon ; les bots aussi.
+Les parties se jouent dans une ville de western de 56 × 36 m (`src/app/sim/town.ts`), l'entraînement dans la salle aux cibles (`src/app/sim/room.ts`). Le plan et les collisions sont des blocs simples ; neuf bâtiments à l'architecture différente (saloon à balcon, banque à dôme, église à flèche, hôtel à tourelle, grange, prison de moellons, forge en rondins, barbier, épicerie en adobe) les habillent. On monte à l'étage du saloon et de l'hôtel par un escalier intérieur ou par celui de la ruelle, et on ressort sur le balcon ; les bots aussi. Une clôture à claire-voie ferme l'arène : elle arrête les joueurs, pas les balles. Au-delà, un désert, la voie ferrée, une ferme, une mine et un village en basse résolution (`design/town/outskirts.py`).
 
 ```
  nord   épicerie (arc sur le toit) | saloon (paire) | banque (lance-pierre) | église | cimetière | barbier (paire)

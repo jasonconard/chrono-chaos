@@ -7,12 +7,16 @@ const box = (
   look: Block["look"],
   min: Point,
   max: Point,
-  more: Pick<Block, "rise" | "hidden"> = {},
+  more: Pick<Block, "rise" | "hidden" | "edge"> = {},
 ): Block => ({ look, min, max, ...more });
 
 /** Porte les collisions d'un modèle du décor (design/town/) : jamais dessiné */
 const model = (look: Block["look"], min: Point, max: Point): Block =>
   box(look, min, max, { hidden: true });
+
+/** Le contour, dessiné par le décor : voir `Block.edge` */
+const edge = (kind: NonNullable<Block["edge"]>, min: Point, max: Point) =>
+  box("sand", min, max, { hidden: true, edge: kind });
 
 /** Ce que montre l'impact d'une balle sur les murs de chaque bâtiment */
 const WALL = {
@@ -84,11 +88,15 @@ const door = (from: number, to: number): Hole => ({ from, to, top: 2.8 });
 
 const ground: Block[] = [
   box("sand", [-24, -0.5, -18], [32, 0, 18]),
-  // La falaise tout autour
-  box("rock", [-25, 0, -19], [33, 6, -18]),
-  box("rock", [-25, 0, 18], [33, 6, 19]),
-  box("rock", [-25, 0, -18], [-24, 6, 18]),
-  box("rock", [32, 0, -18], [33, 6, 18]),
+  // La clôture tout autour, et le désert derrière
+  edge("fence", [-25, 0, -19], [33, 6, -18]),
+  edge("fence", [-25, 0, 18], [33, 6, 19]),
+  edge("fence", [-25, 0, -18], [-24, 6, 18]),
+  edge("fence", [32, 0, -18], [33, 6, 18]),
+  edge("beyond", [-90, -0.5, -84], [98, 0, -18]),
+  edge("beyond", [-90, -0.5, 18], [98, 0, 84]),
+  edge("beyond", [-90, -0.5, -18], [-24, 0, 18]),
+  edge("beyond", [32, -0.5, -18], [98, 0, 18]),
 ];
 
 const street: Block[] = [
@@ -453,7 +461,7 @@ const clutter: Block[] = [
       [12.6, 14.8, 2.2],
       [-18.8, 16.4, 2.1],
       [2.6, -16.6, 2],
-      [29.8, 0.6, 2.6],
+      [29.8, 3.4, 2.6],
     ] as const
   ).map(([x, z, h]) =>
     model("hay", [x - 0.25, 0, z - 0.25], [x + 0.25, h, z + 0.25]),

@@ -123,7 +123,7 @@ for x in(-22.95,-21.45): g.box((x-.05,.02,-5.1),(x+.05,.14,18),'iron',B='iron',s
 for i in range(29): z=-4.8+i*.8; g.box((-23.5,-.02,z),(-20.9,.05,z+.24),'dark','B',stretch=4)
 g.box((-23.6,.72,-2.4),(-20.8,1.0,4),'rust',T='wood'); g.box((-23.1,.45,-2.2),(-21.3,.72,3.8),'black','T')
 for z in(-1.6,-.7,2.3,3.2): wheel(-22.95,.42,z,.34,'x',.1,'iron'); wheel(-21.45,.42,z,.34,'x',.1,'iron')
-[g.box((x-.05,1.0,z),(x+.05,1.7,z+.1),'iron') for x in(-23.5,) for z in(-.6,1,2.6)]; g.bar((-23.5,1.6,-.5),(-23.5,1.6,2.7),.03,'iron'); g.box((-23.4,0,17.2),(-21.0,1.0,17.6),'dark'); g.box((-22.95,.55,17.0),(-21.45,.85,17.2),'red')
+[g.box((x-.05,1.0,z),(x+.05,1.7,z+.1),'iron') for x in(-23.5,) for z in(-.6,1,2.6)]; g.bar((-23.5,1.6,-.5),(-23.5,1.6,2.7),.03,'iron')
 # ---- epicerie
 for i,z in enumerate((-9.1,-10.0,-13.6)): barrel(-16.72,0,z,.75,i*20)
 sack(-16.75,0,-10.8,10,.9); sack(-16.75,0,-11.35,60,.8); sack(-16.75,.42,-11.05,30,.7)
@@ -191,18 +191,15 @@ for x in(26.25,31.95): post(x,9.45,2,2.9,'wood',.05)
 # ---- tonneaux et cactus qui arretent (blocs « model » de town.ts)
 def group(x,z,n=3): [barrel(x+a,0,z+b,.98,a*90) for a,b in((-.36,-.3),(.36,-.3),(0,.34))[:n]]
 for x,z in((-6.2,2.9),(13.2,-2.6),(24.6,7.2),(-11.8,16.6)): group(x,z)
-for x,z,h,t in((-17.6,5.2,2.3,20),(5.2,4.6,2.0,-15),(22.4,-1.0,2.5,80),(12.6,14.8,2.2,40),(-18.8,16.4,2.1,10),(2.6,-16.6,2.0,-50),(29.8,.6,2.6,15)): cactus(x,z,h,t)
+for x,z,h,t in((-17.6,5.2,2.3,20),(5.2,4.6,2.0,-15),(22.4,-1.0,2.5,80),(12.6,14.8,2.2,40),(-18.8,16.4,2.1,10),(2.6,-16.6,2.0,-50),(29.8,3.4,2.6,15)): cactus(x,z,h,t)
 # ---- petites plantes, cailloux et os, sans collision
 def tuft(x,z,k): g.at(x,0,z,random.random()*360,k); [g.quad((math.cos(t)*.05-math.sin(t)*.05,0,-math.sin(t)*.05-math.cos(t)*.05),(math.cos(t)*.05+math.sin(t)*.05,0,-math.sin(t)*.05+math.cos(t)*.05),(math.cos(t)*.28+math.sin(t)*.01,.3,-math.sin(t)*.28+math.cos(t)*.01),(math.cos(t)*.28-math.sin(t)*.01,.3,-math.sin(t)*.28-math.cos(t)*.01),'straw' if k<.9 else 'cactus') for t in(0,1.3,2.5,3.8,5)]; [g.quad((math.cos(t)*.05+math.sin(t)*.05,0,-math.sin(t)*.05+math.cos(t)*.05),(math.cos(t)*.05-math.sin(t)*.05,0,-math.sin(t)*.05-math.cos(t)*.05),(math.cos(t)*.28-math.sin(t)*.01,.3,-math.sin(t)*.28-math.cos(t)*.01),(math.cos(t)*.28+math.sin(t)*.01,.3,-math.sin(t)*.28+math.cos(t)*.01),'straw' if k<.9 else 'cactus') for t in(0,1.3,2.5,3.8,5)]; g.home()
 def rock_(x,y,z,r,h,mat='rock'): g.at(x,y,z,random.random()*360); a=[r*(.8+.35*random.random()) for _ in range(3)]; g.lathe((0,0,0),[(a[0],0),(a[1]*.95,h*.55),(a[2]*.5,h)],mat,6,caps=(0,1)); g.home()
 free=[(-19.6,-3.2),(-12.2,3.4),(-3.6,3.6),(3.6,3.0),(6.2,-3.4),(13.8,3.9),(20,3.8),(27.4,-2.4),(31.2,-3.2),(-14.9,-9.5),(.2,-11.5),(11.4,-9.6),(-9,9.6),(2.4,10.4),(13,9.8),(24.6,11.2),(-22.6,12.6),(-6,15.6),(8.4,15.6),(19.6,15.8),(27.2,16.6),(-12.9,-16.6),(9.4,-15.4),(19.8,-16.4),(28,-15.6),(25,-3.4)]
 for i,(x,z) in enumerate(free): tuft(x,z,.7+.6*random.random()); tuft(x+.5,z+.3,.6) if i%2 else rock_(x+.5,0,z-.4,.12,.12,'stone')
 g.at(-4.6,0,-17.3,30); g.lathe((0,.12,0),[(.1,0),(.14,.12),(.1,.24)],'bone',6); [g.bar((s_*.1,.3,0),(s_*.42,.42,-.05),.03,'bone') for s_ in(-1,1)]; [g.bar((s_*.42,.42,-.05),(s_*.5,.66,-.05),.02,'bone') for s_ in(-1,1)]; g.home()
-# ---- la falaise : rochers le long des murs et au sommet, jamais a plus de 30 cm dans l'arene
-def rim(x0,z0,x1,z1,nx,nz):
-    L=math.hypot(x1-x0,z1-z0); n=int(L/2.6)
-    for i in range(n+1): f=i/n; x,z=x0+(x1-x0)*f,z0+(z1-z0)*f; r=1.3+random.random()*.9; rock_(x-nx*(r*.75),5.2+random.random()*.6,z-nz*(r*.75),r,1.4+random.random()*2.0)
-rim(-24,-18,32,-18,0,1); rim(-24,18,32,18,0,-1); rim(-24,-18,-24,18,1,0); rim(32,-18,32,18,-1,0)
+import outskirts
+outskirts.fence(g); land=Part(); outskirts.far(land)
 buildings.build(g)
 # ---- pieces mobiles
 door=Part(); W,H=1.16,1.25   # un battant : charniere a l'origine, vers +x
@@ -269,19 +266,19 @@ def shade(p):
             out[i]=memo[k]
     return out
 O=[]
-for n,p,ao in(*quarters(g),('batwing',door,None),('weed',weed,None)):
+for n,p,ao in(*quarters(g),('batwing',door,None),('weed',weed,None),('far',land,None)):
     me=bpy.data.meshes.new(n); me.from_pydata([(v.x,-v.z,v.y) for v in p.v],[],p.f); uv=me.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv',[c for q in p.uv for c in q])
     ao=ao or [1.0]*len(p.v); T_={h:lin(h) for h in set(p.c)}; at=me.color_attributes.new('Col','BYTE_COLOR','CORNER'); at.data.foreach_set('color',[v for h,a in zip(p.c,ao) for v in(*(w*a for w in T_[h]),1.0)]); me.color_attributes.active_color=at
     me.materials.append(mt); me.update(); o=bpy.data.objects.new(n,me); sc.collection.objects.link(o); O.append(o); print(n,'triangles',sum(len(f)-2 for f in p.f),'sommets',len(p.v))
 bpy.ops.object.select_all(action='SELECT'); f=os.path.join(HERE,'town.glb'); bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',use_selection=True,export_image_format='AUTO',export_animations=False,export_vertex_color='ACTIVE'); pack(f); print('GLB',os.path.getsize(f)//1024,'Ko'); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE,'town.blend'))
 if 'vues' in sys.argv:
-    os.makedirs(os.path.join(HERE,'renders'),exist_ok=True); O[-1].hide_render=O[-2].hide_render=True; w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.9,.75,.6,1); w.node_tree.nodes['Background'].inputs[1].default_value=.7
-    su=bpy.data.objects.new('s',bpy.data.lights.new('s','SUN')); su.data.energy=3; su.rotation_euler=(.7,-.3,.4); sc.collection.objects.link(su); cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera=cam; cam.data.lens=24; sc.render.engine='BLENDER_EEVEE'; sc.view_settings.view_transform='Standard'; sc.render.resolution_x,sc.render.resolution_y=720,440
+    os.makedirs(os.path.join(HERE,'renders'),exist_ok=True); O[-2].hide_render=O[-3].hide_render=True; w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.9,.75,.6,1); w.node_tree.nodes['Background'].inputs[1].default_value=.7
+    su=bpy.data.objects.new('s',bpy.data.lights.new('s','SUN')); su.data.energy=3; su.rotation_euler=(.7,-.3,.4); sc.collection.objects.link(su); cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera=cam; cam.data.lens=24; cam.data.clip_end=400; fl0=bpy.data.meshes.new('d'); fl0.from_pydata([(-150,-150,-.02),(160,-150,-.02),(160,150,-.02),(-150,150,-.02)],[],[(0,1,2,3)]); sc.collection.objects.link(bpy.data.objects.new('d',fl0)); sc.render.engine='BLENDER_EEVEE'; sc.view_settings.view_transform='Standard'; sc.render.resolution_x,sc.render.resolution_y=720,440
     fl=bpy.data.materials.new('sol'); fl.use_nodes=True; fl.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.62,.40,.2,1)
     for b in json.load(open(os.path.join(HERE,'blocks.json'))):
         if b.get('hidden'): continue
         (x0,y0,z0),(x1,y1,z1)=b['min'],b['max']; bpy.ops.mesh.primitive_cube_add(size=1,location=((x0+x1)/2,-(z0+z1)/2,(y0+y1)/2)); q=bpy.context.object; q.scale=(x1-x0,z1-z0,y1-y0); q.data.materials.append(fl)
-    V_=[((-7.6,1.7,3.6),(-7.6,4.2,-6)),((5.8,1.7,4),(5.8,4.0,-6)),((11.5,1.7,3.5),(16.3,6.5,-7)),((26,1.7,2.5),(28.6,2.8,-6)),((-13,2.2,-3),(-18,2.4,-10)),((-3.4,1.7,-3.4),(-3.4,3.2,7)),((-13.5,1.7,-3.5),(-15.7,5,8)),((8,1.7,-3),(7.8,3,8)),((16.5,1.7,-4.0),(19.2,5.2,7)),((3,16,3),(3,2,-3)),((-7.6,1.8,-6.8),(-8,1.7,-13)),((5.8,1.8,-6.8),(5.4,2,-13)),((16.3,1.8,-6.3),(16.3,2.2,-14)),((-3,1.8,7.4),(-4,1.8,13)),((18.8,1.8,7.4),(18.8,2,13)),((-14,1.8,7.6),(-17,2.4,13)),((-3,5.4,-6.8),(-10.5,4.6,-11)),((-4,5.4,-12),(-4,4.6,-7)),((-3.4,1.7,-17),(-9,3,-14)),((-3,1.8,-9),(-9,2,-13)),((15.6,5.4,11.2),(20,4.8,7.5)),((21.8,5.4,8.6),(17,4.6,12)),((13,1.7,17),(19,3.4,13.6)),((21.8,1.8,8.4),(17,2,12.6)),((-7.6,5.4,-5),(6,3,3)),((-7.6,1.7,3.6),(-7.6,3.8,-6)),((19,1.7,-1.5),(18.6,4.2,7))]
+    V_=[((-7.6,1.7,3.6),(-7.6,4.2,-6)),((5.8,1.7,4),(5.8,4.0,-6)),((11.5,1.7,3.5),(16.3,6.5,-7)),((26,1.7,2.5),(28.6,2.8,-6)),((-13,2.2,-3),(-18,2.4,-10)),((-3.4,1.7,-3.4),(-3.4,3.2,7)),((-13.5,1.7,-3.5),(-15.7,5,8)),((8,1.7,-3),(7.8,3,8)),((16.5,1.7,-4.0),(19.2,5.2,7)),((3,16,3),(3,2,-3)),((-7.6,1.8,-6.8),(-8,1.7,-13)),((5.8,1.8,-6.8),(5.4,2,-13)),((16.3,1.8,-6.3),(16.3,2.2,-14)),((-3,1.8,7.4),(-4,1.8,13)),((18.8,1.8,7.4),(18.8,2,13)),((-14,1.8,7.6),(-17,2.4,13)),((-3,5.4,-6.8),(-10.5,4.6,-11)),((-4,5.4,-12),(-4,4.6,-7)),((-3.4,1.7,-17),(-9,3,-14)),((-3,1.8,-9),(-9,2,-13)),((15.6,5.4,11.2),(20,4.8,7.5)),((21.8,5.4,8.6),(17,4.6,12)),((13,1.7,17),(19,3.4,13.6)),((21.8,1.8,8.4),(17,2,12.6)),((-7.6,5.4,-5),(6,3,3)),((-7.6,1.7,3.6),(-7.6,3.8,-6)),((19,1.7,-1.5),(18.6,4.2,7)),((20,1.7,0),(40,2.6,0)),((-19,1.7,8),(-22,2.4,30)),((-12,1.7,-16),(-30,3,-16)),((12,1.7,-16.6),(20,3,-40)),((-7.6,5.4,-4.6),(60,3,0)),((10,30,40),(4,0,-10))]
     W_=[int(a) for a in sys.argv[sys.argv.index('vues')+1:]] or range(len(V_))
     for i in W_:
         e,t=V_[i]

@@ -1,6 +1,7 @@
 import {
   Color,
   DirectionalLight,
+  Fog,
   HemisphereLight,
   PerspectiveCamera,
   Scene,
@@ -15,6 +16,8 @@ interface Mood {
   readonly sun: readonly [color: string, strength: number];
   /** D'où vient le soleil, depuis le centre */
   readonly from: readonly [x: number, y: number, z: number];
+  /** Brume : couleur, début et fin (m) */
+  readonly haze?: readonly [color: string, near: number, far: number];
 }
 
 const MOODS: Record<Room["id"], Mood> = {
@@ -30,6 +33,7 @@ const MOODS: Record<Room["id"], Mood> = {
     sky: ["#ffe3c2", "#a8765a", 1.9],
     sun: ["#ffd699", 2.9],
     from: [-9, 14, 8],
+    haze: ["#f6c994", 40, 150],
   },
 };
 
@@ -43,11 +47,18 @@ export class Stage {
   constructor(room: Room) {
     const mood = MOODS[room.id];
     const edge = (side: "min" | "max", k: 0 | 2) =>
-      Math[side](...room.blocks.map((block) => block[side][k]));
+      Math[side](
+        ...room.blocks
+          .filter(({ edge }) => !edge)
+          .map((block) => block[side][k]),
+      );
     const [west, east] = [edge("min", 0), edge("max", 0)];
     const [north, south] = [edge("min", 2), edge("max", 2)];
     const size = Math.hypot(east - west, south - north) / 2;
     this.scene.background = new Color(mood.background);
+    if (mood.haze) {
+      this.scene.fog = new Fog(...mood.haze);
+    }
     const sky = new HemisphereLight(...mood.sky);
     const sun = new DirectionalLight(...mood.sun);
     sun.target.position.set((west + east) / 2, 0, (north + south) / 2);

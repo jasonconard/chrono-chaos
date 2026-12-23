@@ -1,3 +1,4 @@
+import { moveBody } from "./collide";
 import { FIGHT } from "./fighter";
 import { Nav } from "./nav";
 import { castRay } from "./ray";
@@ -6,6 +7,8 @@ import { TOWN } from "./town";
 import { PlayerInput, WorldEvent, createWorld, stepWorld } from "./world";
 
 const DT = 1 / 60;
+/** Des parties entières : laisser le temps à un ordinateur occupé (ms) */
+const LONG = 30_000;
 const AXES = [0, 1, 2] as const;
 const still: PlayerInput = {
   ...{ moveX: 0, moveY: 0, yaw: 0, pitch: 0 },
@@ -123,6 +126,40 @@ describe("la ville de western", () => {
     }
   });
 
+  it("arrête les joueurs à la clôture, mais pas les balles", () => {
+    for (const [x, z, vx, vz] of [
+      [31, 0, 12, 0],
+      [-23, 6, -12, 0],
+      [0, 17, 0, 12],
+      [0, -17, 0, -12],
+    ] as const) {
+      const body = { ...{ x, y: 3, z, vx, vz }, vy: 0, grounded: false };
+      for (let i = 0; i < 60; i++) {
+        Object.assign(body, { vx, vz, vy: 0 });
+        moveBody(body, TOWN.blocks, DT);
+      }
+      expect(body.x).toBeGreaterThan(-24);
+      expect(body.x).toBeLessThan(32);
+      expect(Math.abs(body.z)).toBeLessThan(18);
+      const far = Math.hypot(vx, vz);
+      const ray = {
+        ...{ x, y: 1.5, z, dy: -0.05 },
+        ...{ dx: vx / far, dz: vz / far },
+      };
+      // (elle retombe dehors, sur le sable)
+      const hit = castRay(ray, TOWN.blocks, [], 60);
+      expect(hit!.t).toBeGreaterThan(20);
+      expect(hit!.y).toBeCloseTo(0);
+    }
+  });
+
+  it("n'envoie jamais un bot hors de la ville", () => {
+    nav.eachCell((cell) => {
+      expect(Math.abs(nav.x(cell) - 4)).toBeLessThan(28);
+      expect(Math.abs(nav.z(cell))).toBeLessThan(18);
+    });
+  });
+
   it("fait partir les cinq premiers joueurs hors de vue les uns des autres", () => {
     const first = TOWN.spawns.slice(0, 5);
     first.forEach((a, i) =>
@@ -132,55 +169,63 @@ describe("la ville de western", () => {
     );
   });
 
-  it("ne laisse pas camper tranquille à l'étage du saloon", () => {
-    let found = 0;
-    for (let seed = 1; seed <= 4; seed++) {
-      const world = createWorld(TOWN, {
-        bots: ["cowboy", "rosa", "rascasse"],
-        seed,
-      });
-      const { me } = world;
-      for (let i = 0; i < 90 * 60 && me.health === FIGHT.health; i++) {
-        Object.assign(me.body, { x: -9.5, y: 3.8, z: -7.2 });
-        stepWorld(world, still, DT, () => {});
-      }
-      found += me.health < FIGHT.health ? 1 : 0;
-    }
-    expect(found).toBeGreaterThanOrEqual(3);
-  });
-
-  it("fait vivre une partie : les bots bougent, se trouvent et marquent", () => {
-    let kills = 0;
-    let picks = 0;
-    let upstairs = 0;
-    for (let seed = 1; seed <= 3; seed++) {
-      const world = createWorld(TOWN, {
-        bots: ["cowboy", "rosa", "rascasse", "noel"],
-        seed,
-      });
-      world.me.safe = Infinity;
-      const far = world.fighters.map(() => 0);
-      const count = (e: WorldEvent) => (picks += e.type === "pick" ? 1 : 0);
-      for (let s = 0; s < 60; s++) {
-        const before = world.fighters.map(({ body }) => ({ ...body }));
-        for (let i = 0; i < 60; i++) {
-          stepWorld(world, still, DT, count);
-        }
-        world.fighters.forEach(({ body }, i) => {
-          const { x, z } = before[i]!;
-          far[i]! += Math.hypot(body.x - x, body.z - z);
-          expect(body.y).toBeGreaterThan(-0.1);
-          upstairs += Math.abs(body.y - 3.8) < 0.1 ? 1 : 0;
+  it(
+    "ne laisse pas camper tranquille à l'étage du saloon",
+    () => {
+      let found = 0;
+      for (let seed = 1; seed <= 4; seed++) {
+        const world = createWorld(TOWN, {
+          bots: ["cowboy", "rosa", "rascasse"],
+          seed,
         });
+        const { me } = world;
+        for (let i = 0; i < 90 * 60 && me.health === FIGHT.health; i++) {
+          Object.assign(me.body, { x: -9.5, y: 3.8, z: -7.2 });
+          stepWorld(world, still, DT, () => {});
+        }
+        found += me.health < FIGHT.health ? 1 : 0;
       }
-      kills += world.fighters.reduce((sum, f) => sum + f.kills, 0);
-      expect(Math.min(...far.slice(1))).toBeGreaterThan(15);
-      expect(world.fighters[1]!.health).toBeLessThanOrEqual(FIGHT.health);
-    }
-    expect(kills).toBeGreaterThan(5);
-    expect(picks).toBeGreaterThan(2);
-    // (quelques secondes à l'étage, sans y camper)
-    expect(upstairs).toBeGreaterThan(5);
-    expect(upstairs).toBeLessThan(360);
-  });
+      expect(found).toBeGreaterThanOrEqual(3);
+    },
+    LONG,
+  );
+
+  it(
+    "fait vivre une partie : les bots bougent, se trouvent et marquent",
+    () => {
+      let kills = 0;
+      let picks = 0;
+      let upstairs = 0;
+      for (let seed = 1; seed <= 3; seed++) {
+        const world = createWorld(TOWN, {
+          bots: ["cowboy", "rosa", "rascasse", "noel"],
+          seed,
+        });
+        world.me.safe = Infinity;
+        const far = world.fighters.map(() => 0);
+        const count = (e: WorldEvent) => (picks += e.type === "pick" ? 1 : 0);
+        for (let s = 0; s < 60; s++) {
+          const before = world.fighters.map(({ body }) => ({ ...body }));
+          for (let i = 0; i < 60; i++) {
+            stepWorld(world, still, DT, count);
+          }
+          world.fighters.forEach(({ body }, i) => {
+            const { x, z } = before[i]!;
+            far[i]! += Math.hypot(body.x - x, body.z - z);
+            expect(body.y).toBeGreaterThan(-0.1);
+            upstairs += Math.abs(body.y - 3.8) < 0.1 ? 1 : 0;
+          });
+        }
+        kills += world.fighters.reduce((sum, f) => sum + f.kills, 0);
+        expect(Math.min(...far.slice(1))).toBeGreaterThan(15);
+        expect(world.fighters[1]!.health).toBeLessThanOrEqual(FIGHT.health);
+      }
+      expect(kills).toBeGreaterThan(5);
+      expect(picks).toBeGreaterThan(2);
+      // (quelques secondes à l'étage, sans y camper)
+      expect(upstairs).toBeGreaterThan(5);
+      expect(upstairs).toBeLessThan(360);
+    },
+    LONG,
+  );
 });

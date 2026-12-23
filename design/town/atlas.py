@@ -4,7 +4,7 @@ import os,random,math
 HERE=os.path.dirname(os.path.abspath(__file__))
 CELLS='wood dark white red iron gold stone rock canvas cactus glass rope black straw yellow green blue purple shingle leather fire barrel bone water stripe skin sack rust'.split()
 # nom : (x, y, largeur, hauteur) en pixels
-SIGNS=dict(saloon=(0,256,256,40),hotel=(256,256,224,40),barber=(0,300,224,36),bank=(228,300,128,32),sheriff=(360,300,150,32),store=(0,340,150,32),forge=(154,340,100,28),want1=(258,340,30,40),want2=(292,340,30,40),want3=(326,340,30,40),clock=(360,340,40,40),keys=(404,340,60,40),piano=(0,384,64,16),bottles=(70,384,128,36),rip1=(204,384,44,30),rip2=(250,384,44,30),rip3=(296,384,44,30))
+SIGNS=dict(gate=(512,256,300,44),saloon=(0,256,256,40),hotel=(256,256,224,40),barber=(0,300,224,36),bank=(228,300,128,32),sheriff=(360,300,150,32),store=(0,340,150,32),forge=(154,340,100,28),want1=(258,340,30,40),want2=(292,340,30,40),want3=(326,340,30,40),clock=(360,340,40,40),keys=(404,340,60,40),piano=(0,384,64,16),bottles=(70,384,128,36),rip1=(204,384,44,30),rip2=(250,384,44,30),rip3=(296,384,44,30))
 # matieres des batiments, a droite ; les claires (clap, batten, scales, plaster, trim) prennent la teinte donnee aux sommets
 MORE='clap batten scales plaster trim brick adobe field log tin slate copper paperr paperg paperp tile stained lit curtain dirtwood limestone'.split()
 def cell(n):
@@ -79,6 +79,7 @@ if __name__=='__main__':
     text('saloon','AU CACTUS BORGNE',21,'#5e2a1c','#ffce5a','#24100a','#e2ac48'); text('hotel','HÔTEL DES PUNAISES',16,'#f1e6cc','#5a3a72','#cdb890','#5a3a72')
     text('barber','BARBIER',20,'#f4efe4','#b8332a','#d8c8a4','#3a62a0',-6,'dents arrachées sans supplément'); text('bank','BANQUE',24,'#3a4a3a','#f0c860','#141c14','#e2ac48'); text('sheriff','SHÉRIF',23,'#2f4a5e','#f6e3b0','#101c26','#e2ac48')
     text('store','ÉPICERIE',23,'#e9dcb4','#44632f','#b8a878','#44632f'); text('forge','FORGE',22,'#2a2322','#ff9a3a','#000000','#6a5a50')
+    text('gate','TROU-LES-MOUCHES',25,'#6a3f22','#f6e3b0','#24140a','#3a2214')
     for n,hat,face,beard in(('want1','#5a3318','#d9a27a','#d8cdb8'),('want2','#7a1a1a','#8a5a3a','#241c1c'),('want3','#b8432f','#e8b890','#f4efe4')):
         x,y,w,hh=SIGNS[n]; d.rectangle((x,y,x+w-1,y+hh-1),fill='#ead9ae',outline='#b89a62'); d.rectangle((x+4,y+4,x+25,y+6),fill='#5a3318'); d.rectangle((x+9,y+13,x+20,y+25),fill=face); d.rectangle((x+5,y+12,x+24,y+14),fill=hat); d.rectangle((x+9,y+8,x+20,y+12),fill=hat); d.rectangle((x+9,y+21,x+20,y+26),fill=beard); d.point([(x+12,y+17),(x+17,y+17)],fill='#000'); d.rectangle((x+6,y+30,x+23,y+31),fill='#7a5a38'); d.rectangle((x+9,y+34,x+20,y+36),fill='#a8322a')
     x,y,w,hh=SIGNS['clock']; d.rectangle((x,y,x+w-1,y+hh-1),fill='#eee6d4'); d.ellipse((x+3,y+3,x+36,y+36),fill='#fbf5e4',outline='#4a3a2a',width=2); d.line((x+20,y+20,x+20,y+8),fill='#241c1c',width=2); d.line((x+20,y+20,x+28,y+24),fill='#241c1c',width=2)

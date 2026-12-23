@@ -36,7 +36,8 @@ export class Nav {
   private readonly heap: number[] = [];
   private readonly rank: Float32Array;
 
-  constructor(blocks: readonly Block[]) {
+  constructor(all: readonly Block[]) {
+    const blocks = all.filter(({ edge }) => edge !== "beyond");
     const min = (k: 0 | 2) => Math.min(...blocks.map((b) => b.min[k]));
     const max = (k: 0 | 2) => Math.max(...blocks.map((b) => b.max[k]));
     this.x0 = min(0);

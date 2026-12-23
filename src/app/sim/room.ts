@@ -17,6 +17,12 @@ export interface Block {
     | "rock";
   /** Pas dessinée : un modèle du décor est à sa place (design/town/) */
   readonly hidden?: true;
+  /**
+   * Une clôture à claire-voie (`fence`) arrête les corps, pas les balles ni les
+   * regards. Hors de l'arène (`beyond`), un sol où retombent les balles perdues :
+   * personne n'y va.
+   */
+  readonly edge?: "fence" | "beyond";
   /** Une rampe : le dessus monte de min.y à max.y dans cette direction */
   readonly rise?: "x+" | "x-" | "z+" | "z-";
 }
