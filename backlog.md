@@ -8,7 +8,7 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 
 | État | Idée | Notes |
 | --- | --- | --- |
-| 🟠 | Ralenti du dernier coup de la partie | La caméra suit la balle, puis la chute ; pas de ralenti si la partie finit au temps |
+| ✅ | Ralenti du dernier coup de la partie | La caméra suit la balle, puis la chute ; pas de ralenti si la partie finit au temps |
 | 🟠 | Munitions limitées par arme | Réserve en plus du chargeur ; la poêle à frire quand tout est vide |
 | 🟠 | Récupérer l'arme et les munitions d'un vaincu | En passant près de sa dépouille |
 | 🟠 | Mode gore, désactivé par défaut | Giclées et taches au sol ; autre couleur pour les extraterrestres, huile pour les robots |
