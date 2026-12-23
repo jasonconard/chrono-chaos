@@ -60,6 +60,16 @@ export class Masonry {
     return this.put({ look: "plank", min, max, hidden: true, open: true });
   }
 
+  /** Un objet sur pieds : on ne passe pas, mais on tire sous la hauteur `from` */
+  raised(min: Point, max: Point, from: number): this {
+    this.bars(min, max);
+    this.all.push({
+      ...{ look: "plank", hidden: true, max },
+      min: [min[0], from, min[2]],
+    });
+    return this;
+  }
+
   /** Un escalier plein, qui monte dans cette direction */
   stairs(
     rise: NonNullable<Block["rise"]>,

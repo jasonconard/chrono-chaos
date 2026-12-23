@@ -1,6 +1,7 @@
-"""Deux controles communs a la ville et au chateau.
+"""Trois controles communs a la ville et au chateau.
 settle : deux faces au meme endroit tremblent a l'ecran ; la plus petite passe devant.
-ghosts : le decor qu'on traverse en marchant (affiche, sans rien changer)."""
+ghosts : le decor qu'on traverse en marchant (affiche, sans rien changer).
+phantoms : les blocs invisibles qui arretent les balles dans le vide (affiche, sans rien changer)."""
 import math
 from collections import defaultdict
 from mathutils import Vector as V
@@ -69,3 +70,22 @@ def ghosts(p,walk):
             i,j=math.floor(a.x/K),math.floor(a.z/K)
             if any(abs(a.x-x)<.17 and abs(a.z-z)<.17 and .35<a.y-y<1.6 for u in(i-1,i,i+1) for v in(j-1,j,j+1) for x,y,z in out.get((u,v),())): k=(round(a.x),round(a.y),round(a.z)); hits[k]+=1; box[k]=[(min(u,v),max(w,v)) for (u,w),v in zip(box.get(k,[(99,-99)]*3),a)]
     print('decor traversable :',len(hits),'endroits'); [print('   %4d  x %.2f a %.2f, y %.2f a %.2f, z %.2f a %.2f'%(v,*(c for r in box[k] for c in r))) for k,v in sorted(hits.items(),key=lambda e:(e[0][0],e[0][2]))]
+def phantoms(p,blocks):
+    """blocs invisibles qui arretent les balles la ou rien n'est dessine : on tire a travers, par tranches de 25 cm"""
+    from mathutils.bvhtree import BVHTree
+    T=BVHTree.FromPolygons([tuple(v) for v in p.v],[list(f) for f in p.f]); print('blocs qui arretent les balles dans le vide :')
+    inside=lambda o:any(all(b['min'][k]-.01<o[k]<b['max'][k]+.01 for k in range(3)) for b in blocks if not b.get('open'))
+    for b in blocks:
+        if not b.get('hidden') or b.get('open') or b.get('edge') or b.get('rise'): continue
+        lo,hi=b['min'],b['max']; n=max(1,round((hi[1]-lo[1])/.25)); rows=[]
+        for i in range(n):
+            y=lo[1]+(hi[1]-lo[1])*(i+.5)/n; worst=0
+            for k,a in((0,2),(2,0)):
+                m=max(3,round((hi[a]-lo[a])/.1)); free=0; tried=0
+                for j in range(m):
+                    o=[0,y,0]; d=[0,0,0]; o[k]=lo[k]-.12; d[k]=1; o[a]=lo[a]+(hi[a]-lo[a])*(j+.5)/m; e=[c+q*(hi[k]-lo[k]+.24) for c,q in zip(o,d)]
+                    if inside(o) or inside(e): continue
+                    tried+=1; free+=T.ray_cast(V(o),V(d),hi[k]-lo[k]+.24)[0] is None
+                worst=max(worst,free/m if tried else 0)
+            rows.append(worst)
+        if max(rows)>.34: print('   ',b['look'],[round(c,2) for c in lo],[round(c,2) for c in hi],'vide, de bas en haut :',' '.join('%d%%'%(100*r) for r in rows))

@@ -331,10 +331,10 @@ def build(g):
     L,u=k.front(b,'S'); m=u(16.3); k.slab((m-1.75,3.25,.0),(m-1.75,3.25,1.0),(m,4.45,1.0),(m,4.45,0),'slate',.09) if 0 else None
     k.slab((m-1.7,3.3,1.0),(m-1.7,3.3,0),(m,4.5,0),(m,4.5,1.0),'slate',.09); k.slab((m+1.7,3.3,0),(m+1.7,3.3,1.0),(m,4.5,1.0),(m,4.5,0),'slate',.09); [g.bar((m+sg*1.45,2.6,.04),(m+sg*1.45,3.4,.9),.045,'dirtwood') for sg in(1,-1)]; k.home()
     # =============== BARBIER : ecailles vert d'eau, facade cintree, auvent rouge et blanc
-    b=(25,32,-13,-6); A,Q='7fc4b2','fff4e0'; holes={'S':lambda u:[PANE(u,25.8,27.2),DOOR(u,28,30.2)],'N':lambda u:[DOOR(u,28.6,30.8)],'W':lambda u:[DOOR(u,-10.4,-8.2)]}
-    for sd in'SNW':
-        L,u=k.front(b,sd); h=holes[sd](u); k.wall(0,L,.2,3.7,h,[(1.0,'batten','3f7f78'),(3.7,'scales',A)],[(1.6,'tile',None),(3.2,'plaster','f4e2c0')],inset=(THICK if sd!='S' else THICK,THICK if sd=='W' else 0) if sd!='N' else (0,THICK),yin=3.2); [k.casing(q,'trim',Q,head='hood') for q in h]; k.corner(L,.2,3.7,'trim',Q)
-        k.cornice(0,L,3.36,'trim',Q,.9,.9 if sd=='S' else 0,'c8483a',1)
+    b=(25,32,-13,-6); A,Q='7fc4b2','fff4e0'; holes={'S':lambda u:[PANE(u,25.8,27.2),DOOR(u,28,30.2)],'N':lambda u:[DOOR(u,28.6,30.8)],'W':lambda u:[DOOR(u,-10.4,-8.2)],'E':lambda u:[]}
+    for sd in'SNWE':
+        L,u=k.front(b,sd); h=holes[sd](u); k.wall(0,L,.2,3.7,h,[(1.0,'batten','3f7f78'),(3.7,'scales',A)],[(1.6,'tile',None),(3.2,'plaster','f4e2c0')],yin=3.2); [k.casing(q,'trim',Q,head='hood') for q in h]; k.corner(L,.2,3.7,'trim',Q)
+        if sd!='E': k.cornice(0,L,3.36,'trim',Q,.9,.9 if sd=='S' else 0,'c8483a',1)
     L,u=k.front(b,'S'); k.ink(A); g.box((0,3.7,-.35),(L,4.75,0),'scales','B'); R0=2.35; P=[(3.5+R0*math.cos(t*pi/12),4.75+R0*.62*math.sin(t*pi/12)) for t in range(13)]; k.flat(P,0,'scales'); k.flat(P,-.35,'scales',True); k.ink(Q); k.arch(3.5,4.75,R0-.08,R0+.18,-.4,.14,'trim',12,ky=.62); [g.box((a,4.68,-.4),(c,4.84,.14),'trim') for a,c in((-.05,3.5-R0),(3.5+R0,L+.05))]; k.ink(None)
     [g.lathe((x,4.84,-.12),[(.13,0),(.16,.12),(.05,.24),(.17,.42),(.02,.66)],'gold',7) for x in(.2,6.8)]; k.ink('c8483a'); k.arch(3.5,4.98,1.42,1.62,.0,.07,'trim',12,ky=.62); k.ink(None); [g.bar((3.5+1.3*math.cos(t)*.35,5.0+.12,.06),(3.5+1.35*math.cos(t),4.98+.82*math.sin(t),.06),.022,'gold') for t in(pi*i/6 for i in range(1,6))]; k.sign('barber',.55,6.45,3.82,4.78,.03,'gold')
     n=16; x0,x1=.45,5.6
@@ -352,7 +352,7 @@ def build(g):
         k.ink('cfc6b8'); g.box((-.06,3.72,-.41),(L+.06,3.9,.08),'limestone') if sd!='N' else None; k.ink(None)
         if sd!='N':
             for i in range(int(L/1.3)): x=.25+i*(L-1.2)/(int(L/1.3)-1); g.box((x,3.9,-.35),(x+.7,4.3,0),'field','B')
-        if sd=='E': k.window(4.6,1.5,.8,.9,'flat','black','limestone','b8b0a4',(1,1)); [g.bar((4.68+i*.16,1.5,.05),(4.68+i*.16,2.4,.05),.018,'iron',4) for i in range(5)]; k.window(1.2,1.5,.8,.9,'flat','black','limestone','b8b0a4',(1,1)); [g.bar((1.28+i*.16,1.5,.05),(1.28+i*.16,2.4,.05),.018,'iron',4) for i in range(5)]
+        if sd=='E': [g.bar((3.6+i*.16,1.15,-.17),(3.6+i*.16,2.35,-.17),.02,'iron',4) for i in range(1,10)]; g.bar((3.6,1.75,-.17),(5.2,1.75,-.17),.02,'iron',4); k.window(1.2,1.5,.8,.9,'flat','black','limestone','b8b0a4',(1,1)); [g.bar((1.28+i*.16,1.5,.05),(1.28+i*.16,2.4,.05),.018,'iron',4) for i in range(5)]
     L,u=k.front(b,'N')
     for a,c,y in((0,L,5.0),(1.5,L-1.5,5.45),(2.7,L-2.7,5.9)): g.box((a,3.8 if y==5 else y-.45,-.35),(c,y,0),'field','B'); k.ink('cfc6b8'); g.box((a-.06,y,-.42),(c+.06,y+.12,.07),'limestone'); k.ink(None)
     k.sign('sheriff',1.75,6.25,3.98,4.94,0,'dirtwood')

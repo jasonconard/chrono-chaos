@@ -22,6 +22,8 @@ const COVER = {
   corner: 0.9,
   /** Plus étroit, comme un poteau, un obstacle ne cache personne */
   wide: 0.5,
+  /** Sur des pieds plus hauts, comme une table, il laisse tout voir */
+  legs: 0.6,
   /** Centre du corps : à cette distance de la face, et en deçà du coin */
   stand: 0.37,
   behind: 0.22,
@@ -65,7 +67,7 @@ export function findCover(p: Seeker, blocks: readonly Block[]): Cover | null {
       rise ||
       edge ||
       open ||
-      min[1] > p.y + 0.3 ||
+      min[1] > p.y + COVER.legs ||
       max[1] < p.y + COVER.low
     ) {
       continue;

@@ -44,6 +44,7 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🟠 | Château : monter sur le toit de la chapelle | Escalier de bois depuis le rempart est ; l'armure du rempart est maintenant sur le toit |
 | 🟠 | Dos des escaliers, faces qui tremblent, donjon coupé, menu caché, arches traversables | Corrigé, avec un contrôle automatique à chaque construction des cartes |
 | 🟠 | Ville : poteaux, rampes d'escalier et tonneaux des porches solides | On tire à travers les barreaux des balcons et des rampes (château aussi). À essayer : ne pas s'y accrocher en courant |
+| 🟠 | Tirer sous les voitures et les meubles | Contrôle automatique des blocs invisibles pleins de vide ; mur est du barbier et grille du shérif refaits |
 | 🟠 | Choix de la map dans le menu, ou au hasard | En ligne, l'hôte choisit |
 | 🟠 | Château : lustre à faire tomber | Il écrase ceux qui sont dessous, le point va au tireur |
 | 🟠 | Château : éléments qui bougent et sons d'ambiance | Sons choisis sans écoute, au spectre : à juger à l'oreille |

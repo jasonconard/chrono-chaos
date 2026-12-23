@@ -18,6 +18,36 @@ const model = (look: Block["look"], min: Point, max: Point): Block =>
 const bars = (min: Point, max: Point): Block =>
   box("plank", min, max, { hidden: true, open: true });
 
+/**
+ * Un objet sur pieds : on ne passe pas, mais on tire dessous. Plein à partir de la
+ * hauteur `from`, ou seulement là où sont les morceaux `solid`.
+ */
+const raised = (min: Point, max: Point, from: number): Block[] => [
+  bars(min, max),
+  model("plank", [min[0], from, min[2]], max),
+];
+const pieces = (min: Point, max: Point, solid: [Point, Point][]): Block[] => [
+  bars(min, max),
+  ...solid.map(([a, b]) => model("plank", a, b)),
+];
+
+/** Une table du saloon : un plateau rond sur un tonneau */
+const barrelTable = (x: number, z: number): Block[] =>
+  pieces(
+    [x - 0.55, 0.2, z - 0.55],
+    [x + 0.55, 1.15, z + 0.55],
+    [
+      [
+        [x - 0.32, 0.2, z - 0.32],
+        [x + 0.32, 1.05, z + 0.32],
+      ],
+      [
+        [x - 0.5, 1.05, z - 0.5],
+        [x + 0.5, 1.15, z + 0.5],
+      ],
+    ],
+  );
+
 /** Le contour, dessiné par le décor : voir `Block.edge` */
 const edge = (kind: NonNullable<Block["edge"]>, min: Point, max: Point) =>
   box("sand", min, max, { hidden: true, edge: kind });
@@ -121,17 +151,39 @@ const ground: Block[] = [
 
 const street: Block[] = [
   // La diligence, au milieu de la rue
-  model("plank", [-1.4, 0, -1.2], [2.4, 2.4, 0.8]),
+  // (châssis, cabine, siège du cocher et malle ; on tire entre les roues)
+  ...pieces(
+    [-1.4, 0, -1.2],
+    [2.4, 2.4, 0.8],
+    [
+      [
+        [-0.5, 0.5, -0.7],
+        [1.3, 0.86, 0.3],
+      ],
+      [
+        [-0.62, 0.86, -0.98],
+        [1.42, 2.3, 0.58],
+      ],
+      [
+        [-1.2, 1.05, -0.8],
+        [-0.62, 1.5, 0.4],
+      ],
+      [
+        [1.42, 1, -0.75],
+        [2.3, 1.62, 0.35],
+      ],
+    ],
+  ),
   // À l'ouest : le puits et l'abreuvoir
   model("stone", [-10.4, 0, 0], [-8.8, 1, 1.6]),
-  model("plank", [-15.6, 0, -2.8], [-13.6, 0.8, -2]),
+  ...raised([-15.6, 0, -2.8], [-13.6, 0.8, -2], 0.18),
   box("crate", [-16.4, 0, 2.6], [-15.4, 1, 3.6]),
   // À l'est : un kiosque où l'on monte, la charrette et des caisses
   box("plank", [7, 0, -1.4], [12, 0.35, 2.6]),
   box("plank", [7.8, 0.35, -0.6], [11.2, 0.7, 1.8]),
   box("crate", [9, 0.7, 0.1], [10, 1.7, 1.1]),
   ...[-0.4, 1.6].flatMap((z) => posts([8, 11], z, [0.7, 3.15], "plank", 0.07)),
-  model("plank", [16.6, 0, 1.4], [18.8, 1.15, 2.8]),
+  ...raised([16.6, 0, 1.4], [18.8, 1.15, 2.8], 0.55),
   box("crate", [20.6, 0, -2.4], [21.6, 1, -1.4]),
   box("crate", [21.6, 0, -2.4], [22.6, 1, -1.4]),
   box("crate", [21.1, 1, -2.4], [22.1, 2, -1.4]),
@@ -139,7 +191,7 @@ const street: Block[] = [
 
 /** Le wagon de marchandises, au bout de la voie : on y grimpe par le sud */
 const wagon: Block[] = [
-  model("plank", [-23.6, 0, -2.4], [-20.8, 1, 4]),
+  ...raised([-23.6, 0, -2.4], [-20.8, 1, 4], 0.45),
   box("plank", [-23.6, 0, 4], [-20.8, 1, 6.4], { rise: "z-" }),
   box("crate", [-23.6, 1, -2.4], [-22.6, 2, -1.4]),
   box("crate", [-21.8, 1, 0.8], [-20.8, 2, 1.8]),
@@ -249,9 +301,9 @@ const saloon: Block[] = [
   // Le comptoir et son meuble à bouteilles, trois tables et le piano
   model("plank", [-11.4, 0.2, -10.3], [-7, 1.35, -9.7]),
   model("plank", [-11.8, 0.2, -12.15], [-8, 2.6, -11.85]),
-  model("plank", [-11, 0.2, -8.2], [-9.9, 1.15, -7.1]),
-  model("plank", [-5.9, 0.2, -10.4], [-4.8, 1.15, -9.3]),
-  model("plank", [-4.4, 0.2, -8.2], [-3.3, 1.15, -7.1]),
+  ...barrelTable(-10.45, -7.65),
+  ...barrelTable(-5.35, -9.85),
+  ...barrelTable(-3.85, -7.65),
   model("plank", [-2.75, 0.2, -13.4], [-1.95, 1.5, -11.6]),
   // L'escalier de la salle, en deux morceaux autour du plancher
   ...split(HALL_STAIRS, -7.6),
@@ -281,7 +333,7 @@ const saloon: Block[] = [
   model("siding", [-5.9, 3.8, -9.2], [-5.55, 6.8, -6.35]),
   model("plank", [-3.1, 3.8, -9.6], [-1.95, 4.5, -7.5]),
   model("plank", [-13.25, 3.8, -9.6], [-12.65, 4.9, -8.2]),
-  model("plank", [-10.8, 3.8, -10], [-9.6, 4.7, -8.8]),
+  ...raised([-10.8, 3.8, -10], [-9.6, 4.7, -8.8], 4.6),
   // Le porche
   ...posts([-13.44, -10.6, -9.05, -6.15, -4.6, -1.76], -4.16, [0.2, 3.5]),
   ...barrels([-13.15, -9.3, -2.1], -5.65),
@@ -339,8 +391,8 @@ const church: Block[] = [
   model("siding", [15, 5, -7.8], [17.6, 8.4, -5.6]),
   model("plank", [14.8, 5, -14], [17.8, 6.4, -7.8]),
   ...([-10, -8] as const).flatMap((z) => [
-    model("plank", [13.55, 0.2, z], [15.2, 1.05, z + 0.4]),
-    model("plank", [17.4, 0.2, z], [19.05, 1.05, z + 0.4]),
+    ...raised([13.55, 0.2, z], [15.2, 1.05, z + 0.4], 0.55),
+    ...raised([17.4, 0.2, z], [19.05, 1.05, z + 0.4], 0.55),
   ]),
   // Les tombes et le caveau
   ...([-13, -10, -7] as const).map((z) =>
@@ -350,7 +402,7 @@ const church: Block[] = [
   box("stone", [21.4, 0, -18], [24, 2.8, -16]),
   ...posts([21.77, 23.77], -15.87, [0, 2.6], "stone", 0.13),
   model("stone", [16, 0, -16.4], [17, 0.95, -16]),
-  model("plank", [22, 0, -5], [24, 0.95, -4.6]),
+  bars([22, 0, -5], [24, 0.95, -4.6]),
 ];
 
 const sheriff: Block[] = [
@@ -366,6 +418,8 @@ const sheriff: Block[] = [
   ]),
   ...wall("z", [6.95, 13.25], -7.4, [0.2, 3.4], WALL.sheriff, [door(9, 11.2)]),
   ...wall("z", [6.95, 13.25], 0.25, [0.2, 3.4], WALL.sheriff, [pane(8.4, 10)]),
+  // La grille de cette fenêtre : une prison, tout de même
+  bars([0.35, 1.15, 8.4], [0.5, 2.35, 10]),
   model("stone", [-7.4, 3.4, 6.6], [0.6, 3.8, 13.6]),
   model("stone", [-7.4, 3.8, 6.6], [0.6, 5, 6.95]),
   // Le porche
@@ -487,16 +541,31 @@ const barber: Block[] = [
   ...wall("z", [-12.65, -6.35], 25, [0.2, 3.2], WALL.barber, [
     door(-10.4, -8.2),
   ]),
+  ...wall("z", [-12.65, -6.35], 31.65, [0.2, 3.2], WALL.barber),
   model("plank", [25, 3.2, -13], [32, 3.6, -6]),
   model("siding", [25, 3.6, -6.35], [32, 4.8, -6]),
-  model("plank", [28.4, 0.2, -10], [29.4, 1.2, -9]),
+  // Le fauteuil : l'assise et le dossier
+  ...pieces(
+    [28.4, 0.2, -10],
+    [29.4, 1.2, -9],
+    [
+      [
+        [28.5, 0.68, -9.74],
+        [29.3, 0.86, -9.2],
+      ],
+      [
+        [28.6, 0.68, -9.88],
+        [29.2, 1.75, -9.74],
+      ],
+    ],
+  ),
 ];
 
 /** Le château d'eau sur sa plateforme, tout au bout */
 const tower: Block[] = [
   box("plank", [26.2, 0, 9.4], [32, 2, 15]),
   box("plank", [27.6, 0, 4.2], [30.2, 2, 9.4], { rise: "z+" }),
-  model("plank", [29.4, 2, 12.4], [32, 5.6, 15]),
+  ...raised([29.4, 2, 12.4], [32, 5.6, 15], 2.95),
   box("crate", [26.2, 2, 9.4], [27.2, 3, 10.4]),
   box("crate", [25, 0, 1], [26.2, 1.2, 2.2]),
 ];

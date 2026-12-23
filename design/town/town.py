@@ -105,7 +105,7 @@ g.box((22,.3,-4.78),(24,.4,-4.72),'white'); g.box((22,.68,-4.78),(24,.78,-4.72),
 # ---- barbier [25,32] x [-13,-6]
 for x in(27.55,30.65): g.lathe((x,1.2,-5.8),[(.1,0),(.13,.08)],'gold',8); g.lathe((x,1.28,-5.8),[(.1,0),(.1,1.0)],'stripe',8); g.lathe((x,2.28,-5.8),[(.13,0),(.1,.08),(.06,.2)],'gold',8)
 g.lathe((28.9,.2,-9.5),[(.36,0),(.3,.08),(.09,.12),(.09,.5)],'iron',8); g.box((28.6,.68,-9.8),(29.2,.84,-9.2),'leather'); g.box((28.6,.84,-9.88),(29.2,1.75,-9.74),'leather'); [g.box((x,.84,-9.8),(x+.1,1.08,-9.25),'gold') for x in(28.5,29.2)]; g.box((28.65,.35,-9.05),(29.15,.42,-8.75),'iron')
-g.box((31.6,1.0,-10.6),(32,1.08,-8.4),'wood'); g.box((31.93,1.3,-10.2),(31.98,2.4,-8.8),'gold'); g.box((31.9,1.38,-10.1),(31.95,2.32,-8.9),'glass'); [g.lathe((31.75,1.08,z),[(.05,0),(.05,.14),(.02,.2)],m,6) for z,m in((-10.2,'blue'),(-9.9,'red'),(-8.8,'cactus'))]
+g.box((31.25,1.0,-10.6),(31.66,1.08,-8.4),'wood'); g.box((31.58,1.3,-10.2),(31.66,2.4,-8.8),'gold'); g.box((31.55,1.38,-10.1),(31.6,2.32,-8.9),'glass'); [g.lathe((31.4,1.08,z),[(.05,0),(.05,.14),(.02,.2)],m,6) for z,m in((-10.2,'blue'),(-9.9,'red'),(-8.8,'cactus'))]
 # ---- sherif [-7.4,.6] x [6.6,13.6] : la facade regarde le nord
 for i,(n,x,y) in enumerate((('want1',-4.62,1.25),('want2',-1.62,1.3),('want3',-1.62,2.35))): g.sign((x+.55,y,6.57),(x,y,6.57),(x,y+.74,6.57),(x+.55,y+.74,6.57),n)
 g.box((-1.66,1.12,8.92),(-.54,1.22,10.88),'dark'); [g.box((-1.6,.2,a),(-.6,1.12,a+.55),'wood') for a in(9.0,10.25)]; g.box((-1.52,.45,9.55),(-1.46,1.12,10.25),'wood'); [g.box((-.6,y,a+.2),(-.57,y+.05,a+.35),'gold') for a in(9.0,10.25) for y in(.45,.8)]; g.box((-1.3,1.22,9.5),(-.95,1.235,9.95),'white'); g.lathe((-.85,1.22,10.4),[(.1,0),(.02,.05),(.02,.3)],'gold',6); g.lathe((-.85,1.5,10.4),[(.13,0),(.05,.16)],'cactus',6)
@@ -148,7 +148,7 @@ import outskirts
 outskirts.fence(g); land=Part(); outskirts.far(land)
 buildings.build(g)
 import audit
-BL=json.load(open(os.path.join(HERE,'blocks.json'))); audit.settle(g,blocks=[b for b in BL if not b.get('hidden') and not b.get('rise') and not b.get('edge')]); audit.ghosts(g,json.load(open(os.path.join(HERE,'walk.json'))))
+BL=json.load(open(os.path.join(HERE,'blocks.json'))); audit.settle(g,blocks=[b for b in BL if not b.get('hidden') and not b.get('rise') and not b.get('edge')]); audit.ghosts(g,json.load(open(os.path.join(HERE,'walk.json')))); audit.phantoms(g,BL)
 # ---- pieces mobiles
 door=Part(); W,H=1.16,1.25   # un battant : charniere a l'origine, vers +x
 for y0,y1 in((0,.14),(H*.5-.06,H*.5+.06),(H-.12,H)): door.box((0,y0,-.03),(W,y1,.03),'red')

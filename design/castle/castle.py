@@ -317,7 +317,7 @@ def light(p,flames=True):
                 memo[k_]=(1-.8*(hit/18)**.85,(min(1.7,w[0]),min(1.7,w[1])))
             ao[i],hot[i]=memo[k_]
     return ao,hot
-audit.settle(g); [audit.settle(p) for p in(lustre,herse,leaf)]; audit.ghosts(g,json.load(open(os.path.join(HERE,'walk.json'))))
+audit.settle(g); [audit.settle(p) for p in(lustre,herse,leaf)]; audit.ghosts(g,json.load(open(os.path.join(HERE,'walk.json')))); audit.phantoms(g,BLOCKS)
 def quarters(p,ao,hot):
     out=[Part() for _ in range(4)]; A=[[] for _ in out]; W=[[] for _ in out]; at_=0
     for f in p.f:

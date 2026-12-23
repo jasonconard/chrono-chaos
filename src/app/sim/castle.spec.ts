@@ -35,7 +35,10 @@ describe("le château", () => {
       );
     CASTLE.blocks.forEach((a, i) => {
       expect(AXES.every((k) => a.max[k] > a.min[k])).toBe(true);
-      const bad = CASTLE.blocks.slice(i + 1).filter((b) => cut(a, b));
+      // (des barreaux ou des pieds, eux, ne dessinent rien)
+      const bad = CASTLE.blocks
+        .slice(i + 1)
+        .filter((b) => !a.open && !b.open && cut(a, b));
       expect(bad.map((b) => [a.min, a.max, b.min, b.max])).toEqual([]);
     });
   });

@@ -189,6 +189,20 @@ describe("la ville de western", () => {
     expect(findCover(at, TOWN.blocks)).toBeNull();
   });
 
+  it("laisse tirer sous les meubles et les voitures, pas à travers", () => {
+    const shot = (x: number, y: number, z: number, dx: number, dz: number) =>
+      castRay({ x, y, z, dx, dy: 0, dz }, TOWN.blocks, [], 3);
+    // Sous le chariot et la diligence, puis dans leur caisse
+    expect(shot(17.1, 0.3, 1, 0, 1)).toBeNull();
+    expect(shot(17.1, 0.9, 1, 0, 1)?.z).toBeCloseTo(1.4);
+    expect(shot(0.4, 0.3, 1.2, 0, -1)).toBeNull();
+    expect(shot(0.4, 1.5, 1.2, 0, -1)?.z).toBeCloseTo(0.58);
+    // Entre les barreaux du shérif
+    expect(shot(1.5, 1.7, 9.2, -1, 0)).toBeNull();
+    // Le mur est du barbier arrête balles et joueurs
+    expect(shot(30, 1.5, -11, 1, 0)?.x).toBeCloseTo(31.65);
+  });
+
   it("ne propose pas de se cacher derrière un poteau", () => {
     const by = (x: number) =>
       findCover({ x, y: 0, z: -3.55, yaw: 0 }, TOWN.blocks);
