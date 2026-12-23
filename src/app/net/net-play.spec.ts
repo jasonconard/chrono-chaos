@@ -284,14 +284,22 @@ describe("partie en ligne", () => {
 
   it("donne à tous les mêmes bots et le même score", () => {
     const { world, guest, go, others } = setup(MOBILE, ["cowboy"], 2);
-    go(40);
-    go(0.5);
     expect(others).toHaveLength(2);
-    const kills = world.fighters.map((f) => f.kills);
-    expect(kills.reduce((a, b) => a + b)).toBeGreaterThan(0);
-    for (const other of others) {
-      expect(other.world.fighters.map((f) => f.kills)).toEqual(kills);
+    const score = (w: typeof world) => w.fighters.map((f) => f.kills);
+    for (let i = 0; i < 8; i++) {
+      go(5);
+      // (un point marqué à l'instant est encore en route)
+      const before = score(world);
+      go(0.5);
+      const after = score(world);
+      for (const other of others) {
+        score(other.world).forEach((kills, who) => {
+          expect(kills).toBeGreaterThanOrEqual(before[who]!);
+          expect(kills).toBeLessThanOrEqual(after[who]!);
+        });
+      }
     }
+    expect(score(world).reduce((x, y) => x + y)).toBeGreaterThan(0);
     const [a, b] = [world.fighters[3]!.body, guest.world.fighters[3]!.body];
     expect(gap(a, b)).toBeLessThan(1.5);
     expect(guest.world.match!.left).toBeCloseTo(world.match!.left, 0);

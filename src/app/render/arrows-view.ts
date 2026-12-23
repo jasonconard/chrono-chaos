@@ -10,6 +10,7 @@ import {
 } from "three/webgpu";
 import type { Arrow } from "../sim/arrows";
 import { STEP } from "../sim/fixed-loop";
+import { BOW } from "../sim/weapon";
 
 /** Flèches plantées gardées dans le décor */
 const STUCK = 24;
@@ -62,7 +63,7 @@ export class ArrowsView {
   /** `alpha` : fraction du pas en cours */
   update(alpha: number): void {
     this.arrows.forEach((arrow, i) => {
-      if (!arrow.live) {
+      if (!arrow.live || arrow.def !== BOW) {
         if (this.shown[i]) {
           this.shown[i] = false;
           this.mesh.setMatrixAt(i, HIDDEN);

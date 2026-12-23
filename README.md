@@ -53,9 +53,11 @@ Les bots se couvrent aussi, surtout blessés ou à court de balles, et font parf
 
 Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche abat une cible, il en faut deux ailleurs.
 
-On commence avec un seul revolver. Un deuxième se ramasse au milieu de la salle et en haut des caisses (il revient au bout de 20 s) : les deux tirent tour à tour, presque deux fois plus vite, 12 balles en tout. On garde toutes les armes ramassées, et on passe de l'une à l'autre ; elles se perdent en mourant. Une arme rangée pendant qu'on la recharge est à recharger de nouveau. Les bots préfèrent l'arc de loin et les revolvers de près.
+On commence avec un seul revolver. Un deuxième se ramasse au milieu de la salle et en haut des caisses (il revient au bout de 20 s) : les deux tirent tour à tour, presque deux fois plus vite, 12 balles en tout. On garde toutes les armes ramassées, et on passe de l'une à l'autre ; elles se perdent en mourant. Une arme rangée pendant qu'on la recharge est à recharger de nouveau. Les bots préfèrent l'arc (ou le lance-pierre) de loin et les revolvers de près.
 
 L'arc se ramasse en haut de la rampe, à droite de la salle. Tenir le tir pour le tendre (une seconde à fond), relâcher pour tirer ; recharger le détend sans tirer. Plus il est tendu, plus la flèche fait mal, va vite et droit, et plus la vue zoome. À fond, le viseur se dore : en pleine tête, la flèche tue d'un coup ; il en faut deux dans le corps. Être touché en le tendant oblige à recommencer.
+
+Le lance-pierre se ramasse à droite du départ, derrière la caisse. Il marche comme l'arc, en deux fois plus rapide : une demi-seconde pour le tendre à fond, un quart pour reprendre un caillou. Il fait moins mal (deux cailloux dans la tête, trois dans le corps), zoome moins, et le caillou retombe plus vite.
 
 ## Les deux modes
 
@@ -129,11 +131,11 @@ Le bouton « + 10 cow-boys » du menu Pause charge la scène. Dans le panneau, �
 
 ```bash
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/viewmodels/revolver.py
-cp design/viewmodels/revolver.glb src/assets/weapons/                                              # de même pour bow.py et bow.glb (l'arc)
+cp design/viewmodels/revolver.glb src/assets/weapons/                                              # de même pour bow.py (l'arc, bow.glb) et bow.py -- sling (le lance-pierre, sling.glb)
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/props/pistol.py   # celui à ramasser
 cp design/props/pistol.glb src/assets/props/
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/props/pistol.py -- bow bow   # l'arc à ramasser
-cp design/props/bow.glb src/assets/props/
+cp design/props/bow.glb src/assets/props/                                                    # et « -- slingshot sling » pour sling.glb
 ```
 
 Les personnages du jeu (`cowboy`, `rosa`, `rascasse`, `noel`, `alba`, `anselme`, `johnny`) se refont avec `design/roster/game.py` ; leurs réactions sont dans `gags.py`. Leur nom et leur corpulence sont dans `src/app/sim/fighter.ts`, leurs cris dans `tools/make-sounds.mjs`. Avec `sheet` et des noms d'animation, il dessine une planche de contrôle dans `design/roster/renders/` :

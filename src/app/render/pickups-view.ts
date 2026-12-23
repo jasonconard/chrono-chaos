@@ -15,6 +15,7 @@ const LOOKS = {
   revolver: { url: "assets/props/pistol.glb", scale: 1.7 },
   pair: { url: "assets/props/pistol.glb", scale: 1.7 },
   bow: { url: "assets/props/bow.glb", scale: 1 },
+  sling: { url: "assets/props/sling.glb", scale: 1.5 },
 } as const;
 const HEIGHT = 0.75;
 

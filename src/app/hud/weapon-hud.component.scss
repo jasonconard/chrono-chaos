@@ -134,8 +134,16 @@ i {
   );
 }
 
+.pebble i {
+  width: 26px;
+  height: 20px;
+  border-radius: 46% 54% 50% 50% / 58% 50% 50% 42%;
+  background: radial-gradient(circle at 36% 30%, #f3efe4, #a9a294 70%);
+}
+
 .spent,
-.arrow .spent {
+.arrow .spent,
+.pebble .spent {
   background: #fff1d64d;
 }
 

@@ -1,4 +1,4 @@
-"""Exporte un personnage pour le jeu : ses deux revolvers et son arc en main, et les seules animations utiles aux parties.
+"""Exporte un personnage pour le jeu : ses deux revolvers, son arc et son lance-pierre en main, et les seules animations utiles aux parties.
 Blender -b --factory-startup -P game.py -- <id>                 ecrit game/<id>.glb
 Blender -b --factory-startup -P game.py -- <id> sheet Clip ...  planche de controle (renders/g_<id>_<clip>.png)"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -40,15 +40,17 @@ def petticoat(ob):
         for l in f.loops: l[ul].uv=u
     bm.to_mesh(me); bm.free(); print('JUPON',cid,'ourlet',[round(float(P[i,2]),2) for i in hem[:4]],'rayon',round(float(R[hem].mean()),2))
 if cid=='rosa': petticoat(ob)
-guns=attach(rig,'revolver',None); bow_,=attach(rig,'bow',None); rg=Rig(rig,mod.K); rg.body(ob); kit_,kbow,C,G=gags(rg,mod); k_=rig.scale.x
-def slack(o):
+guns=attach(rig,'revolver',None); bow_,=attach(rig,'bow',None); sling_,=attach(rig,'slingshot',None); rg=Rig(rig,mod.K); rg.body(ob); kit_,kbow,ksling,C,G=gags(rg,mod); k_=rig.scale.x
+def slack(o,name):
     """forme « rest » : la corde au repos, la fleche encochee plus en avant. La forme de base est tendue a fond"""
-    o.data=o.data.copy(); o.name='W_bow'; o.shape_key_add(name='Basis'); s=o.shape_key_add(name='rest'); n=0
+    o.data=o.data.copy(); o.name=name; o.shape_key_add(name='Basis'); s=o.shape_key_add(name='rest'); n=0
     for v,d in zip(o.data.vertices,s.data):
         a,u,x=-v.co.y,v.co.z,v.co.x
-        if abs(u-.055)<.032 and abs(x)<.032 and (a<-.02 or a>.06): d.co.y-=.16; n+=1
-    print('CORDE',cid,n,'points sur',len(o.data.vertices)); return s
-rest_=slack(bow_); solve_=lambda c,P:rg.solve(P,kbow if is_bow(c) else kit_)
+        if name=='W_sling':   # l'elastique suit de loin en loin, la poche et le caillou en entier
+            if u>.115 and a<-.03 and abs(x)<.07: d.co.y-=.16*(1 if a<-.2 else (-a-.004)/.266); n+=1
+        elif abs(u-.055)<.032 and abs(x)<.032 and (a<-.02 or a>.06): d.co.y-=.16; n+=1
+    print('CORDE',cid,name,n,'points sur',len(o.data.vertices)); return s
+rest_=slack(bow_,'W_bow'); rests=slack(sling_,'W_sling'); solve_=lambda c,P:rg.solve(P,kbow if is_bow(c) else ksling if is_sling(c) else kit_)
 CL={}
 for c in('Idle','Run','Reload','Dance'): d,loop,ts=times(c,'revolver'); CL[c]=(C[c],d,loop,20 if c=='Reload' else 5 if c=='Idle' else 30)
 for c,(fn,d,loop,fps) in G.items():
@@ -76,8 +78,8 @@ if "sheet" in A_:
     from tslib import shot,sheet
     for c in A_[2:]:
         ts,R=rows(c); P=[]; n=10
-        for g in guns: g.hide_render=is_bow(c) or c.endswith('One') and g.parent_bone=='weapon.L'
-        bow_.hide_render=not is_bow(c); rest_.value=0 if c.endswith('Pull') else 1
+        for g in guns: g.hide_render=is_bow(c) or is_sling(c) or c.endswith('One') and g.parent_bone=='weapon.L'
+        bow_.hide_render=not is_bow(c); sling_.hide_render=not is_sling(c); rest_.value=rests.value=0 if c.endswith(('Pull','Haul')) else 1
         for i in range(n):
             j=round(i*(len(ts)-1)/(n-1)); pose(R[j]); bpy.context.view_layer.update(); p=os.path.join(bpy.app.tempdir,f'{c}{i}.png'); shot(p,VUE,(0,.1,.88*k_),40,(210,300)); P.append(p)
         sheet(P,os.path.join(OUT,'renders','g_'+cid+'_'+c+'.png')); print('PLANCHE',cid,c,'tete',np.round(np.array(rig.pose.bones['head'].tail)[1:],2),np.round(np.array(rig.pose.bones['head'].head)[1:],2))
@@ -87,7 +89,7 @@ for c in CL:
     ts,R=rows(c); act=bpy.data.actions.new(c); act.use_fake_user=True; ad.action=act; fps=bpy.context.scene.render.fps; prev={}
     for t,B in zip(ts,R):
         for n,m in B.items():
-            if c.endswith('Pull') and n not in('upper_arm.R','forearm.R','hand.R') or c.endswith(('One','Bow')) and n in LOW_B: continue   # les jambes viennent de l'autre animation
+            if c.endswith(('Pull','Haul')) and n not in('upper_arm.R','forearm.R','hand.R') or c.endswith(('One','Bow','Sling')) and n in LOW_B: continue   # les jambes viennent de l'autre animation
             b=rig.pose.bones[n]; b.rotation_mode='QUATERNION'; q=rg.L[n].inverted()@m; b.matrix_basis=q
             if n in prev and prev[n].dot(b.rotation_quaternion)<0: b.rotation_quaternion.negate()
             prev[n]=b.rotation_quaternion.copy(); b.keyframe_insert('rotation_quaternion',frame=t*fps)
@@ -97,6 +99,6 @@ for b in rig.pose.bones: b.matrix_basis=Matrix()
 for i in bpy.data.images:
     if i.size[0]>1: s=512 if 'weapon' in i.name.lower() else 1024; i.scale(s,s); i.pack()
 os.makedirs(os.path.join(OUT,'game'),exist_ok=True); f=os.path.join(OUT,'game',cid+'.glb'); bpy.ops.object.select_all(action='DESELECT')
-for o in [rig,ob,bow_]+guns: o.select_set(True)
+for o in [rig,ob,bow_,sling_]+guns: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',use_selection=True,export_animations=True,export_animation_mode='ACTIONS',export_force_sampling=False,export_optimize_animation_size=True,export_image_format='WEBP',export_image_quality=86)
 print('JEU',cid,os.path.getsize(f)//1024,'Ko',len(CL),'clips')

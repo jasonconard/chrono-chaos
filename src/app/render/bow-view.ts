@@ -15,11 +15,14 @@ import { Carrier, WeaponMotion } from "./weapon-motion";
 import { SHRINK, WeaponClip } from "./weapon-view";
 
 /** Place de la poignée devant l'œil (m), comme dans design/viewmodels/bow.py */
-const HOLD = { x: 0.065, y: -0.165, z: -0.52 } as const;
+const HOLD = {
+  bow: { x: 0.065, y: -0.165, z: -0.52 },
+  sling: { x: 0.08, y: -0.245, z: -0.45 },
+} as const;
 /** Passage d'un geste à la corde qu'on tend (s) */
 const BLEND = 0.09;
 
-/** L'arc et les deux mains, accrochés à la caméra. La corde suit la charge. */
+/** L'arc, ou le lance-pierre, et les deux mains, accrochés à la caméra. La corde suit la charge. */
 export class BowView {
   readonly root = new Group();
   private readonly motion = new WeaponMotion();
@@ -32,6 +35,7 @@ export class BowView {
 
   private constructor(
     private readonly model: Group,
+    private readonly hold: { x: number; y: number; z: number },
     clips: readonly AnimationClip[],
   ) {
     model.rotation.y = Math.PI;
@@ -55,9 +59,9 @@ export class BowView {
     this.play("Draw");
   }
 
-  static async load(url: string): Promise<BowView> {
+  static async load(url: string, kind: keyof typeof HOLD): Promise<BowView> {
     const { scene, animations } = await new GLTFLoader().loadAsync(url);
-    return new BowView(scene, animations);
+    return new BowView(scene, HOLD[kind], animations);
   }
 
   play(name: WeaponClip): void {
@@ -76,7 +80,7 @@ export class BowView {
   }
 
   update(dt: number, by: Carrier, weapon: Weapon): void {
-    const { motion, root, gesture } = this;
+    const { motion, root, gesture, hold } = this;
     const pull = this.actions.get("Pull");
     this.drawn += (weapon.drawn - this.drawn) * (1 - Math.exp(-30 * dt));
     if (pull && gesture && !gesture.isRunning()) {
@@ -90,7 +94,7 @@ export class BowView {
     this.mixer.update(dt);
     motion.update(dt, by);
     root.position
-      .set(HOLD.x + motion.x, HOLD.y + motion.y, HOLD.z + motion.z)
+      .set(hold.x + motion.x, hold.y + motion.y, hold.z + motion.z)
       .multiplyScalar(SHRINK);
     root.rotation.x = motion.pitch;
   }

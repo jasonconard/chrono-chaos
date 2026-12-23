@@ -5,4 +5,5 @@ export const WEAPON_NAMES: Readonly<Record<HudState["weapon"], string>> = {
   revolver: "Revolver",
   pair: "Revolvers",
   bow: "Arc",
+  sling: "Lance-pierre",
 };

@@ -9,7 +9,7 @@ import { eyeHeight, eyeOf } from "./player";
 import { castRay } from "./ray";
 import type { Block } from "./room";
 import { STANCE } from "./stance";
-import { PAIR, Weapon } from "./weapon";
+import { BOW, PAIR, Weapon, WeaponDef } from "./weapon";
 import type { PlayerInput } from "./world";
 import type { Rng } from "./rng";
 
@@ -169,14 +169,19 @@ export function driveBot(
   }
 }
 
-/** L'arc de loin, les revolvers de près, sans changer au milieu d'un geste */
+/** De quoi tirer de loin (l'arc d'abord), les revolvers de près, sans changer au milieu d'un geste */
 function prefersOther(bot: Fighter, { body }: Fighter): boolean {
   const { weapon, bag } = bot;
   if (bag.length === 0 || weapon.drawn > 0 || weapon.reloading > 0) {
     return false;
   }
   const gap = Math.hypot(body.x - bot.body.x, body.z - bot.body.z);
-  return weapon.def.charge ? gap < BOT.bowUntil : gap > BOT.bowFrom;
+  const archer = carries(bot, BOW);
+  const suits = ({ charge, id }: WeaponDef) =>
+    gap < BOT.bowUntil
+      ? !charge
+      : gap < BOT.bowFrom || (archer ? id === "bow" : !!charge);
+  return !suits(weapon.def) && bag.some(({ def }) => suits(def));
 }
 
 /** Choisit l'adversaire visible le plus proche */

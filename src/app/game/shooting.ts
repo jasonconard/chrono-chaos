@@ -4,13 +4,14 @@ import { Haptics } from "../haptics/haptics";
 import { ArrowsView } from "../render/arrows-view";
 import { Effects } from "../render/effects";
 import { HandsView } from "../render/hands-view";
+import { PebblesView } from "../render/pebbles-view";
 import { PickupsView } from "../render/pickups-view";
 import type { Stage } from "../render/stage";
 import { TargetsView } from "../render/targets-view";
 import type { Carrier } from "../render/weapon-motion";
 import type { Fighter } from "../sim/fighter";
 import type { Mode } from "../sim/stance";
-import { BOW } from "../sim/weapon";
+import { BOW, SLING } from "../sim/weapon";
 import type { ShotHit, World, WorldEvent } from "../sim/world";
 import type { HitMark, Hurt, Notice } from "./hud-state";
 import { Troupe } from "./troupe";
@@ -22,6 +23,7 @@ const FOUND = {
   revolver: "Un revolver !",
   pair: "Deux revolvers !",
   bow: "Un arc ! Tenir le tir pour tendre, relâcher",
+  sling: "Un lance-pierre ! Tenir le tir, relâcher",
 } as const;
 
 type Of<T extends WorldEvent["type"]> = Extract<WorldEvent, { type: T }>;
@@ -36,6 +38,7 @@ export class Shooting {
   private readonly sounds = new Sounds();
   private readonly effects = new Effects();
   private readonly arrows: ArrowsView;
+  private readonly pebbles: PebblesView;
   private readonly spot = new Vector3();
   private drawn = 0;
   private eject = 0;
@@ -54,12 +57,13 @@ export class Shooting {
     stage.camera.add(hands.root);
     this.arrows = new ArrowsView(world.arrows);
     stage.scene.add(this.effects.root, targets.root, pickups.root);
-    stage.scene.add(this.arrows.mesh);
+    this.pebbles = new PebblesView(world.arrows);
+    stage.scene.add(this.arrows.mesh, this.pebbles.mesh);
   }
 
   static async load(stage: Stage, world: World): Promise<Shooting> {
     const [hands, pickups, targets, troupe] = await Promise.all([
-      HandsView.load("assets/weapons/revolver.glb", "assets/weapons/bow.glb"),
+      HandsView.load("assets/weapons"),
       PickupsView.load(world.pickups),
       TargetsView.load("assets/props/target.glb", world.targets),
       Troupe.load(stage, world),
@@ -106,6 +110,7 @@ export class Shooting {
     this.hands.root.visible = me.alive;
     this.hands.update(dt, by, me.weapon, keep);
     this.arrows.update(alpha);
+    this.pebbles.update(alpha);
     this.creak(me.weapon.drawn);
     this.pickups.update(dt);
     this.targets.update(ahead);
@@ -197,10 +202,10 @@ export class Shooting {
     }
   }
 
-  /** L'arc du joueur se tend : le bois grince, puis un signal à fond */
+  /** L'arme du joueur se tend : elle grince, puis un signal à fond */
   private creak(drawn: number): void {
     if (drawn > 0 && this.drawn === 0) {
-      this.sounds.play("draw");
+      this.sounds.play(this.world.me.weapon.def === SLING ? "stretch" : "draw");
     } else if (drawn === 1 && this.drawn < 1) {
       this.sounds.play("taut");
       this.haptics.play("taut");
@@ -210,17 +215,19 @@ export class Shooting {
 
   private loose({ by, arrow }: Of<"loose">): void {
     const view = this.troupe.of(by);
+    const pebble = arrow.def === SLING;
+    const name = pebble ? "snap" : "loose";
     if (by === this.world.me) {
       this.hands.tipAt(this.spot);
       this.hands.fire(by.weapon);
-      this.sounds.play("loose", 0.5 + arrow.power * 0.5);
+      this.sounds.play(name, 0.5 + arrow.power * 0.5);
       this.haptics.play("loose");
     } else if (view) {
       view.muzzleAt(this.spot);
       view.fire();
-      this.from(by, "loose", 0.8);
+      this.from(by, name, 0.8);
     }
-    this.arrows.launch(arrow, this.spot);
+    (pebble ? this.pebbles : this.arrows).launch(arrow, this.spot);
   }
 
   private strike({ by, arrow, hit, down }: Of<"strike">): void {
@@ -229,11 +236,11 @@ export class Shooting {
       const flown = this.world.arrows.find(
         (one) => one.by === by && one.id === arrow.id,
       );
-      if (flown) {
+      if (flown && arrow.def === BOW) {
         this.arrows.stick(flown, hit.x, hit.y, hit.z);
       }
       const { volume, pan } = this.heard(hit);
-      this.sounds.play("stick", volume, pan);
+      this.sounds.play(arrow.def === BOW ? "stick" : "clack", volume, pan);
     }
     this.land(hit, down, mine);
     if (mine && hit.target) {
@@ -292,7 +299,7 @@ export class Shooting {
 
   private reload(by: Fighter): void {
     const mine = by === this.world.me;
-    if (by.weapon.def === BOW) {
+    if (by.weapon.def.charge) {
       if (mine) {
         this.hands.play("Reload", by.weapon);
         this.sounds.play("nock");

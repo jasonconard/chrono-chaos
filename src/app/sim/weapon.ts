@@ -15,7 +15,7 @@ export interface Charge {
 
 /** Les chiffres d'une arme. Tout ce qui se règle est ici. */
 export interface WeaponDef {
-  readonly id: "revolver" | "pair" | "bow";
+  readonly id: "revolver" | "pair" | "bow" | "sling";
   readonly damage: number;
   /** Temps entre deux tirs, et pour recharger (s) */
   readonly interval: number;
@@ -48,8 +48,15 @@ export const BOW: WeaponDef = {
   charge: { time: 1, least: 0.2, speed: [16, 56], fall: 5, zoom: 0.25 },
 };
 
+/** Le petit frère de l'arc : vite tendu, mais il fait moins mal et porte moins loin */
+export const SLING: WeaponDef = {
+  ...{ id: "sling", damage: 45, magazine: 1, range: 60 },
+  ...{ interval: 0.1, reload: 0.25 },
+  charge: { time: 0.5, least: 0.25, speed: [12, 36], fall: 9, zoom: 0.12 },
+};
+
 /** Dans cet ordre pour le réseau */
-export const WEAPONS: readonly WeaponDef[] = [REVOLVER, PAIR, BOW];
+export const WEAPONS: readonly WeaponDef[] = [REVOLVER, PAIR, BOW, SLING];
 
 /** La main qui vient de tirer, la droite d'abord */
 export const handOf = ({ def, ammo }: Weapon): "R" | "L" =>

@@ -50,6 +50,11 @@ describe("armsClip", () => {
     expect(armsClip("Aim", true, "revolver")).toBe("Duck");
   });
 
+  it("tient son lance-pierre de la même façon", () => {
+    expect(armsClip("RunAim", false, "sling")).toBe("RunAimSling");
+    expect(armsClip("Air", false, "sling")).toBe("Air");
+  });
+
   it("tient son arc devant lui dans toutes les postures de tir", () => {
     expect(armsClip("Slide", false, "bow")).toBe("SlideBow");
     expect(armsClip("Air", false, "bow")).toBe("Air");

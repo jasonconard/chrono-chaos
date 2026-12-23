@@ -67,8 +67,9 @@ import { WEAPON_NAMES } from "./weapon-names";
         <p
           class="ammo"
           [class.arrow]="hud().weapon === 'bow'"
+          [class.pebble]="hud().weapon === 'sling'"
           [attr.aria-label]="
-            hud().weapon === 'bow' ? 'Arc' : hud().ammo + ' balles'
+            hud().drawTime > 0 ? names[hud().weapon] : hud().ammo + ' balles'
           "
         >
           @for (loaded of rounds(); track $index) {

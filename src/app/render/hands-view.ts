@@ -1,5 +1,5 @@
 import { Group, Vector3 } from "three/webgpu";
-import { BOW, PAIR, Weapon, handOf } from "../sim/weapon";
+import { BOW, PAIR, SLING, Weapon, WeaponDef, handOf } from "../sim/weapon";
 import { BowView } from "./bow-view";
 import type { Carrier } from "./weapon-motion";
 import { WeaponClip, WeaponView } from "./weapon-view";
@@ -16,7 +16,7 @@ export function dipOf({ def, reloading }: Weapon): number {
   return k * k * (3 - 2 * k);
 }
 
-/** Ce que le joueur tient : un revolver, un dans chaque main, ou un arc */
+/** Ce que le joueur tient : un revolver, un dans chaque main, un arc ou un lance-pierre */
 export class HandsView {
   readonly root = new Group();
   private last: WeaponView;
@@ -26,23 +26,26 @@ export class HandsView {
     private readonly right: WeaponView,
     private readonly left: WeaponView,
     private readonly bow: BowView,
+    private readonly sling: BowView,
   ) {
     this.last = right;
-    this.root.add(right.root, left.root, bow.root);
+    this.root.add(right.root, left.root, bow.root, sling.root);
   }
 
-  static async load(revolver: string, arc: string): Promise<HandsView> {
-    const [[right, left], bow] = await Promise.all([
-      WeaponView.loadPair(revolver),
-      BowView.load(arc),
+  static async load(folder: string): Promise<HandsView> {
+    const [[right, left], bow, sling] = await Promise.all([
+      WeaponView.loadPair(`${folder}/revolver.glb`),
+      BowView.load(`${folder}/bow.glb`, "bow"),
+      BowView.load(`${folder}/sling.glb`, "sling"),
     ]);
-    return new HandsView(right, left, bow);
+    return new HandsView(right, left, bow, sling);
   }
 
   /** La paire se recharge hors de l'écran : seul le revolver simple le montre */
   play(name: WeaponClip, weapon: Weapon): void {
-    if (weapon.def === BOW) {
-      this.bow.play(name);
+    const drawn = this.drawnBy(weapon.def);
+    if (drawn) {
+      drawn.play(name);
     } else if (name !== "Reload" || weapon.def !== PAIR) {
       this.right.play(name);
       if (name === "Draw") {
@@ -53,7 +56,7 @@ export class HandsView {
 
   /** L'arme ramassée arrive : le deuxième revolver dans la main gauche, ou l'arc */
   pick(weapon: Weapon): void {
-    if (weapon.def === PAIR && this.held !== BOW) {
+    if (weapon.def === PAIR && !this.held?.charge) {
       this.left.play("Draw");
     } else {
       this.play("Draw", weapon);
@@ -61,8 +64,9 @@ export class HandsView {
   }
 
   fire(weapon: Weapon): void {
-    if (weapon.def === BOW) {
-      this.bow.fire();
+    const drawn = this.drawnBy(weapon.def);
+    if (drawn) {
+      drawn.fire();
       return;
     }
     this.last = handOf(weapon) === "R" ? this.right : this.left;
@@ -72,15 +76,14 @@ export class HandsView {
   /** `keep` : part de l'image gardée par le zoom ; l'arme, elle, ne grossit pas */
   update(dt: number, by: Carrier, weapon: Weapon, keep: number): void {
     const dip = dipOf(weapon);
-    const archer = weapon.def === BOW;
+    const drawn = this.drawnBy(weapon.def);
     this.held = weapon.def;
     this.root.scale.z = 1 / keep;
     this.left.root.visible = weapon.def === PAIR;
-    this.right.show(!archer);
-    this.bow.show(archer);
-    if (archer) {
-      this.bow.update(dt, by, weapon);
-    }
+    this.right.show(!drawn);
+    this.bow.show(drawn === this.bow);
+    this.sling.show(drawn === this.sling);
+    drawn?.update(dt, by, weapon);
     this.right.update(dt, by, dip);
     this.left.update(dt, by, dip);
   }
@@ -90,14 +93,20 @@ export class HandsView {
     return this.last.muzzleAt(out);
   }
 
-  /** Pointe de la flèche encochée, dans le monde */
+  /** D'où part la flèche ou le caillou, dans le monde */
   tipAt(out: Vector3): Vector3 {
-    return this.bow.tipAt(out);
+    return (this.drawnBy(this.held) ?? this.bow).tipAt(out);
   }
 
   dispose(): void {
     this.bow.dispose();
+    this.sling.dispose();
     this.right.dispose();
     this.left.dispose();
+  }
+
+  /** L'arme à tendre qui correspond, s'il en tient une */
+  private drawnBy(def: WeaponDef | null): BowView | null {
+    return def === BOW ? this.bow : def === SLING ? this.sling : null;
   }
 }

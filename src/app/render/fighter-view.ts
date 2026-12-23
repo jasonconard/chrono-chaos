@@ -2,7 +2,7 @@ import { Mesh, Object3D, Quaternion, Vector3 } from "three/webgpu";
 import { FIGHT, Fighter, Gag } from "../sim/fighter";
 import type { Hit } from "../sim/ray";
 import type { Stance } from "../sim/stance";
-import { BOW, PAIR, WeaponDef } from "../sim/weapon";
+import { PAIR, WeaponDef } from "../sim/weapon";
 import type { Zone } from "../sim/zones";
 import { CharacterView } from "./character-view";
 import { Stains } from "./stains";
@@ -11,7 +11,6 @@ import { Stains } from "./stains";
 const PACE: Readonly<Record<string, number>> = { RunAim: 3.2, Sneak: 2.8 };
 /** Durée de l'animation de rechargement (s), jouée plus vite ici */
 const RELOAD = 2.45;
-const RELOAD_BOW = 0.5;
 /** Le corps disparaît un peu avant la réapparition (s) */
 const VANISH = FIGHT.respawn - 0.25;
 
@@ -55,7 +54,15 @@ export function legsClip(
 const AIMING = new Set(["Aim", "RunAim", "Crouch", "Low", "Sneak", "Slide"]);
 
 /** Fin du nom de ces animations (design/roster/gags.py) */
-const GRIP = { revolver: "One", pair: "", bow: "Bow" } as const;
+const GRIP = { revolver: "One", pair: "", bow: "Bow", sling: "Sling" } as const;
+
+/** Les armes à tendre : leur modèle, le bras tendu à fond, et le rechargement (s) */
+const STRUNG = {
+  bow: { model: "W_bow", pull: "Pull", reload: 0.5 },
+  sling: { model: "W_sling", pull: "Haul", reload: 0.25 },
+} as const;
+const strung = ({ id }: WeaponDef) =>
+  id === "bow" || id === "sling" ? id : null;
 
 /** L'animation du buste */
 export const armsClip = (
@@ -85,9 +92,12 @@ export class FighterView {
   /** Le revolver de la main gauche : seulement avec la paire */
   private readonly first: Object3D | null;
   private readonly second: Object3D | null;
-  private readonly bow: Object3D | null;
-  /** Sa corde : 1 au repos, 0 tendue à fond */
-  private readonly string: Mesh | null;
+  /** L'arc et le lance-pierre. Leur corde : 1 au repos, 0 tendue à fond */
+  private readonly bows: readonly {
+    readonly id: keyof typeof STRUNG;
+    readonly model: Object3D;
+    readonly string: Mesh | null;
+  }[];
   private drawn = 0;
   private pull = "";
   private readonly bones: Record<"spine" | "chest" | "head", Object3D>;
@@ -120,19 +130,21 @@ export class FighterView {
       ]),
     );
     // (GLTFLoader retire le point de « weapon.L »)
-    const held = (hand: string, bow: boolean) =>
+    const held = (hand: string, start: string) =>
       body.root
         .getObjectByName(hand)
-        ?.children.find(({ name }) => name.startsWith("W_bow") === bow) ?? null;
-    this.first = held("weaponR", false);
-    this.second = held("weaponL", false);
-    this.bow = held("weaponL", true);
-    let string: Mesh | null = null;
-    this.bow?.traverse((object) => {
-      const morphs = object instanceof Mesh && object.morphTargetInfluences;
-      string = morphs ? (object as Mesh) : string;
+        ?.children.find(({ name }) => name.startsWith(start)) ?? null;
+    this.first = held("weaponR", "W_revolver");
+    this.second = held("weaponL", "W_revolver");
+    this.bows = (["bow", "sling"] as const).flatMap((id) => {
+      const model = held("weaponL", STRUNG[id].model);
+      let string: Mesh | null = null;
+      model?.traverse((object) => {
+        const morphs = object instanceof Mesh && object.morphTargetInfluences;
+        string = morphs ? (object as Mesh) : string;
+      });
+      return model ? [{ id, model, string }] : [];
     });
-    this.string = string;
     this.keepPose();
     this.remember();
   }
@@ -160,7 +172,7 @@ export class FighterView {
   }
 
   fire(): void {
-    this.kick = this.fighter.weapon.def === BOW ? 0.5 : 1;
+    this.kick = this.fighter.weapon.def.charge ? 0.5 : 1;
     this.left = this.pair && !this.left;
   }
 
@@ -202,26 +214,26 @@ export class FighterView {
     root.visible = !blink && (fighter.alive || fighter.since < VANISH);
   }
 
-  /** Ce qu'il a en main, et le bras qui tend l'arc */
+  /** Ce qu'il a en main, et le bras qui tend l'arc ou le lance-pierre */
   private arms(dt: number, upright: boolean): void {
-    const { first, second, bow, string, body } = this;
+    const { first, second, bows, body } = this;
     const { def, drawn } = this.fighter.weapon;
-    const archer = def === BOW;
+    const kind = strung(def);
     if (first) {
-      first.visible = !archer;
+      first.visible = !kind;
     }
     if (second) {
       second.visible = this.pair;
     }
-    if (bow) {
-      bow.visible = archer;
-    }
     this.drawn += (drawn - this.drawn) * (1 - Math.exp(-25 * dt));
-    if (string?.morphTargetInfluences) {
-      string.morphTargetInfluences[0] = 1 - this.drawn;
+    for (const { id, model, string } of bows) {
+      model.visible = id === kind;
+      if (string?.morphTargetInfluences) {
+        string.morphTargetInfluences[0] = 1 - this.drawn;
+      }
     }
-    if (archer && upright && this.drawn > 0.01) {
-      const pose = body.pose(`${this.pull}Pull`);
+    if (kind && upright && this.drawn > 0.01) {
+      const pose = body.pose(`${this.pull}${STRUNG[kind].pull}`);
       this.arm.forEach((bone) => {
         const goal = pose.get(bone.name);
         if (goal) {
@@ -310,9 +322,10 @@ export class FighterView {
     this.stride += (goal - this.stride) * (1 - Math.exp(-12 * dt));
     const { hidden } = stance;
     if (weapon.reloading > 0) {
-      const archer = weapon.def === BOW;
-      const fast = (archer ? RELOAD_BOW : RELOAD) / weapon.def.reload;
-      body.gesture(archer ? "ReloadBow" : "Reload", legs, fast, pace);
+      const kind = strung(weapon.def);
+      const length = kind ? STRUNG[kind].reload : RELOAD;
+      const name = kind ? `Reload${GRIP[kind]}` : "Reload";
+      body.gesture(name, legs, length / weapon.def.reload, pace);
     } else {
       const arms = armsClip(legs, hidden, weapon.def.id);
       body.play(legs, arms, pace, arms === "Duck" ? 1 : pace);

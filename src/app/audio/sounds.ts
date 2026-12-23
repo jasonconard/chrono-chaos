@@ -44,6 +44,9 @@ type Simple =
   | "loose"
   | "stick"
   | "nock"
+  | "stretch"
+  | "snap"
+  | "clack"
   | "swap";
 
 export type SoundName = Simple | `gag-${Zone}` | `fall-${Zone}`;
@@ -271,6 +274,30 @@ export class Sounds {
     this.tone(260, 120, 0.07, 0.6);
     this.noise({ length: 0.06, frequency: 1300, volume: 0.6 });
     this.warble(150, 140, 0.3, 0.16, 0.03, 30, 0.1);
+  }
+
+  /** L'élastique du lance-pierre qu'on étire : un petit crissement qui monte */
+  private stretch(): void {
+    for (let i = 0; i < 5; i++) {
+      this.noise({
+        ...{ length: 0.05, frequency: 900 + i * 190, volume: 0.13 },
+        ...{ type: "bandpass", q: 9, delay: 0.03 + i * 0.075 },
+      });
+    }
+  }
+
+  /** L'élastique claque */
+  private snap(): void {
+    this.warble(420, 170, 0.16, 0.5, 0, 46, 0.2);
+    this.click(0, 1500, 0.9);
+    this.noise({ length: 0.1, frequency: 3000, volume: 0.25, delay: 0.01 });
+  }
+
+  /** Le caillou ricoche : deux chocs secs */
+  private clack(): void {
+    this.click(0, 2100, 1);
+    this.tone(900, 520, 0.05, 0.3);
+    this.click(0.11, 2600, 0.35);
   }
 
   private nock(): void {
