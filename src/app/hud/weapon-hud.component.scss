@@ -67,6 +67,18 @@ small {
   }
 }
 
+.other {
+  font-weight: 700;
+
+  small {
+    margin-left: 4px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    background: #2a1016cc;
+  }
+}
+
 .health {
   width: 150px;
   height: 14px;

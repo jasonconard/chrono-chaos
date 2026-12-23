@@ -7,7 +7,15 @@ const DEAD = 0.12;
 const LOOK = { yaw: 0.0075, pitch: 0.006 } as const;
 
 type Role =
-  "stick" | "look" | "fire" | "crouch" | "cover" | "jump" | "reload" | "pause";
+  | "stick"
+  | "look"
+  | "fire"
+  | "crouch"
+  | "cover"
+  | "jump"
+  | "reload"
+  | "swap"
+  | "pause";
 
 interface Finger {
   role: Role;
@@ -43,6 +51,7 @@ export class TouchSource implements Source {
   private shelter = false;
   private jump = false;
   private reload = false;
+  private swap = false;
   private pause = false;
   private on = false;
   private used = false;
@@ -90,6 +99,7 @@ export class TouchSource implements Source {
     out.cover ||= covering;
     out.jump ||= this.jump;
     out.reload ||= this.reload;
+    out.switchWeapon ||= this.swap;
     out.pause ||= this.pause;
     const active = this.used || this.fingers.size > 0;
     this.yaw = this.pitch = 0;
@@ -98,6 +108,7 @@ export class TouchSource implements Source {
       this.shelter =
       this.jump =
       this.reload =
+      this.swap =
       this.pause =
       this.used =
         false;
@@ -113,6 +124,7 @@ export class TouchSource implements Source {
       this.shelter =
       this.jump =
       this.reload =
+      this.swap =
       this.pause =
       this.used =
         false;
@@ -133,6 +145,7 @@ export class TouchSource implements Source {
     this.shelter ||= role === "cover";
     this.jump ||= role === "jump";
     this.reload ||= role === "reload";
+    this.swap ||= role === "swap";
     this.pause ||= role === "pause";
     if (role === "stick") {
       this.showStick(x, y, 0, 0);

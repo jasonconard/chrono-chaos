@@ -1,3 +1,4 @@
+import { carries } from "./arsenal";
 import { BODY } from "./collide";
 import type { Fighter } from "./fighter";
 import { LEVELS, Level } from "./level";
@@ -8,7 +9,7 @@ import { eyeHeight, eyeOf } from "./player";
 import { castRay } from "./ray";
 import type { Block } from "./room";
 import { STANCE } from "./stance";
-import { PAIR, REVOLVER, Weapon } from "./weapon";
+import { PAIR, Weapon } from "./weapon";
 import type { PlayerInput } from "./world";
 import type { Rng } from "./rng";
 
@@ -39,6 +40,9 @@ export const BOT = {
   draw: [0.6, 1],
   /** Entre deux roulades (s) */
   rollRest: [3.5, 8],
+  /** Il sort son arc au-delà, ses revolvers en deçà (m) */
+  bowFrom: 10,
+  bowUntil: 6,
   /** Temps à chercher quelqu'un perdu de vue (s) */
   memory: 4,
 } as const;
@@ -126,7 +130,7 @@ export function driveBot(
 ): void {
   const { body } = bot;
   out.moveX = out.moveY = 0;
-  out.jump = out.fire = out.reload = out.cover = false;
+  out.jump = out.fire = out.reload = out.cover = out.swap = false;
   out.roll = 0;
   out.yaw = body.yaw;
   out.pitch = body.pitch;
@@ -150,6 +154,9 @@ export function driveBot(
     return;
   }
   const { enemy } = brain;
+  if (enemy && brain.visible) {
+    out.swap = prefersOther(bot, enemy);
+  }
   if (enemy && brain.hideout) {
     shelter(bot, enemy, brain.hideout, brain, around, dt, out);
   } else if (enemy && brain.visible) {
@@ -160,6 +167,16 @@ export function driveBot(
     out.reload = low(bot.weapon, 4) || bot.weapon.drawn > 0;
     travel(bot, brain, around, dt, out);
   }
+}
+
+/** L'arc de loin, les revolvers de près, sans changer au milieu d'un geste */
+function prefersOther(bot: Fighter, { body }: Fighter): boolean {
+  const { weapon, bag } = bot;
+  if (bag.length === 0 || weapon.drawn > 0 || weapon.reloading > 0) {
+    return false;
+  }
+  const gap = Math.hypot(body.x - bot.body.x, body.z - bot.body.z);
+  return weapon.def.charge ? gap < BOT.bowUntil : gap > BOT.bowFrom;
 }
 
 /** Choisit l'adversaire visible le plus proche */
@@ -499,16 +516,18 @@ function fight(
 
 /** Une arme au sol qui lui fait envie ; celles posées sur des caisses, il les ignore */
 function temptation(
-  { weapon }: Fighter,
+  bot: Fighter,
   pickups: readonly Pickup[],
   nav: Nav,
   rng: Rng,
 ): Pickup | null {
-  // (il garde celle qu'il a trouvée)
-  if (weapon.def !== REVOLVER || rng() > 0.4) {
+  if (rng() > 0.4) {
     return null;
   }
-  const free = pickups.filter(({ x, y, z, wait }) => {
+  const free = pickups.filter(({ x, y, z, wait, gives }) => {
+    if (carries(bot, gives)) {
+      return false;
+    }
     const cell = nav.near(x, z);
     return wait === 0 && cell >= 0 && Math.abs(nav.height(cell) - y) < 0.5;
   });

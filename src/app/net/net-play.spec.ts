@@ -1,3 +1,4 @@
+import { give } from "../sim/arsenal";
 import { FIGHT } from "../sim/fighter";
 import { createRng } from "../sim/rng";
 import { ROOM } from "../sim/room";
@@ -183,6 +184,30 @@ describe("partie en ligne", () => {
     expect([count("host", "strike"), count(0, "strike")]).toEqual([1, 1]);
   });
 
+  it("montre l'arme que chacun a en main, et compte ses tirs avec", () => {
+    const { world, guest, go, log } = duel(MOBILE);
+    for (const w of [world, guest.world]) {
+      w.fighters.forEach((f) => give(f, BOW));
+    }
+    go(0.3, { yaw: Math.PI });
+    const held = (w: typeof world) => w.fighters.map((f) => f.weapon.def.id);
+    go(DT, { yaw: Math.PI, swap: true });
+    go(0.3, { yaw: Math.PI });
+    expect(held(guest.world)).toEqual(["revolver", "bow"]);
+    // Une flèche, puis aussitôt le revolver : les deux comptent
+    go(1, { yaw: Math.PI }, { fire: true, pitch: 0.6 });
+    go(DT, { yaw: Math.PI }, { pitch: 0.6 });
+    go(DT, { yaw: Math.PI }, { swap: true });
+    go(0.4, { yaw: Math.PI });
+    go(DT, { yaw: Math.PI }, { fire: true, pitch: -0.1 });
+    go(0.4, { yaw: Math.PI });
+    expect(held(world)).toEqual(["revolver", "revolver"]);
+    expect(world.me.health).toBeLessThan(FIGHT.health);
+    const heard = (type: string) =>
+      log.filter((l) => l.at === "host" && l.event.type === type).length;
+    expect([heard("loose"), heard("shot")]).toEqual([1, 1]);
+  });
+
   it("refuse une flèche jamais lancée, d'ailleurs ou trop rapide", () => {
     const { world, guest, go, log } = archers(WIFI);
     const { link } = guest;
@@ -234,10 +259,10 @@ describe("partie en ligne", () => {
   it("refuse un tir impossible ou abîmé", () => {
     const { world, guest, go } = duel();
     const { link } = guest;
-    link.send(true, ["shot", [0, 0, 1, -1, 3, 9, 1.7, 9, 0, 0, 1]]);
+    link.send(true, ["shot", [0, 0, 1, -1, 3, 9, 1.7, 9, 0, 0, 1], 0]);
     go(0.4, { yaw: Math.PI });
-    link.send(true, ["shot", "n'importe quoi"]);
-    link.send(true, ["shot", [0, 99, null]]);
+    link.send(true, ["shot", "n'importe quoi", 0]);
+    link.send(true, ["shot", [0, 99, null], 0]);
     link.send(false, ["p", 999, 0, [1, 2]]);
     link.send(true, [{}]);
     go(0.4, { yaw: Math.PI });
@@ -247,7 +272,7 @@ describe("partie en ligne", () => {
   it("limite la cadence annoncée", () => {
     const { guest, go, log } = duel();
     for (let i = 0; i < 30; i++) {
-      guest.link.send(true, ["shot", [0, 1, 1, -1, 3, 0, 1.2, 0, 0, 0, 1]]);
+      guest.link.send(true, ["shot", [0, 1, 1, -1, 3, 0, 1.2, 0, 0, 0, 1], 0]);
     }
     go(0.3, { yaw: Math.PI });
     const hits = log.filter(

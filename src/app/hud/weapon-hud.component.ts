@@ -5,6 +5,7 @@ import {
   input,
 } from "@angular/core";
 import type { HudState } from "../game/hud-state";
+import { WEAPON_NAMES } from "./weapon-names";
 
 /** Santé, balles, score et temps */
 @Component({
@@ -55,6 +56,14 @@ import type { HudState } from "../game/hud-state";
             <span [style.scale]="hud().health / 100 + ' 1'"></span>
           </div>
         }
+        @if (hud().other; as id) {
+          @if (hud().device !== "touch") {
+            <p class="other">
+              {{ names[id] }}
+              <small>{{ hud().device === "gamepad" ? "Y" : "molette" }}</small>
+            </p>
+          }
+        }
         <p
           class="ammo"
           [class.arrow]="hud().weapon === 'bow'"
@@ -74,6 +83,7 @@ import type { HudState } from "../game/hud-state";
 })
 export class WeaponHudComponent {
   readonly hud = input.required<HudState>();
+  protected readonly names = WEAPON_NAMES;
   protected readonly rounds = computed(() => {
     const { ammo, magazine, reloading } = this.hud();
     return Array.from({ length: magazine }, (_, i) => !reloading && i < ammo);

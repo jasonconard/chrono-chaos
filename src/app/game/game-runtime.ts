@@ -18,6 +18,7 @@ import { FixedLoop, STEP } from "../sim/fixed-loop";
 import { ROOM } from "../sim/room";
 import { drawCast, type Fighter } from "../sim/fighter";
 import { World, createWorld, restart } from "../sim/world";
+import { nextWeapon } from "../sim/arsenal";
 import { aimSlowdown } from "../sim/aim";
 import { FrameMeter, FrameStats } from "./frame-stats";
 import { HudState, sameHud } from "./hud-state";
@@ -360,6 +361,7 @@ export class GameRuntime {
       locked: this.mouse.locked,
       firing: this.firing && !charge,
       weapon: id,
+      other: nextWeapon(me)?.def.id ?? null,
       draw: drawn === 0 ? "none" : drawn < 1 ? "pull" : "full",
       drawTime: charge?.time ?? 0,
       alive: me.alive,

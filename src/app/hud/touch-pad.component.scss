@@ -92,6 +92,22 @@ button {
   font-size: 0.78rem;
 }
 
+.swap {
+  right: calc(var(--safe-x) + 112px);
+  bottom: calc(var(--safe-y) + 165px);
+  width: 68px;
+  height: 68px;
+  align-content: center;
+  border-color: var(--gold);
+  font-size: 0.72rem;
+  line-height: 1.1;
+
+  span {
+    font-size: 1.3rem;
+    line-height: 1;
+  }
+}
+
 .pause {
   top: var(--safe-y);
   right: var(--safe-x);

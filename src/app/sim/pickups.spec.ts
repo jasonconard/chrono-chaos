@@ -1,3 +1,4 @@
+import { give } from "./arsenal";
 import { PICKUP } from "./pickups";
 import { ROOM } from "./room";
 import { BOW, PAIR, REVOLVER, createWeapon, stepWeapon } from "./weapon";
@@ -52,6 +53,16 @@ describe("deuxième revolver", () => {
     go(DT);
     expect(world.me.weapon).toMatchObject({ def: BOW, ammo: 1 });
     expect(world.pickups[at]!.wait).toBeGreaterThan(0);
+  });
+
+  it("ne reprend pas une arme déjà dans son sac", () => {
+    const { world, go, spot, stand } = setup();
+    give(world.me, PAIR);
+    give(world.me, BOW);
+    stand(0);
+    go(0.3);
+    expect(spot.wait).toBe(0);
+    expect(world.me.weapon.def).toBe(BOW);
   });
 
   it("revient après un moment, pas avant", () => {

@@ -1,5 +1,6 @@
+import { carries, give } from "./arsenal";
 import type { Fighter } from "./fighter";
-import { WeaponDef, createWeapon } from "./weapon";
+import type { WeaponDef } from "./weapon";
 
 export const PICKUP = {
   /** Distance pour ramasser, au sol et en hauteur (m) */
@@ -18,16 +19,16 @@ export interface Pickup {
   wait: number;
 }
 
-/** Ce combattant la ramasse-t-il ? Pas s'il a déjà la même. */
-export const reaches = ({ alive, weapon, body }: Fighter, p: Pickup): boolean =>
-  alive &&
+/** Ce combattant la ramasse-t-il ? Pas s'il en porte déjà une. */
+export const reaches = (fighter: Fighter, p: Pickup): boolean =>
+  fighter.alive &&
   p.wait === 0 &&
-  weapon.def !== p.gives &&
-  Math.abs(body.y - p.y) < PICKUP.reach &&
-  Math.hypot(body.x - p.x, body.z - p.z) < PICKUP.reach;
+  !carries(fighter, p.gives) &&
+  Math.abs(fighter.body.y - p.y) < PICKUP.reach &&
+  Math.hypot(fighter.body.x - p.x, fighter.body.z - p.z) < PICKUP.reach;
 
-/** Il a cette arme, chargée, jusqu'à sa prochaine chute */
+/** Il a cette arme en main, chargée, jusqu'à sa prochaine chute */
 export function take(fighter: Fighter, pickup: Pickup): void {
-  fighter.weapon = createWeapon(pickup.gives);
+  give(fighter, pickup.gives);
   pickup.wait = PICKUP.back;
 }

@@ -101,6 +101,27 @@ describe("KeyboardMouseSource", () => {
     expect(read().reload).toBe(false);
   });
 
+  it("change d'arme à la touche, ou d'un cran de molette", () => {
+    key("keydown", "KeyQ");
+    expect([read().switchWeapon, read().switchWeapon]).toEqual([true, false]);
+    const wheel = (at: number) => {
+      const event = new WheelEvent("wheel", { deltaY: 40, cancelable: true });
+      Object.defineProperty(event, "timeStamp", { value: at });
+      surface.dispatchEvent(event);
+    };
+    wheel(1000);
+    expect(read().switchWeapon).toBe(false);
+    locked = surface;
+    // (un pavé tactile envoie une rafale pour un seul geste)
+    wheel(2000);
+    expect(read().switchWeapon).toBe(true);
+    wheel(2050);
+    wheel(2100);
+    expect(read().switchWeapon).toBe(false);
+    wheel(2600);
+    expect(read().switchWeapon).toBe(true);
+  });
+
   it("lâche tout quand la fenêtre perd le focus", () => {
     key("keydown", "KeyW");
     window.dispatchEvent(new Event("blur"));

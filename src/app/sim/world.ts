@@ -1,3 +1,4 @@
+import { equip, nextWeapon } from "./arsenal";
 import { Arrow, Dart, createArrows, loose, stepArrows } from "./arrows";
 import { createBrain, driveBot, resetBrain } from "./bot";
 import {
@@ -26,6 +27,8 @@ import { Side, ZONES, Zone } from "./zones";
 export interface PlayerInput extends MoveInput {
   fire: boolean;
   reload: boolean;
+  /** Passer à l'arme suivante */
+  swap?: boolean;
 }
 
 export interface Match {
@@ -83,6 +86,7 @@ export type WorldEvent =
       side: Side;
       dead: boolean;
     }
+  | { type: "swap"; who: Fighter }
   | { type: "respawn"; who: Fighter }
   /** `at` : laquelle des armes à ramasser */
   | { type: "pick"; who: Fighter; at: number }
@@ -227,7 +231,7 @@ function act(
   const free = fighter.alive && !gag;
   if (!input || !free) {
     order.moveX = order.moveY = 0;
-    order.jump = order.fire = order.reload = order.cover = false;
+    order.jump = order.fire = order.reload = order.cover = order.swap = false;
     order.roll = 0;
     order.yaw = body.yaw;
     order.pitch = body.pitch;
@@ -244,6 +248,9 @@ function act(
   stepPlayer(body, wish, world.room.blocks, dt);
   if (!free) {
     return;
+  }
+  if (wish.swap && equip(fighter, nextWeapon(fighter)?.def)) {
+    emit({ type: "swap", who: fighter });
   }
   const { weapon } = fighter;
   const { charge } = weapon.def;

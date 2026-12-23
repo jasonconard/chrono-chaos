@@ -43,7 +43,8 @@ type Simple =
   | "taut"
   | "loose"
   | "stick"
-  | "nock";
+  | "nock"
+  | "swap";
 
 export type SoundName = Simple | `gag-${Zone}` | `fall-${Zone}`;
 
@@ -278,6 +279,12 @@ export class Sounds {
       ...{ type: "bandpass", q: 1.5 },
     });
     this.click(0.42, 2300, 0.3);
+  }
+
+  /** Une arme rangée, l'autre sortie */
+  private swap(): void {
+    this.noise({ length: 0.14, frequency: 1100, volume: 0.25 });
+    this.click(0.16, 1500, 0.5);
   }
 
   private knock(): void {

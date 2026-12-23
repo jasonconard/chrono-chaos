@@ -13,12 +13,15 @@ const KEYS = {
   crouch: ["KeyC", "ShiftLeft"],
   cover: ["KeyE"],
   reload: ["KeyR"],
+  switchWeapon: ["KeyQ"],
   pause: ["Escape", "KeyP"],
 } as const;
 const HANDLED = new Set<string>(Object.values(KEYS).flat());
 
 /** Radians par pixel de souris */
 const LOOK = 0.0022;
+/** Un geste de molette dure moins que cela (ms) */
+const WHEEL = 250;
 
 export class KeyboardMouseSource implements Source {
   readonly device = "keyboard";
@@ -30,6 +33,9 @@ export class KeyboardMouseSource implements Source {
   /** Clic droit tenu */
   private shelter = false;
   private shot = false;
+  /** Un cran de molette, et l'heure du dernier */
+  private wheel = false;
+  private wheelAt = 0;
   private yaw = 0;
   private pitch = 0;
   private on = false;
@@ -50,6 +56,10 @@ export class KeyboardMouseSource implements Source {
     surface.addEventListener("mousedown", (e) => this.mouseDown(e), { signal });
     surface.addEventListener("contextmenu", (e) => e.preventDefault(), {
       signal,
+    });
+    surface.addEventListener("wheel", (e) => this.turnWheel(e), {
+      signal,
+      passive: false,
     });
     document.addEventListener("mousemove", (e) => this.mouseMove(e), {
       signal,
@@ -96,11 +106,12 @@ export class KeyboardMouseSource implements Source {
     out.cover ||= this.shelter || down(KEYS.cover) === 1 || hit(KEYS.cover);
     out.jump ||= hit(KEYS.jump);
     out.reload ||= hit(KEYS.reload);
+    out.switchWeapon ||= this.wheel || hit(KEYS.switchWeapon);
     out.pause ||= hit(KEYS.pause);
     const active = this.used || this.held.size > 0;
     this.pressed.clear();
     this.yaw = this.pitch = 0;
-    this.shot = this.used = false;
+    this.shot = this.wheel = this.used = false;
     return active;
   }
 
@@ -119,7 +130,8 @@ export class KeyboardMouseSource implements Source {
   private release(): void {
     this.held.clear();
     this.pressed.clear();
-    this.button = this.shelter = this.shot = this.used = false;
+    this.button = this.shelter = this.shot = false;
+    this.wheel = this.used = false;
     this.yaw = this.pitch = 0;
   }
 
@@ -155,6 +167,17 @@ export class KeyboardMouseSource implements Source {
     } else if (event.button === 2) {
       this.shelter = false;
     }
+  }
+
+  private turnWheel(event: WheelEvent): void {
+    if (!this.on || !this.locked) {
+      return;
+    }
+    event.preventDefault();
+    // (une rafale compte pour un seul cran)
+    this.wheel ||= event.timeStamp - this.wheelAt > WHEEL;
+    this.wheelAt = event.timeStamp;
+    this.used = true;
   }
 
   private mouseMove(event: MouseEvent): void {

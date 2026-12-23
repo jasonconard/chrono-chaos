@@ -1,4 +1,5 @@
 import { emptyActions } from "../input/actions";
+import { give } from "../sim/arsenal";
 import { ROOM } from "../sim/room";
 import { createWorld } from "../sim/world";
 import { BOW, createWeapon } from "../sim/weapon";
@@ -60,6 +61,17 @@ describe("LocalPlayer", () => {
     player.look(emptyActions());
     player.tick(STEP);
     expect(events).toContain("loose");
+  });
+
+  it("garde un changement d'arme demandé entre deux pas, une seule fois", () => {
+    const world = createWorld(ROOM);
+    give(world.me, BOW);
+    const player = new LocalPlayer(world, () => undefined);
+    player.look({ ...emptyActions(), switchWeapon: true });
+    player.look(emptyActions());
+    player.tick(STEP);
+    player.tick(STEP);
+    expect(world.me.weapon.def.id).toBe("revolver");
   });
 
   it("détend l'arc sans tirer quand le jeu se met en pause", () => {

@@ -33,6 +33,8 @@ export interface HudState {
   readonly locked: boolean;
   readonly firing: boolean;
   readonly weapon: WeaponDef["id"];
+  /** L'arme suivante ; nulle s'il n'en porte qu'une */
+  readonly other: WeaponDef["id"] | null;
   /** L'arc : au repos, en train de se tendre, ou tendu à fond ; et en combien (s) */
   readonly draw: "none" | "pull" | "full";
   readonly drawTime: number;

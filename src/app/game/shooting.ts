@@ -84,6 +84,8 @@ export class Shooting {
         return this.respawn(event.who);
       case "pick":
         return this.pick(event.who);
+      case "swap":
+        return this.swap(event.who);
       case "over":
         return this.sounds.play("over");
     }
@@ -314,6 +316,15 @@ export class Shooting {
       this.say(FOUND[who.weapon.def.id]);
     } else {
       this.from(who, "pick", 0.7);
+    }
+  }
+
+  private swap(who: Fighter): void {
+    if (who === this.world.me) {
+      this.hands.play("Draw", who.weapon);
+      this.sounds.play("swap");
+      this.haptics.play("swap");
+      this.eject = 0;
     }
   }
 

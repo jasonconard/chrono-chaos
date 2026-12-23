@@ -8,6 +8,7 @@ import {
   claimShot,
   claimStrike,
   isPose,
+  hold,
   launch,
   packEvent,
   packPose,
@@ -47,8 +48,16 @@ interface Guest {
   readonly quiver: Map<number, Dart>;
   /** Compte ses réapparitions : ses positions d'avant ne comptent plus */
   life: number;
-  /** Temps avant de pouvoir tirer de nouveau (s) */
-  wait: number;
+  /** Temps avant de pouvoir tirer de nouveau (s), pour chaque arme portée */
+  readonly waits: Map<unknown, number>;
+}
+
+/** L'arme qu'il a en main peut-elle déjà resservir ? */
+const ready = ({ fighter: { weapon }, waits }: Guest): boolean =>
+  (waits.get(weapon.def) ?? 0) < weapon.def.interval;
+
+function busy({ fighter: { weapon }, waits }: Guest, seconds: number): void {
+  waits.set(weapon.def, (waits.get(weapon.def) ?? 0) + seconds * 0.9);
 }
 
 /** L'hôte : il calcule la partie et la raconte aux autres */
@@ -69,7 +78,7 @@ export class HostPlay implements Play {
       ...{ fighter: world.fighters[seat]!, link, claims: [] },
       ...{ poses: new Timeline<Pose>(), ready: false, silent: 0 },
       quiver: new Map<number, Dart>(),
-      ...{ life: 0, wait: 0 },
+      ...{ life: 0, waits: new Map<unknown, number>() },
     }));
     for (const guest of [...this.guests]) {
       guest.link.listen(
@@ -141,7 +150,9 @@ export class HostPlay implements Play {
   private move(guest: Guest, dt: number, emit: Emit): void {
     const { fighter, poses, claims } = guest;
     guest.silent += dt;
-    guest.wait = Math.max(0, guest.wait - dt);
+    guest.waits.forEach((wait, def) =>
+      guest.waits.set(def, Math.max(0, wait - dt)),
+    );
     if (guest.silent > SILENCE) {
       guest.link.close();
       return;
@@ -157,9 +168,9 @@ export class HostPlay implements Play {
         this.strike(guest, claim, emit);
       } else if (claim[0] === "loose") {
         this.loose(guest, claim[1], emit);
-      } else if (guest.wait < fighter.weapon.def.interval) {
+      } else if (hold(fighter, claim[2]) && ready(guest)) {
         // (un peu de marge : deux tirs peuvent arriver ensemble)
-        guest.wait += fighter.weapon.def.interval * 0.9;
+        busy(guest, fighter.weapon.def.interval);
         claimShot(this.world, fighter, claim[1], emit);
       }
     }
@@ -167,13 +178,16 @@ export class HostPlay implements Play {
 
   private loose(guest: Guest, value: unknown, emit: Emit): void {
     const { fighter, quiver } = guest;
+    if (Array.isArray(value)) {
+      hold(fighter, value[0]);
+    }
     const { interval, reload, charge } = fighter.weapon.def;
-    if (!fighter.alive || !charge || guest.wait >= interval) {
+    if (!fighter.alive || !charge || !ready(guest)) {
       return;
     }
     const dart = launch(this.world, fighter, value, emit);
     if (dart) {
-      guest.wait += (interval + reload + charge.time * dart.power) * 0.9;
+      busy(guest, interval + reload + charge.time * dart.power);
       quiver.set(dart.id, dart);
       const [oldest] = quiver.keys();
       if (quiver.size > QUIVER && oldest !== undefined) {

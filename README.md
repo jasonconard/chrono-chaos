@@ -31,6 +31,7 @@ npm start        # http://localhost:4200/
 | Viser | Souris (un clic la capture) | Glisser à droite, même depuis un bouton, ou bouger le téléphone (gyroscope) | Stick droit |
 | Tirer | Clic gauche | Tir | Gâchette droite |
 | Recharger | R | Recharger | X |
+| Changer d'arme | Molette ou A (Q en QWERTY) | Bouton doré, dès qu'on a deux armes | Y |
 | Sauter | Espace | Saut | A |
 | Se baisser, glisser | C ou Maj gauche | Baissé (à droite) | B |
 | Se couvrir | E ou clic droit | Couvert (à gauche) | Gâchette gauche |
@@ -52,7 +53,7 @@ Les bots se couvrent aussi, surtout blessés ou à court de balles, et font parf
 
 Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche abat une cible, il en faut deux ailleurs.
 
-On commence avec un seul revolver. Un deuxième se ramasse au milieu de la salle et en haut des caisses (il revient au bout de 20 s) : les deux tirent tour à tour, presque deux fois plus vite, 12 balles en tout. La paire se perd en mourant. Changer d'arme viendra avec un autre type d'arme.
+On commence avec un seul revolver. Un deuxième se ramasse au milieu de la salle et en haut des caisses (il revient au bout de 20 s) : les deux tirent tour à tour, presque deux fois plus vite, 12 balles en tout. On garde toutes les armes ramassées, et on passe de l'une à l'autre ; elles se perdent en mourant. Une arme rangée pendant qu'on la recharge est à recharger de nouveau. Les bots préfèrent l'arc de loin et les revolvers de près.
 
 L'arc se ramasse en haut de la rampe, à droite de la salle. Tenir le tir pour le tendre (une seconde à fond), relâcher pour tirer ; recharger le détend sans tirer. Plus il est tendu, plus la flèche fait mal, va vite et droit, et plus la vue zoome. À fond, le viseur se dore : en pleine tête, la flèche tue d'un coup ; il en faut deux dans le corps. Être touché en le tendant oblige à recommencer.
 

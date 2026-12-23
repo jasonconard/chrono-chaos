@@ -15,6 +15,7 @@ export interface Actions {
   /** Vrai une seule fois par appui */
   jump: boolean;
   reload: boolean;
+  switchWeapon: boolean;
   pause: boolean;
 }
 
@@ -26,6 +27,7 @@ export const emptyActions = (): Actions => ({
     cover: false,
     jump: false,
     reload: false,
+    switchWeapon: false,
     pause: false,
   },
 });

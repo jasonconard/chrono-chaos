@@ -9,6 +9,7 @@ import {
   packHit,
   packPose,
 } from "../sim/wire";
+import { WEAPONS } from "../sim/weapon";
 import { PlayerInput, World, restart, stepWorld } from "../sim/world";
 import type { Link, LinkInfo } from "./link";
 import { EVERY, Emit, Play, PlayState } from "./play";
@@ -94,7 +95,8 @@ export class GuestPlay implements Play {
     stepWorld(world, input, dt, (event) => {
       emit(event);
       if (event.type === "shot") {
-        link.send(true, ["shot", packHit(world, event.hit)]);
+        const weapon = WEAPONS.indexOf(world.me.weapon.def);
+        link.send(true, ["shot", packHit(world, event.hit), weapon]);
       } else if (event.type === "loose" && event.by === world.me) {
         link.send(true, ["loose", packArrow(event.arrow)]);
       } else if (event.type === "strike" && event.hit.fighter) {

@@ -65,7 +65,9 @@ export interface Fighter {
   name: string;
   readonly cast: CastId;
   body: Player;
+  /** En main, et rangées */
   weapon: Weapon;
+  bag: Weapon[];
   health: number;
   alive: boolean;
   /** Temps vivant, ou depuis la mort (s) */
@@ -97,6 +99,7 @@ export function createFighter(
   return {
     ...{ id, name, cast, brain, body: createPlayer(spot) },
     ...{ weapon: createWeapon(REVOLVER), health: FIGHT.health, alive: true },
+    bag: [],
     ...{ since: 0, hurtAge: Infinity, safe: 0, kills: 0, deaths: 0 },
     ...{ gag: null, fatal: "torso", killer: null },
     ...{ human: brain === null, remote: false },
@@ -108,6 +111,7 @@ export function createFighter(
 export function revive(fighter: Fighter, spot: Spot): void {
   fighter.body = createPlayer(spot);
   fighter.weapon = createWeapon(REVOLVER);
+  fighter.bag = [];
   fighter.health = FIGHT.health;
   fighter.alive = true;
   fighter.since = 0;

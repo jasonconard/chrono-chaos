@@ -20,6 +20,7 @@ export function dipOf({ def, reloading }: Weapon): number {
 export class HandsView {
   readonly root = new Group();
   private last: WeaponView;
+  private held: Weapon["def"] | null = null;
 
   private constructor(
     private readonly right: WeaponView,
@@ -44,12 +45,19 @@ export class HandsView {
       this.bow.play(name);
     } else if (name !== "Reload" || weapon.def !== PAIR) {
       this.right.play(name);
+      if (name === "Draw") {
+        this.left.play(name);
+      }
     }
   }
 
   /** L'arme ramassée arrive : le deuxième revolver dans la main gauche, ou l'arc */
-  pick({ def }: Weapon): void {
-    (def === BOW ? this.bow : this.left).play("Draw");
+  pick(weapon: Weapon): void {
+    if (weapon.def === PAIR && this.held !== BOW) {
+      this.left.play("Draw");
+    } else {
+      this.play("Draw", weapon);
+    }
   }
 
   fire(weapon: Weapon): void {
@@ -65,6 +73,7 @@ export class HandsView {
   update(dt: number, by: Carrier, weapon: Weapon, keep: number): void {
     const dip = dipOf(weapon);
     const archer = weapon.def === BOW;
+    this.held = weapon.def;
     this.root.scale.z = 1 / keep;
     this.left.root.visible = weapon.def === PAIR;
     this.right.show(!archer);

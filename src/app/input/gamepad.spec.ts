@@ -83,6 +83,11 @@ describe("GamepadSource", () => {
     expect(read(pad([0, 0, 0, 0], [9])).out.pause).toBe(true);
   });
 
+  it("change d'arme avec Y", () => {
+    expect(read(pad([], [3])).out.switchWeapon).toBe(true);
+    expect(read(pad([], [3]), pad([], [3])).out.switchWeapon).toBe(false);
+  });
+
   it("n'est active que si on s'en sert", () => {
     expect(read(pad()).active).toBe(false);
     expect(read(pad([0.9, 0, 0, 0])).active).toBe(true);

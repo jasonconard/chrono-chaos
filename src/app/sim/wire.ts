@@ -1,3 +1,4 @@
+import { equip } from "./arsenal";
 import { Arrow, Dart, damageOf, loose } from "./arrows";
 import type { Fighter } from "./fighter";
 import { revive } from "./fighter";
@@ -17,7 +18,7 @@ const ZONE_LIST: readonly Zone[] = ["head", "torso", "arm", "leg", "foot"];
 
 /** Position et posture de quelqu'un : de quoi le dessiner et le viser */
 export type Pose = readonly number[];
-const POSE = 15;
+const POSE = 16;
 
 const isNumber = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v);
@@ -31,7 +32,7 @@ export function packPose({ body, weapon }: Fighter): Pose {
   return [
     ...[x, y, z, yaw, pitch, vx, vz, MODES.indexOf(mode), flags],
     ...[drop, leanX, leanZ, cover?.hide ?? 0, weapon.reloading],
-    weapon.drawn,
+    ...[weapon.drawn, WEAPONS.indexOf(weapon.def)],
   ].map(round);
 }
 
@@ -39,6 +40,10 @@ export const isPose = (value: unknown): value is Pose =>
   Array.isArray(value) &&
   value.length === POSE &&
   value.every((v) => typeof v === "number" && Math.abs(v) < 1e4);
+
+/** Prend en main l'arme annoncée par un autre appareil, s'il la porte bien */
+export const hold = (fighter: Fighter, at: unknown): boolean =>
+  isNumber(at) && equip(fighter, WEAPONS[at]);
 
 /** Au-delà, c'est une réapparition : on ne glisse pas jusque-là (m) */
 const JUMP = 1.5;
@@ -50,11 +55,12 @@ const angle = (a: number, b: number, k: number) => {
 
 /** Place quelqu'un entre deux poses reçues ; `k` : de 0 à 1 */
 export function applyPose(
-  { body, weapon }: Fighter,
+  fighter: Fighter,
   from: Pose,
   to: Pose,
   k: number,
 ): void {
+  const { body } = fighter;
   const far = Math.hypot(to[0]! - from[0]!, to[2]! - from[2]!) > JUMP;
   const t = far ? 1 : k;
   const mid = (i: number) => from[i]! + (to[i]! - from[i]!) * t;
@@ -82,6 +88,9 @@ export function applyPose(
     const { x, z } = body;
     stance.cover = { x, z, hide, peek: hide, leanX: 0, leanZ: 0 };
   }
+  // (une arme qu'on ne lui connaît pas encore : la nouvelle va arriver)
+  hold(fighter, now[15]);
+  const { weapon } = fighter;
   weapon.reloading = now[13]!;
   weapon.drawn = mid(14);
 }
@@ -181,10 +190,9 @@ export function launch(
   value: unknown,
   emit: (event: WorldEvent) => void,
 ): Dart | null {
-  const { charge } = by.weapon.def;
   const ok =
     Array.isArray(value) && value.length === ARROW && value.every(isNumber);
-  if (!ok || !charge) {
+  if (!ok) {
     return null;
   }
   const [at, id, force, x, y, z, vx, vy, vz] = value as [
@@ -193,7 +201,11 @@ export function launch(
   ];
   const speed = Math.hypot(vx, vy, vz);
   const near = Math.hypot(x - by.body.x, z - by.body.z) < DOUBT;
-  if (WEAPONS[at] !== by.weapon.def || speed < 1 || !near) {
+  if (speed < 1 || !near || !hold(by, at)) {
+    return null;
+  }
+  const { charge } = by.weapon.def;
+  if (!charge) {
     return null;
   }
   const from = { x, y, z, dx: vx / speed, dy: vy / speed, dz: vz / speed };
@@ -237,6 +249,8 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "reload":
       return ["reload", event.by.id];
     case "loaded":
+    case "swap":
+      // (l'arme en main est dans la pose)
       return null;
     case "loose":
       return ["loose", event.by.id, packArrow(event.arrow)];
