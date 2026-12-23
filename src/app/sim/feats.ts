@@ -189,7 +189,8 @@ export interface Award {
 
 /** Au plus par personne */
 const MOST = 2;
-const HIGH = 2.4;
+/** Le toit de l'épicerie (2,4 m) compte, la plateforme du château d'eau (2 m) non */
+const HIGH = 2.3;
 const STUNTS = new Set<Mode>(["roll", "slide", "vault"]);
 const within = ({ x, y, z }: Fighter["body"]) =>
   [x, y, z].every((v, i) => v >= SALOON.min[i]! && v <= SALOON.max[i]!);

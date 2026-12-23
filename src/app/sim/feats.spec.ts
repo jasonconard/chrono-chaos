@@ -123,6 +123,14 @@ describe("succès de fin de partie", () => {
     expect(best("perched")).toBe(bill.id);
   });
 
+  it("compte aussi le toit de l'épicerie comme un perchoir", () => {
+    const { tally, me, place, wait } = setup();
+    place(me, -19.6, -10.6, 2.4);
+    wait(30);
+    const perched = tally.leaders().find(({ feat }) => feat === "perched");
+    expect(perched?.who).toBe(me.id);
+  });
+
   it("se moque de celui qui saute sur sa propre dynamite", () => {
     const { world, tally, me, hear } = setup();
     hurt(world, me, me, "torso", "R", 30, hear);

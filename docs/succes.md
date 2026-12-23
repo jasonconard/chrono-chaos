@@ -47,7 +47,7 @@ Un succès n'est donc jamais donné à deux personnes, sauf « Figurant ». Les 
 | --- | --- | --- | --- |
 | **Peureux** | Le plus de temps à couvert (bouton « Couvert ») | 25 s | « 58 s planqué derrière un abri » |
 | **Pilier de comptoir** | Le plus de temps dans le saloon, étage compris | 30 s | « 44 s passées au saloon » |
-| **Perché** | Le plus de temps à plus de 2,4 m de haut : les étages et leurs balcons | 25 s | « 67 s à regarder les autres d'en haut » |
+| **Perché** | Le plus de temps en hauteur : étages, balcons et toit de l'épicerie | 25 s | « 67 s à regarder les autres d'en haut » |
 | **Pique-assiette** | Le plus d'armes ramassées sur des vaincus | 3 | « 5 armes prises sur des vaincus » |
 | **Acrobate** | Le plus de roulades, glissades et obstacles enjambés | 8 | « 17 roulades, glissades et sauts » |
 | **Marathonien** | La plus grande distance parcourue | 500 m | « 620 m parcourus » |
