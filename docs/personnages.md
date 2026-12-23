@@ -12,7 +12,7 @@ Voir aussi : [armes](armes.md) · [maps](maps.md) · [succès](succes.md)
 - **Voix.** Sept ont leur voix propre. Les autres partagent des voix par type, à une hauteur différente (× 1 : telle quelle).
 - **Mode gore.** Rouge pour tous, sauf Xzirr (vert) et BR-U7 (huile).
 
-Pour les voir en 3D et écouter leurs voix : Réglages, puis la vue de la troupe (`#/troupe`).
+Pour les voir en 3D et écouter leurs voix : l'adresse `#/troupe`, ou le bouton « Personnages et voix » des réglages, visible quand l'affichage des images par seconde est activé.
 
 ## La troupe, par époque
 
