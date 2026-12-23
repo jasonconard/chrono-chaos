@@ -85,6 +85,16 @@ m.fill("stone", [-3, CEILING, -5], [3, U, -3.4])
   .fill("stone", [-3, U, -3.5], [3, U + RAIL, -3.4])
   .fill("stone", [-3, U, -5], [-2.9, U + RAIL, -3.5])
   .fill("stone", [2.9, U, -5], [3, U + RAIL, -3.5]);
+// Les piliers de la galerie, et deux armures de part et d'autre du trône
+for (const z of [-14, -10.8, -7.6]) {
+  m.fill("stone", [-5.95, 0, z - 0.18], [-5.6, CEILING, z + 0.18]);
+  m.fill("stone", [5.6, 0, z - 0.18], [5.95, CEILING, z + 0.18]);
+}
+m.fill("stone", [-2.95, 0, -13.7], [-2.4, 1.9, -13.15]).fill(
+  "stone",
+  [2.4, 0, -13.7],
+  [2.95, 1.9, -13.15],
+);
 // L'estrade et le trône, la table du banquet, et l'escalier de la cave
 m.fill("stone", [-2, 0, -14], [2, 0.35, -12.2])
   .fill("plank", [-0.7, 0.35, -14], [0.7, 2.3, -13.3])
@@ -118,7 +128,7 @@ m.fill("stone", [12.4, 0, -10], [19.4, 5.6, 0])
   .carve([12.4, 0, -6], [12.75, DOOR, -3.8])
   .carve([14.6, 0, -0.35], [16.8, DOOR, 0])
   .carve([13.4, 0, -10], [15.6, DOOR, -9.65])
-  .fill("stone", [14, 5.6, -10], [17.8, 7.8, 0])
+  .fill("stone", [14.4, 5.6, -10], [17.4, 7, 0])
   .fill("stone", [18, 0, -5.9], [18.8, 1.1, -3.9])
   .fill("plank", [16.6, 0, -8.8], [17, 0.95, -6.6])
   .fill("plank", [16.6, 0, -3.2], [17, 0.95, -1.2])
@@ -171,6 +181,7 @@ m.fill("stone", [6.05, 0, 1.05], [6.2, RAIL, 6.6])
   .fill("stone", [-1.3, 0, 2.2], [1.3, 0.8, 4.8])
   .fill("stone", [-0.45, 0.8, 3.05], [0.45, 3, 3.95])
   .fill("plank", [-8.6, 0, 3], [-6.2, 1.5, 6])
+  .fill("plank", [-8.4, 1.5, 4.7], [-6.4, 2.5, 5.7])
   .fill("plank", [2.6, 0, 8.4], [5.2, 1.05, 9.4])
   .fill("plank", [9.4, 0, -3.2], [10.8, 0.6, -1.8])
   .fill("plank", [9.7, 0.6, -2.6], [10.5, 2, -2.4])
@@ -193,6 +204,75 @@ export const CHANDELIER = {
   hung: 4.6,
   radius: 1.7,
 } as const;
+
+type Wall = "N" | "S" | "E" | "W" | "";
+/** Une flamme : sa place, sa taille, et le mur qui porte la torche (vide : posée) */
+export type Flame = readonly [
+  ...[x: number, y: number, z: number],
+  size: number,
+  wall: Wall,
+];
+
+const twin = ([x, y, z, size, wall]: Flame): Flame[] => [
+  [x, y, z, size, wall],
+  [-x, y, z, size, wall === "E" ? "W" : wall === "W" ? "E" : wall],
+];
+
+/** Tout ce qui brûle : la lumière du décor en est calculée, et le jeu les anime */
+export const FLAMES: readonly Flame[] = [
+  // La cour
+  ...twin([2.3, 2.7, -4.7, 1, "N"]),
+  ...twin([6.6, 2.7, -4.7, 1, "N"]),
+  ...twin([9.3, 2.7, -11, 1, "W"]),
+  ...twin([2.8, 2.7, 10.7, 1, "S"]),
+  ...twin([1.7, 2.3, 13.2, 0.9, "E"]),
+  [-19.1, 2.6, 3.3, 1, "W"],
+  [-19.1, 2.6, 12.6, 1, "W"],
+  [-19.1, 2.6, -11.4, 1, "W"],
+  [19.1, 2.6, 2.4, 1, "E"],
+  [19.1, 2.6, -11.4, 1, "E"],
+  [11.7, 2.7, 6.5, 1, "E"],
+  [11.7, 2.7, 10.6, 1, "E"],
+  [15.4, 2.6, 14.1, 1, "S"],
+  [12.1, 2.7, -7.6, 1, "E"],
+  [-11.2, 2.7, -2.2, 1, "W"],
+  // Les braseros des quatre coins du rempart
+  ...twin([21.8, 5.1, 16.8, 1.5, ""]),
+  ...twin([21.8, 5.1, -16.8, 1.5, ""]),
+  // La grande salle, en bas puis sur la galerie
+  ...twin([8.3, 2.4, -11.4, 1, "E"]),
+  ...twin([3.4, 2.4, -16.3, 1, "N"]),
+  ...twin([8.3, 6, -8.4, 1, "E"]),
+  ...twin([8.3, 6, -12.6, 1, "E"]),
+  // La cuisine : le fourneau, et une torche
+  [-18.55, 1.42, -6.6, 1, ""],
+  [-18.55, 1.42, -5.2, 0.9, ""],
+  [-15.4, 2.5, -0.65, 1, "S"],
+  // La chapelle : cierges et torche
+  ...([
+    [18.5, 1.62, -5.6, 0.45, ""],
+    [18.5, 1.62, -4.2, 0.45, ""],
+    [13.05, 2.6, -7, 1, "W"],
+    [13.05, 2.6, -2.9, 1, "W"],
+  ] as const),
+  [-15.4, 2.5, 7.9, 0.6, ""],
+  // La tour du sorcier
+  [18.75, 2.5, 6.6, 1, "E"],
+  [12.65, 2.5, 6.6, 1, "W"],
+  [18.75, 5.9, 9.4, 1, "E"],
+  [13.3, 6, 11.35, 1, "S"],
+  // La salle du treuil
+  ...twin([3.3, 5.9, 12.6, 1, "E"]),
+  // Les cachots
+  [-9.4, -1.7, 0.95, 1, "S"],
+  [-1, -1.7, -0.95, 1, "N"],
+  [5.4, -1.7, -0.95, 1, "N"],
+  [-5.7, -1.7, -4.2, 1, "W"],
+  [5.7, -1.7, -3.6, 1, "E"],
+  [-5.7, -1.7, 3, 1, "W"],
+  [3.7, -1.7, 4.2, 1, "E"],
+  [-7.4, -1.6, -6.45, 0.9, "S"],
+];
 
 /**
  * Le château de nuit : une cour entre des remparts, des cachots dessous et un chemin

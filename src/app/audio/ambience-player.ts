@@ -1,13 +1,16 @@
 import type { Block } from "../sim/room";
-import { Chance, Cue, Ear, soundscape } from "./ambience";
-import { AIR, AirName } from "./ambience-bank";
+import { Chance, Cue, Ear, Scenery, soundscape } from "./ambience";
+import { AIR, LoopName } from "./ambience-bank";
 
 /** Les boucles changent de force en douceur (s) */
 const GLIDE = 0.25;
 /** Dix fois par seconde suffisent */
 const BEAT = 0.1;
 /** Force de chaque boucle, bien en dessous des pas et des tirs */
-const BEDS = { wind: 0.17, piano: 0.42, crowd: 0.19 } as const;
+const BEDS: Record<LoopName, number> = {
+  ...{ wind: 0.17, piano: 0.42, crowd: 0.19 },
+  ...{ fire: 0.16, brew: 0.2 },
+};
 const PASSING = 0.4;
 
 interface Bed {
@@ -16,20 +19,22 @@ interface Bed {
   readonly filter: BiquadFilterNode;
 }
 
-/** L'ambiance de la ville : des boucles, et des bruits de passage */
+/** L'ambiance d'une arène : des boucles, et des bruits de passage */
 export class Ambience {
   readonly loading: Promise<void>;
-  private readonly chance = new Chance(Math.random);
+  private readonly chance: Chance;
   private readonly abort = new AbortController();
   private bank: AudioBuffer | null = null;
-  private beds: Record<keyof typeof BEDS, Bed> | null = null;
+  private beds: ReadonlyMap<LoopName, Bed> | null = null;
   private age = 0;
 
   constructor(
     private readonly context: AudioContext,
     private readonly out: AudioNode,
     private readonly blocks: readonly Block[],
+    private readonly scenery: Scenery,
   ) {
+    this.chance = new Chance(Math.random, scenery.sounds);
     // (la partie commence sans l'attendre)
     this.loading = this.load().catch((error: unknown) => {
       if (!this.abort.signal.aborted) {
@@ -44,12 +49,15 @@ export class Ambience {
     if (this.age < BEAT || !beds || context.state !== "running") {
       return;
     }
-    const scape = soundscape(ear, this.blocks);
+    const scape = soundscape(ear, this.blocks, this.scenery);
     const now = context.currentTime;
-    beds.wind.gain.gain.setTargetAtTime(BEDS.wind * scape.wind, now, GLIDE);
-    for (const name of ["piano", "crowd"] as const) {
-      const { volume, pan, bright } = scape[name];
-      const { gain, side, filter } = beds[name];
+    for (const [name, { gain, side, filter }] of beds) {
+      const heard = scape.beds[name];
+      if (!heard) {
+        gain.gain.setTargetAtTime(BEDS[name] * scape.wind, now, GLIDE);
+        continue;
+      }
+      const { volume, pan, bright } = heard;
       gain.gain.setTargetAtTime(BEDS[name] * volume, now, GLIDE);
       side.pan.setTargetAtTime(pan, now, 0.05);
       filter.frequency.setTargetAtTime(bright, now, GLIDE);
@@ -93,13 +101,12 @@ export class Ambience {
       return;
     }
     this.bank = bank;
-    this.beds = {
-      ...{ wind: this.loop("wind"), piano: this.loop("piano") },
-      crowd: this.loop("crowd"),
-    };
+    const names: LoopName[] = ["wind"];
+    names.push(...this.scenery.hums.map(({ name }) => name));
+    this.beds = new Map(names.map((name) => [name, this.loop(name)]));
   }
 
-  private loop(name: AirName): Bed {
+  private loop(name: LoopName): Bed {
     const { context } = this;
     const [at, length] = AIR[name];
     const source = context.createBufferSource();

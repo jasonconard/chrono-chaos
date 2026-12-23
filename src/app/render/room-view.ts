@@ -50,7 +50,7 @@ function slope(
   geometry.computeVertexNormals();
 }
 
-function blockGeometry({ min, max, look, rise }: Block): BufferGeometry {
+export function blockGeometry({ min, max, look, rise }: Block): BufferGeometry {
   const [w, h, d] = [0, 1, 2].map((k) => max[k]! - min[k]!) as [
     number,
     number,

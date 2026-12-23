@@ -1,5 +1,4 @@
 import {
-  BackSide,
   BufferGeometry,
   Color,
   Float32BufferAttribute,
@@ -9,24 +8,25 @@ import {
   MeshLambertMaterial,
   NearestFilter,
   Object3D,
-  SphereGeometry,
 } from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import type { Fighter } from "../sim/fighter";
+import type { World } from "../sim/world";
 import { createRng } from "../sim/rng";
 import { pixelTexture } from "./pixel-textures";
-import { createSwing, stepSwing } from "./swing";
+import type { Decor } from "./decor";
+import { dome } from "./dome";
+import { SwingDoors } from "./swing-doors";
 
-/** Les entrées du saloon : milieu, demi-largeur, et l'axe du mur */
+/** Bas des battants au-dessus du plancher du saloon (m) */
+const y = 0.85;
+/** Les entrées du saloon */
 const DOORS = [
-  { x: -7.6, z: -6.18, along: "x" },
-  { x: -4.2, z: -13.82, along: "x" },
-  { x: -13.42, z: -8.9, along: "z" },
-  { x: -1.78, z: -9.5, along: "z" },
+  { x: -7.6, y, z: -6.18, along: "x" },
+  { x: -4.2, y, z: -13.82, along: "x" },
+  { x: -13.42, y, z: -8.9, along: "z" },
+  { x: -1.78, y, z: -9.5, along: "z" },
 ] as const;
 const HALF = 1.2;
-/** Bas des battants au-dessus du plancher (m) */
-const LIFT = 0.65;
 
 /** Les virevoltants : d'où ils partent, leur couloir et leur vitesse (m/s) */
 const WEEDS = [
@@ -42,17 +42,11 @@ const LENGTH = 54;
  * (design/town/town.py), les portes du saloon, les virevoltants,
  * et au loin un paysage en basse résolution. Rien ici n'arrête une balle : voir sim/town.ts.
  */
-export class DecorView {
+export class DecorView implements Decor {
   readonly root = new Group();
-  private readonly doors: {
-    readonly at: (typeof DOORS)[number];
-    readonly leaves: readonly [Object3D, Object3D];
-    readonly swing: ReturnType<typeof createSwing>;
-    pushed: boolean;
-  }[];
+  private readonly doors: SwingDoors;
   private readonly weeds: readonly Object3D[];
-  /** Quelqu'un arrive dans les battants */
-  onDoor: ((x: number, z: number) => void) | null = null;
+  onNoise: Decor["onNoise"] = null;
   private time = 0;
 
   private constructor(
@@ -63,20 +57,18 @@ export class DecorView {
   ) {
     decor.forEach((mesh) => (mesh.receiveShadow = true));
     [...decor, leaf, weed].forEach((mesh) => (mesh.castShadow = true));
-    this.doors = DOORS.map((at) => {
-      const frame = new Group();
-      const [left, right] = [leaf.clone(), leaf.clone()];
-      left.position.x = -HALF;
-      right.position.x = HALF;
-      right.rotation.y = Math.PI;
-      frame.position.set(at.x, 0.2 + LIFT, at.z);
-      frame.rotation.y = at.along === "x" ? 0 : Math.PI / 2;
-      frame.add(left, right);
-      this.root.add(frame);
-      return { at, leaves: [left, right], swing: createSwing(), pushed: false };
-    });
+    this.doors = new SwingDoors(leaf, DOORS, HALF);
+    this.doors.onPush = (x, z) => this.onNoise?.("doors", x, z);
+    this.root.add(this.doors.root);
     this.weeds = WEEDS.map(() => weed.clone());
-    this.root.add(...decor, ...this.weeds, far, desert(), sky(), mesas());
+    this.root.add(
+      ...decor,
+      ...this.weeds,
+      far,
+      desert(),
+      dome(EVENING),
+      mesas(),
+    );
   }
 
   static async load(url: string): Promise<DecorView> {
@@ -99,29 +91,9 @@ export class DecorView {
     return new DecorView(decor, leaf, weed, far);
   }
 
-  update(dt: number, fighters: readonly Fighter[]): void {
+  update(dt: number, { fighters }: World): void {
     this.time += dt;
-    for (const door of this.doors) {
-      const { at, leaves, swing } = door;
-      let push = 0;
-      for (const { alive, body } of fighters) {
-        const [side, far, pace] =
-          at.along === "x"
-            ? [body.x - at.x, body.z - at.z, body.vz]
-            : [body.z - at.z, body.x - at.x, body.vx];
-        if (alive && Math.abs(side) < HALF && Math.abs(far) < 0.9) {
-          push = Math.sign(Math.abs(pace) > 0.2 ? pace : -far) || 1;
-        }
-      }
-      if (push !== 0 && !door.pushed) {
-        this.onDoor?.(at.x, at.z);
-      }
-      door.pushed = push !== 0;
-      stepSwing(swing, push, Math.min(dt, 1 / 30));
-      const turn = at.along === "x" ? -swing.angle : swing.angle;
-      leaves[0].rotation.y = turn;
-      leaves[1].rotation.y = Math.PI - turn;
-    }
+    this.doors.update(dt, fighters);
     this.weeds.forEach((weed, i) => {
       const { z, speed, from } = WEEDS[i]!;
       const gone = this.time * speed + from;
@@ -136,39 +108,14 @@ export class DecorView {
   }
 }
 
-/** Un dégradé, de l'horizon brûlant au bleu du soir */
-function sky(): Mesh {
-  const geometry = new SphereGeometry(150, 20, 12);
-  const stops = [
-    [-1, "#f0b878"],
-    [0, "#ffd9a0"],
-    [0.16, "#f7bd86"],
-    [0.42, "#c99aa0"],
-    [1, "#6f86b8"],
-  ] as const;
-  const position = geometry.getAttribute("position");
-  const colors: number[] = [];
-  const low = new Color();
-  const high = new Color();
-  for (let i = 0; i < position.count; i++) {
-    const h = position.getY(i) / 150;
-    const next = Math.max(
-      1,
-      stops.findIndex(([at]) => at >= h - 1e-6),
-    );
-    const [a, from] = stops[next - 1]!;
-    const [b, to] = stops[next]!;
-    low.set(from).lerp(high.set(to), (h - a) / (b - a));
-    colors.push(low.r, low.g, low.b);
-  }
-  geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
-  return new Mesh(
-    geometry,
-    new MeshBasicMaterial({
-      ...{ vertexColors: true, side: BackSide, depthWrite: false, fog: false },
-    }),
-  );
-}
+/** De l'horizon brûlant au bleu du soir */
+const EVENING = [
+  [-1, "#f0b878"],
+  [0, "#ffd9a0"],
+  [0.16, "#f7bd86"],
+  [0.42, "#c99aa0"],
+  [1, "#6f86b8"],
+] as const;
 
 /** Bords de l'arène, la route vers l'est et la voie vers le sud : là, c'est plat */
 const [LEFT, RIGHT, BACK, FRONT] = [-24, 32, -18, 18];

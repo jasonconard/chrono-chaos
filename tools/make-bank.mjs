@@ -20,6 +20,8 @@ const EFFECTS = {
   bonk: "bonk-2",
   blast: "mac/dynamite_v2",
   splash: "freesound/eclat-360942",
+  crash: "freesound/fracas-177959",
+  chain: "freesound/chaine-370877",
 };
 /** Les temps du rechargement d'un revolver : prise, début et fin (s) */
 const RELOAD = {

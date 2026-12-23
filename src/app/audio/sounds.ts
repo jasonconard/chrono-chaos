@@ -4,6 +4,8 @@ import type { CastId } from "../sim/cast";
 import type { Zone } from "../sim/zones";
 import type { Block } from "../sim/room";
 import { Ambience } from "./ambience-player";
+import type { Scenery } from "./ambience";
+import { SCENERY } from "./scenery";
 import { CryPace } from "./cry-pace";
 import { BREATHS, Clip, EFFECTS, RELOAD, WHIZZES } from "./bank";
 import { voiceOf } from "./voices";
@@ -67,6 +69,8 @@ type Simple =
   | "armor"
   | "splash"
   | "whiz"
+  | "crash"
+  | "chain"
   | "over"
   | "draw"
   | "taut"
@@ -153,9 +157,9 @@ export class Sounds {
     this.air.gain.value = ambience;
   }
 
-  /** La ville s'anime : à faire avancer à chaque image */
-  live(blocks: readonly Block[]): Ambience {
-    this.ambience ??= new Ambience(this.context, this.air, blocks);
+  /** Les alentours s'animent : à faire avancer à chaque image */
+  live(blocks: readonly Block[], scenery: Scenery = SCENERY.town): Ambience {
+    this.ambience ??= new Ambience(this.context, this.air, blocks, scenery);
     return this.ambience;
   }
 
@@ -420,6 +424,18 @@ export class Sounds {
     this.tone(150, 38, 0.26, 1.1, 0.02);
     this.noise({ length: 0.2, frequency: 620, volume: 1.1, delay: 0.02 });
     this.click(0.02, 1400, 0.7);
+  }
+
+  /** Le lustre s'écrase : le métal et le verre, et le sol qui tremble */
+  private crash(): void {
+    this.clip(EFFECTS.crash, 1.1, 0, 0.88);
+    this.tone(120, 32, 0.5, 0.8);
+  }
+
+  /** La chaîne lâche */
+  private chain(): void {
+    this.clip(EFFECTS.chain, 0.8, 0, 1.1);
+    this.click(0, 2100, 0.8);
   }
 
   private blast(): void {

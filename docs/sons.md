@@ -37,6 +37,16 @@ La clé Freesound va dans `.env.freesound` (`FREESOUND_API_KEY=…`), qui n'est 
 | Éclaboussement (`eclat-360942.mp3`) | Freesound, « splat.ogg » de gprosser, https://freesound.org/s/360942/, pris le 23 décembre 2026 | CC0 |
 | Rechargement du revolver : ouverture et insertion (`rechargement-722902.mp3`) | Freesound, « Revolver Reload Break 2 » de tkane0512, https://freesound.org/s/722902/, pris le 23 décembre 2026 | CC0 |
 | Rechargement du revolver : douilles (`douilles-693125.mp3`) | Freesound, « 22lr Revolver ejecting bullets from cylinder » de serøutōnin--deprivəd, https://freesound.org/s/693125/, pris le 23 décembre 2026 | CC0 |
+| La vache coincée (`vache-59245.mp3`) | Freesound, « z-moo01.wav » de Zozzy, https://freesound.org/s/59245/, pris le 23 décembre 2026 | CC0 |
+| Le lustre qui s'écrase (`fracas-177959.mp3`) | Freesound, « CrashingMetalAndGlass.wav » de Sclolex, https://freesound.org/s/177959/, pris le 23 décembre 2026 | CC0 |
+| La herse qui retombe (sans le grincement du début) (`herse-336888.mp3`) | Freesound, « Gate-Heavy-OpenClose-WAV.wav » de Omnisis, https://freesound.org/s/336888/, pris le 23 décembre 2026 | CC0 |
+| La chaîne du lustre (`chaine-370877.mp3`) | Freesound, « Chains.wav » de cribbler, https://freesound.org/s/370877/, pris le 23 décembre 2026 | CC0 |
+| Torches (boucle) (`torche-422742.mp3`) | Freesound, « Fire_Crackle_1.wav » de KieranKeegan, https://freesound.org/s/422742/, pris le 23 décembre 2026 | CC0 |
+| Hibou (`hibou-465697.mp3`) | Freesound, « Owl Hoot » de Breviceps, https://freesound.org/s/465697/, pris le 23 décembre 2026 | CC0 |
+| Loup, au loin (`loup-503516.mp3`) | Freesound, « Distant howling pupper » de sandboks, https://freesound.org/s/503516/, pris le 23 décembre 2026 | CC0 |
+| Chaudron du sorcier (boucle) (`chaudron-591151.mp3`) | Freesound, « water bubbling » de ultraaxvii, https://freesound.org/s/591151/, pris le 23 décembre 2026 | CC0 |
+| Gouttes des cachots (`gouttes-696438.mp3`) | Freesound, « Water drops with reverb » de Patrick_Corra, https://freesound.org/s/696438/, pris le 23 décembre 2026 | CC0 |
+| L'oie de garde (`oie-805297.mp3`) | Freesound, « goose honk » de jahjahjahjah, https://freesound.org/s/805297/, pris le 23 décembre 2026 | CC0 |
 | Balle qui frôle, quatre passages (`siffle-886465.mp3`) | Freesound, « BLLTBy_Bullet Fly By with Ricochet x 4 » de harrisonlace, https://freesound.org/s/886465/, pris le 23 décembre 2026 | CC0 |
 | Souffle des hommes jeunes ou âgés (`souffle-homme-554906.mp3`) | Freesound, « Male_Breath_Scared_Frozen_Loop_Stereo.wav » de Nox_Sound, https://freesound.org/s/554906/, pris le 23 décembre 2026 | CC0 |
 | Souffle des femmes fortes ou mûres (`souffle-femme-151215.mp3`) | Freesound, « Female Breathing Heavily (2) » de OwlStorm, https://freesound.org/s/151215/, pris le 23 décembre 2026 | CC0 |

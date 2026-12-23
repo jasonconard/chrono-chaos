@@ -1,9 +1,15 @@
+import { CASTLE, FLAMES } from "../sim/castle";
 import { createRng } from "../sim/rng";
 import { TOWN } from "../sim/town";
 import { AIR } from "./ambience-bank";
-import { Chance, Ear, soundscape } from "./ambience";
+import { Chance, Ear, soundscape as scape } from "./ambience";
+import { SCENERY } from "./scenery";
 
 const { blocks } = TOWN;
+const soundscape = (ear: Ear, solid: typeof blocks) => {
+  const { wind, roof, beds } = scape(ear, solid, SCENERY.town);
+  return { wind, roof, piano: beds.piano!, crowd: beds.crowd! };
+};
 const at = (x: number, y: number, z: number, yaw = 0): Ear => ({
   x,
   y,
@@ -67,7 +73,7 @@ describe("ambiance de la ville", () => {
 
 describe("les bruits de passage", () => {
   const listen = (ear: Ear, seconds: number, seed = 1) => {
-    const chance = new Chance(createRng(seed));
+    const chance = new Chance(createRng(seed), SCENERY.town.sounds);
     const heard: { time: number; name: string; volume: number; pan: number }[] =
       [];
     const { roof } = soundscape(ear, blocks);
@@ -128,6 +134,43 @@ describe("les bruits de passage", () => {
         expect(volume).toBeLessThanOrEqual(1);
       });
     }
+  });
+});
+
+describe("ambiance du château", () => {
+  const hear = (ear: Ear) => scape(ear, CASTLE.blocks, SCENERY.castle);
+  const names = (ear: Ear) => {
+    const chance = new Chance(createRng(4), SCENERY.castle.sounds);
+    const { roof } = hear(ear);
+    const heard = new Set<string>();
+    for (let time = 0; time < 900; time += 0.1) {
+      const cue = chance.step(0.1, ear, roof);
+      if (cue) {
+        heard.add(cue.name);
+      }
+    }
+    return heard;
+  };
+  const YARD = at(0, 1.6, 7);
+  const JAIL = at(-3, -2, 0);
+
+  it("fait crépiter la torche d'à côté, du bon côté", () => {
+    const [x, y, z] = FLAMES.find(([, , , , wall]) => wall === "S")!;
+    const near = hear(at(x - 0.8, y, z + 0.5)).beds.fire!;
+    expect(near.volume).toBeGreaterThan(0.6);
+    expect(near.pan).toBeGreaterThan(0.2);
+    expect(hear(YARD).beds.fire!.volume).toBeLessThan(near.volume / 3);
+  });
+
+  it("goutte dans les cachots, hulule et hurle dehors", () => {
+    expect(names(JAIL)).toContain("drip");
+    expect(names(JAIL)).not.toContain("owl");
+    const out = names(YARD);
+    for (const name of ["owl", "wolf", "cow", "goose", "bell"]) {
+      expect(out).toContain(name);
+    }
+    expect(out).not.toContain("drip");
+    expect(out).not.toContain("train");
   });
 });
 

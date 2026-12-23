@@ -1,5 +1,5 @@
 /**
- * Fabrique l'ambiance de la ville, par le calcul sauf quelques sons enregistrés :
+ * Fabrique l'ambiance de la ville et du château, par le calcul sauf quelques sons enregistrés :
  * src/assets/sounds/ambience.mp3, et la place de chaque son dans
  * src/app/audio/ambience-bank.ts. Une copie de chacun va dans design/sounds/air/, pour
  * la page d'écoute.
@@ -400,8 +400,42 @@ const sign = recorded(
   "highpass=f=120,lowpass=f=2600,lowpass=f=2600",
 );
 const crowd = () => loop(recorded("mac/brouhaha_v2.mp3", 0.2, 11.1)(), 9.4);
-const LOOPS = { wind, piano, crowd };
-const PASSING = { gust, doors, wood, bell, train, horse, crow, sign };
+
+// Le château
+const real = (file, ...cut) => recorded(`freesound/${file}.mp3`, ...cut);
+/** Une seule prise de deux secondes : trois passages à des vitesses différentes */
+function fire() {
+  const out = blank(8.4);
+  [1, 0.86, 1.13, 0.93].reduce((at, speed) => {
+    const soften = `asetrate=${44100 * speed},aresample=44100,highpass=f=140`;
+    const part = real("torche-422742", 0, 2.44, soften)();
+    const length = part.length / RATE;
+    const faded = part.map((v, i) => v * swell(i / RATE, length, 0.25, 0.25));
+    add(out, faded, at);
+    return at + length - 0.25;
+  }, 0);
+  return loop(out, 7.8);
+}
+const brew = () => loop(real("chaudron-591151", 2, 9)(), 6.4);
+const owl = real("hibou-465697", 0.15, 4.2, "highpass=f=200,lowpass=f=3000");
+/** Très loin : sans aigus, avec l'écho de la vallée */
+const wolf = () =>
+  echo(real("loup-503516", 0, 4.9, "lowpass=f=1500,lowpass=f=2200")(), {
+    ...{ size: 0.17, decay: 0.6, wet: 0.5, dark: 0.2 },
+  });
+const drip = () =>
+  echo(real("gouttes-696438", 0.85, 2.9)(), {
+    ...{ size: 0.07, decay: 0.55, wet: 0.3, dark: 0.35 },
+  });
+const cow = real("vache-59245", 0, 1.71, "lowpass=f=2600");
+const goose = real("oie-805297", 0.02, 0.6, "lowpass=f=5000");
+const portcullis = real("herse-336888", 5.53, 8.2, "lowpass=f=3200");
+
+const LOOPS = { wind, piano, crowd, fire, brew };
+const PASSING = {
+  ...{ gust, doors, wood, bell, train, horse, crow, sign },
+  ...{ owl, wolf, drip, cow, goose, portcullis },
+};
 /** Le tirage de chaque prise retenue : en changer donne une autre prise */
 const TAKES = {
   wind: 7,
@@ -486,6 +520,10 @@ import type { Clip } from "./bank";
 export const AIR = ${JSON.stringify(places)} as const satisfies Record<string, Clip>;
 
 export type AirName = keyof typeof AIR;
+/** Ceux qui tournent en boucle */
+export type LoopName = ${Object.keys(LOOPS)
+    .map((name) => JSON.stringify(name))
+    .join(" | ")};
 `,
 );
 console.log(`${(count / RATE).toFixed(1)} s d'ambiance`);

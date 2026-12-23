@@ -8,6 +8,9 @@ import { ArcView } from "../render/arc-view";
 import { Arsenal } from "../render/arsenal";
 import { ArrowsView } from "../render/arrows-view";
 import { BombsView } from "../render/bombs-view";
+import { CastleView } from "../render/castle-view";
+import type { Decor } from "../render/decor";
+import { SCENERY } from "../audio/scenery";
 import { DecorView } from "../render/decor-view";
 import { disposeTree } from "../render/dispose";
 import { Effects } from "../render/effects";
@@ -46,7 +49,22 @@ const SKY = 60;
 /** Un coup armé au moins autant s'entend comme un coup fort */
 const HEAVY = 0.6;
 
+/** Le décor de cette arène ; aucun à l'entraînement */
+function dress({ room }: World): Promise<Decor> | null {
+  switch (room.id) {
+    case "town":
+      return DecorView.load("assets/town/town.glb");
+    case "castle":
+      return CastleView.load("assets/castle/castle.glb");
+    default:
+      return null;
+  }
+}
+
 type Of<T extends WorldEvent["type"]> = Extract<WorldEvent, { type: T }>;
+
+/** Le sol tremble jusque-là quand le lustre tombe (m) */
+const SHAKEN = 9;
 
 /** Traduit la simulation en images, en sons et en vibrations */
 export class Shooting {
@@ -56,7 +74,7 @@ export class Shooting {
   notice: Notice | null = null;
   private count = 0;
   private readonly sounds = new Sounds();
-  /** Les bruits de la ville ; nul à l'entraînement */
+  /** Les bruits des alentours ; nul à l'entraînement */
   private air: Ambience | null = null;
   private readonly effects = new Effects();
   /** Le projectile du dernier coup, le temps du ralenti */
@@ -84,7 +102,7 @@ export class Shooting {
     private readonly hands: HandsView,
     private readonly arsenal: Arsenal,
     private readonly targets: TargetsView,
-    private readonly decor: DecorView | null,
+    private readonly decor: Decor | null,
     readonly troupe: Troupe,
   ) {
     stage.camera.add(hands.root);
@@ -99,9 +117,11 @@ export class Shooting {
     stage.scene.add(this.arrows.mesh, this.pebbles.mesh);
     if (decor) {
       stage.scene.add(decor.root);
-      this.air = this.sounds.live(world.room.blocks);
-      decor.onDoor = (x, z) =>
-        this.air?.play({ name: "doors", ...this.heard({ x, z }) });
+      const { id, blocks } = world.room;
+      const scenery = SCENERY[id === "castle" ? id : "town"];
+      this.air = this.sounds.live(blocks, scenery);
+      decor.onNoise = (name, x, z) =>
+        this.air?.play({ name, ...this.heard({ x, z }) });
     }
   }
 
@@ -110,7 +130,7 @@ export class Shooting {
     const [hands, targets, decor, troupe] = await Promise.all([
       HandsView.load("assets/weapons", arsenal),
       TargetsView.load("assets/props/target.glb", world.targets),
-      world.room.id === "town" ? DecorView.load("assets/town/town.glb") : null,
+      dress(world),
       Troupe.load(stage, world, arsenal),
     ]);
     return new Shooting(stage, world, hands, arsenal, targets, decor, troupe);
@@ -137,6 +157,10 @@ export class Shooting {
         return this.kit(event);
       case "swap":
         return this.swap(event.who);
+      case "snap":
+        return this.lustre("chain");
+      case "crash":
+        return this.lustre("crash");
       case "over":
         this.sounds.breathe(this.world.me.cast, 0);
         return this.sounds.play("over");
@@ -167,7 +191,7 @@ export class Shooting {
     this.sounds.breathe(me.cast, this.world.match?.over ? 0 : perilOf(me));
     this.targets.update(ahead);
     this.troupe.update(dt, alpha);
-    this.decor?.update(dt, this.world.fighters);
+    this.decor?.update(dt, this.world, this.stage.camera);
     this.live(dt);
     if (this.eject > 0 && (this.eject -= dt) <= 0) {
       this.stage.camera.localToWorld(this.spot.set(0.07, -0.12, -0.3));
@@ -201,7 +225,7 @@ export class Shooting {
     }
   }
 
-  /** La ville s'entend de là où l'on est */
+  /** L'arène s'entend de là où l'on est */
   private live(dt: number): void {
     const { air, world } = this;
     if (!air) {
@@ -426,7 +450,25 @@ export class Shooting {
     }
   }
 
-  private wound({ who, by, zone, dead }: Of<"hurt">): void {
+  /** Le lustre du château : sa chaîne lâche, puis il s'écrase */
+  private lustre(sound: "chain" | "crash"): void {
+    const { me, chandelier } = this.world;
+    if (!chandelier) {
+      return;
+    }
+    const { volume, pan } = this.heard(chandelier);
+    // (on doit l'entendre venir)
+    this.sounds.play(sound, Math.min(1, volume * 1.6), pan);
+    const { x, z } = me.body;
+    if (
+      sound === "crash" &&
+      Math.hypot(x - chandelier.x, z - chandelier.z) < SHAKEN
+    ) {
+      this.haptics.play("land");
+    }
+  }
+
+  private wound({ who, by, zone, dead, crush }: Of<"hurt">): void {
     const { me } = this.world;
     if (dead) {
       const { x, y, z } = who.body;
@@ -443,10 +485,13 @@ export class Shooting {
       this.sounds.cry(me.id, me.cast, { dead, mine: true }, 0.8);
       this.haptics.play(dead ? "die" : "hurt");
       if (dead) {
-        const text =
-          by === me
-            ? "Vous vous êtes fait sauter !"
-            : `Coup fatal de ${by.name}`;
+        const mine = crush
+          ? "Vous avez pris votre lustre sur la tête !"
+          : "Vous vous êtes fait sauter !";
+        const theirs = crush
+          ? `Écrasé par le lustre de ${by.name}`
+          : `Coup fatal de ${by.name}`;
+        const text = by === me ? mine : theirs;
         this.notice = { id: this.count, text };
       }
       return;
@@ -462,7 +507,10 @@ export class Shooting {
       this.sounds.play(dead ? "point" : "tick");
       this.haptics.play(dead ? "down" : "hit");
       if (dead) {
-        this.notice = { id: this.count, text: `Vous avez eu ${who.name} !` };
+        const text = crush
+          ? `${who.name} : aplati par le lustre !`
+          : `Vous avez eu ${who.name} !`;
+        this.notice = { id: this.count, text };
       }
     }
   }
