@@ -4,11 +4,12 @@ import { explode } from "./blast";
 import { Arrow, Dart, damageOf, loose } from "./arrows";
 import type { Fighter } from "./fighter";
 import { revive } from "./fighter";
+import { snap, tryChain } from "./chandelier";
 import { useKit } from "./kits";
 import { lay, take } from "./pickups";
 import type { Mode } from "./stance";
 import { damageAt, heft } from "./weapon";
-import { ShotHit, World, WorldEvent, hurt, wound } from "./world";
+import { ShotHit, World, WorldEvent, hurt, sightOf, wound } from "./world";
 import type { Zone } from "./zones";
 
 /**
@@ -171,6 +172,16 @@ export function claimShot(
   const { def } = weapon;
   weapon.power = powerOf(power);
   emit({ type: "shot", by, hit, down: false });
+  const eye = sightOf(by);
+  if (hit) {
+    // (vers le point qu'il a vu, pas vers là où il regarde maintenant)
+    const [x, y, z] = [hit.x - eye.x, hit.y - eye.y, hit.z - eye.z];
+    const length = Math.hypot(x, y, z) || 1;
+    const way = { dx: x / length, dy: y / length, dz: z / length };
+    tryChain(world, by, { ...eye, ...way }, length, emit);
+  } else {
+    tryChain(world, by, eye, def.range, emit);
+  }
   // (la distance est mesurée ici : l'annonce ne peut pas la raccourcir)
   const far = hit ? Math.hypot(hit.x - by.body.x, hit.z - by.body.z) : 0;
   if (far < def.range + DOUBT) {
@@ -288,11 +299,11 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
         ? ["strike", event.by.id, event.arrow.id, packHit(world, event.hit)]
         : null;
     case "hurt": {
-      const { who, by, zone, side } = event;
+      const { who, by, zone, side, crush } = event;
       const right = side === "R" ? 1 : 0;
       const at = ZONE_LIST.indexOf(zone);
       const left = [who.health, who.armor].map(round);
-      return ["hurt", who.id, by.id, at, right, ...left];
+      return ["hurt", who.id, by.id, at, right, ...left, crush ? 1 : 0];
     }
     case "respawn": {
       const { x, y, z, yaw } = event.who.body;
@@ -306,6 +317,11 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
       const what = WEAPONS.indexOf(gives);
       return ["drop", event.at, what, ...[x, y, z].map(round)];
     }
+    case "snap":
+      return ["snap", event.by.id];
+    case "crash":
+      // (chacun le voit tomber de lui-même)
+      return null;
     case "over":
       return ["over"];
   }
@@ -313,7 +329,7 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
 
 /** Applique ce que l'hôte raconte, et le rend pour l'image et le son */
 export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
-  const [type, a, b, c, d, e, f] = wire;
+  const [type, a, b, c, d, e, f, g] = wire;
   const who = isNumber(a) ? world.fighters[a] : undefined;
   if (type === "over" && world.match) {
     world.match.over = true;
@@ -338,6 +354,12 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
       return { type, by: who, hit: readHit(world, b), down: false };
     case "reload":
       return { type, by: who };
+    case "snap":
+      if (!world.chandelier) {
+        return null;
+      }
+      snap(world.chandelier, who);
+      return { type, by: who };
     case "loose": {
       let event: WorldEvent | null = null;
       launch(world, who, b, (e) => (event = e));
@@ -357,7 +379,7 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
       const side = d ? "R" : "L";
       who.armor = f;
       const dead = wound(who, by, zone, side, e);
-      return { type, who, by, zone, side, dead };
+      return { type, who, by, zone, side, dead, crush: g === 1 };
     }
     case "respawn": {
       if (isNumber(b) && isNumber(c) && isNumber(d) && isNumber(e)) {

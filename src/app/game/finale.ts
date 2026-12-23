@@ -77,7 +77,8 @@ export class BlowWatch {
       const kept = { ...event, arrow: { ...arrow } };
       this.follow(by, { def: arrow.def, from, hit, event: kept });
     } else if (event.type === "hurt" && event.dead && event.by !== event.who) {
-      this.last = tell(event, this.trails.get(event.by));
+      // (pas de projectile à suivre quand c'est le lustre)
+      this.last = event.crush ? null : tell(event, this.trails.get(event.by));
     }
   }
 

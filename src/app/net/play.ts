@@ -1,5 +1,6 @@
 import type { PlayerInput, World, WorldEvent } from "../sim/world";
 import type { Award } from "../sim/feats";
+import type { MapId } from "../sim/maps";
 import type { WeaponSet } from "../sim/armory";
 import type { LinkInfo } from "./link";
 
@@ -35,6 +36,8 @@ export interface Plan {
   readonly bots: readonly CastName[];
   /** Les armes de la carte, choisies par l'hôte */
   readonly set: WeaponSet;
+  /** La carte, déjà tirée au sort s'il le fallait */
+  readonly map: MapId;
 }
 type CastName = World["fighters"][number]["cast"];
 

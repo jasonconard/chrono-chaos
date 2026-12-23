@@ -36,7 +36,7 @@ describe("plan de partie", () => {
 
   it("respecte le personnage choisi, sans double chez les bots", () => {
     for (let seed = 0; seed < 30; seed++) {
-      const { humans, bots } = makePlan([ana, bob], seed, DEFAULT_SET);
+      const { humans, bots } = makePlan([ana, bob], seed, DEFAULT_SET, null);
       expect(humans[1]!.cast).toBe("hana");
       expect(humans[0]!.cast).not.toBe("hana");
       expect(bots).not.toContain("hana");
@@ -45,23 +45,27 @@ describe("plan de partie", () => {
 
   it("transmet les armes de l'hôte, et refuse un set truqué", () => {
     const set = ["pan", "kalash", "sawed", "bow", "dynamite"] as const;
-    const plan = makePlan([ana, bob], 3, set);
+    const plan = makePlan([ana, bob], 3, set, "castle");
     expect(readPlan(JSON.parse(JSON.stringify(plan)))?.set).toEqual(set);
+    expect(plan.map).toBe("castle");
+    expect(readPlan({ ...plan, map: "lune" })).toBeNull();
     expect(readPlan({ ...plan, set: ["pan"] })).toBeNull();
   });
 
   it("complète avec des bots jusqu'à huit", () => {
-    const plan = makePlan([ana, bob], 7, DEFAULT_SET);
+    const plan = makePlan([ana, bob], 7, DEFAULT_SET, null);
     const all = [...plan.humans.map((h) => h.cast), ...plan.bots];
     expect(plan.humans.map((h) => h.name)).toEqual(["Ana", "Bob"]);
     // (des personnages différents, tirés au sort)
     expect(new Set(all).size).toBe(Math.min(SEATS, CASTS.length));
-    expect(makePlan([ana, bob], 8, DEFAULT_SET).bots).not.toEqual(plan.bots);
+    expect(makePlan([ana, bob], 8, DEFAULT_SET, null).bots).not.toEqual(
+      plan.bots,
+    );
     expect(readPlan(JSON.parse(JSON.stringify(plan)))).toEqual(plan);
   });
 
   it("refuse un plan abîmé", () => {
-    const plan = makePlan([ana], 7, DEFAULT_SET);
+    const plan = makePlan([ana], 7, DEFAULT_SET, null);
     expect(readPlan(null)).toBeNull();
     expect(readPlan({ ...plan, bots: ["intrus"] })).toBeNull();
     expect(readPlan({ ...plan, humans: [null] })).toBeNull();

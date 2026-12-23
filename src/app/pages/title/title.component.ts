@@ -8,6 +8,7 @@ import { goImmersive } from "../../shared/immersive";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { PwaInstallService } from "../../shared/pwa-install.service";
 import { CAST } from "../../sim/cast";
+import { MAPS } from "../../sim/maps";
 
 const LEVELS = { easy: "facile", normal: "normale", hard: "difficile" };
 
@@ -23,6 +24,9 @@ export class TitleComponent {
   protected readonly level = LEVELS[loadSettings().level];
   protected readonly loadout = loadLoadout();
   protected readonly role = this.loadout.cast && CAST[this.loadout.cast];
+  protected readonly map = this.loadout.map
+    ? MAPS[this.loadout.map].name
+    : "carte au hasard";
   protected readonly names = WEAPON_NAMES;
   private readonly router = inject(Router);
 

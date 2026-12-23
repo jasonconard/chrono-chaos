@@ -1,4 +1,5 @@
 import { dry, wants } from "./arsenal";
+import { Chandelier, LUSTRE } from "./chandelier";
 import { BODY } from "./collide";
 import type { Fighter } from "./fighter";
 import { LEVELS, Level } from "./level";
@@ -66,12 +67,20 @@ export const BOT = {
   /** Tranquille depuis plus longtemps, on se cache (s) : chance d'aller le déloger */
   calm: 12,
   hunt: 0.9,
+  /** Quelqu'un sous le lustre : chance d'y penser, à chaque rencontre */
+  prank: 0.45,
   /** Temps à chercher quelqu'un perdu de vue (s) */
   memory: 4,
 } as const;
 
 /** Où viser au-dessus des pieds (m) : varié, pour voir toutes les réactions */
 const AIM_AT = [1.15, 1.15, 1.2, 1.2, 0.5, 0.5, 0.1, 1.68];
+
+interface Place {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
 
 export interface Brain {
   readonly rng: Rng;
@@ -101,6 +110,8 @@ export interface Brain {
   strafe: number;
   strafeFor: number;
   hop: boolean;
+  /** Il a remarqué que l'autre est sous le lustre */
+  prank: boolean;
   /** L'abri choisi, le temps qu'il lui reste, et l'attente avant le suivant (s) */
   hideout: Hideout | null;
   hideFor: number;
@@ -137,7 +148,7 @@ export const createBrain = (rng: Rng): Brain => ({
     burst: 0.5,
     wobble: rng() * 9,
   },
-  ...{ strafe: 1, strafeFor: 0, hop: false },
+  ...{ strafe: 1, strafeFor: 0, hop: false, prank: false },
   ...{ hideout: null, hideFor: 0, hideRest: 1.5, ducked: true, phase: 0 },
   ...{ rollRest: 2 + rng() * 3, roll: 0 },
   ...{ markX: Infinity, markZ: Infinity, markFor: 0 },
@@ -161,6 +172,9 @@ export interface Surroundings {
   readonly level: Level;
   readonly pickups: readonly Pickup[];
   readonly kits: readonly Kit[];
+  readonly chandelier?: Chandelier | null;
+  /** Voir Room.climb */
+  readonly climb?: number;
 }
 
 /** Décide des commandes d'un bot pour ce pas, comme un joueur le ferait */
@@ -252,6 +266,10 @@ function look(bot: Fighter, brain: Brain, around: Surroundings): void {
   if (best !== brain.enemy || brain.lost > 1) {
     brain.react = between(brain.rng, LEVELS[around.level].react);
     brain.seen = 0;
+    if (around.chandelier) {
+      const { cunning } = LEVELS[around.level];
+      brain.prank = brain.rng() < BOT.prank * cunning;
+    }
   }
   brain.enemy = best;
   brain.lost = 0;
@@ -378,7 +396,7 @@ function shelter(
   const { body, weapon } = bot;
   brain.hideFor -= dt;
   if (brain.visible) {
-    aim(bot, enemy, brain, around.level, dt, out);
+    aim(bot, enemy, brain, around, dt, out);
   } else {
     brain.seen = 0;
     const x = brain.lastX - body.x;
@@ -432,6 +450,31 @@ function shelter(
   }
 }
 
+/** La chaîne du lustre, si le lâcher sur l'autre est une bonne idée */
+function chainOver(
+  bot: Fighter,
+  { body }: Fighter,
+  { prank }: Brain,
+  { chandelier: one, blocks }: Surroundings,
+): Place | null {
+  const { charge, melee, blast } = bot.weapon.def;
+  if (!prank || one?.mode !== "hung" || charge || melee || blast) {
+    return null;
+  }
+  const from = ({ x, z }: Place) => Math.hypot(x - one.x, z - one.z);
+  const low = Math.abs(body.y - one.floor) < 1;
+  const safe = from(bot.body) > one.radius + 0.4 || bot.body.y > one.floor + 2;
+  if (!low || !safe || from(body) > one.radius - 0.2) {
+    return null;
+  }
+  const at = { x: one.x, y: one.y + LUSTRE.chain + 0.7, z: one.z };
+  const eye = eyeOf(bot.body, spot);
+  const [x, y, z] = [at.x - eye.x, at.y - eye.y, at.z - eye.z];
+  const far = Math.hypot(x, y, z);
+  const ray = { ...at, dx: -x / far, dy: -y / far, dz: -z / far };
+  return castRay(ray, blocks, [], far) ? null : at;
+}
+
 /** Réutilisé pour chaque regard */
 const spot = { x: 0, y: 0, z: 0 };
 
@@ -469,7 +512,7 @@ function aim(
   bot: Fighter,
   enemy: Fighter,
   brain: Brain,
-  level: Level,
+  around: Surroundings,
   dt: number,
   out: PlayerInput,
 ): number {
@@ -494,13 +537,22 @@ function aim(
     z += enemy.body.vz * flight;
     fall = (charge.fall * flight * flight) / 2;
   }
-  const skill = LEVELS[level];
+  const chain = chainOver(bot, enemy, brain, around);
+  if (chain) {
+    eyeOf(body, spot);
+    x = chain.x - eye.x;
+    z = chain.z - eye.z;
+  }
+  const skill = LEVELS[around.level];
   const [wild, calm] = skill.error;
   const error = calm + (wild - calm) * Math.max(0, 1 - brain.seen / BOT.settle);
   const goalYaw = Math.atan2(-x, -z) + Math.sin(wobble * 2.3) * error;
-  const drop = enemy.body.y + brain.aimAt - sunk * high - eye.y + fall;
+  const drop = chain
+    ? chain.y - eye.y
+    : enemy.body.y + brain.aimAt - sunk * high - eye.y + fall;
   const goalPitch =
-    Math.atan2(drop, gap) + Math.sin(wobble * 3.1 + 2) * error * 0.6;
+    Math.atan2(drop, chain ? Math.hypot(x, z) : gap) +
+    Math.sin(wobble * 3.1 + 2) * error * 0.6;
   const left = turnTo(body.yaw, goalYaw, dt, out);
   out.pitch += clamp(goalPitch - body.pitch, BOT.turn * 0.6 * dt);
 
@@ -547,7 +599,7 @@ function fight(
 ): void {
   const { rng } = brain;
   const { body } = bot;
-  const gap = aim(bot, enemy, brain, around.level, dt, out);
+  const gap = aim(bot, enemy, brain, around, dt, out);
   // Collé à un obstacle, en sortant de son abri : il s'en écarte d'abord
   if (!around.nav.walkable(body.x, body.z, body.y)) {
     const cell = around.nav.near(body.x, body.y, body.z);
@@ -602,11 +654,17 @@ function fight(
 function wander(
   bot: Fighter,
   fighters: readonly Fighter[],
-  nav: Nav,
+  { nav, climb = 0 }: Surroundings,
   rng: Rng,
 ): number {
-  const cell = nav.anywhere(rng);
+  let cell = nav.anywhere(rng);
   if (rng() > BOT.flair) {
+    // (les étages sont petits : sans cela, presque personne n'y monterait)
+    const elsewhere = climb > 0 && rng() < climb ? 14 : 0;
+    const { y } = bot.body;
+    for (let i = 0; i < elsewhere && Math.abs(nav.height(cell) - y) < 2; i++) {
+      cell = nav.anywhere(rng);
+    }
     return cell;
   }
   const others = fighters.filter((f) => f !== bot && f.alive);
@@ -697,10 +755,11 @@ const leaps = ({ path, at }: Brain, nav: Nav): boolean =>
 function travel(
   bot: Fighter,
   brain: Brain,
-  { nav, pickups, kits, fighters, blocks }: Surroundings,
+  around: Surroundings,
   dt: number,
   out: PlayerInput,
 ): void {
+  const { nav, pickups, kits, fighters, blocks } = around;
   const { body } = bot;
   const { path } = brain;
   if (brain.at >= path.length || path.length === 0) {
@@ -709,7 +768,7 @@ function travel(
     brain.enemy = null;
     const den = chase || cure ? -1 : lair(bot, fighters, nav, brain.rng);
     const free = !chase && !cure && den < 0;
-    const cell = free ? wander(bot, fighters, nav, brain.rng) : den;
+    const cell = free ? wander(bot, fighters, around, brain.rng) : den;
     const bait = free ? temptation(bot, pickups, nav, brain.rng) : cure;
     brain.errand = bait;
     const goal = chase
@@ -717,7 +776,7 @@ function travel(
       : (bait ?? { x: nav.x(cell), y: nav.height(cell), z: nav.z(cell) });
     if (!nav.path(body, goal, path) && cure) {
       // (hors d'atteinte d'ici : il part ailleurs, et réessaiera)
-      const far = wander(bot, fighters, nav, brain.rng);
+      const far = wander(bot, fighters, around, brain.rng);
       const away = { x: nav.x(far), y: nav.height(far), z: nav.z(far) };
       nav.path(body, away, path);
       brain.errand = null;

@@ -1,8 +1,9 @@
 import { Injectable, signal } from "@angular/core";
 import { cleanName, randomCode } from "./code";
-import { loadLoadout } from "../game/loadout";
+import { loadLoadout, saveLoadout } from "../game/loadout";
 import { WeaponSet, readSet } from "../sim/armory";
 import { CASTS, CastId, drawCast } from "../sim/fighter";
+import { MapId, drawMap, knownMap } from "../sim/maps";
 import { SEATS, VERSION } from "./config";
 import { GuestPlay } from "./guest-play";
 import { HostPlay } from "./host-play";
@@ -23,6 +24,8 @@ export type Lobby =
       readonly host: boolean;
       readonly players: readonly Seated[];
       readonly me: number;
+      /** Choisie par l'hôte ; nul : au hasard */
+      readonly map: MapId | null;
     }
   | { readonly step: "ready" };
 
@@ -52,6 +55,7 @@ export function makePlan(
   players: readonly Player[],
   seed: number,
   set: WeaponSet,
+  map: MapId | null,
 ): Plan {
   const taken = players.flatMap(({ cast }) => cast ?? []);
   const cast = drawCast(seed, Math.max(SEATS, players.length), taken);
@@ -59,7 +63,14 @@ export function makePlan(
   const humans = players.map(({ name, cast: own }) => ({
     ...{ name, cast: own ?? cast.shift()! },
   }));
-  return { seed, set, humans, bots: cast.slice(0, SEATS - players.length) };
+  const where = map ?? drawMap(seed);
+  return {
+    seed,
+    set,
+    map: where,
+    humans,
+    bots: cast.slice(0, SEATS - players.length),
+  };
 }
 
 interface Player {
@@ -76,6 +87,7 @@ export function readPlan(value: unknown): Plan | null {
   const plan = value as Partial<Plan> | null;
   const known = (cast: unknown) => knownCast(cast) !== null;
   const set = readSet(plan?.set);
+  const map = knownMap(plan?.map);
   const good =
     typeof plan?.seed === "number" &&
     Array.isArray(plan.humans) &&
@@ -83,12 +95,12 @@ export function readPlan(value: unknown): Plan | null {
     plan.humans.length + plan.bots.length <= SEATS &&
     plan.humans.every((human) => known(human?.cast)) &&
     plan.bots.every(known);
-  if (!good || !set) {
+  if (!good || !set || !map) {
     return null;
   }
   const { seed, humans, bots } = plan as Plan;
   return {
-    ...{ seed, bots, set },
+    ...{ seed, bots, set, map },
     humans: humans.map(({ name, cast }, i) => ({
       name: cleanName(name, `Joueur ${i + 1}`),
       cast,
@@ -186,12 +198,12 @@ export class OnlineService {
   /** L'hôte lance la partie avec ceux qui sont là */
   start(): void {
     const present = this.guests.filter(({ name }) => name !== null);
-    const { cast, set } = loadLoadout();
+    const { cast, set, map } = loadLoadout();
     const players = [
       { name: this.name, cast },
       ...present.map((guest) => ({ name: guest.name!, cast: guest.cast })),
     ];
-    const plan = makePlan(players, Math.floor(Math.random() * 1e9), set);
+    const plan = makePlan(players, Math.floor(Math.random() * 1e9), set, map);
     this.guests
       .filter((guest) => !present.includes(guest))
       .forEach(({ link }) => link.close());
@@ -217,6 +229,15 @@ export class OnlineService {
     if (this.host) {
       this.host.send(true, ["choose", loadLoadout().cast, busy]);
     } else {
+      this.show();
+    }
+  }
+
+  /** L'hôte change de carte ; les invités le voient aussitôt */
+  pickMap(map: MapId | null): void {
+    saveLoadout({ ...loadLoadout(), map });
+    const lobby = this.lobby();
+    if (lobby.step === "lobby" && lobby.host) {
       this.show();
     }
   }
@@ -277,11 +298,13 @@ export class OnlineService {
   }
 
   private hearHost(link: Link, message: readonly unknown[]): void {
-    const [type, a, b] = message;
+    const [type, a, b, c] = message;
     const players = type === "lobby" ? readLobby(a) : null;
     if (players && typeof b === "number") {
       const { code } = this;
-      this.lobby.set({ step: "lobby", code, host: false, players, me: b });
+      const map = knownMap(c);
+      const mine = { host: false, me: b, map };
+      this.lobby.set({ step: "lobby", code, players, ...mine });
     } else if (type === "version") {
       this.fail("version");
     } else if (type === "start" && typeof b === "number") {
@@ -303,17 +326,19 @@ export class OnlineService {
   private show(): void {
     const present = this.guests.filter(({ name }) => name !== null);
     const { name, busy } = this;
+    const { cast, map } = loadLoadout();
     const players: Seated[] = [
-      { name, busy, cast: loadLoadout().cast },
+      { name, busy, cast },
       ...present.map((guest) => ({
         ...{ name: guest.name!, cast: guest.cast, busy: guest.busy },
       })),
     ];
     present.forEach(({ link }, i) =>
-      link.send(true, ["lobby", players, i + 1]),
+      link.send(true, ["lobby", players, i + 1, map]),
     );
     const { code } = this;
-    this.lobby.set({ step: "lobby", code, host: true, players, me: 0 });
+    const mine = { host: true, me: 0, map };
+    this.lobby.set({ step: "lobby", code, players, ...mine });
   }
 
   private launch(party: Party): void {

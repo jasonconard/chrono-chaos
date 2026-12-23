@@ -6,6 +6,7 @@ import {
   readSet,
 } from "../sim/armory";
 import { CASTS, CastId } from "../sim/cast";
+import { MapId, knownMap } from "../sim/maps";
 import type { WeaponId } from "../sim/weapon";
 
 /** Ce que le joueur a choisi avant la partie */
@@ -13,10 +14,12 @@ export interface Loadout {
   /** Nul : un personnage au hasard */
   readonly cast: CastId | null;
   readonly set: WeaponSet;
+  /** La carte ; nul : au hasard. En ligne, celle de l'hôte. */
+  readonly map: MapId | null;
 }
 
 const KEY = "fps-loadout";
-const FIRST: Loadout = { cast: "cowboy", set: DEFAULT_SET };
+const FIRST: Loadout = { cast: "cowboy", set: DEFAULT_SET, map: "town" };
 
 export function loadLoadout(): Loadout {
   try {
@@ -27,6 +30,7 @@ export function loadLoadout(): Loadout {
     return {
       cast: saved.cast === null ? null : (known ?? FIRST.cast),
       set: readSet(saved.set) ?? FIRST.set,
+      map: saved.map === null ? null : (knownMap(saved.map) ?? FIRST.map),
     };
   } catch {
     return FIRST;

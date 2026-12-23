@@ -18,6 +18,15 @@
       >
         Armes
       </button>
+      @if (!guest) {
+        <button
+          type="button"
+          [attr.aria-pressed]="tab() === 'map'"
+          (click)="tab.set('map')"
+        >
+          Carte
+        </button>
+      }
     </div>
     @if (tab() === "cast") {
       <button
@@ -28,13 +37,22 @@
       >
         <app-icon name="dice" />Au hasard
       </button>
-    } @else {
+    } @else if (tab() === "arms") {
       <button
         class="button button-quiet chance"
         type="button"
         (click)="shuffle()"
       >
         <app-icon name="dice" />Set au hasard
+      </button>
+    } @else {
+      <button
+        class="button button-quiet chance"
+        type="button"
+        [attr.aria-pressed]="loadout().map === null"
+        (click)="pickMap(null)"
+      >
+        <app-icon name="dice" />Au hasard
       </button>
     }
     @if (retour() === "jeu") {
@@ -73,7 +91,7 @@
         </button>
       }
     </div>
-  } @else {
+  } @else if (tab() === "arms") {
     <section class="paper">
       <img
         class="picture"
@@ -119,6 +137,23 @@
           </button>
         }
       </div>
+    </div>
+  } @else {
+    <div class="maps">
+      @for (id of mapIds; track id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="loadout().map === id"
+          (click)="pickMap(id)"
+        >
+          <img [src]="'assets/menu/maps/' + id + '.webp'" alt="" />
+          <span>
+            <b>{{ maps[id].name }}</b>
+            <small>{{ maps[id].era }}</small>
+            {{ maps[id].about }}
+          </span>
+        </button>
+      }
     </div>
   }
 </main>

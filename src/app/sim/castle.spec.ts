@@ -1,4 +1,3 @@
-import { moveBody } from "./collide";
 import { FIGHT } from "./fighter";
 import { Nav } from "./nav";
 import { castRay } from "./ray";

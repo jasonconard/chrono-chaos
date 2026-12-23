@@ -1,5 +1,5 @@
 import type { Mode } from "./stance";
-import { SALOON } from "./town";
+import type { Room } from "./room";
 import type { World, WorldEvent } from "./world";
 import type { Fighter } from "./fighter";
 
@@ -18,6 +18,7 @@ interface Deeds {
   streak: number;
   best: number;
   melee: number;
+  crushed: number;
   blasts: number;
   /** Victimes déjà blessées par un autre */
   stolen: number;
@@ -36,7 +37,15 @@ interface Deeds {
 
 const blank = (): Deeds => ({
   ...{ shots: 0, hits: 0, heads: 0, taken: 0, selfHurt: 0, farthest: 0 },
-  ...{ killRange: 0, kills: 0, streak: 0, best: 0, melee: 0, blasts: 0 },
+  ...{
+    killRange: 0,
+    kills: 0,
+    streak: 0,
+    best: 0,
+    melee: 0,
+    crushed: 0,
+    blasts: 0,
+  },
   ...{ stolen: 0, loot: 0, stunts: 0, last: 0, killers: new Map() },
   ...{ alive: 0, covered: 0, bar: 0, high: 0, walked: 0 },
 });
@@ -104,7 +113,7 @@ export const FEATS = [
   {
     ...{ id: "pillar", name: "Pilier de comptoir", least: 30 },
     score: (d) => plain(d.bar),
-    line: (a) => `${a} s passées au saloon`,
+    line: (a, _, { room }) => `${a} s passées ${room.bar?.name ?? "au bar"}`,
   },
   {
     ...{ id: "perched", name: "Perché", least: 25 },
@@ -125,6 +134,11 @@ export const FEATS = [
     ...{ id: "boom", name: "Feu d'artifice", least: 2 },
     score: (d) => plain(d.blasts),
     line: (a) => `${times(a, "victime")} à l'explosif`,
+  },
+  {
+    ...{ id: "decorator", name: "Décorateur d'intérieur", least: 1 },
+    score: (d) => plain(d.crushed),
+    line: (a) => `${times(a, "victime")} sous le lustre`,
   },
   {
     ...{ id: "brawler", name: "Bagarreur", least: 2 },
@@ -192,8 +206,8 @@ const MOST = 2;
 /** Le toit de l'épicerie (2,4 m) compte, la plateforme du château d'eau (2 m) non */
 const HIGH = 2.3;
 const STUNTS = new Set<Mode>(["roll", "slide", "vault"]);
-const within = ({ x, y, z }: Fighter["body"]) =>
-  [x, y, z].every((v, i) => v >= SALOON.min[i]! && v <= SALOON.max[i]!);
+const within = ({ x, y, z }: Fighter["body"], { bar }: Room) =>
+  !!bar && [x, y, z].every((v, i) => v >= bar.min[i]! && v <= bar.max[i]!);
 
 /** Regarde la partie, et trouve à la fin de quoi dire sur chacun */
 export class Tally {
@@ -251,7 +265,7 @@ export class Tally {
         deeds.walked += moved < 1 ? moved : 0;
         deeds.alive += dt;
         deeds.covered += mode === "cover" ? dt : 0;
-        deeds.bar += within(body) ? dt : 0;
+        deeds.bar += within(body, this.world.room) ? dt : 0;
         deeds.high += body.y > HIGH ? dt : 0;
         deeds.stunts += mode !== spot.mode && STUNTS.has(mode) ? 1 : 0;
       }
@@ -328,13 +342,13 @@ export class Tally {
   }
 
   private wound(event: Extract<WorldEvent, { type: "hurt" }>): void {
-    const { by, who, zone, dead } = event;
+    const { by, who, zone, dead, crush } = event;
     const [mine, theirs] = [this.of(by), this.of(who)];
     if (by === who) {
       mine.selfHurt++;
     } else {
       theirs.taken++;
-      mine.heads += zone === "head" ? 1 : 0;
+      mine.heads += zone === "head" && !crush ? 1 : 0;
     }
     const before = this.wounds.get(who);
     if (!dead) {
@@ -349,8 +363,9 @@ export class Tally {
       mine.kills++;
       mine.best = Math.max(mine.best, ++mine.streak);
       mine.killRange += gap(by, who);
-      mine.melee += def.melee ? 1 : 0;
-      mine.blasts += def.blast ? 1 : 0;
+      mine.crushed += crush ? 1 : 0;
+      mine.melee += def.melee && !crush ? 1 : 0;
+      mine.blasts += def.blast && !crush ? 1 : 0;
       mine.stolen += before && before !== by && before !== who ? 1 : 0;
       theirs.killers.set(by.id, (theirs.killers.get(by.id) ?? 0) + 1);
     }

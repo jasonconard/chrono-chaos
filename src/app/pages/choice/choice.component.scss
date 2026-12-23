@@ -224,6 +224,64 @@ app-face {
   }
 }
 
+// Les cartes : de grandes images côte à côte
+.maps {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  min-height: 0;
+
+  button {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 6px;
+    border-radius: 10px;
+    text-align: left;
+    background: var(--panel);
+    overflow: hidden;
+
+    &[aria-pressed="true"] {
+      color: var(--ink);
+      background: var(--gold);
+    }
+  }
+
+  img {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    border-radius: 6px;
+    object-fit: cover;
+  }
+
+  span {
+    padding: 8px 8px 4px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  b {
+    display: inline-block;
+    margin-right: 10px;
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  small {
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  small::after {
+    content: "\a";
+    white-space: pre;
+  }
+}
+
 @media (min-height: 560px) {
   .grid {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

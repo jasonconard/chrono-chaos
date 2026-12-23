@@ -58,6 +58,14 @@ export interface Room {
     readonly z: number;
     readonly gives: KitKind;
   }[];
+  /** Chance qu'un bot sans but change d'étage (0 à 1) */
+  readonly climb?: number;
+  /** Le coin où l'on traîne (voir le succès « Pilier de comptoir ») */
+  readonly bar?: {
+    readonly name: string;
+    readonly min: Block["min"];
+    readonly max: Block["max"];
+  };
   /** Un lustre qu'un tir fait tomber : sa place, le sol dessous et sa taille */
   readonly chandelier?: {
     readonly x: number;

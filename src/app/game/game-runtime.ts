@@ -16,7 +16,8 @@ import { Stage } from "../render/stage";
 import { findCover } from "../sim/cover";
 import { FixedLoop, STEP } from "../sim/fixed-loop";
 import { ROOM } from "../sim/room";
-import { TOWN } from "../sim/town";
+import { ARENAS } from "../sim/arenas";
+import { drawMap } from "../sim/maps";
 import { drawCast, type Fighter } from "../sim/fighter";
 import { World, WorldEvent, createWorld, restart } from "../sim/world";
 import { Award, Tally } from "../sim/feats";
@@ -187,9 +188,10 @@ export class GameRuntime {
     try {
       const { bots, party, loadout } = options;
       // (l'entraînement et ses cibles restent dans la salle)
-      const room = party || bots > 0 ? TOWN : ROOM;
-      const stage = new Stage(room);
       const seed = Math.floor(Math.random() * 1e9);
+      const map = party ? party.plan.map : (loadout.map ?? drawMap(seed));
+      const room = party || bots > 0 ? ARENAS[map] : ROOM;
+      const stage = new Stage(room);
       const world = createWorld(
         room,
         party

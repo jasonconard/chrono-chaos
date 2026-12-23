@@ -4,6 +4,13 @@ import { LAST, dry, equip, give, nextWeapon } from "./arsenal";
 import { Arrow, Dart, createArrows, loose, stepArrows } from "./arrows";
 import { createBrain, driveBot, resetBrain } from "./bot";
 import {
+  Chandelier,
+  createChandelier,
+  hangUp,
+  stepChandelier,
+  tryChain,
+} from "./chandelier";
+import {
   CAST,
   CastId,
   FIGHT,
@@ -50,6 +57,8 @@ export interface World {
   readonly targets: readonly Target[];
   readonly pickups: readonly Pickup[];
   readonly kits: readonly Kit[];
+  /** Le lustre du château ; nul ailleurs */
+  readonly chandelier: Chandelier | null;
   /** Réutilisées sans fin */
   readonly arrows: readonly Arrow[];
   /** Cibles abattues */
@@ -89,7 +98,12 @@ export type WorldEvent =
       zone: Zone;
       side: Side;
       dead: boolean;
+      /** Écrasé par le lustre, pas par une arme */
+      crush?: boolean;
     }
+  /** La chaîne du lustre cède, puis il s'écrase */
+  | { type: "snap"; by: Fighter }
+  | { type: "crash" }
   | { type: "swap"; who: Fighter }
   | { type: "respawn"; who: Fighter }
   /** `at` : laquelle des armes à ramasser ; `hand` : elle passe dans sa main */
@@ -153,6 +167,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
       ...createLoot(),
     ],
     kits: createKits(room),
+    chandelier: createChandelier(room),
     arrows: createArrows(),
     targets: versus ? [] : room.targets.map(createTarget),
     match: versus ? { goal: RULES.goal, left: RULES.time, over: false } : null,
@@ -175,6 +190,9 @@ export function restart(world: World): void {
   world.pickups.forEach((p) => (p.wait = p.loot ? Infinity : 0));
   world.kits.forEach((kit) => (kit.wait = 0));
   world.arrows.forEach((arrow) => (arrow.live = false));
+  if (world.chandelier) {
+    hangUp(world.chandelier);
+  }
   if (match) {
     match.left = RULES.time;
     match.over = false;
@@ -216,6 +234,7 @@ export function stepWorld(
     }
   }
   stepArrows(world, dt, emit);
+  stepChandelier(world, dt, emit);
   keepApart(fighters, targets);
   collect(world, dt, emit);
   if (match) {
@@ -266,9 +285,8 @@ function act(
     order.yaw = body.yaw;
     order.pitch = body.pitch;
     if (free && brain) {
-      const { fighters, nav, hideouts, room, level, pickups, kits } = world;
-      const { blocks } = room;
-      const around = { fighters, nav, hideouts, level, blocks, pickups, kits };
+      const { blocks } = world.room;
+      const around = { ...world, blocks, climb: world.room.climb };
       driveBot(fighter, brain, around, dt, order);
     } else if (gag) {
       recoil(order, gag, body.yaw);
@@ -341,11 +359,13 @@ export function sightOf({ body }: Fighter) {
 
 function shoot(world: World, by: Fighter, emit: Emit): void {
   const { def, power } = by.weapon;
-  const hit = aimed(world, by, sightOf(by), def);
+  const sight = sightOf(by);
+  const hit = aimed(world, by, sight, def);
   const damage = damageAt(def, hit?.t ?? 0) * heft(def, power);
   const down = hit?.target != null && hitTarget(hit.target, damage, hit.bull);
   world.downs += down ? 1 : 0;
   emit({ type: "shot", by, hit, down });
+  tryChain(world, by, sight, hit?.t ?? def.range, emit);
   if (hit?.fighter && hit.zone && !world.mirror) {
     hurt(world, hit.fighter, by, hit.zone, hit.side, damage, emit);
   }
@@ -360,6 +380,7 @@ export function hurt(
   side: Side,
   damage: number,
   emit: Emit,
+  crush = false,
 ): void {
   if (!who.alive || who.safe > 0 || world.match?.over) {
     return;
@@ -367,7 +388,7 @@ export function hurt(
   const force = damage * by.strength * ZONES[zone].damage;
   const health = who.health - absorb(who, zone, force);
   const dead = wound(who, by, zone, side, health);
-  emit({ type: "hurt", who, by, zone, side, dead });
+  emit({ type: "hurt", who, by, zone, side, dead, crush });
   const at = dead ? drop(who, world.pickups, world.room.blocks) : -1;
   if (at >= 0) {
     emit({ type: "drop", at });

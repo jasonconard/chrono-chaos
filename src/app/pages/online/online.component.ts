@@ -15,6 +15,7 @@ import { goImmersive } from "../../shared/immersive";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { share } from "../../shared/share";
 import { CAST } from "../../sim/cast";
+import { MAPS, MAP_IDS } from "../../sim/maps";
 
 const NAME = "fps-name";
 
@@ -52,6 +53,7 @@ export class OnlineComponent {
     [...this.code().padEnd(CODE_LENGTH)].map((letter) => letter.trim()),
   );
   protected readonly roles = CAST;
+  protected readonly maps = MAPS;
   protected readonly copied = signal(false);
   protected readonly count = computed(() => {
     const lobby = this.online.lobby();
@@ -103,6 +105,15 @@ export class OnlineComponent {
       `Rejoins ma partie de FPS Arcade avec le code ${code}`,
     );
     this.copied.set(how === "copied");
+  }
+
+  /** La carte suivante, puis « au hasard », puis la première */
+  protected turnMap() {
+    const lobby = this.online.lobby();
+    if (lobby.step === "lobby") {
+      const at = lobby.map === null ? -1 : MAP_IDS.indexOf(lobby.map);
+      this.online.pickMap(MAP_IDS[at + 1] ?? null);
+    }
   }
 
   protected create() {

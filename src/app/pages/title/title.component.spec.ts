@@ -25,6 +25,7 @@ describe("l'écran titre", () => {
     localStorage.setItem("fps-settings", '{"level":"hard"}');
     localStorage.setItem("fps-loadout", '{"cast":"rosa"}');
     const { page } = await show();
+    expect(page.textContent).toContain("Trou-les-Mouches");
     expect(page.textContent).toContain("difficulté difficile");
     expect(page.querySelector(".poster")!.textContent).toContain("Rosa");
     expect(page.querySelectorAll(".arms img")).toHaveLength(5);

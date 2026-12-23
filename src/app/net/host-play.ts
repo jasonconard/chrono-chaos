@@ -254,7 +254,9 @@ export class HostPlay implements Play {
     if (!wire) {
       return;
     }
-    const mine = "by" in event && event.type !== "hurt";
+    // (le lustre ne tombe chez personne sans l'hôte)
+    const mine =
+      "by" in event && event.type !== "hurt" && event.type !== "snap";
     for (const guest of this.guests) {
       if (event.type === "respawn" && event.who === guest.fighter) {
         this.renew(guest);

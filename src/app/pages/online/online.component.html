@@ -85,6 +85,24 @@
                 copied() ? "Code copié" : "Partager le code"
               }}
             </button>
+            <div class="map">
+              @if (lobby.map; as map) {
+                <img [src]="'assets/menu/maps/' + map + '.webp'" alt="" />
+              } @else {
+                <b class="unknown" aria-hidden="true">?</b>
+              }
+              <span>
+                {{ lobby.map ? maps[lobby.map].name : "Au hasard" }}
+                <small>{{
+                  lobby.host ? "La carte" : "Choisie par l’hôte"
+                }}</small>
+              </span>
+              @if (lobby.host) {
+                <button class="button" type="button" (click)="turnMap()">
+                  Changer
+                </button>
+              }
+            </div>
             @if (lobby.host) {
               <button
                 class="button button-main"

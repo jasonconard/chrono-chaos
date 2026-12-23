@@ -200,6 +200,7 @@ export const CHANDELIER = {
  */
 export const CASTLE: Room = {
   id: "castle",
+  climb: 0.45,
   spawn: facing(-15, 0, 3.2),
   spawns: [
     facing(-15, 0, 3.2),
@@ -236,6 +237,7 @@ export const CASTLE: Room = {
   ],
   targets: [],
   chandelier: CHANDELIER,
+  bar: { name: "à la cuisine", min: [-19.4, -0.1, -9], max: [-11.5, 3.4, 0] },
   blocks: [
     ...m.blocks,
     edge("fence", [-23, 0, -18], [23, 12, -17]),

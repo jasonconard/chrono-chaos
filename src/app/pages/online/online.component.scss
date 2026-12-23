@@ -158,6 +158,52 @@ li {
   }
 }
 
+// La carte de la partie, sur une ligne
+.map {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 4px 4px;
+  border-radius: 6px;
+  background: #1a080c;
+  font-weight: 700;
+  line-height: 1.1;
+
+  img,
+  .unknown {
+    flex: none;
+    width: 74px;
+    height: 44px;
+    border-radius: 4px;
+    object-fit: cover;
+  }
+
+  .unknown {
+    display: grid;
+    place-content: center;
+    font-size: 1.6rem;
+    color: #3a2214;
+    background: #d9b98a;
+  }
+
+  span {
+    flex: 1;
+    min-width: 0;
+  }
+
+  small {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #ffe3c9;
+  }
+
+  .button {
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+}
+
 .me {
   background: var(--wood);
 }

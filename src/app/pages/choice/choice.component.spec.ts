@@ -3,6 +3,7 @@ import { Router, provideRouter } from "@angular/router";
 import { loadLoadout } from "../../game/loadout";
 import { CASTS } from "../../sim/cast";
 import { WEAPONS } from "../../sim/armory";
+import { MAP_IDS } from "../../sim/maps";
 import { ChoiceComponent } from "./choice.component";
 
 describe("l'écran de choix", () => {
@@ -65,5 +66,16 @@ describe("l'écran de choix", () => {
     const before = loadLoadout().set;
     await press("Set au hasard");
     expect(loadLoadout().set).not.toEqual(before);
+  });
+
+  it("choisit la carte, ou la laisse au hasard", async () => {
+    const { page, press } = await show();
+    await press("Carte");
+    expect(page.querySelectorAll(".maps button")).toHaveLength(MAP_IDS.length);
+    await press("Froidecuisse");
+    expect(loadLoadout().map).toBe("castle");
+    await press("Au hasard");
+    expect(loadLoadout().map).toBeNull();
+    expect(page.querySelector(".maps [aria-pressed=true]")).toBeNull();
   });
 });

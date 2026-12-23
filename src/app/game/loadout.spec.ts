@@ -5,20 +5,28 @@ describe("personnage et armes choisis", () => {
   beforeEach(() => localStorage.clear());
 
   it("part du cow-boy et des armes d'origine", () => {
-    expect(loadLoadout()).toEqual({ cast: "cowboy", set: DEFAULT_SET });
+    expect(loadLoadout()).toEqual({
+      cast: "cowboy",
+      set: DEFAULT_SET,
+      map: "town",
+    });
   });
 
   it("retrouve ce qui a été choisi, y compris le hasard", () => {
     const set = ["katana", "kalash", "sawed", "bow", "dynamite"] as const;
-    saveLoadout({ cast: "hana", set });
-    expect(loadLoadout()).toEqual({ cast: "hana", set });
-    saveLoadout({ cast: null, set });
-    expect(loadLoadout().cast).toBeNull();
+    saveLoadout({ cast: "hana", set, map: "castle" });
+    expect(loadLoadout()).toEqual({ cast: "hana", set, map: "castle" });
+    saveLoadout({ cast: null, set, map: null });
+    expect(loadLoadout()).toEqual({ cast: null, set, map: null });
   });
 
   it("écarte ce qui est abîmé", () => {
     localStorage.setItem("fps-loadout", '{"cast":"intrus","set":["canon"]}');
-    expect(loadLoadout()).toEqual({ cast: "cowboy", set: DEFAULT_SET });
+    expect(loadLoadout()).toEqual({
+      cast: "cowboy",
+      set: DEFAULT_SET,
+      map: "town",
+    });
     localStorage.setItem("fps-loadout", "{");
     expect(loadLoadout().cast).toBe("cowboy");
   });

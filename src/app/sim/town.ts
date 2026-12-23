@@ -477,6 +477,7 @@ const clutter: Block[] = [
  */
 export const TOWN: Room = {
   id: "town",
+  bar: { name: "au saloon", ...SALOON },
   spawn: facing(-18.6, 0, 0),
   spawns: [
     facing(-18.6, 0, 0),

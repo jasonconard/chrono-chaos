@@ -4,7 +4,7 @@
     <button class="button button-main" type="button" (click)="play()">
       <app-icon name="play" />
       <span>
-        Jouer <small>7 bots, difficulté {{ level }}</small>
+        Jouer <small>{{ map }}, difficulté {{ level }}</small>
       </span>
     </button>
     <a class="button wide" routerLink="/en-ligne">
@@ -50,6 +50,6 @@
         <img [src]="'assets/menu/arms/' + id + '.webp'" [alt]="names[id]" />
       }
     </div>
-    <a class="button" routerLink="/choix">Personnage et armes</a>
+    <a class="button" routerLink="/choix">Perso, armes, carte</a>
   </section>
 </main>
