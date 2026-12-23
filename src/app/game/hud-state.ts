@@ -64,6 +64,8 @@ export interface HudState {
   readonly notice: Notice | null;
   /** Le classement, une fois la partie finie */
   readonly ranks: readonly Rank[] | null;
+  /** Le ralenti du dernier coup : ce qu'il raconte */
+  readonly finale: string | null;
 }
 
 export const sameHud = (a: HudState, b: HudState): boolean =>

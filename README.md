@@ -83,6 +83,8 @@ Les armes à fort impact (revolvers, silex, mousquet, fusil à vapeur, parapluie
 
 Le **mode gore** (réglages, désactivé au départ) remplace les étoiles par des giclées et des taches au sol et aux murs : rouge, vert pour Xzirr, huile pour BR-U7 (`src/app/render/blood.ts`). C'est un réglage de chaque joueur, même en ligne.
 
+Quand un coup donne la victoire, il se rejoue au **ralenti** avant le classement : la caméra suit la balle, la flèche ou la dynamite jusqu'à sa cible, ou tourne autour d'un coup au corps à corps. Tirer, sauter ou « Passer » l'abrège. Une partie finie au temps n'en a pas. Le film (`src/app/game/finale.ts`) est calculé par chaque appareil, même en ligne.
+
 ## Les deux modes
 
 - **Jouer** (`#/jeu`) : chacun pour soi contre sept adversaires tirés au sort dans la troupe de 36. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé remonte après 5 secondes sans être touché.

@@ -5,6 +5,7 @@ import { createRng } from "../sim/rng";
 import { ROOM } from "../sim/room";
 import { PlayerInput, WorldEvent, createWorld, hurt } from "../sim/world";
 import { BOW, REVOLVER, PAIR, createWeapon } from "../sim/weapon";
+import { BlowWatch } from "../game/finale";
 import { GuestPlay } from "./guest-play";
 import { HostPlay } from "./host-play";
 import { Airwaves, MemoryLink } from "./memory-link";
@@ -375,6 +376,47 @@ describe("partie en ligne", () => {
     const [a, b] = [world.fighters[3]!.body, guest.world.fighters[3]!.body];
     expect(gap(a, b)).toBeLessThan(1.5);
     expect(guest.world.match!.left).toBeCloseTo(world.match!.left, 0);
+  });
+
+  it("raconte à tous le dernier coup, que l'hôte ou l'invité le donne", () => {
+    for (const shooter of ["host", "guest"] as const) {
+      const { world, guest, go, log } = duel(MOBILE);
+      const [a, b] = world.fighters as [typeof world.me, typeof world.me];
+      const [by, who] = shooter === "host" ? [a, b] : [b, a];
+      for (const w of [world, guest.world]) {
+        w.fighters[by.id]!.kills = w.match!.goal - 1;
+      }
+      who.health = 1;
+      const fire = { fire: true, pitch: -0.1 };
+      const north = { yaw: Math.PI };
+      const watches = { host: new BlowWatch(), 0: new BlowWatch() };
+      const told: unknown[] = [];
+      let read = log.length;
+      for (let i = 0; i < 60; i++) {
+        const shot = i === 0 ? fire : {};
+        go(
+          DT,
+          shooter === "host" ? { ...north, ...shot } : north,
+          shooter === "guest" ? shot : {},
+        );
+        // (au même pas que la fin annoncée, comme le jeu)
+        const news = log.slice(read);
+        read = log.length;
+        for (const at of ["host", 0] as const) {
+          const mine = news.filter((line) => line.at === at);
+          mine.forEach(({ event }) => watches[at].hear(event));
+          if (mine.some(({ event }) => event.type === "over")) {
+            const w = at === "host" ? world : guest.world;
+            const blow = watches[at].winner(w.match!);
+            told.push([at, blow?.by.id, blow?.who.id, blow?.events.length]);
+          }
+        }
+      }
+      expect(told).toEqual([
+        ["host", by.id, who.id, 2],
+        [0, by.id, who.id, 2],
+      ]);
+    }
   });
 
   it("finit et recommence ensemble", () => {

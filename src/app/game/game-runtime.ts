@@ -18,9 +18,10 @@ import { FixedLoop, STEP } from "../sim/fixed-loop";
 import { ROOM } from "../sim/room";
 import { TOWN } from "../sim/town";
 import { drawCast, type Fighter } from "../sim/fighter";
-import { World, createWorld, restart } from "../sim/world";
+import { World, WorldEvent, createWorld, restart } from "../sim/world";
 import { nextWeapon } from "../sim/arsenal";
 import { aimSlowdown } from "../sim/aim";
+import { Blow, BlowWatch, Finale } from "./finale";
 import { FrameMeter, FrameStats } from "./frame-stats";
 import { HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
@@ -59,6 +60,16 @@ const FELT: ReadonlySet<TouchButton> = new Set<TouchButton>([
   ...(["jump", "crouch", "cover"] as const),
 ]);
 
+/** Champ de la caméra pendant le ralenti : un peu plus serré, comme au cinéma */
+const FILM = 0.94;
+
+const tale = ({ by, who }: Blow, me: Fighter): string =>
+  by === me
+    ? `Vous avez eu ${who.name} !`
+    : who === me
+      ? `Coup fatal de ${by.name}`
+      : `${by.name} élimine ${who.name}`;
+
 const coarse = () => window.matchMedia("(pointer: coarse)").matches;
 
 /** Une partie en solo : le personnage choisi, et des bots tous différents de lui */
@@ -80,7 +91,13 @@ export class GameRuntime {
   private readonly loop = new FixedLoop((step) => {
     this.shooting.troupe.remember();
     this.player.tick(step);
+    this.tell();
   });
+  /** Ce qui vient d'arriver dans ce pas */
+  private news: WorldEvent[] = [];
+  private readonly watch = new BlowWatch();
+  /** Le ralenti du dernier coup, avant le classement */
+  private finale: Finale | null = null;
   private readonly resize = new ResizeObserver(() => this.fit());
   private readonly mouse: KeyboardMouseSource;
   private readonly gyro = new GyroSource(createMotionSensor());
@@ -113,7 +130,7 @@ export class GameRuntime {
     this.net = net;
     this.player = new LocalPlayer(
       world,
-      (event) => shooting.on(event),
+      (event) => this.news.push(event),
       net ? (input, step, emit) => net.step(input, step, emit) : undefined,
     );
     if (net) {
@@ -234,6 +251,9 @@ export class GameRuntime {
     this.paused = false;
     this.shooting.pause(false);
     this.ranks = null;
+    this.cutFinale();
+    this.news = [];
+    this.watch.clear();
     this.shooting.reset();
     this.player.wake();
     this.lastYaw = this.world.me.body.yaw;
@@ -242,6 +262,73 @@ export class GameRuntime {
       void this.mouse.lock();
     }
     this.updateHud();
+  }
+
+  /** Passe le ralenti du dernier coup */
+  skip(): void {
+    this.finale?.skip();
+  }
+
+  /** Montre et fait entendre ce pas ; le coup qui gagne attend son ralenti */
+  private tell(): void {
+    const { news } = this;
+    if (news.length === 0) {
+      return;
+    }
+    this.news = [];
+    news.forEach((event) => this.watch.hear(event));
+    const { match, room } = this.world;
+    const ended = match && news.some(({ type }) => type === "over");
+    const blow = ended ? this.watch.winner(match) : null;
+    for (const event of news) {
+      const part =
+        (event.type === "hurt" && event.who === blow?.who) ||
+        ((event.type === "shot" || event.type === "strike") &&
+          event.by === blow?.by);
+      if (!blow || !(part || event.type === "over")) {
+        this.shooting.on(event);
+      }
+    }
+    if (blow) {
+      this.finale = new Finale(blow, room.blocks);
+      this.firing = false;
+      this.shooting.open(this.finale);
+      this.stage.zoom(FILM);
+    }
+  }
+
+  /** Une image du ralenti */
+  private film(finale: Finale, elapsed: number): void {
+    const dt = Math.min(elapsed, 0.1);
+    const { fire, jump } = this.paused ? IDLE : this.controls.read(dt);
+    // (un nouvel appui, pas celui du tir qui vient de gagner)
+    if ((fire || jump) && !this.firing) {
+      finale.skip();
+    }
+    this.firing = fire || jump;
+    // (en ligne, les autres attendent toujours de nos nouvelles)
+    this.player.look(IDLE);
+    this.loop.advance(elapsed);
+    if (this.finale !== finale) {
+      return;
+    }
+    this.shooting.roll(finale, finale.step(dt), dt);
+    this.stage.watch(finale.eye, finale.aim);
+    if (finale.over) {
+      this.cutFinale();
+      this.shooting.on({ type: "over" });
+      this.finish();
+    }
+    this.updateHud();
+  }
+
+  private cutFinale(): void {
+    if (this.finale) {
+      this.finale = null;
+      this.zoom = 0;
+      this.stage.zoom(1);
+      this.shooting.close();
+    }
   }
 
   /** La partie est finie : le classement, et les commandes rendues aux menus */
@@ -317,6 +404,10 @@ export class GameRuntime {
   }
 
   private play(elapsed: number): void {
+    if (this.finale) {
+      this.film(this.finale, elapsed);
+      return;
+    }
     const actions = this.paused
       ? IDLE
       : this.controls.read(Math.min(elapsed, 0.1));
@@ -328,6 +419,9 @@ export class GameRuntime {
       return;
     }
     const alpha = this.loop.advance(elapsed);
+    if (this.finale) {
+      return;
+    }
     const { x, y, z, yaw, pitch, roll } = this.player.view(alpha);
     this.stage.look(x, y, z, yaw, pitch, roll);
     const animated = Math.min(elapsed, 0.1);
@@ -413,6 +507,7 @@ export class GameRuntime {
       hurt: this.shooting.hurt,
       notice: this.shooting.notice,
       ranks: this.ranks,
+      finale: this.finale && tale(this.finale.blow, me),
     };
     if (!this.hud || !sameHud(this.hud, next)) {
       this.hud = next;

@@ -15,6 +15,9 @@ const rivals = ({ fighters, me }: World) => fighters.filter((f) => f !== me);
 
 export class Troupe {
   readonly views: readonly FighterView[];
+  /** Le joueur de cet écran : on ne le voit que dans le dernier ralenti */
+  private mine: FighterView | null = null;
+  private gone = false;
   private readonly stars: DizzyStars;
   private readonly head = new Vector3();
 
@@ -41,7 +44,35 @@ export class Troupe {
         CharacterView.load(`assets/cast/${cast}.glb`),
       ),
     );
-    return new Troupe(stage, world, bodies, arsenal);
+    const troupe = new Troupe(stage, world, bodies, arsenal);
+    if (world.match) {
+      // (sans faire attendre le début de la partie)
+      void troupe.dress(stage, arsenal).catch(() => undefined);
+    }
+    return troupe;
+  }
+
+  private async dress(stage: Stage, arsenal: Arsenal): Promise<void> {
+    const { me } = this.world;
+    const body = await CharacterView.load(`assets/cast/${me.cast}.glb`);
+    if (this.gone) {
+      body.dispose();
+      return;
+    }
+    this.mine = new FighterView(body, me, arsenal);
+    this.mine.root.visible = false;
+    stage.scene.add(this.mine.root);
+  }
+
+  /** Comme `of`, mais montre aussi le joueur de cet écran */
+  actor(fighter: Fighter): FighterView | null {
+    return fighter === this.world.me ? this.mine : this.of(fighter);
+  }
+
+  hideMine(): void {
+    if (this.mine) {
+      this.mine.root.visible = false;
+    }
   }
 
   of(fighter: Fighter): FighterView | null {
@@ -77,6 +108,8 @@ export class Troupe {
   }
 
   dispose(): void {
+    this.gone = true;
+    this.mine?.dispose();
     this.views.forEach((view) => view.dispose());
   }
 }

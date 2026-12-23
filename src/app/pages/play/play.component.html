@@ -6,12 +6,15 @@
     [stance]="hud()?.stance ?? 'stand'"
     [melee]="hud()?.melee ?? false"
     [class.away]="
-      hud()?.device !== 'touch' || hud()?.paused === true || !!hud()?.ranks
+      hud()?.device !== 'touch' ||
+      hud()?.paused === true ||
+      !!hud()?.ranks ||
+      !!hud()?.finale
     "
   />
 </div>
 @if (hud(); as h) {
-  <app-weapon-hud [hud]="h" [class.away]="!!h.ranks" />
+  <app-weapon-hud [hud]="h" [class.away]="!!h.ranks || !!h.finale" />
 }
 @if (settings().fps) {
   <app-debug-panel [stats]="stats()" [link]="link()" />
@@ -44,6 +47,8 @@
         [lost]="hud()?.online === 'lost'"
         (again)="again()"
       />
+    } @else if (hud()?.finale && !hud()?.paused) {
+      <app-finale [title]="hud()!.finale!" (skipped)="skip()" />
     } @else if (pausedHud(); as h) {
       <app-pause-menu
         [hud]="h"

@@ -11,6 +11,7 @@ import { DecorView } from "../render/decor-view";
 import { disposeTree } from "../render/dispose";
 import { Effects } from "../render/effects";
 import { bloodOf } from "../render/blood";
+import { FinaleView } from "../render/finale-view";
 import { Gore } from "../render/gore";
 import { HandsView } from "../render/hands-view";
 import { PebblesView } from "../render/pebbles-view";
@@ -23,6 +24,7 @@ import { dry } from "../sim/arsenal";
 import type { Fighter } from "../sim/fighter";
 import type { Mode } from "../sim/stance";
 import { BOW, SLING } from "../sim/weapon";
+import { Finale, SLOW } from "./finale";
 import { REPORT } from "./reports";
 import type { ShotHit, World, WorldEvent } from "../sim/world";
 import type { HitMark, Hurt, Notice } from "./hud-state";
@@ -45,6 +47,8 @@ export class Shooting {
   private count = 0;
   private readonly sounds = new Sounds();
   private readonly effects = new Effects();
+  /** Le projectile du dernier coup, le temps du ralenti */
+  private film: FinaleView | null = null;
   /** Nul hors du mode gore */
   private gore: Gore | null = null;
   private readonly arrows: ArrowsView;
@@ -133,9 +137,7 @@ export class Shooting {
     this.hands.update(dt, by, me.weapon, keep);
     // (une main sur l'obstacle : l'arme se baisse)
     this.hands.root.position.y = -0.16 * vaulting(me.body.stance);
-    this.arrows.update(alpha);
-    this.pebbles.update(alpha);
-    this.bombs.update(alpha);
+    this.flights(alpha);
     this.foresee();
     this.creak(me.weapon.drawn);
     this.pickups.update(dt);
@@ -171,6 +173,12 @@ export class Shooting {
         this.haptics.play("land");
       }
     }
+  }
+
+  private flights(alpha: number): void {
+    this.arrows.update(alpha);
+    this.pebbles.update(alpha);
+    this.bombs.update(alpha);
   }
 
   say(text: string): void {
@@ -346,7 +354,7 @@ export class Shooting {
       this.effects.impact(hit, mark);
     }
     if (fighter && fighter.safe <= 0) {
-      this.troupe.of(fighter)?.stain(hit);
+      this.troupe.actor(fighter)?.stain(hit);
     }
     if (mine && target) {
       this.mark = { id: ++this.count, bull, down };
@@ -462,6 +470,76 @@ export class Shooting {
       this.troupe.of(who)?.clean();
       this.effects.puff(x, y, z);
       this.from(who, "pop");
+    }
+  }
+
+  /** Le dernier coup se rejoue : tout le monde est figé, la victime debout */
+  open({ blow }: Finale): void {
+    const { by, who, def } = blow;
+    this.haptics.stop();
+    this.hands.root.visible = false;
+    this.arc.root.visible = false;
+    for (const one of [by, who]) {
+      const actor = this.troupe.actor(one);
+      actor?.dye(this.gore ? bloodOf(one.cast).drop : undefined);
+      actor?.clean();
+      actor?.stand();
+    }
+    // (celle qui vient de toucher ne se voit plus que dans le ralenti)
+    this.flights(1);
+    this.sounds.play(REPORT[def.id].sound);
+    if (def.melee) {
+      this.troupe.actor(by)?.fire();
+    } else {
+      this.sounds.play("whoosh", 0.8);
+      this.film = new FinaleView(def, this.arsenal);
+      this.stage.scene.add(this.film.root);
+    }
+  }
+
+  /** Une image du ralenti. `hit` : le coup porte à cet instant */
+  roll(finale: Finale, hit: boolean, dt: number): void {
+    const { blow, landed, shot, way } = finale;
+    this.film?.update(shot, way, dt);
+    if (hit) {
+      this.cut();
+      blow.events.forEach((event) => this.replay(event));
+    }
+    // (avant le choc, seul le projectile bouge)
+    const slow = dt * (landed ? SLOW : 0.03);
+    this.effects.update(slow);
+    this.gore?.update(slow);
+    if (landed) {
+      this.troupe.actor(blow.who)?.perform(false, slow);
+    }
+    if (blow.def.melee) {
+      this.troupe.actor(blow.by)?.perform(true, dt * SLOW);
+    }
+  }
+
+  /** Fin du ralenti, ou passé */
+  close(): void {
+    this.cut();
+    this.troupe.hideMine();
+    this.arc.root.visible = true;
+  }
+
+  private cut(): void {
+    if (this.film) {
+      this.stage.scene.remove(this.film.root);
+      disposeTree(this.film.root);
+      this.film = null;
+    }
+  }
+
+  /** L'arrivée du coup, sans refaire le bruit du départ */
+  private replay(event: WorldEvent): void {
+    if (event.type !== "shot") {
+      this.on(event);
+    } else if (event.hit) {
+      const { melee } = event.by.weapon.def;
+      this.sounds.play(melee ? "smash" : "thump");
+      this.land(event.hit, event.down, event.by === this.world.me, false);
     }
   }
 

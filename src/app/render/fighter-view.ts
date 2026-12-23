@@ -185,6 +185,22 @@ export class FighterView {
     this.stains.clear();
   }
 
+  /** Le remet debout, tel qu'il était juste avant de tomber */
+  stand(): void {
+    // (assez pour que l'animation soit bien en place)
+    this.perform(true, 0.5);
+  }
+
+  /** Le montre debout ou en train de tomber, quoi qu'en dise la partie */
+  perform(alive: boolean, dt: number): void {
+    const { fighter } = this;
+    const real = fighter.alive;
+    fighter.alive = alive;
+    this.update(dt, 1, null);
+    fighter.alive = real;
+    this.root.visible = true;
+  }
+
   fire(): void {
     const { charge, hold } = this.fighter.weapon.def;
     this.kick = charge ? 0.5 : 1;

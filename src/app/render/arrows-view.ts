@@ -104,7 +104,7 @@ export class ArrowsView {
  * Hampe, pointe et plumes, bien plus grosses que nature : vue par l'archer, une vraie
  * flèche serait un point invisible. La pointe est à l'origine, l'avant vers +z.
  */
-function arrowGeometry(): BufferGeometry {
+export function arrowGeometry(): BufferGeometry {
   const points: number[] = [];
   const colors: number[] = [];
   const ink = new Color();

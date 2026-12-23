@@ -18,6 +18,7 @@ import { loadLoadout } from "../../game/loadout";
 import { Settings, loadSettings, saveSettings } from "../../game/settings";
 import { CrosshairComponent } from "../../hud/crosshair.component";
 import { DebugPanelComponent } from "../../hud/debug-panel.component";
+import { FinaleComponent } from "../../hud/finale.component";
 import { MatchOverComponent } from "../../hud/match-over.component";
 import { PauseMenuComponent } from "../../hud/pause-menu.component";
 import type { LinkInfo } from "../../net/link";
@@ -30,6 +31,7 @@ import { WeaponHudComponent } from "../../hud/weapon-hud.component";
   imports: [
     CrosshairComponent,
     DebugPanelComponent,
+    FinaleComponent,
     MatchOverComponent,
     PauseMenuComponent,
     RouterLink,
@@ -122,6 +124,10 @@ export class PlayComponent {
     this.settings.set(settings);
     saveSettings(settings);
     this.runtime?.apply(settings);
+  }
+
+  protected skip() {
+    this.runtime?.skip();
   }
 
   protected again() {

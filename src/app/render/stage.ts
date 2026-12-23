@@ -37,6 +37,12 @@ const MOODS: Record<Room["id"], Mood> = {
   },
 };
 
+interface Point {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
 /** Le décor, ses lumières et l'œil du joueur */
 export class Stage {
   readonly scene = new Scene();
@@ -90,6 +96,12 @@ export class Stage {
   ): void {
     this.camera.position.set(x, y, z);
     this.camera.rotation.set(pitch, yaw, roll);
+  }
+
+  /** Filme `aim` depuis `eye` */
+  watch(eye: Point, aim: Point): void {
+    this.camera.position.set(eye.x, eye.y, eye.z);
+    this.camera.lookAt(aim.x, aim.y, aim.z);
   }
 
   /** `keep` : part de l'image gardée, pour viser (1 : tout) */
