@@ -19,6 +19,10 @@ const VOICES = {
   alba: "Xb7hH8MSUJpSbSDYk0k2", // Alice, assurée, britannique
   anselme: "JBFqnCBsd6RMkjVDRZzb", // George, distingué, britannique
   johnny: "IKne3meq5aSn9XLyUdCD", // Charlie, décontracté, australien
+  // Pour un type de personnage, pas pour quelqu'un en particulier
+  lady: "XrExE9yKIg1WjnnlVkGX", // Matilda, femme mûre, posée
+  lad: "TX3LPaxmHKxFdv7VOQHJ", // Liam, jeune homme énergique
+  lass: "FGY2WhTYpPnrIDTdsKH5", // Laura, jeune femme pétillante
 };
 
 /** Plusieurs cris par prise, séparés par des silences : on les découpe ensuite */
@@ -46,6 +50,18 @@ const SOUNDS = {
   "cries-johnny": cries(
     "johnny",
     "[in pain] Whoa! ... [grunts in pain] Ugh! ... [yelps] Ow, man! ... [screams, falling] Waaaaah!",
+  ),
+  "cries-lady": cries(
+    "lady",
+    "[in pain, dignified] Oh! ... [grunts in pain] Ouch! ... [indignant yelp] Ah! ... [screams, falling] Aaaaah!",
+  ),
+  "cries-lad": cries(
+    "lad",
+    "[in pain] Ow! ... [grunts in pain] Agh! ... [yelps] Hey, ow! ... [screams, falling] Waaaaah!",
+  ),
+  "cries-lass": cries(
+    "lass",
+    "[in pain] Ow! ... [grunts in pain] Ugh! ... [yelps] Eek! ... [screams, falling] Aaaaah!",
   ),
   shot: {
     effect: "Single punchy old west revolver gunshot, close, dry, arcade game",

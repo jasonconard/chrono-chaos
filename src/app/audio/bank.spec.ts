@@ -55,9 +55,12 @@ describe("voix", () => {
 
   it("sépare les hommes des femmes, et les jeunes des vieux", () => {
     const { hit } = voiceOf("hana");
-    expect([CRIES.rosa.hit, CRIES.alba.hit]).toContain(hit);
+    expect(hit).not.toBe(CRIES.johnny.hit);
     expect(voiceOf("barnabe").hit).toBe(CRIES.noel.hit);
     expect(voiceOf("sunny").hit).toBe(CRIES.johnny.hit);
+    expect(voiceOf("eddie").hit).toBe(CRIES.lad.hit);
+    expect(voiceOf("ada").hit).toBe(CRIES.lady.hit);
+    expect(voiceOf("hana").hit).toBe(CRIES.lass.hit);
     expect(voiceOf("eddie").hit).not.toBe(voiceOf("goro").hit);
   });
 });

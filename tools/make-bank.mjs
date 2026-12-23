@@ -24,6 +24,9 @@ const CASTS = [
   "alba",
   "anselme",
   "johnny",
+  "lady",
+  "lad",
+  "lass",
 ];
 
 const pcm = [];
