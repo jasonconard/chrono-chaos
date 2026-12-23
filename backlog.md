@@ -35,8 +35,8 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | ✅ | Écran titre, réglages, pause, en ligne, HUD d'après les maquettes | |
 | ✅ | Titre du jeu : « Chrono Chaos » | Logo sur l'écran titre (`design/logo/`) |
 | 🟠 | Nouveaux menus : accueil et quatre étapes (mode, carte, règles, perso) | Style cyan et cybernétique, sur tous les écrans. Tout est déjà rempli : on joue quand on veut |
-| ❓ | Le bref parasite quand on change d'écran | À garder ou non, après essai |
-| ❓ | HUD dans le même style | Maquette dessinée dans Pencil (page « style cyber ») : à valider avant de coder. Boutons à la même place ; les couleurs ont déjà suivi |
+| ✅ | Le bref parasite quand on change d'écran | Gardé |
+| 🟠 | HUD dans le même style | Panneaux coupés, santé en segments cyan (rouge à bout), boutons à huit côtés, à la même place |
 | 🟠 | Règles de la partie | Victimes, durée, un tir tue, soins, nombre et niveau des bots, armes |
 | 🔵 | Règles choisies par l'hôte en ligne | Pour l'instant, les règles conseillées |
 | 🔵 | Handicap, et troupe d'adversaires à choisir | Dans les maquettes, pas encore codés |

@@ -7,7 +7,7 @@ import {
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router } from "@angular/router";
 
-/** Un bref parasite quand on passe d'un menu à l'autre. À l'essai. */
+/** Un bref parasite quand on passe d'un menu à l'autre. */
 @Component({
   selector: "app-static",
   template: `@for (n of [count()]; track n) {

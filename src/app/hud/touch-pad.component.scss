@@ -5,9 +5,9 @@
   width: 112px;
   height: 112px;
   margin: -56px;
-  border: 3px solid #eafaffa6;
+  border: 2px solid #35e0ff88;
   border-radius: 50%;
-  background: #04101c40;
+  background: #04101c55;
   pointer-events: none;
   // Au repos : là où le pouce se pose
   translate: calc(var(--safe-x) + 92px) calc(100dvh - var(--safe-y) - 82px);
@@ -15,6 +15,17 @@
 
   &.held {
     opacity: 1;
+  }
+
+  // Deux arcs autour, comme ceux du portail
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border: 4px solid #0000;
+    border-block-color: var(--accent);
+    border-radius: 50%;
+    rotate: 45deg;
   }
 
   i {
@@ -27,6 +38,9 @@
 }
 
 button {
+  --edge: #35e0ff99;
+  --fill: #04101cb8;
+  --tick: var(--accent);
   position: absolute;
   display: grid;
   place-content: center;
@@ -34,10 +48,10 @@ button {
   width: 72px;
   height: 72px;
   padding: 0;
-  border: 3px solid #eafaffa6;
-  border-radius: 50%;
+  border: 0;
   color: var(--text);
-  background: #04101cb3;
+  background: none;
+  isolation: isolate;
   font: inherit;
   font-size: 0.85rem;
   font-weight: 700;
@@ -47,14 +61,42 @@ button {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 
+  &::before,
+  &::after {
+    z-index: -1;
+    // Huit côtés : les coins sont coupés à 24 %
+    clip-path: polygon(
+      24% 0,
+      76% 0,
+      100% 24%,
+      100% 76%,
+      76% 100%,
+      24% 100%,
+      0 76%,
+      0 24%
+    );
+  }
+
+  // Le trait des coins est peint : une bordure ne suit pas la coupe
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--edge);
+    background:
+      linear-gradient(135deg, var(--tick) calc(12% + 4px), #0000 0) border-box,
+      linear-gradient(315deg, var(--tick) calc(12% + 4px), #0000 0) border-box,
+      linear-gradient(45deg, var(--edge) calc(12% + 2px), #0000 0) border-box,
+      linear-gradient(225deg, var(--edge) calc(12% + 2px), #0000 0) border-box,
+      var(--fill);
+  }
+
   // Le halo : plus large que le pouce, sinon il cache tout
   &::before {
     content: "";
     position: absolute;
     inset: -18px;
-    border: 4px solid var(--accent);
-    border-radius: 50%;
-    background: #35e0ff40;
+    background: #35e0ff80;
     opacity: 0;
     pointer-events: none;
     transition: opacity 180ms ease-out;
@@ -67,9 +109,10 @@ button {
 
   &.active,
   &.pressed {
-    border-color: var(--accent);
+    --edge: #c9f6ff;
+    --tick: #c9f6ff;
+    --fill: var(--accent);
     color: var(--ink);
-    background: var(--accent);
   }
 }
 
@@ -88,8 +131,10 @@ svg {
   right: calc(var(--safe-x) + 56px);
   bottom: calc(var(--safe-y) + 73px);
   width: 96px;
+  --edge: #ffd9a0;
+  --fill: #ff5a1ad9;
+  --tick: #ffd42a;
   height: 96px;
-  background: #ff5a1acc;
 
   svg {
     width: 44px;
@@ -111,7 +156,7 @@ svg {
 .swap {
   width: 60px;
   height: 60px;
-  font-size: 0.75rem;
+  font-size: 0.68rem;
 
   svg {
     width: 24px;
@@ -128,8 +173,8 @@ svg {
   right: calc(var(--safe-x) + 77px);
   bottom: calc(var(--safe-y) + 212px);
   width: 68px;
+  --edge: var(--accent);
   height: 68px;
-  border-color: var(--accent);
   // (« Sabre de bambou » tient sur deux lignes)
   font-size: 0.7rem;
   text-align: center;
@@ -144,8 +189,8 @@ svg {
   left: calc(var(--safe-x) + 54px);
   bottom: calc(var(--safe-y) + 152px);
   width: 76px;
+  --edge: var(--accent);
   height: 76px;
-  border-color: var(--accent);
   transition:
     opacity 120ms,
     visibility 120ms;

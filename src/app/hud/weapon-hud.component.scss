@@ -13,8 +13,31 @@
 }
 
 .plate {
-  border-radius: 8px;
-  background: #04101ccc;
+  --edge: var(--line);
+  --cut: 14px;
+  isolation: isolate;
+
+  // Deux coins coupés. Le trait des coins est peint : une bordure ne suit pas la coupe
+  &::before {
+    --lines: calc(var(--cut) * 0.707 + 2px);
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 1.5px solid var(--edge);
+    background:
+      linear-gradient(135deg, var(--edge) var(--lines), #0000 0) border-box,
+      linear-gradient(315deg, var(--edge) var(--lines), #0000 0) border-box,
+      #04101cb8;
+    clip-path: polygon(
+      var(--cut) 0,
+      100% 0,
+      100% calc(100% - var(--cut)),
+      calc(100% - var(--cut)) 100%,
+      0 100%,
+      0 var(--cut)
+    );
+  }
 }
 
 .top {
@@ -23,10 +46,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 18px;
-  width: 410px;
+  gap: 5px;
+  width: 436px;
   height: 46px;
-  padding: 0 16px;
   font-size: 1.6rem;
   font-weight: 700;
   line-height: 1;
@@ -36,6 +58,35 @@
   &:has(.disc) {
     display: flex;
     width: auto;
+  }
+
+  p {
+    position: relative;
+    height: 100%;
+    padding: 0 20px;
+    isolation: isolate;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border: 1.5px solid var(--line);
+      background: #04101cb8;
+      transform: skewX(-17deg);
+    }
+  }
+
+  .clock {
+    display: grid;
+    place-content: center;
+    min-width: 112px;
+
+    &::before {
+      border: 2px solid var(--accent);
+      background: #062a3dd9;
+      box-shadow: 0 0 12px #35e0ff66;
+    }
   }
 }
 
@@ -106,12 +157,25 @@ small {
 
 .tip,
 .other {
+  --cut: 10px;
+  position: relative;
   padding: 7px 12px;
   font-weight: 700;
   white-space: nowrap;
 
   b {
-    color: var(--accent);
+    display: inline-block;
+    padding: 2px 9px;
+    color: #04101c;
+    background: var(--accent);
+    clip-path: polygon(
+      6px 0,
+      100% 0,
+      100% calc(100% - 6px),
+      calc(100% - 6px) 100%,
+      0 100%,
+      0 6px
+    );
   }
 }
 
@@ -119,11 +183,16 @@ small {
   position: relative;
   display: grid;
   gap: 6px;
-  min-width: 240px;
-  padding: 9px 14px;
+  min-width: 262px;
+  padding: 10px 16px;
+
+  &:has(.low) {
+    --edge: #ff5a48;
+    filter: drop-shadow(0 0 8px #ff3a2a99);
+  }
 }
 
-.other {
+.state .other {
   position: absolute;
   bottom: 0;
   left: calc(100% + 12px);
@@ -138,7 +207,7 @@ small {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #7ccf5a;
+  color: var(--accent);
 
   b {
     min-width: 2ch;
@@ -159,20 +228,29 @@ small {
   flex: 0 0 74px;
   align-items: center;
   gap: 5px;
-  color: #8ec5ff;
+  color: #a98bff;
+
+  .bar {
+    --cell: 20%;
+  }
 }
 
 .bar {
   flex: 1;
   overflow: hidden;
-  height: 14px;
-  border-radius: 4px;
-  background: #020912;
+  height: 15px;
+  background: #eafaff33;
+  transform: skewX(-19deg);
+  // Des segments : dix pour la santé, cinq pour l'armure
+  mask: repeating-linear-gradient(
+    90deg,
+    #000 0 calc(var(--cell, 10%) - 3px),
+    #0000 0 var(--cell, 10%)
+  );
 
   span {
     display: block;
     height: 100%;
-    border-radius: 4px;
     background: currentcolor;
     transform-origin: 0 50%;
     transition: scale 120ms ease-out;
@@ -204,7 +282,7 @@ small {
   min-width: 1.5em;
   margin-left: 4px;
   padding-left: 7px;
-  border-left: 2px solid #eafaff4d;
+  border-left: 2px solid #35e0ff88;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -218,15 +296,14 @@ small {
 i {
   width: 8px;
   height: 21px;
-  border-radius: 5px 5px 1px 1px;
-  background: linear-gradient(#c06a40 0 36%, #ffce7a 36%);
+  background: #ffd42a;
+  clip-path: polygon(50% 0, 100% 28%, 100% 100%, 0 100%, 0 28%);
 }
 
 // Une flèche couchée : pointe, hampe et plumes
 .arrow i {
   width: 74px;
   height: 13px;
-  border-radius: 0;
   background: linear-gradient(90deg, var(--red) 0 24%, #c9955a 24%);
   clip-path: polygon(
     0 0,
@@ -247,6 +324,7 @@ i {
 .pebble i {
   width: 26px;
   height: 20px;
+  clip-path: none;
   border-radius: 46% 54% 50% 50% / 58% 50% 50% 42%;
   background: radial-gradient(circle at 36% 30%, #f3efe4, #a9a294 70%);
 }
@@ -287,7 +365,7 @@ i {
     display: block;
     width: 100%;
     height: 100%;
-    border-radius: 0;
+    clip-path: none;
     background: radial-gradient(
       ellipse 72% 76%,
       transparent 46%,

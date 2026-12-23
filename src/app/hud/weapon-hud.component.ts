@@ -19,7 +19,7 @@ const KEYS = {
   selector: "app-weapon-hud",
   imports: [IconComponent],
   template: `
-    <div class="top plate">
+    <div class="top">
       <p class="score" [attr.aria-label]="'Score : ' + hud().score">
         @if (hud().goal) {
           <small class="gold">n° {{ hud().place }}</small>
@@ -32,7 +32,11 @@ const KEYS = {
         }
       </p>
       @if (hud().goal) {
-        <p [class.gold]="hud().left <= 20" aria-label="Temps restant">
+        <p
+          class="clock"
+          [class.gold]="hud().left <= 20"
+          aria-label="Temps restant"
+        >
           {{ clock(hud().left) }}
         </p>
         <p class="rival" [class.ahead]="hud().place > 1">
