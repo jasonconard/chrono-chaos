@@ -1,4 +1,5 @@
 import { moveBody } from "./collide";
+import { findCover } from "./cover";
 import { FIGHT } from "./fighter";
 import { Nav } from "./nav";
 import { castRay } from "./ray";
@@ -125,6 +126,45 @@ describe("la ville de western", () => {
         expect(other.height(other.near(goal.x, 3.8, goal.z))).toBeCloseTo(3.8);
       }
     }
+  });
+
+  it("a des poteaux et des rampes d'escalier qu'on ne traverse pas", () => {
+    for (const [x, y, z, vx, vz] of [
+      // Poteaux : saloon, shérif, hôtel, kiosque, caveau, palier
+      [-9.05, 0.2, -4.16, 0, 3],
+      [-6.15, 0.2, -4.16, 0, -3],
+      [-4.8, 0.2, 5.1, 0, 3],
+      [17.8, 0.2, 4.94, 0, -3],
+      [8, 0.7, 1.6, -3, 0],
+      [21.77, 0, -15.87, 0, -3],
+      [-5.07, 0, -15.43, 0, 3],
+      // Les balustrades basses du shérif et de l'hôtel
+      [-0.8, 0.2, 5.1, 0, 3],
+      [21.4, 0.2, 4.94, 0, -3],
+      // Rampes : saloon (salle, ruelle), hôtel (réception, ruelle)
+      [-9.5, 2.7, -12.2, 0, 3],
+      [-9.5, 2, -15.45, 0, -3],
+      [19, 2.4, 11.8, 0, -3],
+      [19.5, 2, 15.05, 0, 3],
+    ] as const) {
+      // Une seconde droit dessus, en partant de 70 cm
+      const body = {
+        ...{ x: x - vx * 0.23, y: y + 0.1, z: z - vz * 0.23 },
+        ...{ vx, vy: 0, vz, grounded: false },
+      };
+      for (let i = 0; i < 60; i++) {
+        Object.assign(body, { vx, vz });
+        moveBody(body, TOWN.blocks, DT);
+      }
+      const past = (body.x - x) * vx + (body.z - z) * vz;
+      expect([x, z, past < 0]).toEqual([x, z, true]);
+    }
+  });
+
+  it("ne propose pas de se cacher derrière un poteau", () => {
+    const by = (x: number) =>
+      findCover({ x, y: 0, z: -3.55, yaw: 0 }, TOWN.blocks);
+    expect(by(-9.05)).toBeNull();
   });
 
   it("arrête les joueurs à la clôture, mais pas les balles", () => {

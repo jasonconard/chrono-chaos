@@ -86,6 +86,22 @@ const pane = (from: number, to: number): Hole => ({
 
 const door = (from: number, to: number): Hole => ({ from, to, top: 2.8 });
 
+/** Des poteaux alignés, dessinés par le décor (design/town/buildings.py) */
+const posts = (
+  xs: readonly number[],
+  z: number,
+  [y0, y1]: readonly [number, number],
+  look: Block["look"] = "plank",
+  half = 0.1,
+): Block[] =>
+  xs.map((x) =>
+    model(look, [x - half, y0, z - half], [x + half, y1, z + half]),
+  );
+
+/** Des tonneaux sous un porche */
+const barrels = (xs: readonly number[], z: number): Block[] =>
+  posts(xs, z, [0.2, 1], "plank", 0.3);
+
 const ground: Block[] = [
   box("sand", [-24, -0.5, -18], [32, 0, 18]),
   // La clôture tout autour, et le désert derrière
@@ -110,6 +126,7 @@ const street: Block[] = [
   box("plank", [7, 0, -1.4], [12, 0.35, 2.6]),
   box("plank", [7.8, 0.35, -0.6], [11.2, 0.7, 1.8]),
   box("crate", [9, 0.7, 0.1], [10, 1.7, 1.1]),
+  ...[-0.4, 1.6].flatMap((z) => posts([8, 11], z, [0.7, 3.15], "plank", 0.07)),
   model("plank", [16.6, 0, 1.4], [18.8, 1.15, 2.8]),
   box("crate", [20.6, 0, -2.4], [21.6, 1, -1.4]),
   box("crate", [21.6, 0, -2.4], [22.6, 1, -1.4]),
@@ -165,6 +182,37 @@ const stairs = (
   rise: head > foot ? "x+" : "x-",
 });
 
+/** Hauteur d'une main courante au-dessus des marches, et épaisseur (m) */
+const HAND = 0.95;
+const GRIP = 0.1;
+
+/**
+ * La main courante d'un escalier, sur son bord `z-` ou `z+` : une bande pleine qui
+ * suit la pente. Rend l'escalier rétréci, la bande, et ce qui la porte.
+ */
+function banister(
+  stair: Block,
+  side: "z-" | "z+",
+): [stair: Block, hand: Block, base: Block] {
+  const { min, max, look } = stair;
+  const [z0, z1] =
+    side === "z-" ? [min[2], min[2] + GRIP] : [max[2] - GRIP, max[2]];
+  const foot = min[1] + HAND;
+  return [
+    side === "z-"
+      ? { ...stair, min: [min[0], min[1], z1] }
+      : { ...stair, max: [max[0], max[1], z0] },
+    { ...stair, min: [min[0], foot, z0], max: [max[0], max[1] + HAND, z1] },
+    model(look, [min[0], min[1], z0], [max[0], foot, z1]),
+  ];
+}
+
+/** Un escalier coupé en `x` par le plancher de l'étage, main courante comprise */
+function splitStairs(stair: Block, side: "z-" | "z+", x: number): Block[] {
+  const [steps, hand, base] = banister(stair, side);
+  return [...split(steps, x), ...split(hand, x), base];
+}
+
 /** Un morceau de plancher ; `seen` : dans une pièce, sinon caché par la façade */
 const slab = (
   [x0, x1]: [number, number],
@@ -206,7 +254,7 @@ const saloon: Block[] = [
   model("plank", [-4.4, 0.2, -8.2], [-3.3, 1.15, -7.1]),
   model("plank", [-2.75, 0.2, -13.4], [-1.95, 1.5, -11.6]),
   // L'escalier de la salle, en deux morceaux autour du plancher
-  ...split(stairs([-6.2, -11], [-13.65, -12.15], 0.2), -7.6),
+  ...splitStairs(stairs([-6.2, -11], [-13.65, -12.15], 0.2), "z+", -7.6),
   slab([-13.25, -11], [-13.65, -12.15]),
   slab([-7.6, -1.95], [-13.65, -12.15]),
   slab([-13.25, -1.95], [-12.15, -6.35]),
@@ -233,13 +281,17 @@ const saloon: Block[] = [
   model("plank", [-3.1, 3.8, -9.6], [-1.95, 4.5, -7.5]),
   model("plank", [-13.25, 3.8, -9.6], [-12.65, 4.9, -8.2]),
   model("plank", [-10.8, 3.8, -10], [-9.6, 4.7, -8.8]),
+  // Le porche
+  ...posts([-13.44, -10.6, -9.05, -6.15, -4.6, -1.76], -4.16, [0.2, 3.5]),
+  ...barrels([-13.15, -9.3, -2.1], -5.65),
   // Le balcon
   box("plank", [-13.6, 3.5, -6], [-1.6, 3.8, -4]),
   rail(-13.6, -4.1, -1.6, -4),
   rail(-13.6, -6, -13.5, -4.1),
   rail(-1.7, -6, -1.6, -4.1),
   // L'escalier de la ruelle et son palier
-  stairs([-11.8, -7], [-15.5, -14], 0),
+  ...banister(stairs([-11.8, -7], [-15.5, -14], 0), "z-"),
+  ...posts([-6.9, -5.07], -15.43, [0, FLOOR[0]], "plank", 0.07),
   model("plank", [-7, 3.4, -15.5], [-5, 3.8, -14]),
   rail(-7, -15.5, -5, -15.4),
   rail(-5.1, -15.4, -5, -14),
@@ -258,6 +310,8 @@ const bank: Block[] = [
   ...wall("z", [-13.65, -6.35], 9.45, [0.2, 4], WALL.bank, [door(-9.4, -7.2)]),
   model("stone", [1.8, 4, -14], [9.8, 4.4, -6]),
   model("stone", [1.8, 4.4, -6.35], [9.8, 5.4, -6]),
+  // Les colonnes de la façade
+  ...posts([2.22, 4.42, 7.18, 9.38], -5.84, [0.2, 4.06], "stone", 0.16),
   // Le dôme
   model("stone", [3.9, 4.4, -11.9], [7.7, 6.8, -8.1]),
   box("plank", [2.15, 0.2, -10], [6.4, 1.35, -9.4]),
@@ -292,6 +346,7 @@ const church: Block[] = [
   ),
   model("stone", [20.6, 0, -8.6], [21.4, 0.95, -8.2]),
   box("stone", [21.4, 0, -18], [24, 2.8, -16]),
+  ...posts([21.77, 23.77], -15.87, [0, 2.6], "stone", 0.13),
   model("stone", [16, 0, -16.4], [17, 0.95, -16]),
   model("plank", [22, 0, -5], [24, 0.95, -4.6]),
 ];
@@ -312,6 +367,9 @@ const sheriff: Block[] = [
   model("stone", [-7.4, 3.4, 6.6], [0.6, 3.8, 13.6]),
   model("stone", [-7.4, 3.8, 6.6], [0.6, 5, 6.95]),
   // Le porche
+  ...posts([-7.26, -4.8, -2, 0.44], 5.1, [0.2, 3.1]),
+  ...barrels([-7.05, 0.2], 6.2),
+  model("plank", [-1.9, 0.2, 5.05], [0.34, 1.05, 5.15]),
   model("plank", [-7.4, 3.1, 4.9], [0.6, 3.3, 6.6]),
   // Le bureau, et le mur de la cellule
   model("plank", [-1.6, 0.2, 9], [-0.6, 1.15, 10.8]),
@@ -367,7 +425,7 @@ const hotel: Block[] = [
   box("plank", [16.6, 0.2, 9.4], [18.4, 1.3, 10]),
   model("hay", [20.5, 0.2, 7], [22.2, 1.1, 7.8]),
   // L'escalier du fond, en deux morceaux autour du plancher
-  ...split(stairs([16.2, 21], [11.75, 13.25], 0.2), 17.6),
+  ...splitStairs(stairs([16.2, 21], [11.75, 13.25], 0.2), "z-", 17.6),
   slab([14.95, 22.45], [6.95, 11.75]),
   slab([14.95, 17.6], [11.75, 13.25]),
   slab([21, 22.45], [11.75, 13.25]),
@@ -394,6 +452,11 @@ const hotel: Block[] = [
   model("plank", [14.95, 3.8, 7.9], [16, 4.5, 9.9]),
   model("plank", [21.4, 3.8, 7.6], [22.45, 4.5, 9.6]),
   model("plank", [14.95, 3.8, 10.3], [15.5, 5.8, 11.4]),
+  // Le porche, et sa balustrade de part et d'autre de l'entrée
+  ...posts([14.8, 15.9, 17.8, 20.3, 22.6], 4.94, [0.2, 3.5]),
+  model("plank", [14.9, 0.2, 4.89], [15.8, 0.98, 4.99]),
+  model("plank", [20.4, 0.2, 4.89], [22.5, 0.98, 4.99]),
+  ...barrels([15], 6.2),
   // La tourelle et le balcon, au-dessus de la rue
   model("siding", [21.4, 3.8, 5.4], [23.8, 8, 6.6]),
   box("plank", [14.6, 3.5, 4.8], [22.8, 3.8, 6.6]),
@@ -401,7 +464,8 @@ const hotel: Block[] = [
   rail(14.6, 4.9, 14.7, 6.6),
   rail(21.3, 4.9, 21.4, 6.6),
   // L'escalier de la ruelle et son palier
-  stairs([22, 17.2], [13.6, 15.1], 0),
+  ...banister(stairs([22, 17.2], [13.6, 15.1], 0), "z+"),
+  ...posts([15.08, 17.1], 15.03, [0, FLOOR[0]], "plank", 0.07),
   model("plank", [15, 3.4, 13.6], [17.2, 3.8, 15.1]),
   rail(15, 15, 17.2, 15.1),
   rail(15, 13.6, 15.1, 15),
