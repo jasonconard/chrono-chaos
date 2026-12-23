@@ -38,7 +38,7 @@ export interface Spot {
 
 export interface Room {
   /** Choisit le ciel et la lumière */
-  readonly id: "hall" | "town";
+  readonly id: "hall" | "town" | "castle";
   readonly blocks: readonly Block[];
   readonly spawn: Spot;
   /** Où réapparaître pendant une partie. Le premier est celui du joueur. */
@@ -58,6 +58,14 @@ export interface Room {
     readonly z: number;
     readonly gives: KitKind;
   }[];
+  /** Un lustre qu'un tir fait tomber : sa place, le sol dessous et sa taille */
+  readonly chandelier?: {
+    readonly x: number;
+    readonly z: number;
+    readonly floor: number;
+    readonly hung: number;
+    readonly radius: number;
+  };
 }
 
 const box = (

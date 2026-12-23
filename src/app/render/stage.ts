@@ -35,6 +35,14 @@ const MOODS: Record<Room["id"], Mood> = {
     from: [-9, 14, 8],
     haze: ["#f6c994", 40, 150],
   },
+  // Pleine lune
+  castle: {
+    background: "#1b2446",
+    sky: ["#a9b8f0", "#6d5a66", 2.6],
+    sun: ["#c4d4ff", 2.6],
+    from: [8, 15, 7],
+    haze: ["#27325c", 45, 150],
+  },
 };
 
 interface Point {

@@ -39,6 +39,10 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 
 | État | Idée | Notes |
 | --- | --- | --- |
+| 🟡 | Deuxième map : château médiéval, la nuit | Environ 45 × 35 m, 2 à 3 niveaux, même humour que la ville |
+| 🟡 | Choix de la map dans le menu, ou au hasard | En ligne, l'hôte choisit |
+| 🟡 | Château : lustre à faire tomber | Il écrase ceux qui sont dessous, le point va au tireur |
+| 🟡 | Château : éléments qui bougent et sons d'ambiance | Sons gratuits seulement |
 | ✅ | Nom de la ville : « Trou-les-Mouches » | |
 | ✅ | Le balcon reste comme il est | |
 | ✅ | Sons d'ambiance | Vent, piano, rafale, portes, bois, cloche, train, cheval, corbeau, brouhaha, enseigne ; sans crédits |

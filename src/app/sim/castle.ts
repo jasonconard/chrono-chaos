@@ -1,0 +1,247 @@
+import { Masonry } from "./masonry";
+import { Block, Room, facing } from "./room";
+import { BOW, PAIR, SLING } from "./weapon";
+
+/** Les trois sols : cachots, cour, chemin de ronde (m) */
+export const LEVELS = { deep: -3.6, yard: 0, high: 3.8 } as const;
+const { deep: D, high: U } = LEVELS;
+/** Dessous de la cour, et dessous du plancher de l'étage */
+const VAULT = -0.4;
+const CEILING = 3.4;
+/** Un garde-corps : on s'y accroupit, on peut sauter par-dessus */
+const RAIL = 0.85;
+/** Hauteur des passages, en bas et à l'étage */
+const DOOR = 2.8;
+const DOOR_UP = 6.2;
+
+/** Le contour : voir `Block.edge` */
+const edge = (
+  kind: NonNullable<Block["edge"]>,
+  min: Block["min"],
+  max: Block["max"],
+): Block => ({ look: "stone", min, max, hidden: true, edge: kind });
+
+const m = new Masonry();
+
+// ---- le rocher, et les cachots creusés dedans
+m.fill("stone", [-22, -4.1, -17], [22, 0, 17]);
+// Le couloir, la cave sous la grande salle et la salle des supplices ridicules
+m.carve([-13, D, -1.2], [8, VAULT, 1.2])
+  .carve([-13, D, -2.15], [-10.5, VAULT, 1.2])
+  .carve([-6, D, -8.4], [6, VAULT, -1.6])
+  .carve([-4.8, D, -1.6], [-3, -1, -1.2])
+  .carve([2.6, D, -1.6], [4.4, -1, -1.2])
+  .carve([-6, D, 1.6], [4, VAULT, 7.6])
+  .carve([-5, D, 1.2], [-3.2, -1, 1.6])
+  .carve([1.4, D, 1.2], [3.2, -1, 1.6]);
+// Trois escaliers : sous la grande salle, dans la cour et à la cuisine
+m.carve([-8.6, D, -8.4], [-6, VAULT, -6.2])
+  .stairs("z-", "stone", [-8.6, D, -13.8], [-7, 0, -8.4])
+  .stairs("z+", "stone", [6.2, D, 1.2], [8, 0, 6.6])
+  .stairs("x-", "stone", [-18, D, -2.15], [-13, 0, -0.35]);
+// Tonneaux de la cave, piliers, chevalet et cage
+m.fill("plank", [-5.9, D, -8.3], [-2.4, D + 1.5, -7.3])
+  .fill("stone", [-0.4, D, -5.4], [0.4, VAULT, -4.6])
+  .fill("crate", [4.6, D, -8.3], [5.9, D + 1.2, -7])
+  .fill("plank", [-2, D, 3.8], [0.2, D + 0.95, 4.8])
+  .fill("crate", [-5.9, D, 6.5], [-4.9, D + 1, 7.5])
+  .fill("crate", [2.7, D, 6.3], [3.9, D + 1.2, 7.5]);
+
+// ---- les remparts et leur chemin de ronde
+m.fill("stone", [-22, 0, -17], [-19.4, U, 17])
+  .fill("stone", [19.4, 0, -17], [22, U, 17])
+  .fill("stone", [-19.4, 0, 14.4], [19.4, U, 17])
+  .fill("stone", [-19.4, 0, -17], [-9, U, -14.4])
+  .fill("stone", [9, 0, -17], [19.4, U, -14.4]);
+m.fill("stone", [-22, U, -16.6], [-21.6, U + RAIL, 16.6])
+  .fill("stone", [21.6, U, -16.6], [22, U + RAIL, 16.6])
+  .fill("stone", [-22, U, 16.6], [22, U + RAIL, 17])
+  .fill("stone", [-22, U, -17], [-9, U + RAIL, -16.6])
+  .fill("stone", [9, U, -17], [22, U + RAIL, -16.6]);
+// Deux escaliers de pierre, contre les murs
+m.fill("stone", [-12.8, 0, 12.8], [-11.2, U, 14.4])
+  .stairs("x-", "stone", [-11.2, 0, 12.8], [-5.6, U, 14.4])
+  .fill("stone", [17.2, 0, -14.4], [18.8, U, -12.9])
+  .stairs("x+", "stone", [11.6, 0, -14.4], [17.2, U, -12.9]);
+
+// ---- la grande salle, haute de deux étages, et sa galerie
+m.fill("stone", [-9, 0, -17], [9, 8.4, -5])
+  .carve([-8.6, 0, -16.6], [8.6, 8, -5.4])
+  .carve([-1.6, 0, -5.4], [1.6, 3.2, -5])
+  .carve([-9, 0, -7.9], [-8.6, DOOR, -6])
+  .carve([8.6, 0, -7.9], [9, DOOR, -6])
+  .carve([-9, U, -16.4], [-8.6, DOOR_UP, -14.6])
+  .carve([8.6, U, -16.4], [9, DOOR_UP, -14.6])
+  .carve([-1.1, U, -5.4], [1.1, DOOR_UP, -5]);
+m.fill("plank", [-8.6, CEILING, -16.6], [8.6, U, -5.4])
+  .carve([-5.6, CEILING, -14.2], [5.6, U, -7.4])
+  .fill("plank", [-5.7, U, -14.2], [-5.6, U + RAIL, -7.4])
+  .fill("plank", [5.6, U, -14.2], [5.7, U + RAIL, -7.4])
+  .fill("plank", [-5.7, U, -14.3], [3.9, U + RAIL, -14.2])
+  .fill("plank", [-5.7, U, -7.4], [5.7, U + RAIL, -7.3])
+  .stairs("z-", "stone", [4, 0, -14.2], [5.6, U, -8.4]);
+// Le balcon du roi, au-dessus de la porte
+m.fill("stone", [-3, CEILING, -5], [3, U, -3.4])
+  .fill("stone", [-3, U, -3.5], [3, U + RAIL, -3.4])
+  .fill("stone", [-3, U, -5], [-2.9, U + RAIL, -3.5])
+  .fill("stone", [2.9, U, -5], [3, U + RAIL, -3.5]);
+// L'estrade et le trône, la table du banquet, et l'escalier de la cave
+m.fill("stone", [-2, 0, -14], [2, 0.35, -12.2])
+  .fill("plank", [-0.7, 0.35, -14], [0.7, 2.3, -13.3])
+  .fill("plank", [-4.6, 0, -11.6], [-3.6, 0.95, -8.8])
+  .fill("stone", [-7, 0, -13.8], [-6.85, RAIL, -8.4])
+  .fill("stone", [-8.6, 0, -8.4], [-6.85, RAIL, -8.25]);
+
+// ---- la cuisine, avec sa terrasse au niveau du chemin de ronde
+m.fill("rock", [-19.4, 0, -9], [-11.5, U, 0])
+  .carve([-19.05, 0, -8.65], [-11.85, CEILING, -0.35])
+  .carve([-11.85, 0, -5.7], [-11.5, DOOR, -3.5])
+  .carve([-11.85, 1.15, -8.1], [-11.5, 2.35, -6.7])
+  .carve([-15.2, 0, -9], [-13, DOOR, -8.65])
+  .fill("stone", [-19.05, 0, -7.2], [-18.1, 1.3, -4.6])
+  .fill("plank", [-16.4, 0, -6.4], [-14.2, 0.95, -5.3])
+  .fill("stone", [-18, 0, -2.3], [-12.9, RAIL, -2.15])
+  .fill("stone", [-13, 0, -2.15], [-12.9, RAIL, -0.35])
+  .fill("rock", [-11.75, U, -9], [-11.5, U + RAIL, 0])
+  .fill("rock", [-19.4, U, -9], [-11.75, U + RAIL, -8.75])
+  .fill("crate", [-15.4, U, -5.6], [-14.2, U + 1.2, -4.4])
+  .fill("stone", [-18.8, U, -7], [-17.6, 6.6, -5.6]);
+m.fill("plank", [-19.4, CEILING, 0], [-17.6, U, 1.6]).stairs(
+  ...(["x-", "plank"] as const),
+  [-17.6, 0, 0],
+  [-11.9, U, 1.6],
+);
+
+// ---- la chapelle
+m.fill("stone", [12.4, 0, -10], [19.4, 5.6, 0])
+  .carve([12.75, 0, -9.65], [19.05, 5.2, -0.35])
+  .carve([12.4, 0, -6], [12.75, DOOR, -3.8])
+  .carve([14.6, 0, -0.35], [16.8, DOOR, 0])
+  .carve([13.4, 0, -10], [15.6, DOOR, -9.65])
+  .fill("stone", [14, 5.6, -10], [17.8, 7.8, 0])
+  .fill("stone", [18, 0, -5.9], [18.8, 1.1, -3.9])
+  .fill("plank", [16.6, 0, -8.8], [17, 0.95, -6.6])
+  .fill("plank", [16.6, 0, -3.2], [17, 0.95, -1.2])
+  .fill("plank", [14.8, 0, -3.2], [15.2, 0.95, -1.9])
+  .fill("plank", [14.8, 0, -8], [15.2, 0.95, -6.6]);
+
+// ---- l'écurie, ouverte sur la cour ; son toit de chaume touche le rempart
+m.fill("plank", [-19.4, 0, 5], [-12.4, 3.2, 5.35])
+  .fill("plank", [-19.4, 0, 10.65], [-12.4, 3.2, 11])
+  .carve([-16.2, 0, 10.65], [-14, DOOR, 11])
+  .carve([-16.8, 1.15, 5], [-14.8, 2.35, 5.35])
+  .fill("hay", [-19.4, 3.2, 5], [-12.2, 3.6, 11])
+  .fill("plank", [-19.4, 0, 7.8], [-16.4, 1.3, 8.05])
+  .fill("hay", [-19.3, 0, 9.5], [-17.9, 1.1, 10.65])
+  .fill("hay", [-14, 0, 5.35], [-12.6, 1.1, 6.5])
+  .fill("plank", [-12.7, 0, 7.8], [-12.4, 3.2, 8.1]);
+
+// ---- la tour du sorcier : la bibliothèque, et le laboratoire à l'étage
+m.fill("stone", [12, 0, 5], [19.4, 7.4, 12])
+  .carve([12.35, 0, 5.35], [19.05, CEILING, 11.65])
+  .carve([12.35, U, 5.35], [19.05, 7, 11.65])
+  .carve([12, 0, 7.4], [12.35, DOOR, 9.6])
+  .carve([16.4, 0, 5], [18.6, DOOR, 5.35])
+  .carve([19.05, U, 6], [19.4, DOOR_UP, 7.9])
+  .carve([12, 4.8, 7.6], [12.35, 6, 9.2])
+  .carve([14, 4.8, 5], [15.6, 6, 5.35])
+  .carve([13.4, CEILING, 10.05], [18.6, U, 11.65])
+  .stairs("x-", "plank", [13.4, 0, 10.05], [18.6, U, 11.65])
+  .fill("plank", [13.4, U, 9.95], [18.7, U + RAIL, 10.05])
+  .fill("plank", [18.6, U, 10.05], [18.7, U + RAIL, 11.65])
+  .fill("plank", [14.6, 0, 6.9], [15, 2.4, 8.5])
+  .fill("plank", [17, 0, 7.6], [18.2, 0.95, 8.4])
+  .fill("stone", [15.2, U, 7.3], [16.2, U + 0.9, 8.3])
+  .fill("plank", [12.35, U, 5.35], [13.2, U + 2, 6.4]);
+
+// ---- le châtelet : la herse est baissée, le treuil est au-dessus
+m.fill("stone", [-4, 0, 11], [4, 7.2, 17])
+  .carve([-2, 0, 11], [2, 3, 16.2])
+  .carve([-3.6, U, 11.4], [3.6, 6.8, 16.6])
+  .carve([-4, U, 14.7], [-3.6, DOOR_UP, 16.5])
+  .carve([3.6, U, 14.7], [4, DOOR_UP, 16.5])
+  .carve([-1.2, U + RAIL, 11], [1.2, 6, 11.4])
+  .fill("plank", [-0.8, U, 13.4], [0.8, U + 1, 14.4])
+  .fill("crate", [-1.9, 0, 14.6], [-0.7, 1.2, 15.8]);
+
+// ---- la cour : garde-corps de l'escalier, fontaine, catapulte, étal et pilori
+m.fill("stone", [6.05, 0, 1.05], [6.2, RAIL, 6.6])
+  .fill("stone", [8, 0, 1.05], [8.15, RAIL, 6.6])
+  .fill("stone", [6.2, 0, 1.05], [8, RAIL, 1.2])
+  .fill("stone", [-1.3, 0, 2.2], [1.3, 0.8, 4.8])
+  .fill("stone", [-0.45, 0.8, 3.05], [0.45, 3, 3.95])
+  .fill("plank", [-8.6, 0, 3], [-6.2, 1.5, 6])
+  .fill("plank", [2.6, 0, 8.4], [5.2, 1.05, 9.4])
+  .fill("plank", [9.4, 0, -3.2], [10.8, 0.6, -1.8])
+  .fill("plank", [9.7, 0.6, -2.6], [10.5, 2, -2.4])
+  .fill("crate", [-6.2, 0, -2.6], [-5, 1.2, -1.4])
+  .fill("crate", [-7.4, 0, -2.6], [-6.2, 1.2, -1.4])
+  .fill("crate", [-6.8, 1.2, -2.6], [-5.6, 2.4, -1.4])
+  .fill("crate", [9.6, 0, 9.6], [10.8, 1.2, 10.8])
+  .fill("crate", [-10.4, 0, 9.4], [-9.4, 1, 10.4])
+  .fill("crate", [-18.6, 0, -14.3], [-17.4, 1.2, -13.1])
+  .fill("crate", [10.4, 0, -11.2], [11.4, 1, -10.2])
+  .fill("crate", [7.8, 0, 13.2], [9, 1.2, 14.4])
+  .fill("crate", [20, U, -6], [21.2, U + 1.2, -4.8])
+  .fill("crate", [-21.2, U, 7], [-20, U + 1.2, 8.2])
+  .fill("crate", [9, U, 15.4], [10.2, U + 1.2, 16.6]);
+
+/** Le lustre de la grande salle : on tire dessus, il tombe */
+export const CHANDELIER = {
+  ...{ x: 0, z: -10.6, floor: 0 },
+  /** Bas du lustre quand il est accroché */
+  hung: 4.6,
+  radius: 1.7,
+} as const;
+
+/**
+ * Le château de nuit : une cour entre des remparts, des cachots dessous et un chemin
+ * de ronde au-dessus. Tout est dessiné par design/castle/castle.py.
+ */
+export const CASTLE: Room = {
+  id: "castle",
+  spawn: facing(-15, 0, 3.2),
+  spawns: [
+    facing(-15, 0, 3.2),
+    facing(16.6, 0, -11.4),
+    facing(15.4, 0, 13.2),
+    facing(3, D, -5),
+    facing(-15, 0, -11.6),
+    facing(-3, D, 6),
+    facing(2.4, U, 12.6),
+    facing(14, 0, 2.4),
+    facing(-14, 0, 9.4),
+    facing(7.2, U, -10),
+  ],
+  pickups: [
+    // Derrière le trône, dans la cave et sur la terrasse de la cuisine
+    { x: 0, y: 0, z: -15.4, gives: PAIR },
+    { x: 2, y: D, z: -7.2, gives: PAIR },
+    { x: -13, y: U, z: -2.6, gives: BOW },
+    // La chapelle, l'écurie, le laboratoire et la salle du treuil
+    { x: 18.4, y: 0, z: -8.4, gives: SLING },
+    { x: -18.4, y: 0, z: 6.6, gives: PAIR },
+    { x: 17.4, y: U, z: 8.8, gives: SLING },
+    { x: -2.4, y: U, z: 12.6, gives: BOW },
+  ],
+  kits: [
+    { x: 0, y: 0, z: 0.4, gives: "health" },
+    { x: -12.8, y: 0, z: -7.4, gives: "health" },
+    { x: 13.6, y: 0, z: 6.4, gives: "health" },
+    { x: 1.4, y: D, z: 5.6, gives: "health" },
+    { x: 7.2, y: U, z: -14, gives: "health" },
+    { x: -11.8, y: D, z: 0.4, gives: "armor" },
+    { x: 0, y: 0, z: 12.8, gives: "armor" },
+    { x: 20.6, y: U, z: 1, gives: "armor" },
+  ],
+  targets: [],
+  chandelier: CHANDELIER,
+  blocks: [
+    ...m.blocks,
+    edge("fence", [-23, 0, -18], [23, 12, -17]),
+    edge("fence", [-23, 0, 17], [23, 12, 18]),
+    edge("fence", [-23, 0, -17], [-22, 12, 17]),
+    edge("fence", [22, 0, -17], [23, 12, 17]),
+    edge("beyond", [-90, -8.5, -90], [90, -8, 90]),
+  ],
+};
