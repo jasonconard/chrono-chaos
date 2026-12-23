@@ -1,0 +1,3880 @@
+{
+  "version": "2.28",
+  "children": [
+    {
+      "type": "page",
+      "id": "page",
+      "name": "Menus",
+      "children": [
+        {
+          "type": "frame",
+          "id": "BGgu6",
+          "x": 0,
+          "y": 0,
+          "name": "Titre, téléphone",
+          "width": 915,
+          "height": 412,
+          "fill": [
+            {
+              "type": "image",
+              "enabled": true,
+              "url": "images/titre.jpg",
+              "mode": "cover"
+            },
+            {
+              "type": "gradient",
+              "gradientType": "linear",
+              "enabled": true,
+              "rotation": 270,
+              "size": {
+                "height": 1
+              },
+              "colors": [
+                {
+                  "color": "#2a1016f2",
+                  "position": 0
+                },
+                {
+                  "color": "#2a1016b8",
+                  "position": 0.26
+                },
+                {
+                  "color": "#2a101600",
+                  "position": 0.5
+                }
+              ]
+            }
+          ],
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "RHihP",
+              "x": 44,
+              "y": 46,
+              "name": "Menu",
+              "width": 314,
+              "layout": "vertical",
+              "gap": 10,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "pHCK8",
+                  "name": "Nom du jeu",
+                  "fill": "$cream",
+                  "fontFamily": "$font",
+                  "fontSize": 58,
+                  "fontWeight": "800",
+                  "lineHeight": 1,
+                  "content": "FPS ARCADE"
+                },
+                {
+                  "type": "frame",
+                  "id": "MMuac",
+                  "name": "Air",
+                  "width": 10,
+                  "height": 2
+                },
+                {
+                  "type": "frame",
+                  "id": "ClXA7",
+                  "name": "Jouer",
+                  "width": "fill_container",
+                  "height": 72,
+                  "stroke": "#7a140c",
+                  "strokeWidth": {
+                    "bottom": 4
+                  },
+                  "strokeAlignment": "inner",
+                  "fill": "$red",
+                  "cornerRadius": 6,
+                  "gap": 12,
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "OVL7J",
+                      "name": "Icone",
+                      "width": 34,
+                      "height": 34,
+                      "library": "Material Symbols Rounded",
+                      "icon": "play_arrow",
+                      "weight": 600,
+                      "fill": "$cream"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "b1uDx",
+                      "name": "Textes",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "v5HSV",
+                          "name": "Libelle",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 28,
+                          "fontWeight": "700",
+                          "lineHeight": 1.1,
+                          "content": "Jouer"
+                        },
+                        {
+                          "type": "text",
+                          "id": "f035zG",
+                          "name": "Detail",
+                          "fill": "#ffe3c9",
+                          "fontFamily": "$font",
+                          "fontSize": 15,
+                          "fontWeight": "600",
+                          "lineHeight": 1.2,
+                          "content": "7 bots, difficulté normale"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "lihDe",
+                  "name": "En ligne",
+                  "width": "fill_container",
+                  "height": 52,
+                  "stroke": "#3a2214",
+                  "strokeWidth": {
+                    "bottom": 4
+                  },
+                  "strokeAlignment": "inner",
+                  "fill": "$wood",
+                  "cornerRadius": 6,
+                  "gap": 12,
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "ie3UE",
+                      "name": "Icone",
+                      "width": 24,
+                      "height": 24,
+                      "library": "Material Symbols Rounded",
+                      "icon": "group",
+                      "weight": 600,
+                      "fill": "$gold"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "P1pKm",
+                      "name": "Textes",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "LHoAi",
+                          "name": "Libelle",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 20,
+                          "fontWeight": "700",
+                          "lineHeight": 1.1,
+                          "content": "En ligne"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "ihSfJ",
+                  "name": "Deux boutons",
+                  "width": "fill_container",
+                  "gap": 10,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "CqPq2",
+                      "name": "Entrainement",
+                      "width": "fill_container",
+                      "height": 52,
+                      "stroke": "#3a2214",
+                      "strokeWidth": {
+                        "bottom": 4
+                      },
+                      "strokeAlignment": "inner",
+                      "fill": "$wood",
+                      "cornerRadius": 6,
+                      "gap": 7,
+                      "padding": [
+                        0,
+                        10
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "UPLhq",
+                          "name": "Icone",
+                          "width": 24,
+                          "height": 24,
+                          "library": "Material Symbols Rounded",
+                          "icon": "target",
+                          "weight": 600,
+                          "fill": "$gold"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Chdo3",
+                          "name": "Textes",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "dND2K",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 18,
+                              "fontWeight": "700",
+                              "lineHeight": 1.1,
+                              "content": "Entraînement"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "B8LtBe",
+                      "name": "Reglages",
+                      "width": "fill_container",
+                      "height": 52,
+                      "stroke": "#3a2214",
+                      "strokeWidth": {
+                        "bottom": 4
+                      },
+                      "strokeAlignment": "inner",
+                      "fill": "$wood",
+                      "cornerRadius": 6,
+                      "gap": 7,
+                      "padding": [
+                        0,
+                        10
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "oJL60",
+                          "name": "Icone",
+                          "width": 24,
+                          "height": 24,
+                          "library": "Material Symbols Rounded",
+                          "icon": "settings",
+                          "weight": 600,
+                          "fill": "$gold"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "D9d9s",
+                          "name": "Textes",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "gTyzn",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 18,
+                              "fontWeight": "700",
+                              "lineHeight": 1.1,
+                              "content": "Réglages"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "JIccs",
+              "x": 683.8,
+              "y": 22,
+              "name": "Avis de recherche",
+              "layoutPosition": "absolute",
+              "rotation": -2,
+              "width": 196,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#2a101699",
+                "offset": {
+                  "x": 0,
+                  "y": 8
+                },
+                "blur": 18
+              },
+              "stroke": "#b89a62",
+              "strokeWidth": 2,
+              "strokeAlignment": "inner",
+              "fill": "$paper",
+              "layout": "vertical",
+              "gap": 5.88,
+              "padding": 11.76,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "WcwGY",
+                  "name": "Recherche",
+                  "fill": "$paper-ink",
+                  "fontFamily": "$font",
+                  "fontSize": 26.46,
+                  "fontWeight": "800",
+                  "letterSpacing": 1,
+                  "lineHeight": 1,
+                  "content": "RECHERCHÉ"
+                },
+                {
+                  "type": "frame",
+                  "id": "SmoOJ",
+                  "name": "Portrait",
+                  "width": "fill_container",
+                  "height": 164.64,
+                  "stroke": "$paper-ink",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": [
+                    "#d9b98a",
+                    {
+                      "type": "image",
+                      "enabled": true,
+                      "url": "images/cowboy.png",
+                      "mode": "cover",
+                      "transform": [
+                        1.12,
+                        0,
+                        0,
+                        1.75,
+                        -0.06,
+                        0
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "Yx9I6",
+                  "name": "Nom",
+                  "fill": "$paper-ink",
+                  "fontFamily": "$font",
+                  "fontSize": 21.56,
+                  "fontWeight": "700",
+                  "lineHeight": 1,
+                  "content": "Le Cow-boy"
+                },
+                {
+                  "type": "frame",
+                  "id": "IengK",
+                  "name": "Ses armes",
+                  "width": "fill_container",
+                  "gap": 3.92,
+                  "justifyContent": "space_between",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "A8LajH",
+                      "name": "Arme revolver",
+                      "width": "fill_container",
+                      "height": 21.56,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "images/revolver.png",
+                        "mode": "contain"
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ytmZ6",
+                      "name": "Arme pair",
+                      "width": "fill_container",
+                      "height": 21.56,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "images/pair.png",
+                        "mode": "contain"
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "jdaIO",
+                      "name": "Arme bow",
+                      "width": "fill_container",
+                      "height": 21.56,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "images/bow.png",
+                        "mode": "contain"
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "b0GXQ3",
+                      "name": "Arme sling",
+                      "width": "fill_container",
+                      "height": 21.56,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "images/sling.png",
+                        "mode": "contain"
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "q6upN",
+                      "name": "Arme sawed",
+                      "width": "fill_container",
+                      "height": 21.56,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "images/sawed.png",
+                        "mode": "contain"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "ApRDn",
+                  "name": "Changer",
+                  "width": "fill_container",
+                  "height": 47.04,
+                  "fill": "$paper-ink",
+                  "cornerRadius": 6,
+                  "gap": 7.84,
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "vpZpq",
+                      "name": "Libelle",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 16.66,
+                      "fontWeight": "700",
+                      "content": "Personnage et armes"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "LcVfC",
+          "x": 1015,
+          "y": 0,
+          "name": "Titre, ordinateur",
+          "width": 1440,
+          "height": 810,
+          "fill": [
+            {
+              "type": "image",
+              "enabled": true,
+              "url": "images/titre.jpg",
+              "mode": "cover"
+            },
+            {
+              "type": "gradient",
+              "gradientType": "linear",
+              "enabled": true,
+              "rotation": 270,
+              "size": {
+                "height": 1
+              },
+              "colors": [
+                {
+                  "color": "#2a1016f2",
+                  "position": 0
+                },
+                {
+                  "color": "#2a1016b8",
+                  "position": 0.26
+                },
+                {
+                  "color": "#2a101600",
+                  "position": 0.5
+                }
+              ]
+            }
+          ],
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "qk07K",
+              "x": 80,
+              "y": 150,
+              "name": "Menu",
+              "width": 440,
+              "layout": "vertical",
+              "gap": 13.5,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "EiKkK",
+                  "name": "Nom du jeu",
+                  "fill": "$cream",
+                  "fontFamily": "$font",
+                  "fontSize": 78.30000000000001,
+                  "fontWeight": "800",
+                  "lineHeight": 1,
+                  "content": "FPS ARCADE"
+                },
+                {
+                  "type": "frame",
+                  "id": "SBQN5",
+                  "name": "Air",
+                  "width": 10,
+                  "height": 2.7
+                },
+                {
+                  "type": "frame",
+                  "id": "hxV0T",
+                  "name": "Jouer",
+                  "width": "fill_container",
+                  "height": 97.2,
+                  "stroke": "#7a140c",
+                  "strokeWidth": {
+                    "bottom": 4
+                  },
+                  "strokeAlignment": "inner",
+                  "fill": "$red",
+                  "cornerRadius": 6,
+                  "gap": 16.200000000000003,
+                  "padding": [
+                    0,
+                    24.3
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "V4aDlT",
+                      "name": "Icone",
+                      "width": 45.900000000000006,
+                      "height": 45.900000000000006,
+                      "library": "Material Symbols Rounded",
+                      "icon": "play_arrow",
+                      "weight": 600,
+                      "fill": "$cream"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "YHAhW",
+                      "name": "Textes",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "FPple",
+                          "name": "Libelle",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 37.800000000000004,
+                          "fontWeight": "700",
+                          "lineHeight": 1.1,
+                          "content": "Jouer"
+                        },
+                        {
+                          "type": "text",
+                          "id": "jH8yM",
+                          "name": "Detail",
+                          "fill": "#ffe3c9",
+                          "fontFamily": "$font",
+                          "fontSize": 20.25,
+                          "fontWeight": "600",
+                          "lineHeight": 1.2,
+                          "content": "7 bots, difficulté normale"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "rh5Ea",
+                  "name": "En ligne",
+                  "width": "fill_container",
+                  "height": 70.2,
+                  "stroke": "#3a2214",
+                  "strokeWidth": {
+                    "bottom": 4
+                  },
+                  "strokeAlignment": "inner",
+                  "fill": "$wood",
+                  "cornerRadius": 6,
+                  "gap": 16.200000000000003,
+                  "padding": [
+                    0,
+                    24.3
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "U6RcgU",
+                      "name": "Icone",
+                      "width": 32.400000000000006,
+                      "height": 32.400000000000006,
+                      "library": "Material Symbols Rounded",
+                      "icon": "group",
+                      "weight": 600,
+                      "fill": "$gold"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "eKwmM",
+                      "name": "Textes",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "zfpfZ",
+                          "name": "Libelle",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 27,
+                          "fontWeight": "700",
+                          "lineHeight": 1.1,
+                          "content": "En ligne"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "cDo2A",
+                  "name": "Deux boutons",
+                  "width": "fill_container",
+                  "gap": 13.5,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "ekmI6",
+                      "name": "Entrainement",
+                      "width": "fill_container",
+                      "height": 70.2,
+                      "stroke": "#3a2214",
+                      "strokeWidth": {
+                        "bottom": 4
+                      },
+                      "strokeAlignment": "inner",
+                      "fill": "$wood",
+                      "cornerRadius": 6,
+                      "gap": 10.8,
+                      "padding": [
+                        0,
+                        16.200000000000003
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "c2ojr",
+                          "name": "Icone",
+                          "width": 32.400000000000006,
+                          "height": 32.400000000000006,
+                          "library": "Material Symbols Rounded",
+                          "icon": "target",
+                          "weight": 600,
+                          "fill": "$gold"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "L2yrsz",
+                          "name": "Textes",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "xqVu7",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 27,
+                              "fontWeight": "700",
+                              "lineHeight": 1.1,
+                              "content": "Entraînement"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "R3Dvd",
+                      "name": "Reglages",
+                      "width": "fill_container",
+                      "height": 70.2,
+                      "stroke": "#3a2214",
+                      "strokeWidth": {
+                        "bottom": 4
+                      },
+                      "strokeAlignment": "inner",
+                      "fill": "$wood",
+                      "cornerRadius": 6,
+                      "gap": 10.8,
+                      "padding": [
+                        0,
+                        16.200000000000003
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "mMIHU",
+                          "name": "Icone",
+                          "width": 32.400000000000006,
+                          "height": 32.400000000000006,
+                          "library": "Material Symbols Rounded",
+                          "icon": "settings",
+                          "weight": 600,
+                          "fill": "$gold"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "gxr2Y",
+                          "name": "Textes",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "zjxXd",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 27,
+                              "fontWeight": "700",
+                              "lineHeight": 1.1,
+                              "content": "Réglages"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "p0Z6S",
+              "x": 1090,
+              "y": 194.4,
+              "name": "Avis de recherche",
+              "layoutPosition": "absolute",
+              "rotation": -2,
+              "width": 270,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#2a101699",
+                "offset": {
+                  "x": 0,
+                  "y": 8
+                },
+                "blur": 18
+              },
+              "stroke": "#b89a62",
+              "strokeWidth": 2,
+              "strokeAlignment": "inner",
+              "fill": "$paper",
+              "layout": "vertical",
+              "gap": 8.100000000000001,
+              "padding": 16.200000000000003,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "Dmtib",
+                  "name": "Recherche",
+                  "fill": "$paper-ink",
+                  "fontFamily": "$font",
+                  "fontSize": 36.45,
+                  "fontWeight": "800",
+                  "letterSpacing": 1,
+                  "lineHeight": 1,
+                  "content": "RECHERCHÉ"
+                },
+                {
+                  "type": "frame",
+                  "id": "fAKFn",
+                  "name": "Portrait",
+                  "width": "fill_container",
+                  "height": 226.8,
+                  "stroke": "$paper-ink",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": [
+                    "#d9b98a",
+                    {
+                      "type": "image",
+                      "enabled": true,
+                      "url": "images/cowboy.png",
+                      "mode": "cover",
+                      "transform": [
+                        1.12,
+                        0,
+                        0,
+                        1.75,
+                        -0.06,
+                        0
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "YVQtb",
+                  "name": "Nom",
+                  "fill": "$paper-ink",
+                  "fontFamily": "$font",
+                  "fontSize": 29.700000000000003,
+                  "fontWeight": "700",
+                  "lineHeight": 1,
+                  "content": "Le Cow-boy"
+                },
+                {
+                  "type": "frame",
+                  "id": "W78z4",
+                  "name": "Ses armes",
+                  "width": "fill_container",
+                  "gap": 5.4,
+                  "justifyContent": "space_between",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "HMxAd",
+                      "name": "Arme revolver",
+                      "width": "fill_container",
+                      "height": 29.700000000000003,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "images/revolver.png",
+                        "mode": "contain"
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "fzcox",
+                      "name": "Arme pair",
+                      "width": "fill_container",
+                      "height": 29.700000000000003,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "images/pair.png",
+                        "mode": "contain"
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "dlvw7",
+                      "name": "Arme bow",
+                      "width": "fill_container",
+                      "height": 29.700000000000003,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "images/bow.png",
+                        "mode": "contain"
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "SNl3s",
+                      "name": "Arme sling",
+                      "width": "fill_container",
+                      "height": 29.700000000000003,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "images/sling.png",
+                        "mode": "contain"
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "pgAkA",
+                      "name": "Arme sawed",
+                      "width": "fill_container",
+                      "height": 29.700000000000003,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "images/sawed.png",
+                        "mode": "contain"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "bs8ln",
+                  "name": "Changer",
+                  "width": "fill_container",
+                  "height": 64.80000000000001,
+                  "fill": "$paper-ink",
+                  "cornerRadius": 6,
+                  "gap": 10.8,
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "GTwpj",
+                      "name": "Libelle",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 22.950000000000003,
+                      "fontWeight": "700",
+                      "content": "Personnage et armes"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "LT77p",
+              "x": 80,
+              "y": 750,
+              "name": "Aide clavier",
+              "gap": 22,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "QXsyq",
+                  "name": "Aide choisir",
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "vvZFX",
+                      "name": "Touche choisir",
+                      "fill": "$panel",
+                      "cornerRadius": 5,
+                      "padding": [
+                        3,
+                        9
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "xxch7",
+                          "name": "Touche",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 16,
+                          "fontWeight": "700",
+                          "content": "↑ ↓"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "PyJkC",
+                      "name": "Role",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 16,
+                      "fontWeight": "600",
+                      "content": "choisir"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Cbvkx",
+                  "name": "Aide valider",
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "TBscJ",
+                      "name": "Touche valider",
+                      "fill": "$panel",
+                      "cornerRadius": 5,
+                      "padding": [
+                        3,
+                        9
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "uzqQf",
+                          "name": "Touche",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 16,
+                          "fontWeight": "700",
+                          "content": "Entrée"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "mnrOt",
+                      "name": "Role",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 16,
+                      "fontWeight": "600",
+                      "content": "valider"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "P26XO",
+          "x": 0,
+          "y": 900,
+          "name": "Réglages, téléphone",
+          "width": 915,
+          "height": 412,
+          "fill": [
+            {
+              "type": "image",
+              "enabled": true,
+              "url": "images/titre.jpg",
+              "mode": "cover"
+            },
+            "#2a1016d9"
+          ],
+          "layout": "vertical",
+          "gap": 13.58,
+          "padding": [
+            18,
+            44
+          ],
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "k5KbW",
+              "name": "En-tete",
+              "width": "fill_container",
+              "gap": 17.46,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "cAvHN",
+                  "name": "Retour",
+                  "height": 46.56,
+                  "stroke": "#3a2214",
+                  "strokeWidth": {
+                    "bottom": 4
+                  },
+                  "strokeAlignment": "inner",
+                  "fill": "$wood",
+                  "cornerRadius": 6,
+                  "gap": 9.7,
+                  "padding": [
+                    0,
+                    17.46
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "DPVcV",
+                      "name": "Icone",
+                      "width": 23.28,
+                      "height": 23.28,
+                      "library": "Material Symbols Rounded",
+                      "icon": "arrow_back",
+                      "weight": 600,
+                      "fill": "$gold"
+                    },
+                    {
+                      "type": "text",
+                      "id": "mpENJ",
+                      "name": "Libelle",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 19.4,
+                      "fontWeight": "700",
+                      "content": "Retour"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "rGjwh",
+                  "name": "Titre",
+                  "width": "fill_container",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "ihBhx",
+                      "name": "Titre de la page",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 34.92,
+                      "fontWeight": "800",
+                      "lineHeight": 1,
+                      "content": "RÉGLAGES"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "dg6ws",
+                  "name": "Par defaut",
+                  "height": 46.56,
+                  "stroke": "#3a2214",
+                  "strokeAlignment": "inner",
+                  "fill": "$panel",
+                  "cornerRadius": 6,
+                  "gap": 9.7,
+                  "padding": [
+                    0,
+                    17.46
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "JDs74",
+                      "name": "Icone",
+                      "width": 23.28,
+                      "height": 23.28,
+                      "library": "Material Symbols Rounded",
+                      "icon": "restart_alt",
+                      "weight": 600,
+                      "fill": "$gold"
+                    },
+                    {
+                      "type": "text",
+                      "id": "reeB1",
+                      "name": "Libelle",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 19.4,
+                      "fontWeight": "700",
+                      "content": "Par défaut"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "RVb3g",
+              "name": "Colonnes",
+              "width": "fill_container",
+              "gap": 15.52,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "QteNT",
+                  "name": "Son",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "$panel",
+                  "cornerRadius": 10,
+                  "layout": "vertical",
+                  "gap": 3.88,
+                  "padding": [
+                    11.64,
+                    17.46
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "z1fKb2",
+                      "name": "Titre Son",
+                      "fill": "$gold",
+                      "fontFamily": "$font",
+                      "fontSize": 20.37,
+                      "fontWeight": "700",
+                      "lineHeight": 1.2,
+                      "content": "Son"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "M6OPWm",
+                      "name": "Volume",
+                      "width": "fill_container",
+                      "height": 46.56,
+                      "gap": 11.64,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "J8OJef",
+                          "name": "Nom du reglage",
+                          "width": 124.16,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Kvyym",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 16.974999999999998,
+                              "fontWeight": "700",
+                              "content": "Volume"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "y3SOW",
+                          "name": "Curseur",
+                          "width": 162.96,
+                          "height": 27.16,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "rectangle",
+                              "id": "JBOaz",
+                              "x": 0,
+                              "y": 9.7,
+                              "name": "Piste",
+                              "width": 162.96,
+                              "height": 7.76,
+                              "fill": "#1a080c",
+                              "cornerRadius": 3.88
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "BgFl9",
+                              "x": 0,
+                              "y": 9.7,
+                              "name": "Niveau",
+                              "width": 130.36800000000002,
+                              "height": 7.76,
+                              "fill": "$gold",
+                              "cornerRadius": 3.88
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "eZaMw",
+                              "x": 117.75800000000002,
+                              "y": 0.97,
+                              "name": "Poignee",
+                              "width": 25.22,
+                              "height": 25.22,
+                              "stroke": "$ink",
+                              "strokeWidth": 3,
+                              "strokeAlignment": "inner",
+                              "fill": "$cream"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "pQgwa",
+                          "name": "Valeur",
+                          "fill": "$gold",
+                          "fontFamily": "$font",
+                          "fontSize": 16.49,
+                          "fontWeight": "700",
+                          "content": "80"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Y7eXwZ",
+                      "name": "Tirs et bruits",
+                      "width": "fill_container",
+                      "height": 46.56,
+                      "gap": 11.64,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "d1ahg1",
+                          "name": "Nom du reglage",
+                          "width": 124.16,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "B4k1S",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 16.974999999999998,
+                              "fontWeight": "700",
+                              "content": "Tirs et bruits"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "F6Frj",
+                          "name": "Curseur",
+                          "width": 162.96,
+                          "height": 27.16,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "rectangle",
+                              "id": "ETc6E",
+                              "x": 0,
+                              "y": 9.7,
+                              "name": "Piste",
+                              "width": 162.96,
+                              "height": 7.76,
+                              "fill": "#1a080c",
+                              "cornerRadius": 3.88
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "k0BDqV",
+                              "x": 0,
+                              "y": 9.7,
+                              "name": "Niveau",
+                              "width": 146.66400000000002,
+                              "height": 7.76,
+                              "fill": "$gold",
+                              "cornerRadius": 3.88
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "GG6Xv",
+                              "x": 134.05400000000003,
+                              "y": 0.97,
+                              "name": "Poignee",
+                              "width": 25.22,
+                              "height": 25.22,
+                              "stroke": "$ink",
+                              "strokeWidth": 3,
+                              "strokeAlignment": "inner",
+                              "fill": "$cream"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "An1St",
+                          "name": "Valeur",
+                          "fill": "$gold",
+                          "fontFamily": "$font",
+                          "fontSize": 16.49,
+                          "fontWeight": "700",
+                          "content": "90"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ccUeg",
+                      "name": "Cris",
+                      "width": "fill_container",
+                      "height": 46.56,
+                      "gap": 11.64,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "CdEpO",
+                          "name": "Nom du reglage",
+                          "width": 124.16,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "w0iBVc",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 16.974999999999998,
+                              "fontWeight": "700",
+                              "content": "Cris"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "tu0in",
+                          "name": "Curseur",
+                          "width": 162.96,
+                          "height": 27.16,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "rectangle",
+                              "id": "Exk1o",
+                              "x": 0,
+                              "y": 9.7,
+                              "name": "Piste",
+                              "width": 162.96,
+                              "height": 7.76,
+                              "fill": "#1a080c",
+                              "cornerRadius": 3.88
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "LYZlc",
+                              "x": 0,
+                              "y": 9.7,
+                              "name": "Niveau",
+                              "width": 81.48,
+                              "height": 7.76,
+                              "fill": "$gold",
+                              "cornerRadius": 3.88
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "O26vqc",
+                              "x": 68.87,
+                              "y": 0.97,
+                              "name": "Poignee",
+                              "width": 25.22,
+                              "height": 25.22,
+                              "stroke": "$ink",
+                              "strokeWidth": 3,
+                              "strokeAlignment": "inner",
+                              "fill": "$cream"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "XZcCa",
+                          "name": "Valeur",
+                          "fill": "$gold",
+                          "fontFamily": "$font",
+                          "fontSize": 16.49,
+                          "fontWeight": "700",
+                          "content": "50"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "NoGq4",
+                      "name": "Essai",
+                      "width": "fill_container",
+                      "padding": [
+                        7.76,
+                        0,
+                        0,
+                        0
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "WA9my",
+                          "name": "Ecouter",
+                          "width": "fill_container",
+                          "height": 46.56,
+                          "stroke": "#3a2214",
+                          "strokeWidth": {
+                            "bottom": 4
+                          },
+                          "strokeAlignment": "inner",
+                          "fill": "$wood",
+                          "cornerRadius": 6,
+                          "gap": 9.7,
+                          "padding": [
+                            0,
+                            17.46
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "fQhaE",
+                              "name": "Icone",
+                              "width": 23.28,
+                              "height": 23.28,
+                              "library": "Material Symbols Rounded",
+                              "icon": "volume_up",
+                              "weight": 600,
+                              "fill": "$gold"
+                            },
+                            {
+                              "type": "text",
+                              "id": "Ucgh7",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 19.4,
+                              "fontWeight": "700",
+                              "content": "Écouter"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "sHS2D",
+                  "name": "Jeu",
+                  "width": "fill_container",
+                  "fill": "$panel",
+                  "cornerRadius": 10,
+                  "layout": "vertical",
+                  "gap": 3.88,
+                  "padding": [
+                    11.64,
+                    17.46
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "CURFZ",
+                      "name": "Titre Jeu",
+                      "fill": "$gold",
+                      "fontFamily": "$font",
+                      "fontSize": 20.37,
+                      "fontWeight": "700",
+                      "lineHeight": 1.2,
+                      "content": "Jeu"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "LkWcu",
+                      "name": "Vitesse de visée",
+                      "width": "fill_container",
+                      "height": 46.56,
+                      "gap": 11.64,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "oiqWz",
+                          "name": "Nom du reglage",
+                          "width": 124.16,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "c1wIZP",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 16.974999999999998,
+                              "fontWeight": "700",
+                              "content": "Vitesse de visée"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "E9X6f",
+                          "name": "Curseur",
+                          "width": 162.96,
+                          "height": 27.16,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "rectangle",
+                              "id": "SU2qu",
+                              "x": 0,
+                              "y": 9.7,
+                              "name": "Piste",
+                              "width": 162.96,
+                              "height": 7.76,
+                              "fill": "#1a080c",
+                              "cornerRadius": 3.88
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "kcCbw",
+                              "x": 0,
+                              "y": 9.7,
+                              "name": "Niveau",
+                              "width": 81.48,
+                              "height": 7.76,
+                              "fill": "$gold",
+                              "cornerRadius": 3.88
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "qYIsm",
+                              "x": 68.87,
+                              "y": 0.97,
+                              "name": "Poignee",
+                              "width": 25.22,
+                              "height": 25.22,
+                              "stroke": "$ink",
+                              "strokeWidth": 3,
+                              "strokeAlignment": "inner",
+                              "fill": "$cream"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "I1Pmu",
+                          "name": "Valeur",
+                          "fill": "$gold",
+                          "fontFamily": "$font",
+                          "fontSize": 16.49,
+                          "fontWeight": "700",
+                          "content": "×1"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "dd57x",
+                      "name": "Gyroscope",
+                      "width": "fill_container",
+                      "height": 46.56,
+                      "gap": 11.64,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Q6jPBX",
+                          "name": "Nom du reglage",
+                          "width": 124.16,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "QTIee",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 16.974999999999998,
+                              "fontWeight": "700",
+                              "content": "Gyroscope"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "IujsW",
+                          "name": "Choix",
+                          "width": "fill_container",
+                          "height": 42.68,
+                          "fill": "#1a080c",
+                          "cornerRadius": 8,
+                          "gap": 2.91,
+                          "padding": 2.91,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "ETgb8",
+                              "name": "Option Non",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "UFVLc",
+                                  "name": "Libelle",
+                                  "fill": "$cream",
+                                  "fontFamily": "$font",
+                                  "fontSize": 15.52,
+                                  "fontWeight": "700",
+                                  "content": "Non"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Hx5wr",
+                              "name": "Option Doux",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "UZclG",
+                                  "name": "Libelle",
+                                  "fill": "$cream",
+                                  "fontFamily": "$font",
+                                  "fontSize": 15.52,
+                                  "fontWeight": "700",
+                                  "content": "Doux"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "uytXX",
+                              "name": "Option Normal",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "fill": "$gold",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ucPZS",
+                                  "name": "Libelle",
+                                  "fill": "$ink",
+                                  "fontFamily": "$font",
+                                  "fontSize": 15.52,
+                                  "fontWeight": "700",
+                                  "content": "Normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "B6B3t",
+                              "name": "Option Vif",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "AhzFT",
+                                  "name": "Libelle",
+                                  "fill": "$cream",
+                                  "fontFamily": "$font",
+                                  "fontSize": 15.52,
+                                  "fontWeight": "700",
+                                  "content": "Vif"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "hb8jq",
+                      "name": "Vibrations",
+                      "width": "fill_container",
+                      "height": 46.56,
+                      "gap": 11.64,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "CdiFi",
+                          "name": "Nom du reglage",
+                          "width": 124.16,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "g3mb8j",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 16.974999999999998,
+                              "fontWeight": "700",
+                              "content": "Vibrations"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "KvBqC",
+                          "name": "Choix",
+                          "width": "fill_container",
+                          "height": 42.68,
+                          "fill": "#1a080c",
+                          "cornerRadius": 8,
+                          "gap": 2.91,
+                          "padding": 2.91,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "SDBNP",
+                              "name": "Option Non",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "n7OIS",
+                                  "name": "Libelle",
+                                  "fill": "$cream",
+                                  "fontFamily": "$font",
+                                  "fontSize": 15.52,
+                                  "fontWeight": "700",
+                                  "content": "Non"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "grkCp",
+                              "name": "Option Oui",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "fill": "$gold",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "rQCV3",
+                                  "name": "Libelle",
+                                  "fill": "$ink",
+                                  "fontFamily": "$font",
+                                  "fontSize": 15.52,
+                                  "fontWeight": "700",
+                                  "content": "Oui"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "cMcNj",
+                      "name": "Bots",
+                      "width": "fill_container",
+                      "height": 46.56,
+                      "gap": 11.64,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "m39cLK",
+                          "name": "Nom du reglage",
+                          "width": 124.16,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "QnoB6",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 16.974999999999998,
+                              "fontWeight": "700",
+                              "content": "Bots"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "C6uxC",
+                          "name": "Choix",
+                          "width": "fill_container",
+                          "height": 42.68,
+                          "fill": "#1a080c",
+                          "cornerRadius": 8,
+                          "gap": 2.91,
+                          "padding": 2.91,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "szKST",
+                              "name": "Option Facile",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ciSnW",
+                                  "name": "Libelle",
+                                  "fill": "$cream",
+                                  "fontFamily": "$font",
+                                  "fontSize": 15.52,
+                                  "fontWeight": "700",
+                                  "content": "Facile"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "e22Dx",
+                              "name": "Option Normal",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "fill": "$gold",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "h1jkM",
+                                  "name": "Libelle",
+                                  "fill": "$ink",
+                                  "fontFamily": "$font",
+                                  "fontSize": 15.52,
+                                  "fontWeight": "700",
+                                  "content": "Normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "fmBur",
+                              "name": "Option Difficile",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "niVry",
+                                  "name": "Libelle",
+                                  "fill": "$cream",
+                                  "fontFamily": "$font",
+                                  "fontSize": 15.52,
+                                  "fontWeight": "700",
+                                  "content": "Difficile"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "X2x7W",
+                      "name": "Afficher les FPS",
+                      "width": "fill_container",
+                      "height": 46.56,
+                      "gap": 11.64,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "L5kvOf",
+                          "name": "Nom du reglage",
+                          "width": 124.16,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "D7NxRx",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 16.974999999999998,
+                              "fontWeight": "700",
+                              "content": "Afficher les FPS"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "EGcrB",
+                          "name": "Choix",
+                          "width": "fill_container",
+                          "height": 42.68,
+                          "fill": "#1a080c",
+                          "cornerRadius": 8,
+                          "gap": 2.91,
+                          "padding": 2.91,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "REF8L",
+                              "name": "Option Non",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "fill": "$gold",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "smPyJ",
+                                  "name": "Libelle",
+                                  "fill": "$ink",
+                                  "fontFamily": "$font",
+                                  "fontSize": 15.52,
+                                  "fontWeight": "700",
+                                  "content": "Non"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "hbdhy",
+                              "name": "Option Oui",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "USukR",
+                                  "name": "Libelle",
+                                  "fill": "$cream",
+                                  "fontFamily": "$font",
+                                  "fontSize": 15.52,
+                                  "fontWeight": "700",
+                                  "content": "Oui"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Z6KTG",
+          "x": 1015,
+          "y": 900,
+          "name": "Réglages, ordinateur",
+          "width": 1440,
+          "height": 810,
+          "fill": [
+            {
+              "type": "image",
+              "enabled": true,
+              "url": "images/titre.jpg",
+              "mode": "cover"
+            },
+            "#2a1016d9"
+          ],
+          "layout": "vertical",
+          "gap": 18.2,
+          "padding": [
+            90,
+            150
+          ],
+          "justifyContent": "center",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "tr7GF",
+              "name": "En-tete",
+              "width": "fill_container",
+              "gap": 23.400000000000002,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "tP1Ne",
+                  "name": "Retour",
+                  "height": 62.400000000000006,
+                  "stroke": "#3a2214",
+                  "strokeWidth": {
+                    "bottom": 4
+                  },
+                  "strokeAlignment": "inner",
+                  "fill": "$wood",
+                  "cornerRadius": 6,
+                  "gap": 13,
+                  "padding": [
+                    0,
+                    23.400000000000002
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "Xk1Ho",
+                      "name": "Icone",
+                      "width": 31.200000000000003,
+                      "height": 31.200000000000003,
+                      "library": "Material Symbols Rounded",
+                      "icon": "arrow_back",
+                      "weight": 600,
+                      "fill": "$gold"
+                    },
+                    {
+                      "type": "text",
+                      "id": "Aa8mV",
+                      "name": "Libelle",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 26,
+                      "fontWeight": "700",
+                      "content": "Retour"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "P9YhIr",
+                  "name": "Titre",
+                  "width": "fill_container",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "J4clP",
+                      "name": "Titre de la page",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 46.800000000000004,
+                      "fontWeight": "800",
+                      "lineHeight": 1,
+                      "content": "RÉGLAGES"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "QNxa8",
+                  "name": "Par defaut",
+                  "height": 62.400000000000006,
+                  "stroke": "#3a2214",
+                  "strokeAlignment": "inner",
+                  "fill": "$panel",
+                  "cornerRadius": 6,
+                  "gap": 13,
+                  "padding": [
+                    0,
+                    23.400000000000002
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "A3ozXP",
+                      "name": "Icone",
+                      "width": 31.200000000000003,
+                      "height": 31.200000000000003,
+                      "library": "Material Symbols Rounded",
+                      "icon": "restart_alt",
+                      "weight": 600,
+                      "fill": "$gold"
+                    },
+                    {
+                      "type": "text",
+                      "id": "lAGTh",
+                      "name": "Libelle",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 26,
+                      "fontWeight": "700",
+                      "content": "Par défaut"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "NfWBR",
+              "name": "Colonnes",
+              "width": "fill_container",
+              "gap": 20.8,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "Qb3Qd",
+                  "name": "Son",
+                  "width": "fill_container",
+                  "fill": "$panel",
+                  "cornerRadius": 10,
+                  "layout": "vertical",
+                  "gap": 5.2,
+                  "padding": [
+                    15.600000000000001,
+                    23.400000000000002
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "ypCPs",
+                      "name": "Titre Son",
+                      "fill": "$gold",
+                      "fontFamily": "$font",
+                      "fontSize": 27.3,
+                      "fontWeight": "700",
+                      "lineHeight": 1.2,
+                      "content": "Son"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "IvYdZ",
+                      "name": "Volume",
+                      "width": "fill_container",
+                      "height": 62.400000000000006,
+                      "gap": 15.600000000000001,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "r7Sgm",
+                          "name": "Nom du reglage",
+                          "width": 166.4,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "im8JM",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 22.75,
+                              "fontWeight": "700",
+                              "content": "Volume"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Fe0mC",
+                          "name": "Curseur",
+                          "width": 273,
+                          "height": 36.4,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "rectangle",
+                              "id": "kfslY",
+                              "x": 0,
+                              "y": 13,
+                              "name": "Piste",
+                              "width": 273,
+                              "height": 10.4,
+                              "fill": "#1a080c",
+                              "cornerRadius": 5.2
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "OPfmQ",
+                              "x": 0,
+                              "y": 13,
+                              "name": "Niveau",
+                              "width": 218.4,
+                              "height": 10.4,
+                              "fill": "$gold",
+                              "cornerRadius": 5.2
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "hd2GA",
+                              "x": 201.5,
+                              "y": 1.3,
+                              "name": "Poignee",
+                              "width": 33.800000000000004,
+                              "height": 33.800000000000004,
+                              "stroke": "$ink",
+                              "strokeWidth": 3,
+                              "strokeAlignment": "inner",
+                              "fill": "$cream"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "zc4ia",
+                          "name": "Valeur",
+                          "fill": "$gold",
+                          "fontFamily": "$font",
+                          "fontSize": 22.1,
+                          "fontWeight": "700",
+                          "content": "80"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "t3spFL",
+                      "name": "Tirs et bruits",
+                      "width": "fill_container",
+                      "height": 62.400000000000006,
+                      "gap": 15.600000000000001,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "vOEv6",
+                          "name": "Nom du reglage",
+                          "width": 166.4,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Tb6tZ",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 22.75,
+                              "fontWeight": "700",
+                              "content": "Tirs et bruits"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "z7TYM",
+                          "name": "Curseur",
+                          "width": 273,
+                          "height": 36.4,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "rectangle",
+                              "id": "rmefL",
+                              "x": 0,
+                              "y": 13,
+                              "name": "Piste",
+                              "width": 273,
+                              "height": 10.4,
+                              "fill": "#1a080c",
+                              "cornerRadius": 5.2
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "uds7R",
+                              "x": 0,
+                              "y": 13,
+                              "name": "Niveau",
+                              "width": 245.70000000000002,
+                              "height": 10.4,
+                              "fill": "$gold",
+                              "cornerRadius": 5.2
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "h8BqY",
+                              "x": 228.8,
+                              "y": 1.3,
+                              "name": "Poignee",
+                              "width": 33.800000000000004,
+                              "height": 33.800000000000004,
+                              "stroke": "$ink",
+                              "strokeWidth": 3,
+                              "strokeAlignment": "inner",
+                              "fill": "$cream"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "yQZmQ",
+                          "name": "Valeur",
+                          "fill": "$gold",
+                          "fontFamily": "$font",
+                          "fontSize": 22.1,
+                          "fontWeight": "700",
+                          "content": "90"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ecl8n",
+                      "name": "Cris",
+                      "width": "fill_container",
+                      "height": 62.400000000000006,
+                      "gap": 15.600000000000001,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "UMEu8",
+                          "name": "Nom du reglage",
+                          "width": 166.4,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "okTHF",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 22.75,
+                              "fontWeight": "700",
+                              "content": "Cris"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "I7XAMh",
+                          "name": "Curseur",
+                          "width": 273,
+                          "height": 36.4,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "rectangle",
+                              "id": "JP5xA",
+                              "x": 0,
+                              "y": 13,
+                              "name": "Piste",
+                              "width": 273,
+                              "height": 10.4,
+                              "fill": "#1a080c",
+                              "cornerRadius": 5.2
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "QdQ16",
+                              "x": 0,
+                              "y": 13,
+                              "name": "Niveau",
+                              "width": 136.5,
+                              "height": 10.4,
+                              "fill": "$gold",
+                              "cornerRadius": 5.2
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "kjhNy",
+                              "x": 119.6,
+                              "y": 1.3,
+                              "name": "Poignee",
+                              "width": 33.800000000000004,
+                              "height": 33.800000000000004,
+                              "stroke": "$ink",
+                              "strokeWidth": 3,
+                              "strokeAlignment": "inner",
+                              "fill": "$cream"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "fF0wD",
+                          "name": "Valeur",
+                          "fill": "$gold",
+                          "fontFamily": "$font",
+                          "fontSize": 22.1,
+                          "fontWeight": "700",
+                          "content": "50"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Dmzgq",
+                      "name": "Essai",
+                      "width": "fill_container",
+                      "padding": [
+                        10.4,
+                        0,
+                        0,
+                        0
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "rIV37",
+                          "name": "Ecouter",
+                          "width": "fill_container",
+                          "height": 62.400000000000006,
+                          "stroke": "#3a2214",
+                          "strokeWidth": {
+                            "bottom": 4
+                          },
+                          "strokeAlignment": "inner",
+                          "fill": "$wood",
+                          "cornerRadius": 6,
+                          "gap": 13,
+                          "padding": [
+                            0,
+                            23.400000000000002
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "R7WfL",
+                              "name": "Icone",
+                              "width": 31.200000000000003,
+                              "height": 31.200000000000003,
+                              "library": "Material Symbols Rounded",
+                              "icon": "volume_up",
+                              "weight": 600,
+                              "fill": "$gold"
+                            },
+                            {
+                              "type": "text",
+                              "id": "OOukI",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 26,
+                              "fontWeight": "700",
+                              "content": "Écouter"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "dXKDL",
+                  "name": "Jeu",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "$panel",
+                  "cornerRadius": 10,
+                  "layout": "vertical",
+                  "gap": 5.2,
+                  "padding": [
+                    15.600000000000001,
+                    23.400000000000002
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "cqUEU",
+                      "name": "Titre Jeu",
+                      "fill": "$gold",
+                      "fontFamily": "$font",
+                      "fontSize": 27.3,
+                      "fontWeight": "700",
+                      "lineHeight": 1.2,
+                      "content": "Jeu"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "WnYtv",
+                      "name": "Vitesse de visée",
+                      "width": "fill_container",
+                      "height": 62.400000000000006,
+                      "gap": 15.600000000000001,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "q28psH",
+                          "name": "Nom du reglage",
+                          "width": 166.4,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "BHwQD",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 22.75,
+                              "fontWeight": "700",
+                              "content": "Vitesse de visée"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "kMsia",
+                          "name": "Curseur",
+                          "width": 273,
+                          "height": 36.4,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "rectangle",
+                              "id": "a4hSa",
+                              "x": 0,
+                              "y": 13,
+                              "name": "Piste",
+                              "width": 273,
+                              "height": 10.4,
+                              "fill": "#1a080c",
+                              "cornerRadius": 5.2
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "j7qF3L",
+                              "x": 0,
+                              "y": 13,
+                              "name": "Niveau",
+                              "width": 136.5,
+                              "height": 10.4,
+                              "fill": "$gold",
+                              "cornerRadius": 5.2
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "b8R5cA",
+                              "x": 119.6,
+                              "y": 1.3,
+                              "name": "Poignee",
+                              "width": 33.800000000000004,
+                              "height": 33.800000000000004,
+                              "stroke": "$ink",
+                              "strokeWidth": 3,
+                              "strokeAlignment": "inner",
+                              "fill": "$cream"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "HSff4",
+                          "name": "Valeur",
+                          "fill": "$gold",
+                          "fontFamily": "$font",
+                          "fontSize": 22.1,
+                          "fontWeight": "700",
+                          "content": "×1"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "on0iN",
+                      "name": "Bots",
+                      "width": "fill_container",
+                      "height": 62.400000000000006,
+                      "gap": 15.600000000000001,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Z3Y3c",
+                          "name": "Nom du reglage",
+                          "width": 166.4,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "yhxEh",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 22.75,
+                              "fontWeight": "700",
+                              "content": "Bots"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "S3yhz",
+                          "name": "Choix",
+                          "width": "fill_container",
+                          "height": 57.2,
+                          "fill": "#1a080c",
+                          "cornerRadius": 8,
+                          "gap": 3.9000000000000004,
+                          "padding": 3.9000000000000004,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "qDOLZ",
+                              "name": "Option Facile",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "AbtDr",
+                                  "name": "Libelle",
+                                  "fill": "$cream",
+                                  "fontFamily": "$font",
+                                  "fontSize": 20.8,
+                                  "fontWeight": "700",
+                                  "content": "Facile"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Dk8IP",
+                              "name": "Option Normal",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "fill": "$gold",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "SRn0z",
+                                  "name": "Libelle",
+                                  "fill": "$ink",
+                                  "fontFamily": "$font",
+                                  "fontSize": 20.8,
+                                  "fontWeight": "700",
+                                  "content": "Normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "o3qsTp",
+                              "name": "Option Difficile",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "q47oO",
+                                  "name": "Libelle",
+                                  "fill": "$cream",
+                                  "fontFamily": "$font",
+                                  "fontSize": 20.8,
+                                  "fontWeight": "700",
+                                  "content": "Difficile"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "rsoHc",
+                      "name": "Afficher les FPS",
+                      "width": "fill_container",
+                      "height": 62.400000000000006,
+                      "gap": 15.600000000000001,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "KuQos",
+                          "name": "Nom du reglage",
+                          "width": 166.4,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "vBavt",
+                              "name": "Libelle",
+                              "fill": "$cream",
+                              "fontFamily": "$font",
+                              "fontSize": 22.75,
+                              "fontWeight": "700",
+                              "content": "Afficher les FPS"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "cDOyP",
+                          "name": "Choix",
+                          "width": "fill_container",
+                          "height": 57.2,
+                          "fill": "#1a080c",
+                          "cornerRadius": 8,
+                          "gap": 3.9000000000000004,
+                          "padding": 3.9000000000000004,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "oV98g",
+                              "name": "Option Non",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "fill": "$gold",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ticlD",
+                                  "name": "Libelle",
+                                  "fill": "$ink",
+                                  "fontFamily": "$font",
+                                  "fontSize": 20.8,
+                                  "fontWeight": "700",
+                                  "content": "Non"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "P4QF9",
+                              "name": "Option Oui",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "C2lvP",
+                                  "name": "Libelle",
+                                  "fill": "$cream",
+                                  "fontFamily": "$font",
+                                  "fontSize": 20.8,
+                                  "fontWeight": "700",
+                                  "content": "Oui"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "JKOYb",
+          "x": 0,
+          "y": 1800,
+          "name": "Pause, téléphone",
+          "width": 915,
+          "height": 412,
+          "fill": [
+            {
+              "type": "image",
+              "enabled": true,
+              "url": "images/rue.jpg",
+              "mode": "cover"
+            },
+            "#2a1016c7"
+          ],
+          "gap": 20,
+          "padding": [
+            18,
+            44
+          ],
+          "justifyContent": "center",
+          "alignItems": "center",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "rsI25",
+              "name": "Menu pause",
+              "width": 310,
+              "layout": "vertical",
+              "gap": 10,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "Vt3nm",
+                  "name": "Titre de la page",
+                  "fill": "$cream",
+                  "fontFamily": "$font",
+                  "fontSize": 50,
+                  "fontWeight": "800",
+                  "lineHeight": 1,
+                  "content": "PAUSE"
+                },
+                {
+                  "type": "text",
+                  "id": "C17yO",
+                  "name": "Etat de la partie",
+                  "fill": "$gold",
+                  "fontFamily": "$font",
+                  "fontSize": 18,
+                  "fontWeight": "700",
+                  "content": "3 points sur 10, encore 2:14"
+                },
+                {
+                  "type": "frame",
+                  "id": "DkqGA",
+                  "name": "Reprendre",
+                  "width": "fill_container",
+                  "height": 64,
+                  "stroke": "#7a140c",
+                  "strokeWidth": {
+                    "bottom": 4
+                  },
+                  "strokeAlignment": "inner",
+                  "fill": "$red",
+                  "cornerRadius": 6,
+                  "gap": 10,
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "vUlTx",
+                      "name": "Icone",
+                      "width": 24,
+                      "height": 24,
+                      "library": "Material Symbols Rounded",
+                      "icon": "play_arrow",
+                      "weight": 600,
+                      "fill": "$cream"
+                    },
+                    {
+                      "type": "text",
+                      "id": "U69av",
+                      "name": "Libelle",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 25,
+                      "fontWeight": "700",
+                      "content": "Reprendre"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "BmVx4",
+                  "name": "Reglages",
+                  "width": "fill_container",
+                  "height": 52,
+                  "stroke": "#3a2214",
+                  "strokeWidth": {
+                    "bottom": 4
+                  },
+                  "strokeAlignment": "inner",
+                  "fill": "$wood",
+                  "cornerRadius": 6,
+                  "gap": 10,
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "q1bZuv",
+                      "name": "Icone",
+                      "width": 24,
+                      "height": 24,
+                      "library": "Material Symbols Rounded",
+                      "icon": "settings",
+                      "weight": 600,
+                      "fill": "$gold"
+                    },
+                    {
+                      "type": "text",
+                      "id": "lbhZI",
+                      "name": "Libelle",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 20,
+                      "fontWeight": "700",
+                      "content": "Réglages"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Eturq",
+                  "name": "Quitter",
+                  "width": "fill_container",
+                  "height": 52,
+                  "stroke": "#2a1016",
+                  "strokeWidth": {
+                    "bottom": 4
+                  },
+                  "strokeAlignment": "inner",
+                  "fill": "$panel",
+                  "cornerRadius": 6,
+                  "gap": 10,
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "W4XwW",
+                      "name": "Icone",
+                      "width": 24,
+                      "height": 24,
+                      "library": "Material Symbols Rounded",
+                      "icon": "logout",
+                      "weight": 600,
+                      "fill": "$gold"
+                    },
+                    {
+                      "type": "text",
+                      "id": "RVlj9",
+                      "name": "Libelle",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 20,
+                      "fontWeight": "700",
+                      "content": "Quitter la partie"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "VjjeI",
+              "name": "Commandes",
+              "width": "fill_container",
+              "fill": "$panel",
+              "cornerRadius": 10,
+              "layout": "vertical",
+              "gap": 8,
+              "padding": [
+                14,
+                20
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "N8PYx9",
+                  "name": "Titre commandes",
+                  "fill": "$gold",
+                  "fontFamily": "$font",
+                  "fontSize": 21,
+                  "fontWeight": "700",
+                  "lineHeight": 1.2,
+                  "content": "Commandes tactiles"
+                },
+                {
+                  "type": "frame",
+                  "id": "qqPP9",
+                  "name": "Commande Pouce gauche",
+                  "width": "fill_container",
+                  "gap": 12,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "nrElQ",
+                      "name": "Geste",
+                      "width": 112,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "r09SLF",
+                          "name": "Libelle",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 17.5,
+                          "fontWeight": "700",
+                          "content": "Pouce gauche"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "ewte3",
+                      "name": "Effet",
+                      "width": "fill_container",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 17,
+                      "fontWeight": "600",
+                      "lineHeight": 1.2,
+                      "content": "bouger",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "E0YgXu",
+                  "name": "Commande Pouce droit",
+                  "width": "fill_container",
+                  "gap": 12,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "z5x4QH",
+                      "name": "Geste",
+                      "width": 112,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "M57NKc",
+                          "name": "Libelle",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 17.5,
+                          "fontWeight": "700",
+                          "content": "Pouce droit"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "GX0so",
+                      "name": "Effet",
+                      "width": "fill_container",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 17,
+                      "fontWeight": "600",
+                      "lineHeight": 1.2,
+                      "content": "viser",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "u1eWTh",
+                  "name": "Commande Tir",
+                  "width": "fill_container",
+                  "gap": 12,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Bn1L6",
+                      "name": "Geste",
+                      "width": 112,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "qrPBa",
+                          "name": "Libelle",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 17.5,
+                          "fontWeight": "700",
+                          "content": "Tir"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "Jvu00",
+                      "name": "Effet",
+                      "width": "fill_container",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 17,
+                      "fontWeight": "600",
+                      "lineHeight": 1.2,
+                      "content": "tirer ; maintenir pour l'arc, le lance-pierre et la dynamite",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "ZX2he",
+                  "name": "Commande Baissé",
+                  "width": "fill_container",
+                  "gap": 12,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "pv4j4",
+                      "name": "Geste",
+                      "width": 112,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "PM4FD",
+                          "name": "Libelle",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 17.5,
+                          "fontWeight": "700",
+                          "content": "Baissé"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "ATaWd",
+                      "name": "Effet",
+                      "width": "fill_container",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 17,
+                      "fontWeight": "600",
+                      "lineHeight": 1.2,
+                      "content": "s'accroupir ; en courant, glisser",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "VJ9j5",
+                  "name": "Commande Couvert",
+                  "width": "fill_container",
+                  "gap": 12,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "d3Zgq",
+                      "name": "Geste",
+                      "width": 112,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "DrWqF",
+                          "name": "Libelle",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 17.5,
+                          "fontWeight": "700",
+                          "content": "Couvert"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "TGPzo",
+                      "name": "Effet",
+                      "width": "fill_container",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 17,
+                      "fontWeight": "600",
+                      "lineHeight": 1.2,
+                      "content": "près d'un mur : maintenir pour se cacher, relâcher pour viser",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "JOkhj",
+                  "name": "Commande Recharger",
+                  "width": "fill_container",
+                  "gap": 12,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Y9J8WS",
+                      "name": "Geste",
+                      "width": 112,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "swpxg",
+                          "name": "Libelle",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 17.5,
+                          "fontWeight": "700",
+                          "content": "Recharger"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "sB8LL",
+                      "name": "Effet",
+                      "width": "fill_container",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 17,
+                      "fontWeight": "600",
+                      "lineHeight": 1.2,
+                      "content": "remplir l'arme",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Zt9Qz",
+          "x": 1015,
+          "y": 1800,
+          "name": "Pause, ordinateur",
+          "width": 1440,
+          "height": 810,
+          "fill": [
+            {
+              "type": "image",
+              "enabled": true,
+              "url": "images/rue.jpg",
+              "mode": "cover"
+            },
+            "#2a1016c7"
+          ],
+          "gap": 46.800000000000004,
+          "padding": [
+            18,
+            80
+          ],
+          "justifyContent": "center",
+          "alignItems": "center",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "csA2K",
+              "name": "Menu pause",
+              "width": 416,
+              "layout": "vertical",
+              "gap": 13,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "V3YfB",
+                  "name": "Titre de la page",
+                  "fill": "$cream",
+                  "fontFamily": "$font",
+                  "fontSize": 65,
+                  "fontWeight": "800",
+                  "lineHeight": 1,
+                  "content": "PAUSE"
+                },
+                {
+                  "type": "text",
+                  "id": "pMo31",
+                  "name": "Etat de la partie",
+                  "fill": "$gold",
+                  "fontFamily": "$font",
+                  "fontSize": 23.400000000000002,
+                  "fontWeight": "700",
+                  "content": "3 points sur 10, encore 2:14"
+                },
+                {
+                  "type": "frame",
+                  "id": "mbfgh",
+                  "name": "Reprendre",
+                  "width": "fill_container",
+                  "height": 83.2,
+                  "stroke": "#7a140c",
+                  "strokeWidth": {
+                    "bottom": 4
+                  },
+                  "strokeAlignment": "inner",
+                  "fill": "$red",
+                  "cornerRadius": 6,
+                  "gap": 13,
+                  "padding": [
+                    0,
+                    23.400000000000002
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "JQT0T",
+                      "name": "Icone",
+                      "width": 31.200000000000003,
+                      "height": 31.200000000000003,
+                      "library": "Material Symbols Rounded",
+                      "icon": "play_arrow",
+                      "weight": 600,
+                      "fill": "$cream"
+                    },
+                    {
+                      "type": "text",
+                      "id": "J3C7t3",
+                      "name": "Libelle",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 32.5,
+                      "fontWeight": "700",
+                      "content": "Reprendre"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "ppyUB",
+                  "name": "Reglages",
+                  "width": "fill_container",
+                  "height": 67.60000000000001,
+                  "stroke": "#3a2214",
+                  "strokeWidth": {
+                    "bottom": 4
+                  },
+                  "strokeAlignment": "inner",
+                  "fill": "$wood",
+                  "cornerRadius": 6,
+                  "gap": 13,
+                  "padding": [
+                    0,
+                    23.400000000000002
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "Nrcpe",
+                      "name": "Icone",
+                      "width": 31.200000000000003,
+                      "height": 31.200000000000003,
+                      "library": "Material Symbols Rounded",
+                      "icon": "settings",
+                      "weight": 600,
+                      "fill": "$gold"
+                    },
+                    {
+                      "type": "text",
+                      "id": "PNVv8",
+                      "name": "Libelle",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 26,
+                      "fontWeight": "700",
+                      "content": "Réglages"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "X5VaQ",
+                  "name": "Quitter",
+                  "width": "fill_container",
+                  "height": 67.60000000000001,
+                  "stroke": "#2a1016",
+                  "strokeWidth": {
+                    "bottom": 4
+                  },
+                  "strokeAlignment": "inner",
+                  "fill": "$panel",
+                  "cornerRadius": 6,
+                  "gap": 13,
+                  "padding": [
+                    0,
+                    23.400000000000002
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "KjNoB",
+                      "name": "Icone",
+                      "width": 31.200000000000003,
+                      "height": 31.200000000000003,
+                      "library": "Material Symbols Rounded",
+                      "icon": "logout",
+                      "weight": 600,
+                      "fill": "$gold"
+                    },
+                    {
+                      "type": "text",
+                      "id": "VFxXg",
+                      "name": "Libelle",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 26,
+                      "fontWeight": "700",
+                      "content": "Quitter la partie"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "q4vOm",
+              "name": "Commandes",
+              "width": 585,
+              "fill": "$panel",
+              "cornerRadius": 10,
+              "layout": "vertical",
+              "gap": 11.700000000000001,
+              "padding": [
+                18.2,
+                26
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "u8jAej",
+                  "name": "Titre commandes",
+                  "fill": "$gold",
+                  "fontFamily": "$font",
+                  "fontSize": 27.3,
+                  "fontWeight": "700",
+                  "lineHeight": 1.2,
+                  "content": "Commandes au clavier"
+                },
+                {
+                  "type": "frame",
+                  "id": "orvTP",
+                  "name": "Commande Z Q S D",
+                  "width": "fill_container",
+                  "gap": 15.600000000000001,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "jVHdy",
+                      "name": "Geste",
+                      "width": 195,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "LNYMu",
+                          "name": "Libelle",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 22.75,
+                          "fontWeight": "700",
+                          "content": "Z Q S D"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "j6UaFl",
+                      "name": "Effet",
+                      "width": "fill_container",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 22.1,
+                      "fontWeight": "600",
+                      "lineHeight": 1.2,
+                      "content": "bouger",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "aqLBZ",
+                  "name": "Commande Souris",
+                  "width": "fill_container",
+                  "gap": 15.600000000000001,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "utxLv",
+                      "name": "Geste",
+                      "width": 195,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "x6QI8z",
+                          "name": "Libelle",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 22.75,
+                          "fontWeight": "700",
+                          "content": "Souris"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "g4R9T",
+                      "name": "Effet",
+                      "width": "fill_container",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 22.1,
+                      "fontWeight": "600",
+                      "lineHeight": 1.2,
+                      "content": "viser, clic pour tirer",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "NM9WA",
+                  "name": "Commande Molette",
+                  "width": "fill_container",
+                  "gap": 15.600000000000001,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "ItFGY",
+                      "name": "Geste",
+                      "width": 195,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "QeoTf",
+                          "name": "Libelle",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 22.75,
+                          "fontWeight": "700",
+                          "content": "Molette"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "S54Xb",
+                      "name": "Effet",
+                      "width": "fill_container",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 22.1,
+                      "fontWeight": "600",
+                      "lineHeight": 1.2,
+                      "content": "changer d'arme",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "dpDtz",
+                  "name": "Commande Espace",
+                  "width": "fill_container",
+                  "gap": 15.600000000000001,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "t88Siq",
+                      "name": "Geste",
+                      "width": 195,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "tJOB4",
+                          "name": "Libelle",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 22.75,
+                          "fontWeight": "700",
+                          "content": "Espace"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "ykLhf",
+                      "name": "Effet",
+                      "width": "fill_container",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 22.1,
+                      "fontWeight": "600",
+                      "lineHeight": 1.2,
+                      "content": "sauter",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "x5trnA",
+                  "name": "Commande C",
+                  "width": "fill_container",
+                  "gap": 15.600000000000001,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "BIAtb",
+                      "name": "Geste",
+                      "width": 195,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "swuVR",
+                          "name": "Libelle",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 22.75,
+                          "fontWeight": "700",
+                          "content": "C"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "v1zTDg",
+                      "name": "Effet",
+                      "width": "fill_container",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 22.1,
+                      "fontWeight": "600",
+                      "lineHeight": 1.2,
+                      "content": "s'accroupir ; en courant, glisser",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "dQRQO",
+                  "name": "Commande E ou clic droit",
+                  "width": "fill_container",
+                  "gap": 15.600000000000001,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "ygruP",
+                      "name": "Geste",
+                      "width": 195,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "l945XW",
+                          "name": "Libelle",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 22.75,
+                          "fontWeight": "700",
+                          "content": "E ou clic droit"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "q4iyo",
+                      "name": "Effet",
+                      "width": "fill_container",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 22.1,
+                      "fontWeight": "600",
+                      "lineHeight": 1.2,
+                      "content": "se mettre à couvert",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "BbUVb",
+                  "name": "Commande R",
+                  "width": "fill_container",
+                  "gap": 15.600000000000001,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "K2Cd3U",
+                      "name": "Geste",
+                      "width": 195,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "slpuv",
+                          "name": "Libelle",
+                          "fill": "$cream",
+                          "fontFamily": "$font",
+                          "fontSize": 22.75,
+                          "fontWeight": "700",
+                          "content": "R"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "A4pKkw",
+                      "name": "Effet",
+                      "width": "fill_container",
+                      "fill": "$cream",
+                      "fontFamily": "$font",
+                      "fontSize": 22.1,
+                      "fontWeight": "600",
+                      "lineHeight": 1.2,
+                      "content": "recharger",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variables": {
+    "ink": {
+      "type": "color",
+      "value": "#2a1016"
+    },
+    "panel": {
+      "type": "color",
+      "value": "#54222c"
+    },
+    "cream": {
+      "type": "color",
+      "value": "#fff1d6"
+    },
+    "gold": {
+      "type": "color",
+      "value": "#ffce7a"
+    },
+    "red": {
+      "type": "color",
+      "value": "#c8281c"
+    },
+    "wood": {
+      "type": "color",
+      "value": "#6a3f22"
+    },
+    "paper": {
+      "type": "color",
+      "value": "#ead9ae"
+    },
+    "paper-ink": {
+      "type": "color",
+      "value": "#3a2214"
+    },
+    "font": {
+      "type": "string",
+      "value": "Barlow Semi Condensed"
+    }
+  },
+  "fileToken": "3d2ed953-ffd6-4bab-81fd-7e6c2a0a2f19"
+}
