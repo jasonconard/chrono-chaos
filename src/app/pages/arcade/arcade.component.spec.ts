@@ -111,7 +111,13 @@ describe("les étapes d'une partie", () => {
   it("règle la partie, et revient aux règles conseillées", async () => {
     const { page, press, steps } = await show("regles");
     await press("20", ".step");
-    await press("5 min", ".step");
+    const time = page.querySelector<HTMLInputElement>("[aria-label=Durée]")!;
+    time.value = time.max;
+    time.dispatchEvent(new Event("input"));
+    expect(loadRules().time).toBe(Infinity);
+    time.value = "1";
+    time.dispatchEvent(new Event("input"));
+    await new Promise((done) => setTimeout(done));
     await press("Un bot de moins", ".step");
     await press("Difficile", ".step");
     expect(loadRules()).toEqual({

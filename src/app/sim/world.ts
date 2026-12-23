@@ -47,8 +47,10 @@ export interface PlayerInput extends MoveInput {
 
 export interface Match {
   readonly goal: number;
-  /** Temps restant (s) */
+  /** Temps restant (s) ; infini dans une partie sans limite */
   left: number;
+  /** Temps écoulé (s) */
+  played: number;
   over: boolean;
 }
 
@@ -144,7 +146,7 @@ export interface Rules {
   readonly mode: GameMode;
   /** Points à atteindre, à soi seul ou par camp ; sans effet en survie */
   readonly goal: number;
-  /** Durée (s) */
+  /** Durée (s) ; infinie : sans limite */
   readonly time: number;
   /** Chaque coup au but tue */
   readonly lethal: boolean;
@@ -220,7 +222,9 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     arrows: createArrows(),
     stuck: createStuck(),
     targets: versus ? [] : room.targets.map(createTarget),
-    match: versus ? { goal: rules.goal, left: rules.time, over: false } : null,
+    match: versus
+      ? { goal: rules.goal, left: rules.time, played: 0, over: false }
+      : null,
     nav,
     hideouts: versus ? findHideouts(nav, room.blocks) : [],
     level: "normal",
@@ -263,6 +267,7 @@ export function restart(world: World): void {
   }
   if (match) {
     match.left = world.rules.time;
+    match.played = 0;
     match.over = false;
   }
 }
@@ -309,6 +314,7 @@ export function stepWorld(
   gather(world, dt, emit);
   if (match) {
     match.left = Math.max(0, match.left - dt);
+    match.played += dt;
     const end = match.left === 0 || settled(world);
     if (end && !world.mirror) {
       match.over = true;

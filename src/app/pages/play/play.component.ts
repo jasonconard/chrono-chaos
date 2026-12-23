@@ -27,7 +27,6 @@ import { OnlineService } from "../../net/online.service";
 import { SpectatorComponent } from "../../hud/spectator.component";
 import { TouchPadComponent } from "../../hud/touch-pad.component";
 import { WeaponHudComponent } from "../../hud/weapon-hud.component";
-import { RULES } from "../../sim/world";
 
 @Component({
   selector: "app-play",
@@ -65,10 +64,6 @@ export class PlayComponent {
   protected readonly crowd = signal(0);
   /** Peut relancer une partie et régler les bots */
   protected readonly host = signal(true);
-  /** Durée d'une partie (s) */
-  protected readonly time = computed(() =>
-    this.mode() === "en-ligne" ? RULES.time : this.rules.time,
-  );
   private readonly rules = loadRules();
   protected readonly settings = signal(loadSettings());
   private readonly canvas =

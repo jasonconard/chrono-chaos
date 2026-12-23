@@ -592,6 +592,7 @@ export class GameRuntime {
       score: match ? board.score : downs,
       goal: match ? board.goal : null,
       left: Math.ceil(match?.left ?? 0),
+      played: Math.floor(match?.played ?? 0),
       mark: this.shooting.mark,
       hurt: this.shooting.hurt,
       notice: this.shooting.notice,

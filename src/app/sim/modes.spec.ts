@@ -182,6 +182,21 @@ describe("match à mort en équipe", () => {
   });
 });
 
+describe("sans limite de temps", () => {
+  it("la partie ne finit qu'au score, et le temps passé se compte", () => {
+    const { world, freeze, go } = setup({ time: Infinity, goal: 2 });
+    freeze();
+    go(20);
+    expect(world.match!.over).toBe(false);
+    expect(world.match!.played).toBeCloseTo(20, 3);
+    world.me.kills = 2;
+    go(DT);
+    expect(world.match!.over).toBe(true);
+    restart(world);
+    expect(world.match).toMatchObject({ left: Infinity, played: 0 });
+  });
+});
+
 describe("survie", () => {
   const survival = { mode: "survival", lives: 2 } as const;
 

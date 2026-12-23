@@ -28,7 +28,7 @@ const NO_YES: Options = [
 ];
 
 const LINES: readonly {
-  key: "goal" | "time" | "lethal" | "kits";
+  key: "goal" | "lethal" | "kits";
   name: string;
   options: Options;
   /** Le seul mode sans elle */
@@ -38,13 +38,19 @@ const LINES: readonly {
     ...{ key: "goal", name: "Victimes", not: "survival" },
     options: GOALS.map((n) => [n, `${n}`]),
   },
-  {
-    ...{ key: "time", name: "Durée" },
-    options: TIMES.map((s) => [s, `${s / 60} min`]),
-  },
   { key: "lethal", name: "Un tir tue", options: NO_YES },
   { key: "kits", name: "Soins", options: NO_YES },
 ];
+
+interface Gauge {
+  readonly key: "lives" | "time";
+  readonly name: string;
+  readonly stops: readonly number[];
+  /** Le cran choisi, et ce qu'il vaut */
+  readonly at: number;
+  readonly value: string;
+  readonly unit: string;
+}
 
 const LEVELS: readonly (readonly [Level, string])[] = [
   ["easy", "Facile"],
@@ -59,22 +65,25 @@ const LEVELS: readonly (readonly [Level, string])[] = [
   template: `
     <section class="card">
       <h2>La partie</h2>
-      @if (rules().mode === "survival") {
+      @for (gauge of gauges(); track gauge.key) {
         <label class="row gauge">
-          Vies
+          {{ gauge.name }}
           <input
             type="range"
             min="0"
-            [max]="lives.length - 1"
+            [max]="gauge.stops.length - 1"
             step="1"
             class="notched"
-            [style.--steps]="lives.length - 1"
-            [value]="notch()"
-            [style.--at]="(notch() / (lives.length - 1)) * 100 + '%'"
-            [attr.aria-valuetext]="rules().lives"
-            (input)="slide($event)"
+            [style.--steps]="gauge.stops.length - 1"
+            [value]="gauge.at"
+            [style.--at]="(gauge.at / (gauge.stops.length - 1)) * 100 + '%'"
+            [attr.aria-label]="gauge.name"
+            [attr.aria-valuetext]="gauge.value + ' ' + gauge.unit"
+            (input)="slide(gauge, $event)"
           />
-          <output>{{ rules().lives }}</output>
+          <output>
+            {{ gauge.value }} <small>{{ gauge.unit }}</small>
+          </output>
         </label>
       }
       @for (line of lines(); track line.key) {
@@ -232,7 +241,16 @@ const LEVELS: readonly (readonly [Level, string])[] = [
       font-weight: 600;
     }
     .row.gauge {
-      grid-template-columns: 5.6rem minmax(0, 1fr) 3ch;
+      grid-template-columns: 5.6rem minmax(0, 1fr) 4.1rem;
+
+      output {
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      small {
+        display: inline;
+      }
     }
     .count {
       display: flex;
@@ -273,7 +291,7 @@ const LEVELS: readonly (readonly [Level, string])[] = [
         padding: 24px 28px 28px;
       }
       .row.gauge {
-        grid-template-columns: 7rem minmax(0, 1fr) 3ch;
+        grid-template-columns: 7rem minmax(0, 1fr) 4.4rem;
       }
       .row {
         grid-template-columns: 7rem minmax(0, 1fr);
@@ -295,11 +313,26 @@ export class RulesStepComponent {
     const { mode } = this.rules();
     return LINES.filter(({ not }) => mode !== not);
   });
-  protected readonly lives = LIVES;
-  /** Le cran de la jauge : les vies montent de plus en plus vite */
-  protected readonly notch = computed(() =>
-    LIVES.findIndex((lives) => lives === this.rules().lives),
-  );
+  /** Des crans de plus en plus écartés : les vies en survie, et la durée */
+  protected readonly gauges = computed((): readonly Gauge[] => {
+    const { mode, lives, time } = this.rules();
+    const long = time === Infinity;
+    const hours = time >= 3600;
+    const list: readonly Gauge[] = [
+      {
+        ...{ key: "lives", name: "Vies", stops: LIVES },
+        ...{ at: LIVES.findIndex((n) => n === lives), value: `${lives}` },
+        unit: "",
+      },
+      {
+        ...{ key: "time", name: "Durée", stops: TIMES },
+        at: TIMES.findIndex((n) => n === time),
+        value: long ? "" : `${time / (hours ? 3600 : 60)}`,
+        unit: long ? "illimitée" : hours ? "h" : "min",
+      },
+    ];
+    return mode === "survival" ? list : list.slice(1);
+  });
   protected readonly friendly = NO_YES;
   /** Les places des deux camps : le mien a la place en trop */
   protected readonly sides = computed(() => {
@@ -312,9 +345,9 @@ export class RulesStepComponent {
     () => isAdvised(this.rules()) && this.settings().level === "normal",
   );
 
-  protected slide(event: Event) {
+  protected slide({ key, stops }: Gauge, event: Event) {
     const at = (event.target as HTMLInputElement).valueAsNumber;
-    this.change("lives", LIVES[at]!);
+    this.change(key, stops[at]!);
   }
 
   protected change(key: keyof MatchRules, value: number | boolean) {

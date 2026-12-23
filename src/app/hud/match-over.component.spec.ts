@@ -26,8 +26,7 @@ describe("la fin de partie", () => {
   const show = async (inputs: Record<string, unknown>) => {
     const fixture = TestBed.createComponent(MatchOverComponent);
     for (const [name, value] of Object.entries({
-      left: 116,
-      time: 180,
+      played: 64.3,
       ...inputs,
     })) {
       fixture.componentRef.setInput(name, value);

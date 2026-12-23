@@ -150,6 +150,7 @@ export class GuestPlay implements Play {
           this.states.push(a, c);
           if (world.match) {
             world.match.left = b;
+            world.match.played = world.rules.time - b;
           }
         }
         break;

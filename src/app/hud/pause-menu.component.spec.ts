@@ -44,6 +44,8 @@ describe("la pause", () => {
     const touch = await show({});
     expect(touch.page.textContent).toContain("3 points sur 10, encore 2:14");
     expect(touch.page.textContent).toContain("Pouce gauche");
+    const endless = await show({ left: Infinity, played: 75 });
+    expect(endless.page.textContent).toContain("3 points sur 10, depuis 1:15");
     const teams = await show({ mode: "teams", rivalScore: 1 });
     expect(teams.page.textContent).toContain(
       "3 à 1, objectif 20".replace("20", "10"),

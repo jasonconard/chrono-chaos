@@ -132,10 +132,8 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
 })
 export class MatchOverComponent {
   readonly ranks = input.required<readonly Rank[]>();
-  /** Durée d'une partie (s) */
-  readonly time = input.required<number>();
-  /** Temps qu'il restait à jouer (s) */
-  readonly left = input.required<number>();
+  /** Ce que la partie a duré (s) */
+  readonly played = input.required<number>();
   /** Seul l'hôte relance une partie en ligne */
   readonly host = input(true);
   readonly lost = input(false);
@@ -171,10 +169,10 @@ export class MatchOverComponent {
       return `${us} à ${them}, dont ${points} de vous`;
     }
     if (at === 0 && this.alive() && !second?.lives) {
-      return `Dernier debout en ${clock(this.time() - this.left())}`;
+      return `Dernier debout en ${clock(this.played())}`;
     }
     return at === 0
-      ? `${points} en ${clock(this.time() - this.left())}`
+      ? `${points} en ${clock(this.played())}`
       : `Vous finissez n° ${at + 1}, avec ${points}`;
   });
   /** Les succès de chacun, à la place du classement */

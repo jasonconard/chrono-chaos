@@ -133,16 +133,18 @@ export class PauseMenuComponent {
   protected readonly tuning = signal(false);
   protected readonly help = computed(() => HELP[this.hud().device]);
   protected readonly summary = computed(() => {
-    const { goal, score, left, mode, rivalScore } = this.hud();
+    const { goal, score, left, played, mode, rivalScore } = this.hud();
+    const time =
+      left === Infinity ? `depuis ${clock(played)}` : `encore ${clock(left)}`;
     const s = score > 1 ? "s" : "";
     if (goal && mode === "teams") {
-      return `${score} à ${rivalScore}, objectif ${goal}, encore ${clock(left)}`;
+      return `${score} à ${rivalScore}, objectif ${goal}, ${time}`;
     }
     if (goal && mode === "survival") {
-      return `${score} vie${s}, ${rivalScore} encore debout, ${clock(left)}`;
+      return `${score} vie${s}, ${rivalScore} encore debout, ${time}`;
     }
     return goal
-      ? `${score} point${s} sur ${goal}, encore ${clock(left)}`
+      ? `${score} point${s} sur ${goal}, ${time}`
       : `Entraînement : ${score} cible${s}`;
   });
   private readonly first = viewChild<ElementRef<HTMLButtonElement>>("first");

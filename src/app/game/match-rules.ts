@@ -6,8 +6,11 @@ export interface MatchRules extends Rules {
 }
 
 export const GOALS = [5, 10, 20, 30] as const;
-/** Durées (s) */
-export const TIMES = [180, 300, 600] as const;
+/** Durées (s) ; la dernière : sans limite */
+export const TIMES = [
+  ...[180, 300, 600, 900, 1200, 1800, 2700, 3600],
+  Infinity,
+] as const;
 export const LIVES = [1, 3, 5, 10, 20, 30, 50, 100] as const;
 /** Huit places dans une arène, dont la sienne */
 export const MAX_BOTS = 7;
@@ -48,12 +51,15 @@ export function loadRules(): MatchRules {
     const first = advised(known.find((id) => id === saved.mode) ?? "solo");
     const flag = (key: "lethal" | "kits" | "friendly") =>
       typeof saved[key] === "boolean" ? saved[key] : first[key];
+    const endless = saved.time === null ? Infinity : undefined;
     const { bots } = saved;
     const fair = Number.isInteger(bots) && bots! >= 1 && bots! <= MAX_BOTS;
     return {
       mode: first.mode,
       goal: GOALS.find((goal) => goal === saved.goal) ?? first.goal,
-      time: TIMES.find((time) => time === saved.time) ?? first.time,
+      // (l'infini s'enregistre « null »)
+      time:
+        TIMES.find((time) => time === (saved.time ?? endless)) ?? first.time,
       lives: LIVES.find((lives) => lives === saved.lives) ?? first.lives,
       ...{ lethal: flag("lethal"), kits: flag("kits") },
       friendly: flag("friendly"),

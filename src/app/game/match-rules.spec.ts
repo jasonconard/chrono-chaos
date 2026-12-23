@@ -41,6 +41,13 @@ describe("les règles d'une partie", () => {
     expect(loadRules()).toEqual(FIRST_RULES);
   });
 
+  it("vont jusqu'à une heure, ou sans limite", () => {
+    for (const time of [3600, Infinity]) {
+      saveRules({ ...FIRST_RULES, time });
+      expect(loadRules().time).toBe(time);
+    }
+  });
+
   it("écartent ce qui est abîmé", () => {
     localStorage.setItem(
       "fps-rules",

@@ -64,7 +64,9 @@ export interface HudState {
   readonly place: number;
   readonly rival: string;
   readonly rivalScore: number;
+  /** Infini : sans limite, on montre plutôt le temps écoulé */
   readonly left: number;
+  readonly played: number;
   readonly mark: HitMark | null;
   readonly hurt: Hurt | null;
   readonly notice: Notice | null;
@@ -80,5 +82,5 @@ export const sameHud = (a: HudState, b: HudState): boolean =>
   (Object.keys(a) as (keyof HudState)[]).every((key) => a[key] === b[key]);
 
 /** Des secondes en « 2:05 » */
-export const clock = (left: number): string =>
-  `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+export const clock = (seconds: number): string =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;

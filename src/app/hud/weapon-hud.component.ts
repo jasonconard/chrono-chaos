@@ -47,9 +47,9 @@ const KEYS = {
         <p
           class="clock"
           [class.gold]="hud().left <= 20"
-          aria-label="Temps restant"
+          [attr.aria-label]="endless() ? 'Temps écoulé' : 'Temps restant'"
         >
-          {{ clock(hud().left) }}
+          {{ clock(endless() ? hud().played : hud().left) }}
         </p>
         @if (hud().mode === "survival") {
           <p class="rival">
@@ -183,5 +183,6 @@ export class WeaponHudComponent {
     const { device } = this.hud();
     return device === "touch" ? null : KEYS[device];
   });
+  protected readonly endless = computed(() => this.hud().left === Infinity);
   protected readonly clock = clock;
 }
