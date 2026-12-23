@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-23T14:04:04.202Z",
+  "updatedAt": "2026-12-23T14:21:03.087Z",
   "sounds": [
     {
       "soundId": 269571,
@@ -12,6 +12,17 @@
       "quality": "hq",
       "format": "mp3",
       "downloadedAt": "2026-12-23T14:04:04.200Z"
+    },
+    {
+      "soundId": 861827,
+      "name": "Creaking Metal Wire of Wooden Gate",
+      "username": "qubodup",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/qubodup/sounds/861827/",
+      "fileName": "enseigne-861827.mp3",
+      "quality": "hq",
+      "format": "mp3",
+      "downloadedAt": "2026-12-23T14:21:03.086Z"
     }
   ]
 }

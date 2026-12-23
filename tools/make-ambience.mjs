@@ -367,12 +367,19 @@ function train() {
 // ─── Réunion ─────────────────────────────────────────────────────────────────
 
 /** Un son enregistré, sans les silences autour (origines : docs/sons.md) */
-const recorded = (file, from, to) => () => {
+const recorded = (file, from, to, soften) => () => {
   const { status, stdout, stderr } = spawnSync(
     "ffmpeg",
     [
       ...["-v", "error", "-i", `${root}design/sounds/${file}`],
-      ...["-af", `atrim=${from}:${to}`, "-f", "f32le", "-ac", "1"],
+      ...[
+        "-af",
+        [`atrim=${from}:${to}`, soften].filter(Boolean).join(),
+        "-f",
+        "f32le",
+        "-ac",
+        "1",
+      ],
       ...["-ar", `${RATE}`, "-"],
     ],
     { maxBuffer: 1 << 26 },
@@ -385,9 +392,16 @@ const recorded = (file, from, to) => () => {
 
 const horse = recorded("freesound/cheval-269571.mp3", 0.12, 1.4);
 const crow = recorded("mac/corbeau_v3.mp3", 0, 2.4);
+/** Sans ses aigus : c'est ce qui rend un grincement pénible */
+const sign = recorded(
+  "freesound/enseigne-861827.mp3",
+  0,
+  2.6,
+  "highpass=f=120,lowpass=f=2600,lowpass=f=2600",
+);
 const crowd = () => loop(recorded("mac/brouhaha_v2.mp3", 0.2, 11.1)(), 9.4);
 const LOOPS = { wind, piano, crowd };
-const PASSING = { gust, doors, wood, bell, train, horse, crow };
+const PASSING = { gust, doors, wood, bell, train, horse, crow, sign };
 /** Le tirage de chaque prise retenue : en changer donne une autre prise */
 const TAKES = {
   wind: 7,

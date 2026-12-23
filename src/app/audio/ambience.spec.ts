@@ -88,7 +88,7 @@ describe("les bruits de passage", () => {
     heard.slice(1).forEach((cue, i) => {
       expect(cue.time - heard[i]!.time).toBeGreaterThan(2.4);
     });
-    expect(new Set(heard.map(({ name }) => name)).size).toBe(5);
+    expect(new Set(heard.map(({ name }) => name)).size).toBe(6);
     heard.forEach(({ name }) => expect(AIR).toHaveProperty(name));
   });
 
@@ -100,6 +100,16 @@ describe("les bruits de passage", () => {
     expect(names(STREET)).not.toContain("wood");
     expect(names(STREET)).toContain("crow");
     expect(names(BAR)).not.toContain("crow");
+  });
+
+  it("font grincer l'enseigne de l'épicerie, tout bas et de près", () => {
+    const signs = (ear: Ear) =>
+      listen(ear, 900).filter(({ name }) => name === "sign");
+    const near = signs(at(-17, 1.6, -3));
+    expect(near.length).toBeGreaterThan(4);
+    near.forEach(({ volume }) => expect(volume).toBeLessThan(0.4));
+    expect(signs(FAR)).toEqual([]);
+    expect(signs(BAR)).toEqual([]);
   });
 
   it("font hennir un cheval à l'est, du côté de la ferme", () => {

@@ -33,10 +33,7 @@ const CARDS = [
   ["air/crow", "Corbeau", "Dans le jeu"],
   ["air/crowd", "Brouhaha du saloon", "Dans le jeu, en boucle"],
   ["mac/dynamite_v2", "Explosion de dynamite", "Dans le jeu"],
-  // À l'essai (docs/sons.md)
-  ["essais/doux-grille", "Enseigne A", "À l'essai : fil de fer sur une grille"],
-  ["essais/doux-corde", "Enseigne B", "À l'essai : corde et cuir"],
-  ["essais/doux-bois", "Enseigne C", "À l'essai : bois, très court"],
+  ["air/sign", "Enseigne qui grince", "Dans le jeu"],
 ]
   .filter(([id]) => existsSync(`${dir}${id}.mp3`))
   .map(([id, name, note]) => ({

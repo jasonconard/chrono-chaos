@@ -31,12 +31,11 @@ La clé Freesound va dans `.env.freesound` (`FREESOUND_API_KEY=…`), qui n'est 
 | Sons | Origine | Licence |
 | --- | --- | --- |
 | Cris, tir de revolver, rechargement, coup sur la tête (`design/sounds/*.mp3`) | ElevenLabs, textes dans `tools/make-sounds.mjs` | Selon l'offre au moment de la création : **avec l'offre gratuite, pas d'usage commercial**, même en s'abonnant ensuite, et ElevenLabs à créditer |
-| Ambiance de la ville (`design/sounds/air/`), sauf le cheval, le corbeau et le brouhaha | Calculée par `tools/make-ambience.mjs` | À nous |
+| Ambiance de la ville (`design/sounds/air/`), sauf le cheval, l'enseigne, le corbeau et le brouhaha | Calculée par `tools/make-ambience.mjs` | À nous |
 | Cheval (`design/sounds/freesound/cheval-269571.mp3`) | Freesound, « horse neigh shortened.wav » de shadoWisp, https://freesound.org/s/269571/, pris le 23 décembre 2026 | CC0 : usage libre, sans crédit |
+| Enseigne (`design/sounds/freesound/enseigne-861827.mp3`) | Freesound, « Creaking Metal Wire of Wooden Gate » de qubodup, https://freesound.org/s/861827/, pris le 23 décembre 2026 | CC0 : usage libre, sans crédit |
 | Autres bruitages du jeu | Calculés dans `src/app/audio/sounds.ts` | À nous |
 | Corbeau, brouhaha du saloon, explosion (`design/sounds/mac/`) | Audio Studio 1.3.1, Stable Audio 3 `sm-sfx`, 23 décembre 2026 | Stability AI Community License : usage commercial permis sous 1 M$ de revenus annuels |
-
-Les essais de Freesound, pas dans le jeu, sont dans `design/sounds/essais/` (auteurs dans son `CREDITS.md`).
 
 Pour chaque son de Freesound gardé, ajouter une ligne : fichier, titre, auteur, lien, licence, date.
 

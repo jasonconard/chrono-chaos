@@ -13,6 +13,7 @@ export const AIR = {
   train: [60.78, 4.8],
   horse: [65.9, 1.28],
   crow: [67.5, 2.4],
+  sign: [70.22, 2.6],
 } as const satisfies Record<string, Clip>;
 
 export type AirName = keyof typeof AIR;

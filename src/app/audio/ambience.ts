@@ -104,8 +104,8 @@ interface Sound {
 
 const at = (x: number, y: number, z: number): Place => ({ x, y, z });
 const SOUNDS: readonly Sound[] = [
-  { name: "gust", loud: 0.8, every: [14, 30], when: "out" },
-  { name: "crow", loud: 0.45, every: [25, 60], when: "out" },
+  { name: "gust", loud: 0.8, every: [18, 36], when: "out" },
+  { name: "crow", loud: 0.45, every: [40, 80], when: "out" },
   { name: "wood", loud: 0.55, every: [8, 20], when: "in" },
   {
     ...{ name: "bell", place: at(16.3, 7, -6.5), reach: 28 },
@@ -115,10 +115,15 @@ const SOUNDS: readonly Sound[] = [
     ...{ name: "train", place: at(-22, 2, 55), reach: 90 },
     ...{ loud: 0.65, every: [65, 120] },
   },
+  // L'enseigne de l'épicerie : à peine, et seulement à côté
+  {
+    ...{ name: "sign", place: at(-17, 3, -6.5), reach: 9 },
+    ...{ loud: 0.38, every: [40, 80], when: "out" },
+  },
   // La ferme, au-delà du portique
   {
     ...{ name: "horse", place: at(46, 1.5, 2), reach: 45 },
-    ...{ loud: 0.75, every: [40, 80] },
+    ...{ loud: 0.75, every: [50, 95] },
   },
 ];
 /** Jamais deux bruits plus rapprochés (s) */
