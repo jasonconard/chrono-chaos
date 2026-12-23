@@ -1,0 +1,113 @@
+import { createRng } from "../sim/rng";
+import { TOWN } from "../sim/town";
+import { AIR } from "./ambience-bank";
+import { Chance, Ear, soundscape } from "./ambience";
+
+const { blocks } = TOWN;
+const at = (x: number, y: number, z: number, yaw = 0): Ear => ({
+  x,
+  y,
+  z,
+  yaw,
+});
+const STREET = at(0, 1.6, 4);
+const BAR = at(-6, 1.8, -8);
+const ROOM_ABOVE = at(-4, 5.2, -8);
+const FAR = at(28, 1.6, 0);
+
+describe("ambiance de la ville", () => {
+  it("joue le piano dans le saloon, étouffé dehors, muet au loin", () => {
+    const [bar, door, far] = [BAR, at(-7.6, 1.6, -4.5), FAR].map(
+      (ear) => soundscape(ear, blocks).piano,
+    ) as [ReturnType<typeof soundscape>["piano"], never, never];
+    const { volume: near, bright } = door as typeof bar;
+    expect(bar.volume).toBeGreaterThan(near * 1.5);
+    expect(near).toBeGreaterThan(0.1);
+    expect((far as typeof bar).volume).toBeLessThan(0.04);
+    expect(bar.bright).toBeGreaterThan(bright * 3);
+  });
+
+  it("change sans à-coup en passant la porte", () => {
+    let last = soundscape(at(-7.6, 1.8, -2), blocks);
+    for (let z = -2; z > -12; z -= 0.1) {
+      const now = soundscape(at(-7.6, 1.8, z), blocks);
+      expect(Math.abs(now.piano.volume - last.piano.volume)).toBeLessThan(0.06);
+      expect(Math.abs(now.crowd.volume - last.crowd.volume)).toBeLessThan(0.06);
+      last = now;
+    }
+  });
+
+  it("place le piano du bon côté", () => {
+    // (au sud du saloon, tourné vers le nord puis vers le sud)
+    const x = 3;
+    expect(soundscape(at(x, 1.6, -9, 0), blocks).piano.pan).toBeLessThan(-0.3);
+    expect(
+      soundscape(at(x, 1.6, -9, Math.PI), blocks).piano.pan,
+    ).toBeGreaterThan(0.3);
+  });
+
+  it("adoucit le vent sous un toit", () => {
+    const out = soundscape(STREET, blocks);
+    for (const ear of [BAR, ROOM_ABOVE]) {
+      const inside = soundscape(ear, blocks);
+      expect(inside.roof).toBe(true);
+      expect(inside.wind).toBeLessThan(out.wind * 0.6);
+      expect(inside.insects).toBeLessThan(out.insects);
+    }
+    expect(out.roof).toBe(false);
+  });
+});
+
+describe("les bruits de passage", () => {
+  const listen = (ear: Ear, seconds: number, seed = 1) => {
+    const chance = new Chance(createRng(seed));
+    const heard: { time: number; name: string; volume: number }[] = [];
+    const { roof } = soundscape(ear, blocks);
+    for (let time = 0; time < seconds; time += 0.1) {
+      const cue = chance.step(0.1, ear, roof);
+      if (cue) {
+        expect(Math.abs(cue.pan)).toBeLessThanOrEqual(1);
+        heard.push({ time, ...cue });
+      }
+    }
+    return heard;
+  };
+
+  it("restent rares, espacés, et variés", () => {
+    const heard = listen(STREET, 600);
+    expect(heard.length).toBeGreaterThan(40);
+    expect(heard.length).toBeLessThan(130);
+    heard.slice(1).forEach((cue, i) => {
+      expect(cue.time - heard[i]!.time).toBeGreaterThan(2.4);
+      expect(cue.name).not.toBe(heard[i]!.name);
+    });
+    expect(new Set(heard.map(({ name }) => name)).size).toBeGreaterThan(6);
+    heard.forEach(({ name }) => expect(AIR).toHaveProperty(name));
+  });
+
+  it("font craquer le bois sous un toit seulement, et les rafales dehors", () => {
+    const names = (ear: Ear) => new Set(listen(ear, 900).map((c) => c.name));
+    expect(names(BAR)).toContain("wood");
+    expect(names(BAR)).not.toContain("gust");
+    expect(names(STREET)).toContain("gust");
+    expect(names(STREET)).not.toContain("wood");
+  });
+
+  it("n'annoncent pas ce qu'on n'entendrait pas", () => {
+    for (const ear of [BAR, STREET, FAR]) {
+      listen(ear, 600).forEach(({ volume }) => {
+        expect(volume).toBeGreaterThan(0.05);
+        expect(volume).toBeLessThanOrEqual(1);
+      });
+    }
+  });
+});
+
+describe("banque d'ambiance", () => {
+  it("ne fait pas se chevaucher deux sons", () => {
+    const all = Object.values(AIR).sort((a, b) => a[0] - b[0]);
+    all.slice(1).forEach(([start], i) => {
+      expect(start).toBeGreaterThan(all[i]![0] + all[i]![1] + 0.05);
+    });
+  });
+});

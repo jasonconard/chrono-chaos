@@ -48,8 +48,11 @@ export class DecorView {
     readonly at: (typeof DOORS)[number];
     readonly leaves: readonly [Object3D, Object3D];
     readonly swing: ReturnType<typeof createSwing>;
+    pushed: boolean;
   }[];
-  private readonly weeds: readonly Object3D[];
+  readonly weeds: readonly Object3D[];
+  /** Quelqu'un arrive dans les battants */
+  onDoor: ((x: number, z: number) => void) | null = null;
   private time = 0;
 
   private constructor(
@@ -70,7 +73,7 @@ export class DecorView {
       frame.rotation.y = at.along === "x" ? 0 : Math.PI / 2;
       frame.add(left, right);
       this.root.add(frame);
-      return { at, leaves: [left, right], swing: createSwing() };
+      return { at, leaves: [left, right], swing: createSwing(), pushed: false };
     });
     this.weeds = WEEDS.map(() => weed.clone());
     this.root.add(...decor, ...this.weeds, far, desert(), sky(), mesas());
@@ -98,7 +101,8 @@ export class DecorView {
 
   update(dt: number, fighters: readonly Fighter[]): void {
     this.time += dt;
-    for (const { at, leaves, swing } of this.doors) {
+    for (const door of this.doors) {
+      const { at, leaves, swing } = door;
       let push = 0;
       for (const { alive, body } of fighters) {
         const [side, far, pace] =
@@ -109,6 +113,10 @@ export class DecorView {
           push = Math.sign(Math.abs(pace) > 0.2 ? pace : -far) || 1;
         }
       }
+      if (push !== 0 && !door.pushed) {
+        this.onDoor?.(at.x, at.z);
+      }
+      door.pushed = push !== 0;
       stepSwing(swing, push, Math.min(dt, 1 / 30));
       const turn = at.along === "x" ? -swing.angle : swing.angle;
       leaves[0].rotation.y = turn;

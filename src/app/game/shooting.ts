@@ -1,6 +1,7 @@
 import type { Loudness } from "../audio/mix";
 import { tumbling, vaulting } from "../sim/stance";
 import { Vector3 } from "three/webgpu";
+import type { Ambience } from "../audio/ambience-player";
 import { SoundName, Sounds } from "../audio/sounds";
 import { Haptics } from "../haptics/haptics";
 import { ArcView } from "../render/arc-view";
@@ -36,6 +37,9 @@ const EJECT = 0.42;
 /** Un coup armé au moins autant s'entend comme un coup fort */
 const HEAVY = 0.6;
 
+/** Un virevoltant s'entend de près seulement (m) */
+const NEAR = 5;
+
 type Of<T extends WorldEvent["type"]> = Extract<WorldEvent, { type: T }>;
 
 /** Traduit la simulation en images, en sons et en vibrations */
@@ -46,6 +50,10 @@ export class Shooting {
   notice: Notice | null = null;
   private count = 0;
   private readonly sounds = new Sounds();
+  /** Les bruits de la ville ; nul à l'entraînement */
+  private air: Ambience | null = null;
+  /** Avant le prochain virevoltant (s) */
+  private rustle = 0;
   private readonly effects = new Effects();
   /** Le projectile du dernier coup, le temps du ralenti */
   private film: FinaleView | null = null;
@@ -83,6 +91,9 @@ export class Shooting {
     stage.scene.add(this.arrows.mesh, this.pebbles.mesh);
     if (decor) {
       stage.scene.add(decor.root);
+      this.air = this.sounds.live(world.room.blocks);
+      decor.onDoor = (x, z) =>
+        this.air?.play({ name: "doors", ...this.heard({ x, z }) });
     }
   }
 
@@ -144,6 +155,7 @@ export class Shooting {
     this.targets.update(ahead);
     this.troupe.update(dt, alpha);
     this.decor?.update(dt, this.world.fighters);
+    this.live(dt);
     if (this.eject > 0 && (this.eject -= dt) <= 0) {
       this.stage.camera.localToWorld(this.spot.set(0.07, -0.12, -0.3));
       this.effects.casings(this.spot);
@@ -172,6 +184,27 @@ export class Shooting {
       if (by.grounded) {
         this.haptics.play("land");
       }
+    }
+  }
+
+  /** La ville s'entend de là où l'on est */
+  private live(dt: number): void {
+    const { air, decor, world } = this;
+    if (!air || !decor) {
+      return;
+    }
+    const { x, y, z, yaw } = world.me.body;
+    air.update(dt, { x, y: y + 1.6, z, yaw });
+    this.rustle -= dt;
+    if (this.rustle > 0) {
+      return;
+    }
+    const weed = decor.weeds.find(
+      ({ position: at }) => Math.hypot(at.x - x, at.y - y, at.z - z) < NEAR,
+    );
+    if (weed) {
+      this.rustle = 1.5;
+      air.play({ name: "weed", ...this.heard(weed.position) });
     }
   }
 

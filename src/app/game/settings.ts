@@ -15,6 +15,8 @@ export interface Settings {
   readonly volume: number;
   readonly effects: number;
   readonly cries: number;
+  /** Le vent, le piano, les bruits de la ville */
+  readonly ambience: number;
   /** Vitesse de visée, de -10 à 10 */
   readonly aim: number;
   /** Montre les mesures du jeu */
@@ -27,7 +29,7 @@ export interface Settings {
 export const DEFAULTS: Settings = {
   gyro: nativeFeel()?.hasGyro() ? "normal" : "off",
   ...{ haptics: true, level: "normal", fps: false, gore: false },
-  ...{ volume: 80, effects: 90, cries: 50, aim: 0 },
+  ...{ volume: 80, effects: 90, cries: 50, ambience: 60, aim: 0 },
 };
 
 /** De la moitié au double */
@@ -44,7 +46,10 @@ export function loadSettings(): Settings {
     ) as Partial<Settings>;
     const flag = (key: "haptics" | "fps" | "gore") =>
       typeof saved[key] === "boolean" ? saved[key] : DEFAULTS[key];
-    const level = (key: "volume" | "effects" | "cries" | "aim", min = 0) => {
+    const level = (
+      key: "volume" | "effects" | "cries" | "ambience" | "aim",
+      min = 0,
+    ) => {
       const value = saved[key];
       const max = min < 0 ? -min : 100;
       return typeof value === "number" && value >= min && value <= max
@@ -56,7 +61,8 @@ export function loadSettings(): Settings {
       level: GRADES.find((grade) => grade === saved.level) ?? DEFAULTS.level,
       ...{ haptics: flag("haptics"), fps: flag("fps"), gore: flag("gore") },
       ...{ volume: level("volume"), effects: level("effects") },
-      ...{ cries: level("cries"), aim: level("aim", -10) },
+      ...{ cries: level("cries"), ambience: level("ambience") },
+      aim: level("aim", -10),
     };
   } catch {
     return DEFAULTS;

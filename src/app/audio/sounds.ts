@@ -2,6 +2,8 @@ import { DEFAULTS } from "../game/settings";
 import { Loudness, mix } from "./mix";
 import type { CastId } from "../sim/cast";
 import type { Zone } from "../sim/zones";
+import type { Block } from "../sim/room";
+import { Ambience } from "./ambience-player";
 import { CryPace } from "./cry-pace";
 import { Clip, EFFECTS } from "./bank";
 import { voiceOf } from "./voices";
@@ -93,6 +95,8 @@ export class Sounds {
   /** Tirs et bruits d'un côté, cris de l'autre : chacun son volume */
   private readonly effects = this.context.createGain();
   private readonly cries = this.context.createGain();
+  private readonly air = this.context.createGain();
+  private ambience: Ambience | null = null;
   private readonly hiss: AudioBuffer;
   private readonly abort = new AbortController();
   private bank: AudioBuffer | null = null;
@@ -108,6 +112,7 @@ export class Sounds {
     const { context, out } = this;
     this.effects.connect(out);
     this.cries.connect(out);
+    this.air.connect(out);
     this.level(DEFAULTS);
     // (évite la saturation quand plusieurs tirs se superposent)
     out
@@ -128,18 +133,27 @@ export class Sounds {
   }
 
   level(loudness: Loudness): void {
-    const { master, effects, cries } = mix(loudness);
+    const { master, effects, cries, ambience } = mix(loudness);
     this.out.gain.value = master;
     this.effects.gain.value = effects;
     this.cries.gain.value = cries;
+    this.air.gain.value = ambience;
   }
 
-  /** Un tir puis un cri, pour juger des volumes */
+  /** La ville s'anime : à faire avancer à chaque image */
+  live(blocks: readonly Block[]): Ambience {
+    this.ambience ??= new Ambience(this.context, this.air, blocks);
+    return this.ambience;
+  }
+
+  /** Un tir, un cri puis les portes du saloon, pour juger des volumes */
   async sample(cast: CastId): Promise<void> {
-    await this.loading;
+    const air = this.live([]);
+    await Promise.all([this.loading, air.loading]);
     this.play("shot");
     const { hit, pitch } = voiceOf(cast);
     setTimeout(() => this.say(hit[0]!, pitch, false), 450);
+    setTimeout(() => air.play({ name: "doors", volume: 1, pan: 0 }), 1300);
   }
 
   /** En pause, les sons en cours s'arrêtent là et reprendront */
@@ -205,6 +219,7 @@ export class Sounds {
 
   dispose(): void {
     this.abort.abort();
+    this.ambience?.dispose();
     void this.context.close();
   }
 

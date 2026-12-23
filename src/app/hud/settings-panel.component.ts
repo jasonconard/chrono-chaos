@@ -123,6 +123,7 @@ export class SettingsPanelComponent {
     { key: "volume", label: "Volume" },
     { key: "effects", label: "Tirs et bruits" },
     { key: "cries", label: "Cris" },
+    { key: "ambience", label: "Ambiance" },
   ] as const;
   protected readonly speed = computed(() =>
     aimGain(this.settings().aim).toLocaleString("fr-FR", {
@@ -168,7 +169,10 @@ export class SettingsPanelComponent {
     inject(DestroyRef).onDestroy(() => this.sounds?.dispose());
   }
 
-  protected slide(key: "volume" | "effects" | "cries" | "aim", event: Event) {
+  protected slide(
+    key: "volume" | "effects" | "cries" | "ambience" | "aim",
+    event: Event,
+  ) {
     this.save({ [key]: (event.target as HTMLInputElement).valueAsNumber });
   }
 
