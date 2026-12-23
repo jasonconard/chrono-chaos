@@ -249,7 +249,7 @@ export class Sounds {
       source.start(now, at);
       this.panting = { source, gain };
     }
-    this.panting?.gain.gain.setTargetAtTime(effort * 0.4, now, 0.25);
+    this.panting?.gain.gain.setTargetAtTime(effort * 0.28, now, 0.25);
     if (effort === 0) {
       this.panting?.source.stop(now + 1.5);
       this.panting = null;

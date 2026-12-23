@@ -39,12 +39,7 @@ const CARDS = [
   ["freesound/souffle-homme-554906", "Souffle homme B", "Jeunes et âgés"],
   ["mac/souffle_v1", "Souffle homme C", "Hommes virils"],
   ["freesound/souffle-femme-151215", "Souffle femme A", "Fortes et mûres"],
-  ["freesound/souffle-femme-235586", "Souffle femme B, avant", "D'origine"],
-  [
-    "freesound/souffle-femme-235586-propre",
-    "Souffle femme B, nettoyé",
-    "Jeunes",
-  ],
+  ["freesound/souffle-femme-235586-propre", "Souffle femme B", "Jeunes"],
 ]
   .filter(([id]) => existsSync(`${dir}${id}.mp3`))
   .map(([id, name, note]) => ({
