@@ -47,10 +47,19 @@ Sur le plan : croix vertes et carrés bleus. Chacun revient 20 s après avoir é
 | | Bâtiment | À savoir |
 | --- | --- | --- |
 | <img src="images/epicerie.webp" width="260" alt="Épicerie"> | **Épicerie** | En adobe, et pleine : on n'y entre pas. Une rampe mène au toit-terrasse, d'où l'on voit la rue. |
-| <img src="images/saloon.webp" width="260" alt="Saloon"> | **Saloon « Au Cactus Borgne »** | Le cœur de la ville. Quatre entrées et deux fenêtres en bas ; salle de jeu, chambre et balcon en haut. On monte par la salle ou par la ruelle. |
-| <img src="images/banque.webp" width="260" alt="Banque"> | **Banque** | Trois portes, un guichet pour s'abriter, la chambre forte au fond. |
+| <img src="images/saloon.webp" width="260" alt="Saloon"> | **Saloon « Au Cactus Borgne »** | Le cœur de la ville. Quatre entrées et deux fenêtres en bas ; salle de jeu, chambre et balcon en haut. On monte par la salle ou par la ruelle. À l'étage, côté est, une porte donne sur la planche des voleurs. |
+| <img src="images/banque.webp" width="260" alt="Banque"> | **Banque** | Trois portes, un guichet pour s'abriter, la chambre forte au fond. Sur le toit, on tourne autour du dôme. |
 | <img src="images/eglise.webp" width="260" alt="Église"> | **Église** | Une allée entre les bancs, trois portes. À côté, le cimetière et ses tombes pour s'accroupir. |
 | <img src="images/barbier.webp" width="260" alt="Barbier"> | **Barbier** | « Dents arrachées sans supplément ». Petit, trois portes. |
+
+### La planche des voleurs
+
+Des planches mal assorties et un volet cloué par-dessus, posés au-dessus de la ruelle : elles relient l'étage du saloon au toit de la banque.
+
+- **Taille :** 1,60 m de large, 3,40 m de vide à franchir. Elle monte de 3,80 m à 4,50 m, en marchant, sans sauter.
+- **Dessous :** la ruelle reste libre, avec plus de 3 m de hauteur. Il n'y a pas de rambarde : on peut tomber, sans se blesser.
+- **Sur le toit :** on n'y monte que par la planche, mais on en redescend de trois côtés en sautant le parapet. Le fronton cache la rue juste devant, et les fenêtres du saloon donnent sur le toit : pas un bon endroit pour camper.
+- **Bots :** ils savent la traverser et sauter le parapet. Ils y vont pour déloger quelqu'un, presque jamais d'eux-mêmes : aucune arme ni aucun soin ne les y attire.
 
 ### Côté sud
 
@@ -64,7 +73,7 @@ Sur le plan : croix vertes et carrés bleus. Chacun revient 20 s après avoir é
 
 ### Les vitres
 
-36 fenêtres ont une vraie vitre : on voit à travers, une balle ou une flèche la traverse sans être arrêtée ni affaiblie, et elle éclate au premier tir, à une explosion proche, ou quand quelqu'un saute par la fenêtre. Elles reviennent à la partie suivante. La grange et la forge restent ouvertes, le shérif garde ses barreaux (les balles passent, pas les joueurs). Les fenêtres de l'épicerie, des lucarnes et de la tourelle sont peintes : il n'y a pas de pièce derrière.
+35 fenêtres ont une vraie vitre : on voit à travers, une balle ou une flèche la traverse sans être arrêtée ni affaiblie, et elle éclate au premier tir, à une explosion proche, ou quand quelqu'un saute par la fenêtre. Elles reviennent à la partie suivante. La grange et la forge restent ouvertes, le shérif garde ses barreaux (les balles passent, pas les joueurs). Les fenêtres de l'épicerie, des lucarnes et de la tourelle sont peintes : il n'y a pas de pièce derrière.
 
 ### Dans la rue
 

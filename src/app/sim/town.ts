@@ -137,6 +137,8 @@ const GLASS = {
     { from: -12.6, to: -11.6, sill: 4.85, top: 6.3 },
     { from: -8.3, to: -7.3, sill: 4.85, top: 6.3 },
   ],
+  /** (l'autre fenêtre de l'est est devenue la porte de la planche) */
+  saloonEast: [{ from: -8.3, to: -7.3, sill: 4.85, top: 6.3 }],
   saloonBack: [
     { from: -12.4, to: -11.4, sill: 4.85, top: 6.2 },
     { from: -9.5, to: -8.5, sill: 4.85, top: 6.2 },
@@ -183,7 +185,7 @@ const panes: PaneSpot[] = [
   ...glaze("x", 6.6, [pane(15.6, 17.2), pane(20.6, 22)]),
   ...glaze("x", 6.6, [paneUp(15.3, 16.5), paneUp(19.8, 21)]),
   ...glaze("z", -13.6, GLASS.saloonSides),
-  ...glaze("z", -1.95, GLASS.saloonSides),
+  ...glaze("z", -1.95, GLASS.saloonEast),
   ...glaze("x", -14, GLASS.saloonBack),
   ...glaze("x", -6.35, GLASS.saloonFront),
   ...glaze("z", 1.8, GLASS.bankSide),
@@ -411,14 +413,10 @@ const saloon: Block[] = [
     WALL.saloon,
     GLASS.saloonSides,
   ),
-  ...wall(
-    "z",
-    [-13.65, -6.35],
-    -1.95,
-    [FLOOR[1], 6.8],
-    WALL.saloon,
-    GLASS.saloonSides,
-  ),
+  ...wall("z", [-13.65, -6.35], -1.95, [FLOOR[1], 6.8], WALL.saloon, [
+    doorUp(-13, -11.2),
+    ...GLASS.saloonEast,
+  ]),
   model("siding", [-13.6, 6.8, -14], [-1.6, 7.2, -6]),
   // La cloison de la chambre, le lit, la commode et la table de jeu
   model("siding", [-5.9, 3.8, -9.2], [-5.55, 6.8, -6.35]),
@@ -442,7 +440,37 @@ const saloon: Block[] = [
   rail(-5.1, -15.4, -5, -14),
 ];
 
-/** La banque : un guichet, et la chambre forte au fond */
+/** Le toit de la banque (m) */
+const ROOF = 4.5;
+
+/**
+ * La planche des voleurs : de l'étage du saloon au toit de la banque, par-dessus la
+ * ruelle. En petits morceaux de rampe, sinon un coin invisible arrêterait les balles
+ * sous elle ; le dernier bout, à plat, repose sur la corniche.
+ */
+const plank: Block[] = [
+  ...[0, 1, 2, 3, 4, 5].map((i): Block => {
+    const [x, y] = [3.05 / 6, (ROOF - FLOOR[1]) / 6];
+    return {
+      ...model(
+        "plank",
+        [-1.6 + x * i, FLOOR[1] + y * i, -12.9],
+        [-1.6 + x * (i + 1), FLOOR[1] + y * (i + 1), -11.3],
+      ),
+      rise: "x+",
+    };
+  }),
+  model("plank", [1.45, ROOF - 0.1, -12.9], [1.8, ROOF, -11.3]),
+];
+
+/** Le parapet du toit de la banque : on le saute, pour redescendre */
+const parapet = (x0: number, z0: number, x1: number, z1: number): Block =>
+  model("stone", [x0, ROOF, z0], [x1, 5.17, z1]);
+
+/**
+ * La banque : un guichet, et la chambre forte au fond. Sur le toit, on tourne autour
+ * du dôme ; le fronton cache la rue juste devant.
+ */
 const bank: Block[] = [
   box("plank", [1.8, 0, -14], [9.8, 0.2, -6]),
   ...wall("x", [1.8, 9.8], -6.35, [0.2, 4], WALL.bank, [
@@ -456,12 +484,23 @@ const bank: Block[] = [
   ]),
   ...wall("z", [-13.65, -6.35], 1.8, [0.2, 4], WALL.bank, GLASS.bankSide),
   ...wall("z", [-13.65, -6.35], 9.45, [0.2, 4], WALL.bank, [door(-9.4, -7.2)]),
-  model("stone", [1.8, 4, -14], [9.8, 4.4, -6]),
-  model("stone", [1.8, 4.4, -6.35], [9.8, 5.4, -6]),
+  model("stone", [1.8, 4, -14], [9.8, ROOF, -6]),
+  // Le fronton : trop haut pour qu'on y grimpe, même depuis les parapets
+  model("stone", [1.8, ROOF, -6.35], [9.8, 5.9, -6]),
+  { ...model("stone", [1.8, 5.9, -6.35], [5.8, 7.2, -6]), rise: "x+" },
+  { ...model("stone", [5.8, 5.9, -6.35], [9.8, 7.2, -6]), rise: "x-" },
+  bars([1.8, 5.9, -6.35], [9.8, 9, -6]),
+  // Les autres parapets, avec la brèche où arrive la planche
+  parapet(1.8, -14, 9.8, -13.65),
+  parapet(1.8, -13.65, 2.15, -13),
+  parapet(1.8, -11.2, 2.15, -6.35),
+  parapet(9.45, -13.65, 9.8, -6.35),
   // Les colonnes de la façade
   ...posts([2.22, 4.42, 7.18, 9.38], -5.84, [0.2, 4.06], "stone", 0.16),
   // Le dôme
-  model("stone", [3.9, 4.4, -11.9], [7.7, 6.8, -8.1]),
+  model("stone", [3.9, ROOF, -10.8], [7.7, 6.8, -9.2]),
+  model("stone", [4.6, ROOF, -11.8], [7, 6.8, -10.8]),
+  model("stone", [4.6, ROOF, -9.2], [7, 6.8, -8.2]),
   box("plank", [2.15, 0.2, -10], [6.4, 1.35, -9.4]),
   box("stone", [6.8, 0.2, -13.65], [7.2, 4, -11]),
 ];
@@ -768,7 +807,7 @@ export const TOWN: Room = {
   targets: [],
   panes,
   blocks: [
-    ...[ground, street, wagon, store, saloon, bank, church].flat(),
+    ...[ground, street, wagon, store, saloon, bank, plank, church].flat(),
     ...[sheriff, barn, forge, hotel, barber, tower, alleys, clutter].flat(),
   ],
 };

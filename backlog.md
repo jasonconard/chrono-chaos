@@ -48,12 +48,13 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🟠 | Dos des escaliers, faces qui tremblent, donjon coupé, menu caché, arches traversables | Corrigé, avec un contrôle automatique à chaque construction des cartes |
 | ✅ | Ville : poteaux, rampes d'escalier et tonneaux des porches solides | On tire à travers les barreaux des balcons et des rampes (château aussi). À essayer : ne pas s'y accrocher en courant |
 | ✅ | Tirer sous les voitures et les meubles | Contrôle automatique des blocs invisibles pleins de vide ; mur est du barbier et grille du shérif refaits |
-| ✅ | Vitres transparentes et cassables | 36 fenêtres de la ville : balles, regards et corps passent, le verre éclate et revient à la partie suivante |
+| ✅ | Vitres transparentes et cassables | 35 fenêtres de la ville : balles, regards et corps passent, le verre éclate et revient à la partie suivante |
 | ✅ | Choix de la map dans le menu, ou au hasard | En ligne, l'hôte choisit |
 | 🟠 | Château : lustre à faire tomber | Il écrase ceux qui sont dessous, le point va au tireur |
 | 🟠 | Château : éléments qui bougent et sons d'ambiance | Sons choisis sans écoute, au spectre : à juger à l'oreille |
 | 🔵 | Alléger les ombres de la ville | Pas utile sur le RedMagic (budget relevé à 400 000 triangles) ; à faire seulement si l'iPad peine. Environ 45 000 triangles de moins par image |
 | ✅ | Nom de la ville : « Trou-les-Mouches » | |
+| 🟠 | Ville : une planche entre l'étage du saloon et le toit de la banque | On marche sur le toit, autour du dôme, et on saute le parapet pour redescendre. Les bots n'y vont que pour déloger quelqu'un |
 | ✅ | Le balcon reste comme il est | |
 | ✅ | Sons d'ambiance | Vent, piano, rafale, portes, bois, cloche, train, cheval, corbeau, brouhaha, enseigne ; sans crédits |
 | 🔵 | Textures PixelLab | Crédits : à valider avant |
