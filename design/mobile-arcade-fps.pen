@@ -48900,6 +48900,2941 @@
               ]
             }
           ]
+        },
+        {
+          "type": "frame",
+          "id": "Y3a7wY",
+          "x": 0,
+          "y": 3600,
+          "name": "HUD cyber, téléphone",
+          "width": 915,
+          "height": 412,
+          "fill": {
+            "type": "image",
+            "enabled": true,
+            "url": "images/rue.jpg",
+            "mode": "cover"
+          },
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "nvUWi",
+              "x": 252.5,
+              "y": 16,
+              "name": "Mon score",
+              "width": 158,
+              "height": 46,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "nFiAf",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 158,
+                  "height": 46,
+                  "stroke": "#2a7f9e",
+                  "strokeWidth": 1.5,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M14 0l144 0-14 46-144 0z",
+                  "viewBox": [
+                    0,
+                    0,
+                    158,
+                    46
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "ksI0C",
+                  "x": 22,
+                  "y": 15,
+                  "name": "n° 2",
+                  "fill": "#35e0ff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 16,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "n° 2"
+                },
+                {
+                  "type": "text",
+                  "id": "f1zYBy",
+                  "x": 66,
+                  "y": 9,
+                  "name": "7",
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 28,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "7"
+                },
+                {
+                  "type": "text",
+                  "id": "uDCZY",
+                  "x": 90,
+                  "y": 17,
+                  "name": "/ 10",
+                  "fill": "#9cc4d8",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 16,
+                  "fontWeight": "600",
+                  "lineHeight": 1.1,
+                  "content": "/ 10"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "hOPmo",
+              "x": 399.5,
+              "y": 16,
+              "name": "Temps",
+              "width": 116,
+              "height": 46,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "rQn6N",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 116,
+                  "height": 46,
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "#35e0ff66",
+                    "blur": 12
+                  },
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#062a3dd9",
+                  "geometry": "M14 0l102 0-14 46-102 0z",
+                  "viewBox": [
+                    0,
+                    0,
+                    116,
+                    46
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "hT0Sq",
+                  "x": 0,
+                  "y": 9,
+                  "name": "1:48",
+                  "width": 116,
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 27,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "textAlign": "center",
+                  "content": "1:48",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "INw25",
+              "x": 504.5,
+              "y": 16,
+              "name": "Le premier",
+              "width": 158,
+              "height": 46,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "e67B9A",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 158,
+                  "height": 46,
+                  "stroke": "#2a7f9e",
+                  "strokeWidth": 1.5,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M14 0l144 0-14 46-144 0z",
+                  "viewBox": [
+                    0,
+                    0,
+                    158,
+                    46
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "Fg8Kr",
+                  "x": 18,
+                  "y": 13,
+                  "name": "Icone trophy",
+                  "width": 20,
+                  "height": 20,
+                  "library": "Material Symbols Sharp",
+                  "icon": "trophy",
+                  "weight": 600,
+                  "fill": "#35e0ff"
+                },
+                {
+                  "type": "text",
+                  "id": "i5nGGd",
+                  "x": 44,
+                  "y": 15,
+                  "name": "Rosa",
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 16,
+                  "fontWeight": "600",
+                  "lineHeight": 1.1,
+                  "content": "Rosa"
+                },
+                {
+                  "type": "text",
+                  "id": "i4wHj9",
+                  "x": 112,
+                  "y": 9,
+                  "name": "8",
+                  "fill": "#35e0ff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 28,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "8"
+                }
+              ]
+            },
+            {
+              "type": "path",
+              "id": "agDMP",
+              "x": 441.5,
+              "y": 190,
+              "name": "Viseur",
+              "width": 32,
+              "height": 32,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#04101c",
+                "blur": 3
+              },
+              "stroke": "#ffffff",
+              "strokeWidth": 3,
+              "geometry": "M16 0v9m0 14v9m-16-16h9m14 0h9",
+              "viewBox": [
+                0,
+                0,
+                32,
+                32
+              ]
+            },
+            {
+              "type": "ellipse",
+              "id": "AYpJv",
+              "x": 80,
+              "y": 274,
+              "name": "Joystick",
+              "width": 112,
+              "height": 112,
+              "stroke": "#35e0ff88",
+              "strokeWidth": 2,
+              "fill": "#04101c55"
+            },
+            {
+              "type": "ellipse",
+              "id": "RzeVt",
+              "x": 74,
+              "y": 268,
+              "name": "Arc joystick 1",
+              "width": 124,
+              "height": 124,
+              "fill": "#35e0ffaa",
+              "innerRadius": 0.935483870967742,
+              "startAngle": 20,
+              "sweepAngle": 50
+            },
+            {
+              "type": "ellipse",
+              "id": "YsCpZ",
+              "x": 74,
+              "y": 268,
+              "name": "Arc joystick 2",
+              "width": 124,
+              "height": 124,
+              "fill": "#35e0ffaa",
+              "innerRadius": 0.935483870967742,
+              "startAngle": 200,
+              "sweepAngle": 50
+            },
+            {
+              "type": "ellipse",
+              "id": "eoXgE",
+              "x": 108,
+              "y": 302,
+              "name": "Pouce",
+              "width": 56,
+              "height": 56,
+              "fill": "#eafaffdd"
+            },
+            {
+              "type": "frame",
+              "id": "F47ctV",
+              "x": 98,
+              "y": 168,
+              "name": "Bouton Couvert",
+              "width": 76,
+              "height": 76,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "h5wN6",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 76,
+                  "height": 76,
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M18.24 0h39.52l18.24 18.24v39.52l-18.24 18.24h-39.52l-18.24-18.24v-39.52z",
+                  "viewBox": [
+                    0,
+                    0,
+                    76,
+                    76
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "dcpVo",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Angles",
+                  "width": 76,
+                  "height": 76,
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 4,
+                  "geometry": "M0 30.4v-12.16l18.24-18.24h12.16m45.6 45.6v12.16l-18.24 18.24h-12.16",
+                  "viewBox": [
+                    0,
+                    0,
+                    76,
+                    76
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "V4iTN",
+                  "x": 24.32,
+                  "y": 12.920000000000002,
+                  "name": "Icone shield",
+                  "width": 27.36,
+                  "height": 27.36,
+                  "library": "Material Symbols Sharp",
+                  "icon": "shield",
+                  "weight": 600,
+                  "fill": "#eafaff"
+                },
+                {
+                  "type": "text",
+                  "id": "V6rEAW",
+                  "x": 0,
+                  "y": 45.6,
+                  "name": "Couvert",
+                  "width": 76,
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 13,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "textAlign": "center",
+                  "content": "Couvert",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "CROcr",
+              "x": 823,
+              "y": 16,
+              "name": "Bouton Pause",
+              "width": 48,
+              "height": 48,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "m7j7w",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 48,
+                  "height": 48,
+                  "stroke": "#35e0ff99",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M11.52 0h24.96l11.52 11.52v24.96l-11.52 11.52h-24.96l-11.52-11.52v-24.96z",
+                  "viewBox": [
+                    0,
+                    0,
+                    48,
+                    48
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "pj8c7",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Angles",
+                  "width": 48,
+                  "height": 48,
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 4,
+                  "geometry": "M0 19.2v-7.68l11.52-11.52h7.68m28.8 28.8v7.68l-11.52 11.52h-7.68",
+                  "viewBox": [
+                    0,
+                    0,
+                    48,
+                    48
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "G2AUb",
+                  "x": 12,
+                  "y": 12,
+                  "name": "Icone pause",
+                  "width": 24,
+                  "height": 24,
+                  "library": "Material Symbols Sharp",
+                  "icon": "pause",
+                  "weight": 600,
+                  "fill": "#eafaff"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "cT6Ab",
+              "x": 719,
+              "y": 227,
+              "name": "Bouton Tir",
+              "width": 96,
+              "height": 96,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "MURjv",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 96,
+                  "height": 96,
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "#ff5a1a88",
+                    "blur": 16
+                  },
+                  "stroke": "#ffd9a0",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#ff5a1ad9",
+                  "geometry": "M23.04 0h49.92l23.04 23.04v49.92l-23.04 23.04h-49.92l-23.04-23.04v-49.92z",
+                  "viewBox": [
+                    0,
+                    0,
+                    96,
+                    96
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "SpHGD",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Angles",
+                  "width": 96,
+                  "height": 96,
+                  "stroke": "#ffd42a",
+                  "strokeWidth": 4,
+                  "geometry": "M0 38.4v-15.36l23.04-23.04h15.36m57.6 57.6v15.36l-23.04 23.04h-15.36",
+                  "viewBox": [
+                    0,
+                    0,
+                    96,
+                    96
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "ztuEq",
+                  "x": 24,
+                  "y": 24,
+                  "name": "Icone my_location",
+                  "width": 48,
+                  "height": 48,
+                  "library": "Material Symbols Sharp",
+                  "icon": "my_location",
+                  "weight": 600,
+                  "fill": "#eafaff"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "hCGci",
+              "x": 799,
+              "y": 160,
+              "name": "Bouton Saut",
+              "width": 72,
+              "height": 72,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "mEazn",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 72,
+                  "height": 72,
+                  "stroke": "#35e0ff99",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M17.28 0h37.44l17.28 17.28v37.44l-17.28 17.28h-37.44l-17.28-17.28v-37.44z",
+                  "viewBox": [
+                    0,
+                    0,
+                    72,
+                    72
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "s5YanZ",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Angles",
+                  "width": 72,
+                  "height": 72,
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 4,
+                  "geometry": "M0 28.8v-11.52l17.28-17.28h11.52m43.2 43.2v11.52l-17.28 17.28h-11.52",
+                  "viewBox": [
+                    0,
+                    0,
+                    72,
+                    72
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "hi2QX",
+                  "x": 23.04,
+                  "y": 12.24,
+                  "name": "Icone arrow_upward",
+                  "width": 25.919999999999998,
+                  "height": 25.919999999999998,
+                  "library": "Material Symbols Sharp",
+                  "icon": "arrow_upward",
+                  "weight": 600,
+                  "fill": "#eafaff"
+                },
+                {
+                  "type": "text",
+                  "id": "iVIW5",
+                  "x": 0,
+                  "y": 43.199999999999996,
+                  "name": "Saut",
+                  "width": 72,
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 13,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "textAlign": "center",
+                  "content": "Saut",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "he0SS",
+              "x": 799,
+              "y": 324,
+              "name": "Bouton Baissé",
+              "width": 72,
+              "height": 72,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "njDd9",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 72,
+                  "height": 72,
+                  "stroke": "#35e0ff99",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M17.28 0h37.44l17.28 17.28v37.44l-17.28 17.28h-37.44l-17.28-17.28v-37.44z",
+                  "viewBox": [
+                    0,
+                    0,
+                    72,
+                    72
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "ptzPR",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Angles",
+                  "width": 72,
+                  "height": 72,
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 4,
+                  "geometry": "M0 28.8v-11.52l17.28-17.28h11.52m43.2 43.2v11.52l-17.28 17.28h-11.52",
+                  "viewBox": [
+                    0,
+                    0,
+                    72,
+                    72
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "UgBLS",
+                  "x": 23.04,
+                  "y": 12.24,
+                  "name": "Icone arrow_downward",
+                  "width": 25.919999999999998,
+                  "height": 25.919999999999998,
+                  "library": "Material Symbols Sharp",
+                  "icon": "arrow_downward",
+                  "weight": 600,
+                  "fill": "#eafaff"
+                },
+                {
+                  "type": "text",
+                  "id": "dOa88",
+                  "x": 0,
+                  "y": 43.199999999999996,
+                  "name": "Baissé",
+                  "width": 72,
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 13,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "textAlign": "center",
+                  "content": "Baissé",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "E5gJl",
+              "x": 805,
+              "y": 88,
+              "name": "Bouton Charger",
+              "width": 60,
+              "height": 60,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "FilBu",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 60,
+                  "height": 60,
+                  "stroke": "#35e0ff99",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M14.4 0h31.2l14.4 14.4v31.2l-14.4 14.4h-31.2l-14.4-14.4v-31.2z",
+                  "viewBox": [
+                    0,
+                    0,
+                    60,
+                    60
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "b39VE",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Angles",
+                  "width": 60,
+                  "height": 60,
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 4,
+                  "geometry": "M0 24v-9.6l14.4-14.4h9.6m36 36v9.6l-14.4 14.4h-9.6",
+                  "viewBox": [
+                    0,
+                    0,
+                    60,
+                    60
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "F3Vmy",
+                  "x": 19.2,
+                  "y": 10.200000000000001,
+                  "name": "Icone refresh",
+                  "width": 21.599999999999998,
+                  "height": 21.599999999999998,
+                  "library": "Material Symbols Sharp",
+                  "icon": "refresh",
+                  "weight": 600,
+                  "fill": "#eafaff"
+                },
+                {
+                  "type": "text",
+                  "id": "QJwB4",
+                  "x": 0,
+                  "y": 36,
+                  "name": "Charger",
+                  "width": 60,
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 11.5,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "textAlign": "center",
+                  "content": "Charger",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "ok4PI",
+              "x": 726,
+              "y": 116,
+              "name": "Bouton Arc",
+              "width": 68,
+              "height": 68,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "RDRVQ",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 68,
+                  "height": 68,
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M16.32 0h35.36l16.32 16.32v35.36l-16.32 16.32h-35.36l-16.32-16.32v-35.36z",
+                  "viewBox": [
+                    0,
+                    0,
+                    68,
+                    68
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "WSpwq",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Angles",
+                  "width": 68,
+                  "height": 68,
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 4,
+                  "geometry": "M0 27.2v-10.88l16.32-16.32h10.88m40.8 40.8v10.88l-16.32 16.32h-10.88",
+                  "viewBox": [
+                    0,
+                    0,
+                    68,
+                    68
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "yH5HH",
+                  "x": 21.76,
+                  "y": 11.56,
+                  "name": "Icone swap_horiz",
+                  "width": 24.48,
+                  "height": 24.48,
+                  "library": "Material Symbols Sharp",
+                  "icon": "swap_horiz",
+                  "weight": 600,
+                  "fill": "#eafaff"
+                },
+                {
+                  "type": "text",
+                  "id": "QKAg2",
+                  "x": 0,
+                  "y": 40.8,
+                  "name": "Arc",
+                  "width": 68,
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 12.5,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "textAlign": "center",
+                  "content": "Arc",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "nBQ16",
+              "x": 319.5,
+              "y": 332,
+              "name": "Santé et arme",
+              "width": 276,
+              "height": 68,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "BkE2a",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 276,
+                  "height": 68,
+                  "stroke": "#2a7f9e",
+                  "strokeWidth": 1.5,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M14 0l262 0 0 54-14 14-262 0 0-54z",
+                  "viewBox": [
+                    0,
+                    0,
+                    276,
+                    68
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "zxa8R",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Trait",
+                  "width": 276,
+                  "height": 68,
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 3,
+                  "geometry": "M14 0l60.72 0m187.28 68l-60.72 0",
+                  "viewBox": [
+                    0,
+                    0,
+                    276,
+                    68
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "O8ZDv",
+                  "x": 14,
+                  "y": 10,
+                  "name": "Icone favorite",
+                  "width": 20,
+                  "height": 20,
+                  "library": "Material Symbols Sharp",
+                  "icon": "favorite",
+                  "weight": 600,
+                  "fill": "#35e0ff"
+                },
+                {
+                  "type": "path",
+                  "id": "ckvJW",
+                  "x": 40,
+                  "y": 12,
+                  "name": "Vide",
+                  "width": 110.25,
+                  "height": 15,
+                  "fill": "#eafaff26",
+                  "geometry": "M0 0z",
+                  "viewBox": [
+                    0,
+                    0,
+                    110.25,
+                    15
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "G5wg2I",
+                  "x": 40,
+                  "y": 12,
+                  "name": "Plein",
+                  "width": 110.25,
+                  "height": 15,
+                  "fill": "#35e0ff",
+                  "geometry": "M5.25 0h7.5l-5.25 15h-7.5z m10.5 0h7.5l-5.25 15h-7.5z m10.5 0h7.5l-5.25 15h-7.5z m10.5 0h7.5l-5.25 15h-7.5z m10.5 0h7.5l-5.25 15h-7.5z m10.5 0h7.5l-5.25 15h-7.5z m10.5 0h7.5l-5.25 15h-7.5z m10.5 0h7.5l-5.25 15h-7.5z m10.5 0h7.5l-5.25 15h-7.5z m10.5 0h7.5l-5.25 15h-7.5z",
+                  "viewBox": [
+                    0,
+                    0,
+                    110.25,
+                    15
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "nL5T1",
+                  "x": 150,
+                  "y": 9,
+                  "name": "100",
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 20,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "100"
+                },
+                {
+                  "type": "icon",
+                  "id": "Q5tlW",
+                  "x": 194,
+                  "y": 10,
+                  "name": "Icone shield",
+                  "width": 19,
+                  "height": 19,
+                  "library": "Material Symbols Sharp",
+                  "icon": "shield",
+                  "weight": 600,
+                  "fill": "#a98bff"
+                },
+                {
+                  "type": "path",
+                  "id": "dq2dP",
+                  "x": 216,
+                  "y": 12,
+                  "name": "Vide",
+                  "width": 47.75,
+                  "height": 15,
+                  "fill": "#eafaff26",
+                  "geometry": "M30.75 0h5.5l-5.25 15h-5.5z m8.5 0h5.5l-5.25 15h-5.5z",
+                  "viewBox": [
+                    0,
+                    0,
+                    47.75,
+                    15
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "n4Ivs",
+                  "x": 216,
+                  "y": 12,
+                  "name": "Plein",
+                  "width": 47.75,
+                  "height": 15,
+                  "fill": "#a98bff",
+                  "geometry": "M5.25 0h5.5l-5.25 15h-5.5z m8.5 0h5.5l-5.25 15h-5.5z m8.5 0h5.5l-5.25 15h-5.5z",
+                  "viewBox": [
+                    0,
+                    0,
+                    47.75,
+                    15
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "ks8lV",
+                  "x": 16,
+                  "y": 41,
+                  "name": "Revolver",
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 16,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "Revolver"
+                },
+                {
+                  "type": "path",
+                  "id": "X8lLF",
+                  "x": 154,
+                  "y": 40,
+                  "name": "Balle",
+                  "width": 8,
+                  "height": 19,
+                  "fill": "#ffd42a",
+                  "geometry": "M0 19v-14l4-5 4 5v14z",
+                  "viewBox": [
+                    0,
+                    0,
+                    8,
+                    19
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "HR66o",
+                  "x": 166,
+                  "y": 40,
+                  "name": "Balle",
+                  "width": 8,
+                  "height": 19,
+                  "fill": "#ffd42a",
+                  "geometry": "M0 19v-14l4-5 4 5v14z",
+                  "viewBox": [
+                    0,
+                    0,
+                    8,
+                    19
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "Xs9bs",
+                  "x": 178,
+                  "y": 40,
+                  "name": "Balle",
+                  "width": 8,
+                  "height": 19,
+                  "fill": "#ffd42a",
+                  "geometry": "M0 19v-14l4-5 4 5v14z",
+                  "viewBox": [
+                    0,
+                    0,
+                    8,
+                    19
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "QOJx9",
+                  "x": 190,
+                  "y": 40,
+                  "name": "Balle",
+                  "width": 8,
+                  "height": 19,
+                  "fill": "#ffd42a",
+                  "geometry": "M0 19v-14l4-5 4 5v14z",
+                  "viewBox": [
+                    0,
+                    0,
+                    8,
+                    19
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "tIqzE",
+                  "x": 202,
+                  "y": 40,
+                  "name": "Balle",
+                  "width": 8,
+                  "height": 19,
+                  "fill": "#ffd42a",
+                  "geometry": "M0 19v-14l4-5 4 5v14z",
+                  "viewBox": [
+                    0,
+                    0,
+                    8,
+                    19
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "yClPV",
+                  "x": 214,
+                  "y": 40,
+                  "name": "Balle",
+                  "width": 8,
+                  "height": 19,
+                  "fill": "#eafaff26",
+                  "geometry": "M0 19v-14l4-5 4 5v14z",
+                  "viewBox": [
+                    0,
+                    0,
+                    8,
+                    19
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "Cw98w",
+                  "x": 230,
+                  "y": 40,
+                  "name": "Trait réserve",
+                  "width": 2,
+                  "height": 19,
+                  "stroke": "#35e0ff88",
+                  "strokeWidth": 1.5,
+                  "geometry": "M1 0v19",
+                  "viewBox": [
+                    0,
+                    0,
+                    2,
+                    19
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "HdHqx",
+                  "x": 238,
+                  "y": 41,
+                  "name": "24",
+                  "fill": "#9cc4d8",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 17,
+                  "fontWeight": "600",
+                  "lineHeight": 1.1,
+                  "content": "24"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "SKgwQ",
+          "x": 0,
+          "y": 4070,
+          "name": "HUD cyber, téléphone, à bout et à couvert",
+          "width": 915,
+          "height": 412,
+          "fill": [
+            {
+              "type": "image",
+              "enabled": true,
+              "url": "images/rue.jpg",
+              "mode": "cover"
+            },
+            {
+              "type": "gradient",
+              "gradientType": "radial",
+              "enabled": true,
+              "rotation": 0,
+              "size": {
+                "width": 1.5,
+                "height": 1.5
+              },
+              "colors": [
+                {
+                  "color": "#c8281c00",
+                  "position": 0.5
+                },
+                {
+                  "color": "#c8281c99",
+                  "position": 0.78
+                },
+                {
+                  "color": "#a5140aee",
+                  "position": 1
+                }
+              ]
+            }
+          ],
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "osvTN",
+              "x": 252.5,
+              "y": 16,
+              "name": "Mon score",
+              "width": 158,
+              "height": 46,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "MFOa7",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 158,
+                  "height": 46,
+                  "stroke": "#2a7f9e",
+                  "strokeWidth": 1.5,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M14 0l144 0-14 46-144 0z",
+                  "viewBox": [
+                    0,
+                    0,
+                    158,
+                    46
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "skaF3",
+                  "x": 22,
+                  "y": 15,
+                  "name": "n° 2",
+                  "fill": "#35e0ff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 16,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "n° 2"
+                },
+                {
+                  "type": "text",
+                  "id": "AaAUN",
+                  "x": 66,
+                  "y": 9,
+                  "name": "7",
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 28,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "7"
+                },
+                {
+                  "type": "text",
+                  "id": "inCS2",
+                  "x": 90,
+                  "y": 17,
+                  "name": "/ 10",
+                  "fill": "#9cc4d8",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 16,
+                  "fontWeight": "600",
+                  "lineHeight": 1.1,
+                  "content": "/ 10"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Eiuon",
+              "x": 399.5,
+              "y": 16,
+              "name": "Temps",
+              "width": 116,
+              "height": 46,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "PIhNl",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 116,
+                  "height": 46,
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "#35e0ff66",
+                    "blur": 12
+                  },
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#062a3dd9",
+                  "geometry": "M14 0l102 0-14 46-102 0z",
+                  "viewBox": [
+                    0,
+                    0,
+                    116,
+                    46
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "JbV6p",
+                  "x": 0,
+                  "y": 9,
+                  "name": "1:48",
+                  "width": 116,
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 27,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "textAlign": "center",
+                  "content": "1:48",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "T0i4I0",
+              "x": 504.5,
+              "y": 16,
+              "name": "Le premier",
+              "width": 158,
+              "height": 46,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "ACcKw",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 158,
+                  "height": 46,
+                  "stroke": "#2a7f9e",
+                  "strokeWidth": 1.5,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M14 0l144 0-14 46-144 0z",
+                  "viewBox": [
+                    0,
+                    0,
+                    158,
+                    46
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "YEE1r",
+                  "x": 18,
+                  "y": 13,
+                  "name": "Icone trophy",
+                  "width": 20,
+                  "height": 20,
+                  "library": "Material Symbols Sharp",
+                  "icon": "trophy",
+                  "weight": 600,
+                  "fill": "#35e0ff"
+                },
+                {
+                  "type": "text",
+                  "id": "JRVxL",
+                  "x": 44,
+                  "y": 15,
+                  "name": "Rosa",
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 16,
+                  "fontWeight": "600",
+                  "lineHeight": 1.1,
+                  "content": "Rosa"
+                },
+                {
+                  "type": "text",
+                  "id": "Xnd0C",
+                  "x": 112,
+                  "y": 9,
+                  "name": "8",
+                  "fill": "#35e0ff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 28,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "8"
+                }
+              ]
+            },
+            {
+              "type": "path",
+              "id": "VLthD",
+              "x": 441.5,
+              "y": 190,
+              "name": "Viseur",
+              "width": 32,
+              "height": 32,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#04101c",
+                "blur": 3
+              },
+              "stroke": "#ffffff",
+              "strokeWidth": 3,
+              "geometry": "M16 0v9m0 14v9m-16-16h9m14 0h9",
+              "viewBox": [
+                0,
+                0,
+                32,
+                32
+              ]
+            },
+            {
+              "type": "ellipse",
+              "id": "k5rvgC",
+              "x": 80,
+              "y": 274,
+              "name": "Joystick",
+              "width": 112,
+              "height": 112,
+              "stroke": "#35e0ff88",
+              "strokeWidth": 2,
+              "fill": "#04101c55"
+            },
+            {
+              "type": "ellipse",
+              "id": "JvS7K",
+              "x": 74,
+              "y": 268,
+              "name": "Arc joystick 1",
+              "width": 124,
+              "height": 124,
+              "fill": "#35e0ffaa",
+              "innerRadius": 0.935483870967742,
+              "startAngle": 20,
+              "sweepAngle": 50
+            },
+            {
+              "type": "ellipse",
+              "id": "fca9g",
+              "x": 74,
+              "y": 268,
+              "name": "Arc joystick 2",
+              "width": 124,
+              "height": 124,
+              "fill": "#35e0ffaa",
+              "innerRadius": 0.935483870967742,
+              "startAngle": 200,
+              "sweepAngle": 50
+            },
+            {
+              "type": "ellipse",
+              "id": "DErJs",
+              "x": 108,
+              "y": 302,
+              "name": "Pouce",
+              "width": 56,
+              "height": 56,
+              "fill": "#eafaffdd"
+            },
+            {
+              "type": "frame",
+              "id": "u9S4K",
+              "x": 98,
+              "y": 168,
+              "name": "Bouton Couvert",
+              "width": 76,
+              "height": 76,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "NEn0F",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 76,
+                  "height": 76,
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "#35e0ffaa",
+                    "blur": 16
+                  },
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#35e0ff",
+                  "geometry": "M18.24 0h39.52l18.24 18.24v39.52l-18.24 18.24h-39.52l-18.24-18.24v-39.52z",
+                  "viewBox": [
+                    0,
+                    0,
+                    76,
+                    76
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "LB5xH",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Angles",
+                  "width": 76,
+                  "height": 76,
+                  "stroke": "#c9f6ff",
+                  "strokeWidth": 4,
+                  "geometry": "M0 30.4v-12.16l18.24-18.24h12.16m45.6 45.6v12.16l-18.24 18.24h-12.16",
+                  "viewBox": [
+                    0,
+                    0,
+                    76,
+                    76
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "TT0SA",
+                  "x": 24.32,
+                  "y": 12.920000000000002,
+                  "name": "Icone shield",
+                  "width": 27.36,
+                  "height": 27.36,
+                  "library": "Material Symbols Sharp",
+                  "icon": "shield",
+                  "weight": 600,
+                  "fill": "#04101c"
+                },
+                {
+                  "type": "text",
+                  "id": "eFcfm",
+                  "x": 0,
+                  "y": 45.6,
+                  "name": "Couvert",
+                  "width": 76,
+                  "fill": "#04101c",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 13,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "textAlign": "center",
+                  "content": "Couvert",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "x66Nri",
+              "x": 823,
+              "y": 16,
+              "name": "Bouton Pause",
+              "width": 48,
+              "height": 48,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "ibd77",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 48,
+                  "height": 48,
+                  "stroke": "#35e0ff99",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M11.52 0h24.96l11.52 11.52v24.96l-11.52 11.52h-24.96l-11.52-11.52v-24.96z",
+                  "viewBox": [
+                    0,
+                    0,
+                    48,
+                    48
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "xoMl4",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Angles",
+                  "width": 48,
+                  "height": 48,
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 4,
+                  "geometry": "M0 19.2v-7.68l11.52-11.52h7.68m28.8 28.8v7.68l-11.52 11.52h-7.68",
+                  "viewBox": [
+                    0,
+                    0,
+                    48,
+                    48
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "Pqzr2",
+                  "x": 12,
+                  "y": 12,
+                  "name": "Icone pause",
+                  "width": 24,
+                  "height": 24,
+                  "library": "Material Symbols Sharp",
+                  "icon": "pause",
+                  "weight": 600,
+                  "fill": "#eafaff"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "S4nTK8",
+              "x": 719,
+              "y": 227,
+              "name": "Bouton Tir",
+              "width": 96,
+              "height": 96,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "HePaD",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 96,
+                  "height": 96,
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "#ff5a1a88",
+                    "blur": 16
+                  },
+                  "stroke": "#ffd9a0",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#ff5a1ad9",
+                  "geometry": "M23.04 0h49.92l23.04 23.04v49.92l-23.04 23.04h-49.92l-23.04-23.04v-49.92z",
+                  "viewBox": [
+                    0,
+                    0,
+                    96,
+                    96
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "Yw256",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Angles",
+                  "width": 96,
+                  "height": 96,
+                  "stroke": "#ffd42a",
+                  "strokeWidth": 4,
+                  "geometry": "M0 38.4v-15.36l23.04-23.04h15.36m57.6 57.6v15.36l-23.04 23.04h-15.36",
+                  "viewBox": [
+                    0,
+                    0,
+                    96,
+                    96
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "ye1zM",
+                  "x": 24,
+                  "y": 24,
+                  "name": "Icone my_location",
+                  "width": 48,
+                  "height": 48,
+                  "library": "Material Symbols Sharp",
+                  "icon": "my_location",
+                  "weight": 600,
+                  "fill": "#eafaff"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Ml3A9",
+              "x": 799,
+              "y": 160,
+              "name": "Bouton Saut",
+              "width": 72,
+              "height": 72,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "aZDCa",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 72,
+                  "height": 72,
+                  "stroke": "#35e0ff99",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M17.28 0h37.44l17.28 17.28v37.44l-17.28 17.28h-37.44l-17.28-17.28v-37.44z",
+                  "viewBox": [
+                    0,
+                    0,
+                    72,
+                    72
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "dR666",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Angles",
+                  "width": 72,
+                  "height": 72,
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 4,
+                  "geometry": "M0 28.8v-11.52l17.28-17.28h11.52m43.2 43.2v11.52l-17.28 17.28h-11.52",
+                  "viewBox": [
+                    0,
+                    0,
+                    72,
+                    72
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "Kppc7",
+                  "x": 23.04,
+                  "y": 12.24,
+                  "name": "Icone arrow_upward",
+                  "width": 25.919999999999998,
+                  "height": 25.919999999999998,
+                  "library": "Material Symbols Sharp",
+                  "icon": "arrow_upward",
+                  "weight": 600,
+                  "fill": "#eafaff"
+                },
+                {
+                  "type": "text",
+                  "id": "CJvb3",
+                  "x": 0,
+                  "y": 43.199999999999996,
+                  "name": "Saut",
+                  "width": 72,
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 13,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "textAlign": "center",
+                  "content": "Saut",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "GFrop",
+              "x": 799,
+              "y": 324,
+              "name": "Bouton Baissé",
+              "width": 72,
+              "height": 72,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "AumLL",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 72,
+                  "height": 72,
+                  "stroke": "#35e0ff99",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M17.28 0h37.44l17.28 17.28v37.44l-17.28 17.28h-37.44l-17.28-17.28v-37.44z",
+                  "viewBox": [
+                    0,
+                    0,
+                    72,
+                    72
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "Ctcng",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Angles",
+                  "width": 72,
+                  "height": 72,
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 4,
+                  "geometry": "M0 28.8v-11.52l17.28-17.28h11.52m43.2 43.2v11.52l-17.28 17.28h-11.52",
+                  "viewBox": [
+                    0,
+                    0,
+                    72,
+                    72
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "BrrgS",
+                  "x": 23.04,
+                  "y": 12.24,
+                  "name": "Icone arrow_downward",
+                  "width": 25.919999999999998,
+                  "height": 25.919999999999998,
+                  "library": "Material Symbols Sharp",
+                  "icon": "arrow_downward",
+                  "weight": 600,
+                  "fill": "#eafaff"
+                },
+                {
+                  "type": "text",
+                  "id": "jUFdo",
+                  "x": 0,
+                  "y": 43.199999999999996,
+                  "name": "Baissé",
+                  "width": 72,
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 13,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "textAlign": "center",
+                  "content": "Baissé",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "D3yey",
+              "x": 805,
+              "y": 88,
+              "name": "Bouton Charger",
+              "width": 60,
+              "height": 60,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "pfKWh",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 60,
+                  "height": 60,
+                  "stroke": "#35e0ff99",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M14.4 0h31.2l14.4 14.4v31.2l-14.4 14.4h-31.2l-14.4-14.4v-31.2z",
+                  "viewBox": [
+                    0,
+                    0,
+                    60,
+                    60
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "pL0bP",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Angles",
+                  "width": 60,
+                  "height": 60,
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 4,
+                  "geometry": "M0 24v-9.6l14.4-14.4h9.6m36 36v9.6l-14.4 14.4h-9.6",
+                  "viewBox": [
+                    0,
+                    0,
+                    60,
+                    60
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "Qmj4J",
+                  "x": 19.2,
+                  "y": 10.200000000000001,
+                  "name": "Icone refresh",
+                  "width": 21.599999999999998,
+                  "height": 21.599999999999998,
+                  "library": "Material Symbols Sharp",
+                  "icon": "refresh",
+                  "weight": 600,
+                  "fill": "#eafaff"
+                },
+                {
+                  "type": "text",
+                  "id": "rZ5Pb",
+                  "x": 0,
+                  "y": 36,
+                  "name": "Charger",
+                  "width": 60,
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 11.5,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "textAlign": "center",
+                  "content": "Charger",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "i7IBo",
+              "x": 726,
+              "y": 116,
+              "name": "Bouton Arc",
+              "width": 68,
+              "height": 68,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "wz51c",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 68,
+                  "height": 68,
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M16.32 0h35.36l16.32 16.32v35.36l-16.32 16.32h-35.36l-16.32-16.32v-35.36z",
+                  "viewBox": [
+                    0,
+                    0,
+                    68,
+                    68
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "VXSzJ",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Angles",
+                  "width": 68,
+                  "height": 68,
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 4,
+                  "geometry": "M0 27.2v-10.88l16.32-16.32h10.88m40.8 40.8v10.88l-16.32 16.32h-10.88",
+                  "viewBox": [
+                    0,
+                    0,
+                    68,
+                    68
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "YRjcr",
+                  "x": 21.76,
+                  "y": 11.56,
+                  "name": "Icone swap_horiz",
+                  "width": 24.48,
+                  "height": 24.48,
+                  "library": "Material Symbols Sharp",
+                  "icon": "swap_horiz",
+                  "weight": 600,
+                  "fill": "#eafaff"
+                },
+                {
+                  "type": "text",
+                  "id": "RqOWy",
+                  "x": 0,
+                  "y": 40.8,
+                  "name": "Arc",
+                  "width": 68,
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 12.5,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "textAlign": "center",
+                  "content": "Arc",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "HgveR",
+              "x": 319.5,
+              "y": 332,
+              "name": "Santé et arme",
+              "width": 276,
+              "height": 68,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "s9M4Jg",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 276,
+                  "height": 68,
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "#ff3a2a99",
+                    "blur": 16
+                  },
+                  "stroke": "#ff5a48",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M14 0l262 0 0 54-14 14-262 0 0-54z",
+                  "viewBox": [
+                    0,
+                    0,
+                    276,
+                    68
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "o9Rk3C",
+                  "x": 14,
+                  "y": 10,
+                  "name": "Icone favorite",
+                  "width": 20,
+                  "height": 20,
+                  "library": "Material Symbols Sharp",
+                  "icon": "favorite",
+                  "weight": 600,
+                  "fill": "#ff5a48"
+                },
+                {
+                  "type": "path",
+                  "id": "x3McQo",
+                  "x": 40,
+                  "y": 12,
+                  "name": "Vide",
+                  "width": 165.25,
+                  "height": 15,
+                  "fill": "#eafaff26",
+                  "geometry": "M53.25 0h13l-5.25 15h-13z m16 0h13l-5.25 15h-13z m16 0h13l-5.25 15h-13z m16 0h13l-5.25 15h-13z m16 0h13l-5.25 15h-13z m16 0h13l-5.25 15h-13z m16 0h13l-5.25 15h-13z",
+                  "viewBox": [
+                    0,
+                    0,
+                    165.25,
+                    15
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "l77gG",
+                  "x": 40,
+                  "y": 12,
+                  "name": "Plein",
+                  "width": 165.25,
+                  "height": 15,
+                  "fill": "#ff5a48",
+                  "geometry": "M5.25 0h13l-5.25 15h-13z m16 0h13l-5.25 15h-13z m16 0h13l-5.25 15h-13z",
+                  "viewBox": [
+                    0,
+                    0,
+                    165.25,
+                    15
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "TTrs3",
+                  "x": 206,
+                  "y": 9,
+                  "name": "28",
+                  "fill": "#ff5a48",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 20,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "28"
+                },
+                {
+                  "type": "text",
+                  "id": "Fes5m",
+                  "x": 16,
+                  "y": 41,
+                  "name": "Revolver",
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 16,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "Revolver"
+                },
+                {
+                  "type": "path",
+                  "id": "ReOqd",
+                  "x": 154,
+                  "y": 40,
+                  "name": "Balle",
+                  "width": 8,
+                  "height": 19,
+                  "fill": "#ffd42a",
+                  "geometry": "M0 19v-14l4-5 4 5v14z",
+                  "viewBox": [
+                    0,
+                    0,
+                    8,
+                    19
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "uBGtr",
+                  "x": 166,
+                  "y": 40,
+                  "name": "Balle",
+                  "width": 8,
+                  "height": 19,
+                  "fill": "#ffd42a",
+                  "geometry": "M0 19v-14l4-5 4 5v14z",
+                  "viewBox": [
+                    0,
+                    0,
+                    8,
+                    19
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "qUekv",
+                  "x": 178,
+                  "y": 40,
+                  "name": "Balle",
+                  "width": 8,
+                  "height": 19,
+                  "fill": "#eafaff26",
+                  "geometry": "M0 19v-14l4-5 4 5v14z",
+                  "viewBox": [
+                    0,
+                    0,
+                    8,
+                    19
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "mNNbS",
+                  "x": 190,
+                  "y": 40,
+                  "name": "Balle",
+                  "width": 8,
+                  "height": 19,
+                  "fill": "#eafaff26",
+                  "geometry": "M0 19v-14l4-5 4 5v14z",
+                  "viewBox": [
+                    0,
+                    0,
+                    8,
+                    19
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "VrgWv",
+                  "x": 202,
+                  "y": 40,
+                  "name": "Balle",
+                  "width": 8,
+                  "height": 19,
+                  "fill": "#eafaff26",
+                  "geometry": "M0 19v-14l4-5 4 5v14z",
+                  "viewBox": [
+                    0,
+                    0,
+                    8,
+                    19
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "zaxGo",
+                  "x": 214,
+                  "y": 40,
+                  "name": "Balle",
+                  "width": 8,
+                  "height": 19,
+                  "fill": "#eafaff26",
+                  "geometry": "M0 19v-14l4-5 4 5v14z",
+                  "viewBox": [
+                    0,
+                    0,
+                    8,
+                    19
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "d5Ld5",
+                  "x": 230,
+                  "y": 40,
+                  "name": "Trait réserve",
+                  "width": 2,
+                  "height": 19,
+                  "stroke": "#35e0ff88",
+                  "strokeWidth": 1.5,
+                  "geometry": "M1 0v19",
+                  "viewBox": [
+                    0,
+                    0,
+                    2,
+                    19
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "Ww9W7",
+                  "x": 238,
+                  "y": 41,
+                  "name": "6",
+                  "fill": "#9cc4d8",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 17,
+                  "fontWeight": "600",
+                  "lineHeight": 1.1,
+                  "content": "6"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "uhmUw",
+          "x": 1015,
+          "y": 3600,
+          "name": "HUD cyber, ordinateur",
+          "width": 1440,
+          "height": 810,
+          "fill": {
+            "type": "image",
+            "enabled": true,
+            "url": "images/rue.jpg",
+            "mode": "cover"
+          },
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "UR9js",
+              "x": 433,
+              "y": 24,
+              "name": "Mon score",
+              "width": 221.2,
+              "height": 64.39999999999999,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "srvMa",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 221.2,
+                  "height": 64.39999999999999,
+                  "stroke": "#2a7f9e",
+                  "strokeWidth": 2.0999999999999996,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M19.6 0l201.6 0-19.6 64.4-201.6 0z",
+                  "viewBox": [
+                    0,
+                    0,
+                    221.2,
+                    64.39999999999999
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "tPJ7Y",
+                  "x": 30.799999999999997,
+                  "y": 21,
+                  "name": "n° 2",
+                  "fill": "#35e0ff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 22.4,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "n° 2"
+                },
+                {
+                  "type": "text",
+                  "id": "oaVSQ",
+                  "x": 92.39999999999999,
+                  "y": 12.6,
+                  "name": "7",
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 39.199999999999996,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "7"
+                },
+                {
+                  "type": "text",
+                  "id": "Rm1Le",
+                  "x": 125.99999999999999,
+                  "y": 23.799999999999997,
+                  "name": "/ 10",
+                  "fill": "#9cc4d8",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 22.4,
+                  "fontWeight": "600",
+                  "lineHeight": 1.1,
+                  "content": "/ 10"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "joRt1",
+              "x": 638.8,
+              "y": 24,
+              "name": "Temps",
+              "width": 162.39999999999998,
+              "height": 64.39999999999999,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "B8O23",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 162.39999999999998,
+                  "height": 64.39999999999999,
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "#35e0ff66",
+                    "blur": 16.799999999999997
+                  },
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 2.8,
+                  "strokeAlignment": "inner",
+                  "fill": "#062a3dd9",
+                  "geometry": "M19.6 0l142.8 0-19.6 64.4-142.8 0z",
+                  "viewBox": [
+                    0,
+                    0,
+                    162.39999999999998,
+                    64.39999999999999
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "KG8FF",
+                  "x": 0,
+                  "y": 12.6,
+                  "name": "1:48",
+                  "width": 162.39999999999998,
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 37.8,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "textAlign": "center",
+                  "content": "1:48",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "OT5iV",
+              "x": 785.8000000000001,
+              "y": 24,
+              "name": "Le premier",
+              "width": 221.2,
+              "height": 64.39999999999999,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "TUsJW",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 221.2,
+                  "height": 64.39999999999999,
+                  "stroke": "#2a7f9e",
+                  "strokeWidth": 2.0999999999999996,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M19.6 0l201.6 0-19.6 64.4-201.6 0z",
+                  "viewBox": [
+                    0,
+                    0,
+                    221.2,
+                    64.39999999999999
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "TkNUX",
+                  "x": 25.2,
+                  "y": 18.2,
+                  "name": "Icone trophy",
+                  "width": 28,
+                  "height": 28,
+                  "library": "Material Symbols Sharp",
+                  "icon": "trophy",
+                  "weight": 600,
+                  "fill": "#35e0ff"
+                },
+                {
+                  "type": "text",
+                  "id": "sEoC9",
+                  "x": 61.599999999999994,
+                  "y": 21,
+                  "name": "Rosa",
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 22.4,
+                  "fontWeight": "600",
+                  "lineHeight": 1.1,
+                  "content": "Rosa"
+                },
+                {
+                  "type": "text",
+                  "id": "IWFOY",
+                  "x": 156.79999999999998,
+                  "y": 12.6,
+                  "name": "8",
+                  "fill": "#35e0ff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 39.199999999999996,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "8"
+                }
+              ]
+            },
+            {
+              "type": "path",
+              "id": "nGclJ",
+              "x": 697.6,
+              "y": 382.6,
+              "name": "Viseur",
+              "width": 44.8,
+              "height": 44.8,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#04101c",
+                "blur": 4.199999999999999
+              },
+              "stroke": "#ffffff",
+              "strokeWidth": 4.199999999999999,
+              "geometry": "M22.4 0v12.6m0 19.6v12.6m-22.4-22.4h12.6m19.6 0h12.6",
+              "viewBox": [
+                0,
+                0,
+                44.8,
+                44.8
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "GmoIW",
+              "x": 526.8,
+              "y": 690.8,
+              "name": "Santé et arme",
+              "width": 386.4,
+              "height": 95.19999999999999,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "F9ODj",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 386.4,
+                  "height": 95.19999999999999,
+                  "stroke": "#2a7f9e",
+                  "strokeWidth": 2.0999999999999996,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M19.6 0l366.8 0 0 75.6-19.6 19.6-366.8 0 0-75.6z",
+                  "viewBox": [
+                    0,
+                    0,
+                    386.4,
+                    95.19999999999999
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "T4jtD",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Trait",
+                  "width": 386.4,
+                  "height": 95.19999999999999,
+                  "stroke": "#35e0ff",
+                  "strokeWidth": 3,
+                  "geometry": "M19.6 0l85.008 0m262.192 95.2l-85.008 0",
+                  "viewBox": [
+                    0,
+                    0,
+                    386.4,
+                    95.19999999999999
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "k8hyRp",
+                  "x": 19.599999999999998,
+                  "y": 14,
+                  "name": "Icone favorite",
+                  "width": 28,
+                  "height": 28,
+                  "library": "Material Symbols Sharp",
+                  "icon": "favorite",
+                  "weight": 600,
+                  "fill": "#35e0ff"
+                },
+                {
+                  "type": "path",
+                  "id": "J3SrT6",
+                  "x": 56,
+                  "y": 16.799999999999997,
+                  "name": "Vide",
+                  "width": 154.35,
+                  "height": 21,
+                  "fill": "#eafaff26",
+                  "geometry": "M0 0z",
+                  "viewBox": [
+                    0,
+                    0,
+                    154.35,
+                    21
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "pcHm7",
+                  "x": 56,
+                  "y": 16.799999999999997,
+                  "name": "Plein",
+                  "width": 154.35,
+                  "height": 21,
+                  "fill": "#35e0ff",
+                  "geometry": "M7.35 0h10.5l-7.35 21h-10.5z m14.7 0h10.5l-7.35 21h-10.5z m14.7 0h10.5l-7.35 21h-10.5z m14.7 0h10.5l-7.35 21h-10.5z m14.7 0h10.5l-7.35 21h-10.5z m14.7 0h10.5l-7.35 21h-10.5z m14.7 0h10.5l-7.35 21h-10.5z m14.7 0h10.5l-7.35 21h-10.5z m14.7 0h10.5l-7.35 21h-10.5z m14.7 0h10.5l-7.35 21h-10.5z",
+                  "viewBox": [
+                    0,
+                    0,
+                    154.35,
+                    21
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "pze7J",
+                  "x": 210,
+                  "y": 12.6,
+                  "name": "100",
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 28,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "100"
+                },
+                {
+                  "type": "icon",
+                  "id": "ujeWy",
+                  "x": 271.59999999999997,
+                  "y": 14,
+                  "name": "Icone shield",
+                  "width": 26.599999999999998,
+                  "height": 26.599999999999998,
+                  "library": "Material Symbols Sharp",
+                  "icon": "shield",
+                  "weight": 600,
+                  "fill": "#a98bff"
+                },
+                {
+                  "type": "path",
+                  "id": "NaFkn",
+                  "x": 302.4,
+                  "y": 16.799999999999997,
+                  "name": "Vide",
+                  "width": 66.85,
+                  "height": 21,
+                  "fill": "#eafaff26",
+                  "geometry": "M43.05 0h7.7l-7.35 21h-7.7z m11.9 0h7.7l-7.35 21h-7.7z",
+                  "viewBox": [
+                    0,
+                    0,
+                    66.85,
+                    21
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "Z54Yh",
+                  "x": 302.4,
+                  "y": 16.799999999999997,
+                  "name": "Plein",
+                  "width": 66.85,
+                  "height": 21,
+                  "fill": "#a98bff",
+                  "geometry": "M7.35 0h7.7l-7.35 21h-7.7z m11.9 0h7.7l-7.35 21h-7.7z m11.9 0h7.7l-7.35 21h-7.7z",
+                  "viewBox": [
+                    0,
+                    0,
+                    66.85,
+                    21
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "skmsu",
+                  "x": 22.4,
+                  "y": 57.4,
+                  "name": "Revolver",
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 22.4,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "Revolver"
+                },
+                {
+                  "type": "path",
+                  "id": "tVkdf",
+                  "x": 215.6,
+                  "y": 56,
+                  "name": "Balle",
+                  "width": 11.2,
+                  "height": 26.599999999999998,
+                  "fill": "#ffd42a",
+                  "geometry": "M0 26.6v-19.6l5.6-7 5.6 7v19.6z",
+                  "viewBox": [
+                    0,
+                    0,
+                    11.2,
+                    26.599999999999998
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "U140M",
+                  "x": 232.39999999999998,
+                  "y": 56,
+                  "name": "Balle",
+                  "width": 11.2,
+                  "height": 26.599999999999998,
+                  "fill": "#ffd42a",
+                  "geometry": "M0 26.6v-19.6l5.6-7 5.6 7v19.6z",
+                  "viewBox": [
+                    0,
+                    0,
+                    11.2,
+                    26.599999999999998
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "Cxy36",
+                  "x": 249.2,
+                  "y": 56,
+                  "name": "Balle",
+                  "width": 11.2,
+                  "height": 26.599999999999998,
+                  "fill": "#ffd42a",
+                  "geometry": "M0 26.6v-19.6l5.6-7 5.6 7v19.6z",
+                  "viewBox": [
+                    0,
+                    0,
+                    11.2,
+                    26.599999999999998
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "XhAYy",
+                  "x": 266,
+                  "y": 56,
+                  "name": "Balle",
+                  "width": 11.2,
+                  "height": 26.599999999999998,
+                  "fill": "#ffd42a",
+                  "geometry": "M0 26.6v-19.6l5.6-7 5.6 7v19.6z",
+                  "viewBox": [
+                    0,
+                    0,
+                    11.2,
+                    26.599999999999998
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "bHSVF",
+                  "x": 282.79999999999995,
+                  "y": 56,
+                  "name": "Balle",
+                  "width": 11.2,
+                  "height": 26.599999999999998,
+                  "fill": "#ffd42a",
+                  "geometry": "M0 26.6v-19.6l5.6-7 5.6 7v19.6z",
+                  "viewBox": [
+                    0,
+                    0,
+                    11.2,
+                    26.599999999999998
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "bUO5S",
+                  "x": 299.59999999999997,
+                  "y": 56,
+                  "name": "Balle",
+                  "width": 11.2,
+                  "height": 26.599999999999998,
+                  "fill": "#eafaff26",
+                  "geometry": "M0 26.6v-19.6l5.6-7 5.6 7v19.6z",
+                  "viewBox": [
+                    0,
+                    0,
+                    11.2,
+                    26.599999999999998
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "P751d",
+                  "x": 322,
+                  "y": 56,
+                  "name": "Trait réserve",
+                  "width": 2.8,
+                  "height": 26.599999999999998,
+                  "stroke": "#35e0ff88",
+                  "strokeWidth": 2.0999999999999996,
+                  "geometry": "M1.4 0v26.6",
+                  "viewBox": [
+                    0,
+                    0,
+                    2.8,
+                    26.599999999999998
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "Zpu1D",
+                  "x": 333.2,
+                  "y": 57.4,
+                  "name": "24",
+                  "fill": "#9cc4d8",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 23.799999999999997,
+                  "fontWeight": "600",
+                  "lineHeight": 1.1,
+                  "content": "24"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "AaSfq",
+              "x": 932.8,
+              "y": 724.4,
+              "name": "Autre arme",
+              "width": 190.39999999999998,
+              "height": 61.599999999999994,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "z1nur",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 190.39999999999998,
+                  "height": 61.599999999999994,
+                  "stroke": "#2a7f9e",
+                  "strokeWidth": 2.0999999999999996,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M14 0l176.4 0 0 47.6-14 14-176.4 0 0-47.6z",
+                  "viewBox": [
+                    0,
+                    0,
+                    190.39999999999998,
+                    61.599999999999994
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "ODXyT",
+                  "x": 22.4,
+                  "y": 18.2,
+                  "name": "Arc",
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 22.4,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "Arc"
+                },
+                {
+                  "type": "frame",
+                  "id": "kem0t",
+                  "x": 128.79999999999998,
+                  "y": 11.2,
+                  "name": "Touche",
+                  "width": 42,
+                  "height": 39.199999999999996,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "path",
+                      "id": "q96LO",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Forme",
+                      "width": 42,
+                      "height": 39.199999999999996,
+                      "stroke": "#c9f6ff",
+                      "strokeWidth": 1.4,
+                      "strokeAlignment": "inner",
+                      "fill": "#35e0ff",
+                      "geometry": "M9.8 0l32.2 0 0 29.4-9.8 9.8-32.2 0 0-29.4z",
+                      "viewBox": [
+                        0,
+                        0,
+                        42,
+                        39.199999999999996
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "VaJHv",
+                      "x": 0,
+                      "y": 8.399999999999999,
+                      "name": "A",
+                      "width": 42,
+                      "fill": "#04101c",
+                      "fontFamily": "Chakra Petch",
+                      "fontSize": 22.4,
+                      "fontWeight": "700",
+                      "lineHeight": 1.1,
+                      "textAlign": "center",
+                      "content": "A",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "unnE9",
+              "x": 272,
+              "y": 724.4,
+              "name": "Se couvrir",
+              "width": 235.2,
+              "height": 61.599999999999994,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "yxI2o",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 235.2,
+                  "height": 61.599999999999994,
+                  "stroke": "#2a7f9e",
+                  "strokeWidth": 2.0999999999999996,
+                  "strokeAlignment": "inner",
+                  "fill": "#04101cb8",
+                  "geometry": "M14 0l221.2 0 0 47.6-14 14-221.2 0 0-47.6z",
+                  "viewBox": [
+                    0,
+                    0,
+                    235.2,
+                    61.599999999999994
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "ZGeqg",
+                  "x": 19.599999999999998,
+                  "y": 11.2,
+                  "name": "Touche",
+                  "width": 42,
+                  "height": 39.199999999999996,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "path",
+                      "id": "kTcxz",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Forme",
+                      "width": 42,
+                      "height": 39.199999999999996,
+                      "stroke": "#c9f6ff",
+                      "strokeWidth": 1.4,
+                      "strokeAlignment": "inner",
+                      "fill": "#35e0ff",
+                      "geometry": "M9.8 0l32.2 0 0 29.4-9.8 9.8-32.2 0 0-29.4z",
+                      "viewBox": [
+                        0,
+                        0,
+                        42,
+                        39.199999999999996
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "uSTpB",
+                      "x": 0,
+                      "y": 8.399999999999999,
+                      "name": "E",
+                      "width": 42,
+                      "fill": "#04101c",
+                      "fontFamily": "Chakra Petch",
+                      "fontSize": 22.4,
+                      "fontWeight": "700",
+                      "lineHeight": 1.1,
+                      "textAlign": "center",
+                      "content": "E",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "zxWgq",
+                  "x": 78.39999999999999,
+                  "y": 18.2,
+                  "name": "Se couvrir",
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 22.4,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "Se couvrir"
+                }
+              ]
+            }
+          ]
         }
       ]
     }
