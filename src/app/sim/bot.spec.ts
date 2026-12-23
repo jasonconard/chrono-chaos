@@ -140,6 +140,8 @@ const watch = (level: Level, seed: number) => {
   let longest = 0;
   const stay = new Map<Fighter, number>();
   for (let i = 0; i < 3600; i++) {
+    // (à court de munitions, ils attaqueraient à la poêle)
+    world.fighters.forEach(({ weapon }) => (weapon.spare = weapon.def.spare));
     stepWorld(world, still, DT, (e) => {
       if (e.type === "shot" && e.by.body.stance.mode === "cover") {
         seenIn.shots++;

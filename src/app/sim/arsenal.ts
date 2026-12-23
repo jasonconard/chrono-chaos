@@ -1,11 +1,31 @@
+import { ARMS } from "./armory";
 import type { Fighter } from "./fighter";
 import { PAIR, REVOLVER, Weapon, WeaponDef, createWeapon } from "./weapon";
 
 /** Temps pour sortir une arme avant de pouvoir s'en servir (s) */
 const RAISE = 0.35;
 
-export const carries = ({ weapon, bag }: Fighter, def: WeaponDef): boolean =>
-  weapon.def === def || bag.some((other) => other.def === def);
+/** Ce qu'il reste à celui qui n'a plus une seule balle */
+export const LAST = ARMS.pan;
+
+/** Plus rien à tirer, ni dans le chargeur ni en réserve */
+export const dry = ({ def, ammo, spare }: Weapon): boolean =>
+  !def.melee && ammo === 0 && spare === 0;
+
+/** L'arme portée qui prend ces balles : celles du revolver vont aussi à la paire */
+function owned({ weapon, bag }: Fighter, def: WeaponDef): Weapon | undefined {
+  const all = [weapon, ...bag];
+  return (
+    all.find((one) => one.def === def) ??
+    (def === REVOLVER ? all.find((one) => one.def === PAIR) : undefined)
+  );
+}
+
+/** Une arme qu'il n'a pas, ou dont la réserve est entamée */
+export function wants(fighter: Fighter, def: WeaponDef): boolean {
+  const own = owned(fighter, def);
+  return !own || own.spare < own.def.spare;
+}
 
 /** Range l'arme en main : elle se détend, et son rechargement est à refaire */
 function putAway({ weapon, bag }: Fighter): void {
@@ -26,6 +46,45 @@ export function give(fighter: Fighter, def: WeaponDef): void {
   fighter.weapon = createWeapon(def);
 }
 
+/** Refait le plein d'une arme portée, ou la lui donne */
+export function supply(fighter: Fighter, def: WeaponDef): void {
+  const own = owned(fighter, def);
+  if (own) {
+    own.spare = own.def.spare;
+    leaveLast(fighter, own);
+  } else {
+    give(fighter, def);
+  }
+}
+
+/**
+ * Ajoute l'arme d'un vaincu et ses balles, sans changer ce qu'il a en main : au milieu
+ * d'un duel, ce serait une mauvaise surprise
+ */
+export function loot(fighter: Fighter, def: WeaponDef, spare: number): void {
+  const { bag, weapon } = fighter;
+  let own = owned(fighter, def);
+  if (own) {
+    own.spare = Math.min(own.def.spare, own.spare + spare);
+  } else {
+    own = { ...createWeapon(def), spare };
+    if (def === PAIR && weapon.def === REVOLVER) {
+      fighter.weapon = own;
+    } else {
+      fighter.bag = bag.filter((o) => def !== PAIR || o.def !== REVOLVER);
+      fighter.bag.push(own);
+    }
+  }
+  leaveLast(fighter, own);
+}
+
+/** De nouveau armé, il lâche la poêle de secours */
+function leaveLast(fighter: Fighter, own: Weapon): void {
+  if (fighter.weapon.def === LAST && fighter.start !== LAST) {
+    equip(fighter, own.def);
+  }
+}
+
 /** Prend en main une arme qu'il porte ; faux s'il ne l'a pas */
 export function equip(fighter: Fighter, def: WeaponDef | undefined): boolean {
   if (fighter.weapon.def === def) {
@@ -43,4 +102,5 @@ export function equip(fighter: Fighter, def: WeaponDef | undefined): boolean {
 }
 
 /** L'arme portée qui vient ensuite : la dernière rangée attend son tour */
-export const nextWeapon = ({ bag }: Fighter): Weapon | null => bag[0] ?? null;
+export const nextWeapon = ({ bag }: Fighter): Weapon | null =>
+  bag.find((other) => !dry(other)) ?? null;

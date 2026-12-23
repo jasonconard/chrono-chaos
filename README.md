@@ -63,6 +63,8 @@ L'écran **Personnage et armes** (`#/choix`) propose 37 personnages (ou un au ha
 
 On garde toutes les armes ramassées, et on passe de l'une à l'autre ; elles se perdent en mourant. Une arme rangée pendant qu'on la recharge est à recharger de nouveau. Les bots prennent celle qui convient à la distance.
 
+Chaque arme a une réserve limitée, en plus de son chargeur (`spare` dans les chiffres de l'arme) : 24 balles pour le revolver, 11 flèches pour l'arc, 4 bâtons de dynamite… Une arme vide laisse la place à la suivante ; quand il ne reste rien, on sort la poêle à frire. Pour refaire le plein : repasser sur la même arme dans l'arène (réserve pleine), ou près de l'arme laissée par un vaincu (moitié d'une réserve, 12 secondes pour la prendre). Celle-ci va dans le sac sans changer l'arme en main. À l'entraînement, la réserve ne baisse pas.
+
 | Famille | Comment elle marche |
 | --- | --- |
 | Pistolets, fusils | Un tir par appui, ou à leur cadence si on tient. Les revolvers vont par un ou par deux. |
@@ -78,6 +80,8 @@ Tous les chiffres sont dans `src/app/sim/armory.ts` et `src/app/sim/weapon.ts`.
 L'arc met une seconde à se tendre à fond ; recharger le détend sans tirer. Plus il est tendu, plus la flèche fait mal, va vite et droit, et plus la vue zoome. À fond, le viseur se dore : en pleine tête, la flèche tue d'un coup ; il en faut deux dans le corps. Être touché en le tendant ne le détend pas, mais secoue un peu le viseur (pareil pour le lance-pierre, la dynamite et les potions). Tirés d'en haut, flèches et cailloux font plus mal : 8 % par mètre, 40 % au plus. Le lance-pierre est deux fois plus rapide, mais fait moins mal, zoome moins, et le caillou retombe plus vite.
 
 Les armes à fort impact (revolvers, silex, mousquet, fusil à vapeur, parapluie, tromblon, fusil à pompe) font monter le viseur à chaque tir ; il redescend seul, ou plus vite si on le retient (`kick` dans les chiffres de l'arme, `src/app/game/aim-kick.ts`).
+
+Le **mode gore** (réglages, désactivé au départ) remplace les étoiles par des giclées et des taches au sol et aux murs : rouge, vert pour Xzirr, huile pour BR-U7 (`src/app/render/blood.ts`). C'est un réglage de chaque joueur, même en ligne.
 
 ## Les deux modes
 

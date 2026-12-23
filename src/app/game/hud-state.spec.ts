@@ -5,6 +5,7 @@ const state: HudState = {
   ...{ weapon: "revolver", other: null, draw: "none", drawTime: 0 },
   ...{
     ammo: 6,
+    spare: 24,
     magazine: 6,
     melee: false,
     reloading: false,

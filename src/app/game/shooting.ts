@@ -8,7 +8,10 @@ import { Arsenal } from "../render/arsenal";
 import { ArrowsView } from "../render/arrows-view";
 import { BombsView } from "../render/bombs-view";
 import { DecorView } from "../render/decor-view";
+import { disposeTree } from "../render/dispose";
 import { Effects } from "../render/effects";
+import { bloodOf } from "../render/blood";
+import { Gore } from "../render/gore";
 import { HandsView } from "../render/hands-view";
 import { PebblesView } from "../render/pebbles-view";
 import { PickupsView } from "../render/pickups-view";
@@ -16,6 +19,7 @@ import type { Stage } from "../render/stage";
 import { TargetsView } from "../render/targets-view";
 import type { Carrier } from "../render/weapon-motion";
 import { createPath, traceArc } from "../sim/arc";
+import { dry } from "../sim/arsenal";
 import type { Fighter } from "../sim/fighter";
 import type { Mode } from "../sim/stance";
 import { BOW, SLING } from "../sim/weapon";
@@ -41,6 +45,8 @@ export class Shooting {
   private count = 0;
   private readonly sounds = new Sounds();
   private readonly effects = new Effects();
+  /** Nul hors du mode gore */
+  private gore: Gore | null = null;
   private readonly arrows: ArrowsView;
   private readonly pebbles: PebblesView;
   private readonly bombs: BombsView;
@@ -103,7 +109,7 @@ export class Shooting {
       case "respawn":
         return this.respawn(event.who);
       case "pick":
-        return this.pick(event.who);
+        return this.pick(event);
       case "swap":
         return this.swap(event.who);
       case "over":
@@ -141,6 +147,7 @@ export class Shooting {
       this.effects.casings(this.spot);
     }
     this.effects.update(dt);
+    this.gore?.update(dt);
     const { mode } = me.body.stance;
     if (mode !== this.stance) {
       this.stance = mode;
@@ -170,8 +177,27 @@ export class Shooting {
     this.notice = { id: ++this.count, text };
   }
 
+  /** Le mode gore se met et s'enlève en pleine partie */
+  bleed(on: boolean): void {
+    if (on === !!this.gore) {
+      return;
+    }
+    if (this.gore) {
+      this.stage.scene.remove(this.gore.root);
+      disposeTree(this.gore.root);
+      this.gore = null;
+    } else {
+      this.gore = new Gore(this.world.room.blocks);
+      this.stage.scene.add(this.gore.root);
+    }
+    for (const view of this.troupe.views) {
+      view.dye(on ? bloodOf(view.fighter.cast).drop : undefined);
+    }
+  }
+
   /** Une nouvelle partie commence */
   reset(): void {
+    this.gore?.clear();
     this.mark = this.hurt = this.notice = null;
     this.troupe.views.forEach((view) => view.clean());
     this.eject = 0;
@@ -312,7 +338,11 @@ export class Shooting {
   /** Une balle ou une flèche arrive : éclats, tache, et cible qui sonne */
   private land(hit: ShotHit, down: boolean, mine: boolean, mark = true): void {
     const { fighter, target, bull } = hit;
-    if (fighter !== this.world.me) {
+    if (this.gore && fighter) {
+      if (fighter.safe <= 0) {
+        this.gore.spray(hit, bloodOf(fighter.cast));
+      }
+    } else if (fighter !== this.world.me) {
       this.effects.impact(hit, mark);
     }
     if (fighter && fighter.safe <= 0) {
@@ -329,6 +359,10 @@ export class Shooting {
 
   private wound({ who, by, zone, dead }: Of<"hurt">): void {
     const { me } = this.world;
+    if (dead) {
+      const { x, y, z } = who.body;
+      this.gore?.pool(x, y + 0.9, z, bloodOf(who.cast));
+    }
     if (who === me) {
       const { body } = me;
       const x = by.body.x - body.x;
@@ -381,8 +415,16 @@ export class Shooting {
     }
   }
 
-  private pick(who: Fighter): void {
-    if (who === this.world.me) {
+  private pick({ who, at, hand }: Of<"pick">): void {
+    const { gives, loot } = this.world.pickups[at]!;
+    if (who === this.world.me && !hand) {
+      this.sounds.play("pick");
+      this.haptics.play("pick");
+      const armed = loot && who.bag.some(({ def }) => def === gives);
+      this.say(
+        `${WEAPON_NAMES[gives.id]} : ${armed ? "récupéré" : "munitions"}`,
+      );
+    } else if (who === this.world.me) {
       this.hands.pick(who.weapon);
       this.sounds.play("pick");
       this.haptics.play("pick");
@@ -403,6 +445,9 @@ export class Shooting {
     if (who === this.world.me) {
       this.hands.play("Draw", who.weapon);
       this.sounds.play("swap");
+      if (who.bag.length > 0 && who.bag.every(dry)) {
+        this.say("Plus de munitions !");
+      }
       this.haptics.play("swap");
       this.eject = 0;
     }

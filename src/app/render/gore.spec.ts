@@ -1,0 +1,53 @@
+import type { Block } from "../sim/room";
+import { ROOM } from "../sim/room";
+import { bloodOf } from "./blood";
+import { Gore, SPLATS } from "./gore";
+
+describe("mode gore", () => {
+  const blocks: readonly Block[] = ROOM.blocks;
+  const hit = { x: 0, y: 1.3, z: 3, nx: 0, ny: 0, nz: 1 };
+
+  it("donne une autre couleur à l'extraterrestre, et de l'huile au robot", () => {
+    const [human, alien, robot] = (["rosa", "xzirr", "brutus"] as const).map(
+      bloodOf,
+    );
+    expect(human).toBe(bloodOf("noel"));
+    expect(new Set([human, alien, robot]).size).toBe(3);
+  });
+
+  it("tache le sol un instant après le coup, et y reste", () => {
+    const gore = new Gore(blocks);
+    gore.spray(hit, bloodOf("rosa"));
+    expect(gore.marks).toHaveLength(0);
+    for (let i = 0; i < 120; i++) {
+      gore.update(1 / 60);
+    }
+    expect(gore.marks.length).toBeGreaterThan(1);
+    // (jamais en l'air : au sol, ou contre un mur)
+    expect(gore.marks.some(({ y, ny }) => ny === 1 && y < 0.02)).toBe(true);
+    for (const { y, ny } of gore.marks) {
+      expect(ny === 1 ? y < 0.02 : y > 0).toBe(true);
+    }
+  });
+
+  it("étale une flaque sous un vaincu", () => {
+    const gore = new Gore(blocks);
+    gore.pool(0, 0.9, 3, bloodOf("brutus"));
+    for (let i = 0; i < 180; i++) {
+      gore.update(1 / 60);
+    }
+    const largest = Math.max(...gore.marks.map(({ size }) => size));
+    expect(largest).toBeGreaterThan(0.5);
+  });
+
+  it("réutilise les plus anciennes taches, et s'efface", () => {
+    const gore = new Gore(blocks);
+    for (let i = 0; i < 80; i++) {
+      gore.spray(hit, bloodOf("rosa"));
+      gore.update(0.5);
+    }
+    expect(gore.marks).toHaveLength(SPLATS);
+    gore.clear();
+    expect(gore.marks).toHaveLength(0);
+  });
+});

@@ -41,7 +41,9 @@ describe("deuxième revolver", () => {
     stand(0);
     go(DT);
     expect(world.me.weapon).toMatchObject({ def: PAIR, ammo: PAIR.magazine });
-    expect(events).toContainEqual({ type: "pick", who: world.me, at: 0 });
+    expect(events).toContainEqual({
+      ...{ type: "pick", who: world.me, at: 0, hand: true },
+    });
   });
 
   it("peut être un arc, à prendre même quand on a la paire", () => {

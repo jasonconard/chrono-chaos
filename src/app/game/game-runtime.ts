@@ -183,12 +183,13 @@ export class GameRuntime {
   }
 
   apply(settings: Settings): void {
-    const { gyro, haptics, level, aim } = settings;
+    const { gyro, haptics, level, aim, gore } = settings;
     this.world.level = level;
     this.controls.aim = aimGain(aim);
     this.shooting.level(settings);
     this.gyro.setGain(GYRO_GAIN[gyro]);
     this.shooting.haptics.on = haptics;
+    this.shooting.bleed(gore);
   }
 
   pause(): void {
@@ -398,6 +399,7 @@ export class GameRuntime {
       shelter: this.shelter,
       health: Math.ceil(me.health),
       ammo: me.weapon.ammo,
+      spare: me.weapon.spare,
       melee: def.melee === true,
       magazine: me.weapon.def.magazine,
       reloading: me.weapon.reloading > 0,

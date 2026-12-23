@@ -11,11 +11,12 @@ describe("réglages", () => {
 
   it("part des valeurs d'origine", () => {
     expect(loadSettings()).toEqual(DEFAULTS);
+    expect(DEFAULTS.gore).toBe(false);
   });
 
   it("retrouve ce qui a été choisi", () => {
     const chosen: Settings = {
-      ...{ gyro: "fast", haptics: false, level: "hard", fps: true },
+      ...{ gyro: "fast", haptics: false, level: "hard", fps: true, gore: true },
       ...{ volume: 0, effects: 35, cries: 100, aim: -10 },
     };
     saveSettings(chosen);
@@ -25,7 +26,7 @@ describe("réglages", () => {
   it("écarte ce qui est abîmé", () => {
     localStorage.setItem(
       "fps-settings",
-      '{"gyro":"turbo","haptics":3,"level":"boss","volume":"fort","cries":900,"aim":-40,"fps":1}',
+      '{"gyro":"turbo","haptics":3,"level":"boss","volume":"fort","cries":900,"aim":-40,"fps":1,"gore":"oui"}',
     );
     expect(loadSettings()).toEqual(DEFAULTS);
     localStorage.setItem("fps-settings", "{");

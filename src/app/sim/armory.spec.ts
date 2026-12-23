@@ -236,7 +236,9 @@ describe("set d'armes de la carte", () => {
       expect(weapon.def).toBe(ARMS.katana);
       expect(bag).toEqual([]);
     }
-    const found = new Set(world.pickups.map(({ gives }) => gives.id));
+    const found = new Set(
+      world.pickups.filter((p) => !p.loot).map(({ gives }) => gives.id),
+    );
     expect([...found].sort()).toEqual([...set.slice(1)].sort());
   });
 

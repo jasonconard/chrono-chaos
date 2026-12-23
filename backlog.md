@@ -1,0 +1,52 @@
+# Backlog
+
+Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
+
+États : 🔵 en attente · 🟡 en cours · 🟠 à essayer (codé, ton avis attendu) · ❓ à décider · ✅ terminé
+
+## Combat
+
+| État | Idée | Notes |
+| --- | --- | --- |
+| 🟠 | Munitions limitées par arme | Réserve en plus du chargeur ; la poêle à frire quand tout est vide |
+| 🟠 | Récupérer l'arme et les munitions d'un vaincu | En passant près de sa dépouille |
+| 🟠 | Mode gore, désactivé par défaut | Giclées et taches au sol ; autre couleur pour les extraterrestres, huile pour les robots |
+| 🟠 | La dynamite blesse aussi son lanceur | Les potions aussi |
+| 🟠 | Touché en chargeant : le viseur bouge, la charge reste | Arc, lance-pierre, dynamite, potions |
+| 🟠 | Recul des armes à fort impact | |
+| 🟠 | Arc et lance-pierre plus forts d'en haut | +8 % par mètre, 40 % au plus |
+| ❓ | Récompenser les tirs lointains | Proposé : un message « Tir lointain ! », sans dégâts en plus |
+| ✅ | Enjamber rambardes et fenêtres | |
+| ✅ | Tête visible au-dessus d'un abri : touchable | |
+
+## Écrans et commandes
+
+| État | Idée | Notes |
+| --- | --- | --- |
+| 🟠 | « Personnage et armes » et fin de partie d'après les maquettes | |
+| 🟠 | Commandes tactiles à deux pouces | Confort à juger en vraie partie |
+| 🟠 | Réglages au doigt, partage du code de partie | À essayer sur le téléphone |
+| ✅ | Écran titre, réglages, pause, en ligne, HUD d'après les maquettes | |
+| ❓ | Titre définitif du jeu | « FPS Arcade » en attendant |
+
+## Ville
+
+| État | Idée | Notes |
+| --- | --- | --- |
+| ❓ | Nom de la ville : « Trou-les-Mouches » | |
+| ❓ | Le balcon est-il trop fort ? | |
+| 🔵 | Sons d'ambiance | Crédits ElevenLabs : à valider avant |
+| 🔵 | Textures PixelLab | Crédits : à valider avant |
+| ✅ | Étages du saloon et de l'hôtel, contours de la ville | |
+
+## En ligne et publication
+
+| État | Idée | Notes |
+| --- | --- | --- |
+| 🔵 | Essai à 3 ou 4 joueurs | |
+| 🔵 | Essai en 4G ou 5G | |
+| 🔵 | Essai sur l'iPad | |
+| 🔵 | Dépôt GitHub et GitHub Pages | Choisir d'abord l'e-mail visible dans les commits |
+| 🔵 | Alerte de consommation Cloudflare | |
+| 🔵 | Ajouter les nouveaux personnages à la galerie partagée | |
+| ✅ | Parties en ligne en Wi-Fi | |

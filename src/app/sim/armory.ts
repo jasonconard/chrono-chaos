@@ -43,7 +43,12 @@ function gun(
   reload: number,
   range = 60,
 ): WeaponDef {
-  return { id, hold, damage, interval, magazine, reload, range };
+  // (de quoi tenir plusieurs duels, pas toute la partie)
+  const spare =
+    magazine === 1
+      ? 11
+      : magazine * (magazine >= 60 ? 1 : magazine >= 28 ? 3 : 4);
+  return { id, hold, damage, interval, magazine, spare, reload, range };
 }
 
 /** Un coup balaie devant soi ; jamais de munitions. Tenir le tir arme un coup fort. */
@@ -54,7 +59,7 @@ const blade = (
   range: number,
 ): WeaponDef => ({
   ...{ id, hold: "melee", damage, interval, range, melee: true },
-  ...{ magazine: 1, reload: 0, wide: 0.5 },
+  ...{ magazine: 1, spare: 0, reload: 0, wide: 0.5 },
   windup: { time: 0.7, boost: 0.8 },
 });
 
@@ -74,12 +79,12 @@ const blades: readonly WeaponDef[] = [
 const thrown: readonly WeaponDef[] = [
   {
     ...{ id: "potion", hold: "throw", damage: 80, magazine: 1, range: 60 },
-    ...{ interval: 0.15, reload: 0.9, blast: 3 },
+    ...{ interval: 0.15, reload: 0.9, blast: 3, spare: 5 },
     charge: { time: 0.6, least: 0.3, speed: [6, 19], fall: 14, zoom: 0 },
   },
   {
     ...{ id: "dynamite", hold: "throw", damage: 115, magazine: 1, range: 60 },
-    ...{ interval: 0.15, reload: 1.5, blast: 4 },
+    ...{ interval: 0.15, reload: 1.5, blast: 4, spare: 4 },
     charge: { time: 0.6, least: 0.3, speed: [6, 18], fall: 14, zoom: 0 },
   },
 ];

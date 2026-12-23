@@ -4,7 +4,7 @@ import { FIGHT } from "../sim/fighter";
 import { createRng } from "../sim/rng";
 import { ROOM } from "../sim/room";
 import { PlayerInput, WorldEvent, createWorld, hurt } from "../sim/world";
-import { BOW, PAIR, createWeapon } from "../sim/weapon";
+import { BOW, REVOLVER, PAIR, createWeapon } from "../sim/weapon";
 import { GuestPlay } from "./guest-play";
 import { HostPlay } from "./host-play";
 import { Airwaves, MemoryLink } from "./memory-link";
@@ -133,6 +133,31 @@ describe("partie en ligne", () => {
     go(0.6, { yaw: Math.PI });
     return all;
   };
+
+  it("laisse l'invité prendre l'arme de celui qu'il a tué", () => {
+    const { world, guest, go } = duel(MOBILE);
+    const [a, b] = world.fighters as [typeof world.me, typeof world.me];
+    const { me } = guest.world;
+    // (l'invité a vidé un barillet en l'air : l'hôte le sait)
+    const north = { yaw: Math.PI };
+    go(2.3, north, { fire: true, pitch: 1 });
+    go(2, north, { pitch: 1 });
+    expect(me.weapon.spare).toBeLessThan(REVOLVER.spare);
+    expect(b.weapon.spare).toBe(me.weapon.spare);
+    give(a, BOW);
+    a.health = 1;
+    go(DT, north, { fire: true });
+    go(0.3, north);
+    expect(a.alive).toBe(false);
+    const at = guest.world.pickups.findIndex((p) => p.loot && p.wait === 0);
+    expect(guest.world.pickups[at]).toMatchObject({ gives: BOW });
+    const { x, y, z } = guest.world.pickups[at]!;
+    Object.assign(me.body, { x, y, z });
+    go(0.6, north);
+    expect(me.bag.map(({ def }) => def)).toEqual([BOW]);
+    expect(b.bag.map(({ def }) => def)).toEqual([BOW]);
+    expect(guest.world.pickups[at]!.wait).toBeGreaterThan(0);
+  });
 
   it("compte le tir de l'invité tel qu'il l'a vu", () => {
     const { world, guest, go, log } = duel(MOBILE);

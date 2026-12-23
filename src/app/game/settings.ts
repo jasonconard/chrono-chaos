@@ -19,12 +19,14 @@ export interface Settings {
   readonly aim: number;
   /** Montre les mesures du jeu */
   readonly fps: boolean;
+  /** Des giclées et des taches, au lieu des étoiles */
+  readonly gore: boolean;
 }
 
 /** Dans l'app, le gyroscope est prêt ; un navigateur doit d'abord le demander */
 export const DEFAULTS: Settings = {
   gyro: nativeFeel()?.hasGyro() ? "normal" : "off",
-  ...{ haptics: true, level: "normal", fps: false },
+  ...{ haptics: true, level: "normal", fps: false, gore: false },
   ...{ volume: 80, effects: 90, cries: 50, aim: 0 },
 };
 
@@ -40,7 +42,7 @@ export function loadSettings(): Settings {
     const saved = JSON.parse(
       localStorage.getItem(KEY) ?? "{}",
     ) as Partial<Settings>;
-    const flag = (key: "haptics" | "fps") =>
+    const flag = (key: "haptics" | "fps" | "gore") =>
       typeof saved[key] === "boolean" ? saved[key] : DEFAULTS[key];
     const level = (key: "volume" | "effects" | "cries" | "aim", min = 0) => {
       const value = saved[key];
@@ -52,7 +54,7 @@ export function loadSettings(): Settings {
     return {
       gyro: SPEEDS.find((speed) => speed === saved.gyro) ?? DEFAULTS.gyro,
       level: GRADES.find((grade) => grade === saved.level) ?? DEFAULTS.level,
-      ...{ haptics: flag("haptics"), fps: flag("fps") },
+      ...{ haptics: flag("haptics"), fps: flag("fps"), gore: flag("gore") },
       ...{ volume: level("volume"), effects: level("effects") },
       ...{ cries: level("cries"), aim: level("aim", -10) },
     };

@@ -26,11 +26,23 @@ describe("la page des réglages", () => {
       await fixture.whenStable();
     };
     expect(page.textContent).not.toContain("Personnages et voix");
-    await press("Oui");
+    const yes = (label: string) =>
+      page
+        .querySelector<HTMLElement>(
+          `[aria-label="${label}"] button:last-child`,
+        )!
+        .click();
+    yes("Mode gore");
+    await fixture.whenStable();
+    expect(loadSettings()).toMatchObject({ fps: false, gore: true });
+    yes("Afficher les FPS");
+    await fixture.whenStable();
     await press("Facile");
     expect(loadSettings()).toMatchObject({ fps: true, level: "easy" });
     expect(page.textContent).toContain("Personnages et voix");
     await press("Par défaut");
-    expect(loadSettings()).toMatchObject({ fps: false, level: "normal" });
+    expect(loadSettings()).toMatchObject({
+      ...{ fps: false, gore: false, level: "normal" },
+    });
   });
 });

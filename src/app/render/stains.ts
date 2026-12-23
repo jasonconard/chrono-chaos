@@ -5,6 +5,7 @@ import {
   SkinnedMesh,
   Vector3,
   Vector4,
+  Color,
 } from "three/webgpu";
 import {
   materialColor,
@@ -12,6 +13,7 @@ import {
   positionGeometry,
   sin,
   smoothstep,
+  uniform,
   uniformArray,
   vec3,
 } from "three/tsl";
@@ -34,6 +36,9 @@ export class Stains {
     { length: SPOTS },
     () => new Vector4(0, 0, 0, NONE),
   );
+  /** Ce qui reste du vêtement sous la tache, et la couleur ajoutée */
+  private readonly keep = new Color();
+  private readonly tint = new Color();
   private next = 0;
   private readonly mesh: SkinnedMesh;
   private readonly local = new Vector3();
@@ -49,6 +54,7 @@ export class Stains {
       throw new Error("Aucun corps animé à tacher");
     }
     this.mesh = found;
+    this.dye();
     this.mesh.material = this.paint(this.mesh.material as MeshPhysicalMaterial);
   }
 
@@ -81,6 +87,17 @@ export class Stains {
     this.next = (this.next + 1) % SPOTS;
     const size = 0.85 + Math.random() * 0.4;
     spot.set(vertex.x, vertex.y, vertex.z, (RADIUS * size) / scale);
+  }
+
+  /** Une couleur de sang ; sans elle, un simple rouge */
+  dye(color?: string): void {
+    if (color) {
+      this.keep.setScalar(0.12);
+      this.tint.set(color);
+    } else {
+      this.keep.setRGB(0.75, 0.07, 0.05);
+      this.tint.setRGB(0.2, 0, 0);
+    }
   }
 
   clear(): void {
@@ -118,7 +135,7 @@ export class Stains {
       clean = clean.mul(red.oneMinus());
     }
     const base = materialColor;
-    const red = base.mul(vec3(0.75, 0.07, 0.05)).add(vec3(0.2, 0, 0));
+    const red = base.mul(uniform(this.keep)).add(uniform(this.tint));
     material.colorNode = mix(base, red, clean.oneMinus().mul(0.9));
     return material;
   }

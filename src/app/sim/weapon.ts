@@ -35,6 +35,8 @@ export interface WeaponDef {
   readonly interval: number;
   readonly reload: number;
   readonly magazine: number;
+  /** Ce qu'on porte au plus en plus du chargeur (0 : sans objet) */
+  readonly spare: number;
   /** Portée (m) */
   readonly range: number;
   readonly charge?: Charge;
@@ -70,13 +72,13 @@ export function damageAt({ damage, fades }: WeaponDef, far: number): number {
 /** Les durées sont celles des animations (design/viewmodels/revolver.py) */
 export const REVOLVER: WeaponDef = {
   ...{ id: "revolver", hold: "one", damage: 50, magazine: 6, range: 60 },
-  ...{ interval: 0.34, reload: 1.5, kick: 0.045 },
+  ...{ interval: 0.34, reload: 1.5, spare: 24, kick: 0.045 },
 };
 
 /** Un revolver dans chaque main, qui tirent tour à tour : deux fois plus de balles */
 export const PAIR: WeaponDef = {
   ...{ id: "pair", hold: "pair", damage: 50, magazine: 12, range: 60 },
-  ...{ interval: 0.18, reload: 2, kick: 0.03 },
+  ...{ interval: 0.18, reload: 2, spare: 36, kick: 0.03 },
 };
 
 /**
@@ -85,14 +87,14 @@ export const PAIR: WeaponDef = {
  */
 export const BOW: WeaponDef = {
   ...{ id: "bow", hold: "bow", damage: 70, magazine: 1, range: 60 },
-  ...{ interval: 0.15, reload: 0.5 },
+  ...{ interval: 0.15, reload: 0.5, spare: 11 },
   charge: { time: 1, least: 0.2, speed: [16, 56], fall: 5, zoom: 0.25 },
 };
 
 /** Le petit frère de l'arc : vite tendu, mais il fait moins mal et porte moins loin */
 export const SLING: WeaponDef = {
   ...{ id: "sling", hold: "sling", damage: 45, magazine: 1, range: 60 },
-  ...{ interval: 0.1, reload: 0.25 },
+  ...{ interval: 0.1, reload: 0.25, spare: 19 },
   charge: { time: 0.5, least: 0.25, speed: [12, 36], fall: 9, zoom: 0.12 },
 };
 
@@ -110,6 +112,8 @@ export const handOf = ({ def, ammo }: Weapon): "R" | "L" =>
 export interface Weapon {
   readonly def: WeaponDef;
   ammo: number;
+  /** Munitions portées en plus */
+  spare: number;
   /** Temps avant de pouvoir tirer ; avant la fin du rechargement (0 : aucun) */
   wait: number;
   reloading: number;
@@ -125,7 +129,8 @@ export interface Weapon {
 export type WeaponEvent = "shot" | "reload" | "loaded";
 
 export const createWeapon = (def: WeaponDef): Weapon => ({
-  ...{ def, ammo: def.magazine, wait: 0, reloading: 0, wanted: false },
+  ...{ def, ammo: def.magazine, spare: def.spare },
+  ...{ wait: 0, reloading: 0, wanted: false },
   ...{ drawn: 0, power: 1, spent: false },
 });
 
@@ -137,8 +142,26 @@ export function lower(w: Weapon): void {
   }
 }
 
+/** Prend dans la réserve ce qui manque au chargeur */
+export function refill(w: Weapon): void {
+  const need = Math.min(w.def.magazine - w.ammo, w.spare);
+  w.ammo += need;
+  w.spare -= need;
+}
+
+/** Compte un tir fait sur un autre appareil */
+export function spend(w: Weapon): void {
+  if (w.def.melee) {
+    return;
+  }
+  if (w.ammo === 0) {
+    refill(w);
+  }
+  w.ammo = Math.max(0, w.ammo - 1);
+}
+
 /**
- * Avance d'un pas ; rend ce qui vient de se passer. Les réserves sont infinies. Une
+ * Avance d'un pas ; rend ce qui vient de se passer. Une
  * arme tendue se détend sans tirer si on demande à recharger.
  */
 export function stepWeapon(
@@ -158,12 +181,15 @@ export function stepWeapon(
     if (w.reloading > 0) {
       return null;
     }
-    w.ammo = def.magazine;
+    refill(w);
     return "loaded";
   }
-  w.wanted = (w.wanted || reload) && w.ammo < def.magazine;
+  w.wanted = (w.wanted || reload) && w.ammo < def.magazine && w.spare > 0;
   w.wait = Math.max(0, w.wait - dt);
   if (w.wait > 0) {
+    return null;
+  }
+  if (w.ammo === 0 && w.spare === 0) {
     return null;
   }
   if (w.wanted || w.ammo === 0) {

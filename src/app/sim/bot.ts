@@ -1,4 +1,4 @@
-import { carries } from "./arsenal";
+import { dry, wants } from "./arsenal";
 import { BODY } from "./collide";
 import type { Fighter } from "./fighter";
 import { LEVELS, Level } from "./level";
@@ -215,7 +215,7 @@ function prefersOther(bot: Fighter, { body }: Fighter): boolean {
   }
   const gap = Math.hypot(body.x - bot.body.x, body.z - bot.body.z);
   const now = worth(weapon.def, gap) + 0.1;
-  return bag.some(({ def }) => worth(def, gap) > now);
+  return bag.some((one) => !dry(one) && worth(one.def, gap) > now);
 }
 
 /** Choisit l'adversaire visible le plus proche */
@@ -646,8 +646,8 @@ function temptation(
   if (rng() > BOT.greed) {
     return null;
   }
-  const free = pickups.filter(({ x, y, z, wait, gives }) => {
-    if (carries(bot, gives)) {
+  const free = pickups.filter(({ x, y, z, wait, gives, loot }) => {
+    if (loot || !wants(bot, gives)) {
       return false;
     }
     const cell = nav.near(x, y, z);

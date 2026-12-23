@@ -57,7 +57,8 @@ describe("dégâts", () => {
     hit(rosa, "leg");
     expect(rosa).toMatchObject({ alive: false, deaths: 1 });
     expect(world.me.kills).toBe(1);
-    expect(events.at(-1)).toMatchObject({ type: "hurt", dead: true });
+    const last = events.filter(({ type }) => type === "hurt").at(-1);
+    expect(last).toMatchObject({ type: "hurt", dead: true });
   });
 
   it("n'atteignent pas quelqu'un qui vient de réapparaître", () => {

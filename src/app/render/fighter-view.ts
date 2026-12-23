@@ -176,6 +176,11 @@ export class FighterView {
     this.stains.add(this.wound, this.aim.set(-nx, -ny, -nz));
   }
 
+  /** La couleur de ses taches ; sans elle, un simple rouge */
+  dye(color?: string): void {
+    this.stains.dye(color);
+  }
+
   clean(): void {
     this.stains.clear();
   }

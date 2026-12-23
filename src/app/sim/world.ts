@@ -1,6 +1,6 @@
 import { aimed } from "./aimed";
 import { ARMS, WeaponSet } from "./armory";
-import { equip, nextWeapon } from "./arsenal";
+import { LAST, dry, equip, give, nextWeapon } from "./arsenal";
 import { Arrow, Dart, createArrows, loose, stepArrows } from "./arrows";
 import { createBrain, driveBot, resetBrain } from "./bot";
 import {
@@ -15,7 +15,7 @@ import {
 import type { Level } from "./level";
 import { Nav } from "./nav";
 import { MOVE, MoveInput, Player, eyeOf, stepPlayer } from "./player";
-import { Pickup, reaches, take } from "./pickups";
+import { Pickup, createLoot, drop, reaches, stepPickup, take } from "./pickups";
 import { Rng, createRng } from "./rng";
 import type { Room, Spot } from "./room";
 import { Hideout, findHideouts } from "./hideouts";
@@ -90,8 +90,10 @@ export type WorldEvent =
     }
   | { type: "swap"; who: Fighter }
   | { type: "respawn"; who: Fighter }
-  /** `at` : laquelle des armes à ramasser */
-  | { type: "pick"; who: Fighter; at: number }
+  /** `at` : laquelle des armes à ramasser ; `hand` : elle passe dans sa main */
+  | { type: "pick"; who: Fighter; at: number; hand: boolean }
+  /** L'arme d'un vaincu tombe à cette place */
+  | { type: "drop"; at: number }
   | { type: "over" };
 
 type Emit = (event: WorldEvent) => void;
@@ -139,11 +141,13 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   const nav = new Nav(room.blocks);
   return {
     ...{ room, me, rng, fighters, mirror, downs: 0 },
-    pickups: room.pickups.map((spot, i) => ({
-      ...spot,
-      gives: others[i % others.length] ?? spot.gives,
-      wait: 0,
-    })),
+    pickups: [
+      ...room.pickups.map((spot, i) => ({
+        ...{ ...spot, wait: 0, loot: false, left: 0 },
+        gives: others[i % others.length] ?? spot.gives,
+      })),
+      ...createLoot(),
+    ],
     arrows: createArrows(),
     targets: versus ? [] : room.targets.map(createTarget),
     match: versus ? { goal: RULES.goal, left: RULES.time, over: false } : null,
@@ -163,7 +167,7 @@ export function restart(world: World): void {
       resetBrain(fighter.brain);
     }
   });
-  world.pickups.forEach((pickup) => (pickup.wait = 0));
+  world.pickups.forEach((p) => (p.wait = p.loot ? Infinity : 0));
   world.arrows.forEach((arrow) => (arrow.live = false));
   if (match) {
     match.left = RULES.time;
@@ -220,13 +224,12 @@ export function stepWorld(
 
 function collect(world: World, dt: number, emit: Emit): void {
   world.pickups.forEach((pickup, at) => {
-    pickup.wait = Math.max(0, pickup.wait - dt);
+    stepPickup(pickup, dt);
     const who = world.mirror
       ? undefined
       : world.fighters.find((fighter) => reaches(fighter, pickup));
     if (who) {
-      take(who, pickup);
-      emit({ type: "pick", who, at });
+      emit({ type: "pick", who, at, hand: take(who, pickup) });
     }
   });
 }
@@ -265,6 +268,15 @@ function act(
   }
   const { weapon } = fighter;
   const { charge, windup } = weapon.def;
+  // (l'entraînement ne s'arrête pas faute de balles)
+  if (!world.match) {
+    weapon.spare = weapon.def.spare;
+  }
+  if (dry(weapon) && weapon.wait === 0) {
+    give(fighter, nextWeapon(fighter)?.def ?? LAST);
+    emit({ type: "swap", who: fighter });
+    return;
+  }
   if (tumbling(body.stance)) {
     lower(weapon);
   }
@@ -339,6 +351,10 @@ export function hurt(
   const health = who.health - damage * by.strength * ZONES[zone].damage;
   const dead = wound(who, by, zone, side, health);
   emit({ type: "hurt", who, by, zone, side, dead });
+  const at = dead ? drop(who, world.pickups, world.room.blocks) : -1;
+  if (at >= 0) {
+    emit({ type: "drop", at });
+  }
 }
 
 /** Ce que fait un coup, la santé restante étant connue ; vrai s'il est fatal */

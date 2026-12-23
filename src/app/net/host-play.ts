@@ -20,7 +20,7 @@ import {
   restart,
   stepWorld,
 } from "../sim/world";
-import type { WeaponDef } from "../sim/weapon";
+import { WeaponDef, refill, spend } from "../sim/weapon";
 import type { Link, LinkInfo } from "./link";
 import { EVERY, Emit, Play, PlayState } from "./play";
 import { Timeline } from "./timeline";
@@ -177,6 +177,8 @@ export class HostPlay implements Play {
     }
     for (const claim of claims.splice(0)) {
       if (claim[0] === "reload") {
+        // (son chargeur, compté ici pour savoir ce qu'il peut ramasser)
+        refill(fighter.weapon);
         emit({ type: "reload", by: fighter });
       } else if (claim[0] === "strike") {
         this.strike(guest, claim, emit);
@@ -187,6 +189,7 @@ export class HostPlay implements Play {
         const { interval } = fighter.weapon.def;
         claimShot(this.world, fighter, claim[1], claim[3], emit);
         busy(guest, interval);
+        spend(fighter.weapon);
       }
     }
   }
@@ -204,6 +207,7 @@ export class HostPlay implements Play {
     const dart = launch(this.world, fighter, value, emit);
     if (dart) {
       busy(guest, interval + reload);
+      spend(fighter.weapon);
       quiver.set(dart.id, dart);
       const [oldest] = quiver.keys();
       if (quiver.size > QUIVER && oldest !== undefined) {

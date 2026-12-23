@@ -1,10 +1,10 @@
 import { WEAPONS } from "./armory";
-import { equip } from "./arsenal";
+import { LAST, equip, give } from "./arsenal";
 import { explode } from "./blast";
 import { Arrow, Dart, damageOf, loose } from "./arrows";
 import type { Fighter } from "./fighter";
 import { revive } from "./fighter";
-import { take } from "./pickups";
+import { lay, take } from "./pickups";
 import type { Mode } from "./stance";
 import { damageAt, heft } from "./weapon";
 import { ShotHit, World, WorldEvent, hurt, wound } from "./world";
@@ -46,8 +46,14 @@ export const isPose = (value: unknown): value is Pose =>
   value.every((v) => typeof v === "number" && Math.abs(v) < 1e4);
 
 /** Prend en main l'arme annoncée par un autre appareil, s'il la porte bien */
-export const hold = (fighter: Fighter, at: unknown): boolean =>
-  isNumber(at) && equip(fighter, WEAPONS[at]);
+export function hold(fighter: Fighter, at: unknown): boolean {
+  const def = isNumber(at) ? WEAPONS[at] : undefined;
+  // (à court de munitions, chacun sort la sienne)
+  if (def === LAST) {
+    give(fighter, def);
+  }
+  return equip(fighter, def);
+}
 
 /** Au-delà, c'est une réapparition : on ne glisse pas jusque-là (m) */
 const JUMP = 1.5;
@@ -292,6 +298,11 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     }
     case "pick":
       return ["pick", event.who.id, event.at];
+    case "drop": {
+      const { gives, x, y, z } = world.pickups[event.at]!;
+      const what = WEAPONS.indexOf(gives);
+      return ["drop", event.at, what, ...[x, y, z].map(round)];
+    }
     case "over":
       return ["over"];
   }
@@ -304,6 +315,16 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
   if (type === "over" && world.match) {
     world.match.over = true;
     return { type };
+  }
+  if (type === "drop") {
+    const slot = isNumber(a) ? world.pickups[a] : undefined;
+    const def = isNumber(b) ? WEAPONS[b] : undefined;
+    const good = slot?.loot && def && isNumber(c) && isNumber(d) && isNumber(e);
+    if (!good) {
+      return null;
+    }
+    lay(slot, def, c, d, e);
+    return { type, at: a as number };
   }
   if (!who) {
     return null;
@@ -346,8 +367,7 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
       if (!pickup || !isNumber(b)) {
         return null;
       }
-      take(who, pickup);
-      return { type, who, at: b };
+      return { type, who, at: b, hand: take(who, pickup) };
     }
     default:
       return null;
@@ -357,5 +377,6 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
 /** Qui est concerné : ces nouvelles-là n'attendent pas */
 export const concerns = (wire: WireEvent, id: number): boolean =>
   wire[0] === "loose" ||
+  wire[0] === "drop" ||
   (wire[0] === "hurt" && (wire[1] === id || wire[2] === id)) ||
   ((wire[0] === "respawn" || wire[0] === "pick") && wire[1] === id);

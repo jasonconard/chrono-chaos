@@ -89,7 +89,7 @@ const KEYS = {
               names[hud().weapon] +
               (hud().drawTime > 0 || hud().melee
                 ? ''
-                : ', ' + hud().ammo + ' balles')
+                : ', ' + hud().ammo + ' balles, réserve ' + hud().spare)
             "
           >
             <span class="name">{{ names[hud().weapon] }}</span>
@@ -102,6 +102,11 @@ const KEYS = {
               @for (loaded of rounds(); track $index) {
                 <i [class.spent]="!loaded"></i>
               }
+            }
+            @if (!hud().melee) {
+              <span class="spare" [class.none]="hud().spare === 0">
+                {{ hud().spare }}
+              </span>
             }
           </p>
           @if (hud().other; as id) {

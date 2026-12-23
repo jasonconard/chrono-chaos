@@ -18,7 +18,7 @@ import { IconComponent } from "../shared/icon.component";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
 
 interface Choice {
-  readonly key: "gyro" | "haptics" | "level" | "fps";
+  readonly key: "gyro" | "haptics" | "level" | "gore" | "fps";
   readonly label: string;
   readonly options: readonly (readonly [
     value: string | boolean,
@@ -157,6 +157,7 @@ export class SettingsPanelComponent {
           ...([["hard", "Difficile"]] as const),
         ],
       },
+      { key: "gore", label: "Mode gore", options: YES_NO },
       { key: "fps", label: "Afficher les FPS", options: YES_NO },
     ];
     return list.filter((choice) => choice !== false);

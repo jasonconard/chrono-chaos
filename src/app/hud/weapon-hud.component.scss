@@ -192,6 +192,21 @@ small {
   }
 }
 
+.spare {
+  min-width: 1.5em;
+  margin-left: 4px;
+  padding-left: 7px;
+  border-left: 2px solid #fff1d64d;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: right;
+
+  &.none {
+    color: #ff8a70;
+  }
+}
+
 i {
   width: 8px;
   height: 21px;
