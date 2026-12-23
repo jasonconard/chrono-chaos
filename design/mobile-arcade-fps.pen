@@ -6615,7 +6615,7 @@
                       "fontSize": 25,
                       "fontWeight": "700",
                       "lineHeight": 1.2,
-                      "content": "Quatre boutons ronds presque identiques"
+                      "content": "Saut et Baissé gênent la visée, sans retour à l'appui"
                     },
                     {
                       "type": "text",
@@ -6627,7 +6627,7 @@
                       "fontSize": 20,
                       "fontWeight": "600",
                       "lineHeight": 1.35,
-                      "content": "On doit lire pour choisir. Proposition : une icône par bouton, et « Recharger » absent avec une arme blanche.",
+                      "content": "Ils sont là où le pouce droit vise. Proposition : tous les boutons au bord droit, une icône chacun, dorés avec un halo à l'appui.",
                       "textGrowth": "fixed-width"
                     }
                   ]
@@ -7139,200 +7139,6 @@
             },
             {
               "type": "frame",
-              "id": "rGf4k",
-              "x": 783,
-              "y": 292,
-              "name": "Tir",
-              "width": 96,
-              "height": 96,
-              "stroke": "#fff1d6a6",
-              "strokeWidth": 3,
-              "strokeAlignment": "inner",
-              "fill": "#c8281ccc",
-              "cornerRadius": 48,
-              "layout": "vertical",
-              "justifyContent": "center",
-              "alignItems": "center",
-              "children": [
-                {
-                  "type": "icon",
-                  "id": "woPL8",
-                  "name": "Icone my_location",
-                  "width": 40.32,
-                  "height": 40.32,
-                  "library": "Material Symbols Rounded",
-                  "icon": "my_location",
-                  "weight": 600,
-                  "fill": "$cream"
-                }
-              ]
-            },
-            {
-              "type": "frame",
-              "id": "X6kLh",
-              "x": 688,
-              "y": 328,
-              "name": "Saut",
-              "width": 72,
-              "height": 72,
-              "stroke": "#fff1d6a6",
-              "strokeWidth": 3,
-              "strokeAlignment": "inner",
-              "fill": "#2a1016b3",
-              "cornerRadius": 36,
-              "layout": "vertical",
-              "justifyContent": "center",
-              "alignItems": "center",
-              "children": [
-                {
-                  "type": "icon",
-                  "id": "oktI6",
-                  "name": "Icone arrow_upward",
-                  "width": 30.24,
-                  "height": 30.24,
-                  "library": "Material Symbols Rounded",
-                  "icon": "arrow_upward",
-                  "weight": 600,
-                  "fill": "$cream"
-                },
-                {
-                  "type": "text",
-                  "id": "Fl2rQ",
-                  "name": "Libelle",
-                  "fill": "$cream",
-                  "fontFamily": "$font",
-                  "fontSize": 14,
-                  "fontWeight": "700",
-                  "lineHeight": 1,
-                  "content": "Saut"
-                }
-              ]
-            },
-            {
-              "type": "frame",
-              "id": "e9Bg9f",
-              "x": 691,
-              "y": 246,
-              "name": "Baisse",
-              "width": 72,
-              "height": 72,
-              "stroke": "#fff1d6a6",
-              "strokeWidth": 3,
-              "strokeAlignment": "inner",
-              "fill": "#2a1016b3",
-              "cornerRadius": 36,
-              "layout": "vertical",
-              "justifyContent": "center",
-              "alignItems": "center",
-              "children": [
-                {
-                  "type": "icon",
-                  "id": "zO1Fh",
-                  "name": "Icone arrow_downward",
-                  "width": 30.24,
-                  "height": 30.24,
-                  "library": "Material Symbols Rounded",
-                  "icon": "arrow_downward",
-                  "weight": 600,
-                  "fill": "$cream"
-                },
-                {
-                  "type": "text",
-                  "id": "EMxnI",
-                  "name": "Libelle",
-                  "fill": "$cream",
-                  "fontFamily": "$font",
-                  "fontSize": 14,
-                  "fontWeight": "700",
-                  "lineHeight": 1,
-                  "content": "Baissé"
-                }
-              ]
-            },
-            {
-              "type": "frame",
-              "id": "BRBM3",
-              "x": 790,
-              "y": 201,
-              "name": "Recharger",
-              "width": 78,
-              "height": 78,
-              "stroke": "#fff1d6a6",
-              "strokeWidth": 3,
-              "strokeAlignment": "inner",
-              "fill": "#2a1016b3",
-              "cornerRadius": 39,
-              "layout": "vertical",
-              "justifyContent": "center",
-              "alignItems": "center",
-              "children": [
-                {
-                  "type": "icon",
-                  "id": "U1z6f",
-                  "name": "Icone refresh",
-                  "width": 30.24,
-                  "height": 30.24,
-                  "library": "Material Symbols Rounded",
-                  "icon": "refresh",
-                  "weight": 600,
-                  "fill": "$cream"
-                },
-                {
-                  "type": "text",
-                  "id": "ViffY",
-                  "name": "Libelle",
-                  "fill": "$cream",
-                  "fontFamily": "$font",
-                  "fontSize": 13,
-                  "fontWeight": "700",
-                  "lineHeight": 1,
-                  "content": "Recharger"
-                }
-              ]
-            },
-            {
-              "type": "frame",
-              "id": "FSS0r",
-              "x": 711,
-              "y": 166,
-              "name": "Autre arme",
-              "width": 68,
-              "height": 68,
-              "stroke": "$gold",
-              "strokeWidth": 3,
-              "strokeAlignment": "inner",
-              "fill": "#2a1016b3",
-              "cornerRadius": 34,
-              "layout": "vertical",
-              "justifyContent": "center",
-              "alignItems": "center",
-              "children": [
-                {
-                  "type": "icon",
-                  "id": "a8tClW",
-                  "name": "Icone swap_horiz",
-                  "width": 28.56,
-                  "height": 28.56,
-                  "library": "Material Symbols Rounded",
-                  "icon": "swap_horiz",
-                  "weight": 600,
-                  "fill": "$cream"
-                },
-                {
-                  "type": "text",
-                  "id": "i1p3B",
-                  "name": "Libelle",
-                  "fill": "$cream",
-                  "fontFamily": "$font",
-                  "fontSize": 14,
-                  "fontWeight": "700",
-                  "lineHeight": 1,
-                  "content": "Arc"
-                }
-              ]
-            },
-            {
-              "type": "frame",
               "id": "gDBO2",
               "x": 851,
               "y": 16,
@@ -7425,6 +7231,200 @@
                   "width": 58,
                   "height": 58,
                   "fill": "#fff1d6cc"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "h6EhZ",
+              "x": 747,
+              "y": 227,
+              "name": "Tir",
+              "width": 96,
+              "height": 96,
+              "stroke": "#fff1d6a6",
+              "strokeWidth": 3,
+              "strokeAlignment": "inner",
+              "fill": "#c8281ccc",
+              "cornerRadius": 48,
+              "layout": "vertical",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "FK9oK",
+                  "name": "Icone my_location",
+                  "width": 40.32,
+                  "height": 40.32,
+                  "library": "Material Symbols Rounded",
+                  "icon": "my_location",
+                  "weight": 600,
+                  "fill": "$cream"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "y5vuNS",
+              "x": 827,
+              "y": 160,
+              "name": "Saut",
+              "width": 72,
+              "height": 72,
+              "stroke": "#fff1d6a6",
+              "strokeWidth": 3,
+              "strokeAlignment": "inner",
+              "fill": "#2a1016b3",
+              "cornerRadius": 36,
+              "layout": "vertical",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "AB0n8",
+                  "name": "Icone arrow_upward",
+                  "width": 30.24,
+                  "height": 30.24,
+                  "library": "Material Symbols Rounded",
+                  "icon": "arrow_upward",
+                  "weight": 600,
+                  "fill": "$cream"
+                },
+                {
+                  "type": "text",
+                  "id": "vCEuO",
+                  "name": "Libelle",
+                  "fill": "$cream",
+                  "fontFamily": "$font",
+                  "fontSize": 14,
+                  "fontWeight": "700",
+                  "lineHeight": 1,
+                  "content": "Saut"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Zh7eO",
+              "x": 827,
+              "y": 324,
+              "name": "Baisse",
+              "width": 72,
+              "height": 72,
+              "stroke": "#fff1d6a6",
+              "strokeWidth": 3,
+              "strokeAlignment": "inner",
+              "fill": "#2a1016b3",
+              "cornerRadius": 36,
+              "layout": "vertical",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "Mxy0L",
+                  "name": "Icone arrow_downward",
+                  "width": 30.24,
+                  "height": 30.24,
+                  "library": "Material Symbols Rounded",
+                  "icon": "arrow_downward",
+                  "weight": 600,
+                  "fill": "$cream"
+                },
+                {
+                  "type": "text",
+                  "id": "IylUl",
+                  "name": "Libelle",
+                  "fill": "$cream",
+                  "fontFamily": "$font",
+                  "fontSize": 14,
+                  "fontWeight": "700",
+                  "lineHeight": 1,
+                  "content": "Baissé"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "DqQnd",
+              "x": 833,
+              "y": 88,
+              "name": "Recharger",
+              "width": 60,
+              "height": 60,
+              "stroke": "#fff1d6a6",
+              "strokeWidth": 3,
+              "strokeAlignment": "inner",
+              "fill": "#2a1016b3",
+              "cornerRadius": 30,
+              "layout": "vertical",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "IVzWB",
+                  "name": "Icone refresh",
+                  "width": 25.2,
+                  "height": 25.2,
+                  "library": "Material Symbols Rounded",
+                  "icon": "refresh",
+                  "weight": 600,
+                  "fill": "$cream"
+                },
+                {
+                  "type": "text",
+                  "id": "hrtPH",
+                  "name": "Libelle",
+                  "fill": "$cream",
+                  "fontFamily": "$font",
+                  "fontSize": 12,
+                  "fontWeight": "700",
+                  "lineHeight": 1,
+                  "content": "Charger"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "C0svUN",
+              "x": 758,
+              "y": 120,
+              "name": "Autre arme",
+              "width": 60,
+              "height": 60,
+              "stroke": "$gold",
+              "strokeWidth": 3,
+              "strokeAlignment": "inner",
+              "fill": "#2a1016b3",
+              "cornerRadius": 30,
+              "layout": "vertical",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "jTn6M",
+                  "name": "Icone swap_horiz",
+                  "width": 25.2,
+                  "height": 25.2,
+                  "library": "Material Symbols Rounded",
+                  "icon": "swap_horiz",
+                  "weight": 600,
+                  "fill": "$cream"
+                },
+                {
+                  "type": "text",
+                  "id": "c2g1R",
+                  "name": "Libelle",
+                  "fill": "$cream",
+                  "fontFamily": "$font",
+                  "fontSize": 12,
+                  "fontWeight": "700",
+                  "lineHeight": 1,
+                  "content": "Arc"
                 }
               ]
             }
@@ -7881,6 +7881,418 @@
                   "fontSize": 22.5,
                   "fontWeight": "700",
                   "content": "Se couvrir"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "hCNCG",
+          "x": 0,
+          "y": 5880,
+          "name": "HUD proposé, pouces et appuis",
+          "width": 915,
+          "height": 412,
+          "fill": [
+            {
+              "type": "image",
+              "enabled": true,
+              "url": "images/jeu-telephone.jpg",
+              "mode": "cover"
+            },
+            "#2a101699"
+          ],
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "b9lpx",
+              "x": 462,
+              "y": 76,
+              "name": "Zone de visee",
+              "width": 284,
+              "height": 320,
+              "stroke": "$gold",
+              "strokeWidth": 2,
+              "strokeAlignment": "inner",
+              "fill": "#ffce7a33",
+              "cornerRadius": 16,
+              "layout": "vertical",
+              "gap": 4,
+              "padding": 20,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "eN6jA",
+                  "name": "Icone swipe",
+                  "width": 44,
+                  "height": 44,
+                  "library": "Material Symbols Rounded",
+                  "icon": "swipe",
+                  "weight": 600,
+                  "fill": "$gold"
+                },
+                {
+                  "type": "text",
+                  "id": "TDS48",
+                  "name": "Titre visee",
+                  "fill": "$cream",
+                  "fontFamily": "$font",
+                  "fontSize": 24,
+                  "fontWeight": "700",
+                  "content": "Pouce droit : viser"
+                },
+                {
+                  "type": "text",
+                  "id": "hXCeK",
+                  "name": "Detail visee",
+                  "fill": "$cream",
+                  "fontFamily": "$font",
+                  "fontSize": 17,
+                  "fontWeight": "600",
+                  "content": "Aucun bouton dans cette zone"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "GeqOR",
+              "x": 16,
+              "y": 256,
+              "name": "Zone de deplacement",
+              "width": 430,
+              "height": 140,
+              "stroke": "#fff1d6a6",
+              "strokeWidth": 2,
+              "strokeAlignment": "inner",
+              "fill": "#fff1d61f",
+              "cornerRadius": 16,
+              "padding": [
+                0,
+                24,
+                0,
+                164
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "K7QQ3",
+                  "name": "Titre deplacement",
+                  "fill": "$cream",
+                  "fontFamily": "$font",
+                  "fontSize": 24,
+                  "fontWeight": "700",
+                  "content": "Pouce gauche : bouger"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "lccg2",
+              "x": 36,
+              "y": 270,
+              "name": "Joystick",
+              "width": 112,
+              "height": 112,
+              "stroke": "#fff1d6a6",
+              "strokeWidth": 3,
+              "strokeAlignment": "inner",
+              "fill": "#2a101640",
+              "cornerRadius": 56,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "ZSG0A",
+                  "name": "Pouce",
+                  "width": 58,
+                  "height": 58,
+                  "fill": "#fff1d6cc"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "VuIaY",
+              "x": 70,
+              "y": 158,
+              "name": "Couvert",
+              "width": 76,
+              "height": 76,
+              "stroke": "$gold",
+              "strokeWidth": 3,
+              "strokeAlignment": "inner",
+              "fill": "#2a1016b3",
+              "cornerRadius": 38,
+              "layout": "vertical",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "pQkyb",
+                  "name": "Icone shield",
+                  "width": 31.919999999999998,
+                  "height": 31.919999999999998,
+                  "library": "Material Symbols Rounded",
+                  "icon": "shield",
+                  "weight": 600,
+                  "fill": "$cream"
+                },
+                {
+                  "type": "text",
+                  "id": "axLat",
+                  "name": "Libelle",
+                  "fill": "$cream",
+                  "fontFamily": "$font",
+                  "fontSize": 14,
+                  "fontWeight": "700",
+                  "lineHeight": 1,
+                  "content": "Couvert"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "SIx08",
+              "x": 747,
+              "y": 227,
+              "name": "Tir",
+              "width": 96,
+              "height": 96,
+              "stroke": "#fff1d6a6",
+              "strokeWidth": 3,
+              "strokeAlignment": "inner",
+              "fill": "#c8281ccc",
+              "cornerRadius": 48,
+              "layout": "vertical",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "DzKSj",
+                  "name": "Icone my_location",
+                  "width": 40.32,
+                  "height": 40.32,
+                  "library": "Material Symbols Rounded",
+                  "icon": "my_location",
+                  "weight": 600,
+                  "fill": "$cream"
+                }
+              ]
+            },
+            {
+              "type": "ellipse",
+              "id": "udSLf",
+              "x": 813,
+              "y": 146,
+              "name": "Halo appui",
+              "width": 100,
+              "height": 100,
+              "stroke": "$gold",
+              "strokeWidth": 4,
+              "strokeAlignment": "inner",
+              "fill": "#ffce7a40"
+            },
+            {
+              "type": "frame",
+              "id": "x5x3fL",
+              "x": 827,
+              "y": 160,
+              "name": "Saut",
+              "width": 72,
+              "height": 72,
+              "stroke": "$gold",
+              "strokeWidth": 3,
+              "strokeAlignment": "inner",
+              "fill": "$gold",
+              "cornerRadius": 36,
+              "layout": "vertical",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "A0oZpH",
+                  "name": "Icone arrow_upward",
+                  "width": 30.24,
+                  "height": 30.24,
+                  "library": "Material Symbols Rounded",
+                  "icon": "arrow_upward",
+                  "weight": 600,
+                  "fill": "$ink"
+                },
+                {
+                  "type": "text",
+                  "id": "glEl6",
+                  "name": "Libelle",
+                  "fill": "$ink",
+                  "fontFamily": "$font",
+                  "fontSize": 14,
+                  "fontWeight": "700",
+                  "lineHeight": 1,
+                  "content": "Saut"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "bEIP8",
+              "x": 827,
+              "y": 324,
+              "name": "Baisse",
+              "width": 72,
+              "height": 72,
+              "stroke": "$gold",
+              "strokeWidth": 3,
+              "strokeAlignment": "inner",
+              "fill": "$gold",
+              "cornerRadius": 36,
+              "layout": "vertical",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "AlCGD",
+                  "name": "Icone arrow_downward",
+                  "width": 30.24,
+                  "height": 30.24,
+                  "library": "Material Symbols Rounded",
+                  "icon": "arrow_downward",
+                  "weight": 600,
+                  "fill": "$ink"
+                },
+                {
+                  "type": "text",
+                  "id": "CUdTC",
+                  "name": "Libelle",
+                  "fill": "$ink",
+                  "fontFamily": "$font",
+                  "fontSize": 14,
+                  "fontWeight": "700",
+                  "lineHeight": 1,
+                  "content": "Debout"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Ie3RS",
+              "x": 833,
+              "y": 88,
+              "name": "Recharger",
+              "width": 60,
+              "height": 60,
+              "stroke": "#fff1d6a6",
+              "strokeWidth": 3,
+              "strokeAlignment": "inner",
+              "fill": "#2a1016b3",
+              "cornerRadius": 30,
+              "layout": "vertical",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "L1DKZI",
+                  "name": "Icone refresh",
+                  "width": 25.2,
+                  "height": 25.2,
+                  "library": "Material Symbols Rounded",
+                  "icon": "refresh",
+                  "weight": 600,
+                  "fill": "$cream"
+                },
+                {
+                  "type": "text",
+                  "id": "umjZV",
+                  "name": "Libelle",
+                  "fill": "$cream",
+                  "fontFamily": "$font",
+                  "fontSize": 12,
+                  "fontWeight": "700",
+                  "lineHeight": 1,
+                  "content": "Charger"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "DU5He",
+              "x": 758,
+              "y": 120,
+              "name": "Autre arme",
+              "width": 60,
+              "height": 60,
+              "stroke": "$gold",
+              "strokeWidth": 3,
+              "strokeAlignment": "inner",
+              "fill": "#2a1016b3",
+              "cornerRadius": 30,
+              "layout": "vertical",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "tkfDE",
+                  "name": "Icone swap_horiz",
+                  "width": 25.2,
+                  "height": 25.2,
+                  "library": "Material Symbols Rounded",
+                  "icon": "swap_horiz",
+                  "weight": 600,
+                  "fill": "$cream"
+                },
+                {
+                  "type": "text",
+                  "id": "Fu86c",
+                  "name": "Libelle",
+                  "fill": "$cream",
+                  "fontFamily": "$font",
+                  "fontSize": 12,
+                  "fontWeight": "700",
+                  "lineHeight": 1,
+                  "content": "Arc"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "NYc1u",
+              "x": 16,
+              "y": 16,
+              "name": "Legende",
+              "layout": "vertical",
+              "gap": 2,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "ttef3",
+                  "name": "Legende appui",
+                  "fill": "$gold",
+                  "fontFamily": "$font",
+                  "fontSize": 19,
+                  "fontWeight": "700",
+                  "content": "Appuyé : doré, avec un halo plus large que le pouce"
+                },
+                {
+                  "type": "text",
+                  "id": "c0CRZ9",
+                  "name": "Legende actif",
+                  "fill": "$gold",
+                  "fontFamily": "$font",
+                  "fontSize": 19,
+                  "fontWeight": "700",
+                  "content": "Accroupi : le bouton reste doré et devient « Debout »"
                 }
               ]
             }
