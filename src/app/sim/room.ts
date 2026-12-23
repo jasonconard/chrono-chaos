@@ -1,4 +1,5 @@
 import type { TargetSpot } from "./targets";
+import { BOW, PAIR, WeaponDef } from "./weapon";
 
 /** Un bloc plein, aligné sur les axes. Mètres, y vers le haut. */
 export interface Block {
@@ -23,8 +24,13 @@ export interface Room {
   /** Où réapparaître pendant une partie. Le premier est celui du joueur. */
   readonly spawns: readonly Spot[];
   readonly targets: readonly TargetSpot[];
-  /** Où se ramasse le deuxième revolver */
-  readonly pickups: readonly { x: number; y: number; z: number }[];
+  /** Où se ramassent les armes : la deuxième d'une paire, ou un arc */
+  readonly pickups: readonly {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly gives: WeaponDef;
+  }[];
 }
 
 const box = (
@@ -58,8 +64,10 @@ export const ROOM: Room = {
   ],
   pickups: [
     // Au milieu, à découvert, et en haut des caisses pour qui sait sauter
-    { x: 0, y: 0, z: -2 },
-    { x: -8.8, y: 2, z: 3 },
+    { x: 0, y: 0, z: -2, gives: PAIR },
+    { x: -8.8, y: 2, z: 3, gives: PAIR },
+    // En haut de la rampe : de là, l'arc voit toute la salle
+    { x: 9.5, y: 1.8, z: -5.5, gives: BOW },
   ],
   targets: [
     // Au fond, sur un rail

@@ -100,7 +100,30 @@ i {
   background: linear-gradient(#c06a40 0 36%, var(--gold) 36%);
 }
 
-.spent {
+// Une flèche couchée : pointe, hampe et plumes
+.arrow i {
+  width: 74px;
+  height: 13px;
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--red) 0 24%, #c9955a 24%);
+  clip-path: polygon(
+    0 0,
+    20% 0,
+    26% 38%,
+    84% 38%,
+    84% 0,
+    100% 50%,
+    84% 100%,
+    84% 62%,
+    26% 62%,
+    20% 100%,
+    0 100%,
+    6% 50%
+  );
+}
+
+.spent,
+.arrow .spent {
   background: #fff1d64d;
 }
 

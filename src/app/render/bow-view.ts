@@ -1,0 +1,107 @@
+import {
+  AnimationAction,
+  AnimationClip,
+  AnimationMixer,
+  Group,
+  LoopOnce,
+  Mesh,
+  Object3D,
+  Vector3,
+} from "three/webgpu";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import type { Weapon } from "../sim/weapon";
+import { disposeTree } from "./dispose";
+import { Carrier, WeaponMotion } from "./weapon-motion";
+import { SHRINK, WeaponClip } from "./weapon-view";
+
+/** Place de la poignée devant l'œil (m), comme dans design/viewmodels/bow.py */
+const HOLD = { x: 0.065, y: -0.165, z: -0.52 } as const;
+/** Passage d'un geste à la corde qu'on tend (s) */
+const BLEND = 0.09;
+
+/** L'arc et les deux mains, accrochés à la caméra. La corde suit la charge. */
+export class BowView {
+  readonly root = new Group();
+  private readonly motion = new WeaponMotion();
+  private readonly mixer: AnimationMixer;
+  private readonly actions = new Map<string, AnimationAction>();
+  private readonly tip: Object3D;
+  /** Le geste en cours ; nul quand la corde suit la charge */
+  private gesture: AnimationAction | null = null;
+  private drawn = 0;
+
+  private constructor(
+    private readonly model: Group,
+    clips: readonly AnimationClip[],
+  ) {
+    model.rotation.y = Math.PI;
+    model.traverse((object) => {
+      if (object instanceof Mesh) {
+        object.receiveShadow = true;
+        object.frustumCulled = false;
+      }
+    });
+    this.tip = model.getObjectByName("muzzle") ?? model;
+    this.root.scale.setScalar(SHRINK);
+    this.root.add(model);
+    this.mixer = new AnimationMixer(model);
+    for (const clip of clips) {
+      const action = this.mixer.clipAction(clip);
+      if (action) {
+        action.setLoop(LoopOnce, 1).clampWhenFinished = true;
+        this.actions.set(clip.name, action);
+      }
+    }
+    this.play("Draw");
+  }
+
+  static async load(url: string): Promise<BowView> {
+    const { scene, animations } = await new GLTFLoader().loadAsync(url);
+    return new BowView(scene, animations);
+  }
+
+  play(name: WeaponClip): void {
+    this.mixer.stopAllAction();
+    this.gesture = this.actions.get(name)?.reset() ?? null;
+    this.gesture?.play();
+  }
+
+  fire(): void {
+    this.play("Fire");
+    this.drawn = 0;
+  }
+
+  show(on: boolean): void {
+    this.model.visible = on;
+  }
+
+  update(dt: number, by: Carrier, weapon: Weapon): void {
+    const { motion, root, gesture } = this;
+    const pull = this.actions.get("Pull");
+    this.drawn += (weapon.drawn - this.drawn) * (1 - Math.exp(-30 * dt));
+    if (pull && gesture && !gesture.isRunning()) {
+      pull.reset().play().crossFadeFrom(gesture, BLEND, false);
+      pull.paused = true;
+      this.gesture = null;
+    }
+    if (pull && !this.gesture) {
+      pull.time = this.drawn * pull.getClip().duration;
+    }
+    this.mixer.update(dt);
+    motion.update(dt, by);
+    root.position
+      .set(HOLD.x + motion.x, HOLD.y + motion.y, HOLD.z + motion.z)
+      .multiplyScalar(SHRINK);
+    root.rotation.x = motion.pitch;
+  }
+
+  /** Pointe de la flèche, dans le monde */
+  tipAt(out: Vector3): Vector3 {
+    return this.tip.getWorldPosition(out);
+  }
+
+  dispose(): void {
+    this.mixer.stopAllAction();
+    disposeTree(this.root);
+  }
+}

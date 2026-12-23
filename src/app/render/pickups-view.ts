@@ -10,23 +10,24 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Pickup } from "../sim/pickups";
 import { disposeTree } from "./dispose";
 
-/** Agrandi, pour se voir de loin */
-const SCALE = 1.7;
+/** Par arme : le modèle, et sa taille pour se voir de loin */
+const LOOKS = {
+  revolver: { url: "assets/props/pistol.glb", scale: 1.7 },
+  pair: { url: "assets/props/pistol.glb", scale: 1.7 },
+  bow: { url: "assets/props/bow.glb", scale: 1 },
+} as const;
 const HEIGHT = 0.75;
 
-/** Les revolvers à ramasser : ils tournent au-dessus d'un anneau doré */
+/** Les armes à ramasser : elles tournent au-dessus d'un anneau doré */
 export class PickupsView {
   readonly root = new Group();
   private readonly guns: Object3D[];
   private time = 0;
 
   private constructor(
-    model: Object3D,
+    models: readonly Object3D[],
     private readonly pickups: readonly Pickup[],
   ) {
-    model.traverse((object) => {
-      object.castShadow = object instanceof Mesh;
-    });
     const ring = new Mesh(
       new RingGeometry(0.34, 0.44, 24).rotateX(-Math.PI / 2),
       new MeshBasicMaterial({
@@ -37,11 +38,14 @@ export class PickupsView {
         opacity: 0.7,
       }),
     );
-    this.guns = pickups.map(({ x, y, z }) => {
+    this.guns = pickups.map(({ x, y, z, gives }, i) => {
       const place = new Group();
-      const gun = model.clone();
+      const gun = models[i]!;
+      gun.traverse((object) => {
+        object.castShadow = object instanceof Mesh;
+      });
       const mark = ring.clone();
-      gun.scale.setScalar(SCALE);
+      gun.scale.setScalar(LOOKS[gives.id].scale);
       mark.position.y = 0.02;
       place.position.set(x, y, z);
       place.add(gun, mark);
@@ -50,12 +54,16 @@ export class PickupsView {
     });
   }
 
-  static async load(
-    url: string,
-    pickups: readonly Pickup[],
-  ): Promise<PickupsView> {
-    const { scene } = await new GLTFLoader().loadAsync(url);
-    return new PickupsView(scene, pickups);
+  static async load(pickups: readonly Pickup[]): Promise<PickupsView> {
+    const urls = pickups.map(({ gives }) => LOOKS[gives.id].url);
+    const kinds = [...new Set(urls)];
+    const models = await Promise.all(
+      kinds.map((url) => new GLTFLoader().loadAsync(url)),
+    );
+    return new PickupsView(
+      urls.map((url) => models[kinds.indexOf(url)]!.scene.clone()),
+      pickups,
+    );
   }
 
   update(dt: number): void {

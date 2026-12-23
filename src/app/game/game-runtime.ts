@@ -11,6 +11,7 @@ import { CharacterView } from "../render/character-view";
 import { disposeTree } from "../render/dispose";
 import { pixelRatio } from "../render/pixel-ratio";
 import { CreatedRenderer, createRenderer } from "../render/renderer-factory";
+import { followZoom } from "../render/fov";
 import { Stage } from "../render/stage";
 import { findCover } from "../sim/cover";
 import { FixedLoop, STEP } from "../sim/fixed-loop";
@@ -70,6 +71,8 @@ export class GameRuntime {
   private lastYaw = ROOM.spawn.yaw;
   private lastPitch = 0;
   private firing = false;
+  /** De combien le champ de vision est resserré (0 : pas du tout) */
+  private zoom = 0;
   private hud: HudState | null = null;
   private shelter = false;
   private shelterAge = 0;
@@ -162,6 +165,7 @@ export class GameRuntime {
     }
     this.paused = true;
     this.firing = false;
+    this.player.lower();
     this.shooting.pause(true);
     this.controls.enable(false);
     if (this.mouse.locked) {
@@ -283,7 +287,8 @@ export class GameRuntime {
     const actions = this.paused
       ? IDLE
       : this.controls.read(Math.min(elapsed, 0.1));
-    this.player.look(actions, this.slowdown());
+    // (l'image grossie, le regard ralentit d'autant)
+    this.player.look(actions, this.slowdown() * (1 - this.zoom));
     this.firing = actions.fire;
     if (actions.pause) {
       this.pause();
@@ -293,6 +298,10 @@ export class GameRuntime {
     const { x, y, z, yaw, pitch, roll } = this.player.view(alpha);
     this.stage.look(x, y, z, yaw, pitch, roll);
     const animated = Math.min(elapsed, 0.1);
+    const { weapon } = this.world.me;
+    const zoom = this.world.match?.over ? 0 : (weapon.def.charge?.zoom ?? 0);
+    this.zoom = followZoom(this.zoom, weapon.drawn * zoom, animated);
+    this.stage.zoom(1 - this.zoom);
     for (const extra of this.crowd) {
       extra.update(animated);
     }
@@ -305,7 +314,10 @@ export class GameRuntime {
     this.carrier.grounded = player.grounded;
     this.lastYaw = yaw;
     this.lastPitch = pitch;
-    this.shooting.update(animated, alpha * STEP, alpha, this.carrier);
+    this.shooting.update(
+      ...([animated, alpha * STEP, alpha, this.carrier] as const),
+      1 - this.zoom,
+    );
     // (dix fois par seconde suffisent pour allumer un bouton)
     this.shelterAge += animated;
     if (this.shelterAge > 0.1) {
@@ -339,12 +351,17 @@ export class GameRuntime {
     for (const other of fighters) {
       rival = other === me ? rival : Math.max(rival, other.kills);
     }
+    const { drawn, def } = me.weapon;
+    const { id, charge } = def;
     const next: HudState = {
       paused: this.paused,
       online: this.net?.state ?? null,
       device: this.controls.device,
       locked: this.mouse.locked,
-      firing: this.firing,
+      firing: this.firing && !charge,
+      weapon: id,
+      draw: drawn === 0 ? "none" : drawn < 1 ? "pull" : "full",
+      drawTime: charge?.time ?? 0,
       alive: me.alive,
       stance: me.body.stance.mode,
       shelter: this.shelter,

@@ -1,8 +1,8 @@
-import { Object3D, Quaternion, Vector3 } from "three/webgpu";
+import { Mesh, Object3D, Quaternion, Vector3 } from "three/webgpu";
 import { FIGHT, Fighter, Gag } from "../sim/fighter";
 import type { Hit } from "../sim/ray";
 import type { Stance } from "../sim/stance";
-import { PAIR } from "../sim/weapon";
+import { BOW, PAIR, WeaponDef } from "../sim/weapon";
 import type { Zone } from "../sim/zones";
 import { CharacterView } from "./character-view";
 import { Stains } from "./stains";
@@ -11,6 +11,7 @@ import { Stains } from "./stains";
 const PACE: Readonly<Record<string, number>> = { RunAim: 3.2, Sneak: 2.8 };
 /** Durée de l'animation de rechargement (s), jouée plus vite ici */
 const RELOAD = 2.45;
+const RELOAD_BOW = 0.5;
 /** Le corps disparaît un peu avant la réapparition (s) */
 const VANISH = FIGHT.respawn - 0.25;
 
@@ -50,12 +51,22 @@ export function legsClip(
   return moving ? "RunAim" : "Aim";
 }
 
-/** Les animations où il vise : avec un seul revolver, il le tient à deux mains */
+/** Les animations où il vise : le haut du corps change selon ce qu'il tient */
 const AIMING = new Set(["Aim", "RunAim", "Crouch", "Low", "Sneak", "Slide"]);
 
+/** Fin du nom de ces animations (design/roster/gags.py) */
+const GRIP = { revolver: "One", pair: "", bow: "Bow" } as const;
+
 /** L'animation du buste */
-export const armsClip = (legs: string, hidden: boolean, pair: boolean) =>
-  hidden ? "Duck" : !pair && AIMING.has(legs) ? `${legs}One` : legs;
+export const armsClip = (
+  legs: string,
+  hidden: boolean,
+  weapon: WeaponDef["id"],
+): string =>
+  hidden ? "Duck" : AIMING.has(legs) ? `${legs}${GRIP[weapon]}` : legs;
+
+/** Le bras qui tire la corde */
+const PULLING = ["upper_armR", "forearmR", "handR"] as const;
 
 /** Un adversaire à l'écran : suit la simulation et choisit ses animations */
 export class FighterView {
@@ -72,12 +83,17 @@ export class FighterView {
   private dead = false;
   private left = false;
   /** Le revolver de la main gauche : seulement avec la paire */
+  private readonly first: Object3D | null;
   private readonly second: Object3D | null;
+  private readonly bow: Object3D | null;
+  /** Sa corde : 1 au repos, 0 tendue à fond */
+  private readonly string: Mesh | null;
+  private drawn = 0;
+  private pull = "";
   private readonly bones: Record<"spine" | "chest" | "head", Object3D>;
-  private readonly rest = {
-    spine: new Quaternion(),
-    chest: new Quaternion(),
-  };
+  private readonly arm: readonly Object3D[];
+  /** La pose laissée par l'animation, avant ce qu'on y ajoute */
+  private readonly rest: ReadonlyMap<Object3D, Quaternion>;
   private readonly turn = new Quaternion();
 
   constructor(
@@ -96,8 +112,27 @@ export class FighterView {
     this.bones = {
       ...{ spine: bone("spine"), chest: bone("chest"), head: bone("head") },
     };
+    this.arm = PULLING.map(bone);
+    this.rest = new Map(
+      [this.bones.spine, this.bones.chest, ...this.arm].map((part) => [
+        part,
+        new Quaternion(),
+      ]),
+    );
     // (GLTFLoader retire le point de « weapon.L »)
-    this.second = body.root.getObjectByName("weaponL")?.children[0] ?? null;
+    const held = (hand: string, bow: boolean) =>
+      body.root
+        .getObjectByName(hand)
+        ?.children.find(({ name }) => name.startsWith("W_bow") === bow) ?? null;
+    this.first = held("weaponR", false);
+    this.second = held("weaponL", false);
+    this.bow = held("weaponL", true);
+    let string: Mesh | null = null;
+    this.bow?.traverse((object) => {
+      const morphs = object instanceof Mesh && object.morphTargetInfluences;
+      string = morphs ? (object as Mesh) : string;
+    });
+    this.string = string;
     this.keepPose();
     this.remember();
   }
@@ -125,7 +160,7 @@ export class FighterView {
   }
 
   fire(): void {
-    this.kick = 1;
+    this.kick = this.fighter.weapon.def === BOW ? 0.5 : 1;
     this.left = this.pair && !this.left;
   }
 
@@ -135,7 +170,7 @@ export class FighterView {
 
   /** `alpha` : fraction du pas en cours ; `winner` : la partie est finie */
   update(dt: number, alpha: number, winner: boolean | null): void {
-    const { fighter, root, before, body, bones, rest } = this;
+    const { fighter, root, before, body, bones } = this;
     const { x, y, z, yaw, pitch, stance } = fighter.body;
     const jump = Math.hypot(x - before.x, z - before.z) > 1.5;
     const k = jump ? 1 : alpha;
@@ -145,8 +180,7 @@ export class FighterView {
       before.z + (z - before.z) * k + stance.leanZ * LEAN,
     );
     // (le mélangeur n'écrit que ce qui change : on lui rend sa pose)
-    bones.spine.quaternion.copy(rest.spine);
-    bones.chest.quaternion.copy(rest.chest);
+    this.rest.forEach((pose, bone) => bone.quaternion.copy(pose));
     const upright = this.choose(dt, winner);
     body.update(dt);
     this.keepPose();
@@ -162,12 +196,39 @@ export class FighterView {
         this.turn.setFromAxisAngle(SIDE, lean),
       );
     }
-    if (this.second) {
-      this.second.visible = this.pair;
-    }
+    this.arms(dt, upright);
     // Clignote pendant sa protection
     const blink = fighter.safe > 0 && Math.floor(fighter.safe * 14) % 2 === 0;
     root.visible = !blink && (fighter.alive || fighter.since < VANISH);
+  }
+
+  /** Ce qu'il a en main, et le bras qui tend l'arc */
+  private arms(dt: number, upright: boolean): void {
+    const { first, second, bow, string, body } = this;
+    const { def, drawn } = this.fighter.weapon;
+    const archer = def === BOW;
+    if (first) {
+      first.visible = !archer;
+    }
+    if (second) {
+      second.visible = this.pair;
+    }
+    if (bow) {
+      bow.visible = archer;
+    }
+    this.drawn += (drawn - this.drawn) * (1 - Math.exp(-25 * dt));
+    if (string?.morphTargetInfluences) {
+      string.morphTargetInfluences[0] = 1 - this.drawn;
+    }
+    if (archer && upright && this.drawn > 0.01) {
+      const pose = body.pose(`${this.pull}Pull`);
+      this.arm.forEach((bone) => {
+        const goal = pose.get(bone.name);
+        if (goal) {
+          bone.quaternion.slerp(goal, this.drawn);
+        }
+      });
+    }
   }
 
   headAt(out: Vector3): Vector3 {
@@ -233,6 +294,7 @@ export class FighterView {
     const speed = Math.hypot(vx, vz);
     const moving = speed > 0.4;
     const legs = legsClip(stance, grounded, moving);
+    this.pull = AIMING.has(legs) ? legs : "Aim";
     const stride = PACE[legs];
     let goal = 0;
     let pace = 1;
@@ -248,18 +310,18 @@ export class FighterView {
     this.stride += (goal - this.stride) * (1 - Math.exp(-12 * dt));
     const { hidden } = stance;
     if (weapon.reloading > 0) {
-      const fast = RELOAD / weapon.def.reload;
-      body.gesture("Reload", legs, fast, pace);
+      const archer = weapon.def === BOW;
+      const fast = (archer ? RELOAD_BOW : RELOAD) / weapon.def.reload;
+      body.gesture(archer ? "ReloadBow" : "Reload", legs, fast, pace);
     } else {
-      const arms = armsClip(legs, hidden, this.pair);
+      const arms = armsClip(legs, hidden, weapon.def.id);
       body.play(legs, arms, pace, arms === "Duck" ? 1 : pace);
     }
     return !hidden;
   }
 
   private keepPose(): void {
-    this.rest.spine.copy(this.bones.spine.quaternion);
-    this.rest.chest.copy(this.bones.chest.quaternion);
+    this.rest.forEach((pose, bone) => pose.copy(bone.quaternion));
   }
 }
 

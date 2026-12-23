@@ -2,7 +2,7 @@ import type { Actions } from "../input/actions";
 import { clampPitch, eyeOf } from "../sim/player";
 import { PlayerInput, World, WorldEvent, stepWorld } from "../sim/world";
 
-const HOLDS = ["crouch", "cover"] as const;
+const HOLDS = ["crouch", "cover", "fire"] as const;
 
 type Advance = (
   input: PlayerInput,
@@ -29,8 +29,8 @@ export class LocalPlayer {
   private readonly input: PlayerInput;
   private readonly eye = { x: 0, y: 0, z: 0 };
   /** Boutons tenus, et ceux appuyés depuis le dernier pas */
-  private readonly held = { crouch: false, cover: false };
-  private readonly pressed = { crouch: false, cover: false };
+  private readonly held = { crouch: false, cover: false, fire: false };
+  private readonly pressed = { crouch: false, cover: false, fire: false };
 
   constructor(
     private readonly world: World,
@@ -51,7 +51,7 @@ export class LocalPlayer {
     const { input } = this;
     // (à terre, le regard ne bouge plus)
     if (!this.world.me.alive) {
-      input.fire = input.jump = input.reload = false;
+      input.jump = input.reload = false;
       for (const key of HOLDS) {
         input[key] = this.held[key] = this.pressed[key] = false;
       }
@@ -68,8 +68,12 @@ export class LocalPlayer {
       input[key] = this.pressed[key];
     }
     input.jump ||= actions.jump;
-    input.fire ||= actions.fire;
     input.reload ||= actions.reload;
+  }
+
+  /** Au prochain pas, détend son arme sans tirer */
+  lower(): void {
+    this.input.reload ||= this.world.me.weapon.drawn > 0;
   }
 
   /** À chaque pas fixe */
@@ -82,7 +86,7 @@ export class LocalPlayer {
     if (!alive && me.alive) {
       this.wake();
     }
-    input.jump = input.fire = input.reload = false;
+    input.jump = input.reload = false;
     for (const key of HOLDS) {
       this.pressed[key] = false;
       input[key] = this.held[key];

@@ -1,3 +1,4 @@
+import type { Dart } from "../sim/arrows";
 import { createBrain } from "../sim/bot";
 import { FIGHT, Fighter } from "../sim/fighter";
 import { createRng } from "../sim/rng";
@@ -5,7 +6,9 @@ import {
   Pose,
   applyPose,
   claimShot,
+  claimStrike,
   isPose,
+  launch,
   packEvent,
   packPose,
 } from "../sim/wire";
@@ -23,6 +26,10 @@ import { Timeline } from "./timeline";
 /** Attente des autres au chargement, puis silence toléré (s) */
 const PATIENCE = 25;
 const SILENCE = 15;
+/** Flèches en vol suivies à la fois, par joueur */
+const QUIVER = 8;
+/** Ce qu'un invité annonce */
+const CLAIMS = new Set<unknown>(["shot", "reload", "loose", "strike"]);
 
 export interface GuestSeat {
   readonly seat: number;
@@ -36,6 +43,8 @@ interface Guest {
   readonly claims: (readonly unknown[])[];
   ready: boolean;
   silent: number;
+  /** Ses flèches en vol, telles qu'annoncées à leur départ */
+  readonly quiver: Map<number, Dart>;
   /** Compte ses réapparitions : ses positions d'avant ne comptent plus */
   life: number;
   /** Temps avant de pouvoir tirer de nouveau (s) */
@@ -59,6 +68,7 @@ export class HostPlay implements Play {
     this.guests = seats.map(({ seat, link }) => ({
       ...{ fighter: world.fighters[seat]!, link, claims: [] },
       ...{ poses: new Timeline<Pose>(), ready: false, silent: 0 },
+      quiver: new Map<number, Dart>(),
       ...{ life: 0, wait: 0 },
     }));
     for (const guest of [...this.guests]) {
@@ -143,11 +153,45 @@ export class HostPlay implements Play {
     for (const claim of claims.splice(0)) {
       if (claim[0] === "reload") {
         emit({ type: "reload", by: fighter });
+      } else if (claim[0] === "strike") {
+        this.strike(guest, claim, emit);
+      } else if (claim[0] === "loose") {
+        this.loose(guest, claim[1], emit);
       } else if (guest.wait < fighter.weapon.def.interval) {
         // (un peu de marge : deux tirs peuvent arriver ensemble)
         guest.wait += fighter.weapon.def.interval * 0.9;
         claimShot(this.world, fighter, claim[1], emit);
       }
+    }
+  }
+
+  private loose(guest: Guest, value: unknown, emit: Emit): void {
+    const { fighter, quiver } = guest;
+    const { interval, reload, charge } = fighter.weapon.def;
+    if (!fighter.alive || !charge || guest.wait >= interval) {
+      return;
+    }
+    const dart = launch(this.world, fighter, value, emit);
+    if (dart) {
+      guest.wait += (interval + reload + charge.time * dart.power) * 0.9;
+      quiver.set(dart.id, dart);
+      const [oldest] = quiver.keys();
+      if (quiver.size > QUIVER && oldest !== undefined) {
+        quiver.delete(oldest);
+      }
+    }
+  }
+
+  /** Une flèche ne compte qu'une fois, avec la force annoncée à son départ */
+  private strike(
+    { fighter, quiver }: Guest,
+    [, id, hit]: readonly unknown[],
+    emit: Emit,
+  ): void {
+    const dart = typeof id === "number" ? quiver.get(id) : undefined;
+    if (dart) {
+      quiver.delete(dart.id);
+      claimStrike(this.world, fighter, dart, hit, emit);
     }
   }
 
@@ -160,7 +204,7 @@ export class HostPlay implements Play {
       if (life === guest.life) {
         guest.poses.push(at, pose);
       }
-    } else if ((type === "shot" || type === "reload") && this.state === "on") {
+    } else if (CLAIMS.has(type) && this.state === "on") {
       guest.claims.push(message);
     }
   }
@@ -170,7 +214,7 @@ export class HostPlay implements Play {
     if (!wire) {
       return;
     }
-    const mine = event.type === "shot" || event.type === "reload";
+    const mine = "by" in event && event.type !== "hurt";
     for (const guest of this.guests) {
       if (event.type === "respawn" && event.who === guest.fighter) {
         this.renew(guest);
@@ -199,7 +243,7 @@ export class HostPlay implements Play {
     fighter.brain = createBrain(createRng(fighter.id * 977 + this.count));
     fighter.strength = FIGHT.botStrength;
     fighter.human = fighter.remote = false;
-    fighter.weapon.reloading = 0;
+    fighter.weapon.reloading = fighter.weapon.drawn = 0;
     this.send(true, ["left", fighter.id]);
   }
 

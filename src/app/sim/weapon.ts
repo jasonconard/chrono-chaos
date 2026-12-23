@@ -1,6 +1,21 @@
+type Range = readonly [weakest: number, fullest: number];
+
+/** Une arme qu'on tend : le coup part quand on relâche, plus fort si on a attendu */
+export interface Charge {
+  /** Temps pour la tendre à fond (s) */
+  readonly time: number;
+  /** Force d'un appui bref (1 : à fond) */
+  readonly least: number;
+  /** Vitesse du projectile (m/s), et sa chute (m/s²) */
+  readonly speed: Range;
+  readonly fall: number;
+  /** De combien le champ de vision se resserre, tendue à fond (0 à 1) */
+  readonly zoom: number;
+}
+
 /** Les chiffres d'une arme. Tout ce qui se règle est ici. */
 export interface WeaponDef {
-  readonly id: "revolver" | "pair";
+  readonly id: "revolver" | "pair" | "bow";
   readonly damage: number;
   /** Temps entre deux tirs, et pour recharger (s) */
   readonly interval: number;
@@ -8,6 +23,7 @@ export interface WeaponDef {
   readonly magazine: number;
   /** Portée (m) */
   readonly range: number;
+  readonly charge?: Charge;
 }
 
 /** Les durées sont celles des animations (design/viewmodels/revolver.py) */
@@ -22,6 +38,19 @@ export const PAIR: WeaponDef = {
   ...{ interval: 0.18, reload: 2 },
 };
 
+/**
+ * À fond, une flèche en pleine tête tue d'un coup, et deux dans le corps suffisent.
+ * « Recharger », c'est encocher la flèche suivante.
+ */
+export const BOW: WeaponDef = {
+  ...{ id: "bow", damage: 70, magazine: 1, range: 60 },
+  ...{ interval: 0.15, reload: 0.5 },
+  charge: { time: 1, least: 0.2, speed: [16, 56], fall: 5, zoom: 0.25 },
+};
+
+/** Dans cet ordre pour le réseau */
+export const WEAPONS: readonly WeaponDef[] = [REVOLVER, PAIR, BOW];
+
 /** La main qui vient de tirer, la droite d'abord */
 export const handOf = ({ def, ammo }: Weapon): "R" | "L" =>
   def === PAIR && ammo % 2 === 0 ? "L" : "R";
@@ -34,15 +63,32 @@ export interface Weapon {
   reloading: number;
   /** Rechargement demandé, en attente de la fin du tir */
   wanted: boolean;
+  /** Tendue, de 0 à 1, et force du dernier coup parti */
+  drawn: number;
+  power: number;
+  /** Baissée sans tirer : il faut relâcher avant de la retendre */
+  spent: boolean;
 }
 
 export type WeaponEvent = "shot" | "reload" | "loaded";
 
 export const createWeapon = (def: WeaponDef): Weapon => ({
   ...{ def, ammo: def.magazine, wait: 0, reloading: 0, wanted: false },
+  ...{ drawn: 0, power: 1, spent: false },
 });
 
-/** Avance d'un pas ; rend ce qui vient de se passer. Les réserves sont infinies. */
+/** Détend l'arme sans tirer */
+export function lower(w: Weapon): void {
+  if (w.drawn > 0) {
+    w.drawn = 0;
+    w.spent = true;
+  }
+}
+
+/**
+ * Avance d'un pas ; rend ce qui vient de se passer. Les réserves sont infinies. Une
+ * arme tendue se détend sans tirer si on demande à recharger.
+ */
 export function stepWeapon(
   w: Weapon,
   fire: boolean,
@@ -50,6 +96,11 @@ export function stepWeapon(
   dt: number,
 ): WeaponEvent | null {
   const { def } = w;
+  const { charge } = def;
+  w.spent &&= fire;
+  if (reload) {
+    lower(w);
+  }
   if (w.reloading > 0) {
     w.reloading = Math.max(0, w.reloading - dt);
     if (w.reloading > 0) {
@@ -68,7 +119,16 @@ export function stepWeapon(
     w.reloading = def.reload;
     return "reload";
   }
-  if (!fire) {
+  if (charge) {
+    if (fire && !w.spent) {
+      w.drawn = Math.min(1, w.drawn + dt / charge.time);
+    }
+    if (fire || w.drawn === 0) {
+      return null;
+    }
+    w.power = Math.max(charge.least, w.drawn);
+    w.drawn = 0;
+  } else if (!fire) {
     return null;
   }
   w.ammo--;

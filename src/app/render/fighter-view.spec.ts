@@ -44,9 +44,15 @@ describe("legsClip", () => {
 
 describe("armsClip", () => {
   it("tient un seul revolver à deux mains, la paire bras écartés", () => {
-    expect(armsClip("Sneak", false, false)).toBe("SneakOne");
-    expect(armsClip("Sneak", false, true)).toBe("Sneak");
-    expect(armsClip("Air", false, false)).toBe("Air");
-    expect(armsClip("Aim", true, false)).toBe("Duck");
+    expect(armsClip("Sneak", false, "revolver")).toBe("SneakOne");
+    expect(armsClip("Sneak", false, "pair")).toBe("Sneak");
+    expect(armsClip("Air", false, "revolver")).toBe("Air");
+    expect(armsClip("Aim", true, "revolver")).toBe("Duck");
+  });
+
+  it("tient son arc devant lui dans toutes les postures de tir", () => {
+    expect(armsClip("Slide", false, "bow")).toBe("SlideBow");
+    expect(armsClip("Air", false, "bow")).toBe("Air");
+    expect(armsClip("Aim", true, "bow")).toBe("Duck");
   });
 });

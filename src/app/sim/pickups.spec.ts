@@ -1,6 +1,6 @@
 import { PICKUP } from "./pickups";
 import { ROOM } from "./room";
-import { PAIR, REVOLVER, createWeapon, stepWeapon } from "./weapon";
+import { BOW, PAIR, REVOLVER, createWeapon, stepWeapon } from "./weapon";
 import {
   PlayerInput,
   WorldEvent,
@@ -41,6 +41,17 @@ describe("deuxième revolver", () => {
     go(DT);
     expect(world.me.weapon).toMatchObject({ def: PAIR, ammo: PAIR.magazine });
     expect(events).toContainEqual({ type: "pick", who: world.me, at: 0 });
+  });
+
+  it("peut être un arc, à prendre même quand on a la paire", () => {
+    const { world, go } = setup();
+    world.me.weapon = createWeapon(PAIR);
+    const at = world.pickups.findIndex((p) => p.gives === BOW);
+    const { x, y, z } = world.pickups[at]!;
+    Object.assign(world.me.body, { x, y, z });
+    go(DT);
+    expect(world.me.weapon).toMatchObject({ def: BOW, ammo: 1 });
+    expect(world.pickups[at]!.wait).toBeGreaterThan(0);
   });
 
   it("revient après un moment, pas avant", () => {

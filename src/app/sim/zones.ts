@@ -16,8 +16,8 @@ export interface ZoneHit {
 
 /**
  * Dégâts (en part de ceux de l'arme) et durée de la réaction (s), celle de
- * l'animation « Hit… » (design/roster/gags.py). Aucun tir ne tue d'un coup : on a le
- * temps de voir le gag.
+ * l'animation « Hit… » (design/roster/gags.py). Seule une flèche en pleine tête, arc
+ * tendu à fond, tue d'un coup : sinon, on a le temps de voir le gag.
  */
 export const ZONES: Readonly<
   Record<Zone, { readonly damage: number; readonly gag: number }>

@@ -55,7 +55,13 @@ import type { HudState } from "../game/hud-state";
             <span [style.scale]="hud().health / 100 + ' 1'"></span>
           </div>
         }
-        <p class="ammo" [attr.aria-label]="hud().ammo + ' balles'">
+        <p
+          class="ammo"
+          [class.arrow]="hud().weapon === 'bow'"
+          [attr.aria-label]="
+            hud().weapon === 'bow' ? 'Arc' : hud().ammo + ' balles'
+          "
+        >
           @for (loaded of rounds(); track $index) {
             <i [class.spent]="!loaded"></i>
           }

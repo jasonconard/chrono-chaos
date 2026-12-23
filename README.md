@@ -54,6 +54,8 @@ Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche 
 
 On commence avec un seul revolver. Un deuxième se ramasse au milieu de la salle et en haut des caisses (il revient au bout de 20 s) : les deux tirent tour à tour, presque deux fois plus vite, 12 balles en tout. La paire se perd en mourant. Changer d'arme viendra avec un autre type d'arme.
 
+L'arc se ramasse en haut de la rampe, à droite de la salle. Tenir le tir pour le tendre (une seconde à fond), relâcher pour tirer ; recharger le détend sans tirer. Plus il est tendu, plus la flèche fait mal, va vite et droit, et plus la vue zoome. À fond, le viseur se dore : en pleine tête, la flèche tue d'un coup ; il en faut deux dans le corps. Être touché en le tendant oblige à recommencer.
+
 ## Les deux modes
 
 - **Jouer** (`#/jeu`) : chacun pour soi contre trois adversaires tirés au sort parmi sept : le cow-boy, Rosa, le pirate Rascasse, le Père Noël, la capitaine Alba, Anselme (le majordome de Rosa) et Johnny Flamingo. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé remonte après 5 secondes sans être touché.
@@ -126,9 +128,11 @@ Le bouton « + 10 cow-boys » du menu Pause charge la scène. Dans le panneau, �
 
 ```bash
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/viewmodels/revolver.py
-cp design/viewmodels/revolver.glb src/assets/weapons/
+cp design/viewmodels/revolver.glb src/assets/weapons/                                              # de même pour bow.py et bow.glb (l'arc)
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/props/pistol.py   # celui à ramasser
 cp design/props/pistol.glb src/assets/props/
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/props/pistol.py -- bow bow   # l'arc à ramasser
+cp design/props/bow.glb src/assets/props/
 ```
 
 Les personnages du jeu (`cowboy`, `rosa`, `rascasse`, `noel`, `alba`, `anselme`, `johnny`) se refont avec `design/roster/game.py` ; leurs réactions sont dans `gags.py`. Leur nom et leur corpulence sont dans `src/app/sim/fighter.ts`, leurs cris dans `tools/make-sounds.mjs`. Avec `sheet` et des noms d'animation, il dessine une planche de contrôle dans `design/roster/renders/` :

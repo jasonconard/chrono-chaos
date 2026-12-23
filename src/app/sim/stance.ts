@@ -98,17 +98,23 @@ export function standUp(stance: Stance): void {
   stance.exposed = 0;
 }
 
+/** À couvert, faux tant que l'obstacle gêne encore la ligne de tir */
+export function clearShot(stance: Stance): boolean {
+  const { cover, drop, leanX, leanZ } = stance;
+  if (!cover) {
+    return true;
+  }
+  const lean = Math.abs(leanX) + Math.abs(leanZ);
+  const full = Math.abs(cover.leanX) + Math.abs(cover.leanZ);
+  return BODY.eye - drop > cover.peek - 0.06 && lean >= full * 0.85;
+}
+
 /** Le tir part-il à ce pas ? À couvert, il attend que la ligne de tir soit libre. */
 export function pullTrigger(stance: Stance, fire: boolean): boolean {
-  const { cover } = stance;
-  if (!cover) {
+  if (!stance.cover) {
     return fire && stance.mode !== "roll";
   }
-  const lean = Math.abs(stance.leanX) + Math.abs(stance.leanZ);
-  const full = Math.abs(cover.leanX) + Math.abs(cover.leanZ);
-  const clear =
-    BODY.eye - stance.drop > cover.peek - 0.06 && lean >= full * 0.85;
-  const shoot = stance.trigger && clear;
+  const shoot = stance.trigger && clearShot(stance);
   if (shoot) {
     stance.trigger = false;
   }

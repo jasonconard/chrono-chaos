@@ -8,7 +8,7 @@ import { eyeHeight, eyeOf } from "./player";
 import { castRay } from "./ray";
 import type { Block } from "./room";
 import { STANCE } from "./stance";
-import { PAIR } from "./weapon";
+import { PAIR, REVOLVER, Weapon } from "./weapon";
 import type { PlayerInput } from "./world";
 import type { Rng } from "./rng";
 
@@ -36,6 +36,7 @@ export const BOT = {
   /** À couvert : temps caché, puis à découvert (s) */
   duck: [0.7, 1.7],
   peek: [1.7, 2.9],
+  draw: [0.6, 1],
   /** Entre deux roulades (s) */
   rollRest: [3.5, 8],
   /** Temps à chercher quelqu'un perdu de vue (s) */
@@ -61,6 +62,8 @@ export interface Brain {
   react: number;
   pause: number;
   aimAt: number;
+  /** Jusqu'où tendre l'arc avant de lâcher (0 à 1) */
+  draw: number;
   /** Phase du tremblement de la visée */
   wobble: number;
   strafe: number;
@@ -87,12 +90,16 @@ const between = (rng: Rng, [a, b]: readonly [number, number]) =>
 export const createBrain = (rng: Rng): Brain => ({
   ...{ rng, path: [], at: 0, think: rng() * BOT.think, enemy: null },
   ...{ visible: false, lastX: 0, lastZ: 0, lost: Infinity, seen: 0 },
-  ...{ react: 0, pause: 0, aimAt: 1.15, wobble: rng() * 9 },
+  ...{ react: 0, pause: 0, aimAt: 1.15, draw: 0.8, wobble: rng() * 9 },
   ...{ strafe: 1, strafeFor: 0, hop: false },
   ...{ hideout: null, hideFor: 0, hideRest: 1.5, ducked: true, phase: 0 },
   ...{ rollRest: 2 + rng() * 3, roll: 0 },
   ...{ markX: Infinity, markZ: Infinity, markFor: 0 },
 });
+
+/** Presque vide ; jamais avec une seule munition, vite remplacée */
+const low = ({ ammo, def }: Weapon, least: number) =>
+  def.magazine > 1 && ammo < least;
 
 /** Oublie tout : après une réapparition */
 export function resetBrain(brain: Brain): void {
@@ -149,7 +156,8 @@ export function driveBot(
     fight(bot, enemy, brain, around, dt, out);
   } else {
     brain.seen = 0;
-    out.reload = bot.weapon.ammo < 4;
+    // (personne à viser : il détend son arc)
+    out.reload = low(bot.weapon, 4) || bot.weapon.drawn > 0;
     travel(bot, brain, around, dt, out);
   }
 }
@@ -216,7 +224,11 @@ function scheme(bot: Fighter, brain: Brain, around: Surroundings): void {
   }
   const gap = Math.hypot(enemy.body.x - body.x, enemy.body.z - body.z);
   const urge =
-    weapon.ammo < 2 || weapon.reloading > 0 || bot.health < 60 ? 0.5 : 0.1;
+    low(weapon, 2) || (weapon.reloading > 0 && !weapon.def.charge)
+      ? 0.5
+      : bot.health < 60
+        ? 0.5
+        : 0.1;
   if (brain.hideRest <= 0 && rng() < urge * cunning) {
     const spot = pickHideout(
       ...([body, enemy.body, around.hideouts, around.blocks] as const),
@@ -288,7 +300,6 @@ function shelter(
 ): void {
   const { body, weapon } = bot;
   brain.hideFor -= dt;
-  const low = weapon.ammo < 3;
   if (brain.visible) {
     aim(bot, enemy, brain, around.level, dt, out);
   } else {
@@ -297,12 +308,13 @@ function shelter(
     const z = brain.lastZ - body.z;
     turnTo(body.yaw, Math.atan2(-x, -z), dt, out);
     out.pitch += clamp(-body.pitch, 2 * dt);
-    out.reload = low;
+    out.reload = low(weapon, 3) || weapon.drawn > 0;
   }
   if (body.stance.mode === "cover") {
     brain.phase -= dt;
-    // (caché, il ne se montre pas avant d'avoir rechargé)
-    if (brain.phase <= 0 && !(brain.ducked && weapon.reloading > 0)) {
+    // (il finit de tirer à l'arc ; caché, il recharge avant de se montrer)
+    const busy = weapon.drawn > 0 || (brain.ducked && weapon.reloading > 0);
+    if (brain.phase <= 0 && !busy) {
       brain.ducked = !brain.ducked;
       brain.phase = between(brain.rng, brain.ducked ? BOT.duck : BOT.peek);
     }
@@ -383,27 +395,44 @@ function aim(
   out: PlayerInput,
 ): number {
   const { rng, wobble } = brain;
-  const { body } = bot;
+  const { body, weapon } = bot;
   brain.seen += dt;
   brain.react -= dt;
   const eye = eyeOf(body, spot);
-  const { drop: low, leanX, leanZ } = enemy.body.stance;
+  const { drop: sunk, leanX, leanZ } = enemy.body.stance;
   const high = brain.aimAt / BODY.eye;
-  const x = enemy.body.x + leanX * high - eye.x;
-  const z = enemy.body.z + leanZ * high - eye.z;
+  let x = enemy.body.x + leanX * high - eye.x;
+  let z = enemy.body.z + leanZ * high - eye.z;
   const gap = Math.hypot(x, z);
+  const { charge } = weapon.def;
+  let fall = 0;
+  if (charge) {
+    // (une flèche met du temps à arriver : il vise devant, et un peu plus haut)
+    const [slow, fast] = charge.speed;
+    const flight = gap / (slow + (fast - slow) * brain.draw);
+    x += enemy.body.vx * flight;
+    z += enemy.body.vz * flight;
+    fall = (charge.fall * flight * flight) / 2;
+  }
   const skill = LEVELS[level];
   const [wild, calm] = skill.error;
   const error = calm + (wild - calm) * Math.max(0, 1 - brain.seen / BOT.settle);
   const goalYaw = Math.atan2(-x, -z) + Math.sin(wobble * 2.3) * error;
-  const drop = enemy.body.y + brain.aimAt - low * high - eye.y;
+  const drop = enemy.body.y + brain.aimAt - sunk * high - eye.y + fall;
   const goalPitch =
     Math.atan2(drop, gap) + Math.sin(wobble * 3.1 + 2) * error * 0.6;
   const left = turnTo(body.yaw, goalYaw, dt, out);
   out.pitch += clamp(goalPitch - body.pitch, BOT.turn * 0.6 * dt);
 
-  if (brain.react <= 0 && brain.pause <= 0 && Math.abs(left) < 0.08) {
+  const ready = brain.react <= 0 && brain.pause <= 0;
+  const steady = Math.abs(left) < 0.08;
+  if (charge && weapon.drawn < brain.draw) {
+    out.fire = weapon.drawn > 0 || ready;
+  } else if (charge && !steady) {
     out.fire = true;
+  } else if (charge || (ready && steady)) {
+    out.fire = !charge;
+    brain.draw = between(rng, BOT.draw);
     // (à deux revolvers, il tire plus souvent)
     const haste = bot.weapon.def === PAIR ? 0.6 : 1;
     brain.pause = between(rng, skill.pause) * haste;
@@ -468,6 +497,24 @@ function fight(
   }
 }
 
+/** Une arme au sol qui lui fait envie ; celles posées sur des caisses, il les ignore */
+function temptation(
+  { weapon }: Fighter,
+  pickups: readonly Pickup[],
+  nav: Nav,
+  rng: Rng,
+): Pickup | null {
+  // (il garde celle qu'il a trouvée)
+  if (weapon.def !== REVOLVER || rng() > 0.4) {
+    return null;
+  }
+  const free = pickups.filter(({ x, y, z, wait }) => {
+    const cell = nav.near(x, z);
+    return wait === 0 && cell >= 0 && Math.abs(nav.height(cell) - y) < 0.5;
+  });
+  return free[Math.floor(rng() * free.length)] ?? null;
+}
+
 /** Va là où l'adversaire a disparu, sinon se promène */
 function travel(
   bot: Fighter,
@@ -482,11 +529,8 @@ function travel(
     const chase = brain.enemy !== null && brain.lost < BOT.memory;
     brain.enemy = null;
     const cell = chase ? -1 : nav.anywhere(brain.rng);
-    // (le revolver posé au sol le tente ; celui des caisses est hors de portée)
-    const [bait] = pickups;
-    const tempted =
-      bait?.wait === 0 && bot.weapon.def !== PAIR && brain.rng() < 0.4;
-    const goal = tempted ? bait : { x: nav.x(cell), z: nav.z(cell) };
+    const bait = temptation(bot, pickups, nav, brain.rng);
+    const goal = bait ?? { x: nav.x(cell), z: nav.z(cell) };
     const x = chase ? brain.lastX : goal.x;
     const z = chase ? brain.lastZ : goal.z;
     nav.path(body.x, body.z, x, z, path);

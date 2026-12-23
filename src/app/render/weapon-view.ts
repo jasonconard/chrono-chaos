@@ -24,7 +24,7 @@ const HOLD = { x: 0.128, y: -0.178, z: -0.35 } as const;
  * L'arme est dessinée réduite et plus près de l'œil : même image, mais elle reste
  * dans le corps du joueur et ne traverse donc jamais un mur.
  */
-const SHRINK = 0.4;
+export const SHRINK = 0.4;
 const FLASH = 0.045;
 /** De combien l'arme descend pour sortir de l'écran (m) */
 const DIP = 0.42;
@@ -112,6 +112,11 @@ export class WeaponView {
     this.lit -= dt;
     this.flash.visible = this.lit > 0;
     this.light.intensity = this.lit > 0 ? 14 : 0;
+  }
+
+  /** Cache l'arme mais garde sa lumière : la retirer ferait refaire les matériaux */
+  show(on: boolean): void {
+    this.model.visible = on;
   }
 
   /** Bout du canon, dans le monde */

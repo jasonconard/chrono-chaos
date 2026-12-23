@@ -10,6 +10,18 @@
   --gap: 12px;
 }
 
+:host(.pull) {
+  --gap: 1px;
+
+  i {
+    transition: transform var(--time) linear;
+  }
+}
+
+:host(.full) i {
+  background: var(--gold);
+}
+
 i {
   position: absolute;
   width: 3px;

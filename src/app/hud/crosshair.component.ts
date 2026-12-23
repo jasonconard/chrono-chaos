@@ -4,7 +4,7 @@ import {
   computed,
   input,
 } from "@angular/core";
-import type { HitMark } from "../game/hud-state";
+import type { HitMark, HudState } from "../game/hud-state";
 
 /** Le viseur, et la croix qui confirme un tir au but */
 @Component({
@@ -16,11 +16,20 @@ import type { HitMark } from "../game/hud-state";
     }
   `,
   styleUrl: "./crosshair.component.scss",
-  host: { "[class.firing]": "firing()", "aria-hidden": "true" },
+  host: {
+    "[class.firing]": "firing()",
+    "[class.pull]": "draw() !== 'none'",
+    "[class.full]": "draw() === 'full'",
+    "[style.--time]": "drawTime() + 's'",
+    "aria-hidden": "true",
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CrosshairComponent {
   readonly firing = input(false);
+  /** L'arc qu'on tend : le viseur se resserre, puis se dore à fond */
+  readonly draw = input<HudState["draw"]>("none");
+  readonly drawTime = input(0);
   readonly mark = input<HitMark | null>(null);
   /** Un élément neuf à chaque tir au but : son animation repart de zéro */
   protected readonly marks = computed(() => {

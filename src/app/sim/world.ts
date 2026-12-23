@@ -1,3 +1,4 @@
+import { Arrow, Dart, createArrows, loose, stepArrows } from "./arrows";
 import { createBrain, driveBot, resetBrain } from "./bot";
 import {
   CAST,
@@ -12,14 +13,14 @@ import type { Level } from "./level";
 import { Nav } from "./nav";
 import { MOVE, MoveInput, Player, eyeOf, stepPlayer } from "./player";
 import { Pickup, reaches, take } from "./pickups";
-import { Hit, castRay } from "./ray";
 import { Rng, createRng } from "./rng";
 import type { Room, Spot } from "./room";
 import { Hideout, findHideouts } from "./hideouts";
-import { pullTrigger, standUp } from "./stance";
+import { clearShot, pullTrigger, standUp } from "./stance";
 import { TARGET, Target, createTarget, hitTarget, stepTarget } from "./targets";
-import { stepWeapon } from "./weapon";
-import { Side, ZONES, Zone, ZoneHit, rayZones } from "./zones";
+import { ShotHit, trace } from "./trace";
+import { lower, stepWeapon } from "./weapon";
+import { Side, ZONES, Zone } from "./zones";
 
 /** Tout ce qu'un joueur peut demander pour un pas */
 export interface PlayerInput extends MoveInput {
@@ -42,6 +43,8 @@ export interface World {
   /** Vides pendant une partie */
   readonly targets: readonly Target[];
   readonly pickups: readonly Pickup[];
+  /** Réutilisées sans fin */
+  readonly arrows: readonly Arrow[];
   /** Cibles abattues */
   downs: number;
   /** Nulle à l'entraînement */
@@ -56,15 +59,20 @@ export interface World {
   level: Level;
 }
 
-export type ShotHit = Hit & {
-  fighter: Fighter | null;
-  zone: Zone | null;
-  side: Side;
-};
+export type { ShotHit } from "./trace";
 
 /** Ce qui se voit ou s'entend. Le rendu et le son écoutent, sans rien décider. */
 export type WorldEvent =
   | { type: "shot"; by: Fighter; hit: ShotHit | null; down: boolean }
+  /** Une flèche part, puis touche. L'objet `arrow` est réutilisé ensuite. */
+  | { type: "loose"; by: Fighter; arrow: Arrow }
+  | {
+      type: "strike";
+      by: Fighter;
+      arrow: Dart;
+      hit: ShotHit;
+      down: boolean;
+    }
   | { type: "reload"; by: Fighter }
   | { type: "loaded"; by: Fighter }
   | {
@@ -76,7 +84,7 @@ export type WorldEvent =
       dead: boolean;
     }
   | { type: "respawn"; who: Fighter }
-  /** `at` : lequel des revolvers à ramasser */
+  /** `at` : laquelle des armes à ramasser */
   | { type: "pick"; who: Fighter; at: number }
   | { type: "over" };
 
@@ -121,6 +129,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   return {
     ...{ room, me, rng, fighters, mirror, downs: 0 },
     pickups: room.pickups.map((spot) => ({ ...spot, wait: 0 })),
+    arrows: createArrows(),
     targets: versus ? [] : room.targets.map(createTarget),
     match: versus ? { goal: RULES.goal, left: RULES.time, over: false } : null,
     nav,
@@ -140,6 +149,7 @@ export function restart(world: World): void {
     }
   });
   world.pickups.forEach((pickup) => (pickup.wait = 0));
+  world.arrows.forEach((arrow) => (arrow.live = false));
   if (match) {
     match.left = RULES.time;
     match.over = false;
@@ -180,6 +190,7 @@ export function stepWorld(
       act(world, fighter, fighter === me ? input : null, dt, emit);
     }
   }
+  stepArrows(world, dt, emit);
   keepApart(fighters, targets);
   collect(world, dt, emit);
   if (match) {
@@ -234,13 +245,19 @@ function act(
   if (!free) {
     return;
   }
-  const event = stepWeapon(
-    fighter.weapon,
-    pullTrigger(body.stance, wish.fire),
-    wish.reload,
-    dt,
-  );
-  if (event === "shot") {
+  const { weapon } = fighter;
+  const { charge } = weapon.def;
+  if (body.stance.mode === "roll") {
+    lower(weapon);
+  }
+  // (à couvert, une arme tendue attend aussi d'avoir la ligne libre)
+  const fire = charge
+    ? wish.fire || (weapon.drawn > 0 && !clearShot(body.stance))
+    : pullTrigger(body.stance, wish.fire);
+  const event = stepWeapon(weapon, fire, wish.reload, dt);
+  if (event === "shot" && charge) {
+    loose(world, fighter, sightOf(fighter), weapon.power, emit);
+  } else if (event === "shot") {
     shoot(world, fighter, emit);
   } else if (event) {
     emit({ type: event, by: fighter });
@@ -263,42 +280,20 @@ function recoil(
   out.moveY = (-gag.awayX * sin - gag.awayZ * cos) * pace;
 }
 
-const touch: ZoneHit = {
-  ...{ t: 0, zone: "torso", side: "R", nx: 0, ny: 0, nz: 0 },
-};
-
-function shoot(world: World, by: Fighter, emit: Emit): void {
-  const { room, targets, fighters } = world;
-  const { body } = by;
+/** De l'œil, droit devant */
+function sightOf({ body }: Fighter) {
   const { yaw, pitch } = body;
-  const ray = eyeOf(body, {
+  return eyeOf(body, {
     ...{ x: 0, y: 0, z: 0 },
     dx: -Math.sin(yaw) * Math.cos(pitch),
     dy: Math.sin(pitch),
     dz: -Math.cos(yaw) * Math.cos(pitch),
   });
+}
+
+function shoot(world: World, by: Fighter, emit: Emit): void {
   const { range, damage } = by.weapon.def;
-  const solid = castRay(ray, room.blocks, targets, range);
-  let hit: ShotHit | null = solid && {
-    ...solid,
-    ...{ fighter: null, zone: null, side: "R" as const },
-  };
-  for (const other of fighters) {
-    if (other === by || !other.alive) {
-      continue;
-    }
-    const near = rayZones(ray, other.body, CAST[other.cast], touch);
-    if (near && touch.t < (hit?.t ?? range)) {
-      const { t, zone, side, nx, ny, nz } = touch;
-      hit = {
-        ...{ t, zone, side, nx, ny, nz, fighter: other },
-        ...{ block: null, target: null, bull: zone === "head" },
-        x: ray.x + ray.dx * t,
-        y: ray.y + ray.dy * t,
-        z: ray.z + ray.dz * t,
-      };
-    }
-  }
+  const hit = trace(world, by, sightOf(by), range);
   const down = hit?.target != null && hitTarget(hit.target, damage, hit.bull);
   world.downs += down ? 1 : 0;
   emit({ type: "shot", by, hit, down });
@@ -335,6 +330,7 @@ export function wound(
 ): boolean {
   who.health = health;
   who.hurtAge = 0;
+  lower(who.weapon);
   const dead = health <= 0;
   if (!who.human) {
     // (touché, il lâche son abri ou sa roulade)

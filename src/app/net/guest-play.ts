@@ -5,6 +5,7 @@ import {
   applyPose,
   concerns,
   isPose,
+  packArrow,
   packHit,
   packPose,
 } from "../sim/wire";
@@ -94,6 +95,10 @@ export class GuestPlay implements Play {
       emit(event);
       if (event.type === "shot") {
         link.send(true, ["shot", packHit(world, event.hit)]);
+      } else if (event.type === "loose" && event.by === world.me) {
+        link.send(true, ["loose", packArrow(event.arrow)]);
+      } else if (event.type === "strike" && event.hit.fighter) {
+        link.send(true, ["strike", event.arrow.id, packHit(world, event.hit)]);
       } else if (event.type === "reload") {
         link.send(true, ["reload"]);
       }

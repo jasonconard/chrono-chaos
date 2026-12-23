@@ -26,6 +26,13 @@ export const PATTERNS = {
     [150, 0],
     [40, 0.7],
   ],
+  /** L'arc : tendu à fond, la corde lâchée, la flèche qui touche */
+  taut: [[12, 0.45]],
+  loose: [
+    [16, 0.8],
+    [22, 0.25],
+  ],
+  strike: [[18, 0.7]],
   /** Ouvrir (0,16 s), douilles (0,42 s), insérer (0,87 s), refermer (1,17 s) */
   reload: [
     [160, 0],

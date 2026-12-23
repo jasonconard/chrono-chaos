@@ -1,6 +1,7 @@
 import { emptyActions } from "../input/actions";
 import { ROOM } from "../sim/room";
 import { createWorld } from "../sim/world";
+import { BOW, createWeapon } from "../sim/weapon";
 import { LocalPlayer } from "./local-player";
 
 const STEP = 1 / 60;
@@ -42,6 +43,37 @@ describe("LocalPlayer", () => {
     player.look(emptyActions());
     player.tick(STEP);
     expect(events).toEqual(["shot"]);
+  });
+
+  it("garde l'arc tendu quand deux pas tombent dans la même image", () => {
+    const events: string[] = [];
+    const world = createWorld(ROOM);
+    world.me.weapon = createWeapon(BOW);
+    const player = new LocalPlayer(world, (e) => events.push(e.type));
+    for (let i = 0; i < 10; i++) {
+      player.look({ ...emptyActions(), fire: true });
+      player.tick(STEP);
+      player.tick(STEP);
+    }
+    expect(events).toEqual([]);
+    expect(world.me.weapon.drawn).toBeCloseTo(20 * STEP, 6);
+    player.look(emptyActions());
+    player.tick(STEP);
+    expect(events).toContain("loose");
+  });
+
+  it("détend l'arc sans tirer quand le jeu se met en pause", () => {
+    const events: string[] = [];
+    const world = createWorld(ROOM);
+    world.me.weapon = createWeapon(BOW);
+    const player = new LocalPlayer(world, (e) => events.push(e.type));
+    player.look({ ...emptyActions(), fire: true });
+    player.tick(STEP);
+    player.lower();
+    player.look(emptyActions());
+    player.tick(STEP);
+    expect(world.me.weapon.drawn).toBe(0);
+    expect(events).toEqual([]);
   });
 
   it("regarde vers le centre en réapparaissant, sans glisser jusque-là", () => {

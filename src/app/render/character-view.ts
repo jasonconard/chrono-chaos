@@ -6,6 +6,7 @@ import {
   LoopRepeat,
   Mesh,
   Object3D,
+  Quaternion,
 } from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
@@ -64,6 +65,7 @@ export class CharacterView {
   private readonly mixer: AnimationMixer;
   private readonly legs: Half;
   private readonly arms: Half;
+  private readonly poses = new Map<string, ReadonlyMap<string, Quaternion>>();
 
   private constructor(
     readonly root: Object3D,
@@ -108,6 +110,22 @@ export class CharacterView {
   gesture(name: string, legs: string, speed: number, pace = 1): void {
     this.legs.play(legs, false, pace, false);
     this.arms.play(name, true, speed, false);
+  }
+
+  /** Une pose fixe, à mélanger à la main : l'orientation de chaque os */
+  pose(name: string): ReadonlyMap<string, Quaternion> {
+    let pose = this.poses.get(name);
+    if (!pose) {
+      const clip = this.clips.find((c) => c.name === name);
+      pose = new Map(
+        clip?.arms.tracks.map((track) => [
+          track.name.split(".")[0]!,
+          new Quaternion().fromArray(track.values),
+        ]),
+      );
+      this.poses.set(name, pose);
+    }
+    return pose;
   }
 
   update(elapsed: number): void {

@@ -38,7 +38,12 @@ type Simple =
   | "die"
   | "pop"
   | "pick"
-  | "over";
+  | "over"
+  | "draw"
+  | "taut"
+  | "loose"
+  | "stick"
+  | "nock";
 
 export type SoundName = Simple | `gag-${Zone}` | `fall-${Zone}`;
 
@@ -232,6 +237,47 @@ export class Sounds {
     this.click(0.09, 2100, 0.6);
     this.tone(784, 780, 0.16, 0.2, 0.05);
     this.tone(1175, 1170, 0.3, 0.2, 0.15);
+  }
+
+  /** L'arc qu'on tend : le bois grince, de plus en plus haut */
+  private draw(): void {
+    for (let i = 0; i < 7; i++) {
+      this.noise({
+        ...{ length: 0.05, frequency: 520 + i * 70, volume: 0.16 },
+        ...{ type: "bandpass", q: 7, delay: 0.05 + i * (0.115 - i * 0.004) },
+      });
+    }
+  }
+
+  /** Tendu à fond */
+  private taut(): void {
+    this.click(0, 1700, 0.35);
+    this.tone(660, 655, 0.09, 0.07);
+  }
+
+  /** La corde claque, la flèche siffle */
+  private loose(): void {
+    this.warble(210, 120, 0.24, 0.6, 0, 38, 0.12);
+    this.click(0, 900, 0.8);
+    this.noise({
+      ...{ length: 0.26, frequency: 2400, volume: 0.4, delay: 0.02 },
+      ...{ type: "bandpass", q: 1.2 },
+    });
+  }
+
+  /** Plantée : un choc sourd, puis la hampe qui vibre */
+  private stick(): void {
+    this.tone(260, 120, 0.07, 0.6);
+    this.noise({ length: 0.06, frequency: 1300, volume: 0.6 });
+    this.warble(150, 140, 0.3, 0.16, 0.03, 30, 0.1);
+  }
+
+  private nock(): void {
+    this.noise({
+      ...{ length: 0.12, frequency: 1500, volume: 0.12, delay: 0.12 },
+      ...{ type: "bandpass", q: 1.5 },
+    });
+    this.click(0.42, 2300, 0.3);
   }
 
   private knock(): void {

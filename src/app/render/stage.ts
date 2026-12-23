@@ -6,13 +6,15 @@ import {
   Scene,
 } from "three/webgpu";
 import type { Room } from "../sim/room";
-import { verticalFov } from "./fov";
+import { narrow, verticalFov } from "./fov";
 import { buildRoom } from "./room-view";
 
 /** Le décor, ses lumières et l'œil du joueur */
 export class Stage {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(65, 1, 0.02, 60);
+
+  private keep = 1;
 
   constructor(room: Room) {
     this.scene.background = new Color("#1c1420");
@@ -49,9 +51,17 @@ export class Stage {
     this.camera.rotation.set(pitch, yaw, roll);
   }
 
+  /** `keep` : part de l'image gardée, pour viser (1 : tout) */
+  zoom(keep: number): void {
+    if (Math.abs(keep - this.keep) > 1e-4) {
+      this.keep = keep;
+      this.fit(this.camera.aspect);
+    }
+  }
+
   fit(aspect: number): void {
     this.camera.aspect = aspect;
-    this.camera.fov = verticalFov(aspect);
+    this.camera.fov = narrow(verticalFov(aspect), this.keep);
     this.camera.updateProjectionMatrix();
   }
 }

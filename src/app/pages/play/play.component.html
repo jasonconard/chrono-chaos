@@ -56,6 +56,8 @@
     } @else if (hud()?.alive) {
       <app-crosshair
         [firing]="hud()?.firing ?? false"
+        [draw]="hud()?.draw ?? 'none'"
+        [drawTime]="hud()?.drawTime ?? 0"
         [mark]="hud()?.mark ?? null"
       />
       @if (hud()?.device === "keyboard" && !hud()?.locked) {

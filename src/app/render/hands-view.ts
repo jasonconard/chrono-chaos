@@ -1,5 +1,6 @@
 import { Group, Vector3 } from "three/webgpu";
-import { PAIR, Weapon, handOf } from "../sim/weapon";
+import { BOW, PAIR, Weapon, handOf } from "../sim/weapon";
+import { BowView } from "./bow-view";
 import type { Carrier } from "./weapon-motion";
 import { WeaponClip, WeaponView } from "./weapon-view";
 
@@ -15,7 +16,7 @@ export function dipOf({ def, reloading }: Weapon): number {
   return k * k * (3 - 2 * k);
 }
 
-/** Ce que le joueur tient : un revolver, ou un dans chaque main */
+/** Ce que le joueur tient : un revolver, un dans chaque main, ou un arc */
 export class HandsView {
   readonly root = new Group();
   private last: WeaponView;
@@ -23,36 +24,54 @@ export class HandsView {
   private constructor(
     private readonly right: WeaponView,
     private readonly left: WeaponView,
+    private readonly bow: BowView,
   ) {
     this.last = right;
-    this.root.add(right.root, left.root);
+    this.root.add(right.root, left.root, bow.root);
   }
 
-  static async load(url: string): Promise<HandsView> {
-    const [right, left] = await WeaponView.loadPair(url);
-    return new HandsView(right, left);
+  static async load(revolver: string, arc: string): Promise<HandsView> {
+    const [[right, left], bow] = await Promise.all([
+      WeaponView.loadPair(revolver),
+      BowView.load(arc),
+    ]);
+    return new HandsView(right, left, bow);
   }
 
   /** La paire se recharge hors de l'écran : seul le revolver simple le montre */
   play(name: WeaponClip, weapon: Weapon): void {
-    if (name !== "Reload" || weapon.def !== PAIR) {
+    if (weapon.def === BOW) {
+      this.bow.play(name);
+    } else if (name !== "Reload" || weapon.def !== PAIR) {
       this.right.play(name);
     }
   }
 
-  /** Le deuxième revolver arrive dans la main gauche */
-  pick(): void {
-    this.left.play("Draw");
+  /** L'arme ramassée arrive : le deuxième revolver dans la main gauche, ou l'arc */
+  pick({ def }: Weapon): void {
+    (def === BOW ? this.bow : this.left).play("Draw");
   }
 
   fire(weapon: Weapon): void {
+    if (weapon.def === BOW) {
+      this.bow.fire();
+      return;
+    }
     this.last = handOf(weapon) === "R" ? this.right : this.left;
     this.last.fire();
   }
 
-  update(dt: number, by: Carrier, weapon: Weapon): void {
+  /** `keep` : part de l'image gardée par le zoom ; l'arme, elle, ne grossit pas */
+  update(dt: number, by: Carrier, weapon: Weapon, keep: number): void {
     const dip = dipOf(weapon);
+    const archer = weapon.def === BOW;
+    this.root.scale.z = 1 / keep;
     this.left.root.visible = weapon.def === PAIR;
+    this.right.show(!archer);
+    this.bow.show(archer);
+    if (archer) {
+      this.bow.update(dt, by, weapon);
+    }
     this.right.update(dt, by, dip);
     this.left.update(dt, by, dip);
   }
@@ -62,7 +81,13 @@ export class HandsView {
     return this.last.muzzleAt(out);
   }
 
+  /** Pointe de la flèche encochée, dans le monde */
+  tipAt(out: Vector3): Vector3 {
+    return this.bow.tipAt(out);
+  }
+
   dispose(): void {
+    this.bow.dispose();
     this.right.dispose();
     this.left.dispose();
   }

@@ -1,7 +1,9 @@
+import { Arrow, Dart, damageOf, loose } from "./arrows";
 import type { Fighter } from "./fighter";
 import { revive } from "./fighter";
 import { take } from "./pickups";
 import type { Mode } from "./stance";
+import { WEAPONS } from "./weapon";
 import { ShotHit, World, WorldEvent, hurt, wound } from "./world";
 import type { Zone } from "./zones";
 
@@ -15,7 +17,10 @@ const ZONE_LIST: readonly Zone[] = ["head", "torso", "arm", "leg", "foot"];
 
 /** Position et posture de quelqu'un : de quoi le dessiner et le viser */
 export type Pose = readonly number[];
-const POSE = 14;
+const POSE = 15;
+
+const isNumber = (v: unknown): v is number =>
+  typeof v === "number" && Number.isFinite(v);
 
 const round = (v: number) => Math.round(v * 1000) / 1000;
 
@@ -26,6 +31,7 @@ export function packPose({ body, weapon }: Fighter): Pose {
   return [
     ...[x, y, z, yaw, pitch, vx, vz, MODES.indexOf(mode), flags],
     ...[drop, leanX, leanZ, cover?.hide ?? 0, weapon.reloading],
+    weapon.drawn,
   ].map(round);
 }
 
@@ -77,6 +83,7 @@ export function applyPose(
     stance.cover = { x, z, hide, peek: hide, leanX: 0, leanZ: 0 };
   }
   weapon.reloading = now[13]!;
+  weapon.drawn = mid(14);
 }
 
 /** Ce qu'un tir a touché : qui, où, puis le point et sa normale */
@@ -136,6 +143,16 @@ export function claimShot(
   }
   const hit = readHit(world, value);
   emit({ type: "shot", by, hit, down: false });
+  claimHit(world, by, hit, by.weapon.def.damage, emit);
+}
+
+function claimHit(
+  world: World,
+  by: Fighter,
+  hit: ShotHit | null,
+  damage: number,
+  emit: (event: WorldEvent) => void,
+): void {
   const who = hit?.fighter;
   if (!hit || !who || !hit.zone || who === by) {
     return;
@@ -144,8 +161,70 @@ export function claimShot(
   const gap = Math.hypot(hit.x - x - stance.leanX, hit.z - z - stance.leanZ);
   const up = hit.y - y;
   if (gap < DOUBT && up > -DOUBT && up < DOUBT + 1.8) {
-    hurt(world, who, by, hit.zone, hit.side, by.weapon.def.damage, emit);
+    hurt(world, who, by, hit.zone, hit.side, damage, emit);
   }
+}
+
+/** Le départ d'une flèche : l'arme, son numéro, sa force, d'où et vers où */
+export type WireArrow = readonly number[];
+const ARROW = 9;
+
+export const packArrow = (arrow: Arrow): WireArrow => {
+  const { def, id, power, x, y, z, vx, vy, vz } = arrow;
+  return [WEAPONS.indexOf(def), id, power, x, y, z, vx, vy, vz].map(round);
+};
+
+/** Fait partir ici la flèche d'un autre ; nul si l'annonce ne tient pas debout */
+export function launch(
+  world: World,
+  by: Fighter,
+  value: unknown,
+  emit: (event: WorldEvent) => void,
+): Dart | null {
+  const { charge } = by.weapon.def;
+  const ok =
+    Array.isArray(value) && value.length === ARROW && value.every(isNumber);
+  if (!ok || !charge) {
+    return null;
+  }
+  const [at, id, force, x, y, z, vx, vy, vz] = value as [
+    ...[number, number, number, number, number, number],
+    ...[number, number, number],
+  ];
+  const speed = Math.hypot(vx, vy, vz);
+  const near = Math.hypot(x - by.body.x, z - by.body.z) < DOUBT;
+  if (WEAPONS[at] !== by.weapon.def || speed < 1 || !near) {
+    return null;
+  }
+  const from = { x, y, z, dx: vx / speed, dy: vy / speed, dz: vz / speed };
+  const power = Math.min(1, Math.max(charge.least, force));
+  loose(world, by, from, power, emit, id);
+  return { id, power, def: by.weapon.def };
+}
+
+/** La flèche d'un joueur à distance a touché quelqu'un chez lui */
+export function claimStrike(
+  world: World,
+  by: Fighter,
+  dart: Dart,
+  value: unknown,
+  emit: (event: WorldEvent) => void,
+): void {
+  const hit = readHit(world, value);
+  if (hit && !world.match?.over) {
+    land(world, by, dart.id);
+    emit({ type: "strike", by, arrow: dart, hit, down: false });
+    claimHit(world, by, hit, damageOf(dart), emit);
+  }
+}
+
+/** Elle est arrivée : sa copie ne vole plus */
+function land(world: World, by: Fighter, id: number): Dart | null {
+  const arrow = world.arrows.find((a) => a.by === by && a.id === id);
+  if (arrow) {
+    arrow.live = false;
+  }
+  return arrow ?? null;
 }
 
 export type WireEvent = readonly [string, ...unknown[]];
@@ -159,6 +238,13 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
       return ["reload", event.by.id];
     case "loaded":
       return null;
+    case "loose":
+      return ["loose", event.by.id, packArrow(event.arrow)];
+    case "strike":
+      // (dans un mur, chacun le voit de lui-même)
+      return event.hit.fighter
+        ? ["strike", event.by.id, event.arrow.id, packHit(world, event.hit)]
+        : null;
     case "hurt": {
       const { who, by, zone, side } = event;
       const right = side === "R" ? 1 : 0;
@@ -176,9 +262,6 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
   }
 }
 
-const isNumber = (v: unknown): v is number =>
-  typeof v === "number" && Number.isFinite(v);
-
 /** Applique ce que l'hôte raconte, et le rend pour l'image et le son */
 export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
   const [type, a, b, c, d, e] = wire;
@@ -195,6 +278,16 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
       return { type, by: who, hit: readHit(world, b), down: false };
     case "reload":
       return { type, by: who };
+    case "loose": {
+      let event: WorldEvent | null = null;
+      launch(world, who, b, (e) => (event = e));
+      return event;
+    }
+    case "strike": {
+      const hit = readHit(world, c);
+      const arrow = isNumber(b) ? land(world, who, b) : null;
+      return hit && arrow ? { type, by: who, arrow, hit, down: false } : null;
+    }
     case "hurt": {
       const by = isNumber(b) ? world.fighters[b] : undefined;
       const zone = isNumber(c) ? ZONE_LIST[c] : undefined;
@@ -227,5 +320,6 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
 
 /** Qui est concerné : ces nouvelles-là n'attendent pas */
 export const concerns = (wire: WireEvent, id: number): boolean =>
+  wire[0] === "loose" ||
   (wire[0] === "hurt" && (wire[1] === id || wire[2] === id)) ||
   ((wire[0] === "respawn" || wire[0] === "pick") && wire[1] === id);

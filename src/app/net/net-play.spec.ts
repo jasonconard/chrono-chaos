@@ -2,6 +2,7 @@ import { FIGHT } from "../sim/fighter";
 import { createRng } from "../sim/rng";
 import { ROOM } from "../sim/room";
 import { PlayerInput, WorldEvent, createWorld, hurt } from "../sim/world";
+import { BOW, PAIR, createWeapon } from "../sim/weapon";
 import { GuestPlay } from "./guest-play";
 import { HostPlay } from "./host-play";
 import { Airwaves, MemoryLink } from "./memory-link";
@@ -140,6 +141,78 @@ describe("partie en ligne", () => {
     const heard = log.filter(({ event }) => event.type === "shot");
     // (une fois chacun : son propre tir ne lui revient pas)
     expect(heard.map(({ at }) => at)).toEqual([0, "host"]);
+  });
+
+  const archers = (weather = MOBILE) => {
+    const all = duel(weather);
+    for (const w of [all.world, all.guest.world]) {
+      w.fighters.forEach((f) => (f.weapon = createWeapon(BOW)));
+    }
+    const count = (at: "host" | number, type: string) =>
+      all.log.filter((l) => l.at === at && l.event.type === type).length;
+    return { ...all, count };
+  };
+
+  it("montre l'arc qui se tend et la flèche qui part, chez tous", () => {
+    const { world, guest, go, count } = archers();
+    go(0.8, { yaw: Math.PI }, { fire: true, pitch: 0.6 });
+    expect(world.fighters[1]!.weapon.drawn).toBeGreaterThan(0.4);
+    go(0.3, { yaw: Math.PI }, { pitch: 0.6 });
+    expect(world.fighters[1]!.weapon.drawn).toBe(0);
+    expect([count("host", "loose"), count(0, "loose")]).toEqual([1, 1]);
+    go(0.8, { yaw: Math.PI, fire: true, pitch: 0.6 });
+    expect(guest.world.fighters[0]!.weapon.drawn).toBeGreaterThan(0.4);
+    go(0.3, { yaw: Math.PI, pitch: 0.6 });
+    expect([count("host", "loose"), count(0, "loose")]).toEqual([2, 2]);
+  });
+
+  it("compte la flèche de l'invité, mortelle en pleine tête", () => {
+    const { world, guest, go, count } = archers();
+    go(1.1, { yaw: Math.PI }, { fire: true, pitch: 0.04 });
+    go(0.6, { yaw: Math.PI }, { pitch: 0.04 });
+    expect(world.me).toMatchObject({ alive: false, fatal: "head" });
+    expect(guest.world.me.kills).toBe(1);
+    expect([count("host", "strike"), count(0, "strike")]).toEqual([1, 1]);
+  });
+
+  it("compte la flèche de l'hôte", () => {
+    const { guest, go, count } = archers();
+    go(1.1, { yaw: Math.PI, fire: true, pitch: 0.04 });
+    go(0.6, { yaw: Math.PI, pitch: 0.04 });
+    expect(guest.world.me.alive).toBe(false);
+    expect([count("host", "strike"), count(0, "strike")]).toEqual([1, 1]);
+  });
+
+  it("refuse une flèche jamais lancée, d'ailleurs ou trop rapide", () => {
+    const { world, guest, go, log } = archers(WIFI);
+    const { link } = guest;
+    const head = [0, 0, 1, -1, 3, 0, 1.7, 0, 0, 0, 1];
+    link.send(true, ["strike", 77, head]);
+    const from = (x: number, id: number) => [
+      ...["loose", [2, id, 1, x, 1.6, 3, 0, 0, -50]],
+    ];
+    link.send(true, from(9, 5));
+    link.send(true, ["strike", 5, head]);
+    link.send(true, ["loose", [2, 6, 1, "x"]]);
+    link.send(true, ["strike", {}, null]);
+    go(0.3, { yaw: Math.PI });
+    expect(world.me.health).toBe(FIGHT.health);
+    for (let i = 10; i < 30; i++) {
+      link.send(true, from(0, i));
+    }
+    go(0.2, { yaw: Math.PI });
+    const flown = log.filter(
+      (l) => l.at === "host" && l.event.type === "loose",
+    );
+    expect(flown).toHaveLength(1);
+    // Avec une autre arme en main, pas de flèche
+    world.fighters[1]!.weapon = createWeapon(PAIR);
+    go(2, { yaw: Math.PI });
+    link.send(true, from(0, 40));
+    go(0.2, { yaw: Math.PI });
+    expect(
+      log.filter((l) => l.at === "host" && l.event.type === "loose"),
+    ).toHaveLength(1);
   });
 
   it("compte celui de l'hôte, la mort et la réapparition", () => {

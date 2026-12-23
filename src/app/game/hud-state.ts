@@ -1,6 +1,7 @@
 import type { Device } from "../input/actions";
 import type { PlayState } from "../net/play";
 import type { Mode } from "../sim/stance";
+import type { WeaponDef } from "../sim/weapon";
 import type { Rank } from "./standings";
 
 /** Le dernier tir au but. Un nouvel objet à chaque fois. */
@@ -31,6 +32,10 @@ export interface HudState {
   /** Souris capturée par le jeu */
   readonly locked: boolean;
   readonly firing: boolean;
+  readonly weapon: WeaponDef["id"];
+  /** L'arc : au repos, en train de se tendre, ou tendu à fond ; et en combien (s) */
+  readonly draw: "none" | "pull" | "full";
+  readonly drawTime: number;
   readonly alive: boolean;
   readonly stance: Mode;
   /** Un obstacle est assez près pour se couvrir */

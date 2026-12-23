@@ -2,6 +2,8 @@
 gags(rg,mod) renvoie {nom:(fonction du temps, duree, boucle, cadence)}. Meme systeme de poses que anims.py.
 tum > 0 bascule vers l'avant, < 0 vers l'arriere ; f=(cote, avant negatif, hauteur, cap, pointe vers le bas)."""
 from anims import *
+BOWED=('Aim','RunAim','Crouch','Low','Sneak','Slide')
+is_bow=lambda c:c.endswith(('Bow','Pull'))
 SIDED=('HitFoot','HitLeg','HitArm')
 def mirror(fn):
     def f(t):
@@ -54,6 +56,10 @@ def gags(rg,mod):
     ONER,ONEL=wr(.015,-.47,1.33,(.6,.1,-1),(-.02,-1,0),(0,0,1)),wr(.045,-.45,1.29,(.8,.1,-1),(-.45,-1,.1),(.3,0,1))
     one=lambda fn:lambda t:fn(t).set(aR=ONER,aL=ONEL)
     for c in('Aim','RunAim','Crouch','Low','Sneak','Slide'): fn_,d_,l_,f_=G[c]; G[c+'One']=(one(fn_),d_,l_,f_)
+    # --- l'arc : corde au repos, puis tendue. « Bow » : le haut du corps ; « Pull » : le seul bras droit, tendu a fond (game.py)
+    kb,CB,_=clips(rg,mod,'bow'); SLACK=.16; bow=lambda fn,ro=0,rb=0:lambda t:fn(t).set(wR=1,wL=1,wT=1,am=1,ro=(0,-ro,0),rb=rb)
+    for c in BOWED: fn_,d_,l_,f_=G[c]; G[c+'Bow']=(bow(fn_,SLACK),d_,l_,f_); G[c+'Pull']=(bow(fn_),0,0,8)
+    B_=bow(aim,SLACK)(0); G['ReloadBow']=(keys([(0,bow(aim)(0).add(slean=-2)),(.22,B_.set(rb=1).add(look=(-6,3,0))),(.40,B_.add(ro=(-.02,.03,0))),(.5,B_)]),.5,0,20)   # il encoche la fleche suivante
     # --- pied droit : cloche-pied, le pied dans les mains, en tournant sur lui-meme
     HOLD_=wr(.03,-.40,.90,(.9,.2,-.3),(-.35,-.55,-.7),(0,-1,.4)); JOLT=A(ST.set(hz=.02,hlean=-6,slean=-14,look=(0,-26,0),fL=(.14,0,0,5,20),fR=(.16,-.22,.30,5,-10)),UPS)
     HP=A(ST.set(hz=-.06,hlean=18,slean=34,look=(0,-14,0),off=(.07,.05),fL=(.06,.0,0,4,0),fR=(.05,-.36,.50,-14,-28)),HOLD_)
@@ -109,5 +115,5 @@ def gags(rg,mod):
         T0=dict(tp=(-.12,0)); Q=HP.set(**T0); E_=A(FLAT.set(slean=0,look=(0,-22,0),tum=90,hlean=0,fL=(.10,.0,0,6,62),fR=(.12,.24,.36,6,60),**T0),N((.9,-.15,.6),(.5,-.2,1),(.4,-.2,1),(0,-1,0))); D_=E_.set(fR=(.14,.02,0,10,62))
         P=keys([(0,IDLE.set(**T0)),(.10,JOLT.set(**T0),out),(.28,Q),(.84,Q),(.98,Q.set(tum=-9,look=(0,-30,0))),(1.14,Q.set(tum=12)),(1.50,E_,inn),(1.58,E_.set(tum=85),out),(1.66,E_,inn),(1.95,E_.add(fR=(0,.04,.06,0,0))),(2.12,D_,inn),(2.4,D_)])(t); return hops(P,t,.28,.28,2,.15)
     G['DieFoot']=(dfoot,2.4,0,30)
-    return k,C,G
+    return k,kb,C,G
 def nlrow(a,b,w): return [c for i in range(0,12,3) for c in nl(a[i:i+3],b[i:i+3],w)]
