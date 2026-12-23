@@ -1,7 +1,8 @@
-import { CASTS, CastId } from "../sim/cast";
+import type { CastId } from "../sim/cast";
 import type { Zone } from "../sim/zones";
 import { CryPace } from "./cry-pace";
-import { CRIES, Clip, EFFECTS } from "./bank";
+import { Clip, EFFECTS } from "./bank";
+import { voiceOf } from "./voices";
 
 /** Un numéro au hasard sous `count`, différent du dernier */
 export function other(
@@ -15,24 +16,6 @@ export function other(
   const next = Math.floor(random() * (count - 1));
   return next < last ? next : next + 1;
 }
-
-/** Sa voix ; sans enregistrement, une autre de la troupe, toujours la même */
-export function voiceOf(cast: CastId): Voice {
-  const own = (CRIES as Partial<Record<CastId, Voice>>)[cast];
-  const { rosa, alba, cowboy, johnny, anselme, rascasse } = CRIES;
-  const voices = HIGH.has(cast)
-    ? [rosa, alba]
-    : [cowboy, johnny, anselme, rascasse];
-  return own ?? voices[CASTS.indexOf(cast) % voices.length]!;
-}
-
-type Voice = (typeof CRIES)[keyof typeof CRIES];
-
-const HIGH: ReadonlySet<CastId> = new Set<CastId>([
-  ...(["nefret", "sigrun", "melisande", "itzel", "margot", "ophelia"] as const),
-  ...(["ada", "lucienne", "sunny", "roxy", "katya", "hana", "nyx"] as const),
-  "juno",
-]);
 
 interface Shout {
   index: number;
@@ -55,6 +38,8 @@ export type Report =
   | "hush"
   | "whoosh"
   | "thump"
+  | "smash"
+  | "swoop"
   | "blast"
   | "rack";
 
@@ -177,13 +162,14 @@ export class Sounds {
     ) {
       return;
     }
-    const clips = voiceOf(cast)[dead ? "fall" : "hit"];
+    const voice = voiceOf(cast);
+    const clips = voice[dead ? "fall" : "hit"];
     const last = this.shouts.get(who);
     last?.source?.stop();
     const index = other(clips.length, last?.index ?? -1, Math.random);
     const [at, length] = clips[index]!;
     const short: Clip = [at, Math.min(length, dead ? 1.1 : 0.55)];
-    const source = this.clip(short, dead ? 0.42 : 0.32);
+    const source = this.clip(short, dead ? 0.42 : 0.32, 0, voice.pitch);
     this.shouts.set(who, { index, source });
   }
 
@@ -330,6 +316,21 @@ export class Sounds {
   private thump(): void {
     this.tone(210, 70, 0.12, 0.7, 0.03);
     this.noise({ length: 0.09, frequency: 900, volume: 0.6, delay: 0.03 });
+  }
+
+  /** Un coup armé à fond : l'air, plus grave, puis le choc */
+  private swoop(): void {
+    this.noise({
+      ...{ length: 0.32, frequency: 480, volume: 0.95 },
+      ...{ type: "bandpass", q: 1.2 },
+    });
+    this.warble(210, 90, 0.26, 0.25, 0, 9, 0.05);
+  }
+
+  private smash(): void {
+    this.tone(150, 38, 0.26, 1.1, 0.02);
+    this.noise({ length: 0.2, frequency: 620, volume: 1.1, delay: 0.02 });
+    this.click(0.02, 1400, 0.7);
   }
 
   private blast(): void {

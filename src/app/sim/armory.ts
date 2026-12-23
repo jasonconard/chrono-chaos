@@ -40,7 +40,7 @@ function gun(
   return { id, hold, damage, interval, magazine, reload, range };
 }
 
-/** Un coup balaie devant soi ; jamais de munitions */
+/** Un coup balaie devant soi ; jamais de munitions. Tenir le tir arme un coup fort. */
 const blade = (
   id: WeaponId,
   damage: number,
@@ -49,6 +49,7 @@ const blade = (
 ): WeaponDef => ({
   ...{ id, hold: "melee", damage, interval, range, melee: true },
   ...{ magazine: 1, reload: 0, wide: 0.5 },
+  windup: { time: 0.7, boost: 0.8 },
 });
 
 const blades: readonly WeaponDef[] = [

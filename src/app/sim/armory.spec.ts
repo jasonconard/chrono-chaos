@@ -1,9 +1,10 @@
 import { ARMS, DEFAULT_SET, SET_SIZE, WEAPONS, readSet } from "./armory";
+import { createPath, traceArc } from "./arc";
 import { FIGHT } from "./fighter";
 import { ROOM } from "./room";
 import { TOWN } from "./town";
 import { BOW, WeaponDef, createWeapon, damageAt, stepWeapon } from "./weapon";
-import { PlayerInput, WorldEvent, createWorld, stepWorld } from "./world";
+import { PlayerInput, WorldEvent, createWorld, hurt, stepWorld } from "./world";
 
 const DT = 1 / 60;
 const still: PlayerInput = {
@@ -54,9 +55,11 @@ describe("corps à corps", () => {
   it("touche de près, pas de loin", () => {
     const near = duel(ARMS.katana, 1.6);
     near.go(DT, { fire: true });
+    near.go(DT);
     expect(near.foe.health).toBeLessThan(FIGHT.health);
     const far = duel(ARMS.katana, 4);
     far.go(DT, { fire: true });
+    far.go(DT);
     expect(far.count("shot")).toBe(1);
     expect(far.foe.health).toBe(FIGHT.health);
   });
@@ -64,16 +67,40 @@ describe("corps à corps", () => {
   it("balaie devant soi : pas besoin de viser juste", () => {
     const { foe, go } = duel(ARMS.axe, 1.4, 0.7);
     go(DT, { fire: true });
+    go(DT);
     expect(foe.health).toBeLessThan(FIGHT.health);
+  });
+
+  it("frappe plus fort quand on a maintenu le tir", () => {
+    const blow = (held: number) => {
+      const { foe, go } = duel(ARMS.katana, 1.6);
+      go(held, { fire: true });
+      expect(foe.health).toBe(FIGHT.health);
+      go(DT);
+      return FIGHT.health - foe.health;
+    };
+    const [tap, half, full] = [blow(DT), blow(0.45), blow(1.2)];
+    expect(half).toBeGreaterThan(tap * 1.15);
+    expect(full).toBeGreaterThan(half * 1.15);
+    expect(full).toBeCloseTo(tap * 1.8, 1);
+  });
+
+  it("garde son élan quand on est touché", () => {
+    const { world, me, foe, go, count } = duel(ARMS.katana, 1.6);
+    go(0.3, { fire: true });
+    me.safe = 0;
+    hurt(world, me, foe, "torso", "R", 5, () => undefined);
+    go(DT);
+    expect(count("shot")).toBe(1);
   });
 
   it("ne s'use pas et ne se recharge pas", () => {
     const w = createWeapon(ARMS.bat);
     const seen = new Set<string | null>();
     for (let i = 0; i < 60 * 20; i++) {
-      seen.add(stepWeapon(w, true, i % 50 === 0, DT));
+      seen.add(stepWeapon(w, i % 3 > 0, i % 50 === 0, DT));
     }
-    expect([...seen]).toEqual(["shot", null]);
+    expect(seen).toEqual(new Set(["shot", null]));
   });
 });
 
@@ -113,6 +140,43 @@ describe("explosion", () => {
     expect(foe.health).toBeLessThan(FIGHT.health);
     expect(third.health).toBeLessThan(FIGHT.health);
     expect(me.health).toBe(FIGHT.health);
+  });
+
+  it("tombe là où l'arc annoncé finit", () => {
+    for (const [pitch, held] of [
+      ...([
+        [-0.2, 0.2],
+        [0.1, 0.4],
+        [0.5, 1],
+        [-0.9, 1],
+      ] as const),
+    ]) {
+      const { world, me, foe, go, events } = duel(ARMS.dynamite, 6);
+      foe.body.x = 9;
+      go(held, { fire: true, pitch });
+      const path = createPath();
+      traceArc(world, me, path);
+      expect(path.count).toBeGreaterThan(2);
+      go(3, { pitch });
+      const end = events.find((e) => e.type === "strike");
+      if (end?.type !== "strike" || !path.hit) {
+        throw new Error("rien touché");
+      }
+      const { x, y, z } = path.hit;
+      const { hit } = end;
+      expect(Math.hypot(x - hit.x, y - hit.y, z - hit.z)).toBeLessThan(0.3);
+    }
+  });
+
+  it("ne montre rien au repos, ni pour un arc", () => {
+    const path = createPath();
+    const bomb = duel(ARMS.dynamite, 6);
+    traceArc(bomb.world, bomb.me, path);
+    expect(path.count).toBe(0);
+    const bow = duel(BOW, 6);
+    bow.go(0.5, { fire: true });
+    traceArc(bow.world, bow.me, path);
+    expect(path.count).toBe(0);
   });
 
   it("épargne ceux qui sont loin", () => {

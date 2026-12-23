@@ -2,7 +2,7 @@ import type { Fighter } from "./fighter";
 import type { Ray } from "./ray";
 import { hitTarget } from "./targets";
 import { trace } from "./trace";
-import { WeaponDef, BOW } from "./weapon";
+import { Charge, WeaponDef, BOW } from "./weapon";
 import { explode } from "./blast";
 import { World, WorldEvent, hurt } from "./world";
 
@@ -61,8 +61,7 @@ export function loose(
   const arrow = arrows.reduce((best, next) =>
     best.live && (!next.live || next.age > best.age) ? next : best,
   );
-  const [slow, fast] = def.charge.speed;
-  const speed = slow + (fast - slow) * power;
+  const speed = launchSpeed(def.charge, power);
   const last = arrows.reduce((most, a) => Math.max(most, a.id), 0);
   Object.assign(arrow, {
     ...{ live: true, id: id ?? last + 1, by, def, power, age: 0 },
@@ -71,6 +70,9 @@ export function loose(
   });
   emit({ type: "loose", by, arrow });
 }
+
+export const launchSpeed = ({ speed: [slow, fast] }: Charge, power: number) =>
+  slow + (fast - slow) * power;
 
 const ray: Ray = { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0 };
 

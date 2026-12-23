@@ -10,6 +10,6 @@ it("résume chaque arme entre 0 et 1", () => {
     }
   }
   expect(factsOf(ARMS.kalash).pace).toBeGreaterThan(factsOf(ARMS.musket).pace);
-  expect(factsOf(ARMS.katana).kind).toBe("Corps à corps");
+  expect(factsOf(ARMS.katana).kind).toBe("Tenir : coup fort");
   expect(factsOf(ARMS.dynamite).kind).toContain("Explosif");
 });

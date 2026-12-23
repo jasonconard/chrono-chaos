@@ -44,6 +44,8 @@ export const BOT = {
   /** Au corps à corps, il fonce, et s'arrête à cette distance (m) */
   charge: 0.9,
   contact: 1.3,
+  /** Part des coups armés à fond, au corps à corps */
+  heavy: 0.25,
   /** Une rafale (s) */
   burst: [0.3, 0.8],
   /** Envie d'aller chercher une arme plutôt que d'errer (0 à 1) */
@@ -464,7 +466,8 @@ function aim(
   let x = enemy.body.x + leanX * high - eye.x;
   let z = enemy.body.z + leanZ * high - eye.z;
   const gap = Math.hypot(x, z);
-  const { charge, melee, interval, range } = weapon.def;
+  const { charge, windup, melee, interval, range } = weapon.def;
+  const pull = charge ?? windup;
   let fall = 0;
   if (charge) {
     // (une flèche met du temps à arriver : il vise devant, et un peu plus haut)
@@ -487,21 +490,27 @@ function aim(
   const near = !melee || gap < range - 0.2;
   const ready = near && brain.react <= 0 && brain.pause <= 0;
   const steady = Math.abs(left) < (melee ? 0.3 : 0.08);
-  if (charge && weapon.drawn < brain.draw) {
+  const goal = charge ? Math.max(BOT.draw[0], brain.draw) : brain.draw;
+  if (pull && weapon.drawn < goal) {
     out.fire = weapon.drawn > 0 || ready;
-  } else if (charge && !steady) {
+  } else if (pull && !(steady && near)) {
     out.fire = true;
-  } else if (charge || (ready && steady)) {
-    out.fire = !charge;
+  } else if (pull || (ready && steady)) {
+    out.fire = !pull;
     // (une arme automatique se tient : il ne souffle qu'après la rafale)
-    if (!charge && interval < 0.15) {
+    if (!pull && interval < 0.15) {
       brain.burst -= dt;
       if (brain.burst > 0) {
         return gap;
       }
       brain.burst = between(rng, BOT.burst);
     }
-    brain.draw = between(rng, BOT.draw);
+    // (une lame : des coups vifs, et de temps en temps un coup armé à fond)
+    brain.draw = melee
+      ? rng() < BOT.heavy
+        ? 1
+        : 0.08
+      : between(rng, BOT.draw);
     // (à deux revolvers, il tire plus souvent)
     const haste = melee ? 0.3 : weapon.def === PAIR ? 0.6 : 1;
     brain.pause = between(rng, skill.pause) * haste;

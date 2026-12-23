@@ -370,17 +370,18 @@ export class GameRuntime {
       rival = other === me ? rival : Math.max(rival, other.kills);
     }
     const { drawn, def } = me.weapon;
-    const { id, charge } = def;
+    const { id } = def;
+    const pull = def.charge ?? def.windup;
     const next: HudState = {
       paused: this.paused,
       online: this.net?.state ?? null,
       device: this.controls.device,
       locked: this.mouse.locked,
-      firing: this.firing && !charge,
+      firing: this.firing && !pull,
       weapon: id,
       other: nextWeapon(me)?.def.id ?? null,
       draw: drawn === 0 ? "none" : drawn < 1 ? "pull" : "full",
-      drawTime: charge?.time ?? 0,
+      drawTime: pull?.time ?? 0,
       alive: me.alive,
       stance: me.body.stance.mode,
       shelter: this.shelter,

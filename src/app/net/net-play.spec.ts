@@ -185,6 +185,27 @@ describe("partie en ligne", () => {
     expect([count("host", "strike"), count(0, "strike")]).toEqual([1, 1]);
   });
 
+  it("compte la force des coups de l'invité, même suivis d'un coup bref", () => {
+    const { world, guest, go, count } = archers(WIFI);
+    for (const w of [world, guest.world]) {
+      w.fighters.forEach((f) => (f.weapon = createWeapon(ARMS.shinai)));
+    }
+    const { me } = guest.world;
+    const strike = (held: number) => {
+      me.body.z = 1.6;
+      const before = world.me.health;
+      go(held, { yaw: Math.PI }, { fire: true });
+      go(0.12, { yaw: Math.PI });
+      return before - world.me.health;
+    };
+    const strong = strike(1);
+    go(0.25, { yaw: Math.PI });
+    const light = strike(DT);
+    expect(light).toBeGreaterThan(0);
+    expect(strong).toBeGreaterThan(light * 1.5);
+    expect(count("host", "shot")).toBe(2);
+  });
+
   it("fait exploser une seule fois la dynamite lancée au sol", () => {
     for (const fromGuest of [true, false]) {
       const { world, guest, go, count, log } = archers();

@@ -50,6 +50,7 @@ export class GunView {
   private side: 1 | -1 = 1;
   private lit = 0;
   private drawn = 0;
+  private age = 0;
 
   private constructor(
     private readonly arsenal: Arsenal,
@@ -106,6 +107,7 @@ export class GunView {
     this.hold(def);
     const { motion, root } = this;
     motion.update(dt, by);
+    this.age += dt;
     this.low *= Math.exp(-RISE * dt);
     this.swing = Math.min(1, this.swing + dt / SWING.length);
     this.drawn += (drawn - this.drawn) * (1 - Math.exp(-25 * dt));
@@ -122,18 +124,33 @@ export class GunView {
     const shake = busy * Math.sin(k * 26) * 0.03;
     const strike = this.blow();
     const back = thrown ? this.drawn : 0;
+    // Le coup qu'on arme : la lame recule au-dessus de l'épaule, et tremble à fond
+    const arm = def.windup ? this.drawn : 0;
+    const tense = drawn === 1 ? Math.sin(this.age * 42) * 0.004 * arm : 0;
     root.position
       .set(
-        rest.x + motion.x + strike.x + back * 0.03,
-        rest.y + motion.y - down - heavy + strike.y + back * 0.06 + shake,
-        rest.z + motion.z + strike.z + back * 0.13,
+        rest.x + motion.x + strike.x + back * 0.03 + tense - arm * 0.03,
+        rest.y +
+          motion.y -
+          down -
+          heavy +
+          strike.y +
+          back * 0.06 +
+          arm * 0.12 +
+          shake,
+        rest.z + motion.z + strike.z + (back + arm) * 0.13,
       )
       .multiplyScalar(SHRINK);
     root.rotation.set(
       ...([
-        rest.tip + motion.pitch - down * 0.8 + strike.tip + back * 0.55,
+        rest.tip +
+          motion.pitch -
+          down * 0.8 +
+          strike.tip +
+          back * 0.55 +
+          arm * 0.5,
         rest.turn + busy * 0.25 + strike.turn,
-        rest.roll + busy * (thrown ? 0 : 0.5) + strike.roll,
+        rest.roll + busy * (thrown ? 0 : 0.5) + strike.roll - arm * 0.55,
       ] as const),
       "YXZ",
     );

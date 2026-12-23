@@ -1,6 +1,7 @@
 import { Vector3 } from "three/webgpu";
 import { SoundName, Sounds } from "../audio/sounds";
 import { Haptics } from "../haptics/haptics";
+import { ArcView } from "../render/arc-view";
 import { Arsenal } from "../render/arsenal";
 import { ArrowsView } from "../render/arrows-view";
 import { BombsView } from "../render/bombs-view";
@@ -12,6 +13,7 @@ import { PickupsView } from "../render/pickups-view";
 import type { Stage } from "../render/stage";
 import { TargetsView } from "../render/targets-view";
 import type { Carrier } from "../render/weapon-motion";
+import { createPath, traceArc } from "../sim/arc";
 import type { Fighter } from "../sim/fighter";
 import type { Mode } from "../sim/stance";
 import { BOW, SLING } from "../sim/weapon";
@@ -23,6 +25,8 @@ import { WEAPON_NAMES } from "./weapon-names";
 
 /** Moment du rechargement où les douilles tombent (s) */
 const EJECT = 0.42;
+/** Un coup armé au moins autant s'entend comme un coup fort */
+const HEAVY = 0.6;
 
 type Of<T extends WorldEvent["type"]> = Extract<WorldEvent, { type: T }>;
 
@@ -38,6 +42,8 @@ export class Shooting {
   private readonly arrows: ArrowsView;
   private readonly pebbles: PebblesView;
   private readonly bombs: BombsView;
+  private readonly arc = new ArcView();
+  private readonly path = createPath();
   private readonly pickups: PickupsView;
   private readonly spot = new Vector3();
   private drawn = 0;
@@ -60,7 +66,7 @@ export class Shooting {
     this.pickups = new PickupsView(world.pickups, arsenal);
     this.bombs = new BombsView(world.arrows, arsenal);
     stage.scene.add(this.effects.root, targets.root, this.pickups.root);
-    stage.scene.add(this.bombs.root);
+    stage.scene.add(this.bombs.root, this.arc.root);
     this.pebbles = new PebblesView(world.arrows);
     stage.scene.add(this.arrows.mesh, this.pebbles.mesh);
     if (decor) {
@@ -120,6 +126,7 @@ export class Shooting {
     this.arrows.update(alpha);
     this.pebbles.update(alpha);
     this.bombs.update(alpha);
+    this.foresee();
     this.creak(me.weapon.drawn);
     this.pickups.update(dt);
     this.targets.update(ahead);
@@ -190,7 +197,9 @@ export class Shooting {
     const mine = by === me;
     const view = this.troupe.of(by);
     const { melee } = by.weapon.def;
-    const { sound, flash } = REPORT[by.weapon.def.id];
+    const heavy = melee && by.weapon.power > HEAVY;
+    const { sound: usual, flash } = REPORT[by.weapon.def.id];
+    const sound = heavy ? "swoop" : usual;
     if (mine) {
       this.hands.fire(me.weapon, flash);
       this.sounds.play(sound);
@@ -213,7 +222,11 @@ export class Shooting {
     }
     if (melee) {
       const { volume, pan } = this.heard(hit);
-      this.sounds.play("thump", mine ? 1 : volume, mine ? 0 : pan);
+      this.sounds.play(
+        heavy ? "smash" : "thump",
+        mine ? 1 : volume,
+        mine ? 0 : pan,
+      );
     } else {
       this.effects.tracer(this.spot, hit.x, hit.y, hit.z);
     }
@@ -223,11 +236,19 @@ export class Shooting {
     }
   }
 
+  /** Où tomberait la bombe qu'il s'apprête à lancer */
+  private foresee(): void {
+    const { world, path } = this;
+    const { me } = world;
+    traceArc(world, me, path);
+    this.arc.update(path, this.stage.camera, me.weapon.def.blast ?? 0);
+  }
+
   /** L'arme du joueur se tend : elle grince, puis un signal à fond */
   private creak(drawn: number): void {
     if (drawn > 0 && this.drawn === 0) {
       const { def } = this.world.me.weapon;
-      if (!def.blast) {
+      if (!def.blast && !def.windup) {
         this.sounds.play(def === SLING ? "stretch" : "draw");
       }
     } else if (drawn === 1 && this.drawn < 1) {
@@ -354,8 +375,12 @@ export class Shooting {
       this.sounds.play("pick");
       this.haptics.play("pick");
       this.eject = 0;
-      const { id, charge } = who.weapon.def;
-      const how = charge ? " Tenir le tir, puis relâcher" : "";
+      const { id, charge, windup } = who.weapon.def;
+      const how = charge
+        ? " Tenir le tir, puis relâcher"
+        : windup
+          ? " Tenir le tir : coup fort"
+          : "";
       this.say(`${WEAPON_NAMES[id]} !${how}`);
     } else {
       this.from(who, "pick", 0.7);

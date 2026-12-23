@@ -22,7 +22,7 @@ import { Hideout, findHideouts } from "./hideouts";
 import { clearShot, pullTrigger, standUp } from "./stance";
 import { TARGET, Target, createTarget, hitTarget, stepTarget } from "./targets";
 import type { ShotHit } from "./trace";
-import { damageAt, lower, stepWeapon } from "./weapon";
+import { damageAt, heft, lower, stepWeapon } from "./weapon";
 import { Side, ZONES, Zone } from "./zones";
 
 /** Tout ce qu'un joueur peut demander pour un pas */
@@ -264,14 +264,15 @@ function act(
     emit({ type: "swap", who: fighter });
   }
   const { weapon } = fighter;
-  const { charge } = weapon.def;
+  const { charge, windup } = weapon.def;
   if (body.stance.mode === "roll") {
     lower(weapon);
   }
   // (à couvert, une arme tendue attend aussi d'avoir la ligne libre)
-  const fire = charge
-    ? wish.fire || (weapon.drawn > 0 && !clearShot(body.stance))
-    : pullTrigger(body.stance, wish.fire);
+  const fire =
+    charge || windup
+      ? wish.fire || (weapon.drawn > 0 && !clearShot(body.stance))
+      : pullTrigger(body.stance, wish.fire);
   const event = stepWeapon(weapon, fire, wish.reload, dt);
   if (event === "shot" && charge) {
     loose(world, fighter, sightOf(fighter), weapon.power, emit);
@@ -299,7 +300,7 @@ function recoil(
 }
 
 /** De l'œil, droit devant */
-function sightOf({ body }: Fighter) {
+export function sightOf({ body }: Fighter) {
   const { yaw, pitch } = body;
   return eyeOf(body, {
     ...{ x: 0, y: 0, z: 0 },
@@ -310,9 +311,9 @@ function sightOf({ body }: Fighter) {
 }
 
 function shoot(world: World, by: Fighter, emit: Emit): void {
-  const { def } = by.weapon;
+  const { def, power } = by.weapon;
   const hit = aimed(world, by, sightOf(by), def);
-  const damage = damageAt(def, hit?.t ?? 0);
+  const damage = damageAt(def, hit?.t ?? 0) * heft(def, power);
   const down = hit?.target != null && hitTarget(hit.target, damage, hit.bull);
   world.downs += down ? 1 : 0;
   emit({ type: "shot", by, hit, down });
@@ -349,7 +350,10 @@ export function wound(
 ): boolean {
   who.health = health;
   who.hurtAge = 0;
-  lower(who.weapon);
+  // (au corps à corps, on garde son élan : sinon le premier touché ne frappe plus)
+  if (!who.weapon.def.windup) {
+    lower(who.weapon);
+  }
   const dead = health <= 0;
   if (!who.human) {
     // (touché, il lâche son abri ou sa roulade)

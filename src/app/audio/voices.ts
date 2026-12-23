@@ -1,0 +1,51 @@
+import type { CastId } from "../sim/cast";
+import { CRIES, Clip } from "./bank";
+
+/** Les types de voix : hommes, puis femmes */
+type Kind = "young" | "tough" | "old" | "girl" | "strong" | "lady";
+type Take = keyof typeof CRIES;
+
+/** Les prises de chaque type (tools/make-sounds.mjs) */
+const TAKES: Readonly<Record<Kind, readonly [Take, ...Take[]]>> = {
+  ...{ young: ["johnny"], tough: ["cowboy", "rascasse"] },
+  ...{ old: ["noel", "anselme"] },
+  ...{ girl: ["rosa"], strong: ["alba"], lady: ["alba"] },
+};
+
+type Tone = readonly [kind: Kind, pitch: number, take?: number];
+
+/** Le type de chacun, sa hauteur (1 : telle quelle), et quelle prise du type */
+const TONES: Readonly<Record<Exclude<CastId, Take>, Tone>> = {
+  ...{ grok: ["tough", 0.84, 1], dorian: ["young", 0.93] },
+  ...{ tibere: ["tough", 0.94], goro: ["tough", 0.92, 1] },
+  ...{ gontran: ["old", 1.08, 1], malo: ["young", 1.05] },
+  ...{ barnabe: ["old", 1.12], otto: ["tough", 1.06] },
+  ...{ vinnie: ["tough", 0.89], eddie: ["young", 1.11] },
+  ...{ sunny: ["young", 0.88], comete: ["old", 0.95, 1] },
+  ...{ gaston: ["tough", 1.1, 1], brutus: ["tough", 0.78] },
+  xzirr: ["tough", 1.32, 1],
+  ...{ hana: ["girl", 1.12], itzel: ["girl", 0.96] },
+  ...{ nyx: ["girl", 1.05], roxy: ["girl", 0.91] },
+  ...{ nefret: ["strong", 1.08], sigrun: ["strong", 0.92] },
+  ...{ margot: ["strong", 1.04], katya: ["strong", 0.96] },
+  ...{ rouille: ["strong", 0.88], juno: ["strong", 1.12] },
+  ...{ melisande: ["lady", 1.15], ophelia: ["lady", 1.06] },
+  ...{ ada: ["lady", 1.1], lucienne: ["lady", 0.99] },
+};
+
+export interface Voice {
+  readonly hit: readonly Clip[];
+  readonly fall: readonly Clip[];
+  readonly pitch: number;
+}
+
+const recorded = (cast: CastId): cast is Take => cast in CRIES;
+
+export function voiceOf(cast: CastId): Voice {
+  if (recorded(cast)) {
+    return { ...CRIES[cast], pitch: 1 };
+  }
+  const [kind, pitch, take = 0] = TONES[cast];
+  const takes = TAKES[kind];
+  return { ...CRIES[takes[take] ?? takes[0]], pitch };
+}

@@ -65,8 +65,8 @@ On garde toutes les armes ramassées, et on passe de l'une à l'autre ; elles se
 | Automatiques (kalachnikov, Tommy gun, mitraillette, sulfateuse) | Tenir le tir. Moins de dégâts de loin. |
 | Fusil à pompe, tromblon | Pardonnent une visée imprécise ; redoutables de près, presque rien au-delà de 15 m. |
 | Un coup (mousquet, silex, arbalète, sarbacane) | Font mal, puis il faut recharger. |
-| Corps à corps (katana, hache, batte, poêle…) | Balaient devant soi à 2 ou 3 m. Ni munitions ni rechargement. |
-| Dynamite, potions | Tenir pour lancer plus loin, relâcher. Explosent à l'arrivée ; celui qui lance n'est pas blessé. |
+| Corps à corps (katana, hache, batte, poêle…) | Balaient devant soi à 2 ou 3 m. Un appui bref : coup normal ; tenir 0,7 s puis relâcher : coup fort, dégâts × 1,8. Ni munitions ni rechargement. |
+| Dynamite, potions | Tenir pour lancer plus loin (un arc montre la trajectoire, un cercle rouge la zone touchée), relâcher. Explosent à l'arrivée ; celui qui lance n'est pas blessé. |
 | Arc, lance-pierre | Tenir pour tendre, relâcher. |
 
 Tous les chiffres sont dans `src/app/sim/armory.ts` et `src/app/sim/weapon.ts`.
@@ -163,7 +163,7 @@ cp design/viewmodels/revolver.glb src/assets/weapons/                           
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/viewmodels/hands.py      # les mains gantées de toutes les autres armes
 ```
 
-Les personnages du jeu se refont avec `design/roster/game.py` ; leurs réactions sont dans `gags.py`. Leur nom et leur corpulence sont dans `src/app/sim/cast.ts`. Sept ont leurs propres cris (`tools/make-sounds.mjs`), les autres empruntent une de ces voix. Avec `sheet` et des noms d'animation, il dessine une planche de contrôle dans `design/roster/renders/` :
+Les personnages du jeu se refont avec `design/roster/game.py` ; leurs réactions sont dans `gags.py`. Leur nom et leur corpulence sont dans `src/app/sim/cast.ts`. Sept ont leurs propres cris (`tools/make-sounds.mjs`), les autres ont celle de leur type (homme jeune, viril ou âgé ; femme jeune, forte ou mûre), plus ou moins grave : `src/app/audio/voices.ts`. Avec `sheet` et des noms d'animation, il dessine une planche de contrôle dans `design/roster/renders/` :
 
 ```bash
 cd design/roster

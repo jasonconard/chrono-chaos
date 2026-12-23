@@ -117,15 +117,15 @@ export class CharacterView {
     this.arms.play(name, true, speed, false);
   }
 
-  /** Une pose fixe, à mélanger à la main : l'orientation de chaque os */
-  pose(name: string): ReadonlyMap<string, Quaternion> {
+  /** Une pose, `at` secondes après le début, à mélanger à la main : l'orientation des os */
+  pose(name: string, at = 0): ReadonlyMap<string, Quaternion> {
     let pose = this.poses.get(name);
     if (!pose) {
       const clip = this.clips.find((c) => c.name === name);
       pose = new Map(
         clip?.arms.tracks.map((track) => [
           track.name.split(".")[0]!,
-          new Quaternion().fromArray(track.values),
+          new Quaternion().fromArray(track.values, 4 * keyAt(track.times, at)),
         ]),
       );
       this.poses.set(name, pose);
@@ -154,4 +154,13 @@ function split({ name, tracks, duration }: AnimationClip): Halves {
       tracks.filter((track) => !isLeg(track)),
     ),
   };
+}
+
+/** Le numéro de la dernière clé à cet instant */
+function keyAt(times: ArrayLike<number>, at: number): number {
+  let key = 0;
+  while (key + 1 < times.length && times[key + 1]! <= at + 1e-3) {
+    key++;
+  }
+  return key;
 }

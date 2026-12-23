@@ -40,6 +40,8 @@ export interface WeaponDef {
   readonly charge?: Charge;
   /** Elle frappe au lieu de tirer : jamais de munitions */
   readonly melee?: boolean;
+  /** Coup armé : temps pour l'armer à fond (s), et part de dégâts en plus */
+  readonly windup?: { readonly time: number; readonly boost: number };
   /** Ouverture : écart de visée pardonné (rad) */
   readonly wide?: number;
   /** Pleins dégâts jusqu'à la première distance, presque rien après la seconde (m) */
@@ -92,6 +94,13 @@ export const SLING: WeaponDef = {
   charge: { time: 0.5, least: 0.25, speed: [12, 36], fall: 9, zoom: 0.12 },
 };
 
+/** En deçà, un appui bref : le coup reste normal */
+const TAP = 0.2;
+
+/** Ce que le coup armé multiplie, selon sa force (0 à 1) */
+export const heft = ({ windup }: WeaponDef, power: number): number =>
+  windup ? 1 + windup.boost * Math.max(0, (power - TAP) / (1 - TAP)) : 1;
+
 /** La main qui vient de tirer, la droite d'abord */
 export const handOf = ({ def, ammo }: Weapon): "R" | "L" =>
   def === PAIR && ammo % 2 === 0 ? "L" : "R";
@@ -137,7 +146,7 @@ export function stepWeapon(
   dt: number,
 ): WeaponEvent | null {
   const { def } = w;
-  const { charge } = def;
+  const pull = def.charge ?? def.windup;
   w.spent &&= fire;
   if (reload) {
     lower(w);
@@ -160,14 +169,14 @@ export function stepWeapon(
     w.reloading = def.reload;
     return "reload";
   }
-  if (charge) {
+  if (pull) {
     if (fire && !w.spent) {
-      w.drawn = Math.min(1, w.drawn + dt / charge.time);
+      w.drawn = Math.min(1, w.drawn + dt / pull.time);
     }
     if (fire || w.drawn === 0) {
       return null;
     }
-    w.power = Math.max(charge.least, w.drawn);
+    w.power = Math.max(def.charge?.least ?? 0, w.drawn);
     w.drawn = 0;
   } else if (!fire) {
     return null;

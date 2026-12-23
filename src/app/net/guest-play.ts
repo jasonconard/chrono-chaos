@@ -95,8 +95,9 @@ export class GuestPlay implements Play {
     stepWorld(world, input, dt, (event) => {
       emit(event);
       if (event.type === "shot") {
-        const weapon = WEAPONS.indexOf(world.me.weapon.def);
-        link.send(true, ["shot", packHit(world, event.hit), weapon]);
+        const { def, power } = world.me.weapon;
+        const hit = packHit(world, event.hit);
+        link.send(true, ["shot", hit, WEAPONS.indexOf(def), power]);
       } else if (event.type === "loose" && event.by === world.me) {
         link.send(true, ["loose", packArrow(event.arrow)]);
       } else if (event.type === "strike" && event.hit.fighter) {

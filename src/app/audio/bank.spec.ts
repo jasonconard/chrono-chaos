@@ -1,6 +1,7 @@
 import { CRIES, Clip, EFFECTS } from "./bank";
 import { CASTS } from "../sim/fighter";
-import { other, voiceOf } from "./sounds";
+import { other } from "./sounds";
+import { voiceOf } from "./voices";
 
 describe("banque de sons", () => {
   it("donne à chacun plusieurs cris, et un cri de chute", () => {
@@ -37,11 +38,26 @@ describe("other", () => {
   });
 });
 
-it("donne une voix à chacun, même sans enregistrement", () => {
-  for (const cast of CASTS) {
-    expect(voiceOf(cast).hit.length).toBeGreaterThan(1);
-    expect(voiceOf(cast).fall.length).toBe(2);
-  }
-  expect(voiceOf("noel")).toBe(CRIES.noel);
-  expect(voiceOf("hana")).toBe(voiceOf("hana"));
+describe("voix", () => {
+  it("donne à chacun celle de son type, sans trop la déformer", () => {
+    for (const cast of CASTS) {
+      const { hit, fall, pitch } = voiceOf(cast);
+      expect(hit.length).toBeGreaterThan(1);
+      expect(fall.length).toBe(2);
+      expect(pitch).toBeGreaterThan(0.75);
+      expect(pitch).toBeLessThan(1.35);
+    }
+  });
+
+  it("laisse intactes les voix enregistrées pour quelqu'un", () => {
+    expect(voiceOf("noel")).toMatchObject({ ...CRIES.noel, pitch: 1 });
+  });
+
+  it("sépare les hommes des femmes, et les jeunes des vieux", () => {
+    const { hit } = voiceOf("hana");
+    expect([CRIES.rosa.hit, CRIES.alba.hit]).toContain(hit);
+    expect(voiceOf("barnabe").hit).toBe(CRIES.noel.hit);
+    expect(voiceOf("sunny").hit).toBe(CRIES.johnny.hit);
+    expect(voiceOf("eddie").hit).not.toBe(voiceOf("goro").hit);
+  });
 });

@@ -25,7 +25,7 @@ const clamp = (k: number) => Math.min(1, Math.max(0.06, k));
 
 function kindOf({ melee, blast, charge, wide, interval, slow }: WeaponDef) {
   return melee
-    ? "Corps à corps"
+    ? "Tenir : coup fort"
     : blast
       ? "Explosif, à lancer"
       : charge

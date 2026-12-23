@@ -6,7 +6,7 @@ import type { Fighter } from "./fighter";
 import { revive } from "./fighter";
 import { take } from "./pickups";
 import type { Mode } from "./stance";
-import { damageAt } from "./weapon";
+import { damageAt, heft } from "./weapon";
 import { ShotHit, World, WorldEvent, hurt, wound } from "./world";
 import type { Zone } from "./zones";
 
@@ -136,6 +136,10 @@ export function readHit(world: World, value: unknown): ShotHit | null {
   };
 }
 
+/** Force annoncée d'un coup, ramenée entre 0 et 1 */
+const powerOf = (value: unknown): number =>
+  isNumber(value) ? Math.min(1, Math.max(0, value)) : 0;
+
 /** Écart accepté entre le point annoncé et le corps vu par l'hôte (m) */
 const DOUBT = 2;
 
@@ -147,18 +151,22 @@ export function claimShot(
   world: World,
   by: Fighter,
   value: unknown,
+  power: unknown,
   emit: (event: WorldEvent) => void,
 ): void {
   if (!by.alive || world.match?.over) {
     return;
   }
   const hit = readHit(world, value);
-  const { def } = by.weapon;
+  const { weapon } = by;
+  const { def } = weapon;
+  weapon.power = powerOf(power);
   emit({ type: "shot", by, hit, down: false });
   // (la distance est mesurée ici : l'annonce ne peut pas la raccourcir)
   const far = hit ? Math.hypot(hit.x - by.body.x, hit.z - by.body.z) : 0;
   if (far < def.range + DOUBT) {
-    claimHit(world, by, hit, damageAt(def, far), emit);
+    const damage = damageAt(def, far) * heft(def, weapon.power);
+    claimHit(world, by, hit, damage, emit);
   }
 }
 
@@ -252,8 +260,10 @@ export type WireEvent = readonly [string, ...unknown[]];
 /** Un événement à raconter aux autres ; nul s'il ne les regarde pas */
 export function packEvent(world: World, event: WorldEvent): WireEvent | null {
   switch (event.type) {
-    case "shot":
-      return ["shot", event.by.id, packHit(world, event.hit)];
+    case "shot": {
+      const { id, weapon } = event.by;
+      return ["shot", id, packHit(world, event.hit), round(weapon.power)];
+    }
     case "reload":
       return ["reload", event.by.id];
     case "loaded":
@@ -297,6 +307,7 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
   }
   switch (type) {
     case "shot":
+      who.weapon.power = powerOf(c);
       return { type, by: who, hit: readHit(world, b), down: false };
     case "reload":
       return { type, by: who };

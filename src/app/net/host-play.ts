@@ -20,6 +20,7 @@ import {
   restart,
   stepWorld,
 } from "../sim/world";
+import type { WeaponDef } from "../sim/weapon";
 import type { Link, LinkInfo } from "./link";
 import { EVERY, Emit, Play, PlayState } from "./play";
 import { Timeline } from "./timeline";
@@ -49,15 +50,27 @@ interface Guest {
   /** Compte ses réapparitions : ses positions d'avant ne comptent plus */
   life: number;
   /** Temps avant de pouvoir tirer de nouveau (s), pour chaque arme portée */
-  readonly waits: Map<unknown, number>;
+  readonly waits: Map<WeaponDef, number>;
 }
 
-/** L'arme qu'il a en main peut-elle déjà resservir ? */
-const ready = ({ fighter: { weapon }, waits }: Guest): boolean =>
-  (waits.get(weapon.def) ?? 0) < weapon.def.interval;
+/** Temps pour charger à fond l'arme, avant le coup (s) */
+const pullTime = ({ charge, windup }: WeaponDef): number =>
+  (charge ?? windup)?.time ?? 0;
+
+/** L'arme qu'il a en main peut-elle déjà resservir, chargée à cette force ? */
+function ready(
+  { fighter: { weapon }, waits }: Guest,
+  power: unknown = 0,
+): boolean {
+  const { def } = weapon;
+  const pull = pullTime(def);
+  const force = typeof power === "number" ? Math.min(1, power) : 0;
+  return (waits.get(def) ?? -pull) + pull * force * 0.9 < def.interval;
+}
 
 function busy({ fighter: { weapon }, waits }: Guest, seconds: number): void {
-  waits.set(weapon.def, (waits.get(weapon.def) ?? 0) + seconds * 0.9);
+  const { def } = weapon;
+  waits.set(def, Math.max(0, waits.get(def) ?? 0) + seconds * 0.9);
 }
 
 /** L'hôte : il calcule la partie et la raconte aux autres */
@@ -78,7 +91,7 @@ export class HostPlay implements Play {
       ...{ fighter: world.fighters[seat]!, link, claims: [] },
       ...{ poses: new Timeline<Pose>(), ready: false, silent: 0 },
       quiver: new Map<number, Dart>(),
-      ...{ life: 0, waits: new Map<unknown, number>() },
+      ...{ life: 0, waits: new Map<WeaponDef, number>() },
     }));
     for (const guest of [...this.guests]) {
       guest.link.listen(
@@ -150,8 +163,9 @@ export class HostPlay implements Play {
   private move(guest: Guest, dt: number, emit: Emit): void {
     const { fighter, poses, claims } = guest;
     guest.silent += dt;
+    // (sous zéro : du temps déjà passé à charger le prochain coup)
     guest.waits.forEach((wait, def) =>
-      guest.waits.set(def, Math.max(0, wait - dt)),
+      guest.waits.set(def, Math.max(-pullTime(def), wait - dt)),
     );
     if (guest.silent > SILENCE) {
       guest.link.close();
@@ -168,26 +182,28 @@ export class HostPlay implements Play {
         this.strike(guest, claim, emit);
       } else if (claim[0] === "loose") {
         this.loose(guest, claim[1], emit);
-      } else if (hold(fighter, claim[2]) && ready(guest)) {
+      } else if (hold(fighter, claim[2]) && ready(guest, claim[3])) {
         // (un peu de marge : deux tirs peuvent arriver ensemble)
-        busy(guest, fighter.weapon.def.interval);
-        claimShot(this.world, fighter, claim[1], emit);
+        const { interval } = fighter.weapon.def;
+        claimShot(this.world, fighter, claim[1], claim[3], emit);
+        busy(guest, interval);
       }
     }
   }
 
   private loose(guest: Guest, value: unknown, emit: Emit): void {
     const { fighter, quiver } = guest;
-    if (Array.isArray(value)) {
-      hold(fighter, value[0]);
+    if (!Array.isArray(value)) {
+      return;
     }
+    hold(fighter, value[0]);
     const { interval, reload, charge } = fighter.weapon.def;
-    if (!fighter.alive || !charge || !ready(guest)) {
+    if (!fighter.alive || !charge || !ready(guest, value[2])) {
       return;
     }
     const dart = launch(this.world, fighter, value, emit);
     if (dart) {
-      busy(guest, interval + reload + charge.time * dart.power);
+      busy(guest, interval + reload);
       quiver.set(dart.id, dart);
       const [oldest] = quiver.keys();
       if (quiver.size > QUIVER && oldest !== undefined) {

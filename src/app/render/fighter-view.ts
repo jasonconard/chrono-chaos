@@ -66,8 +66,9 @@ const RELOADS: Partial<Record<Hold, number>> = {
 };
 /** Les armes à tendre : le bras tendu à fond */
 const STRUNG: Partial<Record<Hold, string>> = { bow: "Pull", sling: "Haul" };
-/** Durée du coup porté, ou du lancer (s) */
+/** Durée du coup porté, ou du lancer (s), et moment où le bras est le plus en arrière */
 const SWING = 0.42;
+const WOUND = 0.08;
 
 /** L'animation du buste */
 export const armsClip = (
@@ -224,8 +225,10 @@ export class FighterView {
       }
     }
     const pull = STRUNG[def.hold];
-    if (pull && upright && this.drawn > 0.01) {
-      const pose = body.pose(`${this.pull}${pull}`);
+    if ((pull || def.windup) && upright && this.drawn > 0.01) {
+      const pose = pull
+        ? body.pose(`${this.pull}${pull}`)
+        : body.pose("Swing", WOUND);
       this.arm.forEach((bone) => {
         const goal = pose.get(bone.name);
         if (goal) {
