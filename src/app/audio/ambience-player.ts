@@ -7,7 +7,7 @@ const GLIDE = 0.25;
 /** Dix fois par seconde suffisent */
 const BEAT = 0.1;
 /** Force de chaque boucle, bien en dessous des pas et des tirs */
-const BEDS = { wind: 0.17, piano: 0.42, crowd: 0.3 } as const;
+const BEDS = { wind: 0.17, piano: 0.42, crowd: 0.19 } as const;
 const PASSING = 0.4;
 
 interface Bed {

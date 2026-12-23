@@ -384,9 +384,9 @@ export class Sounds {
   }
 
   private blast(): void {
-    this.clip(EFFECTS.blast, 1.5, 0, 0.94 + Math.random() * 0.12);
+    this.clip(EFFECTS.blast, 1.2, 0, 0.94 + Math.random() * 0.12);
     // (le coup au ventre, que le haut-parleur d'un téléphone rend mal)
-    this.tone(95, 28, 0.6, 0.8);
+    this.tone(95, 28, 0.6, 0.6);
   }
 
   /** Recharger tout ce qui n'est pas un revolver : chargeur, puis culasse */
