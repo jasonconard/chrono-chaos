@@ -27,7 +27,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 - Page de test `#/troupe` (`pages/troupe/`, `render/cast-viewer.ts`) : tous les personnages et tous leurs cris, joués comme en partie.
 - Coup armé (`windup`, décidé) : toutes les armes de corps à corps frappent au relâchement, plus fort si on a tenu (`heft`) ; être touché n'annule pas l'élan. La force est dans le tir annoncé. Bombes : `sim/arc.ts` calcule la trajectoire montrée avec les mêmes pas que le vol (`render/arc-view.ts`).
 - Modèles des armes : `arsenal.glb`, chargé une fois (`render/arsenal.ts`), cloné partout. À l'écran, revolvers, arc et lance-pierre ont leur modèle animé (`render/hands-view.ts`) ; les autres passent par `render/gun-view.ts`, gestes calculés. Adversaires : `<Animation>` + `One`, `Rifle`, `Melee`…, `Swing` pour un coup ou un lancer.
-- Personnages : 36 (`sim/cast.ts` : nom, époque, corpulence, `size` pour les petits), sans arme dans leur `.glb`. Seuls les huit tirés au sort sont chargés. Voix par type de personnage et hauteur (`audio/voices.ts`, décidé) : pas de cris propres à chacun.
+- Personnages : 37 (`sim/cast.ts` : nom, époque, corpulence, `size` pour les petits), sans arme dans leur `.glb`. Seuls les huit tirés au sort sont chargés. Voix par type de personnage et hauteur (`audio/voices.ts`, décidé) : pas de cris propres à chacun.
 - Armes à charge (`charge` dans `sim/weapon.ts`) : l'arc et le lance-pierre (deux fois plus rapide, dégâts réduits, jamais de mort en un coup : décidé). On tend en maintenant le tir, le coup part quand on relâche, et les dégâts sont proportionnels à la charge, jusqu'à un maximum. À fond, une flèche en pleine tête tue d'un coup (décidé). Être touché, rouler, mourir ou recharger détend sans tirer. Plus on charge, plus le champ de vision se resserre (`followZoom`, sensibilité réduite d'autant, arme de même taille à l'écran) ; il revient vite ensuite.
 - Flèches : `sim/arrows.ts`, 24 réutilisées, événements `loose` puis `strike`. En ligne, le tireur décide de ce qu'elle touche et l'hôte vérifie ; les autres appareils ne font que la montrer. À l'écran (`render/arrows-view.ts`), elles sont bien plus grosses que nature, sinon l'archer ne les voit pas.
 - Les cailloux suivent les mêmes règles que les flèches (`sim/arrows.ts`), dessinés à part (`render/pebbles-view.ts`), et ne se plantent pas.
@@ -72,7 +72,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 | Netteté (pixel ratio) | 1,5 | 2 |
 
 - Un personnage : 5 000 triangles visés, 1 texture. Rosa, Rascasse et Alba en ont 8 000 à 9 600, les 18 derniers 4 400 à 6 500 : accepté tant que la scène tient dans le budget. Une seule lumière avec ombre.
-- Téléchargement : 100 Ko pour le menu, 15 Mo pour une partie (les 36 personnages pèsent 31 Mo, chargés à la demande).
+- Téléchargement : 100 Ko pour le menu, 15 Mo pour une partie (les 37 personnages pèsent 32 Mo, chargés à la demande).
 
 ## Terminé, ça veut dire
 

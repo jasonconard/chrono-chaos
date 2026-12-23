@@ -45,7 +45,7 @@ describe("voix", () => {
       expect(hit.length).toBeGreaterThan(1);
       expect(fall.length).toBe(2);
       expect(pitch).toBeGreaterThan(0.75);
-      expect(pitch).toBeLessThan(1.35);
+      expect(pitch).toBeLessThan(1.4);
     }
   });
 

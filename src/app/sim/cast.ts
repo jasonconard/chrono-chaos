@@ -43,6 +43,7 @@ export const CAST = {
   johnny: role("Johnny Flamingo", "Années 70", 0.14),
   roxy: role("Roxy Tonnerre", "Années 80", 0.12),
   katya: role("Katya", "Années 90", 0.13),
+  lenny: role("Lenny", "Années 2000", 0.12),
   gaston: role("Chef Gaston", "Aujourd’hui", 0.15, { belly: 0.25 }),
   hana: role("Hana", "Aujourd’hui", 0.17, { size: 0.88 }),
   nyx: role("Nyx", "Futur proche", 0.12),
