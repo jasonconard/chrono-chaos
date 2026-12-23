@@ -53,16 +53,30 @@ Les bots se couvrent aussi, surtout blessés ou à court de balles, et font parf
 
 Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche abat une cible, il en faut deux ailleurs.
 
-On commence avec un seul revolver. Un deuxième se ramasse derrière le comptoir du saloon, chez le barbier et sur la plateforme du château d'eau (il revient au bout de 20 s) : les deux tirent tour à tour, presque deux fois plus vite, 12 balles en tout. On garde toutes les armes ramassées, et on passe de l'une à l'autre ; elles se perdent en mourant. Une arme rangée pendant qu'on la recharge est à recharger de nouveau. Les bots préfèrent l'arc (ou le lance-pierre) de loin et les revolvers de près.
+### Personnage et armes
 
-L'arc se ramasse sur le toit de l'épicerie, à l'ouest de la rue. Tenir le tir pour le tendre (une seconde à fond), relâcher pour tirer ; recharger le détend sans tirer. Plus il est tendu, plus la flèche fait mal, va vite et droit, et plus la vue zoome. À fond, le viseur se dore : en pleine tête, la flèche tue d'un coup ; il en faut deux dans le corps. Être touché en le tendant oblige à recommencer.
+L'écran **Personnage et armes** (`#/choix`) propose 36 personnages (ou un au hasard) et cinq armes pour la carte, parmi 32. La première est celle que tout le monde a au départ, bots compris ; les quatre autres sont posées dans l'arène, à la place des armes habituelles, et reviennent 20 s après avoir été prises. Toucher une place, puis une arme ; « Set au hasard » en tire cinq. En ligne, ce sont les armes de l'hôte ; chacun garde son personnage.
 
-Le lance-pierre se ramasse à la banque et chez le shérif. Il marche comme l'arc, en deux fois plus rapide : une demi-seconde pour le tendre à fond, un quart pour reprendre un caillou. Il fait moins mal (deux cailloux dans la tête, trois dans le corps), zoome moins, et le caillou retombe plus vite.
+On garde toutes les armes ramassées, et on passe de l'une à l'autre ; elles se perdent en mourant. Une arme rangée pendant qu'on la recharge est à recharger de nouveau. Les bots prennent celle qui convient à la distance.
+
+| Famille | Comment elle marche |
+| --- | --- |
+| Pistolets, fusils | Un tir par appui, ou à leur cadence si on tient. Les revolvers vont par un ou par deux. |
+| Automatiques (kalachnikov, Tommy gun, mitraillette, sulfateuse) | Tenir le tir. Moins de dégâts de loin. |
+| Fusil à pompe, tromblon | Pardonnent une visée imprécise ; redoutables de près, presque rien au-delà de 15 m. |
+| Un coup (mousquet, silex, arbalète, sarbacane) | Font mal, puis il faut recharger. |
+| Corps à corps (katana, hache, batte, poêle…) | Balaient devant soi à 2 ou 3 m. Ni munitions ni rechargement. |
+| Dynamite, potions | Tenir pour lancer plus loin, relâcher. Explosent à l'arrivée ; celui qui lance n'est pas blessé. |
+| Arc, lance-pierre | Tenir pour tendre, relâcher. |
+
+Tous les chiffres sont dans `src/app/sim/armory.ts` et `src/app/sim/weapon.ts`.
+
+L'arc met une seconde à se tendre à fond ; recharger le détend sans tirer. Plus il est tendu, plus la flèche fait mal, va vite et droit, et plus la vue zoome. À fond, le viseur se dore : en pleine tête, la flèche tue d'un coup ; il en faut deux dans le corps. Être touché en le tendant oblige à recommencer. Le lance-pierre est deux fois plus rapide, mais fait moins mal, zoome moins, et le caillou retombe plus vite.
 
 ## Les deux modes
 
-- **Jouer** (`#/jeu`) : chacun pour soi contre sept adversaires tirés au sort parmi sept : le cow-boy, Rosa, le pirate Rascasse, le Père Noël, la capitaine Alba, Anselme (le majordome de Rosa) et Johnny Flamingo. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé remonte après 5 secondes sans être touché.
-- **Entraînement** (`#/jeu?mode=cibles`) : les cibles, sans adversaire.
+- **Jouer** (`#/jeu`) : chacun pour soi contre sept adversaires tirés au sort dans la troupe de 36. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé remonte après 5 secondes sans être touché.
+- **Entraînement** (`#/jeu?mode=cibles`) : les cibles, sans adversaire, avec le même choix d'armes.
 
 La difficulté (facile, normal, difficile) se choisit sur l'écran titre ou dans le menu Pause. Elle règle surtout la précision des bots : environ 22, 38 et 47 % de leurs tirs touchent (`src/app/sim/level.ts`).
 
@@ -124,7 +138,7 @@ Le bouton « + 10 cow-boys » du menu Pause charge la scène. Dans le panneau, �
 - [x] **2.** Le revolver de bout en bout, des cibles, une aide légère à la visée (doigt et manette).
 - [x] **3.** Bots, santé, réapparition, deathmatch local, une réaction par zone touchée.
 - [ ] **4.** Réseau.
-- [ ] **5.** Arène définitive, 3 armes, menus, sons.
+- [ ] **5.** Arène définitive, armes, menus, sons (choix du personnage et des armes : fait).
 - [ ] **6.** Hors ligne, mises à jour, finitions.
 
 ## Dossiers
@@ -139,26 +153,33 @@ Le bouton « + 10 cow-boys » du menu Pause charge la scène. Dans le panneau, �
 | `src/app/game/` | La boucle qui relie tout. |
 | `src/app/pages/`, `hud/`, `shared/` | Les écrans Angular. |
 | `android/` | Le projet de l'app Android (Capacitor). |
-| `design/` | Sources Blender : 18 personnages, 14 armes, animations et leurs scripts. |
+| `design/` | Sources Blender : 36 personnages, 32 armes, animations et leurs scripts. |
 
 `design/viewmodels/` contient les armes vues à la première personne, `design/props/` les objets du décor. Chaque script refait son `.glb`, à copier dans `src/assets/` :
 
 ```bash
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/viewmodels/revolver.py
 cp design/viewmodels/revolver.glb src/assets/weapons/                                              # de même pour bow.py (l'arc, bow.glb) et bow.py -- sling (le lance-pierre, sling.glb)
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/props/pistol.py   # celui à ramasser
-cp design/props/pistol.glb src/assets/props/
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/props/pistol.py -- bow bow   # l'arc à ramasser
-cp design/props/bow.glb src/assets/props/                                                    # et « -- slingshot sling » pour sling.glb
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/viewmodels/hands.py      # les mains gantées de toutes les autres armes
 ```
 
-Les personnages du jeu (`cowboy`, `rosa`, `rascasse`, `noel`, `alba`, `anselme`, `johnny`) se refont avec `design/roster/game.py` ; leurs réactions sont dans `gags.py`. Leur nom et leur corpulence sont dans `src/app/sim/fighter.ts`, leurs cris dans `tools/make-sounds.mjs`. Avec `sheet` et des noms d'animation, il dessine une planche de contrôle dans `design/roster/renders/` :
+Les personnages du jeu se refont avec `design/roster/game.py` ; leurs réactions sont dans `gags.py`. Leur nom et leur corpulence sont dans `src/app/sim/cast.ts`. Sept ont leurs propres cris (`tools/make-sounds.mjs`), les autres empruntent une de ces voix. Avec `sheet` et des noms d'animation, il dessine une planche de contrôle dans `design/roster/renders/` :
 
 ```bash
 cd design/roster
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P game.py -- rosa
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P game.py -- rosa sheet HitHead DieLeg
 cp game/rosa.glb ../../src/assets/cast/
+```
+
+Ils n'ont pas d'arme dans leur fichier : toutes sont dans `src/assets/weapons/arsenal.glb`, partagé par les adversaires, les armes au sol et la vue à la première personne. Les modèles sont dans `weapons.py` et `arms2.py`, les personnages dans `chars/`, les outils de costume dans `kit.py`.
+
+```bash
+cd design/roster
+./troupe.sh regle hana juno       # cale les mains sur les armes (tune.json)
+./troupe.sh exporte hana juno     # refait leurs .glb et les copie dans le jeu
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P arsenal.py                    # toutes les armes
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P thumbs.py -- cast hana juno   # images de l'écran de choix (« -- arms » pour les armes)
 ```
 
 Les cris, le tir, le rechargement et le coup sur la tête viennent d'ElevenLabs (prises dans `design/sounds/`). La clé `ELEVENLABS_API_KEY` reste dans `.env`, qui n'est pas versionné : le jeu ne reçoit que des fichiers audio. Il faut `ffmpeg`.

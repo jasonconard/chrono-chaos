@@ -96,6 +96,11 @@ export class WeaponView {
     this.flash.scale.setScalar(0.85 + Math.random() * 0.4);
   }
 
+  /** La lumière d'un tir, quand une autre arme est en main */
+  blaze(): void {
+    this.lit = FLASH;
+  }
+
   /** `dip` : de 0, arme levée, à 1, hors de l'écran */
   update(dt: number, by: Carrier, dip: number): void {
     this.mixer.update(dt);
@@ -131,7 +136,7 @@ export class WeaponView {
 }
 
 /** Une étoile de feu à facettes, face au tireur */
-function muzzleFlash(): Mesh {
+export function muzzleFlash(): Mesh {
   const points: number[] = [];
   const colors: number[] = [];
   const spikes = 7;

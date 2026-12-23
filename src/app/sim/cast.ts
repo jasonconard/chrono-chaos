@@ -1,0 +1,57 @@
+import type { Build } from "./zones";
+
+export interface Role extends Build {
+  readonly name: string;
+  readonly era: string;
+}
+
+const role = (
+  name: string,
+  era: string,
+  legs: number,
+  more: Partial<Build> = {},
+): Role => ({ name, era, legs, ...more });
+
+/** La troupe, dans l'ordre des époques */
+export const CAST = {
+  grok: role("Grouk", "Préhistoire", 0.14),
+  nefret: role("Nefret", "Égypte antique", 0.17),
+  dorian: role("Dorian", "Grèce antique", 0.15),
+  tibere: role("Tibère", "Rome antique", 0.14),
+  sigrun: role("Sigrun", "Ère viking", 0.15),
+  goro: role("Goro", "Japon féodal", 0.16),
+  gontran: role("Sire Gontran", "Moyen Âge", 0.16),
+  melisande: role("Mélisande", "Moyen Âge", 0.24),
+  itzel: role("Itzel", "Empire aztèque", 0.14),
+  malo: role("Malo", "Renaissance", 0.15),
+  rascasse: role("Rascasse", "Piraterie", 0.18),
+  alba: role("Capitaine Alba", "Piraterie", 0.2),
+  margot: role("Citoyenne Margot", "Révolution française", 0.22),
+  rosa: role("Rosa", "Conte de fées", 0.26),
+  anselme: role("Anselme", "Conte de fées", 0.12),
+  noel: role("Père Noël", "Pôle Nord", 0.15, { belly: 0.3 }),
+  ophelia: role("Lady Ophélia", "Ère de la vapeur", 0.2),
+  barnabe: role("Barnabé", "Ruée vers l’or", 0.14, { size: 0.93, belly: 0.23 }),
+  cowboy: role("Le Cow-boy", "Far West", 0.13),
+  ada: role("Miss Ada", "Belle Époque", 0.22),
+  otto: role("Baron Otto", "Années 1910", 0.15),
+  vinnie: role("Vinnie", "Années 30", 0.13),
+  lucienne: role("Lucienne", "Années 40", 0.18),
+  eddie: role("Eddie", "Années 50", 0.12),
+  sunny: role("Sunny", "Années 60", 0.14),
+  comete: role("Colonel Comète", "Rétrofutur", 0.14),
+  johnny: role("Johnny Flamingo", "Années 70", 0.14),
+  roxy: role("Roxy Tonnerre", "Années 80", 0.12),
+  katya: role("Katya", "Années 90", 0.13),
+  gaston: role("Chef Gaston", "Aujourd’hui", 0.15, { belly: 0.25 }),
+  hana: role("Hana", "Aujourd’hui", 0.17, { size: 0.88 }),
+  nyx: role("Nyx", "Futur proche", 0.12),
+  rouille: role("Rouille", "Post-apocalypse", 0.14),
+  juno: role("Juno", "Conquête spatiale", 0.14),
+  brutus: role("BR-U7", "Futur robotique", 0.15),
+  xzirr: role("Xzirr", "Futur intergalactique", 0.14),
+} as const satisfies Record<string, Role>;
+
+export type CastId = keyof typeof CAST;
+
+export const CASTS = Object.keys(CAST) as readonly CastId[];

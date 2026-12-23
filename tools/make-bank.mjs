@@ -86,16 +86,18 @@ if (done.status !== 0) {
 writeFileSync(
   `${root}src/app/audio/bank.ts`,
   `// Fabriqué par tools/make-bank.mjs : ne pas modifier à la main
-import type { CastId } from "../sim/fighter";
 
 /** Début et durée dans bank.mp3 (s) */
 export type Clip = readonly [at: number, length: number];
 
 export const EFFECTS = ${JSON.stringify(effects)} as const satisfies Record<string, Clip>;
 
-export const CRIES: Readonly<
-  Record<CastId, { readonly hit: readonly Clip[]; readonly fall: readonly Clip[] }>
-> = ${JSON.stringify(cries)};
+interface Voice {
+  readonly hit: readonly Clip[];
+  readonly fall: readonly Clip[];
+}
+
+export const CRIES = ${JSON.stringify(cries)} as const satisfies Record<string, Voice>;
 `,
 );
 console.log(`${at.toFixed(1)} s de sons`);

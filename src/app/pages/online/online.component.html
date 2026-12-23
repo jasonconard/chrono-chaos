@@ -43,7 +43,16 @@
           </button>
         </form>
       </div>
-      <a class="button" routerLink="/">Retour</a>
+      <div class="ways">
+        <a
+          class="button"
+          routerLink="/choix"
+          [queryParams]="{ retour: 'en-ligne' }"
+        >
+          Personnage et armes
+        </a>
+        <a class="button" routerLink="/">Retour</a>
+      </div>
     }
     @case ("connecting") {
       <p role="status">Connexion…</p>

@@ -1,0 +1,114 @@
+<main appPadMenu (back)="back()">
+  <header>
+    <button class="button" type="button" (click)="back()">Retour</button>
+    <div class="tabs" role="group" aria-label="À choisir">
+      <button
+        type="button"
+        [attr.aria-pressed]="tab() === 'cast'"
+        (click)="tab.set('cast')"
+      >
+        Personnage
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="tab() === 'arms'"
+        (click)="tab.set('arms')"
+      >
+        Armes
+      </button>
+    </div>
+  </header>
+
+  @if (tab() === "cast") {
+    <section class="detail">
+      @if (role(); as chosen) {
+        <img
+          class="full"
+          [src]="'assets/menu/cast/' + loadout().cast + '.webp'"
+          alt=""
+        />
+        <h1>{{ chosen.name }}</h1>
+        <p>{{ chosen.era }}</p>
+      } @else {
+        <span class="full unknown" aria-hidden="true">?</span>
+        <h1>Surprise</h1>
+        <p>Différent à chaque partie</p>
+      }
+    </section>
+    <div class="grid cast">
+      <button
+        type="button"
+        [attr.aria-pressed]="loadout().cast === null"
+        (click)="pickCast(null)"
+      >
+        <span class="face unknown" aria-hidden="true">?</span>
+        <span>Au hasard</span>
+      </button>
+      @for (id of casts; track id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="loadout().cast === id"
+          (click)="pickCast(id)"
+        >
+          <span
+            class="face"
+            [class.small]="id === 'hana'"
+            [class.big]="id === 'brutus' || id === 'xzirr'"
+            [style.background-image]="'url(assets/menu/cast/' + id + '.webp)'"
+          ></span>
+          <span>{{ roles[id].name }}</span>
+        </button>
+      }
+    </div>
+  } @else {
+    <section class="detail">
+      <img
+        class="gun"
+        [src]="'assets/menu/arms/' + weapon() + '.webp'"
+        alt=""
+      />
+      <h1>{{ names[weapon()] }}</h1>
+      <p>{{ bars().kind }}</p>
+      <dl>
+        @for (bar of bars().list; track bar.name) {
+          <dt>{{ bar.name }}</dt>
+          <dd><span [style.scale]="bar.value + ' 1'"></span></dd>
+        }
+      </dl>
+      <button class="button" type="button" (click)="shuffle()">
+        Set au hasard
+      </button>
+    </section>
+    <div class="arms">
+      <div class="slots" role="group" aria-label="Les cinq armes de la carte">
+        @for (id of loadout().set; track $index) {
+          <button
+            type="button"
+            [attr.aria-pressed]="slot() === $index"
+            (click)="pickSlot($index)"
+          >
+            <small>{{ $index === 0 ? "Au départ" : "À trouver" }}</small>
+            <img [src]="'assets/menu/arms/' + id + '.webp'" alt="" />
+            <span>{{ names[id] }}</span>
+          </button>
+        }
+      </div>
+      <div class="grid">
+        @for (def of weapons; track def.id) {
+          <button
+            type="button"
+            [class.taken]="loadout().set.includes(def.id)"
+            (click)="pickWeapon(def.id)"
+          >
+            <img
+              [src]="'assets/menu/arms/' + def.id + '.webp'"
+              alt=""
+              loading="lazy"
+            />
+            <span>{{ names[def.id] }}</span>
+          </button>
+        }
+      </div>
+    </div>
+  }
+</main>

@@ -1,0 +1,61 @@
+import {
+  DEFAULT_SET,
+  SET_SIZE,
+  WEAPONS,
+  WeaponSet,
+  readSet,
+} from "../sim/armory";
+import { CASTS, CastId } from "../sim/cast";
+import type { WeaponId } from "../sim/weapon";
+
+/** Ce que le joueur a choisi avant la partie */
+export interface Loadout {
+  /** Nul : un personnage au hasard */
+  readonly cast: CastId | null;
+  readonly set: WeaponSet;
+}
+
+const KEY = "fps-loadout";
+const FIRST: Loadout = { cast: "cowboy", set: DEFAULT_SET };
+
+export function loadLoadout(): Loadout {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(KEY) ?? "{}",
+    ) as Partial<Loadout>;
+    const known = CASTS.find((cast) => cast === saved.cast);
+    return {
+      cast: saved.cast === null ? null : (known ?? FIRST.cast),
+      set: readSet(saved.set) ?? FIRST.set,
+    };
+  } catch {
+    return FIRST;
+  }
+}
+
+export function saveLoadout(loadout: Loadout): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(loadout));
+  } catch {
+    // (stockage interdit : le choix vaut pour cette partie)
+  }
+}
+
+/** Met une arme à cette place ; déjà prise ailleurs, les deux s'échangent */
+export function putWeapon(set: WeaponSet, at: number, id: WeaponId): WeaponSet {
+  const from = set.indexOf(id);
+  const next = [...set];
+  if (from >= 0) {
+    next[from] = set[at]!;
+  }
+  next[at] = id;
+  return next;
+}
+
+export function drawSet(random: () => number): WeaponSet {
+  const left = WEAPONS.map(({ id }) => id);
+  return Array.from(
+    { length: SET_SIZE },
+    () => left.splice(Math.floor(random() * left.length), 1)[0]!,
+  );
+}

@@ -7,7 +7,7 @@ import {
 } from "@angular/core";
 import type { HudState } from "../game/hud-state";
 import type { StickView } from "../input/touch";
-import { WEAPON_NAMES } from "./weapon-names";
+import { WEAPON_NAMES } from "../game/weapon-names";
 
 /** Le dessin des contrôles tactiles. `TouchSource` lit les `data-touch`. */
 @Component({

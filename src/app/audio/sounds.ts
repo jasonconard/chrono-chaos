@@ -1,4 +1,4 @@
-import type { CastId } from "../sim/fighter";
+import { CASTS, CastId } from "../sim/cast";
 import type { Zone } from "../sim/zones";
 import { CryPace } from "./cry-pace";
 import { CRIES, Clip, EFFECTS } from "./bank";
@@ -16,13 +16,49 @@ export function other(
   return next < last ? next : next + 1;
 }
 
+/** Sa voix ; sans enregistrement, une autre de la troupe, toujours la même */
+export function voiceOf(cast: CastId): Voice {
+  const own = (CRIES as Partial<Record<CastId, Voice>>)[cast];
+  const { rosa, alba, cowboy, johnny, anselme, rascasse } = CRIES;
+  const voices = HIGH.has(cast)
+    ? [rosa, alba]
+    : [cowboy, johnny, anselme, rascasse];
+  return own ?? voices[CASTS.indexOf(cast) % voices.length]!;
+}
+
+type Voice = (typeof CRIES)[keyof typeof CRIES];
+
+const HIGH: ReadonlySet<CastId> = new Set<CastId>([
+  ...(["nefret", "sigrun", "melisande", "itzel", "margot", "ophelia"] as const),
+  ...(["ada", "lucienne", "sunny", "roxy", "katya", "hana", "nyx"] as const),
+  "juno",
+]);
+
 interface Shout {
   index: number;
   source: AudioBufferSourceNode | null;
 }
 
-type Simple =
+/** Le bruit d'une arme qui tire ou qui frappe */
+export type Report =
+  | "loose"
+  | "snap"
   | "shot"
+  | "crack"
+  | "boom"
+  | "rattle"
+  | "zap"
+  | "spell"
+  | "squirt"
+  | "twang"
+  | "blow"
+  | "hush"
+  | "whoosh"
+  | "thump"
+  | "blast"
+  | "rack";
+
+type Simple =
   | "reload"
   | "knock"
   | "bull"
@@ -41,13 +77,12 @@ type Simple =
   | "over"
   | "draw"
   | "taut"
-  | "loose"
   | "stick"
   | "nock"
   | "stretch"
-  | "snap"
   | "clack"
-  | "swap";
+  | "swap"
+  | Report;
 
 export type SoundName = Simple | `gag-${Zone}` | `fall-${Zone}`;
 
@@ -142,7 +177,7 @@ export class Sounds {
     ) {
       return;
     }
-    const clips = CRIES[cast][dead ? "fall" : "hit"];
+    const clips = voiceOf(cast)[dead ? "fall" : "hit"];
     const last = this.shouts.get(who);
     last?.source?.stop();
     const index = other(clips.length, last?.index ?? -1, Math.random);
@@ -217,6 +252,98 @@ export class Sounds {
   private shot(): void {
     // (jamais tout à fait le même)
     this.clip(EFFECTS.shot, 1.2, 0, 0.95 + Math.random() * 0.1);
+  }
+
+  /** Pistolet ou fusil sec */
+  private crack(): void {
+    this.clip(EFFECTS.shot, 0.9, 0, 1.25 + Math.random() * 0.12);
+    this.click(0, 1800, 0.6);
+  }
+
+  /** Tromblon, mousquet, fusil à pompe : grave et long */
+  private boom(): void {
+    this.clip(EFFECTS.shot, 1.2, 0, 0.72 + Math.random() * 0.06);
+    this.noise({ length: 0.4, frequency: 420, volume: 0.9 });
+    this.tone(110, 40, 0.3, 0.7);
+  }
+
+  /** Un coup d'arme automatique : court, il y en a dix par seconde */
+  private rattle(): void {
+    const pitch = 0.9 + Math.random() * 0.2;
+    this.noise({ length: 0.09, frequency: 1700 * pitch, volume: 0.75 });
+    this.tone(190 * pitch, 60, 0.07, 0.6);
+    this.click(0.03, 2600, 0.2);
+  }
+
+  private zap(): void {
+    const pitch = 0.95 + Math.random() * 0.1;
+    this.tone(1900 * pitch, 180, 0.17, 0.3);
+    this.tone(950 * pitch, 90, 0.2, 0.25);
+    this.noise({ length: 0.05, frequency: 5000, volume: 0.15 });
+  }
+
+  private spell(): void {
+    [1319, 1760, 2637].forEach((note, i) => {
+      this.warble(note, note * 1.06, 0.22, 0.12, i * 0.045, 18, 0.03);
+    });
+    this.noise({
+      ...{ length: 0.22, frequency: 3400, volume: 0.2 },
+      ...{ type: "bandpass", q: 2 },
+    });
+  }
+
+  private squirt(): void {
+    this.warble(520, 140, 0.16, 0.4, 0, 34, 0.3);
+    this.noise({ length: 0.14, frequency: 1200, volume: 0.35 });
+  }
+
+  /** La corde de l'arbalète */
+  private twang(): void {
+    this.click(0, 1300, 0.9);
+    this.warble(260, 150, 0.22, 0.5, 0, 44, 0.14);
+    this.tone(140, 70, 0.09, 0.5);
+  }
+
+  /** Le souffle dans la sarbacane */
+  private blow(): void {
+    this.noise({
+      ...{ length: 0.13, frequency: 1700, volume: 0.5 },
+      ...{ type: "bandpass", q: 1.4 },
+    });
+  }
+
+  private hush(): void {
+    this.noise({ length: 0.1, frequency: 1500, volume: 0.5 });
+    this.tone(330, 120, 0.06, 0.3);
+    this.click(0.05, 2400, 0.25);
+  }
+
+  /** Une lame ou un bras qui fend l'air */
+  private whoosh(): void {
+    this.noise({
+      ...{ length: 0.2, frequency: 750 + Math.random() * 250, volume: 0.6 },
+      ...{ type: "bandpass", q: 1.6 },
+    });
+  }
+
+  /** Le coup arrive */
+  private thump(): void {
+    this.tone(210, 70, 0.12, 0.7, 0.03);
+    this.noise({ length: 0.09, frequency: 900, volume: 0.6, delay: 0.03 });
+  }
+
+  private blast(): void {
+    this.noise({ length: 0.9, frequency: 260, volume: 1.6 });
+    this.noise({ length: 0.16, frequency: 2200, volume: 0.8 });
+    this.tone(95, 28, 0.6, 1.1);
+  }
+
+  /** Recharger tout ce qui n'est pas un revolver : chargeur, puis culasse */
+  private rack(): void {
+    this.click(0.1, 1500, 0.6);
+    this.click(0.5, 1100, 0.7);
+    this.noise({ length: 0.09, frequency: 2300, volume: 0.25, delay: 0.72 });
+    this.click(0.82, 1900, 0.7);
   }
 
   /** Calé sur l'animation : ouvrir, éjecter, insérer, refermer */

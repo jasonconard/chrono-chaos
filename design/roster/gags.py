@@ -3,7 +3,7 @@ gags(rg,mod) renvoie {nom:(fonction du temps, duree, boucle, cadence)}. Meme sys
 tum > 0 bascule vers l'avant, < 0 vers l'arriere ; f=(cote, avant negatif, hauteur, cap, pointe vers le bas)."""
 from anims import *
 BOWED=('Aim','RunAim','Crouch','Low','Sneak','Slide')
-is_bow=lambda c:c.endswith(('Bow','Pull')); is_sling=lambda c:c.endswith(('Sling','Haul'))   # « Pull » et « Haul » : le bras droit, tendu a fond
+is_bow=lambda c:c.endswith(('Bow','Pull')); is_sling=lambda c:c.endswith(('Sling','Haul')); is_rifle=lambda c:c.endswith('Rifle')   # « Pull » et « Haul » : le bras droit, tendu a fond
 SIDED=('HitFoot','HitLeg','HitArm')
 def mirror(fn):
     def f(t):
@@ -64,6 +64,15 @@ def gags(rg,mod):
     ks,_,_=clips(rg,mod,'slingshot')
     for c in BOWED: fn_,d_,l_,f_=G[c]; G[c+'Sling']=(bow(fn_,SLACK),d_,l_,f_); G[c+'Haul']=(bow(fn_),0,0,8)
     G['ReloadSling']=(keys([(0,bow(aim)(0).add(slean=-2)),(.11,B_.set(rb=1).add(look=(-6,3,0))),(.20,B_.add(ro=(-.02,.03,0))),(.25,B_)]),.25,0,20)
+    # --- arme longue, tenue a deux mains contre l'epaule (d'une seule si le ventre gene) ; rechargement d'une seconde
+    kr,_,_=clips(rg,mod,'kalash'); HR=dict(wR=1,wL=1,wT=1,am=1) if kr['two'] else dict(wR=1,wL=0,wT=1,am=1,aL=LOW); rif=lambda fn:lambda t:fn(t).set(**HR)
+    for c in BOWED: fn_,d_,l_,f_=G[c]; G[c+'Rifle']=(rif(fn_),d_,l_,f_)
+    R_=rif(aim)(0); RL_=R_.add(ho=(.02,.05,-.07),ap=16,look=(4,9,0),slean=3); G['ReloadRifle']=(keys([(0,R_),(.18,RL_),(.40,RL_.add(ho=(0,0,-.03),ap=5)),(.56,RL_),(.72,RL_.add(ho=(0,-.02,.03),ap=-6)),(1.0,R_)]),1.0,0,20)
+    # --- corps a corps et armes a lancer : le bras droit arme, la main gauche en garde ; un grand coup de haut en bas
+    MR,ML=wr(-.25,-.34,1.36,(-.9,.3,-.6),(.05,-1,.30),(-.10,.30,1)),wr(.17,-.36,1.24,(.8,.2,-.8),(-.55,-.8,.35),(.2,.2,1)); mel=lambda fn:lambda t:fn(t).set(aR=MR,aL=ML)
+    for c in BOWED: fn_,d_,l_,f_=G[c]; G[c+'Melee']=(mel(fn_),d_,l_,f_)
+    M_=mel(aim)(0); W1,W2,W3=wr(-.33,-.06,1.62,(-1,.3,-.1),(.05,-.75,.7),(.05,.8,.65)),wr(.02,-.52,1.26,(-.8,.2,-.7),(.10,-.35,-1),(.25,-1,.35)),wr(.20,-.38,.98,(-.7,.1,-.7),(.25,.2,-1),(.8,-.8,-.2))
+    G['Swing']=(keys([(0,M_),(.08,M_.set(aR=W1).add(tw=-16,slean=-5),out),(.17,M_.set(aR=W2).add(tw=14,slean=8),inn),(.26,M_.set(aR=W3).add(tw=24,slean=10),out),(.42,M_)]),.42,0,30)
     # --- pied droit : cloche-pied, le pied dans les mains, en tournant sur lui-meme
     HOLD_=wr(.03,-.40,.90,(.9,.2,-.3),(-.35,-.55,-.7),(0,-1,.4)); JOLT=A(ST.set(hz=.02,hlean=-6,slean=-14,look=(0,-26,0),fL=(.14,0,0,5,20),fR=(.16,-.22,.30,5,-10)),UPS)
     HP=A(ST.set(hz=-.06,hlean=18,slean=34,look=(0,-14,0),off=(.07,.05),fL=(.06,.0,0,4,0),fR=(.05,-.36,.50,-14,-28)),HOLD_)
@@ -119,5 +128,5 @@ def gags(rg,mod):
         T0=dict(tp=(-.12,0)); Q=HP.set(**T0); E_=A(FLAT.set(slean=0,look=(0,-22,0),tum=90,hlean=0,fL=(.10,.0,0,6,62),fR=(.12,.24,.36,6,60),**T0),N((.9,-.15,.6),(.5,-.2,1),(.4,-.2,1),(0,-1,0))); D_=E_.set(fR=(.14,.02,0,10,62))
         P=keys([(0,IDLE.set(**T0)),(.10,JOLT.set(**T0),out),(.28,Q),(.84,Q),(.98,Q.set(tum=-9,look=(0,-30,0))),(1.14,Q.set(tum=12)),(1.50,E_,inn),(1.58,E_.set(tum=85),out),(1.66,E_,inn),(1.95,E_.add(fR=(0,.04,.06,0,0))),(2.12,D_,inn),(2.4,D_)])(t); return hops(P,t,.28,.28,2,.15)
     G['DieFoot']=(dfoot,2.4,0,30)
-    return k,kb,ks,C,G
+    return k,kb,ks,kr,C,G
 def nlrow(a,b,w): return [c for i in range(0,12,3) for c in nl(a[i:i+3],b[i:i+3],w)]

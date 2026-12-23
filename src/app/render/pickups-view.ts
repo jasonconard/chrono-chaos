@@ -1,33 +1,32 @@
 import {
   AdditiveBlending,
+  Box3,
   Group,
   Mesh,
   MeshBasicMaterial,
-  Object3D,
   RingGeometry,
+  Vector3,
 } from "three/webgpu";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Pickup } from "../sim/pickups";
+import type { WeaponId } from "../sim/weapon";
+import type { Arsenal } from "./arsenal";
 import { disposeTree } from "./dispose";
 
-/** Par arme : le modèle, et sa taille pour se voir de loin */
-const LOOKS = {
-  revolver: { url: "assets/props/pistol.glb", scale: 1.7 },
-  pair: { url: "assets/props/pistol.glb", scale: 1.7 },
-  bow: { url: "assets/props/bow.glb", scale: 1 },
-  sling: { url: "assets/props/sling.glb", scale: 1.5 },
-} as const;
-const HEIGHT = 0.75;
+/** Toutes se voient d'aussi loin : la plus grande dimension visée (m) */
+const LENGTH = 0.85;
+const HEIGHT = 0.8;
+/** Les armes hautes et fines sont montrées penchées (rad) */
+const LEAN = 0.6;
 
 /** Les armes à ramasser : elles tournent au-dessus d'un anneau doré */
 export class PickupsView {
   readonly root = new Group();
-  private readonly guns: Object3D[];
+  private readonly guns: Group[];
   private time = 0;
 
-  private constructor(
-    models: readonly Object3D[],
+  constructor(
     private readonly pickups: readonly Pickup[],
+    arsenal: Arsenal,
   ) {
     const ring = new Mesh(
       new RingGeometry(0.34, 0.44, 24).rotateX(-Math.PI / 2),
@@ -39,32 +38,16 @@ export class PickupsView {
         opacity: 0.7,
       }),
     );
-    this.guns = pickups.map(({ x, y, z, gives }, i) => {
+    this.guns = pickups.map(({ x, y, z, gives }) => {
       const place = new Group();
-      const gun = models[i]!;
-      gun.traverse((object) => {
-        object.castShadow = object instanceof Mesh;
-      });
+      const gun = showcase(gives.id, arsenal);
       const mark = ring.clone();
-      gun.scale.setScalar(LOOKS[gives.id].scale);
       mark.position.y = 0.02;
       place.position.set(x, y, z);
       place.add(gun, mark);
       this.root.add(place);
       return gun;
     });
-  }
-
-  static async load(pickups: readonly Pickup[]): Promise<PickupsView> {
-    const urls = pickups.map(({ gives }) => LOOKS[gives.id].url);
-    const kinds = [...new Set(urls)];
-    const models = await Promise.all(
-      kinds.map((url) => new GLTFLoader().loadAsync(url)),
-    );
-    return new PickupsView(
-      urls.map((url) => models[kinds.indexOf(url)]!.scene.clone()),
-      pickups,
-    );
   }
 
   update(dt: number): void {
@@ -79,4 +62,30 @@ export class PickupsView {
   dispose(): void {
     disposeTree(this.root);
   }
+}
+
+/** L'arme centrée et mise à la bonne taille ; la paire en montre deux */
+function showcase(id: WeaponId, arsenal: Arsenal): Group {
+  const tilted = new Group();
+  const size = new Vector3();
+  const middle = new Vector3();
+  const box = new Box3();
+  const both = id === "pair" ? [-0.12, 0.12] : [0];
+  for (const side of both) {
+    const model = arsenal.make(id);
+    box.setFromObject(model);
+    box.getSize(size);
+    box.getCenter(middle).negate();
+    model.position.copy(middle);
+    model.position.x += side;
+    model.castShadow = true;
+    tilted.add(model);
+  }
+  tilted.scale.setScalar(
+    Math.min(2, LENGTH / Math.max(size.x, size.y, size.z)),
+  );
+  tilted.rotation.x = size.y > size.z ? LEAN : 0;
+  const gun = new Group();
+  gun.add(tilted);
+  return gun;
 }

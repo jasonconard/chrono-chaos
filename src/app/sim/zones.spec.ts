@@ -59,3 +59,21 @@ describe("rayZones", () => {
     expect(shoot(0, 1.15)!.t).toBeLessThan(5);
   });
 });
+
+it("vise plus bas la tête d'un petit personnage", () => {
+  const body = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
+  const out = {
+    ...{ t: 0, zone: "torso" as Zone, side: "R" as const },
+    ...{ nx: 0, ny: 0, nz: 0 },
+  };
+  const at = (y: number, size?: number) =>
+    rayZones(
+      { x: 0, y, z: 5, dx: 0, dy: 0, dz: -1 },
+      body,
+      { legs: 0.12, ...(size ? { size } : {}) },
+      out,
+    ) && out.zone;
+  expect(at(1.75)).toBe("head");
+  expect(at(1.85, 0.87)).toBe(false);
+  expect(at(1.48, 0.87)).toBe("head");
+});

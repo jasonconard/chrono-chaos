@@ -17,5 +17,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import("./pages/online/online.component").then((m) => m.OnlineComponent),
   },
+  {
+    path: "choix",
+    loadComponent: () =>
+      import("./pages/choice/choice.component").then((m) => m.ChoiceComponent),
+  },
   { path: "**", redirectTo: "" },
 ];

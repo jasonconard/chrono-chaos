@@ -1,6 +1,16 @@
 import { Group, Vector3 } from "three/webgpu";
-import { BOW, PAIR, SLING, Weapon, WeaponDef, handOf } from "../sim/weapon";
+import {
+  BOW,
+  PAIR,
+  REVOLVER,
+  SLING,
+  Weapon,
+  WeaponDef,
+  handOf,
+} from "../sim/weapon";
+import type { Arsenal } from "./arsenal";
 import { BowView } from "./bow-view";
+import { GunView } from "./gun-view";
 import type { Carrier } from "./weapon-motion";
 import { WeaponClip, WeaponView } from "./weapon-view";
 
@@ -16,7 +26,10 @@ export function dipOf({ def, reloading }: Weapon): number {
   return k * k * (3 - 2 * k);
 }
 
-/** Ce que le joueur tient : un revolver, un dans chaque main, un arc ou un lance-pierre */
+/** Celles qui ont leur propre modèle, mains comprises ; les autres sont des `GunView` */
+const SPECIAL: readonly WeaponDef[] = [REVOLVER, PAIR, BOW, SLING];
+
+/** Ce que le joueur tient */
 export class HandsView {
   readonly root = new Group();
   private last: WeaponView;
@@ -27,24 +40,30 @@ export class HandsView {
     private readonly left: WeaponView,
     private readonly bow: BowView,
     private readonly sling: BowView,
+    private readonly gun: GunView,
   ) {
     this.last = right;
-    this.root.add(right.root, left.root, bow.root, sling.root);
+    this.root.add(right.root, left.root, bow.root, sling.root, gun.root);
   }
 
-  static async load(folder: string): Promise<HandsView> {
-    const [[right, left], bow, sling] = await Promise.all([
+  static async load(folder: string, arsenal: Arsenal): Promise<HandsView> {
+    const [[right, left], bow, sling, gun] = await Promise.all([
       WeaponView.loadPair(`${folder}/revolver.glb`),
       BowView.load(`${folder}/bow.glb`, "bow"),
       BowView.load(`${folder}/sling.glb`, "sling"),
+      GunView.load(`${folder}/hands.glb`, arsenal),
     ]);
-    return new HandsView(right, left, bow, sling);
+    return new HandsView(right, left, bow, sling, gun);
   }
 
   /** La paire se recharge hors de l'écran : seul le revolver simple le montre */
   play(name: WeaponClip, weapon: Weapon): void {
     const drawn = this.drawnBy(weapon.def);
-    if (drawn) {
+    if (!SPECIAL.includes(weapon.def)) {
+      if (name === "Draw") {
+        this.gun.raise();
+      }
+    } else if (drawn) {
       drawn.play(name);
     } else if (name !== "Reload" || weapon.def !== PAIR) {
       this.right.play(name);
@@ -56,14 +75,22 @@ export class HandsView {
 
   /** L'arme ramassée arrive : le deuxième revolver dans la main gauche, ou l'arc */
   pick(weapon: Weapon): void {
-    if (weapon.def === PAIR && !this.held?.charge) {
+    if (weapon.def === PAIR && this.held === REVOLVER) {
       this.left.play("Draw");
     } else {
       this.play("Draw", weapon);
     }
   }
 
-  fire(weapon: Weapon): void {
+  /** `flash` : du feu au bout du canon */
+  fire(weapon: Weapon, flash = true): void {
+    if (!SPECIAL.includes(weapon.def)) {
+      this.gun.fire(flash);
+      if (flash) {
+        this.right.blaze();
+      }
+      return;
+    }
     const drawn = this.drawnBy(weapon.def);
     if (drawn) {
       drawn.fire();
@@ -80,7 +107,12 @@ export class HandsView {
     this.held = weapon.def;
     this.root.scale.z = 1 / keep;
     this.left.root.visible = weapon.def === PAIR;
-    this.right.show(!drawn);
+    const other = !SPECIAL.includes(weapon.def);
+    this.gun.root.visible = other;
+    if (other) {
+      this.gun.update(dt, by, weapon);
+    }
+    this.right.show(!drawn && !other);
     this.bow.show(drawn === this.bow);
     this.sling.show(drawn === this.sling);
     drawn?.update(dt, by, weapon);
@@ -90,15 +122,23 @@ export class HandsView {
 
   /** Bout du canon qui vient de tirer, dans le monde */
   muzzleAt(out: Vector3): Vector3 {
-    return this.last.muzzleAt(out);
+    return (this.other ? this.gun : this.last).muzzleAt(out);
   }
 
   /** D'où part la flèche ou le caillou, dans le monde */
   tipAt(out: Vector3): Vector3 {
+    if (this.other) {
+      return this.gun.muzzleAt(out);
+    }
     return (this.drawnBy(this.held) ?? this.bow).tipAt(out);
   }
 
+  private get other(): boolean {
+    return this.held !== null && !SPECIAL.includes(this.held);
+  }
+
   dispose(): void {
+    this.gun.dispose();
     this.bow.dispose();
     this.sling.dispose();
     this.right.dispose();

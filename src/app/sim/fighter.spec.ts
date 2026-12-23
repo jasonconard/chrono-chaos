@@ -27,3 +27,9 @@ describe("tirage des personnages", () => {
     }
   });
 });
+
+it("met de côté le personnage choisi par le joueur", () => {
+  for (let seed = 0; seed < 40; seed++) {
+    expect(drawCast(seed, 7, ["hana"])).not.toContain("hana");
+  }
+});

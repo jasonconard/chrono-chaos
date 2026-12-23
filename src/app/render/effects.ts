@@ -10,6 +10,7 @@ import {
   Quaternion,
   Vector3,
 } from "three/webgpu";
+import { Fireballs } from "./fireballs";
 import type { ShotHit } from "../sim/world";
 import type { Block } from "../sim/room";
 
@@ -62,6 +63,7 @@ export class Effects {
     life: 0,
     size: 0,
   }));
+  private readonly fire = new Fireballs();
   private readonly tracerLife = new Float32Array(TRACERS);
   private nextChip = 0;
   private nextHole = 0;
@@ -72,7 +74,7 @@ export class Effects {
   private readonly normal = new Vector3();
 
   constructor() {
-    this.root.add(this.chips, this.holes, this.tracers);
+    this.root.add(this.chips, this.holes, this.tracers, this.fire.root);
     const ink = this.color.set("#1c1410");
     for (let i = 0; i < HOLES; i++) {
       this.holes.setColorAt(i, ink);
@@ -83,7 +85,8 @@ export class Effects {
     }
   }
 
-  impact(hit: ShotHit): void {
+  /** `mark` : laisse un trou dans le mur */
+  impact(hit: ShotHit, mark = true): void {
     const { x, y, z, nx, ny, nz, block, target, fighter } = hit;
     const colors =
       DUST[fighter ? "fighter" : target ? "target" : (block?.look ?? "wall")];
@@ -98,7 +101,7 @@ export class Effects {
       );
     }
     // (une cible bouge et tombe : elle ne garde pas d'impact)
-    if (block) {
+    if (block && mark) {
       const { dummy } = this;
       const lift = 0.004;
       dummy.position.set(x + nx * lift, y + ny * lift, z + nz * lift);
@@ -150,6 +153,24 @@ export class Effects {
     }
   }
 
+  /** Une explosion : une boule de feu brève, puis des éclats partout */
+  blast(x: number, y: number, z: number): void {
+    this.fire.burst(x, y + 0.3, z);
+    for (let i = 0; i < 34; i++) {
+      const a = i * 2.4;
+      const up = 1 - (i / 34) * 1.2;
+      const flat = Math.sqrt(Math.max(0, 1 - up * up));
+      const fast = 3 + Math.random() * 5;
+      const [dx, dz] = [Math.cos(a) * flat, Math.sin(a) * flat];
+      this.chip(
+        ...([x + dx * 0.4, y + 0.3 + up * 0.4, z + dz * 0.4] as const),
+        ...([dx * fast, up * fast + 2, dz * fast] as const),
+        0.05 + Math.random() * 0.09,
+        ["#ffb03a", "#fff1d6", "#4a3a34", "#ff6a1c"][i % 4]!,
+      );
+    }
+  }
+
   /** Les six douilles tombent du barillet */
   casings(from: Vector3): void {
     for (let i = 0; i < 6; i++) {
@@ -167,6 +188,7 @@ export class Effects {
   }
 
   update(dt: number): void {
+    this.fire.update(dt);
     const { dummy } = this;
     for (let i = 0; i < CHIPS; i++) {
       const bit = this.bits[i]!;

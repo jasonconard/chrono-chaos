@@ -1,12 +1,5 @@
 import type { Fighter } from "./fighter";
-import {
-  PAIR,
-  REVOLVER,
-  WEAPONS,
-  Weapon,
-  WeaponDef,
-  createWeapon,
-} from "./weapon";
+import { PAIR, REVOLVER, Weapon, WeaponDef, createWeapon } from "./weapon";
 
 /** Temps pour sortir une arme avant de pouvoir s'en servir (s) */
 const RAISE = 0.35;
@@ -49,13 +42,5 @@ export function equip(fighter: Fighter, def: WeaponDef | undefined): boolean {
   return true;
 }
 
-/** L'arme portée qui vient après celle en main, à tour de rôle */
-export function nextWeapon({ weapon, bag }: Fighter): Weapon | null {
-  const from = WEAPONS.indexOf(weapon.def);
-  const steps = ({ def }: Weapon) =>
-    (WEAPONS.indexOf(def) - from + WEAPONS.length) % WEAPONS.length;
-  return bag.reduce<Weapon | null>(
-    (best, one) => (!best || steps(one) < steps(best) ? one : best),
-    null,
-  );
-}
+/** L'arme portée qui vient ensuite : la dernière rangée attend son tour */
+export const nextWeapon = ({ bag }: Fighter): Weapon | null => bag[0] ?? null;

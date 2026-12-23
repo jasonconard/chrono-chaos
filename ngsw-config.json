@@ -17,6 +17,12 @@
       }
     },
     {
+      "name": "cast",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": { "files": ["/assets/cast/**"] }
+    },
+    {
       "name": "game",
       "installMode": "prefetch",
       "resources": { "files": ["/assets/**"] }

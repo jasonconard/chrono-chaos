@@ -5,7 +5,7 @@ import {
   input,
 } from "@angular/core";
 import type { HudState } from "../game/hud-state";
-import { WEAPON_NAMES } from "./weapon-names";
+import { WEAPON_NAMES } from "../game/weapon-names";
 
 /** Santé, balles, score et temps */
 @Component({
@@ -69,11 +69,23 @@ import { WEAPON_NAMES } from "./weapon-names";
           [class.arrow]="hud().weapon === 'bow'"
           [class.pebble]="hud().weapon === 'sling'"
           [attr.aria-label]="
-            hud().drawTime > 0 ? names[hud().weapon] : hud().ammo + ' balles'
+            hud().drawTime > 0 || hud().melee
+              ? names[hud().weapon]
+              : hud().ammo + ' balles'
           "
         >
-          @for (loaded of rounds(); track $index) {
-            <i [class.spent]="!loaded"></i>
+          @if (hud().weapon !== "revolver" && hud().weapon !== "pair") {
+            <small>{{ names[hud().weapon] }}</small>
+          }
+          @if (hud().melee) {
+            <!-- (une lame ne s'use pas) -->
+          } @else if (hud().magazine > MANY) {
+            <b>{{ hud().reloading ? "…" : hud().ammo }}</b>
+            <i></i>
+          } @else {
+            @for (loaded of rounds(); track $index) {
+              <i [class.spent]="!loaded"></i>
+            }
           }
         </p>
       </div>
@@ -85,6 +97,8 @@ import { WEAPON_NAMES } from "./weapon-names";
 export class WeaponHudComponent {
   readonly hud = input.required<HudState>();
   protected readonly names = WEAPON_NAMES;
+  /** Au-delà, un nombre au lieu d'une balle dessinée pour chacune */
+  protected readonly MANY = 12;
   protected readonly rounds = computed(() => {
     const { ammo, magazine, reloading } = this.hud();
     return Array.from({ length: magazine }, (_, i) => !reloading && i < ammo);

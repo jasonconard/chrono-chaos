@@ -57,4 +57,23 @@ describe("PadMenuDirective", () => {
     pad(1);
     expect(log).toEqual(["retour"]);
   });
+
+  it("descend d'une ligne dans une grille", async () => {
+    const { log, pad } = await start();
+    const page = document.body.lastElementChild!;
+    const buttons = [...page.querySelectorAll("button")];
+    // Le deuxième est à droite, le troisième sous le premier
+    const third = buttons[0]!.cloneNode(true) as HTMLButtonElement;
+    third.addEventListener("click", () => log.push("trois"));
+    buttons[1]!.after(third);
+    [...buttons, third].forEach((button, i) => {
+      const [x, y] = [(i % 2) * 100, Math.floor(i / 2) * 100];
+      button.getBoundingClientRect = () => new DOMRect(x, y, 80, 80);
+    });
+    buttons[0]!.focus();
+    pad(13);
+    pad();
+    pad(0);
+    expect(log).toEqual(["trois"]);
+  });
 });

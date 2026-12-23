@@ -1,3 +1,4 @@
+import { ARMS } from "../sim/armory";
 import { give } from "../sim/arsenal";
 import { FIGHT } from "../sim/fighter";
 import { createRng } from "../sim/rng";
@@ -182,6 +183,29 @@ describe("partie en ligne", () => {
     go(0.6, { yaw: Math.PI, pitch: 0.04 });
     expect(guest.world.me.alive).toBe(false);
     expect([count("host", "strike"), count(0, "strike")]).toEqual([1, 1]);
+  });
+
+  it("fait exploser une seule fois la dynamite lancée au sol", () => {
+    for (const fromGuest of [true, false]) {
+      const { world, guest, go, count, log } = archers();
+      for (const w of [world, guest.world]) {
+        w.fighters.forEach((f) => (f.weapon = createWeapon(ARMS.dynamite)));
+      }
+      const thrown = { fire: true, pitch: -0.9 };
+      const [host, other] = fromGuest ? [{}, thrown] : [thrown, {}];
+      go(0.3, { yaw: Math.PI, ...host }, other);
+      const aim = { pitch: -0.9 };
+      go(1, { yaw: Math.PI, ...aim }, aim);
+      const [a, b] = [world.fighters[0]!, world.fighters[1]!];
+      const [hit, safe] = fromGuest ? [a, b] : [b, a];
+      expect(hit.health).toBeLessThan(FIGHT.health);
+      expect(safe.health).toBe(FIGHT.health);
+      const blows = log.filter(
+        ({ at, event }) => at === "host" && event.type === "hurt",
+      );
+      expect(blows).toHaveLength(1);
+      expect([count("host", "strike"), count(0, "strike")]).toEqual([1, 1]);
+    }
   });
 
   it("montre l'arme que chacun a en main, et compte ses tirs avec", () => {

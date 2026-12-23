@@ -1,3 +1,4 @@
+import { DEFAULT_SET } from "../sim/armory";
 import { CASTS } from "../sim/fighter";
 import { SEATS } from "./config";
 import { cleanCode, cleanName, randomCode } from "./code";
@@ -30,18 +31,37 @@ describe("noms", () => {
 });
 
 describe("plan de partie", () => {
+  const ana = { name: "Ana", cast: null };
+  const bob = { name: "Bob", cast: "hana" } as const;
+
+  it("respecte le personnage choisi, sans double chez les bots", () => {
+    for (let seed = 0; seed < 30; seed++) {
+      const { humans, bots } = makePlan([ana, bob], seed, DEFAULT_SET);
+      expect(humans[1]!.cast).toBe("hana");
+      expect(humans[0]!.cast).not.toBe("hana");
+      expect(bots).not.toContain("hana");
+    }
+  });
+
+  it("transmet les armes de l'hôte, et refuse un set truqué", () => {
+    const set = ["pan", "kalash", "sawed", "bow", "dynamite"] as const;
+    const plan = makePlan([ana, bob], 3, set);
+    expect(readPlan(JSON.parse(JSON.stringify(plan)))?.set).toEqual(set);
+    expect(readPlan({ ...plan, set: ["pan"] })).toBeNull();
+  });
+
   it("complète avec des bots jusqu'à huit", () => {
-    const plan = makePlan(["Ana", "Bob"], 7);
+    const plan = makePlan([ana, bob], 7, DEFAULT_SET);
     const all = [...plan.humans.map((h) => h.cast), ...plan.bots];
     expect(plan.humans.map((h) => h.name)).toEqual(["Ana", "Bob"]);
     // (des personnages différents, tirés au sort)
     expect(new Set(all).size).toBe(Math.min(SEATS, CASTS.length));
-    expect(makePlan(["Ana", "Bob"], 8).bots).not.toEqual(plan.bots);
+    expect(makePlan([ana, bob], 8, DEFAULT_SET).bots).not.toEqual(plan.bots);
     expect(readPlan(JSON.parse(JSON.stringify(plan)))).toEqual(plan);
   });
 
   it("refuse un plan abîmé", () => {
-    const plan = makePlan(["Ana"], 7);
+    const plan = makePlan([ana], 7, DEFAULT_SET);
     expect(readPlan(null)).toBeNull();
     expect(readPlan({ ...plan, bots: ["intrus"] })).toBeNull();
     expect(readPlan({ ...plan, humans: [null] })).toBeNull();

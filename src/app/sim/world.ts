@@ -1,3 +1,5 @@
+import { aimed } from "./aimed";
+import { ARMS, WeaponSet } from "./armory";
 import { equip, nextWeapon } from "./arsenal";
 import { Arrow, Dart, createArrows, loose, stepArrows } from "./arrows";
 import { createBrain, driveBot, resetBrain } from "./bot";
@@ -19,8 +21,8 @@ import type { Room, Spot } from "./room";
 import { Hideout, findHideouts } from "./hideouts";
 import { clearShot, pullTrigger, standUp } from "./stance";
 import { TARGET, Target, createTarget, hitTarget, stepTarget } from "./targets";
-import { ShotHit, trace } from "./trace";
-import { lower, stepWeapon } from "./weapon";
+import type { ShotHit } from "./trace";
+import { damageAt, lower, stepWeapon } from "./weapon";
 import { Side, ZONES, Zone } from "./zones";
 
 /** Tout ce qu'un joueur peut demander pour un pas */
@@ -104,26 +106,31 @@ export interface WorldOptions {
   readonly humans?: readonly { name: string; cast: CastId }[];
   readonly me?: number;
   readonly mirror?: boolean;
+  /** Les armes de la carte ; sans lui, celles prévues par l'arène */
+  readonly set?: WeaponSet | null;
 }
 
 const ALONE = [{ name: "Vous", cast: "cowboy" }] as const;
 
 export function createWorld(room: Room, options: WorldOptions = {}): World {
   const { bots = [], seed = 1, humans = ALONE, mirror = false } = options;
+  const { set = null } = options;
+  const [first, ...others] = (set ?? []).map((id) => ARMS[id]);
   const rng = createRng(seed);
   const place = (i: number) =>
     room.spawns[i % room.spawns.length] ?? room.spawn;
   const players = humans.map(({ name, cast }, i) =>
-    createFighter(i, name, cast, place(i), null),
+    createFighter(i, name, cast, place(i), null, first),
   );
-  const others = bots.map((cast, i) => {
+  const rivals = bots.map((cast, i) => {
     const id = players.length + i;
     const brain = mirror ? null : createBrain(createRng(seed * 31 + i));
-    const bot = createFighter(id, CAST[cast].name, cast, place(id), brain);
+    const { name } = CAST[cast];
+    const bot = createFighter(id, name, cast, place(id), brain, first);
     bot.human = false;
     return bot;
   });
-  const fighters = [...players, ...others];
+  const fighters = [...players, ...rivals];
   const me = fighters[options.me ?? 0]!;
   for (const fighter of fighters) {
     fighter.remote = fighter !== me && (mirror || fighter.human);
@@ -132,7 +139,11 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   const nav = new Nav(room.blocks);
   return {
     ...{ room, me, rng, fighters, mirror, downs: 0 },
-    pickups: room.pickups.map((spot) => ({ ...spot, wait: 0 })),
+    pickups: room.pickups.map((spot, i) => ({
+      ...spot,
+      gives: others[i % others.length] ?? spot.gives,
+      wait: 0,
+    })),
     arrows: createArrows(),
     targets: versus ? [] : room.targets.map(createTarget),
     match: versus ? { goal: RULES.goal, left: RULES.time, over: false } : null,
@@ -299,8 +310,9 @@ function sightOf({ body }: Fighter) {
 }
 
 function shoot(world: World, by: Fighter, emit: Emit): void {
-  const { range, damage } = by.weapon.def;
-  const hit = trace(world, by, sightOf(by), range);
+  const { def } = by.weapon;
+  const hit = aimed(world, by, sightOf(by), def);
+  const damage = damageAt(def, hit?.t ?? 0);
   const down = hit?.target != null && hitTarget(hit.target, damage, hit.bull);
   world.downs += down ? 1 : 0;
   emit({ type: "shot", by, hit, down });

@@ -1,33 +1,22 @@
 import type { Brain } from "./bot";
+import { CASTS, CastId } from "./cast";
 import { Player, createPlayer } from "./player";
 import type { Spot } from "./room";
 import { createRng } from "./rng";
-import { REVOLVER, Weapon, createWeapon } from "./weapon";
-import type { Build, Side, Zone } from "./zones";
+import { REVOLVER, Weapon, WeaponDef, createWeapon } from "./weapon";
+import type { Side, Zone } from "./zones";
 
-export type CastId =
-  "cowboy" | "rosa" | "rascasse" | "noel" | "alba" | "anselme" | "johnny";
+export { CAST, CASTS } from "./cast";
+export type { CastId } from "./cast";
 
-export interface Role extends Build {
-  readonly name: string;
-}
-
-export const CAST: Readonly<Record<CastId, Role>> = {
-  cowboy: { name: "Le Cow-boy", legs: 0.13 },
-  rosa: { name: "Rosa", legs: 0.26 },
-  rascasse: { name: "Rascasse", legs: 0.18 },
-  noel: { name: "Père Noël", legs: 0.15, belly: 0.3 },
-  alba: { name: "Capitaine Alba", legs: 0.2 },
-  anselme: { name: "Anselme", legs: 0.12 },
-  johnny: { name: "Johnny Flamingo", legs: 0.14 },
-};
-
-export const CASTS = Object.keys(CAST) as readonly CastId[];
-
-/** `count` personnages tous différents, tirés au sort */
-export function drawCast(seed: number, count: number): CastId[] {
+/** `count` personnages tous différents, tirés au sort ; `without` : déjà pris */
+export function drawCast(
+  seed: number,
+  count: number,
+  without: readonly CastId[] = [],
+): CastId[] {
   const rng = createRng(seed);
-  const left = [...CASTS];
+  const left = CASTS.filter((cast) => !without.includes(cast));
   return Array.from(
     { length: Math.min(count, left.length) },
     () => left.splice(Math.floor(rng() * left.length), 1)[0]!,
@@ -65,7 +54,8 @@ export interface Fighter {
   name: string;
   readonly cast: CastId;
   body: Player;
-  /** En main, et rangées */
+  /** Celle avec laquelle il arrive, puis celle en main et les autres, rangées */
+  readonly start: WeaponDef;
   weapon: Weapon;
   bag: Weapon[];
   health: number;
@@ -95,11 +85,12 @@ export function createFighter(
   cast: CastId,
   spot: Spot,
   brain: Brain | null,
+  start: WeaponDef = REVOLVER,
 ): Fighter {
   return {
     ...{ id, name, cast, brain, body: createPlayer(spot) },
-    ...{ weapon: createWeapon(REVOLVER), health: FIGHT.health, alive: true },
-    bag: [],
+    ...{ weapon: createWeapon(start), health: FIGHT.health, alive: true },
+    ...{ start, bag: [] },
     ...{ since: 0, hurtAge: Infinity, safe: 0, kills: 0, deaths: 0 },
     ...{ gag: null, fatal: "torso", killer: null },
     ...{ human: brain === null, remote: false },
@@ -110,7 +101,7 @@ export function createFighter(
 /** Remet sur pied à cet endroit, sans toucher au score */
 export function revive(fighter: Fighter, spot: Spot): void {
   fighter.body = createPlayer(spot);
-  fighter.weapon = createWeapon(REVOLVER);
+  fighter.weapon = createWeapon(fighter.start);
   fighter.bag = [];
   fighter.health = FIGHT.health;
   fighter.alive = true;

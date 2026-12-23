@@ -1,6 +1,6 @@
-"""Exporte un personnage pour le jeu : ses deux revolvers, son arc et son lance-pierre en main, et les seules animations utiles aux parties.
+"""Exporte un personnage pour le jeu : sans arme (elles sont dans arsenal.glb, voir arsenal.py), avec les seules animations utiles aux parties.
 Blender -b --factory-startup -P game.py -- <id>                 ecrit game/<id>.glb
-Blender -b --factory-startup -P game.py -- <id> sheet Clip ...  planche de controle (renders/g_<id>_<clip>.png)"""
+Blender -b --factory-startup -P game.py -- <id> sheet Clip ...  planche de controle (renders/g_<id>_<clip>.png) ; ARME=<nom> choisit ce qu'il tient"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from gags import *
 A_=sys.argv[sys.argv.index('--')+1:]; cid=A_[0]; mod=load(cid)
@@ -40,17 +40,8 @@ def petticoat(ob):
         for l in f.loops: l[ul].uv=u
     bm.to_mesh(me); bm.free(); print('JUPON',cid,'ourlet',[round(float(P[i,2]),2) for i in hem[:4]],'rayon',round(float(R[hem].mean()),2))
 if cid=='rosa': petticoat(ob)
-guns=attach(rig,'revolver',None); bow_,=attach(rig,'bow',None); sling_,=attach(rig,'slingshot',None); rg=Rig(rig,mod.K); rg.body(ob); kit_,kbow,ksling,C,G=gags(rg,mod); k_=rig.scale.x
-def slack(o,name):
-    """forme « rest » : la corde au repos, la fleche encochee plus en avant. La forme de base est tendue a fond"""
-    o.data=o.data.copy(); o.name=name; o.shape_key_add(name='Basis'); s=o.shape_key_add(name='rest'); n=0
-    for v,d in zip(o.data.vertices,s.data):
-        a,u,x=-v.co.y,v.co.z,v.co.x
-        if name=='W_sling':   # l'elastique suit de loin en loin, la poche et le caillou en entier
-            if u>.115 and a<-.03 and abs(x)<.07: d.co.y-=.16*(1 if a<-.2 else (-a-.004)/.266); n+=1
-        elif abs(u-.055)<.032 and abs(x)<.032 and (a<-.02 or a>.06): d.co.y-=.16; n+=1
-    print('CORDE',cid,name,n,'points sur',len(o.data.vertices)); return s
-rest_=slack(bow_,'W_bow'); rests=slack(sling_,'W_sling'); solve_=lambda c,P:rg.solve(P,kbow if is_bow(c) else ksling if is_sling(c) else kit_)
+rg=Rig(rig,mod.K); rg.body(ob); kit_,kbow,ksling,krif,C,G=gags(rg,mod); k_=rig.scale.x
+solve_=lambda c,P:rg.solve(P,kbow if is_bow(c) else ksling if is_sling(c) else krif if is_rifle(c) else kit_)
 CL={}
 for c in('Idle','Run','Reload','Dance'): d,loop,ts=times(c,'revolver'); CL[c]=(C[c],d,loop,20 if c=='Reload' else 5 if c=='Idle' else 30)
 for c,(fn,d,loop,fps) in G.items():
@@ -78,18 +69,49 @@ if "sheet" in A_:
     from tslib import shot,sheet
     for c in A_[2:]:
         ts,R=rows(c); P=[]; n=10
-        for g in guns: g.hide_render=is_bow(c) or is_sling(c) or c.endswith('One') and g.parent_bone=='weapon.L'
-        bow_.hide_render=not is_bow(c); sling_.hide_render=not is_sling(c); rest_.value=rests.value=0 if c.endswith(('Pull','Haul')) else 1
+        for o in list(bpy.data.objects):
+            if o.name.startswith('W_'): bpy.data.objects.remove(o)
+        attach(rig,os.environ.get('ARME') or ('bow' if is_bow(c) else 'slingshot' if is_sling(c) else 'kalash' if is_rifle(c) else 'axe' if c.endswith(('Melee','Swing')) else 'revolver'),None)
         for i in range(n):
             j=round(i*(len(ts)-1)/(n-1)); pose(R[j]); bpy.context.view_layer.update(); p=os.path.join(bpy.app.tempdir,f'{c}{i}.png'); shot(p,VUE,(0,.1,.88*k_),40,(210,300)); P.append(p)
         sheet(P,os.path.join(OUT,'renders','g_'+cid+'_'+c+'.png')); print('PLANCHE',cid,c,'tete',np.round(np.array(rig.pose.bones['head'].tail)[1:],2),np.round(np.array(rig.pose.bones['head'].head)[1:],2))
     sys.exit()
+def squeeze(f):
+    """allege le .glb sans rien changer a l'ecran : rotations, poids et UV sur moins d'octets, temps des cles partages"""
+    b=open(f,'rb').read(); n=int.from_bytes(b[12:16],'little'); j=json.loads(b[20:20+n]); raw=b[28+n:]; T={5126:'<f4',5123:'<u2',5121:'u1',5122:'<i2',5125:'<u4'}; N_={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
+    def get(a): v=j['bufferViews'][a['bufferView']]; o=v.get('byteOffset',0)+a.get('byteOffset',0); return np.frombuffer(raw,T[a['componentType']],a['count']*N_[a['type']],o)
+    quat={s['output'] for a in j['animations'] for c in a['channels'] if c['target']['path']=='rotation' for s in[a['samplers'][c['sampler']]]}; att=[p['attributes'] for m in j['meshes'] for p in m['primitives']]; wei={a[k] for a in att for k in a if k.startswith('WEIGHTS')}; tex={a[k] for a in att for k in a if k.startswith('TEXCOORD')}
+    out=bytearray(); views=[]; acc=[]; seen={}; new={}
+    def put(x,**k):
+        while len(out)%4: out.append(0)
+        views.append(dict(buffer=0,byteOffset=len(out),byteLength=len(x),**k)); out.extend(x); return len(views)-1
+    for i,a in enumerate(j['accessors']):
+        d=get(a); a={k:v for k,v in a.items() if k not in('name','bufferView','byteOffset')}
+        if i in quat: d=np.round(np.clip(d,-1,1)*32767).astype('<i2'); a.update(componentType=5122,normalized=True)
+        elif i in wei:
+            w=d.reshape(-1,4); w=w/w.sum(1,keepdims=True); q=np.floor(w*255).astype(int); k=np.argsort(-(w*255-q),1); miss=255-q.sum(1)
+            for r_ in range(4): q[np.arange(len(q)),k[:,r_]]+=(miss>r_)
+            d=q.astype('u1').ravel(); a.update(componentType=5121,normalized=True)
+        elif i in tex and d.min()>=0 and d.max()<=1: d=np.round(d*65535).astype('<u2'); a.update(componentType=5123,normalized=True)
+        if i in quat|wei|tex: a.pop('min',None); a.pop('max',None)
+        key=(d.tobytes(),json.dumps(a,sort_keys=True))
+        if key not in seen: seen[key]=len(acc); acc.append(dict(a,bufferView=put(key[0])))
+        new[i]=seen[key]
+    for m in j['meshes']:
+        for p in m['primitives']: p['attributes']={k:new[v] for k,v in p['attributes'].items()}; p['indices']=new[p['indices']]; p['targets']=[{k:new[v] for k,v in t.items()} for t in p.get('targets',[])] or p.pop('targets',None) or []; p.pop('targets') if not p['targets'] else 0
+    for a in j['animations']:
+        for s in a['samplers']: s['input'],s['output']=new[s['input']],new[s['output']]
+    for s in j.get('skins',[]): s['inverseBindMatrices']=new[s['inverseBindMatrices']]
+    for i in j.get('images',[]): v=j['bufferViews'][i['bufferView']]; i['bufferView']=put(raw[v.get('byteOffset',0):v.get('byteOffset',0)+v['byteLength']])
+    while len(out)%4: out.append(0)
+    j.update(accessors=acc,bufferViews=views,buffers=[dict(byteLength=len(out))]); t=json.dumps(j,separators=(',',':')).encode(); t+=b' '*(-len(t)%4); le=lambda x:x.to_bytes(4,'little')
+    open(f,'wb').write(b'glTF'+le(2)+le(28+len(t)+len(out))+le(len(t))+b'JSON'+t+le(len(out))+b'BIN\0'+bytes(out))
 ad=rig.animation_data_create()
 for c in CL:
     ts,R=rows(c); act=bpy.data.actions.new(c); act.use_fake_user=True; ad.action=act; fps=bpy.context.scene.render.fps; prev={}
     for t,B in zip(ts,R):
         for n,m in B.items():
-            if c.endswith(('Pull','Haul')) and n not in('upper_arm.R','forearm.R','hand.R') or c.endswith(('One','Bow','Sling')) and n in LOW_B: continue   # les jambes viennent de l'autre animation
+            if c.endswith(('Pull','Haul')) and n not in('upper_arm.R','forearm.R','hand.R') or c.endswith(('One','Bow','Sling','Rifle','Melee','Swing')) and n in LOW_B: continue   # les jambes viennent de l'autre animation
             b=rig.pose.bones[n]; b.rotation_mode='QUATERNION'; q=rg.L[n].inverted()@m; b.matrix_basis=q
             if n in prev and prev[n].dot(b.rotation_quaternion)<0: b.rotation_quaternion.negate()
             prev[n]=b.rotation_quaternion.copy(); b.keyframe_insert('rotation_quaternion',frame=t*fps)
@@ -97,8 +119,8 @@ for c in CL:
     linear(rig)
 for b in rig.pose.bones: b.matrix_basis=Matrix()
 for i in bpy.data.images:
-    if i.size[0]>1: s=512 if 'weapon' in i.name.lower() else 1024; i.scale(s,s); i.pack()
+    if i.size[0]>1: i.scale(1024,1024); i.pack()
 os.makedirs(os.path.join(OUT,'game'),exist_ok=True); f=os.path.join(OUT,'game',cid+'.glb'); bpy.ops.object.select_all(action='DESELECT')
-for o in [rig,ob,bow_,sling_]+guns: o.select_set(True)
-bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',use_selection=True,export_animations=True,export_animation_mode='ACTIONS',export_force_sampling=False,export_optimize_animation_size=True,export_image_format='WEBP',export_image_quality=86)
+for o in(rig,ob): o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',use_selection=True,export_animations=True,export_animation_mode='ACTIONS',export_force_sampling=False,export_optimize_animation_size=True,export_image_format='WEBP',export_image_quality=82); squeeze(f)
 print('JEU',cid,os.path.getsize(f)//1024,'Ko',len(CL),'clips')

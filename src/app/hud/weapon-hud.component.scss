@@ -103,7 +103,19 @@ small {
 
 .ammo {
   display: flex;
+  align-items: center;
   gap: 5px;
+
+  small {
+    margin-right: 8px;
+    font-weight: 600;
+  }
+
+  b {
+    font-size: 1.7rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
 }
 
 i {

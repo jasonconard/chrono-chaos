@@ -3,6 +3,7 @@ import type { Ray } from "./ray";
 import { hitTarget } from "./targets";
 import { trace } from "./trace";
 import { WeaponDef, BOW } from "./weapon";
+import { explode } from "./blast";
 import { World, WorldEvent, hurt } from "./world";
 
 /** Ce qu'il faut savoir d'une flèche une fois arrivée */
@@ -39,8 +40,9 @@ export const createArrows = (): Arrow[] =>
     ...{ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 },
   }));
 
-/** Dégâts d'une flèche, selon la charge de l'arc */
-export const damageOf = ({ def, power }: Dart) => def.damage * power;
+/** Dégâts d'une flèche, selon la charge ; une bombe fait toujours aussi mal */
+export const damageOf = ({ def, power }: Dart) =>
+  def.damage * (def.blast ? 1 : power);
 
 /** Lance une flèche ; `id` : son numéro, si elle vient d'un autre appareil */
 export function loose(
@@ -107,5 +109,6 @@ export function stepArrows(world: World, dt: number, emit: Emit): void {
     if (hit.fighter && hit.zone && !world.mirror) {
       hurt(world, hit.fighter, by, hit.zone, hit.side, damage, emit);
     }
+    explode(world, by, arrow, hit, emit);
   }
 }

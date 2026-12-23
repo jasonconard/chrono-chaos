@@ -46,10 +46,15 @@ export class PadMenuDirective {
     const tilt = Math.abs(main) > 0.5 ? Math.sign(main) : 0;
     const moved = tilt !== this.tilted ? tilt : 0;
     this.tilted = tilt;
-    if (pressed(PAD.down) || pressed(PAD.right) || moved > 0) {
-      this.move(1);
-    } else if (pressed(PAD.up) || pressed(PAD.left) || moved < 0) {
-      this.move(-1);
+    const flat = Math.abs(x) > Math.abs(y);
+    if (pressed(PAD.down) || (moved > 0 && !flat)) {
+      this.move(1, "y");
+    } else if (pressed(PAD.up) || (moved < 0 && !flat)) {
+      this.move(-1, "y");
+    } else if (pressed(PAD.right) || moved > 0) {
+      this.move(1, "x");
+    } else if (pressed(PAD.left) || moved < 0) {
+      this.move(-1, "x");
     } else if (pressed(PAD.a)) {
       const items = this.items();
       (items.find((item) => item === document.activeElement) ?? items[0])
@@ -61,12 +66,11 @@ export class PadMenuDirective {
   }
 
   protected keyDown(event: KeyboardEvent): void {
-    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[
-      event.code
-    ];
-    if (step) {
+    const [, way] = /^Arrow(Down|Right|Up|Left)$/.exec(event.code) ?? [];
+    if (way) {
       event.preventDefault();
-      this.move(step);
+      const step = way === "Down" || way === "Right" ? 1 : -1;
+      this.move(step, way === "Down" || way === "Up" ? "y" : "x");
     }
   }
 
@@ -74,10 +78,43 @@ export class PadMenuDirective {
     return [...this.host.querySelectorAll<HTMLElement>("button, a[href]")];
   }
 
-  private move(step: number): void {
+  /** Le plus proche de ce côté ; sinon le suivant dans l'ordre de la page */
+  private move(step: 1 | -1, axis: "x" | "y"): void {
     const items = this.items();
     const at = items.indexOf(document.activeElement as HTMLElement);
     const next = at < 0 ? 0 : (at + step + items.length) % items.length;
-    items[next]?.focus({ focusVisible: true } as FocusOptions);
+    (nearest(items, items[at], step, axis) ?? items[next])?.focus({
+      focusVisible: true,
+    } as FocusOptions);
   }
+}
+
+function nearest(
+  items: readonly HTMLElement[],
+  from: HTMLElement | undefined,
+  step: 1 | -1,
+  axis: "x" | "y",
+): HTMLElement | null {
+  if (!from) {
+    return null;
+  }
+  const middle = (item: HTMLElement) => {
+    const { left, top, width, height } = item.getBoundingClientRect();
+    const [x, y] = [left + width / 2, top + height / 2];
+    return axis === "x" ? [x, y] : [y, x];
+  };
+  const [a, b] = middle(from) as [number, number];
+  let best: HTMLElement | null = null;
+  let least = Infinity;
+  for (const item of items) {
+    const [c, d] = middle(item) as [number, number];
+    const ahead = (c - a) * step;
+    // (de côté, un écart compte double : on reste dans sa ligne ou sa colonne)
+    const far = ahead + Math.abs(d - b) * (axis === "x" ? 6 : 2);
+    if (ahead > 4 && far < least && (axis === "y" || Math.abs(d - b) < 40)) {
+      best = item;
+      least = far;
+    }
+  }
+  return best;
 }

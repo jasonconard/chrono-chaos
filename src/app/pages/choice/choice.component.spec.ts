@@ -1,0 +1,59 @@
+import { TestBed } from "@angular/core/testing";
+import { provideRouter } from "@angular/router";
+import { loadLoadout } from "../../game/loadout";
+import { CASTS } from "../../sim/cast";
+import { WEAPONS } from "../../sim/armory";
+import { ChoiceComponent } from "./choice.component";
+
+describe("l'écran de choix", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  });
+  afterEach(() => localStorage.clear());
+
+  const show = async () => {
+    const fixture = TestBed.createComponent(ChoiceComponent);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const press = async (text: string) => {
+      [...page.querySelectorAll("button")]
+        .find((b) => b.textContent?.includes(text))!
+        .click();
+      await fixture.whenStable();
+    };
+    return { page, press };
+  };
+
+  it("montre toute la troupe et retient le personnage", async () => {
+    const { page, press } = await show();
+    expect(page.querySelectorAll(".grid button")).toHaveLength(
+      CASTS.length + 1,
+    );
+    await press("Hana");
+    expect(loadLoadout().cast).toBe("hana");
+    expect(
+      page.querySelector(".grid [aria-pressed=true]")?.textContent,
+    ).toMatch("Hana");
+    await press("Au hasard");
+    expect(loadLoadout().cast).toBeNull();
+  });
+
+  it("remplit les cinq places l'une après l'autre", async () => {
+    const { page, press } = await show();
+    await press("Armes");
+    expect(page.querySelectorAll(".grid button")).toHaveLength(WEAPONS.length);
+    await press("Katana");
+    await press("Dynamite");
+    expect(loadLoadout().set.slice(0, 2)).toEqual(["katana", "dynamite"]);
+    expect(page.querySelectorAll(".slots button")).toHaveLength(5);
+  });
+
+  it("tire un set au hasard", async () => {
+    const { press } = await show();
+    await press("Armes");
+    const before = loadLoadout().set;
+    await press("Set au hasard");
+    expect(loadLoadout().set).not.toEqual(before);
+  });
+});

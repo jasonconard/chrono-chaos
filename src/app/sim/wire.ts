@@ -1,10 +1,12 @@
+import { WEAPONS } from "./armory";
 import { equip } from "./arsenal";
+import { explode } from "./blast";
 import { Arrow, Dart, damageOf, loose } from "./arrows";
 import type { Fighter } from "./fighter";
 import { revive } from "./fighter";
 import { take } from "./pickups";
 import type { Mode } from "./stance";
-import { WEAPONS } from "./weapon";
+import { damageAt } from "./weapon";
 import { ShotHit, World, WorldEvent, hurt, wound } from "./world";
 import type { Zone } from "./zones";
 
@@ -151,8 +153,13 @@ export function claimShot(
     return;
   }
   const hit = readHit(world, value);
+  const { def } = by.weapon;
   emit({ type: "shot", by, hit, down: false });
-  claimHit(world, by, hit, by.weapon.def.damage, emit);
+  // (la distance est mesurée ici : l'annonce ne peut pas la raccourcir)
+  const far = hit ? Math.hypot(hit.x - by.body.x, hit.z - by.body.z) : 0;
+  if (far < def.range + DOUBT) {
+    claimHit(world, by, hit, damageAt(def, far), emit);
+  }
 }
 
 function claimHit(
@@ -227,6 +234,7 @@ export function claimStrike(
     land(world, by, dart.id);
     emit({ type: "strike", by, arrow: dart, hit, down: false });
     claimHit(world, by, hit, damageOf(dart), emit);
+    explode(world, by, dart, hit, emit);
   }
 }
 

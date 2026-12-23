@@ -13,6 +13,7 @@ import { Router, RouterLink } from "@angular/router";
 import type { FrameStats } from "../../game/frame-stats";
 import { GameRuntime } from "../../game/game-runtime";
 import type { HudState } from "../../game/hud-state";
+import { loadLoadout } from "../../game/loadout";
 import { Settings, loadSettings, saveSettings } from "../../game/settings";
 import { CrosshairComponent } from "../../hud/crosshair.component";
 import { DebugPanelComponent } from "../../hud/debug-panel.component";
@@ -83,6 +84,7 @@ export class PlayComponent {
           surface: this.surface().nativeElement,
           forceWebGL: this.rendu() === "webgl2",
           settings: this.settings(),
+          loadout: loadLoadout(),
           bots: this.mode() === "cibles" ? 0 : 7,
           party,
           onStats: (stats, link) => {

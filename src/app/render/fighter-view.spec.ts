@@ -44,20 +44,26 @@ describe("legsClip", () => {
 
 describe("armsClip", () => {
   it("tient un seul revolver à deux mains, la paire bras écartés", () => {
-    expect(armsClip("Sneak", false, "revolver")).toBe("SneakOne");
-    expect(armsClip("Sneak", false, "pair")).toBe("Sneak");
-    expect(armsClip("Air", false, "revolver")).toBe("Air");
-    expect(armsClip("Aim", true, "revolver")).toBe("Duck");
+    expect(armsClip("Sneak", false, { hold: "one" })).toBe("SneakOne");
+    expect(armsClip("Sneak", false, { hold: "pair" })).toBe("Sneak");
+    expect(armsClip("Air", false, { hold: "one" })).toBe("Air");
+    expect(armsClip("Aim", true, { hold: "one" })).toBe("Duck");
   });
 
   it("tient son lance-pierre de la même façon", () => {
-    expect(armsClip("RunAim", false, "sling")).toBe("RunAimSling");
-    expect(armsClip("Air", false, "sling")).toBe("Air");
+    expect(armsClip("RunAim", false, { hold: "sling" })).toBe("RunAimSling");
+    expect(armsClip("Air", false, { hold: "sling" })).toBe("Air");
   });
 
   it("tient son arc devant lui dans toutes les postures de tir", () => {
-    expect(armsClip("Slide", false, "bow")).toBe("SlideBow");
-    expect(armsClip("Air", false, "bow")).toBe("Air");
-    expect(armsClip("Aim", true, "bow")).toBe("Duck");
+    expect(armsClip("Slide", false, { hold: "bow" })).toBe("SlideBow");
+    expect(armsClip("Air", false, { hold: "bow" })).toBe("Air");
+    expect(armsClip("Aim", true, { hold: "bow" })).toBe("Duck");
+  });
+
+  it("épaule une arme longue, et tient une lame ou une bombe levée", () => {
+    expect(armsClip("Aim", false, { hold: "rifle" })).toBe("AimRifle");
+    expect(armsClip("RunAim", false, { hold: "melee" })).toBe("RunAimMelee");
+    expect(armsClip("Low", false, { hold: "throw" })).toBe("LowMelee");
   });
 });

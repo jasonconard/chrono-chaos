@@ -9,7 +9,7 @@ import {
   packHit,
   packPose,
 } from "../sim/wire";
-import { WEAPONS } from "../sim/weapon";
+import { WEAPONS } from "../sim/armory";
 import { PlayerInput, World, restart, stepWorld } from "../sim/world";
 import type { Link, LinkInfo } from "./link";
 import { EVERY, Emit, Play, PlayState } from "./play";

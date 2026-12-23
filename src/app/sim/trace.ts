@@ -10,7 +10,7 @@ export type ShotHit = Hit & {
   side: Side;
 };
 
-interface Scene {
+export interface Scene {
   readonly room: { readonly blocks: readonly Block[] };
   readonly targets: readonly Target[];
   readonly fighters: readonly Fighter[];

@@ -1,0 +1,105 @@
+import { BOW, PAIR, REVOLVER, SLING, WeaponDef, WeaponId } from "./weapon";
+
+/** Armes de poing : une main, l'autre en soutien */
+const guns: readonly WeaponDef[] = [
+  gun("silenced", "one", 36, 0.24, 10, 1.3),
+  gun("broom", "one", 34, 0.2, 10, 1.5),
+  gun("raygun", "one", 30, 0.22, 12, 1.2),
+  { ...gun("flintlock", "one", 95, 0.3, 1, 1.3), slow: true },
+  // Armes longues : au coup par coup, puis automatiques
+  { ...gun("musket", "rifle", 115, 0.35, 1, 1.7, 80), slow: true },
+  gun("steam", "rifle", 72, 0.8, 3, 2.2, 80),
+  gun("laser", "rifle", 40, 0.3, 12, 1.8, 90),
+  gun("acid", "rifle", 34, 0.26, 10, 1.6),
+  gun("umbrella", "rifle", 58, 0.5, 5, 1.6),
+  { ...gun("crossbow", "rifle", 100, 0.2, 1, 1.1, 70), slow: true },
+  { ...gun("blowgun", "rifle", 55, 0.15, 1, 0.6, 40), slow: true },
+  { ...gun("tommy", "rifle", 18, 0.09, 40, 2), fades: [10, 32] },
+  { ...gun("kalash", "rifle", 25, 0.12, 30, 2), fades: [20, 50] },
+  { ...gun("sten", "rifle", 21, 0.1, 28, 1.7), fades: [12, 34] },
+  { ...gun("minigun", "rifle", 14, 0.06, 90, 3), fades: [16, 44] },
+  // La gerbe : redoutable de près, un picotement de loin
+  {
+    ...gun("blunder", "rifle", 120, 0.4, 1, 1.5, 40),
+    wide: 0.13,
+    fades: [3, 15],
+  },
+  { ...gun("sawed", "rifle", 100, 0.7, 5, 2.2, 40), wide: 0.1, fades: [3, 15] },
+  gun("wand", "melee", 38, 0.36, 8, 1),
+];
+
+function gun(
+  id: WeaponId,
+  hold: WeaponDef["hold"],
+  damage: number,
+  interval: number,
+  magazine: number,
+  reload: number,
+  range = 60,
+): WeaponDef {
+  return { id, hold, damage, interval, magazine, reload, range };
+}
+
+/** Un coup balaie devant soi ; jamais de munitions */
+const blade = (
+  id: WeaponId,
+  damage: number,
+  interval: number,
+  range: number,
+): WeaponDef => ({
+  ...{ id, hold: "melee", damage, interval, range, melee: true },
+  ...{ magazine: 1, reload: 0, wide: 0.5 },
+});
+
+const blades: readonly WeaponDef[] = [
+  blade("shinai", 45, 0.34, 2.3),
+  blade("khopesh", 60, 0.44, 2),
+  blade("trident", 70, 0.6, 2.9),
+  blade("axe", 85, 0.68, 2.1),
+  blade("katana", 65, 0.42, 2.4),
+  blade("bat", 60, 0.48, 2.1),
+  blade("guitar", 80, 0.66, 2.2),
+  blade("pan", 55, 0.42, 1.9),
+  blade("hammer", 105, 0.85, 2.3),
+];
+
+/** On tient pour lancer plus loin ; elle explose là où elle tombe */
+const thrown: readonly WeaponDef[] = [
+  {
+    ...{ id: "potion", hold: "throw", damage: 80, magazine: 1, range: 60 },
+    ...{ interval: 0.15, reload: 0.9, blast: 3 },
+    charge: { time: 0.6, least: 0.3, speed: [6, 19], fall: 14, zoom: 0 },
+  },
+  {
+    ...{ id: "dynamite", hold: "throw", damage: 115, magazine: 1, range: 60 },
+    ...{ interval: 0.15, reload: 1.5, blast: 4 },
+    charge: { time: 0.6, least: 0.3, speed: [6, 18], fall: 14, zoom: 0 },
+  },
+];
+
+/** Dans cet ordre pour le réseau */
+export const WEAPONS: readonly WeaponDef[] = [
+  ...[REVOLVER, PAIR, BOW, SLING],
+  ...[...guns, ...blades, ...thrown],
+];
+
+export const ARMS = Object.fromEntries(
+  WEAPONS.map((def) => [def.id, def]),
+) as Readonly<Record<WeaponId, WeaponDef>>;
+
+/** Les armes d'une partie : la première pour tous au départ, les autres à trouver */
+export type WeaponSet = readonly WeaponId[];
+export const SET_SIZE = 5;
+export const DEFAULT_SET: WeaponSet = [
+  ...(["revolver", "pair", "bow", "sling", "sawed"] as const),
+];
+
+/** Un set venu d'ailleurs, s'il est utilisable : cinq armes connues et différentes */
+export function readSet(value: unknown): WeaponSet | null {
+  const good =
+    Array.isArray(value) &&
+    value.length === SET_SIZE &&
+    new Set(value).size === SET_SIZE &&
+    value.every((id) => WEAPONS.some((def) => def.id === id));
+  return good ? (value as WeaponSet) : null;
+}

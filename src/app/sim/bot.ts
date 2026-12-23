@@ -9,7 +9,8 @@ import { eyeHeight, eyeOf } from "./player";
 import { castRay } from "./ray";
 import type { Block } from "./room";
 import { STANCE } from "./stance";
-import { BOW, PAIR, Weapon, WeaponDef } from "./weapon";
+import { worth } from "./taste";
+import { PAIR, Weapon } from "./weapon";
 import type { PlayerInput } from "./world";
 import type { Rng } from "./rng";
 
@@ -40,9 +41,11 @@ export const BOT = {
   draw: [0.6, 1],
   /** Entre deux roulades (s) */
   rollRest: [3.5, 8],
-  /** Il sort son arc au-delà, ses revolvers en deçà (m) */
-  bowFrom: 10,
-  bowUntil: 6,
+  /** Au corps à corps, il fonce, et s'arrête à cette distance (m) */
+  charge: 0.9,
+  contact: 1.3,
+  /** Une rafale (s) */
+  burst: [0.3, 0.8],
   /** Envie d'aller chercher une arme plutôt que d'errer (0 à 1) */
   greed: 0.75,
   /** Parti chercher une arme, il ne s'arrête que pour quelqu'un d'aussi près (m) */
@@ -76,6 +79,8 @@ export interface Brain {
   aimAt: number;
   /** Jusqu'où tendre l'arc avant de lâcher (0 à 1) */
   draw: number;
+  /** Ce qu'il reste de la rafale en cours (s) */
+  burst: number;
   /** Phase du tremblement de la visée */
   wobble: number;
   strafe: number;
@@ -109,7 +114,14 @@ export const createBrain = (rng: Rng): Brain => ({
     enemy: null,
   },
   ...{ visible: false, lastX: 0, lastZ: 0, lost: Infinity, seen: 0 },
-  ...{ react: 0, pause: 0, aimAt: 1.15, draw: 0.8, wobble: rng() * 9 },
+  ...{
+    react: 0,
+    pause: 0,
+    aimAt: 1.15,
+    draw: 0.8,
+    burst: 0.5,
+    wobble: rng() * 9,
+  },
   ...{ strafe: 1, strafeFor: 0, hop: false },
   ...{ hideout: null, hideFor: 0, hideRest: 1.5, ducked: true, phase: 0 },
   ...{ rollRest: 2 + rng() * 3, roll: 0 },
@@ -186,19 +198,15 @@ export function driveBot(
   }
 }
 
-/** De quoi tirer de loin (l'arc d'abord), les revolvers de près, sans changer au milieu d'un geste */
+/** Une autre arme conviendrait mieux à cette distance ; jamais au milieu d'un geste */
 function prefersOther(bot: Fighter, { body }: Fighter): boolean {
   const { weapon, bag } = bot;
   if (bag.length === 0 || weapon.drawn > 0 || weapon.reloading > 0) {
     return false;
   }
   const gap = Math.hypot(body.x - bot.body.x, body.z - bot.body.z);
-  const archer = carries(bot, BOW);
-  const suits = ({ charge, id }: WeaponDef) =>
-    gap < BOT.bowUntil
-      ? !charge
-      : gap < BOT.bowFrom || (archer ? id === "bow" : !!charge);
-  return !suits(weapon.def) && bag.some(({ def }) => suits(def));
+  const now = worth(weapon.def, gap) + 0.1;
+  return bag.some(({ def }) => worth(def, gap) > now);
 }
 
 /** Choisit l'adversaire visible le plus proche */
@@ -279,7 +287,9 @@ function scheme(bot: Fighter, brain: Brain, around: Surroundings): void {
       : bot.health < 60
         ? 0.5
         : 0.1;
-  if (brain.hideRest <= 0 && rng() < urge * cunning) {
+  // (une lame en main, il va au contact)
+  const bold = weapon.def.melee === true;
+  if (!bold && brain.hideRest <= 0 && rng() < urge * cunning) {
     const spot = pickHideout(
       ...([body, enemy.body, around.hideouts, around.blocks] as const),
       BOT.hideReach,
@@ -454,7 +464,7 @@ function aim(
   let x = enemy.body.x + leanX * high - eye.x;
   let z = enemy.body.z + leanZ * high - eye.z;
   const gap = Math.hypot(x, z);
-  const { charge } = weapon.def;
+  const { charge, melee, interval, range } = weapon.def;
   let fall = 0;
   if (charge) {
     // (une flèche met du temps à arriver : il vise devant, et un peu plus haut)
@@ -474,17 +484,26 @@ function aim(
   const left = turnTo(body.yaw, goalYaw, dt, out);
   out.pitch += clamp(goalPitch - body.pitch, BOT.turn * 0.6 * dt);
 
-  const ready = brain.react <= 0 && brain.pause <= 0;
-  const steady = Math.abs(left) < 0.08;
+  const near = !melee || gap < range - 0.2;
+  const ready = near && brain.react <= 0 && brain.pause <= 0;
+  const steady = Math.abs(left) < (melee ? 0.3 : 0.08);
   if (charge && weapon.drawn < brain.draw) {
     out.fire = weapon.drawn > 0 || ready;
   } else if (charge && !steady) {
     out.fire = true;
   } else if (charge || (ready && steady)) {
     out.fire = !charge;
+    // (une arme automatique se tient : il ne souffle qu'après la rafale)
+    if (!charge && interval < 0.15) {
+      brain.burst -= dt;
+      if (brain.burst > 0) {
+        return gap;
+      }
+      brain.burst = between(rng, BOT.burst);
+    }
     brain.draw = between(rng, BOT.draw);
     // (à deux revolvers, il tire plus souvent)
-    const haste = bot.weapon.def === PAIR ? 0.6 : 1;
+    const haste = melee ? 0.3 : weapon.def === PAIR ? 0.6 : 1;
     brain.pause = between(rng, skill.pause) * haste;
     brain.aimAt = AIM_AT[Math.floor(rng() * AIM_AT.length)]!;
   }
@@ -525,7 +544,12 @@ function fight(
   }
   out.jump = brain.hop;
   brain.hop = false;
-  const ahead = gap > BOT.far ? 1 : gap < BOT.near ? -1 : 0;
+  const { melee } = bot.weapon.def;
+  const [close, away] = melee
+    ? [BOT.contact - 0.4, BOT.contact]
+    : [BOT.near, BOT.far];
+  const top = melee ? BOT.charge : BOT.speed;
+  const ahead = gap > away ? 1 : gap < close ? -1 : 0;
   // (jamais dans un mur ni dans le vide)
   const sin = Math.sin(body.yaw);
   const cos = Math.cos(body.yaw);
@@ -539,11 +563,11 @@ function fight(
     brain.strafe = free(-brain.strafe, 0) ? -brain.strafe : 0;
   }
   out.moveX = brain.strafe * BOT.speed;
-  out.moveY = ahead !== 0 && free(0, ahead) ? ahead * BOT.speed : 0;
+  out.moveY = ahead !== 0 && free(0, ahead) ? ahead * top : 0;
   const pace = Math.hypot(out.moveX, out.moveY);
-  if (pace > BOT.speed) {
-    out.moveX *= BOT.speed / pace;
-    out.moveY *= BOT.speed / pace;
+  if (pace > top) {
+    out.moveX *= top / pace;
+    out.moveY *= top / pace;
   }
 }
 

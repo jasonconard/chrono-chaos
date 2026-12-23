@@ -81,13 +81,15 @@ export interface Build {
   readonly legs: number;
   /** Le torse, si le ventre dépasse */
   readonly belly?: number;
+  /** Taille, en part de celle d'un adulte ordinaire */
+  readonly size?: number;
 }
 
 /** La première partie du corps touchée par le rayon, écrite dans `out` */
 export function rayZones(
   ray: Ray,
   body: Stance,
-  { legs, belly }: Build,
+  { legs, belly, size = 1 }: Build,
   out: ZoneHit,
 ): boolean {
   // (loin du corps, inutile de regarder chaque membre)
@@ -103,7 +105,7 @@ export function rayZones(
   const cos = Math.cos(body.yaw);
   const tilt = Math.sin(body.pitch);
   const { drop = 0, leanX = 0, leanZ = 0 } = body.stance ?? {};
-  const tall = 1 - drop / BODY.eye;
+  const tall = (1 - drop / BODY.eye) * size;
   let best = Infinity;
   for (const { zone, from, to, radius } of LIMBS) {
     const lift = zone === "arm" ? tilt * 0.6 : 0;

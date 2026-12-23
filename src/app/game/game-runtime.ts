@@ -24,6 +24,7 @@ import { aimSlowdown } from "../sim/aim";
 import { FrameMeter, FrameStats } from "./frame-stats";
 import { HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
+import type { Loadout } from "./loadout";
 import { GYRO_GAIN, Settings } from "./settings";
 import { Shooting } from "./shooting";
 import { Rank, standings } from "./standings";
@@ -34,8 +35,12 @@ export interface RuntimeOptions {
   surface: HTMLElement;
   forceWebGL: boolean;
   settings: Settings;
-  /** Sans bot : l'entraînement, avec les cibles */
-  /** Nombre d'adversaires en solo, tirés au sort dans la troupe */
+  /** Personnage et armes choisis ; en ligne, ceux du plan */
+  loadout: Loadout;
+  /**
+   * Nombre d'adversaires en solo, tirés au sort dans la troupe. Aucun :
+   * l'entraînement, avec les cibles
+   */
   bots: number;
   /** Une partie en ligne, prête à commencer */
   party: Party | null;
@@ -50,6 +55,15 @@ export interface RuntimeOptions {
 const IDLE = emptyActions();
 
 const coarse = () => window.matchMedia("(pointer: coarse)").matches;
+
+/** Une partie en solo : le personnage choisi, et des bots tous différents de lui */
+function soloOf({ cast, set }: Loadout, bots: number, seed: number) {
+  const taken = cast ? [cast] : [];
+  const [other, ...rest] = drawCast(seed, bots + 1, taken);
+  const mine = cast ?? other!;
+  const rivals = cast ? [other!, ...rest].slice(0, bots) : rest;
+  return { seed, set, humans: [{ name: "Vous", cast: mine }], bots: rivals };
+}
 
 /**
  * Relie les contrôles, la simulation, le rendu et l'écran. Une seule boucle, hors
@@ -135,7 +149,7 @@ export class GameRuntime {
   static async start(options: RuntimeOptions): Promise<GameRuntime> {
     const gpu = await createRenderer(options.canvas, options.forceWebGL);
     try {
-      const { bots, party } = options;
+      const { bots, party, loadout } = options;
       // (l'entraînement et ses cibles restent dans la salle)
       const room = party || bots > 0 ? TOWN : ROOM;
       const stage = new Stage(room);
@@ -144,7 +158,7 @@ export class GameRuntime {
         room,
         party
           ? { ...party.plan, me: party.me, mirror: !party.host }
-          : { bots: drawCast(seed, bots), seed },
+          : soloOf(loadout, bots, seed),
       );
       const shooting = await Shooting.load(stage, world);
       // Une première image cachée, éclair de tir compris : pas d'à-coup au premier tir
@@ -372,6 +386,7 @@ export class GameRuntime {
       shelter: this.shelter,
       health: Math.ceil(me.health),
       ammo: me.weapon.ammo,
+      melee: def.melee === true,
       magazine: me.weapon.def.magazine,
       reloading: me.weapon.reloading > 0,
       score: match ? me.kills : downs,

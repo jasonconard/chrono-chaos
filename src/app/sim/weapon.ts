@@ -13,9 +13,23 @@ export interface Charge {
   readonly zoom: number;
 }
 
-/** Les chiffres d'une arme. Tout ce qui se règle est ici. */
+export type WeaponId =
+  | ("revolver" | "pair" | "bow" | "sling")
+  | ("silenced" | "broom" | "raygun" | "flintlock")
+  | ("musket" | "steam" | "laser" | "acid" | "umbrella")
+  | ("crossbow" | "blowgun" | "tommy" | "kalash" | "sten" | "minigun")
+  | ("blunder" | "sawed" | "wand" | "potion" | "dynamite")
+  | ("shinai" | "khopesh" | "trident" | "axe" | "katana")
+  | ("bat" | "guitar" | "pan" | "hammer");
+
+/** Comment elle se tient : de là viennent les gestes et la vue */
+export type Hold =
+  "one" | "pair" | "bow" | "sling" | "rifle" | "melee" | "throw";
+
+/** Les chiffres d'une arme. Les autres armes sont dans armory.ts. */
 export interface WeaponDef {
-  readonly id: "revolver" | "pair" | "bow" | "sling";
+  readonly id: WeaponId;
+  readonly hold: Hold;
   readonly damage: number;
   /** Temps entre deux tirs, et pour recharger (s) */
   readonly interval: number;
@@ -24,17 +38,40 @@ export interface WeaponDef {
   /** Portée (m) */
   readonly range: number;
   readonly charge?: Charge;
+  /** Elle frappe au lieu de tirer : jamais de munitions */
+  readonly melee?: boolean;
+  /** Ouverture : écart de visée pardonné (rad) */
+  readonly wide?: number;
+  /** Pleins dégâts jusqu'à la première distance, presque rien après la seconde (m) */
+  readonly fades?: readonly [near: number, far: number];
+  /** Rayon de l'explosion (m) */
+  readonly blast?: number;
+  /** Un seul coup, puis il faut recharger : les bots s'en méfient de près */
+  readonly slow?: boolean;
+}
+
+/** Ce qu'il reste des dégâts à très longue distance */
+const FAINT = 0.15;
+
+/** Dégâts d'un tir qui touche à cette distance */
+export function damageAt({ damage, fades }: WeaponDef, far: number): number {
+  if (!fades) {
+    return damage;
+  }
+  const [near, end] = fades;
+  const k = Math.min(1, Math.max(0, (far - near) / (end - near)));
+  return damage * (1 - (1 - FAINT) * k);
 }
 
 /** Les durées sont celles des animations (design/viewmodels/revolver.py) */
 export const REVOLVER: WeaponDef = {
-  ...{ id: "revolver", damage: 50, magazine: 6, range: 60 },
+  ...{ id: "revolver", hold: "one", damage: 50, magazine: 6, range: 60 },
   ...{ interval: 0.34, reload: 1.5 },
 };
 
 /** Un revolver dans chaque main, qui tirent tour à tour : deux fois plus de balles */
 export const PAIR: WeaponDef = {
-  ...{ id: "pair", damage: 50, magazine: 12, range: 60 },
+  ...{ id: "pair", hold: "pair", damage: 50, magazine: 12, range: 60 },
   ...{ interval: 0.18, reload: 2 },
 };
 
@@ -43,20 +80,17 @@ export const PAIR: WeaponDef = {
  * « Recharger », c'est encocher la flèche suivante.
  */
 export const BOW: WeaponDef = {
-  ...{ id: "bow", damage: 70, magazine: 1, range: 60 },
+  ...{ id: "bow", hold: "bow", damage: 70, magazine: 1, range: 60 },
   ...{ interval: 0.15, reload: 0.5 },
   charge: { time: 1, least: 0.2, speed: [16, 56], fall: 5, zoom: 0.25 },
 };
 
 /** Le petit frère de l'arc : vite tendu, mais il fait moins mal et porte moins loin */
 export const SLING: WeaponDef = {
-  ...{ id: "sling", damage: 45, magazine: 1, range: 60 },
+  ...{ id: "sling", hold: "sling", damage: 45, magazine: 1, range: 60 },
   ...{ interval: 0.1, reload: 0.25 },
   charge: { time: 0.5, least: 0.25, speed: [12, 36], fall: 9, zoom: 0.12 },
 };
-
-/** Dans cet ordre pour le réseau */
-export const WEAPONS: readonly WeaponDef[] = [REVOLVER, PAIR, BOW, SLING];
 
 /** La main qui vient de tirer, la droite d'abord */
 export const handOf = ({ def, ammo }: Weapon): "R" | "L" =>
@@ -138,7 +172,7 @@ export function stepWeapon(
   } else if (!fire) {
     return null;
   }
-  w.ammo--;
+  w.ammo -= def.melee ? 0 : 1;
   w.wait = def.interval;
   return "shot";
 }

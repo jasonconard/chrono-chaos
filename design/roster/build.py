@@ -2,10 +2,12 @@
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from tslib import *
 from weapons import WEAPONS
+from arms2 import ARMS2
+ALL={**WEAPONS,**ARMS2}
 import importlib
 def holds(w,push=(0,0,0),br=0.0,over=None):
     """positions des deux mains (centre de prise, avant, dessus, coude) pour une arme"""
-    m=WEAPONS[w]; h=m['hold']; d=V(push)+Z*.006*br; pR,pL=V((-.7,.5,-.8)),V((.6,.25,-1)); T=0
+    m=ALL[w]; h=m['hold']; d=V(push)+Z*.006*br; pR,pL=V((-.7,.5,-.8)),V((.6,.25,-1)); T=0
     if h=='dual': R=(V((-.20,-.47,1.36)),(-.02,-1,.02),Z,pR); L=(V((.36,-.22,1.50)),(.12,-.18,1),(0,1,.1),pL)
     elif h=='pistol': R=(V((-.15,-.48,1.38)),(.04,-1,.02),Z,pR); L=(V((.35,-.08,.87)),(.15,-.45,-1),(0,-1,.3),(.5,.8,0))
     elif h=='wand': R=(V((-.23,-.40,1.25)),(-.10,-1,.08),(-.16,.05,1),pR); L=(V((.34,-.08,.89)),(.15,-.45,-1),(0,-1,.3),(.5,.8,0))
@@ -32,13 +34,13 @@ def hold_for(mod,w,br=0.0):
     return h
 def attach(rig,w,names):
     """arme(s) accrochee(s) aux os weapon.R / weapon.L (apercu)"""
-    with bpy.data.libraries.load(os.path.join(OUT,'weapons.blend')) as (a,b): b.objects=['W_'+w]
+    with bpy.data.libraries.load(os.path.join(OUT,'weapons2.blend' if w in ARMS2 else 'weapons.blend')) as (a,b): b.objects=['W_'+w]
     o=b.objects[0]; obs=[]
-    for s in({'dual':'RL','potion':'RL','bow':'L','sling':'L'}.get(WEAPONS[w]['hold'],'R')):
+    for s in({'dual':'RL','potion':'RL','bow':'L','sling':'L'}.get(ALL[w]['hold'],'R')):
         q=o if not obs else o.copy(); bpy.context.scene.collection.objects.link(q); q.parent=rig; q.parent_type='BONE'; q.parent_bone='weapon.'+s; q.matrix_parent_inverse=Matrix(); q.matrix_basis=Matrix.Translation((0,-rig.data.bones['weapon.'+s].length,0))@Matrix.Rotation(math.pi,4,'Z'); obs.append(q)
     return obs
 def finish(cid,mod,objs,img,rig,K):
-    M=mod.META; ps=Poser(rig,K); ad=rig.animation_data_create(); W=list(WEAPONS)
+    M=mod.META; ps=Poser(rig,K); ad=rig.animation_data_create(); W=[*WEAPONS,*([M['weapon']] if M['weapon'] in ARMS2 else [])]
     for w in W:
         act=bpy.data.actions.new(w); act.use_fake_user=True; ad.action=act; prev={}; stance={**mod.STANCE,**(getattr(mod,'SIG',{}) if w==M['weapon'] else {})}
         for i in range(0,73,6):

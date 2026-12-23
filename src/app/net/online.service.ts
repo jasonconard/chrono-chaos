@@ -1,6 +1,8 @@
 import { Injectable, signal } from "@angular/core";
 import { cleanName, randomCode } from "./code";
-import { CASTS, drawCast } from "../sim/fighter";
+import { loadLoadout } from "../game/loadout";
+import { WeaponSet, readSet } from "../sim/armory";
+import { CASTS, CastId, drawCast } from "../sim/fighter";
 import { SEATS, VERSION } from "./config";
 import { GuestPlay } from "./guest-play";
 import { HostPlay } from "./host-play";
@@ -25,19 +27,34 @@ export type Lobby =
   | { readonly step: "ready" };
 
 /** Les places : les joueurs d'abord, puis des bots pour finir à huit */
-export function makePlan(names: readonly string[], seed: number): Plan {
-  const cast = drawCast(seed, Math.max(SEATS, names.length));
-  return {
-    seed,
-    humans: names.map((name, i) => ({ name, cast: cast[i]! })),
-    bots: cast.slice(names.length),
-  };
+export function makePlan(
+  players: readonly Player[],
+  seed: number,
+  set: WeaponSet,
+): Plan {
+  const taken = players.flatMap(({ cast }) => cast ?? []);
+  const cast = drawCast(seed, Math.max(SEATS, players.length), taken);
+  // (deux joueurs peuvent choisir le même personnage, pas un bot)
+  const humans = players.map(({ name, cast: own }) => ({
+    ...{ name, cast: own ?? cast.shift()! },
+  }));
+  return { seed, set, humans, bots: cast.slice(0, SEATS - players.length) };
 }
+
+interface Player {
+  readonly name: string;
+  /** Nul : au hasard */
+  readonly cast: CastId | null;
+}
+
+const knownCast = (value: unknown): CastId | null =>
+  CASTS.find((cast) => cast === value) ?? null;
 
 /** Le plan reçu de l'hôte, s'il est utilisable */
 export function readPlan(value: unknown): Plan | null {
   const plan = value as Partial<Plan> | null;
-  const known = (cast: unknown) => CASTS.some((name) => name === cast);
+  const known = (cast: unknown) => knownCast(cast) !== null;
+  const set = readSet(plan?.set);
   const good =
     typeof plan?.seed === "number" &&
     Array.isArray(plan.humans) &&
@@ -45,12 +62,12 @@ export function readPlan(value: unknown): Plan | null {
     plan.humans.length + plan.bots.length <= SEATS &&
     plan.humans.every((human) => known(human?.cast)) &&
     plan.bots.every(known);
-  if (!good) {
+  if (!good || !set) {
     return null;
   }
   const { seed, humans, bots } = plan as Plan;
   return {
-    ...{ seed, bots },
+    ...{ seed, bots, set },
     humans: humans.map(({ name, cast }, i) => ({
       name: cleanName(name, `Joueur ${i + 1}`),
       cast,
@@ -62,6 +79,7 @@ interface Guest {
   readonly id: string;
   readonly link: RtcLink;
   name: string | null;
+  cast: CastId | null;
 }
 
 /**
@@ -135,7 +153,7 @@ export class OnlineService {
         (message) => this.hearHost(link, message),
         () => this.fail("left"),
       );
-      link.send(true, ["hello", VERSION, this.name]);
+      link.send(true, ["hello", VERSION, this.name, loadLoadout().cast]);
     } catch (error) {
       this.stop(attempt, error);
     }
@@ -144,8 +162,12 @@ export class OnlineService {
   /** L'hôte lance la partie avec ceux qui sont là */
   start(): void {
     const present = this.guests.filter(({ name }) => name !== null);
-    const names = [this.name, ...present.map(({ name }) => name!)];
-    const plan = makePlan(names, Math.floor(Math.random() * 1e9));
+    const { cast, set } = loadLoadout();
+    const players = [
+      { name: this.name, cast },
+      ...present.map((guest) => ({ name: guest.name!, cast: guest.cast })),
+    ];
+    const plan = makePlan(players, Math.floor(Math.random() * 1e9), set);
     this.guests
       .filter((guest) => !present.includes(guest))
       .forEach(({ link }) => link.close());
@@ -186,11 +208,11 @@ export class OnlineService {
     const link = new RtcLink(servers, false, (letter) =>
       this.room?.send(letter, id),
     );
-    const guest: Guest = { id, link, name: null };
+    const guest: Guest = { id, link, name: null, cast: null };
     this.guests.push(guest);
     link.ready().catch(() => undefined);
     link.listen(
-      ([type, version, name]) => {
+      ([type, version, name, cast]) => {
         if (type !== "hello") {
           return;
         }
@@ -200,6 +222,7 @@ export class OnlineService {
         }
         const seat = this.guests.indexOf(guest) + 2;
         guest.name = cleanName(name, `Joueur ${seat}`);
+        guest.cast = knownCast(cast);
         this.show();
       },
       () => {

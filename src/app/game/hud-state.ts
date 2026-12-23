@@ -45,6 +45,8 @@ export interface HudState {
   /** 0 à 100 */
   readonly health: number;
   readonly ammo: number;
+  /** Arme de corps à corps : pas de munitions */
+  readonly melee: boolean;
   readonly magazine: number;
   readonly reloading: boolean;
   /** Cibles ou adversaires abattus */

@@ -1,4 +1,5 @@
 import { Vector3 } from "three/webgpu";
+import type { Arsenal } from "../render/arsenal";
 import { CharacterView } from "../render/character-view";
 import { DizzyStars } from "../render/dizzy-stars";
 import { FighterView } from "../render/fighter-view";
@@ -21,21 +22,26 @@ export class Troupe {
     stage: Stage,
     private readonly world: World,
     bodies: readonly CharacterView[],
+    arsenal: Arsenal,
   ) {
     this.views = bodies.map(
-      (body, i) => new FighterView(body, rivals(world)[i]!),
+      (body, i) => new FighterView(body, rivals(world)[i]!, arsenal),
     );
     this.stars = new DizzyStars(Math.max(1, bodies.length));
     stage.scene.add(this.stars.mesh, ...this.views.map(({ root }) => root));
   }
 
-  static async load(stage: Stage, world: World): Promise<Troupe> {
+  static async load(
+    stage: Stage,
+    world: World,
+    arsenal: Arsenal,
+  ): Promise<Troupe> {
     const bodies = await Promise.all(
       rivals(world).map(({ cast }) =>
         CharacterView.load(`assets/cast/${cast}.glb`),
       ),
     );
-    return new Troupe(stage, world, bodies);
+    return new Troupe(stage, world, bodies, arsenal);
   }
 
   of(fighter: Fighter): FighterView | null {
