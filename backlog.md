@@ -9,14 +9,14 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | État | Idée | Notes |
 | --- | --- | --- |
 | ✅ | Ralenti du dernier coup de la partie | La caméra suit la balle, puis la chute ; pas de ralenti si la partie finit au temps |
-| 🟠 | Munitions limitées par arme | Réserve en plus du chargeur ; la poêle à frire quand tout est vide |
+| ✅ | Munitions limitées par arme | Réserve en plus du chargeur ; la poêle à frire quand tout est vide |
 | 🟠 | Récupérer l'arme et les munitions d'un vaincu | En passant près de sa dépouille |
-| 🟠 | Mode gore, désactivé par défaut | Giclées et taches au sol ; autre couleur pour les extraterrestres, huile pour les robots |
+| ✅ | Mode gore, désactivé par défaut | Giclées et taches au sol ; autre couleur pour les extraterrestres, huile pour les robots |
 | 🟠 | La dynamite blesse aussi son lanceur | Les potions aussi |
 | 🟠 | Touché en chargeant : le viseur bouge, la charge reste | Arc, lance-pierre, dynamite, potions |
-| 🟠 | Recul des armes à fort impact | |
+| ✅ | Recul des armes à fort impact | |
 | 🟠 | Arc et lance-pierre plus forts d'en haut | +8 % par mètre, 40 % au plus |
-| ❓ | Récompenser les tirs lointains | Proposé : un message « Tir lointain ! », sans dégâts en plus |
+| 🔵 | Succès de fin de partie, à la TimeSplitters | Quelques phrases selon la façon de jouer ; les tirs lointains en font partie |
 | ✅ | Enjamber rambardes et fenêtres | |
 | ✅ | Tête visible au-dessus d'un abri : touchable | |
 
@@ -36,7 +36,7 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | --- | --- | --- |
 | ❓ | Nom de la ville : « Trou-les-Mouches » | |
 | ❓ | Le balcon est-il trop fort ? | |
-| 🔵 | Sons d'ambiance | Crédits ElevenLabs : à valider avant |
+| 🟡 | Sons d'ambiance | Liste proposée ; crédits ElevenLabs à valider avant de générer |
 | 🔵 | Textures PixelLab | Crédits : à valider avant |
 | ✅ | Étages du saloon et de l'hôtel, contours de la ville | |
 
