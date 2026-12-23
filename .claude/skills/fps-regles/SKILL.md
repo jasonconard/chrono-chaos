@@ -80,7 +80,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 | --- | --- | --- |
 | Images par seconde | 144 visées sur le RedMagic, 30 au minimum ailleurs | 60 au minimum |
 | Draw calls | 100 | 200 |
-| Triangles | 200 000 (mesuré : 131 000 à 144 FPS sur le RedMagic, ville et sept bots) | 250 000 |
+| Triangles | 400 000 (décidé : le RedMagic tient 144 FPS au-delà de 220 000 ; à alléger seulement si l'iPad peine) | 400 000 |
 | Netteté (pixel ratio) | 1,5 | 2 |
 
 - Un personnage : 5 000 triangles visés, 1 texture. Rosa, Rascasse et Alba en ont 8 000 à 9 600, les 18 derniers 4 400 à 6 500 : accepté tant que la scène tient dans le budget. Une seule lumière avec ombre.

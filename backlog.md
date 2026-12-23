@@ -47,7 +47,7 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🟠 | Choix de la map dans le menu, ou au hasard | En ligne, l'hôte choisit |
 | 🟠 | Château : lustre à faire tomber | Il écrase ceux qui sont dessous, le point va au tireur |
 | 🟠 | Château : éléments qui bougent et sons d'ambiance | Sons choisis sans écoute, au spectre : à juger à l'oreille |
-| 🔵 | Alléger les ombres de la ville | Même méthode qu'au château : environ 45 000 triangles de moins par image |
+| 🔵 | Alléger les ombres de la ville | Pas utile sur le RedMagic (budget relevé à 400 000 triangles) ; à faire seulement si l'iPad peine. Environ 45 000 triangles de moins par image |
 | ✅ | Nom de la ville : « Trou-les-Mouches » | |
 | ✅ | Le balcon reste comme il est | |
 | ✅ | Sons d'ambiance | Vent, piano, rafale, portes, bois, cloche, train, cheval, corbeau, brouhaha, enseigne ; sans crédits |
