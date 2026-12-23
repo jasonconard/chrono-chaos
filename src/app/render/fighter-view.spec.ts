@@ -33,11 +33,25 @@ describe("legsClip", () => {
     expect(legsClip({ ...still, mode: "crouch" }, false, true)).toBe("Air");
   });
 
+  it("prend à couvert la posture que la simulation touche", () => {
+    const at = (hide: number, peek: number, hidden: boolean) =>
+      legsClip(
+        { mode: "cover", cover: { ...box, hide, peek }, hidden },
+        ...([true, false] as const),
+      );
+    expect(at(0.55, 1, true)).toBe("Tuck");
+    expect(at(1, 1.6, true)).toBe("Duck");
+    expect(at(0.55, 1, false)).toBe("Low");
+    expect(at(0.55, 1.36, false)).toBe("Crouch");
+    expect(at(1, 1.6, false)).toBe("Aim");
+    expect(armsClip("Tuck", true, { hold: "one" })).toBe("Tuck");
+  });
+
   it("se baisse derrière une caisse, pas derrière un mur", () => {
     const stance = { ...still, mode: "cover", cover: box } as const;
     expect(legsClip(stance, true, false)).toBe("Crouch");
     expect(legsClip({ ...stance, hidden: true }, true, false)).toBe("Duck");
-    const wall = { ...stance, cover: { ...box, hide: 1.6 } };
+    const wall = { ...stance, cover: { ...box, hide: 1.6, peek: 1.6 } };
     expect(legsClip(wall, true, false)).toBe("Aim");
   });
 });

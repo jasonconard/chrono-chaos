@@ -1,6 +1,14 @@
 import { BODY, Body, moveBody } from "./collide";
 import type { Block, Spot } from "./room";
-import { STANCE, Stance, createStance, standUp, stepStance } from "./stance";
+import {
+  STANCE,
+  Stance,
+  createStance,
+  standUp,
+  startVault,
+  stepStance,
+  stepVault,
+} from "./stance";
 
 /** Un déplacement demandé : clavier, doigt, manette, réseau ou bot */
 export interface MoveInput {
@@ -75,15 +83,24 @@ export function stepPlayer(
 ): void {
   p.yaw = input.yaw;
   p.pitch = clampPitch(input.pitch);
+  if (p.stance.mode === "vault") {
+    stepVault(p, dt);
+    p.eyeLag *= Math.exp(-14 * dt);
+    return;
+  }
   stepStance(p, input, blocks, dt);
   steer(p, input, dt);
 
   p.jumpAge = input.jump ? 0 : p.jumpAge + dt;
   p.airTime = p.grounded ? 0 : p.airTime + dt;
   if (p.jumpAge <= MOVE.buffer && p.airTime <= MOVE.coyote) {
+    p.jumpAge = p.airTime = Infinity;
+    if (vaults(p, input, blocks)) {
+      stepVault(p, dt);
+      return;
+    }
     p.vy = MOVE.jump;
     p.grounded = false;
-    p.jumpAge = p.airTime = Infinity;
     standUp(p.stance);
   }
   if (!p.grounded) {
@@ -96,6 +113,24 @@ export function stepPlayer(
     p.eyeLag += climbed;
   }
   p.eyeLag *= Math.exp(-14 * dt);
+}
+
+/** Vers où il va ; immobile, là où il regarde */
+function vaults(
+  p: Player,
+  { moveX, moveY, yaw }: MoveInput,
+  blocks: readonly Block[],
+): boolean {
+  const still = Math.hypot(moveX, moveY) < 0.3;
+  const [right, front] = still ? [0, 1] : [moveX, moveY];
+  const sin = Math.sin(yaw);
+  const cos = Math.cos(yaw);
+  return startVault(
+    p,
+    right * cos - front * sin,
+    -right * sin - front * cos,
+    blocks,
+  );
 }
 
 /** Rapproche la vitesse de celle demandée, moins vite en l'air */

@@ -1,3 +1,4 @@
+import { tumbling, vaulting } from "../sim/stance";
 import { Vector3 } from "three/webgpu";
 import { SoundName, Sounds } from "../audio/sounds";
 import { Haptics } from "../haptics/haptics";
@@ -123,6 +124,8 @@ export class Shooting {
     const { me } = this.world;
     this.hands.root.visible = me.alive;
     this.hands.update(dt, by, me.weapon, keep);
+    // (une main sur l'obstacle : l'arme se baisse)
+    this.hands.root.position.y = -0.16 * vaulting(me.body.stance);
     this.arrows.update(alpha);
     this.pebbles.update(alpha);
     this.bombs.update(alpha);
@@ -145,7 +148,7 @@ export class Shooting {
       }
     }
     for (const who of this.world.fighters) {
-      const rolling = who.body.stance.mode === "roll";
+      const rolling = tumbling(who.body.stance);
       if (rolling && !this.rolling.has(who)) {
         this.rolling.add(who);
         this.from(who, "roll");

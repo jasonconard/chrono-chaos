@@ -15,12 +15,14 @@ import type { Zone } from "./zones";
  * avant de toucher au monde : un message abîmé est ignoré.
  */
 
-const MODES: readonly Mode[] = ["stand", "crouch", "slide", "cover", "roll"];
+const MODES: readonly Mode[] = [
+  ...(["stand", "crouch", "slide", "cover", "roll", "vault"] as const),
+];
 const ZONE_LIST: readonly Zone[] = ["head", "torso", "arm", "leg", "foot"];
 
 /** Position et posture de quelqu'un : de quoi le dessiner et le viser */
 export type Pose = readonly number[];
-const POSE = 16;
+const POSE = 17;
 
 const isNumber = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v);
@@ -34,7 +36,7 @@ export function packPose({ body, weapon }: Fighter): Pose {
   return [
     ...[x, y, z, yaw, pitch, vx, vz, MODES.indexOf(mode), flags],
     ...[drop, leanX, leanZ, cover?.hide ?? 0, weapon.reloading],
-    ...[weapon.drawn, WEAPONS.indexOf(weapon.def)],
+    ...[weapon.drawn, WEAPONS.indexOf(weapon.def), cover?.peek ?? 0],
   ].map(round);
 }
 
@@ -86,9 +88,9 @@ export function applyPose(
   const hide = now[12]!;
   if (hide === 0) {
     stance.cover = null;
-  } else if (stance.cover?.hide !== hide) {
+  } else if (stance.cover?.hide !== hide || stance.cover.peek !== now[16]) {
     const { x, z } = body;
-    stance.cover = { x, z, hide, peek: hide, leanX: 0, leanZ: 0 };
+    stance.cover = { x, z, hide, peek: now[16]!, leanX: 0, leanZ: 0 };
   }
   // (une arme qu'on ne lui connaît pas encore : la nouvelle va arriver)
   hold(fighter, now[15]);

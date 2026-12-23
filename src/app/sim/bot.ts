@@ -8,8 +8,9 @@ import type { Pickup } from "./pickups";
 import { eyeHeight, eyeOf } from "./player";
 import { castRay } from "./ray";
 import type { Block } from "./room";
-import { STANCE } from "./stance";
+import { STANCE, tumbling } from "./stance";
 import { worth } from "./taste";
+import { findVault } from "./vault";
 import { PAIR, Weapon } from "./weapon";
 import type { PlayerInput } from "./world";
 import type { Rng } from "./rng";
@@ -55,8 +56,8 @@ export const BOT = {
   /** Chance de partir vers quelqu'un plutôt qu'au hasard (0 à 1) */
   flair: 0.5,
   /** Tranquille depuis plus longtemps, on se cache (s) : chance d'aller le déloger */
-  calm: 20,
-  hunt: 0.6,
+  calm: 12,
+  hunt: 0.9,
   /** Temps à chercher quelqu'un perdu de vue (s) */
   memory: 4,
 } as const;
@@ -173,7 +174,7 @@ export function driveBot(
   brain.wobble += dt;
   brain.hideRest -= dt;
   brain.rollRest -= dt;
-  if (body.stance.mode === "roll") {
+  if (tumbling(body.stance)) {
     return;
   }
   if (brain.think <= 0) {
@@ -417,6 +418,8 @@ function shelter(
     const cos = Math.cos(body.yaw);
     out.moveX = ((x * cos - z * sin) / left) * BOT.dash;
     out.moveY = ((-x * sin - z * cos) / left) * BOT.dash;
+    out.jump =
+      leaps(brain, nav) && findVault(body, x, z, around.blocks) !== null;
   }
 }
 
@@ -654,11 +657,15 @@ function temptation(
   return a && b && far(b) < far(a) ? b : a;
 }
 
+/** La prochaine case est de l'autre côté d'un obstacle à chevaucher */
+const leaps = ({ path, at }: Brain, nav: Nav): boolean =>
+  at > 0 && at < path.length && nav.leaps(path[at - 1]!, path[at]!);
+
 /** Va là où l'adversaire a disparu, sinon se promène */
 function travel(
   bot: Fighter,
   brain: Brain,
-  { nav, pickups, fighters }: Surroundings,
+  { nav, pickups, fighters, blocks }: Surroundings,
   dt: number,
   out: PlayerInput,
 ): void {
@@ -697,6 +704,8 @@ function travel(
   if (Math.hypot(x, z) < 0.3) {
     brain.at++;
   }
+  // Une fenêtre ou une rambarde sur son chemin : il la chevauche
+  out.jump = leaps(brain, nav) && findVault(body, x, z, blocks) !== null;
   const left = turnTo(body.yaw, Math.atan2(-x, -z), dt, out);
   out.pitch += clamp(-body.pitch, 2 * dt);
   // (il ralentit pour tourner)

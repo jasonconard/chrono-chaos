@@ -1,9 +1,10 @@
 import { Mesh, Object3D, Quaternion, Vector3 } from "three/webgpu";
 import { FIGHT, Fighter, Gag } from "../sim/fighter";
 import type { Hit } from "../sim/ray";
-import type { Stance } from "../sim/stance";
+import { POSTURE } from "../sim/cover";
+import { Stance, tumbling } from "../sim/stance";
 import type { Hold, WeaponDef } from "../sim/weapon";
-import type { Zone } from "../sim/zones";
+import { LEAN, Zone } from "../sim/zones";
 import type { Arsenal } from "./arsenal";
 import { CharacterView } from "./character-view";
 import { Stains } from "./stains";
@@ -14,9 +15,6 @@ const PACE: Readonly<Record<string, number>> = { RunAim: 3.2, Sneak: 2.8 };
 const RELOAD = 2.45;
 /** Le corps disparaît un peu avant la réapparition (s) */
 const VANISH = FIGHT.respawn - 0.25;
-
-/** À un coin, le corps suit les yeux qui se penchent */
-const LEAN = 0.85;
 
 const UP = new Vector3(0, 1, 0);
 const SIDE = new Vector3(1, 0, 0);
@@ -29,15 +27,25 @@ const TITLE: Record<Zone, string> = {
 export const gagClip = ({ zone, side }: Pick<Gag, "zone" | "side">): string =>
   `Hit${TITLE[zone]}${zone === "head" || zone === "torso" ? "" : side}`;
 
+/** À couvert : la posture de la simulation, pour qu'on touche ce qu'on voit */
+function coverClip(
+  hidden: boolean,
+  { hide, peek }: { readonly hide: number; readonly peek: number },
+): string {
+  if (hidden) {
+    return hide < 0.8 ? "Tuck" : hide < 1.3 ? "Duck" : "Aim";
+  }
+  return peek <= POSTURE.low ? "Low" : peek < 1.5 ? "Crouch" : "Aim";
+}
+
 /** L'animation des jambes, et du corps entier hors rechargement */
 export function legsClip(
   { mode, cover, hidden }: Pick<Stance, "mode" | "cover" | "hidden">,
   grounded: boolean,
   moving: boolean,
 ): string {
-  // (derrière un mur, il reste debout ; derrière une caisse, il se baisse)
-  if (cover !== null && cover.hide < 1.2) {
-    return hidden ? "Duck" : "Crouch";
+  if (cover !== null) {
+    return coverClip(hidden, cover);
   }
   if (!grounded) {
     return "Air";
@@ -70,13 +78,23 @@ const STRUNG: Partial<Record<Hold, string>> = { bow: "Pull", sling: "Haul" };
 const SWING = 0.42;
 const WOUND = 0.08;
 
+/** Un mouvement de tout le corps, joué une fois */
+const tumbleClip = ({ mode, side }: Stance): string =>
+  mode === "vault" ? "Vault" : side > 0 ? "RollR" : "RollL";
+
 /** L'animation du buste */
 export const armsClip = (
   legs: string,
   hidden: boolean,
   weapon: Pick<WeaponDef, "hold">,
 ): string =>
-  hidden ? "Duck" : AIMING.has(legs) ? `${legs}${GRIP[weapon.hold]}` : legs;
+  hidden
+    ? legs === "Tuck"
+      ? "Tuck"
+      : "Duck"
+    : AIMING.has(legs)
+      ? `${legs}${GRIP[weapon.hold]}`
+      : legs;
 
 /** Le bras qui tire la corde */
 const PULLING = ["upper_armR", "forearmR", "handR"] as const;
@@ -320,10 +338,10 @@ export class FighterView {
       return false;
     }
     const { vx, vz, yaw, grounded, stance } = fighter.body;
-    if (stance.mode === "roll") {
+    if (tumbling(stance)) {
       if (!this.rolling) {
         this.rolling = true;
-        body.act(stance.side > 0 ? "RollR" : "RollL");
+        body.act(tumbleClip(stance));
       }
       this.stride *= Math.exp(-20 * dt);
       return false;
@@ -357,7 +375,7 @@ export class FighterView {
       body.gesture(name, legs, (length ?? RELOAD) / weapon.def.reload, pace);
     } else {
       const arms = armsClip(legs, hidden, weapon.def);
-      body.play(legs, arms, pace, arms === "Duck" ? 1 : pace);
+      body.play(legs, arms, pace, hidden ? 1 : pace);
     }
     return !hidden;
   }

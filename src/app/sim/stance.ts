@@ -1,8 +1,9 @@
-import { BODY } from "./collide";
+import { BODY, Body } from "./collide";
 import { Cover, findCover } from "./cover";
 import type { Block } from "./room";
+import { VAULT, Vault, crossVault, findVault } from "./vault";
 
-export type Mode = "stand" | "crouch" | "slide" | "cover" | "roll";
+export type Mode = "stand" | "crouch" | "slide" | "cover" | "roll" | "vault";
 
 /**
  * « S'accroupir » : un appui bref accroupit ou relève ; tenu en courant, il fait
@@ -15,12 +16,14 @@ export interface Stance {
   held: number;
   /** Accroupi par un appui bref : il le reste sans tenir le bouton */
   latched: boolean;
-  /** Durée de la glissade ou de la roulade, et attente avant la suivante (s) */
+  /** Durée de la glissade, de la roulade ou du chevauchement, et attente avant la suivante (s) */
   slid: number;
   rest: number;
   /** Roulade vers sa droite (1) ou sa gauche (-1) */
   side: -1 | 1;
   cover: Cover | null;
+  /** L'obstacle en train d'être chevauché */
+  vault: Vault | null;
   /** À couvert, et entièrement caché */
   hidden: boolean;
   /** Joystick relâché depuis la mise à couvert : le prochain mouvement fait sortir */
@@ -62,6 +65,7 @@ export const createStance = (): Stance => ({
   ...{
     side: 1,
     cover: null,
+    vault: null,
     hidden: false,
     settled: false,
     spent: false,
@@ -94,6 +98,7 @@ export function standUp(stance: Stance): void {
   stance.mode = "stand";
   stance.latched = false;
   stance.cover = null;
+  stance.vault = null;
   stance.trigger = false;
   stance.exposed = 0;
 }
@@ -109,10 +114,44 @@ export function clearShot(stance: Stance): boolean {
   return BODY.eye - drop > cover.peek - 0.06 && lean >= full * 0.85;
 }
 
+/** Les deux mains prises : une roulade, ou un obstacle à chevaucher */
+export const tumbling = ({ mode }: Pick<Stance, "mode">): boolean =>
+  mode === "roll" || mode === "vault";
+
+/** Commence à chevaucher ce qui se trouve dans cette direction, s'il y a de quoi */
+export function startVault(
+  p: Mover,
+  dirX: number,
+  dirZ: number,
+  blocks: readonly Block[],
+): boolean {
+  const vault = findVault(p, dirX, dirZ, blocks);
+  if (vault) {
+    standUp(p.stance);
+    Object.assign(p.stance, { mode: "vault", vault, slid: 0, hidden: false });
+  }
+  return vault !== null;
+}
+
+/** De 0 à 1 puis 0, pendant qu'il chevauche : pour pencher la vue et l'arme */
+export const vaulting = ({ mode, slid }: Stance): number =>
+  mode === "vault" ? Math.sin(Math.PI * Math.min(1, slid / VAULT.time)) : 0;
+
+/** Passe par-dessus, sans collision : le passage a été vérifié au départ */
+export function stepVault(p: Mover & Body, dt: number): void {
+  const { stance } = p;
+  stance.slid += dt;
+  p.grounded = false;
+  if (!stance.vault || crossVault(p, stance.vault, stance.slid)) {
+    standUp(stance);
+  }
+  settle(stance, false, dt);
+}
+
 /** Le tir part-il à ce pas ? À couvert, il attend que la ligne de tir soit libre. */
 export function pullTrigger(stance: Stance, fire: boolean): boolean {
   if (!stance.cover) {
-    return fire && stance.mode !== "roll";
+    return fire && !tumbling(stance);
   }
   const shoot = stance.trigger && clearShot(stance);
   if (shoot) {
@@ -263,6 +302,8 @@ function settle(stance: Stance, hidden: boolean, dt: number): void {
   } else if (mode === "roll") {
     // (il se relève sur la fin)
     drop = stance.slid < STANCE.rollTime * 0.8 ? STANCE.rollDrop : 0.4;
+  } else if (mode === "vault") {
+    drop = stance.slid < VAULT.time * 0.7 ? VAULT.drop : 0;
   } else if (mode === "crouch") {
     drop = STANCE.crouchDrop;
   }

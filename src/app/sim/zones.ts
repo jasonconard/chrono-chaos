@@ -60,6 +60,9 @@ function both(limb: Limb): Limb[] {
   return [limb, { ...limb, from: flip(limb.from), to: flip(limb.to) }];
 }
 
+/** Penché à un coin, le corps entier se décale : de cette part du décalage des yeux */
+export const LEAN = 0.85;
+
 /** Position et regard de celui qu'on vise */
 export interface Stance {
   readonly x: number;
@@ -109,14 +112,12 @@ export function rayZones(
   let best = Infinity;
   for (const { zone, from, to, radius } of LIMBS) {
     const lift = zone === "arm" ? tilt * 0.6 : 0;
-    const la = from[1] / BODY.eye;
-    const lb = to[1] / BODY.eye;
-    const ax = body.x + from[0] * cos - from[2] * sin + leanX * la;
+    const ax = body.x + from[0] * cos - from[2] * sin + leanX * LEAN;
     const ay = body.y + from[1] * tall;
-    const az = body.z - from[0] * sin - from[2] * cos + leanZ * la;
-    const bx = body.x + to[0] * cos - to[2] * sin + leanX * lb;
+    const az = body.z - from[0] * sin - from[2] * cos + leanZ * LEAN;
+    const bx = body.x + to[0] * cos - to[2] * sin + leanX * LEAN;
     const by = body.y + to[1] * tall + lift;
-    const bz = body.z - to[0] * sin - to[2] * cos + leanZ * lb;
+    const bz = body.z - to[0] * sin - to[2] * cos + leanZ * LEAN;
     const r =
       zone === "leg" ? legs : zone === "torso" ? (belly ?? radius) : radius;
     const t = rayCapsule(ray, ax, ay, az, bx, by, bz, r);

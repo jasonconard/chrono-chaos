@@ -77,3 +77,18 @@ it("vise plus bas la tête d'un petit personnage", () => {
   expect(at(1.85, 0.87)).toBe(false);
   expect(at(1.48, 0.87)).toBe("head");
 });
+
+it("suit tout le corps quand il se penche à un coin", () => {
+  const body = {
+    ...{ x: 0, y: 0, z: 0, yaw: 0, pitch: 0 },
+    stance: { drop: 0, leanX: 0.5, leanZ: 0 },
+  };
+  const out = {
+    ...{ t: 0, zone: "torso" as Zone, side: "R" as const },
+    ...{ nx: 0, ny: 0, nz: 0 },
+  };
+  const ray = { y: 0.07, z: 5, dx: 0, dy: 0, dz: -1 };
+  expect(rayZones({ ...ray, x: 0.63 }, body, { legs: 0.11 }, out)).toBe(true);
+  expect(out.zone).toBe("foot");
+  expect(rayZones({ ...ray, x: 0 }, body, { legs: 0.11 }, out)).toBe(false);
+});

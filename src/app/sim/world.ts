@@ -19,7 +19,7 @@ import { Pickup, reaches, take } from "./pickups";
 import { Rng, createRng } from "./rng";
 import type { Room, Spot } from "./room";
 import { Hideout, findHideouts } from "./hideouts";
-import { clearShot, pullTrigger, standUp } from "./stance";
+import { clearShot, pullTrigger, standUp, tumbling } from "./stance";
 import { TARGET, Target, createTarget, hitTarget, stepTarget } from "./targets";
 import type { ShotHit } from "./trace";
 import { damageAt, heft, lower, stepWeapon } from "./weapon";
@@ -265,13 +265,14 @@ function act(
   }
   const { weapon } = fighter;
   const { charge, windup } = weapon.def;
-  if (body.stance.mode === "roll") {
+  if (tumbling(body.stance)) {
     lower(weapon);
   }
   // (à couvert, une arme tendue attend aussi d'avoir la ligne libre)
   const fire =
     charge || windup
-      ? wish.fire || (weapon.drawn > 0 && !clearShot(body.stance))
+      ? (wish.fire && !tumbling(body.stance)) ||
+        (weapon.drawn > 0 && !clearShot(body.stance))
       : pullTrigger(body.stance, wish.fire);
   const event = stepWeapon(weapon, fire, wish.reload, dt);
   if (event === "shot" && charge) {
@@ -355,7 +356,7 @@ export function wound(
     lower(who.weapon);
   }
   const dead = health <= 0;
-  if (!who.human) {
+  if (!who.human && who.body.stance.mode !== "vault") {
     // (touché, il lâche son abri ou sa roulade)
     standUp(who.body.stance);
   }

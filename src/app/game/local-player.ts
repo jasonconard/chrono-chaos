@@ -1,5 +1,6 @@
 import type { Actions } from "../input/actions";
 import { clampPitch, eyeOf } from "../sim/player";
+import { vaulting } from "../sim/stance";
 import { PlayerInput, World, WorldEvent, stepWorld } from "../sim/world";
 
 const HOLDS = ["crouch", "cover", "fire"] as const;
@@ -104,7 +105,7 @@ export class LocalPlayer {
     out.z = before.z + (eye.z - before.z) * alpha;
     out.yaw = input.yaw;
     out.pitch = input.pitch;
-    out.roll = 0;
+    out.roll = 0.14 * vaulting(body.stance);
     const { alive, since } = this.world.me;
     if (!alive) {
       // On tombe sur le côté, avec un petit rebond

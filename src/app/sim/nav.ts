@@ -1,10 +1,21 @@
 import { BODY, surfaceAt } from "./collide";
 import type { Block } from "./room";
+import { findVault } from "./vault";
 
 /** Côté d'une case (m) */
 const CELL = 0.5;
 /** Un peu plus large que le corps : on ne frôle pas les murs */
 const CLEAR = BODY.radius + 0.06;
+/** Chevaucher prend un peu plus de temps que marcher (m de détour) */
+const EFFORT = 1.2;
+const WAYS = [
+  ...([
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ] as const),
+];
 /** Un bot accepte de sauter dans le vide jusqu'à cette hauteur (m) */
 const DROP = 2.2;
 
@@ -30,6 +41,8 @@ export class Nav {
   private readonly heights: Float32Array;
   /** Les cases praticables */
   private readonly cells: readonly number[];
+  /** Les passages par une fenêtre ou une rambarde : d'une case à une autre */
+  private readonly vaults = new Map<number, number[]>();
   // Réutilisés à chaque recherche
   private readonly cost: Float32Array;
   private readonly from: Int32Array;
@@ -58,6 +71,7 @@ export class Nav {
     this.rank = new Float32Array(count);
     this.from = new Int32Array(count);
     this.cells = this.keepReachable(blocks);
+    this.linkVaults(blocks);
   }
 
   x(cell: number): number {
@@ -85,6 +99,11 @@ export class Nav {
 
   eachCell(visit: (cell: number) => void): void {
     this.cells.forEach(visit);
+  }
+
+  /** Pour aller de l'une à l'autre, il faut chevaucher un obstacle */
+  leaps(from: number, to: number): boolean {
+    return this.vaults.get(from)?.includes(to) ?? false;
   }
 
   /** Une case libre au hasard ; `pick` : de 0 à 1 */
@@ -116,7 +135,7 @@ export class Nav {
         out.reverse();
         return true;
       }
-      this.eachNext(cell, (next, length) => {
+      const visit = (next: number, length: number) => {
         const total = cost[cell]! + length;
         if (total < cost[next]! - 1e-6) {
           cost[next] = total;
@@ -128,7 +147,11 @@ export class Nav {
           rank[next] = total + left;
           this.push(next);
         }
-      });
+      };
+      this.eachNext(cell, visit);
+      this.vaults
+        .get(cell)
+        ?.forEach((next) => visit(next, this.gap(cell, next) + EFFORT));
     }
     return false;
   }
@@ -229,6 +252,47 @@ export class Nav {
           di === 0 || dj === 0 || (open(di, 0) >= 0 && open(0, dj) >= 0);
         if (next >= 0 && free) {
           visit(next, di && dj ? CELL * Math.SQRT2 : CELL);
+        }
+      }
+    }
+  }
+
+  private gap(a: number, b: number): number {
+    return Math.hypot(this.x(a) - this.x(b), this.z(a) - this.z(b));
+  }
+
+  /** La case la plus proche en retombant là, depuis la hauteur `y` ; -1 sinon */
+  private landing(x: number, y: number, z: number): number {
+    let best = -1;
+    let least = 0.7;
+    for (const [di, dj] of [[0, 0] as const, ...WAYS]) {
+      const cell = this.under(this.column(x + di * CELL, z + dj * CELL), y);
+      if (cell >= 0) {
+        const gap = Math.hypot(this.x(cell) - x, this.z(cell) - z);
+        if (gap < least) {
+          least = gap;
+          best = cell;
+        }
+      }
+    }
+    return best;
+  }
+
+  private linkVaults(blocks: readonly Block[]): void {
+    for (const cell of this.cells) {
+      const p = { x: this.x(cell), y: this.height(cell), z: this.z(cell) };
+      const near = blocks.filter(
+        ({ min, max }) =>
+          p.x > min[0] - 3 &&
+          p.x < max[0] + 3 &&
+          p.z > min[2] - 3 &&
+          p.z < max[2] + 3,
+      );
+      for (const [dx, dz] of WAYS) {
+        const over = findVault(p, dx, dz, near);
+        const next = over ? this.landing(over.x, p.y, over.z) : -1;
+        if (next >= 0) {
+          this.vaults.set(cell, [...(this.vaults.get(cell) ?? []), next]);
         }
       }
     }

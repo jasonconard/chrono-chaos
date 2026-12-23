@@ -33,6 +33,7 @@ npm start        # http://localhost:4200/
 | Recharger | R | Recharger | X |
 | Changer d'arme | Molette ou A (Q en QWERTY) | Bouton doré, dès qu'on a deux armes | Y |
 | Sauter | Espace | Saut | A |
+| Chevaucher | Espace, face à une rambarde ou une fenêtre | Saut | A |
 | Se baisser, glisser | C ou Maj gauche | Baissé (à droite) | B |
 | Se couvrir | E ou clic droit | Couvert (à gauche) | Gâchette gauche |
 | Pause | Échap ou P | Bouton en haut à droite | Start |

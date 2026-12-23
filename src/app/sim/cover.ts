@@ -27,6 +27,22 @@ const COVER = {
   beyond: 0.28,
 } as const;
 
+/**
+ * Les postures à couvert, en hauteur des yeux (m) : ce sont celles des animations
+ * (design/roster/gags.py). La tête qu'on voit est ainsi toujours celle qu'on touche.
+ */
+export const POSTURE = {
+  ...{ tuck: 0.55, duck: 1, low: 1, crouch: 1.36, stand: 1.6 },
+} as const;
+
+/** Caché derrière un obstacle haut de `top` : la tête ne dépasse pas */
+const hideFor = (top: number): number =>
+  top < 1.3 ? POSTURE.tuck : top < 1.95 ? POSTURE.duck : POSTURE.stand;
+
+/** Les yeux juste au-dessus, pour viser */
+const peekFor = (top: number): number =>
+  top < 0.9 ? POSTURE.low : top < 1.25 ? POSTURE.crouch : POSTURE.stand;
+
 interface Seeker {
   readonly x: number;
   readonly y: number;
@@ -83,8 +99,8 @@ function behind(
   const top = topAt(...point(at, -0.15), max[1], blocks) - p.y;
   if (top <= COVER.high) {
     const [x, z] = point(at, COVER.stand);
-    const hide = clamp(top - 0.3, 0.55, 1);
-    return { x, z, hide, peek: Math.min(1.6, top + 0.13), leanX: 0, leanZ: 0 };
+    const [hide, peek] = [hideFor(top), peekFor(top)];
+    return { x, z, hide, peek, leanX: 0, leanZ: 0 };
   }
   const y = p.y + 1.45;
   let best: Cover | null = null;
@@ -101,7 +117,7 @@ function behind(
       const [x, z] = point(end - way * COVER.behind, COVER.stand);
       const lean = way * (COVER.behind + COVER.beyond);
       best = {
-        ...{ x, z, hide: 1.45, peek: 1.5 },
+        ...{ x, z, hide: hideFor(top), peek: POSTURE.stand },
         ...{ leanX: alongX ? lean : 0, leanZ: alongX ? 0 : lean },
       };
     }
