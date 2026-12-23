@@ -19,6 +19,11 @@ export interface Block {
   /** Pas dessinée : un modèle du décor est à sa place (design/town/) */
   readonly hidden?: true;
   /**
+   * Des barreaux : arrêtent les corps, pas les balles, les regards ni les
+   * explosions. On ne s'y cache pas.
+   */
+  readonly open?: true;
+  /**
    * Une clôture à claire-voie (`fence`) arrête les corps, pas les balles ni les
    * regards. Hors de l'arène (`beyond`), un sol où retombent les balles perdues :
    * personne n'y va.

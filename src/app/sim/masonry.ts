@@ -55,6 +55,11 @@ export class Masonry {
     return this.put({ look, min, max, hidden: true });
   }
 
+  /** Une balustrade à barreaux : on tire à travers */
+  bars(min: Point, max: Point): this {
+    return this.put({ look: "plank", min, max, hidden: true, open: true });
+  }
+
   /** Un escalier plein, qui monte dans cette direction */
   stairs(
     rise: NonNullable<Block["rise"]>,

@@ -107,7 +107,8 @@ export function castRay(
   let hitTarget: Target | null = null;
   let bull = false;
   for (const block of blocks) {
-    const touch = block.edge === "fence" ? null : rayBlock(ray, block);
+    const bars = block.open || block.edge === "fence";
+    const touch = bars ? null : rayBlock(ray, block);
     if (touch && touch.t < (best?.t ?? range)) {
       best = touch;
       hitBlock = block;

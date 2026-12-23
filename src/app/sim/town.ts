@@ -7,12 +7,16 @@ const box = (
   look: Block["look"],
   min: Point,
   max: Point,
-  more: Pick<Block, "rise" | "hidden" | "edge"> = {},
+  more: Pick<Block, "rise" | "hidden" | "edge" | "open"> = {},
 ): Block => ({ look, min, max, ...more });
 
 /** Porte les collisions d'un modèle du décor (design/town/) : jamais dessiné */
 const model = (look: Block["look"], min: Point, max: Point): Block =>
   box(look, min, max, { hidden: true });
+
+/** Une balustrade à barreaux, dessinée par le décor : on tire à travers */
+const bars = (min: Point, max: Point): Block =>
+  box("plank", min, max, { hidden: true, open: true });
 
 /** Le contour, dessiné par le décor : voir `Block.edge` */
 const edge = (kind: NonNullable<Block["edge"]>, min: Point, max: Point) =>
@@ -157,7 +161,7 @@ const FLOOR = [3.4, 3.8] as const;
 const RAIL = 0.85;
 
 const rail = (x0: number, z0: number, x1: number, z1: number): Block =>
-  model("plank", [x0, FLOOR[1], z0], [x1, FLOOR[1] + RAIL, z1]);
+  bars([x0, FLOOR[1], z0], [x1, FLOOR[1] + RAIL, z1]);
 
 /** Une porte ou une fenêtre d'étage */
 const doorUp = (from: number, to: number): Hole => ({ from, to, top: 6.1 });
@@ -187,31 +191,27 @@ const HAND = 0.95;
 const GRIP = 0.1;
 
 /**
- * La main courante d'un escalier, sur son bord `z-` ou `z+` : une bande pleine qui
- * suit la pente. Rend l'escalier rétréci, la bande, et ce qui la porte.
+ * La main courante d'un escalier, sur son bord `z-` ou `z+` : des barreaux qui
+ * suivent la pente, par-dessus les marches.
  */
-function banister(
-  stair: Block,
-  side: "z-" | "z+",
-): [stair: Block, hand: Block, base: Block] {
-  const { min, max, look } = stair;
+function banister({ min, max, rise }: Block, side: "z-" | "z+"): Block[] {
   const [z0, z1] =
     side === "z-" ? [min[2], min[2] + GRIP] : [max[2] - GRIP, max[2]];
   const foot = min[1] + HAND;
   return [
-    side === "z-"
-      ? { ...stair, min: [min[0], min[1], z1] }
-      : { ...stair, max: [max[0], max[1], z0] },
-    { ...stair, min: [min[0], foot, z0], max: [max[0], max[1] + HAND, z1] },
-    model(look, [min[0], min[1], z0], [max[0], foot, z1]),
+    {
+      ...bars([min[0], foot, z0], [max[0], max[1] + HAND, z1]),
+      ...(rise && { rise }),
+    },
+    bars([min[0], min[1], z0], [max[0], foot, z1]),
   ];
 }
 
-/** Un escalier coupé en `x` par le plancher de l'étage, main courante comprise */
-function splitStairs(stair: Block, side: "z-" | "z+", x: number): Block[] {
-  const [steps, hand, base] = banister(stair, side);
-  return [...split(steps, x), ...split(hand, x), base];
-}
+/** Les quatre escaliers : dans la salle et dans la ruelle, au saloon et à l'hôtel */
+const HALL_STAIRS = stairs([-6.2, -11], [-13.65, -12.15], 0.2);
+const SALOON_ALLEY = stairs([-11.8, -7], [-15.5, -14], 0);
+const HOTEL_STAIRS = stairs([16.2, 21], [11.75, 13.25], 0.2);
+const HOTEL_ALLEY = stairs([22, 17.2], [13.6, 15.1], 0);
 
 /** Un morceau de plancher ; `seen` : dans une pièce, sinon caché par la façade */
 const slab = (
@@ -254,7 +254,8 @@ const saloon: Block[] = [
   model("plank", [-4.4, 0.2, -8.2], [-3.3, 1.15, -7.1]),
   model("plank", [-2.75, 0.2, -13.4], [-1.95, 1.5, -11.6]),
   // L'escalier de la salle, en deux morceaux autour du plancher
-  ...splitStairs(stairs([-6.2, -11], [-13.65, -12.15], 0.2), "z+", -7.6),
+  ...split(HALL_STAIRS, -7.6),
+  ...banister(HALL_STAIRS, "z+"),
   slab([-13.25, -11], [-13.65, -12.15]),
   slab([-7.6, -1.95], [-13.65, -12.15]),
   slab([-13.25, -1.95], [-12.15, -6.35]),
@@ -290,7 +291,8 @@ const saloon: Block[] = [
   rail(-13.6, -6, -13.5, -4.1),
   rail(-1.7, -6, -1.6, -4.1),
   // L'escalier de la ruelle et son palier
-  ...banister(stairs([-11.8, -7], [-15.5, -14], 0), "z-"),
+  SALOON_ALLEY,
+  ...banister(SALOON_ALLEY, "z-"),
   ...posts([-6.9, -5.07], -15.43, [0, FLOOR[0]], "plank", 0.07),
   model("plank", [-7, 3.4, -15.5], [-5, 3.8, -14]),
   rail(-7, -15.5, -5, -15.4),
@@ -369,7 +371,8 @@ const sheriff: Block[] = [
   // Le porche
   ...posts([-7.26, -4.8, -2, 0.44], 5.1, [0.2, 3.1]),
   ...barrels([-7.05, 0.2], 6.2),
-  model("plank", [-1.9, 0.2, 5.05], [0.34, 1.05, 5.15]),
+  bars([-7.16, 0.2, 5.05], [-4.9, 1.05, 5.15]),
+  bars([-1.9, 0.2, 5.05], [0.34, 1.05, 5.15]),
   model("plank", [-7.4, 3.1, 4.9], [0.6, 3.3, 6.6]),
   // Le bureau, et le mur de la cellule
   model("plank", [-1.6, 0.2, 9], [-0.6, 1.15, 10.8]),
@@ -425,7 +428,8 @@ const hotel: Block[] = [
   box("plank", [16.6, 0.2, 9.4], [18.4, 1.3, 10]),
   model("hay", [20.5, 0.2, 7], [22.2, 1.1, 7.8]),
   // L'escalier du fond, en deux morceaux autour du plancher
-  ...splitStairs(stairs([16.2, 21], [11.75, 13.25], 0.2), "z-", 17.6),
+  ...split(HOTEL_STAIRS, 17.6),
+  ...banister(HOTEL_STAIRS, "z-"),
   slab([14.95, 22.45], [6.95, 11.75]),
   slab([14.95, 17.6], [11.75, 13.25]),
   slab([21, 22.45], [11.75, 13.25]),
@@ -454,8 +458,8 @@ const hotel: Block[] = [
   model("plank", [14.95, 3.8, 10.3], [15.5, 5.8, 11.4]),
   // Le porche, et sa balustrade de part et d'autre de l'entrée
   ...posts([14.8, 15.9, 17.8, 20.3, 22.6], 4.94, [0.2, 3.5]),
-  model("plank", [14.9, 0.2, 4.89], [15.8, 0.98, 4.99]),
-  model("plank", [20.4, 0.2, 4.89], [22.5, 0.98, 4.99]),
+  bars([14.9, 0.2, 4.89], [15.8, 0.98, 4.99]),
+  bars([20.4, 0.2, 4.89], [22.5, 0.98, 4.99]),
   ...barrels([15], 6.2),
   // La tourelle et le balcon, au-dessus de la rue
   model("siding", [21.4, 3.8, 5.4], [23.8, 8, 6.6]),
@@ -464,7 +468,8 @@ const hotel: Block[] = [
   rail(14.6, 4.9, 14.7, 6.6),
   rail(21.3, 4.9, 21.4, 6.6),
   // L'escalier de la ruelle et son palier
-  ...banister(stairs([22, 17.2], [13.6, 15.1], 0), "z+"),
+  HOTEL_ALLEY,
+  ...banister(HOTEL_ALLEY, "z+"),
   ...posts([15.08, 17.1], 15.03, [0, FLOOR[0]], "plank", 0.07),
   model("plank", [15, 3.4, 13.6], [17.2, 3.8, 15.1]),
   rail(15, 15, 17.2, 15.1),

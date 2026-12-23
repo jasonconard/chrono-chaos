@@ -60,8 +60,14 @@ export function findCover(p: Seeker, blocks: readonly Block[]): Cover | null {
   let best: Cover | null = null;
   let least: number = COVER.reach + 0.35;
   for (const block of blocks) {
-    const { min, max, rise, edge } = block;
-    if (rise || edge || min[1] > p.y + 0.3 || max[1] < p.y + COVER.low) {
+    const { min, max, rise, edge, open } = block;
+    if (
+      rise ||
+      edge ||
+      open ||
+      min[1] > p.y + 0.3 ||
+      max[1] < p.y + COVER.low
+    ) {
       continue;
     }
     if (Math.max(max[0] - min[0], max[2] - min[2]) < COVER.wide) {

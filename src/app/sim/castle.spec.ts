@@ -111,6 +111,14 @@ describe("le château", () => {
     }
   });
 
+  it("laisse tirer entre les barreaux de la galerie, pas à travers un parapet", () => {
+    const shot = (x: number, y: number, z: number, dx: number) =>
+      castRay({ x, y, z, dx, dy: 0, dz: 0 }, CASTLE.blocks, [], 0.6);
+    expect(shot(-6, 4.2, -9, 1)).toBeNull();
+    expect(shot(18.2, 4.2, 10.8, 1)).toBeNull();
+    expect(shot(21.2, 4.2, 0, 1)?.x).toBeCloseTo(21.6);
+  });
+
   it("n'envoie jamais un bot sur les toits ni dehors", () => {
     nav.eachCell((cell) => {
       expect(Math.abs(nav.x(cell))).toBeLessThan(22);

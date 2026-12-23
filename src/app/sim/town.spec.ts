@@ -37,7 +37,10 @@ describe("la ville de western", () => {
       );
     TOWN.blocks.forEach((a, i) => {
       expect(AXES.every((k) => a.max[k] > a.min[k])).toBe(true);
-      const bad = TOWN.blocks.slice(i + 1).filter((b) => cut(a, b));
+      // (une rampe à barreaux longe les marches, sans rien dessiner)
+      const bad = TOWN.blocks
+        .slice(i + 1)
+        .filter((b) => !a.open && !b.open && cut(a, b));
       expect(bad.map((b) => [a.min, a.max, b.min, b.max])).toEqual([]);
     });
   });
@@ -140,6 +143,7 @@ describe("la ville de western", () => {
       [-5.07, 0, -15.43, 0, 3],
       // Les balustrades basses du shérif et de l'hôtel
       [-0.8, 0.2, 5.1, 0, 3],
+      [-6, 0.2, 5.1, 0, 3],
       [21.4, 0.2, 4.94, 0, -3],
       // Rampes : saloon (salle, ruelle), hôtel (réception, ruelle)
       [-9.5, 2.7, -12.2, 0, 3],
@@ -159,6 +163,30 @@ describe("la ville de western", () => {
       const past = (body.x - x) * vx + (body.z - z) * vz;
       expect([x, z, past < 0]).toEqual([x, z, true]);
     }
+  });
+
+  it("laisse tirer entre les barreaux des balcons et des rampes, pas à travers les marches", () => {
+    const shot = (x: number, y: number, z: number, dz: number) =>
+      castRay({ x, y, z, dx: 0, dy: 0, dz }, TOWN.blocks, [], 1);
+    for (const [x, y, z] of [
+      // Balcons du saloon et de l'hôtel, vide de l'escalier, porche de l'hôtel
+      [-7.6, 4.2, -4.05],
+      [18, 4.2, 4.85],
+      [-9, 4.2, -12.1],
+      [21.4, 0.7, 4.94],
+      // Mains courantes, 50 cm au-dessus des marches
+      [-9.5, 3.2, -12.2],
+      [-9.5, 2.4, -15.45],
+      [19, 2.9, 11.8],
+      [19.5, 2.5, 15.05],
+    ] as const) {
+      expect([x, z, shot(x, y, z + 0.4, -1)]).toEqual([x, z, null]);
+      expect([x, z, shot(x, y, z - 0.4, 1)]).toEqual([x, z, null]);
+    }
+    expect(shot(20, 1, 11.35, 1)?.z).toBeCloseTo(11.75);
+    // (et rien pour s'y cacher)
+    const at = { x: -7.6, y: 3.8, z: -4.7, yaw: Math.PI };
+    expect(findCover(at, TOWN.blocks)).toBeNull();
   });
 
   it("ne propose pas de se cacher derrière un poteau", () => {
