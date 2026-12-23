@@ -70,6 +70,7 @@ type Simple =
   | "splash"
   | "whiz"
   | "crash"
+  | "glass"
   | "chain"
   | "over"
   | "draw"
@@ -430,6 +431,11 @@ export class Sounds {
   private crash(): void {
     this.clip(EFFECTS.crash, 1.1, 0, 0.88);
     this.tone(120, 32, 0.5, 0.8);
+  }
+
+  /** Une vitre éclate */
+  private glass(): void {
+    this.clip(EFFECTS.glass, 0.75, 0, 0.92 + Math.random() * 0.16);
   }
 
   /** La chaîne lâche */

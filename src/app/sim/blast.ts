@@ -1,5 +1,6 @@
 import type { Dart } from "./arrows";
 import type { Fighter } from "./fighter";
+import { blastGlass } from "./glass";
 import { castRay } from "./ray";
 import type { ShotHit } from "./trace";
 import { World, WorldEvent, hurt } from "./world";
@@ -19,7 +20,11 @@ export function explode(
   emit: (event: WorldEvent) => void,
 ): void {
   const { blast = 0 } = def;
-  if (blast === 0 || world.mirror) {
+  if (blast === 0) {
+    return;
+  }
+  blastGlass(world, hit, blast, emit);
+  if (world.mirror) {
     return;
   }
   const x = hit.x + hit.nx * 0.15;

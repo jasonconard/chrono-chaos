@@ -40,6 +40,7 @@ La clé Freesound va dans `.env.freesound` (`FREESOUND_API_KEY=…`), qui n'est 
 | La vache coincée (`vache-59245.mp3`) | Freesound, « z-moo01.wav » de Zozzy, https://freesound.org/s/59245/, pris le 23 décembre 2026 | CC0 |
 | Le lustre qui s'écrase (`fracas-177959.mp3`) | Freesound, « CrashingMetalAndGlass.wav » de Sclolex, https://freesound.org/s/177959/, pris le 23 décembre 2026 | CC0 |
 | La herse qui retombe (sans le grincement du début) (`herse-336888.mp3`) | Freesound, « Gate-Heavy-OpenClose-WAV.wav » de Omnisis, https://freesound.org/s/336888/, pris le 23 décembre 2026 | CC0 |
+| Une vitre qui éclate (`vitre-221528.mp3`) | Freesound, « Glass Break » de unfa, https://freesound.org/s/221528/, pris le 23 décembre 2026 | CC0 |
 | La chaîne du lustre (`chaine-370877.mp3`) | Freesound, « Chains.wav » de cribbler, https://freesound.org/s/370877/, pris le 23 décembre 2026 | CC0 |
 | Torches (boucle) (`torche-422742.mp3`) | Freesound, « Fire_Crackle_1.wav » de KieranKeegan, https://freesound.org/s/422742/, pris le 23 décembre 2026 | CC0 |
 | Hibou (`hibou-465697.mp3`) | Freesound, « Owl Hoot » de Breviceps, https://freesound.org/s/465697/, pris le 23 décembre 2026 | CC0 |

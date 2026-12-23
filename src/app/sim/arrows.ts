@@ -5,6 +5,7 @@ import { trace } from "./trace";
 import { Charge, WeaponDef, BOW } from "./weapon";
 import { explode } from "./blast";
 import { tryChain } from "./chandelier";
+import { shootGlass } from "./glass";
 import { World, WorldEvent, hurt } from "./world";
 
 /** Ce qu'il faut savoir d'une flèche une fois arrivée */
@@ -108,6 +109,7 @@ export function stepArrows(world: World, dt: number, emit: Emit): void {
     ray.dz = arrow.vz / speed;
     const hit = trace(world, by, ray, speed * dt);
     tryChain(world, by, ray, hit?.t ?? speed * dt, emit);
+    shootGlass(world, ray, hit?.t ?? speed * dt, emit);
     arrow.x += arrow.vx * dt;
     arrow.y += arrow.vy * dt;
     arrow.z += arrow.vz * dt;

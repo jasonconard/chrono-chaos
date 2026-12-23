@@ -1,4 +1,5 @@
 import { Block, Room, facing } from "./room";
+import type { PaneSpot } from "./glass";
 import { BOW, PAIR, SLING } from "./weapon";
 
 type Point = [x: number, y: number, z: number];
@@ -114,9 +115,85 @@ function wall(
   return [...blocks, part(edge, to, low, high)];
 }
 
+/** Les vitres d'un mur, au milieu de son épaisseur */
+const glaze = (
+  along: "x" | "z",
+  at: number,
+  holes: readonly Hole[],
+): PaneSpot[] =>
+  holes.map(({ from, to, sill = 0, top }) => {
+    const [side, deep] = [(from + to) / 2, at + THICK / 2];
+    return {
+      ...(along === "x" ? { x: side, z: deep } : { x: deep, z: side }),
+      ...{ y: (sill + top) / 2, along, wide: to - from, high: top - sill },
+    };
+  });
+
+/**
+ * Les fenêtres vitrées, par mur. Mêmes mesures dans design/town/buildings.py (GLASS).
+ */
+const GLASS = {
+  saloonSides: [
+    { from: -12.6, to: -11.6, sill: 4.85, top: 6.3 },
+    { from: -8.3, to: -7.3, sill: 4.85, top: 6.3 },
+  ],
+  saloonBack: [
+    { from: -12.4, to: -11.4, sill: 4.85, top: 6.2 },
+    { from: -9.5, to: -8.5, sill: 4.85, top: 6.2 },
+    { from: -3.8, to: -2.8, sill: 4.85, top: 6.2 },
+  ],
+  saloonFront: [
+    { from: -13.18, to: -12.38, sill: 4.8, top: 6 },
+    { from: -2.82, to: -2.02, sill: 4.8, top: 6 },
+  ],
+  bankSide: [
+    { from: -12.5, to: -11.6, sill: 1.4, top: 3 },
+    { from: -10.45, to: -9.55, sill: 1.4, top: 3 },
+    { from: -8.4, to: -7.5, sill: 1.4, top: 3 },
+  ],
+  bankBack: [{ from: 7.6, to: 8.5, sill: 1.4, top: 2.9 }],
+  hotelSides: [
+    { from: 7.93, to: 8.87, sill: 5, top: 6.5 },
+    { from: 11.73, to: 12.67, sill: 5, top: 6.5 },
+  ],
+  hotelBack: [
+    { from: 18.2, to: 19.15, sill: 5, top: 6.5 },
+    { from: 20.9, to: 21.85, sill: 5, top: 6.5 },
+  ],
+  hotelLow: [{ from: 7.75, to: 8.65, sill: 1.4, top: 2.8 }],
+} as const satisfies Record<string, readonly Hole[]>;
+
 const pane = (from: number, to: number): Hole => ({
   ...{ from, to, sill: 1.15, top: 2.35 },
 });
+
+const paneUp = (from: number, to: number): Hole => ({
+  ...{ from, to, sill: 4.8, top: 6 },
+});
+
+/** (la grange et la forge restent ouvertes au vent, le shérif a des barreaux) */
+const panes: PaneSpot[] = [
+  ...glaze("x", -6.35, [pane(-12.4, -10.2), pane(-5, -2.8)]),
+  ...glaze("x", -6.35, [paneUp(-11.7, -10.3), paneUp(-4.9, -3.5)]),
+  ...glaze("x", -6.35, [pane(2.6, 3.8), pane(7.8, 9)]),
+  ...glaze("x", -6.35, [pane(25.8, 27.2)]),
+  ...glaze("z", 13.2, [pane(-8.6, -7.2)]),
+  ...glaze("z", 19.05, [pane(-8.6, -7.2)]),
+  ...glaze("x", 6.6, [pane(-6.4, -4.8), pane(-1, 0)]),
+  ...glaze("x", 6.6, [pane(15.6, 17.2), pane(20.6, 22)]),
+  ...glaze("x", 6.6, [paneUp(15.3, 16.5), paneUp(19.8, 21)]),
+  ...glaze("z", -13.6, GLASS.saloonSides),
+  ...glaze("z", -1.95, GLASS.saloonSides),
+  ...glaze("x", -14, GLASS.saloonBack),
+  ...glaze("x", -6.35, GLASS.saloonFront),
+  ...glaze("z", 1.8, GLASS.bankSide),
+  ...glaze("x", -14, GLASS.bankBack),
+  ...glaze("z", 14.6, GLASS.hotelSides),
+  ...glaze("z", 22.45, GLASS.hotelSides),
+  ...glaze("x", 13.25, GLASS.hotelBack),
+  ...glaze("z", 14.6, GLASS.hotelLow),
+  ...glaze("z", 22.45, GLASS.hotelLow),
+];
 
 const door = (from: number, to: number): Hole => ({ from, to, top: 2.8 });
 
@@ -217,10 +294,6 @@ const rail = (x0: number, z0: number, x1: number, z1: number): Block =>
 
 /** Une porte ou une fenêtre d'étage */
 const doorUp = (from: number, to: number): Hole => ({ from, to, top: 6.1 });
-const paneUp = (from: number, to: number): Hole => ({
-  ...{ from, to, sill: 4.8, top: 6 },
-});
-
 /**
  * Un escalier plein, dessiné par le décor : du sol `low`, en `foot`, jusqu'au
  * plancher de l'étage, en `head`.
@@ -319,15 +392,33 @@ const saloon: Block[] = [
   rail(-7.6, -13.65, -7.5, -12.15),
   // L'étage
   ...wall("x", [-13.6, -1.6], -6.35, [FLOOR[1], 6.8], WALL.saloon, [
+    GLASS.saloonFront[0],
     paneUp(-11.7, -10.3),
     doorUp(-8.6, -6.6),
     paneUp(-4.9, -3.5),
+    GLASS.saloonFront[1],
   ]),
   ...wall("x", [-13.6, -1.6], -14, [FLOOR[1], 6.8], WALL.saloon, [
+    ...GLASS.saloonBack.slice(0, 2),
     doorUp(-6.9, -5.1),
+    GLASS.saloonBack[2],
   ]),
-  ...wall("z", [-13.65, -6.35], -13.6, [FLOOR[1], 6.8], WALL.saloon),
-  ...wall("z", [-13.65, -6.35], -1.95, [FLOOR[1], 6.8], WALL.saloon),
+  ...wall(
+    "z",
+    [-13.65, -6.35],
+    -13.6,
+    [FLOOR[1], 6.8],
+    WALL.saloon,
+    GLASS.saloonSides,
+  ),
+  ...wall(
+    "z",
+    [-13.65, -6.35],
+    -1.95,
+    [FLOOR[1], 6.8],
+    WALL.saloon,
+    GLASS.saloonSides,
+  ),
   model("siding", [-13.6, 6.8, -14], [-1.6, 7.2, -6]),
   // La cloison de la chambre, le lit, la commode et la table de jeu
   model("siding", [-5.9, 3.8, -9.2], [-5.55, 6.8, -6.35]),
@@ -359,8 +450,11 @@ const bank: Block[] = [
     door(4.8, 7),
     pane(7.8, 9),
   ]),
-  ...wall("x", [1.8, 9.8], -14, [0.2, 4], WALL.bank, [door(2.8, 5)]),
-  ...wall("z", [-13.65, -6.35], 1.8, [0.2, 4], WALL.bank, []),
+  ...wall("x", [1.8, 9.8], -14, [0.2, 4], WALL.bank, [
+    door(2.8, 5),
+    GLASS.bankBack[0],
+  ]),
+  ...wall("z", [-13.65, -6.35], 1.8, [0.2, 4], WALL.bank, GLASS.bankSide),
   ...wall("z", [-13.65, -6.35], 9.45, [0.2, 4], WALL.bank, [door(-9.4, -7.2)]),
   model("stone", [1.8, 4, -14], [9.8, 4.4, -6]),
   model("stone", [1.8, 4.4, -6.35], [9.8, 5.4, -6]),
@@ -473,9 +567,11 @@ const hotel: Block[] = [
   ]),
   ...wall("x", [14.6, 22.8], 13.25, [0.2, FLOOR[0]], WALL.hotel),
   ...wall("z", [6.95, 13.25], 14.6, [0.2, FLOOR[0]], WALL.hotel, [
+    GLASS.hotelLow[0],
     door(10.2, 12.4),
   ]),
   ...wall("z", [6.95, 13.25], 22.45, [0.2, FLOOR[0]], WALL.hotel, [
+    GLASS.hotelLow[0],
     door(9.6, 11.8),
   ]),
   // La réception et le canapé
@@ -501,9 +597,24 @@ const hotel: Block[] = [
   ]),
   ...wall("x", [14.6, 22.8], 13.25, [FLOOR[1], 6.9], WALL.hotel, [
     doorUp(15.2, 17),
+    ...GLASS.hotelBack,
   ]),
-  ...wall("z", [6.95, 13.25], 14.6, [FLOOR[1], 6.9], WALL.hotel),
-  ...wall("z", [6.95, 13.25], 22.45, [FLOOR[1], 6.9], WALL.hotel),
+  ...wall(
+    "z",
+    [6.95, 13.25],
+    14.6,
+    [FLOOR[1], 6.9],
+    WALL.hotel,
+    GLASS.hotelSides,
+  ),
+  ...wall(
+    "z",
+    [6.95, 13.25],
+    22.45,
+    [FLOOR[1], 6.9],
+    WALL.hotel,
+    GLASS.hotelSides,
+  ),
   model("siding", [14.6, 6.9, 6.6], [22.8, 7.6, 13.6]),
   // La cloison des chambres, deux lits et une armoire
   model("siding", [19.1, 3.8, 6.95], [19.45, 6.9, 9.4]),
@@ -655,6 +766,7 @@ export const TOWN: Room = {
     { x: 29.5, y: 0, z: 0.5, gives: "armor" },
   ],
   targets: [],
+  panes,
   blocks: [
     ...[ground, street, wagon, store, saloon, bank, church].flat(),
     ...[sheriff, barn, forge, hotel, barber, tower, alleys, clutter].flat(),

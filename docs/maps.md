@@ -62,6 +62,10 @@ Sur le plan : croix vertes et carrés bleus. Chacun revient 20 s après avoir é
 | <img src="images/hotel.webp" width="260" alt="Hôtel"> | **Hôtel des Punaises** | Réception en bas, deux chambres et un balcon en haut. On monte par l'escalier du fond ou par la ruelle. |
 | | **Château d'eau** | Une plateforme à 2 m, à laquelle on accède par une rampe. |
 
+### Les vitres
+
+36 fenêtres ont une vraie vitre : on voit à travers, une balle ou une flèche la traverse sans être arrêtée ni affaiblie, et elle éclate au premier tir, à une explosion proche, ou quand quelqu'un saute par la fenêtre. Elles reviennent à la partie suivante. La grange et la forge restent ouvertes, le shérif garde ses barreaux (les balles passent, pas les joueurs). Les fenêtres de l'épicerie, des lucarnes et de la tourelle sont peintes : il n'y a pas de pièce derrière.
+
 ### Dans la rue
 
 D'ouest en est : le wagon (on y grimpe par le sud), le puits et l'abreuvoir, la diligence, le kiosque où l'on monte, la charrette et des caisses. Tonneaux et cactus servent aussi d'abris.

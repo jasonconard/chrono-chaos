@@ -16,6 +16,7 @@ import { disposeTree } from "../render/dispose";
 import { Effects } from "../render/effects";
 import { bloodOf } from "../render/blood";
 import { FinaleView } from "../render/finale-view";
+import { GlassView } from "../render/glass-view";
 import { Gore } from "../render/gore";
 import { KitsView } from "../render/kits-view";
 import { HandsView } from "../render/hands-view";
@@ -88,6 +89,8 @@ export class Shooting {
   private readonly path = createPath();
   private readonly pickups: PickupsView;
   private readonly kits: KitsView;
+  /** Nul dans une arène sans vitres */
+  private readonly glass: GlassView | null;
   private readonly spot = new Vector3();
   private drawn = 0;
   private eject = 0;
@@ -110,6 +113,10 @@ export class Shooting {
     this.pickups = new PickupsView(world.pickups, arsenal);
     this.kits = new KitsView(world.kits);
     stage.scene.add(this.kits.root);
+    this.glass = world.panes.length > 0 ? new GlassView(world.panes) : null;
+    if (this.glass) {
+      stage.scene.add(this.glass.root);
+    }
     this.bombs = new BombsView(world.arrows, arsenal);
     stage.scene.add(this.effects.root, targets.root, this.pickups.root);
     stage.scene.add(this.bombs.root, this.arc.root);
@@ -161,6 +168,8 @@ export class Shooting {
         return this.lustre("chain");
       case "crash":
         return this.lustre("crash");
+      case "shatter":
+        return this.shatter(event);
       case "over":
         this.sounds.breathe(this.world.me.cast, 0);
         return this.sounds.play("over");
@@ -188,6 +197,7 @@ export class Shooting {
     this.creak(me.weapon.drawn);
     this.pickups.update(dt);
     this.kits.update(dt);
+    this.glass?.update(dt);
     this.sounds.breathe(me.cast, this.world.match?.over ? 0 : perilOf(me));
     this.targets.update(ahead);
     this.troupe.update(dt, alpha);
@@ -266,6 +276,7 @@ export class Shooting {
   /** Une nouvelle partie commence */
   reset(): void {
     this.gore?.clear();
+    this.glass?.show();
     this.mark = this.hurt = this.notice = null;
     this.troupe.views.forEach((view) => view.clean());
     this.eject = 0;
@@ -448,6 +459,12 @@ export class Shooting {
         this.sounds.play("down");
       }
     }
+  }
+
+  private shatter({ at, dx, dz }: Of<"shatter">): void {
+    this.glass?.burst(at, dx, dz);
+    const { volume, pan } = this.heard(this.world.panes[at]!);
+    this.sounds.play("glass", volume, pan);
   }
 
   /** Le lustre du château : sa chaîne lâche, puis il s'écrase */

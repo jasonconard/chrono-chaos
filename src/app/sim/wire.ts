@@ -5,6 +5,7 @@ import { Arrow, Dart, damageOf, loose } from "./arrows";
 import type { Fighter } from "./fighter";
 import { revive } from "./fighter";
 import { snap, tryChain } from "./chandelier";
+import { shatter, shootGlass } from "./glass";
 import { useKit } from "./kits";
 import { lay, take } from "./pickups";
 import type { Mode } from "./stance";
@@ -179,8 +180,10 @@ export function claimShot(
     const length = Math.hypot(x, y, z) || 1;
     const way = { dx: x / length, dy: y / length, dz: z / length };
     tryChain(world, by, { ...eye, ...way }, length, emit);
+    shootGlass(world, { ...eye, ...way }, length, emit);
   } else {
     tryChain(world, by, eye, def.range, emit);
+    shootGlass(world, eye, def.range, emit);
   }
   // (la distance est mesurée ici : l'annonce ne peut pas la raccourcir)
   const far = hit ? Math.hypot(hit.x - by.body.x, hit.z - by.body.z) : 0;
@@ -322,6 +325,8 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "crash":
       // (chacun le voit tomber de lui-même)
       return null;
+    case "shatter":
+      return ["shatter", event.at, round(event.dx), round(event.dz)];
     case "over":
       return ["over"];
   }
@@ -334,6 +339,13 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
   if (type === "over" && world.match) {
     world.match.over = true;
     return { type };
+  }
+  if (type === "shatter") {
+    let event: WorldEvent | null = null;
+    if (isNumber(a) && isNumber(b) && isNumber(c)) {
+      shatter(world, a, b, c, (e) => (event = e));
+    }
+    return event;
   }
   if (type === "drop") {
     const slot = isNumber(a) ? world.pickups[a] : undefined;

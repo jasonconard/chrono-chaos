@@ -1,3 +1,4 @@
+import type { PaneSpot } from "./glass";
 import type { KitKind } from "./kits";
 import type { TargetSpot } from "./targets";
 import { BOW, PAIR, SLING, WeaponDef } from "./weapon";
@@ -71,6 +72,8 @@ export interface Room {
     readonly min: Block["min"];
     readonly max: Block["max"];
   };
+  /** Les vitres, qui éclatent au premier tir */
+  readonly panes?: readonly PaneSpot[];
   /** Un lustre qu'un tir fait tomber : sa place, le sol dessous et sa taille */
   readonly chandelier?: {
     readonly x: number;

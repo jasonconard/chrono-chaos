@@ -10,6 +10,7 @@ import {
   stepChandelier,
   tryChain,
 } from "./chandelier";
+import { Pane, createPanes, crossGlass, mendPanes, shootGlass } from "./glass";
 import {
   CAST,
   CastId,
@@ -59,6 +60,7 @@ export interface World {
   readonly kits: readonly Kit[];
   /** Le lustre du château ; nul ailleurs */
   readonly chandelier: Chandelier | null;
+  readonly panes: readonly Pane[];
   /** Réutilisées sans fin */
   readonly arrows: readonly Arrow[];
   /** Cibles abattues */
@@ -104,6 +106,8 @@ export type WorldEvent =
   /** La chaîne du lustre cède, puis il s'écrase */
   | { type: "snap"; by: Fighter }
   | { type: "crash" }
+  /** Une vitre éclate : laquelle, et vers où partent les morceaux */
+  | { type: "shatter"; at: number; dx: number; dz: number }
   | { type: "swap"; who: Fighter }
   | { type: "respawn"; who: Fighter }
   /** `at` : laquelle des armes à ramasser ; `hand` : elle passe dans sa main */
@@ -168,6 +172,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     ],
     kits: createKits(room),
     chandelier: createChandelier(room),
+    panes: createPanes(room.panes),
     arrows: createArrows(),
     targets: versus ? [] : room.targets.map(createTarget),
     match: versus ? { goal: RULES.goal, left: RULES.time, over: false } : null,
@@ -190,6 +195,7 @@ export function restart(world: World): void {
   world.pickups.forEach((p) => (p.wait = p.loot ? Infinity : 0));
   world.kits.forEach((kit) => (kit.wait = 0));
   world.arrows.forEach((arrow) => (arrow.live = false));
+  mendPanes(world.panes);
   if (world.chandelier) {
     hangUp(world.chandelier);
   }
@@ -235,6 +241,7 @@ export function stepWorld(
   }
   stepArrows(world, dt, emit);
   stepChandelier(world, dt, emit);
+  crossGlass(world, emit);
   keepApart(fighters, targets);
   collect(world, dt, emit);
   if (match) {
@@ -366,6 +373,7 @@ function shoot(world: World, by: Fighter, emit: Emit): void {
   world.downs += down ? 1 : 0;
   emit({ type: "shot", by, hit, down });
   tryChain(world, by, sight, hit?.t ?? def.range, emit);
+  shootGlass(world, sight, hit?.t ?? def.range, emit);
   if (hit?.fighter && hit.zone && !world.mirror) {
     hurt(world, hit.fighter, by, hit.zone, hit.side, damage, emit);
   }

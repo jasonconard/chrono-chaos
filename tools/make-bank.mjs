@@ -22,6 +22,7 @@ const EFFECTS = {
   splash: "freesound/eclat-360942",
   crash: "freesound/fracas-177959",
   chain: "freesound/chaine-370877",
+  glass: "freesound/vitre-221528",
 };
 /** Les temps du rechargement d'un revolver : prise, début et fin (s) */
 const RELOAD = {

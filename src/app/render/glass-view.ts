@@ -1,0 +1,174 @@
+import {
+  BoxGeometry,
+  BufferGeometry,
+  CircleGeometry,
+  Color,
+  DoubleSide,
+  Float32BufferAttribute,
+  Group,
+  InstancedMesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  Object3D,
+  PlaneGeometry,
+  Vector3,
+} from "three/webgpu";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import type { Pane } from "../sim/glass";
+
+/** Éclats par vitre, et combien peuvent voler en même temps */
+const BURST = 34;
+const SHARDS = BURST * 4;
+const LIFE = 1.1;
+const GRAVITY = 9;
+
+interface Shard {
+  readonly at: Vector3;
+  readonly speed: Vector3;
+  readonly spin: Vector3;
+  size: number;
+  life: number;
+}
+
+/**
+ * Les vitres et leurs petits bois : un seul maillage pour toutes. Un second pour les
+ * éclats, dessiné seulement quand il en vole.
+ */
+export class GlassView {
+  readonly root = new Group();
+  private readonly sheets: InstancedMesh;
+  private readonly bits: InstancedMesh;
+  private readonly shards: readonly Shard[];
+  private readonly pose = new Object3D();
+  private next = 0;
+  /** (dessinés un instant au départ : le premier bris ne fait pas saccader) */
+  private flying = 0.3;
+
+  constructor(private readonly panes: readonly Pane[]) {
+    this.sheets = new InstancedMesh(
+      sheet(),
+      new MeshLambertMaterial({
+        ...{ vertexColors: true, transparent: true, depthWrite: false },
+        ...{ side: DoubleSide, forceSinglePass: true },
+      }),
+      Math.max(1, panes.length),
+    );
+    this.sheets.count = panes.length;
+    this.bits = new InstancedMesh(
+      // (des triangles, plus longs que larges)
+      new CircleGeometry(0.6, 3).scale(1.5, 0.8, 1),
+      new MeshBasicMaterial({
+        ...{ transparent: true, opacity: 0.6, depthWrite: false },
+        ...{ side: DoubleSide, forceSinglePass: true },
+      }),
+      SHARDS,
+    );
+    const [glass, wood] = [new Color("#e4f4f4"), new Color("#f0dfbd")];
+    this.shards = Array.from({ length: SHARDS }, (_, i) => {
+      this.bits.setColorAt(i, i % 6 === 0 ? wood : glass);
+      return {
+        ...{ at: new Vector3(), speed: new Vector3(), spin: new Vector3() },
+        ...{ size: 0, life: 0 },
+      };
+    });
+    for (const mesh of [this.sheets, this.bits]) {
+      // (dispersées dans toute l'arène)
+      mesh.frustumCulled = false;
+      this.root.add(mesh);
+    }
+    this.show();
+  }
+
+  /** Remet à l'image les vitres entières, et retire les autres */
+  show(): void {
+    const { pose, sheets } = this;
+    this.panes.forEach(({ x, y, z, along, wide, high, broken }, i) => {
+      pose.position.set(x, y, z);
+      pose.rotation.set(0, along === "x" ? 0 : Math.PI / 2, 0);
+      pose.scale.set(wide, high, 1).multiplyScalar(broken ? 0 : 1);
+      pose.updateMatrix();
+      sheets.setMatrixAt(i, pose.matrix);
+    });
+    sheets.instanceMatrix.needsUpdate = true;
+    sheets.visible = this.panes.some(({ broken }) => !broken);
+  }
+
+  /** `dx`, `dz` : le sens du coup */
+  burst(at: number, dx: number, dz: number): void {
+    this.show();
+    const { x, y, z, along, wide, high } = this.panes[at]!;
+    const any = (size: number) => (Math.random() - 0.5) * size;
+    for (let i = 0; i < BURST; i++) {
+      const shard = this.shards[this.next]!;
+      this.next = (this.next + 1) % SHARDS;
+      const side = any(wide);
+      shard.at.set(
+        x + (along === "x" ? side : 0),
+        y + any(high),
+        z + (along === "z" ? side : 0),
+      );
+      const push = 0.6 + Math.random() * 2.6;
+      shard.speed.set(dx * push + any(1.6), any(2) + 0.6, dz * push + any(1.6));
+      shard.spin.set(any(18), any(18), any(18));
+      shard.size = 0.04 + Math.random() * 0.11;
+      shard.life = LIFE * (0.7 + Math.random() * 0.3);
+    }
+    this.flying = LIFE;
+    this.bits.visible = true;
+  }
+
+  update(dt: number): void {
+    if (this.flying <= 0) {
+      return;
+    }
+    this.flying -= dt;
+    this.bits.visible = this.flying > 0;
+    const { pose, bits } = this;
+    this.shards.forEach(({ at, speed, spin, size, life }, i) => {
+      const left = Math.max(0, life - dt);
+      this.shards[i]!.life = left;
+      speed.y -= GRAVITY * dt;
+      at.addScaledVector(speed, dt);
+      pose.position.copy(at);
+      pose.rotation.set(spin.x * left, spin.y * left, spin.z * left);
+      pose.scale.setScalar(size * Math.min(1, left * 4));
+      pose.updateMatrix();
+      bits.setMatrixAt(i, pose.matrix);
+    });
+    bits.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/** Un carreau de 1 m : le verre, deux reflets en biais, et la croix de bois */
+function sheet(): BufferGeometry {
+  const paint = (
+    geometry: BufferGeometry,
+    hex: string,
+    alpha: number,
+  ): BufferGeometry => {
+    const { r, g, b } = new Color(hex);
+    const { count } = geometry.getAttribute("position");
+    const color = Array.from({ length: count }, () => [r, g, b, alpha]).flat();
+    geometry.setAttribute("color", new Float32BufferAttribute(color, 4));
+    geometry.deleteAttribute("uv");
+    return geometry;
+  };
+  const streak = (from: number, wide: number) => {
+    const geometry = new PlaneGeometry(1, 1);
+    // (du bas à gauche vers le haut à droite, sans sortir du carreau)
+    const [a, b] = [from, from + wide];
+    const corners = [a + 0.45, 0.5, b + 0.45, 0.5, a, -0.5, b, -0.5];
+    const position = geometry.getAttribute("position");
+    for (let i = 0; i < 4; i++) {
+      position.setXYZ(i, corners[i * 2]!, corners[i * 2 + 1]!, 0.002);
+    }
+    return paint(geometry, "#ffffff", 0.2);
+  };
+  return mergeGeometries([
+    paint(new PlaneGeometry(1, 1), "#bfe0e6", 0.16),
+    streak(-0.42, 0.12),
+    streak(-0.22, 0.05),
+    paint(new BoxGeometry(0.045, 1, 0.04), "#fff0d2", 1),
+    paint(new BoxGeometry(1, 0.035, 0.04), "#fff0d2", 1),
+  ]);
+}

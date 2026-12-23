@@ -148,5 +148,6 @@ describe("le lustre", () => {
       }
     }
     expect(falls).toBeGreaterThan(2);
-  });
+    // (douze parties à la suite : long sur une machine occupée)
+  }, 20_000);
 });

@@ -190,6 +190,9 @@ export class Effects {
   update(dt: number): void {
     this.fire.update(dt);
     const { dummy } = this;
+    // (rien à dessiner la plupart du temps ; même programme que les trous, donc prêt)
+    this.chips.visible = this.bits.some(({ life }) => life > dt);
+    this.tracers.visible = this.tracerLife.some((life) => life > dt);
     for (let i = 0; i < CHIPS; i++) {
       const bit = this.bits[i]!;
       if (bit.life <= 0) {
