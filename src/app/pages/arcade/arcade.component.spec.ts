@@ -96,8 +96,15 @@ describe("les étapes d'une partie", () => {
     expect(loadRules()).toEqual(advised("survival"));
     const last = await show("regles");
     expect(last.page.textContent).not.toContain("Victimes");
-    await last.press("5", ".step [aria-label='Vies']");
-    expect(loadRules().lives).toBe(5);
+    const gauge = last.page.querySelector<HTMLInputElement>(".step input")!;
+    expect(gauge.value).toBe("1");
+    const seen = Array.from({ length: Number(gauge.max) + 1 }, (_, i) => {
+      gauge.value = `${i}`;
+      gauge.dispatchEvent(new Event("input"));
+      return loadRules().lives;
+    });
+    expect(seen).toEqual([1, 3, 5, 10, 20, 30, 50, 100]);
+    await new Promise((done) => setTimeout(done));
     expect(last.steps()[2]).toContain("À la carte");
   });
 

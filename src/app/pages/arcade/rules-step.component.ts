@@ -28,20 +28,15 @@ const NO_YES: Options = [
 ];
 
 const LINES: readonly {
-  key: "goal" | "lives" | "time" | "lethal" | "kits";
+  key: "goal" | "time" | "lethal" | "kits";
   name: string;
   options: Options;
-  /** Le seul mode sans elle, ou le seul avec elle */
+  /** Le seul mode sans elle */
   not?: GameMode;
-  only?: GameMode;
 }[] = [
   {
     ...{ key: "goal", name: "Victimes", not: "survival" },
     options: GOALS.map((n) => [n, `${n}`]),
-  },
-  {
-    ...{ key: "lives", name: "Vies", only: "survival" },
-    options: LIVES.map((n) => [n, `${n}`]),
   },
   {
     ...{ key: "time", name: "Durée" },
@@ -64,6 +59,24 @@ const LEVELS: readonly (readonly [Level, string])[] = [
   template: `
     <section class="card">
       <h2>La partie</h2>
+      @if (rules().mode === "survival") {
+        <label class="row gauge">
+          Vies
+          <input
+            type="range"
+            min="0"
+            [max]="lives.length - 1"
+            step="1"
+            class="notched"
+            [style.--steps]="lives.length - 1"
+            [value]="notch()"
+            [style.--at]="(notch() / (lives.length - 1)) * 100 + '%'"
+            [attr.aria-valuetext]="rules().lives"
+            (input)="slide($event)"
+          />
+          <output>{{ rules().lives }}</output>
+        </label>
+      }
       @for (line of lines(); track line.key) {
         <div class="row" role="group" [attr.aria-label]="line.name">
           {{ line.name }}
@@ -171,6 +184,7 @@ const LEVELS: readonly (readonly [Level, string])[] = [
       </div>
     </section>
   `,
+  styleUrl: "../../shared/gauge.scss",
   styles: `
     :host {
       display: grid;
@@ -217,6 +231,9 @@ const LEVELS: readonly (readonly [Level, string])[] = [
       font-size: 0.98rem;
       font-weight: 600;
     }
+    .row.gauge {
+      grid-template-columns: 5.6rem minmax(0, 1fr) 3ch;
+    }
     .count {
       display: flex;
       align-items: center;
@@ -255,6 +272,9 @@ const LEVELS: readonly (readonly [Level, string])[] = [
         gap: 20px;
         padding: 24px 28px 28px;
       }
+      .row.gauge {
+        grid-template-columns: 7rem minmax(0, 1fr) 3ch;
+      }
       .row {
         grid-template-columns: 7rem minmax(0, 1fr);
         font-size: 1.1rem;
@@ -273,10 +293,13 @@ export class RulesStepComponent {
   readonly armed = output<void>();
   protected readonly lines = computed(() => {
     const { mode } = this.rules();
-    return LINES.filter(
-      ({ not, only }) => mode !== not && (!only || mode === only),
-    );
+    return LINES.filter(({ not }) => mode !== not);
   });
+  protected readonly lives = LIVES;
+  /** Le cran de la jauge : les vies montent de plus en plus vite */
+  protected readonly notch = computed(() =>
+    LIVES.findIndex((lives) => lives === this.rules().lives),
+  );
   protected readonly friendly = NO_YES;
   /** Les places des deux camps : le mien a la place en trop */
   protected readonly sides = computed(() => {
@@ -288,6 +311,11 @@ export class RulesStepComponent {
   protected readonly advised = computed(
     () => isAdvised(this.rules()) && this.settings().level === "normal",
   );
+
+  protected slide(event: Event) {
+    const at = (event.target as HTMLInputElement).valueAsNumber;
+    this.change("lives", LIVES[at]!);
+  }
 
   protected change(key: keyof MatchRules, value: number | boolean) {
     this.ruled.emit({ ...this.rules(), [key]: value });

@@ -37,7 +37,10 @@ const KEYS = {
         }
         {{ hud().score }}
         @if (hud().goal; as goal) {
-          <small>/ {{ goal }}</small>
+          <!-- (100 vies : la place manque) -->
+          @if (goal < 100) {
+            <small>/ {{ goal }}</small>
+          }
         }
       </p>
       @if (hud().goal) {

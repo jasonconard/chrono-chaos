@@ -45,7 +45,7 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🔵 | Handicap, et troupe d'adversaires à choisir | Dans les maquettes, pas encore codés |
 | 🔵 | Défis, profil | Dans les maquettes, absents de l'accueil tant qu'ils ne sont pas codés |
 | 🟠 | Mode « Match à mort en équipe » | Deux camps, score commun, tir allié au choix ; repère cyan au-dessus des alliés |
-| 🟠 | Mode « Survie » | 1, 3 ou 5 vies ; éliminé, on suit les survivants ou on passe au résultat |
+| 🟠 | Mode « Survie » | Jauge de 1 à 100 vies ; éliminé, on suit les survivants ou on passe au résultat |
 | 🔵 | Modes suivants | Dans l'ordre : Compte à rebours, Saut d'époque, Le sablier, Paradoxe, Zones |
 | 🔵 | Équipe et survie en ligne | Pour l'instant contre les bots seulement |
 | 🔵 | Plus tard : histoire, ligue, éditeur de cartes | Gardés en idée, absents des menus pour l'instant |

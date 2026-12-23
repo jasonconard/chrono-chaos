@@ -138,7 +138,7 @@ const YES_NO = [
       </div>
     </div>
   `,
-  styleUrl: "./settings-panel.component.scss",
+  styleUrls: ["../shared/gauge.scss", "./settings-panel.component.scss"],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsPanelComponent {

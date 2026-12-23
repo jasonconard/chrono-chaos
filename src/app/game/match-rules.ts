@@ -8,7 +8,7 @@ export interface MatchRules extends Rules {
 export const GOALS = [5, 10, 20, 30] as const;
 /** Durées (s) */
 export const TIMES = [180, 300, 600] as const;
-export const LIVES = [1, 3, 5] as const;
+export const LIVES = [1, 3, 5, 10, 20, 30, 50, 100] as const;
 /** Huit places dans une arène, dont la sienne */
 export const MAX_BOTS = 7;
 
