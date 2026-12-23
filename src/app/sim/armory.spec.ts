@@ -135,11 +135,54 @@ describe("explosion", () => {
     return { me, foe, third };
   };
 
-  it("touche tous ceux qui sont autour, sauf celui qui l'a lancée", () => {
+  it("touche tous ceux qui sont autour, pas le lanceur s'il est assez loin", () => {
     const { me, foe, third } = boom({});
     expect(foe.health).toBeLessThan(FIGHT.health);
     expect(third.health).toBeLessThan(FIGHT.health);
     expect(me.health).toBe(FIGHT.health);
+  });
+
+  /** Lâchée à ses propres pieds */
+  const oops = (health: number = FIGHT.health) => {
+    const all = duel(ARMS.dynamite, 12);
+    all.me.health = health;
+    all.go(DT, { fire: true, pitch: -1.4 });
+    all.go(1.5, { pitch: -1.4 });
+    return all;
+  };
+
+  it("blesse aussi celui qui l'a lancée trop près", () => {
+    const { me, foe, count } = oops();
+    expect(me.health).toBeLessThan(FIGHT.health - 40);
+    expect(foe.health).toBe(FIGHT.health);
+    expect(count("hurt")).toBe(1);
+  });
+
+  it("ne donne pas de point à celui qui se fait sauter", () => {
+    const { me } = oops(20);
+    expect(me).toMatchObject({ alive: false, kills: 0, deaths: 1 });
+  });
+
+  it("n'est pas lancée par un bot sur quelqu'un de tout proche", () => {
+    const thrown = (gap: number) => {
+      const cage = createWorld(ROOM, { bots: ["rosa"], seed: 5 });
+      const prey = cage.me;
+      const bot = cage.fighters[1]!;
+      bot.weapon = createWeapon(ARMS.dynamite);
+      let loosed = 0;
+      for (let i = 0; i < 4 / DT; i++) {
+        prey.health = FIGHT.health;
+        prey.safe = 0;
+        Object.assign(prey.body, { x: 5, y: 0, z: 7 });
+        Object.assign(bot.body, { x: 5 - gap, y: 0, z: 7 });
+        stepWorld(cage, still, DT, (e) => {
+          loosed += e.type === "loose" && e.by === bot ? 1 : 0;
+        });
+      }
+      return loosed;
+    };
+    expect(thrown(2)).toBe(0);
+    expect(thrown(8)).toBeGreaterThan(0);
   });
 
   it("tombe là où l'arc annoncé finit", () => {

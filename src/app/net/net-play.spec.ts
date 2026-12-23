@@ -206,7 +206,7 @@ describe("partie en ligne", () => {
     expect(count("host", "shot")).toBe(2);
   });
 
-  it("fait exploser une seule fois la dynamite lancée au sol", () => {
+  it("fait exploser une seule fois la dynamite, qui blesse aussi son lanceur", () => {
     for (const fromGuest of [true, false]) {
       const { world, guest, go, count, log } = archers();
       for (const w of [world, guest.world]) {
@@ -218,13 +218,15 @@ describe("partie en ligne", () => {
       const aim = { pitch: -0.9 };
       go(1, { yaw: Math.PI, ...aim }, aim);
       const [a, b] = [world.fighters[0]!, world.fighters[1]!];
-      const [hit, safe] = fromGuest ? [a, b] : [b, a];
-      expect(hit.health).toBeLessThan(FIGHT.health);
-      expect(safe.health).toBe(FIGHT.health);
+      const [foe, thrower] = fromGuest ? [a, b] : [b, a];
+      expect(foe.health).toBeLessThan(FIGHT.health);
+      expect(thrower.health).toBeLessThan(FIGHT.health);
+      const there = guest.world.fighters.map((f) => Math.round(f.health));
+      expect(there).toEqual([a, b].map((f) => Math.round(f.health)));
       const blows = log.filter(
         ({ at, event }) => at === "host" && event.type === "hurt",
       );
-      expect(blows).toHaveLength(1);
+      expect(blows).toHaveLength(2);
       expect([count("host", "strike"), count(0, "strike")]).toEqual([1, 1]);
     }
   });

@@ -1,3 +1,5 @@
+import { ARMS } from "./armory";
+import { damageOf, loose } from "./arrows";
 import { FIGHT } from "./fighter";
 import { Level } from "./level";
 import { ROOM } from "./room";
@@ -186,14 +188,51 @@ describe("arc : la flèche", () => {
     expect(foe.alive).toBe(false);
   });
 
-  it("n'est pas tirée si l'archer est touché en la tendant", () => {
+  it("reste tendue quand l'archer est touché", () => {
     const { world, me, foe, go, types } = setup();
     go(0.6, { fire: true });
     me.safe = 0;
     hurt(world, me, foe, "foot", "R", 10, () => undefined);
+    expect(me.weapon.drawn).toBeCloseTo(0.6, 1);
+    go(0.5, { fire: true });
+    expect(me.weapon.drawn).toBe(1);
+    go(DT);
+    expect(types()).toContain("loose");
+  });
+
+  it("n'est pas tirée si l'archer tombe en la tendant", () => {
+    const { world, me, foe, go, types } = setup();
+    go(0.6, { fire: true });
+    me.safe = 0;
+    hurt(world, me, foe, "head", "R", 999, () => undefined);
     expect(me.weapon.drawn).toBe(0);
     go(0.5);
     expect(types()).not.toContain("loose");
+  });
+
+  it("fait plus mal lancée d'en haut, pas d'en bas", () => {
+    const dart = { id: 1, def: BOW, power: 1, floor: 3 };
+    expect(damageOf(dart, 3)).toBe(BOW.damage);
+    expect(damageOf(dart, 6)).toBe(BOW.damage);
+    expect(damageOf(dart, 0)).toBeCloseTo(BOW.damage * 1.24, 5);
+    expect(damageOf(dart, -40)).toBeCloseTo(BOW.damage * 1.4, 5);
+    // (une bombe explose pareil d'où qu'elle tombe)
+    const bomb = { ...dart, def: ARMS.dynamite };
+    expect(damageOf(bomb, 0)).toBe(ARMS.dynamite.damage);
+  });
+
+  it("compte la hauteur de l'archer au départ", () => {
+    const lost = (floor: number) => {
+      const { world, me, foe, go, lost } = setup();
+      const from = { x: 0, y: 1.2, z: 2, dx: 0, dy: 0, dz: -1 };
+      me.body.y = floor;
+      loose(world, me, from, 1, () => undefined);
+      me.body.y = 0;
+      go(0.5);
+      expect(foe.alive).toBe(true);
+      return lost();
+    };
+    expect(lost(3) / lost(0)).toBeCloseTo(1.24, 2);
   });
 
   it("n'est pas tirée par un bot qui encaisse ou qui roule", () => {

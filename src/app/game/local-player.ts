@@ -1,9 +1,14 @@
 import type { Actions } from "../input/actions";
 import { clampPitch, eyeOf } from "../sim/player";
 import { vaulting } from "../sim/stance";
+import { createRng } from "../sim/rng";
 import { PlayerInput, World, WorldEvent, stepWorld } from "../sim/world";
+import { AimKick } from "./aim-kick";
 
 const HOLDS = ["crouch", "cover", "fire"] as const;
+
+/** Touché en tendant une arme : de combien le viseur bouge (rad) */
+const JOLT = { up: 0.03, side: 0.022 } as const;
 
 type Advance = (
   input: PlayerInput,
@@ -28,6 +33,8 @@ export class LocalPlayer {
   private readonly before = { x: 0, y: 0, z: 0 };
   private readonly out: View = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
   private readonly input: PlayerInput;
+  private readonly kick = new AimKick();
+  private readonly rng = createRng(7);
   private readonly eye = { x: 0, y: 0, z: 0 };
   /** Boutons tenus, et ceux appuyés depuis le dernier pas */
   private readonly held = { crouch: false, cover: false, fire: false };
@@ -47,8 +54,8 @@ export class LocalPlayer {
     this.remember();
   }
 
-  /** À chaque image. `slow` : aide à la visée, 1 pour aucune */
-  look(actions: Readonly<Actions>, slow = 1): void {
+  /** À chaque image, de durée `dt`. `slow` : aide à la visée, 1 pour aucune */
+  look(actions: Readonly<Actions>, slow = 1, dt = 0): void {
     const { input } = this;
     // (à terre, le regard ne bouge plus)
     if (!this.world.me.alive) {
@@ -60,8 +67,12 @@ export class LocalPlayer {
     }
     input.moveX = actions.moveX;
     input.moveY = actions.moveY;
-    input.yaw += actions.yaw * slow;
-    input.pitch = clampPitch(input.pitch + actions.pitch * slow);
+    const yaw = actions.yaw * slow;
+    const pitch = actions.pitch * slow;
+    input.yaw += yaw + this.kick.yaw.step(dt, yaw);
+    input.pitch = clampPitch(
+      input.pitch + pitch + this.kick.pitch.step(dt, pitch),
+    );
     // (retenus jusqu'au prochain pas de simulation)
     for (const key of HOLDS) {
       this.held[key] = actions[key];
@@ -84,7 +95,7 @@ export class LocalPlayer {
     const { input } = this;
     const { me } = this.world;
     const { alive } = me;
-    this.advance(input, step, this.emit);
+    this.advance(input, step, this.feel);
     if (!alive && me.alive) {
       this.wake();
     }
@@ -122,8 +133,25 @@ export class LocalPlayer {
   wake(): void {
     this.input.yaw = this.world.me.body.yaw;
     this.input.pitch = 0;
+    this.kick.clear();
     this.remember();
   }
+
+  /** Son tir ou un coup reçu bouge le viseur, puis l'événement suit son chemin */
+  private readonly feel = (event: WorldEvent): void => {
+    const { me } = this.world;
+    const { def, drawn } = me.weapon;
+    if (event.type === "shot" && event.by === me) {
+      this.kick.pitch.push(def.kick ?? 0);
+    } else if (event.type === "hurt" && event.who === me) {
+      // (ce qu'il tend reste tendu : il perd seulement un peu sa visée)
+      if (!event.dead && def.charge && drawn > 0) {
+        this.kick.pitch.push(JOLT.up);
+        this.kick.yaw.push(this.rng() < 0.5 ? -JOLT.side : JOLT.side);
+      }
+    }
+    this.emit(event);
+  };
 
   private remember(): void {
     eyeOf(this.world.me.body, this.before);

@@ -320,7 +320,7 @@ export class GameRuntime {
       ? IDLE
       : this.controls.read(Math.min(elapsed, 0.1));
     // (l'image grossie, le regard ralentit d'autant)
-    this.player.look(actions, this.slowdown() * (1 - this.zoom));
+    this.player.look(actions, this.slowdown() * (1 - this.zoom), elapsed);
     this.firing = actions.fire;
     if (actions.pause) {
       this.pause();

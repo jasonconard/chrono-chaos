@@ -334,13 +334,17 @@ export class Shooting {
       const x = by.body.x - body.x;
       const z = by.body.z - body.z;
       // 0 : devant ; positif vers la droite
-      const angle = body.yaw - Math.atan2(-x, -z);
+      const angle = by === me ? 0 : body.yaw - Math.atan2(-x, -z);
       this.hurt = { id: ++this.count, angle };
       this.sounds.play(dead ? "die" : "hurt");
       this.sounds.cry(me.id, me.cast, { dead, mine: true }, 0.8);
       this.haptics.play(dead ? "die" : "hurt");
       if (dead) {
-        this.notice = { id: this.count, text: `Coup fatal de ${by.name}` };
+        const text =
+          by === me
+            ? "Vous vous êtes fait sauter !"
+            : `Coup fatal de ${by.name}`;
+        this.notice = { id: this.count, text };
       }
       return;
     }

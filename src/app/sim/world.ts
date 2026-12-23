@@ -351,11 +351,12 @@ export function wound(
 ): boolean {
   who.health = health;
   who.hurtAge = 0;
-  // (au corps à corps, on garde son élan : sinon le premier touché ne frappe plus)
-  if (!who.weapon.def.windup) {
+  const dead = health <= 0;
+  // (un joueur garde son arme tendue, un bot surpris la détend ; pas son élan au corps
+  // à corps : sinon le premier touché ne frappe plus)
+  if (!who.weapon.def.windup && (dead || !who.human)) {
     lower(who.weapon);
   }
-  const dead = health <= 0;
   if (!who.human && who.body.stance.mode !== "vault") {
     // (touché, il lâche son abri ou sa roulade)
     standUp(who.body.stance);
@@ -368,7 +369,8 @@ export function wound(
     who.fatal = zone;
     who.killer = by;
     who.deaths++;
-    by.kills++;
+    // (se faire sauter soi-même ne rapporte rien)
+    by.kills += by === who ? 0 : 1;
   } else if (!who.human) {
     const x = who.body.x - by.body.x;
     const z = who.body.z - by.body.z;

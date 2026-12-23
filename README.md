@@ -70,12 +70,14 @@ On garde toutes les armes ramassées, et on passe de l'une à l'autre ; elles se
 | Fusil à pompe, tromblon | Pardonnent une visée imprécise ; redoutables de près, presque rien au-delà de 15 m. |
 | Un coup (mousquet, silex, arbalète, sarbacane) | Font mal, puis il faut recharger. |
 | Corps à corps (katana, hache, batte, poêle…) | Balaient devant soi à 2 ou 3 m. Un appui bref : coup normal ; tenir 0,7 s puis relâcher : coup fort, dégâts × 1,8. Ni munitions ni rechargement. |
-| Dynamite, potions | Tenir pour lancer plus loin (un arc montre la trajectoire, un cercle rouge la zone touchée), relâcher. Explosent à l'arrivée ; celui qui lance n'est pas blessé. |
+| Dynamite, potions | Tenir pour lancer plus loin (un arc montre la trajectoire, un cercle rouge la zone touchée), relâcher. Explosent à l'arrivée ; celui qui lance est blessé aussi s'il est à moins de 4 m (3 m pour les potions) ; se faire sauter ne rapporte pas de point. |
 | Arc, lance-pierre | Tenir pour tendre, relâcher. |
 
 Tous les chiffres sont dans `src/app/sim/armory.ts` et `src/app/sim/weapon.ts`.
 
-L'arc met une seconde à se tendre à fond ; recharger le détend sans tirer. Plus il est tendu, plus la flèche fait mal, va vite et droit, et plus la vue zoome. À fond, le viseur se dore : en pleine tête, la flèche tue d'un coup ; il en faut deux dans le corps. Être touché en le tendant oblige à recommencer. Le lance-pierre est deux fois plus rapide, mais fait moins mal, zoome moins, et le caillou retombe plus vite.
+L'arc met une seconde à se tendre à fond ; recharger le détend sans tirer. Plus il est tendu, plus la flèche fait mal, va vite et droit, et plus la vue zoome. À fond, le viseur se dore : en pleine tête, la flèche tue d'un coup ; il en faut deux dans le corps. Être touché en le tendant ne le détend pas, mais secoue un peu le viseur (pareil pour le lance-pierre, la dynamite et les potions). Tirés d'en haut, flèches et cailloux font plus mal : 8 % par mètre, 40 % au plus. Le lance-pierre est deux fois plus rapide, mais fait moins mal, zoome moins, et le caillou retombe plus vite.
+
+Les armes à fort impact (revolvers, silex, mousquet, fusil à vapeur, parapluie, tromblon, fusil à pompe) font monter le viseur à chaque tir ; il redescend seul, ou plus vite si on le retient (`kick` dans les chiffres de l'arme, `src/app/game/aim-kick.ts`).
 
 ## Les deux modes
 

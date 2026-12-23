@@ -1,8 +1,9 @@
 import { emptyActions } from "../input/actions";
 import { give } from "../sim/arsenal";
 import { ROOM } from "../sim/room";
-import { createWorld } from "../sim/world";
-import { BOW, createWeapon } from "../sim/weapon";
+import { createWorld, hurt, stepWorld } from "../sim/world";
+import { ARMS } from "../sim/armory";
+import { BOW, REVOLVER, WeaponDef, createWeapon } from "../sim/weapon";
 import { LocalPlayer } from "./local-player";
 
 const STEP = 1 / 60;
@@ -115,6 +116,81 @@ describe("LocalPlayer", () => {
     player.look(emptyActions());
     player.tick(STEP);
     expect(world.me.body.stance.held).toBeCloseTo(STEP, 6);
+  });
+
+  describe("secousses du viseur", () => {
+    const still = emptyActions();
+    const shaken = (def: WeaponDef) => {
+      const world = createWorld(ROOM, { bots: ["rosa"] });
+      const foe = world.fighters[1]!;
+      foe.brain = null;
+      Object.assign(foe.body, { x: 9, z: -9 });
+      world.me.weapon = createWeapon(def);
+      const player = new LocalPlayer(
+        world,
+        () => undefined,
+        (input, step, emit) => {
+          stepWorld(world, input, step, emit);
+          if (blow) {
+            blow = false;
+            world.me.safe = 0;
+            hurt(world, world.me, foe, "torso", "R", 10, emit);
+          }
+        },
+      );
+      let blow = false;
+      const go = (seconds: number, over = {}) => {
+        for (let i = 0; i < Math.round(seconds / STEP); i++) {
+          player.look({ ...still, ...over }, 1, STEP);
+          player.tick(STEP);
+        }
+        return player.view(1);
+      };
+      return { world, go, hit: () => (blow = true) };
+    };
+
+    it("le revolver fait monter le viseur, qui redescend seul", () => {
+      const { go } = shaken(REVOLVER);
+      const base = go(STEP).pitch;
+      go(STEP, { fire: true });
+      const top = go(0.08).pitch;
+      expect(top - base).toBeGreaterThan(0.025);
+      expect(go(2).pitch).toBeCloseTo(base, 3);
+    });
+
+    it("retenir l'arme de la main ne fait pas plonger le viseur ensuite", () => {
+      const { go } = shaken(REVOLVER);
+      go(STEP, { fire: true });
+      const top = go(0.08).pitch;
+      go(STEP, { pitch: -top });
+      expect(go(2).pitch).toBeCloseTo(0, 2);
+    });
+
+    it("une arme légère ne bouge pas le viseur", () => {
+      const { go } = shaken(ARMS.sten);
+      go(0.5, { fire: true });
+      expect(go(0.05).pitch).toBe(0);
+    });
+
+    it("touché en tendant l'arc, le viseur bouge un peu puis revient", () => {
+      const { world, go, hit } = shaken(BOW);
+      go(0.5, { fire: true });
+      hit();
+      go(STEP, { fire: true });
+      const { yaw, pitch } = { ...go(0.08, { fire: true }) };
+      const off = Math.hypot(yaw - world.room.spawns[0]!.yaw, pitch);
+      expect(off).toBeGreaterThan(0.01);
+      expect(off).toBeLessThan(0.05);
+      expect(world.me.weapon.drawn).toBeGreaterThan(0.5);
+      expect(go(2, { fire: true }).pitch).toBeCloseTo(0, 3);
+    });
+
+    it("touché sans rien tendre, le viseur ne bouge pas", () => {
+      const { go, hit } = shaken(BOW);
+      hit();
+      go(STEP);
+      expect(go(0.08).pitch).toBe(0);
+    });
   });
 
   it("ralentit le regard, sauf à la souris", () => {

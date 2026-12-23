@@ -1,3 +1,5 @@
+import { damageOf } from "./arrows";
+import { ZONES } from "./zones";
 import { FIGHT } from "./fighter";
 import { give } from "./arsenal";
 import { ROOM } from "./room";
@@ -50,6 +52,11 @@ describe("lance-pierre", () => {
     Object.assign(foe.body, { x: 0, z: -1 });
     shoot(HEAD);
     expect(foe).toMatchObject({ alive: false, fatal: "head" });
+  });
+
+  it("ne tue pas d'un coup, même du plus haut", () => {
+    const dart = { id: 1, def: SLING, power: 1, floor: 50 };
+    expect(damageOf(dart, 0) * ZONES.head.damage).toBeLessThan(FIGHT.health);
   });
 
   it("demande trois cailloux dans le corps", () => {

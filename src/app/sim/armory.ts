@@ -5,13 +5,13 @@ const guns: readonly WeaponDef[] = [
   gun("silenced", "one", 36, 0.24, 10, 1.3),
   gun("broom", "one", 34, 0.2, 10, 1.5),
   gun("raygun", "one", 30, 0.22, 12, 1.2),
-  { ...gun("flintlock", "one", 95, 0.3, 1, 1.3), slow: true },
+  { ...gun("flintlock", "one", 95, 0.3, 1, 1.3), slow: true, kick: 0.07 },
   // Armes longues : au coup par coup, puis automatiques
-  { ...gun("musket", "rifle", 115, 0.35, 1, 1.7, 80), slow: true },
-  gun("steam", "rifle", 72, 0.8, 3, 2.2, 80),
+  { ...gun("musket", "rifle", 115, 0.35, 1, 1.7, 80), slow: true, kick: 0.08 },
+  { ...gun("steam", "rifle", 72, 0.8, 3, 2.2, 80), kick: 0.06 },
   gun("laser", "rifle", 40, 0.3, 12, 1.8, 90),
   gun("acid", "rifle", 34, 0.26, 10, 1.6),
-  gun("umbrella", "rifle", 58, 0.5, 5, 1.6),
+  { ...gun("umbrella", "rifle", 58, 0.5, 5, 1.6), kick: 0.045 },
   { ...gun("crossbow", "rifle", 100, 0.2, 1, 1.1, 70), slow: true },
   { ...gun("blowgun", "rifle", 55, 0.15, 1, 0.6, 40), slow: true },
   { ...gun("tommy", "rifle", 18, 0.09, 40, 2), fades: [10, 32] },
@@ -21,10 +21,16 @@ const guns: readonly WeaponDef[] = [
   // La gerbe : redoutable de près, un picotement de loin
   {
     ...gun("blunder", "rifle", 120, 0.4, 1, 1.5, 40),
+    kick: 0.09,
     wide: 0.13,
     fades: [3, 15],
   },
-  { ...gun("sawed", "rifle", 100, 0.7, 5, 2.2, 40), wide: 0.1, fades: [3, 15] },
+  {
+    ...gun("sawed", "rifle", 100, 0.7, 5, 2.2, 40),
+    wide: 0.1,
+    fades: [3, 15],
+    kick: 0.08,
+  },
   gun("wand", "melee", 38, 0.36, 8, 1),
 ];
 

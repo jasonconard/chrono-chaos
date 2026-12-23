@@ -8,8 +8,8 @@ import { World, WorldEvent, hurt } from "./world";
 const EDGE = 0.3;
 
 /**
- * Explose là où elle est tombée : blesse tous ceux qu'aucun mur ne protège, sauf le
- * lanceur et celui qui l'a reçue de plein fouet, déjà touché.
+ * Explose là où elle est tombée : blesse tous ceux qu'aucun mur ne protège, le
+ * lanceur aussi, sauf celui qui l'a reçue de plein fouet, déjà touché.
  */
 export function explode(
   world: World,
@@ -26,7 +26,7 @@ export function explode(
   const y = hit.y + hit.ny * 0.15 + 0.1;
   const z = hit.z + hit.nz * 0.15;
   for (const who of world.fighters) {
-    if (who === by || who === hit.fighter || !who.alive) {
+    if (who === hit.fighter || !who.alive) {
       continue;
     }
     const dx = who.body.x - x;

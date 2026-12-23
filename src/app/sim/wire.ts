@@ -228,7 +228,7 @@ export function launch(
   const from = { x, y, z, dx: vx / speed, dy: vy / speed, dz: vz / speed };
   const power = Math.min(1, Math.max(charge.least, force));
   loose(world, by, from, power, emit, id);
-  return { id, power, def: by.weapon.def };
+  return { id, power, def: by.weapon.def, floor: by.body.y };
 }
 
 /** La flèche d'un joueur à distance a touché quelqu'un chez lui */
@@ -243,7 +243,8 @@ export function claimStrike(
   if (hit && !world.match?.over) {
     land(world, by, dart.id);
     emit({ type: "strike", by, arrow: dart, hit, down: false });
-    claimHit(world, by, hit, damageOf(dart), emit);
+    const damage = damageOf(dart, hit.fighter?.body.y ?? dart.floor);
+    claimHit(world, by, hit, damage, emit);
     explode(world, by, dart, hit, emit);
   }
 }

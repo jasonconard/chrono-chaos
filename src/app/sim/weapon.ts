@@ -48,6 +48,8 @@ export interface WeaponDef {
   readonly fades?: readonly [near: number, far: number];
   /** Rayon de l'explosion (m) */
   readonly blast?: number;
+  /** Recul : de combien le viseur monte à chaque tir (rad) */
+  readonly kick?: number;
   /** Un seul coup, puis il faut recharger : les bots s'en méfient de près */
   readonly slow?: boolean;
 }
@@ -68,13 +70,13 @@ export function damageAt({ damage, fades }: WeaponDef, far: number): number {
 /** Les durées sont celles des animations (design/viewmodels/revolver.py) */
 export const REVOLVER: WeaponDef = {
   ...{ id: "revolver", hold: "one", damage: 50, magazine: 6, range: 60 },
-  ...{ interval: 0.34, reload: 1.5 },
+  ...{ interval: 0.34, reload: 1.5, kick: 0.045 },
 };
 
 /** Un revolver dans chaque main, qui tirent tour à tour : deux fois plus de balles */
 export const PAIR: WeaponDef = {
   ...{ id: "pair", hold: "pair", damage: 50, magazine: 12, range: 60 },
-  ...{ interval: 0.18, reload: 2 },
+  ...{ interval: 0.18, reload: 2, kick: 0.03 },
 };
 
 /**

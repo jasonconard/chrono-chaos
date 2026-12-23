@@ -28,6 +28,8 @@ export const BOT = {
   view: 1.9,
   hearing: 4,
   near: 3.5,
+  /** Plus près, il garde sa bombe (m) */
+  fuse: 3,
   far: 8.5,
   think: 0.2,
   /** Pour rejoindre un abri, il court */
@@ -474,7 +476,7 @@ function aim(
   let x = enemy.body.x + leanX * high - eye.x;
   let z = enemy.body.z + leanZ * high - eye.z;
   const gap = Math.hypot(x, z);
-  const { charge, windup, melee, interval, range } = weapon.def;
+  const { charge, windup, melee, interval, range, blast } = weapon.def;
   const pull = charge ?? windup;
   let fall = 0;
   if (charge) {
@@ -495,7 +497,8 @@ function aim(
   const left = turnTo(body.yaw, goalYaw, dt, out);
   out.pitch += clamp(goalPitch - body.pitch, BOT.turn * 0.6 * dt);
 
-  const near = !melee || gap < range - 0.2;
+  // (une bombe lancée de trop près le blesserait aussi)
+  const near = blast ? gap > BOT.fuse : !melee || gap < range - 0.2;
   const ready = near && brain.react <= 0 && brain.pause <= 0;
   const steady = Math.abs(left) < (melee ? 0.3 : 0.08);
   const goal = charge ? Math.max(BOT.draw[0], brain.draw) : brain.draw;
@@ -561,10 +564,10 @@ function fight(
   }
   out.jump = brain.hop;
   brain.hop = false;
-  const { melee } = bot.weapon.def;
+  const { melee, blast = 0 } = bot.weapon.def;
   const [close, away] = melee
     ? [BOT.contact - 0.4, BOT.contact]
-    : [BOT.near, BOT.far];
+    : [BOT.near + blast * 0.75, BOT.far + blast * 0.75];
   const top = melee ? BOT.charge : BOT.speed;
   const ahead = gap > away ? 1 : gap < close ? -1 : 0;
   // (jamais dans un mur ni dans le vide)
