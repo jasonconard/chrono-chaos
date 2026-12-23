@@ -17,11 +17,11 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | ✅ | Recul des armes à fort impact | |
 | 🟠 | Arc et lance-pierre plus forts d'en haut | +8 % par mètre, 40 % au plus |
 | 🟠 | Succès de fin de partie, à la TimeSplitters | Une vingtaine, dont Sniper, Sanguinaire et Peureux ; d'autres idées à venir |
-| 🟠 | Kits de soin et d'armure à ramasser, plus de santé qui remonte seule | |
+| ✅ | Kits de soin et d'armure à ramasser, plus de santé qui remonte seule | |
 | ✅ | Petit éclaboussement quand un tir touche | |
 | ✅ | Sifflement aigu quand un tir passe près des oreilles, façon GoldenEye | |
-| 🟠 | Peu de santé : halo rouge et souffle fort | |
-| 🟠 | Viseur qui monte et descend doucement au repos, comme une respiration | |
+| ✅ | Peu de santé : halo rouge et souffle fort | |
+| ✅ | Viseur qui monte et descend doucement au repos, comme une respiration | |
 | ✅ | Enjamber rambardes et fenêtres | |
 | ✅ | Tête visible au-dessus d'un abri : touchable | |
 
