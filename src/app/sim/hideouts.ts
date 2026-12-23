@@ -26,8 +26,16 @@ export function findHideouts(nav: Nav, blocks: readonly Block[]): Hideout[] {
   const list: Hideout[] = [];
   nav.eachCell((cell) => {
     const p = { x: nav.x(cell), y: nav.height(cell), z: nav.z(cell) };
+    // (un abri ne dépend que des blocs voisins)
+    const near = blocks.filter(
+      ({ min, max }) =>
+        p.x > min[0] - 3 &&
+        p.x < max[0] + 3 &&
+        p.z > min[2] - 3 &&
+        p.z < max[2] + 3,
+    );
     for (let turn = 0; turn < 4; turn++) {
-      const cover = findCover({ ...p, yaw: (turn * Math.PI) / 2 }, blocks);
+      const cover = findCover({ ...p, yaw: (turn * Math.PI) / 2 }, near);
       const known =
         !cover ||
         list.some(

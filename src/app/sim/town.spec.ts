@@ -52,19 +52,24 @@ describe("la ville de western", () => {
     }
   });
 
-  it("laisse entrer dans le saloon, la grange et chez le shérif", () => {
+  it("laisse entrer dans les huit bâtiments", () => {
     for (const [x, z] of [
-      [-3, -6.5],
-      [-9.6, 6.5],
-      [1.2, 6.8],
+      [-7.6, -9.5],
+      [5.6, -8],
+      [16.3, -9],
+      [-3, 8.6],
+      [-15, 9],
+      [9.4, 9.6],
+      [18.6, 8],
+      [27, -8],
     ] as const) {
       expect(nav.walkable(x, z)).toBe(true);
-      expect(reach({ x: 0, z: 1.8 }, { x, z })).toBe(true);
+      expect(reach({ x: 0, z: 3 }, { x, z })).toBe(true);
     }
   });
 
-  it("fait partir les quatre joueurs hors de vue les uns des autres", () => {
-    const first = TOWN.spawns.slice(0, 4);
+  it("fait partir les cinq premiers joueurs hors de vue les uns des autres", () => {
+    const first = TOWN.spawns.slice(0, 5);
     first.forEach((a, i) =>
       first.slice(i + 1).forEach((b) => {
         expect([a, b, sees(a, b)]).toEqual([a, b, false]);
@@ -77,7 +82,7 @@ describe("la ville de western", () => {
     let picks = 0;
     for (let seed = 1; seed <= 3; seed++) {
       const world = createWorld(TOWN, {
-        bots: ["cowboy", "rosa", "rascasse"],
+        bots: ["cowboy", "rosa", "rascasse", "noel"],
         seed,
       });
       world.me.safe = Infinity;

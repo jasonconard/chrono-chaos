@@ -36,20 +36,25 @@ const MOODS: Record<Room["id"], Mood> = {
 /** Le décor, ses lumières et l'œil du joueur */
 export class Stage {
   readonly scene = new Scene();
-  readonly camera = new PerspectiveCamera(65, 1, 0.02, 60);
+  readonly camera = new PerspectiveCamera(65, 1, 0.02, 90);
 
   private keep = 1;
 
   constructor(room: Room) {
     const mood = MOODS[room.id];
-    const size = room.blocks.reduce(
-      (most, { max }) => Math.max(most, Math.hypot(max[0], max[2])),
-      0,
-    );
+    const edge = (side: "min" | "max", k: 0 | 2) =>
+      Math[side](...room.blocks.map((block) => block[side][k]));
+    const [west, east] = [edge("min", 0), edge("max", 0)];
+    const [north, south] = [edge("min", 2), edge("max", 2)];
+    const size = Math.hypot(east - west, south - north) / 2;
     this.scene.background = new Color(mood.background);
     const sky = new HemisphereLight(...mood.sky);
     const sun = new DirectionalLight(...mood.sun);
-    sun.position.set(...mood.from).setLength(size + 6);
+    sun.target.position.set((west + east) / 2, 0, (north + south) / 2);
+    sun.position
+      .set(...mood.from)
+      .setLength(size + 6)
+      .add(sun.target.position);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, {
@@ -57,7 +62,7 @@ export class Stage {
       ...{ near: 1, far: size * 2 + 12 },
     });
     sun.shadow.normalBias = 0.03;
-    this.scene.add(sky, sun, buildRoom(room.blocks));
+    this.scene.add(sky, sun, sun.target, buildRoom(room.blocks));
     // (lacet, puis tangage : l'horizon reste droit)
     this.camera.rotation.order = "YXZ";
     // (l'arme est accrochée à la caméra)

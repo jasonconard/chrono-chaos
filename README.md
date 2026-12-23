@@ -53,15 +53,15 @@ Les bots se couvrent aussi, surtout blessés ou à court de balles, et font parf
 
 Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche abat une cible, il en faut deux ailleurs.
 
-On commence avec un seul revolver. Un deuxième se ramasse derrière le comptoir du saloon et sur la plateforme du château d'eau (il revient au bout de 20 s) : les deux tirent tour à tour, presque deux fois plus vite, 12 balles en tout. On garde toutes les armes ramassées, et on passe de l'une à l'autre ; elles se perdent en mourant. Une arme rangée pendant qu'on la recharge est à recharger de nouveau. Les bots préfèrent l'arc (ou le lance-pierre) de loin et les revolvers de près.
+On commence avec un seul revolver. Un deuxième se ramasse derrière le comptoir du saloon, chez le barbier et sur la plateforme du château d'eau (il revient au bout de 20 s) : les deux tirent tour à tour, presque deux fois plus vite, 12 balles en tout. On garde toutes les armes ramassées, et on passe de l'une à l'autre ; elles se perdent en mourant. Une arme rangée pendant qu'on la recharge est à recharger de nouveau. Les bots préfèrent l'arc (ou le lance-pierre) de loin et les revolvers de près.
 
 L'arc se ramasse sur le toit de l'épicerie, à l'ouest de la rue. Tenir le tir pour le tendre (une seconde à fond), relâcher pour tirer ; recharger le détend sans tirer. Plus il est tendu, plus la flèche fait mal, va vite et droit, et plus la vue zoome. À fond, le viseur se dore : en pleine tête, la flèche tue d'un coup ; il en faut deux dans le corps. Être touché en le tendant oblige à recommencer.
 
-Le lance-pierre se ramasse chez le shérif. Il marche comme l'arc, en deux fois plus rapide : une demi-seconde pour le tendre à fond, un quart pour reprendre un caillou. Il fait moins mal (deux cailloux dans la tête, trois dans le corps), zoome moins, et le caillou retombe plus vite.
+Le lance-pierre se ramasse à la banque et chez le shérif. Il marche comme l'arc, en deux fois plus rapide : une demi-seconde pour le tendre à fond, un quart pour reprendre un caillou. Il fait moins mal (deux cailloux dans la tête, trois dans le corps), zoome moins, et le caillou retombe plus vite.
 
 ## Les deux modes
 
-- **Jouer** (`#/jeu`) : chacun pour soi contre trois adversaires tirés au sort parmi sept : le cow-boy, Rosa, le pirate Rascasse, le Père Noël, la capitaine Alba, Anselme (le majordome de Rosa) et Johnny Flamingo. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé remonte après 5 secondes sans être touché.
+- **Jouer** (`#/jeu`) : chacun pour soi contre quatre adversaires tirés au sort parmi sept : le cow-boy, Rosa, le pirate Rascasse, le Père Noël, la capitaine Alba, Anselme (le majordome de Rosa) et Johnny Flamingo. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé remonte après 5 secondes sans être touché.
 - **Entraînement** (`#/jeu?mode=cibles`) : les cibles, sans adversaire.
 
 La difficulté (facile, normal, difficile) se choisit sur l'écran titre ou dans le menu Pause. Elle règle surtout la précision des bots : environ 22, 38 et 47 % de leurs tirs touchent (`src/app/sim/level.ts`).
@@ -78,12 +78,12 @@ Un bot réagit selon l'endroit touché, avec un cri à sa voix, et tombe aussi d
 
 ## L'arène
 
-Les parties se jouent dans une rue de western (`src/app/sim/town.ts`), l'entraînement dans la salle aux cibles (`src/app/sim/room.ts`). C'est pour l'instant un plan jouable : des blocs simples et des textures provisoires, à habiller une fois la disposition validée.
+Les parties se jouent dans une ville de western de 56 × 36 m (`src/app/sim/town.ts`), l'entraînement dans la salle aux cibles (`src/app/sim/room.ts`). C'est pour l'instant un plan jouable : des blocs simples et des textures provisoires, à habiller une fois la disposition validée.
 
 ```
- nord   épicerie (arc sur le toit) | saloon (paire) | banque        | cimetière
- rue    charrette, puits           | diligence      | caisses
- sud    grange                     | shérif (lance-pierre)          | château d'eau (paire)
+ nord   épicerie (arc sur le toit) | saloon (paire) | banque (lance-pierre) | église | cimetière | barbier (paire)
+ rue    wagon, puits               | diligence      | kiosque               | charrette          | caisses
+ sud    grange                     | shérif (lance-pierre) | forge          | hôtel              | château d'eau (paire)
 ```
 
 Une ruelle passe derrière chaque rangée. `sim/town.spec.ts` vérifie que tout est relié, que les départs ne se voient pas et que les bots y jouent vraiment.

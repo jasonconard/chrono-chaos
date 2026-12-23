@@ -45,6 +45,10 @@ export const BOT = {
   bowUntil: 6,
   /** Envie d'aller chercher une arme plutôt que d'errer (0 à 1) */
   greed: 0.75,
+  /** Parti chercher une arme, il ne s'arrête que pour quelqu'un d'aussi près (m) */
+  errandUntil: 11,
+  /** Chance de partir vers quelqu'un plutôt qu'au hasard (0 à 1) */
+  flair: 0.5,
   /** Temps à chercher quelqu'un perdu de vue (s) */
   memory: 4,
 } as const;
@@ -55,6 +59,8 @@ const AIM_AT = [1.15, 1.15, 1.2, 1.2, 0.5, 0.5, 0.1, 1.68];
 export interface Brain {
   readonly rng: Rng;
   readonly path: number[];
+  /** L'arme qu'il va chercher */
+  errand: Pickup | null;
   /** Prochaine case du chemin */
   at: number;
   think: number;
@@ -94,7 +100,14 @@ const between = (rng: Rng, [a, b]: readonly [number, number]) =>
   a + (b - a) * rng();
 
 export const createBrain = (rng: Rng): Brain => ({
-  ...{ rng, path: [], at: 0, think: rng() * BOT.think, enemy: null },
+  ...{
+    rng,
+    path: [],
+    errand: null,
+    at: 0,
+    think: rng() * BOT.think,
+    enemy: null,
+  },
   ...{ visible: false, lastX: 0, lastZ: 0, lost: Infinity, seen: 0 },
   ...{ react: 0, pause: 0, aimAt: 1.15, draw: 0.8, wobble: rng() * 9 },
   ...{ strafe: 1, strafeFor: 0, hop: false },
@@ -159,7 +172,9 @@ export function driveBot(
   if (enemy && brain.visible) {
     out.swap = prefersOther(bot, enemy);
   }
-  if (enemy && brain.hideout) {
+  if (enemy && brain.visible && busy(bot, enemy, brain)) {
+    travel(bot, brain, around, dt, out);
+  } else if (enemy && brain.hideout) {
     shelter(bot, enemy, brain.hideout, brain, around, dt, out);
   } else if (enemy && brain.visible) {
     fight(bot, enemy, brain, around, dt, out);
@@ -218,9 +233,20 @@ function look(bot: Fighter, brain: Brain, around: Surroundings): void {
   brain.lost = 0;
   brain.lastX = best.body.x;
   brain.lastZ = best.body.z;
-  if (!brain.hideout) {
+  if (!brain.hideout && !busy(bot, best, brain)) {
     brain.path.length = 0;
   }
+}
+
+/** Il va chercher une arme, et personne ne l'inquiète assez pour s'arrêter */
+function busy(bot: Fighter, { body }: Fighter, brain: Brain): boolean {
+  const { errand, path, at } = brain;
+  if (!errand || errand.wait > 0 || at >= path.length || bot.hurtAge < 1) {
+    brain.errand = null;
+    return false;
+  }
+  const gap = Math.hypot(body.x - bot.body.x, body.z - bot.body.z);
+  return gap > BOT.errandUntil;
 }
 
 /** Ruses : gagner un abri, ou surprendre d'une roulade */
@@ -243,7 +269,7 @@ function scheme(bot: Fighter, brain: Brain, around: Surroundings): void {
     }
     return;
   }
-  if (!brain.visible) {
+  if (!brain.visible || busy(bot, enemy, brain)) {
     return;
   }
   const gap = Math.hypot(enemy.body.x - body.x, enemy.body.z - body.z);
@@ -521,6 +547,26 @@ function fight(
   }
 }
 
+/** Où aller quand il ne voit personne : au hasard, ou du côté d'un adversaire */
+function wander(
+  bot: Fighter,
+  fighters: readonly Fighter[],
+  nav: Nav,
+  rng: Rng,
+): number {
+  const cell = nav.anywhere(rng);
+  if (rng() > BOT.flair) {
+    return cell;
+  }
+  const others = fighters.filter((f) => f !== bot && f.alive);
+  const prey = others[Math.floor(rng() * others.length)];
+  // (à quelques mètres près : il a entendu quelque chose par là)
+  const near = prey
+    ? nav.near(prey.body.x + (rng() - 0.5) * 8, prey.body.z + (rng() - 0.5) * 8)
+    : -1;
+  return near >= 0 ? near : cell;
+}
+
 /** Une arme au sol qui lui fait envie ; celles posées sur des caisses, il les ignore */
 function temptation(
   bot: Fighter,
@@ -538,14 +584,18 @@ function temptation(
     const cell = nav.near(x, z);
     return wait === 0 && cell >= 0 && Math.abs(nav.height(cell) - y) < 0.5;
   });
-  return free[Math.floor(rng() * free.length)] ?? null;
+  // (de deux qui lui plaisent, la plus proche)
+  const far = ({ x, z }: Pickup) => Math.hypot(x - bot.body.x, z - bot.body.z);
+  const any = () => free[Math.floor(rng() * free.length)] ?? null;
+  const [a, b] = [any(), any()];
+  return a && b && far(b) < far(a) ? b : a;
 }
 
 /** Va là où l'adversaire a disparu, sinon se promène */
 function travel(
   bot: Fighter,
   brain: Brain,
-  { nav, pickups }: Surroundings,
+  { nav, pickups, fighters }: Surroundings,
   dt: number,
   out: PlayerInput,
 ): void {
@@ -554,8 +604,9 @@ function travel(
   if (brain.at >= path.length || path.length === 0) {
     const chase = brain.enemy !== null && brain.lost < BOT.memory;
     brain.enemy = null;
-    const cell = chase ? -1 : nav.anywhere(brain.rng);
-    const bait = temptation(bot, pickups, nav, brain.rng);
+    const cell = chase ? -1 : wander(bot, fighters, nav, brain.rng);
+    const bait = chase ? null : temptation(bot, pickups, nav, brain.rng);
+    brain.errand = bait;
     const goal = bait ?? { x: nav.x(cell), z: nav.z(cell) };
     const x = chase ? brain.lastX : goal.x;
     const z = chase ? brain.lastZ : goal.z;

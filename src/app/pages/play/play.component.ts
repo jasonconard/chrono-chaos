@@ -83,7 +83,7 @@ export class PlayComponent {
           surface: this.surface().nativeElement,
           forceWebGL: this.rendu() === "webgl2",
           settings: this.settings(),
-          bots: this.mode() === "cibles" ? 0 : 3,
+          bots: this.mode() === "cibles" ? 0 : 4,
           party,
           onStats: (stats, link) => {
             this.stats.set(stats);

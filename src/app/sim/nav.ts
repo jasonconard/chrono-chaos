@@ -276,6 +276,13 @@ export class Nav {
 /** La plus basse surface où un corps tient debout à cet endroit */
 function standing(blocks: readonly Block[], x: number, z: number): number {
   const near = blocks
+    .filter(
+      ({ min, max }) =>
+        x > min[0] - CLEAR &&
+        x < max[0] + CLEAR &&
+        z > min[2] - CLEAR &&
+        z < max[2] + CLEAR,
+    )
     .map((block) => {
       const nx = Math.min(block.max[0], Math.max(block.min[0], x));
       const nz = Math.min(block.max[2], Math.max(block.min[2], z));
