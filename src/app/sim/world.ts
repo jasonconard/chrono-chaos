@@ -12,6 +12,7 @@ import {
   revive,
   stepFighter,
 } from "./fighter";
+import { Kit, absorb, createKits, reachesKit, useKit } from "./kits";
 import type { Level } from "./level";
 import { Nav } from "./nav";
 import { MOVE, MoveInput, Player, eyeOf, stepPlayer } from "./player";
@@ -48,6 +49,7 @@ export interface World {
   /** Vides pendant une partie */
   readonly targets: readonly Target[];
   readonly pickups: readonly Pickup[];
+  readonly kits: readonly Kit[];
   /** Réutilisées sans fin */
   readonly arrows: readonly Arrow[];
   /** Cibles abattues */
@@ -92,6 +94,8 @@ export type WorldEvent =
   | { type: "respawn"; who: Fighter }
   /** `at` : laquelle des armes à ramasser ; `hand` : elle passe dans sa main */
   | { type: "pick"; who: Fighter; at: number; hand: boolean }
+  /** Un soin ou une armure ramassés */
+  | { type: "kit"; who: Fighter; at: number }
   /** L'arme d'un vaincu tombe à cette place */
   | { type: "drop"; at: number }
   | { type: "over" };
@@ -148,6 +152,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
       })),
       ...createLoot(),
     ],
+    kits: createKits(room),
     arrows: createArrows(),
     targets: versus ? [] : room.targets.map(createTarget),
     match: versus ? { goal: RULES.goal, left: RULES.time, over: false } : null,
@@ -168,6 +173,7 @@ export function restart(world: World): void {
     }
   });
   world.pickups.forEach((p) => (p.wait = p.loot ? Infinity : 0));
+  world.kits.forEach((kit) => (kit.wait = 0));
   world.arrows.forEach((arrow) => (arrow.live = false));
   if (match) {
     match.left = RULES.time;
@@ -232,6 +238,16 @@ function collect(world: World, dt: number, emit: Emit): void {
       emit({ type: "pick", who, at, hand: take(who, pickup) });
     }
   });
+  world.kits.forEach((kit, at) => {
+    kit.wait = Math.max(0, kit.wait - dt);
+    const who = world.mirror
+      ? undefined
+      : world.fighters.find((fighter) => reachesKit(fighter, kit));
+    if (who) {
+      useKit(who, kit);
+      emit({ type: "kit", who, at });
+    }
+  });
 }
 
 function act(
@@ -250,9 +266,9 @@ function act(
     order.yaw = body.yaw;
     order.pitch = body.pitch;
     if (free && brain) {
-      const { fighters, nav, hideouts, room, level, pickups } = world;
+      const { fighters, nav, hideouts, room, level, pickups, kits } = world;
       const { blocks } = room;
-      const around = { fighters, nav, hideouts, level, blocks, pickups };
+      const around = { fighters, nav, hideouts, level, blocks, pickups, kits };
       driveBot(fighter, brain, around, dt, order);
     } else if (gag) {
       recoil(order, gag, body.yaw);
@@ -348,7 +364,8 @@ export function hurt(
   if (!who.alive || who.safe > 0 || world.match?.over) {
     return;
   }
-  const health = who.health - damage * by.strength * ZONES[zone].damage;
+  const force = damage * by.strength * ZONES[zone].damage;
+  const health = who.health - absorb(who, zone, force);
   const dead = wound(who, by, zone, side, health);
   emit({ type: "hurt", who, by, zone, side, dead });
   const at = dead ? drop(who, world.pickups, world.room.blocks) : -1;

@@ -503,6 +503,18 @@ export const TOWN: Room = {
     // Dans une chambre de l'hôtel, près du balcon
     { x: 20.4, y: 3.8, z: 8.3, gives: BOW },
   ],
+  kits: [
+    // Au milieu de la rue, à découvert ; puis grange, église, hôtel et ruelle nord-est
+    { x: 0, y: 0, z: 3.5, gives: "health" },
+    { x: -14, y: 0, z: 11.5, gives: "health" },
+    { x: 16.5, y: 0.2, z: -11.5, gives: "health" },
+    { x: 17.5, y: 0.2, z: 8, gives: "health" },
+    { x: 29.5, y: 0, z: -15.5, gives: "health" },
+    // Forge, ruelle entre le saloon et la banque, bout de la rue à l'est
+    { x: 9.5, y: 0, z: 9.5, gives: "armor" },
+    { x: -0.5, y: 0, z: -9.5, gives: "armor" },
+    { x: 29.5, y: 0, z: 0.5, gives: "armor" },
+  ],
   targets: [],
   blocks: [
     ...[ground, street, wagon, store, saloon, bank, church].flat(),

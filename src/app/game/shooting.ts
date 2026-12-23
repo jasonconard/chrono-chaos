@@ -14,6 +14,7 @@ import { Effects } from "../render/effects";
 import { bloodOf } from "../render/blood";
 import { FinaleView } from "../render/finale-view";
 import { Gore } from "../render/gore";
+import { KitsView } from "../render/kits-view";
 import { HandsView } from "../render/hands-view";
 import { PebblesView } from "../render/pebbles-view";
 import { PickupsView } from "../render/pickups-view";
@@ -23,17 +24,25 @@ import type { Carrier } from "../render/weapon-motion";
 import { createPath, traceArc } from "../sim/arc";
 import { dry } from "../sim/arsenal";
 import type { Fighter } from "../sim/fighter";
+import { eyeOf } from "../sim/player";
 import type { Mode } from "../sim/stance";
+import { KIT } from "../sim/kits";
 import { BOW, SLING } from "../sim/weapon";
 import { Finale, SLOW } from "./finale";
+import { perilOf } from "./peril";
 import { REPORT } from "./reports";
 import type { ShotHit, World, WorldEvent } from "../sim/world";
 import type { HitMark, Hurt, Notice } from "./hud-state";
 import { Troupe } from "./troupe";
 import { WEAPON_NAMES } from "./weapon-names";
+import { whizOf } from "./whiz";
 
 /** Moment du rechargement où les douilles tombent (s) */
 const EJECT = 0.42;
+/** Entre deux balles qui sifflent (s) : une rafale ne doit pas tout couvrir */
+const WHIZ_REST = 0.14;
+/** Une balle dans le ciel : jusqu'où la suivre (m) */
+const SKY = 60;
 /** Un coup armé au moins autant s'entend comme un coup fort */
 const HEAVY = 0.6;
 
@@ -60,9 +69,11 @@ export class Shooting {
   private readonly arc = new ArcView();
   private readonly path = createPath();
   private readonly pickups: PickupsView;
+  private readonly kits: KitsView;
   private readonly spot = new Vector3();
   private drawn = 0;
   private eject = 0;
+  private whizRest = 0;
   private grounded = true;
   private stance: Mode = "stand";
   private readonly rolling = new Set<Fighter>();
@@ -79,6 +90,8 @@ export class Shooting {
     stage.camera.add(hands.root);
     this.arrows = new ArrowsView(world.arrows);
     this.pickups = new PickupsView(world.pickups, arsenal);
+    this.kits = new KitsView(world.kits);
+    stage.scene.add(this.kits.root);
     this.bombs = new BombsView(world.arrows, arsenal);
     stage.scene.add(this.effects.root, targets.root, this.pickups.root);
     stage.scene.add(this.bombs.root, this.arc.root);
@@ -120,9 +133,12 @@ export class Shooting {
         return this.respawn(event.who);
       case "pick":
         return this.pick(event);
+      case "kit":
+        return this.kit(event);
       case "swap":
         return this.swap(event.who);
       case "over":
+        this.sounds.breathe(this.world.me.cast, 0);
         return this.sounds.play("over");
     }
   }
@@ -147,6 +163,8 @@ export class Shooting {
     this.foresee();
     this.creak(me.weapon.drawn);
     this.pickups.update(dt);
+    this.kits.update(dt);
+    this.sounds.breathe(me.cast, this.world.match?.over ? 0 : perilOf(me));
     this.targets.update(ahead);
     this.troupe.update(dt, alpha);
     this.decor?.update(dt, this.world.fighters);
@@ -155,6 +173,7 @@ export class Shooting {
       this.stage.camera.localToWorld(this.spot.set(0.07, -0.12, -0.3));
       this.effects.casings(this.spot);
     }
+    this.whizRest = Math.max(0, this.whizRest - dt);
     this.effects.update(dt);
     this.gore?.update(dt);
     const { mode } = me.body.stance;
@@ -246,6 +265,7 @@ export class Shooting {
     this.sounds.dispose();
     this.hands.dispose();
     this.pickups.dispose();
+    this.kits.dispose();
     this.targets.dispose();
     this.troupe.dispose();
     this.arsenal.dispose();
@@ -270,6 +290,9 @@ export class Shooting {
       if (flash) {
         this.effects.flash(this.spot);
       }
+      if (!melee && hit?.fighter !== me) {
+        this.graze(by, hit);
+      }
     }
     const good = !!hit?.target || (!!hit?.fighter && hit.fighter.safe <= 0);
     if (mine && !hit?.fighter) {
@@ -292,6 +315,27 @@ export class Shooting {
     this.land(hit, down, mine, !melee);
     if (!hit.target && mine && hit.fighter && !good) {
       this.haptics.play("shot");
+    }
+  }
+
+  /** Un tir manqué de peu siffle à l'oreille, du côté où il passe */
+  private graze({ body }: Fighter, hit: ShotHit | null): void {
+    const { me } = this.world;
+    if (!me.alive || this.whizRest > 0) {
+      return;
+    }
+    const { x, y, z } = this.spot;
+    const flat = Math.cos(body.pitch) * SKY;
+    const to = hit ?? {
+      x: x - Math.sin(body.yaw) * flat,
+      y: y + Math.sin(body.pitch) * SKY,
+      z: z - Math.cos(body.yaw) * flat,
+    };
+    const ear = eyeOf(me.body, { x: 0, y: 0, z: 0 });
+    const near = whizOf(this.spot, to, ear);
+    if (near.volume > 0) {
+      this.whizRest = WHIZ_REST;
+      this.sounds.play("whiz", near.volume, this.heard(near).pan * 1.6);
     }
   }
 
@@ -410,6 +454,8 @@ export class Shooting {
     this.from(who, dead ? `fall-${zone}` : `gag-${zone}`);
     const { volume, pan } = this.heard(who.body);
     const mine = by === me;
+    // (le sien s'entend toujours, même de loin)
+    this.sounds.play("splash", mine ? Math.max(0.7, volume) : volume, pan);
     this.sounds.cry(who.id, who.cast, { dead, mine }, volume, pan);
     if (by === me) {
       this.mark = { id: ++this.count, bull: zone === "head", down: dead };
@@ -463,6 +509,18 @@ export class Shooting {
       this.say(`${WEAPON_NAMES[id]} !${how}`);
     } else {
       this.from(who, "pick", 0.7);
+    }
+  }
+
+  private kit({ who, at }: Of<"kit">): void {
+    const heals = this.world.kits[at]!.gives === "health";
+    const sound = heals ? "heal" : "armor";
+    if (who === this.world.me) {
+      this.sounds.play(sound);
+      this.haptics.play("pick");
+      this.say(heals ? `Soin : +${KIT.heal}` : "Armure enfilée !");
+    } else {
+      this.from(who, sound, 0.6);
     }
   }
 

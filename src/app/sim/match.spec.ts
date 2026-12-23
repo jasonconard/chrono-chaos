@@ -133,19 +133,6 @@ describe("réapparition", () => {
   });
 });
 
-describe("santé", () => {
-  it("remonte après un moment sans être touché", () => {
-    const { world, go, hit } = setup();
-    freeze(world);
-    hit(world.me, "torso", world.fighters[1]);
-    const { health } = world.me;
-    go(1);
-    expect(world.me.health).toBe(health);
-    go(FIGHT.healDelay + 1);
-    expect(world.me.health).toBeGreaterThan(health);
-  });
-});
-
 describe("partie", () => {
   it("s'arrête au score à atteindre, et plus rien ne bouge", () => {
     const { world, events, go, hit } = setup();

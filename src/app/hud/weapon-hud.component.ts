@@ -6,6 +6,7 @@ import {
 } from "@angular/core";
 import { HudState, clock } from "../game/hud-state";
 import { WEAPON_NAMES } from "../game/weapon-names";
+import { KIT } from "../sim/kits";
 import { IconComponent } from "../shared/icon.component";
 
 const KEYS = {
@@ -47,6 +48,9 @@ const KEYS = {
         <p class="notice" role="status">{{ n.text }}</p>
       }
     }
+    @if (hud().peril) {
+      <span class="peril" [style.opacity]="hud().peril"><i></i></span>
+    }
     @if (hud().hurt; as hurt) {
       @for (h of [hurt]; track h.id) {
         <span class="wound"></span>
@@ -72,13 +76,28 @@ const KEYS = {
               aria-valuemin="0"
               aria-valuemax="100"
               [attr.aria-valuenow]="hud().health"
-              [class.low]="hud().health <= 30"
+              [class.low]="hud().peril > 0"
             >
               <app-icon name="heart" />
               <span class="bar">
                 <span [style.scale]="hud().health / 100 + ' 1'"></span>
               </span>
               <b>{{ hud().health }}</b>
+              @if (hud().armor) {
+                <span
+                  class="armor"
+                  role="meter"
+                  aria-label="Armure"
+                  aria-valuemin="0"
+                  [attr.aria-valuemax]="ARMOR"
+                  [attr.aria-valuenow]="hud().armor"
+                >
+                  <app-icon name="shield" />
+                  <span class="bar">
+                    <span [style.scale]="hud().armor / ARMOR + ' 1'"></span>
+                  </span>
+                </span>
+              }
             </div>
           }
           <p
@@ -126,6 +145,7 @@ const KEYS = {
 export class WeaponHudComponent {
   readonly hud = input.required<HudState>();
   protected readonly names = WEAPON_NAMES;
+  protected readonly ARMOR = KIT.armor;
   /** Au-delà, un nombre au lieu d'une balle dessinée pour chacune */
   protected readonly MANY = 12;
   protected readonly rounds = computed(() => {

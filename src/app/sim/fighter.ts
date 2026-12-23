@@ -29,8 +29,8 @@ export const FIGHT = {
   /** Protection après une réapparition (s) */
   safe: 1.2,
   /** Temps sans être touché avant que la santé remonte (s), puis points par s */
-  healDelay: 5,
-  heal: 14,
+  /** À bout : halo rouge et souffle court */
+  low: 35,
   /** Les bots font moins mal que le joueur */
   botStrength: 0.5,
   /** Place prise au sol, entre deux combattants (m) */
@@ -59,6 +59,8 @@ export interface Fighter {
   weapon: Weapon;
   bag: Weapon[];
   health: number;
+  /** Ce que son armure peut encore encaisser */
+  armor: number;
   alive: boolean;
   /** Temps vivant, ou depuis la mort (s) */
   since: number;
@@ -89,7 +91,8 @@ export function createFighter(
 ): Fighter {
   return {
     ...{ id, name, cast, brain, body: createPlayer(spot) },
-    ...{ weapon: createWeapon(start), health: FIGHT.health, alive: true },
+    ...{ weapon: createWeapon(start), health: FIGHT.health, armor: 0 },
+    alive: true,
     ...{ start, bag: [] },
     ...{ since: 0, hurtAge: Infinity, safe: 0, kills: 0, deaths: 0 },
     ...{ gag: null, fatal: "torso", killer: null },
@@ -104,6 +107,7 @@ export function revive(fighter: Fighter, spot: Spot): void {
   fighter.weapon = createWeapon(fighter.start);
   fighter.bag = [];
   fighter.health = FIGHT.health;
+  fighter.armor = 0;
   fighter.alive = true;
   fighter.since = 0;
   fighter.hurtAge = Infinity;
@@ -112,7 +116,7 @@ export function revive(fighter: Fighter, spot: Spot): void {
   fighter.killer = null;
 }
 
-/** Fait passer le temps : santé, protection, fin de la réaction */
+/** Fait passer le temps : protection, fin de la réaction */
 export function stepFighter(fighter: Fighter, dt: number): void {
   fighter.since += dt;
   fighter.hurtAge += dt;
@@ -120,8 +124,5 @@ export function stepFighter(fighter: Fighter, dt: number): void {
   const { gag } = fighter;
   if (gag && (gag.since += dt) >= gag.length) {
     fighter.gag = null;
-  }
-  if (fighter.alive && fighter.hurtAge > FIGHT.healDelay) {
-    fighter.health = Math.min(FIGHT.health, fighter.health + FIGHT.heal * dt);
   }
 }

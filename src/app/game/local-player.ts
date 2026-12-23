@@ -3,9 +3,14 @@ import { clampPitch, eyeOf } from "../sim/player";
 import { vaulting } from "../sim/stance";
 import { createRng } from "../sim/rng";
 import { PlayerInput, World, WorldEvent, stepWorld } from "../sim/world";
+import { FIGHT } from "../sim/fighter";
 import { AimKick } from "./aim-kick";
+import { Breath } from "./breath";
 
 const HOLDS = ["crouch", "cover", "fire"] as const;
+
+/** Le regard tourne plus vite que cela : c'est la main, pas un tremblement (rad/s) */
+const TREMBLE = 0.05;
 
 /** Touché en tendant une arme : de combien le viseur bouge (rad) */
 const JOLT = { up: 0.03, side: 0.022 } as const;
@@ -34,6 +39,7 @@ export class LocalPlayer {
   private readonly out: View = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
   private readonly input: PlayerInput;
   private readonly kick = new AimKick();
+  private readonly breath = new Breath();
   private readonly rng = createRng(7);
   private readonly eye = { x: 0, y: 0, z: 0 };
   /** Boutons tenus, et ceux appuyés depuis le dernier pas */
@@ -71,7 +77,10 @@ export class LocalPlayer {
     const pitch = actions.pitch * slow;
     input.yaw += yaw + this.kick.yaw.step(dt, yaw);
     input.pitch = clampPitch(
-      input.pitch + pitch + this.kick.pitch.step(dt, pitch),
+      input.pitch +
+        pitch +
+        this.kick.pitch.step(dt, pitch) +
+        this.sway(actions, dt),
     );
     // (retenus jusqu'au prochain pas de simulation)
     for (const key of HOLDS) {
@@ -135,6 +144,18 @@ export class LocalPlayer {
     this.input.pitch = 0;
     this.kick.clear();
     this.remember();
+  }
+
+  /** Rien en cours : le viseur suit sa respiration */
+  private sway(actions: Readonly<Actions>, dt: number): number {
+    const { moveX, moveY, yaw, pitch, fire } = actions;
+    const { health, body } = this.world.me;
+    const busy =
+      fire ||
+      Math.hypot(moveX, moveY) > 0.05 ||
+      Math.hypot(yaw, pitch) > TREMBLE * dt ||
+      !body.grounded;
+    return this.breath.step(dt, busy, health <= FIGHT.low);
   }
 
   /** Son tir ou un coup reçu bouge le viseur, puis l'événement suit son chemin */

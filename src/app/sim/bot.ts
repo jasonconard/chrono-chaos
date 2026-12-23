@@ -4,6 +4,7 @@ import type { Fighter } from "./fighter";
 import { LEVELS, Level } from "./level";
 import type { Nav } from "./nav";
 import { Hideout, pickHideout, shelters } from "./hideouts";
+import { Kit, needs } from "./kits";
 import type { Pickup } from "./pickups";
 import { eyeHeight, eyeOf } from "./player";
 import { castRay } from "./ray";
@@ -53,6 +54,11 @@ export const BOT = {
   burst: [0.3, 0.8],
   /** Envie d'aller chercher une arme plutôt que d'errer (0 à 1) */
   greed: 0.75,
+  /** Sous cette santé, se soigner passe avant tout le reste */
+  ail: 60,
+  /** Sous cette armure, une autre lui fait envie : à quel point (0 à 1) */
+  bare: 20,
+  shield: 0.35,
   /** Parti chercher une arme, il ne s'arrête que pour quelqu'un d'aussi près (m) */
   errandUntil: 11,
   /** Chance de partir vers quelqu'un plutôt qu'au hasard (0 à 1) */
@@ -70,8 +76,8 @@ const AIM_AT = [1.15, 1.15, 1.2, 1.2, 0.5, 0.5, 0.1, 1.68];
 export interface Brain {
   readonly rng: Rng;
   readonly path: number[];
-  /** L'arme qu'il va chercher */
-  errand: Pickup | null;
+  /** L'arme ou le kit qu'il va chercher */
+  errand: Pickup | Kit | null;
   /** Prochaine case du chemin */
   at: number;
   think: number;
@@ -154,6 +160,7 @@ export interface Surroundings {
   readonly hideouts: readonly Hideout[];
   readonly level: Level;
   readonly pickups: readonly Pickup[];
+  readonly kits: readonly Kit[];
 }
 
 /** Décide des commandes d'un bot pour ce pas, comme un joueur le ferait */
@@ -294,7 +301,7 @@ function scheme(bot: Fighter, brain: Brain, around: Surroundings): void {
   const urge =
     low(weapon, 2) || (weapon.reloading > 0 && !weapon.def.charge)
       ? 0.5
-      : bot.health < 60
+      : bot.health < BOT.ail
         ? 0.5
         : 0.1;
   // (une lame en main, il va au contact)
@@ -660,6 +667,28 @@ function temptation(
   return a && b && far(b) < far(a) ? b : a;
 }
 
+/** Le soin le plus proche s'il est blessé, sinon parfois une armure */
+function remedy(bot: Fighter, kits: readonly Kit[], rng: Rng): Kit | null {
+  const ill = bot.health < BOT.ail;
+  if (!ill && (bot.armor > BOT.bare || rng() > BOT.shield)) {
+    return null;
+  }
+  const kind = ill ? "health" : "armor";
+  const { x, z } = bot.body;
+  let best: Kit | null = null;
+  let least = Infinity;
+  for (const kit of kits) {
+    const far = Math.hypot(kit.x - x, kit.z - z);
+    if (kit.gives === kind && kit.wait === 0 && needs(bot, kind)) {
+      if (far < least) {
+        best = kit;
+        least = far;
+      }
+    }
+  }
+  return best;
+}
+
 /** La prochaine case est de l'autre côté d'un obstacle à chevaucher */
 const leaps = ({ path, at }: Brain, nav: Nav): boolean =>
   at > 0 && at < path.length && nav.leaps(path[at - 1]!, path[at]!);
@@ -668,24 +697,31 @@ const leaps = ({ path, at }: Brain, nav: Nav): boolean =>
 function travel(
   bot: Fighter,
   brain: Brain,
-  { nav, pickups, fighters, blocks }: Surroundings,
+  { nav, pickups, kits, fighters, blocks }: Surroundings,
   dt: number,
   out: PlayerInput,
 ): void {
   const { body } = bot;
   const { path } = brain;
   if (brain.at >= path.length || path.length === 0) {
-    const chase = brain.enemy !== null && brain.lost < BOT.memory;
+    const cure = remedy(bot, kits, brain.rng);
+    const chase = !cure && brain.enemy !== null && brain.lost < BOT.memory;
     brain.enemy = null;
-    const den = chase ? -1 : lair(bot, fighters, nav, brain.rng);
-    const free = !chase && den < 0;
+    const den = chase || cure ? -1 : lair(bot, fighters, nav, brain.rng);
+    const free = !chase && !cure && den < 0;
     const cell = free ? wander(bot, fighters, nav, brain.rng) : den;
-    const bait = free ? temptation(bot, pickups, nav, brain.rng) : null;
+    const bait = free ? temptation(bot, pickups, nav, brain.rng) : cure;
     brain.errand = bait;
     const goal = chase
       ? { x: brain.lastX, y: brain.lastY, z: brain.lastZ }
       : (bait ?? { x: nav.x(cell), y: nav.height(cell), z: nav.z(cell) });
-    nav.path(body, goal, path);
+    if (!nav.path(body, goal, path) && cure) {
+      // (hors d'atteinte d'ici : il part ailleurs, et réessaiera)
+      const far = wander(bot, fighters, nav, brain.rng);
+      const away = { x: nav.x(far), y: nav.height(far), z: nav.z(far) };
+      nav.path(body, away, path);
+      brain.errand = null;
+    }
     brain.at = Math.min(1, path.length);
     brain.markFor = 0;
   }

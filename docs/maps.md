@@ -31,6 +31,15 @@ Les numéros sont ceux du plan. « 2ᵉ du set » : la deuxième des cinq armes 
 | 6 | Shérif, dans la cellule | 3ᵉ | Arc |
 | 7 | Hôtel, chambre à l'étage, près du balcon | 4ᵉ | Lance-pierre |
 
+### Où sont les soins et les armures
+
+Sur le plan : croix vertes et carrés bleus. Chacun revient 20 s après avoir été pris. Qui n'en a pas besoin le laisse sur place.
+
+| Kit | Effet | Endroits |
+| --- | --- | --- |
+| Soin | +50 de santé | Milieu de la rue, grange, église, hôtel (en bas), ruelle au nord-est |
+| Armure | Encaisse 50 points, sauf à la tête ; perdue en mourant | Forge, ruelle entre le saloon et la banque, bout de la rue à l'est |
+
 ### Côté nord
 
 | | Bâtiment | À savoir |

@@ -5,7 +5,7 @@ import type { Zone } from "../sim/zones";
 import type { Block } from "../sim/room";
 import { Ambience } from "./ambience-player";
 import { CryPace } from "./cry-pace";
-import { Clip, EFFECTS } from "./bank";
+import { BREATHS, Clip, EFFECTS } from "./bank";
 import { voiceOf } from "./voices";
 
 /** Un numéro au hasard sous `count`, différent du dernier */
@@ -63,6 +63,10 @@ type Simple =
   | "die"
   | "pop"
   | "pick"
+  | "heal"
+  | "armor"
+  | "splash"
+  | "whiz"
   | "over"
   | "draw"
   | "taut"
@@ -74,6 +78,11 @@ type Simple =
   | Report;
 
 export type SoundName = Simple | `gag-${Zone}` | `fall-${Zone}`;
+
+interface Panting {
+  readonly source: AudioBufferSourceNode;
+  readonly gain: GainNode;
+}
 
 interface Noise {
   length: number;
@@ -103,6 +112,9 @@ export class Sounds {
   /** Le dernier cri de chacun, par numéro de combattant */
   private readonly shouts = new Map<number, Shout>();
   private readonly pace = new CryPace();
+  /** Le souffle court du joueur, et sa force (0 à 1) */
+  private panting: Panting | null = null;
+  private effort = 0;
   private quiet = false;
   /** Sortie du son en cours de fabrication */
   private bus: AudioNode = this.effects;
@@ -214,6 +226,32 @@ export class Sounds {
     if (this.route(1, 0, this.cries)) {
       this.shouts.get(0)?.source?.stop();
       this.shouts.set(0, { index: 0, source: this.utter(clip, pitch, dead) });
+    }
+  }
+
+  /** Le joueur à bout respire fort, en boucle. `effort` : de 0, rien, à 1 */
+  breathe(cast: CastId, effort: number): void {
+    const { bank, context } = this;
+    if (effort === this.effort || !bank || context.state !== "running") {
+      return;
+    }
+    this.effort = effort;
+    const now = context.currentTime;
+    if (effort > 0 && !this.panting) {
+      const [at, length] = BREATHS[voiceOf(cast).woman ? "woman" : "man"];
+      const source = context.createBufferSource();
+      const gain = context.createGain();
+      Object.assign(source, { buffer: bank, loop: true });
+      Object.assign(source, { loopStart: at, loopEnd: at + length });
+      gain.gain.value = 0;
+      source.connect(gain).connect(this.cries);
+      source.start(now, at);
+      this.panting = { source, gain };
+    }
+    this.panting?.gain.gain.setTargetAtTime(effort * 0.8, now, 0.25);
+    if (effort === 0) {
+      this.panting?.source.stop(now + 1.5);
+      this.panting = null;
     }
   }
 
@@ -419,6 +457,35 @@ export class Sounds {
     this.click(0.09, 2100, 0.6);
     this.tone(784, 780, 0.16, 0.2, 0.05);
     this.tone(1175, 1170, 0.3, 0.2, 0.15);
+  }
+
+  /** Un soin : trois notes douces qui montent */
+  private heal(): void {
+    [523, 659, 988].forEach((note, i) =>
+      this.tone(note, note * 1.01, 0.28, 0.2, i * 0.09),
+    );
+  }
+
+  /** On boucle le plastron : deux chocs de métal */
+  private armor(): void {
+    for (const [delay, pitch] of [
+      [0, 1],
+      [0.13, 1.25],
+    ] as const) {
+      this.click(delay, 900 * pitch, 0.7);
+      this.tone(620 * pitch, 600 * pitch, 0.22, 0.2, delay);
+      this.tone(1480 * pitch, 1450 * pitch, 0.16, 0.1, delay);
+    }
+  }
+
+  /** Une balle passe tout près : un sifflement aigu qui descend */
+  private whiz(): void {
+    this.clip(EFFECTS.whiz, 0.6, 0, 0.92 + Math.random() * 0.3);
+  }
+
+  /** Un tir touche quelqu'un */
+  private splash(): void {
+    this.clip(EFFECTS.splash, 1, 0, 0.9 + Math.random() * 0.25);
   }
 
   /** L'arc qu'on tend : le bois grince, de plus en plus haut */

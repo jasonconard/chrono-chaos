@@ -1,3 +1,4 @@
+import type { KitKind } from "./kits";
 import type { TargetSpot } from "./targets";
 import { BOW, PAIR, SLING, WeaponDef } from "./weapon";
 
@@ -49,6 +50,13 @@ export interface Room {
     readonly y: number;
     readonly z: number;
     readonly gives: WeaponDef;
+  }[];
+  /** Où se ramassent les soins et les armures */
+  readonly kits?: readonly {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly gives: KitKind;
   }[];
 }
 

@@ -4,6 +4,7 @@ import { explode } from "./blast";
 import { Arrow, Dart, damageOf, loose } from "./arrows";
 import type { Fighter } from "./fighter";
 import { revive } from "./fighter";
+import { useKit } from "./kits";
 import { lay, take } from "./pickups";
 import type { Mode } from "./stance";
 import { damageAt, heft } from "./weapon";
@@ -290,14 +291,16 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
       const { who, by, zone, side } = event;
       const right = side === "R" ? 1 : 0;
       const at = ZONE_LIST.indexOf(zone);
-      return ["hurt", who.id, by.id, at, right, round(who.health)];
+      const left = [who.health, who.armor].map(round);
+      return ["hurt", who.id, by.id, at, right, ...left];
     }
     case "respawn": {
       const { x, y, z, yaw } = event.who.body;
       return ["respawn", event.who.id, ...[x, y, z, yaw].map(round)];
     }
     case "pick":
-      return ["pick", event.who.id, event.at];
+    case "kit":
+      return [event.type, event.who.id, event.at];
     case "drop": {
       const { gives, x, y, z } = world.pickups[event.at]!;
       const what = WEAPONS.indexOf(gives);
@@ -310,7 +313,7 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
 
 /** Applique ce que l'hôte raconte, et le rend pour l'image et le son */
 export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
-  const [type, a, b, c, d, e] = wire;
+  const [type, a, b, c, d, e, f] = wire;
   const who = isNumber(a) ? world.fighters[a] : undefined;
   if (type === "over" && world.match) {
     world.match.over = true;
@@ -348,10 +351,11 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
     case "hurt": {
       const by = isNumber(b) ? world.fighters[b] : undefined;
       const zone = isNumber(c) ? ZONE_LIST[c] : undefined;
-      if (!by || !zone || !isNumber(e) || !who.alive) {
+      if (!by || !zone || !isNumber(e) || !isNumber(f) || !who.alive) {
         return null;
       }
       const side = d ? "R" : "L";
+      who.armor = f;
       const dead = wound(who, by, zone, side, e);
       return { type, who, by, zone, side, dead };
     }
@@ -369,6 +373,14 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
       }
       return { type, who, at: b, hand: take(who, pickup) };
     }
+    case "kit": {
+      const kit = isNumber(b) ? world.kits[b] : undefined;
+      if (!kit || !isNumber(b)) {
+        return null;
+      }
+      useKit(who, kit);
+      return { type, who, at: b };
+    }
     default:
       return null;
   }
@@ -379,4 +391,4 @@ export const concerns = (wire: WireEvent, id: number): boolean =>
   wire[0] === "loose" ||
   wire[0] === "drop" ||
   (wire[0] === "hurt" && (wire[1] === id || wire[2] === id)) ||
-  ((wire[0] === "respawn" || wire[0] === "pick") && wire[1] === id);
+  (["respawn", "pick", "kit"].includes(wire[0]) && wire[1] === id);

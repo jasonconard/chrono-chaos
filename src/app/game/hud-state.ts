@@ -44,6 +44,10 @@ export interface HudState {
   readonly shelter: boolean;
   /** 0 à 100 */
   readonly health: number;
+  /** 0 : pas d'armure */
+  readonly armor: number;
+  /** À bout, de 0 à 1 : la force du halo rouge */
+  readonly peril: number;
   readonly ammo: number;
   /** Munitions portées en plus */
   readonly spare: number;

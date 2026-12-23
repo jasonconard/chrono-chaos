@@ -7,6 +7,7 @@ import { TOWN } from "./town";
 import { PlayerInput, WorldEvent, createWorld, stepWorld } from "./world";
 
 const DT = 1 / 60;
+const { kits = [] } = TOWN;
 /** Des parties entières : laisser le temps à un ordinateur occupé (ms) */
 const LONG = 30_000;
 const AXES = [0, 1, 2] as const;
@@ -41,7 +42,7 @@ describe("la ville de western", () => {
   });
 
   it("pose les départs et les armes sur un sol où l'on tient", () => {
-    for (const { x, y, z } of [...TOWN.spawns, ...TOWN.pickups]) {
+    for (const { x, y, z } of [...TOWN.spawns, ...TOWN.pickups, ...kits]) {
       expect([x, z, nav.heightAt(x, z, y)]).toEqual([
         x,
         z,
@@ -50,9 +51,9 @@ describe("la ville de western", () => {
     }
   });
 
-  it("relie tous les départs à toutes les armes, et retour", () => {
+  it("relie tous les départs à toutes les armes et tous les kits, et retour", () => {
     for (const spawn of TOWN.spawns) {
-      for (const pickup of TOWN.pickups) {
+      for (const pickup of [...TOWN.pickups, ...kits]) {
         expect(reach(spawn, pickup)).toBe(true);
         expect(reach(pickup, spawn)).toBe(true);
       }

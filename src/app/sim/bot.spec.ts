@@ -211,6 +211,7 @@ describe("ruses des bots", () => {
       nav,
       hideouts,
       pickups: [],
+      kits: [],
     } as const;
     // (dans le couloir de la porte, il n'y a pas la place)
     Object.assign(bot.body, { x: 0, z: 4.3, yaw: Math.PI });

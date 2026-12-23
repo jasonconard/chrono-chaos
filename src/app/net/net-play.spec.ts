@@ -2,9 +2,10 @@ import { ARMS } from "../sim/armory";
 import { give } from "../sim/arsenal";
 import { FIGHT } from "../sim/fighter";
 import { createRng } from "../sim/rng";
-import { ROOM } from "../sim/room";
+import { ROOM, Room } from "../sim/room";
 import { PlayerInput, WorldEvent, createWorld, hurt } from "../sim/world";
 import { BOW, REVOLVER, PAIR, createWeapon } from "../sim/weapon";
+import { applyEvent, packEvent } from "../sim/wire";
 import { BlowWatch } from "../game/finale";
 import { GuestPlay } from "./guest-play";
 import { HostPlay } from "./host-play";
@@ -12,6 +13,13 @@ import { Airwaves, MemoryLink } from "./memory-link";
 import type { Plan } from "./play";
 
 const DT = 1 / 60;
+const HALL: Room = {
+  ...ROOM,
+  kits: [
+    { x: 4, y: 0, z: 0, gives: "health" },
+    { x: -4, y: 0, z: 1, gives: "armor" },
+  ],
+};
 const still: PlayerInput = {
   ...{ moveX: 0, moveY: 0, yaw: 0, pitch: 0 },
   ...{ jump: false, fire: false, reload: false },
@@ -24,14 +32,14 @@ const setup = (weather = WIFI, bots: Plan["bots"] = [], guests = 1) => {
   const names = ["Ana", "Bob", "Cléo", "Dan"].slice(0, guests + 1);
   const humans = names.map((name) => ({ name, cast: "rosa" as const }));
   const options = { seed: 3, humans, bots };
-  const world = createWorld(ROOM, { ...options, me: 0 });
+  const world = createWorld(HALL, { ...options, me: 0 });
   const pairs = Array.from({ length: guests }, () => MemoryLink.pair(air));
   const host = new HostPlay(
     world,
     pairs.map(([link], i) => ({ seat: i + 1, link })),
   );
   const others = pairs.map(([, link], i) => {
-    const mine = createWorld(ROOM, { ...options, me: i + 1, mirror: true });
+    const mine = createWorld(HALL, { ...options, me: i + 1, mirror: true });
     return { world: mine, play: new GuestPlay(mine, link), link };
   });
   const log: { at: "host" | number; event: WorldEvent }[] = [];
@@ -495,5 +503,29 @@ describe("départs", () => {
     host.away(true);
     wait(62);
     expect(guest.play.state).toBe("lost");
+  });
+
+  it("donne à chacun la même armure et les mêmes kits", () => {
+    const { world, guest, go } = setup();
+    go(0.5);
+    const mine = guest.world.me;
+    const seen = world.fighters[1]!;
+    seen.health = mine.health = 40;
+    // (l'invité est posé sur le kit : il le dit à l'hôte par sa position)
+    Object.assign(mine.body, { ...guest.world.kits[0]!, vx: 0, vz: 0 });
+    go(0.5);
+    expect(seen.health).toBeGreaterThan(40);
+    expect(mine.health).toBe(seen.health);
+    expect(guest.world.kits[0]!.wait).toBeGreaterThan(0);
+    Object.assign(mine.body, { ...guest.world.kits[1]!, vx: 0, vz: 0 });
+    go(0.5);
+    expect(mine.armor).toBe(seen.armor);
+    expect(mine.armor).toBeGreaterThan(20);
+    world.fighters[0]!.strength = 1;
+    hurt(world, seen, world.me, "torso", "L", 20, (event) => {
+      applyEvent(guest.world, packEvent(world, event)!);
+    });
+    expect(seen.armor).toBeGreaterThan(0);
+    expect(mine).toMatchObject({ armor: seen.armor, health: seen.health });
   });
 });

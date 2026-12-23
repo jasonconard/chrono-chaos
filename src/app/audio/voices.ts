@@ -12,6 +12,9 @@ const TAKES: Readonly<Record<Kind, readonly [Take, ...Take[]]>> = {
   ...{ girl: ["rosa", "lass"], strong: ["alba"], lady: ["lady"] },
 };
 
+/** Pour le souffle, qui n'a que deux prises */
+const WOMEN: readonly Kind[] = ["girl", "strong", "lady"];
+
 type Tone = readonly [kind: Kind, pitch: number, take?: number];
 
 /** Le type de chacun, sa hauteur (1 : telle quelle), et quelle prise du type */
@@ -44,15 +47,18 @@ export interface Voice {
   readonly hit: readonly Clip[];
   readonly fall: readonly Clip[];
   readonly pitch: number;
+  readonly woman: boolean;
 }
 
 const recorded = (cast: CastId): cast is CastId & Take => cast in CRIES;
 
 export function voiceOf(cast: CastId): Voice {
   if (recorded(cast)) {
-    return { ...CRIES[cast], pitch: 1, kind: "Voix propre" };
+    const woman = WOMEN.some((kind) => TAKES[kind].includes(cast));
+    return { ...CRIES[cast], pitch: 1, kind: "Voix propre", woman };
   }
   const [kind, pitch, take = 0] = TONES[cast];
   const takes = TAKES[kind];
-  return { ...CRIES[takes[take] ?? takes[0]], pitch, kind: NAMES[kind] };
+  const clips = CRIES[takes[take] ?? takes[0]];
+  return { ...clips, pitch, kind: NAMES[kind], woman: WOMEN.includes(kind) };
 }

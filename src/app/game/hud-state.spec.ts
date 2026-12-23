@@ -12,7 +12,7 @@ const state: HudState = {
     mark: null,
     alive: true,
   },
-  ...{ health: 100, score: 0, goal: 10, left: 180 },
+  ...{ health: 100, armor: 0, peril: 0, score: 0, goal: 10, left: 180 },
   ...{ place: 1, rival: "Rosa", rivalScore: 0 },
   ...{ stance: "stand", shelter: false, online: null },
   ...{ hurt: null, notice: null, ranks: null, finale: null },

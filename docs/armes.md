@@ -14,7 +14,7 @@ Voir aussi : [personnages](personnages.md) · [maps](maps.md) · [succès](succe
 | --- | --- | --- | --- | --- |
 | × 1,5 | × 0,8 | × 0,6 | × 0,5 | × 0,4 |
 
-Les colonnes « coups pour abattre » en tiennent compte, contre quelqu'un en pleine santé et à bonne portée. Les bots font deux fois moins mal que les joueurs. La santé remonte après 5 s sans être touché.
+Les colonnes « coups pour abattre » en tiennent compte, contre quelqu'un en pleine santé et à bonne portée. Les bots font deux fois moins mal que les joueurs. La santé ne remonte pas seule : il faut ramasser un kit de soin (+50). Une armure encaisse 50 points à la place de la santé, sauf à la tête. Emplacements : [maps](maps.md).
 
 **Les munitions.** Chaque arme a son chargeur, plus une réserve. Pour la remplir : repasser sur la même arme dans l'arène (réserve pleine), ou près de l'arme d'un vaincu (la moitié, 12 s pour la prendre). Une arme vide laisse la place à la suivante ; quand il ne reste rien, on sort la poêle à frire. À l'entraînement, la réserve ne baisse pas.
 

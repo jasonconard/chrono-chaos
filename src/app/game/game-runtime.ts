@@ -28,6 +28,7 @@ import { HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
 import type { Loadout } from "./loadout";
 import { GYRO_GAIN, Settings, aimGain } from "./settings";
+import { perilOf } from "./peril";
 import { Shooting } from "./shooting";
 import { Rank, placeOf, standings } from "./standings";
 
@@ -516,6 +517,8 @@ export class GameRuntime {
       stance: me.body.stance.mode,
       shelter: this.shelter,
       health: Math.ceil(me.health),
+      armor: Math.ceil(me.armor),
+      peril: perilOf(me),
       ammo: me.weapon.ammo,
       spare: me.weapon.spare,
       melee: def.melee === true,

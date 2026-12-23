@@ -6,7 +6,7 @@
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { partsOf } from "./sound-parts.mjs";
+import { lengthOf, partsOf } from "./sound-parts.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const RATE = 44100;
@@ -19,6 +19,13 @@ const EFFECTS = {
   reload: "reload",
   bonk: "bonk-2",
   blast: "mac/dynamite_v2",
+  splash: "freesound/eclat-445109",
+  whiz: "freesound/siffle-392975",
+};
+/** Le souffle du joueur à bout, gardé en entier : il tourne en boucle */
+const BREATHS = {
+  man: "freesound/souffle-homme-554907",
+  woman: "freesound/souffle-femme-151215",
 };
 /** Les deux derniers passages de chaque prise sont le cri de chute */
 const CASTS = [
@@ -69,6 +76,12 @@ const effects = Object.fromEntries(
     return [key, add(name, [from, to + 0.15])];
   }),
 );
+const breaths = Object.fromEntries(
+  Object.entries(BREATHS).map(([key, name]) => [
+    key,
+    add(name, [0, lengthOf(`${root}design/sounds/${name}.mp3`)]),
+  ]),
+);
 const cries = Object.fromEntries(
   CASTS.map((cast) => {
     const name = `cries-${cast}`;
@@ -99,6 +112,8 @@ writeFileSync(
 export type Clip = readonly [at: number, length: number];
 
 export const EFFECTS = ${JSON.stringify(effects)} as const satisfies Record<string, Clip>;
+
+export const BREATHS = ${JSON.stringify(breaths)} as const satisfies Record<string, Clip>;
 
 interface Voice {
   readonly hit: readonly Clip[];

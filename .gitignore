@@ -28,3 +28,6 @@ __pycache__/
 design/sounds/ecoute.html
 design/**/__pycache__/
 design/town/renders/
+
+# Sons à départager
+design/sounds/essais/

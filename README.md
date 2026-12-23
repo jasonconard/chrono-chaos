@@ -91,7 +91,7 @@ Quand un coup donne la victoire, il se rejoue au **ralenti** avant le classement
 
 ## Les deux modes
 
-- **Jouer** (`#/jeu`) : chacun pour soi contre sept adversaires tirés au sort dans la troupe de 36. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé remonte après 5 secondes sans être touché.
+- **Jouer** (`#/jeu`) : chacun pour soi contre sept adversaires tirés au sort dans la troupe de 36. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé ne remonte pas toute seule : des kits de soin (+50) et des armures (50 points, sauf à la tête) se ramassent dans la ville et reviennent après 20 secondes. À 35 de santé ou moins, l'écran rougit et le personnage respire fort.
 - **Entraînement** (`#/jeu?mode=cibles`) : les cibles, sans adversaire, avec le même choix d'armes.
 
 La difficulté (facile, normal, difficile) se choisit dans les réglages, depuis l'écran titre ou la pause. Elle règle surtout la précision des bots : environ 22, 38 et 47 % de leurs tirs touchent (`src/app/sim/level.ts`).

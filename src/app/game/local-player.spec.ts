@@ -155,7 +155,8 @@ describe("LocalPlayer", () => {
       go(STEP, { fire: true });
       const top = go(0.08).pitch;
       expect(top - base).toBeGreaterThan(0.025);
-      expect(go(2).pitch).toBeCloseTo(base, 3);
+      // (en marche : la respiration ne s'y ajoute pas)
+      expect(go(2, { moveY: 1 }).pitch).toBeCloseTo(base, 3);
     });
 
     it("retenir l'arme de la main ne fait pas plonger le viseur ensuite", () => {
@@ -163,7 +164,7 @@ describe("LocalPlayer", () => {
       go(STEP, { fire: true });
       const top = go(0.08).pitch;
       go(STEP, { pitch: -top });
-      expect(go(2).pitch).toBeCloseTo(0, 2);
+      expect(go(2, { moveY: 1 }).pitch).toBeCloseTo(0, 2);
     });
 
     it("une arme légère ne bouge pas le viseur", () => {
@@ -208,5 +209,21 @@ describe("LocalPlayer", () => {
     const [a, m, b] = [0, 0.5, 1].map((t) => player.view(t).z);
     expect(m).toBeCloseTo((a! + b!) / 2, 6);
     expect(b).toBeLessThan(a!);
+  });
+
+  it("fait respirer le viseur au repos, pas quand on marche", () => {
+    const sway = (over = {}) => {
+      const { player, act } = setup();
+      let most = 0;
+      for (let i = 0; i < 300; i++) {
+        player.look({ ...emptyActions(), ...over }, 1, STEP);
+        most = Math.max(most, Math.abs(player.view(0).pitch));
+      }
+      act();
+      return most;
+    };
+    expect(sway()).toBeGreaterThan(0.005);
+    expect(sway({ moveY: 1 })).toBe(0);
+    expect(sway({ fire: true })).toBe(0);
   });
 });

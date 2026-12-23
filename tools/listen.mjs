@@ -34,6 +34,34 @@ const CARDS = [
   ["air/crowd", "Brouhaha du saloon", "Dans le jeu, en boucle"],
   ["mac/dynamite_v2", "Explosion de dynamite", "Dans le jeu"],
   ["air/sign", "Enseigne qui grince", "Dans le jeu"],
+  // À choisir : les essais restent sur ce Mac (design/sounds/essais/)
+  ["essais/eclat-445109", "Éclaboussement A", "Dans le jeu pour l'instant"],
+  ["essais/eclat-445117", "Éclaboussement B", "Façon dessin animé"],
+  ["essais/eclat-360942", "Éclaboussement C", "Écrasé"],
+  ["essais/eclat-453769", "Éclaboussement D", "Giclée, plus long"],
+  ["essais/eclat_v1", "Éclaboussement E", "Fait sur le Mac"],
+  ["essais/eclat_v2", "Éclaboussement F", "Fait sur le Mac"],
+  ["essais/eclat-leger_v1", "Éclaboussement G", "Fait sur le Mac, léger"],
+  ["essais/siffle-392975", "Balle qui frôle A", "Dans le jeu pour l'instant"],
+  ["essais/siffle-505238", "Balle qui frôle B", ""],
+  ["essais/siffle-789221", "Balle qui frôle C", ""],
+  ["essais/siffle-789222", "Balle qui frôle D", "Plus grave"],
+  ["essais/siffle-886465", "Balle qui frôle E", "Quatre passages à la suite"],
+  [
+    "essais/souffle-homme-554907",
+    "Souffle homme A",
+    "Dans le jeu pour l'instant",
+  ],
+  ["essais/souffle-homme-554906", "Souffle homme B", "Plus tremblant"],
+  ["essais/souffle_v1", "Souffle homme C", "Fait sur le Mac"],
+  ["essais/souffle-court_v1", "Souffle homme D", "Fait sur le Mac"],
+  [
+    "essais/souffle-femme-151215",
+    "Souffle femme A",
+    "Dans le jeu pour l'instant",
+  ],
+  ["essais/souffle-femme-235586", "Souffle femme B", ""],
+  ["essais/souffle-femme-95567", "Souffle femme C", ""],
 ]
   .filter(([id]) => existsSync(`${dir}${id}.mp3`))
   .map(([id, name, note]) => ({
