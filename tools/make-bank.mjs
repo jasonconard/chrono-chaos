@@ -16,7 +16,15 @@ const GAP = 0.12;
 /** Un son retenu sans découpage : son premier passage sonore */
 const EFFECTS = { shot: "shot", reload: "reload", bonk: "bonk-2" };
 /** Les deux derniers passages de chaque prise sont le cri de chute */
-const CASTS = ["cowboy", "rosa", "rascasse"];
+const CASTS = [
+  "cowboy",
+  "rosa",
+  "rascasse",
+  "noel",
+  "alba",
+  "anselme",
+  "johnny",
+];
 
 const pcm = [];
 let at = 0;
@@ -78,7 +86,7 @@ if (done.status !== 0) {
 writeFileSync(
   `${root}src/app/audio/bank.ts`,
   `// Fabriqué par tools/make-bank.mjs : ne pas modifier à la main
-import type { Voice } from "../sim/fighter";
+import type { CastId } from "../sim/fighter";
 
 /** Début et durée dans bank.mp3 (s) */
 export type Clip = readonly [at: number, length: number];
@@ -86,7 +94,7 @@ export type Clip = readonly [at: number, length: number];
 export const EFFECTS = ${JSON.stringify(effects)} as const satisfies Record<string, Clip>;
 
 export const CRIES: Readonly<
-  Record<Voice, { readonly hit: readonly Clip[]; readonly fall: readonly Clip[] }>
+  Record<CastId, { readonly hit: readonly Clip[]; readonly fall: readonly Clip[] }>
 > = ${JSON.stringify(cries)};
 `,
 );

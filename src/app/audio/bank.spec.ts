@@ -1,5 +1,5 @@
 import { CRIES, Clip, EFFECTS } from "./bank";
-import { CAST } from "../sim/fighter";
+import { CASTS } from "../sim/fighter";
 import { other } from "./sounds";
 
 describe("banque de sons", () => {
@@ -37,8 +37,9 @@ describe("other", () => {
   });
 });
 
-it("chaque personnage a une voix", () => {
-  for (const { voice } of Object.values(CAST)) {
-    expect(CRIES[voice].hit.length).toBeGreaterThan(1);
+it("chaque personnage a ses propres cris", () => {
+  for (const cast of CASTS) {
+    expect(CRIES[cast].hit.length).toBeGreaterThan(1);
+    expect(CRIES[cast].fall.length).toBe(2);
   }
 });

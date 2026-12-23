@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Cow-boy et compagnie</title>
-<meta name="claude:search" content="Quatorze personnages low-poly de jeu de tir arcade, du cow-boy à la princesse magicienne et au capitaine pirate, tous animés et pilotables. Galerie 3D où les quatorze armes s’échangent, désert à parcourir au joystick tactile, au clavier ou à la manette en changeant d’arme (baguette magique, pistolet à silex, arc, potions, laser…), et onze animations par personnage dont une séquence façon James Bond. Character roster, weapon swap, third-person shooter prototype.">
+<meta name="claude:search" content="Dix-huit personnages low-poly de jeu de tir arcade, du cow-boy à la princesse magicienne, aux capitaines pirates et au Père Noël, tous animés et pilotables. Galerie 3D où les quatorze armes s’échangent, désert à parcourir au joystick tactile, au clavier ou à la manette en changeant d’arme (baguette magique, pistolet à silex, arc, potions, laser…), et onze animations par personnage dont une séquence façon James Bond. Character roster, weapon swap, third-person shooter prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700&family=Rye&display=swap">
 <style>
@@ -145,7 +145,7 @@ function relax(g,w){const o=g.clone(),p=o.attributes.position,n=p.count;
   else for(let i=0;i<n;i++){const z=p.getZ(i),y=p.getY(i);if(z<-.05&&y>.08){const t=Math.min(1,-z/.27);p.setZ(i,z<-.22?z+.25:-.012);p.setY(i,y-.15*t)}}
   p.needsUpdate=true;return o}
 function strings(){const c=ch,w=c.weapon;if(w!=='bow'&&w!=='slingshot')return;const m=c.arms[0],[a,u]=window.ARMS.meta[w].nock;m.updateWorldMatrix(true,false);c.b.R.updateWorldMatrix(true,false);const d=v3.set(0,u,a).applyMatrix4(m.matrixWorld).distanceTo(v2.setFromMatrixPosition(c.b.R.matrixWorld)),g=c.ar.geo[d<.10*c.meta.scale?w:w+'0'];if(m.geometry!==g)m.geometry=g}
-const script=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{s.remove();no(new Error(u))};document.head.append(s)});
+const fetchJs=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{s.remove();no(new Error(u))};document.head.append(s)}),script=u=>fetchJs(u).catch(()=>new Promise(r=>setTimeout(r,600)).then(()=>fetchJs(u)));   // une seconde chance si le reseau flanche
 async function prep(id){const c=await getChar(id);if(!c.mv){if(!window.MOVES?.[id])await script('cast/'+id+'.a.js');if(!window.MOVES[id].low.Roll)await script('cast/'+id+'.a.js?v=roulade');const m=window.MOVES[id];m.i16=new Int16Array(Uint8Array.from(atob(m.data),c=>c.charCodeAt(0)).buffer);m.data=null;c.mv=m;c.sets={}}return c}
 /* fabrique un clip three.js : jambes communes + buste et bras propres a l'arme */
 function mkClip(c,name,w,low=true,up=true){const m=c.mv,tr=[];let dur;

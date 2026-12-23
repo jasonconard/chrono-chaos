@@ -15,6 +15,10 @@ const CARDS = [
   ["cries-cowboy", "Le Cow-boy", "Voix éraillée (Callum)"],
   ["cries-rosa", "Rosa", "Voix claire et joueuse (Jessica)"],
   ["cries-rascasse", "Rascasse", "Voix de guerrier (Harry)"],
+  ["cries-noel", "Père Noël", "Vieille voix chaleureuse (Bill)"],
+  ["cries-alba", "Capitaine Alba", "Voix assurée (Alice)"],
+  ["cries-anselme", "Anselme", "Voix distinguée (George)"],
+  ["cries-johnny", "Johnny Flamingo", "Voix décontractée (Charlie)"],
   ["shot", "Tir de revolver", ""],
   ["reload", "Rechargement", ""],
 ]

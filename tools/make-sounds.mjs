@@ -15,18 +15,38 @@ const VOICES = {
   cowboy: "N2lVS1w4EtoT3dr4eOWO", // Callum, voix éraillée
   rosa: "cgSgspJ2msm6clMCkdW9", // Jessica, claire et joueuse
   rascasse: "SOYHLrjzK2X1ezoPC6cr", // Harry, guerrier rugueux
+  noel: "pqHfZKP75CvOlQylNhV4", // Bill, vieux et chaleureux
+  alba: "Xb7hH8MSUJpSbSDYk0k2", // Alice, assurée, britannique
+  anselme: "JBFqnCBsd6RMkjVDRZzb", // George, distingué, britannique
+  johnny: "IKne3meq5aSn9XLyUdCD", // Charlie, décontracté, australien
 };
 
 /** Plusieurs cris par prise, séparés par des silences : on les découpe ensuite */
-const cries = (voice) => ({
+const cries = (
   voice,
-  text: "[in pain] Ow! ... [grunts in pain] Ugh! ... [yelps] Aïe! ... [screams, falling] Aaaargh!",
-});
+  text = "[in pain] Ow! ... [grunts in pain] Ugh! ... [yelps] Aïe! ... [screams, falling] Aaaargh!",
+) => ({ voice, text });
 
 const SOUNDS = {
   "cries-cowboy": cries("cowboy"),
   "cries-rosa": cries("rosa"),
   "cries-rascasse": cries("rascasse"),
+  "cries-noel": cries(
+    "noel",
+    "[in pain] Ho! Ow! ... [grunts in pain] Oof! ... [yelps] Ouh! ... [screams, falling] Ho ho nooooo!",
+  ),
+  "cries-alba": cries(
+    "alba",
+    "[in pain] Argh! ... [grunts in pain] Ugh! ... [angry yelp] Hah! ... [screams, falling] Aaaaah!",
+  ),
+  "cries-anselme": cries(
+    "anselme",
+    "[in pain, dignified] Oh! ... [grunts in pain] Ouf! ... [yelps] I say! ... [screams, falling] Oooooh!",
+  ),
+  "cries-johnny": cries(
+    "johnny",
+    "[in pain] Whoa! ... [grunts in pain] Ugh! ... [yelps] Ow, man! ... [screams, falling] Waaaaah!",
+  ),
   shot: {
     effect: "Single punchy old west revolver gunshot, close, dry, arcade game",
     seconds: 1,

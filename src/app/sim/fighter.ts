@@ -8,22 +8,18 @@ import type { Build, Side, Zone } from "./zones";
 export type CastId =
   "cowboy" | "rosa" | "rascasse" | "noel" | "alba" | "anselme" | "johnny";
 
-/** Les voix enregistrées (cris) : un personnage peut emprunter celle d'un autre */
-export type Voice = "cowboy" | "rosa" | "rascasse";
-
 export interface Role extends Build {
   readonly name: string;
-  readonly voice: Voice;
 }
 
 export const CAST: Readonly<Record<CastId, Role>> = {
-  cowboy: { name: "Le Cow-boy", voice: "cowboy", legs: 0.13 },
-  rosa: { name: "Rosa", voice: "rosa", legs: 0.26 },
-  rascasse: { name: "Rascasse", voice: "rascasse", legs: 0.18 },
-  noel: { name: "Père Noël", voice: "rascasse", legs: 0.15, belly: 0.3 },
-  alba: { name: "Capitaine Alba", voice: "rosa", legs: 0.2 },
-  anselme: { name: "Anselme", voice: "cowboy", legs: 0.12 },
-  johnny: { name: "Johnny Flamingo", voice: "cowboy", legs: 0.14 },
+  cowboy: { name: "Le Cow-boy", legs: 0.13 },
+  rosa: { name: "Rosa", legs: 0.26 },
+  rascasse: { name: "Rascasse", legs: 0.18 },
+  noel: { name: "Père Noël", legs: 0.15, belly: 0.3 },
+  alba: { name: "Capitaine Alba", legs: 0.2 },
+  anselme: { name: "Anselme", legs: 0.12 },
+  johnny: { name: "Johnny Flamingo", legs: 0.14 },
 };
 
 export const CASTS = Object.keys(CAST) as readonly CastId[];

@@ -120,7 +120,7 @@ Le bouton « + 10 cow-boys » du menu Pause charge la scène. Dans le panneau, �
 | `src/app/game/` | La boucle qui relie tout. |
 | `src/app/pages/`, `hud/`, `shared/` | Les écrans Angular. |
 | `android/` | Le projet de l'app Android (Capacitor). |
-| `design/` | Sources Blender : 14 personnages, 14 armes, animations et leurs scripts. |
+| `design/` | Sources Blender : 18 personnages, 14 armes, animations et leurs scripts. |
 
 `design/viewmodels/` contient les armes vues à la première personne, `design/props/` les objets du décor. Chaque script refait son `.glb`, à copier dans `src/assets/` :
 
@@ -131,7 +131,7 @@ cp design/viewmodels/revolver.glb src/assets/weapons/
 cp design/props/pistol.glb src/assets/props/
 ```
 
-Les personnages du jeu (`cowboy`, `rosa`, `rascasse`, `noel`, `alba`, `anselme`, `johnny`) se refont avec `design/roster/game.py` ; leurs réactions sont dans `gags.py`. Leur nom, leur corpulence et leur voix sont dans `src/app/sim/fighter.ts` (les quatre derniers empruntent la voix d'un autre). Avec `sheet` et des noms d'animation, il dessine une planche de contrôle dans `design/roster/renders/` :
+Les personnages du jeu (`cowboy`, `rosa`, `rascasse`, `noel`, `alba`, `anselme`, `johnny`) se refont avec `design/roster/game.py` ; leurs réactions sont dans `gags.py`. Leur nom et leur corpulence sont dans `src/app/sim/fighter.ts`, leurs cris dans `tools/make-sounds.mjs`. Avec `sheet` et des noms d'animation, il dessine une planche de contrôle dans `design/roster/renders/` :
 
 ```bash
 cd design/roster

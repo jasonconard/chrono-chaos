@@ -1,5 +1,5 @@
 // Fabriqué par tools/make-bank.mjs : ne pas modifier à la main
-import type { Voice } from "../sim/fighter";
+import type { CastId } from "../sim/fighter";
 
 /** Début et durée dans bank.mp3 (s) */
 export type Clip = readonly [at: number, length: number];
@@ -12,7 +12,7 @@ export const EFFECTS = {
 
 export const CRIES: Readonly<
   Record<
-    Voice,
+    CastId,
     { readonly hit: readonly Clip[]; readonly fall: readonly Clip[] }
   >
 > = {
@@ -54,6 +54,56 @@ export const CRIES: Readonly<
     fall: [
       [20.2724, 0.9346],
       [21.327, 1.2351],
+    ],
+  },
+  noel: {
+    hit: [
+      [22.6821, 0.5405],
+      [23.3425, 0.7066],
+      [24.1691, 0.8268],
+      [25.1159, 0.5274],
+      [25.7633, 0.3836],
+      [26.2669, 0.6301],
+    ],
+    fall: [
+      [27.017, 0.8309],
+      [27.9678, 1.7745],
+    ],
+  },
+  alba: {
+    hit: [
+      [29.8624, 0.7496],
+      [30.732, 0.807],
+      [31.659, 0.6864],
+      [32.4654, 0.558],
+    ],
+    fall: [
+      [33.1434, 0.7481],
+      [34.0116, 1.0784],
+    ],
+  },
+  anselme: {
+    hit: [
+      [35.2099, 1.0996],
+      [36.4295, 0.519],
+      [37.0685, 0.5342],
+    ],
+    fall: [
+      [37.7228, 1.3032],
+      [39.146, 1.2367],
+    ],
+  },
+  johnny: {
+    hit: [
+      [40.5027, 0.6222],
+      [41.2449, 0.364],
+      [41.7289, 0.6006],
+      [42.4494, 0.5151],
+      [43.0845, 1.1806],
+    ],
+    fall: [
+      [44.3851, 0.9264],
+      [45.4315, 1.1016],
     ],
   },
 };

@@ -6,6 +6,8 @@ def _ws(v):   # le ventre et le bas du manteau suivent surtout le bassin
     t=sst(.94,.66,v.z)*.72; l=sst(-.34,.34,v.x); return {'hips':1-t,'thigh.L':t*l,'thigh.R':t*(1-l)}
 K.wS=_ws
 PUSH=(-.02,-.075,.01)
+_h=dict(G=(-.38,-.26,1.22),F=(.10,-1,.02),one=True)   # le ventre empeche de tenir une arme longue a deux mains
+HOLD=dict(minigun=dict(G=(-.42,-.12,1.06),F=(.06,-1,.0),one=True),**{w:_h for w in('musket','steam','tommy','kalash','laser','acid')})
 STANCE=dict(hz=-.050,slean=-3,hlean=-2,sroll=3,hroll=-3,look=(3,2,4),fL=(.29,-.12,0,16,0),fR=(.29,.10,0,20,0))
 MATS=dict(skin=('eeb596','skin'),red=('c41c22','cloth'),fur=('f4efe4','fur'),beard=('f6f3ec','hair'),black=('1c1a1d','leather'),sole=('0d0c0d','plain'),gold=('eab43c','metal'),glove=('2f6b3c','cloth'),candy=('fbf4ea','plain'),nose=('e08a74','skin'),holly=('2f7a3a','cloth'),berry=('e02a2a','plain'))
 UVK=dict(beard=1.15)
