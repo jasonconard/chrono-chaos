@@ -91,7 +91,7 @@ Quand un coup donne la victoire, il se rejoue au **ralenti** avant le classement
 
 ## Les deux modes
 
-- **Jouer** (`#/jeu`) : chacun pour soi contre sept adversaires tirés au sort dans la troupe de 36. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé ne remonte pas toute seule : des kits de soin (+50) et des armures (50 points, sauf à la tête) se ramassent dans la ville et reviennent après 20 secondes. À 35 de santé ou moins, l'écran rougit et le personnage respire fort.
+- **Jouer** (`#/jeu`) : chacun pour soi contre sept adversaires tirés au sort dans la troupe de 36. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé ne remonte pas toute seule : des kits de soin (+50) et des armures (50 points, sauf à la tête) se ramassent dans l'arène et reviennent après 20 secondes. À 35 de santé ou moins, l'écran rougit et le personnage respire fort.
 - **Entraînement** (`#/jeu?mode=cibles`) : les cibles, sans adversaire, avec le même choix d'armes.
 
 La difficulté (facile, normal, difficile) se choisit dans les réglages, depuis l'écran titre ou la pause. Elle règle surtout la précision des bots : environ 22, 38 et 47 % de leurs tirs touchent (`src/app/sim/level.ts`).
@@ -108,6 +108,8 @@ Un bot réagit selon l'endroit touché, avec un cri à sa voix, et tombe aussi d
 
 ## L'arène
 
+Deux cartes au choix (`src/app/sim/maps.ts`), ou au hasard : la ville de western et le château de Froidecuisse. En ligne, l'hôte choisit.
+
 Les parties se jouent dans une ville de western de 56 × 36 m (`src/app/sim/town.ts`), l'entraînement dans la salle aux cibles (`src/app/sim/room.ts`). Le plan et les collisions sont des blocs simples ; neuf bâtiments à l'architecture différente (saloon à balcon, banque à dôme, église à flèche, hôtel à tourelle, grange, prison de moellons, forge en rondins, barbier, épicerie en adobe) les habillent. On monte à l'étage du saloon et de l'hôtel par un escalier intérieur ou par celui de la ruelle, et on ressort sur le balcon ; les bots aussi. Une clôture à claire-voie ferme l'arène : elle arrête les joueurs, pas les balles. Au-delà, un désert, la voie ferrée, une ferme, une mine et un village en basse résolution (`design/town/outskirts.py`).
 
 ```
@@ -118,7 +120,9 @@ Les parties se jouent dans une ville de western de 56 × 36 m (`src/app/sim/town
 
 Le décor (enseignes, diligence, comptoir, tonneaux, cactus…) et les bâtiments partagent une seule texture, sans collision, en quatre quartiers pour ne dessiner que ce qui est en vue (environ 61 000 triangles en tout) : `design/town/atlas.py` peint la planche, `design/town/buildings.py` modélise les bâtiments, `design/town/town.py` construit `town.glb` (à copier dans `src/assets/town/`). Les murs de `buildings.py` et de `sim/town.ts` ont les mêmes mesures : changer une porte se fait dans les deux, puis `node tools/town-blocks.mjs` met à jour les blocs lus par Blender. Un modèle qui arrête les balles remplit un bloc `hidden` de `sim/town.ts`. Les portes du saloon et les virevoltants sont animés dans `render/decor-view.ts`.
 
-Une ruelle passe derrière chaque rangée. `sim/town.spec.ts` vérifie que tout est relié, que les départs ne se voient pas et que les bots y jouent vraiment.
+Le château (`src/app/sim/castle.ts`, 44 × 34 m sur trois niveaux, la nuit) est bâti avec `sim/masonry.ts` : on remplit, on creuse, on pose des escaliers, et les blocs obtenus ne se chevauchent jamais. `node tools/castle-blocks.mjs` les donne à Blender ; `design/castle/skin.py` en dessine la surface, `castle.py` ajoute les modèles et `outside.py` les alentours (à copier dans `src/assets/castle/`). La lumière des flammes est calculée d'avance dans le second jeu d'UV et vacille dans `render/castle-view.ts`, qui anime aussi le lustre, la herse, les bannières et les portillons. Les ombres viennent des blocs, pas du décor. Le lustre est une règle du jeu (`sim/chandelier.ts`) : un tir dans la chaîne le fait tomber sur ceux qui sont dessous.
+
+Dans la ville, une ruelle passe derrière chaque rangée. `sim/town.spec.ts` vérifie que tout est relié, que les départs ne se voient pas et que les bots y jouent vraiment.
 
 ## Gyroscope et vibrations
 
@@ -200,12 +204,12 @@ cd design/roster
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P thumbs.py -- cast hana juno   # images de l'écran de choix (« -- arms » pour les armes)
 ```
 
-L'ambiance de la ville (`src/app/audio/ambience.ts` : qui s'entend où et quand) est lue dans `ambience.mp3`. L'explosion vient du Mac ; les cris, le tir, le rechargement et le coup sur la tête viennent d'ElevenLabs (prises dans `design/sounds/`). La clé `ELEVENLABS_API_KEY` reste dans `.env`, qui n'est pas versionné : le jeu ne reçoit que des fichiers audio. Il faut `ffmpeg`.
+L'ambiance de chaque carte (`src/app/audio/scenery.ts` : qui s'entend où et quand) est lue dans `ambience.mp3`. L'explosion vient du Mac ; les cris, le tir, le rechargement et le coup sur la tête viennent d'ElevenLabs (prises dans `design/sounds/`). La clé `ELEVENLABS_API_KEY` reste dans `.env`, qui n'est pas versionné : le jeu ne reçoit que des fichiers audio. Il faut `ffmpeg`.
 
 ```bash
 node --env-file=.env tools/make-sounds.mjs          # ce qui manque, sans rien dépenser
 node --env-file=.env tools/make-sounds.mjs <nom>    # fabrique ce son (crédits)
-node tools/make-ambience.mjs                        # ambiance de la ville : aucun crédit
+node tools/make-ambience.mjs                        # ambiance des cartes : aucun crédit
 node tools/listen.mjs                               # page d'écoute : design/sounds/ecoute.html
 node tools/make-bank.mjs                            # réunit les sons gardés pour le jeu
 ```

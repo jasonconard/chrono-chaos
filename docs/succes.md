@@ -1,6 +1,6 @@
 # Les succès
 
-À la fin de chaque partie, chacun reçoit un ou deux succès selon sa façon de jouer, bots compris. Il y en a 20, plus « Figurant ». Le nom s'affiche dans le classement ; le bouton « Succès » montre les phrases.
+À la fin de chaque partie, chacun reçoit un ou deux succès selon sa façon de jouer, bots compris. Il y en a 21, plus « Figurant ». Le nom s'affiche dans le classement ; le bouton « Succès » montre les phrases.
 
 Voir aussi : [armes](armes.md) · [personnages](personnages.md) · [maps](maps.md)
 
@@ -30,6 +30,7 @@ Un succès n'est donc jamais donné à deux personnes, sauf « Figurant ». Les 
 | **Sanguinaire** | La plus longue série sans tomber | 3 victimes | « 5 victimes d'affilée sans tomber » |
 | **Bagarreur** | Le plus de victimes au corps à corps | 2 | « 4 victimes au corps à corps » |
 | **Feu d'artifice** | Le plus de victimes à l'explosif | 2 | « 3 victimes à l'explosif » |
+| **Décorateur d'intérieur** | Le plus de victimes sous le lustre du château | 1 | « 2 victimes sous le lustre » |
 | **Vautour** | Le plus de victimes qu'un autre venait de blesser | 2 | « A achevé 3 blessés d'un autre » |
 | **Le mot de la fin** | Le coup qui donne la victoire | Partie gagnée à 10 points | « A porté le dernier coup » |
 
@@ -46,8 +47,8 @@ Un succès n'est donc jamais donné à deux personnes, sauf « Figurant ». Les 
 | Succès | Ce qui compte | Minimum | Exemple |
 | --- | --- | --- | --- |
 | **Peureux** | Le plus de temps à couvert (bouton « Couvert ») | 25 s | « 58 s planqué derrière un abri » |
-| **Pilier de comptoir** | Le plus de temps dans le saloon, étage compris | 30 s | « 44 s passées au saloon » |
-| **Perché** | Le plus de temps en hauteur : étages, balcons et toit de l'épicerie | 25 s | « 67 s à regarder les autres d'en haut » |
+| **Pilier de comptoir** | Le plus de temps dans le saloon, étage compris ; au château, dans la cuisine | 30 s | « 44 s passées au saloon » |
+| **Perché** | Le plus de temps en hauteur : étages, balcons, toit de l'épicerie, remparts | 25 s | « 67 s à regarder les autres d'en haut » |
 | **Pique-assiette** | Le plus d'armes ramassées sur des vaincus | 3 | « 5 armes prises sur des vaincus » |
 | **Acrobate** | Le plus de roulades, glissades et obstacles enjambés | 8 | « 17 roulades, glissades et sauts » |
 | **Marathonien** | La plus grande distance parcourue | 500 m | « 620 m parcourus » |

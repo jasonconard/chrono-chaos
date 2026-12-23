@@ -35,14 +35,16 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | ✅ | Écran titre, réglages, pause, en ligne, HUD d'après les maquettes | |
 | ❓ | Titre définitif du jeu | « FPS Arcade » en attendant |
 
-## Ville
+## Cartes
 
 | État | Idée | Notes |
 | --- | --- | --- |
-| 🟡 | Deuxième map : château médiéval, la nuit | Environ 45 × 35 m, 2 à 3 niveaux, même humour que la ville |
-| 🟡 | Choix de la map dans le menu, ou au hasard | En ligne, l'hôte choisit |
-| 🟡 | Château : lustre à faire tomber | Il écrase ceux qui sont dessous, le point va au tireur |
-| 🟡 | Château : éléments qui bougent et sons d'ambiance | Sons gratuits seulement |
+| 🟠 | Deuxième map : château médiéval, la nuit | 44 × 34 m sur trois niveaux ; fluidité à vérifier sur le téléphone |
+| ❓ | Nom du château : « Froidecuisse » | Proposé, à valider |
+| 🟠 | Choix de la map dans le menu, ou au hasard | En ligne, l'hôte choisit |
+| 🟠 | Château : lustre à faire tomber | Il écrase ceux qui sont dessous, le point va au tireur |
+| 🟠 | Château : éléments qui bougent et sons d'ambiance | Sons choisis sans écoute, au spectre : à juger à l'oreille |
+| 🔵 | Alléger les ombres de la ville | Même méthode qu'au château : environ 45 000 triangles de moins par image |
 | ✅ | Nom de la ville : « Trou-les-Mouches » | |
 | ✅ | Le balcon reste comme il est | |
 | ✅ | Sons d'ambiance | Vent, piano, rafale, portes, bois, cloche, train, cheval, corbeau, brouhaha, enseigne ; sans crédits |

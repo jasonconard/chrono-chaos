@@ -1,6 +1,6 @@
 # Les maps
 
-Deux lieux : une ville de western pour les parties, une salle pour l'entraînement.
+Trois lieux : une ville de western et un château pour les parties, une salle pour l'entraînement. La carte se choisit dans « Perso, armes, carte », ou au hasard ; en ligne, l'hôte choisit pour tous.
 
 Voir aussi : [armes](armes.md) · [personnages](personnages.md) · [succès](succes.md)
 
@@ -70,6 +70,62 @@ Une clôture ferme l'arène : elle arrête les joueurs, pas les balles. Au-delà
 
 Sons d'ambiance : vent, piano du saloon, rafales, portes, bois qui craque, cloche, train, cheval à la ferme, corbeau, brouhaha du saloon, enseigne de l'épicerie.
 
+## Le château de Froidecuisse
+
+![Le château la nuit](images/chateau.webp)
+
+- **Taille :** 44 × 34 m sur trois niveaux, pour 8 combattants : plus petit et plus nerveux que la ville.
+- **Moment :** une nuit de pleine lune, aux torches.
+- **Partie :** les mêmes règles que dans la ville.
+- **Code :** `src/app/sim/castle.ts`.
+
+![Plan du château](images/plan-chateau.svg)
+
+Une cour au milieu, des salles tout autour, les remparts au-dessus et les cachots en dessous. En doré sur le plan : les escaliers, et le cercle du lustre.
+
+### Le lustre
+
+![La grande salle vue de la galerie](images/grande-salle.webp)
+
+Il pend au milieu de la grande salle, juste devant le trône. **Tirer sur sa chaîne le fait tomber** : il écrase ceux qui sont dessous, d'un coup, et le point va au tireur. Il reste 4 s au sol, puis remonte en 6 s. Se mettre dessous et tirer compte aussi, mais contre soi. Les bots s'en servent de temps en temps.
+
+### Où sont les armes
+
+| N° | Endroit | Arme | Avec le set de départ |
+| --- | --- | --- | --- |
+| 1 | Grande salle, derrière le trône | 2ᵉ du set | Revolvers |
+| 2 | Cachots, dans la cave | 3ᵉ | Arc |
+| 3 | Terrasse, au-dessus de la cuisine | 4ᵉ | Lance-pierre |
+| 4 | Chapelle, au fond | 5ᵉ | Fusil à pompe |
+| 5 | Écurie | 2ᵉ | Revolvers |
+| 6 | Laboratoire, en haut de la tour | 3ᵉ | Arc |
+| 7 | Salle du treuil, au-dessus de l'entrée | 4ᵉ | Lance-pierre |
+
+### Où sont les soins et les armures
+
+| Kit | Endroits |
+| --- | --- |
+| Soin | Milieu de la cour, cuisine, bibliothèque, salle des chatouilles, galerie |
+| Armure | Cachots (bout du couloir), entrée du château, rempart est |
+
+### Les lieux
+
+| | Lieu | À savoir |
+| --- | --- | --- |
+| | **Grande salle** | Trône, banquet, six portraits de famille. Une galerie en fait le tour à l'étage, avec le balcon royal sur la cour. Escalier vers la cave. |
+| | **Cuisine** | La cantine : « lundi, soupe ». On en descend aux cachots, et l'escalier de bois dehors mène à sa terrasse. |
+| | **Chapelle** | Dédiée à la sainte Cuisse. Quatre bancs pour s'abriter, trois portes. |
+| | **Écurie** | Ouverte sur la cour, avec du foin pour se cacher. |
+| <img src="images/labo.webp" width="260" alt="Laboratoire"> | **Tour du sorcier** | Bibliothèque en bas, laboratoire en haut, relié aux remparts. |
+| <img src="images/cachots.webp" width="260" alt="Cachots"> | **Cachots** | Un couloir, une cave et la salle des chatouilles. Trois escaliers : cour, cuisine, grande salle. |
+| | **Remparts** | Presque tout le tour, avec vue sur la cour. Passent par la galerie et la salle du treuil. |
+
+### Ce qui bouge, ce qui s'entend
+
+Bannières, torches, herse qui remonte puis retombe, portillons de la cuisine et de l'écurie, chauves-souris, moulin au loin : pour le décor seulement. La herse reste fermée.
+
+Sons d'ambiance : vent, rafales, torches de près, chaudron, hibou, loup, cloche, gouttes aux cachots, bois, et la vache et l'oie de garde quand on est à côté.
+
 ## La salle d'entraînement
 
 ![Plan de la salle d'entraînement](images/plan-entrainement.svg)
@@ -92,4 +148,5 @@ Sons d'ambiance : vent, piano du saloon, rafales, portes, bois qui craque, cloch
 - Murs de 35 cm au moins, passages de 1,5 m au moins, sinon les bots s'y coincent.
 - Dans la ville, `design/town/buildings.py` a les mêmes mesures : changer une porte se fait dans les deux, puis `node tools/town-blocks.mjs`.
 - `src/app/sim/town.spec.ts` vérifie que tout est relié et que les départs ne se voient pas.
+- Le château est bâti avec `src/app/sim/masonry.ts` (remplir, creuser, escaliers), et ses murs sont dessinés d'après ces mêmes blocs : après un changement, `node tools/castle-blocks.mjs`, puis `design/castle/castle.py` avec Blender, puis copier `castle.glb` dans `src/assets/castle/`. `castle.spec.ts` fait les mêmes vérifications que pour la ville.
 - Augmenter `VERSION` dans `src/app/net/config.ts`.
