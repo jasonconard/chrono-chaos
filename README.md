@@ -23,7 +23,7 @@ npm start        # http://localhost:4200/
 | `npm run build` | Build de production dans `dist/`. |
 | `npm run phone` | Build, puis HTTPS sur le réseau local (port 4443), pour l'essayer sur un téléphone. |
 | `npm run apk` | Construit l'app Android de test, `dist/fps-arcade.apk` (il faut Android Studio). |
-| `npm run icons` | Redessine les icônes de l'application. |
+| `npm run icons` | Refait les icônes de l'application d'après le logo (`design/logo/icon.py`, il faut uv). |
 
 ## Contrôles
 

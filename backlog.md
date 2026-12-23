@@ -47,7 +47,7 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🔵 | Modes « Équipes » et « Dernier debout » | Les deux premiers après les menus. Ensuite : Compte à rebours, Saut d'époque, Le sablier, Paradoxe, Zones |
 | 🔵 | Plus tard : histoire, ligue, éditeur de cartes | Gardés en idée, absents des menus pour l'instant |
 | 🔵 | Power-ups à ramasser | Dont un sur le toit de la banque, pour y attirer joueurs et bots ; l'armure de la ruelle ne bouge pas |
-| ❓ | Icône de l'app d'après le logo | Le viseur en attendant |
+| 🟠 | Icône de l'app d'après le logo | L'horloge et les deux « C » ; aussi sur la PWA et l'écran de démarrage (`npm run icons`) |
 
 ## Cartes
 
