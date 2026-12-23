@@ -1,0 +1,65 @@
+# Les personnages
+
+37 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
+
+Voir aussi : [armes](armes.md) · [maps](maps.md) · [succès](succes.md)
+
+## Règles communes
+
+- **Tous à égalité.** Même santé, même vitesse, mêmes armes : on choisit celui qu'on aime. Seule la silhouette à toucher suit le modèle : une grande robe ou un gros ventre est un peu plus large, Barnabé et Hana sont plus petits.
+- **Choix.** L'écran « Personnage et armes », ou « Au hasard ». Les sept adversaires sont tirés au sort parmi les autres.
+- **Arme fétiche.** Elle raconte le personnage, sans rien changer au jeu.
+- **Voix.** Sept ont leur voix propre. Les autres partagent des voix par type, à une hauteur différente (× 1 : telle quelle).
+- **Mode gore.** Rouge pour tous, sauf Xzirr (vert) et BR-U7 (huile).
+
+Pour les voir en 3D et écouter leurs voix : Réglages, puis la vue de la troupe (`#/troupe`).
+
+## La troupe, par époque
+
+|  | Nom | Époque | Qui | Allure | Arme fétiche | Voix |
+| --- | --- | --- | --- | --- | --- | --- |
+| <img src="../src/assets/menu/cast/grok.webp" height="90" alt=""> | **Grouk** | Préhistoire | Homme préhistorique | Peau de bête, barbe en bataille et os dans les cheveux | Lance-pierre | Homme viril (× 0,84) |
+| <img src="../src/assets/menu/cast/nefret.webp" height="90" alt=""> | **Nefret** | Égypte antique | Gardienne du temple | Coiffe rayée bleu et or, robe de lin blanc | Khépesh | Femme forte (× 1,08) |
+| <img src="../src/assets/menu/cast/dorian.webp" height="90" alt=""> | **Dorian** | Grèce antique | Héros grec | Casque à cimier rouge, cuirasse de bronze | Arc | Homme jeune (× 0,94) |
+| <img src="../src/assets/menu/cast/tibere.webp" height="90" alt=""> | **Tibère** | Rome antique | Gladiateur invaincu (ou presque) | Casque à large bord et cimier, épaulière, torse nu | Trident | Homme viril (× 0,94) |
+| <img src="../src/assets/menu/cast/sigrun.webp" height="90" alt=""> | **Sigrun** | Ère viking | Terreur du fjord | Casque rond, tresses rousses, cape rouge | Hache viking | Femme forte (× 0,92) |
+| <img src="../src/assets/menu/cast/goro.webp" height="90" alt=""> | **Goro** | Japon féodal | Samouraï à la retraite | Casque à croissant d’or, armure rouge, moustache blanche | Katana | Homme viril (× 0,92) |
+| <img src="../src/assets/menu/cast/gontran.webp" height="90" alt=""> | **Sire Gontran** | Moyen Âge | Chevalier un peu perdu | Armure complète, tabard bleu et blanc, plumet rouge | Arbalète | Homme âgé (× 1,08) |
+| <img src="../src/assets/menu/cast/melisande.webp" height="90" alt=""> | **Mélisande** | Moyen Âge | Alchimiste | Capuche verte, robe violette et tablier de cuir | Potions | Femme mûre (× 1,1) |
+| <img src="../src/assets/menu/cast/itzel.webp" height="90" alt=""> | **Itzel** | Empire aztèque | Éclaireuse de la jungle | Couronne de plumes multicolores, tenue blanche et turquoise | Sarbacane | Femme jeune (× 0,96) |
+| <img src="../src/assets/menu/cast/malo.webp" height="90" alt=""> | **Malo** | Renaissance | Corsaire | Chapeau à plume, fraise, pourpoint vert et culotte dorée | Mousquet | Homme jeune (× 1,05) |
+| <img src="../src/assets/menu/cast/rascasse.webp" height="90" alt=""> | **Rascasse** | Piraterie | Pirate | Tricorne, barbe noire, long manteau rouge | Silex | Voix propre |
+| <img src="../src/assets/menu/cast/alba.webp" height="90" alt=""> | **Capitaine Alba** | Piraterie | Reine des corsaires | Cheveux blonds, long manteau noir brodé d’or, sabre au côté | Silex | Voix propre |
+| <img src="../src/assets/menu/cast/margot.webp" height="90" alt=""> | **Citoyenne Margot** | Révolution française | Meneuse de barricade | Bonnet phrygien, veste bleue, jupe tricolore | Tromblon | Femme forte (× 1,04) |
+| <img src="../src/assets/menu/cast/rosa.webp" height="90" alt=""> | **Rosa** | Conte de fées | Princesse magicienne | Couronne, cheveux roses, grande robe à volants | Baguette magique | Voix propre |
+| <img src="../src/assets/menu/cast/anselme.webp" height="90" alt=""> | **Anselme** | Conte de fées | Majordome de Rosa | Cheveux blancs, nœud papillon, gilet rose sous la queue-de-pie | Silencieux | Voix propre |
+| <img src="../src/assets/menu/cast/noel.webp" height="90" alt=""> | **Père Noël** | Pôle Nord | Livreur de cadeaux | Bonnet, barbe blanche, gros ventre et sucre d’orge | Potions | Voix propre |
+| <img src="../src/assets/menu/cast/ophelia.webp" height="90" alt=""> | **Lady Ophélia** | Ère de la vapeur | Aristocrate mécanicienne | Petit haut-de-forme, corset de cuir, bras mécanique en laiton | Fusil à vapeur | Femme mûre (× 0,95) |
+| <img src="../src/assets/menu/cast/barnabe.webp" height="90" alt=""> | **Barnabé** | Ruée vers l’or | Prospecteur au nez creux | Petit et rond, longue barbe blanche, salopette rapiécée | Dynamite | Homme âgé (× 1,12) |
+| <img src="../src/assets/menu/cast/cowboy.webp" height="90" alt=""> | **Le Cow-boy** | Far West | Pistolero | Chapeau, moustache, foulard rouge et jambières de cuir | Revolver | Voix propre |
+| <img src="../src/assets/menu/cast/ada.webp" height="90" alt=""> | **Miss Ada** | Belle Époque | Suffragette et espionne | Canotier à plume, tailleur violet, écharpe de suffragette | Parapluie-fusil | Femme mûre (× 1,04) |
+| <img src="../src/assets/menu/cast/otto.webp" height="90" alt=""> | **Baron Otto** | Années 1910 | As de l’aviation | Lunettes d’aviateur, blouson à col de fourrure | Pistolet d’aviateur | Homme viril (× 1,06) |
+| <img src="../src/assets/menu/cast/vinnie.webp" height="90" alt=""> | **Vinnie** | Années 30 | Gangster | Chapeau mou, costume rayé bleu nuit | Tommy gun | Homme viril (× 0,89) |
+| <img src="../src/assets/menu/cast/lucienne.webp" height="90" alt=""> | **Lucienne** | Années 40 | Agente de liaison à vélo | Béret, trench beige, jupe à carreaux | Mitraillette | Femme mûre |
+| <img src="../src/assets/menu/cast/eddie.webp" height="90" alt=""> | **Eddie** | Années 50 | Roi du rock’n’roll et du parking | Banane, blouson noir, jean et chaussures bleues | Batte | Homme jeune (× 1,04) |
+| <img src="../src/assets/menu/cast/sunny.webp" height="90" alt=""> | **Sunny** | Années 60 | Hippie | Cheveux longs, tee-shirt psychédélique, pattes d’éléphant fleuries | Silencieux | Homme jeune (× 0,88) |
+| <img src="../src/assets/menu/cast/comete.webp" height="90" alt=""> | **Colonel Comète** | Rétrofutur | Cosmonaute de série B | Combinaison argent et rouge, casque radio à antenne | Pistolet à rayons | Homme âgé (× 0,95) |
+| <img src="../src/assets/menu/cast/johnny.webp" height="90" alt=""> | **Johnny Flamingo** | Années 70 | Cascadeur de Miami | Chemise à fleurs, lunettes teintées, pattes d’éléphant | Revolver | Voix propre |
+| <img src="../src/assets/menu/cast/roxy.webp" height="90" alt=""> | **Roxy Tonnerre** | Années 80 | Guitariste de hard rock | Crinière blonde, veste rose à franges, pantalon rayé | Guitare | Femme jeune (× 0,91) |
+| <img src="../src/assets/menu/cast/katya.webp" height="90" alt=""> | **Katya** | Années 90 | Soldate soviétique | Chapka, treillis camouflage et marinière | Kalachnikov | Femme forte (× 0,96) |
+| <img src="../src/assets/menu/cast/lenny.webp" height="90" alt=""> | **Lenny** | Années 2000 | Vedette du quartier | Dreadlocks, veste en cuir bordeaux, chaîne en or, jean déchiré | Revolver | Homme jeune (× 0,9) |
+| <img src="../src/assets/menu/cast/gaston.webp" height="90" alt=""> | **Chef Gaston** | Aujourd’hui | Cuisinier trois étoiles, zéro patience | Toque, moustache, tablier taché | Poêle à frire | Homme viril (× 1,1) |
+| <img src="../src/assets/menu/cast/hana.webp" height="90" alt=""> | **Hana** | Aujourd’hui | Championne de kendo du lycée | Couettes brunes, uniforme marin bleu nuit | Sabre de bambou | Femme jeune (× 1,38) |
+| <img src="../src/assets/menu/cast/nyx.webp" height="90" alt=""> | **Nyx** | Futur proche | Hackeuse | Cheveux roses, visière, tenue noire à liserés lumineux | Fusil laser | Femme jeune (× 0,96) |
+| <img src="../src/assets/menu/cast/rouille.webp" height="90" alt=""> | **Rouille** | Post-apocalypse | Pilleuse du désert | Crête orange, lunettes de soudeur, épaulière en pneu | Fusil à pompe | Femme forte (× 0,88) |
+| <img src="../src/assets/menu/cast/juno.webp" height="90" alt=""> | **Juno** | Conquête spatiale | Mécanicienne orbitale | Cheveux blancs courts, combinaison spatiale blanche et orange | Marteau à plasma | Femme forte (× 1,12) |
+| <img src="../src/assets/menu/cast/brutus.webp" height="90" alt=""> | **BR-U7** | Futur robotique | Robot de combat | Robot jaune de chantier, cœur bleu lumineux | Sulfateuse | Homme viril (× 0,78) |
+| <img src="../src/assets/menu/cast/xzirr.webp" height="90" alt=""> | **Xzirr** | Futur intergalactique | Extraterrestre insectoïde | Insecte vert géant, yeux rouges, antennes et ailes | Glande à acide | Homme viril (× 1,32) |
+
+## Ajouter un personnage
+
+1. Sa fiche `design/roster/chars/<id>.py`, qui construit son modèle, à copier dans `src/assets/cast/<id>.glb`. Viser 5 000 triangles.
+2. Son nom, son époque et sa carrure dans `src/app/sim/cast.ts`.
+3. Sa voix dans `src/app/audio/voices.ts` : un type existant et une hauteur suffisent.
+4. Son portrait dans `src/assets/menu/cast/<id>.webp`.
+5. Augmenter `VERSION` dans `src/app/net/config.ts`.

@@ -88,6 +88,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 - `backlog.md` à jour : les idées de l'utilisateur et leur état.
 - `npm run lint`, `npm run test:once` et `npm run build` passent. Ces vérifications et les optimisations utiles au jeu ne sautent jamais par souci de simplicité.
 - Essayé avec les contrôles concernés. Dire clairement ce qui reste à vérifier sur un vrai appareil.
+- Arme, personnage, map ou succès changé : `docs/` mis à jour.
 - Budgets respectés (panneau de debug), `README.md` à jour, commit clair.
 - Rien n'est envoyé sur GitHub ni mis en ligne sans l'accord de l'utilisateur.
 

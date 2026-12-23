@@ -1,0 +1,121 @@
+# Les armes
+
+33 armes de toutes les époques. Les chiffres viennent de `src/app/sim/weapon.ts` et `src/app/sim/armory.ts` : en changer un là-bas demande de le changer ici.
+
+Voir aussi : [personnages](personnages.md) · [maps](maps.md) · [succès](succes.md)
+
+## Règles communes
+
+**Le set.** Avant une partie, on choisit cinq armes. La première est celle que tout le monde a au départ, bots compris. Les quatre autres sont posées dans l'arène ([où ?](maps.md)) et reviennent 20 s après avoir été prises. Set de départ : revolver, revolvers, arc, lance-pierre, fusil à pompe. En ligne, ce sont les armes de l'hôte.
+
+**Les dégâts.** Chacun a 100 points de santé. L'endroit touché multiplie les dégâts de l'arme :
+
+| Tête | Torse | Jambe | Bras | Pied |
+| --- | --- | --- | --- | --- |
+| × 1,5 | × 0,8 | × 0,6 | × 0,5 | × 0,4 |
+
+Les colonnes « coups pour abattre » en tiennent compte, contre quelqu'un en pleine santé et à bonne portée. Les bots font deux fois moins mal que les joueurs. La santé remonte après 5 s sans être touché.
+
+**Les munitions.** Chaque arme a son chargeur, plus une réserve. Pour la remplir : repasser sur la même arme dans l'arène (réserve pleine), ou près de l'arme d'un vaincu (la moitié, 12 s pour la prendre). Une arme vide laisse la place à la suivante ; quand il ne reste rien, on sort la poêle à frire. À l'entraînement, la réserve ne baisse pas.
+
+**Le sac.** On garde toutes les armes ramassées, et on les perd en mourant.
+
+**Le recul.** Font monter le viseur, de la plus forte à la plus faible : Tromblon, Mousquet, Fusil à pompe, Silex, Fusil à vapeur, Revolver, Parapluie-fusil, Revolvers.
+
+**L'arme fétiche.** C'est l'arme qui va avec un personnage par son histoire. Elle ne change rien au jeu : tout le monde peut tout prendre.
+
+## Pistolets et fusils
+
+Un tir par appui, ou à leur cadence si on tient.
+
+|  | Arme | Dégâts | Coups pour abattre (tête / torse) | Entre deux tirs | Chargeur | Réserve | Recharger | Portée | Arme fétiche de |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| <img src="../src/assets/menu/arms/revolver.webp" height="34" alt=""> | **Revolver** | 50 | 2 / 3 | 0,34 s | 6 | 24 | 1,5 s | 60 m | Le Cow-boy, Johnny Flamingo, Lenny |
+| <img src="../src/assets/menu/arms/pair.webp" height="34" alt=""> | **Revolvers** | 50 | 2 / 3 | 0,18 s | 12 | 36 | 2 s | 60 m | — |
+| <img src="../src/assets/menu/arms/silenced.webp" height="34" alt=""> | **Silencieux** | 36 | 2 / 4 | 0,24 s | 10 | 40 | 1,3 s | 60 m | Anselme, Sunny |
+| <img src="../src/assets/menu/arms/broom.webp" height="34" alt=""> | **Pistolet d’aviateur** | 34 | 2 / 4 | 0,2 s | 10 | 40 | 1,5 s | 60 m | Baron Otto |
+| <img src="../src/assets/menu/arms/raygun.webp" height="34" alt=""> | **Pistolet à rayons** | 30 | 3 / 5 | 0,22 s | 12 | 48 | 1,2 s | 60 m | Colonel Comète |
+| <img src="../src/assets/menu/arms/steam.webp" height="34" alt=""> | **Fusil à vapeur** | 72 | 1 / 2 | 0,8 s | 3 | 12 | 2,2 s | 80 m | Lady Ophélia |
+| <img src="../src/assets/menu/arms/laser.webp" height="34" alt=""> | **Fusil laser** | 40 | 2 / 4 | 0,3 s | 12 | 48 | 1,8 s | 90 m | Nyx |
+| <img src="../src/assets/menu/arms/acid.webp" height="34" alt=""> | **Glande à acide** | 34 | 2 / 4 | 0,26 s | 10 | 40 | 1,6 s | 60 m | Xzirr |
+| <img src="../src/assets/menu/arms/umbrella.webp" height="34" alt=""> | **Parapluie-fusil** | 58 | 2 / 3 | 0,5 s | 5 | 20 | 1,6 s | 60 m | Miss Ada |
+| <img src="../src/assets/menu/arms/wand.webp" height="34" alt=""> | **Baguette magique** | 38 | 2 / 4 | 0,36 s | 8 | 32 | 1 s | 60 m | Rosa |
+
+« Revolvers » est la paire : ramasser un deuxième revolver la donne. Les deux tirent tour à tour.
+
+## Automatiques
+
+Tenir le tir. Elles perdent leur force avec la distance.
+
+|  | Arme | Dégâts | Coups pour abattre (tête / torse) | Entre deux tirs | Chargeur | Réserve | Recharger | Pleins dégâts → plus que 15 % | Arme fétiche de |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| <img src="../src/assets/menu/arms/tommy.webp" height="34" alt=""> | **Tommy gun** | 18 | 4 / 7 | 0,09 s | 40 | 120 | 2 s | 10 → 32 m | Vinnie |
+| <img src="../src/assets/menu/arms/kalash.webp" height="34" alt=""> | **Kalachnikov** | 25 | 3 / 5 | 0,12 s | 30 | 90 | 2 s | 20 → 50 m | Katya |
+| <img src="../src/assets/menu/arms/sten.webp" height="34" alt=""> | **Mitraillette** | 21 | 4 / 6 | 0,1 s | 28 | 84 | 1,7 s | 12 → 34 m | Lucienne |
+| <img src="../src/assets/menu/arms/minigun.webp" height="34" alt=""> | **Sulfateuse** | 14 | 5 / 9 | 0,06 s | 90 | 90 | 3 s | 16 → 44 m | BR-U7 |
+
+## Gerbes
+
+Elles pardonnent une visée imprécise. Redoutables de près, presque rien au-delà de 15 m.
+
+|  | Arme | Dégâts | Coups pour abattre (tête / torse) | Entre deux tirs | Chargeur | Réserve | Recharger | Pleins dégâts → plus que 15 % | Arme fétiche de |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| <img src="../src/assets/menu/arms/blunder.webp" height="34" alt=""> | **Tromblon** | 120 | 1 / 2 | 0,4 s | 1 | 11 | 1,5 s | 3 → 15 m | Citoyenne Margot |
+| <img src="../src/assets/menu/arms/sawed.webp" height="34" alt=""> | **Fusil à pompe** | 100 | 1 / 2 | 0,7 s | 5 | 20 | 2,2 s | 3 → 15 m | Rouille |
+
+## Un coup, puis recharger
+
+|  | Arme | Dégâts | Coups pour abattre (tête / torse) | Réserve | Recharger | Portée | Arme fétiche de |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| <img src="../src/assets/menu/arms/flintlock.webp" height="34" alt=""> | **Silex** | 95 | 1 / 2 | 11 | 1,3 s | 60 m | Rascasse, Capitaine Alba |
+| <img src="../src/assets/menu/arms/musket.webp" height="34" alt=""> | **Mousquet** | 115 | 1 / 2 | 11 | 1,7 s | 80 m | Malo |
+| <img src="../src/assets/menu/arms/crossbow.webp" height="34" alt=""> | **Arbalète** | 100 | 1 / 2 | 11 | 1,1 s | 70 m | Sire Gontran |
+| <img src="../src/assets/menu/arms/blowgun.webp" height="34" alt=""> | **Sarbacane** | 55 | 2 / 3 | 11 | 0,6 s | 40 m | Itzel |
+
+## À tendre
+
+Tenir le tir pour tendre, relâcher pour tirer. Plus c'est tendu, plus le coup fait mal, va vite et droit, et plus la vue zoome.
+
+|  | Arme | Dégâts à fond | Coups à fond (tête / torse) | Tendre à fond | Réserve | Suivante prête en | Vitesse | Zoom | Arme fétiche de |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| <img src="../src/assets/menu/arms/bow.webp" height="34" alt=""> | **Arc** | 70 | 1 / 2 | 1 s | 11 | 0,5 s | 16 à 56 m/s | 25 % | Dorian |
+| <img src="../src/assets/menu/arms/sling.webp" height="34" alt=""> | **Lance-pierre** | 45 | 2 / 3 | 0,5 s | 19 | 0,25 s | 12 à 36 m/s | 12 % | Grouk |
+
+- Une flèche tirée à fond en pleine tête tue d'un coup. Le lance-pierre, jamais.
+- Tirés d'en haut, flèches et cailloux font plus mal : 8 % par mètre, 40 % au plus.
+- Recharger, rouler ou mourir détend sans tirer. Être touché secoue le viseur, sans détendre.
+
+## À lancer
+
+Tenir pour lancer plus loin : un arc montre la trajectoire, un cercle rouge la zone touchée.
+
+|  | Arme | Dégâts au centre | Rayon | Élan complet | Réserve | Suivante prête en | Arme fétiche de |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| <img src="../src/assets/menu/arms/potion.webp" height="34" alt=""> | **Potions** | 80 | 3 m | 0,6 s | 5 | 0,9 s | Père Noël, Mélisande |
+| <img src="../src/assets/menu/arms/dynamite.webp" height="34" alt=""> | **Dynamite** | 115 | 4 m | 0,6 s | 4 | 1,5 s | Barnabé |
+
+- Elles explosent à l'arrivée. Au bord de l'explosion, il reste 30 % des dégâts ; un mur protège.
+- Celui qui lance est blessé aussi s'il est trop près. Se faire sauter ne rapporte pas de point.
+
+## Corps à corps
+
+Ni munitions ni rechargement ; le coup balaie devant soi. Appui bref : coup normal. Tenir 0,7 s puis relâcher : coup fort, dégâts × 1,8.
+
+|  | Arme | Coup normal | Coup fort | Coups normaux (tête / torse) | Coups forts (tête / torse) | Entre deux coups | Allonge | Arme fétiche de |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| <img src="../src/assets/menu/arms/shinai.webp" height="34" alt=""> | **Sabre de bambou** | 45 | 81 | 2 / 3 | 1 / 2 | 0,34 s | 2,3 m | Hana |
+| <img src="../src/assets/menu/arms/khopesh.webp" height="34" alt=""> | **Khépesh** | 60 | 108 | 2 / 3 | 1 / 2 | 0,44 s | 2 m | Nefret |
+| <img src="../src/assets/menu/arms/trident.webp" height="34" alt=""> | **Trident** | 70 | 126 | 1 / 2 | 1 / 1 | 0,6 s | 2,9 m | Tibère |
+| <img src="../src/assets/menu/arms/axe.webp" height="34" alt=""> | **Hache viking** | 85 | 153 | 1 / 2 | 1 / 1 | 0,68 s | 2,1 m | Sigrun |
+| <img src="../src/assets/menu/arms/katana.webp" height="34" alt=""> | **Katana** | 65 | 117 | 2 / 2 | 1 / 2 | 0,42 s | 2,4 m | Goro |
+| <img src="../src/assets/menu/arms/bat.webp" height="34" alt=""> | **Batte** | 60 | 108 | 2 / 3 | 1 / 2 | 0,48 s | 2,1 m | Eddie |
+| <img src="../src/assets/menu/arms/guitar.webp" height="34" alt=""> | **Guitare** | 80 | 144 | 1 / 2 | 1 / 1 | 0,66 s | 2,2 m | Roxy Tonnerre |
+| <img src="../src/assets/menu/arms/pan.webp" height="34" alt=""> | **Poêle à frire** | 55 | 99 | 2 / 3 | 1 / 2 | 0,42 s | 1,9 m | Chef Gaston |
+| <img src="../src/assets/menu/arms/hammer.webp" height="34" alt=""> | **Marteau à plasma** | 105 | 189 | 1 / 2 | 1 / 1 | 0,85 s | 2,3 m | Juno |
+
+## Ajouter une arme
+
+1. Ses chiffres dans `src/app/sim/armory.ts`, à la fin de `WEAPONS` (l'ordre sert au réseau), et son `id` dans `src/app/sim/weapon.ts`.
+2. Son nom dans `src/app/game/weapon-names.ts`.
+3. Son modèle dans `src/assets/weapons/`, son image dans `src/assets/menu/arms/`.
+4. Augmenter `VERSION` dans `src/app/net/config.ts`.
