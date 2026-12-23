@@ -34,12 +34,13 @@ La clé Freesound va dans `.env.freesound` (`FREESOUND_API_KEY=…`), qui n'est 
 | Ambiance de la ville (`design/sounds/air/`), sauf le cheval, l'enseigne, le corbeau et le brouhaha | Calculée par `tools/make-ambience.mjs` | À nous |
 | Cheval (`design/sounds/freesound/cheval-269571.mp3`) | Freesound, « horse neigh shortened.wav » de shadoWisp, https://freesound.org/s/269571/, pris le 23 décembre 2026 | CC0 : usage libre, sans crédit |
 | Enseigne (`design/sounds/freesound/enseigne-861827.mp3`) | Freesound, « Creaking Metal Wire of Wooden Gate » de qubodup, https://freesound.org/s/861827/, pris le 23 décembre 2026 | CC0 : usage libre, sans crédit |
-| Éclaboussement (`eclat-445109.mp3`), à confirmer | Freesound, « Mud Splat » de Breviceps, https://freesound.org/s/445109/, pris le 23 décembre 2026 | CC0 |
-| Balle qui frôle (`siffle-392975.mp3`), à confirmer | Freesound, « Ricochet 2.wav » de morganpurkis, https://freesound.org/s/392975/, pris le 23 décembre 2026 | CC0 |
-| Souffle d'homme (`souffle-homme-554907.mp3`), à confirmer | Freesound, « Male_Breath_Fast_Loop_Stereo.wav » de Nox_Sound, https://freesound.org/s/554907/, pris le 23 décembre 2026 | CC0 |
-| Souffle de femme (`souffle-femme-151215.mp3`), à confirmer | Freesound, « Female Breathing Heavily (2) » de OwlStorm, https://freesound.org/s/151215/, pris le 23 décembre 2026 | CC0 |
+| Éclaboussement (`eclat-360942.mp3`) | Freesound, « splat.ogg » de gprosser, https://freesound.org/s/360942/, pris le 23 décembre 2026 | CC0 |
+| Balle qui frôle, quatre passages (`siffle-886465.mp3`) | Freesound, « BLLTBy_Bullet Fly By with Ricochet x 4 » de harrisonlace, https://freesound.org/s/886465/, pris le 23 décembre 2026 | CC0 |
+| Souffle des hommes jeunes ou âgés (`souffle-homme-554906.mp3`) | Freesound, « Male_Breath_Scared_Frozen_Loop_Stereo.wav » de Nox_Sound, https://freesound.org/s/554906/, pris le 23 décembre 2026 | CC0 |
+| Souffle des femmes fortes ou mûres (`souffle-femme-151215.mp3`) | Freesound, « Female Breathing Heavily (2) » de OwlStorm, https://freesound.org/s/151215/, pris le 23 décembre 2026 | CC0 |
+| Souffle des femmes jeunes (`souffle-femme-235586-propre.mp3`) | Freesound, « Girl_Gasp_Heavy_Breathing.wav » de tcrocker68, https://freesound.org/s/235586/, pris le 23 décembre 2026, nettoyé par `tools/clean-breath.mjs` | CC0 |
 | Autres bruitages du jeu | Calculés dans `src/app/audio/sounds.ts` | À nous |
-| Corbeau, brouhaha du saloon, explosion (`design/sounds/mac/`) | Audio Studio 1.3.1, Stable Audio 3 `sm-sfx`, 23 décembre 2026 | Stability AI Community License : usage commercial permis sous 1 M$ de revenus annuels |
+| Corbeau, brouhaha du saloon, explosion, souffle des hommes virils (`design/sounds/mac/`) | Audio Studio 1.3.1, Stable Audio 3 `sm-sfx`, 23 décembre 2026 | Stability AI Community License : usage commercial permis sous 1 M$ de revenus annuels |
 
 Pour chaque son de Freesound gardé, ajouter une ligne : fichier, titre, auteur, lien, licence, date.
 

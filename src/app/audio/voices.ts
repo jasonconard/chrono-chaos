@@ -1,5 +1,5 @@
 import type { CastId } from "../sim/cast";
-import { CRIES, Clip } from "./bank";
+import { BREATHS, CRIES, Clip } from "./bank";
 
 /** Les types de voix : hommes, puis femmes */
 type Kind = "young" | "tough" | "old" | "girl" | "strong" | "lady";
@@ -12,8 +12,11 @@ const TAKES: Readonly<Record<Kind, readonly [Take, ...Take[]]>> = {
   ...{ girl: ["rosa", "lass"], strong: ["alba"], lady: ["lady"] },
 };
 
-/** Pour le souffle, qui n'a que deux prises */
-const WOMEN: readonly Kind[] = ["girl", "strong", "lady"];
+/** Le souffle court de chaque type */
+const BREATH: Readonly<Record<Kind, keyof typeof BREATHS>> = {
+  ...{ young: "shaky", old: "shaky", tough: "rough" },
+  ...{ girl: "light", strong: "deep", lady: "deep" },
+};
 
 type Tone = readonly [kind: Kind, pitch: number, take?: number];
 
@@ -47,18 +50,19 @@ export interface Voice {
   readonly hit: readonly Clip[];
   readonly fall: readonly Clip[];
   readonly pitch: number;
-  readonly woman: boolean;
+  readonly breath: keyof typeof BREATHS;
 }
 
 const recorded = (cast: CastId): cast is CastId & Take => cast in CRIES;
 
 export function voiceOf(cast: CastId): Voice {
   if (recorded(cast)) {
-    const woman = WOMEN.some((kind) => TAKES[kind].includes(cast));
-    return { ...CRIES[cast], pitch: 1, kind: "Voix propre", woman };
+    const kinds = Object.keys(TAKES) as Kind[];
+    const kind = kinds.find((one) => TAKES[one].includes(cast)) ?? "tough";
+    const breath = BREATH[kind];
+    return { ...CRIES[cast], pitch: 1, kind: "Voix propre", breath };
   }
   const [kind, pitch, take = 0] = TONES[cast];
-  const takes = TAKES[kind];
-  const clips = CRIES[takes[take] ?? takes[0]];
-  return { ...clips, pitch, kind: NAMES[kind], woman: WOMEN.includes(kind) };
+  const clips = CRIES[TAKES[kind][take] ?? TAKES[kind][0]];
+  return { ...clips, pitch, kind: NAMES[kind], breath: BREATH[kind] };
 }

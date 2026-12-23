@@ -6,7 +6,7 @@
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { lengthOf, partsOf } from "./sound-parts.mjs";
+import { partsOf } from "./sound-parts.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const RATE = 44100;
@@ -19,14 +19,25 @@ const EFFECTS = {
   reload: "reload",
   bonk: "bonk-2",
   blast: "mac/dynamite_v2",
-  splash: "freesound/eclat-445109",
-  whiz: "freesound/siffle-392975",
+  splash: "freesound/eclat-360942",
 };
-/** Le souffle du joueur à bout, gardé en entier : il tourne en boucle */
+/** Une balle qui frôle : les quatre passages d'une même prise (s) */
+const WHIZ = "freesound/siffle-886465";
+const PASSES = [
+  [0.08, 0.6],
+  [1.2, 1.66],
+  [2.08, 2.58],
+  [2.66, 3.25],
+];
+/** Le souffle du joueur à bout, en boucle : prise, début et fin (s) */
 const BREATHS = {
-  man: "freesound/souffle-homme-554907",
-  woman: "freesound/souffle-femme-151215",
+  shaky: ["freesound/souffle-homme-554906", 0, 7.04],
+  rough: ["mac/souffle_v1", 0.05, 7.05],
+  light: ["freesound/souffle-femme-235586-propre", 0, 5.2],
+  deep: ["freesound/souffle-femme-151215", 0, 4.22],
 };
+/** Force des respirations les plus fortes : la même pour les quatre prises */
+const BREATH = 0.2;
 /** Les deux derniers passages de chaque prise sont le cri de chute */
 const CASTS = [
   "cowboy",
@@ -41,9 +52,25 @@ const CASTS = [
   "lass",
 ];
 
+/** De quoi amener la crête à 0,85 */
+const leveled = (data) =>
+  0.85 / data.reduce((most, v) => Math.max(most, Math.abs(v)), 0);
+
+/** De quoi donner à toutes les respirations la même force à l'oreille */
+const breathing = (data) => {
+  const size = Math.round(RATE * 0.05);
+  const loud = [];
+  for (let i = 0; i + size <= data.length; i += size) {
+    const part = data.subarray(i, i + size);
+    loud.push(Math.sqrt(part.reduce((sum, v) => sum + v * v, 0) / size));
+  }
+  loud.sort((a, b) => a - b);
+  return Math.min(BREATH / loud[Math.floor(loud.length * 0.92)], leveled(data));
+};
+
 const pcm = [];
 let at = 0;
-function add(name, [from, to]) {
+function add(name, [from, to], level = leveled) {
   const { stdout } = spawnSync(
     "ffmpeg",
     [
@@ -54,11 +81,12 @@ function add(name, [from, to]) {
     { maxBuffer: 1 << 28 },
   );
   const data = new Float32Array(new Uint8Array(stdout).buffer);
-  const top = data.reduce((most, v) => Math.max(most, Math.abs(v)), 0);
+  const size = level(data);
   // (même volume pour tous, et des bords qui ne claquent pas)
   const edge = RATE * 0.02;
+  const start = level === leveled ? 1e-9 : edge;
   const clip = data.map(
-    (v, i) => (v / top) * 0.85 * Math.min(1, (data.length - i) / edge),
+    (v, i) => v * size * Math.min(1, i / start, (data.length - i) / edge),
   );
   const place = [
     Number(at.toFixed(4)),
@@ -76,10 +104,11 @@ const effects = Object.fromEntries(
     return [key, add(name, [from, to + 0.15])];
   }),
 );
+const whizzes = PASSES.map((part) => add(WHIZ, part));
 const breaths = Object.fromEntries(
-  Object.entries(BREATHS).map(([key, name]) => [
+  Object.entries(BREATHS).map(([key, [name, from, to]]) => [
     key,
-    add(name, [0, lengthOf(`${root}design/sounds/${name}.mp3`)]),
+    add(name, [from, to], breathing),
   ]),
 );
 const cries = Object.fromEntries(
@@ -112,6 +141,8 @@ writeFileSync(
 export type Clip = readonly [at: number, length: number];
 
 export const EFFECTS = ${JSON.stringify(effects)} as const satisfies Record<string, Clip>;
+
+export const WHIZZES = ${JSON.stringify(whizzes)} as const satisfies readonly Clip[];
 
 export const BREATHS = ${JSON.stringify(breaths)} as const satisfies Record<string, Clip>;
 

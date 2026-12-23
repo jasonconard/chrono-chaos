@@ -5,7 +5,7 @@ import type { Zone } from "../sim/zones";
 import type { Block } from "../sim/room";
 import { Ambience } from "./ambience-player";
 import { CryPace } from "./cry-pace";
-import { BREATHS, Clip, EFFECTS } from "./bank";
+import { BREATHS, Clip, EFFECTS, WHIZZES } from "./bank";
 import { voiceOf } from "./voices";
 
 /** Un numéro au hasard sous `count`, différent du dernier */
@@ -115,6 +115,7 @@ export class Sounds {
   /** Le souffle court du joueur, et sa force (0 à 1) */
   private panting: Panting | null = null;
   private effort = 0;
+  private lastWhiz = -1;
   private quiet = false;
   /** Sortie du son en cours de fabrication */
   private bus: AudioNode = this.effects;
@@ -238,7 +239,7 @@ export class Sounds {
     this.effort = effort;
     const now = context.currentTime;
     if (effort > 0 && !this.panting) {
-      const [at, length] = BREATHS[voiceOf(cast).woman ? "woman" : "man"];
+      const [at, length] = BREATHS[voiceOf(cast).breath];
       const source = context.createBufferSource();
       const gain = context.createGain();
       Object.assign(source, { buffer: bank, loop: true });
@@ -248,7 +249,7 @@ export class Sounds {
       source.start(now, at);
       this.panting = { source, gain };
     }
-    this.panting?.gain.gain.setTargetAtTime(effort * 0.8, now, 0.25);
+    this.panting?.gain.gain.setTargetAtTime(effort * 0.4, now, 0.25);
     if (effort === 0) {
       this.panting?.source.stop(now + 1.5);
       this.panting = null;
@@ -478,9 +479,10 @@ export class Sounds {
     }
   }
 
-  /** Une balle passe tout près : un sifflement aigu qui descend */
+  /** Une balle passe tout près : un des quatre sifflements, jamais deux fois le même */
   private whiz(): void {
-    this.clip(EFFECTS.whiz, 0.6, 0, 0.92 + Math.random() * 0.3);
+    this.lastWhiz = other(WHIZZES.length, this.lastWhiz, Math.random);
+    this.clip(WHIZZES[this.lastWhiz]!, 0.95, 0, 0.95 + Math.random() * 0.1);
   }
 
   /** Un tir touche quelqu'un */

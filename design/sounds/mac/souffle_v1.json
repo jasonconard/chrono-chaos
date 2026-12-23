@@ -1,0 +1,31 @@
+{
+  "kind": "generate",
+  "title": "souffle",
+  "original_idea": "",
+  "audio_type": "sfx",
+  "prompt": "",
+  "prompt_used": "TrackType: SFX, exhausted man, breathing heavily, panting in and out through the mouth, steady rhythm, breathy, no voice, no words, close microphone, dry, no music.",
+  "sound_fields": {
+    "source": "exhausted man",
+    "action": "breathing heavily, panting in and out through the mouth, steady rhythm",
+    "material": "breathy, no voice, no words",
+    "space": "close microphone, dry, no music"
+  },
+  "bpm": null,
+  "seconds": 8.0,
+  "negative_prompt": null,
+  "cfg": 1.0,
+  "steps": 8,
+  "variations": 3,
+  "seed": 81,
+  "candidate": 1,
+  "file": "souffle_v1.wav",
+  "sample_rate": 44100,
+  "bit_depth": 24,
+  "created": "2026-12-23T15:26:18",
+  "backend": "sa3-mlx",
+  "model": "sm-sfx + same-s",
+  "peak_dbfs": -6.1,
+  "raw_peak_dbfs": -6.1,
+  "ceiling_gain_db": 0.0
+}
