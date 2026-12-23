@@ -1,4 +1,5 @@
 import type { PlayerInput, World, WorldEvent } from "../sim/world";
+import type { Award } from "../sim/feats";
 import type { WeaponSet } from "../sim/armory";
 import type { LinkInfo } from "./link";
 
@@ -16,6 +17,9 @@ export interface Play {
   say: (text: string) => void;
   /** Appelé quand une nouvelle partie commence */
   onAgain: () => void;
+  /** L'hôte partage les succès de la partie ; les autres les reçoivent */
+  honour(awards: readonly Award[]): void;
+  onHonour: (awards: readonly Award[]) => void;
   step(input: PlayerInput, dt: number, emit: Emit): void;
   again(): void;
   /** Le jeu passe en arrière-plan, ou en revient */

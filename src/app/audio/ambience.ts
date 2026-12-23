@@ -1,5 +1,6 @@
 import type { Block } from "../sim/room";
 import { castRay } from "../sim/ray";
+import { SALOON } from "../sim/town";
 import type { AirName } from "./ambience-bank";
 
 /** Où l'on écoute, et vers où l'on regarde */
@@ -26,8 +27,7 @@ export interface Soundscape {
   readonly roof: boolean;
 }
 
-/** L'intérieur du saloon (sim/town.ts), et son piano */
-const SALOON = { min: [-13.6, 0, -14], max: [-1.6, 7, -6] } as const;
+/** Dans le saloon */
 const PIANO: Place = { x: -2.4, y: 1.2, z: -12.5 };
 /** Épaisseur où l'on passe du dehors au dedans (m) */
 const SILL = 2;

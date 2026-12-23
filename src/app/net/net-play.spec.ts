@@ -419,6 +419,17 @@ describe("partie en ligne", () => {
     }
   });
 
+  it("donne à tous les succès comptés par l'hôte", () => {
+    const { host, guest, go } = setup(MOBILE);
+    const heard = vi.fn();
+    guest.play.onHonour = heard;
+    go(0.5);
+    const awards = [{ who: 1, feat: "sniper", a: 18, b: 0 }] as const;
+    host.honour(awards);
+    go(0.5);
+    expect(heard).toHaveBeenCalledExactlyOnceWith(awards);
+  });
+
   it("finit et recommence ensemble", () => {
     const { world, host, guest, go } = duel();
     const again = vi.fn();

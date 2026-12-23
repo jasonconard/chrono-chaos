@@ -4,11 +4,16 @@ import { placeOf, standings } from "./standings";
 
 describe("standings", () => {
   it("classe par points, puis par morts", () => {
-    const { fighters, me } = createWorld(ROOM, { bots: ["cowboy", "rosa"] });
+    const world = createWorld(ROOM, { bots: ["cowboy", "rosa"] });
+    const { fighters, me } = world;
     Object.assign(me, { kills: 2, deaths: 3 });
     Object.assign(fighters[1]!, { kills: 2, deaths: 1 });
     Object.assign(fighters[2]!, { kills: 5, deaths: 9 });
-    const list = standings(fighters, me);
+    const list = standings(world, [{ who: 2, feat: "hatter", a: 4, b: 0 }]);
+    expect(list[0]!.feats).toEqual([
+      { name: "Chapelier fou", line: "4 coups en pleine tête" },
+    ]);
+    expect(list[1]!.feats).toEqual([]);
     expect(list.map((r) => r.name)).toEqual(["Rosa", "Le Cow-boy", "Vous"]);
     expect(list[2]!.me).toBe(true);
     expect(list[0]!.cast).toBe("rosa");

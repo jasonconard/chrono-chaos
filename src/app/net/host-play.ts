@@ -1,5 +1,6 @@
 import type { Dart } from "../sim/arrows";
 import { createBrain } from "../sim/bot";
+import { Award, packAwards } from "../sim/feats";
 import { FIGHT, Fighter } from "../sim/fighter";
 import { createRng } from "../sim/rng";
 import {
@@ -79,6 +80,7 @@ export class HostPlay implements Play {
   state: PlayState = "waiting";
   say: (text: string) => void = () => undefined;
   onAgain: () => void = () => undefined;
+  onHonour: Play["onHonour"] = () => undefined;
   private guests: Guest[];
   private time = 0;
   private count = 0;
@@ -133,6 +135,10 @@ export class HostPlay implements Play {
     }
     this.send(true, ["again"]);
     this.onAgain();
+  }
+
+  honour(awards: readonly Award[]): void {
+    this.send(true, ["feats", packAwards(awards)]);
   }
 
   away(on: boolean): void {

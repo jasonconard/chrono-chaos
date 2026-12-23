@@ -93,11 +93,79 @@ td {
 }
 
 app-face {
-  display: inline-block;
+  display: block;
+  flex: none;
   width: 27px;
   height: 27px;
-  margin-right: 10px;
-  vertical-align: middle;
+}
+
+.who {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  line-height: 1.05;
+}
+
+small {
+  display: block;
+  color: var(--gold);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.me small {
+  color: inherit;
+}
+
+.stories {
+  align-self: stretch;
+  overflow: auto;
+  max-height: calc(100dvh - 2 * var(--safe-y));
+  padding: 8px 12px 12px;
+  border-radius: 10px;
+  background: var(--panel);
+
+  h2 {
+    margin-bottom: 6px;
+    color: var(--gold);
+    font-size: 1.1rem;
+  }
+
+  ul {
+    display: grid;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 5px;
+    line-height: 1.2;
+    background: #1a080c;
+  }
+
+  b {
+    color: var(--gold);
+  }
+
+  .me b {
+    color: inherit;
+  }
+
+  small {
+    color: inherit;
+    opacity: 0.8;
+  }
+
+  .me {
+    color: var(--ink);
+    background: var(--gold);
+  }
 }
 
 tr:nth-child(even) td {
@@ -122,6 +190,17 @@ tr.me td {
   app-face {
     width: 38px;
     height: 38px;
+  }
+}
+
+// Un téléphone couché : quatre boutons sous un titre sur deux lignes
+@media (max-height: 420px) {
+  h1 {
+    font-size: 1.85rem;
+  }
+
+  section {
+    gap: 6px;
   }
 }
 

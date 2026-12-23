@@ -85,6 +85,8 @@ Le **mode gore** (réglages, désactivé au départ) remplace les étoiles par d
 
 Quand un coup donne la victoire, il se rejoue au **ralenti** avant le classement : la caméra suit la balle, la flèche ou la dynamite jusqu'à sa cible, ou tourne autour d'un coup au corps à corps. Tirer, sauter ou « Passer » l'abrège. Une partie finie au temps n'en a pas. Le film (`src/app/game/finale.ts`) est calculé par chaque appareil, même en ligne.
 
+À la fin, chacun reçoit un ou deux **succès** selon sa façon de jouer (« Peureux — 58 s planqué derrière un abri »). La liste est dans `src/app/sim/feats.ts` : une entrée de `FEATS` donne le nom, ce qui compte, le minimum et la phrase. En ligne, l'hôte les décide pour tous.
+
 ## Les deux modes
 
 - **Jouer** (`#/jeu`) : chacun pour soi contre sept adversaires tirés au sort dans la troupe de 36. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé remonte après 5 secondes sans être touché.

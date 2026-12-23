@@ -16,7 +16,7 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🟠 | Touché en chargeant : le viseur bouge, la charge reste | Arc, lance-pierre, dynamite, potions |
 | ✅ | Recul des armes à fort impact | |
 | 🟠 | Arc et lance-pierre plus forts d'en haut | +8 % par mètre, 40 % au plus |
-| 🔵 | Succès de fin de partie, à la TimeSplitters | Quelques phrases selon la façon de jouer ; les tirs lointains en font partie |
+| 🟠 | Succès de fin de partie, à la TimeSplitters | Une vingtaine, dont Sniper, Sanguinaire et Peureux ; d'autres idées à venir |
 | ✅ | Enjamber rambardes et fenêtres | |
 | ✅ | Tête visible au-dessus d'un abri : touchable | |
 

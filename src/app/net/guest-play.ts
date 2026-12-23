@@ -9,6 +9,7 @@ import {
   packHit,
   packPose,
 } from "../sim/wire";
+import { readAwards } from "../sim/feats";
 import { WEAPONS } from "../sim/armory";
 import { PlayerInput, World, restart, stepWorld } from "../sim/world";
 import type { Link, LinkInfo } from "./link";
@@ -31,6 +32,7 @@ export class GuestPlay implements Play {
   readonly host = false;
   say: (text: string) => void = () => undefined;
   onAgain: () => void = () => undefined;
+  onHonour: Play["onHonour"] = () => undefined;
   private readonly states = new Timeline<readonly Pose[]>();
   private news: { at: number; wire: WireEvent }[] = [];
   private started = false;
@@ -117,6 +119,11 @@ export class GuestPlay implements Play {
     return;
   }
 
+  /** Seul l'hôte compte */
+  honour(): void {
+    return;
+  }
+
   away(): void {
     return;
   }
@@ -150,6 +157,9 @@ export class GuestPlay implements Play {
         if (typeof a === "number" && Array.isArray(b)) {
           this.news.push({ at: a, wire: b as unknown as WireEvent });
         }
+        break;
+      case "feats":
+        this.onHonour(readAwards(a, world));
         break;
       case "away":
         this.hostAway = a === true;

@@ -173,6 +173,9 @@ const slab = (
 ): Block =>
   (seen ? box : model)("plank", [x0, FLOOR[0], z0], [x1, FLOOR[1], z1]);
 
+/** Le saloon en entier, étage compris */
+export const SALOON = { min: [-13.6, 0, -14], max: [-1.6, 7, -6] } as const;
+
 /**
  * Le saloon : le cœur de la ville, avec quatre entrées et deux fenêtres. À l'étage,
  * une salle de jeu, une chambre et le balcon ; on y monte par la salle ou par la

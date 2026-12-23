@@ -6,6 +6,7 @@ import {
   computed,
   input,
   output,
+  signal,
   viewChild,
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
@@ -39,6 +40,16 @@ import { RULES } from "../sim/world";
         } @else {
           <p role="status">L’hôte peut relancer une partie.</p>
         }
+        @if (honoured()) {
+          <button
+            class="button"
+            type="button"
+            aria-controls="results"
+            (click)="stories.set(!stories())"
+          >
+            <app-icon name="trophy" />{{ stories() ? "Classement" : "Succès" }}
+          </button>
+        }
         @if (!online()) {
           <a class="button" routerLink="/choix" [queryParams]="fromGame">
             <app-icon name="person" />Personnage et armes
@@ -48,31 +59,62 @@ import { RULES } from "../sim/world";
           <app-icon name="exit" />Quitter
         </a>
       </section>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col" colspan="2">Classement</th>
-            <th scope="col">Points</th>
-            <th scope="col">Chutes</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (rank of ranks(); track $index) {
-            <tr [class.me]="rank.me">
-              <td>
-                @if ($first) {
-                  <app-icon name="trophy" />
-                } @else {
-                  {{ $index + 1 }}
-                }
-              </td>
-              <td><app-face [cast]="rank.cast" />{{ rank.name }}</td>
-              <td>{{ rank.kills }}</td>
-              <td>{{ rank.deaths }}</td>
+      @if (stories()) {
+        <div class="stories" id="results" tabindex="0">
+          <h2>Succès</h2>
+          <ul>
+            @for (rank of mineFirst(); track $index) {
+              <li [class.me]="rank.me">
+                <app-face [cast]="rank.cast" />
+                <div>
+                  @for (feat of rank.feats; track feat.name) {
+                    <p>
+                      <b>{{ feat.name }}</b> {{ feat.line }}
+                    </p>
+                  }
+                  <small>{{ rank.name }}</small>
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+      } @else {
+        <table id="results">
+          <thead>
+            <tr>
+              <th scope="col" colspan="2">Classement</th>
+              <th scope="col">Points</th>
+              <th scope="col">Chutes</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (rank of ranks(); track $index) {
+              <tr [class.me]="rank.me">
+                <td>
+                  @if ($first) {
+                    <app-icon name="trophy" />
+                  } @else {
+                    {{ $index + 1 }}
+                  }
+                </td>
+                <td>
+                  <div class="who">
+                    <app-face [cast]="rank.cast" />
+                    <span>
+                      {{ rank.name }}
+                      @if (rank.feats.length > 0) {
+                        <small>{{ titles(rank) }}</small>
+                      }
+                    </span>
+                  </div>
+                </td>
+                <td>{{ rank.kills }}</td>
+                <td>{{ rank.deaths }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
     </div>
   `,
   styleUrl: "./match-over.component.scss",
@@ -101,7 +143,19 @@ export class MatchOverComponent {
       ? `${points} en ${clock(RULES.time - this.left())}`
       : `Vous finissez n° ${at + 1}, avec ${points}`;
   });
+  /** Les succès de chacun, à la place du classement */
+  protected readonly stories = signal(false);
+  protected readonly mineFirst = computed(() =>
+    [...this.ranks()].sort((a, b) => Number(b.me) - Number(a.me)),
+  );
+  protected readonly honoured = computed(() =>
+    this.ranks().some(({ feats }) => feats.length > 0),
+  );
   private readonly first = viewChild.required<ElementRef<HTMLElement>>("first");
+
+  protected titles({ feats }: Rank): string {
+    return feats.map(({ name }) => name).join(" · ");
+  }
 
   constructor() {
     // (on tire encore quand la partie s'arrête : pas d'appui par mégarde)

@@ -19,6 +19,7 @@ import { ROOM } from "../sim/room";
 import { TOWN } from "../sim/town";
 import { drawCast, type Fighter } from "../sim/fighter";
 import { World, WorldEvent, createWorld, restart } from "../sim/world";
+import { Award, Tally } from "../sim/feats";
 import { nextWeapon } from "../sim/arsenal";
 import { aimSlowdown } from "../sim/aim";
 import { Blow, BlowWatch, Finale } from "./finale";
@@ -91,11 +92,15 @@ export class GameRuntime {
   private readonly loop = new FixedLoop((step) => {
     this.shooting.troupe.remember();
     this.player.tick(step);
+    this.tally?.step(step);
     this.tell();
   });
   /** Ce qui vient d'arriver dans ce pas */
   private news: WorldEvent[] = [];
   private readonly watch = new BlowWatch();
+  /** Compte les exploits, sauf chez un invité : l'hôte les lui donne */
+  private tally: Tally | null = null;
+  private awards: readonly Award[] = [];
   /** Le ralenti du dernier coup, avant le classement */
   private finale: Finale | null = null;
   private readonly resize = new ResizeObserver(() => this.fit());
@@ -128,6 +133,7 @@ export class GameRuntime {
   ) {
     const net = options.party?.join(world) ?? null;
     this.net = net;
+    this.tally = world.match && net?.host !== false ? new Tally(world) : null;
     this.player = new LocalPlayer(
       world,
       (event) => this.news.push(event),
@@ -136,6 +142,7 @@ export class GameRuntime {
     if (net) {
       net.say = (text) => shooting.say(text);
       net.onAgain = () => this.renew();
+      net.onHonour = (awards) => this.honour(awards);
     }
     const { surface, canvas, onStick } = options;
     this.mouse = new KeyboardMouseSource(surface, (locked) => {
@@ -254,6 +261,8 @@ export class GameRuntime {
     this.cutFinale();
     this.news = [];
     this.watch.clear();
+    this.tally?.clear();
+    this.awards = [];
     this.shooting.reset();
     this.player.wake();
     this.lastYaw = this.world.me.body.yaw;
@@ -276,9 +285,16 @@ export class GameRuntime {
       return;
     }
     this.news = [];
-    news.forEach((event) => this.watch.hear(event));
+    news.forEach((event) => {
+      this.watch.hear(event);
+      this.tally?.hear(event);
+    });
     const { match, room } = this.world;
     const ended = match && news.some(({ type }) => type === "over");
+    if (ended && this.tally) {
+      this.honour(this.tally.awards());
+      this.net?.honour(this.awards);
+    }
     const blow = ended ? this.watch.winner(match) : null;
     for (const event of news) {
       const part =
@@ -331,10 +347,18 @@ export class GameRuntime {
     }
   }
 
+  /** Les succès arrivent, parfois après le classement */
+  private honour(awards: readonly Award[]): void {
+    this.awards = awards;
+    if (this.ranks) {
+      this.ranks = standings(this.world, awards);
+      this.updateHud();
+    }
+  }
+
   /** La partie est finie : le classement, et les commandes rendues aux menus */
   private finish(): void {
-    const { fighters, me } = this.world;
-    this.ranks = standings(fighters, me);
+    this.ranks = standings(this.world, this.awards);
     this.firing = false;
     this.controls.enable(false);
     if (this.mouse.locked) {
