@@ -59,7 +59,7 @@ D'ouest en est : le wagon (on y grimpe par le sud), le puits et l'abreuvoir, la 
 
 Une clôture ferme l'arène : elle arrête les joueurs, pas les balles. Au-delà, un désert, la voie ferrée, une ferme, une mine et un village, seulement pour le décor.
 
-Sons d'ambiance : vent, piano du saloon, rafales, portes, bois qui craque, cloche, train.
+Sons d'ambiance : vent, piano du saloon, rafales, portes, bois qui craque, cloche, train, cheval à la ferme.
 
 ## La salle d'entraînement
 

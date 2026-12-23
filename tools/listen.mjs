@@ -29,10 +29,10 @@ const CARDS = [
   ["air/wood", "Bois qui craque", ""],
   ["air/bell", "Cloche", ""],
   ["air/train", "Train", ""],
+  ["air/horse", "Cheval (Freesound)", "Dans le jeu"],
   // À l'essai, fabriqués sur le Mac (docs/sons.md)
   ...[
     ["enseigne", "Enseigne qui grince"],
-    ["cheval", "Cheval"],
     ["corbeau", "Corbeau"],
     ["brouhaha", "Brouhaha du saloon"],
     ["dynamite", "Explosion de dynamite"],

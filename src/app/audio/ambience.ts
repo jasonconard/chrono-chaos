@@ -110,6 +110,11 @@ const SOUNDS: readonly Sound[] = [
     ...{ name: "train", place: at(-22, 2, 55), reach: 90 },
     ...{ loud: 0.65, every: [65, 120] },
   },
+  // La ferme, au-delà du portique
+  {
+    ...{ name: "horse", place: at(46, 1.5, 2), reach: 45 },
+    ...{ loud: 0.75, every: [40, 80] },
+  },
 ];
 /** Jamais deux bruits plus rapprochés (s) */
 const REST = 2.5;

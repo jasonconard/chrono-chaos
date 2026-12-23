@@ -1,5 +1,5 @@
 /**
- * Fabrique l'ambiance de la ville par le calcul, sans aucun service extérieur :
+ * Fabrique l'ambiance de la ville, par le calcul sauf quelques sons enregistrés :
  * src/assets/sounds/ambience.mp3, et la place de chaque son dans
  * src/app/audio/ambience-bank.ts. Une copie de chacun va dans design/sounds/air/, pour
  * la page d'écoute.
@@ -367,7 +367,21 @@ function train() {
 // ─── Réunion ─────────────────────────────────────────────────────────────────
 
 const LOOPS = { wind, piano };
-const PASSING = { gust, doors, wood, bell, train };
+/** Un son enregistré, sans les silences autour (origines : docs/sons.md) */
+const recorded = (file, from, to) => () => {
+  const { status, stdout, stderr } = spawnSync("ffmpeg", [
+    ...["-v", "error", "-i", `${root}design/sounds/${file}`],
+    ...["-af", `atrim=${from}:${to}`, "-f", "f32le", "-ac", "1"],
+    ...["-ar", `${RATE}`, "-"],
+  ]);
+  if (status !== 0) {
+    throw new Error(String(stderr));
+  }
+  return new Float32Array(Uint8Array.from(stdout).buffer);
+};
+
+const horse = recorded("freesound/cheval-269571.mp3", 0.12, 1.4);
+const PASSING = { gust, doors, wood, bell, train, horse };
 /** Le tirage de chaque prise retenue : en changer donne une autre prise */
 const TAKES = {
   wind: 7,

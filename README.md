@@ -205,7 +205,7 @@ L'ambiance de la ville (`src/app/audio/ambience.ts` : qui s'entend où et quand)
 ```bash
 node --env-file=.env tools/make-sounds.mjs          # ce qui manque, sans rien dépenser
 node --env-file=.env tools/make-sounds.mjs <nom>    # fabrique ce son (crédits)
-node tools/make-ambience.mjs                        # ambiance de la ville, calculée : aucun crédit
+node tools/make-ambience.mjs                        # ambiance de la ville : aucun crédit
 node tools/listen.mjs                               # page d'écoute : design/sounds/ecoute.html
 node tools/make-bank.mjs                            # réunit les sons gardés pour le jeu
 ```

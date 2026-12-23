@@ -59,7 +59,8 @@ describe("ambiance de la ville", () => {
 describe("les bruits de passage", () => {
   const listen = (ear: Ear, seconds: number, seed = 1) => {
     const chance = new Chance(createRng(seed));
-    const heard: { time: number; name: string; volume: number }[] = [];
+    const heard: { time: number; name: string; volume: number; pan: number }[] =
+      [];
     const { roof } = soundscape(ear, blocks);
     for (let time = 0; time < seconds; time += 0.1) {
       const cue = chance.step(0.1, ear, roof);
@@ -78,7 +79,7 @@ describe("les bruits de passage", () => {
     heard.slice(1).forEach((cue, i) => {
       expect(cue.time - heard[i]!.time).toBeGreaterThan(2.4);
     });
-    expect(new Set(heard.map(({ name }) => name)).size).toBe(3);
+    expect(new Set(heard.map(({ name }) => name)).size).toBe(4);
     heard.forEach(({ name }) => expect(AIR).toHaveProperty(name));
   });
 
@@ -88,6 +89,15 @@ describe("les bruits de passage", () => {
     expect(names(BAR)).not.toContain("gust");
     expect(names(STREET)).toContain("gust");
     expect(names(STREET)).not.toContain("wood");
+  });
+
+  it("font hennir un cheval à l'est, du côté de la ferme", () => {
+    const horses = (yaw: number) =>
+      listen({ ...STREET, yaw }, 900).filter(({ name }) => name === "horse");
+    // (tourné vers le nord puis vers le sud)
+    expect(horses(0).length).toBeGreaterThan(4);
+    horses(0).forEach(({ pan }) => expect(pan).toBeGreaterThan(0.3));
+    horses(Math.PI).forEach(({ pan }) => expect(pan).toBeLessThan(-0.3));
   });
 
   it("n'annoncent pas ce qu'on n'entendrait pas", () => {
