@@ -147,6 +147,8 @@ g.at(-4.6,0,-17.3,30); g.lathe((0,.12,0),[(.1,0),(.14,.12),(.1,.24)],'bone',6); 
 import outskirts
 outskirts.fence(g); land=Part(); outskirts.far(land)
 buildings.build(g)
+import audit
+BL=json.load(open(os.path.join(HERE,'blocks.json'))); audit.settle(g,blocks=[b for b in BL if not b.get('hidden') and not b.get('rise') and not b.get('edge')]); audit.ghosts(g,json.load(open(os.path.join(HERE,'walk.json'))))
 # ---- pieces mobiles
 door=Part(); W,H=1.16,1.25   # un battant : charniere a l'origine, vers +x
 for y0,y1 in((0,.14),(H*.5-.06,H*.5+.06),(H-.12,H)): door.box((0,y0,-.03),(W,y1,.03),'red')

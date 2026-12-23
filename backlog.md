@@ -41,6 +41,9 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | --- | --- | --- |
 | 🟠 | Deuxième map : château médiéval, la nuit | 44 × 34 m sur trois niveaux ; fluidité à vérifier sur le téléphone |
 | ❓ | Nom du château : « Froidecuisse » | Proposé, à valider |
+| 🟠 | Château : monter sur le toit de la chapelle | Escalier de bois depuis le rempart est ; l'armure du rempart est maintenant sur le toit |
+| 🟠 | Dos des escaliers, faces qui tremblent, donjon coupé, menu caché, arches traversables | Corrigé, avec un contrôle automatique à chaque construction des cartes |
+| ❓ | Ville : poteaux de porche et rampes d'escalier traversables | Fins ; les rendre solides gênerait les déplacements |
 | 🟠 | Choix de la map dans le menu, ou au hasard | En ligne, l'hôte choisit |
 | 🟠 | Château : lustre à faire tomber | Il écrase ceux qui sont dessous, le point va au tireur |
 | 🟠 | Château : éléments qui bougent et sons d'ambiance | Sons choisis sans écoute, au spectre : à juger à l'oreille |

@@ -49,7 +49,7 @@ def tile(g,axis,sign,c,u0,u1,v0,v1,mat):
     g.face([at(*p) for p in P],[uv(*p) for p in P])
 def cover(g,blocks,skip,bounds,size=1.0):
     """skip(bloc) : dessine a part"""
-    solid=[b for b in blocks if not b.get('edge') and not b.get('rise') and not skip(b)]; planes={}
+    g.base=True; solid=[b for b in blocks if not b.get('edge') and not b.get('rise') and not skip(b)]; planes={}
     for b in solid:
         for axis in range(3):
             i,j=[(2,1),(0,2),(0,1)][axis]; r=(b['min'][i],b['max'][i],b['min'][j],b['max'][j])
@@ -81,11 +81,12 @@ def cover(g,blocks,skip,bounds,size=1.0):
                 for k in range(m,m1+1):
                     for l in range(n,n1+1): del grid[k,l]
                 tile(g,axis,sign,c,U[m],U[m1+1],W[n],W[n1+1],mat); count+=1
+    g.base=False
     print('peau',count,'carreaux')
 def stairs(g,b,mat,side):
     """un escalier plein, en marches"""
     (x0,y0,z0),(x1,y1,z1)=b['min'],b['max']; k=b['rise'][0]; up=b['rise'][1]=='+'; n=max(2,round((y1-y0)/.19)); L=(x1-x0) if k=='x' else (z1-z0)
     for i in range(n):
         lo,hi=y0+(y1-y0)*i/n,y0+(y1-y0)*(i+1)/n; a,c=L*i/n,L*(i+1)/n
-        if k=='x': xa,xb=(x0+a,x0+c) if up else (x1-c,x1-a); g.box((xa,y0,z0),(xb,hi,z1),side,'BEW',T=mat); g.quad(*(((xa,lo,z0),(xa,lo,z1),(xa,hi,z1),(xa,hi,z0)) if up else ((xb,lo,z1),(xb,lo,z0),(xb,hi,z0),(xb,hi,z1))),mat)
-        else: za,zb=(z0+a,z0+c) if up else (z1-c,z1-a); g.box((x0,y0,za),(x1,hi,zb),side,'BNS',T=mat); g.quad(*(((x1,lo,za),(x0,lo,za),(x0,hi,za),(x1,hi,za)) if up else ((x0,lo,zb),(x1,lo,zb),(x1,hi,zb),(x0,hi,zb))),mat)
+        if k=='x': xa,xb=(x0+a,x0+c) if up else (x1-c,x1-a); g.box((xa,y0,z0),(xb,hi,z1),side,'BEW' if i<n-1 else 'BW' if up else 'BE',T=mat); g.quad(*(((xa,lo,z0),(xa,lo,z1),(xa,hi,z1),(xa,hi,z0)) if up else ((xb,lo,z1),(xb,lo,z0),(xb,hi,z0),(xb,hi,z1))),mat)
+        else: za,zb=(z0+a,z0+c) if up else (z1-c,z1-a); g.box((x0,y0,za),(x1,hi,zb),side,'BNS' if i<n-1 else 'BN' if up else 'BS',T=mat); g.quad(*(((x1,lo,za),(x0,lo,za),(x0,hi,za),(x1,hi,za)) if up else ((x0,lo,zb),(x1,lo,zb),(x1,hi,zb),(x0,hi,zb))),mat)

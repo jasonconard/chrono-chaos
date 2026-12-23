@@ -13,6 +13,9 @@ const RAIL = 0.85;
 /** Hauteur des passages, en bas et à l'étage */
 const DOOR = 2.8;
 const DOOR_UP = 6.2;
+/** Le toit de la chapelle : hauteur du faîte, et pente (assez douce pour les bots) */
+const RIDGE = 7.5;
+const PITCH = 1.9 / 3.5;
 
 /** Le contour : voir `Block.edge` */
 const edge = (
@@ -45,7 +48,9 @@ m.fill("plank", [-5.9, D, -8.3], [-2.4, D + 1.5, -7.3])
   .fill("crate", [4.6, D, -8.3], [5.9, D + 1.2, -7])
   .fill("plank", [-2, D, 3.8], [0.2, D + 0.95, 4.8])
   .fill("crate", [-5.9, D, 6.5], [-4.9, D + 1, 7.5])
-  .fill("crate", [2.7, D, 6.3], [3.9, D + 1.2, 7.5]);
+  .fill("crate", [2.7, D, 6.3], [3.9, D + 1.2, 7.5])
+  // (le squelette assis)
+  .fill("stone", [1.1, D, -8.4], [2.15, D + 1, -7.75]);
 
 // ---- les remparts et leur chemin de ronde
 m.fill("stone", [-22, 0, -17], [-19.4, U, 17])
@@ -128,12 +133,19 @@ m.fill("stone", [12.4, 0, -10], [19.4, 5.6, 0])
   .carve([12.4, 0, -6], [12.75, DOOR, -3.8])
   .carve([14.6, 0, -0.35], [16.8, DOOR, 0])
   .carve([13.4, 0, -10], [15.6, DOOR, -9.65])
-  .fill("stone", [14.4, 5.6, -10], [17.4, 7, 0])
   .fill("stone", [18, 0, -5.9], [18.8, 1.1, -3.9])
   .fill("plank", [16.6, 0, -8.8], [17, 0.95, -6.6])
   .fill("plank", [16.6, 0, -3.2], [17, 0.95, -1.2])
   .fill("plank", [14.8, 0, -3.2], [15.2, 0.95, -1.9])
   .fill("plank", [14.8, 0, -8], [15.2, 0.95, -6.6]);
+// Son toit, où l'on grimpe depuis le rempart est ; le clocher sert d'abri
+m.stairs("x+", "stone", [12.4, 5.6, -8], [15.9, RIDGE, 0])
+  .stairs("x-", "stone", [15.9, 5.6, -8], [19.4, RIDGE, 0])
+  .stairs("x+", "stone", [12.4, 5.6, -10], [15.2, 5.6 + 2.8 * PITCH, -8])
+  .stairs("x-", "stone", [16.6, 5.6, -10], [19.4, 5.6 + 2.8 * PITCH, -8])
+  .fill("stone", [15.2, 5.6, -10], [16.6, 10, -8])
+  .fill("plank", [17.7, CEILING, 0], [19.4, U, 5])
+  .stairs("z-", "plank", [17.7, U, 0], [19.4, 6.2, 3.4]);
 
 // ---- l'écurie, ouverte sur la cour ; son toit de chaume touche le rempart
 m.fill("plank", [-19.4, 0, 5], [-12.4, 3.2, 5.35])
@@ -144,6 +156,7 @@ m.fill("plank", [-19.4, 0, 5], [-12.4, 3.2, 5.35])
   .fill("plank", [-19.4, 0, 7.8], [-16.4, 1.3, 8.05])
   .fill("hay", [-19.3, 0, 9.5], [-17.9, 1.1, 10.65])
   .fill("hay", [-14, 0, 5.35], [-12.6, 1.1, 6.5])
+  .fill("plank", [-13.3, 0, 9.6], [-12.75, 0.42, 10.5])
   .fill("plank", [-12.7, 0, 7.8], [-12.4, 3.2, 8.1]);
 
 // ---- la tour du sorcier : la bibliothèque, et le laboratoire à l'étage
@@ -162,7 +175,9 @@ m.fill("stone", [12, 0, 5], [19.4, 7.4, 12])
   .fill("plank", [14.6, 0, 6.9], [15, 2.4, 8.5])
   .fill("plank", [17, 0, 7.6], [18.2, 0.95, 8.4])
   .fill("stone", [15.2, U, 7.3], [16.2, U + 0.9, 8.3])
-  .fill("plank", [12.35, U, 5.35], [13.2, U + 2, 6.4]);
+  .fill("plank", [12.35, U, 5.35], [13.2, U + 2, 6.4])
+  // (la longue-vue)
+  .fill("plank", [12.65, U, 8], [13.4, U + 1.2, 8.8]);
 
 // ---- le châtelet : la herse est baissée, le treuil est au-dessus
 m.fill("stone", [-4, 0, 11], [4, 7.2, 17])
@@ -313,7 +328,7 @@ export const CASTLE: Room = {
     { x: 7.2, y: U, z: -14, gives: "health" },
     { x: -11.8, y: D, z: 0.4, gives: "armor" },
     { x: 0, y: 0, z: 12.8, gives: "armor" },
-    { x: 20.6, y: U, z: 1, gives: "armor" },
+    { x: 15.9, y: RIDGE - 0.08, z: -3, gives: "armor" },
   ],
   targets: [],
   chandelier: CHANDELIER,

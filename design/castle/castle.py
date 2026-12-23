@@ -6,7 +6,7 @@ La lumiere des flammes est calculee ici, dans le second jeu d'UV : u pour le feu
 import bpy,json,math,os,random,sys
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[HERE,os.path.join(HERE,'..','town')]
 from mathutils import Matrix,Vector as V
-import part,skin
+import part,skin,audit
 from atlas import SIGNS
 from buildings import Kit
 random.seed(11); pi=math.pi; R=random.random; D,U=-3.6,3.8
@@ -21,13 +21,13 @@ def lit(v,f):
 def at(b): return tuple(round(v,2) for v in b['min'])
 # ---- la peau
 OWN={(-.7,.35,-14),(-4.6,0,-11.6),(-1.3,0,2.2),(-.45,.8,3.05),(-8.6,0,3),(-8.4,1.5,4.7),(2.6,0,8.4),(9.7,.6,-2.6),(-5.9,D,-8.3),(-2,D,3.8),(-16.4,0,-6.4),(18,0,-5.9),(16.6,0,-8.8),(16.6,0,-3.2),(14.8,0,-3.2),(14.8,0,-8),
-    (14.6,0,6.9),(17,0,7.6),(15.2,U,7.3),(12.35,U,5.35),(-.8,U,13.4),(14.4,5.6,-10),(-2.95,0,-13.7),(2.4,0,-13.7),(-5.7,U,-14.2),(5.6,U,-14.2),(-5.7,U,-14.3),(-5.7,U,-7.4),(13.4,U,9.95),(18.6,U,10.05)}
+    (14.6,0,6.9),(17,0,7.6),(15.2,U,7.3),(12.35,U,5.35),(-.8,U,13.4),(15.2,5.6,-10),(-2.95,0,-13.7),(2.4,0,-13.7),(-5.7,U,-14.2),(5.6,U,-14.2),(-5.7,U,-14.3),(-5.7,U,-7.4),(13.4,U,9.95),(18.6,U,10.05),(1.1,D,-8.4),(-13.3,0,9.6),(12.65,U,8)}
 OWN|={(sg,0,round(z-.18,2)) for z in(-14,-10.8,-7.6) for sg in(-5.95,5.6)}
 missing=OWN-{at(b) for b in BLOCKS if not b.get('edge')}; assert not missing,missing
 own=lambda b:at(b) in OWN or b['look']=='crate'
 skin.cover(g,BLOCKS,own,((-22,22),(-4.1,99),(-17,17)))
 for b in BLOCKS:
-    if b.get('rise'): deep=b['min'][1]<-1; wood=b['look']=='plank'; skin.stairs(g,b,'plank' if wood else 'wetstone' if deep else 'flags','dark' if wood else 'dungeon' if deep else 'ashlar')
+    if b.get('rise') and b['min'][1]!=5.6: deep=b['min'][1]<-1; wood=b['look']=='plank'; skin.stairs(g,b,'plank' if wood else 'wetstone' if deep else 'flags','dark' if wood else 'dungeon' if deep else 'ashlar')
 # ---- outils
 def ball(c,r,mat,n=7,ky=1): g.lathe(c,[(r*math.sin(pi*i/5),-r*ky*math.cos(pi*i/5)) for i in range(6)],mat,n,caps=(0,0))
 def wall_sign(n,wall,a,b,y0,y1,out=.03,frame='dark',glow=None):
@@ -79,9 +79,9 @@ g.box((-5.6,U-.22,14.28),(-4,U+.05,14.4),'limestone'); g.box((4,U-.22,14.28),(19
 g.gable(-9,9,-17,-5,8.4,4.8,'slate','keep','x',.35,.2); g.box((-9.2,8.1,-5.02),(9.2,8.42,-4.8),'limestone'); [g.box((x-.12,7.75,-4.98),(x+.12,8.1,-4.7),'limestone') for x in range(-8,9,2)]
 for x in(-8.6,8.6): g.lathe((x,13.4,-11),[(.12,0),(.05,.5),(.14,.62),(.01,1.1)],'gold',6)
 for x in(-4.4,4.4): g.at(x,9.9,-6.6); g.box((-.6,-.9,-1.4),(.6,.7,0),'keep','B'); lit((.8,0),lambda:g.quad((-.35,-.3,.012),(.35,-.3,.012),(.35,.5,.012),(-.35,.5,.012),'lit')); g.gable(-.6,.6,-1.6,0,.7,.7,'slate','keep','z',.12,.08); g.home()
-g.gable(12.4,19.4,-10,0,5.6,3.2,'slate','limestone','z',.3,.18)
-g.box((15.2,7.6,-9.4),(16.6,10,-8.0),'limestone','B'); [lit((.35,0),lambda q=q:g.quad(*q,'black')) for q in(((15.55,8.4,-7.98),(16.25,8.4,-7.98),(16.25,9.6,-7.98),(15.55,9.6,-7.98)),((15.18,8.4,-9.05),(15.18,8.4,-8.35),(15.18,9.6,-8.35),(15.18,9.6,-9.05)))]
-g.lathe((15.9,10,-8.7),[(1.15,0),(.5,.9),(.12,2.6),(.02,3.4)],'copper',8); g.lathe((15.9,8.55,-7.9),[(.32,0),(.26,.12),(.16,.42),(.05,.5)],'gold',8)
+g.gable(12.4,19.4,-10,0,5.42,1.9,'slate','limestone','z',.14,.18)   # le dessus suit les rampes de castle.ts
+g.box((15.2,6.6,-10),(16.6,10,-8.0),'limestone','B'); [lit((.35,0),lambda q=q:g.quad(*q,'black')) for q in(((15.55,8.4,-7.98),(16.25,8.4,-7.98),(16.25,9.6,-7.98),(15.55,9.6,-7.98)),((15.18,8.4,-9.35),(15.18,8.4,-8.65),(15.18,9.6,-8.65),(15.18,9.6,-9.35)))]
+g.lathe((15.9,10,-9),[(1.15,0),(.5,.9),(.12,2.6),(.02,3.4)],'copper',8); g.lathe((15.9,8.55,-7.9),[(.32,0),(.26,.12),(.16,.42),(.05,.5)],'gold',8)
 # la tour du sorcier : un chapeau pointu, tordu
 merlons('z',5.2,12.1,19.3,7.4,.8,.6,.6,.4,'tower'); merlons('z',11.8,12.1,19.3,7.4,.8,.6,.6,.4,'tower'); merlons('x',12.2,6.0,11.0,7.4,.8,.6,.6,.4,'tower'); merlons('x',19.2,6.0,11.0,7.4,.8,.6,.6,.4,'tower')
 c=(15.7,7.4,8.5); g.lathe(c,[(2.7,0),(2.7,2.4),(2.95,2.6),(2.95,2.9)],'tower',12)
@@ -99,7 +99,7 @@ for x in(-5,5): turret(x,18.2,1.1,-8,8.4,3.2)
 for x in(-23.4,23.4):
     for z in(-18.4,18.4): turret(x,z,1.9,-8,6.6,3.6,lights=[(math.atan2(-z,-x)+a,5.0) for a in(-.5,.5)])
 # le donjon, derriere la grande salle : on n'y va pas, mais on le voit de partout
-g.box((-6.5,8,-27),(6.5,20,-17.3),'keep','BT'); g.box((-6.9,19.6,-27.4),(6.9,20.6,-16.9),'limestone'); merlons('z',-17.1,-6.8,6.8,20.6,1.3,.9,1.1,.5,'keep'); merlons('x',-6.7,-26.6,-17.6,20.6,1.3,.9,1.1,.5,'keep'); merlons('x',6.7,-26.6,-17.6,20.6,1.3,.9,1.1,.5,'keep')
+g.box((-6.5,-8,-27),(6.5,20,-17.3),'keep','BT'); [g.box((sx*6.6-1.6,-8,-19.4),(sx*6.6+1.6,9.3,-17.2),'keep','B') for sx in(-1,1)]; g.box((-6.9,19.6,-27.4),(6.9,20.6,-16.9),'limestone'); merlons('z',-17.1,-6.8,6.8,20.6,1.3,.9,1.1,.5,'keep'); merlons('x',-6.7,-26.6,-17.6,20.6,1.3,.9,1.1,.5,'keep'); merlons('x',6.7,-26.6,-17.6,20.6,1.3,.9,1.1,.5,'keep')
 for x in(-6.6,6.6): turret(x,-17.4,1.5,9,23.4,5.2,'keep',lights=[(pi/2,20.6),(pi/2,15)])
 turret(0,-22,2.6,20,25.5,7,'keep','cone',lights=[(pi/2-.4,22.6),(pi/2+.4,22.6)]); turret(-14,-24,2.4,-8,12.5,5.5,'keep','slate',lights=[(pi/2,9.4),(pi/2+.6,6)])
 for x,y in((-3.6,15.2),(3.6,15.2),(0,17.2)): wall_sign('window',('z',-17.3,1),x-.6,x+.6,y,y+1.8,.05,'limestone',(.9,0))
@@ -147,7 +147,7 @@ g.quad(P4[0],P4[1],P4[2],P4[3],'dark'); g.box((-17.85,2.0,-7.45),(-17.75,2.15,-4
 g.lathe((-18.55,1.62,-6.6),[(.2,0),(.3,.1),(.31,.3),(.34,.34),(.27,.34)],'iron',9,cap='slime'); g.lathe((-18.5,1.62,-5.2),[(.24,0),(.26,.08)],'iron',9,cap='meat')
 table(-16.4,-6.4,-14.2,-5.3,.95,'wood'); drum(-16.0,1.14,-5.85,1.5,10); [g.lathe((x,.96,z),[(.13,0),(.14,.08),(.05,.14)],m,7) for x,z,m in((-14.6,-6.0,'bread'),(-14.7,-5.6,'cheese'),(-15.1,-6.15,'red'))]; g.box((-15.0,.955,-5.75),(-14.55,.97,-5.7),'steel')
 wall_sign('jars',('z',-8.65,1),-17.9,-16.1,1.5,2.7,.12,'dark'); wall_sign('jars',('x',-11.85,-1),-2.0+.0,-.6,1.5,2.4,.12,'dark')
-wall_sign('menu',('x',-11.85,-1),-3.3,-2.2,1.2,2.05,.05); wall_sign('menu',('x',-11.5,1),-1.75,-.25,1.0,2.12,.05,'dark'); wall_sign('kitchen',('x',-11.5,1),-5.5,-3.7,3.1,3.7,.07)
+wall_sign('menu',('x',-11.85,-1),-3.1,-2.08,1.2,2.0,.05); wall_sign('menu',('x',-11.5,1),-1.75,-.25,1.0,2.12,.05,'dark'); wall_sign('kitchen',('x',-11.5,1),-5.5,-3.7,3.1,3.7,.07)
 for i in range(5): x=-17.2+i*1.05; g.bar((x,3.4,-3.1),(x,2.75,-3.1),.012,'rope'); g.lathe((x,2.2,-3.1),[(.03,0),(.15,.12),(.13,.34),(.04,.55)],['meat','sack','meat','bread','meat'][i],6)
 g.box((-17.6,3.24,-3.2),(-12.6,3.4,-3.0),'beam','T')
 for z in(-7.4,-5.9,-1.4): g.box((-19.05,3.22,z-.1),(-11.85,3.4,z+.1),'beam','T')
@@ -260,7 +260,7 @@ def sorted_box(p,q): return tuple(map(min,p,q)),tuple(map(max,p,q))
 cell_('z',1.2,-1,-8.6,-7.0,((-7.5,D+1.5),(-8.1,D+1.1))); cell_('z',-1.2,1,-1.0+.6,1.4,((.9,D+1.2),)); cell_('z',1.2,-1,-2.4 if 0 else -.9,.8,((.3,D+1.6),)); cell_('x',-6,1,4.0,5.6,((4.6,D+1.0),(5.1,D+1.6)))
 bones(-1.4,D+.36,-7.2+.9 if 0 else -8.0+.0,0,True) if 0 else bones(1.5,D+.36,-8.1,0,True); g.lathe((1.95,D,-7.9),[(.13,0),(.16,.12),(.12,.3)],'barrel',7)
 for x,z,r in((-3.2,.3,.6),(4.6,-.4,.5),(-4,-3.6,.7),(-1.4,6.4,.6)): g.lathe((x,D+.004,z),[(r,0),(r*.98,.008)],'slime' if x>-3.5 else 'water',9)
-for x in(-11,-6,-1.8,2.4,6.4): [g.box((x-.14,D,s_*1.2-.1),(x+.14,-.4,s_*1.2+.1),'limestone','TB') for s_ in(-1,1)] if not -2<x<-1 or 1 else None; g.box((x-.14,-.66,-1.2),(x+.14,-.4,1.2),'limestone','T')
+for x in(-9.4,-6.2,-1.8,5.3): [g.box((x-.14,D,s_*1.2-.1),(x+.14,-.4,s_*1.2+.1),'limestone','TB') for s_ in(-1,1)]; g.box((x-.14,-.66,-1.2),(x+.14,-.4,1.2),'limestone','T')
 wall_sign('cell',('x',-13,1) if 0 else ('z',-2.15,1),-12.6,-11.3,D+2.0,D+2.35,.03)
 # ---- petites herbes, flaques et pavage de la cour
 def tuft(x,z,s): g.at(x,0,z,R()*360,s); [g.quad((-.05,0,0),(.05,0,0),(.22+.1*i,.3,.05*i),(.1+.1*i,.3,.05*i),'leaf',4) or g.quad((.05,0,0),(-.05,0,0),(-.1-.1*i,.28,-.05*i),(-.22-.1*i,.28,-.05*i),'leaf',4) for i in(0,1)]; g.home()
@@ -317,6 +317,7 @@ def light(p,flames=True):
                 memo[k_]=(1-.8*(hit/18)**.85,(min(1.7,w[0]),min(1.7,w[1])))
             ao[i],hot[i]=memo[k_]
     return ao,hot
+audit.settle(g); [audit.settle(p) for p in(lustre,herse,leaf)]; audit.ghosts(g,json.load(open(os.path.join(HERE,'walk.json'))))
 def quarters(p,ao,hot):
     out=[Part() for _ in range(4)]; A=[[] for _ in out]; W=[[] for _ in out]; at_=0
     for f in p.f:

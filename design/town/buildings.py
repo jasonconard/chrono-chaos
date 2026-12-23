@@ -116,7 +116,7 @@ class Kit:
         """escalier plein le long de x, les marches suivent la rampe de collision ; rails : z des mains courantes"""
         g=s.g; d=(head-foot)/n; up=(y1-y0)/n; hid='W' if d<0 else 'E'
         for i in range(n):
-            a,b=sorted((foot+d*i,foot+d*(i+1))); y=y0+up*(i+.62); g.box((a,y0,z0),(b,y-.06,z1),side,'BT'+hid); e=.04; g.box((a-(e if d>0 else 0),y-.06,z0-e),(b+(e if d<0 else 0),y,z1+e),tread,'B'+hid)
+            a,b=sorted((foot+d*i,foot+d*(i+1))); y=y0+up*(i+.62); g.box((a,y0,z0),(b,y-.06,z1),side,'BT'+(hid if i<n-1 else '')); e=.04; g.box((a-(e if d>0 else 0),y-.06,z0-e),(b+(e if d<0 else 0),y,z1+e),tread,'B'+hid)
         s.ink(tint)
         for z in rails:
             m=max(2,round(abs(head-foot)/1.2)); P=[V((foot+(head-foot)*i/m,y0+(y1-y0)*i/m,z)) for i in range(m+1)]

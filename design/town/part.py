@@ -6,20 +6,24 @@ from mathutils import Matrix,Vector as V
 pi=math.pi; S=1024
 class Part:
     """faces a plat : chaque face a ses sommets. T : transformation en cours"""
-    def __init__(s): s.v=[];s.f=[];s.uv=[];s.c=[];s.T=Matrix();s.tint='ffffff'
+    def __init__(s): s.v=[];s.f=[];s.uv=[];s.c=[];s.T=Matrix();s.tint='ffffff';s.q=[];s.size=[];s.group=None;s.base=False
     def face(s,P,UV):
         n=len(s.v); s.v+=[s.T@V(p) for p in P]; s.f.append(tuple(range(n,n+len(P)))); s.uv+=UV; s.c+=[s.tint]*len(P)
+        if s.group is None: Q=s.v[n:]; s.size.append(1e9 if s.base else sum(((b-Q[0]).cross(c-Q[0])).length for b,c in zip(Q[1:],Q[2:]))/2); s.q.append(len(s.size)-1)   # (voir audit.py)
+        else: s.q.append(s.group)
     def quad(s,a,b,c,d,mat,stretch=2.0,rot=False):
         """a b c d dans le sens direct vu de dehors ; a-b : largeur, a-d : hauteur. Coupe en carreaux de 2 m"""
         a,b,c,d=map(V,(a,b,c,d)); w=max((b-a).length,(c-d).length); h=max((d-a).length,(c-b).length); nu,nv=max(1,math.ceil(w/stretch-1e-6)),max(1,math.ceil(h/stretch-1e-6)); X,Y=cell(mat)
         p=lambda i,j:(a.lerp(b,i/nu)).lerp(d.lerp(c,i/nu),j/nv)
         tw,th=min(64,w/nu*32),min(64,h/nv*32)
         if rot: tw,th=th,tw
+        k=((s.T@b-s.T@a).length*(s.T@d-s.T@a).length); s.size.append(1e9 if s.base else k); s.group=len(s.size)-1
         for i in range(nu):
             for j in range(nv):
                 ox=X+random.random()*(64-tw); oy=Y+random.random()*(64-th); e=.4; q=[(ox+e,oy+th-e),(ox+tw-e,oy+th-e),(ox+tw-e,oy+e),(ox+e,oy+e)]
                 if rot: q=[q[1],q[2],q[3],q[0]]
                 s.face([p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1)],[(x/S,1-y/S) for x,y in q])
+        s.group=None
     def sign(s,a,b,c,d,n):
         x,y,w,h=SIGNS[n]; e=.3; s.face([a,b,c,d],[(u/S,1-v/S) for u,v in((x+e,y+h-e),(x+w-e,y+h-e),(x+w-e,y+e),(x+e,y+e))])
     def box(s,lo,hi,mat,no='',rot=False,stretch=2.0,**other):

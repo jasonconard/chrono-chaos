@@ -106,7 +106,7 @@ Il pend au milieu de la grande salle, juste devant le trône. **Tirer sur sa cha
 | Kit | Endroits |
 | --- | --- |
 | Soin | Milieu de la cour, cuisine, bibliothèque, salle des chatouilles, galerie |
-| Armure | Cachots (bout du couloir), entrée du château, rempart est |
+| Armure | Cachots (bout du couloir), entrée du château, toit de la chapelle |
 
 ### Les lieux
 
@@ -114,7 +114,7 @@ Il pend au milieu de la grande salle, juste devant le trône. **Tirer sur sa cha
 | --- | --- | --- |
 | | **Grande salle** | Trône, banquet, six portraits de famille. Une galerie en fait le tour à l'étage, avec le balcon royal sur la cour. Escalier vers la cave. |
 | | **Cuisine** | La cantine : « lundi, soupe ». On en descend aux cachots, et l'escalier de bois dehors mène à sa terrasse. |
-| | **Chapelle** | Dédiée à la sainte Cuisse. Quatre bancs pour s'abriter, trois portes. |
+| | **Chapelle** | Dédiée à la sainte Cuisse. Quatre bancs pour s'abriter, trois portes. On grimpe sur son toit par un escalier de bois, depuis le rempart est ; le clocher sert d'abri. |
 | | **Écurie** | Ouverte sur la cour, avec du foin pour se cacher. |
 | <img src="images/labo.webp" width="260" alt="Laboratoire"> | **Tour du sorcier** | Bibliothèque en bas, laboratoire en haut, relié aux remparts. |
 | <img src="images/cachots.webp" width="260" alt="Cachots"> | **Cachots** | Un couloir, une cave et la salle des chatouilles. Trois escaliers : cour, cuisine, grande salle. |
@@ -148,5 +148,5 @@ Sons d'ambiance : vent, rafales, torches de près, chaudron, hibou, loup, cloche
 - Murs de 35 cm au moins, passages de 1,5 m au moins, sinon les bots s'y coincent.
 - Dans la ville, `design/town/buildings.py` a les mêmes mesures : changer une porte se fait dans les deux, puis `node tools/town-blocks.mjs`.
 - `src/app/sim/town.spec.ts` vérifie que tout est relié et que les départs ne se voient pas.
-- Le château est bâti avec `src/app/sim/masonry.ts` (remplir, creuser, escaliers), et ses murs sont dessinés d'après ces mêmes blocs : après un changement, `node tools/castle-blocks.mjs`, puis `design/castle/castle.py` avec Blender, puis copier `castle.glb` dans `src/assets/castle/`. `castle.spec.ts` fait les mêmes vérifications que pour la ville.
+- Le château est bâti avec `src/app/sim/masonry.ts` (remplir, creuser, escaliers), et ses murs sont dessinés d'après ces mêmes blocs : après un changement, `node tools/castle-blocks.mjs` et `node tools/walkable.mjs`, puis `design/castle/castle.py` avec Blender, puis copier `castle.glb` dans `src/assets/castle/`. `castle.spec.ts` fait les mêmes vérifications que pour la ville.
 - Augmenter `VERSION` dans `src/app/net/config.ts`.

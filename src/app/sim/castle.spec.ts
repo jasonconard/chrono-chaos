@@ -78,6 +78,7 @@ describe("le château", () => {
       [16, LEVELS.high, 9.3],
       [-10, LEVELS.high, 15.6],
       [2.4, LEVELS.high, 13],
+      [15.9, 7.42, -4],
     ] as const) {
       expect([x, z, nav.heightAt(x, z, y)]).toEqual([
         ...[x, z],
@@ -114,8 +115,31 @@ describe("le château", () => {
     nav.eachCell((cell) => {
       expect(Math.abs(nav.x(cell))).toBeLessThan(22);
       expect(Math.abs(nav.z(cell))).toBeLessThan(17);
-      expect(nav.height(cell)).toBeLessThan(5.5);
+      const [x, z] = [nav.x(cell), nav.z(cell)];
+      // (sauf celui de la chapelle, fait pour ça)
+      const chapel = x > 12 && z > -10.4 && z < 3.6;
+      expect(nav.height(cell)).toBeLessThan(chapel ? 7.6 : 5.5);
     });
+  });
+
+  it("laisse monter à pied sur le toit de la chapelle, et y tenir immobile", () => {
+    const world = createWorld(CASTLE);
+    const { body } = world.me;
+    Object.assign(body, { x: 18.5, y: LEVELS.high, z: 4.6, yaw: 0 });
+    const walk = (seconds: number, input: Partial<PlayerInput>) => {
+      for (let t = 0; t < seconds; t += DT) {
+        stepWorld(world, { ...still, ...input }, DT, () => undefined);
+      }
+    };
+    walk(1.9, { moveY: 1 });
+    expect(body.z).toBeLessThan(-0.5);
+    // Vers le faîte, à l'ouest, puis plus rien
+    walk(0.7, { moveX: -1 });
+    walk(0.5, {});
+    const { x, y, z } = body;
+    expect(y).toBeGreaterThan(6.8);
+    walk(1, {});
+    expect([body.x, body.y, body.z]).toEqual([x, y, z]);
   });
 
   it("fait partir les cinq premiers joueurs hors de vue les uns des autres", () => {
