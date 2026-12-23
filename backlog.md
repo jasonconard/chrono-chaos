@@ -84,5 +84,6 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | ✅ | Dépôt GitHub | https://github.com/jasonconard/chrono-chaos (public) ; chaque envoi lance lint, tests et build |
 | 🔵 | Mise en ligne sur GitHub Pages | Un tag `vX.Y.Z` publie, comme pour retro-ng-kart ; choisir « GitHub Actions » dans Settings > Pages avant |
 | 🔵 | Alerte de consommation Cloudflare | |
+| 🟠 | Hana : du relief sur le visage | Orbites, pommettes, nez, lèvres et cils modelés, comme le reste de la troupe |
 | 🔵 | Ajouter les nouveaux personnages à la galerie partagée | |
 | ✅ | Parties en ligne en Wi-Fi | |

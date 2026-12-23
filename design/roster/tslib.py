@@ -137,7 +137,7 @@ class Body(Build):
             fb,fd,fs=s.K.fb,s.K.fd,s.K.fs
             s.loft(sole,[[fb+fd*t+fs*x*w*k+Z*z for x,z in((-1,z0),(1,z0),(1,z1),(-1,z1))] for t,w,z0,z1 in((.0,.058,.0 if p else .018,.044+p),(.06,.064,.0,.034+p),(.14,.071*tw,.0,.030+p),(.21,.061*tw,.003,.034+p),(toe+.010,.030*tw,.014,.050+p))],FT,side)
             s.loft(sole,[[fb+fd*t+fs*x*w*k+Z*z for t,x in((-.112,-1),(-.112,1),(.01,1),(.01,-1))] for z,w in((0,.046),(heel+.004+p,.057))],FT,side)
-    def head(s,pid='skin',fem=False,w=1.0,jaw=1.0,chin=0.0,brow=0.0,nose=(1,1,1),ears=True,neck=True,neckr=1.0,skull=True,rows=None,socket=1.0):
+    def head(s,pid='skin',fem=False,w=1.0,jaw=1.0,chin=0.0,brow=0.0,nose=(1,1,1),ears=True,neck=True,neckr=1.0,skull=True,rows=None,socket=1.0,shell=True):
         """rows : un autre profil de tete (z, avant, demi-largeur, arriere) ; socket : creux des yeux"""
         if fem: HL=[(1.627,.076,.022,.0),(1.633,.091,.034,.02),(1.652,.092,.049,.05),(1.677,.087,.061,.072),(1.704,.087,.069,.085),(1.732,.086,.076,.092),(1.760,.080,.077,.095),(1.784,.089,.076,.098),(1.822,.087,.076,.098),(1.862,.068,.064,.084)]
         else: HL=[(1.607,.082,.026,.0),(1.614,.104,.044,.02),(1.642,.108,.056,.050),(1.672,.092,.066,.072),(1.702,.092,.074,.088),(1.732,.088,.083,.095),(1.760,.083,.080,.098),(1.784,.098,.081,.100),(1.822,.090,.080,.100),(1.866,.070,.066,.086)]
@@ -154,7 +154,7 @@ class Body(Build):
                 if k in(3,4) and j in(2,3) and not fem: x*=.90; y+=.005
                 r.append(V((x,HY+y,z)))
             R.append(r)
-        s.loft(pid,R,HD)
+        if shell: s.loft(pid,R,HD)
         nw,nl,nh=nose
         if fem and nl>0: s.loft(pid,[[fc(-a*nw,d-.02,z),fc(-a*.45*nw,d+p*nl,z+u),fc(a*.45*nw,d+p*nl,z+u),fc(a*nw,d-.02,z)] for z,a,d,p,u in((1.778,.010,.084,.001,0),(1.760,.0105,.082,.007*nh,0),(1.738,.0135,.084,.018,0),(1.722,.0175,.085,.027,.002),(1.712,.013,.085,.012,.001))],HD)
         elif nl>0: s.loft(pid,[[fc(-a*nw,d-.02,z),fc(-a*.55*nw,d+p*nl,z+u),fc(a*.55*nw,d+p*nl,z+u),fc(a*nw,d-.02,z)] for z,a,d,p,u in((1.786,.013,.090,.004,0),(1.768,.013,.086,.018*nh,0),(1.744,.017,.086,.036,0),(1.718,.024,.088,.046,-.003),(1.708,.018,.088,.026,-.002))],HD)
