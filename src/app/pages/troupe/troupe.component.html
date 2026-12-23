@@ -1,0 +1,57 @@
+<main appPadMenu (back)="back()">
+  <section class="view">
+    <canvas #canvas></canvas>
+    @if (state() === "failed") {
+      <p class="note" role="status">Le personnage n’a pas pu s’afficher.</p>
+    } @else if (state() === "loading") {
+      <p class="note" role="status">Chargement…</p>
+    }
+    <button class="button back" type="button" (click)="back()">Retour</button>
+  </section>
+
+  <section class="tests">
+    <h1>{{ roles[cast()].name }}</h1>
+    <p>{{ roles[cast()].era }}</p>
+    <div class="row" role="group" aria-label="Voix">
+      @for (clip of voice().hit; track clip[0]) {
+        <button class="button" type="button" (click)="say(clip, false)">
+          Cri {{ $index + 1 }}
+        </button>
+      }
+      @for (clip of voice().fall; track clip[0]) {
+        <button class="button" type="button" (click)="say(clip, true)">
+          Chute {{ $index + 1 }}
+        </button>
+      }
+    </div>
+    <p>{{ voice().kind }}, hauteur {{ pitch() }}</p>
+    <div class="row" role="group" aria-label="Hauteur de la voix">
+      <button class="button" type="button" (click)="tune(-1)">
+        Plus grave
+      </button>
+      <button class="button" type="button" (click)="tune(1)">Plus aigu</button>
+    </div>
+    <div class="row" role="group" aria-label="Image">
+      <button class="button" type="button" (click)="frame()">
+        {{ close() ? "Voir en pied" : "Voir le visage" }}
+      </button>
+      @for (move of moves; track move.clip) {
+        <button class="button" type="button" (click)="play(move.clip)">
+          {{ move.name }}
+        </button>
+      }
+    </div>
+  </section>
+
+  <div class="grid" role="group" aria-label="Personnages">
+    @for (id of casts; track id) {
+      <button
+        type="button"
+        [attr.aria-pressed]="cast() === id"
+        (click)="pick(id)"
+      >
+        {{ roles[id].name }}
+      </button>
+    }
+  </div>
+</main>

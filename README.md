@@ -163,6 +163,8 @@ cp design/viewmodels/revolver.glb src/assets/weapons/                           
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/viewmodels/hands.py      # les mains gantées de toutes les autres armes
 ```
 
+« Debug : personnages et voix », sur l'écran titre (`#/troupe`), montre chaque personnage en 3D et joue chacun de ses cris, à la hauteur voulue.
+
 Les personnages du jeu se refont avec `design/roster/game.py` ; leurs réactions sont dans `gags.py`. Leur nom et leur corpulence sont dans `src/app/sim/cast.ts`. Sept ont leurs propres cris (`tools/make-sounds.mjs`), les autres ont celle de leur type (homme jeune, viril ou âgé ; femme jeune, forte ou mûre), plus ou moins grave : `src/app/audio/voices.ts`. Avec `sheet` et des noms d'animation, il dessine une planche de contrôle dans `design/roster/renders/` :
 
 ```bash

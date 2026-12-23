@@ -168,9 +168,16 @@ export class Sounds {
     last?.source?.stop();
     const index = other(clips.length, last?.index ?? -1, Math.random);
     const [at, length] = clips[index]!;
-    const short: Clip = [at, Math.min(length, dead ? 1.1 : 0.55)];
-    const source = this.clip(short, dead ? 0.42 : 0.32, 0, voice.pitch);
+    const source = this.utter([at, length], voice.pitch, dead);
     this.shouts.set(who, { index, source });
+  }
+
+  /** Ce cri-là, tout de suite, comme en partie ; il coupe le précédent */
+  say(clip: Clip, pitch: number, dead: boolean): void {
+    if (this.route(1, 0)) {
+      this.shouts.get(0)?.source?.stop();
+      this.shouts.set(0, { index: 0, source: this.utter(clip, pitch, dead) });
+    }
   }
 
   dispose(): void {
@@ -184,6 +191,11 @@ export class Sounds {
       throw new Error(`bank.mp3 : ${answer.status}`);
     }
     this.bank = await this.context.decodeAudioData(await answer.arrayBuffer());
+  }
+
+  private utter([at, length]: Clip, pitch: number, dead: boolean) {
+    const short: Clip = [at, Math.min(length, dead ? 1.1 : 0.55)];
+    return this.clip(short, dead ? 0.42 : 0.32, 0, pitch);
   }
 
   private clip(

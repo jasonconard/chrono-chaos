@@ -137,17 +137,19 @@ class Body(Build):
             fb,fd,fs=s.K.fb,s.K.fd,s.K.fs
             s.loft(sole,[[fb+fd*t+fs*x*w*k+Z*z for x,z in((-1,z0),(1,z0),(1,z1),(-1,z1))] for t,w,z0,z1 in((.0,.058,.0 if p else .018,.044+p),(.06,.064,.0,.034+p),(.14,.071*tw,.0,.030+p),(.21,.061*tw,.003,.034+p),(toe+.010,.030*tw,.014,.050+p))],FT,side)
             s.loft(sole,[[fb+fd*t+fs*x*w*k+Z*z for t,x in((-.112,-1),(-.112,1),(.01,1),(.01,-1))] for z,w in((0,.046),(heel+.004+p,.057))],FT,side)
-    def head(s,pid='skin',fem=False,w=1.0,jaw=1.0,chin=0.0,brow=0.0,nose=(1,1,1),ears=True,neck=True,neckr=1.0,skull=True):
+    def head(s,pid='skin',fem=False,w=1.0,jaw=1.0,chin=0.0,brow=0.0,nose=(1,1,1),ears=True,neck=True,neckr=1.0,skull=True,rows=None,socket=1.0):
+        """rows : un autre profil de tete (z, avant, demi-largeur, arriere) ; socket : creux des yeux"""
         if fem: HL=[(1.627,.076,.022,.0),(1.633,.091,.034,.02),(1.652,.092,.049,.05),(1.677,.087,.061,.072),(1.704,.087,.069,.085),(1.732,.086,.076,.092),(1.760,.080,.077,.095),(1.784,.089,.076,.098),(1.822,.087,.076,.098),(1.862,.068,.064,.084)]
         else: HL=[(1.607,.082,.026,.0),(1.614,.104,.044,.02),(1.642,.108,.056,.050),(1.672,.092,.066,.072),(1.702,.092,.074,.088),(1.732,.088,.083,.095),(1.760,.083,.080,.098),(1.784,.098,.081,.100),(1.822,.090,.080,.100),(1.866,.070,.066,.086)]
-        if skull: HL=HL+[(1.892,.036,.034,.050)]
+        HL=rows or HL
+        if skull and not rows: HL=HL+[(1.892,.036,.034,.050)]
         R=[]
         for k,(z,f,a,b) in enumerate(HL):
             r=[]; f+=(chin if k<3 else 0)+(brow if k==7 else 0); a*=w*(jaw if k<4 else 1)
             for i in range(16):
                 t=2*math.pi*i/16; c_,s_=math.cos(t),math.sin(t); x=a*sp(s_,2.5); y=-(f if c_>0 else b)*sp(c_,2.5); j=min(i,16-i)
-                if k==6 and j==1: y+=.013 if fem else .016
-                if k==6 and j==2: y+=.006 if fem else .008
+                if k==6 and j==1: y+=(.013 if fem else .016)*socket
+                if k==6 and j==2: y+=(.006 if fem else .008)*socket
                 if k==5 and j==2: y-=.007; x*=1.05
                 if k in(3,4) and j in(2,3) and not fem: x*=.90; y+=.005
                 r.append(V((x,HY+y,z)))

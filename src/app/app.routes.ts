@@ -22,5 +22,11 @@ export const routes: Routes = [
     loadComponent: () =>
       import("./pages/choice/choice.component").then((m) => m.ChoiceComponent),
   },
+  {
+    // Page de test : les personnages et leurs voix
+    path: "troupe",
+    loadComponent: () =>
+      import("./pages/troupe/troupe.component").then((m) => m.TroupeComponent),
+  },
   { path: "**", redirectTo: "" },
 ];

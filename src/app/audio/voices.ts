@@ -33,7 +33,14 @@ const TONES: Readonly<Record<Exclude<CastId, Take>, Tone>> = {
   ...{ ada: ["lady", 1.04], lucienne: ["lady", 1] },
 };
 
+const NAMES: Readonly<Record<Kind, string>> = {
+  ...{ young: "Homme jeune", tough: "Homme viril", old: "Homme âgé" },
+  ...{ girl: "Femme jeune", strong: "Femme forte", lady: "Femme mûre" },
+};
+
 export interface Voice {
+  /** Le type, en français (page de test) */
+  readonly kind: string;
   readonly hit: readonly Clip[];
   readonly fall: readonly Clip[];
   readonly pitch: number;
@@ -43,9 +50,9 @@ const recorded = (cast: CastId): cast is CastId & Take => cast in CRIES;
 
 export function voiceOf(cast: CastId): Voice {
   if (recorded(cast)) {
-    return { ...CRIES[cast], pitch: 1 };
+    return { ...CRIES[cast], pitch: 1, kind: "Voix propre" };
   }
   const [kind, pitch, take = 0] = TONES[cast];
   const takes = TAKES[kind];
-  return { ...CRIES[takes[take] ?? takes[0]], pitch };
+  return { ...CRIES[takes[take] ?? takes[0]], pitch, kind: NAMES[kind] };
 }
