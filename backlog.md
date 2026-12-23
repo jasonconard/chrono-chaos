@@ -35,7 +35,9 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | ✅ | Réglages au doigt, partage du code de partie | À essayer sur le téléphone |
 | ✅ | Écran titre, réglages, pause, en ligne, HUD d'après les maquettes | |
 | ✅ | Titre du jeu : « Chrono Chaos » | Logo sur l'écran titre (`design/logo/`) |
-| ❓ | Déroulé des menus à la TimeSplitters, aux couleurs du logo | Maquettes prêtes dans Pencil, page « Chrono Chaos, menus » : à valider avant de coder |
+| 🟡 | Déroulé des menus à la TimeSplitters, aux couleurs du logo | Parcours validé ; style à revoir dans Pencil (cyan, cybernétique, fond sombre avec de petits effets) avant de coder. Les modes pas encore faits restent cachés |
+| 🔵 | Modes « Équipes » et « Dernier debout » | Les deux premiers après les menus. Ensuite : Compte à rebours, Saut d'époque, Le sablier, Paradoxe, Zones |
+| 🔵 | Plus tard : histoire, ligue, éditeur de cartes | Gardés en idée, absents des menus pour l'instant |
 | 🔵 | Power-ups à ramasser | Dont un sur le toit de la banque, pour y attirer joueurs et bots ; l'armure de la ruelle ne bouge pas |
 | ❓ | Icône de l'app d'après le logo | Le viseur en attendant |
 
