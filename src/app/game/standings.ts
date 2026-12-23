@@ -1,7 +1,9 @@
+import type { CastId } from "../sim/cast";
 import type { Fighter } from "../sim/fighter";
 
 export interface Rank {
   readonly name: string;
+  readonly cast: CastId;
   readonly kills: number;
   readonly deaths: number;
   readonly me: boolean;
@@ -16,7 +18,13 @@ export const standings = (
   me: Fighter,
 ): readonly Rank[] =>
   [...fighters].sort(order).map((f) => ({
-    ...{ name: f.name, kills: f.kills, deaths: f.deaths, me: f === me },
+    ...{
+      name: f.name,
+      cast: f.cast,
+      kills: f.kills,
+      deaths: f.deaths,
+      me: f === me,
+    },
   }));
 
 /** Ma place, et le mieux placé des autres */

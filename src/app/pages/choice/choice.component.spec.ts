@@ -1,5 +1,5 @@
 import { TestBed } from "@angular/core/testing";
-import { provideRouter } from "@angular/router";
+import { Router, provideRouter } from "@angular/router";
 import { loadLoadout } from "../../game/loadout";
 import { CASTS } from "../../sim/cast";
 import { WEAPONS } from "../../sim/armory";
@@ -12,8 +12,9 @@ describe("l'écran de choix", () => {
   });
   afterEach(() => localStorage.clear());
 
-  const show = async () => {
+  const show = async (retour?: string) => {
     const fixture = TestBed.createComponent(ChoiceComponent);
+    fixture.componentRef.setInput("retour", retour);
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
     const press = async (text: string) => {
@@ -27,9 +28,7 @@ describe("l'écran de choix", () => {
 
   it("montre toute la troupe et retient le personnage", async () => {
     const { page, press } = await show();
-    expect(page.querySelectorAll(".grid button")).toHaveLength(
-      CASTS.length + 1,
-    );
+    expect(page.querySelectorAll(".grid button")).toHaveLength(CASTS.length);
     await press("Hana");
     expect(loadLoadout().cast).toBe("hana");
     expect(
@@ -37,6 +36,8 @@ describe("l'écran de choix", () => {
     ).toMatch("Hana");
     await press("Au hasard");
     expect(loadLoadout().cast).toBeNull();
+    expect(page.querySelector(".paper")?.textContent).toContain("Surprise");
+    expect(page.querySelector(".grid [aria-pressed=true]")).toBeNull();
   });
 
   it("remplit les cinq places l'une après l'autre", async () => {
@@ -47,6 +48,15 @@ describe("l'écran de choix", () => {
     await press("Dynamite");
     expect(loadLoadout().set.slice(0, 2)).toEqual(["katana", "dynamite"]);
     expect(page.querySelectorAll(".slots button")).toHaveLength(5);
+  });
+
+  it("propose de rejouer aussitôt quand on vient d'une partie", async () => {
+    const router = TestBed.inject(Router);
+    const go = vi.spyOn(router, "navigate").mockResolvedValue(true);
+    const { press } = await show("jeu");
+    await press("Jouer");
+    expect(go).toHaveBeenCalledWith(["/jeu"]);
+    expect((await show()).page.textContent).not.toContain("Jouer");
   });
 
   it("tire un set au hasard", async () => {

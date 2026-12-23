@@ -3,7 +3,7 @@
   inset: 0;
   display: grid;
   overflow: auto;
-  padding: var(--safe-y) var(--safe-x);
+  padding: var(--safe-y) max(var(--safe-x), 4.8vw);
   // (on voit le vainqueur danser derrière)
   background: #2a101699;
   animation: arrive 500ms ease-out both;
@@ -11,43 +11,124 @@
 
 .panel {
   display: grid;
-  gap: 10px;
-  width: min(100%, 400px);
+  grid-template-columns: minmax(230px, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 20px clamp(20px, 4vw, 52px);
+  width: min(100%, 1040px);
   margin: auto;
 }
 
-h1 {
-  font-size: 2.4rem;
-  font-weight: 800;
-  line-height: 1;
-  text-transform: uppercase;
-}
+section {
+  display: grid;
+  gap: 10px;
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 1.15rem;
-  font-variant-numeric: tabular-nums;
-}
+  .button {
+    justify-content: flex-start;
+  }
 
-th {
-  font-size: 0.85rem;
-  text-align: left;
-}
-
-th,
-td {
-  padding: 5px 10px;
-
-  & + & {
-    text-align: right;
+  p {
+    font-weight: 700;
   }
 }
 
-.me {
+h1 {
+  font-size: clamp(2.2rem, 5.4vw, 4rem);
+  font-weight: 800;
+  line-height: 0.95;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+
+.sum {
+  color: var(--gold);
+}
+
+table {
+  padding: 6px 12px 8px;
+  border-radius: 10px;
+  border-spacing: 0 3px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--panel);
+}
+
+th {
+  padding: 0 10px;
+  font-size: 0.85rem;
+  text-align: right;
+
+  &:first-child {
+    color: var(--gold);
+    font-size: 1.1rem;
+    text-align: left;
+  }
+}
+
+td {
+  height: 33px;
+  padding: 0 10px;
+  text-align: right;
+  background: #1a080c;
+
+  &:first-child {
+    width: 42px;
+    padding-right: 4px;
+    border-radius: 5px 0 0 5px;
+    text-align: center;
+  }
+
+  &:nth-child(2) {
+    text-align: left;
+  }
+
+  &:last-child {
+    border-radius: 0 5px 5px 0;
+  }
+
+  app-icon {
+    color: var(--gold);
+    vertical-align: middle;
+  }
+}
+
+app-face {
+  display: inline-block;
+  width: 27px;
+  height: 27px;
+  margin-right: 10px;
+  vertical-align: middle;
+}
+
+tr:nth-child(even) td {
+  background: #1a080c80;
+}
+
+tr.me td {
   color: var(--ink);
   background: var(--gold);
-  font-weight: 700;
+
+  app-icon {
+    color: inherit;
+  }
+}
+
+@media (min-height: 560px) {
+  td {
+    height: 46px;
+    font-size: 1.25rem;
+  }
+
+  app-face {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+@media (max-width: 560px) {
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @keyframes arrive {

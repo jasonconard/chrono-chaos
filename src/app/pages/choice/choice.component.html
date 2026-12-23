@@ -1,6 +1,8 @@
-<main appPadMenu (back)="back()">
+<main class="scene scene-dim" appPadMenu (back)="back()">
   <header>
-    <button class="button" type="button" (click)="back()">Retour</button>
+    <button class="button" type="button" (click)="back()">
+      <app-icon name="back" />Retour
+    </button>
     <div class="tabs" role="group" aria-label="À choisir">
       <button
         type="button"
@@ -17,53 +19,64 @@
         Armes
       </button>
     </div>
+    @if (tab() === "cast") {
+      <button
+        class="button button-quiet chance"
+        type="button"
+        [attr.aria-pressed]="loadout().cast === null"
+        (click)="pickCast(null)"
+      >
+        <app-icon name="dice" />Au hasard
+      </button>
+    } @else {
+      <button
+        class="button button-quiet chance"
+        type="button"
+        (click)="shuffle()"
+      >
+        <app-icon name="dice" />Set au hasard
+      </button>
+    }
+    @if (retour() === "jeu") {
+      <button class="button button-main" type="button" (click)="play()">
+        <app-icon name="play" />Jouer
+      </button>
+    }
   </header>
 
   @if (tab() === "cast") {
-    <section class="detail">
+    <section class="paper wanted">
+      <h2>Recherché</h2>
       @if (role(); as chosen) {
         <img
-          class="full"
+          class="picture"
           [src]="'assets/menu/cast/' + loadout().cast + '.webp'"
           alt=""
         />
         <h1>{{ chosen.name }}</h1>
         <p>{{ chosen.era }}</p>
       } @else {
-        <span class="full unknown" aria-hidden="true">?</span>
+        <b class="picture" aria-hidden="true">?</b>
         <h1>Surprise</h1>
         <p>Différent à chaque partie</p>
       }
     </section>
     <div class="grid cast">
-      <button
-        type="button"
-        [attr.aria-pressed]="loadout().cast === null"
-        (click)="pickCast(null)"
-      >
-        <span class="face unknown" aria-hidden="true">?</span>
-        <span>Au hasard</span>
-      </button>
       @for (id of casts; track id) {
         <button
           type="button"
           [attr.aria-pressed]="loadout().cast === id"
           (click)="pickCast(id)"
         >
-          <span
-            class="face"
-            [class.small]="id === 'hana'"
-            [class.big]="id === 'brutus' || id === 'xzirr'"
-            [style.background-image]="'url(assets/menu/cast/' + id + '.webp)'"
-          ></span>
+          <app-face [cast]="id" />
           <span>{{ roles[id].name }}</span>
         </button>
       }
     </div>
   } @else {
-    <section class="detail">
+    <section class="paper">
       <img
-        class="gun"
+        class="picture"
         [src]="'assets/menu/arms/' + weapon() + '.webp'"
         alt=""
       />
@@ -75,9 +88,6 @@
           <dd><span [style.scale]="bar.value + ' 1'"></span></dd>
         }
       </dl>
-      <button class="button" type="button" (click)="shuffle()">
-        Set au hasard
-      </button>
     </section>
     <div class="arms">
       <div class="slots" role="group" aria-label="Les cinq armes de la carte">

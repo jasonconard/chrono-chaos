@@ -6,6 +6,7 @@
   --red: #c8281c;
   --wood: #6a3f22;
   --edge: #3a2214;
+  --portrait: #d9b98a;
   --safe-x: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
   --safe-y: max(16px, env(safe-area-inset-top), env(safe-area-inset-bottom));
   font-family: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
@@ -91,6 +92,13 @@ p {
 .button-quiet {
   --edge: #3a1820;
   background: var(--panel);
+}
+
+/** Une affiche */
+.paper {
+  border: 1px solid #c9b26f;
+  color: #3a2214;
+  background: #ead9ae;
 }
 
 /** Le portique de la ville, derrière les menus */

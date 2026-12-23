@@ -1,0 +1,44 @@
+import { ChangeDetectionStrategy, Component, input } from "@angular/core";
+import type { CastId } from "../sim/cast";
+
+/** Le visage d'un personnage : le haut de son image en pied, à la taille voulue */
+@Component({
+  selector: "app-face",
+  template: `<span
+    [class.small]="cast() === 'hana'"
+    [class.big]="cast() === 'brutus' || cast() === 'xzirr'"
+    [style.background-image]="'url(assets/menu/cast/' + cast() + '.webp)'"
+  ></span>`,
+  styles: `
+    :host {
+      display: block;
+      container-type: size;
+      border-radius: 4px;
+      background: var(--portrait);
+      overflow: hidden;
+    }
+    span {
+      /* Part de la largeur de l'image à montrer, et de sa hauteur à sauter */
+      --part: 0.6;
+      --skip: 0.05;
+      --wide: calc(100cqh / var(--part));
+      display: block;
+      height: 100%;
+      background: no-repeat 50% calc(var(--wide) * var(--skip) * -1.83) /
+        var(--wide) auto;
+    }
+    .small {
+      --part: 0.52;
+      --skip: 0.17;
+    }
+    .big {
+      --part: 0.68;
+      --skip: 0.01;
+    }
+  `,
+  host: { "aria-hidden": "true" },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class FaceComponent {
+  readonly cast = input.required<CastId>();
+}

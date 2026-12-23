@@ -79,9 +79,6 @@ nav {
   width: var(--width);
   max-height: 100%;
   padding: 10px;
-  border: 1px solid #c9b26f;
-  color: #3a2214;
-  background: #ead9ae;
   box-shadow: 0 6px 18px #2a101680;
   rotate: 2deg;
 
@@ -113,7 +110,7 @@ nav {
   height: calc(var(--width) * 0.86);
   min-height: 60px;
   border: 2px solid currentcolor;
-  background: #d9b98a;
+  background: var(--portrait);
   // (le haut du corps : les images montrent le personnage entier)
   object-fit: cover;
   object-position: 50% 0;

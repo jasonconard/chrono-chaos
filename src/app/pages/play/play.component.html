@@ -11,7 +11,7 @@
   />
 </div>
 @if (hud(); as h) {
-  <app-weapon-hud [hud]="h" />
+  <app-weapon-hud [hud]="h" [class.away]="!!h.ranks" />
 }
 @if (settings().fps) {
   <app-debug-panel [stats]="stats()" [link]="link()" />
@@ -38,6 +38,8 @@
     } @else if (hud()?.ranks; as ranks) {
       <app-match-over
         [ranks]="ranks"
+        [left]="hud()?.left ?? 0"
+        [online]="mode() === 'en-ligne'"
         [host]="host()"
         [lost]="hud()?.online === 'lost'"
         (again)="again()"

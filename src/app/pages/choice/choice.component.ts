@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -19,6 +21,8 @@ import {
 import { factsOf } from "../../game/weapon-facts";
 import { WEAPON_NAMES } from "../../game/weapon-names";
 import { OnlineService } from "../../net/online.service";
+import { FaceComponent } from "../../shared/face.component";
+import { IconComponent } from "../../shared/icon.component";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { ARMS, WEAPONS } from "../../sim/armory";
 import { CAST, CASTS, CastId } from "../../sim/cast";
@@ -27,13 +31,13 @@ import type { WeaponId } from "../../sim/weapon";
 /** Le personnage, et les cinq armes de la carte. Enregistré à chaque appui. */
 @Component({
   selector: "app-choice",
-  imports: [PadMenuDirective],
+  imports: [FaceComponent, IconComponent, PadMenuDirective],
   templateUrl: "./choice.component.html",
   styleUrl: "./choice.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChoiceComponent {
-  /** #/choix?retour=en-ligne : d'où l'on vient */
+  /** #/choix?retour=en-ligne ou jeu : d'où l'on vient */
   readonly retour = input<string>();
 
   protected readonly tab = signal<"cast" | "arms">("cast");
@@ -66,6 +70,13 @@ export class ChoiceComponent {
     const online = inject(OnlineService);
     online.choose(true);
     inject(DestroyRef).onDestroy(() => online.choose(false));
+    // (le personnage choisi peut être tout en bas de la liste)
+    const page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    afterNextRender(() =>
+      page
+        .querySelector(".cast [aria-pressed=true]")
+        ?.scrollIntoView?.({ block: "center" }),
+    );
     effect(() => {
       if (online.lobby().step === "ready") {
         const queryParams = { mode: "en-ligne" };
@@ -93,6 +104,11 @@ export class ChoiceComponent {
   protected shuffle() {
     this.save({ ...this.loadout(), set: drawSet(Math.random) });
     this.pickSlot(0);
+  }
+
+  /** Venu de la fin d'une partie : la suivante, avec ce choix */
+  protected play() {
+    void this.router.navigate(["/jeu"]);
   }
 
   protected back() {

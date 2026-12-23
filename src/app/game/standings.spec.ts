@@ -11,6 +11,7 @@ describe("standings", () => {
     const list = standings(fighters, me);
     expect(list.map((r) => r.name)).toEqual(["Rosa", "Le Cow-boy", "Vous"]);
     expect(list[2]!.me).toBe(true);
+    expect(list[0]!.cast).toBe("rosa");
   });
 
   it("donne ma place et l'adversaire à battre, comme au classement final", () => {

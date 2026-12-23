@@ -59,7 +59,7 @@ Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche 
 
 ### Personnage et armes
 
-L'écran **Personnage et armes** (`#/choix`) propose 37 personnages (ou un au hasard) et cinq armes pour la carte, parmi 32. La première est celle que tout le monde a au départ, bots compris ; les quatre autres sont posées dans l'arène, à la place des armes habituelles, et reviennent 20 s après avoir été prises. Toucher une place, puis une arme ; « Set au hasard » en tire cinq. En ligne, ce sont les armes de l'hôte ; chacun garde son personnage.
+L'écran **Personnage et armes** (`#/choix`) propose 37 personnages (ou un au hasard) et cinq armes pour la carte, parmi 32. La première est celle que tout le monde a au départ, bots compris ; les quatre autres sont posées dans l'arène, à la place des armes habituelles, et reviennent 20 s après avoir été prises. Toucher une place, puis une arme ; « Set au hasard » en tire cinq. En ligne, ce sont les armes de l'hôte ; chacun garde son personnage. On y va aussi depuis la fin d'une partie, hors ligne, pour rejouer aussitôt avec un autre choix.
 
 On garde toutes les armes ramassées, et on passe de l'une à l'autre ; elles se perdent en mourant. Une arme rangée pendant qu'on la recharge est à recharger de nouveau. Les bots prennent celle qui convient à la distance.
 
