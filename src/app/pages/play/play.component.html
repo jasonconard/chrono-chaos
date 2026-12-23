@@ -8,6 +8,7 @@
     [class.away]="
       hud()?.device !== 'touch' ||
       hud()?.paused === true ||
+      !!hud()?.watching ||
       !!hud()?.ranks ||
       !!hud()?.finale
     "
@@ -60,6 +61,13 @@
         (changed)="change($event)"
         (resumed)="resume()"
         (crowded)="addCrowd()"
+      />
+    } @else if (hud()?.watching; as name) {
+      <app-spectator
+        [name]="name"
+        [device]="hud()!.device"
+        (nexted)="watchNext()"
+        (finished)="concede()"
       />
     } @else if (hud()?.online === "waiting") {
       <p class="notice hint" role="status">En attente des autres joueurs…</p>

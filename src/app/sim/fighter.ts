@@ -48,11 +48,16 @@ export interface Gag {
   readonly awayZ: number;
 }
 
+/** Un des deux camps, en équipe */
+export type Camp = 0 | 1;
+
 /** Quelqu'un dans la partie : joueur ou bot, même corps et mêmes règles */
 export interface Fighter {
   readonly id: number;
   name: string;
   readonly cast: CastId;
+  /** Nul hors du mode en équipe */
+  camp: Camp | null;
   body: Player;
   /** Celle avec laquelle il arrive, puis celle en main et les autres, rangées */
   readonly start: WeaponDef;
@@ -90,7 +95,7 @@ export function createFighter(
   start: WeaponDef = REVOLVER,
 ): Fighter {
   return {
-    ...{ id, name, cast, brain, body: createPlayer(spot) },
+    ...{ id, name, cast, brain, camp: null, body: createPlayer(spot) },
     ...{ weapon: createWeapon(start), health: FIGHT.health, armor: 0 },
     alive: true,
     ...{ start, bag: [] },

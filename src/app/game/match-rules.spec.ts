@@ -1,4 +1,11 @@
-import { FIRST_RULES, isAdvised, loadRules, saveRules } from "./match-rules";
+import {
+  FIRST_RULES,
+  advised,
+  inMode,
+  isAdvised,
+  loadRules,
+  saveRules,
+} from "./match-rules";
 
 describe("les règles d'une partie", () => {
   beforeEach(() => localStorage.clear());
@@ -13,6 +20,25 @@ describe("les règles d'une partie", () => {
     saveRules(mine);
     expect(loadRules()).toEqual(mine);
     expect(isAdvised(mine)).toBe(false);
+  });
+
+  it("ont leurs conseils pour chaque mode", () => {
+    expect(advised("solo")).toEqual(FIRST_RULES);
+    expect(advised("teams")).toMatchObject({ mode: "teams", goal: 20 });
+    expect(advised("survival")).toMatchObject({ lives: 3, time: 300 });
+    expect(isAdvised(advised("teams"))).toBe(true);
+    // (sans rien avoir touché, on prend ceux du nouveau mode ; sinon les siennes restent)
+    expect(inMode(FIRST_RULES, "teams")).toEqual(advised("teams"));
+    const mine = { ...FIRST_RULES, bots: 2 };
+    expect(inMode(mine, "survival")).toEqual({ ...mine, mode: "survival" });
+  });
+
+  it("retiennent le mode, les vies et le tir allié", () => {
+    const mine = { ...advised("survival"), lives: 5, friendly: true };
+    saveRules(mine);
+    expect(loadRules()).toEqual(mine);
+    localStorage.setItem("fps-rules", '{"mode":"ligue","lives":-1}');
+    expect(loadRules()).toEqual(FIRST_RULES);
   });
 
   it("écartent ce qui est abîmé", () => {

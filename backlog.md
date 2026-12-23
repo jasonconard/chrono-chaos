@@ -44,7 +44,10 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🔵 | Règles choisies par l'hôte en ligne | Pour l'instant, les règles conseillées |
 | 🔵 | Handicap, et troupe d'adversaires à choisir | Dans les maquettes, pas encore codés |
 | 🔵 | Défis, profil | Dans les maquettes, absents de l'accueil tant qu'ils ne sont pas codés |
-| 🔵 | Modes « Équipes » et « Dernier debout » | Les deux premiers après les menus. Ensuite : Compte à rebours, Saut d'époque, Le sablier, Paradoxe, Zones |
+| 🟠 | Mode « Match à mort en équipe » | Deux camps, score commun, tir allié au choix ; repère cyan au-dessus des alliés |
+| 🟠 | Mode « Survie » | 1, 3 ou 5 vies ; éliminé, on suit les survivants ou on passe au résultat |
+| 🔵 | Modes suivants | Dans l'ordre : Compte à rebours, Saut d'époque, Le sablier, Paradoxe, Zones |
+| 🔵 | Équipe et survie en ligne | Pour l'instant contre les bots seulement |
 | 🔵 | Plus tard : histoire, ligue, éditeur de cartes | Gardés en idée, absents des menus pour l'instant |
 | 🔵 | Power-ups à ramasser | Dont un sur le toit de la banque, pour y attirer joueurs et bots ; l'armure de la ruelle ne bouge pas |
 | 🟠 | Icône de l'app d'après le logo | L'horloge et les deux « C » ; aussi sur la PWA et l'écran de démarrage (`npm run icons`) |

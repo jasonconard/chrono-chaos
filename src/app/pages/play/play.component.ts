@@ -24,6 +24,7 @@ import { MatchOverComponent } from "../../hud/match-over.component";
 import { PauseMenuComponent } from "../../hud/pause-menu.component";
 import type { LinkInfo } from "../../net/link";
 import { OnlineService } from "../../net/online.service";
+import { SpectatorComponent } from "../../hud/spectator.component";
 import { TouchPadComponent } from "../../hud/touch-pad.component";
 import { WeaponHudComponent } from "../../hud/weapon-hud.component";
 import { RULES } from "../../sim/world";
@@ -37,6 +38,7 @@ import { RULES } from "../../sim/world";
     MatchOverComponent,
     PauseMenuComponent,
     RouterLink,
+    SpectatorComponent,
     TouchPadComponent,
     WeaponHudComponent,
   ],
@@ -135,6 +137,14 @@ export class PlayComponent {
 
   protected skip() {
     this.runtime?.skip();
+  }
+
+  protected watchNext() {
+    this.runtime?.watchNext();
+  }
+
+  protected concede() {
+    this.runtime?.concede();
   }
 
   protected again() {

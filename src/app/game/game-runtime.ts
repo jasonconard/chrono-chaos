@@ -22,6 +22,7 @@ import { drawCast, type Fighter } from "../sim/fighter";
 import { World, WorldEvent, createWorld, restart } from "../sim/world";
 import { Award, Tally } from "../sim/feats";
 import { nextWeapon } from "../sim/arsenal";
+import { allied, isOut } from "../sim/score";
 import { aimSlowdown } from "../sim/aim";
 import { Blow, BlowWatch, Finale } from "./finale";
 import { FrameMeter, FrameStats } from "./frame-stats";
@@ -32,7 +33,8 @@ import type { MatchRules } from "./match-rules";
 import { gyroGain, Settings, aimGain } from "./settings";
 import { perilOf } from "./peril";
 import { Shooting } from "./shooting";
-import { Rank, placeOf, standings } from "./standings";
+import { Spectator } from "./spectator";
+import { Rank, scoreboard, standings } from "./standings";
 
 export interface RuntimeOptions {
   canvas: HTMLCanvasElement;
@@ -63,6 +65,8 @@ const FELT: ReadonlySet<TouchButton> = new Set<TouchButton>([
 
 /** Champ de la caméra pendant le ralenti : un peu plus serré, comme au cinéma */
 const FILM = 0.94;
+/** Le temps de tomber, avant de suivre les survivants (s) */
+const FALL = 2.2;
 
 const tale = ({ by, who }: Blow, me: Fighter): string =>
   by === me
@@ -127,11 +131,15 @@ export class GameRuntime {
   private firing = false;
   /** De combien le champ de vision est resserré (0 : pas du tout) */
   private zoom = 0;
+  /** Un appui déjà compté par le spectateur */
+  private pressed = false;
   private hud: HudState | null = null;
   private shelter = false;
   private shelterAge = 0;
   private readonly net: Play | null;
   private link: LinkInfo | null = null;
+  /** Éliminé en survie : la caméra suit les autres */
+  private spectator: Spectator | null = null;
   private rivals: readonly Fighter[] | null = null;
   private ranks: readonly Rank[] | null = null;
 
@@ -267,6 +275,7 @@ export class GameRuntime {
   }
 
   private renew(): void {
+    this.spectator = null;
     this.paused = false;
     this.shooting.pause(false);
     this.ranks = null;
@@ -290,6 +299,21 @@ export class GameRuntime {
     this.finale?.skip();
   }
 
+  /** Éliminé : regarde jouer un autre survivant */
+  watchNext(): void {
+    this.spectator?.next();
+  }
+
+  /** Éliminé : le résultat tout de suite, sans attendre les autres */
+  concede(): void {
+    const { match } = this.world;
+    if (this.spectator && match && !match.over) {
+      match.over = true;
+      this.news.push({ type: "over" });
+      this.tell();
+    }
+  }
+
   /** Montre et fait entendre ce pas ; le coup qui gagne attend son ralenti */
   private tell(): void {
     const { news } = this;
@@ -307,7 +331,7 @@ export class GameRuntime {
       this.honour(this.tally.awards());
       this.net?.honour(this.awards);
     }
-    const blow = ended ? this.watch.winner(match) : null;
+    const blow = ended ? this.watch.winner(this.world) : null;
     for (const event of news) {
       const part =
         (event.type === "hurt" && event.who === blow?.who) ||
@@ -454,6 +478,7 @@ export class GameRuntime {
       this.pause();
       return;
     }
+    this.watchOthers(actions.fire, actions.jump);
     const alpha = this.loop.advance(elapsed);
     if (this.finale) {
       return;
@@ -481,6 +506,13 @@ export class GameRuntime {
       ...([animated, alpha * STEP, alpha, this.carrier] as const),
       1 - this.zoom,
     );
+    if (this.spectator) {
+      const { spectator, stage } = this;
+      const { troupe } = this.shooting;
+      spectator.step(animated, troupe.of(spectator.who)?.root.position);
+      troupe.focus = spectator.who;
+      stage.watch(spectator.eye, spectator.aim);
+    }
     // (dix fois par seconde suffisent pour allumer un bouton)
     this.shelterAge += animated;
     if (this.shelterAge > 0.1) {
@@ -493,6 +525,25 @@ export class GameRuntime {
     this.updateHud();
   }
 
+  /** Une fois éliminé, tirer change de vue, sauter mène au résultat */
+  private watchOthers(fire: boolean, jump: boolean): void {
+    const { world, spectator } = this;
+    const { me, match } = world;
+    if (!spectator) {
+      if (match && !match.over && isOut(world, me) && me.since > FALL) {
+        this.spectator = new Spectator(world);
+        this.pressed = true;
+      }
+      return;
+    }
+    if (!this.pressed && fire) {
+      this.watchNext();
+    } else if (!this.pressed && jump) {
+      this.concede();
+    }
+    this.pressed = fire || jump;
+  }
+
   /** Aide à la visée : au doigt et à la manette seulement */
   private slowdown(): number {
     if (this.controls.device === "keyboard") {
@@ -500,7 +551,9 @@ export class GameRuntime {
     }
     const { yaw, pitch, ...eye } = this.player.view(1);
     const { targets, room, fighters, me } = this.world;
-    this.rivals ??= fighters.filter((fighter) => fighter !== me);
+    this.rivals ??= fighters.filter(
+      (fighter) => fighter !== me && !allied(fighter, me),
+    );
     return aimSlowdown(eye, yaw, pitch, targets, room.blocks, this.rivals);
   }
 
@@ -509,8 +562,8 @@ export class GameRuntime {
   }
 
   private updateHud(): void {
-    const { me, match, downs, fighters } = this.world;
-    const { place, rival } = placeOf(fighters, me);
+    const { me, match, downs } = this.world;
+    const board = scoreboard(this.world);
     const { drawn, def } = me.weapon;
     const { id } = def;
     const pull = def.charge ?? def.windup;
@@ -535,15 +588,14 @@ export class GameRuntime {
       melee: def.melee === true,
       magazine: me.weapon.def.magazine,
       reloading: me.weapon.reloading > 0,
-      score: match ? me.kills : downs,
-      goal: match?.goal ?? null,
-      place,
-      rival: rival?.name ?? "",
-      rivalScore: rival?.kills ?? 0,
+      ...board,
+      score: match ? board.score : downs,
+      goal: match ? board.goal : null,
       left: Math.ceil(match?.left ?? 0),
       mark: this.shooting.mark,
       hurt: this.shooting.hurt,
       notice: this.shooting.notice,
+      watching: this.spectator?.who.name ?? null,
       ranks: this.ranks,
       finale: this.finale && tale(this.finale.blow, me),
     };

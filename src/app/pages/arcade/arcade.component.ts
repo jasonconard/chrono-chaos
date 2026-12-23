@@ -12,7 +12,9 @@ import {
 import { Router } from "@angular/router";
 import { Loadout, loadLoadout, saveLoadout } from "../../game/loadout";
 import {
+  MODE_NAMES,
   MatchRules,
+  inMode,
   isAdvised,
   loadRules,
   saveRules,
@@ -27,6 +29,7 @@ import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { PortalComponent } from "../../shared/portal.component";
 import { CAST, CASTS, CastId } from "../../sim/cast";
 import { MAPS, MAP_IDS, MapId } from "../../sim/maps";
+import type { GameMode } from "../../sim/world";
 import { ArmsStepComponent } from "./arms-step.component";
 import { RulesStepComponent } from "./rules-step.component";
 
@@ -42,12 +45,19 @@ interface Step {
 /** Les modes qui se jouent vraiment. Un mode de plus : une ligne ici. */
 const MODES = [
   {
-    ...{ id: "solo", name: "Chacun pour soi", cast: ["goro", "cowboy", "nyx"] },
+    ...{ id: "solo", cast: ["goro", "cowboy", "nyx"] },
     about: "Tous contre tous. Le premier au score gagne.",
   },
+  {
+    ...{ id: "teams", cast: ["rosa", "lenny", "hana"] },
+    about: "Deux camps, un score commun.",
+  },
+  {
+    ...{ id: "survival", cast: ["rascasse"] },
+    about: "Des vies comptées. Le dernier debout gagne.",
+  },
 ] as const satisfies readonly {
-  id: string;
-  name: string;
+  id: GameMode;
   about: string;
   cast: readonly CastId[];
 }[];
@@ -82,6 +92,7 @@ export class ArcadeComponent {
   protected readonly rules = signal(loadRules());
   protected readonly settings = signal(loadSettings());
   protected readonly modes = MODES;
+  protected readonly names = MODE_NAMES;
   protected readonly casts = CASTS;
   protected readonly roles = CAST;
   protected readonly maps = MAPS;
@@ -105,7 +116,7 @@ export class ArcadeComponent {
       return [who, { id: "armes", name: "Armes", value: "Pour la carte" }];
     }
     return [
-      { id: "mode", name: "Mode", value: MODES[0].name },
+      { id: "mode", name: "Mode", value: MODE_NAMES[this.rules().mode] },
       {
         ...{ id: "carte", name: "Carte" },
         value: map ? MAPS[map].name : "Au hasard",
@@ -167,6 +178,11 @@ export class ArcadeComponent {
     if (next) {
       this.open(next.id);
     }
+  }
+
+  protected pickMode(mode: GameMode) {
+    this.rule(inMode(this.rules(), mode));
+    this.open("carte");
   }
 
   protected pickMap(map: MapId | null) {

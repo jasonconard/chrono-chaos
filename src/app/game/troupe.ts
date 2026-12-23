@@ -1,10 +1,12 @@
-import { Vector3 } from "three/webgpu";
+import { type Object3D, Vector3 } from "three/webgpu";
 import type { Arsenal } from "../render/arsenal";
+import { AlliesView } from "../render/allies-view";
 import { CharacterView } from "../render/character-view";
 import { DizzyStars } from "../render/dizzy-stars";
 import { FighterView } from "../render/fighter-view";
 import type { Stage } from "../render/stage";
 import type { Fighter } from "../sim/fighter";
+import { allied, wins } from "../sim/score";
 import type { World } from "../sim/world";
 
 /** Ombres des adversaires : jusqu'à cette distance (m) */
@@ -19,6 +21,10 @@ export class Troupe {
   private mine: FighterView | null = null;
   private gone = false;
   private readonly stars: DizzyStars;
+  /** Nul hors du mode en équipe */
+  private readonly allies: AlliesView | null;
+  /** D'où l'on regarde : le joueur, ou celui qu'il suit une fois éliminé */
+  focus: Fighter;
   private readonly head = new Vector3();
 
   private constructor(
@@ -30,6 +36,12 @@ export class Troupe {
     this.views = bodies.map(
       (body, i) => new FighterView(body, rivals(world)[i]!, arsenal),
     );
+    this.focus = world.me;
+    const teams = world.rules.mode === "teams";
+    this.allies = teams ? new AlliesView(Math.max(1, bodies.length)) : null;
+    if (this.allies) {
+      stage.scene.add(this.allies.mesh);
+    }
     this.stars = new DizzyStars(Math.max(1, bodies.length));
     stage.scene.add(this.stars.mesh, ...this.views.map(({ root }) => root));
   }
@@ -86,15 +98,19 @@ export class Troupe {
     }
   }
 
-  update(dt: number, alpha: number): void {
-    const { match, fighters } = this.world;
-    const most = match?.over ? Math.max(...fighters.map((f) => f.kills)) : 0;
+  /** Le ralenti ne les montre pas */
+  hideAllies(): void {
+    this.allies?.hide();
+  }
+
+  update(dt: number, alpha: number, camera: Object3D): void {
+    const { match, me } = this.world;
     this.stars.tick(dt);
     this.views.forEach((view, i) => {
       const { fighter } = view;
-      const winner = match?.over ? fighter.kills === most : null;
+      const winner = match?.over ? wins(this.world, fighter) : null;
       view.update(dt, alpha, winner);
-      const { x, z } = this.world.me.body;
+      const { x, z } = this.focus.body;
       const gap = Math.hypot(fighter.body.x - x, fighter.body.z - z);
       view.shade(gap < SHADE);
       const { alive, fatal, since } = fighter;
@@ -104,6 +120,8 @@ export class Troupe {
         since > 0.4 &&
         since < 2.9;
       this.stars.set(i, dizzy ? view.headAt(this.head) : null);
+      const friend = allied(fighter, me) && alive && !match?.over;
+      this.allies?.set(i, friend ? view.headAt(this.head) : null, camera);
     });
   }
 

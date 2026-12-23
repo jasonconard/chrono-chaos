@@ -170,6 +170,17 @@ tr:nth-child(even) td {
   background: #02091280;
 }
 
+.camp th {
+  padding-top: 5px;
+  font-size: 1.05rem;
+  color: var(--accent);
+}
+
+.them th,
+.them th:first-child {
+  color: #ff9d52;
+}
+
 tr.me td {
   color: var(--ink);
   background: var(--accent);
@@ -193,6 +204,15 @@ tr.me td {
 
 // Un téléphone couché : quatre boutons sous un titre sur deux lignes
 @media (max-height: 420px) {
+  // (deux lignes de plus, pour les camps)
+  table:has(.camp) {
+    padding-block: 3px;
+
+    td {
+      height: 30px;
+    }
+  }
+
   h1 {
     font-size: 1.85rem;
   }

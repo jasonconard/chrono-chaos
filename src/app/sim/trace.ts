@@ -1,7 +1,9 @@
 import { CAST, Fighter } from "./fighter";
 import { Hit, Ray, castRay } from "./ray";
 import type { Block } from "./room";
+import { spares } from "./score";
 import type { Target } from "./targets";
+import type { Rules } from "./world";
 import { Side, Zone, ZoneHit, rayZones } from "./zones";
 
 export type ShotHit = Hit & {
@@ -14,6 +16,8 @@ export interface Scene {
   readonly room: { readonly blocks: readonly Block[] };
   readonly targets: readonly Target[];
   readonly fighters: readonly Fighter[];
+  /** Sans elles, un tir touche tout le monde */
+  readonly rules?: Pick<Rules, "friendly">;
 }
 
 const touch: ZoneHit = {
@@ -22,7 +26,7 @@ const touch: ZoneHit = {
 
 /** Ce que touche en premier un tir de `by` : un bloc, une cible ou quelqu'un */
 export function trace(
-  { room, targets, fighters }: Scene,
+  { room, targets, fighters, rules }: Scene,
   by: Fighter,
   ray: Ray,
   range: number,
@@ -33,7 +37,7 @@ export function trace(
     ...{ fighter: null, zone: null, side: "R" as const },
   };
   for (const other of fighters) {
-    if (other === by || !other.alive) {
+    if (other === by || !other.alive || spares(rules, by, other)) {
       continue;
     }
     const near = rayZones(ray, other.body, CAST[other.cast], touch);

@@ -16,6 +16,7 @@ const state: HudState = {
   ...{ place: 1, rival: "Rosa", rivalScore: 0 },
   ...{ stance: "stand", shelter: false, online: null },
   ...{ hurt: null, notice: null, ranks: null, finale: null },
+  ...{ mode: "solo", watching: null },
 };
 
 describe("sameHud", () => {

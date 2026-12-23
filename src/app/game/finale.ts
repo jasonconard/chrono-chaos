@@ -2,7 +2,8 @@ import type { Fighter } from "../sim/fighter";
 import { castRay } from "../sim/ray";
 import type { Block } from "../sim/room";
 import type { WeaponDef } from "../sim/weapon";
-import { Match, ShotHit, WorldEvent, sightOf } from "../sim/world";
+import { settled } from "../sim/score";
+import { ShotHit, World, WorldEvent, sightOf } from "../sim/world";
 
 interface Point {
   x: number;
@@ -57,6 +58,7 @@ function tell(wound: Wound, trail: Trail | undefined): Blow {
 /** Suit les tirs, pour savoir raconter le dernier */
 export class BlowWatch {
   private last: Blow | null = null;
+  private fallen: Fighter | null = null;
   private readonly trails = new Map<Fighter, Trail>();
   /** D'où sont parties les flèches encore en vol */
   private readonly starts = new Map<string, Point>();
@@ -76,9 +78,12 @@ export class BlowWatch {
       // (la flèche est réutilisée ensuite)
       const kept = { ...event, arrow: { ...arrow } };
       this.follow(by, { def: arrow.def, from, hit, event: kept });
-    } else if (event.type === "hurt" && event.dead && event.by !== event.who) {
-      // (pas de projectile à suivre quand c'est le lustre)
-      this.last = event.crush ? null : tell(event, this.trails.get(event.by));
+    } else if (event.type === "hurt" && event.dead) {
+      this.fallen = event.who;
+      if (event.by !== event.who) {
+        // (pas de projectile à suivre quand c'est le lustre)
+        this.last = event.crush ? null : tell(event, this.trails.get(event.by));
+      }
     }
   }
 
@@ -92,13 +97,15 @@ export class BlowWatch {
   }
 
   /** Le coup qui a gagné la partie ; nul si elle a fini au temps */
-  winner({ goal }: Match): Blow | null {
-    const { last } = this;
-    return last && last.by.kills >= goal ? last : null;
+  winner(world: World): Blow | null {
+    const { last, fallen } = this;
+    // (en survie, le dernier a pu tomber tout seul : ce coup-ci n'a rien gagné)
+    const fair = world.rules.mode !== "survival" || fallen === last?.who;
+    return fair && settled(world) ? last : null;
   }
 
   clear(): void {
-    this.last = null;
+    this.last = this.fallen = null;
     this.trails.clear();
     this.starts.clear();
   }

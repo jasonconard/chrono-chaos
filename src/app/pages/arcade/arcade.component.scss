@@ -81,29 +81,33 @@ header {
 
 .modes {
   display: grid;
-  grid-auto-columns: minmax(0, 620px);
+  grid-auto-columns: minmax(0, 390px);
   grid-auto-flow: column;
   justify-content: center;
   gap: 14px;
 
   button {
     --corner: 20px;
-    --fill: linear-gradient(#0b5f80, var(--panel));
-    --edge: var(--accent);
-    --thick: 2.5px;
     display: flex;
     flex-direction: column;
     min-height: 0;
-    padding: 12px 20px 16px;
+    padding: 12px 18px 14px;
     text-align: left;
-    filter: drop-shadow(0 0 9px #35e0ff66);
+
+    &[aria-pressed="true"] {
+      --fill: linear-gradient(#0b5f80, var(--panel));
+      --edge: var(--accent);
+      --thick: 2.5px;
+      color: inherit;
+      filter: drop-shadow(0 0 9px #35e0ff66);
+    }
   }
 
   b {
     padding-top: 10px;
     border-top: 2px solid var(--accent);
     color: var(--accent);
-    font-size: 1.6rem;
+    font-size: clamp(1.15rem, 2.3vw, 1.6rem);
     font-style: italic;
     line-height: 1.1;
     text-transform: uppercase;
@@ -123,10 +127,10 @@ header {
   min-height: 0;
 
   img {
-    width: 34%;
-    margin-inline: -2%;
-    object-fit: cover;
-    object-position: 50% 0;
+    width: 42%;
+    margin-inline: -5%;
+    object-fit: contain;
+    object-position: 50% 100%;
   }
 }
 

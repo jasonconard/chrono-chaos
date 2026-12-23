@@ -10,11 +10,12 @@ import type { Pickup } from "./pickups";
 import { eyeHeight, eyeOf } from "./player";
 import { castRay } from "./ray";
 import type { Block } from "./room";
+import { allied } from "./score";
 import { STANCE, tumbling } from "./stance";
 import { worth } from "./taste";
 import { findVault } from "./vault";
 import { PAIR, Weapon } from "./weapon";
-import type { PlayerInput } from "./world";
+import type { PlayerInput, Rules } from "./world";
 import type { Rng } from "./rng";
 
 /** Ce qui ne change pas avec la difficulté (voir level.ts) */
@@ -173,6 +174,7 @@ export interface Surroundings {
   readonly pickups: readonly Pickup[];
   readonly kits: readonly Kit[];
   readonly chandelier?: Chandelier | null;
+  readonly rules?: Pick<Rules, "friendly">;
   /** Voir Room.climb */
   readonly climb?: number;
 }
@@ -244,7 +246,8 @@ function look(bot: Fighter, brain: Brain, around: Surroundings): void {
   let best: Fighter | null = null;
   let least: number = BOT.sight;
   for (const other of around.fighters) {
-    if (other === bot || !other.alive || other.safe > 0) {
+    const foe = other !== bot && !allied(bot, other);
+    if (!foe || !other.alive || other.safe > 0) {
       continue;
     }
     const gap = Math.hypot(
@@ -557,7 +560,9 @@ function aim(
   out.pitch += clamp(goalPitch - body.pitch, BOT.turn * 0.6 * dt);
 
   // (une bombe lancée de trop près le blesserait aussi)
-  const near = blast ? gap > BOT.fuse : !melee || gap < range - 0.2;
+  const near =
+    (blast ? gap > BOT.fuse : !melee || gap < range - 0.2) &&
+    !mateAhead(bot, enemy, around, gap, blast);
   const ready = near && brain.react <= 0 && brain.pause <= 0;
   const steady = Math.abs(left) < (melee ? 0.3 : 0.08);
   const goal = charge ? Math.max(BOT.draw[0], brain.draw) : brain.draw;
@@ -587,6 +592,34 @@ function aim(
     brain.aimAt = AIM_AT[Math.floor(rng() * AIM_AT.length)]!;
   }
   return gap;
+}
+
+/** Tir allié permis : un des siens est sur la ligne, ou trop près de l'explosion */
+function mateAhead(
+  bot: Fighter,
+  enemy: Fighter,
+  { fighters, rules }: Surroundings,
+  gap: number,
+  blast = 0,
+): boolean {
+  if (!rules?.friendly) {
+    return false;
+  }
+  const { x, z, yaw } = bot.body;
+  return fighters.some((mate) => {
+    if (!mate.alive || !allied(bot, mate)) {
+      return false;
+    }
+    const dx = mate.body.x - x;
+    const dz = mate.body.z - z;
+    const ahead = -dx * Math.sin(yaw) - dz * Math.cos(yaw);
+    const aside = Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw));
+    const near = Math.hypot(
+      mate.body.x - enemy.body.x,
+      mate.body.z - enemy.body.z,
+    );
+    return (ahead > 0 && ahead < gap && aside < 0.7) || near < blast;
+  });
 }
 
 function fight(
@@ -667,7 +700,9 @@ function wander(
     }
     return cell;
   }
-  const others = fighters.filter((f) => f !== bot && f.alive);
+  const others = fighters.filter(
+    (f) => f !== bot && f.alive && !allied(bot, f),
+  );
   const prey = others[Math.floor(rng() * others.length)];
   // (à quelques mètres près : il a entendu quelque chose par là)
   const near = prey
@@ -690,7 +725,8 @@ function lair(
   const calm = ({ since, hurtAge }: Fighter) => Math.min(since, hurtAge);
   let prey: Fighter | null = null;
   for (const f of fighters) {
-    if (f !== bot && f.alive && calm(f) > (prey ? calm(prey) : BOT.calm)) {
+    const foe = f !== bot && f.alive && !allied(bot, f);
+    if (foe && calm(f) > (prey ? calm(prey) : BOT.calm)) {
       prey = f;
     }
   }

@@ -83,17 +83,28 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
             <tr>
               <th scope="col" colspan="2">Classement</th>
               <th scope="col">Points</th>
-              <th scope="col">Chutes</th>
+              <th scope="col">{{ alive() ? "Vies" : "Chutes" }}</th>
             </tr>
           </thead>
           <tbody>
             @for (rank of ranks(); track $index) {
+              @if (
+                rank.mine !== null && rank.mine !== ranks()[$index - 1]?.mine
+              ) {
+                <tr class="camp" [class.them]="!rank.mine">
+                  <th scope="rowgroup" colspan="2">
+                    {{ rank.mine ? "Nous" : "Eux" }}
+                  </th>
+                  <th>{{ rank.mine ? camps().us : camps().them }}</th>
+                  <th></th>
+                </tr>
+              }
               <tr [class.me]="rank.me">
                 <td>
-                  @if ($first) {
+                  @if ($first && rank.mine === null) {
                     <app-icon name="trophy" />
                   } @else {
-                    {{ $index + 1 }}
+                    {{ placeAt($index) }}
                   }
                 </td>
                 <td>
@@ -108,7 +119,7 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
                   </div>
                 </td>
                 <td>{{ rank.kills }}</td>
-                <td>{{ rank.deaths }}</td>
+                <td>{{ rank.lives ?? rank.deaths }}</td>
               </tr>
             }
           </tbody>
@@ -132,14 +143,36 @@ export class MatchOverComponent {
   readonly online = input(false);
   readonly again = output<void>();
   protected readonly step = { etape: "perso" };
+  /** En survie : la partie se compte en vies */
+  protected readonly alive = computed(() => this.ranks()[0]?.lives != null);
+  /** Le total de chaque camp */
+  protected readonly camps = computed(() => {
+    const sum = (mine: boolean) =>
+      this.ranks()
+        .filter((rank) => rank.mine === mine)
+        .reduce((total, { kills }) => total + kills, 0);
+    return { us: sum(true), them: sum(false) };
+  });
   protected readonly title = computed(() => {
     const [best] = this.ranks();
+    if (best?.mine != null) {
+      const { us, them } = this.camps();
+      return us === them ? "Égalité" : us > them ? "Victoire !" : "Défaite";
+    }
     return best?.me ? "Victoire !" : `${best?.name} l'emporte`;
   });
   protected readonly sum = computed(() => {
     const at = this.ranks().findIndex(({ me }) => me);
     const kills = this.ranks()[at]?.kills ?? 0;
     const points = `${kills} point${kills > 1 ? "s" : ""}`;
+    const [best, second] = this.ranks();
+    if (best?.mine != null) {
+      const { us, them } = this.camps();
+      return `${us} à ${them}, dont ${points} de vous`;
+    }
+    if (at === 0 && this.alive() && !second?.lives) {
+      return `Dernier debout en ${clock(this.time() - this.left())}`;
+    }
     return at === 0
       ? `${points} en ${clock(this.time() - this.left())}`
       : `Vous finissez n° ${at + 1}, avec ${points}`;
@@ -153,6 +186,13 @@ export class MatchOverComponent {
     this.ranks().some(({ feats }) => feats.length > 0),
   );
   private readonly first = viewChild.required<ElementRef<HTMLElement>>("first");
+
+  /** Chaque camp compte à partir de 1 */
+  protected placeAt(index: number): number {
+    const ranks = this.ranks();
+    const first = ranks.findIndex(({ mine }) => mine === ranks[index]!.mine);
+    return index - first + 1;
+  }
 
   protected titles({ feats }: Rank): string {
     return feats.map(({ name }) => name).join(" · ");

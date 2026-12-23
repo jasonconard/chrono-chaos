@@ -63,9 +63,9 @@ Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche 
 
 L'écran titre lance une **partie rapide** : la dernière carte, les dernières règles, le dernier personnage. **Arcade** (`#/arcade`) les demande en quatre étapes, déjà remplies ; « Jouer » reste toujours visible.
 
-1. **Mode** : chacun pour soi. Un mode qui n'est pas codé n'est pas montré.
+1. **Mode** : chacun pour soi, match à mort en équipe ou survie. Un mode qui n'est pas codé n'est pas montré.
 2. **Carte** : l'une des cartes, ou au hasard.
-3. **Règles** (`src/app/game/match-rules.ts`) : 5 à 30 victimes, 3 à 10 minutes, un tir tue, soins, 1 à 7 bots, leur niveau, et les armes. « Conseillées » revient aux règles d'origine. En ligne, ce sont toujours les règles d'origine.
+3. **Règles** (`src/app/game/match-rules.ts`) : 5 à 30 victimes (ou 1 à 5 vies en survie), 3 à 10 minutes, un tir tue, soins, tir allié en équipe, 1 à 7 bots, leur niveau, et les armes. « Conseillées » revient aux règles prévues pour le mode. En ligne, c'est toujours chacun pour soi avec les règles d'origine.
 4. **Perso**.
 
 On choisit parmi 37 personnages (ou un au hasard), et cinq armes pour la carte, parmi 33. La première est celle que tout le monde a au départ, bots compris ; les quatre autres sont posées dans l'arène, à la place des armes habituelles, et reviennent 20 s après avoir été prises. Toucher une place, puis une arme ; « Set au hasard » en tire cinq. En ligne, ce sont les armes de l'hôte ; chacun garde son personnage. On y va aussi depuis la fin d'une partie, hors ligne, pour rejouer aussitôt avec un autre choix.
@@ -96,9 +96,11 @@ Quand un coup donne la victoire, il se rejoue au **ralenti** avant le classement
 
 À la fin, chacun reçoit un ou deux **succès** selon sa façon de jouer (« Peureux — 58 s planqué derrière un abri »). La liste est dans `src/app/sim/feats.ts` : une entrée de `FEATS` donne le nom, ce qui compte, le minimum et la phrase. En ligne, l'hôte les décide pour tous.
 
-## Les deux modes
+## Les modes
 
 - **Jouer** (`#/jeu`) : chacun pour soi contre des adversaires tirés au sort dans la troupe. Avec les règles conseillées, ils sont sept, et le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé ne remonte pas toute seule : des kits de soin (+50) et des armures (50 points, sauf à la tête) se ramassent dans l'arène et reviennent après 20 secondes. À 35 de santé ou moins, l'écran rougit et le personnage respire fort.
+- **Match à mort en équipe** : deux camps, le sien compris (7 bots : 4 contre 4), qui partent chacun de leur côté. Les points s'additionnent, jusqu'à 20 ou 5 minutes. Un repère cyan marque ses alliés, même à travers les murs. Sans « tir allié », les balles les traversent et les explosions les épargnent ; avec, les bots retiennent leur tir quand un des leurs est devant, et abattre un allié ne rapporte rien.
+- **Survie** : trois vies chacun, le dernier debout gagne. Au bout de 5 minutes, c'est celui à qui il en reste le plus, puis les points. Une fois éliminé, on suit les survivants (tir : suivant) ou on passe au résultat (saut).
 - **Cibles** (`#/jeu?mode=cibles`) : les cibles, sans adversaire, avec le même choix d'armes.
 
 La difficulté (facile, normal, difficile) se choisit avec les règles, dans les réglages ou en pause. Elle règle surtout la précision des bots : environ 22, 38 et 47 % de leurs tirs touchent (`src/app/sim/level.ts`).
@@ -178,7 +180,7 @@ Le panneau de mesures se montre avec « Afficher les FPS », dans les réglages.
 
 | Dossier | Contenu |
 | --- | --- |
-| `src/app/sim/` | Les règles du jeu, sans Angular ni Three.js. |
+| `src/app/sim/` | Les règles du jeu, sans Angular ni Three.js. Qui gagne, et dans quel ordre, selon le mode : `score.ts`. |
 | `src/app/input/` | Clavier, souris, tactile et manette, réunis en actions. |
 | `src/app/render/` | La scène Three.js. |
 | `src/app/haptics/` | Les vibrations, calées sur les sons. |

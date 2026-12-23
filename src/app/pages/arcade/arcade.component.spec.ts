@@ -1,7 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import { loadLoadout } from "../../game/loadout";
-import { FIRST_RULES, loadRules } from "../../game/match-rules";
+import { FIRST_RULES, advised, loadRules } from "../../game/match-rules";
 import { loadSettings } from "../../game/settings";
 import { WEAPONS } from "../../sim/armory";
 import { CASTS } from "../../sim/cast";
@@ -79,6 +79,26 @@ describe("les étapes d'une partie", () => {
     });
     await press("Au hasard", ".step");
     expect(loadLoadout().map).toBeNull();
+  });
+
+  it("retient le mode, et règle ce qui le concerne", async () => {
+    const { page, press, steps } = await show();
+    expect(page.querySelectorAll(".modes button")).toHaveLength(3);
+    await press("Match à mort en équipe", ".step");
+    expect(loadRules()).toEqual(advised("teams"));
+    expect(steps()[0]).toContain("Match à mort en équipe");
+    const teams = await show("regles");
+    expect(teams.page.textContent).toContain("4 contre 4");
+    await teams.press("Oui", ".step [aria-label='Tir allié']");
+    expect(loadRules().friendly).toBe(true);
+    await teams.press("Conseillées", ".step");
+    await (await show()).press("Survie", ".step");
+    expect(loadRules()).toEqual(advised("survival"));
+    const last = await show("regles");
+    expect(last.page.textContent).not.toContain("Victimes");
+    await last.press("5", ".step [aria-label='Vies']");
+    expect(loadRules().lives).toBe(5);
+    expect(last.steps()[2]).toContain("À la carte");
   });
 
   it("règle la partie, et revient aux règles conseillées", async () => {

@@ -20,8 +20,17 @@ const KEYS = {
   imports: [IconComponent],
   template: `
     <div class="top">
-      <p class="score" [attr.aria-label]="'Score : ' + hud().score">
-        @if (hud().goal) {
+      <p
+        class="score"
+        [attr.aria-label]="
+          (hud().mode === 'survival' ? 'Vies : ' : 'Score : ') + hud().score
+        "
+      >
+        @if (hud().goal && hud().mode === "survival") {
+          <app-icon class="gold" name="heart" />
+        } @else if (hud().goal && hud().mode === "teams") {
+          <small class="gold">Nous</small>
+        } @else if (hud().goal) {
           <small class="gold">n° {{ hud().place }}</small>
         } @else {
           <span class="disc" aria-hidden="true"></span>
@@ -39,12 +48,22 @@ const KEYS = {
         >
           {{ clock(hud().left) }}
         </p>
-        <p class="rival" [class.ahead]="hud().place > 1">
-          @if (hud().place > 1) {
-            <app-icon name="trophy" />
-          }
-          <small>{{ hud().rival }}</small> {{ hud().rivalScore }}
-        </p>
+        @if (hud().mode === "survival") {
+          <p class="rival">
+            {{ hud().rivalScore }} <small>{{ hud().rival }}</small>
+          </p>
+        } @else {
+          <p
+            class="rival"
+            [class.them]="hud().mode === 'teams'"
+            [class.ahead]="hud().place > 1"
+          >
+            @if (hud().place > 1) {
+              <app-icon name="trophy" />
+            }
+            <small>{{ hud().rival }}</small> {{ hud().rivalScore }}
+          </p>
+        }
       }
     </div>
     @if (hud().notice; as notice) {

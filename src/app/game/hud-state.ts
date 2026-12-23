@@ -2,6 +2,7 @@ import type { Device } from "../input/actions";
 import type { PlayState } from "../net/play";
 import type { Mode } from "../sim/stance";
 import type { WeaponDef } from "../sim/weapon";
+import type { GameMode } from "../sim/world";
 import type { Rank } from "./standings";
 
 /** Le dernier tir au but. Un nouvel objet à chaque fois. */
@@ -55,7 +56,8 @@ export interface HudState {
   readonly melee: boolean;
   readonly magazine: number;
   readonly reloading: boolean;
-  /** Cibles ou adversaires abattus */
+  readonly mode: GameMode;
+  /** Cibles, ou ce que compte `Scoreboard` : points, points du camp ou vies */
   readonly score: number;
   /** Partie seulement : points à atteindre, ma place, le mieux placé des autres, secondes restantes */
   readonly goal: number | null;
@@ -66,6 +68,8 @@ export interface HudState {
   readonly mark: HitMark | null;
   readonly hurt: Hurt | null;
   readonly notice: Notice | null;
+  /** Éliminé : le nom de celui qu'on regarde jouer */
+  readonly watching: string | null;
   /** Le classement, une fois la partie finie */
   readonly ranks: readonly Rank[] | null;
   /** Le ralenti du dernier coup : ce qu'il raconte */

@@ -6,17 +6,19 @@ import {
   output,
 } from "@angular/core";
 import {
-  FIRST_RULES,
   GOALS,
+  LIVES,
   MAX_BOTS,
   MatchRules,
   TIMES,
+  advised,
   isAdvised,
 } from "../../game/match-rules";
 import type { Settings } from "../../game/settings";
 import { IconComponent } from "../../shared/icon.component";
 import type { WeaponSet } from "../../sim/armory";
 import type { Level } from "../../sim/level";
+import type { GameMode } from "../../sim/world";
 
 type Options = readonly (readonly [value: number | boolean, label: string])[];
 
@@ -26,11 +28,21 @@ const NO_YES: Options = [
 ];
 
 const LINES: readonly {
-  key: "goal" | "time" | "lethal" | "kits";
+  key: "goal" | "lives" | "time" | "lethal" | "kits";
   name: string;
   options: Options;
+  /** Le seul mode sans elle, ou le seul avec elle */
+  not?: GameMode;
+  only?: GameMode;
 }[] = [
-  { key: "goal", name: "Victimes", options: GOALS.map((n) => [n, `${n}`]) },
+  {
+    ...{ key: "goal", name: "Victimes", not: "survival" },
+    options: GOALS.map((n) => [n, `${n}`]),
+  },
+  {
+    ...{ key: "lives", name: "Vies", only: "survival" },
+    options: LIVES.map((n) => [n, `${n}`]),
+  },
   {
     ...{ key: "time", name: "Durée" },
     options: TIMES.map((s) => [s, `${s / 60} min`]),
@@ -52,7 +64,7 @@ const LEVELS: readonly (readonly [Level, string])[] = [
   template: `
     <section class="card">
       <h2>La partie</h2>
-      @for (line of lines; track line.key) {
+      @for (line of lines(); track line.key) {
         <div class="row" role="group" [attr.aria-label]="line.name">
           {{ line.name }}
           <div class="options">
@@ -94,7 +106,12 @@ const LEVELS: readonly (readonly [Level, string])[] = [
           >
             <app-icon name="minus" />
           </button>
-          <output>{{ rules().bots }}</output>
+          <output>
+            {{ rules().bots }}
+            @if (rules().mode === "teams") {
+              <small>{{ sides() }}</small>
+            }
+          </output>
           <button
             class="button"
             type="button"
@@ -121,6 +138,23 @@ const LEVELS: readonly (readonly [Level, string])[] = [
           }
         </div>
       </div>
+      @if (rules().mode === "teams") {
+        <div class="row" role="group" aria-label="Tir allié">
+          Tir allié
+          <div class="options">
+            @for (option of friendly; track option[0]) {
+              <button
+                class="slant"
+                type="button"
+                [attr.aria-pressed]="rules().friendly === option[0]"
+                (click)="change('friendly', option[0])"
+              >
+                {{ option[1] }}
+              </button>
+            }
+          </div>
+        </div>
+      }
       <div class="row">
         Armes
         <button
@@ -195,6 +229,15 @@ const LEVELS: readonly (readonly [Level, string])[] = [
     output {
       font-size: 1.5rem;
       font-weight: 700;
+      line-height: 1;
+      text-align: center;
+
+      small {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--dim);
+      }
     }
     .arms {
       gap: 4px;
@@ -228,7 +271,18 @@ export class RulesStepComponent {
   readonly ruled = output<MatchRules>();
   readonly tuned = output<Settings>();
   readonly armed = output<void>();
-  protected readonly lines = LINES;
+  protected readonly lines = computed(() => {
+    const { mode } = this.rules();
+    return LINES.filter(
+      ({ not, only }) => mode !== not && (!only || mode === only),
+    );
+  });
+  protected readonly friendly = NO_YES;
+  /** Les places des deux camps : le mien a la place en trop */
+  protected readonly sides = computed(() => {
+    const all = this.rules().bots + 1;
+    return `${Math.ceil(all / 2)} contre ${Math.floor(all / 2)}`;
+  });
   protected readonly levels = LEVELS;
   protected readonly most = MAX_BOTS;
   protected readonly advised = computed(
@@ -240,7 +294,7 @@ export class RulesStepComponent {
   }
 
   protected reset() {
-    this.ruled.emit(FIRST_RULES);
+    this.ruled.emit(advised(this.rules().mode));
     this.tuned.emit({ ...this.settings(), level: "normal" });
   }
 }

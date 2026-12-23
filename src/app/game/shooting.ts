@@ -28,6 +28,7 @@ import type { Carrier } from "../render/weapon-motion";
 import { createPath, traceArc } from "../sim/arc";
 import { dry } from "../sim/arsenal";
 import type { Fighter } from "../sim/fighter";
+import { allied, isOut, livesLeft } from "../sim/score";
 import { eyeOf } from "../sim/player";
 import type { Mode } from "../sim/stance";
 import { KIT } from "../sim/kits";
@@ -209,7 +210,7 @@ export class Shooting {
     this.glass?.update(dt);
     this.sounds.breathe(me.cast, this.world.match?.over ? 0 : perilOf(me));
     this.targets.update(ahead);
-    this.troupe.update(dt, alpha);
+    this.troupe.update(dt, alpha, this.stage.camera);
     this.decor?.update(dt, this.world, this.stage.camera);
     this.live(dt);
     if (this.eject > 0 && (this.eject -= dt) <= 0) {
@@ -246,11 +247,11 @@ export class Shooting {
 
   /** L'arène s'entend de là où l'on est */
   private live(dt: number): void {
-    const { air, world } = this;
+    const { air } = this;
     if (!air) {
       return;
     }
-    const { x, y, z, yaw } = world.me.body;
+    const { x, y, z, yaw } = this.troupe.focus.body;
     air.update(dt, { x, y: y + 1.6, z, yaw });
   }
 
@@ -284,6 +285,7 @@ export class Shooting {
 
   /** Une nouvelle partie commence */
   reset(): void {
+    this.troupe.focus = this.world.me;
     this.gore?.clear();
     this.glass?.show();
     this.mark = this.hurt = this.notice = null;
@@ -528,9 +530,9 @@ export class Shooting {
           : "Vous vous êtes fait sauter !";
         const theirs = crush
           ? `Écrasé par le lustre de ${by.name}`
-          : `Coup fatal de ${by.name}`;
+          : `Coup fatal de ${by.name}${allied(by, me) ? ", votre allié" : ""}`;
         const text = by === me ? mine : theirs;
-        this.notice = { id: this.count, text };
+        this.notice = { id: this.count, text: text + this.farewell() };
       }
       return;
     }
@@ -542,15 +544,31 @@ export class Shooting {
     this.sounds.cry(who.id, who.cast, { dead, mine }, volume, pan);
     if (by === me) {
       this.mark = { id: ++this.count, bull: zone === "head", down: dead };
-      this.sounds.play(dead ? "point" : "tick");
+      const ally = allied(who, me);
+      this.sounds.play(dead && !ally ? "point" : "tick");
       this.haptics.play(dead ? "down" : "hit");
       if (dead) {
         const text = crush
           ? `${who.name} : aplati par le lustre !`
-          : `Vous avez eu ${who.name} !`;
-        this.notice = { id: this.count, text };
+          : ally
+            ? `Aïe ! ${who.name} était avec vous`
+            : `Vous avez eu ${who.name} !`;
+        const gone = isOut(this.world, who) ? " Plus de vies" : "";
+        this.notice = { id: this.count, text: text + gone };
       }
+    } else if (dead && isOut(this.world, who)) {
+      this.say(`${who.name} n'a plus de vies`);
     }
+  }
+
+  /** En survie, ce qu'il reste après une chute */
+  private farewell(): string {
+    const left = livesLeft(this.world, this.world.me);
+    if (left === Infinity) {
+      return "";
+    }
+    const last = left === 1 ? "Dernière vie !" : `Encore ${left} vies`;
+    return ` · ${left === 0 ? "Éliminé !" : last}`;
   }
 
   private reload(by: Fighter): void {
@@ -651,6 +669,7 @@ export class Shooting {
   /** Le dernier coup se rejoue : tout le monde est figé, la victime debout */
   open({ blow }: Finale): void {
     const { by, who, def } = blow;
+    this.troupe.hideAllies();
     this.haptics.stop();
     this.hands.root.visible = false;
     this.arc.root.visible = false;
@@ -725,7 +744,7 @@ export class Shooting {
   }
 
   private heard(at: { x: number; z: number }): { volume: number; pan: number } {
-    const { body: ear } = this.world.me;
+    const { body: ear } = this.troupe.focus;
     const x = at.x - ear.x;
     const z = at.z - ear.z;
     const far = Math.hypot(x, z);

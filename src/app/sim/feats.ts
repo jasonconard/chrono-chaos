@@ -1,5 +1,6 @@
 import type { Mode } from "./stance";
 import type { Room } from "./room";
+import { settled } from "./score";
 import type { World, WorldEvent } from "./world";
 import type { Fighter } from "./fighter";
 
@@ -246,9 +247,7 @@ export class Tally {
         return;
       case "over":
         if (this.finisher) {
-          const { goal } = this.world.match ?? { goal: Infinity };
-          const won = this.finisher.kills >= goal;
-          this.of(this.finisher).last = won ? 1 : 0;
+          this.of(this.finisher).last = settled(this.world) ? 1 : 0;
         }
     }
   }

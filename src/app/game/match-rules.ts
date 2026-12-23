@@ -1,4 +1,4 @@
-import { RULES, Rules } from "../sim/world";
+import { GameMode, RULES, Rules } from "../sim/world";
 
 /** Ce qu'on règle avant une partie contre les bots ; leur niveau est un réglage */
 export interface MatchRules extends Rules {
@@ -8,11 +8,34 @@ export interface MatchRules extends Rules {
 export const GOALS = [5, 10, 20, 30] as const;
 /** Durées (s) */
 export const TIMES = [180, 300, 600] as const;
+export const LIVES = [1, 3, 5] as const;
 /** Huit places dans une arène, dont la sienne */
 export const MAX_BOTS = 7;
 
-/** Les règles conseillées */
+export const MODE_NAMES: Readonly<Record<GameMode, string>> = {
+  solo: "Chacun pour soi",
+  teams: "Match à mort en équipe",
+  survival: "Survie",
+};
+
+/** Les règles conseillées, et ce qui en change selon le mode */
 export const FIRST_RULES: MatchRules = { ...RULES, bots: MAX_BOTS };
+const TWEAKS: Readonly<Record<GameMode, Partial<MatchRules>>> = {
+  solo: {},
+  teams: { goal: 20, time: 300 },
+  survival: { time: 300 },
+};
+/** Les règles sans effet dans un mode ne comptent pas */
+const UNUSED: Readonly<Record<GameMode, readonly (keyof MatchRules)[]>> = {
+  solo: ["friendly", "lives"],
+  teams: ["lives"],
+  survival: ["friendly", "goal"],
+};
+
+export const advised = (mode: GameMode): MatchRules => ({
+  ...{ ...FIRST_RULES, ...TWEAKS[mode] },
+  mode,
+});
 
 const KEY = "fps-rules";
 
@@ -21,15 +44,20 @@ export function loadRules(): MatchRules {
     const saved = JSON.parse(
       localStorage.getItem(KEY) ?? "{}",
     ) as Partial<MatchRules>;
-    const flag = (key: "lethal" | "kits") =>
-      typeof saved[key] === "boolean" ? saved[key] : FIRST_RULES[key];
+    const known = Object.keys(MODE_NAMES) as GameMode[];
+    const first = advised(known.find((id) => id === saved.mode) ?? "solo");
+    const flag = (key: "lethal" | "kits" | "friendly") =>
+      typeof saved[key] === "boolean" ? saved[key] : first[key];
     const { bots } = saved;
     const fair = Number.isInteger(bots) && bots! >= 1 && bots! <= MAX_BOTS;
     return {
-      goal: GOALS.find((goal) => goal === saved.goal) ?? FIRST_RULES.goal,
-      time: TIMES.find((time) => time === saved.time) ?? FIRST_RULES.time,
+      mode: first.mode,
+      goal: GOALS.find((goal) => goal === saved.goal) ?? first.goal,
+      time: TIMES.find((time) => time === saved.time) ?? first.time,
+      lives: LIVES.find((lives) => lives === saved.lives) ?? first.lives,
       ...{ lethal: flag("lethal"), kits: flag("kits") },
-      bots: fair ? bots! : FIRST_RULES.bots,
+      friendly: flag("friendly"),
+      bots: fair ? bots! : first.bots,
     };
   } catch {
     return FIRST_RULES;
@@ -44,7 +72,13 @@ export function saveRules(rules: MatchRules): void {
   }
 }
 
-export const isAdvised = (rules: MatchRules): boolean =>
-  (Object.keys(FIRST_RULES) as (keyof MatchRules)[]).every(
-    (key) => rules[key] === FIRST_RULES[key],
+export function isAdvised(rules: MatchRules): boolean {
+  const first = advised(rules.mode);
+  return (Object.keys(first) as (keyof MatchRules)[]).every(
+    (key) => UNUSED[rules.mode].includes(key) || rules[key] === first[key],
   );
+}
+
+/** Change de mode : les règles conseillées le restent, les siennes aussi */
+export const inMode = (rules: MatchRules, mode: GameMode): MatchRules =>
+  isAdvised(rules) ? advised(mode) : { ...rules, mode };

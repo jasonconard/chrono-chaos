@@ -16,7 +16,7 @@ describe("la pause", () => {
     const fixture = TestBed.createComponent(PauseMenuComponent);
     const { componentRef, componentInstance } = fixture;
     componentRef.setInput("hud", {
-      ...{ device: "touch", goal: 10, score: 3, left: 134 },
+      ...{ device: "touch", mode: "solo", goal: 10, score: 3, left: 134 },
       ...state,
     });
     componentRef.setInput("settings", DEFAULTS);
@@ -44,6 +44,12 @@ describe("la pause", () => {
     const touch = await show({});
     expect(touch.page.textContent).toContain("3 points sur 10, encore 2:14");
     expect(touch.page.textContent).toContain("Pouce gauche");
+    const teams = await show({ mode: "teams", rivalScore: 1 });
+    expect(teams.page.textContent).toContain(
+      "3 à 1, objectif 20".replace("20", "10"),
+    );
+    const last = await show({ mode: "survival", score: 1, rivalScore: 5 });
+    expect(last.page.textContent).toContain("1 vie, 5 encore debout");
     const pad = await show({ device: "gamepad", goal: null, score: 1 });
     expect(pad.page.textContent).toContain("Entraînement : 1 cible");
     expect(pad.page.textContent).toContain("Gâchette droite");

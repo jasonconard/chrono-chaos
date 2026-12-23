@@ -10,15 +10,20 @@ describe("la fin de partie", () => {
     kills: 10,
     deaths: 2,
     me: true,
+    mine: null,
+    lives: null,
     feats: [{ name: "Sniper", line: "Ses victimes tombent à 18 m" }],
   };
   const rosa: Rank = {
     ...{ name: "Rosa", cast: "rosa", kills: 7, deaths: 4, me: false },
-    feats: [],
+    ...{ feats: [], mine: null, lives: null },
   };
 
-  const show = async (inputs: Record<string, unknown>) => {
+  beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  });
+
+  const show = async (inputs: Record<string, unknown>) => {
     const fixture = TestBed.createComponent(MatchOverComponent);
     for (const [name, value] of Object.entries({
       left: 116,
@@ -84,5 +89,44 @@ describe("la fin de partie", () => {
   it("n'en parle pas tant qu'ils ne sont pas arrivés", async () => {
     const { actions } = await show({ ranks: [{ ...me, feats: [] }, rosa] });
     expect(actions).not.toContain("Succès");
+  });
+
+  it("sépare les deux camps, avec leur total", async () => {
+    const goro = { ...rosa, name: "Goro", kills: 12, mine: false };
+    const ranks = [
+      ...[goro, { ...rosa, mine: false }],
+      ...[{ ...me, mine: true }],
+    ];
+    const { page } = await show({ ranks });
+    expect(page.querySelector("h1")?.textContent).toBe("Défaite");
+    expect(page.textContent).toContain("10 à 19");
+    const camps = [...page.querySelectorAll(".camp")].map((c) =>
+      c.textContent?.replace(/\s+/g, " ").trim(),
+    );
+    expect(camps[0]).toMatch(/^Eux.*19/);
+    expect(camps[1]).toMatch(/^Nous.*10/);
+    const won = await show({ ranks: [...ranks].reverse() });
+    expect(won.page.querySelector("h1")?.textContent).toBe("Défaite");
+  });
+
+  it("dit égalité quand les camps finissent au même point", async () => {
+    const ranks = [
+      { ...me, mine: true },
+      { ...rosa, kills: 10, mine: false },
+    ];
+    const { page } = await show({ ranks });
+    expect(page.querySelector("h1")?.textContent).toBe("Égalité");
+  });
+
+  it("montre les vies en survie", async () => {
+    const ranks = [
+      { ...rosa, lives: 2 },
+      { ...me, lives: 0 },
+    ];
+    const { page } = await show({ ranks });
+    expect(page.querySelector("thead")?.textContent).toContain("Vies");
+    expect(page.textContent).toContain("Vous finissez n° 2");
+    const won = await show({ ranks: [{ ...me, lives: 1 }, rosa] });
+    expect(won.page.textContent).toContain("Dernier debout en 1:04");
   });
 });

@@ -14,6 +14,7 @@ import { Stuck, createStuck, gather, plant } from "./quiver";
 import { Pane, createPanes, crossGlass, mendPanes, shootGlass } from "./glass";
 import {
   CAST,
+  Camp,
   CastId,
   FIGHT,
   Fighter,
@@ -28,6 +29,7 @@ import { MOVE, MoveInput, Player, eyeOf, stepPlayer } from "./player";
 import { Pickup, createLoot, drop, reaches, stepPickup, take } from "./pickups";
 import { Rng, createRng } from "./rng";
 import type { Room, Spot } from "./room";
+import { allied, isOut, settled, spares } from "./score";
 import { Hideout, findHideouts } from "./hideouts";
 import { clearShot, pullTrigger, standUp, tumbling } from "./stance";
 import { TARGET, Target, createTarget, hitTarget, stepTarget } from "./targets";
@@ -134,9 +136,13 @@ export type WorldEvent =
 
 type Emit = (event: WorldEvent) => void;
 
+/** Chacun pour soi, match à mort en équipe, ou survie */
+export type GameMode = "solo" | "teams" | "survival";
+
 /** Les règles d'une partie */
 export interface Rules {
-  /** Points à atteindre */
+  readonly mode: GameMode;
+  /** Points à atteindre, à soi seul ou par camp ; sans effet en survie */
   readonly goal: number;
   /** Durée (s) */
   readonly time: number;
@@ -144,10 +150,17 @@ export interface Rules {
   readonly lethal: boolean;
   /** Des soins et des armures sur la carte */
   readonly kits: boolean;
+  /** En équipe : on peut blesser les siens */
+  readonly friendly: boolean;
+  /** En survie : combien de fois on peut tomber */
+  readonly lives: number;
 }
 
 /** Les règles conseillées, et celles des parties en ligne */
-export const RULES: Rules = { goal: 10, time: 180, lethal: false, kits: true };
+export const RULES: Rules = {
+  ...{ mode: "solo", goal: 10, time: 180, lethal: false, kits: true },
+  ...{ friendly: false, lives: 3 },
+};
 
 export interface WorldOptions {
   /** Sans bot : l'entraînement, avec les cibles */
@@ -170,8 +183,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   const rules = { ...RULES, ...options.rules };
   const [first, ...others] = (set ?? []).map((id) => ARMS[id]);
   const rng = createRng(seed);
-  const place = (i: number) =>
-    room.spawns[i % room.spawns.length] ?? room.spawn;
+  const place = (i: number) => startOf(room, rules, i);
   const players = humans.map(({ name, cast }, i) =>
     createFighter(i, name, cast, place(i), null, first),
   );
@@ -189,6 +201,9 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     fighter.remote = fighter !== me && (mirror || fighter.human);
   }
   const versus = fighters.length > 1;
+  if (rules.mode === "teams") {
+    fighters.forEach((fighter, i) => (fighter.camp = campOf(i)));
+  }
   const nav = new Nav(room.blocks);
   return {
     ...{ room, me, rng, rules, fighters, mirror, downs: 0 },
@@ -212,11 +227,27 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   };
 }
 
+/** Un sur deux : les camps ont le même nombre, ou un de plus pour le premier */
+const campOf = (place: number): Camp => (place % 2 === 0 ? 0 : 1);
+
+/** Où chacun commence. En équipe, chaque camp part de son côté de l'arène. */
+function startOf(room: Room, { mode }: Rules, place: number): Spot {
+  const { spawns } = room;
+  const [first] = spawns;
+  if (mode !== "teams" || !first) {
+    return spawns[place % spawns.length] ?? room.spawn;
+  }
+  const far = ({ x, z }: Spot) => Math.hypot(x - first.x, z - first.z);
+  const sorted = [...spawns].sort((a, b) => far(a) - far(b));
+  const rank = Math.floor(place / 2) % sorted.length;
+  return sorted.at(campOf(place) === 0 ? rank : -1 - rank)!;
+}
+
 /** Une nouvelle partie dans la même arène, avec les mêmes adversaires */
 export function restart(world: World): void {
-  const { room, fighters, match } = world;
+  const { room, rules, fighters, match } = world;
   fighters.forEach((fighter, i) => {
-    revive(fighter, room.spawns[i % room.spawns.length] ?? room.spawn);
+    revive(fighter, startOf(room, rules, i));
     fighter.kills = fighter.deaths = 0;
     if (fighter.brain) {
       resetBrain(fighter.brain);
@@ -259,7 +290,7 @@ export function stepWorld(
   for (const fighter of fighters) {
     stepFighter(fighter, dt);
     const due = !world.mirror && fighter.since >= FIGHT.respawn;
-    if (!fighter.alive && due) {
+    if (!fighter.alive && due && !isOut(world, fighter)) {
       revive(fighter, spawnFor(world, fighter));
       if (fighter.brain) {
         resetBrain(fighter.brain);
@@ -278,7 +309,7 @@ export function stepWorld(
   gather(world, dt, emit);
   if (match) {
     match.left = Math.max(0, match.left - dt);
-    const end = match.left === 0 || fighters.some((f) => f.kills >= match.goal);
+    const end = match.left === 0 || settled(world);
     if (end && !world.mirror) {
       match.over = true;
       emit({ type: "over" });
@@ -423,7 +454,8 @@ export function hurt(
   emit: Emit,
   crush = false,
 ): void {
-  if (!who.alive || who.safe > 0 || world.match?.over) {
+  const immune = who.safe > 0 || spares(world.rules, by, who);
+  if (!who.alive || immune || world.match?.over) {
     return;
   }
   const force = damage * by.strength * ZONES[zone].damage;
@@ -464,8 +496,8 @@ export function wound(
     who.fatal = zone;
     who.killer = by;
     who.deaths++;
-    // (se faire sauter soi-même ne rapporte rien)
-    by.kills += by === who ? 0 : 1;
+    // (se faire sauter soi-même ne rapporte rien, abattre un allié non plus)
+    by.kills += by === who || allied(by, who) ? 0 : 1;
   } else if (!who.human) {
     const x = who.body.x - by.body.x;
     const z = who.body.z - by.body.z;
@@ -478,14 +510,14 @@ export function wound(
   return dead;
 }
 
-/** L'endroit le plus loin des autres, avec un peu de hasard */
+/** L'endroit le plus loin des adversaires, avec un peu de hasard */
 function spawnFor({ room, fighters, rng }: World, who: Fighter): Spot {
   let best = room.spawn;
   let most = -1;
   for (const spot of room.spawns) {
     let near = Infinity;
     for (const other of fighters) {
-      if (other !== who && other.alive) {
+      if (other !== who && other.alive && !allied(other, who)) {
         const { x, z } = other.body;
         near = Math.min(near, Math.hypot(x - spot.x, z - spot.z));
       }

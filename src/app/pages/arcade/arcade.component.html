@@ -36,13 +36,18 @@
       @case ("mode") {
         <div class="modes">
           @for (mode of modes; track mode.id) {
-            <button class="cut" type="button" (click)="open('carte')">
+            <button
+              class="cut"
+              type="button"
+              [attr.aria-pressed]="rules().mode === mode.id"
+              (click)="pickMode(mode.id)"
+            >
               <span class="group">
                 @for (id of mode.cast; track id) {
                   <img [src]="'assets/menu/cast/' + id + '.webp'" alt="" />
                 }
               </span>
-              <b>{{ mode.name }}</b>
+              <b>{{ names[mode.id] }}</b>
               <small>{{ mode.about }}</small>
             </button>
           }

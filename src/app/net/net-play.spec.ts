@@ -415,7 +415,7 @@ describe("partie en ligne", () => {
           mine.forEach(({ event }) => watches[at].hear(event));
           if (mine.some(({ event }) => event.type === "over")) {
             const w = at === "host" ? world : guest.world;
-            const blow = watches[at].winner(w.match!);
+            const blow = watches[at].winner(w);
             told.push([at, blow?.by.id, blow?.who.id, blow?.events.length]);
           }
         }

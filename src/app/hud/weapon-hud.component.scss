@@ -143,6 +143,13 @@ small {
   }
 }
 
+.them.rival {
+  &,
+  small {
+    color: #ff9d52;
+  }
+}
+
 .cover {
   font-weight: 700;
   color: var(--accent);

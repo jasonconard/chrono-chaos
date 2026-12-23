@@ -2,7 +2,13 @@ import { ARMS } from "../sim/armory";
 import { give } from "../sim/arsenal";
 import { ROOM } from "../sim/room";
 import { BOW } from "../sim/weapon";
-import { PlayerInput, WorldEvent, createWorld, stepWorld } from "../sim/world";
+import {
+  PlayerInput,
+  WorldEvent,
+  createWorld,
+  hurt,
+  stepWorld,
+} from "../sim/world";
 import { BlowWatch, Finale } from "./finale";
 
 const DT = 1 / 60;
@@ -40,7 +46,7 @@ describe("le dernier coup", () => {
     const { world, me, foe, watch, go } = setup();
     go(DT, { fire: true, pitch: -0.05 });
     expect(world.match!.over).toBe(true);
-    const blow = watch.winner(world.match!)!;
+    const blow = watch.winner(world)!;
     expect(blow).toMatchObject({ by: me, who: foe, def: ARMS.revolver });
     expect(far(blow.from, { x: 0, y: 1.5, z: 7 })).toBeLessThan(1);
     expect(far(blow.to, { x: 0, y: 1.3, z: 1 })).toBeLessThan(0.6);
@@ -52,7 +58,7 @@ describe("le dernier coup", () => {
     give(bow.me, BOW);
     bow.go(1.1, { fire: true, pitch: -0.03 });
     bow.go(1, { pitch: -0.03 });
-    const shaft = bow.watch.winner(bow.world.match!)!;
+    const shaft = bow.watch.winner(bow.world)!;
     expect(shaft.def).toBe(BOW);
     expect(shaft.from.z).toBeGreaterThan(5);
     expect(shaft.events[0]!.type).toBe("strike");
@@ -60,7 +66,7 @@ describe("le dernier coup", () => {
     give(bomb.me, ARMS.dynamite);
     bomb.go(0.5, { fire: true, pitch: -0.25 });
     bomb.go(2, { pitch: -0.25 });
-    const blast = bomb.watch.winner(bomb.world.match!)!;
+    const blast = bomb.watch.winner(bomb.world)!;
     expect(blast.def).toBe(ARMS.dynamite);
     expect(blast.from.z).toBeGreaterThan(5);
   });
@@ -77,9 +83,9 @@ describe("le dernier coup", () => {
     const missed = { ...shot, hit: null } as WorldEvent;
     const watch = new BlowWatch();
     [missed, wound].forEach((event) => watch.hear(event));
-    expect(watch.winner(world.match!)!.events).toEqual([wound]);
+    expect(watch.winner(world)!.events).toEqual([wound]);
     watch.hear(shot);
-    const blow = watch.winner(world.match!)!;
+    const blow = watch.winner(world)!;
     expect(blow.events).toEqual([shot, wound]);
     expect(blow.who).toBe(foe);
     expect(blow.to.z).toBeGreaterThan(foe.body.z);
@@ -92,7 +98,26 @@ describe("le dernier coup", () => {
     world.match!.left = DT / 2;
     go(DT);
     expect(world.match!.over).toBe(true);
-    expect(watch.winner(world.match!)).toBeNull();
+    expect(watch.winner(world)).toBeNull();
+  });
+});
+
+describe("le dernier coup des autres modes", () => {
+  it("est celui qui laisse un seul debout, pas un accident", () => {
+    const rules = { mode: "survival", lives: 1 } as const;
+    const world = createWorld(ROOM, { bots: ["rosa", "goro"], rules });
+    const [me, rosa, goro] = world.fighters;
+    const watch = new BlowWatch();
+    const kill = (who: typeof me, by: typeof me) => {
+      who!.safe = 0;
+      who!.health = 1;
+      hurt(world, who!, by!, "torso", "R", 50, (e) => watch.hear(e));
+    };
+    kill(rosa, me);
+    expect(watch.winner(world)).toBeNull();
+    kill(goro, goro);
+    // (il s'est fait sauter tout seul : rien à montrer)
+    expect(watch.winner(world)).toBeNull();
   });
 });
 
@@ -103,7 +128,7 @@ describe("le ralenti", () => {
     me.weapon.wait = 0;
     go(DT, { fire: true, pitch: -0.05 });
     go(DT, { pitch: -0.05 });
-    const blow = watch.winner(world.match!)!;
+    const blow = watch.winner(world)!;
     return { blow, finale: new Finale(blow, world.room.blocks) };
   };
 

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import { loadLoadout } from "../../game/loadout";
+import { MODE_NAMES, loadRules } from "../../game/match-rules";
 import { BackdropComponent } from "../../shared/backdrop.component";
 import { IconComponent } from "../../shared/icon.component";
 import { goImmersive } from "../../shared/immersive";
@@ -30,6 +31,7 @@ export class TitleComponent {
   protected readonly pwa = inject(PwaInstallService);
   protected readonly loadout = loadLoadout();
   protected readonly role = this.loadout.cast && CAST[this.loadout.cast];
+  protected readonly mode = MODE_NAMES[loadRules().mode];
   protected readonly map = this.loadout.map
     ? MAPS[this.loadout.map].name
     : "au hasard";

@@ -133,8 +133,14 @@ export class PauseMenuComponent {
   protected readonly tuning = signal(false);
   protected readonly help = computed(() => HELP[this.hud().device]);
   protected readonly summary = computed(() => {
-    const { goal, score, left } = this.hud();
+    const { goal, score, left, mode, rivalScore } = this.hud();
     const s = score > 1 ? "s" : "";
+    if (goal && mode === "teams") {
+      return `${score} à ${rivalScore}, objectif ${goal}, encore ${clock(left)}`;
+    }
+    if (goal && mode === "survival") {
+      return `${score} vie${s}, ${rivalScore} encore debout, ${clock(left)}`;
+    }
     return goal
       ? `${score} point${s} sur ${goal}, encore ${clock(left)}`
       : `Entraînement : ${score} cible${s}`;
