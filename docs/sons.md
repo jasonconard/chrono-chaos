@@ -30,11 +30,13 @@ La clé Freesound va dans `.env.freesound` (`FREESOUND_API_KEY=…`), qui n'est 
 
 | Sons | Origine | Licence |
 | --- | --- | --- |
-| Cris, tir de revolver, rechargement, coup sur la tête (`design/sounds/*.mp3`) | ElevenLabs, textes dans `tools/make-sounds.mjs` | Selon l'offre au moment de la création : **avec l'offre gratuite, pas d'usage commercial**, même en s'abonnant ensuite, et ElevenLabs à créditer |
+| Cris, tir de revolver, claquement final du rechargement, coup sur la tête (`design/sounds/*.mp3`) | ElevenLabs, textes dans `tools/make-sounds.mjs` | Selon l'offre au moment de la création : **avec l'offre gratuite, pas d'usage commercial**, même en s'abonnant ensuite, et ElevenLabs à créditer |
 | Ambiance de la ville (`design/sounds/air/`), sauf le cheval, l'enseigne, le corbeau et le brouhaha | Calculée par `tools/make-ambience.mjs` | À nous |
 | Cheval (`design/sounds/freesound/cheval-269571.mp3`) | Freesound, « horse neigh shortened.wav » de shadoWisp, https://freesound.org/s/269571/, pris le 23 décembre 2026 | CC0 : usage libre, sans crédit |
 | Enseigne (`design/sounds/freesound/enseigne-861827.mp3`) | Freesound, « Creaking Metal Wire of Wooden Gate » de qubodup, https://freesound.org/s/861827/, pris le 23 décembre 2026 | CC0 : usage libre, sans crédit |
 | Éclaboussement (`eclat-360942.mp3`) | Freesound, « splat.ogg » de gprosser, https://freesound.org/s/360942/, pris le 23 décembre 2026 | CC0 |
+| Rechargement du revolver : ouverture et insertion (`rechargement-722902.mp3`) | Freesound, « Revolver Reload Break 2 » de tkane0512, https://freesound.org/s/722902/, pris le 23 décembre 2026 | CC0 |
+| Rechargement du revolver : douilles (`douilles-693125.mp3`) | Freesound, « 22lr Revolver ejecting bullets from cylinder » de serøutōnin--deprivəd, https://freesound.org/s/693125/, pris le 23 décembre 2026 | CC0 |
 | Balle qui frôle, quatre passages (`siffle-886465.mp3`) | Freesound, « BLLTBy_Bullet Fly By with Ricochet x 4 » de harrisonlace, https://freesound.org/s/886465/, pris le 23 décembre 2026 | CC0 |
 | Souffle des hommes jeunes ou âgés (`souffle-homme-554906.mp3`) | Freesound, « Male_Breath_Scared_Frozen_Loop_Stereo.wav » de Nox_Sound, https://freesound.org/s/554906/, pris le 23 décembre 2026 | CC0 |
 | Souffle des femmes fortes ou mûres (`souffle-femme-151215.mp3`) | Freesound, « Female Breathing Heavily (2) » de OwlStorm, https://freesound.org/s/151215/, pris le 23 décembre 2026 | CC0 |

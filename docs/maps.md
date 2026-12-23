@@ -10,7 +10,7 @@ Voir aussi : [armes](armes.md) · [personnages](personnages.md) · [succès](suc
 
 - **Taille :** 56 × 36 m, pour 8 combattants.
 - **Partie :** chacun pour soi, premier à 10 points, ou le meilleur au bout de 3 minutes.
-- **Nom :** « Trou-les-Mouches » sur le portique, encore à confirmer.
+- **Nom :** « Trou-les-Mouches », écrit sur le portique.
 - **Code :** `src/app/sim/town.ts`.
 
 ![Plan de la ville](images/plan-ville.svg)

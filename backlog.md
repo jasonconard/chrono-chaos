@@ -30,7 +30,7 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | État | Idée | Notes |
 | --- | --- | --- |
 | 🟠 | « Personnage et armes » et fin de partie d'après les maquettes | |
-| 🟠 | Commandes tactiles à deux pouces | Confort à juger en vraie partie |
+| ✅ | Commandes tactiles à deux pouces | |
 | 🟠 | Réglages au doigt, partage du code de partie | À essayer sur le téléphone |
 | ✅ | Écran titre, réglages, pause, en ligne, HUD d'après les maquettes | |
 | ❓ | Titre définitif du jeu | « FPS Arcade » en attendant |
@@ -39,8 +39,8 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 
 | État | Idée | Notes |
 | --- | --- | --- |
-| ❓ | Nom de la ville : « Trou-les-Mouches » | |
-| ❓ | Le balcon est-il trop fort ? | |
+| ✅ | Nom de la ville : « Trou-les-Mouches » | |
+| ✅ | Le balcon reste comme il est | |
 | ✅ | Sons d'ambiance | Vent, piano, rafale, portes, bois, cloche, train, cheval, corbeau, brouhaha, enseigne ; sans crédits |
 | 🔵 | Textures PixelLab | Crédits : à valider avant |
 | ✅ | Étages du saloon et de l'hôtel, contours de la ville | |

@@ -21,6 +21,12 @@ const EFFECTS = {
   blast: "mac/dynamite_v2",
   splash: "freesound/eclat-360942",
 };
+/** Les temps du rechargement d'un revolver : prise, début et fin (s) */
+const RELOAD = {
+  open: ["freesound/rechargement-722902", 0.12, 0.36],
+  shells: ["freesound/douilles-693125", 0.85, 1.01],
+  insert: ["freesound/rechargement-722902", 1.36, 1.62],
+};
 /** Une balle qui frôle : les quatre passages d'une même prise (s) */
 const WHIZ = "freesound/siffle-886465";
 const PASSES = [
@@ -104,6 +110,12 @@ const effects = Object.fromEntries(
     return [key, add(name, [from, to + 0.15])];
   }),
 );
+const reload = Object.fromEntries(
+  Object.entries(RELOAD).map(([key, [name, from, to]]) => [
+    key,
+    add(name, [from, to]),
+  ]),
+);
 const whizzes = PASSES.map((part) => add(WHIZ, part));
 const breaths = Object.fromEntries(
   Object.entries(BREATHS).map(([key, [name, from, to]]) => [
@@ -141,6 +153,8 @@ writeFileSync(
 export type Clip = readonly [at: number, length: number];
 
 export const EFFECTS = ${JSON.stringify(effects)} as const satisfies Record<string, Clip>;
+
+export const RELOAD = ${JSON.stringify(reload)} as const satisfies Record<string, Clip>;
 
 export const WHIZZES = ${JSON.stringify(whizzes)} as const satisfies readonly Clip[];
 

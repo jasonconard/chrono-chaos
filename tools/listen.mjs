@@ -34,6 +34,8 @@ const CARDS = [
   ["air/crowd", "Brouhaha du saloon", "Dans le jeu, en boucle"],
   ["mac/dynamite_v2", "Explosion de dynamite", "Dans le jeu"],
   ["air/sign", "Enseigne qui grince", "Dans le jeu"],
+  ["essais/recharge-avant", "Rechargement, avant", "Avec le sifflement"],
+  ["essais/recharge-apres", "Rechargement, après", "Dans le jeu"],
   ["freesound/eclat-360942", "Éclaboussement", "Dans le jeu"],
   ["freesound/siffle-886465", "Balle qui frôle", "Dans le jeu, les quatre"],
   ["freesound/souffle-homme-554906", "Souffle homme B", "Jeunes et âgés"],

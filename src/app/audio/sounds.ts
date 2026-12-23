@@ -5,7 +5,7 @@ import type { Zone } from "../sim/zones";
 import type { Block } from "../sim/room";
 import { Ambience } from "./ambience-player";
 import { CryPace } from "./cry-pace";
-import { BREATHS, Clip, EFFECTS, WHIZZES } from "./bank";
+import { BREATHS, Clip, EFFECTS, RELOAD, WHIZZES } from "./bank";
 import { voiceOf } from "./voices";
 
 /** Un numéro au hasard sous `count`, différent du dernier */
@@ -438,17 +438,10 @@ export class Sounds {
 
   /** Calé sur l'animation : ouvrir, éjecter, insérer, refermer */
   private reload(): void {
-    this.click(0.16, 1900, 0.5);
-    this.noise({ length: 0.12, frequency: 3400, volume: 0.35, delay: 0.38 });
-    for (let i = 0; i < 5; i++) {
-      const delay = 0.72 + i * 0.055 + Math.random() * 0.03;
-      this.tone(3300 + Math.random() * 1500, 3000, 0.07, 0.05, delay);
-    }
-    this.click(0.87, 1300, 0.7);
-    this.noise({
-      ...{ length: 0.16, frequency: 2600, volume: 0.16, delay: 0.98 },
-      ...{ type: "bandpass", q: 2 },
-    });
+    const { open, shells, insert } = RELOAD;
+    this.clip(open, 0.5, 0.1);
+    this.clip(shells, 0.3, 0.38, 0.95 + Math.random() * 0.1);
+    this.clip(insert, 0.5, 0.77);
     this.clip(EFFECTS.reload, 0.9, 1.15);
   }
 
