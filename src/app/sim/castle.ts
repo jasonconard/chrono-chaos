@@ -13,7 +13,7 @@ const RAIL = 0.85;
 /** Hauteur des passages, en bas et à l'étage */
 const DOOR = 2.8;
 const DOOR_UP = 6.2;
-/** Le toit de la chapelle : hauteur du faîte, et pente (assez douce pour les bots) */
+/** Le toit de la chapelle : hauteur du faîte, et pente (assez douce pour y marcher) */
 const RIDGE = 7.5;
 const PITCH = 1.9 / 3.5;
 
@@ -138,14 +138,12 @@ m.fill("stone", [12.4, 0, -10], [19.4, 5.6, 0])
   .raised([16.6, 0, -3.2], [17, 0.95, -1.2], 0.42)
   .raised([14.8, 0, -3.2], [15.2, 0.95, -1.9], 0.42)
   .raised([14.8, 0, -8], [15.2, 0.95, -6.6], 0.42);
-// Son toit, où l'on grimpe depuis le rempart est ; le clocher sert d'abri
+// Son toit, où l'on saute depuis les tonneaux du rempart est ; le clocher sert d'abri
 m.stairs("x+", "stone", [12.4, 5.6, -8], [15.9, RIDGE, 0])
   .stairs("x-", "stone", [15.9, 5.6, -8], [19.4, RIDGE, 0])
   .stairs("x+", "stone", [12.4, 5.6, -10], [15.2, 5.6 + 2.8 * PITCH, -8])
   .stairs("x-", "stone", [16.6, 5.6, -10], [19.4, 5.6 + 2.8 * PITCH, -8])
-  .fill("stone", [15.2, 5.6, -10], [16.6, 10, -8])
-  .fill("plank", [17.7, CEILING, 0], [19.4, U, 5])
-  .stairs("z-", "plank", [17.7, U, 0], [19.4, 6.2, 3.4]);
+  .fill("stone", [15.2, 5.6, -10], [16.6, 10, -8]);
 
 // ---- l'écurie, ouverte sur la cour ; son toit de chaume touche le rempart
 m.fill("plank", [-19.4, 0, 5], [-12.4, 3.2, 5.35])

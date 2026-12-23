@@ -10,13 +10,14 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | --- | --- | --- |
 | ✅ | Ralenti du dernier coup de la partie | La caméra suit la balle, puis la chute ; pas de ralenti si la partie finit au temps |
 | ✅ | Munitions limitées par arme | Réserve en plus du chargeur ; la poêle à frire quand tout est vide |
-| 🟠 | Récupérer l'arme et les munitions d'un vaincu | En passant près de sa dépouille |
+| 🟠 | Reprendre ses flèches et carreaux plantés | Arc et arbalète, au sol ou au mur, celles des autres aussi ; 40 s avant de disparaître |
+| ✅ | Récupérer l'arme et les munitions d'un vaincu | En passant près de sa dépouille |
 | ✅ | Mode gore, désactivé par défaut | Giclées et taches au sol ; autre couleur pour les extraterrestres, huile pour les robots |
-| 🟠 | La dynamite blesse aussi son lanceur | Les potions aussi |
-| 🟠 | Touché en chargeant : le viseur bouge, la charge reste | Arc, lance-pierre, dynamite, potions |
+| ✅ | La dynamite blesse aussi son lanceur | Les potions aussi |
+| ✅ | Touché en chargeant : le viseur bouge, la charge reste | Arc, lance-pierre, dynamite, potions |
 | ✅ | Recul des armes à fort impact | |
-| 🟠 | Arc et lance-pierre plus forts d'en haut | +8 % par mètre, 40 % au plus |
-| 🟠 | Succès de fin de partie, à la TimeSplitters | Une vingtaine, dont Sniper, Sanguinaire et Peureux ; d'autres idées à venir |
+| ✅ | Arc et lance-pierre plus forts d'en haut | +8 % par mètre, 40 % au plus |
+| ✅ | Succès de fin de partie, à la TimeSplitters | Une vingtaine, dont Sniper, Sanguinaire et Peureux ; d'autres idées à venir |
 | ✅ | Kits de soin et d'armure à ramasser, plus de santé qui remonte seule | |
 | ✅ | Petit éclaboussement quand un tir touche | |
 | ✅ | Sifflement aigu quand un tir passe près des oreilles, façon GoldenEye | |
@@ -31,22 +32,24 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | --- | --- | --- |
 | 🟠 | « Personnage et armes » et fin de partie d'après les maquettes | |
 | ✅ | Commandes tactiles à deux pouces | |
-| 🟠 | Réglages au doigt, partage du code de partie | À essayer sur le téléphone |
+| ✅ | Réglages au doigt, partage du code de partie | À essayer sur le téléphone |
 | ✅ | Écran titre, réglages, pause, en ligne, HUD d'après les maquettes | |
-| ❓ | Titre définitif du jeu | « FPS Arcade » en attendant |
+| ✅ | Titre du jeu : « Chrono Chaos » | Logo sur l'écran titre (`design/logo/`) |
+| 🔵 | Déroulé des menus à la TimeSplitters | Les menus actuels servent aux essais ; à dessiner ensemble avant de coder |
+| ❓ | Icône de l'app d'après le logo | Le viseur en attendant |
 
 ## Cartes
 
 | État | Idée | Notes |
 | --- | --- | --- |
-| 🟠 | Deuxième map : château médiéval, la nuit | 44 × 34 m sur trois niveaux ; fluidité à vérifier sur le téléphone |
-| ❓ | Nom du château : « Froidecuisse » | Proposé, à valider |
-| 🟠 | Château : monter sur le toit de la chapelle | Escalier de bois depuis le rempart est ; l'armure du rempart est maintenant sur le toit |
+| ✅ | Deuxième map : château médiéval, la nuit | 44 × 34 m sur trois niveaux ; fluidité à vérifier sur le téléphone |
+| ✅ | Nom du château : « Froidecuisse » | |
+| 🟠 | Château : toit de la chapelle | L'escalier est retiré : on saute depuis les tonneaux du rempart est ; l'armure y reste, les bots n'y vont pas |
 | 🟠 | Dos des escaliers, faces qui tremblent, donjon coupé, menu caché, arches traversables | Corrigé, avec un contrôle automatique à chaque construction des cartes |
-| 🟠 | Ville : poteaux, rampes d'escalier et tonneaux des porches solides | On tire à travers les barreaux des balcons et des rampes (château aussi). À essayer : ne pas s'y accrocher en courant |
-| 🟠 | Tirer sous les voitures et les meubles | Contrôle automatique des blocs invisibles pleins de vide ; mur est du barbier et grille du shérif refaits |
-| 🟠 | Vitres transparentes et cassables | 36 fenêtres de la ville : balles, regards et corps passent, le verre éclate et revient à la partie suivante |
-| 🟠 | Choix de la map dans le menu, ou au hasard | En ligne, l'hôte choisit |
+| ✅ | Ville : poteaux, rampes d'escalier et tonneaux des porches solides | On tire à travers les barreaux des balcons et des rampes (château aussi). À essayer : ne pas s'y accrocher en courant |
+| ✅ | Tirer sous les voitures et les meubles | Contrôle automatique des blocs invisibles pleins de vide ; mur est du barbier et grille du shérif refaits |
+| ✅ | Vitres transparentes et cassables | 36 fenêtres de la ville : balles, regards et corps passent, le verre éclate et revient à la partie suivante |
+| ✅ | Choix de la map dans le menu, ou au hasard | En ligne, l'hôte choisit |
 | 🟠 | Château : lustre à faire tomber | Il écrase ceux qui sont dessous, le point va au tireur |
 | 🟠 | Château : éléments qui bougent et sons d'ambiance | Sons choisis sans écoute, au spectre : à juger à l'oreille |
 | 🔵 | Alléger les ombres de la ville | Pas utile sur le RedMagic (budget relevé à 400 000 triangles) ; à faire seulement si l'iPad peine. Environ 45 000 triangles de moins par image |
@@ -63,7 +66,7 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🔵 | Essai à 3 ou 4 joueurs | |
 | 🔵 | Essai en 4G ou 5G | |
 | 🔵 | Essai sur l'iPad | |
-| 🔵 | Dépôt GitHub et GitHub Pages | Choisir d'abord l'e-mail visible dans les commits |
+| 🔵 | Dépôt GitHub et GitHub Pages | https://github.com/jasonconard/chrono-chaos (public) ; choisir l'e-mail visible dans les commits avant le premier envoi |
 | 🔵 | Alerte de consommation Cloudflare | |
 | 🔵 | Ajouter les nouveaux personnages à la galerie partagée | |
 | ✅ | Parties en ligne en Wi-Fi | |

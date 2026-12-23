@@ -10,6 +10,7 @@ import {
   stepChandelier,
   tryChain,
 } from "./chandelier";
+import { Stuck, createStuck, gather, plant } from "./quiver";
 import { Pane, createPanes, crossGlass, mendPanes, shootGlass } from "./glass";
 import {
   CAST,
@@ -31,7 +32,7 @@ import { Hideout, findHideouts } from "./hideouts";
 import { clearShot, pullTrigger, standUp, tumbling } from "./stance";
 import { TARGET, Target, createTarget, hitTarget, stepTarget } from "./targets";
 import type { ShotHit } from "./trace";
-import { damageAt, heft, lower, stepWeapon } from "./weapon";
+import { WeaponDef, damageAt, heft, lower, stepWeapon } from "./weapon";
 import { Side, ZONES, Zone } from "./zones";
 
 /** Tout ce qu'un joueur peut demander pour un pas */
@@ -61,6 +62,8 @@ export interface World {
   /** Le lustre du château ; nul ailleurs */
   readonly chandelier: Chandelier | null;
   readonly panes: readonly Pane[];
+  /** Flèches et carreaux plantés, réutilisés sans fin */
+  readonly stuck: readonly Stuck[];
   /** Réutilisées sans fin */
   readonly arrows: readonly Arrow[];
   /** Cibles abattues */
@@ -106,6 +109,16 @@ export type WorldEvent =
   /** La chaîne du lustre cède, puis il s'écrase */
   | { type: "snap"; by: Fighter }
   | { type: "crash" }
+  /** Une flèche plantée là est reprise ; `hand` : son arme passe dans sa main */
+  | {
+      type: "fetch";
+      who: Fighter;
+      def: WeaponDef;
+      x: number;
+      y: number;
+      z: number;
+      hand: boolean;
+    }
   /** Une vitre éclate : laquelle, et vers où partent les morceaux */
   | { type: "shatter"; at: number; dx: number; dz: number }
   | { type: "swap"; who: Fighter }
@@ -174,6 +187,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     chandelier: createChandelier(room),
     panes: createPanes(room.panes),
     arrows: createArrows(),
+    stuck: createStuck(),
     targets: versus ? [] : room.targets.map(createTarget),
     match: versus ? { goal: RULES.goal, left: RULES.time, over: false } : null,
     nav,
@@ -196,6 +210,7 @@ export function restart(world: World): void {
   world.kits.forEach((kit) => (kit.wait = 0));
   world.arrows.forEach((arrow) => (arrow.live = false));
   mendPanes(world.panes);
+  world.stuck.forEach((one) => (one.left = 0));
   if (world.chandelier) {
     hangUp(world.chandelier);
   }
@@ -244,6 +259,7 @@ export function stepWorld(
   crossGlass(world, emit);
   keepApart(fighters, targets);
   collect(world, dt, emit);
+  gather(world, dt, emit);
   if (match) {
     match.left = Math.max(0, match.left - dt);
     const end = match.left === 0 || fighters.some((f) => f.kills >= match.goal);
@@ -374,6 +390,7 @@ function shoot(world: World, by: Fighter, emit: Emit): void {
   emit({ type: "shot", by, hit, down });
   tryChain(world, by, sight, hit?.t ?? def.range, emit);
   shootGlass(world, sight, hit?.t ?? def.range, emit);
+  plant(world, def, sight, hit);
   if (hit?.fighter && hit.zone && !world.mirror) {
     hurt(world, hit.fighter, by, hit.zone, hit.side, damage, emit);
   }

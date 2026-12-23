@@ -6,6 +6,7 @@ import { Charge, WeaponDef, BOW } from "./weapon";
 import { explode } from "./blast";
 import { tryChain } from "./chandelier";
 import { shootGlass } from "./glass";
+import { plant } from "./quiver";
 import { World, WorldEvent, hurt } from "./world";
 
 /** Ce qu'il faut savoir d'une flèche une fois arrivée */
@@ -118,6 +119,7 @@ export function stepArrows(world: World, dt: number, emit: Emit): void {
       continue;
     }
     arrow.live = false;
+    plant(world, arrow.def, ray, hit);
     // (celle d'un autre appareil : c'est lui qui dira qui est touché)
     if (hit.fighter && by.remote) {
       continue;

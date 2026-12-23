@@ -27,6 +27,12 @@ export function wants(fighter: Fighter, def: WeaponDef): boolean {
   return !own || own.spare < own.def.spare;
 }
 
+/** Il porte cette arme, et sa réserve est entamée */
+export function lacks(fighter: Fighter, def: WeaponDef): boolean {
+  const own = owned(fighter, def);
+  return !!own && own.spare < own.def.spare;
+}
+
 /** Range l'arme en main : elle se détend, et son rechargement est à refaire */
 function putAway({ weapon, bag }: Fighter): void {
   weapon.drawn = weapon.reloading = 0;

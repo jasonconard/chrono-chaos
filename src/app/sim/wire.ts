@@ -8,6 +8,7 @@ import { snap, tryChain } from "./chandelier";
 import { shatter, shootGlass } from "./glass";
 import { useKit } from "./kits";
 import { lay, take } from "./pickups";
+import { fetched, plant } from "./quiver";
 import type { Mode } from "./stance";
 import { damageAt, heft } from "./weapon";
 import { ShotHit, World, WorldEvent, hurt, sightOf, wound } from "./world";
@@ -185,6 +186,7 @@ export function claimShot(
     tryChain(world, by, eye, def.range, emit);
     shootGlass(world, eye, def.range, emit);
   }
+  plant(world, def, eye, hit);
   // (la distance est mesurée ici : l'annonce ne peut pas la raccourcir)
   const far = hit ? Math.hypot(hit.x - by.body.x, hit.z - by.body.z) : 0;
   if (far < def.range + DOUBT) {
@@ -315,6 +317,10 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "pick":
     case "kit":
       return [event.type, event.who.id, event.at];
+    case "fetch": {
+      const { who, def, x, y, z } = event;
+      return ["fetch", who.id, WEAPONS.indexOf(def), ...[x, y, z].map(round)];
+    }
     case "drop": {
       const { gives, x, y, z } = world.pickups[event.at]!;
       const what = WEAPONS.indexOf(gives);
@@ -361,9 +367,12 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
     return null;
   }
   switch (type) {
-    case "shot":
+    case "shot": {
       who.weapon.power = powerOf(c);
-      return { type, by: who, hit: readHit(world, b), down: false };
+      const hit = readHit(world, b);
+      plant(world, who.weapon.def, sightOf(who), hit);
+      return { type, by: who, hit, down: false };
+    }
     case "reload":
       return { type, by: who };
     case "snap":
@@ -407,6 +416,14 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
       }
       return { type, who, at: b, hand: take(who, pickup) };
     }
+    case "fetch": {
+      const def = isNumber(b) ? WEAPONS[b] : undefined;
+      if (!def || !isNumber(c) || !isNumber(d) || !isNumber(e)) {
+        return null;
+      }
+      const at = { x: c, y: d, z: e };
+      return { type, who, def, ...at, hand: fetched(world, who, def, at) };
+    }
     case "kit": {
       const kit = isNumber(b) ? world.kits[b] : undefined;
       if (!kit || !isNumber(b)) {
@@ -425,4 +442,4 @@ export const concerns = (wire: WireEvent, id: number): boolean =>
   wire[0] === "loose" ||
   wire[0] === "drop" ||
   (wire[0] === "hurt" && (wire[1] === id || wire[2] === id)) ||
-  (["respawn", "pick", "kit"].includes(wire[0]) && wire[1] === id);
+  (["respawn", "pick", "kit", "fetch"].includes(wire[0]) && wire[1] === id);

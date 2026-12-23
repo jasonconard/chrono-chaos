@@ -25,10 +25,14 @@ main {
 
 h1 {
   grid-row: 2;
-  font-size: clamp(3rem, 6.6vw, 5.4rem);
-  font-weight: 800;
-  line-height: 0.9;
-  text-transform: uppercase;
+
+  // (un peu plus large que les boutons, sans prendre leur place en hauteur)
+  img {
+    display: block;
+    width: min(108%, 88dvh);
+    height: auto;
+    margin: 0 0 -2% -4%;
+  }
 }
 
 nav {

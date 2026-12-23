@@ -102,7 +102,7 @@ export class OnlineComponent {
 
   protected async share(code: string) {
     const how = await share(
-      `Rejoins ma partie de FPS Arcade avec le code ${code}`,
+      `Rejoins ma partie de Chrono Chaos avec le code ${code}`,
     );
     this.copied.set(how === "copied");
   }

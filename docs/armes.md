@@ -18,6 +18,8 @@ Les colonnes « coups pour abattre » en tiennent compte, contre quelqu'un en pl
 
 **Les munitions.** Chaque arme a son chargeur, plus une réserve. Pour la remplir : repasser sur la même arme dans l'arène (réserve pleine), ou près de l'arme d'un vaincu (la moitié, 12 s pour la prendre). Une arme vide laisse la place à la suivante ; quand il ne reste rien, on sort la poêle à frire. À l'entraînement, la réserve ne baisse pas.
 
+**Reprendre ses flèches.** Une flèche d'arc ou un carreau d'arbalète qui touche le décor y reste planté 40 s. En passant à côté (1,1 m, à portée de main), celui qui porte cette arme et n'a pas sa réserve pleine en récupère un, même tiré par un autre. Ceux qui touchent quelqu'un sont perdus.
+
 **Le sac.** On garde toutes les armes ramassées, et on les perd en mourant.
 
 **Le recul.** Font monter le viseur, de la plus forte à la plus faible : Tromblon, Mousquet, Fusil à pompe, Silex, Fusil à vapeur, Revolver, Parapluie-fusil, Revolvers.

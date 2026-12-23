@@ -31,6 +31,7 @@ import type { Fighter } from "../sim/fighter";
 import { eyeOf } from "../sim/player";
 import type { Mode } from "../sim/stance";
 import { KIT } from "../sim/kits";
+import { sticks } from "../sim/quiver";
 import { BOW, SLING } from "../sim/weapon";
 import { Finale, SLOW } from "./finale";
 import { perilOf } from "./peril";
@@ -109,7 +110,7 @@ export class Shooting {
     readonly troupe: Troupe,
   ) {
     stage.camera.add(hands.root);
-    this.arrows = new ArrowsView(world.arrows);
+    this.arrows = new ArrowsView(world.arrows, world.stuck);
     this.pickups = new PickupsView(world.pickups, arsenal);
     this.kits = new KitsView(world.kits);
     stage.scene.add(this.kits.root);
@@ -160,6 +161,8 @@ export class Shooting {
         return this.respawn(event.who);
       case "pick":
         return this.pick(event);
+      case "fetch":
+        return this.fetch(event);
       case "kit":
         return this.kit(event);
       case "swap":
@@ -346,8 +349,12 @@ export class Shooting {
       );
     } else {
       this.effects.tracer(this.spot, hit.x, hit.y, hit.z);
+      if (hit.block && sticks(by.weapon.def)) {
+        const { volume, pan } = this.heard(hit);
+        this.sounds.play("stick", volume, pan);
+      }
     }
-    this.land(hit, down, mine, !melee);
+    this.land(hit, down, mine, !melee && !sticks(by.weapon.def));
     if (!hit.target && mine && hit.fighter && !good) {
       this.haptics.play("shot");
     }
@@ -424,12 +431,6 @@ export class Shooting {
       this.effects.blast(hit.x, hit.y, hit.z);
       this.sounds.play("blast", Math.min(1, volume * 1.6), pan);
     } else if (hit.block) {
-      const flown = this.world.arrows.find(
-        (one) => one.by === by && one.id === arrow.id,
-      );
-      if (flown && arrow.def === BOW) {
-        this.arrows.stick(flown, hit.x, hit.y, hit.z);
-      }
       const { volume, pan } = this.heard(hit);
       this.sounds.play(arrow.def === BOW ? "stick" : "clack", volume, pan);
     }
@@ -575,6 +576,20 @@ export class Shooting {
     } else {
       this.from(who, "pick", 0.7);
     }
+  }
+
+  /** Une flèche ou un carreau repris dans le décor */
+  private fetch({ who, def, hand }: Of<"fetch">): void {
+    if (who !== this.world.me) {
+      return this.from(who, "pick", 0.4);
+    }
+    if (hand) {
+      this.hands.pick(who.weapon);
+    }
+    this.sounds.play("pick", 0.7);
+    this.haptics.play("pick");
+    const what = def === BOW ? "flèche" : "carreau";
+    this.say(`${WEAPON_NAMES[def.id]} : +1 ${what}`);
   }
 
   private kit({ who, at }: Of<"kit">): void {

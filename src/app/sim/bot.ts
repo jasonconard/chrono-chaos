@@ -726,7 +726,12 @@ function temptation(
 }
 
 /** Le soin le plus proche s'il est blessé, sinon parfois une armure */
-function remedy(bot: Fighter, kits: readonly Kit[], rng: Rng): Kit | null {
+function remedy(
+  bot: Fighter,
+  kits: readonly Kit[],
+  nav: Nav,
+  rng: Rng,
+): Kit | null {
   const ill = bot.health < BOT.ail;
   if (!ill && (bot.armor > BOT.bare || rng() > BOT.shield)) {
     return null;
@@ -738,7 +743,10 @@ function remedy(bot: Fighter, kits: readonly Kit[], rng: Rng): Kit | null {
   for (const kit of kits) {
     const far = Math.hypot(kit.x - x, kit.z - z);
     if (kit.gives === kind && kit.wait === 0 && needs(bot, kind)) {
-      if (far < least) {
+      const cell = nav.near(kit.x, kit.y, kit.z);
+      // (celui du toit de la chapelle demande de sauter)
+      const high = cell < 0 || Math.abs(nav.height(cell) - kit.y) > 0.5;
+      if (far < least && !high) {
         best = kit;
         least = far;
       }
@@ -763,7 +771,7 @@ function travel(
   const { body } = bot;
   const { path } = brain;
   if (brain.at >= path.length || path.length === 0) {
-    const cure = remedy(bot, kits, brain.rng);
+    const cure = remedy(bot, kits, nav, brain.rng);
     const chase = !cure && brain.enemy !== null && brain.lost < BOT.memory;
     brain.enemy = null;
     const den = chase || cure ? -1 : lair(bot, fighters, nav, brain.rng);

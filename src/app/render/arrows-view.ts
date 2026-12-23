@@ -9,11 +9,12 @@ import {
   Vector3,
 } from "three/webgpu";
 import type { Arrow } from "../sim/arrows";
+import type { Stuck } from "../sim/quiver";
 import { STEP } from "../sim/fixed-loop";
 import { BOW } from "../sim/weapon";
 
-/** Flèches plantées gardées dans le décor */
-const STUCK = 24;
+/** Un carreau d'arbalète est plus court qu'une flèche */
+const BOLT = 0.65;
 /** La pointe disparaît d'autant dans le mur (m) */
 const SINK = 0.05;
 /** Temps pour passer de l'arc à la vraie trajectoire, qui part de l'œil (s) */
@@ -27,15 +28,20 @@ export class ArrowsView {
   private readonly starts: readonly Vector3[];
   private readonly shown: boolean[];
   private readonly dummy = new Object3D();
-  private nextStuck = 0;
+  /** La flèche montrée à chaque place du décor ; 0 : aucune */
+  private readonly stamps: number[];
 
-  constructor(private readonly arrows: readonly Arrow[]) {
+  constructor(
+    private readonly arrows: readonly Arrow[],
+    private readonly stuck: readonly Stuck[],
+  ) {
+    this.stamps = stuck.map(() => 0);
     this.starts = arrows.map(() => new Vector3());
     this.shown = arrows.map(() => true);
     this.mesh = new InstancedMesh(
       arrowGeometry(),
       new MeshBasicMaterial({ vertexColors: true }),
-      arrows.length + STUCK,
+      arrows.length + stuck.length,
     );
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = true;
@@ -50,14 +56,19 @@ export class ArrowsView {
       .sub(this.dummy.position.set(x, y, z));
   }
 
-  /** Elle reste plantée là où elle a touché */
-  stick({ vx, vy, vz }: Arrow, x: number, y: number, z: number): void {
+  /** Elle reste plantée là où elle a touché, jusqu'à ce qu'on la reprenne */
+  private stick(one: Stuck, i: number): void {
+    const stamp = one.left > 0 ? one.stamp : 0;
+    if (stamp === this.stamps[i]) {
+      return;
+    }
+    this.stamps[i] = stamp;
     const { dummy } = this;
-    const speed = Math.hypot(vx, vy, vz) || 1;
-    const k = SINK / speed;
-    dummy.position.set(x + vx * k, y + vy * k, z + vz * k);
-    this.set(this.arrows.length + this.nextStuck, vx, vy, vz);
-    this.nextStuck = (this.nextStuck + 1) % STUCK;
+    const { x, y, z, dx, dy, dz, def } = one;
+    dummy.position.set(x + dx * SINK, y + dy * SINK, z + dz * SINK);
+    dummy.scale.setScalar(stamp === 0 ? 0 : def === BOW ? 1 : BOLT);
+    this.set(this.arrows.length + i, dx, dy, dz);
+    dummy.scale.setScalar(1);
   }
 
   /** `alpha` : fraction du pas en cours */
@@ -81,6 +92,7 @@ export class ArrowsView {
         .addScaledVector(start, join);
       this.set(i, vx, vy, vz);
     });
+    this.stuck.forEach((one, i) => this.stick(one, i));
   }
 
   clean(): void {
@@ -88,6 +100,7 @@ export class ArrowsView {
       this.mesh.setMatrixAt(i, HIDDEN);
     }
     this.mesh.instanceMatrix.needsUpdate = true;
+    this.stamps.fill(0);
   }
 
   private set(i: number, vx: number, vy: number, vz: number): void {

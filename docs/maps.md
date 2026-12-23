@@ -120,7 +120,7 @@ Il pend au milieu de la grande salle, juste devant le trône. **Tirer sur sa cha
 | --- | --- | --- |
 | | **Grande salle** | Trône, banquet, six portraits de famille. Une galerie en fait le tour à l'étage, avec le balcon royal sur la cour. Escalier vers la cave. |
 | | **Cuisine** | La cantine : « lundi, soupe ». On en descend aux cachots, et l'escalier de bois dehors mène à sa terrasse. |
-| | **Chapelle** | Dédiée à la sainte Cuisse. Quatre bancs pour s'abriter, trois portes. On grimpe sur son toit par un escalier de bois, depuis le rempart est ; le clocher sert d'abri. |
+| | **Chapelle** | Dédiée à la sainte Cuisse. Quatre bancs pour s'abriter, trois portes. On saute sur son toit depuis les tonneaux du rempart est ; le clocher sert d'abri. |
 | | **Écurie** | Ouverte sur la cour, avec du foin pour se cacher. |
 | <img src="images/labo.webp" width="260" alt="Laboratoire"> | **Tour du sorcier** | Bibliothèque en bas, laboratoire en haut, relié aux remparts. |
 | <img src="images/cachots.webp" width="260" alt="Cachots"> | **Cachots** | Un couloir, une cave et la salle des chatouilles. Trois escaliers : cour, cuisine, grande salle. |
