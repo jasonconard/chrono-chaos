@@ -66,7 +66,8 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🔵 | Essai à 3 ou 4 joueurs | |
 | 🔵 | Essai en 4G ou 5G | |
 | 🔵 | Essai sur l'iPad | |
-| 🔵 | Dépôt GitHub et GitHub Pages | https://github.com/jasonconard/chrono-chaos (public) ; choisir l'e-mail visible dans les commits avant le premier envoi |
+| ✅ | Dépôt GitHub | https://github.com/jasonconard/chrono-chaos (public) ; chaque envoi lance lint, tests et build |
+| 🔵 | Mise en ligne sur GitHub Pages | Un tag `vX.Y.Z` publie, comme pour retro-ng-kart ; choisir « GitHub Actions » dans Settings > Pages avant |
 | 🔵 | Alerte de consommation Cloudflare | |
 | 🔵 | Ajouter les nouveaux personnages à la galerie partagée | |
 | ✅ | Parties en ligne en Wi-Fi | |
