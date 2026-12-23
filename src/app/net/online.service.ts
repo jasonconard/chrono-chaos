@@ -21,10 +21,31 @@ export type Lobby =
       readonly step: "lobby";
       readonly code: string;
       readonly host: boolean;
-      readonly names: readonly string[];
+      readonly players: readonly Seated[];
       readonly me: number;
     }
   | { readonly step: "ready" };
+
+/** Un joueur du salon */
+export interface Seated {
+  readonly name: string;
+  /** Nul : au hasard */
+  readonly cast: CastId | null;
+  /** Sur l'écran de choix */
+  readonly busy: boolean;
+}
+
+/** La liste reçue de l'hôte, si elle est utilisable */
+export function readLobby(value: unknown): readonly Seated[] | null {
+  if (!Array.isArray(value) || !value.length || value.length > SEATS) {
+    return null;
+  }
+  return value.map((player: Partial<Seated> | null, i) => ({
+    name: cleanName(player?.name, `Joueur ${i + 1}`),
+    cast: knownCast(player?.cast),
+    busy: player?.busy === true,
+  }));
+}
 
 /** Les places : les joueurs d'abord, puis des bots pour finir à huit */
 export function makePlan(
@@ -80,6 +101,7 @@ interface Guest {
   readonly link: RtcLink;
   name: string | null;
   cast: CastId | null;
+  busy: boolean;
 }
 
 /**
@@ -95,6 +117,8 @@ export class OnlineService {
   private host: RtcLink | null = null;
   private name = "";
   private code = "";
+  /** Sur l'écran de choix : les autres le voient */
+  private busy = false;
   /** Change à chaque essai : les réponses d'un essai abandonné ne comptent plus */
   private attempt = 0;
 
@@ -184,6 +208,19 @@ export class OnlineService {
     });
   }
 
+  /** Le joueur ouvre ou quitte l'écran de choix pendant que le salon attend */
+  choose(busy: boolean): void {
+    if (this.lobby().step !== "lobby") {
+      return;
+    }
+    this.busy = busy;
+    if (this.host) {
+      this.host.send(true, ["choose", loadLoadout().cast, busy]);
+    } else {
+      this.show();
+    }
+  }
+
   leave(): void {
     this.attempt++;
     this.reset();
@@ -200,6 +237,7 @@ export class OnlineService {
 
   private begin(): number {
     this.leave();
+    this.busy = false;
     this.lobby.set({ step: "connecting" });
     return this.attempt;
   }
@@ -208,11 +246,17 @@ export class OnlineService {
     const link = new RtcLink(servers, false, (letter) =>
       this.room?.send(letter, id),
     );
-    const guest: Guest = { id, link, name: null, cast: null };
+    const guest: Guest = { id, link, name: null, cast: null, busy: false };
     this.guests.push(guest);
     link.ready().catch(() => undefined);
     link.listen(
       ([type, version, name, cast]) => {
+        if (type === "choose" && guest.name !== null) {
+          guest.cast = knownCast(version);
+          guest.busy = name === true;
+          this.show();
+          return;
+        }
         if (type !== "hello") {
           return;
         }
@@ -234,10 +278,10 @@ export class OnlineService {
 
   private hearHost(link: Link, message: readonly unknown[]): void {
     const [type, a, b] = message;
-    if (type === "lobby" && Array.isArray(a) && typeof b === "number") {
-      const names = a.map((name, i) => cleanName(name, `Joueur ${i + 1}`));
+    const players = type === "lobby" ? readLobby(a) : null;
+    if (players && typeof b === "number") {
       const { code } = this;
-      this.lobby.set({ step: "lobby", code, host: false, names, me: b });
+      this.lobby.set({ step: "lobby", code, host: false, players, me: b });
     } else if (type === "version") {
       this.fail("version");
     } else if (type === "start" && typeof b === "number") {
@@ -258,10 +302,18 @@ export class OnlineService {
   /** Montre qui est là, ici et chez les invités */
   private show(): void {
     const present = this.guests.filter(({ name }) => name !== null);
-    const names = [this.name, ...present.map(({ name }) => name!)];
-    present.forEach(({ link }, i) => link.send(true, ["lobby", names, i + 1]));
+    const { name, busy } = this;
+    const players: Seated[] = [
+      { name, busy, cast: loadLoadout().cast },
+      ...present.map((guest) => ({
+        ...{ name: guest.name!, cast: guest.cast, busy: guest.busy },
+      })),
+    ];
+    present.forEach(({ link }, i) =>
+      link.send(true, ["lobby", players, i + 1]),
+    );
     const { code } = this;
-    this.lobby.set({ step: "lobby", code, host: true, names, me: 0 });
+    this.lobby.set({ step: "lobby", code, host: true, players, me: 0 });
   }
 
   private launch(party: Party): void {

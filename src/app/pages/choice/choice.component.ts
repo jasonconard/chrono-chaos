@@ -1,7 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
+  effect,
   inject,
   input,
   signal,
@@ -16,6 +18,7 @@ import {
 } from "../../game/loadout";
 import { factsOf } from "../../game/weapon-facts";
 import { WEAPON_NAMES } from "../../game/weapon-names";
+import { OnlineService } from "../../net/online.service";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { ARMS, WEAPONS } from "../../sim/armory";
 import { CAST, CASTS, CastId } from "../../sim/cast";
@@ -57,6 +60,19 @@ export class ChoiceComponent {
     return { kind, list };
   });
   private readonly router = inject(Router);
+
+  constructor() {
+    // (venu du salon : les autres voient le choix, et la partie peut démarrer)
+    const online = inject(OnlineService);
+    online.choose(true);
+    inject(DestroyRef).onDestroy(() => online.choose(false));
+    effect(() => {
+      if (online.lobby().step === "ready") {
+        const queryParams = { mode: "en-ligne" };
+        void this.router.navigate(["/jeu"], { queryParams });
+      }
+    });
+  }
 
   protected pickCast(cast: CastId | null) {
     this.save({ ...this.loadout(), cast });

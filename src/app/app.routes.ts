@@ -18,6 +18,13 @@ export const routes: Routes = [
       import("./pages/online/online.component").then((m) => m.OnlineComponent),
   },
   {
+    path: "reglages",
+    loadComponent: () =>
+      import("./pages/settings/settings.component").then(
+        (m) => m.SettingsComponent,
+      ),
+  },
+  {
     path: "choix",
     loadComponent: () =>
       import("./pages/choice/choice.component").then((m) => m.ChoiceComponent),

@@ -34,6 +34,8 @@ export const emptyActions = (): Actions => ({
 
 export interface Source {
   readonly device: Device;
+  /** La vitesse de visée ne la concerne pas : elle a son propre réglage */
+  readonly steady?: boolean;
   /** Ajoute ses actions à `out` ; vrai si le joueur s'en sert */
   poll(dt: number, out: Actions): boolean;
   /** Coupé pendant la pause. Tout ce qui était tenu est lâché. */

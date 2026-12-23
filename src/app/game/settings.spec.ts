@@ -1,8 +1,8 @@
 import {
   DEFAULTS,
+  Settings,
+  aimGain,
   loadSettings,
-  nextGyro,
-  nextLevel,
   saveSettings,
 } from "./settings";
 
@@ -14,7 +14,10 @@ describe("réglages", () => {
   });
 
   it("retrouve ce qui a été choisi", () => {
-    const chosen = { gyro: "fast", haptics: false, level: "hard" } as const;
+    const chosen: Settings = {
+      ...{ gyro: "fast", haptics: false, level: "hard", fps: true },
+      ...{ volume: 0, effects: 35, cries: 100, aim: -10 },
+    };
     saveSettings(chosen);
     expect(loadSettings()).toEqual(chosen);
   });
@@ -22,27 +25,22 @@ describe("réglages", () => {
   it("écarte ce qui est abîmé", () => {
     localStorage.setItem(
       "fps-settings",
-      '{"gyro":"turbo","haptics":3,"level":"boss"}',
+      '{"gyro":"turbo","haptics":3,"level":"boss","volume":"fort","cries":900,"aim":-40,"fps":1}',
     );
     expect(loadSettings()).toEqual(DEFAULTS);
     localStorage.setItem("fps-settings", "{");
     expect(loadSettings()).toEqual(DEFAULTS);
   });
 
-  it("garde les réglages d'avant l'arrivée de la difficulté", () => {
+  it("garde les réglages d'une version plus ancienne", () => {
     localStorage.setItem("fps-settings", '{"gyro":"soft","haptics":false}');
     expect(loadSettings()).toEqual({
-      ...{ gyro: "soft", haptics: false, level: "normal" },
+      ...DEFAULTS,
+      ...{ gyro: "soft", haptics: false },
     });
   });
 
-  it("fait le tour des difficultés", () => {
-    expect(nextLevel("normal")).toBe("hard");
-    expect(nextLevel("hard")).toBe("easy");
-  });
-
-  it("fait le tour des vitesses du gyroscope", () => {
-    expect(nextGyro("off")).toBe("soft");
-    expect(nextGyro("fast")).toBe("off");
+  it("va de la moitié au double pour la visée", () => {
+    expect([-10, 0, 10].map(aimGain)).toEqual([0.5, 1, 2]);
   });
 });

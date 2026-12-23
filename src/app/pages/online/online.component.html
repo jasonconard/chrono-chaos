@@ -1,103 +1,149 @@
-<main appPadMenu>
-  <h1>En ligne</h1>
+<main class="scene scene-dim" appPadMenu (back)="back()">
   @let lobby = online.lobby();
-  @switch (lobby.step) {
-    @case ("idle") {
-      @if (trouble(); as text) {
-        <p class="trouble" role="alert">{{ text }}</p>
-      }
-      <label>
-        Votre nom
-        <input
-          type="text"
-          maxlength="14"
-          autocomplete="off"
-          placeholder="Joueur"
-          [value]="name()"
-          (input)="rename($event)"
-        />
-      </label>
-      <div class="ways">
-        <button class="button button-main" type="button" (click)="create()">
-          Créer une partie
-        </button>
-        <form (submit)="join($event)">
-          <label>
-            Code reçu
-            <input
-              class="code"
-              type="text"
-              autocapitalize="characters"
-              autocomplete="off"
-              spellcheck="false"
-              [value]="code()"
-              (input)="type($event)"
-            />
-          </label>
-          <button
-            class="button"
-            type="submit"
-            [disabled]="code().length < length"
-          >
-            Rejoindre
-          </button>
-        </form>
-      </div>
-      <div class="ways">
-        <a
-          class="button"
-          routerLink="/choix"
-          [queryParams]="{ retour: 'en-ligne' }"
-        >
-          Personnage et armes
-        </a>
-        <a class="button" routerLink="/">Retour</a>
-      </div>
-    }
-    @case ("connecting") {
-      <p role="status">Connexion…</p>
-      <button class="button" type="button" (click)="online.leave()">
-        Annuler
+  <div class="sheet">
+    <header class="sheet-top">
+      <button class="button" type="button" (click)="back()">
+        <app-icon name="back" />{{
+          lobby.step === "idle"
+            ? "Retour"
+            : lobby.step === "connecting"
+              ? "Annuler"
+              : "Quitter"
+        }}
       </button>
-    }
-    @case ("lobby") {
-      <p>
-        Code de la partie <strong class="code">{{ lobby.code }}</strong>
-      </p>
-      <ul>
-        @for (player of lobby.names; track $index) {
-          <li [class.me]="$index === lobby.me">{{ player }}</li>
+      <h1>{{ lobby.step === "lobby" ? "Salon" : "En ligne" }}</h1>
+      @if (lobby.step === "idle") {
+        <label class="name">
+          Votre nom
+          <input
+            type="text"
+            maxlength="14"
+            autocomplete="off"
+            placeholder="Joueur"
+            [value]="name()"
+            (input)="rename($event)"
+          />
+        </label>
+      }
+    </header>
+    @switch (lobby.step) {
+      @case ("idle") {
+        @if (trouble(); as text) {
+          <p class="trouble" role="alert">{{ text }}</p>
         }
-        @if (bots() > 0) {
-          <li class="bots">+ {{ bots() }} bot{{ bots() > 1 ? "s" : "" }}</li>
-        }
-      </ul>
-      <div class="ways">
-        @if (lobby.host) {
-          <button
-            class="button button-main"
-            type="button"
-            [disabled]="lobby.names.length < 2"
-            (click)="online.start()"
-          >
-            Lancer la partie
-          </button>
-        } @else {
-          <p role="status">L’hôte va lancer la partie…</p>
-        }
-        <button class="button" type="button" (click)="online.leave()">
-          Quitter
-        </button>
-      </div>
-      @if (lobby.host) {
-        <p class="hint">
-          Donnez ce code à vos amis. Gardez le jeu ouvert : c’est votre appareil
-          qui fait tourner la partie.
+        <div class="columns">
+          <section class="card">
+            <h2>Créer une partie</h2>
+            <p>
+              Vous recevez un code à donner à vos amis. Jusqu’à 8 joueurs, les
+              places vides sont prises par des bots.
+            </p>
+            <button class="button button-main" type="button" (click)="create()">
+              <app-icon name="plus" />Créer la partie
+            </button>
+          </section>
+          <form class="card" (submit)="join($event)">
+            <h2>Rejoindre un ami</h2>
+            <label class="code">
+              Tapez les 5 signes du code reçu.
+              <span class="cells">
+                @for (cell of cells(); track $index) {
+                  <b [class.next]="$index === code().length">{{ cell }}</b>
+                }
+                <input
+                  type="text"
+                  autocapitalize="characters"
+                  autocomplete="off"
+                  spellcheck="false"
+                  [value]="code()"
+                  (input)="type($event)"
+                />
+              </span>
+            </label>
+            <button
+              class="button"
+              type="submit"
+              [disabled]="code().length < length"
+            >
+              <app-icon name="enter" />Rejoindre
+            </button>
+          </form>
+        </div>
+        <p class="hint">Tout le monde doit avoir la même version du jeu.</p>
+      }
+      @case ("lobby") {
+        <div class="columns lobby">
+          <section class="card">
+            <h2>Code à donner</h2>
+            <p class="cells paper" [attr.aria-label]="lobby.code">
+              @for (letter of lobby.code; track $index) {
+                <b aria-hidden="true">{{ letter }}</b>
+              }
+            </p>
+            <button class="button" type="button" (click)="share(lobby.code)">
+              <app-icon name="share" />{{
+                copied() ? "Code copié" : "Partager le code"
+              }}
+            </button>
+            @if (lobby.host) {
+              <button
+                class="button button-main"
+                type="button"
+                [disabled]="lobby.players.length < 2"
+                (click)="online.start()"
+              >
+                <app-icon name="play" />Lancer la partie
+              </button>
+              <p class="hint">
+                {{
+                  lobby.players.length < 2
+                    ? "On attend au moins un ami."
+                    : "Gardez votre jeu ouvert jusqu’à la fin."
+                }}
+              </p>
+            } @else {
+              <p class="wait" role="status">L’hôte va lancer la partie…</p>
+            }
+          </section>
+          <section class="card">
+            <h2>{{ count() }}</h2>
+            <ul [class.many]="lobby.players.length > 3">
+              @for (player of lobby.players; track $index) {
+                <li [class.me]="$index === lobby.me">
+                  @if (player.cast; as cast) {
+                    <img [src]="'assets/menu/cast/' + cast + '.webp'" alt="" />
+                  } @else {
+                    <b class="unknown" aria-hidden="true">?</b>
+                  }
+                  <span>
+                    {{ player.name }}
+                    <small>{{
+                      player.cast ? roles[player.cast].name : "Au hasard"
+                    }}</small>
+                  </span>
+                  @if (player.busy) {
+                    <em>fait son choix</em>
+                  } @else if ($index === 0) {
+                    <em>hôte</em>
+                  }
+                </li>
+              }
+            </ul>
+            <a
+              class="button"
+              routerLink="/choix"
+              [queryParams]="{ retour: 'en-ligne' }"
+            >
+              <app-icon name="person" />Personnage et armes
+            </a>
+          </section>
+        </div>
+      }
+      @default {
+        <p class="wait" role="status">
+          {{ lobby.step === "ready" ? "C’est parti…" : "Connexion…" }}
         </p>
       }
     }
-    @case ("ready") {
-      <p role="status">C’est parti…</p>
-    }
-  }
+  </div>
 </main>

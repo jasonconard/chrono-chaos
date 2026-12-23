@@ -1,0 +1,131 @@
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  gap: 14px;
+}
+
+.card {
+  gap: 6px;
+  padding: 12px 18px;
+}
+
+label,
+.row {
+  display: grid;
+  grid-template-columns: minmax(7.4rem, 34%) 1fr;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+label {
+  grid-template-columns: minmax(7.4rem, 34%) 1fr 2.4rem;
+}
+
+output {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.card > .button {
+  margin-top: 4px;
+}
+
+input {
+  width: 100%;
+  height: 46px;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+  // (le doigt règle le curseur sans faire défiler la page)
+  touch-action: none;
+
+  &::-webkit-slider-runnable-track {
+    height: 9px;
+    border-radius: 5px;
+    background: linear-gradient(
+      90deg,
+      var(--gold) var(--at),
+      #1a080c var(--at)
+    );
+  }
+
+  &::-moz-range-track {
+    height: 9px;
+    border-radius: 5px;
+    background: #1a080c;
+  }
+
+  &::-moz-range-progress {
+    height: 9px;
+    border-radius: 5px;
+    background: var(--gold);
+  }
+
+  &::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+    margin-top: -9.5px;
+    appearance: none;
+    border: 3px solid #1a080c;
+    border-radius: 50%;
+    background: var(--cream);
+  }
+
+  &::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border: 3px solid #1a080c;
+    border-radius: 50%;
+    background: var(--cream);
+  }
+
+  &:focus-visible {
+    border-radius: 6px;
+    outline: 3px solid var(--gold);
+  }
+}
+
+.options {
+  display: flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: #1a080c;
+
+  button {
+    flex: 1 1 auto;
+    min-height: 40px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 6px;
+    color: var(--cream);
+    background: none;
+    font: inherit;
+    font-size: 0.95rem;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      color: var(--ink);
+      background: var(--gold);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--cream);
+    }
+  }
+}
+
+// Téléphone couché : tout tient sans défiler
+@media (max-height: 420px) {
+  h2 {
+    display: none;
+  }
+
+  .card {
+    gap: 2px;
+    padding-block: 8px;
+  }
+}

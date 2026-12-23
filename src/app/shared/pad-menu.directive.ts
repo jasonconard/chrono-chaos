@@ -8,9 +8,14 @@ import {
 } from "@angular/core";
 import { PAD, PadEdges, PadLike, firstPad } from "../input/gamepad";
 
+const ITEMS = "button:not(:disabled), a[href], input";
+
+const isField = (item: EventTarget | null): item is HTMLInputElement =>
+  item instanceof HTMLInputElement;
+
 /**
  * Un menu à la manette : croix ou stick gauche pour choisir, A pour valider, B ou
- * Start pour revenir. Les flèches du clavier marchent aussi.
+ * Start pour revenir. De côté, un curseur change de valeur. Les flèches du clavier marchent aussi.
  */
 @Directive({
   selector: "[appPadMenu]",
@@ -67,7 +72,10 @@ export class PadMenuDirective {
 
   protected keyDown(event: KeyboardEvent): void {
     const [, way] = /^Arrow(Down|Right|Up|Left)$/.exec(event.code) ?? [];
-    if (way) {
+    const { target } = event;
+    const side = way === "Left" || way === "Right";
+    // (dans un champ de texte, elles déplacent le curseur)
+    if (way && !(side && isField(target) && target.type !== "range")) {
       event.preventDefault();
       const step = way === "Down" || way === "Right" ? 1 : -1;
       this.move(step, way === "Down" || way === "Up" ? "y" : "x");
@@ -75,11 +83,17 @@ export class PadMenuDirective {
   }
 
   private items(): HTMLElement[] {
-    return [...this.host.querySelectorAll<HTMLElement>("button, a[href]")];
+    return [...this.host.querySelectorAll<HTMLElement>(ITEMS)];
   }
 
   /** Le plus proche de ce côté ; sinon le suivant dans l'ordre de la page */
   private move(step: 1 | -1, axis: "x" | "y"): void {
+    const now = document.activeElement;
+    if (axis === "x" && isField(now) && now.type === "range") {
+      now[step > 0 ? "stepUp" : "stepDown"]();
+      now.dispatchEvent(new Event("input", { bubbles: true }));
+      return;
+    }
     const items = this.items();
     const at = items.indexOf(document.activeElement as HTMLElement);
     const next = at < 0 ? 0 : (at + step + items.length) % items.length;

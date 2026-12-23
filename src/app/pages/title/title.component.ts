@@ -1,38 +1,30 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-  signal,
-} from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
-import {
-  LEVEL_NAMES,
-  loadSettings,
-  nextLevel,
-  saveSettings,
-} from "../../game/settings";
+import { loadLoadout } from "../../game/loadout";
+import { loadSettings } from "../../game/settings";
+import { WEAPON_NAMES } from "../../game/weapon-names";
+import { IconComponent } from "../../shared/icon.component";
 import { goImmersive } from "../../shared/immersive";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { PwaInstallService } from "../../shared/pwa-install.service";
+import { CAST } from "../../sim/cast";
+
+const LEVELS = { easy: "facile", normal: "normale", hard: "difficile" };
 
 @Component({
   selector: "app-title",
-  imports: [PadMenuDirective, RouterLink],
+  imports: [IconComponent, PadMenuDirective, RouterLink],
   templateUrl: "./title.component.html",
   styleUrl: "./title.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TitleComponent {
   protected readonly pwa = inject(PwaInstallService);
-  protected readonly levels = LEVEL_NAMES;
-  protected readonly settings = signal(loadSettings());
+  protected readonly level = LEVELS[loadSettings().level];
+  protected readonly loadout = loadLoadout();
+  protected readonly role = this.loadout.cast && CAST[this.loadout.cast];
+  protected readonly names = WEAPON_NAMES;
   private readonly router = inject(Router);
-
-  protected turnLevel() {
-    const now = this.settings();
-    this.settings.set({ ...now, level: nextLevel(now.level) });
-    saveSettings(this.settings());
-  }
 
   protected play(mode?: string) {
     void goImmersive();

@@ -4,6 +4,8 @@ import { Actions, Device, Source, emptyActions } from "./actions";
 export class Controls {
   /** Le dernier utilisé : il décide de ce que montre le HUD */
   device: Device;
+  /** Vitesse de visée : 1 pour celle d'origine */
+  aim = 1;
   private readonly out = emptyActions();
 
   constructor(
@@ -26,8 +28,13 @@ export class Controls {
       out.pause =
         false;
     for (const source of this.sources) {
+      const { yaw, pitch } = out;
       if (source.poll(dt, out)) {
         this.device = source.device;
+      }
+      if (!source.steady) {
+        out.yaw = yaw + (out.yaw - yaw) * this.aim;
+        out.pitch = pitch + (out.pitch - pitch) * this.aim;
       }
     }
     const length = Math.hypot(out.moveX, out.moveY);

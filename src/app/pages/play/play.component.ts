@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  computed,
   inject,
   input,
   signal,
@@ -50,6 +51,10 @@ export class PlayComponent {
   protected readonly stats = signal<FrameStats | null>(null);
   protected readonly link = signal<LinkInfo | null>(null);
   protected readonly hud = signal<HudState | null>(null);
+  protected readonly pausedHud = computed(() => {
+    const hud = this.hud();
+    return hud?.paused ? hud : null;
+  });
   /** Banc d'essai : personnages ajoutés */
   protected readonly crowd = signal(0);
   /** Peut relancer une partie et régler les bots */

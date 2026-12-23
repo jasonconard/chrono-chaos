@@ -1,3 +1,4 @@
+import type { Loudness } from "../audio/mix";
 import { tumbling, vaulting } from "../sim/stance";
 import { Vector3 } from "three/webgpu";
 import { SoundName, Sounds } from "../audio/sounds";
@@ -176,6 +177,10 @@ export class Shooting {
     this.eject = 0;
     this.arrows.clean();
     this.hands.play("Draw", this.world.me.weapon);
+  }
+
+  level(loudness: Loudness): void {
+    this.sounds.level(loudness);
   }
 
   pause(on: boolean): void {

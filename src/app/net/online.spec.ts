@@ -3,7 +3,7 @@ import { CASTS } from "../sim/fighter";
 import { SEATS } from "./config";
 import { cleanCode, cleanName, randomCode } from "./code";
 import { iceServers } from "./ice";
-import { makePlan, readPlan } from "./online.service";
+import { makePlan, readLobby, readPlan } from "./online.service";
 
 describe("code de partie", () => {
   it("se tape en minuscules, avec des espaces ou des tirets", () => {
@@ -66,6 +66,25 @@ describe("plan de partie", () => {
     expect(readPlan({ ...plan, bots: ["intrus"] })).toBeNull();
     expect(readPlan({ ...plan, humans: [null] })).toBeNull();
     expect(readPlan({ ...plan, bots: Array(9).fill("rosa") })).toBeNull();
+  });
+});
+
+describe("liste du salon", () => {
+  const ana = { name: "Ana", cast: "rosa", busy: true };
+
+  it("garde les personnages connus et nettoie les noms", () => {
+    const list = [ana, { name: "<b>", cast: "intrus" }, { cast: null }];
+    expect(readLobby(list)).toEqual([
+      ana,
+      { name: "b", cast: null, busy: false },
+      { name: "Joueur 3", cast: null, busy: false },
+    ]);
+  });
+
+  it("refuse une liste vide ou trop longue", () => {
+    expect(readLobby("Ana")).toBeNull();
+    expect(readLobby([])).toBeNull();
+    expect(readLobby(Array(SEATS + 1).fill(ana))).toBeNull();
   });
 });
 

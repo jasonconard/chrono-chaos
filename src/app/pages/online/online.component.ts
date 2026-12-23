@@ -10,8 +10,11 @@ import { Router, RouterLink } from "@angular/router";
 import { CODE_LENGTH, cleanCode } from "../../net/code";
 import { SEATS } from "../../net/config";
 import { OnlineService } from "../../net/online.service";
+import { IconComponent } from "../../shared/icon.component";
 import { goImmersive } from "../../shared/immersive";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
+import { share } from "../../shared/share";
+import { CAST } from "../../sim/cast";
 
 const NAME = "fps-name";
 
@@ -28,7 +31,7 @@ const TROUBLES = {
 /** Créer ou rejoindre une partie en ligne */
 @Component({
   selector: "app-online",
-  imports: [PadMenuDirective, RouterLink],
+  imports: [IconComponent, PadMenuDirective, RouterLink],
   templateUrl: "./online.component.html",
   styleUrl: "./online.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,16 +47,29 @@ export class OnlineComponent {
       ? TROUBLES[lobby.trouble]
       : null;
   });
-  protected readonly bots = computed(() => {
+  /** Une case par signe du code, vide tant qu'il n'est pas tapé */
+  protected readonly cells = computed(() =>
+    [...this.code().padEnd(CODE_LENGTH)].map((letter) => letter.trim()),
+  );
+  protected readonly roles = CAST;
+  protected readonly copied = signal(false);
+  protected readonly count = computed(() => {
     const lobby = this.online.lobby();
-    return lobby.step === "lobby" ? SEATS - lobby.names.length : 0;
+    const players = lobby.step === "lobby" ? lobby.players.length : 0;
+    const many = (n: number, what: string) => `${n} ${what}${n > 1 ? "s" : ""}`;
+    const bots = SEATS - players;
+    return (
+      many(players, "joueur") + (bots > 0 ? ` et ${many(bots, "bot")}` : "")
+    );
   });
+  private readonly router = inject(Router);
 
   constructor() {
-    const router = inject(Router);
     effect(() => {
       if (this.online.lobby().step === "ready") {
-        void router.navigate(["/jeu"], { queryParams: { mode: "en-ligne" } });
+        void this.router.navigate(["/jeu"], {
+          queryParams: { mode: "en-ligne" },
+        });
       }
     });
   }
@@ -71,6 +87,22 @@ export class OnlineComponent {
     const field = event.target as HTMLInputElement;
     field.value = cleanCode(field.value);
     this.code.set(field.value);
+  }
+
+  /** Le bouton du haut et B : quitter le salon, ou revenir au titre */
+  protected back() {
+    if (this.online.lobby().step === "idle") {
+      void this.router.navigate(["/"]);
+    } else {
+      this.online.leave();
+    }
+  }
+
+  protected async share(code: string) {
+    const how = await share(
+      `Rejoins ma partie de FPS Arcade avec le code ${code}`,
+    );
+    this.copied.set(how === "copied");
   }
 
   protected create() {

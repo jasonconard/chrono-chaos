@@ -51,9 +51,11 @@ export interface HudState {
   readonly reloading: boolean;
   /** Cibles ou adversaires abattus */
   readonly score: number;
-  /** Partie seulement : points à atteindre, meilleur rival, secondes restantes */
+  /** Partie seulement : points à atteindre, ma place, le mieux placé des autres, secondes restantes */
   readonly goal: number | null;
-  readonly rival: number;
+  readonly place: number;
+  readonly rival: string;
+  readonly rivalScore: number;
   readonly left: number;
   readonly mark: HitMark | null;
   readonly hurt: Hurt | null;
@@ -64,3 +66,7 @@ export interface HudState {
 
 export const sameHud = (a: HudState, b: HudState): boolean =>
   (Object.keys(a) as (keyof HudState)[]).every((key) => a[key] === b[key]);
+
+/** Des secondes en « 2:05 » */
+export const clock = (left: number): string =>
+  `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;

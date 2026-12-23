@@ -1,40 +1,163 @@
 main {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 18px;
-  min-height: 100dvh;
-  padding: var(--safe-y) max(var(--safe-x), 8vw);
-  background:
-    radial-gradient(circle at 82% 50%, #c8281c 0 16vmin, transparent 16.4vmin),
-    radial-gradient(
-      circle at 82% 50%,
-      transparent 0 22vmin,
-      #fff1d6 22.3vmin 25vmin,
-      transparent 25.3vmin
-    ),
-    var(--ink);
+  display: grid;
+  grid-template: 1fr auto auto auto 1fr / clamp(290px, 36vw, 440px) auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+
+  // Le voile sous le menu, pour le lire sur le décor
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      #2a1016f2,
+      #2a101699 28%,
+      transparent 50%
+    );
+  }
+
+  > * {
+    position: relative;
+  }
 }
 
 h1 {
-  font-size: clamp(44px, 9vw, 104px);
-  line-height: 0.95;
+  grid-row: 2;
+  font-size: clamp(3rem, 6.6vw, 5.4rem);
+  font-weight: 800;
+  line-height: 0.9;
   text-transform: uppercase;
 }
 
-.lead {
-  max-width: 24ch;
-  font-size: 1.25rem;
-  line-height: 1.35;
-}
+nav {
+  display: grid;
+  grid-row: 3;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 10px;
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+  .button {
+    justify-content: flex-start;
+    padding-inline: 12px;
+  }
+
+  .wide,
+  .button-main {
+    grid-column: 1 / -1;
+    padding-inline: 18px;
+  }
+
+  .button-main {
+    min-height: 72px;
+    font-size: 1.6rem;
+    line-height: 1.1;
+  }
+
+  small {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
 }
 
 .hint {
+  grid-row: 4;
   max-width: 40ch;
-  line-height: 1.4;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.poster {
+  --width: clamp(170px, 19vw, 270px);
+  display: flex;
+  flex-direction: column;
+  grid-row: 1 / -1;
+  grid-column: 2;
+  align-items: center;
+  gap: 6px;
+  width: var(--width);
+  max-height: 100%;
+  padding: 10px;
+  border: 1px solid #c9b26f;
+  color: #3a2214;
+  background: #ead9ae;
+  box-shadow: 0 6px 18px #2a101680;
+  rotate: 2deg;
+
+  h2 {
+    font-size: calc(var(--width) * 0.145);
+    font-weight: 800;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+
+  p {
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .button {
+    width: 100%;
+    padding: 0 6px;
+    background: #3a2214;
+    box-shadow: none;
+    font-size: calc(var(--width) * 0.085);
+    white-space: nowrap;
+  }
+}
+
+.portrait {
+  width: 100%;
+  height: calc(var(--width) * 0.86);
+  min-height: 60px;
+  border: 2px solid currentcolor;
+  background: #d9b98a;
+  // (le haut du corps : les images montrent le personnage entier)
+  object-fit: cover;
+  object-position: 50% 0;
+}
+
+b.portrait {
+  display: grid;
+  place-content: center;
+  font-size: 5rem;
+  line-height: 1;
+}
+
+.arms {
+  display: flex;
+  width: 100%;
+
+  img {
+    flex: 1;
+    min-width: 0;
+    height: 24px;
+    object-fit: contain;
+  }
+}
+
+@media (max-height: 420px) {
+  main {
+    gap: 10px 24px;
+  }
+
+  .portrait {
+    height: calc(100dvh - 2 * var(--safe-y) - 184px);
+  }
+}
+
+// En portrait, l'affiche passe dessous
+@media (max-width: 560px) {
+  main {
+    grid-template: auto auto auto auto / 1fr;
+    align-content: center;
+  }
+
+  .poster {
+    grid-row: 5;
+    grid-column: 1;
+    justify-self: center;
+  }
 }

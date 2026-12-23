@@ -2,88 +2,126 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  afterNextRender,
+  computed,
+  effect,
   input,
   output,
+  signal,
   viewChild,
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import { LEVEL_NAMES, Settings, nextGyro, nextLevel } from "../game/settings";
-import { hasHaptics } from "../haptics/haptics";
-import { allowGyro, hasGyro } from "../input/motion-sensors";
+import { HudState, clock } from "../game/hud-state";
+import type { Settings } from "../game/settings";
+import type { Device } from "../input/actions";
+import { IconComponent } from "../shared/icon.component";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
+import { SettingsPanelComponent } from "./settings-panel.component";
+
+type Lines = readonly (readonly [control: string, effect: string])[];
+
+const HELP: Readonly<Record<Device, { title: string; lines: Lines }>> = {
+  touch: {
+    title: "Commandes tactiles",
+    lines: [
+      ["Pouce gauche", "bouger"],
+      ["Pouce droit", "viser, même en glissant depuis un bouton"],
+      ["Tir", "tirer ; maintenir pour l'arc, le lance-pierre, la dynamite"],
+      ["Saut", "sauter ; enjamber une rambarde ou une fenêtre"],
+      ["Baissé", "s'accroupir ; tenu en courant, glisser"],
+      ["Couvert", "près d'un abri : tenir pour se cacher, lâcher pour viser"],
+    ],
+  },
+  keyboard: {
+    title: "Commandes au clavier",
+    lines: [
+      ["Z Q S D", "bouger"],
+      ["Souris", "viser, clic pour tirer"],
+      ["Molette", "changer d'arme"],
+      ["Espace", "sauter ; enjamber une rambarde ou une fenêtre"],
+      ["C", "s'accroupir ; tenu en courant, glisser"],
+      ["E ou clic droit", "se mettre à couvert"],
+      ["R", "recharger"],
+    ],
+  },
+  gamepad: {
+    title: "Commandes à la manette",
+    lines: [
+      ["Sticks", "bouger et viser"],
+      ["Gâchette droite", "tirer"],
+      ["Gâchette gauche", "se mettre à couvert"],
+      ["A", "sauter ; enjamber une rambarde ou une fenêtre"],
+      ["B", "s'accroupir ; tenu en courant, glisser"],
+      ["X", "recharger"],
+      ["Y", "changer d'arme"],
+    ],
+  },
+};
 
 @Component({
   selector: "app-pause-menu",
-  imports: [PadMenuDirective, RouterLink],
+  imports: [
+    IconComponent,
+    PadMenuDirective,
+    RouterLink,
+    SettingsPanelComponent,
+  ],
   template: `
-    <div class="panel" appPadMenu (back)="resumed.emit()">
-      <h1>Pause</h1>
-      <button
-        #first
-        class="button button-main"
-        type="button"
-        (click)="resumed.emit()"
-      >
-        Reprendre
-      </button>
-      <div class="settings">
-        @if (versus()) {
-          <button class="button" type="button" (click)="turnLevel()">
-            Bots : {{ levels[settings().level] }}
+    @if (tuning()) {
+      <app-settings-panel
+        [settings]="settings()"
+        [versus]="versus()"
+        (changed)="changed.emit($event)"
+        (closed)="tuning.set(false)"
+      />
+    } @else {
+      <div class="panel" appPadMenu (back)="resumed.emit()">
+        <div class="menu">
+          <h1>Pause</h1>
+          <p>{{ summary() }}</p>
+          <button
+            #first
+            class="button button-main"
+            type="button"
+            (click)="resumed.emit()"
+          >
+            <app-icon name="play" />Reprendre
           </button>
-        }
-        @if (gyro) {
-          <button class="button" type="button" (click)="turnGyro()">
-            Gyroscope : {{ speeds[settings().gyro] }}
+          <button class="button" type="button" (click)="tuning.set(true)">
+            <app-icon name="sliders" />Réglages
           </button>
-        }
-        @if (haptics) {
-          <button class="button" type="button" (click)="turnHaptics()">
-            Vibrations : {{ settings().haptics ? "oui" : "non" }}
-          </button>
-        }
-      </div>
-      @if (bench()) {
-        <button class="button" type="button" (click)="crowded.emit()">
-          + 10 cow-boys
-          @if (crowd() > 0) {
-            ({{ crowd() }})
+          @if (bench()) {
+            <button class="button" type="button" (click)="crowded.emit()">
+              <app-icon name="plus" />10 cow-boys
+              @if (crowd() > 0) {
+                ({{ crowd() }})
+              }
+            </button>
           }
-        </button>
-      }
-      <a class="button" routerLink="/">Quitter</a>
-      <dl>
-        <dt>Tactile</dt>
-        <dd>pouce gauche pour bouger, pouce droit pour viser</dd>
-        <dt>Clavier</dt>
-        <dd>
-          ZQSD, souris, clic pour tirer, R recharger, Espace sauter, C se
-          baisser, E ou clic droit se couvrir
-        </dd>
-        <dt>Manette</dt>
-        <dd>
-          sticks, gâchette droite pour tirer, gauche pour se couvrir, X
-          recharger, A sauter, B se baisser
-        </dd>
-        <dt>Baissé</dt>
-        <dd>tenu en courant : glisser</dd>
-        <dt>Couvert</dt>
-        <dd>
-          près d'une caisse ou d'un coin : tenu pour se cacher, relâché pour
-          viser
-        </dd>
-      </dl>
-    </div>
+          <a class="button button-quiet" routerLink="/">
+            <app-icon name="exit" />Quitter la partie
+          </a>
+        </div>
+        <section class="card">
+          <h2>{{ help().title }}</h2>
+          <dl>
+            @for (line of help().lines; track line[0]) {
+              <dt>{{ line[0] }}</dt>
+              <dd>{{ line[1] }}</dd>
+            }
+          </dl>
+        </section>
+      </div>
+    }
   `,
   styleUrl: "./pause-menu.component.scss",
-  host: { "(window:keydown.escape)": "resumed.emit()" },
+  host: { "(window:keydown.escape)": "escape()" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PauseMenuComponent {
+  readonly hud = input.required<HudState>();
   /** Montre le banc d'essai */
-  readonly bench = input(true);
-  /** Contre des bots, et non à l'entraînement */
+  readonly bench = input(false);
+  /** Contre des bots qu'on peut régler */
   readonly versus = input(true);
   /** Banc d'essai : personnages ajoutés */
   readonly crowd = input(0);
@@ -91,36 +129,28 @@ export class PauseMenuComponent {
   readonly changed = output<Settings>();
   readonly resumed = output<void>();
   readonly crowded = output<void>();
-  protected readonly gyro = hasGyro();
-  protected readonly haptics = hasHaptics();
-  protected readonly levels = LEVEL_NAMES;
-  protected readonly speeds = {
-    off: "non",
-    soft: "doux",
-    normal: "normal",
-    fast: "vif",
-  };
-  private readonly first =
-    viewChild.required<ElementRef<HTMLButtonElement>>("first");
+  /** Les réglages remplacent le menu */
+  protected readonly tuning = signal(false);
+  protected readonly help = computed(() => HELP[this.hud().device]);
+  protected readonly summary = computed(() => {
+    const { goal, score, left } = this.hud();
+    const s = score > 1 ? "s" : "";
+    return goal
+      ? `${score} point${s} sur ${goal}, encore ${clock(left)}`
+      : `Entraînement : ${score} cible${s}`;
+  });
+  private readonly first = viewChild<ElementRef<HTMLButtonElement>>("first");
 
   constructor() {
-    afterNextRender(() => this.first().nativeElement.focus());
+    // (à l'ouverture, et au retour des réglages)
+    effect(() => this.first()?.nativeElement.focus());
   }
 
-  protected async turnGyro() {
-    const gyro = nextGyro(this.settings().gyro);
-    if (gyro === "off" || (await allowGyro())) {
-      this.changed.emit({ ...this.settings(), gyro });
+  protected escape() {
+    if (this.tuning()) {
+      this.tuning.set(false);
+    } else {
+      this.resumed.emit();
     }
-  }
-
-  protected turnLevel() {
-    const level = nextLevel(this.settings().level);
-    this.changed.emit({ ...this.settings(), level });
-  }
-
-  protected turnHaptics() {
-    const haptics = !this.settings().haptics;
-    this.changed.emit({ ...this.settings(), haptics });
   }
 }

@@ -7,6 +7,8 @@ export interface NativeFeel {
   turn(): string;
   /** Durées (ms) et forces (0 à 255), séparées par des virgules */
   vibrate(times: string, forces: string): void;
+  /** Ouvre le choix d'une app à qui passer ce texte */
+  share?(text: string): void;
 }
 
 export const nativeFeel = (): NativeFeel | null =>

@@ -76,4 +76,39 @@ describe("PadMenuDirective", () => {
     pad(0);
     expect(log).toEqual(["trois"]);
   });
+
+  it("règle un curseur de côté, et le quitte vers le bas", async () => {
+    const { pad } = await start();
+    const page = document.body.lastElementChild!;
+    const slider = document.createElement("input");
+    Object.assign(slider, { type: "range", min: 0, max: 10, value: 5 });
+    slider.step = "1";
+    const heard: string[] = [];
+    slider.addEventListener("input", () => heard.push(slider.value));
+    page.querySelector("button")!.before(slider);
+    slider.focus();
+    pad(15);
+    pad();
+    pad(14);
+    pad();
+    pad(14);
+    pad();
+    expect(heard).toEqual(["6", "5", "4"]);
+    expect(document.activeElement).toBe(slider);
+    pad(13);
+    expect(document.activeElement?.textContent).toBe("1");
+  });
+
+  it("laisse les flèches de côté à un champ de texte", async () => {
+    await start();
+    const page = document.body.lastElementChild!.querySelector("div")!;
+    const field = page.appendChild(document.createElement("input"));
+    field.focus();
+    const side = new KeyboardEvent("keydown", {
+      ...{ code: "ArrowLeft", bubbles: true, cancelable: true },
+    });
+    field.dispatchEvent(side);
+    expect(side.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(field);
+  });
 });

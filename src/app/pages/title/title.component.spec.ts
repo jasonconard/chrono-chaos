@@ -1,6 +1,5 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
-import { loadSettings } from "../../game/settings";
 import { TitleComponent } from "./title.component";
 
 describe("l'écran titre", () => {
@@ -22,13 +21,15 @@ describe("l'écran titre", () => {
       b.textContent?.includes(text),
     );
 
-  it("change la difficulté et la retient", async () => {
-    localStorage.clear();
-    const { fixture, page } = await show();
-    button(page, "Bots : normal")?.click();
-    await fixture.whenStable();
-    expect(button(page, "Bots : difficile")).toBeDefined();
-    expect(loadSettings().level).toBe("hard");
+  it("montre la difficulté, le personnage et ses armes", async () => {
+    localStorage.setItem("fps-settings", '{"level":"hard"}');
+    localStorage.setItem("fps-loadout", '{"cast":"rosa"}');
+    const { page } = await show();
+    expect(page.textContent).toContain("difficulté difficile");
+    expect(page.querySelector(".poster")!.textContent).toContain("Rosa");
+    expect(page.querySelectorAll(".arms img")).toHaveLength(5);
+    localStorage.setItem("fps-loadout", '{"cast":null}');
+    expect((await show()).page.textContent).toContain("Au hasard");
     localStorage.clear();
   });
 

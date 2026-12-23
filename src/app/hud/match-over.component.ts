@@ -51,10 +51,10 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
       } @else {
         <p role="status">L’hôte peut relancer une partie.</p>
       }
-      <a #first class="button" routerLink="/">Quitter</a>
+      <a #first class="button button-quiet" routerLink="/">Quitter</a>
     </div>
   `,
-  styleUrls: ["./pause-menu.component.scss", "./match-over.component.scss"],
+  styleUrl: "./match-over.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MatchOverComponent {

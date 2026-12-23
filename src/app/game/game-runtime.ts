@@ -25,9 +25,9 @@ import { FrameMeter, FrameStats } from "./frame-stats";
 import { HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
 import type { Loadout } from "./loadout";
-import { GYRO_GAIN, Settings } from "./settings";
+import { GYRO_GAIN, Settings, aimGain } from "./settings";
 import { Shooting } from "./shooting";
-import { Rank, standings } from "./standings";
+import { Rank, placeOf, standings } from "./standings";
 
 export interface RuntimeOptions {
   canvas: HTMLCanvasElement;
@@ -182,8 +182,11 @@ export class GameRuntime {
     }
   }
 
-  apply({ gyro, haptics, level }: Settings): void {
+  apply(settings: Settings): void {
+    const { gyro, haptics, level, aim } = settings;
     this.world.level = level;
+    this.controls.aim = aimGain(aim);
+    this.shooting.level(settings);
     this.gyro.setGain(GYRO_GAIN[gyro]);
     this.shooting.haptics.on = haptics;
   }
@@ -376,10 +379,7 @@ export class GameRuntime {
 
   private updateHud(): void {
     const { me, match, downs, fighters } = this.world;
-    let rival = 0;
-    for (const other of fighters) {
-      rival = other === me ? rival : Math.max(rival, other.kills);
-    }
+    const { place, rival } = placeOf(fighters, me);
     const { drawn, def } = me.weapon;
     const { id } = def;
     const pull = def.charge ?? def.windup;
@@ -403,7 +403,9 @@ export class GameRuntime {
       reloading: me.weapon.reloading > 0,
       score: match ? me.kills : downs,
       goal: match?.goal ?? null,
-      rival,
+      place,
+      rival: rival?.name ?? "",
+      rivalScore: rival?.kills ?? 0,
       left: Math.ceil(match?.left ?? 0),
       mark: this.shooting.mark,
       hurt: this.shooting.hurt,

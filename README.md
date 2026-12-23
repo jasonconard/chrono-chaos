@@ -82,7 +82,7 @@ L'arc met une seconde à se tendre à fond ; recharger le détend sans tirer. Pl
 - **Jouer** (`#/jeu`) : chacun pour soi contre sept adversaires tirés au sort dans la troupe de 36. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé remonte après 5 secondes sans être touché.
 - **Entraînement** (`#/jeu?mode=cibles`) : les cibles, sans adversaire, avec le même choix d'armes.
 
-La difficulté (facile, normal, difficile) se choisit sur l'écran titre ou dans le menu Pause. Elle règle surtout la précision des bots : environ 22, 38 et 47 % de leurs tirs touchent (`src/app/sim/level.ts`).
+La difficulté (facile, normal, difficile) se choisit dans les réglages, depuis l'écran titre ou la pause. Elle règle surtout la précision des bots : environ 22, 38 et 47 % de leurs tirs touchent (`src/app/sim/level.ts`).
 
 Un bot réagit selon l'endroit touché, avec un cri à sa voix, et tombe aussi d'une façon différente. Le rouge marque l'endroit touché jusqu'à sa réapparition :
 
@@ -131,7 +131,7 @@ L'APK est signé avec la clé de test de l'ordinateur : il ne sert qu'aux essais
 
 ## Mesurer
 
-Le bouton « + 10 cow-boys » du menu Pause charge la scène. Dans le panneau, « Calcul » est le temps du processeur pour préparer une image : il dit la marge restante même quand les FPS sont bloqués par l'écran.
+Le panneau de mesures se montre avec « Afficher les FPS », dans les réglages. Le bouton « 10 cow-boys » du menu Pause (partie en solo, mesures affichées) charge la scène. Dans le panneau, « Calcul » est le temps du processeur pour préparer une image : il dit la marge restante même quand les FPS sont bloqués par l'écran.
 
 `#/jeu?rendu=webgl2` force le rendu de secours.
 
@@ -167,7 +167,7 @@ cp design/viewmodels/revolver.glb src/assets/weapons/                           
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/viewmodels/hands.py      # les mains gantées de toutes les autres armes
 ```
 
-« Debug : personnages et voix », sur l'écran titre (`#/troupe`), montre chaque personnage en 3D et joue chacun de ses cris, à la hauteur voulue.
+« Personnages et voix », dans les réglages quand les mesures sont affichées (`#/troupe`), montre chaque personnage en 3D et joue chacun de ses cris, à la hauteur voulue.
 
 Les personnages du jeu se refont avec `design/roster/game.py` ; leurs réactions sont dans `gags.py`. Leur nom et leur corpulence sont dans `src/app/sim/cast.ts`. Sept ont leurs propres cris (`tools/make-sounds.mjs`), les autres ont celle de leur type (homme jeune, viril ou âgé ; femme jeune, forte ou mûre), plus ou moins grave : `src/app/audio/voices.ts`. Avec `sheet` et des noms d'animation, il dessine une planche de contrôle dans `design/roster/renders/` :
 

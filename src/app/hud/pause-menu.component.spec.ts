@@ -1,0 +1,70 @@
+import { TestBed } from "@angular/core/testing";
+import { provideRouter } from "@angular/router";
+import type { HudState } from "../game/hud-state";
+import { DEFAULTS, Settings } from "../game/settings";
+import { PauseMenuComponent } from "./pause-menu.component";
+
+describe("la pause", () => {
+  beforeEach(() => {
+    // (jsdom n'a pas matchMedia)
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const show = async (state: Partial<HudState>) => {
+    const fixture = TestBed.createComponent(PauseMenuComponent);
+    const { componentRef, componentInstance } = fixture;
+    componentRef.setInput("hud", {
+      ...{ device: "touch", goal: 10, score: 3, left: 134 },
+      ...state,
+    });
+    componentRef.setInput("settings", DEFAULTS);
+    const changes: Settings[] = [];
+    let resumed = 0;
+    componentInstance.changed.subscribe((s) => changes.push(s));
+    componentInstance.resumed.subscribe(() => resumed++);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const press = async (text: string) => {
+      [...page.querySelectorAll("button")]
+        .find((b) => b.textContent?.includes(text))!
+        .click();
+      await fixture.whenStable();
+    };
+    const escape = async () => {
+      const event = new KeyboardEvent("keydown", { key: "Escape" });
+      window.dispatchEvent(event);
+      await fixture.whenStable();
+    };
+    return { page, press, escape, changes, resumed: () => resumed };
+  };
+
+  it("rappelle la partie et les commandes du périphérique utilisé", async () => {
+    const touch = await show({});
+    expect(touch.page.textContent).toContain("3 points sur 10, encore 2:14");
+    expect(touch.page.textContent).toContain("Pouce gauche");
+    const pad = await show({ device: "gamepad", goal: null, score: 1 });
+    expect(pad.page.textContent).toContain("Entraînement : 1 cible");
+    expect(pad.page.textContent).toContain("Gâchette droite");
+  });
+
+  it("ouvre les réglages sur place, et Échap en revient", async () => {
+    const { page, press, escape, changes, resumed } = await show({});
+    await press("Réglages");
+    expect(page.textContent).not.toContain("Reprendre");
+    await press("Difficile");
+    const slider = page.querySelector("input")!;
+    slider.value = "20";
+    slider.dispatchEvent(new Event("input"));
+    expect(changes).toEqual([
+      { ...DEFAULTS, level: "hard" },
+      { ...DEFAULTS, volume: 20 },
+    ]);
+    await escape();
+    expect(page.textContent).toContain("Reprendre");
+    expect(resumed()).toBe(0);
+    await escape();
+    expect(resumed()).toBe(1);
+  });
+});

@@ -1,6 +1,7 @@
 package com.conardjason.fpsarcade;
 
 import android.content.Context;
+import android.content.Intent;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -137,6 +138,15 @@ public class FeelPlugin extends Plugin implements SensorEventListener {
         @JavascriptInterface
         public String turn() {
             return takeTurn();
+        }
+
+        /** Passe un texte à une autre app, au choix du joueur */
+        @JavascriptInterface
+        public void share(String text) {
+            Intent send = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, text);
+            getActivity().startActivity(Intent.createChooser(send, null));
         }
 
         /** Durées (ms) et forces (0 à 255), séparées par des virgules ; vide : arrêt */

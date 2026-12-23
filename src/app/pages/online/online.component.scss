@@ -1,68 +1,106 @@
 main {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 16px;
-  min-height: 100dvh;
-  padding: var(--safe-y) max(var(--safe-x), 8vw);
-  background: var(--ink);
-}
-
-h1 {
-  font-size: clamp(36px, 7vw, 72px);
-  line-height: 0.95;
-  text-transform: uppercase;
-}
-
-label {
   display: grid;
-  gap: 4px;
-  font-weight: 700;
+  align-items: center;
 }
 
-input {
-  width: 11ch;
-  padding: 10px 12px;
-  border: 2px solid #fff1d666;
-  border-radius: 8px;
-  color: inherit;
-  font: inherit;
-  font-size: 1.2rem;
-  background: #00000040;
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+}
 
-  &:focus-visible {
-    border-color: var(--gold);
-    outline: none;
+.lobby {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+
+  @media (min-width: 720px) {
+    grid-template-columns: minmax(320px, 5fr) 7fr;
   }
 }
 
-.ways,
-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px 20px;
+// Le bouton principal en bas de chaque panneau, à la même hauteur
+.card > .button {
+  min-height: 52px;
+
+  &:last-of-type {
+    margin-top: auto;
+  }
 }
 
-form {
-  gap: 12px;
+.name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+
+  input {
+    width: 10.5rem;
+    height: 48px;
+    padding: 0 14px;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    color: inherit;
+    background: #1a080c;
+    font: inherit;
+    font-size: 1.1rem;
+
+    &:focus-visible {
+      border-color: var(--gold);
+      outline: none;
+    }
+  }
 }
 
 .code {
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  display: grid;
+  gap: 12px;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
-strong.code {
-  margin-left: 8px;
-  font-size: 2.4rem;
-  color: var(--gold);
+.cells {
+  position: relative;
+  display: flex;
+  gap: 8px;
+
+  b {
+    display: grid;
+    place-content: center;
+    width: 46px;
+    height: 54px;
+    border: 3px solid transparent;
+    border-radius: 6px;
+    background: #1a080c;
+    font-size: 1.9rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  // Le vrai champ couvre les cases : elles ne font que montrer
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    font-size: 1rem;
+  }
+
+  &:focus-within .next {
+    border-color: var(--gold);
+  }
+}
+
+.paper b {
+  flex: 1;
+  width: auto;
+  max-width: 64px;
+  height: 58px;
+  color: #3a2214;
+  background: #ead9ae;
+  font-size: 2.3rem;
 }
 
 ul {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -70,33 +108,116 @@ ul {
 }
 
 li {
-  padding: 8px 14px;
-  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 5px 12px 5px 6px;
+  border-radius: 6px;
+  background: #1a080c;
   font-weight: 700;
-  background: #fff1d61f;
+  line-height: 1.1;
+
+  img,
+  .unknown {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 4px;
+    background: #d9b98a;
+    object-fit: cover;
+    object-position: 50% 0;
+    // (le visage seulement, là où le navigateur sait le faire)
+    object-view-box: inset(5% 20% 62% 20%);
+  }
+
+  .unknown {
+    display: grid;
+    place-content: center;
+    font-size: 1.6rem;
+    color: #3a2214;
+  }
+
+  span {
+    flex: 1;
+    min-width: 0;
+  }
+
+  small {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #ffe3c9;
+  }
+
+  em {
+    flex: none;
+    font-size: 0.9rem;
+    font-style: normal;
+    color: var(--gold);
+  }
 }
 
 .me {
-  color: var(--ink);
-  background: var(--gold);
+  background: var(--wood);
 }
 
-.bots {
-  font-weight: 400;
-  opacity: 0.75;
+// À quatre et plus, deux colonnes serrées
+.many {
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+
+  li {
+    gap: 8px;
+    padding: 3px 8px 3px 3px;
+    font-size: 0.95rem;
+  }
+
+  img,
+  .unknown {
+    width: 34px;
+    height: 34px;
+  }
+
+  em {
+    font-size: 0.75rem;
+  }
 }
 
 .trouble {
   padding: 10px 14px;
-  border-radius: 8px;
-  background: #c8281c;
+  border-radius: 6px;
+  font-weight: 700;
+  background: var(--red);
+}
+
+.wait {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--gold);
 }
 
 .hint {
-  max-width: 44ch;
-  line-height: 1.4;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
-.button:disabled {
-  opacity: 0.45;
+@media (max-height: 420px) {
+  .card {
+    gap: 8px;
+    padding-block: 10px;
+  }
+
+  .card > .button {
+    min-height: 48px;
+  }
+
+  .paper b {
+    height: 50px;
+  }
+
+  ul:not(.many) li {
+    padding-block: 3px;
+  }
 }

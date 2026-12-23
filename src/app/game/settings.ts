@@ -11,39 +11,50 @@ export interface Settings {
   readonly haptics: boolean;
   /** Difficulté des bots */
   readonly level: Level;
+  /** 0 à 100 */
+  readonly volume: number;
+  readonly effects: number;
+  readonly cries: number;
+  /** Vitesse de visée, de -10 à 10 */
+  readonly aim: number;
+  /** Montre les mesures du jeu */
+  readonly fps: boolean;
 }
 
 /** Dans l'app, le gyroscope est prêt ; un navigateur doit d'abord le demander */
 export const DEFAULTS: Settings = {
   gyro: nativeFeel()?.hasGyro() ? "normal" : "off",
-  haptics: true,
-  level: "normal",
+  ...{ haptics: true, level: "normal", fps: false },
+  ...{ volume: 80, effects: 90, cries: 50, aim: 0 },
 };
 
-export const LEVEL_NAMES: Readonly<Record<Level, string>> = {
-  ...{ easy: "facile", normal: "normal", hard: "difficile" },
-};
+/** De la moitié au double */
+export const aimGain = (aim: number): number => 2 ** (aim / 10);
 
 const KEY = "fps-settings";
 const SPEEDS = Object.keys(GYRO_GAIN) as GyroSpeed[];
 const GRADES = Object.keys(LEVELS) as Level[];
-
-const after = <T>(list: readonly T[], now: T): T =>
-  list[(list.indexOf(now) + 1) % list.length]!;
-
-export const nextGyro = (speed: GyroSpeed) => after(SPEEDS, speed);
-export const nextLevel = (level: Level) => after(GRADES, level);
 
 export function loadSettings(): Settings {
   try {
     const saved = JSON.parse(
       localStorage.getItem(KEY) ?? "{}",
     ) as Partial<Settings>;
+    const flag = (key: "haptics" | "fps") =>
+      typeof saved[key] === "boolean" ? saved[key] : DEFAULTS[key];
+    const level = (key: "volume" | "effects" | "cries" | "aim", min = 0) => {
+      const value = saved[key];
+      const max = min < 0 ? -min : 100;
+      return typeof value === "number" && value >= min && value <= max
+        ? value
+        : DEFAULTS[key];
+    };
     return {
       gyro: SPEEDS.find((speed) => speed === saved.gyro) ?? DEFAULTS.gyro,
-      haptics:
-        typeof saved.haptics === "boolean" ? saved.haptics : DEFAULTS.haptics,
-      level: GRADES.find((level) => level === saved.level) ?? DEFAULTS.level,
+      level: GRADES.find((grade) => grade === saved.level) ?? DEFAULTS.level,
+      ...{ haptics: flag("haptics"), fps: flag("fps") },
+      ...{ volume: level("volume"), effects: level("effects") },
+      ...{ cries: level("cries"), aim: level("aim", -10) },
     };
   } catch {
     return DEFAULTS;

@@ -4,26 +4,41 @@ import {
   computed,
   input,
 } from "@angular/core";
-import type { HudState } from "../game/hud-state";
+import { HudState, clock } from "../game/hud-state";
 import { WEAPON_NAMES } from "../game/weapon-names";
+import { IconComponent } from "../shared/icon.component";
+
+const KEYS = {
+  keyboard: { cover: "E", swap: "molette" },
+  gamepad: { cover: "LT", swap: "Y" },
+};
 
 /** Santé, balles, score et temps */
 @Component({
   selector: "app-weapon-hud",
+  imports: [IconComponent],
   template: `
-    <div class="top">
+    <div class="top plate">
       <p class="score" [attr.aria-label]="'Score : ' + hud().score">
-        <span class="disc" aria-hidden="true"></span>{{ hud().score }}
+        @if (hud().goal) {
+          <small class="gold">n° {{ hud().place }}</small>
+        } @else {
+          <span class="disc" aria-hidden="true"></span>
+        }
+        {{ hud().score }}
         @if (hud().goal; as goal) {
           <small>/ {{ goal }}</small>
         }
       </p>
       @if (hud().goal) {
-        <p [class.late]="hud().left <= 20" aria-label="Temps restant">
-          {{ clock() }}
+        <p [class.gold]="hud().left <= 20" aria-label="Temps restant">
+          {{ clock(hud().left) }}
         </p>
-        <p class="rival" [class.ahead]="hud().rival > hud().score">
-          <small>Rival</small> {{ hud().rival }}
+        <p class="rival" [class.ahead]="hud().place > 1">
+          @if (hud().place > 1) {
+            <app-icon name="trophy" />
+          }
+          <small>{{ hud().rival }}</small> {{ hud().rivalScore }}
         </p>
       }
     </div>
@@ -43,51 +58,60 @@ import { WEAPON_NAMES } from "../game/weapon-names";
         @if (hud().stance === "cover") {
           <p class="cover">À couvert <small>tenir : se cacher</small></p>
         }
-        @if (hud().goal) {
-          <div
-            class="health"
-            role="meter"
-            aria-label="Santé"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            [attr.aria-valuenow]="hud().health"
-            [class.low]="hud().health <= 30"
+        @if (hud().shelter && hud().stance !== "cover" && key(); as k) {
+          <p class="plate tip">
+            <b>{{ k.cover }}</b> Se couvrir
+          </p>
+        }
+        <div class="plate state">
+          @if (hud().goal) {
+            <div
+              class="health"
+              role="meter"
+              aria-label="Santé"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="hud().health"
+              [class.low]="hud().health <= 30"
+            >
+              <app-icon name="heart" />
+              <span class="bar">
+                <span [style.scale]="hud().health / 100 + ' 1'"></span>
+              </span>
+              <b>{{ hud().health }}</b>
+            </div>
+          }
+          <p
+            class="ammo"
+            [class.arrow]="hud().weapon === 'bow'"
+            [class.pebble]="hud().weapon === 'sling'"
+            [attr.aria-label]="
+              names[hud().weapon] +
+              (hud().drawTime > 0 || hud().melee
+                ? ''
+                : ', ' + hud().ammo + ' balles')
+            "
           >
-            <span [style.scale]="hud().health / 100 + ' 1'"></span>
-          </div>
-        }
-        @if (hud().other; as id) {
-          @if (hud().device !== "touch") {
-            <p class="other">
-              {{ names[id] }}
-              <small>{{ hud().device === "gamepad" ? "Y" : "molette" }}</small>
-            </p>
-          }
-        }
-        <p
-          class="ammo"
-          [class.arrow]="hud().weapon === 'bow'"
-          [class.pebble]="hud().weapon === 'sling'"
-          [attr.aria-label]="
-            hud().drawTime > 0 || hud().melee
-              ? names[hud().weapon]
-              : hud().ammo + ' balles'
-          "
-        >
-          @if (hud().weapon !== "revolver" && hud().weapon !== "pair") {
-            <small>{{ names[hud().weapon] }}</small>
-          }
-          @if (hud().melee) {
-            <!-- (une lame ne s'use pas) -->
-          } @else if (hud().magazine > MANY) {
-            <b>{{ hud().reloading ? "…" : hud().ammo }}</b>
-            <i></i>
-          } @else {
-            @for (loaded of rounds(); track $index) {
-              <i [class.spent]="!loaded"></i>
+            <span class="name">{{ names[hud().weapon] }}</span>
+            @if (hud().melee) {
+              <!-- (une lame ne s'use pas) -->
+            } @else if (hud().magazine > MANY) {
+              <b>{{ hud().reloading ? "…" : hud().ammo }}</b>
+              <i></i>
+            } @else {
+              @for (loaded of rounds(); track $index) {
+                <i [class.spent]="!loaded"></i>
+              }
+            }
+          </p>
+          @if (hud().other; as id) {
+            @if (key(); as k) {
+              <p class="plate other">
+                {{ names[id] }} <b>{{ k.swap }}</b>
+              </p>
             }
           }
-        </p>
+        </div>
       </div>
     }
   `,
@@ -103,8 +127,10 @@ export class WeaponHudComponent {
     const { ammo, magazine, reloading } = this.hud();
     return Array.from({ length: magazine }, (_, i) => !reloading && i < ammo);
   });
-  protected readonly clock = computed(() => {
-    const { left } = this.hud();
-    return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+  /** Les touches à rappeler ; au doigt, les boutons suffisent */
+  protected readonly key = computed(() => {
+    const { device } = this.hud();
+    return device === "touch" ? null : KEYS[device];
   });
+  protected readonly clock = clock;
 }

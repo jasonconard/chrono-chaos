@@ -30,7 +30,8 @@ app-debug-panel {
 
 .notice {
   position: absolute;
-  inset: auto 0 18%;
+  // (au-dessus de la barre de vie, même sur un écran bas)
+  inset: auto 0 max(18%, 112px);
   max-width: 36ch;
   margin: auto;
   padding: 14px 18px;

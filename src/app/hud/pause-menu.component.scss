@@ -2,52 +2,63 @@
   position: absolute;
   inset: 0;
   display: grid;
+  align-items: center;
   overflow: auto;
-  padding: var(--safe-y) var(--safe-x);
-  background: #2a1016c7;
+  padding: var(--safe-y) max(var(--safe-x), 4.8vw);
+  background: #2a1016d1;
 }
 
 .panel {
   display: grid;
-  gap: 10px;
-  width: min(100%, 400px);
+  grid-template-columns: minmax(240px, 2fr) 3fr;
+  align-items: center;
+  gap: 20px 46px;
+  width: 100%;
+  max-width: 1050px;
   margin: auto;
 }
 
-.settings {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+.menu {
+  display: grid;
+  gap: 12px;
 
-  &:empty {
-    display: none;
+  p {
+    font-weight: 700;
+    color: var(--gold);
   }
 
   .button {
-    flex: 1;
-    padding-inline: 8px;
+    justify-content: flex-start;
   }
 }
 
 h1 {
-  font-size: 2.4rem;
-  line-height: 1;
+  font-size: 2.8rem;
+  font-weight: 800;
+  line-height: 0.9;
   text-transform: uppercase;
 }
 
 dl {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 4px 12px;
-  margin: 6px 0 0;
-  font-size: 0.9rem;
+  gap: 8px 22px;
+  margin: 0;
+  line-height: 1.2;
 }
 
 dt {
   font-weight: 700;
-  color: var(--gold);
 }
 
 dd {
   margin: 0;
+  font-weight: 600;
+  color: #ffe3c9;
+}
+
+@media (max-width: 620px) {
+  .panel {
+    grid-template-columns: 1fr;
+  }
 }

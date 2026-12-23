@@ -42,4 +42,11 @@ describe("Controls", () => {
     controls.read(0.1);
     expect(controls.device).toBe("gamepad");
   });
+
+  it("règle la vitesse de visée, sauf celle du gyroscope", () => {
+    const gyro = { ...source("touch", { yaw: 1 }), steady: true };
+    const controls = new Controls([source("touch", { yaw: 1 }), gyro]);
+    controls.aim = 2;
+    expect(controls.read(0.1).yaw).toBeCloseTo(3, 6);
+  });
 });

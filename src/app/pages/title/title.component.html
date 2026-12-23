@@ -1,31 +1,55 @@
-<main>
+<main class="scene" appPadMenu>
   <h1>FPS Arcade</h1>
-  <p class="lead">
-    Parties courtes, bots teigneux et armes de toutes les époques.
-  </p>
-  <div class="actions" appPadMenu>
+  <nav>
     <button class="button button-main" type="button" (click)="play()">
-      Jouer
+      <app-icon name="play" />
+      <span>
+        Jouer <small>7 bots, difficulté {{ level }}</small>
+      </span>
     </button>
-    <a class="button" routerLink="/en-ligne">En ligne</a>
-    <a class="button" routerLink="/choix">Personnage et armes</a>
-    <button class="button" type="button" (click)="turnLevel()">
-      Bots : {{ levels[settings().level] }}
-    </button>
+    <a class="button wide" routerLink="/en-ligne">
+      <app-icon name="group" />En ligne
+    </a>
     <button class="button" type="button" (click)="play('cibles')">
-      Entraînement
+      <app-icon name="target" />Entraînement
     </button>
-    <a class="button" routerLink="/troupe">Debug : personnages et voix</a>
+    <a class="button" routerLink="/reglages">
+      <app-icon name="sliders" />Réglages
+    </a>
     @if (pwa.canPrompt()) {
-      <button class="button" type="button" (click)="pwa.install()">
-        Installer le jeu
+      <button
+        class="button button-quiet wide"
+        type="button"
+        (click)="pwa.install()"
+      >
+        <app-icon name="install" />Installer le jeu
       </button>
     }
-  </div>
+  </nav>
   @if (pwa.ios && !pwa.installed()) {
     <p class="hint">
       Pour jouer en plein écran sur iPhone ou iPad, ouvrez le menu Partager de
       Safari, puis « Sur l’écran d’accueil ».
     </p>
   }
+  <section class="poster" aria-label="Votre personnage">
+    <h2>Recherché</h2>
+    @if (role; as r) {
+      <img
+        class="portrait"
+        [src]="'assets/menu/cast/' + loadout.cast + '.webp'"
+        alt=""
+      />
+      <p>{{ r.name }}</p>
+    } @else {
+      <b class="portrait">?</b>
+      <p>Au hasard</p>
+    }
+    <div class="arms">
+      @for (id of loadout.set; track id) {
+        <img [src]="'assets/menu/arms/' + id + '.webp'" [alt]="names[id]" />
+      }
+    </div>
+    <a class="button" routerLink="/choix">Personnage et armes</a>
+  </section>
 </main>

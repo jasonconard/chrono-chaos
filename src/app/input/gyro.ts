@@ -44,6 +44,7 @@ export function gyroTurn(
 /** Vise en bougeant le téléphone, en plus du pouce ou de la manette */
 export class GyroSource implements Source {
   readonly device = "touch";
+  readonly steady = true;
   private gain = 0;
   private on = false;
   private running = false;

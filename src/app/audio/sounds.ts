@@ -1,3 +1,5 @@
+import { DEFAULTS } from "../game/settings";
+import { Loudness, mix } from "./mix";
 import type { CastId } from "../sim/cast";
 import type { Zone } from "../sim/zones";
 import { CryPace } from "./cry-pace";
@@ -88,6 +90,9 @@ interface Noise {
 export class Sounds {
   private readonly context = new AudioContext({ latencyHint: "interactive" });
   private readonly out = this.context.createGain();
+  /** Tirs et bruits d'un côté, cris de l'autre : chacun son volume */
+  private readonly effects = this.context.createGain();
+  private readonly cries = this.context.createGain();
   private readonly hiss: AudioBuffer;
   private readonly abort = new AbortController();
   private bank: AudioBuffer | null = null;
@@ -96,11 +101,14 @@ export class Sounds {
   private readonly pace = new CryPace();
   private quiet = false;
   /** Sortie du son en cours de fabrication */
-  private bus: AudioNode = this.out;
+  private bus: AudioNode = this.effects;
+  private readonly loading: Promise<void>;
 
   constructor() {
     const { context, out } = this;
-    out.gain.value = 0.55;
+    this.effects.connect(out);
+    this.cries.connect(out);
+    this.level(DEFAULTS);
     // (évite la saturation quand plusieurs tirs se superposent)
     out
       .connect(context.createDynamicsCompressor())
@@ -116,7 +124,22 @@ export class Sounds {
       });
     }
     this.wake();
-    this.load().catch((error: unknown) => console.warn(error));
+    this.loading = this.load().catch((error: unknown) => console.warn(error));
+  }
+
+  level(loudness: Loudness): void {
+    const { master, effects, cries } = mix(loudness);
+    this.out.gain.value = master;
+    this.effects.gain.value = effects;
+    this.cries.gain.value = cries;
+  }
+
+  /** Un tir puis un cri, pour juger des volumes */
+  async sample(cast: CastId): Promise<void> {
+    await this.loading;
+    this.play("shot");
+    const { hit, pitch } = voiceOf(cast);
+    setTimeout(() => this.say(hit[0]!, pitch, false), 450);
   }
 
   /** En pause, les sons en cours s'arrêtent là et reprendront */
@@ -157,7 +180,7 @@ export class Sounds {
   ): void {
     const { currentTime } = this.context;
     if (
-      !this.route(volume, pan) ||
+      !this.route(volume, pan, this.cries) ||
       !this.pace.allows(currentTime, who, { dead, mine })
     ) {
       return;
@@ -174,7 +197,7 @@ export class Sounds {
 
   /** Ce cri-là, tout de suite, comme en partie ; il coupe le précédent */
   say(clip: Clip, pitch: number, dead: boolean): void {
-    if (this.route(1, 0)) {
+    if (this.route(1, 0, this.cries)) {
       this.shouts.get(0)?.source?.stop();
       this.shouts.set(0, { index: 0, source: this.utter(clip, pitch, dead) });
     }
@@ -224,8 +247,8 @@ export class Sounds {
   }
 
   /** Prépare la sortie du prochain son ; faux s'il ne s'entendrait pas */
-  private route(volume: number, pan: number): boolean {
-    const { context, out } = this;
+  private route(volume: number, pan: number, out = this.effects): boolean {
+    const { context } = this;
     if (context.state !== "running" || volume < 0.02) {
       return false;
     }

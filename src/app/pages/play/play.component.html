@@ -13,7 +13,9 @@
 @if (hud(); as h) {
   <app-weapon-hud [hud]="h" />
 }
-<app-debug-panel [stats]="stats()" [link]="link()" />
+@if (settings().fps) {
+  <app-debug-panel [stats]="stats()" [link]="link()" />
+}
 @switch (state()) {
   @case ("loading") {
     <p class="notice" role="status">Chargement…</p>
@@ -40,10 +42,11 @@
         [lost]="hud()?.online === 'lost'"
         (again)="again()"
       />
-    } @else if (hud()?.paused) {
+    } @else if (pausedHud(); as h) {
       <app-pause-menu
+        [hud]="h"
         [versus]="mode() !== 'cibles' && host()"
-        [bench]="!mode()"
+        [bench]="!mode() && settings().fps"
         [crowd]="crowd()"
         [settings]="settings()"
         (changed)="change($event)"
