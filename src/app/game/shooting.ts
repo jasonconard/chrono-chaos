@@ -3,7 +3,7 @@ import { tumbling, vaulting } from "../sim/stance";
 import { Vector3 } from "three/webgpu";
 import type { Ambience } from "../audio/ambience-player";
 import { SoundName, Sounds } from "../audio/sounds";
-import { Haptics } from "../haptics/haptics";
+import { Haptics, Pull } from "../haptics/haptics";
 import { ArcView } from "../render/arc-view";
 import { Arsenal } from "../render/arsenal";
 import { ArrowsView } from "../render/arrows-view";
@@ -63,6 +63,10 @@ function dress({ room }: World): Promise<Decor> | null {
   }
 }
 
+/** Ce que le bras force au plus. Le lance-pierre est bien plus souple que l'arc. */
+const STRENGTH: Partial<Record<string, number>> = { bow: 0.85, sling: 0.5 };
+const NO_PULL: Pull = { time: 1, force: 0 };
+
 type Of<T extends WorldEvent["type"]> = Extract<WorldEvent, { type: T }>;
 
 /** Le sol tremble jusque-là quand le lustre tombe (m) */
@@ -94,6 +98,7 @@ export class Shooting {
   private readonly glass: GlassView | null;
   private readonly spot = new Vector3();
   private drawn = 0;
+  private paused = false;
   private eject = 0;
   private whizRest = 0;
   private grounded = true;
@@ -198,6 +203,7 @@ export class Shooting {
     this.flights(alpha);
     this.foresee();
     this.creak(me.weapon.drawn);
+    this.strain(dt);
     this.pickups.update(dt);
     this.kits.update(dt);
     this.glass?.update(dt);
@@ -292,6 +298,7 @@ export class Shooting {
   }
 
   pause(on: boolean): void {
+    this.paused = on;
     this.sounds.mute(on);
     if (on) {
       this.haptics.stop();
@@ -401,6 +408,19 @@ export class Shooting {
       this.haptics.play("taut");
     }
     this.drawn = drawn;
+  }
+
+  /** Le bras du joueur force de plus en plus, dans la main qui tient le téléphone */
+  private strain(dt: number): void {
+    const { me, match } = this.world;
+    const { def, drawn } = me.weapon;
+    const force = STRENGTH[def.id];
+    const pulls = me.alive && !this.paused && !match?.over && force;
+    this.haptics.pull(
+      pulls ? drawn : 0,
+      pulls && def.charge ? { time: def.charge.time, force } : NO_PULL,
+      dt,
+    );
   }
 
   private loose({ by, arrow }: Of<"loose">): void {

@@ -139,6 +139,8 @@ Le gyroscope et les vibrations se règlent dans les réglages, depuis le menu ou
 
 Les menus aussi répondent, par un son et une vibration (`src/app/shared/ui-feel.ts`) : le service écoute toute la page et reconnaît le bouton touché, donc un nouveau bouton n'a rien à ajouter. `data-cue` impose un autre retour. Les sons suivent « Volume » et « Tirs et bruits ».
 
+Tendre l'arc se sent dans la main : des impulsions de plus en plus fortes, un déclic à fond, puis un léger tremblement tant qu'on tient (`effort` dans `src/app/haptics/haptics.ts`). Le lance-pierre fait pareil, en plus souple.
+
 ## Essayer sur un téléphone
 
 1. Le téléphone et l'ordinateur sont sur le même Wi-Fi.

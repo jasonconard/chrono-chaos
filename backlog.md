@@ -10,6 +10,7 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | --- | --- | --- |
 | ✅ | Ralenti du dernier coup de la partie | La caméra suit la balle, puis la chute ; pas de ralenti si la partie finit au temps |
 | ✅ | Munitions limitées par arme | Réserve en plus du chargeur ; la poêle à frire quand tout est vide |
+| 🟠 | L'effort du bras se sent en tendant l'arc | Vibrations de plus en plus fortes, déclic à fond, puis tremblement ; lance-pierre aussi, plus doux |
 | 🟠 | Reprendre ses flèches et carreaux plantés | Arc et arbalète, au sol ou au mur, celles des autres aussi ; 40 s avant de disparaître |
 | ✅ | Récupérer l'arme et les munitions d'un vaincu | En passant près de sa dépouille |
 | ✅ | Mode gore, désactivé par défaut | Giclées et taches au sol ; autre couleur pour les extraterrestres, huile pour les robots |
