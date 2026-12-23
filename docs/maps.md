@@ -4,8 +4,8 @@ Trois lieux : une ville de western et un château pour les parties, une salle po
 
 Voir aussi : [armes](armes.md) · [personnages](personnages.md) · [succès](succes.md)
 
-
 Dans les deux cartes, les balustrades et les rampes à barreaux arrêtent les joueurs, mais pas les balles, les flèches ni les explosions : on ne s'y cache pas. Les parapets en pierre, eux, protègent.
+
 ## La ville de western
 
 ![La ville vue du ciel](images/ville.webp)
