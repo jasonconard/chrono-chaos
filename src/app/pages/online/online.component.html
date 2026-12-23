@@ -1,4 +1,5 @@
-<main class="scene scene-dim" appPadMenu (back)="back()">
+<main class="scene" appPadMenu (back)="back()">
+  <app-backdrop />
   @let lobby = online.lobby();
   <div class="sheet">
     <header class="sheet-top">
@@ -75,7 +76,7 @@
         <div class="columns lobby">
           <section class="card">
             <h2>Code à donner</h2>
-            <p class="cells paper" [attr.aria-label]="lobby.code">
+            <p class="cells given" [attr.aria-label]="lobby.code">
               @for (letter of lobby.code; track $index) {
                 <b aria-hidden="true">{{ letter }}</b>
               }
@@ -149,7 +150,7 @@
             </ul>
             <a
               class="button"
-              routerLink="/choix"
+              routerLink="/arcade"
               [queryParams]="{ retour: 'en-ligne' }"
             >
               <app-icon name="person" />Personnage et armes

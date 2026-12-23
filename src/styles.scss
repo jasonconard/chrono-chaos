@@ -1,16 +1,20 @@
 :root {
-  --ink: #2a1016;
-  --panel: #54222c;
-  --cream: #fff1d6;
-  --gold: #ffce7a;
-  --red: #c8281c;
-  --wood: #6a3f22;
-  --edge: #3a2214;
-  --portrait: #d9b98a;
+  /* Le fond, les panneaux, le texte ; le cyan pour ce qui est choisi, le feu pour jouer */
+  --ink: #04101c;
+  --panel: #0a2236;
+  --raise: #0d2c44;
+  --text: #eafaff;
+  --dim: #a3cadd;
+  --accent: #35e0ff;
+  --line: #2a7f9e;
+  --violet: #8a4dff;
+  --red: #ff4a36;
+  --fire: linear-gradient(#ffd42a, #ff7a1a 52%, #f5222b);
+  --portrait: #0b3a54;
   --safe-x: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
   --safe-y: max(16px, env(safe-area-inset-top), env(safe-area-inset-bottom));
-  font-family: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
-  font-size: 18px;
+  font-family: "Chakra Petch", "Arial Narrow", sans-serif;
+  font-size: 17px;
 }
 
 *,
@@ -25,7 +29,7 @@ body {
   margin: 0;
   overflow: hidden;
   overscroll-behavior: none;
-  color: var(--cream);
+  color: var(--text);
   background: var(--ink);
   -webkit-tap-highlight-color: transparent;
 }
@@ -36,53 +40,126 @@ p {
   margin: 0;
 }
 
-/** Une planche : le bord du bas est son épaisseur */
+/**
+ * Une plaque : deux coins coupés, un filet autour. `slant` : penchée, comme le logo.
+ * Le filet est la plaque du dessous, qui dépasse un peu de celle du dessus.
+ */
+.button,
+.card,
+.cut,
+.slant {
+  --corner: 12px;
+  --edge: var(--line);
+  --fill: var(--panel);
+  --thick: 1.5px;
+  --shape: polygon(
+    var(--corner) 0,
+    100% 0,
+    100% calc(100% - var(--corner)),
+    calc(100% - var(--corner)) 100%,
+    0 100%,
+    0 var(--corner)
+  );
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: none;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: var(--edge);
+    clip-path: var(--shape);
+  }
+
+  &::after {
+    inset: var(--thick);
+    z-index: -1;
+    background: var(--fill);
+  }
+}
+
+.slant {
+  --shape: polygon(
+    var(--corner) 0,
+    100% 0,
+    calc(100% - var(--corner)) 100%,
+    0 100%
+  );
+}
+
+.button,
+button.cut,
+a.cut,
+.slant {
+  color: var(--text);
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.2);
+  }
+
+  &:active:not(:disabled) {
+    filter: brightness(1.4);
+  }
+
+  &[aria-pressed="true"],
+  &[aria-current="step"] {
+    --edge: #d5f8ff;
+    --fill: var(--accent);
+    color: var(--ink);
+    filter: drop-shadow(0 0 7px #35e0ff88);
+  }
+
+  &:focus-visible {
+    --edge: #fff;
+    --thick: 3px;
+    outline: none;
+    filter: drop-shadow(0 0 6px #fff);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   min-height: 48px;
-  padding: 0 18px 4px;
-  border: 0;
-  border-radius: 6px;
-  color: var(--cream);
-  background: var(--wood);
-  box-shadow: inset 0 -4px var(--edge);
-  font-family: inherit;
-  font-size: 1.1rem;
+  padding: 0 18px;
+  font-size: 1.05rem;
   font-weight: 700;
   text-align: left;
-  text-decoration: none;
-  cursor: pointer;
 
   app-icon {
-    color: var(--gold);
+    color: var(--accent);
   }
 
-  &:hover:not(:disabled) {
-    filter: brightness(1.15);
-  }
-
-  &:active:not(:disabled) {
-    filter: brightness(1.3);
-  }
-
-  &:focus-visible {
-    outline: 3px solid var(--gold);
-    outline-offset: 3px;
-  }
-
-  &:disabled {
-    opacity: 0.5;
+  &[aria-pressed="true"] app-icon {
+    color: inherit;
   }
 }
 
+/** Le feu : seulement ce qui lance une partie */
 .button-main {
-  --edge: #7a140c;
-  min-height: 58px;
-  background: var(--red);
-  font-size: 1.35rem;
+  --edge: #ffe48a;
+  --fill: var(--fire);
+  --thick: 2px;
+  min-height: 56px;
+  color: #2a0608;
+  font-size: 1.3rem;
+  font-style: italic;
+  text-transform: uppercase;
+  filter: drop-shadow(0 0 9px #ff5a1a80);
 
   app-icon {
     color: inherit;
@@ -90,28 +167,47 @@ p {
 }
 
 .button-quiet {
-  --edge: #3a1820;
-  background: var(--panel);
+  --fill: var(--ink);
 }
 
-/** Une affiche */
-.paper {
-  border: 1px solid #c9b26f;
-  color: #3a2214;
-  background: #ead9ae;
+/** Des choix côte à côte : un seul à la fois */
+.options {
+  display: flex;
+  // (les bords penchés s'emboîtent)
+  --corner: 12px;
+
+  button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    white-space: nowrap;
+
+    + button {
+      margin-left: -9px;
+    }
+
+    &:not([aria-pressed="true"]) {
+      --edge: #23627c;
+      --fill: #04101c;
+    }
+  }
 }
 
-/** Le portique de la ville, derrière les menus */
+/** Le fond des menus. Son quadrillage et ses circuits : `app-backdrop`. */
 .scene {
+  position: relative;
   height: 100dvh;
   overflow: auto;
   padding: var(--safe-y) max(var(--safe-x), 4.8vw);
-  background: var(--ink) url("./images/title.webp") center / cover;
-}
-
-.scene-dim {
-  background-image:
-    linear-gradient(#2a1016d9, #2a1016d9), url("./images/title.webp");
+  background: radial-gradient(
+    80% 110% at 70% 45%,
+    #0d4a66,
+    #082036 48%,
+    #030812
+  );
 }
 
 /** Un écran de menu : son titre et le retour en haut, des panneaux dessous */
@@ -142,26 +238,28 @@ p {
 
   h1 {
     flex: 1;
-    font-size: 2.1rem;
-    font-weight: 800;
+    font-size: 1.9rem;
+    font-style: italic;
+    font-weight: 700;
     line-height: 1;
     text-transform: uppercase;
   }
 }
 
 .card {
+  --corner: 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
   padding: 14px 20px;
-  border-radius: 10px;
-  background: var(--panel);
 
   h2 {
     font-size: 1.25rem;
+    font-style: italic;
     line-height: 1.1;
-    color: var(--gold);
+    text-transform: uppercase;
+    color: var(--accent);
   }
 
   p {

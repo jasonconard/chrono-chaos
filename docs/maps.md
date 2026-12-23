@@ -1,6 +1,6 @@
 # Les maps
 
-Trois lieux : une ville de western et un château pour les parties, une salle pour l'entraînement. La carte se choisit dans « Perso, armes, carte », ou au hasard ; en ligne, l'hôte choisit pour tous.
+Trois lieux : une ville de western et un château pour les parties, une salle pour l'entraînement. La carte se choisit dans le menu Arcade, ou au hasard ; en ligne, l'hôte choisit pour tous.
 
 Voir aussi : [armes](armes.md) · [personnages](personnages.md) · [succès](succes.md)
 

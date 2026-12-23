@@ -10,6 +10,7 @@ import { Router, RouterLink } from "@angular/router";
 import { CODE_LENGTH, cleanCode } from "../../net/code";
 import { SEATS } from "../../net/config";
 import { OnlineService } from "../../net/online.service";
+import { BackdropComponent } from "../../shared/backdrop.component";
 import { IconComponent } from "../../shared/icon.component";
 import { goImmersive } from "../../shared/immersive";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
@@ -32,7 +33,7 @@ const TROUBLES = {
 /** Créer ou rejoindre une partie en ligne */
 @Component({
   selector: "app-online",
-  imports: [IconComponent, PadMenuDirective, RouterLink],
+  imports: [BackdropComponent, IconComponent, PadMenuDirective, RouterLink],
   templateUrl: "./online.component.html",
   styleUrl: "./online.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -4,6 +4,7 @@ import { ROOM } from "./room";
 import { ZONES, Zone } from "./zones";
 import {
   PlayerInput,
+  Rules,
   World,
   WorldEvent,
   createWorld,
@@ -241,5 +242,46 @@ describe("bots", () => {
     }
     expect(total / games).toBeGreaterThan(5);
     expect(total / games).toBeLessThan(45);
+  });
+});
+
+describe("les règles choisies", () => {
+  const play = (rules: Partial<Rules>) => {
+    const world = createWorld(ROOM, { bots: ["cowboy", "rosa"], rules });
+    const go = (seconds: number) => {
+      for (let i = 0; i < seconds / DT; i++) {
+        stepWorld(world, still, DT, () => {});
+      }
+    };
+    freeze(world);
+    return { world, go };
+  };
+
+  it("restent celles d'origine sans choix", () => {
+    expect(play({}).world.match).toMatchObject({ goal: 10, left: 180 });
+  });
+
+  it("changent le score à atteindre et la durée, revanche comprise", () => {
+    const { world, go } = play({ goal: 2, time: 300 });
+    expect(world.match).toMatchObject({ goal: 2, left: 300 });
+    world.me.kills = 2;
+    go(0.1);
+    expect(world.match!.over).toBe(true);
+    restart(world);
+    expect(world.match).toMatchObject({ goal: 2, left: 300, over: false });
+  });
+
+  it("peuvent rendre chaque tir mortel, même à travers une armure", () => {
+    const { world } = play({ lethal: true });
+    const rosa = world.fighters[2]!;
+    rosa.armor = 50;
+    hurt(world, rosa, world.me, "foot", "L", 5, () => {});
+    expect(rosa).toMatchObject({ alive: false, health: 0 });
+  });
+
+  it("peuvent retirer les soins de la carte", () => {
+    const { world, go } = play({ kits: false });
+    expect(world.kits).toHaveLength(0);
+    go(0.1);
   });
 });

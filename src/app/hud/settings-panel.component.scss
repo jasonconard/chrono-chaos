@@ -25,7 +25,7 @@ label {
 }
 
 output {
-  color: var(--gold);
+  color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
 
@@ -45,24 +45,24 @@ input {
 
   &::-webkit-slider-runnable-track {
     height: 9px;
-    border-radius: 5px;
+    border-radius: 0;
     background: linear-gradient(
       90deg,
-      var(--gold) var(--at),
-      #1a080c var(--at)
+      var(--accent) var(--at),
+      #020912 var(--at)
     );
   }
 
   &::-moz-range-track {
     height: 9px;
-    border-radius: 5px;
-    background: #1a080c;
+    border-radius: 0;
+    background: #020912;
   }
 
   &::-moz-range-progress {
     height: 9px;
-    border-radius: 5px;
-    background: var(--gold);
+    border-radius: 0;
+    background: var(--accent);
   }
 
   &::-webkit-slider-thumb {
@@ -70,51 +70,23 @@ input {
     height: 28px;
     margin-top: -9.5px;
     appearance: none;
-    border: 3px solid #1a080c;
-    border-radius: 50%;
-    background: var(--cream);
+    border: 0;
+    border-radius: 0;
+    background: var(--text);
+    clip-path: polygon(30% 0, 100% 0, 70% 100%, 0 100%);
   }
 
   &::-moz-range-thumb {
     width: 22px;
     height: 22px;
-    border: 3px solid #1a080c;
-    border-radius: 50%;
-    background: var(--cream);
+    border: 0;
+    border-radius: 0;
+    background: var(--text);
+    clip-path: polygon(30% 0, 100% 0, 70% 100%, 0 100%);
   }
 
   &:focus-visible {
-    border-radius: 6px;
-    outline: 3px solid var(--gold);
-  }
-}
-
-.options {
-  display: flex;
-  padding: 3px;
-  border-radius: 8px;
-  background: #1a080c;
-
-  button {
-    flex: 1 1 auto;
-    min-height: 40px;
-    padding: 0 6px;
-    border: 0;
-    border-radius: 6px;
-    color: var(--cream);
-    background: none;
-    font: inherit;
-    font-size: 0.95rem;
-    cursor: pointer;
-
-    &[aria-pressed="true"] {
-      color: var(--ink);
-      background: var(--gold);
-    }
-
-    &:focus-visible {
-      outline: 3px solid var(--cream);
-    }
+    outline: 3px solid var(--accent);
   }
 }
 

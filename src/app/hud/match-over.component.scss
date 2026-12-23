@@ -5,7 +5,7 @@
   overflow: auto;
   padding: var(--safe-y) max(var(--safe-x), 4.8vw);
   // (on voit le vainqueur danser derrière)
-  background: #2a101699;
+  background: #04101c99;
   animation: arrive 500ms ease-out both;
 }
 
@@ -33,19 +33,20 @@ section {
 
 h1 {
   font-size: clamp(2.2rem, 5.4vw, 4rem);
-  font-weight: 800;
+  font-style: italic;
+  font-weight: 700;
   line-height: 0.95;
   text-transform: uppercase;
   overflow-wrap: break-word;
 }
 
 .sum {
-  color: var(--gold);
+  color: var(--accent);
 }
 
 table {
   padding: 6px 12px 8px;
-  border-radius: 10px;
+  border: 1.5px solid var(--line);
   border-spacing: 0 3px;
   font-size: 1.05rem;
   font-weight: 700;
@@ -59,7 +60,7 @@ th {
   text-align: right;
 
   &:first-child {
-    color: var(--gold);
+    color: var(--accent);
     font-size: 1.1rem;
     text-align: left;
   }
@@ -69,12 +70,11 @@ td {
   height: 33px;
   padding: 0 10px;
   text-align: right;
-  background: #1a080c;
+  background: #020912;
 
   &:first-child {
     width: 42px;
     padding-right: 4px;
-    border-radius: 5px 0 0 5px;
     text-align: center;
   }
 
@@ -83,11 +83,10 @@ td {
   }
 
   &:last-child {
-    border-radius: 0 5px 5px 0;
   }
 
   app-icon {
-    color: var(--gold);
+    color: var(--accent);
     vertical-align: middle;
   }
 }
@@ -108,7 +107,7 @@ app-face {
 
 small {
   display: block;
-  color: var(--gold);
+  color: var(--accent);
   font-size: 0.8rem;
   font-weight: 600;
 }
@@ -122,12 +121,12 @@ small {
   overflow: auto;
   max-height: calc(100dvh - 2 * var(--safe-y));
   padding: 8px 12px 12px;
-  border-radius: 10px;
+  border: 1.5px solid var(--line);
   background: var(--panel);
 
   h2 {
     margin-bottom: 6px;
-    color: var(--gold);
+    color: var(--accent);
     font-size: 1.1rem;
   }
 
@@ -144,13 +143,12 @@ small {
     gap: 10px;
     align-items: center;
     padding: 5px 10px;
-    border-radius: 5px;
     line-height: 1.2;
-    background: #1a080c;
+    background: #020912;
   }
 
   b {
-    color: var(--gold);
+    color: var(--accent);
   }
 
   .me b {
@@ -164,17 +162,17 @@ small {
 
   .me {
     color: var(--ink);
-    background: var(--gold);
+    background: var(--accent);
   }
 }
 
 tr:nth-child(even) td {
-  background: #1a080c80;
+  background: #02091280;
 }
 
 tr.me td {
   color: var(--ink);
-  background: var(--gold);
+  background: var(--accent);
 
   app-icon {
     color: inherit;

@@ -46,7 +46,7 @@ canvas {
 
 .tests {
   p {
-    color: var(--gold);
+    color: var(--accent);
   }
 
   .button {
@@ -75,7 +75,6 @@ h1 {
     min-height: 48px;
     padding: 0 12px;
     border: 0;
-    border-radius: 6px;
     color: inherit;
     font: inherit;
     font-weight: 600;
@@ -84,11 +83,12 @@ h1 {
     cursor: pointer;
 
     &[aria-pressed="true"] {
-      background: var(--red);
+      color: #04101c;
+      background: var(--accent);
     }
 
     &:focus-visible {
-      outline: 3px solid var(--gold);
+      outline: 3px solid var(--accent);
       outline-offset: -1px;
     }
   }

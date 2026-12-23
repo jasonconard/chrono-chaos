@@ -19,7 +19,7 @@
 }
 
 :host(.full) i {
-  background: var(--gold);
+  background: var(--accent);
 }
 
 i {
@@ -27,8 +27,8 @@ i {
   width: 3px;
   height: 10px;
   margin: -10px -1.5px;
-  background: var(--cream);
-  box-shadow: 0 0 0 1px #2a1016b3;
+  background: var(--text);
+  box-shadow: 0 0 0 1px #04101cb3;
   transform-origin: 50% 100%;
   transform: rotate(var(--turn)) translateY(calc(-1 * var(--gap)));
   transition: transform 70ms ease-out;
@@ -51,7 +51,7 @@ i {
 }
 
 b {
-  --ink: var(--cream);
+  --ink: var(--text);
   position: absolute;
   width: 44px;
   height: 44px;
@@ -62,7 +62,7 @@ b {
     linear-gradient(var(--ink), var(--ink)) 50% 100% / 4px 13px no-repeat,
     linear-gradient(var(--ink), var(--ink)) 0 50% / 13px 4px no-repeat,
     linear-gradient(var(--ink), var(--ink)) 100% 50% / 13px 4px no-repeat;
-  filter: drop-shadow(0 0 1px #2a1016);
+  filter: drop-shadow(0 0 1px #04101c);
   rotate: 45deg;
   animation: mark 320ms ease-out both;
 
@@ -71,7 +71,7 @@ b {
   }
 
   &.bull {
-    --ink: var(--gold);
+    --ink: var(--accent);
   }
 }
 

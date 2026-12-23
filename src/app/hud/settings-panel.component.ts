@@ -94,6 +94,7 @@ const YES_NO = [
               <div class="options">
                 @for (option of choice.options; track option[0]) {
                   <button
+                    class="slant"
                     type="button"
                     [attr.aria-pressed]="settings()[choice.key] === option[0]"
                     (click)="pick(choice.key, option[0])"

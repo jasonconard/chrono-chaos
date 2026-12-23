@@ -47,12 +47,12 @@ export class CastViewer {
     private readonly gpu: CreatedRenderer,
   ) {
     const { scene, resize, abort } = this;
-    scene.background = new Color("#3b1a22");
+    scene.background = new Color("#062236");
     const sun = new DirectionalLight("#ffe0b8", 2.6);
     sun.position.set(-2, 4, 5);
     const floor = new Mesh(
       new CircleGeometry(0.75, 40).rotateX(-Math.PI / 2),
-      new MeshStandardMaterial({ color: "#7a4638", roughness: 1 }),
+      new MeshStandardMaterial({ color: "#1b5a76", roughness: 1 }),
     );
     scene.add(new HemisphereLight("#fff0dc", "#8a6470", 2.1), sun, floor);
     resize.observe(canvas);

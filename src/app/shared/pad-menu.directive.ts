@@ -23,6 +23,8 @@ const isField = (item: EventTarget | null): item is HTMLInputElement =>
 })
 export class PadMenuDirective {
   readonly back = output<void>();
+  /** L1 et R1 : l'onglet d'avant, ou le suivant */
+  readonly turned = output<1 | -1>();
   private readonly host =
     inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly edges = new PadEdges();
@@ -67,6 +69,8 @@ export class PadMenuDirective {
         ?.click();
     } else if (pressed(PAD.b) || pressed(PAD.start)) {
       this.back.emit();
+    } else if (pressed(PAD.lb) || pressed(PAD.rb)) {
+      this.turned.emit(pressed(PAD.rb) ? 1 : -1);
     }
   }
 

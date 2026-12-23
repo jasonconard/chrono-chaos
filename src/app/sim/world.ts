@@ -70,6 +70,7 @@ export interface World {
   downs: number;
   /** Nulle à l'entraînement */
   readonly match: Match | null;
+  readonly rules: Rules;
   readonly nav: Nav;
   /** Où les bots peuvent se couvrir */
   readonly hideouts: readonly Hideout[];
@@ -133,7 +134,20 @@ export type WorldEvent =
 
 type Emit = (event: WorldEvent) => void;
 
-export const RULES = { goal: 10, time: 180 } as const;
+/** Les règles d'une partie */
+export interface Rules {
+  /** Points à atteindre */
+  readonly goal: number;
+  /** Durée (s) */
+  readonly time: number;
+  /** Chaque coup au but tue */
+  readonly lethal: boolean;
+  /** Des soins et des armures sur la carte */
+  readonly kits: boolean;
+}
+
+/** Les règles conseillées, et celles des parties en ligne */
+export const RULES: Rules = { goal: 10, time: 180, lethal: false, kits: true };
 
 export interface WorldOptions {
   /** Sans bot : l'entraînement, avec les cibles */
@@ -145,6 +159,7 @@ export interface WorldOptions {
   readonly mirror?: boolean;
   /** Les armes de la carte ; sans lui, celles prévues par l'arène */
   readonly set?: WeaponSet | null;
+  readonly rules?: Partial<Rules>;
 }
 
 const ALONE = [{ name: "Vous", cast: "cowboy" }] as const;
@@ -152,6 +167,7 @@ const ALONE = [{ name: "Vous", cast: "cowboy" }] as const;
 export function createWorld(room: Room, options: WorldOptions = {}): World {
   const { bots = [], seed = 1, humans = ALONE, mirror = false } = options;
   const { set = null } = options;
+  const rules = { ...RULES, ...options.rules };
   const [first, ...others] = (set ?? []).map((id) => ARMS[id]);
   const rng = createRng(seed);
   const place = (i: number) =>
@@ -175,7 +191,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   const versus = fighters.length > 1;
   const nav = new Nav(room.blocks);
   return {
-    ...{ room, me, rng, fighters, mirror, downs: 0 },
+    ...{ room, me, rng, rules, fighters, mirror, downs: 0 },
     pickups: [
       ...room.pickups.map((spot, i) => ({
         ...{ ...spot, wait: 0, loot: false, left: 0 },
@@ -183,13 +199,13 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
       })),
       ...createLoot(),
     ],
-    kits: createKits(room),
+    kits: rules.kits ? createKits(room) : [],
     chandelier: createChandelier(room),
     panes: createPanes(room.panes),
     arrows: createArrows(),
     stuck: createStuck(),
     targets: versus ? [] : room.targets.map(createTarget),
-    match: versus ? { goal: RULES.goal, left: RULES.time, over: false } : null,
+    match: versus ? { goal: rules.goal, left: rules.time, over: false } : null,
     nav,
     hideouts: versus ? findHideouts(nav, room.blocks) : [],
     level: "normal",
@@ -215,7 +231,7 @@ export function restart(world: World): void {
     hangUp(world.chandelier);
   }
   if (match) {
-    match.left = RULES.time;
+    match.left = world.rules.time;
     match.over = false;
   }
 }
@@ -411,7 +427,7 @@ export function hurt(
     return;
   }
   const force = damage * by.strength * ZONES[zone].damage;
-  const health = who.health - absorb(who, zone, force);
+  const health = world.rules.lethal ? 0 : who.health - absorb(who, zone, force);
   const dead = wound(who, by, zone, side, health);
   emit({ type: "hurt", who, by, zone, side, dead, crush });
   const at = dead ? drop(who, world.pickups, world.room.blocks) : -1;

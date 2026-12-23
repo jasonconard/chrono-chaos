@@ -20,7 +20,11 @@ describe("la fin de partie", () => {
   const show = async (inputs: Record<string, unknown>) => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(MatchOverComponent);
-    for (const [name, value] of Object.entries({ left: 116, ...inputs })) {
+    for (const [name, value] of Object.entries({
+      left: 116,
+      time: 180,
+      ...inputs,
+    })) {
       fixture.componentRef.setInput(name, value);
     }
     await fixture.whenStable();
@@ -36,7 +40,7 @@ describe("la fin de partie", () => {
     expect(page.querySelector("h1")?.textContent).toBe("Victoire !");
     expect(page.textContent).toContain("10 points en 1:04");
     expect(actions).toEqual([
-      ...["Rejouer", "Succès", "Personnage et armes", "Quitter"],
+      ...["Rejouer", "Succès", "Changer la partie", "Quitter"],
     ]);
     expect(page.querySelectorAll("tbody app-face")).toHaveLength(2);
     expect(page.querySelector(".me")?.textContent).toContain("Vous");

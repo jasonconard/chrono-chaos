@@ -35,10 +35,10 @@ app-debug-panel {
   max-width: 36ch;
   margin: auto;
   padding: 14px 18px;
-  border-radius: 8px;
+  border: 1.5px solid var(--line);
   line-height: 1.4;
   text-align: center;
-  background: #2a1016e6;
+  background: #04101ce6;
 }
 
 .notice .button {

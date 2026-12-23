@@ -25,9 +25,9 @@ export const routes: Routes = [
       ),
   },
   {
-    path: "choix",
+    path: "arcade",
     loadComponent: () =>
-      import("./pages/choice/choice.component").then((m) => m.ChoiceComponent),
+      import("./pages/arcade/arcade.component").then((m) => m.ArcadeComponent),
   },
   {
     // Page de test : les personnages et leurs voix

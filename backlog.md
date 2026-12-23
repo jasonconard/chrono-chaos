@@ -30,12 +30,17 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 
 | État | Idée | Notes |
 | --- | --- | --- |
-| 🟠 | « Personnage et armes » et fin de partie d'après les maquettes | |
 | ✅ | Commandes tactiles à deux pouces | |
 | ✅ | Réglages au doigt, partage du code de partie | À essayer sur le téléphone |
 | ✅ | Écran titre, réglages, pause, en ligne, HUD d'après les maquettes | |
 | ✅ | Titre du jeu : « Chrono Chaos » | Logo sur l'écran titre (`design/logo/`) |
-| 🟡 | Déroulé des menus à la TimeSplitters, aux couleurs du logo | Parcours validé ; style à revoir dans Pencil (cyan, cybernétique, fond sombre avec de petits effets) avant de coder. Les modes pas encore faits restent cachés |
+| 🟠 | Nouveaux menus : accueil et quatre étapes (mode, carte, règles, perso) | Style cyan et cybernétique, sur tous les écrans. Tout est déjà rempli : on joue quand on veut |
+| ❓ | Le bref parasite quand on change d'écran | À garder ou non, après essai |
+| 🟡 | HUD dans le même style | Panneaux coupés et cyan, boutons à la même place. Maquette Pencil d'abord ; les couleurs ont déjà suivi |
+| 🟠 | Règles de la partie | Victimes, durée, un tir tue, soins, nombre et niveau des bots, armes |
+| 🔵 | Règles choisies par l'hôte en ligne | Pour l'instant, les règles conseillées |
+| 🔵 | Handicap, et troupe d'adversaires à choisir | Dans les maquettes, pas encore codés |
+| 🔵 | Défis, profil | Dans les maquettes, absents de l'accueil tant qu'ils ne sont pas codés |
 | 🔵 | Modes « Équipes » et « Dernier debout » | Les deux premiers après les menus. Ensuite : Compte à rebours, Saut d'époque, Le sablier, Paradoxe, Zones |
 | 🔵 | Plus tard : histoire, ligue, éditeur de cartes | Gardés en idée, absents des menus pour l'instant |
 | 🔵 | Power-ups à ramasser | Dont un sur le toit de la banque, pour y attirer joueurs et bots ; l'armure de la ruelle ne bouge pas |

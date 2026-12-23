@@ -5,7 +5,7 @@
   align-items: center;
   overflow: auto;
   padding: var(--safe-y) max(var(--safe-x), 4.8vw);
-  background: #2a1016d1;
+  background: #04101cd1;
 }
 
 .panel {
@@ -24,7 +24,7 @@
 
   p {
     font-weight: 700;
-    color: var(--gold);
+    color: var(--accent);
   }
 
   .button {
@@ -34,7 +34,8 @@
 
 h1 {
   font-size: 2.8rem;
-  font-weight: 800;
+  font-style: italic;
+  font-weight: 700;
   line-height: 0.9;
   text-transform: uppercase;
 }
@@ -54,7 +55,7 @@ dt {
 dd {
   margin: 0;
   font-weight: 600;
-  color: #ffe3c9;
+  color: var(--dim);
 }
 
 @media (max-width: 620px) {

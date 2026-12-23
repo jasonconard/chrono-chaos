@@ -3,6 +3,10 @@ main {
   align-items: center;
 }
 
+.sheet {
+  position: relative;
+}
+
 .columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -36,15 +40,14 @@ main {
     width: 10.5rem;
     height: 48px;
     padding: 0 14px;
-    border: 2px solid transparent;
-    border-radius: 6px;
+    border: 1.5px solid var(--line);
     color: inherit;
-    background: #1a080c;
+    background: #020912;
     font: inherit;
     font-size: 1.1rem;
 
     &:focus-visible {
-      border-color: var(--gold);
+      border-color: var(--accent);
       outline: none;
     }
   }
@@ -67,9 +70,8 @@ main {
     place-content: center;
     width: 46px;
     height: 54px;
-    border: 3px solid transparent;
-    border-radius: 6px;
-    background: #1a080c;
+    border: 2px solid var(--line);
+    background: #020912;
     font-size: 1.9rem;
     font-weight: 800;
     line-height: 1;
@@ -85,17 +87,17 @@ main {
   }
 
   &:focus-within .next {
-    border-color: var(--gold);
+    border-color: var(--accent);
   }
 }
 
-.paper b {
+.given b {
   flex: 1;
   width: auto;
   max-width: 64px;
   height: 58px;
-  color: #3a2214;
-  background: #ead9ae;
+  color: #ffd42a;
+  background: #04101c;
   font-size: 2.3rem;
 }
 
@@ -113,8 +115,7 @@ li {
   gap: 12px;
   min-width: 0;
   padding: 5px 12px 5px 6px;
-  border-radius: 6px;
-  background: #1a080c;
+  background: #020912;
   font-weight: 700;
   line-height: 1.1;
 
@@ -123,8 +124,7 @@ li {
     flex: none;
     width: 44px;
     height: 44px;
-    border-radius: 4px;
-    background: #d9b98a;
+    background: var(--portrait);
     object-fit: cover;
     object-position: 50% 0;
     // (le visage seulement, là où le navigateur sait le faire)
@@ -135,7 +135,7 @@ li {
     display: grid;
     place-content: center;
     font-size: 1.6rem;
-    color: #3a2214;
+    color: var(--accent);
   }
 
   span {
@@ -147,14 +147,14 @@ li {
     display: block;
     font-size: 0.85rem;
     font-weight: 600;
-    color: #ffe3c9;
+    color: var(--dim);
   }
 
   em {
     flex: none;
     font-size: 0.9rem;
     font-style: normal;
-    color: var(--gold);
+    color: var(--accent);
   }
 }
 
@@ -164,8 +164,7 @@ li {
   align-items: center;
   gap: 10px;
   padding: 4px 6px 4px 4px;
-  border-radius: 6px;
-  background: #1a080c;
+  background: #020912;
   font-weight: 700;
   line-height: 1.1;
 
@@ -174,7 +173,6 @@ li {
     flex: none;
     width: 74px;
     height: 44px;
-    border-radius: 4px;
     object-fit: cover;
   }
 
@@ -182,8 +180,8 @@ li {
     display: grid;
     place-content: center;
     font-size: 1.6rem;
-    color: #3a2214;
-    background: #d9b98a;
+    color: var(--accent);
+    background: var(--portrait);
   }
 
   span {
@@ -195,7 +193,7 @@ li {
     display: block;
     font-size: 0.85rem;
     font-weight: 600;
-    color: #ffe3c9;
+    color: var(--dim);
   }
 
   .button {
@@ -205,7 +203,7 @@ li {
 }
 
 .me {
-  background: var(--wood);
+  background: #0b5f80;
 }
 
 // À quatre et plus, deux colonnes serrées
@@ -232,7 +230,6 @@ li {
 
 .trouble {
   padding: 10px 14px;
-  border-radius: 6px;
   font-weight: 700;
   background: var(--red);
 }
@@ -240,7 +237,7 @@ li {
 .wait {
   font-size: 1.2rem;
   font-weight: 700;
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .hint {
@@ -259,7 +256,7 @@ li {
     min-height: 48px;
   }
 
-  .paper b {
+  .given b {
     height: 50px;
   }
 

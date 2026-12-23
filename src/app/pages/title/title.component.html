@@ -1,4 +1,5 @@
 <main class="scene" appPadMenu>
+  <app-backdrop />
   <h1>
     <img
       src="assets/menu/logo.webp"
@@ -7,56 +8,55 @@
       height="444"
     />
   </h1>
+  <div class="stage" aria-hidden="true">
+    <app-portal [map]="loadout.map" />
+    @for (id of troupe; track id) {
+      <img [src]="'assets/menu/cast/' + id + '.webp'" alt="" />
+    }
+  </div>
   <nav>
     <button class="button button-main" type="button" (click)="play()">
       <app-icon name="play" />
       <span>
-        Jouer <small>{{ map }}, difficulté {{ level }}</small>
+        Partie rapide <small>Chacun pour soi, {{ map }}</small>
       </span>
     </button>
-    <a class="button wide" routerLink="/en-ligne">
-      <app-icon name="group" />En ligne
+    <a class="button" routerLink="/arcade">
+      <app-icon name="arcade" />
+      <span>Arcade <small>Sur mesure</small></span>
+    </a>
+    <a class="button" routerLink="/en-ligne">
+      <app-icon name="group" />
+      <span>En ligne <small>Entre amis</small></span>
     </a>
     <button class="button" type="button" (click)="play('cibles')">
-      <app-icon name="target" />Entraînement
+      <app-icon name="target" />
+      <span>Cibles <small>S’entraîner</small></span>
     </button>
     <a class="button" routerLink="/reglages">
-      <app-icon name="sliders" />Réglages
+      <app-icon name="sliders" />
+      <span>Réglages <small>Son, visée</small></span>
     </a>
-    @if (pwa.canPrompt()) {
-      <button
-        class="button button-quiet wide"
-        type="button"
-        (click)="pwa.install()"
-      >
-        <app-icon name="install" />Installer le jeu
-      </button>
-    }
   </nav>
-  @if (pwa.ios && !pwa.installed()) {
-    <p class="hint">
-      Pour jouer en plein écran sur iPhone ou iPad, ouvrez le menu Partager de
-      Safari, puis « Sur l’écran d’accueil ».
+  @if (pwa.canPrompt()) {
+    <button class="button install" type="button" (click)="pwa.install()">
+      <app-icon name="install" />Installer le jeu
+    </button>
+  } @else if (pwa.ios && !pwa.installed()) {
+    <p class="install">
+      Plein écran sur iPhone ou iPad : menu Partager de Safari, puis « Sur
+      l’écran d’accueil ».
     </p>
   }
-  <section class="poster paper" aria-label="Votre personnage">
-    <h2>Recherché</h2>
-    @if (role; as r) {
-      <img
-        class="portrait"
-        [src]="'assets/menu/cast/' + loadout.cast + '.webp'"
-        alt=""
-      />
-      <p>{{ r.name }}</p>
-    } @else {
-      <b class="portrait">?</b>
-      <p>Au hasard</p>
-    }
-    <div class="arms">
-      @for (id of loadout.set; track id) {
-        <img [src]="'assets/menu/arms/' + id + '.webp'" [alt]="names[id]" />
-      }
-    </div>
-    <a class="button" routerLink="/choix">Perso, armes, carte</a>
-  </section>
+  <a
+    class="button hero"
+    routerLink="/arcade"
+    [queryParams]="{ etape: 'perso' }"
+  >
+    <span>
+      {{ role?.name ?? "Au hasard" }}
+      <small>{{ role?.era ?? "Une surprise par partie" }}</small>
+    </span>
+    <app-icon name="person" />
+  </a>
 </main>

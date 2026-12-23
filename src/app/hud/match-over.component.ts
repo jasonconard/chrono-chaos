@@ -15,7 +15,6 @@ import type { Rank } from "../game/standings";
 import { FaceComponent } from "../shared/face.component";
 import { IconComponent } from "../shared/icon.component";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
-import { RULES } from "../sim/world";
 
 /** La fin de partie : le résultat, la suite, et le classement */
 @Component({
@@ -51,8 +50,8 @@ import { RULES } from "../sim/world";
           </button>
         }
         @if (!online()) {
-          <a class="button" routerLink="/choix" [queryParams]="fromGame">
-            <app-icon name="person" />Personnage et armes
+          <a class="button" routerLink="/arcade" [queryParams]="step">
+            <app-icon name="person" />Changer la partie
           </a>
         }
         <a #first class="button button-quiet" routerLink="/">
@@ -122,6 +121,8 @@ import { RULES } from "../sim/world";
 })
 export class MatchOverComponent {
   readonly ranks = input.required<readonly Rank[]>();
+  /** Durée d'une partie (s) */
+  readonly time = input.required<number>();
   /** Temps qu'il restait à jouer (s) */
   readonly left = input.required<number>();
   /** Seul l'hôte relance une partie en ligne */
@@ -130,7 +131,7 @@ export class MatchOverComponent {
   /** En ligne, changer de personnage ferait quitter la partie */
   readonly online = input(false);
   readonly again = output<void>();
-  protected readonly fromGame = { retour: "jeu" };
+  protected readonly step = { etape: "perso" };
   protected readonly title = computed(() => {
     const [best] = this.ranks();
     return best?.me ? "Victoire !" : `${best?.name} l'emporte`;
@@ -140,7 +141,7 @@ export class MatchOverComponent {
     const kills = this.ranks()[at]?.kills ?? 0;
     const points = `${kills} point${kills > 1 ? "s" : ""}`;
     return at === 0
-      ? `${points} en ${clock(RULES.time - this.left())}`
+      ? `${points} en ${clock(this.time() - this.left())}`
       : `Vous finissez n° ${at + 1}, avec ${points}`;
   });
   /** Les succès de chacun, à la place du classement */

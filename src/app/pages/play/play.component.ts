@@ -15,6 +15,7 @@ import type { FrameStats } from "../../game/frame-stats";
 import { GameRuntime } from "../../game/game-runtime";
 import type { HudState } from "../../game/hud-state";
 import { loadLoadout } from "../../game/loadout";
+import { loadRules } from "../../game/match-rules";
 import { Settings, loadSettings, saveSettings } from "../../game/settings";
 import { CrosshairComponent } from "../../hud/crosshair.component";
 import { DebugPanelComponent } from "../../hud/debug-panel.component";
@@ -25,6 +26,7 @@ import type { LinkInfo } from "../../net/link";
 import { OnlineService } from "../../net/online.service";
 import { TouchPadComponent } from "../../hud/touch-pad.component";
 import { WeaponHudComponent } from "../../hud/weapon-hud.component";
+import { RULES } from "../../sim/world";
 
 @Component({
   selector: "app-play",
@@ -61,6 +63,11 @@ export class PlayComponent {
   protected readonly crowd = signal(0);
   /** Peut relancer une partie et régler les bots */
   protected readonly host = signal(true);
+  /** Durée d'une partie (s) */
+  protected readonly time = computed(() =>
+    this.mode() === "en-ligne" ? RULES.time : this.rules.time,
+  );
+  private readonly rules = loadRules();
   protected readonly settings = signal(loadSettings());
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
@@ -92,7 +99,7 @@ export class PlayComponent {
           forceWebGL: this.rendu() === "webgl2",
           settings: this.settings(),
           loadout: loadLoadout(),
-          bots: this.mode() === "cibles" ? 0 : 7,
+          rules: this.mode() === "cibles" ? null : this.rules,
           party,
           onStats: (stats, link) => {
             this.stats.set(stats);

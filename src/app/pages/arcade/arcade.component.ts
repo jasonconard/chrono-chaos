@@ -1,0 +1,208 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from "@angular/core";
+import { Router } from "@angular/router";
+import { Loadout, loadLoadout, saveLoadout } from "../../game/loadout";
+import {
+  MatchRules,
+  isAdvised,
+  loadRules,
+  saveRules,
+} from "../../game/match-rules";
+import { Settings, loadSettings, saveSettings } from "../../game/settings";
+import { OnlineService } from "../../net/online.service";
+import { BackdropComponent } from "../../shared/backdrop.component";
+import { FaceComponent } from "../../shared/face.component";
+import { IconComponent } from "../../shared/icon.component";
+import { goImmersive } from "../../shared/immersive";
+import { PadMenuDirective } from "../../shared/pad-menu.directive";
+import { PortalComponent } from "../../shared/portal.component";
+import { CAST, CASTS, CastId } from "../../sim/cast";
+import { MAPS, MAP_IDS, MapId } from "../../sim/maps";
+import { ArmsStepComponent } from "./arms-step.component";
+import { RulesStepComponent } from "./rules-step.component";
+
+type StepId = "mode" | "carte" | "regles" | "armes" | "perso";
+
+interface Step {
+  readonly id: StepId;
+  readonly name: string;
+  /** La réponse déjà donnée */
+  readonly value: string;
+}
+
+/** Les modes qui se jouent vraiment. Un mode de plus : une ligne ici. */
+const MODES = [
+  {
+    ...{ id: "solo", name: "Chacun pour soi", cast: ["goro", "cowboy", "nyx"] },
+    about: "Tous contre tous. Le premier au score gagne.",
+  },
+] as const satisfies readonly {
+  id: string;
+  name: string;
+  about: string;
+  cast: readonly CastId[];
+}[];
+
+/**
+ * Une partie en quatre questions, une par écran, chacune déjà remplie par la partie
+ * d'avant : on peut jouer tout de suite, ou ne changer qu'une réponse. Tout est
+ * enregistré à chaque appui.
+ */
+@Component({
+  selector: "app-arcade",
+  imports: [
+    ArmsStepComponent,
+    BackdropComponent,
+    FaceComponent,
+    IconComponent,
+    PadMenuDirective,
+    PortalComponent,
+    RulesStepComponent,
+  ],
+  templateUrl: "./arcade.component.html",
+  styleUrl: "./arcade.component.scss",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ArcadeComponent {
+  /** #/arcade?etape=carte */
+  readonly etape = input<string>();
+  /** #/arcade?retour=en-ligne : venu du salon, pour son personnage et ses armes */
+  readonly retour = input<string>();
+
+  protected readonly loadout = signal(loadLoadout());
+  protected readonly rules = signal(loadRules());
+  protected readonly settings = signal(loadSettings());
+  protected readonly modes = MODES;
+  protected readonly casts = CASTS;
+  protected readonly roles = CAST;
+  protected readonly maps = MAPS;
+  /** Les cartes, puis le hasard */
+  protected readonly places: readonly (MapId | null)[] = [...MAP_IDS, null];
+
+  protected readonly online = computed(() => this.retour() === "en-ligne");
+  protected readonly role = computed(() => {
+    const { cast } = this.loadout();
+    return cast && CAST[cast];
+  });
+  protected readonly steps = computed<readonly Step[]>(() => {
+    const { map } = this.loadout();
+    const advised =
+      isAdvised(this.rules()) && this.settings().level === "normal";
+    const who: Step = {
+      ...{ id: "perso", name: "Perso" },
+      value: this.role()?.name ?? "Au hasard",
+    };
+    if (this.online()) {
+      return [who, { id: "armes", name: "Armes", value: "Pour la carte" }];
+    }
+    return [
+      { id: "mode", name: "Mode", value: MODES[0].name },
+      {
+        ...{ id: "carte", name: "Carte" },
+        value: map ? MAPS[map].name : "Au hasard",
+      },
+      {
+        ...{ id: "regles", name: "Règles" },
+        value: advised ? "Conseillées" : "À la carte",
+      },
+      who,
+    ];
+  });
+  protected readonly step = computed<StepId>(() => {
+    const steps = [...this.steps().map(({ id }) => id), "armes" as const];
+    return steps.find((id) => id === this.etape()) ?? steps[0]!;
+  });
+  /** L'étape allumée en haut : les armes font partie des règles */
+  protected readonly lit = computed<StepId>(() =>
+    this.step() === "armes" && !this.online() ? "regles" : this.step(),
+  );
+  private readonly router = inject(Router);
+
+  constructor() {
+    // (venu du salon : les autres voient le choix, et la partie peut démarrer)
+    const online = inject(OnlineService);
+    online.choose(true);
+    inject(DestroyRef).onDestroy(() => online.choose(false));
+    effect(() => {
+      if (online.lobby().step === "ready") {
+        const queryParams = { mode: "en-ligne" };
+        void this.router.navigate(["/jeu"], { queryParams });
+      }
+    });
+    // (le personnage choisi peut être tout en bas de la liste)
+    const page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    effect(() => {
+      if (this.step() === "perso") {
+        setTimeout(() =>
+          page
+            .querySelector(".cast [aria-pressed=true]")
+            ?.scrollIntoView?.({ block: "center" }),
+        );
+      }
+    });
+  }
+
+  protected open(etape: StepId) {
+    void this.router.navigate(["/arcade"], {
+      queryParams: { etape },
+      queryParamsHandling: "merge",
+      // (le retour du téléphone quitte les étapes, sans les remonter une à une)
+      replaceUrl: true,
+    });
+  }
+
+  protected turn(by: 1 | -1) {
+    const steps = this.steps();
+    const at = steps.findIndex(({ id }) => id === this.lit());
+    const next = steps[at + by];
+    if (next) {
+      this.open(next.id);
+    }
+  }
+
+  protected pickMap(map: MapId | null) {
+    this.save({ ...this.loadout(), map });
+    this.open("regles");
+  }
+
+  protected pickCast(cast: CastId | null) {
+    this.save({ ...this.loadout(), cast });
+  }
+
+  protected save(loadout: Loadout) {
+    this.loadout.set(loadout);
+    saveLoadout(loadout);
+  }
+
+  protected rule(rules: MatchRules) {
+    this.rules.set(rules);
+    saveRules(rules);
+  }
+
+  protected tune(settings: Settings) {
+    this.settings.set(settings);
+    saveSettings(settings);
+  }
+
+  protected play() {
+    void goImmersive();
+    void this.router.navigate(["/jeu"]);
+  }
+
+  protected back() {
+    if (this.step() === "armes" && !this.online()) {
+      this.open("regles");
+    } else {
+      void this.router.navigate([this.online() ? "/en-ligne" : "/"]);
+    }
+  }
+}

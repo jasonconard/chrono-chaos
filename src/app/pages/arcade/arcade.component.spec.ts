@@ -1,0 +1,151 @@
+import { TestBed } from "@angular/core/testing";
+import { Router, provideRouter } from "@angular/router";
+import { loadLoadout } from "../../game/loadout";
+import { FIRST_RULES, loadRules } from "../../game/match-rules";
+import { loadSettings } from "../../game/settings";
+import { WEAPONS } from "../../sim/armory";
+import { CASTS } from "../../sim/cast";
+import { MAP_IDS } from "../../sim/maps";
+import { ArcadeComponent } from "./arcade.component";
+
+describe("les étapes d'une partie", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    // (jsdom n'a pas matchMedia)
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  });
+  afterEach(() => {
+    localStorage.clear();
+    vi.unstubAllGlobals();
+  });
+
+  const show = async (etape?: string, retour?: string) => {
+    const go = vi.spyOn(TestBed.inject(Router), "navigate");
+    go.mockResolvedValue(true);
+    const fixture = TestBed.createComponent(ArcadeComponent);
+    fixture.componentRef.setInput("etape", etape);
+    fixture.componentRef.setInput("retour", retour);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const press = async (text: string, inside = "") => {
+      [...page.querySelectorAll<HTMLElement>(`${inside} button`)]
+        .find((b) =>
+          (b.ariaLabel ?? b.getAttribute("aria-label") ?? b.textContent)!
+            .trim()
+            .includes(text),
+        )!
+        .click();
+      await fixture.whenStable();
+    };
+    const steps = () =>
+      [...page.querySelectorAll(".steps button")].map((b) => b.textContent);
+    return { page, press, go, steps };
+  };
+
+  it("commence par le mode, tout le reste déjà rempli", async () => {
+    const { page, steps } = await show();
+    expect(page.querySelector("[aria-current=step]")?.textContent).toContain(
+      "Mode",
+    );
+    expect(steps()).toHaveLength(4);
+    expect(steps()[1]).toContain("Trou-les-Mouches");
+    expect(steps()[2]).toContain("Conseillées");
+    expect(steps()[3]).toContain("Le Cow-boy");
+  });
+
+  it("se joue depuis n'importe quelle étape", async () => {
+    for (const step of [undefined, "carte", "regles", "perso"]) {
+      const { press, go } = await show(step);
+      await press("Jouer");
+      expect(go).toHaveBeenLastCalledWith(["/jeu"]);
+    }
+  });
+
+  it("passe à la suite quand on a choisi le mode, puis la carte", async () => {
+    const mode = await show();
+    await mode.press("Chacun pour soi", ".step");
+    expect(mode.go.mock.lastCall![1]).toMatchObject({
+      queryParams: { etape: "carte" },
+    });
+    const { page, press, go } = await show("carte");
+    expect(page.querySelectorAll(".maps button")).toHaveLength(
+      MAP_IDS.length + 1,
+    );
+    await press("Froidecuisse", ".step");
+    expect(loadLoadout().map).toBe("castle");
+    expect(go.mock.lastCall![1]).toMatchObject({
+      queryParams: { etape: "regles" },
+    });
+    await press("Au hasard", ".step");
+    expect(loadLoadout().map).toBeNull();
+  });
+
+  it("règle la partie, et revient aux règles conseillées", async () => {
+    const { page, press, steps } = await show("regles");
+    await press("20", ".step");
+    await press("5 min", ".step");
+    await press("Un bot de moins", ".step");
+    await press("Difficile", ".step");
+    expect(loadRules()).toEqual({
+      ...FIRST_RULES,
+      ...{ goal: 20, time: 300, bots: 6 },
+    });
+    expect(loadSettings().level).toBe("hard");
+    expect(steps()[2]).toContain("À la carte");
+    await press("Conseillées", ".step");
+    expect(loadRules()).toEqual(FIRST_RULES);
+    expect(steps()[2]).toContain("Conseillées");
+    // (jamais seul dans l'arène, ni plus de huit)
+    expect(
+      page.querySelector<HTMLButtonElement>("[aria-label='Un bot de plus']")!
+        .disabled,
+    ).toBe(true);
+  });
+
+  it("montre toute la troupe et retient le personnage", async () => {
+    const { page, press } = await show("perso");
+    expect(page.querySelectorAll(".cast button")).toHaveLength(CASTS.length);
+    await press("Hana");
+    expect(loadLoadout().cast).toBe("hana");
+    expect(
+      page.querySelector(".cast [aria-pressed=true]")?.textContent,
+    ).toMatch("Hana");
+    await press("Au hasard");
+    expect(loadLoadout().cast).toBeNull();
+    expect(page.querySelector(".chosen")?.textContent).toContain("Surprise");
+    expect(page.querySelector(".cast [aria-pressed=true]")).toBeNull();
+  });
+
+  it("remplit les cinq places l'une après l'autre", async () => {
+    const { page, press } = await show("armes");
+    expect(page.querySelectorAll(".grid button")).toHaveLength(WEAPONS.length);
+    await press("Katana", ".grid");
+    await press("Dynamite", ".grid");
+    expect(loadLoadout().set.slice(0, 2)).toEqual(["katana", "dynamite"]);
+    expect(page.querySelectorAll(".slots button")).toHaveLength(5);
+    const before = loadLoadout().set;
+    await press("Set au hasard");
+    expect(loadLoadout().set).not.toEqual(before);
+  });
+
+  it("revient des armes aux règles, puis à l'accueil", async () => {
+    const arms = await show("armes");
+    await arms.press("Retour");
+    expect(arms.go.mock.lastCall![1]).toMatchObject({
+      queryParams: { etape: "regles" },
+    });
+    const rules = await show("regles");
+    await rules.press("Retour");
+    expect(rules.go).toHaveBeenLastCalledWith(["/"]);
+  });
+
+  it("ne propose au salon que son personnage et ses armes", async () => {
+    const { page, press, go, steps } = await show(undefined, "en-ligne");
+    expect(steps()).toHaveLength(2);
+    expect(page.querySelectorAll(".cast button")).toHaveLength(CASTS.length);
+    expect(page.textContent).not.toContain("Jouer");
+    await press("Retour");
+    expect(go).toHaveBeenLastCalledWith(["/en-ligne"]);
+  });
+});

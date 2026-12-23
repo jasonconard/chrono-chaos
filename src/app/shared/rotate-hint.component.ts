@@ -29,8 +29,7 @@ import { ChangeDetectionStrategy, Component } from "@angular/core";
     .phone {
       width: 58px;
       height: 104px;
-      border: 5px solid var(--cream);
-      border-radius: 12px;
+      border: 5px solid var(--text);
       animation: turn 2.4s ease-in-out infinite;
     }
     @keyframes turn {

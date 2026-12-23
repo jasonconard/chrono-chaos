@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appId: "com.conardjason.fpsarcade",
   appName: "Chrono Chaos",
   webDir: "dist/mobile-arcade-fps",
-  backgroundColor: "#2a1016",
+  backgroundColor: "#04101c",
 };
 
 export default config;

@@ -39,7 +39,7 @@ npm start        # http://localhost:4200/
 | Se baisser, glisser | C ou Maj gauche | Baissé (à droite) | B |
 | Se couvrir | E ou clic droit | Couvert (à gauche) | Gâchette gauche |
 | Pause | Échap ou P | Bouton en haut à droite | Start |
-| Menus | Flèches, Entrée | Toucher | Croix ou stick, A, B |
+| Menus | Flèches, Entrée | Toucher | Croix ou stick, A, B ; L1 et R1 changent d'étape |
 
 « Baissé » :
 
@@ -59,9 +59,16 @@ Les bots se couvrent aussi, surtout blessés ou à court de balles, et font parf
 
 Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche abat une cible, il en faut deux ailleurs.
 
-### Personnage et armes
+### Préparer une partie
 
-L'écran **Personnage et armes** (`#/choix`) propose 37 personnages (ou un au hasard) et cinq armes pour la carte, parmi 33. La première est celle que tout le monde a au départ, bots compris ; les quatre autres sont posées dans l'arène, à la place des armes habituelles, et reviennent 20 s après avoir été prises. Toucher une place, puis une arme ; « Set au hasard » en tire cinq. En ligne, ce sont les armes de l'hôte ; chacun garde son personnage. On y va aussi depuis la fin d'une partie, hors ligne, pour rejouer aussitôt avec un autre choix.
+L'écran titre lance une **partie rapide** : la dernière carte, les dernières règles, le dernier personnage. **Arcade** (`#/arcade`) les demande en quatre étapes, déjà remplies ; « Jouer » reste toujours visible.
+
+1. **Mode** : chacun pour soi. Un mode qui n'est pas codé n'est pas montré.
+2. **Carte** : l'une des cartes, ou au hasard.
+3. **Règles** (`src/app/game/match-rules.ts`) : 5 à 30 victimes, 3 à 10 minutes, un tir tue, soins, 1 à 7 bots, leur niveau, et les armes. « Conseillées » revient aux règles d'origine. En ligne, ce sont toujours les règles d'origine.
+4. **Perso**.
+
+On choisit parmi 37 personnages (ou un au hasard), et cinq armes pour la carte, parmi 33. La première est celle que tout le monde a au départ, bots compris ; les quatre autres sont posées dans l'arène, à la place des armes habituelles, et reviennent 20 s après avoir été prises. Toucher une place, puis une arme ; « Set au hasard » en tire cinq. En ligne, ce sont les armes de l'hôte ; chacun garde son personnage. On y va aussi depuis la fin d'une partie, hors ligne, pour rejouer aussitôt avec un autre choix.
 
 On garde toutes les armes ramassées, et on passe de l'une à l'autre ; elles se perdent en mourant. Une arme rangée pendant qu'on la recharge est à recharger de nouveau. Les bots prennent celle qui convient à la distance.
 
@@ -91,10 +98,10 @@ Quand un coup donne la victoire, il se rejoue au **ralenti** avant le classement
 
 ## Les deux modes
 
-- **Jouer** (`#/jeu`) : chacun pour soi contre sept adversaires tirés au sort dans la troupe de 36. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé ne remonte pas toute seule : des kits de soin (+50) et des armures (50 points, sauf à la tête) se ramassent dans l'arène et reviennent après 20 secondes. À 35 de santé ou moins, l'écran rougit et le personnage respire fort.
-- **Entraînement** (`#/jeu?mode=cibles`) : les cibles, sans adversaire, avec le même choix d'armes.
+- **Jouer** (`#/jeu`) : chacun pour soi contre des adversaires tirés au sort dans la troupe. Avec les règles conseillées, ils sont sept, et le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé ne remonte pas toute seule : des kits de soin (+50) et des armures (50 points, sauf à la tête) se ramassent dans l'arène et reviennent après 20 secondes. À 35 de santé ou moins, l'écran rougit et le personnage respire fort.
+- **Cibles** (`#/jeu?mode=cibles`) : les cibles, sans adversaire, avec le même choix d'armes.
 
-La difficulté (facile, normal, difficile) se choisit dans les réglages, depuis l'écran titre ou la pause. Elle règle surtout la précision des bots : environ 22, 38 et 47 % de leurs tirs touchent (`src/app/sim/level.ts`).
+La difficulté (facile, normal, difficile) se choisit avec les règles, dans les réglages ou en pause. Elle règle surtout la précision des bots : environ 22, 38 et 47 % de leurs tirs touchent (`src/app/sim/level.ts`).
 
 Un bot réagit selon l'endroit touché, avec un cri à sa voix, et tombe aussi d'une façon différente. Le rouge marque l'endroit touché jusqu'à sa réapparition :
 

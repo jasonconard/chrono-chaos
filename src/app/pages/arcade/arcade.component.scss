@@ -1,0 +1,308 @@
+main {
+  display: grid;
+  grid-template: auto minmax(0, 700px) / minmax(0, 1240px);
+  align-content: center;
+  justify-content: center;
+  gap: 16px;
+  overflow: hidden;
+}
+
+header {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+
+  .button {
+    min-height: 52px;
+  }
+}
+
+.square {
+  width: 52px;
+  padding: 0;
+}
+
+.steps {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+
+  button {
+    --corner: 16px;
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding: 0 18px 0 22px;
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: left;
+
+    + button {
+      margin-left: -10px;
+    }
+  }
+
+  i {
+    font-size: 1.5rem;
+    color: var(--accent);
+  }
+
+  span {
+    min-width: 0;
+  }
+
+  small {
+    display: block;
+    overflow: hidden;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--dim);
+  }
+
+  [aria-current] :is(i, small) {
+    color: inherit;
+  }
+}
+
+.step {
+  position: relative;
+  min-height: 0;
+
+  > * {
+    height: 100%;
+  }
+}
+
+.modes {
+  display: grid;
+  grid-auto-columns: minmax(0, 620px);
+  grid-auto-flow: column;
+  justify-content: center;
+  gap: 14px;
+
+  button {
+    --corner: 20px;
+    --fill: linear-gradient(#0b5f80, var(--panel));
+    --edge: var(--accent);
+    --thick: 2.5px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 12px 20px 16px;
+    text-align: left;
+    filter: drop-shadow(0 0 9px #35e0ff66);
+  }
+
+  b {
+    padding-top: 10px;
+    border-top: 2px solid var(--accent);
+    color: var(--accent);
+    font-size: 1.6rem;
+    font-style: italic;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+
+  small {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--dim);
+  }
+}
+
+.group {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-height: 0;
+
+  img {
+    width: 34%;
+    margin-inline: -2%;
+    object-fit: cover;
+    object-position: 50% 0;
+  }
+}
+
+.maps {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+
+  button {
+    display: flex;
+    flex: 0 1 30%;
+    flex-direction: column;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    color: inherit;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+
+    &:not([aria-pressed="true"]) app-portal {
+      width: min(100%, 46dvh);
+      opacity: 0.8;
+    }
+
+    &:hover app-portal {
+      opacity: 1;
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      b {
+        outline: 3px solid #fff;
+        outline-offset: 4px;
+      }
+    }
+
+    &[aria-pressed="true"] b {
+      color: var(--accent);
+      font-size: 1.45rem;
+      font-style: italic;
+    }
+  }
+
+  app-portal {
+    width: min(100%, 56dvh);
+  }
+
+  b {
+    margin-top: 4px;
+    font-size: 1.2rem;
+    line-height: 1.15;
+  }
+
+  small {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--dim);
+  }
+}
+
+.who {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / clamp(200px, 26%, 330px) minmax(0, 1fr);
+  gap: 10px 14px;
+}
+
+.chosen {
+  --corner: 20px;
+  --edge: var(--accent);
+  --fill: radial-gradient(circle at 50% 40%, #1290b8, #071a2a 75%);
+  --thick: 2px;
+  display: flex;
+  flex-direction: column;
+  grid-row: 1 / -1;
+  padding: 10px 14px 14px;
+
+  img {
+    flex: 1;
+    min-height: 0;
+    object-fit: cover;
+    object-position: 50% 0;
+  }
+
+  b {
+    display: grid;
+    flex: 1;
+    place-content: center;
+    font-size: 8rem;
+  }
+
+  h1 {
+    padding-top: 8px;
+    border-top: 2px solid var(--accent);
+    color: var(--accent);
+    font-size: 1.4rem;
+    font-style: italic;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+
+  p {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--dim);
+  }
+}
+
+.chance {
+  justify-self: start;
+}
+
+.cast {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  grid-auto-rows: max-content;
+  gap: 8px;
+  // (la lueur du choix dépasse un peu de sa carte)
+  margin: -8px;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  button {
+    --corner: 10px;
+    --fill: #071a2a;
+    --edge: #23627c;
+    min-width: 0;
+    padding: 5px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.2;
+
+    &[aria-pressed="true"] {
+      --fill: #0b5f80;
+      --edge: var(--accent);
+      --thick: 2.5px;
+      color: inherit;
+    }
+  }
+
+  span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+app-face {
+  height: 80px;
+  clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
+}
+
+@media (min-height: 560px) {
+  .cast {
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+
+    button {
+      font-size: 0.95rem;
+    }
+  }
+
+  app-face {
+    height: 108px;
+  }
+}
+
+@media (max-width: 760px) {
+  .steps small {
+    display: none;
+  }
+
+  .steps button {
+    gap: 4px;
+    padding: 0 12px 0 16px;
+  }
+}

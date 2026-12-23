@@ -41,7 +41,7 @@ import type { FrameStats } from "../game/frame-stats";
       border-radius: 6px;
       font-size: 0.85rem;
       font-variant-numeric: tabular-nums;
-      background: #2a1016cc;
+      background: #04101ccc;
     }
     dd {
       margin: 0;

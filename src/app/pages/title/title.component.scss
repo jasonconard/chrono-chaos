@@ -1,164 +1,160 @@
 main {
   display: grid;
-  grid-template: 1fr auto auto auto 1fr / clamp(290px, 36vw, 440px) auto;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px 24px;
+  grid-template: minmax(0, 1fr) auto / clamp(300px, 36vw, 500px) 1fr;
+  gap: 6px 24px;
+  overflow: hidden;
 
-  // Le voile sous le menu, pour le lire sur le décor
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      90deg,
-      #2a1016f2,
-      #2a101699 28%,
-      transparent 50%
-    );
-  }
-
-  > * {
+  > :not(app-backdrop) {
     position: relative;
   }
 }
 
 h1 {
-  grid-row: 2;
+  grid-area: 1 / 1;
+  align-self: center;
+  min-height: 0;
+  max-height: 100%;
 
-  // (un peu plus large que les boutons, sans prendre leur place en hauteur)
+  // (un peu plus large que les boutons)
   img {
     display: block;
-    width: min(108%, 88dvh);
+    width: 108%;
     height: auto;
-    margin: 0 0 -2% -4%;
+    max-height: calc(100dvh - 2 * var(--safe-y) - 214px);
+    margin-left: -4%;
+    object-fit: contain;
+    object-position: 0 50%;
   }
 }
 
 nav {
+  grid-area: 2 / 1;
   display: grid;
-  grid-row: 3;
   grid-template-columns: 1fr 1fr;
-  gap: 12px 10px;
+  gap: 8px;
 
   .button {
     justify-content: flex-start;
-    padding-inline: 12px;
+    min-height: 62px;
+    padding-inline: 14px 8px;
+    line-height: 1.15;
+
+    app-icon {
+      font-size: 1.25rem;
+    }
   }
 
-  .wide,
   .button-main {
     grid-column: 1 / -1;
-    padding-inline: 18px;
-  }
-
-  .button-main {
     min-height: 72px;
-    font-size: 1.6rem;
-    line-height: 1.1;
-  }
+    font-size: 1.55rem;
 
-  small {
-    display: block;
-    font-size: 0.85rem;
-    font-weight: 600;
-  }
-}
+    app-icon {
+      font-size: 1.7rem;
+    }
 
-.hint {
-  grid-row: 4;
-  max-width: 40ch;
-  font-size: 0.9rem;
-  line-height: 1.35;
-}
-
-.poster {
-  --width: clamp(170px, 19vw, 270px);
-  display: flex;
-  flex-direction: column;
-  grid-row: 1 / -1;
-  grid-column: 2;
-  align-items: center;
-  gap: 6px;
-  width: var(--width);
-  max-height: 100%;
-  padding: 10px;
-  box-shadow: 0 6px 18px #2a101680;
-  rotate: 2deg;
-
-  h2 {
-    font-size: calc(var(--width) * 0.145);
-    font-weight: 800;
-    line-height: 1.1;
-    text-transform: uppercase;
-  }
-
-  p {
-    font-size: 1.15rem;
-    font-weight: 700;
-    line-height: 1.1;
-  }
-
-  .button {
-    width: 100%;
-    padding: 0 6px;
-    background: #3a2214;
-    box-shadow: none;
-    font-size: calc(var(--width) * 0.085);
-    white-space: nowrap;
+    small {
+      color: inherit;
+      font-size: 0.88rem;
+      font-style: normal;
+      font-weight: 600;
+      text-transform: none;
+    }
   }
 }
 
-.portrait {
-  width: 100%;
-  height: calc(var(--width) * 0.86);
-  min-height: 60px;
-  border: 2px solid currentcolor;
-  background: var(--portrait);
-  // (le haut du corps : les images montrent le personnage entier)
-  object-fit: cover;
-  object-position: 50% 0;
+small {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--dim);
 }
 
-b.portrait {
-  display: grid;
-  place-content: center;
-  font-size: 5rem;
-  line-height: 1;
-}
-
-.arms {
-  display: flex;
-  width: 100%;
+// Le portail, et trois combattants qui en sortent. Le tien est au milieu.
+main > .stage {
+  --size: min(84dvh, 46vw);
+  position: absolute;
+  top: 48%;
+  left: calc(68% - var(--size) / 2);
+  width: var(--size);
+  translate: 0 -50%;
 
   img {
-    flex: 1;
-    min-width: 0;
-    height: 24px;
-    object-fit: contain;
+    position: absolute;
+    bottom: calc((var(--size) - 100dvh) / 2 - 3dvh);
+    left: 50%;
+    width: calc(var(--size) * 0.5);
+    height: calc(var(--size) * 0.84);
+    object-fit: cover;
+    object-position: 50% 0;
+    translate: -50% 0;
+
+    &:nth-of-type(1) {
+      margin-left: -58%;
+    }
+
+    &:nth-of-type(2) {
+      margin-left: 56%;
+    }
+
+    &:nth-of-type(3) {
+      width: calc(var(--size) * 0.62);
+      height: calc(var(--size) * 1.04);
+    }
   }
 }
 
-@media (max-height: 420px) {
-  main {
-    gap: 10px 24px;
+.hero {
+  grid-area: 2 / 2;
+  align-self: end;
+  justify-self: end;
+  gap: 16px;
+  min-height: 60px;
+  line-height: 1.15;
+  --fill: #04101c;
+}
+
+.install {
+  position: absolute;
+  top: var(--safe-y);
+  right: max(var(--safe-x), 2.4vw);
+}
+
+p.install {
+  max-width: 26ch;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  text-align: right;
+}
+
+@media (min-height: 560px) {
+  nav .button {
+    min-height: 84px;
+    font-size: 1.3rem;
   }
 
-  .portrait {
-    height: calc(100dvh - 2 * var(--safe-y) - 184px);
+  nav .button-main {
+    min-height: 100px;
+    font-size: 2.1rem;
+  }
+
+  h1 img {
+    max-height: calc(100dvh - 2 * var(--safe-y) - 290px);
   }
 }
 
-// En portrait, l'affiche passe dessous
+// En portrait, sans décor : le menu seul
 @media (max-width: 560px) {
   main {
-    grid-template: auto auto auto auto / 1fr;
+    grid-template: auto auto auto / 1fr;
     align-content: center;
   }
 
-  .poster {
-    grid-row: 5;
-    grid-column: 1;
-    justify-self: center;
+  .hero {
+    grid-area: 3 / 1;
+  }
+
+  main > .stage {
+    display: none;
   }
 }

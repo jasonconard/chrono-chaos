@@ -4,7 +4,11 @@ import { PadMenuDirective } from "./pad-menu.directive";
 
 @Component({
   imports: [PadMenuDirective],
-  template: `<div appPadMenu (back)="log.push('retour')">
+  template: `<div
+    appPadMenu
+    (back)="log.push('retour')"
+    (turned)="log.push('' + $event)"
+  >
     <button (click)="log.push('un')">1</button>
     <button (click)="log.push('deux')">2</button>
   </div>`,
@@ -50,6 +54,14 @@ describe("PadMenuDirective", () => {
     pad();
     pad(0);
     expect(log).toEqual(["deux"]);
+  });
+
+  it("change d'onglet avec L1 et R1", async () => {
+    const { log, pad } = await start();
+    pad(5);
+    pad();
+    pad(4);
+    expect(log).toEqual(["1", "-1"]);
   });
 
   it("revient en arrière avec B", async () => {

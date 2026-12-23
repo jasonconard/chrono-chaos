@@ -1,0 +1,246 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  output,
+} from "@angular/core";
+import {
+  FIRST_RULES,
+  GOALS,
+  MAX_BOTS,
+  MatchRules,
+  TIMES,
+  isAdvised,
+} from "../../game/match-rules";
+import type { Settings } from "../../game/settings";
+import { IconComponent } from "../../shared/icon.component";
+import type { WeaponSet } from "../../sim/armory";
+import type { Level } from "../../sim/level";
+
+type Options = readonly (readonly [value: number | boolean, label: string])[];
+
+const NO_YES: Options = [
+  [false, "Non"],
+  [true, "Oui"],
+];
+
+const LINES: readonly {
+  key: "goal" | "time" | "lethal" | "kits";
+  name: string;
+  options: Options;
+}[] = [
+  { key: "goal", name: "Victimes", options: GOALS.map((n) => [n, `${n}`]) },
+  {
+    ...{ key: "time", name: "Durée" },
+    options: TIMES.map((s) => [s, `${s / 60} min`]),
+  },
+  { key: "lethal", name: "Un tir tue", options: NO_YES },
+  { key: "kits", name: "Soins", options: NO_YES },
+];
+
+const LEVELS: readonly (readonly [Level, string])[] = [
+  ["easy", "Facile"],
+  ["normal", "Normal"],
+  ["hard", "Difficile"],
+];
+
+/** Les règles de la partie, et ses adversaires */
+@Component({
+  selector: "app-rules-step",
+  imports: [IconComponent],
+  template: `
+    <section class="card">
+      <h2>La partie</h2>
+      @for (line of lines; track line.key) {
+        <div class="row" role="group" [attr.aria-label]="line.name">
+          {{ line.name }}
+          <div class="options">
+            @for (option of line.options; track option[0]) {
+              <button
+                class="slant"
+                type="button"
+                [attr.aria-pressed]="rules()[line.key] === option[0]"
+                (click)="change(line.key, option[0])"
+              >
+                {{ option[1] }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </section>
+    <section class="card">
+      <header>
+        <h2>Les bots</h2>
+        <button
+          class="advised"
+          type="button"
+          [disabled]="advised()"
+          (click)="reset()"
+        >
+          Conseillées
+        </button>
+      </header>
+      <div class="row" role="group" aria-label="Nombre">
+        Nombre
+        <div class="count">
+          <button
+            class="button"
+            type="button"
+            aria-label="Un bot de moins"
+            [disabled]="rules().bots === 1"
+            (click)="change('bots', rules().bots - 1)"
+          >
+            <app-icon name="minus" />
+          </button>
+          <output>{{ rules().bots }}</output>
+          <button
+            class="button"
+            type="button"
+            aria-label="Un bot de plus"
+            [disabled]="rules().bots === most"
+            (click)="change('bots', rules().bots + 1)"
+          >
+            <app-icon name="plus" />
+          </button>
+        </div>
+      </div>
+      <div class="row" role="group" aria-label="Niveau">
+        Niveau
+        <div class="options">
+          @for (level of levels; track level[0]) {
+            <button
+              class="slant"
+              type="button"
+              [attr.aria-pressed]="settings().level === level[0]"
+              (click)="tuned.emit({ ...settings(), level: level[0] })"
+            >
+              {{ level[1] }}
+            </button>
+          }
+        </div>
+      </div>
+      <div class="row">
+        Armes
+        <button
+          class="button arms"
+          type="button"
+          aria-label="Choisir les armes"
+          (click)="armed.emit()"
+        >
+          @for (id of set(); track id) {
+            <img [src]="'assets/menu/arms/' + id + '.webp'" alt="" />
+          }
+          <app-icon name="next" />
+        </button>
+      </div>
+    </section>
+  `,
+  styles: `
+    :host {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-content: center;
+    }
+    .card {
+      gap: 8px;
+      padding: 12px 18px 14px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 1.4rem;
+    }
+    .advised {
+      min-height: 48px;
+      padding: 0 8px;
+      border: 0;
+      color: var(--accent);
+      background: none;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+
+      &:disabled {
+        visibility: hidden;
+      }
+
+      &:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: -8px;
+      }
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 5.6rem minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+      min-height: 48px;
+      font-size: 0.98rem;
+      font-weight: 600;
+    }
+    .count {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .count .button {
+      width: 56px;
+      padding: 0;
+    }
+    output {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+    .arms {
+      gap: 4px;
+      padding: 0 12px;
+
+      img {
+        flex: 1;
+        min-width: 0;
+        height: 30px;
+        object-fit: contain;
+      }
+    }
+    @media (min-height: 560px) {
+      .card {
+        gap: 20px;
+        padding: 24px 28px 28px;
+      }
+      .row {
+        grid-template-columns: 7rem minmax(0, 1fr);
+        font-size: 1.1rem;
+      }
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RulesStepComponent {
+  readonly rules = input.required<MatchRules>();
+  /** Le niveau des bots est un réglage : il se change aussi en pleine partie */
+  readonly settings = input.required<Settings>();
+  readonly set = input.required<WeaponSet>();
+  readonly ruled = output<MatchRules>();
+  readonly tuned = output<Settings>();
+  readonly armed = output<void>();
+  protected readonly lines = LINES;
+  protected readonly levels = LEVELS;
+  protected readonly most = MAX_BOTS;
+  protected readonly advised = computed(
+    () => isAdvised(this.rules()) && this.settings().level === "normal",
+  );
+
+  protected change(key: keyof MatchRules, value: number | boolean) {
+    this.ruled.emit({ ...this.rules(), [key]: value });
+  }
+
+  protected reset() {
+    this.ruled.emit(FIRST_RULES);
+    this.tuned.emit({ ...this.settings(), level: "normal" });
+  }
+}

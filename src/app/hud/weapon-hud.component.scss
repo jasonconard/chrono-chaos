@@ -14,7 +14,7 @@
 
 .plate {
   border-radius: 8px;
-  background: #2a1016cc;
+  background: #04101ccc;
 }
 
 .top {
@@ -77,30 +77,30 @@ small {
   height: 24px;
   border-radius: 50%;
   background: radial-gradient(
-    var(--gold) 0 22%,
+    var(--accent) 0 22%,
     var(--red) 24% 44%,
-    var(--cream) 46%
+    var(--text) 46%
   );
 }
 
 .gold,
 .ahead {
-  color: var(--gold);
+  color: var(--accent);
 
   small:not(.gold) {
-    color: var(--cream);
+    color: var(--text);
   }
 }
 
 .cover {
   font-weight: 700;
-  color: var(--gold);
-  filter: drop-shadow(0 1px 1px #2a1016) drop-shadow(0 0 3px #2a1016b3);
+  color: var(--accent);
+  filter: drop-shadow(0 1px 1px #04101c) drop-shadow(0 0 3px #04101cb3);
 
   small {
     font-size: 0.85rem;
     font-weight: 400;
-    color: var(--cream);
+    color: var(--text);
   }
 }
 
@@ -111,7 +111,7 @@ small {
   white-space: nowrap;
 
   b {
-    color: var(--gold);
+    color: var(--accent);
   }
 }
 
@@ -146,7 +146,7 @@ small {
     font-variant-numeric: tabular-nums;
     line-height: 1;
     text-align: right;
-    color: var(--cream);
+    color: var(--text);
   }
 
   &.low {
@@ -167,7 +167,7 @@ small {
   overflow: hidden;
   height: 14px;
   border-radius: 4px;
-  background: #1a080c;
+  background: #020912;
 
   span {
     display: block;
@@ -204,7 +204,7 @@ small {
   min-width: 1.5em;
   margin-left: 4px;
   padding-left: 7px;
-  border-left: 2px solid #fff1d64d;
+  border-left: 2px solid #eafaff4d;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -219,7 +219,7 @@ i {
   width: 8px;
   height: 21px;
   border-radius: 5px 5px 1px 1px;
-  background: linear-gradient(#c06a40 0 36%, var(--gold) 36%);
+  background: linear-gradient(#c06a40 0 36%, #ffce7a 36%);
 }
 
 // Une flèche couchée : pointe, hampe et plumes
@@ -254,7 +254,7 @@ i {
 .spent,
 .arrow .spent,
 .pebble .spent {
-  background: #fff1d64d;
+  background: #eafaff4d;
 }
 
 .notice {
@@ -266,8 +266,8 @@ i {
   font-weight: 700;
   text-align: center;
   text-shadow:
-    0 1px 2px #2a1016,
-    0 0 9px #2a1016cc;
+    0 1px 2px #04101c,
+    0 0 9px #04101ccc;
   animation: fade 2.4s ease-in both;
 }
 

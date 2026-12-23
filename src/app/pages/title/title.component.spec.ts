@@ -21,14 +21,16 @@ describe("l'écran titre", () => {
       b.textContent?.includes(text),
     );
 
-  it("montre la difficulté, le personnage et ses armes", async () => {
-    localStorage.setItem("fps-settings", '{"level":"hard"}');
+  it("montre la carte et le personnage choisis", async () => {
     localStorage.setItem("fps-loadout", '{"cast":"rosa"}');
     const { page } = await show();
     expect(page.textContent).toContain("Trou-les-Mouches");
-    expect(page.textContent).toContain("difficulté difficile");
-    expect(page.querySelector(".poster")!.textContent).toContain("Rosa");
-    expect(page.querySelectorAll(".arms img")).toHaveLength(5);
+    expect(page.querySelector(".hero")!.textContent).toContain("Rosa");
+    expect(
+      page.querySelector<HTMLImageElement>(".stage > img:last-child")!.src,
+    ).toContain("rosa");
+    // (jamais deux fois le même devant le portail)
+    expect(page.querySelectorAll('.stage > img[src*="rosa"]')).toHaveLength(1);
     localStorage.setItem("fps-loadout", '{"cast":null}');
     expect((await show()).page.textContent).toContain("Au hasard");
     localStorage.clear();
@@ -42,7 +44,7 @@ describe("l'écran titre", () => {
     expect(go).toHaveBeenCalledWith(["/jeu"], {
       queryParams: { mode: undefined },
     });
-    button(page, "Entraînement")?.click();
+    button(page, "Cibles")?.click();
     expect(go).toHaveBeenCalledWith(["/jeu"], {
       queryParams: { mode: "cibles" },
     });

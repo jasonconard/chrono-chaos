@@ -28,6 +28,7 @@ import { FrameMeter, FrameStats } from "./frame-stats";
 import { HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
 import type { Loadout } from "./loadout";
+import type { MatchRules } from "./match-rules";
 import { GYRO_GAIN, Settings, aimGain } from "./settings";
 import { perilOf } from "./peril";
 import { Shooting } from "./shooting";
@@ -41,11 +42,8 @@ export interface RuntimeOptions {
   settings: Settings;
   /** Personnage et armes choisis ; en ligne, ceux du plan */
   loadout: Loadout;
-  /**
-   * Nombre d'adversaires en solo, tirés au sort dans la troupe. Aucun :
-   * l'entraînement, avec les cibles
-   */
-  bots: number;
+  /** Les règles en solo, bots compris. Nulles : l'entraînement, avec les cibles. */
+  rules: MatchRules | null;
   /** Une partie en ligne, prête à commencer */
   party: Party | null;
   /** Deux fois par seconde */
@@ -76,12 +74,23 @@ const tale = ({ by, who }: Blow, me: Fighter): string =>
 const coarse = () => window.matchMedia("(pointer: coarse)").matches;
 
 /** Une partie en solo : le personnage choisi, et des bots tous différents de lui */
-function soloOf({ cast, set }: Loadout, bots: number, seed: number) {
+function soloOf(
+  { cast, set }: Loadout,
+  rules: MatchRules | null,
+  seed: number,
+) {
+  const bots = rules?.bots ?? 0;
   const taken = cast ? [cast] : [];
   const [other, ...rest] = drawCast(seed, bots + 1, taken);
   const mine = cast ?? other!;
   const rivals = cast ? [other!, ...rest].slice(0, bots) : rest;
-  return { seed, set, humans: [{ name: "Vous", cast: mine }], bots: rivals };
+  return {
+    rules: rules ?? undefined,
+    seed,
+    set,
+    humans: [{ name: "Vous", cast: mine }],
+    bots: rivals,
+  };
 }
 
 /**
@@ -186,17 +195,17 @@ export class GameRuntime {
   static async start(options: RuntimeOptions): Promise<GameRuntime> {
     const gpu = await createRenderer(options.canvas, options.forceWebGL);
     try {
-      const { bots, party, loadout } = options;
+      const { rules, party, loadout } = options;
       // (l'entraînement et ses cibles restent dans la salle)
       const seed = Math.floor(Math.random() * 1e9);
       const map = party ? party.plan.map : (loadout.map ?? drawMap(seed));
-      const room = party || bots > 0 ? ARENAS[map] : ROOM;
+      const room = party || rules ? ARENAS[map] : ROOM;
       const stage = new Stage(room);
       const world = createWorld(
         room,
         party
           ? { ...party.plan, me: party.me, mirror: !party.host }
-          : soloOf(loadout, bots, seed),
+          : soloOf(loadout, rules, seed),
       );
       const shooting = await Shooting.load(stage, world);
       // Une première image cachée, éclair de tir compris : pas d'à-coup au premier tir

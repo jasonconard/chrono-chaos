@@ -1,33 +1,43 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import { loadLoadout } from "../../game/loadout";
-import { loadSettings } from "../../game/settings";
-import { WEAPON_NAMES } from "../../game/weapon-names";
+import { BackdropComponent } from "../../shared/backdrop.component";
 import { IconComponent } from "../../shared/icon.component";
 import { goImmersive } from "../../shared/immersive";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
+import { PortalComponent } from "../../shared/portal.component";
 import { PwaInstallService } from "../../shared/pwa-install.service";
-import { CAST } from "../../sim/cast";
+import { CAST, CastId } from "../../sim/cast";
 import { MAPS } from "../../sim/maps";
 
-const LEVELS = { easy: "facile", normal: "normale", hard: "difficile" };
+/** Ceux qui l'entourent : les deux premiers qui ne sont pas lui */
+const FRIENDS: readonly CastId[] = ["goro", "nyx", "rosa"];
 
 @Component({
   selector: "app-title",
-  imports: [IconComponent, PadMenuDirective, RouterLink],
+  imports: [
+    BackdropComponent,
+    IconComponent,
+    PadMenuDirective,
+    PortalComponent,
+    RouterLink,
+  ],
   templateUrl: "./title.component.html",
   styleUrl: "./title.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TitleComponent {
   protected readonly pwa = inject(PwaInstallService);
-  protected readonly level = LEVELS[loadSettings().level];
   protected readonly loadout = loadLoadout();
   protected readonly role = this.loadout.cast && CAST[this.loadout.cast];
   protected readonly map = this.loadout.map
     ? MAPS[this.loadout.map].name
-    : "carte au hasard";
-  protected readonly names = WEAPON_NAMES;
+    : "au hasard";
+  /** Le tien en dernier : il est devant */
+  protected readonly troupe: readonly CastId[] = [
+    ...FRIENDS.filter((id) => id !== this.loadout.cast).slice(0, 2),
+    this.loadout.cast ?? "cowboy",
+  ];
   private readonly router = inject(Router);
 
   protected play(mode?: string) {
