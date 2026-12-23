@@ -38,13 +38,17 @@ def build(b):
     b.loft('skin',[[fc(-w,.074,z),fc(0,d,z+.001),fc(w,.074,z)] for z,w,d in((1.738,.006,.089),(1.722,.0095,.0965),(1.713,.008,.089))],HD)
     b.hair('hair',[(1.890,.078,.102,40,.0),(1.835,.098,.121,52,.0),(1.768,.103,.127,70,.0),(1.705,.098,.122,86,.0),(1.645,.076,.100,104,-.004)],top=1.926,n=17)
     # frange balayee, d'un seul tenant, a pointes
+    # (volume ferme : sinon ses faces peuvent se retourner, et elle devient noire)
     n=15; F=[]
-    for a,c,z in((.004,-.012,1.931),(.050,.066,1.916),(.084,.106,1.888),(.099,.123,1.845),(.101,.125,0),(.090,.112,0)):
+    for a,c,z in((.016,.004,1.929),(.050,.066,1.916),(.084,.106,1.888),(.099,.123,1.845),(.101,.125,0)):
         r=[]
-        for i in range(n):
-            u=i/(n-1)*2-1; t=math.radians(72*u); h=z or 1.783+.007*u-.030*max(0,abs(u)-.62)/.38+(.006 if i%2 else -.004); r.append(V((a*math.sin(t),HY-c*math.cos(t),h)))
+        for d in(0,.010):
+            q=[]
+            for i in range(n):
+                u=i/(n-1)*2-1; t=math.radians(72*u); h=z or 1.783+.007*u-.030*max(0,abs(u)-.62)/.38+(.008 if i%2 else -.005); q.append(V((max(.001,a-d)*math.sin(t),HY-max(.001,c-d)*math.cos(t),h-(d if z else 0))))
+            r+=q if d==0 else q[::-1]
         F.append(r)
-    b.loft('hair',F,HD,caps=(0,0),closed=False)
+    b.loft('hair',F,HD)
     for x in(-1,1):
         b.tube('hair',[(.092*x,HY-.050,1.80),(.096*x,HY-.050,1.73),(.090*x,HY-.056,1.665),(.084*x,HY-.060,1.625)],[(.010,.016),(.012,.018),(.010,.013),(.003,.003)],HD,n=5,up=X)
         # couettes
@@ -67,10 +71,11 @@ def detail(c):
     th=.0019+.0014*np.clip(ex,-.5,1); m(f&(np.abs(ex)<1.04)&(np.abs(ez-up)<th),'1c0e12'); m(f&(ex>.80)&(ex<1.32)&(np.abs(ez-.0035-(ex-.8)*.012)<.0022*(1.45-ex)),'1c0e12'); m(f&(np.abs(ex)<.75)&(np.abs(ez-lo)<.0007),'a0604e',.8); m(f&(np.abs(ex)<.85)&(np.abs(ez-up-.0058)<.0007),'c07a66',.7)
     # sourcils doux, petite bouche souriante
     m(f&(ax>.018)&(ax<.054)&(np.abs(z-1.7755-.0045*np.sin((ax-.018)/.036*2.8))<.0019),'6a4844')
-    s=z-1.6805-ax**2*14; m(f&(ax<.0125)&(np.abs(s)<.0011),'9a3c3c'); m(f&(ax<.0085)&(s<-.0011)&(s>-.0050*np.sqrt(np.clip(1-(ax/.0085)**2,0,1))),'ec8a8a',.9)
+    s=z-1.6805-ax**2*12; w=np.sqrt(np.clip(1-(ax/.0165)**2,0,1)); R='d01c38'
+    m(f&(ax<.0165)&(s>-.0072*w)&(s<.0046*w-.0016*st(.004,.0,ax)),R); m(f&(ax<.0160)&(np.abs(s)<.0009),'6a0c1e'); m(f&(ax<.006)&(np.abs(s+.0038)<.0011),'f07a8c',.8)
     # lignes blanches de l'uniforme
     k=c.M('skirt'); W='f4f4f4'; m(k&(z<1.04),'141828',.6*(np.cos(c.ang*18)<-.4)); [c.line(k,z-h,.0055,W) for h in(.545,.575)]; c.line(k,z-1.203,.0045,W)
     g=c.M('strap'); d=ax-np.interp(z,[1.215,1.33,1.42,1.505,1.54],[.059,.076,.087,.097,.102]); [c.line(g,d-h,.0042,W) for h in(-.0095,.0095)]
     n=c.M('collar'); bk=n&(c.y>.09)&(z>1.33); [c.line(bk,z-1.345-h,.0035,W) for h in(.014,.028)]; [c.line(bk&(z>1.352),ax-.138+h,.0035,W) for h in(.014,.028)]
     fr=n&(c.y<.05)&(z>1.37); d=ax-np.interp(z,[1.385,1.445,1.522,1.553],[.012,.058,.100,.106]); [c.line(fr,d-h,.0032,W) for h in(.012,.024)]; c.line(n&(z<1.30),np.abs(z-1.135-.05*ax)-.026,.004,W)
-    h=c.M('hair'); m(h,'8a4a30',.85*st(1.72,1.57,z)*(ax>.115)); m(h&(ax<.115),'6a5478',.45*st(.018,.004,np.abs(z-1.862+.10*ax)))
+    h=c.M('hair'); m(h,'8a4a30',.85*st(1.72,1.57,z)*(ax>.115)); m(h&(ax<.115),'5c4644',.35*st(.018,.004,np.abs(z-1.862+.10*ax)))
