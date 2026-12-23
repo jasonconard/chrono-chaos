@@ -20,6 +20,22 @@ const WALL = {
   ...{ church: "siding", forge: "plank", hotel: "siding", barber: "siding" },
 } as const satisfies Record<string, Block["look"]>;
 
+/** Une rampe coupée en `x` : aucun morceau n'en chevauche un autre */
+function split(ramp: Block, x: number): Block[] {
+  const { min, max, rise } = ramp;
+  const t = (x - min[0]) / (max[0] - min[0]);
+  const y = min[1] + (max[1] - min[1]) * (rise === "x+" ? t : 1 - t);
+  const west: Block = { ...ramp, max: [x, max[1], max[2]] };
+  const east: Block = { ...ramp, min: [x, min[1], min[2]] };
+  const [low, high] = rise === "x+" ? [west, east] : [east, west];
+  return [
+    { ...low, max: [low.max[0], y, low.max[2]] },
+    { ...high, min: [high.min[0], y, high.min[2]] },
+    // (plein jusqu'au sol)
+    model(ramp.look, [...high.min], [high.max[0], y, high.max[2]]),
+  ];
+}
+
 /** Une porte ou une fenêtre : de `from` à `to`, entre deux hauteurs */
 interface Hole {
   readonly from: number;
@@ -110,31 +126,112 @@ const store: Block[] = [
   box("crate", [-20, 2.4, -14], [-19, 3.4, -13]),
 ];
 
-/** Le saloon : le cœur de la ville, avec quatre entrées et deux fenêtres */
+/** Le plancher des étages : dessous et dessus (m) */
+const FLOOR = [3.4, 3.8] as const;
+/** La balustrade d'un étage : on s'y accroupit, on peut sauter par-dessus */
+const RAIL = 0.85;
+
+const rail = (x0: number, z0: number, x1: number, z1: number): Block =>
+  model("plank", [x0, FLOOR[1], z0], [x1, FLOOR[1] + RAIL, z1]);
+
+/** Une porte ou une fenêtre d'étage */
+const doorUp = (from: number, to: number): Hole => ({ from, to, top: 6.1 });
+const paneUp = (from: number, to: number): Hole => ({
+  ...{ from, to, sill: 4.8, top: 6 },
+});
+
+/**
+ * Un escalier plein, dessiné par le décor : du sol `low`, en `foot`, jusqu'au
+ * plancher de l'étage, en `head`.
+ */
+const stairs = (
+  [foot, head]: [number, number],
+  [z0, z1]: [number, number],
+  low: number,
+): Block => ({
+  ...model(
+    "plank",
+    [Math.min(foot, head), low, z0],
+    [Math.max(foot, head), FLOOR[1], z1],
+  ),
+  rise: head > foot ? "x+" : "x-",
+});
+
+/** Un morceau de plancher ; `seen` : dans une pièce, sinon caché par la façade */
+const slab = (
+  [x0, x1]: [number, number],
+  [z0, z1]: [number, number],
+  seen = true,
+): Block =>
+  (seen ? box : model)("plank", [x0, FLOOR[0], z0], [x1, FLOOR[1], z1]);
+
+/**
+ * Le saloon : le cœur de la ville, avec quatre entrées et deux fenêtres. À l'étage,
+ * une salle de jeu, une chambre et le balcon ; on y monte par la salle ou par la
+ * ruelle.
+ */
 const saloon: Block[] = [
   box("plank", [-13.6, 0, -14], [-1.6, 0.2, -6]),
   box("plank", [-13.6, 0, -6], [9.8, 0.2, -4.2]),
-  ...wall("x", [-13.6, -1.6], -6.35, [0.2, 3.6], WALL.saloon, [
+  ...wall("x", [-13.6, -1.6], -6.35, [0.2, FLOOR[0]], WALL.saloon, [
     pane(-12.4, -10.2),
     door(-8.8, -6.4),
     pane(-5, -2.8),
   ]),
-  ...wall("x", [-13.6, -1.6], -14, [0.2, 3.6], WALL.saloon, [door(-5.4, -3)]),
-  ...wall("z", [-13.65, -6.35], -13.6, [0.2, 3.6], WALL.saloon, [
+  ...wall("x", [-13.6, -1.6], -14, [0.2, FLOOR[0]], WALL.saloon, [
+    door(-5.4, -3),
+  ]),
+  ...wall("z", [-13.65, -6.35], -13.6, [0.2, FLOOR[0]], WALL.saloon, [
     door(-10, -7.8),
   ]),
-  ...wall("z", [-13.65, -6.35], -1.95, [0.2, 3.6], WALL.saloon, [
+  ...wall("z", [-13.65, -6.35], -1.95, [0.2, FLOOR[0]], WALL.saloon, [
     door(-10.6, -8.4),
   ]),
-  model("plank", [-13.6, 3.6, -14], [-1.6, 4, -6]),
-  model("siding", [-13.6, 4, -14], [-1.6, 7.2, -6]),
-  // L'auvent, le comptoir, trois tables et le piano
-  box("plank", [-13.6, 3.1, -6], [-1.6, 3.3, -4]),
-  model("plank", [-11.8, 0.2, -11.7], [-7, 1.35, -11.1]),
-  model("plank", [-11, 0.2, -8.9], [-9.9, 1.15, -7.8]),
-  model("plank", [-6.4, 0.2, -10.4], [-5.3, 1.15, -9.3]),
+  // Le comptoir et son meuble à bouteilles, trois tables et le piano
+  model("plank", [-11.4, 0.2, -10.3], [-7, 1.35, -9.7]),
+  model("plank", [-11.8, 0.2, -12.15], [-8, 2.6, -11.85]),
+  model("plank", [-11, 0.2, -8.2], [-9.9, 1.15, -7.1]),
+  model("plank", [-5.9, 0.2, -10.4], [-4.8, 1.15, -9.3]),
   model("plank", [-4.4, 0.2, -8.2], [-3.3, 1.15, -7.1]),
   model("plank", [-2.75, 0.2, -13.4], [-1.95, 1.5, -11.6]),
+  // L'escalier de la salle, en deux morceaux autour du plancher
+  ...split(stairs([-6.2, -11], [-13.65, -12.15], 0.2), -7.6),
+  slab([-13.25, -11], [-13.65, -12.15]),
+  slab([-7.6, -1.95], [-13.65, -12.15]),
+  slab([-13.25, -1.95], [-12.15, -6.35]),
+  slab([-13.6, -1.6], [-14, -13.65], false),
+  slab([-13.6, -1.6], [-6.35, -6], false),
+  slab([-13.6, -13.25], [-13.65, -6.35], false),
+  slab([-1.95, -1.6], [-13.65, -6.35], false),
+  rail(-11, -12.15, -7.5, -12.05),
+  rail(-7.6, -13.65, -7.5, -12.15),
+  // L'étage
+  ...wall("x", [-13.6, -1.6], -6.35, [FLOOR[1], 6.8], WALL.saloon, [
+    paneUp(-11.7, -10.3),
+    doorUp(-8.6, -6.6),
+    paneUp(-4.9, -3.5),
+  ]),
+  ...wall("x", [-13.6, -1.6], -14, [FLOOR[1], 6.8], WALL.saloon, [
+    doorUp(-6.9, -5.1),
+  ]),
+  ...wall("z", [-13.65, -6.35], -13.6, [FLOOR[1], 6.8], WALL.saloon),
+  ...wall("z", [-13.65, -6.35], -1.95, [FLOOR[1], 6.8], WALL.saloon),
+  model("siding", [-13.6, 6.8, -14], [-1.6, 7.2, -6]),
+  // La cloison de la chambre, le lit, la commode et la table de jeu
+  model("siding", [-5.9, 3.8, -9.2], [-5.55, 6.8, -6.35]),
+  model("plank", [-3.1, 3.8, -9.6], [-1.95, 4.5, -7.5]),
+  model("plank", [-13.25, 3.8, -9.6], [-12.65, 4.9, -8.2]),
+  model("plank", [-10.8, 3.8, -10], [-9.6, 4.7, -8.8]),
+  // Le balcon
+  box("plank", [-13.6, 3.5, -6], [-1.6, 3.8, -4]),
+  rail(-13.6, -4.1, -1.6, -4),
+  rail(-13.6, -6, -13.5, -4.1),
+  rail(-1.7, -6, -1.6, -4.1),
+  // L'escalier de la ruelle et son palier
+  stairs([-11.8, -7], [-15.5, -14], 0),
+  model("plank", [-7, 3.4, -15.5], [-5, 3.8, -14]),
+  rail(-7, -15.5, -5, -15.4),
+  rail(-5.1, -15.4, -5, -14),
 ];
 
 /** La banque : un guichet, et la chambre forte au fond */
@@ -236,25 +333,67 @@ const forge: Block[] = [
   model("stone", [7.2, 0, 8.6], [8.1, 0.9, 9.2]),
 ];
 
-/** L'hôtel : la réception, et une chambre derrière la cloison */
+/**
+ * L'hôtel : la réception, et deux chambres à l'étage avec leur balcon ; on y monte
+ * par l'escalier du fond ou par la ruelle.
+ */
 const hotel: Block[] = [
   box("plank", [14.6, 0, 5], [22.8, 0.2, 6.6]),
   box("plank", [14.6, 0, 6.6], [22.8, 0.2, 13.6]),
-  ...wall("x", [14.6, 22.8], 6.6, [0.2, 4.4], WALL.hotel, [
+  ...wall("x", [14.6, 22.8], 6.6, [0.2, FLOOR[0]], WALL.hotel, [
     pane(15.6, 17.2),
     door(17.8, 20),
     pane(20.6, 22),
   ]),
-  ...wall("x", [14.6, 22.8], 13.25, [0.2, 4.4], WALL.hotel, [door(15.4, 17.6)]),
-  ...wall("z", [6.95, 13.25], 14.6, [0.2, 4.4], WALL.hotel, [pane(8.6, 10.2)]),
-  ...wall("z", [6.95, 13.25], 22.45, [0.2, 4.4], WALL.hotel, [door(9.6, 11.8)]),
-  model("plank", [14.6, 4.4, 6.6], [22.8, 4.8, 13.6]),
-  model("siding", [14.6, 4.8, 6.6], [22.8, 7.6, 13.6]),
-  // La tourelle, au-dessus de la rue
-  model("siding", [21.4, 3.3, 5.4], [23.8, 8, 6.6]),
-  box("plank", [14.6, 3.1, 4.8], [22.8, 3.3, 6.6]),
+  ...wall("x", [14.6, 22.8], 13.25, [0.2, FLOOR[0]], WALL.hotel),
+  ...wall("z", [6.95, 13.25], 14.6, [0.2, FLOOR[0]], WALL.hotel, [
+    door(10.2, 12.4),
+  ]),
+  ...wall("z", [6.95, 13.25], 22.45, [0.2, FLOOR[0]], WALL.hotel, [
+    door(9.6, 11.8),
+  ]),
+  // La réception et le canapé
   box("plank", [16.6, 0.2, 9.4], [18.4, 1.3, 10]),
-  model("siding", [19.4, 0.2, 10.8], [19.75, 4.4, 13.25]),
+  model("hay", [20.5, 0.2, 7], [22.2, 1.1, 7.8]),
+  // L'escalier du fond, en deux morceaux autour du plancher
+  ...split(stairs([16.2, 21], [11.75, 13.25], 0.2), 17.6),
+  slab([14.95, 22.45], [6.95, 11.75]),
+  slab([14.95, 17.6], [11.75, 13.25]),
+  slab([21, 22.45], [11.75, 13.25]),
+  slab([14.6, 22.8], [6.6, 6.95], false),
+  slab([14.6, 22.8], [13.25, 13.6], false),
+  slab([14.6, 14.95], [6.95, 13.25], false),
+  slab([22.45, 22.8], [6.95, 13.25], false),
+  rail(17.5, 11.65, 21, 11.75),
+  rail(17.5, 11.75, 17.6, 13.25),
+  // L'étage
+  ...wall("x", [14.6, 22.8], 6.6, [FLOOR[1], 6.9], WALL.hotel, [
+    paneUp(15.3, 16.5),
+    doorUp(17.1, 18.9),
+    paneUp(19.8, 21),
+  ]),
+  ...wall("x", [14.6, 22.8], 13.25, [FLOOR[1], 6.9], WALL.hotel, [
+    doorUp(15.2, 17),
+  ]),
+  ...wall("z", [6.95, 13.25], 14.6, [FLOOR[1], 6.9], WALL.hotel),
+  ...wall("z", [6.95, 13.25], 22.45, [FLOOR[1], 6.9], WALL.hotel),
+  model("siding", [14.6, 6.9, 6.6], [22.8, 7.6, 13.6]),
+  // La cloison des chambres, deux lits et une armoire
+  model("siding", [19.1, 3.8, 6.95], [19.45, 6.9, 9.4]),
+  model("plank", [14.95, 3.8, 7.9], [16, 4.5, 9.9]),
+  model("plank", [21.4, 3.8, 7.6], [22.45, 4.5, 9.6]),
+  model("plank", [14.95, 3.8, 10.3], [15.5, 5.8, 11.4]),
+  // La tourelle et le balcon, au-dessus de la rue
+  model("siding", [21.4, 3.8, 5.4], [23.8, 8, 6.6]),
+  box("plank", [14.6, 3.5, 4.8], [22.8, 3.8, 6.6]),
+  rail(14.6, 4.8, 21.4, 4.9),
+  rail(14.6, 4.9, 14.7, 6.6),
+  rail(21.3, 4.9, 21.4, 6.6),
+  // L'escalier de la ruelle et son palier
+  stairs([22, 17.2], [13.6, 15.1], 0),
+  model("plank", [15, 3.4, 13.6], [17.2, 3.8, 15.1]),
+  rail(15, 15, 17.2, 15.1),
+  rail(15, 13.6, 15.1, 15),
 ];
 
 /** Le barbier, à côté du cimetière */
@@ -284,7 +423,7 @@ const tower: Block[] = [
 
 /** De quoi se cacher dans les ruelles */
 const alleys: Block[] = [
-  box("crate", [-9.6, 0, -18], [-8.4, 1.2, -16.8]),
+  box("crate", [-4.2, 0, -18], [-3, 1.2, -16.8]),
   box("crate", [5.6, 0, -18], [6.6, 1, -17]),
   box("crate", [6.6, 0, -18], [7.6, 1, -17]),
   box("crate", [-24, 0, 9], [-22.8, 1.2, 10.2]),
@@ -343,13 +482,15 @@ export const TOWN: Room = {
   pickups: [
     // Derrière le comptoir du saloon, sur la plateforme du château d'eau et
     // chez le barbier
-    { x: -9.4, y: 0.2, z: -12.7, gives: PAIR },
+    { x: -9.4, y: 0.2, z: -11.1, gives: PAIR },
     { x: 28.2, y: 2, z: 11.8, gives: PAIR },
     { x: 30.6, y: 0.2, z: -8, gives: PAIR },
     // Sur le toit de l'épicerie, d'où l'on voit toute la rue ; et dans la banque
     { x: -19.6, y: 2.4, z: -10.6, gives: BOW },
     { x: 8.4, y: 0.2, z: -12.6, gives: SLING },
     { x: -5.6, y: 0.2, z: 12.2, gives: SLING },
+    // Dans une chambre de l'hôtel, près du balcon
+    { x: 20.4, y: 3.8, z: 8.3, gives: BOW },
   ],
   targets: [],
   blocks: [

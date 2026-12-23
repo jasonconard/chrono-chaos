@@ -1,10 +1,14 @@
 import { Nav } from "./nav";
-import { ROOM } from "./room";
+import { Block, ROOM } from "./room";
 
 const nav = new Nav(ROOM.blocks);
 const path = (from: [number, number], to: [number, number]) => {
   const out: number[] = [];
-  const found = nav.path(from[0], from[1], to[0], to[1], out);
+  const found = nav.path(
+    { x: from[0], y: 0, z: from[1] },
+    { x: to[0], y: nav.heightAt(to[0], to[1]), z: to[1] },
+    out,
+  );
   return { found, out };
 };
 
@@ -44,7 +48,63 @@ describe("Nav", () => {
   });
 
   it("voit une ligne droite libre, et le mur qui la coupe", () => {
-    expect(nav.straight(-2, 0, 2, 0)).toBe(true);
-    expect(nav.straight(-2, 2, -2, 7)).toBe(false);
+    expect(nav.straight(-2, 0, 0, 2, 0)).toBe(true);
+    expect(nav.straight(-2, 0, 2, -2, 7)).toBe(false);
+  });
+});
+
+describe("Nav, dans une maison à étage", () => {
+  const box = (
+    min: Block["min"],
+    max: Block["max"],
+    rise?: Block["rise"],
+  ): Block => ({ look: "plank", min, max, ...(rise ? { rise } : {}) });
+  const house = new Nav([
+    box([-8, -0.5, -8], [8, 0, 8]),
+    // L'étage, troué au-dessus de l'escalier
+    box([-4, 3, -4], [4, 3.4, 2]),
+    box([-6, 0, 2], [0, 3.4, 4], "x+"),
+    box([0, 3, 2], [4, 3.4, 4]),
+  ]);
+  const below = { x: -2, y: 0, z: -2 };
+  const above = { x: -2, y: 3.4, z: -2 };
+
+  it("connaît les deux sols d'un même endroit", () => {
+    expect(house.heightAt(-2, -2, 0)).toBeCloseTo(0);
+    expect(house.heightAt(-2, -2, 3.4)).toBeCloseTo(3.4);
+    expect(house.heightAt(-2, -2)).toBeCloseTo(0);
+  });
+
+  it("monte et redescend par l'escalier, sans traverser le plancher", () => {
+    for (const [from, to] of [
+      [below, above],
+      [above, below],
+    ] as const) {
+      const out: number[] = [];
+      expect(house.path(from, to, out)).toBe(true);
+      expect(house.height(out[0]!)).toBeCloseTo(from.y);
+      expect(house.height(out.at(-1)!)).toBeCloseTo(to.y);
+      expect(out.some((cell) => house.z(cell) > 2)).toBe(true);
+      for (let i = 1; i < out.length; i++) {
+        const rise = house.height(out[i]!) - house.height(out[i - 1]!);
+        expect(rise).toBeLessThan(0.41);
+        expect(rise).toBeGreaterThan(-2.21);
+      }
+    }
+  });
+
+  it("marche tout droit à son étage, sans confondre avec l'autre", () => {
+    expect(house.straight(-3, 3.4, -3, 3, -3)).toBe(true);
+    expect(house.straight(-3, 0, -3, 7, -3)).toBe(true);
+    expect(house.straight(-3, 3.4, -3, 7, -3)).toBe(false);
+  });
+
+  it("propose les deux étages au hasard", () => {
+    let pick = 0;
+    const heights = Array.from({ length: 200 }, () =>
+      house.height(house.anywhere(() => (pick = (pick + 0.618) % 1))),
+    );
+    expect(heights.some((y) => y === 0)).toBe(true);
+    expect(heights.some((y) => Math.abs(y - 3.4) < 0.01)).toBe(true);
   });
 });

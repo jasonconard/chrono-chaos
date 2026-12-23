@@ -54,6 +54,9 @@ export const BOT = {
   errandUntil: 11,
   /** Chance de partir vers quelqu'un plutôt qu'au hasard (0 à 1) */
   flair: 0.5,
+  /** Tranquille depuis plus longtemps, on se cache (s) : chance d'aller le déloger */
+  calm: 20,
+  hunt: 0.6,
   /** Temps à chercher quelqu'un perdu de vue (s) */
   memory: 4,
 } as const;
@@ -72,6 +75,7 @@ export interface Brain {
   enemy: Fighter | null;
   visible: boolean;
   lastX: number;
+  lastY: number;
   lastZ: number;
   lost: number;
   /** Depuis quand l'adversaire est en vue (s) */
@@ -115,7 +119,7 @@ export const createBrain = (rng: Rng): Brain => ({
     think: rng() * BOT.think,
     enemy: null,
   },
-  ...{ visible: false, lastX: 0, lastZ: 0, lost: Infinity, seen: 0 },
+  ...{ visible: false, lastX: 0, lastY: 0, lastZ: 0, lost: Infinity, seen: 0 },
   ...{
     react: 0,
     pause: 0,
@@ -242,6 +246,7 @@ function look(bot: Fighter, brain: Brain, around: Surroundings): void {
   brain.enemy = best;
   brain.lost = 0;
   brain.lastX = best.body.x;
+  brain.lastY = best.body.y;
   brain.lastZ = best.body.z;
   if (!brain.hideout && !busy(bot, best, brain)) {
     brain.path.length = 0;
@@ -301,8 +306,8 @@ function scheme(bot: Fighter, brain: Brain, around: Surroundings): void {
       brain.hideFor = between(rng, BOT.hideStay);
       brain.ducked = true;
       brain.phase = between(rng, BOT.duck);
-      const { cover } = spot;
-      around.nav.path(body.x, body.z, cover.x, cover.z, brain.path);
+      const { x, z } = spot.cover;
+      around.nav.path(body, { x, y: spot.y, z }, brain.path);
       brain.at = Math.min(1, brain.path.length);
       return;
     }
@@ -326,8 +331,8 @@ function leave(brain: Brain): void {
 
 /** Prépare une roulade du côté libre, s'il y en a un */
 function tryRoll(bot: Fighter, brain: Brain, { nav }: Surroundings): void {
-  const { x, z, yaw } = bot.body;
-  const start = nav.near(x, z);
+  const { x, y, z, yaw } = bot.body;
+  const start = nav.near(x, y, z);
   if (start < 0) {
     return;
   }
@@ -335,7 +340,7 @@ function tryRoll(bot: Fighter, brain: Brain, { nav }: Surroundings): void {
   for (const side of [first, -first] as const) {
     const far = side * (STANCE.rollLength + 0.3);
     const free = nav.straight(
-      ...([nav.x(start), nav.z(start)] as const),
+      ...([nav.x(start), nav.height(start), nav.z(start)] as const),
       x + Math.cos(yaw) * far,
       z - Math.sin(yaw) * far,
     );
@@ -531,8 +536,8 @@ function fight(
   const { body } = bot;
   const gap = aim(bot, enemy, brain, around.level, dt, out);
   // Collé à un obstacle, en sortant de son abri : il s'en écarte d'abord
-  if (!around.nav.walkable(body.x, body.z)) {
-    const cell = around.nav.near(body.x, body.z);
+  if (!around.nav.walkable(body.x, body.z, body.y)) {
+    const cell = around.nav.near(body.x, body.y, body.z);
     if (cell >= 0) {
       const x = around.nav.x(cell) - body.x;
       const z = around.nav.z(cell) - body.z;
@@ -564,7 +569,7 @@ function fight(
   const cos = Math.cos(body.yaw);
   const free = (right: number, front: number) =>
     around.nav.straight(
-      ...([body.x, body.z] as const),
+      ...([body.x, body.y, body.z] as const),
       body.x + (right * cos - front * sin) * 0.9,
       body.z + (-right * sin - front * cos) * 0.9,
     );
@@ -595,9 +600,34 @@ function wander(
   const prey = others[Math.floor(rng() * others.length)];
   // (à quelques mètres près : il a entendu quelque chose par là)
   const near = prey
-    ? nav.near(prey.body.x + (rng() - 0.5) * 8, prey.body.z + (rng() - 0.5) * 8)
+    ? nav.near(
+        prey.body.x + (rng() - 0.5) * 8,
+        prey.body.y,
+        prey.body.z + (rng() - 0.5) * 8,
+      )
     : -1;
   return near >= 0 ? near : cell;
+}
+
+/** Près de celui que personne n'a touché depuis longtemps, à son étage ; -1 sinon */
+function lair(
+  bot: Fighter,
+  fighters: readonly Fighter[],
+  nav: Nav,
+  rng: Rng,
+): number {
+  const calm = ({ since, hurtAge }: Fighter) => Math.min(since, hurtAge);
+  let prey: Fighter | null = null;
+  for (const f of fighters) {
+    if (f !== bot && f.alive && calm(f) > (prey ? calm(prey) : BOT.calm)) {
+      prey = f;
+    }
+  }
+  if (!prey || rng() > BOT.hunt) {
+    return -1;
+  }
+  const { x, y, z } = prey.body;
+  return nav.near(x + (rng() - 0.5) * 4, y, z + (rng() - 0.5) * 4);
 }
 
 /** Une arme au sol qui lui fait envie ; celles posées sur des caisses, il les ignore */
@@ -614,7 +644,7 @@ function temptation(
     if (carries(bot, gives)) {
       return false;
     }
-    const cell = nav.near(x, z);
+    const cell = nav.near(x, y, z);
     return wait === 0 && cell >= 0 && Math.abs(nav.height(cell) - y) < 0.5;
   });
   // (de deux qui lui plaisent, la plus proche)
@@ -637,13 +667,15 @@ function travel(
   if (brain.at >= path.length || path.length === 0) {
     const chase = brain.enemy !== null && brain.lost < BOT.memory;
     brain.enemy = null;
-    const cell = chase ? -1 : wander(bot, fighters, nav, brain.rng);
-    const bait = chase ? null : temptation(bot, pickups, nav, brain.rng);
+    const den = chase ? -1 : lair(bot, fighters, nav, brain.rng);
+    const free = !chase && den < 0;
+    const cell = free ? wander(bot, fighters, nav, brain.rng) : den;
+    const bait = free ? temptation(bot, pickups, nav, brain.rng) : null;
     brain.errand = bait;
-    const goal = bait ?? { x: nav.x(cell), z: nav.z(cell) };
-    const x = chase ? brain.lastX : goal.x;
-    const z = chase ? brain.lastZ : goal.z;
-    nav.path(body.x, body.z, x, z, path);
+    const goal = chase
+      ? { x: brain.lastX, y: brain.lastY, z: brain.lastZ }
+      : (bait ?? { x: nav.x(cell), y: nav.height(cell), z: nav.z(cell) });
+    nav.path(body, goal, path);
     brain.at = Math.min(1, path.length);
     brain.markFor = 0;
   }
@@ -652,7 +684,9 @@ function travel(
   }
   // Coupe les virages : la case la plus lointaine atteignable tout droit
   for (let i = Math.min(path.length - 1, brain.at + 5); i > brain.at; i--) {
-    if (nav.straight(body.x, body.z, nav.x(path[i]!), nav.z(path[i]!))) {
+    if (
+      nav.straight(body.x, body.y, body.z, nav.x(path[i]!), nav.z(path[i]!))
+    ) {
       brain.at = i;
       break;
     }

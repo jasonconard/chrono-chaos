@@ -12,8 +12,8 @@ const still: PlayerInput = {
   ...{ jump: false, fire: false, reload: false },
 };
 const nav = new Nav(TOWN.blocks);
-const reach = (a: { x: number; z: number }, b: { x: number; z: number }) =>
-  nav.path(a.x, a.z, b.x, b.z, []);
+type Place = Omit<Spot, "yaw">;
+const reach = (a: Place, b: Place) => nav.path(a, b, []);
 const sees = (a: Spot, b: Spot) => {
   const [dx, dy, dz] = [b.x - a.x, b.y - a.y, b.z - a.z];
   const far = Math.hypot(dx, dy, dz);
@@ -39,7 +39,11 @@ describe("la ville de western", () => {
 
   it("pose les départs et les armes sur un sol où l'on tient", () => {
     for (const { x, y, z } of [...TOWN.spawns, ...TOWN.pickups]) {
-      expect([x, z, nav.heightAt(x, z)]).toEqual([x, z, expect.closeTo(y, 1)]);
+      expect([x, z, nav.heightAt(x, z, y)]).toEqual([
+        x,
+        z,
+        expect.closeTo(y, 1),
+      ]);
     }
   });
 
@@ -64,7 +68,58 @@ describe("la ville de western", () => {
       [27, -8],
     ] as const) {
       expect(nav.walkable(x, z)).toBe(true);
-      expect(reach({ x: 0, z: 3 }, { x, z })).toBe(true);
+      expect(reach({ x: 0, y: 0, z: 3 }, { x, y: 0.2, z })).toBe(true);
+    }
+  });
+
+  it("fait monter à l'étage du saloon et de l'hôtel, jusqu'aux balcons", () => {
+    const street = { x: 0, y: 0, z: 3 };
+    for (const [x, z] of [
+      [-9.5, -8],
+      [-3.8, -8],
+      [-6, -11],
+      [-7.6, -5.25],
+      [16.5, 8.3],
+      [20.2, 8.3],
+      [18, 10.7],
+      [18, 5.75],
+    ] as const) {
+      expect([x, z, nav.heightAt(x, z, 4)]).toEqual([
+        ...[x, z],
+        expect.closeTo(3.8, 1),
+      ]);
+      expect(reach(street, { x, y: 3.8, z })).toBe(true);
+      expect(reach({ x, y: 3.8, z }, street)).toBe(true);
+    }
+  });
+
+  it("donne à chaque étage deux escaliers : dedans et dans la ruelle", () => {
+    // (un bouchon au pied de l'un ne doit pas suffire à fermer l'étage)
+    const cork = (x: number, z: number): Block => ({
+      look: "crate",
+      ...({ min: [x - 0.9, 4, z - 0.9], max: [x + 0.9, 6, z + 0.9] } as const),
+    });
+    for (const [inside, outside, room] of [
+      [
+        [-10.6, -12.9],
+        [-7.4, -14.75],
+        [-9.5, -8],
+      ],
+      [
+        [20.6, 12.5],
+        [17.6, 14.35],
+        [16.5, 8.3],
+      ],
+    ] as const) {
+      for (const [x, z] of [inside, outside]) {
+        const other = new Nav([...TOWN.blocks, cork(x, z)]);
+        const goal = { x: room[0], y: 3.8, z: room[1] };
+        expect([x, z, other.path({ x: 0, y: 0, z: 3 }, goal, [])]).toEqual([
+          ...[x, z],
+          true,
+        ]);
+        expect(other.height(other.near(goal.x, 3.8, goal.z))).toBeCloseTo(3.8);
+      }
     }
   });
 
@@ -77,9 +132,27 @@ describe("la ville de western", () => {
     );
   });
 
+  it("ne laisse pas camper tranquille à l'étage du saloon", () => {
+    let found = 0;
+    for (let seed = 1; seed <= 4; seed++) {
+      const world = createWorld(TOWN, {
+        bots: ["cowboy", "rosa", "rascasse"],
+        seed,
+      });
+      const { me } = world;
+      for (let i = 0; i < 90 * 60 && me.health === FIGHT.health; i++) {
+        Object.assign(me.body, { x: -9.5, y: 3.8, z: -7.2 });
+        stepWorld(world, still, DT, () => {});
+      }
+      found += me.health < FIGHT.health ? 1 : 0;
+    }
+    expect(found).toBeGreaterThanOrEqual(3);
+  });
+
   it("fait vivre une partie : les bots bougent, se trouvent et marquent", () => {
     let kills = 0;
     let picks = 0;
+    let upstairs = 0;
     for (let seed = 1; seed <= 3; seed++) {
       const world = createWorld(TOWN, {
         bots: ["cowboy", "rosa", "rascasse", "noel"],
@@ -97,6 +170,7 @@ describe("la ville de western", () => {
           const { x, z } = before[i]!;
           far[i]! += Math.hypot(body.x - x, body.z - z);
           expect(body.y).toBeGreaterThan(-0.1);
+          upstairs += Math.abs(body.y - 3.8) < 0.1 ? 1 : 0;
         });
       }
       kills += world.fighters.reduce((sum, f) => sum + f.kills, 0);
@@ -105,5 +179,8 @@ describe("la ville de western", () => {
     }
     expect(kills).toBeGreaterThan(5);
     expect(picks).toBeGreaterThan(2);
+    // (quelques secondes à l'étage, sans y camper)
+    expect(upstairs).toBeGreaterThan(5);
+    expect(upstairs).toBeLessThan(360);
   });
 });

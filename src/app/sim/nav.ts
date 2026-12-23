@@ -8,17 +8,28 @@ const CLEAR = BODY.radius + 0.06;
 /** Un bot accepte de sauter dans le vide jusqu'à cette hauteur (m) */
 const DROP = 2.2;
 
+interface Point {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
 /**
- * Où marcher dans l'arène : une grille calculée depuis les blocs, une hauteur par
- * case. Rien à dessiner à la main quand l'arène change.
+ * Où marcher dans l'arène : une grille calculée depuis les blocs. Un même endroit
+ * peut avoir plusieurs sols (un étage au-dessus d'une pièce) : une case par sol,
+ * rangées étage par étage. Rien à dessiner à la main quand l'arène change.
  */
 export class Nav {
   private readonly x0: number;
   private readonly z0: number;
   private readonly w: number;
   private readonly h: number;
-  /** Hauteur où tenir debout, NaN si c'est impossible */
+  /** Cases d'un étage */
+  private readonly size: number;
+  /** Hauteur où tenir debout, du plus bas au plus haut ; NaN si c'est impossible */
   private readonly heights: Float32Array;
+  /** Les cases praticables */
+  private readonly cells: readonly number[];
   // Réutilisés à chaque recherche
   private readonly cost: Float32Array;
   private readonly from: Int32Array;
@@ -32,15 +43,20 @@ export class Nav {
     this.z0 = min(2);
     this.w = Math.ceil((max(0) - this.x0) / CELL);
     this.h = Math.ceil((max(2) - this.z0) / CELL);
-    const count = this.w * this.h;
-    this.heights = new Float32Array(count);
+    this.size = this.w * this.h;
+    const floors = Array.from({ length: this.size }, (_, i) =>
+      standing(blocks, this.x(i), this.z(i)),
+    );
+    const levels = Math.max(1, ...floors.map(({ length }) => length));
+    const count = this.size * levels;
+    this.heights = Float32Array.from(
+      { length: count },
+      (_, i) => floors[i % this.size]![Math.floor(i / this.size)] ?? NaN,
+    );
     this.cost = new Float32Array(count);
     this.rank = new Float32Array(count);
     this.from = new Int32Array(count);
-    for (let i = 0; i < count; i++) {
-      this.heights[i] = standing(blocks, this.x(i), this.z(i));
-    }
-    this.keepReachable(blocks);
+    this.cells = this.keepReachable(blocks);
   }
 
   x(cell: number): number {
@@ -48,51 +64,38 @@ export class Nav {
   }
 
   z(cell: number): number {
-    return this.z0 + (Math.floor(cell / this.w) + 0.5) * CELL;
+    return this.z0 + (Math.floor((cell % this.size) / this.w) + 0.5) * CELL;
   }
 
   height(cell: number): number {
     return this.heights[cell]!;
   }
 
-  heightAt(x: number, z: number): number {
-    return this.heights[this.cell(x, z)] ?? NaN;
+  /** Le sol sous quelqu'un qui est à la hauteur `y` ; sans elle, le plus bas */
+  heightAt(x: number, z: number, y?: number): number {
+    const column = this.column(x, z);
+    const cell = y === undefined ? this.lowest(column) : this.under(column, y);
+    return cell < 0 ? NaN : this.heights[cell]!;
   }
 
-  walkable(x: number, z: number): boolean {
-    return !Number.isNaN(this.heightAt(x, z));
+  walkable(x: number, z: number, y?: number): boolean {
+    return !Number.isNaN(this.heightAt(x, z, y));
   }
 
   eachCell(visit: (cell: number) => void): void {
-    this.heights.forEach((y, cell) => {
-      if (!Number.isNaN(y)) {
-        visit(cell);
-      }
-    });
+    this.cells.forEach(visit);
   }
 
   /** Une case libre au hasard ; `pick` : de 0 à 1 */
   anywhere(pick: () => number): number {
-    for (let i = 0; i < 60; i++) {
-      const cell = Math.floor(pick() * this.heights.length);
-      if (!Number.isNaN(this.heights[cell])) {
-        return cell;
-      }
-    }
-    return 0;
+    return this.cells[Math.floor(pick() * this.cells.length)] ?? 0;
   }
 
   /** Écrit dans `out` les cases du départ à l'arrivée (A*) */
-  path(
-    fromX: number,
-    fromZ: number,
-    toX: number,
-    toZ: number,
-    out: number[],
-  ): boolean {
+  path(a: Point, b: Point, out: number[]): boolean {
     out.length = 0;
-    const start = this.near(fromX, fromZ);
-    const goal = this.near(toX, toZ);
+    const start = this.near(a.x, a.y, a.z);
+    const goal = this.near(b.x, b.y, b.z);
     if (start < 0 || goal < 0) {
       return false;
     }
@@ -129,13 +132,17 @@ export class Nav {
     return false;
   }
 
-  /** On peut marcher tout droit, sans mur, marche haute ni vide */
-  straight(ax: number, az: number, bx: number, bz: number): boolean {
+  /** Depuis (ax, ay, az), on peut marcher tout droit, sans mur, marche haute ni vide */
+  straight(ax: number, ay: number, az: number, bx: number, bz: number) {
     const steps = Math.ceil(Math.hypot(bx - ax, bz - az) / (CELL / 2));
-    let before = this.heightAt(ax, az);
+    let before = this.heightAt(ax, az, ay);
     for (let i = 1; i <= steps; i++) {
       const k = i / steps;
-      const next = this.heightAt(ax + (bx - ax) * k, az + (bz - az) * k);
+      const next = this.heightAt(
+        ax + (bx - ax) * k,
+        az + (bz - az) * k,
+        before,
+      );
       if (!(Math.abs(next - before) <= BODY.step)) {
         return false;
       }
@@ -144,21 +151,48 @@ export class Nav {
     return !Number.isNaN(before);
   }
 
-  private cell(x: number, z: number): number {
+  private column(x: number, z: number): number {
     const i = Math.floor((x - this.x0) / CELL);
     const j = Math.floor((z - this.z0) / CELL);
     return i < 0 || j < 0 || i >= this.w || j >= this.h ? -1 : j * this.w + i;
   }
 
+  /** Le sol le plus haut où l'on arrive depuis la hauteur `y` ; -1 s'il n'y en a pas */
+  private under(column: number, y: number): number {
+    const { heights, size } = this;
+    let found = -1;
+    for (let c = column; c >= 0 && c < heights.length; c += size) {
+      if (heights[c]! <= y + BODY.step + 1e-3) {
+        found = c;
+      }
+    }
+    return found;
+  }
+
+  private lowest(column: number): number {
+    const { heights, size } = this;
+    for (let c = column; c >= 0 && c < heights.length; c += size) {
+      if (!Number.isNaN(heights[c])) {
+        return c;
+      }
+    }
+    return -1;
+  }
+
   /** La case libre la plus proche, à trois cases au plus ; -1 sinon */
-  near(x: number, z: number): number {
+  near(x: number, y: number, z: number): number {
     let best = -1;
     let least = Infinity;
     for (let dj = -3; dj <= 3; dj++) {
       for (let di = -3; di <= 3; di++) {
-        const cell = this.cell(x + di * CELL, z + dj * CELL);
-        if (cell >= 0 && !Number.isNaN(this.heights[cell])) {
-          const gap = Math.hypot(this.x(cell) - x, this.z(cell) - z);
+        const column = this.column(x + di * CELL, z + dj * CELL);
+        const level = this.under(column, y);
+        const cell = level < 0 ? this.lowest(column) : level;
+        if (cell >= 0) {
+          // (d'abord à son étage)
+          const gap =
+            Math.hypot(this.x(cell) - x, this.z(cell) - z) +
+            Math.abs(this.heights[cell]! - y);
           if (gap < least) {
             least = gap;
             best = cell;
@@ -173,30 +207,34 @@ export class Nav {
     cell: number,
     visit: (next: number, length: number) => void,
   ): void {
-    const { w, h, heights } = this;
-    const i = cell % w;
-    const j = Math.floor(cell / w);
-    const open = (di: number, dj: number): boolean => {
+    const { w, h, heights, size } = this;
+    const column = cell % size;
+    const i = column % w;
+    const j = Math.floor(column / w);
+    const y = heights[cell]!;
+    const open = (di: number, dj: number): number => {
       const inside = i + di >= 0 && i + di < w && j + dj >= 0 && j + dj < h;
-      const rise = inside ? heights[cell + di + dj * w]! - heights[cell]! : NaN;
-      return rise <= BODY.step + 1e-3 && rise >= -DROP;
+      const next = inside ? this.under(column + di + dj * w, y) : -1;
+      return next >= 0 && heights[next]! >= y - DROP ? next : -1;
     };
     for (let dj = -1; dj <= 1; dj++) {
       for (let di = -1; di <= 1; di++) {
         // (en diagonale, les deux côtés doivent être libres)
+        if (di === 0 && dj === 0) {
+          continue;
+        }
+        const next = open(di, dj);
         const free =
-          (di !== 0 || dj !== 0) &&
-          open(di, dj) &&
-          (di === 0 || dj === 0 || (open(di, 0) && open(0, dj)));
-        if (free) {
-          visit(cell + di + dj * w, di && dj ? CELL * Math.SQRT2 : CELL);
+          di === 0 || dj === 0 || (open(di, 0) >= 0 && open(0, dj) >= 0);
+        if (next >= 0 && free) {
+          visit(next, di && dj ? CELL * Math.SQRT2 : CELL);
         }
       }
     }
   }
 
   /** Oublie le dessus des murs et tout ce qu'on n'atteint pas à pied */
-  private keepReachable(blocks: readonly Block[]): void {
+  private keepReachable(blocks: readonly Block[]): number[] {
     const { heights } = this;
     const lowest = heights.reduce(
       (low, y) => (y < low ? y : low),
@@ -229,6 +267,7 @@ export class Nav {
         heights[cell] = NaN;
       }
     });
+    return queue.sort((a, b) => a - b);
   }
 
   // Un petit tas binaire, trié par `rank`
@@ -273,8 +312,8 @@ export class Nav {
   }
 }
 
-/** La plus basse surface où un corps tient debout à cet endroit */
-function standing(blocks: readonly Block[], x: number, z: number): number {
+/** Les surfaces où un corps tient debout à cet endroit, de bas en haut */
+function standing(blocks: readonly Block[], x: number, z: number): number[] {
   const near = blocks
     .filter(
       ({ min, max }) =>
@@ -300,5 +339,5 @@ function standing(blocks: readonly Block[], x: number, z: number): number {
         // (juste sous les pieds, on se tient sur le dessus, pas dedans)
         top <= y + (gap === 0 ? 1e-6 : BODY.step) || low >= y + BODY.height,
     );
-  return floors.find(fits) ?? NaN;
+  return [...new Set(floors)].filter(fits);
 }

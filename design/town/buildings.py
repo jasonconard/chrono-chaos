@@ -67,9 +67,9 @@ class Kit:
                     y=y0
                     for yt,mat,tint in bands: s.ink(tint).rect(a,b,max(lo,y),min(hi,yt,top),z,mat,back); y=yt
         s.ink(None)
-    def casing(s,h,mat='trim',tint=None,w=.14,out=.07,head='flat',sill=True,deep=THICK):
+    def casing(s,h,mat='trim',tint=None,w=.14,out=.07,head='flat',sill=True,deep=THICK,base=.2):
         """encadrement d'une ouverture, sur toute l'epaisseur du mur"""
-        a,b,lo,hi=h; g=s.g; s.ink(tint); lo_=0.2 if lo is None else lo; z=(-deep-.05,out)
+        a,b,lo,hi=h; g=s.g; s.ink(tint); lo_=base if lo is None else lo; z=(-deep-.05,out)
         for x in(a-w,b): g.box((x,lo_ if lo is None else lo-.02,z[0]),(x+w,hi,z[1]),mat,'B',rot=True)
         g.box((a-w-.05,hi,z[0]-.01),(b+w+.05,hi+w,z[1]+.03),mat)
         if lo is not None and sill: g.box((a-w-.07,lo-.10,z[0]-.05),(b+w+.07,lo,z[1]+.08),mat)
@@ -106,6 +106,35 @@ class Kit:
             for a in(x-f-w*.42,x+w+f): g.box((a+.02,y-.04,z),(a+w*.42-.02,y+h+.04,z+.05),'batten','N')
         s.ink(None)
     # ---- ornements
+    def railing(s,a,b,y,mat='trim',tint=None,h=.85,gap=.24):
+        """balustrade droite entre deux points (x, z), un poteau a chaque bout"""
+        (x0,z0),(x1,z1)=a,b; g=s.g; T=g.T
+        if abs(z1-z0)<1e-6: g.T=Matrix.Translation((x0,0,z0)); L=x1-x0
+        else: g.T=Matrix.Translation((x0,0,z0))@Matrix.Rotation(-pi/2,4,'Y'); L=z1-z0
+        s.rail(.05,L-.05,y,0,mat,tint,h,gap); s.ink(tint); [g.box((c-.06,y,-.06),(c+.06,y+h+.10,.06),mat,'B',rot=True) for c in(0,L)]; s.ink(None); g.T=T
+    def steps(s,foot,head,z0,z1,y0,y1,tread,side,n=14,rails=(),tint=None):
+        """escalier plein le long de x, les marches suivent la rampe de collision ; rails : z des mains courantes"""
+        g=s.g; d=(head-foot)/n; up=(y1-y0)/n; hid='W' if d<0 else 'E'
+        for i in range(n):
+            a,b=sorted((foot+d*i,foot+d*(i+1))); y=y0+up*(i+.62); g.box((a,y0,z0),(b,y-.06,z1),side,'BT'+hid); e=.04; g.box((a-(e if d>0 else 0),y-.06,z0-e),(b+(e if d<0 else 0),y,z1+e),tread,'B'+hid)
+        s.ink(tint)
+        for z in rails:
+            m=max(2,round(abs(head-foot)/1.2)); P=[V((foot+(head-foot)*i/m,y0+(y1-y0)*i/m,z)) for i in range(m+1)]
+            for q in P: g.bar(q,q+V((0,.95,0)),.035,'trim' if tint else 'dirtwood')
+            for h in(.5,.95): g.bar(P[0]+V((0,h,0)),P[-1]+V((0,h,0)),.03,'trim' if tint else 'dirtwood')
+        s.ink(None)
+    def block(s,b,bands,y0):
+        """cloison : bandes (haut, matiere, teinte) sur les quatre faces"""
+        for sd in'NSEW':
+            L,_=s.front(b,sd); y=y0
+            for yt,m,t in bands: s.ink(t).rect(0,L,y,yt,0,m); y=yt
+        s.home()
+    def bed(s,x0,x1,z0,z1,y,cover,head):
+        """lit le long de z ; head : 1 la tete au sud, -1 au nord"""
+        g=s.g; h=z1 if head>0 else z0; g.box((x0,y+.12,z0),(x1,y+.36,z1),'wood'); [g.box((x-.05,y,z-.05),(x+.05,y+.5,z+.05),'dark','B') for x in(x0+.05,x1-.05) for z in(z0+.05,z1-.05)]
+        g.box((x0+.04,y+.36,z0+.05),(x1-.04,y+.58,z1-.05),'canvas'); a,b=(z0+.03,z1-.62) if head>0 else (z0+.62,z1-.03); g.box((x0-.01,y+.30,a),(x1+.01,y+.63,b),cover); c,d=(h-.52,h-.12) if head>0 else (h+.12,h+.52); g.box((x0+.18,y+.58,c),(x1-.18,y+.72,d),'white'); c,d=sorted((h,h-head*.07)); g.box((x0,y+.1,c),(x1,y+1.15,d),'dark'); g.box((x0-.03,y+1.15,c-.02),(x1+.03,y+1.22,d+.02),'wood')
+    def chandelier(s,x,y,z,top):
+        g=s.g; g.bar((x,top,z),(x,y+.08,z),.015,'rope'); g.lathe((x,y,z),[(.55,0),(.55,.08)],'dark',10); [g.lathe((x+.5*math.cos(t*pi/3),y+.08,z+.5*math.sin(t*pi/3)),[(.04,0),(.04,.12),(0,.2,'fire')],'white',5) for t in range(6)]
     def cornice(s,x0,x1,y,mat='trim',tint=None,k=1.0,step=0,brk=None,ends=.0,dent=0):
         """corniche a trois ressauts ; step : ecart des consoles, dent : denticules"""
         g=s.g; s.ink(tint); e=ends
@@ -170,8 +199,12 @@ class Kit:
         g=s.g; g.box((x-w,y0,z-w),(x+w,y1,z+w),mat,'B'); g.box((x-w-.07,y1-.30,z-w-.07),(x+w+.07,y1-.18,z+w+.07),mat); g.box((x-w-.1,y1,z-w-.1),(x+w+.1,y1+.12,z+w+.1),cap); [g.lathe((x+a,y1+.12,z),[(.11,0),(.09,.30)],'rust',6,cap='black') for a in(-w*.45,w*.45)]
     def pipe(s,x,z,y0,y1,r=.09): g=s.g; g.lathe((x,y0,z),[(r*1.8,0),(r,.12),(r,y1-y0)],'iron',7); g.lathe((x,y1+.06,z),[(r*2.2,0),(.01,.18)],'rust',7)
 def H(u,a,b,lo,hi): a,b=sorted((u(a),u(b))); return (a,b,lo,hi)
+def upstairs(k,L,h,ext,inn,y1,yin,tint,head):
+    """le mur d'un etage perce de vraies ouvertures, avec le seuil des portes"""
+    k.wall(0,L,3.6,y1,h,ext,inn,yin=yin)
+    for q in h: k.casing(q,'trim',tint,head=head,base=3.8); k.g.box((q[0],3.4,-THICK-.01),(q[1],3.806,.02),'wood') if q[2] is None else None
 def build(g):
-    k=Kit(g); PANE=lambda u,a,b:H(u,a,b,1.15,2.35); DOOR=lambda u,a,b,t=2.8:H(u,a,b,None,t)
+    k=Kit(g); PANE=lambda u,a,b:H(u,a,b,1.15,2.35); DOOR=lambda u,a,b,t=2.8:H(u,a,b,None,t); UP=3.8; DOOR2=lambda u,a,b:H(u,a,b,None,6.1); PANE2=lambda u,a,b:H(u,a,b,4.8,6.0)
     # =============== EPICERIE : adobe, poutres rondes apparentes, auvent de toile
     b=(-24,-17,-15,-7); g.tint='ffffff'
     for sd in'SENW':
@@ -198,36 +231,52 @@ def build(g):
     L,u=k.front(b,'E'); k.sign('store',u(-8.6),u(-12.5),3.12,4.02,-.22,'dark'); g.box((u(-8.6)-.09,3.03,-.26),(u(-12.5)+.09,4.11,-.22),'dirtwood'); [g.box((x,2.4,-.40),(x+.12,3.9,-.26),'dirtwood',rot=True) for x in(u(-8.9),u(-12.2))]; k.home()
     k.pipe(-23.4,-14.3,2.4,3.6); [g.box((-24,2.4,z),(-23.75,2.75,z+.9),'adobe') for z in(-14.6,-12.2,-9.8)]
     # =============== SALOON : deux etages, balcon tourne, fronton a volutes
-    b=(-13.6,-1.6,-14,-6); R,C,GO='c4513f','ffe9c4','e8b452'; holes={'S':lambda u:[PANE(u,-12.4,-10.2),DOOR(u,-8.8,-6.4),PANE(u,-5,-2.8)],'N':lambda u:[DOOR(u,-5.4,-3)],'W':lambda u:[DOOR(u,-10,-7.8)],'E':lambda u:[DOOR(u,-10.6,-8.4)]}
+    b=(-13.6,-1.6,-14,-6); R,C,GO='c4513f','ffe9c4','e8b452'; holes={'S':lambda u:[PANE(u,-12.4,-10.2),DOOR(u,-8.8,-6.4),PANE(u,-5,-2.8)],'N':lambda u:[DOOR(u,-5.4,-3)],'W':lambda u:[DOOR(u,-10,-7.8)],'E':lambda u:[DOOR(u,-10.6,-8.4)]}; up={'S':lambda u:[PANE2(u,-11.7,-10.3),DOOR2(u,-8.6,-6.6),PANE2(u,-4.9,-3.5)],'N':lambda u:[DOOR2(u,-6.9,-5.1)]}; ZW=(-7.8,-12.1)
     for sd in'SNEW':
-        L,u=k.front(b,sd); h=holes[sd](u); k.wall(0,L,.2,7.2,h,[(1.05,'batten','8c2f28'),(7.2,'clap',R)],[(1.12,'dark',None),(3.6,'paperr',None)],yin=3.6)
+        L,u=k.front(b,sd); h=holes[sd](u); k.wall(0,L,.2,3.6,h,[(1.05,'batten','8c2f28'),(3.6,'clap',R)],[(1.12,'dark',None),(3.6,'paperr',None)]); upstairs(k,L,up.get(sd,lambda u:[])(u),[(7.2,'clap',R)],[(4.75,'batten','7a4a34'),(4.83,'dark',None),(6.8,'plaster','f0cf8e')],7.2,6.8,C,'flat' if sd=='S' else 'hood')
         [k.casing(q,'trim',C,head='peak' if q[2] is None and sd=='S' else 'hood') for q in h]; k.corner(L,.2,7.2,'trim',C); k.ink(C); e=0
         for q in sorted(h)+[(L,L,0,0)]: g.box((e+(.14 if e else 0),1.05,0),(q[0]-(.14 if q[0]<L else 0),1.15,.05),'trim','N'); e=q[1]
-        k.ink(None); k.cornice(0,L,3.62,'trim',C,.8,0,ends=1) if sd!='S' else None
-        if sd in'EW': [k.window(x,4.75,1.0,1.6,'hood','lit' if x<3 else 'glass','trim',C,(2,2),'5d7a5c') for x in(1.3,5.6)]; k.cornice(0,L,6.86,'trim',C,1,1.2,GO,1)
-        if sd=='N': [k.window(x,4.75,1.0,1.5,'flat','glass','trim',C) for x in(1.6,5.4,9.2)]; k.cornice(0,L,6.86,'trim',C,.9,0,ends=1)
+        k.ink(None); k.cornice(0,L,3.62,'trim',C,.8,0,ends=1) if sd in'EW' else None
+        if sd in'EW': [k.window(u(z)-.5,4.75,1.0,1.6,'hood','lit' if z>-9 else 'glass','trim',C,(2,2),'5d7a5c') for z in ZW]; k.cornice(0,L,6.86,'trim',C,1,1.2,GO,1)
+        if sd=='N': [k.window(x,4.75,1.0,1.5,'flat','glass','trim',C) for x in(1.2,6.9,9.8)]; k.cornice(0,L,6.86,'trim',C,.9,0,ends=1)
     # facade de l'etage : cinq baies cintrees, la porte du balcon au milieu
     L,u=k.front(b,'S')
-    for i,x in enumerate((.95,3.0,8.0,10.05)): k.window(x,4.35,1.0,1.55,'arch','lit' if i in(1,2) else 'glass','trim',C,(2,2),None,True)
-    k.window(5.25,3.36,1.5,2.35,'arch','lit','trim',C,(2,3),None,True,sill=False); k.cornice(0,L,6.75,'trim',C,1.15,1.0,GO,1,.22)
+    for x in(.42,10.78): k.window(x,4.5,.8,1.45,'arch','glass','trim',C,(2,2),None,True)
+    for q,ky in(((1.9,3.3,6.12),.52),((5,7,6.22),.42),((8.7,10.1,6.12),.52)): m,rr=(q[0]+q[1])/2,(q[1]-q[0])/2; k.disc(m,q[2],rr,.03,'lit',10,True,ky); k.ink(C); k.arch(m,q[2],rr,rr+.15,0,.12,'trim',10,ky=ky); [g.bar((m,q[2],.05),(m+rr*math.cos(t),q[2]+rr*ky*math.sin(t),.05),.018,'trim') for t in(pi/4,pi/2,3*pi/4)]; k.ink(None)
+    k.cornice(0,L,6.75,'trim',C,1.15,1.0,GO,1,.22)
     # fronton : paliers et couronnement cintre
     for lo,hi,y0,y1 in((.0,12,7.15,7.62),(1.6,10.4,7.62,8.05)): k.ink(R); g.box((lo,y0,-.32),(hi,y1,.02),'clap','B'); k.ink(C); g.box((lo-.08,y1-.02,-.38),(hi+.08,y1+.10,.12),'trim')
     P=[(6+2.6*math.cos(t*pi/10),8.10+1.35*math.sin(t*pi/10)) for t in range(11)]; k.ink(R); k.flat(P,.02,'clap'); k.flat(P,-.32,'clap',True); k.ink(C); k.arch(6,8.10,2.5,2.78,-.38,.14,'trim',10,ky=.52); k.ink(None)
     for x in(.14,11.86,1.75,10.25): y=7.72 if x<1 or x>11 else 8.15; k.ink(GO); g.lathe((x,y,-.14),[(.14,0),(.07,.10),(.16,.26),(.10,.42),(.02,.62)],'trim',7); k.ink(None)
     k.sign('saloon',1.9,10.1,7.2,8.46,.05,'gold'); g.lathe((6,9.0,.03),[(.20,0),(.20,.05)],'gold',8,'z'); [g.bar((6+sg*.2,9.05,.06),(6+sg*.62,8.95,.06),.03,'bone') or g.bar((6+sg*.62,8.95,.06),(6+sg*.74,9.2,.06),.025,'bone') for sg in(1,-1)]
     # le balcon
-    k.ink(C); g.box((0,2.92,1.82),(12,3.1,1.98),'trim'); g.box((-.05,3.08,1.9),(12.05,3.34,2.06),'trim'); k.ink(None)
-    for x in(.16,3.0,4.55,7.45,9.0,11.84): k.column(x,1.84,.2,2.94,'trim',C,.085); k.spandrel(x,2.9,1.84,'trim',C,.45)
+    k.ink(C); g.box((0,3.32,1.82),(12,3.5,1.98),'trim'); g.box((-.05,3.46,1.9),(12.05,3.79,2.06),'trim'); k.ink(None)
+    for x in(.16,3.0,4.55,7.45,9.0,11.84): k.column(x,1.84,.2,3.34,'trim',C,.085); k.spandrel(x,3.3,1.84,'trim',C,.45)
     X=(.1,2.45,4.8,7.2,9.55,11.9)
-    for a,c in zip(X,X[1:]): k.rail(a+.07,c-.07,3.3,1.9,'trim',C)
-    for x in X: k.ink(C); g.box((x-.08,3.3,1.82),(x+.08,4.25,1.98),'trim','B',rot=True); g.lathe((x,4.25,1.9),[(.05,0),(.10,.09),(.03,.2)],'gold',6); k.ink(None)
-    for sd in'EW': L,u=k.front((-13.6,-1.6,-6,-4),sd); k.rail(.05,1.9,3.3,-.1,'trim',C)
-    k.home(); k.floor(-13.6,-1.6,-6,-4,3.31,'wood'); k.slab((-13.75,7.05,-14.3),(-13.75,7.05,-6.2),(-7.6,7.55,-6.2),(-7.6,7.55,-14.3),'tin',.06) if 0 else None
+    for a,c in zip(X,X[1:]): k.rail(a+.07,c-.07,3.8,1.95,'trim',C)
+    for x in X: k.ink(C); g.box((x-.08,3.8,1.87),(x+.08,4.75,2.03),'trim','B',rot=True); g.lathe((x,4.75,1.95),[(.05,0),(.10,.09),(.03,.2)],'gold',6); k.ink(None)
+    for sd in'EW': L,u=k.front((-13.6,-1.6,-6,-4),sd); k.rail(.05,1.9,3.8,-.05,'trim',C)
+    k.home(); k.slab((-13.75,7.05,-14.3),(-13.75,7.05,-6.2),(-7.6,7.55,-6.2),(-7.6,7.55,-14.3),'tin',.06) if 0 else None
     k.slab((-1.5,6.95,-14.25),(-13.7,6.95,-14.25),(-13.7,7.5,-6.32),(-1.5,7.5,-6.32),'tin',.06); [k.ink('c4513f') or k.flat(p,0,'clap') for _ in(0,) for p in()]
     for sd in'EW': L,u=k.front(b,sd); q=[(u(-14),6.95),(u(-6.32),6.95),(u(-6.32),7.5)] if sd=='W' else [(u(-6.32),6.95),(u(-14),6.95),(u(-6.32),7.5)]; k.ink(R); k.flat(q,-.02,'clap'); k.ink(None)
-    k.home(); k.ceiling(-13.25,-1.95,-13.65,-6.35,3.6,'wood','dark',1.45,'z'); k.pipe(-12.4,-13,7,8.6)
+    k.home(); k.ceiling(-13.25,-1.95,-12.15,-6.35,3.39,'wood','dark',1.45,'z'); k.floor(-7.6,-1.95,-13.65,-12.15,3.39,'wood',True); k.floor(-13.25,-11,-13.65,-12.15,3.39,'wood',True); k.ceiling(-13.25,-1.95,-13.65,-6.35,6.8,'white','dark',1.9,'z',(.08,.14)); k.pipe(-12.4,-13,7,8.6)
     # lustre a roue
-    g.bar((-7.6,3.45,-9.6),(-7.6,2.9,-9.6),.015,'rope'); g.lathe((-7.6,2.82,-9.6),[(.55,0),(.55,.08)],'dark',10); [g.lathe((-7.6+.5*math.cos(t*pi/3),2.9,-9.6+.5*math.sin(t*pi/3)),[(.04,0),(.04,.12),(0,.2,'fire')],'white',5) for t in range(6)]
+    k.chandelier(-7.6,2.75,-9.2,3.4); k.chandelier(-9.2,5.9,-9.2,6.8)
+    # escalier de la salle, meuble a bouteilles devant
+    k.steps(-6.2,-11,-13.65,-12.15,.2,UP,'wood','dark',14,(-12.2,)); k.railing((-11,-12.1),(-7.55,-12.1),UP,'dark'); k.railing((-7.55,-13.62),(-7.55,-12.1),UP,'dark')
+    g.box((-11.8,.2,-12.15),(-8,2.5,-11.95),'dark','B'); g.box((-11.88,2.5,-12.2),(-7.92,2.66,-11.8),'wood'); [g.box((x,.2,-11.95),(x+.12,2.5,-11.84),'wood','BT',rot=True) for x in(-11.8,-8.12)]; g.box((-11.8,.2,-11.95),(-8,.9,-11.84),'dark','B')
+    for y in(.92,1.70): g.box((-11.68,y-.05,-11.95),(-8.12,y,-11.80),'wood'); g.sign((-11.66,y,-11.93),(-8.14,y,-11.93),(-8.14,y+.70,-11.93),(-11.66,y+.70,-11.93),'bottles')
+    # l'etage : salle de jeu et chambre
+    k.block((-5.9,-5.55,-9.2,-6.35),[(4.75,'batten','7a4a34'),(4.83,'dark',None),(6.8,'plaster','f0cf8e')],UP); k.ink(C); g.box((-5.95,UP,-9.26),(-5.5,6.8,-9.18),'trim','BT',rot=True); k.ink(None)
+    k.floor(-11.9,-8.5,-10.8,-7.9,UP+.008,'dark'); k.floor(-11.75,-8.65,-10.65,-8.05,UP+.014,'paperr'); k.floor(-5,-3.3,-9.4,-7.7,UP+.01,'curtain')
+    g.lathe((-10.2,UP,-9.4),[(.34,0),(.28,.06),(.08,.12),(.08,.8)],'dark',8); g.lathe((-10.2,UP+.8,-9.4),[(.68,0),(.70,.05),(.68,.10)],'wood',14,cap='green'); [g.box((-10.2+a,UP+.9,-9.4+c),(-10.09+a,UP+.91,-9.24+c),'white') for a,c in((-.4,-.1),(-.27,-.14),(.2,.2),(.05,-.4),(.18,-.42))]; [g.lathe((-10.2+a,UP+.9,-9.4+c),[(.05,0),(.05,h)],m,7) for a,c,h,m in((0,0,.09,'gold'),(.12,.03,.05,'red'),(-.05,.13,.06,'blue'),(.42,-.1,.04,'gold'))]; g.lathe((-10.55,UP+.9,-9.1),[(.05,0),(.05,.18),(.02,.24),(.02,.32)],'rust',6)
+    k.bed(-3.1,-1.95,-9.6,-7.5,UP,'curtain',1)
+    g.box((-13.25,UP,-9.6),(-12.65,UP+1.05,-8.2),'wood','B'); g.box((-13.25,UP+1.05,-9.65),(-12.6,UP+1.12,-8.15),'dark'); [(g.box((-12.65,UP+y,a),(-12.62,UP+y+.26,a+.6),'dark'),g.box((-12.62,UP+y+.1,a+.25),(-12.59,UP+y+.15,a+.36),'gold')) for y in(.12,.43,.74) for a in(-9.53,-8.87)]; g.box((-13.24,UP+1.25,-9.35),(-13.19,UP+2.3,-8.45),'gold'); g.box((-13.19,UP+1.32,-9.28),(-13.17,UP+2.23,-8.52),'glass')
+    for wb,sd in(((-13.6,-13.25,-13.65,-6.35),'E'),((-1.95,-1.6,-13.65,-6.35),'W')): L,u=k.front(wb,sd); [k.window(u(z)-.5,4.85,1.0,1.45,'flat','lit' if z>-9 else 'glass','trim',C,(2,2),None,True) for z in ZW if not(sd=='E' and z>-9)]
+    L,u=k.front((-13.25,-1.95,-14,-13.65),'S'); k.window(u(-3.9),4.85,1.0,1.4,'flat','glass','trim',C,(2,2),None,True); k.home()
+    # escalier de la ruelle
+    k.steps(-11.8,-7,-15.5,-14.02,0,UP,'wood','dirtwood',15,(-15.45,)); g.box((-7,3.4,-15.5),(-5,UP,-14),'wood'); g.box((-7.02,3.36,-15.56),(-4.94,3.6,-15.48),'dirtwood'); [g.box((x-.07,0,-15.5),(x+.07,3.4,-15.36),'dirtwood','BT',rot=True) for x in(-6.9,-5.07)]; g.bar((-6.9,2.5,-15.43),(-6.1,3.4,-15.43),.05,'dirtwood'); g.bar((-5.07,2.5,-15.43),(-5.9,3.4,-15.43),.05,'dirtwood')
+    k.railing((-7,-15.45),(-5.05,-15.45),UP,'dirtwood'); k.railing((-5.05,-15.45),(-5.05,-14.06),UP,'dirtwood')
     # =============== BANQUE : brique, pierre de taille, fronton grec et dome de cuivre
     b=(1.8,9.8,-14,-6); W='fff7e6'; holes={'S':lambda u:[PANE(u,2.6,3.8),DOOR(u,4.8,7),PANE(u,7.8,9)],'N':lambda u:[DOOR(u,2.8,5)],'W':lambda u:[],'E':lambda u:[DOOR(u,-9.4,-7.2)]}
     for sd in'SNEW':
@@ -353,11 +402,11 @@ def build(g):
     k.home(); k.ceiling(4.55,11.05,7.2,12.6,3.2,'dirtwood','dark',1.5,'z',(.09,.16)); k.chimney(6,11.9,3.4,6.6,.52); 
     [g.bar((5.6+i*.9,3.05,7.35),(5.6+i*.9,2.55,7.35),.012,'iron') for i in range(3)]; [g.lathe((5.6+i*.9,2.45,7.35),[(.0,-.02),(.12,-.02),(.12,.02)],'rust',7,'z') for i in range(3)]
     # =============== HOTEL : maison victorienne, tourelle, combles a la Mansart
-    b=(14.6,22.8,6.6,13.6); M,N,O='a486c0','fdf0dc','6f4f8a'; holes={'N':lambda u:[PANE(u,15.6,17.2),DOOR(u,17.8,20),PANE(u,20.6,22)],'S':lambda u:[DOOR(u,15.4,17.6)],'W':lambda u:[PANE(u,8.6,10.2)],'E':lambda u:[DOOR(u,9.6,11.8)]}
+    b=(14.6,22.8,6.6,13.6); M,N,O='a486c0','fdf0dc','6f4f8a'; holes={'N':lambda u:[PANE(u,15.6,17.2),DOOR(u,17.8,20),PANE(u,20.6,22)],'S':lambda u:[],'W':lambda u:[DOOR(u,10.2,12.4)],'E':lambda u:[DOOR(u,9.6,11.8)]}; up={'N':lambda u:[PANE2(u,15.3,16.5),DOOR2(u,17.1,18.9),PANE2(u,19.8,21)],'S':lambda u:[DOOR2(u,15.2,17)]}; ZW=(8.4,12.2)
     for sd in'NSEW':
-        L,u=k.front(b,sd); h=holes[sd](u); k.wall(0,L,.2,7.6,h,[(1.0,'batten',O),(4.6,'clap',M),(7.6,'scales','bda4d2')],[(1.12,'white',None),(4.4,'paperp',None)],yin=4.4); [k.casing(q,'trim',N,head='peak' if q[2] is None else 'hood') for q in h]; k.corner(L,.2,7.6,'trim',N); k.cornice(0,L,4.42,'trim',N,.7,0,ends=1); k.cornice(0,L,7.3,'trim',N,1.05,.8,'e0a83e',1)
-        for i,x in enumerate({'N':(2.3,4.4,6.5),'S':(.9,3.6,6.3),'E':(1.0,4.8),'W':(1.0,4.8)}[sd]): k.window(x,5.25,.95,1.45,'peak','lit' if (i+len(sd)+ord(sd))%3==0 else 'glass','trim',N,(2,2),O,True)
-        if sd in'EW': k.window(1.0 if sd=='E' else 4.9,1.45,.9,1.5,'hood','glass','trim',N,(2,2),O,True)
+        L,u=k.front(b,sd); h=holes[sd](u); k.wall(0,L,.2,3.6,h,[(1.0,'batten',O),(3.6,'clap',M)],[(1.12,'white',None),(3.6,'paperp',None)]); upstairs(k,L,up.get(sd,lambda u:[])(u),[(3.95,'clap',M),(7.6,'scales','bda4d2')],[(4.75,'white',None),(6.9,'paperg','e6f2e0')],7.6,6.9,N,'peak'); [k.casing(q,'trim',N,head='peak' if q[2] is None else 'hood') for q in h]; k.corner(L,.2,7.6,'trim',N); k.cornice(0,L,3.62,'trim',N,.7,0,ends=1) if sd in'EW' else None; k.cornice(0,L,7.3,'trim',N,1.05,.8,'e0a83e',1)
+        for i,x in enumerate({'N':(),'S':(3.6,6.3),'E':[u(z)-.47 for z in ZW],'W':[u(z)-.47 for z in ZW]}[sd]): k.window(x,5.25,.95,1.45,'peak','lit' if (i+len(sd)+ord(sd))%3==0 else 'glass','trim',N,(2,2),O,True)
+        if sd in'EW': k.window(u(8.2)-.45,1.45,.9,1.5,'hood','glass','trim',N,(2,2),O,True)
     # combles : quatre pans raides, terrasse, lucarnes, faitage
     k.home(); lo=(14.35,23.05,6.35,13.85); hi=(15.4,22.0,7.4,12.8); y0,y1=7.62,9.5; pl=lambda q,y:[(q[0],y,q[3]),(q[1],y,q[3]),(q[1],y,q[2]),(q[0],y,q[2])]; a,c=pl(lo,y0),pl(hi,y1); k.ink('b9a8d8')
     for i in range(4): j=(i+1)%4; k.ramp(a[i],a[j],c[j],c[i],'slate')
@@ -367,23 +416,40 @@ def build(g):
         L,u=k.front((14.6,22.8,6.6,13.6),sd)
         for x in xs:
             k.ink(M); g.box((x-.6,7.7,-1.0),(x+.6,8.95,-.02),'clap','NB'); k.ink(None); k.window(x-.36,7.95,.72,.85,'flat','lit' if sd=='N' else 'glass','trim',N,(2,2)); k.ink('b9a8d8'); k.slab((x-.78,8.82,.18),(x-.78,8.82,-1.1),(x,9.5,-1.1),(x,9.5,.18),'slate',.07,'trim'); k.slab((x+.78,8.82,-1.1),(x+.78,8.82,.18),(x,9.5,.18),(x,9.5,-1.1),'slate',.07,'trim'); k.ink(N); k.flat([(x-.66,8.9),(x+.66,8.9),(x,9.5)],.0,'trim'); k.ink(None)
-    k.home(); k.chimney(16.3,12.2,8.6,11.0,.34); k.ceiling(14.95,22.45,6.95,13.25,4.4,'white','dark',1.7,'z',(.08,.15))
+    k.home(); k.chimney(16.3,12.2,8.6,11.0,.34); k.ceiling(14.95,22.45,6.95,11.75,3.39,'white','dark',1.7,'z',(.08,.15)); k.floor(14.95,17.6,11.75,13.25,3.39,'white',True); k.floor(21,22.45,11.75,13.25,3.39,'white',True); k.ceiling(14.95,22.45,6.95,13.25,6.9,'white','white',1.5,'z',(.06,.10))
     # la tourelle, au-dessus de la veranda
     c=(22.5,0,6.55); r=1.22; n=10; F=2*r*math.tan(pi/n)
-    k.ink(M); g.lathe(c,[(.25,2.75),(.95,3.15),(r,3.4)],'clap',n,caps=(1,0)); k.ink(None)
+    inside=lambda t:c[2]+r*math.cos(t)>6.7 and c[0]+r*math.sin(t)<22.8   # les pans qui tomberaient dans les pieces
+    k.ink(M)
     for i in range(n):
+        if inside(2*pi*i/n): continue
+        q=lambda R,y,j:(c[0]+R*math.sin(2*pi*(i+j)/n),y,c[2]+R*math.cos(2*pi*(i+j)/n))
+        for (a,ya),(d,yd) in(((.25,2.75),(.95,3.15)),((.95,3.15),(r*1.03,3.4))): g.quad(q(a,ya,-.5),q(a,ya,.5),q(d,yd,.5),q(d,yd,-.5),'clap')
+    k.ink(None)
+    for i in range(n):
+        if inside(2*pi*i/n): continue
         g.T=Matrix.Translation(c)@Matrix.Rotation(2*pi*i/n,4,'Y')@Matrix.Translation((-F/2,0,r*math.cos(pi/n)*1.03)); w=F*1.0
         k.ink('8a68a8').rect(0,w,3.4,4.3,0,'batten'); k.ink('bda4d2').rect(0,w,4.3,8.6,0,'scales'); k.window(w/2-.24,4.75,.48,1.35,'arch','lit' if i%2 else 'glass','trim',N,(1,2)); k.window(w/2-.22,7.0,.44,.9,'flat','glass','trim',N,(1,2)); k.ink(N); g.box((-.03,4.24,-.02),(w+.03,4.4,.10),'trim'); g.box((-.03,6.6,-.02),(w+.03,6.76,.10),'trim'); g.box((-.05,8.35,-.02),(w+.05,8.6,.16),'trim'); g.box((-.05,3.4,-.02),(.05,8.6,.06),'trim',rot=True); k.ink(None)
     k.home(); k.ink('b9a8d8'); g.lathe(c,[(1.62,8.58),(1.15,9.3),(.62,10.7),(.05,12.4)],'slate',n,caps=(1,1),cap='dirtwood'); k.ink(None); g.lathe(c,[(.05,12.3),(.13,12.45),(.05,12.6),(.10,12.75),(.01,13.2)],'gold',6)
     # veranda : dentelle de bois
     L,u=k.front((14.6,22.8,4.8,6.6),'N'); X=(.2,2.5,5.0,6.9,8.0)
-    for x in X: k.column(x,-.14,.2,3.0,'trim',N,.07); k.spandrel(x,2.92,-.14,'trim',N,.5)
-    k.ink(N); g.box((0,2.9,-.2),(L,3.1,-.06),'trim'); g.box((-.05,3.06,-.1),(L+.05,3.34,.06),'trim'); k.ink(None)
+    for x in X: k.column(x,-.14,.2,3.4,'trim',N,.07); k.spandrel(x,3.32,-.14,'trim',N,.5)
+    k.ink(N); g.box((0,3.3,-.2),(L,3.5,-.06),'trim'); g.box((-.05,3.46,-.1),(L+.05,3.79,.06),'trim'); k.ink(None)
     for a,d in zip(X,X[1:]):
-        nb=max(2,round((d-a)/.2)); k.ink(N); [g.bar((a+(d-a)*i/nb,2.66,-.13),(a+(d-a)*i/nb,2.9,-.13),.014,'trim',3) for i in range(1,nb)]; g.bar((a,2.66,-.13),(d,2.66,-.13),.022,'trim'); k.ink(None)
+        nb=max(2,round((d-a)/.2)); k.ink(N); [g.bar((a+(d-a)*i/nb,3.06,-.13),(a+(d-a)*i/nb,3.3,-.13),.014,'trim',3) for i in range(1,nb)]; g.bar((a,3.06,-.13),(d,3.06,-.13),.022,'trim'); k.ink(None)
         if not(X[1]<=a<X[3]): k.rail(a+.08,d-.08,.2,-.14,'trim',N,.78,.2)
-    k.rail(1.9,L-.1,3.3,-.08,'trim',N,.6,.24); k.sign('hotel',2.1,7.9,3.5,4.55,-.02,'gold')
-    k.home(); k.floor(14.6,22.8,4.8,6.6,3.31,'wood')
-    # cloison de la chambre : une cloison tapissee, pas un bloc
-    for sd,m in(('E','paperp'),('W','paperp')): L,u=k.front((19.4,19.75,10.8,13.25),sd); k.rect(0,L,.2,1.12,0,'white'); k.rect(0,L,1.12,4.4,0,m)
-    L,u=k.front((19.4,19.75,10.8,13.25),'N'); k.ink(N); g.box((-.04,.2,-.02),(L+.04,4.4,.04),'trim','NB',rot=True); k.home()
+    k.sign('hotel',2.2,6.9,2.80,3.65,.05,'gold')
+    k.home(); [k.railing((a,4.85),(c,4.85),UP,'trim',N) for a,c in((14.65,16.9),(16.9,19.1),(19.1,21.3))]; k.railing((14.65,4.85),(14.65,6.6),UP,'trim',N); k.railing((21.35,4.85),(21.35,5.5),UP,'trim',N)
+    # escalier du fond, canape
+    k.steps(16.2,21,11.75,13.25,.2,UP,'wood','batten',14,(11.8,),N); k.railing((17.55,11.7),(21,11.7),UP,'trim',N); k.railing((17.55,11.7),(17.55,13.22),UP,'trim',N)
+    g.box((20.5,.3,7.02),(22.2,.62,7.8),'purple'); g.box((20.5,.62,7.02),(22.2,1.12,7.22),'purple'); [g.box((x,.3,7.02),(x+.18,.86,7.84),'purple') for x in(20.44,22.08)]; g.box((20.42,1.12,7.0),(22.28,1.18,7.26),'gold'); [g.lathe((x,.2,z),[(.03,0),(.05,.1)],'gold',5) for x in(20.6,22.1) for z in(7.12,7.7)]
+    # l'etage : deux chambres et le palier
+    k.block((19.1,19.45,6.95,9.4),[(4.75,'white',None),(6.9,'paperg','e6f2e0')],UP); k.ink(N); g.box((19.05,UP,9.36),(19.5,6.9,9.46),'trim','BT',rot=True); k.ink(None)
+    k.bed(14.97,16,7.9,9.9,UP,'purple',-1); k.bed(21.4,22.43,7.6,9.6,UP,'blue',-1); k.floor(16.4,18.6,7.6,9.5,UP+.01,'paperp'); k.floor(19.8,21.2,7.7,9.3,UP+.01,'paperp')
+    g.box((14.96,UP,10.3),(15.5,UP+1.95,11.4),'wood','B',rot=True); g.box((14.95,UP+1.95,10.24),(15.56,UP+2.05,11.46),'dark'); [g.box((15.5,UP+.12,a),(15.53,UP+1.85,a+.48),'dark',rot=True) for a in(10.34,10.88)]; [g.box((15.53,UP+.95,a),(15.56,UP+1.07,a+.03),'gold') for a in(10.77,10.90)]
+    g.bar((17.6,6.9,8.6),(17.6,6.35,8.6),.012,'gold'); g.lathe((17.6,6.08,8.6),[(.05,0),(.20,.08),(.10,.27)],'fire',8,cap='gold'); g.bar((20.6,6.9,8.6),(20.6,6.35,8.6),.012,'gold'); g.lathe((20.6,6.08,8.6),[(.05,0),(.20,.08),(.10,.27)],'fire',8,cap='gold')
+    for wb,sd in(((14.6,14.95,6.95,13.25),'E'),((22.45,22.8,6.95,13.25),'W')): L,u=k.front(wb,sd); [k.window(u(z)-.45,5.15,.9,1.3,'flat','lit' if z<9 else 'glass','trim',N,(2,2),None,True) for z in ZW]
+    k.home()
+    # escalier de la ruelle
+    k.steps(22,17.2,13.62,15.1,0,UP,'wood','batten',15,(15.05,),N); g.box((15,3.4,13.6),(17.2,UP,15.1),'wood'); k.ink(N); g.box((14.96,3.36,15.08),(17.24,3.6,15.16),'trim'); [g.box((x-.07,0,14.96),(x+.07,3.4,15.1),'trim','BT',rot=True) for x in(15.08,17.1)]; k.ink(None); [k.spandrel(x,3.36,15.03,'trim',N,.5) for x in(16.1,)] if 0 else None
+    k.railing((15.05,15.05),(17.2,15.05),UP,'trim',N); k.railing((15.05,13.64),(15.05,15.05),UP,'trim',N)
