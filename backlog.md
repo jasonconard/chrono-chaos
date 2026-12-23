@@ -35,7 +35,7 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | ✅ | Réglages au doigt, partage du code de partie | À essayer sur le téléphone |
 | ✅ | Écran titre, réglages, pause, en ligne, HUD d'après les maquettes | |
 | ✅ | Titre du jeu : « Chrono Chaos » | Logo sur l'écran titre (`design/logo/`) |
-| 🔵 | Déroulé des menus à la TimeSplitters | Les menus actuels servent aux essais ; à dessiner ensemble avant de coder |
+| ❓ | Déroulé des menus à la TimeSplitters, aux couleurs du logo | Maquettes prêtes dans Pencil, page « Chrono Chaos, menus » : à valider avant de coder |
 | ❓ | Icône de l'app d'après le logo | Le viseur en attendant |
 
 ## Cartes
