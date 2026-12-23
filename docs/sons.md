@@ -1,0 +1,40 @@
+# Les sons
+
+D'où vient chaque son du jeu, et comment en faire d'autres sans crédits.
+
+## Faire un nouveau son
+
+1. **Fabriquer sur le Mac**, avec Audio Studio (modèle Stable Audio 3 `sm-sfx`) : gratuit, environ une seconde par son, 120 s au plus. Pour tout ce qui est sur mesure.
+2. **Chercher sur Freesound**, pour un son réel que le modèle rate. Prendre seulement les sons CC0, ou CC BY en créditant l'auteur. Jamais de CC BY-NC.
+3. **ElevenLabs**, en dernier : seulement pour les voix et les cris, que les deux autres ne savent pas faire. Demander avant, à cause des crédits.
+
+Décrire le son en anglais : source + action + matière + espace, et une durée (impact 1 à 3 s, action 3 à 6 s, ambiance 6 à 15 s). Faire trois versions, puis choisir à l'oreille : `node tools/listen.mjs` refait la page `design/sounds/ecoute.html`.
+
+Les essais vont dans `design/sounds/essais/`. Le `.json` à côté de chaque son garde sa description, son modèle et sa graine : on peut le refaire à l'identique.
+
+## Installation
+
+Deux serveurs MCP, enregistrés pour ce projet sur ce Mac. Sur une autre machine :
+
+```bash
+uvx --python 3.11 audio-studio-mcp==1.3.1 setup --model sm-sfx    # 1,7 Go
+claude mcp add audio-studio -e AUDIO_STUDIO_SA3_MODEL=sm-sfx -- uvx --python 3.11 audio-studio-mcp==1.3.1
+
+cd tools/freesound && npm ci --ignore-scripts && cd ../..
+claude mcp add freesound -e FREESOUND_DOWNLOAD_DIR="$PWD/design/sounds/freesound" -- node --env-file-if-exists="$PWD/.env.freesound" "$PWD/tools/freesound/node_modules/@mushan_bit/freesound-mcp/build/index.js"
+```
+
+La clé Freesound va dans `.env.freesound` (`FREESOUND_API_KEY=…`), qui n'est pas versionné. Ce fichier est séparé de `.env` pour que ce serveur ne voie pas les autres clés.
+
+## Registre
+
+| Sons | Origine | Licence |
+| --- | --- | --- |
+| Cris, tir de revolver, rechargement, coup sur la tête (`design/sounds/*.mp3`) | ElevenLabs, textes dans `tools/make-sounds.mjs` | Selon l'offre au moment de la création : **avec l'offre gratuite, pas d'usage commercial**, même en s'abonnant ensuite, et ElevenLabs à créditer |
+| Ambiance de la ville (`design/sounds/air/`) | Calculée par `tools/make-ambience.mjs` | À nous |
+| Autres bruitages du jeu | Calculés dans `src/app/audio/sounds.ts` | À nous |
+| Essais (`design/sounds/essais/`), pas dans le jeu | Audio Studio 1.3.1, Stable Audio 3 `sm-sfx`, 23 décembre 2026 | Stability AI Community License : usage commercial permis sous 1 M$ de revenus annuels |
+
+Pour chaque son de Freesound gardé, ajouter une ligne : fichier, titre, auteur, lien, licence, date.
+
+À relire avant une sortie commerciale : la licence de Stability AI, et les conditions de l'API Freesound, dont l'usage commercial se négocie avec eux.

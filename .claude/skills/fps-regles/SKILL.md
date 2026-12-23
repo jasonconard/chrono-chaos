@@ -68,6 +68,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 - Modèles en `.glb`. Sources `.blend` et `.pen` versionnées dans `design/`, avec les scripts qui les construisent.
 - Ne jamais écraser un `.blend` que l'utilisateur peut avoir ouvert.
 - Arme à la première personne : un seul maillage à os rigides (`design/viewmodels/`), 5 000 triangles, texture de 512 px. Les durées de `sim/weapon.ts` sont celles des animations. Elle est dessinée réduite et près de l'œil pour ne jamais traverser un mur.
+- Bruitages : d'abord Audio Studio (sur le Mac, sans crédits) ou Freesound (CC0, sinon CC BY crédité) ; ElevenLabs pour les voix seulement. Règles et registre des licences : `docs/sons.md`.
 - ElevenLabs : clé dans `.env` seulement, jamais dans le jeu ni dans Git. Demander avant toute série de générations (crédits).
 - PixelLab : demander avant toute série de générations (crédits).
 

@@ -29,6 +29,16 @@ const CARDS = [
   ["air/wood", "Bois qui craque", ""],
   ["air/bell", "Cloche", ""],
   ["air/train", "Train", ""],
+  // À l'essai, fabriqués sur le Mac (docs/sons.md)
+  ...[
+    ["enseigne", "Enseigne qui grince"],
+    ["cheval", "Cheval"],
+    ["corbeau", "Corbeau"],
+    ["brouhaha", "Brouhaha du saloon"],
+    ["dynamite", "Explosion de dynamite"],
+  ].flatMap(([id, name]) =>
+    [1, 2, 3].map((n) => [`essais/${id}_v${n}`, `${name} ${n}`, "À l'essai"]),
+  ),
 ]
   .filter(([id]) => existsSync(`${dir}${id}.mp3`))
   .map(([id, name, note]) => ({

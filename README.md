@@ -2,7 +2,7 @@
 
 Un FPS arcade en PWA : parties courtes, bots, armes de toutes les époques. L'idée et les jalons sont dans [`brief-fps-arcade.md`](brief-fps-arcade.md), les règles de travail dans [`.claude/skills/fps-regles/SKILL.md`](.claude/skills/fps-regles/SKILL.md).
 
-Le contenu du jeu est décrit dans `docs/` : [armes](docs/armes.md), [personnages](docs/personnages.md), [maps](docs/maps.md), [succès](docs/succes.md).
+Le contenu du jeu est décrit dans `docs/` : [armes](docs/armes.md), [personnages](docs/personnages.md), [maps](docs/maps.md), [succès](docs/succes.md), [sons](docs/sons.md).
 
 Angular 22 (sans zone.js, signals), Three.js (WebGPU, secours WebGL 2), TypeScript strict, Vitest.
 
@@ -210,7 +210,7 @@ node tools/listen.mjs                               # page d'écoute : design/so
 node tools/make-bank.mjs                            # réunit les sons gardés pour le jeu
 ```
 
-Avant toute mise en ligne, vérifier les conditions de l'offre ElevenLabs utilisée (usage commercial, mention de la marque).
+Pour un nouveau bruitage, d'abord le Mac ou Freesound, sans crédits : [docs/sons.md](docs/sons.md), qui tient aussi le registre des licences. Avant toute mise en ligne, vérifier celle des sons ElevenLabs.
 
 Les gros fichiers de `design/roster/web/` (page de démonstration) ne sont pas versionnés : `build.py`, `anims.py` et `weapons.py` les refont.
 

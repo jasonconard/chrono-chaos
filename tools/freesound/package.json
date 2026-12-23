@@ -1,0 +1,8 @@
+{
+  "name": "fps-arcade-freesound",
+  "private": true,
+  "description": "Recherche de sons libres pour Claude (serveur MCP Freesound)",
+  "dependencies": {
+    "@mushan_bit/freesound-mcp": "1.3.2"
+  }
+}

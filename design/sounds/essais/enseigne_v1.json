@@ -1,0 +1,31 @@
+{
+  "kind": "generate",
+  "title": "enseigne",
+  "original_idea": "",
+  "audio_type": "sfx",
+  "prompt": "",
+  "prompt_used": "TrackType: SFX, rusty hanging metal shop sign, swinging slowly in the wind, two creaks, old iron chain and hinge, squeaky, outdoor desert street, close, dry.",
+  "sound_fields": {
+    "source": "rusty hanging metal shop sign",
+    "action": "swinging slowly in the wind, two creaks",
+    "material": "old iron chain and hinge, squeaky",
+    "space": "outdoor desert street, close, dry"
+  },
+  "bpm": null,
+  "seconds": 3.0,
+  "negative_prompt": null,
+  "cfg": 1.0,
+  "steps": 8,
+  "variations": 3,
+  "seed": 11,
+  "candidate": 1,
+  "file": "enseigne_v1.wav",
+  "sample_rate": 44100,
+  "bit_depth": 24,
+  "created": "2026-12-23T14:52:44",
+  "backend": "sa3-mlx",
+  "model": "sm-sfx + same-s",
+  "peak_dbfs": -7.41,
+  "raw_peak_dbfs": -7.41,
+  "ceiling_gain_db": 0.0
+}
