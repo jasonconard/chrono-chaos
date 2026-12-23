@@ -1,9 +1,10 @@
 import { emptyActions } from "./actions";
-import { STICK_RADIUS, TouchSource } from "./touch";
+import { HOLD, SLIP, STICK_RADIUS, TouchSource } from "./touch";
 
 describe("TouchSource", () => {
   let surface: HTMLElement;
   let source: TouchSource;
+  let presses: string[];
   const touch = (
     type: string,
     pointerId: number,
@@ -21,9 +22,9 @@ describe("TouchSource", () => {
     Object.assign(event, { pointerId, pointerType });
     target.dispatchEvent(event);
   };
-  const read = () => {
+  const read = (dt = 0.01) => {
     const out = emptyActions();
-    source.poll(0.01, out);
+    source.poll(dt, out);
     return out;
   };
 
@@ -31,7 +32,10 @@ describe("TouchSource", () => {
     surface = document.body.appendChild(document.createElement("div"));
     surface.innerHTML = `<button data-touch="fire"><i></i></button><button data-touch="crouch"></button><button data-touch="cover"></button><button data-touch="jump"></button><button data-touch="reload"></button><button data-touch="swap"></button><button data-touch="pause"></button>`;
     surface.getBoundingClientRect = () => new DOMRect(0, 0, 800, 400);
-    source = new TouchSource(surface);
+    presses = [];
+    source = new TouchSource(surface, undefined, (role, on) =>
+      presses.push(`${role} ${on ? "appuyé" : "lâché"}`),
+    );
     source.enable(true);
   });
   afterEach(() => {
@@ -43,17 +47,74 @@ describe("TouchSource", () => {
 
   it("change d'arme une fois par appui", () => {
     touch("pointerdown", 1, 700, 200, button("swap"));
+    touch("pointerup", 1, 700, 200, button("swap"));
     expect([read().switchWeapon, read().switchWeapon]).toEqual([true, false]);
   });
 
   it("s'accroupit tant que le doigt reste, et n'oublie pas un appui bref", () => {
     touch("pointerdown", 1, 700, 200, button("crouch"));
-    expect([read().crouch, read().crouch]).toEqual([true, true]);
+    expect([read(HOLD).crouch, read().crouch]).toEqual([true, true]);
     touch("pointerup", 1, 700, 200, button("crouch"));
     expect(read().crouch).toBe(false);
     touch("pointerdown", 2, 700, 200, button("crouch"));
     touch("pointerup", 2, 700, 200, button("crouch"));
     expect([read().crouch, read().crouch]).toEqual([true, false]);
+  });
+
+  it.each([
+    ["jump", "jump"],
+    ["crouch", "crouch"],
+    ["reload", "reload"],
+    ["swap", "switchWeapon"],
+  ] as const)("vise sans déclencher en glissant depuis %s", (name, action) => {
+    touch("pointerdown", 1, 700, 200, button(name));
+    expect(read()[action]).toBe(false);
+    touch("pointermove", 1, 700 - SLIP - 1, 200, button(name));
+    const out = read(HOLD);
+    expect(out[action]).toBe(false);
+    expect(out.yaw).toBeGreaterThan(0);
+    touch("pointerup", 1, 650, 200, button(name));
+    expect(read()[action]).toBe(false);
+    expect(presses).toEqual([]);
+  });
+
+  it("saute au relâchement, ou un court instant après si le doigt reste", () => {
+    touch("pointerdown", 1, 700, 200, button("jump"));
+    // (un pouce tremble toujours un peu)
+    touch("pointermove", 1, 700 + SLIP / 2, 200, button("jump"));
+    touch("pointerup", 1, 700, 200, button("jump"));
+    expect([read().jump, read().jump]).toEqual([true, false]);
+    touch("pointerdown", 1, 700, 200, button("jump"));
+    expect(read(HOLD / 2).jump).toBe(false);
+    expect(read(HOLD).jump).toBe(true);
+    touch("pointerup", 1, 700, 200, button("jump"));
+    expect(read().jump).toBe(false);
+  });
+
+  it("ne déclenche rien si le système reprend le doigt", () => {
+    touch("pointerdown", 1, 700, 200, button("jump"));
+    touch("pointercancel", 1, 700, 200, button("jump"));
+    expect(read().jump).toBe(false);
+  });
+
+  it("continue la glissade en visant depuis le bouton tenu", () => {
+    touch("pointerdown", 1, 700, 200, button("crouch"));
+    read(HOLD);
+    touch("pointermove", 1, 640, 200, button("crouch"));
+    const out = read();
+    expect(out.crouch).toBe(true);
+    expect(out.yaw).toBeGreaterThan(0);
+  });
+
+  it("annonce les boutons appuyés, puis lâchés", () => {
+    touch("pointerdown", 1, 700, 200, button("jump"));
+    expect(presses).toEqual([]);
+    touch("pointerup", 1, 700, 200, button("jump"));
+    touch("pointerdown", 2, 700, 300, button("fire"));
+    source.enable(false);
+    expect(presses).toEqual([
+      ...["jump appuyé", "jump lâché", "fire appuyé", "fire lâché"],
+    ]);
   });
 
   it("se couvre du pouce gauche pendant que le droit vise", () => {
@@ -101,6 +162,7 @@ describe("TouchSource", () => {
     touch("pointerdown", 2, 600, 200);
     touch("pointermove", 2, 650, 200);
     touch("pointerdown", 3, 750, 350, button("jump"));
+    touch("pointerup", 3, 750, 350, button("jump"));
     const out = read();
     expect(out.moveX).toBeCloseTo(1, 6);
     expect(out.yaw).toBeLessThan(0);
@@ -126,6 +188,7 @@ describe("TouchSource", () => {
 
   it("recharge", () => {
     touch("pointerdown", 5, 700, 200, button("reload"));
+    touch("pointerup", 5, 700, 200, button("reload"));
     expect(read().reload).toBe(true);
     expect(read().reload).toBe(false);
   });

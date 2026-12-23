@@ -4,7 +4,7 @@ import { GamepadSource } from "../input/gamepad";
 import { GyroSource } from "../input/gyro";
 import { createMotionSensor } from "../input/motion-sensors";
 import { KeyboardMouseSource } from "../input/keyboard-mouse";
-import { StickView, TouchSource } from "../input/touch";
+import { StickView, TouchButton, TouchSource } from "../input/touch";
 import type { LinkInfo } from "../net/link";
 import type { Party, Play } from "../net/play";
 import { CharacterView } from "../render/character-view";
@@ -50,9 +50,14 @@ export interface RuntimeOptions {
   onHud: (state: HudState) => void;
   /** À chaque mouvement du joystick : à écrire dans le DOM, pas dans un signal */
   onStick: (view: StickView | null) => void;
+  /** Un bouton tactile s'enfonce ou se relâche */
+  onPress: (button: TouchButton, on: boolean) => void;
 }
 
 const IDLE = emptyActions();
+const FELT: ReadonlySet<TouchButton> = new Set<TouchButton>([
+  ...(["jump", "crouch", "cover"] as const),
+]);
 
 const coarse = () => window.matchMedia("(pointer: coarse)").matches;
 
@@ -126,7 +131,13 @@ export class GameRuntime {
     this.controls = new Controls(
       [
         this.mouse,
-        new TouchSource(surface, onStick),
+        new TouchSource(surface, onStick, (button, on) => {
+          // (les autres boutons ont déjà la vibration de leur effet)
+          if (on && FELT.has(button)) {
+            shooting.haptics.play("tap");
+          }
+          options.onPress(button, on);
+        }),
         new GamepadSource(),
         this.gyro,
       ],

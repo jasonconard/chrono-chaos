@@ -2,12 +2,17 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  computed,
+  inject,
   input,
   viewChild,
 } from "@angular/core";
 import type { HudState } from "../game/hud-state";
-import type { StickView } from "../input/touch";
+import type { StickView, TouchButton } from "../input/touch";
 import { WEAPON_NAMES } from "../game/weapon-names";
+
+/** Durée de l'éclat après un appui (ms) */
+const AFTERGLOW = 160;
 
 /** Le dessin des contrôles tactiles. `TouchSource` lit les `data-touch`. */
 @Component({
@@ -21,13 +26,39 @@ import { WEAPON_NAMES } from "../game/weapon-names";
       type="button"
       class="cover"
       data-touch="cover"
-      [class.near]="shelter()"
+      [class.none]="!shelter() && stance() !== 'cover'"
+      [class.active]="stance() === 'cover'"
     >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3l7 2.6V11c0 4.6-3 8-7 10-4-2-7-5.4-7-10V5.6z" />
+      </svg>
       Couvert
     </button>
-    <button type="button" class="crouch" data-touch="crouch">Baissé</button>
-    <button type="button" class="jump" data-touch="jump">Saut</button>
-    <button type="button" class="reload" data-touch="reload">Recharger</button>
+    <button
+      type="button"
+      class="crouch"
+      data-touch="crouch"
+      [class.active]="low()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 4v15M5.5 12.5 12 19l6.5-6.5" />
+      </svg>
+      {{ low() ? "Debout" : "Baissé" }}
+    </button>
+    <button type="button" class="jump" data-touch="jump">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 20V5M5.5 11.5 12 5l6.5 6.5" />
+      </svg>
+      Saut
+    </button>
+    @if (!melee()) {
+      <button type="button" class="reload" data-touch="reload">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5" />
+        </svg>
+        Charger
+      </button>
+    }
     @if (other(); as id) {
       <button
         type="button"
@@ -35,21 +66,56 @@ import { WEAPON_NAMES } from "../game/weapon-names";
         data-touch="swap"
         [attr.aria-label]="'Prendre : ' + names[id]"
       >
-        <span aria-hidden="true">⇄</span>{{ names[id] }}
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 8h15l-4-4M20 16H5l4 4" />
+        </svg>
+        {{ names[id] }}
       </button>
     }
-    <button type="button" class="fire" data-touch="fire">Tir</button>
+    <button type="button" class="fire" data-touch="fire" aria-label="Tir">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M12 2v5M12 17v5M2 12h5M17 12h5M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13M12 12h.01"
+        />
+      </svg>
+    </button>
   `,
   styleUrl: "./touch-pad.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TouchPadComponent {
-  /** Allume « Couvert » : un obstacle est à portée */
+  /** Montre « Couvert » : un obstacle est à portée */
   readonly shelter = input(false);
   /** L'autre arme portée : le bouton la montre, et n'existe que s'il y en a une */
   readonly other = input<HudState["other"]>(null);
+  readonly stance = input<HudState["stance"]>("stand");
+  /** Arme de corps à corps : rien à recharger */
+  readonly melee = input(false);
+  protected readonly low = computed(
+    () => this.stance() === "crouch" || this.stance() === "slide",
+  );
   protected readonly names = WEAPON_NAMES;
   private readonly stick = viewChild.required<ElementRef<HTMLElement>>("stick");
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly fading = new Map<
+    TouchButton,
+    ReturnType<typeof setTimeout>
+  >();
+
+  /** Allume un bouton. Un appui très bref reste visible un instant. */
+  press(button: TouchButton, on: boolean): void {
+    clearTimeout(this.fading.get(button));
+    const classes = this.host.nativeElement.querySelector(
+      `[data-touch=${button}]`,
+    )?.classList;
+    if (on) {
+      classes?.add("pressed");
+    } else {
+      const off = () => classes?.remove("pressed");
+      this.fading.set(button, setTimeout(off, AFTERGLOW));
+    }
+  }
 
   /** Écrit directement dans le DOM : bouge à chaque image */
   moveStick(view: StickView | null): void {

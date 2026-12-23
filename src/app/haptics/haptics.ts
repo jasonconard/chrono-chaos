@@ -34,6 +34,8 @@ export const PATTERNS = {
   ],
   strike: [[18, 0.7]],
   swap: [[14, 0.5]],
+  /** Un bouton tactile qui répond */
+  tap: [[12, 0.4]],
   /** Ouvrir (0,16 s), douilles (0,42 s), insérer (0,87 s), refermer (1,17 s) */
   reload: [
     [160, 0],

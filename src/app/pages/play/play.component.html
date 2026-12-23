@@ -3,6 +3,8 @@
   <app-touch-pad
     [shelter]="hud()?.shelter ?? false"
     [other]="hud()?.other ?? null"
+    [stance]="hud()?.stance ?? 'stand'"
+    [melee]="hud()?.melee ?? false"
     [class.away]="
       hud()?.device !== 'touch' || hud()?.paused === true || !!hud()?.ranks
     "

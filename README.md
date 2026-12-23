@@ -30,7 +30,7 @@ npm start        # http://localhost:4200/
 | Bouger | ZQSD, WASD ou flèches | Joystick, moitié gauche | Stick gauche |
 | Viser | Souris (un clic la capture) | Glisser à droite, même depuis un bouton, ou bouger le téléphone (gyroscope) | Stick droit |
 | Tirer | Clic gauche | Tir | Gâchette droite |
-| Recharger | R | Recharger | X |
+| Recharger | R | Charger | X |
 | Changer d'arme | Molette ou A (Q en QWERTY) | Bouton doré, dès qu'on a deux armes | Y |
 | Sauter | Espace | Saut | A |
 | Chevaucher | Espace, face à une rambarde ou une fenêtre | Saut | A |
@@ -44,7 +44,10 @@ npm start        # http://localhost:4200/
 - appui bref : accroupi, puis debout à l'appui suivant ;
 - tenu en courant : une glissade, plus rapide que la course.
 
-« Couvert », près d'une caisse ou d'un coin de mur (le bouton tactile s'allume) :
+Au toucher, glisser depuis « Saut », « Baissé », « Charger » ou le bouton d'arme vise sans
+rien déclencher ; l'action part au relâchement, ou après 0,09 s si le doigt reste.
+
+« Couvert », près d'une caisse ou d'un coin de mur (le bouton tactile apparaît) :
 
 - tenu : caché. Tirer relève juste le temps du tir ;
 - relâché : on vise par-dessus ou au-delà du coin, à moitié exposé ;

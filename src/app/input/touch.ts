@@ -6,19 +6,30 @@ const DEAD = 0.12;
 /** Radians par pixel : un pouce qui traverse la moitié droite fait demi-tour */
 const LOOK = { yaw: 0.0075, pitch: 0.006 } as const;
 
-type Role =
-  | "stick"
-  | "look"
-  | "fire"
-  | "crouch"
-  | "cover"
-  | "jump"
-  | "reload"
-  | "swap"
-  | "pause";
+/**
+ * Sur « Saut », « Baissé »… : au-delà de cette distance (px) le doigt visait, et rien
+ * ne se déclenche ; resté sur place, il déclenche au relâchement ou après `HOLD` (s)
+ */
+export const SLIP = 12;
+export const HOLD = 0.09;
+
+export type TouchButton =
+  "fire" | "crouch" | "cover" | "jump" | "reload" | "swap" | "pause";
+
+type Role = TouchButton | "stick" | "look";
+
+const HELD: ReadonlySet<Role> = new Set<Role>(["fire", "crouch", "cover"]);
+const PATIENT: ReadonlySet<Role> = new Set<Role>([
+  ...(["jump", "crouch", "reload", "swap"] as const),
+]);
 
 interface Finger {
   role: Role;
+  /** Temps restant avant de déclencher (s) ; nul une fois le bouton appuyé */
+  wait: number;
+  /** Chemin depuis le contact (px) */
+  slipX: number;
+  slipY: number;
   /** Dernière position ; pour le joystick, son centre */
   x: number;
   y: number;
@@ -36,7 +47,8 @@ export interface StickView {
 
 /**
  * Joystick sous le pouce gauche, visée en glissant à droite. Les boutons sont les
- * éléments `data-touch` de la surface ; glisser depuis l'un d'eux vise aussi.
+ * éléments `data-touch` de la surface ; glisser depuis l'un d'eux vise aussi. Hors
+ * tir, couverture et pause, ils attendent de savoir si le doigt appuie ou vise.
  */
 export class TouchSource implements Source {
   readonly device = "touch";
@@ -46,19 +58,16 @@ export class TouchSource implements Source {
   private moveY = 0;
   private yaw = 0;
   private pitch = 0;
-  private shot = false;
-  private duck = false;
-  private shelter = false;
-  private jump = false;
-  private reload = false;
-  private swap = false;
-  private pause = false;
+  /** Appuyés depuis la dernière lecture, même déjà relâchés */
+  private readonly taps = new Set<Role>();
   private on = false;
   private used = false;
 
   constructor(
     private readonly surface: HTMLElement,
     private readonly onStick: (view: StickView | null) => void = () =>
+      undefined,
+    private readonly onPress: (button: TouchButton, on: boolean) => void = () =>
       undefined,
   ) {
     const { signal } = this.abort;
@@ -78,56 +87,40 @@ export class TouchSource implements Source {
     on("pointerdown", (e) => this.down(e));
     on("pointermove", (e) => this.move(e));
     on("pointerup", (e) => this.up(e));
-    on("pointercancel", (e) => this.up(e));
+    on("pointercancel", (e) => this.up(e, true));
   }
 
-  poll(_dt: number, out: Actions): boolean {
+  poll(dt: number, out: Actions): boolean {
     out.moveX += this.moveX;
     out.moveY += this.moveY;
     out.yaw += this.yaw;
     out.pitch += this.pitch;
-    let firing = this.shot;
-    let crouching = this.duck;
-    let covering = this.shelter;
+    const { taps } = this;
     for (const finger of this.fingers.values()) {
-      firing ||= finger.role === "fire";
-      crouching ||= finger.role === "crouch";
-      covering ||= finger.role === "cover";
+      if (finger.wait > 0 && (finger.wait -= dt) <= 0) {
+        this.press(finger);
+      }
+      if (finger.wait <= 0 && HELD.has(finger.role)) {
+        taps.add(finger.role);
+      }
     }
-    out.fire ||= firing;
-    out.crouch ||= crouching;
-    out.cover ||= covering;
-    out.jump ||= this.jump;
-    out.reload ||= this.reload;
-    out.switchWeapon ||= this.swap;
-    out.pause ||= this.pause;
+    out.fire ||= taps.has("fire");
+    out.crouch ||= taps.has("crouch");
+    out.cover ||= taps.has("cover");
+    out.jump ||= taps.has("jump");
+    out.reload ||= taps.has("reload");
+    out.switchWeapon ||= taps.has("swap");
+    out.pause ||= taps.has("pause");
     const active = this.used || this.fingers.size > 0;
-    this.yaw = this.pitch = 0;
-    this.shot =
-      this.duck =
-      this.shelter =
-      this.jump =
-      this.reload =
-      this.swap =
-      this.pause =
-      this.used =
-        false;
+    this.clear();
     return active;
   }
 
   enable(on: boolean): void {
     this.on = on;
+    this.fingers.forEach((finger) => this.release(finger));
     this.fingers.clear();
-    this.yaw = this.pitch = 0;
-    this.shot =
-      this.duck =
-      this.shelter =
-      this.jump =
-      this.reload =
-      this.swap =
-      this.pause =
-      this.used =
-        false;
+    this.clear();
     this.releaseStick();
   }
 
@@ -139,17 +132,36 @@ export class TouchSource implements Source {
     const { clientX: x, clientY: y, pointerId } = event;
     this.used = true;
     const role = this.roleOf(event);
-    this.fingers.set(pointerId, { role, x, y });
-    this.shot ||= role === "fire";
-    this.duck ||= role === "crouch";
-    this.shelter ||= role === "cover";
-    this.jump ||= role === "jump";
-    this.reload ||= role === "reload";
-    this.swap ||= role === "swap";
-    this.pause ||= role === "pause";
+    const wait = PATIENT.has(role) ? HOLD : 0;
+    const finger = { role, wait, slipX: 0, slipY: 0, x, y };
+    this.fingers.set(pointerId, finger);
+    if (wait === 0) {
+      this.press(finger);
+    }
     if (role === "stick") {
       this.showStick(x, y, 0, 0);
     }
+  }
+
+  private press(finger: Finger): void {
+    const { role } = finger;
+    finger.wait = 0;
+    if (role !== "stick" && role !== "look") {
+      this.taps.add(role);
+      this.onPress(role, true);
+    }
+  }
+
+  private release({ role, wait }: Finger): void {
+    if (wait <= 0 && role !== "stick" && role !== "look") {
+      this.onPress(role, false);
+    }
+  }
+
+  private clear(): void {
+    this.yaw = this.pitch = 0;
+    this.used = false;
+    this.taps.clear();
   }
 
   private roleOf(event: PointerEvent): Role {
@@ -177,6 +189,12 @@ export class TouchSource implements Source {
       this.pitch -= dy * LOOK.pitch;
       finger.x = event.clientX;
       finger.y = event.clientY;
+      finger.slipX += dx;
+      finger.slipY += dy;
+      if (finger.wait > 0 && Math.hypot(finger.slipX, finger.slipY) > SLIP) {
+        finger.role = "look";
+        finger.wait = 0;
+      }
       return;
     }
     // Au-delà du bord, le centre suit le pouce : le demi-tour reste immédiat
@@ -195,10 +213,17 @@ export class TouchSource implements Source {
     this.showStick(finger.x, finger.y, dx, dy);
   }
 
-  private up(event: PointerEvent): void {
+  private up(event: PointerEvent, cancelled = false): void {
     const finger = this.fingers.get(event.pointerId);
     this.fingers.delete(event.pointerId);
-    if (finger?.role === "stick") {
+    if (!finger) {
+      return;
+    }
+    if (finger.wait > 0 && !cancelled) {
+      this.press(finger);
+    }
+    this.release(finger);
+    if (finger.role === "stick") {
       this.releaseStick();
     }
   }

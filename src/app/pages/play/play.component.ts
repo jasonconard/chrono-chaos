@@ -93,6 +93,7 @@ export class PlayComponent {
           },
           onHud: (hud) => this.hud.set(hud),
           onStick: (view) => this.touchPad().moveStick(view),
+          onPress: (button, on) => this.touchPad().press(button, on),
         });
         // (la page a pu être quittée pendant le chargement)
         if (left) {
