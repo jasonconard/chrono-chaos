@@ -27,6 +27,15 @@ describe("ambiance de la ville", () => {
     expect(bar.bright).toBeGreaterThan(bright * 3);
   });
 
+  it("fait parler du monde dans le saloon, à peine audible dans la rue", () => {
+    const [bar, above, street] = [BAR, ROOM_ABOVE, STREET].map(
+      (ear) => soundscape(ear, blocks).crowd.volume,
+    ) as [number, number, number];
+    expect(bar).toBeGreaterThan(0.7);
+    expect(above).toBeLessThan(bar);
+    expect(street).toBeLessThan(0.15);
+  });
+
   it("change sans à-coup en passant la porte", () => {
     let last = soundscape(at(-7.6, 1.8, -2), blocks);
     for (let z = -2; z > -12; z -= 0.1) {
@@ -79,7 +88,7 @@ describe("les bruits de passage", () => {
     heard.slice(1).forEach((cue, i) => {
       expect(cue.time - heard[i]!.time).toBeGreaterThan(2.4);
     });
-    expect(new Set(heard.map(({ name }) => name)).size).toBe(4);
+    expect(new Set(heard.map(({ name }) => name)).size).toBe(5);
     heard.forEach(({ name }) => expect(AIR).toHaveProperty(name));
   });
 
@@ -89,6 +98,8 @@ describe("les bruits de passage", () => {
     expect(names(BAR)).not.toContain("gust");
     expect(names(STREET)).toContain("gust");
     expect(names(STREET)).not.toContain("wood");
+    expect(names(STREET)).toContain("crow");
+    expect(names(BAR)).not.toContain("crow");
   });
 
   it("font hennir un cheval à l'est, du côté de la ferme", () => {

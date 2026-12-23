@@ -85,7 +85,7 @@ interface Noise {
 }
 
 /**
- * Les cris, le tir et le coup sur la tête viennent de bank.mp3 ; les autres sons sont
+ * Les cris, le tir, l'explosion et le coup sur la tête viennent de bank.mp3 ; les autres sons sont
  * fabriqués ici : du bruit filtré et des notes. Le navigateur n'autorise le son
  * qu'après un premier appui.
  */
@@ -384,9 +384,9 @@ export class Sounds {
   }
 
   private blast(): void {
-    this.noise({ length: 0.9, frequency: 260, volume: 1.6 });
-    this.noise({ length: 0.16, frequency: 2200, volume: 0.8 });
-    this.tone(95, 28, 0.6, 1.1);
+    this.clip(EFFECTS.blast, 1.5, 0, 0.94 + Math.random() * 0.12);
+    // (le coup au ventre, que le haut-parleur d'un téléphone rend mal)
+    this.tone(95, 28, 0.6, 0.8);
   }
 
   /** Recharger tout ce qui n'est pas un revolver : chargeur, puis culasse */

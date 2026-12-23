@@ -30,15 +30,13 @@ const CARDS = [
   ["air/bell", "Cloche", ""],
   ["air/train", "Train", ""],
   ["air/horse", "Cheval (Freesound)", "Dans le jeu"],
-  // À l'essai, fabriqués sur le Mac (docs/sons.md)
-  ...[
-    ["enseigne", "Enseigne qui grince"],
-    ["corbeau", "Corbeau"],
-    ["brouhaha", "Brouhaha du saloon"],
-    ["dynamite", "Explosion de dynamite"],
-  ].flatMap(([id, name]) =>
-    [1, 2, 3].map((n) => [`essais/${id}_v${n}`, `${name} ${n}`, "À l'essai"]),
-  ),
+  ["air/crow", "Corbeau", "Dans le jeu"],
+  ["air/crowd", "Brouhaha du saloon", "Dans le jeu, en boucle"],
+  ["mac/dynamite_v2", "Explosion de dynamite", "Dans le jeu"],
+  // À l'essai (docs/sons.md)
+  ["essais/doux-grille", "Enseigne A", "À l'essai : fil de fer sur une grille"],
+  ["essais/doux-corde", "Enseigne B", "À l'essai : corde et cuir"],
+  ["essais/doux-bois", "Enseigne C", "À l'essai : bois, très court"],
 ]
   .filter(([id]) => existsSync(`${dir}${id}.mp3`))
   .map(([id, name, note]) => ({

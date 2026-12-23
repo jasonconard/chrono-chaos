@@ -23,12 +23,15 @@ interface Bed {
 export interface Soundscape {
   readonly wind: number;
   readonly piano: Bed;
+  /** Les clients du saloon */
+  readonly crowd: Bed;
   /** À l'abri d'un toit */
   readonly roof: boolean;
 }
 
 /** Dans le saloon */
 const PIANO: Place = { x: -2.4, y: 1.2, z: -12.5 };
+const TABLES: Place = { x: -7.5, y: 1.2, z: -8.5 };
 /** Épaisseur où l'on passe du dehors au dedans (m) */
 const SILL = 2;
 const MUFFLED = 750;
@@ -74,6 +77,7 @@ export function soundscape(ear: Ear, blocks: readonly Block[]): Soundscape {
   return {
     wind: roof ? 0.35 : 1,
     piano: bed(PIANO, 9),
+    crowd: bed(TABLES, 6),
     roof,
   };
 }
@@ -101,6 +105,7 @@ interface Sound {
 const at = (x: number, y: number, z: number): Place => ({ x, y, z });
 const SOUNDS: readonly Sound[] = [
   { name: "gust", loud: 0.8, every: [14, 30], when: "out" },
+  { name: "crow", loud: 0.45, every: [25, 60], when: "out" },
   { name: "wood", loud: 0.55, every: [8, 20], when: "in" },
   {
     ...{ name: "bell", place: at(16.3, 7, -6.5), reach: 28 },

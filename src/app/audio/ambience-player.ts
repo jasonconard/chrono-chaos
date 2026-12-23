@@ -7,7 +7,7 @@ const GLIDE = 0.25;
 /** Dix fois par seconde suffisent */
 const BEAT = 0.1;
 /** Force de chaque boucle, bien en dessous des pas et des tirs */
-const BEDS = { wind: 0.17, piano: 0.42 } as const;
+const BEDS = { wind: 0.17, piano: 0.42, crowd: 0.3 } as const;
 const PASSING = 0.4;
 
 interface Bed {
@@ -16,7 +16,7 @@ interface Bed {
   readonly filter: BiquadFilterNode;
 }
 
-/** L'ambiance de la ville : deux boucles, et des bruits de passage */
+/** L'ambiance de la ville : des boucles, et des bruits de passage */
 export class Ambience {
   readonly loading: Promise<void>;
   private readonly chance = new Chance(Math.random);
@@ -47,11 +47,13 @@ export class Ambience {
     const scape = soundscape(ear, this.blocks);
     const now = context.currentTime;
     beds.wind.gain.gain.setTargetAtTime(BEDS.wind * scape.wind, now, GLIDE);
-    const { volume, pan, bright } = scape.piano;
-    const { gain, side, filter } = beds.piano;
-    gain.gain.setTargetAtTime(BEDS.piano * volume, now, GLIDE);
-    side.pan.setTargetAtTime(pan, now, 0.05);
-    filter.frequency.setTargetAtTime(bright, now, GLIDE);
+    for (const name of ["piano", "crowd"] as const) {
+      const { volume, pan, bright } = scape[name];
+      const { gain, side, filter } = beds[name];
+      gain.gain.setTargetAtTime(BEDS[name] * volume, now, GLIDE);
+      side.pan.setTargetAtTime(pan, now, 0.05);
+      filter.frequency.setTargetAtTime(bright, now, GLIDE);
+    }
     const cue = this.chance.step(this.age, ear, scape.roof);
     this.age = 0;
     if (cue) {
@@ -91,7 +93,10 @@ export class Ambience {
       return;
     }
     this.bank = bank;
-    this.beds = { wind: this.loop("wind"), piano: this.loop("piano") };
+    this.beds = {
+      ...{ wind: this.loop("wind"), piano: this.loop("piano") },
+      crowd: this.loop("crowd"),
+    };
   }
 
   private loop(name: AirName): Bed {

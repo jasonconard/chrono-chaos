@@ -5,12 +5,14 @@ import type { Clip } from "./bank";
 export const AIR = {
   wind: [0.1, 16],
   piano: [16.42, 19.84],
-  gust: [36.58, 4],
-  doors: [40.9, 1.7],
-  wood: [42.92, 2],
-  bell: [45.24, 5.5],
-  train: [51.06, 4.8],
-  horse: [56.18, 1.28],
+  crowd: [36.58, 9.4],
+  gust: [46.3, 4],
+  doors: [50.62, 1.7],
+  wood: [52.64, 2],
+  bell: [54.96, 5.5],
+  train: [60.78, 4.8],
+  horse: [65.9, 1.28],
+  crow: [67.5, 2.4],
 } as const satisfies Record<string, Clip>;
 
 export type AirName = keyof typeof AIR;

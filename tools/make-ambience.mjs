@@ -366,14 +366,17 @@ function train() {
 
 // ─── Réunion ─────────────────────────────────────────────────────────────────
 
-const LOOPS = { wind, piano };
 /** Un son enregistré, sans les silences autour (origines : docs/sons.md) */
 const recorded = (file, from, to) => () => {
-  const { status, stdout, stderr } = spawnSync("ffmpeg", [
-    ...["-v", "error", "-i", `${root}design/sounds/${file}`],
-    ...["-af", `atrim=${from}:${to}`, "-f", "f32le", "-ac", "1"],
-    ...["-ar", `${RATE}`, "-"],
-  ]);
+  const { status, stdout, stderr } = spawnSync(
+    "ffmpeg",
+    [
+      ...["-v", "error", "-i", `${root}design/sounds/${file}`],
+      ...["-af", `atrim=${from}:${to}`, "-f", "f32le", "-ac", "1"],
+      ...["-ar", `${RATE}`, "-"],
+    ],
+    { maxBuffer: 1 << 26 },
+  );
   if (status !== 0) {
     throw new Error(String(stderr));
   }
@@ -381,7 +384,10 @@ const recorded = (file, from, to) => () => {
 };
 
 const horse = recorded("freesound/cheval-269571.mp3", 0.12, 1.4);
-const PASSING = { gust, doors, wood, bell, train, horse };
+const crow = recorded("mac/corbeau_v3.mp3", 0, 2.4);
+const crowd = () => loop(recorded("mac/brouhaha_v2.mp3", 0.2, 11.1)(), 9.4);
+const LOOPS = { wind, piano, crowd };
+const PASSING = { gust, doors, wood, bell, train, horse, crow };
 /** Le tirage de chaque prise retenue : en changer donne une autre prise */
 const TAKES = {
   wind: 7,

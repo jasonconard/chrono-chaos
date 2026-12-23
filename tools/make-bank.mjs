@@ -14,7 +14,12 @@ const RATE = 44100;
 const GAP = 0.12;
 
 /** Un son retenu sans découpage : son premier passage sonore */
-const EFFECTS = { shot: "shot", reload: "reload", bonk: "bonk-2" };
+const EFFECTS = {
+  shot: "shot",
+  reload: "reload",
+  bonk: "bonk-2",
+  blast: "mac/dynamite_v2",
+};
 /** Les deux derniers passages de chaque prise sont le cri de chute */
 const CASTS = [
   "cowboy",
