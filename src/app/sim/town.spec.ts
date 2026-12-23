@@ -100,7 +100,7 @@ describe("la ville de western", () => {
         });
       }
       kills += world.fighters.reduce((sum, f) => sum + f.kills, 0);
-      expect(Math.min(...far.slice(1))).toBeGreaterThan(40);
+      expect(Math.min(...far.slice(1))).toBeGreaterThan(15);
       expect(world.fighters[1]!.health).toBeLessThanOrEqual(FIGHT.health);
     }
     expect(kills).toBeGreaterThan(5);

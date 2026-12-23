@@ -6,6 +6,9 @@ import type { Stage } from "../render/stage";
 import type { Fighter } from "../sim/fighter";
 import type { World } from "../sim/world";
 
+/** Ombres des adversaires : jusqu'à cette distance (m) */
+const SHADE = 20;
+
 /** Les adversaires à l'écran */
 const rivals = ({ fighters, me }: World) => fighters.filter((f) => f !== me);
 
@@ -54,6 +57,9 @@ export class Troupe {
       const { fighter } = view;
       const winner = match?.over ? fighter.kills === most : null;
       view.update(dt, alpha, winner);
+      const { x, z } = this.world.me.body;
+      const gap = Math.hypot(fighter.body.x - x, fighter.body.z - z);
+      view.shade(gap < SHADE);
       const { alive, fatal, since } = fighter;
       const dizzy =
         !alive &&

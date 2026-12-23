@@ -7,8 +7,12 @@ const box = (
   look: Block["look"],
   min: Point,
   max: Point,
-  more: Pick<Block, "rise" | "tint"> = {},
+  more: Pick<Block, "rise" | "tint" | "hidden"> = {},
 ): Block => ({ look, min, max, ...more });
+
+/** Porte les collisions d'un modèle du décor (design/town/town.py) */
+const model = (look: Block["look"], min: Point, max: Point): Block =>
+  box(look, min, max, { hidden: true });
 
 const TINT = {
   saloon: "#c65f4a",
@@ -16,11 +20,8 @@ const TINT = {
   barn: "#a8523c",
   store: "#8fa56e",
   bank: "#f2dfb8",
-  cliff: "#d98a55",
-  coach: "#d9a441",
   church: "#f4efe4",
   forge: "#8d7a6b",
-  wagon: "#9c4a3a",
   hotel: "#a58fb8",
   barber: "#9fc4b4",
 } as const;
@@ -69,28 +70,27 @@ const pane = (from: number, to: number): Hole => ({
 
 const door = (from: number, to: number): Hole => ({ from, to, top: 2.8 });
 
-const cliff = { tint: TINT.cliff };
 const ground: Block[] = [
   box("sand", [-24, -0.5, -18], [32, 0, 18]),
   // La falaise tout autour
-  box("stone", [-25, 0, -19], [33, 6, -18], cliff),
-  box("stone", [-25, 0, 18], [33, 6, 19], cliff),
-  box("stone", [-25, 0, -18], [-24, 6, 18], cliff),
-  box("stone", [32, 0, -18], [33, 6, 18], cliff),
+  box("rock", [-25, 0, -19], [33, 6, -18]),
+  box("rock", [-25, 0, 18], [33, 6, 19]),
+  box("rock", [-25, 0, -18], [-24, 6, 18]),
+  box("rock", [32, 0, -18], [33, 6, 18]),
 ];
 
 const street: Block[] = [
   // La diligence, au milieu de la rue
-  box("siding", [-1.4, 0, -1.2], [2.4, 2.4, 0.8], { tint: TINT.coach }),
+  model("plank", [-1.4, 0, -1.2], [2.4, 2.4, 0.8]),
   // À l'ouest : le puits et l'abreuvoir
-  box("stone", [-10.4, 0, 0], [-8.8, 1, 1.6]),
-  box("plank", [-15.6, 0, -2.8], [-13.6, 0.8, -2]),
+  model("stone", [-10.4, 0, 0], [-8.8, 1, 1.6]),
+  model("plank", [-15.6, 0, -2.8], [-13.6, 0.8, -2]),
   box("crate", [-16.4, 0, 2.6], [-15.4, 1, 3.6]),
   // À l'est : un kiosque où l'on monte, la charrette et des caisses
   box("plank", [7, 0, -1.4], [12, 0.35, 2.6]),
   box("plank", [7.8, 0.35, -0.6], [11.2, 0.7, 1.8]),
   box("crate", [9, 0.7, 0.1], [10, 1.7, 1.1]),
-  box("plank", [16.6, 0, 1.4], [18.8, 1.15, 2.8]),
+  model("plank", [16.6, 0, 1.4], [18.8, 1.15, 2.8]),
   box("crate", [20.6, 0, -2.4], [21.6, 1, -1.4]),
   box("crate", [21.6, 0, -2.4], [22.6, 1, -1.4]),
   box("crate", [21.1, 1, -2.4], [22.1, 2, -1.4]),
@@ -98,7 +98,7 @@ const street: Block[] = [
 
 /** Le wagon de marchandises, au bout de la voie : on y grimpe par le sud */
 const wagon: Block[] = [
-  box("siding", [-23.6, 0, -2.4], [-20.8, 1, 4], { tint: TINT.wagon }),
+  model("plank", [-23.6, 0, -2.4], [-20.8, 1, 4]),
   box("plank", [-23.6, 0, 4], [-20.8, 1, 6.4], { rise: "z-" }),
   box("crate", [-23.6, 1, -2.4], [-22.6, 2, -1.4]),
   box("crate", [-21.8, 1, 0.8], [-20.8, 2, 1.8]),
@@ -134,11 +134,11 @@ const saloon: Block[] = [
   box("siding", [-13.6, 4, -6.35], [-1.6, 5.8, -6], { tint: TINT.saloon }),
   // L'auvent, le comptoir, trois tables et le piano
   box("plank", [-13.6, 3.1, -6], [-1.6, 3.3, -4]),
-  box("plank", [-11.8, 0.2, -11.7], [-7, 1.35, -11.1]),
-  box("plank", [-11, 0.2, -8.9], [-9.9, 1.15, -7.8]),
-  box("plank", [-6.4, 0.2, -10.4], [-5.3, 1.15, -9.3]),
-  box("plank", [-4.4, 0.2, -8.2], [-3.3, 1.15, -7.1]),
-  box("crate", [-2.75, 0.2, -13.4], [-1.95, 1.5, -11.6]),
+  model("plank", [-11.8, 0.2, -11.7], [-7, 1.35, -11.1]),
+  model("plank", [-11, 0.2, -8.9], [-9.9, 1.15, -7.8]),
+  model("plank", [-6.4, 0.2, -10.4], [-5.3, 1.15, -9.3]),
+  model("plank", [-4.4, 0.2, -8.2], [-3.3, 1.15, -7.1]),
+  model("plank", [-2.75, 0.2, -13.4], [-1.95, 1.5, -11.6]),
 ];
 
 /** La banque : un guichet, et la chambre forte au fond */
@@ -176,17 +176,17 @@ const church: Block[] = [
   box("plank", [13.2, 4.6, -14], [19.4, 5, -5.6]),
   box("siding", [15, 5, -7.8], [17.6, 8.4, -5.6], { tint: TINT.church }),
   ...([-10, -8] as const).flatMap((z) => [
-    box("plank", [13.55, 0.2, z], [15.2, 1.05, z + 0.4]),
-    box("plank", [17.4, 0.2, z], [19.05, 1.05, z + 0.4]),
+    model("plank", [13.55, 0.2, z], [15.2, 1.05, z + 0.4]),
+    model("plank", [17.4, 0.2, z], [19.05, 1.05, z + 0.4]),
   ]),
   // Les tombes et le caveau
   ...([-13, -10, -7] as const).map((z) =>
-    box("stone", [22, 0, z], [23, 0.95, z + 0.4]),
+    model("stone", [22, 0, z], [23, 0.95, z + 0.4]),
   ),
-  box("stone", [20.6, 0, -8.6], [21.4, 0.95, -8.2]),
+  model("stone", [20.6, 0, -8.6], [21.4, 0.95, -8.2]),
   box("stone", [21.4, 0, -18], [24, 2.8, -16]),
-  box("stone", [16, 0, -16.4], [17, 0.95, -16]),
-  box("plank", [22, 0, -5], [24, 0.95, -4.6]),
+  model("stone", [16, 0, -16.4], [17, 0.95, -16]),
+  model("plank", [22, 0, -5], [24, 0.95, -4.6]),
 ];
 
 const sheriff: Block[] = [
@@ -205,7 +205,7 @@ const sheriff: Block[] = [
   box("plank", [-7.4, 3.4, 6.6], [0.6, 3.8, 13.6]),
   box("siding", [-7.4, 3.8, 6.6], [0.6, 5, 6.95], { tint: TINT.sheriff }),
   // Le bureau, et le mur de la cellule
-  box("plank", [-1.6, 0.2, 9], [-0.6, 1.15, 10.8]),
+  model("plank", [-1.6, 0.2, 9], [-0.6, 1.15, 10.8]),
   box("stone", [-4, 0.2, 10.8], [-3.6, 3.4, 13.25]),
 ];
 
@@ -231,7 +231,7 @@ const forge: Block[] = [
   ...wall("z", [7.6, 12.6], 11.05, [0, 3.2], TINT.forge),
   box("plank", [4.2, 3.2, 7], [11.4, 3.6, 12.95]),
   box("stone", [5, 0, 10.9], [7, 1.3, 12.6]),
-  box("stone", [7.2, 0, 8.6], [8.1, 0.9, 9.2]),
+  model("stone", [7.2, 0, 8.6], [8.1, 0.9, 9.2]),
 ];
 
 /** L'hôtel : la réception, et une chambre derrière la cloison */
@@ -266,14 +266,14 @@ const barber: Block[] = [
   ]),
   box("plank", [25, 3.2, -13], [32, 3.6, -6]),
   box("siding", [25, 3.6, -6.35], [32, 4.8, -6], { tint: TINT.barber }),
-  box("crate", [28.4, 0.2, -10], [29.4, 1.2, -9]),
+  model("plank", [28.4, 0.2, -10], [29.4, 1.2, -9]),
 ];
 
 /** Le château d'eau sur sa plateforme, tout au bout */
 const tower: Block[] = [
   box("plank", [26.2, 0, 9.4], [32, 2, 15]),
   box("plank", [27.6, 0, 4.2], [30.2, 2, 9.4], { rise: "z+" }),
-  box("siding", [29.4, 2, 12.4], [32, 5.6, 15], { tint: TINT.coach }),
+  model("plank", [29.4, 2, 12.4], [32, 5.6, 15]),
   box("crate", [26.2, 2, 9.4], [27.2, 3, 10.4]),
   box("crate", [25, 0, 1], [26.2, 1.2, 2.2]),
 ];
@@ -288,6 +288,33 @@ const alleys: Block[] = [
   box("crate", [1.8, 0, 14.6], [2.8, 1, 15.6]),
   box("crate", [12, 0, 17], [13, 1, 18]),
   box("crate", [22.6, 0, 16.8], [23.8, 1.2, 18]),
+];
+
+/** Des tonneaux par trois, et des cactus : on s'y cache, on n'y monte pas tous */
+const clutter: Block[] = [
+  ...(
+    [
+      [-6.2, 2.9],
+      [13.2, -2.6],
+      [24.6, 7.2],
+      [-11.8, 16.6],
+    ] as const
+  ).map(([x, z]) =>
+    model("plank", [x - 0.7, 0, z - 0.65], [x + 0.7, 0.95, z + 0.7]),
+  ),
+  ...(
+    [
+      [-17.6, 5.2, 2.3],
+      [5.2, 4.6, 2],
+      [22.4, -1, 2.5],
+      [12.6, 14.8, 2.2],
+      [-18.8, 16.4, 2.1],
+      [2.6, -16.6, 2],
+      [29.8, 0.6, 2.6],
+    ] as const
+  ).map(([x, z, h]) =>
+    model("hay", [x - 0.25, 0, z - 0.25], [x + 0.25, h, z + 0.25]),
+  ),
 ];
 
 /**
@@ -323,6 +350,6 @@ export const TOWN: Room = {
   targets: [],
   blocks: [
     ...[ground, street, wagon, store, saloon, bank, church].flat(),
-    ...[sheriff, barn, forge, hotel, barber, tower, alleys].flat(),
+    ...[sheriff, barn, forge, hotel, barber, tower, alleys, clutter].flat(),
   ],
 };

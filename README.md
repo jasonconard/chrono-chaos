@@ -61,7 +61,7 @@ Le lance-pierre se ramasse à la banque et chez le shérif. Il marche comme l'ar
 
 ## Les deux modes
 
-- **Jouer** (`#/jeu`) : chacun pour soi contre quatre adversaires tirés au sort parmi sept : le cow-boy, Rosa, le pirate Rascasse, le Père Noël, la capitaine Alba, Anselme (le majordome de Rosa) et Johnny Flamingo. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé remonte après 5 secondes sans être touché.
+- **Jouer** (`#/jeu`) : chacun pour soi contre sept adversaires tirés au sort parmi sept : le cow-boy, Rosa, le pirate Rascasse, le Père Noël, la capitaine Alba, Anselme (le majordome de Rosa) et Johnny Flamingo. Le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé remonte après 5 secondes sans être touché.
 - **Entraînement** (`#/jeu?mode=cibles`) : les cibles, sans adversaire.
 
 La difficulté (facile, normal, difficile) se choisit sur l'écran titre ou dans le menu Pause. Elle règle surtout la précision des bots : environ 22, 38 et 47 % de leurs tirs touchent (`src/app/sim/level.ts`).
@@ -85,6 +85,8 @@ Les parties se jouent dans une ville de western de 56 × 36 m (`src/app/sim/town
  rue    wagon, puits               | diligence      | kiosque               | charrette          | caisses
  sud    grange                     | shérif (lance-pierre) | forge          | hôtel              | château d'eau (paire)
 ```
+
+Le décor (enseignes, diligence, comptoir, tonneaux, cactus…) est un seul maillage avec une seule texture, sans collision : `design/town/atlas.py` peint la planche, `design/town/town.py` construit `town.glb` (à copier dans `src/assets/town/`). Un modèle qui arrête les balles remplit un bloc `hidden` de `sim/town.ts`. Les portes du saloon et les virevoltants sont animés dans `render/decor-view.ts`.
 
 Une ruelle passe derrière chaque rangée. `sim/town.spec.ts` vérifie que tout est relié, que les départs ne se voient pas et que les bots y jouent vraiment.
 

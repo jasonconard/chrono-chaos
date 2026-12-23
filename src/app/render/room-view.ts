@@ -15,7 +15,8 @@ import { pixelTexture } from "./pixel-textures";
 const TILE = 2;
 
 /** Un seul maillage (donc un seul draw call) par sorte de bloc */
-export function buildRoom(blocks: readonly Block[]): Group {
+export function buildRoom(all: readonly Block[]): Group {
+  const blocks = all.filter(({ hidden }) => !hidden);
   const room = new Group();
   for (const look of new Set(blocks.map((b) => b.look))) {
     const parts = blocks.filter((b) => b.look === look).map(blockGeometry);

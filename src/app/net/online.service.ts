@@ -24,7 +24,7 @@ export type Lobby =
     }
   | { readonly step: "ready" };
 
-/** Les places : les joueurs d'abord, puis des bots pour finir à quatre */
+/** Les places : les joueurs d'abord, puis des bots pour finir à huit */
 export function makePlan(names: readonly string[], seed: number): Plan {
   const cast = drawCast(seed, Math.max(SEATS, names.length));
   return {

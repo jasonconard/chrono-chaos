@@ -33,6 +33,7 @@ const DUST: Record<Block["look"] | "target" | "fighter", readonly string[]> = {
   plank: ["#b98a58", "#6e4a2c"],
   siding: ["#efe4cf", "#a07a56"],
   stone: ["#d8cfc0", "#9a8f82"],
+  rock: ["#d8895c", "#9a5534"],
   hay: ["#f0cf6a", "#c79c3e"],
   target: ["#fff1d6", "#c8281c", "#8a5530"],
   // (des étoiles et de la poussière, pas de sang)

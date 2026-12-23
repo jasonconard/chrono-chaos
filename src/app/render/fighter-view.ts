@@ -85,6 +85,7 @@ export class FighterView {
   /** Écart entre la course et le regard (rad) */
   private stride = 0;
   private kick = 0;
+  private shaded = true;
   private gag: Gag | null = null;
   private rolling = false;
   private dead = false;
@@ -258,6 +259,16 @@ export class FighterView {
       y + 1.38 - stance.drop * 0.85 + Math.sin(pitch) * 0.7,
       z - Math.sin(yaw) * side - Math.cos(yaw) * ahead,
     );
+  }
+
+  /** Au loin, son ombre ne se voit pas et coûterait autant que lui */
+  shade(on: boolean): void {
+    if (on !== this.shaded) {
+      this.shaded = on;
+      this.root.traverse((object) => {
+        object.castShadow = on && object instanceof Mesh;
+      });
+    }
   }
 
   dispose(): void {

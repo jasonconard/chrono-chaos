@@ -58,6 +58,13 @@ const PAINT: Record<Look, (x: number, y: number) => Rgb> = {
     const k = 0.84 + grain(Math.floor(at / 21), row, 12) * 0.16;
     return shade([196, 186, 174], joint ? 0.62 : k + grain(x, y, 13) * 0.05);
   },
+  // Des strates, avec des failles qui descendent
+  rock: (x, y) => {
+    const bed = grain(0, (y + Math.round(Math.sin(x / 10) * 2)) >> 3, 15) * 0.2;
+    const crack = (x + Math.round(Math.sin(y / 6) * 3) + 64) % 32 === 0;
+    const k = 0.8 + bed + grain(x >> 2, y >> 1, 16) * 0.1;
+    return shade([204, 122, 78], crack && y % 32 > 9 ? 0.66 : k);
+  },
   hay: (x, y) => {
     const strap = x % 32 < 2;
     const straw = 0.78 + grain(x >> 2, y, 14) * 0.3;

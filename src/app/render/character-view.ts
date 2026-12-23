@@ -7,6 +7,9 @@ import {
   Mesh,
   Object3D,
   Quaternion,
+  SkinnedMesh,
+  Sphere,
+  Vector3,
 } from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
@@ -82,8 +85,10 @@ export class CharacterView {
     scene.traverse((object) => {
       if (object instanceof Mesh) {
         object.castShadow = true;
-        // (la boîte englobante d'un maillage animé ne suit pas ses os)
-        object.frustumCulled = false;
+      }
+      if (object instanceof SkinnedMesh) {
+        // (elle ne suit pas les os : assez large pour toutes les animations)
+        object.boundingSphere = new Sphere(new Vector3(0, 1, 0), 3);
       }
     });
     return new CharacterView(scene, animations.map(split));

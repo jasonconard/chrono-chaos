@@ -26,3 +26,5 @@ __pycache__/
 /android/app/src/main/assets/
 *.apk
 design/sounds/ecoute.html
+design/**/__pycache__/
+design/town/renders/

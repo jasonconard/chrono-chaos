@@ -36,7 +36,7 @@ const MOODS: Record<Room["id"], Mood> = {
 /** Le décor, ses lumières et l'œil du joueur */
 export class Stage {
   readonly scene = new Scene();
-  readonly camera = new PerspectiveCamera(65, 1, 0.02, 90);
+  readonly camera = new PerspectiveCamera(65, 1, 0.02, 170);
 
   private keep = 1;
 

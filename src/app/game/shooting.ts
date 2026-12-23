@@ -2,6 +2,7 @@ import { Vector3 } from "three/webgpu";
 import { SoundName, Sounds } from "../audio/sounds";
 import { Haptics } from "../haptics/haptics";
 import { ArrowsView } from "../render/arrows-view";
+import { DecorView } from "../render/decor-view";
 import { Effects } from "../render/effects";
 import { HandsView } from "../render/hands-view";
 import { PebblesView } from "../render/pebbles-view";
@@ -52,6 +53,7 @@ export class Shooting {
     private readonly hands: HandsView,
     private readonly pickups: PickupsView,
     private readonly targets: TargetsView,
+    private readonly decor: DecorView | null,
     readonly troupe: Troupe,
   ) {
     stage.camera.add(hands.root);
@@ -59,16 +61,20 @@ export class Shooting {
     stage.scene.add(this.effects.root, targets.root, pickups.root);
     this.pebbles = new PebblesView(world.arrows);
     stage.scene.add(this.arrows.mesh, this.pebbles.mesh);
+    if (decor) {
+      stage.scene.add(decor.root);
+    }
   }
 
   static async load(stage: Stage, world: World): Promise<Shooting> {
-    const [hands, pickups, targets, troupe] = await Promise.all([
+    const [hands, pickups, targets, decor, troupe] = await Promise.all([
       HandsView.load("assets/weapons"),
       PickupsView.load(world.pickups),
       TargetsView.load("assets/props/target.glb", world.targets),
+      world.room.id === "town" ? DecorView.load("assets/town/town.glb") : null,
       Troupe.load(stage, world),
     ]);
-    return new Shooting(stage, world, hands, pickups, targets, troupe);
+    return new Shooting(stage, world, hands, pickups, targets, decor, troupe);
   }
 
   /** Appelé pendant un pas de simulation */
@@ -115,6 +121,7 @@ export class Shooting {
     this.pickups.update(dt);
     this.targets.update(ahead);
     this.troupe.update(dt, alpha);
+    this.decor?.update(dt, this.world.fighters);
     if (this.eject > 0 && (this.eject -= dt) <= 0) {
       this.stage.camera.localToWorld(this.spot.set(0.07, -0.12, -0.3));
       this.effects.casings(this.spot);

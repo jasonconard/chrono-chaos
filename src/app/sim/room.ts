@@ -6,9 +6,19 @@ export interface Block {
   readonly min: readonly [x: number, y: number, z: number];
   readonly max: readonly [x: number, y: number, z: number];
   readonly look:
-    "floor" | "wall" | "crate" | "sand" | "plank" | "siding" | "stone" | "hay";
+    | "floor"
+    | "wall"
+    | "crate"
+    | "sand"
+    | "plank"
+    | "siding"
+    | "stone"
+    | "hay"
+    | "rock";
   /** Couleur par laquelle multiplier la texture */
   readonly tint?: string;
+  /** Pas dessinée : un modèle du décor est à sa place (design/town/town.py) */
+  readonly hidden?: true;
   /** Une rampe : le dessus monte de min.y à max.y dans cette direction */
   readonly rise?: "x+" | "x-" | "z+" | "z-";
 }

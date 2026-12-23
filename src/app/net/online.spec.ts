@@ -1,3 +1,5 @@
+import { CASTS } from "../sim/fighter";
+import { SEATS } from "./config";
 import { cleanCode, cleanName, randomCode } from "./code";
 import { iceServers } from "./ice";
 import { makePlan, readPlan } from "./online.service";
@@ -28,12 +30,12 @@ describe("noms", () => {
 });
 
 describe("plan de partie", () => {
-  it("complète avec des bots jusqu'à quatre", () => {
+  it("complète avec des bots jusqu'à huit", () => {
     const plan = makePlan(["Ana", "Bob"], 7);
     const all = [...plan.humans.map((h) => h.cast), ...plan.bots];
     expect(plan.humans.map((h) => h.name)).toEqual(["Ana", "Bob"]);
-    // (quatre personnages différents, tirés au sort)
-    expect(new Set(all).size).toBe(4);
+    // (des personnages différents, tirés au sort)
+    expect(new Set(all).size).toBe(Math.min(SEATS, CASTS.length));
     expect(makePlan(["Ana", "Bob"], 8).bots).not.toEqual(plan.bots);
     expect(readPlan(JSON.parse(JSON.stringify(plan)))).toEqual(plan);
   });
