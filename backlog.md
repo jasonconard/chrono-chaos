@@ -36,6 +36,8 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | ✅ | Titre du jeu : « Chrono Chaos » | Logo sur l'écran titre (`design/logo/`) |
 | 🟠 | Nouveaux menus : accueil et quatre étapes (mode, carte, règles, perso) | Style cyan et cybernétique, sur tous les écrans. Tout est déjà rempli : on joue quand on veut |
 | ✅ | Le bref parasite quand on change d'écran | Gardé |
+| 🟠 | Sons et vibrations des menus | Se déplacer, choisir, revenir, lancer, cran de jauge ; vibration forte en cochant « Vibrations » |
+| 🟠 | Gyroscope : jauge à 16 crans | De ×0,25 à ×4, « Non » au premier cran ; l'ancien choix est repris |
 | 🟠 | HUD dans le même style | Panneaux coupés, santé en segments cyan (rouge à bout), boutons à huit côtés, à la même place |
 | 🟠 | Règles de la partie | Victimes, durée, un tir tue, soins, nombre et niveau des bots, armes |
 | 🔵 | Règles choisies par l'hôte en ligne | Pour l'instant, les règles conseillées |

@@ -53,6 +53,7 @@ La clé Freesound va dans `.env.freesound` (`FREESOUND_API_KEY=…`), qui n'est 
 | Souffle des femmes fortes ou mûres (`souffle-femme-151215.mp3`) | Freesound, « Female Breathing Heavily (2) » de OwlStorm, https://freesound.org/s/151215/, pris le 23 décembre 2026 | CC0 |
 | Souffle des femmes jeunes (`souffle-femme-235586-propre.mp3`) | Freesound, « Girl_Gasp_Heavy_Breathing.wav » de tcrocker68, https://freesound.org/s/235586/, pris le 23 décembre 2026, nettoyé par `tools/clean-breath.mjs` | CC0 |
 | Autres bruitages du jeu | Calculés dans `src/app/audio/sounds.ts` | À nous |
+| Sons des menus | Calculés dans `src/app/audio/ui-sounds.ts` | À nous |
 | Corbeau, brouhaha du saloon, explosion, souffle des hommes virils (`design/sounds/mac/`) | Audio Studio 1.3.1, Stable Audio 3 `sm-sfx`, 23 décembre 2026 | Stability AI Community License : usage commercial permis sous 1 M$ de revenus annuels |
 
 Pour chaque son de Freesound gardé, ajouter une ligne : fichier, titre, auteur, lien, licence, date.

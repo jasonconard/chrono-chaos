@@ -11,14 +11,20 @@ import {
 import { RouterLink } from "@angular/router";
 import { Sounds } from "../audio/sounds";
 import { loadLoadout } from "../game/loadout";
-import { DEFAULTS, Settings, aimGain } from "../game/settings";
+import {
+  DEFAULTS,
+  MAX_GYRO,
+  Settings,
+  aimGain,
+  gyroGain,
+} from "../game/settings";
 import { hasHaptics } from "../haptics/haptics";
 import { allowGyro, hasGyro } from "../input/motion-sensors";
 import { IconComponent } from "../shared/icon.component";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
 
 interface Choice {
-  readonly key: "gyro" | "haptics" | "level" | "gore" | "fps";
+  readonly key: "haptics" | "level" | "gore" | "fps";
   readonly label: string;
   readonly options: readonly (readonly [
     value: string | boolean,
@@ -82,12 +88,32 @@ const YES_NO = [
               min="-10"
               max="10"
               step="1"
+              class="notched"
+              [style.--steps]="20"
               [value]="settings().aim"
               [style.--at]="(settings().aim + 10) * 5 + '%'"
               (input)="slide('aim', $event)"
             />
             <output>×{{ speed() }}</output>
           </label>
+          @if (gyro) {
+            <label>
+              Gyroscope
+              <input
+                type="range"
+                min="0"
+                [max]="most"
+                step="1"
+                class="notched"
+                [style.--steps]="most"
+                [value]="settings().gyro"
+                [style.--at]="(settings().gyro / most) * 100 + '%'"
+                (input)="slide('gyro', $event)"
+                (change)="allow()"
+              />
+              <output>{{ turn() }}</output>
+            </label>
+          }
           @for (choice of choices(); track choice.key) {
             <div class="row" role="group" [attr.aria-label]="choice.label">
               {{ choice.label }}
@@ -97,6 +123,9 @@ const YES_NO = [
                     class="slant"
                     type="button"
                     [attr.aria-pressed]="settings()[choice.key] === option[0]"
+                    [attr.data-cue]="
+                      choice.key === 'haptics' && option[0] ? 'rumble' : null
+                    "
                     (click)="pick(choice.key, option[0])"
                   >
                     {{ option[1] }}
@@ -131,21 +160,15 @@ export class SettingsPanelComponent {
       maximumFractionDigits: 1,
     }),
   );
+  protected readonly gyro = hasGyro();
+  protected readonly most = MAX_GYRO;
+  /** Combien de fois plus que le téléphone le regard tourne */
+  protected readonly turn = computed(() => {
+    const { gyro } = this.settings();
+    return gyro ? `×${gyroGain(gyro).toLocaleString("fr-FR")}` : "Non";
+  });
   protected readonly choices = computed(() => {
     const list: (Choice | false)[] = [
-      hasGyro() && {
-        ...{ key: "gyro", label: "Gyroscope" },
-        options: [
-          ...([
-            ["off", "Non"],
-            ["soft", "Doux"],
-          ] as const),
-          ...([
-            ["normal", "Normal"],
-            ["fast", "Vif"],
-          ] as const),
-        ],
-      },
       hasHaptics() && {
         ...{ key: "haptics", label: "Vibrations", options: YES_NO },
       },
@@ -171,16 +194,20 @@ export class SettingsPanelComponent {
   }
 
   protected slide(
-    key: "volume" | "effects" | "cries" | "ambience" | "aim",
+    key: "volume" | "effects" | "cries" | "ambience" | "aim" | "gyro",
     event: Event,
   ) {
     this.save({ [key]: (event.target as HTMLInputElement).valueAsNumber });
   }
 
-  protected async pick(key: Choice["key"], value: string | boolean) {
-    // (un navigateur demande d'abord la permission)
-    if (key !== "gyro" || value === "off" || (await allowGyro())) {
-      this.save({ [key]: value });
+  protected pick(key: Choice["key"], value: string | boolean) {
+    this.save({ [key]: value });
+  }
+
+  /** Un navigateur demande la permission, une fois le doigt levé */
+  protected async allow() {
+    if (this.settings().gyro && !(await allowGyro())) {
+      this.save({ gyro: 0 });
     }
   }
 

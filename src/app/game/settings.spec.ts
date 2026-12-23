@@ -2,6 +2,7 @@ import {
   DEFAULTS,
   Settings,
   aimGain,
+  gyroGain,
   loadSettings,
   saveSettings,
 } from "./settings";
@@ -16,7 +17,7 @@ describe("réglages", () => {
 
   it("retrouve ce qui a été choisi", () => {
     const chosen: Settings = {
-      ...{ gyro: "fast", haptics: false, level: "hard", fps: true, gore: true },
+      ...{ gyro: 11, haptics: false, level: "hard", fps: true, gore: true },
       ...{ volume: 0, effects: 35, cries: 100, ambience: 15, aim: -10 },
     };
     saveSettings(chosen);
@@ -29,6 +30,10 @@ describe("réglages", () => {
       '{"gyro":"turbo","haptics":3,"level":"boss","volume":"fort","cries":900,"ambience":-4,"aim":-40,"fps":1,"gore":"oui"}',
     );
     expect(loadSettings()).toEqual(DEFAULTS);
+    for (const gyro of [-1, 17, 2.5]) {
+      localStorage.setItem("fps-settings", JSON.stringify({ gyro }));
+      expect(loadSettings().gyro).toBe(DEFAULTS.gyro);
+    }
     localStorage.setItem("fps-settings", "{");
     expect(loadSettings()).toEqual(DEFAULTS);
   });
@@ -37,11 +42,17 @@ describe("réglages", () => {
     localStorage.setItem("fps-settings", '{"gyro":"soft","haptics":false}');
     expect(loadSettings()).toEqual({
       ...DEFAULTS,
-      ...{ gyro: "soft", haptics: false },
+      ...{ gyro: 4, haptics: false },
     });
+    localStorage.setItem("fps-settings", '{"gyro":"fast"}');
+    expect(gyroGain(loadSettings().gyro)).toBe(3);
   });
 
   it("va de la moitié au double pour la visée", () => {
     expect([-10, 0, 10].map(aimGain)).toEqual([0.5, 1, 2]);
+  });
+
+  it("va de rien à quatre fois le téléphone pour le gyroscope", () => {
+    expect([0, 1, 4, 16].map(gyroGain)).toEqual([0, 0.25, 1, 4]);
   });
 });

@@ -1,13 +1,20 @@
 import { LEVELS, Level } from "../sim/level";
 import { nativeFeel } from "../shared/native-feel";
 
-/** Vitesse du regard pour un même mouvement du téléphone. 1 : autant que lui. */
-export const GYRO_GAIN = { off: 0, soft: 1, normal: 2, fast: 3 } as const;
+/** Le dernier cran du gyroscope */
+export const MAX_GYRO = 16;
 
-export type GyroSpeed = keyof typeof GYRO_GAIN;
+/** Vitesse du regard pour un même mouvement du téléphone. 1 : autant que lui. */
+export const gyroGain = (gyro: number): number => gyro / 4;
+
+/** Les anciens choix, avant la jauge à crans */
+const OLD_GYRO: Record<string, number> = {
+  ...{ off: 0, soft: 4, normal: 8, fast: 12 },
+};
 
 export interface Settings {
-  readonly gyro: GyroSpeed;
+  /** Vitesse du gyroscope, de 0 (éteint) à MAX_GYRO */
+  readonly gyro: number;
   readonly haptics: boolean;
   /** Difficulté des bots */
   readonly level: Level;
@@ -27,7 +34,7 @@ export interface Settings {
 
 /** Dans l'app, le gyroscope est prêt ; un navigateur doit d'abord le demander */
 export const DEFAULTS: Settings = {
-  gyro: nativeFeel()?.hasGyro() ? "normal" : "off",
+  gyro: nativeFeel()?.hasGyro() ? 8 : 0,
   ...{ haptics: true, level: "normal", fps: false, gore: false },
   ...{ volume: 80, effects: 90, cries: 50, ambience: 60, aim: 0 },
 };
@@ -36,8 +43,13 @@ export const DEFAULTS: Settings = {
 export const aimGain = (aim: number): number => 2 ** (aim / 10);
 
 const KEY = "fps-settings";
-const SPEEDS = Object.keys(GYRO_GAIN) as GyroSpeed[];
 const GRADES = Object.keys(LEVELS) as Level[];
+
+function notch(saved: unknown): number {
+  const gyro = typeof saved === "string" ? OLD_GYRO[saved] : saved;
+  const known = Number.isInteger(gyro) && +gyro! >= 0 && +gyro! <= MAX_GYRO;
+  return known ? (gyro as number) : DEFAULTS.gyro;
+}
 
 export function loadSettings(): Settings {
   try {
@@ -57,7 +69,7 @@ export function loadSettings(): Settings {
         : DEFAULTS[key];
     };
     return {
-      gyro: SPEEDS.find((speed) => speed === saved.gyro) ?? DEFAULTS.gyro,
+      gyro: notch(saved.gyro),
       level: GRADES.find((grade) => grade === saved.level) ?? DEFAULTS.level,
       ...{ haptics: flag("haptics"), fps: flag("fps"), gore: flag("gore") },
       ...{ volume: level("volume"), effects: level("effects") },

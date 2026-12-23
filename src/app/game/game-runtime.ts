@@ -29,7 +29,7 @@ import { HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
 import type { Loadout } from "./loadout";
 import type { MatchRules } from "./match-rules";
-import { GYRO_GAIN, Settings, aimGain } from "./settings";
+import { gyroGain, Settings, aimGain } from "./settings";
 import { perilOf } from "./peril";
 import { Shooting } from "./shooting";
 import { Rank, placeOf, standings } from "./standings";
@@ -223,7 +223,7 @@ export class GameRuntime {
     this.world.level = level;
     this.controls.aim = aimGain(aim);
     this.shooting.level(settings);
-    this.gyro.setGain(GYRO_GAIN[gyro]);
+    this.gyro.setGain(gyroGain(gyro));
     this.shooting.haptics.on = haptics;
     this.shooting.bleed(gore);
   }

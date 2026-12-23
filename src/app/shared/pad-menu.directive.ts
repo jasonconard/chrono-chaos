@@ -7,6 +7,7 @@ import {
   output,
 } from "@angular/core";
 import { PAD, PadEdges, PadLike, firstPad } from "../input/gamepad";
+import { UiFeel } from "./ui-feel";
 
 const ITEMS = "button:not(:disabled), a[href], input";
 
@@ -27,6 +28,7 @@ export class PadMenuDirective {
   readonly turned = output<1 | -1>();
   private readonly host =
     inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly feel = inject(UiFeel);
   private readonly edges = new PadEdges();
   private tilted = 0;
 
@@ -68,8 +70,10 @@ export class PadMenuDirective {
         // (le premier bouton est le choix évident)
         ?.click();
     } else if (pressed(PAD.b) || pressed(PAD.start)) {
+      this.feel.play("back");
       this.back.emit();
     } else if (pressed(PAD.lb) || pressed(PAD.rb)) {
+      this.feel.play("move");
       this.turned.emit(pressed(PAD.rb) ? 1 : -1);
     }
   }
@@ -98,6 +102,7 @@ export class PadMenuDirective {
       now.dispatchEvent(new Event("input", { bubbles: true }));
       return;
     }
+    this.feel.play("move");
     const items = this.items();
     const at = items.indexOf(document.activeElement as HTMLElement);
     const next = at < 0 ? 0 : (at + step + items.length) % items.length;

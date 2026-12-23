@@ -64,6 +64,22 @@ export const PATTERNS = {
     [160, 0.6],
     [120, 0.25],
   ],
+  /** Les menus : se déplacer, choisir, revenir, lancer, un cran de jauge */
+  move: [[9, 0.3]],
+  choose: [[16, 0.6]],
+  back: [[12, 0.35]],
+  go: [
+    [20, 0.6],
+    [35, 0],
+    [36, 1],
+  ],
+  notch: [[8, 0.35]],
+  /** Vibrations cochées : à fond, pour bien sentir qu'elles marchent */
+  rumble: [
+    [140, 1],
+    [70, 0],
+    [380, 1],
+  ],
 } as const satisfies Record<string, readonly Step[]>;
 
 export type HapticName = keyof typeof PATTERNS;
@@ -88,7 +104,7 @@ export class Haptics {
 }
 
 export const hasHaptics = (): boolean =>
-  nativeFeel()?.hasVibrator() ?? (isTouchScreen() && "vibrate" in navigator);
+  nativeFeel()?.hasVibrator() ?? ("vibrate" in navigator && isTouchScreen());
 
 /** Le navigateur ne connaît que marche et arrêt, en commençant par marche */
 export function toWeb(steps: readonly Step[]): number[] {

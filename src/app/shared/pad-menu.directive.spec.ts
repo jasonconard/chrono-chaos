@@ -1,6 +1,7 @@
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { PadMenuDirective } from "./pad-menu.directive";
+import { UiFeel } from "./ui-feel";
 
 @Component({
   imports: [PadMenuDirective],
@@ -54,6 +55,15 @@ describe("PadMenuDirective", () => {
     pad();
     pad(0);
     expect(log).toEqual(["deux"]);
+  });
+
+  it("fait entendre le déplacement et le retour", async () => {
+    const play = vi.spyOn(TestBed.inject(UiFeel), "play");
+    const { pad } = await start();
+    pad(13);
+    pad();
+    pad(1);
+    expect(play.mock.calls).toEqual([["move"], ["back"]]);
   });
 
   it("change d'onglet avec L1 et R1", async () => {

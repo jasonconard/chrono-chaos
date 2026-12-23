@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { RotateHintComponent } from "./shared/rotate-hint.component";
 import { StaticComponent } from "./shared/static.component";
+import { UiFeel } from "./shared/ui-feel";
 
 @Component({
   selector: "app-root",
@@ -9,4 +10,9 @@ import { StaticComponent } from "./shared/static.component";
   template: `<router-outlet /><app-static /><app-rotate-hint />`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AppComponent {}
+export class AppComponent {
+  constructor() {
+    // (écoute tous les menus dès le démarrage)
+    inject(UiFeel);
+  }
+}
