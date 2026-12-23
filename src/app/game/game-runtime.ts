@@ -16,6 +16,7 @@ import { Stage } from "../render/stage";
 import { findCover } from "../sim/cover";
 import { FixedLoop, STEP } from "../sim/fixed-loop";
 import { ROOM } from "../sim/room";
+import { TOWN } from "../sim/town";
 import { drawCast, type Fighter } from "../sim/fighter";
 import { World, createWorld, restart } from "../sim/world";
 import { nextWeapon } from "../sim/arsenal";
@@ -69,7 +70,7 @@ export class GameRuntime {
   private last: number | null = null;
   private paused = false;
   private readonly carrier = { yaw: 0, pitch: 0, speed: 0, grounded: true };
-  private lastYaw = ROOM.spawn.yaw;
+  private lastYaw = 0;
   private lastPitch = 0;
   private firing = false;
   /** De combien le champ de vision est resserré (0 : pas du tout) */
@@ -134,11 +135,13 @@ export class GameRuntime {
   static async start(options: RuntimeOptions): Promise<GameRuntime> {
     const gpu = await createRenderer(options.canvas, options.forceWebGL);
     try {
-      const stage = new Stage(ROOM);
       const { bots, party } = options;
+      // (l'entraînement et ses cibles restent dans la salle)
+      const room = party || bots > 0 ? TOWN : ROOM;
+      const stage = new Stage(room);
       const seed = Math.floor(Math.random() * 1e9);
       const world = createWorld(
-        ROOM,
+        room,
         party
           ? { ...party.plan, me: party.me, mirror: !party.host }
           : { bots: drawCast(seed, bots), seed },
@@ -323,7 +326,7 @@ export class GameRuntime {
     this.shelterAge += animated;
     if (this.shelterAge > 0.1) {
       this.shelterAge = 0;
-      this.shelter = findCover(player, ROOM.blocks) !== null;
+      this.shelter = findCover(player, this.world.room.blocks) !== null;
     }
     if (this.world.match?.over && !this.ranks) {
       this.finish();

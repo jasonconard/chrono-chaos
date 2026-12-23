@@ -1,6 +1,8 @@
 import {
   BoxGeometry,
   BufferGeometry,
+  Color,
+  Float32BufferAttribute,
   Group,
   Mesh,
   MeshLambertMaterial,
@@ -15,17 +17,17 @@ const TILE = 2;
 /** Un seul maillage (donc un seul draw call) par sorte de bloc */
 export function buildRoom(blocks: readonly Block[]): Group {
   const room = new Group();
-  for (const look of ["floor", "wall", "crate"] as const) {
+  for (const look of new Set(blocks.map((b) => b.look))) {
     const parts = blocks.filter((b) => b.look === look).map(blockGeometry);
     if (parts.length === 0) {
       continue;
     }
     const mesh = new Mesh(
       mergeGeometries(parts),
-      new MeshLambertMaterial({ map: pixelTexture(look) }),
+      new MeshLambertMaterial({ map: pixelTexture(look), vertexColors: true }),
     );
     parts.forEach((part) => part.dispose());
-    mesh.castShadow = look === "crate";
+    mesh.castShadow = look !== "floor" && look !== "wall" && look !== "sand";
     mesh.receiveShadow = true;
     room.add(mesh);
   }
@@ -49,7 +51,7 @@ function slope(
   geometry.computeVertexNormals();
 }
 
-function blockGeometry({ min, max, look, rise }: Block): BufferGeometry {
+function blockGeometry({ min, max, look, rise, tint }: Block): BufferGeometry {
   const [w, h, d] = [0, 1, 2].map((k) => max[k]! - min[k]!) as [
     number,
     number,
@@ -73,6 +75,10 @@ function blockGeometry({ min, max, look, rise }: Block): BufferGeometry {
       );
     }
   }
+  const { r, g, b } = new Color(tint ?? "#ffffff");
+  const { count } = geometry.getAttribute("position");
+  const colors = Array.from({ length: count }, () => [r, g, b]).flat();
+  geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
   geometry.translate(min[0] + w / 2, min[1] + h / 2, min[2] + d / 2);
   return geometry;
 }

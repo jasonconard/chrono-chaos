@@ -29,6 +29,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 - Lance-pierre d'un adversaire : pareil que l'arc, avec `Sling`, `Haul` et `W_sling`.
 - Arc d'un adversaire : `<Animation>Bow` pour le haut du corps, `<Animation>Pull` pour le bras droit tendu à fond, mélangé selon la charge ; la corde est une forme (`rest`) du maillage `W_bow`.
 - Collisions : un cylindre contre des blocs et des rampes (`sim/collide.ts`), sans moteur physique. Le décor et les collisions lisent les mêmes blocs.
+- Arènes : `sim/town.ts` (ville de western, décidé : les parties) et `sim/room.ts` (entraînement). Des blocs sans chevauchement, murs de 35 cm au moins, passages de 1,5 m au moins pour les bots, une seule hauteur praticable par endroit pour eux (`Nav`). Matière `look` et couleur `tint` ; ciel et lumière par `room.id` (`render/stage.ts`). Changer une arène : augmenter `VERSION`.
 - `src/app/render/` : Three.js. Lit l'état simulé, ne le modifie jamais.
 - `src/app/game/` : relie simulation, rendu et entrées. Une seule boucle.
 - `src/app/hud/`, `src/app/pages/`, `src/app/shared/` : Angular, sans zone.js, `OnPush`, signals.

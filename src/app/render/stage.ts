@@ -9,6 +9,30 @@ import type { Room } from "../sim/room";
 import { narrow, verticalFov } from "./fov";
 import { buildRoom } from "./room-view";
 
+interface Mood {
+  readonly background: string;
+  readonly sky: readonly [above: string, below: string, strength: number];
+  readonly sun: readonly [color: string, strength: number];
+  /** D'où vient le soleil, depuis le centre */
+  readonly from: readonly [x: number, y: number, z: number];
+}
+
+const MOODS: Record<Room["id"], Mood> = {
+  hall: {
+    background: "#1c1420",
+    sky: ["#ffe9cf", "#6b5a66", 2],
+    sun: ["#ffe0b0", 2.4],
+    from: [-4, 12, 6],
+  },
+  // Fin d'après-midi
+  town: {
+    background: "#f3c48a",
+    sky: ["#ffe3c2", "#a8765a", 1.9],
+    sun: ["#ffd699", 2.9],
+    from: [-9, 14, 8],
+  },
+};
+
 /** Le décor, ses lumières et l'œil du joueur */
 export class Stage {
   readonly scene = new Scene();
@@ -17,19 +41,20 @@ export class Stage {
   private keep = 1;
 
   constructor(room: Room) {
-    this.scene.background = new Color("#1c1420");
-    const sky = new HemisphereLight("#ffe9cf", "#6b5a66", 2);
-    const sun = new DirectionalLight("#ffe0b0", 2.4);
-    sun.position.set(-4, 12, 6);
+    const mood = MOODS[room.id];
+    const size = room.blocks.reduce(
+      (most, { max }) => Math.max(most, Math.hypot(max[0], max[2])),
+      0,
+    );
+    this.scene.background = new Color(mood.background);
+    const sky = new HemisphereLight(...mood.sky);
+    const sun = new DirectionalLight(...mood.sun);
+    sun.position.set(...mood.from).setLength(size + 6);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, {
-      left: -14,
-      right: 14,
-      top: 12,
-      bottom: -12,
-      near: 1,
-      far: 28,
+      ...{ left: -size, right: size, top: size, bottom: -size },
+      ...{ near: 1, far: size * 2 + 12 },
     });
     sun.shadow.normalBias = 0.03;
     this.scene.add(sky, sun, buildRoom(room.blocks));

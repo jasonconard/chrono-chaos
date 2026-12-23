@@ -43,6 +43,8 @@ export const BOT = {
   /** Il sort son arc au-delà, ses revolvers en deçà (m) */
   bowFrom: 10,
   bowUntil: 6,
+  /** Envie d'aller chercher une arme plutôt que d'errer (0 à 1) */
+  greed: 0.75,
   /** Temps à chercher quelqu'un perdu de vue (s) */
   memory: 4,
 } as const;
@@ -526,7 +528,7 @@ function temptation(
   nav: Nav,
   rng: Rng,
 ): Pickup | null {
-  if (rng() > 0.4) {
+  if (rng() > BOT.greed) {
     return null;
   }
   const free = pickups.filter(({ x, y, z, wait, gives }) => {

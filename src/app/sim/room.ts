@@ -5,7 +5,10 @@ import { BOW, PAIR, SLING, WeaponDef } from "./weapon";
 export interface Block {
   readonly min: readonly [x: number, y: number, z: number];
   readonly max: readonly [x: number, y: number, z: number];
-  readonly look: "floor" | "wall" | "crate";
+  readonly look:
+    "floor" | "wall" | "crate" | "sand" | "plank" | "siding" | "stone" | "hay";
+  /** Couleur par laquelle multiplier la texture */
+  readonly tint?: string;
   /** Une rampe : le dessus monte de min.y à max.y dans cette direction */
   readonly rise?: "x+" | "x-" | "z+" | "z-";
 }
@@ -19,6 +22,8 @@ export interface Spot {
 }
 
 export interface Room {
+  /** Choisit le ciel et la lumière */
+  readonly id: "hall" | "town";
   readonly blocks: readonly Block[];
   readonly spawn: Spot;
   /** Où réapparaître pendant une partie. Le premier est celui du joueur. */
@@ -41,16 +46,17 @@ const box = (
 ): Block => ({ look, min: [x0, y0, z0], max: [x1, y1, z1], rise });
 
 /** Un départ tourné vers le centre */
-const facing = (x: number, y: number, z: number): Spot => ({
+export const facing = (x: number, y: number, z: number): Spot => ({
   ...{ x, y, z },
   yaw: Math.atan2(x, z),
 });
 
 /**
- * La salle d'essai. Le rendu en tire ses maillages et les collisions lisent les
+ * La salle d'entraînement. Le rendu en tire ses maillages et les collisions lisent les
  * mêmes blocs : ce qu'on voit est ce qu'on touche.
  */
 export const ROOM: Room = {
+  id: "hall",
   spawn: { x: 0, y: 0, z: 7.5, yaw: 0 },
   spawns: [
     facing(0, 0, 7.5),

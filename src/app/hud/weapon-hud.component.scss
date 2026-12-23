@@ -10,7 +10,8 @@
   left: 50%;
   display: flex;
   translate: -50% 0;
-  filter: drop-shadow(0 1px 1px #2a1016);
+  // (lisible aussi sur un ciel clair)
+  filter: drop-shadow(0 1px 1px #2a1016) drop-shadow(0 0 3px #2a1016b3);
 }
 
 .top {
@@ -155,7 +156,9 @@ i {
   font-size: 1.35rem;
   font-weight: 700;
   text-align: center;
-  text-shadow: 0 1px 3px #2a1016;
+  text-shadow:
+    0 1px 2px #2a1016,
+    0 0 9px #2a1016cc;
   animation: fade 2.4s ease-in both;
 }
 

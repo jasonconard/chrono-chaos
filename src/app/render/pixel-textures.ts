@@ -33,6 +33,36 @@ const PAINT: Record<Look, (x: number, y: number) => Rgb> = {
     const brick = grain((x + (row % 2) * 16) >> 5, row, 2);
     return shade([98, 122, 128], joint ? 0.6 : 0.9 + 0.16 * brick);
   },
+  sand: (x, y) => {
+    const patch = grain(x >> 3, y >> 3, 5) * 0.06 + grain(x, y, 6) * 0.08;
+    return shade([222, 172, 112], grain(x, y, 7) > 0.985 ? 0.74 : 0.9 + patch);
+  },
+  plank: (x, y) => {
+    const board = y >> 3;
+    const joint = y % 8 === 0 || (x + board * 23) % 64 === 0;
+    const vein = grain(x >> 3, y, 8) * 0.14 + grain(board, 1, 9) * 0.14;
+    return shade([172, 124, 80], joint ? 0.58 : 0.82 + vein);
+  },
+  // Bardage peint : clair, pour prendre la couleur du bâtiment
+  siding: (x, y) => {
+    const board = y >> 3;
+    const joint = y % 8 === 0;
+    const worn = grain(x >> 1, y >> 1, 10) > 0.94 ? 0.82 : 1;
+    const k = 0.9 + grain(x >> 3, board, 11) * 0.1;
+    return shade([236, 228, 214], joint ? 0.62 : k * worn);
+  },
+  stone: (x, y) => {
+    const row = y >> 4;
+    const at = x + (row % 2) * 11;
+    const joint = y % 16 < 1 || at % 21 === 0;
+    const k = 0.84 + grain(Math.floor(at / 21), row, 12) * 0.16;
+    return shade([196, 186, 174], joint ? 0.62 : k + grain(x, y, 13) * 0.05);
+  },
+  hay: (x, y) => {
+    const strap = x % 32 < 2;
+    const straw = 0.78 + grain(x >> 2, y, 14) * 0.3;
+    return shade([222, 184, 92], strap ? 0.55 : straw);
+  },
   crate: (x, y) => {
     const edge = Math.min(x, y, 63 - x, 63 - y) < 7;
     const brace = Math.abs(x - y) < 5;

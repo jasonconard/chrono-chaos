@@ -9,6 +9,7 @@ const still: PlayerInput = {
   ...{ jump: false, fire: false, reload: false },
 };
 const range: Room = {
+  id: "hall",
   blocks: [{ look: "floor", min: [-9, -1, -20], max: [9, 0, 9] }],
   spawn: { x: 0, y: 0, z: 0, yaw: 0 },
   spawns: [],
