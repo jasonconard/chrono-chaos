@@ -58,6 +58,10 @@ export const MOVE = {
   maxPitch: 1.5,
 } as const;
 
+/** Ce que pèsent les choses dans cette arène (1 : comme partout ailleurs) */
+export const heftIn = ({ gravity }: { readonly gravity?: number }): number =>
+  (gravity ?? MOVE.gravity) / MOVE.gravity;
+
 export const createPlayer = ({ x, y, z, yaw }: Spot): Player => ({
   ...{ x, y, z, yaw, vx: 0, vy: 0, vz: 0, pitch: 0 },
   ...{ grounded: true, eyeLag: 0, airTime: 0, jumpAge: Infinity },
@@ -88,6 +92,7 @@ export function stepPlayer(
   input: MoveInput,
   blocks: readonly Block[],
   dt: number,
+  gravity: number = MOVE.gravity,
 ): void {
   p.yaw = input.yaw;
   p.pitch = clampPitch(input.pitch);
@@ -114,7 +119,7 @@ export function stepPlayer(
     standUp(p.stance);
   }
   if (!p.grounded) {
-    p.vy -= MOVE.gravity * dt;
+    p.vy -= gravity * dt;
   }
 
   p.flung &&= !p.grounded;

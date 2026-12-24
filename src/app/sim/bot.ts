@@ -205,6 +205,8 @@ export interface Surroundings {
   readonly areas?: readonly Area[];
   /** Voir Room.climb */
   readonly climb?: number;
+  /** Voir heftIn : sous une gravité faible, il vise moins haut */
+  readonly weight?: number;
 }
 
 /** Décide des commandes d'un bot pour ce pas, comme un joueur le ferait */
@@ -639,7 +641,7 @@ function aim(
     const flight = gap / thrown.speed;
     x += enemy.body.vx * flight;
     z += enemy.body.vz * flight;
-    fall = (thrown.fall * flight * flight) / 2;
+    fall = (thrown.fall * (around.weight ?? 1) * flight * flight) / 2;
   }
   const chain = chainOver(bot, enemy, brain, around);
   if (chain) {

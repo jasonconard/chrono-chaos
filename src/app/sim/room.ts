@@ -84,6 +84,8 @@ export interface Room {
   };
   /** Sous cette hauteur, on est tombé dans le vide : la chute est mortelle (m) */
   readonly abyss?: number;
+  /** Ce qui retombe, et à quelle vitesse (m/s²) ; sans elle, MOVE.gravity */
+  readonly gravity?: number;
   /** De quelle hauteur un bot accepte de sauter (m) ; sans elle, 2,2 */
   readonly leap?: number;
   /** Les petits objets qui se cassent au tir. Ils n'arrêtent ni balle ni corps. */

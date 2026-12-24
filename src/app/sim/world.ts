@@ -54,7 +54,7 @@ import type { Custom } from "./look";
 import { Kit, absorb, createKits, reachesKit, useKit } from "./kits";
 import type { Level } from "./level";
 import { Nav } from "./nav";
-import { MOVE, MoveInput, Player, eyeOf, stepPlayer } from "./player";
+import { MOVE, MoveInput, Player, eyeOf, heftIn, stepPlayer } from "./player";
 import { Pickup, createLoot, drop, reaches, stepPickup, take } from "./pickups";
 import {
   Area,
@@ -528,15 +528,16 @@ function act(
     order.yaw = body.yaw;
     order.pitch = body.pitch;
     if (free && brain) {
-      const { blocks } = world.room;
-      const around = { ...world, blocks, climb: world.room.climb };
+      const { blocks, climb } = world.room;
+      const weight = heftIn(world.room);
+      const around = { ...world, blocks, climb, weight };
       driveBot(fighter, brain, around, dt, order);
     } else if (gag) {
       recoil(order, gag, body.yaw);
     }
   }
   const wish = input && free ? input : order;
-  stepPlayer(body, wish, world.room.blocks, dt);
+  stepPlayer(body, wish, world.room.blocks, dt, world.room.gravity);
   holdBack(world.panes, body);
   block(world.doors, body);
   if (!free) {

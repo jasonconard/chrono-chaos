@@ -2,6 +2,7 @@ import { Bouncer, meet, rebound } from "./arrows";
 import type { Fighter } from "./fighter";
 import { STEP } from "./fixed-loop";
 import { beamFrom } from "./mines";
+import { heftIn } from "./player";
 import type { Ray } from "./ray";
 import type { ShotHit } from "./trace";
 import { areaOf, flightOf } from "./weapon";
@@ -48,10 +49,11 @@ export function traceArc(world: World, by: Fighter, out: Path): void {
   bomb.vz = from.dz * speed;
   const fuse = flight?.fuse ? Math.round(flight.fuse / STEP) - 1 : Infinity;
   const most = Math.min(fuse, (POINTS - 2) * EVERY);
+  const weight = heftIn(world.room);
   let last: ShotHit | null = null;
   mark(out);
   for (let step = 1; step <= most && !out.hit && !bomb.still; step++) {
-    bomb.vy -= fall * STEP;
+    bomb.vy -= fall * weight * STEP;
     const pace = Math.hypot(bomb.vx, bomb.vy, bomb.vz);
     leg.x = bomb.x;
     leg.y = bomb.y;

@@ -106,6 +106,8 @@ export const PLANET: Room = {
   climb: 0.4,
   // (du pont du vaisseau et de l'arche, on saute au sol)
   leap: 4.2,
+  // (on saute à près de deux mètres)
+  gravity: 11,
   spawn: facing(-41, 0, -9),
   areas: [
     // Sous l'arche, le vaisseau, le bunker

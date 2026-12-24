@@ -1,6 +1,7 @@
 import type { Fighter } from "./fighter";
 import type { Ray } from "./ray";
 import { castRay } from "./ray";
+import { heftIn } from "./player";
 import { hitTarget } from "./targets";
 import { ShotHit, trace } from "./trace";
 import { WeaponDef, BOW, areaOf, flightOf } from "./weapon";
@@ -150,6 +151,7 @@ function burst(world: World, by: Fighter, arrow: Arrow, emit: Emit): void {
 const ray: Ray = { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0 };
 
 export function stepArrows(world: World, dt: number, emit: Emit): void {
+  const weight = heftIn(world.room);
   for (const arrow of world.arrows) {
     const { by } = arrow;
     if (!arrow.live || !by) {
@@ -164,7 +166,7 @@ export function stepArrows(world: World, dt: number, emit: Emit): void {
     if (arrow.still) {
       continue;
     }
-    arrow.vy -= (arrow.def.charge ?? flight)!.fall * dt;
+    arrow.vy -= (arrow.def.charge ?? flight)!.fall * weight * dt;
     const speed = Math.hypot(arrow.vx, arrow.vy, arrow.vz);
     ray.x = arrow.x;
     ray.y = arrow.y;
