@@ -1,10 +1,12 @@
 """Les neuf batiments de la ville, chacun avec son architecture. Appele par town.py.
 Memes mesures que src/app/sim/town.ts : les blocs « model » y portent les collisions, ici on ne fait que dessiner.
 Une facade se modelise toujours comme si elle regardait le sud (+z) : x vers la droite, y vers le haut, z vers l'exterieur, mur a z = 0."""
-import math
+import math,os,sys
 from mathutils import Matrix,Vector as V
 import atlas
 from atlas import SIGNS,cell
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','planet'))   # (kit.py ; la planche reste celle de la carte)
+from kit import piece,put
 pi=math.pi; THICK=.35; SIZE=1024; HIGH=getattr(atlas,'HIGH',SIZE)
 def clip(P,k,lo,hi):
     """polygone convexe 2D reduit a lo <= P[k] <= hi"""
@@ -18,6 +20,26 @@ def clip(P,k,lo,hi):
         if len(P)<3: return []
     return P
 def area(P): return abs(sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(P,P[1:]+P[:1])))/2
+@piece('lit','Lit','commun',True)
+def _(g,w=1.1,d=2.0,cover='blue'):
+    """la tete au sud"""
+    x0,x1,z0,z1,y,h,head=-w/2,w/2,-d/2,d/2,0,d/2,1; g.box((x0,y+.12,z0),(x1,y+.36,z1),'wood'); [g.box((x-.05,y,z-.05),(x+.05,y+.5,z+.05),'dark','B') for x in(x0+.05,x1-.05) for z in(z0+.05,z1-.05)]
+    g.box((x0+.04,y+.36,z0+.05),(x1-.04,y+.58,z1-.05),'canvas'); a,b=(z0+.03,z1-.62) if head>0 else (z0+.62,z1-.03); g.box((x0-.01,y+.30,a),(x1+.01,y+.63,b),cover); c,d=(h-.52,h-.12) if head>0 else (h+.12,h+.52); g.box((x0+.18,y+.58,c),(x1-.18,y+.72,d),'white'); c,d=sorted((h,h-head*.07)); g.box((x0,y+.1,c),(x1,y+1.15,d),'dark'); g.box((x0-.03,y+1.15,c-.02),(x1+.03,y+1.22,d+.02),'wood')
+@piece('lustre-roue','Lustre en roue de chariot','commun')
+def _(g,l=.65): x=y=z=0; top=l; g.bar((x,top,z),(x,y+.08,z),.015,'rope'); g.lathe((x,y,z),[(.55,0),(.55,.08)],'dark',10); [g.lathe((x+.5*math.cos(t*pi/3),y+.08,z+.5*math.sin(t*pi/3)),[(.04,0),(.04,.12),(0,.2,'fire')],'white',5) for t in range(6)]
+@piece('table-jeu','Table de jeu','saloon',True)
+def _(g):
+    with g.frame(-10.2,UP_,-9.4): UP=UP_; g.lathe((-10.2,UP,-9.4),[(.34,0),(.28,.06),(.08,.12),(.08,.8)],'dark',8); g.lathe((-10.2,UP+.8,-9.4),[(.68,0),(.70,.05),(.68,.10)],'wood',14,cap='green'); [g.box((-10.2+a,UP+.9,-9.4+c),(-10.09+a,UP+.91,-9.24+c),'white') for a,c in((-.4,-.1),(-.27,-.14),(.2,.2),(.05,-.4),(.18,-.42))]; [g.lathe((-10.2+a,UP+.9,-9.4+c),[(.05,0),(.05,h)],m,7) for a,c,h,m in((0,0,.09,'gold'),(.12,.03,.05,'red'),(-.05,.13,.06,'blue'),(.42,-.1,.04,'gold'))]; g.lathe((-10.55,UP+.9,-9.1),[(.05,0),(.05,.18),(.02,.24),(.02,.32)],'rust',6)
+@piece('commode','Commode et son miroir','saloon',True)
+def _(g):
+    with g.frame(-12.95,UP_,-8.9): UP=UP_; g.box((-13.25,UP,-9.6),(-12.65,UP+1.05,-8.2),'wood','B'); g.box((-13.25,UP+1.05,-9.65),(-12.6,UP+1.12,-8.15),'dark'); [(g.box((-12.65,UP+y,a),(-12.62,UP+y+.26,a+.6),'dark'),g.box((-12.62,UP+y+.1,a+.25),(-12.59,UP+y+.15,a+.36),'gold')) for y in(.12,.43,.74) for a in(-9.53,-8.87)]; g.box((-13.24,UP+1.25,-9.35),(-13.19,UP+2.3,-8.45),'gold'); g.box((-13.19,UP+1.32,-9.28),(-13.17,UP+2.23,-8.52),'glass')
+@piece('canape','Canapé','hôtel',True)
+def _(g):
+    with g.frame(21.35,.2,7.4): g.box((20.5,.3,7.02),(22.2,.62,7.8),'purple'); g.box((20.5,.62,7.02),(22.2,1.12,7.22),'purple'); [g.box((x,.3,7.02),(x+.18,.86,7.84),'purple') for x in(20.44,22.08)]; g.box((20.42,1.12,7.0),(22.28,1.18,7.26),'gold'); [g.lathe((x,.2,z),[(.03,0),(.05,.1)],'gold',5) for x in(20.6,22.1) for z in(7.12,7.7)]
+@piece('armoire','Armoire','hôtel',True)
+def _(g):
+    with g.frame(15.23,UP_,10.85): UP=UP_; g.box((14.96,UP,10.3),(15.5,UP+1.95,11.4),'wood','B',rot=True); g.box((14.95,UP+1.95,10.24),(15.56,UP+2.05,11.46),'dark'); [g.box((15.5,UP+.12,a),(15.53,UP+1.85,a+.48),'dark',rot=True) for a in(10.34,10.88)]; [g.box((15.53,UP+.95,a),(15.56,UP+1.07,a+.03),'gold') for a in(10.77,10.90)]
+UP_=3.8
 class Kit:
     def __init__(s,g): s.g=g
     # ---- cadres
@@ -142,10 +164,8 @@ class Kit:
         s.home()
     def bed(s,x0,x1,z0,z1,y,cover,head):
         """lit le long de z ; head : 1 la tete au sud, -1 au nord"""
-        g=s.g; h=z1 if head>0 else z0; g.box((x0,y+.12,z0),(x1,y+.36,z1),'wood'); [g.box((x-.05,y,z-.05),(x+.05,y+.5,z+.05),'dark','B') for x in(x0+.05,x1-.05) for z in(z0+.05,z1-.05)]
-        g.box((x0+.04,y+.36,z0+.05),(x1-.04,y+.58,z1-.05),'canvas'); a,b=(z0+.03,z1-.62) if head>0 else (z0+.62,z1-.03); g.box((x0-.01,y+.30,a),(x1+.01,y+.63,b),cover); c,d=(h-.52,h-.12) if head>0 else (h+.12,h+.52); g.box((x0+.18,y+.58,c),(x1-.18,y+.72,d),'white'); c,d=sorted((h,h-head*.07)); g.box((x0,y+.1,c),(x1,y+1.15,d),'dark'); g.box((x0-.03,y+1.15,c-.02),(x1+.03,y+1.22,d+.02),'wood')
-    def chandelier(s,x,y,z,top):
-        g=s.g; g.bar((x,top,z),(x,y+.08,z),.015,'rope'); g.lathe((x,y,z),[(.55,0),(.55,.08)],'dark',10); [g.lathe((x+.5*math.cos(t*pi/3),y+.08,z+.5*math.sin(t*pi/3)),[(.04,0),(.04,.12),(0,.2,'fire')],'white',5) for t in range(6)]
+        put(s.g,'lit',(x0+x1)/2,y,(z0+z1)/2,0 if head>0 else 180,w=x1-x0,d=z1-z0,cover=cover)
+    def chandelier(s,x,y,z,top): put(s.g,'lustre-roue',x,y,z,l=top-y)
     def cornice(s,x0,x1,y,mat='trim',tint=None,k=1.0,step=0,brk=None,ends=.0,dent=0):
         """corniche a trois ressauts ; step : ecart des consoles, dent : denticules"""
         g=s.g; s.ink(tint); e=ends
@@ -284,9 +304,9 @@ def build(g):
     # l'etage : salle de jeu et chambre
     k.block((-5.9,-5.55,-9.2,-6.35),[(4.75,'batten','7a4a34'),(4.83,'dark',None),(6.8,'plaster','f0cf8e')],UP); k.ink(C); g.box((-5.95,UP,-9.26),(-5.5,6.8,-9.18),'trim','BT',rot=True); k.ink(None)
     k.floor(-11.9,-8.5,-10.8,-7.9,UP+.008,'dark'); k.floor(-11.75,-8.65,-10.65,-8.05,UP+.014,'paperr'); k.floor(-5,-3.3,-9.4,-7.7,UP+.01,'curtain')
-    g.lathe((-10.2,UP,-9.4),[(.34,0),(.28,.06),(.08,.12),(.08,.8)],'dark',8); g.lathe((-10.2,UP+.8,-9.4),[(.68,0),(.70,.05),(.68,.10)],'wood',14,cap='green'); [g.box((-10.2+a,UP+.9,-9.4+c),(-10.09+a,UP+.91,-9.24+c),'white') for a,c in((-.4,-.1),(-.27,-.14),(.2,.2),(.05,-.4),(.18,-.42))]; [g.lathe((-10.2+a,UP+.9,-9.4+c),[(.05,0),(.05,h)],m,7) for a,c,h,m in((0,0,.09,'gold'),(.12,.03,.05,'red'),(-.05,.13,.06,'blue'),(.42,-.1,.04,'gold'))]; g.lathe((-10.55,UP+.9,-9.1),[(.05,0),(.05,.18),(.02,.24),(.02,.32)],'rust',6)
+    put(g,'table-jeu',-10.2,UP,-9.4)
     k.bed(-3.1,-1.95,-9.6,-7.5,UP,'curtain',1)
-    g.box((-13.25,UP,-9.6),(-12.65,UP+1.05,-8.2),'wood','B'); g.box((-13.25,UP+1.05,-9.65),(-12.6,UP+1.12,-8.15),'dark'); [(g.box((-12.65,UP+y,a),(-12.62,UP+y+.26,a+.6),'dark'),g.box((-12.62,UP+y+.1,a+.25),(-12.59,UP+y+.15,a+.36),'gold')) for y in(.12,.43,.74) for a in(-9.53,-8.87)]; g.box((-13.24,UP+1.25,-9.35),(-13.19,UP+2.3,-8.45),'gold'); g.box((-13.19,UP+1.32,-9.28),(-13.17,UP+2.23,-8.52),'glass')
+    put(g,'commode',-12.95,UP,-8.9)
     k.home()
     # escalier de la ruelle
     k.steps(-11.8,-7,-15.5,-14.02,0,UP,'wood','dirtwood',15,(-15.45,)); g.box((-7,3.4,-15.5),(-5,UP,-14),'wood'); g.box((-7.02,3.36,-15.56),(-4.94,3.6,-15.48),'dirtwood'); [g.box((x-.07,0,-15.5),(x+.07,3.4,-15.36),'dirtwood','BT',rot=True) for x in(-6.9,-5.07)]; g.bar((-6.9,2.5,-15.43),(-6.1,3.4,-15.43),.05,'dirtwood'); g.bar((-5.07,2.5,-15.43),(-5.9,3.4,-15.43),.05,'dirtwood')
@@ -465,11 +485,11 @@ def build(g):
     k.home(); [k.railing((a,4.85),(c,4.85),UP,'trim',N) for a,c in((14.65,16.9),(16.9,19.1),(19.1,21.3))]; k.railing((14.65,4.85),(14.65,6.6),UP,'trim',N); k.railing((21.35,4.85),(21.35,5.5),UP,'trim',N)
     # escalier du fond, canape
     k.steps(16.2,21,11.75,13.25,.2,UP,'wood','batten',14,(11.8,),N); k.railing((17.55,11.7),(21,11.7),UP,'trim',N); k.railing((17.55,11.7),(17.55,13.22),UP,'trim',N)
-    g.box((20.5,.3,7.02),(22.2,.62,7.8),'purple'); g.box((20.5,.62,7.02),(22.2,1.12,7.22),'purple'); [g.box((x,.3,7.02),(x+.18,.86,7.84),'purple') for x in(20.44,22.08)]; g.box((20.42,1.12,7.0),(22.28,1.18,7.26),'gold'); [g.lathe((x,.2,z),[(.03,0),(.05,.1)],'gold',5) for x in(20.6,22.1) for z in(7.12,7.7)]
+    put(g,'canape',21.35,.2,7.4)
     # l'etage : deux chambres et le palier
     k.block((19.1,19.45,6.95,9.4),[(4.75,'white',None),(6.9,'paperg','e6f2e0')],UP); k.ink(N); g.box((19.05,UP,9.36),(19.5,6.9,9.46),'trim','BT',rot=True); k.ink(None)
     k.bed(14.97,16,7.9,9.9,UP,'purple',-1); k.bed(21.4,22.43,7.6,9.6,UP,'blue',-1); k.floor(16.4,18.6,7.6,9.5,UP+.01,'paperp'); k.floor(19.8,21.2,7.7,9.3,UP+.01,'paperp')
-    g.box((14.96,UP,10.3),(15.5,UP+1.95,11.4),'wood','B',rot=True); g.box((14.95,UP+1.95,10.24),(15.56,UP+2.05,11.46),'dark'); [g.box((15.5,UP+.12,a),(15.53,UP+1.85,a+.48),'dark',rot=True) for a in(10.34,10.88)]; [g.box((15.53,UP+.95,a),(15.56,UP+1.07,a+.03),'gold') for a in(10.77,10.90)]
+    put(g,'armoire',15.23,UP,10.85)
     g.bar((17.6,6.9,8.6),(17.6,6.35,8.6),.012,'gold'); g.lathe((17.6,6.08,8.6),[(.05,0),(.20,.08),(.10,.27)],'fire',8,cap='gold'); g.bar((20.6,6.9,8.6),(20.6,6.35,8.6),.012,'gold'); g.lathe((20.6,6.08,8.6),[(.05,0),(.20,.08),(.10,.27)],'fire',8,cap='gold')
     k.home()
     # escalier de la ruelle

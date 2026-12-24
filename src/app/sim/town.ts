@@ -1,5 +1,6 @@
 import { Block, Room, facing } from "./room";
 import type { PaneSpot } from "./glass";
+import type { PropKind, PropSpot } from "./props";
 import { BOW, PAIR, SLING } from "./weapon";
 
 type Point = [x: number, y: number, z: number];
@@ -256,6 +257,8 @@ const street: Block[] = [
   // À l'ouest : le puits et l'abreuvoir
   model("stone", [-10.4, 0, 0], [-8.8, 1, 1.6]),
   ...raised([-15.6, 0, -2.8], [-13.6, 0.8, -2], 0.18),
+  // (un cheval y boit, le long de la rue)
+  ...raised([-13.15, 0, -2.7], [-11.75, 1.4, -2.1], 0.7),
   box("crate", [-16.4, 0, 2.6], [-15.4, 1, 3.6]),
   // À l'est : un kiosque où l'on monte, la charrette et des caisses
   box("plank", [7, 0, -1.4], [12, 0.35, 2.6]),
@@ -276,6 +279,9 @@ const wagon: Block[] = [
   box("crate", [-21.8, 1, 0.8], [-20.8, 2, 1.8]),
 ];
 
+/** Le panneau de la gare, contre la clôture */
+const station = raised([-24, 0, 10.4], [-23.78, 2.8, 13.5], 0.7);
+
 /** L'épicerie : pleine, avec un toit-terrasse au-dessus de la rue */
 const store: Block[] = [
   model("rock", [-24, 0, -15], [-17, 2.4, -7]),
@@ -284,6 +290,8 @@ const store: Block[] = [
   model("rock", [-22, 2.4, -7.4], [-20.2, 3.35, -7]),
   model("rock", [-18.8, 2.4, -7.4], [-17, 3.35, -7]),
   box("crate", [-20, 2.4, -14], [-19, 3.4, -13]),
+  // L'étal de pastèques, contre le mur
+  ...raised([-17, 0, -14.95], [-16.15, 0.62, -13.75], 0.3),
 ];
 
 /** Le plancher des étages : dessous et dessus (m) */
@@ -527,6 +535,10 @@ const church: Block[] = [
     ...raised([13.55, 0.2, z], [15.2, 1.05, z + 0.4], 0.55),
     ...raised([17.4, 0.2, z], [19.05, 1.05, z + 0.4], 0.55),
   ]),
+  // L'autel, l'harmonium et le pupitre
+  model("plank", [15.6, 0.2, -13.65], [17, 1.15, -13.17]),
+  model("plank", [13.6, 0.2, -6.51], [14.9, 1.3, -5.95]),
+  model("plank", [18.35, 0.2, -6.8], [18.75, 1.25, -6.4]),
   // Les tombes et le caveau
   ...([-13, -10, -7] as const).map((z) =>
     model("stone", [22, 0, z], [23, 0.95, z + 0.4]),
@@ -580,6 +592,8 @@ const barn: Block[] = [
   box("hay", [-12.4, 1.1, 12.6], [-11.15, 2.2, 14]),
   box("hay", [-20.25, 0, 7.35], [-18.8, 1.1, 8.8]),
   box("plank", [-16, 0, 10.6], [-15.6, 1.2, 14]),
+  // Rosalie, l'âne, dans sa stalle
+  ...raised([-15.35, 0, 12.35], [-14.75, 1.25, 13.65], 0.6),
 ];
 
 /** La forge : ouverte sur la rue, avec son foyer et son enclume */
@@ -590,6 +604,9 @@ const forge: Block[] = [
   model("plank", [4.2, 3.2, 7], [11.4, 3.6, 12.95]),
   box("stone", [5, 0, 10.9], [7, 1.3, 12.6]),
   model("stone", [7.2, 0, 8.6], [8.1, 0.9, 9.2]),
+  // Le soufflet, et le tas de bûches derrière
+  model("plank", [7, 0, 11.5], [7.65, 0.85, 11.9]),
+  model("plank", [4.45, 0, 12.95], [6.45, 0.9, 13.45]),
 ];
 
 /**
@@ -660,6 +677,7 @@ const hotel: Block[] = [
   model("plank", [14.95, 3.8, 7.9], [16, 4.5, 9.9]),
   model("plank", [21.4, 3.8, 7.6], [22.45, 4.5, 9.6]),
   model("plank", [14.95, 3.8, 10.3], [15.5, 5.8, 11.4]),
+  model("plank", [18.67, 3.8, 8.6], [19.1, 4.6, 9.3]),
   // Le porche, et sa balustrade de part et d'autre de l'entrée
   ...posts([14.8, 15.9, 17.8, 20.3, 22.6], 4.94, [0.2, 3.5]),
   bars([14.9, 0.2, 4.89], [15.8, 0.98, 4.99]),
@@ -730,6 +748,9 @@ const alleys: Block[] = [
   box("crate", [1.8, 0, 14.6], [2.8, 1, 15.6]),
   box("crate", [12, 0, 17], [13, 1, 18]),
   box("crate", [22.6, 0, 16.8], [23.8, 1.2, 18]),
+  // Les latrines, et la niche du chien absent
+  model("plank", [7.6, 0, -18], [8.7, 2.2, -16.9]),
+  model("plank", [19.5, 0, 17.05], [20.3, 0.7, 17.95]),
 ];
 
 /** Des tonneaux par trois, et des cactus : on s'y cache, on n'y monte pas tous */
@@ -757,6 +778,98 @@ const clutter: Block[] = [
   ).map(([x, z, h]) =>
     model("hay", [x - 0.25, 0, z - 0.25], [x + 0.25, h, z + 0.25]),
   ),
+  // Le poteau indicateur, planté au milieu de trois tonneaux
+  model("plank", [13.14, 0.95, -2.66], [13.26, 2.9, -2.54]),
+];
+
+const BOTTLE = [0.1, 0.34, 0.1] as const;
+const JUG = [0.24, 0.32, 0.24] as const;
+const MELON = [0.3, 0.28, 0.3] as const;
+const VASE = [0.2, 0.42, 0.2] as const;
+const LAMP = [0.26, 0.46, 0.26] as const;
+
+/** Des objets posés : la hauteur de ce qui les porte, puis leurs places (x, z) */
+const set = (
+  kind: PropKind,
+  size: PropSpot["size"],
+  top: number,
+  at: readonly (readonly [x: number, z: number])[],
+): PropSpot[] =>
+  at.map(([x, z], i) => ({
+    ...{ kind, size, x, y: top + size[1] / 2, z, turn: i * 0.9 },
+  }));
+
+/** De quoi s'exercer : bouteilles, cruches et pastèques, qui se cassent */
+const props: PropSpot[] = [
+  // Le saloon : le comptoir, le haut du meuble à bouteilles, les tables, l'étage
+  ...set("bottle", BOTTLE, 1.36, [
+    ...([-10.2, -9.8, -8.7, -8.3] as const).map((x) => [x, -10.05] as const),
+  ]),
+  ...set("bottle", BOTTLE, 2.66, [
+    ...([-11.5, -11.1, -10.7, -10.2, -9.8, -9.3, -8.8, -8.4] as const).map(
+      (x) => [x, -12] as const,
+    ),
+  ]),
+  ...set("jug", JUG, 1.15, [
+    [-10.65, -7.45],
+    [-5.55, -9.65],
+    [-4.05, -7.45],
+  ]),
+  ...set("lamp", LAMP, 4.92, [[-12.95, -9.4]]),
+  ...set("bottle", BOTTLE, 4.7, [[-9.85, -9.2]]),
+  ...set("lamp", LAMP, 1.5, [[-2.2, -12]]),
+  // Sur les tonneaux et les caisses de la rue
+  ...set("jug", JUG, 1.02, [
+    [-9.3, -5.65],
+    [0.2, 6.2],
+  ]),
+  ...set("jug", JUG, 0.97, [[15, 6.2]]),
+  ...set("melon", MELON, 1, [
+    [-16.1, 2.95],
+    [-15.7, 3.2],
+  ]),
+  ...set("bottle", BOTTLE, 1.7, [
+    [9.25, 0.35],
+    [9.5, 0.6],
+    [9.75, 0.85],
+  ]),
+  ...set("bottle", BOTTLE, 2, [
+    [21.35, -1.65],
+    [21.6, -1.65],
+    [21.85, -1.65],
+  ]),
+  // L'épicerie, l'église, le barbier et le shérif
+  ...set("melon", MELON, 3.4, [
+    [-19.7, -13.6],
+    [-19.3, -13.3],
+  ]),
+  ...set("jug", JUG, 3.35, [
+    [-21.2, -7.2],
+    [-17.6, -7.2],
+  ]),
+  ...set("vase", VASE, 1.15, [
+    [16.1, -13.4],
+    [16.5, -13.4],
+  ]),
+  ...set("bottle", BOTTLE, 1.22, [[-1.45, 10.6]]),
+  // La grange, l'hôtel et la plateforme du château d'eau
+  ...set("jug", JUG, 1.1, [
+    [-13.3, 12.45],
+    [-19.1, 8.5],
+  ]),
+  ...set("vase", VASE, 1.4, [[16.75, 9.7]]),
+  ...set("jug", JUG, 4.6, [[18.92, 9.12]]),
+  ...set("bottle", BOTTLE, 3, [
+    [26.45, 9.65],
+    [26.7, 9.9],
+    [26.95, 10.15],
+  ]),
+  // Les ruelles
+  ...set("jug", JUG, 1, [
+    [6, -17.4],
+    [7, -17.6],
+    [2.3, 15.1],
+  ]),
 ];
 
 /**
@@ -811,8 +924,19 @@ export const TOWN: Room = {
   ],
   targets: [],
   panes,
+  props,
   blocks: [
-    ...[ground, street, wagon, store, saloon, bank, plank, church].flat(),
+    ...[
+      ground,
+      street,
+      wagon,
+      station,
+      store,
+      saloon,
+      bank,
+      plank,
+      church,
+    ].flat(),
     ...[sheriff, barn, forge, hotel, barber, tower, alleys, clutter].flat(),
   ],
 };

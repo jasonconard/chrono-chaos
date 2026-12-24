@@ -4,7 +4,8 @@ import type { World, WorldEvent } from "./world";
 /** Ce qui se casse : décide de la forme, du bruit et des débris */
 export type PropKind =
   | ("screen" | "neon" | "plant" | "bottle")
-  | ("lamp" | "vase" | "frame" | "bauble");
+  | ("lamp" | "vase" | "frame" | "bauble")
+  | ("jug" | "melon");
 
 /** Un petit objet : son centre, sa taille le long de x, y et z (m), et son sens */
 export interface PropSpot {

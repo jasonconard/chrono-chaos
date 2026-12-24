@@ -3,6 +3,7 @@ import {
   Color,
   Float32BufferAttribute,
   Group,
+  InstancedMesh,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
@@ -16,6 +17,7 @@ import { pixelTexture } from "./pixel-textures";
 import type { Decor } from "./decor";
 import { dome } from "./dome";
 import { SwingDoors } from "./swing-doors";
+import { type Beasts, TownLife } from "./town-life";
 
 /** Bas des battants au-dessus du plancher du saloon (m) */
 const y = 0.85;
@@ -39,13 +41,16 @@ const LENGTH = 54;
 
 /**
  * Tout ce qui habille la ville : les bâtiments et le décor en quatre quartiers
- * (design/town/town.py), les portes du saloon, les virevoltants,
+ * (design/town/town.py), les portes du saloon, les virevoltants et les bêtes,
  * et au loin un paysage en basse résolution. Rien ici n'arrête une balle : voir sim/town.ts.
  */
 export class DecorView implements Decor {
   readonly root = new Group();
   private readonly doors: SwingDoors;
-  private readonly weeds: readonly Object3D[];
+  /** (en un seul appel de dessin) */
+  private readonly weeds: InstancedMesh;
+  private readonly life: TownLife;
+  private readonly pose = new Object3D();
   onNoise: Decor["onNoise"] = null;
   private time = 0;
 
@@ -54,16 +59,20 @@ export class DecorView implements Decor {
     leaf: Mesh,
     weed: Mesh,
     far: Mesh,
+    beasts: Beasts,
   ) {
     decor.forEach((mesh) => (mesh.receiveShadow = true));
-    [...decor, leaf, weed].forEach((mesh) => (mesh.castShadow = true));
+    this.weeds = new InstancedMesh(weed.geometry, weed.material, WEEDS.length);
+    this.weeds.frustumCulled = false;
+    [...decor, leaf, this.weeds].forEach((mesh) => (mesh.castShadow = true));
     this.doors = new SwingDoors(leaf, DOORS, HALF);
     this.doors.onPush = (x, z) => this.onNoise?.("doors", x, z);
     this.root.add(this.doors.root);
-    this.weeds = WEEDS.map(() => weed.clone());
+    this.life = new TownLife(beasts, weed.material as MeshLambertMaterial);
     this.root.add(
       ...decor,
-      ...this.weeds,
+      this.weeds,
+      this.life.root,
       far,
       desert(),
       dome(EVENING),
@@ -87,24 +96,34 @@ export class DecorView implements Decor {
     }
     const material = new MeshLambertMaterial({ map, vertexColors: true });
     const [leaf, weed, far] = [part("batwing"), part("weed"), part("far")];
-    [...decor, leaf, weed, far].forEach((mesh) => (mesh.material = material));
-    return new DecorView(decor, leaf, weed, far);
+    const beasts = {
+      ...{ hen: part("hen"), horse: part("horse") },
+      ...{ donkey: part("donkey"), vulture: part("vulture") },
+    };
+    [...decor, leaf, weed, far, ...Object.values(beasts)].forEach(
+      (mesh) => (mesh.material = material),
+    );
+    return new DecorView(decor, leaf, weed, far, beasts);
   }
 
   update(dt: number, { fighters }: World): void {
     this.time += dt;
     this.doors.update(dt, fighters);
-    this.weeds.forEach((weed, i) => {
-      const { z, speed, from } = WEEDS[i]!;
+    this.life.update(this.time, dt, fighters);
+    WEEDS.forEach(({ z, speed, from }, i) => {
+      const { pose } = this;
       const gone = this.time * speed + from;
       const hop = Math.abs(Math.sin(gone * 1.3));
-      weed.position.set(
+      pose.position.set(
         WEST + (gone % LENGTH),
         0.36 + hop * 0.35,
         z + Math.sin(gone * 0.35) * 0.5,
       );
-      weed.rotation.set(gone * 0.3, 0, -gone * 2.2);
+      pose.rotation.set(gone * 0.3, 0, -gone * 2.2);
+      pose.updateMatrix();
+      this.weeds.setMatrixAt(i, pose.matrix);
     });
+    this.weeds.instanceMatrix.needsUpdate = true;
   }
 }
 

@@ -1,12 +1,18 @@
 """Planche de textures du decor : 1024 x 512 (rangee dans 1024 x 1024), 32 texels par metre. python3 atlas.py ecrit atlas.png
 En haut, des matieres de 64 x 64 (2 m x 2 m) ; en bas, les enseignes et les affiches. town.py lit CELLS et SIGNS."""
-import os,random,math
-HERE=os.path.dirname(os.path.abspath(__file__))
+import os,random,math,sys
+HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.append(os.path.join(HERE,'..','decors'))
+from planche import Painter,shelves
 CELLS='wood dark white red iron gold stone rock canvas cactus glass rope black straw yellow green blue purple shingle leather fire barrel bone water stripe skin sack rust'.split()
 # nom : (x, y, largeur, hauteur) en pixels
 SIGNS=dict(gate=(512,256,300,44),saloon=(0,256,256,40),hotel=(256,256,224,40),barber=(0,300,224,36),bank=(228,300,128,32),sheriff=(360,300,150,32),store=(0,340,150,32),forge=(154,340,100,28),want1=(258,340,30,40),want2=(292,340,30,40),want3=(326,340,30,40),clock=(360,340,40,40),keys=(404,340,60,40),piano=(0,384,64,16),bottles=(70,384,128,36),rip1=(204,384,44,30),rip2=(250,384,44,30),rip3=(296,384,44,30))
 # matieres des batiments, a droite ; les claires (clap, batten, scales, plaster, trim) prennent la teinte donnee aux sommets
-MORE='clap batten scales plaster trim brick adobe field log tin slate copper paperr paperg paperp tile stained lit curtain dirtwood limestone'.split()
+MORE='clap batten scales plaster trim brick adobe field log tin slate copper paperr paperg paperp tile stained lit curtain dirtwood limestone hide pig feather melon paper track jean pink mane rind web'.split()
+# les affiches, tableaux et reclames : (largeur, hauteur), rangees dans le bas de la planche
+SIGNS.update(shelves(dict(
+    pepe=(96,124),dolly=(96,124),minou=(96,124),cadre=(96,124),haricots=(96,120),crachat=(96,120),horaires=(110,120),tarifs=(96,120),holdup=(110,84),ticket=(84,60),peche=(110,76),armes=(110,60),
+    sirop=(256,96),presque=(200,72),eau=(150,56),punaise=(88,110),comprises=(130,44),insecte=(80,60),diplome=(100,74),cantiques=(76,76),toit=(90,44),rosalie=(100,34),foin=(110,44),greve=(110,56),compagnie=(256,44),occupe=(84,56),
+    reserve=(90,40),rip4=(64,44),rip5=(64,44),mine=(110,30),mer=(110,30),bar=(110,30),desert=(120,84),fondateur=(76,96),borgne=(76,96),bataille=(120,80),roue=(128,128),cible=(64,64),liege=(140,96),baton=(76,60),poules=(96,34),cloche=(84,40),prix=(84,64),journal=(80,60),dent=(48,60)),424))
 def cell(n):
     if n in MORE: i=MORE.index(n); return (512+i%8*64,i//8*64)
     i=CELLS.index(n); return (i%8*64,i//8*64)
@@ -99,4 +105,5 @@ if __name__=='__main__':
             for i in range(w): px[x+i,y+j]=mul(b,.86+.16*N(i,j,2))
         f=ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial.ttf',8)
         for k,l in enumerate(t): b_=d.textbbox((0,0),l,font=f); d.text((x+(w-b_[2])//2,y+6+k*10),l,font=f,fill='#4a443c')
+    import affiches; affiches.paint(im,SIGNS,noise,F,paint,mul,h,N)
     im.save(os.path.join(HERE,'atlas.png')); print('ATLAS',os.path.getsize(os.path.join(HERE,'atlas.png'))//1024,'Ko')
