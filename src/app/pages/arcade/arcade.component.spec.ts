@@ -110,7 +110,16 @@ describe("les étapes d'une partie", () => {
 
   it("règle la partie, et revient aux règles conseillées", async () => {
     const { page, press, steps } = await show("regles");
-    await press("20", ".step");
+    const goal = page.querySelector<HTMLInputElement>("[aria-label=Victimes]")!;
+    const goals = Array.from({ length: Number(goal.max) + 1 }, (_, i) => {
+      goal.value = `${i}`;
+      goal.dispatchEvent(new Event("input"));
+      return loadRules().goal;
+    });
+    expect(goals).toEqual([5, 10, 15, 20, 30, 50, 75, 100]);
+    goal.value = "3";
+    goal.dispatchEvent(new Event("input"));
+    await new Promise((done) => setTimeout(done));
     const time = page.querySelector<HTMLInputElement>("[aria-label=Durée]")!;
     time.value = time.max;
     time.dispatchEvent(new Event("input"));

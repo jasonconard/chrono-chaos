@@ -5,7 +5,7 @@ export interface MatchRules extends Rules {
   readonly bots: number;
 }
 
-export const GOALS = [5, 10, 20, 30] as const;
+export const GOALS = [5, 10, 15, 20, 30, 50, 75, 100] as const;
 /** Durées (s) ; la dernière : sans limite */
 export const TIMES = [
   ...[180, 300, 600, 900, 1200, 1800, 2700, 3600],

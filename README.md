@@ -65,7 +65,7 @@ L'écran titre lance une **partie rapide** : la dernière carte, les dernières 
 
 1. **Mode** : chacun pour soi, match à mort en équipe ou survie. Un mode qui n'est pas codé n'est pas montré.
 2. **Carte** : l'une des cartes, ou au hasard.
-3. **Règles** (`src/app/game/match-rules.ts`) : 5 à 30 victimes (ou 1 à 100 vies en survie, sur une jauge), de 3 minutes à une heure ou sans limite, un tir tue, soins, tir allié en équipe, 1 à 7 bots, leur niveau, et les armes. « Conseillées » revient aux règles prévues pour le mode. En ligne, c'est toujours chacun pour soi avec les règles d'origine.
+3. **Règles** (`src/app/game/match-rules.ts`) : 5 à 100 victimes (ou 1 à 100 vies en survie), de 3 minutes à une heure ou sans limite, un tir tue, soins, tir allié en équipe, 1 à 7 bots, leur niveau, et les armes. « Conseillées » revient aux règles prévues pour le mode. En ligne, c'est toujours chacun pour soi avec les règles d'origine.
 4. **Perso**.
 
 On choisit parmi 37 personnages (ou un au hasard), et cinq armes pour la carte, parmi 33. La première est celle que tout le monde a au départ, bots compris ; les quatre autres sont posées dans l'arène, à la place des armes habituelles, et reviennent 20 s après avoir été prises. Toucher une place, puis une arme ; « Set au hasard » en tire cinq. En ligne, ce sont les armes de l'hôte ; chacun garde son personnage. On y va aussi depuis la fin d'une partie, hors ligne, pour rejouer aussitôt avec un autre choix.

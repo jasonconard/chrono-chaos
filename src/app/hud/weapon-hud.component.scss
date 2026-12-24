@@ -55,6 +55,11 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 
+  // (de la place pour « 100 / 100 »)
+  &.wide {
+    width: 512px;
+  }
+
   &:has(.disc) {
     display: flex;
     width: auto;

@@ -19,7 +19,7 @@ const KEYS = {
   selector: "app-weapon-hud",
   imports: [IconComponent],
   template: `
-    <div class="top">
+    <div class="top" [class.wide]="(hud().goal ?? 0) >= 50">
       <p
         class="score"
         [attr.aria-label]="
@@ -37,10 +37,7 @@ const KEYS = {
         }
         {{ hud().score }}
         @if (hud().goal; as goal) {
-          <!-- (100 vies : la place manque) -->
-          @if (goal < 100) {
-            <small>/ {{ goal }}</small>
-          }
+          <small>/ {{ goal }}</small>
         }
       </p>
       @if (hud().goal) {

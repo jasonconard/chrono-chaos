@@ -18,7 +18,6 @@ import type { Settings } from "../../game/settings";
 import { IconComponent } from "../../shared/icon.component";
 import type { WeaponSet } from "../../sim/armory";
 import type { Level } from "../../sim/level";
-import type { GameMode } from "../../sim/world";
 
 type Options = readonly (readonly [value: number | boolean, label: string])[];
 
@@ -28,22 +27,16 @@ const NO_YES: Options = [
 ];
 
 const LINES: readonly {
-  key: "goal" | "lethal" | "kits";
+  key: "lethal" | "kits";
   name: string;
   options: Options;
-  /** Le seul mode sans elle */
-  not?: GameMode;
 }[] = [
-  {
-    ...{ key: "goal", name: "Victimes", not: "survival" },
-    options: GOALS.map((n) => [n, `${n}`]),
-  },
   { key: "lethal", name: "Un tir tue", options: NO_YES },
   { key: "kits", name: "Soins", options: NO_YES },
 ];
 
 interface Gauge {
-  readonly key: "lives" | "time";
+  readonly key: "goal" | "lives" | "time";
   readonly name: string;
   readonly stops: readonly number[];
   /** Le cran choisi, et ce qu'il vaut */
@@ -86,7 +79,7 @@ const LEVELS: readonly (readonly [Level, string])[] = [
           </output>
         </label>
       }
-      @for (line of lines(); track line.key) {
+      @for (line of lines; track line.key) {
         <div class="row" role="group" [attr.aria-label]="line.name">
           {{ line.name }}
           <div class="options">
@@ -309,21 +302,24 @@ export class RulesStepComponent {
   readonly ruled = output<MatchRules>();
   readonly tuned = output<Settings>();
   readonly armed = output<void>();
-  protected readonly lines = computed(() => {
-    const { mode } = this.rules();
-    return LINES.filter(({ not }) => mode !== not);
-  });
-  /** Des crans de plus en plus écartés : les vies en survie, et la durée */
+  protected readonly lines = LINES;
+  /** Des crans de plus en plus écartés : les victimes ou les vies, et la durée */
   protected readonly gauges = computed((): readonly Gauge[] => {
-    const { mode, lives, time } = this.rules();
+    const { mode, goal, lives, time } = this.rules();
     const long = time === Infinity;
     const hours = time >= 3600;
-    const list: readonly Gauge[] = [
-      {
-        ...{ key: "lives", name: "Vies", stops: LIVES },
-        ...{ at: LIVES.findIndex((n) => n === lives), value: `${lives}` },
-        unit: "",
-      },
+    const score: Gauge =
+      mode === "survival"
+        ? {
+            ...{ key: "lives", name: "Vies", stops: LIVES, unit: "" },
+            ...{ at: LIVES.findIndex((n) => n === lives), value: `${lives}` },
+          }
+        : {
+            ...{ key: "goal", name: "Victimes", stops: GOALS, unit: "" },
+            ...{ at: GOALS.findIndex((n) => n === goal), value: `${goal}` },
+          };
+    return [
+      score,
       {
         ...{ key: "time", name: "Durée", stops: TIMES },
         at: TIMES.findIndex((n) => n === time),
@@ -331,7 +327,6 @@ export class RulesStepComponent {
         unit: long ? "illimitée" : hours ? "h" : "min",
       },
     ];
-    return mode === "survival" ? list : list.slice(1);
   });
   protected readonly friendly = NO_YES;
   /** Les places des deux camps : le mien a la place en trop */
