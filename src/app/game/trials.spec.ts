@@ -1,13 +1,14 @@
 import { ARENAS } from "../sim/arenas";
 import { DEFAULT_SET, WEAPONS } from "../sim/armory";
-import { createWorld } from "../sim/world";
+import { STEP } from "../sim/fixed-loop";
+import { command, createWorld, stepWorld } from "../sim/world";
 import type { Loadout } from "./loadout";
 import { trialOf } from "./solo";
 import { CASTS } from "../sim/cast";
 import { UNDEAD } from "../sim/cast";
 import { ERAS } from "./eras";
 import { MAPS, HORDE_MAPS, mostBots } from "../sim/maps";
-import { judge, reaches } from "./medals";
+import { judge, outcomeOf, reaches } from "./medals";
 import { FAMILIES, TRIALS, isLeague, trialsOf } from "./trials";
 
 const loadout: Loadout = {
@@ -55,6 +56,38 @@ describe("la liste des épreuves", () => {
         "gold",
         "platinum",
       ]);
+    },
+  );
+
+  it.each(TRIALS.map((trial) => [trial.id, trial] as const))(
+    "%s : arrive à son terme, avec un score à juger",
+    (_, trial) => {
+      const options = trialOf(trial, loadout, 5);
+      const world = createWorld(ARENAS[trial.map], options);
+      const { me, match, rules, fighters } = world;
+      const step = (seconds: number) => {
+        for (let t = 0; t < seconds && !match!.over; t += STEP) {
+          stepWorld(world, command(), STEP, () => undefined);
+        }
+      };
+      step(4);
+      expect(match!.over).toBe(false);
+      // Le temps passe d'un coup ; une horde s'arrête quand on n'a plus de vies, un
+      // compte à rebours quand les chronos des autres sont à zéro
+      const { mode } = rules;
+      const own = mode === "horde" || mode === "countdown";
+      expect(match!.left < Infinity || own).toBe(true);
+      match!.left = Math.min(match!.left, 0.5);
+      if (mode === "countdown") {
+        fighters.forEach((one) => (one.clock = one === me ? 9 : 0.5));
+      }
+      if (mode === "horde") {
+        Object.assign(me, { alive: false, deaths: rules.lives });
+      }
+      step(2);
+      expect(match!.over).toBe(true);
+      const { score } = outcomeOf(world, trial.measure);
+      expect(Number.isFinite(score)).toBe(true);
     },
   );
 

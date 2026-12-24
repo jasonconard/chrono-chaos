@@ -13,6 +13,7 @@ import {
   wins,
 } from "../sim/score";
 import type { Look } from "../sim/look";
+import { fidgety } from "../sim/twists";
 import type { GameMode, World } from "../sim/world";
 
 export interface Rank {
@@ -210,5 +211,6 @@ export function scoreboard(world: World): Scoreboard {
   return {
     ...{ mode, place, goal, score: me.kills },
     ...{ rival: rival?.name ?? "", rivalScore: rival?.kills ?? 0 },
+    quest: fidgety(world) ? "Bougez !" : undefined,
   };
 }

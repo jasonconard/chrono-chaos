@@ -72,11 +72,11 @@ export const RANGE = {
 
 export const SMASH = {
   /** Au-delà, l'enchaînement retombe (s) */
-  chain: 3,
+  chain: 2.5,
   points: 10,
   most: 10,
   /** Ce que vaut chaque seconde qui reste */
-  second: 10,
+  second: 20,
   /** Les derniers se montrent */
   last: 6,
 } as const;

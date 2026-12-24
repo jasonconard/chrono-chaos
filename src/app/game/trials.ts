@@ -111,7 +111,7 @@ const AMATEUR: readonly Trial[] = [
     line: "Trois coins de rue à tenir. La famille n’est pas d’accord.",
     rules: { ...advised("zones"), bots: 5, points: 100, time: 300 },
     ...{ set: ALLEY, foes: MOB, mates: ["ada", "otto", "lucienne", "lenny"] },
-    ...win("lead", 0, 25, 50, 75),
+    ...win("lead", 0, 25, 50, 80),
     reward: piece("tenue-detective", "Imper de détective"),
   },
   {
@@ -120,7 +120,7 @@ const AMATEUR: readonly Trial[] = [
     line: "Ici on saute trois fois plus haut. Eux aussi.",
     rules: { ...advised("solo"), bots: 4, goal: 10, time: 240 },
     ...{ level: "easy", set: SPACE, foes: CREW },
-    ...win("lead", 0, 3, 6, 9),
+    ...win("lead", 0, 3, 5, 8),
     reward: cast("comete"),
   },
   {
@@ -129,7 +129,7 @@ const AMATEUR: readonly Trial[] = [
     line: "Merci de ne pas toucher les autres visiteurs.",
     rules: { ...advised("virus"), bots: 5, time: 120 },
     ...{ set: MANOR, foes: GRAVES, twists: { healthy: true } },
-    ...{ measure: "sane", win: false, steps: [60, 90, 120, 126] },
+    ...{ measure: "sane", win: false, steps: [40, 75, 120, 124] },
     lines: { gold: "Rester sain jusqu’au bout" },
     reward: piece("tenue-gouvernante", "Robe de service"),
   },
@@ -139,10 +139,10 @@ const PRO: readonly Trial[] = [
   {
     ...{ id: "comptes", family: "pro", map: "town", level: "normal" },
     name: "L’heure des comptes",
-    line: "Trente secondes au départ. Le reste se gagne.",
-    rules: { ...advised("countdown"), bots: 5, clock: 30, bonus: 15 },
+    line: "Quarante-cinq secondes au départ. Le reste se gagne.",
+    rules: { ...advised("countdown"), bots: 5, clock: 45, bonus: 20 },
     ...{ set: ["revolver", "pair", "sawed", "bow", "dynamite"], foes: WEST },
-    ...win("kills", 0, 8, 12, 17),
+    ...win("kills", 0, 2, 4, 7),
     reward: cast("piquant"),
   },
   {
@@ -151,7 +151,7 @@ const PRO: readonly Trial[] = [
     line: "La succession se règle à la hache, ou à la dynamite.",
     rules: { ...advised("hourglass"), bots: 5, points: 60, time: 300 },
     set: ["axe", "dynamite", "hammer", "potion", "trident"],
-    ...{ foes: COURT, ...win("sand", 0, 15, 30, 45) },
+    ...{ foes: COURT, ...win("sand", 0, 15, 35, 52) },
     reward: cast("coprin"),
   },
   {
@@ -177,7 +177,7 @@ const PRO: readonly Trial[] = [
     line: "Avis de sable. Puis avis de sable. Puis re-avis de sable.",
     rules: { ...advised("zones"), bots: 7, points: 150, time: 300 },
     ...{ set: SPACE, foes: CREW, twists: { stormy: true } },
-    ...win("lead", 0, 30, 60, 90),
+    ...win("lead", 0, 30, 60, 100),
     reward: cast("juno"),
   },
   {
@@ -186,7 +186,7 @@ const PRO: readonly Trial[] = [
     line: "Les défunts sont en avance. Trois vies, pas une de plus.",
     rules: { ...advised("horde"), lives: 3 },
     set: MANOR,
-    ...{ measure: "wave", win: false, steps: [5, 7, 9, 13] },
+    ...{ measure: "wave", win: false, steps: [5, 6, 8, 11] },
     reward: piece("tenue-cuisiniere", "Robe à pois et saucisses"),
   },
 ];
@@ -211,7 +211,7 @@ const ELITE: readonly Trial[] = [
     rules: { ...advised("solo"), bots: 7, goal: 10, time: 300 },
     set: ["revolver", "bow", "crossbow", "musket", "flintlock"],
     ...{ foes: COURT, twists: { headOnly: true } },
-    ...win("lead", 0, 2, 4, 7),
+    ...win("lead", 0, 2, 5, 8),
     reward: cast("thermidor"),
   },
   {
@@ -222,7 +222,7 @@ const ELITE: readonly Trial[] = [
       ...{ ...advised("hourglass"), bots: 7, points: 60, time: 300 },
       kits: false,
     },
-    ...{ set: TOWER, foes: OFFICE, ...win("sand", 0, 10, 20, 35) },
+    ...{ set: TOWER, foes: OFFICE, ...win("sand", 0, 10, 25, 45) },
     reward: cast("brutus"),
   },
   {
@@ -239,7 +239,7 @@ const ELITE: readonly Trial[] = [
     name: "Contrôle fiscal",
     line: "Basse-cour et Cie n’a rien déclaré. Votre temps est compté.",
     rules: { ...advised("countdown"), bots: 7, clock: 60, bonus: 15 },
-    ...{ set: SPACE, foes: FARM, ...win("kills", 0, 8, 12, 17) },
+    ...{ set: SPACE, foes: FARM, ...win("kills", 0, 3, 5, 8) },
     reward: cast("planton"),
   },
   {
@@ -248,7 +248,7 @@ const ELITE: readonly Trial[] = [
     line: "Une seule vie. Ne la prêtez à personne.",
     rules: { ...advised("horde"), lives: 1 },
     set: MANOR,
-    ...{ measure: "wave", win: false, steps: [4, 6, 8, 11] },
+    ...{ measure: "wave", win: false, steps: [3, 5, 7, 10] },
     reward: cast("noel"),
   },
 ];
@@ -258,9 +258,9 @@ const TWIST: readonly Trial[] = [
     ...{ id: "poele", family: "twist", map: "town", level: "easy" },
     name: "À la poêle",
     line: "Ils ont des fusils. Vous avez une poêle. Et du cran.",
-    rules: { ...advised("solo"), bots: 3, goal: 8, time: 240 },
+    rules: { ...advised("solo"), bots: 3, goal: 10, time: 240 },
     ...{ set: ["musket", "sawed", "steam"], foes: WEST },
-    ...{ twists: { only: "pan" }, ...win("lead", 0, 2, 4, 7) },
+    ...{ twists: { only: "pan" }, ...win("lead", 0, 3, 6, 9) },
     reward: piece("tenue-jardin", "Robe de jardin et tablier"),
   },
   {
@@ -279,7 +279,7 @@ const TWIST: readonly Trial[] = [
     line: "Qui s’arrête perd de la santé. Le trottoir est très animé.",
     rules: { ...advised("solo"), bots: 5, goal: 10, time: 300 },
     ...{ set: ALLEY, foes: MOB, twists: { restless: true } },
-    ...win("lead", 0, 2, 4, 7),
+    ...win("lead", 0, 2, 5, 8),
     reward: piece("tenue-labo", "Blouse de laboratoire"),
   },
   {
@@ -289,7 +289,7 @@ const TWIST: readonly Trial[] = [
     rules: { ...advised("solo"), bots: 5, goal: 10, time: 300 },
     set: ["revolver", "bow", "crossbow", "sawed", "katana"],
     ...{ foes: COURT, twists: { disarm: true } },
-    ...win("lead", 0, 2, 4, 7),
+    ...win("lead", 0, 2, 5, 8),
     reward: cast("barbotin"),
   },
 ];
@@ -306,7 +306,7 @@ const RANGE: readonly Trial[] = [
     name: "La foire de Trou-les-Mouches",
     line: "Visez les bandits. La mamie à la tarte n’a rien fait.",
     ...{ ...alone(60), set: ["revolver"], drill: "stand-ville" },
-    ...{ measure: "points", win: false, steps: [1000, 2000, 3500, 5000] },
+    ...{ measure: "points", win: false, steps: [1200, 4000, 9000, 18000] },
     reward: piece("haut-poncho", "Poncho et pancarte"),
   },
   {
@@ -314,7 +314,7 @@ const RANGE: readonly Trial[] = [
     name: "Le tournoi des archers",
     line: "Des brigands en carton. Le moine, lui, est là pour le fromage.",
     ...{ ...alone(60), set: ["bow"], drill: "stand-chateau" },
-    ...{ measure: "points", win: false, steps: [600, 1200, 2000, 3000] },
+    ...{ measure: "points", win: false, steps: [700, 1800, 4000, 7000] },
     reward: cast("dorian"),
   },
   {
@@ -322,7 +322,7 @@ const RANGE: readonly Trial[] = [
     name: "Tir groupé",
     line: "Cinquante balles, zéro excuse. Épargnez le livreur de lait.",
     ...{ ...alone(60), set: ["tommy"], drill: "stand-alley" },
-    ...{ measure: "points", win: false, steps: [1500, 3000, 5000, 7500] },
+    ...{ measure: "points", win: false, steps: [1200, 5000, 14000, 28000] },
     reward: cast("roxy"),
   },
   {
@@ -330,7 +330,7 @@ const RANGE: readonly Trial[] = [
     name: "Zone de non-droit d’asile",
     line: "Pirates à éliminer, touriste à photographier. Pas l’inverse.",
     ...{ ...alone(60), set: ["beam"], drill: "stand-planete" },
-    ...{ measure: "points", win: false, steps: [500, 1000, 1500, 2200] },
+    ...{ measure: "points", win: false, steps: [500, 1000, 1450, 1850] },
     reward: piece("haut-gardien", "Plastron et barrière"),
   },
 ];
@@ -340,8 +340,8 @@ const SMASH: readonly Trial[] = [
     ...{ id: "saloon", family: "smash", map: "town" },
     name: "Dernière tournée",
     line: "Le saloon ferme. Rien ne doit rester debout.",
-    ...{ ...alone(60), set: ["pair"], drill: "saloon" },
-    ...{ measure: "points", win: true, steps: [0, 1000, 1500, 2000] },
+    ...{ ...alone(75), set: ["pair"], drill: "saloon" },
+    ...{ measure: "points", win: true, steps: [0, 1500, 2500, 3300] },
     reward: piece("tenue-sauveteur", "Maître-nageur et bouée"),
   },
   {
@@ -349,23 +349,23 @@ const SMASH: readonly Trial[] = [
     name: "Cauchemar aux cuisines",
     line: "Une poêle, vingt récipients. La recette est simple.",
     ...{ ...alone(75), set: ["pan"], drill: "cuisines" },
-    ...{ measure: "points", win: true, steps: [0, 1000, 1500, 2000] },
+    ...{ measure: "points", win: true, steps: [0, 1400, 2100, 2550] },
     reward: piece("haut-chaudiere", "Plastron de chaudière"),
   },
   {
     ...{ id: "bureaux", family: "smash", map: "tower" },
     name: "Mise à jour du parc informatique",
     line: "Les écrans sont obsolètes. Les plantes aussi, par solidarité.",
-    ...{ ...alone(60), set: ["uzi"], drill: "bureaux" },
-    ...{ measure: "points", win: true, steps: [0, 1000, 1500, 2000] },
+    ...{ ...alone(90), set: ["uzi"], drill: "bureaux" },
+    ...{ measure: "points", win: true, steps: [0, 1700, 3000, 4100] },
     reward: piece("haut-photocopieuse", "Capot de copieur"),
   },
   {
     ...{ id: "salle-a-manger", family: "smash", map: "manor" },
     name: "Service à la japonaise",
     line: "Le dîner est servi. Le sabre aussi.",
-    ...{ ...alone(75), set: ["katana"], drill: "salle-a-manger" },
-    ...{ measure: "points", win: true, steps: [0, 1000, 1500, 2000] },
+    ...{ ...alone(90), set: ["katana"], drill: "salle-a-manger" },
+    ...{ measure: "points", win: true, steps: [0, 1400, 2200, 2750] },
     reward: cast("hortense"),
   },
 ];
@@ -376,7 +376,7 @@ const RACE: readonly Trial[] = [
     name: "Livraison par les toits",
     line: "Le courrier passe toujours. Les tuiles, moins.",
     ...{ ...alone(120), set: ["revolver"], drill: "toits" },
-    ...{ measure: "time", win: true, steps: [60, 45, 35, 28] },
+    ...{ measure: "time", win: true, steps: [75, 50, 36, 29] },
     reward: piece("tenue-livreur", "Coursier à coquille"),
   },
   {
@@ -384,7 +384,7 @@ const RACE: readonly Trial[] = [
     name: "Le tour du propriétaire",
     line: "Tous les remparts, au pas de course. Vue imprenable, pas le temps.",
     ...{ ...alone(120), set: ["sling"], drill: "remparts" },
-    ...{ measure: "time", win: true, steps: [60, 45, 35, 28] },
+    ...{ measure: "time", win: true, steps: [75, 52, 39, 31] },
     reward: cast("goro"),
   },
   {
@@ -392,7 +392,7 @@ const RACE: readonly Trial[] = [
     name: "La ruée vers le ravin",
     line: "Faible gravité, forte pente. Gardez les pieds sur Terre, ou pas.",
     ...{ ...alone(120), set: ["raygun"], drill: "ravin" },
-    ...{ measure: "time", win: true, steps: [60, 45, 35, 28] },
+    ...{ measure: "time", win: true, steps: [75, 50, 38, 29] },
     reward: piece("haut-frigo", "Torse de frigo"),
   },
   {
@@ -400,7 +400,7 @@ const RACE: readonly Trial[] = [
     name: "De la cave au grenier",
     line: "Visite express. Les bibliothèques s’ouvrent, si on insiste.",
     ...{ ...alone(120), set: ["crossbow"], drill: "cave-au-grenier" },
-    ...{ measure: "time", win: true, steps: [60, 45, 35, 28] },
+    ...{ measure: "time", win: true, steps: [75, 50, 38, 31] },
     reward: cast("cagouille"),
   },
 ];

@@ -51,6 +51,17 @@ describe("standings", () => {
   });
 });
 
+describe("les fourmis dans les jambes", () => {
+  it("préviennent avant de piquer", () => {
+    const world = createWorld(ROOM, {
+      ...{ bots: ["cowboy"], twists: { restless: true } },
+    });
+    expect(scoreboard(world).quest).toBeUndefined();
+    world.strain.still = 0.7;
+    expect(scoreboard(world).quest).toBe("Bougez !");
+  });
+});
+
 describe("le score d'un défi", () => {
   it("compte les anneaux, les points et ce qui reste à casser", () => {
     const race = createWorld(ARENAS.town, { drill: DRILLS.toits });

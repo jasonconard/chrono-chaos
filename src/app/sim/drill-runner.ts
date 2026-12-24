@@ -128,6 +128,10 @@ export function createRunner(knack: Knack = SHARP, seed = 1) {
       ];
     }
     wait -= dt;
+    if (wait < -0.8) {
+      // (raté : il corrige)
+      goal = null;
+    }
     if (wait > 0) {
       return;
     }
