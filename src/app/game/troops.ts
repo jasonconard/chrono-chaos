@@ -45,6 +45,12 @@ const ADVISED: Readonly<Record<MapId, Troop>> = {
     ...(["vrac", "grabuge", "broutille", "xzirr", "comete"] as const),
     ...(["rouille", "brutus", "juno", "nyx"] as const),
   ),
+  // (provisoire : ses morts-vivants arrivent)
+  manor: ready(
+    ...(["manor", "Veillée funèbre"] as const),
+    ...(["monica", "anselme", "lucienne", "sunny", "ophelia"] as const),
+    ...(["otto", "margot", "eddie", "gontran"] as const),
+  ),
 };
 
 export const READY: readonly Troop[] = [

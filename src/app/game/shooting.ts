@@ -32,6 +32,7 @@ import { PickupsView } from "../render/pickups-view";
 import { TurretView } from "../render/turret-view";
 import { TowerView } from "../render/tower-view";
 import { QuestView } from "../render/quest-view";
+import { ManorView } from "../render/manor-view";
 import { PlanetView } from "../render/planet-view";
 import { PropsView } from "../render/props-view";
 import type { Stage } from "../render/stage";
@@ -89,6 +90,8 @@ function dress({ room }: World): Promise<Decor> | null {
       );
     case "planet":
       return Promise.resolve(new PlanetView(room.blocks));
+    case "manor":
+      return Promise.resolve(new ManorView(room.blocks));
     default:
       return null;
   }

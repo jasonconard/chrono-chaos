@@ -109,6 +109,33 @@ const CANYON: readonly Sound[] = [
   },
 ];
 
+/** La Villa Sépulcre : le bois qui craque, la cave qui goutte, des loups au loin */
+const MANSION: readonly Sound[] = [
+  { name: "gust", loud: 0.8, every: [10, 22], when: "out" },
+  { name: "wood", loud: 0.6, every: [6, 16], when: "in" },
+  { name: "owl", loud: 0.35, every: [40, 80], when: "out" },
+  ...[at(-20, -2.6, -9), at(8, -2.6, -14), at(20.5, -2.6, 6)].map(
+    (place): Sound => ({
+      ...{ name: "drip", place, reach: 6 },
+      ...{ loud: 0.75, every: [4, 11] },
+    }),
+  ),
+  {
+    ...{ name: "wolf", place: at(0, 4, -80), reach: 80 },
+    ...{ loud: 0.55, every: [45, 90] },
+  },
+  // La salle aux horloges
+  {
+    ...{ name: "bell", place: at(0, 5, -17), reach: 20 },
+    ...{ loud: 0.6, every: [60, 110] },
+  },
+  // Le portillon du cimetière
+  {
+    ...{ name: "sign", place: at(14, 1, 16), reach: 10 },
+    ...{ loud: 0.4, every: [25, 50], when: "out" },
+  },
+];
+
 /** Ce qu'on entend, arène par arène */
 export const SCENERY = {
   town: {
@@ -172,5 +199,14 @@ export const SCENERY = {
       { name: "brew", from: [at(43, 1, -9), at(39, -2, 6)], reach: 2.6 },
     ],
     sounds: CANYON,
+  },
+  manor: {
+    // Le piano joue tout seul, le hall et la bibliothèque ont leur feu, les cuves bouillent
+    hums: [
+      { name: "piano", from: [at(-12.2, 1.2, -14.7)], reach: 5 },
+      { name: "fire", from: [at(-7.2, 0.6, -15.9)], reach: 2 },
+      { name: "brew", from: [at(19, -2.4, -12.6), at(7, -2.6, -15)], reach: 3 },
+    ],
+    sounds: MANSION,
   },
 } as const satisfies Record<string, Scenery>;

@@ -1,7 +1,8 @@
-import { Masonry } from "../../src/app/sim/masonry";
-import type { Block } from "../../src/app/sim/room";
-
-/** Ébauche du manoir : les volumes du plan, avant de bâtir la vraie carte */
+import type { PaneSpot } from "./glass";
+import { Masonry } from "./masonry";
+import type { PropSpot } from "./props";
+import { Block, Room, facing } from "./room";
+import { BOW, PAIR, SLING } from "./weapon";
 
 /** Le labo, le rez-de-chaussée et la cour, l'étage, le toit */
 export const LEVELS = { lab: -3.4, ground: 0, high: 3.8, roof: 7.6 } as const;
@@ -70,7 +71,8 @@ carveBoth([-14, 0, -18.8], [-11.8, DOOR, -18.4]);
 carveBoth([-16, 0, -21.6], [-15.6, DOOR, -20]);
 carveBoth([-26, 0, -10.4], [-25.6, DOOR, -8]);
 carveBoth([-18, 0, 3.6], [-15.6, DOOR, 4]);
-carveBoth([-23.4, 1, 3.6], [-21, 2.8, 4]);
+// (à l'est, un peu plus loin du mur du passage secret)
+m.carve([-23.4, 1, 3.6], [-21, 2.8, 4]).carve([20.4, 1, 3.6], [22.8, 2.8, 4]);
 carveBoth([-12.4, 1, 3.6], [-10, 2.8, 4]);
 // L'étage : couloir, deux chambres au sud, deux pièces au nord
 carveBoth([-25.6, U, -12.6], [-7.4, LOFT, -9.8]);
@@ -150,62 +152,162 @@ for (const [x, z] of [
   m.fill("stone", [x - 0.6, 0, z - 0.2], [x + 0.6, 1.2, z + 0.2]);
 }
 
-const fence = (min: Block["min"], max: Block["max"]): Block => ({
-  ...{ look: "rock", min, max, hidden: true, edge: "fence" },
-});
-export const BLOCKS: readonly Block[] = [
-  ...m.blocks,
-  fence([-31, -4.4, -28], [31, 16, -27]),
-  fence([-31, -4.4, 25], [31, 16, 26]),
-  fence([-31, -4.4, -27], [-30, 16, 25]),
-  fence([30, -4.4, -27], [31, 16, 25]),
+const edge = (
+  kind: NonNullable<Block["edge"]>,
+  min: Point,
+  max: Point,
+): Block => ({ look: "sand", min, max, hidden: true, edge: kind });
+
+// ---- les fenêtres : quatre au nord, le long du couloir, quatre sur la cour
+const north = [-13, -9, -5, 4].map((x): PaneSpot => ({
+  ...{ x: x + 0.9, y: 1.9, z: -21.8 },
+  ...{ along: "x", wide: 1.8, high: 1.8 },
+}));
+const south = [-22.2, -11.2, 11.2, 21.6].map((x): PaneSpot => ({
+  ...{ x, y: 1.9, z: 3.8, along: "x", wide: 2.4, high: 1.8 },
+}));
+
+// ---- ce qui se casse
+type Size = PropSpot["size"];
+const one = (
+  kind: PropSpot["kind"],
+  size: Size,
+  ...rest: [x: number, y: number, z: number, turn?: number]
+): PropSpot => {
+  const [x, y, z, turn] = rest;
+  return { kind, x, y, z, size, turn };
+};
+const LAMP: Size = [0.26, 0.4, 0.26];
+const BOTTLE: Size = [0.1, 0.34, 0.1];
+const VASE: Size = [0.24, 0.42, 0.24];
+const PLANT: Size = [0.6, 1.1, 0.6];
+const [TALL, WIDE]: [Size, Size] = [
+  [0.7, 0.9, 0.06],
+  [0.9, 0.7, 0.06],
+];
+const props: readonly PropSpot[] = [
+  // La salle à manger : deux chandeliers, des vases et du vin
+  one("lamp", LAMP, -19.5, 1.15, -1.9),
+  one("lamp", LAMP, -13, 1.15, -1.9),
+  one("vase", VASE, -16.2, 1.16, -1.9),
+  one("bottle", BOTTLE, -17.6, 1.12, -1.5),
+  one("bottle", BOTTLE, -14.6, 1.12, -2.3),
+  one("frame", WIDE, -16, 1.9, -7.35, Math.PI),
+  // La cuisine, le salon de musique
+  one("bottle", BOTTLE, -21.8, 1.12, -14),
+  one("bottle", BOTTLE, -21.5, 1.12, -14.3),
+  one("vase", VASE, -21, 1.16, -16.4),
+  one("lamp", LAMP, -12.2, 1.5, -14.7),
+  one("frame", TALL, -10, 1.9, -18.35, Math.PI),
+  // La bibliothèque et le bureau
+  one("lamp", LAMP, 12.3, 2.8, -4.2),
+  one("vase", VASE, 13.6, 2.81, -0.2),
+  one("vase", VASE, 18.4, 2.81, -4.2),
+  one("lamp", LAMP, 20.6, 1.15, -16.8),
+  one("bottle", BOTTLE, 22.6, 1.12, -16.3),
+  one("frame", TALL, 21.8, 1.9, -21.55, Math.PI),
+  // Le hall et la salle du fusil : les portraits de famille
+  one("frame", TALL, -4, 1.9, -12.95, Math.PI),
+  one("frame", TALL, 4, 1.9, -12.95, Math.PI),
+  one("frame", WIDE, -3.4, U + 1.8, -12.95, Math.PI),
+  one("frame", WIDE, 3.4, U + 1.8, -12.95, Math.PI),
+  one("frame", TALL, 4, 1.9, -18.35, Math.PI),
+  one("frame", TALL, -4, 1.9, -18.35, Math.PI),
+  one("plant", PLANT, -3.9, 0.55, 3),
+  one("plant", PLANT, 3.9, 0.55, 3),
+  // Les couloirs et l'étage
+  one("frame", WIDE, 7, 1.9, -18.85, 0),
+  one("frame", WIDE, -7, 1.9, -18.85, 0),
+  one("frame", TALL, -17, U + 1.8, -9.85, 0),
+  one("frame", TALL, 17, U + 1.8, -9.85, 0),
+  one("frame", TALL, -5, U + 1.8, -21.55, Math.PI),
+  one("frame", TALL, 5, U + 1.8, -21.55, Math.PI),
+  one("plant", PLANT, -25, U + 0.55, 3),
+  one("plant", PLANT, 25, U + 0.55, 3),
+  // Le labo : des flacons partout
+  ...[8.8, 9.3, 9.8, 11.2, 12.1].map((x) =>
+    one("bottle", BOTTLE, x, L + 1.17, -11.6),
+  ),
+  one("lamp", LAMP, 10.5, L + 1.2, -11.4),
+  one("screen", [0.6, 0.55, 0.55], 19, L + 2.68, -12.6),
+  // La serre
+  one("plant", PLANT, -27.6, 1.5, 10.4),
+  one("plant", PLANT, -26.2, 1.5, 10.4),
+  one("plant", PLANT, -26.8, 1.5, 19.6),
+  one("plant", PLANT, -24.4, 1.5, 19.6),
+  one("vase", VASE, -22.4, 1.16, 19.5),
+  one("plant", PLANT, -20.4, 1.5, 19.6),
+  // La crypte
+  one("lamp", LAMP, 24.2, 1.15, 15.4),
+  one("vase", VASE, 24.2, 1.16, 17.4),
 ];
 
-/** A : le hall, où attend le sablier ; B : la serre ; C : le labo */
-export const AREAS = [
-  { x: 0, y: 0, z: -2.4 },
-  { x: -22.7, y: 0, z: 15.1 },
-  { x: 20.4, y: L, z: -8.8 },
-] as const;
-
-type Place = Point;
-export const SPAWNS: readonly Place[] = [
-  ...([
-    [-29, 0, 23.4],
-    [28, 0, 6.6],
-    [-24, U, 1.5],
-    [24, U, 1.5],
-    [-22, U, -20],
-    [22, U, -20],
-    [0, U, -19],
-    [-16, L, -9],
-    [8, L, -15.6],
-    [-12, 0, -24.6],
-    [24.4, 0, -12.4],
-    [13.4, 0, 23.8],
-  ] as const),
-];
-export const WEAPONS: readonly Place[] = [
-  ...([
-    [0, 0, -17.2],
-    [-16, 0, 1.4],
-    [12, 0, -2.2],
-    [-23.6, U, -4],
-    [13.6, U, -19.6],
-    [13.6, L, -7],
-    [24.6, 0, 21.4],
-    [-26, 0, 12.2],
-    [0, 0, 21],
-  ] as const),
-];
-export const KITS: readonly Place[] = [
-  ...([
-    [-19.4, 0, -12.4],
-    [12, U, 1.6],
-    [-12, U, -20],
-    [24, L, -15.6],
-    [0, 0, 8.4],
-    [-24, 0, -25],
-    [14, 0, -20.2],
-  ] as const),
-];
+/** La Villa Sépulcre : un manoir et sa cour, un labo dessous, une nuit d'orage */
+export const MANOR: Room = {
+  id: "manor",
+  climb: 0.4,
+  // (des balcons et de la galerie, on saute)
+  leap: 4.2,
+  spawn: facing(-29, 0, 23.4),
+  areas: [
+    // Le hall, la serre, le labo
+    { x: 0, y: 0, z: -2.4 },
+    { x: -22.7, y: 0, z: 15.1 },
+    { x: 20.4, y: L, z: -8.8 },
+  ],
+  spawns: [
+    facing(-29, 0, 23.4),
+    facing(24, 0, 6.6),
+    facing(-24, U, 1.5),
+    facing(24, U, 1.5),
+    facing(-22, U, -20),
+    facing(22, U, -20),
+    facing(-4, U, -19),
+    facing(-16, L, -9),
+    facing(8, L, -15.6),
+    facing(-12, 0, -24.6),
+    facing(24.4, 0, -12.4),
+    facing(28.2, 0, 20),
+  ],
+  pickups: [
+    // Le fusil au mur, à l'écart du passage : on ne le décroche pas par mégarde
+    { x: 6.2, y: 0, z: -16, gives: PAIR },
+    // La salle à manger, la bibliothèque, deux chambres
+    { x: -16, y: 0, z: 1.4, gives: BOW },
+    { x: 12, y: 0, z: -2.2, gives: SLING },
+    { x: -23.6, y: U, z: -4, gives: PAIR },
+    { x: 13.6, y: U, z: -19.6, gives: PAIR },
+    // Le labo, la crypte, la serre, la cour
+    { x: 13.6, y: L, z: -7, gives: BOW },
+    { x: 24.6, y: 0, z: 21.4, gives: SLING },
+    { x: -26, y: 0, z: 12.2, gives: PAIR },
+    { x: 0, y: 0, z: 21, gives: BOW },
+  ],
+  kits: [
+    { x: -19.4, y: 0, z: -12.4, gives: "health" },
+    { x: 12, y: U, z: 1.6, gives: "health" },
+    { x: -12, y: U, z: -20, gives: "armor" },
+    { x: 24, y: L, z: -15.6, gives: "armor" },
+    { x: 0, y: 0, z: 8.4, gives: "health" },
+    { x: -24, y: 0, z: -25, gives: "health" },
+    { x: 14, y: 0, z: -20.2, gives: "health" },
+  ],
+  panes: [...north, ...south],
+  props,
+  targets: [],
+  blocks: [
+    ...m.blocks,
+    edge("fence", [-31, -4.4, -28], [31, 16, -27]),
+    edge("fence", [-31, -4.4, 25], [31, 16, 26]),
+    edge("fence", [-31, -4.4, -27], [-30, 16, 25]),
+    edge("fence", [30, -4.4, -27], [31, 16, 25]),
+    ...(
+      [
+        [-110, -90, 110, -28],
+        [-110, 26, 110, 90],
+        [-110, -28, -31, 26],
+        [31, -28, 110, 26],
+      ] as const
+    ).map(([x0, z0, x1, z1]) => edge("beyond", [x0, -5.4, z0], [x1, 0, z1])),
+  ],
+};

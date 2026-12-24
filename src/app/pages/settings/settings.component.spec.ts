@@ -26,7 +26,7 @@ describe("la page des réglages", () => {
     expect(links.map((a) => a.textContent!.trim())).toEqual(
       MAP_IDS.map((id) => MAPS[id].name),
     );
-    expect(links.at(-1)!.getAttribute("href")).toBe("/jeu?balade=planet");
+    expect(links.at(-1)!.getAttribute("href")).toBe("/jeu?balade=manor");
   });
 
   it("retient les choix, et ouvre la page de test avec les mesures", async () => {

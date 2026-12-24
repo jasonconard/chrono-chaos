@@ -33,6 +33,12 @@ export const MAPS = {
     about: "Un vaisseau tombé, un bunker, et une tempête qui revient.",
     crowd: 10,
   },
+  manor: {
+    name: "Villa Sépulcre",
+    era: "Manoir des années 1960",
+    about: "Un grand hall, un fusil au mur, et des bruits à la cave.",
+    crowd: 10,
+  },
 } as const;
 
 export type MapId = keyof typeof MAPS;
