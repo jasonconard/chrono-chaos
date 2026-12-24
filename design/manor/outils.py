@@ -46,9 +46,9 @@ def books(g,x0,x1,y,z0,z1,h=.24,full=.94):
     """une rangee de livres, debout sur y, dos vers +z"""
     x=x0
     while x<x1-.03:
-        w=.03+.035*R(); 
+        w=.045+.06*R()**1.5; 
         if R()<full: q=h*(.72+.28*R()); bx(g,x,min(x1,x+w),y,y+q,z0,z1-.03*R(),Q.choice(('red','blue','green','leather','velp','mustardp','cream','black','teal','wine')),'BN')
-        x+=w+.004
+        x+=w+.003
 def cushion(g,x0,x1,y0,y1,z0,z1,m,e=.05):
     """une boite aux bords rabattus"""
     p=lambda k,y:[(x0+k,y,z1-k),(x1-k,y,z1-k),(x1-k,y,z0+k),(x0+k,y,z0+k)]; a,b,c=p(0,y0),p(0,y1-e),p(e,y1)
@@ -62,7 +62,7 @@ def arch(g,x0,x1,y0,y1,z,m,t=.1,n=6,point=True,back=None):
         for i in range(n+1): u=i/n; q.append((-(w+k)*cos(u*pi/2)**(.75 if point else 1),top+(w*(1.15 if point else 1)+k)*sin(u*pi/2)))
         return [(c+a,b) for a,b in q]+[(c-a,b) for a,b in q[::-1][1:]]
     I,O_=edge(0),edge(t); [g.quad((*O_[i],z),(*I[i],z),(*I[i+1],z),(*O_[i+1],z),m) for i in range(len(I)-1)]; [g.quad((*O_[i+1],z),(*O_[i+1],z-.12),(*O_[i],z-.12),(*O_[i],z),m) for i in range(len(I)-1)]; [g.quad((*I[i],z),(*I[i],z-.12),(*I[i+1],z-.12),(*I[i+1],z),m) for i in range(len(I)-1)]
-    if back: g.fan([(*p,z-.10) for p in I[::-1]],back) if 0 else g.fan([(*p,z-.10) for p in I[::-1]],back)
+    if back: g.fan([(*p,z-.10) for p in I[::-1]],back)
 def curtain(g,x,y0,y1,z,w,m,side=1,sway=.10,folds=5,wide=.12):
     """un pan de rideau, plisse, qui flotte du bas ; x : son bord fixe, side : ou il s'etend"""
     top=lambda p,g=g:0; n=folds*2; rows=3

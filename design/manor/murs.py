@@ -102,7 +102,7 @@ def roof(g):
         for i in range(4): p,q=V(c[i]),V(c[(i+1)%4]); n=max(1,int((q-p).length/.8)); g.bar(p+V((0,.12,0)),q+V((0,.12,0)),.03,'iron',4); crest and [g.spike(p.lerp(q,(j+.5)/n),p.lerp(q,(j+.5)/n)+V((0,.42,0)),.035,'iron',4) for j in range(n)]
     hip(-25.9,-7,-21.9,3.9,7.62,3.0,1.7); hip(7,25.9,-21.9,3.9,7.62,3.0,1.7); hip(-7,7,-21.9,2.2,7.62,2.4,1.5,crest=False)
     # le pignon du hall
-    g.fan([(-7.3,7.62,4.28),(7.3,7.62,4.28),(0,13.6,4.28)],'lime',m=9) if 0 else [g.quad((-7.3+7.3*i/8,7.62+5.98*i/8,4.28),(7.3-7.3*i/8,7.62+5.98*i/8,4.28),(7.3-7.3*(i+1)/8,7.62+5.98*(i+1)/8,4.28),(-7.3+7.3*(i+1)/8,7.62+5.98*(i+1)/8,4.28),'lime') for i in range(8)]
+    [g.quad((-7.3+7.3*i/8,7.62+5.98*i/8,4.28),(7.3-7.3*i/8,7.62+5.98*i/8,4.28),(7.3-7.3*(i+1)/8,7.62+5.98*(i+1)/8,4.28),(-7.3+7.3*(i+1)/8,7.62+5.98*(i+1)/8,4.28),'lime') for i in range(8)]
     for s in(-1,1): P=[(s*7.75,7.45,4.55),(0,13.9,4.55),(0,13.9,-6),(s*7.75,7.45,-6)]; g.slab([V(p) for p in P][::-s],.22,'slate'); [g.spike((s*(7.3-7.3*t),7.95+5.98*t,4.5),(s*(7.3-7.3*t),8.45+5.98*t,4.5),.10,'lime',4) for t in(.12,.3,.48,.66,.84)]
     g.lathe((0,13.8,4.4),[(.16,0),(.10,.3),(.2,.45),(.04,.7),(.02,2.2)],'iron',6); b(g,-.5,.5,15.1,15.18,4.36,4.44,'iron'); g.slab([(-.1,15.3,4.4),(-.85,15.55,4.4),(-.1,15.75,4.4)],.03,'iron')   # la girouette
     with g.on(glow=(.9,.62,.55)): g.sign((-1.65,8.35,4.31),(1.65,8.35,4.31),(1.65,11.65,4.31),(-1.65,11.65,4.31),'rosace')
@@ -134,19 +134,19 @@ def gargoyle(g,n=0):
 def ivy(g,w=2,h=3,n=0):
     """contre un mur (z = 0) : des feuilles, pas une bache"""
     q=random.Random(n+int(w*10)+int(h*7)); [g.chain([(x,0,.02),(x+.2*(q.random()-.5),h*.4,.03),(x+.6*(q.random()-.5),h*(.6+.35*q.random()),.02)],[.04,.03,.01],'bark',4) for x in [-w/2+w*(i+.5)/max(1,round(w)) for i in range(max(1,round(w)))]]
-    for i in range(int(w*h*9)):
-        y=h*q.random()**1.35; x=(q.random()-.5)*w*(1-.45*(y/h)**2); r=.10+.11*q.random(); a=q.random()*6; z=.03+.09*q.random(); P=[(x+r*cos(a+t),y+r*sin(a+t),z+.05*sin(t*2+a)) for t in(0,1.35,2.5,3.7,5.0)]; g.fan(P,('ivy','ivy','leaf')[int(q.random()*2.2)],m=20)
+    for i in range(int(w*h*6.5)):
+        y=h*q.random()**1.35; x=(q.random()-.5)*w*(1-.45*(y/h)**2); r=.12+.12*q.random(); a=q.random()*6; z=.03+.09*q.random(); P=[(x+r*cos(a+t),y+r*sin(a+t),z+.05*sin(t*2+a)) for t in(0,1.35,2.5,3.7,5.0)]; g.fan(P,('ivy','ivy','leaf')[int(q.random()*2.2)],m=20)
 def balcony(g,s):
     """le balcon d'une aile : la dalle et le muret font les collisions, voici ce qu'on en voit"""
     x0,x1=(8,16) if s>0 else (-16,-8); b(g,x0-.06,x1+.06,3.5,3.812,4,6.46,'lime',''); [b(g,x-.14,x+.14,2.7,3.5,4,4.35,'limed') or g.quad((x-.14,2.72,4.35),(x+.14,2.72,4.35),(x+.14,3.5,6.0),(x-.14,3.5,6.0),'limed') or [g.fan([(x+q*.14,2.72,4.35),(x+q*.14,3.5,6.0),(x+q*.14,3.5,4.35)][::q],'limed') for q in(-1,1)] for x in(x0+.4,(x0+x1)/2,x1-.4)]
     b(g,x0-.03,x1+.03,4.53,4.65,6.08,6.42,'lime'); b(g,x0,x1,3.8,3.92,6.1,6.4,'lime'); n=22; [g.lathe((x0+(x1-x0)*(i+.5)/n,3.92,6.25),[(.06,0),(.10,.14),(.05,.36),(.07,.61)],'limed',6,caps=(0,0)) for i in range(n)]; [b(g,x-.16,x+.16,3.8,4.72,6.08,6.42,'lime') for x in(x0+.16,(x0+x1)/2,x1-.16)]
 def front(g):
     """la facade sur la cour : la pierre gothique, et l'auvent de 1960 que l'oncle a fait ajouter"""
-    for s in(-1,1): b(g,s*7-.35,s*7+.35,0,7.3,4,4.32,'lime','NB'); b(g,s*7-.45,s*7+.45,0,.9,4,4.42,'limed','NB'); g.lathe((s*7,7.3,4.2),[(.34,0),(.38,.2),(.05,2.0)],'lime',4) if 0 else g.spike((s*7,7.6,4.2),(s*7,9.6,4.2),.34,'lime',4)
+    for s in(-1,1): b(g,s*7-.35,s*7+.35,0,7.3,4,4.32,'lime','NB'); b(g,s*7-.45,s*7+.45,0,.9,4,4.42,'limed','NB'); g.spike((s*7,7.6,4.2),(s*7,9.6,4.2),.34,'lime',4)
     for s in(-1,1): [b(g,s*25.85-.3,s*25.85+.3,y,y+.42,3.95,4.10,'lime','N') for y in [i*.84+.1 for i in range(9)]]; [b(g,s*26.08-.09,s*26.08+.09,y,y+.42,3.4,4.0,'lime') for y in [i*.84+.1 for i in range(9)]]
     [b(g,x0,x1,3.36,3.52,4,4.09,'lime','N') for x0,x1 in((-25.5,-16.1),(16.1,25.5),(-6.6,-3.2),(3.2,6.6))]
     # l'auvent : une aile de beton orange et ses deux poteaux en V
-    g.slab([(-3.1,3.42,4.05),(3.1,3.42,4.05),(3.5,3.74,6.6),(-3.5,3.74,6.6)][::-1],.0,'concr') if 0 else None; P=[(-3.1,3.52,4.02),(-3.5,3.80,6.5),(3.5,3.80,6.5),(3.1,3.52,4.02)]; g.slab([V(p) for p in P],.16,'panelo'); [g.bar((s*2.75,0,6.0),(s*2.75+q,3.62,6.0),.045,'chrome',6) for s in(-1,1) for q in(-.22,.22)]
+    P=[(-3.1,3.52,4.02),(-3.5,3.80,6.5),(3.5,3.80,6.5),(3.1,3.52,4.02)]; g.slab([V(p) for p in P],.16,'panelo'); [g.bar((s*2.75,0,6.0),(s*2.75+q,3.62,6.0),.045,'chrome',6) for s in(-1,1) for q in(-.22,.22)]
     with g.on(glow=(1.8,.62,.45)): g.sign((-2.5,3.96,6.0),(2.5,3.96,6.0),(2.5,5.12,6.0),(-2.5,5.12,6.0),'neon')
     b(g,-2.56,2.56,3.90,5.18,5.92,5.985,'black',''); [g.bar((x,3.74,5.95),(x,3.95,5.95),.03,'iron') for x in(-2,2)]; lamp(g,0,4.4,6.9,1.3,PINK); lamp(g,0,3.2,5.2,1.0,WARM)
     with g.on(glow=(1.8,1.3,.8)): [g.ball((x,3.40,5.1),.13,'lamp',8,5) for x in(-1.6,0,1.6)]

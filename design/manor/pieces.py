@@ -4,6 +4,7 @@ from outils import bx as b
 from salons import skull,web,candlestick,pans,hams
 from chambres import frond,pot,gear
 import murs
+import bricoles
 from murs import U,L,put
 # ---- les lumieres
 @piece('applique','Applique à deux bougies électriques','manoir')
@@ -66,7 +67,7 @@ def cuckoo(g,n=0):
 @piece('rideaux','Rideaux de fenêtre','manoir')
 def drapes(g,w=2.4,h=2.2,m='velr',sway=.14):
     """origine : au sol, sous le milieu de la fenetre ; rien ne passe devant la vitre"""
-    y=3.05; g.bar((-w/2-.45,y,.14),(w/2+.45,y,.14),.024,'brass',5); [g.ball((s*(w/2+.46),y,.14),.05,'brass',6,4) for s in(-1,1)]; [curtain(g,s*(w/2+.42),.06,y-.02,.13,.40,m,-s,sway,4,.12) for s in(-1,1)]; [b(g,s*(w/2+.42)-(.02 if s>0 else .30),s*(w/2+.42)+(.30 if s<0 else .02),1.12,1.17,.05,.24,'gold') if 0 else None for s in(-1,1)]
+    y=3.05; g.bar((-w/2-.45,y,.14),(w/2+.45,y,.14),.024,'brass',5); [g.ball((s*(w/2+.46),y,.14),.05,'brass',6,4) for s in(-1,1)]; [curtain(g,s*(w/2+.42),.06,y-.02,.13,.40,m,-s,sway,4,.12) for s in(-1,1)]; [None for s in(-1,1)]
 @piece('tapis','Tapis','manoir')
 def rug(g,w=3,d=2,m='rug1',fringe=None): carpet(g,-w/2,w/2,-d/2,d/2,m,.014,fringe)
 @piece('tapis-persan','Tapis persan','manoir')
@@ -92,7 +93,7 @@ def pipes(g,l=6,n=0): [g.bar((-l/2,-.12-.09*i,.10+.05*(i%2)),(l/2,-.12-.09*i,.10
 def bells(g):
     b(g,-1.0,1.0,0,.12,0,.05,'woodd','N'); [(g.chain([(x,.0,.05),(x+.03,-.06,.10),(x,-.12,.12)],.010,'iron',3),g.lathe((x,-.22,.12),[(.06,0),(.045,.06),(.015,.10)],'brass',7,caps=(1,0))) for x in [-.85+i*.243 for i in range(8)]]
 @piece('champignon-plafond','Trou d\'eau au plafond','manoir')
-def drip(g): b(g,-.16,.16,-.0,.0,0,0,'dust') if 0 else (g.lathe((0,0,0),[(.13,0),(.17,.24)],'tin',9,cap='glassw'),g.chain([(-.17,.24,0),(0,.36,.05),(.17,.24,0)],.007,'iron',3,False))
+def drip(g): (g.lathe((0,0,0),[(.13,0),(.17,.24)],'tin',9,cap='glassw'),g.chain([(-.17,.24,0),(0,.36,.05),(.17,.24,0)],.007,'iron',3,False))
 @piece('grille-portail','Portail de la villa','manoir')
 def gate(g):
     for s in(-1,1): b(g,s*2.1-.32,s*2.1+.32,0,3.0,-.32,.32,'limed','B'); b(g,s*2.1-.42,s*2.1+.42,3.0,3.18,-.42,.42,'lime'); g.lathe((s*2.1,3.18,0),[(.14,0),(.08,.1)],'lime',8); skull(g,s*2.1,3.26,0,.22,'limed')
@@ -102,7 +103,7 @@ def gate(g):
         note(g,'gate',0,1.42,d,.42); note(g,'dog',-2.1,1.3,.33,.22)
 @piece('cloture','Clôture de fer','manoir')
 def fence(g,l=6,n=0):
-    b(g,-l/2,l/2,0,.55,-.16,.16,'limed','B'); b(g,-l/2,l/2,.55,.63,-.21,.21,'lime'); k=round(l/.24); [(g.bar((x,.63,0),(x,2.0,0),.013,'iron',3),g.spike((x,2.0,0),(x,2.2,0),.03,'iron',4)) for x in [-l/2+l*(i+.5)/k for i in range(k)]]; [b(g,-l/2,l/2,y,y+.05,-.02,.02,'iron') for y in(.80,1.85)]; b(g,-l/2-.18,-l/2+.18,0,2.3,-.2,.2,'limed','B'); b(g,-l/2-.25,-l/2+.25,2.3,2.42,-.27,.27,'lime')
+    b(g,-l/2,l/2,0,.55,-.16,.16,'limed','B'); b(g,-l/2,l/2,.55,.63,-.21,.21,'lime'); k=round(l/.29); [(g.chain([(x,.63,0),(x,2.0,0)],.014,'iron',3,False),g.spike((x,2.0,0),(x,2.2,0),.034,'iron',3)) for x in [-l/2+l*(i+.5)/k for i in range(k)]]; [b(g,-l/2,l/2,y,y+.05,-.02,.02,'iron') for y in(.80,1.85)]; b(g,-l/2-.18,-l/2+.18,0,2.3,-.2,.2,'limed','B'); b(g,-l/2-.25,-l/2+.25,2.3,2.42,-.27,.27,'lime')
 @piece('touffe-herbe','Touffe d\'herbe folle','manoir')
 def tuft(g,n=0,k=1): q=random.Random(n); [(lambda a,r,h:[g.fan([(r*cos(a)-.02*sin(a),0,r*sin(a)+.02*cos(a)),(r*cos(a)+.02*sin(a),0,r*sin(a)-.02*cos(a)),(r*2.6*cos(a),h,r*2.6*sin(a))][::s],'grass' if n%3 else 'moss') for s in(-1,1)])(q.random()*6.3,.03+.05*q.random(),(.16+.20*q.random())*k) for _ in range(9)]
 @piece('champignons','Champignons','manoir')
@@ -126,8 +127,8 @@ def cryptface(g):
     g.lathe((x0-.1,5.0,m),[(.16,0),(.05,.3)],'lime',6); b(g,x0-.17,x0-.03,5.2,6.3,m-.06,m+.06,'lime'); b(g,x0-.17,x0-.03,5.75,5.9,m-.32,m+.32,'lime'); [g.lathe((x0-.16,0,z),[(.24,0),(.16,.14),(.14,2.6),(.24,2.85),(.24,3.1)],'lime',9,caps=(0,0)) for z in(20.0,23.0)]; g.poster('crypt','x',x0,-1,21.5,2.70,.32,.02); [put(g,'gargouille',x0-.02,3.7,z,270,k=.6,n=i) for i,z in enumerate((m-3.2,m+3.2))]
 @piece('bois-mort','Bois mort au loin','manoir')
 def far_tree(g,h=8,n=0):
-    q=random.Random(n+40); g.chain([(0,-1,0),(.2,h*.3,0),(-.15,h*.65,.1),(.2,h,0)],[.45,.32,.18,.03],'bark',5)
-    for i in range(7): a=i*2.4+q.random(); y=h*(.30+.09*i); l=h*(.30-.02*i); g.chain([(0,y,0),(cos(a)*l*.6,y+l*.35,sin(a)*l*.6),(cos(a)*l,y+l*.9,sin(a)*l)],[.14,.08,.015],'bark',4); g.chain([(cos(a)*l*.6,y+l*.35,sin(a)*l*.6),(cos(a+.7)*l*.9,y+l*.55,sin(a+.7)*l*.9)],[.06,.01],'bark',3)
+    q=random.Random(n+40); g.chain([(0,-1,0),(.2,h*.3,0),(-.15,h*.65,.1),(.2,h,0)],[.45,.32,.18,.03],'bark',4,False)
+    for i in range(7): a=i*2.4+q.random(); y=h*(.30+.09*i); l=h*(.30-.02*i); g.chain([(0,y,0),(cos(a)*l*.6,y+l*.35,sin(a)*l*.6),(cos(a)*l,y+l*.9,sin(a)*l)],[.14,.08,.015],'bark',3,False); g.chain([(cos(a)*l*.6,y+l*.35,sin(a)*l*.6),(cos(a+.7)*l*.9,y+l*.55,sin(a+.7)*l*.9)],[.06,.01],'bark',3,False)
 # ================ la place de chaque chose
 def interior(g):
     P=lambda id_,x,y,z,t=0,**k:put(g,id_,x,y,z,t,**k)
@@ -146,31 +147,31 @@ def interior(g):
     for s in(-1,1):
         for i in range(20): b(g,s*5.8-.68,s*5.8+.68,U*(i+1)/20+.002,U*(i+1)/20+.014,1-8*(i+1)/20,1-8*i/20,'velr','B'); g.quad((s*5.8-.68,U*i/20,1-8*i/20+.012),(s*5.8+.68,U*i/20,1-8*i/20+.012),(s*5.8+.68,U*(i+1)/20+.012,1-8*i/20+.012),(s*5.8-.68,U*(i+1)/20+.012,1-8*i/20+.012),'velr')
         x=s*4.55; [g.lathe((x,U*(i+.5)/20,1-8*(i+.5)/20),[(.035,0),(.045,.16),(.025,.4),(.035,.78)],'woodd',5,caps=(0,0)) for i in range(20)]; g.bar((x,.86,1.0),(x,U+.86,-7),.05,'wood',6); b(g,x-.12,x+.12,0,1.12,.92,1.16,'panel','B'); g.ball((x,1.22,1.04),.12,'gold',8,5); b(g,x-.09,x+.09,U,U+1.0,-7.3,-7.02,'panel'); g.ball((x,U+1.08,-7.16),.09,'gold',7,5)
-        b(g,*sorted((s*4.62,s*4.7)),0,.1,1,1.02,'woodd'); [wall('applique','x',s*7,-s,z,2.05,k=.8) for z in(-11.6,-4.2,.4)]; [wall('applique','x',s*7,-s,z,5.7,k=.8) for z in(-8.6,-2.2)]; pic('p_founder' if s<0 else 'p_aunt','x',s*7,-s,-6.4 if 0 else -5.6,5.0,1.5,e=.08); pic('p_general' if s<0 else 'p_bride','x',s*7,-s,.8,5.0,1.25,e=.07); pic('p_butler' if s<0 else 'p_count','z',-13,1,s*5.6,1.62,.95)
+        b(g,*sorted((s*4.62,s*4.7)),0,.1,1,1.02,'woodd'); [wall('applique','x',s*7,-s,z,2.05,k=.8) for z in(-11.6,-4.2,.4)]; [wall('applique','x',s*7,-s,z,5.7,k=.8) for z in(-8.6,-2.2)]; pic('p_founder' if s<0 else 'p_aunt','x',s*7,-s,-5.6,5.0,1.5,e=.08); pic('p_general' if s<0 else 'p_bride','x',s*7,-s,.8,5.0,1.25,e=.07); pic('p_butler' if s<0 else 'p_count','z',-13,1,s*5.6,1.62,.95)
         P('rideaux',s*4.4,0,3.6,180,w=1.2,m='velr',sway=.05); 
         with g.on(glow=(.25,.18,.16)): g.sign((s*4.4+.55,1.0,3.588),(s*4.4-.55,1.0,3.588),(s*4.4-.55,2.95,3.588),(s*4.4+.55,2.95,3.588),'stain1' if s<0 else 'stain2')
         b(g,s*4.4-.68,s*4.4+.68,.86,1.0,3.54,3.6,'woodd','S'); murs.casing(g,'z',(3.6,4),s*4.4-.55,s*4.4+.55,1.0,2.95,'woodd',.10,.05,(0,))
     # la balustrade de la galerie : le muret est la, on l'habille
-    b(g,-4.62,4.62,U+.74,U+.86,-7.34,-6.96,'wood'); [g.lathe((x,U+.1,z),[(.05,0),(.08,.14),(.045,.34),(.06,.62)],'limed',6,caps=(0,0)) for x in [-4.4+i*.40 for i in range(23)] for z in(-6.985,-7.315)] if 0 else [b(g,x-.42,x+.42,U+.16,U+.66,*q,'wood','NS'[q[0]<-7.1]) for x in [-4.05+i*1.0125 for i in range(9)] for q in((-7.0,-6.975),(-7.325,-7.3))]
-    with g.on(kind='cloth',sway=lambda p:.08*max(0,(U-.0-p.y)/2.2)): [[g.quad((x-.6,1.75+.0,-6.96+k),(x+.6,1.75,-6.96+k),(x+.6,3.72,-6.96+k),(x-.6,3.72,-6.96+k),'velp') if k>0 else g.quad((x+.6,1.75,-6.96+k),(x-.6,1.75,-6.96+k),(x-.6,3.72,-6.96+k),(x+.6,3.72,-6.96+k),'velp') for k in(.012,-.012)] for x in() ]
-    P('pendule',0,5.25,3.6,180,r=.75,sign='bigface',pend=0); tag('late','z',3.6,-1,0,4.0,.30); wall('chandelle-murale','z',-13,1,-1.9,2.0,n=1); wall('chandelle-murale','z',-13,1,1.9,2.0); [P('toile',x,3.4,z,t) for x,z,t in((-7,-13,0),(7,-13,270))]; tag('hush','x',7,-1,-9.0 if 0 else -11.0,1.35,.34) if 0 else tag('notice','z',-13,1,3.05,1.25,.5)
+    b(g,-4.62,4.62,U+.74,U+.86,-7.34,-6.96,'wood'); [b(g,x-.42,x+.42,U+.16,U+.66,*q,'wood','NS'[q[0]<-7.1]) for x in [-4.05+i*1.0125 for i in range(9)] for q in((-7.0,-6.975),(-7.325,-7.3))]
+    P('pendule',0,5.25,3.6,180,r=.75,sign='bigface',pend=0); tag('late','z',3.6,-1,0,4.0,.30); wall('chandelle-murale','z',-13,1,-1.9,2.0,n=1); wall('chandelle-murale','z',-13,1,1.9,2.0); [P('toile',x,3.4,z,t) for x,z,t in((-7,-13,0),(7,-13,270))]; tag('notice','z',-13,1,3.12,2.02,.46)
     # la salle du fusil : vide, et pour cause
     [wall('chandelle-murale','z',-18.4,1,x,2.0,n=int(x)) for x in(-5.6,5.4)]; [wall('chandelle-murale','z',-13.4,-1,x,2.0,n=int(x)) for x in(-4.4,4.4)]; tag('gun','x',7,-1,-16,2.35,.38); tag('pulley','z',-18.4,1,2.95,1.42,.62); tag('height','z',-13.4,-1,2.6,1.5,.36); b(g,6.82,7.0,1.05,1.12,-16.5,-15.5,'woodd','E'); P('usure',-7.0,0,-15.0,0,r=1.72,a0=2,a1=88)
     g.chain([(1.9,3.36,-18.24),(1.9,1.80,-18.24)],.018,'iron',4); [g.lathe((1.9,3.2,-18.36),[(.12,0),(.12,.05)],'brass',9,'z')]; [b(g,1.9+s*.42-.05,1.9+s*.42+.05,1.02,2.0,-18.4,-18.34,'mustardp','N') for s in(-1,1)]; [b(g,1.48,2.32,y,y+.08,-18.4,-18.34,'mustardp','N') for y in(1.02,1.92)]
     for x,z,t,m in((-2.6,-16.6,20,'velr'),(3.4,-14.6,75,'plaid')):   # ce qui est deja passe dessous : des meubles tres plats
         with g.move(x,0,z,t): b(g,-.65,.65,0,.05,-.45,.45,m,'B'); [b(g,a-.05,a+.05,0,.03,-.75,-.45,'woodd','B') for a in(-.5,0,.5)]; [b(g,a,a+.16,.05,.058,c,c+.12,'dust','B') for a,c in((-.4,-.2),(.1,.1),(.3,-.3))]
     with g.move(-4.6,0,-14.6,40): b(g,-.45,.45,0,.03,-.32,.32,'gold','B'); g.sign((-.38,.036,.27),(.38,.036,.27),(.38,.036,-.27),(-.38,.036,-.27),'p_uncle')
-    q=random.Random(5); [b(g,x-.05,x+.05,.001,.010,z-.05,z+.05,'black','B') for x in [-6.3+i*1.0 for i in range(13)] for z in [-17.77+j*1.0 for j in range(4)] if q.random()<.6]; tag('draught','x',-7,1,-14.35,1.5,.28) if 0 else None; P('ruban',-6.98,1.5,-14.96,90,l=.5); P('ruban',-6.98,.7,-16.84,90,l=.42)
+    q=random.Random(5); [b(g,x-.05,x+.05,.001,.010,z-.05,z+.05,'black','B') for x in [-6.3+i*1.0 for i in range(13)] for z in [-17.77+j*1.0 for j in range(4)] if q.random()<.6]; P('ruban',-6.98,1.5,-14.96,90,l=.5); P('ruban',-6.98,.7,-16.84,90,l=.42)
     # le couloir du nord : le plus noir
+    for z0,z1,x0,x1,y in((-21.35,-21.27,-15.5,15.5,0),(-19.13,-19.05,-15.5,15.5,0)): carpet(g,x0,x1,z0,z1,'mustardp',y+.012)
     for x in(-14.4,-11,-7,-1.9,2.4,7.2,12.9): 
-        x in(-14.4,12.9) and wall('applique','z',-18.8,-1,x,2.05,tone='lampr',k=.55); x in(-7,2.4) and wall('chandelle-murale','z',-21.6,1,x+.1 if x<0 else 2.6,2.0)
-    for i,(x,s_) in enumerate(((-15,'p_twins'),(-9.8,'p_baby'),(-2.2 if 0 else -2.5,'p_doctor'),(2.6,'p_diver'),(9.6,'p_cat'),(15,'p_sheep'))): pic(s_,'z',-18.8,-1,x,1.35,.95 if s_ not in('p_twins','p_sheep') else .62)
-    for x in(-12.1,-8.1,-4.1,4.9): P('rideaux',x,0,-21.6,0,w=1.8,m='dust',sway=.38); g.chain([(x-.5,.012,-21.3),(x-.3,.012,-20.6)],.0,'black') if 0 else None
+        x in(-14.4,12.9) and wall('applique','z',-18.8,-1,min(x,11.45),2.05,tone='lampr',k=.55); x in(-7,2.4) and wall('chandelle-murale','z',-21.6,1,x+.1 if x<0 else 2.6,2.0)
+    for i,(x,s_) in enumerate(((-15,'p_twins'),(-9.8,'p_baby'),(-2.5,'p_doctor'),(2.6,'p_diver'),(9.6,'p_cat'),(15,'p_sheep'))): pic(s_,'z',-18.8,-1,x,1.35,.95 if s_ not in('p_twins','p_sheep') else .62)
+    for x in(-12.1,-8.1,-4.1,4.9): P('rideaux',x,0,-21.6,0,w=1.8,m='dust',sway=.38); None
     for x in(-12.1,-8.1,-4.1,4.9):   # des traces de griffes, sous chaque fenetre
         with g.on(kind='thin'): [g.fan([(x-.35+i*.1+.02,.55,-21.588),(x-.35+i*.1+.035,.55,-21.588),(x-.26+i*.1,.90,-21.588),(x-.29+i*.1,.90,-21.588)],'black') for i in range(4)]; [g.fan([(x+.2*j+.05*cos(a),.018,-21.2+.45*j+.05*sin(a)) for a in(0,-1.2,-2.5,-3.8,-5.0)][::1],'mud') for j in range(3)]
-    tag('dog','z',-21.6,1,7.9,1.45,.28); P('champignon-plafond',-1.5,0,-20.9); [P('toile',x,3.4,-21.6,0) for x in(-15.6,1.4)]; wall('miroir','x',15.6,-1,-19.4 if 0 else -19.45,.9,w=.6,h=1.2)
+    tag('dog','z',-21.6,1,7.9,1.45,.28); P('champignon-plafond',-1.5,0,-20.9); [P('toile',x,3.4,-21.6,0) for x in(-15.6,1.4)]; wall('miroir','x',15.6,-1,-19.45,.9,w=.6,h=1.2)
     # la salle a manger
-    P('tapis-persan',-16.2,0,-1.9,0,sign='rugbig',w=13.0,d=5.4); [P('lustre',x,3.4,-1.9,0,l=.35,n=6,light=1.5) for x in(-19.8,-12.7)]; [wall('applique','z',-7.4,1,x,2.05,tone='lampo') for x in(-13.4,-24.6)]; [wall('applique','z',3.6,-1,x,2.05,tone='lampo') for x in(-19.4,-13.9)]; pic('p_general','z',-7.4,1,-11.4,1.5,1.0) ; pic('p_uncle','z',-7.4,1,-18.6,1.5,1.0); tag('menu','x',-7.4,-1,.55 if 0 else -.9,1.35,.8); pic('p_cat','x',-7.4,-1,-3.4,1.45,.95); P('rideaux',-22.2,0,3.6,180,w=2.4); P('rideaux',-11.2,0,3.6,180,w=2.4); wall('miroir','x',-7.4,-1,-5.6,1.0,w=1.0,h=1.5); wall('trophee','x',-25.6,1,-6.0,2.1,n=4,sign='tro2') if 0 else pic('p_aunt','x',-25.6,1,-5.9,1.5,1.0); pic('p_count','x',-25.6,1,1.6,1.5,1.0)
+    P('tapis-persan',-16.2,0,-1.9,0,sign='rugbig',w=13.0,d=5.4); [P('lustre',x,3.4,-1.9,0,l=.35,n=6,light=1.5) for x in(-19.8,-12.7)]; [wall('applique','z',-7.4,1,x,2.05,tone='lampo') for x in(-13.4,-24.6)]; [wall('applique','z',3.6,-1,x,2.05,tone='lampo') for x in(-19.4,-13.9)]; pic('p_general','z',-7.4,1,-11.4,1.5,1.0) ; pic('p_uncle','z',-7.4,1,-18.6,1.5,1.0); tag('menu','x',-7.4,-1,-.9,1.35,.8); pic('p_cat','x',-7.4,-1,-3.4,1.45,.95); P('rideaux',-22.2,0,3.6,180,w=2.4); P('rideaux',-11.2,0,3.6,180,w=2.4); wall('miroir','x',-7.4,-1,-5.6,1.0,w=1.0,h=1.5); pic('p_aunt','x',-25.6,1,-5.9,1.5,1.0); pic('p_count','x',-25.6,1,1.6,1.5,1.0)
     # la bibliotheque
     [P('tapis-persan',x,0,z,t,sign=s_,w=w,d=d) for x,z,t,s_,w,d in((17.4,-1.5,0,'rugbig',5.6,3.6),(9.2,-2.6,0,'rughall',1.7,3.2))]; [P('suspension',x,3.4,z,0,l=.4,m='green',k=1.35,r=.3) for x,z in((17.3,-1.2),(12.3,-2.2),(12.3,2.0),(19.2,-6),(9.0,-6.1))]; [wall('applique','x',23,-1,z,2.15,tone='lampo',k=.7) for z in(-6.4,1.05)]; tag('redbook','x',23,-1,.2,1.5,.28); tag('hush','x',7.4,1,-.6,1.5,.34)
     P('rideaux',11.2,0,3.6,180,w=2.4,m='velg'); P('rideaux',21.6,0,3.6,180,w=2.4,m='velg'); pic('p_doctor','z',3.6,-1,8.7,1.4,.95); P('usure',23.0,0,3.4,180,r=1.72,a0=2,a1=88); P('ruban',22.98,1.4,1.62,270,l=.5); P('ruban',22.98,2.2,3.38,270,l=.4); wall('cadre','x',7.4,1,-5.6,1.3,sign='map',h=.85)
@@ -181,44 +182,45 @@ def interior(g):
     for s in(-1,1):
         P('tapis',s*16.5,0,-9.2,0,w=17.2,d=1.3,m='runner'); [P('suspension',s*x,3.4,-9.2,0,l=.32,m=m,k=1.0) for x,m in((9.6,'orange'),(14.2,'teal'),(18.8,'orange'),(23.8,'teal'))]; pic('p_bride' if s<0 else 'p_diver','z',-7.8,-1,s*13.6,1.4,.9); pic('p_doctor' if s<0 else 'p_uncle','z',-10.6,1,s*14.4,1.4,.9); wall('pendule','z',-10.6,1,s*8.8,2.1,r=.24,pend=.35); tag('bath' if s<0 else 'draught','z',-7.8,-1,s*18.8 if s>0 else s*18.9,1.45,.28); pic('p_twins' if s>0 else 'p_sheep','z',-7.8,-1,s*24 ,1.6,.55)
     # la cuisine
-    [P('suspension',x,3.4,z,0,l=.6,m='avocado',k=1.35) for x,z in((-21,-14.2),(-21,-16.6),(-17.6,-13.6 if 0 else -12.6))]; P('jambons',-20.8,3.4,-20.0); wall('casseroles','z',-21.6,1,-21.6,2.55,w=2.6); wall('cloche','z',-21.6,1,-24.4,2.35); wall('cloche','x',-16,-1,-19.0,2.45) if 0 else None; pic('p_butler','x',-16,-1,-17.6 if 0 else -19.3,1.5,.8) if 0 else None; tag('fridge','z',-21.6,1,-19.4,1.5,.42); wall('pendule','z',-11,-1,-22.9 if 0 else -23.4,2.35,r=.26,sign='face2'); tag('calendar','z',-11,-1,-19.2,1.45,.45); [b(g,-22.9+i*.5,-22.5+i*.5,1.35,1.38,-21.6,-21.36,'woodl') for i in range(0,6,2)]
-    for x0,x1,y in((-20.6,-18.8,1.55),(-20.6,-18.8,1.95)) if 0 else (): b(g,x0,x1,y,y+.03,-21.6,-21.36,'woodl')
+    [P('suspension',x,3.4,z,0,l=.6,m='avocado',k=1.35) for x,z in((-21,-14.2),(-21,-16.6),(-17.6,-12.6))]; P('jambons',-20.8,3.4,-20.0); wall('casseroles','z',-21.6,1,-21.6,2.55,w=2.6); wall('cloche','z',-21.6,1,-24.4,2.35); tag('fridge','z',-21.6,1,-19.4,1.5,.42); wall('pendule','z',-11,-1,-23.4,2.35,r=.26,sign='face2'); tag('calendar','z',-11,-1,-19.2,1.45,.45); [b(g,-22.9+i*.5,-22.5+i*.5,1.35,1.38,-21.6,-21.36,'woodl') for i in range(0,6,2)]
+    for x0,x1,y in(): b(g,x0,x1,y,y+.03,-21.6,-21.36,'woodl')
     b(g,-22.8,-20.2,1.5,1.53,-21.6,-21.36,'woodl'); [g.lathe((-22.6+i*.24,1.53,-21.47),[(.07,0),(.075,.16),(.05,.19)],('orange','cream','avocado','teal')[i%4],7,cap='cork') for i in range(10)]
     # le salon de musique, les trophees
-    P('tapis',-11.8,0,-14.6,0,w=5.0,d=4.0,m='rug2'); P('lustre',-11.6,3.4,-14.9,0,l=.3,light=1.5); [wall('applique','x',-15.6,1,z,2.05,tone='lampr',k=.7) for z in(-16.6,-13.2)]; wall('applique','z',-18.4,1,-13.0 if 0 else -14.7,2.05,tone='lampr',k=.6); pic('p_twins','x',-15.6,1,-15,1.45,.62); pic('p_diver','z',-11,-1,-9.2 if 0 else -13.4,1.6,.9); pic('p_baby','z',-18.4,1,-8.4,1.5,.8); P('usure',-7.4,0,-15.0,180,r=1.72,a0=272,a1=358) if 0 else None; P('ruban',-7.42,1.2,-14.96,270,l=.45); wall('pendule','x',-7.4,-1,-12.2,2.2,r=.24,sign='face2')
-    P('tapis',11.2,0,-14.8,0,w=6.0,d=5.0,m='carpetr'); P('lustre',11.0,3.4,-12.8,0,l=.3,light=1.4); lamp(g,10.8,2.9,-17.2,.8,WARM); [wall('trophee',ax,c,s,u,2.15,n=n,sign=s_) for ax,c,s,u,n,s_ in(('x',7.4,1,-16.6,0,'tro1'),('x',7.4,1,-15.4,2,'tro3'),('z',-18.4,1,8.6,3,'tro4'),('z',-18.4,1,10.6,1,'tro2'),('x',15.6,-1,-13.4,4,'tro4'),('z',-11,-1,9.2,0,'tro1'))]; wall('trophee','z',-18.4,1,15.0 if 0 else 14.9,2.15,n=2,sign='tro3'); wall('applique','x',15.6,-1,-14.6,2.05,k=.7); wall('applique','x',7.4,1,-11.6,2.05,k=.7)
+    P('tapis',-11.8,0,-14.6,0,w=5.0,d=4.0,m='rug2'); P('lustre',-11.6,3.4,-14.9,0,l=.3,light=1.5); [wall('applique','x',-15.6,1,z,2.05,tone='lampr',k=.7) for z in(-16.6,-13.2)]; wall('applique','z',-18.4,1,-14.7,2.05,tone='lampr',k=.6); pic('p_twins','x',-15.6,1,-15,1.45,.62); pic('p_diver','z',-11,-1,-13.4,1.6,.9); pic('p_baby','z',-18.4,1,-8.4,1.5,.8); P('ruban',-7.42,1.2,-14.96,270,l=.45); wall('pendule','x',-7.4,-1,-12.2,2.2,r=.24,sign='face2')
+    P('tapis',11.2,0,-14.8,0,w=6.0,d=5.0,m='carpetr'); P('lustre',11.0,3.4,-12.8,0,l=.3,light=1.4); lamp(g,10.8,2.9,-17.2,.8,WARM); [wall('trophee',ax,c,s,u,2.15,n=n,sign=s_) for ax,c,s,u,n,s_ in(('x',7.4,1,-16.6,0,'tro1'),('x',7.4,1,-15.4,2,'tro3'),('z',-18.4,1,8.6,3,'tro4'),('z',-18.4,1,10.6,1,'tro2'),('x',15.6,-1,-13.4,4,'tro4'),('z',-11,-1,9.2,0,'tro1'))]; wall('trophee','z',-18.4,1,14.9,2.15,n=2,sign='tro3'); wall('applique','x',15.6,-1,-14.6,2.05,k=.7); wall('applique','x',7.4,1,-11.6,2.05,k=.7)
     # le bureau
-    P('tapis-persan',21.6,0,-16.4,0,sign='rugbig',w=6.0,d=4.2); [P('suspension',x,3.4,z,0,l=.45,m='green',k=1.3,r=.3) for x,z in((21.7,-16.6),(23.6,-12.8),(17.4 if 0 else 19.6,-20.2))]; tag('safe','x',25.6,-1,-19.1,1.35,.30); wall('cadre','x',25.6,-1,-13.4,1.3,sign='starmap',h=.8); wall('cadre','x',25.6,-1,-16,1.65,sign='diploma',h=.4); pic('p_count','z',-11,-1,17.6,1.4,1.0); wall('pendule','z',-11,-1,24.9,2.0,r=.26,pend=.4); P('tapis',23.8,0,-12.4,0,w=2.6,d=1.8,m='rug1')
+    P('tapis-persan',21.6,0,-16.4,0,sign='rugbig',w=6.0,d=4.2); [P('suspension',x,3.4,z,0,l=.45,m='green',k=1.3,r=.3) for x,z in((21.7,-16.6),(23.6,-12.8),(19.6,-20.2))]; tag('safe','x',25.6,-1,-19.1,1.35,.30); wall('cadre','x',25.6,-1,-13.4,1.3,sign='starmap',h=.8); wall('cadre','x',25.6,-1,-16,1.65,sign='diploma',h=.4); pic('p_count','z',-11,-1,17.6,1.4,1.0); wall('pendule','z',-11,-1,24.9,2.0,r=.26,pend=.4); P('tapis',23.8,0,-12.4,0,w=2.6,d=1.8,m='rug1')
     # l'etage : les couloirs
     for s in(-1,1):
         P('tapis',s*16.4,U,-11.2,0,w=17.6,d=1.4,m='runner'); [P('suspension',s*x,7.2,-11.2,0,l=.4,m=m,k=1.05) for x,m in((9.0,'teal'),(14.6,'orange'),(19.4,'teal'),(24.4,'orange'))]; pic('p_general' if s<0 else 'p_founder','x',s*25.6,-s,-11.2,U+1.3,1.0); pic('p_baby' if s>0 else 'p_cat','z',-9.8,-1,s*14.8,U+1.35,.9); pic('p_diver' if s<0 else 'p_bride','z',-9.8,-1,s*24 ,U+1.35,.9); pic('p_twins' if s<0 else 'p_sheep','z',-12.6,1,s*20,U+1.55,.55); wall('pendule','z',-9.8,-1,s*18.9,U+1.9,r=.22,pend=.3)
     for x,z,t,m,k in((-24,3.6,180,'velb',0),(-19.6,3.6,180,'velb',1),(19.6,3.6,180,'velp',0),(24,3.6,180,'velp',2)): murs.dead_window(g,x,U+.95,z,t,m)
-    for z,s in((-6.4,-1),(-1.0,-1),(-6.4 if 0 else -7.8,1),(-1.0 if 0 else 1.2,1)): 
+    for z,s in((-6.4,-1),(-1.0,-1),(-7.8,1),(1.2,1)): 
         if s<0 and z==-6.4 or s>0 and z!=1.2 and 0: continue
         murs.dead_window(g,s*25.6,U+.95,z if s<0 else (-1.0 if z==1.2 else z),90 if s<0 else 270,'velb' if s<0 else 'velp') if not(s<0 and z==-1.0 and 0) else None
     for x,z,t,m in((-23.6,-21.6,0,'mustardp'),(-13.6,-21.6,0,'dust'),(-9.6,-21.6,0,'dust') ,(13.6,-21.6,0,'orange'),(20.9,-21.6,0,'velb'),(23.8,-21.6,0,'velb'),(-25.6,-15.0,90,'mustardp'),(25.6,-15.2,270,'velb')): murs.dead_window(g,x,U+.95,z,t,m)
     # les chambres
-    P('tapis',-21,U,-3,0,w=4.4,d=3.4,m='rug3'); P('suspension',-21,7.2,-3,0,l=.5,m='blue',k=1.5,r=.32); wall('applique','x',-25.6,1,-5.2,U+1.9,k=.6); wall('applique','x',-25.6,1,-9.0 if 0 else -9.1,U+1.9,k=.5); pic('p_aunt','x',-16.6,-1,-6.4,U+1.3,1.0); pic('p_butler','z',-9.4,1,-23.8 if 0 else -24.0,U+1.35,.85); tag('hush','x',-16.6,-1,1.2,U+1.4,.34); pic('p_sheep','z',3.6,-1,-21.8 if 0 else -21.75,U+1.75,.5)
+    P('tapis-rond',-21,U,-3,20,r=2.3,m=('velb','cream','blue')); P('peau-bete',-21.2,U+.02,-2.7,205); P('suspension',-21,7.2,-3,0,l=.5,m='blue',k=1.5,r=.32); wall('applique','x',-25.6,1,-5.2,U+1.9,k=.6); wall('applique','x',-25.6,1,-9.1,U+1.9,k=.5); pic('p_aunt','x',-16.6,-1,-6.4,U+1.3,1.0); pic('p_butler','z',-9.4,1,-24.0,U+1.35,.85); tag('hush','x',-16.6,-1,1.2,U+1.4,.34); pic('p_sheep','z',3.6,-1,-21.75,U+1.75,.5)
     P('tapis',-12,U,-3,0,w=4.2,d=3.6,m='rug2'); P('suspension',-11.8,7.2,-3,0,l=.5,m='red',tone='lampr',k=1.5,r=.34); [wall('applique','x',-7.4,-1,z,U+1.9,tone='lampr',k=.6) for z in(-7.6,-3.2)]; pic('p_founder','x',-7.4,-1,-5.45,U+1.35,1.05); wall('cadre','x',-16.2,1,-4.4,U+1.2,sign='film1',h=1.0); wall('cadre','x',-16.2,1,.2,U+1.2,sign='film2',h=1.0); wall('miroir','z',-9.4,1,-9.2,U+.9,w=.9,h=1.4)
-    P('tapis',11.6,U,-3,0,w=4.2,d=3.6,m='carpetg'); P('tapis',11.6,U+.002,-3,0,w=2.6,d=2.2,m='rug3'); P('suspension',11.8,7.2,-3,0,l=.5,m='avocado',k=1.5,r=.32); [wall('applique','x',7.4,1,z,U+1.9,k=.55) for z in(-7.2,-3.4)]; pic('p_uncle','x',7.4,1,-5.3,U+1.35,1.0); wall('cadre','x',16.2,-1,-4.6,U+1.2,sign='sales',h=.55); [P('lierre',x,U+.0,z,t,w=w,h=h,n=i) for i,(x,z,t,w,h) in enumerate(((7.42,.6,90,1.4,2.4),(16.18,1.5,270,1.6,2.9),(9.2,3.58,180,1.4,2.7)))]
-    P('tapis-persan',21.2,U,-3,0,sign='rugbig',w=5.0,d=3.6); P('lustre',21.2,7.2,-2.6,0,l=.35,light=1.5); [wall('applique','x',25.6,-1,z,U+1.95,tone='lampo',k=.55) for z in(-3.6,-7.0)]; pic('p_bride','x',16.6,1,-5.6,U+1.2,1.3); pic('p_count','z',-9.4,1,23.4 if 0 else 24.2,U+1.3,1.0); wall('miroir','x',16.6,1,.6,U+.8,w=.9,h=1.6); tag('notice','z',3.6,-1,17.5 if 0 else 17.6,U+1.3,.5)
-    P('tapis',-22.4,U,-17.0,0,w=2.8,d=2.8,m='rug2'); P('suspension',-22.4,7.2,-17.2,0,l=.4,m='mustardp',k=1.45,r=.3); [tag(s_,'x',-19,-1,z,y,.36,tilt=t) for s_,z,y,t in(('kid1',-14.4,U+1.3,-4),('kid2',-15.1,U+1.5,3),('kid3',-14.7,U+.8,2))]; tag('kid3','z',-12.6 if 0 else -13,-1,-20.2,U+1.2,.4,tilt=-3); wall('coucou','z',-13,-1,-24.6,U+2.0); blocks(g,-21.4,U,-15.2)
-    P('neon',-11.6,7.2,-17.4,0,l=2.2,k=1.5); [wall('miroir','z',-13,-1,x,U+1.05,w=.75,h=1.0,m='chrome') for x in(-9.47,-8.42)]; tag('bath','x',-15.8,1,-16.6,U+1.35,.34); P('tapis',-13.2,U,-16.6,0,w=1.4,d=2.0,m='rug3'); P('champignons',-15.6,U,-19.9,0,n=0); pic('p_diver','x',-7.4,-1,-19.6 if 0 else -19.4,U+1.35,.8,m='chrome'); [b(g,-15.8,-15.72,U+.95,U+1.0,z,z+.5,'chrome','W') for z in()]
-    P('neon',11.6,7.2,-17.4,0,l=2.2,k=1.4); tag('sheets','z',-21.6,1,9.2,U+1.35,.34); sheets(g); P('tapis',11.4,U,-15.6,0,w=2.0,d=1.4,m='plaid'); wall('pendule','z',-13,-1,9.0 if 0 else 9.6,U+1.9,r=.26,sign='face2')
-    P('tapis',22.3,U,-17.2,0,w=3.4,d=3.4,m='rug2'); P('suspension',20.6,7.2,-15.2,0,l=.4,m='blue',k=1.0); P('suspension',24.3,7.2,-19.6 if 0 else -18.4,0,l=.5,m='blue',k=.8); wall('cadre','z',-13,-1,24.5,U+1.0,sign='starmap',h=1.0); wall('cadre','x',19,1,-18.4,U+1.1,sign='moon',h=1.0); wall('chandelle-murale','x',19,1,-19.7,U+1.9); stars(g)
+    P('tapis-rond',11.6,U,-3,0,r=2.2,m=('velg','leaf','avocado')); P('suspension',11.8,7.2,-3,0,l=.5,m='avocado',k=1.5,r=.32); [wall('applique','x',7.4,1,z,U+1.9,k=.55) for z in(-7.2,-3.4)]; pic('p_uncle','x',7.4,1,-5.3,U+1.35,1.0); wall('cadre','x',16.2,-1,-4.6,U+1.2,sign='sales',h=.55); [P('lierre',x,U+.0,z,t,w=w,h=h,n=i) for i,(x,z,t,w,h) in enumerate(((7.42,.6,90,1.4,2.4),(16.18,1.5,270,1.6,2.9),(9.2,3.58,180,1.4,2.7)))]
+    P('tapis-persan',21.2,U,-3,0,sign='rugbig',w=5.0,d=3.6); P('lustre',21.2,7.2,-2.6,0,l=.35,light=1.5); [wall('applique','x',25.6,-1,z,U+1.95,tone='lampo',k=.55) for z in(-3.6,-7.0)]; pic('p_bride','x',16.6,1,-5.6,U+1.2,1.3); pic('p_count','z',-9.4,1,24.2,U+1.3,1.0); wall('miroir','x',16.6,1,.6,U+.8,w=.9,h=1.6); tag('notice','z',3.6,-1,17.6,U+1.3,.5)
+    P('tapis',-22.4,U,-17.0,0,w=2.8,d=2.8,m='rug2'); P('suspension',-22.4,7.2,-17.2,0,l=.4,m='mustardp',k=1.45,r=.3); [tag(s_,'x',-19,-1,z,y,.36,tilt=t) for s_,z,y,t in(('kid1',-14.4,U+1.3,-4),('kid2',-15.1,U+1.5,3),('kid3',-14.7,U+.8,2))]; tag('kid3','z',-13,-1,-20.2,U+1.2,.4,tilt=-3); wall('coucou','z',-13,-1,-24.6,U+2.0); blocks(g,-21.4,U,-15.2)
+    P('neon',-11.6,7.2,-17.4,0,l=2.2,k=1.5); [wall('miroir','z',-13,-1,x,U+1.05,w=.75,h=1.0,m='chrome') for x in(-9.47,-8.42)]; tag('bath','x',-15.8,1,-16.6,U+1.35,.34); P('tapis-rond',-13.1,U,-16.6,0,r=.85,m=('teal','cream','teal')); P('champignons',-15.6,U,-19.9,0,n=0); pic('p_diver','x',-7.4,-1,-19.4,U+1.35,.8,m='chrome')
+    P('neon',11.6,7.2,-17.4,0,l=2.2,k=1.4); tag('sheets','z',-21.6,1,9.2,U+1.35,.34); sheets(g); P('tapis',11.4,U,-15.6,0,w=2.0,d=1.4,m='plaid'); wall('pendule','z',-13,-1,9.6,U+1.9,r=.26,sign='face2')
+    P('tapis',22.3,U,-17.2,0,w=3.4,d=3.4,m='rug2'); P('suspension',20.6,7.2,-15.2,0,l=.4,m='blue',k=1.0); P('suspension',24.3,7.2,-18.4,0,l=.5,m='blue',k=.8); wall('cadre','z',-13,-1,24.5,U+1.0,sign='starmap',h=1.0); wall('cadre','x',19,1,-18.4,U+1.1,sign='moon',h=1.0); wall('chandelle-murale','x',19,1,-19.7,U+1.9); stars(g)
     # la salle aux horloges : elles ne sont d'accord sur rien
     P('tapis',0,U,-17.4,0,w=5.0,d=4.6,m='rug1'); P('lustre',0,7.2,-17.2,0,l=.3,r=.7,n=8,light=1.7)
     for ax,c,s,u,y,r,sg,pn in(('x',-7,1,-20.6,2.2,.34,'face1',.4),('x',-7,1,-19.4,1.7,.22,'face3',0),('x',-7,1,-18.5,2.4,.26,'face2',0),('x',-7,1,-14.6,2.1,.36,'face1',0),('x',7,-1,-20.4,2.0,.40,'face2',0),('x',7,-1,-19.2,2.5,.20,'face1',.3),('x',7,-1,-18.5,1.7,.26,'face3',0),('x',7,-1,-14.7,2.2,.32,'face1',.4),('z',-13.4,-1,-3.0,2.0,.34,'face3',.4),('z',-13.4,-1,-2.0,2.55,.18,'face1',0),('z',-13.4,-1,2.2,2.5,.24,'face2',0),('z',-13.4,-1,3.2,2.0,.36,'face1',.3),('z',-21.6,1,-4.3,2.4,.26,'face2',0),('z',-21.6,1,4.0,2.5,.20,'face3',.25),('z',-21.6,1,6.2,2.1,.30,'face1',0),('z',-21.6,1,-6.2,2.2,.30,'face1',.3)): wall('pendule',ax,c,s,u,U+y,r=r,sign=sg,pend=pn)
-    [wall('coucou','x',s*7,-s,-15.0 if s<0 else -21.0,U+(1.5 if s<0 else 1.3),n=i) for i,s in enumerate((-1,1))] if 0 else wall('coucou','z',-13.4,-1,5.4,U+2.2,n=1); [wall('applique','x',s*7,-s,-17.95 if 0 else -14.0,U+1.95,k=.5) for s in(-1,1)]; tag('late','z',-13.4,-1,-1.75 if 0 else 1.95 if 0 else -5.4,U+2.62 if 0 else U+2.55,.30)
+    wall('coucou','z',-13.4,-1,5.4,U+2.2,n=1); [wall('applique','x',s*7,-s,-14.0,U+1.95,k=.5) for s in(-1,1)]; tag('late','z',-13.4,-1,-5.4,U+2.55,.30)
+    bricoles.scatter(g)
     # les escaliers de service
-    for s in(-1,1): wall('applique','x',s*16.2 if 0 else s*(18.6),-s,-15.5,5.4,k=.8); wall('applique','x',s*18.6,-s,-19.2,2.2,k=.8); pic('p_butler' if s<0 else 'p_doctor','x',s*18.6,-s,-17.2,4.2,.8); pic('p_twins','z',-20,1,s*17.4,U+1.5 if 0 else 5.2,.6)
+    for s in(-1,1): wall('applique','x',s*(18.6),-s,-15.5,5.4,k=.8); wall('applique','x',s*18.6,-s,-19.2,2.2,k=.8); pic('p_butler' if s<0 else 'p_doctor','x',s*18.6,-s,-17.2,4.2,.8); pic('p_twins','z',-20,1,s*17.4,5.2,.6)
     # les coins
     [P('toile',x,y,z,t) for x,y,z,t in((-25.6,3.4,-7.4,0),(25.6,3.4,-21.6,270),(-15.6,3.4,-18.4,0),(15.6,3.4,-11,180),(-25.6,7.2,-9.4,0),(25.6,7.2,3.6,180),(7.4,7.2,-21.6,0),(-7,7.2,-21.6,0),(-7.4,7.2,3.6,180),(16.2,7.2,3.6,180))]
 def wallbooks(g,x,z,l):
     """des livres sur la cloison qui cache l'escalier : le mur a l'air d'une bibliotheque de bout en bout"""
     with g.move(x,0,z,270):
-        for y in(.75,1.15) if 0 else (1.25,1.65): pass
-        b(g,-l/2,l/2,.0,2.5,.0,.035,'woodd','N'); [b(g,-l/2,l/2,y-.03,y,.035,.20 if 0 else .15,'woodd','N') for y in(.16,.60,1.04,1.48,1.92,2.36)]; [books(g,-l/2+.02,l/2-.02,y,.035,.14,.33) for y in(.16,.60,1.04,1.48,1.92)]; [b(g,s*l/2-.03,s*l/2+.03,0,2.42,.0,.16,'woodd','N') for s in(-1,1)]; b(g,-l/2-.06,l/2+.06,2.42,2.52,0,.19,'woodd','N')
+        for y in(1.25,1.65): pass
+        b(g,-l/2,l/2,.0,2.5,.0,.035,'woodd','N'); [b(g,-l/2,l/2,y-.03,y,.035,.15,'woodd','N') for y in(.16,.60,1.04,1.48,1.92,2.36)]; [books(g,-l/2+.02,l/2-.02,y,.035,.14,.33) for y in(.16,.60,1.04,1.48,1.92)]; [b(g,s*l/2-.03,s*l/2+.03,0,2.42,.0,.16,'woodd','N') for s in(-1,1)]; b(g,-l/2-.06,l/2+.06,2.42,2.52,0,.19,'woodd','N')
 def blocks(g,x,y,z):
     for i,(a,c,m,h) in enumerate(((0,0,'red',0),(.26,.05,'blue',0),(.12,.02,'mustardp',.2),(-.3,.3,'teal',0),(.6,.4,'orange',0))):
         with g.move(x+a,y+h,z+c,i*23): b(g,-.10,.10,0,.20,-.10,.10,m,'B')
@@ -241,13 +243,13 @@ def stars(g):
 def below(g):
     P=lambda id_,x,y,z,t=0,**k:put(g,id_,x,y,z,t,**k); C=-.4
     [P('lampe-cave',x,C,z,0,k=k) for x,z,k in((-22,-9.6,1.2),(-17.6,-10.6,1.2),(-15,-9,.9),(-11,-10.3,1.1),(-6.4,-10.3,1.1),(-1.8,-10.3,1.1),(3,-10.3,1.1),(20.5,-2,1.1),(20.5,3.2,1.1),(20.5,8.4,1.1))]; P('lampe-cave',-24.5,3.4,-16.5,0,k=.9)
-    [P('soupente',x,C,-11.6,0,l=l,n=1) for x,l in((-4.2,18.6),)]; [P('chandelle-murale',x,L+1.7,z,t,n=int(x)) for x,z,t in((-25.6,-9.0,90),(-14.02 if 0 else -20,-7.42,180),(23.42,-1.6,90),(25.58,-3.8,270))]; P('affiche',-14.02,L+1.5,-12.6 if 0 else -8.2,270,sign='cellar',h=.36) ; P('toile',-25.6,C,-7.4,90) ; [P('champignons',x,L,z,0,n=i) for i,(x,z) in enumerate(((-13.4,-9.2),(-8,-11.4),(-2.6,-9.2),(4.2,-11.4),(21.6,1.4),(19.4,6.2)))]
+    [P('soupente',x,C,-11.6,0,l=l,n=1) for x,l in((-4.2,18.6),)]; [P('chandelle-murale',x,L+1.7,z,t,n=int(x)) for x,z,t in((-25.6,-9.0,90),(-20,-7.42,180),(23.42,-1.6,90),(25.58,-3.8,270))]; P('affiche',-14.02,L+1.5,-8.2,270,sign='cellar',h=.36) ; P('toile',-25.6,C,-7.4,90) ; [P('champignons',x,L,z,0,n=i) for i,(x,z) in enumerate(((-13.4,-9.2),(-8,-11.4),(-2.6,-9.2),(4.2,-11.4),(21.6,1.4),(19.4,6.2)))]
     # les cuves et le labo
-    [P('neon',x,C,z,t,l=1.9,k=k) for x,z,t,k in((8.2,-14.4,0,1.3),(12.8,-14.2,0,1.3),(8.2,-8.4,0,1.2),(12.8,-7.6,0,1.2),(18.2,-15.2,0,1.3),(23.4,-13.0,90,1.2),(22.6,-8.0,0,1.3),(18.2,-8.6,0,1.1))]; P('scialytique',21.6,C,-16.2,0,l=.9)
-    P('affiche',5.62,L+1.4,-7.6,90,sign='tank',h=.5); P('affiche',14.6 if 0 else 14.9,L+1.35,-16.98,0,sign='alive',h=.40) ; P('affiche',19.4,L+1.4,-16.98,0,sign='surgery',h=.36); P('affiche',24.2,L+1.35,-16.98,0,sign='blue',h=.8); P('affiche',15.82,L+1.5,-13.4,90,sign='blue',h=.6) if 0 else None; P('affiche',15.38,L+1.35,-11.4,270,sign='notice',h=.6); P('pendule',15.38,L+2.2,-10 ,270,r=.26,sign='face3'); P('soupente',10.5,C,-17,0,l=9.4); P('soupente',15.8 if 0 else 15.38,C,-11.4,270,l=4.2) ; P('soupente',22.6,C,-4.82,180,l=1.2) if 0 else None
-    [P('affiche',19.22,L+1.4,z,90,sign=s_,h=h) for z,s_,h in((-2.6,'draught',.36),(5.8,'cellar',.36))]; b(g,16.6,19.4,L,L+.012,-14.4,-10.8,'mustardp','B') if 0 else None; cables(g)
+    [P('neon',x,C,z,t,l=1.9,k=k*.36) for x,z,t,k in((8.2,-14.4,0,1.3),(12.8,-14.2,0,1.3),(8.2,-8.4,0,1.2),(12.8,-7.6,0,1.2),(18.2,-15.2,0,1.3),(23.4,-13.0,90,1.2),(22.6,-8.0,0,1.3),(18.2,-8.6,0,1.1))]; P('scialytique',21.6,C,-16.2,0,l=.9)
+    P('affiche',5.62,L+1.4,-7.6,90,sign='tank',h=.5); P('affiche',14.9,L+1.35,-16.98,0,sign='alive',h=.40) ; P('affiche',19.4,L+1.4,-16.98,0,sign='surgery',h=.36); P('affiche',24.2,L+1.35,-16.98,0,sign='blue',h=.8); P('affiche',15.38,L+1.35,-11.4,270,sign='notice',h=.6); P('pendule',15.38,L+2.2,-10 ,270,r=.26,sign='face3'); P('soupente',10.5,C,-17,0,l=9.4); P('soupente',15.38,C,-11.4,270,l=4.2) 
+    [P('affiche',19.22,L+1.4,z,90,sign=s_,h=h) for z,s_,h in((-2.6,'draught',.36),(5.8,'cellar',.36))]; cables(g)
     # la crypte
-    [P('niche-crypte',25.99,1.2,z,270,w=1.1,h=.75,n=i) for i,z in enumerate((14.4,16.4,18.4,20.4))]; [P('niche-crypte',x,1.2,13.02,0,w=.9,h=.75,n=i+1) for i,x in enumerate((23.2,24.9))]; [P('niche-crypte',x,1.2,22.98,180,w=.9,h=.75,n=i) for i,x in enumerate((20.6,22.4,24.4))]; [P('chandelle-murale',x,2.0,z,t,n=int(z)) for x,z,t in((19.22,19.95 if 0 else 14.2,90),(22.9 if 0 else 23.4,22.98,180),(25.98,22.2,270),(25.98,15.4,270))]; P('toile',19.2,2.9,13,0); P('toile',26,2.9,23,180); b(g,21.78,22.12,.98,1.06,12.98,19.6,'lime')
+    [P('niche-crypte',25.99,1.2,z,270,w=1.1,h=.75,n=i) for i,z in enumerate((14.4,16.4,18.4,20.4))]; [P('niche-crypte',x,1.2,13.02,0,w=.9,h=.75,n=i+1) for i,x in enumerate((23.2,24.9))]; [P('niche-crypte',x,1.2,22.98,180,w=.9,h=.75,n=i) for i,x in enumerate((20.6,22.4,24.4))]; [P('chandelle-murale',x,2.0,z,t,n=int(z)) for x,z,t in((19.22,14.2,90),(23.4,22.98,180),(25.98,22.2,270),(25.98,15.4,270))]; P('toile',19.2,2.9,13,0); P('toile',26,2.9,23,180); b(g,21.78,22.12,.98,1.06,12.98,19.6,'lime')
 def cables(g):
     """les cables de la machine a la table, au plafond et au sol"""
     q=random.Random(9); [g.chain([(18.9,-.55,-12.6),(19.4+i*.2,-.62,-13.6),(20.6+i*.3,-.60,-15.2),(21.2+i*.3,-.7,-16.0)],.028,m,5) for i,m in enumerate(('red','cable','liquid'))]; [g.chain([(x,L+.03,-11.6+.2*i),(x-.6,L+.03,-10.8+.3*i),(16.5,L+.03,-10.9+.2*i)],.03,'cable',5) for i,x in enumerate((18.2,18.5))]
@@ -255,9 +257,9 @@ def yard(g):
     P=lambda id_,x,y,z,t=0,**k:put(g,id_,x,y,z,t,**k); murs.roof(g); murs.front(g); [murs.balcony(g,s) for s in(-1,1)]; [murs.false_window(g,*q,k=i) for i,q in enumerate(murs.FAKE_S+murs.FAKE_N+murs.FAKE_W)]
     [P('lierre',x,0,z,t,w=w,h=h,n=i) for i,(x,z,t,w,h) in enumerate(((-24.9,4.02,0,1.5,6.2),(-14.2,4.02,0,1.2,3.3),(8.6,4.02,0,1.8,3.2),(25.0,4.02,0,1.6,5.6),(-6.0,4.02,0,1.2,4.6),(-26.02,-14,270,4.2,5.0),(26.02,-4,90,3.6,5.6),(26.02,-18,90,3,4.4),(-15,-22.02,180,1.6,5.4),(1.6,-22.02,180,2.2,6.2),(16.4,-22.02,180,4.0,5.6),(-22,-22.02,180,3.6,4.6),(18.78,16,270,3.6,2.9),(-26.02,-3,270,3.2,4.0)))]
     P('serre-charpente',0,0,0); P('crypte-facade',0,0,0); P('grille-portail',0,0,25.0); [P('cloture',x,0,25.1,0,l=6.0) for x in(-27,-21,-15,-9)]; [P('cloture',x,0,25.1,0,l=6.0) for x in(9,15,21,27)]; [P('cloture',s*4.3,0,25.1,0,l=3.4) for s in(-1,1)]; [P('cloture',s*30.1,0,z,90,l=6.5) for s in(-1,1) for z in [-23.75+i*6.5 for i in range(8)]]; [P('cloture',x,0,-27.1,0,l=6.0) for x in range(-27,28,6)]
-    [P('lampadaire-mural',0,0,0)] if 0 else None
-    G=[(14,13),(16.4,15.4),(13.6,18),(16.2,21),(28,10)]; [P('terre-tombe',x,0,z+1.25,0,n=i) for i,(x,z) in enumerate(G)]; P('affiche',-8.2 if 0 else 0,0,0,0,sign='garden',h=.0001) if 0 else None
-    for x,z,t,s_,h in((-14.2,8.0,20,'garden',.42),(3.4,21.4 if 0 else 21.2,-15,'sales',.55),(12.0,13.2,-10,'dog',.0)): 
+    None
+    G=[(14,13),(16.4,15.4),(13.6,18),(16.2,21),(28,10)]; [P('terre-tombe',x,0,z+1.25,0,n=i) for i,(x,z) in enumerate(G)]; None
+    for x,z,t,s_,h in((-8.4,10.87,0,'garden',.42),(9.6,24.9,180,'sales',.55)):   # (contre une haie, contre la grille)
         if h: 
             with g.move(x,0,z,t): b(g,-.035,.035,0,1.15,-.05,-.01,'woodd','B'); note(g,s_,0,.75,0,h); b(g,-h*1.75 if s_=='garden' else -.52,h*1.75 if s_=='garden' else .52,.74,.76+h,-.012,.008,'woodd')
     # le sol : herbes, feuilles, champignons

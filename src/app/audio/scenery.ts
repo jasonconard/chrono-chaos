@@ -201,11 +201,23 @@ export const SCENERY = {
     sounds: CANYON,
   },
   manor: {
-    // Le piano joue tout seul, le hall et la bibliothèque ont leur feu, les cuves bouillent
+    // Le piano joue tout seul, la salle à manger et la bibliothèque ont leur feu, les cuves bouillent
     hums: [
       { name: "piano", from: [at(-12.2, 1.2, -14.7)], reach: 5 },
-      { name: "fire", from: [at(-7.2, 0.6, -15.9)], reach: 2 },
-      { name: "brew", from: [at(19, -2.4, -12.6), at(7, -2.6, -15)], reach: 3 },
+      {
+        name: "fire",
+        from: [at(-25, 0.6, -2), at(7.8, 0.6, -2.9)],
+        reach: 2.4,
+      },
+      {
+        name: "brew",
+        from: [
+          at(11.3, -2.2, -16.3),
+          at(8.5, -2.2, -5.5),
+          at(6.2, -2.6, -15.6),
+        ],
+        reach: 2.6,
+      },
     ],
     sounds: MANSION,
   },

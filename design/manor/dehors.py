@@ -77,7 +77,7 @@ def computer(g,w=2.9,h=2.1,d=.6,n=0):
             with g.on(glow=(.10,.55,.30)): note(g,'scope',x,h-.42,d/2-.014,.26)
             b(g,x-q/2+.06,x+q/2-.06,.92,1.0,d/2-.14,d/2+.0,'tin'); g.quad((x-.18,.45,d/2-.005),(x+.18,.45,d/2-.005),(x+.18,.93,d/2-.005),(x-.18,.93,d/2-.005),'paper')
         else: [b(g,x-q/2+.08,x+q/2-.08,.20+j*.24,.38+j*.24,d/2-.02,d/2-.005,'tin','N') for j in range(4)]
-    lamp(g,0,1.7,d/2+.4,.7,GREEN); b(g,-w/2+.06,-w/2+.5,h-.10,h-.05,d/2,d/2+.004,'panelo','N') if 0 else None
+    lamp(g,0,1.7,d/2+.4,.7,GREEN)
 @piece('table-operation','Table d\'opération','manoir',True)
 def optable(g,w=2.0,h=.95,d=1.0,n=0):
     b(g,-w/2,w/2,h-.13,h-.08,-d/2+.08,d/2-.08,'chrome'); cushion(g,-w/2+.03,w/2-.03,h-.08,h,-d/2+.11,d/2-.11,'cloth',.03); g.lathe((0,0,0),[(.36,0),(.30,.06),(.09,.12),(.09,h-.13)],'iron',10); [g.chain([(x,h-.04,-d/2+.06),(x,h+.13,-.2),(x,h+.16,0),(x,h+.13,.2),(x,h-.04,d/2-.06)],.022,'leather',4) for x in(-.45,.40)]
@@ -86,7 +86,7 @@ def optable(g,w=2.0,h=.95,d=1.0,n=0):
 @piece('scialytique','Lampe d\'opération','manoir')
 def oplamp(g,l=.9): g.bar((0,0,0),(0,-l,0),.025,'chrome',6); g.lathe((0,-l-.16,0),[(.42,0),(.38,.10),(.10,.18)],'chrome',14,caps=(0,1)); (lambda:None)(); [(_disc(g,a)) for a in range(5)]; lamp(g,0,-l-.45,0,1.5,COLD)
 def _disc(g,a):
-    with g.on(glow=(1.5,1.7,1.8)): c=V((.24*cos(a*1.257),0,.24*sin(a*1.257))) if a<5 else V((0,0,0)); y=[p for p in()] or None; g.fan([(c.x+.10*cos(-t),-.90-.155,c.z+.10*sin(-t)) for t in [2*pi*i/8 for i in range(8)]][::-1],'lamp')
+    with g.on(glow=(1.5,1.7,1.8)): c=V((.24*cos(a*1.257),0,.24*sin(a*1.257))) if a<5 else V((0,0,0)); g.fan([(c.x+.10*cos(-t),-.90-.155,c.z+.10*sin(-t)) for t in [2*pi*i/8 for i in range(8)]][::-1],'lamp')
 @piece('etagere-bocaux','Étagère à bocaux','manoir',True)
 def jars(g,w=5.0,h=2.2,d=.47,n=0):
     k=4; [b(g,-w/2+(w-.05)*i/k,-w/2+(w-.05)*i/k+.05,0,h,-d/2,d/2,'iron','B') for i in range(k+1)]; b(g,-w/2,w/2,.05,h,-d/2,-d/2+.02,'black','NB')
@@ -111,7 +111,7 @@ def tomb_(g,w=1.6,h=.95,d=3.4,n=0):
     b(g,-w/2,w/2,0,.14,-d/2,d/2,'tomb','B'); b(g,-w/2+.10,w/2-.10,.14,h-.16,-d/2+.10,d/2-.10,'tomb','B'); b(g,-w/2+.02,w/2-.02,h-.16,h,-d/2+.02,d/2-.02,'marble'); note(g,'sarco',0,.26,d/2-.10,.42)
     with g.move(turn=180): note(g,'sarco',0,.26,d/2-.10,.42)
     for s in(-1,1): [b(g,s*(w/2-.10)-.02,s*(w/2-.10)+.02,.22,h-.22,z-.38,z+.38,'limed') for z in(-1.05,0,1.05)]
-    with g.on(kind='thin'): b(g,-.2,.2,h,h+.05,.9,1.25,'paper') if 0 else None; g.ball((0,h+.05,-1.15),.17,'marble',8,5,.8); g.chain([(0,h+.03,-.95),(0,h+.05,-.3),(0,h+.03,.9)],[.16,.22,.12],'marble',7) if 0 else None; b(g,-.14,.14,h,h+.12,.86,1.14,'velr'); [b(g,.3,.32,h,h+.01,.2,.4,'gold')]
+    with g.on(kind='thin'): g.ball((0,h+.05,-1.15),.17,'marble',8,5,.8); b(g,-.14,.14,h,h+.12,.86,1.14,'velr'); [b(g,.3,.32,h,h+.01,.2,.4,'gold')]
 @piece('niche-crypte','Niche à crânes','manoir')
 def niche(g,w=1.0,h=.7,n=0):
     b(g,-w/2,w/2,0,h,.0,.012,'black','N'); [b(g,*q,'limed','N') for q in((-w/2-.08,w/2+.08,-.08,0,0,.10),(-w/2-.08,-w/2,0,h,0,.10),(w/2,w/2+.08,0,h,0,.10),(-w/2-.08,w/2+.08,h,h+.08,0,.10))]; 
@@ -147,7 +147,7 @@ def car(g,w=2.0,h=1.4,d=4.6,n=0):
     for s in(-1,1): g.slab([(s*hw*.90,.84,-1.0),(s*hw*.94,.84,-d/2+.02),(s*hw*.98,1.18,-d/2+.0),(s*hw*.92,.90,-1.1)][::s],.05,m); g.spike((s*hw*.95,1.06,-d/2+.02),(s*hw*.95,1.06,-d/2-.05),.05,'red',6); b(g,s*hw-.012,s*hw+.012,.55,.60,-d/2+.3,d/2-.3,'chrome')
     for z in(d/2-.85,-d/2+.95):
         for s in(-1,1):
-            flat=(z>0 and s<0); y=.27 if flat else .33; g.lathe((s*(hw-.20) if s>0 else -hw+.0,y,z),[(.33,0),(.33,.20)],'black',12,'x',cap='chrome')
+            flat=(z>0 and s<0); y=.27 if flat else .33; g.lathe((s*(hw-.20) if s>0 else -hw,y,z),[(.31,0),(.33,.03),(.33,.17),(.31,.20)],'black',12,'x',cap='black'); g.lathe((hw if s>0 else -hw-.025,y,z),[(.19,0),(.15,.025)] if s>0 else [(.15,0),(.19,.025)],'chrome',10,'x')
     b(g,-hw,hw,.36,.52,d/2-.04,d/2,'chrome'); b(g,-hw,hw,.36,.50,-d/2,-d/2+.05,'chrome'); note(g,'plate',0,.38,d/2,.13); 
     with g.on(glow=(.25,.2,.1)): note(g,'grille',0,.54,d/2-.02,.24)
     # le capot, leve ; dessous, pas de moteur : un nid
@@ -193,15 +193,15 @@ def grave(g,w=1.2,h=1.2,d=.4,n=0):
     if k==0: P=[(-w/2+.05,.10),(w/2-.05,.10),(w/2-.05,q-.35)]+[((w/2-.05)*cos(a),q-.35+.35*sin(a)) for a in(.4,.8,1.2,1.57,1.94,2.34,2.74)]+[(-w/2+.05,q-.35)]
     elif k==1: P=[(-w/2+.05,.10),(w/2-.05,.10),(w/2-.05,q-.22),(0,q),(-w/2+.05,q-.22)]
     else: P=[(-w/2+.05,.10),(w/2-.05,.10),(w/2-.05,q-.18),(w/2-.18,q-.02),(-w/2+.18,q-.02),(-w/2+.05,q-.18)]
-    g.slab([(x,y,d/2-.08) for x,y in P],d-.16,'tomb'); note(g,s,0,.18,d/2-.08,.74); [b(g,x-.05,x+.05,.08,.1,0,.2,'moss') for x in()]
+    g.slab([(x,y,d/2-.08) for x,y in P],d-.16,'tomb'); note(g,s,0,.18,d/2-.08,.74)
     with g.on(kind='thin'): frond(g,-w/2+.1,0,d/2+.06,5,.18,.22,'grass'); frond(g,w/2-.06,0,d/2+.04,5,.16,.26,'grass',1); n%2==0 and candle(g,.42,.10,d/2-.04,.12,.6,.03,'red')
 @piece('terre-tombe','Terre fraîchement retournée','manoir')
 def mound(g,l=1.7,w=.95,n=0):
-    for i in range(3): r=1-i*.28; g.lathe((0,i*.045,0),[(w/2*r,0),(w/2*r*.82,.05)],'soil',9,caps=(0,1)) if 0 else b(g,-w/2*r,w/2*r,i*.035,i*.035+.035,-l/2*r,l/2*r,'soil','B')
+    for i in range(3): r=1-i*.28; b(g,-w/2*r,w/2*r,i*.035,i*.035+.035,-l/2*r,l/2*r,'soil','B')
     with g.on(kind='thin'): n==2 and [g.chain([(.05,.08,-.2),(.06,.32,-.18),(.05,.42,-.16)],[.045,.04,.045],'skin',6),*[g.chain([(.05+a*.026,.41,-.16),(.05+a*.04,.53,-.13)],[.014,.009],'skin',4) for a in(-1.4,-.4,.5,1.4)]]
 @piece('lampadaire','Lampadaire de la cour','manoir',True)
 def lamppost(g,w=.4,h=3.2,d=.4,n=0):
-    g.lathe((0,0,0),[(.20,0),(.20,.10),(.12,.16),(.10,.5),(.055,.6),(.045,h-.75),(.10,h-.66)],'iron',8); g.lathe((0,h-.62,0),[(.10,0),(.17,.40)],'glass',6,caps=(0,0)) if 0 else None
+    g.lathe((0,0,0),[(.20,0),(.20,.10),(.12,.16),(.10,.5),(.055,.6),(.045,h-.75),(.10,h-.66)],'iron',8)
     with g.on(glow=(1.9,1.25,.55)): g.lathe((0,h-.62,0),[(.09,0),(.16,.40)],'lampo',6,caps=(0,0))
     [g.bar((.095*cos(a),h-.63,-.095*sin(a)),(.168*cos(a),h-.21,-.168*sin(a)),.010,'iron',3) for a in [2*pi*i/6 for i in range(6)]]; g.lathe((0,h-.22,0),[(.20,0),(.19,.03),(.05,.15),(.02,.22)],'iron',6,caps=(1,0)); lamp(g,0,h-.45,0,2.1,AMBER)
 @piece('arbre-mort','Arbre mort','manoir',True)

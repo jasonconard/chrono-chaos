@@ -14,7 +14,7 @@ import {
 /** La plus forte lumière rangée dans la couleur des sommets (voir manor.py) */
 const BRIGHT = 2.5;
 /** Ce qu'il reste du ciel au fond d'une pièce sans fenêtre */
-const INDOORS = 0.42;
+const INDOORS = 0.34;
 /** Ce qu'un éclair ajoute aux lumières de la scène (voir Stage.power), à peu près */
 const BLAZE = 2.6;
 const FLAME = vec3(1, 0.62, 0.3);
@@ -36,6 +36,8 @@ export class ManorLight {
     const paint = texture(map, uv()).rgb;
     const kept = attribute<"vec4">("color", "vec4");
     const [fire, sky] = [uv(1).x, uv(1).y.oneMinus()];
+    // (près d'une fenêtre, un éclair suffit à tout blanchir)
+    const lit = sky.mul(sky.oneMinus().mul(1.6).add(1));
     // (chaque feu tremble un peu, à sa façon)
     const { x, z } = positionWorld;
     const place = x.mul(0.35).floor().add(z.mul(0.35).floor().mul(1.7));
@@ -56,7 +58,9 @@ export class ManorLight {
       lamps
         .add(FLAME.mul(candle))
         .mul(1.5)
-        .add(COLD.mul(sky).mul(shade).mul(this.flash.mul(0.5).add(0.05))),
+        .add(
+          COLD.mul(shade).mul(lit.mul(this.flash).mul(0.85).add(sky.mul(0.05))),
+        ),
     );
     if (cloth) {
       const at = positionLocal;

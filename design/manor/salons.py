@@ -19,7 +19,7 @@ def longcase(g,w=.7,h=2.4,d=.5,n=0):
     m=('woodd','wood','panel2')[n%3]; b(g,-w/2,w/2,0,.12,-d/2,d/2,m,'B'); b(g,-w/2+.04,w/2-.04,.12,h*.26,-d/2,d/2-.03,m,'B'); b(g,-w/2+.12,w/2-.12,h*.26,h*.70,-d/2,d/2-.09,m,'B'); b(g,-w/2+.03,w/2-.03,h*.26,h*.29,-d/2,d/2-.02,m)
     b(g,-w/2+.18,w/2-.18,h*.30,h*.67,d/2-.10,d/2-.075,'black','NB'); [b(g,x-.015,x+.015,h*.30,h*.67,d/2-.10,d/2-.06,'brass') for x in(-w/2+.185,w/2-.185)]; r=w*.36; b(g,-w/2,w/2,h*.70,h*.93,-d/2,d/2,m); b(g,-w/2-.0,w/2,h*.93,h*.95,-d/2,d/2,'brass')
     g.fan([(-w/2,h*.95,d/2-.03),(w/2,h*.95,d/2-.03),(0,h,d/2-.03)],m); g.quad((-w/2,h*.95,d/2-.03),(0,h,d/2-.03),(0,h,-d/2),(-w/2,h*.95,-d/2),m); g.quad((0,h,d/2-.03),(w/2,h*.95,d/2-.03),(w/2,h*.95,-d/2),(0,h,-d/2),m)
-    q=min(r,h*.108); clock(g,0,h*.815,d/2,q,('face1','face3','face1','face2')[n%4],pend=h*.24); b(g,-.05,.05,h*.42,h*.44,d/2-.07,d/2-.055,'gold') if 0 else None
+    q=min(r,h*.108); clock(g,0,h*.815,d/2,q,('face1','face3','face1','face2')[n%4],pend=h*.24)
 @piece('console','Console de marbre','manoir',True)
 def console(g,w=1.6,h=.85,d=.4,n=0):
     b(g,-w/2,w/2,h-.06,h,-d/2,d/2,'marble'); b(g,-w/2+.04,w/2-.04,h-.20,h-.06,-d/2,d/2-.04,'woodd','B'); b(g,-w/2+.02,w/2-.02,.12,.17,-d/2,d/2-.02,'woodd'); b(g,-w/2+.06,w/2-.06,.17,h-.2,-d/2,-d/2+.03,'panel2','NB')
@@ -45,14 +45,14 @@ def bustp(g,w=.5,h=1.7,d=.5,n=0):
         else: b(g,-.11,.11,y+.415,y+.455,.085,.115,'black'); b(g,-.115,-.105,y+.43,y+.45,-.02,.10,'black'); b(g,.105,.115,y+.43,y+.45,-.02,.10,'black')   # des lunettes de soleil
 @piece('banc','Banc','manoir',True)
 def bench(g,w=1.8,h=.9,d=.45,n=0):
-    m='woodd'; b(g,-w/2,w/2,.40,.46,-d/2,d/2,m); [b(g,x-.03,x+.03,0,h if 0 else .62,-d/2,d/2,m,'B') for x in(-w/2+.03,w/2-.03)]; b(g,-w/2+.03,w/2-.03,.46,h,-d/2,-d/2+.05,'panel'); b(g,-w/2,w/2,h-.05,h,-d/2,-d/2+.08,m); b(g,-w/2+.08,w/2-.08,.08,.40,-d/2+.06,d/2-.10,m,'BT'); cushion(g,-w/2+.07,w/2-.07,.46,.53,-d/2+.06,d/2-.02,('velr','velg','velp','plaid')[n%4],.03)
+    m='woodd'; b(g,-w/2,w/2,.40,.46,-d/2,d/2,m); [b(g,x-.03,x+.03,0,.62,-d/2,d/2,m,'B') for x in(-w/2+.03,w/2-.03)]; b(g,-w/2+.03,w/2-.03,.46,h,-d/2,-d/2+.05,'panel'); b(g,-w/2,w/2,h-.05,h,-d/2,-d/2+.08,m); b(g,-w/2+.08,w/2-.08,.08,.40,-d/2+.06,d/2-.10,m,'BT'); cushion(g,-w/2+.07,w/2-.07,.46,.53,-d/2+.06,d/2-.02,('velr','velg','velp','plaid')[n%4],.03)
 @piece('radiateur','Radiateur en fonte','manoir',True)
 def radiator(g,w=1.4,h=.9,d=.25,n=0):
     k=max(3,round(w/.13)); [b(g,-w/2+w*i/k+.012,-w/2+w*(i+1)/k-.012,.08,h-.04,-d/2+.03,d/2-.01,'cream' if n%2 else 'tin') for i in range(k)]; [b(g,-w/2,w/2,y,y+.05,-d/2+.06,d/2-.06,'tin') for y in(.14,h-.16)]; [b(g,x-.03,x+.03,0,.1,-d/2+.05,d/2-.03,'iron') for x in(-w/2+.07,w/2-.07)]; b(g,-w/2,w/2,h-.03,h,-d/2,d/2,'marble')
     with g.on(kind='thin'): g.lathe((w*.2,h,0),[(.06,0),(.075,.08),(.06,.12)],'terra',7,caps=(0,1),cap='soil'); [g.chain([(w*.2,h+.1,0),(w*.2+.07*cos(a),h+.24,.04*sin(a)),(w*.2+.17*cos(a),h+.10,.08*sin(a))],[.012,.016,.004],'leaf',4) for a in(0,1.3,2.5,3.7,5)]
 @piece('fauteuil-roulant','Fauteuil roulant vide','manoir',True)
 def wheelchair(g,w=.8,h=1.0,d=.75,n=0):
-    [(g.chain([(s*(w/2-.03),.32+.31*sin(2*pi*i/12),.31*cos(2*pi*i/12)-.04) for i in range(13)],.018,'rubber' if 0 else 'black',4,False),[g.bar((s*(w/2-.03),.32,-.04),(s*(w/2-.03),.32+.3*sin(pi*i/3),.3*cos(pi*i/3)-.04),.006,'chrome',3) for i in range(6)]) for s in(-1,1)]
+    [(g.chain([(s*(w/2-.03),.32+.31*sin(2*pi*i/12),.31*cos(2*pi*i/12)-.04) for i in range(13)],.018,'black',4,False),[g.bar((s*(w/2-.03),.32,-.04),(s*(w/2-.03),.32+.3*sin(pi*i/3),.3*cos(pi*i/3)-.04),.006,'chrome',3) for i in range(6)]) for s in(-1,1)]
     cushion(g,-w/2+.08,w/2-.08,.40,.52,-d/2+.12,d/2-.08,'leather'); b(g,-w/2+.08,w/2-.08,.5,h,-d/2+.06,-d/2+.13,'wicker'); [b(g,s*(w/2-.09)-.03,s*(w/2-.09)+.03,.66,.70,-d/2+.1,d/2-.14,'woodd') for s in(-1,1)]; [g.bar((s*(w/2-.1),h-.06,-d/2+.08),(s*(w/2-.1),h-.02,-d/2-.0),.02,'black') for s in(-1,1)]; b(g,-.2,.2,.12,.15,d/2-.12,d/2,'iron'); g.quad((-.26,.53,-.05),(.26,.53,-.05),(.22,.62,-.24),(-.22,.62,-.24),'plaid'); g.quad((-.26,.22,d/2-.05),(.26,.22,d/2-.05),(.26,.53,d/2-.10),(-.26,.53,d/2-.10),'plaid')
 # ---- la salle a manger
 def chair(g,x,z,t,seat='velr',m='woodd'):
@@ -89,7 +89,7 @@ def fireplace(g,w=3.0,h=3.4,d=.65,n=0):
     m='lime' if n%2==0 else 'marble'; o=w*.27; z=d/2; b(g,-w/2,-o,0,1.30,-z,z,m,'B'); b(g,o,w/2,0,1.30,-z,z,m,'B'); b(g,-o,o,.98,1.30,-z,z,m); b(g,-w/2,w/2,1.30,1.42,-z,z,'marble' if n%2==0 else 'woodd')
     b(g,-w/2+.18,w/2-.18,1.42,h,-z,z-.12,'panel' if n%2 else 'limed','BT'); b(g,-o,o,0,.05,-z,z,'stonef','B'); b(g,-o,o,.05,.98,-z,-z+.05,'coal','B'); [b(g,s*o-.004,s*o+.004,.05,.98,-z,z-.03,'coal','B') for s in(-1,1)]; g.quad((-o,.98,z-.02),(-o,.98,-z),(o,.98,-z),(o,.98,z-.02),'coal')
     [(g.lathe((s*(o+.12),.0,z-.03),[(.09,0),(.06,.08),(.06,.82),(.10,.92)],m,7,caps=(0,0)),g.ball((s*(o+.12),1.06,z-.0),.085,'gold',6,5)) for s in(-1,1)]; g.lathe((0,1.13,z),[(.13,0),(.08,.03)],'gold',8,'z')
-    [g.bar((-o+.16+i*.02,.10+i*.07,-.02+k),(o-.16-i*.03,.10+i*.07,.02-k),.055,'bark',6) for i,k in((0,-.09),(0.4,.10),(1.2,0))]; b(g,-o+.14,o-.14,.05,.075,-.16,.16,'ember','B') if 0 else None
+    [g.bar((-o+.16+i*.02,.10+i*.07,-.02+k),(o-.16-i*.03,.10+i*.07,.02-k),.055,'bark',6) for i,k in((0,-.09),(0.4,.10),(1.2,0))]
     with g.on(fire=1.6): b(g,-o+.12,o-.12,.05,.085,-.18,.18,'ember','B')
     [(g.bar((s*(o-.10),.05,z-.12),(s*(o-.10),.40,z-.12),.02,'iron'),g.ball((s*(o-.10),.43,z-.12),.035,'brass',6,4)) for s in(-1,1)]; flame(g,-.16,.22,.0,1.25,2.6); flame(g,.20,.20,.04,1.05); flame(g,.02,.26,-.06,1.5)
     with g.on(kind='thin'):
@@ -127,7 +127,7 @@ def shelves(g,w=4.6,h=2.6,d=.8,n=0):
                 for j in range(r):
                     y=.10+(h-.2)*j/r; q=(h-.2)/r; j and b(g,x0,x1,y-.03,y,.02,d/2-.02,'woodd','N')
                     if (i*7+j*3+n+s//180)%6==0: a=x0+(x1-x0)*.55; books(g,x0,a,y,.03,d/2-.05,q-.07); thing(g,(a+x1)/2,y,d/4+.06,i+j+n)
-                    elif (i+j*2+n)%3: g.quad((x0,y,d/2-.06),(x1,y,d/2-.06),(x1,y+q-.09,d/2-.06),(x0,y+q-.09,d/2-.06),'books') if 0 else books(g,x0,x1,y,.03,d/2-.05,q-.06)
+                    elif (i+j*2+n)%3: books(g,x0,x1,y,.03,d/2-.05,q-.06)
                     else: books(g,x0,x1,y,.03,d/2-.05,q-.06,.8)
 def thing(g,x,y,z,k):
     with g.on(kind='thin'):
@@ -146,13 +146,13 @@ def wallshelf(g,w=11,h=2.9,d=.35,n=0):
         for j in range(r):
             y=.60+(h-.72)*j/r; q=(h-.72)/r; j and b(g,x0,x1,y-.03,y,-d/2,d/2-.01,'woodd','N')
             if (i*5+j*2+n)%7==0: a=x0+(x1-x0)*.5; books(g,x0,a,y,-d/2+.05,d/2-.03,q-.08); thing(g,(a+x1)/2,y,0,i+j)
-            elif (i+j)%2: g.quad((x0,y,d/2-.05),(x1,y,d/2-.05),(x1,y+q*.86,d/2-.05),(x0,y+q*.86,d/2-.05),'books') if 0 else books(g,x0,x1,y,-d/2+.05,d/2-.03,q-.07)
+            elif (i+j)%2: books(g,x0,x1,y,-d/2+.05,d/2-.03,q-.07)
             else: books(g,x0,x1,y,-d/2+.05,d/2-.03,q-.07,.86)
 @piece('fauteuil','Fauteuil club','manoir',True)
 def armchair(g,w=.9,h=1.1,d=.9,n=0):
     m=('leather','velg','velb','velr','orange','mustardp')[n%6]; b(g,-w/2+.03,w/2-.03,.10,.30,-d/2+.03,d/2-.05,m,''); cushion(g,-w/2+.15,w/2-.15,.30,.46,-d/2+.18,d/2,m); cushion(g,-w/2,-w/2+.17,.10,.62,-d/2+.05,d/2-.02,m); cushion(g,w/2-.17,w/2,.10,.62,-d/2+.05,d/2-.02,m)
     b(g,-w/2+.04,w/2-.04,.30,h-.06,-d/2,-d/2+.18,m); cushion(g,-w/2+.08,w/2-.08,h-.3,h,-d/2,-d/2+.2,m); [cushion(g,s*(w/2-.10)-.09,s*(w/2-.10)+.09,.62,h-.12,-d/2,-d/2+.28,m) for s in(-1,1)]; [g.lathe((x,0,z),[(.02,0),(.035,.11)],'woodd',6,caps=(0,0)) for x in(-w/2+.09,w/2-.09) for z in(-d/2+.09,d/2-.10)]
-    if n%3==1: b(g,-.16,.16,.46,.60,-.10,.02,'plaid') if 0 else cushion(g,-.18,.18,.46,.62,-.16,.0,'plaid',.05)
+    if n%3==1: cushion(g,-.18,.18,.46,.62,-.16,.0,'plaid',.05)
 @piece('table-lecture','Table de lecture','manoir',True)
 def reading(g,w=1.8,h=.8,d=1.4,n=0):
     b(g,-w/2,w/2,h-.08,h,-d/2,d/2,'wood'); b(g,-w/2+.08,w/2-.08,h,h+.004,-d/2+.08,d/2-.08,'felt','B'); b(g,-w/2+.05,w/2-.05,h-.10,h-.08,-d/2+.05,d/2-.05,'woodd'); legs(g,w,d,h-.1,.045,'woodd',.12); [b(g,-w/2+.12,w/2-.12,.14,.18,-.03,.03,'woodd')]
@@ -203,12 +203,12 @@ def bass(g,w=.7,h=1.9,d=.7,n=0):
 # ---- les trophees
 @piece('bete-empaillee','Yéti empaillé','manoir',True)
 def yeti(g,w=2.4,h=2.3,d=1.8,n=0):
-    b(g,-w/2,w/2,0,.44,-d/2,d/2,'panel','B'); b(g,-w/2,w/2,.44,.5,-d/2,d/2,'woodd'); b(g,-w/2+.1,w/2-.1,.5,.515,-d/2+.1,d/2-.1,'moss','B'); note(g,'yeti',0,.10,d/2,.28); note(g,'yeti',0,.10,d/2,.28) if 0 else None
+    b(g,-w/2,w/2,0,.44,-d/2,d/2,'panel','B'); b(g,-w/2,w/2,.44,.5,-d/2,d/2,'woodd'); b(g,-w/2+.1,w/2-.1,.5,.515,-d/2+.1,d/2-.1,'moss','B'); note(g,'yeti',0,.10,d/2,.28)
     with g.move(turn=180): note(g,'yeti',0,.10,d/2,.28)
     s='fur'; [g.lathe((x,.5,0),[(.17,0),(.19,.10),(.17,.35),(.22,.62)],'white',8,caps=(0,0)) for x in(-.20,.20)]; [g.ball((x,.56,.12),.13,'white',7,4,.6) for x in(-.2,.2)]; g.lathe((0,1.05,0),[(.30,0),(.42,.18),(.44,.42),(.34,.68),(.16,.80)],'white',10,caps=(1,0)); g.ball((0,1.98,.06),.26,'white',9,6,1.08)
     g.ball((0,1.94,.20),.17,'skin',8,5,.9); [g.ball((x*.075,2.0,.335),.04,'white',6,4) for x in(-1,1)]; [g.ball((.075*x+.015*x,2.005,.37),.018,'black',5,4) for x in(-1,1)]; b(g,-.09,.09,1.83,1.875,.30,.37,'red'); [b(g,x-.012,x+.012,1.845,1.88,.36,.38,'white') for x in(-.06,-.02,.02,.06)]
     g.chain([(.38,1.62,0),(.60,1.40,.10),(.58,1.60,.36)],[.15,.12,.10],'white',7); g.chain([(-.38,1.62,0),(-.62,1.30,.05),(-.60,1.02,.16)],[.15,.12,.10],'white',7)
-    with g.on(kind='thin'): g.lathe((.58,1.68,.40),[(.0,0),(.10,.10),(.12,.22)],'pumpkin',8,caps=(0,0)); g.ball((.58,1.94,.40),.10,'pink',7,5); g.chain([(-.60,1.02,.2),(-.60,.94,.2)],.03,'leather',5); b(g,-.86,-.36,.52,.92,.08,.26,'leather'); [b(g,x-.03,x+.03,.515,.925,.075,.265,'brass') for x in(-.76,-.46)]; g.lathe((0,2.20,.04),[(.27,-.02),(.24,.04),(.20,.10)],'red',9,caps=(0,1)) if 0 else None   # il partait en vacances
+    with g.on(kind='thin'): g.lathe((.58,1.68,.40),[(.0,0),(.10,.10),(.12,.22)],'pumpkin',8,caps=(0,0)); g.ball((.58,1.94,.40),.10,'pink',7,5); g.chain([(-.60,1.02,.2),(-.60,.94,.2)],.03,'leather',5); b(g,-.86,-.36,.52,.92,.08,.26,'leather'); [b(g,x-.03,x+.03,.515,.925,.075,.265,'brass') for x in(-.76,-.46)]   # il partait en vacances
 @piece('vitrine','Vitrine','manoir',True)
 def cabinet(g,w=2.0,h=1.9,d=.5,n=0):
     b(g,-w/2,w/2,0,.5,-d/2,d/2,'woodd','B'); b(g,-w/2,w/2,h-.1,h,-d/2,d/2,'woodd'); b(g,-w/2,w/2,.5,h-.1,-d/2,-d/2+.03,'velr'); [b(g,x-.025,x+.025,.5,h-.1,z-.025,z+.025,'brass','BT') for x in(-w/2+.025,0,w/2-.025) for z in(d/2-.025,)]; [b(g,x-.025,x+.025,.5,h-.1,-d/2,d/2-.05,'glass','BT') for x in(-w/2+.025,w/2-.025)]; b(g,-w/2+.05,w/2-.05,1.12,1.14,-d/2+.03,d/2-.04,'glass')
@@ -236,7 +236,7 @@ def desk(g,w=3.4,h=.95,d=1.8,n=0):
     b(g,-w/2,w/2,h-.08,h,-d/2,d/2,'woodd'); b(g,-w/2+.12,w/2-.12,h,h+.004,-d/2+.12,d/2-.12,'felt','B'); [b(g,a,c,0,h-.08,-d/2+.06,d/2-.06,'panel','BT') for a,c in((-w/2+.06,-w*.2),(w*.2,w/2-.06))]; b(g,-w*.2,w*.2,.05,h-.08,d/2-.14,d/2-.08,'panel','BT'); b(g,-w/2,w/2,0,.06,-d/2+.02,d/2-.02,'woodd','B')
     for s in(-1,1): [(b(g,s*w*.35-.38,s*w*.35+.38,.10+i*.27,.33+i*.27,-d/2+.03,-d/2+.07,'wood','S'),g.ball((s*w*.35,.22+i*.27,-d/2+.02),.022,'brass',5,4)) for i in range(3)]
     with g.on(kind='thin'):
-        b(g,-1.25,-.75,h,h+.10,-.45,-.05,'iron','B'); g.slab([(-1.23,h+.10,-.40),(-.77,h+.10,-.40),(-.77,h+.20,-.12),(-1.23,h+.20,-.12)][::-1],.02,'black') if 0 else b(g,-1.2,-.8,h+.10,h+.22,-.2,-.06,'iron'); g.quad((-1.12,h+.22,-.13),(-.88,h+.22,-.13),(-.88,h+.48,-.16),(-1.12,h+.48,-.16),'paper'); g.quad((-.88,h+.22,-.131),(-1.12,h+.22,-.131),(-1.12,h+.48,-.161),(-.88,h+.48,-.161),'paper')
+        b(g,-1.25,-.75,h,h+.10,-.45,-.05,'iron','B'); b(g,-1.2,-.8,h+.10,h+.22,-.2,-.06,'iron'); g.quad((-1.12,h+.22,-.13),(-.88,h+.22,-.13),(-.88,h+.48,-.16),(-1.12,h+.48,-.16),'paper'); g.quad((-.88,h+.22,-.131),(-1.12,h+.22,-.131),(-1.12,h+.48,-.161),(-.88,h+.48,-.161),'paper')
         [b(g,.0+i*.06,.30+i*.05,h+i*.012,h+.012+i*.012,-.3-i*.03,.12-i*.02,'paper','B') for i in range(4)]; skull(g,1.2,h,.35,.10); candle(g,1.2,h+.21,.35,.06,.5); g.lathe((.55,h,-.45),[(.05,0),(.06,.05),(.03,.07)],'black',7); g.spike((.55,h+.06,-.45),(.66,h+.36,-.50),.012,'feather',4); b(g,.75,1.05,h,h+.07,-.5,-.38,'red','B'); g.chain([(.74,h+.10,-.44),(.90,h+.12,-.44),(1.06,h+.10,-.44)],[.03,.018,.03],'red',6); b(g,-.28,.02,h,h+.05,.42,.62,'marble'); g.lathe((-.13,h+.05,.52),[(.03,0),(.03,.12)],'gold',6)
 @piece('classeur','Classeur métallique','manoir',True)
 def files(g,w=2.0,h=1.35,d=.55,n=0):
@@ -270,7 +270,7 @@ def stove(g,w=2.25,h=.95,d=.85,n=0):
     z0,z1=-d/2,d/2-.05; g.quad((-w/2,1.95,z1),(w/2,1.95,z1),(w*.18,2.7,z0+.32),(-w*.18,2.7,z0+.32),'copper'); [g.quad(*(q if s>0 else q[::-1]),'copper') for s in(-1,1) for q in(((s*w/2,1.95,z1),(s*w/2,1.95,z0),(s*w*.18,2.7,z0),(s*w*.18,2.7,z0+.32)),)]; b(g,-w*.18,w*.18,2.7,3.4,z0,z0+.32,'copper','BT'); b(g,-w/2,w/2,1.88,1.95,z0,z1+.02,'brass')
 @piece('frigo','Réfrigérateur 1960','manoir',True)
 def fridge(g,w=.9,h=1.9,d=.9,n=0):
-    b(g,-w/2,w/2,.06,h-.06,-d/2,d/2-.10,'avocado' if 0 else 'cream','B'); cushion(g,-w/2,w/2,h-.1,h,-d/2,d/2-.10,'cream',.05); cushion(g,-w/2+.01,w/2-.01,.10,.12,-d/2,d/2-.1,'cream') if 0 else None; b(g,-w/2+.01,w/2-.01,.10,h*.68,d/2-.10,d/2-.02,'cream','N'); b(g,-w/2+.01,w/2-.01,h*.70,h-.04,d/2-.10,d/2-.02,'cream','N'); b(g,-w/2+.03,w/2-.03,0,.08,-d/2+.04,d/2-.14,'black','B'); g.bar((w/2-.12,h*.42,d/2+.0),(w/2-.12,h*.62,d/2+.0),.018,'chrome'); g.bar((w/2-.12,h*.74,d/2),(w/2-.12,h*.84,d/2),.018,'chrome'); b(g,-.30,.02,h*.86,h*.89,d/2-.022,d/2-.008,'chrome'); note(g,'fridge',-.14,h*.36,d/2-.022,.36,-4); g.chain([(-w/2-.0,1.28,d/2-.18),(0,1.30,d/2+.012),(w/2,1.28,d/2-.18)],.016,'iron',4,False); b(g,-.05,.05,1.22,1.33,d/2-.01,d/2+.04,'brass')   # une chaine : le roti est dedans
+    b(g,-w/2,w/2,.06,h-.06,-d/2,d/2-.10,'cream','B'); cushion(g,-w/2,w/2,h-.1,h,-d/2,d/2-.10,'cream',.05); b(g,-w/2+.01,w/2-.01,.10,h*.68,d/2-.10,d/2-.02,'cream','N'); b(g,-w/2+.01,w/2-.01,h*.70,h-.04,d/2-.10,d/2-.02,'cream','N'); b(g,-w/2+.03,w/2-.03,0,.08,-d/2+.04,d/2-.14,'black','B'); g.bar((w/2-.12,h*.42,d/2+.0),(w/2-.12,h*.62,d/2+.0),.018,'chrome'); g.bar((w/2-.12,h*.74,d/2),(w/2-.12,h*.84,d/2),.018,'chrome'); b(g,-.30,.02,h*.86,h*.89,d/2-.022,d/2-.008,'chrome'); note(g,'fridge',-.14,h*.36,d/2-.022,.36,-4); g.chain([(-w/2-.0,1.28,d/2-.18),(0,1.30,d/2+.012),(w/2,1.28,d/2-.18)],.016,'iron',4,False); b(g,-.05,.05,1.22,1.33,d/2-.01,d/2+.04,'brass')   # une chaine : le roti est dedans
 @piece('evier','Évier','manoir',True)
 def sink(g,w=2.0,h=.95,d=.7,n=0):
     b(g,-w/2,w/2,.08,h-.05,-d/2,d/2-.04,'panelt','B'); b(g,-w/2,w/2,h-.05,h,-d/2,d/2,'formica'); b(g,-w/2,w/2,0,.08,-d/2,d/2-.08,'black','B'); [b(g,a,a+w/3-.04,.14,h-.12,d/2-.05,d/2-.015,'cream','N') for a in(-w/2+.02,-w/6+.02,w/6+.02)]; [g.bar((a+.44,.55,d/2+.0),(a+.44,.68,d/2),.012,'chrome') for a in(-w/2+.02,-w/6+.02,w/6+.02)]; b(g,-.38,.38,h,h+.004,-.20,.20,'tin','B'); b(g,-.33,.33,h+.004,h+.006,-.16,.16,'black','B')

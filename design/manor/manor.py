@@ -10,7 +10,7 @@ from collections import defaultdict
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
 import skin,audit,kit,checks,pack
-import outils,murs,salons,chambres,dehors,pieces
+import outils,murs,bricoles,salons,chambres,dehors,pieces
 from outils import Part,put,arrange
 random.seed(66); pi=math.pi; cos,sin=math.cos,math.sin; QUICK=os.environ.get('QUICK'); T0=time.time()
 DATA=json.load(open(os.path.join(HERE,'blocks.json'))); BLOCKS=[b for b in DATA['blocks'] if not b.get('edge')]
@@ -81,14 +81,18 @@ def shine(where,o,n):
         u=size*v*1.25/(1+(m/2.3)**2)*(1-(m/REACH)**2); w=[p+u*c for p,c in zip(w,tone)]
     return w
 SKY=[V((cos(a)*c,s,sin(a)*c)).normalized() for c,s,k in((.95,.25,8),(.6,.8,5),(.05,1,1)) for a in [2*pi*i/k+.2 for i in range(k)]]
+GLOOM=dict(nord=.55,couOh=.75,couEh=.75,couO=.8,couE=.8,cave=.8,tunnel=.7,galerie=.7,derriere=.7,crypte=.8)   # (des endroits plus noirs que les autres)
+WATT=dict(cuves=.5,labo=.5)   # (leurs carreaux blancs renvoient deja tout)
 def probe(n,o):
     if QUICK: return 1.0,(0,0,0),0,1
+    where=murs.room(*o)
     x=n.orthogonal().normalized(); y=n.cross(x); hit=0
     for q in D_:
         h=ALL.ray_cast(o,x*q[0]+y*q[1]+n*q[2],6)
         if h[0] is not None: hit+=1-.75*(h[3]/6)**.5
     sky=sum(max(0,q.dot(n)*.7+.3) for q in SKY if q.dot(n)>-.2 and WALLS.ray_cast(o,q,40)[0] is None)/sum(max(0,q.dot(n)*.7+.3) for q in SKY)
-    return max(.34,1-.78*(hit/len(D_))**.9),tuple(shine(LAMPS,o,n)),shine(FIRES,o,n)[0],min(1,sky*1.5)
+    if where=='serre': sky=max(sky,.6)   # (un toit de verre)
+    return max(.34,1-.78*(hit/len(D_))**.9)*GLOOM.get(where,1),tuple(WATT.get(where,1)*q for q in shine(LAMPS,o,n)),shine(FIRES,o,n)[0],min(1,sky*1.5)
 def light(p,move=(0,0,0)):
     memo={}; out=[(1,(0,0,0),0,1)]*len(p.v); m=V(move)
     for f in p.f:
