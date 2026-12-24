@@ -110,9 +110,9 @@ Tenir pour lancer plus loin : un arc montre la trajectoire, un cercle rouge la z
 
 |  | Arme | Dégâts au centre | Rayon | Chargeur | Réserve | Recharger | Comment elle marche |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| <img src="../src/assets/menu/arms/launcher.webp" height="34" alt=""> | **Lance-grenades** | 95 | 3,4 m | 6 | 6 | 2,6 s | La grenade rebondit, et explose au bout de 2 s ou en touchant quelqu'un. |
-| <img src="../src/assets/menu/arms/rocket.webp" height="34" alt=""> | **Lance-roquettes** | 135 | 4,2 m | 1 | 3 | 2,6 s | Tout droit, 26 m/s : on peut l'esquiver. |
-| <img src="../src/assets/menu/arms/mine.webp" height="34" alt=""> | **Mines laser** | 120 | 3,6 m | 1 | 2 | 0,8 s | Se collent à 2,6 m au plus, au sol, au mur ou au plafond. Le rayon s'allume, et qui le coupe saute. Un tir les fait exploser. |
+| <img src="../src/assets/menu/arms/launcher.webp" height="34" alt=""> | **Lance-grenades** | 95 | 3,4 m | 6 | 6 | 2,6 s | Tenir pour viser (0,6 s pour aller au plus loin), relâcher pour tirer. Le trait montre aussi les rebonds. Explose au bout de 2 s, ou tout de suite en touchant quelqu'un. |
+| <img src="../src/assets/menu/arms/rocket.webp" height="34" alt=""> | **Lance-roquettes** | 135 | 4,2 m | 1 | 3 | 2,6 s | Tenir pour viser, relâcher pour tirer. Tout droit, 26 m/s : on peut l'esquiver. |
+| <img src="../src/assets/menu/arms/mine.webp" height="34" alt=""> | **Mines laser** | 120 | 3,6 m | 1 | 2 | 0,8 s | Tenir pour viser, relâcher pour la lancer : elle se colle au sol, au mur ou au plafond, là où le trait l'annonce, sans blesser personne en vol. Son rayon s'allume au bout d'une seconde, et qui le coupe saute. Un tir la fait exploser. |
 | <img src="../src/assets/menu/arms/molotov.webp" height="34" alt=""> | **Cocktails Molotov** | 25 + 30 par seconde | 2,3 m | 1 | 3 | 1,1 s | Se lance comme la dynamite, puis brûle 6 s. Les bots évitent les flammes. |
 
 **Le souffle.** Toute explosion pousse ceux qui sont autour, le tireur aussi : avec le lance-grenades ou le lance-roquettes, on se blesse moins soi-même (la moitié, ou 40 %), assez pour sauter plus haut grâce à une explosion. Attention près du vide.
@@ -143,7 +143,7 @@ Ni munitions ni rechargement ; le coup balaie devant soi. Appui bref : coup norm
 | <img src="../src/assets/menu/arms/knuckles.webp" height="34" alt=""> | **Poing américain** | 42 | 84 | 2 / 3 | 1 / 2 | 0,24 s | 1,8 m | — |
 | <img src="../src/assets/menu/arms/extinguisher.webp" height="34" alt=""> | **Extincteur** | 75 | 135 | 1 / 2 | 1 / 1 | 0,6 s | 2 m | Kévin Octet |
 
-Le poing américain s'arme en 0,5 s et son coup fort double les dégâts. Le coup fort de l'extincteur lâche un nuage : les bots ne voient plus à travers.
+Le poing américain s'arme en 0,5 s et son coup fort double les dégâts. Le coup fort de l'extincteur lâche un brouillard translucide pendant 6 s : on y devine les silhouettes, mais les bots ne voient plus à travers.
 
 ## Ajouter une arme
 

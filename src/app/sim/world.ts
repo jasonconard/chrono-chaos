@@ -30,14 +30,7 @@ import {
   puff,
   stepHazards,
 } from "./hazards";
-import {
-  Mine,
-  createMines,
-  layMine,
-  shootMines,
-  stepMines,
-  surfaceFor,
-} from "./mines";
+import { Mine, createMines, shootMines, stepMines } from "./mines";
 import {
   CAST,
   Camp,
@@ -532,10 +525,6 @@ export function sightOf({ body }: Fighter) {
 function shoot(world: World, by: Fighter, emit: Emit): void {
   const { def, power } = by.weapon;
   const sight = sightOf(by);
-  if (def.trap) {
-    lay(world, by, emit);
-    return;
-  }
   const hit = aimed(world, by, sight, def);
   const damage = damageAt(def, hit?.t ?? 0) * heft(def, power);
   const down = hit?.target != null && hitTarget(hit.target, damage, hit.bull);
@@ -559,29 +548,6 @@ export function gush(world: World, by: Fighter, emit: Emit): void {
   const { def, power } = by.weapon;
   if (def.cloud && power >= FULL) {
     puff(world, by, emit);
-  }
-}
-
-/** Colle une mine devant soi ; sans paroi à portée, elle reste en main */
-function lay(world: World, by: Fighter, emit: Emit): void {
-  const spot = surfaceFor(world, sightOf(by));
-  if (!spot) {
-    by.weapon.ammo++;
-    return;
-  }
-  const none = { fighter: null, zone: null, side: "R" as const };
-  const hit = {
-    t: 0,
-    ...spot,
-    ...none,
-    block: null,
-    target: null,
-    bull: false,
-  };
-  emit({ type: "shot", by, hit, down: false });
-  // (en ligne, l'hôte la pose et le raconte)
-  if (!world.mirror) {
-    layMine(world, by, spot, emit);
   }
 }
 

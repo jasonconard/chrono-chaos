@@ -15,7 +15,11 @@
   />
 </div>
 @if (hud(); as h) {
-  <app-weapon-hud [hud]="h" [class.away]="!!h.ranks || !!h.finale" />
+  <app-weapon-hud
+    [hud]="h"
+    [calm]="!!visit()"
+    [class.away]="!!h.ranks || !!h.finale"
+  />
 }
 @if (settings().fps) {
   <app-debug-panel [stats]="stats()" [link]="link()" />
@@ -53,7 +57,8 @@
     } @else if (pausedHud(); as h) {
       <app-pause-menu
         [hud]="h"
-        [versus]="mode() !== 'cibles' && host()"
+        [versus]="mode() !== 'cibles' && !visit() && host()"
+        [visit]="visit()"
         [bench]="!mode() && settings().fps"
         [crowd]="crowd()"
         [settings]="settings()"

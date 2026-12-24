@@ -54,8 +54,9 @@ interface Guest {
   readonly waits: Map<WeaponDef, number>;
 }
 
-/** Temps pour charger à fond l'arme, avant le coup (s) */
-const pullTime = (def: WeaponDef): number => pullOf(def)?.time ?? 0;
+/** Temps pour charger à fond l'arme, avant le coup (s) ; viser n'est pas obligatoire */
+const pullTime = (def: WeaponDef): number =>
+  def.steady ? 0 : (pullOf(def)?.time ?? 0);
 
 /** L'arme qu'il a en main peut-elle déjà resservir, chargée à cette force ? */
 function ready(

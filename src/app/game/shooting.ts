@@ -482,7 +482,9 @@ export class Shooting {
     const { world, path } = this;
     const { me } = world;
     traceArc(world, me, path);
-    this.arc.update(path, this.stage.camera, areaOf(me.weapon.def));
+    const { def } = me.weapon;
+    const muzzle = def.hold === "rifle" ? this.hands.tipAt(this.spot) : null;
+    this.arc.update(path, this.stage.camera, areaOf(def), muzzle);
   }
 
   /** L'arme du joueur se tend : elle grince, puis un signal à fond */

@@ -263,10 +263,14 @@ function decide(
   } else {
     brain.seen = 0;
     // (personne à viser : il détend son arc)
-    out.reload = low(bot.weapon, 4) || bot.weapon.drawn > 0;
-    // (une mine en main : il la laisse derrière une porte, au hasard)
-    out.fire = bot.weapon.def.trap === true && brain.rng() < dt * BOT.trapping;
+    const { def, drawn } = bot.weapon;
+    out.reload = low(bot.weapon, 4) || (drawn > 0 && !def.trap);
     travel(bot, brain, around, dt, out);
+    if (def.trap) {
+      // (une mine en main : il la jette à ses pieds, au hasard, et passe son chemin)
+      out.fire = brain.rng() < dt * BOT.trapping;
+      out.pitch = body.pitch + clamp(-0.9 - body.pitch, BOT.turn * dt);
+    }
   }
 }
 

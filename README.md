@@ -83,8 +83,8 @@ Chaque arme a une réserve limitée, en plus de son chargeur (`spare` dans les c
 | Corps à corps (katana, hache, batte, poêle…) | Balaient devant soi à 2 ou 3 m. Un appui bref : coup normal ; tenir 0,7 s puis relâcher : coup fort, dégâts × 1,8. Ni munitions ni rechargement. |
 | Dynamite, potions | Tenir pour lancer plus loin (un arc montre la trajectoire, un cercle rouge la zone touchée), relâcher. Explosent à l'arrivée ; celui qui lance est blessé aussi s'il est à moins de 4 m (3 m pour les potions) ; se faire sauter ne rapporte pas de point. |
 | Molotov | Se lance pareil, puis brûle 6 s. |
-| Lance-grenades, lance-roquettes | La grenade rebondit et explose après 2 s ou sur quelqu'un ; la roquette file droit. Le souffle pousse tout le monde, tireur compris. |
-| Mines laser | Se collent au sol, aux murs, au plafond ; couper le rayon les fait sauter, un tir aussi. |
+| Lance-grenades, lance-roquettes | Tenir pour viser, relâcher pour tirer. La grenade rebondit (le trait le montre) et explose après 2 s ou sur quelqu'un ; la roquette file droit. Le souffle pousse tout le monde, tireur compris. |
+| Mines laser | Tenir pour viser, relâcher : elles se collent au sol, aux murs, au plafond ; couper le rayon les fait sauter, un tir aussi. |
 | Fusil de précision | Tenir pour viser à la lunette, relâcher pour tirer ; accroupi, l'image flotte moins. |
 | Arc, lance-pierre | Tenir pour tendre, relâcher. |
 
@@ -204,6 +204,8 @@ Le panneau de mesures se montre avec « Afficher les FPS », dans les réglages.
 cp design/viewmodels/revolver.glb src/assets/weapons/                                              # de même pour bow.py (l'arc, bow.glb) et bow.py -- sling (le lance-pierre, sling.glb)
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/viewmodels/hands.py      # les mains gantées de toutes les autres armes
 ```
+
+« Se balader seul dans une carte », en bas des réglages (`#/jeu?balade=tower`), ouvre une carte sans adversaire ni limite de temps, avec les armes de la carte et des munitions sans fin.
 
 « Personnages et voix », dans les réglages quand les mesures sont affichées (`#/troupe`), montre chaque personnage en 3D et joue chacun de ses cris, à la hauteur voulue.
 

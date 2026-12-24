@@ -18,8 +18,8 @@ import { findCover } from "../sim/cover";
 import { FixedLoop, STEP } from "../sim/fixed-loop";
 import { ROOM } from "../sim/room";
 import { ARENAS } from "../sim/arenas";
-import { MapId, drawMap, mostBots } from "../sim/maps";
-import { drawCast, type Fighter } from "../sim/fighter";
+import { MapId, drawMap } from "../sim/maps";
+import type { Fighter } from "../sim/fighter";
 import { World, WorldEvent, createWorld, restart } from "../sim/world";
 import { Award, Tally } from "../sim/feats";
 import { nextWeapon } from "../sim/arsenal";
@@ -29,11 +29,12 @@ import { Blow, BlowWatch, Finale } from "./finale";
 import { FrameMeter, FrameStats } from "./frame-stats";
 import { ALARM, HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
-import { Loadout, fitSet } from "./loadout";
+import type { Loadout } from "./loadout";
 import type { MatchRules } from "./match-rules";
 import { gyroGain, Settings, aimGain } from "./settings";
 import { perilOf } from "./peril";
 import { Shooting } from "./shooting";
+import { soloOf } from "./solo";
 import { Spectator } from "./spectator";
 import { Rank, scoreboard, standings } from "./standings";
 
@@ -47,6 +48,8 @@ export interface RuntimeOptions {
   loadout: Loadout;
   /** Les règles en solo, bots compris. Nulles : l'entraînement, avec les cibles. */
   rules: MatchRules | null;
+  /** Se balader seul dans cette carte, sans partie ; nulle : jouer */
+  visit: MapId | null;
   /** Une partie en ligne, prête à commencer */
   party: Party | null;
   /** Deux fois par seconde */
@@ -77,27 +80,6 @@ const tale = ({ by, who }: Blow, me: Fighter): string =>
       : `${by.name} élimine ${who.name}`;
 
 const coarse = () => window.matchMedia("(pointer: coarse)").matches;
-
-/** Une partie en solo : le personnage choisi, et des bots tous différents de lui */
-function soloOf(
-  { cast, set }: Loadout,
-  map: MapId,
-  rules: MatchRules | null,
-  seed: number,
-) {
-  const bots = Math.min(rules?.bots ?? 0, mostBots(map));
-  const taken = cast ? [cast] : [];
-  const [other, ...rest] = drawCast(seed, bots + 1, taken);
-  const mine = cast ?? other!;
-  const rivals = cast ? [other!, ...rest].slice(0, bots) : rest;
-  return {
-    rules: rules ?? undefined,
-    seed,
-    set: fitSet(set, map),
-    humans: [{ name: "Vous", cast: mine }],
-    bots: rivals,
-  };
-}
 
 /**
  * Relie les contrôles, la simulation, le rendu et l'écran. Une seule boucle, hors
@@ -205,11 +187,14 @@ export class GameRuntime {
   static async start(options: RuntimeOptions): Promise<GameRuntime> {
     const gpu = await createRenderer(options.canvas, options.forceWebGL);
     try {
-      const { rules, party, loadout } = options;
+      const { party, loadout, visit } = options;
+      const rules = visit ? null : options.rules;
       // (l'entraînement et ses cibles restent dans la salle)
       const seed = Math.floor(Math.random() * 1e9);
-      const map = party ? party.plan.map : (loadout.map ?? drawMap(seed));
-      const room = party || rules ? ARENAS[map] : ROOM;
+      const map = party
+        ? party.plan.map
+        : (visit ?? loadout.map ?? drawMap(seed));
+      const room = party || rules || visit ? ARENAS[map] : ROOM;
       const stage = new Stage(room);
       const world = createWorld(
         room,

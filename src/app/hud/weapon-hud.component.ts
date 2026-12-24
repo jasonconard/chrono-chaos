@@ -20,32 +20,34 @@ const KEYS = {
   imports: [IconComponent],
   template: `
     <div class="top" [class.wide]="(limit() ?? 0) >= 50">
-      <p
-        class="score"
-        [attr.aria-label]="
-          (hud().mode === 'survival'
-            ? 'Vies : '
-            : timed()
-              ? 'Victimes : '
-              : 'Score : ') + hud().score
-        "
-      >
-        @if (hud().goal && hud().mode === "survival") {
-          <app-icon class="gold" name="heart" />
-        } @else if (hud().goal && hud().mode === "teams") {
-          <small class="gold">Nous</small>
-        } @else if (limit()) {
-          <small class="gold">n° {{ hud().place }}</small>
-        } @else if (!hud().goal) {
-          <span class="disc" aria-hidden="true"></span>
-        }
-        {{ hud().score }}
-        @if (limit(); as goal) {
-          <small>/ {{ goal }}</small>
-        } @else if (timed()) {
-          <small>victime{{ hud().score > 1 ? "s" : "" }}</small>
-        }
-      </p>
+      @if (!calm()) {
+        <p
+          class="score"
+          [attr.aria-label]="
+            (hud().mode === 'survival'
+              ? 'Vies : '
+              : timed()
+                ? 'Victimes : '
+                : 'Score : ') + hud().score
+          "
+        >
+          @if (hud().goal && hud().mode === "survival") {
+            <app-icon class="gold" name="heart" />
+          } @else if (hud().goal && hud().mode === "teams") {
+            <small class="gold">Nous</small>
+          } @else if (limit()) {
+            <small class="gold">n° {{ hud().place }}</small>
+          } @else if (!hud().goal) {
+            <span class="disc" aria-hidden="true"></span>
+          }
+          {{ hud().score }}
+          @if (limit(); as goal) {
+            <small>/ {{ goal }}</small>
+          } @else if (timed()) {
+            <small>victime{{ hud().score > 1 ? "s" : "" }}</small>
+          }
+        </p>
+      }
       @if (hud().goal) {
         <p
           class="clock"
@@ -179,6 +181,8 @@ const KEYS = {
 })
 export class WeaponHudComponent {
   readonly hud = input.required<HudState>();
+  /** En balade : rien à compter */
+  readonly calm = input(false);
   protected readonly names = WEAPON_NAMES;
   protected readonly ARMOR = KIT.armor;
   /** Au-delà, un nombre au lieu d'une balle dessinée pour chacune */

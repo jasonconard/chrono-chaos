@@ -13,8 +13,6 @@ export const MINE = {
   arm: 1,
   /** Longueur du rayon, au plus (m) */
   beam: 14,
-  /** Distance pour la poser (m) */
-  reach: 2.6,
   /** Taille à toucher d'un tir (m) */
   size: 0.17,
 } as const;
@@ -51,19 +49,15 @@ export const createMines = (): Mine[] =>
     ...{ x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0 },
   }));
 
-/** La paroi devant lui, sinon le sol à ses pieds ; nulle au-dessus du vide */
-export function surfaceFor(world: World, sight: Ray): Surface | null {
-  const { blocks } = world.room;
-  const ahead = castRay(sight, blocks, [], MINE.reach);
-  if (ahead) {
-    return ahead;
-  }
-  const far = 0.8;
-  const from = {
-    ...{ x: sight.x + sight.dx * far, y: sight.y, z: sight.z + sight.dz * far },
-    ...{ dx: 0, dy: -1, dz: 0 },
-  };
-  return castRay(from, blocks, [], MINE.reach);
+/** Elle dépasse de la paroi (m) */
+export const LIFT = 0.04;
+
+/** Jusqu'où irait le rayon d'une mine collée là */
+export function beamFrom({ room }: World, s: Surface): number {
+  const { x, y, z, nx, ny, nz } = s;
+  const from = { x: x + nx * LIFT, y: y + ny * LIFT, z: z + nz * LIFT };
+  const ray = { ...from, dx: nx, dy: ny, dz: nz };
+  return castRay(ray, room.blocks, [], MINE.beam)?.t ?? MINE.beam;
 }
 
 /** La colle là. Seul l'hôte pose, puis il raconte. */
@@ -90,12 +84,10 @@ export function setMine(
   if (!mine) {
     return;
   }
-  const lift = 0.04;
-  const from = { x: x + nx * lift, y: y + ny * lift, z: z + nz * lift };
-  const ray = { ...from, dx: nx, dy: ny, dz: nz };
-  const wall = castRay(ray, world.room.blocks, [], MINE.beam);
-  Object.assign(mine, { ...from, nx, ny, nz, by, live: true, age: 0 });
-  mine.length = wall?.t ?? MINE.beam;
+  const spot = { x, y, z, nx, ny, nz };
+  const from = { x: x + nx * LIFT, y: y + ny * LIFT, z: z + nz * LIFT };
+  Object.assign(mine, { ...spot, ...from, by, live: true, age: 0 });
+  mine.length = beamFrom(world, spot);
   emit({ type: "mine", by, at });
 }
 

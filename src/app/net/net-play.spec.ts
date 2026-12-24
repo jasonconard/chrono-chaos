@@ -87,6 +87,23 @@ describe("partie en ligne", () => {
     }
   });
 
+  it("colle la mine d'un invité au même endroit chez tous", () => {
+    const { world, guest, go } = setup(MOBILE);
+    go(0.5);
+    for (const w of [world, guest.world]) {
+      give(w.fighters[1]!, ARMS.mine);
+    }
+    go(0.3, {}, { fire: true });
+    go(0.8);
+    const [here, there] = [world, guest.world].map((w) =>
+      w.mines.filter((m) => m.live),
+    );
+    expect(here).toHaveLength(1);
+    expect(there).toHaveLength(1);
+    expect(here![0]!.by).toBe(world.fighters[1]);
+    expect(gap(here![0]!, there![0]!)).toBeLessThan(0.02);
+  });
+
   it("donne la paire de revolvers à celui qui la ramasse, chez tous", () => {
     const { world, guest, go, log } = setup(MOBILE);
     go(0.5);

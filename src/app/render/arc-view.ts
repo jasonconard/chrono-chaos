@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  CircleGeometry,
   Group,
   InstancedMesh,
   Mesh,
@@ -20,12 +21,19 @@ const START = { x: 0.55, y: -0.42, z: -0.9 } as const;
 /** Épaisseur du trait à un mètre : il garde à peu près la même à l'écran (m) */
 const THICK = 0.008;
 const UP = new Vector3(0, 0, 1);
+/** Le cercle où se colle une mine, et la largeur de son rayon (m) */
+const SPOT = 0.3;
+const BEAM = 0.025;
+/** D'un canon : au bout de combien de points le trait suit le vrai vol */
+const JOIN = 9;
 
 /** La trajectoire d'une bombe qu'on s'apprête à lancer, et la zone de l'explosion */
 export class ArcView {
   readonly root = new Group();
   private readonly dashes: InstancedMesh;
   private readonly zone: Mesh;
+  /** Le rayon qu'aurait la mine */
+  private readonly beam: Mesh;
   private readonly dummy = new Object3D();
   private readonly start = new Vector3();
   private readonly eye = new Vector3();
@@ -33,6 +41,7 @@ export class ArcView {
   private readonly to = new Vector3();
   private readonly turn = new Quaternion();
   private readonly normal = new Vector3();
+  private join = 1;
 
   constructor() {
     const paint = (color: string, opacity: number) =>
@@ -47,14 +56,29 @@ export class ArcView {
     );
     this.dashes.frustumCulled = false;
     this.zone = new Mesh(new RingGeometry(0.93, 1, 40), paint("#e8341c", 0.8));
+    // (le bord se perd souvent dans les murs : le fond, lui, se voit toujours)
+    this.zone.add(
+      new Mesh(new CircleGeometry(0.93, 40), paint("#e8341c", 0.2)),
+    );
+    this.beam = new Mesh(
+      new BoxGeometry(BEAM, BEAM, 1).translate(0, 0, 0.5),
+      paint("#ff2a1c", 0.55),
+    );
+    this.beam.scale.setScalar(0.001);
     // (dessinée une fois au chargement, sans rien montrer)
     this.dashes.count = 1;
     this.dashes.setMatrixAt(0, this.dummy.matrix.makeScale(0, 0, 0));
     this.zone.scale.setScalar(0.001);
-    this.root.add(this.dashes, this.zone);
+    this.root.add(this.dashes, this.zone, this.beam);
   }
 
-  update(path: Path, camera: Object3D, blast: number): void {
+  /** `muzzle` : le bout du canon, pour une arme longue ; sinon le trait part de la main */
+  update(
+    path: Path,
+    camera: Object3D,
+    blast: number,
+    muzzle: Vector3 | null = null,
+  ): void {
     const { root, dashes, dummy, from, to } = this;
     root.visible = path.count > 1;
     if (!root.visible) {
@@ -62,7 +86,13 @@ export class ArcView {
     }
     const { start, eye } = this;
     camera.getWorldPosition(eye);
-    camera.localToWorld(start.set(START.x, START.y, START.z));
+    if (muzzle) {
+      start.copy(muzzle);
+    } else {
+      camera.localToWorld(start.set(START.x, START.y, START.z));
+    }
+    // (d'un canon, il rejoint vite la vraie ligne : l'arme ne le cache pas)
+    this.join = muzzle ? Math.min(JOIN, path.count - 1) : path.count - 1;
     let count = 0;
     for (let i = 0; i + 1 < path.count; i++) {
       this.point(path, i, start, from);
@@ -80,6 +110,7 @@ export class ArcView {
     dashes.instanceMatrix.needsUpdate = true;
     const { hit } = path;
     this.zone.visible = hit !== null;
+    this.beam.visible = hit !== null && path.beam > 0;
     if (hit) {
       const { x, y, z, nx, ny, nz } = hit;
       const lift = 0.04;
@@ -96,17 +127,21 @@ export class ArcView {
         flat ? flat.body.y + lift : y + ny * lift,
         z + (flat ? 0 : nz * lift),
       );
-      this.zone.scale.setScalar(blast);
+      // (une mine : l'endroit exact où elle se colle, et son rayon)
+      this.zone.scale.setScalar(path.beam > 0 ? SPOT : blast);
+      this.beam.position.copy(this.zone.position);
+      this.beam.quaternion.copy(this.turn);
+      this.beam.scale.set(1, 1, Math.max(0.001, path.beam));
     }
   }
 
   private point(
-    { points, count }: Path,
+    { points }: Path,
     i: number,
     hand: Vector3,
     out: Vector3,
   ): void {
-    const k = (1 - i / (count - 1)) ** 1.5;
+    const k = Math.max(0, 1 - i / this.join) ** 1.5;
     const [x, y, z] = [points[0]!, points[1]!, points[2]!];
     out.fromArray(points, i * 3);
     out.x += (hand.x - x) * k;

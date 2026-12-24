@@ -13,7 +13,7 @@ export interface Charge {
   readonly zoom: number;
 }
 
-/** Un projectile qui part dès l'appui : vitesse (m/s) et chute (m/s²) */
+/** Un projectile : vitesse (m/s) et chute (m/s²), que `charge` remplace s'il y en a une */
 export interface Flight {
   readonly speed: number;
   readonly fall: number;
@@ -28,6 +28,12 @@ export interface Scope {
   readonly zoom: number;
   /** Part des dégâts sans viser */
   readonly least: number;
+}
+
+/** Tenir le tir montre où le coup ira ; il part quand on relâche, toujours aussi fort */
+export interface Steady {
+  readonly time: number;
+  readonly zoom: number;
 }
 
 export type WeaponId =
@@ -62,6 +68,7 @@ export interface WeaponDef {
   readonly charge?: Charge;
   readonly flight?: Flight;
   readonly scope?: Scope;
+  readonly steady?: Steady;
   /** Elle frappe au lieu de tirer : jamais de munitions */
   readonly melee?: boolean;
   /** Coup armé : temps pour l'armer à fond (s), et part de dégâts en plus */
@@ -80,7 +87,7 @@ export interface WeaponDef {
     readonly last: number;
     readonly burn: number;
   };
-  /** Se pose contre une paroi au lieu de tirer (mines.ts) */
+  /** Se colle à la paroi qu'elle atteint, sans toucher personne en vol (mines.ts) */
   readonly trap?: boolean;
   /** Armé à fond, le coup crache un nuage (hazards.ts) */
   readonly cloud?: boolean;
@@ -100,8 +107,8 @@ export interface WeaponDef {
 const FAINT = 0.15;
 
 /** Ce qui se tend, s'arme ou se vise en tenant le tir */
-export const pullOf = ({ charge, windup, scope }: WeaponDef) =>
-  charge ?? windup ?? scope;
+export const pullOf = ({ charge, windup, scope, steady }: WeaponDef) =>
+  charge ?? windup ?? scope ?? steady;
 
 /** Le vol de ce qu'elle lance ; nul si elle tire droit */
 export const flightOf = (def: WeaponDef, power: number): Flight | null => {
@@ -277,7 +284,7 @@ export function stepWeapon(
     if (fire || w.drawn === 0) {
       return null;
     }
-    w.power = Math.max(def.charge?.least ?? 0, w.drawn);
+    w.power = def.steady ? 1 : Math.max(def.charge?.least ?? 0, w.drawn);
     w.drawn = 0;
   } else if (!fire) {
     return null;

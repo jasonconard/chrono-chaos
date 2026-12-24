@@ -14,6 +14,7 @@ import { HudState, clock } from "../game/hud-state";
 import type { Settings } from "../game/settings";
 import type { Device } from "../input/actions";
 import { IconComponent } from "../shared/icon.component";
+import { MAPS, MapId } from "../sim/maps";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
 import { SettingsPanelComponent } from "./settings-panel.component";
 
@@ -25,7 +26,10 @@ const HELP: Readonly<Record<Device, { title: string; lines: Lines }>> = {
     lines: [
       ["Pouce gauche", "bouger"],
       ["Pouce droit", "viser, même en glissant depuis un bouton"],
-      ["Tir", "tirer ; maintenir pour l'arc, le lance-pierre, la dynamite"],
+      [
+        "Tir",
+        "tirer ; maintenir pour viser à l'arc, à la grenade, à la roquette",
+      ],
       ["Saut", "sauter ; enjamber une rambarde ou une fenêtre"],
       ["Baissé", "s'accroupir ; tenu en courant, glisser"],
       ["Couvert", "près d'un abri : tenir pour se cacher, lâcher pour viser"],
@@ -97,8 +101,13 @@ const HELP: Readonly<Record<Device, { title: string; lines: Lines }>> = {
               }
             </button>
           }
-          <a class="button button-quiet" routerLink="/">
-            <app-icon name="exit" />Quitter la partie
+          <a
+            class="button button-quiet"
+            [routerLink]="visit() ? '/reglages' : '/'"
+          >
+            <app-icon name="exit" />{{
+              visit() ? "Choisir une autre carte" : "Quitter la partie"
+            }}
           </a>
         </div>
         <section class="card">
@@ -123,6 +132,8 @@ export class PauseMenuComponent {
   readonly bench = input(false);
   /** Contre des bots qu'on peut régler */
   readonly versus = input(true);
+  /** La carte où l'on se balade seul */
+  readonly visit = input<MapId | null>(null);
   /** Banc d'essai : personnages ajoutés */
   readonly crowd = input(0);
   readonly settings = input.required<Settings>();
@@ -133,6 +144,10 @@ export class PauseMenuComponent {
   protected readonly tuning = signal(false);
   protected readonly help = computed(() => HELP[this.hud().device]);
   protected readonly summary = computed(() => {
+    const visit = this.visit();
+    if (visit) {
+      return `Balade : ${MAPS[visit].name}`;
+    }
     const { goal, score, left, played, mode, rivalScore } = this.hud();
     const time =
       left === Infinity ? `depuis ${clock(played)}` : `encore ${clock(left)}`;

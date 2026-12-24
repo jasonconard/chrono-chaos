@@ -1,13 +1,10 @@
 import {
   AdditiveBlending,
   BoxGeometry,
-  DoubleSide,
   Group,
-  IcosahedronGeometry,
   InstancedMesh,
   Mesh,
   MeshBasicMaterial,
-  MeshLambertMaterial,
   Object3D,
   Quaternion,
   Vector3,
@@ -17,10 +14,10 @@ import { MINE, Mine } from "../sim/mines";
 import type { Arsenal } from "./arsenal";
 import { disposeTree } from "./dispose";
 import { Flames } from "./flames";
+import { FogView } from "./fog-view";
 
-/** Flammes par flaque, et boules par nuage */
+/** Flammes par flaque */
 const TONGUES = 14;
-const PUFFS = 11;
 /** Temps pour prendre, et pour s'éteindre (s) */
 const CATCH = 0.35;
 const FADE = 1.2;
@@ -44,7 +41,7 @@ export class HazardsView {
   readonly root = new Group();
   private readonly tongues: readonly Tongue[];
   private readonly flames: Flames;
-  private readonly puffs: InstancedMesh;
+  private readonly fog: FogView;
   private readonly beams: InstancedMesh;
   private readonly shells: readonly Mesh[];
   private readonly dummy = new Object3D();
@@ -62,15 +59,7 @@ export class HazardsView {
       ...{ x: 0, y: 0, z: 0, size: 0 },
     }));
     this.flames = new Flames(this.tongues);
-    this.puffs = new InstancedMesh(
-      new IcosahedronGeometry(1, 1),
-      // (vue de l'intérieur, la fumée bouche tout)
-      new MeshLambertMaterial({
-        ...{ color: "#eef3f5", emissive: "#5a6468", side: DoubleSide },
-        flatShading: true,
-      }),
-      clouds.length * PUFFS,
-    );
+    this.fog = new FogView(clouds);
     this.beams = new InstancedMesh(
       new BoxGeometry(1, 1, 1).translate(0, 0, 0.5),
       new MeshBasicMaterial({
@@ -79,13 +68,11 @@ export class HazardsView {
       }),
       mines.length,
     );
-    this.puffs.frustumCulled = this.beams.frustumCulled = false;
+    this.beams.frustumCulled = false;
     this.dummy.scale.setScalar(0);
     this.dummy.updateMatrix();
-    for (const mesh of [this.puffs, this.beams]) {
-      for (let i = 0; i < mesh.count; i++) {
-        mesh.setMatrixAt(i, this.dummy.matrix);
-      }
+    for (let i = 0; i < mines.length; i++) {
+      this.beams.setMatrixAt(i, this.dummy.matrix);
     }
     this.shells = mines.map(() => {
       const shell = arsenal.part("P_mine");
@@ -93,7 +80,7 @@ export class HazardsView {
       shell.visible = false;
       return shell;
     });
-    this.root.add(this.flames.root, this.puffs, this.beams, ...this.shells);
+    this.root.add(this.flames.root, this.fog.mesh, this.beams, ...this.shells);
   }
 
   update(dt: number, eye: Object3D): void {
@@ -108,9 +95,10 @@ export class HazardsView {
     if (lit || first) {
       this.flames.update(eye, (i) => (this.tongues[i]!.size > 0 ? 0 : null));
     }
-    this.puffs.visible = this.clouds.some(({ left }) => left > 0) || first;
-    if (this.puffs.visible && !first) {
-      this.smoke();
+    const { mesh } = this.fog;
+    mesh.visible = this.clouds.some(({ left }) => left > 0) || first;
+    if (mesh.visible && !first) {
+      this.fog.update(dt, eye);
     }
     this.beams.visible = this.mines.some(({ live }) => live) || first;
     if (!first) {
@@ -137,29 +125,6 @@ export class HazardsView {
         tongue.size = k * beat * (2.7 - (far / radius) * 1.1);
       }
     });
-  }
-
-  private smoke(): void {
-    const { dummy, puffs } = this;
-    this.clouds.forEach((cloud, c) => {
-      const { left, x, y, z, radius } = cloud;
-      const k = left <= 0 ? 0 : Math.min(1, left / FADE);
-      for (let i = 0; i < PUFFS; i++) {
-        const a = i * TURN + this.time * 0.15;
-        const far = Math.sqrt(i / PUFFS) * radius * 0.62;
-        dummy.position.set(
-          x + Math.cos(a) * far,
-          y + (((i * 7) % PUFFS) / PUFFS - 0.5) * 1.5,
-          z + Math.sin(a) * far,
-        );
-        dummy.rotation.set(i, a, 0);
-        const beat = 1 + 0.07 * Math.sin(this.time * 1.7 + i);
-        dummy.scale.setScalar(k * beat * radius * 0.44);
-        dummy.updateMatrix();
-        puffs.setMatrixAt(c * PUFFS + i, dummy.matrix);
-      }
-    });
-    puffs.instanceMatrix.needsUpdate = true;
   }
 
   private trap(): void {

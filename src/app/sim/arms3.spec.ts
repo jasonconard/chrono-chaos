@@ -1,8 +1,9 @@
+import { createPath, traceArc } from "./arc";
 import { ARMS } from "./armory";
 import { give } from "./arsenal";
 import { FIGHT } from "./fighter";
 import { PICKUP, take } from "./pickups";
-import { ROOM } from "./room";
+import { Block, ROOM } from "./room";
 import { applyEvent, packEvent } from "./wire";
 import { WeaponDef, createWeapon, stepWeapon } from "./weapon";
 import { PlayerInput, WorldEvent, createWorld, stepWorld } from "./world";
@@ -14,8 +15,8 @@ const still: PlayerInput = {
 };
 
 /** Face à quelqu'un d'immobile, `gap` mètres devant ; un troisième, loin */
-function duel(def: WeaponDef, gap: number, mirror = false) {
-  const world = createWorld(ROOM, { bots: ["rosa", "noel"], mirror });
+function duel(def: WeaponDef, gap: number, mirror = false, room = ROOM) {
+  const world = createWorld(room, { bots: ["rosa", "noel"], mirror });
   const [me, foe, third] = world.fighters as [
     ...[typeof world.me, typeof world.me, typeof world.me],
   ];
@@ -66,9 +67,14 @@ describe("fusil à pompe", () => {
 });
 
 describe("lance-roquettes", () => {
-  it("part tout droit dès l'appui, et abat celui qu'il touche", () => {
-    const { foe, go, of } = duel(ARMS.rocket, 8);
-    go(DT, { fire: true });
+  it("attend qu'on relâche, part tout droit, et abat celui qu'il touche", () => {
+    const { world, me, foe, go, of } = duel(ARMS.rocket, 8);
+    go(0.6, { fire: true });
+    expect(of("loose")).toHaveLength(0);
+    const path = createPath();
+    traceArc(world, me, path);
+    expect(path.hit?.fighter).toBe(foe);
+    go(DT);
     expect(of("loose")).toHaveLength(1);
     go(1);
     expect(of("strike")[0]!.hit.fighter).toBe(foe);
@@ -78,6 +84,7 @@ describe("lance-roquettes", () => {
   it("propulse celui qui tire à ses pieds, sans le tuer", () => {
     const { me, go } = duel(ARMS.rocket, 12);
     go(DT, { fire: true, pitch: -1.45 });
+    go(DT, { pitch: -1.45 });
     let top = 0;
     for (let i = 0; i < 60; i++) {
       go(DT, { pitch: -1.45 });
@@ -102,7 +109,10 @@ describe("lance-grenades", () => {
   it("rebondit sur un mur et n'explose qu'au bout de deux secondes", () => {
     const { world, foe, go, of } = duel(ARMS.launcher, 6);
     foe.body.x = 9;
-    go(DT, { fire: true, pitch: -0.5 });
+    go(1, { fire: true, pitch: -0.5 });
+    expect(of("loose")).toHaveLength(0);
+    go(DT, { pitch: -0.5 });
+    expect(of("loose")).toHaveLength(1);
     go(1.6);
     expect(of("strike")).toHaveLength(0);
     expect(of("burst")).toHaveLength(0);
@@ -115,10 +125,38 @@ describe("lance-grenades", () => {
 
   it("explose au contact de quelqu'un", () => {
     const { foe, go, of } = duel(ARMS.launcher, 6);
-    go(DT, { fire: true });
+    go(1, { fire: true });
     go(0.6);
     expect(of("strike")[0]?.hit.fighter).toBe(foe);
     expect(foe.health).toBeLessThan(FIGHT.health);
+  });
+});
+
+describe("visée du lance-grenades", () => {
+  it("annonce l'endroit exact de l'explosion, rebonds compris", () => {
+    const { world, me, foe, go, of } = duel(ARMS.launcher, 6);
+    foe.body.x = 9;
+    go(0.3, { fire: true, pitch: 0.1 });
+    const path = createPath();
+    // (relâchée au pas suivant, elle a la même force)
+    traceArc(world, me, path);
+    go(DT, { pitch: 0.1 });
+    go(2.2, { pitch: 0.1 });
+    expect(of("bounce").length).toBeGreaterThan(0);
+    const { x, y, z } = of("burst")[0]!;
+    const end = path.points.subarray(path.count * 3 - 3, path.count * 3);
+    expect(Math.hypot(end[0]! - x, end[1]! - y, end[2]! - z)).toBeLessThan(0.1);
+  });
+
+  it("va plus loin en tenant plus longtemps", () => {
+    const speed = (held: number) => {
+      const { world, go } = duel(ARMS.launcher, 6);
+      go(held, { fire: true });
+      go(DT);
+      const { vx, vy, vz } = world.arrows.find((a) => a.live)!;
+      return Math.hypot(vx, vy, vz);
+    };
+    expect(speed(1)).toBeGreaterThan(speed(DT) * 1.3);
   });
 });
 
@@ -160,8 +198,46 @@ describe("mine laser", () => {
     Object.assign(me.body, { x: 5, z: wall - 1.2 });
     Object.assign(foe.body, { x: 9 });
     all.go(DT, { fire: true, yaw: Math.PI });
+    expect(all.of("loose")).toHaveLength(0);
+    all.go(0.15, { yaw: Math.PI });
     return all;
   };
+  /** Lancée en visant là ; rend la mine collée */
+  const roof: Block = { look: "wall", min: [-12, 4, -9], max: [12, 4.4, 9] };
+  const hall = { ...ROOM, blocks: [...ROOM.blocks, roof] };
+  const aimedAt = (pitch: number, foeAhead = false) => {
+    const all = duel(ARMS.mine, foeAhead ? 3 : 9, false, hall);
+    if (!foeAhead) {
+      all.foe.body.x = 9;
+    }
+    all.go(0.3, { fire: true, pitch });
+    const path = createPath();
+    traceArc(all.world, all.me, path);
+    all.go(1, { pitch });
+    return { ...all, path, mine: all.world.mines.find((m) => m.live)! };
+  };
+
+  it("se colle de loin au mur, au sol ou au plafond visé, là où le trait l'annonce", () => {
+    for (const [pitch, up] of [
+      [0, 0],
+      [-0.8, 1],
+      [1.2, -1],
+    ] as const) {
+      const { mine, path } = aimedAt(pitch);
+      expect(mine.ny).toBeCloseTo(up);
+      const { x, y, z } = path.hit!;
+      const off = Math.hypot(mine.x - x, mine.y - y, mine.z - z);
+      expect(off).toBeLessThan(0.3);
+      expect(path.beam).toBeCloseTo(mine.length, 0);
+    }
+  });
+
+  it("ne blesse personne en vol", () => {
+    const { foe, of, mine } = aimedAt(0, true);
+    expect(mine).toBeDefined();
+    expect(of("strike")).toHaveLength(0);
+    expect(foe.health).toBe(FIGHT.health);
+  });
 
   it("se colle au mur et tend un rayon jusqu'au prochain obstacle", () => {
     const { world, me, of } = posed();

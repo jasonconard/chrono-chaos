@@ -111,15 +111,19 @@ const modern: readonly WeaponDef[] = [
     ...gun("launcher", "rifle", 95, 0.65, 6, 2.6),
     ...{ blast: 3.4, mild: 0.5, spare: 6, back: 45, kick: 0.05 },
     flight: { speed: 20, fall: 13, bounce: 0.5, fuse: 2 },
+    charge: { time: 0.6, least: 0.4, speed: [8, 22], fall: 13, zoom: 0 },
   },
   {
     ...gun("rocket", "rifle", 135, 0.3, 1, 2.6),
     ...{ blast: 4.2, mild: 0.4, spare: 3, back: 45, kick: 0.09, slow: true },
     flight: { speed: 26, fall: 0 },
+    steady: { time: 0.35, zoom: 0.2 },
   },
   {
-    ...gun("mine", "throw", 120, 0.3, 1, 0.8, 2.6),
+    ...gun("mine", "throw", 120, 0.3, 1, 0.8, 30),
     ...{ blast: 3.6, spare: 2, trap: true },
+    flight: { speed: 22, fall: 2 },
+    steady: { time: 0.2, zoom: 0 },
   },
   {
     ...{ id: "molotov", hold: "throw", damage: 25, magazine: 1, range: 60 },

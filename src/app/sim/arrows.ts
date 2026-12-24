@@ -1,10 +1,11 @@
 import type { Fighter } from "./fighter";
 import type { Ray } from "./ray";
+import { castRay } from "./ray";
 import { hitTarget } from "./targets";
-import { trace } from "./trace";
+import { ShotHit, trace } from "./trace";
 import { WeaponDef, BOW, areaOf, flightOf } from "./weapon";
 import { blastAt, explode } from "./blast";
-import { shootMines } from "./mines";
+import { layMine, shootMines } from "./mines";
 import { tryChain } from "./chandelier";
 import { shootGlass } from "./glass";
 import { shootProps } from "./props";
@@ -97,9 +98,15 @@ export function loose(
 /** Sous cette vitesse, une grenade ne roule plus (m/s) */
 const SLUGGISH = 1.2;
 
+/** Ce qui rebondit : une grenade, ou celle que la visée imagine */
+export type Bouncer = Pick<
+  Arrow,
+  "x" | "y" | "z" | "vx" | "vy" | "vz" | "still"
+>;
+
 /** Elle repart de la paroi, plus lentement */
-function rebound(
-  arrow: Arrow,
+export function rebound(
+  arrow: Bouncer,
   { x, y, z, nx, ny, nz }: Ray & { nx: number; ny: number; nz: number },
   keep: number,
 ): void {
@@ -115,6 +122,21 @@ function rebound(
     arrow.vx = arrow.vy = arrow.vz = 0;
     arrow.still = true;
   }
+}
+
+/** Ce qu'elle rencontre ; une mine ignore les gens */
+export function meet(
+  world: World,
+  by: Fighter,
+  { trap }: WeaponDef,
+  along: Ray,
+  range: number,
+): ShotHit | null {
+  if (!trap) {
+    return trace(world, by, along, range);
+  }
+  const wall = castRay(along, world.room.blocks, [], range);
+  return wall && { ...wall, fighter: null, zone: null, side: "R" };
 }
 
 /** Sa mèche est finie : elle explose où elle est */
@@ -150,7 +172,7 @@ export function stepArrows(world: World, dt: number, emit: Emit): void {
     ray.dx = arrow.vx / speed;
     ray.dy = arrow.vy / speed;
     ray.dz = arrow.vz / speed;
-    const hit = trace(world, by, ray, speed * dt);
+    const hit = meet(world, by, arrow.def, ray, speed * dt);
     tryChain(world, by, ray, hit?.t ?? speed * dt, emit);
     shootGlass(world, ray, hit?.t ?? speed * dt, emit);
     shootProps(world, ray, hit?.t ?? speed * dt, emit);
@@ -171,6 +193,13 @@ export function stepArrows(world: World, dt: number, emit: Emit): void {
       continue;
     }
     arrow.live = false;
+    if (arrow.def.trap) {
+      // (en ligne, l'hôte la pose et le raconte)
+      if (!world.mirror) {
+        layMine(world, by, hit, emit);
+      }
+      continue;
+    }
     plant(world, arrow.def, ray, hit);
     // (celle d'un autre appareil : c'est lui qui dira qui est touché)
     if (hit.fighter && by.remote) {

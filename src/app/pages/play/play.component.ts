@@ -25,6 +25,7 @@ import { PauseMenuComponent } from "../../hud/pause-menu.component";
 import type { LinkInfo } from "../../net/link";
 import { OnlineService } from "../../net/online.service";
 import { SpectatorComponent } from "../../hud/spectator.component";
+import { knownMap } from "../../sim/maps";
 import { TouchPadComponent } from "../../hud/touch-pad.component";
 import { WeaponHudComponent } from "../../hud/weapon-hud.component";
 
@@ -51,6 +52,10 @@ export class PlayComponent {
 
   /** #/jeu?mode=cibles : l'entraînement ; en-ligne : la partie du salon */
   readonly mode = input<string>();
+
+  /** #/jeu?balade=tower : seul dans cette carte, sans partie */
+  readonly balade = input<string>();
+  protected readonly visit = computed(() => knownMap(this.balade()));
 
   protected readonly state = signal<"loading" | "ready" | "failed">("loading");
   protected readonly stats = signal<FrameStats | null>(null);
@@ -97,6 +102,7 @@ export class PlayComponent {
           settings: this.settings(),
           loadout: loadLoadout(),
           rules: this.mode() === "cibles" ? null : this.rules,
+          visit: this.visit(),
           party,
           onStats: (stats, link) => {
             this.stats.set(stats);

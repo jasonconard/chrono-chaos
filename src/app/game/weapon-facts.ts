@@ -29,7 +29,7 @@ const clamp = (k: number) => Math.min(1, Math.max(0.06, k));
 function kindOf(def: WeaponDef) {
   const { melee, charge, wide, interval, slow, flight, trap, scope } = def;
   return trap
-    ? "Piège, à poser"
+    ? "Piège, à lancer"
     : scope
       ? "Tenir pour viser"
       : flight

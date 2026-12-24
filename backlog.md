@@ -36,6 +36,7 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | ✅ | Écran titre, réglages, pause, en ligne, HUD d'après les maquettes | |
 | ✅ | Titre du jeu : « Chrono Chaos » | Logo sur l'écran titre (`design/logo/`) |
 | 🟠 | Nouveaux menus : accueil et quatre étapes (mode, carte, règles, perso) | Style cyan et cybernétique, sur tous les écrans. Tout est déjà rempli : on joue quand on veut |
+| 🟠 | Debug : se balader seul dans une carte | En bas des réglages |
 | ✅ | Le bref parasite quand on change d'écran | Gardé |
 | 🟠 | Sons et vibrations des menus | Se déplacer, choisir, revenir, lancer, cran de jauge ; vibration forte en cochant « Vibrations » |
 | 🟠 | Musique du menu : « Néon » | Deux minutes en boucle, avec 30 s de calme puis une reprise ; volume à part dans les réglages. Composée en code (`tools/make-music.mjs`, qui garde aussi Horloge et Orage) |
@@ -45,6 +46,8 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🟠 | Carte « Tour Kurosaki » (années 90) | Trois étages autour d'un atrium, façades à briser, chute mortelle, 233 objets cassables. 144 images/s à 10 combattants, mesuré sur le téléphone. À juger : la chauffe sur une longue partie, la lumière des serveurs et des escaliers, le clignotement des néons |
 | 🟠 | Carte « Bourbon Alley » (années 30) | Nuit après la pluie, bar clandestin, banque, garage, hôtel, toits. 144 images/s à 10 combattants, mesuré sur le téléphone. À juger : la lisibilité dans les ruelles bleues, la force des halos |
 | 🟠 | Douze nouvelles armes | Lance-grenades, lance-roquettes, fusil à pompe calibre 12, 9 mm (seul et en paire), micro-mitraillette, 1911, précision à lunette, mines laser, Molotov, poing américain, extincteur. L'ancien fusil à pompe s'appelle « Canon scié » |
+| 🟠 | Maintenir pour viser, relâcher : lance-roquettes, lance-grenades, mines | Le trait montre les rebonds ; la mine se lance et se colle où l'on vise, son rayon annoncé |
+| 🟠 | Brouillard translucide de l'extincteur | Remplace les boules opaques |
 | 🟠 | Le souffle des explosions pousse | Tout le monde, tireur compris : on peut sauter plus haut avec une roquette |
 | 🟠 | Bots : ils vont s'équiper | Une arme du set d'abord, et un détour pour celles qu'ils n'ont pas |
 | 🟠 | Six nouveaux personnages | Sam Mallone, Dahlia Swing, Don Gelato (années 30) ; Jack Dalton, Victoria Stern, Kévin Octet (années 90). À juger : leurs voix, à la hauteur réglable dans la vue debug |

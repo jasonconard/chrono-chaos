@@ -8,7 +8,7 @@ import { snap, tryChain } from "./chandelier";
 import { shatter, shootGlass } from "./glass";
 import { plunge } from "./abyss";
 import { shootProps } from "./props";
-import { layMine, setMine, shootMines, trigger } from "./mines";
+import { LIFT, setMine, shootMines, trigger } from "./mines";
 import { useKit } from "./kits";
 import { lay, take } from "./pickups";
 import { fetched, plant } from "./quiver";
@@ -186,13 +186,6 @@ export function claimShot(
   weapon.power = powerOf(power);
   emit({ type: "shot", by, hit, down: false });
   const eye = sightOf(by);
-  if (def.trap) {
-    const { x, z } = by.body;
-    if (hit && Math.hypot(hit.x - x, hit.z - z) < def.range + DOUBT) {
-      layMine(world, by, hit, emit);
-    }
-    return;
-  }
   gush(world, by, emit);
   if (hit) {
     // (vers le point qu'il a vu, pas vers là où il regarde maintenant)
@@ -378,7 +371,9 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
       return null;
     case "mine": {
       const { x, y, z, nx, ny, nz } = world.mines[event.at]!;
-      const where = [x, y, z, nx, ny, nz].map(round);
+      // (la paroi : elle est reposée de l'autre côté)
+      const wall = [x - nx * LIFT, y - ny * LIFT, z - nz * LIFT];
+      const where = [...wall, nx, ny, nz].map(round);
       return ["mine", event.by.id, event.at, where];
     }
     case "boom":

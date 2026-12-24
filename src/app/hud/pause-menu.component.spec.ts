@@ -2,6 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import type { HudState } from "../game/hud-state";
 import { DEFAULTS, Settings } from "../game/settings";
+import type { MapId } from "../sim/maps";
 import { PauseMenuComponent } from "./pause-menu.component";
 
 describe("la pause", () => {
@@ -12,7 +13,7 @@ describe("la pause", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  const show = async (state: Partial<HudState>) => {
+  const show = async (state: Partial<HudState>, visit?: MapId) => {
     const fixture = TestBed.createComponent(PauseMenuComponent);
     const { componentRef, componentInstance } = fixture;
     componentRef.setInput("hud", {
@@ -20,6 +21,7 @@ describe("la pause", () => {
       ...state,
     });
     componentRef.setInput("settings", DEFAULTS);
+    componentRef.setInput("visit", visit ?? null);
     const changes: Settings[] = [];
     let resumed = 0;
     componentInstance.changed.subscribe((s) => changes.push(s));
@@ -59,6 +61,14 @@ describe("la pause", () => {
     const pad = await show({ device: "gamepad", goal: null, score: 1 });
     expect(pad.page.textContent).toContain("Entraînement : 1 cible");
     expect(pad.page.textContent).toContain("Gâchette droite");
+  });
+
+  it("dit quelle carte on visite, et ramène aux réglages", async () => {
+    const { page } = await show({ goal: null, score: 0 }, "tower");
+    expect(page.textContent).toContain("Balade : Tour Kurosaki");
+    expect(page.textContent).not.toContain("Entraînement");
+    const quit = page.querySelector("a")!;
+    expect(quit.getAttribute("href")).toBe("/reglages");
   });
 
   it("ouvre les réglages sur place, et Échap en revient", async () => {

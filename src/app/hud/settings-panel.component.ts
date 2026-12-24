@@ -21,6 +21,7 @@ import {
 import { hasHaptics } from "../haptics/haptics";
 import { allowGyro, hasGyro } from "../input/motion-sensors";
 import { IconComponent } from "../shared/icon.component";
+import { MAPS, MAP_IDS } from "../sim/maps";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
 
 interface Choice {
@@ -136,6 +137,22 @@ const YES_NO = [
           }
         </section>
       </div>
+      @if (lab()) {
+        <section class="card visit">
+          <h2>Debug : se balader seul dans une carte</h2>
+          <nav aria-label="Balade">
+            @for (id of places; track id) {
+              <a
+                class="button"
+                routerLink="/jeu"
+                [queryParams]="{ balade: id }"
+              >
+                {{ maps[id].name }}
+              </a>
+            }
+          </nav>
+        </section>
+      }
     </div>
   `,
   styleUrls: ["../shared/gauge.scss", "./settings-panel.component.scss"],
@@ -145,10 +162,12 @@ export class SettingsPanelComponent {
   readonly settings = input.required<Settings>();
   /** En ligne, seul l'hôte règle les bots */
   readonly versus = input(true);
-  /** Mène aussi à la page de test, quand les mesures sont affichées */
+  /** Mène aussi aux cartes à visiter, et à la page de test avec les mesures */
   readonly lab = input(false, { transform: booleanAttribute });
   readonly changed = output<Settings>();
   readonly closed = output<void>();
+  protected readonly places = MAP_IDS;
+  protected readonly maps = MAPS;
   protected readonly levels = [
     { key: "volume", label: "Volume" },
     { key: "effects", label: "Tirs et bruits" },
