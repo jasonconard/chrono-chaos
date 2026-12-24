@@ -130,14 +130,15 @@
               @for (player of lobby.players; track $index) {
                 <li [class.me]="$index === lobby.me">
                   @if (player.cast; as cast) {
-                    <img [src]="'assets/menu/cast/' + cast + '.webp'" alt="" />
+                    <app-face [cast]="cast" [made]="player.made?.id ?? null" />
                   } @else {
                     <b class="unknown" aria-hidden="true">?</b>
                   }
                   <span>
                     {{ player.name }}
                     <small>{{
-                      player.cast ? roles[player.cast].name : "Au hasard"
+                      player.made?.name ??
+                        (player.cast ? roles[player.cast].name : "Au hasard")
                     }}</small>
                   </span>
                   @if (player.busy) {

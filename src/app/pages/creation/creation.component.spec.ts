@@ -7,6 +7,7 @@ import {
   putCreation,
 } from "../../game/creations";
 import { loadLoadout } from "../../game/loadout";
+import { OnlineService } from "../../net/online.service";
 import type { Catalog, PartSheet } from "../../render/look/catalog";
 import { type BodyId, type Look, SLOTS } from "../../sim/look";
 import { CreationComponent } from "./creation.component";
@@ -41,7 +42,11 @@ const ZOE: Creation = {
 const PORTRAIT = "data:image/webp;base64,abcd";
 
 describe("l'écran de création", () => {
-  const show = async (id?: string, without: readonly BodyId[] = []) => {
+  const show = async (
+    id?: string,
+    without: readonly BodyId[] = [],
+    retour?: string,
+  ) => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const worn: Look[] = [];
@@ -71,6 +76,7 @@ describe("l'écran de création", () => {
       .mockResolvedValue(true);
     const fixture = TestBed.createComponent(CreationComponent);
     fixture.componentRef.setInput("id", id);
+    fixture.componentRef.setInput("retour", retour);
     const page = fixture.nativeElement as HTMLElement;
     document.body.appendChild(page);
     const settle = async () => {
@@ -121,6 +127,26 @@ describe("l'écran de création", () => {
     expect(loadLoadout().made).toBe(saved!.id);
     expect(go).toHaveBeenCalledWith(["/arcade"], {
       ...{ queryParams: { etape: "perso" }, replaceUrl: true },
+    });
+    expect(leaving()).toBe(true);
+  });
+
+  it("revient au salon, et part en jeu quand l'hôte lance la partie", async () => {
+    const { press, go, leaving, settle } = await show(
+      undefined,
+      [],
+      "en-ligne",
+    );
+    await press("Annuler");
+    expect(go).toHaveBeenLastCalledWith(["/arcade"], {
+      queryParams: { etape: "perso", retour: "en-ligne" },
+      replaceUrl: true,
+    });
+    await press("Homme");
+    TestBed.inject(OnlineService).lobby.set({ step: "ready" });
+    await settle();
+    expect(go).toHaveBeenLastCalledWith(["/jeu"], {
+      queryParams: { mode: "en-ligne" },
     });
     expect(leaving()).toBe(true);
   });

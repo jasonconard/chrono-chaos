@@ -99,6 +99,7 @@ export class ArcadeComponent {
   /** #/arcade?retour=en-ligne : venu du salon, pour son personnage et ses armes */
   readonly retour = input<string>();
 
+  private readonly salon = inject(OnlineService);
   protected readonly loadout = signal(loadLoadout());
   protected readonly rules = signal(loadRules());
   protected readonly settings = signal(loadSettings());
@@ -112,10 +113,12 @@ export class ArcadeComponent {
 
   protected readonly most = computed(() => mostBots(this.loadout().map));
   protected readonly online = computed(() => this.retour() === "en-ligne");
-  /** Les personnages créés ; en ligne, seulement la troupe pour l'instant */
-  protected readonly creations = computed(() =>
-    this.online() ? [] : loadCreations(),
-  );
+  protected readonly creations = signal(loadCreations()).asReadonly();
+  /** En ligne, c'est l'hôte du salon qui choisit les bots */
+  protected readonly invites = computed(() => {
+    const lobby = this.salon.lobby();
+    return !this.online() || (lobby.step === "lobby" && lobby.host);
+  });
   protected readonly made = computed(
     () => this.creations().find(({ id }) => id === this.loadout().made) ?? null,
   );
@@ -169,7 +172,7 @@ export class ArcadeComponent {
 
   constructor() {
     // (venu du salon : les autres voient le choix, et la partie peut démarrer)
-    const online = inject(OnlineService);
+    const online = this.salon;
     online.choose(true);
     inject(DestroyRef).onDestroy(() => online.choose(false));
     effect(() => {
@@ -225,9 +228,7 @@ export class ArcadeComponent {
   }
 
   protected pickCast(cast: CastId | null) {
-    // (en ligne, on ne joue que la troupe : le choix du solo reste)
-    const made = this.online() ? this.loadout().made : null;
-    this.save({ ...this.loadout(), cast, made });
+    this.save({ ...this.loadout(), cast, made: null });
   }
 
   protected pickMade(made: string) {

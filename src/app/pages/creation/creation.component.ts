@@ -40,6 +40,7 @@ import { randomLook, randomName } from "../../game/look-random";
 import { loadSettings } from "../../game/settings";
 import { firstPad, stick } from "../../input/gamepad";
 import { cleanName } from "../../net/code";
+import { OnlineService } from "../../net/online.service";
 import type { Catalog } from "../../render/look/catalog";
 import { BackdropComponent } from "../../shared/backdrop.component";
 import { IconComponent } from "../../shared/icon.component";
@@ -101,6 +102,8 @@ const REFUSED: Question = {
 export class CreationComponent {
   /** #/creation?id=… : le personnage à modifier */
   readonly id = input<string>();
+  /** ?retour=en-ligne : venu du salon, qui attend */
+  readonly retour = input<string>();
 
   protected made: Creation | null = null;
   protected fallback = "";
@@ -150,7 +153,18 @@ export class CreationComponent {
   private done = false;
 
   constructor() {
+    // (les autres voient qu'on fait son choix, et la partie peut démarrer)
+    const salon = inject(OnlineService);
+    salon.choose(true);
+    effect(() => {
+      if (salon.lobby().step === "ready") {
+        this.done = true;
+        const queryParams = { mode: "en-ligne" };
+        void this.router.navigate(["/jeu"], { queryParams });
+      }
+    });
     inject(DestroyRef).onDestroy(() => {
+      salon.choose(false);
       this.left = true;
       this.stage()?.dispose();
       this.sounds?.dispose();
@@ -351,7 +365,8 @@ export class CreationComponent {
   }
 
   private exit() {
-    const queryParams = { etape: "perso" };
+    const retour = this.retour();
+    const queryParams = { etape: "perso", ...(retour && { retour }) };
     void this.router.navigate(["/arcade"], { queryParams, replaceUrl: true });
   }
 

@@ -1,5 +1,6 @@
 import { CASTS, CastId } from "../sim/cast";
 import { BODIES, Look, readLook } from "../sim/look";
+import { faceOf, isPortrait } from "./faces";
 
 /** Un personnage créé par le joueur, gardé sur l'appareil */
 export interface Creation {
@@ -20,7 +21,7 @@ export function loadCreations(): readonly Creation[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
     return Array.isArray(saved)
-      ? saved.flatMap((one) => read(one) ?? []).slice(0, MOST_CREATIONS)
+      ? saved.flatMap((one) => readCreation(one) ?? []).slice(0, MOST_CREATIONS)
       : [];
   } catch {
     return [];
@@ -30,9 +31,10 @@ export function loadCreations(): readonly Creation[] {
 export const findCreation = (id: string | null): Creation | null =>
   loadCreations().find((one) => one.id === id) ?? null;
 
-/** L'image en pied d'un personnage créé ; sans elle, celle de la troupe */
+/** L'image en pied d'un personnage créé, ici ou ailleurs ; sans elle, celle de la troupe */
 export const portraitOf = (cast: CastId, made: string | null): string =>
-  (made && findCreation(made)?.portrait) || `assets/menu/cast/${cast}.webp`;
+  (made && (findCreation(made)?.portrait || faceOf(made))) ||
+  `assets/menu/cast/${cast}.webp`;
 
 /** Ajoute, ou remplace à sa place ; faux si la liste est pleine ou le stockage interdit */
 export function putCreation(creation: Creation): boolean {
@@ -58,9 +60,11 @@ function save(list: readonly Creation[]): boolean {
   }
 }
 
-function read(value: Partial<Creation> | null): Creation | null {
-  const look = readLook(value?.look);
-  const { id, name, voice, portrait } = value ?? {};
+/** Un personnage créé venu d'ailleurs, vérifié ; nul s'il est inutilisable */
+export function readCreation(value: unknown): Creation | null {
+  const { id, name, voice, portrait, ...rest } = (value ??
+    {}) as Partial<Creation>;
+  const look = readLook(rest.look);
   if (!look || typeof id !== "string" || !id || typeof name !== "string") {
     return null;
   }
@@ -68,10 +72,6 @@ function read(value: Partial<Creation> | null): Creation | null {
     ...{ id, look },
     name: name.trim().slice(0, LONGEST_NAME) || "Sans nom",
     voice: CASTS.find((one) => one === voice) ?? BODIES[look.body].cast,
-    portrait:
-      typeof portrait === "string" &&
-      /^data:image\/(webp|png);base64,[\w+/=]+$/.test(portrait)
-        ? portrait
-        : "",
+    portrait: isPortrait(portrait) ? portrait : "",
   };
 }

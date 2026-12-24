@@ -11,6 +11,7 @@ import { CODE_LENGTH, cleanCode } from "../../net/code";
 import { SEATS } from "../../net/config";
 import { OnlineService } from "../../net/online.service";
 import { BackdropComponent } from "../../shared/backdrop.component";
+import { FaceComponent } from "../../shared/face.component";
 import { IconComponent } from "../../shared/icon.component";
 import { goImmersive } from "../../shared/immersive";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
@@ -33,7 +34,13 @@ const TROUBLES = {
 /** Créer ou rejoindre une partie en ligne */
 @Component({
   selector: "app-online",
-  imports: [BackdropComponent, IconComponent, PadMenuDirective, RouterLink],
+  imports: [
+    BackdropComponent,
+    FaceComponent,
+    IconComponent,
+    PadMenuDirective,
+    RouterLink,
+  ],
   templateUrl: "./online.component.html",
   styleUrl: "./online.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,

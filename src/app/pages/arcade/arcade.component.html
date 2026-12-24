@@ -93,7 +93,7 @@
                 <a
                   class="button"
                   routerLink="/creation"
-                  [queryParams]="{ id: own.id }"
+                  [queryParams]="{ id: own.id, retour: retour() }"
                   >Modifier</a
                 >
               }
@@ -112,14 +112,16 @@
             >
               <app-icon name="dice" />Au hasard
             </button>
-            @if (!online()) {
-              @if (full()) {
-                <p>Dix personnages créés : la liste est pleine</p>
-              } @else {
-                <a class="button" routerLink="/creation">
-                  <app-icon name="plus" />Créer un personnage
-                </a>
-              }
+            @if (full()) {
+              <p>Dix personnages créés : la liste est pleine</p>
+            } @else {
+              <a
+                class="button"
+                routerLink="/creation"
+                [queryParams]="{ retour: retour() }"
+              >
+                <app-icon name="plus" />Créer un personnage
+              </a>
             }
           </div>
           <div class="cast">
@@ -137,18 +139,20 @@
                   />
                   <span>{{ own.name }}</span>
                 </button>
-                <button
-                  class="guest"
-                  type="button"
-                  [disabled]="made() === own"
-                  [attr.aria-label]="own.name + ' parmi les bots'"
-                  [attr.aria-pressed]="
-                    made() !== own && loadout().guests.includes(own.id)
-                  "
-                  (click)="invite(own.id)"
-                >
-                  {{ made() === own ? "Vous" : "En bot" }}
-                </button>
+                @if (invites()) {
+                  <button
+                    class="guest"
+                    type="button"
+                    [disabled]="made() === own"
+                    [attr.aria-label]="own.name + ' parmi les bots'"
+                    [attr.aria-pressed]="
+                      made() !== own && loadout().guests.includes(own.id)
+                    "
+                    (click)="invite(own.id)"
+                  >
+                    {{ made() === own ? "Vous" : "En bot" }}
+                  </button>
+                }
               </div>
             }
             @for (id of casts; track id) {

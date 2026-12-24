@@ -1,4 +1,5 @@
-import type { PlayerInput, World, WorldEvent } from "../sim/world";
+import type { CastId } from "../sim/cast";
+import type { Persona, PlayerInput, World, WorldEvent } from "../sim/world";
 import type { Award } from "../sim/feats";
 import type { MapId } from "../sim/maps";
 import type { WeaponSet } from "../sim/armory";
@@ -32,14 +33,14 @@ export interface Play {
 /** Ce que tous les appareils doivent savoir pour construire la même partie */
 export interface Plan {
   readonly seed: number;
-  readonly humans: readonly { name: string; cast: CastName }[];
-  readonly bots: readonly CastName[];
+  readonly humans: readonly Persona[];
+  /** De la troupe, ou créés par l'hôte */
+  readonly bots: readonly (CastId | Persona)[];
   /** Les armes de la carte, choisies par l'hôte */
   readonly set: WeaponSet;
   /** La carte, déjà tirée au sort s'il le fallait */
   readonly map: MapId;
 }
-type CastName = World["fighters"][number]["cast"];
 
 /** Ma place dans une partie prête à commencer */
 export interface Party {

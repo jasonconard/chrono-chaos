@@ -119,16 +119,12 @@ li {
   font-weight: 700;
   line-height: 1.1;
 
-  img,
+  app-face,
   .unknown {
     flex: none;
     width: 44px;
     height: 44px;
     background: var(--portrait);
-    object-fit: cover;
-    object-position: 50% 0;
-    // (le visage seulement, là où le navigateur sait le faire)
-    object-view-box: inset(5% 20% 62% 20%);
   }
 
   .unknown {

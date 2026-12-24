@@ -15,8 +15,8 @@ Créer son propre personnage à partir des pièces de la troupe : visages, coiff
 - `design/roster/parts.py` refait chaque pièce sur un corps de référence et l’exporte dans `src/assets/parts/<corps>/` : forme, peinture neutre et deux masques de couleurs (peau, cheveux, iris, lèvres, paupières, tissu 1, tissu 2, fixe). `essai/tout.sh` refait des pièces et leurs planches de contrôle.
 - `render/look/` prend le squelette et les animations du corps, colore les pièces, et fusionne le tout en un maillage et une texture : un personnage créé coûte autant qu'un autre à dessiner. 10 000 triangles au plus.
 - Chaque pièce est refaite pour chaque corps, sur des mesures communes (cou, poignets, taille, chevilles, crâne), en tête de `design/roster/parts.py`. Les longs cols et les bottes hautes ne les respectent pas : tenues complètes, ou règles en plus.
-- En partie, un personnage créé est un `Fighter` ordinaire : `cast` est celui dont il a le corps (animations, zones touchées), `made` porte son apparence et sa voix. On le joue, ou on l'invite parmi les bots, dans Arcade, étape Perso. En ligne, on joue encore un personnage de la troupe.
-- Un personnage enregistré est une petite liste de numéros et de couleurs (`localStorage`), vérifiée à la lecture ; la même liste partira en ligne.
+- En partie, un personnage créé est un `Fighter` ordinaire : `cast` est celui dont il a le corps (animations, zones touchées), `made` porte son apparence et sa voix. On le joue, ou on l'invite parmi les bots, dans Arcade, étape Perso. En ligne aussi ; seul l'hôte choisit les bots.
+- Un personnage enregistré est une petite liste de numéros et de couleurs (`localStorage`), vérifiée à la lecture ; la même liste part en ligne, et le portrait à part.
 
 ## Ajouter une pièce
 
@@ -28,6 +28,6 @@ Créer son propre personnage à partir des pièces de la troupe : visages, coiff
 
 1. **Essai technique (fait, `design/roster/essai/`) :** quatorze pièces de six personnages sur le corps de Victoria, huit combinaisons. Aucun raccord visible au cou ni aux poignets ; 7 100 triangles au plus ; une texture de 1024 ; environ 11 ms pour assembler sur le Mac. Pas encore essayé sur le téléphone.
 2. **Première version, en solo (faite, à essayer) :** deux corps ; pour chacun, environ six visages, six coiffures, quatre couvre-chefs, six hauts, cinq bas, quatre paires de chaussures ; toutes les couleurs, le nom, la voix ; dix personnages enregistrés, utilisables pour les bots.
-3. **En ligne.**
+3. **En ligne (faite, à essayer) :** visible dans le salon, en partie et au classement. Si l'hôte lance la partie pendant qu'un joueur est dans l'écran de création, ce qui n'est pas enregistré est perdu ; l'hôte voit « fait son choix ».
 4. **Plus de choix :** quatre à six corps, accessoires.
 5. **Tenues complètes :** robes, armures, longs manteaux.

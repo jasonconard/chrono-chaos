@@ -3,7 +3,25 @@ import { CASTS } from "../sim/fighter";
 import { SEATS } from "./config";
 import { cleanCode, cleanName, randomCode } from "./code";
 import { iceServers } from "./ice";
-import { makePlan, readLobby, readPlan } from "./online.service";
+import type { Made } from "./plan";
+import { makePlan, readLobby, readPlan } from "./plan";
+
+const ZOE: Made = {
+  ...{ id: "zoe1", name: "Zoé", voice: "ada" },
+  look: {
+    body: "femme",
+    pieces: {
+      ...{ visage: "visage-a", coiffure: "coiffure-a", haut: "haut-a" },
+      ...{ bas: "bas-a", chaussures: "chaussures-a" },
+    },
+    colors: {
+      ...{ peau: "#f6d6c2", cheveux: "#8a3a1c", iris: "#4f9a5a" },
+      ...{ levres: "#b8443f", paupieres: "#8a6a9a" },
+    },
+    fabrics: {},
+  },
+};
+const travel = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
 describe("code de partie", () => {
   it("se tape en minuscules, avec des espaces ou des tirets", () => {
@@ -31,8 +49,9 @@ describe("noms", () => {
 });
 
 describe("plan de partie", () => {
-  const ana = { name: "Ana", cast: null };
-  const bob = { name: "Bob", cast: "hana" } as const;
+  const ana = { name: "Ana", cast: null, made: null };
+  const bob = { name: "Bob", cast: "hana", made: null } as const;
+  const cleo = { name: "Cléo", cast: "victoria", made: ZOE } as const;
 
   it("respecte le personnage choisi, sans double chez les bots", () => {
     for (let seed = 0; seed < 30; seed++) {
@@ -64,6 +83,41 @@ describe("plan de partie", () => {
     expect(readPlan(JSON.parse(JSON.stringify(plan)))).toEqual(plan);
   });
 
+  it("emmène les personnages créés, avec leur voix et leur apparence", () => {
+    const plan = makePlan([ana, cleo], 7, DEFAULT_SET, null);
+    const { id, voice, look } = ZOE;
+    expect(plan.humans[1]).toMatchObject({
+      ...{ name: "Cléo", cast: "victoria", made: { id, voice, look } },
+    });
+    expect(readPlan(travel(plan))).toEqual(plan);
+  });
+
+  it("donne aux bots les créations invitées, sauf celle qu'on joue déjà", () => {
+    const leo = { ...ZOE, id: "leo1", name: "Léo" };
+    const plan = makePlan([cleo], 7, DEFAULT_SET, null, [ZOE, leo]);
+    expect(plan.bots).toHaveLength(SEATS - 1);
+    expect(plan.bots[0]).toMatchObject({ name: "Léo", made: { id: "leo1" } });
+    expect(plan.bots.slice(1).every((one) => typeof one === "string")).toBe(
+      true,
+    );
+    expect(readPlan(travel(plan))).toEqual(plan);
+    const many = Array.from({ length: 10 }, (_, i) => ({
+      ...ZOE,
+      id: `b${i}`,
+    }));
+    const full = makePlan([ana, bob], 7, DEFAULT_SET, null, many);
+    expect(full.humans.length + full.bots.length).toBe(SEATS);
+  });
+
+  it("garde le corps de la troupe quand l'apparence reçue est truquée", () => {
+    const plan = makePlan([cleo], 7, DEFAULT_SET, null);
+    const sly = { ...ZOE.look, pieces: { ...ZOE.look.pieces, haut: "../x" } };
+    const human = { ...plan.humans[0]!, made: { ...ZOE, look: sly } };
+    expect(readPlan({ ...plan, humans: [human] })?.humans[0]).toEqual({
+      ...{ name: "Cléo", cast: "victoria", made: null },
+    });
+  });
+
   it("refuse un plan abîmé", () => {
     const plan = makePlan([ana], 7, DEFAULT_SET, null);
     expect(readPlan(null)).toBeNull();
@@ -74,15 +128,22 @@ describe("plan de partie", () => {
 });
 
 describe("liste du salon", () => {
-  const ana = { name: "Ana", cast: "rosa", busy: true };
+  const ana = { name: "Ana", cast: "rosa", made: null, busy: true };
 
   it("garde les personnages connus et nettoie les noms", () => {
     const list = [ana, { name: "<b>", cast: "intrus" }, { cast: null }];
     expect(readLobby(list)).toEqual([
       ana,
-      { name: "b", cast: null, busy: false },
-      { name: "Joueur 3", cast: null, busy: false },
+      { name: "b", cast: null, made: null, busy: false },
+      { name: "Joueur 3", cast: null, made: null, busy: false },
     ]);
+  });
+
+  it("montre un personnage créé, sur le corps qui lui correspond", () => {
+    const seat = { name: "Cléo", cast: "goro", made: ZOE, busy: false };
+    expect(readLobby(travel([seat]))).toEqual([{ ...seat, cast: "victoria" }]);
+    const odd = { ...seat, made: { ...ZOE, id: "<img>" } };
+    expect(readLobby([odd])![0]!.made).toBeNull();
   });
 
   it("refuse une liste vide ou trop longue", () => {

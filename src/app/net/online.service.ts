@@ -1,15 +1,26 @@
 import { Injectable, signal } from "@angular/core";
 import { cleanName, randomCode } from "./code";
-import { fitSet, loadLoadout, saveLoadout } from "../game/loadout";
-import { WeaponSet, readSet } from "../sim/armory";
-import { CASTS, CastId, drawCast } from "../sim/fighter";
-import { MapId, drawMap, knownMap } from "../sim/maps";
-import { SEATS, VERSION } from "./config";
+import { Creation, loadCreations } from "../game/creations";
+import { faceOf, forgetFaces, keepFace } from "../game/faces";
+import { loadLoadout, saveLoadout } from "../game/loadout";
+import { MapId, knownMap } from "../sim/maps";
+import { VERSION } from "./config";
+import { Face, FaceMail } from "./face-mail";
 import { GuestPlay } from "./guest-play";
 import { HostPlay } from "./host-play";
 import { iceServers } from "./ice";
 import type { Link } from "./link";
-import type { Party, Plan } from "./play";
+import {
+  Choice,
+  Seated,
+  choiceOf,
+  madeOf,
+  makePlan,
+  readChoice,
+  readLobby,
+  readPlan,
+} from "./plan";
+import type { Party } from "./play";
 import { RtcLink } from "./rtc-link";
 import { Room, RoomError, RoomRefused } from "./signal";
 
@@ -29,92 +40,24 @@ export type Lobby =
     }
   | { readonly step: "ready" };
 
-/** Un joueur du salon */
-export interface Seated {
-  readonly name: string;
-  /** Nul : au hasard */
-  readonly cast: CastId | null;
-  /** Sur l'écran de choix */
-  readonly busy: boolean;
-}
-
-/** La liste reçue de l'hôte, si elle est utilisable */
-export function readLobby(value: unknown): readonly Seated[] | null {
-  if (!Array.isArray(value) || !value.length || value.length > SEATS) {
-    return null;
-  }
-  return value.map((player: Partial<Seated> | null, i) => ({
-    name: cleanName(player?.name, `Joueur ${i + 1}`),
-    cast: knownCast(player?.cast),
-    busy: player?.busy === true,
-  }));
-}
-
-/** Les places : les joueurs d'abord, puis des bots pour finir à huit */
-export function makePlan(
-  players: readonly Player[],
-  seed: number,
-  set: WeaponSet,
-  map: MapId | null,
-): Plan {
-  const taken = players.flatMap(({ cast }) => cast ?? []);
-  const cast = drawCast(seed, Math.max(SEATS, players.length), taken);
-  // (deux joueurs peuvent choisir le même personnage, pas un bot)
-  const humans = players.map(({ name, cast: own }) => ({
-    ...{ name, cast: own ?? cast.shift()! },
-  }));
-  const where = map ?? drawMap(seed);
-  const arms = fitSet(set, where);
-  return {
-    seed,
-    set: arms,
-    map: where,
-    humans,
-    bots: cast.slice(0, SEATS - players.length),
-  };
-}
-
-interface Player {
-  readonly name: string;
-  /** Nul : au hasard */
-  readonly cast: CastId | null;
-}
-
-const knownCast = (value: unknown): CastId | null =>
-  CASTS.find((cast) => cast === value) ?? null;
-
-/** Le plan reçu de l'hôte, s'il est utilisable */
-export function readPlan(value: unknown): Plan | null {
-  const plan = value as Partial<Plan> | null;
-  const known = (cast: unknown) => knownCast(cast) !== null;
-  const set = readSet(plan?.set);
-  const map = knownMap(plan?.map);
-  const good =
-    typeof plan?.seed === "number" &&
-    Array.isArray(plan.humans) &&
-    Array.isArray(plan.bots) &&
-    plan.humans.length + plan.bots.length <= SEATS &&
-    plan.humans.every((human) => known(human?.cast)) &&
-    plan.bots.every(known);
-  if (!good || !set || !map) {
-    return null;
-  }
-  const { seed, humans, bots } = plan as Plan;
-  return {
-    ...{ seed, bots, set, map },
-    humans: humans.map(({ name, cast }, i) => ({
-      name: cleanName(name, `Joueur ${i + 1}`),
-      cast,
-    })),
-  };
-}
-
 interface Guest {
   readonly id: string;
   readonly link: RtcLink;
+  readonly mail: FaceMail;
   name: string | null;
-  cast: CastId | null;
+  choice: Choice;
   busy: boolean;
+}
+
+/** Ce que ce joueur apporte : son personnage, et ceux qu'il invite en bots */
+function myCast(): { choice: Choice; own?: Creation; invited: Creation[] } {
+  const { cast, made, guests } = loadLoadout();
+  const creations = loadCreations();
+  const own = creations.find(({ id }) => id === made);
+  const invited = creations.filter(
+    (one) => one !== own && guests.includes(one.id),
+  );
+  return { choice: choiceOf(cast, own), own, invited };
 }
 
 /**
@@ -128,6 +71,8 @@ export class OnlineService {
   private room: Room | null = null;
   private guests: Guest[] = [];
   private host: RtcLink | null = null;
+  /** Les portraits envoyés à l'hôte */
+  private mail: FaceMail | null = null;
   private name = "";
   private code = "";
   /** Sur l'écran de choix : les autres le voient */
@@ -190,7 +135,11 @@ export class OnlineService {
         (message) => this.hearHost(link, message),
         () => this.fail("left"),
       );
-      link.send(true, ["hello", VERSION, this.name, loadLoadout().cast]);
+      const { choice, own } = myCast();
+      const { cast, made } = choice;
+      link.send(true, ["hello", VERSION, this.name, cast, made]);
+      this.mail = new FaceMail(link);
+      this.mail.send(own ? [own] : []);
     } catch (error) {
       this.stop(attempt, error);
     }
@@ -199,12 +148,14 @@ export class OnlineService {
   /** L'hôte lance la partie avec ceux qui sont là */
   start(): void {
     const present = this.guests.filter(({ name }) => name !== null);
-    const { cast, set, map } = loadLoadout();
+    const { set, map } = loadLoadout();
+    const { choice, invited } = myCast();
     const players = [
-      { name: this.name, cast },
-      ...present.map((guest) => ({ name: guest.name!, cast: guest.cast })),
+      { name: this.name, ...choice },
+      ...present.map(({ name, choice }) => ({ name: name!, ...choice })),
     ];
-    const plan = makePlan(players, Math.floor(Math.random() * 1e9), set, map);
+    const seed = Math.floor(Math.random() * 1e9);
+    const plan = makePlan(players, seed, set, map, invited.map(madeOf));
     this.guests
       .filter((guest) => !present.includes(guest))
       .forEach(({ link }) => link.close());
@@ -228,7 +179,9 @@ export class OnlineService {
     }
     this.busy = busy;
     if (this.host) {
-      this.host.send(true, ["choose", loadLoadout().cast, busy]);
+      const { choice, own } = myCast();
+      this.host.send(true, ["choose", choice.cast, busy, choice.made]);
+      this.mail?.send(own ? [own] : []);
     } else {
       this.show();
     }
@@ -259,6 +212,7 @@ export class OnlineService {
 
   private begin(): number {
     this.leave();
+    forgetFaces();
     this.busy = false;
     this.lobby.set({ step: "connecting" });
     return this.attempt;
@@ -268,15 +222,28 @@ export class OnlineService {
     const link = new RtcLink(servers, false, (letter) =>
       this.room?.send(letter, id),
     );
-    const guest: Guest = { id, link, name: null, cast: null, busy: false };
+    const guest: Guest = {
+      ...{ id, link, mail: new FaceMail(link) },
+      ...{ name: null, choice: choiceOf(null, null), busy: false },
+    };
     this.guests.push(guest);
     link.ready().catch(() => undefined);
     link.listen(
-      ([type, version, name, cast]) => {
+      (message) => {
+        const [type, version, name, cast, made] = message;
         if (type === "choose" && guest.name !== null) {
-          guest.cast = knownCast(version);
-          guest.busy = name === true;
+          const [, body, busy, look] = message;
+          guest.choice = readChoice(body, look);
+          guest.busy = busy === true;
           this.show();
+          return;
+        }
+        if (type === "face") {
+          // (seulement le portrait du personnage qu'il joue)
+          const [, id, portrait] = message;
+          if (guest.choice.made?.id === id && keepFace(id, portrait)) {
+            this.show();
+          }
           return;
         }
         if (type !== "hello") {
@@ -288,7 +255,7 @@ export class OnlineService {
         }
         const seat = this.guests.indexOf(guest) + 2;
         guest.name = cleanName(name, `Joueur ${seat}`);
-        guest.cast = knownCast(cast);
+        guest.choice = readChoice(cast, made);
         this.show();
       },
       () => {
@@ -306,6 +273,8 @@ export class OnlineService {
       const map = knownMap(c);
       const mine = { host: false, me: b, map };
       this.lobby.set({ step: "lobby", code, players, ...mine });
+    } else if (type === "face") {
+      keepFace(a, b);
     } else if (type === "version") {
       this.fail("version");
     } else if (type === "start" && typeof b === "number") {
@@ -327,16 +296,25 @@ export class OnlineService {
   private show(): void {
     const present = this.guests.filter(({ name }) => name !== null);
     const { name, busy } = this;
-    const { cast, map } = loadLoadout();
+    const { map } = loadLoadout();
+    const { choice, own, invited } = myCast();
     const players: Seated[] = [
-      { name, busy, cast },
-      ...present.map((guest) => ({
-        ...{ name: guest.name!, cast: guest.cast, busy: guest.busy },
+      { name, busy, ...choice },
+      ...present.map(({ name, busy, choice }) => ({
+        ...{ name: name!, busy, ...choice },
       })),
     ];
-    present.forEach(({ link }, i) =>
-      link.send(true, ["lobby", players, i + 1, map]),
-    );
+    const faces: Face[] = [
+      ...(own ? [own] : []),
+      ...invited,
+      ...present.flatMap(({ choice: { made } }) =>
+        made ? { id: made.id, portrait: faceOf(made.id) } : [],
+      ),
+    ];
+    present.forEach(({ link, mail, choice }, i) => {
+      link.send(true, ["lobby", players, i + 1, map]);
+      mail.send(faces.filter(({ id }) => id !== choice.made?.id));
+    });
     const { code } = this;
     const mine = { host: true, me: 0, map };
     this.lobby.set({ step: "lobby", code, players, ...mine });
@@ -363,7 +341,7 @@ export class OnlineService {
     this.closeRoom();
     const { guests, host } = this;
     this.guests = [];
-    this.host = this.party = null;
+    this.host = this.party = this.mail = null;
     for (const link of [...guests.map((guest) => guest.link), host]) {
       link?.listen(null);
       link?.close();

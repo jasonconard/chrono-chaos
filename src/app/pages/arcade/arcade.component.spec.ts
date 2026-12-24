@@ -4,6 +4,7 @@ import { Creation, putCreation } from "../../game/creations";
 import { loadLoadout } from "../../game/loadout";
 import { FIRST_RULES, advised, loadRules } from "../../game/match-rules";
 import { loadSettings } from "../../game/settings";
+import { OnlineService } from "../../net/online.service";
 import { WEAPONS } from "../../sim/armory";
 import { CASTS } from "../../sim/cast";
 import { MAP_IDS } from "../../sim/maps";
@@ -55,22 +56,23 @@ describe("les étapes d'une partie", () => {
     expect(steps()[3]).toContain("Le Cow-boy");
   });
 
-  it("propose ses personnages créés, pour jouer ou en bots", async () => {
-    const own = (id: string, name: string): Creation => ({
-      ...{ id, name, voice: "ada", portrait: "" },
-      look: {
-        body: "femme",
-        pieces: {
-          ...{ visage: "visage-a", coiffure: "coiffure-a", haut: "haut-a" },
-          ...{ bas: "bas-a", chaussures: "chaussures-a" },
-        },
-        colors: {
-          ...{ peau: "#f6d6c2", cheveux: "#8a3a1c", iris: "#4f9a5a" },
-          ...{ levres: "#b8443f", paupieres: "#8a6a9a" },
-        },
-        fabrics: {},
+  const own = (id: string, name: string): Creation => ({
+    ...{ id, name, voice: "ada", portrait: "" },
+    look: {
+      body: "femme",
+      pieces: {
+        ...{ visage: "visage-a", coiffure: "coiffure-a", haut: "haut-a" },
+        ...{ bas: "bas-a", chaussures: "chaussures-a" },
       },
-    });
+      colors: {
+        ...{ peau: "#f6d6c2", cheveux: "#8a3a1c", iris: "#4f9a5a" },
+        ...{ levres: "#b8443f", paupieres: "#8a6a9a" },
+      },
+      fabrics: {},
+    },
+  });
+
+  it("propose ses personnages créés, pour jouer ou en bots", async () => {
     putCreation(own("a", "Zoé"));
     putCreation(own("b", "Léon"));
     const { page, press, steps } = await show("perso");
@@ -87,7 +89,25 @@ describe("les étapes d'une partie", () => {
     await press("Rosa", ".cast");
     expect(loadLoadout()).toMatchObject({ cast: "rosa", made: null });
     const online = await show("perso", "en-ligne");
-    expect(online.page.querySelectorAll(".own")).toHaveLength(0);
+    await online.press("Zoé", ".own");
+    expect(loadLoadout().made).toBe("a");
+    // (seul l'hôte choisit les bots, et on revient au salon après la création)
+    expect(online.page.querySelectorAll(".guest")).toHaveLength(0);
+    for (const link of online.page.querySelectorAll("a[href*=creation]")) {
+      expect(link.getAttribute("href")).toContain("retour=en-ligne");
+    }
+    expect(online.page.textContent).toContain("Créer un personnage");
+  });
+
+  it("laisse l'hôte du salon inviter ses personnages en bots", async () => {
+    putCreation(own("a", "Zoé"));
+    TestBed.inject(OnlineService).lobby.set({
+      ...{ step: "lobby", code: "ABCDE", host: true, me: 0, map: null },
+      players: [{ name: "Ana", cast: null, made: null, busy: false }],
+    });
+    const { press } = await show("perso", "en-ligne");
+    await press("Zoé parmi les bots");
+    expect(loadLoadout().guests).toEqual(["a"]);
   });
 
   it("se joue depuis n'importe quelle étape", async () => {
