@@ -1,6 +1,6 @@
 /**
  * Compose les musiques du jeu, sans aucun enregistrement : tout est calculé ici.
- *   node tools/make-music.mjs [neon|cowboy|gothique|horloge|orage]
+ *   node tools/make-music.mjs [neon|cowboy|gothique|bourbon|kurosaki|horloge|orage]
  * Écrit design/music/<nom>.mp3. Chaque morceau est un cercle : ce qui dépasse de la fin
  * (échos compris) retombe sur le début, la boucle n'a donc pas de couture.
  */
@@ -601,6 +601,216 @@ class Track {
   }
 
   /** Tout ensemble. Les effets tournent deux fois : la fin de la boucle nourrit le début. */
+  /** Piano droit : un marteau, des harmoniques un peu trop hautes qui s'éteignent */
+  piano(at, beats, midi, { gain = 0.16, pan = -0.2 } = {}) {
+    const freq = hz(midi);
+    const hold = beats * this.beat;
+    const parts = [1, 2, 3, 4, 5, 6, 7].map((n) => [
+      TAU * freq * n * Math.sqrt(1 + 0.0006 * n * n),
+      0.9 / n ** 1.15,
+      1.6 + n * 0.9 + (midi - 50) * 0.04,
+    ]);
+    const knock = filter();
+    this.play(
+      at,
+      Math.min(2.4, hold + 0.2),
+      (t) => {
+        const off = t < hold ? 1 : Math.exp(-22 * (t - hold));
+        const ring = parts.reduce(
+          (s, [w, v, d]) =>
+            // (deux cordes à peine désaccordées : le son du bar)
+            s +
+            v *
+              (Math.sin(w * t) + 0.6 * Math.sin(w * 1.0022 * t)) *
+              Math.exp(-d * t),
+          0,
+        );
+        return (
+          (ring * 0.45 + knock(noise(), 1800) * 0.5 * Math.exp(-90 * t)) *
+          Math.min(1, t * 700) *
+          off
+        );
+      },
+      { gain, pan, wet: 0.22 },
+    );
+  }
+
+  /** Trompette bouchée : nasillarde, la sourdine s'ouvre et se ferme */
+  trumpet(at, beats, midi, { gain = 0.12, from = midi, wah = 1 } = {}) {
+    const length = beats * this.beat;
+    const [mute, edge] = [filter(), filter()];
+    const reed = saw(hz(midi));
+    this.play(
+      at,
+      length + 0.08,
+      (t) => {
+        const slide = from + (midi - from) * Math.min(1, t / 0.06);
+        const sway =
+          0.18 *
+          Math.min(1, Math.max(0, t - 0.22) * 4) *
+          Math.sin(TAU * 5.6 * t);
+        const x = reed(2 ** ((slide + sway - midi) / 12));
+        const open = 1150 + 900 * wah * Math.sin(Math.min(1, t / 0.24) * 2.4);
+        const env =
+          Math.min(1, t * 70) *
+          (0.75 + 0.25 * Math.exp(-9 * t)) *
+          (t < length ? 1 : Math.exp(-50 * (t - length)));
+        const low = mute(x, open, 3.4);
+        return Math.tanh((low - edge(low, 420) * 0.8) * 1.5) * env;
+      },
+      { gain, pan: 0.22, wet: 0.3, echo: 0.12 },
+    );
+  }
+
+  /** Contrebasse : une corde grave et le bois de la caisse */
+  upright(at, beats, midi, { gain = 0.5 } = {}) {
+    const f = filter();
+    const freq = hz(midi);
+    const reed = saw(freq);
+    const hold = beats * this.beat;
+    this.play(
+      at,
+      hold + 0.12,
+      (t) => {
+        const off = t < hold ? 1 : Math.exp(-28 * (t - hold));
+        const body =
+          Math.sin(TAU * freq * t) + 0.5 * Math.sin(TAU * 2 * freq * t);
+        return (
+          (body * 0.55 * Math.exp(-2.6 * t) +
+            f(reed(), 180 + 1300 * Math.exp(-26 * t), 1.2) *
+              0.7 *
+              Math.exp(-5 * t) +
+            noise() * 0.12 * Math.exp(-260 * t)) *
+          Math.min(1, t * 260) *
+          off
+        );
+      },
+      { gain, pan: -0.05, wet: 0.08 },
+    );
+  }
+
+  /** Les balais sur la caisse claire : un souffle qui tourne */
+  brush(at, gain = 0.1, length = 0.12) {
+    const f = filter();
+    this.play(
+      at,
+      length * 3,
+      (t) =>
+        f(noise(), 3400, 0.7, true) *
+        Math.min(1, t * 90) *
+        Math.exp(-t / length),
+      { gain, pan: 0.1, wet: 0.12 },
+    );
+  }
+
+  /** Cymbale : du métal qui dure */
+  ride(at, gain = 0.07) {
+    const f = filter();
+    this.play(
+      at,
+      0.7,
+      (t) =>
+        (f(noise(), 8200, 0.8, true) * 0.6 +
+          Math.sin(TAU * 5230 * t) * 0.1 +
+          Math.sin(TAU * 6870 * t) * 0.08) *
+        (Math.exp(-28 * t) + 0.35 * Math.exp(-6 * t)),
+      { gain, pan: 0.35 },
+    );
+  }
+
+  /** Cordes serrées, piquées ou tenues */
+  bow(at, beats, notes, { gain = 0.07, bite = 1, pan = 0.1 } = {}) {
+    const length = beats * this.beat;
+    for (const midi of notes) {
+      const f = filter();
+      const voices = [-0.005, -0.0015, 0.002, 0.0055].map((d) =>
+        saw(hz(midi) * (1 + d)),
+      );
+      this.play(
+        at,
+        length + 0.18,
+        (t) =>
+          f(
+            voices.reduce((s, v) => s + v(), 0),
+            900 + 2600 * bite * Math.exp(-7 * t),
+            0.8,
+          ) *
+          Math.min(1, t * 90) *
+          (t < length ? 1 : Math.exp(-20 * (t - length))),
+        { gain, pan, wet: 0.42 },
+      );
+    }
+  }
+
+  /** Cuivres graves qui mordent */
+  brass(at, beats, notes, { gain = 0.11 } = {}) {
+    const length = beats * this.beat;
+    notes.forEach((midi, i) => {
+      const f = filter();
+      const [a, b] = [saw(hz(midi)), saw(hz(midi) * 1.005)];
+      this.play(
+        at,
+        length + 0.2,
+        (t) =>
+          Math.tanh(
+            f(
+              a() + b(),
+              300 + 2300 * Math.min(1, t / 0.07) * Math.exp(-2 * t),
+              1,
+            ),
+          ) *
+          Math.min(1, t * 45) *
+          (t < length ? 1 : Math.exp(-16 * (t - length))),
+        { gain, pan: i * 0.3 - 0.3, wet: 0.45 },
+      );
+    });
+  }
+
+  /** Des grelots, au loin */
+  sleigh(at, gain = 0.06) {
+    this.play(
+      at,
+      0.16,
+      (t) =>
+        [6100, 7350, 8420, 9730].reduce(
+          (s, w, i) => s + Math.sin(TAU * w * t + i) * 0.25,
+          0,
+        ) *
+          Math.exp(-26 * t) +
+        noise() * 0.12 * Math.exp(-60 * t),
+      { gain, pan: -0.45, wet: 0.3 },
+    );
+  }
+
+  /** Un tuyau frappé */
+  anvil(at, gain = 0.14) {
+    this.play(
+      at,
+      0.8,
+      (t) =>
+        [612, 1407, 2293, 3711].reduce(
+          (s, w, i) =>
+            s + Math.sin(TAU * w * t) * 0.4 * Math.exp(-(5 + i * 5) * t),
+          0,
+        ) +
+        noise() * 0.6 * Math.exp(-160 * t),
+      { gain, pan: 0.45, wet: 0.5 },
+    );
+  }
+
+  /** Un tom : de la peau qui descend */
+  tom(at, midi = 40, gain = 0.4, pan = 0) {
+    this.play(
+      at,
+      0.5,
+      (t) =>
+        Math.sin(TAU * hz(midi) * (t + 0.03 * (1 - Math.exp(-24 * t)))) *
+          Math.exp(-8 * t) +
+        noise() * 0.18 * Math.exp(-120 * t),
+      { gain, pan, wet: 0.3 },
+    );
+  }
+
   mix({ delay = 0.75, feedback = 0.38, room = 0.8 }) {
     const { size } = this;
     const out = [0, 1].map((c) =>
@@ -1195,6 +1405,285 @@ const TRACKS = {
         t.bell(at, 60, { gain: calm || part === 0 ? 0.15 : 0.1, length: 6 });
     }
     return t.mix({ delay: 0.75, feedback: 0.25, room: 1 });
+  },
+
+  /**
+   * Les ruelles : un swing nerveux, contrebasse, piano de bar et trompette bouchée.
+   * Mesures : 0 on marche dans l'ombre, 8 la trompette, 16 le pont au piano, 24 trompette et
+   * piano, 32 tout s'arrête sauf les coups, 40 la course, 48 le thème plus haut, 56 retour.
+   */
+  bourbon() {
+    const t = new Track(184, 64);
+    /** Les croches boitent : la deuxième arrive en retard */
+    const sw = (k) => Math.floor(k) + (k % 1 === 0.5 ? 0.63 : k % 1);
+    const [Dm, Bb, Em, A7] = [
+      [38, 57, 60, 65, 71],
+      [34, 56, 60, 62, 65],
+      [40, 55, 58, 62, 67],
+      [33, 55, 58, 61, 65],
+    ];
+    const [Gm, C7, F] = [
+      [31, 58, 62, 65, 69],
+      [36, 58, 62, 64, 69],
+      [41, 57, 60, 64, 67],
+    ];
+    const vamp = [Dm, Dm, Bb, A7, Dm, Dm, Em, A7];
+    const head = [Dm, Dm, Gm, Gm, Bb, A7, Dm, A7];
+    const link = [Gm, C7, F, Bb, Em, A7, Dm, A7];
+    const parts = [vamp, head, link, head, vamp, link, head, vamp];
+    // prettier-ignore
+    const air = [0, 74, 0.5, 0.5, 77, 0.5, 1, 81, 1.5, 2.5, 80, 0.5, 3, 79, 0.5, 3.5, 77, 0.5, 4, 74, 1.5, 6.5, 69, 0.5, 7, 72, 0.5, 7.5, 74, 0.5, 8, 79, 1, 9.5, 77, 0.5, 10, 74, 0.5, 10.5, 70, 2, 13, 74, 0.5, 13.5, 77, 0.5, 14, 79, 1.5, 16, 80, 2, 18.5, 79, 0.5, 19, 77, 0.5, 19.5, 74, 0.5, 20, 76, 1, 21.5, 73, 0.5, 22, 70, 0.5, 22.5, 69, 1, 24, 74, 2.5, 28, 69, 0.5, 28.5, 70, 0.5, 29, 73, 0.5, 29.5, 76, 0.5, 30, 79, 1];
+    // prettier-ignore
+    const keys = [0, 70, 0.5, 0.5, 74, 0.5, 1, 77, 0.5, 1.5, 81, 1, 3, 79, 0.5, 3.5, 77, 0.5, 4, 76, 1, 5.5, 74, 0.5, 6, 72, 0.5, 6.5, 70, 1, 8, 69, 0.5, 8.5, 72, 0.5, 9, 76, 0.5, 9.5, 79, 1.5, 11.5, 77, 0.5, 12, 74, 1.5, 14, 77, 0.5, 14.5, 80, 1, 16, 79, 0.5, 16.5, 82, 0.5, 17, 79, 0.5, 17.5, 76, 0.5, 18, 74, 1.5, 20, 73, 0.5, 20.5, 76, 0.5, 21, 79, 0.5, 21.5, 81, 1.5, 24, 82, 0.5, 24.5, 81, 0.5, 25, 77, 0.5, 25.5, 74, 1.5, 28, 73, 0.5, 28.5, 74, 0.5, 29, 76, 0.5, 29.5, 79, 0.5, 30, 81, 1];
+    // prettier-ignore
+    const growl = [2, 69, 0.5, 2.5, 72, 0.5, 3, 74, 1, 10, 74, 0.5, 10.5, 77, 0.5, 11, 80, 1, 18, 82, 0.5, 18.5, 81, 0.5, 19, 77, 1, 26, 70, 0.5, 26.5, 73, 0.5, 27, 76, 0.5, 27.5, 79, 2];
+    const horn =
+      (gain, up = 0) =>
+      (at, d, n) =>
+        t.trumpet(sw(at), d * 0.86, n + up, {
+          ...{ gain, wah: d > 1 ? 1 : 0.5, from: d >= 1 ? n + up - 1 : n + up },
+        });
+    const bar88 =
+      (gain, up = 0) =>
+      (at, d, n) => {
+        t.piano(sw(at), d * 0.9, n + up, { gain });
+        if (d >= 1) t.piano(sw(at), d * 0.9, n + up - 12, { gain: gain * 0.6 });
+      };
+    sing(32, air, horn(0.2));
+    sing(64, keys, bar88(0.24));
+    sing(96, air, horn(0.18));
+    sing(96, growl, bar88(0.18));
+    sing(128, growl, horn(0.23));
+    sing(160, keys, bar88(0.25, 12));
+    sing(192, air, horn(0.2, 3));
+    sing(192, keys, bar88(0.13, 3));
+    sing(224, growl, horn(0.13, -12));
+    for (let bar = 0; bar < 64; bar++) {
+      const at = bar * 4;
+      const part = bar >> 3;
+      const turn = bar % 8;
+      const up = part === 6 ? 3 : 0;
+      const [root, ...notes] = parts[part][turn].map((n) => n + up);
+      const [next] = parts[(part + (turn === 7 ? 1 : 0)) % 8][(turn + 1) % 8];
+      const chord = (k, d, gain) =>
+        notes.forEach((n, i) =>
+          t.piano(at + sw(k), d, n, { gain, pan: i * 0.12 - 0.5 }),
+        );
+      if (part === 4) {
+        // Tout le monde retient son souffle : trois coups, puis la trompette seule
+        [0, 1.5].forEach((k) => {
+          chord(k, 0.3, 0.13);
+          t.upright(at + sw(k), 0.4, root < 36 ? root + 12 : root, {
+            gain: 0.52,
+          });
+          t.snare(at + sw(k), 0.2);
+          t.kick(at + sw(k), 0.45, 0.1);
+        });
+        [1, 3].forEach((k) => t.clap(at + k, 0.13));
+        if (turn % 4 === 3)
+          for (let i = 0; i < 6; i++) t.snare(at + 2 + i / 3, 0.08 + i * 0.035);
+        continue;
+      }
+      // La contrebasse marche : l'accord, puis un pas vers le suivant
+      const low = root < 34 ? root + 12 : root;
+      const minor = notes.some((n) => (n - root) % 12 === 3) ? 3 : 4;
+      const walk =
+        turn % 2
+          ? [0, 7, 12, next + up > root ? 11 : 13]
+          : [0, minor, 7, next + up > root ? 8 : 6];
+      walk.forEach((n, i) => {
+        t.upright(at + i, 0.86, low + n, { gain: i % 2 ? 0.42 : 0.49 });
+        if (part === 5 && i % 2)
+          t.upright(at + sw(i + 0.5), 0.3, low + n, { gain: 0.28 });
+      });
+      // Balais et cymbale : ding, ding-e-ding
+      const soft = part === 0 || part === 7;
+      [0, 1, 1.5, 2, 3, 3.5].forEach((k) =>
+        t.ride(at + sw(k), (soft ? 0.09 : 0.15) * (k % 1 ? 0.7 : 1)),
+      );
+      for (let i = 0; i < 4; i++)
+        t.brush(at + i, i % 2 ? 0.24 : 0.12, i % 2 ? 0.09 : 0.16);
+      [1, 3].forEach((k) => t.hat(at + k, 0.14, 0.03, -0.3));
+      if (soft) {
+        // Des doigts qui claquent dans la rue vide
+        [1, 3].forEach((k) => t.clap(at + k, 0.17));
+        if (turn % 2) chord(turn % 4 === 1 ? 2.5 : 1.5, 0.35, 0.085);
+        if (turn === 6 || turn === 2)
+          t.bell(at + 1, 62, { gain: 0.045, length: 4 });
+      } else {
+        t.kick(at, 0.34, 0.1);
+        t.kick(at + 2, 0.26, 0.1);
+        // Le piano pousse, jamais deux fois au même endroit
+        const stabs = [
+          [1.5, 3],
+          [0.5, 2.5],
+          [1, 3.5],
+          [1.5, 2.5, 3.5],
+        ][turn % 4];
+        if (part !== 2)
+          stabs.forEach((k) => chord(k, 0.28, part === 5 ? 0.1 : 0.085));
+        if (part >= 5) [1.5, 3.5].forEach((k) => t.snare(at + sw(k), 0.15));
+      }
+      if (turn === 7) {
+        // Un roulement pour tourner la page
+        const hits = part % 2 ? [2, 2.33, 2.67, 3, 3.33, 3.67] : [2.5, 3, 3.5];
+        hits.forEach((k, i) =>
+          t.snare(at + (k % 1 === 0.5 ? sw(k) : k), 0.12 + i * 0.04),
+        );
+        if (part === 5) t.tom(at + 3.5, 43, 0.4, -0.2);
+      }
+    }
+    return t.mix({ delay: 0.66, feedback: 0.2, room: 0.4 });
+  },
+
+  /**
+   * La tour : un film d'action, un soir de Noël. Mesures : 0 la ronde du gardien, 8 les
+   * cordes, 16 l'assaut, 24 l'étage vide, 32 la montée, 40 le thème, 48 le combat, 56 la fuite.
+   */
+  kurosaki() {
+    const t = new Track(132, 64);
+    const [Cm, Ab, Fm, G, Db, Bb] = [
+      [36, 60, 63, 67],
+      [32, 60, 63, 68],
+      [29, 60, 65, 68],
+      [31, 59, 62, 67],
+      [37, 61, 65, 68],
+      [34, 58, 62, 65],
+    ];
+    const prowl = [Cm, Cm, Cm, Db, Cm, Cm, Ab, G];
+    const raid = [Cm, Cm, Ab, Ab, Fm, Fm, Db, G];
+    const theme = [Cm, Ab, Bb, Cm, Fm, Cm, Db, G];
+    const parts = [prowl, raid, raid, prowl, prowl, theme, raid, theme];
+    // prettier-ignore
+    const air = [0, 72, 1.5, 1.5, 74, 0.5, 2, 75, 2, 4, 79, 3, 7, 77, 0.5, 7.5, 75, 0.5, 8, 74, 1.5, 9.5, 75, 0.5, 10, 77, 1, 11, 74, 1, 12, 72, 3.5, 16, 77, 1.5, 17.5, 79, 0.5, 18, 80, 2, 20, 84, 2.5, 22.5, 82, 0.5, 23, 79, 1, 24, 80, 1.5, 25.5, 77, 0.5, 26, 73, 2, 28, 74, 2, 30, 71, 1, 31, 74, 1];
+    // Un petit air de fête, mais en mineur
+    // prettier-ignore
+    const carol = [0, 84, 1, 1, 84, 0.5, 1.5, 86, 0.5, 2, 87, 1, 3, 84, 1, 4, 91, 1, 5, 87, 1, 6, 84, 2, 8, 85, 1, 9, 85, 0.5, 9.5, 87, 0.5, 10, 89, 1, 11, 85, 1, 12, 83, 1, 13, 86, 1, 14, 79, 2];
+    const chime = (gain) => (at, d, n) => t.bell(at, n, { gain, length: 1.8 });
+    sing(16, carol, chime(0.075));
+    sing(96, carol, chime(0.095));
+    sing(112, carol, chime(0.095));
+    const lead = (gain, up) => (at, d, n) => {
+      t.bow(at, d * 0.94, [n + up, n + up - 12], { gain, bite: 0.7 });
+    };
+    sing(160, air, lead(0.062, 0));
+    sing(160, air, (at, d, n) =>
+      t.brass(at, d * 0.9, [n - 12], { gain: 0.13 }),
+    );
+    sing(224, air, lead(0.066, 0));
+    sing(224, air, (at, d, n) => t.lead(at, d * 0.9, n + 12, { gain: 0.04 }));
+    for (let bar = 0; bar < 64; bar++) {
+      const at = bar * 4;
+      const part = bar >> 3;
+      const turn = bar % 8;
+      const [root, ...notes] = parts[part][turn];
+      const last = turn === 7;
+      const calm = part === 3;
+      if (calm) {
+        // L'étage vide : la ventilation, des grelots, un pas de trop
+        t.pad(at, 4, notes, { gain: 0.03, cutoff: 700, attack: 1, wet: 0.8 });
+        t.bass(at, 3.6, root, { gain: 0.2, bright: 160 });
+        for (let i = 0; i < 4; i++) t.sleigh(at + i, i % 2 ? 0.14 : 0.22);
+        [1.5, 3.5].forEach((k) => t.sleigh(at + k, 0.08));
+        t.kick(at, 0.4, 0.1);
+        t.kick(at + 0.5, 0.26, 0.1);
+        if (turn % 4 === 3) t.anvil(at + 2.5, 0.11);
+        continue;
+      }
+      // La basse trépigne en doubles croches, l'accent se déplace
+      const accents = [
+        [0, 3, 6, 10, 12],
+        [0, 3, 7, 10, 14],
+      ][turn % 2];
+      const heavy = part === 6;
+      for (let i = 0; i < 16; i++) {
+        if (heavy && i % 2) continue;
+        const loud = accents.includes(i);
+        t.bass(
+          at + i / 4,
+          0.2,
+          root + (loud && i > 8 ? 12 : 0) + (root < 33 ? 12 : 0),
+          {
+            gain: (loud ? 0.18 : 0.095) * (part === 0 ? 0.85 : 1),
+            bright: loud ? 1500 : 500,
+          },
+        );
+      }
+      if (part === 0) {
+        t.kick(at, 0.5, 0.2);
+        for (let i = 0; i < 4; i++) t.tick(at + i, i % 2 === 1, 0.2);
+        for (let i = 0; i < 8; i++) t.hat(at + i / 2, i % 2 ? 0.1 : 0.05, 0.02);
+        if (turn % 4 === 1) t.anvil(at + 3, 0.09);
+        if (turn % 2 === 0)
+          t.pad(at, 8, notes, { gain: 0.02, cutoff: 800, attack: 2 });
+      } else if (part === 4) {
+        // La montée : tout s'accélère, demi-ton par demi-ton
+        const step = turn >> 1;
+        t.kick(at, 0.6, 0.3);
+        t.kick(at + 2, 0.6, 0.3);
+        for (let i = 0; i < 16; i++) {
+          t.snare(at + i / 4, (0.03 + turn * 0.022) * (i % 4 ? 0.6 : 1.3));
+          if (i % 2 === 0)
+            t.bow(at + i / 4, 0.16, [60 + step, 63 + step], {
+              gain: 0.04 + turn * 0.004,
+            });
+        }
+        if (turn % 2)
+          t.brass(at + 2, 1.6, [48 + step, 55 + step], { gain: 0.1 });
+      } else {
+        const kicks = heavy
+          ? [0, 0.75, 2.5]
+          : turn % 2
+            ? [0, 1.5, 2, 3.25]
+            : [0, 0.75, 2, 2.75];
+        kicks.forEach((k) => t.kick(at + k, 0.58, 0.4));
+        (heavy ? [2] : [1, 3]).forEach((k) => {
+          t.snare(at + k, 0.46);
+          t.clap(at + k, 0.2);
+        });
+        for (let i = 0; i < 16; i++)
+          t.hat(
+            at + i / 4,
+            i % 4 === 2 ? 0.13 : 0.05,
+            i % 4 === 2 ? 0.05 : 0.02,
+          );
+        if (part !== 5) {
+          // Les cordes courent, sur un motif boiteux
+          const run = [0, 2, 1, 0, 2, 1, 0, 2, 1, 0, 2, 1, 0, 1, 2, 1];
+          for (let i = 0; i < 16; i++)
+            if (part !== 1 || i % 2 === 0 || turn > 3)
+              t.bow(at + i / 4, 0.17, [notes[run[i]] + (part === 7 ? 0 : 12)], {
+                gain: i % 3 ? 0.045 : 0.075,
+                pan: -0.35,
+              });
+        }
+        if (part === 2 || heavy)
+          (turn % 2 ? [0, 2.5] : [0, 1.5]).forEach((k) =>
+            t.brass(
+              at + k,
+              heavy ? 1.1 : 0.5,
+              [root + 12, root + 19, notes[1]],
+              { gain: 0.11 },
+            ),
+          );
+        if (heavy)
+          [0.5, 1, 1.5, 3, 3.5].forEach((k, i) =>
+            t.tom(at + k, 45 - i * 2, 0.34, i * 0.3 - 0.6),
+          );
+        if (turn % 4 === 2) t.anvil(at + 3.5, 0.14);
+        if (part === 5 || part === 7) {
+          t.pad(at, 4, notes, { gain: 0.022, cutoff: 1500, attack: 0.2 });
+          for (let i = 0; i < 4; i++) t.sleigh(at + i, 0.1);
+        }
+      }
+      if (last && part !== 4) {
+        [2, 2.5, 3, 3.25, 3.5, 3.75].forEach((k, i) =>
+          t.tom(at + k, 50 - i * 2, 0.32 + i * 0.03, 0.5 - i * 0.2),
+        );
+      }
+      if (turn === 0 && part > 0) t.timpani(at, 36, 0.4);
+    }
+    return t.mix({ delay: 0.75, feedback: 0.25, room: 0.6 });
   },
 };
 

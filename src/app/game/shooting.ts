@@ -82,6 +82,8 @@ const SHAKEN = 9;
 const TUNES: Partial<Record<Room["id"], string>> = {
   town: "assets/music/town.mp3",
   castle: "assets/music/castle.mp3",
+  tower: "assets/music/tower.mp3",
+  alley: "assets/music/alley.mp3",
 };
 const QUIET = 0.45;
 
