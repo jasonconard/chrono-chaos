@@ -144,15 +144,15 @@ D'après les captures du 24 décembre 2026 (`tmp/captures-2`, hors Git ; le num�
 | État | Sujet | Détail |
 | --- | --- | --- |
 | ✅ | Le plan | Validé le 24 décembre, ébauche en volumes dans `design/planet/plan.ts`. Quelques départs se voient encore entre eux, à revoir |
-| 🔵 | La carte | Désert d'une autre planète, environ 90 × 55 m : vaisseau écrasé et sa traînée de débris à un bout, bunker à l'autre, canyon, arche où monter et ravin abrité entre les deux. De longues lignes de vue ; les deux camps servent de départs en équipe |
-| 🔵 | Ses surprises | Gravité réduite, tempête de sable par moments, tourelle fixe au bunker |
-| 🔵 | Ses armes et sa troupe | Fusil de précision à énergie, pistolet alien, deux ou trois personnages (alien, soldat du bunker) |
+| 🟡 | La carte | Désert d'une autre planète, environ 90 × 55 m : vaisseau écrasé et sa traînée de débris à un bout, bunker à l'autre, canyon, arche où monter et ravin abrité entre les deux. De longues lignes de vue ; les deux camps servent de départs en équipe |
+| 🟡 | Ses surprises | Gravité réduite, tempête de sable par moments, tourelle fixe au bunker |
+| 🟡 | Ses armes et sa troupe | Fusil de précision à énergie, pistolet alien, deux ou trois personnages (alien, soldat du bunker) |
 
-### Manoir : à construire (cadré le 24 décembre)
+### Villa Sépulcre, le manoir : à construire (cadré le 24 décembre)
 
 | État | Sujet | Détail |
 | --- | --- | --- |
-| 🟠 | Le plan | Ébauche en volumes dans `design/manor/plan.ts` : à valider avant de bâtir |
+| ✅ | Le plan | Validé le 24 décembre, ébauche en volumes dans `design/manor/plan.ts` |
 | 🔵 | La carte | Années 1960 : cour (grille, fontaine à sec, cimetière) et manoir (grand hall à double escalier, salle à manger, bibliothèque, couloirs étroits, labo caché) |
 | 🔵 | Ses surprises | Fusil au mur qui déclenche un plafond qui descend, passages secrets, orage et coupures de lumière, fenêtres qui éclatent |
 | 🔵 | Zombies et mutants | Personnages à part entière, et pièces dans l'éditeur pour les deux corps |
