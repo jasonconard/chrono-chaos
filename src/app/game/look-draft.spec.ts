@@ -60,6 +60,20 @@ const look: Look = {
 };
 
 describe("changer de corps", () => {
+  it("suit le nom d'une pièce plutôt que son numéro, s'il désigne autre chose", () => {
+    const here = catalog({
+      ...femme.pieces,
+      "coiffure-a": sheet("coiffure", "En bataille"),
+    });
+    const there = catalog({
+      ...homme.pieces,
+      "coiffure-a": sheet("coiffure", "Raie"),
+      "coiffure-b": sheet("coiffure", "En bataille"),
+    });
+    const next = fitLook(look, "homme", there, here);
+    expect(next.pieces.coiffure).toBe("coiffure-b");
+  });
+
   const changed = fitLook(look, "homme", homme, femme);
 
   it("garde les couleurs et les tissus", () => {

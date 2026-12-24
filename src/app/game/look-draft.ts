@@ -51,7 +51,7 @@ export function wear(look: Look, slot: Slot, piece: string | null): Look {
 }
 
 /**
- * La même apparence sur ce corps : la même pièce, sinon celle du même nom, sinon la
+ * La même apparence sur ce corps : la pièce du même nom, sinon du même numéro, sinon la
  * première. Sert aussi à relire un personnage dont une pièce a disparu du jeu. `from` :
  * les pièces du corps qu'on quitte, pour leurs noms.
  */
@@ -67,12 +67,14 @@ export function fitLook(
     const wanted = look.pieces[slot];
     // (toute une famille absente n'est pas une pièce disparue : on garde le choix)
     const absent = !all.length && (body === look.body || !isOptional(slot));
-    if (absent || all.some((id) => id === wanted)) {
+    const same = all.find((id) => id === wanted);
+    if (absent || (same && body === look.body)) {
       continue;
     }
     const lost = isOptional(slot) && (!wanted || body === look.body);
+    // (un même numéro peut désigner deux coupes différentes d'un corps à l'autre)
     const name = from.pieces[wanted ?? ""]?.nom;
-    const twin = all.find((id) => catalog.pieces[id]!.nom === name);
+    const twin = all.find((id) => catalog.pieces[id]!.nom === name) ?? same;
     next = wear(next, slot, lost ? null : (twin ?? all[0] ?? null));
   }
   return next;
