@@ -243,6 +243,56 @@ describe("Bourbon Alley", () => {
     expect(hit([15.85, 0.3, 3], [15.85, 0.3, 4.95])).toBe(true);
   });
 
+  it("ne pose rien devant une vitre, et garde la vue libre des deux côtés", () => {
+    const panes = ALLEY.panes ?? [];
+    for (const { x, y, z, along, wide, high } of panes) {
+      const [u, deep] = along === "x" ? [x, z] : [z, x];
+      const [side, across] =
+        along === "x" ? ([0, 2] as const) : ([2, 0] as const);
+      // (l'appui dépasse de 12 cm de chaque côté, et de 11 cm dessous)
+      const blocking = ALLEY.blocks.filter(
+        ({ look, min, max }) =>
+          look === "crate" &&
+          min[across] < deep + 0.6 &&
+          max[across] > deep - 0.6 &&
+          min[side] < u + wide / 2 + 0.12 &&
+          max[side] > u - wide / 2 - 0.12 &&
+          max[1] > y - high / 2 - 0.11 &&
+          min[1] < y + high / 2,
+      );
+      expect([x, y, z, blocking.map(({ min }) => min)]).toEqual([x, y, z, []]);
+    }
+  });
+
+  it("montre la vraie pièce par les fenêtres voisines d'une vraie vitre", () => {
+    // La réception, la blanchisserie et le garage : on voit et on tire à travers
+    const through = [
+      [
+        [-12.3, 1.7, 4],
+        [-12.3, 1.7, 6.6],
+      ],
+      [
+        [-17, 1.7, 10.9],
+        [-20, 1.7, 10.9],
+      ],
+      [
+        [7, 1.8, -10.1],
+        [9.8, 1.8, -10.1],
+      ],
+    ] as const;
+    for (const [a, b] of through) {
+      const [dx, dy, dz] = AXES.map((k) => b[k] - a[k]) as [
+        ...[number, number, number],
+      ];
+      const far = Math.hypot(dx, dy, dz);
+      const ray = {
+        ...{ x: a[0], y: a[1], z: a[2] },
+        ...{ dx: dx / far, dy: dy / far, dz: dz / far },
+      };
+      expect([a, castRay(ray, ALLEY.blocks, [], far)]).toEqual([a, null]);
+    }
+  });
+
   it("n'envoie jamais un bot dehors ni sur les toits fermés", () => {
     nav.eachCell((cell) => {
       expect(Math.abs(nav.x(cell))).toBeLessThan(32);

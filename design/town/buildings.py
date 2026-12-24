@@ -3,8 +3,9 @@ Memes mesures que src/app/sim/town.ts : les blocs « model » y portent les coll
 Une facade se modelise toujours comme si elle regardait le sud (+z) : x vers la droite, y vers le haut, z vers l'exterieur, mur a z = 0."""
 import math
 from mathutils import Matrix,Vector as V
+import atlas
 from atlas import SIGNS,cell
-pi=math.pi; THICK=.35; SIZE=1024
+pi=math.pi; THICK=.35; SIZE=1024; HIGH=getattr(atlas,'HIGH',SIZE)
 def clip(P,k,lo,hi):
     """polygone convexe 2D reduit a lo <= P[k] <= hi"""
     for sg,lim in((1,lo),(-1,-hi)):
@@ -35,7 +36,7 @@ class Kit:
                 q=clip(clip(P,0,i*2,i*2+2),1,j*2,j*2+2) if len(P)>2 else []
                 if len(q)<3 or area(q)<1e-5: continue
                 uv=[((a-i*2)*32,(b-j*2)*32) for a,b in q]; uv=[(b,a) for a,b in uv] if rot else uv
-                s.g.face([at(a,b) for a,b in q],[((X+min(64-e,max(e,a)))/SIZE,1-(Y+min(64-e,max(e,64-b)))/SIZE) for a,b in uv])
+                s.g.face([at(a,b) for a,b in q],[((X+min(64-e,max(e,a)))/SIZE,1-(Y+min(64-e,max(e,64-b)))/HIGH) for a,b in uv])
     def flat(s,P,z,mat,back=False,rot=False):
         """face verticale a la distance z du mur ; back : vue de l'interieur"""
         s.plane(P[::-1] if back else P,lambda u,v:(u,v,z),mat,rot)

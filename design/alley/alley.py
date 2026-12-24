@@ -3,20 +3,26 @@ Coordonnees du jeu (x est, y haut, z sud, en metres). Un modele remplit le bloc 
 node tools/alley-blocks.mjs et node tools/walkable.mjs (depuis la racine, si l'arene change), python3 atlas.py, puis
                         Blender -b --factory-startup -P alley.py           (alley.blend, alley.glb)
 La lumiere des lampes et des neons est calculee ici, dans la couleur des sommets ; l'ombre de contact, dans leur transparence.
-Le jeu reconnait les sols mouilles a leur place dans la planche (asphalt, cobble, pave, puddle, tar : la premiere ligne)."""
+Le jeu reconnait les sols mouilles a leur place dans la planche (asphalt, cobble, pave, puddle, tar : la premiere ligne),
+et les fausses fenetres de meme (rooms.py) : la transparence d'un sommet dit alors la piece derriere (voir pane)."""
 import bpy,json,math,os,random,sys
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[HERE,os.path.join(HERE,'..','town'),os.path.join(HERE,'..','castle')]
 from mathutils import Matrix,Vector as V
-import part,skin,audit,pack
-from atlas import SIGNS,cell
+import part,skin,audit,pack,rooms
+from atlas import HIGH,SIGNS,cell
 from buildings import Kit
 random.seed(30); pi=math.pi; R=random.random; D,U,T,CE=-.15,3.8,7.6,3.4; cos,sin=math.cos,math.sin
 DATA=json.load(open(os.path.join(HERE,'blocks.json'))); BLOCKS=DATA['blocks']; LIGHTS=DATA['lights']
 TONE=dict(warm=(1,.62,.28),red=(1,.16,.10),blue=(.18,.45,1),green=(.35,1,.5),pink=(1,.25,.62),pale=(.86,.92,1))
 class Part(part.Part):
-    """retient aussi ce qui brille de soi-meme (rouge, vert, bleu)"""
-    def __init__(s): super().__init__(); s.glow=(0,0,0); s.g=[]
-    def face(s,P,UV): super().face(P,UV); s.g+=[s.glow]*len(P)
+    """retient aussi ce qui brille de soi-meme (rouge, vert, bleu), et le code des fausses fenetres"""
+    def __init__(s): super().__init__(); s.glow=(0,0,0); s.g=[]; s.code=None; s.w=[]
+    def face(s,P,UV): super().face(P,UV); s.g+=[s.glow]*len(P); s.w+=[s.code]*len(P)
+    def pane(s,ax,f,sg,a,b,y0,y1,room,thing,glow,bars=False):
+        """une fausse fenetre : la chose est dans la planche, la piece et le cote du mur dans le code (2 bits, petits bois, 4 bits)"""
+        s.code=(2*(ax=='z')+(sg<0))*64+16*bars+rooms.ROOMS.index(room); s.glow=glow; x,y,w,h=rooms.spot(thing)
+        q=((f,y0,b),(f,y0,a),(f,y1,a),(f,y1,b)) if ax=='x' else ((a,y0,f),(b,y0,f),(b,y1,f),(a,y1,f)); q=q if sg>0 else (q[1],q[0],q[3],q[2])
+        s.face(q,[(u/1024,1-v/HIGH) for u,v in((x,y+h),(x+w,y+h),(x+w,y),(x,y))]); s.code=None; s.glow=(0,0,0)
 g=Part(); k=Kit(g); W1=(1,1,1)
 def lit(v,f): g.glow=v if isinstance(v,tuple) else (v,v,v); f(); g.glow=(0,0,0)
 at=lambda b:tuple(round(v,2) for v in b['min'])
@@ -27,9 +33,10 @@ def own(x,y,z):
 # ---- outils
 def ball(c,r,mat,n=7,ky=1): g.lathe(c,[(r*sin(pi*i/5),-r*ky*cos(pi*i/5)) for i in range(6)],mat,n,caps=(0,0))
 def tube(x,y,z,r,h,mat,n=8,cap=None,axis='y'): g.lathe((x,y,z),[(r,0),(r,h)],mat,n,axis,cap=cap)
+SIGNED=[]   # (tout ce qui s'accroche a un mur : voir misplaced)
 def wall_sign(n,wall,a,b,y0,y1,out=.03,frame='dark',glow=None,e=.05):
     """image a plat sur un mur. wall : ('x' ou 'z', position, sens de la normale) ; a, b : etendue le long du mur"""
-    ax,c,sg=wall; f=c+sg*out
+    ax,c,sg=wall; f=c+sg*out; SIGNED.append((n,ax,c,sg,a,b,y0,y1,out))
     if frame: g.box(*(((min(c,f),y0-e,a-e),(max(c,f),y1+e,b+e)) if ax=='x' else ((a-e,y0-e,min(c,f)),(b+e,y1+e,max(c,f)))),frame)
     f+=sg*.008; q=((f,y0,b),(f,y0,a),(f,y1,a),(f,y1,b)) if ax=='x' else ((a,y0,f),(b,y0,f),(b,y1,f),(a,y1,f))
     if sg<0: q=(q[1],q[0],q[3],q[2])
@@ -52,7 +59,7 @@ def prism(P,z0,z1,mat,edge=None):
     for a,b in zip(P,P[1:]+P[:1]): g.quad((*a,z1),(*a,z0),(*b,z0),(*b,z1),edge or mat)
 def blob(x,z,r,mat,y=.006,n=11,seed=0,ky=.7):
     q=random.Random(seed+int(x*7+z*13)); X,Y=cell(mat); a0=q.random()*6; rr=[r*(.72+.4*q.random()) for _ in range(n)]; P=[(x+rr[i]*cos(a0+2*pi*i/n),y,z-rr[i]*ky*sin(a0+2*pi*i/n)) for i in range(n)]; m=31/max(1,max(rr))
-    g.face(P,[((X+32+(p[0]-x)*m)/1024,1-(Y+32+(p[2]-z)*m)/1024) for p in P])
+    g.face(P,[((X+32+(p[0]-x)*m)/1024,1-(Y+32+(p[2]-z)*m)/HIGH) for p in P])
 def table(x0,z0,x1,z1,h,mat='wood',leg='dark',y=0): g.box((x0,y+h-.08,z0),(x1,y+h,z1),mat); [g.box((a,y,b),(a+.09,y+h-.08,b+.09),leg,'TB') for a in(x0+.06,x1-.15) for b in(z0+.06,z1-.15)]
 # ---- la peau : dans quelle piece est ce point de l'air
 ROOMS=[('hall',-15,0,-14.2,-7.2,0,7.3),('vault',-15,-6.2,-20,-14.2,0,3.6),('service',-6.2,0,-20,-14.2,0,3.6),('gallery',-15,0,-20,-14,3.6,7.3),('porch',-31.7,-29.7,-17,-5,0,2.9),
@@ -212,6 +219,21 @@ import inside,streets
 E=globals()
 streets.build(E); inside.build(E)
 g.glow=(0,0,0); skin.cover(g,BLOCKS,lambda b:id(b) in SKIP or b.get('open'),((-33,33),(-2,99),(-24,24)))
+def misplaced(p):
+    """les images cachees (corniche, poteau, fenetre voisine...), accrochees l'une sur l'autre ou devant le vide. On tire vers chacune, tout droit puis comme un passant la regarde"""
+    T_=BVHTree.FromPolygons([tuple(v) for v in p.v],[list(f) for f in p.f]); bad=[]; solid=[b for b in BLOCKS if not b.get('open') and not b.get('edge')]
+    for i,(n,ax,c,sg,a,b,y0,y1,out) in enumerate(SIGNED):
+        at=lambda u,y,o:V((c+sg*o,y,u) if ax=='x' else (u,y,c+sg*o)); near=[(a+(b-a)*(j+.5)/16,y0+(y1-y0)*(h+.5)/10) for j in range(16) for h in range(10)]
+        hid=max(sum(T_.ray_cast(at(u,y,out+.011),at(u,y+max(-.7,min(0,k*(1.6-y)/4)),1)-at(u,y,0),.6)[0] is not None for u,y in near)/160 for k in(0,y0<U-.1))
+        if hid>.05 and n not in BEHIND: bad.append((n,ax,c,a,y0,'cachee a %d %%'%(100*hid)))
+        void=sum(not any(all(q['min'][k]-.01<=o[k]<=q['max'][k]+.01 for k in range(3)) for q in solid) for u,y in near[::7] for o in(at(u,y,-.06),))
+        if void and n not in LOOSE: bad.append((n,ax,c,a,y0,'devant le vide'))
+        bad+=[(n,ax,c,a,y0,'sur '+m) for m,ay,e,sh,q,r,w0,w1,_ in SIGNED[:i] if ay==ax and sh==sg and abs(c-e)<.12 and min(b,r)-max(a,q)>.02 and min(y1,w1)-max(y0,w0)>.02]
+    print('images mal placees :',len(bad)); [print('   ',*(round(v,2) if isinstance(v,float) else v for v in q)) for q in bad]; return bad
+from mathutils.bvhtree import BVHTree
+BEHIND=('kiosk','boxes'); LOOSE=('kiosk2','wait','vinegar','closed','trio')   # (au fond du kiosque, derriere les etageres ; sur une vitre, une poutre, une grille, un rideau)
+assert not misplaced(g)
+if '--audit' in sys.argv: sys.exit()
 import far
 land=Part(); far.build(land); train=Part(); far.train(train)
 # ---- lumiere : le ciel cache, puis chaque lampe que rien ne masque
@@ -228,6 +250,7 @@ def light(p):
             for c in range(int((s.z-REACH)//4),int((s.z+REACH)//4)+1): grid[a,c].append((s,l['size'],TONE[l['tone']],bool(l.get('out'))))
     ao=[1.0]*len(p.v); hot=[(0,0,0)]*len(p.v); memo={}; shut.clear()
     for f in p.f:
+        if p.w[f[0]] is not None: continue
         P=[p.v[i] for i in f]; n=V((0,0,0))
         for a,b in zip(P,P[1:]+P[:1]): n+=a.cross(b)
         if n.length<1e-12: continue
@@ -261,7 +284,7 @@ def zones(p,ao,hot):
     for f in p.f:
         P=[p.v[i] for i in f]; n=len(P)
         if f in shut: n0+=n; continue
-        m=sum(P,V((0,0,0)))/n; q=(m.x>-14)+(m.x>8)+3*(m.z>0); o=out[q]; s=len(o.v); o.v+=P; o.f.append(tuple(range(s,s+n))); o.uv+=p.uv[n0:n0+n]; o.g+=p.g[n0:n0+n]; A[q]+=[ao[i] for i in f]; H[q]+=[hot[i] for i in f]; n0+=n
+        m=sum(P,V((0,0,0)))/n; q=(m.x>-14)+(m.x>8)+3*(m.z>0); o=out[q]; s=len(o.v); o.v+=P; o.f.append(tuple(range(s,s+n))); o.uv+=p.uv[n0:n0+n]; o.g+=p.g[n0:n0+n]; o.w+=p.w[n0:n0+n]; A[q]+=[ao[i] for i in f]; H[q]+=[hot[i] for i in f]; n0+=n
     return [(f'decor{i}',o,A[i],H[i]) for i,o in enumerate(out)]
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene
 img=bpy.data.images.load(os.path.join(HERE,'atlas.png')); img.pack(); mt=bpy.data.materials.new('alley'); mt.use_nodes=True; nt=mt.node_tree; bs=nt.nodes['Principled BSDF']; tx=nt.nodes.new('ShaderNodeTexImage'); tx.image=img; tx.interpolation='Closest'; nt.links.new(tx.outputs[0],bs.inputs['Base Color'])
@@ -269,6 +292,6 @@ O=[]; ones=lambda p:([1.0]*len(p.v),[(0,0,0)]*len(p.v))
 for n_,p,ao,hot in(*zones(g,*light(g)),('far',land,*ones(land)),('train',train,*ones(train))):
     me=bpy.data.meshes.new(n_); me.from_pydata([(v.x,-v.z,v.y) for v in p.v],[],p.f); uv=me.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv',[c for q in p.uv for c in q])
     # (la lumiere, au plus 2,5, rangee entre 0 et 1 ; racine carree : les zones sombres gardent leurs nuances)
-    col=me.color_attributes.new('Col','BYTE_COLOR','CORNER'); col.data.foreach_set('color',[v for h,e,s_ in zip(hot,p.g,ao) for v in(*(math.sqrt(min(2.5,a+b)/2.5) for a,b in zip(h,e)),s_)]); me.color_attributes.active_color=col
+    col=me.color_attributes.new('Col','BYTE_COLOR','CORNER'); col.data.foreach_set('color',[v for h,e,s_,c in zip(hot,p.g,ao,p.w) for v in(*(math.sqrt(min(2.5,a+b)/2.5) for a,b in zip(h,e)),s_ if c is None else c/255)]); me.color_attributes.active_color=col
     me.materials.append(mt); me.update(); o=bpy.data.objects.new(n_,me); sc.collection.objects.link(o); O.append(o); print(n_,'triangles',sum(len(f)-2 for f in p.f),'sommets',len(p.v))
 bpy.ops.object.select_all(action='SELECT'); f=os.path.join(HERE,'alley.glb'); bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',use_selection=True,export_image_format='AUTO',export_animations=False,export_vertex_color='ACTIVE'); pack.pack(f); print('GLB',os.path.getsize(f)//1024,'Ko'); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE,'alley.blend'))

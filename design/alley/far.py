@@ -1,15 +1,19 @@
 """Autour de Bourbon Alley : les rues qui continuent, les toits voisins, un metro aerien et les gratte-ciel. On n'y va jamais."""
 import math,random
+import rooms
 from mathutils import Vector as V
 pi=math.pi; D=-.15
 def build(g):
     q=random.Random(12); R=q.random
     def tile(x0,z0,x1,z1,mat,y=D,s=8): g.quad((x0,y,z1),(x1,y,z1),(x1,y,z0),(x0,y,z0),mat,s)
-    tile(-130,-3,-33,3,'asphalt'); tile(33,-3,130,3,'asphalt'); tile(1.5,-130,6.5,-24,'asphalt'); tile(1.5,24,6.5,130,'asphalt')
-    for a,b in((-130,-33),(33,130)):
+    # (les blocs du quartier s'arretent a 32 et a 23 m : le sol reprend la, sans trou)
+    tile(-130,-3,-32,3,'asphalt'); tile(32,-3,130,3,'asphalt'); tile(1.5,-130,6.5,-23,'asphalt'); tile(1.5,23,6.5,130,'asphalt')
+    for a,b in((-130,-32),(32,130)):
         for z0,z1 in((-5,-3),(3,5)): tile(a,z0,b,z1,'pave',0)
-    for a,b in((-130,-24),(24,130)):
+    for a,b in((-130,-23),(23,130)):
         for x0,x1 in((0,1.5),(6.5,8)): tile(x0,a,x1,b,'pave',0)
+    # (sous le metro, une rue de traverse : sans elle, le ciel passe sous l'horizon)
+    [tile(40.4,a,47.6,b,'asphalt') for a,b in((-90,-5),(5,90))]
     # les immeubles voisins : toits juste derriere les murs, fenetres sur les rues qui filent
     def block(x0,z0,x1,z1,h,mat,sides='NSEW'):
         g.box((x0,-1,z0),(x1,h,z1),mat,'BT',stretch=6); g.box((x0,h,z0),(x1,h+.05,z1),'tar','B',stretch=8); g.box((x0-.15,h-.1,z0-.15),(x1+.15,h+.35,z1+.15),'limestone','BT',stretch=8)
@@ -17,8 +21,8 @@ def build(g):
             a,b=(x0,x1) if s in'NS' else (z0,z1); n=max(1,int((b-a)/4.8)); m=int((h-1.5)/3.7)
             for i in range(n):
                 for j in range(m):
-                    on=R()<.4; c=a+(b-a)*(i+.5)/n; y=1.6+j*3.7; g.glow=(.8,.58,.3) if on else (0,0,0); u0,u1=c-.55,c+.55
-                    P=((u0,y,z1+.03),(u1,y,z1+.03),(u1,y+1.7,z1+.03),(u0,y+1.7,z1+.03)) if s=='S' else ((u1,y,z0-.03),(u0,y,z0-.03),(u0,y+1.7,z0-.03),(u1,y+1.7,z0-.03)) if s=='N' else ((x1+.03,y,u1),(x1+.03,y,u0),(x1+.03,y+1.7,u0),(x1+.03,y+1.7,u1)) if s=='E' else ((x0-.03,y,u0),(x0-.03,y,u1),(x0-.03,y+1.7,u1),(x0-.03,y+1.7,u0)); g.sign(*P,'winl' if on else 'wind'); g.glow=(0,0,0)
+                    on=R()<.4; c=a+(b-a)*(i+.5)/n; y=1.6+j*3.7; u0,u1=c-.55,c+.55
+                    P=((u0,y,z1+.03),(u1,y,z1+.03),(u1,y+1.7,z1+.03),(u0,y+1.7,z1+.03)) if s=='S' else ((u1,y,z0-.03),(u0,y,z0-.03),(u0,y+1.7,z0-.03),(u1,y+1.7,z0-.03)) if s=='N' else ((x1+.03,y,u1),(x1+.03,y,u0),(x1+.03,y+1.7,u0),(x1+.03,y+1.7,u1)) if s=='E' else ((x0-.03,y,u0),(x0-.03,y,u1),(x0-.03,y+1.7,u1),(x0-.03,y+1.7,u0)); g.sign(*P,'winf'); ax,f,sg={'S':('z',z1,1),'N':('z',z0,-1),'E':('x',x1,1),'W':('x',x0,-1)}[s]; g.pane(ax,f+sg*.045,sg,u0+.1,u1-.1,y+.22,y+1.6,q.choice(rooms.ROOMS),q.choice(rooms.THINGS if on else rooms.NEAR),(1.9,1.35,.75) if on else (.08,.1,.18),True)
     M=('brick','brick2','brick3')
     for sx in(-1,1):
         x=33.2

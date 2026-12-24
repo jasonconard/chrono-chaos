@@ -116,20 +116,20 @@ D'après les captures du 24 décembre 2026 (`tmp/captures`, hors Git ; le numér
 
 ### Bourbon Alley : corrections à faire
 
-D'après les captures du 24 décembre 2026 (`tmp/captures-2`, hors Git ; le numéro est celui de la capture, la 22 et la 23 sont identiques). Rien n'est commencé. Rues : `design/alley/streets.py` ; intérieurs : `inside.py` ; textes : `atlas.py`, puis reconstruire la carte.
+D'après les captures du 24 décembre 2026 (`tmp/captures-2`, hors Git ; le numéro est celui de la capture, la 22 et la 23 sont identiques). Tout est fait le 24 décembre 2026, à essayer. Trois fausses fenêtres sont devenues de vraies vitres, qu'on peut casser et enjamber (réception de l'hôtel, blanchisserie, garage). Rues : `design/alley/streets.py` ; intérieurs : `inside.py` ; textes : `atlas.py`, puis reconstruire la carte.
 
 | État | À corriger | Notes |
 | --- | --- | --- |
-| 🔵 | Corniche qui barre les enseignes (21, 29) | « Mordicus & Fils » et « Épicerie Zanzi » : la corniche dépasse plus que l'enseigne. Descendre les enseignes ou couper la corniche |
-| 🔵 | Fenêtre posée sur une inscription (27) | Arrière-cour, mur ouest : elle cache le début de « les billets de 100 se lavent à froid » |
-| 🔵 | Poteaux devant le panneau « Travaux » (28) | Barrières des quatre bouts de rue : avancer le panneau devant les poteaux |
-| 🔵 | Bande bleue sous les barrières (28) | On voit le vide entre la chaussée et la rue du lointain : prolonger le sol |
-| 🔵 | « De retour dans 5 minutes » déborde de son papier (30) | Vitrine de l'épicerie : élargir le papier ou réduire le texte |
-| 🔵 | Porte « Bureau du boss » à retirer (20) | Étage de la banque : simple image sur le mur, inutile puisque la pièce est ouverte |
-| 🔵 | Table ronde dans une table carrée (25) | Salon de l'hôtel : deux plateaux à la même hauteur ; n'en garder qu'un |
-| 🔵 | Caisse de vinaigre dans l'appui d'une fenêtre (24) | Ruelle de La Lessiveuse : la caisse est aussi devant la vitre ; la décaler |
-| 🔵 | Fausses fenêtres (22, 26) | Images plates : montrer un intérieur, comme par les vraies vitres d'à côté. Là où il y a une pièce derrière, une vraie vitre est possible ; ailleurs, un faux intérieur en profondeur. Surveiller le budget de triangles |
-| 🔵 | Fenêtres trop répétées (22, 26) | Trois dessins allumés seulement (rideaux, homme au chapeau, chat) et un éteint : en ajouter, et varier |
+| 🟠 | Corniche qui barre les enseignes (21, 29) | « Mordicus & Fils » et « Épicerie Zanzi » : la corniche dépasse plus que l'enseigne. Descendre les enseignes ou couper la corniche |
+| 🟠 | Fenêtre posée sur une inscription (27) | Arrière-cour, mur ouest : elle cache le début de « les billets de 100 se lavent à froid » |
+| 🟠 | Poteaux devant le panneau « Travaux » (28) | Barrières des quatre bouts de rue : avancer le panneau devant les poteaux |
+| 🟠 | Bande bleue sous les barrières (28) | On voit le vide entre la chaussée et la rue du lointain : prolonger le sol |
+| 🟠 | « De retour dans 5 minutes » déborde de son papier (30) | Vitrine de l'épicerie : élargir le papier ou réduire le texte |
+| 🟠 | Porte « Bureau du boss » à retirer (20) | Étage de la banque : simple image sur le mur, inutile puisque la pièce est ouverte |
+| 🟠 | Table ronde dans une table carrée (25) | Salon de l'hôtel : deux plateaux à la même hauteur ; n'en garder qu'un |
+| 🟠 | Caisse de vinaigre dans l'appui d'une fenêtre (24) | Ruelle de La Lessiveuse : la caisse est aussi devant la vitre ; la décaler |
+| 🟠 | Fausses fenêtres (22, 26) | Images plates : montrer un intérieur, comme par les vraies vitres d'à côté. Là où il y a une pièce derrière, une vraie vitre est possible ; ailleurs, un faux intérieur en profondeur. Surveiller le budget de triangles |
+| 🟠 | Fenêtres trop répétées (22, 26) | Trois dessins allumés seulement (rideaux, homme au chapeau, chat) et un éteint : en ajouter, et varier |
 
 ## En ligne et publication
 
@@ -147,7 +147,9 @@ D'après les captures du 24 décembre 2026 (`tmp/captures-2`, hors Git ; le num�
 | 🟠 | Personnages vivants dans les menus | Décidé le 24 décembre 2026 : gestes d'attente qui s'enchaînent seuls (s'épousseter, regarder autour de soi, s'étirer…), pose à choisir et enregistrée avec le personnage. Écran de création, choix du personnage (toute la troupe) et fin de partie |
 | 🟠 | Visages vivants (personnages créés) | Clignement des yeux, émotions qui accompagnent les gestes, humeur à choisir et enregistrée. La troupe a des visages d'un seul bloc : à reprendre un par un, plus tard. Pas de réactions en partie pour l'instant |
 | 🟠 | Personnages créés en ligne | Salon, partie et classement ; l'hôte peut inviter les siens en bots. À essayer entre deux vrais appareils, à la même version |
-| 🔵 | Personnages créés : quatre à six corps, puis tenues complètes | Robes, armures, longs manteaux |
+| 🟠 | Personnages créés : silhouette | Dix jauges (taille, corpulence, tête, épaules, poitrine, ventre, hanches, bras, cuisses, mollets) et dix silhouettes toutes prêtes. Les zones à toucher suivent la taille, pas l'épaisseur |
+| 🟡 | Personnages créés : tenues complètes et jambes | Gothiques, uniformes d'école (sobres, poitrine standard), robes d'époque, armures et manteaux ; collants, bas et chaussettes à part. Pour les deux corps |
+| 🔵 | Personnages créés : quatre à six corps | |
 | 🔵 | Personnages créés : petits défauts | Coin de tissu à la hanche pendant la roulade, tige des santiags et rangers avec le short, intérieur du short genou plié |
 | 🟠 | Retouches : chapeau de Lucienne, jambes de Hana, mèche d'Ada, crâne de Mélisande, pantalons de Jack et Kévin | Même trou sur le crâne comblé chez sept autres : Nefret, Otto, Juno, Comète, Johnny, Alba, Anselme |
 | 🔵 | Victoria : les cuisses percent la jupe en courant | Vu en corrigeant Jack et Kévin |

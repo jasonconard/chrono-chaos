@@ -15,7 +15,7 @@ def bank():
     # la porte ronde, ouverte contre le mur
     frame('z',-14.2,-12.3,-10.5,2.5,mat='steel',w=.2,out=.1,sides=(1,)); 
     for sx,x in((1,-12.3),(-1,-10.5)): [g.box((min(x,x+sx*w),y,-14.36),(max(x,x+sx*w),y+.12,-14.04),'steel') for w,y in((.12,2.38),(.24,2.44))]
-    g.lathe((-9.15,1.3,-13.98),[(1.2,0),(1.2,.05),(1.1,.09),(1.1,.13)],'steel',20,'z'); g.sign((-10.15,.3,-13.845),(-8.15,.3,-13.845),(-8.15,2.3,-13.845),(-10.15,2.3,-13.845),'vault') if 0 else g.face([(-9.15+1.05*cos(2*pi*i/20),1.3+1.05*sin(2*pi*i/20),-13.845) for i in range(20)],[((SIGNS['vault'][0]+48+46*cos(2*pi*i/20))/1024,1-(SIGNS['vault'][1]+48-46*sin(2*pi*i/20))/1024) for i in range(20)]); [g.box((-10.5,y,-14.0),(-10.2,y+.2,-13.88),'iron') for y in(.6,1.8)]
+    g.lathe((-9.15,1.3,-13.98),[(1.2,0),(1.2,.05),(1.1,.09),(1.1,.13)],'steel',20,'z'); g.sign((-10.15,.3,-13.845),(-8.15,.3,-13.845),(-8.15,2.3,-13.845),(-10.15,2.3,-13.845),'vault') if 0 else g.face([(-9.15+1.05*cos(2*pi*i/20),1.3+1.05*sin(2*pi*i/20),-13.845) for i in range(20)],[((SIGNS['vault'][0]+48+46*cos(2*pi*i/20))/1024,1-(SIGNS['vault'][1]+48-46*sin(2*pi*i/20))/HIGH) for i in range(20)]); [g.box((-10.5,y,-14.0),(-10.2,y+.2,-13.88),'iron') for y in(.6,1.8)]
     for w,a,b in((('z',-19.6,1),-13.5,-6.5),(('x',-14.6,1),-16.9 if 0 else -17.0,-14.5),(('x',-6.4,-1),-19.5,-14.5)):
         n=max(1,round((b-a)/2.0)); s=(b-a)/n; [wall_sign('boxes',w,a+i*s+.02,a+(i+1)*s-.02,y,y+1.05,.05,None) for i in range(n) for y in(.15,1.22,2.29)]
     lo,hi=own(-14.6,0,-19.6); g.box(lo,(hi[0],.06,hi[2]),'steel'); [g.box((lo[0],y,lo[2]),(hi[0],y+.05,hi[2]),'steel') for y in(.6,1.2,1.95)]; [g.box((a,0,c),(a+.05,2,c+.05),'steel') for a in(lo[0],hi[0]-.05) for c in(lo[2],hi[2]-.05)]; [stack(-14.35+i*.26,y,-19.28,n,'goldbar') for y,n in((.06,7),(.65,6),(1.25,4)) for i in range(3)]
@@ -24,7 +24,7 @@ def bank():
     for x,z,n in((-7.3,-14.9,5),(-13.9,-15.6,0),(-7.0,-19.0,4)): n and [g.lathe((x+.22*(i%2),.0+.0,z+.2*(i//2)),[(.12,0),(.17,.12),(.13,.3),(.04,.36),(.08,.42)],'sack',7) for i in range(n)]
     # le bureau du directeur, en galerie
     lo,hi=own(-7.6,U,-18.4); g.box((lo[0],U,lo[2]),(hi[0],hi[1]-.07,hi[2]),'panel','T'); g.box((lo[0]-.04,hi[1]-.07,lo[2]-.04),(hi[0]+.04,hi[1],hi[2]+.04),'green'); g.box((-7.3,hi[1],-18.0),(-6.95,hi[1]+.02,-17.75),'paper'); g.box((-6.75,hi[1],-18.25),(-6.45,hi[1]+.1,-18.05),'black'); stack(-6.95,hi[1],-18.2,6,'money',(.2,.03,.1))
-    wall_sign('portrait',('z',-19.6,1),-7.4,-6.0,U+1.35,U+3.1,.05,'gold'); wall_sign('bossdoor',('x',-8.8,1),-17.9,-16.8,U,U+2.2,.05,'dark'); wall_sign('safe',('x',-9.2,-1),-18.4,-17.2,U+.2,U+1.4,.3,'iron') if 0 else None; rug(-8.4,-16.0,-3.2,-14.3,U); wall_sign('safe',('z',-19.6,1),-10.6,-9.5,U,U+1.1,.06,'iron')
+    wall_sign('portrait',('z',-19.6,1),-7.4,-6.0,U+1.35,U+3.1,.05,'gold'); wall_sign('safe',('x',-9.2,-1),-18.4,-17.2,U+.2,U+1.4,.3,'iron') if 0 else None; rug(-8.4,-16.0,-3.2,-14.3,U); wall_sign('safe',('z',-19.6,1),-10.6,-9.5,U,U+1.1,.06,'iron')
     wall_sign('calendar',('x',-.4,-1),-16.2,-15.4,U+1.2,U+2.24,.02,None); g.box((-8.5 if 0 else -14.6,CE,-14.1),(-.4,U+.03,-13.96),'gold','T') if 0 else None; wall_sign('exit',('z',-14.4,-1),-4.1,-2.9,2.75,3.1,.03,None,(.6,.9,.6))
     wall_sign('rules',('x',-6,1),-17.6,-16.6,1.2,2.45,.03)
 def bed(b,mat,n,y=3.8):
@@ -44,7 +44,7 @@ def hotel():
     cornice(-12,-.4,5.4,12.1,CE); wall_sign('hush',('x',-12+0,1) if 0 else ('z',12.1,-1),-11.4,-9.9,1.6,2.1,.03); wall_sign('exit',('z',12.5,1),-3.1,-1.9,2.7,3.05,.03,None,(.6,.9,.6))
     # le salon
     lo,hi=own(-12.4,0,17.6); g.box(lo,(hi[0],hi[1]-.05,hi[2]),'panel','B'); g.box((lo[0]-.03,.8,lo[2]-.03),(hi[0]+.03,.85,hi[2]),'dark'); g.box((-11.9,.85,17.9),(-11.1,1.35,18.4),'wood'); g.lathe((-11.5,1.12,17.88),[(.17,-.02),(.17,.02)],'cloth',10,'z'); [g.lathe((x,.97,17.86),[(.03,0),(.03,.04)],'gold',6,'z') for x in(-11.75,-11.25)]
-    g.lathe((-9,0,15.6),[(.3,0),(.06,.08),(.06,.76),(.58,.78),(.6,.85)],'dark',12); [g.quad((-9.2+dx,.857,15.7+dz),(-9.08+dx,.857,15.7+dz),(-9.08+dx,.857,15.52+dz),(-9.2+dx,.857,15.52+dz),'white') for dx,dz in((0,0),(.05,-.02),(.3,.2),(-.2,-.1))]; rug(-10.6,14.2,-7.4,17.2,0,'damask'); wall_sign('poster2',('z',18.6,-1),-9.4,-8.2,1.1,2.9,.03); wall_sign('tools',('z',18.6,-1),-14,-13,0,1,.01,None) if 0 else None
+    own(-9.6,.7,15); g.lathe((-9,0,15.6),[(.3,0),(.06,.08),(.06,.7)],'dark',12,caps=(1,0)); g.box((-9.6,.7,15),(-8.4,.85,16.2),'wood','T'); g.box((-9.6,.7,15),(-8.4,.848,16.2),'wood','NSEWB'); g.quad((-9.53,.852,16.13),(-8.47,.852,16.13),(-8.47,.852,15.07),(-9.53,.852,15.07),'green'); [g.quad((-9.2+dx,.857,15.7+dz),(-9.08+dx,.857,15.7+dz),(-9.08+dx,.857,15.52+dz),(-9.2+dx,.857,15.52+dz),'white') for dx,dz in((0,0),(.05,-.02),(.3,.2),(-.2,-.1))]; rug(-10.6,14.2,-7.4,17.2,0,'damask'); wall_sign('poster2',('z',18.6,-1),-9.4,-8.2,1.1,2.9,.03); wall_sign('tools',('z',18.6,-1),-14,-13,0,1,.01,None) if 0 else None
     # la cuisine
     lo,hi=own(-5.8,0,17.7); g.box(lo,(hi[0],.94,hi[2]),'black','B'); g.box((lo[0]-.02,.94,lo[2]-.02),(hi[0]+.02,1.0,hi[2]),'iron'); lit((1.0,.45,.12),lambda:g.box((-5.45,.25,17.68),(-4.95,.4,17.7),'ember')); g.lathe((-5.5,1.0,18.1),[(.2,0),(.22,.26),(.2,.28)],'tin',9,cap='orange'); g.lathe((-4.9,1.0,18.2),[(.14,0),(.15,.12)],'copper',8,cap='water'); g.lathe((-5.2,1.0,18.45),[(.1,0),(.1,2.4)],'tin',7)
     table(-3.6,15.2,-2.2,16.4,.9,'wood','cream'); g.lathe((-3.2,.9,16.0),[(.14,0),(.17,.03)],'white',9); g.lathe((-3.2,.93,16.0),[(.1,0),(.06,.05)],'orange',7); g.box((-2.7,.9,15.9),(-2.4,1.05,16.2),'orange'); g.box((-1.3,2.0 if 0 else 1.5,18.3),(-.45,1.54,18.6),'wood') ; [g.lathe((-1.2+i*.2,1.54,18.45),[(.07,0),(.07,.18)],m,6) for i,m in enumerate(('tin','red','cream','green'))]
@@ -57,7 +57,7 @@ def hotel():
         for z,y,s in((7.5,.2,.2),(7.46,.7,.26),(7.52,1.3,.2),(7.45,1.8,.24),(9.38,.3,.24),(9.4,1.0,.2),(9.36,1.6,.26),(7.9,2.24,.26),(8.5,2.28,.3),(9.05,2.22,.24)): g.box((x-.24,U+y-s/2,z-s/2),(x+.24,U+y+s/2,z+s/2),'brick' if s>.22 else 'plaster')
         for a,z in((-.5,7.9),(.6,8.9),(.45,7.5),(-.6,9.2)): g.box((x+a-.1,U,z-.07),(x+a+.1,U+.1,z+.07),'brick','B')
     for n,(wall,a) in enumerate(((('z',12.1,1),-8.4+.3),(('z',12.1,1),-5.4+.3),(('z',13.9,-1),-9.4+.3),(('z',13.9,-1),-3+.3))):   # numeros
-        x,y,w,h=SIGNS['numbers']; ax,c,sg=wall; f=c+sg*.02; x0,x1=a+.3,a+.7; q=[(x0,U+2.5,f),(x1,U+2.5,f),(x1,U+2.8,f),(x0,U+2.8,f)]; q=q if sg>0 else [q[1],q[0],q[3],q[2]]; u0,u1=x+4+n*24,x+4+n*24+22; g.face(q,[(u/1024,1-v/1024) for u,v in((u0,y+h-3),(u1,y+h-3),(u1,y+3),(u0,y+3))])
+        x,y,w,h=SIGNS['numbers']; ax,c,sg=wall; f=c+sg*.02; x0,x1=a+.3,a+.7; q=[(x0,U+2.5,f),(x1,U+2.5,f),(x1,U+2.8,f),(x0,U+2.8,f)]; q=q if sg>0 else [q[1],q[0],q[3],q[2]]; u0,u1=x+4+n*24,x+4+n*24+22; g.face(q,[(u/1024,1-v/HIGH) for u,v in((u0,y+h-3),(u1,y+h-3),(u1,y+3),(u0,y+3))])
     for z,a,b in((11.9,-8.4,-6.8),(11.9,-5.4,-3.8),(14.1,-9.4,-7.8),(14.1,-3,-1.4)): frame('z',z,a,b,2.4,U)
     rug(-13.4,12.4,-.6,13.6,U); rug(-9.6,6.2,-7,9.4,U,'purple'); rug(-4.8,6.4,-2.8,9.8,U,'green'); rug(-11.2,14.8,-8.6,17.4,U,'velvet'); rug(-4.6,15,-2,17.8,U,'blue')
     for x0,x1,z0,z1 in((-11.6,-6.2,5.4,11.7),(-5.8,-.4,5.4,11.7),(-13.6,-7.2,14.3,18.6),(-6.8,-.4,14.3,18.6)): g.box((x0,U,z0),(x1,U+.12,z0+.03),'dark','B'); g.box((x0,U,z1-.03),(x1,U+.12,z1),'dark','B')
@@ -91,11 +91,11 @@ def coffin(x,y,z,L,w,h,mat,axis,lid=True,inner=None):
     """six pans ; axis : la longueur, le long de x ou de z"""
     P=[(-L/2,-w*.32),(-L*.2,-w/2),(L/2,-w*.3),(L/2,w*.3),(-L*.2,w/2),(-L/2,w*.32)]; q=(lambda a,b,c:(x+a,y+c,z+b)) if axis=='x' else (lambda a,b,c:(x-b,y+c,z+a)); X,Y=cell(inner or mat)
     for a,b in zip(P,P[1:]+P[:1]): g.quad(q(*b,0),q(*a,0),q(*a,h),q(*b,h),mat)
-    f=lambda s,hh,m:g.face([q(a*s,b*s,hh) for a,b in P][::-1],[((cell(m)[0]+32+a*14)/1024,1-(cell(m)[1]+32+b*30)/1024) for a,b in P][::-1])
+    f=lambda s,hh,m:g.face([q(a*s,b*s,hh) for a,b in P][::-1],[((cell(m)[0]+32+a*14)/1024,1-(cell(m)[1]+32+b*30)/HIGH) for a,b in P][::-1])
     if inner: f(1,h,mat); f(.86,h+.006,inner); g.box(*[tuple(c) for c in sorted_box(q(-L*.42,-w*.2,h),q(-L*.27,w*.2,h+.08))],'white')
     else:
         for a,b in zip(P,P[1:]+P[:1]): g.quad(q(*b,h),q(*a,h),q(a[0]*.8,a[1]*.7,h+.12),q(b[0]*.8,b[1]*.7,h+.12),mat)
-        g.face([q(a*.8,b*.7,h+.12) for a,b in P][::-1],[((cell(mat)[0]+32+a*12)/1024,1-(cell(mat)[1]+32+b*22)/1024) for a,b in P][::-1]); g.box(*sorted_box(q(-L*.3,-.02,h+.12),q(L*.2,.02,h+.14)),'gold'); g.box(*sorted_box(q(-L*.18,-.1,h+.12),q(-L*.14,.1,h+.14)),'gold')
+        g.face([q(a*.8,b*.7,h+.12) for a,b in P][::-1],[((cell(mat)[0]+32+a*12)/1024,1-(cell(mat)[1]+32+b*22)/HIGH) for a,b in P][::-1]); g.box(*sorted_box(q(-L*.3,-.02,h+.12),q(L*.2,.02,h+.14)),'gold'); g.box(*sorted_box(q(-L*.18,-.1,h+.12),q(-L*.14,.1,h+.14)),'gold')
     [g.bar(q(a,s*w*.47,h*.55),q(a+.25,s*w*.45,h*.55),.018,'gold') for a in(-L*.1,L*.2) for s in(-1,1)]
 def sorted_box(p,q): return tuple(map(min,p,q)),tuple(map(max,p,q))
 def funeral():

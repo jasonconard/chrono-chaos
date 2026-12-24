@@ -1,8 +1,9 @@
-"""Planche de textures de Bourbon Alley : 1024 x 1024, 32 texels par metre. python3 atlas.py ecrit atlas.png
-En haut, 80 matieres de 64 x 64 (2 m x 2 m) ; en dessous, les enseignes, affiches et panneaux, ranges tout seuls.
-alley.py lit CELLS et SIGNS."""
+"""Planche de textures de Bourbon Alley : 1024 x 2048, 32 texels par metre (les images qu'on lit sont plus fines : ZOOM). python3 atlas.py ecrit atlas.png
+En haut, 80 matieres de 64 x 64 (2 m x 2 m) ; en dessous, les enseignes, affiches et panneaux, ranges tout seuls ; en bas, ce qu'on voit par les fausses fenetres (rooms.py).
+alley.py lit CELLS et SIGNS ; HIGH sert a town/part.py et castle/skin.py."""
 import os,random,math
-HERE=os.path.dirname(os.path.abspath(__file__))
+HERE=os.path.dirname(os.path.abspath(__file__)); HIGH=2048
+import rooms
 CELLS='''brick brick2 brick3 brickp limestone marble plaster mould asphalt cobble pave puddle tar checker marblef tilew
 plank wood dark beam parquet panel damask stripes flowers iron rust steel gold copper chrome black
 rubber glass lit brickc curtain red blue green yellow purple pink cream white orange brown velvet
@@ -12,10 +13,11 @@ def cell(n): i=CELLS.index(n); return (i%16*64,i//16*64)
 # nom : (largeur, hauteur) en pixels
 WANT=dict(hotelv=(48,176),hotelb=(208,32),bank=(320,40),bank2=(208,24),funeral=(224,48),wait=(128,40),laundry=(224,48),garage=(256,48),garage2=(208,24),bijou=(96,40),bijouv=(48,176),marquee=(192,56),poster1=(64,96),poster2=(64,96),poster3=(64,96),
     deli=(224,40),delifront=(128,80),board=(256,104),kiosk=(96,72),kiosk2=(96,20),phone=(48,14),wanted=(48,64),hush=(96,32),menu=(96,64),vinegar=(48,24),rules=(64,80),closed=(64,20),vault=(96,96),boxes=(128,64),keys=(64,12),clock=(64,64),
-    plate1=(32,12),plate2=(32,12),plate3=(32,12),grille=(48,32),door=(48,96),irondoor=(48,96),tools=(128,64),porthole=(48,48),artists=(96,20),nodoor=(96,20),family=(96,20),trio=(128,40),winl=(48,80),wind=(48,80),winm=(48,80),winc=(48,80),calendar=(48,64),
-    news=(32,40),milk=(128,48),cake=(48,48),safe=(48,48),shelf=(128,64),pump=(24,40),thanks=(96,32),ghost=(160,96),elixir=(32,40),works=(96,40),slow=(48,48),laund2=(96,32),portrait=(64,80),bossdoor=(48,96),cross=(48,24),exit=(48,16),numbers=(64,20),arrow=(48,24),vac=(96,20),stockdoor=(96,96))
+    plate1=(32,12),plate2=(32,12),plate3=(32,12),grille=(48,32),door=(48,96),irondoor=(48,96),tools=(128,64),porthole=(48,48),artists=(96,20),nodoor=(96,20),family=(96,20),trio=(128,40),winf=(48,80),calendar=(48,64),
+    news=(32,40),milk=(128,48),cake=(48,48),safe=(48,48),shelf=(128,64),pump=(24,40),thanks=(96,32),ghost=(160,96),elixir=(32,40),works=(96,40),slow=(48,48),laund2=(96,32),portrait=(64,80),cross=(48,24),exit=(48,16),numbers=(64,20),arrow=(48,24),vac=(96,20),stockdoor=(96,96))
+SMALL,TINY=12,()   # (en points : la hauteur d'un texte qu'on peut lire)
 # petits panneaux dessines plus grands, pour rester lisibles
-ZOOM=dict(menu=1.5,rules=1.5,wanted=1.4,delifront=1.25,artists=1.4,nodoor=1.4,family=1.4,thanks=1.4,hush=1.4,laund2=1.4,exit=1.4,vac=1.4,numbers=1.6,kiosk2=1.3,news=1.5,vinegar=1.5,closed=1.5,cross=1.5,arrow=1.4,phone=1.4,cake=1.3,calendar=1.3,elixir=1.4,works=1.4,trio=1.3)
+ZOOM=dict(bank2=1.8,funeral=1.6,laundry=2,garage2=1.6,marquee=1.5,deli=1.7,delifront=2,board=1.8,menu=2,rules=2.4,wanted=2.4,artists=2,nodoor=2.4,family=2.6,thanks=2,hush=2.2,laund2=1.6,exit=1.6,vac=1.6,numbers=1.6,kiosk2=1.5,news=2,vinegar=2.4,closed=2.4,cross=2.8,arrow=2,phone=2.4,cake=2,calendar=2.4,elixir=2,works=2,trio=1.8,poster1=2,poster2=2,poster3=3,plate1=2,plate2=2,plate3=2,milk=2.6,pump=2.4,stockdoor=2)
 SIGNS={}
 def _pack():
     for n,k in ZOOM.items(): WANT[n]=tuple(round(v*k) for v in WANT[n])
@@ -23,11 +25,11 @@ def _pack():
     for n,(w,h) in sorted(WANT.items(),key=lambda e:(-e[1][1],-e[1][0],e[0])):
         if x+w>1024: x,y,row=0,y+row+2,0
         SIGNS[n]=(x,y,w,h); x+=w+2; row=max(row,h)
-    assert y+row<=1024,y+row
+    assert y+row<=rooms.TOP,y+row
 _pack()
 if __name__=='__main__':
     from PIL import Image,ImageDraw,ImageFont
-    random.seed(30); im=Image.new('RGB',(1024,1024),'#2a2630'); px=im.load(); R=random.random; pi=math.pi
+    random.seed(30); im=Image.new('RGB',(1024,HIGH),'#2a2630'); px=im.load(); R=random.random; pi=math.pi
     def h(c): return tuple(int(c[i:i+2],16) for i in(1,3,5)) if isinstance(c,str) else c
     def mul(c,k): return tuple(max(0,min(255,int(v*k))) for v in h(c))
     def mixc(a,b,k): return tuple(int(p+(q-p)*k) for p,q in zip(h(a),h(b)))
@@ -100,13 +102,18 @@ if __name__=='__main__':
     def rec(n,a,b,c,e,col): x,y,_,_=SIGNS[n]; k=ZOOM.get(n,1); d.rectangle(tuple(round(v) for v in(x+a*k,y+b*k,x+c*k,y+e*k)),fill=h(col))
     def ell(n,a,b,c,e,col,out=None): x,y,_,_=SIGNS[n]; k=ZOOM.get(n,1); d.ellipse((x+a*k,y+b*k,x+c*k,y+e*k),fill=col and h(col),outline=out)
     def pol(n,P,col): x,y,_,_=SIGNS[n]; k=ZOOM.get(n,1); d.polygon([(x+a*k,y+b*k) for a,b in P],fill=h(col))
-    def lin(n,P,col,w=1): x,y,_,_=SIGNS[n]; k=ZOOM.get(n,1); d.line([(x+a*k,y+b*k) for a,b in P],fill=h(col),width=w)
-    def rim(n,col,w=2,e=0): x,y,a,b=SIGNS[n]; d.rectangle((x+e,y+e,x+a-1-e,y+b-1-e),outline=h(col),width=w)
+    def lin(n,P,col,w=1): x,y,_,_=SIGNS[n]; k=ZOOM.get(n,1); d.line([(x+a*k,y+b*k) for a,b in P],fill=h(col),width=round(w*k))
+    def rim(n,col,w=2,e=0): x,y,a,b=SIGNS[n]; k=round(ZOOM.get(n,1)); e*=k; d.rectangle((x+e,y+e,x+a-1-e,y+b-1-e),outline=h(col),width=w*k)
+    faults=[]
     def text(n,t,y,size,col,font='fut',x=None,fit=None):
-        """centre par defaut ; se reduit pour tenir dans la largeur"""
-        X,Y,w,_=SIGNS[n]; k=ZOOM.get(n,1); y=round(y*k); size=round(size*k); x=x and x*k; fit=fit and fit*k or w-6; f=F(size,font)
+        """centre par defaut ; se reduit pour tenir dans la largeur. Un texte illisible, ou qui sort de son papier, arrete tout"""
+        X,Y,w,_H=SIGNS[n]; k=ZOOM.get(n,1); y=round(y*k); size=round(size*k); x=x and x*k; fit=fit and fit*k or w-round(6*k); f=F(size,font)
         while d.textlength(t,font=f)>fit and size>6: size-=1; f=F(size,font)
-        a=X+(w-d.textlength(t,font=f))/2 if x is None else X+x; d.text((round(a),Y+y),t,font=f,fill=h(col))
+        a=X+(w-d.textlength(t,font=f))/2 if x is None else X+x; box=d.textbbox((round(a),Y+y),t,font=f); under=[px[u,v] for u in range(max(X,box[0]),min(X+w,box[2])) for v in range(max(Y,box[1]),min(Y+_H,box[3]))]; mid=sorted(under)[len(under)//2]; off=sum(max(abs(p-q) for p,q in zip(c,mid))>70 for c in under)/len(under)
+        if size<SMALL and n not in TINY: faults.append((n,t,'trop petit pour etre lu',size))
+        if box[0]<X or box[2]>X+w or box[1]<Y or box[3]>Y+_H: faults.append((n,t,'coupe par le bord'))
+        if off>.06: faults.append((n,t,'deborde de son papier : %d %%'%(100*off)))
+        d.text((round(a),Y+y),t,font=f,fill=h(col))
     def neon(n,t,y,size,col,font='pho',x=None):
         """un tube : halo sombre, couleur, coeur clair"""
         X,Y,w,hh=SIGNS[n]; k=ZOOM.get(n,1); y=round(y*k); size=round(size*k); f=F(size,font)
@@ -120,19 +127,19 @@ if __name__=='__main__':
     fill('hotelv','#241a26'); rim('hotelv','#8a3a3a',2); [neon('hotelv',c,8+i*32,34,'#ff5040') for i,c in enumerate('HÔTEL')]
     fill('hotelb','#2a1c28'); rim('hotelb','#c89a4a',1,1); text('hotelb','HÔTEL DES SOUPIRS',4,24,'#ffd07a','bod')
     fill('bank','#b9b0a4'); text('bank','BANQUE DES PETITES COUPURES',7,26,'#4a4038','cop'); fill('bank2','#b9b0a4'); text('bank2','« VOTRE ARGENT EST EN LIEU SÛR, LE NÔTRE »',5,13,'#5a5048','cop')
-    fill('funeral','#1f1c26'); rim('funeral','#c89a4a',1,2); text('funeral','MORDICUS & FILS',5,24,'#e8c878','bod'); text('funeral','pompes funèbres · depuis toujours, à jamais',31,12,'#b8a880','bod')
+    fill('funeral','#1f1c26'); rim('funeral','#c89a4a',1,2); text('funeral','MORDICUS & FILS',5,24,'#e8c878','bod'); text('funeral','pompes funèbres · depuis toujours, à jamais',29,12,'#b8a880','bod')
     fill('wait','#141826'); rim('wait','#2f5a8a',1,1); neon('wait','ON VOUS ATTEND',10,20,'#5ab4ff','fut')
     fill('laundry','#24493e'); rim('laundry','#d8ccae',1,2); text('laundry','LA LESSIVEUSE',4,26,'#f0e6c8','fut'); text('laundry','blanchiment toutes devises · billets repassés',31,12,'#c8e0c0','fut')
     fill('garage','#1a2234'); neon('garage','GARAGE MANIVELLE',6,38,'#5ab4ff'); fill('garage2','#1a2234'); text('garage2','on répare tout, on ne demande rien',5,14,'#e8dcb8','fut')
     fill('bijou','#2a1426'); neon('bijou','LE BIJOU',4,32,'#ff7ac8'); fill('bijouv','#2a1426'); rim('bijouv','#ffd07a',2); [neon('bijouv',c,8+i*32,34,'#ff7ac8') for i,c in enumerate('BIJOU')]
     fill('marquee','#efe6cc',.05); rim('marquee','#8a2f3a',3); text('marquee','CE SOIR',5,12,'#8a2f3a','din'); text('marquee','LE BAISER DU COMPTABLE',16,19,'#1e1a22','din'); text('marquee','muet · mais qui n’en pense pas moins',38,11,'#4a3a3a','din')
-    fill('deli','#5a2f2a'); rim('deli','#d8ccae',1,2); text('deli','ÉPICERIE ZANZI',1,17,'#f0dcb0','rock'); text('deli','fermé pour inventaire depuis 1929',26,11,'#d8b890','fut')
+    fill('deli','#5a2f2a'); rim('deli','#d8ccae',1,2); text('deli','ÉPICERIE ZANZI',8,15,'#f0dcb0','rock',fit=200); text('deli','fermé pour inventaire depuis 1929',24,10,'#d8b890','fut',fit=206)
     x,y,w,hh=fill('delifront','#3a2a26'); 
     for a,b in((4,60),(66,124)):
         rec('delifront',a,6,b,74,'#c89a58'); [rec('delifront',a,20+j*18,b,21+j*18,'#5a3a26') for j in range(3)]
         for j in range(3):
             for i in range(a+3,b-6,8): c=['#8a3a34','#4f7a5a','#d8ccae','#3a5a7a','#c8a040'][int(R()*5)]; k=7+int(R()*6); rec('delifront',i,20+j*18-k,i+5,19+j*18,c); rec('delifront',i+1,20+j*18-k//2,i+4,20+j*18-k//2+1,'#efe6cc')
-    rec('delifront',30,34,99,52,'#efe6cc'); text('delifront','de retour dans',35,9,'#8a2f3a','fut'); text('delifront','5 minutes',43,9,'#8a2f3a','fut')
+    rec('delifront',22,31,106,54,'#efe6cc'); text('delifront','de retour dans',32,10,'#8a2f3a','fut',fit=76); text('delifront','5 minutes',42,10,'#8a2f3a','fut',fit=76)
     fill('board','#d8b45a',.08,6); rim('board','#5a2f2a',4); ell('board',8,14,84,98,'#8a2f3a'); ell('board',28,26,64,70,'#e0b08a'); rec('board',26,20,66,34,'#2a2026'); rec('board',20,33,72,37,'#2a2026'); lin('board',[(36,46),(42,46)],'#1e1a22',2); lin('board',[(50,46),(56,46)],'#1e1a22',2); lin('board',[(36,57),(46,62),(58,55)],'#5a1f26',2); pol('board',[(26,98),(34,72),(60,72),(70,98)],'#efe6cc'); rec('board',66,50,78,86,'#3f7a5a'); rec('board',69,40,75,50,'#3f7a5a'); rec('board',66,60,78,74,'#efe6cc')
     text('board','TONIC BLOUBOUL',10,30,'#5a1f26','fut',x=90,fit=158); text('board','guérit de tout,',46,17,'#2a2026','rock',x=92,fit=156); text('board','sauf de la soif',64,17,'#2a2026','rock',x=92,fit=156); text('board','(ne pas approcher d’une flamme)',87,10,'#5a1f26','fut',x=92,fit=156)
     # le kiosque et ses journaux
@@ -166,28 +173,20 @@ if __name__=='__main__':
     def leafdoor(n,c,glassy=None,knob='#d8a540'):
         fill(n,c,.14,4); rim(n,mul(c,.55),2); [rec(n,a,b,a+15,b+(28 if b<50 else 34),mul(c,.72)) or rec(n,a+2,b+2,a+13,b+(26 if b<50 else 32),mul(c,1.15)) for a in(6,27) for b in(8,52)]; ell(n,39,46,44,51,knob)
         if glassy: rec(n,7,8,40,42,glassy); rec(n,23,8,24,42,mul(c,.6)); rec(n,7,25,40,26,mul(c,.6))
-    leafdoor('door','#6a4030'); leafdoor('bossdoor','#4a2c24','#c8b078'); text('bossdoor','BUREAU',12,10,'#2a1a14','fut'); text('bossdoor','du BOSS',27,10,'#2a1a14','fut'); fill('irondoor','#4a5262',.15,4); rim('irondoor','#2a2e3a',3); [ell('irondoor',a,b,a+3,b+3,'#7a8494') for a in(6,38) for b in(8,30,60,84)]; rec('irondoor',14,18,33,26,'#17151d'); rec('irondoor',36,46,42,54,'#a8b2c0')
-    def win(n,glow,extra=None):
-        fill(n,'#8d8478',.1); rec(n,4,5,43,70,'#4a3a34'); X,Y,_,_=SIGNS[n]
-        for j in range(8,68):
-            for i in range(7,41): px[X+i,Y+j]=mul(glow,(.8+.35*(j/68))*(.94+.1*N(i,j,4)))
-        if extra: extra(n)
-        rec(n,4,37,43,39,'#4a3a34'); rec(n,23,8,24,68,'#4a3a34'); rec(n,1,71,46,75,'#a8a090'); rec(n,2,76,45,79,'#5a544e')
-    def drapes(n): pol(n,[(7,8),(20,8),(10,46),(7,68)],'#a85a48'); pol(n,[(40,8),(27,8),(37,46),(40,68)],'#a85a48')
-    def ghost(n): ell(n,18,26,30,40,'#3a2418'); rec(n,15,24,33,27,'#3a2418'); rec(n,18,18,30,25,'#3a2418'); pol(n,[(10,68),(14,44),(34,44),(38,68)],'#3a2418')
-    def cat(n): drapes(n); ell(n,14,54,30,68,'#1e1a22'); ell(n,24,46,34,56,'#1e1a22'); pol(n,[(25,49),(26,43),(29,47)],'#1e1a22'); pol(n,[(30,47),(33,43),(34,50)],'#1e1a22'); lin(n,[(14,64),(10,56)],'#1e1a22',2)
-    win('winl','#ffc870',drapes); win('wind','#1e2a44'); win('winm','#ffb860',ghost); win('winc','#ffd890',cat)
+    leafdoor('door','#6a4030');  fill('irondoor','#4a5262',.15,4); rim('irondoor','#2a2e3a',3); [ell('irondoor',a,b,a+3,b+3,'#7a8494') for a in(6,38) for b in(8,30,60,84)]; rec('irondoor',14,18,33,26,'#17151d'); rec('irondoor',36,46,42,54,'#a8b2c0')
+    # (les fenetres du lointain : le tour seul)
+    fill('winf','#8d8478',.1); rec('winf',4,5,43,70,'#4a3a34'); rec('winf',1,71,46,75,'#a8a090'); rec('winf',2,76,45,79,'#5a544e')
     # garage, blanchisserie, divers
     fill('tools','#8f7a58',.1); 
     for i,(a,k) in enumerate(((8,40),(22,34),(36,44),(52,30),(66,38),(82,46),(98,32),(112,40))): rec('tools',a,8,a+3,8+k,'#8a94a4' if i%2 else '#7d4a30'); ell('tools',a-4,4,a+7,15,'#a8b2c0') if i%3==0 else rec('tools',a-4,6,a+7,13,'#5a6272') if i%3==1 else pol('tools',[(a-3,6),(a+6,6),(a+4,26),(a-1,26)],'#a8b2c0')
     fill('porthole','#cfd6d4',.06); ell('porthole',4,4,43,43,'#8d95a0'); ell('porthole',9,9,38,38,'#3a5a74'); [ell('porthole',a,b,a+k,b+k,c) for a,b,k,c in((14,20,10,'#5f8a60'),(24,15,9,'#6f9a70'),(20,26,11,'#eef4f4'),(12,14,6,'#eef4f4'))]
-    fill('calendar','#efe6cc',.05); rec('calendar',4,4,43,34,'#3a5a7a'); ell('calendar',14,10,34,30,'#e0b08a'); rec('calendar',4,34,43,40,'#8a2f3a'); [rec('calendar',5+i*6,43+j*6,8+i*6,46+j*6,'#5a5048') for i in range(6) for j in range(3)]; text('calendar','MAI',33,7,'#ffffff','fut')
+    fill('calendar','#efe6cc',.05); rec('calendar',4,4,43,34,'#3a5a7a'); ell('calendar',14,10,34,30,'#e0b08a'); rec('calendar',4,32,43,41,'#8a2f3a'); [rec('calendar',5+i*6,43+j*6,8+i*6,46+j*6,'#5a5048') for i in range(6) for j in range(3)]; text('calendar','MAI',32,7,'#ffffff','fut')
     fill('milk','#dcdad4',.05); rim('milk','#2f4a78',2); text('milk','LAIT DUPIS',5,24,'#2f4a78','rock'); text('milk','frais du jour, ou de la veille',33,11,'#8a2f3a','fut')
     fill('cake','#efe6cc',.05); text('cake','DANGER',4,11,'#8a2f3a','imp'); text('cake','peinture',18,10,'#2a2026','fut'); text('cake','fraîche',29,10,'#2a2026','fut')
     fill('shelf','#4a3226'); [rec('shelf',0,14+j*16,127,16+j*16,'#8f5f3c') for j in range(4)]
     for j in range(4):
         for i in range(2,124,7): c=['#d8ccae','#5f8a80','#a86a4a','#8a94a4','#c8a040'][int(R()*5)]; k=5+int(R()*7); rec('shelf',i,14+j*16-k,i+4,13+j*16,c)
-    fill('pump','#8f2c34'); rec('pump',3,3,20,14,'#efe6cc'); lin('pump',[(12,13),(16,6)],'#1e1a22',1); rec('pump',3,18,20,24,'#efe6cc'); text('pump','ESS.',17,8,'#8f2c34','din')
+    fill('pump','#8f2c34'); rec('pump',3,3,20,14,'#efe6cc'); lin('pump',[(12,13),(16,6)],'#1e1a22',1); rec('pump',3,17,20,28,'#efe6cc'); text('pump','ESS.',18,7,'#8f2c34','din')
     fill('thanks','#efe6cc',.05); rim('thanks','#33604a',2); text('thanks','ICI TROU DE SOURIS',5,10,'#33604a','fut'); text('thanks','(grosse souris)',17,10,'#2a2026','fut')
     X,Y,w,hh=SIGNS['ghost']; bk=bricks('#94473a','#6e3338','#4a3538')   # reclame peinte, effacee, sur la brique
     for j in range(hh):
@@ -201,4 +200,5 @@ if __name__=='__main__':
     fill('portrait','#3a3a34',.2,6); pol('portrait',[(8,80),(14,56),(50,56),(56,80)],'#1e1c24'); pol('portrait',[(27,56),(37,56),(32,72)],'#efe6cc'); ell('portrait',18,18,46,58,'#d8a888'); rec('portrait',16,12,48,20,'#26222a'); lin('portrait',[(22,46),(42,46)],'#4a3026',5); ell('portrait',22,28,30,36,None,'#d8a540'); [ell('portrait',a,31,a+2,33,'#1e1a22') for a in(25,38)]; rim('portrait','#d8a540',3)
     fill('cross','#1e1a22'); text('cross','VERS LE CIEL >',7,8,'#d8ccae','fut'); fill('exit','#26402f'); text('exit','SORTIE',2,10,'#a8f0b0','fut'); fill('numbers','#3a2a26'); [text('numbers',t,3,12,'#e8c878','rock',x=4+i*15) for i,t in enumerate(('11','12','13','14'))]; fill('arrow','#efe6cc',.05); text('arrow','DISCRET >',6,9,'#8a2f3a','fut'); fill('vac','#241a26'); neon('vac','CHAMBRES (LIBRES)',3,12,'#ff5040','fut')
     fill('stockdoor','#6a5240',.15,4); [rec('stockdoor',i*16,0,i*16,95,'#3a2c24') for i in range(6)]; rec('stockdoor',0,14,95,20,'#3e414e'); rec('stockdoor',0,74,95,80,'#3e414e'); text('stockdoor','VINAIGRERIE',34,14,'#e8dcb8','rock'); text('stockdoor','du Dr Blouboul',50,11,'#e8dcb8','fut')
-    im.save(os.path.join(HERE,'atlas.png')); print('ATLAS',os.path.getsize(os.path.join(HERE,'atlas.png'))//1024,'Ko')
+    print('textes en defaut :',len(faults)); [print('   ',*q) for q in faults]; assert not faults
+    im=im.convert('RGBA'); rooms.draw(im,noise,F); im.save(os.path.join(HERE,'atlas.png')); print('ATLAS',os.path.getsize(os.path.join(HERE,'atlas.png'))//1024,'Ko')

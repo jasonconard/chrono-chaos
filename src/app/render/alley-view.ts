@@ -23,9 +23,9 @@ import {
   cameraPosition,
   color,
   float,
+  mix,
   positionWorld,
   step,
-  texture,
   uniform,
   uv,
   vec3,
@@ -37,6 +37,7 @@ import { castRay } from "../sim/ray";
 import { createRng } from "../sim/rng";
 import type { World } from "../sim/world";
 import type { Decor } from "./decor";
+import { gloss, glimpse } from "./alley-rooms";
 import { night } from "./night";
 import { blockGeometry } from "./room-view";
 
@@ -168,7 +169,8 @@ function shade(): Mesh {
  * La matière du quartier : la lune d'un côté ; de l'autre, la lumière des lampes,
  * calculée d'avance dans la couleur des sommets (et l'ombre de contact dans leur
  * transparence). Les sols de la première ligne de la planche sont mouillés : plus on
- * les regarde de biais, plus ils renvoient le ciel et les néons.
+ * les regarde de biais, plus ils renvoient le ciel et les néons. Les fausses fenêtres
+ * montrent une pièce en profondeur (alley-rooms.ts).
  */
 function soaked(
   map: Texture,
@@ -176,14 +178,16 @@ function soaked(
 ): MeshLambertNodeMaterial {
   const material = new MeshLambertNodeMaterial({ map, flatShading: true });
   const at = uv();
-  const paint = texture(map, at).rgb;
   const kept = attribute<"vec4">("color", "vec4");
+  const seen = glimpse(map, at, kept.a).toVar();
+  // (paint : ce que montre la planche ; pane : 1 sur une fausse fenêtre)
+  const [paint, pane] = [seen.rgb, seen.a];
   const sign = step(positionWorld.sub(vec3(...SIGN.toArray())).length(), 3.4);
   const lamps = kept.rgb
     .mul(kept.rgb)
     .mul(BRIGHT)
     .mul(sign.mul(hum.oneMinus()).oneMinus());
-  const [from, to, foot] = [512 / 1024, 832 / 1024, 64 / 1024];
+  const [from, to, foot] = [512 / 1024, 832 / 1024, 64 / 2048];
   const wet = step(from, at.x).mul(step(at.x, to)).mul(step(at.y, foot));
   const pool = step(704 / 1024, at.x).mul(step(at.x, 768 / 1024));
   const { x, z } = positionWorld;
@@ -199,11 +203,14 @@ function soaked(
   const gaze = cameraPosition.sub(positionWorld).normalize().y.abs();
   const slant = gaze.oneMinus();
   const shine = slant.mul(slant).mul(slant).mul(patch).mul(wet);
-  material.colorNode = paint.mul(kept.a).mul(wet.mul(-0.22).add(1));
+  // (derrière une vitre, ni lune ni ombre de contact : la pièce a sa lampe)
+  const dull = mix(kept.a.mul(wet.mul(-0.22).add(1)), 0.03, pane);
+  material.colorNode = paint.mul(dull);
   material.emissiveNode = paint
     .mul(lamps)
     .mul(1.75)
-    .add(color("#3a4f8c").mul(0.34).add(lamps.mul(0.42)).mul(shine));
+    .add(color("#3a4f8c").mul(0.34).add(lamps.mul(0.42)).mul(shine))
+    .add(gloss(at).mul(pane));
   return material;
 }
 
