@@ -1,0 +1,107 @@
+import {
+  BufferAttribute,
+  BufferGeometry,
+  SkinnedMesh,
+  Vector3,
+} from "three/webgpu";
+import type { Cup, Tile } from "./catalog";
+
+export interface Piece {
+  readonly mesh: SkinnedMesh;
+  readonly tile: Tile;
+  /** Le chapeau sous lequel ces cheveux doivent tenir */
+  readonly cup?: Cup | undefined;
+}
+
+/**
+ * Réunit des pièces en une seule géométrie : les UV vont à leur place dans la
+ * texture commune, et les os sont ceux du corps, retrouvés par leur nom.
+ */
+export function fuse(
+  pieces: readonly Piece[],
+  bones: readonly string[],
+  size: number,
+): BufferGeometry {
+  let vertices = 0;
+  let corners = 0;
+  for (const { mesh } of pieces) {
+    vertices += mesh.geometry.attributes["position"]!.count;
+    corners += mesh.geometry.index!.count;
+  }
+  const position = new Float32Array(vertices * 3);
+  const normal = new Float32Array(vertices * 3);
+  const uv = new Uint16Array(vertices * 2);
+  const joint = new Uint8Array(vertices * 4);
+  const weight = new Uint8Array(vertices * 4);
+  const index = new Uint16Array(corners);
+  if (vertices > 65535) {
+    throw new Error("Trop de sommets pour un personnage");
+  }
+  const point = new Vector3();
+  let v = 0;
+  let c = 0;
+  for (const { mesh, tile, cup } of pieces) {
+    const { attributes, index: order } = mesh.geometry;
+    const places = attributes["position"]!;
+    const normals = attributes["normal"]!;
+    const uvs = attributes["uv"]!;
+    const joints = attributes["skinIndex"]!;
+    const weights = attributes["skinWeight"]!;
+    const here = mesh.skeleton.bones.map(({ name }) => {
+      const found = bones.indexOf(name);
+      if (found < 0) {
+        throw new Error(`Os inconnu du corps : ${name}`);
+      }
+      return found;
+    });
+    for (let i = 0; i < places.count; i++) {
+      point.fromBufferAttribute(places, i);
+      if (cup) {
+        tuck(point, cup);
+      }
+      point.toArray(position, (v + i) * 3);
+      point.fromBufferAttribute(normals, i).toArray(normal, (v + i) * 3);
+      uv[(v + i) * 2] = Math.round(
+        ((tile[0] + uvs.getX(i) * tile[2]) / size) * 65535,
+      );
+      uv[(v + i) * 2 + 1] = Math.round(
+        ((tile[1] + uvs.getY(i) * tile[3]) / size) * 65535,
+      );
+      for (let k = 0; k < 4; k++) {
+        joint[(v + i) * 4 + k] = here[joints.getComponent(i, k)]!;
+        weight[(v + i) * 4 + k] = Math.round(weights.getComponent(i, k) * 255);
+      }
+    }
+    for (let i = 0; i < order!.count; i++) {
+      index[c + i] = v + order!.getX(i);
+    }
+    v += places.count;
+    c += order!.count;
+  }
+  const geometry = new BufferGeometry();
+  geometry.setIndex(new BufferAttribute(index, 1));
+  geometry.setAttribute("position", new BufferAttribute(position, 3));
+  geometry.setAttribute("normal", new BufferAttribute(normal, 3));
+  geometry.setAttribute("uv", new BufferAttribute(uv, 2, true));
+  geometry.setAttribute("skinIndex", new BufferAttribute(joint, 4));
+  geometry.setAttribute("skinWeight", new BufferAttribute(weight, 4, true));
+  return geometry;
+}
+
+/** Rentre un point de la coiffure sous le chapeau */
+function tuck(point: Vector3, { centre, normale, rayons }: Cup): void {
+  const x = point.x - centre[0];
+  const y = point.y - centre[1];
+  const z = point.z - centre[2];
+  if (x * normale[0] + y * normale[1] + z * normale[2] < 0) {
+    return;
+  }
+  const out = Math.hypot(x / rayons[0], y / rayons[1], z / rayons[2]);
+  if (out > 1) {
+    point.set(
+      centre[0] + x / out,
+      centre[1] + y / out,
+      centre[2] + z / out,
+    );
+  }
+}

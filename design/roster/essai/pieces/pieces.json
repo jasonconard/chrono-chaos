@@ -1,0 +1,244 @@
+{
+ "texture": 1024,
+ "tuiles": {
+  "visage": [
+   0,
+   0,
+   512,
+   512
+  ],
+  "haut": [
+   512,
+   0,
+   512,
+   512
+  ],
+  "bas": [
+   0,
+   512,
+   512,
+   512
+  ],
+  "coiffure": [
+   512,
+   512,
+   512,
+   256
+  ],
+  "chapeau": [
+   512,
+   768,
+   256,
+   256
+  ],
+  "chaussures": [
+   768,
+   768,
+   256,
+   160
+  ],
+  "mains": [
+   768,
+   928,
+   256,
+   96
+  ]
+ },
+ "pieces": {
+  "corps-femme": {
+   "famille": "mains",
+   "nom": "Femme",
+   "de": "victoria",
+   "canaux": [
+    "peau",
+    "fixe"
+   ],
+   "triangles": 560,
+   "octets": 496276
+  },
+  "visage-victoria": {
+   "famille": "visage",
+   "nom": "Ovale",
+   "de": "victoria",
+   "canaux": [
+    "peau",
+    "cheveux",
+    "iris",
+    "levres",
+    "paupieres",
+    "fixe"
+   ],
+   "triangles": 1495,
+   "octets": 89148
+  },
+  "visage-dahlia": {
+   "famille": "visage",
+   "nom": "Lèvres pleines",
+   "de": "dahlia",
+   "canaux": [
+    "peau",
+    "cheveux",
+    "iris",
+    "levres",
+    "paupieres",
+    "fixe"
+   ],
+   "triangles": 1495,
+   "octets": 87116
+  },
+  "visage-lucienne": {
+   "famille": "visage",
+   "nom": "Rond, taches de rousseur",
+   "de": "lucienne",
+   "canaux": [
+    "peau",
+    "cheveux",
+    "iris",
+    "levres",
+    "paupieres",
+    "fixe"
+   ],
+   "triangles": 932,
+   "octets": 59776
+  },
+  "coiffure-crantee": {
+   "famille": "coiffure",
+   "nom": "Crantée",
+   "de": "dahlia",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 1296,
+   "octets": 80954,
+   "oreilles": false
+  },
+  "coiffure-carre": {
+   "famille": "coiffure",
+   "nom": "Carré",
+   "de": "lucienne",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 380,
+   "octets": 38416,
+   "oreilles": false
+  },
+  "coiffure-chignon": {
+   "famille": "coiffure",
+   "nom": "Chignon",
+   "de": "victoria",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 824,
+   "octets": 52644,
+   "oreilles": true
+  },
+  "chapeau-beret": {
+   "famille": "chapeau",
+   "nom": "Béret",
+   "de": "lucienne",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "triangles": 286,
+   "octets": 30708,
+   "tasse": {
+    "centre": [
+     0,
+     1.8432,
+     0.0279
+    ],
+    "normale": [
+     -0.1465,
+     0.9768,
+     -0.1563
+    ],
+    "rayons": [
+     0.0985,
+     0.076,
+     0.1185
+    ]
+   }
+  },
+  "haut-blouson": {
+   "famille": "haut",
+   "nom": "Veste courte et tee-shirt",
+   "de": "roxy",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "triangles": 1956,
+   "octets": 131102
+  },
+  "haut-chemisier": {
+   "famille": "haut",
+   "nom": "Chemisier et corset",
+   "de": "ophelia",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "triangles": 1706,
+   "octets": 133778
+  },
+  "bas-pantalon": {
+   "famille": "bas",
+   "nom": "Pantalon à genouillères",
+   "de": "rouille",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "triangles": 1036,
+   "octets": 71532
+  },
+  "bas-jupe": {
+   "famille": "bas",
+   "nom": "Jupe droite et collant",
+   "de": "victoria",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "triangles": 1076,
+   "octets": 60898
+  },
+  "chaussures-baskets": {
+   "famille": "chaussures",
+   "nom": "Baskets",
+   "de": "victoria",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "triangles": 764,
+   "octets": 53932
+  },
+  "chaussures-bottines": {
+   "famille": "chaussures",
+   "nom": "Bottines lacées",
+   "de": "katya",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "triangles": 596,
+   "octets": 45952
+  }
+ }
+}

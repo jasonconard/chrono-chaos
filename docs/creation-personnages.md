@@ -14,11 +14,12 @@ Créer son propre personnage à partir des pièces de la troupe : visages, coiff
 
 - Les scripts de `design/roster/` refont chaque pièce sur un corps de référence et l'exportent avec un masque de couleurs (peau, cheveux, tissu 1, tissu 2, yeux, maquillage).
 - Le jeu prend le squelette et les animations du corps, colore les pièces, et fusionne le tout en un maillage et une texture : un personnage créé coûte autant qu'un autre à dessiner. 10 000 triangles au plus.
+- Chaque pièce est refaite pour chaque corps, sur des mesures communes (cou, poignets, taille, chevilles, crâne), en tête de `design/roster/parts.py`. Les longs cols et les bottes hautes ne les respectent pas : tenues complètes, ou règles en plus.
 - Un personnage enregistré est une petite liste de numéros et de couleurs (`localStorage`), vérifiée à la lecture ; la même liste partira en ligne.
 
 ## Étapes
 
-1. **Essai technique :** un corps, deux visages, deux hauts, deux bas. Juger les raccords de peau, de cou et de taille.
+1. **Essai technique (fait, `design/roster/essai/`) :** quatorze pièces de six personnages sur le corps de Victoria, huit combinaisons. Aucun raccord visible au cou ni aux poignets ; 7 100 triangles au plus ; une texture de 1024 ; environ 11 ms pour assembler sur le Mac. Pas encore essayé sur le téléphone.
 2. **Première version, en solo :** deux corps ; pour chacun, environ six visages, six coiffures, quatre couvre-chefs, six hauts, cinq bas, quatre paires de chaussures ; toutes les couleurs, le nom, la voix ; dix personnages enregistrés, utilisables pour les bots.
 3. **En ligne.**
 4. **Plus de choix :** quatre à six corps, barbes, accessoires, bouton « Au hasard ».
