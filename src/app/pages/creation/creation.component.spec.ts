@@ -1,4 +1,5 @@
 import { TestBed } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
 import { Router, provideRouter } from "@angular/router";
 import {
   type Creation,
@@ -9,18 +10,26 @@ import {
 import { loadLoadout } from "../../game/loadout";
 import { OnlineService } from "../../net/online.service";
 import type { Catalog, PartSheet } from "../../render/look/catalog";
-import { type BodyId, type Look, SLOTS } from "../../sim/look";
+import { PadMenuDirective } from "../../shared/pad-menu.directive";
+import { type BodyId, type Look, type Slot, SLOTS } from "../../sim/look";
 import { CreationComponent } from "./creation.component";
 import { STUDIO, type Studio } from "./studio";
 
-const catalogOf = (body: BodyId): Catalog => {
+const CHANNELS: Partial<Record<Slot, readonly string[]>> = {
+  ...{ visage: ["peau", "fixe"], yeux: ["peau", "iris", "paupieres"] },
+  ...{ sourcils: ["cheveux"], nez: ["peau"], bouche: ["peau", "levres"] },
+  ...{ barbe: ["cheveux", "fixe"], coiffure: ["cheveux", "tissu1"] },
+};
+const catalogOf = (body: BodyId, without: readonly Slot[] = []): Catalog => {
   const names = body === "femme" ? ["un", "deux"] : ["deux", "trois"];
-  const pieces = SLOTS.flatMap((famille) =>
-    names.map((nom) => {
-      const canaux = famille === "visage" ? ["peau", "iris"] : ["tissu1"];
-      const sheet = { famille, nom: `${famille} ${nom}`, canaux };
-      return [`${famille}-${nom}`, sheet as unknown as PartSheet];
-    }),
+  const bare = body === "femme" ? [...without, "barbe"] : without;
+  const pieces = SLOTS.filter((slot) => !bare.includes(slot)).flatMap(
+    (famille) =>
+      names.map((nom) => {
+        const canaux = CHANNELS[famille] ?? ["tissu1"];
+        const sheet = { famille, nom: `${famille} ${nom}`, canaux };
+        return [`${famille}-${nom}`, sheet as unknown as PartSheet];
+      }),
   );
   return { pieces: Object.fromEntries(pieces) } as unknown as Catalog;
 };
@@ -48,21 +57,23 @@ describe("l'écran de création", () => {
     id?: string,
     without: readonly BodyId[] = [],
     retour?: string,
+    lacking: readonly Slot[] = [],
   ) => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const worn: Look[] = [];
-    const calls = { closed: 0, disposed: 0, close: false };
+    const calls = { closed: 0, disposed: 0, close: false, tight: false };
     const missing = new Set(without);
     const studio: Studio = {
       catalog: (body) =>
         missing.has(body)
           ? Promise.reject(new Error("absent"))
-          : Promise.resolve(catalogOf(body)),
+          : Promise.resolve(catalogOf(body, lacking)),
       open: () =>
         Promise.resolve({
           wear: (look: Look) => Promise.resolve(worn.push(look) > 0),
-          frame: (close: boolean) => void (calls.close = close),
+          frame: (close: boolean, tight = false) =>
+            void Object.assign(calls, { close, tight }),
           rotate: () => undefined,
           steer: () => 0,
           portrait: () => Promise.resolve(PORTRAIT),
@@ -105,10 +116,20 @@ describe("l'écran de création", () => {
       await settle();
       return field.value;
     };
+    const texts = (selector: string) =>
+      [...page.querySelectorAll(selector)].map((one) => one.textContent.trim());
+    /** L1 et R1 */
+    const turn = async (by: 1 | -1) => {
+      fixture.debugElement
+        .query(By.directive(PadMenuDirective))
+        .injector.get(PadMenuDirective)
+        .turned.emit(by);
+      await settle();
+    };
     const last = () => worn.at(-1)!;
     const leaving = () => fixture.componentInstance.mayLeave();
     const parts = { fixture, page, go, calls, missing, settle };
-    return { ...parts, button, press, type, last, leaving };
+    return { ...parts, texts, turn, button, press, type, last, leaving };
   };
   beforeEach(() => localStorage.clear());
   afterEach(() => {
@@ -186,8 +207,144 @@ describe("l'écran de création", () => {
     expect(button("Tissu")).toBeUndefined();
     await press("Voir en pied");
     expect(calls.close).toBe(false);
-    await press("Visage", "Yeux", "Violet");
+    await press("Visage", "Yeux", "Iris", "Violet");
     expect(last().colors.iris).toBe("#8a5ab8");
+  });
+
+  const TABS = [
+    ...["Identité", "Visage", "Coiffure", "Chapeau", "Haut", "Bas"],
+    "Chaussures",
+  ];
+  const TRAITS = ["Forme", "Yeux", "Sourcils", "Nez", "Bouche"];
+
+  it("range les traits sous le visage, dans une seconde rangée", async () => {
+    const { texts, press, calls } = await show();
+    expect(texts("nav.tabs button")).toEqual(TABS);
+    expect(texts("nav.traits button")).toEqual([]);
+    await press("Homme", "Visage");
+    expect(texts("nav.traits button")).toEqual([...TRAITS, "Barbe"]);
+    // (un nez se choisit de tout près, une barbe d'un peu plus loin)
+    await press("Nez");
+    expect(calls).toMatchObject({ close: true, tight: true });
+    await press("Barbe");
+    expect(calls).toMatchObject({ close: true, tight: false });
+    expect(texts("nav [aria-current]")).toEqual(["Visage", "Barbe"]);
+    await press("Coiffure");
+    expect(texts("nav.traits button")).toEqual([]);
+  });
+
+  it("ne montre pas une famille sans pièce", async () => {
+    const lacking = ["chapeau", "nez", "barbe"] as const;
+    const { texts, press } = await show(undefined, [], undefined, lacking);
+    expect(texts("nav.tabs button")).not.toContain("Chapeau");
+    await press("Homme", "Visage");
+    expect(texts("nav.traits button")).toEqual(
+      TRAITS.filter((name) => name !== "Nez"),
+    );
+  });
+
+  it("passe par toutes les rubriques avec L1 et R1, ou Page suivante", async () => {
+    const { texts, turn, press, settle } = await show();
+    await press("Homme");
+    const now = () => texts("nav [aria-current]").at(-1);
+    const order = [
+      ...["Identité", ...TRAITS, "Barbe"],
+      ...TABS.slice(TABS.indexOf("Coiffure")),
+    ];
+    const seen = [now()];
+    for (let i = 1; i < order.length; i++) {
+      await turn(1);
+      seen.push(now());
+      // (la manette repart de là, pas du haut de la page)
+      expect(document.activeElement?.textContent.trim()).toBe(now());
+    }
+    expect(seen).toEqual(order);
+    await turn(1);
+    expect(now()).toBe("Chaussures");
+    // (au clavier, même si rien n'est encore choisi dans la page)
+    (document.activeElement as HTMLElement).blur();
+    for (const name of [...order].reverse().slice(1)) {
+      const event = { code: "PageUp", bubbles: true, cancelable: true };
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent("keydown", event),
+      );
+      await settle();
+      expect(now()).toBe(name);
+    }
+  });
+
+  it("met chaque couleur à sa place", async () => {
+    putCreation(ZOE);
+    const { page, press, texts } = await show("zoe");
+    const colors = () =>
+      texts("app-colors .targets button").filter((name) => name !== "Libre");
+    await press("Visage");
+    expect(colors()).toEqual(["Peau"]);
+    await press("Yeux");
+    expect(colors()).toEqual(["Iris", "Paupières"]);
+    await press("Sourcils");
+    expect(colors()).toEqual(["Cheveux"]);
+    await press("Nez");
+    expect(page.querySelector("app-colors")).toBeNull();
+    await press("Bouche");
+    expect(colors()).toEqual(["Lèvres"]);
+    await press("Coiffure");
+    expect(colors()).toEqual(["Cheveux", "Mèches"]);
+    await press("Haut");
+    expect(colors()).toEqual(["Tissu"]);
+  });
+
+  it("propose « Aucune » barbe, et la retire à une femme", async () => {
+    const { page, press, last, button } = await show();
+    await press("Homme", "Visage", "Barbe", "barbe trois");
+    expect(last().pieces.barbe).toBe("barbe-trois");
+    await press("Aucune");
+    expect("barbe" in last().pieces).toBe(false);
+    expect(page.querySelector("app-colors")).toBeNull();
+    await press("barbe deux", "Yeux", "yeux deux", "Identité", "Femme");
+    expect("barbe" in last().pieces).toBe(false);
+    expect(last().pieces.yeux).toBe("yeux-deux");
+    await press("Visage");
+    expect(button("Barbe")).toBeUndefined();
+  });
+
+  it("tire un visage au hasard, et rien d'autre", async () => {
+    putCreation(ZOE);
+    const { press, last, button } = await show("zoe");
+    expect(button("Visage au hasard")).toBeUndefined();
+    await press("Visage", "Nez", "Visage au hasard");
+    const { pieces, ...rest } = last();
+    expect(rest).toEqual({
+      ...{ body: LOOK.body, colors: LOOK.colors, fabrics: LOOK.fabrics },
+    });
+    expect(pieces.visage).toBe("visage-deux");
+    expect(pieces).toMatchObject({
+      ...{ coiffure: "coiffure-un", haut: "haut-un", bas: "bas-deux" },
+    });
+  });
+
+  it("montre la pièce portée, et charge les images à la demande", async () => {
+    const boxes = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: Element) {
+        const list = this.closest("app-pieces");
+        const at = [...(list?.children ?? [])].indexOf(this);
+        return at < 0
+          ? new DOMRect(0, 100, 300, 200)
+          : new DOMRect(0, 1100 + at * 400 - list!.scrollTop, 100, 100);
+      });
+    putCreation(ZOE);
+    const { page, press } = await show("zoe");
+    await press("Bas");
+    const list = page.querySelector("app-pieces")!;
+    // (« bas deux », la seconde : son milieu au milieu de la liste)
+    expect(list.scrollTop).toBe(1350);
+    const images = [...list.querySelectorAll("img")];
+    expect(images.length).toBe(2);
+    expect(images.every((one) => one.getAttribute("loading") === "lazy")).toBe(
+      true,
+    );
+    boxes.mockRestore();
   });
 
   it("change une couleur avec les jauges", async () => {

@@ -44,6 +44,7 @@ export class CastViewer {
   steer: () => number = () => 0;
   private height = 1.9;
   private close = false;
+  private tight = false;
   private turn = FRONT;
   private spin = SPIN;
   private clip = "Idle";
@@ -142,12 +143,13 @@ export class CastViewer {
     });
   }
 
-  /** De près : le visage */
-  frame(close: boolean): void {
+  /** De près : la tête et les épaules ; de tout près : le visage seul */
+  frame(close: boolean, tight = false): void {
     if (this.bare && close && !this.close) {
       this.turn = FRONT;
     }
     this.close = close;
+    this.tight = tight;
     this.fit();
   }
 
@@ -194,7 +196,7 @@ export class CastViewer {
   }
 
   private fit(): void {
-    const { canvas, camera, close, height } = this;
+    const { canvas, camera, close, tight, height } = this;
     const { clientWidth: w, clientHeight: h } = canvas;
     if (w === 0 || h === 0) {
       return;
@@ -204,8 +206,9 @@ export class CastViewer {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // (en hauteur ou en largeur, ce qui manque le plus)
-    const tall = close ? 0.62 : height * 1.12;
-    const wide = close ? 0.6 : 1.5;
+    const near = tight ? 0.38 : 0.62;
+    const tall = close ? near : height * 1.12;
+    const wide = close ? near : 1.5;
     const show = Math.max(tall, wide / camera.aspect);
     const far = show / 2 / Math.tan((camera.fov * Math.PI) / 360);
     const y = close ? this.head.y + 0.1 : height / 2;

@@ -1,7 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  afterRenderEffect,
   computed,
+  inject,
   input,
   linkedSignal,
   output,
@@ -16,7 +19,7 @@ import {
 } from "../../game/look-colors";
 import type { Dyed } from "../../game/look-draft";
 import { IconComponent } from "../../shared/icon.component";
-import type { Hex } from "../../sim/look";
+import type { Hex, Slot } from "../../sim/look";
 
 /** Une couleur à régler, et sa valeur */
 export interface Target {
@@ -25,7 +28,7 @@ export interface Target {
 }
 
 const NAMES: Readonly<Record<Dyed, string>> = {
-  ...{ peau: "Peau", cheveux: "Cheveux", iris: "Yeux", levres: "Lèvres" },
+  ...{ peau: "Peau", cheveux: "Cheveux", iris: "Iris", levres: "Lèvres" },
   ...{ paupieres: "Paupières", tissu1: "Tissu", tissu2: "Détails" },
 };
 const GAUGES = [
@@ -46,7 +49,7 @@ const GAUGES = [
           [attr.aria-pressed]="target.id === current()?.id"
           (click)="chosen.set(target.id)"
         >
-          <i [style.background]="target.hex"></i>{{ names[target.id] }}
+          <i [style.background]="target.hex"></i>{{ names()[target.id] }}
         </button>
       }
       <button
@@ -80,7 +83,7 @@ const GAUGES = [
         <div
           class="palette"
           role="group"
-          [attr.aria-label]="'Palette : ' + names[target.id]"
+          [attr.aria-label]="'Palette : ' + names()[target.id]"
         >
           @for (swatch of palette(); track swatch[0]) {
             <button
@@ -102,7 +105,11 @@ const GAUGES = [
 export class ColorsComponent {
   readonly targets = input.required<readonly Target[]>();
   readonly painted = output<Target>();
-  protected readonly names = NAMES;
+  readonly slot = input.required<Slot>();
+  /** (le tissu d'une coiffure sert à ses mèches) */
+  protected readonly names = computed(() =>
+    this.slot() === "coiffure" ? { ...NAMES, tissu1: "Mèches" } : NAMES,
+  );
   protected readonly free = signal(false);
   protected readonly chosen = signal<Dyed | null>(null);
   protected readonly current = computed(
@@ -112,8 +119,9 @@ export class ColorsComponent {
   );
   protected readonly palette = computed(() => {
     const id = this.current()?.id;
-    const key: PaletteId =
-      !id || id === "tissu1" || id === "tissu2" ? "tissu" : id;
+    const cloth = !id || id === "tissu1" || id === "tissu2";
+    const strands = id === "tissu1" && this.slot() === "coiffure";
+    const key: PaletteId = strands ? "cheveux" : cloth ? "tissu" : id;
     return PALETTES[key];
   });
   /** (un gris n'a plus de teinte : on garde celle de la jauge) */
@@ -140,6 +148,24 @@ export class ColorsComponent {
       return { ...gauge, value: now[key], track };
     });
   });
+
+  constructor() {
+    const page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    // (sur un petit écran, la couleur portée peut être sur la dernière ligne)
+    afterRenderEffect(() => {
+      if (this.free() || !this.palette()) {
+        return;
+      }
+      const list = page.querySelector(".palette");
+      const swatch = list?.querySelector("[aria-pressed=true]");
+      if (list && swatch) {
+        const below =
+          swatch.getBoundingClientRect().bottom -
+          list.getBoundingClientRect().bottom;
+        list.scrollTop += Math.max(0, below);
+      }
+    });
+  }
 
   protected slide(key: keyof Notches, event: Event) {
     const value = (event.target as HTMLInputElement).valueAsNumber;

@@ -1,6 +1,7 @@
 import { type Catalog, piecesFor } from "../render/look/catalog";
 import {
   type BodyId,
+  FEATURES,
   type Hex,
   type Look,
   SLOTS,
@@ -73,8 +74,8 @@ const OUTFITS: readonly (readonly [Hex, Hex, Hex, Hex])[] = [
   ["#1f2f57", "#e86fa0", "#f4efe6", "#e86fa0"],
 ];
 
-/** Un chapeau, deux fois sur cinq ; une barbe, une fois sur deux */
-const CHANCES: Partial<Record<Slot, number>> = { chapeau: 0.4, barbe: 0.5 };
+/** Un chapeau, deux fois sur cinq ; une barbe aussi */
+const CHANCES: Partial<Record<Slot, number>> = { chapeau: 0.4, barbe: 0.4 };
 
 function isWorn(slot: Slot, random: Random): boolean {
   const chance = CHANCES[slot];
@@ -110,6 +111,25 @@ export function randomLook(
       ...{ chaussures: [shoes, accent], chapeau: [main, under] },
     },
   };
+}
+
+/** Une autre forme et d'autres traits ; la barbe, les couleurs et la tenue restent */
+export function randomFace(
+  look: Look,
+  catalog: Catalog,
+  random: Random = Math.random,
+): Look {
+  const pieces = { ...look.pieces };
+  for (const slot of ["visage", ...FEATURES] as const) {
+    const all = piecesFor(catalog, slot);
+    // (la forme change à chaque fois : sinon le bouton semblerait en panne)
+    const others = all.filter((id) => slot !== "visage" || id !== pieces[slot]);
+    const list = others.length ? others : all;
+    if (list.length) {
+      pieces[slot] = pick(list, random);
+    }
+  }
+  return { ...look, pieces };
 }
 
 const NAMES: Readonly<Record<BodyId, readonly string[]>> = {

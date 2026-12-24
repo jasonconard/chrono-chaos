@@ -10,13 +10,13 @@ import {
   signal,
 } from "@angular/core";
 import { type Catalog, partsOf, piecesFor } from "../../render/look/catalog";
-import type { BodyId, Slot } from "../../sim/look";
+import { type BodyId, type Slot, isOptional } from "../../sim/look";
 
 /** Les pièces d'une famille, avec leur image */
 @Component({
   selector: "app-pieces",
   template: `
-    @if (slot() === "chapeau") {
+    @if (optional()) {
       <button
         class="cut"
         type="button"
@@ -24,7 +24,7 @@ import type { BodyId, Slot } from "../../sim/look";
         (click)="picked.emit(null)"
       >
         <b aria-hidden="true">–</b>
-        <span>Aucun</span>
+        <span>{{ slot() === "barbe" ? "Aucune" : "Aucun" }}</span>
       </button>
     }
     @for (piece of pieces(); track piece.image) {
@@ -38,6 +38,8 @@ import type { BodyId, Slot } from "../../sim/look";
           <img
             [src]="piece.image"
             alt=""
+            loading="lazy"
+            decoding="async"
             width="160"
             height="160"
             (error)="missing.set([...missing(), piece.image])"
@@ -93,6 +95,11 @@ import type { BodyId, Slot } from "../../sim/look";
       color: var(--dim);
       font-size: 2.4rem;
     }
+    @media (max-width: 800px) {
+      :host {
+        grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+      }
+    }
     @media (min-height: 560px) {
       :host {
         grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
@@ -114,11 +121,12 @@ export class PiecesComponent {
   readonly body = input.required<BodyId>();
   readonly slot = input.required<Slot>();
   readonly catalog = input.required<Catalog>();
-  /** La pièce portée ; rien : pas de chapeau */
+  /** La pièce portée ; rien : pas de chapeau, ou pas de barbe */
   readonly worn = input<string>();
   readonly picked = output<string | null>();
   /** Les images qui n'existent pas : le nom suffit */
   protected readonly missing = signal<readonly string[]>([]);
+  protected readonly optional = computed(() => isOptional(this.slot()));
   protected readonly pieces = computed(() =>
     piecesFor(this.catalog(), this.slot()).map((id) => ({
       ...{ id, name: this.catalog().pieces[id]!.nom },
@@ -128,12 +136,24 @@ export class PiecesComponent {
 
   constructor() {
     const list = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    // (la pièce portée peut être tout en bas de sa famille)
+    let shown: unknown;
+    // À l'ouverture d'une famille, la pièce portée est au milieu. Ensuite la liste ne
+    // bouge que si le hasard en choisit une hors de vue.
     afterRenderEffect(() => {
-      this.pieces();
-      list
-        .querySelector("[aria-pressed=true]")
-        ?.scrollIntoView?.({ block: "nearest" });
+      const [pieces, worn] = [this.pieces(), this.worn()];
+      const opened = shown !== pieces;
+      shown = pieces;
+      const at = worn ? pieces.findIndex(({ id }) => id === worn) : -1;
+      const item = list.children[at + (this.optional() ? 1 : 0)];
+      if (!item) {
+        return;
+      }
+      const [box, one] = [list, item].map((e) => e.getBoundingClientRect());
+      const hidden = one!.bottom <= box!.top || one!.top >= box!.bottom;
+      if (opened || hidden) {
+        const middle = (box!.top + box!.bottom) / 2;
+        list.scrollTop += (one!.top + one!.bottom) / 2 - middle;
+      }
     });
   }
 }

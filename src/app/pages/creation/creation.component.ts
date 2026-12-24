@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   afterNextRender,
   computed,
   effect,
@@ -36,7 +37,7 @@ import {
   sameDraft,
   wear,
 } from "../../game/look-draft";
-import { randomLook, randomName } from "../../game/look-random";
+import { randomFace, randomLook, randomName } from "../../game/look-random";
 import { loadSettings } from "../../game/settings";
 import { firstPad, stick } from "../../input/gamepad";
 import { cleanName } from "../../net/code";
@@ -57,19 +58,16 @@ import { ColorsComponent, type Target } from "./colors.component";
 import { IdentityComponent } from "./identity.component";
 import { PiecesComponent } from "./pieces.component";
 import { type Question, QuestionComponent } from "./question.component";
+import {
+  type Step,
+  faceOf,
+  isFace,
+  isFeature,
+  isHead,
+  stepsOf,
+  tabsOf,
+} from "./sections";
 import { STUDIO, type Stage } from "./studio";
-
-const TABS: readonly { id: Slot | "identite"; name: string }[] = [
-  { id: "identite", name: "Identité" },
-  { id: "visage", name: "Visage" },
-  { id: "coiffure", name: "Coiffure" },
-  { id: "chapeau", name: "Chapeau" },
-  { id: "haut", name: "Haut" },
-  { id: "bas", name: "Bas" },
-  { id: "chaussures", name: "Chaussures" },
-];
-/** Là où l'on regarde le visage de près */
-const HEAD: readonly string[] = ["visage", "coiffure", "chapeau"];
 
 const FULL: Question = {
   title: "Liste pleine",
@@ -96,7 +94,7 @@ const REFUSED: Question = {
   ],
   templateUrl: "./creation.component.html",
   styleUrl: "./creation.component.scss",
-  host: { "(keydown)": "press($event)" },
+  host: { "(document:keydown)": "press($event)" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CreationComponent {
@@ -107,14 +105,14 @@ export class CreationComponent {
 
   protected made: Creation | null = null;
   protected fallback = "";
-  protected readonly tabs = TABS;
-  protected readonly tab = signal<Slot | "identite">("identite");
+  protected readonly step = signal<Step>("identite");
   protected readonly slot = computed(() => {
-    const tab = this.tab();
-    return tab === "identite" ? null : tab;
+    const step = this.step();
+    return step === "identite" ? null : step;
   });
-  /** Le visage de près, ou tout le corps : selon l'onglet, puis au choix */
-  protected readonly close = linkedSignal(() => HEAD.includes(this.tab()));
+  protected readonly onFace = computed(() => isFace(this.step()));
+  /** Le visage de près, ou tout le corps : selon la rubrique, puis au choix */
+  protected readonly close = linkedSignal(() => isHead(this.step()));
   protected readonly state = signal<"loading" | "ready" | "failed">("loading");
   protected readonly saving = signal(false);
   protected readonly asking = signal<Question | null>(null);
@@ -127,6 +125,14 @@ export class CreationComponent {
   protected readonly catalog = computed(
     () => this.catalogs()[this.look()?.body ?? "femme"],
   );
+  protected readonly tabs = computed(() => {
+    const catalog = this.catalog();
+    return catalog ? tabsOf(catalog) : [];
+  });
+  protected readonly traits = computed(() => {
+    const catalog = this.catalog();
+    return catalog && this.onFace() ? faceOf(catalog) : [];
+  });
   protected readonly targets = computed((): readonly Target[] => {
     const [look, slot, catalog] = [this.look(), this.slot(), this.catalog()];
     if (!look || !slot || !catalog) {
@@ -141,6 +147,7 @@ export class CreationComponent {
     viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
   private readonly page =
     inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   private readonly studio = inject(STUDIO);
   private readonly router = inject(Router);
   private readonly stage = signal<Stage | null>(null);
@@ -186,7 +193,7 @@ export class CreationComponent {
       }
       void this.load();
     });
-    effect(() => this.stage()?.frame(this.close()));
+    effect(() => this.stage()?.frame(this.close(), isFeature(this.step())));
     effect(() => {
       const [stage, look] = [this.stage(), this.look()];
       if (stage && look) {
@@ -257,6 +264,10 @@ export class CreationComponent {
     this.change({ look: randomLook(this.look()!.body, this.catalog()!) });
   }
 
+  protected shuffleFace() {
+    this.change({ look: randomFace(this.look()!, this.catalog()!) });
+  }
+
   protected rename() {
     const { look, name } = this.draft()!;
     this.change({ name: randomName(look.body, name) });
@@ -268,12 +279,21 @@ export class CreationComponent {
     this.sounds?.say(hit[0]!, pitch, false);
   }
 
-  /** L1 et R1 : l'onglet d'à côté */
+  /** L1 et R1, ou Page précédente et Page suivante : la rubrique d'à côté */
   protected turn(by: 1 | -1) {
-    const next = TABS[TABS.findIndex(({ id }) => id === this.tab()) + by];
-    if (next && !this.asking()) {
-      this.tab.set(next.id);
+    const catalog = this.catalog();
+    const steps = catalog ? stepsOf(catalog) : [];
+    const next = steps[steps.indexOf(this.step()) + by];
+    if (!next || this.asking()) {
+      return;
     }
+    this.step.set(next);
+    // (la pièce choisie a disparu : sans cela, on repartirait du haut de la page)
+    const focus = () =>
+      [...this.page.querySelectorAll<HTMLElement>("nav [aria-current]")]
+        .at(-1)
+        ?.focus({ focusVisible: true } as FocusOptions);
+    afterNextRender({ read: focus }, { injector: this.injector });
   }
 
   protected press(event: KeyboardEvent) {
@@ -281,6 +301,9 @@ export class CreationComponent {
       event.target instanceof HTMLInputElement && event.target.type === "text";
     if (event.code === "Escape") {
       this.back();
+    } else if (event.code === "PageUp" || event.code === "PageDown") {
+      event.preventDefault();
+      this.turn(event.code === "PageDown" ? 1 : -1);
     } else if (!typing && !this.asking()) {
       // (A et E sur un clavier français)
       const way = { KeyQ: -1, KeyE: 1 }[event.code] ?? 0;

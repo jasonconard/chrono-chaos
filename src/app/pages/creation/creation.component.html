@@ -58,18 +58,42 @@
     </section>
 
     @if (draft(); as now) {
-      <nav aria-label="Les parties du personnage">
-        @for (one of tabs; track one.id) {
-          <button
-            class="slant"
-            type="button"
-            [attr.aria-current]="one.id === tab() ? 'step' : null"
-            (click)="tab.set(one.id)"
-          >
-            {{ one.name }}
-          </button>
+      <div class="steps">
+        <nav class="tabs" aria-label="Les parties du personnage">
+          @for (one of tabs(); track one.id) {
+            <button
+              class="slant"
+              type="button"
+              [attr.aria-current]="
+                one.id === step() || (one.id === 'visage' && onFace())
+                  ? 'step'
+                  : null
+              "
+              (click)="step.set(one.id)"
+            >
+              {{ one.name }}
+            </button>
+          }
+        </nav>
+        @if (onFace()) {
+          <div class="face">
+            <nav class="traits" aria-label="Les parties du visage">
+              @for (one of traits(); track one.id) {
+                <button
+                  type="button"
+                  [attr.aria-current]="one.id === step() ? 'true' : null"
+                  (click)="step.set(one.id)"
+                >
+                  {{ one.name }}
+                </button>
+              }
+            </nav>
+            <button class="cut" type="button" (click)="shuffleFace()">
+              <app-icon name="dice" /><span>Visage au hasard</span>
+            </button>
+          </div>
         }
-      </nav>
+      </div>
       <div class="choices">
         @if (slot(); as slot) {
           <app-pieces
@@ -80,7 +104,11 @@
             (picked)="wear(slot, $event)"
           />
           @if (targets().length) {
-            <app-colors [targets]="targets()" (painted)="paint(slot, $event)" />
+            <app-colors
+              [slot]="slot"
+              [targets]="targets()"
+              (painted)="paint(slot, $event)"
+            />
           }
         } @else {
           <app-identity

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Catalog, PartSheet } from "../render/look/catalog";
 import { piecesFor } from "../render/look/catalog";
-import { SLOTS, TINTS, isOptional, readLook } from "../sim/look";
+import { FEATURES, SLOTS, TINTS, isOptional, readLook } from "../sim/look";
 import { PALETTES } from "./look-colors";
-import { randomLook, randomName } from "./look-random";
+import { randomFace, randomLook, randomName } from "./look-random";
 import { typedName } from "./look-draft";
 
 /** Un hasard qui se répète, pour que l'essai soit toujours le même */
@@ -92,6 +92,42 @@ describe("un personnage au hasard", () => {
       const look = randomLook("homme", poor, seeded(i));
       expect("chapeau" in look.pieces).toBe(false);
     }
+  });
+});
+
+describe("une barbe au hasard", () => {
+  it("pousse une fois sur deux ou moins", () => {
+    const many = Array.from({ length: 600 }, (_, i) =>
+      randomLook("homme", catalog, seeded(i * 7919 + 1)),
+    );
+    const bearded = many.filter(({ pieces }) => pieces.barbe).length;
+    expect(bearded).toBeGreaterThan(120);
+    expect(bearded).toBeLessThanOrEqual(300);
+  });
+});
+
+describe("un visage au hasard", () => {
+  const face = ["visage", ...FEATURES] as const;
+
+  it("change toujours la forme, essaie tous les traits, et ne touche à rien d'autre", () => {
+    const seen = new Set<string>();
+    draws.forEach((look, i) => {
+      const next = randomFace(look, catalog, seeded(i * 7919 + 5));
+      expect(next.pieces.visage).not.toBe(look.pieces.visage);
+      face.forEach((slot) => seen.add(next.pieces[slot]!));
+      const same = Object.fromEntries(
+        face.map((slot) => [slot, look.pieces[slot]]),
+      );
+      expect({ ...next, pieces: { ...next.pieces, ...same } }).toEqual(look);
+    });
+    expect(seen.size).toBe(face.length * 3);
+  });
+
+  it("garde la seule forme d'un corps, et ses traits s'ils ne sont pas à part", () => {
+    const only = catalog.pieces["visage-a"]!;
+    const poor = { ...catalog, pieces: { "visage-a": only } };
+    const look = { ...draws[0]!, pieces: { visage: "visage-a", nez: "nez-z" } };
+    expect(randomFace(look, poor, seeded(1))).toEqual(look);
   });
 });
 

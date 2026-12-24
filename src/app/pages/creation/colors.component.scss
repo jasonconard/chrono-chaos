@@ -57,6 +57,9 @@
   display: grid;
   grid-template-columns: repeat(6, minmax(48px, 1fr));
   grid-auto-rows: 50px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 
   button {
     position: relative;
@@ -120,6 +123,21 @@
     &::-moz-range-progress {
       background: none;
     }
+  }
+}
+
+// (sous deux rangées d'onglets, la troisième ligne dépasse : on voit qu'elle défile)
+@media (max-height: 400px) {
+  :host {
+    gap: 4px;
+  }
+
+  .targets button {
+    height: 48px;
+  }
+
+  .palette {
+    grid-auto-rows: 48px;
   }
 }
 

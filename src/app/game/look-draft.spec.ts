@@ -102,8 +102,49 @@ describe("un corps", () => {
   });
 });
 
+describe("les traits et la barbe", () => {
+  const all: readonly Channel[] = FACE;
+  const traits = (from: string) => ({
+    [`yeux-${from}`]: sheet("yeux", "Yeux", all),
+    [`sourcils-${from}`]: sheet("sourcils", "Sourcils", all),
+    [`nez-${from}`]: sheet("nez", "Nez", ["peau"]),
+    [`bouche-${from}`]: sheet("bouche", "Bouche", all),
+  });
+  const her = catalog({ ...femme.pieces, ...traits("a") });
+  const him = catalog({
+    ...{ ...homme.pieces, ...traits("x") },
+    "barbe-x": sheet("barbe", "Bouc", ["cheveux", "peau", "fixe"]),
+  });
+  const man = wear(fitLook(look, "homme", him, her), "barbe", "barbe-x");
+
+  it("portent chacun leurs couleurs", () => {
+    expect(channelsOf(man, "visage", him)).toEqual(["peau"]);
+    expect(channelsOf(man, "yeux", him)).toEqual(["iris", "paupieres"]);
+    expect(channelsOf(man, "sourcils", him)).toEqual(["cheveux"]);
+    expect(channelsOf(man, "nez", him)).toEqual([]);
+    expect(channelsOf(man, "bouche", him)).toEqual(["levres"]);
+    expect(channelsOf(man, "barbe", him)).toEqual(["cheveux"]);
+  });
+
+  it("suivent d'un corps à l'autre, sauf la barbe", () => {
+    expect(man.pieces.yeux).toBe("yeux-x");
+    const back = fitLook(man, "femme", her, him);
+    expect(back.pieces.nez).toBe("nez-a");
+    expect("barbe" in back.pieces).toBe(false);
+    expect("barbe" in fitLook(look, "homme", him, her).pieces).toBe(false);
+  });
+
+  it("d'un personnage enregistré se gardent, même si leur famille manque", () => {
+    const old = wear(wear(look, "yeux", "yeux-z"), "nez", "nez-z");
+    const { pieces } = fitLook(old, "femme", femme);
+    expect(pieces).toMatchObject({ yeux: "yeux-z", nez: "nez-z" });
+    const bearded = { ...man, body: "homme" as const };
+    expect(fitLook(bearded, "homme", homme).pieces.barbe).toBe("barbe-x");
+  });
+});
+
 describe("les couleurs d'une famille", () => {
-  it("sont celles du visage, sans les cheveux", () => {
+  it("sont toutes au visage tant qu'il est d'un seul bloc, sauf les cheveux", () => {
     const list = ["peau", "iris", "levres", "paupieres"];
     expect(channelsOf(look, "visage", femme)).toEqual(list);
   });

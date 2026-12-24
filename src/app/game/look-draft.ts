@@ -14,6 +14,7 @@ import {
   isOptional,
   SLOTS,
   type Slot,
+  type Tint,
   TINTS,
 } from "../sim/look";
 import { LONGEST_NAME } from "./creations";
@@ -64,7 +65,9 @@ export function fitLook(
   for (const slot of SLOTS) {
     const all = piecesFor(catalog, slot);
     const wanted = look.pieces[slot];
-    if (all.some((id) => id === wanted)) {
+    // (toute une famille absente n'est pas une pièce disparue : on garde le choix)
+    const absent = !all.length && (body === look.body || !isOptional(slot));
+    if (absent || all.some((id) => id === wanted)) {
       continue;
     }
     const lost = isOptional(slot) && (!wanted || body === look.body);
@@ -75,6 +78,12 @@ export function fitLook(
   return next;
 }
 
+/** Où se règle chaque couleur du corps : elle vaut pour toutes les pièces qui la portent */
+const PLACES: Readonly<Record<Tint, readonly Slot[]>> = {
+  ...{ peau: ["visage"], iris: ["yeux"], paupieres: ["yeux"] },
+  ...{ levres: ["bouche"], cheveux: ["coiffure", "sourcils", "barbe"] },
+};
+
 /** Les couleurs à régler dans une famille : seulement celles que la pièce contient */
 export function channelsOf(
   look: Look,
@@ -83,13 +92,16 @@ export function channelsOf(
 ): readonly Dyed[] {
   const sheet = catalog.pieces[look.pieces[slot] ?? ""];
   return (sheet?.canaux ?? []).filter((channel): channel is Dyed => {
+    if (channel === "fixe") {
+      return false;
+    }
     if (channel === "tissu1" || channel === "tissu2") {
       return true;
     }
-    // (la peau d'un décolleté se règle au visage, les sourcils à la coiffure)
-    return slot === "visage"
-      ? channel !== "cheveux" && channel !== "fixe"
-      : slot === "coiffure" && channel === "cheveux";
+    const places = PLACES[channel];
+    // (sans traits à part, le visage est d'un seul bloc et garde leurs couleurs)
+    const apart = places.some((one) => piecesFor(catalog, one).length > 0);
+    return places.includes(slot) || (slot === "visage" && !apart);
   });
 }
 
