@@ -47,7 +47,7 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🟠 | Douze nouvelles armes | Lance-grenades, lance-roquettes, fusil à pompe calibre 12, 9 mm (seul et en paire), micro-mitraillette, 1911, précision à lunette, mines laser, Molotov, poing américain, extincteur. L'ancien fusil à pompe s'appelle « Canon scié » |
 | 🟠 | Le souffle des explosions pousse | Tout le monde, tireur compris : on peut sauter plus haut avec une roquette |
 | 🟠 | Bots : ils vont s'équiper | Une arme du set d'abord, et un détour pour celles qu'ils n'ont pas |
-| 🟡 | Six nouveaux personnages | Détective, chanteuse de jazz, parrain ; flic en débardeur, femme d'affaires, informaticien |
+| 🟠 | Six nouveaux personnages | Sam Mallone, Dahlia Swing, Don Gelato (années 30) ; Jack Dalton, Victoria Stern, Kévin Octet (années 90). À juger : leurs voix, à la hauteur réglable dans la vue debug |
 | 🟠 | Musiques des deux nouvelles cartes | « Bourbon » (swing, 1 min 24) et « Kurosaki » (film d'action, 1 min 56), composées en code |
 | 🟠 | Gyroscope : jauge à 16 crans | De ×0,25 à ×4, « Non » au premier cran ; l'ancien choix est repris |
 | 🟠 | HUD dans le même style | Panneaux coupés, santé en segments cyan (rouge à bout), boutons à huit côtés, à la même place |

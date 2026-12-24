@@ -34,7 +34,7 @@ Un tir par appui, ou à leur cadence si on tient.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | <img src="../src/assets/menu/arms/revolver.webp" height="34" alt=""> | **Revolver** | 50 | 2 / 3 | 0,34 s | 6 | 24 | 1,5 s | 60 m | Le Cow-boy, Johnny Flamingo, Lenny |
 | <img src="../src/assets/menu/arms/pair.webp" height="34" alt=""> | **Revolvers** | 50 | 2 / 3 | 0,18 s | 12 | 36 | 2 s | 60 m | — |
-| <img src="../src/assets/menu/arms/silenced.webp" height="34" alt=""> | **Silencieux** | 36 | 2 / 4 | 0,24 s | 10 | 40 | 1,3 s | 60 m | Anselme, Sunny |
+| <img src="../src/assets/menu/arms/silenced.webp" height="34" alt=""> | **Silencieux** | 36 | 2 / 4 | 0,24 s | 10 | 40 | 1,3 s | 60 m | Anselme, Sunny, Dahlia Swing |
 | <img src="../src/assets/menu/arms/broom.webp" height="34" alt=""> | **Pistolet d’aviateur** | 34 | 2 / 4 | 0,2 s | 10 | 40 | 1,5 s | 60 m | Baron Otto |
 | <img src="../src/assets/menu/arms/raygun.webp" height="34" alt=""> | **Pistolet à rayons** | 30 | 3 / 5 | 0,22 s | 12 | 48 | 1,2 s | 60 m | Colonel Comète |
 | <img src="../src/assets/menu/arms/steam.webp" height="34" alt=""> | **Fusil à vapeur** | 72 | 1 / 2 | 0,8 s | 3 | 12 | 2,2 s | 80 m | Lady Ophélia |
@@ -42,9 +42,9 @@ Un tir par appui, ou à leur cadence si on tient.
 | <img src="../src/assets/menu/arms/acid.webp" height="34" alt=""> | **Glande à acide** | 34 | 2 / 4 | 0,26 s | 10 | 40 | 1,6 s | 60 m | Xzirr |
 | <img src="../src/assets/menu/arms/umbrella.webp" height="34" alt=""> | **Parapluie-fusil** | 58 | 2 / 3 | 0,5 s | 5 | 20 | 1,6 s | 60 m | Miss Ada |
 | <img src="../src/assets/menu/arms/wand.webp" height="34" alt=""> | **Baguette magique** | 38 | 2 / 4 | 0,36 s | 8 | 32 | 1 s | 60 m | Rosa |
-| <img src="../src/assets/menu/arms/nine.webp" height="34" alt=""> | **Pistolet 9 mm** | 31 | 3 / 5 | 0,17 s | 15 | 60 | 1,3 s | 60 m | — |
+| <img src="../src/assets/menu/arms/nine.webp" height="34" alt=""> | **Pistolet 9 mm** | 31 | 3 / 5 | 0,17 s | 15 | 60 | 1,3 s | 60 m | Jack Dalton |
 | <img src="../src/assets/menu/arms/ninepair.webp" height="34" alt=""> | **Pistolets 9 mm** | 31 | 3 / 5 | 0,1 s | 30 | 60 | 2 s | 60 m | — |
-| <img src="../src/assets/menu/arms/colt.webp" height="34" alt=""> | **Pistolet 1911** | 46 | 2 / 3 | 0,27 s | 7 | 28 | 1,3 s | 60 m | — |
+| <img src="../src/assets/menu/arms/colt.webp" height="34" alt=""> | **Pistolet 1911** | 46 | 2 / 3 | 0,27 s | 7 | 28 | 1,3 s | 60 m | Sam Mallone |
 
 « Revolvers » est la paire : ramasser un deuxième revolver la donne. Les deux tirent tour à tour. Pareil pour les 9 mm.
 
@@ -68,7 +68,7 @@ Elles pardonnent une visée imprécise. Redoutables de près, presque rien au-de
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | <img src="../src/assets/menu/arms/blunder.webp" height="34" alt=""> | **Tromblon** | 120 | 1 / 2 | 0,4 s | 1 | 11 | 1,5 s | 3 → 15 m | Citoyenne Margot |
 | <img src="../src/assets/menu/arms/sawed.webp" height="34" alt=""> | **Canon scié** | 100 | 1 / 2 | 0,7 s | 5 | 20 | 2,2 s | 3 → 15 m | Rouille |
-| <img src="../src/assets/menu/arms/pump.webp" height="34" alt=""> | **Fusil à pompe** (calibre 12) | 105 | 1 / 2 | 0,85 s | 8 | 16 | 0,5 s par cartouche | 5 → 21 m | — |
+| <img src="../src/assets/menu/arms/pump.webp" height="34" alt=""> | **Fusil à pompe** (calibre 12) | 105 | 1 / 2 | 0,85 s | 8 | 16 | 0,5 s par cartouche | 5 → 21 m | Don Gelato |
 
 Le fusil à pompe se recharge cartouche par cartouche : tirer interrompt le rechargement, avec celles déjà glissées.
 
@@ -123,7 +123,7 @@ Tenir pour lancer plus loin : un arc montre la trajectoire, un cercle rouge la z
 | --- | --- | --- | --- | --- | --- | --- |
 | <img src="../src/assets/menu/arms/sniper.webp" height="34" alt=""> | **Fusil de précision** | 72 (108 à la tête : un coup) | 4 | 8 | 2,4 s | 140 m |
 
-Tenir le tir pour regarder dans la lunette, relâcher pour tirer. L'image flotte un peu : s'accroupir la calme. Un appui trop bref tire moins fort.
+Tenir le tir pour regarder dans la lunette, relâcher pour tirer. C'est l'arme fétiche de Victoria Stern. L'image flotte un peu : s'accroupir la calme. Un appui trop bref tire moins fort.
 
 ## Corps à corps
 
@@ -141,7 +141,7 @@ Ni munitions ni rechargement ; le coup balaie devant soi. Appui bref : coup norm
 | <img src="../src/assets/menu/arms/pan.webp" height="34" alt=""> | **Poêle à frire** | 55 | 99 | 2 / 3 | 1 / 2 | 0,42 s | 1,9 m | Chef Gaston |
 | <img src="../src/assets/menu/arms/hammer.webp" height="34" alt=""> | **Marteau à plasma** | 105 | 189 | 1 / 2 | 1 / 1 | 0,85 s | 2,3 m | Juno |
 | <img src="../src/assets/menu/arms/knuckles.webp" height="34" alt=""> | **Poing américain** | 42 | 84 | 2 / 3 | 1 / 2 | 0,24 s | 1,8 m | — |
-| <img src="../src/assets/menu/arms/extinguisher.webp" height="34" alt=""> | **Extincteur** | 75 | 135 | 1 / 2 | 1 / 1 | 0,6 s | 2 m | — |
+| <img src="../src/assets/menu/arms/extinguisher.webp" height="34" alt=""> | **Extincteur** | 75 | 135 | 1 / 2 | 1 / 1 | 0,6 s | 2 m | Kévin Octet |
 
 Le poing américain s'arme en 0,5 s et son coup fort double les dégâts. Le coup fort de l'extincteur lâche un nuage : les bots ne voient plus à travers.
 

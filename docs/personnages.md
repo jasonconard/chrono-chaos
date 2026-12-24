@@ -1,6 +1,6 @@
 # Les personnages
 
-38 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
+44 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
 
 Voir aussi : [armes](armes.md) · [maps](maps.md) · [succès](succes.md)
 
@@ -40,6 +40,9 @@ Pour les voir en 3D et écouter leurs voix : l'adresse `#/troupe`, ou le bouton 
 | <img src="../src/assets/menu/cast/ada.webp" height="90" alt=""> | **Miss Ada** | Belle Époque | Suffragette et espionne | Canotier à plume, tailleur violet, écharpe de suffragette | Parapluie-fusil | Femme mûre (× 1,04) |
 | <img src="../src/assets/menu/cast/otto.webp" height="90" alt=""> | **Baron Otto** | Années 1910 | As de l’aviation | Lunettes d’aviateur, blouson à col de fourrure | Pistolet d’aviateur | Homme viril (× 1,06) |
 | <img src="../src/assets/menu/cast/vinnie.webp" height="90" alt=""> | **Vinnie** | Années 30 | Gangster | Chapeau mou, costume rayé bleu nuit | Tommy gun | Homme viril (× 0,89) |
+| <img src="../src/assets/menu/cast/marlow.webp" height="90" alt=""> | **Sam Mallone** | Années 30 | Détective privé, surtout de sommeil | Imperméable froissé, chapeau mou, pansement sur le nez, beignet dans la poche | Pistolet 1911 | Homme viril (× 0,97) |
+| <img src="../src/assets/menu/cast/dahlia.webp" height="90" alt=""> | **Dahlia Swing** | Années 30 | Chanteuse du bar clandestin | Robe longue à sequins émeraude, boa, gants longs, plume, micro à la ceinture | Silencieux | Femme mûre (× 0,97) |
+| <img src="../src/assets/menu/cast/donato.webp" height="90" alt=""> | **Don Gelato** | Années 30 | Parrain, toujours à table | Costume rayé, œillet, canne, moustache fine, serviette à carreaux tachée | Fusil à pompe | Homme âgé (× 0,88) |
 | <img src="../src/assets/menu/cast/lucienne.webp" height="90" alt=""> | **Lucienne** | Années 40 | Agente de liaison à vélo | Béret, trench beige, jupe à carreaux | Mitraillette | Femme mûre |
 | <img src="../src/assets/menu/cast/eddie.webp" height="90" alt=""> | **Eddie** | Années 50 | Roi du rock’n’roll et du parking | Banane, blouson noir, jean et chaussures bleues | Batte | Homme jeune (× 1,04) |
 | <img src="../src/assets/menu/cast/sunny.webp" height="90" alt=""> | **Sunny** | Années 60 | Hippie | Cheveux longs, tee-shirt psychédélique, pattes d’éléphant fleuries | Silencieux | Homme jeune (× 0,88) |
@@ -47,12 +50,15 @@ Pour les voir en 3D et écouter leurs voix : l'adresse `#/troupe`, ou le bouton 
 | <img src="../src/assets/menu/cast/johnny.webp" height="90" alt=""> | **Johnny Flamingo** | Années 70 | Cascadeur de Miami | Chemise à fleurs, lunettes teintées, pattes d’éléphant | Revolver | Voix propre |
 | <img src="../src/assets/menu/cast/roxy.webp" height="90" alt=""> | **Roxy Tonnerre** | Années 80 | Guitariste de hard rock | Crinière blonde, veste rose à franges, pantalon rayé | Guitare | Femme jeune (× 0,91) |
 | <img src="../src/assets/menu/cast/katya.webp" height="90" alt=""> | **Katya** | Années 90 | Soldate soviétique | Chapka, treillis camouflage et marinière | Kalachnikov | Femme forte (× 0,96) |
+| <img src="../src/assets/menu/cast/bruno.webp" height="90" alt=""> | **Jack Dalton** | Années 90 | Flic en congé, au mauvais étage | Débardeur sale, pieds nus, moustache rousse, guirlande de Noël sur le holster | Pistolet 9 mm | Homme viril |
+| <img src="../src/assets/menu/cast/victoria.webp" height="90" alt=""> | **Victoria Stern** | Années 90 | Directrice du 62ᵉ étage | Tailleur bleu à énormes épaulettes, chignon au crayon, téléphone géant, baskets | Fusil de précision | Femme mûre (× 0,92) |
+| <img src="../src/assets/menu/cast/kevin.webp" height="90" alt=""> | **Kévin Octet** | Années 90 | Informaticien du 61ᵉ étage | Grosses lunettes rafistolées, cravate courte, stylos, souris qui pend de la poche | Extincteur | Homme jeune (× 1,15) |
 | <img src="../src/assets/menu/cast/lenny.webp" height="90" alt=""> | **Lenny** | Années 2000 | Vedette du quartier | Dreadlocks, veste en cuir bordeaux, chaîne en or, jean déchiré | Revolver | Homme jeune (× 0,9) |
 | <img src="../src/assets/menu/cast/gaston.webp" height="90" alt=""> | **Chef Gaston** | Aujourd’hui | Cuisinier trois étoiles, zéro patience | Toque, moustache, tablier taché | Poêle à frire | Homme viril (× 1,1) |
 | <img src="../src/assets/menu/cast/hana.webp" height="90" alt=""> | **Hana** | Aujourd’hui | Championne de kendo du lycée | Couettes brunes, uniforme marin bleu nuit | Sabre de bambou | Femme jeune (× 1,38) |
 | <img src="../src/assets/menu/cast/monica.webp" height="90" alt=""> | **Monica Gothica** | Aujourd’hui | Organiste gothique | Carré noir et violet, robe noire à col marin blanc, gros nœud à broche | Arbalète | Femme mûre (× 1,08) |
 | <img src="../src/assets/menu/cast/nyx.webp" height="90" alt=""> | **Nyx** | Futur proche | Hackeuse | Cheveux roses, visière, tenue noire à liserés lumineux | Fusil laser | Femme jeune (× 0,96) |
-| <img src="../src/assets/menu/cast/rouille.webp" height="90" alt=""> | **Rouille** | Post-apocalypse | Pilleuse du désert | Crête orange, lunettes de soudeur, épaulière en pneu | Fusil à pompe | Femme forte (× 0,88) |
+| <img src="../src/assets/menu/cast/rouille.webp" height="90" alt=""> | **Rouille** | Post-apocalypse | Pilleuse du désert | Crête orange, lunettes de soudeur, épaulière en pneu | Canon scié | Femme forte (× 0,88) |
 | <img src="../src/assets/menu/cast/juno.webp" height="90" alt=""> | **Juno** | Conquête spatiale | Mécanicienne orbitale | Cheveux blancs courts, combinaison spatiale blanche et orange | Marteau à plasma | Femme forte (× 1,12) |
 | <img src="../src/assets/menu/cast/brutus.webp" height="90" alt=""> | **BR-U7** | Futur robotique | Robot de combat | Robot jaune de chantier, cœur bleu lumineux | Sulfateuse | Homme viril (× 0,78) |
 | <img src="../src/assets/menu/cast/xzirr.webp" height="90" alt=""> | **Xzirr** | Futur intergalactique | Extraterrestre insectoïde | Insecte vert géant, yeux rouges, antennes et ailes | Glande à acide | Homme viril (× 1,32) |

@@ -68,7 +68,7 @@ L'écran titre lance une **partie rapide** : la dernière carte, les dernières 
 3. **Règles** (`src/app/game/match-rules.ts`) : 5 à 100 victimes (ou 1 à 100 vies en survie), de 3 minutes à une heure ou sans limite, un tir tue, soins, tir allié en équipe, 1 à 7 bots, leur niveau, et les armes. « Conseillées » revient aux règles prévues pour le mode. En ligne, c'est toujours chacun pour soi avec les règles d'origine.
 4. **Perso**.
 
-On choisit parmi 38 personnages (ou un au hasard), et cinq armes pour la carte, parmi 45. La première est celle que tout le monde a au départ, bots compris ; les quatre autres sont posées dans l'arène, à la place des armes habituelles, et reviennent 20 s après avoir été prises. Toucher une place, puis une arme ; « Set au hasard » en tire cinq. En ligne, ce sont les armes de l'hôte ; chacun garde son personnage. On y va aussi depuis la fin d'une partie, hors ligne, pour rejouer aussitôt avec un autre choix.
+On choisit parmi 44 personnages (ou un au hasard), et cinq armes pour la carte, parmi 45. La première est celle que tout le monde a au départ, bots compris ; les quatre autres sont posées dans l'arène, à la place des armes habituelles, et reviennent 20 s après avoir été prises. Toucher une place, puis une arme ; « Set au hasard » en tire cinq. En ligne, ce sont les armes de l'hôte ; chacun garde son personnage. On y va aussi depuis la fin d'une partie, hors ligne, pour rejouer aussitôt avec un autre choix.
 
 On garde toutes les armes ramassées, et on passe de l'une à l'autre ; elles se perdent en mourant. Une arme rangée pendant qu'on la recharge est à recharger de nouveau. Les bots prennent celle qui convient à la distance.
 
@@ -195,7 +195,7 @@ Le panneau de mesures se montre avec « Afficher les FPS », dans les réglages.
 | `src/app/game/` | La boucle qui relie tout. |
 | `src/app/pages/`, `hud/`, `shared/` | Les écrans Angular. |
 | `android/` | Le projet de l'app Android (Capacitor). |
-| `design/` | Sources Blender : 38 personnages, 44 armes, animations et leurs scripts. |
+| `design/` | Sources Blender : 44 personnages, 44 armes, animations et leurs scripts. |
 
 `design/viewmodels/` contient les armes vues à la première personne, `design/props/` les objets du décor. Chaque script refait son `.glb`, à copier dans `src/assets/` :
 
