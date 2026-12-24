@@ -55,8 +55,8 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🟠 | Gyroscope : jauge à 16 crans | De ×0,25 à ×4, « Non » au premier cran ; l'ancien choix est repris |
 | 🟠 | HUD dans le même style | Panneaux coupés, santé en segments cyan (rouge à bout), boutons à huit côtés, à la même place |
 | 🟠 | Règles de la partie | Victimes (jauge de 5 à 100), durée (jauge de 3 min à 1 h, puis sans limite), un tir tue, soins, nombre et niveau des bots, armes |
-| ❓ | Refonte des menus : maquettes à valider | Page « Chrono Chaos, refonte UX » de Pencil, 17 planches. Accueil et modes sans personnages, horloge qui change de carte avec un parasite, troupes d'adversaires, frise des époques, set d'armes séparé du catalogue, création en cinq rubriques, salon |
-| 🔵 | Troupes d'adversaires | Une conseillée par carte, des thèmes, les siennes (personnages créés compris) ; ne décide que des bots |
+| ❓ | Refonte des menus : maquettes à valider | Page « Chrono Chaos, refonte UX » de Pencil, 18 planches. Accueil et modes sans personnages, horloge qui change de carte avec un parasite, troupes d'adversaires, frise des époques, set d'armes séparé du catalogue, création en cinq rubriques, salon |
+| 🔵 | Troupes d'adversaires | Choisies depuis les règles, ligne « Troupe » (décidé : pas sur l'écran Carte). Une conseillée par carte, des thèmes, les siennes (personnages créés compris) ; ne décide que des bots |
 | 🔵 | Refaire les photos des cartes | Celles des menus montrent des combattants, et un curseur de souris sur deux d'entre elles |
 | 🔵 | Règles choisies par l'hôte en ligne | Pour l'instant, les règles conseillées ; dans les maquettes du salon |
 | 🔵 | Handicap | Dans les premières maquettes, pas encore codé |
