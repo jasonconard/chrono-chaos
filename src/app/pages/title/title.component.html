@@ -10,8 +10,8 @@
   </h1>
   <div class="stage" aria-hidden="true">
     <app-portal [map]="loadout.map" />
-    @for (id of troupe; track id) {
-      <img [src]="'assets/menu/cast/' + id + '.webp'" alt="" />
+    @for (image of troupe; track image) {
+      <img [src]="image" alt="" />
     }
   </div>
   <nav>

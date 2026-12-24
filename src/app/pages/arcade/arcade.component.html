@@ -86,32 +86,76 @@
         <div class="who">
           <section class="cut chosen">
             @if (role(); as chosen) {
-              <img
-                [src]="'assets/menu/cast/' + loadout().cast + '.webp'"
-                alt=""
-              />
+              <img [src]="chosen.image" alt="" />
               <h1>{{ chosen.name }}</h1>
               <p>{{ chosen.era }}</p>
+              @if (made(); as own) {
+                <a
+                  class="button"
+                  routerLink="/creation"
+                  [queryParams]="{ id: own.id }"
+                  >Modifier</a
+                >
+              }
             } @else {
               <b aria-hidden="true">?</b>
               <h1>Surprise</h1>
               <p>Différent à chaque partie</p>
             }
           </section>
-          <button
-            class="button chance"
-            type="button"
-            [attr.aria-pressed]="loadout().cast === null"
-            (click)="pickCast(null)"
-          >
-            <app-icon name="dice" />Au hasard
-          </button>
+          <div class="chance">
+            <button
+              class="button"
+              type="button"
+              [attr.aria-pressed]="loadout().cast === null && !made()"
+              (click)="pickCast(null)"
+            >
+              <app-icon name="dice" />Au hasard
+            </button>
+            @if (!online()) {
+              @if (full()) {
+                <p>Dix personnages créés : la liste est pleine</p>
+              } @else {
+                <a class="button" routerLink="/creation">
+                  <app-icon name="plus" />Créer un personnage
+                </a>
+              }
+            }
+          </div>
           <div class="cast">
+            @for (own of creations(); track own.id) {
+              <div class="own">
+                <button
+                  class="cut"
+                  type="button"
+                  [attr.aria-pressed]="made() === own"
+                  (click)="pickMade(own.id)"
+                >
+                  <app-face
+                    [cast]="bodies[own.look.body].cast"
+                    [made]="own.id"
+                  />
+                  <span>{{ own.name }}</span>
+                </button>
+                <button
+                  class="guest"
+                  type="button"
+                  [disabled]="made() === own"
+                  [attr.aria-label]="own.name + ' parmi les bots'"
+                  [attr.aria-pressed]="
+                    made() !== own && loadout().guests.includes(own.id)
+                  "
+                  (click)="invite(own.id)"
+                >
+                  {{ made() === own ? "Vous" : "En bot" }}
+                </button>
+              </div>
+            }
             @for (id of casts; track id) {
               <button
                 class="cut"
                 type="button"
-                [attr.aria-pressed]="loadout().cast === id"
+                [attr.aria-pressed]="loadout().cast === id && !made()"
                 (click)="pickCast(id)"
               >
                 <app-face [cast]="id" />

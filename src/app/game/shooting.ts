@@ -32,7 +32,7 @@ import { TargetsView } from "../render/targets-view";
 import type { Carrier } from "../render/weapon-motion";
 import { createPath, traceArc } from "../sim/arc";
 import { dry } from "../sim/arsenal";
-import type { Fighter } from "../sim/fighter";
+import { type Fighter, voiceIn } from "../sim/fighter";
 import { TOLL, prize } from "../sim/countdown";
 import type { Room } from "../sim/room";
 import { allied, isOut, livesLeft } from "../sim/score";
@@ -238,7 +238,7 @@ export class Shooting {
       case "boom":
         return this.boom(event);
       case "over":
-        this.sounds.breathe(this.world.me.cast, 0);
+        this.sounds.breathe(voiceIn(this.world.me), 0);
         return this.sounds.play("over");
     }
   }
@@ -268,7 +268,7 @@ export class Shooting {
     this.glass?.update(dt);
     this.props.update(dt);
     this.hazards.update(dt, this.stage.camera);
-    this.sounds.breathe(me.cast, this.world.match?.over ? 0 : perilOf(me));
+    this.sounds.breathe(voiceIn(me), this.world.match?.over ? 0 : perilOf(me));
     this.targets.update(ahead);
     this.troupe.update(dt, alpha, this.stage.camera);
     this.decor?.update(dt, this.world, this.stage.camera);
@@ -597,7 +597,7 @@ export class Shooting {
     const mine = who === me;
     const { volume, pan } = this.heard(who.body);
     const cry = { dead: true, mine };
-    this.sounds.cry(who.id, who.cast, cry, mine ? 0.8 : volume, pan);
+    this.sounds.cry(who.id, voiceIn(who), cry, mine ? 0.8 : volume, pan);
     if (mine) {
       this.sounds.play("die");
       this.haptics.play("die");
@@ -649,7 +649,7 @@ export class Shooting {
       const angle = by === me ? 0 : body.yaw - Math.atan2(-x, -z);
       this.hurt = { id: ++this.count, angle };
       this.sounds.play(dead ? "die" : "hurt");
-      this.sounds.cry(me.id, me.cast, { dead, mine: true }, 0.8);
+      this.sounds.cry(me.id, voiceIn(me), { dead, mine: true }, 0.8);
       this.haptics.play(dead ? "die" : "hurt");
       if (dead) {
         const mine = crush
@@ -671,7 +671,7 @@ export class Shooting {
     const mine = by === me;
     // (le sien s'entend toujours, même de loin)
     this.sounds.play("splash", mine ? Math.max(0.7, volume) : volume, pan);
-    this.sounds.cry(who.id, who.cast, { dead, mine }, volume, pan);
+    this.sounds.cry(who.id, voiceIn(who), { dead, mine }, volume, pan);
     if (by === me) {
       this.mark = { id: ++this.count, bull: zone === "head", down: dead };
       const ally = allied(who, me);
@@ -715,14 +715,14 @@ export class Shooting {
     const dead = { dead: true, mine };
     if (mine) {
       this.sounds.play("die");
-      this.sounds.cry(who.id, who.cast, dead, 0.8);
+      this.sounds.cry(who.id, voiceIn(who), dead, 0.8);
       this.haptics.play("die");
       this.say("Temps écoulé ! Hors jeu");
       return;
     }
     this.from(who, "fall-leg");
     const { volume, pan } = this.heard(who.body);
-    this.sounds.cry(who.id, who.cast, dead, volume, pan);
+    this.sounds.cry(who.id, voiceIn(who), dead, volume, pan);
     this.say(`${who.name} n'a plus de temps`);
   }
 

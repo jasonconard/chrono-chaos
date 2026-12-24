@@ -1,5 +1,6 @@
 import type { Brain } from "./bot";
 import { CASTS, CastId } from "./cast";
+import type { Custom } from "./look";
 import { Player, createPlayer } from "./player";
 import type { Spot } from "./room";
 import { createRng } from "./rng";
@@ -55,7 +56,10 @@ export type Camp = 0 | 1;
 export interface Fighter {
   readonly id: number;
   name: string;
+  /** Pour un personnage créé : celui dont il a le corps */
   readonly cast: CastId;
+  /** Son apparence, s'il a été créé par le joueur */
+  made: Custom | null;
   /** Nul hors du mode en équipe */
   camp: Camp | null;
   body: Player;
@@ -90,6 +94,9 @@ export interface Fighter {
   strength: number;
 }
 
+/** Celui dont il a la voix */
+export const voiceIn = ({ cast, made }: Fighter): CastId => made?.voice ?? cast;
+
 export function createFighter(
   id: number,
   name: string,
@@ -99,7 +106,15 @@ export function createFighter(
   start: WeaponDef = REVOLVER,
 ): Fighter {
   return {
-    ...{ id, name, cast, brain, camp: null, body: createPlayer(spot) },
+    ...{
+      id,
+      name,
+      cast,
+      brain,
+      camp: null,
+      made: null,
+      body: createPlayer(spot),
+    },
     ...{ weapon: createWeapon(start), health: FIGHT.health, armor: 0 },
     alive: true,
     ...{ start, bag: [] },

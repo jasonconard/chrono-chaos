@@ -9,7 +9,12 @@ import {
   input,
   signal,
 } from "@angular/core";
-import { Router } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
+import {
+  MOST_CREATIONS,
+  loadCreations,
+  portraitOf,
+} from "../../game/creations";
 import { Loadout, fitSet, loadLoadout, saveLoadout } from "../../game/loadout";
 import {
   MODE_NAMES,
@@ -28,6 +33,7 @@ import { goImmersive } from "../../shared/immersive";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { PortalComponent } from "../../shared/portal.component";
 import { CAST, CASTS, CastId } from "../../sim/cast";
+import { BODIES } from "../../sim/look";
 import { MAPS, MAP_IDS, MapId, mostBots } from "../../sim/maps";
 import type { GameMode } from "../../sim/world";
 import { ArmsStepComponent } from "./arms-step.component";
@@ -80,6 +86,7 @@ const MODES = [
     IconComponent,
     PadMenuDirective,
     PortalComponent,
+    RouterLink,
     RulesStepComponent,
   ],
   templateUrl: "./arcade.component.html",
@@ -105,10 +112,27 @@ export class ArcadeComponent {
 
   protected readonly most = computed(() => mostBots(this.loadout().map));
   protected readonly online = computed(() => this.retour() === "en-ligne");
+  /** Les personnages créés ; en ligne, seulement la troupe pour l'instant */
+  protected readonly creations = computed(() =>
+    this.online() ? [] : loadCreations(),
+  );
+  protected readonly made = computed(
+    () => this.creations().find(({ id }) => id === this.loadout().made) ?? null,
+  );
+  protected readonly full = computed(
+    () => this.creations().length >= MOST_CREATIONS,
+  );
   protected readonly role = computed(() => {
     const { cast } = this.loadout();
-    return cast && CAST[cast];
+    const made = this.made();
+    return made
+      ? {
+          ...{ name: made.name, era: "Créé par vous" },
+          image: portraitOf(BODIES[made.look.body].cast, made.id),
+        }
+      : cast && { ...CAST[cast], image: portraitOf(cast, null) };
   });
+  protected readonly bodies = BODIES;
   protected readonly steps = computed<readonly Step[]>(() => {
     const { map } = this.loadout();
     const advised =
@@ -201,7 +225,24 @@ export class ArcadeComponent {
   }
 
   protected pickCast(cast: CastId | null) {
-    this.save({ ...this.loadout(), cast });
+    // (en ligne, on ne joue que la troupe : le choix du solo reste)
+    const made = this.online() ? this.loadout().made : null;
+    this.save({ ...this.loadout(), cast, made });
+  }
+
+  protected pickMade(made: string) {
+    this.save({ ...this.loadout(), made });
+  }
+
+  /** L'invite parmi les bots, ou le renvoie */
+  protected invite(id: string) {
+    const { guests } = this.loadout();
+    this.save({
+      ...this.loadout(),
+      guests: guests.includes(id)
+        ? guests.filter((one) => one !== id)
+        : [...guests, id],
+    });
   }
 
   protected save(loadout: Loadout) {

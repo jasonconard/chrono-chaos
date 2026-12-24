@@ -3,13 +3,69 @@ import { MAP_IDS } from "../sim/maps";
 import { STEP } from "../sim/fixed-loop";
 import { createWorld, stepWorld } from "../sim/world";
 import { DEFAULT_SET } from "../sim/armory";
+import type { Look } from "../sim/look";
+import { voiceIn } from "../sim/fighter";
+import type { Creation } from "./creations";
+import type { Loadout } from "./loadout";
+import { FIRST_RULES } from "./match-rules";
 import { soloOf } from "./solo";
 
 const STILL = {
   ...{ moveX: 0, moveY: 0, yaw: 0, pitch: 0 },
   ...{ jump: false, fire: false, reload: false },
 };
-const loadout = { cast: "rosa", set: DEFAULT_SET, map: "town" } as const;
+const loadout: Loadout = {
+  ...{ cast: "rosa", set: DEFAULT_SET, map: "town" },
+  ...{ made: null, guests: [] },
+};
+const look: Look = {
+  body: "homme",
+  pieces: { visage: "visage-a", coiffure: "coiffure-a" },
+  colors: {
+    ...{ peau: "#f6d6c2", cheveux: "#8a3a1c", iris: "#4f9a5a" },
+    ...{ levres: "#b8443f", paupieres: "#8a6a9a" },
+  },
+  fabrics: {},
+};
+const own = (id: string): Creation => ({
+  ...{ id, name: `Perso ${id}`, voice: "ada", look, portrait: "" },
+});
+
+describe("les personnages créés en partie", () => {
+  const list = [own("a"), own("b"), own("c")];
+  const rules = { ...FIRST_RULES, bots: 4 };
+  const play = (more: Partial<Loadout>, bots = 4) =>
+    createWorld(
+      ARENAS.town,
+      soloOf({ ...loadout, ...more }, "town", { ...rules, bots }, 4, list),
+    );
+
+  it("donnent au joueur leur corps, leur voix et leur apparence", () => {
+    const { me } = play({ made: "b" });
+    expect(me).toMatchObject({ name: "Vous", cast: "bruno" });
+    expect(me.made).toEqual({ id: "b", voice: "ada", look });
+    expect(voiceIn(me)).toBe("ada");
+  });
+
+  it("remplacent des bots, sous leur nom, sans changer leur nombre", () => {
+    const { fighters } = play({ guests: ["a", "c", "parti"] });
+    expect(fighters).toHaveLength(5);
+    const guests = fighters.filter(({ made }) => made);
+    expect(guests.map(({ name }) => name).sort()).toEqual([
+      ...["Perso a", "Perso c"],
+    ]);
+    expect(guests.every(({ brain, human }) => brain && !human)).toBe(true);
+    expect(play({ guests: ["a", "b", "c"] }, 2).fighters).toHaveLength(3);
+  });
+
+  it("ne jouent pas contre eux-mêmes, et un effacé laisse la place à la troupe", () => {
+    const { fighters } = play({ made: "a", guests: ["a", "b"] });
+    expect(fighters.filter(({ made }) => made?.id === "a")).toHaveLength(1);
+    const { me } = play({ made: "parti" });
+    expect(me).toMatchObject({ cast: "rosa", made: null });
+    expect(voiceIn(me)).toBe("rosa");
+  });
+});
 
 describe("la balade", () => {
   it("laisse seul dans la carte, sans fin de partie, avec les armes au sol", () => {

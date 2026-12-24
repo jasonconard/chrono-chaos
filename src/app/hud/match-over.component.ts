@@ -64,7 +64,7 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
           <ul>
             @for (rank of mineFirst(); track $index) {
               <li [class.me]="rank.me">
-                <app-face [cast]="rank.cast" />
+                <app-face [cast]="rank.cast" [made]="rank.made" />
                 <div>
                   @for (feat of rank.feats; track feat.name) {
                     <p>
@@ -111,7 +111,7 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
                 </td>
                 <td>
                   <div class="who">
-                    <app-face [cast]="rank.cast" />
+                    <app-face [cast]="rank.cast" [made]="rank.made" />
                     <span>
                       {{ rank.name }}
                       @if (rank.feats.length > 0) {

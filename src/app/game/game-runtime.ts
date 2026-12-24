@@ -29,6 +29,7 @@ import { Blow, BlowWatch, Finale } from "./finale";
 import { FrameMeter, FrameStats } from "./frame-stats";
 import { ALARM, HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
+import { loadCreations } from "./creations";
 import type { Loadout } from "./loadout";
 import type { MatchRules } from "./match-rules";
 import { gyroGain, Settings, aimGain } from "./settings";
@@ -200,7 +201,7 @@ export class GameRuntime {
         room,
         party
           ? { ...party.plan, me: party.me, mirror: !party.host }
-          : soloOf(loadout, map, rules, seed),
+          : soloOf(loadout, map, rules, seed, loadCreations()),
       );
       const shooting = await Shooting.load(stage, world);
       // Une première image cachée, éclair de tir compris : pas d'à-coup au premier tir

@@ -41,6 +41,7 @@ import {
   revive,
   stepFighter,
 } from "./fighter";
+import type { Custom } from "./look";
 import { Kit, absorb, createKits, reachesKit, useKit } from "./kits";
 import type { Level } from "./level";
 import { Nav } from "./nav";
@@ -230,12 +231,19 @@ export const RULES: Rules = {
   ...{ friendly: false, lives: 3, clock: 90, bonus: 20 },
 };
 
+/** Qui entre en jeu : son nom, son corps, et son apparence s'il a été créé */
+export interface Persona {
+  readonly name: string;
+  readonly cast: CastId;
+  readonly made?: Custom | null;
+}
+
 export interface WorldOptions {
   /** Sans bot : l'entraînement, avec les cibles */
-  readonly bots?: readonly CastId[];
+  readonly bots?: readonly (CastId | Persona)[];
   readonly seed?: number;
   /** En ligne : tous les joueurs, dans le même ordre pour tous, et ma place */
-  readonly humans?: readonly { name: string; cast: CastId }[];
+  readonly humans?: readonly Persona[];
   readonly me?: number;
   readonly mirror?: boolean;
   /** Les armes de la carte ; sans lui, celles prévues par l'arène */
@@ -243,7 +251,7 @@ export interface WorldOptions {
   readonly rules?: Partial<Rules>;
 }
 
-const ALONE = [{ name: "Vous", cast: "cowboy" }] as const;
+const ALONE: readonly Persona[] = [{ name: "Vous", cast: "cowboy" }];
 
 export function createWorld(room: Room, options: WorldOptions = {}): World {
   const { bots = [], seed = 1, humans = ALONE, mirror = false } = options;
@@ -252,15 +260,19 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   const [first, ...others] = (set ?? []).map((id) => ARMS[id]);
   const rng = createRng(seed);
   const place = (i: number) => startOf(room, rules, i);
-  const players = humans.map(({ name, cast }, i) =>
-    createFighter(i, name, cast, place(i), null, first),
+  const players = humans.map(({ name, cast, made = null }, i) =>
+    Object.assign(createFighter(i, name, cast, place(i), null, first), {
+      made,
+    }),
   );
-  const rivals = bots.map((cast, i) => {
+  const rivals = bots.map((one, i) => {
     const id = players.length + i;
     const brain = mirror ? null : createBrain(createRng(seed * 31 + i));
-    const { name } = CAST[cast];
+    const { name, cast, made }: Persona =
+      typeof one === "string" ? { name: CAST[one].name, cast: one } : one;
     const bot = createFighter(id, name, cast, place(id), brain, first);
     bot.human = false;
+    bot.made = made ?? null;
     return bot;
   });
   const fighters = [...players, ...rivals];

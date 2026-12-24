@@ -13,6 +13,10 @@ import type { WeaponId } from "../sim/weapon";
 export interface Loadout {
   /** Nul : un personnage au hasard */
   readonly cast: CastId | null;
+  /** Un personnage créé (game/creations.ts), joué à la place de `cast` */
+  readonly made: string | null;
+  /** Ceux qu'on a invités à jouer les bots */
+  readonly guests: readonly string[];
   readonly set: WeaponSet;
   /** La carte ; nul : au hasard. En ligne, celle de l'hôte. */
   readonly map: MapId | null;
@@ -34,7 +38,10 @@ export function fitSet(set: WeaponSet, map: MapId | null): WeaponSet {
 }
 
 const KEY = "fps-loadout";
-const FIRST: Loadout = { cast: "cowboy", set: DEFAULT_SET, map: "town" };
+const FIRST: Loadout = {
+  ...{ cast: "cowboy", set: DEFAULT_SET, map: "town" },
+  ...{ made: null, guests: [] },
+};
 
 export function loadLoadout(): Loadout {
   try {
@@ -44,6 +51,10 @@ export function loadLoadout(): Loadout {
     const known = CASTS.find((cast) => cast === saved.cast);
     return {
       cast: saved.cast === null ? null : (known ?? FIRST.cast),
+      made: typeof saved.made === "string" ? saved.made : null,
+      guests: Array.isArray(saved.guests)
+        ? saved.guests.filter((id) => typeof id === "string")
+        : [],
       set: readSet(saved.set) ?? FIRST.set,
       map: saved.map === null ? null : (knownMap(saved.map) ?? FIRST.map),
     };

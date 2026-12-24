@@ -1,5 +1,6 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
+import { Creation, putCreation } from "../../game/creations";
 import { loadLoadout } from "../../game/loadout";
 import { FIRST_RULES, advised, loadRules } from "../../game/match-rules";
 import { loadSettings } from "../../game/settings";
@@ -52,6 +53,41 @@ describe("les étapes d'une partie", () => {
     expect(steps()[1]).toContain("Trou-les-Mouches");
     expect(steps()[2]).toContain("Conseillées");
     expect(steps()[3]).toContain("Le Cow-boy");
+  });
+
+  it("propose ses personnages créés, pour jouer ou en bots", async () => {
+    const own = (id: string, name: string): Creation => ({
+      ...{ id, name, voice: "ada", portrait: "" },
+      look: {
+        body: "femme",
+        pieces: {
+          ...{ visage: "visage-a", coiffure: "coiffure-a", haut: "haut-a" },
+          ...{ bas: "bas-a", chaussures: "chaussures-a" },
+        },
+        colors: {
+          ...{ peau: "#f6d6c2", cheveux: "#8a3a1c", iris: "#4f9a5a" },
+          ...{ levres: "#b8443f", paupieres: "#8a6a9a" },
+        },
+        fabrics: {},
+      },
+    });
+    putCreation(own("a", "Zoé"));
+    putCreation(own("b", "Léon"));
+    const { page, press, steps } = await show("perso");
+    await press("Zoé", ".own");
+    expect(loadLoadout().made).toBe("a");
+    expect(steps()[3]).toContain("Zoé");
+    expect(page.querySelector(".chosen a")!.getAttribute("href")).toContain(
+      "id=a",
+    );
+    await press("Léon parmi les bots");
+    expect(loadLoadout().guests).toEqual(["b"]);
+    await press("Léon parmi les bots");
+    expect(loadLoadout().guests).toEqual([]);
+    await press("Rosa", ".cast");
+    expect(loadLoadout()).toMatchObject({ cast: "rosa", made: null });
+    const online = await show("perso", "en-ligne");
+    expect(online.page.querySelectorAll(".own")).toHaveLength(0);
   });
 
   it("se joue depuis n'importe quelle étape", async () => {

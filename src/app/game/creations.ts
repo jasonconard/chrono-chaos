@@ -30,6 +30,10 @@ export function loadCreations(): readonly Creation[] {
 export const findCreation = (id: string | null): Creation | null =>
   loadCreations().find((one) => one.id === id) ?? null;
 
+/** L'image en pied d'un personnage créé ; sans elle, celle de la troupe */
+export const portraitOf = (cast: CastId, made: string | null): string =>
+  (made && findCreation(made)?.portrait) || `assets/menu/cast/${cast}.webp`;
+
 /** Ajoute, ou remplace à sa place ; faux si la liste est pleine ou le stockage interdit */
 export function putCreation(creation: Creation): boolean {
   const list = [...loadCreations()];

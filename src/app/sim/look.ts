@@ -33,6 +33,14 @@ export interface Look {
   readonly fabrics: Readonly<Partial<Record<Slot, readonly [Hex, Hex]>>>;
 }
 
+/** Ce qui distingue un personnage créé d'un personnage de la troupe */
+export interface Custom {
+  readonly id: string;
+  /** À qui il emprunte ses cris */
+  readonly voice: CastId;
+  readonly look: Look;
+}
+
 /** (ce nom devient une adresse de fichier) */
 const PIECE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const COLOR = /^#[0-9a-f]{6}$/i;

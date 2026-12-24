@@ -1,26 +1,46 @@
 import { drawCast } from "../sim/fighter";
+import { BODIES } from "../sim/look";
 import { MapId, mostBots } from "../sim/maps";
-import type { WorldOptions } from "../sim/world";
+import type { Persona, WorldOptions } from "../sim/world";
+import type { Creation } from "./creations";
 import { Loadout, fitSet } from "./loadout";
 import type { MatchRules } from "./match-rules";
 
-/** Une partie en solo : le personnage choisi, et des bots tous différents de lui ; seul sans règles */
+/**
+ * Une partie en solo : le personnage choisi, ceux qu'on a créés et invités, puis des
+ * bots tous différents ; seul sans règles
+ */
 export function soloOf(
-  { cast, set }: Loadout,
+  { cast, set, made, guests }: Loadout,
   map: MapId,
   rules: MatchRules | null,
   seed: number,
+  creations: readonly Creation[] = [],
 ): WorldOptions {
-  const bots = Math.min(rules?.bots ?? 0, mostBots(map));
-  const taken = cast ? [cast] : [];
-  const [other, ...rest] = drawCast(seed, bots + 1, taken);
-  const mine = cast ?? other!;
-  const rivals = cast ? [other!, ...rest].slice(0, bots) : rest;
+  const count = Math.min(rules?.bots ?? 0, mostBots(map));
+  const own = creations.find(({ id }) => id === made);
+  const invited = creations
+    .filter((one) => one !== own && guests.includes(one.id))
+    .slice(0, count);
+  const chosen = own ? BODIES[own.look.body].cast : cast;
+  const [other, ...rest] = drawCast(seed, count + 1, chosen ? [chosen] : []);
+  const rivals = chosen ? [other!, ...rest] : rest;
+  const me: Persona = own
+    ? { ...personaOf(own), name: "Vous" }
+    : { name: "Vous", cast: chosen ?? other! };
   return {
     rules: rules ?? undefined,
     seed,
     set: fitSet(set, map),
-    humans: [{ name: "Vous", cast: mine }],
-    bots: rivals,
+    humans: [me],
+    bots: [
+      ...invited.map(personaOf),
+      ...rivals.slice(0, count - invited.length),
+    ],
   };
 }
+
+const personaOf = ({ id, name, voice, look }: Creation): Persona => ({
+  ...{ name, cast: BODIES[look.body].cast },
+  made: { id, voice, look },
+});

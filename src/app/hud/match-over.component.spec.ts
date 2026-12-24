@@ -6,7 +6,8 @@ import { MatchOverComponent } from "./match-over.component";
 describe("la fin de partie", () => {
   const me: Rank = {
     name: "Vous",
-    cast: "hana",
+    cast: "hana" as const,
+    made: null,
     kills: 10,
     deaths: 2,
     me: true,
@@ -16,7 +17,14 @@ describe("la fin de partie", () => {
     feats: [{ name: "Sniper", line: "Ses victimes tombent à 18 m" }],
   };
   const rosa: Rank = {
-    ...{ name: "Rosa", cast: "rosa", kills: 7, deaths: 4, me: false },
+    ...{
+      name: "Rosa",
+      cast: "rosa" as const,
+      made: null,
+      kills: 7,
+      deaths: 4,
+      me: false,
+    },
     ...{ feats: [], mine: null, lives: null, held: null },
   };
 

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
+import { findCreation, portraitOf } from "../../game/creations";
 import { loadLoadout } from "../../game/loadout";
 import { MODE_NAMES, loadRules } from "../../game/match-rules";
 import { BackdropComponent } from "../../shared/backdrop.component";
@@ -30,15 +31,20 @@ const FRIENDS: readonly CastId[] = ["goro", "nyx", "rosa"];
 export class TitleComponent {
   protected readonly pwa = inject(PwaInstallService);
   protected readonly loadout = loadLoadout();
-  protected readonly role = this.loadout.cast && CAST[this.loadout.cast];
+  private readonly made = findCreation(this.loadout.made);
+  protected readonly role = this.made
+    ? { name: this.made.name, era: "Créé par vous" }
+    : this.loadout.cast && CAST[this.loadout.cast];
   protected readonly mode = MODE_NAMES[loadRules().mode];
   protected readonly map = this.loadout.map
     ? MAPS[this.loadout.map].name
     : "au hasard";
   /** Le tien en dernier : il est devant */
-  protected readonly troupe: readonly CastId[] = [
-    ...FRIENDS.filter((id) => id !== this.loadout.cast).slice(0, 2),
-    this.loadout.cast ?? "cowboy",
+  protected readonly troupe: readonly string[] = [
+    ...FRIENDS.filter((id) => this.made || id !== this.loadout.cast)
+      .slice(0, 2)
+      .map((id) => portraitOf(id, null)),
+    portraitOf(this.loadout.cast ?? "cowboy", this.made?.id ?? null),
   ];
   private readonly router = inject(Router);
 

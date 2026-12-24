@@ -1,3 +1,4 @@
+import type { Look } from "../sim/look";
 import { ROOM } from "../sim/room";
 import { createWorld } from "../sim/world";
 import { placeOf, scoreboard, standings } from "./standings";
@@ -17,6 +18,18 @@ describe("standings", () => {
     expect(list.map((r) => r.name)).toEqual(["Rosa", "Le Cow-boy", "Vous"]);
     expect(list[2]!.me).toBe(true);
     expect(list[0]!.cast).toBe("rosa");
+  });
+
+  it("retient le personnage créé, pour montrer son visage", () => {
+    const world = createWorld(ROOM, { bots: ["cowboy"] });
+    expect(standings(world)[0]!.made).toBeNull();
+    const look = {} as Look;
+    world.me.made = { id: "a", voice: "ada", look };
+    expect(
+      standings(world)
+        .map(({ made }) => made)
+        .sort(),
+    ).toEqual([...["a", null]]);
   });
 
   it("donne ma place et l'adversaire à battre, comme au classement final", () => {

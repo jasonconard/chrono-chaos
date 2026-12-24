@@ -7,6 +7,8 @@ import type { GameMode, World } from "../sim/world";
 export interface Rank {
   readonly name: string;
   readonly cast: CastId;
+  /** Le numéro d'un personnage créé ; nul pour la troupe */
+  readonly made: string | null;
   readonly kills: number;
   readonly deaths: number;
   readonly me: boolean;
@@ -29,6 +31,7 @@ export const standings = (
     ...{
       name: f.name,
       cast: f.cast,
+      made: f.made?.id ?? null,
       kills: f.kills,
       deaths: f.deaths,
       me: f === world.me,

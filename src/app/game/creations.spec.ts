@@ -5,6 +5,7 @@ import {
   MOST_CREATIONS,
   dropCreation,
   loadCreations,
+  portraitOf,
   putCreation,
 } from "./creations";
 
@@ -39,6 +40,15 @@ describe("les personnages créés", () => {
     expect(loadCreations().map(({ name }) => name)).toEqual(["Zoé", "Perso b"]);
     dropCreation("a");
     expect(loadCreations().map(({ id }) => id)).toEqual(["b"]);
+  });
+
+  it("montrent leur portrait, ou à défaut celui de la troupe", () => {
+    const portrait = "data:image/webp;base64,AAAA";
+    putCreation({ ...one("a"), portrait });
+    putCreation(one("b"));
+    expect(portraitOf("rosa", "a")).toBe(portrait);
+    expect(portraitOf("rosa", "b")).toBe("assets/menu/cast/rosa.webp");
+    expect(portraitOf("rosa", null)).toBe("assets/menu/cast/rosa.webp");
   });
 
   it("s'arrêtent au nombre prévu, sans rien écraser", () => {

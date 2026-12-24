@@ -1,9 +1,10 @@
 import { type Object3D, Vector3 } from "three/webgpu";
 import type { Arsenal } from "../render/arsenal";
 import { AlliesView } from "../render/allies-view";
-import { CharacterView } from "../render/character-view";
+import type { CharacterView } from "../render/character-view";
 import { DizzyStars } from "../render/dizzy-stars";
 import { FighterView } from "../render/fighter-view";
+import { loadBody } from "../render/look/body";
 import type { Stage } from "../render/stage";
 import type { Fighter } from "../sim/fighter";
 import { allied, wins } from "../sim/score";
@@ -51,11 +52,7 @@ export class Troupe {
     world: World,
     arsenal: Arsenal,
   ): Promise<Troupe> {
-    const bodies = await Promise.all(
-      rivals(world).map(({ cast }) =>
-        CharacterView.load(`assets/cast/${cast}.glb`),
-      ),
-    );
+    const bodies = await Promise.all(rivals(world).map(loadBody));
     const troupe = new Troupe(stage, world, bodies, arsenal);
     if (world.match) {
       // (sans faire attendre le début de la partie)
@@ -66,7 +63,7 @@ export class Troupe {
 
   private async dress(stage: Stage, arsenal: Arsenal): Promise<void> {
     const { me } = this.world;
-    const body = await CharacterView.load(`assets/cast/${me.cast}.glb`);
+    const body = await loadBody(me);
     if (this.gone) {
       body.dispose();
       return;

@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, input } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+} from "@angular/core";
+import { portraitOf } from "../game/creations";
 import type { CastId } from "../sim/cast";
 
 /** Le visage d'un personnage : le haut de son image en pied, à la taille voulue */
@@ -7,7 +13,7 @@ import type { CastId } from "../sim/cast";
   template: `<span
     [class.small]="cast() === 'hana'"
     [class.big]="cast() === 'brutus' || cast() === 'xzirr'"
-    [style.background-image]="'url(assets/menu/cast/' + cast() + '.webp)'"
+    [style.background-image]="'url(' + image() + ')'"
   ></span>`,
   styles: `
     :host {
@@ -41,4 +47,9 @@ import type { CastId } from "../sim/cast";
 })
 export class FaceComponent {
   readonly cast = input.required<CastId>();
+  /** Le numéro d'un personnage créé, montré à la place */
+  readonly made = input<string | null>(null);
+  protected readonly image = computed(() =>
+    portraitOf(this.cast(), this.made()),
+  );
 }
