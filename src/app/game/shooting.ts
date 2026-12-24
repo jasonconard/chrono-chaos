@@ -9,6 +9,7 @@ import { ArcView } from "../render/arc-view";
 import { Arsenal } from "../render/arsenal";
 import { ArrowsView } from "../render/arrows-view";
 import { BombsView } from "../render/bombs-view";
+import { AlleyView } from "../render/alley-view";
 import { CastleView } from "../render/castle-view";
 import type { Decor } from "../render/decor";
 import { SCENERY } from "../audio/scenery";
@@ -24,6 +25,7 @@ import { HazardsView } from "../render/hazards-view";
 import { HandsView } from "../render/hands-view";
 import { PebblesView } from "../render/pebbles-view";
 import { PickupsView } from "../render/pickups-view";
+import { TowerView } from "../render/tower-view";
 import { PropsView } from "../render/props-view";
 import type { Stage } from "../render/stage";
 import { TargetsView } from "../render/targets-view";
@@ -64,6 +66,13 @@ function dress({ room }: World): Promise<Decor> | null {
       return DecorView.load("assets/town/town.glb");
     case "castle":
       return CastleView.load("assets/castle/castle.glb");
+    case "alley":
+      return AlleyView.load("assets/alley/alley.glb");
+    case "tower":
+      return TowerView.load(
+        "assets/tower/tower.glb",
+        "assets/tower/sight.json",
+      );
     default:
       return null;
   }
@@ -139,7 +148,9 @@ export class Shooting {
     this.pickups = new PickupsView(world.pickups, arsenal);
     this.kits = new KitsView(world.kits);
     stage.scene.add(this.kits.root);
-    this.glass = world.panes.length > 0 ? new GlassView(world.panes) : null;
+    const bare = world.room.id === "tower";
+    this.glass =
+      world.panes.length > 0 ? new GlassView(world.panes, bare) : null;
     if (this.glass) {
       stage.scene.add(this.glass.root);
     }

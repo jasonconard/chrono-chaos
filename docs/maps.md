@@ -1,10 +1,10 @@
 # Les maps
 
-Trois lieux : une ville de western et un château pour les parties, une salle pour l'entraînement. La carte se choisit dans le menu Arcade, ou au hasard ; en ligne, l'hôte choisit pour tous.
+Cinq lieux : une ville de western, un château, une tour de bureaux et un quartier des années 30 pour les parties, une salle pour l'entraînement. La carte se choisit dans le menu Arcade, ou au hasard ; en ligne, l'hôte choisit pour tous.
 
 Voir aussi : [armes](armes.md) · [personnages](personnages.md) · [succès](succes.md)
 
-Dans les deux cartes, les balustrades et les rampes à barreaux arrêtent les joueurs, mais pas les balles, les flèches ni les explosions : on ne s'y cache pas. Les parapets en pierre, eux, protègent.
+Dans toutes les cartes, les balustrades et les rampes à barreaux arrêtent les joueurs, mais pas les balles, les flèches ni les explosions : on ne s'y cache pas. Les parapets en pierre, eux, protègent.
 
 ## La ville de western
 
@@ -141,6 +141,122 @@ Bannières, torches, herse qui remonte puis retombe, portillons de la cuisine et
 
 Sons d'ambiance : vent, rafales, torches de près, chaudron, hibou, loup, cloche, gouttes aux cachots, bois, et la vache et l'oie de garde quand on est à côté.
 
+## La tour Kurosaki
+
+![Le hall de la tour, le soir de la fête](images/tour.webp)
+
+- **Taille :** 40 × 30 m sur trois étages, du 60ᵉ au 62ᵉ, pour 10 combattants.
+- **Moment :** la nuit du réveillon, bureaux allumés, la ville tout en bas.
+- **Partie :** les mêmes règles que dans la ville.
+- **Code :** `src/app/sim/tower.ts` (départs, armes, soins), `tower-shell.ts` (murs, vitres), `tower-fittings.ts` (meubles, objets, lampes).
+
+![Plan de la tour](images/plan-tour.svg)
+
+Tout tourne autour de l'atrium, ouvert du hall jusqu'au 62ᵉ.
+
+### Changer d'étage
+
+| Passage | Où |
+| --- | --- |
+| Deux cages d'escalier | À l'ouest et à l'est, éclairées en rouge. Elles desservent les trois étages. |
+| Grand escalier | Dans l'atrium, à découvert. |
+| Quatre trous dans le plancher | Du 61ᵉ au 60ᵉ : la fuite de la cuisine et le bureau explosé. Du 62ᵉ au 61ᵉ : le chantier et les câbles des serveurs. On tombe sans se blesser, et les bots aussi. |
+| Trois gaines d'aération, accroupi | Réunion ↔ traiteur (60ᵉ), serveurs ↔ copies (61ᵉ), au-dessus du coffre du patron (62ᵉ, en grimpant). |
+
+### Le vide
+
+Les baies vitrées des façades sont solides : on ne les traverse pas en courant, il faut d'abord les briser. Ensuite, plus rien ne retient : **une chute est mortelle, et le point va à celui qui a touché le dernier**, sinon c'est −1. Les bots ne sautent jamais d'eux-mêmes. Au chantier, quelques ouvertures n'ont qu'un garde-corps.
+
+### Ce qui se casse
+
+Les vitres, cloisons intérieures comprises, et plus de deux cents petits objets : écrans, néons, plantes, bouteilles, boules de Noël. Un néon cassé n'éteint pas la pièce.
+
+### Où sont les armes
+
+| N° | Endroit |
+| --- | --- |
+| 1 | 60ᵉ, derrière le bar de la fête |
+| 2 | 60ᵉ, toilettes |
+| 3 | 60ᵉ, salle de réunion |
+| 4 | 61ᵉ, entre les serveurs |
+| 5 | 61ᵉ, bureau explosé |
+| 6 | 61ᵉ, bout de l'open space |
+| 7 | 62ᵉ, coffre du patron |
+| 8 | 62ᵉ, salon du patron |
+| 9 | 62ᵉ, bout du chantier |
+
+### Où sont les soins et les armures
+
+| Kit | Endroits |
+| --- | --- |
+| Soin | Hall (façade sud), traiteur, cuisine, open space, bureau du patron, chantier nord |
+| Armure | Pied de l'atrium, bureau d'angle du 61ᵉ, chantier sud |
+
+### Les lieux
+
+| | Lieu | À savoir |
+| --- | --- | --- |
+| <img src="images/tour-atrium.webp" width="260" alt="Atrium"> | **Atrium** | Le sapin monte sur trois étages. Des coursives, on voit tout, et tout le monde vous voit. |
+| <img src="images/tour-bureaux.webp" width="260" alt="Open space"> | **Open space** | Cloisons basses pour s'abriter, un trou au plafond. |
+| <img src="images/tour-serveurs.webp" width="260" alt="Serveurs"> | **Serveurs** | Sombre et étroit. Ne pas débrancher. |
+| <img src="images/tour-patron.webp" width="260" alt="Bureau du patron"> | **Bureau du patron** | Deux portraits de lui, sa maquette, son coffre ouvert. |
+| <img src="images/tour-chantier.webp" width="260" alt="Chantier"> | **Chantier** | Bâches, échafaudages, et le vide au bout. |
+
+### Ce qui bouge, ce qui s'entend
+
+L'hélicoptère, les néons malades, les secours rouges. Le karaoké, les invités du buffet, la fontaine, les serveurs, la fuite d'eau, le vent.
+
+## Bourbon Alley
+
+![Le carrefour de Bourbon Alley](images/alley.webp)
+
+- **Taille :** 64 × 46 m, rues, étages et toits, pour 10 combattants.
+- **Moment :** les années 30, la nuit, juste après la pluie.
+- **Partie :** les mêmes règles que dans la ville.
+- **Code :** `src/app/sim/alley.ts`.
+
+![Plan de Bourbon Alley](images/plan-alley.svg)
+
+Deux rues se croisent sous une horloge ; quatre ruelles et deux passages contournent les immeubles. En doré sur le plan : les escaliers. Le vide sous une échelle de secours reste un passage.
+
+### Où sont les armes
+
+| N° | Endroit | Arme | Avec le set conseillé |
+| --- | --- | --- | --- |
+| 1 | Bar clandestin, derrière le comptoir | 2ᵉ du set | Pistolet 1911 |
+| 2 | Banque, dans le coffre | 2ᵉ | Pistolet 1911 |
+| 3 | Garage, sur la mezzanine | 3ᵉ | Tommy gun |
+| 4 | Toit de l'hôtel | 4ᵉ | Fusil à pompe |
+| 5 | Garage, au fond de la fosse | 2ᵉ | Pistolet 1911 |
+| 6 | La Lessiveuse | 4ᵉ | Fusil à pompe |
+| 7 | Hôtel, chambre du fond | 3ᵉ | Tommy gun |
+| 8 | Arrière-cour | 2ᵉ | Pistolet 1911 |
+| 9 | Pompes funèbres, entre les cercueils | 4ᵉ | Fusil à pompe |
+
+### Où sont les soins et les armures
+
+| Kit | Endroits |
+| --- | --- |
+| Soin | Carrefour, hall de la banque, salon de l'hôtel, bar clandestin, garage, cabine téléphonique |
+| Armure | Toits de l'épicerie, du bar et de La Lessiveuse |
+
+### Les lieux
+
+| | Lieu | À savoir |
+| --- | --- | --- |
+| <img src="images/alley-bar.webp" width="260" alt="Bar clandestin"> | **Pompes funèbres et bar clandestin** | Au fond de la boutique, un cercueil sans fond mène au bar : scène, piano, comptoir. On en ressort par la ruelle, la cour ou la réserve. |
+| <img src="images/alley-banque.webp" width="260" alt="Banque"> | **Banque des Petites Coupures** | Colonnes, guichets fermés, coffre ouvert. Des dynamiteurs ont laissé un trou vers la ruelle. En galerie, le bureau du directeur et une planche vers le toit de l'épicerie. |
+| | **Garage Manivelle** | Une fosse où l'on descend, un camion par-dessus, une mezzanine et son échelle de secours. |
+| | **Hôtel des Soupirs** | Réception, salon et cuisine en bas ; quatre chambres en haut, dont deux réunies par un trou. La porte du couloir donne sur l'échelle de secours. |
+| | **La Lessiveuse** | On y lave surtout des billets. |
+| | **Les toits** | L'hôtel et La Lessiveuse sont reliés par une planche. Chaque toit a son accès, et on peut sauter n'importe quel parapet pour fuir : personne n'y est à l'abri. |
+
+### Ce qui bouge, ce qui s'entend
+
+Le néon de l'hôtel grésille, les plaques d'égout fument, un métro aérien passe au bout de la rue et deux projecteurs cherchent dans le ciel : pour le décor seulement. Les vitres et les petits objets se brisent.
+
+Sons d'ambiance : piano et brouhaha au bar, vapeur, gouttières, rafales, métro, horloge du carrefour, bois, enseigne de l'hôtel.
+
 ## La salle d'entraînement
 
 ![Plan de la salle d'entraînement](images/plan-entrainement.svg)
@@ -164,4 +280,6 @@ Sons d'ambiance : vent, rafales, torches de près, chaudron, hibou, loup, cloche
 - Dans la ville, `design/town/buildings.py` a les mêmes mesures : changer une porte se fait dans les deux, puis `node tools/town-blocks.mjs`.
 - `src/app/sim/town.spec.ts` vérifie que tout est relié et que les départs ne se voient pas.
 - Le château est bâti avec `src/app/sim/masonry.ts` (remplir, creuser, escaliers), et ses murs sont dessinés d'après ces mêmes blocs : après un changement, `node tools/castle-blocks.mjs` et `node tools/walkable.mjs`, puis `design/castle/castle.py` avec Blender, puis copier `castle.glb` dans `src/assets/castle/`. `castle.spec.ts` fait les mêmes vérifications que pour la ville.
+- La tour, pareil : `node tools/tower-blocks.mjs --sight` (l'option recalcule ce qu'on voit d'où, 3 minutes) et `node tools/walkable.mjs`, puis `design/tower/tower.py` avec Blender, qui copie `tower.glb` dans `src/assets/tower/`. Ses lumières sont calculées d'avance, sans soleil : l'ombre des personnages est une simple tache. `tower.spec.ts` vérifie le reste.
+- Bourbon Alley, pareil : `node tools/alley-blocks.mjs` et `node tools/walkable.mjs`, puis `design/alley/alley.py` avec Blender, puis copier `alley.glb` dans `src/assets/alley/`. `alley.spec.ts` vérifie aussi que les bots montent sur les toits et en redescendent.
 - Augmenter `VERSION` dans `src/app/net/config.ts`.

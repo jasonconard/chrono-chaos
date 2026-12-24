@@ -9,13 +9,15 @@ const contents = `
 import { Nav } from "./src/app/sim/nav";
 import { TOWN } from "./src/app/sim/town";
 import { CASTLE } from "./src/app/sim/castle";
+import { TOWER } from "./src/app/sim/tower";
+import { ALLEY } from "./src/app/sim/alley";
 export const spots = ({ blocks }) => {
   const nav = new Nav(blocks);
   const all = [];
   nav.eachCell((c) => all.push([nav.x(c), nav.height(c), nav.z(c)]));
   return all.map((spot) => spot.map((v) => Number(v.toFixed(2))));
 };
-export const maps = { town: TOWN, castle: CASTLE };
+export const maps = { town: TOWN, castle: CASTLE, tower: TOWER, alley: ALLEY };
 `;
 const { outputFiles } = await build({
   stdin: { contents, resolveDir: process.cwd(), loader: "ts" },

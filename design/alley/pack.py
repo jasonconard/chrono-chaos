@@ -1,0 +1,26 @@
+"""Reduit alley.glb de moitie : positions sur 16 bits (KHR_mesh_quantization), ni normales (faces planes : le jeu les deduit) ni second jeu d'UV.
+La planche passe en WebP sans perte (cwebp)."""
+import json,os,struct,subprocess,tempfile
+import numpy as np
+def pack(path):
+    b=open(path,'rb').read(); n=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+n]); B=b[28+n:]; views=[]; out=[b'']; acc=[]
+    data=lambda v:B[v.get('byteOffset',0):][:v['byteLength']]
+    def view(d,**more): views.append(dict(buffer=0,byteOffset=len(out[0]),byteLength=len(d),**more)); out[0]+=d+b'\0'*(-len(d)%4); return len(views)-1
+    def accessor(a,d,**more): i=view(d,**more.pop('view',{})); a=dict(a,bufferView=i,**more); a.pop('byteOffset',None); acc.append(a); return len(acc)-1
+    where={nd['mesh']:nd for nd in j['nodes'] if 'mesh' in nd}
+    for m,mesh in enumerate(j['meshes']):
+        for r in mesh['primitives']:
+            A=r['attributes']; new={}; get=lambda i:(j['accessors'][i],data(j['bufferViews'][j['accessors'][i]['bufferView']]))
+            a,d=get(A['POSITION']); p=np.frombuffer(d,'<f4').reshape(-1,3).astype('f8'); lo,hi=p.min(0),p.max(0); mid=(lo+hi)/2; k=float(max(hi-lo))/2/32760; q=np.rint((p-mid)/k).astype('<i2'); where[m].update(translation=[float(v) for v in mid],scale=[k]*3)
+            new['POSITION']=accessor(a,np.c_[q,np.zeros(len(q),'<i2')].astype('<i2').tobytes(),componentType=5122,min=[int(v) for v in q.min(0)],max=[int(v) for v in q.max(0)],view=dict(byteStride=8,target=34962))
+            a,d=get(A['TEXCOORD_0']); new['TEXCOORD_0']=accessor(a,np.rint(np.clip(np.frombuffer(d,'<f4'),0,1)*65535).astype('<u2').tobytes(),componentType=5123,normalized=True,view=dict(byteStride=4,target=34962))
+            a,d=get(A['COLOR_0']); assert a['type']=='VEC4',a; c=np.frombuffer(d,'<u2' if a['componentType']==5123 else '<f4').astype('f8'); c=c/65535 if a['componentType']==5123 else c; new['COLOR_0']=accessor(a,np.rint(c*255).astype('u1').tobytes(),componentType=5121,normalized=True,view=dict(byteStride=4,target=34962))
+            a,d=get(r['indices']); r['indices']=accessor(a,d,view=dict(target=34963)); r['attributes']=new
+    for im in j['images']:
+        with tempfile.TemporaryDirectory() as t:
+            a,c=os.path.join(t,'a.png'),os.path.join(t,'a.webp'); open(a,'wb').write(data(j['bufferViews'][im['bufferView']])); subprocess.run(['/opt/homebrew/bin/cwebp','-quiet','-lossless','-z','9','-exact',a,'-o',c],check=True); im.update(bufferView=view(open(c,'rb').read()),mimeType='image/webp')
+    for t in j['textures']: t['extensions']={'EXT_texture_webp':{'source':t.pop('source')}}
+    j.update(bufferViews=views,accessors=acc)
+    for key in('extensionsUsed','extensionsRequired'): j[key]=sorted({*j.get(key,[]),'KHR_mesh_quantization','EXT_texture_webp'})
+    j['buffers']=[dict(byteLength=len(out[0]))]; h=json.dumps(j,separators=(',',':')).encode(); h+=b' '*(-len(h)%4)
+    open(path,'wb').write(struct.pack('<4sIIII',b'glTF',2,28+len(h)+len(out[0]),len(h),0x4E4F534A)+h+struct.pack('<II',len(out[0]),0x004E4942)+out[0])

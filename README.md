@@ -65,7 +65,7 @@ L'écran titre lance une **partie rapide** : la dernière carte, les dernières 
 
 1. **Mode** : chacun pour soi, match à mort en équipe ou survie. Un mode qui n'est pas codé n'est pas montré.
 2. **Carte** : l'une des cartes, ou au hasard.
-3. **Règles** (`src/app/game/match-rules.ts`) : 5 à 100 victimes (ou 1 à 100 vies en survie), de 3 minutes à une heure ou sans limite, un tir tue, soins, tir allié en équipe, 1 à 7 bots, leur niveau, et les armes. « Conseillées » revient aux règles prévues pour le mode. En ligne, c'est toujours chacun pour soi avec les règles d'origine.
+3. **Règles** (`src/app/game/match-rules.ts`) : 5 à 100 victimes (ou 1 à 100 vies en survie), de 3 minutes à une heure ou sans limite, un tir tue, soins, tir allié en équipe, 1 à 7 bots (9 dans la tour et les ruelles), leur niveau, et les armes. « Conseillées » revient aux règles prévues pour le mode. En ligne, c'est toujours chacun pour soi avec les règles d'origine.
 4. **Perso**.
 
 On choisit parmi 44 personnages (ou un au hasard), et cinq armes pour la carte, parmi 45. La première est celle que tout le monde a au départ, bots compris ; les quatre autres sont posées dans l'arène, à la place des armes habituelles, et reviennent 20 s après avoir été prises. Toucher une place, puis une arme ; « Set au hasard » en tire cinq. En ligne, ce sont les armes de l'hôte ; chacun garde son personnage. On y va aussi depuis la fin d'une partie, hors ligne, pour rejouer aussitôt avec un autre choix.
@@ -122,7 +122,7 @@ Un bot réagit selon l'endroit touché, avec un cri à sa voix, et tombe aussi d
 
 ## L'arène
 
-Deux cartes au choix (`src/app/sim/maps.ts`), ou au hasard : la ville de western et le château de Froidecuisse. En ligne, l'hôte choisit.
+Quatre cartes au choix (`src/app/sim/maps.ts`), ou au hasard : la ville de western, le château de Froidecuisse, la tour Kurosaki (bureaux des années 90, au 60ᵉ étage et plus) et Bourbon Alley (quartier des années 30, la nuit). En ligne, l'hôte choisit. Détails : [docs/maps.md](docs/maps.md).
 
 Les parties se jouent dans une ville de western de 56 × 36 m (`src/app/sim/town.ts`), l'entraînement dans la salle aux cibles (`src/app/sim/room.ts`). Le plan et les collisions sont des blocs simples ; neuf bâtiments à l'architecture différente (saloon à balcon, banque à dôme, église à flèche, hôtel à tourelle, grange, prison de moellons, forge en rondins, barbier, épicerie en adobe) les habillent. On monte à l'étage du saloon et de l'hôtel par un escalier intérieur ou par celui de la ruelle, et on ressort sur le balcon ; les bots aussi. Une clôture à claire-voie ferme l'arène : elle arrête les joueurs, pas les balles. Au-delà, un désert, la voie ferrée, une ferme, une mine et un village en basse résolution (`design/town/outskirts.py`).
 

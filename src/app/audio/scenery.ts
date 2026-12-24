@@ -1,3 +1,4 @@
+import { ALLEY, VENTS } from "../sim/alley";
 import { FLAMES } from "../sim/castle";
 import { SALOON } from "../sim/town";
 import type { Place, Scenery, Sound } from "./ambience";
@@ -55,6 +56,44 @@ const CASTLE: readonly Sound[] = [
   },
 ];
 
+const STREETS: readonly Sound[] = [
+  { name: "gust", loud: 0.6, every: [20, 42], when: "out" },
+  { name: "wood", loud: 0.45, every: [12, 28], when: "in" },
+  // Les gouttières s'égouttent encore, une dans chaque ruelle
+  ...[at(-15.2, 0.5, -7.4), at(-17.8, 0.5, 5.4), at(26.8, 0.5, -20)].map(
+    (place): Sound => ({
+      ...{ name: "drip", place, reach: 6 },
+      ...{ loud: 0.6, every: [4, 11], when: "out" },
+    }),
+  ),
+  // Le métro aérien, au bout de la rue
+  {
+    ...{ name: "train", place: at(44, 6, 0), reach: 70 },
+    ...{ loud: 0.55, every: [50, 95] },
+  },
+  // L'horloge du carrefour
+  {
+    ...{ name: "bell", place: at(4, 3.5, 0), reach: 26 },
+    ...{ loud: 0.55, every: [70, 120] },
+  },
+  // L'enseigne de l'hôtel grince
+  {
+    ...{ name: "sign", place: at(-1.6, 6, 4.3), reach: 10 },
+    ...{ loud: 0.4, every: [30, 60], when: "out" },
+  },
+];
+
+/** La tour : le vent de l'altitude, l'immeuble qui craque, une fuite au plafond */
+const FLOORS: readonly Sound[] = [
+  { name: "gust", loud: 0.65, every: [14, 30] },
+  { name: "sign", loud: 0.3, every: [30, 65], when: "in" },
+  { name: "wood", loud: 0.3, every: [18, 40], when: "in" },
+  ...[at(-16.5, 0.3, -10.5), at(-15.2, 3.8, -8.2)].map((place): Sound => ({
+    ...{ name: "drip", place, reach: 5 },
+    ...{ loud: 0.7, every: [4, 10] },
+  })),
+];
+
 /** Ce qu'on entend, arène par arène */
 export const SCENERY = {
   town: {
@@ -81,6 +120,34 @@ export const SCENERY = {
     ],
     sounds: CASTLE,
   },
-  tower: { hums: [], sounds: [] },
-  alley: { hums: [], sounds: [] },
+  tower: {
+    hums: [
+      // Le karaoké joue tout seul, et des invités sont restés au buffet
+      { name: "piano", from: [at(-17.4, 1.5, 11.4)], reach: 7 },
+      { name: "crowd", from: [at(13, 1.2, 10.5)], reach: 4 },
+      // La fontaine, et la salle des serveurs qui ronronne
+      { name: "brew", from: [at(-1, 5, -10), at(2.7, 0.8, 0)], reach: 2.4 },
+    ],
+    sounds: FLOORS,
+  },
+  alley: {
+    hums: [
+      // Le bar clandestin ne s'entend bien que derrière le cercueil
+      {
+        ...{ name: "piano", from: [at(9.2, 1.4, 16)] },
+        ...{ reach: 8, room: ALLEY.bar },
+      },
+      {
+        ...{ name: "crowd", from: [at(18.5, 1.2, 14)] },
+        ...{ reach: 6, room: ALLEY.bar },
+      },
+      // Les plaques d'égout fument, les chaudières de la lessive ronronnent
+      {
+        name: "brew",
+        from: [...VENTS.map(([x, y, z]) => at(x, y, z)), at(-31, 1, 8.5)],
+        reach: 1.4,
+      },
+    ],
+    sounds: STREETS,
+  },
 } as const satisfies Record<string, Scenery>;

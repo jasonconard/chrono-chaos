@@ -42,8 +42,8 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🟠 | Musique du château : « Gothique » | Gardée ; joue en partie, plus bas que les bruits, et s'arrête en pause |
 | 🟠 | Musique de la ville : « Cow-boy » | Gardée dans sa deuxième version, menée à l'harmonica ; à juger en partie, avec les tirs |
 | 🟠 | Nouveau personnage : Monica Gothica | Organiste gothique, d'après une illustration ; dans la troupe. À juger : sa voix (hauteur 1,08, réglable dans la vue debug). Défauts connus : le pied effleure le volant en course |
-| 🟡 | Carte « Tour Kurosaki » (années 90) | Étages 60 à 62, vitres et vide, atrium, travaux ; jusqu'à 10 combattants si c'est fluide |
-| 🟡 | Carte « Bourbon Alley » (années 30) | Nuit après la pluie, bar clandestin, banque, garage, hôtel, toits |
+| 🟠 | Carte « Tour Kurosaki » (années 90) | Trois étages autour d'un atrium, façades à briser, chute mortelle, 233 objets cassables. À juger : la fluidité à 10 combattants, la lumière des serveurs et des escaliers, le clignotement des néons |
+| 🟠 | Carte « Bourbon Alley » (années 30) | Nuit après la pluie, bar clandestin, banque, garage, hôtel, toits. À juger : la fluidité à 10 combattants, la lisibilité dans les ruelles bleues, la force des halos |
 | 🟠 | Douze nouvelles armes | Lance-grenades, lance-roquettes, fusil à pompe calibre 12, 9 mm (seul et en paire), micro-mitraillette, 1911, précision à lunette, mines laser, Molotov, poing américain, extincteur. L'ancien fusil à pompe s'appelle « Canon scié » |
 | 🟠 | Le souffle des explosions pousse | Tout le monde, tireur compris : on peut sauter plus haut avec une roquette |
 | 🟠 | Bots : ils vont s'équiper | Une arme du set d'abord, et un détour pour celles qu'ils n'ont pas |
