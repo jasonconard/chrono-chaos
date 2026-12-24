@@ -1,6 +1,6 @@
 /**
  * Compose les musiques du jeu, sans aucun enregistrement : tout est calculé ici.
- *   node tools/make-music.mjs [neon|cowboy|gothique|bourbon|kurosaki|horloge|orage|mirage]
+ *   node tools/make-music.mjs [neon|cowboy|gothique|bourbon|kurosaki|horloge|orage|mirage|sepulcre]
  * Écrit design/music/<nom>.mp3. Chaque morceau est un cercle : ce qui dépasse de la fin
  * (échos compris) retombe sur le début, la boucle n'a donc pas de couture.
  */
@@ -1216,6 +1216,126 @@ const TRACKS = {
       if (bar % 4 === 0) t.bell(at, 52, { gain: 0.15, length: 6 });
     }
     return t.mix({ delay: 0.75, feedback: 0.42, room: 1 });
+  },
+  /**
+   * La Villa Sépulcre : une valse de série B, trop lente et un peu fausse. Un clavecin, un
+   * orgue de salon, une scie musicale. Quarante-huit mesures à trois temps : 0 la maison
+   * dort, 8 la valse, 16 l'orgue s'en mêle, 24 la cave (plus rien que des pas), 32 le grand
+   * bal, 40 la valse s'éloigne.
+   */
+  sepulcre() {
+    const t = new Track(102, 36);
+    const chords = {
+      Dm: [38, 57, 62, 65],
+      Gm: [43, 58, 62, 67],
+      A: [45, 57, 61, 67],
+      Bb: [46, 58, 62, 65],
+      Eb: [39, 58, 63, 67],
+      Edim: [40, 58, 61, 67],
+      Dhalf: [38, 56, 60, 65],
+    };
+    const waltz = "Dm Dm Eb A Gm Dm Edim A".split(" ");
+    const ball = "Dm Bb Gm A Dm Eb Edim A".split(" ");
+    const cellar = "Dm Dhalf Eb Eb Dm Dhalf Edim A".split(" ");
+    // (la mélodie boite : le demi-ton du troisième temps n'arrive jamais où il faut)
+    const air = [
+      0, 74, 2, 2, 73, 1, 3, 74, 1, 4, 77, 1, 5, 81, 1, 6, 79, 1.5, 7.5, 75,
+      0.5, 8, 70, 1, 9, 73, 2.6, 12, 79, 2, 14, 78, 1, 15, 77, 1, 16, 74, 1, 17,
+      69, 1, 18, 70, 1, 19, 73, 1, 20, 76, 1, 21, 81, 2.4,
+    ];
+    const answer = [
+      0, 81, 1, 1, 86, 1, 2, 85, 1, 3, 82, 2, 5, 81, 1, 6, 79, 1, 7, 82, 1, 8,
+      86, 1, 9, 85, 2.6, 12, 86, 1.5, 13.5, 85, 0.5, 14, 86, 1, 15, 87, 2, 17,
+      82, 1, 18, 79, 1, 19, 76, 1, 20, 73, 1, 21, 74, 2.4,
+    ];
+    const saw = (at, d, n) =>
+      t.whistle(at, d, n, { from: n - 1.6, gain: 0.075 });
+    const keys = (gain) => (at, d, n) => t.harpsichord(at, d, n, { gain });
+    sing(8 * 3, air, keys(0.3));
+    sing(16 * 3, air, keys(0.24));
+    sing(16 * 3, answer, saw);
+    sing(32 * 3, answer, keys(0.28));
+    sing(32 * 3, answer, (at, d, n) =>
+      t.organ(at, d * 0.94, [n - 12], { gain: 0.05, bright: 1.1, pan: 0.25 }),
+    );
+    sing(40 * 3, air, saw);
+    for (let bar = 0; bar < 48; bar++) {
+      const at = bar * 3;
+      const part = Math.floor(bar / 8);
+      const calm = part === 3;
+      const names = calm ? cellar : part === 4 ? ball : waltz;
+      const [root, ...notes] = chords[names[bar % 8]];
+      const [sleepy, feast] = [part === 0 || part === 5, part === 4];
+      // L'horloge du hall ne s'arrête jamais ; elle hésite, à la cave
+      for (let i = 0; i < 3; i++) {
+        t.tick(
+          at + i + (calm && i === 2 ? 0.14 : 0),
+          (bar + i) % 2 === 1,
+          calm ? 0.3 : 0.17,
+        );
+      }
+      t.organ(at, 2.95, [root], { gain: feast ? 0.09 : 0.066, bright: 0.35 });
+      if (calm) {
+        // Des pas dans l'eau, un souffle, et l'orgue qui cherche sa note
+        t.timpani(at, root, 0.32);
+        if (bar % 2) t.timpani(at + 1.5, root, 0.2);
+        t.choir(at, 2.9, [notes[0] - 12, notes[1] - 12], { gain: 0.05 });
+        [0.5, 1.75].forEach((k, i) =>
+          t.harpsichord(at + k, 1, notes[(bar + i) % 3] + 24, {
+            gain: 0.12,
+            pan: i ? -0.7 : 0.7,
+          }),
+        );
+        if (bar % 4 === 2) saw(at, 2.8, notes[2] + 13);
+        continue;
+      }
+      // Un temps à la basse, deux au clavecin : la valse
+      t.upright(at, 1.6, root, { gain: sleepy ? 0.3 : 0.46 });
+      [1, 2].forEach((k) =>
+        notes.forEach((n, i) =>
+          t.harpsichord(at + k + i * 0.018, 0.5, n, {
+            gain: sleepy ? 0.09 : 0.12,
+            pan: -0.4,
+          }),
+        ),
+      );
+      if (part === 0) {
+        // (une boîte à musique, au loin, dont il manque des dents)
+        [0, 1, 2, 1].forEach((n, i) => {
+          if ((bar * 4 + i) % 7 !== 3)
+            t.harpsichord(at + i * 0.75, 0.4, notes[n] + 24, {
+              gain: 0.09,
+              pan: 0.5,
+            });
+        });
+      }
+      if (part === 2 || feast) {
+        t.organ(at, 2.9, notes, { gain: 0.03, bright: 0.7, pan: 0.15 });
+        [1, 2].forEach((k) => t.brush(at + k, 0.09));
+        t.timpani(at, root < 41 ? root + 5 : root, feast ? 0.42 : 0.26);
+      }
+      if (feast) {
+        t.choir(at, 2.9, [notes[1] + 12, notes[2]], { gain: 0.05 });
+        [0, 1, 2, 3, 2, 1].forEach((n, i) =>
+          t.harpsichord(
+            at + i / 2,
+            0.3,
+            (n === 3 ? notes[0] + 12 : notes[n]) + 12,
+            { gain: 0.1, pan: 0.45 },
+          ),
+        );
+        if (bar % 8 === 7)
+          [1, 1.5, 2, 2.25, 2.5, 2.75].forEach((k, i) =>
+            t.timpani(at + k, 45, 0.16 + i * 0.05),
+          );
+      }
+      if (bar % 8 === 0) t.bell(at, 50, { gain: 0.15, length: 6 });
+    }
+    // Le vent sous les portes, tout du long, et l'orage pour finir
+    [0, 24, 72, 96].forEach((at, i) =>
+      t.wind(at, 24, { gain: 0.05, pan: i % 2 ? 0.5 : -0.5 }),
+    );
+    return t.mix({ delay: 0.5, feedback: 0.3, room: 1 });
   },
   /**
    * La ville de western : une poursuite, menée à l'harmonica. L'accompagnement change à
