@@ -1,5 +1,6 @@
 import type { CastId } from "../sim/cast";
 import { Award, tell } from "../sim/feats";
+import { leftOf, timesOf } from "../sim/drill";
 import type { Fighter } from "../sim/fighter";
 import { remaining } from "../sim/horde";
 import { type Area, sided } from "../sim/quests";
@@ -102,6 +103,8 @@ export interface Scoreboard {
   readonly score: number;
   readonly goal: number;
   readonly place: number;
+  /** Un défi : ce que compte le score */
+  readonly unit?: string;
   /** À qui se comparer ; quand on peut être éliminé, combien sont encore debout */
   readonly rival: string;
   readonly rivalScore: number;
@@ -132,6 +135,20 @@ function zoneOf({ owner, taker, taken }: Area, { camp }: Fighter): ZoneState {
 export function scoreboard(world: World): Scoreboard {
   const { rules, fighters, me, sand, siege } = world;
   const { mode, goal, points } = rules;
+  if (world.drill) {
+    const { plan, score, rings, next } = world.drill;
+    const left = leftOf(world);
+    const times = timesOf(world.drill);
+    const race = plan.kind === "race";
+    const base = { mode, goal: 1, place: 1, score: race ? next : score };
+    return {
+      ...base,
+      unit: race ? `/ ${rings.length} anneaux` : `point${score > 1 ? "s" : ""}`,
+      rival: plan.kind === "smash" ? `restant${left > 1 ? "s" : ""}` : "",
+      rivalScore: left,
+      quest: times > 1 ? `Points ×${times}` : undefined,
+    };
+  }
   if (sided(mode)) {
     const score = campTotal(world, me.camp!);
     const rivalScore = campTotal(world, me.camp === 0 ? 1 : 0);

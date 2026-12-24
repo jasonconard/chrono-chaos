@@ -1,4 +1,5 @@
 import type { CastId } from "../sim/cast";
+import type { DrillId } from "../sim/drills";
 import type { Level } from "../sim/level";
 import type { MapId } from "../sim/maps";
 import type { Twists } from "../sim/twists";
@@ -8,12 +9,16 @@ import type { Goals } from "./medals";
 
 /** Trois ligues de matchs, puis quatre familles de défis */
 export const LEAGUES = ["amateur", "pro", "elite"] as const;
-export const FAMILIES = [...LEAGUES, "twist"] as const;
+export const FAMILIES = [
+  ...LEAGUES,
+  ...(["range", "smash", "race", "twist"] as const),
+] as const;
 export type Family = (typeof FAMILIES)[number];
 
 export const FAMILY_NAMES: Readonly<Record<Family, string>> = {
   ...{ amateur: "Amateur", pro: "Pro", elite: "Élite" },
-  ...{ twist: "Contraintes" },
+  ...{ range: "Stand de tir", smash: "Casse-tout" },
+  ...{ race: "Course", twist: "Contraintes" },
 };
 
 /** Ce qu'on gagne avec l'argent : un personnage, ou une pièce du créateur */
@@ -36,6 +41,8 @@ export interface Trial extends Goals {
   readonly foes?: readonly CastId[];
   readonly mates?: readonly CastId[];
   readonly twists?: Twists;
+  /** Un défi, seul sur la carte (sim/drills.ts) */
+  readonly drill?: DrillId;
   readonly reward: Reward;
 }
 
@@ -287,10 +294,121 @@ const TWIST: readonly Trial[] = [
   },
 ];
 
+/** Seul sur la carte, contre la montre */
+const alone = (time: number): Pick<Trial, "rules" | "level"> => ({
+  rules: { ...advised("solo"), bots: 0, time, kits: false },
+  level: "easy",
+});
+
+const RANGE: readonly Trial[] = [
+  {
+    ...{ id: "stand-ville", family: "range", map: "town" },
+    name: "La foire de Trou-les-Mouches",
+    line: "Visez les bandits. La mamie à la tarte n’a rien fait.",
+    ...{ ...alone(60), set: ["revolver"], drill: "stand-ville" },
+    ...{ measure: "points", win: false, steps: [1000, 2000, 3500, 5000] },
+    reward: piece("haut-poncho", "Poncho et pancarte"),
+  },
+  {
+    ...{ id: "stand-chateau", family: "range", map: "castle" },
+    name: "Le tournoi des archers",
+    line: "Des brigands en carton. Le moine, lui, est là pour le fromage.",
+    ...{ ...alone(60), set: ["bow"], drill: "stand-chateau" },
+    ...{ measure: "points", win: false, steps: [600, 1200, 2000, 3000] },
+    reward: cast("dorian"),
+  },
+  {
+    ...{ id: "stand-alley", family: "range", map: "alley" },
+    name: "Tir groupé",
+    line: "Cinquante balles, zéro excuse. Épargnez le livreur de lait.",
+    ...{ ...alone(60), set: ["tommy"], drill: "stand-alley" },
+    ...{ measure: "points", win: false, steps: [1500, 3000, 5000, 7500] },
+    reward: cast("roxy"),
+  },
+  {
+    ...{ id: "stand-planete", family: "range", map: "planet" },
+    name: "Zone de non-droit d’asile",
+    line: "Pirates à éliminer, touriste à photographier. Pas l’inverse.",
+    ...{ ...alone(60), set: ["beam"], drill: "stand-planete" },
+    ...{ measure: "points", win: false, steps: [500, 1000, 1500, 2200] },
+    reward: piece("haut-gardien", "Plastron et barrière"),
+  },
+];
+
+const SMASH: readonly Trial[] = [
+  {
+    ...{ id: "saloon", family: "smash", map: "town" },
+    name: "Dernière tournée",
+    line: "Le saloon ferme. Rien ne doit rester debout.",
+    ...{ ...alone(60), set: ["pair"], drill: "saloon" },
+    ...{ measure: "points", win: true, steps: [0, 1000, 1500, 2000] },
+    reward: piece("tenue-sauveteur", "Maître-nageur et bouée"),
+  },
+  {
+    ...{ id: "cuisines", family: "smash", map: "castle" },
+    name: "Cauchemar aux cuisines",
+    line: "Une poêle, vingt récipients. La recette est simple.",
+    ...{ ...alone(75), set: ["pan"], drill: "cuisines" },
+    ...{ measure: "points", win: true, steps: [0, 1000, 1500, 2000] },
+    reward: piece("haut-chaudiere", "Plastron de chaudière"),
+  },
+  {
+    ...{ id: "bureaux", family: "smash", map: "tower" },
+    name: "Mise à jour du parc informatique",
+    line: "Les écrans sont obsolètes. Les plantes aussi, par solidarité.",
+    ...{ ...alone(60), set: ["uzi"], drill: "bureaux" },
+    ...{ measure: "points", win: true, steps: [0, 1000, 1500, 2000] },
+    reward: piece("haut-photocopieuse", "Capot de copieur"),
+  },
+  {
+    ...{ id: "salle-a-manger", family: "smash", map: "manor" },
+    name: "Service à la japonaise",
+    line: "Le dîner est servi. Le sabre aussi.",
+    ...{ ...alone(75), set: ["katana"], drill: "salle-a-manger" },
+    ...{ measure: "points", win: true, steps: [0, 1000, 1500, 2000] },
+    reward: cast("hortense"),
+  },
+];
+
+const RACE: readonly Trial[] = [
+  {
+    ...{ id: "toits", family: "race", map: "town" },
+    name: "Livraison par les toits",
+    line: "Le courrier passe toujours. Les tuiles, moins.",
+    ...{ ...alone(120), set: ["revolver"], drill: "toits" },
+    ...{ measure: "time", win: true, steps: [60, 45, 35, 28] },
+    reward: piece("tenue-livreur", "Coursier à coquille"),
+  },
+  {
+    ...{ id: "remparts", family: "race", map: "castle" },
+    name: "Le tour du propriétaire",
+    line: "Tous les remparts, au pas de course. Vue imprenable, pas le temps.",
+    ...{ ...alone(120), set: ["sling"], drill: "remparts" },
+    ...{ measure: "time", win: true, steps: [60, 45, 35, 28] },
+    reward: cast("goro"),
+  },
+  {
+    ...{ id: "ravin", family: "race", map: "planet" },
+    name: "La ruée vers le ravin",
+    line: "Faible gravité, forte pente. Gardez les pieds sur Terre, ou pas.",
+    ...{ ...alone(120), set: ["raygun"], drill: "ravin" },
+    ...{ measure: "time", win: true, steps: [60, 45, 35, 28] },
+    reward: piece("haut-frigo", "Torse de frigo"),
+  },
+  {
+    ...{ id: "cave-au-grenier", family: "race", map: "manor" },
+    name: "De la cave au grenier",
+    line: "Visite express. Les bibliothèques s’ouvrent, si on insiste.",
+    ...{ ...alone(120), set: ["crossbow"], drill: "cave-au-grenier" },
+    ...{ measure: "time", win: true, steps: [60, 45, 35, 28] },
+    reward: cast("cagouille"),
+  },
+];
+
 /** Toutes les épreuves, dans l'ordre où elles s'ouvrent */
 export const TRIALS: readonly Trial[] = [
   ...[...AMATEUR, ...PRO, ...ELITE],
-  ...TWIST,
+  ...[...RANGE, ...SMASH, ...RACE, ...TWIST],
 ];
 
 export const trialsOf = (family: Family): readonly Trial[] =>

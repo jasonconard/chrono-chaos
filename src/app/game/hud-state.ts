@@ -70,6 +70,8 @@ export interface HudState {
   /** Partie seulement : points à atteindre, ma place, le mieux placé des autres, secondes restantes */
   readonly goal: number | null;
   readonly place: number;
+  /** Un défi : ce que compte le score */
+  readonly unit?: string;
   readonly rival: string;
   readonly rivalScore: number;
   /** Le sablier et le virus : où en est l'objectif */

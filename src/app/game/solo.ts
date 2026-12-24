@@ -1,4 +1,5 @@
 import type { CastId } from "../sim/cast";
+import { DRILLS } from "../sim/drills";
 import { drawCast } from "../sim/fighter";
 import { troopsOf } from "../sim/horde";
 import { BODIES } from "../sim/look";
@@ -62,6 +63,7 @@ export function trialOf(
   creations: readonly Creation[] = [],
 ): WorldOptions {
   const { rules, set, twists, foes = [], mates = foes } = trial;
+  const drill = trial.drill && DRILLS[trial.drill];
   const { me } = playerOf(loadout, seed, creations);
   const count = Math.min(rules.bots, mostBots(trial.map));
   const rng = createRng(seed);
@@ -77,7 +79,7 @@ export function trialOf(
     sided(rules.mode) ? sideOf(i + 1, twists?.allies)[0] : 1,
   );
   return {
-    ...{ rules, seed, set, twists, humans: [me] },
+    ...{ rules, seed, set, twists, drill, humans: [me] },
     bots:
       rules.mode === "horde"
         ? troopsOf(count)

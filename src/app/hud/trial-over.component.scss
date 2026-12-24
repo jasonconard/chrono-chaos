@@ -22,7 +22,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  font-size: min(9.5rem, 38dvh);
+  font-size: min(9.5rem, 38dvh, 20vw);
 
   app-medal {
     position: relative;
@@ -171,9 +171,20 @@ h1 {
 }
 
 @media (max-height: 420px) {
-  .acts .button {
-    padding-inline: 14px;
-    font-size: 1.05rem;
+  .panel {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+    gap: 16px;
+  }
+
+  .acts {
+    flex-wrap: nowrap;
+
+    .button {
+      min-height: 50px;
+      padding-inline: 14px;
+      font-size: 1.05rem;
+      white-space: nowrap;
+    }
   }
 }
 

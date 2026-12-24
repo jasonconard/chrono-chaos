@@ -1,3 +1,5 @@
+import { ARENAS } from "../sim/arenas";
+import { DRILLS } from "../sim/drills";
 import { ROOM } from "../sim/room";
 import { Rules, createWorld } from "../sim/world";
 import {
@@ -88,6 +90,33 @@ describe("le résultat d'une partie", () => {
     expect(outcomeOf(world, "sane")).toEqual({ won: false, score: 119 });
     Object.assign(world.me, { sick: false, points: 120 });
     expect(outcomeOf(world, "sane")).toEqual({ won: true, score: 123 });
+  });
+
+  it("ne récompense une course que si l'on arrive", () => {
+    const world = createWorld(ARENAS.town, { drill: DRILLS.toits });
+    Object.assign(world.match!, { played: 41.26 });
+    expect(outcomeOf(world, "time")).toEqual({ won: false, score: 41.3 });
+    world.drill!.done = true;
+    const race: Goals = { measure: "time", win: true, steps: [60, 45, 35, 28] };
+    expect(judge(race, outcomeOf(world, "time"))).toBe("silver");
+    expect(goalOf(race, "gold")).toBe("Arriver en 0:35 au plus");
+    expect(beats("time", 30, 31)).toBe(true);
+  });
+
+  it("compte les points d'un défi", () => {
+    const smash = createWorld(ARENAS.town, { drill: DRILLS.saloon });
+    smash.drill!.score = 1500;
+    expect(outcomeOf(smash, "points")).toEqual({ won: false, score: 1500 });
+    const goals: Goals = {
+      measure: "points",
+      win: true,
+      steps: [0, 9, 1200, 2000],
+    };
+    expect(goalOf(goals, "bronze")).toBe("Tout casser à temps");
+    expect(goalOf(goals, "gold")).toMatch(/^Tout casser, avec 1.200 points$/);
+    const range = createWorld(ARENAS.town, { drill: DRILLS["stand-ville"] });
+    range.drill!.score = 700;
+    expect(outcomeOf(range, "points")).toEqual({ won: true, score: 700 });
   });
 
   it("compte la vague atteinte et l'avance au sablier", () => {

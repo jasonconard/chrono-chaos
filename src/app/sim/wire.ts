@@ -380,6 +380,12 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "smash":
       // (chacun casse les siens)
       return null;
+    case "ready":
+    case "pop":
+    case "gain":
+    case "ring":
+      // (les défis se jouent seul)
+      return null;
     case "plunge":
       return ["plunge", event.who.id, event.by?.id ?? -1];
     case "bounce":

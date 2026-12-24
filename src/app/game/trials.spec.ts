@@ -1,10 +1,19 @@
-import { WEAPONS } from "../sim/armory";
+import { ARENAS } from "../sim/arenas";
+import { DEFAULT_SET, WEAPONS } from "../sim/armory";
+import { createWorld } from "../sim/world";
+import type { Loadout } from "./loadout";
+import { trialOf } from "./solo";
 import { CASTS } from "../sim/cast";
 import { UNDEAD } from "../sim/cast";
 import { ERAS } from "./eras";
 import { MAPS, HORDE_MAPS, mostBots } from "../sim/maps";
 import { judge, reaches } from "./medals";
 import { FAMILIES, TRIALS, isLeague, trialsOf } from "./trials";
+
+const loadout: Loadout = {
+  ...{ cast: "rosa", set: DEFAULT_SET, map: "town" },
+  ...{ made: null, troop: null },
+};
 
 describe("la liste des épreuves", () => {
   it("donne six matchs par ligue et quatre défis par famille", () => {
@@ -48,6 +57,24 @@ describe("la liste des épreuves", () => {
       ]);
     },
   );
+
+  it("donne trente-quatre récompenses : 22 personnages et 12 pièces", () => {
+    expect(TRIALS).toHaveLength(34);
+    const casts = TRIALS.filter(({ reward }) => "cast" in reward);
+    expect([casts.length, 34 - casts.length]).toEqual([22, 12]);
+  });
+
+  it("pose chaque défi sur sa carte, en vrai", () => {
+    for (const trial of TRIALS.filter(({ drill }) => drill)) {
+      const options = trialOf(trial, loadout, 3);
+      const { drill, match, fighters, me } = createWorld(
+        ...([ARENAS[trial.map], options] as const),
+      );
+      expect(drill?.plan.kind).toBe(trial.family);
+      expect([fighters.length, match?.left]).toEqual([1, trial.rules.time]);
+      expect(me.weapon.def.id).toBe(trial.set[0]);
+    }
+  });
 
   it("donne des récompenses toutes différentes", () => {
     const ids = TRIALS.map(({ reward }) =>

@@ -26,6 +26,8 @@ export type Steps = readonly [
 const s = (n: number) => (n > 1 ? "s" : "");
 const count = (n: number, word: string) => `${n} ${word}${s(n)}`;
 const more = (n: number) => (n < 0 ? `−${-n}` : `${n}`);
+/** 1 250, avec une espace fine insécable */
+const thousands = (n: number) => n.toLocaleString("fr-FR");
 /** Des secondes et leurs dixièmes : 1:04,2 */
 export const lap = (seconds: number): string => {
   const tenths = Math.round(seconds * 10);
@@ -40,6 +42,8 @@ interface Rule {
   readonly say: (score: number) => string;
   /** Ce qui s'ajoute à « Gagner », ou l'objectif entier quand il n'y a rien à gagner */
   readonly goal: (score: number) => string;
+  /** Ce qui remplace « Gagner », pour le bronze puis pour les autres */
+  readonly task?: readonly [first: string, then: string];
 }
 
 const best = (all: readonly number[]) => (all.length ? Math.max(...all) : 0);
@@ -88,6 +92,20 @@ export const MEASURES = {
     of: ({ siege }) => siege?.wave ?? 0,
     say: (n) => `vague ${n}`,
     goal: (n) => `Atteindre la vague ${n}`,
+  },
+  /** Stand de tir et casse-tout */
+  points: {
+    of: ({ drill }) => drill?.score ?? 0,
+    say: (n) => `${thousands(n)} point${s(n)}`,
+    goal: (n) => `${thousands(n)} points`,
+    task: ["Tout casser à temps", "Tout casser, avec"],
+  },
+  /** La course : arrivé, au dixième près */
+  time: {
+    less: true,
+    of: ({ match }) => Math.round((match?.played ?? 0) * 10) / 10,
+    say: lap,
+    goal: (n) => `Arriver en ${n % 1 ? lap(n) : clock(n)} au plus`,
   },
 } as const satisfies Record<string, Rule>;
 
@@ -156,8 +174,14 @@ export function goalOf(
   if (line) {
     return line;
   }
-  const goal = ruleOf(measure).goal(steps[rankOf(medal) - 1]!);
-  return !win ? goal : medal === "bronze" ? "Gagner" : `Gagner ${goal}`;
+  const rule = ruleOf(measure);
+  const goal = rule.goal(steps[rankOf(medal) - 1]!);
+  const [first, then] = rule.task ?? ["Gagner", "Gagner"];
+  return !win || rule.less
+    ? goal
+    : medal === "bronze"
+      ? first
+      : `${then} ${goal}`;
 }
 
 /** Ce que vaut la partie à cet instant : à la fin, c'est son résultat */
@@ -169,6 +193,11 @@ export function outcomeOf(world: World, measure: Measure): Outcome {
   }
   if (rules.mode === "horde") {
     return { score, won: livesLeft(world, me) > 0 };
+  }
+  if (world.drill) {
+    // (au stand, le temps passe toujours ; ailleurs, il faut avoir tout fait)
+    const { plan, done } = world.drill;
+    return { score, won: done || plan.kind === "range" };
   }
   // (l'éliminé qui n'attend pas la fin n'a rien gagné)
   return { score, won: !!match && !isOut(world, me) && wins(world, me) };

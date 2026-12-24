@@ -99,6 +99,19 @@ import {
 } from "./turret";
 import { sightIn } from "./storm";
 import {
+  Drill,
+  DrillEvent,
+  DrillPlan,
+  backTo,
+  cardsOf,
+  createDrill,
+  extrasOf,
+  hearDrill,
+  holdDrill,
+  resetDrill,
+  stepDrill,
+} from "./drill";
+import {
   Strain,
   Twists,
   createStrain,
@@ -195,6 +208,8 @@ export interface World {
   /** Les règles tordues d'une épreuve ; nulles ailleurs, et toujours en ligne */
   readonly twists: Twists | null;
   readonly strain: Strain;
+  /** Le défi en cours ; nul dans un match */
+  readonly drill: Drill | null;
   /** Copie d'une partie calculée ailleurs : l'hôte décide des coups et du score */
   readonly mirror: boolean;
   /** Peut changer en pleine partie */
@@ -299,6 +314,7 @@ export type WorldEvent =
   | { type: "expire"; who: Fighter }
   | QuestEvent
   | HordeEvent
+  | DrillEvent
   | { type: "over" };
 
 type Emit = (event: WorldEvent) => void;
@@ -364,6 +380,8 @@ export interface WorldOptions {
   readonly rules?: Partial<Rules>;
   /** Sans effet à plusieurs */
   readonly twists?: Twists;
+  /** Un défi, seul : stand de tir, casse-tout ou course */
+  readonly drill?: DrillPlan;
 }
 
 /** Lui donne l'apparence d'un personnage créé, mort-vivant compris */
@@ -384,7 +402,10 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   const [first, ...others] = (set ?? []).map((id) => ARMS[id]);
   const rng = createRng(seed);
   const twists = (!mirror && humans.length === 1 && options.twists) || null;
-  const place = (i: number) => startOf(room, rules, i, twists?.allies);
+  const plan =
+    (!mirror && humans.length + bots.length === 1 && options.drill) || null;
+  const place = (i: number) =>
+    plan?.start ?? startOf(room, rules, i, twists?.allies);
   const own = twists?.only ? ARMS[twists.only] : first;
   const players = humans.map(({ name, cast, made = null }, i) =>
     dress(createFighter(i, name, cast, place(i), null, own), made),
@@ -413,23 +434,29 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   }
   fighters.forEach((fighter) => (fighter.clock = clockOf(rules)));
   const nav = new Nav(room.blocks, room.leap);
+  const props = createProps([
+    ...(room.props ?? []),
+    ...extrasOf(plan, room.blocks),
+  ]);
   const world: World = {
     ...{ room, me, rng, rules, fighters, mirror, downs: 0 },
     ...{ twists, strain: createStrain() },
+    drill: plan && createDrill(plan, props, nav),
     pickups: [
-      ...room.pickups.map((spot, i) => ({
+      // (un défi se joue avec l'arme donnée)
+      ...(plan ? [] : room.pickups).map((spot, i) => ({
         ...{ ...spot, wait: 0, loot: false, left: 0 },
         gives: others[i % others.length] ?? spot.gives,
       })),
       ...createLoot(),
     ],
-    kits: rules.kits ? createKits(room) : [],
+    kits: rules.kits && !plan ? createKits(room) : [],
     chandelier: createChandelier(room),
     panes: createPanes(room.panes),
     doors: createDoors(room.doors),
-    props: createProps(room.props),
+    props,
     turret: createTurret(room.turret, mirror || players.length > 1),
-    trap: createTrap(room),
+    trap: plan ? null : createTrap(room),
     dread: { rest: 0 },
     fires: createFires(),
     clouds: createClouds(),
@@ -440,10 +467,15 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     areas: createAreas(rules, room),
     tally: [0, 0],
     siege: createSiege(rules.mode),
-    targets: versus ? [] : room.targets.map(createTarget),
-    match: versus
-      ? { goal: goalOf(rules), left: limitOf(rules), played: 0, over: false }
-      : null,
+    targets: plan
+      ? cardsOf(plan, nav, room.blocks)
+      : versus
+        ? []
+        : room.targets.map(createTarget),
+    match:
+      versus || plan
+        ? { goal: goalOf(rules), left: limitOf(rules), played: 0, over: false }
+        : null,
     nav,
     hideouts: versus ? findHideouts(nav, room.blocks) : [],
     level: "normal",
@@ -489,7 +521,10 @@ export function restart(world: World): void {
   const { room, rules, fighters, match } = world;
   dismount(world.turret);
   fighters.forEach((fighter, i) => {
-    revive(fighter, startOf(room, rules, i, world.twists?.allies));
+    revive(
+      fighter,
+      world.drill?.plan.start ?? startOf(room, rules, i, world.twists?.allies),
+    );
     fighter.kills = fighter.deaths = 0;
     fighter.clock = clockOf(rules);
     if (fighter.brain) {
@@ -500,6 +535,7 @@ export function restart(world: World): void {
     resetQuests(world);
   }
   resetSiege(world);
+  resetDrill(world);
   Object.assign(world.strain, createStrain());
   world.pickups.forEach((p) => (p.wait = p.loot ? Infinity : 0));
   world.kits.forEach((kit) => (kit.wait = 0));
@@ -523,7 +559,7 @@ export function restart(world: World): void {
   }
 }
 
-const command = (): PlayerInput => ({
+export const command = (): PlayerInput => ({
   ...{ moveX: 0, moveY: 0, yaw: 0, pitch: 0 },
   ...{ jump: false, fire: false, reload: false },
 });
@@ -534,14 +570,27 @@ export function stepWorld(
   world: World,
   input: PlayerInput,
   dt: number,
-  emit: Emit,
+  tell: Emit,
 ): void {
-  const { fighters, match, targets, me } = world;
+  const { fighters, match, targets, me, drill } = world;
+  const emit: Emit = !drill
+    ? tell
+    : (event) => {
+        tell(event);
+        hearDrill(world, event, tell);
+      };
   const quest = timely(world.rules.mode) && !world.mirror;
   if (match?.over) {
     return;
   }
-  for (const target of targets) {
+  if (drill && holdDrill(drill, dt, emit)) {
+    // (on regarde autour de soi, sans bouger)
+    const { yaw, pitch } = input;
+    const still = { ...command(), yaw, pitch };
+    stepPlayer(me.body, still, world.room.blocks, dt, world.room.gravity);
+    return;
+  }
+  for (const target of drill ? [] : targets) {
     stepTarget(target, dt);
   }
   stepTwists(world, dt, emit);
@@ -586,13 +635,14 @@ export function stepWorld(
   if (!world.mirror) {
     stepSiege(world, dt, emit);
   }
+  stepDrill(world, dt, emit);
   if (match) {
     match.left = Math.max(0, match.left - dt);
     match.played += dt;
     if (!world.mirror) {
       runClocks(world, dt, (who) => expire(world, who, emit));
     }
-    const end = match.left === 0 || settled(world);
+    const end = match.left === 0 || !!drill?.done || settled(world);
     if (end && !world.mirror) {
       match.over = true;
       emit({ type: "over" });
@@ -702,7 +752,7 @@ function act(
   const { weapon } = fighter;
   const pull = pullOf(weapon.def);
   // (l'entraînement ne s'arrête pas faute de balles)
-  if (!world.match) {
+  if (!world.match || world.drill) {
     weapon.spare = weapon.def.spare;
   }
   if (dry(weapon) && weapon.wait === 0) {
@@ -906,7 +956,10 @@ export function wound(
 }
 
 /** L'endroit le plus loin des adversaires, avec un peu de hasard */
-function spawnFor({ room, fighters, rng }: World, who: Fighter): Spot {
+function spawnFor({ room, fighters, rng, drill }: World, who: Fighter): Spot {
+  if (drill) {
+    return backTo(drill);
+  }
   let best = room.spawn;
   let most = -1;
   for (const spot of room.spawns) {

@@ -646,6 +646,7 @@ export class GameRuntime {
       ...board,
       zones: steady(this.hud?.zones, board.zones),
       quest: board.quest,
+      unit: board.unit,
       score: match ? board.score : downs,
       goal: match ? board.goal : null,
       left,
