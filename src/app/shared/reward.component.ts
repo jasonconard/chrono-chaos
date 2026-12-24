@@ -53,6 +53,8 @@ import { IconComponent } from "./icon.component";
     }
     .sealed {
       app-face {
+        /* (sans son fond, qui noircirait aussi) */
+        background: none;
         filter: brightness(0);
       }
       img {

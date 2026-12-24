@@ -9,6 +9,8 @@ import { Router, RouterLink } from "@angular/router";
 import { findCreation } from "../../game/creations";
 import { isOpen, isWon, loadProgress, missing } from "../../game/ligue";
 import { loadLoadout } from "../../game/loadout";
+import { clock } from "../../game/hud-state";
+import { WEAPON_NAMES } from "../../game/weapon-names";
 import { MODE_NAMES, summary } from "../../game/match-rules";
 import {
   MEDAL_NAMES,
@@ -178,7 +180,11 @@ export class LigueComponent {
     return open.at(-1)!;
   }
 
-  private aboutOf({ rules, map }: Trial): string {
+  private aboutOf({ rules, map, drill, set }: Trial): string {
+    if (drill) {
+      const arm = WEAPON_NAMES[set[0]!];
+      return `${MAPS[map].name}. Seul, ${clock(rules.time)} au plus. ${arm}`;
+    }
     return `${MAPS[map].name}. ${MODE_NAMES[rules.mode]} : ${summary(rules)}`;
   }
 

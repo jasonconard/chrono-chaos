@@ -62,7 +62,9 @@ const still = () =>
         <p class="where">{{ families[trial().family] }} · {{ trial().name }}</p>
         <h1>{{ title() }}</h1>
         <p class="score">
-          <b>{{ say(result().score) }}</b>
+          @if (arrived()) {
+            <b>{{ say(result().score) }}</b>
+          }
           @if (result().record) {
             <span class="fresh">Record battu !</span>
           } @else if (result().best !== result().score) {
@@ -142,7 +144,11 @@ export class TrialOverComponent {
     if (medal) {
       return medal === "platinum" ? "Platine !" : MEDAL_NAMES[medal];
     }
-    return this.trial().win && !this.result().won ? "Perdu" : "Raté de peu";
+    return !this.trial().win || this.result().won
+      ? "Raté de peu"
+      : this.trial().drill
+        ? "Temps écoulé"
+        : "Perdu";
   });
   /** Ce qu'il fallait pour la médaille d'au-dessus ; après l'or, plus rien à annoncer */
   protected readonly aim = computed(() => {
@@ -196,6 +202,10 @@ export class TrialOverComponent {
     });
   }
 
+  /** Une course inachevée n'a pas de temps */
+  protected readonly arrived = computed(
+    () => this.result().won || this.trial().family !== "race",
+  );
   protected say(score: number): string {
     return sayScore(this.trial().measure, score);
   }

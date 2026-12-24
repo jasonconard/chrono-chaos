@@ -2,7 +2,7 @@
 
 Un FPS arcade en PWA : parties courtes, bots, armes de toutes les époques. L'idée et les jalons sont dans [`brief-fps-arcade.md`](brief-fps-arcade.md), les règles de travail dans [`.claude/skills/fps-regles/SKILL.md`](.claude/skills/fps-regles/SKILL.md).
 
-Le contenu du jeu est décrit dans `docs/` : [armes](docs/armes.md), [personnages](docs/personnages.md), [maps](docs/maps.md), [succès](docs/succes.md), [sons](docs/sons.md). Ce qui reste à faire est dans le [backlog](backlog.md), ce qui est terminé dans l'[historique](docs/historique.md).
+Le contenu du jeu est décrit dans `docs/` : [armes](docs/armes.md), [personnages](docs/personnages.md), [maps](docs/maps.md), [succès](docs/succes.md), [ligue et défis](docs/ligue-et-defis.md), [sons](docs/sons.md). Ce qui reste à faire est dans le [backlog](backlog.md), ce qui est terminé dans l'[historique](docs/historique.md).
 
 Angular 22 (sans zone.js, signals), Three.js (WebGPU, secours WebGL 2), TypeScript strict, Vitest.
 
@@ -118,7 +118,8 @@ Quand un coup donne la victoire, il se rejoue au **ralenti** avant le classement
 - **Zones** : deux camps, trois lieux fixes par carte (`areas`, `src/app/sim/room.ts`). Rester 3 secondes dans une zone la prend, moitié plus vite à plusieurs ; si les deux camps y sont, rien ne bouge. Une zone prise rapporte un point par seconde, même vide. 200 points gagnent.
 - **Virus** : un contaminé tiré au sort, mains nues, 15 % plus rapide, mais les coups lui font deux fois plus mal. Il transmet au toucher, après 8 secondes d'avance laissées aux sains ; le nouveau contaminé attend 4 secondes. On ne guérit pas. Le dernier sain gagne ; au bout de 3 minutes, tous les sains ont gagné.
 - **Horde** : seul contre des vagues de morts-vivants à mains nues, 15 secondes de répit entre deux. Trois vies, et pas de fin : on compte la vague atteinte et les points. Sur la Villa Sépulcre seulement ; détails dans [docs/maps.md](docs/maps.md).
-- **Cibles** (`#/jeu?mode=cibles`) : les cibles, sans adversaire, avec le même choix d'armes.
+- **Ligue et défis** (`#/ligue`) : dix-huit matchs et seize défis aux règles imposées, leurs médailles, et des personnages à débloquer.
+- **Entraînement** (`#/jeu?mode=cibles`), en haut de « Ligue et défis » : les cibles, sans adversaire, avec le même choix d'armes.
 
 Le sablier, les zones et le virus sont dans `src/app/sim/quests.ts` (les bots : `bot-quests.ts`), et n'ont pas de ralenti du dernier coup.
 

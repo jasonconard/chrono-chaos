@@ -58,6 +58,16 @@ describe("la fin d'une épreuve", () => {
     expect(page.querySelector(".won")).toBeNull();
   });
 
+  it("n'annonce pas de temps à celui qui n'est pas arrivé", () => {
+    const race = findTrial("toits")!;
+    const result = record(race, { won: false, score: 12 });
+    const { page, fixture, title } = show(result);
+    fixture.componentRef.setInput("trial", race);
+    fixture.detectChanges();
+    expect(title()).toBe("Temps écoulé");
+    expect(page.querySelector(".score")!.textContent).not.toContain("0:12");
+  });
+
   it("annonce une ligue qui s'ouvre", () => {
     trialsOf("amateur")
       .slice(1, 4)
