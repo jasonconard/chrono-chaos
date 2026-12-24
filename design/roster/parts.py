@@ -789,6 +789,7 @@ def ranger(fiches,ordre=()):
         json.dump(dict(texture=1024,tuiles=TUILES,pieces=D),open(f+'.neuf','w'),ensure_ascii=False,indent=1); os.replace(f+'.neuf',f)
 def lancer(pieces):
     noms=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
-    for n in noms or pieces: ranger({n:fabriquer(n)},list(pieces))
+    # sans nom : tout, sauf ce que refont parts_visage.py et parts_tete.py
+    for n in noms or [p for p in pieces if p.split('-')[0] not in('visage','coiffure','chapeau')]: ranger({n:fabriquer(n)},list(pieces))
 if __name__=='__main__':
     lancer(PIECES)

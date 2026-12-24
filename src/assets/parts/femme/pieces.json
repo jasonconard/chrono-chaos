@@ -45,6 +45,869 @@
   ]
  },
  "pieces": {
+  "visage-victoria": {
+   "famille": "visage",
+   "nom": "Ovale",
+   "de": "victoria",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 42862
+  },
+  "visage-dahlia": {
+   "famille": "visage",
+   "nom": "Doux",
+   "de": "dahlia",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 42852
+  },
+  "visage-lucienne": {
+   "famille": "visage",
+   "nom": "Taches de rousseur",
+   "de": "lucienne",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 43468
+  },
+  "visage-juno": {
+   "famille": "visage",
+   "nom": "Franc",
+   "de": "juno",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 42890
+  },
+  "visage-ada": {
+   "famille": "visage",
+   "nom": "Étroit et ridé",
+   "de": "ada",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 43408
+  },
+  "visage-katya": {
+   "famille": "visage",
+   "nom": "Pommettes hautes",
+   "de": "katya",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 42920
+  },
+  "visage-coeur": {
+   "famille": "visage",
+   "nom": "Cœur",
+   "de": "rosa",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 42852
+  },
+  "visage-triangle": {
+   "famille": "visage",
+   "nom": "Triangle",
+   "de": "nyx",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 42808
+  },
+  "visage-massif": {
+   "famille": "visage",
+   "nom": "Massif",
+   "de": "sigrun",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 43292
+  },
+  "visage-galoche": {
+   "famille": "visage",
+   "nom": "Long, menton pointu",
+   "de": "melisande",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 43226
+  },
+  "visage-rond": {
+   "famille": "visage",
+   "nom": "Rond",
+   "de": "itzel",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 42934
+  },
+  "yeux-victoria": {
+   "famille": "yeux",
+   "nom": "Mi-clos",
+   "de": "victoria",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    112,
+    126,
+    288,
+    86
+   ],
+   "couverture": 4,
+   "triangles": 136,
+   "octets": 26414
+  },
+  "yeux-dahlia": {
+   "famille": "yeux",
+   "nom": "Charmeurs",
+   "de": "dahlia",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    108,
+    126,
+    296,
+    90
+   ],
+   "couverture": 4,
+   "triangles": 136,
+   "octets": 27204
+  },
+  "yeux-lucienne": {
+   "famille": "yeux",
+   "nom": "Pétillants",
+   "de": "lucienne",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    114,
+    126,
+    284,
+    90
+   ],
+   "couverture": 4,
+   "triangles": 136,
+   "octets": 26746
+  },
+  "yeux-juno": {
+   "famille": "yeux",
+   "nom": "Francs",
+   "de": "juno",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    112,
+    126,
+    288,
+    85
+   ],
+   "couverture": 4,
+   "triangles": 136,
+   "octets": 25962
+  },
+  "yeux-ada": {
+   "famille": "yeux",
+   "nom": "Las",
+   "de": "ada",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    123,
+    126,
+    266,
+    96
+   ],
+   "couverture": 4,
+   "triangles": 136,
+   "octets": 26542
+  },
+  "yeux-katya": {
+   "famille": "yeux",
+   "nom": "Fiers",
+   "de": "katya",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    110,
+    126,
+    292,
+    81
+   ],
+   "couverture": 4,
+   "triangles": 136,
+   "octets": 25790
+  },
+  "yeux-ronds": {
+   "famille": "yeux",
+   "nom": "Grands et ronds",
+   "de": "rosa",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    110,
+    125,
+    292,
+    95
+   ],
+   "couverture": 4,
+   "triangles": 136,
+   "octets": 27574
+  },
+  "yeux-amande": {
+   "famille": "yeux",
+   "nom": "En amande",
+   "de": "nefret",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    99,
+    126,
+    314,
+    85
+   ],
+   "couverture": 4,
+   "triangles": 136,
+   "octets": 28294
+  },
+  "yeux-chat": {
+   "famille": "yeux",
+   "nom": "Yeux de chat",
+   "de": "nyx",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    108,
+    124,
+    296,
+    84
+   ],
+   "couverture": 4,
+   "triangles": 136,
+   "octets": 26742
+  },
+  "yeux-tombants": {
+   "famille": "yeux",
+   "nom": "Tombants",
+   "de": "margot",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    116,
+    126,
+    280,
+    91
+   ],
+   "couverture": 4,
+   "triangles": 104,
+   "octets": 24764
+  },
+  "yeux-plisses": {
+   "famille": "yeux",
+   "nom": "Plissés",
+   "de": "rouille",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    114,
+    126,
+    284,
+    90
+   ],
+   "couverture": 4,
+   "triangles": 136,
+   "octets": 26544
+  },
+  "yeux-lourds": {
+   "famille": "yeux",
+   "nom": "Paupières lourdes",
+   "de": "melisande",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    109,
+    126,
+    294,
+    87
+   ],
+   "couverture": 4,
+   "triangles": 136,
+   "octets": 25188
+  },
+  "sourcils-victoria": {
+   "famille": "sourcils",
+   "nom": "Un plus haut",
+   "de": "victoria",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    147,
+    102,
+    218,
+    33
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 3278
+  },
+  "sourcils-dahlia": {
+   "famille": "sourcils",
+   "nom": "Arqués",
+   "de": "dahlia",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    147,
+    104,
+    218,
+    27
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 3382
+  },
+  "sourcils-lucienne": {
+   "famille": "sourcils",
+   "nom": "En arc léger",
+   "de": "lucienne",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    147,
+    97,
+    218,
+    23
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 3068
+  },
+  "sourcils-juno": {
+   "famille": "sourcils",
+   "nom": "Marqués",
+   "de": "juno",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    147,
+    107,
+    218,
+    25
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 3334
+  },
+  "sourcils-ada": {
+   "famille": "sourcils",
+   "nom": "Ronds et fins",
+   "de": "ada",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    147,
+    101,
+    218,
+    23
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 3142
+  },
+  "sourcils-katya": {
+   "famille": "sourcils",
+   "nom": "Droits",
+   "de": "katya",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    147,
+    117,
+    218,
+    25
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 3362
+  },
+  "sourcils-epais": {
+   "famille": "sourcils",
+   "nom": "Épais",
+   "de": "sigrun",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    143,
+    111,
+    226,
+    29
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 3434
+  },
+  "sourcils-fronces": {
+   "famille": "sourcils",
+   "nom": "Froncés",
+   "de": "rouille",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    146,
+    110,
+    220,
+    36
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 3474
+  },
+  "sourcils-fins": {
+   "famille": "sourcils",
+   "nom": "Fins",
+   "de": "melisande",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    145,
+    93,
+    222,
+    32
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 3266
+  },
+  "nez-victoria": {
+   "famille": "nez",
+   "nom": "Fin",
+   "de": "victoria",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    221,
+    182,
+    68,
+    87
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 4084
+  },
+  "nez-dahlia": {
+   "famille": "nez",
+   "nom": "Court",
+   "de": "dahlia",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    218,
+    182,
+    76,
+    87
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 3918
+  },
+  "nez-lucienne": {
+   "famille": "nez",
+   "nom": "Mutin",
+   "de": "lucienne",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    222,
+    182,
+    66,
+    86
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 3912
+  },
+  "nez-juno": {
+   "famille": "nez",
+   "nom": "Généreux",
+   "de": "juno",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    214,
+    182,
+    84,
+    89
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 4180
+  },
+  "nez-ada": {
+   "famille": "nez",
+   "nom": "Long et busqué",
+   "de": "ada",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    213,
+    167,
+    84,
+    104
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 4772
+  },
+  "nez-katya": {
+   "famille": "nez",
+   "nom": "Droit",
+   "de": "katya",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    222,
+    182,
+    67,
+    86
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 3924
+  },
+  "nez-retrousse": {
+   "famille": "nez",
+   "nom": "Retroussé",
+   "de": "margot",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    218,
+    152,
+    75,
+    116
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 4558
+  },
+  "nez-aquilin": {
+   "famille": "nez",
+   "nom": "Aquilin",
+   "de": "melisande",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    210,
+    164,
+    91,
+    110
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 5220
+  },
+  "nez-large": {
+   "famille": "nez",
+   "nom": "Large",
+   "de": "sigrun",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    211,
+    182,
+    91,
+    90
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 4572
+  },
+  "nez-casse": {
+   "famille": "nez",
+   "nom": "Cassé",
+   "de": "rouille",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    218,
+    173,
+    81,
+    98
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 4706
+  },
+  "bouche-victoria": {
+   "famille": "bouche",
+   "nom": "Réservée",
+   "de": "victoria",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    211,
+    287,
+    90,
+    45
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 4642
+  },
+  "bouche-dahlia": {
+   "famille": "bouche",
+   "nom": "Pulpeuse",
+   "de": "dahlia",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    207,
+    283,
+    98,
+    54
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 5026
+  },
+  "bouche-lucienne": {
+   "famille": "bouche",
+   "nom": "En cœur",
+   "de": "lucienne",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    219,
+    285,
+    74,
+    48
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 4340
+  },
+  "bouche-juno": {
+   "famille": "bouche",
+   "nom": "Grand sourire",
+   "de": "juno",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    198,
+    285,
+    116,
+    54
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 5042
+  },
+  "bouche-ada": {
+   "famille": "bouche",
+   "nom": "Pincée",
+   "de": "ada",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    213,
+    290,
+    86,
+    39
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 4338
+  },
+  "bouche-katya": {
+   "famille": "bouche",
+   "nom": "Sévère",
+   "de": "katya",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    209,
+    288,
+    94,
+    43
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 4464
+  },
+  "bouche-fine": {
+   "famille": "bouche",
+   "nom": "Fine",
+   "de": "melisande",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    209,
+    292,
+    94,
+    35
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 4424
+  },
+  "bouche-pleine": {
+   "famille": "bouche",
+   "nom": "Pleine",
+   "de": "nefret",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    208,
+    280,
+    96,
+    61
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 5152
+  },
+  "bouche-sourire": {
+   "famille": "bouche",
+   "nom": "Sourire éclatant",
+   "de": "roxy",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    198,
+    287,
+    116,
+    53
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 6696
+  },
+  "bouche-moue": {
+   "famille": "bouche",
+   "nom": "Moue",
+   "de": "nyx",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    218,
+    282,
+    76,
+    52
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 4408
+  },
   "corps": {
    "famille": "mains",
    "nom": "Femme",
@@ -55,96 +918,6 @@
    ],
    "triangles": 560,
    "octets": 496272
-  },
-  "visage-victoria": {
-   "famille": "visage",
-   "nom": "Ovale",
-   "de": "victoria",
-   "canaux": [
-    "peau",
-    "cheveux",
-    "iris",
-    "levres",
-    "paupieres",
-    "fixe"
-   ],
-   "triangles": 1495,
-   "octets": 82066
-  },
-  "visage-dahlia": {
-   "famille": "visage",
-   "nom": "Lèvres pleines",
-   "de": "dahlia",
-   "canaux": [
-    "peau",
-    "cheveux",
-    "iris",
-    "levres",
-    "paupieres",
-    "fixe"
-   ],
-   "triangles": 1495,
-   "octets": 81188
-  },
-  "visage-lucienne": {
-   "famille": "visage",
-   "nom": "Taches de rousseur",
-   "de": "lucienne",
-   "canaux": [
-    "peau",
-    "cheveux",
-    "iris",
-    "levres",
-    "paupieres",
-    "fixe"
-   ],
-   "triangles": 1495,
-   "octets": 80548
-  },
-  "visage-juno": {
-   "famille": "visage",
-   "nom": "Grand sourire",
-   "de": "juno",
-   "canaux": [
-    "peau",
-    "cheveux",
-    "iris",
-    "levres",
-    "paupieres",
-    "fixe"
-   ],
-   "triangles": 1543,
-   "octets": 81706
-  },
-  "visage-ada": {
-   "famille": "visage",
-   "nom": "Aquilin et ridé",
-   "de": "ada",
-   "canaux": [
-    "peau",
-    "cheveux",
-    "iris",
-    "levres",
-    "paupieres",
-    "fixe"
-   ],
-   "triangles": 1543,
-   "octets": 81182
-  },
-  "visage-katya": {
-   "famille": "visage",
-   "nom": "Pommettes hautes",
-   "de": "katya",
-   "canaux": [
-    "peau",
-    "cheveux",
-    "iris",
-    "levres",
-    "paupieres",
-    "fixe"
-   ],
-   "triangles": 1495,
-   "octets": 79074
   },
   "coiffure-crantee": {
    "famille": "coiffure",

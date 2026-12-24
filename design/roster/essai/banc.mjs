@@ -13,10 +13,10 @@ export async function ouvrir(body, use) {
   const server = await createServer({
     root: here,
     configFile: false,
-    define: { __RACINE__: JSON.stringify(resolve(here, "../../..")) },
+    define: { __RACINE__: JSON.stringify(resolve(here, "../../..")), __PIECES__: JSON.stringify(process.env.PIECES ?? "") },
     logLevel: "error",
-    cacheDir: join(tmpdir(), `essai-createur-vite-${body}`),
-    server: { port: body === "femme" ? 5199 : 5198, host: "127.0.0.1", fs: { allow: [resolve(here, "../../..")] } },
+    cacheDir: join(tmpdir(), `essai-createur-vite-${body}${process.env.PORT ?? ""}`),
+    server: { port: Number(process.env.PORT ?? (body === "femme" ? 5199 : 5198)), host: "127.0.0.1", fs: { allow: [resolve(here, "../../.."), ...(process.env.PIECES ? [process.env.PIECES] : [])] } },
   });
   await server.listen();
   const { port } = server.httpServer.address();

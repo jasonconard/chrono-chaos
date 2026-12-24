@@ -45,6 +45,1103 @@
   ]
  },
  "pieces": {
+  "visage-dorian": {
+   "famille": "visage",
+   "nom": "Régulier",
+   "de": "dorian",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 42890
+  },
+  "visage-bruno": {
+   "famille": "visage",
+   "nom": "Carré",
+   "de": "bruno",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 43412
+  },
+  "visage-marlow": {
+   "famille": "visage",
+   "nom": "Long",
+   "de": "marlow",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 43318
+  },
+  "visage-kevin": {
+   "famille": "visage",
+   "nom": "Jeune",
+   "de": "kevin",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 42904
+  },
+  "visage-lenny": {
+   "famille": "visage",
+   "nom": "Large",
+   "de": "lenny",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 42934
+  },
+  "visage-donato": {
+   "famille": "visage",
+   "nom": "Rond et ridé",
+   "de": "donato",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1904,
+   "octets": 49946
+  },
+  "visage-massif": {
+   "famille": "visage",
+   "nom": "Massif",
+   "de": "goro",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 43038
+  },
+  "visage-triangle": {
+   "famille": "visage",
+   "nom": "Triangle",
+   "de": "eddie",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 42868
+  },
+  "visage-vieux": {
+   "famille": "visage",
+   "nom": "Creusé et ridé",
+   "de": "anselme",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 43784
+  },
+  "visage-rond": {
+   "famille": "visage",
+   "nom": "Rond",
+   "de": "otto",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 42872
+  },
+  "visage-balafre": {
+   "famille": "visage",
+   "nom": "Balafré",
+   "de": "brutus",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 43132
+  },
+  "yeux-dorian": {
+   "famille": "yeux",
+   "nom": "Francs",
+   "de": "dorian",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    127,
+    126,
+    258,
+    99
+   ],
+   "couverture": 4,
+   "triangles": 104,
+   "octets": 24956
+  },
+  "yeux-bruno": {
+   "famille": "yeux",
+   "nom": "Fatigués",
+   "de": "bruno",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    133,
+    126,
+    246,
+    98
+   ],
+   "couverture": 4,
+   "triangles": 104,
+   "octets": 24326
+  },
+  "yeux-marlow": {
+   "famille": "yeux",
+   "nom": "Cernés",
+   "de": "marlow",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    123,
+    126,
+    266,
+    98
+   ],
+   "couverture": 4,
+   "triangles": 104,
+   "octets": 24610
+  },
+  "yeux-kevin": {
+   "famille": "yeux",
+   "nom": "Rieurs",
+   "de": "kevin",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    128,
+    127,
+    256,
+    103
+   ],
+   "couverture": 4,
+   "triangles": 104,
+   "octets": 25694
+  },
+  "yeux-lenny": {
+   "famille": "yeux",
+   "nom": "Noirs et doux",
+   "de": "lenny",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    126,
+    126,
+    260,
+    98
+   ],
+   "couverture": 4,
+   "triangles": 104,
+   "octets": 24406
+  },
+  "yeux-donato": {
+   "famille": "yeux",
+   "nom": "Petits et plissés",
+   "de": "donato",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    136,
+    126,
+    240,
+    96
+   ],
+   "couverture": 4,
+   "triangles": 104,
+   "octets": 24144
+  },
+  "yeux-ronds": {
+   "famille": "yeux",
+   "nom": "Grands et ronds",
+   "de": "otto",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    124,
+    126,
+    264,
+    90
+   ],
+   "couverture": 4,
+   "triangles": 104,
+   "octets": 23824
+  },
+  "yeux-amande": {
+   "famille": "yeux",
+   "nom": "En amande",
+   "de": "goro",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    117,
+    126,
+    278,
+    78
+   ],
+   "couverture": 4,
+   "triangles": 104,
+   "octets": 23248
+  },
+  "yeux-tombants": {
+   "famille": "yeux",
+   "nom": "Tombants",
+   "de": "tibere",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    133,
+    126,
+    246,
+    101
+   ],
+   "couverture": 4,
+   "triangles": 104,
+   "octets": 25680
+  },
+  "yeux-plisses": {
+   "famille": "yeux",
+   "nom": "Plissés",
+   "de": "cowboy",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    130,
+    126,
+    252,
+    90
+   ],
+   "couverture": 4,
+   "triangles": 104,
+   "octets": 23154
+  },
+  "yeux-lourds": {
+   "famille": "yeux",
+   "nom": "Paupières lourdes",
+   "de": "anselme",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    121,
+    126,
+    270,
+    99
+   ],
+   "couverture": 4,
+   "triangles": 104,
+   "octets": 24276
+  },
+  "yeux-percants": {
+   "famille": "yeux",
+   "nom": "Perçants",
+   "de": "vinnie",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    126,
+    126,
+    260,
+    83
+   ],
+   "couverture": 4,
+   "triangles": 104,
+   "octets": 24208
+  },
+  "sourcils-dorian": {
+   "famille": "sourcils",
+   "nom": "Droits",
+   "de": "dorian",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    144,
+    112,
+    224,
+    30
+   ],
+   "couverture": 1,
+   "triangles": 92,
+   "octets": 10110
+  },
+  "sourcils-bruno": {
+   "famille": "sourcils",
+   "nom": "Un plus haut",
+   "de": "bruno",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    147,
+    111,
+    218,
+    36
+   ],
+   "couverture": 1,
+   "triangles": 92,
+   "octets": 10304
+  },
+  "sourcils-marlow": {
+   "famille": "sourcils",
+   "nom": "Bas",
+   "de": "marlow",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    146,
+    109,
+    220,
+    38
+   ],
+   "couverture": 1,
+   "triangles": 92,
+   "octets": 10246
+  },
+  "sourcils-kevin": {
+   "famille": "sourcils",
+   "nom": "En arc",
+   "de": "kevin",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    149,
+    94,
+    214,
+    38
+   ],
+   "couverture": 1,
+   "triangles": 92,
+   "octets": 9948
+  },
+  "sourcils-lenny": {
+   "famille": "sourcils",
+   "nom": "Nets",
+   "de": "lenny",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    142,
+    114,
+    228,
+    32
+   ],
+   "couverture": 1,
+   "triangles": 92,
+   "octets": 10308
+  },
+  "sourcils-donato": {
+   "famille": "sourcils",
+   "nom": "Bourrus",
+   "de": "donato",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    143,
+    105,
+    226,
+    41
+   ],
+   "couverture": 1,
+   "triangles": 92,
+   "octets": 10350
+  },
+  "sourcils-epais": {
+   "famille": "sourcils",
+   "nom": "Épais",
+   "de": "rascasse",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    140,
+    112,
+    232,
+    35
+   ],
+   "couverture": 1,
+   "triangles": 92,
+   "octets": 10174
+  },
+  "sourcils-fronces": {
+   "famille": "sourcils",
+   "nom": "Froncés",
+   "de": "goro",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    144,
+    114,
+    224,
+    41
+   ],
+   "couverture": 1,
+   "triangles": 92,
+   "octets": 10352
+  },
+  "sourcils-fins": {
+   "famille": "sourcils",
+   "nom": "Fins",
+   "de": "johnny",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    148,
+    107,
+    216,
+    25
+   ],
+   "couverture": 1,
+   "triangles": 92,
+   "octets": 10140
+  },
+  "sourcils-broussailleux": {
+   "famille": "sourcils",
+   "nom": "Broussailleux",
+   "de": "noel",
+   "canaux": [
+    "cheveux"
+   ],
+   "tuile": [
+    139,
+    100,
+    234,
+    46
+   ],
+   "couverture": 1,
+   "triangles": 92,
+   "octets": 10202
+  },
+  "nez-dorian": {
+   "famille": "nez",
+   "nom": "Grec",
+   "de": "dorian",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    205,
+    157,
+    101,
+    139
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 5546
+  },
+  "nez-bruno": {
+   "famille": "nez",
+   "nom": "Fort",
+   "de": "bruno",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    206,
+    185,
+    100,
+    112
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 4810
+  },
+  "nez-marlow": {
+   "famille": "nez",
+   "nom": "Long",
+   "de": "marlow",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    204,
+    167,
+    105,
+    131
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 5208
+  },
+  "nez-kevin": {
+   "famille": "nez",
+   "nom": "Fin",
+   "de": "kevin",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    209,
+    190,
+    94,
+    106
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 4670
+  },
+  "nez-lenny": {
+   "famille": "nez",
+   "nom": "Épaté",
+   "de": "lenny",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    201,
+    191,
+    110,
+    107
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 4908
+  },
+  "nez-donato": {
+   "famille": "nez",
+   "nom": "Gros",
+   "de": "donato",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    202,
+    174,
+    109,
+    127
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 5138
+  },
+  "nez-retrousse": {
+   "famille": "nez",
+   "nom": "Retroussé",
+   "de": "margot",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    208,
+    155,
+    97,
+    140
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 5352
+  },
+  "nez-aquilin": {
+   "famille": "nez",
+   "nom": "Aquilin",
+   "de": "melisande",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    198,
+    156,
+    115,
+    143
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 6204
+  },
+  "nez-large": {
+   "famille": "nez",
+   "nom": "Large",
+   "de": "brutus",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    198,
+    168,
+    116,
+    132
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 5484
+  },
+  "nez-casse": {
+   "famille": "nez",
+   "nom": "Cassé",
+   "de": "brutus",
+   "canaux": [
+    "peau"
+   ],
+   "tuile": [
+    205,
+    173,
+    107,
+    125
+   ],
+   "couverture": 1,
+   "triangles": 0,
+   "octets": 5886
+  },
+  "bouche-dorian": {
+   "famille": "bouche",
+   "nom": "Droite",
+   "de": "dorian",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    204,
+    318,
+    104,
+    43
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 5156
+  },
+  "bouche-bruno": {
+   "famille": "bouche",
+   "nom": "En coin",
+   "de": "bruno",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    201,
+    308,
+    110,
+    51
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 5112
+  },
+  "bouche-marlow": {
+   "famille": "bouche",
+   "nom": "Désabusée",
+   "de": "marlow",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    202,
+    320,
+    108,
+    39
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 4886
+  },
+  "bouche-kevin": {
+   "famille": "bouche",
+   "nom": "Joyeuse",
+   "de": "kevin",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    201,
+    310,
+    110,
+    48
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 5732
+  },
+  "bouche-lenny": {
+   "famille": "bouche",
+   "nom": "Charnue",
+   "de": "lenny",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    200,
+    316,
+    112,
+    48
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 5324
+  },
+  "bouche-donato": {
+   "famille": "bouche",
+   "nom": "Bonhomme",
+   "de": "donato",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    205,
+    313,
+    102,
+    47
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 5168
+  },
+  "bouche-fine": {
+   "famille": "bouche",
+   "nom": "Fine",
+   "de": "eddie",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    207,
+    322,
+    98,
+    32
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 4220
+  },
+  "bouche-pleine": {
+   "famille": "bouche",
+   "nom": "Pleine",
+   "de": "tibere",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    205,
+    314,
+    102,
+    52
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 5374
+  },
+  "bouche-sourire": {
+   "famille": "bouche",
+   "nom": "Sourire éclatant",
+   "de": "johnny",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    198,
+    317,
+    116,
+    49
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 6236
+  },
+  "bouche-moue": {
+   "famille": "bouche",
+   "nom": "Moue",
+   "de": "goro",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    210,
+    315,
+    92,
+    46
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 4970
+  },
+  "barbe-marlow": {
+   "famille": "barbe",
+   "nom": "Mal rasé",
+   "de": "marlow",
+   "canaux": [
+    "peau",
+    "cheveux"
+   ],
+   "tuile": [
+    0,
+    257,
+    512,
+    255
+   ],
+   "couverture": 2,
+   "triangles": 0,
+   "octets": 18692
+  },
+  "barbe-bruno": {
+   "famille": "barbe",
+   "nom": "Moustache",
+   "de": "bruno",
+   "canaux": [
+    "peau",
+    "cheveux"
+   ],
+   "tuile": [
+    0,
+    258,
+    512,
+    254
+   ],
+   "couverture": 2,
+   "triangles": 112,
+   "octets": 25074
+  },
+  "barbe-lenny": {
+   "famille": "barbe",
+   "nom": "Barbe dessinée",
+   "de": "lenny",
+   "canaux": [
+    "peau",
+    "cheveux"
+   ],
+   "tuile": [
+    0,
+    214,
+    512,
+    298
+   ],
+   "couverture": 2,
+   "triangles": 0,
+   "octets": 17398
+  },
+  "barbe-bouc": {
+   "famille": "barbe",
+   "nom": "Bouc",
+   "de": "anselme",
+   "canaux": [
+    "peau",
+    "cheveux"
+   ],
+   "tuile": [
+    0,
+    275,
+    512,
+    237
+   ],
+   "couverture": 2,
+   "triangles": 168,
+   "octets": 19858
+  },
+  "barbe-marin": {
+   "famille": "barbe",
+   "nom": "Barbe de marin",
+   "de": "barnabe",
+   "canaux": [
+    "peau",
+    "cheveux"
+   ],
+   "tuile": [
+    0,
+    205,
+    512,
+    307
+   ],
+   "couverture": 2,
+   "triangles": 225,
+   "octets": 34440
+  },
+  "barbe-noel": {
+   "famille": "barbe",
+   "nom": "Grande barbe",
+   "de": "noel",
+   "canaux": [
+    "peau",
+    "cheveux"
+   ],
+   "tuile": [
+    0,
+    205,
+    512,
+    307
+   ],
+   "couverture": 2,
+   "triangles": 397,
+   "octets": 47628
+  },
+  "barbe-grouk": {
+   "famille": "barbe",
+   "nom": "Barbe sauvage",
+   "de": "grok",
+   "canaux": [
+    "peau",
+    "cheveux"
+   ],
+   "tuile": [
+    0,
+    197,
+    512,
+    315
+   ],
+   "couverture": 2,
+   "triangles": 401,
+   "octets": 51894
+  },
+  "barbe-tressee": {
+   "famille": "barbe",
+   "nom": "Barbe tressée",
+   "de": "rascasse",
+   "canaux": [
+    "peau",
+    "cheveux",
+    "fixe"
+   ],
+   "tuile": [
+    0,
+    205,
+    512,
+    307
+   ],
+   "couverture": 3,
+   "triangles": 507,
+   "octets": 58268
+  },
+  "barbe-goro": {
+   "famille": "barbe",
+   "nom": "Moustache et barbiche",
+   "de": "goro",
+   "canaux": [
+    "peau",
+    "cheveux"
+   ],
+   "tuile": [
+    0,
+    356,
+    512,
+    156
+   ],
+   "couverture": 2,
+   "triangles": 178,
+   "octets": 19836
+  },
+  "barbe-guidon": {
+   "famille": "barbe",
+   "nom": "Moustache en guidon",
+   "de": "gaston",
+   "canaux": [
+    "peau",
+    "cheveux"
+   ],
+   "tuile": [
+    0,
+    260,
+    512,
+    252
+   ],
+   "couverture": 2,
+   "triangles": 136,
+   "octets": 23908
+  },
+  "barbe-cowboy": {
+   "famille": "barbe",
+   "nom": "Moustache de cow-boy",
+   "de": "cowboy",
+   "canaux": [
+    "peau",
+    "cheveux"
+   ],
+   "tuile": [
+    0,
+    258,
+    512,
+    254
+   ],
+   "couverture": 2,
+   "triangles": 136,
+   "octets": 28950
+  },
+  "barbe-ciree": {
+   "famille": "barbe",
+   "nom": "Moustache cirée",
+   "de": "donato",
+   "canaux": [
+    "peau",
+    "cheveux"
+   ],
+   "tuile": [
+    0,
+    262,
+    512,
+    250
+   ],
+   "couverture": 2,
+   "triangles": 136,
+   "octets": 20304
+  },
   "coiffure-courte": {
    "famille": "coiffure",
    "nom": "Raie sur le côté",
@@ -1077,96 +2174,6 @@
    ],
    "triangles": 560,
    "octets": 496788
-  },
-  "visage-dorian": {
-   "famille": "visage",
-   "nom": "Régulier",
-   "de": "dorian",
-   "canaux": [
-    "peau",
-    "cheveux",
-    "iris",
-    "levres",
-    "paupieres",
-    "fixe"
-   ],
-   "triangles": 1603,
-   "octets": 84566
-  },
-  "visage-bruno": {
-   "famille": "visage",
-   "nom": "Carré, moustache",
-   "de": "bruno",
-   "canaux": [
-    "peau",
-    "cheveux",
-    "iris",
-    "levres",
-    "paupieres",
-    "fixe"
-   ],
-   "triangles": 1715,
-   "octets": 92656
-  },
-  "visage-marlow": {
-   "famille": "visage",
-   "nom": "Long, mal rasé",
-   "de": "marlow",
-   "canaux": [
-    "peau",
-    "cheveux",
-    "iris",
-    "levres",
-    "paupieres",
-    "fixe"
-   ],
-   "triangles": 1603,
-   "octets": 86464
-  },
-  "visage-kevin": {
-   "famille": "visage",
-   "nom": "Jeune et souriant",
-   "de": "kevin",
-   "canaux": [
-    "peau",
-    "cheveux",
-    "iris",
-    "levres",
-    "paupieres",
-    "fixe"
-   ],
-   "triangles": 1603,
-   "octets": 86676
-  },
-  "visage-lenny": {
-   "famille": "visage",
-   "nom": "Barbe courte",
-   "de": "lenny",
-   "canaux": [
-    "peau",
-    "cheveux",
-    "iris",
-    "levres",
-    "paupieres",
-    "fixe"
-   ],
-   "triangles": 1603,
-   "octets": 103052
-  },
-  "visage-donato": {
-   "famille": "visage",
-   "nom": "Rond et ridé",
-   "de": "donato",
-   "canaux": [
-    "peau",
-    "cheveux",
-    "iris",
-    "levres",
-    "paupieres",
-    "fixe"
-   ],
-   "triangles": 1719,
-   "octets": 90340
   },
   "haut-chemise": {
    "famille": "haut",

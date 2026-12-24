@@ -1,29 +1,45 @@
 import {
   AnimationClip,
+  type BufferGeometry,
   DataTexture,
   DoubleSide,
   Group,
   LinearFilter,
   LinearMipmapLinearFilter,
+  Mesh,
   MeshPhysicalMaterial,
   Object3D,
+  Points,
   SkinnedMesh,
   SRGBColorSpace,
 } from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { BodyId, Look } from "../../sim/look";
-import { type Catalog, choicesOf, partsOf } from "./catalog";
+import {
+  type Catalog,
+  type Choice,
+  choicesOf,
+  partsOf,
+  tileOf,
+} from "./catalog";
 import { dye, type Pixels, rgbOf } from "./dye";
+import { mold, perch } from "./face";
 import { fuse, type Piece } from "./fuse";
 
 interface Part {
   readonly scene: Object3D;
   readonly meshes: readonly SkinnedMesh[];
+  /** Les morceaux d'un visage, à assembler avant le reste (face.ts) */
+  readonly face: Readonly<Partial<Record<FacePiece, BufferGeometry>>>;
   readonly paint: Pixels;
   readonly masks: readonly Pixels[];
   readonly animations: AnimationClip[];
 }
+
+/** La tête d'une forme, les écarts d'un trait, et ce qui se pose sur la peau */
+const FACE_PIECES = ["face", "ecarts", "pose"] as const;
+type FacePiece = (typeof FACE_PIECES)[number];
 
 export interface Made {
   readonly scene: Object3D;
@@ -66,29 +82,32 @@ export class Tailor {
 
   async make(look: Look): Promise<Made> {
     const { catalog } = this;
-    const { texture: size, tuiles } = catalog;
+    const { texture: size } = catalog;
     const choices = choicesOf(look, catalog);
-    const parts = await Promise.all(choices.map(({ id }) => this.part(id)));
+    const parts = await Promise.all(choices.map((choice) => this.part(choice)));
 
     const pixels = new Uint8Array(size * size * 4);
     choices.forEach(({ sheet, colors }, i) => {
       const { paint, masks } = parts[i]!;
       const wanted = sheet.canaux.map((channel) => rgbOf(colors[channel]));
-      dye(paint, masks, wanted, pixels, size, tuiles[sheet.famille]);
+      const tile = tileOf(catalog, sheet);
+      dye(paint, masks, wanted, pixels, size, tile, sheet.couverture);
     });
 
     const cup = choices.find(({ sheet }) => sheet.tasse)?.sheet.tasse;
     const bare = choices.find(({ sheet }) => sheet.famille === "coiffure")
       ?.sheet.oreilles;
-    const pieces: Piece[] = choices.flatMap(({ sheet: { famille } }, i) =>
+    const pieces: Piece[] = choices.flatMap(({ sheet }, i) =>
       parts[i]!.meshes.filter(
         ({ name }) => bare || !name.includes("oreilles"),
-      ).map((mesh) => ({
-        mesh,
-        tile: tuiles[famille],
-        cup: famille === "coiffure" ? cup : undefined,
+      ).map(({ geometry, skeleton }) => ({
+        geometry,
+        bones: skeleton.bones.map(({ name }) => name),
+        tile: tileOf(catalog, sheet),
+        cup: sheet.famille === "coiffure" ? cup : undefined,
       })),
     );
+    pieces.push(...headOf(choices, parts, catalog));
     // (le corps apporte le squelette et les animations ; son maillage ne sert que de support)
     const body = parts[0]!;
     const scene = clone(body.scene) as Group;
@@ -107,31 +126,62 @@ export class Tailor {
     return { scene, animations: body.animations };
   }
 
-  private part(id: string): Promise<Part> {
+  private part({ id, sheet }: Choice): Promise<Part> {
     let part = this.parts.get(id);
     if (!part) {
-      part = this.load(`${this.base}/${id}`);
+      part = this.load(
+        `${this.base}/${id}`,
+        sheet.canaux.length + (sheet.couverture === undefined ? 0 : 1),
+      );
       part.catch(() => this.parts.delete(id));
       this.parts.set(id, part);
     }
     return part;
   }
 
-  private async load(url: string): Promise<Part> {
+  /** `layers` : le nombre de masques, trois par image */
+  private async load(url: string, layers: number): Promise<Part> {
     const [{ scene, animations }, paint, ...masks] = await Promise.all([
       new GLTFLoader().loadAsync(`${url}.glb`),
       pixelsOf(`${url}.peinture.webp`),
       pixelsOf(`${url}.masque1.webp`),
-      pixelsOf(`${url}.masque2.webp`),
+      ...(layers > 3 ? [pixelsOf(`${url}.masque2.webp`)] : []),
     ]);
     const meshes: SkinnedMesh[] = [];
+    const face: Partial<Record<FacePiece, BufferGeometry>> = {};
     scene.traverse((object) => {
       if (object instanceof SkinnedMesh) {
         meshes.push(object);
+      } else if (object instanceof Mesh || object instanceof Points) {
+        const name = FACE_PIECES.find((one) => one === object.name);
+        if (name) {
+          face[name] = object.geometry as BufferGeometry;
+        }
       }
     });
-    return { scene, meshes, paint, masks, animations };
+    return { scene, meshes, face, paint, masks, animations };
   }
+}
+
+/** La tête : la forme moulée par les traits, et ce qu'elle porte */
+function headOf(
+  choices: readonly Choice[],
+  parts: readonly Part[],
+  catalog: Catalog,
+): Piece[] {
+  const base = choices.findIndex((_, i) => parts[i]!.face.face);
+  if (base < 0) {
+    return [];
+  }
+  // (tout ce qui est sur la tête se déplie dans la place du visage)
+  const tile = tileOf(catalog, choices[base]!.sheet);
+  const shifts = parts.flatMap(({ face }) => face.ecarts ?? []);
+  const head = mold(parts[base]!.face.face!, shifts);
+  const posed = parts.flatMap(({ face }) => face.pose ?? []);
+  return [head, ...posed.map((one) => perch(one, head))].map((geometry) => ({
+    ...{ geometry, tile },
+    bones: ["head"],
+  }));
 }
 
 async function pixelsOf(url: string): Promise<Pixels> {

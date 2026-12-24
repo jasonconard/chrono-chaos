@@ -13,8 +13,8 @@ import { disposeTree } from "../../../src/app/render/dispose";
 import { createRenderer } from "../../../src/app/render/renderer-factory";
 import { Stains } from "../../../src/app/render/stains";
 import { type Made, Tailor } from "../../../src/app/render/look/tailor";
-import { piecesFor, type Tile } from "../../../src/app/render/look/catalog";
-import { type BodyId, type Look, type Slot, SLOTS } from "../../../src/app/sim/look";
+import { isOnFace, piecesFor, type Tile } from "../../../src/app/render/look/catalog";
+import { type BodyId, isOptional, type Look, readLook, type Slot, SLOTS } from "../../../src/app/sim/look";
 
 /** Une vue : le personnage, l'animation, l'instant (s), l'angle (degrés) et le cadrage */
 export interface Shot {
@@ -37,6 +37,11 @@ export interface Shot {
 /** Vignettes : angle, plongée, os visé, décalage et hauteur vue ; vrai : recadré sur la pièce */
 const FRAMES: Record<Slot, readonly [number, number, string | null, number, number, boolean]> = {
   visage: [22, 3, "head", 0.075, 0.31, false],
+  yeux: [0, 0, "head", 0.118, 0.145, false],
+  sourcils: [0, 0, "head", 0.132, 0.145, false],
+  nez: [48, 2, "head", 0.087, 0.1, false],
+  bouche: [0, 0, "head", 0.042, 0.095, false],
+  barbe: [28, 0, "head", 0.025, 0.31, false],
   coiffure: [32, 6, "head", 0.0, 1.0, true],
   chapeau: [28, 8, "head", 0.15, 0.9, true],
   haut: [20, 6, null, 1.25, 1.5, true],
@@ -46,6 +51,7 @@ const FRAMES: Record<Slot, readonly [number, number, string | null, number, numb
 const SHOWN = { peau: "#dfab87", cheveux: "#7a4a2c", iris: "#5a7f56", levres: "#b0605a", paupieres: "#b58272" };
 
 declare const __RACINE__: string;
+declare const __PIECES__: string;
 
 const canvas = document.createElement("canvas");
 const scene = new Scene();
@@ -58,10 +64,13 @@ const camera = new PerspectiveCamera(20, 1, 0.05, 40);
 async function start() {
   // (?corps=homme : les pièces et les mélanges de ce corps)
   const body = new URLSearchParams(location.search).get("corps") ?? "femme";
-  const base = `/@fs${__RACINE__}/src/assets/parts/${body}`;
-  const { COMBOS } = (await import(`./combos-${body}.ts`)) as {
+  // (PIECES=… : des pièces d'essai, ailleurs que dans le dépôt)
+  const base = `/@fs${__PIECES__ || `${__RACINE__}/src/assets/parts`}/${body}`;
+  const listed = (await import(`./combos-${body}.ts`)) as {
     COMBOS: readonly Look[];
   };
+  // (un mélange qui ne donne que son visage a les traits de ce visage, comme en jeu)
+  const COMBOS = listed.COMBOS.map((look) => readLook(look) ?? look);
   const tailor = await Tailor.open(base);
   const { renderer, api } = await createRenderer(canvas);
   await renderer.setAnimationLoop(() => {});
@@ -171,7 +180,7 @@ async function start() {
         });
         const ids = ["corps", ...Object.values(design.pieces)];
         const bytes = ids.reduce(
-          (sum, id) => sum + tailor.catalog.pieces[id]!.octets,
+          (sum, id) => sum + (tailor.catalog.pieces[id]?.octets ?? 0),
           0,
         );
         return { triangles: corners(root) / 3, meshes, bytes, sommets: vertices(root) };
@@ -216,7 +225,7 @@ async function start() {
       piecesFor(catalog, one).find((piece) => catalog.pieces[piece]!.oreilles) ??
       piecesFor(catalog, one)[0];
     const pieces = Object.fromEntries(
-      SLOTS.filter((one) => one !== "chapeau" && first(one)).map((one) => [one, first(one)!]),
+      SLOTS.filter((one) => !isOptional(one) && first(one)).map((one) => [one, first(one)!]),
     );
     const { scene: root } = await tailor.make({
       body: body as BodyId,
@@ -224,8 +233,9 @@ async function start() {
       colors: SHOWN,
       fabrics: {},
     });
-    keep(root, slot === "coiffure" ? ["coiffure", "visage"] : [slot]);
-    if (slot === "coiffure") plain(root, catalog.tuiles.visage, catalog.texture);
+    // (un trait se montre sur une tête neutre)
+    keep(root, slot === "coiffure" ? ["coiffure", "visage"] : [isOnFace(slot) ? "visage" : slot]);
+    if (slot === "coiffure") plain(root, catalog.tuiles.visage!, catalog.texture);
     const [turn, pitch, bone, up, tall, tight] = FRAMES[slot];
     root.rotation.y = MathUtils.degToRad(turn);
     scene.add(root);
@@ -233,6 +243,11 @@ async function start() {
     const target = new Vector3(0, 0, 0);
     if (bone) root.getObjectByName(bone)!.getWorldPosition(target);
     target.y += up;
+    if (slot === "nez") {
+      // (de près, c'est le bout du nez qui doit rester au milieu, pas l'axe de la tête)
+      target.x += Math.sin(MathUtils.degToRad(turn)) * 0.115;
+      target.z += Math.cos(MathUtils.degToRad(turn)) * 0.115;
+    }
     const away = tall / 2 / Math.tan(MathUtils.degToRad(10));
     camera.aspect = 1;
     camera.position.set(target.x, target.y + Math.sin(MathUtils.degToRad(pitch)) * away, target.z + Math.cos(MathUtils.degToRad(pitch)) * away);
@@ -290,7 +305,7 @@ async function start() {
       const uv = geometry.attributes["uv"]!;
       const inside = (v: number) =>
         slots.some((slot) => {
-          const [x, y, w, h] = tuiles[slot];
+          const [x, y, w, h] = tuiles[slot]!;
           const [u, t] = [uv.getX(v) * size, uv.getY(v) * size];
           return u > x && u < x + w && t > y && t < y + h;
         });

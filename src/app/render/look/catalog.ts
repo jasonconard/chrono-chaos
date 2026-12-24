@@ -1,5 +1,6 @@
 import {
   type BodyId,
+  FEATURES,
   type Look,
   isOptional,
   SLOTS,
@@ -32,6 +33,10 @@ export interface PartSheet {
   /** Une coiffure qui laisse voir les oreilles */
   readonly oreilles?: boolean;
   readonly tasse?: Cup;
+  /** Un trait ou une barbe : sa place dans la texture, sur celle du visage */
+  readonly tuile?: Tile;
+  /** Un décalque : le rang, parmi les masques, de celui qui dit ce qu'il recouvre */
+  readonly couverture?: number;
 }
 
 /** Place d'une famille dans la texture finale : x, y, largeur, hauteur */
@@ -40,8 +45,35 @@ export type Tile = readonly [number, number, number, number];
 /** Toutes les pièces d'un corps (assets/parts/<corps>/pieces.json) */
 export interface Catalog {
   readonly texture: number;
-  readonly tuiles: Readonly<Record<Slot | "mains", Tile>>;
+  readonly tuiles: Readonly<Partial<Record<Slot | "mains", Tile>>>;
   readonly pieces: Readonly<Record<string, PartSheet>>;
+}
+
+/** La place d'une pièce dans la texture finale */
+export function tileOf(
+  { tuiles }: Catalog,
+  { famille, tuile }: PartSheet,
+): Tile {
+  const tile = tuile ?? tuiles[famille];
+  if (!tile) {
+    throw new Error(`Aucune place dans la texture : ${famille}`);
+  }
+  return tile;
+}
+
+/** L'ordre des couches : la barbe se peint sur la peau, les traits par-dessus */
+const LAYERS: readonly Slot[] = [
+  ...(["visage", "barbe", "nez", "yeux", "sourcils", "bouche"] as const),
+  ...SLOTS.filter((slot) => !isOnFace(slot)),
+];
+
+/** Les familles qui se posent sur la tête moulée, et partagent sa place dans la texture */
+export function isOnFace(slot: Slot | "mains"): boolean {
+  return (
+    slot === "visage" ||
+    slot === "barbe" ||
+    FEATURES.some((feature) => feature === slot)
+  );
 }
 
 export const partsOf = (body: BodyId): string => `assets/parts/${body}`;
@@ -73,7 +105,7 @@ export function choicesOf(look: Look, catalog: Catalog): Choice[] {
     ...{ id: "corps", sheet: catalog.pieces["corps"]! },
     colors: { ...colors, tissu1: PLAIN[0], tissu2: PLAIN[1], fixe: "#ffffff" },
   };
-  const worn = SLOTS.flatMap((slot): Choice[] => {
+  const worn = LAYERS.flatMap((slot): Choice[] => {
     const all = piecesFor(catalog, slot);
     const wanted = look.pieces[slot];
     const id =
