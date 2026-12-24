@@ -22,9 +22,9 @@ import type { Node } from "three/webgpu";
  * ou le plafond d'une boîte de 3 m, puis ce qui est posé devant (rideau, chat, plante).
  * Aucun triangle de plus. Les mesures et les dessins viennent de design/alley/rooms.py.
  */
-const SHEET = { wide: 1024, high: 2048 } as const;
+const SHEET = { wide: 1024, high: 2560 } as const;
 /** Début des choses posées derrière la vitre, puis des pièces (pixels depuis le haut) */
-const [THINGS, ROOMS] = [1504, 1792];
+const [THINGS, ROOMS] = [2016, 2304];
 /** Une chose tient dans 64 x 96 pixels ; la fenêtre commence à 8 pixels du bord */
 const THING = { wide: 64, high: 96, edge: 8 } as const;
 /** Un pixel de fenêtre (m), et les pixels par mètre des murs d'une pièce */

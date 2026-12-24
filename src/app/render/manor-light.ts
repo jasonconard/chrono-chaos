@@ -15,6 +15,8 @@ import {
 const BRIGHT = 2.5;
 /** Ce qu'il reste du ciel au fond d'une pièce sans fenêtre */
 const INDOORS = 0.34;
+/** La lune sur les murs et l'herbe ; plus forte sans courant, le temps que l'œil s'y fasse */
+const MOON = { lit: 0.05, cut: 0.26 };
 /** Ce qu'un éclair ajoute aux lumières de la scène (voir Stage.power), à peu près */
 const BLAZE = 2.6;
 const FLAME = vec3(1, 0.62, 0.3);
@@ -53,13 +55,14 @@ export class ManorLight {
     const shade = cloth ? 0.9 : kept.a;
     // (l'éclair n'entre que par les fenêtres)
     const shut = this.flash.mul(BLAZE).add(1).reciprocal().mul(INDOORS);
+    const moon = mix(MOON.cut, MOON.lit, this.power);
     material.colorNode = paint.mul(shade).mul(mix(shut, 1, sky));
     material.emissiveNode = paint.mul(
       lamps
         .add(FLAME.mul(candle))
         .mul(1.5)
         .add(
-          COLD.mul(shade).mul(lit.mul(this.flash).mul(0.85).add(sky.mul(0.05))),
+          COLD.mul(shade).mul(lit.mul(this.flash).mul(0.85).add(sky.mul(moon))),
         ),
     );
     if (cloth) {

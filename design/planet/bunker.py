@@ -146,6 +146,66 @@ def wire(g,l=4):
     """hors de portee seulement : on ne les traverse pas"""
     [g.bar((x,-.2,0),(x,1.1,0),.035,'wood') for x in(-l/2,0,l/2)]; n=int(l*7)
     with g.on(kind='thin'): g.chain([(-l/2+l*i/n,.62+.34*sin(i*1.25),.30*cos(i*1.25)) for i in range(n+1)],.012,'steel',3,False)
+@piece('carte-sable','Carte d’état-major en sable','bunker',True)
+def sandmap(g,w=2,h=.9,d=1.4):
+    """un bac a sable sur des treteaux : le ravin, l'arche, deux chateaux, des drapeaux, un petit seau"""
+    g.box((-w/2,h-.24,-d/2),(w/2,h-.02,d/2),'wood','B'); g.box((-w/2+.06,h-.05,-d/2+.06),(w/2-.06,h-.01,d/2-.06),'khaki'); [g.box((x-.05,0,z-.05),(x+.05,h-.24,z+.05),'wood','TB') for x in(-w/2+.12,w/2-.12) for z in(-d/2+.12,d/2-.12)]; [g.box((-w/2+.1,.18,z-.03),(w/2-.1,.26,z+.03),'dark') for z in(-d/2+.12,d/2-.12)]
+    g.poster('strategie','z',d/2,1,0,h-.235,.21,.012)
+    with g.on(kind='thin'):
+        for x,z,r,q in((-.62,-.3,.2,.17),(-.28,-.42,.15,.11),(.58,.3,.22,.2),(.2,-.34,.13,.14)): g.lathe((x,h-.02,z),[(r,0),(r*.62,q*.6),(r*.2,q)],'dirt',7)
+        g.box((-.74,h-.02,.18),(-.42,h+.10,.42),'teal'); g.box((.48,h-.02,-.44),(.76,h+.09,-.22),'concrete'); g.slab([(-.36,h-.004,.12),(-.3,h-.004,.2),(.34,h-.004,.06),(.32,h-.004,-.03)],.004,'rust')
+        for x,z,m in((-.58,.30,'violet'),(.62,-.33,'red'),(.0,.34,'blue'),(.58,.3,'red')): q=h+.09; g.bar((x,h-.02,z),(x,q+.24,z),.008,'black',4); g.slab([(x,q+.12,z),(x+.13,q+.17,z),(x,q+.23,z)],.006,m)
+        g.lathe((.84,h-.01,.52),[(.055,0),(.075,.13)],'red',8,cap='khaki'); [g.box((x-.02,h-.02,z-.02),(x+.02,h+.07,z+.02),m) for x,z,m in((-.1,.02,'red'),(.02,.1,'red'),(.12,-.02,'blue'),(-.2,.3,'blue'),(.24,.38,'red'))]
+@piece('distributeur','Distributeur de sable','bunker',True)
+def vending(g,w=1.2,h=1.9,d=.8):
+    g.box((-w/2,.08,-d/2),(w/2,h,d/2-.04),'red','B'); g.box((-w/2+.05,0,-d/2+.05),(w/2-.05,.08,d/2-.1),'black','TB'); g.box((-w/2,h-.42,d/2-.04),(w/2,h,d/2),'red'); g.box((-w/2,.08,d/2-.04),(w/2,.52,d/2),'red'); g.box((w*.2,.52,d/2-.04),(w/2,h-.42,d/2),'red'); g.box((-w/2,.52,d/2-.04),(-w/2+.06,h-.42,d/2),'red')
+    with g.on(glow=.4): g.box((-w/2+.06,.52,d/2-.045),(w*.2,h-.42,d/2-.035),'cream'); g.poster('distrib','z',d/2,1,w*.35,.95,.34,.012)
+    [g.box((-w/2+.06,.62+j*.29,d/2-.035),(w*.2,.64+j*.29,d/2-.005),'steel') for j in range(3)]
+    with g.on(kind='thin'): [g.lathe((-w/2+.17+i*.18,.64+j*.29,d/2-.02),[(.055,0),(.055,.15)],('khaki','dirt','sandbag')[j],7,cap='tin') for i in range(4) for j in range(3)]; g.box((-w*.36,.2,d/2),(w*.12,.38,d/2+.012),'black'); g.box((w*.3,.7,d/2),(w*.42,.76,d/2+.02),'brass')
+    g.box((-w/2+.05,h-.34,d/2),(w/2-.05,h-.08,d/2+.012),'orange')
+    with g.on(kind='blink',glow=1.4,sway=.3): g.ball((w*.42,.86,d/2+.01),.022,'bulbg',5,4)
+@piece('velo-dynamo','Vélo qui fait la lumière','bunker',True)
+def bike(g,w=1.8,h=1.1,d=.8):
+    """il regarde l'est ; relie a une ampoule"""
+    g.box((-.8,0,-.24),(-.68,.06,.24),'iron'); g.box((.62,0,-.24),(.74,.06,.24),'iron'); g.bar((-.74,.05,0),(.68,.05,0),.035,'iron')
+    g.chain([(.52+.31*cos(2*pi*i/12),.40+.31*sin(2*pi*i/12),0) for i in range(13)],.03,'rubber',5,False); [g.bar((.52-.28*cos(a),.40-.28*sin(a),0),(.52+.28*cos(a),.40+.28*sin(a),0),.01,'steel') for a in(0,1.05,2.1)]
+    [g.bar(a,b,.03,'red') for a,b in(((.52,.40,0),(.40,.98,0)),((.44,.80,0),(-.10,.36,0)),((-.10,.36,0),(-.30,.86,0)),((-.27,.76,0),(.43,.84,0)),((-.10,.36,0),(-.72,.08,0)))]; g.bar((.40,.98,-.24),(.40,.98,.24),.022,'steel'); g.box((-.46,.86,-.10),(-.16,.93,.10),'black')
+    with g.on(kind='thin'): g.lathe((-.10,.36,-.05),[(.11,0),(.11,.03)],'brass',10,'z',caps=(1,1)); [(g.bar((-.10,.36,s*.09),(-.10+s*.14,.36-s*.10,s*.09),.012,'steel'),g.box((-.16+s*.14,.33-s*.10,s*.09-.05+s*.05),(-.04+s*.14,.36-s*.10,s*.09+.05+s*.05),'black')) for s in(-1,1)]; g.chain([(.7,.2,.1),(.86,.1,.2),(.86,.5,.30),(.80,1.02,.32)],.012,'black',4,False)
+    g.box((.60,.06,.06),(.84,.34,.34),'olive2'); g.box((.76,.34,.28),(.84,1.0,.36),'wood')
+    with g.on(kind='thin',glow=(1.6,1.2,.6)): g.ball((.80,1.06,.32),.055,'lamp',7,5)
+@piece('citerne','Citerne d’eau','bunker',True)
+def tank(g,w=1.8,h=1.9,d=1.8):
+    r=min(w,d)/2-.05; [g.box((x-.07,0,z-.07),(x+.07,.32,z+.07),'iron') for x in(-r*.68,r*.68) for z in(-r*.68,r*.68)]; g.lathe((0,.30,0),[(r*.9,0),(r,.06),(r,.7),(r*1.03,.74),(r,.78),(r,h-.52),(r*.8,h-.40),(.2,h-.34)],'blue',14,cap='steel',caps=(1,1)); g.lathe((0,h-.05,0),[(.16,0),(.16,.05)],'iron',8)
+    g.lathe((r-.03,.52,0),[(.04,0),(.04,.16)],'brass',6,'x'); g.poster('eau','x',r,1,0,.95,.26,.03)
+    with g.on(kind='thin'): g.lathe((r+.02,0,0),[(.13,0),(.16,.22)],'tin',8,cap='blue'); g.chain([(-r*.6,h-.2,-r*.6),(-r*.8,h+.4,-r*.8),(-r*.8,2.5,-r*.8)],.05,'steel',6,False)
+@piece('chateaux','Concours de châteaux de sable','bunker',True)
+def castles(g,w=2.6,h=.9,d=.8):
+    """le dos au nord ; trois chateaux, un seul gagnant"""
+    t=h-.16; g.box((-w/2,t-.06,-d/2),(w/2,t,d/2),'wood'); [g.box((x-.05,0,z-.05),(x+.05,t-.06,z+.05),'wood','TB') for x in(-w/2+.12,w/2-.12) for z in(-d/2+.1,d/2-.1)]; g.poster('concours','z',d/2,1,0,t-.42,.34,.012); g.box((-.66,t-.44,d/2-.02),(.66,t-.06,d/2),'wood')
+    def tower(x,z,r,q,m='khaki',n=8): g.lathe((x,t,z),[(r*1.15,0),(r,.03),(r*.86,q)],m,n,cap=m); [g.box((x+r*.62*cos(a)-.02,t+q,z+r*.62*sin(a)-.02),(x+r*.62*cos(a)+.02,t+q+.04,z+r*.62*sin(a)+.02),m) for a in(0,1.57,3.14,4.71)]
+    with g.on(kind='thin'):
+        [tower(-.85+a,b,.09,.26) for a in(-.22,.22) for b in(-.2,.2)]; g.box((-1.05,t,-.18),(-.65,t+.16,.18),'khaki'); tower(-.85,0,.11,.42); g.bar((-.85,t+.42,0),(-.85,t+.66,0),.008,'black',4); g.slab([(-.85,t+.54,0),(-.70,t+.60,0),(-.85,t+.65,0)],.006,'red')
+        tower(.05,-.05,.13,.20,'dirt'); tower(.28,.1,.08,.13,'dirt'); g.lathe((.95,t,0),[(.30,0),(.22,.05),(.05,.09)],'khaki',9); g.lathe((1.0,t+.05,.02),[(.055,0),(.075,.13)],'red',8,'x',caps=(0,1))
+        g.poster('premier','z',.32,1,-.85,t+.0,.13,.012); g.poster('premier','z',.32,1,.12,t+.0,.13,.012); g.poster('premier','z',.32,1,.95,t+.0,.13,.012)
+@piece('trou','Trou d’évasion, une cuillère à côté','bunker')
+def hole(g):
+    """au mur (z = 0), au ras du sol ; le tas de gravats devant"""
+    P=[(.34*cos(a)*(1+.16*sin(a*5+1)),.40+.36*sin(a)*(1+.14*sin(a*3))) for a in[2*pi*i/11 for i in range(11)]]
+    with g.on(kind='thin'):
+        g.fan([(u,v,.012) for u,v in P],'black'); [g.slab([(P[i][0],P[i][1],.03),(P[i][0]*1.22,(P[i][1]-.4)*1.22+.4,.03),(P[(i+1)%11][0]*1.22,(P[(i+1)%11][1]-.4)*1.22+.4,.03),(P[(i+1)%11][0],P[(i+1)%11][1],.03)][::-1],.028,'concrete') for i in range(11)]
+        [g.lathe((x,0,z),[(r,0),(r*.7,r*.6),(r*.2,r*.9)],'dirt',6) for x,z,r in((.42,.22,.17),(.18,.30,.12),(.62,.16,.10))]; g.bar((-.42,.02,.18),(-.30,.52,.03),.012,'steel',4); g.ball((-.29,.55,.03),.035,'steel',6,4)
+    g.poster('trou','z',0,1,.02,1.0,.42,.012)
+@piece('filet','Filet de camouflage au plafond','bunker')
+def netting(g,w=5,d=3,sag=.42):
+    """accroche a y = 0 par ses quatre coins"""
+    n,m=6,4; Y=lambda i,j:-.05-sag*(.35+.65*sin(pi*i/n)*.9)*sin(pi*(j/m*.8+.1))-.06*((i*7+j*5)%3); P=[[(-w/2+w*i/n,Y(i,j),-d/2+d*j/m) for j in range(m+1)] for i in range(n+1)]
+    with g.on(kind='thin'):
+        for i in range(n):
+            for j in range(m): q=(P[i][j],P[i+1][j],P[i+1][j+1],P[i][j+1]); g.quad(*q,'net'); g.quad(*q[::-1],'net')
+        [g.chain([P[i][j],(P[i][j][0]*1.06,0,P[i][j][2]*1.08)],.012,'rope',3,False) for i in(0,n) for j in(0,m)]
+@piece('tapis','Tapis de couvertures','bunker')
+def rug(g,w=2.2,d=1.3):
+    with g.on(kind='thin'): g.box((-w/2,0,-d/2),(w/2,.014,d/2),'blanket','B'); [g.box((s*w/2-.06,0,-d/2),(s*w/2+.06,.008,d/2),'cream','B') for s in(-1,1)]
 # ---- les murs
 def room(x,y,z):
     if 28.3<x<43.7 and -10.7<z<9.7 and -.05<y<3.25: return 'guard' if x<35.2 else 'dorm'

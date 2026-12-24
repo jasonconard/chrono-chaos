@@ -72,6 +72,43 @@ describe("la Planète K", () => {
     expect(bad).toEqual([]);
   });
 
+  const hit = (a: Point, b: Point) => {
+    const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const far = Math.hypot(dx, dy, dz);
+    const ray = {
+      ...{ x: a[0], y: a[1], z: a[2] },
+      ...{ dx: dx / far, dy: dy / far, dz: dz / far },
+    };
+    return castRay(ray, PLANET.blocks, [], far) !== null;
+  };
+
+  it("laisse passer les balles entre deux couchettes et deux étagères", () => {
+    // Entre les matelas, au-dessus du lit du haut, sous celui du bas
+    for (const y of [0.9, 1.6, 0.2]) {
+      expect([y, hit([43, y, -7.2], [43, y, -4.4])]).toEqual([y, false]);
+    }
+    // Au-dessus des boîtes du râtelier, et de celles des deux étagères
+    expect(hit([34.5, 1.4, -2], [34.5, 1.4, 2])).toBe(false);
+    expect(hit([29, 1.1, -10.2], [33.5, 1.1, -10.2])).toBe(false);
+    expect(hit([33, R + 1.1, -0.6], [35.5, R + 1.1, -0.6])).toBe(false);
+    // Les matelas et les planches, eux, arrêtent tout
+    expect(hit([43, 0.46, -7.2], [43, 0.46, -4.4])).toBe(true);
+    expect(hit([43, 1.3, -7.2], [43, 1.3, -4.4])).toBe(true);
+    expect(hit([29, 0.75, -10.2], [33.5, 0.75, -10.2])).toBe(true);
+  });
+
+  it("rend solides les cairns et les poteaux indicateurs", () => {
+    const cairns = PLANET.blocks.filter(
+      ({ max, min }) =>
+        Math.abs(max[0] - min[0] - 0.5) < 1e-6 && max[1] === 0.9,
+    );
+    expect(cairns).toHaveLength(14);
+    expect(hit([-39.5, 0.5, 20.4], [-37, 0.5, 20.4])).toBe(true);
+    // Un poteau arrête une balle, pas le vide entre les deux
+    expect(hit([5.91, 1.2, 10.6], [5.91, 1.2, 12.4])).toBe(true);
+    expect(hit([5.4, 1.2, 10.6], [5.4, 1.2, 12.4])).toBe(false);
+  });
+
   it("pose les départs, les armes et les kits sur un sol où l'on tient", () => {
     for (const { x, y, z } of [
       ...[...PLANET.spawns, ...PLANET.pickups],

@@ -39,7 +39,9 @@ def build(g):
     def ad(n,i,y,w,h,k=1.9):
         x,z,wide,deep,turn=built[i]; best=max(range(4),key=lambda q:-x*math.sin(math.radians(turn+90*q))-z*math.cos(math.radians(turn+90*q))); a=math.radians(turn+90*best); face,far=(wide,deep) if best%2==0 else (deep,wide); assert w<face,(n,'plus large que sa facade')
         far=far/2+.9; g.glow=(k,k,k); u=V((math.cos(a),0,-math.sin(a)))*w/2; o=V((x+math.sin(a)*far,y,z+math.cos(a)*far)); U=V((0,h/2,0)); g.sign(o-u-U,o+u-U,o+u+U,o-u+U,n); g.glow=(.4,.4,.5); b=o-V((math.sin(a),0,math.cos(a)))*.5; g.quad(b+u*1.05-U*1.05,b-u*1.05-U*1.05,b-u*1.05+U*1.05,b+u*1.05+U*1.05,'metaldark',30)
-    ad('ad1',0,3,5,15); ad('ad2',1,14,17.4,5.8); ad('ad3',2,2,14,7); ad('ad4',3,-12,11,11); ad('ad5',4,-8,6,15); ad('ad4',5,6,10,10); ad('ad2',6,-14,14,4.7)
+    ad('ad1',0,3,5,15); ad('ad2',1,14,17.4,5.8); ad('ad3',2,2,14,7); ad('ad4',3,-12,11,11); ad('ad5',4,-8,6,15); ad('ad6',5,6,11,9.2); ad('ad7',6,-18,5.4,14.4)
+    # la grue du chantier d'en face ; sa fleche tourne (things.py, « grue »)
+    g.glow=(.6,.55,.4); [g.bar((44+a,20,-36+b),(44+a,33.5,-36+b),.12,'yellow') for a in(-.7,.7) for b in(-.7,.7)]; [g.bar((44-.7*s,20+i*1.9,-36+t),(44+.7*s,21.9+i*1.9,-36+t),.06,'yellow',3) for i in range(7) for s in(-1,1) for t in(-.7,.7)]
     # la tour elle-meme, vue en tombant
     g.glow=(1.2,1.2,1.25)
     for lo,hi in(((-20,Y,-15),(20,-.42,15)),): g.box(lo,hi,'wincool','TB',stretch=9)

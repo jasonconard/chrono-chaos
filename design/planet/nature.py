@@ -39,12 +39,12 @@ def shards(g,n=5,mat='crystal',glow=(.5,.28,.85)):
 def pebble(g,r=.22,mat='dirt'):
     P=[V((cos(2*pi*i/6)*r*(.8+.4*R()),-.04,-sin(2*pi*i/6)*r*(.8+.4*R()))) for i in range(6)]; T=[p*.62+V((0,r*(.55+.25*R()),0)) for p in P]
     with g.on(kind='thin'): [g.quad(P[i],P[(i+1)%6],T[(i+1)%6],T[i],mat) for i in range(6)]; g.fan(T,mat)
-@piece('cairn','Cairn (repère de chemin)','désert')
+@piece('cairn','Cairn (repère de chemin)','désert',True)
 def cairn(g):
     y=0
-    for r in(.22,.18,.13,.09):
-        with g.move(0,y,0,R()*90): g.lathe((0,-.03 if y==0 else 0,0),[(r*.8,0),(r,r*.3),(r*.75,r*.62)],'dirt',6)
-        y+=r*.6
+    for r in(.31,.27,.22,.17,.12):
+        with g.move(0,y,0,R()*90): g.lathe((0,-.06 if y==0 else 0,0),[(r*.8,0),(r,r*.42),(r*.75,r*.88)],'dirt',6)
+        y+=r*.84
 @piece('cote','Côte géante','désert',True)
 def rib(g,h=2.1,span=3.1):
     """un arceau : ses deux pieds sont a z = -span/2 et +span/2"""
@@ -60,7 +60,7 @@ def skull(g,w=2.2,h=1.5,d=2.0):
 @piece('vertebre','Vertèbre','désert')
 def vertebra(g):
     g.lathe((-.12,.08,0),[(.13,0),(.10,.12),(.13,.24)],'bone',7,'x'); g.spike((0,.14,0),(.05,.34,0),.05,'bone'); [g.spike((0,.09,0),(0,.16,s*.26),.045,'bone') for s in(-1,1)]
-@piece('panneau','Panneau de bois','désert')
+@piece('panneau','Panneau de bois','désert',True)
 def board(g,sign='arch',w=1.5,h=.56,y=1.9,double=True):
     [g.bar((x,-.2,0),(x,y+h+.08,0),.045,'wood') for x in(-w*.36,w*.36)]; g.box((-w/2-.04,y-.04,.045),(w/2+.04,y+h+.04,.10),'wood'); g.poster(sign,'z',.10,1,0,y,h,w=w); double and (g.box((-w/2-.04,y-.04,-.10),(w/2+.04,y+h+.04,-.045),'wood'),g.poster(sign,'z',-.10,-1,0,y,h,w=w))
 @piece('oeuf','Œufs pondus dans le sable','désert')

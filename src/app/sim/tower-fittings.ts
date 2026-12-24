@@ -145,6 +145,34 @@ const table = (x: number, y: number, z: number) =>
     ],
   ]);
 
+/** Un mur de bouteilles : un meuble bas, puis des rayons ouverts, à dégarnir au pistolet */
+function cellar(min: Point, max: Point, face: "N" | "S"): void {
+  const [w, h, d] = [
+    ...([(max[0] - min[0]) / 2, max[1] - min[1]] as const),
+    (max[2] - min[2]) / 2,
+  ] as const;
+  frame("cellar", min, max, face, [
+    [
+      [-w, 0, -d],
+      [w, 0.85, d],
+    ],
+    [
+      [-w, 0.85, -d],
+      [w, h, -d + 0.1],
+    ],
+  ]);
+  const z = face === "S" ? max[2] - 0.11 : min[2] + 0.11;
+  const wide = Math.floor((2 * w - 0.4) / 0.42);
+  for (const [up, shift] of [
+    [0.9, 0],
+    [1.3, 0.16],
+  ] as const) {
+    for (let i = 0; i <= wide; i++) {
+      bottles(min[1] + up, [[min[0] + 0.2 + shift + i * 0.42, z]]);
+    }
+  }
+}
+
 /** Un bureau et son écran ; `face` : le côté où l'on s'assoit */
 function desk(x: number, y: number, z: number, face: Face): void {
   const [w, d] = face === "N" || face === "S" ? [0.8, 0.4] : [0.4, 0.8];
@@ -215,7 +243,7 @@ bottles(LOW + 0.9, [
   ] as const),
 ]);
 put("bar", [15.4, LOW, 11.2], [18.4, LOW + 1.1, 11.9], "N");
-put("shelf", [15.2, LOW, 14.2], [18.6, LOW + 2.1, 14.65], "N");
+cellar([15.2, LOW, 14.2], [18.6, LOW + 2.1, 14.65], "N");
 bottles(LOW + 1.1, [
   ...([
     [15.7, 11.5],
@@ -512,7 +540,7 @@ plant(-19.1, TOP, -14.1);
 prop("vase", [-16, TOP + 1.1, -10.5], [0.3, 0.5, 0.3]);
 // Le salon privé : bar, tapis de course jamais déballé
 put("bar", [-8.6, TOP, -11.4], [-6.6, TOP + 1.1, -10.7], "N");
-put("shelf", [-9, TOP, -14.65], [-6.4, TOP + 2, -14.2], "S");
+cellar([-9, TOP, -14.65], [-6.4, TOP + 2, -14.2], "S");
 bottles(TOP + 1.1, [
   ...([
     [-8.3, -11],
@@ -656,6 +684,38 @@ glow("alarm", 1.2, [
     [-4.5, TOP + 2.7, -14],
   ] as const),
 ]);
+// ================ Ce que la fête, les bureaux et le chantier ont laissé traîner
+// (dessinés par design/tower/things.py : ces blocs-là n'ont pas de meuble à eux)
+const solid = (min: Point, max: Point) => void m.fill("crate", min, max);
+const sparse = (min: Point, max: Point) => void m.bars(min, max);
+// Le karaoké : ses enceintes et son micro
+solid([14.37, LOW, 6.5], [14.87, LOW + 1.1, 7]);
+solid([14.37, LOW, 9.7], [14.87, LOW + 1.1, 10.2]);
+sparse([15.95, LOW, 8.2], [16.25, LOW + 1.45, 8.5]);
+// La cireuse, les parapluies, le renne en carton, les sucres d'orge
+sparse([-15.55, LOW, 1.6], [-15.05, LOW + 0.95, 2.2]);
+solid([15.7, LOW, -7.3], [16.1, LOW + 0.55, -6.9]);
+sparse([-13.55, LOW, 14.1], [-12.5, LOW + 2.1, 14.5]);
+sparse([-15.65, LOW + 0.35, 9.42], [-15.42, LOW + 1.45, 9.85]);
+sparse([-15.65, LOW + 0.35, 13.3], [-15.42, LOW + 1.45, 13.4]);
+// Les chaises de course, le micro-ondes explosé
+sparse([-9.6, MID, 7], [-9, MID + 1.05, 7.6]);
+sparse([12.3, MID, -3.5], [12.9, MID + 1.05, -2.9]);
+solid([-10.93, MID, 14.02], [-10.15, MID + 0.45, 14.54]);
+// Le vélo du chef, l'aquarium
+sparse([-15.52, MID, 7.55], [-14.98, MID + 1.15, 8.65]);
+solid([13.9, MID, -14.56], [15.9, MID + 1.35, -14]);
+// La direction : buste, table basse, tapis de course, télescope, globe
+solid([-10.45, TOP, 2.8], [-9.85, TOP + 2, 3.4]);
+solid([-16.9, TOP, -13.7], [-15.9, TOP + 0.42, -13.1]);
+solid([-9.7, TOP, -10.25], [-8.9, TOP + 1.35, -8.55]);
+sparse([-19.35, TOP, 12.2], [-18.75, TOP + 1.4, 12.8]);
+solid([-11.9, TOP, 13.85], [-11.3, TOP + 1, 14.45]);
+// Le chantier : touret, brouette, échelle
+solid([1.6, TOP, -14.1], [2.4, TOP + 1, -13.1]);
+solid([13.05, TOP, 12.9], [13.75, TOP + 0.7, 14.3]);
+sparse([-4.93, TOP, -14.5], [-4.4, TOP + 2.5, -13.9]);
+
 // Des cadres aux murs, loin des portes, des vitres et des affiches de fittings.py
 for (const [x, y, z, face] of [
   [-15.57, LOW, 0, "E"],

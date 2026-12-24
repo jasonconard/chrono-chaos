@@ -24,6 +24,8 @@ export interface Notice {
   readonly text: string;
   /** Compte à rebours : les secondes gagnées, ou perdues */
   readonly gain?: number;
+  /** Une alerte : elle reste entière tant que le danger dure */
+  readonly held?: boolean;
 }
 
 /** Ce que le HUD sait du jeu. Envoyé seulement quand une valeur change. */

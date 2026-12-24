@@ -81,13 +81,36 @@ def piece(id,nom,theme,solid=False):
     return keep
 def put(g,id,x,y,z,turn=0,k=1,tip=0,roll=0,**more):
     """pose une piece : son origine est au sol, au milieu ; elle regarde le sud (+z). src : ou retrouver ses faces (decors/bibliotheque.py)"""
-    n,m=len(g.v),len(g.f); r=REG[id]
+    n,m=len(g.v),len(g.f); r=REG[id]; DEEP[0]+=1
     with g.move(x,y,z,turn,k,tip,roll): inv=g.T.inverted(); r['f'](g,**more); src=(g,n,m,inv)
+    DEEP[0]-=1
+    note(g,id,x,y,z,turn,k,more,src)
+def note(g,id,x,y,z,turn,k,more,src):
+    _,n,m,inv=src
     P=[inv@p for p in g.v[n:]]; box=[max(p[i] for p in P)-min(p[i] for p in P) for i in range(3)]; tris=sum(len(f)-2 for f in g.f[m:])
     e=PLACED.setdefault(id,dict(size=box,tris=tris,at=[],more=more,src=src,count=len(g.f)-m)); 
     if box[0]*box[1]*box[2]>e['size'][0]*e['size'][1]*e['size'][2]: e.update(size=box,tris=tris,src=src,count=len(g.f)-m)
     if g.T!=Matrix(): q=inv.inverted(); x,y,z=q.translation; turn=math.degrees(math.atan2(q[0][2],q[2][2])); k=q.to_scale()[0]   # (une piece dans une autre)
     e['at'].append([round(x,2),round(y,2),round(z,2),round(turn%360),round(k,2)])
+DEEP=[0]
+@contextmanager
+def naming(g,id=None,nom=None,theme='',turn=0,solid=False):
+    """une piece dessinee sur place, dans les coordonnees de la carte : son origine est au milieu, en bas ; turn : ou elle regarde.
+    Rend [id, nom, theme, solid, turn], qu'on peut corriger en route. Dans une autre piece, rien n'est note"""
+    e=[id,nom,theme,solid,turn]; n,m=len(g.v),len(g.f); DEEP[0]+=1
+    try: yield e
+    finally: DEEP[0]-=1
+    if DEEP[0] or len(g.f)==m or not e[0]: return
+    id,nom,theme,solid,turn=e; P=g.v[n:]; lo,hi=([f(p[i] for p in P) for i in range(3)] for f in(min,max)); x,y,z=(lo[0]+hi[0])/2,lo[1],(lo[2]+hi[2])/2
+    REG.setdefault(id,dict(id=id,nom=nom,theme=theme,collision=solid,f=None)); note(g,id,x,y,z,turn,1,{},(g,n,m,(Matrix.Translation((x,y,z))@Matrix.Rotation(math.radians(turn),4,'Y')).inverted()))
+def made(id,nom,theme,solid=False,turn=None):
+    """la meme chose pour une fonction de dessin entiere ; turn : ce qu'elle regarde, d'apres ses arguments"""
+    def keep(f):
+        def draw(*a,**k):
+            with naming(f.__globals__['g'],id,nom,theme,turn(*a) if turn else 0,solid): return f(*a,**k)
+        return draw
+    return keep
+def facing(ax,sg): return (0 if sg>0 else 180) if ax=='z' else 90*sg
 def fit(g,id,lo,hi,**more):
     """pose une piece faite a la mesure du bloc lo-hi (elle recoit w, h, d)"""
     put(g,id,(lo[0]+hi[0])/2,lo[1],(lo[2]+hi[2])/2,w=hi[0]-lo[0],h=hi[1]-lo[1],d=hi[2]-lo[2],**more)

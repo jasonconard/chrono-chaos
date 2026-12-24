@@ -520,6 +520,167 @@ for (const [x, z, w, d, h] of [
 ] as const) {
   m.fill("crate", [x, 0, z], [x + w, h, z + d]);
 }
+// ---- ce que l'audit de Noël a posé, contre les murs et loin des passages (design/alley/things.py)
+const solid = (...boxes: readonly (readonly [Point, Point])[]) =>
+  boxes.forEach(([min, max]) => m.fill("plank", min, max));
+// La banque : banc, buste, classeurs, bureau, archives ; en galerie, globe et livres
+solid(
+  [
+    [-10.4, 0, -7.95],
+    [-9, 0.5, -7.4],
+  ],
+  [
+    [-5.7, 0, -7.95],
+    [-5.1, 1.9, -7.4],
+  ],
+  [
+    [-6, 0, -16.4],
+    [-5.45, 1.35, -14.5],
+  ],
+  [
+    [-6, 0, -19.6],
+    [-4.8, 0.8, -18.6],
+  ],
+  [
+    [-1.5, 0, -19.6],
+    [-0.4, 1.95, -19],
+  ],
+  [
+    [-1.4, U, -19.5],
+    [-0.7, U + 1.05, -18.8],
+  ],
+  [
+    [-14.6, U, -18.9],
+    [-14.15, U + 2, -17],
+  ],
+);
+// (les cordons de la file d'attente : les balles passent)
+m.bars([-12.5, 0, -9.75], [-10.5, 0.95, -9.65]).bars(
+  [-4, 0, -9.75],
+  [-1.6, 0.95, -9.65],
+);
+// L'hôtel : l'horloge, des bagages, des livres, un fauteuil, la glacière ; puis les chambres
+solid(
+  [
+    [-7.3, 0, 11.7],
+    [-6.7, 2.2, 12.1],
+  ],
+  [
+    [-13.6, 0, 5.4],
+    [-12.8, 0.9, 6.4],
+  ],
+  [
+    [-13.6, 0, 14.7],
+    [-13.2, 2, 17.1],
+  ],
+  [
+    [-7.3, 0, 17.6],
+    [-6.35, 0.95, 18.5],
+  ],
+  [
+    [-1.3, 0, 12.5],
+    [-0.4, 1.85, 13.4],
+  ],
+  [
+    [-6.75, U, 5.4],
+    [-6.2, U + 0.85, 6.2],
+  ],
+  [
+    [-11.6, U, 8.6],
+    [-11.05, U + 0.9, 9.2],
+  ],
+  [
+    [-5.8, U, 5.4],
+    [-5, U + 0.8, 7],
+  ],
+  [
+    [-13.6, U, 14.3],
+    [-12.8, U + 0.78, 15.4],
+  ],
+  [
+    [-2.7, U, 17.8],
+    [-1.1, U + 0.6, 18.6],
+  ],
+);
+// La blanchisserie, le garage (la barque pend au plafond), la réserve et le bar
+solid(
+  [
+    [-19.3, 0, 9.5],
+    [-18.4, 0.75, 10.3],
+  ],
+  [
+    [-31.6, 0, 5.4],
+    [-30.8, 1.3, 6.3],
+  ],
+  [
+    [18.6, 0, -8.4],
+    [19.6, 1.05, -7.4],
+  ],
+  [
+    [20.7, U, -19.6],
+    [22.5, U + 0.85, -18.8],
+  ],
+  [
+    [19.3, 5.65, -13.8],
+    [20.7, 6.2, -9.4],
+  ],
+  [
+    [16.4, 0, 7],
+    [17.5, 1.25, 8.1],
+  ],
+  [
+    [22.2, 0, 18],
+    [23.4, 1.55, 18.6],
+  ],
+  [
+    [8.4, 0, 17.65],
+    [10.2, 1, 18.6],
+  ],
+  ...[17.1, 18.4, 19.7, 21].map((x): [Point, Point] => [
+    [x, 0, 15.26],
+    [x + 0.34, 0.74, 15.6],
+  ]),
+);
+// Les toits : pigeonnier, échecs, transats, potager, bal des chats et lit du guetteur
+// (plus de 0,5 m de haut près d'un parapet : sinon, on monterait dessus d'un pas)
+solid(
+  [
+    [-31.4, U, -16.4],
+    [-29.6, U + 1.6, -15.3],
+  ],
+  [
+    [-26.3, U, -6.9],
+    [-25.5, U + 0.72, -6.1],
+  ],
+  [
+    [-26.95, U, -6.7],
+    [-26.5, U + 0.45, -6.3],
+  ],
+  [
+    [-25.3, U, -6.7],
+    [-24.85, U + 0.45, -6.3],
+  ],
+  [
+    [-7.3, T, 10.3],
+    [-6.6, T + 0.62, 11.6],
+  ],
+  [
+    [-6.2, T, 10.3],
+    [-5.5, T + 0.62, 11.6],
+  ],
+  [
+    [-7.6, T, 5.4],
+    [-3.4, T + 0.62, 6.05],
+  ],
+  [
+    [-24.4, T, 14.7],
+    [-23.7, T + 0.8, 15.4],
+  ],
+  [
+    [9.2, U, 14],
+    [10.1, U + 0.62, 15.9],
+  ],
+);
 
 export type Tone = "warm" | "red" | "blue" | "green" | "pink" | "pale";
 /** Une lumière : sa place, sa force et sa couleur. `neon` : une enseigne */
@@ -702,6 +863,13 @@ const props: PropSpot[] = [
   one("bottle", BOTTLE, 17.4, 1.22, -19.2),
   one("bottle", BOTTLE, 20.4, 1.22, -19.2),
   one("lamp", LAMP, 19.9, U + 1.1, -17.7),
+  // Sur les meubles de l'audit de Noël : bureaux, étal de brosses, partie d'échecs
+  one("lamp", LAMP, -5, 1, -19.4),
+  one("lamp", LAMP, -13.3, U + 0.98, 14.5),
+  one("bottle", BOTTLE, -5.2, U + 0.97, 6.85),
+  one("bottle", BOTTLE, -25.62, U + 0.89, -6.78),
+  one("plant", [0.6, 1.1, 0.6], -9, 0.55, 5.8),
+  one("plant", [0.6, 1.1, 0.6], -5.2, U + 0.55, -19.2),
 ];
 
 /**

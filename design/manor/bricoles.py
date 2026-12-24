@@ -115,6 +115,71 @@ def bones(g,n=0):
     q=random.Random(n)
     for i in range(4):
         with g.move((q.random()-.5)*.6,.03,(q.random()-.5)*.6,q.random()*180): l=.08+.05*q.random(); g.bar((-l,0,0),(l,0,0),.014,'bone',5); [g.ball((s*l,0,e*.016),.02,'bone',5,3) for s in(-1,1) for e in(-1,1)]
+# ---- ce que l'audit de Noel a ajoute : la salle de bains, le tunnel, l'angle du bureau, la serre
+@piece('grand-pot','Grand pot de la serre','manoir',True)
+def bigpot(g,w=.54,h=1.05,d=.54,n=0):
+    pot(g,0,0,0,.24,.46,('terra','teal','terra','tealp' if 0 else 'teal')[n%4]); g.chain([(0,.42,0),(.02,.62,.01),(0,.78,0)],[.03,.025,.02],'bark',5); m=('leaf','ivy','velp','leaf2')[n%4]
+    with g.on(kind='thin'): frond(g,0,.44,0,7,.34,.28,m,n); frond(g,0,.74,0,6,.30,.26,m,n+.4); n%2 and [g.ball((.16*cos(a),.95,.16*sin(a)),.05,'pink',6,4) for a in(.4,2.5,4.6)]
+@piece('canard','Canard de bain géant','manoir',True)
+def duck(g,w=1.3,h=1.2,d=1.2,n=0):
+    """en caoutchouc ; il regarde qui entre"""
+    y='mustardp'; g.chain([(0,.30,.46),(0,.30,.34),(0,.34,.02),(0,.42,-.30),(0,.58,-.54)],[.16,.40,.50,.36,.07],y,12); g.ball((0,.86,.24),.30,y,11,7); g.lathe((0,0,.02),[(.40,0),(.48,.12)],y,12,caps=(0,0))
+    b(g,-.13,.13,.76,.81,.50,.66,'orange'); b(g,-.11,.11,.81,.855,.50,.62,'orange'); [g.ball((s*.125,.95,.49),.058,'white',7,5) for s in(-1,1)]; [g.ball((s*.125,.95,.535),.028,'black',6,4) for s in(-1,1)]
+    for s in(-1,1): g.chain([(s*.46,.42,.16),(s*.55,.44,-.08),(s*.46,.56,-.32)],[.10,.15,.03],y,7)
+    g.lathe((0,1.13,.22),[(.15,0),(.15,.02),(.10,.02),(.10,.07)],'black',9)
+@piece('paravent','Paravent','manoir',True)
+def screen(g,w=1.7,h=1.75,d=.35,n=0):
+    k=4
+    for i in range(k):
+        a,c=-w/2+w*i/k,-w/2+w*(i+1)/k; z0,z1=(-.10,.10) if i%2 else (.10,-.10); P=[(a+.02,.10,z0),(c-.02,.10,z1),(c-.02,h-.06,z1),(a+.02,h-.06,z0)]; g.quad(*P,'velg' if i%2 else 'cream'); g.quad(*P[::-1],'velg' if i%2 else 'cream')
+        [g.bar((a+.02,y,z0),(c-.02,y,z1),.022,'woodd',4) for y in(.10,.95,h-.06)]; [g.bar((x,0,z),(x,h,z),.024,'woodd',4) for x,z in((a+.02,z0),(c-.02,z1))]
+    with g.on(kind='thin'): g.fan([(-w/2+.10,h+.02,.14),(-w/2+.62,h+.02,.0),(-w/2+.60,h-.55,.02),(-w/2+.34,h-.62,.09),(-w/2+.14,h-.50,.15)][::-1],'plaid'); g.fan([(-w/2+.10,h+.02,.14),(-w/2+.62,h+.02,.0),(-w/2+.60,h-.55,.02),(-w/2+.34,h-.62,.09),(-w/2+.14,h-.50,.15)],'plaid')
+@piece('chauffe-eau','Ballon d’eau tiède','manoir',True)
+def boiler(g,w=.65,h=2.1,d=.65,n=0):
+    """le dos au mur"""
+    [g.bar((x,0,z),(x,.34,z),.025,'iron',5) for x in(-.18,.18) for z in(-.18,.18)]; g.lathe((0,.32,0),[(.20,0),(.29,.08),(.29,1.22),(.20,1.36)],'copperp',12,cap='brass',caps=(1,1)); [g.lathe((0,y,0),[(.297,0),(.297,.04)],'brass',12,caps=(0,0)) for y in(.55,1.40)]
+    g.chain([(0,1.66,0),(0,1.95,0),(-.0,1.95,-.30)],.035,'copperp',6); g.chain([(.18,.40,.05),(.30,.30,.05),(.30,.05,.05)],.025,'copperp',5); g.lathe((0,1.12,.28),[(.09,0),(.09,.03)],'white',10,'z',cap='white'); b(g,-.006,.006,1.12,1.19,.312,.318,'red'); note(g,'balance',0,.62,.295,.17) if 0 else None
+@piece('wagonnet','Wagonnet','manoir',True)
+def cart(g,w=1.4,h=1.0,d=.85,n=0):
+    """le long de x ; charge de cranes et d'une bouteille"""
+    A=[(-w/2+.16,.28),(w/2-.16,.28),(w/2,h-.06),(-w/2,h-.06)]
+    for s in(-1,1): P=[(x,y,s*(d/2-(.10 if y<.5 else 0))) for x,y in A]; g.fan(P if s>0 else P[::-1],'iron'); Q_=[(x,y,s*(d/2-(.14 if y<.5 else .05))) for x,y in A]; g.fan(Q_ if s<0 else Q_[::-1],'iron')
+    for s in(-1,1): x0,x1=s*(w/2-.16),s*w/2; P=[(x0,.28,d/2-.10),(x0,.28,-d/2+.10),(x1,h-.06,-d/2),(x1,h-.06,d/2)]; g.quad(*(P if s>0 else P[::-1]),'iron'); g.quad(*(P if s<0 else P[::-1]),'iron')
+    [g.bar(a,c,.028,'copperp',5) for a,c in(((-w/2,h-.05,-d/2),(w/2,h-.05,-d/2)),((-w/2,h-.05,d/2),(w/2,h-.05,d/2)),((-w/2,h-.05,-d/2),(-w/2,h-.05,d/2)),((w/2,h-.05,-d/2),(w/2,h-.05,d/2)))]; b(g,-w/2+.12,w/2-.12,.18,.28,-d/2+.16,d/2-.16,'woodd','B')
+    [g.lathe((x,.15,s*(d/2-.18)-.03),[(.15,0),(.15,.02),(.11,.03),(.11,.06)],'iron',10,'z',caps=(1,1)) for x in(-.36,.36) for s in(-1,1)]; g.fan([(-w/2+.05,h-.16,d/2-.06),(w/2-.05,h-.16,d/2-.06),(w/2-.05,h-.16,-d/2+.06),(-w/2+.05,h-.16,-d/2+.06)],'coal')
+    with g.on(kind='thin'):
+        for x,z,r in((-.38,.08,.12),(-.12,-.12,.11),(.16,.10,.12)): g.ball((x,h-.10,z),r,'bone',7,5); [g.ball((x+s*.045,h-.08,z+r*.88),.03,'black',5,3) for s in(-1,1)]
+        [g.ball((x,h-.14,z),.09,'coal',5,3) for x,z in((.42,-.14),(.44,.16),(-.02,.2),(-.5,-.2))]; g.lathe((.40,h-.14,.0),[(.05,0),(.05,.18),(.02,.24),(.02,.32)],'bottle',7)
+    note(g,'wagon',0,.48,d/2-.045,.30)
+@piece('rails','Rails de mine','manoir')
+def rails(g,l=6):
+    [b(g,-l/2+.3+i*.6,-l/2+.44+i*.6,0,.012,-.38,.38,'woodd','B') for i in range(int(l/.6))]; [b(g,-l/2,l/2,.0,.03,s*.27-.018,s*.27+.018,'copperp','B') for s in(-1,1)]
+@piece('porte-manteau','Porte-manteau','manoir',True)
+def coats(g,w=.5,h=1.9,d=.5,n=0):
+    g.lathe((0,0,0),[(.24,0),(.22,.04),(.04,.08),(.03,h-.10),(.05,h-.04),(.02,h)],'woodd',9); [g.chain([(0,h-.22,0),(.14*cos(a),h-.24,.14*sin(a)),(.19*cos(a),h-.12,.19*sin(a))],.014,'woodd',4) for a in(.5,2.1,3.6,5.2)]
+    with g.on(kind='thin'):
+        g.chain([(.13,h-.20,.08),(.15,h-.55,.10),(.17,h-1.15,.12)],[.05,.12,.17],'velb',7); g.lathe((-.17,h-.14,.09),[(.17,0),(.17,.012),(.10,.015),(.10,.13),(.09,.14)],'black',9); g.bar((-.16,.05,-.10),(-.17,h-.55,-.10),.014,'wood',5); g.chain([(-.17,h-.55,-.10),(-.17,h-.47,-.10),(-.10,h-.46,-.10)],.014,'wood',5)
+@piece('porte-serviettes','Porte-serviettes','manoir')
+def towels(g,w=1.2):
+    """contre un mur (z = 0)"""
+    g.bar((-w/2,0,.09),(w/2,0,.09),.014,'chrome',5); [g.bar((s*w/2,0,0),(s*w/2,0,.09),.014,'chrome',4) for s in(-1,1)]
+    for x,m,q in((-.32,'orange',.62),(.02,'cream',.50),(.34,'teal',.68)): b(g,x-.15,x+.15,-q,.012,.078,.112,m); b(g,x-.152,x+.152,-q+.05,-q+.09,.076,.114,'white')
+@piece('balance','Pèse-personne','manoir')
+def scale_(g): cushion(g,-.17,.17,0,.05,-.17,.17,'cream',.02); g.fan([(.07*cos(a),.052,-.07+.05*sin(a)) for a in[-2*pi*i/8 for i in range(8)]],'white'); b(g,-.004,.004,.052,.056,-.11,-.06,'red')
+@piece('flaque','Flaque et bulles','manoir')
+def puddle(g,r=.5,n=0):
+    q=random.Random(n); g.fan([(r*(.75+.35*q.random())*cos(a),.008,-r*(.75+.35*q.random())*.7*sin(a)) for a in[2*pi*i/11 for i in range(11)]],'glassw')
+    with g.on(kind='thin'): [g.ball((r*.8*(q.random()-.5),.03,r*.6*(q.random()-.5)),.02+.03*q.random(),'white',6,4) for _ in range(7)]
+@piece('caniveau','Conduite et vannes','manoir')
+def valves(g,l=4,n=0):
+    """contre un mur (z = 0), a hauteur de genou"""
+    [g.lathe((-l/2,y,.07),[(r,0),(r,l)],m,7,'x') for y,r,m in((0,.055,'copperp'),(.17,.035,'iron'))]; [b(g,x-.03,x+.03,-.09,.24,0,.14,'iron') for x in(-l*.42,0,l*.42)]
+    for i,x in enumerate((-l*.25,l*.2)): g.chain([(x+.13*cos(a),.02+.13*sin(a),.19) for a in[2*pi*j/8 for j in range(9)]],.016,'red' if (i+n)%2 else 'mustardp',4,False); g.bar((x,.02,.07),(x,.02,.19),.015,'iron',4); [g.bar((x-.13*cos(a),.02-.13*sin(a),.19),(x+.13*cos(a),.02+.13*sin(a),.19),.010,'iron',3) for a in(0,1.57)]
+@piece('barreaux','Soupirail à barreaux','manoir')
+def bars(g,w=.9,h=.55,n=0):
+    """au mur (z = 0) ; quelqu'un d'autre regarde aussi"""
+    g.fan([(-w/2,0,.008),(w/2,0,.008),(w/2,h,.008),(-w/2,h,.008)],'black'); [b(g,*q,0,.07,'limed','N') for q in((-w/2-.09,w/2+.09,-.09,0),(-w/2-.09,w/2+.09,h,h+.09),(-w/2-.09,-w/2,0,h),(w/2,w/2+.09,0,h))]; [g.bar((-w/2+w*(i+.5)/5,0,.04),(-w/2+w*(i+.5)/5,h,.04),.016,'iron',5) for i in range(5)]
+    with g.on(fire=1.4): [g.fan([(x+s*.05+.022*cos(a),y+.022*sin(a),.012) for a in[2*pi*i/7 for i in range(7)]],'lampo') for x,y in((-.22,.18),(.14,.30))[:1+n%2] for s in(-1,1)]
 def scatter(g):
     P=lambda id_,x,y,z,t=0,**k:put(g,id_,x,y,z,t,**k)
     def wall(id_,ax,c,s,u,y,**k): P(id_,*((u,y,c) if ax=='z' else (c,y,u)),{('z',1):0,('z',-1):180,('x',1):90,('x',-1):270}[ax,s],**k)
@@ -136,10 +201,18 @@ def scatter(g):
     [P('linge',x,U,z,t,n=n) for x,z,t,n in((9.4,-18.4,0,1),(12.6,-16.4,50,0),(8.6,-15.2,100,2),(13.4,-19.9,10,1),(14.3,-15.9,-40,2))]; P('seau',12.0,U,-20.4)
     [P('livres-tas',x,U,z,t,n=n) for x,z,t,n in((20.4,-17.4,0,3),(24.0,-20.9,50,6))]; P('journaux',22.7,U,-14.6,0,n=9)
     [P('livres-tas',x,U,z,t,n=n) for x,z,t,n in((-5.4,-17.0,20,1),)]; P('journaux',5.2,U,-16.2,0,n=11)
+    # ---- la salle de bains
+    P('flaque',-13.4,U,-15.9,20,r=.55,n=1); P('flaque',-10.6,U,-16.4,70,r=.4,n=4); P('balance',-8.0,U,-14.6,30); wall('porte-serviettes','x',-15.8,1,-14.0,U+1.45); wall('porte-serviettes','z',-21.6,1,-11.55,U+1.35,w=1.1); wall('affiche','z',-13,-1,-14.4,U+1.35,sign='canard',h=.34); wall('affiche','x',-7.4,-1,-14.6,U+1.12,sign='balance',h=.30); wall('trou-souris','z',-21.6,1,-10.7,U,n=0); wall('miroir','x',-15.8,1,-18.6,U+.95,w=.55,h=.9,m='chrome'); wall('papillons','z',-13,-1,-13.75 if 0 else -14.4,U+2.0,n=6,w=.9,h=.5)
+    # ---- l'angle du bureau, et le flanc de l'escalier
+    wall('cadre','z',-21.6,1,16.7,1.25,sign='map',h=.9); wall('affiche','z',-21.6,1,18.6,1.5,sign='heritage',h=.42); wall('applique','z',-21.6,1,17.75,2.05,k=.6); P('tapis',17.3,0,-20.75,0,w=2.9,d=1.2,m='rug1')
+    [wall('portrait','x',18.6,1,z,y,sign=s_,h=h) for z,y,s_,h in((-14.0,1.45,'p_aunt',1.0),(-15.2,1.35,'p_general',.95),(-16.35,1.15,'p_cat',.8))]; wall('applique','x',18.6,1,-13.35,2.05,k=.6); wall('affiche','x',18.6,1,-17.3,.95,sign='late',h=.28); P('journaux',19.4,0,-12.0,0,n=14)
+    # ---- le tunnel
+    P('rails',-1.4,L,-11.12,0,l=9); [wall('barreaux','z',-11.6,1,x,L+1.35,n=n) for x,n in((-9.2,1),(1.6,0))]; wall('barreaux','z',-9,-1,-3.4,L+1.35,n=1); [wall('caniveau','z',-9,-1,x,L+.42,l=l,n=n) for x,l,n in((-12.0,3.0,0),(1.2,6.0,1))]
+    [wall('affiche','z',z,s,x,L+y,sign=s_,h=h) for z,s,x,y,s_,h in((-11.6,1,-12.6,1.4,'demitour',.44),(-9,-1,-9.0,1.5,'courir',.40),(-11.6,1,-6.6,1.45,'rats',.40),(-9,-1,-.6,1.55,'echo',.42),(-11.6,1,4.6,1.4,'courir',.36))]
+    [wall('chandelle-murale','z',z,s,x,L+1.75,n=int(abs(x))) for z,s,x in((-11.6,1,-4.8),(-9,-1,3.4),(-9,-1,-6.0))]; [P('toile',x,-.4,z,t) for x,z,t in((-14,-9,90),(5.6,-11.6,270))]; P('osselets',2.4,L,-9.6,0,n=4); P('seau',-10.6,L,-11.1); P('livres-tas',.6,L,-11.0,30,n=5)
     # ---- sous terre
     [P('osselets',x,L,z,0,n=int(abs(x))) for x,z in((-19.4,-9.8),(-9.0,-9.4),(20.0,6.6))]; [wall('trou-souris','z',z,s,x,L,n=0) for x,z,s in((-5.0,-11.6,1),)]; P('journaux',14.4,L,-14.6,0,n=12); P('seau',-16.4,L,-8.6); P('seau',21.4,L,-6.4)
     # ---- la serre
     [P('panier-suspendu',x,2.8,z,0,l=.12,n=i) for i,(x,z) in enumerate(((-26.6,13),(-23,12.4),(-19.4,12.6),(-26.4,16.6),(-22.8,17.4),(-19.4,17.6)))]; [P('lampe-culture',x,2.8,z,0,l=.25) for x,z in((-24.8,14.8),(-20.8,14.8))]
     [P('lierre',x,0,z,t,w=w,h=2.5,n=i+20) for i,(x,z,t,w) in enumerate(((-28.0,15,90,3.4),(-17.42,18.4,270,2.0),(-20.0,9.82,0,2.2)))]; q=random.Random(8)
     for i in range(26): x,z=((-27.6+.9*q.random(),11.6+6.8*q.random()) if i%2 else (-24+6*q.random(),10.2+.5*q.random()) if i%4==0 else (-18.4+.7*q.random(),16.6+3.4*q.random())); P(*(('champignons',x,0,z,i*70) if i%5==0 else ('touffe-herbe',x,0,z,i*37)),n=i%8,**({} if i%5==0 else dict(k=1.2)))
-    [pot(g,x,0,z,r,h,m) or frond(g,x,h-.02,z,6,.26,.12,k) for x,z,r,h,m,k in((-27.3,13.4,.16,.20,'terra','leaf'),(-26.9,17.6,.18,.21,'terra','velp'),(-18.1,13.0,.15,.20,'teal','pink'),(-21.6,10.3,.17,.21,'terra','ivy'))]

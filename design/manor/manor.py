@@ -1,7 +1,7 @@
 """Decor de la Villa Sepulcre : les murs et la facade (murs.py), les meubles (salons.py, chambres.py, dehors.py), ce qui s'accroche et ou (pieces.py).
 Coordonnees du jeu (x est, y haut, z sud, en metres). Les blocs de src/app/sim/manor.ts font les collisions : chaque modele remplit le sien, a 15 cm pres.
 node tools/manor-blocks.mjs et node tools/walkable.mjs (depuis la racine, si l'arene change), python3 atlas.py, puis
-                        Blender -b --factory-startup -P manor.py          (manor.glb, copie dans src/assets/manor ; pieces.json ; BLEND=1 : manor.blend aussi ; QUICK=1 : sans controles ni lumiere)
+                        Blender -b --factory-startup -P manor.py          (manor.glb, copie dans src/assets/manor ; pieces.json ; BLEND=1 : manor.blend aussi ; QUICK=1 : sans controles ni lumiere ; -- pieces : l'index des decors seulement, voir design/decors/bibliotheque.py)
 La lumiere est calculee ici. Couleur d'un sommet : les lampes (rouge, vert, bleu), et l'ombre de contact (transparence).
 Second jeu d'UV : les bougies et les feux, qui ne craignent pas la coupure (u) ; et combien de ciel il voit, pour la lune et les eclairs (v)."""
 import bpy,json,math,os,random,shutil,subprocess,sys,time
@@ -10,6 +10,7 @@ from collections import defaultdict
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
 import skin,audit,kit,checks,pack
+sys.path.append(os.path.join(HERE,'..','decors')); import bibliotheque
 import outils,murs,bricoles,salons,chambres,dehors,pieces
 from outils import Part,put,arrange
 random.seed(66); pi=math.pi; cos,sin=math.cos,math.sin; QUICK=os.environ.get('QUICK'); T0=time.time()
@@ -42,6 +43,8 @@ def loose(n,f,*a,at,base=(.10,.09,.10),**k):
     p=Part(); f(p,*a,**k); LOOSE[n]=(p,at,base)
 LOOSE['rocker']=(rocker,(rc[0],ROCK['min'][1],rc[2]),None)
 loose('shelf',pieces.leaf_shelf,at=(23.2,0,2.5)); loose('hearth',pieces.leaf_hearth,at=(-7.2,0,-15.9)); loose('slab',pieces.trap_slab,lo[0]+.03,hi[0]-.03,lo[2]+.03,hi[2]-.03,at=(0,2.9,0)); loose('gate',pieces.trap_gate,at=(0,0,-13.2)); loose('wheel',pieces.trap_wheel,at=(1.9,1.5,-18.2)); loose('beast',pieces.beast,at=(-12.1,1,-21)); loose('wing',pieces.beast,True,at=(-12.1,1,-21))
+bibliotheque.write('manor',HERE); print('jamais posees :',[i for i in kit.REG if i not in kit.PLACED])
+if 'pieces' in sys.argv: bibliotheque.export('manor',HERE); sys.exit()
 # ---- controles
 if not QUICK:
     audit.settle(g); walk=json.load(open(os.path.join(HERE,'walk.json'))); hard=type('q',(),dict(v=g.v,f=[f for f,k in zip(g.f,g.k) if k!='cloth'])); audit.ghosts(hard,walk); audit.phantoms(hard,DATA['blocks']); checks.gaps(hard,BLOCKS+[dict(min=(-99,-9,-99),max=(99,-3.41,99),look='sand')],sides=((29.9,99,26.9),9)); checks.holes(hard,walk)
@@ -170,6 +173,5 @@ rd=lambda v:round(v,3); same=[]
 [same.append(f) for f in g.fires if not any(abs(f[0]-q[0])+abs(f[1]-q[1])+abs(f[2]-q[2])<.03 for q in same)]
 LIFE=dict(fires=[[rd(v) for v in f[:4]]+[1 if f[4] else 0] for f in same],clocks=[[rd(v) for v in c] for c in g.clocks],eyes=[[rd(v) for v in e] for e in g.eyes],bubbles=[[rd(v) for v in b] for b in g.bubbles],rocker=[rd(rc[0]),ROCK['min'][1],rd(rc[2])],sight=SIGHT)
 print({k:len(v) for k,v in LIFE.items()})
-open(os.path.join(HERE,'pieces.json'),'w').write('{"carte":"manor","unite":"m","pieces":[\n'+',\n'.join(json.dumps(p,ensure_ascii=False) for p in kit.index())+'\n]}\n'); print('pieces',len(kit.PLACED),'posees',sum(len(e['at']) for e in kit.PLACED.values()),'; jamais posees :',[i for i in kit.REG if i not in kit.PLACED])
 bpy.ops.object.select_all(action='SELECT'); f=os.path.join(HERE,'manor.glb'); bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',use_selection=True,export_image_format='AUTO',export_animations=False,export_vertex_color='ACTIVE'); pack.pack(f,LIFE); subprocess.run(['node',os.path.join(HERE,'..','planet','meshopt.mjs'),f],check=True); shutil.copy(f,os.path.join(HERE,'..','..','src','assets','manor','manor.glb')); print('GLB',os.path.getsize(f)//1024,'Ko, en',round(time.time()-T0),'s')
 if os.environ.get('BLEND'): bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE,'manor.blend'))

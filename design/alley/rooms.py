@@ -5,7 +5,7 @@ Une chose, 64 x 96 : la fenetre y fait 48 x 80, au milieu ; ce qui depasse sert 
 Premiere rangee : une fenetre fermee, on ne voit rien au travers (5 cm). Seconde : contre la vitre (12 cm). Troisieme : dans la piece (75 cm).
 Un batiment ou l'on entre n'a que des fenetres fermees : sa vraie piece dirait autre chose. Et jamais personne a une fenetre."""
 import math,random
-TOP=1504; ROOMS=('salon livres cuisine chambre bureau atelier bains entree reserve musique alambic grenier diner barbier cabine tableaux').split()
+TOP=2016; ROOMS=('salon livres cuisine chambre bureau atelier bains entree reserve musique alambic grenier diner barbier cabine tableaux').split()
 CLOSED='rouge vert bleu ocre prune voile baisse baisse2 lames lames2 volets volets2 volets3 planches journaux blanc'.split()
 NEAR='rouges verts lamelles store cafe chat fleurs bouteilles linge cage bleus fils guirlande vitrail chat2 rien'.split()
 DEEP='palmier lampadaire globe gramophone bocal malles mobile machine coffre fougere chevalet bateau fauteuil cheval pile rien2'.split()
