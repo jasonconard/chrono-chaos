@@ -1,3 +1,4 @@
+import { CASTS } from "../sim/cast";
 import { voiceOf } from "./voices";
 
 describe("souffle", () => {
@@ -15,5 +16,16 @@ describe("souffle", () => {
     ]);
     expect([breath("rosa"), breath("hana")]).toEqual(["light", "light"]);
     expect([breath("alba"), breath("lucienne")]).toEqual(["deep", "deep"]);
+  });
+
+  it("distingue ceux de la Planète K de leurs voisins de voix", () => {
+    const heard = (cast: Parameters<typeof voiceOf>[0]) => {
+      const { hit, pitch } = voiceOf(cast);
+      return `${hit[0]![0]} à ${pitch}`;
+    };
+    const news = ["vrac", "grabuge", "broutille"] as const;
+    const others = CASTS.filter((cast) => !news.some((one) => one === cast));
+    const known = new Set(others.map(heard));
+    expect(news.map(heard).filter((one) => known.has(one))).toEqual([]);
   });
 });

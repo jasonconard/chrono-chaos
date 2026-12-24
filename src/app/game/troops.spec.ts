@@ -1,4 +1,4 @@
-import { CAST, CASTS } from "../sim/cast";
+import { CAST, CASTS, CastId } from "../sim/cast";
 import { MAP_IDS } from "../sim/maps";
 import {
   ANYONE,
@@ -35,7 +35,9 @@ describe("les troupes toutes faites", () => {
 
   it("donnent une place à tout le monde", () => {
     const seen = new Set(READY.flatMap(({ members }) => members));
-    expect(CASTS.filter((id) => !seen.has(id))).toEqual([]);
+    // (ceux de la Planète K attendent la troupe de leur carte : à vider avec elle)
+    const waiting: readonly CastId[] = ["grabuge", "vrac", "broutille"];
+    expect(CASTS.filter((id) => !seen.has(id))).toEqual(waiting);
   });
 });
 

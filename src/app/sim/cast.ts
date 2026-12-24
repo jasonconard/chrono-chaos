@@ -56,8 +56,13 @@ export const CAST = {
   nyx: role("Nyx", "Futur proche", 0.12),
   rouille: role("Rouille", "Post-apocalypse", 0.14),
   juno: role("Juno", "Conquête spatiale", 0.14),
+  grabuge: role("Adjudante Grabuge", "Conquête spatiale", 0.14),
   brutus: role("BR-U7", "Futur robotique", 0.15),
   xzirr: role("Xzirr", "Futur intergalactique", 0.14),
+  vrac: role("Commandant Vrac", "Futur intergalactique", 0.12),
+  broutille: role("Broutille", "Futur intergalactique", 0.15, {
+    ...{ size: 0.9, belly: 0.25 },
+  }),
 } as const satisfies Record<string, Role>;
 
 export type CastId = keyof typeof CAST;

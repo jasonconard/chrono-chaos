@@ -1,3 +1,4 @@
+import { CAST } from "./cast";
 import { Zone, Side, ZoneHit, rayZones } from "./zones";
 
 /** Un tir vers -z, sur quelqu'un qui regarde le tireur (vers +z : cap de 180°) */
@@ -22,6 +23,26 @@ const at = (x: number, y: number): [Zone, Side] | null => {
   const hit = shoot(x, y);
   return hit && [hit.zone, hit.side];
 };
+
+describe("ceux de la Planète K", () => {
+  const over = (cast: keyof typeof CAST, x: number, y: number) => {
+    const out: ZoneHit = {
+      ...{ t: 0, zone: "torso", side: "R", nx: 0, ny: 0, nz: 0 },
+    };
+    const body = { x: 0, y: 0, z: 0, yaw: Math.PI, pitch: 0 };
+    const ray = { x, y, z: 5, dx: 0, dy: 0, dz: -1 };
+    return rayZones(ray, body, CAST[cast], out) ? out.zone : null;
+  };
+
+  it("se touchent là où on les voit", () => {
+    // (Broutille est plus petite, et plus large)
+    expect(over("broutille", 0, 1.86)).toBeNull();
+    expect(over("vrac", 0, 1.86)).toBe("head");
+    expect(over("broutille", 0.22, 1)).toBe("torso");
+    expect(over("vrac", 0.22, 1.05)).toBeNull();
+    expect(over("grabuge", 0, 1.7)).toBe("head");
+  });
+});
 
 describe("rayZones", () => {
   it("touche un gros ventre là où un autre serait manqué", () => {

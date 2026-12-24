@@ -39,7 +39,7 @@ describe("l'écran titre", () => {
       expect.stringMatching(/^Arcade.*\/arcade$/),
       expect.stringMatching(/^En ligne.*\/en-ligne$/),
       expect.stringMatching(
-        /^Personnages 44, et les vôtres \/arcade\?etape=perso$/,
+        /^Personnages 47, et les vôtres \/arcade\?etape=perso$/,
       ),
       "Réglages /reglages",
     ]);

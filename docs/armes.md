@@ -58,7 +58,7 @@ Tenir le tir. Elles perdent leur force avec la distance.
 | <img src="../src/assets/menu/arms/kalash.webp" height="34" alt=""> | **Kalachnikov** | 25 | 3 / 5 | 0,12 s | 30 | 90 | 2 s | 20 → 50 m | Katya |
 | <img src="../src/assets/menu/arms/sten.webp" height="34" alt=""> | **Mitraillette** | 21 | 4 / 6 | 0,1 s | 28 | 84 | 1,7 s | 12 → 34 m | Lucienne |
 | <img src="../src/assets/menu/arms/minigun.webp" height="34" alt=""> | **Sulfateuse** | 14 | 5 / 9 | 0,06 s | 90 | 90 | 3 s | 16 → 44 m | BR-U7 |
-| <img src="../src/assets/menu/arms/uzi.webp" height="34" alt=""> | **Micro-mitraillette** | 17 | 4 / 8 | 0,07 s | 32 | 96 | 1,5 s | 8 → 26 m | — |
+| <img src="../src/assets/menu/arms/uzi.webp" height="34" alt=""> | **Micro-mitraillette** | 17 | 4 / 8 | 0,07 s | 32 | 96 | 1,5 s | 8 → 26 m | Commandant Vrac |
 
 ## Gerbes
 
@@ -114,6 +114,8 @@ Tenir pour lancer plus loin : un arc montre la trajectoire, un cercle rouge la z
 | <img src="../src/assets/menu/arms/rocket.webp" height="34" alt=""> | **Lance-roquettes** | 135 | 4,2 m | 1 | 3 | 2,6 s | Tenir pour viser, relâcher pour tirer. Tout droit, 26 m/s : on peut l'esquiver. |
 | <img src="../src/assets/menu/arms/mine.webp" height="34" alt=""> | **Mines laser** | 120 | 3,6 m | 1 | 2 | 0,8 s | Tenir pour viser, relâcher pour la lancer : elle se colle au sol, au mur ou au plafond, là où le trait l'annonce, sans blesser personne en vol. Son rayon s'allume au bout d'une seconde, et qui le coupe saute. Un tir la fait exploser. |
 | <img src="../src/assets/menu/arms/molotov.webp" height="34" alt=""> | **Cocktails Molotov** | 25 + 30 par seconde | 2,3 m | 1 | 3 | 1,1 s | Se lance comme la dynamite, puis brûle 6 s. Les bots évitent les flammes. |
+
+Le lance-grenades est l'arme fétiche de l'Adjudante Grabuge, les mines laser celle de Broutille.
 
 **Le souffle.** Toute explosion pousse ceux qui sont autour, le tireur aussi : avec le lance-grenades ou le lance-roquettes, on se blesse moins soi-même (la moitié, ou 40 %), assez pour sauter plus haut grâce à une explosion. Attention près du vide.
 

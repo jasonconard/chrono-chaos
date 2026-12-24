@@ -13,6 +13,10 @@ describe("mode gore", () => {
     );
     expect(human).toBe(bloodOf("noel"));
     expect(new Set([human, alien, robot]).size).toBe(3);
+    // (l'équipage du vaisseau : une couleur chacun ; l'adjudante, elle, est humaine)
+    const [pilot, mechanic] = (["vrac", "broutille"] as const).map(bloodOf);
+    expect(new Set([human, alien, robot, pilot, mechanic]).size).toBe(5);
+    expect(bloodOf("grabuge")).toBe(human);
   });
 
   it("tache le sol un instant après le coup, et y reste", () => {

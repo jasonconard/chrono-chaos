@@ -40,7 +40,8 @@ const TONES: Readonly<Record<Exclude<CastId, Take>, Tone>> = {
   ...{ monica: ["lady", 1.08], dahlia: ["lady", 0.97] },
   ...{ marlow: ["tough", 0.97, 1], bruno: ["tough", 1] },
   ...{ donato: ["old", 0.88], kevin: ["young", 1.15] },
-  victoria: ["lady", 0.92],
+  ...{ victoria: ["lady", 0.92], grabuge: ["lady", 0.86] },
+  ...{ vrac: ["old", 1.2, 1], broutille: ["strong", 0.8] },
 };
 
 const NAMES: Readonly<Record<Kind, string>> = {

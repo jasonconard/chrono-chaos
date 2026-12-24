@@ -12,7 +12,7 @@ import type { CastId } from "../sim/cast";
   selector: "app-face",
   template: `<span
     [class.small]="cast() === 'hana'"
-    [class.big]="cast() === 'brutus' || cast() === 'xzirr'"
+    [class.big]="tall()"
     [style.background-image]="'url(' + image() + ')'"
   ></span>`,
   styles: `
@@ -49,6 +49,10 @@ export class FaceComponent {
   readonly cast = input.required<CastId>();
   /** Le numéro d'un personnage créé, montré à la place */
   readonly made = input<string | null>(null);
+  /** Ceux qui dépassent : antennes, casque, voiles */
+  protected readonly tall = computed(() =>
+    ["brutus", "xzirr", "vrac"].includes(this.cast()),
+  );
   protected readonly image = computed(() =>
     portraitOf(this.cast(), this.made()),
   );
