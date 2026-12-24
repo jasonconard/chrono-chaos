@@ -12,6 +12,10 @@ import {
   type Look,
   FEATURES,
   isOptional,
+  type Mood,
+  MOODS,
+  type Pose,
+  POSES,
   SLOTS,
   type Slot,
   type Tint,
@@ -137,10 +141,24 @@ export function paint(
   return { ...look, fabrics: { ...look.fabrics, [slot]: pair } };
 }
 
+/** Change la pose ; l'ordinaire ne s'enregistre pas */
+export const strike = (look: Look, pose: Pose): Look =>
+  pose === POSES[0] ? without(look, "pose") : { ...look, pose };
+
+/** Change l'humeur, de même */
+export const cheer = (look: Look, mood: Mood): Look =>
+  mood === MOODS[0] ? without(look, "mood") : { ...look, mood };
+
+function without(look: Look, key: "pose" | "mood"): Look {
+  const next = { ...look };
+  delete next[key];
+  return next;
+}
+
 export function sameDraft(a: Draft, b: Draft): boolean {
   const flat = ({ name, voice, look }: Draft) =>
     JSON.stringify([
-      ...[name, voice, look.body],
+      ...[name, voice, look.body, look.pose, look.mood],
       ...TINTS.map((tint) => look.colors[tint]),
       ...SLOTS.map((slot) => [look.pieces[slot], look.fabrics[slot]]),
     ]);

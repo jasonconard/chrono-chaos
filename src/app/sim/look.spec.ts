@@ -40,6 +40,14 @@ describe("l'apparence d'un personnage créé", () => {
     );
   });
 
+  it("garde la pose et l'humeur, et oublie celles qui n'existent pas", () => {
+    const proud: Look = { ...LOOK, pose: "fiere", mood: "joie" };
+    expect(readLook(JSON.parse(JSON.stringify(proud)))).toEqual(proud);
+    const odd = readLook({ ...LOOK, pose: "volante", mood: 3 });
+    expect(odd).toEqual(LOOK);
+    expect(Object.keys(odd!)).not.toContain("pose");
+  });
+
   it("oublie ce qu'elle ne connaît pas", () => {
     const more = { ...LOOK, extra: 1, pieces: { ...LOOK.pieces, aile: "x" } };
     expect(readLook(more)).toEqual(LOOK);

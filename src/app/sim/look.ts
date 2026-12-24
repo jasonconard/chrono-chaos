@@ -32,6 +32,18 @@ export const TINTS = [
 ] as readonly Tint[];
 export type Tint = "peau" | "cheveux" | "iris" | "levres" | "paupieres";
 
+/** Sa façon de se tenir et son air habituel, dans les menus ; les premiers sont l'ordinaire */
+export const POSES = [
+  ...(["detendue", "fiere", "bagarreuse"] as const),
+  ...(["timide", "heroique", "nonchalante"] as const),
+] as const;
+export type Pose = (typeof POSES)[number];
+export const MOODS = [
+  ...(["neutre", "joie", "colere"] as const),
+  ...(["surprise", "clin", "moue"] as const),
+] as const;
+export type Mood = (typeof MOODS)[number];
+
 /** « #rrvvbb » */
 export type Hex = string;
 
@@ -43,6 +55,8 @@ export interface Look {
   readonly colors: Readonly<Record<Tint, Hex>>;
   /** Les deux tissus de chaque pièce ; sans eux, ceux de sa fiche */
   readonly fabrics: Readonly<Partial<Record<Slot, readonly [Hex, Hex]>>>;
+  readonly pose?: Pose;
+  readonly mood?: Mood;
 }
 
 /** Ce qui distingue un personnage créé d'un personnage de la troupe */
@@ -64,9 +78,11 @@ export const isHex = (value: unknown): value is Hex =>
 
 /** Une apparence venue d'ailleurs, vérifiée ; nulle si elle ne tient pas debout */
 export function readLook(value: unknown): Look | null {
-  const { body, pieces, colors, fabrics } = (value ?? {}) as {
+  const { body, pieces, colors, fabrics, ...manner } = (value ?? {}) as {
     [key in keyof Look]?: Record<string, unknown> | string;
   };
+  const pose = POSES.find((one) => one === manner.pose);
+  const mood = MOODS.find((one) => one === manner.mood);
   const known = BODY_IDS.find((id) => id === body);
   if (!known) {
     return null;
@@ -95,6 +111,8 @@ export function readLook(value: unknown): Look | null {
     pieces: worn,
     colors: Object.fromEntries(tints) as Record<Tint, Hex>,
     fabrics: dyed,
+    ...(pose && { pose }),
+    ...(mood && { mood }),
   };
 }
 

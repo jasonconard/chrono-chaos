@@ -7,7 +7,9 @@ import {
   fitLook,
   isUsable,
   paint,
+  cheer,
   sameDraft,
+  strike,
   typedName,
   wear,
 } from "./look-draft";
@@ -213,10 +215,22 @@ describe("le brouillon", () => {
       { look: paint(look, "visage", "iris", "#000000", femme) },
       { look: paint(look, "bas", "tissu1", "#000000", femme) },
       { look: { ...look, body: "homme" as const } },
+      { look: { ...look, pose: "fiere" as const } },
+      { look: { ...look, mood: "joie" as const } },
     ];
     for (const change of others) {
       expect(sameDraft(draft, { ...draft, ...change })).toBe(false);
     }
+  });
+});
+
+describe("la pose et l'humeur", () => {
+  it("ne s'enregistrent que si elles changent de l'ordinaire", () => {
+    const proud = strike(cheer(look, "joie"), "fiere");
+    expect(proud).toEqual({ ...look, pose: "fiere", mood: "joie" });
+    const calm = strike(cheer(proud, "neutre"), "detendue");
+    expect(calm).toEqual(look);
+    expect(Object.keys(calm)).not.toContain("pose");
   });
 });
 
