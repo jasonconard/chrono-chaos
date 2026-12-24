@@ -3,6 +3,7 @@ On remplit une grille avec le volume exact des blocs, on la floute (les aretes s
 on y creuse des strates et des bosses (10 cm au plus la ou l'on passe), puis on en tire une peau (« surface nets »), allegee ensuite par Blender.
 Vaisseau et bunker comptent comme pleins : leur sol et leurs murs sont dessines par ship.py et bunker.py."""
 import math
+from collections import Counter
 import numpy as np, bpy
 from mathutils import Vector as V
 STEP=np.array((.32,.2,.32)); LO=np.array((-48.,-4.2,-30.4)); HI=np.array((48.,10.2,30.4))
@@ -75,7 +76,10 @@ def build(blocks,keep=36000):
     out=(np.abs(C[:,0])>47.4)|(np.abs(C[:,2])>30)|(C[:,1]<-3.6); Q=Q[~(gone|out)]
     used=np.unique(Q); re=-np.ones(len(P),'i4'); re[used]=np.arange(len(used)); P,Q=P[used],re[Q]
     me=bpy.data.meshes.new('relief'); me.from_pydata([(p[0],-p[2],p[1]) for p in P],[],Q.tolist()); o=bpy.data.objects.new('relief',me); bpy.context.scene.collection.objects.link(o); m=o.modifiers.new('d','DECIMATE'); m.ratio=min(1,keep/(2*len(Q))); m.use_collapse_triangulate=True
-    ev=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); P=[V((v.co.x,v.co.z,-v.co.y)) for v in ev.vertices]; T=[tuple(p.vertices) for p in ev.polygons]; print('relief',2*len(Q),'->',len(T),'triangles'); bpy.data.objects.remove(o); return [hold(p,blocks) for p in P],T
+    ev=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); P=[V((v.co.x,v.co.z,-v.co.y)) for v in ev.vertices]; T=_twins([tuple(p.vertices) for p in ev.polygons]); print('relief',2*len(Q),'->',len(T),'triangles'); bpy.data.objects.remove(o); return [hold(p,blocks) for p in P],T
+def _twins(T):
+    """sans les triangles dos a dos sur les memes sommets : la decimation en laisse un, plat, que Blender juge invalide a l'export ; la surface reste fermee"""
+    n=Counter(map(frozenset,T)); return [t for t in T if n[frozenset(t)]==1]
 def hold(p,blocks,most=.13):
     """ramene un sommet a 13 cm de ce qui arrete vraiment les pas et les balles, la ou l'on va"""
     if abs(p[0])>44.8 or abs(p[2])>27.3 or p[1]>5.9 or any(b['min'][0]-.4<p[0]<b['max'][0]+.4 and b['min'][2]-.4<p[2]<b['max'][2]+.4 and b['min'][1]-.3<p[1]<b['max'][1]+.3 for b in blocks if b.get('rise')) or any(inside(p,b,.4) for b in(*BUILT,GANG)): return p
