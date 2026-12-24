@@ -43,6 +43,18 @@ describe("ceux du manoir", () => {
   });
 });
 
+describe("ceux de la basse-cour", () => {
+  it("se touchent là où on les voit", () => {
+    // (le ventre du canard et la coquille de l'escargot dépassent)
+    expect(over("barbotin", 0.21, 1.1)).toBe("torso");
+    expect(over("cagouille", 0.21, 1.1)).toBe("torso");
+    expect(over("thermidor", 0.21, 1.1)).toBeNull();
+    // (ni les cornes ni les antennes ne comptent)
+    expect(over("cabriole", 0, 1.96)).toBeNull();
+    expect(over("cabriole", 0, 1.8)).toBe("head");
+  });
+});
+
 describe("ceux de la Planète K", () => {
   it("se touchent là où on les voit", () => {
     // (Broutille est plus petite, et plus large)

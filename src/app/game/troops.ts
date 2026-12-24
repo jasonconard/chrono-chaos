@@ -22,7 +22,7 @@ const ADVISED: Readonly<Record<MapId, Troop>> = {
   town: ready(
     ...(["town", "Gâchettes de l’Ouest"] as const),
     ...(["cowboy", "barnabe", "ada", "itzel", "rascasse"] as const),
-    ...(["alba", "ophelia", "otto", "margot"] as const),
+    ...(["alba", "ophelia", "otto", "margot", "piquant"] as const),
   ),
   castle: ready(
     ...(["castle", "Cour de Froidecuisse"] as const),
@@ -37,7 +37,7 @@ const ADVISED: Readonly<Record<MapId, Troop>> = {
   alley: ready(
     ...(["alley", "Nuit de Bourbon"] as const),
     ...(["vinnie", "dahlia", "marlow", "donato", "lucienne"] as const),
-    ...(["eddie", "otto", "ada", "gaston"] as const),
+    ...(["eddie", "otto", "ada", "gaston", "ramier"] as const),
   ),
   // (provisoire : ses propres personnages arrivent)
   planet: ready(
@@ -74,6 +74,11 @@ export const READY: readonly Troop[] = [
     ...(["futur", "Machines et étoiles"] as const),
     ...(["brutus", "xzirr", "comete", "juno", "nyx"] as const),
     ...(["rouille", "kevin"] as const),
+  ),
+  ready(
+    ...(["bassecour", "Basse-cour et Cie"] as const),
+    ...(["barbotin", "cabriole", "thermidor"] as const),
+    ...(["piquant", "ramier", "cagouille", "xzirr"] as const),
   ),
 ];
 

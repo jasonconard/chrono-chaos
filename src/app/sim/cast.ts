@@ -72,6 +72,13 @@ export const CAST = {
   broutille: role("Broutille", "Futur intergalactique", 0.15, {
     ...{ size: 0.9, belly: 0.25 },
   }),
+  // (les loufoques, de toutes les époques)
+  piquant: role("Anatole Piquant", "Far West", 0.14, { size: 1.02 }),
+  thermidor: role("Achille Thermidor", "Belle Époque", 0.13, { size: 1.03 }),
+  ramier: role("Honoré Ramier", "Années 30", 0.17),
+  cabriole: role("Odile Cabriole", "Années 70", 0.17),
+  barbotin: role("Barbotin", "Années 80", 0.14, { belly: 0.22 }),
+  cagouille: role("Fulgence Cagouille", "Aujourd’hui", 0.13, { belly: 0.22 }),
 } as const satisfies Record<string, Role>;
 
 export type CastId = keyof typeof CAST;

@@ -32,7 +32,7 @@ Un tir par appui, ou à leur cadence si on tient.
 
 |  | Arme | Dégâts | Coups pour abattre (tête / torse) | Entre deux tirs | Chargeur | Réserve | Recharger | Portée | Arme fétiche de |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| <img src="../src/assets/menu/arms/revolver.webp" height="34" alt=""> | **Revolver** | 50 | 2 / 3 | 0,34 s | 6 | 24 | 1,5 s | 60 m | Le Cow-boy, Johnny Flamingo, Lenny |
+| <img src="../src/assets/menu/arms/revolver.webp" height="34" alt=""> | **Revolver** | 50 | 2 / 3 | 0,34 s | 6 | 24 | 1,5 s | 60 m | Le Cow-boy, Johnny Flamingo, Lenny, Anatole Piquant |
 | <img src="../src/assets/menu/arms/pair.webp" height="34" alt=""> | **Revolvers** | 50 | 2 / 3 | 0,18 s | 12 | 36 | 2 s | 60 m | — |
 | <img src="../src/assets/menu/arms/silenced.webp" height="34" alt=""> | **Silencieux** | 36 | 2 / 4 | 0,24 s | 10 | 40 | 1,3 s | 60 m | Anselme, Sunny, Dahlia Swing, Monsieur Canapé |
 | <img src="../src/assets/menu/arms/broom.webp" height="34" alt=""> | **Pistolet d’aviateur** | 34 | 2 / 4 | 0,2 s | 10 | 40 | 1,5 s | 60 m | Baron Otto |
@@ -40,11 +40,11 @@ Un tir par appui, ou à leur cadence si on tient.
 | <img src="../src/assets/menu/arms/steam.webp" height="34" alt=""> | **Fusil à vapeur** | 72 | 1 / 2 | 0,8 s | 3 | 12 | 2,2 s | 80 m | Lady Ophélia |
 | <img src="../src/assets/menu/arms/laser.webp" height="34" alt=""> | **Fusil laser** | 40 | 2 / 4 | 0,3 s | 12 | 48 | 1,8 s | 90 m | Nyx |
 | <img src="../src/assets/menu/arms/acid.webp" height="34" alt=""> | **Glande à acide** | 34 | 2 / 4 | 0,26 s | 10 | 40 | 1,6 s | 60 m | Xzirr, Girolle |
-| <img src="../src/assets/menu/arms/umbrella.webp" height="34" alt=""> | **Parapluie-fusil** | 58 | 2 / 3 | 0,5 s | 5 | 20 | 1,6 s | 60 m | Miss Ada, Mademoiselle Suaire |
+| <img src="../src/assets/menu/arms/umbrella.webp" height="34" alt=""> | **Parapluie-fusil** | 58 | 2 / 3 | 0,5 s | 5 | 20 | 1,6 s | 60 m | Miss Ada, Mademoiselle Suaire, Barbotin |
 | <img src="../src/assets/menu/arms/wand.webp" height="34" alt=""> | **Baguette magique** | 38 | 2 / 4 | 0,36 s | 8 | 32 | 1 s | 60 m | Rosa |
 | <img src="../src/assets/menu/arms/nine.webp" height="34" alt=""> | **Pistolet 9 mm** | 31 | 3 / 5 | 0,17 s | 15 | 60 | 1,3 s | 60 m | Jack Dalton |
 | <img src="../src/assets/menu/arms/ninepair.webp" height="34" alt=""> | **Pistolets 9 mm** | 31 | 3 / 5 | 0,1 s | 30 | 60 | 2 s | 60 m | — |
-| <img src="../src/assets/menu/arms/colt.webp" height="34" alt=""> | **Pistolet 1911** | 46 | 2 / 3 | 0,27 s | 7 | 28 | 1,3 s | 60 m | Sam Mallone |
+| <img src="../src/assets/menu/arms/colt.webp" height="34" alt=""> | **Pistolet 1911** | 46 | 2 / 3 | 0,27 s | 7 | 28 | 1,3 s | 60 m | Sam Mallone, Honoré Ramier |
 
 « Revolvers » est la paire : ramasser un deuxième revolver la donne. Les deux tirent tour à tour. Pareil pour les 9 mm.
 
@@ -115,7 +115,7 @@ Tenir pour lancer plus loin : un arc montre la trajectoire, un cercle rouge la z
 | <img src="../src/assets/menu/arms/mine.webp" height="34" alt=""> | **Mines laser** | 120 | 3,6 m | 1 | 2 | 0,8 s | Tenir pour viser, relâcher pour la lancer : elle se colle au sol, au mur ou au plafond, là où le trait l'annonce, sans blesser personne en vol. Son rayon s'allume au bout d'une seconde, et qui le coupe saute. Un tir la fait exploser. |
 | <img src="../src/assets/menu/arms/molotov.webp" height="34" alt=""> | **Cocktails Molotov** | 25 + 30 par seconde | 2,3 m | 1 | 3 | 1,1 s | Se lance comme la dynamite, puis brûle 6 s. Les bots évitent les flammes. |
 
-Le lance-grenades est l'arme fétiche de l'Adjudante Grabuge, les mines laser celle de Broutille.
+Le lance-grenades est l'arme fétiche de l'Adjudante Grabuge, les mines laser celle de Broutille, le lance-roquettes celle de Fulgence Cagouille.
 
 **Le souffle.** Toute explosion pousse ceux qui sont autour, le tireur aussi : avec le lance-grenades ou le lance-roquettes, on se blesse moins soi-même (la moitié, ou 40 %), assez pour sauter plus haut grâce à une explosion. Attention près du vide.
 
@@ -126,7 +126,7 @@ Le lance-grenades est l'arme fétiche de l'Adjudante Grabuge, les mines laser ce
 | <img src="../src/assets/menu/arms/sniper.webp" height="34" alt=""> | **Fusil de précision** | 72 (108 à la tête : un coup) | 4 | 8 | 2,4 s | 140 m |
 | <img src="../src/assets/menu/arms/beam.webp" height="34" alt=""> | **Fusil cafteur** | 84 (126 à la tête : un coup) | 3 | 9 | 2,2 s | 140 m |
 
-Tenir le tir pour regarder dans la lunette, relâcher pour tirer. Le fusil de précision est l'arme fétiche de Victoria Stern. L'image flotte un peu : s'accroupir la calme. Un appui trop bref tire moins fort.
+Tenir le tir pour regarder dans la lunette, relâcher pour tirer. Le fusil de précision est l'arme fétiche de Victoria Stern, le fusil cafteur celle d'Odile Cabriole. L'image flotte un peu : s'accroupir la calme. Un appui trop bref tire moins fort.
 
 Le fusil cafteur vient du bunker de la Planète K. Il tire un rayon plus puissant (deux coups suffisent, même dans les jambes), mais plus lentement : 0,75 s pour bien viser au lieu de 0,6 s, 1,4 s entre deux tirs au lieu de 1,1 s. Et son rayon reste une demi-seconde dans l'air : tout le monde voit d'où il vient. Même un tir perdu dans le ciel laisse sa trace.
 
@@ -136,7 +136,7 @@ Le fusil cafteur vient du bunker de la Planète K. Il tire un rayon plus puissan
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | <img src="../src/assets/menu/arms/ricochet.webp" height="34" alt=""> | **Postillonneur** | 44 | 2 / 3 | 0,32 s | 8 | 32 | 1,5 s | 32 m/s |
 
-Un pistolet vivant, trouvé dans le vaisseau écrasé de la Planète K. Sa bille de plasma va tout droit et blesse au contact. Elle rebondit deux fois sur les murs, le sol ou le plafond, comme un rayon sur un miroir, et fait toujours aussi mal après. Au troisième obstacle, elle s'éteint, sans explosion. Elle ne blesse jamais celui qui l'a tirée. Les bots visent un peu en avant de celui qui court, mais ne calculent pas les rebonds.
+Un pistolet vivant, trouvé dans le vaisseau écrasé de la Planète K. Sa bille de plasma va tout droit et blesse au contact. Elle rebondit deux fois sur les murs, le sol ou le plafond, comme un rayon sur un miroir, et fait toujours aussi mal après. Au troisième obstacle, elle s'éteint, sans explosion. Elle ne blesse jamais celui qui l'a tirée. Les bots visent un peu en avant de celui qui court, mais ne calculent pas les rebonds. C'est l'arme fétiche d'Achille Thermidor.
 
 ## Corps à corps
 

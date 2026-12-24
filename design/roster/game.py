@@ -1,6 +1,6 @@
 """Exporte un personnage pour le jeu : sans arme (elles sont dans arsenal.glb, voir arsenal.py), avec les seules animations utiles aux parties.
 Blender -b --factory-startup -P game.py -- <id>                 ecrit game/<id>.glb
-Blender -b --factory-startup -P game.py -- <id> sheet Clip ...  planche de controle (renders/g_<id>_<clip>.png) ; ARME=<nom> choisit ce qu'il tient
+Blender -b --factory-startup -P game.py -- <id> sheet Clip ...  planche de controle (renders/g_<id>_<clip>.png) ; ARME=<nom> choisit ce qu'il tient, PRES=1 cadre le buste, DOS=1 le montre de derriere
 SORTIE=<fichier> ecrit ailleurs que dans game/ (voir allures.py)"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from gags import *
@@ -68,6 +68,8 @@ def rows(c):
 if "sheet" in A_:
     VUE=(.3*k_,-4.9*k_,1.5*k_) if os.environ.get("FACE") else (2.6*k_,-4.6*k_,1.5*k_)
     from tslib import shot,sheet
+    PRES=os.environ.get('PRES')
+    if os.environ.get('DOS'): VUE=(-1.6*k_,4.7*k_,1.7*k_)
     for c in A_[2:]:
         ts,R=rows(c); P=[]; n=10
         if c=='Rise':   # comme en jeu, il monte de 1,9 m
@@ -76,7 +78,7 @@ if "sheet" in A_:
             if o.name.startswith('W_'): bpy.data.objects.remove(o)
         if os.environ.get('ARME')!='rien': attach(rig,os.environ.get('ARME') or ('bow' if is_bow(c) else 'slingshot' if is_sling(c) else 'kalash' if is_rifle(c) else 'axe' if c.endswith(('Melee','Swing')) else 'revolver'),None)
         for i in range(n):
-            j=round(i*(len(ts)-1)/(n-1)); pose(R[j]); bpy.context.view_layer.update(); p=os.path.join(bpy.app.tempdir,f'{c}{i}.png'); shot(p,VUE,(0,.1,.88*k_),40,(210,300)); P.append(p)
+            j=round(i*(len(ts)-1)/(n-1)); pose(R[j]); bpy.context.view_layer.update(); p=os.path.join(bpy.app.tempdir,f'{c}{i}.png'); shot(p,VUE,(0,.1,(1.30 if PRES else .88)*k_),120 if PRES else 40,(620,620) if PRES else (210,300)); P.append(p)
         sheet(P,os.path.join(OUT,'renders','g_'+cid+'_'+c+'.png')); print('PLANCHE',cid,c,'tete',np.round(np.array(rig.pose.bones['head'].tail)[1:],2),np.round(np.array(rig.pose.bones['head'].head)[1:],2))
     sys.exit()
 def squeeze(f):

@@ -21,6 +21,15 @@ describe("mode gore", () => {
     expect(bloodOf({ cast: "grabuge" })).toBe(human);
   });
 
+  it("donne de la sève au cactus, et du sang bleu à qui en a un vrai", () => {
+    const of = (cast: Parameters<typeof bloodOf>[0]["cast"]) =>
+      bloodOf({ cast });
+    expect(of("piquant")).not.toBe(of("rosa"));
+    expect(of("thermidor")).toBe(of("vrac"));
+    expect(of("cagouille")).toBe(of("vrac"));
+    expect(of("ramier")).toBe(of("rosa"));
+  });
+
   it("donne aux morts-vivants un sang passé, même à un personnage créé", () => {
     const zombie = bloodOf({ cast: "victoria", undead: "zombie" });
     expect(zombie).not.toBe(bloodOf({ cast: "victoria" }));
