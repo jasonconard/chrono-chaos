@@ -28,7 +28,6 @@ FACES=dict(
  # triangle : menton tres fin, petit nez, yeux de chat
  nyx=dict(chin=.017,jaw=.036,mou=.054,che=.073,tem=.078,L=-.004,nw=.75,nl=.70,nz=.004,nt=.002,ew=.0215,eh=.0112,ex=.0350,ez=1.757,tilt=.34,joue=.006,jz=1.720,mw=.019,lu=.0070,ll=.0095,mz=1.677,bt=.0024,ba=.003,bi=.24,bz=1.784),
  # rectangle long d'aristocrate, nez a bosse, levres fines, paupieres tombantes, pattes d'oie
- ophelia=dict(chin=.040,jaw=.056,mou=.061,che=.066,tem=.074,L=.015,ch=.002,nw=.92,nl=1.22,nb=.010,nz=-.004,ew=.0185,eh=.0098,ex=.0320,tilt=-.10,joue=.004,cave=.003,mw=.022,lu=.0055,ll=.0070,mz=1.668,sm=-3,bt=.0016,ba=.011,bz=1.791,rid=0.5),
  # coeur : joues douces, petit menton, petit nez, tres grands yeux (visage valide : mesure)
  rosa=dict(bi=-0.05,chin=0.026,jaw=0.046,mou=.063,che=.076,tem=.079,L=-.005,nw=.82,nl=.74,nz=.003,nt=.003,ew=.0225,eh=.0140,ex=.0355,ez=1.758,tilt=.10,joue=.009,jz=1.708,creux=.010,mw=.023,lu=.0090,ll=.0100,mz=1.679,sm=7,bt=.0021,ba=0.0065,bz=1.789,grid='low'),
  # joues creuses, menton carre, nez casse, yeux etroits
