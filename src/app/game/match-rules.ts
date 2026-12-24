@@ -12,6 +12,8 @@ export const TIMES = [
   ...[180, 300, 600, 900, 1200, 1800, 2700, 3600],
   Infinity,
 ] as const;
+/** Secondes à tenir le sablier, ou points des zones */
+export const POINTS = [30, 60, 90, 120, 150, 200, 300, 500] as const;
 export const LIVES = [1, 3, 5, 10, 20, 30, 50, 100] as const;
 /** Compte à rebours : le temps de départ, et le gain par victime (s) */
 export const CLOCKS = [30, 45, 60, 90, 120, 180, 240, 300] as const;
@@ -26,6 +28,9 @@ export const MODE_NAMES: Readonly<Record<GameMode, string>> = {
   teams: "Équipes",
   survival: "Survie",
   countdown: "Compte à rebours",
+  hourglass: "Le sablier",
+  zones: "Zones",
+  virus: "Virus",
 };
 
 /** Les règles conseillées, et ce qui en change selon le mode */
@@ -35,13 +40,19 @@ const TWEAKS: Readonly<Record<GameMode, Partial<MatchRules>>> = {
   teams: { goal: 20, time: 300 },
   survival: { time: 300 },
   countdown: {},
+  hourglass: { points: 60, time: 300 },
+  zones: { points: 200, time: 300 },
+  virus: { time: 180 },
 };
 /** Les règles sans effet dans un mode ne comptent pas */
 const UNUSED: Readonly<Record<GameMode, readonly (keyof MatchRules)[]>> = {
-  solo: ["friendly", "lives", "clock", "bonus"],
-  teams: ["lives", "clock", "bonus"],
-  survival: ["friendly", "goal", "clock", "bonus"],
-  countdown: ["friendly", "goal", "lives", "time"],
+  solo: ["friendly", "lives", "clock", "bonus", "points"],
+  teams: ["lives", "clock", "bonus", "points"],
+  survival: ["friendly", "goal", "clock", "bonus", "points"],
+  countdown: ["friendly", "goal", "lives", "time", "points"],
+  hourglass: ["friendly", "goal", "lives", "clock", "bonus"],
+  zones: ["goal", "lives", "clock", "bonus"],
+  virus: ["friendly", "goal", "lives", "clock", "bonus", "points"],
 };
 
 export const advised = (mode: GameMode): MatchRules => ({
@@ -72,6 +83,7 @@ export function readRules(value: unknown): MatchRules {
   return {
     mode: first.mode,
     goal: GOALS.find((goal) => goal === saved.goal) ?? first.goal,
+    points: POINTS.find((points) => points === saved.points) ?? first.points,
     // (l'infini s'enregistre « null »)
     time: TIMES.find((time) => time === (saved.time ?? endless)) ?? first.time,
     lives: LIVES.find((lives) => lives === saved.lives) ?? first.lives,
@@ -104,7 +116,7 @@ export const sidesOf = ({ bots }: MatchRules): string =>
 
 /** L'essentiel en une ligne */
 export function summary(rules: MatchRules): string {
-  const { mode, goal, time, lives, bonus } = rules;
+  const { mode, goal, time, lives, bonus, points } = rules;
   const long =
     time === Infinity
       ? "sans limite"
@@ -116,6 +128,9 @@ export function summary(rules: MatchRules): string {
     teams: `${sidesOf(rules)}, ${goal} victimes`,
     survival: `${lives} ${lives > 1 ? "vies" : "vie"} chacun`,
     countdown: `${clock(rules.clock)} au départ, +${bonus} s`,
+    hourglass: `${points} s à tenir, ${long}`,
+    zones: `${sidesOf(rules)}, ${points} points`,
+    virus: `${long} à tenir`,
   }[mode];
 }
 

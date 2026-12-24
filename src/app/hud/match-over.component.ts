@@ -13,6 +13,7 @@ import { RouterLink } from "@angular/router";
 import { portraitOf } from "../game/creations";
 import { clock } from "../game/hud-state";
 import type { Rank } from "../game/standings";
+import type { GameMode } from "../sim/world";
 import { FaceComponent } from "../shared/face.component";
 import { IconComponent } from "../shared/icon.component";
 import { LiveCastComponent } from "../shared/live-cast.component";
@@ -98,10 +99,8 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
           <thead>
             <tr>
               <th scope="col" colspan="2">Classement</th>
-              <th scope="col">Points</th>
-              <th scope="col">
-                {{ alive() ? "Vies" : timed() ? "Tenu" : "Chutes" }}
-              </th>
+              <th scope="col">{{ heads()[0] }}</th>
+              <th scope="col">{{ heads()[1] }}</th>
             </tr>
           </thead>
           <tbody>
@@ -136,14 +135,9 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
                     </span>
                   </div>
                 </td>
-                <td>{{ rank.kills }}</td>
-                <td>
-                  @if (rank.held !== null) {
-                    {{ clock(rank.held) }}
-                  } @else {
-                    {{ rank.lives ?? rank.deaths }}
-                  }
-                </td>
+                @for (cell of cells(rank); track $index) {
+                  <td>{{ cell }}</td>
+                }
               </tr>
             }
           </tbody>
@@ -156,6 +150,7 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
 })
 export class MatchOverComponent {
   readonly ranks = input.required<readonly Rank[]>();
+  readonly mode = input<GameMode>("solo");
   /** Ce que la partie a duré (s) */
   readonly played = input.required<number>();
   /** Seul l'hôte relance une partie en ligne */
@@ -169,14 +164,31 @@ export class MatchOverComponent {
   protected readonly alive = computed(() => this.ranks()[0]?.lives != null);
   /** En compte à rebours : elle se compte en temps tenu */
   protected readonly timed = computed(() => this.ranks()[0]?.held != null);
-  protected readonly clock = clock;
+  /** Ce que comptent les deux colonnes du classement */
+  protected readonly heads = computed((): readonly [string, string] => {
+    switch (this.mode()) {
+      case "hourglass":
+        return ["Sablier", "Victimes"];
+      case "zones":
+        return ["Zones", "Victimes"];
+      case "virus":
+        return ["Sain", "Contaminés"];
+      default:
+        return [
+          "Points",
+          this.alive() ? "Vies" : this.timed() ? "Tenu" : "Chutes",
+        ];
+    }
+  });
   /** Le total de chaque camp */
   protected readonly camps = computed(() => {
     const sum = (mine: boolean) =>
       this.ranks()
         .filter((rank) => rank.mine === mine)
         .reduce((total, { kills }) => total + kills, 0);
-    return { us: sum(true), them: sum(false) };
+    const of = (mine: boolean) =>
+      this.ranks().find((rank) => rank.mine === mine)?.total ?? sum(mine);
+    return { us: of(true), them: of(false) };
   });
   /** Le vainqueur ; en équipe, le meilleur du camp qui gagne, ou du mien à égalité */
   protected readonly star = computed(() => {
@@ -191,15 +203,39 @@ export class MatchOverComponent {
       const { us, them } = this.camps();
       return us === them ? "Égalité" : us > them ? "Victoire !" : "Défaite";
     }
-    return best?.me ? "Victoire !" : `${best?.name} l'emporte`;
+    const virus = this.mode() === "virus";
+    if (virus && !this.mine()?.won && this.safe() > 1) {
+      return "Les sains l'emportent";
+    }
+    return best?.me || (virus && this.mine()?.won)
+      ? "Victoire !"
+      : `${best?.name} l'emporte`;
   });
   protected readonly sum = computed(() => {
     const at = this.ranks().findIndex(({ me }) => me);
+    if (this.mode() === "virus") {
+      const mine = this.mine();
+      const others = this.safe() - 1;
+      return !mine?.won
+        ? `Le virus vous a eu au bout de ${clock(mine?.points ?? 0)}`
+        : others > 0
+          ? `Vous avez échappé au virus, comme ${others} autre${others > 1 ? "s" : ""}`
+          : `Dernier sain, au bout de ${clock(mine.points ?? 0)}`;
+    }
     const kills = this.ranks()[at]?.kills ?? 0;
-    const points = `${kills} point${kills > 1 ? "s" : ""}`;
+    const sand = this.mode() === "hourglass";
+    const held = Math.floor(this.ranks()[at]?.points ?? 0);
+    const points = sand
+      ? `${held} s de sablier`
+      : `${kills} point${kills > 1 ? "s" : ""}`;
     const [best, second] = this.ranks();
     if (best?.mine != null) {
       const { us, them } = this.camps();
+      if (this.mode() === "zones") {
+        const deeds = this.ranks()[at]?.deeds ?? 0;
+        const s = deeds > 1 ? "s" : "";
+        return `${us} à ${them}, dont ${deeds} zone${s} prise${s} par vous`;
+      }
       return `${us} à ${them}, dont ${points} de vous`;
     }
     const alone = this.timed() || (this.alive() && !second?.lives);
@@ -210,6 +246,11 @@ export class MatchOverComponent {
       ? `${points} en ${clock(this.played())}`
       : `Vous finissez n° ${at + 1}, avec ${points}`;
   });
+  private readonly mine = computed(() => this.ranks().find(({ me }) => me));
+  /** Combien ont gagné */
+  private readonly safe = computed(
+    () => this.ranks().filter(({ won }) => won).length,
+  );
   /** Les succès de chacun, à la place du classement */
   protected readonly stories = signal(false);
   protected readonly mineFirst = computed(() =>
@@ -225,6 +266,20 @@ export class MatchOverComponent {
     const ranks = this.ranks();
     const first = ranks.findIndex(({ mine }) => mine === ranks[index]!.mine);
     return index - first + 1;
+  }
+
+  protected cells(rank: Rank): readonly (string | number)[] {
+    const { kills, deaths, lives, held, points = 0, deeds = 0 } = rank;
+    switch (this.mode()) {
+      case "hourglass":
+        return [clock(points), kills];
+      case "zones":
+        return [deeds, kills];
+      case "virus":
+        return [clock(points), deeds];
+      default:
+        return [kills, held !== null ? clock(held) : (lives ?? deaths)];
+    }
   }
 
   protected titles({ feats }: Rank): string {

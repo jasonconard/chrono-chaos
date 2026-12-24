@@ -295,6 +295,11 @@ export const CASTLE: Room = {
   id: "castle",
   climb: 0.45,
   spawn: facing(-14.5, 0, 2.2),
+  areas: [
+    { x: -2.3, y: 0, z: 7.3 },
+    { x: -0.3, y: 0, z: -9.8 },
+    { x: -17.3, y: 3.6, z: 7.8 },
+  ],
   spawns: [
     facing(-14.5, 0, 2.2),
     facing(16.6, 0, -11.4),

@@ -57,4 +57,34 @@ describe("le haut de l'écran", () => {
     const plain = await show({ notice: { id: 3, text: "Rien" } });
     expect(plain.text(".notice")).toBe("Rien");
   });
+
+  it("montre les trois zones, et à qui elles sont", async () => {
+    const { page, text } = await show({
+      ...{ mode: "zones", goal: 200, score: 40, rival: "Eux", rivalScore: 55 },
+      zones: [
+        { side: "us", taker: null, taken: 0 },
+        { side: "them", taker: "us", taken: 0.5 },
+        { side: null, taker: null, taken: 0 },
+      ],
+    });
+    expect(text(".score")).toBe("Nous 40 / 200");
+    const zones = [...page.querySelectorAll(".zone")];
+    expect(zones.map((z) => z.getAttribute("aria-label"))).toEqual([
+      "Zone A : à nous",
+      "Zone B : à eux, on la prend",
+      "Zone C : libre",
+    ]);
+  });
+
+  it("compte les sains et les contaminés, et désarme les seconds", async () => {
+    const { page, text } = await show({
+      ...{ mode: "virus", score: 1, rival: "contaminés", rivalScore: 7 },
+      ...{ quest: "Touchez les sains !", sick: true, alive: true, melee: true },
+    });
+    expect(text(".score")).toBe("1 sain");
+    expect(text(".rival")).toBe("7 contaminés");
+    expect(text(".quest")).toBe("Touchez les sains !");
+    expect(text(".ammo")).toBe("Mains nues");
+    expect(page.querySelector(".fever")).not.toBeNull();
+  });
 });

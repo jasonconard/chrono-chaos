@@ -579,7 +579,7 @@ export class GameRuntime {
       locked: this.mouse.locked,
       firing: this.firing && !pull,
       weapon: id,
-      other: nextWeapon(me)?.def.id ?? null,
+      other: me.sick ? null : (nextWeapon(me)?.def.id ?? null),
       draw: drawn === 0 ? "none" : drawn < 1 ? "pull" : "full",
       drawTime: pull?.time ?? 0,
       alive: me.alive,
@@ -591,10 +591,13 @@ export class GameRuntime {
       peril: perilOf(me),
       ammo: me.weapon.ammo,
       spare: me.weapon.spare,
-      melee: def.melee === true,
+      melee: me.sick || def.melee === true,
+      sick: me.sick,
       magazine: me.weapon.def.magazine,
       reloading: me.weapon.reloading > 0,
       ...board,
+      zones: steady(this.hud?.zones, board.zones),
+      quest: board.quest,
       score: match ? board.score : downs,
       goal: match ? board.goal : null,
       left,
@@ -623,6 +626,10 @@ export class GameRuntime {
     this.stage.fit(w / h);
   }
 }
+
+/** Le même tableau tant que rien n'y change : le HUD ne se redessine pas */
+const steady = <T>(old: T, next: T): T =>
+  JSON.stringify(old) === JSON.stringify(next) ? old : next;
 
 function doorHint({ doors, me }: World): HudState["door"] {
   const at = me.alive ? doorAt(doors, me.body) : -1;

@@ -1,7 +1,15 @@
 import type { CastId } from "../sim/cast";
 import { Award, tell } from "../sim/feats";
 import type { Fighter } from "../sim/fighter";
-import { byRank, campScore, isOut, livesLeft, standing } from "../sim/score";
+import { type Area, sided } from "../sim/quests";
+import {
+  byRank,
+  campTotal,
+  isOut,
+  livesLeft,
+  standing,
+  wins,
+} from "../sim/score";
 import type { Look } from "../sim/look";
 import type { GameMode, World } from "../sim/world";
 
@@ -21,6 +29,12 @@ export interface Rank {
   readonly lives: number | null;
   /** Combien de temps il a tenu (s) ; nul hors du compte à rebours */
   readonly held: number | null;
+  /** Secondes avec le sablier, ou sans le virus ; zones prises, ou contaminés */
+  readonly points?: number;
+  readonly deeds?: number;
+  /** Les points de son camp */
+  readonly total?: number;
+  readonly won?: boolean;
   /** Ses succès, et ce qui les explique ; vide tant qu'ils ne sont pas connus */
   readonly feats: readonly { name: string; line: string }[];
 }
@@ -39,7 +53,8 @@ export const standings = (
       kills: f.kills,
       deaths: f.deaths,
       me: f === world.me,
-      mine: f.camp === null ? null : f.camp === world.me.camp,
+      ...{ points: f.points, deeds: f.deeds, won: wins(world, f) },
+      ...sideOf(world, f),
       lives: world.rules.mode === "survival" ? livesLeft(world, f) : null,
       held: world.rules.mode === "countdown" ? heldBy(world, f) : null,
       feats: awards
@@ -47,6 +62,12 @@ export const standings = (
         .map((award) => tell(award, world)),
     },
   }));
+
+/** Au virus, on change de camp : ce n'est pas une équipe */
+const sideOf = (world: World, { camp }: Fighter) =>
+  sided(world.rules.mode) && camp !== null
+    ? { mine: camp === world.me.camp, total: campTotal(world, camp) }
+    : { mine: null };
 
 const heldBy = (world: World, who: Fighter): number =>
   (world.match?.played ?? 0) - (isOut(world, who) ? who.since : 0);
@@ -76,18 +97,67 @@ export interface Scoreboard {
   /** À qui se comparer ; quand on peut être éliminé, combien sont encore debout */
   readonly rival: string;
   readonly rivalScore: number;
+  /** Où en est l'objectif, en une phrase */
+  readonly quest?: string;
+  readonly zones?: readonly ZoneState[];
+}
+
+type Side = "us" | "them" | null;
+
+/** Une zone vue par mon camp ; `taken` : où en est sa prise (0 à 1) */
+export interface ZoneState {
+  readonly side: Side;
+  readonly taker: Side;
+  readonly taken: number;
+}
+
+function zoneOf({ owner, taker, taken }: Area, { camp }: Fighter): ZoneState {
+  const side = (of: number | null): Side =>
+    of === null ? null : of === camp ? "us" : "them";
+  const part = Math.floor(taken * 10) / 10;
+  return {
+    ...{ side: side(owner), taken: part },
+    taker: part > 0 ? side(taker) : null,
+  };
 }
 
 export function scoreboard(world: World): Scoreboard {
-  const { rules, fighters, me } = world;
-  const { mode, goal } = rules;
-  if (mode === "teams") {
-    const score = campScore(fighters, me.camp!);
-    const rivalScore = campScore(fighters, me.camp === 0 ? 1 : 0);
+  const { rules, fighters, me, sand } = world;
+  const { mode, goal, points } = rules;
+  if (sided(mode)) {
+    const score = campTotal(world, me.camp!);
+    const rivalScore = campTotal(world, me.camp === 0 ? 1 : 0);
     const place = score < rivalScore ? 2 : 1;
-    return { mode, score, goal, place, rival: "Eux", rivalScore };
+    const board = { mode, score, place, rival: "Eux", rivalScore };
+    return mode === "zones"
+      ? {
+          ...{ ...board, goal: points },
+          zones: world.areas.map((area) => zoneOf(area, me)),
+        }
+      : { ...board, goal };
+  }
+  if (mode === "virus") {
+    const sick = fighters.filter((f) => f.sick).length;
+    return {
+      ...{ mode, goal, place: 1, score: fighters.length - sick },
+      ...{ rival: `contaminé${sick > 1 ? "s" : ""}`, rivalScore: sick },
+      quest: me.sick ? "Touchez les sains !" : "Ne vous laissez pas toucher",
+    };
   }
   const { place, rival } = placeOf(world);
+  if (sand) {
+    const { holder } = sand;
+    return {
+      ...{ mode, place, goal: points, score: Math.floor(me.points) },
+      rival: rival?.name ?? "",
+      rivalScore: Math.floor(rival?.points ?? 0),
+      quest: !holder
+        ? "Le sablier attend preneur"
+        : holder === me
+          ? "Vous avez le sablier : tenez bon !"
+          : `${holder.name} a le sablier`,
+    };
+  }
   if (mode === "survival") {
     return {
       ...{ mode, place, score: livesLeft(world, me), goal: rules.lives },

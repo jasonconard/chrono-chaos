@@ -82,13 +82,30 @@ header {
 }
 
 .modes {
+  // Une bande qui défile dès que les cartes ne tiennent plus
   display: grid;
-  grid-auto-columns: minmax(0, 390px);
+  grid-auto-columns: minmax(168px, 260px);
   grid-auto-flow: column;
-  justify-content: center;
+  justify-content: safe center;
   gap: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 40px;
+  // (la place du halo et du contour de la carte choisie)
+  padding: 8px 12px;
+  margin: -8px 0;
+
+  // (assez haut : deux rangées, tout se voit)
+  @media (min-height: 560px) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(4, minmax(0, 300px));
+    align-content: center;
+    grid-auto-rows: minmax(0, 340px);
+  }
 
   button {
+    scroll-snap-align: center;
     --corner: 20px;
     display: flex;
     flex-direction: column;

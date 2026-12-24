@@ -58,6 +58,10 @@
   // (de la place pour « 100 / 100 »)
   &.wide {
     width: 512px;
+
+    .rival small {
+      max-width: 7rem;
+    }
   }
 
   &:has(.disc) {
@@ -357,6 +361,100 @@ i {
 .arrow .spent,
 .pebble .spent {
   background: #eafaff4d;
+}
+
+// L'objectif du mode, sous le score : trois zones, ou une phrase
+.aim {
+  --us: var(--accent);
+  --them: #ff9d52;
+  position: absolute;
+  top: calc(var(--safe-y) + 52px);
+  left: 50%;
+  display: flex;
+  gap: 8px;
+  translate: -50% 0;
+  white-space: nowrap;
+
+  & ~ .notice {
+    top: calc(var(--safe-y) + 88px);
+  }
+}
+
+.zone {
+  --mine: #c9d6e0;
+  position: relative;
+  display: grid;
+  place-content: center;
+  width: 38px;
+  height: 30px;
+  border: 2px solid var(--mine);
+  color: var(--mine);
+  background: #04101cc4;
+  transform: skewX(-17deg);
+
+  &.us {
+    --mine: var(--us);
+    color: #04101c;
+    background: var(--us);
+  }
+
+  &.them {
+    --mine: var(--them);
+    color: #04101c;
+    background: var(--them);
+  }
+
+  // (elle se remplit de la couleur de ceux qui la prennent)
+  &.taking::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--part);
+    background: var(--taker);
+  }
+
+  &.taking {
+    outline: 2px solid var(--taker);
+    outline-offset: 1px;
+  }
+
+  b {
+    position: relative;
+    font-size: 1.05rem;
+    line-height: 1;
+    transform: skewX(17deg);
+  }
+
+  &.taking b {
+    color: #fff;
+    text-shadow:
+      0 0 4px #04101c,
+      0 0 2px #04101c;
+  }
+}
+
+.quest {
+  padding: 4px 14px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #ffd42a;
+  background: #04101cb8;
+
+  &.sick {
+    color: #9dff4a;
+  }
+}
+
+// Contaminé : les bords de l'écran verdissent
+.fever {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 75% 80%,
+    transparent 58%,
+    #5fd4263d 82%,
+    #3f9a1c80
+  );
 }
 
 .notice {

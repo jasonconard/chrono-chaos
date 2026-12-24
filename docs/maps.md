@@ -85,6 +85,16 @@ Une clôture ferme l'arène : elle arrête les joueurs, pas les balles. Au-delà
 
 Sons d'ambiance : vent, piano du saloon, rafales, portes, bois qui craque, cloche, train, cheval à la ferme, corbeau, brouhaha du saloon, enseigne de l'épicerie.
 
+### Les zones
+
+| Zone | Où |
+| --- | --- |
+| A | La rue, près du kiosque |
+| B | Le bout est de la rue |
+| C | Le toit-terrasse de l'épicerie |
+
+Le sablier attend en A.
+
 ## Le château de Froidecuisse
 
 ![Le château la nuit](images/chateau.webp)
@@ -140,6 +150,16 @@ Il pend au milieu de la grande salle, juste devant le trône. **Tirer sur sa cha
 Bannières, torches, herse qui remonte puis retombe, portillons de la cuisine et de l'écurie, chauves-souris, moulin au loin : pour le décor seulement. La herse reste fermée.
 
 Sons d'ambiance : vent, rafales, torches de près, chaudron, hibou, loup, cloche, gouttes aux cachots, bois, et la vache et l'oie de garde quand on est à côté.
+
+### Les zones
+
+| Zone | Où |
+| --- | --- |
+| A | La cour, au sud |
+| B | La cour, au nord |
+| C | Le toit de l'écurie |
+
+Le sablier attend en A.
 
 ## La tour Kurosaki
 
@@ -214,6 +234,16 @@ Les vitres, cloisons intérieures comprises, et plus de deux cents petits objets
 
 L'hélicoptère, les néons malades, les secours rouges. Le karaoké, les invités du buffet, la fontaine, les serveurs, la fuite d'eau, le vent.
 
+### Les zones
+
+| Zone | Où |
+| --- | --- |
+| A | 60ᵉ, l'accueil |
+| B | 61ᵉ, à l'est |
+| C | 62ᵉ, le chantier |
+
+Le sablier attend en A.
+
 ## Bourbon Alley
 
 ![Le carrefour de Bourbon Alley](images/alley.webp)
@@ -264,6 +294,16 @@ Deux rues se croisent sous une horloge ; quatre ruelles et deux passages contour
 Le néon de l'hôtel grésille, les plaques d'égout fument, un métro aérien passe au bout de la rue et deux projecteurs cherchent dans le ciel : pour le décor seulement. Les vitres et les petits objets se brisent.
 
 Sons d'ambiance : piano et brouhaha au bar, vapeur, gouttières, rafales, métro, horloge du carrefour, bois, enseigne de l'hôtel.
+
+### Les zones
+
+| Zone | Où |
+| --- | --- |
+| A | Le carrefour |
+| B | Le toit du bar |
+| C | La rue, tout au nord |
+
+Le sablier attend en A.
 
 ## La salle d'entraînement
 

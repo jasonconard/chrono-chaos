@@ -1,3 +1,4 @@
+import { LETTERS, inside } from "../sim/quests";
 import type { Loudness } from "../audio/mix";
 import { tumbling, vaulting } from "../sim/stance";
 import { Vector3 } from "three/webgpu";
@@ -27,6 +28,7 @@ import { HandsView } from "../render/hands-view";
 import { PebblesView } from "../render/pebbles-view";
 import { PickupsView } from "../render/pickups-view";
 import { TowerView } from "../render/tower-view";
+import { QuestView } from "../render/quest-view";
 import { PropsView } from "../render/props-view";
 import type { Stage } from "../render/stage";
 import { TargetsView } from "../render/targets-view";
@@ -124,6 +126,8 @@ export class Shooting {
   private readonly glass: GlassView | null;
   /** Nul dans une arène sans portes */
   private readonly doors: DoorsView | null;
+  /** Le sablier ou les zones ; nul dans les autres modes */
+  private readonly quest: QuestView | null;
   private readonly props: PropsView;
   private readonly hazards: HazardsView;
   private readonly spot = new Vector3();
@@ -160,6 +164,11 @@ export class Shooting {
     this.doors = world.doors.length > 0 ? new DoorsView(world.doors) : null;
     if (this.doors) {
       stage.scene.add(this.doors.root);
+    }
+    const aims = world.sand !== null || world.areas.length > 0;
+    this.quest = aims ? new QuestView(world) : null;
+    if (this.quest) {
+      stage.scene.add(this.quest.root);
     }
     this.props = new PropsView(world.props);
     stage.scene.add(this.props.root);
@@ -246,6 +255,16 @@ export class Shooting {
         return this.at(this.world.mines[event.at]!, "beep", 0.8);
       case "boom":
         return this.boom(event);
+      case "take":
+      case "lose":
+        return this.sand(event);
+      case "home":
+        this.at(this.world.sand!, "bull");
+        return this.say("Le sablier est rentré à sa place");
+      case "claim":
+        return this.claim(event);
+      case "infect":
+        return this.infect(event);
       case "over":
         this.sounds.breathe(voiceIn(this.world.me), 0);
         return this.sounds.play("over");
@@ -264,7 +283,7 @@ export class Shooting {
     keep: number,
   ): void {
     const { me } = this.world;
-    this.hands.root.visible = me.alive;
+    this.hands.root.visible = me.alive && !me.sick;
     this.hands.update(dt, by, me.weapon, keep);
     // (une main sur l'obstacle : l'arme se baisse)
     this.hands.root.position.y = -0.16 * vaulting(me.body.stance);
@@ -276,6 +295,7 @@ export class Shooting {
     this.kits.update(dt);
     this.glass?.update(dt);
     this.doors?.update();
+    this.quest?.update(dt, this.stage.camera);
     this.props.update(dt);
     this.hazards.update(dt, this.stage.camera);
     this.sounds.breathe(voiceIn(me), this.world.match?.over ? 0 : perilOf(me));
@@ -387,6 +407,7 @@ export class Shooting {
     this.hands.dispose();
     this.pickups.dispose();
     this.kits.dispose();
+    this.quest?.dispose();
     this.targets.dispose();
     this.troupe.dispose();
     this.hazards.dispose();
@@ -714,6 +735,60 @@ export class Shooting {
         this.timed
           ? `${who.name} est hors jeu`
           : `${who.name} n'a plus de vies`,
+      );
+    }
+  }
+
+  /** Le sablier change de mains */
+  private sand({ type, who }: Of<"take"> | Of<"lose">): void {
+    const mine = who === this.world.me;
+    const took = type === "take";
+    if (mine) {
+      this.sounds.play(took ? "armor" : "clack");
+      if (took) {
+        this.haptics.play("pick");
+        this.say("Le sablier est à vous !");
+      }
+      return;
+    }
+    this.at(who.body, took ? "armor" : "clack", 1.4);
+    this.say(
+      took ? `${who.name} prend le sablier` : "Le sablier est à terre !",
+    );
+  }
+
+  private claim({ at, camp }: Of<"claim">): void {
+    const { me } = this.world;
+    const ours = camp === me.camp;
+    this.sounds.play(ours ? "point" : "knock");
+    if (ours && inside(me, this.world.areas[at]!)) {
+      this.haptics.play("pick");
+    }
+    const zone = `Zone ${LETTERS[at]}`;
+    this.say(ours ? `${zone} : elle est à nous !` : `${zone} : perdue`);
+  }
+
+  private infect({ who, by }: Of<"infect">): void {
+    const { me } = this.world;
+    const mine = who === me;
+    const { volume, pan } = this.heard(who.body);
+    const near = mine || by === me ? 1 : volume;
+    this.sounds.play("fizz", near, mine ? 0 : pan);
+    const cry = { dead: false, mine: mine || by === me };
+    this.sounds.cry(who.id, voiceIn(who), cry, near, mine ? 0 : pan);
+    if (mine) {
+      this.haptics.play("die");
+      this.say(`${by.name} vous a passé le virus !`);
+    } else if (by === me) {
+      this.sounds.play("point");
+      this.haptics.play("down");
+      this.say(`${who.name} a le virus, grâce à vous !`);
+    } else {
+      const left = this.world.fighters.filter((f) => !f.sick);
+      this.say(
+        left.length === 1 && left[0] === me
+          ? "Il ne reste que vous !"
+          : `${who.name} a le virus`,
       );
     }
   }

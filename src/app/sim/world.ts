@@ -56,6 +56,19 @@ import type { Level } from "./level";
 import { Nav } from "./nav";
 import { MOVE, MoveInput, Player, eyeOf, stepPlayer } from "./player";
 import { Pickup, createLoot, drop, reaches, stepPickup, take } from "./pickups";
+import {
+  Area,
+  QUEST,
+  QuestEvent,
+  Sand,
+  createAreas,
+  createSand,
+  paceOf,
+  resetQuests,
+  sided,
+  stepQuests,
+  timely,
+} from "./quests";
 import { Rng, createRng } from "./rng";
 import type { Room, Spot } from "./room";
 import { allied, isOut, settled, spares } from "./score";
@@ -112,6 +125,11 @@ export interface World {
   readonly mines: readonly Mine[];
   /** Flèches et carreaux plantés, réutilisés sans fin */
   readonly stuck: readonly Stuck[];
+  /** Nul hors du mode « Le sablier » */
+  readonly sand: Sand | null;
+  /** Vide hors du mode « Zones » ; les points de chaque camp */
+  readonly areas: readonly Area[];
+  readonly tally: [number, number];
   /** Réutilisées sans fin */
   readonly arrows: readonly Arrow[];
   /** Cibles abattues */
@@ -212,18 +230,28 @@ export type WorldEvent =
   | { type: "drop"; at: number }
   /** Compte à rebours : son temps est écoulé, il tombe pour de bon */
   | { type: "expire"; who: Fighter }
+  | QuestEvent
   | { type: "over" };
 
 type Emit = (event: WorldEvent) => void;
 
-/** Chacun pour soi, match à mort en équipe, survie, ou compte à rebours */
-export type GameMode = "solo" | "teams" | "survival" | "countdown";
+export type GameMode =
+  | "solo"
+  | "teams"
+  | "survival"
+  | "countdown"
+  /** Un sablier à garder, des zones à tenir, un virus à fuir */
+  | "hourglass"
+  | "zones"
+  | "virus";
 
 /** Les règles d'une partie */
 export interface Rules {
   readonly mode: GameMode;
   /** Points à atteindre, à soi seul ou par camp ; sans effet quand on est éliminé */
   readonly goal: number;
+  /** Le sablier et les zones : les points à atteindre */
+  readonly points: number;
   /** Durée (s) ; infinie : sans limite. Sans effet en compte à rebours */
   readonly time: number;
   /** Chaque coup au but tue */
@@ -242,7 +270,7 @@ export interface Rules {
 /** Les règles conseillées, et celles des parties en ligne */
 export const RULES: Rules = {
   ...{ mode: "solo", goal: 10, time: 180, lethal: false, kits: true },
-  ...{ friendly: false, lives: 3, clock: 90, bonus: 20 },
+  ...{ friendly: false, lives: 3, clock: 90, bonus: 20, points: 60 },
 };
 
 /** Qui entre en jeu : son nom, son corps, et son apparence s'il a été créé */
@@ -271,6 +299,8 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   const { bots = [], seed = 1, humans = ALONE, mirror = false } = options;
   const { set = null } = options;
   const rules = { ...RULES, ...options.rules };
+  // (les sains ne sont pas là pour se tirer dessus)
+  rules.friendly &&= rules.mode !== "virus";
   const [first, ...others] = (set ?? []).map((id) => ARMS[id]);
   const rng = createRng(seed);
   const place = (i: number) => startOf(room, rules, i);
@@ -295,12 +325,12 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     fighter.remote = fighter !== me && (mirror || fighter.human);
   }
   const versus = fighters.length > 1;
-  if (rules.mode === "teams") {
+  if (sided(rules.mode)) {
     fighters.forEach((fighter, i) => (fighter.camp = campOf(i)));
   }
   fighters.forEach((fighter) => (fighter.clock = clockOf(rules)));
   const nav = new Nav(room.blocks, room.leap);
-  return {
+  const world: World = {
     ...{ room, me, rng, rules, fighters, mirror, downs: 0 },
     pickups: [
       ...room.pickups.map((spot, i) => ({
@@ -319,15 +349,25 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     mines: createMines(),
     arrows: createArrows(),
     stuck: createStuck(),
+    sand: createSand(rules, room),
+    areas: createAreas(rules, room),
+    tally: [0, 0],
     targets: versus ? [] : room.targets.map(createTarget),
     match: versus
-      ? { goal: rules.goal, left: limitOf(rules), played: 0, over: false }
+      ? { goal: goalOf(rules), left: limitOf(rules), played: 0, over: false }
       : null,
     nav,
     hideouts: versus ? findHideouts(nav, room.blocks) : [],
     level: "normal",
   };
+  if (timely(rules.mode)) {
+    resetQuests(world);
+  }
+  return world;
 }
+
+const goalOf = ({ mode, goal, points }: Rules): number =>
+  mode === "hourglass" || mode === "zones" ? points : goal;
 
 const clockOf = ({ mode, clock }: Rules): number =>
   mode === "countdown" ? clock : Infinity;
@@ -343,7 +383,7 @@ const campOf = (place: number): Camp => (place % 2 === 0 ? 0 : 1);
 function startOf(room: Room, { mode }: Rules, place: number): Spot {
   const { spawns } = room;
   const [first] = spawns;
-  if (mode !== "teams" || !first) {
+  if (!sided(mode) || !first) {
     return spawns[place % spawns.length] ?? room.spawn;
   }
   const far = ({ x, z }: Spot) => Math.hypot(x - first.x, z - first.z);
@@ -363,6 +403,9 @@ export function restart(world: World): void {
       resetBrain(fighter.brain);
     }
   });
+  if (timely(rules.mode)) {
+    resetQuests(world);
+  }
   world.pickups.forEach((p) => (p.wait = p.loot ? Infinity : 0));
   world.kits.forEach((kit) => (kit.wait = 0));
   world.arrows.forEach((arrow) => (arrow.live = false));
@@ -397,6 +440,7 @@ export function stepWorld(
   emit: Emit,
 ): void {
   const { fighters, match, targets, me } = world;
+  const quest = timely(world.rules.mode) && !world.mirror;
   if (match?.over) {
     return;
   }
@@ -413,6 +457,7 @@ export function stepWorld(
       }
       emit({ type: "respawn", who: fighter });
     }
+    fighter.body.pace = quest ? paceOf(world, fighter) : 1;
     if (!fighter.remote) {
       act(world, fighter, fighter === me ? input : null, dt, emit);
     }
@@ -427,6 +472,9 @@ export function stepWorld(
   keepApart(fighters, targets);
   collect(world, dt, emit);
   gather(world, dt, emit);
+  if (match && quest) {
+    stepQuests(world, dt, emit);
+  }
   if (match) {
     match.left = Math.max(0, match.left - dt);
     match.played += dt;
@@ -446,7 +494,7 @@ function collect(world: World, dt: number, emit: Emit): void {
     stepPickup(pickup, dt);
     const who = world.mirror
       ? undefined
-      : world.fighters.find((fighter) => reaches(fighter, pickup));
+      : world.fighters.find((f) => !f.sick && reaches(f, pickup));
     if (who) {
       emit({ type: "pick", who, at, hand: take(who, pickup) });
     }
@@ -497,6 +545,11 @@ function act(
   const near = wish.use ? doorAt(world.doors, body) : -1;
   if (near >= 0) {
     setDoor(world, near, !world.doors[near]!.open, fighter, emit);
+  }
+  if (fighter.sick) {
+    // (les mains nues : il ne fait plus que toucher)
+    lower(fighter.weapon);
+    return;
   }
   if (wish.swap && equip(fighter, nextWeapon(fighter)?.def)) {
     emit({ type: "swap", who: fighter });
@@ -604,7 +657,8 @@ export function hurt(
   if (!who.alive || immune || world.match?.over) {
     return;
   }
-  const force = damage * by.strength * ZONES[zone].damage;
+  const frail = who.sick ? QUEST.frail : 1;
+  const force = damage * by.strength * frail * ZONES[zone].damage;
   const health = world.rules.lethal ? 0 : who.health - absorb(who, zone, force);
   const crush = cause === "crush";
   const burn = cause === "burn";

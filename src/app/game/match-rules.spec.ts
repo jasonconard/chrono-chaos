@@ -83,4 +83,19 @@ describe("les règles d'une partie", () => {
     localStorage.setItem("fps-rules", "{");
     expect(loadRules()).toEqual(FIRST_RULES);
   });
+
+  it("comptent des secondes au sablier, des points aux zones", () => {
+    expect(advised("hourglass")).toMatchObject({ points: 60, time: 300 });
+    expect(advised("zones")).toMatchObject({ points: 200, time: 300 });
+    expect(advised("virus").time).toBe(180);
+    expect(summary(advised("hourglass"))).toBe("60 s à tenir, 5 min");
+    expect(summary(advised("zones"))).toBe("4 contre 4, 200 points");
+    expect(summary(advised("virus"))).toBe("3 min à tenir");
+    const mine = { ...advised("zones"), points: 300, goal: 5 };
+    saveRules(mine);
+    expect(loadRules()).toEqual(mine);
+    expect(isAdvised(mine)).toBe(false);
+    expect(isAdvised({ ...advised("virus"), points: 300, goal: 5 })).toBe(true);
+    expect(isAdvised({ ...FIRST_RULES, points: 300 })).toBe(true);
+  });
 });

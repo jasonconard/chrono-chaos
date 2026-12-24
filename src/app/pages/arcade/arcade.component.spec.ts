@@ -212,9 +212,26 @@ describe("les étapes d'une partie", () => {
     expect(loadLoadout().map).toBeNull();
   });
 
+  it("règle les secondes de sablier, les points des zones, la durée du virus", async () => {
+    const names = (page: HTMLElement) =>
+      [...page.querySelectorAll(".step input")].map((one) =>
+        one.getAttribute("aria-label"),
+      );
+    await (await show()).press("Le sablier", ".step");
+    expect(names((await show("regles")).page)).toEqual(["À tenir", "Durée"]);
+    await (await show()).press("Zones", ".step");
+    const zones = await show("regles");
+    expect(names(zones.page)).toEqual(["Points", "Durée"]);
+    expect(zones.page.textContent).toContain("Tir allié");
+    await (await show()).press("Virus", ".step");
+    const virus = await show("regles");
+    expect(names(virus.page)).toEqual(["Durée"]);
+    expect(virus.page.textContent).not.toContain("Tir allié");
+  });
+
   it("retient le mode, et règle ce qui le concerne", async () => {
     const { page, press, steps } = await show();
-    expect(page.querySelectorAll(".modes button")).toHaveLength(4);
+    expect(page.querySelectorAll(".modes button")).toHaveLength(7);
     await press("Équipes", ".step");
     expect(loadRules()).toEqual(advised("teams"));
     expect(steps()[0]).toContain("Équipes");

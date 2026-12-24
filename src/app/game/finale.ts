@@ -2,6 +2,7 @@ import type { Fighter } from "../sim/fighter";
 import { castRay } from "../sim/ray";
 import type { Block } from "../sim/room";
 import { WeaponDef, areaOf } from "../sim/weapon";
+import { timely } from "../sim/quests";
 import { knockout, settled } from "../sim/score";
 import { ShotHit, World, WorldEvent, sightOf } from "../sim/world";
 
@@ -113,7 +114,8 @@ export class BlowWatch {
     const { last, fallen } = this;
     // (éliminé, le dernier a pu tomber tout seul : ce coup-ci n'a rien gagné)
     const fair = !knockout(world.rules.mode) || fallen === last?.who;
-    return fair && settled(world) ? last : null;
+    const decisive = !timely(world.rules.mode);
+    return fair && decisive && settled(world) ? last : null;
   }
 
   clear(): void {

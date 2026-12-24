@@ -354,7 +354,12 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "snap":
       return ["snap", event.by.id];
     case "expire":
-      // (pas de compte à rebours en ligne)
+    case "take":
+    case "lose":
+    case "home":
+    case "claim":
+    case "infect":
+      // (en ligne, c'est toujours chacun pour soi)
       return null;
     case "crash":
       // (chacun le voit tomber de lui-même)

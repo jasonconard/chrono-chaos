@@ -3,7 +3,7 @@ import type { PlayState } from "../net/play";
 import type { Mode } from "../sim/stance";
 import type { WeaponDef } from "../sim/weapon";
 import type { GameMode } from "../sim/world";
-import type { Rank } from "./standings";
+import type { Rank, ZoneState } from "./standings";
 
 /** Le dernier tir au but. Un nouvel objet à chaque fois. */
 export interface HitMark {
@@ -68,6 +68,12 @@ export interface HudState {
   readonly place: number;
   readonly rival: string;
   readonly rivalScore: number;
+  /** Le sablier et le virus : où en est l'objectif */
+  readonly quest?: string;
+  /** Vide hors du mode « Zones » */
+  readonly zones?: readonly ZoneState[];
+  /** Contaminé : mains nues */
+  readonly sick?: boolean;
   /** Infini : sans limite, on montre plutôt le temps écoulé. En compte à rebours : mon chrono */
   readonly left: number;
   readonly played: number;

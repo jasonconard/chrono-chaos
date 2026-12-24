@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  afterRenderEffect,
   computed,
   effect,
   inject,
@@ -60,6 +62,12 @@ const MODES = [
     id: "countdown",
     about: "Votre temps s’écoule. Chaque victime en rend.",
   },
+  {
+    id: "hourglass",
+    about: "Gardez le sablier. Il ralentit, et tous le veulent.",
+  },
+  { id: "zones", about: "Deux camps, trois lieux à prendre et à tenir." },
+  { id: "virus", about: "Un contaminé, et ça s’attrape. Restez sain." },
 ] as const satisfies readonly { id: GameMode; about: string }[];
 
 /**
@@ -172,6 +180,15 @@ export class ArcadeComponent {
   private readonly router = inject(Router);
 
   constructor() {
+    // (la bande des modes s'ouvre sur celui qui est choisi)
+    const page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    afterRenderEffect(() => {
+      if (this.step() === "mode") {
+        page
+          .querySelector(".modes [aria-pressed='true']")
+          ?.scrollIntoView?.({ block: "nearest", inline: "center" });
+      }
+    });
     // (venu du salon : les autres voient le choix, et la partie peut démarrer)
     const online = this.salon;
     online.choose(true);

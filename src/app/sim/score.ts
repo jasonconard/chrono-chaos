@@ -1,4 +1,5 @@
 import type { Camp, Fighter } from "./fighter";
+import { sided, timely } from "./quests";
 import type { GameMode, Match, Rules } from "./world";
 
 /** De quoi juger une partie */
@@ -6,6 +7,8 @@ interface Game {
   readonly rules: Rules;
   readonly fighters: readonly Fighter[];
   readonly match: Match | null;
+  /** Les zones : les points de chaque camp */
+  readonly tally?: readonly [number, number];
 }
 
 /** Du même camp, sans être la même personne */
@@ -26,6 +29,15 @@ export function campScore(fighters: readonly Fighter[], camp: Camp): number {
   }
   return sum;
 }
+
+/** Les points d'un camp : ses victimes, ou ses zones */
+export const campTotal = (
+  { rules, fighters, tally }: Pick<Game, "rules" | "fighters" | "tally">,
+  camp: Camp,
+): number =>
+  rules.mode === "zones"
+    ? Math.floor(tally?.[camp] ?? 0)
+    : campScore(fighters, camp);
 
 export const livesLeft = (
   { rules }: Pick<Game, "rules">,
@@ -54,18 +66,24 @@ export function standing({
 }
 
 /** La partie est gagnée, sans attendre la fin du temps */
-export function settled({ rules, fighters, match }: Game): boolean {
+export function settled(game: Game): boolean {
+  const { rules, fighters, match } = game;
   if (!match) {
     return false;
   }
   switch (rules.mode) {
     case "teams":
+    case "zones":
       return ([0, 1] as const).some(
-        (camp) => campScore(fighters, camp) >= match.goal,
+        (camp) => campTotal(game, camp) >= match.goal,
       );
     case "survival":
     case "countdown":
       return standing({ rules, fighters }) <= 1;
+    case "hourglass":
+      return fighters.some(({ points }) => points >= match.goal);
+    case "virus":
+      return fighters.every(({ sick }) => sick);
     default:
       return fighters.some(({ kills }) => kills >= match.goal);
   }
@@ -77,13 +95,16 @@ const byKills: Order = (a, b) => b.kills - a.kills || a.deaths - b.deaths;
 
 /** L'ordre du classement ; 0 : à égalité */
 export function byRank(game: Game): Order {
-  const { rules, fighters } = game;
-  if (rules.mode === "teams") {
-    const total = ([0, 1] as const).map((camp) => campScore(fighters, camp));
+  const { rules } = game;
+  if (sided(rules.mode)) {
+    const total = ([0, 1] as const).map((camp) => campTotal(game, camp));
     return (a, b) =>
       a.camp === b.camp
         ? byKills(a, b)
         : total[b.camp!]! - total[a.camp!]! || a.camp! - b.camp!;
+  }
+  if (timely(rules.mode)) {
+    return (a, b) => b.points - a.points || b.deeds - a.deeds || byKills(a, b);
   }
   if (knockout(rules.mode)) {
     const left = (f: Fighter) =>
@@ -100,11 +121,14 @@ export function byRank(game: Game): Order {
 /** Il fête la victoire, seul, à égalité ou avec son camp */
 export function wins(game: Game, who: Fighter): boolean {
   const { rules, fighters } = game;
-  if (rules.mode === "teams") {
+  if (sided(rules.mode)) {
     const other = who.camp === 0 ? 1 : 0;
-    return campScore(fighters, who.camp!) >= campScore(fighters, other);
+    return campTotal(game, who.camp!) >= campTotal(game, other);
   }
-  if (knockout(rules.mode)) {
+  if (rules.mode === "virus" && fighters.some(({ sick }) => !sick)) {
+    return !who.sick;
+  }
+  if (knockout(rules.mode) || timely(rules.mode)) {
     const order = byRank(game);
     return fighters.every((f) => order(who, f) <= 0);
   }

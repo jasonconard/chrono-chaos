@@ -12,6 +12,7 @@ import {
   GOALS,
   LIVES,
   MatchRules,
+  POINTS,
   TIMES,
   advised,
   isAdvised,
@@ -22,6 +23,7 @@ import { Loadout, isAdvisedSet } from "../../game/loadout";
 import type { Settings } from "../../game/settings";
 import { troopView } from "../../game/troops";
 import { IconComponent } from "../../shared/icon.component";
+import { sided, timely } from "../../sim/quests";
 import type { Level } from "../../sim/level";
 import { TroopFacesComponent } from "./troop-faces.component";
 
@@ -42,7 +44,7 @@ const LINES: readonly {
 ];
 
 interface Gauge {
-  readonly key: "goal" | "lives" | "time" | "clock" | "bonus";
+  readonly key: "goal" | "points" | "lives" | "time" | "clock" | "bonus";
   readonly name: string;
   readonly stops: readonly number[];
   /** Le cran choisi, et ce qu'il vaut */
@@ -129,7 +131,7 @@ const LEVELS: readonly (readonly [Level, string])[] = [
             </button>
             <output>
               {{ rules().bots }}
-              @if (rules().mode === "teams") {
+              @if (camps()) {
                 <small>{{ sides() }}</small>
               }
             </output>
@@ -160,7 +162,7 @@ const LEVELS: readonly (readonly [Level, string])[] = [
           }
         </div>
       </div>
-      @if (rules().mode === "teams") {
+      @if (camps()) {
         <div class="row" role="group" aria-label="Tir allié">
           Tir allié
           <div class="options">
@@ -384,7 +386,8 @@ export class RulesStepComponent {
   protected readonly lines = LINES;
   /** Des crans de plus en plus écartés, selon ce que compte le mode */
   protected readonly gauges = computed((): readonly Gauge[] => {
-    const { mode, goal, lives, time, clock: start, bonus } = this.rules();
+    const { mode, goal, lives, time, bonus, points } = this.rules();
+    const { clock: start } = this.rules();
     if (mode === "countdown") {
       return [
         {
@@ -405,12 +408,22 @@ export class RulesStepComponent {
             ...{ key: "lives", name: "Vies", stops: LIVES, unit: "" },
             ...{ at: LIVES.findIndex((n) => n === lives), value: `${lives}` },
           }
-        : {
-            ...{ key: "goal", name: "Victimes", stops: GOALS, unit: "" },
-            ...{ at: GOALS.findIndex((n) => n === goal), value: `${goal}` },
-          };
+        : timely(mode)
+          ? {
+              ...{ key: "points", stops: POINTS },
+              at: POINTS.findIndex((n) => n === points),
+              value: `${points}`,
+              ...(mode === "zones"
+                ? { name: "Points", unit: "" }
+                : { name: "À tenir", unit: "s" }),
+            }
+          : {
+              ...{ key: "goal", name: "Victimes", stops: GOALS, unit: "" },
+              ...{ at: GOALS.findIndex((n) => n === goal), value: `${goal}` },
+            };
     return [
-      score,
+      // (au virus, seul le temps compte)
+      ...(mode === "virus" ? [] : [score]),
       {
         ...{ key: "time", name: "Durée", stops: TIMES },
         at: TIMES.findIndex((n) => n === time),
@@ -420,6 +433,7 @@ export class RulesStepComponent {
     ];
   });
   protected readonly friendly = NO_YES;
+  protected readonly camps = computed(() => sided(this.rules().mode));
   protected readonly sides = computed(() => sidesOf(this.rules()));
   protected readonly levels = LEVELS;
   /** Combien de bots tiennent sur la carte choisie */

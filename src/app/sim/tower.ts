@@ -24,6 +24,11 @@ export const TOWER: Room = {
   abyss: -7,
   leap: 3.7,
   spawn: start(-13.6, LOW, -5.7, 0, -5.4),
+  areas: [
+    { x: -3.3, y: 0, z: 3.8 },
+    { x: 12.8, y: 3.6, z: 5.3 },
+    { x: 0.8, y: 7.2, z: -7.3 },
+  ],
   spawns: [
     start(-13.6, LOW, -5.7, 0, -5.4),
     start(17.2, MID, 9, 8, 6),

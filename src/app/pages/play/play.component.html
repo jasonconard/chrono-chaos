@@ -47,6 +47,7 @@
     } @else if (hud()?.ranks; as ranks) {
       <app-match-over
         [ranks]="ranks"
+        [mode]="hud()?.mode ?? 'solo'"
         [played]="hud()?.played ?? 0"
         [online]="mode() === 'en-ligne'"
         [host]="host()"

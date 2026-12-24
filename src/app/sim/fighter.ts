@@ -78,6 +78,12 @@ export interface Fighter {
   safe: number;
   kills: number;
   deaths: number;
+  /** Secondes à tenir le sablier, ou à échapper au virus */
+  points: number;
+  /** Zones prises, ou combattants contaminés */
+  deeds: number;
+  /** Il a le virus : mains nues, mais plus rapide */
+  sick: boolean;
   /** Compte à rebours : ce qu'il lui reste à vivre (s) ; infini dans les autres modes */
   clock: number;
   gag: Gag | null;
@@ -119,6 +125,7 @@ export function createFighter(
     alive: true,
     ...{ start, bag: [] },
     ...{ since: 0, hurtAge: Infinity, safe: 0, kills: 0, deaths: 0 },
+    ...{ points: 0, deeds: 0, sick: false },
     clock: Infinity,
     ...{ gag: null, fatal: "torso", killer: null, foe: null },
     ...{ human: brain === null, remote: false },

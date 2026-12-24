@@ -713,6 +713,11 @@ export const ALLEY: Room = {
   id: "alley",
   climb: 0.5,
   spawn: facing(-29.6, 0, -4),
+  areas: [
+    { x: -2.3, y: -0.16, z: -2.3 },
+    { x: 16.8, y: 3.8, z: 9.3 },
+    { x: 3.3, y: -0.16, z: -19.8 },
+  ],
   spawns: [
     facing(-29.6, 0, -4),
     facing(22.4, 0, 22),

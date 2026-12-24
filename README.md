@@ -69,9 +69,9 @@ L'horloge de l'écran titre passe d'une carte à l'autre toutes les huit seconde
 
 À l'étape Perso, on peut aussi **créer son personnage** (`#/creation`) : un corps de femme ou d'homme, puis visage (forme, yeux, sourcils, nez, bouche, barbe), coiffure, chapeau, haut, bas et chaussures pris à la troupe, toutes les couleurs, une pose et une humeur, un nom et une voix. Dix au plus, gardés sur l'appareil ; On peut les mettre dans une troupe de bots. On les joue aussi en ligne, où les autres les voient. Détails dans [`docs/creation-personnages.md`](docs/creation-personnages.md).
 
-1. **Mode** : chacun pour soi, équipes, survie ou compte à rebours. Un mode qui n'est pas codé n'est pas montré.
+1. **Mode** : chacun pour soi, équipes, survie, compte à rebours, le sablier, zones ou virus. Un mode qui n'est pas codé n'est pas montré.
 2. **Carte** : l'une des cartes, ou au hasard.
-3. **Règles** (`src/app/game/match-rules.ts`) : 5 à 100 victimes (ou 1 à 100 vies en survie), de 3 minutes à une heure ou sans limite, un tir tue, soins, tir allié en équipe, 1 à 7 bots (9 dans la tour et les ruelles), leur niveau, leur **troupe** et les armes. « Conseillées » revient aux règles prévues pour le mode.
+3. **Règles** (`src/app/game/match-rules.ts`) : 5 à 100 victimes (ou 1 à 100 vies en survie, 30 à 500 secondes ou points au sablier et aux zones), de 3 minutes à une heure ou sans limite, un tir tue, soins, tir allié en équipe, 1 à 7 bots (9 dans la tour et les ruelles), leur niveau, leur **troupe** et les armes. « Conseillées » revient aux règles prévues pour le mode.
 4. **Perso** : rangés par époque (`src/app/game/eras.ts`), avec une frise pour sauter de l'une à l'autre.
 
 La troupe (`src/app/game/troops.ts`) dit parmi qui les bots sont tirés : celle que la carte conseille, un thème, tout le monde, ou la sienne (dix au plus, de douze personnages, créés compris). Trop petite, elle est complétée au hasard.
@@ -114,7 +114,12 @@ Quand un coup donne la victoire, il se rejoue au **ralenti** avant le classement
 - **Équipes** : deux camps, le sien compris (7 bots : 4 contre 4), qui partent chacun de leur côté. Les points s'additionnent, jusqu'à 20 ou 5 minutes. Un repère cyan marque ses alliés, même à travers les murs. Sans « tir allié », les balles les traversent et les explosions les épargnent ; avec, les bots retiennent leur tir quand un des leurs est devant, et abattre un allié ne rapporte rien.
 - **Survie** : trois vies chacun, le dernier debout gagne. Au bout de 5 minutes, c'est celui à qui il en reste le plus, puis les points. Une fois éliminé, on suit les survivants (tir : suivant) ou on passe au résultat (saut).
 - **Compte à rebours** : chacun a son chrono (1 min 30 au départ), qui descend sans cesse. Une victime rend 20 secondes, 25 d'une balle en pleine tête ; tomber en coûte 10. À zéro, on est hors jeu, et le dernier debout gagne. Le chrono s'arrête à terre, et tous accélèrent après deux minutes (deux fois plus vite à 4 minutes, trois à 6) : une partie finit toujours, en 2 min 45 environ. Les règles sont dans `src/app/sim/countdown.ts`.
+- **Le sablier** : un seul sablier, chacun pour soi. On marque une seconde par seconde passée à le porter ; 60 suffisent. Il ralentit son porteur de 15 % et se voit à travers les murs. Il tombe avec lui, et rentre à sa place après 12 secondes par terre.
+- **Zones** : deux camps, trois lieux fixes par carte (`areas`, `src/app/sim/room.ts`). Rester 3 secondes dans une zone la prend, moitié plus vite à plusieurs ; si les deux camps y sont, rien ne bouge. Une zone prise rapporte un point par seconde, même vide. 200 points gagnent.
+- **Virus** : un contaminé tiré au sort, mains nues, 15 % plus rapide, mais les coups lui font deux fois plus mal. Il transmet au toucher, après 8 secondes d'avance laissées aux sains ; le nouveau contaminé attend 4 secondes. On ne guérit pas. Le dernier sain gagne ; au bout de 3 minutes, tous les sains ont gagné.
 - **Cibles** (`#/jeu?mode=cibles`) : les cibles, sans adversaire, avec le même choix d'armes.
+
+Le sablier, les zones et le virus sont dans `src/app/sim/quests.ts` (les bots : `bot-quests.ts`), et n'ont pas de ralenti du dernier coup.
 
 La difficulté (facile, normal, difficile) se choisit avec les règles, dans les réglages ou en pause. Elle règle surtout la précision des bots : environ 22, 38 et 47 % de leurs tirs touchent (`src/app/sim/level.ts`).
 

@@ -1,6 +1,6 @@
 import { type Object3D, Vector3 } from "three/webgpu";
 import type { Arsenal } from "../render/arsenal";
-import { AlliesView } from "../render/allies-view";
+import { ALLY, AlliesView, SICK } from "../render/allies-view";
 import type { CharacterView } from "../render/character-view";
 import { DizzyStars } from "../render/dizzy-stars";
 import { FighterView } from "../render/fighter-view";
@@ -8,6 +8,7 @@ import { loadBody } from "../render/look/body";
 import { closeShops } from "../render/look/tailor";
 import type { Stage } from "../render/stage";
 import type { Fighter } from "../sim/fighter";
+import { sided } from "../sim/quests";
 import { allied, wins } from "../sim/score";
 import type { World } from "../sim/world";
 
@@ -23,7 +24,7 @@ export class Troupe {
   private mine: FighterView | null = null;
   private gone = false;
   private readonly stars: DizzyStars;
-  /** Nul hors du mode en équipe */
+  /** Les alliés, ou les contaminés ; nul dans les autres modes */
   private readonly allies: AlliesView | null;
   /** D'où l'on regarde : le joueur, ou celui qu'il suit une fois éliminé */
   focus: Fighter;
@@ -39,8 +40,9 @@ export class Troupe {
       (body, i) => new FighterView(body, rivals(world)[i]!, arsenal),
     );
     this.focus = world.me;
-    const teams = world.rules.mode === "teams";
-    this.allies = teams ? new AlliesView(Math.max(1, bodies.length)) : null;
+    const { mode } = world.rules;
+    const marks = sided(mode) || mode === "virus";
+    this.allies = marks ? new AlliesView(Math.max(1, bodies.length)) : null;
     if (this.allies) {
       stage.scene.add(this.allies.mesh);
     }
@@ -121,8 +123,17 @@ export class Troupe {
         since > 0.4 &&
         since < 2.9;
       this.stars.set(i, dizzy ? view.headAt(this.head) : null);
-      const friend = allied(fighter, me) && alive && !match?.over;
-      this.allies?.set(i, friend ? view.headAt(this.head) : null, camera);
+      // (au virus : qui fuir pour les sains, qui attraper pour les contaminés)
+      const { mode } = this.world.rules;
+      const mark =
+        mode === "virus" ? fighter.sick || me.sick : allied(fighter, me);
+      const shown = mark && alive && !match?.over;
+      this.allies?.set(
+        i,
+        shown ? view.headAt(this.head) : null,
+        camera,
+        fighter.sick ? SICK : ALLY,
+      );
     });
   }
 

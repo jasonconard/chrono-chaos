@@ -65,9 +65,11 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | ✅ | Mode « Match à mort en équipe » | Deux camps, score commun, tir allié au choix ; repère cyan au-dessus des alliés |
 | ✅ | Mode « Survie » | Jauge de 1 à 100 vies ; éliminé, on suit les survivants ou on passe au résultat |
 | 🟠 | Mode « Compte à rebours » | Chrono personnel : 1 min 30, +20 s par victime, −10 s par chute ; départ et gain sur des jauges |
-| 🔵 | Modes suivants | Dans l'ordre : Le sablier, puis Zones. Saut d'époque : abandonné |
-| ❓ | Mode « Paradoxe » | Ceux qu'on touche changent de camp : à garder ou non |
-| 🔵 | Équipe, survie et compte à rebours en ligne | Pour l'instant contre les bots seulement |
+| 🟠 | Le sablier | Le garder 60 s ; il ralentit son porteur de 15 %, et rentre à sa place après 12 s à terre. Contre les bots |
+| 🟠 | Zones | Deux camps, trois lieux fixes par carte : 3 s pour en prendre un, 1 point par seconde ensuite, 200 points |
+| 🟠 | Virus | Un contaminé tiré au sort, mains nues, plus rapide mais plus fragile ; il transmet au toucher. Le dernier sain gagne, ou tous les sains à la fin du temps |
+| 🔵 | Mode Horde | Des zombies par vagues, lents mais nombreux, à mains nues. Avec le manoir |
+| 🔵 | Les autres modes en ligne | Pour l'instant contre les bots seulement |
 | 🔵 | Plus tard : histoire, ligue, éditeur de cartes | Gardés en idée, absents des menus pour l'instant |
 | 🔵 | Power-ups à ramasser | Dont un sur le toit de la banque, pour y attirer joueurs et bots ; l'armure de la ruelle ne bouge pas |
 | 🟠 | Icône de l'app d'après le logo | L'horloge et les deux « C » ; aussi sur la PWA et l'écran de démarrage (`npm run icons`) |
@@ -136,6 +138,23 @@ D'après les captures du 24 décembre 2026 (`tmp/captures-2`, hors Git ; le num�
 | 🟠 | Fenêtres trop répétées (22, 26) | Trois dessins allumés seulement (rideaux, homme au chapeau, chat) et un éteint : en ajouter, et varier |
 | 🟠 | Personne aux fenêtres | Demandé le 24 décembre : les habitants dessinés derrière les vitres font peur |
 | 🟠 | Pas de fausse pièce sur un bâtiment où l'on entre | Volets, stores ou rideaux tirés à la place, ou pas de fenêtre ; les fausses pièces restent sur les immeubles fermés |
+
+### Carte extraterrestre : à construire (cadrée le 24 décembre)
+
+| État | Sujet | Détail |
+| --- | --- | --- |
+| 🔵 | La carte | Désert d'une autre planète, environ 90 × 55 m : vaisseau écrasé et sa traînée de débris à un bout, bunker à l'autre, canyon, arche où monter et ravin abrité entre les deux. De longues lignes de vue ; les deux camps servent de départs en équipe |
+| 🔵 | Ses surprises | Gravité réduite, tempête de sable par moments, tourelle fixe au bunker |
+| 🔵 | Ses armes et sa troupe | Fusil de précision à énergie, pistolet alien, deux ou trois personnages (alien, soldat du bunker) |
+
+### Manoir : à construire (cadré le 24 décembre)
+
+| État | Sujet | Détail |
+| --- | --- | --- |
+| 🔵 | La carte | Années 1960 : cour (grille, fontaine à sec, cimetière) et manoir (grand hall à double escalier, salle à manger, bibliothèque, couloirs étroits, labo caché) |
+| 🔵 | Ses surprises | Fusil au mur qui déclenche un plafond qui descend, passages secrets, orage et coupures de lumière, fenêtres qui éclatent |
+| 🔵 | Zombies et mutants | Personnages à part entière, et pièces dans l'éditeur pour les deux corps |
+| 🔵 | La tête des zombies | Abattu d'un tir à la tête : elle saute et roule, le corps fait encore quelques pas. Toujours actif, sans sang hors du mode gore |
 
 ## En ligne et publication
 

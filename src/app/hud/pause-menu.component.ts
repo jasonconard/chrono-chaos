@@ -14,6 +14,7 @@ import { HudState, clock } from "../game/hud-state";
 import type { Settings } from "../game/settings";
 import type { Device } from "../input/actions";
 import { IconComponent } from "../shared/icon.component";
+import { sided } from "../sim/quests";
 import { MAPS, MapId } from "../sim/maps";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
 import { SettingsPanelComponent } from "./settings-panel.component";
@@ -152,7 +153,7 @@ export class PauseMenuComponent {
     const time =
       left === Infinity ? `depuis ${clock(played)}` : `encore ${clock(left)}`;
     const s = score > 1 ? "s" : "";
-    if (goal && mode === "teams") {
+    if (goal && sided(mode)) {
       return `${score} à ${rivalScore}, objectif ${goal}, ${time}`;
     }
     if (goal && mode === "countdown") {
@@ -160,6 +161,12 @@ export class PauseMenuComponent {
     }
     if (goal && mode === "survival") {
       return `${score} vie${s}, ${rivalScore} encore debout, ${time}`;
+    }
+    if (goal && mode === "virus") {
+      return `${score} sain${s}, ${rivalScore} contaminé${rivalScore > 1 ? "s" : ""}, ${time}`;
+    }
+    if (goal && mode === "hourglass") {
+      return `${score} s de sablier sur ${goal}, ${time}`;
     }
     return goal
       ? `${score} point${s} sur ${goal}, ${time}`

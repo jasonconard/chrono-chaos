@@ -1,4 +1,5 @@
 import {
+  Color,
   InstancedMesh,
   Matrix4,
   MeshBasicMaterial,
@@ -14,7 +15,10 @@ const ABOVE = 0.42;
 /** Il grossit avec la distance, pour rester lisible au loin */
 const GROW = 0.12;
 
-/** Un repère cyan au-dessus de chaque allié, visible à travers les murs */
+export const ALLY = new Color("#35e0ff");
+export const SICK = new Color("#8dff3a");
+
+/** Un repère au-dessus de chaque allié ou contaminé, visible à travers les murs */
 export class AlliesView {
   readonly mesh: InstancedMesh;
   private readonly dummy = new Object3D();
@@ -23,18 +27,26 @@ export class AlliesView {
     this.mesh = new InstancedMesh(
       new ShapeGeometry(chevron()),
       new MeshBasicMaterial({
-        ...{ color: "#35e0ff", depthTest: false, depthWrite: false },
+        ...{ color: "#fff", depthTest: false, depthWrite: false },
         ...{ transparent: true, fog: false },
       }),
       count,
     );
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 5;
+    for (let i = 0; i < count; i++) {
+      this.mesh.setColorAt(i, ALLY);
+    }
     this.hide();
   }
 
   /** `head` nul : rien à montrer pour celui-ci */
-  set(index: number, head: Vector3 | null, camera: Object3D): void {
+  set(
+    index: number,
+    head: Vector3 | null,
+    camera: Object3D,
+    color = ALLY,
+  ): void {
     const { dummy, mesh } = this;
     if (head) {
       const size = Math.max(1, head.distanceTo(camera.position) * GROW);
@@ -42,6 +54,10 @@ export class AlliesView {
       dummy.quaternion.copy(camera.quaternion);
       dummy.scale.setScalar(size);
       dummy.updateMatrix();
+    }
+    if (head) {
+      mesh.setColorAt(index, color);
+      mesh.instanceColor!.needsUpdate = true;
     }
     mesh.setMatrixAt(index, head ? dummy.matrix : HIDDEN);
     mesh.instanceMatrix.needsUpdate = true;

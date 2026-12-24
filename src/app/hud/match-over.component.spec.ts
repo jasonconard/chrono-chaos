@@ -169,4 +169,55 @@ describe("la fin de partie", () => {
     const won = await show({ ranks: [{ ...me, lives: 1 }, rosa] });
     expect(won.page.textContent).toContain("Dernier debout en 1:04");
   });
+
+  const heads = (page: HTMLElement) =>
+    [...page.querySelectorAll("thead th")].map((th) => th.textContent?.trim());
+
+  it("classe au temps passé avec le sablier", async () => {
+    const ranks = [
+      { ...rosa, points: 60.2 },
+      { ...me, points: 12, kills: 9 },
+    ];
+    const { page } = await show({ ranks, mode: "hourglass" });
+    expect(heads(page)).toEqual(["Classement", "Sablier", "Victimes"]);
+    const cells = [...page.querySelectorAll("tbody .me td")];
+    expect(cells.slice(2).map((td) => td.textContent)).toEqual(["0:12", "9"]);
+    expect(page.textContent).toContain("Vous finissez n° 2, avec 12 s");
+  });
+
+  it("donne le score des zones, et ce que chacun a pris", async () => {
+    const ranks = [
+      { ...me, mine: true, total: 200, deeds: 4 },
+      { ...rosa, mine: false, total: 150, deeds: 3, kills: 30 },
+    ];
+    const { page } = await show({ ranks, mode: "zones" });
+    expect(page.querySelector("h1")?.textContent).toBe("Victoire !");
+    expect(page.textContent).toContain(
+      "200 à 150, dont 4 zones prises par vous",
+    );
+    expect(heads(page)).toEqual(["Classement", "Zones", "Victimes"]);
+  });
+
+  it("fait gagner tous ceux qui ont échappé au virus", async () => {
+    const ranks = [
+      { ...rosa, points: 180, deeds: 0, won: true },
+      { ...me, points: 180, deeds: 0, won: true },
+      { ...rosa, points: 20, deeds: 3, won: false },
+    ];
+    const { page } = await show({ ranks, mode: "virus", played: 180 });
+    expect(page.querySelector("h1")?.textContent).toBe("Victoire !");
+    expect(page.textContent).toContain("Vous avez échappé au virus");
+    expect(heads(page)).toEqual(["Classement", "Sain", "Contaminés"]);
+    const lost = await show({
+      ranks: [
+        { ...rosa, won: true, points: 180, deeds: 0 },
+        { ...me, won: false, points: 65, deeds: 2 },
+      ],
+      mode: "virus",
+    });
+    expect(lost.page.querySelector("h1")?.textContent).toBe("Rosa l'emporte");
+    expect(lost.page.textContent).toContain(
+      "Le virus vous a eu au bout de 1:05",
+    );
+  });
 });

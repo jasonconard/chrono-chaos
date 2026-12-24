@@ -254,12 +254,13 @@ export class FighterView {
   /** Ce qu'il a en main, et le bras qui tend l'arc ou le lance-pierre */
   private arms(dt: number, upright: boolean): void {
     const { body } = this;
-    const { def, drawn, ammo } = this.fighter.weapon;
+    const { sick, weapon } = this.fighter;
+    const { def, drawn, ammo } = weapon;
     this.take(def);
     this.drawn += (drawn - this.drawn) * (1 - Math.exp(-25 * dt));
     for (const gun of this.guns) {
       // (lancée, la bombe n'est plus dans sa main)
-      gun.visible = def.hold !== "throw" || ammo > 0;
+      gun.visible = !sick && (def.hold !== "throw" || ammo > 0);
       // La corde : 1 au repos, 0 tendue à fond
       if (gun.morphTargetInfluences) {
         gun.morphTargetInfluences[0] = 1 - this.drawn;

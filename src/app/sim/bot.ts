@@ -1,6 +1,7 @@
 import { dry, wants, owned } from "./arsenal";
 import { Chandelier, LUSTRE } from "./chandelier";
 import { BODY } from "./collide";
+import { busyHolding, callOf, preyOf } from "./bot-quests";
 import type { Fighter } from "./fighter";
 import { LEVELS, Level } from "./level";
 import type { Nav } from "./nav";
@@ -10,6 +11,7 @@ import type { Pickup } from "./pickups";
 import { eyeHeight, eyeOf } from "./player";
 import { castRay } from "./ray";
 import type { Block } from "./room";
+import { Area, Sand, timely } from "./quests";
 import { allied } from "./score";
 import { STANCE, tumbling } from "./stance";
 import { worth } from "./taste";
@@ -76,6 +78,18 @@ export const BOT = {
   prank: 0.45,
   /** Mines posées par seconde, quand il en porte une */
   trapping: 0.35,
+  /** Le sablier bouge : il revoit son chemin (s), s'il s'est éloigné d'autant (m) */
+  chase: 1.2,
+  astray: 3,
+  /** Avec la seule arme du départ, chance de s'équiper d'abord */
+  arming: 0.35,
+  /** Le sablier l'attire tant que personne n'est aussi près (m) */
+  lure: 5,
+  /** L'allure d'un contaminé, en part de celle du joueur */
+  stalk: 0.66,
+  /** Un sain garde les contaminés à distance (m), et court plus près que cela */
+  wary: [7, 12],
+  panic: 6,
   /** Temps à chercher quelqu'un perdu de vue (s) */
   memory: 4,
 } as const;
@@ -92,8 +106,10 @@ interface Place {
 export interface Brain {
   readonly rng: Rng;
   readonly path: number[];
-  /** L'arme ou le kit qu'il va chercher */
-  errand: Pickup | Kit | null;
+  /** Ce qu'il va chercher : une arme, un kit, ou ce que veut le mode de jeu */
+  errand: (Place & { readonly wait: number }) | null;
+  /** Depuis quand il suit ce chemin (s) */
+  trail: number;
   /** Prochaine case du chemin */
   at: number;
   think: number;
@@ -142,6 +158,7 @@ export const createBrain = (rng: Rng): Brain => ({
     rng,
     path: [],
     errand: null,
+    trail: 0,
     at: 0,
     think: rng() * BOT.think,
     enemy: null,
@@ -184,6 +201,8 @@ export interface Surroundings {
   readonly clouds?: readonly Cloud[];
   readonly fires?: readonly Fire[];
   readonly doors?: readonly Door[];
+  readonly sand?: Sand | null;
+  readonly areas?: readonly Area[];
   /** Voir Room.climb */
   readonly climb?: number;
 }
@@ -244,11 +263,16 @@ function decide(
   out.pitch = body.pitch;
   brain.think -= dt;
   brain.lost += dt;
+  brain.trail += dt;
   brain.pause -= dt;
   brain.wobble += dt;
   brain.hideRest -= dt;
   brain.rollRest -= dt;
   if (tumbling(body.stance)) {
+    return;
+  }
+  if (bot.sick) {
+    stalk(bot, brain, around, dt, out);
     return;
   }
   if (brain.think <= 0) {
@@ -265,7 +289,7 @@ function decide(
   if (enemy && brain.visible) {
     out.swap = prefersOther(bot, enemy);
   }
-  if (enemy && brain.visible && busy(bot, enemy, brain)) {
+  if (enemy && brain.visible && busy(bot, enemy, brain, around.sand)) {
     travel(bot, brain, around, dt, out);
   } else if (enemy && brain.hideout) {
     shelter(bot, enemy, brain.hideout, brain, around, dt, out);
@@ -311,7 +335,10 @@ function look(bot: Fighter, brain: Brain, around: Surroundings): void {
     );
     // (il garde sa cible plutôt que d'hésiter entre deux)
     const weight =
-      gap * (other === brain.enemy ? 0.7 : 1) * (other.human ? 0.75 : 1);
+      gap *
+      (other === brain.enemy ? 0.7 : 1) *
+      (other.human ? 0.75 : 1) *
+      (around.sand?.holder === other ? 0.4 : 1);
     if (weight < least && sees(bot, other, gap, around)) {
       least = weight;
       best = other;
@@ -334,20 +361,25 @@ function look(bot: Fighter, brain: Brain, around: Surroundings): void {
   brain.lastX = best.body.x;
   brain.lastY = best.body.y;
   brain.lastZ = best.body.z;
-  if (!brain.hideout && !busy(bot, best, brain)) {
+  if (!brain.hideout && !busy(bot, best, brain, around.sand)) {
     brain.path.length = 0;
   }
 }
 
 /** Il va chercher une arme, et personne ne l'inquiète assez pour s'arrêter */
-function busy(bot: Fighter, { body }: Fighter, brain: Brain): boolean {
+function busy(
+  bot: Fighter,
+  { body }: Fighter,
+  brain: Brain,
+  sand?: Sand | null,
+): boolean {
   const { errand, path, at } = brain;
   if (!errand || errand.wait > 0 || at >= path.length || bot.hurtAge < 1) {
     brain.errand = null;
     return false;
   }
   const gap = Math.hypot(body.x - bot.body.x, body.z - bot.body.z);
-  return gap > BOT.errandUntil;
+  return gap > (sand && !sand.holder ? BOT.lure : BOT.errandUntil);
 }
 
 /** Ruses : gagner un abri, ou surprendre d'une roulade */
@@ -370,7 +402,7 @@ function scheme(bot: Fighter, brain: Brain, around: Surroundings): void {
     }
     return;
   }
-  if (!brain.visible || busy(bot, enemy, brain)) {
+  if (!brain.visible || busy(bot, enemy, brain, around.sand)) {
     return;
   }
   const gap = Math.hypot(enemy.body.x - body.x, enemy.body.z - body.z);
@@ -383,7 +415,8 @@ function scheme(bot: Fighter, brain: Brain, around: Surroundings): void {
   // (une lame en main, il va au contact)
   const bold = weapon.def.melee === true;
   // (quand le temps est compté, se planquer coûte cher)
-  const thrift = around.rules?.mode === "countdown" ? 0.25 : 1;
+  const mode = around.rules?.mode ?? "solo";
+  const thrift = mode === "countdown" || timely(mode) ? 0.25 : 1;
   if (!bold && brain.hideRest <= 0 && rng() < urge * cunning * thrift) {
     const spot = pickHideout(
       ...([body, enemy.body, around.hideouts, around.blocks] as const),
@@ -726,10 +759,13 @@ function fight(
   brain.hop = false;
   const { melee } = bot.weapon.def;
   const blast = areaOf(bot.weapon.def);
-  const [close, away] = melee
-    ? [BOT.contact - 0.4, BOT.contact]
-    : [BOT.near + blast * 0.75, BOT.far + blast * 0.75];
-  const top = melee ? BOT.charge : BOT.speed;
+  const [close, away] = enemy.sick
+    ? BOT.wary
+    : melee
+      ? [BOT.contact - 0.4, BOT.contact]
+      : [BOT.near + blast * 0.75, BOT.far + blast * 0.75];
+  const scared = enemy.sick && gap < BOT.panic;
+  const top = melee || scared ? BOT.charge : BOT.speed;
   const ahead = gap > away ? 1 : gap < close ? -1 : 0;
   // (jamais dans un mur ni dans le vide)
   const sin = Math.sin(body.yaw);
@@ -816,7 +852,11 @@ function handy(bot: Fighter, { x, y, z, wait, gives }: Pickup, nav: Nav) {
 }
 
 /** En chemin, une arme tout près et tout droit : il fait le détour */
-function glimpse(bot: Fighter, brain: Brain, around: Surroundings): void {
+function glimpse(
+  bot: Fighter,
+  brain: Brain,
+  around: Pick<Surroundings, "nav" | "pickups">,
+): void {
   const { x, y, z } = bot.body;
   if (brain.errand || brain.enemy) {
     return;
@@ -898,22 +938,47 @@ function travel(
   dt: number,
   out: PlayerInput,
 ): void {
-  const { nav, pickups, kits, fighters, blocks } = around;
+  const { nav, pickups, kits, fighters } = around;
   const { body } = bot;
   const { path } = brain;
+  const { sand } = around;
+  if (busyHolding(bot, around)) {
+    // (il surveille les alentours en attendant que la zone soit prise)
+    path.length = 0;
+    out.yaw = body.yaw + dt * 1.4;
+    out.pitch += clamp(-body.pitch, 2 * dt);
+    return;
+  }
+  const { errand } = brain;
+  if (
+    sand &&
+    sand.holder !== bot &&
+    errand &&
+    brain.trail > BOT.chase &&
+    Math.hypot(errand.x - sand.x, errand.z - sand.z) > BOT.astray
+  ) {
+    path.length = 0;
+  }
   if (brain.at >= path.length || path.length === 0) {
     const cure = remedy(bot, kits, nav, brain.rng);
-    const chase = !cure && brain.enemy !== null && brain.lost < BOT.memory;
+    const call = cure ? null : callOf(bot, around, brain.rng);
+    const chase =
+      !cure && !call && brain.enemy !== null && brain.lost < BOT.memory;
     brain.enemy = null;
     // (avec la seule arme du départ, s'équiper d'abord)
-    const poor = !chase && !cure && bot.bag.length === 0;
+    const keen = !call || brain.rng() < BOT.arming;
+    const poor = !chase && !cure && keen && bot.bag.length === 0;
     const arm = poor ? temptation(bot, pickups, nav, brain.rng) : null;
-    const set = chase || cure || arm;
+    const quest = call && !arm ? { ...call, wait: 0 } : null;
+    const set = chase || cure || arm || quest;
     const den = set ? -1 : lair(bot, fighters, nav, brain.rng);
     const free = !set && den < 0;
     const cell = free ? wander(bot, fighters, around, brain.rng) : den;
     const bait =
-      cure ?? arm ?? (free ? temptation(bot, pickups, nav, brain.rng) : null);
+      cure ??
+      arm ??
+      quest ??
+      (free ? temptation(bot, pickups, nav, brain.rng) : null);
     brain.errand = bait;
     const goal = chase
       ? { x: brain.lastX, y: brain.lastY, z: brain.lastZ }
@@ -927,7 +992,58 @@ function travel(
     }
     brain.at = Math.min(1, path.length);
     brain.markFor = 0;
+    brain.trail = 0;
   }
+  follow(bot, brain, around, dt, out, BOT.speed);
+}
+
+/** Contaminé : il court toucher le sain le plus proche */
+function stalk(
+  bot: Fighter,
+  brain: Brain,
+  around: Surroundings,
+  dt: number,
+  out: PlayerInput,
+): void {
+  const { nav, fighters, blocks } = around;
+  const { body } = bot;
+  const { path } = brain;
+  const prey = preyOf(bot, fighters);
+  if (!prey) {
+    return;
+  }
+  const { x, y, z } = prey.body;
+  const gap = Math.hypot(x - body.x, z - body.z);
+  const level = Math.abs(y - body.y) < 1;
+  if (gap < 9 && level && nav.straight(body.x, body.y, body.z, x, z)) {
+    path.length = 0;
+    // (il court en crochets, pour ne pas s'offrir aux tirs)
+    const sway = gap > 3 ? Math.sin(brain.wobble * 4) * 0.5 : 0;
+    const left = turnTo(body.yaw, Math.atan2(body.x - x, body.z - z), dt, out);
+    out.moveY = BOT.stalk * Math.max(0.15, Math.cos(left));
+    out.moveX = sway;
+    return;
+  }
+  if (brain.at >= path.length || brain.trail > BOT.chase) {
+    nav.path(body, prey.body, path);
+    brain.at = Math.min(1, path.length);
+    brain.trail = 0;
+  }
+  follow(bot, brain, { nav, blocks }, dt, out, BOT.stalk);
+}
+
+/** Avance le long de son chemin */
+function follow(
+  bot: Fighter,
+  brain: Brain,
+  around: Pick<Surroundings, "nav" | "blocks"> & Partial<Surroundings>,
+  dt: number,
+  out: PlayerInput,
+  pace: number,
+): void {
+  const { nav, blocks } = around;
+  const { body } = bot;
+  const { path } = brain;
   if (brain.at >= path.length) {
     return;
   }
@@ -951,11 +1067,13 @@ function travel(
   const left = turnTo(body.yaw, Math.atan2(-x, -z), dt, out);
   out.pitch += clamp(-body.pitch, 2 * dt);
   // (il ralentit pour tourner)
-  out.moveY = BOT.speed * Math.max(0.15, Math.cos(left));
+  out.moveY = pace * Math.max(0.15, Math.cos(left));
 
   brain.markFor -= dt;
   if (brain.markFor <= 0) {
-    glimpse(bot, brain, around);
+    if (around.pickups) {
+      glimpse(bot, brain, { nav, pickups: around.pickups });
+    }
     const moved = Math.hypot(body.x - brain.markX, body.z - brain.markZ);
     if (moved < 0.4) {
       out.jump = true;

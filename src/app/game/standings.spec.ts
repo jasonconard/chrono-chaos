@@ -1,3 +1,4 @@
+import { ARENAS } from "../sim/arenas";
 import type { Look } from "../sim/look";
 import { ROOM } from "../sim/room";
 import { createWorld } from "../sim/world";
@@ -104,5 +105,59 @@ describe("le score en haut de l'écran", () => {
     const last = createWorld(ROOM, { bots, rules: { mode: "survival" } });
     last.me.deaths = 2;
     expect(standings(last).at(-1)).toMatchObject({ lives: 1, mine: null });
+  });
+
+  it("compte les secondes de sablier, et dit qui l'a", () => {
+    const rules = { mode: "hourglass", points: 60 } as const;
+    const world = createWorld(ROOM, { bots, rules });
+    world.me.points = 12.9;
+    world.fighters[2]!.points = 31;
+    expect(scoreboard(world)).toMatchObject({
+      ...{ score: 12, goal: 60, place: 2, rival: "Rosa", rivalScore: 31 },
+      quest: "Le sablier attend preneur",
+    });
+    world.sand!.holder = world.fighters[1]!;
+    expect(scoreboard(world).quest).toBe("Le Cow-boy a le sablier");
+    world.sand!.holder = world.me;
+    expect(scoreboard(world).quest).toBe("Vous avez le sablier : tenez bon !");
+    expect(standings(world)[0]).toMatchObject({ points: 31, mine: null });
+  });
+
+  it("compte par camp, et montre les trois zones", () => {
+    const rules = { mode: "zones", points: 200 } as const;
+    const world = createWorld(ARENAS.town, { bots, rules });
+    world.tally[0] = 40.7;
+    world.tally[1] = 55;
+    world.areas[0]!.owner = 0;
+    Object.assign(world.areas[1]!, { owner: 1, taker: 0, taken: 0.52 });
+    world.me.deeds = 2;
+    const board = scoreboard(world);
+    expect(board).toMatchObject({
+      ...{ score: 40, goal: 200, place: 2, rival: "Eux", rivalScore: 55 },
+    });
+    expect(board.zones).toEqual([
+      { side: "us", taker: null, taken: 0 },
+      { side: "them", taker: "us", taken: 0.5 },
+      { side: null, taker: null, taken: 0 },
+    ]);
+    const list = standings(world);
+    expect(list.find(({ me }) => me)).toMatchObject({
+      ...{ mine: true, deeds: 2, total: 40 },
+    });
+  });
+
+  it("compte les sains et les contaminés, sans parler de camps", () => {
+    const world = createWorld(ROOM, { bots, rules: { mode: "virus" } });
+    world.fighters.forEach((f, i) => (f.sick = i === 1));
+    expect(scoreboard(world)).toMatchObject({
+      ...{ score: 3, rival: "contaminé", rivalScore: 1 },
+      quest: "Ne vous laissez pas toucher",
+    });
+    world.me.sick = true;
+    expect(scoreboard(world)).toMatchObject({
+      ...{ score: 2, rival: "contaminés", quest: "Touchez les sains !" },
+    });
+    expect(standings(world).every(({ mine }) => mine === null)).toBe(true);
+    expect(standings(world).filter(({ won }) => won)).toHaveLength(2);
   });
 });

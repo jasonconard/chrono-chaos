@@ -767,6 +767,11 @@ export const TOWN: Room = {
   id: "town",
   bar: { name: "au saloon", ...SALOON },
   spawn: facing(-18.6, 0, 0),
+  areas: [
+    { x: 3.3, y: 0, z: 2.8 },
+    { x: 27.8, y: 0, z: -2.3 },
+    { x: -20.8, y: 2.4, z: -11.3 },
+  ],
   spawns: [
     facing(-18.6, 0, 0),
     facing(30.6, 0, 16.6),

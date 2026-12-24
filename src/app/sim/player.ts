@@ -39,6 +39,8 @@ export interface Player extends Body {
   readonly stance: Stance;
   /** Emporté par une explosion, jusqu'au sol (shove.ts) */
   flung: boolean;
+  /** Ce qu'il porte le ralentit, le virus l'accélère (1 : normal) */
+  pace: number;
 }
 
 export const MOVE = {
@@ -60,6 +62,7 @@ export const createPlayer = ({ x, y, z, yaw }: Spot): Player => ({
   ...{ x, y, z, yaw, vx: 0, vy: 0, vz: 0, pitch: 0 },
   ...{ grounded: true, eyeLag: 0, airTime: 0, jumpAge: Infinity },
   flung: false,
+  pace: 1,
   stance: createStance(),
 });
 
@@ -166,7 +169,7 @@ function steer(p: Player, input: MoveInput, dt: number): void {
     return;
   }
   const { moveX, moveY, yaw } = input;
-  const speed = mode === "crouch" ? STANCE.crouchSpeed : MOVE.speed;
+  const speed = (mode === "crouch" ? STANCE.crouchSpeed : MOVE.speed) * p.pace;
   const scale = speed / Math.max(1, Math.hypot(moveX, moveY));
   const sin = Math.sin(yaw);
   const cos = Math.cos(yaw);

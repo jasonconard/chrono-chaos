@@ -14,7 +14,7 @@ const parts = (count: number, gap = 0.02) =>
   );
 
 /** Allumé, éteint, ou couleur de feu */
-type Tone = "" | "off" | "fire";
+type Tone = "" | "off" | "fire" | "gold" | "ill";
 
 const DIALS: Readonly<
   Record<GameMode, readonly (readonly [path: string, tone: Tone])[]>
@@ -30,6 +30,17 @@ const DIALS: Readonly<
     [arc(0.36, 0.995), "off"],
     [arc(0, 0.36), "fire"],
   ],
+  // Le temps passé avec, sur ce qu'il faut tenir
+  hourglass: [
+    [arc(0.67, 0.99), "off"],
+    [arc(0.01, 0.65), "gold"],
+  ],
+  // Une à nous, une à eux, une libre
+  zones: parts(3).map(
+    (path, i) => [path, (["", "fire", "off"] as const)[i]!] as const,
+  ),
+  // Un contaminé, et ça gagne ses voisins
+  virus: parts(8).map((path, i) => [path, i < 3 ? "ill" : "off"] as const),
 };
 const TICKS = Array.from(
   { length: 60 },
@@ -64,6 +75,22 @@ const TICKS = Array.from(
           />
           <text y="-1">3</text>
         }
+        @case ("hourglass") {
+          <path
+            class="sand"
+            d="M-15-22H15M-15 22H15M-11-20C-11-6-2-5-2 0S-11 6-11 20M11-20C11-6 2-5 2 0S11 6 11 20"
+          />
+          <path class="grain" d="M-7 18H7L0 9ZM-6-9H6L0-3Z" />
+        }
+        @case ("zones") {
+          <text>A·B·C</text>
+        }
+        @case ("virus") {
+          <path
+            class="germ"
+            d="M0-12A12 12 0 0 1 0 12 12 12 0 0 1 0-12M0-12V-23M0 12V23M-12 0H-23M12 0H23M-8.500-8.500-16-16M8.500 8.500 16 16M-8.500 8.500-16 16M8.500-8.500 16-16"
+          />
+        }
         @default {
           <text>0:32</text>
         }
@@ -94,6 +121,24 @@ const TICKS = Array.from(
     }
     path.fire {
       stroke: #ff8a1a;
+    }
+    .gold,
+    .sand {
+      stroke: #ffc53a;
+    }
+    .sand {
+      stroke-width: 3.5;
+    }
+    .grain {
+      stroke: none;
+      fill: #ff9d2a;
+    }
+    .ill,
+    .germ {
+      stroke: #8dff3a;
+    }
+    .germ {
+      stroke-width: 4;
     }
     .mark {
       stroke: var(--text);
