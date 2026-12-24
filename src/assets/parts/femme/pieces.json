@@ -54,7 +54,7 @@
     "fixe"
    ],
    "triangles": 560,
-   "octets": 496276
+   "octets": 496272
   },
   "visage-victoria": {
    "famille": "visage",
@@ -69,7 +69,7 @@
     "fixe"
    ],
    "triangles": 1495,
-   "octets": 89148
+   "octets": 82066
   },
   "visage-dahlia": {
    "famille": "visage",
@@ -84,11 +84,11 @@
     "fixe"
    ],
    "triangles": 1495,
-   "octets": 87116
+   "octets": 81188
   },
   "visage-lucienne": {
    "famille": "visage",
-   "nom": "Rond, taches de rousseur",
+   "nom": "Taches de rousseur",
    "de": "lucienne",
    "canaux": [
     "peau",
@@ -98,8 +98,53 @@
     "paupieres",
     "fixe"
    ],
-   "triangles": 932,
-   "octets": 59776
+   "triangles": 1495,
+   "octets": 80548
+  },
+  "visage-juno": {
+   "famille": "visage",
+   "nom": "Grand sourire",
+   "de": "juno",
+   "canaux": [
+    "peau",
+    "cheveux",
+    "iris",
+    "levres",
+    "paupieres",
+    "fixe"
+   ],
+   "triangles": 1543,
+   "octets": 81706
+  },
+  "visage-ada": {
+   "famille": "visage",
+   "nom": "Aquilin et ridé",
+   "de": "ada",
+   "canaux": [
+    "peau",
+    "cheveux",
+    "iris",
+    "levres",
+    "paupieres",
+    "fixe"
+   ],
+   "triangles": 1543,
+   "octets": 81182
+  },
+  "visage-katya": {
+   "famille": "visage",
+   "nom": "Pommettes hautes",
+   "de": "katya",
+   "canaux": [
+    "peau",
+    "cheveux",
+    "iris",
+    "levres",
+    "paupieres",
+    "fixe"
+   ],
+   "triangles": 1495,
+   "octets": 79074
   },
   "coiffure-crantee": {
    "famille": "coiffure",
@@ -127,15 +172,51 @@
   },
   "coiffure-chignon": {
    "famille": "coiffure",
-   "nom": "Chignon",
+   "nom": "Chignon bas",
    "de": "victoria",
    "canaux": [
     "cheveux",
     "fixe"
    ],
    "triangles": 824,
-   "octets": 52644,
+   "octets": 52550,
    "oreilles": true
+  },
+  "coiffure-longue": {
+   "famille": "coiffure",
+   "nom": "Longue ondulée",
+   "de": "rosa",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 1040,
+   "octets": 70116,
+   "oreilles": false
+  },
+  "coiffure-courte": {
+   "famille": "coiffure",
+   "nom": "Courte en bataille",
+   "de": "juno",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 850,
+   "octets": 69798,
+   "oreilles": true
+  },
+  "coiffure-frisee": {
+   "famille": "coiffure",
+   "nom": "Frisée",
+   "de": "juno",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 2280,
+   "octets": 163594,
+   "oreilles": false
   },
   "chapeau-beret": {
    "famille": "chapeau",
@@ -146,8 +227,12 @@
     "tissu2",
     "fixe"
    ],
+   "tissus": [
+    "#7a2a34",
+    "#2a2028"
+   ],
    "triangles": 286,
-   "octets": 30708,
+   "octets": 30104,
    "tasse": {
     "centre": [
      0,
@@ -166,9 +251,108 @@
     ]
    }
   },
+  "chapeau-canotier": {
+   "famille": "chapeau",
+   "nom": "Canotier",
+   "de": "ada",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#dcbc74",
+    "#2a3f7a"
+   ],
+   "triangles": 546,
+   "octets": 43812,
+   "tasse": {
+    "centre": [
+     0,
+     1.8348,
+     0.03
+    ],
+    "normale": [
+     0.0699,
+     0.9926,
+     -0.0996
+    ],
+    "rayons": [
+     0.0966,
+     0.0777,
+     0.1134
+    ]
+   }
+  },
+  "chapeau-ouchanka": {
+   "famille": "chapeau",
+   "nom": "Bonnet de fourrure",
+   "de": "katya",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#57603a",
+    "#7a6e62"
+   ],
+   "triangles": 498,
+   "octets": 42020,
+   "tasse": {
+    "centre": [
+     0,
+     1.8201,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     0.9988,
+     -0.05
+    ],
+    "rayons": [
+     0.0955,
+     0.1313,
+     0.1166
+    ]
+   }
+  },
+  "chapeau-haut-de-forme": {
+   "famille": "chapeau",
+   "nom": "Haut-de-forme",
+   "de": "ophelia",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2c3a40",
+    "#b5522c"
+   ],
+   "triangles": 846,
+   "octets": 53418,
+   "tasse": {
+    "centre": [
+     0,
+     1.8306,
+     0.03
+    ],
+    "normale": [
+     -0.0899,
+     0.9919,
+     -0.0895
+    ],
+    "rayons": [
+     0.0945,
+     0.126,
+     0.1113
+    ]
+   }
+  },
   "haut-blouson": {
    "famille": "haut",
-   "nom": "Veste courte et tee-shirt",
+   "nom": "Veste et tee-shirt",
    "de": "roxy",
    "canaux": [
     "peau",
@@ -176,8 +360,12 @@
     "tissu2",
     "fixe"
    ],
+   "tissus": [
+    "#2f6f8f",
+    "#f2efe6"
+   ],
    "triangles": 1956,
-   "octets": 131102
+   "octets": 130772
   },
   "haut-chemisier": {
    "famille": "haut",
@@ -189,32 +377,160 @@
     "tissu2",
     "fixe"
    ],
-   "triangles": 1706,
-   "octets": 133778
-  },
-  "bas-pantalon": {
-   "famille": "bas",
-   "nom": "Pantalon à genouillères",
-   "de": "rouille",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
+   "tissus": [
+    "#d6dfe8",
+    "#5a2f1e"
    ],
-   "triangles": 1036,
-   "octets": 71532
+   "triangles": 1706,
+   "octets": 126258
   },
-  "bas-jupe": {
-   "famille": "bas",
-   "nom": "Jupe droite et collant",
+  "haut-tailleur": {
+   "famille": "haut",
+   "nom": "Veste de tailleur",
    "de": "victoria",
    "canaux": [
     "tissu1",
     "tissu2",
     "fixe"
    ],
+   "tissus": [
+    "#2c50bc",
+    "#f6f2ec"
+   ],
+   "triangles": 2396,
+   "octets": 143646
+  },
+  "haut-gilet": {
+   "famille": "haut",
+   "nom": "Gilet à franges",
+   "de": "sunny",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#a8642e",
+    "#3a8fb0"
+   ],
+   "triangles": 2490,
+   "octets": 246026
+  },
+  "haut-neon": {
+   "famille": "haut",
+   "nom": "Blouson lumineux",
+   "de": "nyx",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#34384a",
+    "#2ee6ff"
+   ],
+   "triangles": 1892,
+   "octets": 132190
+  },
+  "haut-tunique": {
+   "famille": "haut",
+   "nom": "Tunique et collier",
+   "de": "itzel",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#c8583a",
+    "#1fa08c"
+   ],
+   "triangles": 1820,
+   "octets": 162842
+  },
+  "bas-pantalon": {
+   "famille": "bas",
+   "nom": "Genouillères",
+   "de": "rouille",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#5a5344",
+    "#4a3022"
+   ],
+   "triangles": 1036,
+   "octets": 72458
+  },
+  "bas-jupe": {
+   "famille": "bas",
+   "nom": "Jupe droite",
+   "de": "victoria",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#284bb2",
+    "#4e4a56"
+   ],
    "triangles": 1076,
-   "octets": 60898
+   "octets": 62058
+  },
+  "bas-jupe-culotte": {
+   "famille": "bas",
+   "nom": "Jupe-culotte rayée",
+   "de": "margot",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#c8283a",
+    "#2450a8"
+   ],
+   "triangles": 1142,
+   "octets": 95474
+  },
+  "bas-jean": {
+   "famille": "bas",
+   "nom": "Jean évasé",
+   "de": "sunny",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#4a6a94",
+    "#6a3f22"
+   ],
+   "triangles": 844,
+   "octets": 62844
+  },
+  "bas-bermuda": {
+   "famille": "bas",
+   "nom": "Bermuda de treillis",
+   "de": "katya",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#6b7444",
+    "#3a3822"
+   ],
+   "triangles": 1276,
+   "octets": 84586
   },
   "chaussures-baskets": {
    "famille": "chaussures",
@@ -225,8 +541,12 @@
     "tissu2",
     "fixe"
    ],
+   "tissus": [
+    "#f3f3f0",
+    "#2f55c4"
+   ],
    "triangles": 764,
-   "octets": 53932
+   "octets": 52078
   },
   "chaussures-bottines": {
    "famille": "chaussures",
@@ -237,8 +557,44 @@
     "tissu2",
     "fixe"
    ],
+   "tissus": [
+    "#3a2418",
+    "#d8c8a0"
+   ],
+   "triangles": 620,
+   "octets": 45228
+  },
+  "chaussures-derbies": {
+   "famille": "chaussures",
+   "nom": "Derbies, chaussettes",
+   "de": "lucienne",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#5a3018",
+    "#e8dcc4"
+   ],
    "triangles": 596,
-   "octets": 45952
+   "octets": 45378
+  },
+  "chaussures-talons": {
+   "famille": "chaussures",
+   "nom": "Souliers à talon",
+   "de": "dahlia",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#d8a63e",
+    "#3a241a"
+   ],
+   "triangles": 596,
+   "octets": 47900
   }
  }
 }

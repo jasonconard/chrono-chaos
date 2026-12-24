@@ -3,22 +3,29 @@
  * et enregistre les planches.
  *   node design/roster/essai/planches.mjs <corps> <dossier> [planche ...]
  */
-import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createServer } from "vite";
+import { ouvrir } from "./banc.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const [body = "femme", folder = ".", ...wanted] = process.argv.slice(2);
 const out = resolve(folder);
 mkdirSync(out, { recursive: true });
 
-const ALL = [0, 1, 2, 3, 4, 5, 6, 7];
+/** Les planches, d'après le nombre de mélanges (combos-<corps>.ts) et les pièces du corps */
+const sheetsOf = (count, pieces) => {
+const ALL = Array.from({ length: count }, (_, i) => i);
+const of = (slot) => Object.keys(pieces).filter((id) => pieces[id].famille === slot);
+const name = (id) => id.slice(id.indexOf("-") + 1);
+/** Chaque pièce d'une famille avec chaque pièce d'une autre, tout le reste égal */
+const cross = (across, down, extra) => [
+  of(down).flatMap((b) => of(across).map((a) => ({ design: 0, wear: { [across]: a, [down]: b }, label: `${name(a)}, ${name(b)}`, ...extra }))),
+  of(across).length,
+];
 const close = (label, extra) =>
   ALL.map((design) => ({ design, label: `${label} ${design + 1}`, ...extra }));
-const SHEETS = {
+return {
   repos: [ALL.map((design) => ({ design, label: `${design + 1}` })), 8, 260, 560],
   dos: [ALL.map((design) => ({ design, turn: 205, label: `${design + 1} dos` })), 8, 260, 560],
   course: [ALL.map((design) => ({ design, clip: "Run", at: 1 + design * 0.09, turn: 50, label: `course ${design + 1}` })), 8, 300, 520],
@@ -32,87 +39,44 @@ const SHEETS = {
   tailleCourse: [close("taille, course", { clip: "Run", at: 1.2, bone: "spine", up: -0.08, tall: 0.7, turn: 140 }), 4, 480, 480],
   poignets: [close("poignet", { bone: "handR", tall: 0.3, turn: -30, pitch: 10 }), 4, 480, 360],
   chevilles: [close("cheville", { bone: "footL", up: 0.02, tall: 0.5, turn: 50 }), 4, 480, 400],
-  chapeaux: [
-    ["crantee", "carre", "chignon"].flatMap((hair) =>
-      [20, 100, 200].map((turn) => ({ hat: hair, turn, bone: "head", up: 0.12, tall: 0.5, label: `béret sur ${hair}` })),
-    ), 3, 480, 420],
+  // toutes les rencontres possibles
+  matHautBas: [...cross("haut", "bas", { turn: 35, bone: "hips", up: 0.02, tall: 1.75 }), 300, 380],
+  matHautBasDos: [...cross("haut", "bas", { turn: 200, clip: "Run", at: 1.2, bone: "hips", up: 0.02, tall: 1.75 }), 300, 380],
+  matHautBasAccroupi: [...cross("haut", "bas", { turn: 40, clip: "Low", bone: "hips", up: 0.1, tall: 1.4 }), 300, 320],
+  matHautBasGlissade: [...cross("haut", "bas", { turn: 60, clip: "Slide", bone: "hips", up: 0.1, tall: 1.4 }), 300, 320],
+  matHautBasRoulade: [...cross("haut", "bas", { turn: 30, clip: "RollR", once: true, at: 0.42, bone: "hips", tall: 1.2 }), 300, 320],
+  matHautBasRouladeDos: [...cross("haut", "bas", { turn: 160, clip: "RollR", once: true, at: 0.5, bone: "hips", tall: 1.2 }), 300, 320],
+  matBasChaussures: [...cross("chaussures", "bas", { turn: 50, bone: "footL", up: 0.1, tall: 0.62 }), 400, 380],
+  matBasChaussuresCourse: [...cross("chaussures", "bas", { turn: 100, clip: "Run", at: 1.35, bone: "hips", up: -0.42, tall: 1.05 }), 400, 380],
+  matCoiffureHaut: [...cross("coiffure", "haut", { turn: 205, bone: "neck", up: 0.0, tall: 0.8 }), 300, 320],
+  matCoiffureHautFace: [...cross("coiffure", "haut", { turn: 30, clip: "Run", at: 1.3, bone: "neck", up: 0.02, tall: 0.75 }), 300, 320],
+  matVisageCoiffure: [...cross("visage", "coiffure", { turn: 28, bone: "head", up: 0.09, tall: 0.44 }), 340, 340],
+  matVisageFace: [of("visage").flatMap((id) => [0, 90].map((turn) => ({ design: 0, wear: { visage: id, coiffure: of("coiffure").find((one) => pieces[one].oreilles) ?? of("coiffure")[0] }, bone: "head", up: 0.07, tall: 0.36, turn, label: `${name(id)}` }))), 4, 460, 460],
+  ...Object.fromEntries([["Face", 25], ["Profil", 100], ["Dos", 200]].map(([side, turn]) => [`matChapeau${side}`, [...cross("coiffure", "chapeau", { turn, bone: "head", up: 0.13, tall: 0.62 }), 320, 340]])),
   // la jupe de l'essai à côté de celle, d'origine, de Victoria
-  jupes: [["Low", "Sneak", "Slide", "Tuck", "Run"].flatMap((clip) => [
-    { design: 5, clip, turn: 50, label: `essai, ${clip}` },
-    { design: 5, cast: resolve(here, "../../../src/assets/cast/victoria.glb"), clip, turn: 50, label: `Victoria du jeu, ${clip}` },
-  ]), 5, 380, 420],
+  jupes: [pieces["bas-jupe"] ? ["Low", "Sneak", "Slide", "Tuck", "Run"].flatMap((clip) => [
+    { design: 0, wear: { haut: "haut-tailleur", bas: "bas-jupe" }, clip, turn: 50, label: `essai, ${clip}` },
+    { design: 0, cast: resolve(here, "../../../src/assets/cast/victoria.glb"), clip, turn: 50, label: `Victoria du jeu, ${clip}` },
+  ]) : [], 5, 380, 420],
+  // de près et sous trois angles : là où une jupe se déchire
+  plis: [of("bas").filter((id) => id.includes("jupe")).flatMap((bas) => ["Low", "Sneak", "Slide", "Tuck", "Crouch", "Run"].flatMap((clip) => [-60, 20, 100].map((turn) => (
+    { design: 0, wear: { haut: of("haut")[1], bas }, clip, turn, bone: "hips", up: -0.12, tall: 1.2, label: `${name(bas)}, ${clip} ${turn}°` })))), 6, 340, 340],
   menton: [[2, 5].map((design) => ({ design, bone: "head", up: 0.0, tall: 0.2, turn: 0, label: "menton" })), 2, 600, 500],
   taches: [[0, 1].map((design) => ({ design, stain: true, turn: 10, label: "taches (stains.ts)" })), 2, 400, 700],
 };
+};
 
-const server = await createServer({
-  root: here,
-  configFile: false,
-  define: { __RACINE__: JSON.stringify(resolve(here, "../../..")) },
-  logLevel: "error",
-  cacheDir: join(tmpdir(), `essai-createur-vite-${body}`),
-  server: { port: body === "femme" ? 5199 : 5198, host: "127.0.0.1", fs: { allow: [resolve(here, "../../..")] } },
-});
-await server.listen();
-const { port } = server.httpServer.address();
-
-const cache = join(homedir(), "Library/Caches/ms-playwright");
-const shell = readdirSync(cache).filter((name) => name.startsWith("chromium_headless_shell")).sort().pop();
-const folderOf = join(cache, shell, readdirSync(join(cache, shell)).find((name) => name.startsWith("chrome")));
-const profile = mkdtempSync(join(tmpdir(), "essai-chrome-"));
-const chrome = spawn(join(folderOf, "chrome-headless-shell"), [
-  "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--enable-unsafe-webgpu", "--enable-gpu", "--use-angle=metal", "about:blank",
-]);
-try {
-  const address = await new Promise((done, fail) => {
-    let text = "";
-    chrome.stderr.on("data", (data) => {
-      text += data;
-      const found = /ws:\/\/[^\s]+/.exec(text);
-      if (found) done(found[0]);
-    });
-    chrome.on("exit", () => fail(new Error(text)));
-  });
-  const root = `http://${new URL(address).host}`;
-  const [page] = await (await fetch(`${root}/json/list`)).json();
-  const socket = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise((done) => socket.addEventListener("open", done));
-  let count = 0;
-  const waiting = new Map();
-  socket.addEventListener("message", ({ data }) => {
-    const { id, method, params, result } = JSON.parse(data);
-    waiting.get(id)?.(result);
-    if (method === "Runtime.exceptionThrown") console.error("PAGE", params.exceptionDetails.exception?.description);
-    if (method === "Runtime.consoleAPICalled" && params.type !== "debug") console.error("PAGE", ...params.args.map((a) => a.value ?? a.description));
-  });
-  const send = (method, params = {}) =>
-    new Promise((done) => {
-      waiting.set(++count, done);
-      socket.send(JSON.stringify({ id: count, method, params }));
-    });
-  const run = async (expression) => {
-    const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
-    return result.value;
-  };
-  await send("Runtime.enable");
-  await send("Page.enable");
-  await send("Page.navigate", { url: `http://127.0.0.1:${port}/?corps=${body}` });
-  for (let i = 0; !(await run("!!(window.essai || window.rate)")); i++) {
-    if (i > 150) throw new Error("La page ne démarre pas");
-    await new Promise((done) => setTimeout(done, 200));
-  }
-  if (await run("window.rate ?? ''")) throw new Error(await run("window.rate"));
-  console.log("moteur", await run("essai.api"));
+await ouvrir(body, async ({ run, send }) => {
   const save = (name, url) => writeFileSync(join(out, `${name}.png`), Buffer.from(url.split(",")[1], "base64"));
-  for (const [name, [shots, columns, width, height]] of Object.entries(SHEETS)) {
-    if (wanted.length && !wanted.includes(name)) continue;
-    // (« hat » : la première combinaison à béret, avec une autre coiffure)
+  const sheets = sheetsOf(await run("essai.COMBOS.length"), await run("essai.pieces"));
+  for (const [name, [shots, columns, width, height]] of Object.entries(sheets)) {
+    if (!shots.length || (wanted.length && !wanted.includes(name))) continue;
     save(name, await run(`(async () => {
       const { COMBOS } = essai;
-      const shots = ${JSON.stringify(shots)}.map((shot) => shot.hat
-        ? { ...shot, design: { ...COMBOS[1], pieces: { ...COMBOS[1].pieces, coiffure: "coiffure-" + shot.hat }, colors: { ...COMBOS[1].colors, cheveux: "#a8623a" } } }
-        : shot);
+      const shots = ${JSON.stringify(shots)}.map((shot) => shot.wear
+          // (les pièces demandées, dans leurs couleurs d'origine)
+          ? { ...shot, design: { ...COMBOS[0], pieces: { ...COMBOS[0].pieces, ...shot.wear }, fabrics: {} } }
+          : shot);
       return essai.sheet(shots, ${columns}, ${width}, ${height});
     })()`));
     console.log("planche", name);
@@ -126,9 +90,4 @@ try {
     await send("Emulation.setCPUThrottlingRate", { rate: 1 });
     console.log("faits", JSON.stringify(await run("essai.facts()")));
   }
-} finally {
-  chrome.kill();
-  await server.close();
-  await new Promise((done) => setTimeout(done, 300));
-  rmSync(profile, { recursive: true, force: true });
-}
+});

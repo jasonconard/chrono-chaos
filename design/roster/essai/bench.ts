@@ -1,4 +1,5 @@
 import {
+  type BufferGeometry,
   Color,
   DirectionalLight,
   HemisphereLight,
@@ -12,7 +13,8 @@ import { disposeTree } from "../../../src/app/render/dispose";
 import { createRenderer } from "../../../src/app/render/renderer-factory";
 import { Stains } from "../../../src/app/render/stains";
 import { type Made, Tailor } from "../../../src/app/render/look/tailor";
-import type { Look } from "../../../src/app/sim/look";
+import { piecesFor, type Tile } from "../../../src/app/render/look/catalog";
+import { type BodyId, type Look, type Slot, SLOTS } from "../../../src/app/sim/look";
 
 /** Une vue : le personnage, l'animation, l'instant (s), l'angle (degrés) et le cadrage */
 export interface Shot {
@@ -31,6 +33,17 @@ export interface Shot {
   readonly label?: string;
   readonly stain?: boolean;
 }
+
+/** Vignettes : angle, plongée, os visé, décalage et hauteur vue ; vrai : recadré sur la pièce */
+const FRAMES: Record<Slot, readonly [number, number, string | null, number, number, boolean]> = {
+  visage: [22, 3, "head", 0.075, 0.31, false],
+  coiffure: [32, 6, "head", 0.0, 1.0, true],
+  chapeau: [28, 8, "head", 0.15, 0.9, true],
+  haut: [20, 6, null, 1.25, 1.5, true],
+  bas: [24, 6, null, 0.6, 1.6, true],
+  chaussures: [42, 24, null, 0.12, 0.9, true],
+};
+const SHOWN = { peau: "#dfab87", cheveux: "#7a4a2c", iris: "#5a7f56", levres: "#b0605a", paupieres: "#b58272" };
 
 declare const __RACINE__: string;
 
@@ -191,7 +204,119 @@ async function start() {
     return url;
   }
 
-  Object.assign(window, { essai: { api, sheet, measure, facts, texture, COMBOS } });
+  /**
+   * Une pièce seule, au repos, sur fond transparent, recadrée au plus juste. La
+   * coiffure est posée sur une tête unie. Le fond se déduit de deux rendus, noir et blanc.
+   */
+  async function portrait(id: string, side: number): Promise<string> {
+    const { catalog } = tailor;
+    const slot = catalog.pieces[id]!.famille as Slot;
+    const first = (one: Slot) =>
+      // (une coiffure qui montre les oreilles, sinon le visage les perd)
+      piecesFor(catalog, one).find((piece) => catalog.pieces[piece]!.oreilles) ??
+      piecesFor(catalog, one)[0];
+    const pieces = Object.fromEntries(
+      SLOTS.filter((one) => one !== "chapeau" && first(one)).map((one) => [one, first(one)!]),
+    );
+    const { scene: root } = await tailor.make({
+      body: body as BodyId,
+      pieces: { ...pieces, [slot]: id },
+      colors: SHOWN,
+      fabrics: {},
+    });
+    keep(root, slot === "coiffure" ? ["coiffure", "visage"] : [slot]);
+    if (slot === "coiffure") plain(root, catalog.tuiles.visage, catalog.texture);
+    const [turn, pitch, bone, up, tall, tight] = FRAMES[slot];
+    root.rotation.y = MathUtils.degToRad(turn);
+    scene.add(root);
+    root.updateMatrixWorld(true);
+    const target = new Vector3(0, 0, 0);
+    if (bone) root.getObjectByName(bone)!.getWorldPosition(target);
+    target.y += up;
+    const away = tall / 2 / Math.tan(MathUtils.degToRad(10));
+    camera.aspect = 1;
+    camera.position.set(target.x, target.y + Math.sin(MathUtils.degToRad(pitch)) * away, target.z + Math.cos(MathUtils.degToRad(pitch)) * away);
+    camera.lookAt(target);
+    camera.updateProjectionMatrix();
+    const n = 1200;
+    renderer.setSize(n, n, false);
+    const back = scene.background;
+    const shots: ImageData[] = [];
+    for (const color of ["#000000", "#ffffff"]) {
+      scene.background = new Color(color);
+      await new Promise(requestAnimationFrame);
+      renderer.render(scene, camera);
+      const flat = new OffscreenCanvas(n, n).getContext("2d")!;
+      flat.drawImage(canvas, 0, 0);
+      shots.push(flat.getImageData(0, 0, n, n));
+    }
+    scene.background = back;
+    root.removeFromParent();
+    const [black, white] = shots as [ImageData, ImageData];
+    const box = [n, n, 0, 0] as [number, number, number, number];
+    for (let i = 0; i < n * n; i++) {
+      const alpha = 255 - (white.data[i * 4 + 1]! - black.data[i * 4 + 1]!);
+      for (let k = 0; k < 3; k++) {
+        black.data[i * 4 + k] = alpha ? Math.min(255, (black.data[i * 4 + k]! * 255) / alpha) : 0;
+      }
+      black.data[i * 4 + 3] = alpha;
+      if (alpha > 40) {
+        const x = i % n;
+        const y = Math.floor(i / n);
+        box[0] = Math.min(box[0], x);
+        box[1] = Math.min(box[1], y);
+        box[2] = Math.max(box[2], x);
+        box[3] = Math.max(box[3], y);
+      }
+    }
+    const whole = new OffscreenCanvas(n, n);
+    whole.getContext("2d")!.putImageData(black, 0, 0);
+    const [x0, y0, x1, y1] = tight ? box : [0, 0, n, n];
+    const wide = Math.max(x1 - x0, y1 - y0) * (tight ? 1.06 : 1);
+    const small = document.createElement("canvas");
+    small.width = small.height = side;
+    const pen = small.getContext("2d")!;
+    pen.imageSmoothingQuality = "high";
+    pen.drawImage(whole, (x0 + x1 - wide) / 2, (y0 + y1 - wide) / 2, wide, wide, 0, 0, side, side);
+    return small.toDataURL("image/webp", 0.86);
+  }
+
+  /** Ne garde que les triangles des familles demandées : chacune a sa place dans la texture */
+  function keep(root: Made["scene"], slots: Slot[]) {
+    const { tuiles, texture: size } = tailor.catalog;
+    root.traverse((object) => {
+      const { geometry } = object as { geometry?: BufferGeometry };
+      if (!geometry?.index) return;
+      const uv = geometry.attributes["uv"]!;
+      const inside = (v: number) =>
+        slots.some((slot) => {
+          const [x, y, w, h] = tuiles[slot];
+          const [u, t] = [uv.getX(v) * size, uv.getY(v) * size];
+          return u > x && u < x + w && t > y && t < y + h;
+        });
+      const kept: number[] = [];
+      const { array } = geometry.index;
+      for (let i = 0; i < array.length; i += 3) {
+        if (inside(array[i]!)) kept.push(array[i]!, array[i + 1]!, array[i + 2]!);
+      }
+      geometry.setIndex(kept);
+    });
+  }
+
+  /** Une tête unie, qui ne détourne pas de la coiffure */
+  function plain(root: Made["scene"], [x, y, w, h]: Tile, size: number) {
+    root.traverse((object) => {
+      const map = (object as { material?: { map?: { image: Pic } } }).material?.map;
+      if (!map) return;
+      for (let j = y; j < y + h; j++) {
+        for (let i = x; i < x + w; i++) map.image.data.set([190, 180, 176], (j * size + i) * 4);
+      }
+    });
+  }
+
+  const ids = () => Object.keys(tailor.catalog.pieces).filter((id) => tailor.catalog.pieces[id]!.famille !== "mains");
+
+  Object.assign(window, { essai: { portrait, ids, pieces: tailor.catalog.pieces, api, sheet, measure, facts, texture, COMBOS } });
 }
 
 interface Pic {
