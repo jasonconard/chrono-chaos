@@ -38,7 +38,10 @@ import type { MatchRules } from "./match-rules";
 import { gyroGain, Settings, aimGain } from "./settings";
 import { perilOf } from "./peril";
 import { Shooting } from "./shooting";
-import { soloOf } from "./solo";
+import { soloOf, trialOf } from "./solo";
+import { type Result, record } from "./ligue";
+import { aimAt, goalOf, outcomeOf } from "./medals";
+import type { Trial } from "./trials";
 import { Spectator } from "./spectator";
 import { Rank, scoreboard, standings } from "./standings";
 
@@ -52,6 +55,8 @@ export interface RuntimeOptions {
   loadout: Loadout;
   /** Les règles en solo, bots compris. Nulles : l'entraînement, avec les cibles. */
   rules: MatchRules | null;
+  /** Une épreuve de la ligue : ses règles remplacent `rules` ; nulle ailleurs */
+  trial: Trial | null;
   /** Se balader seul dans cette carte, sans partie ; nulle : jouer */
   visit: MapId | null;
   /** Une partie en ligne, prête à commencer */
@@ -130,6 +135,9 @@ export class GameRuntime {
   private spectator: Spectator | null = null;
   private rivals: readonly Fighter[] | null = null;
   private ranks: readonly Rank[] | null = null;
+  private result: Result | null = null;
+  /** Une épreuve jouée d'avance : depuis quand (s) */
+  private doomed = 0;
 
   private constructor(
     private readonly options: RuntimeOptions,
@@ -191,20 +199,22 @@ export class GameRuntime {
   static async start(options: RuntimeOptions): Promise<GameRuntime> {
     const gpu = await createRenderer(options.canvas, options.forceWebGL);
     try {
-      const { party, loadout, visit } = options;
-      const rules = visit ? null : options.rules;
+      const { party, loadout, visit, trial } = options;
+      const rules = visit ? null : (trial?.rules ?? options.rules);
       // (l'entraînement et ses cibles restent dans la salle)
       const seed = Math.floor(Math.random() * 1e9);
       const map = party
         ? party.plan.map
-        : (visit ?? loadout.map ?? drawMap(seed));
+        : (visit ?? trial?.map ?? loadout.map ?? drawMap(seed));
       const room = party || rules || visit ? ARENAS[map] : ROOM;
       const stage = new Stage(room);
       const world = createWorld(
         room,
         party
           ? { ...party.plan, me: party.me, mirror: !party.host }
-          : soloOf(loadout, map, rules, seed, loadCreations()),
+          : trial
+            ? trialOf(trial, loadout, seed, loadCreations())
+            : soloOf(loadout, map, rules, seed, loadCreations()),
       );
       const shooting = await Shooting.load(stage, world);
       // Une première image cachée, éclair de tir compris : pas d'à-coup au premier tir
@@ -219,7 +229,7 @@ export class GameRuntime {
 
   apply(settings: Settings): void {
     const { gyro, haptics, level, aim, gore } = settings;
-    this.world.level = level;
+    this.world.level = this.options.trial?.level ?? level;
     this.controls.aim = aimGain(aim);
     this.shooting.level(settings);
     this.gyro.setGain(gyroGain(gyro));
@@ -267,6 +277,8 @@ export class GameRuntime {
 
   private renew(): void {
     this.spectator = null;
+    this.result = null;
+    this.doomed = 0;
     this.paused = false;
     this.shooting.pause(false);
     this.ranks = null;
@@ -297,8 +309,14 @@ export class GameRuntime {
 
   /** Éliminé : le résultat tout de suite, sans attendre les autres */
   concede(): void {
+    if (this.spectator) {
+      this.stop();
+    }
+  }
+
+  private stop(): void {
     const { match } = this.world;
-    if (this.spectator && match && !match.over) {
+    if (match && !match.over) {
       match.over = true;
       this.news.push({ type: "over" });
       this.tell();
@@ -386,6 +404,10 @@ export class GameRuntime {
   /** La partie est finie : le classement, et les commandes rendues aux menus */
   private finish(): void {
     this.ranks = standings(this.world, this.awards);
+    const { trial } = this.options;
+    if (trial) {
+      this.result = record(trial, outcomeOf(this.world, trial.measure));
+    }
     this.firing = false;
     this.controls.enable(false);
     if (this.mouse.locked) {
@@ -469,7 +491,11 @@ export class GameRuntime {
       this.pause();
       return;
     }
-    this.watchOthers(actions.fire, actions.jump);
+    if (this.options.trial) {
+      this.giveUp(elapsed);
+    } else {
+      this.watchOthers(actions.fire, actions.jump);
+    }
     const alpha = this.loop.advance(elapsed);
     if (this.finale) {
       return;
@@ -516,6 +542,16 @@ export class GameRuntime {
       this.finish();
     }
     this.updateHud();
+  }
+
+  /** Une épreuve s'arrête avec le joueur : plus rien ne peut changer son score */
+  private giveUp(elapsed: number): void {
+    const { me, rules } = this.world;
+    const done = isOut(this.world, me) || (rules.mode === "virus" && me.sick);
+    this.doomed = done ? this.doomed + elapsed : 0;
+    if (this.doomed > FALL) {
+      this.stop();
+    }
   }
 
   /** Une fois éliminé, tirer change de vue, sauter mène au résultat */
@@ -617,6 +653,8 @@ export class GameRuntime {
       mark: this.shooting.mark,
       hurt: this.shooting.hurt,
       notice: this.shooting.notice,
+      aim: this.aim(),
+      result: this.result,
       watching: this.spectator?.who.name ?? null,
       ranks: this.ranks,
       finale: this.finale && tale(this.finale.blow, me),
@@ -625,6 +663,20 @@ export class GameRuntime {
       this.hud = next;
       this.options.onHud(next);
     }
+  }
+
+  /** La médaille à viser ; le même objet tant qu'elle ne change pas */
+  private aim(): HudState["aim"] {
+    const { trial } = this.options;
+    if (!trial || this.world.match?.over) {
+      return null;
+    }
+    const { score } = outcomeOf(this.world, trial.measure);
+    const medal = aimAt(trial, score);
+    const old = this.hud?.aim;
+    return medal === old?.medal
+      ? old
+      : medal && { medal, line: goalOf(trial, medal) };
   }
 
   private fit(): void {

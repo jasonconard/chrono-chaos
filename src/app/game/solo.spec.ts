@@ -8,7 +8,9 @@ import { voiceIn } from "../sim/fighter";
 import type { Creation } from "./creations";
 import type { Loadout } from "./loadout";
 import { FIRST_RULES } from "./match-rules";
-import { soloOf } from "./solo";
+import { PRIZES } from "./ligue";
+import { soloOf, trialOf } from "./solo";
+import { TRIALS, findTrial } from "./trials";
 import { fitTroop, putTroop } from "./troops";
 
 const STILL = {
@@ -120,5 +122,48 @@ describe("la balade", () => {
     expect(seen).toContain("plunge");
     expect(seen).toContain("respawn");
     expect(world.me.alive).toBe(true);
+  });
+});
+
+describe("une épreuve", () => {
+  beforeEach(() => localStorage.clear());
+
+  it.each(TRIALS.map((trial) => [trial.id, trial] as const))(
+    "%s impose tout, sauf le personnage",
+    (_, trial) => {
+      const world = createWorld(
+        ARENAS[trial.map],
+        trialOf(trial, { ...loadout, map: "tower" }, 3),
+      );
+      const { me, fighters, rules } = world;
+      expect(me.cast).toBe("rosa");
+      expect(fighters).toHaveLength(trial.rules.bots + 1);
+      expect(rules.mode).toBe(trial.rules.mode);
+      if (rules.mode !== "horde") {
+        expect(new Set(fighters.map((f) => f.cast)).size).toBe(fighters.length);
+      }
+    },
+  );
+
+  it("range chacun dans son camp", () => {
+    const tour = findTrial("tournee")!;
+    const { fighters } = createWorld(ARENAS.alley, trialOf(tour, loadout, 5));
+    for (const { camp, cast } of fighters.slice(1)) {
+      expect(camp === 0 ? tour.mates : tour.foes).toContain(cast);
+    }
+    const late = findTrial("heures-sup")!;
+    const office = createWorld(ARENAS.tower, trialOf(late, loadout, 5));
+    expect(office.fighters.filter(({ camp }) => camp === 0)).toHaveLength(3);
+  });
+
+  it("ne tire pas pour le joueur un personnage à débloquer", () => {
+    const { map } = TRIALS[0]!;
+    for (let seed = 0; seed < 60; seed++) {
+      const any = { ...loadout, cast: null };
+      const [mine] = trialOf(TRIALS[0]!, any, seed).humans!;
+      expect(PRIZES).not.toContain(mine!.cast);
+      const [solo] = soloOf(any, map, FIRST_RULES, seed).humans!;
+      expect(PRIZES).not.toContain(solo!.cast);
+    }
   });
 });

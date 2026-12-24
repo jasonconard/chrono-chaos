@@ -56,7 +56,6 @@ import {
 import { Mine, createMines, shootMines, stepMines } from "./mines";
 import {
   CAST,
-  Camp,
   CastId,
   FIGHT,
   Fighter,
@@ -99,6 +98,14 @@ import {
   turretNear,
 } from "./turret";
 import { sightIn } from "./storm";
+import {
+  Strain,
+  Twists,
+  createStrain,
+  sideOf,
+  stepTwists,
+  unload,
+} from "./twists";
 import { Dread, stepHaunts } from "./haunt";
 import {
   Trap,
@@ -185,6 +192,9 @@ export interface World {
   /** Où les bots peuvent se couvrir */
   readonly hideouts: readonly Hideout[];
   readonly rng: Rng;
+  /** Les règles tordues d'une épreuve ; nulles ailleurs, et toujours en ligne */
+  readonly twists: Twists | null;
+  readonly strain: Strain;
   /** Copie d'une partie calculée ailleurs : l'hôte décide des coups et du score */
   readonly mirror: boolean;
   /** Peut changer en pleine partie */
@@ -352,6 +362,8 @@ export interface WorldOptions {
   /** Les armes de la carte ; sans lui, celles prévues par l'arène */
   readonly set?: WeaponSet | null;
   readonly rules?: Partial<Rules>;
+  /** Sans effet à plusieurs */
+  readonly twists?: Twists;
 }
 
 /** Lui donne l'apparence d'un personnage créé, mort-vivant compris */
@@ -371,9 +383,11 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   rules.friendly &&= rules.mode !== "virus";
   const [first, ...others] = (set ?? []).map((id) => ARMS[id]);
   const rng = createRng(seed);
-  const place = (i: number) => startOf(room, rules, i);
+  const twists = (!mirror && humans.length === 1 && options.twists) || null;
+  const place = (i: number) => startOf(room, rules, i, twists?.allies);
+  const own = twists?.only ? ARMS[twists.only] : first;
   const players = humans.map(({ name, cast, made = null }, i) =>
-    dress(createFighter(i, name, cast, place(i), null, first), made),
+    dress(createFighter(i, name, cast, place(i), null, own), made),
   );
   const rivals = bots.map((one, i) => {
     const id = players.length + i;
@@ -393,12 +407,15 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   }
   const versus = fighters.length > 1;
   if (sided(rules.mode)) {
-    fighters.forEach((fighter, i) => (fighter.camp = campOf(i)));
+    fighters.forEach((fighter, i) => {
+      [fighter.camp] = sideOf(i, twists?.allies);
+    });
   }
   fighters.forEach((fighter) => (fighter.clock = clockOf(rules)));
   const nav = new Nav(room.blocks, room.leap);
   const world: World = {
     ...{ room, me, rng, rules, fighters, mirror, downs: 0 },
+    ...{ twists, strain: createStrain() },
     pickups: [
       ...room.pickups.map((spot, i) => ({
         ...{ ...spot, wait: 0, loot: false, left: 0 },
@@ -448,11 +465,13 @@ const clockOf = ({ mode, clock }: Rules): number =>
 const limitOf = ({ mode, time }: Rules): number =>
   mode === "countdown" || mode === "horde" ? Infinity : time;
 
-/** Un sur deux : les camps ont le même nombre, ou un de plus pour le premier */
-const campOf = (place: number): Camp => (place % 2 === 0 ? 0 : 1);
-
 /** Où chacun commence. En équipe, chaque camp part de son côté de l'arène. */
-function startOf(room: Room, { mode }: Rules, place: number): Spot {
+function startOf(
+  room: Room,
+  { mode }: Rules,
+  place: number,
+  allies?: number,
+): Spot {
   const { spawns } = room;
   const [first] = spawns;
   if (!sided(mode) || !first) {
@@ -460,8 +479,9 @@ function startOf(room: Room, { mode }: Rules, place: number): Spot {
   }
   const far = ({ x, z }: Spot) => Math.hypot(x - first.x, z - first.z);
   const sorted = [...spawns].sort((a, b) => far(a) - far(b));
-  const rank = Math.floor(place / 2) % sorted.length;
-  return sorted.at(campOf(place) === 0 ? rank : -1 - rank)!;
+  const [camp, seat] = sideOf(place, allies);
+  const rank = seat % sorted.length;
+  return sorted.at(camp === 0 ? rank : -1 - rank)!;
 }
 
 /** Une nouvelle partie dans la même arène, avec les mêmes adversaires */
@@ -469,7 +489,7 @@ export function restart(world: World): void {
   const { room, rules, fighters, match } = world;
   dismount(world.turret);
   fighters.forEach((fighter, i) => {
-    revive(fighter, startOf(room, rules, i));
+    revive(fighter, startOf(room, rules, i, world.twists?.allies));
     fighter.kills = fighter.deaths = 0;
     fighter.clock = clockOf(rules);
     if (fighter.brain) {
@@ -480,6 +500,7 @@ export function restart(world: World): void {
     resetQuests(world);
   }
   resetSiege(world);
+  Object.assign(world.strain, createStrain());
   world.pickups.forEach((p) => (p.wait = p.loot ? Infinity : 0));
   world.kits.forEach((kit) => (kit.wait = 0));
   world.arrows.forEach((arrow) => (arrow.live = false));
@@ -523,6 +544,7 @@ export function stepWorld(
   for (const target of targets) {
     stepTarget(target, dt);
   }
+  stepTwists(world, dt, emit);
   for (const fighter of fighters) {
     stepFighter(fighter, dt);
     // (la horde, elle, revient quand une vague l'appelle)
@@ -588,6 +610,7 @@ function collect(world: World, dt: number, emit: Emit): void {
             !f.sick &&
             !f.feral &&
             !manning(world, f) &&
+            !(f === world.me && world.twists?.only) &&
             // (un bot ne touche pas à l'arme piégée)
             !(f.brain && world.trap?.spot.pickup === at) &&
             reaches(f, pickup),
@@ -687,6 +710,10 @@ function act(
     emit({ type: "swap", who: fighter });
     return;
   }
+  const single = !!world.twists?.single && fighter === world.me;
+  if (single) {
+    unload(fighter);
+  }
   if (tumbling(body.stance)) {
     lower(weapon);
   }
@@ -695,7 +722,8 @@ function act(
     ? (wish.fire && !tumbling(body.stance)) ||
       (weapon.drawn > 0 && !clearShot(body.stance))
     : pullTrigger(body.stance, wish.fire);
-  const event = stepWeapon(weapon, fire, wish.reload && !seat, dt);
+  const reload = wish.reload && !seat && !(single && weapon.ammo > 0);
+  const event = stepWeapon(weapon, fire, reload, dt);
   if (event === "shot" && flightOf(weapon.def, 1)) {
     loose(world, fighter, sightOf(fighter), weapon.power, emit);
   } else if (event === "shot") {
@@ -780,6 +808,9 @@ export function hurt(
   if (!who.alive || immune || world.match?.over) {
     return;
   }
+  if (world.twists?.headOnly && zone !== "head" && !cause) {
+    return;
+  }
   const frail = who.sick ? QUEST.frail : 1;
   const force = damage * by.strength * frail * ZONES[zone].damage;
   const health = world.rules.lethal ? 0 : who.health - absorb(who, zone, force);
@@ -790,6 +821,7 @@ export function hurt(
     settle(world, who, by, zone, crush);
     bounty(world, who, by, zone);
     who.headless = severs(who, zone, cause);
+    world.strain.strip ||= !!world.twists?.disarm && by === world.me;
   }
   emit({ type: "hurt", who, by, zone, side, dead, crush, burn });
   if (who.headless) {

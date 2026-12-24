@@ -9,6 +9,7 @@ import type { ZoneState } from "../game/standings";
 import { WEAPON_NAMES } from "../game/weapon-names";
 import { KIT } from "../sim/kits";
 import { LETTERS, sided } from "../sim/quests";
+import { MedalComponent } from "../shared/medal.component";
 import { IconComponent } from "../shared/icon.component";
 
 const KEYS = {
@@ -19,7 +20,7 @@ const KEYS = {
 /** Santé, balles, score et temps */
 @Component({
   selector: "app-weapon-hud",
-  imports: [IconComponent],
+  imports: [IconComponent, MedalComponent],
   template: `
     <div
       class="top"
@@ -108,6 +109,11 @@ const KEYS = {
           <p class="quest" [class.sick]="hud().sick">{{ quest }}</p>
         }
       </div>
+    }
+    @if (hud().aim; as aim) {
+      @for (one of [aim]; track one.medal) {
+        <p class="medal"><app-medal [medal]="one.medal" />{{ one.line }}</p>
+      }
     }
     @if (hud().sick) {
       <span class="fever"></span>

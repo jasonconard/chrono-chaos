@@ -33,7 +33,11 @@
           </button>
         }
       </nav>
-      @if (!online()) {
+      @if (league()) {
+        <button class="button button-main" type="button" (click)="back()">
+          <app-icon name="check" />C’est moi
+        </button>
+      } @else if (!online()) {
         <button class="button button-main" type="button" (click)="play()">
           <app-icon name="play" />Jouer
         </button>

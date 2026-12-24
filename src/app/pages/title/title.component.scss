@@ -36,7 +36,8 @@ nav {
   .button {
     justify-content: flex-start;
     min-height: 62px;
-    padding-inline: 14px 8px;
+    gap: 8px;
+    padding-inline: 12px 4px;
     line-height: 1.15;
 
     app-icon {

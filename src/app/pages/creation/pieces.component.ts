@@ -10,11 +10,14 @@ import {
   signal,
 } from "@angular/core";
 import { type Catalog, partsOf, piecesFor } from "../../render/look/catalog";
+import { locks } from "../../game/ligue";
+import { IconComponent } from "../../shared/icon.component";
 import { type BodyId, type Slot, isOptional } from "../../sim/look";
 
 /** Les pièces d'une famille, avec leur image */
 @Component({
   selector: "app-pieces",
+  imports: [IconComponent],
   template: `
     @if (hint()) {
       <p>{{ hint() }}</p>
@@ -35,8 +38,13 @@ import { type BodyId, type Slot, isOptional } from "../../sim/look";
         class="cut"
         type="button"
         [attr.aria-pressed]="worn() === piece.id"
-        (click)="picked.emit(piece.id)"
+        [class.sealed]="piece.trial"
+        [attr.aria-disabled]="piece.trial ? true : null"
+        (click)="piece.trial || picked.emit(piece.id)"
       >
+        @if (piece.trial) {
+          <app-icon name="lock" />
+        }
         @if (!missing().includes(piece.image)) {
           <img
             [src]="piece.image"
@@ -49,6 +57,9 @@ import { type BodyId, type Slot, isOptional } from "../../sim/look";
           />
         }
         <span>{{ piece.name }}</span>
+        @if (piece.trial; as trial) {
+          <small>Argent dans «&nbsp;{{ trial.name }}&nbsp;»</small>
+        }
       </button>
     }
   `,
@@ -93,6 +104,27 @@ import { type BodyId, type Slot, isOptional } from "../../sim/look";
         color: inherit;
       }
     }
+    .sealed {
+      --fill: #06121d;
+      --edge: #1d4a5e;
+      color: var(--dim);
+
+      img {
+        filter: grayscale(1) brightness(0.45);
+      }
+      app-icon {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        color: var(--accent);
+      }
+    }
+    small {
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 600;
+      line-height: 1.1;
+    }
     img,
     b {
       width: auto;
@@ -134,13 +166,18 @@ export class PiecesComponent {
   readonly worn = input<string>();
   /** Une remarque au-dessus des pièces */
   readonly hint = input("");
+  /** Celle que ce personnage portait à l'ouverture : elle ne se verrouille pas */
+  readonly kept = input<string>();
   readonly picked = output<string | null>();
+  private readonly locked = locks();
   /** Les images qui n'existent pas : le nom suffit */
   protected readonly missing = signal<readonly string[]>([]);
   protected readonly optional = computed(() => isOptional(this.slot()));
   protected readonly pieces = computed(() =>
     piecesFor(this.catalog(), this.slot()).map((id) => ({
       ...{ id, name: this.catalog().pieces[id]!.nom },
+      // (celle qu'un personnage porte déjà reste à lui)
+      trial: id === this.kept() ? undefined : this.locked.get(id),
       image: `${partsOf(this.body())}/${id}.vignette.webp`,
     })),
   );

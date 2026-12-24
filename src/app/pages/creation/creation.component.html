@@ -159,6 +159,7 @@
             [slot]="slot"
             [catalog]="catalog()!"
             [worn]="worn()"
+            [kept]="kept(slot)"
             [hint]="hint()"
             (picked)="wear(slot, $event)"
           />

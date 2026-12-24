@@ -8,6 +8,7 @@ import {
 import { CASTS, CastId } from "../sim/cast";
 import { MapId, knownMap } from "../sim/maps";
 import type { WeaponId } from "../sim/weapon";
+import { lockOf } from "./ligue";
 
 /** Ce que le joueur a choisi avant la partie */
 export interface Loadout {
@@ -53,8 +54,10 @@ export function loadLoadout(): Loadout {
       localStorage.getItem(KEY) ?? "{}",
     ) as Partial<Loadout>;
     const known = CASTS.find((cast) => cast === saved.cast);
+    // (un personnage à débloquer, choisi avant que ce soit une récompense)
+    const mine = known && !lockOf(known) ? known : FIRST.cast;
     return {
-      cast: saved.cast === null ? null : (known ?? FIRST.cast),
+      cast: saved.cast === null ? null : mine,
       made: typeof saved.made === "string" ? saved.made : null,
       troop: typeof saved.troop === "string" ? saved.troop : null,
       set: readSet(saved.set) ?? FIRST.set,

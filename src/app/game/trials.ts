@@ -1,0 +1,303 @@
+import type { CastId } from "../sim/cast";
+import type { Level } from "../sim/level";
+import type { MapId } from "../sim/maps";
+import type { Twists } from "../sim/twists";
+import type { WeaponId } from "../sim/weapon";
+import { MatchRules, advised } from "./match-rules";
+import type { Goals } from "./medals";
+
+/** Trois ligues de matchs, puis quatre familles de défis */
+export const LEAGUES = ["amateur", "pro", "elite"] as const;
+export const FAMILIES = [...LEAGUES, "twist"] as const;
+export type Family = (typeof FAMILIES)[number];
+
+export const FAMILY_NAMES: Readonly<Record<Family, string>> = {
+  ...{ amateur: "Amateur", pro: "Pro", elite: "Élite" },
+  ...{ twist: "Contraintes" },
+};
+
+/** Ce qu'on gagne avec l'argent : un personnage, ou une pièce du créateur */
+export type Reward =
+  { readonly cast: CastId } | { readonly piece: string; readonly name: string };
+
+/** Un match ou un défi aux règles imposées ; on n'y choisit que son personnage */
+export interface Trial extends Goals {
+  readonly id: string;
+  readonly family: Family;
+  readonly name: string;
+  /** Ce qui le rend drôle */
+  readonly line: string;
+  readonly map: MapId;
+  readonly rules: MatchRules;
+  readonly level: Level;
+  /** La première pour tous au départ, les autres à trouver ; pas forcément cinq */
+  readonly set: readonly WeaponId[];
+  /** Les adversaires, tirés là-dedans ; et mes équipiers, s'il en faut d'autres */
+  readonly foes?: readonly CastId[];
+  readonly mates?: readonly CastId[];
+  readonly twists?: Twists;
+  readonly reward: Reward;
+}
+
+const cast = (id: CastId): Reward => ({ cast: id });
+const piece = (id: string, name: string): Reward => ({ piece: id, name });
+const win = (
+  measure: Goals["measure"],
+  ...steps: Goals["steps"]
+): Omit<Goals, "lines"> => ({ measure, win: true, steps });
+const WEST = ["cowboy", "ada", "rascasse", "piquant", "alba"] as const;
+const COURT = ["gontran", "melisande", "sigrun", "malo", "rosa"] as const;
+const OFFICE = [
+  ...(["bruno", "victoria", "kevin", "katya", "lenny"] as const),
+  ...(["nyx", "toner", "johnny"] as const),
+];
+const MOB = ["vinnie", "dahlia", "marlow", "donato", "eddie"] as const;
+const CREW = [
+  ...(["vrac", "grabuge", "broutille", "xzirr", "comete"] as const),
+  ...(["rouille", "brutus", "juno", "planton"] as const),
+];
+const FARM = [
+  ...(["barbotin", "cabriole", "thermidor", "piquant"] as const),
+  ...(["ramier", "cagouille", "hortense", "coprin"] as const),
+];
+const GRAVES = [
+  ...(["suaire", "compost", "canape", "rogaton"] as const),
+  ...(["demesure", "girolle"] as const),
+];
+
+const SPACE = ["raygun", "beam", "laser", "launcher", "ricochet"] as const;
+const ALLEY = ["revolver", "colt", "tommy", "pump", "molotov"] as const;
+const TOWER = ["nine", "ninepair", "uzi", "sniper", "launcher"] as const;
+const MANOR = ["revolver", "pump", "crossbow", "axe", "molotov"] as const;
+
+const AMATEUR: readonly Trial[] = [
+  {
+    ...{ id: "bienvenue", family: "amateur", map: "town", level: "easy" },
+    name: "Bienvenue à Trou-les-Mouches",
+    line: "Trois as de la gâchette, et rien que des revolvers.",
+    rules: { ...advised("solo"), bots: 3, goal: 10, time: 240 },
+    ...{ set: ["revolver", "pair"], foes: WEST },
+    ...win("lead", 0, 3, 6, 9),
+    reward: cast("barnabe"),
+  },
+  {
+    ...{ id: "portes-ouvertes", family: "amateur", map: "castle" },
+    name: "Portes ouvertes au château",
+    line: "Visite gratuite. Arcs et lance-pierres fournis à l’entrée.",
+    rules: { ...advised("teams"), bots: 5, goal: 12, time: 300 },
+    ...{ level: "easy", set: ["bow", "sling"], foes: COURT },
+    ...win("lead", 0, 3, 6, 9),
+    reward: cast("itzel"),
+  },
+  {
+    ...{ id: "pot-de-depart", family: "amateur", map: "tower", level: "easy" },
+    name: "Pot de départ",
+    line: "On fête un départ. Le vôtre, si tout se passe bien pour eux.",
+    rules: { ...advised("survival"), bots: 4, lives: 3, time: 300 },
+    ...{ set: ["extinguisher", "nine", "umbrella", "bat"], foes: OFFICE },
+    ...win("kills", 0, 5, 8, 11),
+    reward: cast("gaston"),
+  },
+  {
+    ...{ id: "tournee", family: "amateur", map: "alley", level: "easy" },
+    name: "Tournée du patron",
+    line: "Trois coins de rue à tenir. La famille n’est pas d’accord.",
+    rules: { ...advised("zones"), bots: 5, points: 100, time: 300 },
+    ...{ set: ALLEY, foes: MOB, mates: ["ada", "otto", "lucienne", "lenny"] },
+    ...win("lead", 0, 25, 50, 75),
+    reward: piece("tenue-detective", "Imper de détective"),
+  },
+  {
+    ...{ id: "premier-contact", family: "amateur", map: "planet" },
+    name: "Premier contact",
+    line: "Ici on saute trois fois plus haut. Eux aussi.",
+    rules: { ...advised("solo"), bots: 4, goal: 10, time: 240 },
+    ...{ level: "easy", set: SPACE, foes: CREW },
+    ...win("lead", 0, 3, 6, 9),
+    reward: cast("comete"),
+  },
+  {
+    ...{ id: "visite-guidee", family: "amateur", map: "manor", level: "easy" },
+    name: "Visite guidée",
+    line: "Merci de ne pas toucher les autres visiteurs.",
+    rules: { ...advised("virus"), bots: 5, time: 120 },
+    ...{ set: MANOR, foes: GRAVES, twists: { healthy: true } },
+    ...{ measure: "sane", win: false, steps: [60, 90, 120, 126] },
+    lines: { gold: "Rester sain jusqu’au bout" },
+    reward: piece("tenue-gouvernante", "Robe de service"),
+  },
+];
+
+const PRO: readonly Trial[] = [
+  {
+    ...{ id: "comptes", family: "pro", map: "town", level: "normal" },
+    name: "L’heure des comptes",
+    line: "Trente secondes au départ. Le reste se gagne.",
+    rules: { ...advised("countdown"), bots: 5, clock: 30, bonus: 15 },
+    ...{ set: ["revolver", "pair", "sawed", "bow", "dynamite"], foes: WEST },
+    ...win("kills", 0, 8, 12, 17),
+    reward: cast("piquant"),
+  },
+  {
+    ...{ id: "roi", family: "pro", map: "castle", level: "normal" },
+    name: "Le roi est tombé",
+    line: "La succession se règle à la hache, ou à la dynamite.",
+    rules: { ...advised("hourglass"), bots: 5, points: 60, time: 300 },
+    set: ["axe", "dynamite", "hammer", "potion", "trident"],
+    ...{ foes: COURT, ...win("sand", 0, 15, 30, 45) },
+    reward: cast("coprin"),
+  },
+  {
+    ...{ id: "heures-sup", family: "pro", map: "tower", level: "normal" },
+    name: "Heures sup",
+    line: "Trois contre cinq. Le service est en sous-effectif, comme toujours.",
+    rules: { ...advised("teams"), bots: 7, goal: 15, time: 300 },
+    ...{ set: TOWER, foes: OFFICE, twists: { allies: 3 } },
+    ...win("lead", 0, 3, 6, 10),
+    reward: cast("toner"),
+  },
+  {
+    ...{ id: "nuit", family: "pro", map: "alley", level: "normal" },
+    name: "La nuit est à nous",
+    line: "Un coup au but suffit. À eux aussi.",
+    rules: { ...advised("solo"), bots: 7, goal: 15, time: 300, lethal: true },
+    ...{ set: ALLEY, foes: MOB, ...win("lead", 0, 3, 6, 9) },
+    reward: cast("ramier"),
+  },
+  {
+    ...{ id: "tempete", family: "pro", map: "planet", level: "normal" },
+    name: "Tempête annoncée",
+    line: "Avis de sable. Puis avis de sable. Puis re-avis de sable.",
+    rules: { ...advised("zones"), bots: 7, points: 150, time: 300 },
+    ...{ set: SPACE, foes: CREW, twists: { stormy: true } },
+    ...win("lead", 0, 30, 60, 90),
+    reward: cast("juno"),
+  },
+  {
+    ...{ id: "veillee", family: "pro", map: "manor", level: "normal" },
+    name: "Veillée funèbre",
+    line: "Les défunts sont en avance. Trois vies, pas une de plus.",
+    rules: { ...advised("horde"), lives: 3 },
+    set: MANOR,
+    ...{ measure: "wave", win: false, steps: [5, 7, 9, 13] },
+    reward: piece("tenue-cuisiniere", "Robe à pois et saucisses"),
+  },
+];
+
+const ELITE: readonly Trial[] = [
+  {
+    ...{ id: "reglement", family: "elite", map: "town", level: "hard" },
+    name: "Règlement de comptes",
+    line: "Une vie, un coup. On ne se relève pas pour discuter.",
+    rules: {
+      ...{ ...advised("survival"), bots: 5, lives: 1, time: 300 },
+      lethal: true,
+    },
+    set: ["revolver", "pair", "sawed", "bow", "musket"],
+    ...{ foes: WEST, ...win("kills", 0, 1, 2, 4) },
+    reward: cast("soupape"),
+  },
+  {
+    ...{ id: "tetes", family: "elite", map: "castle", level: "hard" },
+    name: "Dîner de têtes",
+    line: "Seuls les tirs à la tête comptent. Visez les chapeaux.",
+    rules: { ...advised("solo"), bots: 7, goal: 10, time: 300 },
+    set: ["revolver", "bow", "crossbow", "musket", "flintlock"],
+    ...{ foes: COURT, twists: { headOnly: true } },
+    ...win("lead", 0, 2, 4, 7),
+    reward: cast("thermidor"),
+  },
+  {
+    ...{ id: "plan-social", family: "elite", map: "tower", level: "hard" },
+    name: "Plan social",
+    line: "Le sablier tourne, et l’infirmerie a fermé.",
+    rules: {
+      ...{ ...advised("hourglass"), bots: 7, points: 60, time: 300 },
+      kits: false,
+    },
+    ...{ set: TOWER, foes: OFFICE, ...win("sand", 0, 10, 20, 35) },
+    reward: cast("brutus"),
+  },
+  {
+    ...{ id: "dernier-service", family: "elite", map: "alley", level: "hard" },
+    name: "Dernier service",
+    line: "Deux contre six. Oui, nous avons bien compté.",
+    rules: { ...advised("teams"), bots: 7, goal: 15, time: 300 },
+    ...{ set: ALLEY, foes: MOB, twists: { allies: 2 } },
+    ...win("lead", 0, 3, 6, 9),
+    reward: cast("cabriole"),
+  },
+  {
+    ...{ id: "controle", family: "elite", map: "planet", level: "hard" },
+    name: "Contrôle fiscal",
+    line: "Basse-cour et Cie n’a rien déclaré. Votre temps est compté.",
+    rules: { ...advised("countdown"), bots: 7, clock: 60, bonus: 15 },
+    ...{ set: SPACE, foes: FARM, ...win("kills", 0, 8, 12, 17) },
+    reward: cast("planton"),
+  },
+  {
+    ...{ id: "reveil", family: "elite", map: "manor", level: "hard" },
+    name: "Réveil de la Villa",
+    line: "Une seule vie. Ne la prêtez à personne.",
+    rules: { ...advised("horde"), lives: 1 },
+    set: MANOR,
+    ...{ measure: "wave", win: false, steps: [4, 6, 8, 11] },
+    reward: cast("noel"),
+  },
+];
+
+const TWIST: readonly Trial[] = [
+  {
+    ...{ id: "poele", family: "twist", map: "town", level: "easy" },
+    name: "À la poêle",
+    line: "Ils ont des fusils. Vous avez une poêle. Et du cran.",
+    rules: { ...advised("solo"), bots: 3, goal: 8, time: 240 },
+    ...{ set: ["musket", "sawed", "steam"], foes: WEST },
+    ...{ twists: { only: "pan" }, ...win("lead", 0, 2, 4, 7) },
+    reward: piece("tenue-jardin", "Robe de jardin et tablier"),
+  },
+  {
+    ...{ id: "une-balle", family: "twist", map: "tower", level: "normal" },
+    name: "Une balle, et une seule",
+    line: "La comptabilité a revu votre budget munitions.",
+    rules: { ...advised("solo"), bots: 4, goal: 10, time: 300 },
+    set: ["colt", "nine", "sniper", "pump"],
+    ...{ foes: OFFICE, twists: { single: true } },
+    ...win("lead", 0, 2, 4, 7),
+    reward: cast("firmin"),
+  },
+  {
+    ...{ id: "fourmis", family: "twist", map: "alley", level: "normal" },
+    name: "Des fourmis dans les jambes",
+    line: "Qui s’arrête perd de la santé. Le trottoir est très animé.",
+    rules: { ...advised("solo"), bots: 5, goal: 10, time: 300 },
+    ...{ set: ALLEY, foes: MOB, twists: { restless: true } },
+    ...win("lead", 0, 2, 4, 7),
+    reward: piece("tenue-labo", "Blouse de laboratoire"),
+  },
+  {
+    ...{ id: "mains-moites", family: "twist", map: "castle", level: "normal" },
+    name: "Les mains moites",
+    line: "Une victime, et l’arme vous échappe. Trouvez-en une autre.",
+    rules: { ...advised("solo"), bots: 5, goal: 10, time: 300 },
+    set: ["revolver", "bow", "crossbow", "sawed", "katana"],
+    ...{ foes: COURT, twists: { disarm: true } },
+    ...win("lead", 0, 2, 4, 7),
+    reward: cast("barbotin"),
+  },
+];
+
+/** Toutes les épreuves, dans l'ordre où elles s'ouvrent */
+export const TRIALS: readonly Trial[] = [
+  ...[...AMATEUR, ...PRO, ...ELITE],
+  ...TWIST,
+];
+
+export const trialsOf = (family: Family): readonly Trial[] =>
+  TRIALS.filter((trial) => trial.family === family);
+
+export const findTrial = (id: unknown): Trial | null =>
+  TRIALS.find((trial) => trial.id === id) ?? null;
+
+export const isLeague = (family: Family): boolean =>
+  LEAGUES.some((one) => one === family);

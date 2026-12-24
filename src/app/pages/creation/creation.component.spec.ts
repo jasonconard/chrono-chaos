@@ -20,6 +20,8 @@ const CHANNELS: Partial<Record<Slot, readonly string[]>> = {
   ...{ sourcils: ["cheveux"], nez: ["peau"], bouche: ["peau", "levres"] },
   ...{ barbe: ["cheveux", "fixe"], coiffure: ["cheveux", "tissu1"] },
 };
+/** Des pièces de plus, pour un seul essai */
+let extra: Record<string, PartSheet> = {};
 const catalogOf = (body: BodyId, without: readonly Slot[] = []): Catalog => {
   const names = body === "femme" ? ["un", "deux"] : ["deux", "trois"];
   const bare = body === "femme" ? [...without, "barbe"] : without;
@@ -31,7 +33,9 @@ const catalogOf = (body: BodyId, without: readonly Slot[] = []): Catalog => {
         return [`${famille}-${nom}`, sheet as unknown as PartSheet];
       }),
   );
-  return { pieces: Object.fromEntries(pieces) } as unknown as Catalog;
+  return {
+    pieces: { ...Object.fromEntries(pieces), ...extra },
+  } as unknown as Catalog;
 };
 const LOOK: Look = {
   body: "femme",
@@ -134,7 +138,10 @@ describe("l'écran de création", () => {
     const parts = { fixture, page, go, calls, manners, missing, settle };
     return { ...parts, texts, turn, button, press, type, last, leaving };
   };
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    extra = {};
+  });
   afterEach(() => {
     vi.restoreAllMocks();
     localStorage.clear();
@@ -405,6 +412,24 @@ describe("l'écran de création", () => {
     await press("Homme", "Coiffe", "Barbe", "Défaire");
     expect(texts("nav [aria-current]")).toEqual(["Coiffe", "Coiffure"]);
     expect(page.querySelectorAll("app-pieces img")).toHaveLength(2);
+  });
+
+  it("verrouille une pièce à gagner, sauf si ce personnage la portait", async () => {
+    // (le même nom qu'une vraie récompense, dans le catalogue de l'essai)
+    const prize = { famille: "tenue", nom: "Imper", canaux: ["tissu1"] };
+    extra["tenue-detective"] = prize as unknown as PartSheet;
+    putCreation(ZOE);
+    const shut = await show("zoe");
+    await shut.press("Vêtements", "Tenue", "Imper");
+    expect(shut.last().pieces.tenue).toBeUndefined();
+    expect(shut.button("Imper")!.textContent).toContain("Argent dans");
+    const pieces = { ...LOOK.pieces, tenue: "tenue-detective" };
+    putCreation({ ...ZOE, look: { ...LOOK, pieces } });
+    TestBed.resetTestingModule();
+    const kept = await show("zoe");
+    expect(kept.last().pieces.tenue).toBe("tenue-detective");
+    await kept.press("Vêtements", "Tenue", "tenue un", "Imper");
+    expect(kept.last().pieces.tenue).toBe("tenue-detective");
   });
 
   it("passe d'une pose à l'autre sous l'aperçu", async () => {

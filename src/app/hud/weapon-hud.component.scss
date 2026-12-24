@@ -390,6 +390,43 @@ i {
   }
 }
 
+// Une épreuve : la médaille à viser, plus discrète que l'objectif du mode
+.medal {
+  position: absolute;
+  top: calc(var(--safe-y) + 50px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 12px 1px 5px;
+  color: #d5e9f2;
+  background: #04101c8c;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  translate: -50% 0;
+  animation: aimed 500ms ease-out;
+
+  .aim ~ & {
+    top: calc(var(--safe-y) + 86px);
+  }
+
+  & ~ .notice {
+    top: calc(var(--safe-y) + 80px);
+  }
+
+  .aim ~ & ~ .notice {
+    top: calc(var(--safe-y) + 116px);
+  }
+}
+
+@keyframes aimed {
+  from {
+    color: #ffd42a;
+    scale: 1.25;
+  }
+}
+
 .zone {
   --mine: #c9d6e0;
   position: relative;

@@ -12,6 +12,8 @@ const CUES = {
   go: "go",
   notch: "notch",
   rumble: "rumble",
+  medal: "pick",
+  secret: "rumble",
 } as const satisfies Record<string, HapticName>;
 
 export type Cue = keyof typeof CUES;

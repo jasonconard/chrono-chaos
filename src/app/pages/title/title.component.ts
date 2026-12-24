@@ -65,9 +65,9 @@ export class TitleComponent {
     this.onSeen();
   }
 
-  protected play(mode?: string) {
+  protected play() {
     void goImmersive();
-    void this.router.navigate(["/jeu"], { queryParams: { mode } });
+    void this.router.navigate(["/jeu"]);
   }
 
   /** Prépare une partie dans la carte de l'horloge */

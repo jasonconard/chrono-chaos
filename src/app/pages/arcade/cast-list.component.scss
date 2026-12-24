@@ -176,6 +176,23 @@ h2 {
     font-size: 0.8rem;
   }
 
+  .sealed {
+    --fill: #06121d;
+    --edge: #1d4a5e;
+    color: var(--dim);
+
+    app-face {
+      filter: brightness(0);
+      opacity: 0.75;
+    }
+
+    .lock {
+      color: var(--accent);
+      background: none;
+      font-size: 0.95rem;
+    }
+  }
+
   .new {
     display: grid;
     grid-template-rows: 1fr auto;
