@@ -114,6 +114,24 @@ D'après les captures du 24 décembre 2026 (`tmp/captures`, hors Git ; le numér
 | 🔵 | Cabines de toilettes à refaire, avec des portes à ouvrir et fermer (8, 10, 11) | Pour s'y cacher, comme dans GoldenEye. Aujourd'hui, 0,70 m de porte pour 1,40 m d'ouverture. À prévoir : la commande sur les trois périphériques, les balles et les regards, les bots, le réseau |
 | 🔵 | Guirlandes qui scintillent (5) | Les ampoules alternent de temps en temps |
 
+### Bourbon Alley : corrections à faire
+
+D'après les captures du 24 décembre 2026 (`tmp/captures-2`, hors Git ; le numéro est celui de la capture, la 22 et la 23 sont identiques). Rien n'est commencé. Rues : `design/alley/streets.py` ; intérieurs : `inside.py` ; textes : `atlas.py`, puis reconstruire la carte.
+
+| État | À corriger | Notes |
+| --- | --- | --- |
+| 🔵 | Corniche qui barre les enseignes (21, 29) | « Mordicus & Fils » et « Épicerie Zanzi » : la corniche dépasse plus que l'enseigne. Descendre les enseignes ou couper la corniche |
+| 🔵 | Fenêtre posée sur une inscription (27) | Arrière-cour, mur ouest : elle cache le début de « les billets de 100 se lavent à froid » |
+| 🔵 | Poteaux devant le panneau « Travaux » (28) | Barrières des quatre bouts de rue : avancer le panneau devant les poteaux |
+| 🔵 | Bande bleue sous les barrières (28) | On voit le vide entre la chaussée et la rue du lointain : prolonger le sol |
+| 🔵 | « De retour dans 5 minutes » déborde de son papier (30) | Vitrine de l'épicerie : élargir le papier ou réduire le texte |
+| 🔵 | « Bureau du boss » déborde des carreaux (20) | Porte à l'étage de la banque : le texte est coupé par les montants |
+| 🔵 | Table ronde dans une table carrée (25) | Salon de l'hôtel : deux plateaux à la même hauteur ; n'en garder qu'un |
+| 🔵 | Caisse de vinaigre dans l'appui d'une fenêtre (24) | Ruelle de La Lessiveuse : la caisse est aussi devant la vitre ; la décaler |
+| 🔵 | Fausses fenêtres (22, 26) | Images plates : montrer un intérieur, comme par les vraies vitres d'à côté. Là où il y a une pièce derrière, une vraie vitre est possible ; ailleurs, un faux intérieur en profondeur. Surveiller le budget de triangles |
+| 🔵 | Fenêtres trop répétées (22, 26) | Trois dessins allumés seulement (rideaux, homme au chapeau, chat) et un éteint : en ajouter, et varier |
+| 🔵 | Porte du bureau du directeur à ouvrir (20) | Aujourd'hui, une image sur le mur. Même système que les portes des toilettes de la tour Kurosaki : à faire ensemble |
+
 ## En ligne et publication
 
 | État | Idée | Notes |
