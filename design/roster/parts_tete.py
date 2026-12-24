@@ -244,6 +244,30 @@ def bandana(b):   # le bandeau de Sunny, noue en fichu
 def peindre_bandana(c):
     c.tissu('toile',pli=.12); X_,Z_=TETE.local(c); t=c.M('toile'); u=np.arctan2(X_,-(c.y-HY))*11/np.pi; h=(Z_-.020*np.cos(np.arctan2(X_,-(c.y-HY))))/.026; k=np.floor(h); a=(u+.5*(k%2))%1-.5; q=h%1-.5; c.mix(t&(Z_<1.90)&(c.y<HY+.128),T('tissu2'),.95*st(.24,.16,np.hypot(a*1.05,q))); c.mix(t&(Z_>1.79),T('tissu2'),.8*st(.0022,.0012,np.abs(Z_-.020*np.cos(np.arctan2(X_,-(c.y-HY)))-1.806)))
 
+def calotte_vol(b):   # Commandant Vrac, sans ses voiles : coque blanche fendue, ampoule tordue
+    b.hair('coque',[(1.905,.066,.082,0,.0),(1.868,.092,.111,0,.0),(1.820,.107,.125,0,.0),(1.796,.110,.128,0,.0)],top=1.950,n=17); b.loft('liser',[O(.104,.122,1.790,18),O(.116,.134,1.790,18),O(.115,.133,1.812,18),O(.104,.122,1.812,18)],HD,caps=(0,0))
+    for x in(-1,1): disc(b,'liser',((.104+EL*.5)*x,HY+.010,1.822),(x,0,.18),((0,.028),(.012,.028),(.017,.018)),HD,m=9)
+    b.tube('acier',[(.012,HY+.004,1.944),(.018,HY+.008,1.968),(.040,HY+.012,1.982),(.046,HY+.014,1.998)],[(.0065,.0065),(.005,.005),(.005,.005),(.005,.005)],HD,n=5,up=Y); b.ball('lampe',(.047,HY+.014,2.008),.0165,HD,n=8,m=5)
+def peindre_calotte(c):
+    k=c.M('coque'); X_,Z_=TETE.local(c); u=np.abs(X_+.040-.030*np.abs(((Z_*28)%1)-.5)); c.mix(k,T('tissu1',.62),.45*st(.60,.74,c.n1)); c.mix(k&(c.y>HY-.02),T('tissu2'),.95*(np.abs(X_)<.012)); c.mix(k&(c.y<HY),'2a2430',.95*st(.0030,.0014,u)*st(1.815,1.821,Z_)*st(1.915,1.905,Z_)); c.mix(k&(np.hypot(np.abs(X_)-.060,Z_-1.840)<.0045),'8a94a4')
+def casque_desert(b):   # Adjudante Grabuge : casque a crete, couvre-nuque, visiere ambree relevee
+    b.hair('coque',[(1.905,.070,.088,0,.0),(1.868,.096,.116,0,.0),(1.820,.111,.130,0,.0),(1.796,.114,.133,0,.0)],top=1.948,n=15); b.loft('rouille',[O(.106,.125,1.788,15),O(.119,.138,1.788,15),O(.118,.137,1.808,15),O(.106,.125,1.808,15)],HD,caps=(0,0))
+    b.loft('coque2',[[V((x,HY+y,z)) for x,z in((-.024,q-.014),(.024,q-.014),(.018,q+.008),(-.018,q+.008))] for y,q in((-.104,1.878),(-.066,1.932),(.0,1.956),(.068,1.936),(.114,1.880))],HD)
+    q=lambda a,c_,z,t0,n=9:[V((a*sp(math.sin(t),2.1),HY-c_*sp(math.cos(t),2.1),z)) for t in(math.radians(t0+(360-2*t0)*i/(n-1)) for i in range(n))]; b.loft('coque',[q(.104,.120,1.800,112),q(.115,.133,1.800,112),q(.119+EL,.144,1.735,116),q(.122+EL,.152,1.668,120),q(.112+EL,.142,1.668,120),q(.108+EL,.133,1.735,116)],HD,caps=(0,0),closed=False)
+    for x in(-1,1): disc(b,'joint',((.098+EL)*x,HY+.012,1.750),(x,0,0),((-.006,.034),(.014,.035),(.020,.028)),HD,m=6); disc(b,'rouille',((.116+EL)*x,HY+.012,1.750),(x,0,0),((0,.021),(.006,.016)),HD,m=6); b.box('coque2',((.111+EL)*x,HY+.012,1.794),(.007,.017,.030),HD); disc(b,'acier',(.116*x,HY-.006,1.826),(x,0,0),((0,.019),(.010,.019),(.014,.012)),HD,m=6)
+    c0=V((0,HY-.004,1.826)); tl=math.radians(36); rot=lambda p:c0+V((p[0],p[1]*math.cos(tl)+p[2]*math.sin(tl),-p[1]*math.sin(tl)+p[2]*math.cos(tl))); v=lambda r,z,a=76,n=9:[rot((r*.96*math.sin(t),-(r+.014)*math.cos(t),z)) for t in(math.radians(-a+2*a*i/(n-1)) for i in range(n))]
+    b.loft('visiere',[v(.124,-.030),v(.130,-.030),v(.136,.0),v(.133,.034),v(.127,.034),v(.130,.0),v(.124,-.030)],HD,caps=(0,0),closed=False)
+    for z0,z1 in((-.040,-.026),(.030,.044)): b.loft('coque2',[v(.122,z0,80),v(.138,z0,80),v(.141,z1,80),v(.124,z1,80),v(.122,z0,80)],HD,caps=(0,0),closed=False)
+def peindre_casque_desert(c):
+    g=noise(c.pos,52,51)*.6+noise(c.pos,19,53)*.4
+    for k in('coque','coque2'): s=c.M(k); c.mix(s,T('tissu1',1.35),.40*st(.2,.9,c.nz)); c.mix(s,T('tissu1',.55),.35*st(.52,.75,c.n1)); c.mix(s,T('tissu2',1.1),.85*st(.640,.665,g)); c.mix(s,T('tissu2',.5),.75*st(.685,.71,g))
+    r=c.M('rouille'); c.mix(r,T('tissu2',.5),.6*st(.44,.24,c.n1)); v=c.M('visiere'); c.mix(v,'ffd68a',.85*st(.0,.8,c.nz)); c.mix(v,'c2501a',.6*st(-.1,-.7,c.nz)); c.glow[v]=.55
+def bandeau(b):   # Broutille : large bandeau a pois, gros noeud derriere ; les cheveux passent au-dessus
+    dz=lambda t:.016*math.cos(t); E_=lambda a,c,z,k=1,n=22:[V((a*math.sin(t),HY+.002-c*math.cos(t),z+k*dz(t))) for t in(2*math.pi*i/n for i in range(n))]
+    b.loft('toile',[E_(.092,.110,1.790),E_(.1040,.1220,1.788),E_(.1070,.1250,1.812),E_(.1020,.1200,1.842),E_(.0940,.1120,1.848),E_(.0860,.1040,1.836)],HD,caps=(0,0)); c=V((0,HY+.124,1.806)); b.ball('toile',c,.018,HD,n=7,m=4)
+    for s in(-1,1): b.tube('toile',[c+V((.004*s,0,0)),c+V((.034*s,.026,.018)),c+V((.066*s,.030,-.010)),c+V((.074*s,.026,-.024))],[(.010,.008),(.022,.010),(.024,.009),(.006,.004)],HD,n=6,up=Y)
+def peindre_bandeau(c): c.tissu('toile',pli=.12); X_,Z_=TETE.local(c); t=c.M('toile'); u=np.arctan2(X_,-(c.y-HY))*9/np.pi; v=(Z_-.016*np.cos(np.arctan2(X_,-(c.y-HY))))/.030; q=np.hypot((u+.5*(np.floor(v)%2))%1-.5,v%1-.5); c.mix(t,T('tissu2'),.95*st(.27,.20,q))
+
 HM=H.PIECES; FM=_femme['PIECES']; HT=lambda *k:H.tasse(*k)['tasse']
 def d_ici(n): return (FM if ELLE else HM).get(n)   # deja faite pour ce corps
 def reprise(n,autre): return d_ici(n) or autre
@@ -296,6 +320,9 @@ PIECES={k:v for k,v in {
  'chapeau-plumes':chapeau('Coiffe de plumes','itzel',plumes,peindre_plumes,('20a07c','d8382c'),P.tasse(1.796,.095,.122,.116),p1=(t1,'plain'),p2=(t2,'plain'),p3=('2468b8','plain'),or_=OR),
  'chapeau-radio':chapeau('Casque radio','comete',radio,peindre_radio,('d4dce6','d8302c'),P.tasse(1.715,.106,.214,.139),arceau=(t1,'metal'),ecouteur=(t2,'leather'),jaune=('f4c430','plain'),noir=('24262e','plain'),lueur=('6affc8','glow')),
  'chapeau-visiere':chapeau('Visière lumineuse','nyx',visiere,peindre_visiere,('22232c','2ee6ff'),None,monture=(t1,'leather'),verre=(t2,'glow')),
+ 'chapeau-calotte-vol':chapeau('Calotte de vol fendue','vrac',calotte_vol,peindre_calotte,('f0e8d6','ecb434'),P.tasse(1.776,.100,.142,.118),coque=(t1,'plain'),liser=(t2,'plain'),acier=('9aa4b4','metal'),lampe=('7af0ff','glow')),
+ 'chapeau-casque-desert':chapeau('Casque à visière relevée','grabuge',casque_desert,peindre_casque_desert,('d6b47c','b04e24'),P.tasse(1.776,.102,.142,.120),coque=(t1,'plain'),coque2=(T('tissu1',.84),'plain'),rouille=(t2,'plain'),joint=('24221f','leather'),acier=('8c9298','metal'),visiere=('ff9a2c','plain')),
+ 'chapeau-bandeau-pois':chapeau('Bandeau à pois noué','broutille',bandeau,peindre_bandeau,('f0c23c','c0392b'),P.tasse(1.800,.093,.140,.111),toile=C1),
 }.items() if v}
 NEUVES=[n for n in PIECES if not d_ici(n)]   # sans nom demande, on ne refait que celles d'ici
 P.PIECES={**(FM if ELLE else HM),**PIECES}

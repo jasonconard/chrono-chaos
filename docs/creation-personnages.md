@@ -42,6 +42,10 @@ Créer son propre personnage à partir des pièces de la troupe : visages, coiff
 
 Coiffures et chapeaux se font avec `parts_tete.py -- <corps> <pièce>` et les visages avec `parts_visage.py -- <corps>` ; après un changement d'yeux ou de bouche, `parts_visage.py -- <corps> traces`. Ne pas nommer un ancien visage, une coiffure ou un chapeau à `parts.py` ou `parts_homme.py` : ils remettraient l'ancienne version. Plusieurs vêtements de femme sont tirés de `parts_homme.py` : changer l'un change l'autre à la prochaine fabrication.
 
+La garde-robe de la Planète K (Vrac, Grabuge, Broutille) est dessinée une seule fois, pour l'homme, dans `parts_k_homme.py` ; `parts_k.py` la ramène aux mesures de la femme, tenues comprises. Ses chapeaux sont dans `parts_tete.py`. Les têtes des deux aliens (voiles, quatre yeux, antennes) restent à eux : elles ne vont ni au crâne commun, ni aux visages, ni aux coiffures. Il n'y a pas de famille d'accessoires : harnais, outils, sac et thermos sont cousus à leur vêtement.
+
+Une nouvelle pièce s'ajoute à la fin de sa famille dans `pieces.json` : la première sert par défaut.
+
 Une pièce garde le même **nom** d'un corps à l'autre : c'est lui qui fait la correspondance quand on change de corps, le numéro ne sert qu'ensuite.
 
 ## Un personnage vivant
@@ -56,4 +60,4 @@ Une pièce garde le même **nom** d'un corps à l'autre : c'est lui qui fait la 
 2. **Première version, en solo (faite, à essayer) :** deux corps ; pour chacun, environ six visages, six coiffures, quatre couvre-chefs, six hauts, cinq bas, quatre paires de chaussures ; toutes les couleurs, le nom, la voix ; dix personnages enregistrés, utilisables pour les bots.
 3. **En ligne (faite, à essayer) :** visible dans le salon, en partie et au classement. Si l'hôte lance la partie pendant qu'un joueur est dans l'écran de création, ce qui n'est pas enregistré est perdu ; l'hôte voit « fait son choix ».
 4. **Plus de choix :** quatre à six corps, accessoires.
-5. **Tenues complètes et jambes :** quatorze tenues et onze paires de jambes par corps. **Fait** (24 décembre 2026), avec la silhouette réglable.
+5. **Tenues complètes et jambes :** quatorze tenues et onze paires de jambes par corps. **Fait** (24 décembre 2026), avec la silhouette réglable. Trois tenues de plus avec la garde-robe de la Planète K, faite, à essayer.

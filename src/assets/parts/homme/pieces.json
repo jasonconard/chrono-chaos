@@ -3552,6 +3552,293 @@
    "couverture": 2,
    "triangles": 136,
    "octets": 20304
+  },
+  "chapeau-calotte-vol": {
+   "famille": "chapeau",
+   "nom": "Calotte de vol fendue",
+   "de": "vrac",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f0e8d6",
+    "#ecb434"
+   ],
+   "triangles": 528,
+   "octets": 43778,
+   "tasse": {
+    "centre": [
+     0,
+     1.7746,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.104,
+     0.1477,
+     0.1227
+    ]
+   }
+  },
+  "chapeau-casque-desert": {
+   "famille": "chapeau",
+   "nom": "Casque à visière relevée",
+   "de": "grabuge",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#d6b47c",
+    "#b04e24"
+   ],
+   "triangles": 886,
+   "octets": 72750,
+   "tasse": {
+    "centre": [
+     0,
+     1.7746,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.1061,
+     0.1477,
+     0.1248
+    ]
+   }
+  },
+  "chapeau-bandeau-pois": {
+   "famille": "chapeau",
+   "nom": "Bandeau à pois noué",
+   "de": "broutille",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f0c23c",
+    "#c0392b"
+   ],
+   "triangles": 374,
+   "octets": 42096,
+   "tasse": {
+    "centre": [
+     0,
+     1.7996,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.0967,
+     0.1456,
+     0.1154
+    ]
+   }
+  },
+  "haut-vol": {
+   "famille": "haut",
+   "nom": "Haut de vol et harnais",
+   "de": "vrac",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#5a3480",
+    "#ecb434"
+   ],
+   "triangles": 1978,
+   "octets": 157062
+  },
+  "haut-cuirasse": {
+   "famille": "haut",
+   "nom": "Cuirasse du désert",
+   "de": "grabuge",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#d6b47c",
+    "#b04e24"
+   ],
+   "triangles": 2594,
+   "octets": 215980
+  },
+  "haut-maillot-raye": {
+   "famille": "haut",
+   "nom": "Maillot rayé, manches roulées",
+   "de": "broutille",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#e8e0cc",
+    "#d0402c"
+   ],
+   "triangles": 986,
+   "octets": 88512
+  },
+  "bas-plaques": {
+   "famille": "bas",
+   "nom": "Pantalon à plaques",
+   "de": "grabuge",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#d6b47c",
+    "#b04e24"
+   ],
+   "triangles": 1564,
+   "octets": 130906
+  },
+  "bas-atelier": {
+   "famille": "bas",
+   "nom": "Pantalon d'atelier et outils",
+   "de": "broutille",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2f6f7c",
+    "#d88a34"
+   ],
+   "triangles": 1384,
+   "octets": 101072
+  },
+  "chaussures-vol": {
+   "famille": "chaussures",
+   "nom": "Bottes de vol",
+   "de": "vrac",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#3a2a56",
+    "#ecb434"
+   ],
+   "triangles": 704,
+   "octets": 52248
+  },
+  "tenue-vol": {
+   "famille": "tenue",
+   "nom": "Combinaison de vol",
+   "de": "vrac",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#5a3480",
+    "#ecb434"
+   ],
+   "triangles": 3820,
+   "octets": 284578,
+   "couvre": [
+    "chaussures"
+   ]
+  },
+  "chaussures-desert": {
+   "famille": "chaussures",
+   "nom": "Bottes à plaques",
+   "de": "grabuge",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#4a3a2c",
+    "#d6b47c"
+   ],
+   "triangles": 682,
+   "octets": 52248
+  },
+  "chaussures-atelier": {
+   "famille": "chaussures",
+   "nom": "Grosses chaussures à coque",
+   "de": "broutille",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#4c3424",
+    "#a8b0b8"
+   ],
+   "triangles": 694,
+   "octets": 54968
+  },
+  "tenue-desert": {
+   "famille": "tenue",
+   "nom": "Armure du désert",
+   "de": "grabuge",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#d6b47c",
+    "#b04e24"
+   ],
+   "triangles": 5272,
+   "octets": 405518,
+   "couvre": [
+    "chaussures"
+   ]
+  },
+  "tenue-salopette": {
+   "famille": "tenue",
+   "nom": "Salopette d'atelier",
+   "de": "broutille",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2f6f7c",
+    "#d0402c"
+   ],
+   "triangles": 3298,
+   "octets": 264628
   }
  }
 }
