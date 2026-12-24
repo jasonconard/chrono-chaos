@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   afterNextRender,
   computed,
@@ -13,6 +14,7 @@ import { MOST_CREATIONS, Creation } from "../../game/creations";
 import { ERAS } from "../../game/eras";
 import { FaceComponent } from "../../shared/face.component";
 import { IconComponent } from "../../shared/icon.component";
+import { UiFeel } from "../../shared/ui-feel";
 import { CAST, CastId } from "../../sim/cast";
 import { BODIES } from "../../sim/look";
 
@@ -23,6 +25,9 @@ interface Tile {
   readonly cast: CastId;
   readonly made: string | null;
 }
+
+const still = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * Tout le monde, rangé par époque. La frise du haut suit la liste quand elle défile,
@@ -35,7 +40,6 @@ interface Tile {
     <nav class="eras" aria-label="Les époques">
       @for (group of groups(); track group.name) {
         <button
-          class="slant"
           type="button"
           [attr.aria-current]="$index === at() ? 'step' : null"
           (click)="jump($index)"
@@ -43,8 +47,21 @@ interface Tile {
           {{ group.name }}
         </button>
       }
+      @if (cursor(); as at) {
+        <i
+          class="cursor"
+          [style.width.px]="at.width"
+          [style.left.px]="at.left"
+        ></i>
+      }
     </nav>
-    <div class="cast" (scroll)="follow()">
+    <div
+      class="cast"
+      (scroll)="follow()"
+      (scrollend)="gliding = null"
+      (pointerdown)="gliding = null"
+      (wheel)="gliding = null"
+    >
       @for (group of groups(); track group.name) {
         <section>
           <h2>
@@ -109,6 +126,13 @@ export class CastListComponent {
       })),
     })),
   ]);
+  /** La plaque qui glisse sous l'époque ouverte */
+  protected readonly cursor = signal<{ left: number; width: number } | null>(
+    null,
+  );
+  /** Où la liste glisse d'elle-même (px) : la frise y est déjà */
+  protected gliding: number | null = null;
+  private readonly feel = inject(UiFeel);
   private readonly page =
     inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
@@ -119,24 +143,64 @@ export class CastListComponent {
       const at = this.groups().findIndex(({ tiles }) =>
         tiles.some(({ id }) => picked.includes(id)),
       );
-      this.jump(at < 0 ? 1 : at);
+      const start = Math.max(0, at < 0 ? 1 : at);
+      const { list, tops } = this.places();
+      list.scrollTop = tops[start]!;
+      this.light(start, false);
       this.page
         .querySelector(".cast [aria-pressed=true]")
         ?.scrollIntoView?.({ block: "nearest" });
     });
+    // (les lettres du jeu arrivent parfois après, et l'écran peut tourner)
+    const measure = () => this.light(this.at(), false);
+    void document.fonts?.ready.then(measure);
+    window.addEventListener("resize", measure);
+    inject(DestroyRef).onDestroy(() =>
+      window.removeEventListener("resize", measure),
+    );
   }
 
   protected jump(at: number) {
     const { list, tops } = this.places();
-    list.scrollTop = tops[at]!;
-    this.at.set(at);
+    const most = list.scrollHeight - list.clientHeight;
+    const top = Math.min(tops[at]!, most);
+    if (Math.abs(list.scrollTop - top) > 1) {
+      this.gliding = top;
+      list.scrollTo?.({ top, behavior: still() ? "instant" : "smooth" });
+    }
+    this.light(at, true);
   }
 
   protected follow() {
     const { list, tops } = this.places();
+    if (this.gliding !== null) {
+      if (Math.abs(list.scrollTop - this.gliding) <= 1) {
+        this.gliding = null;
+      }
+      return;
+    }
     // (un peu d'avance : le titre n'a pas besoin de toucher le haut)
     const passed = tops.filter((top) => top <= list.scrollTop + 40);
-    this.at.set(Math.max(0, passed.length - 1));
+    const at = Math.max(0, passed.length - 1);
+    if (at !== this.at()) {
+      this.feel.buzz("era");
+      this.light(at, true);
+    }
+  }
+
+  /** Allume une époque ; la frise la garde en vue */
+  private light(at: number, glide: boolean) {
+    this.at.set(at);
+    const nav = this.page.querySelector<HTMLElement>(".eras");
+    const era = nav?.querySelectorAll<HTMLElement>("button")[at];
+    if (nav && era) {
+      const { offsetLeft: left, offsetWidth: width } = era;
+      this.cursor.set({ left, width });
+      nav.scrollTo?.({
+        left: left + (width - nav.clientWidth) / 2,
+        behavior: glide && !still() ? "smooth" : "instant",
+      });
+    }
   }
 
   private places() {

@@ -14,6 +14,7 @@ import { goImmersive } from "../../shared/immersive";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { PortalComponent, SHIFT_MS } from "../../shared/portal.component";
 import { PwaInstallService } from "../../shared/pwa-install.service";
+import { UiFeel } from "../../shared/ui-feel";
 import { CASTS } from "../../sim/cast";
 import { MAPS, MAP_IDS, MapId, mostBots } from "../../sim/maps";
 
@@ -47,6 +48,7 @@ export class TitleComponent {
   protected readonly shown = signal<MapId>(this.loadout.map ?? MAP_IDS[0]!);
   protected readonly next = signal<MapId | null>(null);
   private readonly router = inject(Router);
+  private readonly feel = inject(UiFeel);
   private timer?: ReturnType<typeof setTimeout>;
 
   constructor() {
@@ -95,6 +97,7 @@ export class TitleComponent {
         this.arrive(next);
       } else {
         this.next.set(next);
+        this.feel.buzz("glitch");
         this.timer = setTimeout(() => this.arrive(next), SHIFT_MS);
       }
     }, STAY_MS);

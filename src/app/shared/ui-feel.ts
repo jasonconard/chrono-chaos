@@ -6,7 +6,7 @@ import { HapticName, Haptics } from "../haptics/haptics";
 /** Ce que l'interface fait sentir et entendre : un son et une vibration chacun */
 const CUES = {
   move: "move",
-  tap: "tap",
+  tap: "press",
   pick: "choose",
   back: "back",
   go: "go",
@@ -63,9 +63,14 @@ export class UiFeel {
     });
   }
 
-  play(cue: Cue, height?: number): void {
+  /** Une vibration seule, sans son */
+  buzz(name: HapticName): void {
     this.haptics.on = loadSettings().haptics;
-    this.haptics.play(CUES[cue]);
+    this.haptics.play(name);
+  }
+
+  play(cue: Cue, height?: number): void {
+    this.buzz(CUES[cue]);
     this.sounds.play(cue, height);
   }
 }

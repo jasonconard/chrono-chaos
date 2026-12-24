@@ -56,6 +56,7 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🟠 | HUD dans le même style | Panneaux coupés, santé en segments cyan (rouge à bout), boutons à huit côtés, à la même place |
 | 🟠 | Règles de la partie | Victimes (jauge de 5 à 100), durée (jauge de 3 min à 1 h, puis sans limite), un tir tue, soins, nombre et niveau des bots, armes |
 | 🟠 | Refonte des menus | Codée d'après la page « Chrono Chaos, refonte UX » de Pencil, 18 planches. Accueil et modes sans personnages, horloge qui change de carte avec un parasite, troupes d'adversaires, frise des époques, set d'armes séparé du catalogue, création en cinq rubriques avec défaire et refaire, salon |
+| 🟠 | Vibrations des menus | Appuis plus francs, un cran à chaque époque qui défile, le parasite de l'horloge. Force à régler sur le téléphone |
 | 🟠 | Troupes d'adversaires | Choisies depuis les règles, ligne « Troupe » (décidé : pas sur l'écran Carte). Une conseillée par carte, des thèmes, les siennes (personnages créés compris) ; ne décide que des bots |
 | ✅ | Photos des cartes refaites | Sans combattants ni curseur |
 | 🟠 | Règles, troupe et armes choisies par l'hôte en ligne | Les invités les voient dans le salon. Une version 38 ne joue pas avec une plus ancienne |

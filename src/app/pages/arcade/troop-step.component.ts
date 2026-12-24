@@ -51,7 +51,11 @@ interface Card {
       <div class="acts">
         @if (own(); as mine) {
           @if (doubt()) {
-            <button class="button" type="button" (click)="doubt.set(false)">
+            <button
+              class="button keep"
+              type="button"
+              (click)="doubt.set(false)"
+            >
               Garder
             </button>
             <button class="button sure" type="button" (click)="drop(mine.id)">

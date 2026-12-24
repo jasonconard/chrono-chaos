@@ -59,18 +59,8 @@ export interface Who {
                 [queryParams]="{ id: own.id, retour: retour() }"
                 ><app-icon name="edit" />Modifier</a
               >
-              @if (creations().length < most) {
-                <button
-                  class="button"
-                  type="button"
-                  aria-label="Dupliquer"
-                  (click)="copy(own.id)"
-                >
-                  <app-icon name="copy" />
-                </button>
-              }
               <button
-                class="button"
+                class="button trash"
                 type="button"
                 aria-label="Supprimer ce personnage"
                 (click)="doubt.set(true)"
@@ -85,15 +75,29 @@ export interface Who {
         <h1>Surprise</h1>
         <p>Différent à chaque partie</p>
       }
-      <button
-        class="button dice"
-        type="button"
-        aria-label="Au hasard"
-        [attr.aria-pressed]="!who()"
-        (click)="choose({ cast: null, made: null })"
-      >
-        <app-icon name="dice" />
-      </button>
+      <div class="tools">
+        <button
+          class="button"
+          type="button"
+          aria-label="Au hasard"
+          [attr.aria-pressed]="!who()"
+          (click)="choose({ cast: null, made: null })"
+        >
+          <app-icon name="dice" />
+        </button>
+        @if (made(); as own) {
+          @if (creations().length < most) {
+            <button
+              class="button"
+              type="button"
+              aria-label="Dupliquer"
+              (click)="copy(own.id)"
+            >
+              <app-icon name="copy" />
+            </button>
+          }
+        }
+      </div>
     </section>
     <app-cast-list
       [creations]="creations()"

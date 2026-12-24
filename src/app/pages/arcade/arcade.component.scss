@@ -272,3 +272,9 @@ app-compose-step {
     font-size: 1.2rem;
   }
 }
+
+@media (max-width: 860px) {
+  .steps app-icon {
+    display: none;
+  }
+}

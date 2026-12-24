@@ -61,6 +61,10 @@ describe("les retours de l'interface", () => {
     expect(buzzed).toEqual([PATTERNS.rumble]);
     saveSettings({ ...DEFAULTS, haptics: false });
     feel.play("tap");
+    feel.buzz("era");
     expect(buzzed).toHaveLength(1);
+    saveSettings({ ...DEFAULTS, haptics: true });
+    feel.buzz("era");
+    expect(buzzed[1]).toEqual(PATTERNS.era);
   });
 });

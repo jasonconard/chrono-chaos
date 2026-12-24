@@ -1,4 +1,5 @@
 import { Haptics, PATTERNS, Step, effort, toWeb } from "./haptics";
+import { SHIFT_MS } from "../shared/portal.component";
 
 describe("vibrations", () => {
   it("alterne vibration et silence pour le navigateur", () => {
@@ -18,6 +19,20 @@ describe("vibrations", () => {
         [12, 1],
       ]),
     ).toEqual([0, 160, 12]);
+  });
+
+  it("se font sentir dans les menus : ni trop brèves, ni trop faibles", () => {
+    for (const name of ["press", "choose", "back", "era"] as const) {
+      const [ms, force] = PATTERNS[name][0];
+      expect(ms).toBeGreaterThanOrEqual(18);
+      expect(force).toBeGreaterThanOrEqual(0.6);
+    }
+  });
+
+  it("suivent le parasite de l'horloge, jusqu'à la nouvelle carte", () => {
+    const total = PATTERNS.glitch.reduce((sum, [ms]) => sum + ms, 0);
+    expect(total).toBeGreaterThan(SHIFT_MS - 100);
+    expect(total).toBeLessThanOrEqual(SHIFT_MS);
   });
 
   it("finit le rechargement avec l'animation", () => {

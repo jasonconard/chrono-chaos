@@ -1,6 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import { loadLoadout } from "../../game/loadout";
+import { UiFeel } from "../../shared/ui-feel";
 import { TitleComponent } from "./title.component";
 
 describe("l'écran titre", () => {
@@ -69,6 +70,18 @@ describe("l'écran titre", () => {
         );
       return { fixture, page, wait, plate, mark };
     };
+
+    it("fait sentir le parasite, sauf si l'on demande moins de mouvement", () => {
+      const buzz = vi.spyOn(TestBed.inject(UiFeel), "buzz");
+      const { wait } = open();
+      wait(7900);
+      expect(buzz).not.toHaveBeenCalled();
+      wait(200);
+      expect(buzz.mock.calls).toEqual([["glitch"]]);
+      vi.stubGlobal("matchMedia", () => ({ matches: true }));
+      wait(9000);
+      expect(buzz).toHaveBeenCalledTimes(1);
+    });
 
     it("part de la carte choisie et en montre une autre toutes les 8 s", () => {
       localStorage.setItem("fps-loadout", '{"map":"tower"}');
