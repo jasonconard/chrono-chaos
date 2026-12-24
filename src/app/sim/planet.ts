@@ -21,11 +21,29 @@ m.carve([-32, R, 15], [-10, 0, 20])
   .fill("rock", [-8.4, R, 17], [-5.4, 0, 19.8])
   .fill("rock", [4.4, R, 19.6], [7.4, 0, 23])
   .fill("rock", [17, R, 14], [19.5, R + 1.4, 16.4]);
+// (ses parois avancent et reculent)
+m.fill("rock", [-24.6, R, 15], [-20.4, 0, 15.8])
+  .fill("rock", [-17.5, R, 19.2], [-14, 0, 20])
+  .fill("rock", [-12, R, 22.2], [-7.5, 0, 23])
+  .fill("rock", [9.5, R, 21.9], [12, 0, 23])
+  .fill("rock", [21.5, R, 18.2], [26.5, 0, 19])
+  .fill("rock", [26, R, 14], [29, 0, 14.7]);
 
 // ---- la falaise qui ferme le sud, et deux rochers dans les angles
 m.fill("rock", [-45, 0, 23.5], [45, 6, 27.5])
   .fill("rock", [-42, 0, -21], [-37, 3, -17.5])
   .fill("rock", [36, 0, -21], [40, 3, -17.5]);
+// (des contreforts à son pied, des sommets inégaux : on n'y monte pas)
+m.fill("rock", [-36, 0, 22.5], [-29, 3.4, 23.5])
+  .fill("rock", [-22, 0, 22.7], [-17, 6, 23.5])
+  .fill("rock", [16, 0, 22.4], [21, 4, 23.5])
+  .fill("rock", [31, 0, 22.6], [38, 6, 23.5])
+  .fill("rock", [-40, 6, 24.6], [-30, 8.2, 27.5])
+  .fill("rock", [-22, 6, 24.8], [-9, 7.4, 27.5])
+  .fill("rock", [2, 6, 24.5], [16, 8.8, 27.5])
+  .fill("rock", [24, 6, 24.8], [38, 7.6, 27.5])
+  .fill("rock", [-41, 3, -20.4], [-38.4, 4.6, -18])
+  .fill("rock", [37, 3, -20.4], [39, 5, -18.2]);
 
 // ---- le plateau, au nord : trois rampes et des rochers
 m.fill("rock", [-28, 0, -27.5], [26, P, -16])
@@ -36,6 +54,12 @@ m.fill("rock", [-28, 0, -27.5], [26, P, -16])
   .fill("rock", [-13, P, -25.5], [-10.5, P + 1.2, -22])
   .fill("rock", [9, P, -20], [12, P + 1.9, -17.4])
   .fill("rock", [18, P, -25], [20.5, P + 1.2, -21.5]);
+// (son bord n'est pas droit)
+m.fill("rock", [-26, 0, -16], [-21.6, 1.6, -15.2])
+  .fill("rock", [-18.6, 0, -16], [-15, P, -15])
+  .fill("rock", [4.6, 0, -16], [8.4, P, -14.9])
+  .fill("rock", [14, 0, -16], [18.5, 1.7, -15])
+  .fill("rock", [21.5, 0, -16], [26, P, -15.3]);
 
 // ---- l'arche : on y monte du plateau et du sable, on passe dessous
 m.fill("rock", [-3, A - 0.8, -16], [3, A, 5])
@@ -45,6 +69,11 @@ m.fill("rock", [-3, A - 0.8, -16], [3, A, 5])
   .fill("rock", [-1.2, A, -4.5], [1.2, A + 2.2, -2])
   .fill("rock", [-3, A, 1.5], [-1.4, A + 1.1, 3.5])
   .fill("rock", [1.4, A, -11.5], [3, A + 1.1, -9.5]);
+// (sa voûte s'épaissit vers ses deux pieds)
+m.fill("rock", [-3, 3.5, -16], [3, A - 0.8, -14.4])
+  .fill("rock", [-3, 2.6, -16], [3, 3.5, -15.3])
+  .fill("rock", [-3, 3.5, 3.4], [3, A - 0.8, 5])
+  .fill("rock", [-3, 2.6, 4.2], [3, 3.5, 5]);
 
 // ---- le vaisseau : deux salles, un pont dessus, un moteur vers le ravin
 m.fill("siding", [-44, 0, -12], [-28, S, 10])
@@ -92,6 +121,60 @@ m.fill("siding", [-22.5, 0, -7], [-17.5, 2.6, -4.4])
   .fill("crate", [15, 0, 1.6], [18.4, 1.2, 4])
   .fill("rock", [18, 0, -6.6], [21, 2.4, -3.4])
   .fill("crate", [13, 0, 9.4], [16, 1.8, 11.6]);
+
+// ---- ce qui meuble : design/planet/planet.py y pose un modèle chacun
+// (le vaisseau : pilotage, machines, soute, tuyère du sud, côtes du pont)
+m.fill("crate", [-34.4, 0, -11.6], [-29.6, 1.1, -10.6])
+  .fill("crate", [-32.6, 0, -9.7], [-31.5, 1.2, -8.7])
+  .fill("crate", [-29.1, 0, 1], [-28.4, 1.1, 3])
+  .fill("crate", [-35.6, 0, 7], [-34, 3.4, 9.6])
+  .fill("crate", [-43.6, 0, 5], [-42.2, 1.5, 9])
+  .fill("crate", [-37.2, 0, -3], [-36, 1.2, 2.6])
+  .fill("crate", [-41.4, 0, 10], [-40, 1.6, 11.2])
+  .fill("crate", [-36, 0, 10], [-34.4, 2.2, 11.6]);
+for (const z of [-10.5, -6.5, 4.5, 8.5]) {
+  m.fill("crate", [-44, S, z - 0.25], [-43.5, S + 2.4, z + 0.25]);
+}
+// (le bunker : garde, dortoir, sous-sol, toit, abords)
+m.fill("crate", [29.5, 0, -10.6], [33, 1.9, -10])
+  .fill("crate", [34.4, 0, -1.5], [35, 1.9, 1.5])
+  .fill("crate", [32.6, 0, 8.7], [34.6, 1, 9.6])
+  .fill("crate", [28.4, 0, 3], [29.2, 0.5, 5.4])
+  .fill("crate", [42.4, 0, -10.6], [43.6, 1.5, -8])
+  .fill("crate", [42.5, 0, -6.6], [43.6, 1.7, -4.6])
+  .fill("crate", [42.5, 0, -3.6], [43.6, 1.7, -1.6])
+  .fill("crate", [35.4, 0, -4.2], [36.5, 1.7, -2.2])
+  .bars([38, 0, -5.4], [39.6, 0.7, -4])
+  .fill("crate", [38, 0.7, -5.4], [39.6, 0.8, -4])
+  .fill("crate", [36.4, 0, 8.9], [38.8, 1.9, 9.6])
+  .fill("crate", [39.2, R, 6.4], [40.6, R + 1.4, 8])
+  .fill("crate", [33.4, R, -1], [35.2, R + 1.9, -0.4])
+  .fill("crate", [33, R, 6.8], [35, R + 1.1, 8])
+  .fill("crate", [33, B, 3], [34.2, B + 0.9, 4.2])
+  .fill("crate", [25.2, 0, 1.2], [26, 0.95, 3.6])
+  .bars([23, 0, -10], [24.2, 1.1, -8.8])
+  .bars([19.6, 0, 10.6], [20.8, 1.1, 11.8]);
+// (le sable monte contre leurs murs)
+m.stairs("z+", "sand", [28.6, 0, -13], [35, 1.3, -11])
+  .stairs("x+", "sand", [26.4, 0, -11], [28, 1, -8.8])
+  .stairs("z+", "sand", [-38, 0, -14.2], [-30.5, 1.5, -12])
+  .stairs("z-", "sand", [-33.4, 0, 10], [-28.4, 1.1, 11.8]);
+// (le désert : rochers, cristaux, troncs, et une bête très morte)
+m.fill("rock", [13.2, 0, -12.2], [14.8, 1, -11])
+  .fill("rock", [-16.5, 0, 8.6], [-14.9, 1.1, 10])
+  .fill("rock", [20.4, 0, -12.6], [22, 1.2, -11.2])
+  .fill("crate", [-14, R, 21.6], [-12.6, R + 1.3, 23])
+  .fill("crate", [31.4, R, 17.6], [33, R + 1.2, 19])
+  .fill("crate", [-18, P, -20.6], [-17.2, P + 1, -19.4])
+  .fill("crate", [15.6, 0, -8.6], [16.1, 3.4, -8.1])
+  .fill("crate", [-5.6, 0, -12.6], [-5.1, 3.4, -12.1])
+  .fill("crate", [-26.8, 0, 12.4], [-26.3, 3, 12.9])
+  .fill("crate", [35, 0, -26.9], [37.2, 1.5, -24.9]);
+for (const x of [38.6, 40.2, 41.8]) {
+  m.fill("crate", [x - 0.18, 0, -24.5], [x + 0.18, 1.7, -24.1]).fill(
+    ...(["crate", [x - 0.18, 0, -27.3], [x + 0.18, 1.7, -26.9]] as const),
+  );
+}
 
 type Point = Block["min"];
 const edge = (

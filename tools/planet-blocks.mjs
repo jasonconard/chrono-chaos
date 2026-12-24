@@ -8,9 +8,15 @@ const { outputFiles } = await build({
 });
 const code = Buffer.from(outputFiles[0].text).toString("base64");
 const { LEVELS, PLANET } = await import(`data:text/javascript;base64,${code}`);
-const { blocks, turret } = PLANET;
+const { blocks, turret, spawns, pickups, kits } = PLANET;
+// (là où rien ne pousse : départs, armes, soins)
+const spots = [...spawns, ...pickups, ...kits].map(({ x, y, z }) => ({
+  x,
+  y,
+  z,
+}));
 writeFileSync(
   "design/planet/blocks.json",
-  JSON.stringify({ blocks, levels: LEVELS, turret }),
+  JSON.stringify({ blocks, levels: LEVELS, turret, spots }),
 );
 console.log(`${blocks.length} blocs`);
