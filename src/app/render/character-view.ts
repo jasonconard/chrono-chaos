@@ -82,6 +82,10 @@ export class CharacterView {
 
   static async load(url: string): Promise<CharacterView> {
     const { scene, animations } = await new GLTFLoader().loadAsync(url);
+    return CharacterView.of(scene, animations);
+  }
+
+  static of(scene: Object3D, animations: AnimationClip[]): CharacterView {
     scene.traverse((object) => {
       if (object instanceof Mesh) {
         object.castShadow = true;

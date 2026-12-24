@@ -12,8 +12,8 @@ Créer son propre personnage à partir des pièces de la troupe : visages, coiff
 
 ## Comment
 
-- Les scripts de `design/roster/` refont chaque pièce sur un corps de référence et l'exportent avec un masque de couleurs (peau, cheveux, tissu 1, tissu 2, yeux, maquillage).
-- Le jeu prend le squelette et les animations du corps, colore les pièces, et fusionne le tout en un maillage et une texture : un personnage créé coûte autant qu'un autre à dessiner. 10 000 triangles au plus.
+- `design/roster/parts.py` refait chaque pièce sur un corps de référence et l’exporte dans `src/assets/parts/<corps>/` : forme, peinture neutre et deux masques de couleurs (peau, cheveux, iris, lèvres, paupières, tissu 1, tissu 2, fixe). `essai/tout.sh` refait des pièces et leurs planches de contrôle.
+- `render/look/` prend le squelette et les animations du corps, colore les pièces, et fusionne le tout en un maillage et une texture : un personnage créé coûte autant qu'un autre à dessiner. 10 000 triangles au plus.
 - Chaque pièce est refaite pour chaque corps, sur des mesures communes (cou, poignets, taille, chevilles, crâne), en tête de `design/roster/parts.py`. Les longs cols et les bottes hautes ne les respectent pas : tenues complètes, ou règles en plus.
 - Un personnage enregistré est une petite liste de numéros et de couleurs (`localStorage`), vérifiée à la lecture ; la même liste partira en ligne.
 

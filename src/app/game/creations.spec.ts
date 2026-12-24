@@ -1,0 +1,64 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import type { Look } from "../sim/look";
+import {
+  Creation,
+  MOST_CREATIONS,
+  dropCreation,
+  loadCreations,
+  putCreation,
+} from "./creations";
+
+const look: Look = {
+  body: "femme",
+  pieces: {
+    ...{ visage: "visage-victoria", coiffure: "coiffure-carre" },
+    ...{ haut: "haut-blouson", bas: "bas-jupe" },
+    chaussures: "chaussures-baskets",
+  },
+  colors: {
+    ...{ peau: "#f6d6c2", cheveux: "#8a3a1c", iris: "#4f9a5a" },
+    ...{ levres: "#b8443f", paupieres: "#8a6a9a" },
+  },
+  fabrics: {},
+};
+const one = (id: string): Creation => ({
+  ...{ id, name: `Perso ${id}`, voice: "ada", look, portrait: "" },
+});
+
+describe("les personnages créés", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("commencent par une liste vide", () => {
+    expect(loadCreations()).toEqual([]);
+  });
+
+  it("se gardent, se modifient à leur place et s'effacent", () => {
+    putCreation(one("a"));
+    putCreation(one("b"));
+    putCreation({ ...one("a"), name: "Zoé" });
+    expect(loadCreations().map(({ name }) => name)).toEqual(["Zoé", "Perso b"]);
+    dropCreation("a");
+    expect(loadCreations().map(({ id }) => id)).toEqual(["b"]);
+  });
+
+  it("s'arrêtent au nombre prévu, sans rien écraser", () => {
+    for (let i = 0; i < MOST_CREATIONS; i++) {
+      expect(putCreation(one(`${i}`))).toBe(true);
+    }
+    expect(putCreation(one("trop"))).toBe(false);
+    expect(loadCreations()).toHaveLength(MOST_CREATIONS);
+    expect(putCreation({ ...one("3"), name: "Oui" })).toBe(true);
+  });
+
+  it("écartent un enregistrement abîmé et gardent les autres", () => {
+    putCreation(one("a"));
+    const saved = JSON.parse(localStorage.getItem("fps-creations")!);
+    saved.push({ id: "b", name: "B", voice: "ada", look: { body: "x" } });
+    saved.push({ ...one("c"), voice: "personne", portrait: "http://x/y.png" });
+    localStorage.setItem("fps-creations", JSON.stringify(saved));
+    const [, c, ...rest] = loadCreations();
+    expect(rest).toEqual([]);
+    // (voix inconnue : celle du corps ; portrait venu d'ailleurs : aucun)
+    expect(c).toMatchObject({ id: "c", voice: "victoria", portrait: "" });
+  });
+});

@@ -98,10 +98,6 @@ function tuck(point: Vector3, { centre, normale, rayons }: Cup): void {
   }
   const out = Math.hypot(x / rayons[0], y / rayons[1], z / rayons[2]);
   if (out > 1) {
-    point.set(
-      centre[0] + x / out,
-      centre[1] + y / out,
-      centre[2] + z / out,
-    );
+    point.set(centre[0] + x / out, centre[1] + y / out, centre[2] + z / out);
   }
 }

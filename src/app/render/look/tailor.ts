@@ -12,7 +12,8 @@ import {
 } from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
-import { type Catalog, type Design, choicesOf } from "./catalog";
+import type { BodyId, Look } from "../../sim/look";
+import { type Catalog, choicesOf, partsOf } from "./catalog";
 import { dye, type Pixels, rgbOf } from "./dye";
 import { fuse, type Piece } from "./fuse";
 
@@ -24,22 +25,27 @@ interface Part {
   readonly animations: AnimationClip[];
 }
 
-/** Temps passé à chaque étape de l'assemblage (ms) */
-export interface Times {
-  load: number;
-  dye: number;
-  fuse: number;
-}
-
-export interface Created {
+export interface Made {
   readonly scene: Object3D;
   readonly animations: AnimationClip[];
-  readonly triangles: number;
-  readonly times: Times;
 }
 
-/** Assemble des personnages à partir des pièces ; chaque pièce n'est chargée qu'une fois */
-export class Creator {
+const shops = new Map<BodyId, Promise<Tailor>>();
+
+/** Le tailleur d'un corps, ouvert une seule fois */
+export function tailorOf(body: BodyId, base = partsOf(body)): Promise<Tailor> {
+  let shop = shops.get(body);
+  if (!shop) {
+    shop = Tailor.open(base);
+    // (un réseau coupé ne condamne pas la suite)
+    shop.catch(() => shops.delete(body));
+    shops.set(body, shop);
+  }
+  return shop;
+}
+
+/** Assemble des personnages à partir des pièces d'un corps ; chacune n'est chargée qu'une fois */
+export class Tailor {
   private readonly parts = new Map<string, Promise<Part>>();
 
   private constructor(
@@ -47,18 +53,19 @@ export class Creator {
     readonly catalog: Catalog,
   ) {}
 
-  static async open(base: string): Promise<Creator> {
+  static async open(base: string): Promise<Tailor> {
     const answer = await fetch(`${base}/pieces.json`);
-    return new Creator(base, (await answer.json()) as Catalog);
+    if (!answer.ok) {
+      throw new Error(`Pièces introuvables : ${base}`);
+    }
+    return new Tailor(base, (await answer.json()) as Catalog);
   }
 
-  async create(design: Design): Promise<Created> {
+  async make(look: Look): Promise<Made> {
     const { catalog } = this;
     const { texture: size, tuiles } = catalog;
-    const started = performance.now();
-    const choices = choicesOf(design, catalog);
+    const choices = choicesOf(look, catalog);
     const parts = await Promise.all(choices.map(({ id }) => this.part(id)));
-    const loaded = performance.now();
 
     const pixels = new Uint8Array(size * size * 4);
     choices.forEach(({ sheet, colors }, i) => {
@@ -66,19 +73,18 @@ export class Creator {
       const wanted = sheet.canaux.map((channel) => rgbOf(colors[channel]));
       dye(paint, masks, wanted, pixels, size, tuiles[sheet.famille]);
     });
-    const dyed = performance.now();
 
     const cup = choices.find(({ sheet }) => sheet.tasse)?.sheet.tasse;
     const bare = choices.find(({ sheet }) => sheet.famille === "coiffure")
       ?.sheet.oreilles;
     const pieces: Piece[] = choices.flatMap(({ sheet: { famille } }, i) =>
-      parts[i]!.meshes
-        .filter(({ name }) => bare || !name.includes("oreilles"))
-        .map((mesh) => ({
-          mesh,
-          tile: tuiles[famille],
-          cup: famille === "coiffure" ? cup : undefined,
-        })),
+      parts[i]!.meshes.filter(
+        ({ name }) => bare || !name.includes("oreilles"),
+      ).map((mesh) => ({
+        mesh,
+        tile: tuiles[famille],
+        cup: famille === "coiffure" ? cup : undefined,
+      })),
     );
     // (le corps apporte le squelette et les animations ; son maillage ne sert que de support)
     const body = parts[0]!;
@@ -95,23 +101,14 @@ export class Creator {
     skinned.name = "cree";
     skinned.geometry = fuse(pieces, names, size);
     skinned.material = materialOf(pixels, size);
-    const done = performance.now();
-    return {
-      scene,
-      animations: body.animations,
-      triangles: skinned.geometry.index!.count / 3,
-      times: {
-        load: loaded - started,
-        dye: dyed - loaded,
-        fuse: done - dyed,
-      },
-    };
+    return { scene, animations: body.animations };
   }
 
   private part(id: string): Promise<Part> {
     let part = this.parts.get(id);
     if (!part) {
       part = this.load(`${this.base}/${id}`);
+      part.catch(() => this.parts.delete(id));
       this.parts.set(id, part);
     }
     return part;

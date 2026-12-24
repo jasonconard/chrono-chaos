@@ -11,13 +11,12 @@ import { CharacterView } from "../../../src/app/render/character-view";
 import { disposeTree } from "../../../src/app/render/dispose";
 import { createRenderer } from "../../../src/app/render/renderer-factory";
 import { Stains } from "../../../src/app/render/stains";
-import type { Design } from "./catalog";
-import { COMBOS } from "./combos";
-import { type Created, Creator } from "./creator";
+import { type Made, Tailor } from "../../../src/app/render/look/tailor";
+import type { Look } from "../../../src/app/sim/look";
 
 /** Une vue : le personnage, l'animation, l'instant (s), l'angle (degrés) et le cadrage */
 export interface Shot {
-  readonly design: number | Design;
+  readonly design: number | Look;
   /** Un personnage de la troupe à la place, pour comparer */
   readonly cast?: string;
   readonly clip?: string;
@@ -33,6 +32,8 @@ export interface Shot {
   readonly stain?: boolean;
 }
 
+declare const __RACINE__: string;
+
 const canvas = document.createElement("canvas");
 const scene = new Scene();
 scene.background = new Color("#6d7482");
@@ -42,16 +43,22 @@ scene.add(new HemisphereLight("#fff0dc", "#8a6470", 2.1), sun);
 const camera = new PerspectiveCamera(20, 1, 0.05, 40);
 
 async function start() {
-  const creator = await Creator.open("./pieces");
+  // (?corps=homme : les pièces et les mélanges de ce corps)
+  const body = new URLSearchParams(location.search).get("corps") ?? "femme";
+  const base = `/@fs${__RACINE__}/src/assets/parts/${body}`;
+  const { COMBOS } = (await import(`./combos-${body}.ts`)) as {
+    COMBOS: readonly Look[];
+  };
+  const tailor = await Tailor.open(base);
   const { renderer, api } = await createRenderer(canvas);
   await renderer.setAnimationLoop(() => {});
-  const made = new Map<string, Promise<Created>>();
+  const made = new Map<string, Promise<Made>>();
 
-  const get = (design: number | Design): Promise<Created> => {
+  const get = (design: number | Look): Promise<Made> => {
     const key = JSON.stringify(design);
     let created = made.get(key);
     if (!created) {
-      created = creator.create(
+      created = tailor.make(
         typeof design === "number" ? COMBOS[design]! : design,
       );
       made.set(key, created);
@@ -63,12 +70,8 @@ async function start() {
     const view = shot.cast
       ? await CharacterView.load(`/@fs${shot.cast}`)
       : await get(shot.design).then(
-          // (la vue du jeu, sans passer par son chargement de fichier)
           ({ scene: made, animations }) =>
-            Reflect.construct(CharacterView, [
-              made,
-              animations.map(halves),
-            ]) as CharacterView,
+            CharacterView.of(made, animations),
         );
     const { root } = view;
     const clip = shot.clip ?? "Idle";
@@ -132,39 +135,33 @@ async function start() {
     return out.toDataURL("image/png");
   }
 
-  /** Assemblages répétés, pièces déjà chargées */
+  /** Assemblages répétés, pièces déjà chargées (ms) */
   async function measure(rounds: number) {
-    const cold = (await Creator.open("./pieces").then((fresh) =>
-      fresh.create(COMBOS[0]!),
-    )).times;
-    await Promise.all(COMBOS.map((design) => creator.create(design)));
-    const dyes: number[] = [];
-    const fuses: number[] = [];
+    await Promise.all(COMBOS.map((look) => tailor.make(look)));
+    const times: number[] = [];
     for (let i = 0; i < rounds; i++) {
-      const one = await creator.create(COMBOS[i % COMBOS.length]!);
-      dyes.push(one.times.dye);
-      fuses.push(one.times.fuse);
-      disposeTree(one.scene);
+      const from = performance.now();
+      const { scene: root } = await tailor.make(COMBOS[i % COMBOS.length]!);
+      times.push(performance.now() - from);
+      disposeTree(root);
     }
-    const middle = (list: number[]) =>
-      list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
-    return { cold, dye: middle(dyes), fuse: middle(fuses) };
+    return times.sort((a, b) => a - b)[Math.floor(rounds / 2)];
   }
 
   async function facts() {
     return Promise.all(
       COMBOS.map(async (design, i) => {
-        const { scene: root, triangles } = await get(i);
+        const { scene: root } = await get(i);
         let meshes = 0;
         root.traverse((object) => {
           meshes += "isSkinnedMesh" in object ? 1 : 0;
         });
-        const ids = [design.corps, ...Object.values(design.pieces)];
+        const ids = ["corps", ...Object.values(design.pieces)];
         const bytes = ids.reduce(
-          (sum, id) => sum + creator.catalog.pieces[id]!.octets,
+          (sum, id) => sum + tailor.catalog.pieces[id]!.octets,
           0,
         );
-        return { triangles, meshes, bytes, sommets: vertices(root) };
+        return { triangles: corners(root) / 3, meshes, bytes, sommets: vertices(root) };
       }),
     );
   }
@@ -194,7 +191,7 @@ async function start() {
     return url;
   }
 
-  Object.assign(window, { essai: { api, sheet, measure, facts, texture } });
+  Object.assign(window, { essai: { api, sheet, measure, facts, texture, COMBOS } });
 }
 
 interface Pic {
@@ -203,25 +200,24 @@ interface Pic {
   height: number;
 }
 
-function vertices(root: Created["scene"]): number {
+function corners(root: Made["scene"]): number {
+  let count = 0;
+  root.traverse((object) => {
+    const { geometry } = object as {
+      geometry?: import("three/webgpu").BufferGeometry;
+    };
+    count += geometry?.index?.count ?? 0;
+  });
+  return count;
+}
+
+function vertices(root: Made["scene"]): number {
   let count = 0;
   root.traverse((object) => {
     const { geometry } = object as { geometry?: import("three/webgpu").BufferGeometry };
     count += geometry?.attributes["position"]?.count ?? 0;
   });
   return count;
-}
-
-/** Comme `split` de character-view.ts, qui n'est pas exporté */
-function halves(clip: import("three/webgpu").AnimationClip) {
-  const legs = clip.clone();
-  const arms = clip.clone();
-  const isLeg = /^(root|hips|thigh|shin|foot)/;
-  legs.name = `${clip.name}.legs`;
-  arms.name = `${clip.name}.arms`;
-  legs.tracks = clip.tracks.filter(({ name }) => isLeg.test(name));
-  arms.tracks = clip.tracks.filter(({ name }) => !isLeg.test(name));
-  return { name: clip.name, legs, arms };
 }
 
 start().catch((error: unknown) => {

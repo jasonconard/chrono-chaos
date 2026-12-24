@@ -1,7 +1,7 @@
 /**
  * Banc d'essai du créateur : sert cette page, la pilote dans un Chromium sans fenêtre
  * et enregistre les planches.
- *   node design/roster/essai/planches.mjs <dossier> [planche ...]
+ *   node design/roster/essai/planches.mjs <corps> <dossier> [planche ...]
  */
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const [folder = ".", ...wanted] = process.argv.slice(2);
+const [body = "femme", folder = ".", ...wanted] = process.argv.slice(2);
 const out = resolve(folder);
 mkdirSync(out, { recursive: true });
 
@@ -48,9 +48,10 @@ const SHEETS = {
 const server = await createServer({
   root: here,
   configFile: false,
+  define: { __RACINE__: JSON.stringify(resolve(here, "../../..")) },
   logLevel: "error",
-  cacheDir: join(tmpdir(), "essai-createur-vite"),
-  server: { port: 5199, host: "127.0.0.1", fs: { allow: [resolve(here, "../../..")] } },
+  cacheDir: join(tmpdir(), `essai-createur-vite-${body}`),
+  server: { port: body === "femme" ? 5199 : 5198, host: "127.0.0.1", fs: { allow: [resolve(here, "../../..")] } },
 });
 await server.listen();
 const { port } = server.httpServer.address();
@@ -96,7 +97,7 @@ try {
   };
   await send("Runtime.enable");
   await send("Page.enable");
-  await send("Page.navigate", { url: `http://127.0.0.1:${port}/` });
+  await send("Page.navigate", { url: `http://127.0.0.1:${port}/?corps=${body}` });
   for (let i = 0; !(await run("!!(window.essai || window.rate)")); i++) {
     if (i > 150) throw new Error("La page ne démarre pas");
     await new Promise((done) => setTimeout(done, 200));
@@ -108,9 +109,9 @@ try {
     if (wanted.length && !wanted.includes(name)) continue;
     // (« hat » : la première combinaison à béret, avec une autre coiffure)
     save(name, await run(`(async () => {
-      const { COMBOS } = await import("/combos.ts");
+      const { COMBOS } = essai;
       const shots = ${JSON.stringify(shots)}.map((shot) => shot.hat
-        ? { ...shot, design: { ...COMBOS[1], pieces: { ...COMBOS[1].pieces, coiffure: "coiffure-" + shot.hat }, couleurs: { ...COMBOS[1].couleurs, cheveux: "#a8623a" } } }
+        ? { ...shot, design: { ...COMBOS[1], pieces: { ...COMBOS[1].pieces, coiffure: "coiffure-" + shot.hat }, colors: { ...COMBOS[1].colors, cheveux: "#a8623a" } } }
         : shot);
       return essai.sheet(shots, ${columns}, ${width}, ${height});
     })()`));

@@ -1,5 +1,5 @@
 """Createur de personnages, essai technique : refait des pieces de la troupe, separement, sur un seul corps de reference (Victoria).
-Blender -b --factory-startup -P parts.py -- [piece ...]   -> essai/pieces/<piece>.glb, .peinture.webp, .masque1.webp, .masque2.webp ; essai/pieces/pieces.json
+Blender -b --factory-startup -P parts.py -- [piece ...]   -> src/assets/parts/<corps>/<piece>.glb, .peinture.webp, .masque1.webp, .masque2.webp ; src/assets/parts/<corps>/pieces.json
 
 Une piece = une fonction build(b), des matieres, une fonction detail(c), une entree dans PIECES (en bas). Une couleur se donne de deux facons :
   'c8302c'            couleur gardee telle quelle (boucle, motif, noir des cils)
@@ -11,7 +11,7 @@ import sys,os; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[HE
 from tetes import *
 import visage as VI, copy, time
 import victoria,dahlia,ophelia,roxy
-SORTIE=os.path.join(HERE,'essai','pieces'); K=victoria.K; CORPS='victoria'
+SORTIE=os.path.normpath(os.path.join(HERE,'../../src/assets/parts/femme')); K=victoria.K; CORPS='victoria'
 CANAUX=('peau','cheveux','iris','levres','paupieres','tissu1','tissu2','fixe')
 
 # ================= gabarit : ce que toutes les pieces partagent =================
@@ -123,7 +123,7 @@ def fabriquer(nom):
     bpy.ops.export_scene.gltf(filepath=f+'.glb',export_format='GLB',use_selection=True,export_animations=False,export_image_format='NONE',export_materials='NONE',export_influence_nb=4); alleger(f+'.glb')
     if P['famille']=='mains': corps(f+'.glb')
     ko['glb']=os.path.getsize(f+'.glb'); tri=sum(tris(x) for x in O)
-    fiche=dict(famille=P['famille'],nom=P['nom'],de=P['de'],canaux=[c for c in L if c],triangles=tri,octets=sum(ko.values()),**P.get('regles',{})); print('PIECE',nom,tri,'triangles',ko,'anneaux',k,'canaux',fiche['canaux'],round(time.time()-t0),'s',flush=True); return fiche
+    fiche=dict(famille=P['famille'],nom=P['nom'],de=P['de'],canaux=[c for c in L if c],**(dict(tissus=['#'+k for k in P['tissus']]) if 'tissus' in P else {}),triangles=tri,octets=sum(ko.values()),**P.get('regles',{})); print('PIECE',nom,tri,'triangles',ko,'anneaux',k,'canaux',fiche['canaux'],round(time.time()-t0),'s',flush=True); return fiche
 
 # ================= .glb =================
 def lire(f): b=open(f,'rb').read(); n=int.from_bytes(b[12:16],'little'); return json.loads(b[20:20+n]),b[28+n:]
@@ -312,7 +312,7 @@ def peindre_mains(c): c.nue('peau')
 
 t1,t2=T('tissu1'),T('tissu2'); PEAU=(T('peau'),'skin')
 PIECES={
- 'corps-femme':dict(famille='mains',nom='Femme',de='victoria',build=mains,detail=peindre_mains,mats=dict(peau=PEAU),voisins=('haut-blouson',)),
+ 'corps':dict(famille='mains',nom='Femme',de='victoria',build=mains,detail=peindre_mains,mats=dict(peau=PEAU),voisins=('haut-blouson',)),
  'visage-victoria':dict(famille='visage',nom='Ovale',de='victoria',voisins=('haut-blouson',),**visage_tete(victoria.F)),
  'visage-dahlia':dict(famille='visage',nom='Lèvres pleines',de='dahlia',voisins=('haut-blouson',),**visage_tete(dahlia.F)),
  'visage-lucienne':dict(famille='visage',nom='Rond, taches de rousseur',de='lucienne',voisins=('haut-blouson',),**visage_fiche('lucienne')),
@@ -321,8 +321,8 @@ PIECES={
  'coiffure-chignon':dict(nom='Chignon',de='victoria',**cheveux(chignon,regles=dict(oreilles=True))),
  # tasse : au-dessus de ce plan, les cheveux rentrent dans cet ellipsoide (repere du jeu : hauteur en y, regard vers +z)
  'chapeau-beret':dict(famille='chapeau',nom='Béret',de='lucienne',build=beret,detail=peindre_beret,mats=dict(beret=(t1,'cloth')),voisins=('visage-victoria',),regles=dict(tasse=dict(centre=[0,1.8432,.0279],normale=[round(NB.x,4),round(NB.z,4),round(-NB.y,4)],rayons=[.0985,.0760,.1185]))),
- 'haut-blouson':dict(famille='haut',nom='Veste courte et tee-shirt',de='roxy',build=blouson,detail=peindre_blouson,mats=dict(veste=(t1,'leather'),bord=(T('tissu1',.85),'cloth'),tee=(t2,'cloth'),peau=PEAU,acier=('c8d0dc','metal')),voisins=('visage-victoria','corps-femme')),
- 'haut-chemisier':dict(famille='haut',nom='Chemisier et corset',de='ophelia',build=chemisier,detail=peindre_chemisier,mats=dict(chemise=(t1,'cloth'),corset=(t2,'leather'),laiton=('d39a3a','metal'),camee=('f2e6da','plain'),peau=PEAU),voisins=('visage-victoria','corps-femme')),
+ 'haut-blouson':dict(famille='haut',nom='Veste courte et tee-shirt',de='roxy',build=blouson,detail=peindre_blouson,mats=dict(veste=(t1,'leather'),bord=(T('tissu1',.85),'cloth'),tee=(t2,'cloth'),peau=PEAU,acier=('c8d0dc','metal')),voisins=('visage-victoria','corps')),
+ 'haut-chemisier':dict(famille='haut',nom='Chemisier et corset',de='ophelia',build=chemisier,detail=peindre_chemisier,mats=dict(chemise=(t1,'cloth'),corset=(t2,'leather'),laiton=('d39a3a','metal'),camee=('f2e6da','plain'),peau=PEAU),voisins=('visage-victoria','corps')),
  'bas-pantalon':dict(famille='bas',nom='Pantalon à genouillères',de='rouille',build=pantalon_rouille,detail=peindre_rouille,mats=dict(pant=(t1,'cloth'),cuir=(t2,'leather'),genou=(T('tissu2',1.25),'leather'),rouille_=('a8542a','metal'))),
  'bas-jupe':dict(famille='bas',nom='Jupe droite et collant',de='victoria',build=jupe,detail=peindre_jupe,mats=dict(jupe=(t1,'cloth'),collant=(t2,'cloth'),short=(T('tissu2',.6),'cloth')),uvk=dict(short=.35)),
  'chaussures-baskets':dict(famille='chaussures',nom='Baskets',de='victoria',build=baskets,detail=peindre_baskets,mats=dict(basket=(t1,'leather'),sole=('dcdcd8','plain'),lacet=('f6eee6','plain'),chaussette=('f4f1ea','cloth')),uvk=dict(sole=.6,chaussette=.8)),

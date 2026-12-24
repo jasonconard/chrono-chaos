@@ -1,4 +1,4 @@
-import type { Design } from "./catalog";
+import type { Look } from "../../../src/app/sim/look";
 
 const make = (
   visage: string,
@@ -20,8 +20,8 @@ const make = (
     readonly [string, string],
     (readonly [string, string])?,
   ],
-): Design => ({
-  corps: "corps-femme",
+): Look => ({
+  body: "femme",
   pieces: {
     visage: `visage-${visage}`,
     coiffure: `coiffure-${coiffure}`,
@@ -30,8 +30,8 @@ const make = (
     bas: `bas-${bas}`,
     chaussures: `chaussures-${chaussures}`,
   },
-  couleurs: { peau, cheveux, iris, levres, paupieres },
-  tissus: {
+  colors: { peau, cheveux, iris, levres, paupieres },
+  fabrics: {
     haut: tissus[0],
     bas: tissus[1],
     chaussures: tissus[2],
@@ -40,7 +40,7 @@ const make = (
 });
 
 /** Huit mélanges : chaque pièce sert au moins deux fois, avec des voisines différentes */
-export const COMBOS: readonly Design[] = [
+export const COMBOS: readonly Look[] = [
   make(
     "victoria",
     "crantee",
