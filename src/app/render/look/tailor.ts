@@ -15,7 +15,7 @@ import {
 } from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
-import type { BodyId, Look } from "../../sim/look";
+import type { BodyId, Look, Slot } from "../../sim/look";
 import {
   type Catalog,
   type Choice,
@@ -24,8 +24,10 @@ import {
   tileOf,
 } from "./catalog";
 import { dye, type Pixels, rgbOf } from "./dye";
+import type { Posed, Traces } from "./airs";
 import { mold, perch } from "./face";
 import { fuse, type Piece } from "./fuse";
+import { enliven, type LiveFace } from "./live-face";
 
 interface Part {
   readonly scene: Object3D;
@@ -44,6 +46,8 @@ type FacePiece = (typeof FACE_PIECES)[number];
 export interface Made {
   readonly scene: Object3D;
   readonly animations: AnimationClip[];
+  /** Ce qui fait vivre son visage, s'il a été demandé */
+  readonly face: LiveFace | null;
 }
 
 const shops = new Map<BodyId, Promise<Tailor>>();
@@ -80,7 +84,8 @@ export class Tailor {
     return new Tailor(base, (await answer.json()) as Catalog);
   }
 
-  async make(look: Look): Promise<Made> {
+  /** `alive` : un visage qui peut cligner, sourire… pour les menus (sinon, rien ne s'ajoute) */
+  async make(look: Look, alive = false): Promise<Made> {
     const { catalog } = this;
     const { texture: size } = catalog;
     const choices = choicesOf(look, catalog);
@@ -107,7 +112,8 @@ export class Tailor {
         cup: sheet.famille === "coiffure" ? cup : undefined,
       })),
     );
-    pieces.push(...headOf(choices, parts, catalog));
+    const head = headOf(choices, parts, catalog);
+    pieces.push(...(head?.pieces ?? []));
     // (le corps apporte le squelette et les animations ; son maillage ne sert que de support)
     const body = parts[0]!;
     const scene = clone(body.scene) as Group;
@@ -123,7 +129,11 @@ export class Tailor {
     skinned.name = "cree";
     skinned.geometry = fuse(pieces, names, size);
     skinned.material = materialOf(pixels, size);
-    return { scene, animations: body.animations };
+    const face =
+      alive && head?.traces
+        ? enliven(skinned, head.pieces, head.posed, head.traces, size)
+        : null;
+    return { scene, animations: body.animations, face };
   }
 
   private part({ id, sheet }: Choice): Promise<Part> {
@@ -163,25 +173,46 @@ export class Tailor {
   }
 }
 
+interface Head {
+  /** La peau, puis ce qu'elle porte */
+  readonly pieces: readonly Piece[];
+  readonly posed: readonly Posed[];
+  readonly traces: Traces | null;
+}
+
 /** La tête : la forme moulée par les traits, et ce qu'elle porte */
 function headOf(
   choices: readonly Choice[],
   parts: readonly Part[],
   catalog: Catalog,
-): Piece[] {
+): Head | null {
   const base = choices.findIndex((_, i) => parts[i]!.face.face);
   if (base < 0) {
-    return [];
+    return null;
   }
   // (tout ce qui est sur la tête se déplie dans la place du visage)
   const tile = tileOf(catalog, choices[base]!.sheet);
   const shifts = parts.flatMap(({ face }) => face.ecarts ?? []);
-  const head = mold(parts[base]!.face.face!, shifts);
-  const posed = parts.flatMap(({ face }) => face.pose ?? []);
-  return [head, ...posed.map((one) => perch(one, head))].map((geometry) => ({
+  const skin = mold(parts[base]!.face.face!, shifts);
+  const posed = parts.flatMap(({ face: { pose } }, i): Posed[] =>
+    pose
+      ? [{ geometry: pose, lashes: choices[i]!.sheet.famille === "yeux" }]
+      : [],
+  );
+  const held = posed.map(({ geometry }) => perch(geometry, skin));
+  const pieces = [skin, ...held].map((geometry) => ({
     ...{ geometry, tile },
     bones: ["head"],
   }));
+  return { pieces, posed, traces: tracesOf(choices) };
+}
+
+/** Les mesures des yeux et de la bouche ; nul si ces pièces n'en ont pas */
+function tracesOf(choices: readonly Choice[]): Traces | null {
+  const of = (slot: Slot) =>
+    choices.find(({ sheet }) => sheet.famille === slot)?.sheet.trace;
+  const [eye, mouth] = [of("yeux"), of("bouche")];
+  return eye && mouth ? ({ eye, mouth } as unknown as Traces) : null;
 }
 
 async function pixelsOf(url: string): Promise<Pixels> {

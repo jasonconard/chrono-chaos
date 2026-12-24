@@ -63,6 +63,7 @@ describe("l'écran de création", () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const worn: Look[] = [];
     const calls = { closed: 0, disposed: 0, close: false, tight: false };
+    const manners: string[] = [];
     const missing = new Set(without);
     const studio: Studio = {
       catalog: (body) =>
@@ -74,6 +75,7 @@ describe("l'écran de création", () => {
           wear: (look: Look) => Promise.resolve(worn.push(look) > 0),
           frame: (close: boolean, tight = false) =>
             void Object.assign(calls, { close, tight }),
+          live: (pose, mood) => void manners.push(`${pose} ${mood}`),
           rotate: () => undefined,
           steer: () => 0,
           portrait: () => Promise.resolve(PORTRAIT),
@@ -128,7 +130,7 @@ describe("l'écran de création", () => {
     };
     const last = () => worn.at(-1)!;
     const leaving = () => fixture.componentInstance.mayLeave();
-    const parts = { fixture, page, go, calls, missing, settle };
+    const parts = { fixture, page, go, calls, manners, missing, settle };
     return { ...parts, texts, turn, button, press, type, last, leaving };
   };
   beforeEach(() => localStorage.clear());
@@ -214,6 +216,7 @@ describe("l'écran de création", () => {
   const TABS = [
     ...["Identité", "Visage", "Coiffure", "Chapeau", "Haut", "Bas"],
     "Chaussures",
+    "Attitude",
   ];
   const TRAITS = ["Forme", "Yeux", "Sourcils", "Nez", "Bouche"];
 
@@ -260,7 +263,7 @@ describe("l'écran de création", () => {
     }
     expect(seen).toEqual(order);
     await turn(1);
-    expect(now()).toBe("Chaussures");
+    expect(now()).toBe("Attitude");
     // (au clavier, même si rien n'est encore choisi dans la page)
     (document.activeElement as HTMLElement).blur();
     for (const name of [...order].reverse().slice(1)) {
@@ -435,6 +438,27 @@ describe("l'écran de création", () => {
     expect(page.querySelector("app-question")?.textContent).toContain("refusé");
     expect(go).not.toHaveBeenCalled();
     expect(loadCreations()).toEqual([]);
+  });
+
+  it("choisit une pose et une humeur sans rhabiller le personnage", async () => {
+    const { fixture, press, calls, manners, last } = await show();
+    expect(manners).toEqual(["detendue neutre"]);
+    const before = last();
+    const dressed = vi.spyOn(fixture.componentInstance as never, "dress");
+    await press("Attitude", "Fière");
+    expect(calls.close).toBe(false);
+    await press("Joyeuse");
+    // (une humeur se voit de près)
+    expect(calls).toMatchObject({ close: true, tight: true });
+    expect(manners.at(-1)).toBe("fiere joie");
+    expect(dressed).not.toHaveBeenCalled();
+    await press("Bagarreuse", "Au hasard");
+    expect(calls.close).toBe(false);
+    expect(manners.at(-1)).toBe("bagarreuse joie");
+    await press("Enregistrer");
+    const { look } = loadCreations()[0]!;
+    expect(look).toMatchObject({ pose: "bagarreuse", mood: "joie" });
+    expect(last().pieces).not.toBe(before.pieces);
   });
 
   it("libère tout en partant", async () => {

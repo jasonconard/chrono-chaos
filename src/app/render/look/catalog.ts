@@ -37,6 +37,8 @@ export interface PartSheet {
   readonly tuile?: Tile;
   /** Un décalque : le rang, parmi les masques, de celui qui dit ce qu'il recouvre */
   readonly couverture?: number;
+  /** Des yeux ou une bouche : les mesures de leur dessin, pour les animer (airs.ts) */
+  readonly trace?: Readonly<Record<string, number>>;
 }
 
 /** Place d'une famille dans la texture finale : x, y, largeur, hauteur */

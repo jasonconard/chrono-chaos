@@ -209,11 +209,8 @@ header {
   grid-row: 1 / -1;
   padding: 10px 14px 14px;
 
-  img {
+  app-live-cast {
     flex: 1;
-    min-height: 0;
-    object-fit: cover;
-    object-position: 50% 0;
   }
 
   b {

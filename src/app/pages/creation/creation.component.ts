@@ -29,12 +29,14 @@ import { loadLoadout, saveLoadout } from "../../game/loadout";
 import {
   type Draft,
   channelsOf,
+  cheer,
   colorOf,
   defaultVoice,
   fitLook,
   isUsable,
   paint,
   sameDraft,
+  strike,
   wear,
 } from "../../game/look-draft";
 import { randomFace, randomLook, randomName } from "../../game/look-random";
@@ -52,8 +54,13 @@ import {
   BODY_IDS,
   type BodyId,
   type Look,
+  MOODS,
+  type Mood,
+  POSES,
+  type Pose,
   type Slot,
 } from "../../sim/look";
+import { AttitudeComponent } from "./attitude.component";
 import { ColorsComponent, type Target } from "./colors.component";
 import { IdentityComponent } from "./identity.component";
 import { PiecesComponent } from "./pieces.component";
@@ -64,6 +71,7 @@ import {
   isFace,
   isFeature,
   isHead,
+  slotOf,
   stepsOf,
   tabsOf,
 } from "./sections";
@@ -84,6 +92,7 @@ const REFUSED: Question = {
 @Component({
   selector: "app-creation",
   imports: [
+    AttitudeComponent,
     BackdropComponent,
     ColorsComponent,
     IconComponent,
@@ -106,10 +115,7 @@ export class CreationComponent {
   protected made: Creation | null = null;
   protected fallback = "";
   protected readonly step = signal<Step>("identite");
-  protected readonly slot = computed(() => {
-    const step = this.step();
-    return step === "identite" ? null : step;
-  });
+  protected readonly slot = computed(() => slotOf(this.step()));
   protected readonly onFace = computed(() => isFace(this.step()));
   /** Le visage de près, ou tout le corps : selon la rubrique, puis au choix */
   protected readonly close = linkedSignal(() => isHead(this.step()));
@@ -122,6 +128,15 @@ export class CreationComponent {
     BODY_IDS.filter((body) => this.catalogs()[body]),
   );
   private readonly look = computed(() => this.draft()?.look);
+  /** Ce qui se coud : changer d'attitude ne rhabille pas */
+  private readonly outfit = computed(() => this.look(), { equal: sameOutfit });
+  protected readonly manner = computed(
+    () => ({
+      pose: this.look()?.pose ?? POSES[0],
+      mood: this.look()?.mood ?? MOODS[0],
+    }),
+    { equal: (a, b) => a.pose === b.pose && a.mood === b.mood },
+  );
   protected readonly catalog = computed(
     () => this.catalogs()[this.look()?.body ?? "femme"],
   );
@@ -193,9 +208,16 @@ export class CreationComponent {
       }
       void this.load();
     });
-    effect(() => this.stage()?.frame(this.close(), isFeature(this.step())));
     effect(() => {
-      const [stage, look] = [this.stage(), this.look()];
+      const tight = isFeature(this.step()) || this.step() === "attitude";
+      this.stage()?.frame(this.close(), tight);
+    });
+    effect(() => {
+      const { pose, mood } = this.manner();
+      this.stage()?.live(pose, mood);
+    });
+    effect(() => {
+      const [stage, look] = [this.stage(), this.outfit()];
       if (stage && look) {
         untracked(() => void this.dress(stage, look));
       }
@@ -260,8 +282,21 @@ export class CreationComponent {
     }
   }
 
+  protected strike(pose: Pose) {
+    this.close.set(false);
+    this.change({ look: strike(this.look()!, pose) });
+  }
+
+  protected cheer(mood: Mood) {
+    this.close.set(true);
+    this.change({ look: cheer(this.look()!, mood) });
+  }
+
+  /** (l'attitude reste) */
   protected shuffle() {
-    this.change({ look: randomLook(this.look()!.body, this.catalog()!) });
+    const look = randomLook(this.look()!.body, this.catalog()!);
+    const { pose, mood } = this.manner();
+    this.change({ look: strike(cheer(look, mood), pose) });
   }
 
   protected shuffleFace() {
@@ -452,6 +487,12 @@ export class CreationComponent {
     }
   }
 }
+
+const sameOutfit = (a?: Look, b?: Look): boolean =>
+  a?.body === b?.body &&
+  a?.pieces === b?.pieces &&
+  a?.colors === b?.colors &&
+  a?.fabrics === b?.fabrics;
 
 const newId = (): string =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 8);

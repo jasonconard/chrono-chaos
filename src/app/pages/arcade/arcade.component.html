@@ -86,7 +86,11 @@
         <div class="who">
           <section class="cut chosen">
             @if (role(); as chosen) {
-              <img [src]="chosen.image" alt="" />
+              <app-live-cast
+                [cast]="chosen.cast"
+                [look]="chosen.look"
+                [image]="chosen.image"
+              />
               <h1>{{ chosen.name }}</h1>
               <p>{{ chosen.era }}</p>
               @if (made(); as own) {

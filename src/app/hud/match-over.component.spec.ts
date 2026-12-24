@@ -1,6 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import type { Rank } from "../game/standings";
+import { LIVE } from "../shared/live-cast.component";
 import { MatchOverComponent } from "./match-over.component";
 
 describe("la fin de partie", () => {
@@ -8,6 +9,7 @@ describe("la fin de partie", () => {
     name: "Vous",
     cast: "hana" as const,
     made: null,
+    look: null,
     kills: 10,
     deaths: 2,
     me: true,
@@ -21,6 +23,7 @@ describe("la fin de partie", () => {
       name: "Rosa",
       cast: "rosa" as const,
       made: null,
+      look: null,
       kills: 7,
       deaths: 4,
       me: false,
@@ -29,7 +32,12 @@ describe("la fin de partie", () => {
   };
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: LIVE, useValue: () => new Promise(() => undefined) },
+      ],
+    });
   });
 
   const show = async (inputs: Record<string, unknown>) => {
@@ -47,6 +55,19 @@ describe("la fin de partie", () => {
     );
     return { page, actions };
   };
+
+  it("montre le vainqueur, ou le meilleur du camp qui gagne", async () => {
+    const star = (page: HTMLElement) =>
+      page.querySelector("app-live-cast img")?.getAttribute("src");
+    const alone = await show({ ranks: [rosa, me] });
+    expect(star(alone.page)).toContain("rosa");
+    const ours = { ...me, mine: true, kills: 3 };
+    const theirs = { ...rosa, mine: false, kills: 5 };
+    const camps = await show({ ranks: [ours, theirs] });
+    expect(star(camps.page)).toContain("rosa");
+    const even = await show({ ranks: [ours, { ...theirs, kills: 3 }] });
+    expect(star(even.page)).toContain("hana");
+  });
 
   it("fête une victoire, avec le temps qu'elle a pris", async () => {
     const { page, actions } = await show({ ranks: [me, rosa] });

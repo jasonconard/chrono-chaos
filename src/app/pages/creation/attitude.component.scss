@@ -1,0 +1,43 @@
+:host {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 18px;
+  min-height: 0;
+  margin: -6px;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+h2 {
+  color: var(--accent);
+  font-size: 1.1rem;
+  font-style: italic;
+  line-height: 1.1;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+button {
+  --corner: 8px;
+  --fill: #071a2a;
+  --edge: #23627c;
+  min-height: 48px;
+  padding: 0 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+
+  &[aria-pressed="true"] {
+    --fill: #0b5f80;
+    --edge: var(--accent);
+    --thick: 2.5px;
+    color: inherit;
+  }
+}

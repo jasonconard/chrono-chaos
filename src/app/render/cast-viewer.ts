@@ -5,17 +5,23 @@ import {
   HemisphereLight,
   Mesh,
   MeshStandardMaterial,
+  type Object3D,
   PerspectiveCamera,
   Scene,
   Timer,
   Vector3,
 } from "three/webgpu";
 import type { CastId } from "../sim/cast";
-import type { Look } from "../sim/look";
+import { type Look, MOODS, type Mood, POSES, type Pose } from "../sim/look";
+import { Expression } from "../sim/expression";
+import { GESTES, type GesteId } from "../sim/idles";
+import { createRng } from "../sim/rng";
+import { Alive } from "./alive/alive";
 import { CharacterView } from "./character-view";
 import { disposeTree } from "./dispose";
 import { Latest } from "./latest";
-import { loadLook } from "./look/body";
+import { type Living, loadLiving, loadLook } from "./look/body";
+import type { LiveFace } from "./look/live-face";
 import { pixelRatio } from "./pixel-ratio";
 import { portraitOf } from "./portrait";
 import { CreatedRenderer, createRenderer } from "./renderer-factory";
@@ -23,10 +29,14 @@ import { CreatedRenderer, createRenderer } from "./renderer-factory";
 /** Tour sur lui-même tant qu'on ne le tourne pas soi-même (rad/s) */
 const SPIN = 0.5;
 const BACK = 2.4;
+/** Vitesse à laquelle la caméra rejoint la tête, de près (par seconde) */
+const CHASE = 6;
 /** De face, à peine de côté */
 const FRONT = 0.35;
 /** Au stick, à fond (rad/s) */
 const STEER = 3;
+
+const chance = () => createRng(Math.random() * 2 ** 32);
 
 /** Un personnage seul sur un socle, qu'on tourne du doigt */
 export class CastViewer {
@@ -36,20 +46,30 @@ export class CastViewer {
   private readonly abort = new AbortController();
   private readonly resize = new ResizeObserver(() => this.fit());
   private readonly head = new Vector3();
+  /** Ce que la caméra vise de près : la tête, suivie en douceur */
+  private readonly aim = new Vector3();
+  private neck: Object3D | null = null;
   private body: CharacterView | null = null;
   private readonly latest = new Latest();
-  /** Où en est l'animation : un nouvel habit la reprend au même endroit */
-  private time = 0;
   /** Tourne sans le doigt, de -1 à 1 (stick droit) */
   steer: () => number = () => 0;
   private height = 1.9;
+  private far = 4;
   private close = false;
   private tight = false;
   private turn = FRONT;
   private spin = SPIN;
   private clip = "Idle";
+  private pose: Pose = POSES[0];
+  private mood: Mood = MOODS[0];
   /** Temps avant la fin de la réaction (s) */
   private back = 0;
+  /** Au repos, il tient sa pose et fait des gestes ; nul pendant une autre animation */
+  private alive: Alive | null = null;
+  /** L'air qu'il prend, et le visage qui le montre : nul dans la troupe, d'un seul bloc */
+  private readonly expression = new Expression(chance());
+  private face: LiveFace | null = null;
+  private gesture: GesteId | null = null;
 
   /** `bare` : sans fond, et il attend qu'on le tourne */
   static async start(
@@ -97,12 +117,17 @@ export class CastViewer {
   }
 
   show(cast: CastId): Promise<boolean> {
-    return this.put(() => CharacterView.load(`assets/cast/${cast}.glb`));
+    this.live(POSES[0], MOODS[0]);
+    return this.put(async () => ({
+      view: await CharacterView.load(`assets/cast/${cast}.glb`),
+      face: null,
+    }));
   }
 
-  /** Un personnage créé ; rend faux si une autre demande l'a remplacé */
+  /** Un personnage créé, dans sa pose ; rend faux si une autre demande l'a remplacé */
   wear(look: Look): Promise<boolean> {
-    return this.put(() => loadLook(look));
+    this.live(look.pose ?? POSES[0], look.mood ?? MOODS[0]);
+    return this.put(() => loadLiving(look));
   }
 
   /** L'image en pied d'une apparence, au repos, sur fond transparent */
@@ -115,30 +140,53 @@ export class CastViewer {
     }
   }
 
+  /** Sa façon de se tenir et son air habituel */
+  live(pose: Pose, mood: Mood): void {
+    this.pose = pose;
+    this.alive?.take(pose);
+    this.expression.feel(mood);
+    if (mood !== this.mood) {
+      // (tout de suite, même au milieu d'un geste)
+      this.mood = mood;
+      this.expression.feel(mood, 2);
+    }
+  }
+
+  /** Un signe de la main */
+  greet(): void {
+    this.alive?.play("saluer");
+  }
+
   rotate(by: number): void {
     this.spin = 0;
     this.turn += by;
   }
 
   /** Le dernier demandé l'emporte, même si un autre finit de se charger après */
-  private put(load: () => Promise<CharacterView>): Promise<boolean> {
+  private put(load: () => Promise<Living>): Promise<boolean> {
     return this.latest.run(async () => {
-      const body = await load();
+      const { view: body, face } = await load();
       if (this.abort.signal.aborted) {
         body.dispose();
         return;
       }
       this.clear();
       this.body = body;
+      this.face = face;
       this.clip = "Idle";
       this.back = 0;
       this.scene.add(body.root);
       body.root.rotation.y = 0;
       body.update(0);
       body.root.updateMatrixWorld(true);
-      body.root.getObjectByName("head")?.getWorldPosition(this.head);
+      this.neck = body.root.getObjectByName("head") ?? null;
+      this.neck?.getWorldPosition(this.head);
       this.height = this.head.y + 0.35;
-      body.update(this.time);
+      if (this.alive) {
+        this.alive.wear(body);
+      } else {
+        this.alive = new Alive(body, chance(), this.pose);
+      }
       this.fit();
     });
   }
@@ -148,8 +196,12 @@ export class CastViewer {
     if (this.bare && close && !this.close) {
       this.turn = FRONT;
     }
+    const near = close && !this.close;
     this.close = close;
     this.tight = tight;
+    if (near) {
+      this.follow(1);
+    }
     this.fit();
   }
 
@@ -157,12 +209,19 @@ export class CastViewer {
     this.clip = clip;
     this.back = 0;
     this.body?.play(clip);
+    if (this.body && clip === "Idle") {
+      this.alive?.wear(this.body);
+    }
   }
 
   /** Une réaction, puis il reprend ce qu'il faisait */
   act(clip: string): void {
-    this.body?.act(clip);
-    this.back = BACK;
+    if (this.clip === "Idle") {
+      this.alive?.act(clip, BACK);
+    } else {
+      this.body?.act(clip);
+      this.back = BACK;
+    }
   }
 
   dispose(): void {
@@ -183,16 +242,56 @@ export class CastViewer {
   private draw(): void {
     this.timer.update();
     const dt = Math.min(0.1, this.timer.getDelta());
-    this.time += dt;
     this.turn += (this.spin + this.steer() * STEER) * dt;
     if (this.body) {
       if (this.back > 0 && (this.back -= dt) <= 0) {
         this.body.play(this.clip);
       }
+      this.expression.update(dt);
+      this.face?.show(this.expression.face);
       this.body.root.rotation.y = this.turn;
-      this.body.update(dt);
+      if (this.clip === "Idle") {
+        this.alive?.update(dt);
+        this.feel();
+      } else {
+        this.body.update(dt);
+      }
+      if (this.close) {
+        this.follow(1 - Math.exp(-dt * CHASE));
+      }
     }
     this.gpu.renderer.render(this.scene, this.camera);
+  }
+
+  /** Le visage accompagne chaque geste, puis reprend son humeur */
+  private feel(): void {
+    const { geste = null, emotion = "neutre" } = this.alive ?? {};
+    if (geste !== this.gesture) {
+      this.gesture = geste;
+      // (un geste neutre laisse l'humeur choisie)
+      if (geste && emotion !== "neutre") {
+        this.expression.feel(emotion, GESTES[geste].time);
+      }
+    }
+  }
+
+  /** (ses gestes déplacent la tête : la caméra la garde au milieu) */
+  private follow(share: number): void {
+    if (this.neck) {
+      this.neck.getWorldPosition(this.head);
+      this.aim.lerp(this.head, share);
+      this.point();
+    }
+  }
+
+  private point(): void {
+    const { camera, close, aim, height, far } = this;
+    const x = close ? aim.x : 0;
+    const y = close ? aim.y + 0.1 : height / 2;
+    // (penché vers nous, il ne grossit pas)
+    const z = close ? aim.z : 0;
+    camera.position.set(x, y + (close ? 0.03 : 0.25), z + far);
+    camera.lookAt(x, y, z);
   }
 
   private fit(): void {
@@ -211,9 +310,8 @@ export class CastViewer {
     const wide = close ? near : 1.5;
     const show = Math.max(tall, wide / camera.aspect);
     const far = show / 2 / Math.tan((camera.fov * Math.PI) / 360);
-    const y = close ? this.head.y + 0.1 : height / 2;
-    camera.position.set(0, y + (close ? 0.03 : 0.25), far);
-    camera.lookAt(0, y, 0);
+    this.far = far;
+    this.point();
     camera.updateProjectionMatrix();
   }
 }

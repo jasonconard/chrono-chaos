@@ -10,16 +10,24 @@ import {
   viewChild,
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
+import { portraitOf } from "../game/creations";
 import { clock } from "../game/hud-state";
 import type { Rank } from "../game/standings";
 import { FaceComponent } from "../shared/face.component";
 import { IconComponent } from "../shared/icon.component";
+import { LiveCastComponent } from "../shared/live-cast.component";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
 
 /** La fin de partie : le résultat, la suite, et le classement */
 @Component({
   selector: "app-match-over",
-  imports: [FaceComponent, IconComponent, PadMenuDirective, RouterLink],
+  imports: [
+    FaceComponent,
+    IconComponent,
+    LiveCastComponent,
+    PadMenuDirective,
+    RouterLink,
+  ],
   template: `
     <div class="panel" appPadMenu>
       <section>
@@ -58,6 +66,14 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
           <app-icon name="exit" />Quitter
         </a>
       </section>
+      @if (star(); as one) {
+        <app-live-cast
+          [cast]="one.cast"
+          [look]="one.look"
+          [image]="portraitOf(one.cast, one.made)"
+          [greets]="true"
+        />
+      }
       @if (stories()) {
         <div class="stories" id="results" tabindex="0">
           <h2>Succès</h2>
@@ -162,6 +178,13 @@ export class MatchOverComponent {
         .reduce((total, { kills }) => total + kills, 0);
     return { us: sum(true), them: sum(false) };
   });
+  /** Le vainqueur ; en équipe, le meilleur du camp qui gagne, ou du mien à égalité */
+  protected readonly star = computed(() => {
+    const ranks = this.ranks();
+    const { us, them } = this.camps();
+    return ranks.find(({ mine }) => mine === null || mine === us >= them);
+  });
+  protected readonly portraitOf = portraitOf;
   protected readonly title = computed(() => {
     const [best] = this.ranks();
     if (best?.mine != null) {

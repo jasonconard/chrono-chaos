@@ -1,8 +1,8 @@
 import { type Catalog, piecesFor } from "../../render/look/catalog";
 import { FEATURES, type Slot } from "../../sim/look";
 
-/** Une rubrique de l'écran : l'identité, ou une famille de pièces */
-export type Step = Slot | "identite";
+/** Une rubrique de l'écran : l'identité, l'attitude, ou une famille de pièces */
+export type Step = Slot | "identite" | "attitude";
 
 export interface Section {
   readonly id: Step;
@@ -17,6 +17,7 @@ const TABS: readonly Section[] = [
   { id: "haut", name: "Haut" },
   { id: "bas", name: "Bas" },
   { id: "chaussures", name: "Chaussures" },
+  { id: "attitude", name: "Attitude" },
 ];
 
 /** Ce qu'ouvre l'onglet « Visage », dans une seconde rangée */
@@ -28,6 +29,10 @@ const FACE: readonly Section[] = [
   { id: "bouche", name: "Bouche" },
   { id: "barbe", name: "Barbe" },
 ];
+
+/** La famille de pièces que montre une rubrique */
+export const slotOf = (step: Step): Slot | null =>
+  step === "identite" || step === "attitude" ? null : step;
 
 export const isFace = (step: Step): boolean =>
   FACE.some(({ id }) => id === step);
@@ -42,9 +47,10 @@ export const isHead = (step: Step): boolean =>
 
 /** (une famille sans pièce ne se montre pas) */
 const filled = (sections: readonly Section[], catalog: Catalog) =>
-  sections.filter(
-    ({ id }) => id === "identite" || piecesFor(catalog, id).length > 0,
-  );
+  sections.filter(({ id }) => {
+    const slot = slotOf(id);
+    return !slot || piecesFor(catalog, slot).length > 0;
+  });
 
 export const tabsOf = (catalog: Catalog) => filled(TABS, catalog);
 export const faceOf = (catalog: Catalog) => filled(FACE, catalog);

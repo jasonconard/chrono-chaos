@@ -16,6 +16,9 @@ import { type Made, Tailor } from "../../../src/app/render/look/tailor";
 import { isOnFace, piecesFor, type Tile } from "../../../src/app/render/look/catalog";
 import { type BodyId, isOptional, type Look, readLook, type Slot, SLOTS } from "../../../src/app/sim/look";
 
+import { Expression, type Face } from "../../../src/app/sim/expression";
+import type { EmotionId } from "../../../src/app/sim/idles";
+
 /** Une vue : le personnage, l'animation, l'instant (s), l'angle (degrés) et le cadrage */
 export interface Shot {
   readonly design: number | Look;
@@ -32,6 +35,9 @@ export interface Shot {
   readonly tall?: number;
   readonly label?: string;
   readonly stain?: boolean;
+  /** Un visage vivant : l'émotion, et ce qu'on y change */
+  readonly emotion?: EmotionId;
+  readonly face?: Partial<Face>;
 }
 
 /** Vignettes : angle, plongée, os visé, décalage et hauteur vue ; vrai : recadré sur la pièce */
@@ -72,16 +78,17 @@ async function start() {
   // (un mélange qui ne donne que son visage a les traits de ce visage, comme en jeu)
   const COMBOS = listed.COMBOS.map((look) => readLook(look) ?? look);
   const tailor = await Tailor.open(base);
-  const { renderer, api } = await createRenderer(canvas);
+  const { renderer, api } = await createRenderer(canvas, new URLSearchParams(location.search).get("rendu") === "webgl2");
   await renderer.setAnimationLoop(() => {});
   const made = new Map<string, Promise<Made>>();
 
-  const get = (design: number | Look): Promise<Made> => {
-    const key = JSON.stringify(design);
+  const get = (design: number | Look, alive = false): Promise<Made> => {
+    const key = JSON.stringify([design, alive]);
     let created = made.get(key);
     if (!created) {
       created = tailor.make(
         typeof design === "number" ? COMBOS[design]! : design,
+        alive,
       );
       made.set(key, created);
     }
@@ -91,9 +98,11 @@ async function start() {
   async function draw(shot: Shot, width: number, height: number) {
     const view = shot.cast
       ? await CharacterView.load(`/@fs${shot.cast}`)
-      : await get(shot.design).then(
-          ({ scene: made, animations }) =>
-            CharacterView.of(made, animations),
+      : await get(shot.design, !!shot.emotion).then(
+          ({ scene: made, animations, face }) => {
+            face?.show({ ...new Expression(() => 0.5, shot.emotion).face, ...shot.face });
+            return CharacterView.of(made, animations);
+          },
         );
     const { root } = view;
     const clip = shot.clip ?? "Idle";
@@ -158,16 +167,47 @@ async function start() {
   }
 
   /** Assemblages répétés, pièces déjà chargées (ms) */
-  async function measure(rounds: number) {
+  async function measure(rounds: number, alive = false) {
     await Promise.all(COMBOS.map((look) => tailor.make(look)));
     const times: number[] = [];
     for (let i = 0; i < rounds; i++) {
       const from = performance.now();
-      const { scene: root } = await tailor.make(COMBOS[i % COMBOS.length]!);
+      const { scene: root } = await tailor.make(COMBOS[i % COMBOS.length]!, alive);
       times.push(performance.now() - from);
       disposeTree(root);
     }
     return times.sort((a, b) => a - b)[Math.floor(rounds / 2)];
+  }
+
+  /** Deux visages à la fois, chacun le sien ; et le temps d'une image vivante (ms, sans la carte graphique) */
+  async function duo(rounds = 200) {
+    const pair = await Promise.all([0, 1].map((i) => tailor.make(COMBOS[i]!, true)));
+    const faces = [new Expression(() => 0.5, "joie"), new Expression(() => 0.5, "dormeur")];
+    pair.forEach(({ scene: root, face }, i) => {
+      face!.show(faces[i]!.face);
+      root.position.x = i ? 0.17 : -0.17;
+      scene.add(root);
+    });
+    camera.aspect = 2;
+    camera.position.set(0, 1.72, 1.6);
+    camera.lookAt(0, 1.68, 0);
+    camera.updateProjectionMatrix();
+    renderer.setSize(900, 450, false);
+    await new Promise(requestAnimationFrame);
+    renderer.render(scene, camera);
+    const picture = document.createElement("canvas");
+    [picture.width, picture.height] = [900, 450];
+    picture.getContext("2d")!.drawImage(canvas, 0, 0);
+    const from = performance.now();
+    for (let i = 0; i < rounds; i++) {
+      pair.forEach(({ face }, k) => {
+        faces[k]!.update(1 / 60);
+        face!.show(faces[k]!.face);
+      });
+    }
+    const time = (performance.now() - from) / rounds;
+    pair.forEach(({ scene: root }) => root.removeFromParent());
+    return { url: picture.toDataURL("image/png"), time };
   }
 
   async function facts() {
@@ -331,7 +371,7 @@ async function start() {
 
   const ids = () => Object.keys(tailor.catalog.pieces).filter((id) => tailor.catalog.pieces[id]!.famille !== "mains");
 
-  Object.assign(window, { essai: { portrait, ids, pieces: tailor.catalog.pieces, api, sheet, measure, facts, texture, COMBOS } });
+  Object.assign(window, { essai: { portrait, ids, pieces: tailor.catalog.pieces, api, sheet, duo, measure, facts, texture, COMBOS } });
 }
 
 interface Pic {

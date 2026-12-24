@@ -4,18 +4,24 @@
   display: grid;
   overflow: auto;
   padding: var(--safe-y) max(var(--safe-x), 4.8vw);
-  // (on voit le vainqueur danser derrière)
+  // (la partie se voit derrière)
   background: #04101c99;
   animation: arrive 500ms ease-out both;
 }
 
 .panel {
   display: grid;
-  grid-template-columns: minmax(230px, 5fr) minmax(0, 7fr);
+  grid-template-columns: minmax(210px, 4fr) minmax(110px, 2.6fr) minmax(0, 6fr);
   align-items: center;
-  gap: 20px clamp(20px, 4vw, 52px);
-  width: min(100%, 1040px);
+  gap: 20px clamp(10px, 1.6vw, 28px);
+  width: min(100%, 1180px);
   margin: auto;
+}
+
+// (en pied, il remplit la hauteur sans agrandir la page)
+app-live-cast {
+  align-self: stretch;
+  min-height: min(300px, 70dvh);
 }
 
 section {
@@ -225,6 +231,10 @@ tr.me td {
 @media (max-width: 560px) {
   .panel {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  app-live-cast {
+    display: none;
   }
 }
 

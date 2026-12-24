@@ -110,6 +110,13 @@
               (painted)="paint(slot, $event)"
             />
           }
+        } @else if (step() === "attitude") {
+          <app-attitude
+            [pose]="manner().pose"
+            [mood]="manner().mood"
+            (struck)="strike($event)"
+            (cheered)="cheer($event)"
+          />
         } @else {
           <app-identity
             [bodies]="bodies()"

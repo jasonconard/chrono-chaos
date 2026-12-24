@@ -2,6 +2,7 @@ import type { CastId } from "../sim/cast";
 import { Award, tell } from "../sim/feats";
 import type { Fighter } from "../sim/fighter";
 import { byRank, campScore, isOut, livesLeft, standing } from "../sim/score";
+import type { Look } from "../sim/look";
 import type { GameMode, World } from "../sim/world";
 
 export interface Rank {
@@ -9,6 +10,8 @@ export interface Rank {
   readonly cast: CastId;
   /** Le numéro d'un personnage créé ; nul pour la troupe */
   readonly made: string | null;
+  /** Son apparence, s'il est créé */
+  readonly look: Look | null;
   readonly kills: number;
   readonly deaths: number;
   readonly me: boolean;
@@ -32,6 +35,7 @@ export const standings = (
       name: f.name,
       cast: f.cast,
       made: f.made?.id ?? null,
+      look: f.made?.look ?? null,
       kills: f.kills,
       deaths: f.deaths,
       me: f === world.me,

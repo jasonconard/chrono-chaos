@@ -8,7 +8,7 @@ import { createServer } from "vite";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-/** use({ run, send }) : `run` évalue une expression dans la page */
+/** use({ run, send }) : `run` évalue une expression dans la page (WEBGL=1 : sans WebGPU) */
 export async function ouvrir(body, use) {
   const server = await createServer({
     root: here,
@@ -62,7 +62,7 @@ export async function ouvrir(body, use) {
     };
     await send("Runtime.enable");
     await send("Page.enable");
-    await send("Page.navigate", { url: `http://127.0.0.1:${port}/?corps=${body}` });
+    await send("Page.navigate", { url: `http://127.0.0.1:${port}/?corps=${body}${process.env.WEBGL ? "&rendu=webgl2" : ""}` });
     for (let i = 0; !(await run("!!(window.essai || window.rate)")); i++) {
       if (i > 150) throw new Error("La page ne démarre pas");
       await new Promise((done) => setTimeout(done, 200));

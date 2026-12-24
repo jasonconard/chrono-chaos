@@ -30,6 +30,7 @@ import { BackdropComponent } from "../../shared/backdrop.component";
 import { FaceComponent } from "../../shared/face.component";
 import { IconComponent } from "../../shared/icon.component";
 import { goImmersive } from "../../shared/immersive";
+import { LiveCastComponent } from "../../shared/live-cast.component";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { PortalComponent } from "../../shared/portal.component";
 import { CAST, CASTS, CastId } from "../../sim/cast";
@@ -84,6 +85,7 @@ const MODES = [
     BackdropComponent,
     FaceComponent,
     IconComponent,
+    LiveCastComponent,
     PadMenuDirective,
     PortalComponent,
     RouterLink,
@@ -130,10 +132,14 @@ export class ArcadeComponent {
     const made = this.made();
     return made
       ? {
-          ...{ name: made.name, era: "Créé par vous" },
+          ...{ name: made.name, era: "Créé par vous", look: made.look },
+          cast: BODIES[made.look.body].cast,
           image: portraitOf(BODIES[made.look.body].cast, made.id),
         }
-      : cast && { ...CAST[cast], image: portraitOf(cast, null) };
+      : cast && {
+          ...CAST[cast],
+          ...{ cast, look: null, image: portraitOf(cast, null) },
+        };
   });
   protected readonly bodies = BODIES;
   protected readonly steps = computed<readonly Step[]>(() => {

@@ -315,8 +315,13 @@ def decalque(peindre,F,canaux,rho=None,plus=None,cuit=None,mats=None,pids=None):
     return Pt,M,A
 def cadrer(A,b=3):
     q=A.reshape(TX,TX)[::-1]>0; y=np.where(q.any(1))[0]; x=np.where(q.any(0))[0]; x0,x1,y0,y1=max(0,x[0]-b),min(TX,x[-1]+1+b),max(0,y[0]-b),min(TX,y[-1]+1+b); return int(x0),int(y0),int(x1-x0),int(y1-y0)
+TRACE=dict(yeux='ox oz ow oh cap ob tilt'.split(),bouche='mw mc ms lu ll dents'.split())
+def trace(fam,F):
+    """les mesures du dessin (en mesures de la fiche), pour l'animer dans les menus : src/app/render/look/alive.ts"""
+    if fam not in TRACE: return {}
+    q={k:round(float(getattr(F,k,0)),5) for k in TRACE[fam]}; return dict(trace=q|(dict(mz=round(float(NEUTRE.mz),5)) if fam=='bouche' else {}))
 def trait(nom,fam,F,peindre,ecarts,canaux,pose=None,rho=None):
-    d=ecarts(F); ici=grille(NEUTRE)+ecarts(fiche(NEUTRE,**{k:getattr(F,k) for k in REGLAGES[fam] if hasattr(F,k)})) if pose else None; reset(); geo=pose(F,ici) if pose else None; Pt,M,A=decalque(peindre,F,canaux,rho); return enregistrer(nom,fam,Pt,M,A,cadrer(A),{**maillage_ecarts(d),**maillage_pose([geo])})
+    d=ecarts(F); ici=grille(NEUTRE)+ecarts(fiche(NEUTRE,**{k:getattr(F,k) for k in REGLAGES[fam] if hasattr(F,k)})) if pose else None; reset(); geo=pose(F,ici) if pose else None; Pt,M,A=decalque(peindre,F,canaux,rho); return enregistrer(nom,fam,Pt,M,A,cadrer(A),{**maillage_ecarts(d),**maillage_pose([geo])},**trace(fam,F))
 REGLAGES=dict(yeux='ox oz ow oh cap ob tilt ri tl aile creux'.split(),sourcils='bz bo bl bt barc binc bv arc basym'.split())
 def nez(nom,F):
     d=ecarts_nez(F); a=neutre(); G=grille(NEUTRE)+ecarts_nez(fiche(NEUTRE,**{k:getattr(F,k) for k in 'nw nd nb nt nx nm na np'.split() if hasattr(F,k)},nl=F.nl)); b=cuire_tete(G)[0]
@@ -480,11 +485,12 @@ if HOMME:
      'barbe-guidon':('Moustache en guidon','gaston',lambda b:bac(b,*M_GASTON),rase(.18),.75),'barbe-cowboy':('Moustache de cow-boy','cowboy',lambda b:bac(b,*M_COWBOY),rase(.45),.75),'barbe-ciree':('Moustache cirée','donato',lambda b:bac(b,*M_DONATO),rase(.12),.62)})
 def pose_yeux(F,G): return cils(F,G)
 CAN=dict(yeux=('peau','iris','paupieres','fixe'),sourcils=('cheveux',),bouche=('peau','levres','fixe'))
-PIECES={}
+PIECES={}; TRACES={}
 for i,F in ORIGINES.items():
     PIECES['visage-'+i]=dict(nom=N1[i],de=i,f=lambda k,F=F:forme(k,F))
 for i,(a,d,F) in FORMES.items(): PIECES[i]=dict(nom=a,de=d,f=lambda k,F=F:forme(k,F))
 def ajouter(fam,noms,autres,f):
+    TRACES.update({k:trace(fam,F) for k,F in [(fam+'-'+i,F) for i,F in ORIGINES.items()]+[(i,F) for i,(a,d,F) in autres.items()] if fam in TRACE})
     for i,F in ORIGINES.items(): PIECES[fam+'-'+i]=dict(nom=noms[i],de=i,f=lambda k,F=F:f(k,F))
     for i,(a,d,F) in autres.items(): PIECES[i]=dict(nom=a,de=d,f=lambda k,F=F:f(k,F))
 ajouter('yeux',N2,YEUX,lambda k,F:trait(k,'yeux',F,peindre_yeux,ecarts_yeux,CAN['yeux'],cils))
@@ -493,5 +499,7 @@ ajouter('nez',N4,NEZ,nez)
 ajouter('bouche',N5,BOUCHES,lambda k,F:trait(k,'bouche',F,peindre_bouche,ecarts_bouche,CAN['bouche']))
 for i,(a,d,vol,p,t_) in BARBES.items(): PIECES[i]=dict(nom=a,de=d,f=lambda k,vol=vol,p=p,t_=t_:barbe(k,vol,p,t_,('peau','cheveux','fixe') if k=='barbe-tressee' else ('peau','cheveux')))
 ORDRE=list(PIECES)
-if __name__=='__main__':
+if __name__=='__main__' and ARGS[1:]==['traces']:   # n'ecrit que les mesures, sans rien repeindre
+    import json; J=json.load(open(os.path.join(SORTIE,'pieces.json')))['pieces']; P.ranger({k:{**J[k],**t} for k,t in TRACES.items()},list(J)); print('TRACES',len(TRACES))
+elif __name__=='__main__':
     for k in [q for q in PIECES if not ARGS[1:] or q in ARGS[1:] or q.split('-')[0] in ARGS[1:]]: PIECES[k]['f'](k)
