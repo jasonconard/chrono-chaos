@@ -32,7 +32,7 @@ export class Music {
     }
     const wanted = on && this.gain > 0;
     if (wanted && !this.held && this.context?.state === "suspended") {
-      void this.context.resume();
+      this.context.resume().catch(() => undefined);
     }
     if (wanted === this.wanted) {
       return;
@@ -48,7 +48,9 @@ export class Music {
   /** En pause, elle s'arrête là et reprendra au même endroit */
   hold(on: boolean): void {
     this.held = on;
-    void (on ? this.context?.suspend() : this.context?.resume());
+    (on ? this.context?.suspend() : this.context?.resume())?.catch(
+      () => undefined,
+    );
   }
 
   private async start(): Promise<void> {
