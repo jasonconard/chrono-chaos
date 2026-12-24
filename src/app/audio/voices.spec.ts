@@ -27,6 +27,8 @@ describe("souffle", () => {
       ...(["vrac", "grabuge", "broutille"] as const),
       ...(["barbotin", "cabriole", "thermidor"] as const),
       ...(["piquant", "ramier", "cagouille"] as const),
+      ...(["hortense", "coprin", "firmin"] as const),
+      ...(["toner", "soupape", "planton"] as const),
     ];
     const others = CASTS.filter((cast) => !news.some((one) => one === cast));
     const known = new Set(others.map(heard));

@@ -153,11 +153,14 @@ h2 {
     }
   }
 
+  // (un nom long prend deux lignes ; un mot plus long que la carte est coupé)
   span {
-    display: block;
+    display: grid;
+    align-content: center;
+    min-height: 2.4em;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
   }
 
   i {

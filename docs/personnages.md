@@ -1,6 +1,6 @@
 # Les personnages
 
-59 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
+65 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
 
 Voir aussi : [armes](armes.md) · [maps](maps.md) · [succès](succes.md)
 
@@ -10,9 +10,10 @@ Voir aussi : [armes](armes.md) · [maps](maps.md) · [succès](succes.md)
 - **Choix.** L'écran « Personnage et armes », ou « Au hasard ». Les sept adversaires sont tirés au sort parmi les autres.
 - **Arme fétiche.** Elle raconte le personnage, sans rien changer au jeu.
 - **Voix.** Sept ont leur voix propre. Les autres partagent des voix par type, à une hauteur différente (× 1 : telle quelle).
-- **Mode gore.** Rouge pour tous, sauf Xzirr (vert), le Commandant Vrac (bleu), Broutille (ambre), BR-U7 (huile), Achille Thermidor et Fulgence Cagouille (bleu), Anatole Piquant (sève) et les morts-vivants (brun).
+- **Mode gore.** Rouge pour tous, sauf Xzirr (vert), le Commandant Vrac (bleu), Broutille (ambre), Achille Thermidor et Fulgence Cagouille (bleu), Anatole Piquant et Hortense Croquetout (sève), Enguerrand Coprin (encre) et les morts-vivants (brun). Un robot perd des pièces et des étincelles, et ne tache rien (`scraps`, `src/app/render/blood.ts`).
 - **Morts-vivants.** Les six de la Villa Sépulcre sont dans `UNDEAD` (`src/app/sim/cast.ts`), et forment la horde ([maps](maps.md)). Abattus à la tête, ils la perdent, dans tous les modes. Leur voix est grave et râpeuse (`rasp`, `src/app/audio/voices.ts`).
-- **Loufoques.** Six animaux et plantes, au dernier arrêt de la frise et dans la troupe « Basse-cour et Cie ». Cornes, antennes, coquille et bouée ne comptent pas comme touchées. Leurs formes communes (becs, pinces, coquille, accessoires) sont dans `design/roster/menagerie.py`.
+- **Loufoques.** Huit animaux, plantes et champignon, au dernier arrêt de la frise et dans la troupe « Basse-cour et Cie ». Cornes, antennes, coquille et bouée ne comptent pas comme touchées. Leurs formes communes (becs, pinces, coquille, accessoires) sont dans `design/roster/menagerie.py`.
+- **Robots.** Cinq, dans la troupe « Pièces et main-d'œuvre », avec trois mécaniciennes ; sur la frise, chacun est à son époque. Leurs formes communes (caissons, tuyaux, cadrans, rotules, rouille) sont dans `design/roster/machines.py`.
 
 Pour les voir en 3D et écouter leurs voix : l'adresse `#/troupe`, ou le bouton « Personnages et voix » des réglages, visible quand l'affichage des images par seconde est activé.
 
@@ -79,6 +80,12 @@ Pour les voir en 3D et écouter leurs voix : l'adresse `#/troupe`, ou le bouton 
 | <img src="../src/assets/menu/cast/cabriole.webp" height="90" alt=""> | **Odile Cabriole** | Années 70 | Chèvre et contrôleuse des impôts, avale les justificatifs | Cornes annelées, lunettes à chaînette, tailleur moutarde à carreaux et pattes d’éléphant, lavallière, cartable, un reçu dans la bouche | Fusil cafteur | Femme mûre (× 1,2) |
 | <img src="../src/assets/menu/cast/barbotin.webp" height="90" alt=""> | **Barbotin** | Années 80 | Canard et maître-nageur, a horreur d’être mouillé | Charlotte de douche rose à pois, polo jaune, brassards, sifflet, short rouge, bouée dans le dos, pattes palmées | Parapluie-fusil | Homme jeune (× 1,26) |
 | <img src="../src/assets/menu/cast/cagouille.webp" height="90" alt=""> | **Fulgence Cagouille** | Aujourd’hui | Escargot et coursier : « j’arrive dans deux minutes » | Casque de scooter rouge, yeux au bout des tentacules, veste turquoise, coquille et caisse « EXPRESS » sur le dos, baskets | Lance-roquettes | Homme jeune (× 1,2) |
+| <img src="../src/assets/menu/cast/hortense.webp" height="90" alt=""> | **Hortense Croquetout** | Années 50 | Plante carnivore : s’excuse toujours avant de croquer | Tête en urne, feuille en guise de capeline, robe à fleurs, tablier ; la chaussure du dernier invité dépasse | Glande à acide | Femme mûre (× 1,15) |
+| <img src="../src/assets/menu/cast/coprin.webp" height="90" alt=""> | **Enguerrand Coprin** | Moyen Âge | Chevalier sans peur : à la moindre émotion, il fond en encre | Heaume en coprin chevelu, armure dépareillée, couvercle de marmite dans le dos | Hache viking | Homme âgé (× 1,18) |
+| <img src="../src/assets/menu/cast/firmin.webp" height="90" alt=""> | **Firmin 2000** | Années 60 | Majordome électroménager, vexé par les miettes | Tête en grille-pain, torse en frigo, tuyaux d’aspirateur, fers à repasser aux pieds, plumeau | Poêle à frire | Homme jeune (× 1,12) |
+| <img src="../src/assets/menu/cast/toner.webp" height="90" alt=""> | **Toner de Brest** | Années 90 | Photocopieuse du 12ᵉ étage : bourrage papier depuis 1994 | Capot ouvert, écran vert furieux, papier froissé, roulettes | Tommy gun | Femme forte (× 0,78) |
+| <img src="../src/assets/menu/cast/soupape.webp" height="90" alt=""> | **Amédée Soupape** | Belle Époque | Armure à vapeur : ne perd ni son calme, ni sa pression | Haut-de-forme en tuyau de poêle, moustache en laiton, œil en manomètre, bouteilles dans le dos | Fusil à vapeur | Homme âgé (× 0,86) |
+| <img src="../src/assets/menu/cast/planton.webp" height="90" alt=""> | **Planton 12 bis** | Conquête spatiale | Garde une porte qui n’existe plus | Un seul œil en projecteur, calot, tôle rouillée, barrière levée dans le dos, poignée de porte à la ceinture | Fusil laser | Homme viril (× 0,81) |
 
 ## Ajouter un personnage
 
