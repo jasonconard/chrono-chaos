@@ -160,4 +160,22 @@ describe("le score en haut de l'écran", () => {
     expect(standings(world).every(({ mine }) => mine === null)).toBe(true);
     expect(standings(world).filter(({ won }) => won)).toHaveLength(2);
   });
+
+  it("en horde, montre la vague et ceux qui restent, sans classer la horde", () => {
+    const world = createWorld(ROOM, {
+      bots: ["cowboy", "rosa"],
+      rules: { mode: "horde" },
+    });
+    expect(standings(world)).toHaveLength(1);
+    expect(scoreboard(world)).toMatchObject({
+      ...{ mode: "horde", score: 0, rivalScore: 0 },
+      quest: "Prochaine vague dans 6 s",
+    });
+    Object.assign(world.siege!, { wave: 3, resting: false, zombies: 9 });
+    world.me.points = 120;
+    expect(scoreboard(world)).toMatchObject({
+      ...{ score: 3, rival: "restants", rivalScore: 9 },
+      quest: "120 points · 3 vies",
+    });
+  });
 });

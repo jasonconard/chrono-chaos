@@ -173,6 +173,8 @@ export class MatchOverComponent {
         return ["Zones", "Victimes"];
       case "virus":
         return ["Sain", "Contaminés"];
+      case "horde":
+        return ["Points", "Victimes"];
       default:
         return [
           "Points",
@@ -203,6 +205,9 @@ export class MatchOverComponent {
       const { us, them } = this.camps();
       return us === them ? "Égalité" : us > them ? "Victoire !" : "Défaite";
     }
+    if (best?.wave !== undefined) {
+      return `Vague ${best.wave}`;
+    }
     const virus = this.mode() === "virus";
     if (virus && !this.mine()?.won && this.safe() > 1) {
       return "Les sains l'emportent";
@@ -213,6 +218,10 @@ export class MatchOverComponent {
   });
   protected readonly sum = computed(() => {
     const at = this.ranks().findIndex(({ me }) => me);
+    if (this.mode() === "horde") {
+      const { points = 0 } = this.mine() ?? {};
+      return `La horde vous a eu au bout de ${clock(this.played())}, avec ${points} point${points > 1 ? "s" : ""}`;
+    }
     if (this.mode() === "virus") {
       const mine = this.mine();
       const others = this.safe() - 1;
@@ -277,6 +286,8 @@ export class MatchOverComponent {
         return [deeds, kills];
       case "virus":
         return [clock(points), deeds];
+      case "horde":
+        return [points, kills];
       default:
         return [kills, held !== null ? clock(held) : (lives ?? deaths)];
     }

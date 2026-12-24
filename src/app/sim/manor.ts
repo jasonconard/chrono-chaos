@@ -242,6 +242,8 @@ const props: readonly PropSpot[] = [
   one("vase", VASE, 24.2, 1.16, 17.4),
 ];
 
+const at = (x: number, y: number, z: number) => ({ x, y, z });
+
 /** La Villa Sépulcre : un manoir et sa cour, un labo dessous, une nuit d'orage */
 export const MANOR: Room = {
   id: "manor",
@@ -293,6 +295,26 @@ export const MANOR: Room = {
     { x: 14, y: 0, z: -20.2, gives: "health" },
   ],
   thunder: true,
+  hordes: [
+    {
+      from: 1,
+      line: "Ils sortent des tombes",
+      spots: [
+        ...[at(14, 0, 14.2), at(16.4, 0, 16.6), at(13.6, 0, 19.2)],
+        ...[at(16.2, 0, 22.2), at(28, 0, 11.2)],
+      ],
+    },
+    {
+      from: 3,
+      line: "Ils arrivent par le jardin",
+      spots: [-12.1, -8.1, -4.1, 4.9].map((x) => at(x, 0, -24.6)),
+    },
+    {
+      from: 5,
+      line: "Le labo s'est ouvert",
+      spots: [at(8, L, -15.6), at(24, L, -14), at(20.4, L, -8.8)],
+    },
+  ],
   trap: {
     pickup: 0,
     ...{ min: [-7, 0, -18.4], max: [7, CEILING, -13.4] },

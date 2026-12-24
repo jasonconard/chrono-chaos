@@ -165,6 +165,9 @@ export class PauseMenuComponent {
     if (goal && mode === "virus") {
       return `${score} sain${s}, ${rivalScore} contaminé${rivalScore > 1 ? "s" : ""}, ${time}`;
     }
+    if (goal && mode === "horde") {
+      return `Vague ${score}, ${rivalScore} encore debout, ${time}`;
+    }
     if (goal && mode === "hourglass") {
       return `${score} s de sablier sur ${goal}, ${time}`;
     }

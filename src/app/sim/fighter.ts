@@ -1,5 +1,5 @@
 import type { Brain } from "./bot";
-import { CASTS, CastId } from "./cast";
+import { CASTS, CastId, UNDEAD, Undead } from "./cast";
 import type { Custom } from "./look";
 import { Player, createPlayer } from "./player";
 import type { Spot } from "./room";
@@ -84,6 +84,14 @@ export interface Fighter {
   deeds: number;
   /** Il a le virus : mains nues, mais plus rapide */
   sick: boolean;
+  /** Mort-vivant : un tir à la tête la fait sauter ; nul pour les vivants */
+  undead: Undead | null;
+  /** Abattu de cette façon : le corps marche encore un peu, sans tête */
+  headless: boolean;
+  /** Il est de la horde : il griffe à mains nues, et revient quand elle l'appelle */
+  feral: boolean;
+  /** Avant son prochain coup de griffes (s) */
+  clawing: number;
   /** Compte à rebours : ce qu'il lui reste à vivre (s) ; infini dans les autres modes */
   clock: number;
   gag: Gag | null;
@@ -126,6 +134,8 @@ export function createFighter(
     ...{ start, bag: [] },
     ...{ since: 0, hurtAge: Infinity, safe: 0, kills: 0, deaths: 0 },
     ...{ points: 0, deeds: 0, sick: false },
+    ...{ undead: UNDEAD[cast] ?? null, headless: false },
+    ...{ feral: false, clawing: 0 },
     clock: Infinity,
     ...{ gag: null, fatal: "torso", killer: null, foe: null },
     ...{ human: brain === null, remote: false },
@@ -141,6 +151,8 @@ export function revive(fighter: Fighter, spot: Spot): void {
   fighter.health = FIGHT.health;
   fighter.armor = 0;
   fighter.alive = true;
+  fighter.headless = false;
+  fighter.clawing = 0;
   fighter.since = 0;
   fighter.hurtAge = Infinity;
   fighter.safe = FIGHT.safe;

@@ -62,7 +62,7 @@
         @case ("carte") {
           <div class="where">
             <div class="maps">
-              @for (id of places; track id) {
+              @for (id of places(); track id) {
                 <button
                   type="button"
                   [attr.aria-pressed]="loadout().map === id"
@@ -76,7 +76,13 @@
             </div>
             <p class="cut place">
               {{ place()?.about ?? "Une carte tirée au sort à chaque partie." }}
-              <small>Jusqu’à {{ most() + 1 }} combattants</small>
+              <small>
+                @if (places().length === 1) {
+                  La seule carte de la horde, pour l’instant
+                } @else {
+                  Jusqu’à {{ most() + 1 }} combattants
+                }
+              </small>
             </p>
           </div>
         }

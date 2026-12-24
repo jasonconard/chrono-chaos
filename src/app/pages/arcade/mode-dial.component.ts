@@ -41,6 +41,8 @@ const DIALS: Readonly<
   ),
   // Un contaminé, et ça gagne ses voisins
   virus: parts(8).map((path, i) => [path, i < 3 ? "ill" : "off"] as const),
+  // Encerclé
+  horde: parts(8).map((path) => [path, "ill"] as const),
 };
 const TICKS = Array.from(
   { length: 60 },
@@ -91,6 +93,12 @@ const TICKS = Array.from(
             d="M0-12A12 12 0 0 1 0 12 12 12 0 0 1 0-12M0-12V-23M0 12V23M-12 0H-23M12 0H23M-8.500-8.500-16-16M8.500 8.500 16 16M-8.500 8.500-16 16M8.500-8.500 16-16"
           />
         }
+        @case ("horde") {
+          <path
+            class="tomb"
+            d="M-15 20V-6A15 15 0 0 1 15-6V20M-22 20H22M0-9V9M-7-3H7"
+          />
+        }
         @default {
           <text>0:32</text>
         }
@@ -138,6 +146,10 @@ const TICKS = Array.from(
       stroke: #8dff3a;
     }
     .germ {
+      stroke-width: 4;
+    }
+    .tomb {
+      stroke: var(--text);
       stroke-width: 4;
     }
     .mark {

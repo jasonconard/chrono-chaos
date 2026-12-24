@@ -231,7 +231,7 @@ describe("les étapes d'une partie", () => {
 
   it("retient le mode, et règle ce qui le concerne", async () => {
     const { page, press, steps } = await show();
-    expect(page.querySelectorAll(".modes button")).toHaveLength(7);
+    expect(page.querySelectorAll(".modes button")).toHaveLength(8);
     await press("Équipes", ".step");
     expect(loadRules()).toEqual(advised("teams"));
     expect(steps()[0]).toContain("Équipes");
@@ -254,6 +254,22 @@ describe("les étapes d'une partie", () => {
     expect(seen).toEqual([1, 3, 5, 10, 20, 30, 50, 100]);
     await new Promise((done) => setTimeout(done));
     expect(last.steps()[2]).toContain("À la carte");
+  });
+
+  it("mène la horde à la villa, la seule carte qui l'attend", async () => {
+    const { press } = await show();
+    await press("Horde", ".step");
+    expect(loadRules()).toEqual(advised("horde"));
+    expect(loadLoadout().map).toBe("manor");
+    const where = await show("carte");
+    expect(where.page.querySelectorAll(".maps button")).toHaveLength(1);
+    const rules = await show("regles");
+    expect(rules.page.textContent).toContain("À la fois");
+    expect(rules.page.textContent).not.toContain("Troupe");
+    const names = [...rules.page.querySelectorAll(".gauge input")].map(
+      (input) => input.getAttribute("aria-label"),
+    );
+    expect(names).toEqual(["Vies"]);
   });
 
   it("règle le chrono d'un compte à rebours, sans durée ni victimes", async () => {

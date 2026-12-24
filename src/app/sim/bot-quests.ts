@@ -73,7 +73,7 @@ function hideaway(bot: Fighter, { fighters, nav }: Field, rng: Rng): Place {
   return best;
 }
 
-/** Le sain le plus proche d'un contaminé, à son étage de préférence */
+/** Le sain, ou le vivant, le plus proche d'un contaminé ou d'un zombie, à son étage de préférence */
 export function preyOf(
   bot: Fighter,
   fighters: readonly Fighter[],
@@ -81,7 +81,8 @@ export function preyOf(
   let prey: Fighter | null = null;
   let least = Infinity;
   for (const other of fighters) {
-    if (other.sick || !other.alive) {
+    const kin = other === bot || other.sick || allied(bot, other);
+    if (kin || !other.alive) {
       continue;
     }
     const gap = flat(bot, other.body) + Math.abs(other.body.y - bot.body.y) * 4;

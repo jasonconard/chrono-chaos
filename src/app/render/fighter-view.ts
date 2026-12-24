@@ -1,5 +1,6 @@
 import { Mesh, Object3D, Quaternion, Vector3 } from "three/webgpu";
 import { FIGHT, Fighter, Gag } from "../sim/fighter";
+import { HORDE, groping } from "../sim/horde";
 import type { Hit } from "../sim/ray";
 import { POSTURE } from "../sim/cover";
 import { Stance, tumbling } from "../sim/stance";
@@ -8,6 +9,9 @@ import { LEAN, Zone } from "../sim/zones";
 import type { Arsenal } from "./arsenal";
 import { CharacterView } from "./character-view";
 import { Stains } from "./stains";
+
+/** Un mort-vivant sort de terre : d'aussi bas (m) */
+const BURIED = 1.9;
 
 /** Vitesse des animations qui avancent (m/s), pour que les pieds ne glissent pas */
 const PACE: Readonly<Record<string, number>> = { RunAim: 3.2, Sneak: 2.8 };
@@ -211,6 +215,11 @@ export class FighterView {
     this.left = this.pair && !this.left;
   }
 
+  /** Un coup de griffes */
+  swipe(): void {
+    this.swing = SWING;
+  }
+
   private get pair(): boolean {
     return this.fighter.weapon.def.hold === "pair";
   }
@@ -220,12 +229,14 @@ export class FighterView {
     const { fighter, root, before, body, bones } = this;
     const { x, z, yaw, pitch, stance } = fighter.body;
     // (il monte une marche en douceur, comme ses yeux)
-    const y = fighter.body.y - fighter.body.eyeLag;
+    const { feral, alive, since } = fighter;
+    const buried = feral && alive ? Math.max(0, 1 - since / HORDE.rise) : 0;
+    const y = fighter.body.y - fighter.body.eyeLag - buried * BURIED;
     const jump = Math.hypot(x - before.x, z - before.z) > 1.5;
     const k = jump ? 1 : alpha;
     root.position.set(
       before.x + (x - before.x) * k + stance.leanX * LEAN,
-      before.y + (y - before.y) * k,
+      buried > 0 ? y : before.y + (y - before.y) * k,
       before.z + (z - before.z) * k + stance.leanZ * LEAN,
     );
     // (le mélangeur n'écrit que ce qui change : on lui rend sa pose)
@@ -233,6 +244,8 @@ export class FighterView {
     const upright = this.choose(dt, winner);
     body.update(dt);
     this.keepPose();
+    // (la tête perdue, en attendant de la voir rouler)
+    bones.head.scale.setScalar(fighter.headless ? 0.001 : 1);
 
     root.rotation.y = yaw + Math.PI + this.stride;
     this.kick *= Math.exp(-14 * dt);
@@ -254,13 +267,13 @@ export class FighterView {
   /** Ce qu'il a en main, et le bras qui tend l'arc ou le lance-pierre */
   private arms(dt: number, upright: boolean): void {
     const { body } = this;
-    const { sick, weapon } = this.fighter;
+    const { sick, feral, weapon } = this.fighter;
     const { def, drawn, ammo } = weapon;
     this.take(def);
     this.drawn += (drawn - this.drawn) * (1 - Math.exp(-25 * dt));
     for (const gun of this.guns) {
       // (lancée, la bombe n'est plus dans sa main)
-      gun.visible = !sick && (def.hold !== "throw" || ammo > 0);
+      gun.visible = !sick && !feral && (def.hold !== "throw" || ammo > 0);
       // La corde : 1 au repos, 0 tendue à fond
       if (gun.morphTargetInfluences) {
         gun.morphTargetInfluences[0] = 1 - this.drawn;
@@ -336,6 +349,11 @@ export class FighterView {
   private choose(dt: number, winner: boolean | null): boolean {
     const { fighter, body } = this;
     const { alive, gag, weapon } = fighter;
+    if (groping(fighter)) {
+      this.stride = 0;
+      body.play("Sneak", "Aim", 0.5);
+      return false;
+    }
     if (!alive) {
       if (!this.dead) {
         this.dead = true;

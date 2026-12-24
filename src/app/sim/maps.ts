@@ -45,6 +45,9 @@ export type MapId = keyof typeof MAPS;
 
 export const MAP_IDS = Object.keys(MAPS) as MapId[];
 
+/** Celles où la horde a ses entrées (Room.hordes) */
+export const HORDE_MAPS: readonly MapId[] = ["manor"];
+
 export const knownMap = (value: unknown): MapId | null =>
   MAP_IDS.find((id) => id === value) ?? null;
 

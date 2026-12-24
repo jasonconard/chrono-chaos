@@ -220,4 +220,14 @@ describe("la fin de partie", () => {
       "Le virus vous a eu au bout de 1:05",
     );
   });
+
+  it("dit la vague atteinte, et les points contre la horde", async () => {
+    const ranks = [{ ...me, wave: 7, points: 640, kills: 52, won: false }];
+    const { page } = await show({ ranks, mode: "horde", played: 312 });
+    expect(page.querySelector("h1")?.textContent).toBe("Vague 7");
+    expect(page.textContent).toContain(
+      "La horde vous a eu au bout de 5:12, avec 640 points",
+    );
+    expect(heads(page)).toEqual(["Classement", "Points", "Victimes"]);
+  });
 });

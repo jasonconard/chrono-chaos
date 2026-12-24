@@ -1,3 +1,4 @@
+import type { HordeGate } from "./horde";
 import type { DoorSpot } from "./doors";
 import type { PaneSpot } from "./glass";
 import type { KitKind } from "./kits";
@@ -97,6 +98,8 @@ export interface Room {
   readonly thunder?: true;
   /** Une pièce piégée (trap.ts) */
   readonly trap?: TrapSpot;
+  /** Par où arrive la horde (horde.ts) ; sans eux, ses départs */
+  readonly hordes?: readonly HordeGate[];
   /** De quelle hauteur un bot accepte de sauter (m) ; sans elle, 2,2 */
   readonly leap?: number;
   /** Les petits objets qui se cassent au tir. Ils n'arrêtent ni balle ni corps. */

@@ -116,9 +116,10 @@ export class Troupe {
       const { x, z } = this.focus.body;
       const gap = Math.hypot(fighter.body.x - x, fighter.body.z - z);
       view.shade(gap < SHADE);
-      const { alive, fatal, since } = fighter;
+      const { alive, fatal, since, headless } = fighter;
       const dizzy =
         !alive &&
+        !headless &&
         (fatal === "head" || fatal === "leg") &&
         since > 0.4 &&
         since < 2.9;

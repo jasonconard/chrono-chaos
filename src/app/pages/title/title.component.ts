@@ -7,7 +7,12 @@ import {
 } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import { fitSet, loadLoadout, saveLoadout } from "../../game/loadout";
-import { MODE_NAMES, loadRules, saveRules } from "../../game/match-rules";
+import {
+  MODE_NAMES,
+  inMode,
+  loadRules,
+  saveRules,
+} from "../../game/match-rules";
 import { BackdropComponent } from "../../shared/backdrop.component";
 import { IconComponent } from "../../shared/icon.component";
 import { goImmersive } from "../../shared/immersive";
@@ -16,7 +21,7 @@ import { PortalComponent, SHIFT_MS } from "../../shared/portal.component";
 import { PwaInstallService } from "../../shared/pwa-install.service";
 import { UiFeel } from "../../shared/ui-feel";
 import { CASTS } from "../../sim/cast";
-import { MAPS, MAP_IDS, MapId, mostBots } from "../../sim/maps";
+import { HORDE_MAPS, MAPS, MAP_IDS, MapId, mostBots } from "../../sim/maps";
 
 /** Le temps de regarder une carte, avant que l'horloge n'en change */
 const STAY_MS = 8000;
@@ -70,9 +75,13 @@ export class TitleComponent {
     const map = this.shown();
     const loadout = loadLoadout();
     saveLoadout({ ...loadout, map, set: fitSet(loadout.set, map) });
-    const rules = loadRules();
-    if (rules.bots > mostBots(map)) {
-      saveRules({ ...rules, bots: mostBots(map) });
+    const saved = loadRules();
+    // (la horde n'est pas partout)
+    const lost = saved.mode === "horde" && !HORDE_MAPS.includes(map);
+    const rules = lost ? inMode(saved, "solo") : saved;
+    const bots = Math.min(rules.bots, mostBots(map));
+    if (lost || bots < rules.bots) {
+      saveRules({ ...rules, bots });
     }
     const queryParams = { etape: "regles" };
     void this.router.navigate(["/arcade"], { queryParams });

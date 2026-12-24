@@ -12,6 +12,9 @@ const role = (
   more: Partial<Build> = {},
 ): Role => ({ name, era, legs, ...more });
 
+/** Les morts-vivants : abattus à la tête, ils la perdent (horde.ts) */
+export type Undead = "zombie" | "mutant";
+
 /** La troupe, dans l'ordre des époques */
 export const CAST = {
   grok: role("Grouk", "Préhistoire", 0.14),
@@ -68,3 +71,6 @@ export const CAST = {
 export type CastId = keyof typeof CAST;
 
 export const CASTS = Object.keys(CAST) as readonly CastId[];
+
+/** Les personnages déjà morts. En ajouter un : une ligne ici. */
+export const UNDEAD: Readonly<Partial<Record<CastId, Undead>>> = {};

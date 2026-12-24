@@ -121,7 +121,8 @@ export class BlowWatch {
     const { last, fallen } = this;
     // (éliminé, le dernier a pu tomber tout seul : ce coup-ci n'a rien gagné)
     const fair = !knockout(world.rules.mode) || fallen === last?.who;
-    const decisive = !timely(world.rules.mode);
+    const { mode } = world.rules;
+    const decisive = !timely(mode) && mode !== "horde";
     return fair && decisive && settled(world) ? last : null;
   }
 

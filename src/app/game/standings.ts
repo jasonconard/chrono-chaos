@@ -1,6 +1,7 @@
 import type { CastId } from "../sim/cast";
 import { Award, tell } from "../sim/feats";
 import type { Fighter } from "../sim/fighter";
+import { remaining } from "../sim/horde";
 import { type Area, sided } from "../sim/quests";
 import {
   byRank,
@@ -31,6 +32,8 @@ export interface Rank {
   readonly held: number | null;
   /** Secondes avec le sablier, ou sans le virus ; zones prises, ou contaminés */
   readonly points?: number;
+  /** En horde : la vague atteinte */
+  readonly wave?: number;
   readonly deeds?: number;
   /** Les points de son camp */
   readonly total?: number;
@@ -44,24 +47,29 @@ export const standings = (
   world: World,
   awards: readonly Award[] = [],
 ): readonly Rank[] =>
-  [...world.fighters].sort(byRank(world)).map((f) => ({
-    ...{
-      name: f.name,
-      cast: f.cast,
-      made: f.made?.id ?? null,
-      look: f.made?.look ?? null,
-      kills: f.kills,
-      deaths: f.deaths,
-      me: f === world.me,
-      ...{ points: f.points, deeds: f.deeds, won: wins(world, f) },
-      ...sideOf(world, f),
-      lives: world.rules.mode === "survival" ? livesLeft(world, f) : null,
-      held: world.rules.mode === "countdown" ? heldBy(world, f) : null,
-      feats: awards
-        .filter(({ who }) => who === f.id)
-        .map((award) => tell(award, world)),
-    },
-  }));
+  // (la horde n'a pas de classement)
+  world.fighters
+    .filter((f) => !f.feral)
+    .sort(byRank(world))
+    .map((f) => ({
+      ...{
+        name: f.name,
+        cast: f.cast,
+        made: f.made?.id ?? null,
+        look: f.made?.look ?? null,
+        kills: f.kills,
+        deaths: f.deaths,
+        me: f === world.me,
+        wave: world.siege?.wave,
+        ...{ points: f.points, deeds: f.deeds, won: wins(world, f) },
+        ...sideOf(world, f),
+        lives: world.rules.mode === "survival" ? livesLeft(world, f) : null,
+        held: world.rules.mode === "countdown" ? heldBy(world, f) : null,
+        feats: awards
+          .filter(({ who }) => who === f.id)
+          .map((award) => tell(award, world)),
+      },
+    }));
 
 /** Au virus, on change de camp : ce n'est pas une équipe */
 const sideOf = (world: World, { camp }: Fighter) =>
@@ -122,7 +130,7 @@ function zoneOf({ owner, taker, taken }: Area, { camp }: Fighter): ZoneState {
 }
 
 export function scoreboard(world: World): Scoreboard {
-  const { rules, fighters, me, sand } = world;
+  const { rules, fighters, me, sand, siege } = world;
   const { mode, goal, points } = rules;
   if (sided(mode)) {
     const score = campTotal(world, me.camp!);
@@ -142,6 +150,18 @@ export function scoreboard(world: World): Scoreboard {
       ...{ mode, goal, place: 1, score: fighters.length - sick },
       ...{ rival: `contaminé${sick > 1 ? "s" : ""}`, rivalScore: sick },
       quest: me.sick ? "Touchez les sains !" : "Ne vous laissez pas toucher",
+    };
+  }
+  if (siege) {
+    const left = remaining(world);
+    const lives = livesLeft(world, me);
+    const s = me.points > 1 ? "s" : "";
+    return {
+      ...{ mode, goal, place: 1, score: siege.wave },
+      ...{ rival: `restant${left > 1 ? "s" : ""}`, rivalScore: left },
+      quest: siege.resting
+        ? `Prochaine vague dans ${Math.max(0, Math.ceil(siege.wait))} s`
+        : `${me.points} point${s} · ${lives} vie${lives > 1 ? "s" : ""}`,
     };
   }
   const { place, rival } = placeOf(world);

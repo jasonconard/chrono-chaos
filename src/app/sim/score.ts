@@ -41,9 +41,11 @@ export const campTotal = (
 
 export const livesLeft = (
   { rules }: Pick<Game, "rules">,
-  { deaths }: Fighter,
+  { deaths, feral }: Fighter,
 ): number =>
-  rules.mode === "survival" ? Math.max(0, rules.lives - deaths) : Infinity;
+  rules.mode === "survival" || (rules.mode === "horde" && !feral)
+    ? Math.max(0, rules.lives - deaths)
+    : Infinity;
 
 /** Plus de vies, ou plus de temps : il ne revient pas */
 export const isOut = (game: Pick<Game, "rules">, who: Fighter): boolean =>
@@ -82,6 +84,8 @@ export function settled(game: Game): boolean {
       return standing({ rules, fighters }) <= 1;
     case "hourglass":
       return fighters.some(({ points }) => points >= match.goal);
+    case "horde":
+      return fighters.every((f) => f.feral || isOut({ rules }, f));
     case "virus":
       return fighters.every(({ sick }) => sick);
     default:
@@ -103,7 +107,7 @@ export function byRank(game: Game): Order {
         ? byKills(a, b)
         : total[b.camp!]! - total[a.camp!]! || a.camp! - b.camp!;
   }
-  if (timely(rules.mode)) {
+  if (timely(rules.mode) || rules.mode === "horde") {
     return (a, b) => b.points - a.points || b.deeds - a.deeds || byKills(a, b);
   }
   if (knockout(rules.mode)) {
@@ -124,6 +128,10 @@ export function wins(game: Game, who: Fighter): boolean {
   if (sided(rules.mode)) {
     const other = who.camp === 0 ? 1 : 0;
     return campTotal(game, who.camp!) >= campTotal(game, other);
+  }
+  if (rules.mode === "horde") {
+    // (elle finit toujours par gagner)
+    return who.feral;
   }
   if (rules.mode === "virus" && fighters.some(({ sick }) => !sick)) {
     return !who.sick;

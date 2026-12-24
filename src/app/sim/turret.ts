@@ -71,6 +71,7 @@ export const turretNear = ({ turret }: Post, who: Fighter): boolean =>
   turret.by === null &&
   who.alive &&
   !who.sick &&
+  !who.feral &&
   Math.abs(who.body.y - turret.y) < 0.6 &&
   Math.hypot(who.body.x - turret.x, who.body.z - turret.z) < TURRET.reach;
 

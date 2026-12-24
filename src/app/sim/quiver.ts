@@ -111,7 +111,7 @@ export function gather(
       continue;
     }
     const who = world.fighters.find(
-      (f) => within(f, s) && !manning(world, f) && lacks(f, s.def),
+      (f) => !f.feral && within(f, s) && !manning(world, f) && lacks(f, s.def),
     );
     if (who) {
       s.left = 0;

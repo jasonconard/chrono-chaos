@@ -324,6 +324,10 @@ export class Tally {
   private claims(): (Award & { worth: number })[] {
     return FEATS.flatMap(({ id, least, score }: Feat) =>
       this.deeds.flatMap((deeds, who) => {
+        // (la horde ne reçoit rien)
+        if (this.world.fighters[who]?.feral) {
+          return [];
+        }
         const [value, a, b = 0] = score(deeds);
         const feat = id as FeatId;
         const numbers = { a: Math.round(a), b: Math.round(b) };

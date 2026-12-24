@@ -31,7 +31,7 @@ import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { PortalComponent } from "../../shared/portal.component";
 import { CAST } from "../../sim/cast";
 import { BODIES } from "../../sim/look";
-import { MAPS, MAP_IDS, MapId, mostBots } from "../../sim/maps";
+import { HORDE_MAPS, MAPS, MAP_IDS, MapId, mostBots } from "../../sim/maps";
 import type { GameMode } from "../../sim/world";
 import { ArmsStepComponent } from "./arms-step.component";
 import { ComposeStepComponent } from "./compose-step.component";
@@ -68,6 +68,7 @@ const MODES = [
   },
   { id: "zones", about: "Deux camps, trois lieux à prendre et à tenir." },
   { id: "virus", about: "Un contaminé, et ça s’attrape. Restez sain." },
+  { id: "horde", about: "Des morts-vivants par vagues. Tenez bon." },
 ] as const satisfies readonly { id: GameMode; about: string }[];
 
 /**
@@ -108,11 +109,17 @@ export class ArcadeComponent {
   protected readonly modes = MODES;
   protected readonly names = MODE_NAMES;
   protected readonly maps = MAPS;
-  /** Les cartes, puis le hasard */
-  protected readonly places: readonly (MapId | null)[] = [...MAP_IDS, null];
+  /** Les cartes, puis le hasard ; la horde n'est pas partout */
+  protected readonly places = computed((): readonly (MapId | null)[] =>
+    this.horde() ? HORDE_MAPS : [...MAP_IDS, null],
+  );
 
   protected readonly most = computed(() => mostBots(this.loadout().map));
   protected readonly online = computed(() => this.retour() === "en-ligne");
+  /** (en ligne, le mode est toujours le même) */
+  private readonly horde = computed(
+    () => this.rules().mode === "horde" && !this.online(),
+  );
   protected readonly creations = signal(loadCreations());
   protected readonly place = computed(() => {
     const { map } = this.loadout();
@@ -221,6 +228,11 @@ export class ArcadeComponent {
 
   protected pickMode(mode: GameMode) {
     this.rule(inMode(this.rules(), mode));
+    const { map, set } = this.loadout();
+    if (this.horde() && !(map && HORDE_MAPS.includes(map))) {
+      const only = HORDE_MAPS[0]!;
+      this.save({ ...this.loadout(), map: only, set: fitSet(set, only) });
+    }
     this.open("carte");
   }
 

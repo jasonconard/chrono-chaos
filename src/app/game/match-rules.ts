@@ -31,6 +31,7 @@ export const MODE_NAMES: Readonly<Record<GameMode, string>> = {
   hourglass: "Le sablier",
   zones: "Zones",
   virus: "Virus",
+  horde: "Horde",
 };
 
 /** Les règles conseillées, et ce qui en change selon le mode */
@@ -43,6 +44,8 @@ const TWEAKS: Readonly<Record<GameMode, Partial<MatchRules>>> = {
   hourglass: { points: 60, time: 300 },
   zones: { points: 200, time: 300 },
   virus: { time: 180 },
+  // (autant à la fois que la carte en accepte)
+  horde: { bots: MAX_BOTS },
 };
 /** Les règles sans effet dans un mode ne comptent pas */
 const UNUSED: Readonly<Record<GameMode, readonly (keyof MatchRules)[]>> = {
@@ -53,6 +56,7 @@ const UNUSED: Readonly<Record<GameMode, readonly (keyof MatchRules)[]>> = {
   hourglass: ["friendly", "goal", "lives", "clock", "bonus"],
   zones: ["goal", "lives", "clock", "bonus"],
   virus: ["friendly", "goal", "lives", "clock", "bonus", "points"],
+  horde: ["friendly", "goal", "time", "clock", "bonus", "points"],
 };
 
 export const advised = (mode: GameMode): MatchRules => ({
@@ -131,6 +135,7 @@ export function summary(rules: MatchRules): string {
     hourglass: `${points} s à tenir, ${long}`,
     zones: `${sidesOf(rules)}, ${points} points`,
     virus: `${long} à tenir`,
+    horde: `${lives} ${lives > 1 ? "vies" : "vie"}, ${rules.bots} à la fois`,
   }[mode];
 }
 

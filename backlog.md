@@ -26,9 +26,9 @@ Jouable, avec un décor provisoire (`src/app/sim/manor.ts`, [docs/maps.md](docs/
 | 🟠 | La carte | Cour, serre, cimetière, manoir sur deux niveaux et labo caché : à essayer sur le téléphone |
 | 🟠 | Ses surprises | Fusil piégé, passages secrets, orage et coupures, fenêtres qui éclatent : à essayer, et les sons à écouter |
 | 🔵 | Son décor et sa musique | Tout reste à modeler, la bête des fenêtres aussi (une silhouette en tient lieu) ; les blocs peints servent en attendant |
-| 🔵 | Zombies et mutants | Des personnages, et des pièces dans l'éditeur pour les deux corps |
-| 🔵 | La tête des zombies | Abattu d'un tir à la tête : elle saute et roule, le corps fait encore quelques pas. Toujours actif, sans sang hors du mode gore |
-| 🔵 | Mode Horde | Des zombies par vagues, lents mais nombreux, à mains nues |
+| 🔵 | Zombies et mutants | La horde se bat avec des corps provisoires (`BODIES`, `src/app/sim/horde.ts`). À faire : des personnages, et des pièces dans l'éditeur pour les deux corps |
+| 🟡 | La tête des zombies | Elle disparaît et le corps fait encore quelques pas ; il reste à la faire sauter et rouler. Toujours actif, sans sang hors du mode gore |
+| 🟠 | Mode Horde | Vagues, répit, points et fin de partie : à essayer, la difficulté surtout. Seulement sur la Villa, et pas en ligne |
 
 ## Programme décidé le 24 décembre 2026
 

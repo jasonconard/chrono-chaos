@@ -1,3 +1,4 @@
+import { severs } from "./horde";
 import { WEAPONS } from "./armory";
 import { LAST, equip, give } from "./arsenal";
 import { explode } from "./blast";
@@ -366,10 +367,14 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "home":
     case "claim":
     case "infect":
+    case "wave":
+    case "calm":
+    case "claw":
       // (en ligne, c'est toujours chacun pour soi)
       return null;
     case "crash":
     case "slam":
+    case "behead":
       // (chacun le voit tomber de lui-même)
       return null;
     case "smash":
@@ -489,6 +494,11 @@ export function applyEvent(
       who.armor = f;
       const burn = g === 2;
       const dead = wound(who, by, zone, side, e, !burn);
+      const cause = burn ? "burn" : g === 1 ? "crush" : null;
+      who.headless = dead && severs(who, zone, cause);
+      if (who.headless) {
+        tell({ type: "behead", who, by });
+      }
       return { type, who, by, zone, side, dead, crush: g === 1, burn };
     }
     case "mine": {

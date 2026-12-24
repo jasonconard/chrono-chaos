@@ -1,4 +1,5 @@
 import { drawCast } from "../sim/fighter";
+import { troopsOf } from "../sim/horde";
 import { BODIES } from "../sim/look";
 import { MapId, mostBots } from "../sim/maps";
 import type { Persona, WorldOptions } from "../sim/world";
@@ -19,6 +20,7 @@ export function soloOf(
   creations: readonly Creation[] = [],
 ): WorldOptions {
   const count = Math.min(rules?.bots ?? 0, mostBots(map));
+  const horde = rules?.mode === "horde";
   const own = creations.find(({ id }) => id === made);
   const chosen = own
     ? BODIES[own.look.body].cast
@@ -31,10 +33,12 @@ export function soloOf(
     seed,
     set: fitSet(set, map),
     humans: [me],
-    bots: drawTroop(
-      ...([fitTroop(troop, map), count, seed, [chosen]] as const),
-      creations.filter((one) => one !== own),
-    ).map((one) => (typeof one === "string" ? one : personaOf(one))),
+    bots: horde
+      ? troopsOf(count)
+      : drawTroop(
+          ...([fitTroop(troop, map), count, seed, [chosen]] as const),
+          creations.filter((one) => one !== own),
+        ).map((one) => (typeof one === "string" ? one : personaOf(one))),
   };
 }
 

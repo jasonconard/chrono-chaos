@@ -383,6 +383,22 @@ Un grand hall, deux ailes jumelles, un étage de chambres, et un labo caché sou
 
 Tout fonctionne aussi en ligne : l'hôte décide du piège et des fenêtres.
 
+### Le mode Horde
+
+Seul contre des vagues de morts-vivants, contre les bots seulement, et sur cette carte pour l'instant (`src/app/sim/horde.ts`).
+
+| | À savoir |
+| --- | --- |
+| **Vagues** | 6 morts-vivants à la première, 2 de plus à chaque suivante, 40 au plus. Jamais plus de 9 à la fois (réglable). |
+| **Arrivées** | Les tombes ; à partir de la vague 3, le jardin aussi ; à partir de la 5, le labo. Jamais à moins de 7 m du joueur s'il y a le choix. |
+| **Répit** | 6 s au début, 15 s entre deux vagues. Les soins, les armures et les armes reviennent tous à la fin d'une vague. |
+| **Zombies** | Lents, à mains nues : 12 de dégâts, un coup toutes les 1,1 s. |
+| **Mutants** | Dès la vague 3. Trois fois plus solides, plus rapides, 24 de dégâts, et rien ne les fait broncher. |
+| **Points** | Zombie 10, mutant 50, tête 5 de plus, vague finie 25 fois son numéro. |
+| **Fin** | Quand le joueur n'a plus de vies (3 conseillées). L'écran dit la vague atteinte et les points. |
+
+Abattu d'un tir à la tête, un mort-vivant la perd et fait encore quelques pas (événement `behead`). Cela vaut dans tous les modes, pour tout personnage inscrit dans `UNDEAD` (`src/app/sim/cast.ts`).
+
 ### Où sont les armes
 
 | N° | Endroit | Arme | Avec le set conseillé |
@@ -443,4 +459,5 @@ Le sablier attend en A.
 - Planète K, pareil : `node tools/planet-blocks.mjs` et `node tools/walkable.mjs`. Ses blocs sont dessinés tels quels par `src/app/render/planet-view.ts`, en attendant son décor. `planet.spec.ts` vérifie aussi les zones et tous les niveaux.
 - Villa Sépulcre, pareil : `node tools/manor-blocks.mjs` et `node tools/walkable.mjs`. Ses blocs sont dessinés tels quels par `src/app/render/manor-view.ts`, en attendant son décor.
 - Les surprises sont des champs de `Room`, dans `src/app/sim/room.ts`, utilisables par toutes les cartes : gravité (`gravity`), tempête (`storms`), orage (`thunder`), tourelle (`turret`), pièce piégée (`trap`), passage secret (`secret` sur une porte) et vitre qui éclate au passage (`haunt` sur une vitre).
+- Pour ouvrir une carte à la horde : ses arrivées dans `Room.hordes`, et son nom dans `HORDE_MAPS` (`src/app/sim/maps.ts`).
 - Augmenter `VERSION` dans `src/app/net/config.ts`.

@@ -326,6 +326,20 @@ export class Shooting {
         return this.claim(event);
       case "infect":
         return this.infect(event);
+      case "wave":
+        this.sounds.play("growl");
+        return this.say(`Vague ${event.wave} · ${event.line} !`);
+      case "calm":
+        this.sounds.play("armor");
+        return this.say("Vague finie : soignez-vous, faites le plein");
+      case "claw":
+        this.troupe.of(event.by)?.swipe();
+        return this.from(event.by, "whoosh", 0.8);
+      case "behead": {
+        const { x, y, z } = event.who.body;
+        this.effects.puff(x, y + 1.5, z);
+        return this.from(event.who, "pop", 1.3);
+      }
       case "over":
         this.sounds.breathe(voiceIn(this.world.me), 0);
         return this.sounds.play("over");
@@ -902,7 +916,7 @@ export class Shooting {
             : "Vous vous êtes fait sauter !";
         const theirs = crush
           ? `Écrasé par ${fell} de ${by.name}`
-          : `Coup fatal de ${by.name}${allied(by, me) ? ", votre allié" : ""}`;
+          : `Coup fatal ${by.feral ? "d'" : "de "}${by.name}${allied(by, me) ? ", votre allié" : ""}`;
         const text = by === me ? mine : theirs;
         const gain = this.timed ? -TOLL : undefined;
         this.notice = { id: this.count, text: text + this.farewell(), gain };

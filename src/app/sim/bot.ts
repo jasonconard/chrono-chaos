@@ -347,7 +347,7 @@ function decide(
   if (tumbling(body.stance)) {
     return;
   }
-  if (bot.sick) {
+  if (bot.sick || bot.feral) {
     stalk(bot, brain, around, dt, out);
     return;
   }
@@ -1138,7 +1138,7 @@ function vacancy({ turret }: Surroundings, rng: Rng) {
   return { x, y, z, wait: 0 };
 }
 
-/** Contaminé : il court toucher le sain le plus proche */
+/** Contaminé, ou de la horde : il va droit sur le vivant le plus proche */
 function stalk(
   bot: Fighter,
   brain: Brain,
@@ -1159,13 +1159,15 @@ function stalk(
   if (gap < 9 && level && nav.straight(body.x, body.y, body.z, x, z)) {
     path.length = 0;
     // (il court en crochets, pour ne pas s'offrir aux tirs)
-    const sway = gap > 3 ? Math.sin(brain.wobble * 4) * 0.5 : 0;
+    const sway = gap > 3 && !bot.feral ? Math.sin(brain.wobble * 4) * 0.5 : 0;
     const left = turnTo(body.yaw, Math.atan2(body.x - x, body.z - z), dt, out);
     out.moveY = BOT.stalk * Math.max(0.15, Math.cos(left));
     out.moveX = sway;
     return;
   }
-  if (brain.at >= path.length || brain.trail > BOT.chase) {
+  // (pas au pied d'un muret : il oublierait de l'enjamber)
+  const late = brain.trail > BOT.chase && !leaps(brain, nav);
+  if (brain.at >= path.length || late) {
     nav.path(body, prey.body, path);
     brain.at = Math.min(1, path.length);
     brain.trail = 0;

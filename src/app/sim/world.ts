@@ -1,4 +1,5 @@
 import { aimed } from "./aimed";
+import type { Undead } from "./cast";
 import { ARMS, WeaponSet } from "./armory";
 import { LAST, dry, equip, give, nextWeapon } from "./arsenal";
 import { Arrow, Dart, createArrows, loose, stepArrows } from "./arrows";
@@ -11,6 +12,18 @@ import {
   tryChain,
 } from "./chandelier";
 import { runClocks, settle } from "./countdown";
+import {
+  HORDE,
+  HordeEvent,
+  Siege,
+  bounty,
+  createSiege,
+  groping,
+  resetSiege,
+  severs,
+  stepSiege,
+  strideOf,
+} from "./horde";
 import { Stuck, createStuck, gather, plant } from "./quiver";
 import {
   Pane,
@@ -159,6 +172,8 @@ export interface World {
   /** Vide hors du mode « Zones » ; les points de chaque camp */
   readonly areas: readonly Area[];
   readonly tally: [number, number];
+  /** Les vagues ; nul hors du mode « Horde » */
+  readonly siege: Siege | null;
   /** Réutilisées sans fin */
   readonly arrows: readonly Arrow[];
   /** Cibles abattues */
@@ -273,6 +288,7 @@ export type WorldEvent =
   /** Compte à rebours : son temps est écoulé, il tombe pour de bon */
   | { type: "expire"; who: Fighter }
   | QuestEvent
+  | HordeEvent
   | { type: "over" };
 
 type Emit = (event: WorldEvent) => void;
@@ -285,7 +301,9 @@ export type GameMode =
   /** Un sablier à garder, des zones à tenir, un virus à fuir */
   | "hourglass"
   | "zones"
-  | "virus";
+  | "virus"
+  /** Seul contre des vagues de morts-vivants */
+  | "horde";
 
 /** Les règles d'une partie */
 export interface Rules {
@@ -302,7 +320,7 @@ export interface Rules {
   readonly kits: boolean;
   /** En équipe : on peut blesser les siens */
   readonly friendly: boolean;
-  /** En survie : combien de fois on peut tomber */
+  /** En survie et en horde : combien de fois on peut tomber */
   readonly lives: number;
   /** En compte à rebours : le temps de départ, et le gain par victime (s) */
   readonly clock: number;
@@ -320,6 +338,7 @@ export interface Persona {
   readonly name: string;
   readonly cast: CastId;
   readonly made?: Custom | null;
+  readonly undead?: Undead | null;
 }
 
 export interface WorldOptions {
@@ -354,11 +373,12 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   const rivals = bots.map((one, i) => {
     const id = players.length + i;
     const brain = mirror ? null : createBrain(createRng(seed * 31 + i));
-    const { name, cast, made }: Persona =
+    const { name, cast, made, undead }: Persona =
       typeof one === "string" ? { name: CAST[one].name, cast: one } : one;
     const bot = createFighter(id, name, cast, place(id), brain, first);
     bot.human = false;
     bot.made = made ?? null;
+    bot.undead = undead ?? bot.undead;
     return bot;
   });
   const fighters = [...players, ...rivals];
@@ -397,6 +417,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     sand: createSand(rules, room),
     areas: createAreas(rules, room),
     tally: [0, 0],
+    siege: createSiege(rules.mode),
     targets: versus ? [] : room.targets.map(createTarget),
     match: versus
       ? { goal: goalOf(rules), left: limitOf(rules), played: 0, over: false }
@@ -408,6 +429,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   if (timely(rules.mode)) {
     resetQuests(world);
   }
+  resetSiege(world);
   return world;
 }
 
@@ -419,7 +441,7 @@ const clockOf = ({ mode, clock }: Rules): number =>
 
 /** La durée de la partie ; les chronos suffisent à finir un compte à rebours */
 const limitOf = ({ mode, time }: Rules): number =>
-  mode === "countdown" ? Infinity : time;
+  mode === "countdown" || mode === "horde" ? Infinity : time;
 
 /** Un sur deux : les camps ont le même nombre, ou un de plus pour le premier */
 const campOf = (place: number): Camp => (place % 2 === 0 ? 0 : 1);
@@ -452,6 +474,7 @@ export function restart(world: World): void {
   if (timely(rules.mode)) {
     resetQuests(world);
   }
+  resetSiege(world);
   world.pickups.forEach((p) => (p.wait = p.loot ? Infinity : 0));
   world.kits.forEach((kit) => (kit.wait = 0));
   world.arrows.forEach((arrow) => (arrow.live = false));
@@ -497,7 +520,9 @@ export function stepWorld(
   }
   for (const fighter of fighters) {
     stepFighter(fighter, dt);
-    const due = !world.mirror && fighter.since >= FIGHT.respawn;
+    // (la horde, elle, revient quand une vague l'appelle)
+    const due =
+      !world.mirror && !fighter.feral && fighter.since >= FIGHT.respawn;
     if (!fighter.alive && due && !isOut(world, fighter)) {
       revive(fighter, spawnFor(world, fighter));
       if (fighter.brain) {
@@ -505,7 +530,11 @@ export function stepWorld(
       }
       emit({ type: "respawn", who: fighter });
     }
-    fighter.body.pace = quest ? paceOf(world, fighter) : 1;
+    fighter.body.pace = fighter.feral
+      ? strideOf(world, fighter)
+      : quest
+        ? paceOf(world, fighter)
+        : 1;
     if (!fighter.remote) {
       act(world, fighter, fighter === me ? input : null, dt, emit);
     }
@@ -526,6 +555,9 @@ export function stepWorld(
   gather(world, dt, emit);
   if (match && quest) {
     stepQuests(world, dt, emit);
+  }
+  if (!world.mirror) {
+    stepSiege(world, dt, emit);
   }
   if (match) {
     match.left = Math.max(0, match.left - dt);
@@ -549,6 +581,7 @@ function collect(world: World, dt: number, emit: Emit): void {
       : world.fighters.find(
           (f) =>
             !f.sick &&
+            !f.feral &&
             !manning(world, f) &&
             // (un bot ne touche pas à l'arme piégée)
             !(f.brain && world.trap?.spot.pickup === at) &&
@@ -563,7 +596,7 @@ function collect(world: World, dt: number, emit: Emit): void {
     kit.wait = Math.max(0, kit.wait - dt);
     const who = world.mirror
       ? undefined
-      : world.fighters.find((fighter) => reachesKit(fighter, kit));
+      : world.fighters.find((f) => !f.feral && reachesKit(f, kit));
     if (who) {
       useKit(who, kit);
       emit({ type: "kit", who, at });
@@ -595,6 +628,10 @@ function act(
       driveBot(fighter, brain, around, dt, order);
     } else if (gag) {
       recoil(order, gag, body.yaw);
+    } else if (groping(fighter)) {
+      // (sans tête, il va où ses pieds le mènent)
+      order.moveY = HORDE.stagger;
+      order.yaw += Math.sin(fighter.since * 7 + fighter.id) * 2.4 * dt;
     }
   }
   const wish = input && free ? input : order;
@@ -626,7 +663,7 @@ function act(
     mount(seat, fighter);
     emit({ type: "swap", who: fighter });
   }
-  if (fighter.sick) {
+  if (fighter.sick || fighter.feral) {
     // (les mains nues : il ne fait plus que toucher)
     lower(fighter.weapon);
     return;
@@ -746,8 +783,13 @@ export function hurt(
   const dead = wound(who, by, zone, side, health, !burn);
   if (dead) {
     settle(world, who, by, zone, crush);
+    bounty(world, who, by, zone);
+    who.headless = severs(who, zone, cause);
   }
   emit({ type: "hurt", who, by, zone, side, dead, crush, burn });
+  if (who.headless) {
+    emit({ type: "behead", who, by });
+  }
   if (dead) {
     leave(world, who, emit);
   }
@@ -760,6 +802,9 @@ export function leave(
   emit: Emit,
 ): void {
   dismount(turret, who);
+  if (who.feral) {
+    return;
+  }
   const at = drop(who, pickups, room.blocks);
   if (at >= 0) {
     emit({ type: "drop", at });
@@ -810,7 +855,8 @@ export function wound(
     who.deaths++;
     // (se faire sauter soi-même ne rapporte rien, abattre un allié non plus)
     by.kills += by === who || allied(by, who) ? 0 : 1;
-  } else if (shaken && !who.human) {
+  } else if (shaken && !who.human && !(who.feral && who.undead === "mutant")) {
+    // (un mutant encaisse sans broncher)
     const x = who.body.x - by.body.x;
     const z = who.body.z - by.body.z;
     const gap = Math.hypot(x, z) || 1;

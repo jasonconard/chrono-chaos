@@ -117,7 +117,7 @@ const LEVELS: readonly (readonly [Level, string])[] = [
     </section>
     <section class="card">
       <header>
-        <h2>Les bots</h2>
+        <h2>{{ horde() ? "À la fois" : "Les bots" }}</h2>
         @if (!online()) {
           <div class="count" role="group" aria-label="Nombre">
             <button
@@ -179,25 +179,27 @@ const LEVELS: readonly (readonly [Level, string])[] = [
           </div>
         </div>
       }
-      <div class="row">
-        Troupe
-        <button
-          class="button more"
-          type="button"
-          aria-label="Choisir la troupe des bots"
-          (click)="opened.emit('troupe')"
-        >
-          <app-troop-faces
-            [members]="troop().members"
-            [creations]="creations()"
-            [most]="3"
-          />
-          <span>
-            {{ troop().name }} <small>{{ troop().about }}</small>
-          </span>
-          <app-icon name="next" />
-        </button>
-      </div>
+      @if (!horde()) {
+        <div class="row">
+          Troupe
+          <button
+            class="button more"
+            type="button"
+            aria-label="Choisir la troupe des bots"
+            (click)="opened.emit('troupe')"
+          >
+            <app-troop-faces
+              [members]="troop().members"
+              [creations]="creations()"
+              [most]="3"
+            />
+            <span>
+              {{ troop().name }} <small>{{ troop().about }}</small>
+            </span>
+            <app-icon name="next" />
+          </button>
+        </div>
+      }
       <div class="row">
         Armes
         <button
@@ -403,7 +405,7 @@ export class RulesStepComponent {
     const long = time === Infinity;
     const hours = time >= 3600;
     const score: Gauge =
-      mode === "survival"
+      mode === "survival" || mode === "horde"
         ? {
             ...{ key: "lives", name: "Vies", stops: LIVES, unit: "" },
             ...{ at: LIVES.findIndex((n) => n === lives), value: `${lives}` },
@@ -421,6 +423,9 @@ export class RulesStepComponent {
               ...{ key: "goal", name: "Victimes", stops: GOALS, unit: "" },
               ...{ at: GOALS.findIndex((n) => n === goal), value: `${goal}` },
             };
+    if (mode === "horde") {
+      return [score];
+    }
     return [
       // (au virus, seul le temps compte)
       ...(mode === "virus" ? [] : [score]),
@@ -433,6 +438,7 @@ export class RulesStepComponent {
     ];
   });
   protected readonly friendly = NO_YES;
+  protected readonly horde = computed(() => this.rules().mode === "horde");
   protected readonly camps = computed(() => sided(this.rules().mode));
   protected readonly sides = computed(() => sidesOf(this.rules()));
   protected readonly levels = LEVELS;

@@ -23,7 +23,7 @@ const KEYS = {
   template: `
     <div
       class="top"
-      [class.wide]="(limit() ?? 0) >= 50 || hud().mode === 'virus'"
+      [class.wide]="(limit() ?? 0) >= 50 || hud().mode === 'virus' || horde()"
     >
       @if (!calm()) {
         <p
@@ -33,9 +33,11 @@ const KEYS = {
               ? 'Vies : '
               : hud().mode === 'virus'
                 ? 'Sains : '
-                : timed()
-                  ? 'Victimes : '
-                  : 'Score : ') + hud().score
+                : horde()
+                  ? 'Vague '
+                  : timed()
+                    ? 'Victimes : '
+                    : 'Score : ') + hud().score
           "
         >
           @if (hud().goal && hud().mode === "survival") {
@@ -44,6 +46,8 @@ const KEYS = {
             <small class="gold">Nous</small>
           } @else if (limit()) {
             <small class="gold">n° {{ hud().place }}</small>
+          } @else if (horde()) {
+            <small class="gold">Vague</small>
           } @else if (!hud().goal) {
             <span class="disc" aria-hidden="true"></span>
           }
@@ -66,7 +70,12 @@ const KEYS = {
         >
           {{ clock(endless() ? hud().played : hud().left) }}
         </p>
-        @if (hud().mode === "survival" || timed() || hud().mode === "virus") {
+        @if (
+          hud().mode === "survival" ||
+          timed() ||
+          hud().mode === "virus" ||
+          horde()
+        ) {
           <p class="rival">
             {{ hud().rivalScore }} <small>{{ hud().rival }}</small>
           </p>
@@ -259,12 +268,17 @@ export class WeaponHudComponent {
   protected readonly timed = computed(
     () => this.hud().mode === "countdown" && this.hud().goal !== null,
   );
+  protected readonly horde = computed(
+    () => this.hud().mode === "horde" && this.hud().goal !== null,
+  );
   /** Deux camps, un score commun */
   protected readonly us = computed(() => sided(this.hud().mode));
   protected readonly LETTERS = LETTERS;
   /** Ce qu'il faut atteindre, quand il y a quelque chose à atteindre */
   protected readonly limit = computed(() =>
-    this.timed() || this.hud().mode === "virus" ? null : this.hud().goal,
+    this.timed() || this.horde() || this.hud().mode === "virus"
+      ? null
+      : this.hud().goal,
   );
   protected readonly signed = (n: number) =>
     `${n < 0 ? "−" : "+"}${Math.abs(n)}`;
