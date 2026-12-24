@@ -99,7 +99,7 @@ def fabriquer(nom):
         if q: n[l.index]=q; k+=1
     me.normals_split_custom_set([tuple(q) for q in n])
     # depliage : les petits details gagnent de la place (uvk) ; un cadre deux fois plus large que haut se deplie etire, pour des texels carres
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60),island_margin=.002,scale_to_bounds=False); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT'); uv=me.uv_layers.active.data
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(P.get("angle",60)),island_margin=.002,scale_to_bounds=False); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT'); uv=me.uv_layers.active.data
     for p in me.polygons:
         s=P.get('uvk',{}).get(b.pids[b.p[p.index]],1.0)
         for l in p.loop_indices: uv[l].uv=(uv[l].uv.x*s,uv[l].uv.y*s*W/H)
@@ -417,17 +417,17 @@ def tour_jupe(b,rows,n=22,wav=0,k=8):
     w=hanches(.075,0); f=lambda a,c,y,z,i:[V((a*(1+wav*i*math.cos(k*t))*sp(math.sin(t),2),y-c*(1+wav*i*math.cos(k*t))*sp(math.cos(t),2),z)) for t in(2*math.pi*(j+.5)/n for j in range(n))]; m=len(rows)-1
     b.loft('jupe',[f(a,c,y,z,i/m) for i,(z,a,c,y) in enumerate(rows)],w,caps=(0,0)); z,a,c,y=rows[-1]; b.loft('short',[f(a,c,y,z+.001,1),f(a-.008,c-.008,y,z+.003,1),f(a-.011,c-.013,y,z+.016,1)],w,caps=(0,1))
 JAMBES=[(.700,.040,.046,.0),(.665,.061,.070,.0),(.62,.0610,.0705,.0),(.565,.0565,.0655,-.002),(.530,.0550,.0650,-.004),(.495,.0510,.0600,-.001),(.440,.0510,.0615,.006),(.380,.0515,.0635,.009),(.300,.0440,.0545,.007),(.220,.0360,.0440,.003),(CHEVILLE[0],CHEVILLE[1],CHEVILLE[2],.001)]   # amincies en haut : cachees sous la jupe
-def jupe(b):   # Victoria : jupe droite, collant opaque
-    jambe(b,'collant',JAMBES,caps=(1,0)); tour_jupe(b,[(1.016,.137,.107,.004),(.985,.151,.121,.006),(.95,.164,.134,.007),(.90,.172,.137,.007),(.84,.173,.130,.006),(.76,.169,.115,.004),(.68,.164,.101,.002),(.605,.160,.090,.0)]); ceinture(b,'jupe')
+def jupe(b):   # Victoria : jupe droite ; les jambes sont une piece a part (parts_tenues.py)
+    tour_jupe(b,[(1.016,.137,.107,.004),(.985,.151,.121,.006),(.95,.164,.134,.007),(.90,.172,.137,.007),(.84,.173,.130,.006),(.76,.169,.115,.004),(.68,.164,.101,.002),(.605,.160,.090,.0)]); ceinture(b,'taille')
 @canaux('tissu1','tissu2')
-def peindre_jupe(c): c.tissu('jupe','collant','short'); c.mix(c.M('jupe')&(np.abs(c.ang)<.02)&(c.z<.9),T('tissu1',.55),.6); c.line(c.M('jupe'),c.z-.620,.002,T('tissu1',.55),.7)
+def peindre_jupe(c): c.tissu('jupe','taille','short'); c.mix(c.M('jupe')&(np.abs(c.ang)<.02)&(c.z<.9),T('tissu1',.55),.6); c.line(c.M('jupe'),c.z-.620,.002,T('tissu1',.55),.7)
 AMPLE=[(.835,.100,.120,.004),(.780,.106,.124,.004),(.70,.114,.129,.003),(.640,.119,.133,.002),(.592,.122,.136,.001),(.596,.106,.120,.001)]
 def jupe_culotte(b):   # Citoyenne Margot : jupe-culotte a rayures, large ceinture nouee
-    pantalon(b,'jupe',[(1.016,.137,.107,.004),(.985,.153,.121,.005),(.935,.172,.133,.006),(.885,.183,.138,.006)],((.050,.846),(.0,.842),(-.044,.846)),AMPLE,h=8); elargir(b,4,8,3,len(AMPLE),AMPLE); jambe(b,'collant',JAMBES,caps=(1,0))
+    pantalon(b,'jupe',[(1.016,.137,.107,.004),(.985,.153,.121,.005),(.935,.172,.133,.006),(.885,.183,.138,.006)],((.050,.846),(.0,.842),(-.044,.846)),AMPLE,h=8); elargir(b,4,8,3,len(AMPLE),AMPLE)
     ceinture(b,'ruban'); b.tube('ruban',[(.128,-.05,1.026),(.162,-.075,.970),(.172,-.085,.915)],[(.018,.008),(.026,.009),(.030,.006)],HP,n=6,up=X); b.ball('ruban',(.132,-.055,1.026),.020,HP,n=7,m=4)
 @canaux('tissu1','tissu2')
 def peindre_jupe_culotte(c):
-    c.tissu('jupe','collant','ruban'); j=c.M('jupe'); q=(np.arctan2(c.x/.215,-c.y/.140)*26/(2*math.pi)+.5)%2; c.mix(j,T('tissu2'),.95*st(.30,.24,np.abs(q-.5))); c.mix(j,'f4eedc',.95*st(.12,.07,np.minimum(np.abs(q-1.),np.minimum(q,2-q)))); c.line(j,c.z-.612,.006,'f4eedc',.9)
+    c.tissu('jupe','ruban'); j=c.M('jupe'); q=(np.arctan2(c.x/.215,-c.y/.140)*26/(2*math.pi)+.5)%2; c.mix(j,T('tissu2'),.95*st(.30,.24,np.abs(q-.5))); c.mix(j,'f4eedc',.95*st(.12,.07,np.minimum(np.abs(q-1.),np.minimum(q,2-q)))); c.line(j,c.z-.612,.006,'f4eedc',.9)
 EVASE=[(.835,.086,.106,.004),(.780,.082,.100,.003),(.70,.075,.090,.001),(.60,.069,.081,-.001),(.53,.067,.079,-.004),(.46,.067,.081,.0),(.36,.073,.089,.004),(.25,.085,.108,.003),(.15,.096,.128,.0),(.060,.104,.144,-.004),(.064,.090,.128,-.004)]
 def jean(b):   # Sunny : jean a pattes d'elephant, marguerite et piece
     pantalon(b,'jean',bassin_f(b),((.044,.850),(.0,.847),(-.038,.850)),EVASE,h=8); elargir(b,4,8,3,len(EVASE),EVASE); ourlet(b,0,.034,.24,.06); ceinture(b,'cuir'); b.box('laiton',(0,-.112,1.028),(.024,.006,.017),K.wT)
@@ -441,10 +441,9 @@ COURT=[(.835,.090,.109,.004),(.780,.091,.108,.003),(.70,.090,.105,.001),(.632,.0
 def bermuda(b):   # Katya : la coupe de son treillis, arretee au genou
     pantalon(b,'toile',bassin_f(b),((.044,.850),(.0,.847),(-.038,.850)),COURT,h=8); elargir(b,4,8,3,len(COURT),COURT); ceinture(b,'sangle'); b.box('laiton',(0,-.112,1.028),(.026,.006,.015),K.wT); g=K.legc(.715)
     b.box('toile',(g.x+.090,.0,.712),(.014,.050,.052),K.wL,'B'); b.box('toile',(g.x+.095,.0,.756),(.014,.054,.013),K.wL,'B')
-    tube_ouvert(b,'peau',[ring(K.legc(z)+Y*o,a,c,12,e=2.1,ph=.5) for z,a,c,o in [(.70,.056,.064,.0)]+JAMBES[2:]],K.wL,'B')
-@canaux('tissu1','tissu2','peau')
+@canaux('tissu1','tissu2')
 def peindre_bermuda(c):
-    c.tissu('toile','sangle'); c.nue('peau'); q=c.M('toile'); g=lambda f,s:noise(c.pos*np.array([1,1,1.5]),f,s); c.mix(q,T('tissu1',.62),.95*st(.555,.575,g(11,61))); c.mix(q,T('tissu1',1.45,1.25,1.0),.9*st(.60,.62,g(13,62))); c.mix(q,T('tissu1',.34),.9*st(.67,.69,g(15,63))); c.line(q&(c.z<.70),c.z-.612,.0016,T('tissu1',.4),.8)
+    c.tissu('toile','sangle'); q=c.M('toile'); g=lambda f,s:noise(c.pos*np.array([1,1,1.5]),f,s); c.mix(q,T('tissu1',.62),.95*st(.555,.575,g(11,61))); c.mix(q,T('tissu1',1.45,1.25,1.0),.9*st(.60,.62,g(13,62))); c.mix(q,T('tissu1',.34),.9*st(.67,.69,g(15,63))); c.line(q&(c.z<.70),c.z-.612,.0016,T('tissu1',.4),.8)
 
 # ================= chaussures =================
 def baskets(b):   # Victoria
@@ -496,11 +495,11 @@ def a_la_jambe(H,p):
     h,g=H.K.legc(p.z),K.legc(p.z); k=.88; j=V((p.x*g.x/h.x if p.x<h.x else g.x+(p.x-h.x)*k,g.y+(p.y-h.y)*k,p.z)); t=sst(.80,.90,p.z); return j.lerp(au_buste(p),t) if t else j
 def au_pied(H,p):
     k=H.K; q=p-k.fb-(k.legc(p.z)-k.legc(0))*1; q.z=0; return K.fb+K.legc(p.z)-K.legc(0)+K.fd*q.dot(k.fd)*.93+K.fs*q.dot(k.fs)*.87+Z*0 if 0 else K.fb+(K.legc(p.z)-K.legc(0))+K.fd*q.dot(k.fd)*.93+K.fs*q.dot(k.fs)*.87
-def porter(piece,famille,bas=None,decale={}):
-    """la piece de l'homme aux mesures de la femme -> build, detail ; bas=(hauteur chez lui, chez elle) du bord d'un haut long. decale : matieres a deplacer d'abord. La peinture se fait dans ses coordonnees a lui"""
+def porter(piece,famille,bas=None,decale={},sans=()):
+    """la piece de l'homme aux mesures de la femme -> build, detail ; bas=(hauteur chez lui, chez elle) du bord d'un haut long. decale : matieres a deplacer d'abord ; sans : matieres a retirer. La peinture se fait dans ses coordonnees a lui"""
     M={}
     def build(b):
-        H=homme(); q=H.Body(H.K); H.PIECES[piece]['build'](q); wj=poids_pantalon(b); b.f,b.p,b.pids=q.f,q.p,q.pids; cuisse=lambda w:any(n[:5]=='thigh' for n in w)
+        H=homme(); q=H.Body(H.K); H.PIECES[piece]['build'](q); wj=poids_pantalon(b); F=[(f,p) for f,p in zip(q.f,q.p) if q.pids[p] not in sans]; b.f,b.p,b.pids=[f for f,_ in F],[p for _,p in F],q.pids; cuisse=lambda w:any(n[:5]=='thigh' for n in w)
         for n,o in decale.items(): i=q.pids.index(n); J={j for f,p in zip(q.f,q.p) if p==i for j in f}; q.v=[tuple(V(v)+V(o)) if k in J else v for k,v in enumerate(q.v)]
         M['h']=q.v
         for v,w in zip(q.v,q.w):
@@ -514,7 +513,7 @@ def porter(piece,famille,bas=None,decale={}):
             elif famille=='bas': r=a_la_jambe(H,p); r=V((r.x*m,r.y,r.z)); w=wj(r) if .80<r.z<1.0 and (cuisse(w) or w==HP) else w
             else: r=au_pied(H,p); r=V((r.x*m,r.y,r.z))
             b.v.append(tuple(r)); b.w.append(w)
-        M['f']=b.v; M['t']=[(f[0],f[i],f[i+1]) for f in q.f for i in range(1,len(f)-1)]; M['c']=None
+        M['f']=b.v; M['t']=[(f[0],f[i],f[i+1]) for f in b.f for i in range(1,len(f)-1)]; M['c']=None
     def detail(c):
         from mathutils.bvhtree import BVHTree
         from mathutils.geometry import barycentric_transform as passe
@@ -526,7 +525,7 @@ def porter(piece,famille,bas=None,decale={}):
             M['c']=np.nan_to_num(P)
         X0=(c.pos,c.x,c.y,c.z,c.ax,c.tarm,c.ang); c.pos=M['c']; c.x,c.y,c.z=c.pos.T; c.ax=np.abs(c.x); c.tarm=(c.ax-.188)*s2-(c.z-1.445)*s2; c.ang=np.arctan2(c.x,-c.y)
         homme().PIECES[piece]['detail'](c); c.pos,c.x,c.y,c.z,c.ax,c.tarm,c.ang=X0
-    detail.canaux=('tissu1','tissu2')+(('peau',) if famille=='haut' or piece=='bas-short' else ()); return dict(build=build,detail=detail)
+    detail.canaux=('tissu1','tissu2')+(('peau',) if famille=='haut' else ()); return dict(build=build,detail=detail)
 
 # ================= hauts, suite =================
 def bouton(b,pid,p,r=.0085,w=None,side='C'): disc(b,pid,p,(p.x*3.5,-1,0),[(-.001,r),(.0035,r),(.0055,r*.6)],w or K.wT,side,m=5)
@@ -652,18 +651,18 @@ def culotte(b,pid,L,elargi=True,remonte=True,k=.052,z0=.21,z1=.10):
     i=len(b.v); pantalon(b,pid,bassin_f(b),((.044,.850),(.0,.847),(-.038,.850)),L,h=8)
     if elargi: elargir(b,4,8,3,len(L),L,i)
     if remonte: ourlet(b,i,k,z0,z1)
-def bouffant(b):   # Malo : culotte bouffante a rayures, bas clairs
+def bouffant(b):   # Malo : culotte bouffante a rayures
     L=[(.835,.096,.114,.004),(.785,.114,.130,.003),(.730,.121,.137,.001),(.680,.119,.134,.0),(.630,.103,.116,-.001),(.598,.077,.088,-.001)]; culotte(b,'braies',L,True,False)
     jambe(b,'ruban',[(.606,.058,.068,-.001),(.603,.0795,.0905,-.001),(.578,.0785,.0895,-.002),(.575,.056,.066,-.002)]); g=K.legc(.590); c=V((g.x+.078,-.018,.590)); [b.loft('ruban',[[c+V((.004+o,s*x,h_+dz)) for o,h_ in((0,-h),(0,h),(.007,h),(.007,-h))] for x,h,dz in((.002,.005,0),(.022,.013,.004),(.032,.010,-.002))],K.wL,'B') for s in(-1,1)]
-    jambe(b,'chausse',JAMBES,caps=(1,0)); ceinture(b,'cuir'); b.box('or_',(0,-.112,1.028),(.024,.006,.017),K.wT)
+    ceinture(b,'cuir'); b.box('or_',(0,-.112,1.028),(.024,.006,.017),K.wT)
 @canaux('tissu1','tissu2')
 def peindre_bouffant(c):
-    c.tissu('braies','chausse','ruban',pli=.12); b=c.M('braies'); g=np.interp(c.z,[.53,.73,.87,.965],[K.knee,K.legc(.73).x,K.legc(.87).x,K.hipx]); u=np.where(c.z>.86,c.ang*13/6.2832,np.arctan2(c.ax-g,-c.y)*10/6.2832+.5); c.stripes(b,np.arctan2(c.ax-.092,-c.y)*10/6.2832+.5,.34,T('tissu2'),.95)
-def jupe_carreaux(b):   # Lucienne : jupe ecossaise au genou, jambes nues
-    jambe(b,'peau',JAMBES,caps=(1,0)); tour_jupe(b,[(1.016,.137,.107,.004),(.985,.152,.121,.006),(.94,.168,.136,.007),(.88,.178,.141,.007),(.80,.183,.135,.005),(.71,.184,.124,.003),(.62,.183,.112,.001),(.575,.182,.106,.0)],n=24,wav=.030,k=8); ceinture(b,'cuir'); b.box('laiton',(0,-.112,1.028),(.022,.006,.016),K.wT)
-@canaux('tissu1','tissu2','peau')
+    c.tissu('braies','ruban',pli=.12); b=c.M('braies'); g=np.interp(c.z,[.53,.73,.87,.965],[K.knee,K.legc(.73).x,K.legc(.87).x,K.hipx]); u=np.where(c.z>.86,c.ang*13/6.2832,np.arctan2(c.ax-g,-c.y)*10/6.2832+.5); c.stripes(b,np.arctan2(c.ax-.092,-c.y)*10/6.2832+.5,.34,T('tissu2'),.95)
+def jupe_carreaux(b):   # Lucienne : jupe ecossaise au genou
+    tour_jupe(b,[(1.016,.137,.107,.004),(.985,.152,.121,.006),(.94,.168,.136,.007),(.88,.178,.141,.007),(.80,.183,.135,.005),(.71,.184,.124,.003),(.62,.183,.112,.001),(.575,.182,.106,.0)],n=24,wav=.030,k=8); ceinture(b,'cuir'); b.box('laiton',(0,-.112,1.028),(.022,.006,.016),K.wT)
+@canaux('tissu1','tissu2')
 def peindre_jupe_carreaux(c):
-    c.tissu('jupe','short',pli=.14); c.nue('peau'); j=c.M('jupe'); u=np.arctan2(c.x/.183,-c.y/.13)*11/np.pi; v=c.z*17; d=lambda q,w:st(w+.03,w-.03,np.abs((q%1)-.5)); c.mix(j,T('tissu1',.60),.75*d(u,.20)); c.mix(j,T('tissu1',.60),.75*d(v,.20)); c.mix(j,T('tissu2'),.85*d(u+.5,.045)); c.mix(j,T('tissu2'),.85*d(v+.5,.045)); c.line(j,c.z-.586,.0016,T('tissu1',.45),.8)
+    c.tissu('jupe','short',pli=.14); j=c.M('jupe'); u=np.arctan2(c.x/.183,-c.y/.13)*11/np.pi; v=c.z*17; d=lambda q,w:st(w+.03,w-.03,np.abs((q%1)-.5)); c.mix(j,T('tissu1',.60),.75*d(u,.20)); c.mix(j,T('tissu1',.60),.75*d(v,.20)); c.mix(j,T('tissu2'),.85*d(u+.5,.045)); c.mix(j,T('tissu2'),.85*d(v+.5,.045)); c.line(j,c.z-.586,.0016,T('tissu1',.45),.8)
 COLLANT=[(.835,.080,.100,.004),(.780,.077,.095,.003),(.70,.0705,.083,.001),(.62,.0645,.075,-.001),(.565,.0605,.070,-.003),(.53,.0585,.0685,-.004),(.46,.0550,.0655,.001),(.38,.0545,.0665,.008),(.30,.0475,.0580,.007),(.22,.0385,.0470,.003),(.110,.0350,.0425,.001)]
 def raye(b):   # Roxy : pantalon ajuste a zebrures, ceinture cloutee
     culotte(b,'pant',COLLANT,False,False); ceinture(b,'cuir'); disc(b,'acier',(0,-.110,1.028),(0,-1,0),((0,.024),(.008,.024),(.011,.013)),K.wT,m=10)
@@ -716,6 +715,7 @@ VOISIN=('haut-blouson',); LAITON=('d39a3a','metal'); OR=('ecb844','metal')
 CUIR1,CUIR2,C1,C2=(t1,'leather'),(t2,'leather'),(t1,'cloth'),(t2,'cloth'); ACIER,BLANC,SEMELLE=('b8c0cc','metal'),('f4f1ea','cloth'),('1c1a1a','plain')
 def vetement(famille,nom,de,tissus,fait,mats,**k): return dict(famille=famille,nom=nom,de=de,tissus=tissus,mats=mats,**fait,**(dict(voisins=('visage-victoria','corps')) if famille=='haut' else {}),**k)
 f_=lambda build,detail:dict(build=build,detail=detail)
+JAMBES_A_PART=dict(jambes=True)   # le jeu ajoute la piece « jambes » choisie sous l'ourlet
 PIECES={
  'corps':dict(famille='mains',nom='Femme',de='victoria',build=mains,detail=peindre_mains,mats=dict(peau=PEAU),voisins=VOISIN),
  'visage-victoria':dict(famille='visage',nom='Ovale',de='victoria',voisins=VOISIN,**visage_tete(victoria.F)),
@@ -756,12 +756,12 @@ PIECES={
  'haut-perfecto':vetement('haut','Blouson de cuir','eddie',('2a2830','f0ece2'),porter('haut-blouson','haut'),dict(cuir=CUIR1,bord=(T('tissu1',.85),'cloth'),tee=C2,acier=ACIER,peau=PEAU)),
  'haut-gilet-western':vetement('haut','Gilet et chemise','cowboy',('4a5a58','ead9b4'),porter('haut-gilet','haut',(.966,.998)),dict(gilet=C1,revers=C1,chemise=C2,laiton=LAITON,peau=PEAU)),
  'bas-pantalon':dict(famille='bas',nom='Genouillères',de='rouille',tissus=('5a5344','4a3022'),build=pantalon_rouille,detail=peindre_rouille,mats=dict(pant=(t1,'cloth'),cuir=(t2,'leather'),genou=(T('tissu2',1.25),'leather'),rouille_=('a8542a','metal'))),
- 'bas-jupe':dict(famille='bas',nom='Jupe droite',de='victoria',tissus=('284bb2','4e4a56'),build=jupe,detail=peindre_jupe,mats=dict(jupe=(t1,'cloth'),collant=(t2,'cloth'),short=(T('tissu1',.45),'cloth')),uvk=dict(short=.35)),
- 'bas-jupe-culotte':dict(famille='bas',nom='Jupe-culotte rayée',de='margot',tissus=('c8283a','2450a8'),build=jupe_culotte,detail=peindre_jupe_culotte,mats=dict(jupe=(t1,'cloth'),collant=(T('tissu2',.5),'cloth'),ruban=(T('tissu2',.85),'cloth'))),
+ 'bas-jupe':dict(famille='bas',nom='Jupe droite',de='victoria',tissus=('284bb2','1c2f74'),regles=JAMBES_A_PART,build=jupe,detail=peindre_jupe,mats=dict(jupe=(t1,'cloth'),taille=(t2,'cloth'),short=(T('tissu1',.45),'cloth')),uvk=dict(short=.35)),
+ 'bas-jupe-culotte':dict(famille='bas',nom='Jupe-culotte rayée',de='margot',tissus=('c8283a','2450a8'),regles=JAMBES_A_PART,build=jupe_culotte,detail=peindre_jupe_culotte,mats=dict(jupe=(t1,'cloth'),ruban=(T('tissu2',.85),'cloth'))),
  'bas-jean':dict(famille='bas',nom='Jean évasé',de='sunny',tissus=('4a6a94','6a3f22'),build=jean,detail=peindre_jean,mats=dict(jean=(t1,'cloth'),cuir=(t2,'leather'),laiton=LAITON)),
- 'bas-bermuda':dict(famille='bas',nom='Bermuda de treillis',de='katya',tissus=('6b7444','3a3822'),build=bermuda,detail=peindre_bermuda,mats=dict(toile=(t1,'cloth'),sangle=(t2,'cloth'),laiton=LAITON,peau=PEAU)),
- 'bas-bouffant':vetement('bas','Culotte bouffante','malo',('c8922e','7a3018'),f_(bouffant,peindre_bouffant),dict(braies=C1,ruban=C2,chausse=('f2ecdc','cloth'),cuir=('3a2214','leather'),or_=OR)),
- 'bas-jupe-carreaux':vetement('bas','Jupe à carreaux','lucienne',('5a6a4a','d8a030'),f_(jupe_carreaux,peindre_jupe_carreaux),dict(jupe=C1,short=(T('tissu1',.45),'cloth'),cuir=('5a3420','leather'),laiton=LAITON,peau=PEAU),uvk=dict(short=.35)),
+ 'bas-bermuda':dict(famille='bas',nom='Bermuda de treillis',de='katya',tissus=('6b7444','3a3822'),regles=JAMBES_A_PART,build=bermuda,detail=peindre_bermuda,mats=dict(toile=(t1,'cloth'),sangle=(t2,'cloth'),laiton=LAITON)),
+ 'bas-bouffant':vetement('bas','Culotte bouffante','malo',('c8922e','7a3018'),f_(bouffant,peindre_bouffant),dict(braies=C1,ruban=C2,cuir=('3a2214','leather'),or_=OR),regles=JAMBES_A_PART),
+ 'bas-jupe-carreaux':vetement('bas','Jupe à carreaux','lucienne',('5a6a4a','d8a030'),f_(jupe_carreaux,peindre_jupe_carreaux),dict(jupe=C1,short=(T('tissu1',.45),'cloth'),cuir=('5a3420','leather'),laiton=LAITON),uvk=dict(short=.35),regles=JAMBES_A_PART),
  'bas-zebre':vetement('bas','Pantalon zébré','roxy',('2a2440','ffe040'),f_(raye,peindre_raye),dict(pant=C1,cuir=('1c1a22','leather'),acier=ACIER)),
  'bas-dechire':vetement('bas','Jean déchiré','lenny',('3e5a8c','17141a'),f_(dechire,peindre_dechire),dict(jean=C1,ourlet=C1,cuir=CUIR2,laiton=LAITON,peau=PEAU)),
  'bas-spatial':vetement('bas','Bas de combinaison','juno',('eef0f4','f08a28'),f_(bas_spatial,peindre_bas_spatial),dict(coque=(t1,'plain'),bande=(t2,'plain'),maille=('5a6274','cloth'),cyan=('38e4ff','glow'),acier=ACIER)),
@@ -769,7 +769,7 @@ PIECES={
  'bas-raye':vetement('bas','Pantalon rayé','anselme',('5a5a66','24242c'),porter('bas-raye','bas'),dict(pant=C1,satin=C2,laiton=LAITON)),
  'bas-pinces':vetement('bas','Pantalon à pinces','marlow',('54483f','2a1a12'),porter('bas-pinces','bas'),dict(pant=C1,cuir=CUIR2,laiton=LAITON)),
  'bas-treillis':vetement('bas','Treillis','katya',('6a6e48','3c3a28'),porter('bas-treillis','bas'),dict(pant=C1,poche=C1,sangle=C2,acier=ACIER)),
- 'bas-short':vetement('bas','Short long','lenny',('26262e','e8e2d6'),porter('bas-short','bas'),dict(short=C1,taille=C1,cordon=C2,peau=PEAU)),
+ 'bas-short':vetement('bas','Short long','lenny',('26262e','e8e2d6'),porter('bas-short','bas',sans=('peau',)),dict(short=C1,taille=C1,cordon=C2,peau=PEAU),regles=JAMBES_A_PART),
  'chaussures-baskets':dict(famille='chaussures',nom='Baskets',de='victoria',tissus=('f3f3f0','2f55c4'),build=baskets,detail=peindre_baskets,mats=dict(basket=(t1,'leather'),sole=('dcdcd8','plain'),lacet=('f6eee6','plain'),chaussette=('f4f1ea','cloth')),uvk=dict(basket=1.3,sole=.6,chaussette=.7)),
  'chaussures-bottines':dict(famille='chaussures',nom='Bottines lacées',de='katya',tissus=('3a2418','d8c8a0'),build=bottes,detail=peindre_bottes,mats=dict(cuir=(t1,'leather'),sole=('1c1a1a','plain'),lacet=(t2,'plain')),uvk=dict(sole=.6)),
  'chaussures-derbies':dict(famille='chaussures',nom='Derbies, chaussettes',de='lucienne',tissus=('5a3018','e8dcc4'),build=derbies,detail=peindre_derbies,mats=dict(cuir=(t1,'leather'),sole=('1c100a','plain'),lacet=(T('tissu1',.5),'plain'),chaussette=(t2,'cloth')),uvk=dict(cuir=1.2,sole=.6)),

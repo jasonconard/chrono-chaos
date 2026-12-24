@@ -130,6 +130,8 @@ D'après les captures du 24 décembre 2026 (`tmp/captures-2`, hors Git ; le num�
 | 🟠 | Caisse de vinaigre dans l'appui d'une fenêtre (24) | Ruelle de La Lessiveuse : la caisse est aussi devant la vitre ; la décaler |
 | 🟠 | Fausses fenêtres (22, 26) | Images plates : montrer un intérieur, comme par les vraies vitres d'à côté. Là où il y a une pièce derrière, une vraie vitre est possible ; ailleurs, un faux intérieur en profondeur. Surveiller le budget de triangles |
 | 🟠 | Fenêtres trop répétées (22, 26) | Trois dessins allumés seulement (rideaux, homme au chapeau, chat) et un éteint : en ajouter, et varier |
+| 🟡 | Personne aux fenêtres | Demandé le 24 décembre : les habitants dessinés derrière les vitres font peur |
+| 🟡 | Pas de fausse pièce sur un bâtiment où l'on entre | Volets, stores ou rideaux tirés à la place, ou pas de fenêtre ; les fausses pièces restent sur les immeubles fermés |
 
 ## En ligne et publication
 

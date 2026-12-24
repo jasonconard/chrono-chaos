@@ -29,6 +29,15 @@ const SHAPES = [
   ["tout -5", Object.fromEntries(Object.keys(fat).map((one) => [one, -5]))],
 ];
 
+const POSES = [
+  ["face", { turn: 20 }], ["dos", { turn: 200 }], ["marche", { clip: "RunAim", at: 1.1, turn: 60 }], ["course", { clip: "Run", at: 1.3, turn: 35 }], ["course, dos", { clip: "Run", at: 1.1, turn: 215 }],
+  ["accroupi", { clip: "Low", turn: 35 }], ["accroupi, dos", { clip: "Sneak", turn: 200 }], ["glissade", { clip: "Slide", turn: 55 }], ["glissade, dos", { clip: "Slide", turn: 215 }],
+];
+const GESTURES = [
+  ["roulade", { clip: "RollR", once: true, at: 0.3, turn: 30 }], ["roulade 2", { clip: "RollR", once: true, at: 0.5, turn: 160 }], ["tapi", { clip: "Tuck", turn: 60 }], ["penché", { clip: "Duck", turn: 30 }], ["couvert", { clip: "Crouch", turn: 60 }],
+  ["saut", { clip: "Air", turn: 40 }], ["franchit", { clip: "Vault", once: true, at: 0.3, turn: 40 }], ["danse", { clip: "Dance", at: 0.8, turn: 20 }], ["vise", { clip: "AimRifle", turn: 30 }],
+];
+
 /** Les planches, d'après le nombre de mélanges (combos-<corps>.ts) et les pièces du corps */
 const sheetsOf = (count, pieces) => {
 const ALL = Array.from({ length: count }, (_, i) => i);
@@ -93,6 +102,32 @@ return {
   plis: [of("bas").filter((id) => id.includes("jupe")).flatMap((bas) => ["Low", "Sneak", "Slide", "Tuck", "Crouch", "Run"].flatMap((clip) => [-60, 20, 100].map((turn) => (
     { design: 0, wear: { haut: of("haut")[1], bas }, clip, turn, bone: "hips", up: -0.12, tall: 1.2, label: `${name(bas)}, ${clip} ${turn}°` })))), 6, 340, 340],
   menton: [[2, 5].map((design) => ({ design, bone: "head", up: 0.0, tall: 0.2, turn: 0, label: "menton" })), 2, 600, 500],
+  // chaque tenue dans tous ses états (tenue=ecole-marin,... jambes=raye chaussures=talons coiffure=... chapeau=...)
+  ...Object.fromEntries([["", POSES], ["Gestes", GESTURES], ["Silhouettes", null]].map(([key, poses]) => [`tenues${key}`, [of("tenue").flatMap((tenue) => {
+    const wear = { tenue, ...Object.fromEntries(["jambes", "chaussures", "coiffure", "chapeau"].filter((slot) => only[slot]).map((slot) => [slot, of(slot)[0]])) };
+    return poses
+      ? poses.map(([label, shot]) => ({ design: 0, wear, label: `${name(tenue)}, ${label}`, ...shot }))
+      : [["Idle", { turn: 25 }], ["Low", { turn: 40 }], ["Run", { at: 1.3, turn: 50 }]].flatMap(([clip, shot]) => SHAPES.slice(-2).map(([label, shape]) => ({ design: 0, wear, shape, clip, label: `${name(tenue)}, ${label}`, ...shot })));
+  }), poses?.length ?? 6, 300, 480]])),
+  // chaque tenue de près, de face puis de dos, cheveux longs et chaussures tour à tour, puis avec un chapeau
+  tenuesPres: [of("tenue").flatMap((tenue, i) => {
+    const turn = (slot, k) => of(slot)[k % of(slot).length];
+    const long = ["longue", "raide", "nattes", "tresse", "criniere", "bouclee"].map((hair) => `coiffure-${hair}`).filter((id) => of("coiffure").includes(id));
+    const hair = long[i % long.length], shoes = turn("chaussures", i);
+    return [
+      { wear: { tenue, coiffure: hair, chaussures: shoes }, bone: "chest", tall: 0.95, turn: 15 },
+      { wear: { tenue, coiffure: hair, chaussures: shoes }, bone: "chest", tall: 0.95, turn: 195 },
+      { wear: { tenue, coiffure: hair, chaussures: shoes }, bone: "hips", up: -0.6, tall: 0.95, turn: 30 },
+      { wear: { tenue, chapeau: turn("chapeau", i), chaussures: turn("chaussures", i + 5) }, turn: 25 },
+      { wear: { tenue, chapeau: turn("chapeau", i + 14), chaussures: turn("chaussures", i + 3) }, turn: 200 },
+    ].map((shot) => ({ design: 0, label: name(tenue), ...shot }));
+  }), 10, 270, 400],
+  // les bas qui montrent les jambes, en mouvement
+  jambesBas: [of("bas").filter((id) => /jupe|bermuda|short|bouffant/.test(id)).flatMap((bas, i) => [["Idle", 20], ["Idle", 200], ["Run", 40], ["Low", 35], ["Slide", 55]].map(([clip, turn]) => ({ design: 0, wear: { bas, jambes: of("jambes")[i % of("jambes").length] }, clip, at: 1.3, turn, label: name(bas) }))), 10, 260, 420],
+  // chaque paire de jambes de face, de dos, et sous une robe
+  jambes: [of("jambes").flatMap((jambes) => [["bas-jupe-carreaux", "haut", 20], ["bas-jupe-carreaux", "haut", 200], ["tenue-gothique-corset", null, 20]].map(([id, top, turn]) => ({ design: 0, wear: { jambes, chaussures: "chaussures-talons", ...(top ? { bas: id } : { tenue: id }) }, bone: "hips", up: -0.5, tall: 1.12, turn, label: name(jambes) }))), 9, 260, 380],
+  // chaque paire de jambes sous un short, une robe courte et une robe longue (les bas de l'homme)
+  jambesCourt: [of("jambes").flatMap((jambes) => [[{ bas: "bas-short" }, { turn: 20 }], [{ bas: "bas-short" }, { turn: 200 }], [{ tenue: "tenue-annees60" }, { turn: 30 }], [{ tenue: "tenue-annees30" }, { clip: "Run", at: 1.1, turn: 215 }]].filter(([wear]) => Object.values(wear).every((id) => pieces[id])).map(([wear, shot]) => ({ design: 0, wear: { jambes, ...wear }, bone: "hips", up: -0.42, tall: 1.2, label: name(jambes), ...shot }))), 8, 280, 380],
   taches: [[0, 1].map((design) => ({ design, stain: true, turn: 10, label: "taches (stains.ts)" })), 2, 400, 700],
 };
 };
