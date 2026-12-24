@@ -17,9 +17,12 @@ export interface Charge {
 export interface Flight {
   readonly speed: number;
   readonly fall: number;
-  /** Il rebondit : part de vitesse gardée. Il explose alors au bout de `fuse` (s) */
+  /** Il rebondit : part de vitesse gardée */
   readonly bounce?: number;
+  /** Il explose au bout de ce temps (s) */
   readonly fuse?: number;
+  /** Rebonds permis : le mur suivant l'éteint. Sans cela, il rebondit et roule sans fin */
+  readonly bounces?: number;
 }
 
 /** Tenir le tir pour viser de plus près : le coup part quand on relâche */
@@ -46,7 +49,7 @@ export type WeaponId =
   | ("bat" | "guitar" | "pan" | "hammer")
   | ("nine" | "ninepair" | "colt" | "uzi" | "pump" | "sniper")
   | ("launcher" | "rocket" | "mine" | "molotov")
-  | ("knuckles" | "extinguisher");
+  | ("knuckles" | "extinguisher" | "beam" | "ricochet");
 
 /** Comment elle se tient : de là viennent les gestes et la vue */
 export type Hold =
@@ -97,6 +100,8 @@ export interface WeaponDef {
   readonly single?: WeaponId;
   /** Temps avant de revenir au sol, si ce n'est pas celui des autres (s) */
   readonly back?: number;
+  /** Temps où le rayon du tir reste visible dans l'air, et montre d'où il vient (s) */
+  readonly linger?: number;
   /** Recul : de combien le viseur monte à chaque tir (rad) */
   readonly kick?: number;
   /** Un seul coup, puis il faut recharger : les bots s'en méfient de près */

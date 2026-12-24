@@ -138,10 +138,24 @@ const modern: readonly WeaponDef[] = [
   { ...blade("extinguisher", 75, 0.6, 2), cloud: true },
 ];
 
+/** Celles de la Planète K : le camp du bunker, puis celui du vaisseau */
+const spatial: readonly WeaponDef[] = [
+  // (plus fort que le fusil de précision, mais plus lent, et son rayon le dénonce)
+  {
+    ...gun("beam", "rifle", 84, 1.4, 3, 2.2, 140),
+    ...{ kick: 0.04, spare: 9, back: 45, linger: 0.5 },
+    scope: { time: 0.75, zoom: 0.72, least: 0.5 },
+  },
+  {
+    ...gun("ricochet", "one", 44, 0.32, 8, 1.5),
+    flight: { speed: 32, fall: 0, bounce: 0.92, bounces: 2 },
+  },
+];
+
 /** Dans cet ordre pour le réseau */
 export const WEAPONS: readonly WeaponDef[] = [
   ...[REVOLVER, PAIR, BOW, SLING],
-  ...[...guns, ...blades, ...thrown, ...modern],
+  ...[...guns, ...blades, ...thrown, ...modern, ...spatial],
 ];
 
 export const ARMS = Object.fromEntries(

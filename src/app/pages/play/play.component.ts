@@ -25,6 +25,7 @@ import { PauseMenuComponent } from "../../hud/pause-menu.component";
 import type { LinkInfo } from "../../net/link";
 import { OnlineService } from "../../net/online.service";
 import { SpectatorComponent } from "../../hud/spectator.component";
+import { ARMS } from "../../sim/armory";
 import { knownMap } from "../../sim/maps";
 import { TouchPadComponent } from "../../hud/touch-pad.component";
 import { WeaponHudComponent } from "../../hud/weapon-hud.component";
@@ -64,6 +65,11 @@ export class PlayComponent {
   protected readonly pausedHud = computed(() => {
     const hud = this.hud();
     return hud?.paused ? hud : null;
+  });
+  /** L'arme en main a une lunette */
+  protected readonly scoped = computed(() => {
+    const id = this.hud()?.weapon;
+    return id !== undefined && ARMS[id].scope !== undefined;
   });
   /** Banc d'essai : personnages ajoutés */
   protected readonly crowd = signal(0);

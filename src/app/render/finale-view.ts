@@ -15,6 +15,7 @@ import { WeaponDef, WeaponId, areaOf } from "../sim/weapon";
 import { projectile } from "./bombs-view";
 import { arrowGeometry } from "./arrows-view";
 import type { Arsenal } from "./arsenal";
+import { PLASMA } from "./plasma-view";
 
 interface Point {
   readonly x: number;
@@ -25,7 +26,7 @@ interface Point {
 /** Les armes qui tirent autre chose que du plomb */
 const BEAMS: Partial<Record<WeaponId, string>> = {
   ...{ raygun: "#7dff9a", laser: "#ff5fd0", acid: "#b6ff3a" },
-  ...{ wand: "#ff9af0" },
+  ...{ wand: "#ff9af0", beam: "#5fd8ff", ricochet: PLASMA },
 };
 const DARTS = new Set<WeaponId>(["bow", "crossbow", "blowgun"]);
 

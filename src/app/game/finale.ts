@@ -71,6 +71,13 @@ export class BlowWatch {
       this.follow(by, { def, from: muzzle(by), hit, event });
     } else if (event.type === "loose") {
       this.starts.set(`${event.by.id} ${event.arrow.id}`, muzzle(event.by));
+    } else if (event.type === "bounce") {
+      // (la suite du vol part du mur : le ralenti ne le traverse pas)
+      const { by, arrow, x, y, z } = event;
+      const key = `${by.id} ${arrow.id}`;
+      if (this.starts.has(key)) {
+        this.starts.set(key, { x, y, z });
+      }
     } else if (event.type === "strike") {
       const { by, arrow, hit } = event;
       const key = `${by.id} ${arrow.id}`;

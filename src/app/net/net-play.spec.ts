@@ -322,6 +322,30 @@ describe("partie en ligne", () => {
     }
   });
 
+  it("compte une seule fois la bille qui touche après un rebond", () => {
+    for (const fromGuest of [true, false]) {
+      const { world, guest, go, count, log } = archers();
+      for (const w of [world, guest.world]) {
+        w.fighters.forEach((f) => (f.weapon = createWeapon(ARMS.ricochet)));
+      }
+      // (par terre à mi-chemin, puis dans les jambes)
+      const spit = { fire: true, pitch: -0.62 };
+      const aim = { pitch: -0.62 };
+      const [host, other] = fromGuest ? [aim, spit] : [spit, aim];
+      go(DT, { yaw: Math.PI, ...host }, other);
+      go(1, { yaw: Math.PI, ...aim }, aim);
+      const [a, b] = [world.fighters[0]!, world.fighters[1]!];
+      const [foe, shooter] = fromGuest ? [a, b] : [b, a];
+      expect(foe.health).toBeLessThan(FIGHT.health);
+      expect(shooter.health).toBe(FIGHT.health);
+      const there = guest.world.fighters.map((f) => Math.round(f.health));
+      expect(there).toEqual([a, b].map((f) => Math.round(f.health)));
+      expect([count("host", "strike"), count(0, "strike")]).toEqual([1, 1]);
+      expect([count("host", "bounce"), count(0, "bounce")]).toEqual([1, 1]);
+      expect(log.filter(({ event }) => event.type === "hurt")).toHaveLength(2);
+    }
+  });
+
   it("montre l'arme que chacun a en main, et compte ses tirs avec", () => {
     const { world, guest, go, log } = duel(MOBILE);
     for (const w of [world, guest.world]) {

@@ -71,6 +71,19 @@ describe("le dernier coup", () => {
     expect(blast.from.z).toBeGreaterThan(5);
   });
 
+  it("suit une bille depuis son dernier rebond, pas à travers les murs", () => {
+    const { world, me, foe, watch, go } = setup(3.5);
+    give(me, ARMS.ricochet);
+    me.weapon.wait = 0;
+    // (par terre, puis dans le ventre)
+    go(DT, { fire: true, pitch: -0.62 });
+    go(1, { pitch: -0.62 });
+    const blow = watch.winner(world)!;
+    expect(blow).toMatchObject({ by: me, who: foe, def: ARMS.ricochet });
+    expect(blow.from.y).toBeLessThan(0.1);
+    expect(blow.from.z).toBeCloseTo(4.75, 0);
+  });
+
   it("remet dans l'ordre un tir annoncé après sa blessure", () => {
     const { world, me, foe } = setup();
     const events: WorldEvent[] = [];

@@ -171,6 +171,17 @@ export class Effects {
     }
   }
 
+  /** Une bille de plasma s'écrase : des gouttes de lumière qui jaillissent du mur */
+  splat({ x, y, z }: ShotHit | Vector3, color: string): void {
+    for (let i = 0; i < 8; i++) {
+      const drift = () => (Math.random() - 0.5) * 3.4;
+      const tone = i % 3 === 0 ? "#fff0c8" : color;
+      const size = 0.025 + Math.random() * 0.035;
+      const life = 0.22 + Math.random() * 0.2;
+      this.chip(x, y, z, drift(), drift() + 1, drift(), size, tone, life);
+    }
+  }
+
   /** La fumée que laisse une roquette */
   trail({ x, y, z }: Vector3): void {
     const drift = () => (Math.random() - 0.5) * 0.5;
