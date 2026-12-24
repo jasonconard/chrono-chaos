@@ -1,4 +1,5 @@
 import {
+  Box3,
   CircleGeometry,
   Group,
   Mesh,
@@ -60,6 +61,9 @@ const FIRES = [
   { x: -28.75, y: 0.98, z: 1.6, size: 0.9 },
 ] as const;
 
+/** Au-delà, les petits détails d'un lieu ne se dessinent plus (m) */
+const FAINT = 33;
+
 /**
  * Tout ce qui habille la Planète K (design/planet/planet.py) : le relief, dont la
  * matière suit la position, le vaisseau et le bunker, éclairés d'avance par leurs
@@ -75,6 +79,9 @@ export class PlanetView implements Decor {
   private readonly critters: Critters;
   private readonly gliders: Gliders;
   private readonly drapes: Drapes;
+
+  /** Les petits détails de chaque lieu, et la boîte qui les contient */
+  private readonly fine: { readonly mesh: Mesh; readonly box: Box3 }[] = [];
 
   private constructor(part: (name: string) => Mesh) {
     const ground = part(RELIEF[0]!).material as MeshLambertMaterial;
@@ -98,12 +105,14 @@ export class PlanetView implements Decor {
       mesh.castShadow = cast;
       mesh.receiveShadow = true;
       this.root.add(mesh);
+      return mesh;
     };
     RELIEF.forEach((name) => add(name, true, soil));
     add("far", false, soil);
     PLACES.forEach((name) => {
       add(name, true);
-      add(`${name}_thin`, false);
+      const mesh = add(`${name}_thin`, false);
+      this.fine.push({ mesh, box: new Box3().setFromObject(mesh) });
     });
     add("blink", false, blinking(map));
     this.critters = new Critters(loosen(part("critter")), map);
@@ -129,6 +138,10 @@ export class PlanetView implements Decor {
   update(dt: number, world: World, eye: Object3D): void {
     const { force } = stormOf(world);
     this.sky.position.copy(eye.position);
+    // (de l'autre bout de la carte, dans la brume, on ne les distingue plus)
+    this.fine.forEach(({ mesh, box }) => {
+      mesh.visible = box.distanceToPoint(eye.position) < FAINT;
+    });
     this.sand.update(dt, force, eye);
     this.flames.update(eye, () => 0);
     this.smoke.update(dt, eye, force);

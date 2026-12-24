@@ -12,7 +12,8 @@ cloth1 cloth2 cloth3 flag cards beans blue green dark bulbr bulbg membrane2 seat
 def cell(n): i=CELLS.index(n); return (i%16*64,i//16*64)
 # nom : (largeur, hauteur) en points
 WANT=dict(number=(176,56),tourism=(112,150),tourism2=(112,150),days=(128,72),menu=(128,120),neighbour=(150,72),turret=(150,56),guard=(128,104),lost=(80,96),rent=(120,72),exit=(112,28),ravine=(112,28),here=(150,110),feed=(128,56),helmet=(112,72),
-    ration=(80,36),fragile=(80,36),tally=(96,48),arch=(150,56),sandsale=(150,56),brake=(128,36),glyph1=(128,40),glyph2=(64,64),glyph3=(96,96),radar=(64,64),scope=(96,48),dials=(96,32),alienmap=(128,96),porthole=(64,64),photo=(48,40),letter=(48,56),bootsign=(96,40),mine=(112,56),roofsign=(150,40),shower=(112,40),bunk=(96,28))
+    ration=(80,36),fragile=(80,36),tally=(96,48),arch=(150,56),sandsale=(150,56),brake=(128,36),glyph1=(128,40),glyph2=(64,64),glyph3=(96,96),radar=(64,64),scope=(96,48),dials=(96,32),alienmap=(128,96),porthole=(64,64),photo=(48,40),letter=(48,56),bootsign=(96,40),mine=(112,56),roofsign=(150,40),shower=(112,40),bunk=(96,28),
+    distrib=(96,96),concours=(150,40),trou=(120,72),eau=(112,40),velo=(128,40),strategie=(150,40),roger=(96,112),premier=(40,36))
 SIGNS={}
 def _pack():
     x,y,row=0,324,0
@@ -127,6 +128,11 @@ if __name__=='__main__':
     sheet('arch','#8f6a44',W,[('ARCHE NATURELLE',5,17,'rock',None),('chute de pierres et de gens',29,14,'din','#f0d8a0')],'#5a3f2a',3,.2); sheet('sandsale','#8f6a44',W,[('SABLE À VENDRE',5,18,'rock',None),('se servir',29,15,'din','#f0d8a0')],'#5a3f2a',3,.2)
     sheet('brake','#a03428',W,[('PENSEZ À FREINER',8,18,'din',None)],W,2); sheet('bootsign',W,K,[('ESSUYEZ',3,16,'imp',OL),('VOS BOTTES',20,14,'din',None)],OL,1); sheet('mine','#a03428',W,[('CHAMP DE MINES',4,16,'imp',None),('(provisoirement à sec)',28,14,'din',None)],W,2)
     sheet('roofsign',W,K,[('TOIT : SAUT INTERDIT',5,16,'din',RD),('retour par l’escalier',21,13,'din',None)],RD,1); sheet('shower','#33506a',W,[('DOUCHE AU SABLE',4,15,'imp',None),('eau : bientôt',21,14,'din',None)],W,1); sheet('bunk','#d8c49a',K,[('RÉSERVÉ : ROGER',6,14,'din',None)],K,1)
+    sheet('distrib','#a83a30',W,[('SABLE FRAIS',5,17,'imp','#ffcf5a'),('fin',30,14,'din',None),('demi-fin',45,14,'din',None),('avec cailloux',60,14,'din',None),('rend le sable',77,13,'din','#ffcf5a')],W,2)
+    sheet('concours','#e0d4b4',K,[('CONCOURS DE CHÂTEAUX',4,15,'imp',RD),('un seul candidat : Roger',22,13,'din',None)],RD,2); sheet('eau','#33506a',W,[('EAU POTABLE',3,16,'imp',None),('en théorie',22,14,'din',None)],W,1)
+    sheet('trou',W,K,[('CE TROU',4,18,'imp',RD),('n’est pas une évasion.',28,13,'din',None),('C’est une fenêtre.',44,14,'din',None)],RD); sheet('velo','#e0ac34',K,[('PÉDALEZ',4,16,'imp',None),('ou restez dans le noir',22,13,'din',None)],K,2)
+    sheet('strategie',W,K,[('PLAN DE BATAILLE',4,16,'imp',OL),('ne pas éternuer',22,14,'din',RD)],OL,2); sheet('premier','#ffcf5a',K,[('1er',4,20,'imp',None)],K,1)
+    fill('roger','#d8c49a',.08); rim('roger',K,2); text('roger','OÙ EST ROGER ?',5,14,RD,'imp'); rec('roger',22,26,74,84,'#6a9ab0'); ell('roger',34,34,62,64,'#e0b08a'); rec('roger',32,30,64,42,'#59633f'); rec('roger',30,64,66,84,'#76804f'); rec('roger',40,46,44,50,K); rec('roger',53,46,57,50,K); lin('roger',[(42,57),(54,57)],K,2); text('roger','il me doit 3 sables',90,12,K,'din')
     # ecriture du vaisseau : des ronds, des crochets, des points
     def glyphs(n,bg,ink,x0,y0,s,cols,rows,seed):
         q=random.Random(seed)
