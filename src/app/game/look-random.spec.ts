@@ -65,6 +65,21 @@ describe("un personnage au hasard", () => {
     }
   });
 
+  it("ne tire pas une pièce encore à gagner", () => {
+    localStorage.clear();
+    const more = { ...catalog, pieces: { ...pieces } };
+    more.pieces["tenue-detective"] = { ...pieces["tenue-a"]! };
+    const suits = () =>
+      Array.from(
+        { length: 60 },
+        (_, i) => randomLook("homme", more, seeded(i * 7919 + 1)).pieces.tenue,
+      );
+    localStorage.setItem("fps-settings", '{"unlock":true}');
+    expect(suits()).toContain("tenue-detective");
+    localStorage.clear();
+    expect(suits()).not.toContain("tenue-detective");
+  });
+
   it("essaie toutes les pièces, avec et sans chapeau ni barbe", () => {
     for (const slot of SLOTS) {
       const seen = new Set(draws.map(({ pieces }) => pieces[slot]));

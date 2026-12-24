@@ -41,6 +41,7 @@ describe("l'écran titre", () => {
       expect.stringMatching(
         /^Personnages 65, et les vôtres \/arcade\?etape=perso$/,
       ),
+      expect.stringMatching(/^Ligue et défis.*\/ligue$/),
       "Réglages /reglages",
     ]);
   });
@@ -155,13 +156,7 @@ describe("l'écran titre", () => {
     go.mockResolvedValue(true);
     const { page } = await show();
     page.querySelector<HTMLButtonElement>(".button-main")?.click();
-    expect(go).toHaveBeenCalledWith(["/jeu"], {
-      queryParams: { mode: undefined },
-    });
-    button(page, "Cibles")?.click();
-    expect(go).toHaveBeenCalledWith(["/jeu"], {
-      queryParams: { mode: "cibles" },
-    });
+    expect(go).toHaveBeenCalledWith(["/jeu"]);
   });
 
   it("propose l'installation quand le navigateur l'offre", async () => {

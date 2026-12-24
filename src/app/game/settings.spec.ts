@@ -17,7 +17,14 @@ describe("réglages", () => {
 
   it("retrouve ce qui a été choisi", () => {
     const chosen: Settings = {
-      ...{ gyro: 11, haptics: false, level: "hard", fps: true, gore: true },
+      ...{
+        gyro: 11,
+        haptics: false,
+        level: "hard",
+        fps: true,
+        gore: true,
+        unlock: true,
+      },
       ...{ volume: 0, effects: 35, cries: 100, ambience: 15 },
       ...{ music: 5, aim: -10 },
     };

@@ -25,7 +25,7 @@ import { MAPS, MAP_IDS } from "../sim/maps";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
 
 interface Choice {
-  readonly key: "haptics" | "level" | "gore" | "fps";
+  readonly key: "haptics" | "level" | "gore" | "fps" | "unlock";
   readonly label: string;
   readonly options: readonly (readonly [
     value: string | boolean,
@@ -204,6 +204,11 @@ export class SettingsPanelComponent {
       },
       { key: "gore", label: "Mode gore", options: YES_NO },
       { key: "fps", label: "Afficher les FPS", options: YES_NO },
+      // (pour les essais, avec les mesures : épreuves et récompenses)
+      this.lab() &&
+        this.settings().fps && {
+          ...{ key: "unlock", label: "Tout débloquer", options: YES_NO },
+        },
     ];
     return list.filter((choice) => choice !== false);
   });

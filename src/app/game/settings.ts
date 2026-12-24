@@ -30,6 +30,8 @@ export interface Settings {
   readonly aim: number;
   /** Montre les mesures du jeu */
   readonly fps: boolean;
+  /** Pour les essais : toutes les épreuves et leurs récompenses (game/ligue.ts) */
+  readonly unlock: boolean;
   /** Des giclées et des taches, au lieu des étoiles */
   readonly gore: boolean;
 }
@@ -38,6 +40,7 @@ export interface Settings {
 export const DEFAULTS: Settings = {
   gyro: nativeFeel()?.hasGyro() ? 8 : 0,
   ...{ haptics: true, level: "normal", fps: false, gore: false },
+  unlock: false,
   ...{ volume: 80, effects: 90, cries: 50, ambience: 60 },
   ...{ music: 60, aim: 0 },
 };
@@ -59,7 +62,7 @@ export function loadSettings(): Settings {
     const saved = JSON.parse(
       localStorage.getItem(KEY) ?? "{}",
     ) as Partial<Settings>;
-    const flag = (key: "haptics" | "fps" | "gore") =>
+    const flag = (key: "haptics" | "fps" | "gore" | "unlock") =>
       typeof saved[key] === "boolean" ? saved[key] : DEFAULTS[key];
     const level = (
       key: "volume" | "effects" | "cries" | "ambience" | "music" | "aim",
@@ -75,6 +78,7 @@ export function loadSettings(): Settings {
       gyro: notch(saved.gyro),
       level: GRADES.find((grade) => grade === saved.level) ?? DEFAULTS.level,
       ...{ haptics: flag("haptics"), fps: flag("fps"), gore: flag("gore") },
+      unlock: flag("unlock"),
       ...{ volume: level("volume"), effects: level("effects") },
       ...{ cries: level("cries"), ambience: level("ambience") },
       ...{ music: level("music"), aim: level("aim", -10) },

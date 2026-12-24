@@ -9,6 +9,7 @@ import type { ZoneState } from "../game/standings";
 import { WEAPON_NAMES } from "../game/weapon-names";
 import { KIT } from "../sim/kits";
 import { LETTERS, sided } from "../sim/quests";
+import { MedalComponent } from "../shared/medal.component";
 import { IconComponent } from "../shared/icon.component";
 
 const KEYS = {
@@ -19,11 +20,13 @@ const KEYS = {
 /** Santé, balles, score et temps */
 @Component({
   selector: "app-weapon-hud",
-  imports: [IconComponent],
+  imports: [IconComponent, MedalComponent],
   template: `
     <div
       class="top"
-      [class.wide]="(limit() ?? 0) >= 50 || hud().mode === 'virus' || horde()"
+      [class.wide]="
+        (limit() ?? 0) >= 50 || hud().mode === 'virus' || horde() || hud().unit
+      "
     >
       @if (!calm()) {
         <p
@@ -44,6 +47,8 @@ const KEYS = {
             <app-icon class="gold" name="heart" />
           } @else if (hud().goal && us()) {
             <small class="gold">Nous</small>
+          } @else if (hud().unit) {
+            <!-- (seul : pas de rang) -->
           } @else if (limit()) {
             <small class="gold">n° {{ hud().place }}</small>
           } @else if (horde()) {
@@ -52,7 +57,9 @@ const KEYS = {
             <span class="disc" aria-hidden="true"></span>
           }
           {{ hud().score }}
-          @if (limit(); as goal) {
+          @if (hud().unit; as unit) {
+            <small>{{ unit }}</small>
+          } @else if (limit(); as goal) {
             <small>/ {{ goal }}</small>
           } @else if (timed()) {
             <small>victime{{ hud().score > 1 ? "s" : "" }}</small>
@@ -70,7 +77,10 @@ const KEYS = {
         >
           {{ clock(endless() ? hud().played : hud().left) }}
         </p>
-        @if (
+        @if (hud().unit && !hud().rival) {
+          <!-- (rien à surveiller) -->
+        } @else if (
+          hud().unit ||
           hud().mode === "survival" ||
           timed() ||
           hud().mode === "virus" ||
@@ -108,6 +118,11 @@ const KEYS = {
           <p class="quest" [class.sick]="hud().sick">{{ quest }}</p>
         }
       </div>
+    }
+    @if (hud().aim; as aim) {
+      @for (one of [aim]; track one.medal) {
+        <p class="medal"><app-medal [medal]="one.medal" />{{ one.line }}</p>
+      }
     }
     @if (hud().sick) {
       <span class="fever"></span>
@@ -147,7 +162,7 @@ const KEYS = {
           </p>
         }
         <div class="plate state">
-          @if (hud().goal) {
+          @if (hud().goal && !hud().unit) {
             <div
               class="health"
               role="meter"

@@ -15,6 +15,8 @@ export const STORM = {
   rise: 1.5,
   /** Au plus fort, on ne voit pas plus loin (m) */
   sight: 12,
+  /** Encore et encore (twists.ts) : la première, puis d'une à l'autre (s) */
+  eager: { first: 15, period: 32 },
 } as const;
 
 export interface Storm {
@@ -25,8 +27,11 @@ export interface Storm {
 }
 
 /** Où elle en est après `played` secondes de partie */
-export function stormAt(played: number): Storm {
-  const { first, period, warn, last, rise } = STORM;
+export function stormAt(
+  played: number,
+  { first, period }: { first: number; period: number } = STORM,
+): Storm {
+  const { warn, last, rise } = STORM;
   const since = played - first;
   // (depuis le début de la dernière ; négatif juste avant la suivante)
   const t = since < 0 ? since : ((since + warn) % period) - warn;
@@ -39,14 +44,18 @@ export function stormAt(played: number): Storm {
   };
 }
 
+type Sky = Pick<World, "room" | "match"> & Partial<Pick<World, "twists">>;
+
 const CALM: Storm = { near: false, force: 0 };
 
 /** Celle de cette partie ; jamais à l'entraînement ni dans les autres cartes */
-export const stormOf = ({ room, match }: Pick<World, "room" | "match">) =>
-  room.storms && match ? stormAt(match.played) : CALM;
+export const stormOf = ({ room, match, twists }: Sky): Storm =>
+  room.storms && match
+    ? stormAt(match.played, twists?.stormy ? STORM.eager : STORM)
+    : CALM;
 
 /** Jusqu'où l'on voit (m) ; infini : aussi loin que d'habitude */
-export function sightIn(world: Pick<World, "room" | "match">): number {
+export function sightIn(world: Sky): number {
   const { force } = stormOf(world);
   return force > 0 ? STORM.sight / force : gloom(world);
 }

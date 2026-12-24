@@ -14,9 +14,11 @@ import { Router, RouterLink } from "@angular/router";
 import type { FrameStats } from "../../game/frame-stats";
 import { GameRuntime } from "../../game/game-runtime";
 import type { HudState } from "../../game/hud-state";
+import { isOpen } from "../../game/ligue";
 import { loadLoadout } from "../../game/loadout";
 import { loadRules } from "../../game/match-rules";
 import { Settings, loadSettings, saveSettings } from "../../game/settings";
+import { findTrial } from "../../game/trials";
 import { CrosshairComponent } from "../../hud/crosshair.component";
 import { DebugPanelComponent } from "../../hud/debug-panel.component";
 import { FinaleComponent } from "../../hud/finale.component";
@@ -28,6 +30,7 @@ import { SpectatorComponent } from "../../hud/spectator.component";
 import { ARMS } from "../../sim/armory";
 import { knownMap } from "../../sim/maps";
 import { TouchPadComponent } from "../../hud/touch-pad.component";
+import { TrialOverComponent } from "../../hud/trial-over.component";
 import { WeaponHudComponent } from "../../hud/weapon-hud.component";
 
 @Component({
@@ -41,6 +44,7 @@ import { WeaponHudComponent } from "../../hud/weapon-hud.component";
     RouterLink,
     SpectatorComponent,
     TouchPadComponent,
+    TrialOverComponent,
     WeaponHudComponent,
   ],
   templateUrl: "./play.component.html",
@@ -53,6 +57,10 @@ export class PlayComponent {
 
   /** #/jeu?mode=cibles : l'entraînement ; en-ligne : la partie du salon */
   readonly mode = input<string>();
+
+  /** #/jeu?epreuve=bienvenue : un match ou un défi de la ligue */
+  readonly epreuve = input<string>();
+  protected readonly trial = computed(() => findTrial(this.epreuve()));
 
   /** #/jeu?balade=tower : seul dans cette carte, sans partie */
   readonly balade = input<string>();
@@ -99,6 +107,11 @@ export class PlayComponent {
         void router.navigate(["/en-ligne"]);
         return;
       }
+      const trial = this.trial();
+      if (this.epreuve() !== undefined && !(trial && isOpen(trial))) {
+        void router.navigate(["/ligue"]);
+        return;
+      }
       this.host.set(party?.host ?? true);
       try {
         const runtime = await GameRuntime.start({
@@ -108,6 +121,7 @@ export class PlayComponent {
           settings: this.settings(),
           loadout: loadLoadout(),
           rules: this.mode() === "cibles" ? null : this.rules,
+          trial,
           visit: this.visit(),
           party,
           onStats: (stats, link) => {

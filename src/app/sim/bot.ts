@@ -23,6 +23,7 @@ import { Weapon, areaOf, flightOf, pullOf } from "./weapon";
 import { Cloud, Fire, hazy, inFire } from "./hazards";
 import type { PlayerInput, Rules } from "./world";
 import type { Rng } from "./rng";
+import type { Twists } from "./twists";
 
 /** Ce qui ne change pas avec la difficulté (voir level.ts) */
 export const BOT = {
@@ -105,6 +106,8 @@ export const BOT = {
 
 /** Où viser au-dessus des pieds (m) : varié, pour voir toutes les réactions */
 const AIM_AT = [1.15, 1.15, 1.2, 1.2, 0.5, 0.5, 0.1, 1.68];
+/** Quand seule la tête compte (twists.ts) */
+const SKULL = 1.64;
 
 interface Place {
   readonly x: number;
@@ -209,6 +212,7 @@ export interface Surroundings {
   readonly kits: readonly Kit[];
   readonly chandelier?: Chandelier | null;
   readonly rules?: Pick<Rules, "friendly"> & Partial<Pick<Rules, "mode">>;
+  readonly twists?: Twists | null;
   readonly clouds?: readonly Cloud[];
   readonly fires?: readonly Fire[];
   readonly doors?: readonly Door[];
@@ -741,7 +745,8 @@ function aim(
   brain.react -= dt;
   const eye = eyeOf(body, spot);
   const { drop: sunk, leanX, leanZ } = enemy.body.stance;
-  const high = brain.aimAt / BODY.eye;
+  const aimAt = around.twists?.headOnly ? SKULL : brain.aimAt;
+  const high = aimAt / BODY.eye;
   let x = enemy.body.x + leanX * high - eye.x;
   let z = enemy.body.z + leanZ * high - eye.z;
   const gap = Math.hypot(x, z);
@@ -772,7 +777,7 @@ function aim(
   const goalYaw = Math.atan2(-x, -z) + Math.sin(wobble * 2.3) * error;
   const drop = chain
     ? chain.y - eye.y
-    : enemy.body.y + brain.aimAt - sunk * high - eye.y + fall;
+    : enemy.body.y + aimAt - sunk * high - eye.y + fall;
   const goalPitch =
     Math.atan2(drop, chain ? Math.hypot(x, z) : gap) +
     Math.sin(wobble * 3.1 + 2) * error * 0.6;

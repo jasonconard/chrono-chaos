@@ -29,10 +29,10 @@
         >Personnages <small>{{ count }}, et les vôtres</small></span
       >
     </a>
-    <button class="button" type="button" (click)="play('cibles')">
-      <app-icon name="target" />
-      <span>Cibles <small>S’entraîner</small></span>
-    </button>
+    <a class="button" routerLink="/ligue">
+      <app-icon name="trophy" />
+      <span>Ligue et défis <small>Médailles</small></span>
+    </a>
   </nav>
   <div class="clock">
     <app-portal [map]="shown()" [to]="next()" />

@@ -12,8 +12,11 @@ import {
   MOST_CREATIONS,
   copyCreation,
   dropCreation,
+  portraitOf,
 } from "../../game/creations";
 import type { Loadout } from "../../game/loadout";
+import { locks } from "../../game/ligue";
+import type { Trial } from "../../game/trials";
 import { IconComponent } from "../../shared/icon.component";
 import { LiveCastComponent } from "../../shared/live-cast.component";
 import { CASTS, CastId } from "../../sim/cast";
@@ -35,7 +38,19 @@ export interface Who {
   imports: [CastListComponent, IconComponent, LiveCastComponent, RouterLink],
   template: `
     <section class="cut chosen">
-      @if (who(); as chosen) {
+      @if (sealed(); as trial) {
+        <img class="shade" [src]="shade()" alt="" />
+        <h1>À débloquer</h1>
+        <p>Une médaille d’argent dans «&nbsp;{{ trial.name }}&nbsp;»</p>
+        <div class="acts">
+          <a
+            class="button"
+            routerLink="/ligue"
+            [queryParams]="{ epreuve: trial.id }"
+            ><app-icon name="trophy" />Voir l’épreuve</a
+          >
+        </div>
+      } @else if (who(); as chosen) {
         <app-live-cast
           [cast]="chosen.cast"
           [look]="chosen.look"
@@ -80,13 +95,13 @@ export interface Who {
           class="button"
           type="button"
           aria-label="Au hasard"
-          [attr.aria-pressed]="!who()"
+          [attr.aria-pressed]="!who() && !sealed()"
           (click)="choose({ cast: null, made: null })"
         >
           <app-icon name="dice" />
         </button>
         @if (made(); as own) {
-          @if (creations().length < most) {
+          @if (!sealed() && creations().length < most) {
             <button
               class="button"
               type="button"
@@ -102,6 +117,7 @@ export interface Who {
     <app-cast-list
       [creations]="creations()"
       [picked]="picked()"
+      [locked]="locked"
       (pick)="pick($event)"
       (create)="create.emit()"
     />
@@ -121,21 +137,39 @@ export class WhoStepComponent {
   readonly create = output<void>();
   protected readonly most = MOST_CREATIONS;
   protected readonly doubt = signal(false);
+  /** Ce qui reste à gagner, et celui qu'on vient de toucher */
+  protected readonly locked = locks();
+  protected readonly sealed = signal<Trial | null>(null);
+  protected readonly shade = computed(() => {
+    const reward = this.sealed()?.reward;
+    return reward && "cast" in reward ? portraitOf(reward.cast, null) : "";
+  });
   protected readonly made = computed(() =>
     this.creations().find(({ id }) => id === this.loadout().made),
   );
   protected readonly picked = computed(() => {
-    const id = this.made()?.id ?? this.loadout().cast;
+    const reward = this.sealed()?.reward;
+    const id =
+      reward && "cast" in reward
+        ? reward.cast
+        : (this.made()?.id ?? this.loadout().cast);
     return id ? [id] : [];
   });
 
   protected pick(id: string) {
+    const trial = this.locked.get(id);
+    if (trial) {
+      this.doubt.set(false);
+      this.sealed.set(trial);
+      return;
+    }
     const cast = CASTS.find((one) => one === id);
     this.choose(cast ? { cast, made: null } : { made: id });
   }
 
   protected choose(more: Partial<Loadout>) {
     this.doubt.set(false);
+    this.sealed.set(null);
     this.changed.emit({ ...this.loadout(), ...more });
   }
 

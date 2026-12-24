@@ -47,7 +47,8 @@ export function aimSlowdown(
     }
   };
   for (const target of targets) {
-    if (target.up) {
+    // (rien n'aide à viser un passant)
+    if (target.up && !target.card?.friend) {
       near(target.x, target.y + TARGET.center, target.z, TARGET.radius);
     }
   }

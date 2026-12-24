@@ -4,6 +4,7 @@ import { MatchRules, readRules } from "../game/match-rules";
 import { drawTroop, fitTroop, troopView } from "../game/troops";
 import { DEFAULT_SET, WeaponSet, readSet } from "../sim/armory";
 import { CASTS, CastId, drawCast } from "../sim/fighter";
+import { PRIZES } from "../game/ligue";
 import { BODIES } from "../sim/look";
 import { MapId, drawMap, knownMap } from "../sim/maps";
 import type { Persona } from "../sim/world";
@@ -129,7 +130,8 @@ export function makePlan(
   { set, map, rules, troop, creations }: Setup,
 ): Plan {
   const taken = players.flatMap(({ cast }) => cast ?? []);
-  const cast = drawCast(seed, players.length, taken);
+  // (l'hôte ne sait pas ce que chacun a débloqué : le hasard s'en passe)
+  const cast = drawCast(seed, players.length, [...taken, ...PRIZES]);
   // (deux joueurs peuvent choisir le même personnage, pas un bot)
   const humans = players.map(({ name, cast: own, made }) =>
     personaOf(name, own ?? cast.shift()!, made),

@@ -35,6 +35,7 @@ import { PLASMA, PlasmaView, isPlasma } from "../render/plasma-view";
 import { PickupsView } from "../render/pickups-view";
 import { TurretView } from "../render/turret-view";
 import { TowerView } from "../render/tower-view";
+import { DrillView } from "../render/drill-view";
 import { QuestView } from "../render/quest-view";
 import { ManorView } from "../render/manor-view";
 import { PlanetView } from "../render/planet-view";
@@ -158,6 +159,7 @@ export class Shooting {
   private readonly beast: BeastView | null;
   /** Le sablier ou les zones ; nul dans les autres modes */
   private readonly quest: QuestView | null;
+  private readonly drill: DrillView | null;
   /** Nulle dans une arène sans tourelle */
   private readonly turret: TurretView | null;
   private readonly props: PropsView;
@@ -223,6 +225,10 @@ export class Shooting {
     if (this.quest) {
       stage.scene.add(this.quest.root);
     }
+    this.drill = world.drill && new DrillView(world, world.drill);
+    if (this.drill) {
+      stage.scene.add(this.drill.root);
+    }
     const { turret } = world.room;
     this.turret = turret ? new TurretView(turret) : null;
     if (this.turret) {
@@ -257,7 +263,10 @@ export class Shooting {
     const arsenal = await Arsenal.load("assets/weapons/arsenal.glb");
     const [hands, targets, decor, troupe] = await Promise.all([
       HandsView.load("assets/weapons", arsenal),
-      TargetsView.load("assets/props/target.glb", world.targets),
+      TargetsView.load(
+        "assets/props/target.glb",
+        world.drill ? [] : world.targets,
+      ),
       dress(world),
       Troupe.load(stage, world, arsenal),
     ]);
@@ -307,6 +316,14 @@ export class Shooting {
         return this.shatter(event);
       case "smash":
         return this.smash(event);
+      case "ready":
+        return this.ready(event);
+      case "pop":
+        return this.at(event.target, "pop", 0.8);
+      case "gain":
+        return this.gain(event);
+      case "ring":
+        return this.ring(event);
       case "plunge":
         return this.plunge(event);
       case "loaded":
@@ -381,6 +398,7 @@ export class Shooting {
     this.notices.update(dt);
     this.turret?.update(this.world.turret, this.world);
     this.quest?.update(dt, this.stage.camera);
+    this.drill?.update(dt, ahead, this.stage.camera);
     this.props.update(dt);
     this.hazards.update(dt, this.stage.camera);
     this.sounds.breathe(voiceIn(me), this.world.match?.over ? 0 : perilOf(me));
@@ -605,6 +623,7 @@ export class Shooting {
     this.pickups.dispose();
     this.kits.dispose();
     this.quest?.dispose();
+    this.drill?.dispose();
     this.targets.dispose();
     this.troupe.dispose();
     this.hazards.dispose();
@@ -860,6 +879,34 @@ export class Shooting {
     this.props.burst(at, dx, dz);
     const { volume, pan } = this.heard(this.world.props[at]!);
     this.sounds.play("glass", volume * 0.6, pan);
+  }
+
+  /** Un défi : trois, deux, un, partez */
+  private ready({ count }: Of<"ready">): void {
+    this.sounds.play(count > 0 ? "tick" : "point");
+    this.say(count > 0 ? `${count}…` : "Partez !");
+    if (count === 0) {
+      this.haptics.play("tap");
+    }
+  }
+
+  private gain({ points, times, friend }: Of<"gain">): void {
+    if (friend) {
+      this.sounds.play("hurt", 0.6);
+      this.say(`Oups, un passant ! −${-points}`);
+      return;
+    }
+    this.sounds.play("tick", 0.5);
+    this.say(times > 1 ? `+${points} (×${times})` : `+${points}`);
+  }
+
+  /** Un anneau passé */
+  private ring({ left }: Of<"ring">): void {
+    this.sounds.play(left > 0 ? "point" : "over");
+    this.haptics.play("tap");
+    if (left > 0) {
+      this.say(left === 1 ? "Dernier anneau !" : `Encore ${left} anneaux`);
+    }
   }
 
   /** Tombé dans le vide, poussé ou non */

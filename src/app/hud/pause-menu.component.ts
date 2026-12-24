@@ -12,8 +12,10 @@ import {
 import { RouterLink } from "@angular/router";
 import { HudState, clock } from "../game/hud-state";
 import type { Settings } from "../game/settings";
+import type { Trial } from "../game/trials";
 import type { Device } from "../input/actions";
 import { IconComponent } from "../shared/icon.component";
+import { MedalComponent } from "../shared/medal.component";
 import { sided } from "../sim/quests";
 import { MAPS, MapId } from "../sim/maps";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
@@ -66,6 +68,7 @@ const HELP: Readonly<Record<Device, { title: string; lines: Lines }>> = {
   selector: "app-pause-menu",
   imports: [
     IconComponent,
+    MedalComponent,
     PadMenuDirective,
     RouterLink,
     SettingsPanelComponent,
@@ -83,6 +86,9 @@ const HELP: Readonly<Record<Device, { title: string; lines: Lines }>> = {
         <div class="menu">
           <h1>Pause</h1>
           <p>{{ summary() }}</p>
+          @if (hud().aim; as aim) {
+            <p class="aim"><app-medal [medal]="aim.medal" />{{ aim.line }}</p>
+          }
           <button
             #first
             class="button button-main"
@@ -104,10 +110,15 @@ const HELP: Readonly<Record<Device, { title: string; lines: Lines }>> = {
           }
           <a
             class="button button-quiet"
-            [routerLink]="visit() ? '/reglages' : '/'"
+            [routerLink]="visit() ? '/reglages' : trial() ? '/ligue' : '/'"
+            [queryParams]="trial() ? { epreuve: trial()!.id } : null"
           >
             <app-icon name="exit" />{{
-              visit() ? "Choisir une autre carte" : "Quitter la partie"
+              visit()
+                ? "Choisir une autre carte"
+                : trial()
+                  ? "Quitter l’épreuve"
+                  : "Quitter la partie"
             }}
           </a>
         </div>
@@ -135,6 +146,8 @@ export class PauseMenuComponent {
   readonly versus = input(true);
   /** La carte où l'on se balade seul */
   readonly visit = input<MapId | null>(null);
+  /** L'épreuve de la ligue en cours */
+  readonly trial = input<Trial | null>(null);
   /** Banc d'essai : personnages ajoutés */
   readonly crowd = input(0);
   readonly settings = input.required<Settings>();

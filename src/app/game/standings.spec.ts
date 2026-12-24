@@ -1,5 +1,6 @@
 import { ARENAS } from "../sim/arenas";
 import type { Look } from "../sim/look";
+import { DRILLS } from "../sim/drills";
 import { ROOM } from "../sim/room";
 import { createWorld } from "../sim/world";
 import { placeOf, scoreboard, standings } from "./standings";
@@ -46,6 +47,32 @@ describe("standings", () => {
     // (devant, on surveille le deuxième)
     expect(placeOf(world)).toMatchObject({
       ...{ place: 1, rival: { name: "Rosa" } },
+    });
+  });
+});
+
+describe("les fourmis dans les jambes", () => {
+  it("préviennent avant de piquer", () => {
+    const world = createWorld(ROOM, {
+      ...{ bots: ["cowboy"], twists: { restless: true } },
+    });
+    expect(scoreboard(world).quest).toBeUndefined();
+    world.strain.still = 0.7;
+    expect(scoreboard(world).quest).toBe("Bougez !");
+  });
+});
+
+describe("le score d'un défi", () => {
+  it("compte les anneaux, les points et ce qui reste à casser", () => {
+    const race = createWorld(ARENAS.town, { drill: DRILLS.toits });
+    expect(scoreboard(race)).toMatchObject({
+      ...{ score: 0, unit: "/ 11 anneaux", rival: "" },
+    });
+    const smash = createWorld(ARENAS.town, { drill: DRILLS.saloon });
+    Object.assign(smash.drill!, { wait: 0, score: 60, streak: 3, since: 0 });
+    expect(scoreboard(smash)).toMatchObject({
+      ...{ score: 60, unit: "points", rival: "restants" },
+      ...{ rivalScore: smash.drill!.aims.length, quest: "Points ×3" },
     });
   });
 });

@@ -55,9 +55,9 @@ Dans l'ordre, après la Planète K et la Villa Sépulcre.
 | ❓ | Château : l'écurie | L'arme est au fond d'un cul-de-sac : une petite porte vers le coin sud-ouest |
 | 🟠 | Quatre robots | Firmin 2000, Toner de Brest, Amédée Soupape et Planton 12 bis, leur troupe « Pièces et main-d'œuvre » et 19 pièces au créateur : à essayer |
 | 🟠 | Index des décors | 692 éléments des six cartes, chacun avec son nom, sa taille, son thème et son image : [docs/decors.md](docs/decors.md). Prêt pour le futur éditeur de cartes |
-| 🟡 | Mode Ligue | [Plan détaillé](docs/ligue-et-defis.md). Trois ligues d'environ six matchs aux règles imposées ; bronze, argent, or, et un platine secret pour un score très haut, jamais annoncé |
-| 🟡 | Défis | Stand de tir, casse-tout, course, contraintes ; mêmes médailles |
-| 🟡 | Récompenses | Tenues du créateur et personnages à débloquer : loufoques, robots et une dizaine de la troupe actuelle |
+| 🟠 | Mode Ligue | Trois ligues de six matchs aux règles imposées ([docs/ligue-et-defis.md](docs/ligue-et-defis.md)) : à essayer. Seuils réglés sur des parties simulées, à éprouver au doigt |
+| 🟠 | Défis | Stand de tir, casse-tout, course, contraintes, quatre épreuves chacun : à essayer. Les stands de tir et les deux hordes de la ligue sont les plus incertains |
+| 🟠 | Récompenses | 22 personnages et 12 pièces du créateur à débloquer ; « Tout débloquer » dans la vue debug |
 | 🟡 | Le Magot | Un sac par camp, à voler et à ramener chez soi |
 | 🟡 | Le Colosse | Un géant très solide contre tous ; qui l'abat prend sa place |
 | 🟡 | Protection rapprochée | Chaque camp protège l'un des siens à son tour : le protégé qui tient le plus longtemps gagne |

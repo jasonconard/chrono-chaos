@@ -9,6 +9,7 @@ import {
   SLOTS,
   type Slot,
 } from "../sim/look";
+import { locks } from "./ligue";
 import { PALETTES } from "./look-colors";
 import { FIGURES } from "./look-figures";
 
@@ -87,9 +88,13 @@ function isWorn(slot: Slot, random: Random): boolean {
   return chance === undefined || random() < chance;
 }
 
-/** (le hasard ne fait pas de mort-vivant : on les choisit) */
-const living = (catalog: Catalog, slot: Slot): readonly string[] =>
-  piecesFor(catalog, slot).filter((id) => !(id in GRAVE));
+/** (le hasard ne fait pas de mort-vivant : on les choisit ; ni rien d'encore à gagner) */
+const living = (
+  catalog: Catalog,
+  slot: Slot,
+  locked: ReadonlyMap<string, unknown>,
+): readonly string[] =>
+  piecesFor(catalog, slot).filter((id) => !(id in GRAVE) && !locked.has(id));
 
 export function randomLook(
   body: BodyId,
@@ -97,8 +102,9 @@ export function randomLook(
   random: Random = Math.random,
 ): Look {
   const pieces: Partial<Record<Slot, string>> = {};
+  const locked = locks();
   for (const slot of SLOTS) {
-    const all = living(catalog, slot);
+    const all = living(catalog, slot, locked);
     if (all.length && isWorn(slot, random)) {
       pieces[slot] = pick(all, random);
     }
@@ -133,8 +139,9 @@ export function randomFace(
   random: Random = Math.random,
 ): Look {
   const pieces = { ...look.pieces };
+  const locked = locks();
   for (const slot of ["visage", ...FEATURES] as const) {
-    const all = living(catalog, slot);
+    const all = living(catalog, slot, locked);
     // (la forme change à chaque fois : sinon le bouton semblerait en panne)
     const others = all.filter((id) => slot !== "visage" || id !== pieces[slot]);
     const list = others.length ? others : all;

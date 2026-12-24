@@ -332,6 +332,11 @@ export class CreationComponent {
     }
   }
 
+  /** Une pièce à débloquer que ce personnage portait déjà */
+  protected kept(slot: Slot) {
+    return this.made?.look.pieces[slot];
+  }
+
   protected wear(slot: Slot, piece: string | null) {
     this.change({ look: wear(this.look()!, slot, piece) });
   }

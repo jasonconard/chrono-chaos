@@ -28,6 +28,18 @@ describe("la tempête de sable", () => {
     expect(stormAt(first + last - rise / 2).force).toBeCloseTo(0.5);
   });
 
+  it("revient sans cesse quand l'épreuve le veut", () => {
+    const { first, period } = STORM.eager;
+    const twists = { stormy: true } as const;
+    const world = createWorld(PLANET, { bots: ["xzirr"], twists });
+    for (const start of [first, first + period, first + 2 * period]) {
+      world.match!.played = start + 5;
+      expect(sightIn(world)).toBeCloseTo(STORM.sight);
+      world.match!.played = start + STORM.last + 1;
+      expect(sightIn(world)).toBe(Infinity);
+    }
+  });
+
   it("ne dépend que du temps de la partie, et de la carte", () => {
     const at = STORM.first + 5;
     const planet = createWorld(PLANET, { bots: ["xzirr"], seed: 1 });
