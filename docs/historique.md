@@ -1,0 +1,53 @@
+# Historique
+
+Ce qui est terminé et validé, sorti du [backlog](../backlog.md). Le détail est dans les autres pages de ce dossier et dans Git.
+
+## Combat
+
+- Munitions limitées par arme ; on récupère l'arme d'un vaincu, et ses flèches et carreaux plantés
+- Douze armes des années 30 et 90 ; les bots vont s'équiper
+- Maintenir pour viser, relâcher pour tirer : lance-roquettes, lance-grenades, mines
+- Souffle des explosions qui pousse, brouillard de l'extincteur, dynamite et potions dangereuses pour leur lanceur
+- Recul des grosses armes ; arc et lance-pierre plus forts d'en haut, et qui vibrent quand on les tend ; touché en chargeant, on garde sa charge
+- Kits de soin et d'armure, à la place de la santé qui remontait seule
+- Halo rouge et souffle quand la santé est basse, sifflement des balles proches, éclaboussement des tirs, viseur qui respire
+- Enjamber rambardes et fenêtres ; franchir les obstacles bas en avançant (55 cm) ; tête touchable au-dessus d'un abri
+- Ralenti du dernier coup, succès de fin de partie, mode gore au choix
+
+## Modes et règles
+
+- Match à mort en équipe, Survie, Compte à rebours, Le sablier, Zones, Virus
+- Règles de la partie : victimes, durée, un tir tue, soins, nombre et niveau des bots, armes
+
+## Menus et commandes
+
+- Titre « Chrono Chaos », son logo et l'icône de l'app
+- Menus refaits : accueil avec l'horloge, quatre étapes, troupes d'adversaires, frise des époques ; parasite entre les écrans
+- HUD du même style, commandes tactiles à deux pouces, gyroscope à 16 crans
+- Sons et vibrations des menus ; vue debug et balade seul dans une carte
+
+## Cartes
+
+- Trou-les-Mouches : étages, contours, vitres cassables, planche vers le toit de la banque, sons d'ambiance
+- Froidecuisse : lustre à faire tomber, éléments qui bougent, sons d'ambiance, toit de la chapelle
+- Tour Kurosaki : trois étages, façades à briser, cabines à portes ; dix-sept corrections d'après captures
+- Bourbon Alley : nuit après la pluie, bar clandestin ; douze corrections d'après captures
+- Choix de la carte ou au hasard, photos des cartes
+- Contrôles automatiques : dos des escaliers, faces qui tremblent, blocs invisibles, décor traversable
+- Musiques composées en code : Néon, Cow-boy, Gothique, Kurosaki, Bourbon
+
+## Personnages
+
+- Monica Gothica, Sam Mallone, Dahlia Swing, Don Gelato, Jack Dalton, Victoria Stern, Kévin Octet
+- Un visage propre à chaque personnage féminin ; retouches de Hana, Lucienne, Ada, Mélisande, Jack et Kévin
+- Création de personnages : deux corps, pièces, visages, couleurs, silhouettes, tenues complètes, dix enregistrés
+- Gestes, poses et humeurs dans les menus
+
+## En ligne
+
+- Parties en Wi-Fi ; dépôt GitHub public, chaque envoi lance lint, tests et build
+
+## Abandonné
+
+- Mode Saut d'époque
+- Retiré le 24 décembre 2026 : allègement des ombres de la ville (à revoir seulement si l'iPad peine), textures PixelLab, nouveaux personnages dans la galerie partagée, alerte de consommation Cloudflare

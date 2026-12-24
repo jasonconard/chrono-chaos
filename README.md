@@ -2,7 +2,7 @@
 
 Un FPS arcade en PWA : parties courtes, bots, armes de toutes les époques. L'idée et les jalons sont dans [`brief-fps-arcade.md`](brief-fps-arcade.md), les règles de travail dans [`.claude/skills/fps-regles/SKILL.md`](.claude/skills/fps-regles/SKILL.md).
 
-Le contenu du jeu est décrit dans `docs/` : [armes](docs/armes.md), [personnages](docs/personnages.md), [maps](docs/maps.md), [succès](docs/succes.md), [sons](docs/sons.md).
+Le contenu du jeu est décrit dans `docs/` : [armes](docs/armes.md), [personnages](docs/personnages.md), [maps](docs/maps.md), [succès](docs/succes.md), [sons](docs/sons.md). Ce qui reste à faire est dans le [backlog](backlog.md), ce qui est terminé dans l'[historique](docs/historique.md).
 
 Angular 22 (sans zone.js, signals), Three.js (WebGPU, secours WebGL 2), TypeScript strict, Vitest.
 
