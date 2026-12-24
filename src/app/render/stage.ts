@@ -20,7 +20,7 @@ interface Point {
 }
 
 /** Ce qu'il reste de lumière sans courant, et ce qu'ajoute un éclair */
-const DIM = 0.16;
+const DIM = 0.38;
 const FLASH = 5;
 
 /** Le décor, ses lumières et l'œil du joueur */

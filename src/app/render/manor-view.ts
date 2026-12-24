@@ -37,6 +37,15 @@ const PARTS = [
 /** Les vantaux du fichier font leur taille ; le jeu les étire depuis 1 m sur 1 m */
 const LEAF = { wide: 1.78, high: 2.6 } as const;
 
+/** Ce qui bouge ne se dessine qu'avec un des morceaux de sa pièce */
+const ROOMS = {
+  tissu_bas: /^(hall|nord|manger|biblio|cuisine|bureau|fusil|facade)/,
+  tissu_haut: /^(haut|horloges|galerie)/,
+  rocker: /^haut_se/,
+  wheel: /^fusil/,
+  bubbles: /^(labo|haut_no)/,
+} as const;
+
 /** Ce que manor.py range dans le fichier à côté des maillages */
 interface Life {
   /** x, y, z, taille, et 1 s'il éclaire (les autres ne sont que des mèches) */
@@ -80,7 +89,8 @@ export class ManorView implements Decor {
   private readonly gazes: Gazes;
   private readonly bubbles: Bubbles;
   private readonly rocker: Mesh;
-  private readonly chunks: readonly { mesh: Mesh; bit: number }[];
+  /** Avec, pour chacun, les morceaux qui le montrent, un bit chacun */
+  private readonly chunks: { mesh: Object3D; bits: number }[];
   private time = 0;
 
   private constructor(
@@ -101,12 +111,16 @@ export class ManorView implements Decor {
         mesh.material = solid;
         mesh.receiveShadow = true;
         this.root.add(mesh);
-        return { mesh, bit: life.sight.names.indexOf(name) };
+        const bit = life.sight.names.indexOf(name);
+        return { mesh, bits: bit < 0 ? -1 : 1 << bit };
       });
     for (const name of names.filter((one) => one.startsWith("tissu"))) {
       const mesh = loosen(part(name));
       mesh.material = cloth;
       this.root.add(mesh);
+      if (name === "tissu_bas" || name === "tissu_haut") {
+        this.keep(mesh, name);
+      }
     }
     for (const name of PARTS) {
       const mesh = loosen(part(name));
@@ -127,6 +141,9 @@ export class ManorView implements Decor {
     this.clocks = new Clocks(life.clocks);
     this.gazes = new Gazes(life.eyes);
     this.bubbles = new Bubbles(life.bubbles);
+    this.keep(this.rocker, "rocker");
+    this.keep(this.parts.wheel!, "wheel");
+    this.keep(this.bubbles.mesh, "bubbles");
     this.root.add(this.rocker, this.flames.root, this.clocks.mesh);
     this.root.add(this.gazes.mesh, this.bubbles.mesh, this.rain.mesh);
     this.root.add(this.bats.mesh, this.sky.root, shade());
@@ -157,11 +174,22 @@ export class ManorView implements Decor {
     this.rain.update(flash, eye);
     this.flames.update(eye, () => 0);
     this.clocks.update(dt, dark);
+    // (du fond de la cour, les aiguilles ne se voient plus)
+    this.clocks.mesh.visible = eye.position.z < 8;
     this.gazes.update(eye);
     this.bubbles.update(dt);
     this.bats.update(dt);
     // (personne n'est assis dessus ; il se balance quand même)
     this.rocker.rotation.x = Math.sin(this.time * 1.9) * 0.13;
+  }
+
+  private keep(mesh: Object3D, room: keyof typeof ROOMS): void {
+    const { names } = this.life.sight;
+    const bits = names.reduce(
+      (all, name, i) => (ROOMS[room].test(name) ? all | (1 << i) : all),
+      0,
+    );
+    this.chunks.push({ mesh, bits });
   }
 
   /** Le courant tremble avec la foudre, puis lâche quand elle le coupe */
@@ -178,8 +206,8 @@ export class ManorView implements Decor {
     const at = (storey(y) * deep + j) * wide + i;
     // (une case jamais visitée, ou les premiers instants : tout)
     const seen = (inside && this.time > 0.3 && cells[at]) || -1;
-    for (const { mesh, bit } of this.chunks) {
-      mesh.visible = bit < 0 || ((seen >> bit) & 1) === 1;
+    for (const { mesh, bits } of this.chunks) {
+      mesh.visible = (seen & bits) !== 0;
     }
   }
 }
