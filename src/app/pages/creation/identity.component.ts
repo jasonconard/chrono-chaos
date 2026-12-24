@@ -8,8 +8,6 @@ import {
   output,
 } from "@angular/core";
 import { voiceOf } from "../../audio/voices";
-import { LONGEST_NAME } from "../../game/creations";
-import { typedName } from "../../game/look-draft";
 import { IconComponent } from "../../shared/icon.component";
 import { CAST, CASTS, type CastId } from "../../sim/cast";
 import { BODIES, type BodyId } from "../../sim/look";
@@ -18,7 +16,7 @@ const VOICES = CASTS.map((id) => ({
   ...{ id, name: CAST[id].name, kind: voiceOf(id).kind },
 }));
 
-/** Le corps, le nom et la voix */
+/** Le corps, la voix, et un nom au hasard */
 @Component({
   selector: "app-identity",
   imports: [IconComponent],
@@ -37,30 +35,9 @@ const VOICES = CASTS.map((id) => ({
           </button>
         }
       </div>
-      <h2 id="name-title">Nom</h2>
-      <div class="name">
-        <input
-          type="text"
-          aria-labelledby="name-title"
-          autocomplete="off"
-          spellcheck="false"
-          enterkeyhint="done"
-          [maxLength]="longest"
-          [placeholder]="fallback()"
-          [value]="name()"
-          (input)="type($event)"
-          (change)="type($event)"
-          (keydown.enter)="leave($event)"
-        />
-        <button
-          class="button"
-          type="button"
-          aria-label="Un nom au hasard"
-          (click)="drawn.emit()"
-        >
-          <app-icon name="dice" />
-        </button>
-      </div>
+      <button class="button" type="button" (click)="drawn.emit()">
+        <app-icon name="dice" />Un nom au hasard
+      </button>
     </section>
     <section class="voices">
       <header>
@@ -89,18 +66,13 @@ const VOICES = CASTS.map((id) => ({
 export class IdentityComponent {
   readonly bodies = input.required<readonly BodyId[]>();
   readonly body = input.required<BodyId>();
-  readonly name = input.required<string>();
-  /** Le nom gardé si on n'en tape pas */
-  readonly fallback = input.required<string>();
   readonly voice = input.required<CastId>();
   readonly embodied = output<BodyId>();
-  readonly named = output<string>();
   readonly drawn = output<void>();
   readonly voiced = output<CastId>();
   readonly heard = output<void>();
   protected readonly names = BODIES;
   protected readonly voices = VOICES;
-  protected readonly longest = LONGEST_NAME;
 
   constructor() {
     const page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -110,22 +82,5 @@ export class IdentityComponent {
         .querySelector(".list [aria-pressed=true]")
         ?.scrollIntoView?.({ block: "center" }),
     );
-  }
-
-  protected type(event: Event) {
-    const field = event.target as HTMLInputElement;
-    // (un accent en cours de frappe : on attend la lettre entière)
-    if ((event as InputEvent).isComposing) {
-      return;
-    }
-    const name = typedName(field.value);
-    if (name !== field.value) {
-      field.value = name;
-    }
-    this.named.emit(name);
-  }
-
-  protected leave(event: Event) {
-    (event.target as HTMLInputElement).blur();
   }
 }

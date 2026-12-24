@@ -1,26 +1,36 @@
 import { type Catalog, piecesFor } from "../../render/look/catalog";
+import type { IconName } from "../../shared/icon.component";
 import { FEATURES, type Slot } from "../../sim/look";
 
-/** Une rubrique de l'écran : l'identité, la silhouette, l'attitude, ou une famille de pièces */
+/** Une partie de l'écran : l'identité, la silhouette, l'attitude, ou une famille de pièces */
 export type Step = Slot | "identite" | "silhouette" | "attitude";
 
 export interface Section {
   readonly id: Step;
   readonly name: string;
-  /** Ce qu'ouvre cet onglet, dans une seconde rangée ; il porte le nom de sa première rubrique */
+  readonly icon?: IconName;
+  /** Ce qu'ouvre cette rubrique, dans une seconde rangée ; elle s'ouvre sur la première */
   readonly parts?: readonly Section[];
 }
 
+const BODY: readonly Section[] = [
+  { id: "identite", name: "Base et voix" },
+  { id: "silhouette", name: "Silhouette" },
+];
 const FACE: readonly Section[] = [
   { id: "visage", name: "Forme" },
   { id: "yeux", name: "Yeux" },
   { id: "sourcils", name: "Sourcils" },
   { id: "nez", name: "Nez" },
   { id: "bouche", name: "Bouche" },
+];
+const HEAD: readonly Section[] = [
+  { id: "coiffure", name: "Coiffure" },
   { id: "barbe", name: "Barbe" },
+  { id: "chapeau", name: "Chapeau" },
 ];
 const CLOTHES: readonly Section[] = [
-  { id: "tenue", name: "Tenue complète" },
+  { id: "tenue", name: "Tenue" },
   { id: "haut", name: "Haut" },
   { id: "bas", name: "Bas" },
   { id: "jambes", name: "Jambes" },
@@ -28,13 +38,11 @@ const CLOTHES: readonly Section[] = [
 ];
 
 const TABS: readonly Section[] = [
-  { id: "identite", name: "Identité" },
-  { id: "silhouette", name: "Silhouette" },
-  { id: "visage", name: "Visage", parts: FACE },
-  { id: "coiffure", name: "Coiffure" },
-  { id: "chapeau", name: "Chapeau" },
-  { id: "tenue", name: "Vêtements", parts: CLOTHES },
-  { id: "attitude", name: "Attitude" },
+  { id: "identite", name: "Corps", icon: "body", parts: BODY },
+  { id: "visage", name: "Visage", icon: "face", parts: FACE },
+  { id: "coiffure", name: "Coiffe", icon: "scissors", parts: HEAD },
+  { id: "tenue", name: "Vêtements", icon: "hanger", parts: CLOTHES },
+  { id: "attitude", name: "Attitude", icon: "mask" },
 ];
 
 /** La famille de pièces que montre une rubrique */
@@ -54,7 +62,7 @@ export const isFeature = (step: Step): boolean =>
 
 /** Là où l'on regarde le visage de près */
 export const isHead = (step: Step): boolean =>
-  isFace(step) || step === "coiffure" || step === "chapeau";
+  isFace(step) || includes(HEAD, step);
 
 /** (une famille sans pièce ne se montre pas) */
 const filled = (sections: readonly Section[], catalog: Catalog) =>

@@ -10,7 +10,7 @@ main {
     "header header" auto
     "view steps" auto
     "view choices" minmax(0, 1fr)
-    / clamp(220px, 29%, 420px) minmax(0, 1fr);
+    / clamp(200px, 26%, 400px) minmax(0, 1fr);
   gap: 10px 14px;
   width: 100%;
   max-width: 1280px;
@@ -26,22 +26,42 @@ header {
   gap: 10px;
 }
 
+// (le nom se lit déjà dans son champ)
 h1 {
-  flex: 1;
-  min-width: 0;
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  font-size: 1.5rem;
-  font-style: italic;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+header .button {
+  min-height: 52px;
+}
+
+.square {
+  flex: none;
+  width: 52px;
+  padding: 0;
+  font-size: 1.2rem;
+
+  &[aria-disabled] app-icon {
+    opacity: 0.35;
+  }
+}
+
+.travel {
+  margin-left: auto;
 }
 
 .save {
   --edge: #d5f8ff;
   --fill: var(--accent);
   color: var(--ink);
+
+  app-icon {
+    color: inherit;
+  }
 
   &:focus-visible {
     --edge: #fff;
@@ -68,12 +88,18 @@ canvas {
   }
 }
 
-.zoom {
+.zoom,
+.pose {
   position: absolute;
   bottom: 0;
+}
+
+.zoom {
   left: 0;
-  padding: 0 12px;
-  font-size: 0.95rem;
+}
+
+.pose {
+  right: 0;
 }
 
 .note {
@@ -118,12 +144,20 @@ div.note {
 
   button {
     --corner: 10px;
+    display: flex;
     flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     min-width: 48px;
     min-height: 48px;
-    padding: 0 8px;
+    padding: 0 10px;
     font-size: 0.9rem;
     font-weight: 700;
+
+    &:not([aria-current]) app-icon {
+      color: var(--accent);
+    }
 
     + button {
       margin-left: -6px;
@@ -136,27 +170,6 @@ div.note {
   display: flex;
   gap: 10px;
   min-width: 0;
-
-  > button {
-    --corner: 9px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0 9px;
-    font-size: 0.78rem;
-    font-weight: 700;
-    line-height: 1.05;
-    text-align: left;
-  }
-
-  span {
-    // (sur deux lignes, tant que la place manque)
-    width: 4.9em;
-  }
-
-  app-icon {
-    color: var(--accent);
-  }
 }
 
 .traits {
@@ -198,8 +211,8 @@ div.note {
 .choices {
   display: grid;
   grid-area: choices;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr) 306px;
-  gap: 14px;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) 213px;
+  gap: 10px;
   min-height: 0;
 
   app-attitude,
@@ -215,8 +228,19 @@ div.note {
     gap: 18px 24px;
   }
 
-  h1 {
-    font-size: 2rem;
+  header .button {
+    min-height: 64px;
+    font-size: 1.2rem;
+  }
+
+  header .square {
+    width: 64px;
+    font-size: 1.4rem;
+  }
+
+  header .chance,
+  header .save {
+    padding-inline: 26px;
   }
 
   .tabs button {
@@ -232,17 +256,22 @@ div.note {
     font-size: 1rem;
   }
 
-  .face > button {
-    padding: 0 16px;
-    font-size: 0.95rem;
-  }
-
-  .face span {
-    width: auto;
-  }
-
   .choices {
-    grid-template-columns: minmax(0, 1fr) 372px;
+    grid-template-columns: minmax(0, 1fr) 300px;
     gap: 24px;
+  }
+}
+
+@media (max-width: 800px) {
+  .chance {
+    padding: 0 14px;
+
+    span {
+      display: none;
+    }
+  }
+
+  .tabs app-icon {
+    display: none;
   }
 }

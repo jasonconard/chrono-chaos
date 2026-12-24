@@ -23,6 +23,7 @@ import {
   dropCreation,
   findCreation,
   loadCreations,
+  newCreationId,
   putCreation,
 } from "../../game/creations";
 import { loadLoadout, saveLoadout } from "../../game/loadout";
@@ -64,7 +65,9 @@ import {
 } from "../../sim/look";
 import { AttitudeComponent } from "./attitude.component";
 import { ColorsComponent, type Target } from "./colors.component";
+import { type History, NOTHING, record, redo, settle, undo } from "./history";
 import { IdentityComponent } from "./identity.component";
+import { NameFieldComponent } from "./name-field.component";
 import { PiecesComponent } from "./pieces.component";
 import { type Question, QuestionComponent } from "./question.component";
 import {
@@ -108,6 +111,7 @@ const HINTS: Partial<Record<Slot, string>> = {
     ColorsComponent,
     IconComponent,
     IdentityComponent,
+    NameFieldComponent,
     PadMenuDirective,
     PiecesComponent,
     QuestionComponent,
@@ -128,6 +132,10 @@ export class CreationComponent {
   protected fallback = "";
   protected readonly step = signal<Step>("identite");
   protected readonly slot = computed(() => slotOf(this.step()));
+  /** Le nom de la rubrique ouverte, pour ceux qui n'en voient pas la forme */
+  protected readonly tab = computed(
+    () => this.tabs().find((tab) => isIn(tab, this.step()))?.name,
+  );
   protected readonly onFace = computed(() => isFace(this.step()));
   /** Le visage de près, ou tout le corps : selon la rubrique, puis au choix */
   protected readonly close = linkedSignal(() => isHead(this.step()));
@@ -135,6 +143,7 @@ export class CreationComponent {
   protected readonly saving = signal(false);
   protected readonly asking = signal<Question | null>(null);
   protected readonly draft = signal<Draft | null>(null);
+  protected readonly history = signal<History<Draft>>(NOTHING);
   private readonly catalogs = signal<Partial<Record<BodyId, Catalog>>>({});
   protected readonly bodies = computed(() =>
     BODY_IDS.filter((body) => this.catalogs()[body]),
@@ -188,6 +197,8 @@ export class CreationComponent {
     return !!catalog.pieces[look.pieces.tenue ?? ""]?.sage;
   });
   protected readonly isIn = isIn;
+  protected readonly undo = undo;
+  protected readonly redo = redo;
 
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
@@ -291,16 +302,43 @@ export class CreationComponent {
     }
   }
 
-  protected change(part: Partial<Draft>) {
-    this.draft.set({ ...this.draft()!, ...part });
+  /** Un changement, qu'on pourra défaire ; ceux d'un même geste ne comptent qu'une fois */
+  protected change(part: Partial<Draft>, gesture: string | null = null) {
+    const now = this.draft()!;
+    const next = { ...now, ...part };
+    if (!sameDraft(now, next)) {
+      this.history.update((history) => record(history, now, gesture));
+      this.draft.set(next);
+    }
+  }
+
+  /** Le doigt a quitté la jauge, ou le nom est tapé */
+  protected settle() {
+    this.history.update(settle);
+  }
+
+  protected travel(way: typeof undo | typeof redo) {
+    const now = this.draft();
+    const moved = now && !this.asking() && way(this.history(), now);
+    if (!moved) {
+      return;
+    }
+    this.history.set(moved.history);
+    this.draft.set(moved.now);
+    // (l'autre corps n'a pas forcément cette partie : pas de barbe pour une femme)
+    if (!stepsOf(this.catalog()!).includes(this.step())) {
+      const tab = this.tabs().find(({ id }) => isHead(id) && !isFace(id));
+      this.step.set((tab ?? this.tabs()[0]!).id);
+    }
   }
 
   protected wear(slot: Slot, piece: string | null) {
     this.change({ look: wear(this.look()!, slot, piece) });
   }
 
-  protected paint(slot: Slot, { id, hex }: Target) {
-    this.change({ look: paint(this.look()!, slot, id, hex, this.catalog()!) });
+  protected paint(slot: Slot, { id, hex }: Target, gesture: string | null) {
+    const look = paint(this.look()!, slot, id, hex, this.catalog()!);
+    this.change({ look }, gesture);
   }
 
   protected embody(body: BodyId) {
@@ -318,14 +356,19 @@ export class CreationComponent {
     this.change({ look: strike(this.look()!, pose) });
   }
 
+  protected nextPose() {
+    const at = POSES.indexOf(this.manner().pose);
+    this.strike(POSES[(at + 1) % POSES.length]!);
+  }
+
   protected cheer(mood: Mood) {
     this.close.set(true);
     this.change({ look: cheer(this.look()!, mood) });
   }
 
-  protected shape(shape: Shape) {
+  protected shape(shape: Shape, gesture: string | null) {
     this.close.set(false);
-    this.change({ look: figure(this.look()!, shape) });
+    this.change({ look: figure(this.look()!, shape) }, gesture);
   }
 
   /** (l'attitude reste) */
@@ -370,12 +413,16 @@ export class CreationComponent {
   protected press(event: KeyboardEvent) {
     const typing =
       event.target instanceof HTMLInputElement && event.target.type === "text";
+    const key = event.ctrlKey || event.metaKey ? event.key.toLowerCase() : "";
     if (event.code === "Escape") {
       this.back();
     } else if (event.code === "PageUp" || event.code === "PageDown") {
       event.preventDefault();
       this.turn(event.code === "PageDown" ? 1 : -1);
-    } else if (!typing && !this.asking()) {
+    } else if (key === "z" || key === "y") {
+      event.preventDefault();
+      this.travel(key === "y" || event.shiftKey ? redo : undo);
+    } else if (!typing && !key && !this.asking()) {
       // (A et E sur un clavier français)
       const way = { KeyQ: -1, KeyE: 1 }[event.code] ?? 0;
       this.stage()?.rotate(way * 0.25);
@@ -394,7 +441,7 @@ export class CreationComponent {
       return;
     }
     this.saving.set(false);
-    const id = this.made?.id ?? newId();
+    const id = this.made?.id ?? newCreationId();
     const kept = cleanName(name, this.fallback);
     if (putCreation({ ...{ id, voice, look, portrait }, name: kept })) {
       if (!this.made) {
@@ -530,6 +577,3 @@ const sameOutfit = (a?: Look, b?: Look): boolean =>
   a?.colors === b?.colors &&
   a?.fabrics === b?.fabrics &&
   a?.shape === b?.shape;
-
-const newId = (): string =>
-  Date.now().toString(36) + Math.random().toString(36).slice(2, 8);

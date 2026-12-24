@@ -1,23 +1,63 @@
 <main class="scene" appPadMenu (back)="back()" (turned)="turn($event)">
   <app-backdrop />
   <div class="page" [attr.inert]="asking() ? '' : null">
-    <header>
-      <button class="button" type="button" (click)="back()">
-        <app-icon name="back" />Annuler
+    <header (change)="settle()">
+      <button
+        class="button square"
+        type="button"
+        aria-label="Annuler"
+        (click)="back()"
+      >
+        <app-icon name="close" />
       </button>
       <h1>{{ draft()?.name || (made ? "Modifier" : "Nouveau perso") }}</h1>
+      @if (draft(); as now) {
+        <app-name-field
+          [name]="now.name"
+          [fallback]="fallback"
+          (named)="change({ name: $event }, 'nom')"
+        />
+      }
       @if (made) {
-        <button class="button" type="button" (click)="remove()">
-          Supprimer
+        <button
+          class="button square"
+          type="button"
+          aria-label="Supprimer"
+          title="Supprimer"
+          (click)="remove()"
+        >
+          <app-icon name="trash" />
         </button>
       }
+      <!-- (éteints mais pas désactivés : la manette ne perd pas sa place) -->
       <button
-        class="button"
+        class="button square travel"
         type="button"
+        aria-label="Défaire"
+        title="Défaire"
+        [attr.aria-disabled]="history().past.length ? null : true"
+        (click)="travel(undo)"
+      >
+        <app-icon name="undo" />
+      </button>
+      <button
+        class="button square"
+        type="button"
+        aria-label="Refaire"
+        title="Refaire"
+        [attr.aria-disabled]="history().future.length ? null : true"
+        (click)="travel(redo)"
+      >
+        <app-icon name="redo" />
+      </button>
+      <button
+        class="button chance"
+        type="button"
+        aria-label="Au hasard"
         [disabled]="!draft()"
         (click)="shuffle()"
       >
-        <app-icon name="dice" />Au hasard
+        <app-icon name="dice" /><span>Au hasard</span>
       </button>
       <button
         class="button save"
@@ -25,7 +65,7 @@
         [disabled]="!draft() || saving()"
         (click)="save()"
       >
-        Enregistrer
+        <app-icon name="check" />Enregistrer
       </button>
     </header>
 
@@ -47,13 +87,24 @@
           <p class="note wait" role="status">Chargement…</p>
         }
         <button
-          class="button zoom"
+          class="button square zoom"
           type="button"
           [attr.aria-label]="close() ? 'Voir en pied' : 'Voir le visage'"
           (click)="close.set(!close())"
         >
-          {{ close() ? "En pied" : "Visage" }}
+          <app-icon [name]="close() ? 'body' : 'face'" />
         </button>
+        @if (draft()) {
+          <button
+            class="button square pose"
+            type="button"
+            aria-label="Pose suivante"
+            title="Pose suivante"
+            (click)="nextPose()"
+          >
+            <app-icon name="run" />
+          </button>
+        }
       }
     </section>
 
@@ -67,18 +118,16 @@
               [attr.aria-current]="isIn(one, step()) ? 'step' : null"
               (click)="step.set(one.id)"
             >
+              @if (one.icon; as icon) {
+                <app-icon [name]="icon" />
+              }
               {{ one.name }}
             </button>
           }
         </nav>
         @if (traits().length) {
           <div class="face">
-            <nav
-              class="traits"
-              [attr.aria-label]="
-                onFace() ? 'Les parties du visage' : 'Les vêtements'
-              "
-            >
+            <nav class="traits" [attr.aria-label]="'Rubrique ' + tab()">
               @for (one of traits(); track one.id) {
                 <button
                   type="button"
@@ -90,14 +139,20 @@
               }
             </nav>
             @if (onFace()) {
-              <button class="cut" type="button" (click)="shuffleFace()">
-                <app-icon name="dice" /><span>Visage au hasard</span>
+              <button
+                class="button square"
+                type="button"
+                aria-label="Visage au hasard"
+                title="Visage au hasard"
+                (click)="shuffleFace()"
+              >
+                <app-icon name="dice" />
               </button>
             }
           </div>
         }
       </div>
-      <div class="choices">
+      <div class="choices" (change)="settle()">
         @if (slot(); as slot) {
           <app-pieces
             [body]="now.look.body"
@@ -111,14 +166,16 @@
             <app-colors
               [slot]="slot"
               [targets]="targets()"
-              (painted)="paint(slot, $event)"
+              (painted)="paint(slot, $event, null)"
+              (mixed)="paint(slot, $event, 'couleur ' + $event.id)"
             />
           }
         } @else if (step() === "silhouette") {
           <app-silhouette
             [shape]="now.look.shape ?? {}"
             [locked]="locked()"
-            (shaped)="shape($event)"
+            (shaped)="shape($event, null)"
+            (slid)="shape($event[0], $event[1])"
           />
         } @else if (step() === "attitude") {
           <app-attitude
@@ -131,11 +188,8 @@
           <app-identity
             [bodies]="bodies()"
             [body]="now.look.body"
-            [name]="now.name"
-            [fallback]="fallback"
             [voice]="now.voice"
             (embodied)="embody($event)"
-            (named)="change({ name: $event })"
             (drawn)="rename()"
             (voiced)="speak($event)"
             (heard)="speak(now.voice)"

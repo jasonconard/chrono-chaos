@@ -1,5 +1,6 @@
 :host {
   display: grid;
+  grid-auto-rows: max-content;
   align-content: start;
   gap: 10px;
   min-height: 0;
@@ -10,25 +11,23 @@
 }
 
 .figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
-  gap: 6px;
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
 }
 
 button {
-  --corner: 8px;
-  --fill: #071a2a;
-  --edge: #23627c;
+  --corner: 10px;
+  flex: 1 0 auto;
+  min-width: 96px;
   min-height: 48px;
-  padding: 0 8px;
+  padding: 0 14px;
   font-size: 0.92rem;
-  font-weight: 600;
+  font-weight: 700;
 
-  &[aria-pressed="true"] {
-    --fill: #0b5f80;
-    --edge: var(--accent);
-    --thick: 2.5px;
-    color: inherit;
+  + button {
+    margin-left: -7px;
   }
 }
 
@@ -58,7 +57,43 @@ label {
   }
 }
 
+input {
+  --bar: linear-gradient(
+    90deg,
+    #020912 var(--from),
+    var(--accent) var(--from) var(--to),
+    #020912 var(--to)
+  );
+
+  &::-webkit-slider-runnable-track {
+    background: var(--bar);
+  }
+
+  &::-moz-range-track {
+    background: var(--bar);
+  }
+
+  &::-moz-range-progress {
+    background: none;
+  }
+}
+
 output {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 1100px) and (min-height: 560px) {
+  :host {
+    gap: 22px;
+  }
+
+  button {
+    min-width: 0;
+    padding: 0 9px;
+  }
+
+  label {
+    min-height: 62px;
+  }
 }

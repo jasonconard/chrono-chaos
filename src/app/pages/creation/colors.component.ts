@@ -105,6 +105,8 @@ const GAUGES = [
 export class ColorsComponent {
   readonly targets = input.required<readonly Target[]>();
   readonly painted = output<Target>();
+  /** La même, tirée des jauges : elles glissent */
+  readonly mixed = output<Target>();
   readonly slot = input.required<Slot>();
   /** (le tissu d'une coiffure sert à ses mèches) */
   protected readonly names = computed(() =>
@@ -171,6 +173,6 @@ export class ColorsComponent {
     const value = (event.target as HTMLInputElement).valueAsNumber;
     this.notches.set({ ...this.notches(), [key]: value });
     const { id } = this.current()!;
-    this.painted.emit({ id, hex: hexOf(this.notches()) });
+    this.mixed.emit({ id, hex: hexOf(this.notches()) });
   }
 }

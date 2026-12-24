@@ -55,7 +55,7 @@ import { type BodyId, type Slot, isOptional } from "../../sim/look";
   styles: `
     :host {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
       grid-auto-rows: max-content;
       gap: 8px;
       // (la lueur du choix dépasse un peu de sa carte)

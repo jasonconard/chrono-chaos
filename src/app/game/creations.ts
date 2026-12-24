@@ -47,6 +47,27 @@ export function putCreation(creation: Creation): boolean {
   return save(list);
 }
 
+export const newCreationId = (): string =>
+  Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+/** Le même sous un nom libre ; rien si la liste est pleine ou le stockage interdit */
+export function copyCreation(id: string): Creation | null {
+  const from = findCreation(id);
+  if (!from) {
+    return null;
+  }
+  const taken = loadCreations().map(({ name }) => name);
+  const base = from.name.replace(/ \d+$/, "");
+  const named = (n: number) =>
+    `${base.slice(0, LONGEST_NAME - ` ${n}`.length).trim()} ${n}`;
+  let n = 2;
+  while (taken.includes(named(n))) {
+    n++;
+  }
+  const copy = { ...from, id: newCreationId(), name: named(n) };
+  return putCreation(copy) ? copy : null;
+}
+
 export function dropCreation(id: string): boolean {
   return save(loadCreations().filter((one) => one.id !== id));
 }

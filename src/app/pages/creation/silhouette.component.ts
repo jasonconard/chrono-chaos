@@ -1,7 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  afterNextRender,
   computed,
+  inject,
   input,
   output,
 } from "@angular/core";
@@ -17,6 +20,10 @@ const NAMES: Readonly<Record<Measure, string>> = {
 const same = (a: Shape, b: Shape): boolean =>
   MEASURES.every((one) => (a[one] ?? 0) === (b[one] ?? 0));
 
+/** Où tombe un cran sur la barre */
+const spot = (notch: number): string =>
+  `${((notch + NOTCH) / (2 * NOTCH)) * 100}%`;
+
 /** Le corps : une silhouette toute prête, puis chaque mesure à sa jauge */
 @Component({
   selector: "app-silhouette",
@@ -24,7 +31,7 @@ const same = (a: Shape, b: Shape): boolean =>
     <div class="figures" role="group" aria-label="Silhouettes toutes prêtes">
       @for (one of figures; track one.name) {
         <button
-          class="cut"
+          class="slant"
           type="button"
           [attr.aria-pressed]="one.name === current()"
           (click)="shaped.emit(one.shape)"
@@ -48,7 +55,8 @@ const same = (a: Shape, b: Shape): boolean =>
             [max]="most"
             [value]="gauge.notch"
             [disabled]="gauge.locked"
-            [style.--at]="gauge.at"
+            [style.--from]="gauge.from"
+            [style.--to]="gauge.to"
             [style.--steps]="2 * most"
             [attr.aria-valuetext]="gauge.text"
             (input)="slide(gauge.id, $event)"
@@ -66,6 +74,8 @@ export class SilhouetteComponent {
   /** Un uniforme d'école : la poitrine ne se règle pas */
   readonly locked = input(false);
   readonly shaped = output<Shape>();
+  /** Une jauge qui glisse, et laquelle */
+  readonly slid = output<readonly [Shape, Measure]>();
   protected readonly most = NOTCH;
   protected readonly figures = FIGURES;
   protected readonly current = computed(
@@ -78,13 +88,24 @@ export class SilhouetteComponent {
       return {
         ...{ id, notch, locked, name: NAMES[id] },
         text: notch > 0 ? `+${notch}` : `${notch}`.replace("-", "−"),
-        at: `${((notch + NOTCH) / (2 * NOTCH)) * 100}%`,
+        // (la barre part du milieu)
+        ...{ from: spot(Math.min(0, notch)), to: spot(Math.max(0, notch)) },
       };
     }),
   );
 
+  constructor() {
+    const page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    // (la rangée défile de côté : la silhouette portée peut être au bout)
+    afterNextRender(() =>
+      page
+        .querySelector("[aria-pressed=true]")
+        ?.scrollIntoView?.({ block: "nearest", inline: "center" }),
+    );
+  }
+
   protected slide(id: Measure, event: Event) {
     const notch = (event.target as HTMLInputElement).valueAsNumber;
-    this.shaped.emit({ ...this.shape(), [id]: notch });
+    this.slid.emit([{ ...this.shape(), [id]: notch }, id]);
   }
 }

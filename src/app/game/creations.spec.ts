@@ -2,8 +2,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Look } from "../sim/look";
 import {
   Creation,
+  LONGEST_NAME,
   MOST_CREATIONS,
+  copyCreation,
   dropCreation,
+  findCreation,
   loadCreations,
   portraitOf,
   putCreation,
@@ -60,6 +63,31 @@ describe("les personnages créés", () => {
     expect(putCreation(one("trop"))).toBe(false);
     expect(loadCreations()).toHaveLength(MOST_CREATIONS);
     expect(putCreation({ ...one("3"), name: "Oui" })).toBe(true);
+  });
+
+  it("se dupliquent sous un nom libre, portrait compris", () => {
+    const portrait = "data:image/webp;base64,AAAA";
+    putCreation({ ...one("a"), name: "Zoé", portrait });
+    const copy = copyCreation("a")!;
+    expect(copy).toEqual({ ...findCreation("a"), id: copy.id, name: "Zoé 2" });
+    expect(copy.id).not.toBe("a");
+    expect(copyCreation(copy.id)!.name).toBe("Zoé 3");
+    expect(loadCreations().map(({ name }) => name)).toEqual([
+      ...["Zoé", "Zoé 2", "Zoé 3"],
+    ]);
+    putCreation({ ...one("long"), name: "Maximilienne-A" });
+    const { name } = copyCreation("long")!;
+    expect(name).toBe("Maximilienne 2");
+    expect(name.length).toBeLessThanOrEqual(LONGEST_NAME);
+  });
+
+  it("ne se dupliquent pas dans une liste pleine, ni s'ils n'existent plus", () => {
+    expect(copyCreation("parti")).toBeNull();
+    for (let i = 0; i < MOST_CREATIONS; i++) {
+      putCreation(one(`${i}`));
+    }
+    expect(copyCreation("1")).toBeNull();
+    expect(loadCreations()).toHaveLength(MOST_CREATIONS);
   });
 
   it("écartent un enregistrement abîmé et gardent les autres", () => {

@@ -202,7 +202,7 @@ describe("l'écran de création", () => {
     putCreation(ZOE);
     const { press, last, calls, button } = await show("zoe");
     expect(calls.close).toBe(false);
-    await press("Chapeau", "chapeau deux");
+    await press("Coiffe", "Chapeau", "chapeau deux");
     expect(last().pieces.chapeau).toBe("chapeau-deux");
     expect(calls.close).toBe(true);
     await press("Aucun");
@@ -214,37 +214,37 @@ describe("l'écran de création", () => {
     expect(last().colors.iris).toBe("#8a5ab8");
   });
 
-  const TABS = [
-    ...["Identité", "Silhouette", "Visage", "Coiffure", "Chapeau"],
-    "Vêtements",
-    "Attitude",
-  ];
+  const TABS = [...["Corps", "Visage", "Coiffe", "Vêtements", "Attitude"]];
   const TRAITS = ["Forme", "Yeux", "Sourcils", "Nez", "Bouche"];
 
-  it("range les traits sous le visage, dans une seconde rangée", async () => {
+  it("range tout en cinq rubriques, et leurs parties dans une seconde rangée", async () => {
     const { texts, press, calls } = await show();
     expect(texts("nav.tabs button")).toEqual(TABS);
-    expect(texts("nav.traits button")).toEqual([]);
+    expect(texts("nav.traits button")).toEqual(["Base et voix", "Silhouette"]);
     await press("Homme", "Visage");
-    expect(texts("nav.traits button")).toEqual([...TRAITS, "Barbe"]);
+    expect(texts("nav.traits button")).toEqual(TRAITS);
     // (un nez se choisit de tout près, une barbe d'un peu plus loin)
     await press("Nez");
     expect(calls).toMatchObject({ close: true, tight: true });
-    await press("Barbe");
+    await press("Coiffe", "Barbe");
     expect(calls).toMatchObject({ close: true, tight: false });
-    expect(texts("nav [aria-current]")).toEqual(["Visage", "Barbe"]);
-    await press("Coiffure");
+    expect(texts("nav [aria-current]")).toEqual(["Coiffe", "Barbe"]);
+    expect(texts("nav.traits button")).toEqual([
+      ...["Coiffure", "Barbe", "Chapeau"],
+    ]);
+    await press("Attitude");
     expect(texts("nav.traits button")).toEqual([]);
   });
 
   it("ne montre pas une famille sans pièce", async () => {
     const lacking = ["chapeau", "nez", "barbe"] as const;
     const { texts, press } = await show(undefined, [], undefined, lacking);
-    expect(texts("nav.tabs button")).not.toContain("Chapeau");
     await press("Homme", "Visage");
     expect(texts("nav.traits button")).toEqual(
       TRAITS.filter((name) => name !== "Nez"),
     );
+    await press("Coiffe");
+    expect(texts("nav.traits button")).toEqual(["Coiffure"]);
   });
 
   it("passe par toutes les rubriques avec L1 et R1, ou Page suivante", async () => {
@@ -252,8 +252,8 @@ describe("l'écran de création", () => {
     await press("Homme");
     const now = () => texts("nav [aria-current]").at(-1);
     const order = [
-      ...["Identité", "Silhouette", ...TRAITS, "Barbe"],
-      ...["Coiffure", "Chapeau", "Tenue complète", "Haut", "Bas"],
+      ...["Base et voix", "Silhouette", ...TRAITS],
+      ...["Coiffure", "Barbe", "Chapeau", "Tenue", "Haut", "Bas"],
       ...["Jambes", "Chaussures", "Attitude"],
     ];
     const seen = [now()];
@@ -293,7 +293,7 @@ describe("l'écran de création", () => {
     expect(page.querySelector("app-colors")).toBeNull();
     await press("Bouche");
     expect(colors()).toEqual(["Lèvres"]);
-    await press("Coiffure");
+    await press("Coiffe");
     expect(colors()).toEqual(["Cheveux", "Mèches"]);
     await press("Vêtements", "Haut");
     expect(colors()).toEqual(["Tissu"]);
@@ -302,7 +302,7 @@ describe("l'écran de création", () => {
   it("règle la silhouette, toute prête puis jauge par jauge", async () => {
     putCreation(ZOE);
     const { page, press, last, calls, settle } = await show("zoe");
-    await press("Visage", "Silhouette", "Ronde");
+    await press("Visage", "Corps", "Silhouette", "Ronde");
     expect(calls.close).toBe(false);
     expect(last().shape).toMatchObject({ ventre: 4 });
     const bras = [...page.querySelectorAll("app-silhouette label")]
@@ -337,16 +337,83 @@ describe("l'écran de création", () => {
 
   it("propose « Aucune » barbe, et la retire à une femme", async () => {
     const { page, press, last, button } = await show();
-    await press("Homme", "Visage", "Barbe", "barbe trois");
+    await press("Homme", "Coiffe", "Barbe", "barbe trois");
     expect(last().pieces.barbe).toBe("barbe-trois");
     await press("Aucune");
     expect("barbe" in last().pieces).toBe(false);
     expect(page.querySelector("app-colors")).toBeNull();
-    await press("barbe deux", "Yeux", "yeux deux", "Identité", "Femme");
+    await press("barbe deux", "Visage", "Yeux", "yeux deux", "Corps", "Femme");
     expect("barbe" in last().pieces).toBe(false);
     expect(last().pieces.yeux).toBe("yeux-deux");
-    await press("Visage");
+    await press("Coiffe");
     expect(button("Barbe")).toBeUndefined();
+  });
+
+  it("défait et refait, un changement à la fois", async () => {
+    putCreation(ZOE);
+    const { page, press, last, type, button, leaving, settle } =
+      await show("zoe");
+    const off = (name: string) => button(name)!.getAttribute("aria-disabled");
+    expect([off("Défaire"), off("Refaire")]).toEqual(["true", "true"]);
+    await press("Défaire");
+    await press("Vêtements", "Haut", "haut deux");
+    await type("Zo");
+    await type("Zora");
+    expect(off("Défaire")).toBeNull();
+    await press("Défaire");
+    const field = page.querySelector<HTMLInputElement>("input[type=text]")!;
+    expect(field.value).toBe("Zoé");
+    await press("Défaire");
+    expect(last()).toEqual(LOOK);
+    expect(leaving()).toBe(true);
+    const keys = async (init: KeyboardEventInit) => {
+      const event = { ...init, bubbles: true, cancelable: true };
+      page.dispatchEvent(new KeyboardEvent("keydown", event));
+      await settle();
+    };
+    await keys({ key: "z", ctrlKey: true, shiftKey: true });
+    expect(last().pieces.haut).toBe("haut-deux");
+    await keys({ key: "z", metaKey: true });
+    expect(last()).toEqual(LOOK);
+    await keys({ key: "y", ctrlKey: true });
+    expect(last().pieces.haut).toBe("haut-deux");
+  });
+
+  it("défait un glissement de jauge d'un coup", async () => {
+    putCreation(ZOE);
+    const { page, press, last, settle } = await show("zoe");
+    await press("Silhouette");
+    const tall = page.querySelector<HTMLInputElement>("app-silhouette input")!;
+    const slide = async (...values: number[]) => {
+      for (const value of values) {
+        tall.value = `${value}`;
+        tall.dispatchEvent(new Event("input", { bubbles: true }));
+        await settle();
+      }
+      tall.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    await slide(1, 2, 3);
+    await slide(4, 5);
+    await press("Défaire");
+    expect(last().shape).toMatchObject({ taille: 3 });
+    await press("Défaire");
+    expect(last().shape?.taille ?? 0).toBe(0);
+  });
+
+  it("quitte une partie que le corps retrouvé n'a pas", async () => {
+    const { page, press, texts } = await show();
+    await press("Homme", "Coiffe", "Barbe", "Défaire");
+    expect(texts("nav [aria-current]")).toEqual(["Coiffe", "Coiffure"]);
+    expect(page.querySelectorAll("app-pieces img")).toHaveLength(2);
+  });
+
+  it("passe d'une pose à l'autre sous l'aperçu", async () => {
+    const { press, manners, calls } = await show();
+    await press("Voir le visage", "Pose suivante");
+    expect(calls.close).toBe(false);
+    expect(manners.at(-1)).toBe("fiere neutre");
+    await press("Défaire");
+    expect(manners.at(-1)).toBe("detendue neutre");
   });
 
   it("tire un visage au hasard, et rien d'autre", async () => {
