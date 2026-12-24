@@ -127,6 +127,8 @@ D'après les captures du 24 décembre 2026 (`tmp/captures`, hors Git ; le numér
 | ✅ | Hana : du relief sur le visage | Puis joues plus fines, yeux un peu plus petits, bouche un peu plus large |
 | ✅ | Une forme de visage propre à chaque personnage féminin | Contour, mâchoire, nez, yeux, lèvres (`design/roster/visage.py`) ; Rosa et Alba à peine retouchées ; Lady Ophélia garde son ancien visage |
 | 🟠 | Création de personnages, en solo | Femme et homme, 62 pièces, toutes les couleurs, dix enregistrés, à jouer ou à inviter en bots : [décisions et étapes](docs/creation-personnages.md) |
+| 🟡 | Personnages vivants dans les menus | Décidé le 24 décembre 2026 : gestes d'attente qui s'enchaînent seuls (s'épousseter, regarder autour de soi, s'étirer…), pose à choisir et enregistrée avec le personnage. Écran de création, choix du personnage (toute la troupe) et fin de partie |
+| 🟡 | Visages vivants (personnages créés) | Clignement des yeux, émotions qui accompagnent les gestes, humeur à choisir et enregistrée. La troupe a des visages d'un seul bloc : à reprendre un par un, plus tard. Pas de réactions en partie pour l'instant |
 | 🟠 | Personnages créés en ligne | Salon, partie et classement ; l'hôte peut inviter les siens en bots. À essayer entre deux vrais appareils, à la même version |
 | 🔵 | Personnages créés : quatre à six corps, puis tenues complètes | Robes, armures, longs manteaux |
 | 🔵 | Personnages créés : petits défauts | Coin de tissu à la hanche pendant la roulade, tige des santiags et rangers avec le short, intérieur du short genou plié |
