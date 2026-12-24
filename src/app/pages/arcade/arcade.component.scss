@@ -35,7 +35,8 @@ header {
     align-items: center;
     gap: 6px;
     min-width: 0;
-    padding: 0 13px 0 16px;
+    // (le bord penché avance de toute la coupe en haut à gauche)
+    padding: 0 18px 0 28px;
     font-weight: 700;
     line-height: 1.1;
     text-align: left;
@@ -127,7 +128,8 @@ header {
   }
 
   span {
-    font-size: 0.85rem;
+    // (« 4 contre 4, 20 victimes » tient sur un téléphone)
+    font-size: clamp(0.75rem, 1.5vw, 0.85rem);
     font-weight: 700;
     white-space: nowrap;
   }
@@ -250,8 +252,9 @@ app-compose-step {
 
   .steps {
     button {
-      gap: 5px;
-      padding: 0 11px 0 13px;
+      --corner: 12px;
+      gap: 6px;
+      padding: 0 12px 0 21px;
     }
 
     app-icon {
@@ -276,5 +279,11 @@ app-compose-step {
 @media (max-width: 860px) {
   .steps app-icon {
     display: none;
+  }
+
+  header .button-main {
+    gap: 6px;
+    padding-inline: 10px;
+    font-size: 1.1rem;
   }
 }
