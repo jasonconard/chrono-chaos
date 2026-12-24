@@ -1,13 +1,14 @@
 """Toutes les armes du jeu en un seul fichier, partage par les adversaires, les armes au sol, l'ecran de choix et la vue a la premiere personne.
-Blender -b --factory-startup -P arsenal.py     lit weapons.blend, weapons2.blend et weapons3.blend, ecrit src/assets/weapons/arsenal.glb
+Blender -b --factory-startup -P arsenal.py     lit weapons.blend et weapons2.blend a weapons4.blend, ecrit src/assets/weapons/arsenal.glb
 L'arc et le lance-pierre ont une forme « rest » : la corde au repos (la forme de base est tendue a fond)."""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from tslib import *
 from weapons import WEAPONS
 from arms2 import ARMS2
 from arms3 import ARMS3,SHOTS3
+from arms4 import ARMS4
 reset(); obs=[]
-for f,W in(('weapons.blend',WEAPONS),('weapons2.blend',ARMS2),('weapons3.blend',ARMS3)):
+for f,W in(('weapons.blend',WEAPONS),('weapons2.blend',ARMS2),('weapons3.blend',ARMS3),('weapons4.blend',ARMS4)):
     with bpy.data.libraries.load(os.path.join(OUT,f)) as (a,b): b.objects=['W_'+w for w in W]+[*SHOTS3]*(W is ARMS3)
     for o in b.objects: bpy.context.scene.collection.objects.link(o); o.location=(0,0,0); o.rotation_euler=(0,0,0); o.scale=(1,1,1); obs.append(o)
 for o in obs:

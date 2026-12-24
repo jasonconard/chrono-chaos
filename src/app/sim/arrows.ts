@@ -37,6 +37,8 @@ export interface Arrow extends Dart {
   age: number;
   /** Une grenade qui a fini de rouler */
   still: boolean;
+  /** Murs déjà touchés, pour ce qui a un nombre de rebonds compté */
+  bounced: number;
 }
 
 const COUNT = 24;
@@ -48,7 +50,7 @@ type Emit = (event: WorldEvent) => void;
 export const createArrows = (): Arrow[] =>
   Array.from({ length: COUNT }, () => ({
     ...{ live: false, id: 0, by: null, def: BOW, power: 0, floor: 0, age: 0 },
-    still: false,
+    ...{ still: false, bounced: 0 },
     ...{ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 },
   }));
 
@@ -57,10 +59,10 @@ const HEIGHT = { each: 0.08, most: 0.4 } as const;
 
 /**
  * Dégâts d'une flèche, selon la charge et la hauteur du tireur au-dessus de `floor`, le
- * sol de celui qu'elle touche ; une bombe fait toujours aussi mal
+ * sol de celui qu'elle touche ; une bombe ou une bille font toujours aussi mal
  */
 export function damageOf({ def, power, floor: from }: Dart, floor: number) {
-  if (areaOf(def) > 0) {
+  if (areaOf(def) > 0 || !def.charge) {
     return def.damage;
   }
   const high = Math.max(0, from - floor);
@@ -89,7 +91,7 @@ export function loose(
   const last = arrows.reduce((most, a) => Math.max(most, a.id), 0);
   Object.assign(arrow, {
     ...{ live: true, id: id ?? last + 1, by, def, power, age: 0 },
-    ...{ floor: by.body.y, still: false },
+    ...{ floor: by.body.y, still: false, bounced: 0 },
     ...{ x: from.x, y: from.y, z: from.z },
     ...{ vx: from.dx * speed, vy: from.dy * speed, vz: from.dz * speed },
   });
@@ -105,20 +107,24 @@ export type Bouncer = Pick<
   "x" | "y" | "z" | "vx" | "vy" | "vz" | "still"
 >;
 
-/** Elle repart de la paroi, plus lentement */
+/** Le long d'une paroi, ce qu'une grenade garde de sa vitesse */
+const GLIDE = 0.8;
+
+/** Elle repart de la paroi, plus lentement ; `glide` : ce qu'elle garde en glissant */
 export function rebound(
   arrow: Bouncer,
   { x, y, z, nx, ny, nz }: Ray & { nx: number; ny: number; nz: number },
   keep: number,
+  glide: number = GLIDE,
 ): void {
   const into = arrow.vx * nx + arrow.vy * ny + arrow.vz * nz;
   arrow.x = x + nx * 0.05;
   arrow.y = y + ny * 0.05;
   arrow.z = z + nz * 0.05;
   // (elle glisse le long de la paroi mieux qu'elle n'en rebondit)
-  arrow.vx = (arrow.vx - into * nx) * 0.8 - into * nx * keep;
-  arrow.vy = (arrow.vy - into * ny) * 0.8 - into * ny * keep;
-  arrow.vz = (arrow.vz - into * nz) * 0.8 - into * nz * keep;
+  arrow.vx = (arrow.vx - into * nx) * glide - into * nx * keep;
+  arrow.vy = (arrow.vy - into * ny) * glide - into * ny * keep;
+  arrow.vz = (arrow.vz - into * nz) * glide - into * nz * keep;
   if (ny > 0.7 && Math.hypot(arrow.vx, arrow.vy, arrow.vz) < SLUGGISH) {
     arrow.vx = arrow.vy = arrow.vz = 0;
     arrow.still = true;
@@ -186,11 +192,16 @@ export function stepArrows(world: World, dt: number, emit: Emit): void {
       arrow.live = arrow.age < LIFE;
       continue;
     }
-    if (flight?.bounce && !hit.fighter && !hit.target) {
+    const { bounce, bounces } = flight ?? {};
+    const worn = bounces !== undefined && arrow.bounced >= bounces;
+    if (bounce && !worn && !hit.fighter && !hit.target) {
       const loud = speed > 3;
-      rebound(arrow, { ...ray, ...hit }, flight.bounce);
+      arrow.bounced++;
+      // (compté, le rebond est celui d'un miroir : on doit pouvoir le calculer)
+      const glide = bounces === undefined ? GLIDE : bounce;
+      rebound(arrow, { ...ray, ...hit }, bounce, glide);
       if (loud) {
-        emit({ type: "bounce", by, x: hit.x, y: hit.y, z: hit.z });
+        emit({ type: "bounce", by, arrow, x: hit.x, y: hit.y, z: hit.z });
       }
       continue;
     }

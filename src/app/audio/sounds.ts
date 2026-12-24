@@ -50,7 +50,9 @@ export type Report =
   | "rack"
   | "thunk"
   | "rocket"
-  | "clack";
+  | "clack"
+  | "ray"
+  | "spit";
 
 type Simple =
   | "reload"
@@ -84,6 +86,8 @@ type Simple =
   | "nock"
   | "stretch"
   | "bounce"
+  | "bubble"
+  | "sizzle"
   | "flame"
   | "fizz"
   | "beep"
@@ -370,6 +374,42 @@ export class Sounds {
     this.tone(1900 * pitch, 180, 0.17, 0.3);
     this.tone(950 * pitch, 90, 0.2, 0.25);
     this.noise({ length: 0.05, frequency: 5000, volume: 0.15 });
+  }
+
+  /** Le fusil cafteur : un claquement, puis le rayon qui chante le temps de s'éteindre */
+  private ray(): void {
+    const pitch = 0.97 + Math.random() * 0.06;
+    this.click(0, 2400, 0.9);
+    this.tone(2600 * pitch, 240, 0.16, 0.4);
+    this.tone(180, 46, 0.32, 0.9);
+    this.noise({ length: 0.12, frequency: 5200, volume: 0.35 });
+    this.warble(980 * pitch, 610 * pitch, 0.55, 0.2, 0.04, 31, 0.05);
+    this.warble(1475 * pitch, 905 * pitch, 0.5, 0.09, 0.05, 23, 0.04);
+  }
+
+  /** Le postillonneur : une bouche molle qui recrache un noyau */
+  private spit(): void {
+    const pitch = 0.92 + Math.random() * 0.16;
+    this.tone(170 * pitch, 620 * pitch, 0.07, 0.75);
+    this.warble(640 * pitch, 260 * pitch, 0.15, 0.3, 0.06, 40, 0.24);
+    this.noise({ length: 0.09, frequency: 1500, volume: 0.5 });
+    this.click(0.02, 900, 0.7);
+  }
+
+  /** Sa bille rebondit : une goutte élastique */
+  private bubble(): void {
+    const pitch = 0.9 + Math.random() * 0.25;
+    this.tone(300 * pitch, 980 * pitch, 0.08, 0.5);
+    this.tone(1300 * pitch, 700 * pitch, 0.1, 0.18, 0.05);
+  }
+
+  /** Elle s'éteint en grésillant */
+  private sizzle(): void {
+    this.tone(420, 120, 0.09, 0.4);
+    this.noise({
+      ...{ length: 0.3, frequency: 4200, volume: 0.35 },
+      ...{ type: "bandpass", q: 0.9 },
+    });
   }
 
   private spell(): void {

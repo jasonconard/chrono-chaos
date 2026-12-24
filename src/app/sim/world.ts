@@ -190,7 +190,14 @@ export type WorldEvent =
       burn?: boolean;
     }
   /** Une grenade rebondit, puis explose toute seule */
-  | { type: "bounce"; by: Fighter; x: number; y: number; z: number }
+  | {
+      type: "bounce";
+      by: Fighter;
+      arrow: Dart;
+      x: number;
+      y: number;
+      z: number;
+    }
   | {
       type: "burst";
       by: Fighter;

@@ -86,7 +86,7 @@
         [firing]="hud()?.firing ?? false"
         [draw]="hud()?.draw ?? 'none'"
         [drawTime]="hud()?.drawTime ?? 0"
-        [scope]="hud()?.weapon === 'sniper'"
+        [scope]="scoped()"
         [mark]="hud()?.mark ?? null"
       />
       @if (hud()?.device === "keyboard" && !hud()?.locked) {

@@ -2,7 +2,7 @@ import { WeaponDef, areaOf, damageAt } from "./weapon";
 
 /** L'intérêt d'une arme à cette distance, pour un bot (0 : aucun, 1 : idéale) */
 export function worth(def: WeaponDef, gap: number): number {
-  const { id, melee, charge, fades, slow, hold, trap, scope } = def;
+  const { id, melee, charge, fades, slow, hold, trap, scope, flight } = def;
   // (une mine ne sert à rien face à quelqu'un)
   if (trap) {
     return 0;
@@ -16,6 +16,10 @@ export function worth(def: WeaponDef, gap: number): number {
   }
   if (scope) {
     return gap < 8 ? 0.3 : gap < 14 ? 0.7 : 1;
+  }
+  if (flight && !charge) {
+    // (de loin, la bille laisse le temps de s'écarter)
+    return gap < 12 ? 0.75 : 0.45;
   }
   if (charge) {
     const best = id === "bow" ? 1 : 0.85;

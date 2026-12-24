@@ -1,12 +1,12 @@
 # Les armes
 
-45 armes de toutes les époques. Les chiffres viennent de `src/app/sim/weapon.ts` et `src/app/sim/armory.ts` : en changer un là-bas demande de le changer ici.
+47 armes de toutes les époques. Les chiffres viennent de `src/app/sim/weapon.ts` et `src/app/sim/armory.ts` : en changer un là-bas demande de le changer ici.
 
 Voir aussi : [personnages](personnages.md) · [maps](maps.md) · [succès](succes.md)
 
 ## Règles communes
 
-**Le set.** Avant une partie, on choisit cinq armes. La première est celle que tout le monde a au départ, bots compris. Les quatre autres sont posées dans l'arène ([où ?](maps.md)) et reviennent 20 s après avoir été prises (45 s pour le lance-grenades, le lance-roquettes et le fusil de précision). Chaque carte propose son set (`SETS`, `src/app/game/loadout.ts`) : revolver, revolvers, arc, lance-pierre, canon scié pour la ville et le château ; 9 mm, paire de 9 mm, micro-mitraillette, fusil de précision, lance-grenades pour la tour ; revolver, 1911, Tommy gun, fusil à pompe, Molotov pour les ruelles. En ligne, ce sont les armes de l'hôte.
+**Le set.** Avant une partie, on choisit cinq armes. La première est celle que tout le monde a au départ, bots compris. Les quatre autres sont posées dans l'arène ([où ?](maps.md)) et reviennent 20 s après avoir été prises (45 s pour le lance-grenades, le lance-roquettes, le fusil de précision et le fusil cafteur). Chaque carte propose son set (`SETS`, `src/app/game/loadout.ts`) : revolver, revolvers, arc, lance-pierre, canon scié pour la ville et le château ; 9 mm, paire de 9 mm, micro-mitraillette, fusil de précision, lance-grenades pour la tour ; revolver, 1911, Tommy gun, fusil à pompe, Molotov pour les ruelles. En ligne, ce sont les armes de l'hôte.
 
 **Les dégâts.** Chacun a 100 points de santé. L'endroit touché multiplie les dégâts de l'arme :
 
@@ -122,8 +122,19 @@ Tenir pour lancer plus loin : un arc montre la trajectoire, un cercle rouge la z
 | | Arme | Dégâts | Chargeur | Réserve | Recharger | Portée |
 | --- | --- | --- | --- | --- | --- | --- |
 | <img src="../src/assets/menu/arms/sniper.webp" height="34" alt=""> | **Fusil de précision** | 72 (108 à la tête : un coup) | 4 | 8 | 2,4 s | 140 m |
+| <img src="../src/assets/menu/arms/beam.webp" height="34" alt=""> | **Fusil cafteur** | 84 (126 à la tête : un coup) | 3 | 9 | 2,2 s | 140 m |
 
-Tenir le tir pour regarder dans la lunette, relâcher pour tirer. C'est l'arme fétiche de Victoria Stern. L'image flotte un peu : s'accroupir la calme. Un appui trop bref tire moins fort.
+Tenir le tir pour regarder dans la lunette, relâcher pour tirer. Le fusil de précision est l'arme fétiche de Victoria Stern. L'image flotte un peu : s'accroupir la calme. Un appui trop bref tire moins fort.
+
+Le fusil cafteur vient du bunker de la Planète K. Il tire un rayon plus puissant (deux coups suffisent, même dans les jambes), mais plus lentement : 0,75 s pour bien viser au lieu de 0,6 s, 1,4 s entre deux tirs au lieu de 1,1 s. Et son rayon reste une demi-seconde dans l'air : tout le monde voit d'où il vient. Même un tir perdu dans le ciel laisse sa trace.
+
+## À rebonds
+
+|  | Arme | Dégâts | Coups pour abattre (tête / torse) | Entre deux tirs | Chargeur | Réserve | Recharger | Vitesse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| <img src="../src/assets/menu/arms/ricochet.webp" height="34" alt=""> | **Postillonneur** | 44 | 2 / 3 | 0,32 s | 8 | 32 | 1,5 s | 32 m/s |
+
+Un pistolet vivant, trouvé dans le vaisseau écrasé de la Planète K. Sa bille de plasma va tout droit et blesse au contact. Elle rebondit deux fois sur les murs, le sol ou le plafond, comme un rayon sur un miroir, et fait toujours aussi mal après. Au troisième obstacle, elle s'éteint, sans explosion. Elle ne blesse jamais celui qui l'a tirée. Les bots visent un peu en avant de celui qui court, mais ne calculent pas les rebonds.
 
 ## Corps à corps
 

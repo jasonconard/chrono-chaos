@@ -12,7 +12,7 @@ interface Shape {
   readonly fore?: Spot;
 }
 
-/** Mesures reprises de design/roster/weapons.py, arms2.py et arms3.py */
+/** Mesures reprises de design/roster/weapons.py, arms2.py, arms3.py et arms4.py */
 export const SHAPES: Readonly<Record<WeaponId, Shape>> = {
   revolver: { muzzle: [0.337, 0.103] },
   pair: { muzzle: [0.337, 0.103] },
@@ -59,6 +59,8 @@ export const SHAPES: Readonly<Record<WeaponId, Shape>> = {
   molotov: { muzzle: [0, 0.1] },
   knuckles: { muzzle: [0.09, 0] },
   extinguisher: { muzzle: [-0.05, 0.42] },
+  beam: { muzzle: [0.92, 0.09], fore: [0.3, 0.045] },
+  ricochet: { muzzle: [0.27, 0.085] },
 };
 
 /** Celles dont le modèle porte un autre nom */

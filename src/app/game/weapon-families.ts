@@ -37,6 +37,6 @@ export const FAMILIES: readonly {
   },
   {
     ...{ name: "Futur", title: "Armes du futur" },
-    weapons: ["raygun", "laser", "acid", "hammer"],
+    weapons: ["raygun", "laser", "beam", "acid", "ricochet", "hammer"],
   },
 ];

@@ -25,7 +25,9 @@ import { Gore } from "../render/gore";
 import { KitsView } from "../render/kits-view";
 import { HazardsView } from "../render/hazards-view";
 import { HandsView } from "../render/hands-view";
+import { BeamsView } from "../render/beams-view";
 import { PebblesView } from "../render/pebbles-view";
+import { PLASMA, PlasmaView, isPlasma } from "../render/plasma-view";
 import { PickupsView } from "../render/pickups-view";
 import { TurretView } from "../render/turret-view";
 import { TowerView } from "../render/tower-view";
@@ -63,6 +65,11 @@ const EJECT = 0.42;
 const WHIZ_REST = 0.14;
 /** Une balle dans le ciel : jusqu'où la suivre (m) */
 const SKY = 60;
+/**
+ * D'où part le rayon du joueur, devant sa caméra (m) : son arme est dessinée si près de l'œil
+ * que, parti du vrai canon, il se réduirait à un point au milieu du viseur
+ */
+const RAY_FROM = new Vector3(0.42, -0.46, -1.8);
 /** Un coup armé au moins autant s'entend comme un coup fort */
 const HEAVY = 0.6;
 
@@ -123,6 +130,8 @@ export class Shooting {
   private gore: Gore | null = null;
   private readonly arrows: ArrowsView;
   private readonly pebbles: PebblesView;
+  private readonly plasma: PlasmaView;
+  private readonly beams = new BeamsView();
   private readonly bombs: BombsView;
   private readonly arc = new ArcView();
   private readonly path = createPath();
@@ -198,7 +207,9 @@ export class Shooting {
     stage.scene.add(this.effects.root, targets.root, this.pickups.root);
     stage.scene.add(this.bombs.root, this.arc.root);
     this.pebbles = new PebblesView(world.arrows);
+    this.plasma = new PlasmaView(world.arrows);
     stage.scene.add(this.arrows.mesh, this.pebbles.mesh);
+    stage.scene.add(this.plasma.mesh, this.beams.mesh);
     if (decor) {
       stage.scene.add(decor.root);
       const { id, blocks } = world.room;
@@ -260,7 +271,7 @@ export class Shooting {
       case "loaded":
         return this.loaded(event.by);
       case "bounce":
-        return this.at(event, "bounce");
+        return this.bounce(event);
       case "burst":
         return this.boom(event);
       case "ignite":
@@ -327,6 +338,7 @@ export class Shooting {
     }
     this.whizRest = Math.max(0, this.whizRest - dt);
     this.effects.update(dt);
+    this.beams.update(dt);
     this.gore?.update(dt);
     const { mode } = me.body.stance;
     if (mode !== this.stance) {
@@ -386,6 +398,7 @@ export class Shooting {
   private flights(alpha: number): void {
     this.arrows.update(alpha);
     this.pebbles.update(alpha);
+    this.plasma.update(alpha);
     this.bombs.update(alpha);
   }
 
@@ -502,6 +515,15 @@ export class Shooting {
       // (un motif remplace le précédent : un seul par tir)
       this.haptics.play(down ? "down" : good ? "hit" : "shot");
     }
+    const { linger, range } = by.weapon.def;
+    if (linger) {
+      // (dans le ciel aussi : il dénonce même un tir perdu)
+      const { x, y, z } = hit ?? this.beyond(by, range);
+      if (mine) {
+        this.stage.camera.localToWorld(this.spot.copy(RAY_FROM));
+      }
+      this.beams.shoot(this.spot, x, y, z, linger);
+    }
     if (!hit || trap) {
       return;
     }
@@ -513,7 +535,9 @@ export class Shooting {
         mine ? 0 : pan,
       );
     } else {
-      this.effects.tracer(this.spot, hit.x, hit.y, hit.z);
+      if (!linger) {
+        this.effects.tracer(this.spot, hit.x, hit.y, hit.z);
+      }
       if (hit.block && sticks(by.weapon.def)) {
         const { volume, pan } = this.heard(hit);
         this.sounds.play("stick", volume, pan);
@@ -525,19 +549,24 @@ export class Shooting {
     }
   }
 
+  /** Le bout d'un tir parti dans le ciel, depuis `spot` */
+  private beyond({ body: { yaw, pitch } }: Fighter, far: number) {
+    const { x, y, z } = this.spot;
+    const flat = Math.cos(pitch) * far;
+    return {
+      x: x - Math.sin(yaw) * flat,
+      y: y + Math.sin(pitch) * far,
+      z: z - Math.cos(yaw) * flat,
+    };
+  }
+
   /** Un tir manqué de peu siffle à l'oreille, du côté où il passe */
-  private graze({ body }: Fighter, hit: ShotHit | null): void {
+  private graze(by: Fighter, hit: ShotHit | null): void {
     const { me } = this.world;
     if (!me.alive || this.whizRest > 0) {
       return;
     }
-    const { x, y, z } = this.spot;
-    const flat = Math.cos(body.pitch) * SKY;
-    const to = hit ?? {
-      x: x - Math.sin(body.yaw) * flat,
-      y: y + Math.sin(body.pitch) * SKY,
-      z: z - Math.cos(body.yaw) * flat,
-    };
+    const to = hit ?? this.beyond(by, SKY);
     const ear = eyeOf(me.body, { x: 0, y: 0, z: 0 });
     const near = whizOf(this.spot, to, ear);
     if (near.volume > 0) {
@@ -603,15 +632,34 @@ export class Shooting {
         this.effects.flash(this.spot);
       }
     }
-    (bomb ? this.bombs : pebble ? this.pebbles : this.arrows).launch(
-      arrow,
-      this.spot,
-    );
+    const views = bomb
+      ? this.bombs
+      : isPlasma(arrow.def)
+        ? this.plasma
+        : pebble
+          ? this.pebbles
+          : this.arrows;
+    views.launch(arrow, this.spot);
+  }
+
+  /** Une grenade ou une bille repart d'un mur */
+  private bounce({ arrow, x, y, z }: Of<"bounce">): void {
+    if (isPlasma(arrow.def)) {
+      this.effects.splat(this.spot.set(x, y, z), PLASMA);
+      this.at({ x, z }, "bubble");
+    } else {
+      this.at({ x, z }, "bounce");
+    }
   }
 
   private strike({ by, arrow, hit, down }: Of<"strike">): void {
     const mine = by === this.world.me;
-    if (arrow.def.blast) {
+    if (isPlasma(arrow.def)) {
+      this.effects.splat(hit, PLASMA);
+      if (hit.block) {
+        this.at(hit, "sizzle");
+      }
+    } else if (arrow.def.blast) {
       const { volume, pan } = this.heard(hit);
       this.effects.blast(hit.x, hit.y, hit.z);
       this.sounds.play("blast", Math.min(1, volume * 1.6), pan);
@@ -991,6 +1039,7 @@ export class Shooting {
       actor?.clean();
       actor?.stand();
     }
+    this.beams.clear();
     // (celle qui vient de toucher ne se voit plus que dans le ralenti)
     this.flights(1);
     this.sounds.play(REPORT[def.id].sound);
