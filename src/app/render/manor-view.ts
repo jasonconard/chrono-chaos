@@ -1,54 +1,201 @@
-import { Group, Object3D, Vector3 } from "three/webgpu";
-import { createRng } from "../sim/rng";
-import type { Block } from "../sim/room";
+import {
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  NearestFilter,
+  Object3D,
+  Vector3,
+} from "three/webgpu";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { MANOR } from "../sim/manor";
+import { thunderOf } from "../sim/thunder";
 import type { World } from "../sim/world";
-import type { Decor } from "./decor";
+import type { Decor, DecorPart } from "./decor";
+import { Flames } from "./flames";
+import { loosen } from "./loosen";
+import {
+  BubbleSpot,
+  Bubbles,
+  ClockSpot,
+  Clocks,
+  EyeSpot,
+  Gazes,
+  Rain,
+} from "./manor-life";
+import { ManorLight } from "./manor-light";
+import { StormSky } from "./manor-sky";
 import { MOODS } from "./moods";
-import { night } from "./night";
-import { buildRoom } from "./room-view";
+import { Bats } from "./night";
+import { blockGeometry } from "./room-view";
+
+const PARTS = [
+  ...(["shelf", "hearth", "slab", "gate", "wheel", "beast", "wing"] as const),
+] satisfies readonly DecorPart[];
+/** Les vantaux du fichier font leur taille ; le jeu les étire depuis 1 m sur 1 m */
+const LEAF = { wide: 1.78, high: 2.6 } as const;
+
+/** Ce que manor.py range dans le fichier à côté des maillages */
+interface Life {
+  /** x, y, z, taille, et 1 s'il éclaire (les autres ne sont que des mèches) */
+  readonly fires: readonly (readonly number[])[];
+  readonly clocks: readonly ClockSpot[];
+  readonly eyes: readonly EyeSpot[];
+  readonly bubbles: readonly BubbleSpot[];
+  /** Le pied du fauteuil à bascule */
+  readonly rocker: readonly [x: number, y: number, z: number];
+  /** Pour chaque mètre carré de chaque étage, un bit par morceau visible */
+  readonly sight: Sight;
+}
+
+interface Sight {
+  readonly names: readonly string[];
+  readonly x0: number;
+  readonly z0: number;
+  readonly wide: number;
+  readonly deep: number;
+  readonly cells: readonly number[];
+}
+
+/** L'étage d'un œil : la cave, le rez-de-chaussée ou les chambres */
+const storey = (y: number): number => (y < -0.4 ? 0 : y < 3.6 ? 1 : 2);
 
 /**
- * La Villa Sépulcre, en attendant son décor : les blocs eux-mêmes, avec une texture par
- * matière, des arbres morts au loin et la lune entre deux nuages.
+ * La Villa Sépulcre (design/manor/manor.py) : une vingtaine de morceaux éclairés
+ * d'avance, dont on ne dessine que ceux qu'on peut voir ; puis tout ce qui vit : les
+ * flammes, les horloges, les regards des portraits, les cuves, la pluie et l'orage.
  */
 export class ManorView implements Decor {
   readonly root = new Group();
+  readonly parts: Partial<Record<DecorPart, Mesh>> = {};
   onNoise: Decor["onNoise"] = null;
-  private readonly sky = night(new Vector3(...MOODS.manor.from));
+  private readonly light = new ManorLight();
+  private readonly sky = new StormSky(new Vector3(...MOODS.manor.from));
+  private readonly rain = new Rain();
+  private readonly bats = new Bats(9);
+  private readonly flames: Flames;
+  private readonly clocks: Clocks;
+  private readonly gazes: Gazes;
+  private readonly bubbles: Bubbles;
+  private readonly rocker: Mesh;
+  private readonly chunks: readonly { mesh: Mesh; bit: number }[];
+  private time = 0;
 
-  constructor(blocks: readonly Block[]) {
-    const bare = blocks
-      .filter(({ edge }) => edge !== "fence")
-      .map(({ min, max, look, rise }): Block => ({ min, max, look, rise }));
-    this.root.add(buildRoom([...bare, ...woods()]), this.sky);
+  private constructor(
+    part: (name: string) => Mesh,
+    names: readonly string[],
+    private readonly life: Life,
+  ) {
+    const { map } = part(names[0]!).material as MeshLambertMaterial;
+    if (!map) {
+      throw new Error("manor.glb : il manque la texture");
+    }
+    map.magFilter = NearestFilter;
+    const [solid, cloth] = [this.light.lit(map), this.light.lit(map, true)];
+    this.chunks = names
+      .filter((name) => !name.startsWith("tissu") && !isLoose(name))
+      .map((name) => {
+        const mesh = part(name);
+        mesh.material = solid;
+        mesh.receiveShadow = true;
+        this.root.add(mesh);
+        return { mesh, bit: life.sight.names.indexOf(name) };
+      });
+    for (const name of names.filter((one) => one.startsWith("tissu"))) {
+      const mesh = loosen(part(name));
+      mesh.material = cloth;
+      this.root.add(mesh);
+    }
+    for (const name of PARTS) {
+      const mesh = loosen(part(name));
+      mesh.material = solid;
+      this.parts[name] = mesh;
+    }
+    for (const leaf of [this.parts.shelf!, this.parts.hearth!]) {
+      leaf.geometry.scale(1 / LEAF.wide, 1 / LEAF.high, 1);
+    }
+    this.rocker = loosen(part("rocker"));
+    this.rocker.material = solid;
+    this.rocker.position.set(...life.rocker);
+    this.flames = new Flames(
+      life.fires.map(([x, y, z, size]) => ({
+        ...{ x: x!, y: y!, z: z!, size: size! },
+      })),
+    );
+    this.clocks = new Clocks(life.clocks);
+    this.gazes = new Gazes(life.eyes);
+    this.bubbles = new Bubbles(life.bubbles);
+    this.root.add(this.rocker, this.flames.root, this.clocks.mesh);
+    this.root.add(this.gazes.mesh, this.bubbles.mesh, this.rain.mesh);
+    this.root.add(this.bats.mesh, this.sky.root, shade());
   }
 
-  update(_dt: number, _world: World, eye: Object3D): void {
-    this.sky.position.copy(eye.position);
+  static async load(url: string): Promise<ManorView> {
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const { scene } = await loader.loadAsync(url);
+    const part = (name: string) => {
+      const mesh = scene.getObjectByName(name);
+      if (!(mesh instanceof Mesh)) {
+        throw new Error(`${url} : il manque ${name}`);
+      }
+      return mesh;
+    };
+    const names = scene.children.map(({ name }) => name);
+    return new ManorView(part, names, scene.userData as unknown as Life);
+  }
+
+  update(dt: number, world: World, eye: Object3D): void {
+    this.time += dt;
+    const { flash, dark, count } = thunderOf(world);
+    this.light.flash.value = flash;
+    this.light.power.value = this.current(dark, flash);
+    this.look(eye);
+    this.sky.root.position.copy(eye.position);
+    this.sky.update(count, flash);
+    this.rain.update(flash, eye);
+    this.flames.update(eye, () => 0);
+    this.clocks.update(dt, dark);
+    this.gazes.update(eye);
+    this.bubbles.update(dt);
+    this.bats.update(dt);
+    // (personne n'est assis dessus ; il se balance quand même)
+    this.rocker.rotation.x = Math.sin(this.time * 1.9) * 0.13;
+  }
+
+  /** Le courant tremble avec la foudre, puis lâche quand elle le coupe */
+  private current(dark: number, flash: number): number {
+    const shiver = flash > 0.05 ? 0.55 + 0.45 * Math.sin(this.time * 71) : 1;
+    return (1 - dark) * shiver;
+  }
+
+  /** Ne garde que les morceaux qu'on peut voir de là */
+  private look({ position: { x, y, z } }: Object3D): void {
+    const { x0, z0, wide, deep, cells } = this.life.sight;
+    const [i, j] = [Math.floor(x - x0), Math.floor(z - z0)];
+    const inside = i >= 0 && i < wide && j >= 0 && j < deep;
+    const at = (storey(y) * deep + j) * wide + i;
+    // (une case jamais visitée, ou les premiers instants : tout)
+    const seen = (inside && this.time > 0.3 && cells[at]) || -1;
+    for (const { mesh, bit } of this.chunks) {
+      mesh.visible = bit < 0 || ((seen >> bit) & 1) === 1;
+    }
   }
 }
 
-/** Le mur du domaine, puis un bois mort : des troncs droits, hors d'atteinte */
-function woods(): Block[] {
-  const rng = createRng(23);
-  const wall = (min: Block["min"], max: Block["max"]): Block => ({
-    ...{ look: "stone", min, max },
-  });
-  const trunks = Array.from({ length: 60 }, (_, i): Block => {
-    const turn = ((i + rng() * 0.7) / 60) * Math.PI * 2;
-    const far = 1 + rng() * 0.9;
-    const [x, z] = [Math.cos(turn) * 40 * far, Math.sin(turn) * 36 * far - 1];
-    const wide = 0.25 + rng() * 0.35;
-    return {
-      ...{ look: "plank", min: [x - wide, 0, z - wide] },
-      max: [x + wide, 5 + rng() * 9, z + wide],
-    };
-  });
-  return [
-    wall([-31, 0, -28], [31, 2.6, -27.05]),
-    wall([-31, 0, 25.05], [31, 2.6, 26]),
-    wall([-31, 0, -27.05], [-30.05, 2.6, 25.05]),
-    wall([30.05, 0, -27.05], [31, 2.6, 25.05]),
-    ...trunks,
-  ];
+const isLoose = (name: string): boolean =>
+  name === "rocker" || (PARTS as readonly string[]).includes(name);
+
+/** Les ombres viennent des blocs : bien moins de triangles que le décor */
+function shade(): Mesh {
+  const solid = MANOR.blocks.filter(({ open, edge }) => !open && !edge);
+  const boxes = solid.map((block) => blockGeometry(block));
+  const mesh = new Mesh(
+    mergeGeometries(boxes),
+    new MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
+  );
+  boxes.forEach((box) => box.dispose());
+  mesh.castShadow = true;
+  return mesh;
 }

@@ -1,6 +1,7 @@
 import {
   BufferGeometry,
   InstancedMesh,
+  Mesh,
   MeshLambertMaterial,
   Object3D,
 } from "three/webgpu";
@@ -22,11 +23,13 @@ export class DoorsView {
   /** `secret` : le battant d'un passage secret, qui bouche tout le passage */
   constructor(
     private readonly doors: readonly Door[],
-    private readonly secret: BufferGeometry | null = null,
+    private readonly secret: BufferGeometry | Mesh | null = null,
   ) {
+    const dressed = secret instanceof Mesh ? secret : null;
     this.root = new InstancedMesh(
-      secret ?? leaf(),
-      new MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+      dressed?.geometry ?? (secret as BufferGeometry | null) ?? leaf(),
+      dressed?.material ??
+        new MeshLambertMaterial({ vertexColors: true, flatShading: true }),
       Math.max(1, doors.length),
     );
     this.root.count = doors.length;

@@ -96,7 +96,7 @@ function dress({ room }: World): Promise<Decor> | null {
     case "planet":
       return PlanetView.load("assets/planet/planet.glb");
     case "manor":
-      return Promise.resolve(new ManorView(room.blocks));
+      return ManorView.load("assets/manor/manor.glb");
     default:
       return null;
   }
@@ -118,6 +118,7 @@ const TUNES: Partial<Record<Room["id"], string>> = {
   tower: "assets/music/tower.mp3",
   alley: "assets/music/alley.mp3",
   planet: "assets/music/planet.mp3",
+  manor: "assets/music/manor.mp3",
 };
 const QUIET = 0.45;
 
@@ -198,15 +199,18 @@ export class Shooting {
     if (this.glass) {
       stage.scene.add(this.glass.root);
     }
+    const made = decor?.parts ?? {};
     this.doors = ([undefined, "shelf", "hearth"] as const).flatMap((kind) => {
       const some = world.doors.filter(({ secret }) => secret === kind);
       return some.length > 0
-        ? new DoorsView(some, kind && SECRETS[kind]())
+        ? new DoorsView(
+            ...([some, kind && (made[kind] ?? SECRETS[kind]())] as const),
+          )
         : [];
     });
-    this.trap = world.trap && new TrapView(world.trap);
+    this.trap = world.trap && new TrapView(world.trap, made);
     const haunted = world.panes.some(({ haunt }) => haunt);
-    this.beast = haunted ? new BeastView() : null;
+    this.beast = haunted ? new BeastView(made) : null;
     for (const view of [...this.doors, this.trap, this.beast]) {
       if (view) {
         stage.scene.add(view.root);
@@ -446,6 +450,7 @@ export class Shooting {
       return;
     }
     this.stage.power(dark, flash);
+    this.props.power.value = 1 - dark;
     if (count !== this.bolt) {
       this.bolt = count;
       // (plus ou moins loin, et rien au milieu d'une reprise)

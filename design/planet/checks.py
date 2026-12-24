@@ -3,7 +3,7 @@ On tire vers chaque face libre des blocs, tous les 40 cm : le decor doit s'y tro
 import math
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
-def gaps(p,blocks,far=.6,most=.16):
+def gaps(p,blocks,far=.6,most=.16,sides=((45,99,27.5),6.6)):
     T=BVHTree.FromPolygons([tuple(v) for v in p.v],[list(f) for f in p.f]); solid=[b for b in blocks if not b.get('open')]; flat=[b for b in solid if not b.get('rise')]
     def full(o):
         for b in solid:
@@ -19,12 +19,12 @@ def gaps(p,blocks,far=.6,most=.16):
         for k in range(3):
             i,j=[(2,1),(0,2),(0,1)][k]
             for sg,c in((-1,lo[k]),(1,hi[k])):
-                if k==1 and sg<0 and c>2.3 or abs(c)>=(45,99,27.5)[k]-.01: continue
+                if k==1 and sg<0 and c>2.3 or abs(c)>=sides[0][k]-.01: continue
                 nu,nv=max(1,round((hi[i]-lo[i])/.4)),max(1,round((hi[j]-lo[j])/.4))
                 for a in range(nu):
                     for e in range(nv):
                         o=[0,0,0]; o[k]=c+sg*.02; o[i]=lo[i]+(hi[i]-lo[i])*(a+.5)/nu; o[j]=lo[j]+(hi[j]-lo[j])*(e+.5)/nv
-                        if k!=1 and lo[1]>=0 and o[1]>6.6 or full(o): continue
+                        if k!=1 and lo[1]>=0 and o[1]>sides[1] or full(o): continue
                         q=list(o); q[k]=c+sg*far; q=q if not full(q) else [*o]; reach=abs(q[k]-c); d=[0,0,0]; d[k]=-sg; h=T.ray_cast(V(q),V(d),reach+.5); n+=1; off=None if h[0] is None else reach-h[3]
                         if off is None or off<-most or off>most and reach>.3: worst.append((off if off is not None else -9,tuple(round(v,1) for v in o)))
         total+=n; bad+=len(worst)

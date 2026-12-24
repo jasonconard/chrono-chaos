@@ -5,28 +5,40 @@ import {
   IcosahedronGeometry,
   Mesh,
   MeshBasicMaterial,
+  Object3D,
 } from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { PaneSpot } from "../sim/glass";
+import type { Decor } from "./decor";
 import { tint } from "./tint";
 
 /** Le bond, l'arrêt, puis le bond en arrière (s) */
 const [LEAP, STAY] = [0.38, 0.55];
 /** Où elle s'arrête, perchée sur l'appui : à cette distance de la vitre (m) */
 const REACH = 0.25;
+const SHOULDER = 0.16;
 
 /**
- * Une bête maigre qui bondit sur l'appui de la fenêtre, gronde et repart d'où elle vient. Une simple
- * silhouette, en attendant son modèle. Elle ne touche personne.
+ * Une bête maigre qui bondit sur l'appui de la fenêtre, gronde et repart d'où elle vient. Elle
+ * ne touche personne.
  */
 export class BeastView {
   readonly root = new Group();
   private pane: PaneSpot | null = null;
   private since = 0;
 
-  constructor() {
+  /** Ses deux ailes, l'épaule à l'origine de chacune */
+  private readonly wings: readonly Object3D[];
+
+  /** `parts` : le modèle du décor ; à défaut, une silhouette */
+  constructor({ beast, wing }: NonNullable<Decor["parts"]> = {}) {
     const ink = new MeshBasicMaterial({ vertexColors: true });
-    this.root.add(new Mesh(silhouette(), ink));
+    this.root.add(beast ?? new Mesh(silhouette(), ink));
+    this.wings = wing ? [wing, mirrored(wing)] : [];
+    this.wings.forEach((one, i) => {
+      one.position.set(i === 0 ? SHOULDER : -SHOULDER, 0.78, -0.12);
+      this.root.add(one);
+    });
     this.root.visible = false;
   }
 
@@ -69,7 +81,28 @@ export class BeastView {
     );
     const breath = k === 1 ? 1 + Math.sin(this.since * 34) * 0.03 : 1;
     root.scale.set(1, breath, k < 1 ? 1.15 : 1);
+    // (en vol elle bat des ailes ; perchée, elle les ouvre toutes grandes)
+    const flap = k < 1 ? Math.sin(this.since * 42) * 0.7 : 0.35;
+    const [right, left] = this.wings;
+    right?.rotation.set(0, 0, flap + Math.sin(this.since * 60) * 0.06);
+    left?.rotation.set(0, 0, -flap - Math.sin(this.since * 60) * 0.06);
   }
+}
+
+/** L'autre aile : la même, retournée (et ses faces avec elle) */
+function mirrored({ geometry, material }: Mesh): Mesh {
+  const other = geometry.clone().scale(-1, 1, 1);
+  const flat = other.index ? other.toNonIndexed() : other;
+  for (const { array, itemSize } of Object.values(flat.attributes)) {
+    for (let v = 0; v < array.length; v += itemSize * 3) {
+      for (let k = 0; k < itemSize; k++) {
+        const [b, c] = [v + itemSize + k, v + itemSize * 2 + k];
+        [array[b], array[c]] = [array[c]!, array[b]!];
+      }
+    }
+  }
+  flat.computeBoundingSphere();
+  return new Mesh(flat, material);
 }
 
 /** Le dos rond, les pattes, la gueule et deux yeux ; elle regarde vers +z */

@@ -1,6 +1,5 @@
 import {
   CircleGeometry,
-  Float32BufferAttribute,
   Group,
   Mesh,
   MeshBasicNodeMaterial,
@@ -11,7 +10,6 @@ import {
   RepeatWrapping,
   RingGeometry,
   Texture,
-  Vector3,
 } from "three/webgpu";
 import {
   attribute,
@@ -34,6 +32,7 @@ import type { World } from "../sim/world";
 import type { Decor } from "./decor";
 import { Stop, dome } from "./dome";
 import { Flames } from "./flames";
+import { loosen } from "./loosen";
 import { MOODS } from "./moods";
 import { Critters, Drapes, Gliders, Smoke } from "./planet-life";
 import { Sandstorm } from "./sandstorm";
@@ -137,24 +136,6 @@ export class PlanetView implements Decor {
     this.critters.update(dt, world.fighters);
     this.gliders.update(dt);
   }
-}
-
-/** Le fichier range les positions sur 16 bits : en mètres, pour les faire bouger */
-function loosen(mesh: Mesh): Mesh {
-  const from = mesh.geometry.getAttribute("position");
-  const at = new Vector3();
-  const flat: number[] = [];
-  mesh.updateMatrixWorld();
-  for (let i = 0; i < from.count; i++) {
-    at.fromBufferAttribute(from, i).applyMatrix4(mesh.matrixWorld);
-    flat.push(at.x, at.y, at.z);
-  }
-  mesh.geometry.setAttribute("position", new Float32BufferAttribute(flat, 3));
-  mesh.geometry.computeBoundingSphere();
-  mesh.position.set(0, 0, 0);
-  mesh.quaternion.identity();
-  mesh.scale.setScalar(1);
-  return mesh;
 }
 
 /** La lumière des lampes, calculée d'avance dans la couleur des sommets */
