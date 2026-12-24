@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   Color,
   IcosahedronGeometry,
   InstancedMesh,
@@ -39,17 +38,18 @@ export class PlasmaView {
     this.mesh = new InstancedMesh(
       new IcosahedronGeometry(RADIUS, 1),
       new MeshBasicMaterial({
-        ...{ transparent: true, depthWrite: false },
-        blending: AdditiveBlending,
+        // (en s'ajoutant au décor, elle disparaîtrait devant un sol clair)
+        ...{ transparent: true, opacity: 0.88, depthWrite: false },
       }),
       arrows.length * 2,
     );
-    const [core, tail] = [new Color("#fff0c8"), new Color(PLASMA)];
+    // (la traîne d'abord : le cœur se dessine par-dessus)
+    const [tail, core] = [new Color(PLASMA), new Color("#fff3b0")];
     arrows.forEach((_, i) => {
       this.mesh.setMatrixAt(i * 2, HIDDEN);
       this.mesh.setMatrixAt(i * 2 + 1, HIDDEN);
-      this.mesh.setColorAt(i * 2, core);
-      this.mesh.setColorAt(i * 2 + 1, tail);
+      this.mesh.setColorAt(i * 2, tail);
+      this.mesh.setColorAt(i * 2 + 1, core);
     });
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
@@ -97,11 +97,11 @@ export class PlasmaView {
       const wave = 1 + Math.sin(age * 60 + i) * 0.14;
       dummy.scale.set(0.62 * wave, 0.62 / wave, 0.9);
       dummy.updateMatrix();
-      mesh.setMatrixAt(i * 2, dummy.matrix);
+      mesh.setMatrixAt(i * 2 + 1, dummy.matrix);
       dummy.scale.set(1.25 / wave, 1.25 * wave, 3.4);
       dummy.translateZ(-RADIUS * 2.2);
       dummy.updateMatrix();
-      mesh.setMatrixAt(i * 2 + 1, dummy.matrix);
+      mesh.setMatrixAt(i * 2, dummy.matrix);
     });
     mesh.instanceMatrix.needsUpdate = true;
   }

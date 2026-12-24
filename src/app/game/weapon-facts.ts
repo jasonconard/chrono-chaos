@@ -34,7 +34,7 @@ function kindOf(def: WeaponDef) {
       ? "Tenir pour viser"
       : flight
         ? flight.bounces
-          ? "Bille qui rebondit"
+          ? "Ça rebondit"
           : "Explosif, de loin"
         : def.fire
           ? "Du feu, à lancer"

@@ -14,8 +14,6 @@ const COUNT = 8;
 /** Épaisseur du cœur, puis du halo (m) */
 const CORE = 0.012;
 const HALO = 0.045;
-/** Le trait commence devant le canon : trop près de l'œil, il serait énorme (m) */
-const GAP = 1.2;
 
 const HIDDEN = new Matrix4().makeScale(0, 0, 0);
 
@@ -47,7 +45,7 @@ export class BeamsView {
 
   constructor() {
     this.mesh = new InstancedMesh(
-      new CylinderGeometry(1, 1, 1, 6, 1, true)
+      new CylinderGeometry(1, 1, 1, 6)
         .rotateX(Math.PI / 2)
         .translate(0, 0, 0.5),
       new MeshBasicMaterial({
@@ -63,12 +61,8 @@ export class BeamsView {
   /** Un tir de `from` jusqu'au point touché, visible `life` secondes */
   shoot(from: Vector3, x: number, y: number, z: number, life: number): void {
     const beam = this.beams.reduce((a, b) => (b.left < a.left ? b : a));
+    beam.from.copy(from);
     beam.to.set(x, y, z);
-    const far = beam.to.distanceTo(from);
-    if (far <= GAP) {
-      return;
-    }
-    beam.from.copy(from).lerp(beam.to, GAP / far);
     beam.left = beam.life = life;
   }
 

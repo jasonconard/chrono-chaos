@@ -61,6 +61,11 @@ const EJECT = 0.42;
 const WHIZ_REST = 0.14;
 /** Une balle dans le ciel : jusqu'où la suivre (m) */
 const SKY = 60;
+/**
+ * D'où part le rayon du joueur, devant sa caméra (m) : son arme est dessinée si près de l'œil
+ * que, parti du vrai canon, il se réduirait à un point au milieu du viseur
+ */
+const RAY_FROM = new Vector3(0.42, -0.46, -1.8);
 /** Un coup armé au moins autant s'entend comme un coup fort */
 const HEAVY = 0.6;
 
@@ -476,6 +481,9 @@ export class Shooting {
     if (linger) {
       // (dans le ciel aussi : il dénonce même un tir perdu)
       const { x, y, z } = hit ?? this.beyond(by, range);
+      if (mine) {
+        this.stage.camera.localToWorld(this.spot.copy(RAY_FROM));
+      }
       this.beams.shoot(this.spot, x, y, z, linger);
     }
     if (!hit || trap) {
