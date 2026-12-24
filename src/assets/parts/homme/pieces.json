@@ -3930,7 +3930,7 @@
   },
   "tenue-detective": {
    "famille": "tenue",
-   "nom": "Imperméable de détective",
+   "nom": "Imper de détective",
    "de": "ramier",
    "canaux": [
     "peau",
@@ -3959,8 +3959,26 @@
     "#2fa49c",
     "#1f3a4a"
    ],
-   "triangles": 2970,
-   "octets": 224400,
+   "triangles": 3182,
+   "octets": 238012,
+   "jambes": true
+  },
+  "tenue-jardin": {
+   "famille": "tenue",
+   "nom": "Robe de jardin et tablier",
+   "de": "hortense",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f6e7c8",
+    "#c8506a"
+   ],
+   "triangles": 3936,
+   "octets": 319522,
    "jambes": true
   },
   "haut-carreaux": {
@@ -4131,7 +4149,7 @@
     "#e8b04a"
    ],
    "triangles": 1930,
-   "octets": 144792
+   "octets": 143560
   },
   "haut-coursier": {
    "famille": "haut",
@@ -4149,6 +4167,91 @@
    ],
    "triangles": 1296,
    "octets": 97312
+  },
+  "haut-frigo": {
+   "famille": "haut",
+   "nom": "Torse de frigo",
+   "de": "firmin",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#8fd0bc",
+    "#c9b8a0"
+   ],
+   "triangles": 3978,
+   "octets": 260736
+  },
+  "haut-photocopieuse": {
+   "famille": "haut",
+   "nom": "Capot de copieur",
+   "de": "toner",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#ded6c4",
+    "#8a9098"
+   ],
+   "triangles": 4652,
+   "octets": 300606
+  },
+  "haut-chaudiere": {
+   "famille": "haut",
+   "nom": "Plastron de chaudière",
+   "de": "soupape",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2f6b50",
+    "#5a3422"
+   ],
+   "triangles": 5476,
+   "octets": 357472
+  },
+  "haut-gardien": {
+   "famille": "haut",
+   "nom": "Plastron et barrière",
+   "de": "planton",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#b3aa8c",
+    "#4a3a30"
+   ],
+   "triangles": 3544,
+   "octets": 286256
+  },
+  "haut-depareille": {
+   "famille": "haut",
+   "nom": "Armure dépareillée",
+   "de": "coprin",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#6f8a46",
+    "#5a3a24"
+   ],
+   "triangles": 3269,
+   "octets": 239474
   },
   "coiffure-bigoudis": {
    "famille": "coiffure",
@@ -4393,7 +4496,7 @@
    "tasse": {
     "centre": [
      0,
-     1.8454,
+     1.837,
      0.03
     ],
     "normale": [
@@ -4402,9 +4505,9 @@
      -0.0699
     ],
     "rayons": [
-     0.0988,
-     0.1019,
-     0.1061
+     0.0957,
+     0.104,
+     0.0998
     ]
    }
   },
@@ -4442,7 +4545,7 @@
    "tasse": {
     "centre": [
      0,
-     1.8287,
+     1.8183,
      0.03
     ],
     "normale": [
@@ -4451,9 +4554,9 @@
      -0.0
     ],
     "rayons": [
-     0.094,
-     0.112,
-     0.1165
+     0.0926,
+     0.0915,
+     0.1113
     ]
    }
   },
@@ -4505,6 +4608,237 @@
    ],
    "triangles": 760,
    "octets": 55776
+  },
+  "chapeau-feuille": {
+   "famille": "chapeau",
+   "nom": "Capeline en feuille",
+   "de": "hortense",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#c8dc74",
+    "#8a2444"
+   ],
+   "triangles": 642,
+   "octets": 49376,
+   "tasse": {
+    "centre": [
+     0,
+     1.8121,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.0936,
+     0.0853,
+     0.1144
+    ]
+   }
+  },
+  "chapeau-coprin": {
+   "famille": "chapeau",
+   "nom": "Heaume de coprin",
+   "de": "coprin",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f4ecd8",
+    "#1c1824"
+   ],
+   "triangles": 1802,
+   "octets": 126968,
+   "tasse": {
+    "centre": [
+     0,
+     1.7996,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.0957,
+     0.156,
+     0.1165
+    ]
+   }
+  },
+  "chapeau-grille-pain": {
+   "famille": "chapeau",
+   "nom": "Grille-pain",
+   "de": "firmin",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#8fd0bc",
+    "#5a4a3a"
+   ],
+   "triangles": 966,
+   "octets": 68090,
+   "tasse": {
+    "centre": [
+     0,
+     1.8121,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.0936,
+     0.104,
+     0.1144
+    ]
+   }
+  },
+  "chapeau-capot": {
+   "famille": "chapeau",
+   "nom": "Vitre et capot ouvert",
+   "de": "toner",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#ded6c4",
+    "#8a9098"
+   ],
+   "triangles": 1002,
+   "octets": 64768,
+   "tasse": {
+    "centre": [
+     0,
+     1.8121,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.0936,
+     0.1019,
+     0.1144
+    ]
+   }
+  },
+  "chapeau-tuyau": {
+   "famille": "chapeau",
+   "nom": "Tuyau de poêle",
+   "de": "soupape",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#3a3d48",
+    "#8a2a34"
+   ],
+   "triangles": 1256,
+   "octets": 78842,
+   "tasse": {
+    "centre": [
+     0,
+     1.8329,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.0936,
+     0.1144,
+     0.1123
+    ]
+   }
+  },
+  "chapeau-calot": {
+   "famille": "chapeau",
+   "nom": "Calot de planton",
+   "de": "planton",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#4f5a3c",
+    "#c8382e"
+   ],
+   "triangles": 276,
+   "octets": 30548,
+   "tasse": {
+    "centre": [
+     0,
+     1.8474,
+     0.03
+    ],
+    "normale": [
+     -0.0869,
+     0.9949,
+     -0.0518
+    ],
+    "rayons": [
+     0.0853,
+     0.0666,
+     0.1071
+    ]
+   }
+  },
+  "chapeau-antenne": {
+   "famille": "chapeau",
+   "nom": "Casque à antenne",
+   "de": "brutus",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#e8b33a",
+    "#2c3440"
+   ],
+   "triangles": 948,
+   "octets": 56764,
+   "tasse": {
+    "centre": [
+     0,
+     1.7746,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.0915,
+     0.1394,
+     0.1071
+    ]
+   }
   },
   "visage-recousu": {
    "famille": "visage",
@@ -4709,9 +5043,57 @@
     "#22262e",
     "#e8f060"
    ],
-   "triangles": 640,
-   "octets": 56138,
+   "triangles": 852,
+   "octets": 62740,
    "jambes": true
+  },
+  "bas-gaines": {
+   "famille": "bas",
+   "nom": "Jambes en tuyau",
+   "de": "firmin",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#8fd0bc",
+    "#c9b8a0"
+   ],
+   "triangles": 1952,
+   "octets": 100316
+  },
+  "bas-tole": {
+   "famille": "bas",
+   "nom": "Jambières rivetées",
+   "de": "soupape",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2f6b50",
+    "#5a3422"
+   ],
+   "triangles": 1736,
+   "octets": 116846
+  },
+  "bas-depareille": {
+   "famille": "bas",
+   "nom": "Chausses dépareillées",
+   "de": "coprin",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#8a3a3c",
+    "#6f8a46"
+   ],
+   "triangles": 1450,
+   "octets": 102600
   },
   "chaussures-caoutchouc": {
    "famille": "chaussures",
@@ -4776,6 +5158,54 @@
    ],
    "triangles": 692,
    "octets": 48670
+  },
+  "chaussures-fers": {
+   "famille": "chaussures",
+   "nom": "Fers à repasser",
+   "de": "firmin",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#8fd0bc",
+    "#c9b8a0"
+   ],
+   "triangles": 728,
+   "octets": 51220
+  },
+  "chaussures-roulettes": {
+   "famille": "chaussures",
+   "nom": "Patins à roulettes",
+   "de": "toner",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#ded6c4",
+    "#8a9098"
+   ],
+   "triangles": 1196,
+   "octets": 69436
+  },
+  "chaussures-depareillees": {
+   "famille": "chaussures",
+   "nom": "Un soleret, un sabot",
+   "de": "coprin",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#8a3a3c",
+    "#6f8a46"
+   ],
+   "triangles": 408,
+   "octets": 36438
   }
  }
 }
