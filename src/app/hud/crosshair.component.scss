@@ -6,6 +6,34 @@
   pointer-events: none;
 }
 
+// La lunette : un disque clair, une croix fine, et du noir tout autour
+.scope {
+  --hole: min(44vh, 40vw);
+  position: absolute;
+  width: 100vw;
+  height: 100vh;
+  translate: -50% -50%;
+  background:
+    linear-gradient(#04101c, #04101c) 50% 50% / 1px calc(2 * var(--hole))
+      no-repeat,
+    linear-gradient(#04101c, #04101c) 50% 50% / calc(2 * var(--hole)) 1px
+      no-repeat,
+    radial-gradient(
+      circle,
+      #0000 calc(var(--hole) - 26px),
+      #04101c99 calc(var(--hole) - 3px),
+      #04101c var(--hole)
+    );
+  animation: scope 160ms ease-out both;
+}
+
+@keyframes scope {
+  from {
+    opacity: 0;
+    scale: 1.5;
+  }
+}
+
 :host(.firing) {
   --gap: 12px;
 }

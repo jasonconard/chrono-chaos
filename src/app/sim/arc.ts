@@ -1,8 +1,8 @@
-import { launchSpeed } from "./arrows";
 import type { Fighter } from "./fighter";
 import { STEP } from "./fixed-loop";
 import type { Ray } from "./ray";
 import { ShotHit, trace } from "./trace";
+import { areaOf, flightOf } from "./weapon";
 import { World, sightOf } from "./world";
 
 /** Points gardés au plus, et pas de simulation entre deux */
@@ -25,14 +25,14 @@ const leg: Ray = { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0 };
 /** Où tomberait la bombe en relâchant maintenant : les mêmes calculs que le vol */
 export function traceArc(world: World, by: Fighter, out: Path): void {
   const { def, drawn } = by.weapon;
-  const { charge, blast } = def;
+  const { charge } = def;
   out.count = 0;
   out.hit = null;
-  if (!charge || !blast || drawn === 0 || !by.alive) {
+  if (!charge || areaOf(def) === 0 || drawn === 0 || !by.alive) {
     return;
   }
   const from = sightOf(by);
-  const speed = launchSpeed(charge, Math.max(charge.least, drawn));
+  const { speed } = flightOf(def, Math.max(charge.least, drawn))!;
   let { x, y, z } = from;
   let vy = from.dy * speed;
   const vx = from.dx * speed;

@@ -45,7 +45,9 @@ describe("armurerie", () => {
   });
 
   it("ne tue jamais d'un coup au corps, en face à face", () => {
-    for (const def of WEAPONS.filter(({ charge }) => !charge)) {
+    for (const def of WEAPONS.filter(
+      ({ charge, blast }) => !charge && !blast,
+    )) {
       expect(def.damage * 0.8).toBeLessThan(FIGHT.health);
     }
   });

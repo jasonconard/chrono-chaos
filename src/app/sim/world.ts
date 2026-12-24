@@ -23,6 +23,22 @@ import {
 import { Prop, createProps, mendProps, shootProps } from "./props";
 import { watchVoid } from "./abyss";
 import {
+  Cloud,
+  Fire,
+  createClouds,
+  createFires,
+  puff,
+  stepHazards,
+} from "./hazards";
+import {
+  Mine,
+  createMines,
+  layMine,
+  shootMines,
+  stepMines,
+  surfaceFor,
+} from "./mines";
+import {
   CAST,
   Camp,
   CastId,
@@ -44,7 +60,15 @@ import { Hideout, findHideouts } from "./hideouts";
 import { clearShot, pullTrigger, standUp, tumbling } from "./stance";
 import { TARGET, Target, createTarget, hitTarget, stepTarget } from "./targets";
 import type { ShotHit } from "./trace";
-import { WeaponDef, damageAt, heft, lower, stepWeapon } from "./weapon";
+import {
+  WeaponDef,
+  damageAt,
+  flightOf,
+  heft,
+  lower,
+  pullOf,
+  stepWeapon,
+} from "./weapon";
 import { Side, ZONES, Zone } from "./zones";
 
 /** Tout ce qu'un joueur peut demander pour un pas */
@@ -77,6 +101,9 @@ export interface World {
   readonly chandelier: Chandelier | null;
   readonly panes: readonly Pane[];
   readonly props: readonly Prop[];
+  readonly fires: readonly Fire[];
+  readonly clouds: readonly Cloud[];
+  readonly mines: readonly Mine[];
   /** Flèches et carreaux plantés, réutilisés sans fin */
   readonly stuck: readonly Stuck[];
   /** Réutilisées sans fin */
@@ -121,6 +148,32 @@ export type WorldEvent =
       dead: boolean;
       /** Écrasé par le lustre, pas par une arme */
       crush?: boolean;
+      /** Brûlé : aucun geste, aucun coup à montrer */
+      burn?: boolean;
+    }
+  /** Une grenade rebondit, puis explose toute seule */
+  | { type: "bounce"; by: Fighter; x: number; y: number; z: number }
+  | {
+      type: "burst";
+      by: Fighter;
+      def: WeaponDef;
+      x: number;
+      y: number;
+      z: number;
+    }
+  /** Du feu prend au sol, un nuage se répand : `at`, lequel */
+  | { type: "ignite"; by: Fighter; at: number }
+  | { type: "cloud"; by: Fighter; at: number }
+  /** Une mine laser est posée, puis saute */
+  | { type: "mine"; by: Fighter; at: number }
+  | {
+      type: "boom";
+      by: Fighter;
+      at: number;
+      def: WeaponDef;
+      x: number;
+      y: number;
+      z: number;
     }
   /** La chaîne du lustre cède, puis il s'écrase */
   | { type: "snap"; by: Fighter }
@@ -241,6 +294,9 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     chandelier: createChandelier(room),
     panes: createPanes(room.panes),
     props: createProps(room.props),
+    fires: createFires(),
+    clouds: createClouds(),
+    mines: createMines(),
     arrows: createArrows(),
     stuck: createStuck(),
     targets: versus ? [] : room.targets.map(createTarget),
@@ -292,6 +348,9 @@ export function restart(world: World): void {
   world.arrows.forEach((arrow) => (arrow.live = false));
   mendPanes(world.panes);
   mendProps(world.props);
+  world.fires.forEach((fire) => (fire.left = 0));
+  world.clouds.forEach((cloud) => (cloud.left = 0));
+  world.mines.forEach((mine) => (mine.live = false));
   world.stuck.forEach((one) => (one.left = 0));
   if (world.chandelier) {
     hangUp(world.chandelier);
@@ -338,6 +397,8 @@ export function stepWorld(
     }
   }
   stepArrows(world, dt, emit);
+  stepMines(world, dt, emit);
+  stepHazards(world, dt, emit);
   stepChandelier(world, dt, emit);
   crossGlass(world, emit);
   watchVoid(world, emit);
@@ -413,7 +474,7 @@ function act(
     emit({ type: "swap", who: fighter });
   }
   const { weapon } = fighter;
-  const { charge, windup } = weapon.def;
+  const pull = pullOf(weapon.def);
   // (l'entraînement ne s'arrête pas faute de balles)
   if (!world.match) {
     weapon.spare = weapon.def.spare;
@@ -427,13 +488,12 @@ function act(
     lower(weapon);
   }
   // (à couvert, une arme tendue attend aussi d'avoir la ligne libre)
-  const fire =
-    charge || windup
-      ? (wish.fire && !tumbling(body.stance)) ||
-        (weapon.drawn > 0 && !clearShot(body.stance))
-      : pullTrigger(body.stance, wish.fire);
+  const fire = pull
+    ? (wish.fire && !tumbling(body.stance)) ||
+      (weapon.drawn > 0 && !clearShot(body.stance))
+    : pullTrigger(body.stance, wish.fire);
   const event = stepWeapon(weapon, fire, wish.reload, dt);
-  if (event === "shot" && charge) {
+  if (event === "shot" && flightOf(weapon.def, 1)) {
     loose(world, fighter, sightOf(fighter), weapon.power, emit);
   } else if (event === "shot") {
     shoot(world, fighter, emit);
@@ -472,6 +532,10 @@ export function sightOf({ body }: Fighter) {
 function shoot(world: World, by: Fighter, emit: Emit): void {
   const { def, power } = by.weapon;
   const sight = sightOf(by);
+  if (def.trap) {
+    lay(world, by, emit);
+    return;
+  }
   const hit = aimed(world, by, sight, def);
   const damage = damageAt(def, hit?.t ?? 0) * heft(def, power);
   const down = hit?.target != null && hitTarget(hit.target, damage, hit.bull);
@@ -480,11 +544,49 @@ function shoot(world: World, by: Fighter, emit: Emit): void {
   tryChain(world, by, sight, hit?.t ?? def.range, emit);
   shootGlass(world, sight, hit?.t ?? def.range, emit);
   shootProps(world, sight, hit?.t ?? def.range, emit);
+  shootMines(world, sight, hit?.t ?? def.range, emit);
+  gush(world, by, emit);
   plant(world, def, sight, hit);
   if (hit?.fighter && hit.zone && !world.mirror) {
     hurt(world, hit.fighter, by, hit.zone, hit.side, damage, emit);
   }
 }
+
+/** Un coup armé presque à fond vide l'extincteur */
+const FULL = 0.95;
+
+export function gush(world: World, by: Fighter, emit: Emit): void {
+  const { def, power } = by.weapon;
+  if (def.cloud && power >= FULL) {
+    puff(world, by, emit);
+  }
+}
+
+/** Colle une mine devant soi ; sans paroi à portée, elle reste en main */
+function lay(world: World, by: Fighter, emit: Emit): void {
+  const spot = surfaceFor(world, sightOf(by));
+  if (!spot) {
+    by.weapon.ammo++;
+    return;
+  }
+  const none = { fighter: null, zone: null, side: "R" as const };
+  const hit = {
+    t: 0,
+    ...spot,
+    ...none,
+    block: null,
+    target: null,
+    bull: false,
+  };
+  emit({ type: "shot", by, hit, down: false });
+  // (en ligne, l'hôte la pose et le raconte)
+  if (!world.mirror) {
+    layMine(world, by, spot, emit);
+  }
+}
+
+/** Ce qui blesse sans être une arme en main */
+type Cause = "crush" | "burn" | null;
 
 /** Blesse quelqu'un. Un bot touché joue sa réaction, un joueur garde la main. */
 export function hurt(
@@ -495,7 +597,7 @@ export function hurt(
   side: Side,
   damage: number,
   emit: Emit,
-  crush = false,
+  cause: Cause = null,
 ): void {
   const immune = who.safe > 0 || spares(world.rules, by, who);
   if (!who.alive || immune || world.match?.over) {
@@ -503,11 +605,13 @@ export function hurt(
   }
   const force = damage * by.strength * ZONES[zone].damage;
   const health = world.rules.lethal ? 0 : who.health - absorb(who, zone, force);
-  const dead = wound(who, by, zone, side, health);
+  const crush = cause === "crush";
+  const burn = cause === "burn";
+  const dead = wound(who, by, zone, side, health, !burn);
   if (dead) {
     settle(world, who, by, zone, crush);
   }
-  emit({ type: "hurt", who, by, zone, side, dead, crush });
+  emit({ type: "hurt", who, by, zone, side, dead, crush, burn });
   if (dead) {
     leave(world, who, emit);
   }
@@ -536,13 +640,15 @@ function expire(world: World, who: Fighter, emit: Emit): void {
   leave(world, who, emit);
 }
 
-/** Ce que fait un coup, la santé restante étant connue ; vrai s'il est fatal */
+/** Ce que fait un coup, la santé restante étant connue ; vrai s'il est fatal.
+ * `shaken` : il secoue celui qui le reçoit ; une brûlure, non */
 export function wound(
   who: Fighter,
   by: Fighter,
   zone: Zone,
   side: Side,
   health: number,
+  shaken = true,
 ): boolean {
   who.health = health;
   who.hurtAge = 0;
@@ -550,10 +656,10 @@ export function wound(
   const dead = health <= 0;
   // (un joueur garde son arme tendue, un bot surpris la détend ; pas son élan au corps
   // à corps : sinon le premier touché ne frappe plus)
-  if (!who.weapon.def.windup && (dead || !who.human)) {
+  if (!who.weapon.def.windup && (dead || (shaken && !who.human))) {
     lower(who.weapon);
   }
-  if (!who.human && who.body.stance.mode !== "vault") {
+  if (shaken && !who.human && who.body.stance.mode !== "vault") {
     // (touché, il lâche son abri ou sa roulade)
     standUp(who.body.stance);
   }
@@ -567,7 +673,7 @@ export function wound(
     who.deaths++;
     // (se faire sauter soi-même ne rapporte rien, abattre un allié non plus)
     by.kills += by === who || allied(by, who) ? 0 : 1;
-  } else if (!who.human) {
+  } else if (shaken && !who.human) {
     const x = who.body.x - by.body.x;
     const z = who.body.z - by.body.z;
     const gap = Math.hypot(x, z) || 1;

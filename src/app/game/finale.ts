@@ -1,7 +1,7 @@
 import type { Fighter } from "../sim/fighter";
 import { castRay } from "../sim/ray";
 import type { Block } from "../sim/room";
-import type { WeaponDef } from "../sim/weapon";
+import { WeaponDef, areaOf } from "../sim/weapon";
 import { knockout, settled } from "../sim/score";
 import { ShotHit, World, WorldEvent, sightOf } from "../sim/world";
 
@@ -40,7 +40,7 @@ function muzzle(by: Fighter): Point {
 
 /** Une explosion blesse aussi sans toucher */
 const caused = ({ hit, def }: Trail, who: Fighter): boolean =>
-  hit?.fighter === who || !!def.blast;
+  hit?.fighter === who || areaOf(def) > 0;
 
 function tell(wound: Wound, trail: Trail | undefined): Blow {
   const { by, who } = wound;
@@ -78,6 +78,11 @@ export class BlowWatch {
       // (la flèche est réutilisée ensuite)
       const kept = { ...event, arrow: { ...arrow } };
       this.follow(by, { def: arrow.def, from, hit, event: kept });
+    } else if (event.type === "burst" || event.type === "boom") {
+      // (la grenade partie il y a deux secondes, ou la mine posée là)
+      const { by, def, x, y, z } = event;
+      const from = { x, y, z };
+      this.follow(by, { def, from, hit: null, event: { ...event } });
     } else if (event.type === "expire" || event.type === "plunge") {
       // (tombé tout seul : ce coup-ci n'a pas de vainqueur)
       this.fallen = event.who;
@@ -86,7 +91,10 @@ export class BlowWatch {
       this.fallen = event.who;
       if (event.by !== event.who) {
         // (pas de projectile à suivre quand c'est le lustre)
-        this.last = event.crush ? null : tell(event, this.trails.get(event.by));
+        this.last =
+          event.crush || event.burn
+            ? null
+            : tell(event, this.trails.get(event.by));
       }
     }
   }
@@ -167,7 +175,15 @@ export class Finale {
       flat > 0.01 ? { x: -z / flat, y: 0, z: x / flat } : { x: 1, y: 0, z: 0 };
     this.flies = !def.melee;
     this.tight = !this.flies || this.length < CLOSE;
-    this.arch = this.length * (def.blast ? 0.16 : def.charge ? 0.03 : 0);
+    this.arch =
+      this.length *
+      (def.flight?.fall === 0 || def.trap
+        ? 0
+        : areaOf(def) > 0
+          ? 0.16
+          : def.charge
+            ? 0.03
+            : 0);
     this.flight = this.flies ? clamp(1.1 + this.length * 0.05, 1.2, 2.4) : 0.9;
     this.shot = { ...from };
     this.frame();

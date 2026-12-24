@@ -47,7 +47,10 @@ export type Report =
   | "smash"
   | "swoop"
   | "blast"
-  | "rack";
+  | "rack"
+  | "thunk"
+  | "rocket"
+  | "clack";
 
 type Simple =
   | "reload"
@@ -80,7 +83,11 @@ type Simple =
   | "stick"
   | "nock"
   | "stretch"
-  | "clack"
+  | "bounce"
+  | "flame"
+  | "fizz"
+  | "beep"
+  | "shell"
   | "swap"
   | Report;
 
@@ -450,6 +457,60 @@ export class Sounds {
     this.clip(EFFECTS.blast, 1.2, 0, 0.94 + Math.random() * 0.12);
     // (le coup au ventre, que le haut-parleur d'un téléphone rend mal)
     this.tone(95, 28, 0.6, 0.6);
+  }
+
+  /** Le lance-grenades : un tube qui tousse */
+  private thunk(): void {
+    this.tone(260, 85, 0.13, 0.9);
+    this.noise({ length: 0.12, frequency: 700, volume: 0.7 });
+    this.click(0.16, 1200, 0.4);
+  }
+
+  /** Une roquette part : le coup, puis le souffle qui s'éloigne */
+  private rocket(): void {
+    this.tone(170, 45, 0.25, 0.9);
+    this.noise({ length: 0.9, frequency: 900, volume: 0.9 });
+    this.noise({
+      ...{ length: 0.7, frequency: 2600, volume: 0.35, delay: 0.05 },
+      ...{ type: "bandpass", q: 0.8 },
+    });
+  }
+
+  /** Une grenade rebondit : du métal creux */
+  private bounce(): void {
+    this.click(0, 1700, 0.6);
+    this.tone(520, 430, 0.07, 0.35);
+  }
+
+  /** La bouteille se brise, et le feu prend */
+  private flame(): void {
+    this.clip(EFFECTS.glass, 0.5, 0, 1.25);
+    this.noise({ length: 0.8, frequency: 480, volume: 0.9, delay: 0.05 });
+    this.noise({
+      ...{ length: 0.5, frequency: 1500, volume: 0.35, delay: 0.1 },
+      ...{ type: "bandpass", q: 0.7 },
+    });
+  }
+
+  /** L'extincteur se vide */
+  private fizz(): void {
+    this.noise({
+      ...{ length: 1, frequency: 3400, volume: 0.6 },
+      ...{ type: "bandpass", q: 0.6 },
+    });
+  }
+
+  /** La mine s'allume : deux bips, puis un plus haut */
+  private beep(): void {
+    [0, 0.3, 0.6].forEach((delay, i) =>
+      this.tone(i < 2 ? 1250 : 1870, i < 2 ? 1250 : 1870, 0.09, 0.22, delay),
+    );
+  }
+
+  /** Une cartouche dans le fusil à pompe */
+  private shell(): void {
+    this.click(0.02, 1250, 0.55);
+    this.click(0.09, 1850, 0.4);
   }
 
   /** Recharger tout ce qui n'est pas un revolver : chargeur, puis culasse */

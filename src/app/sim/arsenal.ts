@@ -1,6 +1,6 @@
 import { ARMS } from "./armory";
 import type { Fighter } from "./fighter";
-import { PAIR, REVOLVER, Weapon, WeaponDef, createWeapon } from "./weapon";
+import { Weapon, WeaponDef, createWeapon } from "./weapon";
 
 /** Temps pour sortir une arme avant de pouvoir s'en servir (s) */
 const RAISE = 0.35;
@@ -12,12 +12,12 @@ export const LAST = ARMS.pan;
 export const dry = ({ def, ammo, spare }: Weapon): boolean =>
   !def.melee && ammo === 0 && spare === 0;
 
-/** L'arme portée qui prend ces balles : celles du revolver vont aussi à la paire */
+/** L'arme portée qui prend ces balles : celles d'un pistolet vont aussi à la paire */
 function owned({ weapon, bag }: Fighter, def: WeaponDef): Weapon | undefined {
   const all = [weapon, ...bag];
   return (
     all.find((one) => one.def === def) ??
-    (def === REVOLVER ? all.find((one) => one.def === PAIR) : undefined)
+    all.find((one) => one.def.single === def.id)
   );
 }
 
@@ -46,9 +46,7 @@ export function give(fighter: Fighter, def: WeaponDef): void {
     return;
   }
   putAway(fighter);
-  if (def === PAIR) {
-    fighter.bag = fighter.bag.filter((other) => other.def !== REVOLVER);
-  }
+  fighter.bag = fighter.bag.filter(({ def: { id } }) => id !== def.single);
   fighter.weapon = createWeapon(def);
 }
 
@@ -74,10 +72,10 @@ export function loot(fighter: Fighter, def: WeaponDef, spare: number): void {
     own.spare = Math.min(own.def.spare, own.spare + spare);
   } else {
     own = { ...createWeapon(def), spare };
-    if (def === PAIR && weapon.def === REVOLVER) {
+    if (def.single === weapon.def.id) {
       fighter.weapon = own;
     } else {
-      fighter.bag = bag.filter((o) => def !== PAIR || o.def !== REVOLVER);
+      fighter.bag = bag.filter((o) => o.def.id !== def.single);
       fighter.bag.push(own);
     }
   }

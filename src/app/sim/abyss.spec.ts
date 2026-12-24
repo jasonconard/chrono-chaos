@@ -78,7 +78,7 @@ describe("le vide", () => {
     const hit = { t: 0, x: 0, y: 1, z: -2, nx: 0, ny: 1, nz: 0 };
     explode(
       ...[world, me],
-      { id: 1, def: ARMS.dynamite, power: 1, floor: 0 },
+      { def: ARMS.dynamite },
       {
         ...{ ...hit, fighter: null, zone: null, side: "R" },
         ...{ block: null, target: null, bull: false },

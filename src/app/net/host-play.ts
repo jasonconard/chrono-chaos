@@ -21,7 +21,7 @@ import {
   restart,
   stepWorld,
 } from "../sim/world";
-import { WeaponDef, refill, spend } from "../sim/weapon";
+import { WeaponDef, flightOf, pullOf, refill, spend } from "../sim/weapon";
 import type { Link, LinkInfo } from "./link";
 import { EVERY, Emit, Play, PlayState } from "./play";
 import { Timeline } from "./timeline";
@@ -55,8 +55,7 @@ interface Guest {
 }
 
 /** Temps pour charger à fond l'arme, avant le coup (s) */
-const pullTime = ({ charge, windup }: WeaponDef): number =>
-  (charge ?? windup)?.time ?? 0;
+const pullTime = (def: WeaponDef): number => pullOf(def)?.time ?? 0;
 
 /** L'arme qu'il a en main peut-elle déjà resservir, chargée à cette force ? */
 function ready(
@@ -206,13 +205,14 @@ export class HostPlay implements Play {
       return;
     }
     hold(fighter, value[0]);
-    const { interval, reload, charge } = fighter.weapon.def;
-    if (!fighter.alive || !charge || !ready(guest, value[2])) {
+    const { def } = fighter.weapon;
+    if (!fighter.alive || !flightOf(def, 1) || !ready(guest, value[2])) {
       return;
     }
     const dart = launch(this.world, fighter, value, emit);
     if (dart) {
-      busy(guest, interval + reload);
+      const { interval, reload, magazine } = def;
+      busy(guest, interval + (magazine === 1 ? reload : 0));
       spend(fighter.weapon);
       quiver.set(dart.id, dart);
       const [oldest] = quiver.keys();
@@ -254,15 +254,15 @@ export class HostPlay implements Play {
     if (!wire) {
       return;
     }
-    // (le lustre ne tombe chez personne sans l'hôte)
-    const mine =
-      "by" in event && event.type !== "hurt" && event.type !== "snap";
+    // (ni le lustre ni une mine ne tombent chez personne sans l'hôte)
+    const told = ["hurt", "snap", "mine", "boom", "plunge"];
+    const mine = "by" in event && !told.includes(event.type);
     for (const guest of this.guests) {
       if (event.type === "respawn" && event.who === guest.fighter) {
         this.renew(guest);
       }
       // (il a déjà vu et entendu ses propres tirs)
-      if (!mine || event.by !== guest.fighter) {
+      if (!mine || ("by" in event && event.by !== guest.fighter)) {
         guest.link.send(true, ["e", stamp(this.time), wire]);
       }
     }

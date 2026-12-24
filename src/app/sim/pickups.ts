@@ -63,7 +63,7 @@ export function take(fighter: Fighter, pickup: Pickup): boolean {
     pickup.wait = Infinity;
   } else {
     supply(fighter, pickup.gives);
-    pickup.wait = PICKUP.back;
+    pickup.wait = pickup.gives.back ?? PICKUP.back;
   }
   return fighter.weapon.def !== def;
 }

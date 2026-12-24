@@ -8,12 +8,21 @@ import { snap, tryChain } from "./chandelier";
 import { shatter, shootGlass } from "./glass";
 import { plunge } from "./abyss";
 import { shootProps } from "./props";
+import { layMine, setMine, shootMines, trigger } from "./mines";
 import { useKit } from "./kits";
 import { lay, take } from "./pickups";
 import { fetched, plant } from "./quiver";
 import type { Mode } from "./stance";
-import { damageAt, heft } from "./weapon";
-import { ShotHit, World, WorldEvent, hurt, sightOf, wound } from "./world";
+import { damageAt, flightOf, heft } from "./weapon";
+import {
+  ShotHit,
+  World,
+  WorldEvent,
+  gush,
+  hurt,
+  sightOf,
+  wound,
+} from "./world";
 import type { Zone } from "./zones";
 
 /**
@@ -177,6 +186,14 @@ export function claimShot(
   weapon.power = powerOf(power);
   emit({ type: "shot", by, hit, down: false });
   const eye = sightOf(by);
+  if (def.trap) {
+    const { x, z } = by.body;
+    if (hit && Math.hypot(hit.x - x, hit.z - z) < def.range + DOUBT) {
+      layMine(world, by, hit, emit);
+    }
+    return;
+  }
+  gush(world, by, emit);
   if (hit) {
     // (vers le point qu'il a vu, pas vers là où il regarde maintenant)
     const [x, y, z] = [hit.x - eye.x, hit.y - eye.y, hit.z - eye.z];
@@ -185,10 +202,12 @@ export function claimShot(
     tryChain(world, by, { ...eye, ...way }, length, emit);
     shootGlass(world, { ...eye, ...way }, length, emit);
     shootProps(world, { ...eye, ...way }, length, emit);
+    shootMines(world, { ...eye, ...way }, length, emit);
   } else {
     tryChain(world, by, eye, def.range, emit);
     shootGlass(world, eye, def.range, emit);
     shootProps(world, eye, def.range, emit);
+    shootMines(world, eye, def.range, emit);
   }
   plant(world, def, eye, hit);
   // (la distance est mesurée ici : l'annonce ne peut pas la raccourcir)
@@ -248,14 +267,14 @@ export function launch(
   if (speed < 1 || !near || !hold(by, at)) {
     return null;
   }
-  const { charge } = by.weapon.def;
-  if (!charge) {
+  const { def } = by.weapon;
+  if (!flightOf(def, 1)) {
     return null;
   }
   const from = { x, y, z, dx: vx / speed, dy: vy / speed, dz: vz / speed };
-  const power = Math.min(1, Math.max(charge.least, force));
+  const power = Math.min(1, Math.max(def.charge?.least ?? 0, force));
   loose(world, by, from, power, emit, id);
-  return { id, power, def: by.weapon.def, floor: by.body.y };
+  return { id, power, def, floor: by.body.y };
 }
 
 /** La flèche d'un joueur à distance a touché quelqu'un chez lui */
@@ -308,11 +327,19 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
         ? ["strike", event.by.id, event.arrow.id, packHit(world, event.hit)]
         : null;
     case "hurt": {
-      const { who, by, zone, side, crush } = event;
+      const { who, by, zone, side, crush, burn } = event;
       const right = side === "R" ? 1 : 0;
       const at = ZONE_LIST.indexOf(zone);
       const left = [who.health, who.armor].map(round);
-      return ["hurt", who.id, by.id, at, right, ...left, crush ? 1 : 0];
+      return [
+        "hurt",
+        who.id,
+        by.id,
+        at,
+        right,
+        ...left,
+        crush ? 1 : burn ? 2 : 0,
+      ];
     }
     case "respawn": {
       const { x, y, z, yaw } = event.who.body;
@@ -343,6 +370,19 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
       return null;
     case "plunge":
       return ["plunge", event.who.id, event.by?.id ?? -1];
+    case "bounce":
+    case "burst":
+    case "ignite":
+    case "cloud":
+      // (chacun le voit de lui-même)
+      return null;
+    case "mine": {
+      const { x, y, z, nx, ny, nz } = world.mines[event.at]!;
+      const where = [x, y, z, nx, ny, nz].map(round);
+      return ["mine", event.by.id, event.at, where];
+    }
+    case "boom":
+      return ["boom", event.by.id, event.at];
     case "shatter":
       return ["shatter", event.at, round(event.dx), round(event.dz)];
     case "over":
@@ -350,8 +390,15 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
   }
 }
 
-/** Applique ce que l'hôte raconte, et le rend pour l'image et le son */
-export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
+/**
+ * Applique ce que l'hôte raconte, et le rend pour l'image et le son. `tell` reçoit ce
+ * qui en découle ici : vitres, objets cassés, feu.
+ */
+export function applyEvent(
+  world: World,
+  wire: WireEvent,
+  tell: (event: WorldEvent) => void = () => undefined,
+): WorldEvent | null {
   const [type, a, b, c, d, e, f, g] = wire;
   const who = isNumber(a) ? world.fighters[a] : undefined;
   if (type === "over" && world.match) {
@@ -401,6 +448,9 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
     case "strike": {
       const hit = readHit(world, c);
       const arrow = isNumber(b) ? land(world, who, b) : null;
+      if (hit && arrow) {
+        explode(world, who, arrow, hit, tell);
+      }
       return hit && arrow ? { type, by: who, arrow, hit, down: false } : null;
     }
     case "hurt": {
@@ -411,8 +461,28 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
       }
       const side = d ? "R" : "L";
       who.armor = f;
-      const dead = wound(who, by, zone, side, e);
-      return { type, who, by, zone, side, dead, crush: g === 1 };
+      const burn = g === 2;
+      const dead = wound(who, by, zone, side, e, !burn);
+      return { type, who, by, zone, side, dead, crush: g === 1, burn };
+    }
+    case "mine": {
+      const spot = Array.isArray(c) && c.length === 6 && c.every(isNumber);
+      let event: WorldEvent | null = null;
+      if (isNumber(b) && spot) {
+        const [x, y, z, nx, ny, nz] = c as [
+          ...[number, number, number, number, number, number],
+        ];
+        const at = { x, y, z, nx, ny, nz };
+        setMine(world, b, who, at, (e) => (event = e));
+      }
+      return event;
+    }
+    case "boom": {
+      let event: WorldEvent | null = null;
+      if (isNumber(b)) {
+        trigger(world, b, (e) => (e.type === type ? (event = e) : tell(e)));
+      }
+      return event;
     }
     case "plunge":
       return who.alive
@@ -457,6 +527,8 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
 export const concerns = (wire: WireEvent, id: number): boolean =>
   wire[0] === "loose" ||
   wire[0] === "drop" ||
+  wire[0] === "mine" ||
+  wire[0] === "boom" ||
   (wire[0] === "hurt" && (wire[1] === id || wire[2] === id)) ||
   (["respawn", "plunge", "pick", "kit", "fetch"].includes(wire[0]) &&
     wire[1] === id);

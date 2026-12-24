@@ -1,3 +1,4 @@
+import { pullOf } from "../sim/weapon";
 import { emptyActions } from "../input/actions";
 import { Controls } from "../input/controls";
 import { GamepadSource } from "../input/gamepad";
@@ -487,7 +488,9 @@ export class GameRuntime {
     this.stage.look(x, y, z, yaw, pitch, roll);
     const animated = Math.min(elapsed, 0.1);
     const { weapon } = this.world.me;
-    const zoom = this.world.match?.over ? 0 : (weapon.def.charge?.zoom ?? 0);
+    const zoom = this.world.match?.over
+      ? 0
+      : ((pullOf(weapon.def) as { zoom?: number } | undefined)?.zoom ?? 0);
     this.zoom = followZoom(this.zoom, weapon.drawn * zoom, animated);
     this.stage.zoom(1 - this.zoom);
     for (const extra of this.crowd) {
@@ -566,7 +569,7 @@ export class GameRuntime {
     const board = scoreboard(this.world);
     const { drawn, def } = me.weapon;
     const { id } = def;
-    const pull = def.charge ?? def.windup;
+    const pull = pullOf(def);
     // (éliminé, on suit le chrono de celui qu'on regarde)
     const { clock } = this.spectator?.who ?? me;
     const timed = board.mode === "countdown" && match !== null;

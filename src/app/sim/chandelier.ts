@@ -120,7 +120,7 @@ export function stepChandelier(world: World, dt: number, emit: Emit): void {
         y < one.floor + 2 &&
         y > one.floor - 1
       ) {
-        hurt(world, who, one.by, "head", "R", LUSTRE.damage, emit, true);
+        hurt(world, who, one.by, "head", "R", LUSTRE.damage, emit, "crush");
       }
     }
   } else if (one.mode === "down") {

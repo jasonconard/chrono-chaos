@@ -19,7 +19,7 @@ const DIP = 0.35;
 
 /** 0 : armes levées ; 1 : hors de l'écran, le temps de recharger la paire */
 export function dipOf({ def, reloading }: Weapon): number {
-  if (def !== PAIR || reloading <= 0) {
+  if (def.hold !== "pair" || reloading <= 0) {
     return 0;
   }
   const k = Math.min(1, reloading / DIP, (def.reload - reloading) / DIP);
@@ -29,10 +29,16 @@ export function dipOf({ def, reloading }: Weapon): number {
 /** Celles qui ont leur propre modèle, mains comprises ; les autres sont des `GunView` */
 const SPECIAL: readonly WeaponDef[] = [REVOLVER, PAIR, BOW, SLING];
 
+/** Zoom à partir duquel on ne voit plus que par la lunette */
+const SIGHTED = 0.72;
+
 /** Ce que le joueur tient */
 export class HandsView {
   readonly root = new Group();
   private last: WeaponView;
+  /** Celui des deux pistolets qui vient de tirer */
+  private shot: GunView;
+  private readonly mirror = new Group();
   private held: Weapon["def"] | null = null;
 
   private constructor(
@@ -41,19 +47,26 @@ export class HandsView {
     private readonly bow: BowView,
     private readonly sling: BowView,
     private readonly gun: GunView,
+    /** Le deuxième pistolet d'une paire, en miroir */
+    private readonly twin: GunView,
   ) {
     this.last = right;
+    this.shot = gun;
+    this.mirror.scale.x = -1;
+    this.mirror.add(twin.root);
     this.root.add(right.root, left.root, bow.root, sling.root, gun.root);
+    this.root.add(this.mirror);
   }
 
   static async load(folder: string, arsenal: Arsenal): Promise<HandsView> {
-    const [[right, left], bow, sling, gun] = await Promise.all([
+    const [[right, left], bow, sling, gun, twin] = await Promise.all([
       WeaponView.loadPair(`${folder}/revolver.glb`),
       BowView.load(`${folder}/bow.glb`, "bow"),
       BowView.load(`${folder}/sling.glb`, "sling"),
       GunView.load(`${folder}/hands.glb`, arsenal),
+      GunView.load(`${folder}/hands.glb`, arsenal),
     ]);
-    return new HandsView(right, left, bow, sling, gun);
+    return new HandsView(right, left, bow, sling, gun, twin);
   }
 
   /** La paire se recharge hors de l'écran : seul le revolver simple le montre */
@@ -62,6 +75,7 @@ export class HandsView {
     if (!SPECIAL.includes(weapon.def)) {
       if (name === "Draw") {
         this.gun.raise();
+        this.twin.raise();
       }
     } else if (drawn) {
       drawn.play(name);
@@ -85,7 +99,8 @@ export class HandsView {
   /** `flash` : du feu au bout du canon */
   fire(weapon: Weapon, flash = true): void {
     if (!SPECIAL.includes(weapon.def)) {
-      this.gun.fire(flash);
+      this.shot = handOf(weapon) === "R" ? this.gun : this.twin;
+      this.shot.fire(flash);
       if (flash) {
         this.right.blaze();
       }
@@ -108,9 +123,16 @@ export class HandsView {
     this.root.scale.z = 1 / keep;
     this.left.root.visible = weapon.def === PAIR;
     const other = !SPECIAL.includes(weapon.def);
-    this.gun.root.visible = other;
+    const both = other && weapon.def.hold === "pair";
+    // (l'œil dans la lunette, l'arme sort du champ)
+    const sighted = weapon.def.scope && keep < SIGHTED;
+    this.gun.root.visible = other && !sighted;
+    this.mirror.visible = this.twin.root.visible = both;
     if (other) {
-      this.gun.update(dt, by, weapon);
+      this.gun.update(dt, by, weapon, dip);
+    }
+    if (both) {
+      this.twin.update(dt, by, weapon, dip);
     }
     this.right.show(!drawn && !other);
     this.bow.show(drawn === this.bow);
@@ -122,7 +144,7 @@ export class HandsView {
 
   /** Bout du canon qui vient de tirer, dans le monde */
   muzzleAt(out: Vector3): Vector3 {
-    return (this.other ? this.gun : this.last).muzzleAt(out);
+    return (this.other ? this.shot : this.last).muzzleAt(out);
   }
 
   /** D'où part la flèche ou le caillou, dans le monde */
@@ -139,6 +161,7 @@ export class HandsView {
 
   dispose(): void {
     this.gun.dispose();
+    this.twin.dispose();
     this.bow.dispose();
     this.sling.dispose();
     this.right.dispose();

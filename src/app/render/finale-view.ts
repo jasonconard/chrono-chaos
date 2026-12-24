@@ -11,7 +11,8 @@ import {
   Object3D,
   Vector2,
 } from "three/webgpu";
-import type { WeaponDef, WeaponId } from "../sim/weapon";
+import { WeaponDef, WeaponId, areaOf } from "../sim/weapon";
+import { projectile } from "./bombs-view";
 import { arrowGeometry } from "./arrows-view";
 import type { Arsenal } from "./arsenal";
 
@@ -38,10 +39,11 @@ export class FinaleView {
 
   constructor(def: WeaponDef, arsenal: Arsenal) {
     const beam = BEAMS[def.id];
-    this.tumbles = !!def.blast || def.id === "sling";
+    const bomb = areaOf(def) > 0;
+    this.tumbles = (bomb && def.flight?.fall !== 0) || def.id === "sling";
     this.shot.add(
-      def.blast
-        ? arsenal.make(def.id)
+      bomb
+        ? projectile(def, arsenal)
         : beam
           ? orb(beam)
           : DARTS.has(def.id)

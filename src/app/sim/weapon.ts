@@ -13,6 +13,23 @@ export interface Charge {
   readonly zoom: number;
 }
 
+/** Un projectile qui part dès l'appui : vitesse (m/s) et chute (m/s²) */
+export interface Flight {
+  readonly speed: number;
+  readonly fall: number;
+  /** Il rebondit : part de vitesse gardée. Il explose alors au bout de `fuse` (s) */
+  readonly bounce?: number;
+  readonly fuse?: number;
+}
+
+/** Tenir le tir pour viser de plus près : le coup part quand on relâche */
+export interface Scope {
+  readonly time: number;
+  readonly zoom: number;
+  /** Part des dégâts sans viser */
+  readonly least: number;
+}
+
 export type WeaponId =
   | ("revolver" | "pair" | "bow" | "sling")
   | ("silenced" | "broom" | "raygun" | "flintlock")
@@ -20,7 +37,10 @@ export type WeaponId =
   | ("crossbow" | "blowgun" | "tommy" | "kalash" | "sten" | "minigun")
   | ("blunder" | "sawed" | "wand" | "potion" | "dynamite")
   | ("shinai" | "khopesh" | "trident" | "axe" | "katana")
-  | ("bat" | "guitar" | "pan" | "hammer");
+  | ("bat" | "guitar" | "pan" | "hammer")
+  | ("nine" | "ninepair" | "colt" | "uzi" | "pump" | "sniper")
+  | ("launcher" | "rocket" | "mine" | "molotov")
+  | ("knuckles" | "extinguisher");
 
 /** Comment elle se tient : de là viennent les gestes et la vue */
 export type Hold =
@@ -40,6 +60,8 @@ export interface WeaponDef {
   /** Portée (m) */
   readonly range: number;
   readonly charge?: Charge;
+  readonly flight?: Flight;
+  readonly scope?: Scope;
   /** Elle frappe au lieu de tirer : jamais de munitions */
   readonly melee?: boolean;
   /** Coup armé : temps pour l'armer à fond (s), et part de dégâts en plus */
@@ -50,6 +72,24 @@ export interface WeaponDef {
   readonly fades?: readonly [near: number, far: number];
   /** Rayon de l'explosion (m) */
   readonly blast?: number;
+  /** Part des dégâts de l'explosion sur celui qui l'a causée */
+  readonly mild?: number;
+  /** Flaque de feu : rayon (m), durée (s) et dégâts par seconde */
+  readonly fire?: {
+    readonly radius: number;
+    readonly last: number;
+    readonly burn: number;
+  };
+  /** Se pose contre une paroi au lieu de tirer (mines.ts) */
+  readonly trap?: boolean;
+  /** Armé à fond, le coup crache un nuage (hazards.ts) */
+  readonly cloud?: boolean;
+  /** Se recharge cartouche par cartouche : `reload` est le temps de chacune */
+  readonly shells?: boolean;
+  /** Une paire : l'arme simple qu'elle remplace */
+  readonly single?: WeaponId;
+  /** Temps avant de revenir au sol, si ce n'est pas celui des autres (s) */
+  readonly back?: number;
   /** Recul : de combien le viseur monte à chaque tir (rad) */
   readonly kick?: number;
   /** Un seul coup, puis il faut recharger : les bots s'en méfient de près */
@@ -58,6 +98,24 @@ export interface WeaponDef {
 
 /** Ce qu'il reste des dégâts à très longue distance */
 const FAINT = 0.15;
+
+/** Ce qui se tend, s'arme ou se vise en tenant le tir */
+export const pullOf = ({ charge, windup, scope }: WeaponDef) =>
+  charge ?? windup ?? scope;
+
+/** Le vol de ce qu'elle lance ; nul si elle tire droit */
+export const flightOf = (def: WeaponDef, power: number): Flight | null => {
+  const { charge, flight } = def;
+  if (!charge) {
+    return flight ?? null;
+  }
+  const [slow, fast] = charge.speed;
+  return { speed: slow + (fast - slow) * power, fall: charge.fall };
+};
+
+/** Rayon de ce qu'elle détruit autour d'elle (m) ; 0 : rien */
+export const areaOf = ({ blast, fire }: WeaponDef): number =>
+  blast ?? fire?.radius ?? 0;
 
 /** Dégâts d'un tir qui touche à cette distance */
 export function damageAt({ damage, fades }: WeaponDef, far: number): number {
@@ -79,6 +137,7 @@ export const REVOLVER: WeaponDef = {
 export const PAIR: WeaponDef = {
   ...{ id: "pair", hold: "pair", damage: 50, magazine: 12, range: 60 },
   ...{ interval: 0.18, reload: 2, spare: 36, kick: 0.03 },
+  single: "revolver",
 };
 
 /**
@@ -102,12 +161,16 @@ export const SLING: WeaponDef = {
 const TAP = 0.2;
 
 /** Ce que le coup armé multiplie, selon sa force (0 à 1) */
-export const heft = ({ windup }: WeaponDef, power: number): number =>
-  windup ? 1 + windup.boost * Math.max(0, (power - TAP) / (1 - TAP)) : 1;
+export const heft = ({ windup, scope }: WeaponDef, power: number): number =>
+  windup
+    ? 1 + windup.boost * Math.max(0, (power - TAP) / (1 - TAP))
+    : scope
+      ? scope.least + (1 - scope.least) * power
+      : 1;
 
 /** La main qui vient de tirer, la droite d'abord */
 export const handOf = ({ def, ammo }: Weapon): "R" | "L" =>
-  def === PAIR && ammo % 2 === 0 ? "L" : "R";
+  def.hold === "pair" && ammo % 2 === 0 ? "L" : "R";
 
 export interface Weapon {
   readonly def: WeaponDef;
@@ -171,17 +234,27 @@ export function stepWeapon(
   dt: number,
 ): WeaponEvent | null {
   const { def } = w;
-  const pull = def.charge ?? def.windup;
+  const pull = pullOf(def);
   w.spent &&= fire;
   if (reload) {
     lower(w);
+  }
+  if (def.shells && w.reloading > 0 && fire && w.ammo > 0) {
+    // (une cartouche dans le canon suffit)
+    w.reloading = 0;
   }
   if (w.reloading > 0) {
     w.reloading = Math.max(0, w.reloading - dt);
     if (w.reloading > 0) {
       return null;
     }
-    refill(w);
+    if (def.shells) {
+      w.ammo++;
+      w.spare--;
+      w.reloading = w.ammo < def.magazine && w.spare > 0 ? def.reload : 0;
+    } else {
+      refill(w);
+    }
     return "loaded";
   }
   w.wanted = (w.wanted || reload) && w.ammo < def.magazine && w.spare > 0;

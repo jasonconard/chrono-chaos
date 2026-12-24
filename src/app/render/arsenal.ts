@@ -47,11 +47,27 @@ export const SHAPES: Readonly<Record<WeaponId, Shape>> = {
   guitar: { muzzle: [0, 0.75] },
   pan: { muzzle: [0, 0.42] },
   hammer: { muzzle: [0.1, 0.62] },
+  nine: { muzzle: [0.24, 0.085] },
+  ninepair: { muzzle: [0.24, 0.085] },
+  colt: { muzzle: [0.26, 0.085] },
+  uzi: { muzzle: [0.3, 0.085] },
+  pump: { muzzle: [0.78, 0.085], fore: [0.36, 0.04] },
+  sniper: { muzzle: [0.95, 0.085], fore: [0.32, 0.04] },
+  launcher: { muzzle: [0.6, 0.085], fore: [0.3, 0.03] },
+  rocket: { muzzle: [0.7, 0.1], fore: [0.28, 0.03] },
+  mine: { muzzle: [0, 0.05] },
+  molotov: { muzzle: [0, 0.15] },
+  knuckles: { muzzle: [0.05, 0.05] },
+  extinguisher: { muzzle: [0, 0.45] },
+};
+
+/** Celles dont le modèle porte un autre nom */
+const MODELS: Partial<Record<WeaponId, string>> = {
+  ...{ pair: "revolver", sling: "slingshot", ninepair: "nine" },
 };
 
 /** Le nom du maillage dans arsenal.glb */
-export const modelOf = (id: WeaponId): string =>
-  `W_${id === "pair" ? "revolver" : id === "sling" ? "slingshot" : id}`;
+export const modelOf = (id: WeaponId): string => `W_${MODELS[id] ?? id}`;
 
 /** Toutes les armes, chargées une fois : chaque copie partage forme et texture */
 export class Arsenal {
@@ -63,9 +79,14 @@ export class Arsenal {
   }
 
   make(id: WeaponId): Mesh {
-    const model = this.scene.getObjectByName(modelOf(id));
+    return this.part(modelOf(id));
+  }
+
+  /** Une arme ou un projectile, par le nom de son maillage */
+  part(name: string): Mesh {
+    const model = this.scene.getObjectByName(name);
     if (!(model instanceof Mesh)) {
-      throw new Error(`arsenal.glb : il manque ${modelOf(id)}`);
+      throw new Error(`arsenal.glb : il manque ${name}`);
     }
     return model.clone() as Mesh;
   }

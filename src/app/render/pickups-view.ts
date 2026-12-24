@@ -8,6 +8,7 @@ import {
   Vector3,
 } from "three/webgpu";
 import type { Pickup } from "../sim/pickups";
+import { ARMS } from "../sim/armory";
 import type { WeaponId } from "../sim/weapon";
 import type { Arsenal } from "./arsenal";
 import { disposeTree } from "./dispose";
@@ -102,7 +103,7 @@ function showcase(id: WeaponId, arsenal: Arsenal): Group {
   const size = new Vector3();
   const middle = new Vector3();
   const box = new Box3();
-  const both = id === "pair" ? [-0.12, 0.12] : [0];
+  const both = ARMS[id].hold === "pair" ? [-0.12, 0.12] : [0];
   for (const side of both) {
     const model = arsenal.make(id);
     box.setFromObject(model);

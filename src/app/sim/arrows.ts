@@ -2,8 +2,9 @@ import type { Fighter } from "./fighter";
 import type { Ray } from "./ray";
 import { hitTarget } from "./targets";
 import { trace } from "./trace";
-import { Charge, WeaponDef, BOW } from "./weapon";
-import { explode } from "./blast";
+import { WeaponDef, BOW, areaOf, flightOf } from "./weapon";
+import { blastAt, explode } from "./blast";
+import { shootMines } from "./mines";
 import { tryChain } from "./chandelier";
 import { shootGlass } from "./glass";
 import { shootProps } from "./props";
@@ -32,6 +33,8 @@ export interface Arrow extends Dart {
   vy: number;
   vz: number;
   age: number;
+  /** Une grenade qui a fini de rouler */
+  still: boolean;
 }
 
 const COUNT = 24;
@@ -43,6 +46,7 @@ type Emit = (event: WorldEvent) => void;
 export const createArrows = (): Arrow[] =>
   Array.from({ length: COUNT }, () => ({
     ...{ live: false, id: 0, by: null, def: BOW, power: 0, floor: 0, age: 0 },
+    still: false,
     ...{ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 },
   }));
 
@@ -54,7 +58,7 @@ const HEIGHT = { each: 0.08, most: 0.4 } as const;
  * sol de celui qu'elle touche ; une bombe fait toujours aussi mal
  */
 export function damageOf({ def, power, floor: from }: Dart, floor: number) {
-  if (def.blast) {
+  if (areaOf(def) > 0) {
     return def.damage;
   }
   const high = Math.max(0, from - floor);
@@ -71,26 +75,55 @@ export function loose(
   id?: number,
 ): void {
   const { def } = by.weapon;
-  if (!def.charge) {
+  const flight = flightOf(def, power);
+  if (!flight) {
     return;
   }
   // (toutes prises : la plus ancienne est reprise)
   const arrow = arrows.reduce((best, next) =>
     best.live && (!next.live || next.age > best.age) ? next : best,
   );
-  const speed = launchSpeed(def.charge, power);
+  const { speed } = flight;
   const last = arrows.reduce((most, a) => Math.max(most, a.id), 0);
   Object.assign(arrow, {
     ...{ live: true, id: id ?? last + 1, by, def, power, age: 0 },
-    ...{ floor: by.body.y },
+    ...{ floor: by.body.y, still: false },
     ...{ x: from.x, y: from.y, z: from.z },
     ...{ vx: from.dx * speed, vy: from.dy * speed, vz: from.dz * speed },
   });
   emit({ type: "loose", by, arrow });
 }
 
-export const launchSpeed = ({ speed: [slow, fast] }: Charge, power: number) =>
-  slow + (fast - slow) * power;
+/** Sous cette vitesse, une grenade ne roule plus (m/s) */
+const SLUGGISH = 1.2;
+
+/** Elle repart de la paroi, plus lentement */
+function rebound(
+  arrow: Arrow,
+  { x, y, z, nx, ny, nz }: Ray & { nx: number; ny: number; nz: number },
+  keep: number,
+): void {
+  const into = arrow.vx * nx + arrow.vy * ny + arrow.vz * nz;
+  arrow.x = x + nx * 0.05;
+  arrow.y = y + ny * 0.05;
+  arrow.z = z + nz * 0.05;
+  // (elle glisse le long de la paroi mieux qu'elle n'en rebondit)
+  arrow.vx = (arrow.vx - into * nx) * 0.8 - into * nx * keep;
+  arrow.vy = (arrow.vy - into * ny) * 0.8 - into * ny * keep;
+  arrow.vz = (arrow.vz - into * nz) * 0.8 - into * nz * keep;
+  if (ny > 0.7 && Math.hypot(arrow.vx, arrow.vy, arrow.vz) < SLUGGISH) {
+    arrow.vx = arrow.vy = arrow.vz = 0;
+    arrow.still = true;
+  }
+}
+
+/** Sa mèche est finie : elle explose où elle est */
+function burst(world: World, by: Fighter, arrow: Arrow, emit: Emit): void {
+  const { def, x, y, z } = arrow;
+  arrow.live = false;
+  emit({ type: "burst", by, def, x, y, z });
+  blastAt(world, by, def, { x, y, z, nx: 0, ny: 1, nz: 0 }, null, emit);
+}
 
 const ray: Ray = { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0 };
 
@@ -101,7 +134,15 @@ export function stepArrows(world: World, dt: number, emit: Emit): void {
       continue;
     }
     arrow.age += dt;
-    arrow.vy -= (arrow.def.charge?.fall ?? 0) * dt;
+    const { flight } = arrow.def;
+    if (flight?.fuse && arrow.age >= flight.fuse) {
+      burst(world, by, arrow, emit);
+      continue;
+    }
+    if (arrow.still) {
+      continue;
+    }
+    arrow.vy -= (arrow.def.charge ?? flight)!.fall * dt;
     const speed = Math.hypot(arrow.vx, arrow.vy, arrow.vz);
     ray.x = arrow.x;
     ray.y = arrow.y;
@@ -113,11 +154,20 @@ export function stepArrows(world: World, dt: number, emit: Emit): void {
     tryChain(world, by, ray, hit?.t ?? speed * dt, emit);
     shootGlass(world, ray, hit?.t ?? speed * dt, emit);
     shootProps(world, ray, hit?.t ?? speed * dt, emit);
+    shootMines(world, ray, hit?.t ?? speed * dt, emit);
     arrow.x += arrow.vx * dt;
     arrow.y += arrow.vy * dt;
     arrow.z += arrow.vz * dt;
     if (!hit) {
       arrow.live = arrow.age < LIFE;
+      continue;
+    }
+    if (flight?.bounce && !hit.fighter && !hit.target) {
+      const loud = speed > 3;
+      rebound(arrow, { ...ray, ...hit }, flight.bounce);
+      if (loud) {
+        emit({ type: "bounce", by, x: hit.x, y: hit.y, z: hit.z });
+      }
       continue;
     }
     arrow.live = false;

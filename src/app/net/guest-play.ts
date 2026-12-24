@@ -196,7 +196,7 @@ export class GuestPlay implements Play {
       if (wire[0] === "respawn" && wire[1] === me.id) {
         this.life++;
       }
-      const event = applyEvent(world, wire);
+      const event = applyEvent(world, wire, (e) => emit(e));
       if (event && at > states.now - STALE) {
         emit(event);
       }

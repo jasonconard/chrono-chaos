@@ -6,6 +6,7 @@ import { PlayerInput, World, WorldEvent, stepWorld } from "../sim/world";
 import { FIGHT } from "../sim/fighter";
 import { AimKick } from "./aim-kick";
 import { Breath } from "./breath";
+import { Scoping } from "./scoping";
 
 const HOLDS = ["crouch", "cover", "fire"] as const;
 
@@ -40,6 +41,7 @@ export class LocalPlayer {
   private readonly input: PlayerInput;
   private readonly kick = new AimKick();
   private readonly breath = new Breath();
+  private readonly scoping = new Scoping();
   private readonly rng = createRng(7);
   private readonly eye = { x: 0, y: 0, z: 0 };
   /** Boutons tenus, et ceux appuyés depuis le dernier pas */
@@ -75,12 +77,17 @@ export class LocalPlayer {
     input.moveY = actions.moveY;
     const yaw = actions.yaw * slow;
     const pitch = actions.pitch * slow;
-    input.yaw += yaw + this.kick.yaw.step(dt, yaw);
+    const { weapon, body } = this.world.me;
+    const low = body.stance.mode === "crouch" || body.stance.hidden;
+    const aimed = weapon.def.scope ? weapon.drawn : 0;
+    const drift = this.scoping.step(dt, aimed, low);
+    input.yaw += yaw + this.kick.yaw.step(dt, yaw) + drift.yaw;
     input.pitch = clampPitch(
       input.pitch +
         pitch +
         this.kick.pitch.step(dt, pitch) +
-        this.sway(actions, dt),
+        this.sway(actions, dt) +
+        drift.pitch,
     );
     // (retenus jusqu'au prochain pas de simulation)
     for (const key of HOLDS) {
@@ -166,7 +173,7 @@ export class LocalPlayer {
       this.kick.pitch.push(def.kick ?? 0);
     } else if (event.type === "hurt" && event.who === me) {
       // (ce qu'il tend reste tendu : il perd seulement un peu sa visée)
-      if (!event.dead && def.charge && drawn > 0) {
+      if (!event.dead && (def.charge || def.scope) && drawn > 0) {
         this.kick.pitch.push(JOLT.up);
         this.kick.yaw.push(this.rng() < 0.5 ? -JOLT.side : JOLT.side);
       }

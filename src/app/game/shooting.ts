@@ -20,9 +20,11 @@ import { FinaleView } from "../render/finale-view";
 import { GlassView } from "../render/glass-view";
 import { Gore } from "../render/gore";
 import { KitsView } from "../render/kits-view";
+import { HazardsView } from "../render/hazards-view";
 import { HandsView } from "../render/hands-view";
 import { PebblesView } from "../render/pebbles-view";
 import { PickupsView } from "../render/pickups-view";
+import { PropsView } from "../render/props-view";
 import type { Stage } from "../render/stage";
 import { TargetsView } from "../render/targets-view";
 import type { Carrier } from "../render/weapon-motion";
@@ -36,7 +38,7 @@ import { eyeOf } from "../sim/player";
 import type { Mode } from "../sim/stance";
 import { KIT } from "../sim/kits";
 import { sticks } from "../sim/quiver";
-import { BOW, SLING } from "../sim/weapon";
+import { BOW, SLING, areaOf } from "../sim/weapon";
 import { Finale, SLOW } from "./finale";
 import { perilOf } from "./peril";
 import { REPORT } from "./reports";
@@ -108,6 +110,8 @@ export class Shooting {
   private readonly kits: KitsView;
   /** Nul dans une arène sans vitres */
   private readonly glass: GlassView | null;
+  private readonly props: PropsView;
+  private readonly hazards: HazardsView;
   private readonly spot = new Vector3();
   private drawn = 0;
   private paused = false;
@@ -137,7 +141,15 @@ export class Shooting {
     if (this.glass) {
       stage.scene.add(this.glass.root);
     }
-    this.bombs = new BombsView(world.arrows, arsenal);
+    this.props = new PropsView(world.props);
+    stage.scene.add(this.props.root);
+    this.hazards = new HazardsView(
+      ...([world.fires, world.clouds, world.mines, arsenal] as const),
+    );
+    stage.scene.add(this.hazards.root);
+    this.bombs = new BombsView(world.arrows, arsenal, (at) =>
+      this.effects.trail(at),
+    );
     stage.scene.add(this.effects.root, targets.root, this.pickups.root);
     stage.scene.add(this.bombs.root, this.arc.root);
     this.pebbles = new PebblesView(world.arrows);
@@ -198,6 +210,20 @@ export class Shooting {
         return this.smash(event);
       case "plunge":
         return this.plunge(event);
+      case "loaded":
+        return this.loaded(event.by);
+      case "bounce":
+        return this.at(event, "bounce");
+      case "burst":
+        return this.boom(event);
+      case "ignite":
+        return this.at(this.world.fires[event.at]!, "flame", 1.4);
+      case "cloud":
+        return this.at(this.world.clouds[event.at]!, "fizz", 1.2);
+      case "mine":
+        return this.at(this.world.mines[event.at]!, "beep", 0.8);
+      case "boom":
+        return this.boom(event);
       case "over":
         this.sounds.breathe(this.world.me.cast, 0);
         return this.sounds.play("over");
@@ -227,6 +253,8 @@ export class Shooting {
     this.pickups.update(dt);
     this.kits.update(dt);
     this.glass?.update(dt);
+    this.props.update(dt);
+    this.hazards.update(dt, this.stage.camera);
     this.sounds.breathe(me.cast, this.world.match?.over ? 0 : perilOf(me));
     this.targets.update(ahead);
     this.troupe.update(dt, alpha, this.stage.camera);
@@ -338,14 +366,37 @@ export class Shooting {
     this.kits.dispose();
     this.targets.dispose();
     this.troupe.dispose();
+    this.hazards.dispose();
     this.arsenal.dispose();
+  }
+
+  private at(spot: { x: number; z: number }, name: SoundName, loud = 1): void {
+    const { volume, pan } = this.heard(spot);
+    this.sounds.play(name, Math.min(1, volume * loud), pan);
+  }
+
+  private boom({ x, y, z }: { x: number; y: number; z: number }): void {
+    this.effects.blast(x, y, z);
+    this.at({ x, z }, "blast", 1.6);
+  }
+
+  /** Une cartouche de plus dans le fusil à pompe */
+  private loaded(by: Fighter): void {
+    if (!by.weapon.def.shells) {
+      return;
+    }
+    if (by === this.world.me) {
+      this.sounds.play("shell");
+    } else {
+      this.from(by, "shell", 0.4);
+    }
   }
 
   private shot({ by, hit, down }: Of<"shot">): void {
     const { me } = this.world;
     const mine = by === me;
     const view = this.troupe.of(by);
-    const { melee } = by.weapon.def;
+    const { melee, trap } = by.weapon.def;
     const heavy = melee && by.weapon.power > HEAVY;
     const { sound: usual, flash } = REPORT[by.weapon.def.id];
     const sound = heavy ? "swoop" : usual;
@@ -369,7 +420,7 @@ export class Shooting {
       // (un motif remplace le précédent : un seul par tir)
       this.haptics.play(down ? "down" : good ? "hit" : "shot");
     }
-    if (!hit) {
+    if (!hit || trap) {
       return;
     }
     if (melee) {
@@ -418,14 +469,14 @@ export class Shooting {
     const { world, path } = this;
     const { me } = world;
     traceArc(world, me, path);
-    this.arc.update(path, this.stage.camera, me.weapon.def.blast ?? 0);
+    this.arc.update(path, this.stage.camera, areaOf(me.weapon.def));
   }
 
   /** L'arme du joueur se tend : elle grince, puis un signal à fond */
   private creak(drawn: number): void {
     if (drawn > 0 && this.drawn === 0) {
       const { def } = this.world.me.weapon;
-      if (!def.blast && !def.windup) {
+      if (areaOf(def) === 0 && !def.windup && !def.scope) {
         this.sounds.play(def === SLING ? "stretch" : "draw");
       }
     } else if (drawn === 1 && this.drawn < 1) {
@@ -451,17 +502,22 @@ export class Shooting {
   private loose({ by, arrow }: Of<"loose">): void {
     const view = this.troupe.of(by);
     const pebble = arrow.def === SLING;
-    const bomb = !!arrow.def.blast;
-    const name = bomb ? "whoosh" : pebble ? "snap" : "loose";
+    const bomb = areaOf(arrow.def) > 0;
+    const { sound, flash } = REPORT[arrow.def.id];
+    const gun = !!arrow.def.flight;
+    const name = gun ? sound : bomb ? "whoosh" : pebble ? "snap" : "loose";
     if (by === this.world.me) {
       this.hands.tipAt(this.spot);
-      this.hands.fire(by.weapon);
+      this.hands.fire(by.weapon, flash);
       this.sounds.play(name, 0.5 + arrow.power * 0.5);
       this.haptics.play("loose");
     } else if (view) {
       view.muzzleAt(this.spot);
       view.fire();
       this.from(by, name, 0.8);
+      if (flash) {
+        this.effects.flash(this.spot);
+      }
     }
     (bomb ? this.bombs : pebble ? this.pebbles : this.arrows).launch(
       arrow,
@@ -475,7 +531,7 @@ export class Shooting {
       const { volume, pan } = this.heard(hit);
       this.effects.blast(hit.x, hit.y, hit.z);
       this.sounds.play("blast", Math.min(1, volume * 1.6), pan);
-    } else if (hit.block) {
+    } else if (hit.block && !arrow.def.fire) {
       const { volume, pan } = this.heard(hit);
       this.sounds.play(arrow.def === BOW ? "stick" : "clack", volume, pan);
     }
@@ -514,7 +570,8 @@ export class Shooting {
   }
 
   /** Un écran, une plante ou une bouteille vole en éclats */
-  private smash({ at }: Of<"smash">): void {
+  private smash({ at, dx, dz }: Of<"smash">): void {
+    this.props.burst(at, dx, dz);
     const { volume, pan } = this.heard(this.world.props[at]!);
     this.sounds.play("glass", volume * 0.6, pan);
   }
@@ -559,8 +616,12 @@ export class Shooting {
     }
   }
 
-  private wound({ who, by, zone, dead, crush }: Of<"hurt">): void {
+  private wound({ who, by, zone, dead, crush, burn }: Of<"hurt">): void {
     const { me } = this.world;
+    if (burn && !dead && who !== me) {
+      // (brûler se voit déjà bien assez)
+      return;
+    }
     if (dead) {
       const { x, y, z } = who.body;
       this.gore?.pool(x, y + 0.9, z, bloodOf(who.cast));
@@ -578,7 +639,9 @@ export class Shooting {
       if (dead) {
         const mine = crush
           ? "Vous avez pris votre lustre sur la tête !"
-          : "Vous vous êtes fait sauter !";
+          : burn
+            ? "Vous avez joué avec le feu !"
+            : "Vous vous êtes fait sauter !";
         const theirs = crush
           ? `Écrasé par le lustre de ${by.name}`
           : `Coup fatal de ${by.name}${allied(by, me) ? ", votre allié" : ""}`;
@@ -663,9 +726,9 @@ export class Shooting {
 
   private reload(by: Fighter): void {
     const mine = by === this.world.me;
-    const { charge, blast, hold } = by.weapon.def;
-    if (charge) {
-      if (mine && !blast) {
+    const { charge, trap, hold } = by.weapon.def;
+    if (charge || trap) {
+      if (mine && areaOf(by.weapon.def) === 0) {
         this.hands.play("Reload", by.weapon);
         this.sounds.play("nock");
       }
@@ -694,12 +757,16 @@ export class Shooting {
       this.sounds.play("pick");
       this.haptics.play("pick");
       this.eject = 0;
-      const { id, charge, windup } = who.weapon.def;
+      const { id, charge, windup, scope, trap } = who.weapon.def;
       const how = charge
         ? " Tenir le tir, puis relâcher"
         : windup
           ? " Tenir le tir : coup fort"
-          : "";
+          : scope
+            ? " Tenir le tir pour viser, relâcher pour tirer"
+            : trap
+              ? " Tirer face à un mur pour la poser"
+              : "";
       this.say(`${WEAPON_NAMES[id]} !${how}`);
     } else {
       this.from(who, "pick", 0.7);

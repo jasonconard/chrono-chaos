@@ -10,6 +10,9 @@ import type { HitMark, HudState } from "../game/hud-state";
 @Component({
   selector: "app-crosshair",
   template: `
+    @if (scope() && draw() !== "none") {
+      <div class="scope"></div>
+    }
     <i></i><i></i><i></i><i></i>
     @for (m of marks(); track m.id) {
       <b [class.bull]="m.bull" [class.down]="m.down"></b>
@@ -30,6 +33,8 @@ export class CrosshairComponent {
   /** L'arc qu'on tend : le viseur se resserre, puis se dore à fond */
   readonly draw = input<HudState["draw"]>("none");
   readonly drawTime = input(0);
+  /** On vise dans une lunette */
+  readonly scope = input(false);
   readonly mark = input<HitMark | null>(null);
   /** Un élément neuf à chaque tir au but : son animation repart de zéro */
   protected readonly marks = computed(() => {

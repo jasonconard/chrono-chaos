@@ -14,7 +14,8 @@ import { allied } from "./score";
 import { STANCE, tumbling } from "./stance";
 import { worth } from "./taste";
 import { findVault } from "./vault";
-import { PAIR, Weapon } from "./weapon";
+import { Weapon, areaOf, flightOf, pullOf } from "./weapon";
+import { Cloud, Fire, hazy, inFire } from "./hazards";
 import type { PlayerInput, Rules } from "./world";
 import type { Rng } from "./rng";
 
@@ -70,6 +71,8 @@ export const BOT = {
   hunt: 0.9,
   /** Quelqu'un sous le lustre : chance d'y penser, à chaque rencontre */
   prank: 0.45,
+  /** Mines posées par seconde, quand il en porte une */
+  trapping: 0.35,
   /** Temps à chercher quelqu'un perdu de vue (s) */
   memory: 4,
 } as const;
@@ -175,12 +178,45 @@ export interface Surroundings {
   readonly kits: readonly Kit[];
   readonly chandelier?: Chandelier | null;
   readonly rules?: Pick<Rules, "friendly"> & Partial<Pick<Rules, "mode">>;
+  readonly clouds?: readonly Cloud[];
+  readonly fires?: readonly Fire[];
   /** Voir Room.climb */
   readonly climb?: number;
 }
 
 /** Décide des commandes d'un bot pour ce pas, comme un joueur le ferait */
 export function driveBot(
+  bot: Fighter,
+  brain: Brain,
+  around: Surroundings,
+  dt: number,
+  out: PlayerInput,
+): void {
+  decide(bot, brain, around, dt, out);
+  const fire = around.fires?.find((one) => inFire(bot, one, 0.5));
+  if (fire && !tumbling(bot.body.stance)) {
+    flee(bot, fire, around.nav, out);
+  }
+}
+
+/** Les pieds dans le feu, il en sort au plus court */
+function flee({ body }: Fighter, fire: Fire, nav: Nav, out: PlayerInput): void {
+  const away = Math.atan2(body.x - fire.x, body.z - fire.z);
+  for (const turn of [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) {
+    const x = Math.sin(away + turn);
+    const z = Math.cos(away + turn);
+    if (nav.straight(body.x, body.y, body.z, body.x + x, body.z + z)) {
+      const sin = Math.sin(out.yaw);
+      const cos = Math.cos(out.yaw);
+      out.moveX = (x * cos - z * sin) * BOT.dash;
+      out.moveY = (-x * sin - z * cos) * BOT.dash;
+      out.cover = false;
+      return;
+    }
+  }
+}
+
+function decide(
   bot: Fighter,
   brain: Brain,
   around: Surroundings,
@@ -226,6 +262,8 @@ export function driveBot(
     brain.seen = 0;
     // (personne à viser : il détend son arc)
     out.reload = low(bot.weapon, 4) || bot.weapon.drawn > 0;
+    // (une mine en main : il la laisse derrière une porte, au hasard)
+    out.fire = bot.weapon.def.trap === true && brain.rng() < dt * BOT.trapping;
     travel(bot, brain, around, dt, out);
   }
 }
@@ -257,7 +295,7 @@ function look(bot: Fighter, brain: Brain, around: Surroundings): void {
     // (il garde sa cible plutôt que d'hésiter entre deux)
     const weight =
       gap * (other === brain.enemy ? 0.7 : 1) * (other.human ? 0.75 : 1);
-    if (weight < least && sees(bot, other, gap, around.blocks)) {
+    if (weight < least && sees(bot, other, gap, around)) {
       least = weight;
       best = other;
     }
@@ -462,8 +500,10 @@ function chainOver(
   { prank }: Brain,
   { chandelier: one, blocks }: Surroundings,
 ): Place | null {
-  const { charge, melee, blast } = bot.weapon.def;
-  if (!prank || one?.mode !== "hung" || charge || melee || blast) {
+  const { def } = bot.weapon;
+  const { melee, trap, scope } = def;
+  const straight = !melee && !trap && !scope && !flightOf(def, 1);
+  if (!prank || one?.mode !== "hung" || !straight) {
     return null;
   }
   const from = ({ x, z }: Place) => Math.hypot(x - one.x, z - one.z);
@@ -487,7 +527,7 @@ function sees(
   bot: Fighter,
   other: Fighter,
   gap: number,
-  blocks: readonly Block[],
+  { blocks, clouds = [] }: Pick<Surroundings, "blocks" | "clouds">,
 ): boolean {
   const { body } = bot;
   // (un joueur caché derrière une caisse ne se voit pas)
@@ -504,6 +544,10 @@ function sees(
   const far = Math.hypot(x, y, z);
   if (far < 0.1) {
     return true;
+  }
+  const there = { x: eye.x + x, y: eye.y + y, z: eye.z + z };
+  if (gap > 2 && hazy(clouds, eye, there)) {
+    return false;
   }
   const ray = {
     ...{ x: eye.x, y: eye.y, z: eye.z },
@@ -531,16 +575,17 @@ function aim(
   let x = enemy.body.x + leanX * high - eye.x;
   let z = enemy.body.z + leanZ * high - eye.z;
   const gap = Math.hypot(x, z);
-  const { charge, windup, melee, interval, range, blast } = weapon.def;
-  const pull = charge ?? windup;
+  const { melee, interval, range, trap, hold } = weapon.def;
+  const blast = areaOf(weapon.def);
+  const pull = pullOf(weapon.def);
+  const thrown = flightOf(weapon.def, brain.draw);
   let fall = 0;
-  if (charge) {
+  if (thrown) {
     // (une flèche met du temps à arriver : il vise devant, et un peu plus haut)
-    const [slow, fast] = charge.speed;
-    const flight = gap / (slow + (fast - slow) * brain.draw);
+    const flight = gap / thrown.speed;
     x += enemy.body.vx * flight;
     z += enemy.body.vz * flight;
-    fall = (charge.fall * flight * flight) / 2;
+    fall = (thrown.fall * flight * flight) / 2;
   }
   const chain = chainOver(bot, enemy, brain, around);
   if (chain) {
@@ -565,9 +610,9 @@ function aim(
   const near =
     (blast ? gap > BOT.fuse : !melee || gap < range - 0.2) &&
     !mateAhead(bot, enemy, around, gap, blast);
-  const ready = near && brain.react <= 0 && brain.pause <= 0;
+  const ready = !trap && near && brain.react <= 0 && brain.pause <= 0;
   const steady = Math.abs(left) < (melee ? 0.3 : 0.08);
-  const goal = charge ? Math.max(BOT.draw[0], brain.draw) : brain.draw;
+  const goal = melee ? brain.draw : Math.max(BOT.draw[0], brain.draw);
   if (pull && weapon.drawn < goal) {
     out.fire = weapon.drawn > 0 || ready;
   } else if (pull && !(steady && near)) {
@@ -589,7 +634,7 @@ function aim(
         : 0.08
       : between(rng, BOT.draw);
     // (à deux revolvers, il tire plus souvent)
-    const haste = melee ? 0.3 : weapon.def === PAIR ? 0.6 : 1;
+    const haste = melee ? 0.3 : hold === "pair" ? 0.6 : 1;
     brain.pause = between(rng, skill.pause) * haste;
     brain.aimAt = AIM_AT[Math.floor(rng() * AIM_AT.length)]!;
   }
@@ -658,7 +703,8 @@ function fight(
   }
   out.jump = brain.hop;
   brain.hop = false;
-  const { melee, blast = 0 } = bot.weapon.def;
+  const { melee } = bot.weapon.def;
+  const blast = areaOf(bot.weapon.def);
   const [close, away] = melee
     ? [BOT.contact - 0.4, BOT.contact]
     : [BOT.near + blast * 0.75, BOT.far + blast * 0.75];

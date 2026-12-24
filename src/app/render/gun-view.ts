@@ -102,7 +102,8 @@ export class GunView {
     }
   }
 
-  update(dt: number, by: Carrier, weapon: Weapon): void {
+  /** `dip` : 1 hors de l'écran, le temps de recharger une paire */
+  update(dt: number, by: Carrier, weapon: Weapon, dip = 0): void {
     const { def, drawn, reloading } = weapon;
     this.hold(def);
     const { motion, root } = this;
@@ -117,7 +118,8 @@ export class GunView {
     const rest = REST[hold === "pair" || hold === "bow" ? "one" : kind(hold)];
     // Le rechargement : l'arme descend et se couche, puis revient
     const k = reloading > 0 ? 1 - reloading / def.reload : 0;
-    const busy = ease(Math.min(1, k / 0.25, (1 - k) / 0.25));
+    const paired = hold === "pair";
+    const busy = paired ? 0 : ease(Math.min(1, k / 0.25, (1 - k) / 0.25));
     const thrown = hold === "throw";
     const heavy = def.id === "minigun" ? HEAVY : 0;
     const down = this.low * 0.42 + busy * (thrown ? 0.5 : 0.13);
@@ -141,6 +143,7 @@ export class GunView {
         rest.z + motion.z + strike.z + (back + arm) * 0.13,
       )
       .multiplyScalar(SHRINK);
+    root.position.y -= dip * 0.5 * SHRINK;
     root.rotation.set(
       ...([
         rest.tip +

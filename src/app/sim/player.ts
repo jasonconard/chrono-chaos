@@ -37,12 +37,16 @@ export interface Player extends Body {
   airTime: number;
   jumpAge: number;
   readonly stance: Stance;
+  /** Emporté par une explosion, jusqu'au sol (shove.ts) */
+  flung: boolean;
 }
 
 export const MOVE = {
   speed: 6.5,
   accel: 65,
   airAccel: 20,
+  /** Soufflé, il se dirige à peine */
+  flungAccel: 5,
   gravity: 20,
   /** 1,05 m de haut */
   jump: Math.sqrt(2 * 20 * 1.05),
@@ -55,6 +59,7 @@ export const MOVE = {
 export const createPlayer = ({ x, y, z, yaw }: Spot): Player => ({
   ...{ x, y, z, yaw, vx: 0, vy: 0, vz: 0, pitch: 0 },
   ...{ grounded: true, eyeLag: 0, airTime: 0, jumpAge: Infinity },
+  flung: false,
   stance: createStance(),
 });
 
@@ -109,6 +114,7 @@ export function stepPlayer(
     p.vy -= MOVE.gravity * dt;
   }
 
+  p.flung &&= !p.grounded;
   const climbed = moveBody(p, blocks, dt);
   // (une rampe monte peu à chaque pas : les yeux la suivent sans retard)
   if (Math.abs(climbed) > 0.1) {
@@ -166,7 +172,12 @@ function steer(p: Player, input: MoveInput, dt: number): void {
   const dx = (moveX * cos - moveY * sin) * scale - p.vx;
   const dz = (-moveX * sin - moveY * cos) * scale - p.vz;
   const gap = Math.hypot(dx, dz);
-  const change = (p.grounded ? MOVE.accel : MOVE.airAccel) * dt;
+  const accel = p.grounded
+    ? MOVE.accel
+    : p.flung
+      ? MOVE.flungAccel
+      : MOVE.airAccel;
+  const change = accel * dt;
   const t = gap <= change ? 1 : change / gap;
   p.vx += dx * t;
   p.vz += dz * t;

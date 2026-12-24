@@ -89,10 +89,55 @@ const thrown: readonly WeaponDef[] = [
   },
 ];
 
+/** Les armes de la tour et des ruelles */
+const modern: readonly WeaponDef[] = [
+  { ...gun("nine", "one", 31, 0.17, 15, 1.3), kick: 0.02 },
+  {
+    ...gun("ninepair", "pair", 31, 0.1, 30, 2),
+    ...{ kick: 0.016, single: "nine", spare: 60 },
+  },
+  { ...gun("colt", "one", 46, 0.27, 7, 1.3), kick: 0.05 },
+  { ...gun("uzi", "one", 17, 0.07, 32, 1.5), fades: [8, 26] },
+  {
+    ...gun("pump", "rifle", 105, 0.85, 8, 0.5, 45),
+    ...{ wide: 0.07, fades: [5, 21], kick: 0.08, shells: true, spare: 16 },
+  },
+  {
+    ...gun("sniper", "rifle", 72, 1.1, 4, 2.4, 140),
+    ...{ kick: 0.07, spare: 8, back: 45 },
+    scope: { time: 0.6, zoom: 0.72, least: 0.6 },
+  },
+  {
+    ...gun("launcher", "rifle", 95, 0.65, 6, 2.6),
+    ...{ blast: 3.4, mild: 0.5, spare: 6, back: 45, kick: 0.05 },
+    flight: { speed: 20, fall: 13, bounce: 0.5, fuse: 2 },
+  },
+  {
+    ...gun("rocket", "rifle", 135, 0.3, 1, 2.6),
+    ...{ blast: 4.2, mild: 0.4, spare: 3, back: 45, kick: 0.09, slow: true },
+    flight: { speed: 26, fall: 0 },
+  },
+  {
+    ...gun("mine", "throw", 120, 0.3, 1, 0.8, 2.6),
+    ...{ blast: 3.6, spare: 2, trap: true },
+  },
+  {
+    ...{ id: "molotov", hold: "throw", damage: 25, magazine: 1, range: 60 },
+    ...{ interval: 0.15, reload: 1.1, spare: 3 },
+    fire: { radius: 2.3, last: 6, burn: 30 },
+    charge: { time: 0.6, least: 0.3, speed: [6, 18], fall: 14, zoom: 0 },
+  },
+  {
+    ...blade("knuckles", 42, 0.24, 1.8),
+    windup: { time: 0.5, boost: 1 },
+  },
+  { ...blade("extinguisher", 75, 0.6, 2), cloud: true },
+];
+
 /** Dans cet ordre pour le réseau */
 export const WEAPONS: readonly WeaponDef[] = [
   ...[REVOLVER, PAIR, BOW, SLING],
-  ...[...guns, ...blades, ...thrown],
+  ...[...guns, ...blades, ...thrown, ...modern],
 ];
 
 export const ARMS = Object.fromEntries(

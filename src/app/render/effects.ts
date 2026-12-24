@@ -171,6 +171,14 @@ export class Effects {
     }
   }
 
+  /** La fumée que laisse une roquette */
+  trail({ x, y, z }: Vector3): void {
+    const drift = () => (Math.random() - 0.5) * 0.5;
+    const tone = Math.random() < 0.3 ? "#ffb35c" : "#b8b4b0";
+    const size = 0.07 + Math.random() * 0.05;
+    this.chip(x, y, z, drift(), 2.6 + drift(), drift(), size, tone, 0.5);
+  }
+
   /** Les six douilles tombent du barillet */
   casings(from: Vector3): void {
     for (let i = 0; i < 6; i++) {
