@@ -63,6 +63,8 @@ Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche 
 
 L'écran titre lance une **partie rapide** : la dernière carte, les dernières règles, le dernier personnage. **Arcade** (`#/arcade`) les demande en quatre étapes, déjà remplies ; « Jouer » reste toujours visible.
 
+À l'étape Perso, on peut aussi **créer son personnage** (`#/creation`) : un corps de femme ou d'homme, puis visage, coiffure, chapeau, haut, bas et chaussures pris à la troupe, toutes les couleurs, un nom et une voix. Dix au plus, gardés sur l'appareil ; « En bot » invite un personnage créé parmi les adversaires. En ligne, on joue encore la troupe. Détails dans [`docs/creation-personnages.md`](docs/creation-personnages.md).
+
 1. **Mode** : chacun pour soi, match à mort en équipe ou survie. Un mode qui n'est pas codé n'est pas montré.
 2. **Carte** : l'une des cartes, ou au hasard.
 3. **Règles** (`src/app/game/match-rules.ts`) : 5 à 100 victimes (ou 1 à 100 vies en survie), de 3 minutes à une heure ou sans limite, un tir tue, soins, tir allié en équipe, 1 à 7 bots (9 dans la tour et les ruelles), leur niveau, et les armes. « Conseillées » revient aux règles prévues pour le mode. En ligne, c'est toujours chacun pour soi avec les règles d'origine.
