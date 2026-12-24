@@ -35,6 +35,8 @@ Dans l'ordre, après la Planète K et la Villa Sépulcre.
 | 🔵 | Audit critique des cartes | Ajouter des détails, corriger les défauts ; un changement de parcours ou d'armes devient une proposition ici |
 | 🔵 | Huit personnages loufoques | Canard, chèvre, homard maître d'hôtel, cactus en poncho, pigeon détective, escargot coursier, plante carnivore, champignon chevalier |
 | 🔵 | Quatre robots | Ménager des années 1960, photocopieuse, armure à vapeur, robot de garde |
+| 🔵 | Index des décors | Toutes les cartes, anciennes et nouvelles : chaque élément avec son nom, sa taille, sa carte, son thème et son image, réutilisable à part. Pour le futur éditeur de cartes |
+| 🔵 | Tenues des nouveaux personnages dans le créateur | Vêtements, coiffes et accessoires de chaque nouveau personnage, rangés et adaptés aux deux corps |
 | 🔵 | Mode Ligue | Trois ligues d'environ six matchs aux règles imposées ; bronze, argent, or, et un platine secret pour un score très haut, jamais annoncé |
 | 🔵 | Défis | Stand de tir, casse-tout, course, contraintes ; mêmes médailles |
 | 🔵 | Récompenses | Tenues du créateur et personnages à débloquer : loufoques, robots et une dizaine de la troupe actuelle |
