@@ -90,6 +90,30 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🔵 | Textures PixelLab | Crédits : à valider avant |
 | ✅ | Étages du saloon et de l'hôtel, contours de la ville | |
 
+### Tour Kurosaki : corrections à faire
+
+D'après les captures du 24 décembre 2026 (`tmp/captures`, hors Git ; le numéro est celui de la capture). Rien n'est commencé. Meubles et détails : `design/tower/fittings.py` ; ville : `outside.py` ; textes : `atlas.py`, puis reconstruire la tour.
+
+| État | À corriger | Notes |
+| --- | --- | --- |
+| 🔵 | Bandes dorées derrière les vitres du nord (3, 6, 7, 13, 17) | Un immeuble déformé, large de 311 m, passe à 10 m de la façade : ses fenêtres s'étirent en bandes. Le script prévoit 24 m au plus ; cause à trouver |
+| 🔵 | Chemin de câbles qui traverse le trou du chantier (1) | 62ᵉ, au-dessus des serveurs : le couper net au bord, avec des bouts qui pendent |
+| 🔵 | Panneau « Attention, plancher facultatif » qui perce la bâche (3) | 62ᵉ : le déplacer ou le poser devant la bâche |
+| 🔵 | Cadre accroché sur une vitre (4) | 61ᵉ, cuisine (`tower-fittings.ts`, x = −16,2) : le mettre sur un vrai mur |
+| 🔵 | Cadre qui flotte dans une porte (16) | 62ᵉ, secrétariat (`tower-fittings.ts`, x = −18,6) : même correction. Ajouter un test : aucun cadre devant une porte ou une vitre |
+| 🔵 | Cadre posé sur le panneau « WC » (12) | 60ᵉ (`tower-fittings.ts`, x = −13,2) |
+| 🔵 | Publicité « POF ! » coupée à gauche (5, 15) | Environ un quart de l'affiche est enfoncé dans l'immeuble : l'avancer. Vérifier aussi « Hôtel Lune » au sud-est, qui mord un peu |
+| 🔵 | Textes illisibles (6, 7) | Mot du frigo (il déborde aussi du papier jaune) et menu du buffet : écrits en 6 et 7 px. Agrandir les images, et revoir les autres petits textes |
+| 🔵 | Poignées du frigo en double (6) | Dessinées sur l'image et modélisées à côté : n'en garder qu'une |
+| 🔵 | Porte de cabine qui traverse le lavabo (10) | 60ᵉ, toilettes de droite : 10 cm de trop ; à régler avec les nouvelles cabines, plus bas |
+| 🔵 | Dossier du trône qui barre l'écriteau (13) | On ne lit plus « Le père » ; l'écriteau dépasse aussi en haut : le baisser ou le réduire |
+| 🔵 | Grand escalier creux vu d'en dessous (14) | Volée du 61ᵉ au 62ᵉ : il manque le dessous, on voit à travers, et la barre de laiton semble flotter |
+| 🔵 | Numéro « 60 » enfoncé dans les marches (18) | Dans les deux cages d'escalier : le remonter ou le mettre sur le palier |
+| 🔵 | Franchir les obstacles bas juste en avançant (2, 17) | Sans le bouton de saut : monter sur la pile de poutres du chantier (50 cm), enjamber le muret d'une cloison vitrée une fois la vitre brisée (45 cm, secrétariat du 62ᵉ). Hauteur limite à fixer, au moins 50 cm. Règle de jeu : vaut pour toutes les cartes, et pour les bots |
+| 🔵 | Eau animée, flaques plus naturelles (4, 8, 11, 19) | Jets de la fuite et de la fontaine qui coulent ; flaques au contour irrégulier et transparentes, au lieu de disques bleus |
+| 🔵 | Cabines de toilettes à refaire, avec des portes à ouvrir et fermer (8, 10, 11) | Pour s'y cacher, comme dans GoldenEye. Aujourd'hui, 0,70 m de porte pour 1,40 m d'ouverture. À prévoir : la commande sur les trois périphériques, les balles et les regards, les bots, le réseau |
+| 🔵 | Guirlandes qui scintillent (5) | Les ampoules alternent de temps en temps |
+
 ## En ligne et publication
 
 | État | Idée | Notes |
