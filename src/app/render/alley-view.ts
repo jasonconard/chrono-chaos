@@ -37,6 +37,7 @@ import { castRay } from "../sim/ray";
 import { createRng } from "../sim/rng";
 import type { World } from "../sim/world";
 import type { Decor } from "./decor";
+import { AlleyLife, MOVERS, type Movers } from "./alley-life";
 import { gloss, glimpse } from "./alley-rooms";
 import { night } from "./night";
 import { blockGeometry } from "./room-view";
@@ -70,6 +71,7 @@ export class AlleyView implements Decor {
   private readonly steam = new Steam();
   private readonly beams = new Beams();
   private readonly train = new Group();
+  private readonly life: AlleyLife;
   private readonly sky = night(new Vector3(-8, 14, 9));
   private readonly rng = createRng(33);
   /** L'enseigne : 1 allumée, moins quand elle grésille */
@@ -83,6 +85,7 @@ export class AlleyView implements Decor {
     parts: readonly Mesh[],
     far: Mesh,
     train: Mesh,
+    movers: Movers,
     map: Texture,
   ) {
     const lit = soaked(map, this.hum);
@@ -90,11 +93,12 @@ export class AlleyView implements Decor {
       mesh.material = lit;
     }
     parts.forEach((mesh) => (mesh.receiveShadow = true));
+    this.life = new AlleyLife(movers, lit);
     this.train.add(train);
     this.train.position.set(RAIL.x, RAIL.y, -RAIL.end);
     this.root.add(...parts, far, this.train, shade());
     this.root.add(this.glows.root, this.steam.mesh, this.beams.mesh);
-    this.root.add(this.sky);
+    this.root.add(this.sky, this.life.root);
   }
 
   static async load(url: string): Promise<AlleyView> {
@@ -112,11 +116,15 @@ export class AlleyView implements Decor {
       throw new Error(`${url} : il manque la texture`);
     }
     map.magFilter = NearestFilter;
-    return new AlleyView(parts, part("far"), part("train"), map);
+    const movers = Object.fromEntries(
+      MOVERS.map((name) => [name, part(name)]),
+    ) as Movers;
+    return new AlleyView(parts, part("far"), part("train"), movers, map);
   }
 
-  update(dt: number, _: World, eye: Object3D): void {
+  update(dt: number, world: World, eye: Object3D): void {
     this.time += dt;
+    this.life.update(dt, eye, world.fighters);
     // (la carte est longue : fixe, le ciel dépasserait la portée de la vue)
     this.sky.position.copy(eye.position);
     this.flicker(dt);
@@ -187,7 +195,7 @@ function soaked(
     .mul(kept.rgb)
     .mul(BRIGHT)
     .mul(sign.mul(hum.oneMinus()).oneMinus());
-  const [from, to, foot] = [512 / 1024, 832 / 1024, 64 / 2048];
+  const [from, to, foot] = [512 / 1024, 832 / 1024, 64 / 2560];
   const wet = step(from, at.x).mul(step(at.x, to)).mul(step(at.y, foot));
   const pool = step(704 / 1024, at.x).mul(step(at.x, 768 / 1024));
   const { x, z } = positionWorld;

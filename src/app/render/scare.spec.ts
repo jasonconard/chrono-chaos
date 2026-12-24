@@ -1,6 +1,6 @@
-import { flight } from "./tower-life";
+import { flight } from "./scare";
 
-describe("les pigeons du chantier", () => {
+describe("les pigeons qui s'envolent", () => {
   it("partent en trombe, planent, et reviennent se poser", () => {
     expect(flight(0)).toBe(0);
     expect(flight(0.8)).toBeGreaterThan(0.4);

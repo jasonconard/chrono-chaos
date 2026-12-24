@@ -11,6 +11,7 @@ import {
 import { attribute, positionLocal, time, vec3 } from "three/tsl";
 import type { Fighter } from "../sim/fighter";
 import { createRng } from "../sim/rng";
+import { SCARE, flight } from "./scare";
 
 /** Les objets qui bougent, dans le .glb (voir `movers`, design/tower/things.py) */
 export const MOVERS = [
@@ -37,8 +38,6 @@ const PERCHES = [
     [19.95, 8.05, 12.6, 1, 0],
   ] as const),
 ] as const;
-/** Ils s'effraient à moins de `near` mètres, et reviennent après `away` secondes */
-const SCARE = { near: 3.4, away: 9 } as const;
 /** Les flocons : combien, et l'anneau où ils tombent autour de la tour (m) */
 const SNOW = { count: 1900, out: 10, low: -9, high: 19, size: 0.035 } as const;
 
@@ -51,19 +50,6 @@ const SEEN = {
   ...{ nacelle: bits(4, 10, 11, 16), hook: bits(11, 17) },
   ...{ pigeons: bits(13, 14, 16, 17) },
 } as const;
-
-/** Où en est un pigeon, `since` secondes après son envol : 0 posé, 1 au plus loin */
-export function flight(since: number): number {
-  const { away } = SCARE;
-  if (since >= away) {
-    return 0;
-  }
-  // (un départ en trombe, un retour en planant)
-  const leave = Math.min(1, since / 1.6);
-  const back = Math.min(1, (away - since) / 2.6);
-  const t = Math.min(leave, back);
-  return t * t * (3 - 2 * t);
-}
 
 /** Ce qui bouge dans la tour, et n'arrête aucune balle */
 export class TowerLife {
