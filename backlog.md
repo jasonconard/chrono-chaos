@@ -41,7 +41,7 @@ Dans l'ordre, après la Planète K et la Villa Sépulcre.
 
 | État | Sujet | Détail |
 | --- | --- | --- |
-| 🟡 | Audit critique des cartes | Trou-les-Mouches et Froidecuisse faites ; restent Global Truc, Bourbon Alley, la Planète K et la Villa. Ajouter des détails, corriger les défauts ; un changement de parcours ou d'armes devient une proposition ici |
+| 🟡 | Audit critique des cartes | Trou-les-Mouches et Froidecuisse faites ; restent la Tour Kurosaki, Bourbon Alley, la Planète K et la Villa. Ajouter des détails, corriger les défauts ; un changement de parcours ou d'armes devient une proposition ici |
 | 🟠 | Six personnages loufoques | Barbotin, Odile Cabriole, Achille Thermidor, Anatole Piquant, Honoré Ramier et Fulgence Cagouille, avec 20 pièces au créateur : à essayer |
 | 🟡 | Deux autres loufoques | Plante carnivore et champignon chevalier |
 | 🔵 | Petits défauts des loufoques | À la silhouette maximale, la peau perce le cuissard et la tenue de coursier (femme) ; pancarte floue sur le poncho du créateur ; noms longs coupés sur les cartes de choix |
