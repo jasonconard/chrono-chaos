@@ -42,6 +42,11 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🟠 | Musique du château : « Gothique » | Gardée ; joue en partie, plus bas que les bruits, et s'arrête en pause |
 | 🟠 | Musique de la ville : « Cow-boy » | Gardée dans sa deuxième version, menée à l'harmonica ; à juger en partie, avec les tirs |
 | 🟠 | Nouveau personnage : Monica Gothica | Organiste gothique, d'après une illustration ; dans la troupe. À juger : sa voix (hauteur 1,08, réglable dans la vue debug). Défauts connus : le pied effleure le volant en course |
+| 🟡 | Carte « Tour Kurosaki » (années 90) | Étages 60 à 62, vitres et vide, atrium, travaux ; jusqu'à 10 combattants si c'est fluide |
+| 🟡 | Carte « Bourbon Alley » (années 30) | Nuit après la pluie, bar clandestin, banque, garage, hôtel, toits |
+| 🟡 | Onze nouvelles armes | Lance-grenades, lance-roquettes, calibre 12, 9 mm, pistolet-mitrailleur, 1911, précision, mine laser, Molotov, poing américain, extincteur |
+| 🟡 | Six nouveaux personnages | Détective, chanteuse de jazz, parrain ; flic en débardeur, femme d'affaires, informaticien |
+| 🟡 | Musiques des deux nouvelles cartes | Jazz années 30, tension années 90 |
 | 🟠 | Gyroscope : jauge à 16 crans | De ×0,25 à ×4, « Non » au premier cran ; l'ancien choix est repris |
 | 🟠 | HUD dans le même style | Panneaux coupés, santé en segments cyan (rouge à bout), boutons à huit côtés, à la même place |
 | 🟠 | Règles de la partie | Victimes (jauge de 5 à 100), durée (jauge de 3 min à 1 h, puis sans limite), un tir tue, soins, nombre et niveau des bots, armes |
