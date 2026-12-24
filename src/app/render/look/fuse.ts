@@ -1,4 +1,9 @@
-import { BufferAttribute, BufferGeometry, Vector3 } from "three/webgpu";
+import {
+  BufferAttribute,
+  BufferGeometry,
+  MathUtils,
+  Vector3,
+} from "three/webgpu";
 import type { Cup, Size, Tile } from "./catalog";
 import { limbOf, type Mold, type Share } from "./shape";
 
@@ -112,17 +117,37 @@ export function fuse(
 /** Jeu laissé aux mèches sous un chapeau, en part de ses rayons */
 const SLACK = 0.04;
 
-/** Rentre un point de la coiffure sous le chapeau ; les mèches restent dans leur ordre */
-function tuck(point: Vector3, { centre, normale, rayons }: Cup): void {
+/** Sous le bord d'un couvre-nuque : jusqu'où les cheveux restent rentrés, puis libres (m) */
+const HELD = 0.06;
+const FREE = 0.16;
+/** Où commence l'arrière de la tête, en part du rayon */
+const BEHIND = -0.25;
+
+/** Une distance ramenée au bord ; les mèches restent dans leur ordre */
+const kept = (out: number): number =>
+  1 + SLACK - SLACK ** 2 / (out - 1 + SLACK);
+
+/** Rentre un point de la coiffure sous le chapeau */
+function tuck(point: Vector3, { centre, normale, rayons, nuque }: Cup): void {
   const x = point.x - centre[0];
   const y = point.y - centre[1];
   const z = point.z - centre[2];
   if (x * normale[0] + y * normale[1] + z * normale[2] < 0) {
+    if (nuque && z < BEHIND * nuque.rayons[1]) {
+      const out = Math.hypot(x / nuque.rayons[0], z / nuque.rayons[1]);
+      const free = (nuque.bas - HELD - point.y) / (FREE - HELD);
+      const share = 1 - MathUtils.clamp(free, 0, 1);
+      if (out > 1) {
+        const k = 1 + (kept(out) / out - 1) * share;
+        point.x = centre[0] + x * k;
+        point.z = centre[2] + z * k;
+      }
+    }
     return;
   }
   const out = Math.hypot(x / rayons[0], y / rayons[1], z / rayons[2]);
   if (out > 1) {
-    const kept = (1 + SLACK - SLACK ** 2 / (out - 1 + SLACK)) / out;
-    point.set(centre[0] + x * kept, centre[1] + y * kept, centre[2] + z * kept);
+    const k = kept(out) / out;
+    point.set(centre[0] + x * k, centre[1] + y * k, centre[2] + z * k);
   }
 }
