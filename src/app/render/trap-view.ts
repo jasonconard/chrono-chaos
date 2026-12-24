@@ -11,6 +11,7 @@ import {
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { DoorSpot } from "../sim/doors";
 import type { Trap, TrapSpot } from "../sim/trap";
+import type { Decor } from "./decor";
 import { tint, tintedBox as box } from "./tint";
 
 const STEEL = "#4a4c54";
@@ -30,11 +31,17 @@ export class TrapView {
   private readonly wheel: Mesh;
   private shut = 0;
 
-  constructor(private readonly trap: Trap) {
+  /** `parts` : les modèles du décor ; à défaut, des formes simples */
+  constructor(
+    private readonly trap: Trap,
+    { slab, gate, wheel }: NonNullable<Decor["parts"]> = {},
+  ) {
     const { spot } = trap;
-    this.slab = new Mesh(ceiling(spot), paint());
-    this.gates = new Mesh(mergeGeometries(spot.gates.map(grille)), paint());
-    this.wheel = new Mesh(pulley(), paint());
+    this.slab = slab ?? new Mesh(ceiling(spot), paint());
+    this.gates = gate
+      ? new Mesh(mergeGeometries(spot.gates.map(twin(gate))), gate.material)
+      : new Mesh(mergeGeometries(spot.gates.map(grille)), paint());
+    this.wheel = wheel ?? new Mesh(pulley(), paint());
     const { x, y, z } = spot.pulley;
     this.wheel.position.set(x, y, z);
     this.root.add(this.slab, this.gates, this.wheel);
@@ -64,6 +71,17 @@ export class TrapView {
     }
   }
 }
+
+/** La même grille à chaque porte ; son modèle a le pied à l'origine, le long de x */
+const twin =
+  ({ geometry }: Mesh) =>
+  ({ x, y, z, along }: DoorSpot): BufferGeometry => {
+    const one = geometry.clone();
+    if (along === "z") {
+      one.rotateY(Math.PI / 2);
+    }
+    return one.translate(x, y, z);
+  };
 
 /** Des poutres, des plaques et des pointes ; le bas des pointes est à y = 0 */
 function ceiling({ min, max }: TrapSpot): BufferGeometry {

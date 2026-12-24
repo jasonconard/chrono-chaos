@@ -18,7 +18,7 @@ import {
   SphereGeometry,
   Vector3,
 } from "three/webgpu";
-import { attribute, vertexColor } from "three/tsl";
+import { attribute, uniform, vertexColor } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Prop, PropKind } from "../sim/props";
 
@@ -199,6 +199,8 @@ interface Span {
  */
 export class PropsView {
   readonly root = new Group();
+  /** Le courant : 1, ou 0 quand les lampes s'éteignent */
+  readonly power = uniform(1);
   private readonly mesh: Mesh | null;
   private readonly spans: Span[] = [];
   /** Les sommets de tous les objets entiers */
@@ -321,7 +323,9 @@ export class PropsView {
       return part;
     });
     const material = new MeshLambertNodeMaterial({ vertexColors: true });
-    material.emissiveNode = vertexColor().rgb.mul(attribute("glow", "float"));
+    material.emissiveNode = vertexColor()
+      .rgb.mul(attribute("glow", "float"))
+      .mul(this.power);
     const mesh = new Mesh(mergeGeometries(parts), material);
     parts.forEach((part) => part.dispose());
     // (dispersés dans toute l'arène)

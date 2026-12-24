@@ -1,4 +1,5 @@
 import type { PaneSpot } from "./glass";
+import { FITTINGS } from "./manor-fittings";
 import { Masonry } from "./masonry";
 import type { PropSpot } from "./props";
 import { Block, Room, facing } from "./room";
@@ -111,45 +112,32 @@ m.stairs("z-", "stone", [-25.6, L, -19.6], [-23.4, 0, -13.4])
   .stairs("z+", "stone", [23.4, L, -4.8], [25.6, 0, 1.4]);
 // La cheminée qui pivote : de la salle du fusil au salon de musique
 m.carve([-7.4, 0, -16.8], [-7, DOOR, -15]);
-// Les meubles qui comptent : la longue table, le piano, les rayonnages, le bureau
-m.fill("plank", [-21.5, 0, -3], [-11, 0.95, -0.8])
-  .fill("plank", [-13.4, 0, -15.6], [-11, 1.3, -13.8])
-  .fill("plank", [10, 0, -4.6], [14.6, 2.6, -3.8])
-  .fill("plank", [10, 0, -0.6], [14.6, 2.6, 0.2])
-  .fill("plank", [17.4, 0, -4.6], [21, 2.6, -3.8])
-  .fill("plank", [20, 0, -17.6], [23.4, 0.95, -15.8])
-  .fill("plank", [-22, 0, -17], [-20.2, 0.95, -13.4])
-  .fill("wall", [8.4, L, -12.4], [12.6, L + 1, -10.8])
-  .fill("wall", [18, L, -13.6], [20, L + 2.4, -11.6]);
-
-// ---- la cour : fontaine à sec, voiture, haies, serre et cimetière
-m.fill("stone", [-2.6, 0, 11.4], [2.6, 0.9, 16.6])
-  .fill("stone", [-0.7, 0.9, 13.3], [0.7, 3, 14.7])
-  .fill("crate", [-10.4, 0, 18.6], [-5.8, 1.4, 20.6])
-  .fill("hay", [-13, 0, 9.6], [-7, 1.2, 10.8])
-  .fill("hay", [6.4, 0, 9.6], [12.4, 1.2, 10.8])
-  .fill("wall", [-28.4, 0, 9.4], [-17, 3, 20.6])
+// ---- la cour : la serre et la crypte
+m.fill("wall", [-28.4, 0, 9.4], [-17, 3, 20.6])
   .carve([-28.1, 0, 9.7], [-17.3, 2.8, 20.3])
   .carve([-17.3, 0, 13.6], [-17, 2.5, 16])
   .carve([-24, 0, 9.4], [-21.6, 2.5, 9.7])
-  .fill("plank", [-28.1, 0, 9.7], [-24.6, 0.95, 11])
-  .fill("plank", [-28.1, 0, 19], [-19.4, 0.95, 20.3]);
-m.fill("stone", [18.8, 0, 12.6], [26.4, 3.2, 23.4])
+  .fill("stone", [18.8, 0, 12.6], [26.4, 3.2, 23.4])
   .carve([19.2, 0, 13], [26, 2.9, 23])
   .carve([18.8, 0, 20.4], [19.2, 2.5, 22.6])
   .stairs("z+", "stone", [19.2, L, 13], [21.8, 0, 19.6])
-  .fill("stone", [21.8, 0, 13], [22.1, 1, 19.6])
-  .fill("stone", [23.4, 0, 14.6], [25, 0.95, 18]);
-for (const [x, z] of [
-  ...([
-    [14, 13],
-    [16.4, 15.4],
-    [13.6, 18],
-    [16.2, 21],
-    [28, 10],
-  ] as const),
-]) {
-  m.fill("stone", [x - 0.6, 0, z - 0.2], [x + 0.6, 1.2, z + 0.2]);
+  .fill("stone", [21.8, 0, 13], [22.1, 1, 19.6]);
+
+// ---- les rampes des deux escaliers du hall : on tire entre les barreaux
+for (let i = 0; i < 6; i++) {
+  const [near, far] = [1 - (i * 8) / 6, 1 - ((i + 1) * 8) / 6];
+  const [low, high] = [(U * i) / 6, (U * (i + 1)) / 6 + 0.85];
+  m.bars([-4.6, low, far], [-4.5, high, near]);
+  m.bars([4.5, low, far], [4.6, high, near]);
+}
+
+// ---- les meubles
+for (const { min, max, parts } of FITTINGS) {
+  if (parts) {
+    m.hollow(min, max, parts);
+  } else {
+    m.fill("plank", min, max);
+  }
 }
 
 const edge = (
@@ -205,7 +193,7 @@ const props: readonly PropSpot[] = [
   one("vase", VASE, 18.4, 2.81, -4.2),
   one("lamp", LAMP, 20.6, 1.15, -16.8),
   one("bottle", BOTTLE, 22.6, 1.12, -16.3),
-  one("frame", TALL, 21.8, 1.9, -21.55, Math.PI),
+  one("frame", TALL, 23.8, 1.9, -11.05, 0),
   // Le hall et la salle du fusil : les portraits de famille
   one("frame", TALL, -4, 1.9, -12.95, Math.PI),
   one("frame", TALL, 4, 1.9, -12.95, Math.PI),
@@ -274,20 +262,20 @@ export const MANOR: Room = {
   pickups: [
     // Le fusil au mur, à l'écart du passage : on ne le décroche pas par mégarde
     { x: 6.2, y: 0, z: -16, gives: PAIR },
-    // La salle à manger, la bibliothèque, deux chambres
+    // La salle à manger, la bibliothèque, une chambre
     { x: -16, y: 0, z: 1.4, gives: BOW },
     { x: 12, y: 0, z: -2.2, gives: SLING },
     { x: -23.6, y: U, z: -4, gives: PAIR },
-    { x: 13.6, y: U, z: -19.6, gives: PAIR },
     // Le labo, la crypte, la serre, la cour
     { x: 13.6, y: L, z: -7, gives: BOW },
+    { x: 23.6, y: L, z: -13.4, gives: PAIR },
     { x: 24.6, y: 0, z: 21.4, gives: SLING },
     { x: -26, y: 0, z: 12.2, gives: PAIR },
     { x: 0, y: 0, z: 21, gives: BOW },
   ],
   kits: [
     { x: -19.4, y: 0, z: -12.4, gives: "health" },
-    { x: 12, y: U, z: 1.6, gives: "health" },
+    { x: 7, y: L, z: -10, gives: "health" },
     { x: -12, y: U, z: -20, gives: "armor" },
     { x: 24, y: L, z: -15.6, gives: "armor" },
     { x: 0, y: 0, z: 8.4, gives: "health" },

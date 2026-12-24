@@ -18,15 +18,17 @@ Terminée, à essayer (`src/app/sim/planet.ts`, [docs/maps.md](docs/maps.md)).
 | 🔵 | Petits défauts des nouvelles pièces | Chignon et longs cheveux qui traversent le casque du désert, sacoche et plaques qui dépassent à genoux, lacets qui percent l'ourlet |
 | 🔵 | La tourelle en ligne | Hors service : la pose des joueurs ne dit pas qui la tient |
 
-## En cours : Villa Sépulcre
+## À essayer : Villa Sépulcre
 
-Jouable, avec un décor provisoire (`src/app/sim/manor.ts`, [docs/maps.md](docs/maps.md)).
+Terminée, à essayer (`src/app/sim/manor.ts`, [docs/maps.md](docs/maps.md)).
 
 | État | Sujet | Détail |
 | --- | --- | --- |
 | 🟠 | La carte | Cour, serre, cimetière, manoir sur deux niveaux et labo caché : à essayer sur le téléphone |
 | 🟠 | Ses surprises | Fusil piégé, passages secrets, orage et coupures, fenêtres qui éclatent : à essayer, et les sons à écouter |
-| 🟡 | Son décor et sa musique | Tout reste à modeler, la bête des fenêtres aussi (une silhouette en tient lieu) ; les blocs peints servent en attendant |
+| 🟠 | Son décor et sa musique | Toutes les pièces, la cour, le jardin et les souterrains ; valse au clavecin et à l'orgue. Fluidité à mesurer sur le téléphone : 384 000 triangles et 100 appels de dessin au pire |
+| 🟠 | Coupure de courant | La cour devient très sombre : à juger sur le téléphone |
+| 🔵 | Petits défauts du décor | Balles arrêtées près des chaises, armures, tombes et arbres ; pots de la serre qui se traversent ; tunnel et salle de bains un peu nus ; le message du piège reste peut-être affiché après la remontée |
 | 🟠 | Zombies et mutants | Mademoiselle Suaire, Père Compost, Monsieur Canapé, Berthe Rogaton, Professeur Démesure et Girolle : leur marche, leurs voix râpeuses, la tête qui saute (avec et sans gore) |
 | 🟠 | Créateur : de quoi faire un mort-vivant | 27 pièces pour chaque corps ; un personnage créé avec elles perd la tête lui aussi. À essayer pour chaque corps, puis en partie |
 | ❓ | Morts-vivants créés | Les faire marcher en traînant les pieds, et les laisser entrer dans la horde ? |
@@ -39,10 +41,10 @@ Dans l'ordre, après la Planète K et la Villa Sépulcre.
 
 | État | Sujet | Détail |
 | --- | --- | --- |
-| 🔵 | Audit critique des cartes | Ajouter des détails, corriger les défauts ; un changement de parcours ou d'armes devient une proposition ici |
-| 🔵 | Huit personnages loufoques | Canard, chèvre, homard maître d'hôtel, cactus en poncho, pigeon détective, escargot coursier, plante carnivore, champignon chevalier |
-| 🔵 | Quatre robots | Ménager des années 1960, photocopieuse, armure à vapeur, robot de garde |
-| 🔵 | Index des décors | Toutes les cartes, anciennes et nouvelles : chaque élément avec son nom, sa taille, sa carte, son thème et son image, réutilisable à part. Pour le futur éditeur de cartes |
+| 🟡 | Audit critique des cartes | Ajouter des détails, corriger les défauts ; un changement de parcours ou d'armes devient une proposition ici |
+| 🟡 | Huit personnages loufoques | Canard, chèvre, homard maître d'hôtel, cactus en poncho, pigeon détective, escargot coursier, plante carnivore, champignon chevalier |
+| 🟡 | Quatre robots | Ménager des années 1960, photocopieuse, armure à vapeur, robot de garde |
+| 🟡 | Index des décors | Toutes les cartes, anciennes et nouvelles : chaque élément avec son nom, sa taille, sa carte, son thème et son image, réutilisable à part. Pour le futur éditeur de cartes |
 | 🔵 | Tenues des nouveaux personnages dans le créateur | Vêtements, coiffes et accessoires de chaque nouveau personnage, rangés et adaptés aux deux corps |
 | 🔵 | Mode Ligue | Trois ligues d'environ six matchs aux règles imposées ; bronze, argent, or, et un platine secret pour un score très haut, jamais annoncé |
 | 🔵 | Défis | Stand de tir, casse-tout, course, contraintes ; mêmes médailles |

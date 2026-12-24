@@ -69,8 +69,9 @@ describe("la Villa Sépulcre", () => {
       if (AXES.some((k) => a.max[k] <= a.min[k])) {
         bad.push([a.min, a.max]);
       }
+      // (des barreaux ou des pieds, eux, ne dessinent rien)
       for (const b of MANOR.blocks.slice(i + 1)) {
-        if (cut(a, b)) {
+        if (!a.open && !b.open && cut(a, b)) {
           bad.push([a.min, a.max, b.min, b.max]);
         }
       }

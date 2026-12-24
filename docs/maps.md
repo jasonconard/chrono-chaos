@@ -382,7 +382,6 @@ Le sablier attend en A.
 - **Taille :** 60 × 52 m avec la cour, du labo (−3,4 m) à l'étage (3,8 m), pour 10 combattants.
 - **Moment :** les années 1960, une nuit d'orage.
 - **Partie :** les mêmes règles que dans la ville.
-- **Décor :** provisoire, des blocs peints. Le vrai reste à modeler.
 - **Code :** `src/app/sim/manor.ts`.
 
 ![Plan de la Villa Sépulcre](images/plan-villa.svg)
@@ -439,6 +438,28 @@ Abattu d'un tir à la tête, un mort-vivant la perd (événement `behead`) : ell
 | Soin | Cuisine, chambre verte, cour, jardin du nord, couloir du nord |
 | Armure | Salle de bains, labo |
 
+### Les lieux
+
+| | Lieu | À savoir |
+| --- | --- | --- |
+| <img src="images/villa-hall.webp" width="260" alt="Grand hall"> | **Le grand hall** | Deux escaliers, un lustre, la galerie au-dessus. Les portraits suivent des yeux celui qui passe. |
+| <img src="images/villa-fusil.webp" width="260" alt="Salle du fusil"> | **La salle du fusil** | La poulie rouge est à côté de l'affiche « En cas de plafond ». Les traces en arc au pied de la cheminée disent qu'elle pivote. |
+| <img src="images/villa-couloir.webp" width="260" alt="Couloir du nord"> | **Le couloir du nord** | Grandes fenêtres, rideaux qui bougent. Des griffures sous l'appui annoncent la bête. |
+| <img src="images/villa-manger.webp" width="260" alt="Salle à manger"> | **La salle à manger** | Une longue table dressée, pleine : on tourne autour. |
+| <img src="images/villa-bibliotheque.webp" width="260" alt="Bibliothèque"> | **La bibliothèque** | Trois rayonnages pour se cacher. Au sud-est, l'un d'eux s'ouvre sur l'escalier du labo : sol usé, courant d'air. |
+| <img src="images/villa-trophees.webp" width="260" alt="Trophées"> | **Les trophées** | Un pneu, une chaussette, un nain de jardin : la chasse fut rude. |
+| <img src="images/villa-horloges.webp" width="260" alt="Salle aux horloges"> | **La salle aux horloges** | À l'étage, au milieu. Aucune n'est d'accord avec les autres. |
+| <img src="images/villa-maitre.webp" width="260" alt="Chambre du maître"> | **Les chambres** | Bleue, rouge, verte, du maître et d'enfant : chacune son papier peint. Le fauteuil du maître se balance tout seul. |
+| <img src="images/villa-labo.webp" width="260" alt="Labo"> | **Le labo** | Carreaux blancs, cuves qui bouillonnent, grosse machine. Sans courant, c'est l'endroit le plus sombre. |
+| <img src="images/villa-serre.webp" width="260" alt="Serre"> | **La serre** | Des plantes qu'on n'arrose pas de trop près. |
+| <img src="images/villa-cimetiere.webp" width="260" alt="Cimetière"> | **Le cimetière et la crypte** | Les tombes couvrent un joueur accroupi. L'escalier de la crypte descend au labo. |
+
+### Ce qui bouge, ce qui s'entend
+
+Horloges, flammes, rideaux, fauteuil à bascule, cuves, chauves-souris et pluie : pour le décor seulement. Pendant une coupure, les lampes s'éteignent ; les bougies et les cheminées restent.
+
+Sons d'ambiance : les feux de cheminée et les cuves. La musique, une valse au clavecin et à l'orgue, est composée par `tools/make-music.mjs`.
+
 ### Les zones
 
 | Zone | Où |
@@ -477,7 +498,8 @@ Le sablier attend en A.
 - Bourbon Alley, pareil : `node tools/alley-blocks.mjs` et `node tools/walkable.mjs`, puis `design/alley/alley.py` avec Blender, puis copier `alley.glb` dans `src/assets/alley/`. `alley.spec.ts` vérifie aussi que les bots montent sur les toits et en redescendent.
 - Planète K, pareil : `node tools/planet-blocks.mjs` et `node tools/walkable.mjs`, puis `design/planet/planet.py` avec Blender, puis copier `planet.glb` dans `src/assets/planet/`. Le relief est tiré des blocs de sable et de roche, puis érodé ; le script signale les trous et le décor qui s'écarte des collisions. `planet.spec.ts` vérifie aussi les zones et tous les niveaux.
 - `design/planet/pieces.json` liste les objets de décor de la Planète K (nom, mesures, collision, triangles, places), pour un futur éditeur de cartes.
-- Villa Sépulcre, pareil : `node tools/manor-blocks.mjs` et `node tools/walkable.mjs`. Ses blocs sont dessinés tels quels par `src/app/render/manor-view.ts`, en attendant son décor.
+- Villa Sépulcre, pareil : `node tools/manor-blocks.mjs` et `node tools/walkable.mjs`. Ensuite `python3 design/manor/atlas.py` (la planche de textures), `design/manor/manor.py` avec Blender, qui compresse `manor.glb` et le copie dans `src/assets/manor/` (`QUICK=1` pour un essai sans lumière ni contrôles). Lumière des lampes, des feux et du ciel : trois valeurs rangées dans chaque sommet. Le script signale les trous, les faces confondues, ce qui bouche une porte et ce qui s'écarte des collisions. `manor.spec.ts` vérifie le reste.
+- `design/manor/pieces.json` : la même liste d'objets que pour la Planète K.
 - Les surprises sont des champs de `Room`, dans `src/app/sim/room.ts`, utilisables par toutes les cartes : gravité (`gravity`), tempête (`storms`), orage (`thunder`), tourelle (`turret`), pièce piégée (`trap`), passage secret (`secret` sur une porte) et vitre qui éclate au passage (`haunt` sur une vitre).
 - Pour ouvrir une carte à la horde : ses arrivées dans `Room.hordes`, et son nom dans `HORDE_MAPS` (`src/app/sim/maps.ts`).
 - Augmenter `VERSION` dans `src/app/net/config.ts`.

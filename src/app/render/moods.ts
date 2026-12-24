@@ -60,12 +60,12 @@ export const MOODS: Record<Room["id"], Mood> = {
     from: [12, 12, 9],
     haze: ["#dba163", 34, 135],
   },
-  // Une nuit d'orage
+  // Une nuit d'orage : la lune est au nord, derrière le toit, et dans le couloir vitré
   manor: {
-    background: "#1a2236",
+    background: "#10141f",
     sky: ["#a4b2dc", "#6a5a58", 2.3],
     sun: ["#b8c8f0", 1.6],
-    from: [9, 13, 10],
-    haze: ["#232d44", 30, 120],
+    from: [8, 13, -11],
+    haze: ["#1d2436", 34, 125],
   },
 };
