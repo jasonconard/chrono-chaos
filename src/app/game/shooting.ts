@@ -27,6 +27,7 @@ import { HazardsView } from "../render/hazards-view";
 import { HandsView } from "../render/hands-view";
 import { PebblesView } from "../render/pebbles-view";
 import { PickupsView } from "../render/pickups-view";
+import { TurretView } from "../render/turret-view";
 import { TowerView } from "../render/tower-view";
 import { QuestView } from "../render/quest-view";
 import { PlanetView } from "../render/planet-view";
@@ -43,6 +44,7 @@ import { allied, isOut, livesLeft } from "../sim/score";
 import { eyeOf } from "../sim/player";
 import type { Mode } from "../sim/stance";
 import { KIT } from "../sim/kits";
+import { manning } from "../sim/turret";
 import { stormOf } from "../sim/storm";
 import { sticks } from "../sim/quiver";
 import { BOW, SLING, areaOf } from "../sim/weapon";
@@ -132,6 +134,8 @@ export class Shooting {
   private readonly doors: DoorsView | null;
   /** Le sablier ou les zones ; nul dans les autres modes */
   private readonly quest: QuestView | null;
+  /** Nulle dans une arène sans tourelle */
+  private readonly turret: TurretView | null;
   private readonly props: PropsView;
   private readonly hazards: HazardsView;
   private readonly spot = new Vector3();
@@ -176,6 +180,11 @@ export class Shooting {
     this.quest = aims ? new QuestView(world) : null;
     if (this.quest) {
       stage.scene.add(this.quest.root);
+    }
+    const { turret } = world.room;
+    this.turret = turret ? new TurretView(turret) : null;
+    if (this.turret) {
+      stage.scene.add(this.turret.root);
     }
     this.props = new PropsView(world.props);
     stage.scene.add(this.props.root);
@@ -302,6 +311,7 @@ export class Shooting {
     this.kits.update(dt);
     this.glass?.update(dt);
     this.doors?.update();
+    this.turret?.update(this.world.turret, this.world);
     this.quest?.update(dt, this.stage.camera);
     this.props.update(dt);
     this.hazards.update(dt, this.stage.camera);
@@ -863,6 +873,15 @@ export class Shooting {
   private reload(by: Fighter): void {
     const mine = by === this.world.me;
     const { charge, trap, hold } = by.weapon.def;
+    if (manning(this.world, by)) {
+      // (elle n'a rien à recharger : elle s'est bloquée)
+      this.from(by, "fizz");
+      if (mine) {
+        this.haptics.play("reload");
+        this.say("Surchauffe !");
+      }
+      return;
+    }
     if (charge || trap) {
       if (mine && areaOf(by.weapon.def) === 0) {
         this.hands.play("Reload", by.weapon);

@@ -3,6 +3,7 @@ import type { PaneSpot } from "./glass";
 import type { KitKind } from "./kits";
 import type { PropSpot } from "./props";
 import type { TargetSpot } from "./targets";
+import type { TurretSpot } from "./turret";
 import { BOW, PAIR, SLING, WeaponDef } from "./weapon";
 
 /** Un bloc plein, aligné sur les axes. Mètres, y vers le haut. */
@@ -86,6 +87,8 @@ export interface Room {
   readonly abyss?: number;
   /** Ce qui retombe, et à quelle vitesse (m/s²) ; sans elle, MOVE.gravity */
   readonly gravity?: number;
+  /** Une mitrailleuse fixe où s'installer (turret.ts) */
+  readonly turret?: TurretSpot;
   /** Des tempêtes de sable s'y lèvent (storm.ts) */
   readonly storms?: true;
   /** De quelle hauteur un bot accepte de sauter (m) ; sans elle, 2,2 */

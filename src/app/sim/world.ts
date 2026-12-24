@@ -73,6 +73,17 @@ import { Rng, createRng } from "./rng";
 import type { Room, Spot } from "./room";
 import { allied, isOut, settled, spares } from "./score";
 import { Hideout, findHideouts } from "./hideouts";
+import {
+  Turret,
+  createTurret,
+  dismount,
+  manning,
+  mount,
+  pinInput,
+  sit,
+  stepTurret,
+  turretNear,
+} from "./turret";
 import { sightIn } from "./storm";
 import { clearShot, pullTrigger, standUp, tumbling } from "./stance";
 import { TARGET, Target, createTarget, hitTarget, stepTarget } from "./targets";
@@ -121,6 +132,8 @@ export interface World {
   readonly panes: readonly Pane[];
   readonly doors: readonly Door[];
   readonly props: readonly Prop[];
+  /** Nulle dans les cartes sans tourelle, et en ligne */
+  readonly turret: Turret | null;
   readonly fires: readonly Fire[];
   readonly clouds: readonly Cloud[];
   readonly mines: readonly Mine[];
@@ -345,6 +358,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     panes: createPanes(room.panes),
     doors: createDoors(room.doors),
     props: createProps(room.props),
+    turret: createTurret(room.turret, mirror || players.length > 1),
     fires: createFires(),
     clouds: createClouds(),
     mines: createMines(),
@@ -396,6 +410,7 @@ function startOf(room: Room, { mode }: Rules, place: number): Spot {
 /** Une nouvelle partie dans la même arène, avec les mêmes adversaires */
 export function restart(world: World): void {
   const { room, rules, fighters, match } = world;
+  dismount(world.turret);
   fighters.forEach((fighter, i) => {
     revive(fighter, startOf(room, rules, i));
     fighter.kills = fighter.deaths = 0;
@@ -468,6 +483,7 @@ export function stepWorld(
   stepHazards(world, dt, emit);
   stepChandelier(world, dt, emit);
   stepDoors(world.doors, dt);
+  stepTurret(world.turret, dt);
   crossGlass(world, emit);
   watchVoid(world, emit);
   keepApart(fighters, targets);
@@ -495,7 +511,9 @@ function collect(world: World, dt: number, emit: Emit): void {
     stepPickup(pickup, dt);
     const who = world.mirror
       ? undefined
-      : world.fighters.find((f) => !f.sick && reaches(f, pickup));
+      : world.fighters.find(
+          (f) => !f.sick && !manning(world, f) && reaches(f, pickup),
+        );
     if (who) {
       emit({ type: "pick", who, at, hand: take(who, pickup) });
     }
@@ -539,9 +557,21 @@ function act(
     }
   }
   const wish = input && free ? input : order;
+  let seat = manning(world, fighter) ? world.turret : null;
+  if (seat && (fighter.sick || wish.use || wish.jump)) {
+    dismount(seat);
+    seat = null;
+    wish.use = false;
+    emit({ type: "swap", who: fighter });
+  } else if (seat) {
+    pinInput(seat, wish);
+  }
   stepPlayer(body, wish, world.room.blocks, dt, world.room.gravity);
   holdBack(world.panes, body);
   block(world.doors, body);
+  if (seat) {
+    sit(seat, body);
+  }
   if (!free) {
     return;
   }
@@ -549,12 +579,17 @@ function act(
   if (near >= 0) {
     setDoor(world, near, !world.doors[near]!.open, fighter, emit);
   }
+  if (near < 0 && wish.use && turretNear(world, fighter)) {
+    seat = world.turret!;
+    mount(seat, fighter);
+    emit({ type: "swap", who: fighter });
+  }
   if (fighter.sick) {
     // (les mains nues : il ne fait plus que toucher)
     lower(fighter.weapon);
     return;
   }
-  if (wish.swap && equip(fighter, nextWeapon(fighter)?.def)) {
+  if (wish.swap && !seat && equip(fighter, nextWeapon(fighter)?.def)) {
     emit({ type: "swap", who: fighter });
   }
   const { weapon } = fighter;
@@ -576,7 +611,7 @@ function act(
     ? (wish.fire && !tumbling(body.stance)) ||
       (weapon.drawn > 0 && !clearShot(body.stance))
     : pullTrigger(body.stance, wish.fire);
-  const event = stepWeapon(weapon, fire, wish.reload, dt);
+  const event = stepWeapon(weapon, fire, wish.reload && !seat, dt);
   if (event === "shot" && flightOf(weapon.def, 1)) {
     loose(world, fighter, sightOf(fighter), weapon.power, emit);
   } else if (event === "shot") {
@@ -677,10 +712,11 @@ export function hurt(
 
 /** L'arme d'un vaincu reste à terre */
 export function leave(
-  { pickups, room }: World,
+  { pickups, room, turret }: World,
   who: Fighter,
   emit: Emit,
 ): void {
+  dismount(turret, who);
   const at = drop(who, pickups, room.blocks);
   if (at >= 0) {
     emit({ type: "drop", at });

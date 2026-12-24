@@ -16,6 +16,7 @@ import { allied } from "./score";
 import { STANCE, tumbling } from "./stance";
 import { worth } from "./taste";
 import { Door, conceals, facesDoor } from "./doors";
+import { TURRET, Turret, manning, turretNear } from "./turret";
 import { findVault } from "./vault";
 import { Weapon, areaOf, flightOf, pullOf } from "./weapon";
 import { Cloud, Fire, hazy, inFire } from "./hazards";
@@ -90,6 +91,13 @@ export const BOT = {
   /** Un sain garde les contaminés à distance (m), et court plus près que cela */
   wary: [7, 12],
   panic: 6,
+  /** Une tourelle libre : chance d'y aller plutôt que d'errer (0 à 1) */
+  gunner: 0.6,
+  /** Servant : il s'en va sans personne à viser, ou au bout de (s) */
+  bored: 7,
+  tired: 28,
+  /** On l'approche, ou il est blessé : il ne reste pas assis (m) */
+  mobbed: 5,
   /** Temps à chercher quelqu'un perdu de vue (s) */
   memory: 4,
 } as const;
@@ -144,6 +152,8 @@ export interface Brain {
   phase: number;
   rollRest: number;
   roll: -1 | 0 | 1;
+  /** Assis à la tourelle : depuis quand il n'a personne à viser (s) */
+  idle: number;
   /** Pour s'apercevoir qu'on est coincé */
   markX: number;
   markZ: number;
@@ -174,7 +184,7 @@ export const createBrain = (rng: Rng): Brain => ({
   },
   ...{ strafe: 1, strafeFor: 0, hop: false, prank: false },
   ...{ hideout: null, hideFor: 0, hideRest: 1.5, ducked: true, phase: 0 },
-  ...{ rollRest: 2 + rng() * 3, roll: 0 },
+  ...{ rollRest: 2 + rng() * 3, roll: 0, idle: 0 },
   ...{ markX: Infinity, markZ: Infinity, markFor: 0 },
 });
 
@@ -203,6 +213,7 @@ export interface Surroundings {
   readonly doors?: readonly Door[];
   readonly sand?: Sand | null;
   readonly areas?: readonly Area[];
+  readonly turret?: Turret | null;
   /** Voir Room.climb */
   readonly climb?: number;
   /** Voir heftIn : sous une gravité faible, il vise moins haut */
@@ -226,7 +237,66 @@ export function driveBot(
   }
   // Une porte fermée sur son chemin : il l'ouvre
   const { x, z } = heading(out);
-  out.use = facesDoor(around.doors ?? [], bot.body, { x, z });
+  out.use =
+    facesDoor(around.doors ?? [], bot.body, { x, z }) ||
+    changesSeat(bot, brain, around);
+}
+
+/** À la tourelle : il s'y installe, ou il la quitte */
+function changesSeat(
+  bot: Fighter,
+  brain: Brain,
+  { turret = null }: Surroundings,
+): boolean {
+  if (!turret) {
+    return false;
+  }
+  if (!manning({ turret }, bot)) {
+    const { errand } = brain;
+    const wanted = errand?.x === turret.x && errand.z === turret.z;
+    if (!wanted || !turretNear({ turret }, bot)) {
+      return false;
+    }
+    brain.errand = null;
+    brain.trail = brain.idle = 0;
+    return true;
+  }
+  const { enemy, visible, idle, trail } = brain;
+  const mobbed =
+    enemy !== null &&
+    visible &&
+    Math.hypot(enemy.body.x - turret.x, enemy.body.z - turret.z) < BOT.mobbed;
+  return (
+    mobbed || idle > BOT.bored || trail > BOT.tired || bot.health < BOT.ail
+  );
+}
+
+/** Assis : il tire sur ceux qui passent dans l'arc, sinon il balaie du regard */
+function serve(
+  bot: Fighter,
+  brain: Brain,
+  turret: Turret,
+  around: Surroundings,
+  dt: number,
+  out: PlayerInput,
+): void {
+  brain.path.length = 0;
+  brain.hideout = null;
+  const { enemy } = brain;
+  const [x, z] = enemy
+    ? [enemy.body.x - turret.x, enemy.body.z - turret.z]
+    : [0, 0];
+  const off = Math.abs(wrap(Math.atan2(-x, -z) - turret.yaw));
+  if (enemy && brain.visible && off < TURRET.arc) {
+    brain.idle = 0;
+    aim(bot, enemy, brain, around, dt, out);
+    return;
+  }
+  brain.seen = 0;
+  brain.idle += dt;
+  const sweep = turret.yaw + Math.sin(brain.wobble * 0.7) * TURRET.arc * 0.8;
+  turnTo(bot.body.yaw, sweep, dt * 0.4, out);
+  out.pitch += clamp(-0.12 - bot.body.pitch, dt);
 }
 
 /** Vers où il veut aller, dans l'arène */
@@ -279,10 +349,18 @@ function decide(
     stalk(bot, brain, around, dt, out);
     return;
   }
+  const { turret = null } = around;
+  const seat = manning({ turret }, bot) ? turret : null;
   if (brain.think <= 0) {
     brain.think += BOT.think;
     look(bot, brain, around);
-    scheme(bot, brain, around);
+    if (!seat) {
+      scheme(bot, brain, around);
+    }
+  }
+  if (seat) {
+    serve(bot, brain, seat, around, dt, out);
+    return;
   }
   if (brain.roll !== 0) {
     out.roll = brain.roll;
@@ -657,7 +735,10 @@ function aim(
   }
   const skill = LEVELS[around.level];
   const [wild, calm] = skill.error;
-  const error = calm + (wild - calm) * Math.max(0, 1 - brain.seen / BOT.settle);
+  // (une arme sur pied tremble moins)
+  const braced = manning({ turret: around.turret ?? null }, bot) ? 0.5 : 1;
+  const error =
+    (calm + (wild - calm) * Math.max(0, 1 - brain.seen / BOT.settle)) * braced;
   const goalYaw = Math.atan2(-x, -z) + Math.sin(wobble * 2.3) * error;
   const drop = chain
     ? chain.y - eye.y
@@ -979,13 +1060,15 @@ function travel(
     const arm = poor ? temptation(bot, pickups, nav, brain.rng) : null;
     const quest = call && !arm ? { ...call, wait: 0 } : null;
     const set = chase || cure || arm || quest;
-    const den = set ? -1 : lair(bot, fighters, nav, brain.rng);
-    const free = !set && den < 0;
+    const post = set ? null : vacancy(around, brain.rng);
+    const den = set || post ? -1 : lair(bot, fighters, nav, brain.rng);
+    const free = !set && !post && den < 0;
     const cell = free ? wander(bot, fighters, around, brain.rng) : den;
     const bait =
       cure ??
       arm ??
       quest ??
+      post ??
       (free ? temptation(bot, pickups, nav, brain.rng) : null);
     brain.errand = bait;
     const goal = chase
@@ -1003,6 +1086,15 @@ function travel(
     brain.trail = 0;
   }
   follow(bot, brain, around, dt, out, BOT.speed);
+}
+
+/** La tourelle est libre, et l'envie lui prend d'y aller */
+function vacancy({ turret }: Surroundings, rng: Rng) {
+  if (!turret || turret.by || rng() > BOT.gunner) {
+    return null;
+  }
+  const { x, y, z } = turret;
+  return { x, y, z, wait: 0 };
 }
 
 /** Contaminé : il court toucher le sain le plus proche */

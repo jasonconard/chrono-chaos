@@ -3,6 +3,7 @@ import { ARMS } from "./armory";
 import type { Fighter } from "./fighter";
 import type { ShotHit } from "./trace";
 import { BOW, WeaponDef } from "./weapon";
+import { manning } from "./turret";
 import type { World, WorldEvent } from "./world";
 
 export const STUCK = {
@@ -109,7 +110,9 @@ export function gather(
     if (world.mirror || s.left > STUCK.stay - STUCK.rest) {
       continue;
     }
-    const who = world.fighters.find((f) => within(f, s) && lacks(f, s.def));
+    const who = world.fighters.find(
+      (f) => within(f, s) && !manning(world, f) && lacks(f, s.def),
+    );
     if (who) {
       s.left = 0;
       const { def, x, y, z } = s;

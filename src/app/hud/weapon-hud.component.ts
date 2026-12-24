@@ -175,15 +175,28 @@ const KEYS = {
             [class.arrow]="hud().weapon === 'bow'"
             [class.pebble]="hud().weapon === 'sling'"
             [attr.aria-label]="
-              (hud().sick ? 'Mains nues' : names[hud().weapon]) +
+              held() +
               (hud().drawTime > 0 || hud().melee
                 ? ''
                 : ', ' + hud().ammo + ' balles, réserve ' + hud().spare)
             "
           >
-            <span class="name">{{
-              hud().sick ? "Mains nues" : names[hud().weapon]
-            }}</span>
+            <span class="name">{{ held() }}</span>
+            @if (heat() !== null) {
+              <span
+                class="heat"
+                role="meter"
+                aria-label="Chaleur"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-valuenow]="heat()"
+                [class.hot]="heat() === 100"
+              >
+                <span class="bar">
+                  <span [style.scale]="(heat() ?? 0) / 100 + ' 1'"></span>
+                </span>
+              </span>
+            }
             @if (hud().melee) {
               <!-- (une lame ne s'use pas) -->
             } @else if (hud().magazine > MANY) {
@@ -220,6 +233,16 @@ export class WeaponHudComponent {
   readonly calm = input(false);
   protected readonly names = WEAPON_NAMES;
   protected readonly ARMOR = KIT.armor;
+  protected readonly heat = computed(() => this.hud().heat ?? null);
+  /** Ce qu'il a en main */
+  protected readonly held = computed(() => {
+    const { sick, weapon } = this.hud();
+    return sick
+      ? "Mains nues"
+      : this.heat() !== null
+        ? "Tourelle"
+        : WEAPON_NAMES[weapon];
+  });
   /** Au-delà, un nombre au lieu d'une balle dessinée pour chacune */
   protected readonly MANY = 12;
   protected readonly rounds = computed(() => {

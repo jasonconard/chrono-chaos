@@ -35,6 +35,8 @@ describe("les boutons tactiles", () => {
     expect((await show()).button("use")).toBeNull();
     const near = await show({ door: "Fermer" });
     expect(near.button("use")!.textContent).toContain("Fermer");
+    const gun = await show({ door: "Tourelle" });
+    expect(gun.button("use")!.textContent).toContain("Tourelle");
   });
 
   it("n'a pas de rechargement avec une arme blanche", async () => {

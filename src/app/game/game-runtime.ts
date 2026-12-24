@@ -24,6 +24,7 @@ import { World, WorldEvent, createWorld, restart } from "../sim/world";
 import { Award, Tally } from "../sim/feats";
 import { nextWeapon } from "../sim/arsenal";
 import { allied, isOut } from "../sim/score";
+import { heatOf, manning, turretNear } from "../sim/turret";
 import { sightIn } from "../sim/storm";
 import { aimSlowdown } from "../sim/aim";
 import { Blow, BlowWatch, Finale } from "./finale";
@@ -574,6 +575,7 @@ export class GameRuntime {
     const { drawn, def } = me.weapon;
     const { id } = def;
     const pull = pullOf(def);
+    const seat = manning(this.world, me) ? this.world.turret : null;
     // (éliminé, on suit le chrono de celui qu'on regarde)
     const { clock } = this.spectator?.who ?? me;
     const timed = board.mode === "countdown" && match !== null;
@@ -588,19 +590,20 @@ export class GameRuntime {
       locked: this.mouse.locked,
       firing: this.firing && !pull,
       weapon: id,
-      other: me.sick ? null : (nextWeapon(me)?.def.id ?? null),
+      other: me.sick || seat ? null : (nextWeapon(me)?.def.id ?? null),
       draw: drawn === 0 ? "none" : drawn < 1 ? "pull" : "full",
       drawTime: pull?.time ?? 0,
       alive: me.alive,
       stance: me.body.stance.mode,
-      shelter: this.shelter,
-      door: doorHint(this.world),
+      shelter: this.shelter && !seat,
+      door: useHint(this.world),
+      heat: seat && Math.round(heatOf(seat) * 100),
       health: Math.ceil(me.health),
       armor: Math.ceil(me.armor),
       peril: perilOf(me),
       ammo: me.weapon.ammo,
       spare: me.weapon.spare,
-      melee: me.sick || def.melee === true,
+      melee: me.sick || def.melee === true || seat !== null,
       sick: me.sick,
       magazine: me.weapon.def.magazine,
       reloading: me.weapon.reloading > 0,
@@ -640,7 +643,14 @@ export class GameRuntime {
 const steady = <T>(old: T, next: T): T =>
   JSON.stringify(old) === JSON.stringify(next) ? old : next;
 
-function doorHint({ doors, me }: World): HudState["door"] {
+function useHint(world: World): HudState["door"] {
+  const { doors, me } = world;
+  if (manning(world, me)) {
+    return "Quitter";
+  }
+  if (turretNear(world, me)) {
+    return "Tourelle";
+  }
   const at = me.alive ? doorAt(doors, me.body) : -1;
   return at < 0 ? null : doors[at]!.open ? "Fermer" : "Ouvrir";
 }

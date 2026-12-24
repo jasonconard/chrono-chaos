@@ -14,6 +14,14 @@ import { WEAPON_NAMES } from "../game/weapon-names";
 /** Durée de l'éclat après un appui (ms) */
 const AFTERGLOW = 160;
 
+const DOOR = "M6 21V3h9v18M3 21h18M12 12h.01";
+/** Le dessin du bouton d'action : une porte, un canon sur pied, une sortie */
+const USES = {
+  ...{ Ouvrir: DOOR, Fermer: DOOR },
+  Tourelle: "M3 8h11M14 5h6v6h-6zM17 11v4M11 21l6-6 6 6",
+  Quitter: "M10 4H5v16h5M10 12h10M16 8l4 4-4 4",
+} as const;
+
 /** Le dessin des contrôles tactiles. `TouchSource` lit les `data-touch`. */
 @Component({
   selector: "app-touch-pad",
@@ -75,7 +83,7 @@ const AFTERGLOW = 160;
     @if (door(); as action) {
       <button type="button" class="use" data-touch="use">
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 21V3h9v18M3 21h18M12 12h.01" />
+          <path [attr.d]="USES[action]" />
         </svg>
         {{ action }}
       </button>
@@ -96,7 +104,7 @@ export class TouchPadComponent {
   readonly shelter = input(false);
   /** L'autre arme portée : le bouton la montre, et n'existe que s'il y en a une */
   readonly other = input<HudState["other"]>(null);
-  /** Une porte est à portée : l'ouvrir, ou la fermer */
+  /** Une porte ou une tourelle est à portée */
   readonly door = input<HudState["door"]>(null);
   readonly stance = input<HudState["stance"]>("stand");
   /** Arme de corps à corps : rien à recharger */
@@ -105,6 +113,7 @@ export class TouchPadComponent {
     () => this.stance() === "crouch" || this.stance() === "slide",
   );
   protected readonly names = WEAPON_NAMES;
+  protected readonly USES = USES;
   private readonly stick = viewChild.required<ElementRef<HTMLElement>>("stick");
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

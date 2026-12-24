@@ -3,6 +3,7 @@ import { clampPitch, eyeOf } from "../sim/player";
 import { vaulting } from "../sim/stance";
 import { createRng } from "../sim/rng";
 import { PlayerInput, World, WorldEvent, stepWorld } from "../sim/world";
+import { holdAim } from "../sim/turret";
 import { FIGHT } from "../sim/fighter";
 import { AimKick } from "./aim-kick";
 import { Breath } from "./breath";
@@ -89,6 +90,10 @@ export class LocalPlayer {
         this.sway(actions, dt) +
         drift.pitch,
     );
+    const { turret } = this.world;
+    if (turret?.by === this.world.me) {
+      holdAim(turret, input);
+    }
     // (retenus jusqu'au prochain pas de simulation)
     for (const key of HOLDS) {
       this.held[key] = actions[key];

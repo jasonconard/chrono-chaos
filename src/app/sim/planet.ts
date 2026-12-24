@@ -109,6 +109,8 @@ export const PLANET: Room = {
   // (on saute à près de deux mètres)
   gravity: 11,
   storms: true,
+  // Sur le toit du bunker, face au désert
+  turret: { x: 32.1, y: B, z: -1, yaw: Math.PI / 2, gun: [31, B + 1.15, -1] },
   spawn: facing(-41, 0, -9),
   areas: [
     // Sous l'arche, le vaisseau, le bunker

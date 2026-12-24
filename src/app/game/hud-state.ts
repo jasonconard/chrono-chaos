@@ -45,8 +45,10 @@ export interface HudState {
   readonly stance: Mode;
   /** Un obstacle est assez près pour se couvrir */
   readonly shelter: boolean;
-  /** Ce que ferait un appui sur la porte d'à côté ; nul s'il n'y en a pas */
-  readonly door: "Ouvrir" | "Fermer" | null;
+  /** Ce que ferait un appui sur la porte ou la tourelle d'à côté ; nul s'il n'y a rien */
+  readonly door: "Ouvrir" | "Fermer" | "Tourelle" | "Quitter" | null;
+  /** À la tourelle : sa chaleur, de 0 à 100 ; bloquée à 100. Sinon, rien */
+  readonly heat?: number | null;
   /** 0 à 100 */
   readonly health: number;
   /** 0 : pas d'armure */
@@ -56,7 +58,7 @@ export interface HudState {
   readonly ammo: number;
   /** Munitions portées en plus */
   readonly spare: number;
-  /** Arme de corps à corps : pas de munitions */
+  /** Corps à corps ou tourelle : ni munitions ni rechargement */
   readonly melee: boolean;
   readonly magazine: number;
   readonly reloading: boolean;

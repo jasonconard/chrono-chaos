@@ -49,6 +49,22 @@ describe("le haut de l'écran", () => {
     expect((await show(near)).text(".tip")).toBeUndefined();
   });
 
+  it("montre la chaleur de la tourelle au lieu des balles", async () => {
+    const seated = { alive: true, melee: true, door: "Quitter" } as const;
+    const { page, text } = await show({ ...seated, heat: 40 });
+    expect(text(".ammo .name")).toBe("Tourelle");
+    const meter = page.querySelector(".heat")!;
+    expect(meter.getAttribute("aria-valuenow")).toBe("40");
+    expect(meter.classList).not.toContain("hot");
+    expect(page.querySelector(".spare")).toBeNull();
+    const cold = await show({ ...seated, heat: 0 });
+    expect(cold.page.querySelector(".heat")).not.toBeNull();
+    const stuck = await show({ ...seated, heat: 100 });
+    expect(stuck.page.querySelector(".hot")).not.toBeNull();
+    const free = await show({ alive: true, heat: null });
+    expect(free.page.querySelector(".heat")).toBeNull();
+  });
+
   it("affiche les secondes gagnées ou perdues avec l'annonce", async () => {
     const won = await show({ notice: { id: 1, text: "Touché !", gain: 25 } });
     expect(won.text(".notice")).toBe("Touché ! +25 s");
