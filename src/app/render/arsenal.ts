@@ -2,6 +2,7 @@ import { Mesh, Object3D } from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { WeaponId } from "../sim/weapon";
 import { disposeTree } from "./dispose";
+import { Hook, Racks } from "./racks";
 
 /** Un point de l'arme : devant la poignée, puis au-dessus (m) */
 type Spot = readonly [ahead: number, up: number];
@@ -73,6 +74,13 @@ export const modelOf = (id: WeaponId): string => `W_${MODELS[id] ?? id}`;
 
 /** Toutes les armes, chargées une fois : chaque copie partage forme et texture */
 export class Arsenal {
+  /** Les armes tenues et posées, dessinées ensemble : à ajouter à la scène */
+  readonly racks = new Racks((name) => {
+    const model = this.part(name);
+    model.castShadow = true;
+    return model;
+  });
+
   private constructor(private readonly scene: Object3D) {}
 
   static async load(url: string): Promise<Arsenal> {
@@ -82,6 +90,11 @@ export class Arsenal {
 
   make(id: WeaponId): Mesh {
     return this.part(modelOf(id));
+  }
+
+  /** Une place où montrer cette arme, sans dessin de plus (voir racks.ts) */
+  hang(id: WeaponId): Hook {
+    return this.racks.make(modelOf(id));
   }
 
   /** Une arme ou un projectile, par le nom de son maillage */

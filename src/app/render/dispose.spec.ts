@@ -1,6 +1,7 @@
 import {
   BoxGeometry,
   Group,
+  InstancedMesh,
   Mesh,
   MeshLambertMaterial,
   Scene,
@@ -22,4 +23,15 @@ it("libère une seule fois chaque ressource, même partagée", () => {
 
   freed.forEach((spy) => expect(spy).toHaveBeenCalledTimes(1));
   expect(scene.children).toHaveLength(0);
+});
+
+it("libère la place de chaque copie d'un maillage instancié", () => {
+  const mesh = new InstancedMesh(
+    new BoxGeometry(),
+    new MeshLambertMaterial(),
+    3,
+  );
+  const freed = vi.spyOn(mesh, "dispose");
+  disposeTree(mesh);
+  expect(freed).toHaveBeenCalledTimes(1);
 });

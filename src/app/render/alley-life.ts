@@ -1,13 +1,13 @@
 import {
-  Group,
-  InstancedMesh,
-  type Material,
+  type BufferGeometry,
   type Matrix4,
   type Mesh,
+  type NodeMaterial,
   Object3D,
 } from "three/webgpu";
 import type { Fighter } from "../sim/fighter";
 import { SCARE, flight } from "./scare";
+import { Swarm } from "./swarm";
 
 /** Les objets qui bougent, dans le .glb (voir `movers`, design/alley/things.py) */
 export const MOVERS = [
@@ -103,55 +103,38 @@ export function glance(dx: number, dz: number, turn: number): number {
   return Math.max(-1.35, Math.min(1.35, near));
 }
 
-/** Ce qui vit à Bourbon Alley, et n'arrête aucune balle */
+/** Combien il y en a de chaque */
+const COUNTS: Readonly<Record<keyof Movers, number>> = {
+  ...{ cat: CATS.length, head: CATS.length, tail: CATS.length },
+  ...{ rat: RUNS.length, pigeon: PERCHES.length, beak: PERCHES.length },
+  ...{ fan: FANS.length, drum: DRUMS.length, whirl: WHIRLS.length },
+  ...{ sheet: SHEETS, bulb: BULBS, zep: 1, pendulum: 1, engine: 1 },
+};
+
+/** Ce qui vit à Bourbon Alley, et n'arrête aucune balle : un seul dessin pour tous */
 export class AlleyLife {
-  readonly root = new Group();
+  readonly root: Mesh;
+  private readonly swarm: Swarm<keyof Movers>;
   private readonly pose = new Object3D();
-  private readonly many: Record<
-    Exclude<keyof Movers, "zep" | "pendulum" | "engine">,
-    InstancedMesh
-  >;
+  /** Ce qu'on ne dessine pas : personne ne peut le voir d'ici */
+  private readonly hidden = new Set<keyof Movers>();
   /** Le .glb range chaque maillage dans sa boîte (design/alley/pack.py) : comment l'en sortir */
   private readonly boxes: Record<string, Matrix4> = {};
-  private readonly zep = new Group();
-  private readonly pendulum = new Group();
-  private readonly engine = new Group();
   private readonly since = PERCHES.map((): number => SCARE.away);
   /** Où regarde chaque chat (rad) */
   private readonly gaze = CATS.map(() => 0);
   private time = 0;
 
-  constructor(movers: Movers, material: Material) {
+  constructor(movers: Movers, material: NodeMaterial) {
     for (const name of MOVERS) {
       movers[name].updateMatrix();
       this.boxes[name] = movers[name].matrix.clone();
-      movers[name].material = material;
     }
-    const copies = (name: keyof Movers, count: number) => {
-      const mesh = new InstancedMesh(movers[name].geometry, material, count);
-      mesh.frustumCulled = false;
-      this.root.add(mesh);
-      return mesh;
-    };
-    this.many = {
-      ...{ cat: copies("cat", CATS.length), head: copies("head", CATS.length) },
-      ...{ tail: copies("tail", CATS.length), rat: copies("rat", RUNS.length) },
-      pigeon: copies("pigeon", PERCHES.length),
-      beak: copies("beak", PERCHES.length),
-      fan: copies("fan", FANS.length),
-      drum: copies("drum", DRUMS.length),
-      whirl: copies("whirl", WHIRLS.length),
-      sheet: copies("sheet", SHEETS),
-      bulb: copies("bulb", BULBS),
-    };
-    const { zep, pendulum, engine } = this;
-    zep.add(movers.zep);
-    pendulum.add(movers.pendulum);
-    engine.add(movers.engine);
-    this.root.add(zep, pendulum, engine);
-    pendulum.position.set(-7, 1.42, 11.86);
-    pendulum.rotation.y = Math.PI;
-    engine.position.set(17, 4.05, -13.4);
+    const models = Object.fromEntries(
+      MOVERS.map((name) => [name, movers[name].geometry]),
+    ) as Record<keyof Movers, BufferGeometry>;
+    this.swarm = new Swarm(models, COUNTS, material);
+    this.root = this.swarm.mesh;
     CATS.forEach(([x, y, z, turn], i) => {
       this.pose.position.set(x, y, z);
       this.pose.rotation.set(0, turn, 0);
@@ -161,18 +144,18 @@ export class AlleyLife {
 
   update(dt: number, eye: Object3D, fighters: readonly Fighter[]): void {
     this.time += dt;
-    const { zep, pendulum, engine, many, time } = this;
+    const { pose, time } = this;
     const { x, y, z } = eye.position;
     /** Une boîte d'où l'on peut voir ces choses ; ailleurs, on ne les dessine pas */
     const within = (x0: number, x1: number, z0: number, z1: number) =>
       x > x0 && x < x1 && z > z0 && z < z1;
     const hotel = within(-18, 6, 1, 20) && y < 4;
     const laundry = within(-32, -13, -4, 20) && y < 5;
-    many.fan.visible = hotel || laundry || within(6, 28, 3, 21);
-    many.drum.visible = laundry;
-    pendulum.visible = hotel;
-    engine.visible = within(2, 24, -23, 5);
-    many.bulb.visible = z > -6;
+    this.show("fan", hotel || laundry || within(6, 28, 3, 21));
+    this.show("drum", laundry);
+    this.show("pendulum", hotel);
+    this.show("engine", within(2, 24, -23, 5));
+    this.show("bulb", z > -6);
     this.cats(x, z, dt);
     this.rats();
     this.spin();
@@ -180,27 +163,44 @@ export class AlleyLife {
     this.chase();
     this.scare(dt, fighters);
     this.flock();
-    pendulum.rotation.z = Math.sin(time * Math.PI) * 0.13;
-    engine.rotation.set(
+    pose.position.set(-7, 1.42, 11.86);
+    pose.rotation.set(0, Math.PI, Math.sin(time * Math.PI) * 0.13);
+    this.place("pendulum", 0);
+    pose.position.set(17, 4.05, -13.4);
+    pose.rotation.set(
       Math.sin(time * 1.1) * 0.05,
       Math.sin(time * 0.31) * 0.5,
       Math.sin(time * 0.9) * 0.04,
     );
+    this.place("engine", 0);
     const around = time * ORBIT.pace + 2.2;
-    zep.position.set(
+    pose.position.set(
       ORBIT.x + Math.cos(around) * ORBIT.r,
       ORBIT.y + Math.sin(time * 0.13) * 1.6,
       ORBIT.z + Math.sin(around) * ORBIT.r,
     );
-    zep.rotation.y = -around - Math.PI / 2;
+    pose.rotation.set(0, -around - Math.PI / 2, 0);
+    this.place("zep", 0);
   }
 
-  private place(name: keyof AlleyLife["many"], i: number, scale = 1): void {
-    const mesh = this.many[name];
+  private show(name: keyof Movers, on: boolean): void {
+    if (on) {
+      this.hidden.delete(name);
+    } else if (!this.hidden.has(name)) {
+      this.hidden.add(name);
+      for (let i = 0; i < COUNTS[name]; i++) {
+        this.swarm.put(name, i, null);
+      }
+    }
+  }
+
+  private place(name: keyof Movers, i: number, scale = 1): void {
+    if (this.hidden.has(name)) {
+      return;
+    }
     this.pose.scale.setScalar(scale);
     this.pose.updateMatrix();
-    mesh.setMatrixAt(i, this.pose.matrix.multiply(this.boxes[name]!));
-    mesh.instanceMatrix.needsUpdate = true;
+    this.swarm.put(name, i, this.pose.matrix.multiply(this.boxes[name]!));
   }
 
   private cats(ex: number, ez: number, dt: number): void {
@@ -242,15 +242,15 @@ export class AlleyLife {
   }
 
   private spin(): void {
-    const { pose, time, many } = this;
-    if (many.fan.visible) {
+    const { pose, time, hidden } = this;
+    if (!hidden.has("fan")) {
       FANS.forEach(([x, y, z], i) => {
         pose.position.set(x, y, z);
         pose.rotation.set(0, time * (2.4 + i * 0.3), 0);
         this.place("fan", i);
       });
     }
-    if (many.drum.visible) {
+    if (!hidden.has("drum")) {
       DRUMS.forEach(([x, y, z, turn], i) => {
         pose.position.set(x, y, z);
         // (une sur quatre est en panne ; les autres hésitent, puis essorent)
@@ -285,7 +285,7 @@ export class AlleyLife {
   }
 
   private chase(): void {
-    if (!this.many.bulb.visible) {
+    if (this.hidden.has("bulb")) {
       return;
     }
     const { pose, time } = this;

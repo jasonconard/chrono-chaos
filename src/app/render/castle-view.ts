@@ -2,7 +2,6 @@ import {
   Color,
   Group,
   Mesh,
-  MeshBasicMaterial,
   MeshLambertMaterial,
   MeshLambertNodeMaterial,
   NearestFilter,
@@ -22,6 +21,7 @@ import type { Decor } from "./decor";
 import { Fire, Flames } from "./flames";
 import { Bats, night } from "./night";
 import { blockGeometry } from "./room-view";
+import { shadowOnly } from "./shadow-only";
 import { SwingDoors } from "./swing-doors";
 
 /** Le portillon de la cuisine et celui de l'écurie */
@@ -214,12 +214,8 @@ export class CastleView implements Decor {
 /** Les ombres viennent des blocs : vingt fois moins de triangles que le décor */
 function shade(): Mesh {
   const boxes = CASTLE.blocks.map((block) => blockGeometry(block));
-  const mesh = new Mesh(
-    mergeGeometries(boxes),
-    new MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
-  );
+  const mesh = shadowOnly(mergeGeometries(boxes));
   boxes.forEach((box) => box.dispose());
-  mesh.castShadow = true;
   return mesh;
 }
 
