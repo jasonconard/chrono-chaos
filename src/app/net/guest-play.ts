@@ -151,8 +151,9 @@ export class GuestPlay implements Play {
           this.hostAway = false;
           this.states.push(a, c);
           if (world.match) {
-            world.match.left = b;
-            world.match.played = world.rules.time - b;
+            // (sans limite, il reste toujours l'infini)
+            world.match.played = b;
+            world.match.left = Math.max(0, world.rules.time - b);
           }
         }
         break;

@@ -5,6 +5,7 @@ import {
   isAdvised,
   loadRules,
   saveRules,
+  summary,
 } from "./match-rules";
 
 describe("les règles d'une partie", () => {
@@ -20,6 +21,19 @@ describe("les règles d'une partie", () => {
     saveRules(mine);
     expect(loadRules()).toEqual(mine);
     expect(isAdvised(mine)).toBe(false);
+  });
+
+  it("se résument en une ligne, selon le mode", () => {
+    const mine = { ...advised("solo"), goal: 20, time: 480 };
+    expect(summary({ ...mine, time: 600 })).toBe("20 victimes, 10 min");
+    expect(summary({ ...mine, time: 3600 })).toBe("20 victimes, 1 h");
+    expect(summary({ ...mine, time: Infinity })).toBe(
+      "20 victimes, sans limite",
+    );
+    expect(summary(advised("teams"))).toBe("4 contre 4, 20 victimes");
+    expect(summary({ ...advised("survival"), lives: 1 })).toBe("1 vie chacun");
+    expect(summary(advised("survival"))).toBe("3 vies chacun");
+    expect(summary(advised("countdown"))).toBe("1:30 au départ, +20 s");
   });
 
   it("ont leurs conseils pour chaque mode", () => {

@@ -5,13 +5,14 @@ import type { Persona, WorldOptions } from "../sim/world";
 import type { Creation } from "./creations";
 import { Loadout, fitSet } from "./loadout";
 import type { MatchRules } from "./match-rules";
+import { drawTroop, fitTroop } from "./troops";
 
 /**
- * Une partie en solo : le personnage choisi, ceux qu'on a créés et invités, puis des
- * bots tous différents ; seul sans règles
+ * Une partie en solo : le personnage choisi, puis des bots tous différents, tirés
+ * dans la troupe ; seul sans règles
  */
 export function soloOf(
-  { cast, set, made, guests }: Loadout,
+  { cast, set, made, troop }: Loadout,
   map: MapId,
   rules: MatchRules | null,
   seed: number,
@@ -19,24 +20,21 @@ export function soloOf(
 ): WorldOptions {
   const count = Math.min(rules?.bots ?? 0, mostBots(map));
   const own = creations.find(({ id }) => id === made);
-  const invited = creations
-    .filter((one) => one !== own && guests.includes(one.id))
-    .slice(0, count);
-  const chosen = own ? BODIES[own.look.body].cast : cast;
-  const [other, ...rest] = drawCast(seed, count + 1, chosen ? [chosen] : []);
-  const rivals = chosen ? [other!, ...rest] : rest;
+  const chosen = own
+    ? BODIES[own.look.body].cast
+    : (cast ?? drawCast(seed, 1)[0]!);
   const me: Persona = own
     ? { ...personaOf(own), name: "Vous" }
-    : { name: "Vous", cast: chosen ?? other! };
+    : { name: "Vous", cast: chosen };
   return {
     rules: rules ?? undefined,
     seed,
     set: fitSet(set, map),
     humans: [me],
-    bots: [
-      ...invited.map(personaOf),
-      ...rivals.slice(0, count - invited.length),
-    ],
+    bots: drawTroop(
+      ...([fitTroop(troop, map), count, seed, [chosen]] as const),
+      creations.filter((one) => one !== own),
+    ).map((one) => (typeof one === "string" ? one : personaOf(one))),
   };
 }
 

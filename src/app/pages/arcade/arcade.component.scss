@@ -31,11 +31,11 @@ header {
   button {
     --corner: 16px;
     display: flex;
-    flex: 1 1 0;
+    flex: 1 1 auto;
     align-items: center;
-    gap: 9px;
+    gap: 6px;
     min-width: 0;
-    padding: 0 18px 0 22px;
+    padding: 0 13px 0 16px;
     font-weight: 700;
     line-height: 1.1;
     text-align: left;
@@ -45,27 +45,28 @@ header {
     }
   }
 
-  i {
-    font-size: 1.5rem;
+  app-icon {
     color: var(--accent);
+    font-size: 1.15rem;
   }
 
   span {
     min-width: 0;
+    overflow: hidden;
+    font-size: clamp(0.82rem, 1.6vw, 1.05rem);
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   small {
     display: block;
-    overflow: hidden;
-    font-size: 0.78rem;
-    font-weight: 600;
-    line-height: 1.25;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 0.8rem;
+    font-weight: 500;
     color: var(--dim);
   }
 
-  [aria-current] :is(i, small) {
+  [aria-current] :is(app-icon, small) {
     color: inherit;
   }
 }
@@ -91,7 +92,7 @@ header {
     display: flex;
     flex-direction: column;
     min-height: 0;
-    padding: 12px 18px 14px;
+    padding: 14px 16px 16px;
     text-align: left;
 
     &[aria-pressed="true"] {
@@ -107,37 +108,67 @@ header {
     padding-top: 10px;
     border-top: 2px solid var(--accent);
     color: var(--accent);
-    font-size: clamp(1.15rem, 2.3vw, 1.6rem);
+    // (deux lignes pour tous : les cadrans restent à la même hauteur)
+    min-height: calc(2.2em + 12px);
+    font-size: clamp(1.1rem, 2.2vw, 1.6rem);
     font-style: italic;
     line-height: 1.1;
     text-transform: uppercase;
   }
 
   small {
-    font-size: 0.95rem;
+    flex: none;
+    height: 3.7em;
+    margin-top: 4px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--dim);
+  }
+
+  span {
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
+
+app-mode-dial {
+  flex: 1;
+  margin-bottom: 10px;
+}
+
+.where {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.place {
+  --corner: 16px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 48px;
+  padding: 6px 18px;
+  font-weight: 600;
+  line-height: 1.2;
+
+  small {
+    font-size: 0.88rem;
     font-weight: 500;
     color: var(--dim);
   }
 }
 
-.group {
-  display: flex;
-  flex: 1;
-  justify-content: center;
-  min-height: 0;
-
-  img {
-    width: 42%;
-    margin-inline: -5%;
-    object-fit: contain;
-    object-position: 50% 100%;
-  }
-}
-
 .maps {
   display: flex;
+  flex: 1;
+  min-height: 0;
   align-items: center;
-  justify-content: space-evenly;
+  justify-content: space-between;
 
   button {
     display: flex;
@@ -171,7 +202,6 @@ header {
 
     &[aria-pressed="true"] b {
       color: var(--accent);
-      font-size: 1.45rem;
       font-style: italic;
     }
   }
@@ -181,162 +211,24 @@ header {
   }
 
   b {
-    margin-top: 4px;
-    font-size: 1.2rem;
+    margin-top: 6px;
+    font-size: clamp(1rem, 1.8vw, 1.45rem);
     line-height: 1.15;
+    white-space: nowrap;
   }
 
   small {
-    font-size: 0.95rem;
+    font-size: clamp(0.8rem, 1.3vw, 1rem);
     font-weight: 500;
-    color: var(--dim);
-  }
-}
-
-.who {
-  display: grid;
-  grid-template: auto minmax(0, 1fr) / clamp(200px, 26%, 330px) minmax(0, 1fr);
-  gap: 10px 14px;
-}
-
-.chosen {
-  --corner: 20px;
-  --edge: var(--accent);
-  --fill: radial-gradient(circle at 50% 40%, #1290b8, #071a2a 75%);
-  --thick: 2px;
-  display: flex;
-  flex-direction: column;
-  grid-row: 1 / -1;
-  padding: 10px 14px 14px;
-
-  app-live-cast {
-    flex: 1;
-  }
-
-  b {
-    display: grid;
-    flex: 1;
-    place-content: center;
-    font-size: 8rem;
-  }
-
-  h1 {
-    padding-top: 8px;
-    border-top: 2px solid var(--accent);
-    color: var(--accent);
-    font-size: 1.4rem;
-    font-style: italic;
-    line-height: 1.1;
-    text-transform: uppercase;
-  }
-
-  p {
-    font-size: 0.95rem;
-    font-weight: 500;
-    color: var(--dim);
-  }
-}
-
-.chance {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.cast {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
-  grid-auto-rows: max-content;
-  align-items: start;
-  gap: 8px;
-  // (la lueur du choix dépasse un peu de sa carte)
-  margin: -8px;
-  padding: 8px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-
-  button {
-    --corner: 10px;
-    --fill: #071a2a;
-    --edge: #23627c;
-    min-width: 0;
-    padding: 5px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    line-height: 1.2;
-
-    &[aria-pressed="true"] {
-      --fill: #0b5f80;
-      --edge: var(--accent);
-      --thick: 2.5px;
-      color: inherit;
-    }
-  }
-
-  .own {
-    display: grid;
-    min-width: 0;
-  }
-
-  .guest {
-    min-height: 48px;
-    border: 0;
-    color: var(--dim);
-    background: none;
-    font-family: inherit;
-    cursor: pointer;
-
-    &::before {
-      content: "○ ";
-    }
-
-    &[aria-pressed="true"] {
-      color: var(--accent);
-
-      &::before {
-        content: "● ";
-      }
-    }
-
-    &:disabled {
-      cursor: default;
-
-      &::before {
-        content: none;
-      }
-    }
-
-    &:focus-visible {
-      outline: 2px solid #fff;
-      outline-offset: -6px;
-    }
-  }
-
-  span {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
+    color: var(--dim);
   }
 }
 
-app-face {
-  height: 80px;
-  clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
-}
-
-@media (min-height: 560px) {
-  .cast {
-    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-
-    button {
-      font-size: 0.95rem;
-    }
-  }
-
-  app-face {
-    height: 108px;
-  }
+app-compose-step {
+  position: relative;
+  grid-row: 1 / -1;
+  min-height: 0;
 }
 
 @media (max-width: 760px) {
@@ -347,5 +239,36 @@ app-face {
   .steps button {
     gap: 4px;
     padding: 0 12px 0 16px;
+  }
+}
+
+// Sur un téléphone, les quatre réponses tiennent en entier
+@media (max-height: 559px) and (min-width: 761px) {
+  header {
+    gap: 10px;
+  }
+
+  .steps {
+    button {
+      gap: 5px;
+      padding: 0 11px 0 13px;
+    }
+
+    app-icon {
+      font-size: 0.95rem;
+    }
+
+    span {
+      font-size: 0.8rem;
+    }
+
+    small {
+      font-size: 0.74rem;
+    }
+  }
+
+  header .button-main {
+    padding-inline: 14px;
+    font-size: 1.2rem;
   }
 }

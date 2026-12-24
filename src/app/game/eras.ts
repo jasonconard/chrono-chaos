@@ -1,0 +1,47 @@
+import type { CastId } from "../sim/cast";
+
+/** Un arrêt de la frise des personnages */
+export interface Era {
+  /** Sous le trait de la frise, en court */
+  readonly name: string;
+  readonly title: string;
+  readonly cast: readonly CastId[];
+}
+
+export const ERAS: readonly Era[] = [
+  {
+    ...{ name: "Antiquité", title: "Préhistoire et Antiquité" },
+    cast: ["grok", "nefret", "dorian", "tibere"],
+  },
+  {
+    ...{ name: "Moyen Âge", title: "Moyen Âge" },
+    cast: ["sigrun", "goro", "gontran", "melisande", "itzel"],
+  },
+  {
+    ...{ name: "Pirates", title: "Pirates et contes" },
+    cast: ["malo", "rascasse", "alba", "margot", "rosa", "anselme", "noel"],
+  },
+  {
+    ...{ name: "Far West", title: "Far West et vapeur" },
+    cast: ["ophelia", "barnabe", "cowboy", "ada", "otto"],
+  },
+  {
+    ...{ name: "1930-50", title: "Années 30 à 50" },
+    cast: ["vinnie", "marlow", "dahlia", "donato", "lucienne", "eddie"],
+  },
+  {
+    ...{ name: "1960-80", title: "Années 60 à 80" },
+    cast: ["sunny", "comete", "johnny", "roxy"],
+  },
+  {
+    ...{ name: "1990 et +", title: "Années 90 à aujourd’hui" },
+    cast: [
+      ...(["katya", "bruno", "victoria", "kevin"] as const),
+      ...(["lenny", "gaston", "hana", "monica"] as const),
+    ],
+  },
+  {
+    ...{ name: "Futur", title: "Futur" },
+    cast: ["nyx", "rouille", "juno", "brutus", "xzirr"],
+  },
+];

@@ -3,16 +3,53 @@
   @let lobby = online.lobby();
   <div class="sheet">
     <header class="sheet-top">
-      <button class="button" type="button" (click)="back()">
-        <app-icon name="back" />{{
-          lobby.step === "idle"
-            ? "Retour"
-            : lobby.step === "connecting"
-              ? "Annuler"
-              : "Quitter"
-        }}
+      <button
+        class="button square"
+        type="button"
+        [attr.aria-label]="
+          lobby.step === 'idle'
+            ? 'Retour'
+            : lobby.step === 'connecting'
+              ? 'Annuler'
+              : 'Quitter le salon'
+        "
+        (click)="back()"
+      >
+        <app-icon name="back" />
       </button>
       <h1>{{ lobby.step === "lobby" ? "Salon" : "En ligne" }}</h1>
+      @if (lobby.step === "lobby") {
+        <p class="cells given" [attr.aria-label]="'Code ' + lobby.code">
+          <small aria-hidden="true">Code à donner</small>
+          @for (letter of lobby.code; track $index) {
+            <b aria-hidden="true">{{ letter }}</b>
+          }
+        </p>
+        <button
+          class="button square"
+          type="button"
+          [attr.aria-label]="copied() ? 'Code copié' : 'Partager le code'"
+          (click)="share(lobby.code)"
+        >
+          <app-icon [name]="copied() ? 'check' : 'share'" />
+        </button>
+        @if (lobby.host) {
+          <button
+            class="button button-main"
+            type="button"
+            [disabled]="lobby.players.length < 2"
+            (click)="online.start()"
+          >
+            <app-icon name="play" />Lancer{{
+              lobby.players.length > 1 ? ", à " + lobby.players.length : ""
+            }}
+          </button>
+        } @else {
+          <p class="hold" role="status">
+            <app-icon name="wait" />L’hôte va lancer…
+          </p>
+        }
+      }
       @if (lobby.step === "idle") {
         <label class="name">
           Votre nom
@@ -73,62 +110,73 @@
         <p class="hint">Tout le monde doit avoir la même version du jeu.</p>
       }
       @case ("lobby") {
-        <div class="columns lobby">
-          <section class="card">
-            <h2>Code à donner</h2>
-            <p class="cells given" [attr.aria-label]="lobby.code">
-              @for (letter of lobby.code; track $index) {
-                <b aria-hidden="true">{{ letter }}</b>
-              }
-            </p>
-            <button class="button" type="button" (click)="share(lobby.code)">
-              <app-icon name="share" />{{
-                copied() ? "Code copié" : "Partager le code"
-              }}
-            </button>
-            <div class="map">
-              @if (lobby.map; as map) {
-                <img [src]="'assets/menu/maps/' + map + '.webp'" alt="" />
+        <div class="lobby">
+          <section class="cut">
+            <header>
+              <h2>La partie</h2>
+              <small>{{
+                lobby.host
+                  ? "À vous de choisir"
+                  : "Choisie par " + lobby.players[0]!.name
+              }}</small>
+            </header>
+            @for (row of rows(); track row.name) {
+              @if (lobby.host) {
+                <a
+                  class="cut row"
+                  routerLink="/arcade"
+                  [queryParams]="{ retour: 'en-ligne', etape: row.step }"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="setting"
+                    [ngTemplateOutletContext]="{ $implicit: row }"
+                  />
+                  <app-icon name="next" />
+                </a>
               } @else {
-                <b class="unknown" aria-hidden="true">?</b>
+                <div class="cut row">
+                  <ng-container
+                    [ngTemplateOutlet]="setting"
+                    [ngTemplateOutletContext]="{ $implicit: row }"
+                  />
+                </div>
+              }
+            }
+            <ng-template #setting let-row>
+              @if (row.step === "carte" && lobby.table.map) {
+                <img
+                  class="round"
+                  [src]="'assets/menu/maps/' + lobby.table.map + '.webp'"
+                  alt=""
+                />
+              } @else {
+                <app-icon [name]="row.icon" />
               }
               <span>
-                {{ lobby.map ? maps[lobby.map].name : "Au hasard" }}
-                <small>{{
-                  lobby.host ? "La carte" : "Choisie par l’hôte"
-                }}</small>
+                <small>{{ row.name }}</small> {{ row.value }}
               </span>
-              @if (lobby.host) {
-                <button class="button" type="button" (click)="turnMap()">
-                  Changer
-                </button>
+              @if (row.step === "troupe") {
+                @for (id of lobby.table.faces; track id) {
+                  <app-face [cast]="id" />
+                }
               }
-            </div>
-            @if (lobby.host) {
-              <button
-                class="button button-main"
-                type="button"
-                [disabled]="lobby.players.length < 2"
-                (click)="online.start()"
-              >
-                <app-icon name="play" />Lancer la partie
-              </button>
-              <p class="hint">
-                {{
-                  lobby.players.length < 2
-                    ? "On attend au moins un ami."
-                    : "Gardez votre jeu ouvert jusqu’à la fin."
-                }}
-              </p>
-            } @else {
-              <p class="wait" role="status">L’hôte va lancer la partie…</p>
-            }
+              @if (row.step === "armes") {
+                @for (id of lobby.table.set.slice(0, 3); track id) {
+                  <img [src]="'assets/menu/arms/' + id + '.webp'" alt="" />
+                }
+              }
+            </ng-template>
           </section>
-          <section class="card">
-            <h2>{{ count() }}</h2>
-            <ul [class.many]="lobby.players.length > 3">
+          <section class="cut">
+            <header>
+              <h2>{{ count() }}</h2>
+              @if (lobby.host && lobby.players.length < 2) {
+                <small>On attend au moins un ami</small>
+              }
+            </header>
+            <ul [class.many]="lobby.players.length > 4">
               @for (player of lobby.players; track $index) {
-                <li [class.me]="$index === lobby.me">
+                <li class="cut row" [class.me]="$index === lobby.me">
                   @if (player.cast; as cast) {
                     <app-face [cast]="cast" [made]="player.made?.id ?? null" />
                   } @else {
@@ -141,21 +189,31 @@
                         (player.cast ? roles[player.cast].name : "Au hasard")
                     }}</small>
                   </span>
-                  @if (player.busy) {
-                    <em>fait son choix</em>
+                  @if ($index === lobby.me) {
+                    <a
+                      class="button"
+                      routerLink="/arcade"
+                      aria-label="Changer de personnage"
+                      [queryParams]="{ retour: 'en-ligne', etape: 'perso' }"
+                    >
+                      <app-icon name="person" /><span>Changer</span>
+                    </a>
+                  } @else if (player.busy) {
+                    <em class="busy">choisit…</em>
                   } @else if ($index === 0) {
                     <em>hôte</em>
                   }
                 </li>
               }
             </ul>
-            <a
-              class="button"
-              routerLink="/arcade"
-              [queryParams]="{ retour: 'en-ligne' }"
-            >
-              <app-icon name="person" />Personnage et armes
-            </a>
+            @if (free(); as places) {
+              <p class="free">
+                {{ places }} place{{ places > 1 ? "s" : "" }} libre{{
+                  places > 1 ? "s" : ""
+                }}
+                <small>tenue{{ places > 1 ? "s" : "" }} par la troupe</small>
+              </p>
+            }
           </section>
         </div>
       }

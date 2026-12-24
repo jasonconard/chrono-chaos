@@ -2,19 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
   computed,
   effect,
   inject,
   input,
   signal,
 } from "@angular/core";
-import { Router, RouterLink } from "@angular/router";
-import {
-  MOST_CREATIONS,
-  loadCreations,
-  portraitOf,
-} from "../../game/creations";
+import { Router } from "@angular/router";
+import { loadCreations, portraitOf } from "../../game/creations";
 import { Loadout, fitSet, loadLoadout, saveLoadout } from "../../game/loadout";
 import {
   MODE_NAMES,
@@ -23,55 +18,49 @@ import {
   isAdvised,
   loadRules,
   saveRules,
+  summary,
 } from "../../game/match-rules";
 import { Settings, loadSettings, saveSettings } from "../../game/settings";
 import { OnlineService } from "../../net/online.service";
 import { BackdropComponent } from "../../shared/backdrop.component";
-import { FaceComponent } from "../../shared/face.component";
-import { IconComponent } from "../../shared/icon.component";
+import { IconComponent, IconName } from "../../shared/icon.component";
 import { goImmersive } from "../../shared/immersive";
-import { LiveCastComponent } from "../../shared/live-cast.component";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { PortalComponent } from "../../shared/portal.component";
-import { CAST, CASTS, CastId } from "../../sim/cast";
+import { CAST } from "../../sim/cast";
 import { BODIES } from "../../sim/look";
 import { MAPS, MAP_IDS, MapId, mostBots } from "../../sim/maps";
 import type { GameMode } from "../../sim/world";
 import { ArmsStepComponent } from "./arms-step.component";
+import { ComposeStepComponent } from "./compose-step.component";
+import { ModeDialComponent } from "./mode-dial.component";
 import { RulesStepComponent } from "./rules-step.component";
+import { TroopStepComponent } from "./troop-step.component";
+import { WhoStepComponent } from "./who-step.component";
 
-type StepId = "mode" | "carte" | "regles" | "armes" | "perso";
+type StepId =
+  "mode" | "carte" | "regles" | "troupe" | "composer" | "armes" | "perso";
+/** Ouverts depuis les règles */
+const INSIDE: readonly StepId[] = ["troupe", "composer", "armes"];
 
 interface Step {
   readonly id: StepId;
   readonly name: string;
+  readonly icon: IconName;
   /** La réponse déjà donnée */
   readonly value: string;
 }
 
 /** Les modes qui se jouent vraiment. Un mode de plus : une ligne ici. */
 const MODES = [
+  { id: "solo", about: "Tous contre tous. Le premier au score gagne." },
+  { id: "teams", about: "Deux camps, un score commun." },
+  { id: "survival", about: "Des vies comptées. Le dernier debout gagne." },
   {
-    ...{ id: "solo", cast: ["goro", "cowboy", "nyx"] },
-    about: "Tous contre tous. Le premier au score gagne.",
+    id: "countdown",
+    about: "Votre temps s’écoule. Chaque victime en rend.",
   },
-  {
-    ...{ id: "teams", cast: ["rosa", "lenny", "hana"] },
-    about: "Deux camps, un score commun.",
-  },
-  {
-    ...{ id: "survival", cast: ["rascasse"] },
-    about: "Des vies comptées. Le dernier debout gagne.",
-  },
-  {
-    ...{ id: "countdown", cast: ["roxy", "gontran"] },
-    about: "Votre temps s'écoule. Chaque victime vous en rend.",
-  },
-] as const satisfies readonly {
-  id: GameMode;
-  about: string;
-  cast: readonly CastId[];
-}[];
+] as const satisfies readonly { id: GameMode; about: string }[];
 
 /**
  * Une partie en quatre questions, une par écran, chacune déjà remplie par la partie
@@ -83,13 +72,14 @@ const MODES = [
   imports: [
     ArmsStepComponent,
     BackdropComponent,
-    FaceComponent,
+    ComposeStepComponent,
     IconComponent,
-    LiveCastComponent,
+    ModeDialComponent,
     PadMenuDirective,
     PortalComponent,
-    RouterLink,
     RulesStepComponent,
+    TroopStepComponent,
+    WhoStepComponent,
   ],
   templateUrl: "./arcade.component.html",
   styleUrl: "./arcade.component.scss",
@@ -98,8 +88,10 @@ const MODES = [
 export class ArcadeComponent {
   /** #/arcade?etape=carte */
   readonly etape = input<string>();
-  /** #/arcade?retour=en-ligne : venu du salon, pour son personnage et ses armes */
+  /** #/arcade?retour=en-ligne : venu du salon, pour y revenir */
   readonly retour = input<string>();
+  /** #/arcade?etape=composer&troupe=… : la troupe à modifier ; vide, une nouvelle */
+  readonly troupe = input<string>();
 
   private readonly salon = inject(OnlineService);
   protected readonly loadout = signal(loadLoadout());
@@ -107,29 +99,25 @@ export class ArcadeComponent {
   protected readonly settings = signal(loadSettings());
   protected readonly modes = MODES;
   protected readonly names = MODE_NAMES;
-  protected readonly casts = CASTS;
-  protected readonly roles = CAST;
   protected readonly maps = MAPS;
   /** Les cartes, puis le hasard */
   protected readonly places: readonly (MapId | null)[] = [...MAP_IDS, null];
 
   protected readonly most = computed(() => mostBots(this.loadout().map));
   protected readonly online = computed(() => this.retour() === "en-ligne");
-  protected readonly creations = signal(loadCreations()).asReadonly();
-  /** En ligne, c'est l'hôte du salon qui choisit les bots */
-  protected readonly invites = computed(() => {
+  protected readonly creations = signal(loadCreations());
+  protected readonly place = computed(() => {
+    const { map } = this.loadout();
+    return map && MAPS[map];
+  });
+  /** En ligne, c'est l'hôte du salon qui choisit la partie */
+  private readonly leads = computed(() => {
     const lobby = this.salon.lobby();
     return !this.online() || (lobby.step === "lobby" && lobby.host);
   });
-  protected readonly made = computed(
-    () => this.creations().find(({ id }) => id === this.loadout().made) ?? null,
-  );
-  protected readonly full = computed(
-    () => this.creations().length >= MOST_CREATIONS,
-  );
   protected readonly role = computed(() => {
-    const { cast } = this.loadout();
-    const made = this.made();
+    const { cast, made: id } = this.loadout();
+    const made = this.creations().find((one) => one.id === id);
     return made
       ? {
           ...{ name: made.name, era: "Créé par vous", look: made.look },
@@ -141,38 +129,45 @@ export class ArcadeComponent {
           ...{ cast, look: null, image: portraitOf(cast, null) },
         };
   });
-  protected readonly bodies = BODIES;
   protected readonly steps = computed<readonly Step[]>(() => {
     const { map } = this.loadout();
     const advised =
       isAdvised(this.rules()) && this.settings().level === "normal";
     const who: Step = {
-      ...{ id: "perso", name: "Perso" },
+      ...{ id: "perso", name: "Perso", icon: "person" },
       value: this.role()?.name ?? "Au hasard",
     };
-    if (this.online()) {
-      return [who, { id: "armes", name: "Armes", value: "Pour la carte" }];
+    if (!this.leads()) {
+      return [who];
     }
+    const mode: Step = {
+      ...{ id: "mode", name: "Mode", icon: "swords" },
+      value: MODE_NAMES[this.rules().mode],
+    };
     return [
-      { id: "mode", name: "Mode", value: MODE_NAMES[this.rules().mode] },
+      // (à plusieurs, un seul mode pour l'instant)
+      ...(this.online() ? [] : [mode]),
       {
-        ...{ id: "carte", name: "Carte" },
+        ...{ id: "carte", name: "Carte", icon: "map" },
         value: map ? MAPS[map].name : "Au hasard",
       },
       {
-        ...{ id: "regles", name: "Règles" },
+        ...{ id: "regles", name: "Règles", icon: "sliders" },
         value: advised ? "Conseillées" : "À la carte",
       },
       who,
     ];
   });
   protected readonly step = computed<StepId>(() => {
-    const steps = [...this.steps().map(({ id }) => id), "armes" as const];
+    const steps = [
+      ...this.steps().map(({ id }) => id),
+      ...(this.leads() ? INSIDE : []),
+    ];
     return steps.find((id) => id === this.etape()) ?? steps[0]!;
   });
-  /** L'étape allumée en haut : les armes font partie des règles */
+  /** L'étape allumée en haut : la troupe et les armes font partie des règles */
   protected readonly lit = computed<StepId>(() =>
-    this.step() === "armes" && !this.online() ? "regles" : this.step(),
+    INSIDE.includes(this.step()) ? "regles" : this.step(),
   );
   private readonly router = inject(Router);
 
@@ -187,22 +182,11 @@ export class ArcadeComponent {
         void this.router.navigate(["/jeu"], { queryParams });
       }
     });
-    // (le personnage choisi peut être tout en bas de la liste)
-    const page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    effect(() => {
-      if (this.step() === "perso") {
-        setTimeout(() =>
-          page
-            .querySelector(".cast [aria-pressed=true]")
-            ?.scrollIntoView?.({ block: "center" }),
-        );
-      }
-    });
   }
 
-  protected open(etape: StepId) {
+  protected open(etape: StepId, troupe: string | null = null) {
     void this.router.navigate(["/arcade"], {
-      queryParams: { etape },
+      queryParams: { etape, troupe },
       queryParamsHandling: "merge",
       // (le retour du téléphone quitte les étapes, sans les remonter une à une)
       replaceUrl: true,
@@ -230,26 +214,30 @@ export class ArcadeComponent {
     if (bots > mostBots(map)) {
       this.rule({ ...this.rules(), bots: mostBots(map) });
     }
-    this.open("regles");
+    if (this.online()) {
+      this.leave();
+    } else {
+      this.open("regles");
+    }
   }
 
-  protected pickCast(cast: CastId | null) {
-    this.save({ ...this.loadout(), cast, made: null });
+  /** Ce que serait la partie dans ce mode */
+  protected summed(mode: GameMode) {
+    return summary(inMode(this.rules(), mode));
   }
 
-  protected pickMade(made: string) {
-    this.save({ ...this.loadout(), made });
+  protected keepTroop(troop: string) {
+    this.save({ ...this.loadout(), troop });
+    this.open("troupe");
   }
 
-  /** L'invite parmi les bots, ou le renvoie */
-  protected invite(id: string) {
-    const { guests } = this.loadout();
-    this.save({
-      ...this.loadout(),
-      guests: guests.includes(id)
-        ? guests.filter((one) => one !== id)
-        : [...guests, id],
-    });
+  protected create() {
+    const queryParams = { retour: this.retour() };
+    void this.router.navigate(["/creation"], { queryParams });
+  }
+
+  protected reload() {
+    this.creations.set(loadCreations());
   }
 
   protected save(loadout: Loadout) {
@@ -273,10 +261,15 @@ export class ArcadeComponent {
   }
 
   protected back() {
-    if (this.step() === "armes" && !this.online()) {
-      this.open("regles");
+    const step = this.step();
+    if (INSIDE.includes(step)) {
+      this.open(step === "composer" ? "troupe" : "regles");
     } else {
-      void this.router.navigate([this.online() ? "/en-ligne" : "/"]);
+      this.leave();
     }
+  }
+
+  private leave() {
+    void this.router.navigate([this.online() ? "/en-ligne" : "/"]);
   }
 }

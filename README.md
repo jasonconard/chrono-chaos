@@ -65,14 +65,16 @@ Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche 
 
 ### Préparer une partie
 
-L'écran titre lance une **partie rapide** : la dernière carte, les dernières règles, le dernier personnage. **Arcade** (`#/arcade`) les demande en quatre étapes, déjà remplies ; « Jouer » reste toujours visible.
+L'horloge de l'écran titre passe d'une carte à l'autre toutes les huit secondes ; toucher le nom ouvre Arcade dessus. **Partie rapide** reprend tout : la dernière carte, les dernières règles, le dernier personnage. **Arcade** (`#/arcade`) les demande en quatre étapes, déjà remplies ; « Jouer » reste toujours visible.
 
-À l'étape Perso, on peut aussi **créer son personnage** (`#/creation`) : un corps de femme ou d'homme, puis visage (forme, yeux, sourcils, nez, bouche, barbe), coiffure, chapeau, haut, bas et chaussures pris à la troupe, toutes les couleurs, une pose et une humeur, un nom et une voix. Dix au plus, gardés sur l'appareil ; « En bot » invite un personnage créé parmi les adversaires. On le joue aussi en ligne, où les autres le voient ; là, seul l'hôte invite ses créations en bots. Détails dans [`docs/creation-personnages.md`](docs/creation-personnages.md).
+À l'étape Perso, on peut aussi **créer son personnage** (`#/creation`) : un corps de femme ou d'homme, puis visage (forme, yeux, sourcils, nez, bouche, barbe), coiffure, chapeau, haut, bas et chaussures pris à la troupe, toutes les couleurs, une pose et une humeur, un nom et une voix. Dix au plus, gardés sur l'appareil ; On peut les mettre dans une troupe de bots. On les joue aussi en ligne, où les autres les voient. Détails dans [`docs/creation-personnages.md`](docs/creation-personnages.md).
 
-1. **Mode** : chacun pour soi, match à mort en équipe ou survie. Un mode qui n'est pas codé n'est pas montré.
+1. **Mode** : chacun pour soi, équipes, survie ou compte à rebours. Un mode qui n'est pas codé n'est pas montré.
 2. **Carte** : l'une des cartes, ou au hasard.
-3. **Règles** (`src/app/game/match-rules.ts`) : 5 à 100 victimes (ou 1 à 100 vies en survie), de 3 minutes à une heure ou sans limite, un tir tue, soins, tir allié en équipe, 1 à 7 bots (9 dans la tour et les ruelles), leur niveau, et les armes. « Conseillées » revient aux règles prévues pour le mode. En ligne, c'est toujours chacun pour soi avec les règles d'origine.
-4. **Perso**.
+3. **Règles** (`src/app/game/match-rules.ts`) : 5 à 100 victimes (ou 1 à 100 vies en survie), de 3 minutes à une heure ou sans limite, un tir tue, soins, tir allié en équipe, 1 à 7 bots (9 dans la tour et les ruelles), leur niveau, leur **troupe** et les armes. « Conseillées » revient aux règles prévues pour le mode.
+4. **Perso** : rangés par époque (`src/app/game/eras.ts`), avec une frise pour sauter de l'une à l'autre.
+
+La troupe (`src/app/game/troops.ts`) dit parmi qui les bots sont tirés : celle que la carte conseille, un thème, tout le monde, ou la sienne (dix au plus, de douze personnages, créés compris). Trop petite, elle est complétée au hasard.
 
 On choisit parmi 44 personnages (ou un au hasard), et cinq armes pour la carte, parmi 45. La première est celle que tout le monde a au départ, bots compris ; les quatre autres sont posées dans l'arène, à la place des armes habituelles, et reviennent 20 s après avoir été prises. Toucher une place, puis une arme ; « Set au hasard » en tire cinq. En ligne, ce sont les armes de l'hôte ; chacun garde son personnage. On y va aussi depuis la fin d'une partie, hors ligne, pour rejouer aussitôt avec un autre choix.
 
@@ -109,7 +111,7 @@ Quand un coup donne la victoire, il se rejoue au **ralenti** avant le classement
 ## Les modes
 
 - **Jouer** (`#/jeu`) : chacun pour soi contre des adversaires tirés au sort dans la troupe. Avec les règles conseillées, ils sont sept, et le premier à 10 points gagne, ou le meilleur au bout de 3 minutes. La santé ne remonte pas toute seule : des kits de soin (+50) et des armures (50 points, sauf à la tête) se ramassent dans l'arène et reviennent après 20 secondes. À 35 de santé ou moins, l'écran rougit et le personnage respire fort.
-- **Match à mort en équipe** : deux camps, le sien compris (7 bots : 4 contre 4), qui partent chacun de leur côté. Les points s'additionnent, jusqu'à 20 ou 5 minutes. Un repère cyan marque ses alliés, même à travers les murs. Sans « tir allié », les balles les traversent et les explosions les épargnent ; avec, les bots retiennent leur tir quand un des leurs est devant, et abattre un allié ne rapporte rien.
+- **Équipes** : deux camps, le sien compris (7 bots : 4 contre 4), qui partent chacun de leur côté. Les points s'additionnent, jusqu'à 20 ou 5 minutes. Un repère cyan marque ses alliés, même à travers les murs. Sans « tir allié », les balles les traversent et les explosions les épargnent ; avec, les bots retiennent leur tir quand un des leurs est devant, et abattre un allié ne rapporte rien.
 - **Survie** : trois vies chacun, le dernier debout gagne. Au bout de 5 minutes, c'est celui à qui il en reste le plus, puis les points. Une fois éliminé, on suit les survivants (tir : suivant) ou on passe au résultat (saut).
 - **Compte à rebours** : chacun a son chrono (1 min 30 au départ), qui descend sans cesse. Une victime rend 20 secondes, 25 d'une balle en pleine tête ; tomber en coûte 10. À zéro, on est hors jeu, et le dernier debout gagne. Le chrono s'arrête à terre, et tous accélèrent après deux minutes (deux fois plus vite à 4 minutes, trois à 6) : une partie finit toujours, en 2 min 45 environ. Les règles sont dans `src/app/sim/countdown.ts`.
 - **Cibles** (`#/jeu?mode=cibles`) : les cibles, sans adversaire, avec le même choix d'armes.
@@ -251,7 +253,7 @@ Les gros fichiers de `design/roster/web/` (page de démonstration) ne sont pas v
 
 ## Jeu en ligne (en cours)
 
-« En ligne » sur l'écran titre : un joueur crée la partie et donne son code de cinq signes, les autres le saisissent. Des bots complètent jusqu'à huit.
+« En ligne » sur l'écran titre : un joueur crée la partie et donne son code de cinq signes, les autres le saisissent. Des bots complètent jusqu'à huit. L'hôte choisit la carte, la troupe, les règles et les armes, que les invités voient dans le salon ; c'est toujours chacun pour soi.
 
 - **L'hôte** calcule les bots, les dégâts, le score et le temps (`src/app/net/host-play.ts`). S'il part, la partie s'arrête.
 - **Les invités** déplacent leur personnage chez eux, sans attendre, et annoncent leurs tirs tels qu'ils les ont vus ; l'hôte écarte ceux qui sont impossibles (`guest-play.ts`). Un invité qui part est remplacé par un bot.

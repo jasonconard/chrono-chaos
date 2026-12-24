@@ -1,3 +1,4 @@
+import { clock } from "./hud-state";
 import { GameMode, RULES, Rules } from "../sim/world";
 
 /** Ce qu'on règle avant une partie contre les bots ; leur niveau est un réglage */
@@ -22,7 +23,7 @@ const USUAL = 7;
 
 export const MODE_NAMES: Readonly<Record<GameMode, string>> = {
   solo: "Chacun pour soi",
-  teams: "Match à mort en équipe",
+  teams: "Équipes",
   survival: "Survie",
   countdown: "Compte à rebours",
 };
@@ -52,32 +53,34 @@ const KEY = "fps-rules";
 
 export function loadRules(): MatchRules {
   try {
-    const saved = JSON.parse(
-      localStorage.getItem(KEY) ?? "{}",
-    ) as Partial<MatchRules>;
-    const known = Object.keys(MODE_NAMES) as GameMode[];
-    const first = advised(known.find((id) => id === saved.mode) ?? "solo");
-    const flag = (key: "lethal" | "kits" | "friendly") =>
-      typeof saved[key] === "boolean" ? saved[key] : first[key];
-    const endless = saved.time === null ? Infinity : undefined;
-    const { bots } = saved;
-    const fair = Number.isInteger(bots) && bots! >= 1 && bots! <= MAX_BOTS;
-    return {
-      mode: first.mode,
-      goal: GOALS.find((goal) => goal === saved.goal) ?? first.goal,
-      // (l'infini s'enregistre « null »)
-      time:
-        TIMES.find((time) => time === (saved.time ?? endless)) ?? first.time,
-      lives: LIVES.find((lives) => lives === saved.lives) ?? first.lives,
-      clock: CLOCKS.find((clock) => clock === saved.clock) ?? first.clock,
-      bonus: BONUSES.find((bonus) => bonus === saved.bonus) ?? first.bonus,
-      ...{ lethal: flag("lethal"), kits: flag("kits") },
-      friendly: flag("friendly"),
-      bots: fair ? bots! : first.bots,
-    };
+    return readRules(JSON.parse(localStorage.getItem(KEY) ?? "{}"));
   } catch {
     return FIRST_RULES;
   }
+}
+
+/** Des règles enregistrées, ou reçues d'un autre appareil : l'inconnu redevient conseillé */
+export function readRules(value: unknown): MatchRules {
+  const saved = (value ?? {}) as Partial<MatchRules>;
+  const known = Object.keys(MODE_NAMES) as GameMode[];
+  const first = advised(known.find((id) => id === saved.mode) ?? "solo");
+  const flag = (key: "lethal" | "kits" | "friendly") =>
+    typeof saved[key] === "boolean" ? saved[key] : first[key];
+  const endless = saved.time === null ? Infinity : undefined;
+  const { bots } = saved;
+  const fair = Number.isInteger(bots) && bots! >= 1 && bots! <= MAX_BOTS;
+  return {
+    mode: first.mode,
+    goal: GOALS.find((goal) => goal === saved.goal) ?? first.goal,
+    // (l'infini s'enregistre « null »)
+    time: TIMES.find((time) => time === (saved.time ?? endless)) ?? first.time,
+    lives: LIVES.find((lives) => lives === saved.lives) ?? first.lives,
+    clock: CLOCKS.find((clock) => clock === saved.clock) ?? first.clock,
+    bonus: BONUSES.find((bonus) => bonus === saved.bonus) ?? first.bonus,
+    ...{ lethal: flag("lethal"), kits: flag("kits") },
+    friendly: flag("friendly"),
+    bots: fair ? bots! : first.bots,
+  };
 }
 
 export function saveRules(rules: MatchRules): void {
@@ -93,6 +96,27 @@ export function isAdvised(rules: MatchRules): boolean {
   return (Object.keys(first) as (keyof MatchRules)[]).every(
     (key) => UNUSED[rules.mode].includes(key) || rules[key] === first[key],
   );
+}
+
+/** Les deux camps : le sien a la place en trop */
+export const sidesOf = ({ bots }: MatchRules): string =>
+  `${Math.ceil((bots + 1) / 2)} contre ${Math.floor((bots + 1) / 2)}`;
+
+/** L'essentiel en une ligne */
+export function summary(rules: MatchRules): string {
+  const { mode, goal, time, lives, bonus } = rules;
+  const long =
+    time === Infinity
+      ? "sans limite"
+      : time < 3600
+        ? `${time / 60} min`
+        : `${time / 3600} h`;
+  return {
+    solo: `${goal} victimes, ${long}`,
+    teams: `${sidesOf(rules)}, ${goal} victimes`,
+    survival: `${lives} ${lives > 1 ? "vies" : "vie"} chacun`,
+    countdown: `${clock(rules.clock)} au départ, +${bonus} s`,
+  }[mode];
 }
 
 /** Change de mode : les règles conseillées le restent, les siennes aussi */

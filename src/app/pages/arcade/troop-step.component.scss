@@ -1,0 +1,195 @@
+:host {
+  display: grid;
+  grid-template: minmax(0, 1fr) / clamp(220px, 29%, 360px) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.chosen {
+  --corner: 20px;
+  --edge: var(--accent);
+  --fill: #0a2236e6;
+  --thick: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 14px;
+
+  h1 {
+    color: var(--accent);
+    font-size: 1.2rem;
+    font-style: italic;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+
+  p {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--dim);
+  }
+}
+
+.members {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(5, 1fr);
+  grid-auto-rows: 52px;
+  gap: 5px;
+  align-content: start;
+  min-height: 0;
+  margin-block: 6px;
+  overflow-y: auto;
+
+  app-icon {
+    grid-column: 1 / -1;
+    justify-self: center;
+    margin-top: 24px;
+    color: var(--accent);
+    font-size: 4rem;
+  }
+}
+
+.acts {
+  display: flex;
+  gap: 8px;
+
+  .button {
+    gap: 8px;
+    padding-inline: 12px;
+    font-size: 0.95rem;
+  }
+
+  .wide {
+    flex: 1;
+  }
+
+  .sure {
+    --edge: var(--red);
+    flex: 1;
+  }
+}
+
+.troops {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-auto-rows: max-content;
+  gap: 8px;
+  // (la lueur du choix dépasse un peu de sa carte)
+  margin: -8px;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  button {
+    --corner: 12px;
+    --fill: #071a2a;
+    --edge: #23627c;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 126px;
+    padding: 6px 10px 10px;
+    text-align: left;
+
+    &[aria-pressed="true"] {
+      --fill: #0b5f80;
+      --edge: var(--accent);
+      --thick: 2.5px;
+      color: inherit;
+
+      b {
+        color: var(--accent);
+      }
+    }
+  }
+
+  app-troop-faces {
+    height: 72px;
+    margin-bottom: 4px;
+  }
+
+  em + app-troop-faces {
+    height: 60px;
+    margin-top: 12px;
+  }
+
+  em {
+    position: absolute;
+    top: 0;
+    left: 14px;
+    right: 14px;
+    color: var(--ink);
+    background: var(--accent);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 7px 100%);
+    font-size: 0.72rem;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 17px;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .own {
+    background: #a88bff;
+  }
+
+  b {
+    overflow: hidden;
+    font-size: 0.95rem;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--dim);
+  }
+
+  .new {
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    app-icon {
+      color: var(--accent);
+      font-size: 1.8rem;
+    }
+  }
+}
+
+@media (min-height: 560px) {
+  .chosen {
+    padding: 24px;
+
+    h1 {
+      font-size: 1.7rem;
+    }
+
+    p {
+      font-size: 1.05rem;
+    }
+  }
+
+  .members {
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-rows: 100px;
+    gap: 8px;
+  }
+
+  .troops {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+
+    button {
+      min-height: 170px;
+    }
+
+    app-troop-faces,
+    em + app-troop-faces {
+      height: 104px;
+    }
+  }
+}

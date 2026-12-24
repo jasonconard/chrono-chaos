@@ -1,3 +1,4 @@
+import type { MatchRules } from "../game/match-rules";
 import type { CastId } from "../sim/cast";
 import type { Persona, PlayerInput, World, WorldEvent } from "../sim/world";
 import type { Award } from "../sim/feats";
@@ -36,6 +37,7 @@ export interface Plan {
   readonly humans: readonly Persona[];
   /** De la troupe, ou créés par l'hôte */
   readonly bots: readonly (CastId | Persona)[];
+  readonly rules: MatchRules;
   /** Les armes de la carte, choisies par l'hôte */
   readonly set: WeaponSet;
   /** La carte, déjà tirée au sort s'il le fallait */

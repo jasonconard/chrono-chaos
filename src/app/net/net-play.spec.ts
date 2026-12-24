@@ -33,11 +33,16 @@ const still: PlayerInput = {
 const WIFI = { delay: 0.01, jitter: 0.01, loss: 0.01 };
 const MOBILE = { delay: 0.06, jitter: 0.04, loss: 0.08 };
 
-const setup = (weather = WIFI, bots: Plan["bots"] = [], guests = 1) => {
+const setup = (
+  weather = WIFI,
+  bots: Plan["bots"] = [],
+  guests = 1,
+  rules: Partial<Plan["rules"]> = {},
+) => {
   const air = new Airwaves(weather, createRng(5));
   const names = ["Ana", "Bob", "Cléo", "Dan"].slice(0, guests + 1);
   const humans = names.map((name) => ({ name, cast: "rosa" as const }));
-  const options = { seed: 3, humans, bots };
+  const options = { seed: 3, humans, bots, rules };
   const world = createWorld(HALL, { ...options, me: 0 });
   const pairs = Array.from({ length: guests }, () => MemoryLink.pair(air));
   const host = new HostPlay(
@@ -164,6 +169,16 @@ describe("partie en ligne", () => {
     }
     // (6,5 m/s : 0,11 m par pas)
     expect(most).toBeLessThan(0.26);
+  });
+
+  it("se joue aussi sans limite de temps", () => {
+    const { world, guest, go } = setup(WIFI, [], 1, { time: Infinity });
+    go(2, { moveY: 1 });
+    const { match } = guest.world;
+    expect(match!.left).toBe(Infinity);
+    expect(match!.played).toBeCloseTo(world.match!.played, 0);
+    expect(gap(guest.world.fighters[0]!.body, world.me.body)).toBeLessThan(1);
+    expect(gap(world.me.body, HALL.spawns[0]!)).toBeGreaterThan(1);
   });
 
   it("laisse l'invité bouger sans attendre l'hôte", () => {

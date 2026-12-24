@@ -127,7 +127,12 @@ export class HostPlay implements Play {
     if (++this.count % EVERY === 0) {
       const { fighters, match } = this.world;
       const poses = fighters.map(packPose);
-      this.send(false, ["s", stamp(this.time), stamp(match?.left ?? 0), poses]);
+      this.send(false, [
+        "s",
+        stamp(this.time),
+        stamp(match?.played ?? 0),
+        poses,
+      ]);
     }
   }
 

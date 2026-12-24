@@ -21,7 +21,7 @@ Créer son propre personnage à partir des pièces de la troupe : visages, coiff
 - `design/roster/parts.py` refait chaque pièce sur un corps de référence et l’exporte dans `src/assets/parts/<corps>/` : forme, peinture neutre et deux masques de couleurs (peau, cheveux, iris, lèvres, paupières, tissu 1, tissu 2, fixe). `essai/tout.sh` refait des pièces et leurs planches de contrôle.
 - `render/look/` prend le squelette et les animations du corps, colore les pièces, et fusionne le tout en un maillage et une texture : un personnage créé coûte autant qu'un autre à dessiner. 10 000 triangles au plus.
 - Chaque pièce est refaite pour chaque corps, sur des mesures communes (cou, poignets, taille, chevilles, crâne), en tête de `design/roster/parts.py`. Les longs cols et les bottes hautes ne les respectent pas : tenues complètes, ou règles en plus.
-- En partie, un personnage créé est un `Fighter` ordinaire : `cast` est celui dont il a le corps (animations, zones touchées), `made` porte son apparence et sa voix. On le joue, ou on l'invite parmi les bots, dans Arcade, étape Perso. En ligne aussi ; seul l'hôte choisit les bots.
+- En partie, un personnage créé est un `Fighter` ordinaire : `cast` est celui dont il a le corps (animations, zones touchées), `made` porte son apparence et sa voix. On le joue (Arcade, étape Perso), ou on le met dans une troupe de bots (`src/app/game/troops.ts`). En ligne aussi ; seul l'hôte choisit la troupe.
 - Un personnage enregistré est une petite liste de numéros et de couleurs (`localStorage`), vérifiée à la lecture ; la même liste part en ligne, et le portrait à part.
 
 ## Tenues et jambes : ce que le jeu attend

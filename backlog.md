@@ -55,10 +55,10 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🟠 | Gyroscope : jauge à 16 crans | De ×0,25 à ×4, « Non » au premier cran ; l'ancien choix est repris |
 | 🟠 | HUD dans le même style | Panneaux coupés, santé en segments cyan (rouge à bout), boutons à huit côtés, à la même place |
 | 🟠 | Règles de la partie | Victimes (jauge de 5 à 100), durée (jauge de 3 min à 1 h, puis sans limite), un tir tue, soins, nombre et niveau des bots, armes |
-| ❓ | Refonte des menus : maquettes à valider | Page « Chrono Chaos, refonte UX » de Pencil, 18 planches. Accueil et modes sans personnages, horloge qui change de carte avec un parasite, troupes d'adversaires, frise des époques, set d'armes séparé du catalogue, création en cinq rubriques, salon |
-| 🔵 | Troupes d'adversaires | Choisies depuis les règles, ligne « Troupe » (décidé : pas sur l'écran Carte). Une conseillée par carte, des thèmes, les siennes (personnages créés compris) ; ne décide que des bots |
-| 🔵 | Refaire les photos des cartes | Celles des menus montrent des combattants, et un curseur de souris sur deux d'entre elles |
-| 🔵 | Règles choisies par l'hôte en ligne | Pour l'instant, les règles conseillées ; dans les maquettes du salon |
+| 🟠 | Refonte des menus | Codée d'après la page « Chrono Chaos, refonte UX » de Pencil, 18 planches. Accueil et modes sans personnages, horloge qui change de carte avec un parasite, troupes d'adversaires, frise des époques, set d'armes séparé du catalogue, création en cinq rubriques avec défaire et refaire, salon |
+| 🟠 | Troupes d'adversaires | Choisies depuis les règles, ligne « Troupe » (décidé : pas sur l'écran Carte). Une conseillée par carte, des thèmes, les siennes (personnages créés compris) ; ne décide que des bots |
+| ✅ | Photos des cartes refaites | Sans combattants ni curseur |
+| 🟠 | Règles, troupe et armes choisies par l'hôte en ligne | Les invités les voient dans le salon. Une version 38 ne joue pas avec une plus ancienne |
 | 🔵 | Handicap | Dans les premières maquettes, pas encore codé |
 | 🔵 | Défis, profil | Dans les maquettes, absents de l'accueil tant qu'ils ne sont pas codés |
 | ✅ | Mode « Match à mort en équipe » | Deux camps, score commun, tir allié au choix ; repère cyan au-dessus des alliés |
@@ -148,10 +148,10 @@ D'après les captures du 24 décembre 2026 (`tmp/captures-2`, hors Git ; le num�
 | 🔵 | Alerte de consommation Cloudflare | |
 | ✅ | Hana : du relief sur le visage | Puis joues plus fines, yeux un peu plus petits, bouche un peu plus large |
 | ✅ | Une forme de visage propre à chaque personnage féminin | Contour, mâchoire, nez, yeux, lèvres (`design/roster/visage.py`) ; Rosa et Alba à peine retouchées ; Lady Ophélia garde son ancien visage |
-| 🟠 | Création de personnages, en solo | Femme et homme, plus de 140 pièces par corps, visage en six traits, barbes, toutes les couleurs, dix enregistrés, à jouer ou à inviter en bots : [décisions et étapes](docs/creation-personnages.md) |
+| 🟠 | Création de personnages, en solo | Femme et homme, plus de 140 pièces par corps, visage en six traits, barbes, toutes les couleurs, dix enregistrés, à jouer ou à mettre dans une troupe : [décisions et étapes](docs/creation-personnages.md) |
 | 🟠 | Personnages vivants dans les menus | Décidé le 24 décembre 2026 : gestes d'attente qui s'enchaînent seuls (s'épousseter, regarder autour de soi, s'étirer…), pose à choisir et enregistrée avec le personnage. Écran de création, choix du personnage (toute la troupe) et fin de partie |
 | 🟠 | Visages vivants (personnages créés) | Clignement des yeux, émotions qui accompagnent les gestes, humeur à choisir et enregistrée. La troupe a des visages d'un seul bloc : à reprendre un par un, plus tard. Pas de réactions en partie pour l'instant |
-| 🟠 | Personnages créés en ligne | Salon, partie et classement ; l'hôte peut inviter les siens en bots. À essayer entre deux vrais appareils, à la même version |
+| 🟠 | Personnages créés en ligne | Salon, partie et classement ; l'hôte peut mettre les siens dans sa troupe. À essayer entre deux vrais appareils, à la même version |
 | 🟠 | Personnages créés : silhouette | Dix jauges (taille, corpulence, tête, épaules, poitrine, ventre, hanches, bras, cuisses, mollets) et dix silhouettes toutes prêtes. Les zones à toucher suivent la taille, pas l'épaisseur |
 | 🟠 | Personnages créés : tenues complètes et jambes | Quatorze tenues et onze paires de jambes pour chaque corps. Défauts connus : une chaussure traverse les robes longues en course, un genou perce les longs manteaux accroupi, quelques plis et motifs étirés. Cumuler les pièces les plus lourdes d'un homme donne 12 315 triangles, au-dessus des 11 500 prévus |
 | 🔵 | Personnages créés : quatre à six corps | |

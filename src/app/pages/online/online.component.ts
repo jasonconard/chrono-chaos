@@ -6,18 +6,21 @@ import {
   inject,
   signal,
 } from "@angular/core";
+import { NgTemplateOutlet } from "@angular/common";
 import { Router, RouterLink } from "@angular/router";
+import { isAdvisedSet } from "../../game/loadout";
+import { summary } from "../../game/match-rules";
 import { CODE_LENGTH, cleanCode } from "../../net/code";
 import { SEATS } from "../../net/config";
 import { OnlineService } from "../../net/online.service";
 import { BackdropComponent } from "../../shared/backdrop.component";
 import { FaceComponent } from "../../shared/face.component";
-import { IconComponent } from "../../shared/icon.component";
+import { IconComponent, IconName } from "../../shared/icon.component";
 import { goImmersive } from "../../shared/immersive";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { share } from "../../shared/share";
 import { CAST } from "../../sim/cast";
-import { MAPS, MAP_IDS } from "../../sim/maps";
+import { MAPS } from "../../sim/maps";
 
 const NAME = "fps-name";
 
@@ -38,6 +41,7 @@ const TROUBLES = {
     BackdropComponent,
     FaceComponent,
     IconComponent,
+    NgTemplateOutlet,
     PadMenuDirective,
     RouterLink,
   ],
@@ -61,7 +65,35 @@ export class OnlineComponent {
     [...this.code().padEnd(CODE_LENGTH)].map((letter) => letter.trim()),
   );
   protected readonly roles = CAST;
-  protected readonly maps = MAPS;
+  /** La partie en quatre lignes ; l'hôte ouvre chacune pour la changer */
+  protected readonly rows = computed(() => {
+    const lobby = this.online.lobby();
+    if (lobby.step !== "lobby") {
+      return [];
+    }
+    const { map, troop, rules, set } = lobby.table;
+    const row = (
+      step: string,
+      icon: IconName,
+      name: string,
+      value: string,
+    ) => ({
+      ...{ step, icon, name, value },
+    });
+    return [
+      row("carte", "map", "Carte", map ? MAPS[map].name : "Au hasard"),
+      row("troupe", "group", "Troupe des bots", troop),
+      row("regles", "sliders", "Règles", summary(rules)),
+      row(
+        ...(["armes", "swords", "Armes"] as const),
+        isAdvisedSet(set) ? "Conseillées" : "À la carte",
+      ),
+    ];
+  });
+  protected readonly free = computed(() => {
+    const lobby = this.online.lobby();
+    return lobby.step === "lobby" ? SEATS - lobby.players.length : 0;
+  });
   protected readonly copied = signal(false);
   protected readonly count = computed(() => {
     const lobby = this.online.lobby();
@@ -113,15 +145,6 @@ export class OnlineComponent {
       `Rejoins ma partie de Chrono Chaos avec le code ${code}`,
     );
     this.copied.set(how === "copied");
-  }
-
-  /** La carte suivante, puis « au hasard », puis la première */
-  protected turnMap() {
-    const lobby = this.online.lobby();
-    if (lobby.step === "lobby") {
-      const at = lobby.map === null ? -1 : MAP_IDS.indexOf(lobby.map);
-      this.online.pickMap(MAP_IDS[at + 1] ?? null);
-    }
   }
 
   protected create() {

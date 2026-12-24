@@ -15,11 +15,15 @@ import {
   TIMES,
   advised,
   isAdvised,
+  sidesOf,
 } from "../../game/match-rules";
+import type { Creation } from "../../game/creations";
+import { Loadout, isAdvisedSet } from "../../game/loadout";
 import type { Settings } from "../../game/settings";
+import { troopView } from "../../game/troops";
 import { IconComponent } from "../../shared/icon.component";
-import type { WeaponSet } from "../../sim/armory";
 import type { Level } from "../../sim/level";
+import { TroopFacesComponent } from "./troop-faces.component";
 
 type Options = readonly (readonly [value: number | boolean, label: string])[];
 
@@ -56,7 +60,7 @@ const LEVELS: readonly (readonly [Level, string])[] = [
 /** Les règles de la partie, et ses adversaires */
 @Component({
   selector: "app-rules-step",
-  imports: [IconComponent],
+  imports: [IconComponent, TroopFacesComponent],
   template: `
     <section class="card">
       <h2>La partie</h2>
@@ -108,38 +112,40 @@ const LEVELS: readonly (readonly [Level, string])[] = [
           [disabled]="advised()"
           (click)="reset()"
         >
-          Conseillées
+          <app-icon name="undo" />Conseillées
         </button>
       </header>
-      <div class="row" role="group" aria-label="Nombre">
-        Nombre
-        <div class="count">
-          <button
-            class="button"
-            type="button"
-            aria-label="Un bot de moins"
-            [disabled]="rules().bots === 1"
-            (click)="change('bots', rules().bots - 1)"
-          >
-            <app-icon name="minus" />
-          </button>
-          <output>
-            {{ rules().bots }}
-            @if (rules().mode === "teams") {
-              <small>{{ sides() }}</small>
-            }
-          </output>
-          <button
-            class="button"
-            type="button"
-            aria-label="Un bot de plus"
-            [disabled]="rules().bots >= most()"
-            (click)="change('bots', rules().bots + 1)"
-          >
-            <app-icon name="plus" />
-          </button>
+      @if (!online()) {
+        <div class="row" role="group" aria-label="Nombre">
+          Nombre
+          <div class="count">
+            <button
+              class="button"
+              type="button"
+              aria-label="Un bot de moins"
+              [disabled]="rules().bots === 1"
+              (click)="change('bots', rules().bots - 1)"
+            >
+              <app-icon name="minus" />
+            </button>
+            <output>
+              {{ rules().bots }}
+              @if (rules().mode === "teams") {
+                <small>{{ sides() }}</small>
+              }
+            </output>
+            <button
+              class="button"
+              type="button"
+              aria-label="Un bot de plus"
+              [disabled]="rules().bots >= most()"
+              (click)="change('bots', rules().bots + 1)"
+            >
+              <app-icon name="plus" />
+            </button>
+          </div>
         </div>
-      </div>
+      }
       <div class="row" role="group" aria-label="Niveau">
         Niveau
         <div class="options">
@@ -173,16 +179,38 @@ const LEVELS: readonly (readonly [Level, string])[] = [
         </div>
       }
       <div class="row">
+        Troupe
+        <button
+          class="button more"
+          type="button"
+          aria-label="Choisir la troupe des bots"
+          (click)="opened.emit('troupe')"
+        >
+          <app-troop-faces
+            [members]="troop().members"
+            [creations]="creations()"
+            [most]="3"
+          />
+          <span>
+            {{ troop().name }} <small>{{ troop().about }}</small>
+          </span>
+          <app-icon name="next" />
+        </button>
+      </div>
+      <div class="row">
         Armes
         <button
-          class="button arms"
+          class="button more arms"
           type="button"
           aria-label="Choisir les armes"
-          (click)="armed.emit()"
+          (click)="opened.emit('armes')"
         >
-          @for (id of set(); track id) {
-            <img [src]="'assets/menu/arms/' + id + '.webp'" alt="" />
-          }
+          <span>
+            <small>{{ usual() ? "Conseillées" : "À la carte" }}</small>
+            @for (id of loadout().set; track id) {
+              <img [src]="'assets/menu/arms/' + id + '.webp'" alt="" />
+            }
+          </span>
           <app-icon name="next" />
         </button>
       </div>
@@ -207,6 +235,9 @@ const LEVELS: readonly (readonly [Level, string])[] = [
       height: 1.4rem;
     }
     .advised {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       min-height: 48px;
       padding: 0 8px;
       border: 0;
@@ -269,14 +300,35 @@ const LEVELS: readonly (readonly [Level, string])[] = [
         color: var(--dim);
       }
     }
-    .arms {
-      gap: 4px;
-      padding: 0 12px;
+    .more {
+      min-width: 0;
+      height: 54px;
+      padding: 0 10px;
 
-      img {
+      app-troop-faces {
+        flex: 0 0 96px;
+        height: 46px;
+        justify-content: flex-start;
+      }
+
+      span {
         flex: 1;
         min-width: 0;
-        height: 30px;
+        overflow: hidden;
+        font-size: 0.85rem;
+        line-height: 1.15;
+      }
+
+      small {
+        display: block;
+        color: var(--accent);
+        font-size: 0.8rem;
+        font-weight: 500;
+      }
+
+      img {
+        width: 20%;
+        height: 26px;
         object-fit: contain;
       }
     }
@@ -300,10 +352,17 @@ export class RulesStepComponent {
   readonly rules = input.required<MatchRules>();
   /** Le niveau des bots est un réglage : il se change aussi en pleine partie */
   readonly settings = input.required<Settings>();
-  readonly set = input.required<WeaponSet>();
+  readonly loadout = input.required<Loadout>();
+  readonly creations = input.required<readonly Creation[]>();
+  /** En ligne, les bots prennent les places libres : leur nombre ne se choisit pas */
+  readonly online = input(false);
   readonly ruled = output<MatchRules>();
   readonly tuned = output<Settings>();
-  readonly armed = output<void>();
+  readonly opened = output<"troupe" | "armes">();
+  protected readonly troop = computed(() =>
+    troopView(this.loadout().troop, this.loadout().map),
+  );
+  protected readonly usual = computed(() => isAdvisedSet(this.loadout().set));
   protected readonly lines = LINES;
   /** Des crans de plus en plus écartés, selon ce que compte le mode */
   protected readonly gauges = computed((): readonly Gauge[] => {
@@ -343,11 +402,7 @@ export class RulesStepComponent {
     ];
   });
   protected readonly friendly = NO_YES;
-  /** Les places des deux camps : le mien a la place en trop */
-  protected readonly sides = computed(() => {
-    const all = this.rules().bots + 1;
-    return `${Math.ceil(all / 2)} contre ${Math.floor(all / 2)}`;
-  });
+  protected readonly sides = computed(() => sidesOf(this.rules()));
   protected readonly levels = LEVELS;
   /** Combien de bots tiennent sur la carte choisie */
   readonly most = input(7);

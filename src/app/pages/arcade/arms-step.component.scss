@@ -1,63 +1,122 @@
 :host {
   display: grid;
-  grid-template: auto minmax(0, 1fr) / clamp(190px, 26%, 320px) minmax(0, 1fr);
-  gap: 10px 14px;
+  grid-template: auto auto minmax(0, 1fr) / clamp(220px, 29%, 360px) minmax(
+      0,
+      1fr
+    );
+  gap: 6px 14px;
 }
 
 section {
   --corner: 20px;
   --edge: var(--accent);
-  --fill: radial-gradient(circle at 50% 30%, #1290b8, #071a2a 75%);
   --thick: 2px;
   display: flex;
   flex-direction: column;
   grid-row: 1 / -1;
-  gap: 3px;
+  gap: 6px;
   min-height: 0;
-  padding: 10px 14px 14px;
+  padding: 8px 12px 12px;
+}
 
-  img {
-    flex: 1;
-    width: 100%;
-    min-height: 0;
-    object-fit: contain;
-  }
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 
   h1 {
     color: var(--accent);
-    font-size: 1.25rem;
+    font-size: 1.15rem;
     font-style: italic;
-    line-height: 1.1;
     text-transform: uppercase;
   }
 
-  p {
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: var(--dim);
+  .button {
+    width: 48px;
+    padding: 0;
   }
 }
 
-section .button {
-  gap: 10px;
-  padding-inline: 12px;
-  font-size: 1rem;
+.slots {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(0, 72px);
+  gap: 5px;
+  min-height: 0;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 0;
+    padding: 0 10px;
+    text-align: left;
+  }
+
+  img {
+    flex: none;
+    width: 58px;
+    height: 80%;
+  }
+
+  span {
+    flex: 1;
+  }
+
+  app-icon {
+    color: var(--accent);
+  }
+}
+
+.shelves {
+  display: flex;
+
+  button {
+    --corner: 11px;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 48px;
+    padding: 0 8px;
+    font-size: 0.92rem;
+    font-weight: 700;
+
+    + button {
+      margin-left: -7px;
+    }
+  }
+}
+
+.about {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  font-size: 0.8rem;
+  font-weight: 500;
   white-space: nowrap;
+  color: var(--dim);
+
+  h2 {
+    color: var(--accent);
+    font-size: 0.95rem;
+    font-style: italic;
+    text-transform: uppercase;
+  }
 }
 
 dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 2px 10px;
+  display: flex;
+  flex: 1;
   align-items: center;
-  margin: 2px 0 8px;
-  font-size: 0.85rem;
-  font-weight: 600;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 0;
 }
 
 dd {
-  height: 8px;
-  margin: 0;
+  width: clamp(24px, 4vw, 70px);
+  height: 6px;
+  margin: 0 4px 0 0;
   background: #020912;
   overflow: hidden;
 
@@ -70,69 +129,94 @@ dd {
   }
 }
 
-.slots {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-}
-
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
   grid-auto-rows: max-content;
   gap: 8px;
   margin: -8px;
   padding: 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
+
+  button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+  }
+
+  img {
+    width: 80%;
+    height: 44px;
+  }
+
+  i {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    color: var(--ink);
+    background: var(--line);
+    font-size: 0.75rem;
+  }
+
+  [aria-pressed="true"] i {
+    background: var(--accent);
+  }
 }
 
 button.cut {
   --corner: 10px;
   --fill: #071a2a;
   --edge: #23627c;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
   min-width: 0;
-  padding: 6px;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 600;
   line-height: 1.15;
-
-  img {
-    width: 100%;
-    height: 44px;
-    object-fit: contain;
-  }
-
-  small {
-    color: var(--accent);
-  }
 
   &[aria-pressed="true"] {
     --fill: #0b5f80;
     --edge: var(--accent);
     --thick: 2.5px;
-    color: inherit;
+    color: var(--accent);
+  }
+
+  small {
+    display: block;
+    font-weight: 500;
+    color: var(--dim);
   }
 }
 
-.taken {
-  color: var(--accent);
+img {
+  object-fit: contain;
 }
 
 @media (min-height: 560px) {
-  .grid {
-    grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+  section {
+    gap: 14px;
+    padding: 20px;
   }
 
-  button.cut {
-    font-size: 0.95rem;
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 
     img {
-      height: 72px;
+      height: 76px;
     }
+  }
+
+  .about,
+  button.cut {
+    font-size: 0.95rem;
+  }
+
+  .slots img {
+    width: 90px;
   }
 }

@@ -1,10 +1,12 @@
+import { FIRST_RULES } from "../game/match-rules";
+import { ANYONE, fitTroop, putTroop } from "../game/troops";
 import { DEFAULT_SET } from "../sim/armory";
 import { CASTS } from "../sim/fighter";
 import { SEATS } from "./config";
 import { cleanCode, cleanName, randomCode } from "./code";
 import { iceServers } from "./ice";
-import type { Made } from "./plan";
-import { makePlan, readLobby, readPlan } from "./plan";
+import type { Made, Setup } from "./plan";
+import { makePlan, readLobby, readPlan, readTable, tableOf } from "./plan";
 
 const ZOE: Made = {
   ...{ id: "zoe1", name: "Zoé", voice: "ada" },
@@ -24,6 +26,11 @@ const ZOE: Made = {
     fabrics: {},
   },
 };
+const setup = (more: Partial<Setup> = {}): Setup => ({
+  ...{ set: DEFAULT_SET, map: null, rules: FIRST_RULES },
+  ...{ troop: ANYONE, creations: [] },
+  ...more,
+});
 const travel = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
 describe("code de partie", () => {
@@ -58,7 +65,7 @@ describe("plan de partie", () => {
 
   it("respecte le personnage choisi, sans double chez les bots", () => {
     for (let seed = 0; seed < 30; seed++) {
-      const { humans, bots } = makePlan([ana, bob], seed, DEFAULT_SET, null);
+      const { humans, bots } = makePlan([ana, bob], seed, setup());
       expect(humans[1]!.cast).toBe("hana");
       expect(humans[0]!.cast).not.toBe("hana");
       expect(bots).not.toContain("hana");
@@ -67,7 +74,7 @@ describe("plan de partie", () => {
 
   it("transmet les armes de l'hôte, et refuse un set truqué", () => {
     const set = ["pan", "kalash", "sawed", "bow", "dynamite"] as const;
-    const plan = makePlan([ana, bob], 3, set, "castle");
+    const plan = makePlan([ana, bob], 3, setup({ set, map: "castle" }));
     expect(readPlan(JSON.parse(JSON.stringify(plan)))?.set).toEqual(set);
     expect(plan.map).toBe("castle");
     expect(readPlan({ ...plan, map: "lune" })).toBeNull();
@@ -75,19 +82,17 @@ describe("plan de partie", () => {
   });
 
   it("complète avec des bots jusqu'à huit", () => {
-    const plan = makePlan([ana, bob], 7, DEFAULT_SET, null);
+    const plan = makePlan([ana, bob], 7, setup());
     const all = [...plan.humans.map((h) => h.cast), ...plan.bots];
     expect(plan.humans.map((h) => h.name)).toEqual(["Ana", "Bob"]);
     // (des personnages différents, tirés au sort)
     expect(new Set(all).size).toBe(Math.min(SEATS, CASTS.length));
-    expect(makePlan([ana, bob], 8, DEFAULT_SET, null).bots).not.toEqual(
-      plan.bots,
-    );
+    expect(makePlan([ana, bob], 8, setup()).bots).not.toEqual(plan.bots);
     expect(readPlan(JSON.parse(JSON.stringify(plan)))).toEqual(plan);
   });
 
   it("emmène les personnages créés, avec leur voix et leur apparence", () => {
-    const plan = makePlan([ana, cleo], 7, DEFAULT_SET, null);
+    const plan = makePlan([ana, cleo], 7, setup());
     const { id, voice, look } = ZOE;
     expect(plan.humans[1]).toMatchObject({
       ...{ name: "Cléo", cast: "victoria", made: { id, voice, look } },
@@ -97,7 +102,12 @@ describe("plan de partie", () => {
 
   it("donne aux bots les créations invitées, sauf celle qu'on joue déjà", () => {
     const leo = { ...ZOE, id: "leo1", name: "Léo" };
-    const plan = makePlan([cleo], 7, DEFAULT_SET, null, [ZOE, leo]);
+    putTroop({ id: "t", name: "Amis", members: [ZOE.id, leo.id] });
+    const plan = makePlan(
+      [cleo],
+      7,
+      setup({ creations: [ZOE, leo], troop: "t" }),
+    );
     expect(plan.bots).toHaveLength(SEATS - 1);
     expect(plan.bots[0]).toMatchObject({ name: "Léo", made: { id: "leo1" } });
     expect(plan.bots.slice(1).every((one) => typeof one === "string")).toBe(
@@ -108,12 +118,17 @@ describe("plan de partie", () => {
       ...ZOE,
       id: `b${i}`,
     }));
-    const full = makePlan([ana, bob], 7, DEFAULT_SET, null, many);
+    putTroop({ id: "t", name: "Amis", members: many.map(({ id }) => id) });
+    const full = makePlan(
+      [ana, bob],
+      7,
+      setup({ creations: many, troop: "t" }),
+    );
     expect(full.humans.length + full.bots.length).toBe(SEATS);
   });
 
   it("garde le corps de la troupe quand l'apparence reçue est truquée", () => {
-    const plan = makePlan([cleo], 7, DEFAULT_SET, null);
+    const plan = makePlan([cleo], 7, setup());
     const sly = { ...ZOE.look, pieces: { ...ZOE.look.pieces, haut: "../x" } };
     const human = { ...plan.humans[0]!, made: { ...ZOE, look: sly } };
     expect(readPlan({ ...plan, humans: [human] })?.humans[0]).toEqual({
@@ -121,12 +136,50 @@ describe("plan de partie", () => {
     });
   });
 
+  it("suit la troupe et les règles de l'hôte, sans limite de temps comprise", () => {
+    const rules = { ...FIRST_RULES, goal: 30, time: Infinity, lethal: true };
+    const plan = makePlan(
+      [bob],
+      7,
+      setup({ map: "tower", troop: null, rules }),
+    );
+    const { members } = fitTroop(null, "tower")!;
+    expect(plan.bots.every((id) => members.includes(id as string))).toBe(true);
+    expect(readPlan(travel(plan))?.rules).toEqual(plan.rules);
+    expect(plan.rules).toMatchObject({ goal: 30, time: Infinity });
+    // (les autres modes ne se jouent pas encore à plusieurs)
+    const teams = setup({ rules: { ...rules, mode: "teams" } });
+    expect(makePlan([bob], 7, teams).rules.mode).toBe("solo");
+  });
+
   it("refuse un plan abîmé", () => {
-    const plan = makePlan([ana], 7, DEFAULT_SET, null);
+    const plan = makePlan([ana], 7, setup());
     expect(readPlan(null)).toBeNull();
     expect(readPlan({ ...plan, bots: ["intrus"] })).toBeNull();
     expect(readPlan({ ...plan, humans: [null] })).toBeNull();
     expect(readPlan({ ...plan, bots: Array(9).fill("rosa") })).toBeNull();
+  });
+});
+
+describe("la table du salon", () => {
+  it("montre aux invités la partie que l'hôte prépare", () => {
+    const rules = { ...FIRST_RULES, goal: 30, time: Infinity };
+    const table = tableOf(setup({ map: "alley", troop: null, rules }));
+    expect(table).toMatchObject({
+      ...{ map: "alley", troop: "Nuit de Bourbon" },
+      set: ["revolver", "colt", "tommy", "pump", "molotov"],
+    });
+    expect(table.faces).toEqual(["vinnie", "dahlia", "marlow", "donato"]);
+    expect(readTable(travel(table))).toEqual(table);
+  });
+
+  it("ne garde que les visages du jeu, et se passe de ce qui est abîmé", () => {
+    putTroop({ id: "t", name: "Amis", members: ["zoe1", "rosa"] });
+    expect(tableOf(setup({ troop: "t" })).faces).toEqual(["rosa"]);
+    expect(readTable({ map: "lune", troop: 4, faces: ["x"] })).toEqual({
+      ...{ map: null, troop: "Toutes époques", faces: [] },
+      ...{ set: DEFAULT_SET, rules: FIRST_RULES },
+    });
   });
 });
 

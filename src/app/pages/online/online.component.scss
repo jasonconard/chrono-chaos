@@ -13,11 +13,155 @@ main {
   gap: 14px;
 }
 
+// Le salon tient sur un écran : la partie à gauche, les joueurs à droite
 .lobby {
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
 
-  @media (min-width: 720px) {
-    grid-template-columns: minmax(320px, 5fr) 7fr;
+  section {
+    --corner: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 10px 14px 14px;
+  }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0 4px;
+  }
+
+  h2 {
+    color: var(--accent);
+    font-size: 1.1rem;
+    font-style: italic;
+    text-transform: uppercase;
+  }
+
+  small {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--dim);
+  }
+}
+
+.row {
+  --corner: 10px;
+  --fill: #04101c;
+  --edge: #23627c;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 57px;
+  padding: 4px 12px 4px 10px;
+  font-weight: 700;
+  line-height: 1.2;
+
+  > app-icon:first-child {
+    width: 28px;
+    height: 28px;
+    margin-inline: 9px;
+    color: var(--accent);
+  }
+
+  > app-icon:last-child {
+    color: var(--accent);
+  }
+
+  > span {
+    flex: 1;
+    min-width: 0;
+    padding-left: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    display: block;
+  }
+
+  img {
+    width: 42px;
+    height: 28px;
+    object-fit: contain;
+  }
+
+  .round {
+    width: 46px;
+    height: 46px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  app-face {
+    width: 34px;
+    height: 46px;
+    background: none;
+  }
+
+  em {
+    flex: none;
+    font-size: 0.9rem;
+    font-style: normal;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .busy {
+    color: #ffa14a;
+  }
+
+  .button {
+    min-height: 48px;
+    padding-inline: 12px;
+    font-size: 0.95rem;
+  }
+}
+
+a.row {
+  --edge: var(--line);
+}
+
+.me {
+  --edge: var(--accent);
+  --fill: #0b5f80;
+}
+
+.square {
+  width: 52px;
+  padding: 0;
+}
+
+.sheet-top .button {
+  min-height: 52px;
+}
+
+.hold {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+
+  app-icon {
+    color: var(--accent);
+  }
+}
+
+.free {
+  padding: 10px 14px;
+  border: 1.5px dashed #23627c;
+  font-size: 0.95rem;
+  font-weight: 700;
+
+  small {
+    margin-left: 8px;
   }
 }
 
@@ -91,136 +235,59 @@ main {
   }
 }
 
-.given b {
-  flex: 1;
-  width: auto;
-  max-width: 64px;
-  height: 58px;
-  color: #ffd42a;
-  background: #04101c;
-  font-size: 2.3rem;
+.given {
+  align-items: center;
+  gap: 4px;
+
+  small {
+    width: 4.6em;
+    margin-right: 6px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--dim);
+  }
+
+  b {
+    width: 40px;
+    height: 48px;
+    border: 1.5px solid var(--accent);
+    font-size: 1.6rem;
+  }
 }
 
 ul {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 5px 12px 5px 6px;
-  background: #020912;
-  font-weight: 700;
-  line-height: 1.1;
-
-  app-face,
-  .unknown {
-    flex: none;
-    width: 44px;
-    height: 44px;
-    background: var(--portrait);
-  }
-
-  .unknown {
-    display: grid;
-    place-content: center;
-    font-size: 1.6rem;
-    color: var(--accent);
-  }
-
-  span {
-    flex: 1;
-    min-width: 0;
-  }
-
-  small {
-    display: block;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--dim);
-  }
-
-  em {
-    flex: none;
-    font-size: 0.9rem;
-    font-style: normal;
-    color: var(--accent);
-  }
+.unknown {
+  flex: none;
+  width: 34px;
+  color: var(--accent);
+  font-size: 1.6rem;
+  text-align: center;
 }
 
-// La carte de la partie, sur une ligne
-.map {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 6px 4px 4px;
-  background: #020912;
-  font-weight: 700;
-  line-height: 1.1;
+// À cinq et plus, deux colonnes serrées
+.many {
+  grid-template-columns: 1fr 1fr;
 
-  img,
-  .unknown {
-    flex: none;
-    width: 74px;
-    height: 44px;
-    object-fit: cover;
-  }
-
-  .unknown {
-    display: grid;
-    place-content: center;
-    font-size: 1.6rem;
-    color: var(--accent);
-    background: var(--portrait);
-  }
-
-  span {
-    flex: 1;
-    min-width: 0;
-  }
-
-  small {
-    display: block;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--dim);
+  .row {
+    min-height: 50px;
+    padding-inline: 4px 8px;
+    font-size: 0.9rem;
   }
 
   .button {
-    min-height: 44px;
-    padding-inline: 12px;
-  }
-}
+    padding-inline: 10px;
 
-.me {
-  background: #0b5f80;
-}
-
-// À quatre et plus, deux colonnes serrées
-.many {
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-
-  li {
-    gap: 8px;
-    padding: 3px 8px 3px 3px;
-    font-size: 0.95rem;
-  }
-
-  img,
-  .unknown {
-    width: 34px;
-    height: 34px;
-  }
-
-  em {
-    font-size: 0.75rem;
+    span {
+      display: none;
+    }
   }
 }
 
@@ -250,13 +317,5 @@ li {
 
   .card > .button {
     min-height: 48px;
-  }
-
-  .given b {
-    height: 50px;
-  }
-
-  ul:not(.many) li {
-    padding-block: 3px;
   }
 }

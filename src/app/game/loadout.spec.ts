@@ -11,7 +11,7 @@ import {
 describe("personnage et armes choisis", () => {
   beforeEach(() => localStorage.clear());
 
-  const usual = { made: null, guests: [] as string[] };
+  const usual = { made: null, troop: null };
 
   it("part du cow-boy et des armes d'origine", () => {
     expect(loadLoadout()).toEqual({
@@ -29,7 +29,7 @@ describe("personnage et armes choisis", () => {
     expect(loadLoadout()).toEqual(hana);
     saveLoadout({ ...hana, cast: null, map: null });
     expect(loadLoadout()).toEqual({ ...hana, cast: null, map: null });
-    const own = { ...hana, made: "a", guests: ["b", "c"] };
+    const own = { ...hana, made: "a", troop: "piste" };
     saveLoadout(own);
     expect(loadLoadout()).toEqual(own);
   });
@@ -37,10 +37,10 @@ describe("personnage et armes choisis", () => {
   it("écarte ce qui est abîmé", () => {
     localStorage.setItem(
       "fps-loadout",
-      '{"cast":"intrus","set":["canon"],"made":3,"guests":[4,"d"]}',
+      '{"cast":"intrus","set":["canon"],"made":3,"troop":4,"guests":["d"]}',
     );
     expect(loadLoadout()).toEqual({
-      ...{ made: null, guests: ["d"] },
+      ...{ made: null, troop: null },
       cast: "cowboy",
       set: DEFAULT_SET,
       map: "town",

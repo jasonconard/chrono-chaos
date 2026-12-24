@@ -7,59 +7,97 @@ import {
   signal,
 } from "@angular/core";
 import { Loadout, drawSet, putWeapon } from "../../game/loadout";
+import { FAMILIES } from "../../game/weapon-families";
 import { factsOf } from "../../game/weapon-facts";
 import { WEAPON_NAMES } from "../../game/weapon-names";
 import { IconComponent } from "../../shared/icon.component";
 import { ARMS, WEAPONS } from "../../sim/armory";
 import type { WeaponId } from "../../sim/weapon";
 
-/** Les cinq armes de la carte : celle du départ, et quatre à trouver */
+const SHELVES = [
+  {
+    ...{ name: "Tout", title: "Toutes les armes" },
+    weapons: WEAPONS.map(({ id }) => id),
+  },
+  ...FAMILIES,
+];
+
+/** Les cinq armes de la carte à gauche ; à droite, de quoi les remplacer */
 @Component({
   selector: "app-arms-step",
   imports: [IconComponent],
   template: `
     <section class="cut">
-      <img [src]="'assets/menu/arms/' + weapon() + '.webp'" alt="" />
-      <h1>{{ names[weapon()] }}</h1>
-      <p>{{ facts().kind }}</p>
+      <header>
+        <h1>Votre set</h1>
+        <button
+          class="button"
+          type="button"
+          aria-label="Set au hasard"
+          (click)="shuffle()"
+        >
+          <app-icon name="dice" />
+        </button>
+      </header>
+      <div class="slots" role="group" aria-label="Les cinq armes de la carte">
+        @for (id of loadout().set; track $index) {
+          <button
+            class="cut"
+            type="button"
+            [attr.aria-pressed]="slot() === $index"
+            (click)="open($index)"
+          >
+            <img [src]="'assets/menu/arms/' + id + '.webp'" alt="" />
+            <span>
+              {{ names[id] }}
+              <small>{{ $index === 0 ? "Au départ" : "À trouver" }}</small>
+            </span>
+            @if (slot() === $index) {
+              <app-icon name="swap" />
+            }
+          </button>
+        }
+      </div>
+    </section>
+    <div class="shelves" role="group" aria-label="Les types d'armes">
+      @for (one of shelves; track one.name) {
+        <button
+          class="slant"
+          type="button"
+          [attr.aria-pressed]="$index === shelf()"
+          (click)="shelf.set($index)"
+        >
+          {{ one.name }}
+        </button>
+      }
+    </div>
+    <div class="about">
+      <h2>{{ names[weapon()] }}</h2>
+      <span>{{ facts().kind }}</span>
       <dl>
         @for (bar of bars(); track bar.name) {
           <dt>{{ bar.name }}</dt>
           <dd><span [style.scale]="bar.value + ' 1'"></span></dd>
         }
       </dl>
-      <button class="button" type="button" (click)="shuffle()">
-        <app-icon name="dice" />Set au hasard
-      </button>
-    </section>
-    <div class="slots" role="group" aria-label="Les cinq armes de la carte">
-      @for (id of loadout().set; track $index) {
-        <button
-          class="cut"
-          type="button"
-          [attr.aria-pressed]="slot() === $index"
-          (click)="open($index)"
-        >
-          <small>{{ $index === 0 ? "Au départ" : "À trouver" }}</small>
-          <img [src]="'assets/menu/arms/' + id + '.webp'" alt="" />
-          <span>{{ names[id] }}</span>
-        </button>
-      }
     </div>
     <div class="grid">
-      @for (def of weapons; track def.id) {
+      @for (id of shelves[shelf()]!.weapons; track id) {
         <button
           class="cut"
           type="button"
-          [class.taken]="loadout().set.includes(def.id)"
-          (click)="pick(def.id)"
+          [attr.aria-pressed]="loadout().set[slot()] === id"
+          (click)="pick(id)"
         >
           <img
-            [src]="'assets/menu/arms/' + def.id + '.webp'"
+            [src]="'assets/menu/arms/' + id + '.webp'"
             alt=""
             loading="lazy"
           />
-          <span>{{ names[def.id] }}</span>
+          <span>{{ names[id] }}</span>
+          @if (loadout().set.includes(id)) {
+            <i><app-icon name="check" /></i>
+          }
         </button>
       }
     </div>
@@ -70,7 +108,8 @@ import type { WeaponId } from "../../sim/weapon";
 export class ArmsStepComponent {
   readonly loadout = input.required<Loadout>();
   readonly changed = output<Loadout>();
-  protected readonly weapons = WEAPONS;
+  protected readonly shelves = SHELVES;
+  protected readonly shelf = signal(0);
   protected readonly names = WEAPON_NAMES;
   /** La place du set que la prochaine arme remplira */
   protected readonly slot = signal(0);

@@ -1,0 +1,176 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.eras {
+  display: flex;
+  flex: none;
+
+  button {
+    --corner: 9px;
+    flex: 1 1 auto;
+    height: 48px;
+    padding: 0 2px 14px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+
+    &:not([aria-current]) {
+      --edge: #0000;
+      --fill: #0000;
+    }
+
+    // Le fil de la frise, et un arrêt par époque
+    &:not([aria-current])::before {
+      inset: auto 0 16px;
+      height: 1.5px;
+      background: var(--line);
+      clip-path: none;
+    }
+
+    &:not([aria-current])::after {
+      inset: auto calc(50% - 4px) 13px;
+      height: 8px;
+      background: var(--accent);
+      clip-path: none;
+    }
+  }
+}
+
+.cast {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  // (la lueur du choix dépasse un peu de sa carte)
+  margin: 0 -8px -8px;
+  padding: 0 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+section {
+  padding-bottom: 12px;
+
+  // (la dernière époque peut ainsi monter tout en haut)
+  &:last-child {
+    min-height: 100%;
+  }
+}
+
+h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 8px;
+  border-bottom: 1.5px solid #23627c;
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-style: italic;
+  text-transform: uppercase;
+
+  small {
+    font-style: normal;
+    font-weight: 500;
+    color: var(--dim);
+    text-transform: none;
+  }
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 8px;
+
+  button {
+    --corner: 10px;
+    --fill: #071a2a;
+    --edge: #23627c;
+    min-width: 0;
+    padding: 5px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.2;
+
+    &[aria-pressed="true"] {
+      --fill: #0b5f80;
+      --edge: var(--accent);
+      --thick: 2.5px;
+      color: var(--accent);
+    }
+  }
+
+  span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  i {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    color: var(--ink);
+    background: var(--accent);
+    font-size: 0.8rem;
+  }
+
+  .new {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    place-items: center;
+    min-height: 106px;
+
+    app-icon {
+      color: var(--accent);
+      font-size: 1.8rem;
+    }
+  }
+}
+
+app-face {
+  height: 78px;
+  background: none;
+  clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
+}
+
+@media (min-height: 560px) {
+  .eras button {
+    height: 56px;
+    font-size: 0.92rem;
+  }
+
+  h2 {
+    font-size: 1.05rem;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+
+    button {
+      font-size: 0.92rem;
+    }
+  }
+
+  app-face {
+    height: 96px;
+  }
+}
+
+@media (max-width: 760px) {
+  .eras {
+    overflow-x: auto;
+
+    button {
+      padding-inline: 10px;
+    }
+  }
+}

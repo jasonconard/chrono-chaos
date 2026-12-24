@@ -1,6 +1,8 @@
 import { Creation, readCreation } from "../game/creations";
 import { fitSet } from "../game/loadout";
-import { WeaponSet, readSet } from "../sim/armory";
+import { MatchRules, readRules } from "../game/match-rules";
+import { drawTroop, fitTroop, troopView } from "../game/troops";
+import { DEFAULT_SET, WeaponSet, readSet } from "../sim/armory";
 import { CASTS, CastId, drawCast } from "../sim/fighter";
 import { BODIES } from "../sim/look";
 import { MapId, drawMap, knownMap } from "../sim/maps";
@@ -67,35 +69,89 @@ export function readLobby(value: unknown): readonly Seated[] | null {
   }));
 }
 
-/**
- * Les places : les joueurs d'abord, puis des bots pour finir à huit, en commençant
- * par les personnages créés que l'hôte invite
- */
+/** Ce que l'hôte a choisi ; carte nulle : au hasard, troupe nulle : la conseillée */
+export interface Setup {
+  readonly set: WeaponSet;
+  readonly map: MapId | null;
+  readonly rules: MatchRules;
+  readonly troop: string | null;
+  /** Ses personnages créés, s'ils sont dans la troupe */
+  readonly creations: readonly Made[];
+}
+
+/** À plusieurs, un seul mode pour l'instant */
+export const onlineRules = (rules: MatchRules): MatchRules => ({
+  ...rules,
+  mode: "solo",
+});
+
+/** La partie que l'hôte prépare, telle que le salon la montre */
+export interface Table {
+  /** Nulle : au hasard */
+  readonly map: MapId | null;
+  readonly set: WeaponSet;
+  readonly rules: MatchRules;
+  /** Le nom de la troupe des bots, et quelques visages */
+  readonly troop: string;
+  readonly faces: readonly CastId[];
+}
+
+export function tableOf({ map, set, rules, troop }: Setup): Table {
+  const { name, members } = troopView(troop, map);
+  return {
+    ...{ map, set: fitSet(set, map), rules: onlineRules(rules) },
+    ...{ troop: name, faces: facesOf(members) },
+  };
+}
+
+/** La table reçue : ce qui est inconnu redevient ordinaire */
+export function readTable(value: unknown): Table {
+  const { map, set, rules, troop, faces } = (value ?? {}) as Partial<Table>;
+  return {
+    map: knownMap(map),
+    set: readSet(set) ?? DEFAULT_SET,
+    rules: onlineRules(readRules(rules)),
+    troop: cleanTroop(troop),
+    faces: Array.isArray(faces) ? facesOf(faces) : [],
+  };
+}
+
+const facesOf = (members: readonly unknown[]) =>
+  members.flatMap((id) => knownCast(id) ?? []).slice(0, 4);
+
+const cleanTroop = (name: unknown) =>
+  (typeof name === "string" && name.trim().slice(0, 24)) || "Toutes époques";
+
+/** Les places : les joueurs d'abord, puis des bots de la troupe pour finir à huit */
 export function makePlan(
   players: readonly Player[],
   seed: number,
-  set: WeaponSet,
-  map: MapId | null,
-  invited: readonly Made[] = [],
+  { set, map, rules, troop, creations }: Setup,
 ): Plan {
   const taken = players.flatMap(({ cast }) => cast ?? []);
-  const cast = drawCast(seed, Math.max(SEATS, players.length), taken);
+  const cast = drawCast(seed, players.length, taken);
   // (deux joueurs peuvent choisir le même personnage, pas un bot)
   const humans = players.map(({ name, cast: own, made }) =>
     personaOf(name, own ?? cast.shift()!, made),
   );
-  const free = SEATS - players.length;
-  const guests = invited
-    .filter(({ id }) => players.every(({ made }) => made?.id !== id))
-    .slice(0, free)
-    .map((made) => personaOf(made.name, BODIES[made.look.body].cast, made));
   const where = map ?? drawMap(seed);
   return {
     seed,
     set: fitSet(set, where),
     map: where,
     humans,
-    bots: [...guests, ...cast.slice(0, free - guests.length)],
+    rules: onlineRules(rules),
+    bots: drawTroop(
+      fitTroop(troop, where),
+      SEATS - players.length,
+      seed,
+      humans.map(({ cast }) => cast),
+      creations.filter(({ id }) => players.every((p) => p.made?.id !== id)),
+    ).map((one) =>
+      typeof one === "string"
+        ? one
+        : personaOf(one.name, BODIES[one.look.body].cast, one),
+    ),
   };
 }
 
@@ -126,7 +182,10 @@ export function readPlan(value: unknown): Plan | null {
   );
   return people.every((one) => one !== null) &&
     rivals.every((one) => one !== null)
-    ? { seed, set, map, humans: people, bots: rivals }
+    ? {
+        ...{ seed, set, map, humans: people, bots: rivals },
+        rules: onlineRules(readRules(plan?.rules)),
+      }
     : null;
 }
 

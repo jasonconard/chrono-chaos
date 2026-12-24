@@ -1,11 +1,12 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
-import { Creation, putCreation } from "../../game/creations";
+import { Creation, loadCreations, putCreation } from "../../game/creations";
 import { loadLoadout } from "../../game/loadout";
 import { FIRST_RULES, advised, loadRules } from "../../game/match-rules";
+import { ANYONE, loadTroops } from "../../game/troops";
 import { loadSettings } from "../../game/settings";
 import { OnlineService } from "../../net/online.service";
-import { WEAPONS } from "../../sim/armory";
+import { DEFAULT_SET, WEAPONS } from "../../sim/armory";
 import { CASTS } from "../../sim/cast";
 import { MAP_IDS } from "../../sim/maps";
 import { ArcadeComponent } from "./arcade.component";
@@ -73,42 +74,115 @@ describe("les étapes d'une partie", () => {
     },
   });
 
-  it("propose ses personnages créés, pour jouer ou en bots", async () => {
+  it("propose ses personnages créés, à modifier, dupliquer ou supprimer", async () => {
     putCreation(own("a", "Zoé"));
-    putCreation(own("b", "Léon"));
     const { page, press, steps } = await show("perso");
-    await press("Zoé", ".own");
+    await press("Zoé", ".cast");
     expect(loadLoadout().made).toBe("a");
     expect(steps()[3]).toContain("Zoé");
     expect(page.querySelector(".chosen a")!.getAttribute("href")).toContain(
       "id=a",
     );
-    await press("Léon parmi les bots");
-    expect(loadLoadout().guests).toEqual(["b"]);
-    await press("Léon parmi les bots");
-    expect(loadLoadout().guests).toEqual([]);
+    await press("Dupliquer");
+    expect(loadCreations()).toHaveLength(2);
+    expect(steps()[3]).toContain("Zoé 2");
+    // (deux appuis pour supprimer : le premier demande)
+    await press("Supprimer ce personnage");
+    await press("Garder");
+    expect(loadCreations()).toHaveLength(2);
+    await press("Supprimer ce personnage");
+    await press("Supprimer");
+    expect(loadCreations().map(({ name }) => name)).toEqual(["Zoé"]);
+    expect(loadLoadout().made).toBeNull();
     await press("Rosa", ".cast");
     expect(loadLoadout()).toMatchObject({ cast: "rosa", made: null });
-    const online = await show("perso", "en-ligne");
-    await online.press("Zoé", ".own");
-    expect(loadLoadout().made).toBe("a");
-    // (seul l'hôte choisit les bots, et on revient au salon après la création)
-    expect(online.page.querySelectorAll(".guest")).toHaveLength(0);
-    for (const link of online.page.querySelectorAll("a[href*=creation]")) {
-      expect(link.getAttribute("href")).toContain("retour=en-ligne");
-    }
-    expect(online.page.textContent).toContain("Créer un personnage");
   });
 
-  it("laisse l'hôte du salon inviter ses personnages en bots", async () => {
-    putCreation(own("a", "Zoé"));
-    TestBed.inject(OnlineService).lobby.set({
-      ...{ step: "lobby", code: "ABCDE", host: true, me: 0, map: null },
-      players: [{ name: "Ana", cast: null, made: null, busy: false }],
+  it("ouvre la création, et revient au salon si l'on en vient", async () => {
+    const { press, go } = await show("perso", "en-ligne");
+    await press("Créer", ".cast");
+    expect(go).toHaveBeenLastCalledWith(["/creation"], {
+      queryParams: { retour: "en-ligne" },
     });
-    const { press } = await show("perso", "en-ligne");
-    await press("Zoé parmi les bots");
-    expect(loadLoadout().guests).toEqual(["a"]);
+  });
+
+  it("saute d'une époque à l'autre", async () => {
+    const { page, press } = await show("perso");
+    const eras = page.querySelectorAll(".eras button");
+    expect(eras).toHaveLength(9);
+    const lit = () =>
+      page.querySelector(".eras [aria-current]")!.textContent!.trim();
+    // (le cow-boy est choisi)
+    expect(lit()).toBe("Far West");
+    await press("Futur", ".eras");
+    expect(lit()).toBe("Futur");
+  });
+
+  it("choisit la troupe des bots depuis les règles", async () => {
+    const rules = await show("regles");
+    expect(rules.page.textContent).toContain("Gâchettes de l’Ouest");
+    await rules.press("Choisir la troupe des bots");
+    expect(rules.go.mock.lastCall![1]).toMatchObject({
+      queryParams: { etape: "troupe" },
+    });
+    const { page, press, go } = await show("troupe");
+    expect(
+      page.querySelector(".troops [aria-pressed=true]")!.textContent,
+    ).toContain("Gâchettes de l’Ouest");
+    await press("Piste de danse");
+    expect(loadLoadout().troop).toBe("piste");
+    expect(page.querySelectorAll(".members app-face")).toHaveLength(7);
+    await press("Toutes époques");
+    expect(loadLoadout().troop).toBe(ANYONE);
+    await press("Conseillée ici");
+    expect(loadLoadout().troop).toBeNull();
+    await press("Composer la mienne");
+    expect(go.mock.lastCall![1]).toMatchObject({
+      queryParams: { etape: "composer", troupe: "" },
+    });
+  });
+
+  it("compose une troupe, la retient, puis la supprime", async () => {
+    putCreation(own("a", "Zoé"));
+    const { page, press, go } = await show("composer");
+    const save = () =>
+      page.querySelector<HTMLButtonElement>("header .save")!.disabled;
+    expect(save()).toBe(true);
+    await press("Partir d’une troupe");
+    await press("Piste de danse", ".bases");
+    await press("Zoé", ".cast");
+    await press("Retirer Hana");
+    const name = page.querySelector<HTMLInputElement>("section input")!;
+    name.value = "Les copains";
+    name.dispatchEvent(new Event("input"));
+    expect(save()).toBe(false);
+    await press("Enregistrer");
+    const [troop] = loadTroops();
+    expect(troop).toMatchObject({ name: "Les copains" });
+    expect(troop!.members).toHaveLength(7);
+    expect(troop!.members).toContain("a");
+    expect(troop!.members).not.toContain("hana");
+    expect(loadLoadout().troop).toBe(troop!.id);
+    expect(go.mock.lastCall![1]).toMatchObject({
+      queryParams: { etape: "troupe" },
+    });
+    const list = await show("troupe");
+    expect(list.page.querySelector(".chosen")!.textContent).toContain(
+      "Les copains",
+    );
+    await list.press("Supprimer cette troupe");
+    await list.press("Supprimer", ".chosen");
+    expect(loadTroops()).toEqual([]);
+    expect(loadLoadout().troop).toBeNull();
+  });
+
+  it("n'accepte pas plus de douze personnages dans une troupe", async () => {
+    const { page } = await show("composer");
+    page
+      .querySelectorAll<HTMLButtonElement>(".cast [aria-pressed]")
+      .forEach((tile) => tile.click());
+    await new Promise((done) => setTimeout(done));
+    expect(page.querySelectorAll(".members app-face")).toHaveLength(12);
   });
 
   it("se joue depuis n'importe quelle étape", async () => {
@@ -141,9 +215,9 @@ describe("les étapes d'une partie", () => {
   it("retient le mode, et règle ce qui le concerne", async () => {
     const { page, press, steps } = await show();
     expect(page.querySelectorAll(".modes button")).toHaveLength(4);
-    await press("Match à mort en équipe", ".step");
+    await press("Équipes", ".step");
     expect(loadRules()).toEqual(advised("teams"));
-    expect(steps()[0]).toContain("Match à mort en équipe");
+    expect(steps()[0]).toContain("Équipes");
     const teams = await show("regles");
     expect(teams.page.textContent).toContain("4 contre 4");
     await teams.press("Oui", ".step [aria-label='Tir allié']");
@@ -222,8 +296,10 @@ describe("les étapes d'une partie", () => {
 
   it("montre toute la troupe et retient le personnage", async () => {
     const { page, press } = await show("perso");
-    expect(page.querySelectorAll(".cast button")).toHaveLength(CASTS.length);
-    await press("Hana");
+    expect(page.querySelectorAll(".cast [aria-pressed]")).toHaveLength(
+      CASTS.length,
+    );
+    await press("Hana", ".cast");
     expect(loadLoadout().cast).toBe("hana");
     expect(
       page.querySelector(".cast [aria-pressed=true]")?.textContent,
@@ -257,12 +333,33 @@ describe("les étapes d'une partie", () => {
     expect(rules.go).toHaveBeenLastCalledWith(["/"]);
   });
 
-  it("ne propose au salon que son personnage et ses armes", async () => {
-    const { page, press, go, steps } = await show(undefined, "en-ligne");
-    expect(steps()).toHaveLength(2);
-    expect(page.querySelectorAll(".cast button")).toHaveLength(CASTS.length);
+  it("ne propose à un invité du salon que son personnage", async () => {
+    const { page, press, go, steps } = await show("regles", "en-ligne");
+    expect(steps()).toHaveLength(1);
+    expect(page.querySelectorAll(".cast [aria-pressed]")).toHaveLength(
+      CASTS.length,
+    );
     expect(page.textContent).not.toContain("Jouer");
     await press("Retour");
+    expect(go).toHaveBeenLastCalledWith(["/en-ligne"]);
+  });
+
+  it("laisse l'hôte du salon régler la partie, sauf le mode et le nombre", async () => {
+    TestBed.inject(OnlineService).lobby.set({
+      ...{ step: "lobby", code: "ABCDE", host: true, me: 0 },
+      players: [{ name: "Ana", cast: null, made: null, busy: false }],
+      table: {
+        ...{ map: null, set: DEFAULT_SET, rules: FIRST_RULES },
+        ...{ troop: "Toutes époques", faces: [] },
+      },
+    });
+    const { page, steps } = await show("regles", "en-ligne");
+    expect(steps()).toHaveLength(3);
+    expect(page.textContent).toContain("Victimes");
+    expect(page.textContent).not.toContain("Nombre");
+    const { press, go } = await show("carte", "en-ligne");
+    await press("Froidecuisse", ".step");
+    expect(loadLoadout().map).toBe("castle");
     expect(go).toHaveBeenLastCalledWith(["/en-ligne"]);
   });
 });

@@ -9,6 +9,7 @@ import type { Creation } from "./creations";
 import type { Loadout } from "./loadout";
 import { FIRST_RULES } from "./match-rules";
 import { soloOf } from "./solo";
+import { fitTroop, putTroop } from "./troops";
 
 const STILL = {
   ...{ moveX: 0, moveY: 0, yaw: 0, pitch: 0 },
@@ -16,7 +17,7 @@ const STILL = {
 };
 const loadout: Loadout = {
   ...{ cast: "rosa", set: DEFAULT_SET, map: "town" },
-  ...{ made: null, guests: [] },
+  ...{ made: null, troop: null },
 };
 const look: Look = {
   body: "homme",
@@ -34,6 +35,9 @@ const own = (id: string): Creation => ({
 describe("les personnages créés en partie", () => {
   const list = [own("a"), own("b"), own("c")];
   const rules = { ...FIRST_RULES, bots: 4 };
+  const troop = (...members: string[]) =>
+    putTroop({ id: "t", name: "Les miens", members });
+  beforeEach(() => localStorage.clear());
   const play = (more: Partial<Loadout>, bots = 4) =>
     createWorld(
       ARENAS.town,
@@ -48,22 +52,49 @@ describe("les personnages créés en partie", () => {
   });
 
   it("remplacent des bots, sous leur nom, sans changer leur nombre", () => {
-    const { fighters } = play({ guests: ["a", "c", "parti"] });
+    troop("a", "c", "parti");
+    const { fighters } = play({ troop: "t" });
     expect(fighters).toHaveLength(5);
     const guests = fighters.filter(({ made }) => made);
     expect(guests.map(({ name }) => name).sort()).toEqual([
       ...["Perso a", "Perso c"],
     ]);
     expect(guests.every(({ brain, human }) => brain && !human)).toBe(true);
-    expect(play({ guests: ["a", "b", "c"] }, 2).fighters).toHaveLength(3);
+    troop("a", "b", "c");
+    expect(play({ troop: "t" }, 2).fighters).toHaveLength(3);
   });
 
   it("ne jouent pas contre eux-mêmes, et un effacé laisse la place à la troupe", () => {
-    const { fighters } = play({ made: "a", guests: ["a", "b"] });
+    troop("a", "b");
+    const { fighters } = play({ made: "a", troop: "t" });
     expect(fighters.filter(({ made }) => made?.id === "a")).toHaveLength(1);
     const { me } = play({ made: "parti" });
     expect(me).toMatchObject({ cast: "rosa", made: null });
     expect(voiceIn(me)).toBe("rosa");
+  });
+});
+
+describe("les adversaires", () => {
+  const rivals = (more: Partial<Loadout>, map: "town" | "castle") =>
+    soloOf({ ...loadout, ...more }, map, FIRST_RULES, 6).bots;
+
+  it("sont ceux de la carte, tant qu'on n'a pas choisi de troupe", () => {
+    for (const map of ["town", "castle"] as const) {
+      const { members } = fitTroop(null, map)!;
+      const bots = rivals({ cast: "hana" }, map) as string[];
+      expect(new Set(bots).size).toBe(FIRST_RULES.bots);
+      expect(bots.every((id) => members.includes(id))).toBe(true);
+    }
+  });
+
+  it("ne comptent jamais le joueur, même tiré au hasard", () => {
+    for (let seed = 0; seed < 30; seed++) {
+      const { humans, bots } = soloOf(
+        { ...loadout, cast: null },
+        ...(["town", FIRST_RULES, seed] as const),
+      );
+      expect(bots).not.toContain(humans![0]!.cast);
+    }
   });
 });
 

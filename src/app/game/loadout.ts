@@ -15,8 +15,8 @@ export interface Loadout {
   readonly cast: CastId | null;
   /** Un personnage créé (game/creations.ts), joué à la place de `cast` */
   readonly made: string | null;
-  /** Ceux qu'on a invités à jouer les bots */
-  readonly guests: readonly string[];
+  /** La troupe des bots (game/troops.ts) ; nulle : la conseillée pour la carte */
+  readonly troop: string | null;
   readonly set: WeaponSet;
   /** La carte ; nul : au hasard. En ligne, celle de l'hôte. */
   readonly map: MapId | null;
@@ -29,18 +29,18 @@ const SETS: Readonly<Record<MapId, WeaponSet>> = {
   alley: ["revolver", "colt", "tommy", "pump", "molotov"],
 };
 
+export const isAdvisedSet = (set: WeaponSet): boolean =>
+  Object.values(SETS).some((one) => one.every((id, i) => id === set[i]));
+
 /** Un set conseillé change avec la carte ; celui qu'on a composé reste */
 export function fitSet(set: WeaponSet, map: MapId | null): WeaponSet {
-  const advised = Object.values(SETS).some((one) =>
-    one.every((id, i) => id === set[i]),
-  );
-  return advised ? (map ? SETS[map] : DEFAULT_SET) : set;
+  return isAdvisedSet(set) ? (map ? SETS[map] : DEFAULT_SET) : set;
 }
 
 const KEY = "fps-loadout";
 const FIRST: Loadout = {
   ...{ cast: "cowboy", set: DEFAULT_SET, map: "town" },
-  ...{ made: null, guests: [] },
+  ...{ made: null, troop: null },
 };
 
 export function loadLoadout(): Loadout {
@@ -52,9 +52,7 @@ export function loadLoadout(): Loadout {
     return {
       cast: saved.cast === null ? null : (known ?? FIRST.cast),
       made: typeof saved.made === "string" ? saved.made : null,
-      guests: Array.isArray(saved.guests)
-        ? saved.guests.filter((id) => typeof id === "string")
-        : [],
+      troop: typeof saved.troop === "string" ? saved.troop : null,
       set: readSet(saved.set) ?? FIRST.set,
       map: saved.map === null ? null : (knownMap(saved.map) ?? FIRST.map),
     };
