@@ -85,6 +85,11 @@ export class Gore {
     return this.all.filter(({ live, age }) => live && age >= 0);
   }
 
+  /** Gouttes et pièces en l'air */
+  get flying(): number {
+    return this.bits.filter(({ life }) => life > 0).length;
+  }
+
   /** Un coup au but : ça gicle vers le tireur, et surtout derrière */
   spray({ x, y, z, nx, ny, nz }: Spot, blood: Blood, force = 1): void {
     for (let i = 0; i < 12 * force; i++) {
@@ -95,8 +100,11 @@ export class Gore {
         ny * back + 0.6 + Math.random() * 2,
         nz * back + spread(2.6),
         0.014 + Math.random() * 0.026,
-        blood.drop,
+        blood.scraps?.[i % blood.scraps.length] ?? blood.drop,
       );
+    }
+    if (blood.scraps) {
+      return;
     }
     for (let i = 0; i < RAYS; i++) {
       // (la première tombe presque à ses pieds)
@@ -114,7 +122,14 @@ export class Gore {
 
   /** Un vaincu : une dernière gerbe, et une flaque qui s'étale sous lui */
   pool(x: number, y: number, z: number, blood: Blood): void {
-    this.spray({ x, y, z, nx: 0, ny: -1, nz: 0 }, blood, 1.5);
+    this.spray(
+      { x, y, z, nx: 0, ny: -1, nz: 0 },
+      blood,
+      blood.scraps ? 2.5 : 1.5,
+    );
+    if (blood.scraps) {
+      return;
+    }
     const floor = castRay(
       { x, y: y + 0.3, z, dx: 0, dy: -1, dz: 0 },
       ...([this.blocks, [], 20] as const),
@@ -127,6 +142,9 @@ export class Gore {
 
   /** La tête qui rebondit laisse une petite tache */
   dab({ x, y, z }: Vector3, blood: Blood): void {
+    if (blood.scraps) {
+      return;
+    }
     const size = 0.07 + Math.random() * 0.06;
     this.throwAt(...([x, y, z, 0, -1, 0] as const), size, blood);
   }

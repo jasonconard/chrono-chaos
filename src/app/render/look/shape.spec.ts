@@ -54,6 +54,19 @@ describe("la silhouette d'un personnage créé", () => {
     expect(inside.x).toBeGreaterThan(0);
   });
 
+  it("garde le tissu devant la peau entre deux cuisses serrées", () => {
+    // (de l'extérieur vers l'axe de la jambe : l'ordre des couches ne change pas)
+    for (const cuisses of [3, 4, 5]) {
+      const depth = Array.from({ length: 30 }, (_, i) => 0.004 + i * 0.002);
+      const after = depth.map(
+        (x) => moved({ cuisses, corpulence: 5 }, [x, 0.72, 0.03], LEG).x,
+      );
+      for (let i = 1; i < after.length; i++) {
+        expect(after[i]! - after[i - 1]!).toBeGreaterThan(0.0004);
+      }
+    }
+  });
+
   it("grossit la tête depuis le cou", () => {
     expect(moved({ tete: 5 }, [0, 1.87, 0]).y).toBeGreaterThan(1.89);
     expect(moved({ tete: 5 }, [0.05, 1.555, 0]).x).toBeCloseTo(0.05);

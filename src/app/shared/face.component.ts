@@ -9,7 +9,8 @@ import type { CastId } from "../sim/cast";
 
 const TALL: ReadonlySet<CastId> = new Set([
   ...(["brutus", "xzirr", "vrac", "compost", "canape", "girolle"] as const),
-  ...(["thermidor", "cabriole", "cagouille"] as const),
+  ...(["thermidor", "cabriole", "cagouille", "hortense"] as const),
+  ...(["coprin", "firmin", "toner", "soupape", "planton"] as const),
 ]);
 
 /** Le visage d'un personnage : le haut de son image en pied, à la taille voulue */

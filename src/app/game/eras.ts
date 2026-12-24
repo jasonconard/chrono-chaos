@@ -23,7 +23,7 @@ export const ERAS: readonly Era[] = [
   },
   {
     ...{ name: "Far West", title: "Far West et vapeur" },
-    cast: ["ophelia", "barnabe", "cowboy", "ada", "otto"],
+    cast: ["ophelia", "barnabe", "cowboy", "ada", "otto", "soupape"],
   },
   {
     ...{ name: "1930-50", title: "Années 30 à 50" },
@@ -31,7 +31,7 @@ export const ERAS: readonly Era[] = [
   },
   {
     ...{ name: "1960-80", title: "Années 60 à 80" },
-    cast: ["sunny", "comete", "johnny", "roxy"],
+    cast: ["sunny", "comete", "johnny", "roxy", "firmin"],
   },
   {
     ...{ name: "Manoir", title: "Morts-vivants de la Villa Sépulcre, 1960" },
@@ -45,13 +45,14 @@ export const ERAS: readonly Era[] = [
     cast: [
       ...(["katya", "bruno", "victoria", "kevin"] as const),
       ...(["lenny", "gaston", "hana", "monica"] as const),
+      "toner",
     ],
   },
   {
     ...{ name: "Futur", title: "Futur" },
     cast: [
       ...(["nyx", "rouille", "juno", "grabuge", "brutus"] as const),
-      ...(["xzirr", "vrac", "broutille"] as const),
+      ...(["xzirr", "vrac", "broutille", "planton"] as const),
     ],
   },
   {
@@ -59,6 +60,7 @@ export const ERAS: readonly Era[] = [
     cast: [
       ...(["piquant", "thermidor", "ramier"] as const),
       ...(["cabriole", "barbotin", "cagouille"] as const),
+      ...(["hortense", "coprin"] as const),
     ],
   },
 ];

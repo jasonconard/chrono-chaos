@@ -32,7 +32,7 @@ const ADVISED: Readonly<Record<MapId, Troop>> = {
   tower: ready(
     ...(["tower", "Heures sup"] as const),
     ...(["bruno", "victoria", "kevin", "katya", "lenny"] as const),
-    ...(["nyx", "roxy", "johnny", "gaston"] as const),
+    ...(["nyx", "roxy", "johnny", "gaston", "toner"] as const),
   ),
   alley: ready(
     ...(["alley", "Nuit de Bourbon"] as const),
@@ -43,7 +43,7 @@ const ADVISED: Readonly<Record<MapId, Troop>> = {
   planet: ready(
     ...(["planet", "Équipage perdu"] as const),
     ...(["vrac", "grabuge", "broutille", "xzirr", "comete"] as const),
-    ...(["rouille", "brutus", "juno", "nyx"] as const),
+    ...(["rouille", "brutus", "juno", "nyx", "planton"] as const),
   ),
   manor: ready(
     ...(["manor", "Veillée funèbre"] as const),
@@ -78,7 +78,13 @@ export const READY: readonly Troop[] = [
   ready(
     ...(["bassecour", "Basse-cour et Cie"] as const),
     ...(["barbotin", "cabriole", "thermidor"] as const),
-    ...(["piquant", "ramier", "cagouille", "xzirr"] as const),
+    ...(["piquant", "ramier", "cagouille"] as const),
+    ...(["hortense", "coprin", "xzirr"] as const),
+  ),
+  ready(
+    ...(["robots", "Pièces et main-d’œuvre"] as const),
+    ...(["brutus", "firmin", "toner", "soupape", "planton"] as const),
+    ...(["ophelia", "juno", "broutille"] as const),
   ),
 ];
 

@@ -1,3 +1,4 @@
+import { Vector3 } from "three/webgpu";
 import type { Block } from "../sim/room";
 import { ROOM } from "../sim/room";
 import { bloodOf } from "./blood";
@@ -28,6 +29,28 @@ describe("mode gore", () => {
     expect(of("thermidor")).toBe(of("vrac"));
     expect(of("cagouille")).toBe(of("vrac"));
     expect(of("ramier")).toBe(of("rosa"));
+    // (la plante a de la sève elle aussi, et le coprin fond en encre)
+    expect(of("hortense")).toBe(of("piquant"));
+    expect(of("coprin")).not.toBe(of("rosa"));
+  });
+
+  it("fait voler des pièces d'un robot, sans jamais tacher", () => {
+    const robots = ["brutus", "firmin", "toner", "soupape", "planton"] as const;
+    for (const cast of robots) {
+      expect(bloodOf({ cast }).scraps?.length).toBeGreaterThan(1);
+    }
+    expect(bloodOf({ cast: "nyx" }).scraps).toBeUndefined();
+    const gore = new Gore(blocks);
+    const oil = bloodOf({ cast: "toner" });
+    gore.spray(hit, oil);
+    gore.pool(0, 0.9, 3, oil);
+    gore.dab(new Vector3(0, 1, 3), oil);
+    expect(gore.flying).toBeGreaterThan(10);
+    for (let i = 0; i < 180; i++) {
+      gore.update(1 / 60);
+    }
+    expect(gore.marks).toHaveLength(0);
+    expect(gore.flying).toBe(0);
   });
 
   it("donne aux morts-vivants un sang passé, même à un personnage créé", () => {
@@ -53,7 +76,7 @@ describe("mode gore", () => {
 
   it("étale une flaque sous un vaincu", () => {
     const gore = new Gore(blocks);
-    gore.pool(0, 0.9, 3, bloodOf({ cast: "brutus" }));
+    gore.pool(0, 0.9, 3, bloodOf({ cast: "rosa" }));
     for (let i = 0; i < 180; i++) {
       gore.update(1 / 60);
     }

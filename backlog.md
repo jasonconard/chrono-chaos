@@ -43,20 +43,20 @@ Dans l'ordre, après la Planète K et la Villa Sépulcre.
 | --- | --- | --- |
 | 🟡 | Audit critique des cartes | Trou-les-Mouches et Froidecuisse faites ; restent la Tour Kurosaki, Bourbon Alley, la Planète K et la Villa. Ajouter des détails, corriger les défauts ; un changement de parcours ou d'armes devient une proposition ici |
 | 🟠 | Six personnages loufoques | Barbotin, Odile Cabriole, Achille Thermidor, Anatole Piquant, Honoré Ramier et Fulgence Cagouille, avec 20 pièces au créateur : à essayer |
-| 🟡 | Deux autres loufoques | Plante carnivore et champignon chevalier |
-| 🔵 | Petits défauts des loufoques | À la silhouette maximale, la peau perce le cuissard et la tenue de coursier (femme) ; pancarte floue sur le poncho du créateur ; noms longs coupés sur les cartes de choix |
+| 🟠 | Deux autres loufoques | Hortense Croquetout, plante carnivore, et Enguerrand Coprin, champignon chevalier : à essayer |
+| 🔵 | Petits défauts des nouveaux | Nom long coupé dans la barre du haut en match ; mèche sous l'arrière du calot |
+| ❓ | Personnages créés très chargés | Certaines combinaisons (chaudière, heaume de coprin, cheveux frisés) atteignent 15 000 triangles, pour un repère de 10 000 : limiter, alléger les pièces, ou accepter ? |
 | 🟠 | Trou-les-Mouches et Froidecuisse enrichies | Bêtes, affiches, objets à casser : fluidité et chargement à vérifier sur le téléphone |
 | ❓ | Ville : une épicerie ouverte | Aujourd'hui pleine ; une boutique à deux portes donnerait un passage à l'ouest, vers la zone C |
 | ❓ | Ville : les revolvers du saloon | Abrités derrière le comptoir ; sur la scène ou à l'étage, il faudrait s'exposer |
 | ❓ | Château : le coin sud-est | Long couloir sans rien à gagner : un soin, ou ouvrir le passage muré vers les remparts |
 | ❓ | Château : la cave | Un seul pilier : deux rangées de casiers à hauteur d'accroupi casseraient la ligne de tir |
 | ❓ | Château : l'écurie | L'arme est au fond d'un cul-de-sac : une petite porte vers le coin sud-ouest |
-| 🟡 | Quatre robots | Ménager des années 1960, photocopieuse, armure à vapeur, robot de garde |
+| 🟠 | Quatre robots | Firmin 2000, Toner de Brest, Amédée Soupape et Planton 12 bis, leur troupe « Pièces et main-d'œuvre » et 19 pièces au créateur : à essayer |
 | 🟡 | Index des décors | 215 éléments dans [docs/decors.md](docs/decors.md) : ville, château, Planète K. Restent la tour, Bourbon Alley et la Villa. Toutes les cartes, anciennes et nouvelles : chaque élément avec son nom, sa taille, sa carte, son thème et son image, réutilisable à part. Pour le futur éditeur de cartes |
-| 🔵 | Tenues des nouveaux personnages dans le créateur | Vêtements, coiffes et accessoires de chaque nouveau personnage, rangés et adaptés aux deux corps |
-| 🔵 | Mode Ligue | Trois ligues d'environ six matchs aux règles imposées ; bronze, argent, or, et un platine secret pour un score très haut, jamais annoncé |
-| 🔵 | Défis | Stand de tir, casse-tout, course, contraintes ; mêmes médailles |
-| 🔵 | Récompenses | Tenues du créateur et personnages à débloquer : loufoques, robots et une dizaine de la troupe actuelle |
+| 🟡 | Mode Ligue | [Plan détaillé](docs/ligue-et-defis.md). Trois ligues d'environ six matchs aux règles imposées ; bronze, argent, or, et un platine secret pour un score très haut, jamais annoncé |
+| 🟡 | Défis | Stand de tir, casse-tout, course, contraintes ; mêmes médailles |
+| 🟡 | Récompenses | Tenues du créateur et personnages à débloquer : loufoques, robots et une dizaine de la troupe actuelle |
 | 🔵 | Le Magot | Un sac par camp, à voler et à ramener chez soi |
 | 🔵 | Le Colosse | Un géant très solide contre tous ; qui l'abat prend sa place |
 | 🔵 | Protection rapprochée | Chaque camp protège l'un des siens à son tour : le protégé qui tient le plus longtemps gagne |

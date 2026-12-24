@@ -47,6 +47,8 @@ const MOST = {
 const THIN = 0.5;
 /** Un point ne s'approche jamais de l'axe de plus que cette part */
 const CORE = 0.4;
+/** Ce qu'il garde au moins de sa distance au milieu, entre deux grosses cuisses */
+const CLOSE = 0.5;
 /** Ce que la tête gagne ou perd à fond */
 const HEAD = 0.14;
 /** Pour retrouver l'inclinaison de la surface (m) */
@@ -140,8 +142,10 @@ export function moldOf(shape: Shape, body: Body): Mold | null {
       const leg = own ? spread(x - axis, z) * own : 0;
       out.x = (x * around + (x - axis) * leg) * rest;
       out.z = z * (around + leg) * rest;
-      if (own > 0.5 && (x + out.x) * x <= 0) {
-        out.x = -x * 0.9;
+      if (own > 0.5) {
+        // (jamais de l'autre côté ; chacun garde sa place, la peau sous le tissu)
+        const side = x < 0 ? -1 : 1;
+        out.x = side * Math.max(out.x * side, -Math.abs(x) * (1 - CLOSE));
       }
       if (bust) {
         const ahead = smooth(0.01, 0.07, z) * bell(y, chest + 0.02, 0.075);

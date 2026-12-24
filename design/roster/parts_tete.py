@@ -14,6 +14,7 @@ if ELLE: vars(P).update({k:_femme[k] for k in('K','CORPS','SORTIE','NR','CRANE',
 else: P.victoria=SimpleNamespace(F=H.G,K=P.K)
 from parts import *
 from rosa import heart
+import machines as MA,coprin,planton
 TETE=H.G; VOISINS=('visage-victoria' if ELLE else 'visage-dorian',)
 EL=0 if ELLE else .006   # les oreilles de l'homme sont plus ecartees : ce qui les couvre aussi
 t1,t2=T('tissu1'),T('tissu2'); CH_=T('cheveux'); C1,C2=(t1,'cloth'),(t2,'cloth'); LAITON,OR=('d39a3a','metal'),('ecb844','metal')
@@ -316,6 +317,39 @@ BASE_T=((.040,HY-.014,1.900),(.054,HY-.030,1.972),(.062,HY-.036,2.022))
 def tentacules(b): serre_tete(b); N.tentacules(b,'chair',base=BASE_T,r=.0315,lid=.30,q=(.14,-1,.0))
 def peindre_tentacules(c): x,y,z=BASE_T[-1]; p=V((x*TETE.big,HY+(y-.010-HY)*TETE.big,1.66+(z+.010-1.66)*TETE.big-TETE.low)); N.regard(c,p,(.14,-1,.0),.0300,iris='2f8a5a',ri=.60,rp=.36,dx=.06,lueur=.5); s=c.M('chair'); c.mix(s,T('tissu1',.65),.55*st(.55,.72,noise(c.pos,44,61))); c.glow[s]=.25; c.tissu('serre')
 
+# --- la troupe des robots, la plante et le coprin (machines.py, chars/)
+def feuille(b):   # Hortense : une grande feuille en capeline, sa tige enroulee
+    n=28
+    def f(t,k,d): a=1-.20*max(0,math.cos(t))**8-.10*max(0,-math.cos(t))**6; x=.182*k*math.sin(t)*a; y=HY-.004-.196*k*math.cos(t)*a; return V((x,y,1.918+d-.052*k*k-.024*math.cos(t)*k+.010*k*k*math.sin(3*t)-.10*x*x*8*k))
+    for pid,L in(('feuille',((1.0,-.004),(.99,.005),(.80,.018),(.55,.026),(.28,.031),(.02,.034))),('dessous',((1.0,-.004),(.78,.004),(.52,.010)))): b.loft(pid,[[f(2*math.pi*i/n,k,d) for i in range(n)] for k,d in L],HD,caps=(0,1 if pid=='feuille' else 0))
+    b.loft('dessous',[ring((0,HY,z),a,c,20) for z,a,c in((1.812,.090+EL*.6,.112),(1.814,.0965+EL*.6,.1185),(1.836,.0965+EL*.6,.1185),(1.900,.088,.106))],HD,caps=(0,0)); b.tube('tige',lisse([V((0,HY+.010,1.940)),V((.010,HY+.030,1.985)),V((.040,HY+.030,2.005)),V((.052,HY+.016,1.985)),V((.036,HY+.008,1.972))],9),[(.013,.013),(.010,.010),(.0085,.0085),(.0075,.0075),(.007,.007),(.006,.006),(.005,.005),(.004,.004),(.002,.002)],HD,n=6,up=Y)
+def peindre_feuille(c):
+    q=c.M('feuille','dessous'); X_,Z_=TETE.local(c); y=(c.y-HY)/TETE.big; a=np.arctan2(X_,-(y-.004)); c.mix(q,T('tissu2'),.70*st(.10,.04,np.abs(((a*9/np.pi)%1)-.5))*st(.04,.10,np.hypot(X_,y))); c.mix(c.M('feuille'),T('tissu2'),.65*st(.66,.72,noise(c.pos,46,31))); c.mix(c.M('dessous'),T('tissu2'),.35); c.glow[q]=.18
+def coprin_(b): coprin.heaume(b,1.822,.80); coprin.plumet(b,1.822,.80); b.loft('lame',[ring((0,HY,z),a,c,20) for z,a,c in((1.800,.090+EL*.6,.112),(1.802,.0965+EL*.6,.1185),(1.840,.0965+EL*.6,.1185))],HD,caps=(0,0))
+def peindre_coprin(c):
+    X_,Z_=TETE.local(c); k=c.M('chapeau','meche'); c.mix(k,T('tissu1',.66),.45*st(.55,.80,noise(c.pos*np.array([1,1,.4]),34,41))); c.mix(k,T('tissu1',.70),.55*st(2.02,2.08,Z_)); c.mix(k,T('tissu2',2.2),.50*st(1.875,1.825,Z_-.04*c.n1)); c.mix(c.M('meche'),T('tissu1',.6),.5*st(.2,-.5,c.nz)); c.mix(c.M('encre'),T('tissu2',2.6),.5*st(.5,.95,c.nz)); c.glow[k]=.14
+def jugulaire(b,pid='sangle',z=1.842): b.loft(pid,[ring((0,HY,q),a,c,20) for q,a,c in((z-.030,.090+EL*.6,.112),(z-.028,.0965+EL*.6,.1185),(z,.0965+EL*.6,.1185),(z+.002,.088+EL*.6,.110))],HD,caps=(0,0))
+def grille_pain(b):   # Firmin : le grille-pain et ses deux tartines
+    jugulaire(b); i=len(b.v); y=HY-.002; MA.caisson(b,'chrome',[(1.838,.104,.092,y),(1.842,.117,.104,y),(1.858,.119,.106,y),(1.862,.112,.099,y)],HD,n=20,e=3.6,caps=(0,0)); MA.caisson(b,'tole',[(1.858,.106,.093,y),(1.864,.114,.101,y),(1.905,.116,.103,y),(1.945,.110,.097,y),(1.962,.094,.081,y),(1.967,.074,.062,y)],HD,n=20,e=3.2,caps=(0,1))
+    [b.box('noir',(0,y+q,1.967),(.062,.0125,.003),HD) for q in(-.026,.026)]; MA.tartines(b,(0,y,1.955),HD,k=1.0,h=(.056,.040)); b.box('chrome',(.118,y,1.915),(.004,.006,.030),HD,bev=.2); b.box('noir',(.130,y,1.930),(.013,.017,.0075),HD,bev=.25); disc(b,'noir',(-.060,y-.103,1.880),(0,-1,0),((-.004,.013),(.007,.012),(.009,.004)),HD,m=10); b.box('chrome',(.022,y-.103,1.880),(.040,.004,.0045),HD,bev=.3); H.pencher(b,i,Rx(-3)@Ry(-6),(0,.0,.0))
+def peindre_grille_pain(c): c.tissu('sangle'); q=c.M('tole'); c.mix(q,T('tissu1',1.35),.35*st(.5,.95,c.nz)); p=c.M('pain'); c.mix(p,'a8682c',.7*st(.48,.72,noise(c.pos,40,3))); c.glow[c.M('tole','pain')]=.12
+def capot(b):   # Toner : la vitre et son capot ouvert, une feuille coincee
+    jugulaire(b); i=len(b.v); y=HY-.004; MA.caisson(b,'gris',[(1.846,.104,.100,y),(1.850,.114,.110,y),(1.890,.117,.113,y),(1.894,.128,.120,y),(1.920,.130,.122,y),(1.926,.122,.114,y)],HD,n=20,e=5,caps=(0,1)); b.box('vitre',(0,y,1.9275),(.098,.090,.0025),HD,bev=.04); b.box('noir',(-.104,y-.122,1.908),(.010,.004,.0045),HD,bev=.2); [b.box('touche',(.050+.020*k,y-.122,1.908),(.0070,.0045,.0060),HD,bev=.2) for k in range(3)]
+    d=V((0,-.80,.60)).normalized(); n_=V((0,.60,.80)).normalized(); o=V((0,y+.112,1.936)); b.box('tole',o+d*.112+n_*.009,(.128,.118,.0095),HD,ax=X,ay=d,az=n_,bev=.10); b.box('papier',o+d*.112-n_*.0025,(.106,.096,.0025),HD,ax=X,ay=d,az=n_,bev=.03); [MA.rotule(b,'noir',(.070*s,y+.118,1.932),.011,.016,HD,'C',X,8) for s in(-1,1)]
+    MA.papiers(b,(.030,y-.070,1.940),(.35,-1,-.02),HD,'papier',l=.050,n=5,k=.80,pli=.012); MA.boulette(b,'papier',(-.052,y-.030,1.950),.024,HD)
+def peindre_capot(c):
+    c.tissu('sangle'); X_,Z_=TETE.local(c); t=c.M('tole'); c.mix(t,T('tissu1',1.3),.3*st(.5,.95,c.nz)); g=c.M('gris'); [c.mix(g,k,.95*(np.abs(Z_-1.904+.0068*i)<.0030)*(np.abs(X_)>.118)) for i,k in enumerate(('2fb4e0','e0409a','f4c832'))]; v=c.M('vitre'); c.mix(v,'eafff0',.7*st(.30,.05,np.abs(X_+(c.y-HY)*.5-.02)/.06)); p=c.M('papier'); c.mix(p,'5a5a64',.6*(np.abs(((c.y-HY)*60)%1-.5)<.11)*(np.abs(X_)<.080)); c.glow[p]=.2
+def tuyau(b):   # Amedee : le haut-de-forme en tuyau de poele
+    i=len(b.v); n=22; b.loft('tole',[[V((a*math.sin(t),HY-c*math.cos(t),1.842+z+.016*abs(math.sin(t))**2*(a>.12))) for t in(2*math.pi*k/n for k in range(n))] for a,c,z in((.090+EL*.6,.112,-.012),(.0965+EL*.6,.1185,-.010),(.0970+EL*.6,.1190,-.002),(.148,.172,-.004),(.150,.174,.003),(.098+EL*.6,.120,.008),(.094,.108,.040))],HD,caps=(0,0)); g=lambda z,r:[V((r*math.sin(t),HY-r*1.06*math.cos(t),1.842+z)) for t in(2*math.pi*k/n for k in range(n))]
+    b.loft('tole',[g(.006,.103),g(.060,.099),g(.150,.097),g(.168,.099)],HD,caps=(0,0)); b.loft('laiton',[g(.160,.094),g(.164,.110),g(.188,.120),g(.198,.117),g(.196,.096),g(.166,.090)],HD,caps=(0,0)); b.loft('suie',[g(.172,.092),g(.173,.005)],HD,caps=(0,1)); b.loft('ruban',[g(z,r) for z,r in((.022,.098),(.023,.1065),(.056,.1050),(.057,.096))],HD,caps=(0,0)); MA.rivets(b,'laiton',[(V((.098*math.sin(t),HY-.104*math.cos(t),1.842+.135)),(math.sin(t),-math.cos(t),0)) for t in(2*math.pi*(k+.5)/10 for k in range(10))],.0062,HD); MA.cadran(b,(.0,HY-.112,1.882),(0,-1,.06),.0185,HD,'laiton','cadran','C',12); H.pencher(b,i,Rx(-3)@Ry(5),(0,0,0))
+def peindre_tuyau(c): c.tissu('ruban'); t=c.M('tole'); c.mix(t,T('tissu1',2.2),.35*st(.5,.95,c.nz)); X_,Z_=TETE.local(c); q=c.M('cadran'); c.mix(q,'2a2420',.9*(np.abs(X_*.8+(Z_-1.884)*.5)<.0018)); c.mix(q,'d8382e',.9*(np.hypot(X_,Z_-1.884)<.004)); c.glow[q]=.3
+def calot_(b): planton.calot(b,(-.010,HY+.004,1.866),1.42,'toile','laiton',(-3,-5))
+def peindre_calot(c): c.tissu('toile'); k=c.M('toile'); X_,Z_=TETE.local(c); c.mix(k,T('tissu2'),.9*(np.abs(Z_-1.896-1.3*((c.y-HY)/TETE.big)**2+.16*X_)<.0030)); q=c.M('laiton'); c.mix(q,'8a4a28',.5*st(.5,.75,c.n1))
+def casque_antenne(b):   # coque de robot : oreillettes, antenne, gyrophare
+    couronne(b,TETE,'coque',[(1.9185,.010,0),(1.914,.020,0),(1.902,.024,0),(1.882,.0235,0),(1.858,.0215,0),(1.832,.0200,34),(1.800,.0190,56),(1.772,.0180,66)],n=25)
+    [disc(b,'cache',((.098+EL)*s,HY+.004,1.752),(s,0,0),((-.010,.036),(.012,.038),(.022,.033),(.024,.012)),HD,m=14) for s in(-1,1)]; MA.antenne(b,(.124+EL,HY+.004,1.762),.165,HD,'acier','boule',(.10,.05),.0042); disc(b,'acier',(-.122-EL,HY+.004,1.752),(-1,0,0),((0,.014),(.006,.012),(.008,.004)),HD,m=8); MA.gyrophare(b,(0,HY+.006,1.936),HD,'acier','gyro',.92)
+def peindre_casque_antenne(c): k=c.M('coque'); X_,Z_=TETE.local(c); c.mix(k,T('tissu1',1.4),.4*st(.4,.95,c.nz)); c.mix(k,T('tissu2'),.95*(np.abs(np.abs(X_)-.052)<.0070)*(Z_>1.80)); g=c.M('gyro'); c.mix(g,'fff0b0',.6*st(.5,.95,c.nz))
+
 HM=H.PIECES; FM=_femme['PIECES']; HT=lambda *k:H.tasse(*k)['tasse']
 def d_ici(n): return (FM if ELLE else HM).get(n)   # deja faite pour ce corps
 def reprise(n,autre): return d_ici(n) or autre
@@ -381,11 +415,18 @@ PIECES={k:v for k,v in {
  'chapeau-champignons':chapeau('Champignons','girolle',champignons,peindre_champi,('ec8f2a','4fd8d0'),None,uvk=dict(lame=.4,pied=.5),chapeau=(t1,'plain'),bleu=(t2,'glow'),lame=('f6dca0','glow'),pied=('f0e4c4','plain')),
  'chapeau-charlotte':chapeau('Charlotte de douche','barbotin',charlotte,peindre_charlotte,('f29ab8','d9527e'),P.tasse(1.800,.097,.150,.114),toile=C1,elastique=C2),
  'chapeau-cornes':chapeau('Cornes de chèvre','cabriole',cornes,peindre_cornes,('8a7458','2a2028'),None,uvk=dict(serre=.7),corne=(t1,'plain'),serre=C2),
- 'chapeau-cloche':chapeau("Cloche d'argent",'thermidor',cloche,peindre_cloche,('c2c8d2','e6b84a'),P.tasse(1.844,.095,.098,.102,-.07),argent=(t1,'metal'),bouton=(t2,'metal')),
+ 'chapeau-cloche':chapeau("Cloche d'argent",'thermidor',cloche,peindre_cloche,('c2c8d2','e6b84a'),P.tasse(1.836,.092,.100,.096,-.07),argent=(t1,'metal'),bouton=(t2,'metal')),
  'chapeau-fleur-cactus':chapeau('Fleur de cactus','piquant',fleur,peindre_fleur,('f0428a','4f8f4c'),None,uvk=dict(serre=.7),petale=(t1,'plain'),coeur=('ffd23a','plain'),serre=C2),
- 'chapeau-detective':chapeau('Feutre à plume de pigeon','ramier',feutre_ramier,peindre_ramier,('3f4454','7a2430'),HT(1.828),feutre=C1,galon=C2,plume=('d8dce6','plain')),
+ 'chapeau-detective':chapeau('Feutre à plume de pigeon','ramier',feutre_ramier,peindre_ramier,('3f4454','7a2430'),P.tasse(1.818,.089,.088,.107),feutre=C1,galon=C2,plume=('d8dce6','plain')),
  'chapeau-scooter':chapeau('Casque de scooter','cagouille',scooter,peindre_scooter,('d8382e','fbf6ea'),P.tasse(1.760,.100,.158,.118),uvk=dict(sangle=.4),coque=(t1,'plain'),bande_=(t2,'plain'),joint=('2a2024','leather'),sangle=('2a2024','leather')),
  'chapeau-tentacules':chapeau("Tentacules d'escargot",'cagouille',tentacules,peindre_tentacules,('c8b878','d8382e'),None,uvk=dict(oeil=1.6,serre=.7),chair=(t1,'plain'),oeil=('fff6e0','plain'),paup=(T('tissu1',.9),'plain'),serre=C2),
+ 'chapeau-feuille':chapeau('Capeline en feuille','hortense',feuille,peindre_feuille,('c8dc74','8a2444'),P.tasse(1.812,.090,.082,.110),uvk=dict(tige=.6),feuille=(t1,'plain'),dessous=(T('tissu1',.85),'plain'),tige=('7fae52','plain')),
+ 'chapeau-coprin':chapeau('Heaume de coprin','coprin',coprin_,peindre_coprin,('f4ecd8','1c1824'),P.tasse(1.800,.092,.150,.112),uvk=dict(meche=.7,encre=.6,lame=.5,herbe=.5),chapeau=(t1,'plain'),meche=(T('tissu1',.94),'plain'),encre=(t2,'plain'),lame=('4a3f4e','plain'),herbe=('7fae52','plain')),
+ 'chapeau-grille-pain':chapeau('Grille-pain','firmin',grille_pain,peindre_grille_pain,('8fd0bc','5a4a3a'),P.tasse(1.812,.090,.100,.110),uvk=dict(noir=.5),tole=(t1,'plain'),sangle=(t2,'leather'),chrome=('c4ccd6','metal'),noir=('2c2c34','plain'),pain=('e8bc78','plain'),croute=('9a5a28','plain')),
+ 'chapeau-capot':chapeau('Vitre et capot ouvert','toner',capot,peindre_capot,('ded6c4','8a9098'),P.tasse(1.812,.090,.098,.110),uvk=dict(noir=.5,touche=.5),tole=(t1,'plain'),gris=(t2,'plain'),sangle=('24242c','leather'),vitre=('6fd0a0','glow'),papier=('fbf8ee','plain'),noir=('2c2c34','plain'),touche=('f0f0ea','plain')),
+ 'chapeau-tuyau':chapeau('Tuyau de poêle','soupape',tuyau,peindre_tuyau,('3a3d48','8a2a34'),P.tasse(1.832,.090,.110,.108),uvk=dict(suie=.4,cadran=1.6,laiton=.8),tole=(t1,'metal'),ruban=C2,laiton=('e0aa48','metal'),suie=('15141a','plain'),cadran=('fbf3dc','plain')),
+ 'chapeau-calot':chapeau('Calot de planton','planton',calot_,peindre_calot,('4f5a3c','c8382e'),P.tasse(1.846,.082,.064,.103,-.052,-.087),toile=C1,laiton=LAITON),
+ 'chapeau-antenne':chapeau('Casque à antenne','brutus',casque_antenne,peindre_casque_antenne,('e8b33a','2c3440'),P.tasse(1.776,.088,.134,.103),uvk=dict(boule=.6,gyro=.7),coque=(t1,'plain'),cache=(t2,'plain'),acier=('b8c0cc','metal'),boule=('d8382e','plain'),gyro=('ff9a2a','glow')),
 }.items() if v}
 NEUVES=[n for n in PIECES if not d_ici(n)]   # sans nom demande, on ne refait que celles d'ici
 P.PIECES={**(FM if ELLE else HM),**PIECES}

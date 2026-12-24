@@ -45,6 +45,9 @@ const TONES: Readonly<Record<Exclude<CastId, Take>, Tone>> = {
   ...{ barbotin: ["young", 1.26, 1], cabriole: ["lady", 1.2] },
   ...{ thermidor: ["old", 0.92, 1], piquant: ["tough", 0.86] },
   ...{ ramier: ["old", 1.04], cagouille: ["young", 1.2] },
+  ...{ hortense: ["lady", 1.15], coprin: ["old", 1.18, 1] },
+  ...{ firmin: ["young", 1.12, 1], toner: ["strong", 0.78] },
+  ...{ soupape: ["old", 0.86], planton: ["tough", 0.81] },
   // (les morts-vivants : plus graves que les vivants, et râpeux)
   ...{ suaire: ["lady", 0.8], rogaton: ["strong", 0.76] },
   ...{ compost: ["old", 0.78], canape: ["young", 0.8, 1] },

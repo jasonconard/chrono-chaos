@@ -9,11 +9,12 @@ interface Bleeder {
 export interface Blood {
   readonly drop: string;
   readonly pool: string;
+  /** Un robot : des pièces de ces couleurs, et rien qui tache */
+  readonly scraps?: readonly string[];
 }
 
 const RED: Blood = { drop: "#b3121a", pool: "#7d0c12" };
 const SLIME: Blood = { drop: "#7be03a", pool: "#4fae22" };
-const OIL: Blood = { drop: "#2c2622", pool: "#12100f" };
 
 /** L'équipage du vaisseau écrasé, et deux loufoques */
 const AZURE: Blood = { drop: "#2f7df0", pool: "#1c4fb0" };
@@ -25,10 +26,23 @@ const SAP: Blood = { drop: "#a5d86a", pool: "#6f9c3c" };
 /** Un mort-vivant : ce n'est plus de première fraîcheur */
 const STALE: Blood = { drop: "#6d4a1c", pool: "#46310f" };
 
+/** Un coprin fond en encre */
+const INK: Blood = { drop: "#2b2536", pool: "#14101c" };
+
+/** Un robot : boulons, tôle à sa couleur, et étincelles */
+const robot = (...paint: string[]): Blood => ({
+  ...{ drop: "#2c2622", pool: "#12100f" },
+  scraps: ["#aab4bd", "#ffd04a", "#ff9a2e", ...paint],
+});
+
 const OTHERS: Partial<Record<CastId, Blood>> = {
-  ...{ xzirr: SLIME, brutus: OIL, vrac: AZURE, broutille: AMBER },
+  ...{ xzirr: SLIME, vrac: AZURE, broutille: AMBER },
   // (homard et escargot : leur sang est vraiment bleu)
   ...{ thermidor: AZURE, cagouille: AZURE, piquant: SAP },
+  ...{ hortense: SAP, coprin: INK },
+  ...{ brutus: robot("#e0b020"), firmin: robot("#8fe0c4", "#ffb3b8") },
+  ...{ toner: robot("#efe8d8", "#2fb4e0"), planton: robot("#a5552a") },
+  ...{ soupape: robot("#1f7a50", "#c0703a") },
 };
 
 export const bloodOf = ({ cast, undead }: Bleeder): Blood =>

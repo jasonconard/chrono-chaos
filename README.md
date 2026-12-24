@@ -76,7 +76,7 @@ L'horloge de l'écran titre passe d'une carte à l'autre toutes les huit seconde
 
 La troupe (`src/app/game/troops.ts`) dit parmi qui les bots sont tirés : celle que la carte conseille, un thème, tout le monde, ou la sienne (dix au plus, de douze personnages, créés compris). Trop petite, elle est complétée au hasard.
 
-On choisit parmi 59 personnages (ou un au hasard), et cinq armes pour la carte, parmi 47. La première est celle que tout le monde a au départ, bots compris ; les quatre autres sont posées dans l'arène, à la place des armes habituelles, et reviennent 20 s après avoir été prises. Toucher une place, puis une arme ; « Set au hasard » en tire cinq. En ligne, ce sont les armes de l'hôte ; chacun garde son personnage. On y va aussi depuis la fin d'une partie, hors ligne, pour rejouer aussitôt avec un autre choix.
+On choisit parmi 65 personnages (ou un au hasard), et cinq armes pour la carte, parmi 47. La première est celle que tout le monde a au départ, bots compris ; les quatre autres sont posées dans l'arène, à la place des armes habituelles, et reviennent 20 s après avoir été prises. Toucher une place, puis une arme ; « Set au hasard » en tire cinq. En ligne, ce sont les armes de l'hôte ; chacun garde son personnage. On y va aussi depuis la fin d'une partie, hors ligne, pour rejouer aussitôt avec un autre choix.
 
 On garde toutes les armes ramassées, et on passe de l'une à l'autre ; elles se perdent en mourant. Une arme rangée pendant qu'on la recharge est à recharger de nouveau. Les bots prennent celle qui convient à la distance.
 
@@ -102,7 +102,7 @@ L'arc met une seconde à se tendre à fond ; recharger le détend sans tirer. Pl
 
 Les armes à fort impact (revolvers, silex, mousquet, fusil à vapeur, parapluie, tromblon, fusil à pompe) font monter le viseur à chaque tir ; il redescend seul, ou plus vite si on le retient (`kick` dans les chiffres de l'arme, `src/app/game/aim-kick.ts`).
 
-Le **mode gore** (réglages, désactivé au départ) remplace les étoiles par des giclées et des taches au sol et aux murs : rouge, vert pour Xzirr, huile pour BR-U7 (`src/app/render/blood.ts`). C'est un réglage de chaque joueur, même en ligne.
+Le **mode gore** (réglages, désactivé au départ) remplace les étoiles par des giclées et des taches au sol et aux murs : rouge, vert pour Xzirr, boulons et étincelles pour les robots (`src/app/render/blood.ts`). C'est un réglage de chaque joueur, même en ligne.
 
 Quand un coup donne la victoire, il se rejoue au **ralenti** avant le classement : la caméra suit la balle, la flèche ou la dynamite jusqu'à sa cible, ou tourne autour d'un coup au corps à corps. Tirer, sauter ou « Passer » l'abrège. Une partie finie au temps n'en a pas. Le film (`src/app/game/finale.ts`) est calculé par chaque appareil, même en ligne.
 
@@ -209,7 +209,7 @@ Le panneau de mesures se montre avec « Afficher les FPS », dans les réglages.
 | `src/app/game/` | La boucle qui relie tout. |
 | `src/app/pages/`, `hud/`, `shared/` | Les écrans Angular. |
 | `android/` | Le projet de l'app Android (Capacitor). |
-| `design/` | Sources Blender : 59 personnages, 44 armes, animations et leurs scripts. |
+| `design/` | Sources Blender : 65 personnages, 44 armes, animations et leurs scripts. |
 
 `design/viewmodels/` contient les armes vues à la première personne, `design/props/` les objets du décor. Chaque script refait son `.glb`, à copier dans `src/assets/` :
 

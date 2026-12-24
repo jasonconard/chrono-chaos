@@ -79,6 +79,17 @@ export const CAST = {
   cabriole: role("Odile Cabriole", "Années 70", 0.17),
   barbotin: role("Barbotin", "Années 80", 0.14, { belly: 0.22 }),
   cagouille: role("Fulgence Cagouille", "Aujourd’hui", 0.13, { belly: 0.22 }),
+  hortense: role("Hortense Croquetout", "Années 50", 0.25, { size: 1.02 }),
+  coprin: role("Enguerrand Coprin", "Moyen Âge", 0.14),
+  // (les robots)
+  firmin: role("Firmin 2000", "Années 60", 0.13),
+  toner: role("Toner de Brest", "Années 90", 0.14, {
+    ...{ size: 1.03, belly: 0.23 },
+  }),
+  soupape: role("Amédée Soupape", "Belle Époque", 0.14, {
+    ...{ size: 1.04, belly: 0.22 },
+  }),
+  planton: role("Planton 12 bis", "Conquête spatiale", 0.13, { size: 1.05 }),
 } as const satisfies Record<string, Role>;
 
 export type CastId = keyof typeof CAST;

@@ -55,6 +55,19 @@ describe("ceux de la basse-cour", () => {
   });
 });
 
+describe("les robots et les derniers loufoques", () => {
+  it("se touchent là où on les voit", () => {
+    // (le bac à papier et la chaudière dépassent, pas le frigo)
+    expect(over("toner", 0.21, 1.1)).toBe("torso");
+    expect(over("soupape", 0.21, 1.1)).toBe("torso");
+    expect(over("firmin", 0.21, 1.1)).toBeNull();
+    // (la jupe de la plante compte, sa feuille et le chapeau du coprin non)
+    expect(over("hortense", 0.3, 0.6)).toBe("leg");
+    expect(over("coprin", 0.3, 0.6)).toBeNull();
+    expect(over("coprin", 0, 2)).toBeNull();
+  });
+});
+
 describe("ceux de la Planète K", () => {
   it("se touchent là où on les voit", () => {
     // (Broutille est plus petite, et plus large)

@@ -43,9 +43,10 @@ describe("Basse-cour et Cie", () => {
   const wild = [
     ...(["barbotin", "cabriole", "thermidor"] as const),
     ...(["piquant", "ramier", "cagouille"] as const),
+    ...(["hortense", "coprin"] as const),
   ];
 
-  it("réunit les six, et l'insecte géant pour faire sept adversaires", () => {
+  it("réunit les huit, et l'insecte géant", () => {
     const { members, name } = fitTroop("bassecour", "town")!;
     expect(name).toBe("Basse-cour et Cie");
     expect(members).toEqual([...wild, "xzirr"]);
@@ -57,6 +58,22 @@ describe("Basse-cour et Cie", () => {
     for (const { members } of READY) {
       expect(members.length).toBeLessThanOrEqual(MOST_MEMBERS);
     }
+  });
+});
+
+describe("Pièces et main-d'œuvre", () => {
+  it("réunit les cinq robots, et celles qui les réparent", () => {
+    const { members, name } = fitTroop("robots", "town")!;
+    expect(name).toBe("Pièces et main-d’œuvre");
+    expect(members).toEqual([
+      ...(["brutus", "firmin", "toner", "soupape", "planton"] as const),
+      ...(["ophelia", "juno", "broutille"] as const),
+    ]);
+  });
+
+  it("prête sa photocopieuse à la tour et son gardien à la planète", () => {
+    expect(fitTroop(null, "tower")!.members).toContain("toner");
+    expect(fitTroop(null, "planet")!.members).toContain("planton");
   });
 });
 
