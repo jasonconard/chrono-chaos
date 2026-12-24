@@ -1,7 +1,9 @@
 /**
  * Banc d'essai du créateur : sert cette page, la pilote dans un Chromium sans fenêtre
  * et enregistre les planches.
- *   node design/roster/essai/planches.mjs <corps> <dossier> [planche ...]
+ *   node design/roster/essai/planches.mjs <corps> <dossier> [planche ...] [famille=mot,mot ...]
+ * coiffure=crete,rase : seulement ces pièces de la famille (« matChapeau* chapeau=viking » par exemple).
+ * Une rencontre de plus de 64 images s'enregistre en plusieurs planches, -1, -2...
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -9,15 +11,20 @@ import { fileURLToPath } from "node:url";
 import { ouvrir } from "./banc.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const [body = "femme", folder = ".", ...wanted] = process.argv.slice(2);
+const [body = "femme", folder = ".", ...rest] = process.argv.slice(2);
+const wanted = rest.filter((word) => !word.includes("="));
+const only = Object.fromEntries(rest.filter((word) => word.includes("=")).map((word) => word.split("=")).map(([slot, names]) => [slot, names.split(",")]));
 const out = resolve(folder);
 mkdirSync(out, { recursive: true });
 
 /** Les planches, d'après le nombre de mélanges (combos-<corps>.ts) et les pièces du corps */
 const sheetsOf = (count, pieces) => {
 const ALL = Array.from({ length: count }, (_, i) => i);
-const of = (slot) => Object.keys(pieces).filter((id) => pieces[id].famille === slot);
 const name = (id) => id.slice(id.indexOf("-") + 1);
+const of = (slot) => {
+  const all = Object.keys(pieces).filter((id) => pieces[id].famille === slot);
+  return only[slot] ? only[slot].map((one) => all.find((id) => name(id) === one)).filter(Boolean) : all;
+};
 /** Chaque pièce d'une famille avec chaque pièce d'une autre, tout le reste égal */
 const cross = (across, down, extra) => [
   of(down).flatMap((b) => of(across).map((a) => ({ design: 0, wear: { [across]: a, [down]: b }, label: `${name(a)}, ${name(b)}`, ...extra }))),
@@ -53,6 +60,15 @@ return {
   matVisageCoiffure: [...cross("visage", "coiffure", { turn: 28, bone: "head", up: 0.09, tall: 0.44 }), 340, 340],
   matVisageFace: [of("visage").flatMap((id) => [0, 90].map((turn) => ({ design: 0, wear: { visage: id, coiffure: of("coiffure").find((one) => pieces[one].oreilles) ?? of("coiffure")[0] }, bone: "head", up: 0.07, tall: 0.36, turn, label: `${name(id)}` }))), 4, 460, 460],
   ...Object.fromEntries([["Face", 25], ["Profil", 100], ["Dos", 200]].map(([side, turn]) => [`matChapeau${side}`, [...cross("coiffure", "chapeau", { turn, bone: "head", up: 0.13, tall: 0.62 }), 320, 340]])),
+  // chaque coiffure, puis chaque chapeau, de face, de profil et de dos
+  matTour: [of("coiffure").flatMap((coiffure) => [25, 95, 205].map((turn) => ({ design: 0, wear: { coiffure }, bone: "head", up: 0.02, tall: 0.8, turn, label: name(coiffure) }))), 6, 340, 380],
+  matTourChapeau: [of("chapeau").flatMap((chapeau) => [25, 95, 205].map((turn) => ({ design: 0, wear: { chapeau, ...(only.coiffure ? { coiffure: of("coiffure")[0] } : {}) }, bone: "head", up: 0.12, tall: 0.72, turn, label: name(chapeau) }))), 6, 340, 380],
+  // la tête en mouvement, avec les hauts à col haut et les cheveux longs
+  ...Object.fromEntries([["Course", { clip: "Run", at: 1.3, turn: 150 }], ["Accroupi", { clip: "Low", turn: 150 }], ["AccroupiFace", { clip: "Sneak", at: 1.2, turn: 30 }], ["Roulade", { clip: "RollR", once: true, at: 0.42, turn: 60 }], ["Tapi", { clip: "Tuck", turn: 60 }]].map(([key, shot]) => [`matCoiffureHaut${key}`, [...cross("coiffure", "haut", { bone: "neck", up: 0.0, tall: 0.9, ...shot }), 300, 320]])),
+  ...Object.fromEntries([["Accroupi", { clip: "Low", turn: 130 }], ["Course", { clip: "Run", at: 1.3, turn: 200 }]].map(([key, shot]) => [`matChapeauHaut${key}`, [...cross("chapeau", "haut", { bone: "neck", up: 0.08, tall: 0.95, ...shot }), 300, 320]])),
+  // les deux tissus en vert et rose : ce qui garde sa couleur d'origine est fixe
+  matTissus: [["coiffure", "chapeau"].flatMap((slot) => of(slot).filter((id) => pieces[id].canaux.includes("tissu1")).map((id) => ({ design: 0, wear: { [slot]: id }, fabrics: { [slot]: ["#1fb53a", "#ff4fb0"] }, bone: "head", up: 0.1, tall: 0.75, turn: 30, label: name(id) }))), 8, 260, 300],
+  matChapeauVisage: [...cross("chapeau", "visage", { bone: "head", up: 0.13, tall: 0.62, turn: 18 }), 300, 320],
   // la jupe de l'essai à côté de celle, d'origine, de Victoria
   jupes: [pieces["bas-jupe"] ? ["Low", "Sneak", "Slide", "Tuck", "Run"].flatMap((clip) => [
     { design: 0, wear: { haut: "haut-tailleur", bas: "bas-jupe" }, clip, turn: 50, label: `essai, ${clip}` },
@@ -71,13 +87,22 @@ await ouvrir(body, async ({ run, send }) => {
   const sheets = sheetsOf(await run("essai.COMBOS.length"), await run("essai.pieces"));
   for (const [name, [shots, columns, width, height]] of Object.entries(sheets)) {
     if (!shots.length || (wanted.length && !wanted.includes(name))) continue;
-    save(name, await run(`(async () => {
+    // (huit colonnes et huit rangées au plus : au-delà, on ne voit plus rien)
+    const grid = name.startsWith("mat");
+    const pages = [];
+    for (let row = 0; row < shots.length / columns; row += grid ? 8 : Infinity) {
+      for (let column = 0; column < columns; column += grid ? 8 : Infinity) {
+        pages.push(shots.filter((_, i) => i % columns >= column && i % columns < column + (grid ? 8 : columns) && Math.floor(i / columns) >= row && Math.floor(i / columns) < row + (grid ? 8 : Infinity)));
+        pages.at(-1).columns = Math.min(columns - column, grid ? 8 : columns);
+      }
+    }
+    for (const [page, part] of pages.entries()) save(pages.length > 1 ? `${name}-${page + 1}` : name, await run(`(async () => {
       const { COMBOS } = essai;
-      const shots = ${JSON.stringify(shots)}.map((shot) => shot.wear
+      const shots = ${JSON.stringify(part)}.map((shot) => shot.wear
           // (les pièces demandées, dans leurs couleurs d'origine)
-          ? { ...shot, design: { ...COMBOS[0], pieces: { ...COMBOS[0].pieces, ...shot.wear }, fabrics: {} } }
+          ? { ...shot, design: { ...COMBOS[0], pieces: { ...COMBOS[0].pieces, ...shot.wear }, fabrics: shot.fabrics ?? {} } }
           : shot);
-      return essai.sheet(shots, ${columns}, ${width}, ${height});
+      return essai.sheet(shots, ${part.columns}, ${width}, ${height});
     })()`));
     console.log("planche", name);
   }

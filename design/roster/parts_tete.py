@@ -1,0 +1,301 @@
+"""Createur de personnages : coiffures et couvre-chefs communs aux deux corps, memes regles, meme cuisson et memes formats que parts.py.
+Blender -b --factory-startup -P parts_tete.py -- <femme|homme> [piece ...]   -> src/assets/parts/<corps>/
+
+Le corps change les mesures (crane, epaules) ; la forme est la meme. Les pieces deja faites par parts.py et parts_homme.py ne sont pas
+refaites sans les nommer : elles ne sont ici que pour l'ordre de la liste, et pour l'autre corps.
+Repere des formes : la tete d'origine, avant TETE.grandir ; crane de demi-largeur .082, yeux a z=1.744, oreilles jusqu'a .094 (femme) ou .104 (homme)."""
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import parts as P
+from types import SimpleNamespace
+CORPS=next((a for a in sys.argv[sys.argv.index('--')+1:] if a in('femme','homme')),'femme') if '--' in sys.argv else 'femme'; ELLE=CORPS=='femme'
+if '--' in sys.argv: sys.argv=[a for a in sys.argv if a!=CORPS]
+_femme=dict(vars(P)); import parts_homme as H   # (parts_homme remplace les mesures communes de parts)
+if ELLE: vars(P).update({k:_femme[k] for k in('K','CORPS','SORTIE','NR','CRANE','BIG','LOW','COU','POIGNET','CHEVILLE','TAILLE','PIECES')}); H.G,H.BIG,H.LOW=P.victoria.F,P.BIG,P.LOW
+else: P.victoria=SimpleNamespace(F=H.G,K=P.K)
+from parts import *
+from rosa import heart
+TETE=H.G; VOISINS=('visage-victoria' if ELLE else 'visage-dorian',)
+EL=0 if ELLE else .006   # les oreilles de l'homme sont plus ecartees : ce qui les couvre aussi
+t1,t2=T('tissu1'),T('tissu2'); CH_=T('cheveux'); C1,C2=(t1,'cloth'),(t2,'cloth'); LAITON,OR=('d39a3a','metal'),('ecb844','metal')
+
+# ================= coiffures =================
+LW=lambda v:HD if v.z>1.66 else {'head':.55,'chest':.45} if v.z>1.585 else {'head':.15,'chest':.85} if v.z>1.52 else CH
+def tomber(b):
+    """le dos de l'homme est plus epais : les cheveux longs s'en ecartent d'autant"""
+    if ELLE: return
+    for i,(x,y,z) in enumerate(b.v): b.v[i]=(x*(1+.06*sst(1.64,1.50,z)),y+.020*sst(1.66,1.50,z)*sst(.0,.09,y)-.013*sst(1.56,1.42,z)*sst(-.09,-.14,y),z)
+def coiffure(nom,de,build,peindre=None,oreilles=True,tissus=None,grandie=False,**mats):
+    """grandie : la forme vient de parts.py, qui la met deja a l'echelle"""
+    def faire(b):
+        build(b)
+        if not grandie: tomber(b); TETE.grandir(b)
+    def detail(c):
+        if peindre: peindre(c)
+    m=dict(hair=(CH_,'hair'),lien=('17171c','leather'),or_=('f0b93a','metal'),ras=(T('peau'),'skin')); m.update(mats); detail.canaux=('cheveux',)+(('tissu1',) if tissus else ())+(('peau',) if 'ras' in mats or build in RAS else ())
+    return dict(famille='coiffure',nom=nom,de=de,build=faire,detail=detail,mats=m,voisins=VOISINS,regles=dict(oreilles=oreilles),**(dict(tissus=tissus) if tissus else {}))
+# crane rase : une peau de cheveux ras, qui s'efface dans le teint a la lisiere
+LISIERE=([1.690,1.705,1.722,1.740,1.770,1.800,1.826,1.846,1.858],[112,97,79,72,64,53,42,28,0])
+def sur(d,z,e):
+    """un point pose sur le crane : angle depuis le devant (degres), hauteur, epaisseur"""
+    t=math.radians(d); f,a,k=TETE.tour(z); return V(((a+e)*sp(math.sin(t),2.3),HY-((f if abs(d)<90 else k)+e)*sp(math.cos(t),2.3),z))
+SOMMET=(1.9185,.0,0)   # ferme une couronne au-dessus de la pointe du crane
+def ras(b):
+    R=[]; n=27
+    for z in(1.9185,1.9175,1.914,1.906,1.895,1.881,1.866,1.850,1.835,1.818,1.800,1.780,1.760,1.740,1.722,1.706,1.690,1.676):
+        f,a,k=TETE.tour(min(z,1.909)); g=0 if z>1.86 else max(0,float(np.interp(z,*LISIERE))-9); q=.02 if z>1.918 else 1; e=.0030; u=(max(0,1-(max(0,z-1.866)/.052)**1.7))**.6; f,a,k=(max(v,w*u) for v,w in zip((f,a,k),TETE.tour(1.866))) if z>1.866 else (f,a,k); R.append([V((q*(a+e)*sp(math.sin(t),2.45),HY-q*((f if math.cos(t)>0 else k)+e)*sp(math.cos(t),2.45),z)) for t in(math.radians(g+(360-2*g)*j/(n-1)) for j in range(n))])
+    b.loft('ras',R,HD,caps=(0,0),closed=False)
+def peindre_ras(c,force=.50):
+    m=c.M('ras'); c.nue('ras'); X_,Z_=TETE.local(c); th=np.degrees(np.arctan2(np.abs(X_),-(c.y-HY))); k=st(-3,7,th-np.interp(Z_,*LISIERE)+3*(c.n2-.5))*st(1.682,1.728,Z_+.012*(c.n2-.5)); k=np.where(Z_>1.862,1,k); c.mix(m,T('cheveux',.8),force*k*(.80+.35*c.n4)); c.mix(m,T('peau',.60,.56,.58),.30*k)
+def crane_rase(b): ras(b)
+def crete(b):   # Rouille, sans les lunettes : crete en eventail, cotes ras
+    ras(b); n=9
+    for i in range(n): t=math.radians(44+15.5*i); p=V((0,HY-math.cos(t)*.092,1.815+math.sin(t)*.092)); d=V((0,-math.cos(t)*.75+.25,math.sin(t)+.15)).normalized(); L=.095+.050*math.sin(math.pi*i/(n-1)); b.loft('hair',chain([p-d*.02,p+d*L*.5,p+d*L],[(.024,.030),(.020,.030),(.003,.004)],6,X),HD)
+def peindre_crete(c): peindre_ras(c,.42); h=c.M('hair'); r=np.hypot(c.y-HY,c.z-1.81); c.mix(h,T('cheveux',.55),.5*st(.125,.095,r)); c.mix(h,T('cheveux',1.5),.5*st(.16,.23,r))
+def asymetrique(b):   # Nyx, sans les implants : tout du cote gauche, l'autre ras
+    ras(b); R=[]
+    for z,a,c_,g in((1.902,.060,.084,-30),(1.872,.092,.112,-26),(1.80,.106+EL,.124,30),(1.755,.111+EL*1.3,.126,38),(1.71,.114+EL*1.3,.127,44),(1.64,.116+EL,.124,48),(1.565,.108,.110,52)): R.append([V((a*math.sin(t)*(1-.05*(j%2)),HY-c_*math.cos(t)*(1-.05*(j%2)),z)) for j,t in enumerate(math.radians(g+(200-g)*k/11) for k in range(12))])
+    w=lambda v:HD if v.z>1.60 else {'head':.7,'chest':.3}; b.loft('hair',[[V((p.x*.45-.004,HY+(p.y-HY)*.45,1.931)) for p in R[0]]]+R+[[V((p.x*.7,HY+(p.y-HY)*.7,p.z+.03)) for p in R[-1]]],w,caps=(1,0),closed=False)
+    b.tube('hair',[fc(-.030,.050,1.912),fc(-.005,.110,1.880),fc(.040,.116,1.820),fc(.074,.098,1.750),fc(.086,.082,1.67),fc(.076,.080,1.60)],[(.022,.014),(.040,.018),(.040,.018),(.030,.014),(.020,.010),(.003,.003)],HD,n=6); b.tube('hair',[fc(-.034,.03,1.916),fc(-.034,.098,1.882),fc(-.002,.114,1.838),fc(.030,.110,1.800)],[(.016,.010),(.026,.014),(.020,.012),(.003,.003)],HD)
+def peindre_asymetrique(c): peindre_ras(c,.45); f=c.M('hair'); c.mix(f,T('tissu1'),.85*st(1.71,1.58,c.z)); c.mix(f,T('cheveux',1.4),.5*st(1.82,1.90,c.z))
+RAS=(crane_rase,crete,asymetrique)
+def nattes(b):   # Sigrun, sans le casque : raie au milieu, deux tresses devant les epaules
+    b.hair('hair',[(1.896,.062,.086,0,-.002),(1.882,.076,.100,4,-.002),(1.856,.089,.112,26,.0),(1.822,.096,.118,44,.0),(1.765,.098,.121,62,.0),(1.705,.096,.120,72,.002),(1.655,.088,.112,80,.006),(1.630,.070,.092,86,.008)],top=1.924,n=19,wav=-.025)
+    for x in(-1,1):
+        b.tube('hair',[fc(.004*x,.080,1.894),fc(.034*x,.106,1.856),fc(.070*x,.086,1.812),fc(.090*x,.052,1.755),fc(.094*x,.030,1.700)],[(.012,.010),(.024,.014),(.024,.014),(.018,.013),(.008,.008)],HD,n=6)
+        b.tube('hair',[(x*(.092+.022*sst(0,4,k)),-.030-.026*k if k<5 else -.158+.001*k,1.735-.045*k) for k in range(9)],[(.016,.015)]+[(.025,.023) if k%2 else (.016,.015) for k in range(1,8)]+[(.014,.012)],LW,n=6,up=X); b.tube('noeud',[(x*.114,-.150,1.386),(x*.114,-.149,1.362)],[(.021,.019)]*2,CH,n=7,up=X); b.tube('hair',[(x*.114,-.149,1.364),(x*.114,-.148,1.338),(x*.114,-.147,1.305)],[(.012,.011),(.019,.017),(.003,.003)],CH,n=6,up=X)
+def peindre_nattes(c):
+    c.tissu('noeud'); h=c.M('hair'); t=h&(c.ax>.075)&(c.z<1.70); c.mix(t,T('cheveux',.5),.6*st(.35,.9,np.sin((c.z+np.abs(c.ax-.112)*1.1)*140))); X_,Z_=TETE.local(c); c.mix(h&(c.z>1.80),T('cheveux',.45),.75*st(.0035,.0010,np.abs(X_)))
+def frange(b):   # Monica : carre court d'un seul tenant, frange droite en meches
+    n=23; G=[]
+    for z,a,cc,g in((1.922,.002,.002,40),(1.911,.050,.064,40),(1.888,.080,.101,44),(1.845,.098,.119,54),(1.790,.105,.126,60),(1.735,.108,.128,61),(1.690,.107,.125,61),(1.655,.102,.117,60),(1.628,.091,.103,58),(1.633,.072,.082,60)):
+        G.append([V(((a+EL*.7*(z<1.9))*math.sin(t),HY-cc*math.cos(t),z+((.005 if j%2 else -.004) if z<1.64 else 0))) for j,t in enumerate(math.radians(g+(360-2*g)*j/(n-1)) for j in range(n))])
+    b.loft('hair',G,HD,caps=(0,0),closed=False); n=21; F=[]; I_=[0,.011,.002,.009,.001,.012,.003,.008,.0,.010,.002]
+    for a,cc,z in((.016,.004,1.926),(.050,.066,1.914),(.082,.105,1.888),(.099,.123,1.846),(.103,.127,1.812),(.101,.124,0)):
+        r=[]
+        for d in(0,.009):
+            q=[]
+            for i in range(n): u=i/(n-1)*2-1; t=math.radians(72*u); h=z or 1.7795+I_[i%11]*.8-.016*max(0,abs(u)-.72)/.28; q.append(V((max(.001,a-d)*math.sin(t),HY-max(.001,cc-d)*math.cos(t),h-(d if z>1.82 else 0))))
+            r+=q if d==0 else q[::-1]
+        F.append(r)
+    b.loft('hair',F,HD)
+def peindre_frange(c):
+    x,z=TETE.local(c); h=c.M('hair'); an=np.arctan2(x,-(c.y-HY)); sr=np.sin(an*31+np.sin(an*13)*1.7); s_=np.sin(an*17+1.3); m=c.mix
+    m(h,T('tissu1'),.70*st(1.690,1.628,z)*(.30+.70*st(-.5,.6,s_))); m(h,T('tissu1',1.1),.65*st(.035,.012,np.min([np.abs(an-q) for q in(-2.6,-1.95,-1.32,-.47,.24,.70,1.55,2.15,2.85)],0))*st(1.89,1.83,z))
+    zc=1.852+.0065*sr+.004*s_; m(h,T('cheveux',2.2),.50*st(.0125,.0015,np.abs(z-zc)*(1.15+.5*s_))*st(-.75,.1,sr)); m(h,T('cheveux',.5),.55*st(.90,1.,np.sin(an*31+2.2))*(z<1.84))
+def criniere(b):   # Roxy, sans le bandeau : crinière crepee, epis dresses
+    b.hair('hair',[(1.890,.092,.112,30,.0),(1.835,.118,.134,42,.0),(1.770,.130,.148,58,.004),(1.700,.140,.158,66,.010),(1.620,.144,.164,72,.020),(1.540,.130,.156,84,.034),(1.47,.100,.126,98,.044)],top=1.955,n=19,wav=-.09,w=LW)
+    for i in range(17): k=i%3; t=math.radians(-160+i*137.5); r=(.074,.050,.026)[k]; h=(.80,1.0,1.1)[k]*(1+.10*math.sin(i*2.7)); p=V((r*math.sin(t),HY+.006-r*1.15*math.cos(t),(1.896,1.912,1.922)[k])); d=V((math.sin(t)*(1.25,.75,.40)[k]+.10*math.sin(i*5),-math.cos(t)*(.95,.60,.30)[k]+.18,1.0)).normalized(); b.tube('hair',[p-d*.035,p+d*.030,p+d*.085*h],[(.030,.022),(.027,.018),(.003,.003)],HD,n=5,up=X)
+    for x in(-1,1): b.tube('hair',[(.100*x,HY-.040,1.72),(.138*x,HY-.050,1.62),(.132*x,HY-.090,1.50),(.112*x,HY-.128,1.42)],[(.026,.018),(.034,.022),(.028,.018),(.004,.004)],LW,n=5,up=X)
+    b.tube('hair',[fc(-.040,.080,1.90),fc(-.010,.124,1.868),fc(.030,.120,1.830),fc(.056,.100,1.80)],[(.016,.014),(.022,.015),(.016,.012),(.003,.003)],HD); b.tube('hair',[fc(.030,.080,1.90),fc(-.026,.118,1.862),fc(-.062,.098,1.826),fc(-.086,.070,1.784)],[(.014,.012),(.022,.015),(.018,.013),(.003,.003)],HD)
+def peindre_criniere(c): h=c.M('hair'); c.mix(h,T('cheveux',.55),.55*st(1.66,1.46,c.z)); c.mix(h,T('cheveux',.5),.45*(np.sin(c.ang*23+c.z*9)*.5+.5)**2); c.mix(h,T('cheveux',1.5),.45*st(.5,.9,c.nz))
+def meches(b):   # Alba, sans bandeau ni perles : tres longue, grandes ondulations
+    b.hair('hair',[(1.888,.066,.090,0,-.002),(1.872,.082,.108,3,-.002),(1.822,.097,.119,42,.0),(1.760,.104,.126,60,.004),(1.695,.108,.130,76,.008),(1.630,.108,.126,84,.014)],top=1.926,n=17,wav=-.05)
+    b.tube('hair',[fc(-.018,.080,1.890),fc(.020,.108,1.864),fc(.058,.100,1.826),fc(.088,.066,1.778),fc(.102,.050,1.710),fc(.100,.056,1.645)],[(.020,.012),(.030,.017),(.028,.016),(.023,.015),(.019,.013),(.006,.005)],HD,n=6); b.tube('hair',[fc(-.020,.080,1.890),fc(-.048,.100,1.860),fc(-.078,.078,1.815),fc(-.098,.050,1.750),fc(-.104,.048,1.680),fc(-.096,.058,1.62)],[(.018,.012),(.026,.016),(.024,.015),(.021,.014),(.017,.012),(.005,.004)],HD,n=6)
+    for x in(-1,1): b.tube('hair',[(x*(.106+.012*math.sin(j*.95)+.002*j)*(.78+.22*sst(0,3,j)),-.030-.020*j+.010*math.cos(j*.95) if j<7 else -.158+.004*j,lerp(1.76,1.37,j/8)) for j in range(9)],[(.014,.012)]+[(.027,.021),(.030,.023),(.029,.022),(.029,.022),(.027,.020),(.023,.017),(.016,.012),(.003,.003)],LW,n=6,up=X)
+    b.loft('hair',[[V((a*math.sin(t)*(1+.05*(j%2)),y-c_*math.cos(t)*(1+.07*(j%2)),z-.03*(j%2)*(k==5))) for j,t in enumerate(math.radians(98+(262-98)*q/10) for q in range(11))]+[V((a*.8*math.sin(t),y-c_*.80*math.cos(t),z)) for t in(math.radians(262-(262-98)*q/10) for q in range(11))] for k,(z,a,c_,y) in enumerate(((1.80,.088,.106,HY),(1.69,.108,.130,HY+.004),(1.58,.124,.138,HY+.022),(1.49,.136,.140,HY+.040),(1.40,.136,.140,HY+.052),(1.30,.112,.126,HY+.060)))],LW)
+    for i,x in enumerate((-.084,-.030,.030,.084)): e=1.19+.040*abs(i-1.5)+(.03 if i%2 else 0); m=8; b.tube('hair',[(x*(.7+.45*sst(0,4,j))+.018*math.sin(j*1.3+i*1.9),.068+.082*sst(0,3.4,j)+.012*math.sin(math.pi*j/m)+(.012 if i%2 else 0)+.008*math.cos(j*1.3+i),lerp(1.80,e,j/m)) for j in range(m+1)],[(.022,.016)]+[(.036+.005*(j%2),.024+.004*(j%2)) for j in range(1,m-1)]+[(.022,.015),(.003,.003)],LW,n=5,up=X)
+def peindre_meches(c): h=c.M('hair'); c.mix(h,T('cheveux',1.35),.50*st(.35,.9,c.n3)); c.mix(h,T('cheveux',.6),.45*st(1.60,1.72,c.z)*st(.3,.7,c.n1)); c.mix(h&(c.z<1.40),T('cheveux',1.35),.45)
+def tresse(b):   # Melisande, sans la capuche : tiree sur le cote, tresse sur l'epaule gauche
+    couronne(b,TETE,'hair',[SOMMET,(1.911,.006,0),(1.905,.0075,0),(1.888,.0105,0),(1.862,.0110,0),(1.846,.0105,26),(1.826,.0100,40),(1.800,.0095,51),(1.770,.0068,62),(1.740,.0060,70),(1.722,.0062,76),(1.706,.0100,95),(1.690,.0120,106),(1.672,.0100,112),(1.664,-.002,114)],n=25)
+    b.tube('hair',[fc(.012,.086,1.892),fc(-.030,.106,1.852),fc(-.062,.090,1.808),fc(-.084,.060,1.752),fc(-.086,.044,1.700)],[(.018,.010),(.026,.013),(.022,.012),(.015,.010),(.004,.004)],HD); b.tube('hair',[fc(.012,.086,1.892),fc(.044,.098,1.850),fc(.072,.076,1.800),fc(.086,.044,1.740)],[(.016,.010),(.022,.012),(.016,.010),(.004,.004)],HD)
+    b.tube('hair',[V((-.060,.032,1.716)),V((-.020,.060,1.698)),V((.036,.054,1.682)),V((.072,.016,1.666)),V((.088,-.028,1.642))],[(.006,.006),(.018,.015),(.024,.019),(.024,.020),(.018,.017)],HD,n=7,up=Z)
+    B=[V((.084,-.010,1.655)),V((.104,-.060,1.610)),V((.114,-.108,1.550)),V((.110,-.146,1.485)),V((.104,-.166,1.420)),V((.100,-.170,1.355)),V((.098,-.166,1.295))]; W=lambda v:{'head':.8,'chest':.2} if v.z>1.60 else {'head':.35,'chest':.65} if v.z>1.54 else CH
+    for i,(p,q) in enumerate(zip(B,B[1:])): b.loft('hair',chain([p,(p+q)/2+V((.007*(-1)**i,-.004,0)),q],[(.017,.015),(.031-.0016*i,.025),(.016,.014)],6,X),W)
+    b.loft('noeud',chain([B[-1]+Z*.006,B[-1]-Z*.020],[(.0175,.0165)]*2,6,X),CH); b.loft('hair',chain([B[-1]-Z*.018,B[-1]-Z*.045,B[-1]-Z*.085],[(.012,.010),(.021,.016),(.003,.003)],6,X),CH)
+def peindre_tresse(c): c.tissu('noeud'); h=c.M('hair'); X_,Z_=TETE.local(c); th=np.arctan2(X_,-(c.y-HY)); c.mix(h,T('cheveux',.60),.40*(np.sin(th*34+np.sin(th*7)*2+Z_*16)*.5+.5)**2); c.mix(h,T('cheveux',1.5),.40*st(.020,.004,np.abs(Z_-1.852-.005*np.sin(th*15))))
+def raide(b):   # Sunny, sans le bandeau : longue et raide, raie au milieu ; chez l'homme, elle tient dans une capuche
+    b.hair('hair',[(1.892,.064,.090,0,.0),(1.878,.078,.103,3,.0),(1.848,.092,.115,24,.0),(1.808,.098,.120,42,.0),(1.755,.101,.123,54,.0),(1.68,.105,.126,60,.002),(1.60,.122,.138,64,.016),(1.50,.124,.142,80,.032),(1.41,.120,.146,92,.046),(1.32,.108,.140,102,.056)][:None if ELLE else -1],top=1.926,n=19,wav=-.035,w=LW)
+    for x in(-1,1): b.tube('hair',[fc(.004*x,.080,1.894),fc(.036*x,.110,1.856),fc(.074*x,.090,1.800),fc(.096*x,.062,1.720),fc(.104*x,.058,1.630),fc(.112*x,.088,1.540),fc(.110*x,.126,1.450),fc(.104*x,.128,1.385)],[(.012,.010),(.024,.014),(.024,.015),(.021,.014),(.021,.014),(.021,.014),(.016,.012),(.003,.003)],LW,n=6)
+def peindre_raide(c): h=c.M('hair'); X_,Z_=TETE.local(c); c.mix(h,T('cheveux',.55),.45*(np.sin(c.ang*38+np.sin(c.ang*9)*2)*.5+.5)**2); c.mix(h&(c.z>1.80),T('cheveux',.45),.75*st(.0035,.0010,np.abs(X_))); c.mix(h,T('cheveux',1.45),.40*st(.022,.004,np.abs(Z_-1.846-.005*np.sin(c.ang*15))))
+def tires(b):   # cheveux tires en arriere
+    couronne(b,TETE,'hair',[SOMMET,(1.911,.006,0),(1.905,.0075,0),(1.890,.0095,0),(1.858,.0095,0),(1.846,.0090,24),(1.826,.0084,38),(1.800,.0078,50),(1.770,.0072,62),(1.740,.0068,70),(1.722,.0066,75),(1.706,.0066,97),(1.692,.0064,108),(1.680,-.002,112)],n=25)
+def chignon(b):   # Victoria : tires, chignon rond sur la nuque
+    tires(b); c=V((0,HY+.129,1.758)); d=V((0,1,-.12)).normalized(); v=d.cross(X); A_=lambda o,r,w=(0,0):[c+d*o+(X*math.cos(t)+v*math.sin(t))*r*(1+w[j%2]) for j,t in enumerate(2*math.pi*i/14 for i in range(14))]
+    b.loft('hair',[A_(o,r,(-.02,.05)) for o,r in((-.036,.030),(-.022,.046),(-.002,.054),(.018,.050),(.034,.034),(.040,.012))],HD); b.loft('lien',[A_(-.036,.030),A_(-.036,.040),A_(-.026,.043),A_(-.024,.032)],HD,caps=(0,0))
+def chignon_haut(b):   # Goro, sans le casque : cheveux tires, chignon noue sur le dessus
+    tires(b)
+    c=V((0,HY+.040,1.906)); d=V((0,.42,1)).normalized(); v=d.cross(X); A_=lambda o,r,w=0:[c+d*o+(X*math.cos(t)+v*math.sin(t))*r*(1+(w if j%2 else 0)) for j,t in enumerate(2*math.pi*i/12 for i in range(12))]
+    b.loft('hair',[A_(-.012,.026),A_(.012,.022),A_(.022,.036,-.05),(A_(.042,.043,-.07)),A_(.062,.036,-.05),A_(.074,.014)],HD); b.loft('noeud',[A_(.004,.020),A_(.004,.0265),A_(.016,.0275),A_(.018,.020)],HD,caps=(0,0))
+def peindre_chignon_haut(c): c.tissu('noeud'); h=c.M('hair'); X_,Z_=TETE.local(c); th=np.arctan2(X_,-(c.y-HY-.04)); c.mix(h,T('cheveux',.58),.42*(np.sin(th*44+np.sin(th*9)*2)*.5+.5)**2); c.mix(h,T('cheveux',1.55),.40*st(.018,.003,np.abs(Z_-1.856)))
+def sauvage(b):   # Grouk, sans l'os : hirsute, dressee dans tous les sens
+    b.hair('hair',[(1.884,.076,.102,18,.0),(1.858,.090,.114,36,.0),(1.80,.104,.126,50,.0),(1.72,.112,.134,72,.004),(1.64,.116,.138,86,.012),(1.575,.102,.130,98,.024)],top=1.935,n=15,wav=-.10)
+    Q=[((0,-.05,1.90),(.02,-.105,1.975)),((.05,-.05,1.89),(.11,-.11,1.94)),((-.05,-.04,1.89),(-.115,-.095,1.95)),((.08,.0,1.86),(.165,-.02,1.90)),((-.08,.0,1.86),(-.165,-.01,1.885)),((.04,.05,1.89),(.09,.12,1.95)),((-.05,.05,1.89),(-.08,.135,1.935)),((.0,.08,1.84),(.0,.175,1.86)),((.10,.03,1.72),(.165,.05,1.665)),((-.10,.03,1.72),(-.165,.05,1.665)),((.07,.09,1.67),(.105,.165,1.60)),((-.07,.09,1.67),(-.105,.165,1.60)),((.0,.095,1.70),(.0,.175,1.64))]
+    b.spikes('hair',[(p,q,.042) for p,q in Q],HD,n=5)
+    for x,z in((-.045,1.838),(.010,1.832),(.052,1.842)): b.tube('hair',[fc(x*.6,.070,1.900),fc(x,.110,1.872),fc(x*1.25,.108,z-.012)],[(.020,.014),(.022,.015),(.003,.003)],HD,n=5)
+def peindre_sauvage(c): h=c.M('hair'); c.mix(h,T('cheveux',1.55),.45*st(.55,.85,c.n3)); c.mix(h,T('cheveux',.5),.45*st(.55,.25,c.n1))
+def gominee(b):   # Anselme : raie au milieu, plaquee, tempes degagees
+    couronne(b,TETE,'hair',[SOMMET,(1.911,.006,0),(1.905,.007,0),(1.888,.0085,0),(1.868,.0085,12),(1.850,.0080,34),(1.826,.0076,47),(1.800,.0070,56),(1.770,.0064,64),(1.742,.0060,72),(1.726,.0060,92),(1.700,.0062,106),(1.676,.0060,115),(1.668,-.003,117)],n=25)
+    for x in(-1,1): b.tube('hair',[sur(x*d,z,.007) for d,z in((9,1.904),(24,1.884),(46,1.856),(70,1.826))],[(.008,.006),(.020,.009),(.020,.009),(.005,.004)],HD,n=6); b.tube('hair',[fc((.086+EL*.3)*x,.024,1.780),fc((.087+EL*.3)*x,.032,1.745),fc((.084+EL*.3)*x,.036,1.712)],[(.006,.010),(.008,.012),(.003,.005)],HD,n=5)
+def peindre_gominee(c): h=c.M('hair'); X_,Z_=TETE.local(c); th=np.arctan2(X_,-(c.y-HY)); c.mix(h,T('cheveux',.58),.45*(np.sin(c.y*420+np.sin(th*5)*2)*.5+.5)**2); c.mix(h&(Z_>1.835),T('cheveux',.42),.8*st(.0030,.0010,np.abs(X_))*(c.y<.03)); c.mix(h,T('cheveux',1.7),.45*st(.016,.003,np.abs(Z_-1.862)))
+
+def dreadlocks(b):   # Lenny : sans les bagues du haut, qui flottaient sous un chapeau
+    d=H.disc; H.disc=lambda b,pid,c,*a,**k:d(b,pid,c,*a,**k) if c.z<1.72 else None
+    try: H.tresses(b)
+    finally: H.disc=d
+def banane(b):   # Eddie : sans l'accroche-coeur, qui restait seul au milieu du front sous un chapeau
+    b.tube=lambda *a,**k:None
+    try: H.banane(b)
+    finally: del b.tube
+
+# ================= couvre-chefs =================
+def chapeau(nom,de,build,peindre,tissus,creux,grandie=False,uvk=None,**mats):
+    def faire(b):
+        build(b)
+        if not grandie: TETE.grandir(b)
+    f=lambda c:peindre(c); f.canaux=('tissu1','tissu2'); return dict(famille='chapeau',nom=nom,de=de,tissus=tissus,build=faire,detail=f,mats=mats,voisins=VOISINS,regles=dict(tasse=creux) if creux else {},**(dict(uvk=uvk) if uvk else {}))
+O=lambda a,c,z,n=20,e=2.0,y=0:[V((a*sp(math.sin(t),e),HY+y-c*sp(math.cos(t),e),z)) for t in(2*math.pi*i/n for i in range(n))]
+def BARRE(*r): q=list(zip(r,(1.82,1.862,1.900,1.945))); return q+[(0,1.960)]+[(-a,z) for a,z in q[::-1]]
+def viking(b):   # Sigrun
+    b.hair('fer',[(1.900,.064,.082,0,.0),(1.862,.093,.113,0,.0),(1.812,.108,.126,0,.0),(1.800,.110,.128,0,.0)],top=1.960,n=17); b.loft('laiton',[O(.104,.122,1.796,18),O(.116,.134,1.796,18),O(.115,.133,1.824,18),O(.104,.122,1.824,18)],HD,caps=(0,0)); b.plate('laiton',[fc(-.010,.134,1.815),fc(.010,.134,1.815),fc(.012,.137,1.752),fc(0,.139,1.738),fc(-.012,.137,1.752)],.008,(0,-1,0),HD)
+    b.tube('laiton',[(0,HY-q,z) for q,z in BARRE(.128,.114,.084,.052)],[(.010,.007)]*9,HD,n=5,up=X); b.tube('laiton',[(q,HY,z) for q,z in BARRE(.110,.094,.066,.040)],[(.007,.009)]*9,HD,n=5,up=Y)
+def peindre_viking(c):
+    f=c.M('fer'); c.mix(f,T('tissu1',.6),.35*st(.5,.75,noise(c.pos,60,5))); l=c.M('laiton'); X_,Z_=TETE.local(c); c.mix(l&(np.abs(Z_-1.810)<.012),T('tissu2',.5),.7*st(.0040,.0026,np.hypot(((c.ang*18/np.pi)%1-.5)*.018,Z_-1.810)))
+def crete_casque(b,r0,r1,d0,d1,k=.020,pied=None,n=9):
+    """brosse d'un casque, en eventail dans l'axe du crane ; pied : cote et hauteur de son support"""
+    q=lambda d,r,ky=1.05:(HY+.015-math.cos(math.radians(d))*r*ky,1.835+math.sin(math.radians(d))*r); D=[lerp(d0,d1,i/(n-1)) for i in range(n)]
+    L=[q(d,r1*(.70 if i in(0,n-1) else 1)) for i,d in enumerate(D)]+[q(d,r0-.004) for d in D[::-1]]; b.loft('brosse',[[V((x,HY+.015+(y-HY-.015)*s,1.835+(z-1.835)*s)) for y,z in L] for x,s in((-k,.96),(0,1.02),(k,.96))],HD)
+    M=[q(d,r0+.014) for d in D[::2]]+[q(d,r0-.024) for d in D[::-2]]; b.loft('or_',[[V((x,y,z)) for y,z in M] for x in(-.013,.013)],HD)
+def grec(b):   # Dorian
+    b.hair('bronze',[(1.886,.080,.106,0,.0),(1.838,.102,.125,0,.0),(1.822,.105,.128,30,.0),(1.790,.108+EL,.130,43,.0),(1.735,.106+EL,.128,48,.0),(1.665,.101+EL,.126,52,.002),(1.625,.104+EL,.134,62,.008),(1.600,.110+EL,.146,78,.014)],top=1.930,n=19)
+    b.plate('bronze',[fc(-.011,.106,1.842),fc(.011,.106,1.842),fc(.013,.131,1.750),fc(0,.135,1.732),fc(-.013,.131,1.750)],.008,(0,-1,0),HD); b.loft('or_',[[V((r*math.sin(t),HY-(r+.024)*math.cos(t),z)) for t in(math.radians(-74+148*i/10) for i in range(11))] for r,z in((.100,1.850),(.113,1.846),(.113,1.826),(.102,1.822))],HD,caps=(0,0),closed=False); crete_casque(b,.112,.222,24,196)
+def peindre_brosse(c): h=c.M('brosse'); r=np.arctan2(c.z-1.835,-(c.y-HY-.015)); c.mix(h,T('tissu2',.5),.55*(np.sin(r*70)*.5+.5)**2); c.mix(h,T('tissu2',1.4),.40*st(.19,.24,np.hypot(c.y-HY,c.z-1.83)))
+def peindre_grec(c): peindre_brosse(c); b=c.M('bronze'); X_,Z_=TETE.local(c); a=np.degrees(np.arctan2(np.abs(X_),-(c.y-HY))); g=np.interp(Z_,[1.600,1.625,1.665,1.735,1.790,1.822,1.838],[78,62,52,48,43,30,0]); c.mix(b&(Z_<1.846),T('tissu1',1.45),.8*st(9,7,a-g)); c.mix(b,T('tissu1',.55),.30*st(.55,.8,noise(c.pos,40,6)))
+def romain(b):   # Tibere
+    b.hair('bronze',[(1.884,.082,.108,0,.0),(1.840,.105,.127,0,.0),(1.800,.110,.131,36,.0),(1.770,.111+EL,.132,58,.0),(1.70,.110+EL,.133,66,.002),(1.645,.110+EL,.138,72,.008),(1.625,.116+EL,.150,80,.016)],top=1.932,n=19)
+    b.loft('bronze',[[V((a*math.sin(t),HY-c*math.cos(t),z+.026*max(0,math.cos(t)))) for t in(2*math.pi*i/20 for i in range(20))] for a,c,z in((.108,.128,1.806),(.110,.130,1.818),(.152,.182,1.808),(.158,.188,1.800),(.152,.182,1.798))],HD,caps=(0,0))
+    for x in(-1,1): b.loft('bronze',[[V((x*(.103+EL+o),HY-y,z)) for y,o in((.010-k,0),(.072-k,-.020),(.080-k,-.014),(.010-k,.010))] for z,k in((1.780,0),(1.70,.0),(1.655,.012))],HD)
+    crete_casque(b,.112,.205,26,186)
+def peindre_romain(c): peindre_brosse(c); b=c.M('bronze'); X_,Z_=TETE.local(c); c.mix(b,T('tissu1',.55),.30*st(.55,.8,noise(c.pos,40,6))); r=np.hypot(X_/.110,(c.y-HY)/.130); c.mix(b&(r>1.25)&(r<1.33),T('tissu1',1.5),.6); c.mix(b&(np.abs(Z_-1.838)<.0016)&(r<1.05),T('tissu1',.45),.8)
+def samourai(b):   # Goro, sans le masque ni la mentonniere
+    b.hair('coque',[(1.898,.070,.088,0,.0),(1.865,.098,.118,0,.0),(1.820,.112,.132,0,.0),(1.808,.114,.134,0,.0)],top=1.942,n=17); b.ball('or_',(0,HY+.01,1.944),.015,HD,n=8,m=4); b.loft('laque',[[V((a*math.sin(t),HY-c*math.cos(t),z)) for t in(math.radians(-72+144*i/10) for i in range(11))] for a,c,z in((.108,.130,1.812),(.114,.136,1.822),(.140,.184,1.804),(.138,.180,1.797))],HD,caps=(0,0),closed=False)
+    for i,(z,a,c) in enumerate(((1.795,.124,.140),(1.745,.142,.154),(1.695,.158,.168))): arcs(b,'coque' if i%2 else 'laque',[(z-.028,a+.012,c+.012,HY+.004,66,294),(z+.025,a,c,HY+.004,66,294)],0,0,n=15,w=HD,th=.009,e=2.0)
+    L=[(math.radians(d),r0,r1) for d,r0,r1 in((-62,.143,.145),(-40,.112,.146),(-15,.103,.145),(0,.101,.145),(15,.103,.145),(40,.112,.146),(62,.143,.145))]; b.loft('or_',[[V((r*1.05*math.sin(t),HY-.146-d,2.008-r*math.cos(t))) for t,_,r in L]+[V((r*1.05*math.sin(t),HY-.146-d,2.008-r*.98*math.cos(t))) for t,r,_ in L[::-1]] for d in(0,.008)],HD); disc(b,'or_',fc(0,.130,1.852),(0,-1,.2),((0,.020),(.018,.018),(.022,.006)),HD,m=8)
+def peindre_samourai(c): k=c.M('coque','laque'); X_,Z_=TETE.local(c); c.mix(c.M('coque')&(Z_>1.83),T('tissu1',1.9),.55*st(.10,.03,np.abs((c.ang*8/np.pi)%1-.5))); q=k&(Z_<1.80)&(np.abs(c.ang)>1.0); c.mix(q,'e8b444',.85*(np.abs((c.ang*22/np.pi)%1-.5)<.14)*(np.abs(((1.795-Z_)/.050+.5)%1-.5)<.22))
+def cocarde(b,c,n):
+    for d0,d1,r,k in((0,.006,.021,'bleu'),(.004,.009,.0145,'blanc'),(.007,.012,.0075,'rouge')): disc(b,k,c,n,((d0,r),(d1,r*.94)),HD,m=10)
+def phrygien(b):   # Margot
+    n=16; pli=lambda y,z,q,a,c:[V((a*math.sin(t),y-c*math.cos(t)*math.cos(math.radians(q)),z-c*math.cos(t)*math.sin(math.radians(q)))) for t in(2*math.pi*i/n for i in range(n))]   # la pointe retombe vers l'avant
+    b.loft('bonnet',[O(.100,.118,1.814,n,2.2,.004),O(.108,.126,1.822,n,2.2,.004),O(.112,.128,1.858,n,2.1,.006),O(.105,.117,1.905,n,2,.010),pli(HY+.010,1.950,6,.086,.094),pli(HY-.004,1.986,32,.064,.068),pli(HY-.040,2.006,78,.050,.047),pli(HY-.082,1.996,118,.038,.036),pli(HY-.108,1.966,150,.018,.018)],HD,caps=(0,1))
+    b.loft('bord',[O(.102,.120,1.804,20),O(.114,.132,1.802,20),O(.119,.137,1.814,20),O(.115,.133,1.828,20),O(.104,.122,1.828,20)],HD,caps=(0,0)); cocarde(b,V((.107,HY-.052,1.872)),(1,-.5,.10))
+def peindre_phrygien(c): c.tissu('bonnet','bord'); X_,Z_=TETE.local(c); c.mix(c.M('bonnet'),T('tissu1',.6),.45*st(.2,.9,np.sin(c.ang*9))*st(1.90,1.95,Z_)*st(1.99,1.96,Z_))
+def noel(b):   # Père Noël
+    b.tube('bonnet',[(0,HY+.004,1.806),(0,HY+.006,1.866),(.010,HY+.016,1.936),(.046,HY+.030,1.994),(.100,HY+.042,2.004),(.144,HY+.048,1.955),(.164,HY+.050,1.885),(.172,HY+.050,1.835)],[(.110,.124),(.107,.120),(.088,.098),(.066,.070),(.050,.050),(.038,.038),(.027,.027),(.014,.014)],HD,n=14,up=Y)
+    b.loft('fourrure',[[V(((a+.005*(j%2))*math.sin(t),HY+.004-(c+.005*(j%2))*math.cos(t),z+.012*math.cos(t))) for j,t in enumerate(2*math.pi*j/20 for j in range(20))] for z,a,c in((1.801,.102,.118),(1.802,.120,.136),(1.826,.129,.145),(1.852,.120,.136),(1.855,.102,.118))],HD,caps=(0,0)); b.ball('fourrure',(.174,HY+.050,1.812),.036,HD,n=10,m=6)
+    for d in(-.5,.35,1.25): u=V((math.sin(d*1.5),0,math.cos(d*1.5))); c=V((-.082,HY-.119,1.842)); s_=V((u.z,0,-u.x)); b.loft('houx',[[c+u*a+s_*w+Y*-.008,c+u*a+Y*-.014,c+u*a-s_*w+Y*-.008,c+u*a+Y*.002] for a,w in((.004,.003),(.018,.013),(.028,.008),(.038,.012),(.056,.001))],HD)
+    for x,z in((-.088,1.838),(-.074,1.842),(-.081,1.852)): b.ball('baie',(x,HY-.136,z),.0085,HD,n=6,m=4)
+def peindre_noel(c): c.tissu('bonnet'); f=c.M('fourrure'); c.mix(f,T('tissu2'),.65); c.mix(f,T('tissu2',.80),.40*st(.45,.75,noise(c.pos,75,12)))
+def toque(b):   # Gaston
+    n=24; b.loft('bande',[O(.100,.120,1.816,n),O(.111,.131,1.816,n),O(.114,.133,1.892,n),O(.106,.125,1.896,n)],HD,caps=(0,0)); b.loft('toque',[[V(((a*(1+w*(j%2)))*math.sin(2*math.pi*j/n)+o,HY-(c*(1+w*(j%2)))*math.cos(2*math.pi*j/n)+o*.3,z)) for j in range(n)] for z,a,c,w,o in((1.888,.106,.124,0,0),(1.932,.134,.150,-.06,.004),(1.985,.158,.170,-.09,.016),(2.028,.150,.162,-.09,.026),(2.054,.104,.114,-.07,.030),(2.046,.02,.02,0,.030))],HD,caps=(0,1))
+def peindre_toque(c): c.tissu('toque','bande',pli=.10); t=c.M('toque'); X_,Z_=TETE.local(c); c.mix(t,T('tissu1',.72),.45*st(.2,.9,np.cos(np.arctan2(X_-.015,-(c.y-HY))*12))*st(2.05,1.93,Z_))
+def plume(b):   # Malo
+    c=V((0,HY+.004,1.816)); L=lambda a,bb,z,k:[c+V((a*math.sin(t),-bb*math.cos(t),z+k*(.110*max(0,math.sin(t))**2+.012*max(0,-math.sin(t))-.024*max(0,math.cos(t)*.6-math.sin(t)*.6)))) for t in(2*math.pi*i/22 for i in range(22))]
+    b.loft('feutre',[L(.092,.112,.004,0),L(.160,.172,-.004,.45),L(.215,.218,-.004,1),L(.217,.220,.007,1),L(.160,.172,.010,.45),L(.094,.114,.018,0)],HD,caps=(0,0)); cr=lambda a,bb,z:[c+V((a*sp(math.sin(t),2.3),-bb*sp(math.cos(t),2.3),z)) for t in(2*math.pi*i/16 for i in range(16))]
+    b.loft('feutre',[cr(.096,.116,.008),cr(.096,.115,.075),cr(.088,.105,.112),cr(.060,.076,.124)],HD,caps=(0,1)); b.loft('galon',[cr(.092,.112,.012),cr(.101,.121,.014),cr(.101,.120,.036),cr(.092,.112,.038)],HD,caps=(0,0))
+    couchee(b)
+def couchee(b):   # la plume : prise dans le galon, couchee le long de la calotte, la pointe libre vers l'arriere
+    C=[V(q) for q in((.080,-.112,1.842),(.128,-.040,1.900),(.142,.060,1.965),(.158,.170,1.990),(.172,.275,1.915))]; Q=lambda t:sum((C[k]*((1,4,6,4,1)[k]*t**k*(1-t)**(4-k)) for k in range(5)),V((0,0,0)))
+    R=[]
+    for t,h,l in((0,.004,.004),(.08,.005,.005),(.13,.020,.010),(.26,.040,.026),(.29,.030,.019),(.42,.050,.035),(.46,.038,.026),(.60,.055,.037),(.64,.041,.029),(.75,.050,.036),(.79,.036,.024),(.89,.032,.022),(.92,.020,.014),(1,.002,.002)):   # dents : une barbe s'ouvre, puis casse
+        d=(Q(min(1,t+.02))-Q(max(0,t-.02))).normalized(); w=V((.45,0,1)); w=(w-d*w.dot(d)).normalized(); n=d.cross(w); e=.0045*(1-t)+.0015; R.append([Q(t)+w*h+d*h*.45,Q(t)+n*e,Q(t)-w*l+d*l*.45,Q(t)-n*e])
+    b.loft('plume',R,HD)
+def peindre_plume(c): c.tissu('feutre',pli=.10); f=c.M('feutre'); c.mix(f,T('tissu1',1.5),.30*st(.45,.95,c.nz)); p=c.M('plume'); c.mix(p,T('tissu2',.62),.55*(np.sin((c.y*.7+c.z+c.ax*.6)*260)*.5+.5)**2); c.mix(p,T('tissu2',1.2),.4*st(.45,.95,c.nz))
+def couronne_or(b):   # Rosa, a la taille de la tete
+    c=V((0,HY+.004,1.838)); n=20; C=lambda r,z,z2=None:[c+V((r*math.sin(t),-(r+.019)*math.cos(t),z+((z2*(1 if j%4==0 else -.10)*(.70+.30*max(0,math.cos(t)))) if z2 else 0)+.010*math.cos(t))) for j,t in((j,2*math.pi*j/n) for j in range(n))]
+    b.loft('couronne',[C(.093,-.010),C(.103,-.010),C(.104,.016),C(.113,.022,.050),C(.107,.022,.046),C(.095,.016),C(.093,-.010)],HD,caps=(0,0)); b.loft('couronne',[C(.103,-.012),C(.107,-.006),C(.103,.001)],HD,caps=(0,0))
+    for j in range(0,n,4): t=2*math.pi*j/n; b.ball('perle',c+V((.111*math.sin(t),-.130*math.cos(t),.026+.050*(.70+.30*max(0,math.cos(t)))+.010*math.cos(t))),.0085,HD,n=6,m=3)
+    for j in range(2,n,4): t=2*math.pi*j/n; b.ball('gemme',c+V((.104*math.sin(t),-.123*math.cos(t),.007+.010*math.cos(t))),.0085,HD,n=6,m=3)
+    heart(b,'gemme',c+V((0,-.127,.024)),.019,X,Z,(0,-1,.1),HD)
+def peindre_couronne(c): g=c.M('gemme'); c.mix(g,'ffffff',.55*st(.3,.95,c.nz)); k=c.M('couronne'); c.mix(k,T('tissu1',1.5),.5*st(.55,.85,c.n2))
+def plumes(b):   # Itzel, sans les boucles
+    b.loft('or_',[O(.093,.111,1.822,18),O(.104,.123,1.822,18),O(.102,.121,1.856,18),O(.092,.110,1.858,18)],HD,caps=(0,0)); disc(b,'p1',fc(0,.120,1.840),(0,-1,0),((0,.024),(.010,.022),(.016,.010)),HD,m=8); disc(b,'p2',fc(0,.134,1.840),(0,-1,0),((0,.011),(.004,.007)),HD,m=6)
+    for i in range(9): t=math.radians(-72+18*i); L=.235-.050*abs(i-4)/4; feather(b,('p2','p1','p3')[i%3],(.086*math.sin(t),HY-.030+.012*(i%2),1.850+.035*math.cos(t)),(math.sin(t),.30,math.cos(t)),L,.030,HD)
+def peindre_plumes(c):
+    r=np.hypot(c.x,c.z-1.80); p=c.M('p1','p2','p3')&(c.z>1.862); c.mix(p,'140f14',.40*(np.sin(r*330)>.55)); c.mix(p,'fff4d8',.75*st(.0022,.0010,np.abs(c.x-np.tan(np.clip(np.round(np.degrees(np.arctan2(c.x,c.z-1.815))/18)*18,-72,72)*np.pi/180)*(c.z-1.815))*np.cos(np.arctan2(c.x,c.z-1.815)))); X_,Z_=TETE.local(c); o=c.M('or_'); c.mix(o,'1a7a68',.8*(np.abs(((c.ang*11/np.pi)%1)-.5)<.22)*(np.abs(Z_-1.839)<.008))
+def nemes(b):   # Nefret, sans les pans : arrete au-dessus des epaules
+    b.hair('nemes',[(1.890,.076,.102,0,.0),(1.848,.099,.121,0,.0),(1.815,.108,.127,34,.0),(1.780,.116,.131,58,.002),(1.720,.128,.136,68,.004),(1.660,.139,.138,74,.007),(1.605,.143,.134,78,.010)],top=1.930,n=21)
+    b.loft('or_',[[V((r*math.sin(t),HY-(r+.021)*math.cos(t),z)) for t in(math.radians(-76+152*i/10) for i in range(11))] for r,z in((.095,1.852),(.108,1.849),(.109,1.824),(.097,1.821))],HD,caps=(0,0),closed=False)
+    b.tube('or_',[fc(0,.112,1.838),fc(0,.138,1.852),fc(0,.134,1.887),fc(0,.148,1.917),fc(0,.164,1.907)],[(.010,.010),(.011,.010),(.016,.007),(.010,.009),(.003,.003)],HD,n=6); b.ball('rouge',fc(0,.140,1.890),.006,HD,n=5,m=3)
+def peindre_nemes(c): X_,Z_=TETE.local(c); n=c.M('nemes'); c.stripes(n,np.where(Z_>1.80,Z_*30+np.abs(X_)*10,Z_*30+np.abs(X_)*10),.5,T('tissu2'),1.)
+def aviateur(b):   # Otto, sans la mentonniere
+    b.hair('cuir',[(1.889,.077,.099,0,.0),(1.850,.099,.120,0,.0),(1.820,.104,.124,26,.0),(1.765,.106+EL,.127,58,.0),(1.70,.106+EL,.126,64,.0),(1.645,.101+EL,.116,66,.004),(1.612,.092+EL,.102,70,.006)],top=1.932,n=19); b.loft('sangle',[O(.098,.118,1.830,18),O(.111,.131,1.832,18),O(.108,.128,1.856,18),O(.096,.115,1.858,18)],HD,caps=(0,0))
+    for x in(-1,1): disc(b,'acier',fc(.040*x,.121,1.848),(.30*x,-1,.30),((-.006,.034),(.016,.034),(.018,.027)),HD,m=11); disc(b,'verre',fc(.043*x,.138,1.854),(.30*x,-1,.30),((0,.0275),(.004,.023)),HD,m=11); disc(b,'fourrure',((.104+EL)*x,HY+.006,1.742),(x,0,0),((0,.034),(.012,.032),(.018,.018)),HD,m=8); b.tube('sangle',[((.098+EL)*x,HY-.012,1.640),((.094+EL)*x,HY-.022,1.604),((.090+EL)*x,HY-.026,1.575)],[(.009,.004)]*3,HD,n=4,up=Y); b.box('acier',((.0965+EL)*x,HY-.0225,1.600),(.004,.011,.008),HD)
+    b.tube('sangle',[fc(-.010,.139,1.850),fc(.010,.139,1.850)],.007,HD,n=4)
+def peindre_aviateur(c): k=c.M('cuir'); X_,Z_=TETE.local(c); c.mix(k,T('tissu1',1.6),.30*st(.55,.85,c.n1)); c.line(k&(Z_>1.80),np.abs(X_)-.040,.0018,T('tissu1',.45),.8); c.line(k,Z_-1.772,.0018,T('tissu1',.45),.7); v=c.M('verre'); c.mix(v,'ffffff',.6*st(.35,.95,c.nz+.5*c.n2))
+def radio(b):   # Comete : serre-tete, ecouteurs, antenne et micro
+    b.loft('arceau',[[V((r*math.cos(t),HY+.012+o,1.790+r*1.26*math.sin(t))) for t in(math.pi*i/14 for i in range(15))] for o,r in((-.018,.110),(-.016,.121),(.016,.121),(.018,.110))],HD,caps=(0,0),closed=False)
+    e=EL*.7
+    for x in(-1,1): disc(b,'ecouteur',((.094+e)*x,HY+.012,1.752),(x,0,0),((0,.043),(.022,.041),(.030,.026)),HD,m=12); disc(b,'jaune',((.122+e)*x,HY+.012,1.752),(x,0,0),((0,.020),(.008,.016)),HD,m=8)
+    b.tube('arceau',[(.120+e,HY+.012,1.77),(.144,HY+.020,1.885),(.152,HY+.024,1.99)],[(.006,.006),(.004,.004),(.003,.003)],HD,n=5); b.ball('lueur',(.153,HY+.024,2.000),.015,HD,n=7,m=5); b.tube('noir',[(-.108-e,HY-.010,1.735),(-.096,HY-.082,1.694),(-.062,HY-.122,1.680)],[(.004,.004)]*3,HD,n=4); b.ball('noir',(-.056,HY-.126,1.679),.010,HD,n=6,m=4)
+def peindre_radio(c): e=c.M('ecouteur'); c.mix(e,T('tissu2',1.5),.35*st(.4,.95,c.nz)); c.mix(e,T('tissu2',.5),.5*(np.abs(np.hypot(c.y-HY-.012,c.z-TETE_Z(1.752))-.030)<.0025))
+TETE_Z=lambda z:1.66+(z-1.66)*P.BIG-P.LOW
+def visiere(b):   # Nyx : son viseur, d'une tempe a l'autre
+    D=[math.radians(-66+132*i/14) for i in range(15)]; L=lambda r,z,k=0:[V((r*math.sin(t),HY-(r+.024)*math.cos(t),z+k*math.cos(t)**8)) for t in D]
+    b.loft('verre',[L(.0975,1.728,.010),L(.1005,1.729,.010),L(.1015,1.760),L(.0985,1.761)],HD,caps=(1,1),closed=False); b.loft('monture',[L(.0965,1.758),L(.1045,1.757),L(.1040,1.7685),L(.0960,1.7685)],HD,caps=(0,0)); b.loft('monture',[L(.0965,1.7255,.010),L(.1025,1.7250,.010),L(.1025,1.7300,.010),L(.0965,1.7305,.010)],HD,caps=(0,0))
+    for x in(-1,1): b.loft('monture',[[V((x*(q+o),y,z+h)) for o,h in((-.004,-.014),(.004,-.014),(.005,.0),(.004,.012),(-.004,.012))] for q,y,z in((.0905,HY-.050,1.750),(.0925,HY-.020,1.752),(.0915+EL*.4,HY+.010,1.756))],HD); b.box('verre',(x*.0985,HY-.026,1.752),(.0015,.012,.0035),HD)
+def peindre_visiere(c): v=c.M('verre'); X_,Z_=TETE.local(c); c.mix(v,T('tissu2',.45),.65*st(.4,.9,np.sin(Z_*2100))); c.mix(v,'ffffff',.55*st(.0022,.0008,np.abs(Z_-1.752))); c.mix(v,T('tissu2',.55),.5*st(1.742,1.730,Z_))
+def bandana(b):   # le bandeau de Sunny, noue en fichu
+    dz=lambda t:.020*math.cos(t); E_=lambda a,c,z,k=1,n=22:[V((a*math.sin(t),HY+.002-c*math.cos(t),z+k*dz(t))) for t in(2*math.pi*i/n for i in range(n))]
+    b.loft('toile',[E_(.094,.112,1.800),E_(.1005,.1185,1.800),E_(.1015,.1195,1.815),E_(.0985,.1165,1.850,.8),E_(.0850,.1020,1.888,.4),E_(.0560,.0700,1.914,.1),E_(.0200,.0260,1.925,0)],HD,caps=(0,1)); c=V((0,HY+.122,1.786)); b.box('toile',c,(.017,.013,.013),HD,bev=.35)
+    for x,q in((1,.0),(-1,.016)): b.tube('toile',[c,c+V((.030*x,.022,-.022)),c+V((.040*x,.030,-.070+q)),c+V((.054*x,.024,-.125+q))],[(.010,.006),(.020,.005),(.024,.004),(.004,.003)],HD,n=5,up=Y)
+def peindre_bandana(c):
+    c.tissu('toile',pli=.12); X_,Z_=TETE.local(c); t=c.M('toile'); u=np.arctan2(X_,-(c.y-HY))*11/np.pi; h=(Z_-.020*np.cos(np.arctan2(X_,-(c.y-HY))))/.026; k=np.floor(h); a=(u+.5*(k%2))%1-.5; q=h%1-.5; c.mix(t&(Z_<1.90)&(c.y<HY+.128),T('tissu2'),.95*st(.24,.16,np.hypot(a*1.05,q))); c.mix(t&(Z_>1.79),T('tissu2'),.8*st(.0022,.0012,np.abs(Z_-.020*np.cos(np.arctan2(X_,-(c.y-HY)))-1.806)))
+
+HM=H.PIECES; FM=_femme['PIECES']; HT=lambda *k:H.tasse(*k)['tasse']
+def d_ici(n): return (FM if ELLE else HM).get(n)   # deja faite pour ce corps
+def reprise(n,autre): return d_ici(n) or autre
+MATS_C=dict(feutre=C1,galon=C2)
+PIECES={k:v for k,v in {
+ 'coiffure-crantee':d_ici('coiffure-crantee'),
+ 'coiffure-carre':d_ici('coiffure-carre'),
+ 'coiffure-courte':d_ici('coiffure-courte'),
+ 'coiffure-banane':coiffure('Banane gominée','eddie',banane,H.peindre_banane),
+ 'coiffure-bataille':None if ELLE else coiffure('Courte en bataille','juno',P.courte,grandie=True),
+ 'coiffure-raie':coiffure('Raie sur le côté','marlow',H.courte) if ELLE else None,
+ 'coiffure-gominee':coiffure('Plaquée, raie au milieu','anselme',gominee,peindre_gominee),
+ 'coiffure-chignon':reprise('coiffure-chignon',coiffure('Chignon bas','victoria',chignon,P.peindre_lisse)),
+ 'coiffure-chignon-haut':coiffure('Chignon haut','goro',chignon_haut,peindre_chignon_haut,tissus=('a3241f','2a2a2a'),noeud=C1),
+ 'coiffure-bouclee':reprise('coiffure-bouclee',coiffure('Bouclée','kevin',H.bouclee,H.peindre_bouclee)),
+ 'coiffure-frisee':reprise('coiffure-frisee',coiffure('Frisée','juno',P.frisee,P.peindre_frisee,False,grandie=True)),
+ 'coiffure-tresses':coiffure('Dreadlocks','lenny',dreadlocks,H.peindre_tresses,False),
+ 'coiffure-frange':coiffure('Carré à frange','monica',frange,peindre_frange,False,('6a45a8','2a2a2a')),
+ 'coiffure-longue':d_ici('coiffure-longue'),
+ 'coiffure-raide':coiffure('Longue et raide','sunny',raide,peindre_raide,False),
+ 'coiffure-meches':coiffure('Très longue ondulée','alba',meches,peindre_meches,False),
+ 'coiffure-nattes':coiffure('Deux tresses','sigrun',nattes,peindre_nattes,False,('e0a83e','2a2a2a'),noeud=C1),
+ 'coiffure-tresse':coiffure("Tresse sur l'épaule",'melisande',tresse,peindre_tresse,True,('d8a53a','2a2a2a'),noeud=C1),
+ 'coiffure-criniere':coiffure('Crinière rock','roxy',criniere,peindre_criniere,False),
+ 'coiffure-asymetrique':coiffure("Rasée d'un côté",'nyx',asymetrique,peindre_asymetrique,True,('7a2ae0','2a2a2a')),
+ 'coiffure-crete':coiffure('Crête','rouille',crete,peindre_crete),
+ 'coiffure-sauvage':None if ELLE else coiffure('Hirsute','grok',sauvage,peindre_sauvage,False),
+ 'coiffure-degarnie':d_ici('coiffure-degarnie'),
+ 'coiffure-rase':coiffure('Crâne rasé','rouille',crane_rase,peindre_ras),
+ 'chapeau-beret':reprise('chapeau-beret',chapeau('Béret','lucienne',P.beret,P.peindre_beret,('7a2a34','2a2028'),dict(centre=[0,round(TETE_Z(1.844),4),.0279],normale=[round(P.NB.x,4),round(P.NB.z,4),round(-P.NB.y,4)],rayons=[.0985,.0760,.1185]),True,beret=C1)),
+ 'chapeau-casquette':reprise('chapeau-casquette',chapeau('Casquette','lenny',H.casquette,H.peindre_casquette,('2a4a7a','f0ece0'),HT(1.796,.0920,.1120,.128),toile=C1,visiere=C2,bouton=C2)),
+ 'chapeau-bandana':chapeau('Bandana','sunny',bandana,peindre_bandana,('b8302a','f4ede0'),P.tasse(1.806,.092,.098,.110,-.17),toile=C1),
+ 'chapeau-canotier':reprise('chapeau-canotier',chapeau('Canotier','ada',P.canotier,P.peindre_canotier,('dcbc74','2a3f7a'),P.tasse(P.CANOTIER[0],.092,.074,.108,*P.CANOTIER[1:]),True,paille=(t1,'plain'),ruban=C2)),
+ 'chapeau-feutre':reprise('chapeau-feutre',chapeau('Feutre','marlow',H.feutre,H.peindre_feutre,('5c4636','231a16'),HT(),**MATS_C)),
+ 'chapeau-haut-de-forme':reprise('chapeau-haut-de-forme',chapeau('Haut-de-forme','ophelia',P.hautdeforme,P.peindre_hautdeforme,('2c3a40','b5522c'),P.tasse(P.HAUTDEFORME[0],.090,.120,.106,*P.HAUTDEFORME[1:]),True,dict(verre=1.3),feutre=C1,ruban=C2,cuir=('5a2f1e','leather'),laiton=LAITON,verre=('a8dce8','glow'))),
+ 'chapeau-cowboy':reprise('chapeau-cowboy',chapeau('Chapeau de cow-boy','cowboy',H.cowboy,H.peindre_cowboy,('8a5a34','3a2216'),HT(),cuir=C1,galon=C2,boucle=('d8a344','metal'))),
+ 'chapeau-ouchanka':reprise('chapeau-ouchanka',chapeau('Bonnet de fourrure','katya',P.ouchanka,P.peindre_ouchanka,('57603a','7a6e62'),P.tasse(P.OUCHANKA[0],.091,.125,.111,*P.OUCHANKA[1:]),True,bonnet=C1,fourrure=(t2,'fur'))),
+ 'chapeau-noel':chapeau('Bonnet de Noël','noel',noel,peindre_noel,('c41c22','f4efe4'),P.tasse(1.778,.100,.170,.116),bonnet=C1,fourrure=(t2,'fur'),houx=('2f7a3a','cloth'),baie=('e02a2a','plain')),
+ 'chapeau-toque':chapeau('Toque de chef','gaston',toque,peindre_toque,('faf7f0','f0ebe0'),P.tasse(1.786,.099,.170,.118),toque=C1,bande=C2),
+ 'chapeau-aviateur':chapeau('Casque de cuir','otto',aviateur,peindre_aviateur,('5e3018','e4d2ac'),P.tasse(1.606,.086,.316,.089,.30),cuir=(t1,'leather'),fourrure=(t2,'fur'),sangle=(T('tissu1',.6),'leather'),acier=('a8b0bc','metal'),verre=('9adcf0','glow')),
+ 'chapeau-tricorne':reprise('chapeau-tricorne',chapeau('Tricorne','rascasse',H.tricorne,H.peindre_tricorne,('2a2730','e0ab3e'),HT(1.808),**MATS_C)),
+ 'chapeau-plume':chapeau('Chapeau à plume','malo',plume,peindre_plume,('2a2430','f2e8d8'),P.tasse(1.800,.092,.128,.112),feutre=C1,plume=(t2,'hair'),galon=('e0ab3e','metal')),
+ 'chapeau-phrygien':chapeau('Bonnet phrygien','margot',phrygien,peindre_phrygien,('c2262c','9a1c24'),P.tasse(1.778,.101,.160,.120),bonnet=C1,bord=C2,bleu=('2450a8','plain'),blanc=('f8f4ea','plain'),rouge=('d02a2c','plain')),
+ 'chapeau-couronne':chapeau('Couronne','rosa',couronne_or,peindre_couronne,('ecb040','ff3d9e'),P.tasse(1.800,.095,.118,.116),couronne=(t1,'metal'),gemme=(t2,'glow'),perle=('fff0f4','plain')),
+ 'chapeau-viking':chapeau('Casque viking','sigrun',viking,peindre_viking,('8a909a','e0a83e'),P.tasse(1.776,.101,.142,.119),fer=(t1,'metal'),laiton=(t2,'metal')),
+ 'chapeau-grec':chapeau('Casque grec','dorian',grec,peindre_grec,('b8772a','c8241c'),P.tasse(1.602,.086,.320,.089,.20),bronze=(t1,'metal'),brosse=(t2,'hair'),or_=('e9b64a','metal')),
+ 'chapeau-romain':chapeau('Casque romain','tibere',romain,peindre_romain,('9a7a44','c8281c'),P.tasse(1.612,.087,.313,.091,.24),bronze=(t1,'metal'),brosse=(t2,'hair'),or_=('e8b444','metal')),
+ 'chapeau-samourai':chapeau('Casque à croissant','goro',samourai,peindre_samourai,('2a2832','8a1f2a'),P.tasse(1.762,.103,.163,.123,-.33),coque=(t1,'metal'),laque=(t2,'metal'),or_=('ecbc4a','metal')),
+ 'chapeau-nemes':chapeau('Coiffe rayée','nefret',nemes,peindre_nemes,('2458a0','f0bc48'),P.tasse(1.604,.086,.321,.089,.30),nemes=C1,or_=('e8b444','metal'),rouge=('c23a2a','plain')),
+ 'chapeau-plumes':chapeau('Coiffe de plumes','itzel',plumes,peindre_plumes,('20a07c','d8382c'),P.tasse(1.796,.095,.122,.116),p1=(t1,'plain'),p2=(t2,'plain'),p3=('2468b8','plain'),or_=OR),
+ 'chapeau-radio':chapeau('Casque radio','comete',radio,peindre_radio,('d4dce6','d8302c'),P.tasse(1.715,.106,.214,.139),arceau=(t1,'metal'),ecouteur=(t2,'leather'),jaune=('f4c430','plain'),noir=('24262e','plain'),lueur=('6affc8','glow')),
+ 'chapeau-visiere':chapeau('Visière lumineuse','nyx',visiere,peindre_visiere,('22232c','2ee6ff'),None,monture=(t1,'leather'),verre=(t2,'glow')),
+}.items() if v}
+NEUVES=[n for n in PIECES if not d_ici(n)]   # sans nom demande, on ne refait que celles d'ici
+P.PIECES={**(FM if ELLE else HM),**PIECES}
+def lancer():
+    noms=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+    for n in noms or NEUVES: P.ranger({n:P.fabriquer(n)},list(PIECES))
+if __name__=='__main__': lancer()
