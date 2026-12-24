@@ -1,9 +1,11 @@
-import { cramped } from "./collide";
+import { BODY, cramped } from "./collide";
+import { findCover } from "./cover";
+import { findHideouts } from "./hideouts";
 import { Nav } from "./nav";
 import { castRay } from "./ray";
 import { Block, Spot } from "./room";
 import { TOWER } from "./tower";
-import { FITTED } from "./tower-fittings";
+import { FITTED, FITTINGS } from "./tower-fittings";
 import { FLOORS, HOLES } from "./tower-shell";
 import { PlayerInput, WorldEvent, createWorld, stepWorld } from "./world";
 
@@ -54,6 +56,163 @@ const ROOMS = {
   worksNorth: at(8, TOP, -11.4),
   worksSouth: at(7.4, TOP, 10.4),
 } as const;
+
+/** Ce qui arrête une balle entre deux points ; null si elle passe */
+const shot = (a: Place, b: Place) => {
+  const [dx, dy, dz] = [b.x - a.x, b.y - a.y, b.z - a.z];
+  const far = Math.hypot(dx, dy, dz);
+  const ray = { ...a, dx: dx / far, dy: dy / far, dz: dz / far };
+  return castRay(ray, TOWER.blocks, [], far);
+};
+/** Un point d'un meuble, vu de son centre : `side` à sa droite, `front` devant lui */
+const beside = (
+  { min, max, face }: (typeof FITTINGS)[number],
+  side: number,
+  up: number,
+  front: number,
+): Place => {
+  const [x, z] = {
+    ...{ S: [side, front], N: [-side, -front] },
+    ...{ E: [front, -side], W: [-front, side] },
+  }[face] as [number, number];
+  return at((min[0] + max[0]) / 2 + x, min[1] + up, (min[2] + max[2]) / 2 + z);
+};
+/** Les meubles ouverts dessous : ce qu'une balle y traverse, et ce qui l'arrête */
+type Line = readonly [side: number, up: number, front: number];
+const HOLLOW: Record<
+  string,
+  { free: readonly [Line, Line][]; full: readonly [Line, Line][] }
+> = {
+  desk: {
+    // Entre les pieds, sous le voile ; et depuis la chaise jusqu'au voile
+    free: [
+      [
+        [0.2, 0.2, 0.45],
+        [0.2, 0.2, -0.39],
+      ],
+      [
+        [0.2, 0.6, 0.45],
+        [0.2, 0.6, -0.3],
+      ],
+      [
+        [0.2, 0.66, 0.45],
+        [0.2, 0.66, -0.3],
+      ],
+    ],
+    // Le caisson à tiroirs, le voile, le plateau
+    full: [
+      [
+        [-0.6, 0.3, 0.45],
+        [-0.6, 0.3, -0.45],
+      ],
+      [
+        [0.2, 0.5, 0.45],
+        [0.2, 0.5, -0.45],
+      ],
+      [
+        [0.2, 0.9, 0.1],
+        [0.2, 0.3, 0.1],
+      ],
+    ],
+  },
+  table: {
+    free: [
+      [
+        [0.3, 0.3, 0.55],
+        [0.3, 0.3, -0.55],
+      ],
+      [
+        [0.55, 0.62, -0.2],
+        [-0.55, 0.62, -0.2],
+      ],
+    ],
+    full: [
+      [
+        [0.2, 0.9, 0.2],
+        [0.2, 0.3, 0.2],
+      ],
+    ],
+  },
+  bigdesk: {
+    // Depuis le fauteuil, on tire sous le plateau, jusqu'au panneau de devant
+    free: [
+      [
+        [0.3, 0.5, -0.6],
+        [0.3, 0.5, 0.35],
+      ],
+    ],
+    full: [
+      [
+        [0.3, 0.5, -0.6],
+        [0.3, 0.5, 0.6],
+      ],
+      [
+        [1.2, 0.5, -0.6],
+        [1.2, 0.5, 0.6],
+      ],
+    ],
+  },
+  meeting: {
+    free: [
+      [
+        [0, 0.3, 0.85],
+        [0, 0.3, -0.85],
+      ],
+      [
+        [0, 0.7, 0.85],
+        [0, 0.7, -0.85],
+      ],
+    ],
+    // Ses deux gros pieds
+    full: [
+      [
+        [1.56, 0.3, 0.85],
+        [1.56, 0.3, -0.85],
+      ],
+      [
+        [-1.56, 0.3, 0.85],
+        [-1.56, 0.3, -0.85],
+      ],
+    ],
+  },
+  workbench: {
+    free: [
+      [
+        [0.8, 0.5, 0.55],
+        [0.8, 0.5, -0.55],
+      ],
+      [
+        [0.8, 0.72, 0.55],
+        [0.8, 0.72, -0.55],
+      ],
+    ],
+    full: [
+      [
+        [-0.05, 0.35, 0.55],
+        [-0.05, 0.35, -0.55],
+      ],
+    ],
+  },
+  cart: {
+    free: [
+      [
+        [0, 0.1, 0.75],
+        [0, 0.1, -0.75],
+      ],
+      [
+        [0, 0.52, 0.75],
+        [0, 0.52, -0.75],
+      ],
+    ],
+    full: [
+      [
+        [0, 0.35, 0.75],
+        [0, 0.35, -0.75],
+      ],
+    ],
+  },
+};
+const hollow = FITTINGS.filter(({ kind }) => kind in HOLLOW);
 
 describe("la tour", () => {
   it("n'a que des blocs pleins, qui ne se traversent pas", () => {
@@ -188,6 +347,111 @@ describe("la tour", () => {
     expect(tops.filter((top) => top > 1.46 && top < 1.86)).toEqual([]);
   });
 
+  it("laisse passer les balles sous un plateau, et les arrête où c'est plein", () => {
+    expect(hollow.length).toBeGreaterThan(18);
+    const line = (piece: (typeof FITTINGS)[number], [a, b]: [Line, Line]) =>
+      shot(beside(piece, ...a), beside(piece, ...b)) !== null;
+    for (const piece of hollow) {
+      const { kind, min } = piece;
+      const { free, full } = HOLLOW[kind]!;
+      for (const way of free) {
+        expect([kind, min, way, line(piece, way)]).toEqual([
+          ...[kind, min, way, false],
+        ]);
+      }
+      for (const way of full) {
+        expect([kind, min, way, line(piece, way)]).toEqual([
+          ...[kind, min, way, true],
+        ]);
+      }
+    }
+  });
+
+  it("ne laisse personne passer sous une table, ni s'y coincer", () => {
+    const world = createWorld(TOWER);
+    for (const { kind, min, max } of hollow) {
+      const [x, z] = [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2];
+      const under = nav.heightAt(x, z, min[1]);
+      expect([kind, min, Math.abs(under - min[1]) < 0.3]).toEqual([
+        ...[kind, min, false],
+      ]);
+      // Poussé contre lui de chaque côté, accroupi, on reste dehors
+      for (const [dx, dz] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        const { body } = world.me;
+        const from = {
+          x: x - dx * ((max[0] - min[0]) / 2 + 0.5),
+          z: z - dz * ((max[2] - min[2]) / 2 + 0.5),
+        };
+        if (!(Math.abs(nav.heightAt(from.x, from.z, min[1]) - min[1]) < 0.1)) {
+          continue;
+        }
+        Object.assign(body, { ...from, y: min[1], vx: 0, vy: 0, vz: 0 });
+        const yaw = Math.atan2(-dx, -dz);
+        const input = { ...still, yaw, crouch: true, moveY: 1 };
+        for (let t = 0; t < 0.6; t += DT) {
+          stepWorld(world, input, DT, () => undefined);
+        }
+        const gap = Math.hypot(
+          Math.max(min[0] - body.x, 0, body.x - max[0]),
+          Math.max(min[2] - body.z, 0, body.z - max[2]),
+        );
+        expect([kind, min, dx, dz, gap > BODY.radius - 0.01]).toEqual([
+          ...[kind, min, dx, dz, true],
+        ]);
+      }
+    }
+  });
+
+  it("n'abrite personne derrière une table ouverte, ni dans un meuble", () => {
+    for (const { kind, min, max } of hollow) {
+      // (le bureau du patron et le chariot cachent vraiment)
+      if (kind === "bigdesk" || kind === "cart") {
+        continue;
+      }
+      const own = TOWER.blocks.filter(
+        (b) =>
+          b.min.every((v, k) => v >= min[k]! - 0.01) &&
+          b.max.every((v, k) => v <= max[k]! + 0.01),
+      );
+      expect(own.length).toBeGreaterThan(1);
+      const [y, z] = [min[1], (min[2] + max[2]) / 2];
+      for (let x = min[0]; x <= max[0]; x += 0.2) {
+        for (const [side, yaw] of [
+          [max[2] + 0.4, 0],
+          [min[2] - 0.4, Math.PI],
+        ] as const) {
+          expect([kind, x, findCover({ x, y, z: side, yaw }, own)]).toEqual([
+            ...[kind, x, null],
+          ]);
+        }
+      }
+      for (const [x, yaw] of [
+        [max[0] + 0.4, Math.PI / 2],
+        [min[0] - 0.4, -Math.PI / 2],
+      ] as const) {
+        expect([kind, x, findCover({ x, y, z, yaw }, own)]).toEqual([
+          ...[kind, x, null],
+        ]);
+      }
+    }
+    for (const { y, cover } of findHideouts(nav, TOWER.blocks)) {
+      const inside = hollow.filter(
+        ({ min, max }) =>
+          cover.x > min[0] + 0.05 &&
+          cover.x < max[0] - 0.05 &&
+          cover.z > min[2] + 0.05 &&
+          cover.z < max[2] - 0.05 &&
+          Math.abs(min[1] - y) < 0.5,
+      );
+      expect([cover, y, inside]).toEqual([cover, y, []]);
+    }
+  });
+
   it("retient derrière une baie intacte, et tue celui qui passe par une baie brisée", () => {
     const walk = (broken: boolean) => {
       const world = createWorld(TOWER);
@@ -285,6 +549,50 @@ describe("la tour", () => {
       expect(moves.holes).toBeGreaterThan(3);
       // (seul un coup ou un souffle fait tomber un bot)
       expect(alone).toBeLessThan(3);
+    },
+    LONG,
+  );
+
+  it(
+    "fait autant vivre le 60e que les autres étages, sans personne de coincé",
+    () => {
+      const time = [0, 0, 0];
+      const stuck: unknown[] = [];
+      for (let seed = 1; seed <= 8; seed++) {
+        const world = createWorld(TOWER, {
+          bots: [
+            ...(["cowboy", "rosa", "rascasse", "noel", "alba"] as const),
+            ...(["juno", "cowboy", "rosa", "alba"] as const),
+          ],
+          seed,
+        });
+        world.me.safe = Infinity;
+        const idle = world.fighters.map(() => 0);
+        for (let s = 0; s < 90; s++) {
+          const before = world.fighters.map(({ body }) => ({ ...body }));
+          for (let i = 0; i < 60; i++) {
+            stepWorld(world, still, DT, () => undefined);
+          }
+          world.fighters.forEach(({ body, alive, brain }, i) => {
+            if (!alive || !brain) {
+              return;
+            }
+            time[Math.max(0, Math.min(2, Math.round(body.y / 3.6)))]!++;
+            const { x, z } = before[i]!;
+            const rooted = Math.hypot(body.x - x, body.z - z) < 0.05;
+            const calm = !brain.hideout && !brain.visible;
+            idle[i] = rooted && calm ? idle[i]! + 1 : 0;
+            if (idle[i] === 6) {
+              stuck.push([seed, body.x, body.y, body.z]);
+            }
+          });
+        }
+      }
+      const all = time.reduce((a, b) => a + b);
+      expect(stuck).toEqual([]);
+      // (mesuré sur 64 parties de 2 min : 26, 35 et 39 % ; le 60e n'en avait que 13 %)
+      expect(time[0]! / all).toBeGreaterThan(0.23);
+      expect(Math.min(...time) / all).toBeGreaterThan(0.2);
     },
     LONG,
   );

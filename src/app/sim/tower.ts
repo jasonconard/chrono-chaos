@@ -30,13 +30,13 @@ export const TOWER: Room = {
     start(-17.4, TOP, 13.4, -12, 9),
     start(7.6, TOP, -8, 0, -8),
     start(12.6, LOW, 13.6, 4, 10),
-    start(-17.6, MID, -12.6, -12, -8),
+    start(-17.4, LOW, 7.6, -12, 7.6),
     start(1.6, MID, -7.7, -6, -8),
     start(-11.4, LOW, -10.4, -11.4, -7),
     start(-15.4, TOP, -7.9, -12, -5),
     start(-17.4, MID, 12.6, -17, 7),
     start(17.8, LOW, -7.6, 12, -6),
-    start(12.8, TOP, 13.6, 4, 9),
+    start(-17.6, MID, -12.6, -12, -8),
   ],
   pickups: [
     // 60e : derrière le bar, dans les toilettes et dans la salle de réunion

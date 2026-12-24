@@ -57,6 +57,36 @@ function cage(kind: string, min: Point, max: Point, face: Face = "S"): void {
   fittings.push({ kind, min, max, face });
   m.bars(min, max);
 }
+/** De (droite, devant) du meuble à (est, sud) de la tour */
+const spin: Record<Face, (side: number, front: number) => [number, number]> = {
+  ...{ S: (a, b) => [a, b], N: (a, b) => [-a, -b] },
+  ...{ E: (a, b) => [b, -a], W: (a, b) => [-b, a] },
+};
+/**
+ * Un meuble ouvert dessous : arrête les corps en entier, les balles par ses `parts`
+ * pleines, données depuis son centre au sol (droite, hauteur, devant). Aucune ne monte
+ * à hauteur d'abri (COVER.low) si l'on n'est pas vraiment caché derrière.
+ */
+function frame(
+  kind: string,
+  min: Point,
+  max: Point,
+  face: Face,
+  parts: readonly (readonly [Point, Point])[],
+): void {
+  fittings.push({ kind, min, max, face });
+  const [x, z] = [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2];
+  m.hollow(
+    ...([min, max] as const),
+    parts.map(([a, b]) => {
+      const [p, q] = [spin[face](a[0], a[2]), spin[face](b[0], b[2])];
+      return [
+        [x + Math.min(p[0], q[0]), min[1] + a[1], z + Math.min(p[1], q[1])],
+        [x + Math.max(p[0], q[0]), min[1] + b[1], z + Math.max(p[1], q[1])],
+      ] as const;
+    }),
+  );
+}
 /** Ce qui ne gêne personne : dessiné, sans collision */
 const show = (kind: string, min: Point, max: Point, face: Face = "S") =>
   void fittings.push({ kind, min, max, face });
@@ -106,10 +136,39 @@ const glow = (
     lamps.push({ x, y, z, along: "x", long: 0, kind, power }),
   );
 
+/** Une table de la cuisine : un plateau sur un pied fin */
+const table = (x: number, y: number, z: number) =>
+  frame("table", [x - 0.5, y, z - 0.5], [x + 0.5, y + 0.75, z + 0.5], "S", [
+    [
+      [-0.5, 0.71, -0.5],
+      [0.5, 0.75, 0.5],
+    ],
+  ]);
+
 /** Un bureau et son écran ; `face` : le côté où l'on s'assoit */
 function desk(x: number, y: number, z: number, face: Face): void {
   const [w, d] = face === "N" || face === "S" ? [0.8, 0.4] : [0.4, 0.8];
-  put("desk", [x - w, y, z - d], [x + w, y + 0.75, z + d], face, 0.62);
+  frame("desk", [x - w, y, z - d], [x + w, y + 0.75, z + d], face, [
+    // Le plateau, le caisson à tiroirs, le pied de droite, le voile de fond
+    ...([
+      [
+        [-0.8, 0.7, -0.4],
+        [0.8, 0.75, 0.4],
+      ],
+      [
+        [-0.78, 0, -0.37],
+        [-0.38, 0.7, 0.35],
+      ],
+      [
+        [0.74, 0, -0.37],
+        [0.78, 0.7, 0.35],
+      ],
+      [
+        [-0.38, 0.3, -0.37],
+        [0.74, 0.7, -0.34],
+      ],
+    ] as const),
+  ]);
   const back = { N: [0.3, 0.12], S: [-0.3, -0.12], E: [-0.12, 0.3] } as const;
   const [a, b] = face === "W" ? [0.12, -0.3] : back[face];
   screen(x + a, y + 0.75, z + b, face);
@@ -192,12 +251,25 @@ put("bin", [14.4, LOW, -0.5], [15, LOW + 0.9, 0.5]);
 for (const x of [-19, -17.2, -15.5, -13.5]) {
   put("wc", [x - 0.25, LOW, -14.65], [x + 0.25, LOW + 0.85, -13.95]);
 }
-put("sinks", [-15.4, LOW, -12.6], [-14.85, LOW + 0.85, -9.6], "W", 0.6);
-put("sinks", [-14.5, LOW, -12.4], [-13.95, LOW + 0.85, -9.4], "E", 0.6);
+put("sinks", [-15.4, LOW, -12.6], [-14.85, LOW + 0.85, -9.6], "W", 0.71);
+put("sinks", [-14.5, LOW, -12.4], [-13.95, LOW + 0.85, -9.4], "E", 0.71);
 put("urinals", [-19.65, LOW, -11.6], [-19.3, LOW + 1.3, -8.6], "E");
 put("bin", [-10.6, LOW, -9.4], [-10.1, LOW + 0.8, -8.9], "W");
 // La salle de réunion : on y a oublié un tableau en liège et des croissants
-put("meeting", [-3.6, LOW, -11], [1.6, LOW + 0.8, -9.4], "S", 0.66);
+frame("meeting", [-3.6, LOW, -11], [1.6, LOW + 0.8, -9.4], "S", [
+  [
+    [-2.6, 0.72, -0.8],
+    [2.6, 0.8, 0.8],
+  ],
+  [
+    [-1.91, 0, -0.22],
+    [-1.21, 0.72, 0.22],
+  ],
+  [
+    [1.21, 0, -0.22],
+    [1.91, 0.72, 0.22],
+  ],
+]);
 screen(1, LOW + 0.8, -10.2, "W");
 for (const x of [-3, -1.4, 0.2]) {
   cage("chair", [x - 0.25, LOW, -12], [x + 0.25, LOW + 0.95, -11.45], "S");
@@ -220,7 +292,21 @@ put("champagne", [12.7, LOW, -14.2], [13.9, LOW + 1.1, -13]);
 put("champagne", [12, LOW + 1.1, -14.1], [13.2, LOW + 2.2, -13.1]);
 cage("coats", [12.2, LOW, -10.2], [15.8, LOW + 1.95, -9.6]);
 cage("coats", [16.8, LOW, -13], [17.4, LOW + 1.95, -10], "W");
-put("cart", [18.4, LOW, -9], [19.3, LOW + 0.95, -7.6]);
+// (deux étages de cartons et de petits fours, et le plateau)
+frame("cart", [18.4, LOW, -9], [19.3, LOW + 0.95, -7.6], "S", [
+  [
+    [-0.45, 0.2, -0.7],
+    [0.45, 0.49, 0.7],
+  ],
+  [
+    [-0.45, 0.55, -0.7],
+    [0.45, 0.84, 0.7],
+  ],
+  [
+    [-0.45, 0.91, -0.7],
+    [0.45, 0.95, 0.7],
+  ],
+]);
 put("copier", [9.6, LOW, -7.9], [10.7, LOW + 1.1, -7.1], "N");
 
 neons(LOW, "x", [
@@ -282,7 +368,7 @@ for (const [x, z] of [
   [-13.2, -11.4],
   [-13.2, -9],
 ] as const) {
-  put("table", [x - 0.5, MID, z - 0.5], [x + 0.5, MID + 0.75, z + 0.5]);
+  table(x, MID, z);
 }
 bottles(MID + 0.95, [
   ...([
@@ -321,7 +407,13 @@ prop("lamp", [18.2, MID + 1.1, -14.2], [0.3, 0.55, 0.3]);
 desk(-17.4, MID, 10.4, "S");
 put("cabinet", [-17.4, MID, 14.05], [-15.8, MID + 1.1, 14.6], "N");
 plant(-19.1, MID, 14.1);
-put("wreck", [-14.3, MID, 12.6], [-13.2, MID + 0.75, 13.4], "N");
+// (le plateau penché n'arrive pas en haut de la boîte)
+frame("wreck", [-14.3, MID, 12.6], [-13.2, MID + 0.75, 13.4], "N", [
+  [
+    [-0.55, 0, -0.4],
+    [0.55, 0.52, 0.4],
+  ],
+]);
 // L'open space : trois îlots de quatre postes
 for (const x of [-5, 2.2, 9]) {
   const z = 10.6;
@@ -428,7 +520,36 @@ bottles(TOP + 1.1, [
   ] as const),
 ]);
 // Le bureau du patron
-put("bigdesk", [-15.4, TOP, 11.6], [-12.2, TOP + 0.85, 12.7], "N");
+// (plein devant ; derrière, on tire sous le plateau depuis le fauteuil. Les caissons
+// s'arrêtent sous la hauteur d'un abri : un bot n'ira pas se cacher entre les deux)
+frame("bigdesk", [-15.4, TOP, 11.6], [-12.2, TOP + 0.85, 12.7], "N", [
+  [
+    [-1.6, 0.75, -0.55],
+    [1.6, 0.85, 0.43],
+  ],
+  [
+    [-1.1, 0, 0.43],
+    [1.1, 0.85, 0.55],
+  ],
+  ...[-1.6, 0.85].flatMap(
+    (x) =>
+      [
+        [
+          [x, 0, -0.55],
+          [x + 0.75, 0.749, 0.43],
+        ],
+        // (le coin de devant)
+        [
+          [x < 0 ? x : 1.1, 0, 0.43],
+          [x < 0 ? -1.1 : 1.6, 0.749, 0.55],
+        ],
+        [
+          [x < 0 ? x : 1.1, 0.75, 0.43],
+          [x < 0 ? -1.1 : 1.6, 0.85, 0.55],
+        ],
+      ] as const,
+  ),
+]);
 prop("lamp", [-15, TOP + 0.85, 12.2], [0.32, 0.6, 0.32]);
 screen(-12.9, TOP + 0.85, 12.2, "S");
 put("model", [-19.2, TOP, 9.2], [-17.6, TOP + 1, 11.4], "E");
@@ -457,7 +578,21 @@ put("beams", [11.2, TOP, -4.9], [15, TOP + 0.5, -4.1]);
 put("cement", [14.2, TOP, -1.6], [15.2, TOP + 0.85, 0.8]);
 put("plaster", [-3.6, TOP, -10.4], [-1.4, TOP + 0.85, -9]);
 put("crate", [-0.6, TOP, -14.2], [0.6, TOP + 1.1, -13]);
-put("workbench", [5.4, TOP, -10.2], [7.8, TOP + 0.85, -9.2], "S", 0.65);
+// (sous l'établi : une tablette, et le carton posé dessus)
+frame("workbench", [5.4, TOP, -10.2], [7.8, TOP + 0.85, -9.2], "S", [
+  [
+    [-1.2, 0.77, -0.5],
+    [1.2, 0.85, 0.5],
+  ],
+  [
+    [-1.1, 0.2, -0.4],
+    [1.1, 0.24, 0.4],
+  ],
+  [
+    [-0.4, 0.24, -0.2],
+    [0.3, 0.5, 0.2],
+  ],
+]);
 put("barrels", [10, TOP, -9.2], [11.2, TOP + 1, -8]);
 put("crate", [12.4, TOP, -13.2], [13.6, TOP + 1.1, -12]);
 put("crate", [13.6, TOP, -13.2], [14.8, TOP + 1.1, -12]);

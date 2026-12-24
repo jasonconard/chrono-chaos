@@ -39,6 +39,8 @@ export class Nav {
   private readonly size: number;
   /** Hauteur où tenir debout, du plus bas au plus haut ; NaN si c'est impossible */
   private readonly heights: Float32Array;
+  /** Le plafond au-dessus de chaque case : on n'y tombe pas de plus haut */
+  private readonly roofs: Float32Array;
   /** Les cases praticables */
   private readonly cells: readonly number[];
   /** Les passages par une fenêtre ou une rambarde : d'une case à une autre */
@@ -66,9 +68,15 @@ export class Nav {
     );
     const levels = Math.max(1, ...floors.map(({ length }) => length));
     const count = this.size * levels;
+    const level = (i: number) =>
+      floors[i % this.size]![Math.floor(i / this.size)];
     this.heights = Float32Array.from(
       { length: count },
-      (_, i) => floors[i % this.size]![Math.floor(i / this.size)] ?? NaN,
+      (_, i) => level(i)?.y ?? NaN,
+    );
+    this.roofs = Float32Array.from(
+      { length: count },
+      (_, i) => level(i)?.roof ?? NaN,
     );
     this.cost = new Float32Array(count);
     this.rank = new Float32Array(count);
@@ -234,7 +242,7 @@ export class Nav {
     cell: number,
     visit: (next: number, length: number) => void,
   ): void {
-    const { w, h, heights, size } = this;
+    const { w, h, heights, roofs, size } = this;
     const column = cell % size;
     const i = column % w;
     const j = Math.floor(column / w);
@@ -242,7 +250,13 @@ export class Nav {
     const open = (di: number, dj: number): number => {
       const inside = i + di >= 0 && i + di < w && j + dj >= 0 && j + dj < h;
       const next = inside ? this.under(column + di + dj * w, y) : -1;
-      return next >= 0 && heights[next]! >= y - this.leap ? next : -1;
+      if (next < 0 || heights[next]! < y - this.leap) {
+        return -1;
+      }
+      // (pour sauter en bas, il faut que le corps passe : au pied d'un mur, la case
+      // du dessous est sous le plancher)
+      const drops = heights[next]! < y - BODY.step - 1e-3;
+      return drops && roofs[next]! < y + BODY.height - 0.01 ? -1 : next;
     };
     for (let dj = -1; dj <= 1; dj++) {
       for (let di = -1; di <= 1; di++) {
@@ -380,8 +394,14 @@ export class Nav {
   }
 }
 
+/** Une surface où tenir debout, et le dessous de ce qu'il y a au-dessus */
+interface Floor {
+  readonly y: number;
+  readonly roof: number;
+}
+
 /** Les surfaces où un corps tient debout à cet endroit, de bas en haut */
-function standing(blocks: readonly Block[], x: number, z: number): number[] {
+function standing(blocks: readonly Block[], x: number, z: number): Floor[] {
   const near = blocks
     .filter(
       ({ min, max }) =>
@@ -407,5 +427,11 @@ function standing(blocks: readonly Block[], x: number, z: number): number[] {
         // (juste sous les pieds, on se tient sur le dessus, pas dedans)
         top <= y + (gap === 0 ? 1e-6 : BODY.step) || low >= y + BODY.height,
     );
-  return [...new Set(floors)].filter(fits);
+  const roof = (y: number) =>
+    near.reduce(
+      (least, { low, top, gap }) =>
+        gap === 0 && top > y + 1e-6 ? Math.min(least, low) : least,
+      Infinity,
+    );
+  return [...new Set(floors)].filter(fits).map((y) => ({ y, roof: roof(y) }));
 }

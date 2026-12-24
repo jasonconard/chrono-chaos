@@ -62,11 +62,22 @@ export class Masonry {
 
   /** Un objet sur pieds : on ne passe pas, mais on tire sous la hauteur `from` */
   raised(min: Point, max: Point, from: number): this {
+    return this.hollow(min, max, [[[min[0], from, min[2]], max]]);
+  }
+
+  /**
+   * Un objet ajouré : il arrête les corps en entier, et les balles par ses parties
+   * pleines seulement. Elles tiennent dans sa boîte, sans se chevaucher.
+   */
+  hollow(
+    min: Point,
+    max: Point,
+    parts: readonly (readonly [min: Point, max: Point])[],
+  ): this {
     this.bars(min, max);
-    this.all.push({
-      ...{ look: "plank", hidden: true, max },
-      min: [min[0], from, min[2]],
-    });
+    for (const [low, high] of parts) {
+      this.all.push({ look: "plank", hidden: true, min: low, max: high });
+    }
     return this;
   }
 

@@ -174,6 +174,75 @@ describe("Bourbon Alley", () => {
     }
   });
 
+  it("ne se laisse traverser ni par la contrebasse, ni par la batterie, ni par le micro", () => {
+    const world = createWorld(ALLEY);
+    const { body } = world.me;
+    /** Le modèle (x0, z0, x1, z1), et la hauteur du sol à son pied */
+    const things = {
+      contrebasse: [8.5, 12, 9.06, 12.6, 0.35],
+      batterie: [8.64, 13.12, 8.98, 14.68, 0.35],
+      micro: [11.19, 13.14, 11.31, 13.26, 0.35],
+      "buis de gauche": [8.25, 4.5, 8.65, 4.9, 0],
+      "buis de droite": [15.65, 4.5, 16.05, 4.9, 0],
+      "croisillons sud du château d'eau": [-5.9, 16.98, -3.5, 17.08, T],
+      "croisillons nord du château d'eau": [-5.9, 13.92, -3.5, 14.02, T],
+      "lampe du toit du bar": [20.9, 9.25, 21.3, 9.65, U],
+      "lampe du toit de la blanchisserie": [-22, 8.85, -21.6, 9.25, T],
+      "lampe du toit de l'épicerie": [-22.7, -9.2, -22.4, -8.8, U],
+    } as const;
+    for (const [name, [x0, z0, x1, z1, y]] of Object.entries(things)) {
+      const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
+      let tried = 0;
+      for (let turn = 0; turn < 8; turn++) {
+        const [dx, dz] = [Math.sin, Math.cos].map((f) =>
+          f((turn * Math.PI) / 4),
+        );
+        const out = Math.max(x1 - x0, z1 - z0) / 2 + 0.8;
+        const from = { x: cx + dx! * out, z: cz + dz! * out };
+        if (!(Math.abs(nav.heightAt(from.x, from.z, y) - y) < 0.1)) {
+          continue;
+        }
+        tried++;
+        Object.assign(body, { ...from, y, vx: 0, vy: 0, vz: 0 });
+        const input = { ...still, yaw: (turn * Math.PI) / 4, moveY: 1 };
+        for (let t = 0; t < 1.5; t += DT) {
+          stepWorld(world, input, DT, () => undefined);
+          const gap = Math.hypot(
+            Math.max(x0 - body.x, 0, body.x - x1),
+            Math.max(z0 - body.z, 0, body.z - z1),
+          );
+          expect([name, turn, gap > 0.25]).toEqual([name, turn, true]);
+        }
+      }
+      expect([name, tried > 0]).toEqual([name, true]);
+    }
+  });
+
+  it("laisse passer les balles où les instruments sont ajourés", () => {
+    const hit = (a: Point, b: Point) => {
+      const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      const far = Math.hypot(dx, dy, dz);
+      const ray = {
+        ...{ x: a[0], y: a[1], z: a[2] },
+        ...{ dx: dx / far, dy: dy / far, dz: dz / far },
+      };
+      return castRay(ray, ALLEY.blocks, [], far) !== null;
+    };
+    // Le micro ; le manche de la contrebasse ; sous un tom ; sous la cymbale ; un buis
+    expect(hit([12, 1.5, 13.2], [10.5, 1.5, 13.2])).toBe(false);
+    expect(hit([10, 1.8, 12.3], [8.45, 1.8, 12.3])).toBe(false);
+    expect(hit([10, 0.7, 13.28], [8.45, 0.7, 13.28])).toBe(false);
+    expect(hit([10, 1.3, 14.75], [8.45, 1.3, 14.75])).toBe(false);
+    expect(hit([15.85, 1.1, 3], [15.85, 1.1, 4.95])).toBe(false);
+    expect(hit([-4.7, T + 1.2, 18], [-4.7, T + 1.2, 16])).toBe(false);
+    // La caisse de la contrebasse, la grosse caisse, un tom, le pot du buis
+    expect(hit([10, 0.8, 12.3], [8.45, 0.8, 12.3])).toBe(true);
+    expect(hit([10, 1.3, 12.3], [8.45, 1.3, 12.3])).toBe(true);
+    expect(hit([10, 0.8, 13.9], [8.45, 0.8, 13.9])).toBe(true);
+    expect(hit([10, 1.1, 13.28], [8.45, 1.1, 13.28])).toBe(true);
+    expect(hit([15.85, 0.3, 3], [15.85, 0.3, 4.95])).toBe(true);
+  });
+
   it("n'envoie jamais un bot dehors ni sur les toits fermés", () => {
     nav.eachCell((cell) => {
       expect(Math.abs(nav.x(cell))).toBeLessThan(32);

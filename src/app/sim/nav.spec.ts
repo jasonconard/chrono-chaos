@@ -99,6 +99,36 @@ describe("Nav, dans une maison à étage", () => {
     expect(house.straight(-3, 3.4, -3, 7, -3)).toBe(false);
   });
 
+  it("ne croit pas passer à travers le plancher le long d'un mur", () => {
+    // (une cloison à l'étage, une hauteur de saut d'un étage entier)
+    const floors = [
+      box([-8, -0.5, -8], [8, 0, 8]),
+      box([-4, 3, -4], [4, 3.4, 2]),
+      box([-6, 0, 2], [0, 3.4, 4], "x+"),
+      box([0, 3, 2], [4, 3.4, 4]),
+      box([1.1, 3.4, -4], [1.45, 6, 1]),
+    ];
+    const tall = new Nav(floors, 3.7);
+    const out: number[] = [];
+    const high = { x: 0.2, y: 3.4, z: -2 };
+    expect(tall.path(high, { x: 0.2, y: 0, z: -2 }, out)).toBe(true);
+    for (let i = 1; i < out.length; i++) {
+      const [a, b] = [out[i - 1]!, out[i]!];
+      const [x, z] = [tall.x(b), tall.z(b)];
+      const through = floors.filter(
+        ({ min, max, rise }) =>
+          !rise &&
+          x > min[0] &&
+          x < max[0] &&
+          z > min[2] &&
+          z < max[2] &&
+          max[1] > tall.height(b) + 0.01 &&
+          min[1] < tall.height(a) + 1.7,
+      );
+      expect([x, z, through]).toEqual([x, z, []]);
+    }
+  });
+
   it("propose les deux étages au hasard", () => {
     let pick = 0;
     const heights = Array.from({ length: 200 }, () =>

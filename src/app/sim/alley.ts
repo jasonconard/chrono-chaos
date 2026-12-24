@@ -251,6 +251,12 @@ for (const [x, z] of [
 ]) {
   m.fill("plank", [x, T, z], [x + 0.35, T + 2, z + 0.35]);
 }
+// (ses croisillons, et les lampes des cheminées, à hauteur de tête ; les balles passent)
+m.bars([-6.05, T + 1.28, 13.92], [-3.35, T + 2, 14.02])
+  .bars([-6.05, T + 1.28, 16.98], [-3.35, T + 2, 17.08])
+  .bars([-22.02, T + 1.48, 8.83], [-21.58, T + 1.9, 9.27])
+  .bars([-22.77, U + 1.38, -9.22], [-22.33, U + 1.8, -8.78])
+  .bars([20.88, U + 1.08, 9.23], [21.32, U + 1.5, 9.67]);
 // L'escalier de secours, sur la ruelle : deux volées et trois paliers
 m.fill("plank", [-15.6, U - 0.15, 11.6], [-14, U, 14.2])
   .bars([-15.7, U, 11.6], [-15.6, U + RAIL, 14.2])
@@ -364,6 +370,45 @@ m.fill("plank", [8.4, 0, 11.4], [11.6, 0.35, 17.4])
   .raised([20, 0, 12.4], [21.2, 0.85, 13.6], 0.72)
   .fill("plank", [16, 0, 15.7], [21.8, 1.1, 16.3])
   .fill("plank", [16.6, 0, 18.1], [21.4, 2.6, 18.6]);
+// L'orchestre : on n'y passe pas, mais on tire autour du manche et entre les fûts. (Des
+// morceaux trop bas ou trop étroits pour qu'un bot les prenne pour des abris)
+m.hollow(
+  ...([
+    [8.4, 0.35, 11.97],
+    [9.1, 2.3, 12.63],
+    [
+      [
+        [8.48, 0.42, 12],
+        [9.08, 0.95, 12.6],
+      ],
+      [
+        [8.54, 0.95, 12.06],
+        [9.02, 1.45, 12.54],
+      ],
+    ],
+  ] as const),
+)
+  .hollow(
+    ...([
+      [8.4, 0.35, 13.1],
+      [9.12, 1.3, 15],
+      [
+        [
+          [8.64, 0.38, 13.5],
+          [8.98, 1.09, 14.3],
+        ],
+        [
+          [8.67, 0.98, 13.11],
+          [9.01, 1.2, 13.45],
+        ],
+        [
+          [8.67, 0.98, 14.35],
+          [9.01, 1.2, 14.69],
+        ],
+      ],
+    ] as const),
+  )
+  .bars([11.17, 0.35, 13.12], [11.33, 1.76, 13.28]);
 // Le toit : parapets, verrière, cheminée et grand panneau d'affichage
 m.fill("rock", [8, U, 5], [24, U + RAIL, 5.4])
   .fill("rock", [8, U, 18.6], [24, U + RAIL, 19])
@@ -405,6 +450,27 @@ m.fill("plank", [-26, 0, -5], [-23.8, 2.5, -3.7])
   .fill("plank", [27.4, 0, 3.9], [28.4, 2.4, 4.9])
   .fill("stone", [9.6, 0, 3.5], [10, 0.8, 3.9])
   .fill("stone", [-16.4, 0, -3.9], [-16, 0.8, -3.5]);
+// Les deux buis des pompes funèbres : le pot arrête les balles, pas le feuillage
+for (const x of [8.45, 15.85]) {
+  m.hollow(
+    ...([
+      [x - 0.24, 0, 4.48],
+      [x + 0.24, 1.4, 4.96],
+      [
+        [
+          [x - 0.24, 0, 4.48],
+          [x + 0.24, 0.45, 4.96],
+        ],
+      ],
+    ] as const),
+  );
+}
+// Les sacs de la salle des coffres : on marche dessus
+m.fill("stone", [-7.47, 0, -15.07], [-6.91, 0.36, -14.4]).fill(
+  "stone",
+  [-7.17, 0, -19.17],
+  [-6.61, 0.36, -18.63],
+);
 /** Les réverbères : le pied arrête les balles, la lanterne éclaire */
 export const POSTS: readonly (readonly [x: number, z: number])[] = [
   ...([

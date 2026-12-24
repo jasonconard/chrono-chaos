@@ -163,6 +163,10 @@ Tout tourne autour de l'atrium, ouvert du hall jusqu'au 62ᵉ.
 | Quatre trous dans le plancher | Du 61ᵉ au 60ᵉ : la fuite de la cuisine et le bureau explosé. Du 62ᵉ au 61ᵉ : le chantier et les câbles des serveurs. On tombe sans se blesser, et les bots aussi. |
 | Trois gaines d'aération, accroupi | Réunion ↔ traiteur (60ᵉ), serveurs ↔ copies (61ᵉ), au-dessus du coffre du patron (62ᵉ, en grimpant). |
 
+### Sous les tables
+
+Tables, bureaux, établi et chariot arrêtent les joueurs, mais les balles passent où c'est ouvert : sous le plateau, entre les pieds. Le plateau, les caissons à tiroirs et les panneaux pleins les arrêtent. On ne se cache donc pas derrière une table ; derrière le bureau du patron, si, du côté des visiteurs. La nappe du buffet n'arrête rien.
+
 ### Le vide
 
 Les baies vitrées des façades sont solides : on ne les traverse pas en courant, il faut d'abord les briser. Ensuite, plus rien ne retient : **une chute est mortelle, et le point va à celui qui a touché le dernier**, sinon c'est −1. Les bots ne sautent jamais d'eux-mêmes. Au chantier, quelques ouvertures n'ont qu'un garde-corps.
@@ -244,7 +248,7 @@ Deux rues se croisent sous une horloge ; quatre ruelles et deux passages contour
 
 | | Lieu | À savoir |
 | --- | --- | --- |
-| <img src="images/alley-bar.webp" width="260" alt="Bar clandestin"> | **Pompes funèbres et bar clandestin** | Au fond de la boutique, un cercueil sans fond mène au bar : scène, piano, comptoir. On en ressort par la ruelle, la cour ou la réserve. |
+| <img src="images/alley-bar.webp" width="260" alt="Bar clandestin"> | **Pompes funèbres et bar clandestin** | Au fond de la boutique, un cercueil sans fond mène au bar : scène, piano, comptoir. On en ressort par la ruelle, la cour ou la réserve. On ne traverse ni la contrebasse, ni la batterie, ni le micro, mais on tire entre les fûts et à côté du manche. |
 | <img src="images/alley-banque.webp" width="260" alt="Banque"> | **Banque des Petites Coupures** | Colonnes, guichets fermés, coffre ouvert. Des dynamiteurs ont laissé un trou vers la ruelle. En galerie, le bureau du directeur et une planche vers le toit de l'épicerie. |
 | | **Garage Manivelle** | Une fosse où l'on descend, un camion par-dessus, une mezzanine et son échelle de secours. |
 | | **Hôtel des Soupirs** | Réception, salon et cuisine en bas ; quatre chambres en haut, dont deux réunies par un trou. La porte du couloir donne sur l'échelle de secours. |
@@ -276,6 +280,7 @@ Sons d'ambiance : piano et brouhaha au bar, vapeur, gouttières, rafales, métro
 ## Modifier ou ajouter une map
 
 - Une map est une liste de blocs : le décor et les collisions lisent les mêmes.
+- Un meuble ouvert dessous : `Masonry.hollow` arrête les corps en entier, et les balles par ses parties pleines seulement.
 - Murs de 35 cm au moins, passages de 1,5 m au moins, sinon les bots s'y coincent.
 - Dans la ville, `design/town/buildings.py` a les mêmes mesures : changer une porte se fait dans les deux, puis `node tools/town-blocks.mjs`.
 - `src/app/sim/town.spec.ts` vérifie que tout est relié et que les départs ne se voient pas.
