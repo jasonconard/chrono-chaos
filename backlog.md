@@ -102,5 +102,8 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🔵 | Alerte de consommation Cloudflare | |
 | ✅ | Hana : du relief sur le visage | Puis joues plus fines, yeux un peu plus petits, bouche un peu plus large |
 | ✅ | Une forme de visage propre à chaque personnage féminin | Contour, mâchoire, nez, yeux, lèvres (`design/roster/visage.py`) ; Rosa et Alba à peine retouchées ; Lady Ophélia garde son ancien visage |
+| 🟡 | Création de personnages | Pièces de la troupe à combiner, toutes les couleurs, une dizaine d'enregistrés, utilisables pour les bots : [décisions et étapes](docs/creation-personnages.md) |
+| 🟠 | Retouches : chapeau de Lucienne, jambes de Hana, mèche d'Ada, crâne de Mélisande, pantalons de Jack et Kévin | Même trou sur le crâne comblé chez sept autres : Nefret, Otto, Juno, Comète, Johnny, Alba, Anselme |
+| 🔵 | Victoria : les cuisses percent la jupe en courant | Vu en corrigeant Jack et Kévin |
 | 🔵 | Ajouter les nouveaux personnages à la galerie partagée | |
 | ✅ | Parties en ligne en Wi-Fi | |

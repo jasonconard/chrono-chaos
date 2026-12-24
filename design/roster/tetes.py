@@ -66,6 +66,35 @@ class Tete:
         if s.grain: m(fv,'2a1512',E(np.hypot(x-s.grain[0],z-s.grain[1])-.0013))
         return x,z,ax,fv
 def jambe(b,pid,rows,caps=(0,0),n=12,e=2.1): b.loft(pid,[ring(b.K.legc(z)+Y*o,a,c,n,e=e,ph=.5) for z,a,c,o in rows],b.K.wL,'B',caps)
+def poids_pantalon(b):
+    """poids d'un pantalon d'un seul tenant : la cuisse prend le relais du bassin peu a peu, et le milieu du corps suit les deux cuisses a parts egales"""
+    def w(v):
+        k=sst(-.060,.060,v.x) if v.z>.846 else float(v.x>0); d=b.K.wL(V((abs(v.x),v.y,v.z)))
+        if v.z<=.80: return {n[:-1]+'R' if v.x<0 and n[-2:]=='.L' else n:x for n,x in d.items()}
+        t=(1-sst(.815,.985,v.z))*(1-.25*(1-abs(2*k-1))); return {'hips':1-t,'thigh.L':t*k,'thigh.R':t*(1-k)}
+    return w
+def pantalon(b,pid,bassin,fourche,jambes,h=9,e=2.4,ej=2.1,creux=.026,rentre=.24):
+    """pantalon d'un seul tenant : le bassin se separe en deux jambes a l'entrejambe, sans piece qui en traverse une autre.
+    bassin (z,a,c,y) du haut vers le bas, 2h points, le dernier tour plonge de creux et rentre au milieu ; fourche ((y,z)...) de l'arriere vers l'avant ; jambes comme jambe(), h+1+len(fourche) points"""
+    vs,fs=[],[]; m=h+1+len(fourche); d=(h*2*math.pi/m-math.pi)/2
+    def add(P): vs.extend(P); return list(range(len(vs)-len(P),len(vs)))
+    B=[]
+    for i,(z,a,c,y) in enumerate(bassin):
+        P=[V((a*sp(math.sin(t),e) if j%h else 0,y-c*sp(math.cos(t),e),z)) for j in range(2*h) for t in[math.pi*j/h]]
+        n=len(bassin)-1-i
+        if n<2:
+            for p in P: g=1-sst(.0,.110,abs(p.x)); p.z-=creux*g*(1-n); p.y=y+(p.y-y)*(1-rentre*(.4 if n else 1)*g)
+        B.append(add(P))
+    for r,s in zip(B,B[1:]):
+        for j in range(2*h):   # la meme diagonale a gauche et a droite, sinon l'ombre peinte n'est pas symetrique
+            q=[r[j],r[(j+1)%(2*h)],s[(j+1)%(2*h)],s[j]]; q=q if (j<h/2 or h<=j<h*1.5) else q[1:]+q[:1]; fs+=[[q[0],q[1],q[2]],[q[0],q[2],q[3]]]
+    C=add([V((0,y,z)) for y,z in fourche]); r=B[-1]
+    for k in(1,-1):
+        L=[r[j*k%(2*h)] for j in range(h+1)]+C
+        for z,a,c,o in jambes:
+            g=b.K.legc(z); mi=.003+.10*max(0,.80-z); N=add([V((k*max(mi,g.x+a*sp(math.sin(t),ej)),g.y+o-c*sp(math.cos(t),ej),z)) for t in(2*math.pi*i/m-d for i in range(m))])
+            fs+=[[L[i],L[(i+1)%m],N[(i+1)%m],N[i]] for i in range(m)]; L=N
+    b.part(pid,vs,fs,poids_pantalon(b))
 def soulier(b,pid,sole,k=1.0,L=1.0,top=.112,p=.018,talon=0,bout=1.0,cou=1.0):
     """chaussure basse : k largeur, L longueur, p epaisseur de semelle, talon hauteur ajoutee a l'arriere"""
     K=b.K; f=lambda t,w,z0,z1:b.foot(pid,t*L,w*k,z0,z1); q=lambda t:p+talon*sst(.05,-.03,t)
