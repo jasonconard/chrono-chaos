@@ -1,19 +1,24 @@
-import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  signal,
+} from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
-import { findCreation, portraitOf } from "../../game/creations";
-import { loadLoadout } from "../../game/loadout";
-import { MODE_NAMES, loadRules } from "../../game/match-rules";
+import { fitSet, loadLoadout, saveLoadout } from "../../game/loadout";
+import { MODE_NAMES, loadRules, saveRules } from "../../game/match-rules";
 import { BackdropComponent } from "../../shared/backdrop.component";
 import { IconComponent } from "../../shared/icon.component";
 import { goImmersive } from "../../shared/immersive";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
-import { PortalComponent } from "../../shared/portal.component";
+import { PortalComponent, SHIFT_MS } from "../../shared/portal.component";
 import { PwaInstallService } from "../../shared/pwa-install.service";
-import { CAST, CastId } from "../../sim/cast";
-import { MAPS } from "../../sim/maps";
+import { CASTS } from "../../sim/cast";
+import { MAPS, MAP_IDS, MapId, mostBots } from "../../sim/maps";
 
-/** Ceux qui l'entourent : les deux premiers qui ne sont pas lui */
-const FRIENDS: readonly CastId[] = ["goro", "nyx", "rosa"];
+/** Le temps de regarder une carte, avant que l'horloge n'en change */
+const STAY_MS = 8000;
 
 @Component({
   selector: "app-title",
@@ -30,26 +35,74 @@ const FRIENDS: readonly CastId[] = ["goro", "nyx", "rosa"];
 })
 export class TitleComponent {
   protected readonly pwa = inject(PwaInstallService);
-  protected readonly loadout = loadLoadout();
-  private readonly made = findCreation(this.loadout.made);
-  protected readonly role = this.made
-    ? { name: this.made.name, era: "Créé par vous" }
-    : this.loadout.cast && CAST[this.loadout.cast];
+  private readonly loadout = loadLoadout();
   protected readonly mode = MODE_NAMES[loadRules().mode];
   protected readonly map = this.loadout.map
     ? MAPS[this.loadout.map].name
     : "au hasard";
-  /** Le tien en dernier : il est devant */
-  protected readonly troupe: readonly string[] = [
-    ...FRIENDS.filter((id) => this.made || id !== this.loadout.cast)
-      .slice(0, 2)
-      .map((id) => portraitOf(id, null)),
-    portraitOf(this.loadout.cast ?? "cowboy", this.made?.id ?? null),
-  ];
+  protected readonly count = CASTS.length;
+  protected readonly maps = MAPS;
+  protected readonly ids = MAP_IDS;
+  /** La carte dans l'horloge, et celle qui la remplace pendant le parasite */
+  protected readonly shown = signal<MapId>(this.loadout.map ?? MAP_IDS[0]!);
+  protected readonly next = signal<MapId | null>(null);
   private readonly router = inject(Router);
+  private timer?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    document.addEventListener("visibilitychange", this.onSeen);
+    inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener("visibilitychange", this.onSeen);
+      clearTimeout(this.timer);
+    });
+    this.onSeen();
+  }
 
   protected play(mode?: string) {
     void goImmersive();
     void this.router.navigate(["/jeu"], { queryParams: { mode } });
+  }
+
+  /** Prépare une partie dans la carte de l'horloge */
+  protected visit() {
+    const map = this.shown();
+    const loadout = loadLoadout();
+    saveLoadout({ ...loadout, map, set: fitSet(loadout.set, map) });
+    const rules = loadRules();
+    if (rules.bots > mostBots(map)) {
+      saveRules({ ...rules, bots: mostBots(map) });
+    }
+    const queryParams = { etape: "regles" };
+    void this.router.navigate(["/arcade"], { queryParams });
+  }
+
+  /** Page cachée, l'horloge attend */
+  private readonly onSeen = () => {
+    clearTimeout(this.timer);
+    this.next.set(null);
+    if (!document.hidden) {
+      this.stay();
+    }
+  };
+
+  private stay() {
+    const at = MAP_IDS.indexOf(this.shown());
+    const next = MAP_IDS[(at + 1) % MAP_IDS.length]!;
+    // (déjà là quand l'horloge s'emballe)
+    new Image().src = `assets/menu/maps/${next}.webp`;
+    this.timer = setTimeout(() => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        this.arrive(next);
+      } else {
+        this.next.set(next);
+        this.timer = setTimeout(() => this.arrive(next), SHIFT_MS);
+      }
+    }, STAY_MS);
+  }
+
+  private arrive(map: MapId) {
+    this.shown.set(map);
+    this.next.set(null);
+    this.stay();
   }
 }

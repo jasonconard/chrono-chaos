@@ -8,12 +8,6 @@
       height="444"
     />
   </h1>
-  <div class="stage" aria-hidden="true">
-    <app-portal [map]="loadout.map" />
-    @for (image of troupe; track image) {
-      <img [src]="image" alt="" />
-    }
-  </div>
   <nav>
     <button class="button button-main" type="button" (click)="play()">
       <app-icon name="play" />
@@ -29,34 +23,46 @@
       <app-icon name="group" />
       <span>En ligne <small>Entre amis</small></span>
     </a>
+    <a class="button" routerLink="/arcade" [queryParams]="{ etape: 'perso' }">
+      <app-icon name="person" />
+      <span
+        >Personnages <small>{{ count }}, et les vôtres</small></span
+      >
+    </a>
     <button class="button" type="button" (click)="play('cibles')">
       <app-icon name="target" />
       <span>Cibles <small>S’entraîner</small></span>
     </button>
-    <a class="button" routerLink="/reglages">
-      <app-icon name="sliders" />
-      <span>Réglages <small>Son, visée</small></span>
-    </a>
   </nav>
+  <div class="clock">
+    <app-portal [map]="shown()" [to]="next()" />
+    <button class="button plate" type="button" (click)="visit()">
+      <span>
+        {{ maps[shown()].name }} <small>{{ maps[shown()].era }}</small>
+      </span>
+      <app-icon name="next" />
+    </button>
+    <div class="marks" aria-hidden="true">
+      @for (id of ids; track id) {
+        <i [class.on]="id === shown()"></i>
+      }
+    </div>
+  </div>
+  <a class="button gear" routerLink="/reglages" aria-label="Réglages">
+    <app-icon name="gear" />
+  </a>
   @if (pwa.canPrompt()) {
-    <button class="button install" type="button" (click)="pwa.install()">
-      <app-icon name="install" />Installer le jeu
+    <button
+      class="button install"
+      type="button"
+      aria-label="Installer le jeu"
+      (click)="pwa.install()"
+    >
+      <app-icon name="install" />Installer
     </button>
   } @else if (pwa.ios && !pwa.installed()) {
     <p class="install">
-      Plein écran sur iPhone ou iPad : menu Partager de Safari, puis « Sur
-      l’écran d’accueil ».
+      Pour l’installer : Partager, puis « Sur l’écran d’accueil ».
     </p>
   }
-  <a
-    class="button hero"
-    routerLink="/arcade"
-    [queryParams]="{ etape: 'perso' }"
-  >
-    <span>
-      {{ role?.name ?? "Au hasard" }}
-      <small>{{ role?.era ?? "Une surprise par partie" }}</small>
-    </span>
-    <app-icon name="person" />
-  </a>
 </main>

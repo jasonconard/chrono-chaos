@@ -39,6 +39,27 @@ const PIXELS = [
   ],
 ] as const;
 
+/**
+ * Tranches de l'image pendant un changement d'époque : place et hauteur (part du
+ * cadran), décalage, et teinte
+ */
+const TEARS = [
+  { y: 0.12, h: 0.05, shift: 0.05, tint: "" },
+  { y: 0.24, h: 0.07, shift: -0.06, tint: "" },
+  { y: 0.37, h: 0.05, shift: 0.07, tint: "#8a4dff66" },
+  { y: 0.49, h: 0.1, shift: -0.04, tint: "" },
+  { y: 0.63, h: 0.05, shift: 0.07, tint: "#35e0ff40" },
+  { y: 0.77, h: 0.07, shift: -0.05, tint: "#8a4dff66" },
+  { y: 0.88, h: 0.04, shift: 0.06, tint: "" },
+].map(({ y, h, shift, tint }) => {
+  // (aussi large que le cadran à cette hauteur)
+  const half = Math.sqrt(0.25 - (y + h / 2 - 0.5) ** 2);
+  return { y, h, shift, tint, x: 0.5 - half, w: half * 2 };
+});
+
+/** La durée du passage d'une époque à l'autre */
+export const SHIFT_MS = 900;
+
 /** Une horloge ouverte sur une époque : la carte choisie, ou un mystère */
 @Component({
   selector: "app-portal",
@@ -49,7 +70,36 @@ const PIXELS = [
       } @else {
         <b>?</b>
       }
+      @if (to(); as next) {
+        <img class="next" [src]="'assets/menu/maps/' + next + '.webp'" alt="" />
+      }
     </div>
+    @if (to(); as next) {
+      <div class="tear">
+        @for (id of [next, map()]; track $index) {
+          <div [class.after]="$index">
+            @for (t of tears; track t.y) {
+              <i
+                [style]="{
+                  '--x': t.x,
+                  '--y': t.y,
+                  '--w': t.w,
+                  '--h': t.h,
+                  '--shift': t.shift,
+                }"
+                [style.background-image]="
+                  'linear-gradient(' +
+                  (t.tint || '#0000') +
+                  ' 0 0), url(assets/menu/maps/' +
+                  id +
+                  '.webp)'
+                "
+              ></i>
+            }
+          </div>
+        }
+      </div>
+    }
     <svg viewBox="-110 -110 220 220">
       @if (awake()) {
         <g class="slow">
@@ -75,6 +125,10 @@ const PIXELS = [
             [style.animation-delay.s]="(($index * 7) % 11) * -0.37"
           />
         }
+      }
+      @if (to()) {
+        <g class="spin"><path d="M0 14V-72" /></g>
+        <g class="spin short"><path d="M0 10V-50" /></g>
       }
     </svg>
   `,
@@ -113,6 +167,43 @@ const PIXELS = [
     b {
       font-size: 40cqw;
       line-height: 1;
+    }
+    /* D'une époque à l'autre, en 0,9 s : les aiguilles s'emballent, puis le parasite */
+    .next {
+      position: absolute;
+      animation: appear 0.7s steps(1) both;
+    }
+    .tear {
+      --size: 88cqw;
+      position: absolute;
+      inset: 6%;
+    }
+    .tear div {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      animation: tear 0.2s 0.5s steps(1);
+    }
+    .tear .after {
+      animation-delay: 0.7s;
+    }
+    i {
+      position: absolute;
+      top: calc(var(--y) * 100%);
+      left: calc((var(--x) + var(--shift)) * 100%);
+      width: calc(var(--w) * 100%);
+      height: calc(var(--h) * 100%);
+      background: 50% calc(var(--y) * var(--size) * -1) / auto var(--size);
+    }
+    .spin {
+      animation: spin 0.9s cubic-bezier(0.6, 0, 0.9, 0.7) both;
+    }
+    .short {
+      animation-name: spin-short;
+    }
+    :host(.awake) .spin path {
+      stroke: var(--text);
+      stroke-width: 4;
     }
     svg {
       position: absolute;
@@ -165,6 +256,37 @@ const PIXELS = [
     rect.violet {
       fill: var(--violet);
     }
+    @keyframes appear {
+      from {
+        opacity: 0;
+      }
+    }
+    @keyframes tear {
+      from {
+        opacity: 1;
+      }
+      35% {
+        opacity: 1;
+        transform: translateX(-4%);
+      }
+      70% {
+        opacity: 1;
+        transform: translateX(3%) scaleY(-1);
+      }
+    }
+    @keyframes spin {
+      to {
+        transform: rotate(4turn);
+      }
+    }
+    @keyframes spin-short {
+      from {
+        transform: rotate(0.3turn);
+      }
+      to {
+        transform: rotate(2turn);
+      }
+    }
     @keyframes turn {
       to {
         transform: rotate(1turn);
@@ -209,6 +331,9 @@ export class PortalComponent {
   readonly map = input.required<MapId | null>();
   /** Éclairé et en mouvement */
   readonly awake = input(true);
+  /** L'époque qui vient : l'horloge y passe en `SHIFT_MS`, puis attend sa carte */
+  readonly to = input<MapId | null>(null);
+  protected readonly tears = TEARS;
   protected readonly minutes = MINUTES;
   protected readonly pixels = PIXELS;
 }
