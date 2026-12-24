@@ -17,6 +17,7 @@ import { CASTLE, CHANDELIER, FLAMES } from "../sim/castle";
 import { createRng } from "../sim/rng";
 import type { World } from "../sim/world";
 import { Banner, banners } from "./banners";
+import { type CastleBeasts, CastleLife } from "./castle-life";
 import type { Decor } from "./decor";
 import { Fire, Flames } from "./flames";
 import { Bats, night } from "./night";
@@ -86,6 +87,7 @@ export class CastleView implements Decor {
   private readonly doors: SwingDoors;
   private readonly flames: Flames;
   private readonly bats = new Bats(14);
+  private readonly life: CastleLife;
   private readonly rng = createRng(17);
   /** Temps avant que la herse remonte, puis depuis qu'elle monte (s) */
   private gate = 12;
@@ -100,8 +102,10 @@ export class CastleView implements Decor {
     leaf: Mesh,
     private readonly sails: Mesh,
     far: Mesh,
+    beasts: CastleBeasts,
     map: Texture,
   ) {
+    this.life = new CastleLife(beasts, far.material as MeshLambertMaterial);
     quarters.forEach((mesh) => (mesh.receiveShadow = true));
     herse.castShadow = true;
     herse.position.set(0, 0, 15.85);
@@ -121,6 +125,7 @@ export class CastleView implements Decor {
     this.flames = new Flames([...torches, ...candles]);
     this.root.add(...quarters, lustre, chain, herse, sails, far, shade());
     this.root.add(this.doors.root, this.flames.root, this.bats.mesh);
+    this.root.add(this.life.root);
     this.root.add(banners(BANNERS, map), night(new Vector3(10, 10, 8)));
   }
 
@@ -143,12 +148,15 @@ export class CastleView implements Decor {
     const [lustre, chain, herse, leaf, sails, far] = names.map(part) as [
       ...[Mesh, Mesh, Mesh, Mesh, Mesh, Mesh],
     ];
+    const [hen, horse] = [part("hen"), part("horse")];
+    const beasts = { hen, horse, rat: part("rat"), book: part("book") };
     const lit = warmed(map);
-    for (const mesh of [...quarters, lustre, chain, herse, leaf, sails, far]) {
+    const moving = [lustre, chain, herse, leaf, sails, far, horse];
+    for (const mesh of [...quarters, ...moving]) {
       mesh.material = lit;
     }
     return new CastleView(
-      ...[quarters, lustre, chain, herse, leaf, sails, far, map],
+      ...[quarters, lustre, chain, herse, leaf, sails, far, beasts, map],
     );
   }
 
@@ -156,6 +164,7 @@ export class CastleView implements Decor {
     this.time += dt;
     this.doors.update(dt, fighters);
     this.bats.update(dt);
+    this.life.update(this.time, dt, fighters);
     this.sails.rotation.x = this.time * 0.35;
     this.raise(dt);
     const { lustre, time: now } = this;

@@ -115,6 +115,21 @@ def washing(g,l=5,h=1.9,kinds=('caleçon','chemise','chaussette','caleçon','dra
         if k=='chemise': bit([(-.24,-.62),(.24,-.62),(.22,0),(-.22,0)]); [bit([(s*.42-.07,-.5),(s*.42+.07,-.46),(s*.24+.03,-.02),(s*.24-.06,-.16)]) for s in(-1,1)]
         if k=='chaussette': bit([(-.07,-.42),(.07,-.42),(.07,0),(-.07,0)]); bit([(-.07,-.5),(.2,-.5),(.2,-.4),(-.07,-.4)])
         if k=='drap': bit([(-.5,-.85),(.5,-.9),(.5,0),(-.5,0)])
+@piece('fers-a-cheval','Fer à cheval porte-bonheur','commun')
+def shoe(g): g.chain([(.09*sin(t),-.10*cos(t),.02) for t in(.6,1.4,2.2,3.14,4.08,4.88,5.68)],.017,'iron',4)
+@piece('selle','Selle sur son tréteau','commun')
+def saddle(g): g.bar((0,.0,-.3),(0,.0,.3),.05,'wood',6); g.chain([(0,.12,-.26),(0,.06,-.05),(0,.16,.2)],[.12,.14,.07],'leather',6); [g.slab([(s*.15,-.3,-.12),(s*.15,-.3,.08),(s*.1,.08,.12),(s*.1,.08,-.16)][::s],.02,'leather') for s in(-1,1)]; g.lathe((0,.2,.2),[(.03,0),(.05,.06)],'gold',5)
+@piece('corde-cloche','Corde de cloche','commun')
+def bellrope(g,l=2.6): g.bar((0,-l,0),(0,0,0),.018,'rope',5); g.lathe((0,-l-.05,0),[(.02,-.1),(.05,0),(.045,.18),(.02,.24)],'red',6)
+@piece('ornieres','Ornières de chariot','commun')
+def ruts(g,l=8,gap=1.35,wave=.25):
+    """le long de x ; seulement de la couleur, a plat"""
+    n=max(2,round(l/1.6)); y=.014
+    for s in(-1,1):
+        P=[(-l/2+l*i/n,s*gap/2+wave*sin(i*1.1)) for i in range(n+1)]
+        for (a,b),(c,d) in zip(P,P[1:]): g.quad((a,y,b+.09),(c,y,d+.09),(c,y,d-.09),(a,y,b-.09),'track')
+@piece('crottin','Crottin (attention)','commun')
+def dung(g): [g.lathe((.09*cos(a)*(i>0),.05*(i==5),.09*sin(a)*(i>0)),[(.055,0),(.06,.04),(.02,.085)],'dark',5) for i,a in enumerate((0,.5,1.8,3.1,4.4,0))]
 # ---- betes
 @piece('poule','Poule','animaux')
 def hen(g,mat='white',tail='white'):

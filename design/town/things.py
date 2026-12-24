@@ -19,8 +19,6 @@ def target(g,r=.26):
     for a,b in((.09,.02),(-.16,.15),(.36,-.22),(-.33,-.05)): g.bar((a,b,.03),(a+.01,b+.03,.17),.008,'iron',3); g.box((a-.015,b+.01,.15),(a+.035,b+.055,.21),'red')
 @piece('banjo','Banjo','saloon')
 def banjo(g): g.lathe((0,.2,0),[(.15,-.03),(.16,.03)],'wood',10,'z',cap='white'); g.bar((0,.33,.0),(0,.80,-.0),.018,'dark'); g.box((-.035,.78,-.02),(.035,.92,.02),'dark'); g.box((-.05,.13,.03),(.05,.15,.045),'dark')
-@piece('fers-a-cheval','Fer à cheval porte-bonheur','commun')
-def shoe(g): g.chain([(.09*sin(t),-.10*cos(t),.02) for t in(.6,1.4,2.2,3.14,4.08,4.88,5.68)],.017,'iron',4)
 # ---- banque
 @piece('pieces-or','Piles de pièces','banque')
 def coins(g,n=5):
@@ -45,8 +43,6 @@ def harmonium(g,w=1.3,h=1.1,d=.5):
 def lectern(g): g.lathe((0,0,0),[(.2,0),(.16,.05),(.05,.1),(.05,.95)],'wood',7); g.slab([(-.24,.92,.17),(.24,.92,.17),(.24,1.12,-.17),(-.24,1.12,-.17)],.04,'dark'); g.slab([(-.19,.95,.13),(.19,.95,.13),(.19,1.11,-.13),(-.19,1.11,-.13)],.015,'white'); g.slab([(-.012,.954,.13),(.012,.954,.13),(.012,1.114,-.13),(-.012,1.114,-.13)],.014,'red')
 @piece('tronc','Tronc pour les offrandes','église')
 def box_(g): g.box((-.12,.75,0),(.12,1.1,.2),'dark'); g.box((-.07,1.1,.06),(.07,1.106,.09),'black'); g.box((-.025,.9,.2),(.025,.97,.22),'gold')
-@piece('corde-cloche','Corde de cloche','église')
-def bellrope(g,l=2.6): g.bar((0,-l,0),(0,0,0),.018,'rope',5); g.lathe((0,-l-.05,0),[(.02,-.1),(.05,0),(.045,.18),(.02,.24)],'red',6)
 # ---- cimetiere
 @piece('fosse','Tombe à louer','cimetière')
 def grave(g):
@@ -79,8 +75,6 @@ def coffee(g): g.lathe((0,0,0),[(.09,0),(.06,.2),(.065,.21),(.02,.25)],'blue',7)
 @piece('poele','Poêle à bois','shérif',True)
 def stove(g,top=3.2): legs(g,.18,.18,.2,.03,'iron'); g.lathe((0,.16,0),[(.27,0),(.29,.1),(.29,.6),(.22,.7)],'iron',9); g.box((-.1,.34,.26),(.1,.52,.31),'fire',S='fire'); g.box((-.13,.3,.255),(.13,.34,.33),'iron'); g.lathe((0,.86,0),[(.075,0),(.075,top-.86)],'iron',7); [g.lathe((0,y,0),[(.095,0),(.095,.04)],'rust',7,caps=(0,0)) for y in(1.4,2.3)]
 # ---- grange, forge
-@piece('selle','Selle sur son tréteau','grange')
-def saddle(g): g.bar((0,.0,-.3),(0,.0,.3),.05,'wood',6); g.chain([(0,.12,-.26),(0,.06,-.05),(0,.16,.2)],[.12,.14,.07],'leather',6); [g.slab([(s*.15,-.3,-.12),(s*.15,-.3,.08),(s*.1,.08,.12),(s*.1,.08,-.16)][::s],.02,'leather') for s in(-1,1)]; g.lathe((0,.2,.2),[(.03,0),(.05,.06)],'gold',5)
 @piece('collier','Collier d’attelage','grange')
 def collar(g): g.chain([(.21*sin(t),-.28*cos(t),.06) for t in[2*pi*i/9 for i in range(10)]],.055,'leather',5,False); [g.box((s*.24-.02,-.1,.1),(s*.24+.02,.16,.14),'gold') for s in(-1,1)]
 @piece('mangeoire','Mangeoire','grange',True)
@@ -118,18 +112,9 @@ def outhouse(g,w=1.1,h=2.2,d=1.1):
     g.box((-w/2,0,-d/2),(w/2,h,d/2-.05),'wood','B',rot=True); g.box((-w/2+.12,.08,d/2-.05),(w/2-.12,h-.15,d/2-.01),'dark',rot=True); g.box((-w/2,0,d/2-.05),(-w/2+.12,h,d/2),'wood','B',rot=True); g.box((w/2-.12,0,d/2-.05),(w/2,h,d/2),'wood','B',rot=True); g.box((-w/2+.12,h-.15,d/2-.05),(w/2-.12,h,d/2),'wood')
     P=[(.13*cos(t)-.03,h-.42+.13*sin(t)) for t in(1.0,1.6,2.3,3.14,3.98,4.7,5.3)]+[(.05,h-.50),(.02,h-.42),(.05,h-.34)]; [g.fan([(P[i][0],P[i][1],d/2),(P[i+1][0],P[i+1][1],d/2),(P[8][0]-.0,P[8][1],d/2)],'black') for i in range(6)]
     g.slab([(-w/2-.12,h-.02,d/2+.16),(w/2+.12,h-.02,d/2+.16),(w/2+.12,h+.34,-d/2-.1),(-w/2-.12,h+.34,-d/2-.1)],.06,'rust'); g.sign((-.3,1.0,d/2+.004),(.3,1.0,d/2+.004),(.3,1.4,d/2+.004),(-.3,1.4,d/2+.004),'occupe'); g.lathe((.36,1.0,d/2-.01),[(.03,0),(.03,.05)],'iron',6,'z')
-@piece('ornieres','Ornières de chariot','rue')
-def ruts(g,l=8,gap=1.35,wave=.25):
-    """le long de x ; seulement de la couleur, a plat"""
-    n=max(2,round(l/1.6)); y=.014
-    for s in(-1,1):
-        P=[(-l/2+l*i/n,s*gap/2+wave*sin(i*1.1)) for i in range(n+1)]
-        for (a,b),(c,d) in zip(P,P[1:]): g.quad((a,y,b+.09),(c,y,d+.09),(c,y,d-.09),(a,y,b-.09),'track')
 @piece('empreintes','Empreintes de sabots','rue')
 def hoofs(g,n=7,step=.62):
     for i in range(n): x=(i-n/2)*step; z=.16*(-1)**i+.12*sin(i); g.lathe((x,.012,z),[(.085,0),(.085,.003)],'track',7,caps=(0,1)); g.lathe((x-.03,.018,z),[(.04,0),(.04,.002)],'sack',5,caps=(0,1))
-@piece('crottin','Crottin (attention)','rue')
-def dung(g): [g.lathe((.09*cos(a)*(i>0),.05*(i==5),.09*sin(a)*(i>0)),[(.055,0),(.06,.04),(.02,.085)],'dark',5) for i,a in enumerate((0,.5,1.8,3.1,4.4,0))]
 @piece('niche','Niche du chien absent','rue',True)
 def kennel(g,w=.8,h=.75,d=.9): g.box((-w/2,0,-d/2),(w/2,h*.65,d/2),'wood','B'); g.gable(-w/2,w/2,-d/2,d/2,h*.65,.3,'shingle','wood','z',.08,.05); g.box((-.17,0,d/2),(.17,.4,d/2+.006),'black','B'); g.lathe((.62,0,.3),[(.12,0),(.10,.07)],'iron',7,cap='water')
 @piece('pasteques','Étal de pastèques','rue',True)

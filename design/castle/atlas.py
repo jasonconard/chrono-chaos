@@ -1,8 +1,9 @@
 """Planche de textures du chateau : 1024 x 1024, 32 texels par metre. python3 atlas.py ecrit atlas.png
 En haut, des matieres de 64 x 64 (2 m x 2 m) ; en dessous, les portraits, tentures, panneaux et vitraux.
 castle.py lit CELLS et SIGNS."""
-import os,random,math
-HERE=os.path.dirname(os.path.abspath(__file__))
+import os,random,math,sys
+HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.append(os.path.join(HERE,'..','decors'))
+from planche import shelves
 CELLS='''ashlar keep field dungeon limestone plaster tower mossy
 cobble flags checker tiles plank dirt wetstone carpet
 wood dark beam thatch slate cone copper straw
@@ -17,7 +18,12 @@ SIGNS=dict(por1=(0,512,64,80),por2=(66,512,64,80),por3=(132,512,64,80),por4=(198
     menu=(0,594,128,96),lance=(130,594,64,128),rose=(196,594,96,96),clock=(294,594,64,64),
     cell=(0,692,128,32),chain=(196,692,160,40),cata=(360,660,112,40),stock=(476,642,112,40),kitchen=(592,642,96,32),herse=(690,626,128,40),tickle=(820,626,132,40),lab=(592,676,96,40),wc=(476,684,64,32),frost=(690,668,128,40),goose=(820,668,96,40),
     door=(0,726,64,96),gate=(66,734,96,112),shelf=(164,734,128,64),jars=(294,734,96,64),cards=(392,734,64,32),map=(458,734,96,64),window=(556,734,64,96),rune=(622,734,96,96),organ=(720,734,96,64),cow=(818,734,64,48))
-def cell(n): i=CELLS.index(n); return (i%8*64+(512 if i>=32 else 0),i//8%4*64) if i<64 else None
+# seize matieres de plus, sur la ligne d'en dessous
+CELLS+='puddle hide mane feather web canvas stone track paper snow carrot straps'.split()
+SIGNS.update(shelves(dict(banquet=(224,96),oies=(192,96),garde=(110,120),quetes=(110,120),dragon=(100,116),ordre=(100,100),avis=(112,84),
+    exvoto=(76,60),retard=(80,60),nature=(96,64),ecu1=(56,64),ecu2=(56,64),ecu3=(56,64),baton=(76,60),cible=(64,64),assaut=(110,56),rat=(80,52),huile=(110,48),secret=(110,48)),322,bottom=511))
+SIGNS.update(shelves(dict(por7=(64,80),por8=(64,80),por9=(64,80),recette=(80,76),labo=(96,72),mer=(120,44),cuvee=(120,40),fumier=(100,44),course=(110,48),chut=(80,40),conge=(96,48),sortie=(96,40),soupe=(80,40)),850))
+def cell(n): i=CELLS.index(n); return (i%8*64+(512 if i>=32 else 0),i//8%4*64) if i<64 else ((i-64)*64,256)
 if __name__=='__main__':
     from PIL import Image,ImageDraw,ImageFont
     random.seed(9); im=Image.new('RGB',(1024,1024),'#4a4654'); px=im.load(); R=random.random
@@ -180,4 +186,5 @@ if __name__=='__main__':
     x,y,w,hh=SIGNS['organ']; d.rectangle((x,y,x+w-1,y+hh-1),fill='#3a261e')
     for i in range(12): t=int(26+22*abs(math.sin(i/11*pi*2))); d.rectangle((x+3+i*8,y+hh-8-t,x+8+i*8,y+hh-8),fill='#e6b24c'); d.line((x+4+i*8,y+hh-8-t,x+4+i*8,y+hh-8),fill='#fff0b0'); d.rectangle((x+4+i*8,y+hh-16,x+7+i*8,y+hh-13),fill='#5a3a12')
     fill('cow','#f4efe8',.06,3); [ell('cow',a,b,a+k,b+k*3//4,'#2a2430') for a,b,k in((4,6,22),(38,2,18),(24,20,22),(46,26,14),(2,30,14))]
+    import affiches; affiches.paint(im,SIGNS,noise,F,paint,mul,h,N)
     im.save(os.path.join(HERE,'atlas.png')); print('ATLAS',os.path.getsize(os.path.join(HERE,'atlas.png'))//1024,'Ko')
