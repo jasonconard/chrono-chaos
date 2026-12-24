@@ -1,4 +1,4 @@
-import type { CastId } from "../sim/cast";
+import { type CastId, UNDEAD } from "../sim/cast";
 import { BREATHS, CRIES, Clip } from "./bank";
 
 /** Les types de voix : hommes, puis femmes */
@@ -42,6 +42,10 @@ const TONES: Readonly<Record<Exclude<CastId, Take>, Tone>> = {
   ...{ donato: ["old", 0.88], kevin: ["young", 1.15] },
   ...{ victoria: ["lady", 0.92], grabuge: ["lady", 0.86] },
   ...{ vrac: ["old", 1.2, 1], broutille: ["strong", 0.8] },
+  // (les morts-vivants : plus graves que les vivants, et râpeux)
+  ...{ suaire: ["lady", 0.8], rogaton: ["strong", 0.76] },
+  ...{ compost: ["old", 0.78], canape: ["young", 0.8, 1] },
+  ...{ demesure: ["old", 0.8, 1], girolle: ["tough", 0.76, 1] },
 };
 
 const NAMES: Readonly<Record<Kind, string>> = {
@@ -56,6 +60,8 @@ export interface Voice {
   readonly fall: readonly Clip[];
   readonly pitch: number;
   readonly breath: keyof typeof BREATHS;
+  /** Une gorge de mort-vivant : le cri est éraillé (sounds.ts) */
+  readonly rasp: boolean;
 }
 
 const recorded = (cast: CastId): cast is CastId & Take => cast in CRIES;
@@ -65,9 +71,12 @@ export function voiceOf(cast: CastId): Voice {
     const kinds = Object.keys(TAKES) as Kind[];
     const kind = kinds.find((one) => TAKES[one].includes(cast)) ?? "tough";
     const breath = BREATH[kind];
-    return { ...CRIES[cast], pitch: 1, kind: "Voix propre", breath };
+    const own = { pitch: 1, kind: "Voix propre", breath, rasp: false };
+    return { ...CRIES[cast], ...own };
   }
   const [kind, pitch, take = 0] = TONES[cast];
   const clips = CRIES[TAKES[kind][take] ?? TAKES[kind][0]];
-  return { ...clips, pitch, kind: NAMES[kind], breath: BREATH[kind] };
+  const rasp = UNDEAD[cast] !== undefined;
+  const name = rasp ? "Mort-vivant" : NAMES[kind];
+  return { ...clips, pitch, kind: name, breath: BREATH[kind], rasp };
 }

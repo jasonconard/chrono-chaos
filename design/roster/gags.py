@@ -139,5 +139,8 @@ def gags(rg,mod):
         T0=dict(tp=(-.12,0)); Q=HP.set(**T0); E_=A(FLAT.set(slean=0,look=(0,-22,0),tum=90,hlean=0,fL=(.10,.0,0,6,62),fR=(.12,.24,.36,6,60),**T0),N((.9,-.15,.6),(.5,-.2,1),(.4,-.2,1),(0,-1,0))); D_=E_.set(fR=(.14,.02,0,10,62))
         P=keys([(0,IDLE.set(**T0)),(.10,JOLT.set(**T0),out),(.28,Q),(.84,Q),(.98,Q.set(tum=-9,look=(0,-30,0))),(1.14,Q.set(tum=12)),(1.50,E_,inn),(1.58,E_.set(tum=85),out),(1.66,E_,inn),(1.95,E_.add(fR=(0,.04,.06,0,0))),(2.12,D_,inn),(2.4,D_)])(t); return hops(P,t,.28,.28,2,.15)
     G['DieFoot']=(dfoot,2.4,0,30)
+    # --- les morts-vivants ont leur propre allure (morts.py) ; MORT dans l'environnement : pour les corps du createur
+    mort=os.environ.get('MORT') or getattr(mod,'MORT',None)
+    if mort: from morts import morts; G.update(morts(mod,mort,ST,A,mirror))
     return k,kb,ks,kr,C,G
 def nlrow(a,b,w): return [c for i in range(0,12,3) for c in nl(a[i:i+3],b[i:i+3],w)]

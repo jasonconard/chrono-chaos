@@ -1,4 +1,4 @@
-import { CAST, CASTS } from "../sim/cast";
+import { CAST, CASTS, UNDEAD } from "../sim/cast";
 import { MAP_IDS } from "../sim/maps";
 import {
   ANYONE,
@@ -36,6 +36,17 @@ describe("les troupes toutes faites", () => {
   it("donnent une place à tout le monde", () => {
     const seen = new Set(READY.flatMap(({ members }) => members));
     expect(CASTS.filter((id) => !seen.has(id))).toEqual([]);
+  });
+});
+
+describe("la Veillée funèbre", () => {
+  it("réunit tous les morts-vivants, et quelques vivants qui vont bien", () => {
+    const { members } = fitTroop(null, "manor")!;
+    for (const id of CASTS.filter((id) => id in UNDEAD)) {
+      expect(members).toContain(id);
+    }
+    expect(members).toContain("monica");
+    expect(members.length).toBeLessThanOrEqual(MOST_MEMBERS);
   });
 });
 

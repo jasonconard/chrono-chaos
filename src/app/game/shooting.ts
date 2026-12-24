@@ -24,6 +24,7 @@ import { SECRETS } from "../render/secret-leaves";
 import { TrapView } from "../render/trap-view";
 import { BeastView } from "../render/beast-view";
 import { GlassView } from "../render/glass-view";
+import type { FighterView } from "../render/fighter-view";
 import { Gore } from "../render/gore";
 import { KitsView } from "../render/kits-view";
 import { HazardsView } from "../render/hazards-view";
@@ -336,11 +337,8 @@ export class Shooting {
       case "claw":
         this.troupe.of(event.by)?.swipe();
         return this.from(event.by, "whoosh", 0.8);
-      case "behead": {
-        const { x, y, z } = event.who.body;
-        this.effects.puff(x, y + 1.5, z);
-        return this.from(event.who, "pop", 1.3);
-      }
+      case "behead":
+        return this.behead(event.who, event.by);
       case "over":
         this.sounds.breathe(voiceIn(this.world.me), 0);
         return this.sounds.play("over");
@@ -382,6 +380,7 @@ export class Shooting {
     this.sounds.breathe(voiceIn(me), this.world.match?.over ? 0 : perilOf(me));
     this.targets.update(ahead);
     this.troupe.update(dt, alpha, this.stage.camera);
+    this.bonks();
     this.decor?.update(dt, this.world, this.stage.camera);
     this.blow(dt);
     this.live(dt);
@@ -550,7 +549,7 @@ export class Shooting {
       this.stage.scene.add(this.gore.root);
     }
     for (const view of this.troupe.views) {
-      view.dye(on ? bloodOf(view.fighter.cast).drop : undefined);
+      view.dye(on ? bloodOf(view.fighter).drop : undefined);
     }
   }
 
@@ -808,7 +807,7 @@ export class Shooting {
     const { fighter, target, bull } = hit;
     if (this.gore && fighter) {
       if (fighter.safe <= 0) {
-        this.gore.spray(hit, bloodOf(fighter.cast));
+        this.gore.spray(hit, bloodOf(fighter));
       }
     } else if (fighter !== this.world.me) {
       this.effects.impact(hit, mark);
@@ -886,6 +885,29 @@ export class Shooting {
     }
   }
 
+  /** Le bouchon saute : la tête s'envole, et le corps ne s'en remet pas tout de suite */
+  private behead(who: Fighter, by: Fighter): void {
+    const { x, y, z } = who.body;
+    this.effects.puff(x, y + 1.5, z);
+    this.gore?.spray({ x, y: y + 1.5, z, nx: 0, ny: 1, nz: 0 }, bloodOf(who));
+    this.troupe.actor(who)?.behead(by.body);
+    this.from(who, "pop", 1.3);
+  }
+
+  private bonks(): void {
+    for (const view of this.troupe.views) {
+      if (view.knock > 0) {
+        this.bonk(view, view.knock);
+      }
+    }
+  }
+
+  /** Cette tête perdue touche quelque chose, à `force` m/s */
+  private bonk({ fighter, lostAt }: FighterView, force: number): void {
+    this.at(lostAt, "skull", Math.min(1, force / 5));
+    this.gore?.dab(lostAt, bloodOf(fighter));
+  }
+
   private wound({ who, by, zone, dead, crush, burn }: Of<"hurt">): void {
     const { me } = this.world;
     if (burn && !dead && who !== me) {
@@ -894,7 +916,7 @@ export class Shooting {
     }
     if (dead) {
       const { x, y, z } = who.body;
-      this.gore?.pool(x, y + 0.9, z, bloodOf(who.cast));
+      this.gore?.pool(x, y + 0.9, z, bloodOf(who));
     }
     if (who === me) {
       const { body } = me;
@@ -917,7 +939,7 @@ export class Shooting {
             : "Vous vous êtes fait sauter !";
         const theirs = crush
           ? `Écrasé par ${fell} de ${by.name}`
-          : `Coup fatal ${by.feral ? "d'" : "de "}${by.name}${allied(by, me) ? ", votre allié" : ""}`;
+          : `Coup fatal de ${by.name}${allied(by, me) ? ", votre allié" : ""}`;
         const text = by === me ? mine : theirs;
         const gain = this.timed ? -TOLL : undefined;
         this.notice = { id: this.count, text: text + this.farewell(), gain };
@@ -1168,7 +1190,7 @@ export class Shooting {
     this.arc.root.visible = false;
     for (const one of [by, who]) {
       const actor = this.troupe.actor(one);
-      actor?.dye(this.gore ? bloodOf(one.cast).drop : undefined);
+      actor?.dye(this.gore ? bloodOf(one).drop : undefined);
       actor?.clean();
       actor?.stand();
     }
@@ -1198,7 +1220,11 @@ export class Shooting {
     this.effects.update(slow);
     this.gore?.update(slow);
     if (landed) {
-      this.troupe.actor(blow.who)?.perform(false, slow);
+      const fallen = this.troupe.actor(blow.who);
+      fallen?.perform(false, slow);
+      if (fallen?.knock) {
+        this.bonk(fallen, fallen.knock);
+      }
     }
     if (blow.def.melee) {
       this.troupe.actor(blow.by)?.perform(true, dt * SLOW);

@@ -45,6 +45,12 @@ export const CAST = {
   lucienne: role("Lucienne", "Années 40", 0.18),
   eddie: role("Eddie", "Années 50", 0.12),
   sunny: role("Sunny", "Années 60", 0.14),
+  suaire: role("Mademoiselle Suaire", "Années 60", 0.18),
+  compost: role("Père Compost", "Années 60", 0.15),
+  canape: role("Monsieur Canapé", "Années 60", 0.13),
+  rogaton: role("Berthe Rogaton", "Années 60", 0.22, { belly: 0.23 }),
+  demesure: role("Professeur Démesure", "Années 60", 0.16, { size: 1.04 }),
+  girolle: role("Girolle", "Années 60", 0.16, { size: 1.03, belly: 0.22 }),
   comete: role("Colonel Comète", "Rétrofutur", 0.14),
   johnny: role("Johnny Flamingo", "Années 70", 0.14),
   roxy: role("Roxy Tonnerre", "Années 80", 0.12),
@@ -73,4 +79,7 @@ export type CastId = keyof typeof CAST;
 export const CASTS = Object.keys(CAST) as readonly CastId[];
 
 /** Les personnages déjà morts. En ajouter un : une ligne ici. */
-export const UNDEAD: Readonly<Partial<Record<CastId, Undead>>> = {};
+export const UNDEAD: Readonly<Partial<Record<CastId, Undead>>> = {
+  ...{ suaire: "zombie", compost: "zombie", canape: "zombie" },
+  ...{ rogaton: "zombie", demesure: "mutant", girolle: "mutant" },
+};

@@ -18,8 +18,8 @@ describe("les palettes", () => {
     }
   });
 
-  it("tiennent en trois lignes de six", () => {
-    expect(all.every(({ length }) => length >= 12 && length <= 18)).toBe(true);
+  it("tiennent en six lignes de quatre", () => {
+    expect(all.every(({ length }) => length >= 12 && length <= 24)).toBe(true);
   });
 });
 

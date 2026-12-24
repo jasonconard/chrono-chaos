@@ -9,19 +9,27 @@ describe("mode gore", () => {
 
   it("donne une autre couleur à l'extraterrestre, et de l'huile au robot", () => {
     const [human, alien, robot] = (["rosa", "xzirr", "brutus"] as const).map(
-      bloodOf,
+      (cast) => bloodOf({ cast }),
     );
-    expect(human).toBe(bloodOf("noel"));
+    expect(human).toBe(bloodOf({ cast: "noel" }));
     expect(new Set([human, alien, robot]).size).toBe(3);
     // (l'équipage du vaisseau : une couleur chacun ; l'adjudante, elle, est humaine)
-    const [pilot, mechanic] = (["vrac", "broutille"] as const).map(bloodOf);
+    const [pilot, mechanic] = (["vrac", "broutille"] as const).map((cast) =>
+      bloodOf({ cast }),
+    );
     expect(new Set([human, alien, robot, pilot, mechanic]).size).toBe(5);
-    expect(bloodOf("grabuge")).toBe(human);
+    expect(bloodOf({ cast: "grabuge" })).toBe(human);
+  });
+
+  it("donne aux morts-vivants un sang passé, même à un personnage créé", () => {
+    const zombie = bloodOf({ cast: "victoria", undead: "zombie" });
+    expect(zombie).not.toBe(bloodOf({ cast: "victoria" }));
+    expect(bloodOf({ cast: "canape", undead: "zombie" })).toBe(zombie);
   });
 
   it("tache le sol un instant après le coup, et y reste", () => {
     const gore = new Gore(blocks);
-    gore.spray(hit, bloodOf("rosa"));
+    gore.spray(hit, bloodOf({ cast: "rosa" }));
     expect(gore.marks).toHaveLength(0);
     for (let i = 0; i < 120; i++) {
       gore.update(1 / 60);
@@ -36,7 +44,7 @@ describe("mode gore", () => {
 
   it("étale une flaque sous un vaincu", () => {
     const gore = new Gore(blocks);
-    gore.pool(0, 0.9, 3, bloodOf("brutus"));
+    gore.pool(0, 0.9, 3, bloodOf({ cast: "brutus" }));
     for (let i = 0; i < 180; i++) {
       gore.update(1 / 60);
     }
@@ -47,7 +55,7 @@ describe("mode gore", () => {
   it("réutilise les plus anciennes taches, et s'efface", () => {
     const gore = new Gore(blocks);
     for (let i = 0; i < 80; i++) {
-      gore.spray(hit, bloodOf("rosa"));
+      gore.spray(hit, bloodOf({ cast: "rosa" }));
       gore.update(0.5);
     }
     expect(gore.marks).toHaveLength(SPLATS);

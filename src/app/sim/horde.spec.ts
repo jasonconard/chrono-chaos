@@ -1,4 +1,4 @@
-import { CAST } from "./cast";
+import { CAST, CASTS, UNDEAD } from "./cast";
 import type { Fighter } from "./fighter";
 import { HORDE, arrivals, mutantsIn, remaining, troopsOf } from "./horde";
 import { MANOR } from "./manor";
@@ -302,5 +302,70 @@ describe("les arrivées", () => {
     expect(troop).toHaveLength(9);
     expect(troop.every(({ cast }) => cast in CAST)).toBe(true);
     expect(troop.filter(({ undead }) => undead === "mutant")).toHaveLength(2);
+  });
+});
+
+describe("les morts-vivants du manoir", () => {
+  const dead = CASTS.filter((id) => UNDEAD[id]);
+
+  it("sont six : quatre zombies et deux mutants, tous des années 60", () => {
+    const of = (kind: string) => dead.filter((id) => UNDEAD[id] === kind);
+    expect(of("zombie")).toHaveLength(4);
+    expect(of("mutant")).toHaveLength(2);
+    expect(new Set(dead.map((id) => CAST[id].era))).toEqual(
+      new Set(["Années 60"]),
+    );
+  });
+
+  it("forment la horde, chacun avec le corps de son espèce", () => {
+    const troops = troopsOf(16);
+    for (const { cast, undead, name } of troops) {
+      expect(UNDEAD[cast]).toBe(undead);
+      // (« Abattu par Père Compost » : chacun son nom)
+      expect(name).toBe(CAST[cast].name);
+    }
+    expect(new Set(troops.map(({ cast }) => cast))).toEqual(new Set(dead));
+  });
+
+  it("perdent la tête dans les autres modes aussi", () => {
+    const world = createWorld(TOWN, { bots: ["canape", "rosa"] });
+    const [zombie, living] = world.fighters.filter((f) => f !== world.me);
+    for (const who of [zombie!, living!]) {
+      who.safe = 0;
+      hurt(world, who, world.me, "head", "R", 500, () => undefined);
+    }
+    expect(zombie).toMatchObject({ undead: "zombie", headless: true });
+    expect(living).toMatchObject({ undead: null, headless: false });
+  });
+
+  it("prend pour mort-vivant un personnage créé qui en porte les pièces", () => {
+    const pieces = {
+      ...{ visage: "visage-victoria", yeux: "yeux-vides", nez: "nez-ada" },
+      ...{ sourcils: "sourcils-ada", bouche: "bouche-ada", bas: "bas-jupe" },
+      ...{ coiffure: "coiffure-carre", haut: "haut-blouson" },
+      ...{ jambes: "jambes-nues", chaussures: "chaussures-baskets" },
+    };
+    const colors = {
+      ...{ peau: "#8fa07c", cheveux: "#8a3a1c", iris: "#4f9a5a" },
+      ...{ levres: "#b8443f", paupieres: "#8a6a9a" },
+    };
+    const made = (eyes: string) => ({
+      ...{ id: "zoe", voice: "suaire" as const },
+      look: {
+        ...{ body: "femme" as const, colors, fabrics: {} },
+        pieces: { ...pieces, yeux: eyes },
+      },
+    });
+    const persona = { name: "Zoé", cast: "victoria" as const };
+    const { fighters } = createWorld(TOWN, {
+      humans: [{ ...persona, made: made("yeux-vides") }],
+      bots: [
+        { ...persona, made: made("yeux-vides") },
+        { ...persona, made: made("yeux-ada") },
+      ],
+    });
+    expect(fighters.map(({ undead }) => undead)).toEqual([
+      ...["zombie", "zombie", null],
+    ]);
   });
 });

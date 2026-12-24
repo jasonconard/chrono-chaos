@@ -9,6 +9,8 @@ export interface Piece {
   readonly tile: Tile;
   /** Le chapeau sous lequel ces cheveux doivent tenir */
   readonly cup?: Cup | undefined;
+  /** Elle suit la tête, même celle d'un mort-vivant qui la perd (severed.ts) */
+  readonly crown?: boolean;
 }
 
 /**
@@ -41,7 +43,8 @@ export function fuse(
   const share: Share = { armL: 0, armR: 0, legL: 0, legR: 0 };
   let v = 0;
   let c = 0;
-  for (const { geometry, bones: own, tile, cup } of pieces) {
+  const crowns: [from: number, count: number][] = [];
+  for (const { geometry, bones: own, tile, cup, crown } of pieces) {
     const { attributes, index: order } = geometry;
     const places = attributes["position"]!;
     const normals = attributes["normal"]!;
@@ -89,6 +92,9 @@ export function fuse(
     for (let i = 0; i < order!.count; i++) {
       index[c + i] = v + order!.getX(i);
     }
+    if (crown) {
+      crowns.push([c, order!.count]);
+    }
     v += places.count;
     c += order!.count;
   }
@@ -99,6 +105,7 @@ export function fuse(
   geometry.setAttribute("uv", new BufferAttribute(uv, 2, true));
   geometry.setAttribute("skinIndex", new BufferAttribute(joint, 4));
   geometry.setAttribute("skinWeight", new BufferAttribute(weight, 4, true));
+  geometry.userData["crown"] = crowns;
   return geometry;
 }
 

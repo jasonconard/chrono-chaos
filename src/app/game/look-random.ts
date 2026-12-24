@@ -2,6 +2,7 @@ import { type Catalog, piecesFor } from "../render/look/catalog";
 import {
   type BodyId,
   FEATURES,
+  GRAVE,
   type Hex,
   type Look,
   readShape,
@@ -86,6 +87,10 @@ function isWorn(slot: Slot, random: Random): boolean {
   return chance === undefined || random() < chance;
 }
 
+/** (le hasard ne fait pas de mort-vivant : on les choisit) */
+const living = (catalog: Catalog, slot: Slot): readonly string[] =>
+  piecesFor(catalog, slot).filter((id) => !(id in GRAVE));
+
 export function randomLook(
   body: BodyId,
   catalog: Catalog,
@@ -93,7 +98,7 @@ export function randomLook(
 ): Look {
   const pieces: Partial<Record<Slot, string>> = {};
   for (const slot of SLOTS) {
-    const all = piecesFor(catalog, slot);
+    const all = living(catalog, slot);
     if (all.length && isWorn(slot, random)) {
       pieces[slot] = pick(all, random);
     }
@@ -129,7 +134,7 @@ export function randomFace(
 ): Look {
   const pieces = { ...look.pieces };
   for (const slot of ["visage", ...FEATURES] as const) {
-    const all = piecesFor(catalog, slot);
+    const all = living(catalog, slot);
     // (la forme change à chaque fois : sinon le bouton semblerait en panne)
     const others = all.filter((id) => slot !== "visage" || id !== pieces[slot]);
     const list = others.length ? others : all;

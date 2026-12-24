@@ -3612,6 +3612,543 @@
    ],
    "triangles": 3298,
    "octets": 257762
+  },
+  "tenue-gouvernante": {
+   "famille": "tenue",
+   "nom": "Robe de service",
+   "de": "suaire",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2b2a35",
+    "#e9e6da"
+   ],
+   "triangles": 4046,
+   "octets": 250158,
+   "jambes": true
+  },
+  "tenue-jardinier": {
+   "famille": "tenue",
+   "nom": "Tablier de jardinier",
+   "de": "compost",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#3f6b43",
+    "#5c4a38"
+   ],
+   "triangles": 3114,
+   "octets": 273890
+  },
+  "tenue-cuisiniere": {
+   "famille": "tenue",
+   "nom": "Robe à pois et saucisses",
+   "de": "rogaton",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#6f8fa0",
+    "#ece4cc"
+   ],
+   "triangles": 3942,
+   "octets": 263798,
+   "jambes": true
+  },
+  "tenue-labo": {
+   "famille": "tenue",
+   "nom": "Blouse de laboratoire",
+   "de": "demesure",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#eceae0",
+    "#8aa6b4"
+   ],
+   "triangles": 3470,
+   "octets": 232102
+  },
+  "haut-carreaux": {
+   "famille": "haut",
+   "nom": "Chemise à carreaux",
+   "de": "compost",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#8c4632",
+    "#d8c08a"
+   ],
+   "triangles": 1274,
+   "octets": 127816
+  },
+  "haut-cocktail": {
+   "famille": "haut",
+   "nom": "Veste de cocktail",
+   "de": "canape",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#e8dfc8",
+    "#9c2236"
+   ],
+   "triangles": 2376,
+   "octets": 162436
+  },
+  "haut-pyjama": {
+   "famille": "haut",
+   "nom": "Pyjama à nuages",
+   "de": "girolle",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#a4d3c0",
+    "#f3dd9a"
+   ],
+   "triangles": 1454,
+   "octets": 114446
+  },
+  "haut-lambeaux": {
+   "famille": "haut",
+   "nom": "Chemise en lambeaux",
+   "de": "canape",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#b9b29a",
+    "#c8bca4"
+   ],
+   "triangles": 1480,
+   "octets": 125220
+  },
+  "haut-bras-mutant": {
+   "famille": "haut",
+   "nom": "Bras de mutant",
+   "de": "demesure",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#eceae0",
+    "#8aa6b4"
+   ],
+   "triangles": 2396,
+   "octets": 186530
+  },
+  "haut-champignons": {
+   "famille": "haut",
+   "nom": "Dos de champignons",
+   "de": "girolle",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#a4d3c0",
+    "#f3dd9a"
+   ],
+   "triangles": 3155,
+   "octets": 223132
+  },
+  "visage-recousu": {
+   "famille": "visage",
+   "nom": "Recousu",
+   "de": "demesure",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 46456
+  },
+  "yeux-vides": {
+   "famille": "yeux",
+   "nom": "Vides",
+   "de": "suaire",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    78,
+    123,
+    356,
+    121
+   ],
+   "couverture": 4,
+   "triangles": 104,
+   "octets": 26514,
+   "trace": {
+    "ox": 0.0372,
+    "oz": 1.744,
+    "ow": 0.0238,
+    "oh": 0.0144,
+    "cap": 0.0122,
+    "ob": 0.0142,
+    "tilt": -0.0006
+   }
+  },
+  "yeux-depareilles": {
+   "famille": "yeux",
+   "nom": "Un vide, un vif",
+   "de": "rogaton",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    78,
+    123,
+    356,
+    121
+   ],
+   "couverture": 4,
+   "triangles": 104,
+   "octets": 27480,
+   "trace": {
+    "ox": 0.0372,
+    "oz": 1.744,
+    "ow": 0.0236,
+    "oh": 0.0136,
+    "cap": 0.0112,
+    "ob": 0.0138,
+    "tilt": -0.0002
+   }
+  },
+  "bouche-travers": {
+   "famille": "bouche",
+   "nom": "Mâchoire de travers",
+   "de": "compost",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    78,
+    242,
+    356,
+    110
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 13466,
+   "trace": {
+    "mw": 0.023,
+    "mc": 0.0,
+    "ms": 0.0,
+    "lu": 0.008,
+    "ll": 0.0085,
+    "dents": 0.0,
+    "mz": 1.677
+   }
+  },
+  "bouche-cousue": {
+   "famille": "bouche",
+   "nom": "Cousue",
+   "de": "suaire",
+   "canaux": [
+    "peau",
+    "levres",
+    "fixe"
+   ],
+   "tuile": [
+    199,
+    278,
+    114,
+    50
+   ],
+   "couverture": 3,
+   "triangles": 0,
+   "octets": 7036,
+   "trace": {
+    "mw": 0.0205,
+    "mc": 3.0,
+    "ms": 0.0,
+    "lu": 0.003,
+    "ll": 0.0044,
+    "dents": 0.0,
+    "mz": 1.677
+   }
+  },
+  "coiffure-bigoudis": {
+   "famille": "coiffure",
+   "nom": "Bigoudis",
+   "de": "rogaton",
+   "canaux": [
+    "cheveux",
+    "tissu1",
+    "fixe"
+   ],
+   "tissus": [
+    "#e88ca0",
+    "#2a2a2a"
+   ],
+   "triangles": 1344,
+   "octets": 117720,
+   "oreilles": true
+  },
+  "coiffure-electrique": {
+   "famille": "coiffure",
+   "nom": "Électrique, crâne nu",
+   "de": "demesure",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 792,
+   "octets": 67032,
+   "oreilles": true
+  },
+  "chapeau-coiffe": {
+   "famille": "chapeau",
+   "nom": "Coiffe amidonnée",
+   "de": "suaire",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#efece2",
+    "#2b2a35"
+   ],
+   "triangles": 444,
+   "octets": 47056,
+   "tasse": {
+    "centre": [
+     0,
+     1.8348,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.0903,
+     0.0924,
+     0.1092
+    ]
+   }
+  },
+  "chapeau-paille-fleurie": {
+   "famille": "chapeau",
+   "nom": "Chapeau de paille fleuri",
+   "de": "compost",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#d9b45e",
+    "#7a3a2c"
+   ],
+   "triangles": 1290,
+   "octets": 93438,
+   "tasse": {
+    "centre": [
+     0,
+     1.8096,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.0924,
+     0.0903,
+     0.1134
+    ]
+   }
+  },
+  "chapeau-passoire": {
+   "famille": "chapeau",
+   "nom": "Passoire",
+   "de": "rogaton",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#b2b8bc",
+    "#8a9094"
+   ],
+   "triangles": 618,
+   "octets": 56498,
+   "tasse": {
+    "centre": [
+     0,
+     1.8096,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.0966,
+     0.1218,
+     0.1176
+    ]
+   }
+  },
+  "chapeau-lunettes-labo": {
+   "famille": "chapeau",
+   "nom": "Lunettes de laboratoire",
+   "de": "demesure",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#8a5a2c",
+    "#a8e87a"
+   ],
+   "triangles": 452,
+   "octets": 41142
+  },
+  "chapeau-ombrelle": {
+   "famille": "chapeau",
+   "nom": "Ombrelle plantée",
+   "de": "canape",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f0607c",
+    "#fbe8b0"
+   ],
+   "triangles": 280,
+   "octets": 33398
+  },
+  "chapeau-champignons": {
+   "famille": "chapeau",
+   "nom": "Champignons",
+   "de": "girolle",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#ec8f2a",
+    "#4fd8d0"
+   ],
+   "triangles": 753,
+   "octets": 55094
+  },
+  "bas-pyjama": {
+   "famille": "bas",
+   "nom": "Pantalon de pyjama",
+   "de": "girolle",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#a4d3c0",
+    "#f3dd9a"
+   ],
+   "triangles": 884,
+   "octets": 69462
+  },
+  "bas-lambeaux": {
+   "famille": "bas",
+   "nom": "Pantalon en lambeaux",
+   "de": "compost",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#5c5648",
+    "#8a7a5a"
+   ],
+   "triangles": 836,
+   "octets": 88534,
+   "jambes": true
+  },
+  "chaussures-caoutchouc": {
+   "famille": "chaussures",
+   "nom": "Bottes de caoutchouc",
+   "de": "compost",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#6f7d3a",
+    "#d8cf9a"
+   ],
+   "triangles": 620,
+   "octets": 51516
+  },
+  "chaussures-vernies": {
+   "famille": "chaussures",
+   "nom": "Souliers vernis",
+   "de": "canape",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#1a1920",
+    "#8a2436"
+   ],
+   "triangles": 548,
+   "octets": 41960
   }
  }
 }

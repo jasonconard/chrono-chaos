@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { Catalog, PartSheet } from "../render/look/catalog";
 import { piecesFor } from "../render/look/catalog";
-import { FEATURES, SLOTS, TINTS, isOptional, readLook } from "../sim/look";
+import {
+  FEATURES,
+  GRAVE,
+  SLOTS,
+  type Slot,
+  TINTS,
+  isOptional,
+  readLook,
+  undeadOf,
+} from "../sim/look";
 import { PALETTES } from "./look-colors";
 import { randomFace, randomLook, randomName } from "./look-random";
 import { typedName } from "./look-draft";
@@ -41,6 +50,18 @@ describe("un personnage au hasard", () => {
         const all = [...piecesFor(catalog, slot), undefined];
         expect(all).toContain(piece);
       }
+    }
+  });
+
+  it("ne tire jamais au sort une pièce de mort-vivant", () => {
+    const more = { ...catalog, pieces: { ...pieces } };
+    for (const id of Object.keys(GRAVE)) {
+      const famille = id.split("-")[0] as Slot;
+      more.pieces[id] = { ...pieces[`${famille}-a`]!, famille };
+    }
+    for (let i = 1; i < 200; i++) {
+      const look = randomLook("homme", more, seeded(i * 7919));
+      expect(undeadOf(randomFace(look, more, seeded(i)))).toBeNull();
     }
   });
 

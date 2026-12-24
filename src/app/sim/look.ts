@@ -1,4 +1,4 @@
-import type { CastId } from "./cast";
+import type { CastId, Undead } from "./cast";
 
 /** Les corps à habiller ; chacun bouge comme un personnage de la troupe */
 export const BODIES = {
@@ -80,6 +80,29 @@ export interface Custom {
   /** À qui il emprunte ses cris */
   readonly voice: CastId;
   readonly look: Look;
+}
+
+/** Les pièces qui font un mort-vivant, sur les deux corps */
+export const GRAVE: Readonly<Record<string, Undead>> = {
+  "visage-recousu": "zombie",
+  "yeux-vides": "zombie",
+  "yeux-depareilles": "zombie",
+  "bouche-travers": "zombie",
+  "bouche-cousue": "zombie",
+  "haut-lambeaux": "zombie",
+  "bas-lambeaux": "zombie",
+  "haut-bras-mutant": "mutant",
+  "haut-champignons": "mutant",
+};
+
+/** Mort-vivant ou non : ses pièces le disent, pas la couleur de sa peau */
+export function undeadOf({ pieces }: Look): Undead | null {
+  // (une tenue complète remplace le haut et le bas)
+  const seen = SLOTS.filter(
+    (slot) => !pieces.tenue || (slot !== "haut" && slot !== "bas"),
+  );
+  const kinds = seen.map((slot) => GRAVE[pieces[slot] ?? ""]);
+  return kinds.find((kind) => kind === "mutant") ?? kinds.find(Boolean) ?? null;
 }
 
 /** (ce nom devient une adresse de fichier) */

@@ -1,6 +1,6 @@
 # Les personnages
 
-47 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
+53 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
 
 Voir aussi : [armes](armes.md) · [maps](maps.md) · [succès](succes.md)
 
@@ -10,7 +10,8 @@ Voir aussi : [armes](armes.md) · [maps](maps.md) · [succès](succes.md)
 - **Choix.** L'écran « Personnage et armes », ou « Au hasard ». Les sept adversaires sont tirés au sort parmi les autres.
 - **Arme fétiche.** Elle raconte le personnage, sans rien changer au jeu.
 - **Voix.** Sept ont leur voix propre. Les autres partagent des voix par type, à une hauteur différente (× 1 : telle quelle).
-- **Mode gore.** Rouge pour tous, sauf Xzirr (vert), le Commandant Vrac (bleu), Broutille (ambre) et BR-U7 (huile).
+- **Mode gore.** Rouge pour tous, sauf Xzirr (vert), le Commandant Vrac (bleu), Broutille (ambre), BR-U7 (huile) et les morts-vivants (brun).
+- **Morts-vivants.** Les six de la Villa Sépulcre sont dans `UNDEAD` (`src/app/sim/cast.ts`), et forment la horde ([maps](maps.md)). Abattus à la tête, ils la perdent, dans tous les modes. Leur voix est grave et râpeuse (`rasp`, `src/app/audio/voices.ts`).
 
 Pour les voir en 3D et écouter leurs voix : l'adresse `#/troupe`, ou le bouton « Personnages et voix » des réglages, visible quand l'affichage des images par seconde est activé.
 
@@ -46,6 +47,12 @@ Pour les voir en 3D et écouter leurs voix : l'adresse `#/troupe`, ou le bouton 
 | <img src="../src/assets/menu/cast/lucienne.webp" height="90" alt=""> | **Lucienne** | Années 40 | Agente de liaison à vélo | Béret, trench beige, jupe à carreaux | Mitraillette | Femme mûre |
 | <img src="../src/assets/menu/cast/eddie.webp" height="90" alt=""> | **Eddie** | Années 50 | Roi du rock’n’roll et du parking | Banane, blouson noir, jean et chaussures bleues | Batte | Homme jeune (× 1,04) |
 | <img src="../src/assets/menu/cast/sunny.webp" height="90" alt=""> | **Sunny** | Années 60 | Hippie | Cheveux longs, tee-shirt psychédélique, pattes d’éléphant fleuries | Silencieux | Homme jeune (× 0,88) |
+| <img src="../src/assets/menu/cast/suaire.webp" height="90" alt=""> | **Mademoiselle Suaire** | Années 60 | Gouvernante, au service de la maison même après sa mort (zombie) | Grande et maigre, coiffe amidonnée, tablier en lambeaux, trousseau de clés et plumeau, la bouche recousue d’un côté | Parapluie-fusil | Mort-vivant, femme mûre (× 0,8) |
+| <img src="../src/assets/menu/cast/compost.webp" height="90" alt=""> | **Père Compost** | Années 60 | Jardinier, enterré dans ses propres plates-bandes (zombie) | Voûté, barbe moussue, un géranium qui pousse dans son chapeau de paille, bottes de caoutchouc | Arbalète | Mort-vivant, homme âgé (× 0,78) |
+| <img src="../src/assets/menu/cast/canape.webp" height="90" alt=""> | **Monsieur Canapé** | Années 60 | Invité de cocktail, jamais reparti (zombie) | Veste ivoire tachée de vin, une ombrelle à cocktail plantée dans le crâne, un pied nu | Silencieux | Mort-vivant, homme jeune (× 0,8) |
+| <img src="../src/assets/menu/cast/rogaton.webp" height="90" alt=""> | **Berthe Rogaton** | Années 60 | Cuisinière : « tout se mange si l’on mijote assez » (zombie) | Ronde, passoire sur les bigoudis, chapelet de saucisses en collier, louche à la ceinture | Poêle à frire | Mort-vivant, femme forte (× 0,76) |
+| <img src="../src/assets/menu/cast/demesure.webp" height="90" alt=""> | **Professeur Démesure** | Années 60 | Savant du labo caché, premier à goûter son sérum (mutant) | Blouse déchirée, un bras gauche énorme et vert, houppes rousses, lunettes sur le front | Pistolet à rayons | Mort-vivant, homme âgé (× 0,8) |
+| <img src="../src/assets/menu/cast/girolle.webp" height="90" alt=""> | **Girolle** | Années 60 | A goûté les champignons du labo, et pris racine (mutant) | Pyjama d'enfant trop petit, vert d'eau à lunes et nuages, col rond et gros boutons dépareillés, dos et crâne couverts de champignons qui luisent, deux dents de lapin | Glande à acide | Mort-vivant, homme viril (× 0,76) |
 | <img src="../src/assets/menu/cast/comete.webp" height="90" alt=""> | **Colonel Comète** | Rétrofutur | Cosmonaute de série B | Combinaison argent et rouge, casque radio à antenne | Pistolet à rayons | Homme âgé (× 0,95) |
 | <img src="../src/assets/menu/cast/johnny.webp" height="90" alt=""> | **Johnny Flamingo** | Années 70 | Cascadeur de Miami | Chemise à fleurs, lunettes teintées, pattes d’éléphant | Revolver | Voix propre |
 | <img src="../src/assets/menu/cast/roxy.webp" height="90" alt=""> | **Roxy Tonnerre** | Années 80 | Guitariste de hard rock | Crinière blonde, veste rose à franges, pantalon rayé | Guitare | Femme jeune (× 0,91) |

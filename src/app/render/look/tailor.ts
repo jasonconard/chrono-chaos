@@ -113,6 +113,7 @@ export class Tailor {
         bones: skeleton.bones.map(({ name }) => name),
         tile: tileOf(catalog, sheet),
         cup: sheet.famille === "coiffure" ? cup : undefined,
+        crown: CROWN.has(sheet.famille),
       })),
     );
     const head = headOf(choices, parts, catalog);
@@ -182,6 +183,9 @@ export class Tailor {
   }
 }
 
+/** Ce qui part avec la tête, même les cheveux qui descendent sur les épaules */
+const CROWN: ReadonlySet<string> = new Set(["barbe", "coiffure", "chapeau"]);
+
 interface Head {
   /** La peau, puis ce qu'elle porte */
   readonly pieces: readonly Piece[];
@@ -212,6 +216,7 @@ function headOf(
   const pieces = [skin, ...held].map((geometry) => ({
     ...{ geometry, tile },
     bones: ["head"],
+    crown: true,
   }));
   return { pieces, posed, traces: tracesOf(choices) };
 }

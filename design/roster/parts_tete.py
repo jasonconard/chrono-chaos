@@ -268,6 +268,35 @@ def bandeau(b):   # Broutille : large bandeau a pois, gros noeud derriere ; les 
     for s in(-1,1): b.tube('toile',[c+V((.004*s,0,0)),c+V((.034*s,.026,.018)),c+V((.066*s,.030,-.010)),c+V((.074*s,.026,-.024))],[(.010,.008),(.022,.010),(.024,.009),(.006,.004)],HD,n=6,up=Y)
 def peindre_bandeau(c): c.tissu('toile',pli=.12); X_,Z_=TETE.local(c); t=c.M('toile'); u=np.arctan2(X_,-(c.y-HY))*9/np.pi; v=(Z_-.016*np.cos(np.arctan2(X_,-(c.y-HY))))/.030; q=np.hypot((u+.5*(np.floor(v)%2))%1-.5,v%1-.5); c.mix(t,T('tissu2'),.95*st(.27,.20,q))
 
+# ================= Villa Sepulcre =================
+import manoir as M
+def paille_fleurie(b): i=len(b.v); M.paille(b); M.geranium(b,k=1.25); M.pencher(b,i,Rx(-6)@Ry(4),(0,.004,.0))
+def peindre_paille(c):
+    p=c.M('paille'); c.mix(p,T('tissu1',.55),.5*(np.sin(np.hypot(c.x,c.y-HY)*420+c.z*300)*.5+.5)**3); c.mix(p,T('tissu1',1.4),.35*st(.4,.95,c.nz)); c.mix(p,'5f7a34',.45*st(.60,.78,noise(c.pos,18,7))); c.tissu('galon'); c.glow[c.M('fleur')]=.30
+def passoire(b): i=len(b.v); M.passoire(b); M.pencher(b,i,Rx(-5)@Ry(-7),(0,.004,.004))
+def peindre_passoire(c):
+    X_,Z_=TETE.local(c); q=np.stack([X_,(c.y-HY)/TETE.big-.004,Z_-.004-1.83],1)@np.array((Rx(-5)@Ry(-7)).inverted()).T; M.trous(c,c.M('acier'),q[:,0],q[:,1]+HY,q[:,2]+1.83,T('tissu1',.25)); c.mix(c.M('acier'),T('tissu1',1.25),.30*st(.3,.95,c.nz)); c.mix(c.M('acier'),'8a5a34',.45*st(.64,.76,noise(c.pos,30,6)))
+def peindre_coiffe(c): c.tissu('coiffe','noeud',pli=.12); k=c.M('coiffe','noeud'); c.glow[k]=.18; X_,Z_=TETE.local(c); q=c.M('coiffe'); c.mix(q&(np.abs(Z_-1.868)<.0035)&(c.y<HY),T('tissu2',.55),.9); c.mix(k,'b9ad86',.30*st(.56,.76,noise(c.pos,18,7)))
+def lunettes_labo(b): M.lunettes_labo(b,z=1.838,o=.016,rx=-16)
+def peindre_lunettes_labo(c): v=c.M('verre'); c.mix(v,T('tissu2',1.8),.7*st(.2,.9,c.nz)); s=c.M('sangle'); c.line(s,c.z-1.80,.0,'000000',.0)
+def ombrelle(b): M.ombrelle(b,(-.040,HY-.002,1.886),(-.32,-.22,1),k=1.40); b.ball('plaie',(-.041,HY-.004,1.904),.0125,HD,n=8,m=4,sq=(1.2,1.2,.5))
+def peindre_ombrelle(c): o=c.M('ombrelle'); a=np.arctan2(c.x+.070,-(c.y-HY+.020)); c.stripes(o,a*8/(2*np.pi),.42,T('tissu2'),.95); c.glow[o]=.35
+def champignons(b):
+    for x,y,r,h,q in((-.030,-.034,.056,.090,'chapeau'),(.036,-.020,.038,.062,'bleu'),(.006,.040,.044,.070,'chapeau'),(-.062,.020,.028,.046,'bleu'),(.066,.030,.030,.044,'chapeau'),(-.020,-.082,.018,.034,'chapeau')):
+        y+=.012; z=float(np.interp(math.hypot(x/.082,y/.104),[0,.22,.44,.86,1.05],[1.914,1.910,1.898,1.868,1.830])); p=V((x,HY+y,z)); M.champignon(b,p,((p-V((0,HY,1.76))).normalized()*.7+Z*.6),r,h,q,'lame','pied',HD,10 if r>.03 else 7)
+def peindre_champi(c): q=c.M('chapeau'); c.mix(q,T('tissu1',.62),.6*st(.75,.1,c.nz)); c.mix(q,T('tissu1',1.6),.55*st(.55,.95,c.nz)); c.glow[q]=.38; q=c.M('bleu'); c.mix(q,'eafff2',.95*st(.66,.74,noise(c.pos,95,6))); c.mix(q,T('tissu2',.45),.55*st(.5,.0,c.nz)); c.glow[c.M('pied')]=.30
+def bigoudis(b):   # Berthe Rogaton
+    couronne(b,TETE,'hair',[SOMMET,(1.911,.006,0),(1.902,.008,0),(1.882,.0095,0),(1.850,.0095,20),(1.826,.0095,50),(1.800,.0100,60),(1.770,.0100,66),(1.742,.0100,74),(1.722,.0090,92),(1.704,.0080,106),(1.680,.0060,113),(1.674,-.004,115)],n=21)
+    for s in(-1,1):
+        for a,z in((22,1.862),(40,1.815),(66,1.790),(88,1.790),(118,1.770),(118,1.722),(146,1.812),(146,1.762),(146,1.712)):
+            r=math.radians(s*a); f,w,k=TETE.tour(z); p=V(((w+.012+EL*(a==88))*sp(math.sin(r),2.25),HY-((f if a<90 else k)+.012)*sp(math.cos(r),2.25),z)); q=V((math.cos(r),math.sin(r),0)); b.tube('bigoudi',[p-q*.021,p+q*.021],[(.0140,.0140)]*2,HD,n=7,up=Z); b.tube('hair',[p-q*.014,p+q*.014],[(.0170,.0170)]*2,HD,n=7,up=Z)
+def peindre_bigoudis(c): c.mix(c.M('bigoudi'),T('tissu1',.60),.6*(np.abs((c.z*160)%1-.5)<.16)); c.glow[c.M('bigoudi')]=.2; h=c.M('hair'); c.mix(h,T('cheveux',.58),.40*(np.sin(c.z*520)*.5+.5)**2); c.mix(h,T('cheveux',1.5),.30*st(.4,.95,c.nz))
+def electrique(b):   # Professeur Demesure : le dessus degarni, deux houppes dressees
+    couronne(b,TETE,'hair',[(1.850,.004,112),(1.830,.0100,92),(1.800,.0110,76),(1.770,.0095,72),(1.742,.0080,76),(1.722,.0070,92),(1.704,.0060,106),(1.680,.0055,114),(1.674,-.004,116)],n=19)
+    for s in(-1,1):
+        for a,z,l in((78,1.812,.085),(92,1.794,.105),(106,1.812,.100),(120,1.780,.105),(136,1.806,.090),(112,1.756,.080),(150,1.776,.080)): t=math.radians(a); f,w,k=TETE.tour(z); p=V((s*w*sp(math.sin(t),2.25),HY-k*sp(math.cos(t),2.25),z)); d=V((s*math.sin(t),-math.cos(t),.55+.2*math.sin(a))).normalized(); b.tube('hair',[p-d*.010,p+d*l*.45,p+d*l*.80+Z*.010,p+d*l+Z*.030],[(.022,.016),(.019,.013),(.010,.007),(.001,.001)],HD,n=5,up=Y)
+def peindre_electrique(c): h=c.M('hair'); c.mix(h,T('cheveux',1.55),.45*st(.55,.85,c.n3)); c.mix(h,T('cheveux',.55),.45*st(.55,.25,c.n1))
+
 HM=H.PIECES; FM=_femme['PIECES']; HT=lambda *k:H.tasse(*k)['tasse']
 def d_ici(n): return (FM if ELLE else HM).get(n)   # deja faite pour ce corps
 def reprise(n,autre): return d_ici(n) or autre
@@ -296,6 +325,8 @@ PIECES={k:v for k,v in {
  'coiffure-crete':coiffure('Crête','rouille',crete,peindre_crete),
  'coiffure-sauvage':None if ELLE else coiffure('Hirsute','grok',sauvage,peindre_sauvage,False,sous=SOUS[:4]+[(1.857,.0095,0),(1.842,.0088,24),(1.800,.007,53)]),
  'coiffure-degarnie':d_ici('coiffure-degarnie'),
+ 'coiffure-bigoudis':coiffure('Bigoudis','rogaton',bigoudis,peindre_bigoudis,True,('e88ca0','2a2a2a'),bigoudi=(t1,'plain')),
+ 'coiffure-electrique':coiffure('Électrique, crâne nu','demesure',electrique,peindre_electrique),
  'coiffure-rase':coiffure('Crâne rasé','rouille',crane_rase,peindre_ras),
  'chapeau-beret':reprise('chapeau-beret',chapeau('Béret','lucienne',P.beret,P.peindre_beret,('7a2a34','2a2028'),dict(centre=[0,round(TETE_Z(1.844),4),.0279],normale=[round(P.NB.x,4),round(P.NB.z,4),round(-P.NB.y,4)],rayons=[.0985,.0760,.1185]),True,beret=C1)),
  'chapeau-casquette':reprise('chapeau-casquette',chapeau('Casquette','lenny',H.casquette,H.peindre_casquette,('2a4a7a','f0ece0'),HT(1.796,.0920,.1120,.128),toile=C1,visiere=C2,bouton=C2)),
@@ -323,6 +354,12 @@ PIECES={k:v for k,v in {
  'chapeau-calotte-vol':chapeau('Calotte de vol fendue','vrac',calotte_vol,peindre_calotte,('f0e8d6','ecb434'),P.tasse(1.776,.100,.142,.118),coque=(t1,'plain'),liser=(t2,'plain'),acier=('9aa4b4','metal'),lampe=('7af0ff','glow')),
  'chapeau-casque-desert':chapeau('Casque à visière relevée','grabuge',casque_desert,peindre_casque_desert,('d6b47c','b04e24'),P.tasse(1.776,.102,.142,.120),coque=(t1,'plain'),coque2=(T('tissu1',.84),'plain'),rouille=(t2,'plain'),joint=('24221f','leather'),acier=('8c9298','metal'),visiere=('ff9a2c','plain')),
  'chapeau-bandeau-pois':chapeau('Bandeau à pois noué','broutille',bandeau,peindre_bandeau,('f0c23c','c0392b'),P.tasse(1.800,.093,.140,.111),toile=C1),
+ 'chapeau-coiffe':chapeau('Coiffe amidonnée','suaire',lambda b:M.coiffe(b,recul=.012,lien=True),peindre_coiffe,('efece2','2b2a35'),P.tasse(1.836,.086,.088,.104),coiffe=C1,noeud=C1),
+ 'chapeau-paille-fleurie':chapeau('Chapeau de paille fleuri','compost',paille_fleurie,peindre_paille,('d9b45e','7a3a2c'),P.tasse(1.812,.088,.086,.108),uvk=dict(tige=.5,feuille=.8,fleur=.9),paille=(t1,'wood'),galon=C2,tige=('5c8a3a','plain'),feuille=('6fa040','plain'),fleur=('e2473c','plain')),
+ 'chapeau-passoire':chapeau('Passoire','rogaton',passoire,peindre_passoire,('b2b8bc','8a9094'),P.tasse(1.812,.092,.116,.112),acier=(t1,'metal')),
+ 'chapeau-lunettes-labo':chapeau('Lunettes de laboratoire','demesure',lunettes_labo,peindre_lunettes_labo,('8a5a2c','a8e87a'),None,cercle=(t1,'metal'),verre=(t2,'glow'),sangle=('2c2018','leather')),
+ 'chapeau-ombrelle':chapeau('Ombrelle plantée','canape',ombrelle,peindre_ombrelle,('f0607c','fbe8b0'),None,ombrelle=C1,pique=('d8b070','wood'),plaie=('6a2a34','plain')),
+ 'chapeau-champignons':chapeau('Champignons','girolle',champignons,peindre_champi,('ec8f2a','4fd8d0'),None,uvk=dict(lame=.4,pied=.5),chapeau=(t1,'plain'),bleu=(t2,'glow'),lame=('f6dca0','glow'),pied=('f0e4c4','plain')),
 }.items() if v}
 NEUVES=[n for n in PIECES if not d_ici(n)]   # sans nom demande, on ne refait que celles d'ici
 P.PIECES={**(FM if ELLE else HM),**PIECES}

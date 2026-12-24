@@ -28,6 +28,14 @@ export const PALETTES: Readonly<Record<PaletteId, readonly Swatch[]>> = {
       ["#b79ad6", "Lilas"],
       ["#e07a6a", "Rouge"],
     ] as const),
+    // Les morts-vivants
+    ...([
+      ["#a3ad8c", "Verdâtre"],
+      ["#77875f", "Moisie"],
+      ["#b9b89c", "Cireuse"],
+      ["#a4a9a5", "Cendreuse"],
+      ["#7b8088", "Tombale"],
+    ] as const),
   ],
   cheveux: [
     ["#1c1a1e", "Noir"],
@@ -82,6 +90,7 @@ export const PALETTES: Readonly<Record<PaletteId, readonly Swatch[]>> = {
     ["#5a2440", "Mûre"],
     ["#2a1a20", "Noir"],
     ["#3f7fb0", "Bleu"],
+    ["#8c8478", "Exsangue"],
   ],
   paupieres: [
     ["#f0cdb4", "Nu clair"],

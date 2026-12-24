@@ -15,6 +15,7 @@ from mathutils.geometry import barycentric_transform
 ARGS=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else ['femme']; QUI=ARGS[0]; HOMME=QUI=='homme'
 if HOMME: import parts_homme as C_, bruno,marlow,donato,kevin
 else: C_=P
+from manoir import couture
 K,CRANE,BIG,LOW=P.K,P.CRANE,P.BIG,P.LOW; SORTIE=os.environ.get('SORTIE') or P.SORTIE; P.SORTIE=SORTIE
 def fiche(F,**k): G=copy.copy(F); G.rows=[r for r in F.rows if r[0]<1.755]+CRANE; G.big,G.low,G.grain=BIG,LOW,None; G.__dict__.update(k); return G
 NEUTRE=fiche(C_.DORIAN if HOMME else victoria.F)
@@ -125,6 +126,11 @@ def peindre_forme(c,F):
         q=np.random.RandomState(8)
         for i in range(34): u,v,r=(1 if i%2 else -1)*(.010+q.rand()*.044),1.7125+q.rand()*.024,.0009+q.rand()*.0007; m(fv,T('peau',.72,.50,.40),F.taches*st(r*1.5,r*.6,np.hypot(x-u,z-v)))
     if getattr(F,'cicatrice',0): q=(z-1.7225)/.020; m(fv,T('peau',1.18,1.02,1.0),F.cicatrice*E(np.abs(x-.040-q*.004)-.0011*(1-np.abs(q)))*(np.abs(q)<1)); m(fv,t['ombre'],F.cicatrice*.8*E(np.abs(np.abs(x-.040-q*.004)-.0015*(1-np.abs(q)))-.0005)*(np.abs(q)<1))
+def peindre_plaies(c,F):
+    """forme de mort-vivant : front et joue recousus, orbites et tempes creuses, marbrures, un fil autour du cou"""
+    m=c.mix; x,z,ax,fv=c.lx,c.lz,c.la,c.f; P_=T('peau',.66,.42,.46); fil=T('peau',.20,.13,.15); q=lambda L,**k:couture(c,fv,x,z,L,fil=fil,plaie=P_,**k)
+    m(c.face,T('peau',.66,.78,.58),.42*st(.54,.74,noise(c.pos,26,5))); m(fv,T('peau',.52,.44,.52),.62*g((ax-F.ox)/.027,(z-F.oz+.003)/.017)); m(fv,T('peau',.60,.55,.60),.45*g((ax-.056)/.012,(z-1.692)/.017))
+    q([(-.062,1.812),(-.046,1.794),(-.026,1.789),(-.006,1.801),(.010,1.796)]); q([(.066,1.722),(.052,1.706),(.049,1.690),(.056,1.676)],pas=.0068,l=.0046); k=c.M('peau')&(c.y<.03); couture(c,k,c.x,c.z,[(-.050,1.584),(.0,1.574),(.050,1.586)],w=.0012,pas=.0095,l=.0062,fil=fil,plaie=P_)
 def peindre_nez(c,F):
     t=teintes(F); m=c.mix; x,z,ax,fv=c.lx,c.lz,c.la,c.f; N=NEUTRE.nz; u=c.rho; m(c.face,T('peau',.42,.30,.27),np.clip((1-u)*1.55-.02,0,1)); m(c.face,T('peau',1.5),np.clip((u-1.04)*1.4,0,.5)*st(.022,.013,ax))
     m(fv,t['ombre'],(.62 if HOMME else .48)*g(ax/(.0060*F.nw),(z-N+.0072)/.0020)); m(fv,t['clair'],.6*g(ax/.0024,(z-N-.002)/.0034)); m(fv,t['ombre'],.40*st(.0032*F.nw,.0060*F.nw,ax)*st(.0125*F.nw,.0065*F.nw,ax)*st(N-.006,N,z)*st(N+.030,N+.016,z))
@@ -139,8 +145,12 @@ def peindre_yeux(c,F):
     khol=getattr(s,'khol',0)
     if khol: m(fv,s.trait,khol*st(.0050,.0008,np.maximum(ez-hi,lo-ez))*st(1.25,.95,np.abs(ex)))
     m(fv,s.blanc,ins); m(fv,s.ombreoeil,ins*.75*st(.0060,.0,hi-ez)); i0,i1,i2=t['iris']; r=s.ri
-    xi=x-np.sign(x)*(s.ox-.0008)-s.look; y0=ez+.0016; q=np.hypot(xi/(.0156*r),y0/(.0166*r)); m(fv,i0,ins*E(q-1,.035)); m(fv,i1,ins*E(q-.87,.05)); m(fv,i2,ins*E(q-.84,.08)*.85*st(-.001,-.012*r,y0)); m(fv,'08070b',ins*E(q-.43,.05)); m(fv,i0,ins*E(q-.9,.05)*.65*st(.0065,.0005,hi-ez))
-    m(fv,'ffffff',ins*E(np.hypot(xi+.0050*r,(ez-.0034*r)*.95)-.0038*r)); m(fv,'e6e2ee',ins*.7*E(np.hypot(xi-.0056*r,ez+.0090*r)-.0021*r))
+    vides=getattr(s,'vides',None); vif=ins*(1. if not vides else (x>0) if s.vides[1]<=0 else 0.)   # vides : rayon de la pupille a droite et a gauche ; 0 : cet oeil-la est reste vivant
+    if vides:
+        m(fv,T('peau',.46,.38,.46),.72*g((ax-s.ox)/.025,(ez+.003)/.016)*(1-ins)); mort=ins-vif; q=np.hypot(dx+.001,ez+.001); R_=np.where(x<0,max(vides[0],1e-4),max(vides[1],1e-4))
+        m(fv,'e9e0b4',mort*.75); m(fv,'b8606a',mort*.55*st(.10,.03,np.abs(noise(np.stack([x*1.,z*1.,0*x],1),150,8)-.5))*st(.35,.95,np.abs(ex))); m(fv,'8f9a78',mort*E(q-R_*2.1,.0008)*.55); m(fv,'2a2c20',mort*E(q-R_))
+    xi=x-np.sign(x)*(s.ox-.0008)-s.look; y0=ez+.0016; q=np.hypot(xi/(.0156*r),y0/(.0166*r)); m(fv,i0,vif*E(q-1,.035)); m(fv,i1,vif*E(q-.87,.05)); m(fv,i2,vif*E(q-.84,.08)*.85*st(-.001,-.012*r,y0)); m(fv,'08070b',vif*E(q-.43,.05)); m(fv,i0,vif*E(q-.9,.05)*.65*st(.0065,.0005,hi-ez))
+    m(fv,'ffffff',vif*E(np.hypot(xi+.0050*r,(ez-.0034*r)*.95)-.0038*r)); m(fv,'e6e2ee',vif*.7*E(np.hypot(xi-.0056*r,ez+.0090*r)-.0021*r))
     k=max(s.tl,.55); m(fv&(ex>-1.04)&(ex<1.04),s.trait,st(-1.04,-.97,ex)*E(np.abs(ez-hi-.0006)-(.0016+.0010*np.clip(ex,-.6,1))*k))
     if s.aile: u=np.clip((ex-.86)/.56,0,1); m(fv,s.trait,E(np.abs(ez-s.tilt*1.6-u*.0072*s.aile)-.0020*(1-u))*(ex>.86)*(ex<1.42))
     m(fv,s.trait,.80*E(np.abs(ez-lo+.0002)-.0006)*st(-.55,.35,ex)*(ex<1)); m(fv,t['ombre'],s.pli*E(np.abs(ez-hi-.0056-.0012*ex)-.0005)*st(.95,.6,np.abs(ex)))
@@ -157,6 +167,22 @@ def peindre_bouche(c,F):
     B_=E(zz-u)*E(-l-zz)*E(ax-s.mw); m(fv,T('levres'),FLEV*B_); dents=getattr(s,'dents',0); m(fv,t['reflet'],s.ra*B_*g((x-.0030)/(s.mw*.28),(zz+s.ll*.52)/.0013))
     if dents: q=dents*np.clip(1-(ax/(s.mw*.86))**2,0,1)**.6; k_=E(zz-q*.35)*E(-q*.65-zz)*E(ax-s.mw*.86); m(fv,TRL,E(zz-q*.35-.0009)*E(-q*.65-.0009-zz)*E(ax-s.mw*.88)); m(fv,'f4efe6',k_); m(fv,'b8a8a0',k_*.5*st(.0020,.0,q*.35-zz))
     else: m(fv,TRL,E(np.abs(zz)-s.tm)*E(ax-s.mw-.0014))
+
+def peindre_gueule(c,F):
+    """machoire de travers : la bouche penche, entrouverte sur de vilaines dents"""
+    x,z,ax,fv,m,s=c.lx,c.lz,c.la,c.f,c.mix,F; w,h=s.mw,s.ll; zz=z-NEUTRE.mz-s.travers*x-s.mc*(ax**2-s.mw**2*.42); k=np.sqrt(np.clip(1-(x/w)**2,0,1)); h_=h*k; ins=E(np.abs(zz)-h_)*(ax<w); m(fv,T('peau',.62,.50,.50),.55*g(x/.030,(zz+h+.006)/.0040)); m(fv,T('levres',.85),E(np.abs(zz)-h_-.0024)*(ax<w*1.07)*.95); m(fv,'22100f',ins); n=7
+    u=(x/w+1)*.5*n; i=np.floor(u); f=u-i; j=np.sin(i*7.3)*.5+.5; m(fv,'e2d8b0',ins*(i!=2)*st(.05,.14,f)*st(.95,.86,f)*(zz>h_*(.05+.45*j))); u=(x/w+1)*.5*(n-1)+.4; i=np.floor(u); f=u-i; j=np.sin(i*5.1+2)*.5+.5; m(fv,'e2d8b0',.92*ins*(i!=n-3)*st(.06,.16,f)*st(.94,.84,f)*(zz<-h_*(.10+.5*j)))
+    couture(c,fv,x,z,[(w*.96,NEUTRE.mz+s.travers*w+.001),(w+.014,NEUTRE.mz+s.travers*w+.009),(w+.026,NEUTRE.mz+s.travers*w+.021)],pas=.0068,l=.0046,fil=T('peau',.20,.13,.15),plaie=T('peau',.66,.42,.46))
+def peindre_cousue(c,F):
+    """bouche fermee par de gros points"""
+    peindre_bouche(c,F); x,z,ax,fv=c.lx,c.lz,c.la,c.f; zz=z-NEUTRE.mz-F.mc*(ax**2-F.mw**2*.42); w=F.mw*1.10; c.mix(fv,T('peau',.66,.42,.46),.45*st(.0085,.0030,np.abs(zz))*(ax<w*1.04)); L=[(u*w,NEUTRE.mz+F.mc*((u*w)**2-F.mw**2*.42)+.0010*(-1)**i) for i,u in enumerate((-1,-.66,-.33,0,.33,.66,1))]; couture(c,fv,x,z,L,w=.0013,pas=.0082,l=.0088,fil='2a1a1c',plaie=T('peau',.66,.42,.46))
+def ecarts_travers(F):
+    """tout le bas du visage part de cote, avec la bouche"""
+    o=ecarts_bouche(F); G=grille(F); q=rangs(F); zb=q[0]
+    for i,(x,y,z) in enumerate(G):
+        if z<zb+.001: continue
+        f=sst(NEUTRE.mz+.013,NEUTRE.mz-.006,z)*sst(.045,-.045,y); o[i,0]+=F.devie*f; o[i,2]-=F.devie*.30*f*x/.06
+    return o
 
 # ================= petites geometries posees sur la peau =================
 class Peau:
@@ -296,7 +322,7 @@ def fendre(b,u,n,f):
     return dict(idx=np.array(idx),os=os_,att=dict(POSITION=(jeu(V_[[i for i,_ in S]]),'VEC3',5126),NORMAL=(jeu(n[[l for _,l in S]]),'VEC3',5126),TEXCOORD_0=(uvj(u[[l for _,l in S]]),'VEC2',5123,True),JOINTS_0=(J,'VEC4',5121),WEIGHTS_0=(W,'VEC4',5121,True)))
 def forme(nom,F):
     G=grille(F); b=tete_fixe(F); cuit,(b,u,n,f)=cuire_tete(G,b); c0=toile(cuit,PIDS,MATS,F); u=dans(u,FIXE); MO={}
-    for m in('rien','peau'): c=copy.copy(c0); c.mode=m; c.hd=c0.hd.copy(); c.glow=c0.glow.copy(); c.C=np.zeros_like(c0.C); s=c.face|c.M('peau','oreille'); c.C[s]=c.vue(PEAU[0]); c.base(); peindre_forme(c,F); MO[m]=ombrer(c,c.AO,c.edge)
+    for m in('rien','peau'): c=copy.copy(c0); c.mode=m; c.hd=c0.hd.copy(); c.glow=c0.glow.copy(); c.C=np.zeros_like(c0.C); s=c.face|c.M('peau','oreille'); c.C[s]=c.vue(PEAU[0]); c.base(); peindre_forme(c,F); (peindre_plaies(c,F) if getattr(F,'recousu',0) else None); MO[m]=ombrer(c,c.AO,c.edge)
     R=(MO['peau']-MO['rien'])/SONDE; R[c0.AO<=0]=1
     M=dict(face=dict(idx=TRI.ravel(),att=dict(POSITION=(jeu(grandir(G)),'VEC3',5126),TEXCOORD_0=(uvj(UVG),'VEC2',5123,True),_SOUDE=(np.stack([SOUDE,SOUDE*0],1),'VEC2',5123))))
     for q,garde in(('cou',lambda p:b.pids[p]!='oreille'),('oreilles',lambda p:b.pids[p]=='oreille')):
@@ -483,6 +509,11 @@ if HOMME:
      'barbe-tressee':('Barbe tressée','rascasse',b_rascasse,deux(lambda c:collier(c,.036,.004)),.8),
      'barbe-goro':('Moustache et barbiche','goro',b_goro,deux(lambda c:c.mix(c.f,POIL,.75*st(.013,.007,c.la)*st(MZ-.016,MZ-.021,c.lz))),.8),
      'barbe-guidon':('Moustache en guidon','gaston',lambda b:bac(b,*M_GASTON),rase(.18),.75),'barbe-cowboy':('Moustache de cow-boy','cowboy',lambda b:bac(b,*M_COWBOY),rase(.45),.75),'barbe-ciree':('Moustache cirée','donato',lambda b:bac(b,*M_DONATO),rase(.12),.62)})
+FORMES['visage-recousu']=('Recousu','demesure',fiche((ORIGINES['marlow'] if HOMME else ORIGINES['ada']),rides=0,sillon=.35,cave=.0050,recousu=1))
+YEUX['yeux-vides']=('Vides','suaire',fiche(F0,ox=.0372,ow=.0238,oh=.0144,cap=.0122,ob=.0142,tilt=-.0006,ri=.8,vides=(.0040,.0026),aile=0,cerne=0,pli=.6))
+YEUX['yeux-depareilles']=('Un vide, un vif','rogaton',fiche(F0,ox=.0372,ow=.0236,oh=.0136,cap=.0112,ob=.0138,tilt=-.0002,ri=.74,vides=(.0032,0),aile=0,cerne=0,pli=.6))
+GUEULES={'bouche-travers':('Mâchoire de travers','compost',fiche(F0,mw=.0255 if HOMME else .0230,lu=.0080,ll=.0085,mc=0.,ms=0,travers=.20,devie=.0085,lv=.0010),peindre_gueule,ecarts_travers),
+ 'bouche-cousue':('Cousue','suaire',fiche(F0,mw=.0225 if HOMME else .0205,lu=.0030,ll=.0044,mc=3.,ms=0,lq=.2),peindre_cousue,ecarts_bouche)}
 def pose_yeux(F,G): return cils(F,G)
 CAN=dict(yeux=('peau','iris','paupieres','fixe'),sourcils=('cheveux',),bouche=('peau','levres','fixe'))
 PIECES={}; TRACES={}
@@ -497,6 +528,8 @@ ajouter('yeux',N2,YEUX,lambda k,F:trait(k,'yeux',F,peindre_yeux,ecarts_yeux,CAN[
 ajouter('sourcils',N3,SOURCILS,lambda k,F:trait(k,'sourcils',F,peindre_sourcils,ecarts_sourcils,CAN['sourcils'],volume_sourcils if HOMME else None))
 ajouter('nez',N4,NEZ,nez)
 ajouter('bouche',N5,BOUCHES,lambda k,F:trait(k,'bouche',F,peindre_bouche,ecarts_bouche,CAN['bouche']))
+TRACES.update({i:trace('bouche',F) for i,(a,d,F,p,e) in GUEULES.items()})
+for i,(a,d,F,p,e) in GUEULES.items(): PIECES[i]=dict(nom=a,de=d,f=lambda k,F=F,p=p,e=e:trait(k,'bouche',F,p,e,CAN['bouche']))
 for i,(a,d,vol,p,t_) in BARBES.items(): PIECES[i]=dict(nom=a,de=d,f=lambda k,vol=vol,p=p,t_=t_:barbe(k,vol,p,t_,('peau','cheveux','fixe') if k=='barbe-tressee' else ('peau','cheveux')))
 ORDRE=list(PIECES)
 if __name__=='__main__' and ARGS[1:]==['traces']:   # n'ecrit que les mesures, sans rien repeindre

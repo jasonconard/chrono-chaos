@@ -44,6 +44,12 @@ Coiffures et chapeaux se font avec `parts_tete.py -- <corps> <pièce>` et les vi
 
 La garde-robe de la Planète K (Vrac, Grabuge, Broutille) est dessinée une seule fois, pour l'homme, dans `parts_k_homme.py` ; `parts_k.py` la ramène aux mesures de la femme, tenues comprises. Ses chapeaux sont dans `parts_tete.py`. Les têtes des deux aliens (voiles, quatre yeux, antennes) restent à eux : elles ne vont ni au crâne commun, ni aux visages, ni aux coiffures. Il n'y a pas de famille d'accessoires : harnais, outils, sac et thermos sont cousus à leur vêtement.
 
+La garde-robe de la Villa Sépulcre (Mademoiselle Suaire, Père Compost, Monsieur Canapé, Berthe Rogaton, Professeur Démesure, Girolle) suit la même règle : `parts_manoir_homme.py` la dessine, `parts_manoir.py` la ramène à la femme. Coiffures et chapeaux sont dans `parts_tete.py`, plaies, yeux et bouches dans `parts_visage.py`, et les formes communes aux six et aux pièces dans `manoir.py`.
+
+**Un personnage créé mort-vivant.** Ses pièces le disent, jamais sa couleur de peau : la liste `GRAVE` (`sim/look.ts`) donne, pour chacune, « zombie » ou « mutant ». Un visage recousu, des yeux vides ou dépareillés, une mâchoire de travers, une bouche cousue ou des lambeaux font un zombie ; le bras énorme ou le dos de champignons, un mutant. Il perd alors la tête comme les six, et garde l'allure d'un vivant hors du mode Horde. Le tirage au sort ne donne pas ces pièces. Une nouvelle pièce de mort-vivant s'ajoute à `GRAVE`.
+
+`allures.py` greffe la marche traînante, les griffes et le tâtonnement sur les deux corps ; à relancer si `mains` est refait, qui repart sans elles.
+
 Une nouvelle pièce s'ajoute à la fin de sa famille dans `pieces.json` : la première sert par défaut.
 
 Une pièce garde le même **nom** d'un corps à l'autre : c'est lui qui fait la correspondance quand on change de corps, le numéro ne sert qu'ensuite.

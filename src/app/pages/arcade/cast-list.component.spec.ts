@@ -48,14 +48,14 @@ describe("la frise des personnages", () => {
     await scroll(410);
     buzz.mockClear();
     [...page.querySelectorAll<HTMLElement>(".eras button")].at(-1)!.click();
-    expect(glide).toHaveBeenCalledWith({ top: 800, behavior: "smooth" });
+    expect(glide).toHaveBeenCalledWith({ top: 900, behavior: "smooth" });
     await scroll(600);
     expect(lit()).toBe("Futur");
-    await scroll(800);
+    await scroll(900);
     // (seulement celle du bouton)
     expect(buzz.mock.calls).toEqual([["press"]]);
     // (arrivée : le doigt reprend la main)
-    await scroll(700);
+    await scroll(800);
     expect(lit()).toBe("1990 et +");
     // Un doigt posé pendant le glissement l'interrompt
     page.querySelector<HTMLElement>(".eras button")!.click();

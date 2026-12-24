@@ -64,7 +64,7 @@ import {
   revive,
   stepFighter,
 } from "./fighter";
-import type { Custom } from "./look";
+import { type Custom, undeadOf } from "./look";
 import { Kit, absorb, createKits, reachesKit, useKit } from "./kits";
 import type { Level } from "./level";
 import { Nav } from "./nav";
@@ -354,6 +354,13 @@ export interface WorldOptions {
   readonly rules?: Partial<Rules>;
 }
 
+/** Lui donne l'apparence d'un personnage créé, mort-vivant compris */
+function dress(fighter: Fighter, made: Custom | null): Fighter {
+  fighter.made = made;
+  fighter.undead = made ? undeadOf(made.look) : fighter.undead;
+  return fighter;
+}
+
 const ALONE: readonly Persona[] = [{ name: "Vous", cast: "cowboy" }];
 
 export function createWorld(room: Room, options: WorldOptions = {}): World {
@@ -366,9 +373,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   const rng = createRng(seed);
   const place = (i: number) => startOf(room, rules, i);
   const players = humans.map(({ name, cast, made = null }, i) =>
-    Object.assign(createFighter(i, name, cast, place(i), null, first), {
-      made,
-    }),
+    dress(createFighter(i, name, cast, place(i), null, first), made),
   );
   const rivals = bots.map((one, i) => {
     const id = players.length + i;
@@ -377,7 +382,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
       typeof one === "string" ? { name: CAST[one].name, cast: one } : one;
     const bot = createFighter(id, name, cast, place(id), brain, first);
     bot.human = false;
-    bot.made = made ?? null;
+    dress(bot, made ?? null);
     bot.undead = undead ?? bot.undead;
     return bot;
   });

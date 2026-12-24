@@ -103,6 +103,11 @@ export class CharacterView {
     return new CharacterView(clone(this.root), this.clips);
   }
 
+  /** Connaît-il cette animation ? */
+  has(name: string): boolean {
+    return this.clips.some((clip) => clip.name === name);
+  }
+
   /** Une boucle, jambes et buste ensemble ou séparés, chacun à son allure */
   play(legs: string, arms = legs, speed = 1, armSpeed = speed): void {
     this.legs.play(legs, false, speed, false);

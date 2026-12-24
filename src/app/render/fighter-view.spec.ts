@@ -1,5 +1,5 @@
 import { createStance } from "../sim/stance";
-import { armsClip, gagClip, legsClip } from "./fighter-view";
+import { armsClip, feralClip, gagClip, legsClip } from "./fighter-view";
 
 describe("gagClip", () => {
   it("distingue le côté pour les bras, les jambes et les pieds", () => {
@@ -79,5 +79,17 @@ describe("armsClip", () => {
     expect(armsClip("Aim", false, { hold: "rifle" })).toBe("AimRifle");
     expect(armsClip("RunAim", false, { hold: "melee" })).toBe("RunAimMelee");
     expect(armsClip("Low", false, { hold: "throw" })).toBe("LowMelee");
+  });
+});
+
+describe("feralClip", () => {
+  it("fait traîner les zombies et débouler les mutants", () => {
+    expect(feralClip("RunAim", "zombie")).toBe("Shamble");
+    expect(feralClip("RunAim", "mutant")).toBe("Lurch");
+    expect(feralClip("Aim", "zombie")).toBe("Loom");
+  });
+
+  it("ne change rien en l'air", () => {
+    expect(feralClip("Air", "mutant")).toBe("Air");
   });
 });

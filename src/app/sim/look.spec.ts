@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Look, readLook, sizeOf } from "./look";
+import { Look, readLook, sizeOf, undeadOf } from "./look";
 
 const LOOK: Look = {
   body: "femme",
@@ -107,5 +107,39 @@ describe("l'apparence d'un personnage créé", () => {
       ...LOOK,
       fabrics: {},
     });
+  });
+});
+
+describe("un personnage créé mort-vivant", () => {
+  const wearing = (pieces: Look["pieces"]): Look => ({
+    ...LOOK,
+    pieces: { ...LOOK.pieces, ...pieces },
+  });
+
+  it("ne l'est que par ses pièces : un teint vert ne suffit pas", () => {
+    const green = { ...LOOK.colors, peau: "#8fa07c" };
+    expect(undeadOf({ ...LOOK, colors: green })).toBeNull();
+    expect(undeadOf(LOOK)).toBeNull();
+  });
+
+  it("devient zombie par une plaie, un regard ou un vêtement", () => {
+    expect(undeadOf(wearing({ yeux: "yeux-vides" }))).toBe("zombie");
+    expect(undeadOf(wearing({ visage: "visage-recousu" }))).toBe("zombie");
+    expect(undeadOf(wearing({ bas: "bas-lambeaux" }))).toBe("zombie");
+  });
+
+  it("devient mutant par son bras ou son dos, même avec un visage de zombie", () => {
+    const eyes = { yeux: "yeux-vides" };
+    expect(undeadOf(wearing({ ...eyes, haut: "haut-bras-mutant" }))).toBe(
+      "mutant",
+    );
+    expect(undeadOf(wearing({ haut: "haut-champignons", ...eyes }))).toBe(
+      "mutant",
+    );
+  });
+
+  it("ne compte pas un haut caché sous une tenue complète", () => {
+    const hidden = { haut: "haut-bras-mutant", tenue: "tenue-gouvernante" };
+    expect(undeadOf(wearing(hidden))).toBeNull();
   });
 });

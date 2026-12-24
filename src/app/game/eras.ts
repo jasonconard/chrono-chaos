@@ -34,6 +34,13 @@ export const ERAS: readonly Era[] = [
     cast: ["sunny", "comete", "johnny", "roxy"],
   },
   {
+    ...{ name: "Manoir", title: "Morts-vivants de la Villa Sépulcre, 1960" },
+    cast: [
+      ...(["suaire", "compost", "canape"] as const),
+      ...(["rogaton", "demesure", "girolle"] as const),
+    ],
+  },
+  {
     ...{ name: "1990 et +", title: "Années 90 à aujourd’hui" },
     cast: [
       ...(["katya", "bruno", "victoria", "kevin"] as const),

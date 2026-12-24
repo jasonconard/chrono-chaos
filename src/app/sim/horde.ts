@@ -1,4 +1,4 @@
-import type { CastId, Undead } from "./cast";
+import { CAST, CASTS, type CastId, UNDEAD, type Undead } from "./cast";
 import { Fighter, revive } from "./fighter";
 import type { Level } from "./level";
 import type { Room } from "./room";
@@ -77,17 +77,9 @@ export type HordeEvent =
 
 type Emit = (event: WorldEvent) => void;
 
-/** Des corps provisoires, en attendant les vrais morts-vivants */
-const BODIES: Readonly<Record<Undead, readonly CastId[]>> = {
-  zombie: [
-    ...(["otto", "monica", "anselme", "lucienne"] as const),
-    ...(["ophelia", "margot", "vinnie", "ada"] as const),
-  ],
-  mutant: ["gontran", "goro"],
-};
-const NAMES: Readonly<Record<Undead, string>> = {
-  ...{ zombie: "un zombie", mutant: "un mutant" },
-};
+/** Les corps de la horde, par espèce */
+const bodiesOf = (kind: Undead): readonly CastId[] =>
+  CASTS.filter((id) => UNDEAD[id] === kind);
 
 /** Sur `count` corps à l'écran, combien sont des mutants */
 export const mutantsIn = (count: number): number => Math.floor(count / 4);
@@ -97,9 +89,9 @@ export const troopsOf = (count: number): readonly Persona[] =>
   Array.from({ length: count }, (_, i) => {
     const first = count - mutantsIn(count);
     const undead = i < first ? "zombie" : "mutant";
-    const bodies = BODIES[undead];
+    const bodies = bodiesOf(undead);
     const cast = bodies[(i < first ? i : i - first) % bodies.length]!;
-    return { name: NAMES[undead], cast, undead };
+    return { name: CAST[cast].name, cast, undead };
   });
 
 /** Combien une vague en compte */

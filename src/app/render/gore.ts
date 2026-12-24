@@ -125,6 +125,12 @@ export class Gore {
     }
   }
 
+  /** La tête qui rebondit laisse une petite tache */
+  dab({ x, y, z }: Vector3, blood: Blood): void {
+    const size = 0.07 + Math.random() * 0.06;
+    this.throwAt(...([x, y, z, 0, -1, 0] as const), size, blood);
+  }
+
   update(dt: number): void {
     const { dummy } = this;
     this.bits.forEach((bit, i) => {

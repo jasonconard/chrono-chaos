@@ -1,6 +1,7 @@
 """Exporte un personnage pour le jeu : sans arme (elles sont dans arsenal.glb, voir arsenal.py), avec les seules animations utiles aux parties.
 Blender -b --factory-startup -P game.py -- <id>                 ecrit game/<id>.glb
-Blender -b --factory-startup -P game.py -- <id> sheet Clip ...  planche de controle (renders/g_<id>_<clip>.png) ; ARME=<nom> choisit ce qu'il tient"""
+Blender -b --factory-startup -P game.py -- <id> sheet Clip ...  planche de controle (renders/g_<id>_<clip>.png) ; ARME=<nom> choisit ce qu'il tient
+SORTIE=<fichier> ecrit ailleurs que dans game/ (voir allures.py)"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from gags import *
 A_=sys.argv[sys.argv.index('--')+1:]; cid=A_[0]; mod=load(cid)
@@ -69,9 +70,11 @@ if "sheet" in A_:
     from tslib import shot,sheet
     for c in A_[2:]:
         ts,R=rows(c); P=[]; n=10
+        if c=='Rise':   # comme en jeu, il monte de 1,9 m
+            for t,B in zip(ts,R): B['root']=Matrix.Translation((0,0,-1.9*max(0,1-t/1.2)))@B['root']
         for o in list(bpy.data.objects):
             if o.name.startswith('W_'): bpy.data.objects.remove(o)
-        attach(rig,os.environ.get('ARME') or ('bow' if is_bow(c) else 'slingshot' if is_sling(c) else 'kalash' if is_rifle(c) else 'axe' if c.endswith(('Melee','Swing')) else 'revolver'),None)
+        if os.environ.get('ARME')!='rien': attach(rig,os.environ.get('ARME') or ('bow' if is_bow(c) else 'slingshot' if is_sling(c) else 'kalash' if is_rifle(c) else 'axe' if c.endswith(('Melee','Swing')) else 'revolver'),None)
         for i in range(n):
             j=round(i*(len(ts)-1)/(n-1)); pose(R[j]); bpy.context.view_layer.update(); p=os.path.join(bpy.app.tempdir,f'{c}{i}.png'); shot(p,VUE,(0,.1,.88*k_),40,(210,300)); P.append(p)
         sheet(P,os.path.join(OUT,'renders','g_'+cid+'_'+c+'.png')); print('PLANCHE',cid,c,'tete',np.round(np.array(rig.pose.bones['head'].tail)[1:],2),np.round(np.array(rig.pose.bones['head'].head)[1:],2))
@@ -111,7 +114,7 @@ for c in CL:
     ts,R=rows(c); act=bpy.data.actions.new(c); act.use_fake_user=True; ad.action=act; fps=bpy.context.scene.render.fps; prev={}
     for t,B in zip(ts,R):
         for n,m in B.items():
-            if c.endswith(('Pull','Haul')) and n not in('upper_arm.R','forearm.R','hand.R') or c.endswith(('One','Bow','Sling','Rifle','Melee','Swing')) and n in LOW_B: continue   # les jambes viennent de l'autre animation
+            if c.endswith(('Pull','Haul')) and n not in('upper_arm.R','forearm.R','hand.R') or (c.endswith(('One','Bow','Sling','Rifle','Melee','Swing')) or c in('Claw','Grope')) and n in LOW_B: continue   # les jambes viennent de l'autre animation
             b=rig.pose.bones[n]; b.rotation_mode='QUATERNION'; q=rg.L[n].inverted()@m; b.matrix_basis=q
             if n in prev and prev[n].dot(b.rotation_quaternion)<0: b.rotation_quaternion.negate()
             prev[n]=b.rotation_quaternion.copy(); b.keyframe_insert('rotation_quaternion',frame=t*fps)
@@ -120,7 +123,7 @@ for c in CL:
 for b in rig.pose.bones: b.matrix_basis=Matrix()
 for i in bpy.data.images:
     if i.size[0]>1: i.scale(1024,1024); i.pack()
-os.makedirs(os.path.join(OUT,'game'),exist_ok=True); f=os.path.join(OUT,'game',cid+'.glb'); bpy.ops.object.select_all(action='DESELECT')
+os.makedirs(os.path.join(OUT,'game'),exist_ok=True); f=os.environ.get('SORTIE') or os.path.join(OUT,'game',cid+'.glb'); bpy.ops.object.select_all(action='DESELECT')
 for o in(rig,ob): o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',use_selection=True,export_animations=True,export_animation_mode='ACTIONS',export_force_sampling=False,export_optimize_animation_size=True,export_image_format='WEBP',export_image_quality=82); squeeze(f)
 print('JEU',cid,os.path.getsize(f)//1024,'Ko',len(CL),'clips')

@@ -34,13 +34,13 @@ Un tir par appui, ou à leur cadence si on tient.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | <img src="../src/assets/menu/arms/revolver.webp" height="34" alt=""> | **Revolver** | 50 | 2 / 3 | 0,34 s | 6 | 24 | 1,5 s | 60 m | Le Cow-boy, Johnny Flamingo, Lenny |
 | <img src="../src/assets/menu/arms/pair.webp" height="34" alt=""> | **Revolvers** | 50 | 2 / 3 | 0,18 s | 12 | 36 | 2 s | 60 m | — |
-| <img src="../src/assets/menu/arms/silenced.webp" height="34" alt=""> | **Silencieux** | 36 | 2 / 4 | 0,24 s | 10 | 40 | 1,3 s | 60 m | Anselme, Sunny, Dahlia Swing |
+| <img src="../src/assets/menu/arms/silenced.webp" height="34" alt=""> | **Silencieux** | 36 | 2 / 4 | 0,24 s | 10 | 40 | 1,3 s | 60 m | Anselme, Sunny, Dahlia Swing, Monsieur Canapé |
 | <img src="../src/assets/menu/arms/broom.webp" height="34" alt=""> | **Pistolet d’aviateur** | 34 | 2 / 4 | 0,2 s | 10 | 40 | 1,5 s | 60 m | Baron Otto |
-| <img src="../src/assets/menu/arms/raygun.webp" height="34" alt=""> | **Pistolet à rayons** | 30 | 3 / 5 | 0,22 s | 12 | 48 | 1,2 s | 60 m | Colonel Comète |
+| <img src="../src/assets/menu/arms/raygun.webp" height="34" alt=""> | **Pistolet à rayons** | 30 | 3 / 5 | 0,22 s | 12 | 48 | 1,2 s | 60 m | Colonel Comète, Professeur Démesure |
 | <img src="../src/assets/menu/arms/steam.webp" height="34" alt=""> | **Fusil à vapeur** | 72 | 1 / 2 | 0,8 s | 3 | 12 | 2,2 s | 80 m | Lady Ophélia |
 | <img src="../src/assets/menu/arms/laser.webp" height="34" alt=""> | **Fusil laser** | 40 | 2 / 4 | 0,3 s | 12 | 48 | 1,8 s | 90 m | Nyx |
-| <img src="../src/assets/menu/arms/acid.webp" height="34" alt=""> | **Glande à acide** | 34 | 2 / 4 | 0,26 s | 10 | 40 | 1,6 s | 60 m | Xzirr |
-| <img src="../src/assets/menu/arms/umbrella.webp" height="34" alt=""> | **Parapluie-fusil** | 58 | 2 / 3 | 0,5 s | 5 | 20 | 1,6 s | 60 m | Miss Ada |
+| <img src="../src/assets/menu/arms/acid.webp" height="34" alt=""> | **Glande à acide** | 34 | 2 / 4 | 0,26 s | 10 | 40 | 1,6 s | 60 m | Xzirr, Girolle |
+| <img src="../src/assets/menu/arms/umbrella.webp" height="34" alt=""> | **Parapluie-fusil** | 58 | 2 / 3 | 0,5 s | 5 | 20 | 1,6 s | 60 m | Miss Ada, Mademoiselle Suaire |
 | <img src="../src/assets/menu/arms/wand.webp" height="34" alt=""> | **Baguette magique** | 38 | 2 / 4 | 0,36 s | 8 | 32 | 1 s | 60 m | Rosa |
 | <img src="../src/assets/menu/arms/nine.webp" height="34" alt=""> | **Pistolet 9 mm** | 31 | 3 / 5 | 0,17 s | 15 | 60 | 1,3 s | 60 m | Jack Dalton |
 | <img src="../src/assets/menu/arms/ninepair.webp" height="34" alt=""> | **Pistolets 9 mm** | 31 | 3 / 5 | 0,1 s | 30 | 60 | 2 s | 60 m | — |
@@ -78,7 +78,7 @@ Le fusil à pompe se recharge cartouche par cartouche : tirer interrompt le rech
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | <img src="../src/assets/menu/arms/flintlock.webp" height="34" alt=""> | **Silex** | 95 | 1 / 2 | 11 | 1,3 s | 60 m | Rascasse, Capitaine Alba |
 | <img src="../src/assets/menu/arms/musket.webp" height="34" alt=""> | **Mousquet** | 115 | 1 / 2 | 11 | 1,7 s | 80 m | Malo |
-| <img src="../src/assets/menu/arms/crossbow.webp" height="34" alt=""> | **Arbalète** | 100 | 1 / 2 | 11 | 1,1 s | 70 m | Sire Gontran |
+| <img src="../src/assets/menu/arms/crossbow.webp" height="34" alt=""> | **Arbalète** | 100 | 1 / 2 | 11 | 1,1 s | 70 m | Sire Gontran, Père Compost |
 | <img src="../src/assets/menu/arms/blowgun.webp" height="34" alt=""> | **Sarbacane** | 55 | 2 / 3 | 11 | 0,6 s | 40 m | Itzel |
 
 ## À tendre
@@ -151,7 +151,7 @@ Ni munitions ni rechargement ; le coup balaie devant soi. Appui bref : coup norm
 | <img src="../src/assets/menu/arms/katana.webp" height="34" alt=""> | **Katana** | 65 | 117 | 2 / 2 | 1 / 2 | 0,42 s | 2,4 m | Goro |
 | <img src="../src/assets/menu/arms/bat.webp" height="34" alt=""> | **Batte** | 60 | 108 | 2 / 3 | 1 / 2 | 0,48 s | 2,1 m | Eddie |
 | <img src="../src/assets/menu/arms/guitar.webp" height="34" alt=""> | **Guitare** | 80 | 144 | 1 / 2 | 1 / 1 | 0,66 s | 2,2 m | Roxy Tonnerre |
-| <img src="../src/assets/menu/arms/pan.webp" height="34" alt=""> | **Poêle à frire** | 55 | 99 | 2 / 3 | 1 / 2 | 0,42 s | 1,9 m | Chef Gaston |
+| <img src="../src/assets/menu/arms/pan.webp" height="34" alt=""> | **Poêle à frire** | 55 | 99 | 2 / 3 | 1 / 2 | 0,42 s | 1,9 m | Chef Gaston, Berthe Rogaton |
 | <img src="../src/assets/menu/arms/hammer.webp" height="34" alt=""> | **Marteau à plasma** | 105 | 189 | 1 / 2 | 1 / 1 | 0,85 s | 2,3 m | Juno |
 | <img src="../src/assets/menu/arms/knuckles.webp" height="34" alt=""> | **Poing américain** | 42 | 84 | 2 / 3 | 1 / 2 | 0,24 s | 1,8 m | — |
 | <img src="../src/assets/menu/arms/extinguisher.webp" height="34" alt=""> | **Extincteur** | 75 | 135 | 1 / 2 | 1 / 1 | 0,6 s | 2 m | Kévin Octet |

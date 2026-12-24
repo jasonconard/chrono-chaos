@@ -1,4 +1,4 @@
-import { CASTS } from "../sim/cast";
+import { CASTS, UNDEAD } from "../sim/cast";
 import { voiceOf } from "./voices";
 
 describe("souffle", () => {
@@ -27,5 +27,18 @@ describe("souffle", () => {
     const others = CASTS.filter((cast) => !news.some((one) => one === cast));
     const known = new Set(others.map(heard));
     expect(news.map(heard).filter((one) => known.has(one))).toEqual([]);
+  });
+
+  it("donne aux morts-vivants une voix râpeuse, plus grave, et à eux seuls", () => {
+    for (const cast of CASTS) {
+      expect(voiceOf(cast).rasp).toBe(cast in UNDEAD);
+    }
+    const dead = CASTS.filter((cast) => cast in UNDEAD);
+    expect(dead.every((cast) => voiceOf(cast).pitch < 0.9)).toBe(true);
+    const heard = dead.map((cast) => {
+      const { hit, pitch } = voiceOf(cast);
+      return `${hit[0]![0]} à ${pitch}`;
+    });
+    expect(new Set(heard).size).toBe(dead.length);
   });
 });

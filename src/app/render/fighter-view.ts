@@ -1,20 +1,39 @@
-import { Mesh, Object3D, Quaternion, Vector3 } from "three/webgpu";
+import {
+  type Material,
+  Mesh,
+  Object3D,
+  Quaternion,
+  SkinnedMesh,
+  Vector3,
+} from "three/webgpu";
+import type { Undead } from "../sim/cast";
 import { FIGHT, Fighter, Gag } from "../sim/fighter";
 import { HORDE, groping } from "../sim/horde";
 import type { Hit } from "../sim/ray";
+import type { Block } from "../sim/room";
 import { POSTURE } from "../sim/cover";
 import { Stance, tumbling } from "../sim/stance";
 import type { Hold, WeaponDef } from "../sim/weapon";
 import { LEAN, Zone } from "../sim/zones";
 import type { Arsenal } from "./arsenal";
 import { CharacterView } from "./character-view";
+import { disposeTree } from "./dispose";
+import { LostHead } from "./lost-head";
+import { type Severed, sever } from "./severed";
 import { Stains } from "./stains";
 
 /** Un mort-vivant sort de terre : d'aussi bas (m) */
 const BURIED = 1.9;
 
 /** Vitesse des animations qui avancent (m/s), pour que les pieds ne glissent pas */
-const PACE: Readonly<Record<string, number>> = { RunAim: 3.2, Sneak: 2.8 };
+const PACE: Readonly<Record<string, number>> = {
+  ...{ RunAim: 3.2, Sneak: 2.8 },
+  ...{ Shamble: 2.3, Lurch: 4.8 },
+};
+/** Leur démarche (design/roster/morts.py) */
+const GAIT: Readonly<Record<Undead, string>> = {
+  ...{ zombie: "Shamble", mutant: "Lurch" },
+};
 /** Durée de l'animation de rechargement (s), jouée plus vite ici */
 const RELOAD = 2.45;
 /** Le corps disparaît un peu avant la réapparition (s) */
@@ -63,6 +82,10 @@ export function legsClip(
   return moving ? "RunAim" : "Aim";
 }
 
+/** Dans la horde, debout, un mort-vivant marche et attend à sa façon */
+export const feralClip = (legs: string, undead: Undead): string =>
+  legs === "RunAim" ? GAIT[undead] : legs === "Aim" ? "Loom" : legs;
+
 /** Les animations où il vise : le haut du corps change selon ce qu'il tient */
 const AIMING = new Set(["Aim", "RunAim", "Crouch", "Low", "Sneak", "Slide"]);
 
@@ -81,6 +104,8 @@ const STRUNG: Partial<Record<Hold, string>> = { bow: "Pull", sling: "Haul" };
 /** Durée du coup porté, ou du lancer (s), et moment où le bras est le plus en arrière */
 const SWING = 0.42;
 const WOUND = 0.08;
+/** Durée du coup de griffes (s) */
+const CLAW = 0.62;
 
 /** Un mouvement de tout le corps, joué une fois */
 const tumbleClip = ({ mode, side }: Stance): string =>
@@ -130,13 +155,24 @@ export class FighterView {
   /** La pose laissée par l'animation, avant ce qu'on y ajoute */
   private readonly rest: ReadonlyMap<Object3D, Quaternion>;
   private readonly turn = new Quaternion();
+  private rising = false;
+  /** La tête d'un mort-vivant se détache ; nulle pour un vivant */
+  private readonly severed: Severed | null;
+  private readonly lost = new LostHead();
+  /** (montrée un instant au départ : la première qui saute ne fait pas saccader) */
+  private warm = 3;
+  /** Force du dernier rebond de sa tête (m/s) */
+  knock = 0;
 
   constructor(
     readonly body: CharacterView,
     readonly fighter: Fighter,
     private readonly arsenal: Arsenal,
+    private readonly blocks: readonly Block[] = [],
   ) {
     this.root = body.root;
+    // (sans les taches : elles suivent les os, que la tête perdue n'a plus)
+    const skin = fighter.undead && skinOf(body.root);
     this.stains = new Stains(body.root);
     const bone = (name: string) => {
       const found = body.root.getObjectByName(name);
@@ -157,6 +193,11 @@ export class FighterView {
     );
     // (GLTFLoader retire le point de « weapon.L »)
     this.hands = { R: bone("weaponR"), L: bone("weaponL") };
+    this.severed = skin && sever(body.root, skin);
+    if (this.severed) {
+      this.severed.head.frustumCulled = false;
+      this.severed.stump.visible = true;
+    }
     this.take(fighter.weapon.def);
     this.keepPose();
     this.remember();
@@ -217,7 +258,79 @@ export class FighterView {
 
   /** Un coup de griffes */
   swipe(): void {
-    this.swing = SWING;
+    this.swing = this.clawed ? CLAW : SWING;
+  }
+
+  /** Sa tête perdue : elle roule dans le monde, à côté de lui */
+  get head(): Mesh | null {
+    return this.severed?.head ?? null;
+  }
+
+  /** Où elle est */
+  get lostAt(): Vector3 {
+    return this.lost.at;
+  }
+
+  /** Sa tête saute, à l'opposé de celui qui l'a touchée */
+  behead(by: { readonly x: number; readonly z: number }): void {
+    const { severed, bones, fighter } = this;
+    if (!severed) {
+      return;
+    }
+    const { x, z } = fighter.body;
+    const far = Math.hypot(x - by.x, z - by.z);
+    const [ax, az] = far > 0.01 ? [(x - by.x) / far, (z - by.z) / far] : [0, 1];
+    const { head } = bones;
+    head.updateWorldMatrix(true, false);
+    const at = this.aim.copy(severed.head.userData["centre"] as Vector3);
+    head.localToWorld(at);
+    head.getWorldQuaternion(this.turn);
+    severed.head.userData["scale"] = head.matrixWorld.getMaxScaleOnAxis();
+    this.lost.launch(at.x, at.y, at.z, this.turn, ax, az);
+  }
+
+  /** La tête et le cou, selon ce qui lui reste */
+  private roll(dt: number): void {
+    const { severed, lost, fighter } = this;
+    this.knock = 0;
+    if (!severed) {
+      return;
+    }
+    const { head } = severed;
+    if (this.warm > 0) {
+      this.warm--;
+      head.visible = true;
+      head.scale.setScalar(1e-4);
+      head.position.copy(this.root.position);
+      return;
+    }
+    const whole = fighter.alive || !fighter.headless;
+    severed.show(whole);
+    if (whole) {
+      lost.stop();
+    }
+    this.knock = lost.step(dt, this.blocks);
+    head.visible = lost.live;
+    if (lost.live) {
+      head.position.copy(lost.at);
+      head.quaternion.copy(lost.turn);
+      head.scale.setScalar((head.userData["scale"] as number) * lost.size);
+    }
+  }
+
+  /** Cache le corps et sa tête */
+  hide(): void {
+    this.root.visible = false;
+    this.lost.stop();
+    if (this.severed) {
+      this.severed.head.visible = false;
+    }
+  }
+
+  /** Dans la horde, avec les animations qu'il faut */
+  private get clawed(): boolean {
+    const { feral, undead } = this.fighter;
+    return feral && undead !== null && this.body.has(GAIT[undead]);
   }
 
   private get pair(): boolean {
@@ -244,8 +357,7 @@ export class FighterView {
     const upright = this.choose(dt, winner);
     body.update(dt);
     this.keepPose();
-    // (la tête perdue, en attendant de la voir rouler)
-    bones.head.scale.setScalar(fighter.headless ? 0.001 : 1);
+    this.roll(dt);
 
     root.rotation.y = yaw + Math.PI + this.stride;
     this.kick *= Math.exp(-14 * dt);
@@ -267,13 +379,14 @@ export class FighterView {
   /** Ce qu'il a en main, et le bras qui tend l'arc ou le lance-pierre */
   private arms(dt: number, upright: boolean): void {
     const { body } = this;
-    const { sick, feral, weapon } = this.fighter;
+    const { sick, feral, headless, weapon } = this.fighter;
     const { def, drawn, ammo } = weapon;
     this.take(def);
     this.drawn += (drawn - this.drawn) * (1 - Math.exp(-25 * dt));
     for (const gun of this.guns) {
-      // (lancée, la bombe n'est plus dans sa main)
-      gun.visible = !sick && !feral && (def.hold !== "throw" || ammo > 0);
+      // (lancée, la bombe n'est plus dans sa main ; sans tête, il lâche tout)
+      gun.visible =
+        !(sick || feral || headless) && (def.hold !== "throw" || ammo > 0);
       // La corde : 1 au repos, 0 tendue à fond
       if (gun.morphTargetInfluences) {
         gun.morphTargetInfluences[0] = 1 - this.drawn;
@@ -338,10 +451,16 @@ export class FighterView {
       this.root.traverse((object) => {
         object.castShadow = on && object instanceof Mesh;
       });
+      if (this.severed) {
+        this.severed.head.castShadow = on;
+      }
     }
   }
 
   dispose(): void {
+    if (this.severed) {
+      disposeTree(this.severed.head);
+    }
     this.body.dispose();
   }
 
@@ -351,7 +470,13 @@ export class FighterView {
     const { alive, gag, weapon } = fighter;
     if (groping(fighter)) {
       this.stride = 0;
-      body.play("Sneak", "Aim", 0.5);
+      this.gag = null;
+      const gait = fighter.undead && GAIT[fighter.undead];
+      if (gait && body.has("Grope")) {
+        body.gesture("Grope", gait, 1, 0.8);
+      } else {
+        body.play("Sneak", "Aim", 0.5);
+      }
       return false;
     }
     if (!alive) {
@@ -364,6 +489,16 @@ export class FighterView {
       return false;
     }
     this.dead = false;
+    const rising = this.clawed && fighter.since < HORDE.rise;
+    if (rising) {
+      if (!this.rising) {
+        body.act("Rise");
+      }
+      this.rising = true;
+      this.stride = 0;
+      return false;
+    }
+    this.rising = false;
     if (gag) {
       this.rolling = false;
       if (gag !== this.gag) {
@@ -391,7 +526,9 @@ export class FighterView {
     this.rolling = false;
     const speed = Math.hypot(vx, vz);
     const moving = speed > 0.4;
-    const legs = legsClip(stance, grounded, moving);
+    const { clawed } = this;
+    const stood = legsClip(stance, grounded, moving);
+    const legs = clawed ? feralClip(stood, fighter.undead!) : stood;
     this.pull = AIMING.has(legs) ? legs : "Aim";
     const stride = PACE[legs];
     let goal = 0;
@@ -410,7 +547,9 @@ export class FighterView {
     const { hold } = weapon.def;
     this.swing -= dt;
     if (this.swing > 0) {
-      body.gesture("Swing", legs, 1, pace);
+      body.gesture(clawed ? "Claw" : "Swing", legs, 1, pace);
+    } else if (clawed) {
+      body.play(legs, legs, pace);
     } else if (weapon.reloading > 0 && hold !== "melee" && hold !== "throw") {
       const length = RELOADS[hold];
       const name = length ? `Reload${GRIP[hold]}` : "Reload";
@@ -425,6 +564,17 @@ export class FighterView {
   private keepPose(): void {
     this.rest.forEach((pose, bone) => pose.copy(bone.quaternion));
   }
+}
+
+/** La peinture du corps, telle que chargée */
+function skinOf(root: Object3D): Material | null {
+  let found: Material | null = null;
+  root.traverse((object) => {
+    if (object instanceof SkinnedMesh) {
+      found ??= object.material as Material;
+    }
+  });
+  return found;
 }
 
 const wrap = (angle: number) =>

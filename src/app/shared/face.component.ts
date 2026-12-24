@@ -7,6 +7,10 @@ import {
 import { portraitOf } from "../game/creations";
 import type { CastId } from "../sim/cast";
 
+const TALL: ReadonlySet<CastId> = new Set([
+  ...(["brutus", "xzirr", "vrac", "compost", "canape", "girolle"] as const),
+]);
+
 /** Le visage d'un personnage : le haut de son image en pied, à la taille voulue */
 @Component({
   selector: "app-face",
@@ -49,10 +53,8 @@ export class FaceComponent {
   readonly cast = input.required<CastId>();
   /** Le numéro d'un personnage créé, montré à la place */
   readonly made = input<string | null>(null);
-  /** Ceux qui dépassent : antennes, casque, voiles */
-  protected readonly tall = computed(() =>
-    ["brutus", "xzirr", "vrac"].includes(this.cast()),
-  );
+  /** Ceux qui dépassent : antennes, casque, voiles, géranium, ombrelle… */
+  protected readonly tall = computed(() => TALL.has(this.cast()));
   protected readonly image = computed(() =>
     portraitOf(this.cast(), this.made()),
   );

@@ -37,7 +37,8 @@ export class Troupe {
     arsenal: Arsenal,
   ) {
     this.views = bodies.map(
-      (body, i) => new FighterView(body, rivals(world)[i]!, arsenal),
+      (body, i) =>
+        new FighterView(body, rivals(world)[i]!, arsenal, world.room.blocks),
     );
     this.focus = world.me;
     const { mode } = world.rules;
@@ -48,6 +49,7 @@ export class Troupe {
     }
     this.stars = new DizzyStars(Math.max(1, bodies.length));
     stage.scene.add(this.stars.mesh, ...this.views.map(({ root }) => root));
+    stage.scene.add(...this.views.flatMap(({ head }) => head ?? []));
   }
 
   static async load(
@@ -74,9 +76,9 @@ export class Troupe {
       body.dispose();
       return;
     }
-    this.mine = new FighterView(body, me, arsenal);
-    this.mine.root.visible = false;
-    stage.scene.add(this.mine.root);
+    this.mine = new FighterView(body, me, arsenal, this.world.room.blocks);
+    this.mine.hide();
+    stage.scene.add(this.mine.root, ...[this.mine.head ?? []].flat());
   }
 
   /** Comme `of`, mais montre aussi le joueur de cet écran */
@@ -85,9 +87,7 @@ export class Troupe {
   }
 
   hideMine(): void {
-    if (this.mine) {
-      this.mine.root.visible = false;
-    }
+    this.mine?.hide();
   }
 
   of(fighter: Fighter): FighterView | null {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Look } from "../../sim/look";
+import { GRAVE, type Look } from "../../sim/look";
 import {
   type Catalog,
   choicesOf,
@@ -117,5 +117,20 @@ describe("les pièces d'un personnage", () => {
     const eyes = { ...sheet("yeux-a")[1], tuile: [10, 20, 30, 40] as const };
     expect(tileOf(all, eyes)).toEqual([10, 20, 30, 40]);
     expect(tileOf(all, all.pieces["visage-a"]!)).toEqual([0, 0, 512, 512]);
+  });
+});
+
+describe("les pièces de mort-vivant", () => {
+  it("existent sur les deux corps, chacune dans sa famille", async () => {
+    const { default: man } =
+      await import("../../../assets/parts/homme/pieces.json");
+    const { default: woman } =
+      await import("../../../assets/parts/femme/pieces.json");
+    for (const { pieces } of [man, woman]) {
+      const known: Record<string, { famille: string }> = pieces;
+      for (const id of Object.keys(GRAVE)) {
+        expect(known[id]?.famille, id).toBe(id.split("-")[0]);
+      }
+    }
   });
 });

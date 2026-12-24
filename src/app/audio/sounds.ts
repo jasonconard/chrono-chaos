@@ -86,6 +86,7 @@ type Simple =
   | "nock"
   | "stretch"
   | "bounce"
+  | "skull"
   | "bubble"
   | "sizzle"
   | "flame"
@@ -100,6 +101,12 @@ type Simple =
   | Report;
 
 export type SoundName = Simple | `gag-${Zone}` | `fall-${Zone}`;
+
+/** Une gorge de mort-vivant : tout sature, et inégalement */
+const GRIT = Float32Array.from({ length: 257 }, (_, i) => {
+  const x = i / 128 - 1;
+  return Math.tanh(x * 9) * (0.75 + 0.25 * Math.sin(x * 46));
+});
 
 interface Panting {
   readonly source: AudioBufferSourceNode;
@@ -186,8 +193,8 @@ export class Sounds {
     const air = this.live([]);
     await Promise.all([this.loading, air.loading]);
     this.play("shot");
-    const { hit, pitch } = voiceOf(cast);
-    setTimeout(() => this.say(hit[0]!, pitch, false), 450);
+    const { hit, pitch, rasp } = voiceOf(cast);
+    setTimeout(() => this.say(hit[0]!, pitch, false, rasp), 450);
     setTimeout(() => air.play({ name: "doors", volume: 1, pan: 0 }), 1300);
   }
 
@@ -240,15 +247,16 @@ export class Sounds {
     last?.source?.stop();
     const index = other(clips.length, last?.index ?? -1, Math.random);
     const [at, length] = clips[index]!;
-    const source = this.utter([at, length], voice.pitch, dead);
+    const source = this.utter([at, length], voice.pitch, dead, voice.rasp);
     this.shouts.set(who, { index, source });
   }
 
   /** Ce cri-là, tout de suite, comme en partie ; il coupe le précédent */
-  say(clip: Clip, pitch: number, dead: boolean): void {
+  say(clip: Clip, pitch: number, dead: boolean, rasp = false): void {
     if (this.route(1, 0, this.cries)) {
       this.shouts.get(0)?.source?.stop();
-      this.shouts.set(0, { index: 0, source: this.utter(clip, pitch, dead) });
+      const source = this.utter(clip, pitch, dead, rasp);
+      this.shouts.set(0, { index: 0, source });
     }
   }
 
@@ -292,9 +300,34 @@ export class Sounds {
     this.bank = await this.context.decodeAudioData(await answer.arrayBuffer());
   }
 
-  private utter([at, length]: Clip, pitch: number, dead: boolean) {
+  private utter(
+    [at, length]: Clip,
+    ...[pitch, dead, rasp]: [pitch: number, dead: boolean, rasp: boolean]
+  ) {
     const short: Clip = [at, Math.min(length, dead ? 1.1 : 0.55)];
-    return this.clip(short, dead ? 0.42 : 0.32, 0, pitch);
+    const source = this.clip(short, dead ? 0.42 : 0.32, 0, pitch);
+    if (source && rasp) {
+      this.grate(source, short[1] / pitch);
+    }
+    return source;
+  }
+
+  /** Éraille une voix : une copie saturée et hachée, par-dessus l'originale */
+  private grate(source: AudioBufferSourceNode, length: number): void {
+    const { context } = this;
+    const throat = context.createWaveShaper();
+    const chop = context.createGain();
+    const beat = context.createOscillator();
+    const depth = context.createGain();
+    throat.curve = GRIT;
+    beat.type = "sawtooth";
+    beat.frequency.value = 34;
+    chop.gain.value = 0.09;
+    depth.gain.value = 0.08;
+    beat.connect(depth).connect(chop.gain);
+    source.connect(throat).connect(chop).connect(this.bus);
+    beat.start();
+    beat.stop(context.currentTime + length);
   }
 
   private clip(
@@ -550,6 +583,16 @@ export class Sounds {
   private bounce(): void {
     this.click(0, 1700, 0.6);
     this.tone(520, 430, 0.07, 0.35);
+  }
+
+  /** Une tête de mort-vivant qui rebondit : une noix de coco, bien creuse */
+  private skull(): void {
+    this.tone(610, 390, 0.07, 0.6);
+    this.tone(980, 760, 0.04, 0.3, 0.012);
+    this.noise({
+      ...{ length: 0.05, frequency: 1500, volume: 0.5 },
+      ...{ type: "bandpass", q: 2.5 },
+    });
   }
 
   /** La bouteille se brise, et le feu prend */
