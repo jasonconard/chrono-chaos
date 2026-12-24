@@ -41,10 +41,16 @@ Dans l'ordre, après la Planète K et la Villa Sépulcre.
 
 | État | Sujet | Détail |
 | --- | --- | --- |
-| 🟡 | Audit critique des cartes | Ajouter des détails, corriger les défauts ; un changement de parcours ou d'armes devient une proposition ici |
+| 🟡 | Audit critique des cartes | Trou-les-Mouches et Froidecuisse faites ; restent Global Truc, Bourbon Alley, la Planète K et la Villa. Ajouter des détails, corriger les défauts ; un changement de parcours ou d'armes devient une proposition ici |
 | 🟡 | Huit personnages loufoques | Canard, chèvre, homard maître d'hôtel, cactus en poncho, pigeon détective, escargot coursier, plante carnivore, champignon chevalier |
+| 🟠 | Trou-les-Mouches et Froidecuisse enrichies | Bêtes, affiches, objets à casser : fluidité et chargement à vérifier sur le téléphone |
+| ❓ | Ville : une épicerie ouverte | Aujourd'hui pleine ; une boutique à deux portes donnerait un passage à l'ouest, vers la zone C |
+| ❓ | Ville : les revolvers du saloon | Abrités derrière le comptoir ; sur la scène ou à l'étage, il faudrait s'exposer |
+| ❓ | Château : le coin sud-est | Long couloir sans rien à gagner : un soin, ou ouvrir le passage muré vers les remparts |
+| ❓ | Château : la cave | Un seul pilier : deux rangées de casiers à hauteur d'accroupi casseraient la ligne de tir |
+| ❓ | Château : l'écurie | L'arme est au fond d'un cul-de-sac : une petite porte vers le coin sud-ouest |
 | 🟡 | Quatre robots | Ménager des années 1960, photocopieuse, armure à vapeur, robot de garde |
-| 🟡 | Index des décors | Toutes les cartes, anciennes et nouvelles : chaque élément avec son nom, sa taille, sa carte, son thème et son image, réutilisable à part. Pour le futur éditeur de cartes |
+| 🟡 | Index des décors | 215 éléments dans [docs/decors.md](docs/decors.md) : ville, château, Planète K. Restent la tour, Bourbon Alley et la Villa. Toutes les cartes, anciennes et nouvelles : chaque élément avec son nom, sa taille, sa carte, son thème et son image, réutilisable à part. Pour le futur éditeur de cartes |
 | 🔵 | Tenues des nouveaux personnages dans le créateur | Vêtements, coiffes et accessoires de chaque nouveau personnage, rangés et adaptés aux deux corps |
 | 🔵 | Mode Ligue | Trois ligues d'environ six matchs aux règles imposées ; bronze, argent, or, et un platine secret pour un score très haut, jamais annoncé |
 | 🔵 | Défis | Stand de tir, casse-tout, course, contraintes ; mêmes médailles |

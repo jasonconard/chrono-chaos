@@ -8,7 +8,7 @@ from atlas import SIGNS,cell
 pi=math.pi; cos,sin=math.cos,math.sin; HIGH=1024
 class Part(part.Part):
     """kind : main ; thin (petit detail, sans ombre) ; cloth (tissu : sway dit combien un sommet flotte) ; blink (voyant : sway est son rythme)"""
-    def __init__(s): super().__init__(); s.glow=(0,0,0); s.g=[]; s.kind='main'; s.k=[]; s.sway=0; s.w=[]
+    def __init__(s): super().__init__(); s.glow=(0,0,0); s.g=[]; s.kind='main'; s.k=[]; s.sway=0; s.w=[]; s.root=Matrix()
     def face(s,P,UV): super().face(P,UV); s.g+=[s.glow]*len(P); s.k.append(s.kind); s.w+=[s.sway(V(p)) if callable(s.sway) else s.sway for p in P]
     @contextmanager
     def on(s,**k):
@@ -22,6 +22,15 @@ class Part(part.Part):
         old=s.T; s.T=old@Matrix.Translation((x,y,z))@Matrix.Rotation(math.radians(turn),4,'Y')@Matrix.Rotation(math.radians(tip),4,'X')@Matrix.Rotation(math.radians(roll),4,'Z')@Matrix.Scale(k,4)
         try: yield
         finally: s.T=old
+    # (dans une piece, « chez soi » est l'origine de la piece, pas celle de la carte)
+    def at(s,x,y,z,turn=0,k=1): s.T=s.root@Matrix.Translation((x,y,z))@Matrix.Rotation(math.radians(turn),4,'Y')@Matrix.Scale(k,4); return s
+    def home(s): s.T=s.root.copy()
+    @contextmanager
+    def frame(s,x=0,y=0,z=0):
+        """un dessin ecrit dans les coordonnees de la carte devient une piece, dont l'origine est en (x, y, z)"""
+        old=s.T,s.root; s.T=s.T@Matrix.Translation((-x,-y,-z)); s.root=s.T.copy()
+        try: yield
+        finally: s.T,s.root=old
     # ---- formes
     def ball(s,c,r,mat,n=7,m=5,ky=1,half=False): s.lathe(c,[(r*sin(pi*(i/m*(.5 if half else 1)+(.5 if half else 0))),-r*ky*cos(pi*(i/m*(.5 if half else 1)+(.5 if half else 0)))) for i in range(m+1)],mat,n,caps=(0,0))
     def chain(s,pts,r,mat,n=5,caps=True):
@@ -71,12 +80,13 @@ def piece(id,nom,theme,solid=False):
     def keep(f): REG[id]=dict(id=id,nom=nom,theme=theme,collision=solid,f=f); return f
     return keep
 def put(g,id,x,y,z,turn=0,k=1,tip=0,roll=0,**more):
-    """pose une piece : son origine est au sol, au milieu ; elle regarde le sud (+z)"""
+    """pose une piece : son origine est au sol, au milieu ; elle regarde le sud (+z). src : ou retrouver ses faces (decors/bibliotheque.py)"""
     n,m=len(g.v),len(g.f); r=REG[id]
-    with g.move(x,y,z,turn,k,tip,roll): inv=g.T.inverted(); r['f'](g,**more)
+    with g.move(x,y,z,turn,k,tip,roll): inv=g.T.inverted(); r['f'](g,**more); src=(g,n,m,inv)
     P=[inv@p for p in g.v[n:]]; box=[max(p[i] for p in P)-min(p[i] for p in P) for i in range(3)]; tris=sum(len(f)-2 for f in g.f[m:])
-    e=PLACED.setdefault(id,dict(size=box,tris=tris,at=[],more=more)); 
-    if box[0]*box[1]*box[2]>e['size'][0]*e['size'][1]*e['size'][2]: e.update(size=box,tris=tris)
+    e=PLACED.setdefault(id,dict(size=box,tris=tris,at=[],more=more,src=src,count=len(g.f)-m)); 
+    if box[0]*box[1]*box[2]>e['size'][0]*e['size'][1]*e['size'][2]: e.update(size=box,tris=tris,src=src,count=len(g.f)-m)
+    if g.T!=Matrix(): q=inv.inverted(); x,y,z=q.translation; turn=math.degrees(math.atan2(q[0][2],q[2][2])); k=q.to_scale()[0]   # (une piece dans une autre)
     e['at'].append([round(x,2),round(y,2),round(z,2),round(turn%360),round(k,2)])
 def fit(g,id,lo,hi,**more):
     """pose une piece faite a la mesure du bloc lo-hi (elle recoit w, h, d)"""

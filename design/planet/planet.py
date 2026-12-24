@@ -1,7 +1,7 @@
 """Decor de la Planete K : le relief erode (terrain.py), le vaisseau (ship.py), le bunker (bunker.py), la nature (nature.py), et leur place ici.
 Coordonnees du jeu (x est, y haut, z sud, en metres). Les blocs de src/app/sim/planet.ts font les collisions : chaque modele remplit le sien, a 15 cm pres.
 node tools/planet-blocks.mjs et node tools/walkable.mjs (depuis la racine, si l'arene change), python3 atlas.py, puis
-                        Blender -b --factory-startup -P planet.py          (planet.glb, pieces.json ; BLEND=1 : planet.blend aussi ; QUICK=1 : sans controles ni lumiere)
+                        Blender -b --factory-startup -P planet.py          (planet.glb, pieces.json ; BLEND=1 : planet.blend aussi ; QUICK=1 : sans controles ni lumiere ; -- pieces : l'index des decors seulement, voir design/decors/bibliotheque.py)
 La lumiere des lampes est calculee ici, dans la couleur des sommets ; l'ombre de contact, dans leur transparence.
 Le relief n'a pas de texture a lui : ses UV disent au jeu (render/planet-view.ts) la part de sable et la teinte, la matiere suit la position."""
 import bpy,json,math,os,random,sys,time
@@ -227,5 +227,6 @@ pick('cloth',lambda f,k:k=='cloth'); pick('blink',lambda f,k:k=='blink')
 for n,f in(('critter',nature.critter),('glider',nature.glider)):
     p=Part(); f(p); mesh(n,p.v,p.f,p.uv and [p.uv[i] for q in p.f for i in q],[(0,0,0,p.w[i]) for q in p.f for i in q],DECOR)
 open(os.path.join(HERE,'pieces.json'),'w').write('{"carte":"planet","unite":"m","pieces":[\n'+',\n'.join(json.dumps(p,ensure_ascii=False) for p in kit.index())+'\n]}\n'); print('pieces',len(kit.PLACED),'posees',sum(len(e['at']) for e in kit.PLACED.values()),'; jamais posees :',[i for i in kit.REG if i not in kit.PLACED])
+if 'pieces' in sys.argv: sys.path.append(os.path.join(HERE,'..','decors')); import bibliotheque; bibliotheque.export('planet',HERE); sys.exit()
 bpy.ops.object.select_all(action='SELECT'); f=os.path.join(HERE,'planet.glb'); bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',use_selection=True,export_image_format='AUTO',export_animations=False,export_vertex_color='ACTIVE'); pack.pack(f); print('GLB',os.path.getsize(f)//1024,'Ko, en',round(time.time()-T0),'s')
 if os.environ.get('BLEND'): bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE,'planet.blend'))

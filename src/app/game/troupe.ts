@@ -49,7 +49,8 @@ export class Troupe {
     }
     this.stars = new DizzyStars(Math.max(1, bodies.length));
     stage.scene.add(this.stars.mesh, ...this.views.map(({ root }) => root));
-    stage.scene.add(...this.views.flatMap(({ head }) => head ?? []));
+    for (const { head } of this.views)
+      if (head) stage.scene.add(...[head].flat());
   }
 
   static async load(

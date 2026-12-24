@@ -38,6 +38,8 @@ const DEBRIS: Record<PropKind, readonly string[]> = {
   vase: ["#f2ece0", "#4a78b8", "#d8d0c0"],
   frame: ["#c89a3c", "#efe4c8", "#8a5f22"],
   bauble: ["#e0384a", "#ffd45a", "#5a9aff"],
+  jug: ["#b5633c", "#d99a6a", "#7a3f26"],
+  melon: ["#e0503f", "#3f7a3c", "#f2e2c0", "#e0503f"],
 };
 /** Teintes tour à tour : des bouteilles et des boules toutes pareilles, ce serait triste */
 const BOTTLES = ["#4f9a5a", "#8a5a2a", "#7a2f3a", "#cfe8f0"] as const;
@@ -152,9 +154,29 @@ const bauble = (hex: string): BufferGeometry[] => [
   paint(tube(0.1, 0.13, 0.14, 0.43, 5), "#e6c25a"),
 ];
 
+/** Une cruche en terre, avec son anse */
+const jug = (): BufferGeometry[] => [
+  paint(tube(0.5, 0.32, 0.3, -0.35, 8), "#a8562f"),
+  paint(tube(0.24, 0.5, 0.36, -0.02, 8), "#c07040"),
+  paint(tube(0.3, 0.24, 0.34, 0.33, 8), "#a8562f"),
+  paint(box([0.1, 0.44, 0.12], [0.44, 0.2, 0]), "#8a4526"),
+  paint(box([0.2, 0.1, 0.12], [0.32, 0.4, 0]), "#8a4526"),
+];
+
+/** Une pastèque rayée, couchée */
+const melon = (): BufferGeometry[] => {
+  const slice = Math.PI / 5;
+  return Array.from({ length: 10 }, (_, i) =>
+    paint(
+      new SphereGeometry(0.5, 1, 6, i * slice, slice).rotateZ(Math.PI / 2),
+      i % 2 ? "#8fc05a" : "#35703a",
+    ),
+  );
+};
+
 const pick = (list: readonly string[], i: number) => list[i % list.length]!;
 const SHAPES: Record<PropKind, (i: number) => BufferGeometry[]> = {
-  ...{ screen, neon, plant, lamp, vase },
+  ...{ screen, neon, plant, lamp, vase, jug, melon },
   bottle: (i) => bottle(pick(BOTTLES, i)),
   bauble: (i) => bauble(pick(BAUBLES, i)),
   frame: (i) => frame(pick(PICTURES, i)),

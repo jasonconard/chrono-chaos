@@ -1,5 +1,6 @@
 import { Masonry } from "./masonry";
 import { Block, Room, facing } from "./room";
+import { type PropKind, type PropSpot } from "./props";
 import { BOW, PAIR, SLING } from "./weapon";
 
 /** Les trois sols : cachots, cour, chemin de ronde (m) */
@@ -210,6 +211,128 @@ m.fill("stone", [6.05, 0, 1.05], [6.2, RAIL, 6.6])
   .fill("crate", [-21.2, U, 7], [-20, U + 1.2, 8.2])
   .fill("crate", [9, U, 15.4], [10.2, U + 1.2, 16.6]);
 
+/** Un objet posé dans un coin, dessiné par design/castle/things.py */
+const stand = (min: Block["min"], max: Block["max"]) =>
+  m.fill("plank", min, max);
+// Les buffets de la grande salle ; dans la cour, le garde de neige, les bûches, le
+// fumier et un tonneau ; le cheval dans sa stalle ; le globe sous l'escalier
+stand([-7.85, 0, -16.6], [-6.15, 1.9, -16.09]);
+stand([6.15, 0, -16.6], [7.85, 1.9, -16.09]);
+stand([-19.15, 0, -10.25], [-18.35, 1.5, -9.45]);
+stand([-16.8, 0, -14.4], [-14.8, 0.82, -13.87]);
+stand([-19.1, 0, 12.95], [-17.85, 0.42, 14.05]);
+stand([18.63, 0, -10.97], [19.27, 0.86, -10.33]);
+stand([-18.55, 0, 8.42], [-17.1, 1.32, 8.98]);
+stand([12.55, 0, 10.6], [13.15, 1.05, 11.2]);
+// Aux coins des remparts : marmite d'huile, sentinelle de paille, tonneau de lances
+stand([-21.5, U, 15.8], [-20.8, U + 0.75, 16.5]);
+stand([20.9, U, -16.35], [21.4, U + 1.75, -15.85]);
+stand([20.9, U, 15.9], [21.5, U + 0.72, 16.5]);
+
+const BOTTLE = [0.1, 0.34, 0.1] as const;
+const JUG = [0.24, 0.32, 0.24] as const;
+const MELON = [0.3, 0.28, 0.3] as const;
+const VASE = [0.2, 0.42, 0.2] as const;
+
+/** Des objets posés : la hauteur de ce qui les porte, puis leurs places (x, z) */
+const set = (
+  kind: PropKind,
+  size: PropSpot["size"],
+  top: number,
+  at: readonly (readonly [x: number, z: number])[],
+): PropSpot[] =>
+  at.map(([x, z], i) => ({
+    ...{ kind, size, x, y: top + size[1] / 2, z, turn: i * 0.9 },
+  }));
+
+/** Ce qui se casse à Froidecuisse : cruches, bouteilles, courges et vases */
+const props: PropSpot[] = [
+  // La grande salle : le banquet, les buffets, les coins de la galerie
+  ...set("jug", JUG, 0.95, [
+    [-4.1, -11.35],
+    [-4.1, -9.05],
+  ]),
+  ...set("bottle", BOTTLE, 0.95, [
+    [-4.35, -10.75],
+    [-3.85, -9.65],
+  ]),
+  ...set("vase", VASE, 1.9, [
+    [-7.45, -16.36],
+    [6.55, -16.36],
+  ]),
+  ...set("jug", JUG, 1.9, [
+    [-6.6, -16.36],
+    [7.4, -16.36],
+  ]),
+  ...set("vase", VASE, U, [
+    [-8.35, -16.35],
+    [8.35, -16.35],
+    [8.35, -5.65],
+  ]),
+  // La cuisine et sa terrasse
+  ...set("melon", MELON, 0.95, [[-15.9, -6.1]]),
+  ...set("bottle", BOTTLE, 0.95, [
+    [-14.45, -5.55],
+    [-14.45, -6.1],
+  ]),
+  ...set("bottle", BOTTLE, 0.85, [
+    [-17, -2.22],
+    [-16.6, -2.22],
+    [-16.2, -2.22],
+  ]),
+  ...set("jug", JUG, U + 1.2, [
+    [-15.1, -5.3],
+    [-14.5, -4.7],
+  ]),
+  // La chapelle et la tour
+  ...set("vase", VASE, 1.1, [
+    [18.2, -5.72],
+    [18.2, -4.08],
+  ]),
+  ...set("vase", VASE, 0, [[18.85, -9.45]]),
+  ...set("bottle", BOTTLE, 0.95, [
+    [17.2, 8.2],
+    [18, 7.75],
+  ]),
+  ...set("jug", JUG, U, [[18.75, 11.4]]),
+  // La cour : l'étal, les caisses et le bois de l'écurie
+  ...set("melon", MELON, 1.05, [
+    [2.9, 8.7],
+    [3.25, 9.1],
+  ]),
+  ...set("bottle", BOTTLE, 1.2, [
+    [8.1, 13.5],
+    [8.4, 13.8],
+    [8.7, 14.1],
+  ]),
+  ...set("bottle", BOTTLE, 1, [
+    [-10.15, 9.65],
+    [-9.9, 9.9],
+    [-9.65, 10.15],
+  ]),
+  ...set("jug", JUG, 0.82, [
+    [-16.3, -14.14],
+    [-15.3, -14.14],
+  ]),
+  // Sur le chemin de ronde
+  ...set("bottle", BOTTLE, U + 1.2, [
+    [9.3, 15.7],
+    [9.6, 16],
+    [9.9, 16.3],
+  ]),
+  // Les cachots
+  ...set("bottle", BOTTLE, D + 1.2, [
+    [4.9, -7.95],
+    [5.25, -7.65],
+    [5.6, -7.35],
+  ]),
+  ...set("jug", JUG, D, [
+    [3.75, 2],
+    [-5.75, 1.85],
+    [5.75, -4.7],
+  ]),
+];
+
 /** Le lustre de la grande salle : on tire dessus, il tombe */
 export const CHANDELIER = {
   ...{ x: 0, z: -10.6, floor: 0 },
@@ -334,6 +457,7 @@ export const CASTLE: Room = {
     { x: 15.9, y: RIDGE - 0.08, z: -3, gives: "armor" },
   ],
   targets: [],
+  props,
   chandelier: CHANDELIER,
   bar: { name: "à la cuisine", min: [-19.4, -0.1, -9], max: [-11.5, 3.4, 0] },
   blocks: [

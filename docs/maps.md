@@ -2,7 +2,7 @@
 
 Six lieux : une ville de western, un château, une tour de bureaux, un quartier des années 30 et une planète lointaine pour les parties, une salle pour l'entraînement. La carte se choisit dans le menu Arcade, ou au hasard ; en ligne, l'hôte choisit pour tous.
 
-Voir aussi : [armes](armes.md) · [personnages](personnages.md) · [succès](succes.md)
+Voir aussi : [armes](armes.md) · [personnages](personnages.md) · [succès](succes.md) · [décors](decors.md)
 
 Dans toutes les cartes, les balustrades et les rampes à barreaux arrêtent les joueurs, mais pas les balles, les flèches ni les explosions : on ne s'y cache pas. Les parapets en pierre, eux, protègent.
 
@@ -79,6 +79,12 @@ Des planches mal assorties et un volet cloué par-dessus, posés au-dessus de la
 
 D'ouest en est : le wagon (on y grimpe par le sud), le puits et l'abreuvoir, la diligence, le kiosque où l'on monte, la charrette et des caisses. Tonneaux et cactus servent aussi d'abris.
 
+### Les bêtes, et ce qui se casse
+
+Un cheval boit à l'abreuvoir, l'âne Rosalie garde la grange, des vautours tournent au-dessus de la rue. Les poules picorent et s'écartent quand on approche. Aucune bête n'arrête les balles, sauf le corps du cheval et de l'âne.
+
+Bouteilles, cruches, pastèques, vases et lampes se cassent, d'une balle ou d'une explosion. Cela ne rapporte rien, et tout revient à la partie suivante.
+
 ### Autour
 
 Une clôture ferme l'arène : elle arrête les joueurs, pas les balles. Au-delà, un désert, la voie ferrée, une ferme, une mine et un village, seulement pour le décor.
@@ -140,14 +146,16 @@ Il pend au milieu de la grande salle, juste devant le trône. **Tirer sur sa cha
 | | **Grande salle** | Trône, banquet, six portraits de famille. Une galerie en fait le tour à l'étage, avec le balcon royal sur la cour. Escalier vers la cave. |
 | | **Cuisine** | La cantine : « lundi, soupe ». On en descend aux cachots, et l'escalier de bois dehors mène à sa terrasse. |
 | | **Chapelle** | Dédiée à la sainte Cuisse. Quatre bancs pour s'abriter, trois portes. On saute sur son toit depuis les tonneaux du rempart est ; le clocher sert d'abri. |
-| | **Écurie** | Ouverte sur la cour, avec du foin pour se cacher. |
+| | **Écurie** | Ouverte sur la cour, avec du foin pour se cacher. Le « cheval de course » occupe la stalle du fond. |
 | <img src="images/labo.webp" width="260" alt="Laboratoire"> | **Tour du sorcier** | Bibliothèque en bas, laboratoire en haut, relié aux remparts. |
 | <img src="images/cachots.webp" width="260" alt="Cachots"> | **Cachots** | Un couloir, une cave et la salle des chatouilles. Trois escaliers : cour, cuisine, grande salle. |
 | | **Remparts** | Presque tout le tour, avec vue sur la cour. Passent par la galerie et la salle du treuil. |
 
 ### Ce qui bouge, ce qui s'entend
 
-Bannières, torches, herse qui remonte puis retombe, portillons de la cuisine et de l'écurie, chauves-souris, moulin au loin : pour le décor seulement. La herse reste fermée.
+Bannières, torches, herse qui remonte puis retombe, portillons de la cuisine et de l'écurie, chauves-souris, moulin au loin, cheval, poules, rats des cachots, livres qui volent chez le sorcier : pour le décor seulement. La herse reste fermée.
+
+Cruches, bouteilles, courges et vases se cassent, comme en ville. Aux coins des remparts, une marmite d'huile tiède, une sentinelle de paille et un tonneau de lances servent de petits abris.
 
 Sons d'ambiance : vent, rafales, torches de près, chaudron, hibou, loup, cloche, gouttes aux cachots, bois, et la vache et l'oie de garde quand on est à côté.
 
@@ -500,6 +508,8 @@ Le sablier attend en A.
 - `design/planet/pieces.json` liste les objets de décor de la Planète K (nom, mesures, collision, triangles, places), pour un futur éditeur de cartes.
 - Villa Sépulcre, pareil : `node tools/manor-blocks.mjs` et `node tools/walkable.mjs`. Ensuite `python3 design/manor/atlas.py` (la planche de textures), `design/manor/manor.py` avec Blender, qui compresse `manor.glb` et le copie dans `src/assets/manor/` (`QUICK=1` pour un essai sans lumière ni contrôles). Lumière des lampes, des feux et du ciel : trois valeurs rangées dans chaque sommet. Le script signale les trous, les faces confondues, ce qui bouche une porte et ce qui s'écarte des collisions. `manor.spec.ts` vérifie le reste.
 - `design/manor/pieces.json` : la même liste d'objets que pour la Planète K.
+- Les objets de décor sont répertoriés pour un futur éditeur de cartes, avec une image de chacun : voir [les décors](decors.md). Après un changement de décor, refaire l'index.
+- Un objet posé en ville ou au château se dessine dans `things.py`, à côté du script de la carte ; s'il est solide, il lui faut aussi son bloc dans `src/app/sim/`.
 - Les surprises sont des champs de `Room`, dans `src/app/sim/room.ts`, utilisables par toutes les cartes : gravité (`gravity`), tempête (`storms`), orage (`thunder`), tourelle (`turret`), pièce piégée (`trap`), passage secret (`secret` sur une porte) et vitre qui éclate au passage (`haunt` sur une vitre).
 - Pour ouvrir une carte à la horde : ses arrivées dans `Room.hordes`, et son nom dans `HORDE_MAPS` (`src/app/sim/maps.ts`).
 - Augmenter `VERSION` dans `src/app/net/config.ts`.
