@@ -143,6 +143,7 @@ D'après les captures du 24 décembre 2026 (`tmp/captures-2`, hors Git ; le num�
 
 | État | Sujet | Détail |
 | --- | --- | --- |
+| 🟠 | Le plan | Ébauche en volumes dans `design/planet/plan.ts` : à valider avant de bâtir. Quelques départs se voient encore entre eux, à revoir |
 | 🔵 | La carte | Désert d'une autre planète, environ 90 × 55 m : vaisseau écrasé et sa traînée de débris à un bout, bunker à l'autre, canyon, arche où monter et ravin abrité entre les deux. De longues lignes de vue ; les deux camps servent de départs en équipe |
 | 🔵 | Ses surprises | Gravité réduite, tempête de sable par moments, tourelle fixe au bunker |
 | 🔵 | Ses armes et sa troupe | Fusil de précision à énergie, pistolet alien, deux ou trois personnages (alien, soldat du bunker) |
