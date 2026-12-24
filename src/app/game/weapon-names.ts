@@ -15,7 +15,11 @@ export const WEAPON_NAMES: Readonly<Record<WeaponId, string>> = {
   ...{ trident: "Trident", axe: "Hache viking", katana: "Katana" },
   ...{ bat: "Batte", guitar: "Guitare", pan: "Poêle à frire" },
   ...{ hammer: "Marteau à plasma", nine: "Pistolet 9 mm" },
-  ...{ ninepair: "Pistolets 9 mm", colt: "Pistolet 1911", uzi: "Mini-Uzette" },
+  ...{
+    ninepair: "Pistolets 9 mm",
+    colt: "Pistolet 1911",
+    uzi: "Micro-mitraillette",
+  },
   ...{ pump: "Fusil à pompe", sniper: "Fusil de précision" },
   ...{ launcher: "Lance-grenades", rocket: "Lance-roquettes" },
   ...{ mine: "Mines laser", molotov: "Cocktails Molotov" },

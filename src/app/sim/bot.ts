@@ -1,4 +1,4 @@
-import { dry, wants } from "./arsenal";
+import { dry, wants, owned } from "./arsenal";
 import { Chandelier, LUSTRE } from "./chandelier";
 import { BODY } from "./collide";
 import type { Fighter } from "./fighter";
@@ -57,6 +57,8 @@ export const BOT = {
   burst: [0.3, 0.8],
   /** Envie d'aller chercher une arme plutôt que d'errer (0 à 1) */
   greed: 0.75,
+  /** En passant, il fait un détour pour une arme aussi près (m) */
+  detour: 9,
   /** Sous cette santé, se soigner passe avant tout le reste */
   ail: 60,
   /** Sous cette armure, une autre lui fait envie : à quel point (0 à 1) */
@@ -785,6 +787,38 @@ function lair(
   return nav.near(x + (rng() - 0.5) * 4, y, z + (rng() - 0.5) * 4);
 }
 
+/** Une arme qui l'intéresse, là, et qu'il peut prendre sans grimper */
+function handy(bot: Fighter, { x, y, z, wait, gives }: Pickup, nav: Nav) {
+  if (wait > 0 || !wants(bot, gives)) {
+    return false;
+  }
+  const cell = nav.near(x, y, z);
+  return cell >= 0 && Math.abs(nav.height(cell) - y) < 0.5;
+}
+
+/** En chemin, une arme tout près et tout droit : il fait le détour */
+function glimpse(bot: Fighter, brain: Brain, around: Surroundings): void {
+  const { x, y, z } = bot.body;
+  if (brain.errand || brain.enemy) {
+    return;
+  }
+  for (const p of around.pickups) {
+    if (
+      Math.hypot(p.x - x, p.z - z) < BOT.detour &&
+      Math.abs(p.y - y) < 1 &&
+      // (pas pour refaire le plein : il n'arriverait jamais nulle part)
+      !owned(bot, p.gives) &&
+      handy(bot, p, around.nav) &&
+      around.nav.straight(x, y, z, p.x, p.z) &&
+      around.nav.path(bot.body, p, brain.path)
+    ) {
+      brain.errand = p;
+      brain.at = Math.min(1, brain.path.length);
+      return;
+    }
+  }
+}
+
 /** Une arme au sol qui lui fait envie ; celles posées sur des caisses, il les ignore */
 function temptation(
   bot: Fighter,
@@ -795,13 +829,7 @@ function temptation(
   if (rng() > BOT.greed) {
     return null;
   }
-  const free = pickups.filter(({ x, y, z, wait, gives, loot }) => {
-    if (loot || !wants(bot, gives)) {
-      return false;
-    }
-    const cell = nav.near(x, y, z);
-    return wait === 0 && cell >= 0 && Math.abs(nav.height(cell) - y) < 0.5;
-  });
+  const free = pickups.filter((p) => !p.loot && handy(bot, p, nav));
   // (de deux qui lui plaisent, la plus proche)
   const far = ({ x, z }: Pickup) => Math.hypot(x - bot.body.x, z - bot.body.z);
   const any = () => free[Math.floor(rng() * free.length)] ?? null;
@@ -858,10 +886,15 @@ function travel(
     const cure = remedy(bot, kits, nav, brain.rng);
     const chase = !cure && brain.enemy !== null && brain.lost < BOT.memory;
     brain.enemy = null;
-    const den = chase || cure ? -1 : lair(bot, fighters, nav, brain.rng);
-    const free = !chase && !cure && den < 0;
+    // (avec la seule arme du départ, s'équiper d'abord)
+    const poor = !chase && !cure && bot.bag.length === 0;
+    const arm = poor ? temptation(bot, pickups, nav, brain.rng) : null;
+    const set = chase || cure || arm;
+    const den = set ? -1 : lair(bot, fighters, nav, brain.rng);
+    const free = !set && den < 0;
     const cell = free ? wander(bot, fighters, around, brain.rng) : den;
-    const bait = free ? temptation(bot, pickups, nav, brain.rng) : cure;
+    const bait =
+      cure ?? arm ?? (free ? temptation(bot, pickups, nav, brain.rng) : null);
     brain.errand = bait;
     const goal = chase
       ? { x: brain.lastX, y: brain.lastY, z: brain.lastZ }
@@ -903,6 +936,7 @@ function travel(
 
   brain.markFor -= dt;
   if (brain.markFor <= 0) {
+    glimpse(bot, brain, around);
     const moved = Math.hypot(body.x - brain.markX, body.z - brain.markZ);
     if (moved < 0.4) {
       out.jump = true;

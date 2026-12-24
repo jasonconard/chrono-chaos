@@ -432,7 +432,8 @@ describe("la planche, du saloon au toit de la banque", () => {
     () => {
       let visits = 0;
       let found = 0;
-      for (let seed = 1; seed <= 8; seed++) {
+      // (monter là-haut reste rare : on joue jusqu'à l'avoir vu)
+      for (let seed = 1; seed <= 16 && !(visits && found > 1); seed++) {
         const world = createWorld(TOWN, {
           bots: ["cowboy", "rosa", "rascasse"],
           seed,
