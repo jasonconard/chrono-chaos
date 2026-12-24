@@ -45,6 +45,1028 @@
   ]
  },
  "pieces": {
+  "coiffure-crantee": {
+   "famille": "coiffure",
+   "nom": "Crantée",
+   "de": "dahlia",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 1296,
+   "octets": 80954,
+   "oreilles": false
+  },
+  "coiffure-carre": {
+   "famille": "coiffure",
+   "nom": "Carré",
+   "de": "lucienne",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 380,
+   "octets": 38416,
+   "oreilles": false
+  },
+  "coiffure-courte": {
+   "famille": "coiffure",
+   "nom": "Courte en bataille",
+   "de": "juno",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 850,
+   "octets": 69798,
+   "oreilles": true
+  },
+  "coiffure-banane": {
+   "famille": "coiffure",
+   "nom": "Banane gominée",
+   "de": "eddie",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 1124,
+   "octets": 68856,
+   "oreilles": true
+  },
+  "coiffure-raie": {
+   "famille": "coiffure",
+   "nom": "Raie sur le côté",
+   "de": "marlow",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 900,
+   "octets": 58468,
+   "oreilles": true
+  },
+  "coiffure-gominee": {
+   "famille": "coiffure",
+   "nom": "Plaquée, raie au milieu",
+   "de": "anselme",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 764,
+   "octets": 56458,
+   "oreilles": true
+  },
+  "coiffure-chignon": {
+   "famille": "coiffure",
+   "nom": "Chignon bas",
+   "de": "victoria",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 904,
+   "octets": 57488,
+   "oreilles": true
+  },
+  "coiffure-chignon-haut": {
+   "famille": "coiffure",
+   "nom": "Chignon haut",
+   "de": "goro",
+   "canaux": [
+    "cheveux",
+    "tissu1",
+    "fixe"
+   ],
+   "tissus": [
+    "#a3241f",
+    "#2a2a2a"
+   ],
+   "triangles": 836,
+   "octets": 57732,
+   "oreilles": true
+  },
+  "coiffure-bouclee": {
+   "famille": "coiffure",
+   "nom": "Bouclée",
+   "de": "kevin",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 700,
+   "octets": 55124,
+   "oreilles": true
+  },
+  "coiffure-frisee": {
+   "famille": "coiffure",
+   "nom": "Frisée",
+   "de": "juno",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 2280,
+   "octets": 163594,
+   "oreilles": false
+  },
+  "coiffure-tresses": {
+   "famille": "coiffure",
+   "nom": "Dreadlocks",
+   "de": "lenny",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 2100,
+   "octets": 147610,
+   "oreilles": false
+  },
+  "coiffure-frange": {
+   "famille": "coiffure",
+   "nom": "Carré à frange",
+   "de": "monica",
+   "canaux": [
+    "cheveux",
+    "tissu1",
+    "fixe"
+   ],
+   "tissus": [
+    "#6a45a8",
+    "#2a2a2a"
+   ],
+   "triangles": 896,
+   "octets": 69318,
+   "oreilles": false
+  },
+  "coiffure-longue": {
+   "famille": "coiffure",
+   "nom": "Longue ondulée",
+   "de": "rosa",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 1040,
+   "octets": 70116,
+   "oreilles": false
+  },
+  "coiffure-raide": {
+   "famille": "coiffure",
+   "nom": "Longue et raide",
+   "de": "sunny",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 652,
+   "octets": 55866,
+   "oreilles": false
+  },
+  "coiffure-meches": {
+   "famille": "coiffure",
+   "nom": "Très longue ondulée",
+   "de": "alba",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 1204,
+   "octets": 87596,
+   "oreilles": false
+  },
+  "coiffure-nattes": {
+   "famille": "coiffure",
+   "nom": "Deux tresses",
+   "de": "sigrun",
+   "canaux": [
+    "cheveux",
+    "tissu1",
+    "fixe"
+   ],
+   "tissus": [
+    "#e0a83e",
+    "#2a2a2a"
+   ],
+   "triangles": 828,
+   "octets": 71370,
+   "oreilles": false
+  },
+  "coiffure-tresse": {
+   "famille": "coiffure",
+   "nom": "Tresse sur l'épaule",
+   "de": "melisande",
+   "canaux": [
+    "cheveux",
+    "tissu1",
+    "fixe"
+   ],
+   "tissus": [
+    "#d8a53a",
+    "#2a2a2a"
+   ],
+   "triangles": 1064,
+   "octets": 81510,
+   "oreilles": true
+  },
+  "coiffure-criniere": {
+   "famille": "coiffure",
+   "nom": "Crinière rock",
+   "de": "roxy",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 1150,
+   "octets": 98290,
+   "oreilles": false
+  },
+  "coiffure-asymetrique": {
+   "famille": "coiffure",
+   "nom": "Rasée d'un côté",
+   "de": "nyx",
+   "canaux": [
+    "peau",
+    "cheveux",
+    "tissu1",
+    "fixe"
+   ],
+   "tissus": [
+    "#7a2ae0",
+    "#2a2a2a"
+   ],
+   "triangles": 1174,
+   "octets": 75610,
+   "oreilles": true
+  },
+  "coiffure-crete": {
+   "famille": "coiffure",
+   "nom": "Crête",
+   "de": "rouille",
+   "canaux": [
+    "peau",
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 1172,
+   "octets": 77040,
+   "oreilles": true
+  },
+  "coiffure-rase": {
+   "famille": "coiffure",
+   "nom": "Crâne rasé",
+   "de": "rouille",
+   "canaux": [
+    "peau",
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 884,
+   "octets": 53504,
+   "oreilles": true
+  },
+  "chapeau-beret": {
+   "famille": "chapeau",
+   "nom": "Béret",
+   "de": "lucienne",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#7a2a34",
+    "#2a2028"
+   ],
+   "triangles": 286,
+   "octets": 30104,
+   "tasse": {
+    "centre": [
+     0,
+     1.8432,
+     0.0279
+    ],
+    "normale": [
+     -0.1465,
+     0.9768,
+     -0.1563
+    ],
+    "rayons": [
+     0.0985,
+     0.076,
+     0.1185
+    ]
+   }
+  },
+  "chapeau-casquette": {
+   "famille": "chapeau",
+   "nom": "Casquette",
+   "de": "lenny",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2a4a7a",
+    "#f0ece0"
+   ],
+   "triangles": 562,
+   "octets": 38994,
+   "tasse": {
+    "centre": [
+     0,
+     1.7928,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.092,
+     0.128,
+     0.112
+    ]
+   }
+  },
+  "chapeau-bandana": {
+   "famille": "chapeau",
+   "nom": "Bandana",
+   "de": "sunny",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#b8302a",
+    "#f4ede0"
+   ],
+   "triangles": 416,
+   "octets": 36828,
+   "tasse": {
+    "centre": [
+     0,
+     1.8033,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     0.9856,
+     -0.1692
+    ],
+    "rayons": [
+     0.0966,
+     0.1029,
+     0.1155
+    ]
+   }
+  },
+  "chapeau-canotier": {
+   "famille": "chapeau",
+   "nom": "Canotier",
+   "de": "ada",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#dcbc74",
+    "#2a3f7a"
+   ],
+   "triangles": 546,
+   "octets": 43812,
+   "tasse": {
+    "centre": [
+     0,
+     1.8348,
+     0.03
+    ],
+    "normale": [
+     0.0699,
+     0.9926,
+     -0.0996
+    ],
+    "rayons": [
+     0.0966,
+     0.0777,
+     0.1134
+    ]
+   }
+  },
+  "chapeau-feutre": {
+   "famille": "chapeau",
+   "nom": "Feutre",
+   "de": "marlow",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#5c4636",
+    "#231a16"
+   ],
+   "triangles": 438,
+   "octets": 35108,
+   "tasse": {
+    "centre": [
+     0,
+     1.8033,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.094,
+     0.112,
+     0.1165
+    ]
+   }
+  },
+  "chapeau-haut-de-forme": {
+   "famille": "chapeau",
+   "nom": "Haut-de-forme",
+   "de": "ophelia",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2c3a40",
+    "#b5522c"
+   ],
+   "triangles": 846,
+   "octets": 53418,
+   "tasse": {
+    "centre": [
+     0,
+     1.8306,
+     0.03
+    ],
+    "normale": [
+     -0.0899,
+     0.9919,
+     -0.0895
+    ],
+    "rayons": [
+     0.0945,
+     0.126,
+     0.1113
+    ]
+   }
+  },
+  "chapeau-cowboy": {
+   "famille": "chapeau",
+   "nom": "Chapeau de cow-boy",
+   "de": "cowboy",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#8a5a34",
+    "#3a2216"
+   ],
+   "triangles": 578,
+   "octets": 40570,
+   "tasse": {
+    "centre": [
+     0,
+     1.8033,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.094,
+     0.112,
+     0.1165
+    ]
+   }
+  },
+  "chapeau-ouchanka": {
+   "famille": "chapeau",
+   "nom": "Bonnet de fourrure",
+   "de": "katya",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#57603a",
+    "#7a6e62"
+   ],
+   "triangles": 498,
+   "octets": 42020,
+   "tasse": {
+    "centre": [
+     0,
+     1.8201,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     0.9988,
+     -0.05
+    ],
+    "rayons": [
+     0.0955,
+     0.1313,
+     0.1166
+    ]
+   }
+  },
+  "chapeau-noel": {
+   "famille": "chapeau",
+   "nom": "Bonnet de Noël",
+   "de": "noel",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#c41c22",
+    "#f4efe4"
+   ],
+   "triangles": 792,
+   "octets": 54902,
+   "tasse": {
+    "centre": [
+     0,
+     1.7739,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.105,
+     0.1785,
+     0.1218
+    ]
+   }
+  },
+  "chapeau-toque": {
+   "famille": "chapeau",
+   "nom": "Toque de chef",
+   "de": "gaston",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#faf7f0",
+    "#f0ebe0"
+   ],
+   "triangles": 406,
+   "octets": 32434,
+   "tasse": {
+    "centre": [
+     0,
+     1.7823,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.104,
+     0.1785,
+     0.1239
+    ]
+   }
+  },
+  "chapeau-aviateur": {
+   "famille": "chapeau",
+   "nom": "Casque de cuir",
+   "de": "otto",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#5e3018",
+    "#e4d2ac"
+   ],
+   "triangles": 896,
+   "octets": 61920,
+   "tasse": {
+    "centre": [
+     0,
+     1.5933,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     0.9553,
+     0.2955
+    ],
+    "rayons": [
+     0.0903,
+     0.3318,
+     0.0935
+    ]
+   }
+  },
+  "chapeau-tricorne": {
+   "famille": "chapeau",
+   "nom": "Tricorne",
+   "de": "rascasse",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2a2730",
+    "#e0ab3e"
+   ],
+   "triangles": 758,
+   "octets": 53634,
+   "tasse": {
+    "centre": [
+     0,
+     1.8054,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.094,
+     0.112,
+     0.1165
+    ]
+   }
+  },
+  "chapeau-plume": {
+   "famille": "chapeau",
+   "nom": "Chapeau à plume",
+   "de": "malo",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2a2430",
+    "#f2e8d8"
+   ],
+   "triangles": 534,
+   "octets": 40304,
+   "tasse": {
+    "centre": [
+     0,
+     1.797,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.0966,
+     0.1344,
+     0.1176
+    ]
+   }
+  },
+  "chapeau-phrygien": {
+   "famille": "chapeau",
+   "nom": "Bonnet phrygien",
+   "de": "margot",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#c2262c",
+    "#9a1c24"
+   ],
+   "triangles": 538,
+   "octets": 40858,
+   "tasse": {
+    "centre": [
+     0,
+     1.7739,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.1061,
+     0.168,
+     0.126
+    ]
+   }
+  },
+  "chapeau-couronne": {
+   "famille": "chapeau",
+   "nom": "Couronne",
+   "de": "rosa",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#ecb040",
+    "#ff3d9e"
+   ],
+   "triangles": 816,
+   "octets": 66110,
+   "tasse": {
+    "centre": [
+     0,
+     1.797,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.0998,
+     0.1239,
+     0.1218
+    ]
+   }
+  },
+  "chapeau-viking": {
+   "famille": "chapeau",
+   "nom": "Casque viking",
+   "de": "sigrun",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#8a909a",
+    "#e0a83e"
+   ],
+   "triangles": 490,
+   "octets": 46696,
+   "tasse": {
+    "centre": [
+     0,
+     1.7718,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.1061,
+     0.1491,
+     0.125
+    ]
+   }
+  },
+  "chapeau-grec": {
+   "famille": "chapeau",
+   "nom": "Casque grec",
+   "de": "dorian",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#b8772a",
+    "#c8241c"
+   ],
+   "triangles": 578,
+   "octets": 47978,
+   "tasse": {
+    "centre": [
+     0,
+     1.5891,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     0.9801,
+     0.1987
+    ],
+    "rayons": [
+     0.0903,
+     0.336,
+     0.0935
+    ]
+   }
+  },
+  "chapeau-romain": {
+   "famille": "chapeau",
+   "nom": "Casque romain",
+   "de": "tibere",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#9a7a44",
+    "#c8281c"
+   ],
+   "triangles": 664,
+   "octets": 52612,
+   "tasse": {
+    "centre": [
+     0,
+     1.5996,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     0.9713,
+     0.2377
+    ],
+    "rayons": [
+     0.0914,
+     0.3286,
+     0.0955
+    ]
+   }
+  },
+  "chapeau-samourai": {
+   "famille": "chapeau",
+   "nom": "Casque à croissant",
+   "de": "goro",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2a2832",
+    "#8a1f2a"
+   ],
+   "triangles": 772,
+   "octets": 63818,
+   "tasse": {
+    "centre": [
+     0,
+     1.7571,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     0.946,
+     -0.324
+    ],
+    "rayons": [
+     0.1081,
+     0.1712,
+     0.1292
+    ]
+   }
+  },
+  "chapeau-nemes": {
+   "famille": "chapeau",
+   "nom": "Coiffe rayée",
+   "de": "nefret",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2458a0",
+    "#f0bc48"
+   ],
+   "triangles": 512,
+   "octets": 47642,
+   "tasse": {
+    "centre": [
+     0,
+     1.5912,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     0.9553,
+     0.2955
+    ],
+    "rayons": [
+     0.0903,
+     0.3371,
+     0.0935
+    ]
+   }
+  },
+  "chapeau-plumes": {
+   "famille": "chapeau",
+   "nom": "Coiffe de plumes",
+   "de": "itzel",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#20a07c",
+    "#d8382c"
+   ],
+   "triangles": 496,
+   "octets": 52822,
+   "tasse": {
+    "centre": [
+     0,
+     1.7928,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.0998,
+     0.1281,
+     0.1218
+    ]
+   }
+  },
+  "chapeau-radio": {
+   "famille": "chapeau",
+   "nom": "Casque radio",
+   "de": "comete",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#d4dce6",
+    "#d8302c"
+   ],
+   "triangles": 458,
+   "octets": 43196,
+   "tasse": {
+    "centre": [
+     0,
+     1.7078,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.1113,
+     0.2247,
+     0.146
+    ]
+   }
+  },
+  "chapeau-visiere": {
+   "famille": "chapeau",
+   "nom": "Visière lumineuse",
+   "de": "nyx",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#22232c",
+    "#2ee6ff"
+   ],
+   "triangles": 462,
+   "octets": 39234
+  },
   "visage-victoria": {
    "famille": "visage",
    "nom": "Ovale",
@@ -173,7 +1195,16 @@
    ],
    "couverture": 4,
    "triangles": 136,
-   "octets": 26414
+   "octets": 26414,
+   "trace": {
+    "ox": 0.0368,
+    "oz": 1.744,
+    "ow": 0.0236,
+    "oh": 0.0122,
+    "cap": 0.0074,
+    "ob": 0.0122,
+    "tilt": 0.0044
+   }
   },
   "yeux-dahlia": {
    "famille": "yeux",
@@ -193,7 +1224,16 @@
    ],
    "couverture": 4,
    "triangles": 136,
-   "octets": 27204
+   "octets": 27204,
+   "trace": {
+    "ox": 0.0372,
+    "oz": 1.744,
+    "ow": 0.0244,
+    "oh": 0.013,
+    "cap": 0.01,
+    "ob": 0.0148,
+    "tilt": 0.0036
+   }
   },
   "yeux-lucienne": {
    "famille": "yeux",
@@ -213,7 +1253,16 @@
    ],
    "couverture": 4,
    "triangles": 136,
-   "octets": 26746
+   "octets": 26746,
+   "trace": {
+    "ox": 0.0372,
+    "oz": 1.744,
+    "ow": 0.0232,
+    "oh": 0.0146,
+    "cap": 0.0118,
+    "ob": 0.0146,
+    "tilt": 0.0002
+   }
   },
   "yeux-juno": {
    "famille": "yeux",
@@ -233,7 +1282,16 @@
    ],
    "couverture": 4,
    "triangles": 136,
-   "octets": 25962
+   "octets": 25962,
+   "trace": {
+    "ox": 0.0378,
+    "oz": 1.744,
+    "ow": 0.0232,
+    "oh": 0.0116,
+    "cap": 0.0086,
+    "ob": 0.0122,
+    "tilt": 0.0026
+   }
   },
   "yeux-ada": {
    "famille": "yeux",
@@ -253,7 +1311,16 @@
    ],
    "couverture": 4,
    "triangles": 136,
-   "octets": 26542
+   "octets": 26542,
+   "trace": {
+    "ox": 0.0358,
+    "oz": 1.744,
+    "ow": 0.0216,
+    "oh": 0.01,
+    "cap": 0.0074,
+    "ob": 0.01,
+    "tilt": -0.001
+   }
   },
   "yeux-katya": {
    "famille": "yeux",
@@ -273,7 +1340,16 @@
    ],
    "couverture": 4,
    "triangles": 136,
-   "octets": 25790
+   "octets": 25790,
+   "trace": {
+    "ox": 0.0378,
+    "oz": 1.744,
+    "ow": 0.0236,
+    "oh": 0.0092,
+    "cap": 0.0062,
+    "ob": 0.0096,
+    "tilt": 0.0058
+   }
   },
   "yeux-ronds": {
    "famille": "yeux",
@@ -293,7 +1369,16 @@
    ],
    "couverture": 4,
    "triangles": 136,
-   "octets": 27574
+   "octets": 27574,
+   "trace": {
+    "ox": 0.0374,
+    "oz": 1.744,
+    "ow": 0.0242,
+    "oh": 0.0162,
+    "cap": 0.0148,
+    "ob": 0.0166,
+    "tilt": 0.0004
+   }
   },
   "yeux-amande": {
    "famille": "yeux",
@@ -313,7 +1398,16 @@
    ],
    "couverture": 4,
    "triangles": 136,
-   "octets": 28294
+   "octets": 28294,
+   "trace": {
+    "ox": 0.038,
+    "oz": 1.744,
+    "ow": 0.0262,
+    "oh": 0.0116,
+    "cap": 0.0084,
+    "ob": 0.0104,
+    "tilt": 0.0032
+   }
   },
   "yeux-chat": {
    "famille": "yeux",
@@ -333,7 +1427,16 @@
    ],
    "couverture": 4,
    "triangles": 136,
-   "octets": 26742
+   "octets": 26742,
+   "trace": {
+    "ox": 0.0374,
+    "oz": 1.744,
+    "ow": 0.0242,
+    "oh": 0.0122,
+    "cap": 0.0086,
+    "ob": 0.0098,
+    "tilt": 0.0086
+   }
   },
   "yeux-tombants": {
    "famille": "yeux",
@@ -353,7 +1456,16 @@
    ],
    "couverture": 4,
    "triangles": 104,
-   "octets": 24764
+   "octets": 24764,
+   "trace": {
+    "ox": 0.037,
+    "oz": 1.744,
+    "ow": 0.0236,
+    "oh": 0.0126,
+    "cap": 0.0094,
+    "ob": 0.0134,
+    "tilt": -0.005
+   }
   },
   "yeux-plisses": {
    "famille": "yeux",
@@ -373,7 +1485,16 @@
    ],
    "couverture": 4,
    "triangles": 136,
-   "octets": 26544
+   "octets": 26544,
+   "trace": {
+    "ox": 0.0372,
+    "oz": 1.744,
+    "ow": 0.023,
+    "oh": 0.0072,
+    "cap": 0.0044,
+    "ob": 0.007,
+    "tilt": 0.0012
+   }
   },
   "yeux-lourds": {
    "famille": "yeux",
@@ -393,7 +1514,16 @@
    ],
    "couverture": 4,
    "triangles": 136,
-   "octets": 25188
+   "octets": 25188,
+   "trace": {
+    "ox": 0.0372,
+    "oz": 1.744,
+    "ow": 0.024,
+    "oh": 0.011,
+    "cap": 0.0036,
+    "ob": 0.0126,
+    "tilt": 0.0012
+   }
   },
   "sourcils-victoria": {
    "famille": "sourcils",
@@ -735,7 +1865,16 @@
    ],
    "couverture": 3,
    "triangles": 0,
-   "octets": 4642
+   "octets": 4642,
+   "trace": {
+    "mw": 0.0215,
+    "mc": 1.2,
+    "ms": -0.001,
+    "lu": 0.005,
+    "ll": 0.0066,
+    "dents": 0.0,
+    "mz": 1.677
+   }
   },
   "bouche-dahlia": {
    "famille": "bouche",
@@ -754,7 +1893,16 @@
    ],
    "couverture": 3,
    "triangles": 0,
-   "octets": 5026
+   "octets": 5026,
+   "trace": {
+    "mw": 0.024,
+    "mc": 8.0,
+    "ms": 0.0026,
+    "lu": 0.0078,
+    "ll": 0.0098,
+    "dents": 0.0,
+    "mz": 1.677
+   }
   },
   "bouche-lucienne": {
    "famille": "bouche",
@@ -773,7 +1921,16 @@
    ],
    "couverture": 3,
    "triangles": 0,
-   "octets": 4340
+   "octets": 4340,
+   "trace": {
+    "mw": 0.017,
+    "mc": 7.0,
+    "ms": 0.0,
+    "lu": 0.007,
+    "ll": 0.0076,
+    "dents": 0.0,
+    "mz": 1.677
+   }
   },
   "bouche-juno": {
    "famille": "bouche",
@@ -792,7 +1949,16 @@
    ],
    "couverture": 3,
    "triangles": 0,
-   "octets": 5042
+   "octets": 5042,
+   "trace": {
+    "mw": 0.0275,
+    "mc": 6.0,
+    "ms": 0.0,
+    "lu": 0.0072,
+    "ll": 0.0104,
+    "dents": 0.0,
+    "mz": 1.677
+   }
   },
   "bouche-ada": {
    "famille": "bouche",
@@ -811,7 +1977,16 @@
    ],
    "couverture": 3,
    "triangles": 0,
-   "octets": 4338
+   "octets": 4338,
+   "trace": {
+    "mw": 0.0205,
+    "mc": 1.0,
+    "ms": 0.0,
+    "lu": 0.0034,
+    "ll": 0.005,
+    "dents": 0.0,
+    "mz": 1.677
+   }
   },
   "bouche-katya": {
    "famille": "bouche",
@@ -830,7 +2005,16 @@
    ],
    "couverture": 3,
    "triangles": 0,
-   "octets": 4464
+   "octets": 4464,
+   "trace": {
+    "mw": 0.0225,
+    "mc": -1.8,
+    "ms": 0.0,
+    "lu": 0.004,
+    "ll": 0.006,
+    "dents": 0.0,
+    "mz": 1.677
+   }
   },
   "bouche-fine": {
    "famille": "bouche",
@@ -849,7 +2033,16 @@
    ],
    "couverture": 3,
    "triangles": 0,
-   "octets": 4424
+   "octets": 4424,
+   "trace": {
+    "mw": 0.0225,
+    "mc": 2.5,
+    "ms": 0.0,
+    "lu": 0.0026,
+    "ll": 0.004,
+    "dents": 0.0,
+    "mz": 1.677
+   }
   },
   "bouche-pleine": {
    "famille": "bouche",
@@ -868,7 +2061,16 @@
    ],
    "couverture": 3,
    "triangles": 0,
-   "octets": 5152
+   "octets": 5152,
+   "trace": {
+    "mw": 0.0232,
+    "mc": 3.0,
+    "ms": 0.0,
+    "lu": 0.0092,
+    "ll": 0.0118,
+    "dents": 0.0,
+    "mz": 1.677
+   }
   },
   "bouche-sourire": {
    "famille": "bouche",
@@ -887,7 +2089,16 @@
    ],
    "couverture": 3,
    "triangles": 0,
-   "octets": 6696
+   "octets": 6696,
+   "trace": {
+    "mw": 0.0295,
+    "mc": 10.0,
+    "ms": 0.0,
+    "lu": 0.0062,
+    "ll": 0.0112,
+    "dents": 0.0112,
+    "mz": 1.677
+   }
   },
   "bouche-moue": {
    "famille": "bouche",
@@ -906,7 +2117,16 @@
    ],
    "couverture": 3,
    "triangles": 0,
-   "octets": 4408
+   "octets": 4408,
+   "trace": {
+    "mw": 0.0178,
+    "mc": -9.0,
+    "ms": 0.0,
+    "lu": 0.0068,
+    "ll": 0.008,
+    "dents": 0.0,
+    "mz": 1.677
+   }
   },
   "corps": {
    "famille": "mains",
@@ -918,210 +2138,6 @@
    ],
    "triangles": 560,
    "octets": 496272
-  },
-  "coiffure-crantee": {
-   "famille": "coiffure",
-   "nom": "Crantée",
-   "de": "dahlia",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 1296,
-   "octets": 80954,
-   "oreilles": false
-  },
-  "coiffure-carre": {
-   "famille": "coiffure",
-   "nom": "Carré",
-   "de": "lucienne",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 380,
-   "octets": 38416,
-   "oreilles": false
-  },
-  "coiffure-chignon": {
-   "famille": "coiffure",
-   "nom": "Chignon bas",
-   "de": "victoria",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 824,
-   "octets": 52550,
-   "oreilles": true
-  },
-  "coiffure-longue": {
-   "famille": "coiffure",
-   "nom": "Longue ondulée",
-   "de": "rosa",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 1040,
-   "octets": 70116,
-   "oreilles": false
-  },
-  "coiffure-courte": {
-   "famille": "coiffure",
-   "nom": "Courte en bataille",
-   "de": "juno",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 850,
-   "octets": 69798,
-   "oreilles": true
-  },
-  "coiffure-frisee": {
-   "famille": "coiffure",
-   "nom": "Frisée",
-   "de": "juno",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 2280,
-   "octets": 163594,
-   "oreilles": false
-  },
-  "chapeau-beret": {
-   "famille": "chapeau",
-   "nom": "Béret",
-   "de": "lucienne",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#7a2a34",
-    "#2a2028"
-   ],
-   "triangles": 286,
-   "octets": 30104,
-   "tasse": {
-    "centre": [
-     0,
-     1.8432,
-     0.0279
-    ],
-    "normale": [
-     -0.1465,
-     0.9768,
-     -0.1563
-    ],
-    "rayons": [
-     0.0985,
-     0.076,
-     0.1185
-    ]
-   }
-  },
-  "chapeau-canotier": {
-   "famille": "chapeau",
-   "nom": "Canotier",
-   "de": "ada",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#dcbc74",
-    "#2a3f7a"
-   ],
-   "triangles": 546,
-   "octets": 43812,
-   "tasse": {
-    "centre": [
-     0,
-     1.8348,
-     0.03
-    ],
-    "normale": [
-     0.0699,
-     0.9926,
-     -0.0996
-    ],
-    "rayons": [
-     0.0966,
-     0.0777,
-     0.1134
-    ]
-   }
-  },
-  "chapeau-ouchanka": {
-   "famille": "chapeau",
-   "nom": "Bonnet de fourrure",
-   "de": "katya",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#57603a",
-    "#7a6e62"
-   ],
-   "triangles": 498,
-   "octets": 42020,
-   "tasse": {
-    "centre": [
-     0,
-     1.8201,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     0.9988,
-     -0.05
-    ],
-    "rayons": [
-     0.0955,
-     0.1313,
-     0.1166
-    ]
-   }
-  },
-  "chapeau-haut-de-forme": {
-   "famille": "chapeau",
-   "nom": "Haut-de-forme",
-   "de": "ophelia",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#2c3a40",
-    "#b5522c"
-   ],
-   "triangles": 846,
-   "octets": 53418,
-   "tasse": {
-    "centre": [
-     0,
-     1.8306,
-     0.03
-    ],
-    "normale": [
-     -0.0899,
-     0.9919,
-     -0.0895
-    ],
-    "rayons": [
-     0.0945,
-     0.126,
-     0.1113
-    ]
-   }
   },
   "haut-blouson": {
    "famille": "haut",
@@ -1865,824 +2881,6 @@
    ],
    "triangles": 716,
    "octets": 54666
-  },
-  "coiffure-banane": {
-   "famille": "coiffure",
-   "nom": "Banane gominée",
-   "de": "eddie",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 1124,
-   "octets": 68856,
-   "oreilles": true
-  },
-  "coiffure-raie": {
-   "famille": "coiffure",
-   "nom": "Raie sur le côté",
-   "de": "marlow",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 900,
-   "octets": 58468,
-   "oreilles": true
-  },
-  "coiffure-gominee": {
-   "famille": "coiffure",
-   "nom": "Plaquée, raie au milieu",
-   "de": "anselme",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 764,
-   "octets": 56116,
-   "oreilles": true
-  },
-  "coiffure-chignon-haut": {
-   "famille": "coiffure",
-   "nom": "Chignon haut",
-   "de": "goro",
-   "canaux": [
-    "cheveux",
-    "tissu1",
-    "fixe"
-   ],
-   "tissus": [
-    "#a3241f",
-    "#2a2a2a"
-   ],
-   "triangles": 836,
-   "octets": 57732,
-   "oreilles": true
-  },
-  "coiffure-bouclee": {
-   "famille": "coiffure",
-   "nom": "Bouclée",
-   "de": "kevin",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 700,
-   "octets": 55124,
-   "oreilles": true
-  },
-  "coiffure-tresses": {
-   "famille": "coiffure",
-   "nom": "Dreadlocks",
-   "de": "lenny",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 2100,
-   "octets": 147610,
-   "oreilles": false
-  },
-  "coiffure-frange": {
-   "famille": "coiffure",
-   "nom": "Carré à frange",
-   "de": "monica",
-   "canaux": [
-    "cheveux",
-    "tissu1",
-    "fixe"
-   ],
-   "tissus": [
-    "#6a45a8",
-    "#2a2a2a"
-   ],
-   "triangles": 896,
-   "octets": 69318,
-   "oreilles": false
-  },
-  "coiffure-raide": {
-   "famille": "coiffure",
-   "nom": "Longue et raide",
-   "de": "sunny",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 616,
-   "octets": 54870,
-   "oreilles": false
-  },
-  "coiffure-meches": {
-   "famille": "coiffure",
-   "nom": "Très longue ondulée",
-   "de": "alba",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 1204,
-   "octets": 87596,
-   "oreilles": false
-  },
-  "coiffure-nattes": {
-   "famille": "coiffure",
-   "nom": "Deux tresses",
-   "de": "sigrun",
-   "canaux": [
-    "cheveux",
-    "tissu1",
-    "fixe"
-   ],
-   "tissus": [
-    "#e0a83e",
-    "#2a2a2a"
-   ],
-   "triangles": 792,
-   "octets": 69366,
-   "oreilles": false
-  },
-  "coiffure-tresse": {
-   "famille": "coiffure",
-   "nom": "Tresse sur l'épaule",
-   "de": "melisande",
-   "canaux": [
-    "cheveux",
-    "tissu1",
-    "fixe"
-   ],
-   "tissus": [
-    "#d8a53a",
-    "#2a2a2a"
-   ],
-   "triangles": 1064,
-   "octets": 81510,
-   "oreilles": true
-  },
-  "coiffure-criniere": {
-   "famille": "coiffure",
-   "nom": "Crinière rock",
-   "de": "roxy",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 910,
-   "octets": 85342,
-   "oreilles": false
-  },
-  "coiffure-asymetrique": {
-   "famille": "coiffure",
-   "nom": "Rasée d'un côté",
-   "de": "nyx",
-   "canaux": [
-    "peau",
-    "cheveux",
-    "tissu1",
-    "fixe"
-   ],
-   "tissus": [
-    "#7a2ae0",
-    "#2a2a2a"
-   ],
-   "triangles": 1174,
-   "octets": 75610,
-   "oreilles": true
-  },
-  "coiffure-crete": {
-   "famille": "coiffure",
-   "nom": "Crête",
-   "de": "rouille",
-   "canaux": [
-    "peau",
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 1172,
-   "octets": 77040,
-   "oreilles": true
-  },
-  "coiffure-rase": {
-   "famille": "coiffure",
-   "nom": "Crâne rasé",
-   "de": "rouille",
-   "canaux": [
-    "peau",
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 884,
-   "octets": 53504,
-   "oreilles": true
-  },
-  "chapeau-casquette": {
-   "famille": "chapeau",
-   "nom": "Casquette",
-   "de": "lenny",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#2a4a7a",
-    "#f0ece0"
-   ],
-   "triangles": 562,
-   "octets": 38994,
-   "tasse": {
-    "centre": [
-     0,
-     1.7928,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     1.0,
-     -0.0
-    ],
-    "rayons": [
-     0.092,
-     0.128,
-     0.112
-    ]
-   }
-  },
-  "chapeau-bandana": {
-   "famille": "chapeau",
-   "nom": "Bandana",
-   "de": "sunny",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#b8302a",
-    "#f4ede0"
-   ],
-   "triangles": 416,
-   "octets": 36828,
-   "tasse": {
-    "centre": [
-     0,
-     1.8033,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     0.9856,
-     -0.1692
-    ],
-    "rayons": [
-     0.0966,
-     0.1029,
-     0.1155
-    ]
-   }
-  },
-  "chapeau-feutre": {
-   "famille": "chapeau",
-   "nom": "Feutre",
-   "de": "marlow",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#5c4636",
-    "#231a16"
-   ],
-   "triangles": 438,
-   "octets": 35108,
-   "tasse": {
-    "centre": [
-     0,
-     1.8033,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     1.0,
-     -0.0
-    ],
-    "rayons": [
-     0.094,
-     0.112,
-     0.1165
-    ]
-   }
-  },
-  "chapeau-cowboy": {
-   "famille": "chapeau",
-   "nom": "Chapeau de cow-boy",
-   "de": "cowboy",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#8a5a34",
-    "#3a2216"
-   ],
-   "triangles": 578,
-   "octets": 40570,
-   "tasse": {
-    "centre": [
-     0,
-     1.8033,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     1.0,
-     -0.0
-    ],
-    "rayons": [
-     0.094,
-     0.112,
-     0.1165
-    ]
-   }
-  },
-  "chapeau-noel": {
-   "famille": "chapeau",
-   "nom": "Bonnet de Noël",
-   "de": "noel",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#c41c22",
-    "#f4efe4"
-   ],
-   "triangles": 792,
-   "octets": 54902,
-   "tasse": {
-    "centre": [
-     0,
-     1.7739,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     1.0,
-     -0.0
-    ],
-    "rayons": [
-     0.105,
-     0.1785,
-     0.1218
-    ]
-   }
-  },
-  "chapeau-toque": {
-   "famille": "chapeau",
-   "nom": "Toque de chef",
-   "de": "gaston",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#faf7f0",
-    "#f0ebe0"
-   ],
-   "triangles": 406,
-   "octets": 32434,
-   "tasse": {
-    "centre": [
-     0,
-     1.7823,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     1.0,
-     -0.0
-    ],
-    "rayons": [
-     0.104,
-     0.1785,
-     0.1239
-    ]
-   }
-  },
-  "chapeau-aviateur": {
-   "famille": "chapeau",
-   "nom": "Casque de cuir",
-   "de": "otto",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#5e3018",
-    "#e4d2ac"
-   ],
-   "triangles": 896,
-   "octets": 61920,
-   "tasse": {
-    "centre": [
-     0,
-     1.5933,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     0.9553,
-     0.2955
-    ],
-    "rayons": [
-     0.0903,
-     0.3318,
-     0.0935
-    ]
-   }
-  },
-  "chapeau-tricorne": {
-   "famille": "chapeau",
-   "nom": "Tricorne",
-   "de": "rascasse",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#2a2730",
-    "#e0ab3e"
-   ],
-   "triangles": 758,
-   "octets": 53634,
-   "tasse": {
-    "centre": [
-     0,
-     1.8054,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     1.0,
-     -0.0
-    ],
-    "rayons": [
-     0.094,
-     0.112,
-     0.1165
-    ]
-   }
-  },
-  "chapeau-plume": {
-   "famille": "chapeau",
-   "nom": "Chapeau à plume",
-   "de": "malo",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#2a2430",
-    "#f2e8d8"
-   ],
-   "triangles": 534,
-   "octets": 40304,
-   "tasse": {
-    "centre": [
-     0,
-     1.797,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     1.0,
-     -0.0
-    ],
-    "rayons": [
-     0.0966,
-     0.1344,
-     0.1176
-    ]
-   }
-  },
-  "chapeau-phrygien": {
-   "famille": "chapeau",
-   "nom": "Bonnet phrygien",
-   "de": "margot",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#c2262c",
-    "#9a1c24"
-   ],
-   "triangles": 538,
-   "octets": 40858,
-   "tasse": {
-    "centre": [
-     0,
-     1.7739,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     1.0,
-     -0.0
-    ],
-    "rayons": [
-     0.1061,
-     0.168,
-     0.126
-    ]
-   }
-  },
-  "chapeau-couronne": {
-   "famille": "chapeau",
-   "nom": "Couronne",
-   "de": "rosa",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#ecb040",
-    "#ff3d9e"
-   ],
-   "triangles": 816,
-   "octets": 66110,
-   "tasse": {
-    "centre": [
-     0,
-     1.797,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     1.0,
-     -0.0
-    ],
-    "rayons": [
-     0.0998,
-     0.1239,
-     0.1218
-    ]
-   }
-  },
-  "chapeau-viking": {
-   "famille": "chapeau",
-   "nom": "Casque viking",
-   "de": "sigrun",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#8a909a",
-    "#e0a83e"
-   ],
-   "triangles": 490,
-   "octets": 46696,
-   "tasse": {
-    "centre": [
-     0,
-     1.7718,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     1.0,
-     -0.0
-    ],
-    "rayons": [
-     0.1061,
-     0.1491,
-     0.125
-    ]
-   }
-  },
-  "chapeau-grec": {
-   "famille": "chapeau",
-   "nom": "Casque grec",
-   "de": "dorian",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#b8772a",
-    "#c8241c"
-   ],
-   "triangles": 578,
-   "octets": 47978,
-   "tasse": {
-    "centre": [
-     0,
-     1.5891,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     0.9801,
-     0.1987
-    ],
-    "rayons": [
-     0.0903,
-     0.336,
-     0.0935
-    ]
-   }
-  },
-  "chapeau-romain": {
-   "famille": "chapeau",
-   "nom": "Casque romain",
-   "de": "tibere",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#9a7a44",
-    "#c8281c"
-   ],
-   "triangles": 664,
-   "octets": 52612,
-   "tasse": {
-    "centre": [
-     0,
-     1.5996,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     0.9713,
-     0.2377
-    ],
-    "rayons": [
-     0.0914,
-     0.3286,
-     0.0955
-    ]
-   }
-  },
-  "chapeau-samourai": {
-   "famille": "chapeau",
-   "nom": "Casque à croissant",
-   "de": "goro",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#2a2832",
-    "#8a1f2a"
-   ],
-   "triangles": 772,
-   "octets": 63818,
-   "tasse": {
-    "centre": [
-     0,
-     1.7571,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     0.946,
-     -0.324
-    ],
-    "rayons": [
-     0.1081,
-     0.1712,
-     0.1292
-    ]
-   }
-  },
-  "chapeau-nemes": {
-   "famille": "chapeau",
-   "nom": "Coiffe rayée",
-   "de": "nefret",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#2458a0",
-    "#f0bc48"
-   ],
-   "triangles": 512,
-   "octets": 47642,
-   "tasse": {
-    "centre": [
-     0,
-     1.5912,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     0.9553,
-     0.2955
-    ],
-    "rayons": [
-     0.0903,
-     0.3371,
-     0.0935
-    ]
-   }
-  },
-  "chapeau-plumes": {
-   "famille": "chapeau",
-   "nom": "Coiffe de plumes",
-   "de": "itzel",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#20a07c",
-    "#d8382c"
-   ],
-   "triangles": 496,
-   "octets": 52822,
-   "tasse": {
-    "centre": [
-     0,
-     1.7928,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     1.0,
-     -0.0
-    ],
-    "rayons": [
-     0.0998,
-     0.1281,
-     0.1218
-    ]
-   }
-  },
-  "chapeau-radio": {
-   "famille": "chapeau",
-   "nom": "Casque radio",
-   "de": "comete",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#d4dce6",
-    "#d8302c"
-   ],
-   "triangles": 458,
-   "octets": 43196,
-   "tasse": {
-    "centre": [
-     0,
-     1.7078,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     1.0,
-     -0.0
-    ],
-    "rayons": [
-     0.1113,
-     0.2247,
-     0.146
-    ]
-   }
-  },
-  "chapeau-visiere": {
-   "famille": "chapeau",
-   "nom": "Visière lumineuse",
-   "de": "nyx",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#22232c",
-    "#2ee6ff"
-   ],
-   "triangles": 462,
-   "octets": 39234
   }
  }
 }

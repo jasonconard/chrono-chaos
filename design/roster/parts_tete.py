@@ -24,14 +24,17 @@ def tomber(b):
     """le dos de l'homme est plus epais : les cheveux longs s'en ecartent d'autant"""
     if ELLE: return
     for i,(x,y,z) in enumerate(b.v): b.v[i]=(x*(1+.06*sst(1.64,1.50,z)),y+.020*sst(1.66,1.50,z)*sst(.0,.09,y)-.013*sst(1.56,1.42,z)*sst(-.09,-.14,y),z)
-def coiffure(nom,de,build,peindre=None,oreilles=True,tissus=None,grandie=False,**mats):
-    """grandie : la forme vient de parts.py, qui la met deja a l'echelle"""
+def coiffure(nom,de,build,peindre=None,oreilles=True,tissus=None,grandie=False,sous=None,**mats):
+    """grandie : la forme vient de parts.py, qui la met deja a l'echelle ; sous : calotte serree sous un gros volume, qui cache le crane
+    quand un couvre-chef tasse la coiffure (hauteur, epaisseur, demi-ouverture devant)"""
     def faire(b):
         build(b)
+        if sous: couronne(b,TETE,'sous',sous,n=21)
         if not grandie: tomber(b); TETE.grandir(b)
     def detail(c):
         if peindre: peindre(c)
-    m=dict(hair=(CH_,'hair'),lien=('17171c','leather'),or_=('f0b93a','metal'),ras=(T('peau'),'skin')); m.update(mats); detail.canaux=('cheveux',)+(('tissu1',) if tissus else ())+(('peau',) if 'ras' in mats or build in RAS else ())
+        if sous: c.hd|=c.M('sous')|(c.M('hair')&(TETE.local(c)[1]>1.80))   # ce qui se tasse sous un chapeau n'est pas noirci par le volume
+    m=dict(hair=(CH_,'hair'),**(dict(sous=(CH_,'hair')) if sous else {}),lien=('17171c','leather'),or_=('f0b93a','metal'),ras=(T('peau'),'skin')); m.update(mats); detail.canaux=('cheveux',)+(('tissu1',) if tissus else ())+(('peau',) if 'ras' in mats or build in RAS else ())
     return dict(famille='coiffure',nom=nom,de=de,build=faire,detail=detail,mats=m,voisins=VOISINS,regles=dict(oreilles=oreilles),**(dict(tissus=tissus) if tissus else {}))
 # crane rase : une peau de cheveux ras, qui s'efface dans le teint a la lisiere
 LISIERE=([1.690,1.705,1.722,1.740,1.770,1.800,1.826,1.846,1.858],[112,97,79,72,64,53,42,28,0])
@@ -57,9 +60,10 @@ def asymetrique(b):   # Nyx, sans les implants : tout du cote gauche, l'autre ra
     w=lambda v:HD if v.z>1.60 else {'head':.7,'chest':.3}; b.loft('hair',[[V((p.x*.45-.004,HY+(p.y-HY)*.45,1.931)) for p in R[0]]]+R+[[V((p.x*.7,HY+(p.y-HY)*.7,p.z+.03)) for p in R[-1]]],w,caps=(1,0),closed=False)
     b.tube('hair',[fc(-.030,.050,1.912),fc(-.005,.110,1.880),fc(.040,.116,1.820),fc(.074,.098,1.750),fc(.086,.082,1.67),fc(.076,.080,1.60)],[(.022,.014),(.040,.018),(.040,.018),(.030,.014),(.020,.010),(.003,.003)],HD,n=6); b.tube('hair',[fc(-.034,.03,1.916),fc(-.034,.098,1.882),fc(-.002,.114,1.838),fc(.030,.110,1.800)],[(.016,.010),(.026,.014),(.020,.012),(.003,.003)],HD)
 def peindre_asymetrique(c): peindre_ras(c,.45); f=c.M('hair'); c.mix(f,T('tissu1'),.85*st(1.71,1.58,c.z)); c.mix(f,T('cheveux',1.4),.5*st(1.82,1.90,c.z))
+SOUS=[(1.9185,.0,0),(1.911,.006,0),(1.902,.008,0),(1.882,.0095,0),(1.858,.0095,6),(1.838,.0085,30),(1.800,.007,53)]   # 240 triangles
 RAS=(crane_rase,crete,asymetrique)
 def nattes(b):   # Sigrun, sans le casque : raie au milieu, deux tresses devant les epaules
-    b.hair('hair',[(1.896,.062,.086,0,-.002),(1.882,.076,.100,4,-.002),(1.856,.089,.112,26,.0),(1.822,.096,.118,44,.0),(1.765,.098,.121,62,.0),(1.705,.096,.120,72,.002),(1.655,.088,.112,80,.006),(1.630,.070,.092,86,.008)],top=1.924,n=19,wav=-.025)
+    b.hair('hair',[(1.896,.062,.086,0,-.002),(1.882,.076,.100,0,-.002),(1.861,.087,.1105,0,-.001),(1.852,.090,.113,26,.0),(1.822,.096,.118,44,.0),(1.765,.098,.121,62,.0),(1.705,.096,.120,72,.002),(1.655,.088,.112,80,.006),(1.630,.070,.092,86,.008)],top=1.924,n=19,wav=-.025)
     for x in(-1,1):
         b.tube('hair',[fc(.004*x,.080,1.894),fc(.034*x,.106,1.856),fc(.070*x,.086,1.812),fc(.090*x,.052,1.755),fc(.094*x,.030,1.700)],[(.012,.010),(.024,.014),(.024,.014),(.018,.013),(.008,.008)],HD,n=6)
         b.tube('hair',[(x*(.092+.022*sst(0,4,k)),-.030-.026*k if k<5 else -.158+.001*k,1.735-.045*k) for k in range(9)],[(.016,.015)]+[(.025,.023) if k%2 else (.016,.015) for k in range(1,8)]+[(.014,.012)],LW,n=6,up=X); b.tube('noeud',[(x*.114,-.150,1.386),(x*.114,-.149,1.362)],[(.021,.019)]*2,CH,n=7,up=X); b.tube('hair',[(x*.114,-.149,1.364),(x*.114,-.148,1.338),(x*.114,-.147,1.305)],[(.012,.011),(.019,.017),(.003,.003)],CH,n=6,up=X)
@@ -104,7 +108,7 @@ def tresse(b):   # Melisande, sans la capuche : tiree sur le cote, tresse sur l'
     b.loft('noeud',chain([B[-1]+Z*.006,B[-1]-Z*.020],[(.0175,.0165)]*2,6,X),CH); b.loft('hair',chain([B[-1]-Z*.018,B[-1]-Z*.045,B[-1]-Z*.085],[(.012,.010),(.021,.016),(.003,.003)],6,X),CH)
 def peindre_tresse(c): c.tissu('noeud'); h=c.M('hair'); X_,Z_=TETE.local(c); th=np.arctan2(X_,-(c.y-HY)); c.mix(h,T('cheveux',.60),.40*(np.sin(th*34+np.sin(th*7)*2+Z_*16)*.5+.5)**2); c.mix(h,T('cheveux',1.5),.40*st(.020,.004,np.abs(Z_-1.852-.005*np.sin(th*15))))
 def raide(b):   # Sunny, sans le bandeau : longue et raide, raie au milieu ; chez l'homme, elle tient dans une capuche
-    b.hair('hair',[(1.892,.064,.090,0,.0),(1.878,.078,.103,3,.0),(1.848,.092,.115,24,.0),(1.808,.098,.120,42,.0),(1.755,.101,.123,54,.0),(1.68,.105,.126,60,.002),(1.60,.122,.138,64,.016),(1.50,.124,.142,80,.032),(1.41,.120,.146,92,.046),(1.32,.108,.140,102,.056)][:None if ELLE else -1],top=1.926,n=19,wav=-.035,w=LW)
+    b.hair('hair',[(1.892,.064,.090,0,.0),(1.878,.078,.103,0,.0),(1.860,.087,.1105,0,.0),(1.848,.092,.115,24,.0),(1.808,.098,.120,42,.0),(1.755,.101,.123,54,.0),(1.68,.105,.126,60,.002),(1.60,.122,.138,64,.016),(1.50,.124,.142,80,.032),(1.41,.120,.146,92,.046),(1.32,.108,.140,102,.056)][:None if ELLE else -1],top=1.926,n=19,wav=-.035,w=LW)
     for x in(-1,1): b.tube('hair',[fc(.004*x,.080,1.894),fc(.036*x,.110,1.856),fc(.074*x,.090,1.800),fc(.096*x,.062,1.720),fc(.104*x,.058,1.630),fc(.112*x,.088,1.540),fc(.110*x,.126,1.450),fc(.104*x,.128,1.385)],[(.012,.010),(.024,.014),(.024,.015),(.021,.014),(.021,.014),(.021,.014),(.016,.012),(.003,.003)],LW,n=6)
 def peindre_raide(c): h=c.M('hair'); X_,Z_=TETE.local(c); c.mix(h,T('cheveux',.55),.45*(np.sin(c.ang*38+np.sin(c.ang*9)*2)*.5+.5)**2); c.mix(h&(c.z>1.80),T('cheveux',.45),.75*st(.0035,.0010,np.abs(X_))); c.mix(h,T('cheveux',1.45),.40*st(.022,.004,np.abs(Z_-1.846-.005*np.sin(c.ang*15))))
 def tires(b):   # cheveux tires en arriere
@@ -124,7 +128,7 @@ def sauvage(b):   # Grouk, sans l'os : hirsute, dressee dans tous les sens
     for x,z in((-.045,1.838),(.010,1.832),(.052,1.842)): b.tube('hair',[fc(x*.6,.070,1.900),fc(x,.110,1.872),fc(x*1.25,.108,z-.012)],[(.020,.014),(.022,.015),(.003,.003)],HD,n=5)
 def peindre_sauvage(c): h=c.M('hair'); c.mix(h,T('cheveux',1.55),.45*st(.55,.85,c.n3)); c.mix(h,T('cheveux',.5),.45*st(.55,.25,c.n1))
 def gominee(b):   # Anselme : raie au milieu, plaquee, tempes degagees
-    couronne(b,TETE,'hair',[SOMMET,(1.911,.006,0),(1.905,.007,0),(1.888,.0085,0),(1.868,.0085,12),(1.850,.0080,34),(1.826,.0076,47),(1.800,.0070,56),(1.770,.0064,64),(1.742,.0060,72),(1.726,.0060,92),(1.700,.0062,106),(1.676,.0060,115),(1.668,-.003,117)],n=25)
+    couronne(b,TETE,'hair',[SOMMET,(1.911,.006,0),(1.905,.007,0),(1.888,.0085,0),(1.861,.0085,0),(1.848,.0080,28),(1.826,.0076,47),(1.800,.0070,56),(1.770,.0064,64),(1.742,.0060,72),(1.726,.0060,92),(1.700,.0062,106),(1.676,.0060,115),(1.668,-.003,117)],n=25)
     for x in(-1,1): b.tube('hair',[sur(x*d,z,.007) for d,z in((9,1.904),(24,1.884),(46,1.856),(70,1.826))],[(.008,.006),(.020,.009),(.020,.009),(.005,.004)],HD,n=6); b.tube('hair',[fc((.086+EL*.3)*x,.024,1.780),fc((.087+EL*.3)*x,.032,1.745),fc((.084+EL*.3)*x,.036,1.712)],[(.006,.010),(.008,.012),(.003,.005)],HD,n=5)
 def peindre_gominee(c): h=c.M('hair'); X_,Z_=TETE.local(c); th=np.arctan2(X_,-(c.y-HY)); c.mix(h,T('cheveux',.58),.45*(np.sin(c.y*420+np.sin(th*5)*2)*.5+.5)**2); c.mix(h&(Z_>1.835),T('cheveux',.42),.8*st(.0030,.0010,np.abs(X_))*(c.y<.03)); c.mix(h,T('cheveux',1.7),.45*st(.016,.003,np.abs(Z_-1.862)))
 
@@ -249,24 +253,24 @@ PIECES={k:v for k,v in {
  'coiffure-carre':d_ici('coiffure-carre'),
  'coiffure-courte':d_ici('coiffure-courte'),
  'coiffure-banane':coiffure('Banane gominée','eddie',banane,H.peindre_banane),
- 'coiffure-bataille':None if ELLE else coiffure('Courte en bataille','juno',P.courte,grandie=True),
+ 'coiffure-bataille':None if ELLE else coiffure('Courte en bataille','juno',P.courte,sous=SOUS),
  'coiffure-raie':coiffure('Raie sur le côté','marlow',H.courte) if ELLE else None,
  'coiffure-gominee':coiffure('Plaquée, raie au milieu','anselme',gominee,peindre_gominee),
- 'coiffure-chignon':reprise('coiffure-chignon',coiffure('Chignon bas','victoria',chignon,P.peindre_lisse)),
+ 'coiffure-chignon':coiffure('Chignon bas','victoria',P.chignon if ELLE else chignon,P.peindre_lisse,sous=[SOMMET,(1.9105,.0042,0),(1.903,.0045,0)] if ELLE else None),
  'coiffure-chignon-haut':coiffure('Chignon haut','goro',chignon_haut,peindre_chignon_haut,tissus=('a3241f','2a2a2a'),noeud=C1),
  'coiffure-bouclee':reprise('coiffure-bouclee',coiffure('Bouclée','kevin',H.bouclee,H.peindre_bouclee)),
  'coiffure-frisee':reprise('coiffure-frisee',coiffure('Frisée','juno',P.frisee,P.peindre_frisee,False,grandie=True)),
  'coiffure-tresses':coiffure('Dreadlocks','lenny',dreadlocks,H.peindre_tresses,False),
  'coiffure-frange':coiffure('Carré à frange','monica',frange,peindre_frange,False,('6a45a8','2a2a2a')),
- 'coiffure-longue':d_ici('coiffure-longue'),
+ 'coiffure-longue':d_ici('coiffure-longue') if ELLE else coiffure('Mi-longue','johnny',H.longue,None,False,sous=SOUS),
  'coiffure-raide':coiffure('Longue et raide','sunny',raide,peindre_raide,False),
  'coiffure-meches':coiffure('Très longue ondulée','alba',meches,peindre_meches,False),
  'coiffure-nattes':coiffure('Deux tresses','sigrun',nattes,peindre_nattes,False,('e0a83e','2a2a2a'),noeud=C1),
  'coiffure-tresse':coiffure("Tresse sur l'épaule",'melisande',tresse,peindre_tresse,True,('d8a53a','2a2a2a'),noeud=C1),
- 'coiffure-criniere':coiffure('Crinière rock','roxy',criniere,peindre_criniere,False),
+ 'coiffure-criniere':coiffure('Crinière rock','roxy',criniere,peindre_criniere,False,sous=SOUS),
  'coiffure-asymetrique':coiffure("Rasée d'un côté",'nyx',asymetrique,peindre_asymetrique,True,('7a2ae0','2a2a2a')),
  'coiffure-crete':coiffure('Crête','rouille',crete,peindre_crete),
- 'coiffure-sauvage':None if ELLE else coiffure('Hirsute','grok',sauvage,peindre_sauvage,False),
+ 'coiffure-sauvage':None if ELLE else coiffure('Hirsute','grok',sauvage,peindre_sauvage,False,sous=SOUS[:4]+[(1.857,.0095,0),(1.842,.0088,24),(1.800,.007,53)]),
  'coiffure-degarnie':d_ici('coiffure-degarnie'),
  'coiffure-rase':coiffure('Crâne rasé','rouille',crane_rase,peindre_ras),
  'chapeau-beret':reprise('chapeau-beret',chapeau('Béret','lucienne',P.beret,P.peindre_beret,('7a2a34','2a2028'),dict(centre=[0,round(TETE_Z(1.844),4),.0279],normale=[round(P.NB.x,4),round(P.NB.z,4),round(-P.NB.y,4)],rayons=[.0985,.0760,.1185]),True,beret=C1)),
