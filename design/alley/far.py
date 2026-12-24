@@ -22,7 +22,7 @@ def build(g):
             for i in range(n):
                 for j in range(m):
                     on=R()<.4; c=a+(b-a)*(i+.5)/n; y=1.6+j*3.7; u0,u1=c-.55,c+.55
-                    P=((u0,y,z1+.03),(u1,y,z1+.03),(u1,y+1.7,z1+.03),(u0,y+1.7,z1+.03)) if s=='S' else ((u1,y,z0-.03),(u0,y,z0-.03),(u0,y+1.7,z0-.03),(u1,y+1.7,z0-.03)) if s=='N' else ((x1+.03,y,u1),(x1+.03,y,u0),(x1+.03,y+1.7,u0),(x1+.03,y+1.7,u1)) if s=='E' else ((x0-.03,y,u0),(x0-.03,y,u1),(x0-.03,y+1.7,u1),(x0-.03,y+1.7,u0)); g.sign(*P,'winf'); ax,f,sg={'S':('z',z1,1),'N':('z',z0,-1),'E':('x',x1,1),'W':('x',x0,-1)}[s]; g.pane(ax,f+sg*.045,sg,u0+.1,u1-.1,y+.22,y+1.6,q.choice(rooms.ROOMS),q.choice(rooms.THINGS if on else rooms.NEAR),(1.9,1.35,.75) if on else (.08,.1,.18),True)
+                    P=((u0,y,z1+.03),(u1,y,z1+.03),(u1,y+1.7,z1+.03),(u0,y+1.7,z1+.03)) if s=='S' else ((u1,y,z0-.03),(u0,y,z0-.03),(u0,y+1.7,z0-.03),(u1,y+1.7,z0-.03)) if s=='N' else ((x1+.03,y,u1),(x1+.03,y,u0),(x1+.03,y+1.7,u0),(x1+.03,y+1.7,u1)) if s=='E' else ((x0-.03,y,u0),(x0-.03,y,u1),(x0-.03,y+1.7,u1),(x0-.03,y+1.7,u0)); g.sign(*P,'winf'); ax,f,sg={'S':('z',z1,1),'N':('z',z0,-1),'E':('x',x1,1),'W':('x',x0,-1)}[s]; g.pane(ax,f+sg*.045,sg,u0+.1,u1-.1,y+.22,y+1.6,q.choice(rooms.ROOMS),q.choice(rooms.NEAR+rooms.DEEP if on else rooms.NEAR),(1.9,1.35,.75) if on else (.08,.1,.18),True)
     M=('brick','brick2','brick3')
     for sx in(-1,1):
         x=33.2

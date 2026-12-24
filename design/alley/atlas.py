@@ -17,7 +17,7 @@ WANT=dict(hotelv=(48,176),hotelb=(208,32),bank=(320,40),bank2=(208,24),funeral=(
     news=(32,40),milk=(128,48),cake=(48,48),safe=(48,48),shelf=(128,64),pump=(24,40),thanks=(96,32),ghost=(160,96),elixir=(32,40),works=(96,40),slow=(48,48),laund2=(96,32),portrait=(64,80),cross=(48,24),exit=(48,16),numbers=(64,20),arrow=(48,24),vac=(96,20),stockdoor=(96,96))
 SMALL,TINY=12,()   # (en points : la hauteur d'un texte qu'on peut lire)
 # petits panneaux dessines plus grands, pour rester lisibles
-ZOOM=dict(bank2=1.8,funeral=1.6,laundry=2,garage2=1.6,marquee=1.5,deli=1.7,delifront=2,board=1.8,menu=2,rules=2.4,wanted=2.4,artists=2,nodoor=2.4,family=2.6,thanks=2,hush=2.2,laund2=1.6,exit=1.6,vac=1.6,numbers=1.6,kiosk2=1.5,news=2,vinegar=2.4,closed=2.4,cross=2.8,arrow=2,phone=2.4,cake=2,calendar=2.4,elixir=2,works=2,trio=1.8,poster1=2,poster2=2,poster3=3,plate1=2,plate2=2,plate3=2,milk=2.6,pump=2.4,stockdoor=2)
+ZOOM=dict(bank2=1.8,funeral=1.6,laundry=2,garage2=1.6,marquee=1.5,deli=1.7,delifront=2,board=1.8,menu=2,rules=2.4,wanted=2.4,artists=2,nodoor=2.4,family=2.6,thanks=2,hush=2.2,laund2=1.6,exit=1.6,vac=1.6,numbers=1.6,kiosk2=1.5,news=2,vinegar=2.4,closed=2.4,cross=2.8,arrow=2,phone=2.4,cake=2,calendar=2.4,elixir=2,works=2,trio=1.8,poster1=2,poster2=2,poster3=2.8,plate1=2,plate2=2,plate3=2,milk=2.6,pump=2.4,stockdoor=2)
 SIGNS={}
 def _pack():
     for n,k in ZOOM.items(): WANT[n]=tuple(round(v*k) for v in WANT[n])

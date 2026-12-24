@@ -1,13 +1,15 @@
-"""Ce qu'on voit par les fausses fenetres de Bourbon Alley : seize pieces, et trente-deux choses posees derriere la vitre.
+"""Ce qu'on voit par les fausses fenetres de Bourbon Alley : seize pieces, et quarante-huit choses posees derriere la vitre.
 Le jeu les met en profondeur tout seul (src/app/render/alley-rooms.ts, memes mesures) : aucun triangle de plus.
 Une piece, 128 x 128 : le mur du fond (96 x 96, soit 3 m x 3 m), puis une bande de mur de cote (32 x 96), de sol (96 x 32) et de plafond (32 x 32).
 Une chose, 64 x 96 : la fenetre y fait 48 x 80, au milieu ; ce qui depasse sert quand on regarde de biais. Vide : transparent.
-Premiere rangee : contre la vitre (12 cm). Seconde : dans la piece (75 cm)."""
+Premiere rangee : une fenetre fermee, on ne voit rien au travers (5 cm). Seconde : contre la vitre (12 cm). Troisieme : dans la piece (75 cm).
+Un batiment ou l'on entre n'a que des fenetres fermees : sa vraie piece dirait autre chose. Et jamais personne a une fenetre."""
 import math,random
-TOP=1600; ROOMS=('salon livres cuisine chambre bureau atelier bains entree reserve musique alambic grenier diner barbier cabine tableaux').split()
+TOP=1504; ROOMS=('salon livres cuisine chambre bureau atelier bains entree reserve musique alambic grenier diner barbier cabine tableaux').split()
+CLOSED='rouge vert bleu ocre prune voile baisse baisse2 lames lames2 volets volets2 volets3 planches journaux blanc'.split()
 NEAR='rouges verts lamelles store cafe chat fleurs bouteilles linge cage bleus fils guirlande vitrail chat2 rien'.split()
-DEEP='chapeau bigoudis trompette palmier lampadaire danse billets bocal enfant cuisinier mannequin violon coffre journal guetteur rien2'.split()
-THINGS=NEAR+DEEP
+DEEP='palmier lampadaire globe gramophone bocal malles mobile machine coffre fougere chevalet bateau fauteuil cheval pile rien2'.split()
+THINGS=CLOSED+NEAR+DEEP
 def spot(n): i=THINGS.index(n); return (i%16*64+8,TOP+i//16*96+8,48,80)   # la fenetre seule, sans ce qui depasse
 def draw(im,noise,font):
     """im : la planche (RGBA)"""
@@ -15,7 +17,7 @@ def draw(im,noise,font):
     q=random.Random(41); R=q.random; H=lambda c:tuple(int(c[i:i+2],16) for i in(1,3,5)) if isinstance(c,str) else c; mul=lambda c,k:tuple(max(0,min(255,int(v*k))) for v in H(c)); N=lambda x,y,s=1:noise[int(y//s)%64][int(x//s)%64]; pi=math.pi
     def room(name,wall,low,floor,ceil,furnish,lamp=(48,14),dim=.55):
         """wall(x, y), low (soubassement, 28 px) : couleurs des murs ; furnish(d, rec, ...) : les meubles du fond"""
-        i=ROOMS.index(name); X,Y=i%8*128,TOP+192+i//8*128; t=Image.new('RGB',(128,128)); p=t.load(); paper=lambda x,y:mul(low,(1.3 if y in(68,69) else .7 if x%16==0 else .92+.12*N(x//2,y//7))) if low and y>=68 else mul(wall(x,y),.94+.1*N(x,y,2)) if y>5 else mul(ceil,.8)
+        i=ROOMS.index(name); X,Y=i%8*128,TOP+288+i//8*128; t=Image.new('RGB',(128,128)); p=t.load(); paper=lambda x,y:mul(low,(1.3 if y in(68,69) else .7 if x%16==0 else .92+.12*N(x//2,y//7))) if low and y>=68 else mul(wall(x,y),.94+.1*N(x,y,2)) if y>5 else mul(ceil,.8)
         for y in range(96):
             for x in range(128): p[x,y]=paper(x if x<96 else x-96,y)
         for y in range(32):
@@ -43,13 +45,13 @@ def draw(im,noise,font):
     def chambre(d,rec,ell,lin,pol):
         [rec(a,46,a+2,95,'#c89a4a') for a in(18,28,38,48,58,68,76)]; rec(16,44,78,47,'#e0b45a'); rec(16,72,78,95,'#d8ccae'); rec(20,64,42,74,'#efe6cc'); rec(52,64,74,74,'#efe6cc'); rec(16,80,78,95,'#7a4a6a'); framed(d,rec,38,14,20,16,'#d8c8a8','#8a5a50'); rec(82,70,95,95,'#6a4030'); rec(87,58,89,70,'#c8a040'); pol([(82,58),(94,58),(91,48),(85,48)],'#ffe0a0')
     def bureau(d,rec,ell,lin,pol):
-        rec(4,42,26,95,'#4f6a5e'); [ (rec(6,44+j*13,24,54+j*13,'#5f7c6e'),rec(13,48+j*13,17,49+j*13,'#d8ccae')) for j in range(4)]; rec(36,72,90,76,'#7a4e34'); rec(38,76,88,95,'#5a3826'); rec(60,60,62,72,'#c8a040'); pol([(52,60),(70,60),(66,53),(56,53)],'#3f8a5c'); rec(74,66,86,72,'#efe6cc'); rec(40,64,50,72,'#26242c'); rec(42,60,48,64,'#efe6cc'); framed(d,rec,36,16,18,24,'#3a3a34','#d8a888'); rec(64,18,90,40,'#a07a4e'); [rec(a,b,a+5,b+6,c) for a,b,c in((66,20,'#efe6cc'),(76,22,'#efe6cc'),(83,30,'#d8a0a0'),(70,30,'#a8c0d0'))]; lin([(68,24),(78,26),(85,33),(72,33)],'#a02a30')
+        rec(4,42,26,95,'#4f6a5e'); [ (rec(6,44+j*13,24,54+j*13,'#5f7c6e'),rec(13,48+j*13,17,49+j*13,'#d8ccae')) for j in range(4)]; rec(36,72,90,76,'#7a4e34'); rec(38,76,88,95,'#5a3826'); rec(60,60,62,72,'#c8a040'); pol([(52,60),(70,60),(66,53),(56,53)],'#3f8a5c'); rec(74,66,86,72,'#efe6cc'); rec(40,64,50,72,'#26242c'); rec(42,60,48,64,'#efe6cc'); framed(d,rec,36,16,18,24,'#5a7a8a','#33503f'); rec(64,18,90,40,'#a07a4e'); [rec(a,b,a+5,b+6,c) for a,b,c in((66,20,'#efe6cc'),(76,22,'#efe6cc'),(83,30,'#d8a0a0'),(70,30,'#a8c0d0'))]; lin([(68,24),(78,26),(85,33),(72,33)],'#a02a30')
     def atelier(d,rec,ell,lin,pol):
         rec(6,20,90,54,'#8f7a58'); [ (rec(a,24,a+2,24+k,'#8a94a4' if j%2 else '#7d4a30'),rec(a-3,24,a+5,29,'#5a6272' if j%3 else '#a8b2c0')) for j,(a,k) in enumerate(((12,24),(23,18),(34,26),(45,16),(56,24),(67,20),(78,26)))]; rec(2,68,94,72,'#a8804e'); [rec(a,72,a+4,95,'#6a4630') for a in(6,84)]; rec(14,58,30,68,'#8a3a34'); rec(18,55,26,58,'#26242c'); ell(52,58,62,68,'#3f4652'); rec(66,62,82,68,'#c8a040'); rec(20,82,44,95,'#7d5236'); rec(52,80,72,95,'#8f5f3c')
     def bains(d,rec,ell,lin,pol):
         rec(30,18,58,44,'#c89a4a'); rec(32,20,56,42,'#8fb0bc'); pol([(34,40),(46,21),(50,21),(38,40)],'#c8dce0'); rec(34,54,54,60,'#efeee8'); rec(41,60,47,95,'#d8d4cc'); rec(43,49,45,54,'#b8c2d0'); rec(64,70,95,88,'#efeee8'); rec(62,67,95,71,'#ffffff'); [ell(a,60+j%2*3,a+9,69+j%2*3,'#dcecf4') for j,a in enumerate((66,73,81,88))]; rec(4,40,8,62,'#b8c2d0'); rec(3,44,16,66,'#c8788c'); ell(66,86,71,92,'#c8a040')
     def entree(d,rec,ell,lin,pol):
-        rec(52,26,86,95,'#4a2c24'); rec(55,29,83,95,'#6a4030'); [rec(a,b,a+10,b+e,'#5a3426') for a in(58,71) for b,e in((33,24),(64,26))]; ell(78,60,82,64,'#d8a540'); rec(20,30,22,95,'#6a4630'); [lin([(21,34),(a,29)],'#6a4630',2) for a in(12,30)]; pol([(10,32),(18,32),(20,66),(6,66)],'#4a5a3a'); ell(24,24,38,32,'#26222a'); rec(27,18,35,28,'#26222a'); rec(14,84,30,95,'#3a5a7a'); lin([(20,84),(16,66)],'#8a3a34',2); lin([(24,84),(27,68)],'#26242c',2)
+        rec(52,26,86,95,'#4a2c24'); rec(55,29,83,95,'#6a4030'); [rec(a,b,a+10,b+e,'#5a3426') for a in(58,71) for b,e in((33,24),(64,26))]; ell(78,60,82,64,'#d8a540'); rec(20,30,22,95,'#6a4630'); [lin([(21,34),(a,29)],'#6a4630',2) for a in(12,30)]; pol([(11,30),(14,30),(15,58),(9,58)],'#a83a34'); ell(24,24,38,32,'#26222a'); rec(27,18,35,28,'#26222a'); rec(14,84,30,95,'#3a5a7a'); lin([(20,84),(16,66)],'#8a3a34',2); lin([(24,84),(27,68)],'#26242c',2)
     def reserve(d,rec,ell,lin,pol):
         for x,y in((4,70),(30,70),(17,45),(4,20)): rec(x,y,x+24,y+24,'#a8804e'); rec(x+3,y+3,x+21,y+21,'#7d5a34'); lin([(x+3,y+3),(x+21,y+21)],'#a8804e',2)
         for x in(60,78): ell(x,60,x+16,95,'#7d5236'); rec(x,68,x+16,70,'#3e414e'); rec(x,84,x+16,86,'#3e414e')
@@ -67,7 +69,7 @@ def draw(im,noise,font):
     def cabine(d,rec,ell,lin,pol):
         rec(36,54,64,78,'#3e414e'); ell(26,22,50,46,'#26242c'); ell(48,28,74,54,'#26242c'); [ell(a,b,a+5,b+5,'#8a94a4') for a,b in((30,27),(40,27),(30,36),(40,36),(53,33),(64,33),(53,44),(64,44))]; rec(64,60,76,70,'#8a94a4'); pol([(76,62),(95,50),(95,80),(76,68)],'#fff0c0'); lin([(50,78),(36,95)],'#5a5e6a',3); lin([(50,78),(64,95)],'#5a5e6a',3); rec(4,30,20,95,'#4a3226'); [ell(5,33+j*12,19,43+j*12,'#9aa3b4') for j in range(5)]
     def tableaux(d,rec,ell,lin,pol):
-        framed(d,rec,6,16,26,32,'#7a2636','#e0b08a'); framed(d,rec,38,20,22,18,'#3a5a7a','#efe6cc'); framed(d,rec,66,14,26,36,'#c8a040','#33503f'); framed(d,rec,38,44,20,20,'#33503f','#c8788c'); rec(18,68,40,95,'#c89a4a'); rec(21,71,37,95,'#5a4a6a'); rec(60,58,62,95,'#8f5f3c'); rec(86,58,88,95,'#8f5f3c'); rec(62,56,88,80,'#efe6cc'); lin([(66,76),(72,64),(78,70),(84,60)],'#8a2f3a',2)
+        framed(d,rec,6,16,26,32,'#c8a878','#7a4e34'); framed(d,rec,38,20,22,18,'#3a5a7a','#efe6cc'); framed(d,rec,66,14,26,36,'#c8a040','#33503f'); framed(d,rec,38,44,20,20,'#33503f','#c8788c'); rec(18,68,40,95,'#c89a4a'); rec(21,71,37,95,'#5a4a6a'); rec(60,58,62,95,'#8f5f3c'); rec(86,58,88,95,'#8f5f3c'); rec(62,56,88,80,'#efe6cc'); lin([(66,76),(72,64),(78,70),(84,60)],'#8a2f3a',2)
     WB,WD='#8f5f3c','#7a4e34'
     for a in(('salon',dots('#8a3040','#b85a4a'),'#5c3828',plank(WD),'#d8ccae',salon),('livres',lambda x,y:'#3f5a4a','#4a3022',plank(WD),'#c8b898',livres),('cuisine',lambda x,y:'#c8d4c8' if x%8 and y%8 else '#8aa09a',None,tiles('#d8d4c8','#4a5a5e'),'#e0dccc',cuisine),('chambre',dots('#c8b084','#c9704f'),None,plank(WB),'#d8ccae',chambre),
         ('bureau',lambda x,y:'#a89a78','#5c3828',plank(WD),'#c8bca0',bureau),('atelier',lambda x,y:mul('#94604a',.75) if y%5==4 or (x+y//5%2*5)%10==9 else '#94604a',None,plank('#6a5240',10),'#8a7058',atelier),('bains',lambda x,y:'#d8e0dc' if x%8 and y%8 else '#a0b0ae','#5f8a94',tiles('#e8e8e0','#6a8a94',6),'#e8e6dc',bains),('entree',stripes('#7f8f74','#96a285'),'#5c3828',tiles('#cfc4ae','#5a4a44'),'#d8ccae',entree),
@@ -85,9 +87,6 @@ def draw(im,noise,font):
         def f(rec,ell,lin,pol,p): cloth(p,lambda x,y:x<open_(y) or 47-x<open_(y),c); rec(-8,-8,56,2,rod)
         return f
     tie=lambda y:18-13*math.exp(-((y-48)/13)**2)
-    def person(rec,ell,lin,pol,coat,skin='#e0b08a',hair='#3a2418',x=24,y=30,shirt=None):
-        """un buste : la tete est en (x, y)"""
-        pol([(x-17,88),(x-15,y+22),(x-7,y+14),(x+7,y+14),(x+15,y+22),(x+17,88)],coat); pol([(x-5,y+14),(x+5,y+14),(x,y+30)],shirt or mul(coat,1.5)); rec(x-3,y+7,x+3,y+15,mul(skin,.85)); ell(x-8,y-10,x+8,y+10,skin); ell(x-8,y-12,x+8,y-3,hair); [rec(x+s-1,y-1,x+s,y+1,'#1e1a22') for s in(-3,4)]; lin([(x-2,y+6),(x+3,y+6)],mul(skin,.6))
     def chat(rec,ell,lin,pol,x,c): ell(x,54,x+18,80,c); ell(x+10,44,x+22,57,c); pol([(x+11,49),(x+12,41),(x+16,46)],c); pol([(x+17,46),(x+21,41),(x+22,50)],c); lin([(x+2,76),(x-5,70),(x-6,60)],c,3); [rec(a,49,a+1,50,'#ffd060') for a in(x+13,x+18)]
     def fils(rec,ell,lin,pol,p): lin([(-8,16),(56,20)],'#a88f60'); [ (rec(a,17+j%2,a+9,17+k,c),rec(a,17+j%2,a+1,20,'#c8a040')) for j,(a,k,c) in enumerate(((-4,26,'#efe6cc'),(9,34,'#c8788c'),(22,20,'#5ab4ff'),(35,30,'#efe6cc')))]
     def rail(rec): rec(-8,-8,56,2,'#c8a040')
@@ -103,20 +102,48 @@ def draw(im,noise,font):
         fils=fils,guirlande=lambda rec,ell,lin,pol,p:(rail(rec),[ (lin([(a,2),(a,60-abs(24-a))],'#8a6a3a'),[ell(a-2,j,a+2,j+4,c) for j,c in zip(range(8+a%3*3,58-abs(24-a),10),('#e8485a','#ffd060','#5ab4ff','#7dffa0','#e8485a'))]) for a in range(-4,56,9)]),
         vitrail=lambda rec,ell,lin,pol,p:(rec(-8,-8,56,30,'#3a5a9a'),[pol([(a,30),(a+8,-2),(a+16,30)],c) for a,c in((-10,'#c84a4a'),(6,'#e0b040'),(22,'#c84a4a'),(38,'#e0b040'))],[lin([(a,30),(a+8,-2),(a+16,30)],'#26242c',2) for a in(-10,6,22,38)],rec(-8,29,56,32,'#26242c')),
         rien=lambda *a:None)
-    def chapeau(rec,ell,lin,pol,p): person(rec,ell,lin,pol,'#4a4654',y=34,shirt='#efe6cc'); rec(10,24,38,27,'#26222a'); rec(15,13,33,24,'#26222a'); rec(15,21,33,23,'#8a2f3a')
-    def bigoudis(rec,ell,lin,pol,p): person(rec,ell,lin,pol,'#c8788c',hair='#a85a2a'); [ell(a,b,a+6,b+6,'#5ab4c8') for a,b in((13,20),(18,15),(24,14),(30,18),(12,27),(32,26))]; lin([(38,60),(44,48)],'#e0b08a',4); rec(41,40,46,48,'#efe6cc')
-    def trompette(rec,ell,lin,pol,p): person(rec,ell,lin,pol,'#2f4a78',skin='#8a5a3c',hair='#1e1418',x=20,shirt='#efe6cc'); rec(27,35,46,37,'#e0ad3c'); pol([(44,36),(54,29),(54,43)],'#e0ad3c'); rec(32,37,40,41,'#e0ad3c'); lin([(34,58),(38,42)],'#2f4a78',6); ell(35,38,41,43,'#8a5a3c')
     def palmier(rec,ell,lin,pol,p): rec(16,66,34,90,'#a8623c'); rec(14,62,36,67,'#c87a4a'); lin([(25,62),(24,34)],'#6a4a2a',3); [ (lin([(24,34),(24+dx*.6,34+dy*.6-6),(24+dx,34+dy)],'#3f7a4a',4),lin([(24,34),(24+dx*.6,34+dy*.6-6),(24+dx,34+dy)],'#6aa860')) for dx,dy in((-22,4),(22,2),(-17,-14),(17,-16),(-4,-24),(6,-22),(-20,18),(20,16))]
     def lampadaire(rec,ell,lin,pol,p): rec(23,30,26,92,'#c8a040'); pol([(8,34),(41,34),(33,10),(16,10)],'#ffd88a'); [lin([(8+i*7,34),(16+i*3.6,10)],'#e0a84a') for i in range(6)]; [lin([(a,34),(a,38)],'#c8503a') for a in range(9,42,4)]
-    def danse(rec,ell,lin,pol,p): person(rec,ell,lin,pol,'#2a2830',x=16,y=28,shirt='#efeee8'); person(rec,ell,lin,pol,'#a83a4a',hair='#c89a3a',x=34,y=32); lin([(24,58),(44,46),(50,38)],'#2a2830',5); ell(48,33,53,38,'#e0b08a')
-    def billets(rec,ell,lin,pol,p): person(rec,ell,lin,pol,'#5a4a3a',hair='#8a8a8a',shirt='#efe6cc'); rec(12,24,36,27,'#33604a'); [rec(a,70-k,a+9,84,'#6f9a70') or [lin([(a,70-k+j*3),(a+9,70-k+j*3)],'#3f6a4a') for j in range(int((14+k)/3))] for a,k in((0,10),(12,4),(27,6),(38,14))]; rec(-8,78,56,88,'#7a4e34')
+    def globe(rec,ell,lin,pol,p): rec(-8,74,56,78,'#8f5f3c'); rec(-8,78,56,90,'#5a3826'); rec(14,71,36,74,'#c8a040'); ell(7,34,43,70,'#c8a040'); ell(10,36,40,66,'#3a6a94'); pol([(15,42),(24,39),(26,46),(20,54),(16,50)],'#7a9a4a'); pol([(29,44),(37,46),(36,58),(30,62),(27,53)],'#c8a860'); lin([(12,51),(38,51)],'#7ab4d0'); rec(24,69,27,72,'#c8a040')
+    def gramophone(rec,ell,lin,pol,p): rec(-8,76,56,80,'#8f5f3c'); rec(-8,80,56,90,'#5a3826'); rec(8,62,36,76,'#7a4632'); rec(10,60,34,62,'#26242c'); lin([(30,60),(36,46),(24,40)],'#c8a040',3); pol([(28,46),(24,36),(-4,16),(-6,50)],'#d8a540'); ell(-12,16,2,50,'#b8842e'); ell(-9,21,-1,45,'#5a3a1a')
     def bocal(rec,ell,lin,pol,p): rec(-8,70,56,74,'#8f5f3c'); rec(2,74,5,90,'#6a4630'); rec(43,74,46,90,'#6a4630'); ell(10,42,40,71,'#5a94b8'); ell(13,45,37,68,'#7ab4d0'); rec(17,40,33,45,'#a8d0e0'); ell(20,53,30,60,'#f08a30'); pol([(30,56),(35,52),(35,61)],'#f08a30'); rec(22,55,23,56,'#17151d'); lin([(17,68),(15,58)],'#3f8a5a',2)
-    def enfant(rec,ell,lin,pol,p): rec(-8,66,56,69,'#6a4630'); ell(15,48,35,68,'#e8b890'); ell(14,44,36,56,'#c8602a'); [rec(a,57,a+2,60,'#1e1a22') for a in(20,29)]; [ell(a,64,a+7,69,'#e8b890') for a in(9,35)]; rec(-8,69,56,90,'#8a5a3c')
-    def cuisinier(rec,ell,lin,pol,p): person(rec,ell,lin,pol,'#efeee8',x=20,y=34,shirt='#c8302c'); rec(13,14,27,26,'#ffffff'); ell(10,8,30,20,'#ffffff'); lin([(14,42),(26,42)],'#3a2418',2); lin([(36,64),(46,58)],'#e0b08a',4); rec(36,54,56,57,'#26242c'); ell(40,42,54,48,'#e8c878')
-    def mannequin(rec,ell,lin,pol,p): rec(23,62,26,92,'#6a4630'); pol([(12,24),(20,20),(29,20),(37,24),(33,44),(39,66),(10,66),(16,44)],'#c84a5a'); pol([(20,20),(29,20),(25,34)],'#e0c8a0'); rec(21,10,28,20,'#e0c8a0'); lin([(16,44),(33,44)],'#e8c040',2); lin([(12,26),(14,56)],'#e8c040'); [ell(a,b,a+2,b+2,'#efe6cc') for a,b in((24,48),(24,54),(24,60))]
-    def violon(rec,ell,lin,pol,p): person(rec,ell,lin,pol,'#3a2a4a',hair='#c8c4c0',x=26,y=28,shirt='#efeee8'); ell(4,38,20,50,'#a85a2a'); ell(0,40,10,49,'#a85a2a'); lin([(-8,46),(4,44)],'#3a2418',3); lin([(2,26),(18,56)],'#efe6cc',2); lin([(40,56),(20,50)],'#3a2a4a',5)
+    def malles(rec,ell,lin,pol,p): [ (rec(a,b,c,e,m),rec(a,b+4,c,b+5,mul(m,.6)),[rec(u,b,u+3,e,mul(m,.6)) for u in(a+6,c-9)],rec((a+c)//2-4,b-3,(a+c)//2+4,b-1,mul(m,.5))) for a,b,c,e,m in((2,72,46,92,'#7a4632'),(6,54,42,71,'#5f7c6e'),(10,40,36,53,'#b8843e'))]; rec(12,60,18,65,'#efe6cc'); rec(30,78,38,85,'#c8788c')
+    def mobile(rec,ell,lin,pol,p): lin([(24,-8),(24,8)],'#c8a040'); lin([(2,12),(46,6)],'#8f5f3c',2); [ (lin([(a,b),(a,c-r)],'#8a8070'),ell(a-r,c-r,a+r,c+r,m)) for a,b,c,r,m in((3,12,34,6,'#e07a3a'),(15,10,50,5,'#7ab4d0'),(30,8,28,4,'#c8c4c0'),(45,6,42,8,'#d8b060'))]; lin([(33,46),(56,38)],'#efe6cc',2)
+    def machine(rec,ell,lin,pol,p): rec(-8,74,56,78,'#a8804e'); rec(-8,78,56,90,'#6a4630'); pol([(4,74),(44,74),(38,58),(10,58)],'#26242c'); rec(6,52,42,59,'#3e414e'); rec(12,34,36,54,'#efe6cc'); [lin([(15,38+j*4),(33-j%2*6,38+j*4)],'#8a8070') for j in range(4)]; [rec(11+i*6-j,62+j*4,14+i*6-j,64+j*4,'#d8ccae') for i in range(5) for j in range(3)]
     def coffre(rec,ell,lin,pol,p): rec(4,40,44,92,'#4a525e'); rec(8,44,40,88,'#6a7484'); ell(17,54,33,70,'#b8c2d0'); [lin([(25-9*math.cos(a),62-9*math.sin(a)),(25+9*math.cos(a),62+9*math.sin(a))],'#e0ad3c',2) for a in(.3,1.35,2.4)]; rec(12,30,30,39,'#e0ad3c'); rec(16,23,36,30,'#e0ad3c'); [rec(a,26,a+1,29,'#8a6420') for a in(20,26,32)]; rec(34,33,42,39,'#6f9a70')
-    def journal(rec,ell,lin,pol,p): person(rec,ell,lin,pol,'#6a5a48',hair='#5a3a22',y=26); rec(2,42,47,80,'#e8e0cc'); rec(24,42,25,80,'#b8ae98'); rec(5,45,22,49,'#3a342e'); [lin([(a,53+j*4),(a+16,53+j*4)],'#8a8070') for a in(5,28) for j in range(6)]; rec(29,45,44,58,'#8a8478'); [ell(a,58,a+5,64,'#e0b08a') for a in(-2,45)]
-    def guetteur(rec,ell,lin,pol,p): person(rec,ell,lin,pol,'#5a3a2c',hair='#26222a',y=36); [ (rec(a,32,a+9,40,'#26242c'),ell(a+1,33,a+8,40,'#a8d0e8')) for a in(13,25)]; [lin([(a,66),(b,42)],'#5a3a2c',6) for a,b in((8,16),(41,33))]
-    DEEPLY=dict(chapeau=chapeau,bigoudis=bigoudis,trompette=trompette,palmier=palmier,lampadaire=lampadaire,danse=danse,billets=billets,bocal=bocal,enfant=enfant,cuisinier=cuisinier,mannequin=mannequin,violon=violon,coffre=coffre,journal=journal,guetteur=guetteur,rien2=lambda *a:None)
-    for n in THINGS: thing(n,{**NEARLY,**DEEPLY}[n])
+    def fougere(rec,ell,lin,pol,p): [lin([(24,-8),(a,22)],'#c8a040') for a in(14,34)]; [lin([(24,24),(24+dx*.6,18+dy*.2),(24+dx,24+dy)],c,3) for dx,dy,c in((-26,26,'#3f7a4a'),(26,24,'#3f7a4a'),(-18,40,'#5a9a5a'),(18,38,'#5a9a5a'),(-8,46,'#3f7a4a'),(9,48,'#6aa860'),(-24,8,'#5a9a5a'),(24,6,'#6aa860'))]; pol([(12,20),(36,20),(32,34),(16,34)],'#c87a4a')
+    def chevalet(rec,ell,lin,pol,p): lin([(24,4),(6,92)],'#8f5f3c',3); lin([(24,4),(42,92)],'#8f5f3c',3); rec(2,18,46,58,'#efe6cc'); rec(4,20,44,56,'#e0a060'); rec(4,42,44,56,'#3a5a7a'); ell(26,34,38,46,'#ffe0a0'); rec(4,43,44,56,'#3a5a7a'); pol([(10,46),(16,30),(18,46)],'#efeee8'); rec(8,46,20,48,'#7a2636'); rec(0,59,48,62,'#6a4630')
+    def bateau(rec,ell,lin,pol,p): rec(-8,68,56,72,'#8f5f3c'); rec(-8,72,56,90,'#6a4630'); ell(-2,38,40,68,'#6a94a8'); rec(38,48,54,58,'#6a94a8'); rec(52,47,56,59,'#a8804e'); pol([(6,58),(32,58),(28,63),(10,63)],'#7a2636'); lin([(14,58),(14,43)],'#4a3022'); lin([(23,58),(23,42)],'#4a3022'); pol([(15,44),(21,55),(15,55)],'#efeee8'); pol([(24,43),(31,55),(24,55)],'#efeee8')
+    def fauteuil(rec,ell,lin,pol,p): rec(6,48,42,92,'#5f7c4a'); ell(6,40,42,60,'#5f7c4a'); rec(0,64,9,92,'#4a643a'); rec(39,64,48,92,'#4a643a'); [ell(a,b,a+2,b+2,'#c8b060') for a in(14,23,32) for b in(52,62)]; rec(11,76,37,84,'#c8a040')
+    def cheval(rec,ell,lin,pol,p): lin([(-2,82),(10,88),(38,88),(52,80)],'#a83a34',3); [lin([(a,66),(b,87)],'#c8a878',4) for a,b in((12,8),(36,40))]; ell(8,52,42,70,'#d8ccae'); pol([(32,58),(38,32),(46,34),(54,44),(50,48),(43,45),(42,62)],'#d8ccae'); pol([(36,32),(32,56),(28,54),(33,34)],'#8a3a34'); rec(44,39,45,40,'#26242c'); lin([(9,58),(0,72)],'#8a3a34',4); pol([(16,52),(30,52),(28,60),(18,60)],'#3a5a9a')
+    def pile(rec,ell,lin,pol,p): rec(-8,82,56,90,'#8f5f3c'); [ (rec(6+o,82-6*(j+1),38+o,81-6*j,c),rec(34+o,83-6*(j+1),38+o,80-6*j,'#efe6cc')) for j,(o,c) in enumerate(((0,'#8a3a34'),(4,'#2f4f6a'),(-2,'#4f6a3a'),(3,'#c8a040'),(0,'#5a3a70'),(5,'#8a3a34')))]; rec(14,38,24,45,'#efeee8'); lin([(24,40),(28,41),(25,44)],'#efeee8'); lin([(17,36),(20,30),(17,25)],'#8a94a4')
+    # ---- les fenetres fermees : la case est pleine, d'un bord a l'autre
+    def tires(c,rod='#c8a040',fold=5):
+        def f(rec,ell,lin,pol,p): cloth(p,lambda x,y:True,c,fold); lin([(24,-8),(25,40),(24,96)],mul(c,.45)); [rec(-8,b,56,b+1,mul(c,.62)) for b in(74,)]; rec(-8,-8,56,2,rod)
+        return f
+    def baisse(c,cord='#efe6cc'):
+        def f(rec,ell,lin,pol,p):
+            for y in range(96):
+                for x in range(64): p[x,y]=(*mul(c,(.93 if y%22==0 else 1)*(.94+.1*N(x,y,3))),255)
+            rec(-8,66,56,69,mul(c,.62)); lin([(24,69),(24,73)],cord); ell(22,72,26,76,'#c8a040'); rec(-8,-8,56,1,mul(c,.5))
+        return f
+    def lames(c,cord='#efe6cc'):
+        def f(rec,ell,lin,pol,p): rec(-8,-8,56,88,mul(c,.55)); [rec(-8,j*5,56,j*5+3,mul(c,.9+.14*(j%3==0))) for j in range(-2,18)]; [lin([(a,-8),(a,88)],cord) for a in(10,38)]
+        return f
+    def volets(c):
+        def f(rec,ell,lin,pol,p):
+            rec(-8,-8,56,88,mul(c,.8))
+            for a in(-6,25):
+                for b,e in((2,36),(42,76)): rec(a+4,b,a+25,e,mul(c,.5)); [rec(a+4,y,a+25,y+2,c) for y in range(b,e-1,4)]
+            rec(23,-8,24,88,mul(c,.35)); [rec(a,38,a+3,41,'#c8a040') for a in(18,27)]
+        return f
+    def planches(rec,ell,lin,pol,p): rec(-8,-8,56,88,'#1e1a22'); [ (pol([(-8,b+t),(56,b-t),(56,b+11-t),(-8,b+11+t)],c),lin([(-8,b+4+t),(56,b+4-t)],mul(c,.8)),[rec(a,b+5,a+1,b+6,'#d8d0c0') for a in(-2,2,45,49)]) for b,t,c in((-9,0,'#8f6a44'),(2,1,'#a8804e'),(14,-1,'#8a6640'),(26,1,'#9a744a'),(38,0,'#a8804e'),(50,-1,'#8f6a44'),(61,1,'#a07a4e'),(73,0,'#8a6640'),(84,0,'#9a744a'))]
+    def journaux(rec,ell,lin,pol,p):
+        for a,b,c in((-8,-8,'#d8ccae'),(17,-8,'#cfc2a0'),(40,-8,'#ddd2b8'),(-8,24,'#cbbd9a'),(12,22,'#e0d6bc'),(36,26,'#d2c6a6'),(-8,54,'#ddd2b8'),(18,52,'#cfc2a0'),(42,56,'#d8ccae')): rec(a,b,a+26,b+42,c); rec(a+2,b+3,a+20,b+6,'#4a443e'); [lin([(a+2+k*10,b+10+j*3),(a+9+k*10,b+10+j*3)],'#9a907c') for j in range(9) for k in(0,1) if (j+k*2+a)%7]; rec(a,b,a,b+42,mul(c,.75))
+    def blanc(rec,ell,lin,pol,p):   # le blanc passe sur la vitre d'un local en travaux
+        for y in range(96):
+            for x in range(64): p[x,y]=(*mul('#c8ccc8',.8+.07*math.sin((x*.9+7*math.sin(y/9)+y*.35)/3.1)+.16*N(x,y,2)),255)
+    SHUT=dict(rouge=tires('#a83a3a'),vert=tires('#4a7a5a'),bleu=tires('#4a5a94',fold=7),ocre=tires('#c89a4a','#6a4630'),prune=tires('#7a4a6a',fold=6),voile=tires('#d8ccb4','#8f5f3c',4),baisse=baisse('#d8c48c'),baisse2=baisse('#5f8a70'),lames=lames('#b08a58'),lames2=lames('#c8ccc8','#8a94a4'),volets=volets('#4f7a5e'),volets2=volets('#7a5238'),volets3=volets('#54708a'),planches=planches,journaux=journaux,blanc=blanc)
+    DEEPLY=dict(palmier=palmier,lampadaire=lampadaire,globe=globe,gramophone=gramophone,bocal=bocal,malles=malles,mobile=mobile,machine=machine,coffre=coffre,fougere=fougere,chevalet=chevalet,bateau=bateau,fauteuil=fauteuil,cheval=cheval,pile=pile,rien2=lambda *a:None)
+    for n in THINGS: thing(n,{**SHUT,**NEARLY,**DEEPLY}[n])
+    for n in CLOSED: x,y,_,_=spot(n); assert im.crop((x-8,y-8,x+56,y+88)).getchannel('A').getextrema()==(255,255),n+' : on voit au travers'

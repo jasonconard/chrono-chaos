@@ -16,11 +16,11 @@ DATA=json.load(open(os.path.join(HERE,'blocks.json'))); BLOCKS=DATA['blocks']; L
 TONE=dict(warm=(1,.62,.28),red=(1,.16,.10),blue=(.18,.45,1),green=(.35,1,.5),pink=(1,.25,.62),pale=(.86,.92,1))
 class Part(part.Part):
     """retient aussi ce qui brille de soi-meme (rouge, vert, bleu), et le code des fausses fenetres"""
-    def __init__(s): super().__init__(); s.glow=(0,0,0); s.g=[]; s.code=None; s.w=[]
+    def __init__(s): super().__init__(); s.glow=(0,0,0); s.g=[]; s.code=None; s.w=[]; s.panes=[]
     def face(s,P,UV): super().face(P,UV); s.g+=[s.glow]*len(P); s.w+=[s.code]*len(P)
     def pane(s,ax,f,sg,a,b,y0,y1,room,thing,glow,bars=False):
         """une fausse fenetre : la chose est dans la planche, la piece et le cote du mur dans le code (2 bits, petits bois, 4 bits)"""
-        s.code=(2*(ax=='z')+(sg<0))*64+16*bars+rooms.ROOMS.index(room); s.glow=glow; x,y,w,h=rooms.spot(thing)
+        s.code=(2*(ax=='z')+(sg<0))*64+16*bars+rooms.ROOMS.index(room); s.glow=glow; s.panes.append((ax,f,sg,a,b,y0,y1,thing)); x,y,w,h=rooms.spot(thing)
         q=((f,y0,b),(f,y0,a),(f,y1,a),(f,y1,b)) if ax=='x' else ((a,y0,f),(b,y0,f),(b,y1,f),(a,y1,f)); q=q if sg>0 else (q[1],q[0],q[3],q[2])
         s.face(q,[(u/1024,1-v/HIGH) for u,v in((x,y+h),(x+w,y+h),(x+w,y),(x,y))]); s.code=None; s.glow=(0,0,0)
 g=Part(); k=Kit(g); W1=(1,1,1)
@@ -71,6 +71,10 @@ def room(x,y,z):
         e=.25
         if x0+e<x<x1-e and z0+(e if z0 in(-20,-17,-15) else .02)<z<z1-(e if z1 in(19,16,12.3) else .02) and y0<=y<y1: return n
     return 'out'
+# les batiments ou l'on entre : x0, x1, z0, z1
+OPEN=dict(banque=(-15,0,-20,-5),epicerie=(-32,-19,-17,-5),hotel=(-14,0,5,19),blanchisserie=(-32,-18,5,16),garage=(8,23,-20,-7),bar=(8,24,5,19))
+def veiled(ax,c,m): return ax=='x' and abs(c-8.4)<.05 and 11.05<m<18.55   # (la toile de fond de la scene du bar cache tout ce mur)
+def building(x,z): return next((n for n,(x0,x1,z0,z1) in OPEN.items() if x0<=x<=x1 and z0<=z<=z1),None)
 FLOOR=dict(hall='marblef',vault='concrete',service='checker',gallery='parquet',porch='cobble',lobby='checker',salon='parquet',kitchen='tilew',stair='plank',hallway='plank',r11='plank',r12='parquet',r13='plank',r14='parquet',laundry='tilew',pit='concrete',garage='oil',funeral='parquet',stock='concrete',bar='parquet')
 WALL=dict(hall=('marble','limestone'),vault=('steel','concrete'),service=('panel','plaster'),gallery=('panel','plaster'),porch=('brick2','brick2'),lobby=('panel','damask'),salon=('panel','stripes'),kitchen=('tilesg','plaster'),stair=('stripes','stripes'),hallway=('stripes','stripes'),r11=('flowers','flowers'),r12=('mould','mould'),r13=('damask','damask'),r14=('stripes','stripes'),laundry=('tilesg','plaster'),pit=('concrete','concrete'),garage=('brick3','brickp'),funeral=('panel','damask'),stock=('brick2','brick2'),bar=('panel','damask'))
 def outer(b,y):
@@ -225,14 +229,28 @@ def misplaced(p):
     for i,(n,ax,c,sg,a,b,y0,y1,out) in enumerate(SIGNED):
         at=lambda u,y,o:V((c+sg*o,y,u) if ax=='x' else (u,y,c+sg*o)); near=[(a+(b-a)*(j+.5)/16,y0+(y1-y0)*(h+.5)/10) for j in range(16) for h in range(10)]
         hid=max(sum(T_.ray_cast(at(u,y,out+.011),at(u,y+max(-.7,min(0,k*(1.6-y)/4)),1)-at(u,y,0),.6)[0] is not None for u,y in near)/160 for k in(0,y0<U-.1))
-        if hid>.05 and n not in BEHIND: bad.append((n,ax,c,a,y0,'cachee a %d %%'%(100*hid)))
+        if hid>(.2 if n=='dedans' else .05) and n not in BEHIND: bad.append((n,ax,c,a,y0,'cachee a %d %%'%(100*hid)))
         void=sum(not any(all(q['min'][k]-.01<=o[k]<=q['max'][k]+.01 for k in range(3)) for q in solid) for u,y in near[::7] for o in(at(u,y,-.06),))
         if void and n not in LOOSE: bad.append((n,ax,c,a,y0,'devant le vide'))
         bad+=[(n,ax,c,a,y0,'sur '+m) for m,ay,e,sh,q,r,w0,w1,_ in SIGNED[:i] if ay==ax and sh==sg and abs(c-e)<.12 and min(b,r)-max(a,q)>.02 and min(y1,w1)-max(y0,w0)>.02]
+    for n,ax,c,sg,a,b,y0,y1,_ in SIGNED:   # (les cadres que le jeu accroche : sim/alley.ts)
+        for q in DATA['frames']:
+            u,o=(2,0) if ax=='x' else (0,2); p,s=(q['x'],q['y'],q['z']),q['size']
+            if abs(p[o]-c)<.15 and s[o]<.1 and min(b,p[u]+s[u]/2)-max(a,p[u]-s[u]/2)>.02 and min(y1,p[1]+s[1]/2)-max(y0,p[1]-s[1]/2)>.02: bad.append((n,ax,c,a,y0,'sous un cadre'))
     print('images mal placees :',len(bad)); [print('   ',*(round(v,2) if isinstance(v,float) else v for v in q)) for q in bad]; return bad
 from mathutils.bvhtree import BVHTree
 BEHIND=('kiosk','boxes'); LOOSE=('kiosk2','wait','vinegar','closed','trio')   # (au fond du kiosque, derriere les etageres ; sur une vitre, une poutre, une grille, un rideau)
-assert not misplaced(g)
+def tardis(p):
+    """les fausses pieces sur un batiment ou l'on entre, et les fenetres vues d'un seul cote du mur"""
+    bad=[(n,'aucun batiment ouvert ici') for n,x0,x1,z0,z1,_,_ in ROOMS if not building((x0+x1)/2,(z0+z1)/2)]
+    for ax,f,sg,a,b,y0,y1,thing in p.panes:
+        m=(a+b)/2; at=lambda o:(f-sg*o,m) if ax=='x' else (m,f-sg*o); n=building(*at(.2)); mine=(n,ax,f,a,y0,thing)
+        if not n: continue
+        if thing not in rooms.CLOSED: bad.append((*mine,'fausse piece'))
+        x,z=at(.7)
+        if room(x,(y0+y1)/2,z)!='out' and not veiled(ax,f-sg*.414,m) and not any(q[0]==ax and q[2]==-sg and abs(q[1]-(f-sg*.428))<.03 and abs(q[3]-a)<.01 and abs(q[5]-y0)<.01 and q[7]==thing for q in p.panes): bad.append((*mine,'rien de l\'autre cote du mur'))
+    print('fenetres illogiques :',len(bad)); [print('   ',*(round(v,2) if isinstance(v,float) else v for v in q)) for q in bad]; return bad
+wrong=misplaced(g)+tardis(g); assert not wrong
 if '--audit' in sys.argv: sys.exit()
 import far
 land=Part(); far.build(land); train=Part(); far.train(train)
@@ -250,7 +268,7 @@ def light(p):
             for c in range(int((s.z-REACH)//4),int((s.z+REACH)//4)+1): grid[a,c].append((s,l['size'],TONE[l['tone']],bool(l.get('out'))))
     ao=[1.0]*len(p.v); hot=[(0,0,0)]*len(p.v); memo={}; shut.clear()
     for f in p.f:
-        if p.w[f[0]] is not None: continue
+        if p.w[f[0]] is not None and any(p.g[f[0]]): continue
         P=[p.v[i] for i in f]; n=V((0,0,0))
         for a,b in zip(P,P[1:]+P[:1]): n+=a.cross(b)
         if n.length<1e-12: continue

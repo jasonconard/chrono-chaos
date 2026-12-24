@@ -2,16 +2,23 @@
 def build(E):
     G=globals(); G.update({n:v for n,v in E.items() if n!='build'}); facades(); furniture(); roofs(); backyards()
 TRIM=('cream','dark','white','green','brown'); LIT=((1.15,.84,.5),(1.12,.9,.62),(1.15,.78,.42),(1.02,.88,.68)); DARK=(.09,.115,.2); seen=[]; Q=__import__('random').Random(5)
-def behind(at,on):
-    """ce qu'on voit : la piece et la chose les moins vues autour de la"""
+CLOSED=dict(banque='baisse2 lames baisse volets2',epicerie='planches volets baisse',hotel='rouge ocre voile vert prune',blanchisserie='voile blanc baisse vert lames2',garage='lames2 journaux blanc planches volets3',bar='prune volets2 bleu rouge')   # (la ou l'on entre : fermees)
+def behind(at,on,shut=None):
+    """ce qu'on voit : la piece et la chose les moins vues autour de la ; une fenetre fermee sur un batiment ou l'on entre"""
     far=lambda k,n:min((math.dist(at,p) for p,*v in seen if v[k]==n),default=60)+Q.random()*(9 if k else 5)
-    room_=max((n for n in rooms.ROOMS if n!='cabine'),key=lambda n:far(0,n)); thing=max((n for n in rooms.THINGS if on or n in rooms.NEAR or n=='guetteur'),key=lambda n:far(1,n)); return room_,thing
+    if shut: return rooms.ROOMS[0],max(CLOSED[shut].split(),key=lambda n:far(1,n))
+    room_=max((n for n in rooms.ROOMS if n!='cabine'),key=lambda n:far(0,n)); thing=max((n for n in rooms.NEAR+rooms.DEEP*on),key=lambda n:far(1,n)); return room_,thing
 def window(on,wall,a,y,w=1.05,h=None,see=(None,None)):
-    """une fausse fenetre : un vrai cadre, et derriere la vitre une piece que le jeu met en profondeur (render/alley-rooms.ts). see : la piece, la chose"""
-    h=(h or w*80/48)-.15; ax,c,sg=wall; m=a+w/2; at=(c,y,m) if ax=='x' else (m,y,c); room_,thing=(p or q for p,q in zip(see,behind(at,on))); seen.append((at,room_,thing)); back='WENS'[2*(ax=='z')+(sg<0)]
+    """une fausse fenetre : un vrai cadre, et derriere la vitre une piece que le jeu met en profondeur (render/alley-rooms.ts). see : la piece, la chose
+    Un batiment ou l'on entre n'a que des fenetres fermees, et on les retrouve de l'autre cote du mur (alley.py, tardis)"""
+    h=(h or w*80/48)-.15; ax,c,sg=wall; m=a+w/2; at=(c,y,m) if ax=='x' else (m,y,c); shut=building(*((c-sg*.2,m) if ax=='x' else (m,c-sg*.2))); room_,thing=(p or q for p,q in zip(see,behind(at,on,shut))); seen.append((at,room_,thing)); back='WENS'[2*(ax=='z')+(sg<0)]
     trim=TRIM[int(abs(c)*7+(ax=='x')+(sg>0)*2)%5]; SIGNED.append(('fenetre',ax,c,sg,a,a+w,y-.1,y+h+.14,.15)); p,q=a+.1,a+w-.1
-    g.pane(ax,c+sg*.014,sg,p,q,y,y+h,room_,thing,LIT[Q.randrange(4)] if on else DARK); [bx(ax,c,c+sg*.1,u,v,y,y+h,'limestone',back+'TB') for u,v in((a,p),(q,a+w))]
+    g.pane(ax,c+sg*.014,sg,p,q,y,y+h,room_,thing,tuple(v*(.72 if shut else 1) for v in LIT[Q.randrange(4)]) if on else DARK); [bx(ax,c,c+sg*.1,u,v,y,y+h,'limestone',back+'TB') for u,v in((a,p),(q,a+w))]
     bx(ax,c,c+sg*.055,m-.02,m+.02,y,y+h,trim,back+'TB'); bx(ax,c,c+sg*.045,p,q,y+h*.52,y+h*.52+.04,trim,back)
+    n=c-sg*.4; into=(n-sg*.3,y+h/2,m) if ax=='x' else (m,y+h/2,n-sg*.3)
+    if shut and room(*into)!='out' and not veiled(ax,n,m):   # dedans : la meme, eclairee par les lampes de la piece
+        SIGNED.append(('dedans',ax,n,-sg,a,a+w,y-.1,y+h+.1,.1)); g.pane(ax,n-sg*.028,-sg,p,q,y,y+h,room_,thing,(0,0,0)); front='WENS'[2*(ax=='z')+(sg>0)]
+        [bx(ax,n,n-sg*.07,*e,trim,front) for e in((a,p,y-.1,y+h+.1),(q,a+w,y-.1,y+h+.1),(p,q,y-.1,y),(p,q,y+h,y+h+.1))]; bx(ax,n,n-sg*.05,m-.02,m+.02,y,y+h,trim,front+'TB'); bx(ax,n,n-sg*.045,p,q,y+h*.52,y+h*.52+.04,trim,front)
     bx(ax,c,c+sg*.14,a-.08,a+w+.08,y-.1,y,'limestone',back); bx(ax,c,c+sg*.12,a-.05,a+w+.05,y+h,y+h+.14,'limestone',back)
 def rows(wall,a,b,ys,gap=2.3,w=1.05,on=.5,skip=(),see=(None,None)):
     """des rangees de fenetres d'etage, certaines allumees"""
@@ -38,7 +45,7 @@ def facades():
     prism([(-15.2,T),(.2,T),(.2,T+.15),(-7.5,T+1.9),(-15.2,T+.15)],-7,-5,'limestone'); prism([(-13.2,T+.25),(-1.8,T+.25),(-7.5,T+1.5)],-4.99,-4.97,'stone'); lit((.5,.42,.2),lambda:g.lathe((-7.5,T+.75,-4.95),[(.42,0),(.42,.06),(.3,.08)],'gold',14,'z')); wall_sign('clock',('z',-4.89,1),-7.85,-7.15,T+.4,T+1.1,.03,None,(.4,.4,.35)) if 0 else None
     wall_sign('bank',('z',-5,1),-12.3,-2.7,5.75,6.95,.03,None,(.16,.14,.1)); ledge('z',-5,1,-15.2,.2,7.35); ledge('z',-5,1,-15.1,.1,5.2,d=.1,h=.12); wall_sign('bank2',('z',-7,1),-10.2,-4.8,3.62,4.24,.03,None)
     frame('z',-7.2,-8.7,-6.3,3,mat='gold',w=.12); [sill('z',-7.2,a,b,1,3) for a,b in((-12.6,-10.6),(-4.4,-2.4))]; sill('x',-.2,-12.8,-11,1.1,2.5); sill('x',-.2,-18.6,-17,U+1,U+2.4); frame('x',-.2,-18,-16.2,2.6); frame('z',-19.8,-4.2,-2.4,2.6)
-    frame('x',-14.8,-16.2,-14.6,2.4,U); ledge('x',0,1,-20,-5,T-.2); ledge('x',-15,-1,-20,-5,T-.2); ledge('z',-20,-1,-15,0,T-.2); rows(('x',0,1),-10.6,-7.4,(4.9,),2.6,.95,.2); rows(('x',0,1),-16.6,-11,(4.9,),2.6,.95,.4); rows(('x',-15,-1),-13.6,-7,(4.9,1.4),2.6,.95,.3); rows(('z',-20,-1),-14.6,-5.4,(4.8,),2.6,.95,.35)
+    frame('x',-14.8,-16.2,-14.6,2.4,U); ledge('x',0,1,-20,-5,T-.2); ledge('x',-15,-1,-20,-5,T-.2); ledge('z',-20,-1,-15,0,T-.2); rows(('x',0,1),-10.6,-7.4,(4.9,),2.6,.95,.2); rows(('x',0,1),-16.6,-11,(4.9,),2.6,.95,.4); rows(('x',-15,-1),-13.6,-7,(4.9,1.4),2.6,.95,.3); [window(on,('z',-20,-1),a,4.8,.95) for on,a in((True,-13.5),(False,-8.95),(True,-1.85))]
     # (le trou des dynamiteurs : briques arrachees, suie)
     for a,y,s in((-18.9,.3,.2),(-18.95,.9,.25),(-18.86,1.5,.22),(-17.0,.4,.24),(-16.98,1.1,.2),(-17.05,1.75,.24),(-18.5,2.2,.26),(-17.9,2.26,.3),(-17.4,2.18,.22)): g.box((-15.06,y-s/2,a-s/2),(-14.55,y+s/2,a+s/2),'grime' if s>.23 else 'stone')
     for x,z,s in((-15.5,-19.2,.24),(-15.8,-18.95,.16),(-15.35,-16.7,.2),(-14.2,-18.95,.0),(-15.9,-16.55,.13)): s and (g.at(x,0,z,R()*90),g.box((-s,0,-s*.7),(s,s*.8,s*.7),'limestone','B'),g.home())
@@ -52,14 +59,14 @@ def facades():
     S=('z',5,-1); wall_sign('hotelb',S,-9.3,-4.7,2.81,3.51,.08,'gold',(.75,.6,.4)); frame('z',5.2,-8,-6,2.6); [sill('z',5.2,a,b,1,2.4) for a,b in((-11.4,-9.6),(-4.4,-2.6))]; [sill('z',5.2,a,b,U+1,U+2.4) for a,b in((-9.4,-7.8),(-4.6,-3))]; sill('x',-.2,8,9.8,1,2.4); [sill('x',-.2,a,b,U+1,U+2.4) for a,b in((7.8,9.4),(16,17.6))]; sill('z',18.8,-11.4,-9.8,U+1,U+2.4)
     window(True,S,-13.0,U+1); window(True,S,-6.7,U+1); sill('z',5.2,-12.8,-11.8,1,2.4); [awning('z',5,-1,a,b,2.85,.8,('red','cream')) for a,b in((-11.6,-9.8+.3),(-4.5,-2.5))]
     ledge('z',5,-1,-14,0,U-.1,d=.12); ledge('x',0,1,5,19,U-.1,d=.12); [ledge('z',5,-1,-14,.2,T-.1,h=.26,d=.22),ledge('x',0,1,4.8,19,T-.1,h=.26,d=.22),ledge('z',19,1,-14,0,T-.1)]
-    rows(('x',0,1),10.4,15.6,(U+1,),2.5,.95,.5); window(True,('x',0,1),6.0,U+1,.95); window(True,('x',0,1),6,1.1,.95,see=('entree','store')); window(True,('x',0,1),11.4,1.1,.95); window(True,('x',0,1),17.2,1.1,.95); frame('x',-.2,14,15.8,2.6); frame('x',-13.8,12.6,14.2,2.6); frame('z',18.8,-4,-2.2,2.6); frame('x',-13.8,12.1,13.8,2.4,U); rows(('z',19,1),-9.4,-.6,(U+1,),2.6,.95,.4); window(True,('z',19,1),-12.8,1.1,.95); window(False,('z',19,1),-9.4,1.1,.95)
-    window(True,('x',-14,-1),15.6,U+1,.95); window(True,('x',-14,-1),17.4,U+1,.95); window(False,('x',-14,-1),9.2,1.2,.95); window(True,('x',-14,-1),6.6,1.2,.95); wall_sign('vac',('x',-14,-1),10.2,12.0,2.35,2.69,.06,'iron',WHITE)
+    rows(('x',0,1),10.4,15.6,(U+1,),2.5,.95,.5); window(True,('x',0,1),6.0,U+1,.95); wall_sign('poster2',('x',0,1),11.6,12.75,.9,2.62,.02,None); window(True,('x',0,1),17.2,1.1,.95); frame('x',-.2,14,15.8,2.6); frame('x',-13.8,12.6,14.2,2.6); frame('z',18.8,-4,-2.2,2.6); frame('x',-13.8,12.1,13.8,2.4,U); rows(('z',19,1),-9.4,-.6,(U+1,),2.6,.95,.4); window(True,('z',19,1),-12.8,1.1,.95); window(False,('z',19,1),-7.8,1.1,.95)
+    window(True,('x',-14,-1),15.75,U+1,.95); window(True,('x',-14,-1),17.4,U+1,.95); window(False,('x',-14,-1),9.2,1.2,.95); window(True,('x',-14,-1),6.6,1.2,.95); wall_sign('vac',('x',-14,-1),10.2,12.0,2.35,2.69,.06,'iron',WHITE)
     # l'enseigne verticale, deux faces, au coin de la rue
     x,z0,z1,y0,y1=-1.6,3.75,4.9,4.35,8.55; g.box((x-.12,y0,z0),(x+.12,y1,z1),'iron'); g.glow=WHITE; g.sign((x+.13,y0+.06,z1-.05),(x+.13,y0+.06,z0+.05),(x+.13,y1-.06,z0+.05),(x+.13,y1-.06,z1-.05),'hotelv'); g.sign((x-.13,y0+.06,z0+.05),(x-.13,y0+.06,z1-.05),(x-.13,y1-.06,z1-.05),(x-.13,y1-.06,z0+.05),'hotelv'); g.glow=(0,0,0); [g.box((x-.05,y,z1),(x+.05,y+.1,5.02),'iron') for y in(y0+.3,y1-1.6)]
     lit((1.6,.4,.3),lambda:[g.bar((x+a,y0-.02,z0-.02),(x+a,y1+.02,z0-.02),.03,'neonr') for a in(-.1,.1)])
     # ---- la blanchisserie
     S=('z',5,-1); wall_sign('laundry',S,-30.4,-22.8,2.72,4.3,.08,'cream',(.35,.4,.3)); frame('z',5.2,-21.6,-19.8,2.6,mat='green'); [sill('z',5.2,a,b,.9,2.5,'cream') for a,b in((-30.6,-28.2),(-26.6,-24.2))]; sill('x',-18.2,7.6,9.4,1,2.4); frame('x',-18.2,12.4,14.2,2.6); frame('z',15.8,-27.4,-25.6,2.6); neonframe('z',5,-1,-22.0,-19.4,2.86,3.5,'neong',(.5,1.6,.8)); wall_sign('laund2',S,-21.9,-19.5,2.92,3.44,.06,None,(.5,.6,.5))
-    rows(S,-31.6,-18.4,(5.2,),2.2,1.05,.5); rows(('x',-18,1),5.4,15.8,(5.0,),2.6,.95,.45,((11.8,14,0,99),)); sill('x',-18.2,10.4,11.4,1,2.4); wall_sign('irondoor',('z',16,1),-24.9 if 0 else -24.8,-23.75,U,U+2.1,.05,'iron'); rows(('z',16,1),-22.8,-18.6,(5.1,),2.1,.95,.5); rows(('z',16,1),-23.2,-18.4,(1.0,),2.4,.9,.3); window(False,('z',16,1),-29.9,1.2,.95)
+    rows(S,-31.6,-18.4,(5.2,),2.2,1.05,.5); rows(('x',-18,1),5.4,15.8,(5.0,),2.6,.95,.45,((11.8,14,0,99),)); sill('x',-18.2,10.4,11.4,1,2.4); wall_sign('irondoor',('z',16,1),-24.9 if 0 else -24.8,-23.75,U,U+2.1,.05,'iron'); rows(('z',16,1),-22.8,-18.6,(5.1,),2.1,.95,.5); window(True,('z',16,1),-20.05,1.0,.9); window(False,('z',16,1),-29.9,1.2,.95)
     ledge('z',5,-1,-32,-18,T-.1,h=.26,d=.2); ledge('x',-18,1,5,16,T-.1,d=.14); ledge('z',16,1,-30.1,-18,T-.1,d=.14); wall_sign('poster3',('x',-18,1),14.55,15.75,.7,2.5,.02,None)
     # ---- le garage
     S=('z',-7,1); wall_sign('garage',S,10.4,18.0,3.95,5.375,.1,'iron',WHITE); wall_sign('garage2',S,11.8,16.6,3.42,3.81,.04,None,(.3,.28,.2)); neonframe('z',-7,1,10.2,18.2,3.8+.05,5.48,'neonb',(.4,.9,1.7),.14); frame('z',-7.2,9.5,13,3.2,mat='iron',w=.16); frame('z',-7.2,15,18.5,3.2,mat='iron',w=.16); sill('z',-7.2,20,21.8,1.1,2.5); sill('x',8.2,-13.6,-11.8,1.1,2.5); frame('x',22.8,-9.7,-7.9,2.6,mat='iron'); frame('x',8.2,-18.6,-16.8,2.6,mat='iron'); frame('z',-19.8,14.6,16.4,2.6,mat='iron'); frame('x',22.8,-18.6,-16.9,2.4,U,mat='iron')
@@ -70,7 +77,7 @@ def facades():
     [own(round(x-.24,2),0,4.48) for x in(8.45,15.85)]
     [g.lathe((x,0,4.72),[(.2,0),(.26,.42),(.22,.45)],'stone',8,cap='leaf') or g.lathe((x,.44,4.72),[(.24,0),(.02,1.1)],'leaf',7,caps=(0,0)) for x in(10.8 if 0 else 8.45,15.85)]
     frame('z',5.2,19,20.8,2.6,mat='wood'); wall_sign('stockdoor',S,16.6,18.75,.02,2.2,.05,'iron'); g.box((16.2,2.75,4.72),(23.8,3.3,5.0),'dark','S'); wall_sign('vinegar',('z',4.72,-1),18.6,19.6,2.78,3.26,.01,None); wall_sign('vinegar',('z',4.72,-1),20.4,21.4,2.78,3.26,.01,None); window(False,S,21.6,.9,1.0); wall_sign('poster1',S,22.95,23.85,.9,2.25,.02,None)
-    [ledge('z',5,-1,p,q,U-.1,h=.22,d=.16) for p,q in((8,8.42),(15.98,24))]; ledge('x',8,-1,5,19,U-.1,d=.14); ledge('x',24,1,5,11.8,U-.1,d=.14); ledge('z',19,1,8,14.4,U-.1,d=.14); rows(('x',8,-1),10.8,18.8,(1.3,),2.7,1.0,1); window(True,('x',8,-1),6.0,1.3,1.0)
+    [ledge('z',5,-1,p,q,U-.1,h=.22,d=.16) for p,q in((8,8.42),(15.98,24))]; ledge('x',8,-1,5,19,U-.1,d=.14); ledge('x',24,1,5,11.8,U-.1,d=.14); ledge('z',19,1,8,14.4,U-.1,d=.14); rows(('x',8,-1),10.8,18.8,(1.3,),2.7,1.0,1,see=(None,'rouge')); window(True,('x',8,-1),5.5,1.3,.8)
     frame('x',23.8,11.7,13.4,2.6,mat='iron'); frame('z',18.8,12.2,14,2.6,mat='iron'); wall_sign('artists',('z',19,1),12.1,14.1,2.88,3.25,.05,'gold',(1.0,.8,.5)); rows(('z',19,1),8.2,12,(1.4,),1.9,.9,.5); neonframe('x',24,1,11.3 if 0 else 11.45,13.65,2.86,3.3 if 0 else 3.35,'neonp',(1.7,.5,1.1)); wall_sign('arrow',('x',24,1),11.7,13.3 if 0 else 13.0,2.9,3.32 if 0 else 3.3,.05,None,(1.2,.7,.9)); wall_sign('poster3',('x',24,1),9.4,10.6,.8,2.6,.02,None); window(True,('x',24,1),6.4,1.3,1.0); wall_sign('nodoor',('z',19,1),14.3 if 0 else 21.6,23.6,1.5,1.87,.03,None)
     # ---- le cinema
     lo,hi=own(27,3.2,-5); g.box((lo[0],3.2,lo[2]),(hi[0],3.9,hi[2]),'cream','N'); wall_sign('marquee',('z',-3.4,1),27.2,29.5,3.25,3.85+.05,.03,'red',(1.1,1.0,.8)); wall_sign('marquee',('z',-3.4,1),29.6,31.9,3.25,3.9,.03,'red',(1.1,1.0,.8)); wall_sign('marquee',('x',27,-1),-4.95,-3.45,3.3,3.78,.03,'red',(1.1,1.0,.8))

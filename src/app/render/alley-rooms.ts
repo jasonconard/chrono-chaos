@@ -19,20 +19,20 @@ import type { Node } from "three/webgpu";
 /**
  * Les fausses fenêtres de Bourbon Alley : une image plate, mais une vraie pièce derrière.
  * Pour chaque point de la vitre, on cherche où le regard touche le fond, un côté, le sol
- * ou le plafond d'une boîte de 3 m, puis ce qui est posé devant (rideau, chat, voisin).
+ * ou le plafond d'une boîte de 3 m, puis ce qui est posé devant (rideau, chat, plante).
  * Aucun triangle de plus. Les mesures et les dessins viennent de design/alley/rooms.py.
  */
 const SHEET = { wide: 1024, high: 2048 } as const;
 /** Début des choses posées derrière la vitre, puis des pièces (pixels depuis le haut) */
-const [THINGS, ROOMS] = [1600, 1792];
+const [THINGS, ROOMS] = [1504, 1792];
 /** Une chose tient dans 64 x 96 pixels ; la fenêtre commence à 8 pixels du bord */
 const THING = { wide: 64, high: 96, edge: 8 } as const;
 /** Un pixel de fenêtre (m), et les pixels par mètre des murs d'une pièce */
 const [GRAIN, FINE] = [1.05 / 48, 32];
 /** La pièce : son côté, sa profondeur, et le coin haut gauche de la fenêtre (m) */
 const ROOM = { side: 3, deep: 2.2, left: 0.975, top: 0.4 } as const;
-/** Ce qui est contre la vitre, et ce qui est dans la pièce (m) */
-const [NEAR, FAR] = [0.12, 0.75];
+/** Trois rangées : la fenêtre est fermée, c'est contre la vitre, c'est dans la pièce (m) */
+const [SHUT, NEAR, FAR] = [0.05, 0.12, 0.75];
 
 /**
  * Ce que montre la planche en `at` : ses couleurs, et 1 sur une fausse fenêtre.
@@ -63,7 +63,7 @@ export const glimpse = (map: Texture, at: Node<"vec2">, code: Node<"float">) =>
 
       const spot = vec2(at.x.mul(SHEET.wide), at.y.mul(SHEET.high)).toVar();
       const column = floor(spot.x.div(THING.wide));
-      const line = step(THINGS + THING.high, spot.y);
+      const line = floor(spot.y.sub(THINGS).div(THING.high));
       const [left, top] = [
         column.mul(THING.wide),
         line.mul(THING.high).add(THINGS),
@@ -104,7 +104,10 @@ export const glimpse = (map: Texture, at: Node<"vec2">, code: Node<"float">) =>
         cell.y.add(v.clamp(0.5, 127.5)).add(ROOMS),
       ).rgb.mul(shade.mul(float(1).sub(deep.mul(0.1))));
 
-      const set = mix(float(NEAR), float(FAR), line).div(GRAIN);
+      const set = float(SHUT)
+        .add(step(1, line).mul(NEAR - SHUT))
+        .add(step(2, line).mul(FAR - NEAR))
+        .div(GRAIN);
       const thing = pick(
         left.add(inside.x.add(right.mul(set)).clamp(1.5, THING.wide - 1.5)),
         top.add(inside.y.add(down.mul(set)).clamp(1.5, THING.high - 1.5)),
