@@ -135,7 +135,7 @@ Un bot réagit selon l'endroit touché, avec un cri à sa voix, et tombe aussi d
 
 ## L'arène
 
-Cinq cartes au choix (`src/app/sim/maps.ts`), ou au hasard : la ville de western, le château de Froidecuisse, la tour Kurosaki (bureaux des années 90, au 60ᵉ étage et plus), Bourbon Alley (quartier des années 30, la nuit) et la Planète K (canyon à gravité réduite, tempêtes de sable et tourelle ; décor provisoire). En ligne, l'hôte choisit. Détails : [docs/maps.md](docs/maps.md).
+Cinq cartes au choix (`src/app/sim/maps.ts`), ou au hasard : la ville de western, le château de Froidecuisse, la tour Kurosaki (bureaux des années 90, au 60ᵉ étage et plus), Bourbon Alley (quartier des années 30, la nuit) et la Planète K (canyon à gravité réduite, tempêtes de sable et tourelle). En ligne, l'hôte choisit. Détails : [docs/maps.md](docs/maps.md).
 
 Les parties se jouent dans une ville de western de 56 × 36 m (`src/app/sim/town.ts`), l'entraînement dans la salle aux cibles (`src/app/sim/room.ts`). Le plan et les collisions sont des blocs simples ; neuf bâtiments à l'architecture différente (saloon à balcon, banque à dôme, église à flèche, hôtel à tourelle, grange, prison de moellons, forge en rondins, barbier, épicerie en adobe) les habillent. On monte à l'étage du saloon et de l'hôtel par un escalier intérieur ou par celui de la ruelle, et on ressort sur le balcon ; les bots aussi. Une clôture à claire-voie ferme l'arène : elle arrête les joueurs, pas les balles. Au-delà, un désert, la voie ferrée, une ferme, une mine et un village en basse résolution (`design/town/outskirts.py`).
 
@@ -159,7 +159,7 @@ Le gyroscope et les vibrations se règlent dans les réglages, depuis le menu ou
 
 Les menus aussi répondent, par un son et une vibration (`src/app/shared/ui-feel.ts`) : le service écoute toute la page et reconnaît le bouton touché, donc un nouveau bouton n'a rien à ajouter. `data-cue` impose un autre retour. Les sons suivent « Volume » et « Tirs et bruits ».
 
-La **musique des menus** (« Néon », deux minutes en boucle, `src/assets/music/menu.mp3`) démarre au premier appui, passe d'un écran à l'autre et s'efface au lancement d'une partie (`src/app/shared/menu-music.ts`). Elle a son volume dans les réglages ; à zéro, elle n'est pas chargée. En partie, chaque carte peut avoir son morceau, plus bas que les bruits (`TUNES`, dans `src/app/game/shooting.ts`) : « Cow-boy » pour la ville, « Gothique » pour le château, « Bourbon » pour les ruelles, « Kurosaki » pour la tour.
+La **musique des menus** (« Néon », deux minutes en boucle, `src/assets/music/menu.mp3`) démarre au premier appui, passe d'un écran à l'autre et s'efface au lancement d'une partie (`src/app/shared/menu-music.ts`). Elle a son volume dans les réglages ; à zéro, elle n'est pas chargée. En partie, chaque carte peut avoir son morceau, plus bas que les bruits (`TUNES`, dans `src/app/game/shooting.ts`) : « Cow-boy » pour la ville, « Gothique » pour le château, « Bourbon » pour les ruelles, « Mirage » pour la Planète K, « Kurosaki » pour la tour.
 
 Tendre l'arc se sent dans la main : des impulsions de plus en plus fortes, un déclic à fond, puis un léger tremblement tant qu'on tient (`effort` dans `src/app/haptics/haptics.ts`). Le lance-pierre fait pareil, en plus souple.
 
@@ -247,7 +247,7 @@ L'ambiance de chaque carte (`src/app/audio/scenery.ts` : qui s'entend où et qua
 node --env-file=.env tools/make-sounds.mjs          # ce qui manque, sans rien dépenser
 node --env-file=.env tools/make-sounds.mjs <nom>    # fabrique ce son (crédits)
 node tools/make-ambience.mjs                        # ambiance des cartes : aucun crédit
-node tools/make-music.mjs neon                      # musiques : neon va dans src/assets/music/menu.mp3, cowboy dans town.mp3, gothique dans castle.mp3, bourbon dans alley.mp3, kurosaki dans tower.mp3
+node tools/make-music.mjs neon                      # musiques : neon va dans src/assets/music/menu.mp3, cowboy dans town.mp3, gothique dans castle.mp3, bourbon dans alley.mp3, mirage dans planet.mp3, kurosaki dans tower.mp3
 node tools/listen.mjs                               # page d'écoute : design/sounds/ecoute.html
 node tools/make-bank.mjs                            # réunit les sons gardés pour le jeu
 ```
