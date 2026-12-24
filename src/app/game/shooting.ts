@@ -2,6 +2,7 @@ import type { Loudness } from "../audio/mix";
 import { tumbling, vaulting } from "../sim/stance";
 import { Vector3 } from "three/webgpu";
 import type { Ambience } from "../audio/ambience-player";
+import { Music } from "../audio/music";
 import { SoundName, Sounds } from "../audio/sounds";
 import { Haptics, Pull } from "../haptics/haptics";
 import { ArcView } from "../render/arc-view";
@@ -29,6 +30,7 @@ import { createPath, traceArc } from "../sim/arc";
 import { dry } from "../sim/arsenal";
 import type { Fighter } from "../sim/fighter";
 import { TOLL, prize } from "../sim/countdown";
+import type { Room } from "../sim/room";
 import { allied, isOut, livesLeft } from "../sim/score";
 import { eyeOf } from "../sim/player";
 import type { Mode } from "../sim/stance";
@@ -74,6 +76,12 @@ type Of<T extends WorldEvent["type"]> = Extract<WorldEvent, { type: T }>;
 /** Le sol tremble jusque-là quand le lustre tombe (m) */
 const SHAKEN = 9;
 
+/** Le morceau de chaque arène, en fond : les pas et les tirs passent devant */
+const TUNES: Partial<Record<Room["id"], string>> = {
+  castle: "assets/music/castle.mp3",
+};
+const QUIET = 0.45;
+
 /** Traduit la simulation en images, en sons et en vibrations */
 export class Shooting {
   readonly haptics = new Haptics();
@@ -82,6 +90,7 @@ export class Shooting {
   notice: Notice | null = null;
   private count = 0;
   private readonly sounds = new Sounds();
+  private readonly music: Music | null;
   /** Les bruits des alentours ; nul à l'entraînement */
   private air: Ambience | null = null;
   private readonly effects = new Effects();
@@ -116,6 +125,8 @@ export class Shooting {
     private readonly decor: Decor | null,
     readonly troupe: Troupe,
   ) {
+    const tune = TUNES[world.room.id];
+    this.music = tune ? new Music(tune, QUIET) : null;
     stage.camera.add(hands.root);
     this.arrows = new ArrowsView(world.arrows, world.stuck);
     this.pickups = new PickupsView(world.pickups, arsenal);
@@ -300,11 +311,14 @@ export class Shooting {
 
   level(loudness: Loudness): void {
     this.sounds.level(loudness);
+    this.music?.level(loudness);
+    this.music?.play(true);
   }
 
   pause(on: boolean): void {
     this.paused = on;
     this.sounds.mute(on);
+    this.music?.hold(on);
     if (on) {
       this.haptics.stop();
     }
@@ -313,6 +327,7 @@ export class Shooting {
   dispose(): void {
     this.haptics.stop();
     this.sounds.dispose();
+    this.music?.play(false);
     this.hands.dispose();
     this.pickups.dispose();
     this.kits.dispose();

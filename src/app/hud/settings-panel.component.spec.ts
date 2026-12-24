@@ -5,7 +5,11 @@ import { SettingsPanelComponent } from "./settings-panel.component";
 
 describe("le panneau des réglages", () => {
   beforeEach(() => {
-    vi.stubGlobal("FpsFeel", { hasGyro: () => true, hasVibrator: () => true });
+    vi.stubGlobal("FpsFeel", {
+      hasGyro: () => true,
+      hasVibrator: () => true,
+      vibrate: () => {},
+    });
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
   });
   afterEach(() => vi.unstubAllGlobals());

@@ -23,6 +23,7 @@ describe("la musique", () => {
       });
       close = async () => (this.closed = true);
       resume = async () => (this.state = "running");
+      suspend = async () => (this.state = "suspended");
     }
     vi.stubGlobal("AudioContext", FakeContext);
     vi.stubGlobal("fetch", async () => ({
@@ -37,7 +38,7 @@ describe("la musique", () => {
   const settle = () => vi.advanceTimersByTimeAsync(1000);
 
   it("démarre une seule fois, puis libère tout en s'arrêtant", async () => {
-    const music = new Music();
+    const music = new Music("air.mp3");
     music.level(DEFAULTS);
     music.play(true);
     music.play(true);
@@ -51,7 +52,7 @@ describe("la musique", () => {
   });
 
   it("ne se lance pas si on est parti pendant le chargement", async () => {
-    const music = new Music();
+    const music = new Music("air.mp3");
     music.level(DEFAULTS);
     music.play(true);
     music.play(false);
@@ -59,8 +60,31 @@ describe("la musique", () => {
     expect(made[0]).toMatchObject({ starts: 0, closed: true });
   });
 
+  it("reste en pause, même si on touche au volume, puis reprend", async () => {
+    const music = new Music("air.mp3");
+    music.level(DEFAULTS);
+    music.play(true);
+    await settle();
+    music.hold(true);
+    music.level({ ...DEFAULTS, music: 100 });
+    music.play(true);
+    expect(made[0]!.state).toBe("suspended");
+    music.hold(false);
+    expect(made[0]).toMatchObject({ state: "running", starts: 1 });
+  });
+
+  it("se réveille au premier appui quand le navigateur la retient", async () => {
+    const music = new Music("air.mp3");
+    music.level(DEFAULTS);
+    music.play(true);
+    await settle();
+    made[0]!.state = "suspended";
+    window.dispatchEvent(new Event("pointerup"));
+    expect(made[0]!.state).toBe("running");
+  });
+
   it("ne se charge pas quand son volume est à zéro", async () => {
-    const music = new Music();
+    const music = new Music("air.mp3");
     music.level({ ...DEFAULTS, music: 0 });
     music.play(true);
     await settle();

@@ -12,7 +12,7 @@ export const hasMusic = (url: string): boolean => !QUIET.test(url);
 /** La musique des menus : elle passe d'un écran à l'autre, et s'efface en partie */
 @Injectable({ providedIn: "root" })
 export class MenuMusic {
-  private readonly music = new Music();
+  private readonly music = new Music("assets/music/menu.mp3");
   private readonly page = inject(DOCUMENT);
   private url = "/";
   /** Un navigateur attend un appui ; l'app Android joue tout de suite */

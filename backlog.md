@@ -39,7 +39,9 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | ✅ | Le bref parasite quand on change d'écran | Gardé |
 | 🟠 | Sons et vibrations des menus | Se déplacer, choisir, revenir, lancer, cran de jauge ; vibration forte en cochant « Vibrations » |
 | 🟠 | Musique du menu : « Néon » | Deux minutes en boucle, avec 30 s de calme puis une reprise ; volume à part dans les réglages. Composée en code (`tools/make-music.mjs`, qui garde aussi Horloge et Orage) |
-| ❓ | Musique des cartes | Deux essais à écouter : « Cow-boy » pour la ville, « Gothique » pour le château (`tools/make-music.mjs`). Une fois gardés : les brancher en partie, assez bas pour entendre les pas et les tirs |
+| 🟠 | Musique du château : « Gothique » | Gardée ; joue en partie, plus bas que les bruits, et s'arrête en pause |
+| ❓ | Musique de la ville : « Cow-boy », deuxième version | La première était trop calme et répétitive. Celle-ci : plus rapide, menée à l'harmonica, accompagnement différent à chaque partie |
+| 🟡 | Nouveau personnage : Monica Gothica | D'après une illustration : organiste gothique, carré noir et violet, robe noire à col marin |
 | 🟠 | Gyroscope : jauge à 16 crans | De ×0,25 à ×4, « Non » au premier cran ; l'ancien choix est repris |
 | 🟠 | HUD dans le même style | Panneaux coupés, santé en segments cyan (rouge à bout), boutons à huit côtés, à la même place |
 | 🟠 | Règles de la partie | Victimes (jauge de 5 à 100), durée (jauge de 3 min à 1 h, puis sans limite), un tir tue, soins, nombre et niveau des bots, armes |

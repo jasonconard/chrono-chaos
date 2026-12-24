@@ -9,13 +9,18 @@ export class Music {
   private context: AudioContext | null = null;
   private out: GainNode | null = null;
   private wanted = false;
+  private held = false;
   private gain = 0;
 
-  constructor(private readonly file = "assets/music/menu.mp3") {}
+  /** `force` : plus bas en partie, pour entendre les pas et les tirs */
+  constructor(
+    private readonly file: string,
+    private readonly force = 1,
+  ) {}
 
   level(loudness: Loudness): void {
     const { master, music } = mix(loudness);
-    this.gain = master * music;
+    this.gain = master * music * this.force;
     this.fade(RISE / 4);
   }
 
@@ -26,7 +31,7 @@ export class Music {
       return;
     }
     const wanted = on && this.gain > 0;
-    if (wanted && this.context?.state === "suspended") {
+    if (wanted && !this.held && this.context?.state === "suspended") {
       void this.context.resume();
     }
     if (wanted === this.wanted) {
@@ -40,8 +45,22 @@ export class Music {
     }
   }
 
+  /** En pause, elle s'arrête là et reprendra au même endroit */
+  hold(on: boolean): void {
+    this.held = on;
+    void (on ? this.context?.suspend() : this.context?.resume());
+  }
+
   private async start(): Promise<void> {
     const context = (this.context = new AudioContext());
+    if (this.held) {
+      void context.suspend();
+    }
+    // (un navigateur attend un appui avant de laisser jouer)
+    for (const type of ["pointerup", "keydown"]) {
+      const wake = () => this.context === context && this.play(true);
+      window.addEventListener(type, wake, { once: true });
+    }
     const answer = await fetch(this.file);
     if (!answer.ok) {
       throw new Error(`${this.file} : ${answer.status}`);

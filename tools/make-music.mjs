@@ -551,6 +551,55 @@ class Track {
     );
   }
 
+  /** Un coup de fouet : l'air siffle, puis claque */
+  whip(at, { gain = 0.4, pan = 0.3 } = {}) {
+    const [air, snap] = [filter(), filter()];
+    this.play(
+      at - 0.14 / this.beat + this.bars * 4,
+      0.45,
+      (t) => {
+        const rush = t < 0.14 ? (t / 0.14) ** 3 * 0.35 : 0;
+        const crack =
+          t < 0.14
+            ? 0
+            : Math.exp(-45 * (t - 0.14)) + 0.12 * Math.exp(-11 * (t - 0.14));
+        const n = noise();
+        return (
+          air(n, 900 + 26000 * t, 2) * rush + snap(n, 1700, 1, true) * crack
+        );
+      },
+      { gain, pan, wet: 0.5, echo: 0.15 },
+    );
+  }
+
+  /** Une bande de cavaliers : « hé ! » */
+  hey(at, midi = 55, gain = 0.16) {
+    for (const [side, up] of [
+      [-0.6, 0],
+      [0.1, 0.13],
+      [0.6, -0.12],
+      [-0.2, 7],
+    ]) {
+      const v = saw(hz(midi + up));
+      const [a, b, warm] = [filter(), filter(), filter()];
+      this.play(
+        at + (random() * 0.02) / this.beat,
+        0.34,
+        (t) => {
+          const raw = v(1.05 - 0.25 * t) + noise() * 0.25;
+          const env = Math.min(1, t / 0.02) * Math.exp(-7.5 * t);
+          return (
+            (a(raw, 560, 5) * 0.5 +
+              b(raw, 1850, 6) * 0.35 +
+              warm(raw, 500) * 0.3) *
+            env
+          );
+        },
+        { gain, pan: side, wet: 0.45 },
+      );
+    }
+  }
+
   /** Tout ensemble. Les effets tournent deux fois : la fin de la boucle nourrit le début. */
   mix({ delay = 0.75, feedback = 0.38, room = 0.8 }) {
     const { size } = this;
@@ -892,118 +941,167 @@ const TRACKS = {
     return t.mix({ delay: 0.75, feedback: 0.42, room: 1 });
   },
   /**
-   * La ville de western : au trot, sifflée. Mesures : 0 banjo, 8 sifflet, 16 guitare,
-   * 24 harmonica au calme, 32 sifflet et guitare, 40 banjo.
+   * La ville de western : une poursuite, menée à l'harmonica. L'accompagnement change à
+   * chaque partie. Mesures : 0 appel, 8 harmonica au galop, 16 guitare et bottes, 24 banjo,
+   * 32 harmonica et sifflet, 40 face-à-face, 48 tout le monde un ton plus haut.
    */
   cowboy() {
-    const t = new Track(112, 48);
-    const [Em, D, C, G, Am, B7] = [
-      [40, 55, 59, 64],
-      [38, 54, 57, 62],
-      [36, 55, 60, 64],
-      [43, 55, 59, 62],
-      [45, 57, 60, 64],
-      [35, 54, 57, 63],
-    ];
-    const main = [Em, Em, G, D, C, G, Am, B7];
-    const dusk = [Em, C, G, D, Em, C, Am, B7];
-    const ride = [Am, Em, D, G, C, Am, B7, B7];
-    const parts = [main, main, ride, dusk, main, main];
-    const air = [
-      0, 71, 1, 1, 76, 1.5, 2.5, 74, 0.5, 3, 71, 1, 4, 67, 1.5, 5.5, 69, 0.5, 6,
-      71, 2, 8, 74, 1.5, 9.5, 71, 0.5, 10, 67, 1, 11, 71, 1, 12, 69, 3, 15, 66,
-      1, 16, 67, 1, 17, 72, 1.5, 18.5, 71, 0.5, 19, 67, 1, 20, 71, 1.5, 21.5,
-      69, 0.5, 22, 67, 2, 24, 69, 1, 25, 72, 1, 26, 76, 1, 27, 72, 1, 28, 71,
-      3.5,
-    ];
-    const low = [
-      0, 57, 1, 1, 60, 1, 2, 64, 2, 4, 59, 1.5, 5.5, 62, 0.5, 6, 64, 2, 8, 62,
-      1, 9, 57, 1, 10, 54, 2, 12, 55, 1, 13, 59, 1, 14, 62, 2, 16, 64, 1.5,
-      17.5, 62, 0.5, 18, 60, 2, 20, 57, 1, 21, 60, 1, 22, 64, 1, 23, 62, 1, 24,
-      63, 1.5, 25.5, 59, 0.5, 26, 57, 1, 27, 54, 1, 28, 59, 3.5,
-    ];
-    const reed = [
-      0, 76, 3, 3, 74, 1, 4, 72, 2, 6, 71, 1, 7, 67, 1, 8, 71, 4, 12, 69, 3, 15,
-      71, 1, 16, 67, 3, 19, 71, 1, 20, 72, 2, 22, 76, 2, 24, 72, 2, 26, 69, 2,
-      28, 71, 3.6,
-    ];
-    const whistle = (at, d, n) =>
-      t.whistle(at, d, n, { from: n - 1, gain: 0.13 });
-    sing(32, air, whistle);
-    sing(64, low, (at, d, n) =>
-      t.guitar(at, d, n, { gain: 0.4, tremolo: 0.3 }),
+    const t = new Track(150, 64);
+    const Em = [40, 55, 59, 64];
+    const Am = [45, 57, 60, 64];
+    const C = [36, 55, 60, 64];
+    const D = [38, 57, 62, 66];
+    const G = [43, 55, 59, 62];
+    const B7 = [35, 57, 59, 63];
+    const hunt = [Em, Em, C, D, Em, G, B7, Em];
+    const boots = [Am, Am, Em, Em, C, D, B7, B7];
+    const duel = [Em, Em, C, C, Am, Am, B7, B7];
+    const parts = [duel, hunt, boots, hunt, hunt, duel, hunt, boots];
+    // prettier-ignore
+    const air = [0, 76, 0.5, 0.5, 79, 0.5, 1, 76, 0.5, 1.5, 74, 0.5, 2, 71, 1.5, 3.5, 74, 0.5, 4, 76, 2.5, 6.5, 74, 0.5, 7, 71, 0.5, 7.5, 69, 0.5, 8, 67, 0.5, 8.5, 72, 1, 9.5, 71, 0.5, 10, 72, 0.5, 10.5, 76, 1.5, 12, 74, 2, 14, 78, 1, 15, 74, 1, 16, 79, 0.5, 16.5, 78, 0.5, 17, 76, 1, 18, 71, 0.5, 18.5, 74, 0.5, 19, 76, 1, 20, 74, 1.5, 21.5, 71, 0.5, 22, 67, 1, 23, 71, 1, 24, 75, 1.5, 25.5, 78, 0.5, 26, 81, 1, 27, 78, 1, 28, 76, 3.4];
+    // prettier-ignore
+    const low = [0, 57, 0.5, 0.5, 57, 0.5, 1, 60, 0.5, 1.5, 64, 1, 2.5, 62, 0.5, 3, 60, 1, 4, 57, 3, 7, 55, 0.5, 7.5, 57, 0.5, 8, 52, 0.5, 8.5, 52, 0.5, 9, 55, 0.5, 9.5, 59, 1, 10.5, 57, 0.5, 11, 55, 1, 12, 52, 3, 15, 54, 1, 16, 55, 0.5, 16.5, 55, 0.5, 17, 60, 1, 18, 64, 1, 19, 60, 1, 20, 62, 0.5, 20.5, 62, 0.5, 21, 66, 1, 22, 69, 2, 24, 71, 1.5, 25.5, 69, 0.5, 26, 66, 1, 27, 63, 1, 28, 59, 3.4];
+    // L'appel : trois notes qui montent et une plainte, puis la réponse
+    // prettier-ignore
+    const call = [0, 71, 0.5, 0.5, 74, 0.5, 1, 76, 4.5, 6, 74, 0.5, 6.5, 71, 1.5, 8, 72, 0.5, 8.5, 74, 0.5, 9, 76, 1, 10, 79, 4, 16, 81, 0.5, 16.5, 79, 0.5, 17, 76, 3, 20, 72, 1, 21, 76, 1, 22, 81, 2, 24, 78, 3, 27, 75, 1, 28, 71, 3.4];
+    const harp =
+      (gain, up = 0) =>
+      (at, d, n) =>
+        t.harmonica(at, d * 0.96, n + up, { gain });
+    const twang =
+      (gain, up = 0, pan = -0.3) =>
+      (at, d, n) =>
+        t.guitar(at, d, n + up, { gain, tremolo: 0.12, pan });
+    sing(0, call, harp(0.12));
+    sing(32, air, harp(0.12));
+    sing(64, low, twang(0.46));
+    sing(128, air, harp(0.12));
+    sing(128, air, (at, d, n) => t.whistle(at, d, n + 12, { gain: 0.045 }));
+    sing(128, air, twang(0.24, -12, -0.5));
+    sing(160, call, harp(0.115));
+    sing(192, air, harp(0.12, 2));
+    sing(192, air, (at, d, n) =>
+      t.whistle(at, d, n + 14, { from: n + 13, gain: 0.05 }),
     );
-    sing(96, reed, (at, d, n) => t.harmonica(at, d, n, { gain: 0.075 }));
-    sing(128, air, whistle);
-    sing(128, air, (at, d, n) =>
-      t.guitar(at, d, n - 12, { gain: 0.24, tremolo: 0.15, pan: -0.45 }),
-    );
-    for (let bar = 0; bar < 48; bar++) {
+    sing(192, air, twang(0.24, -10, -0.5));
+    sing(224, low, twang(0.46, 2));
+    sing(224, [4, 81, 2.5, 12, 76, 3, 22, 81, 2, 28, 83, 3.4], harp(0.09, 2));
+    for (let bar = 0; bar < 64; bar++) {
       const at = bar * 4;
-      const part = Math.floor(bar / 8);
-      const [root, ...notes] = parts[part][bar % 8];
-      const calm = part === 3;
-      // La guitare d'accompagnement : basse, puis accord gratté sec
-      for (let i = 0; i < 4; i++) {
-        t.string(
-          at + i,
-          0.9,
-          root + (i % 2 && !calm ? 7 : 0) + (root < 40 ? 12 : 0),
-          { gain: 0.3, pan: -0.2, bright: 0.6 },
+      const part = bar >> 3;
+      const turn = bar % 8;
+      const up = part >= 6 ? 2 : 0;
+      const [root, ...notes] = parts[part][turn].map((n) => n + up);
+      const deep = root > 41 ? root - 12 : root;
+      const strum = (k, hold, gain) =>
+        notes.forEach((n, s) =>
+          t.string(at + k + s * 0.014, hold, n, {
+            ...{ gain, pan: -0.35, ring: hold > 0.3 ? 0.994 : 0.985 },
+          }),
         );
-        if (!calm) {
-          [0.5, 0.75].forEach((k, j) =>
-            notes.forEach((n, s) =>
-              t.string(at + i + k + s * 0.012, 0.16, n, {
-                gain: j ? 0.075 : 0.12,
-                pan: -0.35,
-                ring: 0.985,
-              }),
-            ),
-          );
-        } else if (i % 2) {
-          notes.forEach((n, s) =>
-            t.string(at + i + s * 0.05, 1.4, n, { gain: 0.1, pan: -0.35 }),
-          );
+      const last = turn === 7;
+      if (part === 0 || part === 5) {
+        // Tension : une seule note de guitare qui trépigne, et l'horloge
+        for (let i = 0; i < 16; i++) {
+          t.string(at + i / 4, 0.2, deep + 12, {
+            ...{ gain: (i % 4 ? 0.13 : 0.24) * (turn < 4 ? 0.8 : 1.1) },
+            ...{ pan: -0.3, bright: 0.7, ring: 0.98 },
+          });
         }
-      }
-      t.bass(at, 1.8, root - (root > 40 ? 12 : 0), { gain: 0.15, bright: 200 });
-      t.bass(at + 2, 1.8, root - (root > 40 ? 12 : 0), {
-        gain: 0.13,
-        bright: 200,
-      });
-      // Le banjo roule, devant au début et à la fin
-      if (!calm) {
-        const front = part === 0 || part === 5;
-        [0, 1, 2, 0, 1, 2, 0, 2, 1, 2, 0, 1, 2, 0, 1, 2].forEach((n, i) => {
-          if (front || i % 2 === 0)
-            t.string(
+        t.bass(at, 3.8, deep, { gain: 0.15, bright: 300 });
+        for (let i = 0; i < 4; i++) t.tick(at + i, i % 2 === 1, 0.36);
+        t.kick(at, 0.5, 0.2);
+        t.kick(at + 0.5, 0.3, 0.1);
+        if (turn % 2 === 1) t.whip(at + 2);
+        if (turn % 4 === 0) t.bell(at, 52, { gain: 0.14, length: 5 });
+        if (turn >= 4) {
+          // (la charge approche)
+          for (let i = 0; i < 16; i++) {
+            t.snare(
               at + i / 4,
-              0.3,
-              notes[n] + 12 + (front && i % 8 === 6 ? 12 : 0),
-              {
-                gain: front ? 0.15 : 0.075,
-                pan: 0.4,
-                bright: 0.9,
-                ring: 0.988,
-              },
+              (0.03 + (turn - 4) * 0.035) * (i % 4 ? 0.6 : 1.3),
             );
-        });
-        // Bottes et mains, au trot
-        [0, 2].forEach((k) => t.kick(at + k, 0.5, 0.15));
-        t.kick(at + 2.75, 0.25, 0.05);
-        [1, 3].forEach((k) => t.clap(at + k, 0.42));
-        for (let i = 0; i < 4; i++)
-          [0.5, 0.75].forEach((k) => t.hat(at + i + k, 0.17, 0.03));
-      } else {
-        t.kick(at, 0.38, 0.1);
-        t.tick(at + 1, false, 0.3);
-        t.tick(at + 3, true, 0.3);
+          }
+          [2, 2.75, 3.5].forEach((k) => t.kick(at + k, 0.36, 0.1));
+        }
+        continue;
       }
-      if (bar % 8 === 7)
-        for (let i = 0; i < 6; i++) t.snare(at + 2.5 + i / 4, 0.08 + i * 0.03);
+      if (part === 2 || part === 7) {
+        // Bottes, mains et « hé ! » : lourd, à contretemps
+        [0, 0.5, 2, 2.5].forEach((k, i) =>
+          t.kick(at + k, i % 2 ? 0.4 : 0.6, 0.2),
+        );
+        [1, 3].forEach((k) => {
+          t.clap(at + k, 0.5);
+          t.snare(at + k, 0.26);
+        });
+        if (turn % 2) t.hey(at + 3, 52 + up);
+        if (turn % 4 === 3) t.hey(at + 1, 52 + up);
+        [0, 0.75, 1.5, 2, 2.75, 3.5].forEach((k) =>
+          t.bass(at + k, 0.45, deep, { gain: 0.2, bright: 600 }),
+        );
+        strum(1, 0.5, 0.14);
+        strum(3, 0.5, 0.14);
+        if (part === 7) strum(3.5, 0.2, 0.1);
+        for (let i = 0; i < 8; i++)
+          t.hat(at + i / 2, i % 2 ? 0.16 : 0.08, 0.03);
+      } else if (part === 3) {
+        // Le banjo seul devant, d'abord sans batterie
+        const roll = [0, 1, 2, 3, 1, 2, 0, 2, 3, 2, 1, 2, 0, 1, 3, 2];
+        roll.forEach((n, i) => {
+          const note = n === 3 ? notes[turn % 2 ? 0 : 1] + 24 : notes[n] + 12;
+          t.string(at + i / 4, 0.3, note, {
+            ...{
+              gain: i % 3 ? 0.3 : 0.4,
+              pan: 0.2,
+              bright: 0.9,
+              ring: 0.989,
+            },
+          });
+        });
+        [0, 2].forEach((k) =>
+          t.bass(at + k, 0.7, deep + (k ? 7 : 0), { gain: 0.19 }),
+        );
+        [0, 1, 2, 3].forEach((k) => t.kick(at + k, 0.45, 0.1));
+        [0.5, 1.5, 2.5, 3.5].forEach((k) =>
+          t.clap(at + k, turn < 4 ? 0.32 : 0.46),
+        );
+        if (turn >= 4) strum(1, 0.2, 0.1);
+      } else {
+        // Au galop : la caisse roule comme un train, l'accent se déplace
+        const accents = turn % 2 ? [2, 5, 8, 10, 13] : [2, 6, 10, 14];
+        for (let i = 0; i < 16; i++) {
+          t.snare(at + i / 4, accents.includes(i) ? 0.3 : 0.07);
+        }
+        (turn % 2 ? [0, 1.5, 2, 3.25] : [0, 1, 2, 3]).forEach((k) =>
+          t.kick(at + k, 0.5, 0.2),
+        );
+        const walk = [0, 7, 12, 7];
+        walk.forEach((n, i) =>
+          t.bass(at + i, 0.7, deep + (last ? [0, 3, 5, 7][i] : n), {
+            gain: 0.2,
+          }),
+        );
+        [0.5, 0.75, 1.5, 2.5, 2.75, 3.5].forEach((k) =>
+          strum(k, 0.18, k % 1 === 0.75 ? 0.1 : 0.17),
+        );
+        if (turn % 4 === 0) t.whip(at, { gain: 0.32 });
+        if (part >= 4 && turn % 2 === 1) t.hey(at + 3.5, 52 + up, 0.12);
+      }
+      // Un roulement différent pour sortir de chaque partie
+      if (last) {
+        const hits = [
+          [2, 2.5, 3, 3.25, 3.5, 3.75],
+          [2.5, 2.75, 3, 3.5],
+          [2, 2.33, 2.67, 3, 3.33, 3.67],
+        ][part % 3];
+        hits.forEach((k, i) => {
+          t.snare(at + k, 0.2 + i * 0.03);
+          t.timpani(at + k, 47 - i, 0.2);
+        });
+      }
     }
-    return t.mix({ delay: 0.75, feedback: 0.3, room: 0.4 });
+    return t.mix({ delay: 0.75, feedback: 0.28, room: 0.45 });
   },
 
   /**

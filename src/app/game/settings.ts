@@ -24,7 +24,7 @@ export interface Settings {
   readonly cries: number;
   /** Le vent, le piano, les bruits de la ville */
   readonly ambience: number;
-  /** Celle des menus */
+  /** Celle des menus et des cartes */
   readonly music: number;
   /** Vitesse de visée, de -10 à 10 */
   readonly aim: number;
