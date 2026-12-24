@@ -3,7 +3,7 @@ META=dict(name='Hana',era='Japon d’aujourd’hui',role='Championne de kendo du
 K=Skel(shx=.152,hip=.076,knee=.112,ank=.134,hand=.86,scale=.87)
 STANCE=dict(hz=-.045,slean=3,hroll=3,sroll=-3,look=(3,-3,4),fL=(.18,-.14,0,6,0),fR=(.18,.10,0,18,0))
 MATS=dict(skin=('fadcc6','skin'),hair=('2a2026','hair'),white=('f6f4f0','cloth'),collar=('262c48','cloth'),strap=('262c48','cloth'),skirt=('262c48','cloth'),ribbon=('1a1c2c','cloth'),bow=('34427a','cloth'),scrunch=('8a6ab8','cloth'),tights=('2a2a36','cloth'),shoe=('22181c','leather'),sole=('120e10','plain'),button=('f6f4f0','plain'),cil=('1c0e12','plain'))
-UVK=dict(hair=.8,skin=2.1,strap=1.7,collar=1.5,tights=.6,shoe=.6,sole=.5)
+UVK=dict(hair=.8,skin=2.1,strap=1.7,collar=1.9,tights=.6,shoe=.6,sole=.5)
 # bretelles et revers du col : ecart au centre selon la hauteur, pour y peindre les lignes blanches
 STRAP=[(.060,-.108,1.215),(.076,-.131,1.33),(.088,-.122,1.42),(.098,-.074,1.505),(.102,.000,1.540),(.094,.080,1.490),(.076,.112,1.36),(.058,.104,1.215)]
 LAPEL=[(.070,.104,1.545),(.106,.026,1.553),(.100,-.074,1.522),(.058,-.126,1.445),(.012,-.142,1.385)]
@@ -15,13 +15,13 @@ def bow(b,pid,c,u,v,n,k,w,side='C',tail=1.5):
         if tail: b.tube(pid,[c+u*x*k*.08,c+u*x*k*.30-v*k*tail*.55+n*k*.10,c+u*x*k*.42-v*k*tail],[(k*.12,k*.05),(k*.17,k*.05),(k*.15,k*.04)],w,side,n=4,up=n)
     b.ball(pid,c+n*k*.08,k*.20,w,side,n=6,m=4)
 # profil de la tete (z, avant, demi-largeur, arriere) : ronde, petit menton
-TETE=[(1.643,.070,.018,.0),(1.648,.084,.029,.02),(1.662,.090,.049,.05),(1.683,.091,.069,.075),(1.706,.091,.081,.090),(1.732,.090,.086,.096),(1.760,.089,.086,.100),(1.788,.092,.085,.102),(1.826,.089,.082,.102),(1.866,.070,.068,.088),(1.896,.036,.034,.050)]
+TETE=[(1.643,.070,.018,.0),(1.648,.084,.029,.02),(1.662,.090,.045,.05),(1.683,.091,.061,.075),(1.706,.091,.0725,.090),(1.732,.090,.0805,.096),(1.760,.089,.084,.100),(1.788,.092,.085,.102),(1.826,.089,.082,.102),(1.866,.070,.068,.088),(1.896,.036,.034,.050)]
 def relief(x,z):
     """ce que le visage avance (+) ou se creuse (-) : orbites, globes, pommettes, museau, levres, menton"""
     g=lambda a,b_:math.exp(-a*a-b_*b_); a=abs(x)
     return (-.0115*g((a-.036)/.024,(z-1.748)/.018)+.0070*g((a-.0355)/.015,(z-1.7455)/.0135)+.0015*g((a-.034)/.030,(z-1.779)/.009)
-        +.0095*g((a-.046)/.025,(z-1.703)/.0185)+.0030*g(x/.030,(z-1.682)/.016)
-        +.0034*g(x/.013,(z-1.6765)/.0036)+.0030*g(x/.013,(z-1.6852)/.0034)-.0010*g(x/.016,(z-1.6812)/.0018)-.0022*g(x/.018,(z-1.6675)/.0045)
+        +.0080*g((a-.045)/.022,(z-1.707)/.0165)+.0030*g(x/.030,(z-1.682)/.016)
+        +.0034*g(x/.016,(z-1.6765)/.0036)+.0030*g(x/.016,(z-1.6852)/.0034)-.0010*g(x/.016,(z-1.6812)/.0018)-.0022*g(x/.018,(z-1.6675)/.0045)
         +.0085*g(x/.022,(z-1.656)/.010))
 def tour(z):
     q=[r[0] for r in TETE]; return [float(np.interp(z,q,[r[k] for r in TETE])) for k in(1,2,3)]
@@ -40,7 +40,7 @@ def visage(b):
     # cils du haut, en volume, releves au coin
     P=[]
     for e in(-1.02,-.80,-.42,0,.42,.78,1.02,1.34):
-        q=max(0,1-e*e); x=.0365+e*.0215; P.append(peau(x,1.7455+.0178*q**.425+.0008+.07*(x-.0365)+(.0050 if e>1.1 else .0015 if e>1 else 0),.0012))
+        q=max(0,1-e*e); x=.0365+e*.0199; P.append(peau(x,1.7455+.0164*q**.425+.0008+.07*(x-.0365)+(.0050 if e>1.1 else .0015 if e>1 else 0),.0012))
     b.tube('cil',P,[(k,k) for k in(.0006,.0013,.0018,.0021,.0023,.0024,.0020,.0004)],HD,'B',n=4,up=Z)
 def build(b):
     T=[(z,a*.96,c*(.86 if 1.25<z<1.45 else .92),y+(.008 if 1.25<z<1.40 else 0)) for z,a,c,y in FEM]; b.torso(T,[(1.04,'tights'),(1.530,'white'),(9,'skin')])
@@ -94,14 +94,14 @@ def detail(c):
     m(f,'f0a8a0',.30*st(1.5,.55,np.hypot((ax-.037)/.021,(z-1.7630)/.0125))); m(f,'f0b4a2',.20*st(.006,.001,np.abs(ax-.0125-.10*np.clip(1.745-z,0,1)))*st(1.712,1.720,z)*st(1.772,1.755,z))
     m(f,'f0b4a2',.12*st(.010,.001,np.abs(z-1.6885+.25*(ax-.05)))*st(.026,.042,ax)*st(.074,.056,ax)); m(f,'eaa896',.25*st(1.2,.3,np.hypot(ax/.013,(z-1.6675)/.0040))); m(f&(c.ny<-.4),'fff0e0',.55*st(.0045,.001,ax)*st(1.722,1.727,z)*st(1.750,1.742,z))
     # grands yeux : amande ronde, iris haut, deux reflets
-    ex=(ax-.0365)/.0215; ez=z-1.7455-.07*(ax-.0365); q=np.sqrt(np.clip(1-ex**2,0,1)); up=.0178*q**.85; lo=-.0165*q; ins=f&(np.abs(ex)<1)&(ez<up)&(ez>lo)
-    m(ins,'fffaf5'); m(ins,'c8b8c4',.55*st(.006,.0,up-ez)); xi=ax-.0355; ir=np.hypot(xi/.0143,(ez-.0002)/.0168)
+    ex=(ax-.0365)/.0199; ez=z-1.7455-.07*(ax-.0365); q=np.sqrt(np.clip(1-ex**2,0,1)); up=.0164*q**.85; lo=-.0152*q; ins=f&(np.abs(ex)<1)&(ez<up)&(ez>lo)
+    m(ins,'fffaf5'); m(ins,'c8b8c4',.55*st(.006,.0,up-ez)); xi=ax-.0355; ir=np.hypot(xi/.0132,(ez-.0002)/.0155)
     m(ins&(ir<1),'2a1410'); m(ins&(ir<.88),'6a3a22'); m(ins&(ir<.88),'c88850',st(.002,-.013,ez)); m(ins&(ir<.42),'120808'); m(ins&(np.hypot(x-np.sign(x)*.0355+.0042,(ez-.0066)*.9)<.0042),'ffffff'); m(ins&(np.hypot(x-np.sign(x)*.0355-.0044,ez+.0070)<.0021),'ffffff',.9)
     th=.0019+.0014*np.clip(ex,-.5,1); m(f&(np.abs(ex)<1.04)&(np.abs(ez-up)<th),'1c0e12'); m(f&(ex>.80)&(ex<1.32)&(np.abs(ez-.0035-(ex-.8)*.012)<.0022*(1.45-ex)),'1c0e12'); m(f&(np.abs(ex)<.75)&(np.abs(ez-lo)<.0007),'a0604e',.8); m(f&(np.abs(ex)<.85)&(np.abs(ez-up-.0058)<.0007),'c07a66',.7)
     # sourcils doux, petite bouche souriante
     m(f&(ax>.018)&(ax<.054)&(np.abs(z-1.7755-.0045*np.sin((ax-.018)/.036*2.8))<.0019),'6a4844')
-    s=z-1.6805-ax**2*17; w=np.clip(1-(ax/.0165)**1.7,0,1); R='d01c38'; f=hd&(c.y<-.03)
-    m(f&(ax<.0165)&(s>-.0072*w)&(s<.0052*w-.0004*st(.003,.0,ax)),R); m(f&(ax<.0180)&(np.abs(s)<.0007),'8a1428'); m(f&(ax<.006)&(np.abs(s+.0038)<.0011),'f07a8c',.8)
+    s=z-1.6805-ax**2*13; w=np.clip(1-(ax/.0205)**1.7,0,1); R='d01c38'; f=hd&(c.y<-.03)
+    m(f&(ax<.0205)&(s>-.0072*w)&(s<.0052*w-.0004*st(.003,.0,ax)),R); m(f&(ax<.0220)&(np.abs(s)<.0007),'8a1428'); m(f&(ax<.006)&(np.abs(s+.0038)<.0011),'f07a8c',.8)
     # lignes blanches de l'uniforme
     k=c.M('skirt'); W='f4f4f4'; m(k&(z<1.04),'141828',.6*(np.cos(c.ang*18)<-.4)); [c.line(k,z-h,.0055,W) for h in(.545,.575)]; c.line(k,z-1.203,.0045,W)
     g=c.M('strap'); d=ax-np.interp(z,[1.215,1.33,1.42,1.505,1.54],[.059,.076,.087,.097,.102]); [c.line(g,d-h,.0042,W) for h in(-.0095,.0095)]

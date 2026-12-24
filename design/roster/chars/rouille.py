@@ -1,4 +1,5 @@
 from kit import *
+from visage import visage,portrait
 META=dict(name='Rouille',era='Post-apocalypse',role='Pilleuse du désert',weapon='sawed',color='b0562a')
 K=Skel(shx=.168,hip=.082,knee=.140,ank=.168,hand=.98,scale=1.01)
 PUSH=(0,-.03,0)
@@ -17,11 +18,11 @@ def build(b):
     bare(b,'skin',True); b.arm('rag',[(.30,.044,.038),(.295,.060,.052),(.40,.056,.047),(.50,.046,.038),(.505,.034,.028)]); [b.arm('strap',[(t-.008,.046,.038),(t-.006,.064-.03*(t-.3)*2,.055-.03*(t-.3)*2),(t+.006,.064-.03*(t-.3)*2,.055-.03*(t-.3)*2),(t+.008,.046,.038)]) for t in(.33,.42)]; b.hand('skin')
     legs(b,'pants',.26,.98); b.leg('rust',[(.62,.06,.07),(.615,.090,.104),(.56,.098,.114),(.50,.088,.104),(.495,.06,.07)],'L',caps=(0,0)); b.leg('rag',[(.60,.06,.07),(.595,.088,.102),(.50,.084,.098),(.495,.06,.07)],'R',caps=(0,0)); boots(b,'boot','sole',.34,1.0,None,.050,.262,1.04); [b.leg('strap',[(z-.012,.052,.062),(z-.010,.086,.100),(z+.010,.086,.100),(z+.012,.052,.062)],caps=(0,0)) for z in(.31,.24)]
     # crete rousse, cotes ras, lunettes de soudeur sur le front
-    b.head(fem=True,w=1.02,jaw=1.04); n=9
+    visage(b,'rouille',w=1.02); n=9
     for i in range(n): t=math.radians(28+20*i); p=V((0,HY-math.cos(t)*.098,1.815+math.sin(t)*.098)); d=V((0,-math.cos(t)*.75+.25,math.sin(t)+.15)).normalized(); L=.105+.055*math.sin(math.pi*i/(n-1)); b.loft('hair',chain([p-d*.02,p+d*L*.5,p+d*L],[(.026,.030),(.022,.030),(.003,.004)],6,X),HD)
     b.tube('hair',[(0,HY+.105,1.76),(0,HY+.150,1.66),(.01,HY+.170,1.54),(.0,HY+.165,1.42)],[(.026,.022),(.022,.018),(.018,.014),(.003,.003)],lambda v:HD if v.z>1.64 else CH,n=6,up=X)
     b.loft('strap',[ring((0,HY,z),a,c,18) for z,a,c in((1.812,.088,.106),(1.814,.102,.120),(1.836,.100,.118),(1.838,.086,.104))],HD,caps=(0,0)); [(disc(b,'rust',fc(.038*x,.110,1.830),(.30*x,-1,.25),((-.006,.033),(.026,.031),(.027,.024)),HD,m=10),disc(b,'lens',fc(.042*x,.136,1.836),(.30*x,-1,.25),((0,.025),(.003,.020)),HD,m=10)) for x in(-1,1)]; b.tube('iron',[(.098,HY+.004,1.718),(.106,HY-.004,1.700),(.098,HY-.004,1.690)],.004,HD,n=4)
 def detail(c):
-    c.face(fem=True,iris='8a9a4a',lid='3a1c16',lip='a8503e',ew=.0188,eh=.0092,brow='7a2a18',shadow='3a2a28',lines=.4,blush='c06a48'); m=c.mix; f=c.hd; m(f&(c.z>1.81-.1*0)&(c.ax>.045)&(c.z>1.80),'8a3422',.55); m(f&(c.y>-.02)&(c.z>1.70),'8a3422',.55); m(f&(c.y<-.03)&(np.abs(c.z-1.757)<.013),'2a1c1c',.42); m(f&(c.y<-.03)&(c.x<0)&(np.abs(c.ax-.050-.25*(1.72-c.z))<.0022)&(c.z<1.745)&(c.z>1.69),'9a4a3a')
+    portrait(c,'rouille',iris='8a9a4a',lid='3a1c16',lip='a8503e',brow='7a2a18',shadow='3a2a28',lines=.4,blush='c06a48'); m=c.mix; f=c.hd; m(f&(c.z>1.81-.1*0)&(c.ax>.045)&(c.z>1.80),'8a3422',.55); m(f&(c.y>-.02)&(c.z>1.70),'8a3422',.55); m(f&(c.y<-.03)&(np.abs(c.z-1.757)<.013),'2a1c1c',.42); m(f&(c.y<-.03)&(c.x<0)&(np.abs(c.ax-.050-.25*(1.72-c.z))<.0022)&(c.z<1.745)&(c.z>1.69),'9a4a3a')
     for k in('rust','iron'): q=c.M(k); m(q,'d8803a',.7*st(.52,.70,c.n2)); m(q,'4a2418',.7*st(.45,.25,c.n1))
     r=c.M('rag','pants','shirt'); m(r,'3a2e22',.5*st(.45,.22,c.n1)); t=c.M('tire'); m(t,'0c0c10',.8*((((c.tarm*30)+np.abs(c.y)*22)%1)<.35))

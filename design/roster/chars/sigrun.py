@@ -1,4 +1,5 @@
 from kit import *
+from visage import visage,portrait
 META=dict(name='Sigrun',era='Ère viking',role='Terreur du fjord',weapon='axe',color='3f7a86')
 K=Skel(shx=.176,hip=.084,knee=.140,ank=.168,hand=.98,scale=1.03)
 PUSH=(0,-.02,0)
@@ -15,10 +16,10 @@ def build(b):
     sleeve(b,'tunic',.27,.92); bare(b,'skin',True,.22); b.arm('leather',[(.345,.046,.040),(.34,.060,.052),(.47,.050,.042),(.475,.038,.031)]); [cuff(b,'iron',t,.060-.05*(t-.36),.014) for t in(.365,.445)]; b.hand('skin')
     legs(b,'pants',.30,.96); boots(b,'boot','sole',.36,.98,'fur'); [b.leg('wrap',[(z-.012,.074,.088),(z-.010,.090,.106),(z+.010,.090,.106),(z+.012,.074,.088)],caps=(0,0)) for z in(.44,.50,.56)]
     # tete : casque a nasal, deux longues tresses
-    b.head(fem=True,w=1.02,jaw=1.03); b.hair('hair',[(1.80,.098,.120,62,.0),(1.74,.100,.124,74,.002),(1.67,.098,.122,82,.006),(1.61,.090,.110,92,.012)],n=13,wav=-.04)
+    visage(b,'sigrun',w=1.02); b.hair('hair',[(1.80,.098,.120,62,.0),(1.74,.100,.124,74,.002),(1.67,.098,.122,82,.006),(1.61,.090,.110,92,.012)],n=13,wav=-.04)
     b.hair('iron',[(1.900,.062,.080,0,.0),(1.862,.092,.112,0,.0),(1.812,.108,.126,0,.0),(1.798,.110,.128,0,.0)],top=1.960,n=17); b.loft('gold',[ring((0,HY,z),a,c,18) for z,a,c in((1.794,.106,.124),(1.794,.116,.134),(1.822,.115,.133),(1.822,.104,.122))],HD,caps=(0,0)); b.plate('gold',[fc(-.010,.134,1.815),fc(.010,.134,1.815),fc(.012,.136,1.752),fc(0,.138,1.738),fc(-.012,.136,1.752)],.008,(0,-1,0),HD); b.tube('gold',[(0,HY-.128,1.82),(0,HY-.080,1.915),(0,HY,1.966),(0,HY+.080,1.915),(0,HY+.128,1.82)],[(.010,.007)]*5,HD,n=5,up=X)
     lw=lambda v:HD if v.z>1.64 else {'head':.4,'chest':.6} if v.z>1.55 else CH
     for x in(-1,1): b.tube('hair',[(x*(.094+.028*sst(0,4,k)),-.040-.018*k if k<6 else -.148+.002*k,1.745-.047*k) for k in range(11)],[(.014,.014)]+[(.026,.024) if k%2 else (.017,.016) for k in range(1,9)]+[(.016,.014),(.004,.004)],lw,n=6,up=X); b.tube('gold',[(x*.122,-.132,1.318),(x*.122,-.130,1.292)],[(.022,.020)]*2,CH,n=7,up=X)
 def detail(c):
-    c.face(fem=True,iris='3a8a9a',lid='4a2418',lip='c0584a',ew=.0190,eh=.0096,brow='b05a20',lines=.3,blush='e08a68'); m=c.mix; f=c.hd&(c.y<-.03)
+    portrait(c,'sigrun',iris='3a8a9a',lid='4a2418',lip='c0584a',brow='b05a20',lines=.3,blush='e08a68'); m=c.mix; f=c.hd&(c.y<-.03)
     [m(f&(np.abs(c.z-z)<.004)&(c.ax>.034)&(c.ax<.078)&(c.x>0),'2a5a86',.9) for z in(1.735,1.722)]; t=c.M('tunic'); k=t&(np.abs(c.z-.80)<.016)|(t&(c.tarm>.235)&(c.tarm<.265)&(c.ax>.25)); m(k,'e0a83e',.9); m(k&(np.abs((((c.ang*8+c.tarm*0)%1)-.5))<.2),'8a2a24'); fu=c.M('fur'); m(fu,'c8b498',.6*st(.5,.75,c.n3)); m(fu,'4a3828',.6*st(.5,.25,c.n3))

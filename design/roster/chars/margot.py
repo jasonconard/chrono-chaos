@@ -1,4 +1,5 @@
 from kit import *
+from visage import visage,portrait
 META=dict(name='Citoyenne Margot',short='Margot',era='Révolution française',role='Meneuse de barricade',weapon='blunder',color='b02a34')
 K=Skel(shx=.164,hip=.082,knee=.124,ank=.146,hand=.94,scale=.98)
 PUSH=(0,-.02,0)
@@ -16,10 +17,10 @@ def build(b):
     sleeve(b,'coat',.44,.86); b.arm('vest',[(.385,.046,.040),(.38,.066,.058),(.445,.070,.062),(.45,.048,.040)]); b.arm('shirt',[(.445,.044,.036),(.46,.054,.046),(.49,.060,.050),(.492,.038,.030)]); b.hand('skin')
     for x in(-1,1): buttons(b,'gold',.150,(1.10,1.18),-.03,.008); break
     b.leg('white',[(.50,.070,.082),(.38,.066,.080),(.28,.060,.072)],caps=(0,0)); boots(b,'boot','sole',.32,.88,None,.048,.250)
-    b.head(fem=True); b.hair('hair',[(1.83,.094,.114,56,.0),(1.77,.102,.124,62,.0),(1.70,.112,.130,68,.006),(1.63,.118,.130,74,.010),(1.57,.108,.116,80,.012)],n=17,wav=-.06)
+    visage(b,'margot'); b.hair('hair',[(1.83,.094,.114,56,.0),(1.77,.102,.124,62,.0),(1.70,.112,.130,68,.006),(1.63,.118,.130,74,.010),(1.57,.108,.116,80,.012)],n=17,wav=-.06)
     for x in(-1,1): b.tube('hair',[fc(.030*x,.098,1.826),fc(.070*x,.082,1.796),fc(.092*x,.050,1.740),fc(.100*x,.040,1.68),fc(.090*x,.046,1.63)],[(.014,.010),(.020,.014),(.020,.014),(.016,.012),(.004,.004)],HD)
     # bonnet phrygien : la pointe retombe vers l'avant
     b.loft('cap',[ring((0,HY+o,z),a,c,14,e=2.2) for z,a,c,o in((1.812,.100,.118,.004),(1.812,.112,.130,.004),(1.850,.114,.130,.006),(1.905,.104,.116,.008),(1.955,.080,.086,-.004))]+chain([(0,HY-.030,1.990),(0,HY-.075,2.000),(0,HY-.112,1.965)],[(.056,.052),(.042,.040),(.020,.020)],14,X),HD,caps=(0,1)); ck((.106,HY-.050,1.868),(1,-.5,.1),HD)
 def detail(c):
-    c.face(fem=True,iris='4a7a4a',lid='4a2018',lip='c04a40',ew=.0190,eh=.0098,brow='4a2414',lines=.2,blush='e87a60'); m=c.mix; s=c.M('skirt'); m(s,np.where(((c.ang*22/np.pi/2+.5)%1)<.33,1,0)[:,None]*0+0 if 0 else '2450a8',.92*((((c.ang*18/np.pi/2)%1)<.22))); m(s,'c8283a',.92*((((c.ang*18/np.pi/2)%1)>.5)&(((c.ang*18/np.pi/2)%1)<.72)))
+    portrait(c,'margot',iris='4a7a4a',lid='4a2018',lip='c04a40',brow='4a2414',lines=.2,blush='e87a60'); m=c.mix; s=c.M('skirt'); m(s,np.where(((c.ang*22/np.pi/2+.5)%1)<.33,1,0)[:,None]*0+0 if 0 else '2450a8',.92*((((c.ang*18/np.pi/2)%1)<.22))); m(s,'c8283a',.92*((((c.ang*18/np.pi/2)%1)>.5)&(((c.ang*18/np.pi/2)%1)<.72)))
     k=c.M('coat'); c.line(k&(c.z<1.0),c.z-.525,.008,'e2ac40'); f=c.hd&(c.y<-.03); m(f&(np.abs(c.x-.052-.5*(c.z-1.715))<.0024)&(np.abs(c.z-1.715)<.020),'c46a58')

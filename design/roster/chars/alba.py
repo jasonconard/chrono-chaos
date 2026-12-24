@@ -1,4 +1,5 @@
 from tslib import *
+from visage import visage,portrait
 META=dict(name='Capitaine Alba',short='Alba',era='Âge d’or de la piraterie',role='Reine des corsaires',weapon='flintlock',color='c79a3c')
 K=Skel(shx=.166,hip=.082,knee=.130,ank=.160,hand=.94,scale=1.0)
 def _ws(v):   # long manteau : les deux jambes l'entrainent en douceur
@@ -45,7 +46,7 @@ def build(b):
     # sabre courbe
     b.tube('wood',[(.196,-.045,1.00),(.262,.055,.86),(.312,.165,.72),(.340,.290,.60),(.345,.395,.525)],[(.024,.013),(.023,.013),(.021,.012),(.019,.011),(.010,.008)],HP,n=6); b.tube('gold',[(.338,.375,.540),(.347,.412,.514)],[(.022,.014),(.012,.010)],HP,n=6); b.tube('gold',[(.182,-.066,1.030),(.196,-.045,1.00)],[(.030,.018),(.030,.018)],HP,n=6); b.tube('brace',[(.182,-.066,1.030),(.168,-.105,1.085),(.160,-.140,1.115)],[(.012,.012),(.012,.012),(.016,.016)],HP,n=6); b.ball('gold',(.158,-.148,1.122),.017,HP,n=7,m=4)
     # tete, boucles, longue criniere ondulee
-    b.head(fem=True,jaw=.98); b.tube('gold',[V((-.089-.013*math.cos(t),-.022,1.692+.017*math.sin(t))) for t in(2*math.pi*i/8 for i in range(9))],.0032,HD,n=4,up=Y); b.tube('gold',[V((.089+.013*math.cos(t),-.022,1.692+.017*math.sin(t))) for t in(2*math.pi*i/8 for i in range(9))],.0032,HD,n=4,up=Y)
+    visage(b,'alba'); b.tube('gold',[V((-.089-.013*math.cos(t),-.022,1.692+.017*math.sin(t))) for t in(2*math.pi*i/8 for i in range(9))],.0032,HD,n=4,up=Y); b.tube('gold',[V((.089+.013*math.cos(t),-.022,1.692+.017*math.sin(t))) for t in(2*math.pi*i/8 for i in range(9))],.0032,HD,n=4,up=Y)
     b.hair('hair',[(1.872,.080,.106,24,-.002),(1.822,.096,.119,42,.0),(1.760,.104,.126,60,.004),(1.695,.108,.130,76,.008),(1.630,.108,.126,84,.014)],top=1.926,n=17,wav=-.05)
     b.tube('hair',[fc(-.018,.080,1.886),fc(.020,.106,1.862),fc(.058,.100,1.826),fc(.088,.066,1.778),fc(.102,.050,1.710),fc(.100,.056,1.645)],[(.020,.012),(.030,.017),(.028,.016),(.023,.015),(.019,.013),(.006,.005)],HD,n=6); b.tube('hair',[fc(-.020,.080,1.886),fc(-.048,.098,1.858),fc(-.078,.078,1.815),fc(-.098,.050,1.750),fc(-.104,.048,1.680),fc(-.096,.058,1.62)],[(.018,.012),(.026,.016),(.024,.015),(.021,.014),(.017,.012),(.005,.004)],HD,n=6)
     lw=lambda v:HD if v.z>1.66 else {'head':.55,'chest':.45} if v.z>1.585 else {'head':.15,'chest':.85} if v.z>1.52 else CH
@@ -60,7 +61,7 @@ def build(b):
     b.tube('gold',[(-.052,-.062,1.545),(-.030,-.108,1.485),(0,-.142,1.440),(.030,-.108,1.485),(.052,-.062,1.545)],.0036,CH,n=4,up=X); b.ball('bead',(0,-.150,1.428),.013,CH,n=7,m=5,sq=(1,.7,1.3))
 def detail(c):
     nk=c.M('skin')&(c.z>1.50)&(c.z<1.66)&(c.ax<.075); 
-    c.face(fem=True,iris='3f8f6a',lid='4a2418',lip='b04a44',ew=.0196,eh=.0102,brow='7a4a22',shadow='6a4438',lines=0,blush='dc7a58',half=.10); c.hd=c.hd|nk; m=c.mix; g='e4b654'; dk='8a6424'
+    portrait(c,'alba',iris='3f8f6a',lid='4a2418',lip='b04a44',brow='7a4a22',shadow='6a4438',lines=0,blush='dc7a58',half=.10); c.hd=c.hd|nk; m=c.mix; g='e4b654'; dk='8a6424'
     f=c.hd&(c.z<1.745)&(c.z>1.700)&(c.ax<.066)&(c.y<-.09); m(f&(c.n4>.74),'b06a48',.55)   # taches de rousseur
     k=c.M('coat'); lo=k&(c.ax<.40)&(c.z<1.0); arm=k&(c.ax>.215)&(c.z>1.02); up=k&~arm&(c.z>=1.2)
     def scroll(q,u,v,r,a=1,w=.10):   # volute : spirale d'or bordee de points

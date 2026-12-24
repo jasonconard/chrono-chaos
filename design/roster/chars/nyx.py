@@ -1,4 +1,5 @@
 from tslib import *
+from visage import visage,portrait
 META=dict(name='Nyx',era='Futur proche',role='Hackeuse',weapon='laser',color='d8288a')
 K=Skel(shx=.162,hip=.078,knee=.120,ank=.150,hand=.93,scale=.99)
 STANCE=dict(hz=-.040,slean=5,hroll=-5,sroll=4,hyaw=6,look=(-4,2,-6),fL=(.18,-.06,0,14,0),fR=(.24,.06,0,16,0))
@@ -18,7 +19,7 @@ def build(b):
     b.leg('boot',[(.32,.072,.086),(.33,.092,.108),(.24,.084,.098),(.15,.074,.084),(.12,.064,.070)],caps=(0,0)); b.shoe('boot','sole',top=.24,k=1.06,heel=.045,toe=.262,tw=1.08,plat=.045,ankle=.062)
     for z in(.20,.265): b.leg('strap',[(z-.012,.076,.088),(z-.010,.094,.108),(z+.010,.094,.108),(z+.012,.080,.092)],caps=(0,0))
     fb,fd,fs=K.fb,K.fd,K.fs; b.loft('cyan',[[fb+fd*t+fs*x*w+Z*z for x,z in((-1,.030),(1,.030),(1,.042),(-1,.042))] for t,w in((.012,.0705),(.06,.0735),(.14,.0835),(.21,.0725),(.276,.040))],FT,'B')
-    b.head(fem=True); q=[(1.916,.010,.016),(1.900,.046,.062),(1.866,.0735,.0925),(1.825,.0790,.1005),(1.77,.0785,.0990),(1.71,.0725,.0920),(1.67,.062,.080)]
+    visage(b,'nyx'); q=[(1.916,.010,.016),(1.900,.046,.062),(1.866,.0735,.0925),(1.825,.0790,.1005),(1.77,.0785,.0990),(1.71,.0725,.0920),(1.67,.062,.080)]
     b.loft('shave',[[V((a*sp(math.sin(t),2.4),HY-c_*sp(math.cos(t),2.4),z)) for t in(math.radians(d) for d in(180,205,230,255,285,300 if z>1.75 else 285))] for z,a,c_ in q],HD,caps=(0,0),closed=False)
     # chevelure asymetrique : tout du cote gauche
     R=[]
@@ -32,7 +33,7 @@ def build(b):
     b.box('steel',(.083,HY-.030,1.760),(.006,.040,.009),HD); b.tube('steel',[(.082,HY-.066,1.760),(.074,HY-.112,1.762),(.058,HY-.122,1.762)],[(.006,.006)]*3,HD,n=5); b.loft('lens',[[fc(.036+x,.120-.3*abs(x),1.760+z) for x,z in((-.024,-.014),(.018,-.014),(.024,.002),(.018,.016),(-.024,.016))],[fc(.036+x,.124-.3*abs(x),1.760+z) for x,z in((-.024,-.014),(.018,-.014),(.024,.002),(.018,.016),(-.024,.016))]],HD)
     b.box('strap',(.0,.180,1.36),(.075,.030,.085),CH); b.box('cyan',(.0,.211,1.40),(.045,.003,.006),CH); b.box('pink',(-.03,.211,1.37),(.016,.003,.006),CH); b.tube('strap',[(-.03,.185,1.44),(-.05,.165,1.51),(-.05,.10,1.545)],.010,CH,n=5)
 def detail(c):
-    c.face(fem=True,iris='28c8e0',lid='2a1020',lip='7a2a6a',ew=.0195,eh=.0100,brow='3a1a2a',shadow='5a2a5a',lines=0,blush='d07a78',lash=1.3,half=.08); m=c.mix
+    portrait(c,'nyx',iris='28c8e0',lid='2a1020',lip='7a2a6a',brow='3a1a2a',shadow='5a2a5a',lines=0,blush='d07a78',lash=1.3,half=.08); m=c.mix
     e=c.hd&(c.x<0); 
     for a,b_,w in((1.735,1.700,.056),(1.728,1.690,.063)): m(e&(np.abs(c.ax-w)<.0014)&(c.z<a)&(c.z>b_),'2ee6ff'); c.glow[e&(np.abs(c.ax-w)<.0014)&(c.z<a)&(c.z>b_)]=1
     q=e&(np.hypot(c.ax-.056,c.z-1.699)<.0032); m(q,'2ee6ff'); c.glow[q]=1; h=c.M('shave'); m(h,'5a3a48',.6*st(.4,.7,c.n4)); 

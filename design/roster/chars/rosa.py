@@ -1,4 +1,5 @@
 from tslib import *
+from visage import visage,portrait
 META=dict(name='Rosa',era='Conte de fées',role='Princesse magicienne',weapon='wand',color='f06aa8')
 K=Skel(shx=.156,hip=.074,knee=.102,ank=.122,hand=.88,scale=.97)
 def _ws(v):   # robe ample : les deux jambes l'entrainent ensemble, le devant ne s'etire pas
@@ -38,7 +39,7 @@ def build(b):
     b.arm('glove',[(.205,.043,.039),(.27,.043,.039),(.36,.042,.038),(.45,.036,.032),(.53,.033,.027)]); b.arm('frill',[(.200,.042,.038),(.196,.052,.048),(.214,.053,.049),(.222,.042,.038)]); b.hand('glove'); b.arm('pearl',[(.476,.036,.031),(.482,.041,.036),(.494,.041,.036),(.500,.035,.030)])
     b.leg('stock',[(.80,.080,.090),(.60,.066,.076),(.40,.060,.072),(.22,.046,.054),(.10,.040,.044)]); b.shoe('shoe','sole',top=.125,k=.80,heel=.075,toe=.262,tw=.82,ankle=.046); b.ball('gem',(b.K.ank+.040,-.150,.112),.014,FT,'B',n=6,m=4)
     # tete
-    b.head(fem=True); b.loft('ribbon',[ring((0,-.012,z),r,r*1.06,10) for z,r in((1.550,.047),(1.550,.054),(1.578,.052),(1.578,.045))],{'neck':1},caps=(0,0)); heart(b,'gem',V((0,-.074,1.562)),.017,X,Z,(0,-1,0),{'neck':1})
+    visage(b,'rosa'); b.loft('ribbon',[ring((0,-.012,z),r,r*1.06,10) for z,r in((1.550,.047),(1.550,.054),(1.578,.052),(1.578,.045))],{'neck':1},caps=(0,0)); heart(b,'gem',V((0,-.074,1.562)),.017,X,Z,(0,-1,0),{'neck':1})
     b.hair('hair',[(1.875,.078,.104,32,-.002),(1.825,.092,.116,50,.0),(1.765,.096,.122,70,.004),(1.70,.094,.122,88,.008),(1.645,.088,.112,104,.012)],top=1.922,n=15)
     b.tube('hair',[fc(.020,.086,1.876),fc(-.018,.108,1.852),fc(-.052,.096,1.818),fc(-.080,.060,1.775),fc(-.088,.044,1.72)],[(.020,.012),(.028,.017),(.026,.015),(.020,.013),(.012,.009)],HD,n=6); b.tube('hair',[fc(.010,.088,1.876),fc(.040,.102,1.852),fc(.068,.082,1.815),fc(.086,.052,1.765),fc(.090,.040,1.71)],[(.020,.012),(.025,.016),(.022,.014),(.018,.012),(.010,.008)],HD,n=6)
     lw=lambda v:HD if v.z>1.66 else {'head':.55,'chest':.45} if v.z>1.585 else {'head':.15,'chest':.85} if v.z>1.52 else CH
@@ -55,8 +56,8 @@ def build(b):
 def heart(b,pid,c,r,u,v,n,w):
     c=V(c); n=V(n).normalized(); P=[(0,-1),(.55,-.40),(.95,.15),(.85,.62),(.45,.80),(0,.42),(-.45,.80),(-.85,.62),(-.95,.15),(-.55,-.40)]; b.loft(pid,[[c+u*x*r*k+v*y*r*k+n*d*r for x,y in P] for k,d in((1,-.25),(1,.15),(.62,.42))],w)
 def detail(c):
-    c.face(fem=True,iris='ff3fa0',lid='7a2448',lip='e8357f',ew=.0212,eh=.0128,brow='c23a7c',shadow='f7a6c8',lines=0,blush='ff7fa6'); m=c.mix
-    ex=c.ax-.0325; ez=c.z-1.7600-.10*(c.ax-.034); r=np.hypot(ex,ez-.0002); f=c.hd&(c.y<-.05); R=.0062*.0128/.0088; m(f&(r<R)&(r>R*.80)&(np.abs(ez)<.0085),'a81464'); m(f&(r<R*.8)&(r>R*.45)&(ez<-.001),'ff9ad0')
+    portrait(c,'rosa',iris='ff3fa0',lid='7a2448',lip='e8357f',brow='c23a7c',shadow='f7a6c8',lines=0,blush='ff7fa6'); m=c.mix
+    ex=c.ax-.0345; ez=c.z-1.7580-.10*(c.ax-.0355); r=np.hypot(ex,ez-.0002); f=c.hd&(c.y<-.05); R=.0102; m(f&(r<R)&(r>R*.80)&(np.abs(ez)<.0085),'a81464'); m(f&(r<R*.8)&(r>R*.45)&(ez<-.001),'ff9ad0')
     b=c.M('bodice'); c.line(b,((c.ang*6/np.pi+.5)%1)-.5,.035,'b81f68',.8); k=b&(c.ny<-.3)&(c.ax<.026)&(c.z<1.34)&(c.z>1.09); d=np.abs(((c.z*30)%2)-1)*.022; m(k&(np.abs(c.ax-d)<.0028),'ffe3ef')
     for p,z,col in(('tier1',.690,'ffd3e6'),('tier2',.400,'ffe9f3'),('tier3',.150,'f0529c')):
         q=c.M(p); c.line(q,c.z-z,.006,col); c.line(q,c.z-z-.020,.003,col); a=(c.ang*24/(2*np.pi))%1-.5; w=2*np.pi*(.27+.35*(.7-z))/24; X_=a*w/.017; Z_=(c.z-z-.052)/.017; h=(X_**2+Z_**2-1)**3-X_**2*Z_**3; m(q&(np.abs(a)<.32)&(np.abs(Z_)<1.5)&(h<0),col)
