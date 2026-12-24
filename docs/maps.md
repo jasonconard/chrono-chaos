@@ -232,15 +232,15 @@ Les vitres, cloisons intérieures comprises, et plus de deux cents petits objets
 
 | | Lieu | À savoir |
 | --- | --- | --- |
-| <img src="images/tour-atrium.webp" width="260" alt="Atrium"> | **Atrium** | Le sapin monte sur trois étages. Des coursives, on voit tout, et tout le monde vous voit. |
-| <img src="images/tour-bureaux.webp" width="260" alt="Open space"> | **Open space** | Cloisons basses pour s'abriter, un trou au plafond. |
+| <img src="images/tour-atrium.webp" width="260" alt="Atrium"> | **Atrium** | Le sapin monte sur trois étages, un petit train tourne autour. Des coursives, on voit tout, et tout le monde vous voit. |
+| <img src="images/tour-bureaux.webp" width="260" alt="Open space"> | **Open space** | Cloisons basses pour s'abriter, un trou au plafond, une piste de course pour chaises de bureau. |
 | <img src="images/tour-serveurs.webp" width="260" alt="Serveurs"> | **Serveurs** | Sombre et étroit. Ne pas débrancher. |
-| <img src="images/tour-patron.webp" width="260" alt="Bureau du patron"> | **Bureau du patron** | Deux portraits de lui, sa maquette, son coffre ouvert. |
-| <img src="images/tour-chantier.webp" width="260" alt="Chantier"> | **Chantier** | Bâches, échafaudages, et le vide au bout. |
+| <img src="images/tour-patron.webp" width="260" alt="Bureau du patron"> | **Bureau du patron** | Deux portraits de lui, son buste en or, sa maquette, son coffre ouvert. |
+| <img src="images/tour-chantier.webp" width="260" alt="Chantier"> | **Chantier** | Bâches, échafaudages, un crochet qui se balance, et le vide au bout. |
 
 ### Ce qui bouge, ce qui s'entend
 
-L'hélicoptère, les néons malades, les secours rouges. Le karaoké, les invités du buffet, la fontaine, les serveurs, la fuite d'eau, le vent.
+L'hélicoptère, les néons malades, les secours rouges, le train du sapin, l'aquarium, la nacelle du laveur de vitres et les pigeons, qui s'envolent quand on approche. Le karaoké, les invités du buffet, la fontaine, les serveurs, la fuite d'eau, le vent.
 
 ### Les zones
 
@@ -292,14 +292,14 @@ Deux rues se croisent sous une horloge ; quatre ruelles et deux passages contour
 | --- | --- | --- |
 | <img src="images/alley-bar.webp" width="260" alt="Bar clandestin"> | **Pompes funèbres et bar clandestin** | Au fond de la boutique, un cercueil sans fond mène au bar : scène, piano, comptoir. On en ressort par la ruelle, la cour ou la réserve. On ne traverse ni la contrebasse, ni la batterie, ni le micro, mais on tire entre les fûts et à côté du manche. |
 | <img src="images/alley-banque.webp" width="260" alt="Banque"> | **Banque des Petites Coupures** | Colonnes, guichets fermés, coffre ouvert. Des dynamiteurs ont laissé un trou vers la ruelle. En galerie, le bureau du directeur et une planche vers le toit de l'épicerie. |
-| | **Garage Manivelle** | Une fosse où l'on descend, un camion par-dessus, une mezzanine et son échelle de secours. |
-| | **Hôtel des Soupirs** | Réception, salon et cuisine en bas ; quatre chambres en haut, dont deux réunies par un trou. La porte du couloir donne sur l'échelle de secours. |
-| | **La Lessiveuse** | On y lave surtout des billets. |
-| | **Les toits** | L'hôtel et La Lessiveuse sont reliés par une planche. Chaque toit a son accès, et on peut sauter n'importe quel parapet pour fuir : personne n'y est à l'abri. |
+| <img src="images/alley-garage.webp" width="260" alt="Garage"> | **Garage Manivelle** | Une fosse où l'on descend, un camion par-dessus, une mezzanine et son échelle de secours. |
+| <img src="images/alley-hotel.webp" width="260" alt="Hôtel"> | **Hôtel des Soupirs** | Réception, salon et cuisine en bas ; quatre chambres en haut, dont deux réunies par un trou. La porte du couloir donne sur l'échelle de secours. |
+| <img src="images/alley-lessiveuse.webp" width="260" alt="Laverie"> | **La Lessiveuse** | On y lave surtout des billets. |
+| <img src="images/alley-toits.webp" width="260" alt="Toits"> | **Les toits** | L'hôtel et La Lessiveuse sont reliés par une planche. Chaque toit a son accès, et on peut sauter n'importe quel parapet pour fuir : personne n'y est à l'abri. |
 
 ### Ce qui bouge, ce qui s'entend
 
-Le néon de l'hôtel grésille, les plaques d'égout fument, un métro aérien passe au bout de la rue et deux projecteurs cherchent dans le ciel : pour le décor seulement. Les vitres et les petits objets se brisent.
+Le néon de l'hôtel grésille, les plaques d'égout fument, un métro aérien passe au bout de la rue et deux projecteurs cherchent dans le ciel, un dirigeable y fait sa réclame : pour le décor seulement. Des chats vous suivent des yeux, des rats longent les murs, des pigeons s'envolent. Les vitres et les petits objets se brisent.
 
 Sons d'ambiance : piano et brouhaha au bar, vapeur, gouttières, rafales, métro, horloge du carrefour, bois, enseigne de l'hôtel.
 
@@ -361,11 +361,11 @@ Un vaisseau écrasé à l'ouest, un bunker à l'est. Trois chemins les relient :
 | --- | --- | --- |
 | <img src="images/planete-vaisseau.webp" width="260" alt="Vaisseau écrasé"> | **Le vaisseau** | Une bête autant qu'une machine, cassée en deux. Sa tuyère éventrée brûle encore au sud ; les débris de sa glissade servent d'abris. On monte sur le pont par la passerelle ou par l'échelle de la soute. |
 | <img src="images/planete-pilotage.webp" width="260" alt="Poste de pilotage"> | **Pilotage, machines et soute** | Des cloisons de peau et d'os. Les cocons et les caisses de la soute arrêtent les balles. |
-| <img src="images/planete-bunker.webp" width="260" alt="Dortoir du bunker"> | **Le bunker 12 bis** | Salle de garde et ses meurtrières, dortoir, sous-sol relié au ravin. On y cherche Roger. Une rampe de sable mène au toit. |
+| <img src="images/planete-bunker.webp" width="260" alt="Dortoir du bunker"> | **Le bunker 12 bis** | Salle de garde et ses meurtrières, dortoir, sous-sol relié au ravin. On y cherche Roger. Les balles passent entre les lits superposés et dans les étagères. Une rampe de sable mène au toit. |
 | <img src="images/planete-plateau.webp" width="260" alt="Plateau"> | **Le plateau** | Le chemin du nord, à découvert, avec des roches pour souffler. Au bout, un grand squelette. |
 | <img src="images/planete-ravin.webp" width="260" alt="Ravin"> | **Le ravin** | Le chemin du sud, en lacets, hors de vue de la tourelle. Des cristaux bleus marquent l'entrée du sous-sol. |
 
-De petits tas de pierres signalent le bas des rampes ; leur milieu, plus clair, est du sable tassé.
+Des cairns, solides, signalent le bas des rampes ; leur milieu, plus clair, est du sable tassé.
 
 ### Ce qui bouge, ce qui s'entend
 
@@ -400,7 +400,7 @@ Un grand hall, deux ailes jumelles, un étage de chambres, et un labo caché sou
 
 | | À savoir |
 | --- | --- |
-| **Fusil piégé** | Décrocher l'arme n° 1 fait tomber une grille dans chaque porte, et le plafond descend. Au bout de 8 s, il écrase tout le monde. On s'en sort en tirant sur la poulie rouge, du dedans ou depuis le hall, ou en fuyant par la cheminée. Le point va à celui qui a pris l'arme. Le piège se réarme quand elle revient. Les bots n'y touchent pas ; pris dedans, ils filent par la cheminée. |
+| **Fusil piégé** | Décrocher l'arme n° 1 fait tomber une grille dans chaque porte, et le plafond descend. Au bout de 8 s, il écrase tout le monde ; l'alerte reste à l'écran tant qu'on est pris. On s'en sort en tirant sur la poulie rouge, du dedans ou depuis le hall, ou en fuyant par la cheminée. Le point va à celui qui a pris l'arme. Le piège se réarme quand elle revient. Les bots n'y touchent pas ; pris dedans, ils filent par la cheminée. |
 | **Passages secrets** | Une bibliothèque cache l'escalier du labo, une cheminée relie la salle du fusil au salon de musique. Le bouton d'action les ouvre, ils se referment tout seuls après 5 s. Les bots les empruntent. |
 | **Orage** | Un éclair toutes les 20 à 40 s. Un sur trois coupe le courant pendant 6 s : il fait noir, et les bots ne voient plus qu'à 10 m. En ligne, il est le même pour tous. |
 | **Fenêtres du couloir nord** | Une vitre éclate quand un joueur passe devant, et une bête bondit sur l'appui. Une fois par fenêtre et par partie, jamais deux en moins de 5 s, sans dégâts. Les bots ne les déclenchent pas. |
@@ -459,12 +459,14 @@ Abattu d'un tir à la tête, un mort-vivant la perd (événement `behead`) : ell
 | <img src="images/villa-horloges.webp" width="260" alt="Salle aux horloges"> | **La salle aux horloges** | À l'étage, au milieu. Aucune n'est d'accord avec les autres. |
 | <img src="images/villa-maitre.webp" width="260" alt="Chambre du maître"> | **Les chambres** | Bleue, rouge, verte, du maître et d'enfant : chacune son papier peint. Le fauteuil du maître se balance tout seul. |
 | <img src="images/villa-labo.webp" width="260" alt="Labo"> | **Le labo** | Carreaux blancs, cuves qui bouillonnent, grosse machine. Sans courant, c'est l'endroit le plus sombre. |
-| <img src="images/villa-serre.webp" width="260" alt="Serre"> | **La serre** | Des plantes qu'on n'arrose pas de trop près. |
+| <img src="images/villa-serre.webp" width="260" alt="Serre"> | **La serre** | Des plantes qu'on n'arrose pas de trop près. Les grands pots arrêtent les balles, pas leur feuillage. |
+| <img src="images/villa-bains.webp" width="260" alt="Salle de bains"> | **La salle de bains** | À l'étage. Le canard de garde et le paravent servent d'abris. |
+| <img src="images/villa-tunnel.webp" width="260" alt="Tunnel"> | **Le tunnel** | De la cave au labo. On passe à côté du wagonnet et des caisses. |
 | <img src="images/villa-cimetiere.webp" width="260" alt="Cimetière"> | **Le cimetière et la crypte** | Les tombes couvrent un joueur accroupi. L'escalier de la crypte descend au labo. |
 
 ### Ce qui bouge, ce qui s'entend
 
-Horloges, flammes, rideaux, fauteuil à bascule, cuves, chauves-souris et pluie : pour le décor seulement. Pendant une coupure, les lampes s'éteignent ; les bougies et les cheminées restent.
+Horloges, flammes, rideaux, fauteuil à bascule, cuves, chauves-souris et pluie : pour le décor seulement. Pendant une coupure, les lampes s'éteignent ; les bougies et les cheminées restent, et la lune éclaire un peu plus la cour.
 
 Sons d'ambiance : les feux de cheminée et les cuves. La musique, une valse au clavecin et à l'orgue, est composée par `tools/make-music.mjs`.
 

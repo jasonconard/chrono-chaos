@@ -72,6 +72,11 @@ describe("le haut de l'écran", () => {
     expect(lost.text(".notice .loss")).toBe("−10 s");
     const plain = await show({ notice: { id: 3, text: "Rien" } });
     expect(plain.text(".notice")).toBe("Rien");
+    expect(plain.page.querySelector(".held")).toBeNull();
+    const alert = await show({
+      notice: { id: 4, text: "Un piège !", held: true },
+    });
+    expect(alert.text(".notice.held")).toBe("Un piège !");
   });
 
   it("montre les trois zones, et à qui elles sont", async () => {

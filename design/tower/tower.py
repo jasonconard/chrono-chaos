@@ -1,20 +1,23 @@
 """Decor de la tour Kurosaki : la peau des blocs de src/app/sim/tower-shell.ts, et les meubles de tower-fittings.ts, en une seule texture.
 Coordonnees du jeu (x est, y haut, z sud, en metres). Un meuble remplit la boite qui porte ses collisions (fittings.py).
 node tools/tower-blocks.mjs, node tools/walkable.mjs (depuis la racine, si l'arene change) et python3 atlas.py, puis
-                        Blender -b --factory-startup -P tower.py           (tower.blend, tower.glb)
+                        Blender -b --factory-startup -P tower.py           (tower.glb ; BLEND=1 : tower.blend aussi)
+                        Blender -b --factory-startup -P tower.py -- pieces (l'index des decors : voir design/decors/bibliotheque.py)
 La lumiere est calculee ici : racine carree de la lumiere / 3 dans la couleur des sommets ; dans le second jeu d'UV,
 u : les neons malades, v : les secours rouges ; dans l'opacite, les ampoules des guirlandes (une sur deux). L'eau est a part (WET). Decoupage en dix-huit morceaux : comme src/app/render/tower-chunks.ts."""
 import bpy,json,math,os,random,sys,time
-HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[HERE,os.path.join(HERE,'..','town'),os.path.join(HERE,'..','castle')]
+HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[HERE,os.path.join(HERE,'..','town'),os.path.join(HERE,'..','castle')]; sys.path+=[os.path.join(HERE,'..','planet'),os.path.join(HERE,'..','decors')]
 from mathutils import Matrix,Vector as V
-import part,skin,audit
+import part,skin,audit,atlas,kit,bibliotheque
 from atlas import SIGNS
+from kit import piece,put
+kit.HIGH=atlas.HIGH
 random.seed(12); pi=math.pi; R=random.random; F=[0,3.6,7.2]; CLEAR=3.2; GAIN=3.0
 DATA=json.load(open(os.path.join(HERE,'blocks.json'))); SHELL=DATA['shell']; LAMPS=DATA['lamps']; FAST='--fast' in sys.argv
-class Part(part.Part):
-    """retient aussi ce qui brille de soi-meme (rouge, vert, bleu), le scintillement (malade, secours), et l'ampoule (paire, impaire)"""
-    def __init__(s): super().__init__(); s.glow=(0,0,0); s.g=[]; s.beat=(0,0); s.b=[]; s.bulb=1.0; s.a=[]
-    def face(s,P,UV): super().face(P,UV); s.g+=[s.glow]*len(P); s.b+=[s.beat]*len(P); s.a+=[s.bulb]*len(P)
+class Part(kit.Part):
+    """retient aussi le scintillement (malade, secours), et l'ampoule (paire, impaire)"""
+    def __init__(s): super().__init__(); s.beat=(0,0); s.b=[]; s.bulb=1.0; s.a=[]
+    def face(s,P,UV): super().face(P,UV); s.b+=[s.beat]*len(P); s.a+=[s.bulb]*len(P)
 g=Part()
 def lit(v,f,beat=(0,0)):
     g.glow=v if isinstance(v,tuple) else (v,)*3; g.beat=beat; f(); g.glow=(0,0,0); g.beat=(0,0)
@@ -104,13 +107,14 @@ def misplaced():
             if ay==ax and abs(c-e)<.12 and (sh==sg or 'cadre' in(n,m)) and over(a,b,p,q) and over(y0,y1,w0,w1): out.append((n,ax,c,a,b,y0,'sur '+m,p,q))
         if n!='cadre' and not any(all(s['min'][k]-.01<=o<=s['max'][k]+.01 for k,o in enumerate((c-sg*.2,(y0+y1)/2,(a+b)/2) if ax=='x' else ((a+b)/2,(y0+y1)/2,c-sg*.2))) for s in SHELL+DATA['fitted']): out.append((n,ax,c,a,b,y0,'dans le vide',0,0))
     print('images mal accrochees :',len(out)); [print('   ',*(round(v,2) if isinstance(v,float) else v for v in o)) for o in out]; return out
+@piece('affiche','Affiche ou panneau au mur','commun')
+def _(g,n='jump',w=1,h=1.25,out=.03,frame='metaldark',glow=None,e=.04,beat=(0,0)):
+    """le milieu est a l'origine, contre le mur"""
+    if frame: g.box((-w/2-e,-h/2-e,0),(w/2+e,h/2+e,out),frame)
+    z=out+.008; lit(glow or (0,0,0),lambda:g.sign((-w/2,-h/2,z),(w/2,-h/2,z),(w/2,h/2,z),(-w/2,h/2,z),n),beat)
 def wall_sign(n,wall,a,b,y0,y1,out=.03,frame='metaldark',glow=None,e=.04,beat=(0,0)):
     """image a plat sur un mur. wall : ('x' ou 'z', position, sens de la normale) ; a, b : etendue le long du mur"""
-    ax,c,sg=wall; f=c+sg*out; SIGNED.append((n,ax,c,sg,a,b,y0,y1))
-    if frame: B(*(((c,y0-e,a-e),(f,y1+e,b+e)) if ax=='x' else ((a-e,y0-e,c),(b+e,y1+e,f))),frame)
-    f+=sg*.008; q=((f,y0,b),(f,y0,a),(f,y1,a),(f,y1,b)) if ax=='x' else ((a,y0,f),(b,y0,f),(b,y1,f),(a,y1,f))
-    if sg<0: q=(q[1],q[0],q[3],q[2])
-    lit(glow or (0,0,0),lambda:g.sign(*q,n),beat)
+    ax,c,sg=wall; SIGNED.append((n,ax,c,sg,a,b,y0,y1)); m=(a+b)/2; put(g,'affiche',*((c,(y0+y1)/2,m) if ax=='x' else (m,(y0+y1)/2,c)),{('x',1):90,('x',-1):-90,('z',1):0,('z',-1):180}[ax,sg],n=n,w=b-a,h=y1-y0,out=out,frame=frame,glow=glow,e=e,beat=beat)
 # ---- encadrements, plinthes, chassis des vitres, garde-corps
 for o in DATA['openings']:
     (d0,d1),(a,b),(y0,y1)=o['deep'],o['span'],o['high']; x_=o['way']=='x'; r0=room(*( ((a+b)/2,y0+.5,d0-.3) if x_ else (d0-.3,y0+.5,(a+b)/2) )); mat='metaldark' if o['glass'] else 'walnut' if y0>7 and a<-4 else 'metal'; w=.05 if o['glass'] else .09
@@ -146,7 +150,9 @@ for l in LAMPS:
             for s in(-1,1): B(*(((x-a,top-.1,z+s*b-.02),(x+a,top,z+s*b+.02)) if a>b else ((x+s*a-.02,top-.1,z-b),(x+s*a+.02,top,z+b))),'metal','T')
     if l['kind']=='alarm':
         near=min(((abs(x-c),('x',c,1 if x>c else -1)) for c in(-19.65,-15.95,15.95,19.65,-9.75,-10.1,-4.95)),key=lambda e:e[0])[1]; wx=near[1]; B((wx,y-.1,z-.17),(wx+near[2]*.09,y+.1,z+.17),'white'); lit((.5,.1,.1),lambda:B((wx+near[2]*.09,y-.07,z-.13),(wx+near[2]*.13,y+.07,z+.13),'ledred'),(0,1))
-import fittings; fittings.build(sys.modules[__name__] if False else globals(),DATA)
+import fittings,things; fittings.build(globals(),DATA); MOVERS=things.movers(Part)
+bibliotheque.write('tower',HERE); print('jamais posees :',sorted(set(kit.REG)-set(kit.PLACED)))
+if 'pieces' in sys.argv: bibliotheque.export('tower',HERE); sys.exit()
 assert not misplaced()
 if '--audit' in sys.argv: sys.exit()
 import outside
@@ -211,7 +217,7 @@ def slim(path):
         a=dict(A[i]); v=dict(j['bufferViews'][a['bufferView']]); d=D[v.get('byteOffset',0):][:v['byteLength']] if d is None else d; stride=up.pop('stride',None)
         v.update(byteOffset=len(out),byteLength=len(d)); v.update(byteStride=stride) if stride else 0; out+=d+b'\0'*(-len(d)%4); views.append(v); a.update(up,bufferView=len(views)-1); acc.append(a); return len(acc)-1
     for k in j['nodes']:
-        size=24.0 if k['name'].startswith(('decor','water')) else 200.0   # (la ville deborde des 160 m : un sommet trop loin repasserait de l'autre cote)
+        size=200.0 if k['name'] in('far','heli','rotor','jib') else 24.0   # (la ville deborde des 160 m : un sommet trop loin repasserait de l'autre cote)
         for r in j['meshes'][k['mesh']]['primitives']:
             at={}
             for name,i in r['attributes'].items():
@@ -227,12 +233,12 @@ def slim(path):
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene
 img=bpy.data.images.load(os.path.join(HERE,'atlas.png')); img.pack(); mt=bpy.data.materials.new('tower'); mt.use_nodes=True; nt=mt.node_tree; bs=nt.nodes['Principled BSDF']; tx=nt.nodes.new('ShaderNodeTexImage'); tx.image=img; tx.interpolation='Closest'; nt.links.new(tx.outputs[0],bs.inputs['Base Color'])
 O=[]; total=0; dark=lambda p:([(0,0,0)]*len(p.v),[(0,0)]*len(p.v))
-for n_,p,A,W in(*split(g,*light(g)),('water',wet,*light(wet,g)),('far',land,*dark(land)),*[(n,q,*dark(q)) for n,q in outside.movers(Part)]):
+for n_,p,A,W in(*split(g,*light(g)),('water',wet,*light(wet,g)),('far',land,*dark(land)),*[(n,q,*dark(q)) for n,q in outside.movers(Part)+MOVERS]):
     me=bpy.data.meshes.new(n_); me.from_pydata([(v.x,-v.z,v.y) for v in p.v],[],p.f); uv=me.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv',[c for q in p.uv for c in q])
     u2=me.uv_layers.new(name='Pouls'); u2.data.foreach_set('uv',[c for (a,b),(e,f) in zip(W,p.b) for c in(min(1,(a+e)/2),1-min(1,(b+f)/2))])
     col=me.color_attributes.new('Col','FLOAT_COLOR','CORNER'); col.data.foreach_set('color',[v for a,b,e in zip(A,p.g,p.a) for v in(*(math.sqrt(min(1,(x+y)/GAIN)) for x,y in zip(a,b)),e)]); me.color_attributes.active_color=col
     me.materials.append(mt); me.update(); o=bpy.data.objects.new(n_,me); sc.collection.objects.link(o); O.append(o); t=sum(len(f)-2 for f in p.f); total+=t; print(n_,'triangles',t)
 print('TOTAL',total)
 bpy.ops.object.select_all(action='SELECT'); f=os.path.join(HERE,'tower.glb'); bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',use_selection=True,export_image_format='AUTO',export_animations=False,export_vertex_color='ACTIVE'); part.pack(f); slim(f); print('GLB',os.path.getsize(f)//1024,'Ko')
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE,'tower.blend'))
+if os.environ.get('BLEND'): bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE,'tower.blend'))
 import shutil; shutil.copy(f,os.path.join(HERE,'..','..','src','assets','tower','tower.glb'))

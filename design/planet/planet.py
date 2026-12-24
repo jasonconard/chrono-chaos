@@ -18,7 +18,10 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 g=Part(); at=lambda b:tuple(round(v,2) for v in b['min']); SKIP=set()
 def own(x,y,z,**k):
     """le bloc dont le coin bas est la : un modele le remplit"""
-    b=[b for b in BLOCKS if at(b)==(x,y,z) and not(b.get('open') and k.get('solid'))]; assert b,(x,y,z); SKIP.update(id(q) for q in b); return b[0]['min'],b[0]['max']
+    b=[b for b in BLOCKS if at(b)==(x,y,z) and not(b.get('open') and k.get('solid'))]; assert b,(x,y,z); lo,hi=b[0]['min'],list(b[0]['max'])
+    # (un meuble a etages : ses blocs s'empilent, un sur deux est ajoure)
+    while up:=[q for q in BLOCKS if q['min'][0]==lo[0] and q['min'][2]==lo[2] and q['max'][0]==hi[0] and q['max'][2]==hi[2] and abs(q['min'][1]-hi[1])<1e-6 and (q.get('open') or b[-1].get('open'))]: b.append(up[0]); hi[1]=up[0]['max'][1]
+    SKIP.update(id(q) for q in b); return lo,hi
 # ---- le relief
 RELIEF=terrain.build(BLOCKS,32000)
 # ---- la peau des batiments : le vaisseau, le bunker, et leurs sols
@@ -83,6 +86,12 @@ W('roofsign','x',37,-1,-3,4.55,.44); W('shower','x',39.6,1,-3.4,4.5,.46)
 put(g,'mat',38.4,5.78,-2.2,20); put(g,'projecteur',37.35,5.78,-4.6,60); put(g,'projecteur',43.8,B_-.02,-10.8,-20)
 g.bar((33.55,4.46,3.6),(33.55,5.85,3.6),.03,'steel',6); put(g,'linge',35.27,5.78,1.35,math.degrees(math.atan2(4.7,3.44)),l=5.7)
 [put(g,'bidon',x,y,z,t,mat=m) for x,y,z,t,m in((32.6,0,9.35,10,'olive'),(35.75,0,9.3,80,'red'),(36.05,G_,7.6,0,'olive'),(36.5,G_,7.7,30,'rust'),(32.5,B_,4.6,15,'olive'),(26.7,0,4.0,0,'olive'))]
+# (ce que les gardes ont ajoute pour passer le temps)
+box('carte-sable',30.8,0,2.6); turned('distributeur',42.8,0,.2,270); turned('velo-dynamo',40.7,0,5.4,90); box('citerne',29.4,G_,-1); lo,hi=own(35.4,G_,7.2); put(g,'chateaux',(lo[0]+hi[0])/2,G_,(lo[2]+hi[2])/2,180,w=hi[0]-lo[0],h=hi[1]-lo[1],d=hi[2]-lo[2])
+lo,hi=own(34.6,G_,2.6); [fit(g,'caisse-munitions',(lo[0]+.03,G_+a*.6,b),(hi[0]-.03,G_+a*.6+.6,b+.78),mat=m,sign=s) for a,b,m,s in((0,2.6,'ammo','ration'),(0,3.42,'wood','fragile'),(1,2.62,'wood','ration'),(1,3.41,'ammo','fragile'))]
+put(g,'trou',40.6,G_,4.6,270); put(g,'filet',31.8,3.2,-6.6,0,w=5.2,d=3.4); put(g,'filet',39.6,3.2,5.4,90,w=4.2,d=3); put(g,'tapis',33.4,0,6.2,90); put(g,'tapis',41.6,0,-4.1,90,w=1.9,d=1.1); put(g,'tapis',37.6,0,3,0)
+[put(g,'fut',x,G_,z,mat=m) for x,z,m in ()]; put(g,'tuyau',34.4,-.4,-.7,0,l=9); put(g,'bidon',41.2,0,4.9,20,mat='red'); put(g,'tabouret',30.3,0,3.4); put(g,'tabouret',33.3,0,3.1); put(g,'tabouret',36.6,G_,6.6)
+g.poster('roger','x',29.4,1,5.0,G_+1.0,1.0); g.poster('velo','x',41.6,-1,6.3,1.35,.34); g.poster('roger','x',35,-1,4.32,1.3,.9,tilt=3); g.poster('tally','x',40.6,-1,2.4,G_+1.2,.6); g.poster('tourism','z',-1,1,36.6,G_+1.0,1.2); g.poster('ravine','x',40.6,-1,6.6,G_+1.5,.28); g.poster('lost','x',29.8,1,11.4,G_+1.1,.8,tilt=-4); g.poster('tally','x',32.6,-1,10.2,G_+1.2,.6); g.poster('neighbour','x',32.6,-1,12.4,G_+1.2,.55)
 # ---- la nature : ce qui a un volume
 CR2=dict(mat='crystal2',glow=(.20,.75,.85))
 def gems(x,y,z,**k): lo,hi=own(x,y,z); fit(g,'cristaux',lo,hi,**k)
@@ -117,9 +126,10 @@ while tries<4300:
     elif k<.59 and y<1: put(g,'eclats',x,y,z,k*3000,k=.8,**(CR2 if x>10 else {}))
     elif k<.60 and count['oeuf']<6: put(g,'oeuf',x,y,z); count['oeuf']+=1
 print('semis',sum(len(e['at']) for i,e in kit.PLACED.items() if kit.REG[i]['theme']=='désert'),'pieces')
-for x,y,z in((-34.2,0,-18.6),(-34.2,0,-24.4),(32.2,0,-18.6),(32.2,0,-24.4),(-12.4,0,-10.3),(-8.1,0,-10.3),(10.8,0,6.7),(10.8,0,10.3),(-38.3,0,14.6),(-38.3,0,20.4),(-2.4,0,10.6),(1.5,0,10.6),(21.2,0,6.1),(21.2,0,9.5)): put(g,'cairn',x,ground(x,z)[0],z)
+for x,y,z in((-34.2,0,-18.6),(-34.2,0,-24.4),(32.2,0,-18.6),(32.2,0,-24.4),(-12.4,0,-10.3),(-8.1,0,-10.3),(10.8,0,6.7),(10.8,0,10.3),(-38.3,0,14.6),(-38.3,0,20.4),(-2.4,0,10.6),(1.5,0,10.6),(21.2,0,6.1),(21.2,0,9.5)): own(round(x-.25,2),0,round(z-.25,2)); put(g,'cairn',x,ground(x,z)[0],z)
 # (les panneaux : leurs poteaux seuls arretent l'oeil, l'ecriteau passe au-dessus des tetes)
 for x,z,t,s in((5.4,11.6,20,'arch'),(-39.5,21.6,40,'sandsale')): put(g,'panneau',x,ground(x,z)[0],z,t,sign=s)
+for x,z in((5.91,11.42),(4.89,11.78),(-39.09,21.25),(-39.91,21.95)): own(round(x-.07,2),0,round(z-.07,2))
 for x,z,t in((45.9,-22,90),(45.9,-16.5,90),(45.9,14.5,90),(45.9,20,90)): put(g,'barbeles',x,ground(x,z)[0],z,t,l=5)
 # debris semes sur la trainee, enfonces dans le sable
 for i in range(46):

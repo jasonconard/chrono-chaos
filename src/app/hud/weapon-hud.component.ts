@@ -129,7 +129,7 @@ const KEYS = {
     }
     @if (hud().notice; as notice) {
       @for (n of [notice]; track n.id) {
-        <p class="notice" role="status">
+        <p class="notice" [class.held]="n.held" role="status">
           {{ n.text }}
           @if (n.gain; as gain) {
             <b [class.loss]="gain < 0">{{ signed(gain) }} s</b>

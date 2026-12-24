@@ -26,6 +26,7 @@ import type { World } from "../sim/world";
 import type { Decor } from "./decor";
 import { dome } from "./dome";
 import { CHUNKS, sightOf } from "./tower-chunks";
+import { MOVERS, type Movers, TowerLife, TRAIN } from "./tower-life";
 import { bakedLight, water } from "./water";
 
 /** La lumière est rangée en racine carrée, divisée par ce gain (voir tower.py) */
@@ -65,6 +66,7 @@ export class TowerView implements Decor {
     private readonly heli: Mesh,
     private readonly rotor: Mesh,
     private readonly wet: Mesh,
+    private readonly life: TowerLife,
     /** Pour chaque mètre carré : un bit par morceau visible */
     private readonly sight: readonly number[],
   ) {
@@ -78,6 +80,7 @@ export class TowerView implements Decor {
     );
     this.blobs.frustumCulled = false;
     this.root.add(...chunks, far, heli, rotor, wet, dome(SKY), this.blobs);
+    this.root.add(life.root);
   }
 
   static async load(url: string, seen: string): Promise<TowerView> {
@@ -105,23 +108,32 @@ export class TowerView implements Decor {
     const wet = part("water");
     wet.frustumCulled = false;
     wet.material = water(bakedLight(GAIN));
-    return new TowerView(chunks, ...others, wet, sight as unknown as number[]);
+    const movers = MOVERS.map((name) => [name, part(name)] as const);
+    const life = new TowerLife(Object.fromEntries(movers) as Movers, away);
+    return new TowerView(
+      ...([chunks, ...others, wet, life] as const),
+      sight as unknown as number[],
+    );
   }
 
   update(dt: number, world: World, eye: Object3D): void {
     this.time += dt;
-    this.look(eye);
+    const seen = this.look(eye);
+    // (le train roule un instant au départ : sa matière sert à tous, rien ne saccade ensuite)
+    const shown = this.time < 0.3 ? seen | TRAIN : seen;
+    this.life.update(this.time, dt, shown, world.fighters);
     this.fly();
     this.ground(world);
   }
 
   /** Ne garde que les morceaux qu'on peut voir de là ; tous, vu du dehors */
-  private look({ position: { x, y, z } }: Object3D): void {
+  private look({ position: { x, y, z } }: Object3D): number {
     const at = sightOf(x, y, z);
     const seen = at < 0 ? -1 : (this.sight[at] ?? -1);
     this.chunks.forEach((mesh, n) => (mesh.visible = ((seen >> n) & 1) === 1));
     // (dessinée un instant au départ : la première flaque ne fait pas saccader)
     this.wet.visible = this.time < 0.3 || (seen & WET) !== 0;
+    return seen;
   }
 
   private fly(): void {

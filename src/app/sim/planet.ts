@@ -136,24 +136,102 @@ for (const z of [-10.5, -6.5, 4.5, 8.5]) {
   m.fill("crate", [-44, S, z - 0.25], [-43.5, S + 2.4, z + 0.25]);
 }
 // (le bunker : garde, dortoir, sous-sol, toit, abords)
-m.fill("crate", [29.5, 0, -10.6], [33, 1.9, -10])
-  .fill("crate", [34.4, 0, -1.5], [35, 1.9, 1.5])
-  .fill("crate", [32.6, 0, 8.7], [34.6, 1, 9.6])
+m.fill("crate", [32.6, 0, 8.7], [34.6, 1, 9.6])
   .fill("crate", [28.4, 0, 3], [29.2, 0.5, 5.4])
   .fill("crate", [42.4, 0, -10.6], [43.6, 1.5, -8])
-  .fill("crate", [42.5, 0, -6.6], [43.6, 1.7, -4.6])
-  .fill("crate", [42.5, 0, -3.6], [43.6, 1.7, -1.6])
-  .fill("crate", [35.4, 0, -4.2], [36.5, 1.7, -2.2])
   .bars([38, 0, -5.4], [39.6, 0.7, -4])
   .fill("crate", [38, 0.7, -5.4], [39.6, 0.8, -4])
   .fill("crate", [36.4, 0, 8.9], [38.8, 1.9, 9.6])
   .fill("crate", [39.2, R, 6.4], [40.6, R + 1.4, 8])
-  .fill("crate", [33.4, R, -1], [35.2, R + 1.9, -0.4])
   .fill("crate", [33, R, 6.8], [35, R + 1.1, 8])
   .fill("crate", [33, B, 3], [34.2, B + 0.9, 4.2])
   .fill("crate", [25.2, 0, 1.2], [26, 0.95, 3.6])
   .bars([23, 0, -10], [24.2, 1.1, -8.8])
   .bars([19.6, 0, 10.6], [20.8, 1.1, 11.8]);
+
+/** Un meuble à étages : il arrête les corps, et les balles à ces hauteurs seulement */
+const tiers = (
+  [x0, y0, z0]: Block["min"],
+  [x1, y1, z1]: Block["max"],
+  full: readonly (readonly [from: number, to: number])[],
+) => {
+  let at = y0;
+  for (const [from, to] of full) {
+    if (y0 + from > at) {
+      m.bars([x0, at, z0], [x1, y0 + from, z1]);
+    }
+    at = y0 + to;
+    m.fill("crate", [x0, y0 + from, z0], [x1, at, z1]);
+  }
+  if (y1 > at) {
+    m.bars([x0, at, z0], [x1, y1, z1]);
+  }
+};
+// (les lits superposés : deux matelas)
+for (const [x, z] of [
+  [42.5, -6.6],
+  [42.5, -3.6],
+  [35.4, -4.2],
+] as const) {
+  tiers(
+    [x, 0, z],
+    [x + 1.1, 1.7, z + 2],
+    [...[[0.34, 0.6] as const, [1.18, 1.44] as const]],
+  );
+}
+// (les étagères : les planches et ce qui est dessus)
+const SHELVES = [
+  [0, 0.34],
+  [0.66, 0.92],
+  [1.23, 1.5],
+  [1.8, 1.9],
+] as const;
+tiers([29.5, 0, -10.6], [33, 1.9, -10], SHELVES);
+tiers([33.4, R, -1], [35.2, R + 1.9, -0.4], SHELVES);
+tiers(
+  [34.4, 0, -1.5],
+  [35, 1.9, 1.5],
+  [...[[0, 0.72] as const, [0.97, 1.22] as const, [1.84, 1.9] as const]],
+);
+// (ce qui occupe les gardes : la carte en sable, le distributeur, le vélo ; en bas,
+// la citerne, le concours de châteaux et des caisses)
+tiers([30.8, 0, 2.6], [32.8, 0.9, 4], [[0.64, 0.9]]);
+tiers([35.4, R, 7.2], [38, R + 0.9, 8], [[0.3, 0.9]]);
+m.bars([40.7, 0, 5.4], [41.5, 1.1, 7.2])
+  .fill("crate", [42.8, 0, 0.2], [43.6, 1.9, 1.4])
+  .fill("crate", [29.4, R, -1], [31.2, R + 1.9, 0.8])
+  .fill("crate", [34.6, R, 2.6], [36, R + 1.2, 4.2]);
+// (les cairns, au pied des rampes ; les poteaux des panneaux)
+for (const [x, z] of [
+  ...([
+    [-34.2, -18.6],
+    [-34.2, -24.4],
+    [32.2, -18.6],
+    [32.2, -24.4],
+    [-12.4, -10.3],
+    [-8.1, -10.3],
+    [10.8, 6.7],
+  ] as const),
+  ...([
+    [10.8, 10.3],
+    [-38.3, 14.6],
+    [-38.3, 20.4],
+    [-2.4, 10.6],
+    [1.5, 10.6],
+    [21.2, 6.1],
+    [21.2, 9.5],
+  ] as const),
+]) {
+  m.fill("crate", [x - 0.25, 0, z - 0.25], [x + 0.25, 0.9, z + 0.25]);
+}
+for (const [x, z] of [
+  [5.91, 11.42],
+  [4.89, 11.78],
+  [-39.09, 21.25],
+  [-39.91, 21.95],
+] as const) {
+  m.fill("crate", [x - 0.07, 0, z - 0.07], [x + 0.07, 2.5, z + 0.07]);
+}
 // (le sable monte contre leurs murs)
 m.stairs("z+", "sand", [28.6, 0, -13], [35, 1.3, -11])
   .stairs("x+", "sand", [26.4, 0, -11], [28, 1, -8.8])

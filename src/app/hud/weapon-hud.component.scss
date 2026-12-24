@@ -517,6 +517,12 @@ i {
     0 0 9px #04101ccc;
   animation: fade 2.4s ease-in both;
 
+  // Une alerte ne s'efface pas avant la fin du danger
+  &.held {
+    animation: none;
+    color: var(--accent);
+  }
+
   b {
     margin-left: 6px;
     font-size: 1.7rem;

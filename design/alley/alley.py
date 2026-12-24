@@ -1,29 +1,32 @@
 """Decor de Bourbon Alley : la peau des blocs de src/app/sim/alley.ts (castle/skin.py), et tout ce qui l'habille, en une seule texture.
 Coordonnees du jeu (x est, y haut, z sud, en metres). Un modele remplit le bloc « hidden » qui porte ses collisions.
 node tools/alley-blocks.mjs et node tools/walkable.mjs (depuis la racine, si l'arene change), python3 atlas.py, puis
-                        Blender -b --factory-startup -P alley.py           (alley.blend, alley.glb)
+                        Blender -b --factory-startup -P alley.py           (alley.glb, a copier dans src/assets/alley ; BLEND=1 : alley.blend aussi)
+                        Blender -b --factory-startup -P alley.py -- pieces (l'index des decors : voir design/decors/bibliotheque.py)
 La lumiere des lampes et des neons est calculee ici, dans la couleur des sommets ; l'ombre de contact, dans leur transparence.
 Le jeu reconnait les sols mouilles a leur place dans la planche (asphalt, cobble, pave, puddle, tar : la premiere ligne),
 et les fausses fenetres de meme (rooms.py) : la transparence d'un sommet dit alors la piece derriere (voir pane)."""
 import bpy,json,math,os,random,sys
-HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[HERE,os.path.join(HERE,'..','town'),os.path.join(HERE,'..','castle')]
+HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[HERE,os.path.join(HERE,'..','town'),os.path.join(HERE,'..','castle'),os.path.join(HERE,'..','planet'),os.path.join(HERE,'..','decors')]
 from mathutils import Matrix,Vector as V
-import part,skin,audit,pack,rooms
+import part,skin,audit,pack,rooms,kit,bibliotheque
 from atlas import HIGH,SIGNS,cell
+from kit import made,facing
+kit.HIGH=HIGH
 from buildings import Kit
 random.seed(30); pi=math.pi; R=random.random; D,U,T,CE=-.15,3.8,7.6,3.4; cos,sin=math.cos,math.sin
 DATA=json.load(open(os.path.join(HERE,'blocks.json'))); BLOCKS=DATA['blocks']; LIGHTS=DATA['lights']
 TONE=dict(warm=(1,.62,.28),red=(1,.16,.10),blue=(.18,.45,1),green=(.35,1,.5),pink=(1,.25,.62),pale=(.86,.92,1))
-class Part(part.Part):
+class Part(kit.Part):
     """retient aussi ce qui brille de soi-meme (rouge, vert, bleu), et le code des fausses fenetres"""
-    def __init__(s): super().__init__(); s.glow=(0,0,0); s.g=[]; s.code=None; s.w=[]; s.panes=[]
-    def face(s,P,UV): super().face(P,UV); s.g+=[s.glow]*len(P); s.w+=[s.code]*len(P)
+    def __init__(s): super().__init__(); s.code=None; s.o=[]; s.panes=[]
+    def face(s,P,UV): super().face(P,UV); s.o+=[s.code]*len(P)
     def pane(s,ax,f,sg,a,b,y0,y1,room,thing,glow,bars=False):
         """une fausse fenetre : la chose est dans la planche, la piece et le cote du mur dans le code (2 bits, petits bois, 4 bits)"""
         s.code=(2*(ax=='z')+(sg<0))*64+16*bars+rooms.ROOMS.index(room); s.glow=glow; s.panes.append((ax,f,sg,a,b,y0,y1,thing)); x,y,w,h=rooms.spot(thing)
         q=((f,y0,b),(f,y0,a),(f,y1,a),(f,y1,b)) if ax=='x' else ((a,y0,f),(b,y0,f),(b,y1,f),(a,y1,f)); q=q if sg>0 else (q[1],q[0],q[3],q[2])
         s.face(q,[(u/1024,1-v/HIGH) for u,v in((x,y+h),(x+w,y+h),(x+w,y),(x,y))]); s.code=None; s.glow=(0,0,0)
-g=Part(); k=Kit(g); W1=(1,1,1)
+g=Part(); k=Kit(g); W1=(1,1,1); thing=lambda *a,**e:kit.naming(g,*a,**e); toward=lambda n:lambda *a:facing(a[n][0],a[n][2])
 def lit(v,f): g.glow=v if isinstance(v,tuple) else (v,v,v); f(); g.glow=(0,0,0)
 at=lambda b:tuple(round(v,2) for v in b['min'])
 SKIP=set()
@@ -34,7 +37,10 @@ def own(x,y,z):
 def ball(c,r,mat,n=7,ky=1): g.lathe(c,[(r*sin(pi*i/5),-r*ky*cos(pi*i/5)) for i in range(6)],mat,n,caps=(0,0))
 def tube(x,y,z,r,h,mat,n=8,cap=None,axis='y'): g.lathe((x,y,z),[(r,0),(r,h)],mat,n,axis,cap=cap)
 SIGNED=[]   # (tout ce qui s'accroche a un mur : voir misplaced)
-def wall_sign(n,wall,a,b,y0,y1,out=.03,frame='dark',glow=None,e=.05):
+PAPER=dict(poster1='Affiche de cinéma',poster2='Affiche de film noir',poster3='Affiche du grand bal',wanted='Avis de recherche',ghost='Réclame peinte sur la brique',door='Porte d’immeuble',irondoor='Porte de fer',boxes='Coffres de la banque',calendar='Calendrier',exit='Panneau de sortie',news='Journal du jour',menu='Ardoise du bar')
+def wall_sign(n,wall,*a,**k):
+    with thing('affiche-'+n,PAPER.get(n,'Affiche « %s »'%n),'affiches et enseignes',facing(wall[0],wall[2])): hang_sign(n,wall,*a,**k)
+def hang_sign(n,wall,a,b,y0,y1,out=.03,frame='dark',glow=None,e=.05):
     """image a plat sur un mur. wall : ('x' ou 'z', position, sens de la normale) ; a, b : etendue le long du mur"""
     ax,c,sg=wall; f=c+sg*out; SIGNED.append((n,ax,c,sg,a,b,y0,y1,out))
     if frame: g.box(*(((min(c,f),y0-e,a-e),(max(c,f),y1+e,b+e)) if ax=='x' else ((a-e,y0-e,min(c,f)),(b+e,y1+e,max(c,f)))),frame)
@@ -46,10 +52,12 @@ def panel(ax,c,sg,a,b,y0,y1,mat,out=.02):
     f=c+sg*out; q=((f,y0,b),(f,y0,a),(f,y1,a),(f,y1,b)) if ax=='x' else ((a,y0,f),(b,y0,f),(b,y1,f),(a,y1,f)); g.quad(*(q if sg>0 else (q[1],q[0],q[3],q[2])),mat)
 def bx(ax,n0,n1,p,q,y0,y1,mat,no=''):
     n0,n1=min(n0,n1),max(n0,n1); g.box(*(((n0,y0,p),(n1,y1,q)) if ax=='x' else ((p,y0,n0),(q,y1,n1))),mat,no)
+@made('encadrement','Encadrement de passage','facades')
 def frame(ax,c,a,b,h,y=0,sides=(-1,1),mat='dark',deep=.4,w=.13,out=.06):
     """encadrement d'un passage ; c : milieu du mur"""
     for sg in sides:
         n0,n1=c+sg*(deep/2-.02),c+sg*(deep/2+out); bx(ax,n0,n1,a-w,a,y,y+h,mat,'B'); bx(ax,n0,n1,b,b+w,y,y+h,mat,'B'); bx(ax,n0,n1,a-w-.04,b+w+.04,y+h,y+h+w+.03,mat)
+@made('fenetre-vitree','Appuis d’une vraie fenêtre','facades')
 def sill(ax,c,a,b,y0,y1,mat='limestone',deep=.4,sides=(-1,1)):
     for sg in sides:
         n0,n1=c+sg*(deep/2-.02),c+sg*(deep/2+.09); bx(ax,n0,n1,a-.12,b+.12,y0-.11,y0,mat); bx(ax,n0,c+sg*(deep/2+.05),a-.12,b+.12,y1,y1+.16,mat)
@@ -60,6 +68,7 @@ def prism(P,z0,z1,mat,edge=None):
 def blob(x,z,r,mat,y=.006,n=11,seed=0,ky=.7):
     q=random.Random(seed+int(x*7+z*13)); X,Y=cell(mat); a0=q.random()*6; rr=[r*(.72+.4*q.random()) for _ in range(n)]; P=[(x+rr[i]*cos(a0+2*pi*i/n),y,z-rr[i]*ky*sin(a0+2*pi*i/n)) for i in range(n)]; m=31/max(1,max(rr))
     g.face(P,[((X+32+(p[0]-x)*m)/1024,1-(Y+32+(p[2]-z)*m)/HIGH) for p in P])
+@made('table-bois','Table en bois','mobilier',True)
 def table(x0,z0,x1,z1,h,mat='wood',leg='dark',y=0): g.box((x0,y+h-.08,z0),(x1,y+h,z1),mat); [g.box((a,y,b),(a+.09,y+h-.08,b+.09),leg,'TB') for a in(x0+.06,x1-.15) for b in(z0+.06,z1-.15)]
 # ---- la peau : dans quelle piece est ce point de l'air
 ROOMS=[('hall',-15,0,-14.2,-7.2,0,7.3),('vault',-15,-6.2,-20,-14.2,0,3.6),('service',-6.2,0,-20,-14.2,0,3.6),('gallery',-15,0,-20,-14,3.6,7.3),('porch',-31.7,-29.7,-17,-5,0,2.9),
@@ -117,16 +126,17 @@ def coat(p,axis,sign,look):
 skin.matter=matter
 # ---- les meubles et le decor, un modele par bloc
 def crate(b,i):
+    """rend le nom de ce qu'il a dessine"""
     (x0,y0,z0),(x1,y1,z1)=b['min'],b['max']; w,l,h=x1-x0,z1-z0,y1-y0; cx,cz=(x0+x1)/2,(z0+z1)/2; inside=room(cx,y0+.5,cz)
     if abs(w-l)>.7 and h<1.15 and inside=='out' and y0<1:   # benne a ordures
         g.box((x0+.03,y0+.12,z0+.03),(x1-.03,y1-.14,z1-.03),'green'); long=w>l; [g.box((a-.06,y0,c-.06),(a+.06,y0+.14,c+.06),'rubber','T') for a in(x0+.14,x1-.14) for c in(z0+.14,z1-.14)]
         g.box((x0,y1-.16,z0),(x1,y1-.1,z1),'iron'); lo,hi=((x0+.02,y1-.1,z0+.02),(cx-.02,y1,z1-.02)) if long else ((x0+.02,y1-.1,z0+.02),(x1-.02,y1,cz-.02)); g.box(lo,hi,'tin'); lo,hi=((cx+.02,y1-.1,z0+.08),(x1-.06,y1-.02,z1-.08)) if long else ((x0+.08,y1-.1,cz+.02),(x1-.08,y1-.02,z1-.06)); g.box(lo,hi,'grime')
         for q in(.25,.5,.75): p=x0+w*q if long else z0+l*q; [g.box(*(((p-.03,y0+.12,c-.02),(p+.03,y1-.16,c+.02)) if long else ((c-.02,y0+.12,p-.03),(c+.02,y1-.16,p+.03))),'green') for c in((z0+.02,z1-.02) if long else (x0+.02,x1-.02))]
-        return
+        return 'benne','Benne à ordures',0 if long else 90
     kind=i%4
     if inside=='stock' and kind==2: kind=1
     if inside=='laundry':   # panier a linge
-        g.box((x0+.03,y0,z0+.03),(x1-.03,y1-.12,z1-.03),'sack'); g.box((x0,y1-.18,z0),(x1,y1-.1,z1),'rope'); [ball((x0+w*a,y1-.12,z0+l*c),.26,m,6,.45) for a,c,m in((.3,.3,'white'),(.65,.35,'pink'),(.4,.7,'cream'),(.7,.7,'blue'))]; return
+        g.box((x0+.03,y0,z0+.03),(x1-.03,y1-.12,z1-.03),'sack'); g.box((x0,y1-.18,z0),(x1,y1-.1,z1),'rope'); [ball((x0+w*a,y1-.12,z0+l*c),.26,m,6,.45) for a,c,m in((.3,.3,'white'),(.65,.35,'pink'),(.4,.7,'cream'),(.7,.7,'blue'))]; return 'panier-linge','Panier de linge',0
     if kind==1 or inside=='stock' and h>1.5:   # tonneaux
         r=min(w,l)/4.1; n=max(1,round(h/1.15)); hh=h/n
         nx,nz=max(1,round(w/(2.05*r))),max(1,round(l/(2.05*r)))
@@ -134,11 +144,11 @@ def crate(b,i):
             for a in range(nx):
                 for c in range(nz):
                     x,z,y=x0+w*(a+.5)/nx,z0+l*(c+.5)/nz,y0+t*hh; g.lathe((x,y,z),[(r*.8,0),(r*.98,hh*.3),(r,hh*.5),(r*.98,hh*.7),(r*.8,hh*.99)],'barrel',8,cap='wood',caps=(0,1)); [g.lathe((x,y+hh*q,z),[(r*.995,0),(r*.995,.05)],'iron',8,caps=(0,0)) for q in(.2,.74)]
-        return
+        return 'tonneaux','Tonneaux de « vinaigre »',0
     if kind==2 and inside=='out' and y0<1 and h<1.3:   # deux poubelles et un sac
         r=min(w,l)*.245
         for a,c,t in((x0+r*1.05,z0+r*1.05,0),(x1-r*1.05,z0+r*1.2,1),(x0+r*1.3,z1-r*1.1,2)): g.lathe((a,y0,c),[(r*.86,0),(r,h*.8)],'tin',9,caps=(0,1),cap='grime'); (g.lathe((a,y0+h*.8,c),[(r*1.1,0),(r*1.05,.05),(.05,.13)],'tin',9),g.box((a-.08,y0+h*.8+.12,c-.02),(a+.08,y0+h*.8+.17,c+.02),'iron')) if t<2 else g.lathe((a,y0+h*.75,c),[(r*.9,0),(r*.8,.2),(.05,.3)],'coal',7)
-        ball((x1-w*.25,y0+.3,z1-l*.25),min(w,l)*.26,'black',7,1.15); g.lathe((x1-w*.25,y0+.55,z1-l*.25),[(.09,0),(.04,.1),(.1,.2)],'black',5); return
+        ball((x1-w*.25,y0+.3,z1-l*.25),min(w,l)*.26,'black',7,1.15); g.lathe((x1-w*.25,y0+.55,z1-l*.25),[(.09,0),(.04,.1),(.1,.2)],'black',5); return 'poubelles','Deux poubelles et un sac',0
     n=max(1,round(h/1.1)); 
     for t in range(n):
         a0=(x0+.05*t,y0+h*t/n,z0+.04*t); a1=(x1-.07*t,y0+h*(t+1)/n,z1-.05*t); e=.04; q=.11; g.box((a0[0]+e,a0[1],a0[2]+e),(a1[0]-e,a1[1]-e,a1[2]-e),'crate','B')
@@ -148,17 +158,23 @@ def crate(b,i):
             for z in(a0[2],a1[2]-q): g.box((a0[0]+q,y,z),(a1[0]-q,y+q,z+q),'wood','EW')
             for x in(a0[0],a1[0]-q): g.box((x,y,a0[2]+q),(x+q,y+q,a1[2]-q),'wood','NS')
         if a1[0]-a0[0]>.8 and t==0: m=(a0[0]+a1[0])/2; y=(a0[1]+a1[1])/2; [g.sign(*q_,'vinegar') for q_ in(((m-.3,y-.16,a1[2]-e+.006),(m+.3,y-.16,a1[2]-e+.006),(m+.3,y+.16,a1[2]-e+.006),(m-.3,y+.16,a1[2]-e+.006)),((m+.3,y-.16,a0[2]+e-.006),(m-.3,y-.16,a0[2]+e-.006),(m-.3,y+.16,a0[2]+e-.006),(m+.3,y+.16,a0[2]+e-.006)))]
+    return 'caisses','Caisses de « vinaigre »',0
 TIRES=(21.4,0,-19.6); i=0
 def tire(x,y,z,r=.36,w=.2,axis='y'): g.lathe((x,y,z) if axis=='y' else (x-w/2,y,z) if axis=='x' else (x,y,z-w/2),[(r*.55,0),(r*.92,0),(r,w*.25),(r,w*.75),(r*.92,w),(r*.55,w)],'rubber',10,axis,caps=(1,1),cap='steel')
 for b in BLOCKS:
     if b['look']!='crate': continue
     SKIP.add(id(b))
-    if at(b)==TIRES: x0,y0,z0=TIRES; [tire(x0+.4+.42*(a%2)*1.0,y0+.2*t,z0+.4+.42*c,.36,.2) for a,c,n in((0,0,7),(1,1,5)) for t in range(n)]; continue
-    crate(b,i); i+=1
+    if at(b)==TIRES:
+        x0,y0,z0=TIRES
+        with thing('pneus','Piles de pneus','garage',solid=True): [tire(x0+.4+.42*(a%2)*1.0,y0+.2*t,z0+.4+.42*c,.36,.2) for a,c,n in((0,0,7),(1,1,5)) for t in range(n)]
+        continue
+    with thing(None,None,'rue',solid=True) as e: e[0],e[1],e[4]=crate(b,i)
+    i+=1
 # ---- les voitures
 PAINT=iter([('black','cream'),('red','black'),('blue','black'),('green','cream'),('cream','brown'),('purple','black'),('black','red'),('brown','cream'),('blue','cream'),('red','cream'),('green','black')]); cars=0
 def wheel(x,y,z,r=.36,w=.2):
     sg=1 if z>0 else -1; g.lathe((x,y,z-w/2),[(r*.6,0),(r*.92,0),(r,w*.25),(r,w*.75),(r*.92,w),(r*.6,w)],'rubber',12,'z',caps=(1,1),cap='cream'); g.lathe((x,y,z+(w/2 if sg>0 else -w/2-.05)),[(r*.3,0),(r*.22,.05)] if sg>0 else [(r*.22,0),(r*.3,.05)],'chrome',7,'z')
+@made('berline','Berline des années trente','rue',True,lambda *a:a[3])
 def auto(x,y,z,turn,paint,top,n,legs=True):
     """une berline des annees 30, l'avant vers x+ ; y : le sol"""
     g.at(x,y,z,turn)
@@ -187,6 +203,7 @@ for b in BLOCKS:
 print(cars,'voitures')
 # le camion de lait, en travers de la rue
 b=[b for b in BLOCKS if at(b)==(-13.2,.35,-1.2)][0]; SKIP.add(id(b))
+@made('camion','Camion de livraison','rue',True,lambda *a:a[3])
 def truck(x,y,z,turn,L,side,cab,box,name=None,k_=1):
     g.at(x,y,z,turn,k_); h=L/2; g.box((-h,.5,-.7),(h,.66,.7),'iron'); g.box((-h,.66,-1.02),(h-1.75,2.55,1.02),box); g.box((-h-.03,2.5,-1.06),(h-1.72,2.6,1.06),side)
     prism([(h-1.72,.6),(h-.95,.6),(h-.95,1.35),(h-1.12,1.95),(h-1.72,2.0)],-.9,.9,cab); prism([(h-.95,.6),(h-.02,.6),(h-.02,1.2),(h-.95,1.32)],-.5,.5,cab); g.sign((h,.55,.42),(h,.55,-.42),(h,1.18,-.42),(h,1.18,.42),'grille'); g.quad((h-.93,1.38,.75),(h-.93,1.38,-.75),(h-1.08,1.88,-.75),(h-1.08,1.88,.75),'glass')
@@ -195,7 +212,7 @@ def truck(x,y,z,turn,L,side,cab,box,name=None,k_=1):
         if name: q=((-h+.3,1.0,sg*1.03),(h-2.05,1.0,sg*1.03),(h-2.05,1.0+(L-2.35)*.375,sg*1.03),(-h+.3,1.0+(L-2.35)*.375,sg*1.03)); g.sign(*(q if sg>0 else (q[1],q[0],q[3],q[2])),name)
     g.quad((-h-.01,.75,-.9),(-h-.01,.75,.9),(-h-.01,2.4,.9),(-h-.01,2.4,-.9),'dark'); g.box((-h-.04,.75,-.02),(-h-.01,2.4,.02),'steel'); g.bar((h+.04,.5,-.9),(h+.04,.5,.9),.04,'chrome'); g.home()
 truck(-10.5,D,-.1,0,5.3,'blue','blue','white','milk')
-for x,z in((-13.55,-.6),(-13.5,.1),(-13.9,.35)): g.lathe((x,D,z),[(.12,0),(.13,.2),(.07,.27),(.07,.31),(.09,.33)],'steel',8)   # bidons
+with thing('bidons','Bidons de lait','rue',solid=True): [g.lathe((x,D,z),[(.12,0),(.13,.2),(.07,.27),(.07,.31),(.09,.33)],'steel',8) for x,z in((-13.55,-.6),(-13.5,.1),(-13.9,.35))]
 g.at(-14.15,D+.17,-.5,20); g.T=g.T@Matrix.Rotation(pi/2,4,'Z'); g.lathe((0,0,0),[(.17,0),(.18,.4),(.1,.5),(.13,.6)],'steel',8); g.home(); blob(-15.1,-.9,.8,'white',D+.012,seed=4)
 # ---- balustrades, escaliers de fer
 opens=[b for b in BLOCKS if b.get('open')]
@@ -203,11 +220,13 @@ for b in opens:
     lo,hi=b['min'],b['max']; w,h,l=(hi[n]-lo[n] for n in range(3))
     if b.get('rise') or abs(h-.85)>.01 or min(w,l)>.11: continue
     brass=room((lo[0]+hi[0])/2,lo[1]+.4,(lo[2]+hi[2])/2)=='gallery'; m='gold' if brass else 'iron'; long=w>l; c=(lo[2]+hi[2])/2 if long else (lo[0]+hi[0])/2; a,b_=(lo[0],hi[0]) if long else (lo[2],hi[2]); y=lo[1]
-    P=lambda u,v:(u,v,c) if long else (c,v,u); n=max(2,round((b_-a)/.22)); [g.bar(P(a+.04+(b_-a-.08)*i/n,y),P(a+.04+(b_-a-.08)*i/n,y+.8),.012 if i%6 else .026,m) for i in range(n+1)]; g.bar(P(a,y+.82),P(b_,y+.82),.03,'dark' if brass else m); g.bar(P(a,y+.1),P(b_,y+.1),.016,m)
+    P=lambda u,v:(u,v,c) if long else (c,v,u); n=max(2,round((b_-a)/.22))
+    with thing('garde-corps-laiton' if brass else 'garde-corps','Garde-corps de laiton' if brass else 'Garde-corps de fer','escaliers',0 if long else 90,True): [g.bar(P(a+.04+(b_-a-.08)*i/n,y),P(a+.04+(b_-a-.08)*i/n,y+.8),.012 if i%6 else .026,m) for i in range(n+1)]; g.bar(P(a,y+.82),P(b_,y+.82),.03,'dark' if brass else m); g.bar(P(a,y+.1),P(b_,y+.1),.016,m)
 for b in opens:
     if not b.get('rise'): continue
     (x0,y0,z0),(x1,y1,z1)=b['min'],b['max']; ax=b['rise'][0]; up=b['rise'][1]=='+'; L=(x1-x0) if ax=='x' else (z1-z0); n=round((y1-y0)/.24); w0,w1=(z0,z1) if ax=='x' else (x0,x1)
     P=lambda t,y,w:((x0+t if up else x1-t),y,w) if ax=='x' else (w,y,(z0+t if up else z1-t))
+    e=thing('escalier-fer','Escalier de secours','escaliers',{'z+':180,'z-':0,'x+':-90,'x-':90}[b['rise']],True); e.__enter__()
     for i in range(n): a,c=P(L*(i+.02)/n,0,w0+.05),P(L*(i+1.1)/n,0,w1-.05); y=y0+(y1-y0)*(i+.62)/n; g.box((min(a[0],c[0]),y-.04,min(a[2],c[2])),(max(a[0],c[0]),y,max(a[2],c[2])),'iron')
     for w in(w0+.03,w1-.03): g.bar(P(0,y0-.0,w),P(L,y1-.1,w),.045,'rust')
     for w,q in((w0,w0-.05),(w1,w1+.05)):
@@ -215,13 +234,16 @@ for b in opens:
         if len(side)>=5: m=12; g.bar(P(0,y0+.85,q),P(L,y1+.85,q),.03,'iron'); g.bar(P(0,y0+.45,q),P(L,y1+.45,q),.016,'iron'); [g.bar(P(L*i/m,y0+(y1-y0)*i/m-.05,q),P(L*i/m,y0+(y1-y0)*i/m+.86,q),.016,'iron') for i in range(m+1)]
     if y0<1:   # jambes de force sous le palier du haut
         for w in(w0+.05,w1-.05): g.bar(P(L*.62,D if 0 else 0,w),P(L*.62,y0+(y1-y0)*.62-.1,w),.035,'rust')
+    e.__exit__(None,None,None)
 # escaliers pleins
 for b in BLOCKS:
     if b.get('rise') and not b.get('open'):
-        lo=b['min']; m={'plank':('plank','dark')}.get(b['look'],('concrete','concrete') if lo[1]<0 else ('marble','limestone')); skin.stairs(g,b,*m)
-import inside,streets
+        lo=b['min']; m={'plank':('plank','dark')}.get(b['look'],('concrete','concrete') if lo[1]<0 else ('marble','limestone')); e=thing('escalier-'+m[0],{'plank':'Escalier de bois','concrete':'Escalier de la fosse','marble':'Escalier de marbre'}[m[0]],'escaliers',{'z+':180,'z-':0,'x+':-90,'x-':90}[b['rise']],True); e.__enter__(); skin.stairs(g,b,*m); e.__exit__(None,None,None)
+import inside,streets,things
 E=globals()
-streets.build(E); inside.build(E)
+streets.build(E); inside.build(E); things.build(E); MOVERS=things.movers(Part)
+bibliotheque.write('alley',HERE); print('jamais posees :',sorted(i for i in set(kit.REG)-set(kit.PLACED)))
+if 'pieces' in sys.argv: bibliotheque.export('alley',HERE); sys.exit()
 g.glow=(0,0,0); skin.cover(g,BLOCKS,lambda b:id(b) in SKIP or b.get('open'),((-33,33),(-2,99),(-24,24)))
 def misplaced(p):
     """les images cachees (corniche, poteau, fenetre voisine...), accrochees l'une sur l'autre ou devant le vide. On tire vers chacune, tout droit puis comme un passant la regarde"""
@@ -239,7 +261,7 @@ def misplaced(p):
             if abs(p[o]-c)<.15 and s[o]<.1 and min(b,p[u]+s[u]/2)-max(a,p[u]-s[u]/2)>.02 and min(y1,p[1]+s[1]/2)-max(y0,p[1]-s[1]/2)>.02: bad.append((n,ax,c,a,y0,'sous un cadre'))
     print('images mal placees :',len(bad)); [print('   ',*(round(v,2) if isinstance(v,float) else v for v in q)) for q in bad]; return bad
 from mathutils.bvhtree import BVHTree
-BEHIND=('kiosk','boxes'); LOOSE=('kiosk2','wait','vinegar','closed','trio')   # (au fond du kiosque, derriere les etageres ; sur une vitre, une poutre, une grille, un rideau)
+BEHIND=('kiosk','boxes'); LOOSE=('guichet','kiosk2','wait','vinegar','closed','trio')   # (au fond du kiosque, derriere les etageres ; sur une vitre, une poutre, une grille, un rideau)
 def tardis(p):
     """les fausses pieces sur un batiment ou l'on entre, et les fenetres vues d'un seul cote du mur"""
     bad=[(n,'aucun batiment ouvert ici') for n,x0,x1,z0,z1,_,_ in ROOMS if not building((x0+x1)/2,(z0+z1)/2)]
@@ -268,7 +290,7 @@ def light(p):
             for c in range(int((s.z-REACH)//4),int((s.z+REACH)//4)+1): grid[a,c].append((s,l['size'],TONE[l['tone']],bool(l.get('out'))))
     ao=[1.0]*len(p.v); hot=[(0,0,0)]*len(p.v); memo={}; shut.clear()
     for f in p.f:
-        if p.w[f[0]] is not None and any(p.g[f[0]]): continue
+        if p.o[f[0]] is not None and any(p.g[f[0]]): continue
         P=[p.v[i] for i in f]; n=V((0,0,0))
         for a,b in zip(P,P[1:]+P[:1]): n+=a.cross(b)
         if n.length<1e-12: continue
@@ -302,14 +324,15 @@ def zones(p,ao,hot):
     for f in p.f:
         P=[p.v[i] for i in f]; n=len(P)
         if f in shut: n0+=n; continue
-        m=sum(P,V((0,0,0)))/n; q=(m.x>-14)+(m.x>8)+3*(m.z>0); o=out[q]; s=len(o.v); o.v+=P; o.f.append(tuple(range(s,s+n))); o.uv+=p.uv[n0:n0+n]; o.g+=p.g[n0:n0+n]; o.w+=p.w[n0:n0+n]; A[q]+=[ao[i] for i in f]; H[q]+=[hot[i] for i in f]; n0+=n
+        m=sum(P,V((0,0,0)))/n; q=(m.x>-14)+(m.x>8)+3*(m.z>0); o=out[q]; s=len(o.v); o.v+=P; o.f.append(tuple(range(s,s+n))); o.uv+=p.uv[n0:n0+n]; o.g+=p.g[n0:n0+n]; o.o+=p.o[n0:n0+n]; A[q]+=[ao[i] for i in f]; H[q]+=[hot[i] for i in f]; n0+=n
     return [(f'decor{i}',o,A[i],H[i]) for i,o in enumerate(out)]
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene
 img=bpy.data.images.load(os.path.join(HERE,'atlas.png')); img.pack(); mt=bpy.data.materials.new('alley'); mt.use_nodes=True; nt=mt.node_tree; bs=nt.nodes['Principled BSDF']; tx=nt.nodes.new('ShaderNodeTexImage'); tx.image=img; tx.interpolation='Closest'; nt.links.new(tx.outputs[0],bs.inputs['Base Color'])
 O=[]; ones=lambda p:([1.0]*len(p.v),[(0,0,0)]*len(p.v))
-for n_,p,ao,hot in(*zones(g,*light(g)),('far',land,*ones(land)),('train',train,*ones(train))):
+for n_,p,ao,hot in(*zones(g,*light(g)),('far',land,*ones(land)),('train',train,*ones(train)),*[(n,q,*ones(q)) for n,q in MOVERS]):
     me=bpy.data.meshes.new(n_); me.from_pydata([(v.x,-v.z,v.y) for v in p.v],[],p.f); uv=me.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv',[c for q in p.uv for c in q])
     # (la lumiere, au plus 2,5, rangee entre 0 et 1 ; racine carree : les zones sombres gardent leurs nuances)
-    col=me.color_attributes.new('Col','BYTE_COLOR','CORNER'); col.data.foreach_set('color',[v for h,e,s_,c in zip(hot,p.g,ao,p.w) for v in(*(math.sqrt(min(2.5,a+b)/2.5) for a,b in zip(h,e)),s_ if c is None else c/255)]); me.color_attributes.active_color=col
+    col=me.color_attributes.new('Col','BYTE_COLOR','CORNER'); col.data.foreach_set('color',[v for h,e,s_,c in zip(hot,p.g,ao,p.o) for v in(*(math.sqrt(min(2.5,a+b)/2.5) for a,b in zip(h,e)),s_ if c is None else c/255)]); me.color_attributes.active_color=col
     me.materials.append(mt); me.update(); o=bpy.data.objects.new(n_,me); sc.collection.objects.link(o); O.append(o); print(n_,'triangles',sum(len(f)-2 for f in p.f),'sommets',len(p.v))
-bpy.ops.object.select_all(action='SELECT'); f=os.path.join(HERE,'alley.glb'); bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',use_selection=True,export_image_format='AUTO',export_animations=False,export_vertex_color='ACTIVE'); pack.pack(f); print('GLB',os.path.getsize(f)//1024,'Ko'); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE,'alley.blend'))
+bpy.ops.object.select_all(action='SELECT'); f=os.path.join(HERE,'alley.glb'); bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',use_selection=True,export_image_format='AUTO',export_animations=False,export_vertex_color='ACTIVE'); pack.pack(f); print('GLB',os.path.getsize(f)//1024,'Ko')
+if os.environ.get('BLEND'): bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE,'alley.blend'))

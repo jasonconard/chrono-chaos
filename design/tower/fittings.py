@@ -1,8 +1,23 @@
 """Les meubles de la tour, chacun dans la boite de ses collisions ; puis affiches, enseignes et details.
-Repere d'un meuble : x de -w/2 a w/2, y de 0 a h, z de -d/2 a d/2 ; il fait face a +z."""
+Repere d'un meuble : x de -w/2 a w/2, y de 0 a h, z de -d/2 a d/2 ; il fait face a +z. Chacun est une piece de l'index (NAMES) ; les petits objets sont dans things.py."""
 import math,random
+from kit import piece,put
 from mathutils import Matrix,Vector as V
 pi=math.pi
+# le nom de chaque meuble dans l'index des decors (sans nom : deja declare dans things.py)
+NAMES=dict(desk=('bureau-poste','Bureau et sa chaise','bureaux'), treepot=('bac-sapin','Bac du sapin et ses cadeaux','fête'), tree=('grand-sapin','Sapin de trois étages','fête'), fountain=('fontaine','Fontaine et son canard','mobilier'),
+    reception=('accueil','Banque d’accueil','mobilier'), buffet=('buffet-noel','Buffet de Noël','fête'), bar=('bar-cocktails','Bar à cocktails','fête'), shelf=('bibliotheque','Bibliothèque','bureaux'),
+    cellar=('mur-bouteilles','Mur de bouteilles','fête'), stage=('estrade-noel','Estrade du père Noël','fête'), throne=('trone-noel','Trône du père Noël (sorti)','fête'), gifts=('cadeaux','Tas de cadeaux','fête'),
+    rubble=('gravats','Gravats','chantier'), sofa=('canape-hall','Canapé','mobilier'), planter=('jardiniere','Jardinière','mobilier'), lockers=('casiers','Casiers du personnel','bureaux'),
+    vending=('distributeur','Distributeur de boissons','bureaux'), bench=('banc-vestiaire','Banc de vestiaire','bureaux'), bin=('poubelle-bureau','Poubelle','bureaux'), wc=('wc','Cuvette','bureaux'),
+    sinks=('lavabos','Lavabos','bureaux'), urinals=('urinoirs','Urinoirs','bureaux'), meeting=('table-reunion','Table de réunion','bureaux'), chair=('chaise-reunion','Chaise de réunion','bureaux'),
+    cabinet=('classeurs','Classeurs à tiroirs','bureaux'), counter=('plan-cuisine','Plan de travail et évier','bureaux'), fridge=('frigo','Frigo du bureau','bureaux'), champagne=('caisse-champagne','Caisse de champagne','fête'),
+    coats=('portant','Portant de manteaux','fête'), cart=('chariot-traiteur','Chariot du traiteur','fête'), copier=('photocopieuse','Photocopieuse','bureaux'), table=('table-cafeteria','Table de cafétéria','bureaux'),
+    rack=('serveurs','Baie de serveurs','bureaux'), console=('pupitre','Pupitre de surveillance','bureaux'), paper=('ramettes','Palette de papier','bureaux'), wreck=('bureau-explose','Bureau explosé','bureaux'),
+    divider=('cloison','Cloison de bureau','bureaux'), cooler=('fontaine-eau','Fontaine à eau','bureaux'), bigdesk=('bureau-patron','Bureau du patron','bureaux'), 
+    scaffold=('echafaudage','Échafaudage','chantier'), crate=('caisse-bois','Caisse de bois','chantier'), plaster=('plaques-platre','Pile de plaques de plâtre','chantier'), cement=('sacs-ciment','Sacs de ciment','chantier'),
+    mixer=('betonniere','Bétonnière','chantier'), beams=('poutrelles','Poutrelles','chantier'), workbench=('etabli','Établi','chantier'), barrels=('bidons','Bidons','chantier'),
+    toilet=('toilettes-chantier','Toilettes de chantier','chantier'))
 def build(T,DATA):
     pool,jet,ripple=(T[k] for k in('pool','jet','ripple'))
     g,lit,bulb,B,ball,wall_sign,F,CLEAR=(T[k] for k in('g','lit','bulb','B','ball','wall_sign','F','CLEAR')); R=random.Random(4).random; pick=lambda l:l[int(R()*len(l))]
@@ -11,7 +26,8 @@ def build(T,DATA):
     def flat(n,x0,x1,z0,z1,y): g.sign((x0,y,z1),(x1,y,z1),(x1,y,z0),(x0,y,z0),n)
     def legs(w,d,h,mat='metaldark',t=.05): [B((sx*(w/2-.06)-t/2,0,sz*(d/2-.06)-t/2),(sx*(w/2-.06)+t/2,h,sz*(d/2-.06)+t/2),mat,'TB') for sx in(-1,1) for sz in(-1,1)]
     K={}
-    def kind(f): K[f.__name__]=f; return f
+    def kind(f):
+        id,nom,theme=NAMES[f.__name__]; K[f.__name__]=id; piece(id,nom,theme,f.__name__!='tree')(lambda g_,w,h,d:f(w,h,d)); return f
     n_=[0]
     @kind
     def desk(w,h,d):
@@ -79,6 +95,12 @@ def build(T,DATA):
                 t=.05+.05*R(); q=top*(.6+.38*R())
                 if R()<.12: x+=.16; continue
                 B((x,y,-d/2+.05),(x+t,y+q,d/2-.07-.05*R()),pick(['red','green','blue','brown','beige','purple','white','orange']),'BN'); x+=t+.006
+    @kind
+    def cellar(w,h,d):
+        B((-w/2,0,-d/2),(w/2,h,-d/2+.05),'walnut'); [B((s*w/2-(.05 if s>0 else 0),0,-d/2),(s*w/2+(0 if s>0 else .05),h,d/2),'walnut') for s in(-1,1)]; B((-w/2,h-.06,-d/2),(w/2,h,d/2+.02),'brass'); B((-w/2+.05,0,-d/2+.05),(w/2-.05,.85,d/2-.03),'walnut'); n=round(w/.55); [B((-w/2+.08+i*(w-.1)/n,.08,d/2-.03),(-w/2+.03+(i+1)*(w-.1)/n,.78,d/2-.01),'wood') for i in range(n)]
+        lit((.3,.36,.42),lambda:g.quad((-w/2+.05,.85,-d/2+.056),(w/2-.05,.85,-d/2+.056),(w/2-.05,h-.06,-d/2+.056),(-w/2+.05,h-.06,-d/2+.056),'glass')); [B((-w/2+.05,y,-d/2+.05),(w/2-.05,y+.04,d/2-.02),'glassdark') for y in(.85,1.25,1.65)]; lit((1.4,1.0,.6),lambda:B((-w/2+.08,h-.1,d/2-.08),(w/2-.08,h-.07,d/2-.03),'lamp'))
+        for y,m in((.89,0),(1.29,1),(1.69,2)):   # (au fond ; devant, celles qu'on casse : tower-fittings.ts)
+            for i in range(int((w-.2)/.17)): x=-w/2+.14+i*.17; c=('green','brown','glass','red','yellow','blue')[(i*5+m*2)%6]; q=.2+.03*((i+m)%3); q=min(q,h-.12-y-.08); g.lathe((x,y,-d/2+.13),[(.04,0),(.04,q*.62),(.014,q*.8),(.014,q)],c,5)
     @kind
     def stage(w,h,d): B((-w/2,0,-d/2),(w/2,h-.04,d/2),'red'); B((-w/2,h-.04,-d/2),(w/2,h,d/2),'white'); [lit((1.4,1.1,.5),lambda x=x:B((x-.04,h-.17,d/2),(x+.04,h-.09,d/2+.03),'yellow')) for x in[-w/2+.2+i*.36 for i in range(int((w-.2)/.36))]]; g.quad((-w/2+.4,h+.012,d/2-.02),(w/2-.4,h+.012,d/2-.02),(w/2-.4,h+.012,-d/2+.4),(-w/2+.4,h+.012,-d/2+.4),'carpetblue')
     @kind
@@ -149,9 +171,11 @@ def build(T,DATA):
     @kind
     def coats(w,h,d):
         [g.bar((s*(w/2-.05),0,0),(s*(w/2-.05),h-.05,0),.025,'chrome') for s in(-1,1)]; g.bar((-w/2+.03,h-.06,0),(w/2-.03,h-.06,0),.022,'chrome'); [B((s*(w/2-.05)-.03,0,-d/2),(s*(w/2-.05)+.03,.06,d/2),'black') for s in(-1,1)]; n=int((w-.2)/.19)
+        B((-w/2+.06,h+.02,-d/2+.08),(w/2-.06,h+.05,d/2-.08),'chrome'); [g.lathe((-w*.32+i*w*.21,h+.05,0),[(.17,0),(.17,.015),(.1,.02),(.09,.11)],m,8) for i,m in enumerate(('black','brown','red','fabricgrey'))]
         for i in range(n):
-            if i%6==4: continue
-            x=-w/2+.18+i*(w-.3)/n; q=.85+.3*R(); B((x-.05,h-.18-q,-d/2+.06),(x+.05,h-.18,d/2-.06),pick(['brown','fabricgrey','black','red','fabricblue','green','beige','purple'])); g.bar((x,h-.18,0),(x,h-.05,0),.008,'metaldark')
+            if i%6==4: g.chain([(-w/2+.18+i*(w-.3)/n,h-.06,0),(-w/2+.18+i*(w-.3)/n,h-.16,0)],.008,'metaldark',3); continue
+            x=-w/2+.18+i*(w-.3)/n; q=.85+.3*R(); m=pick(['brown','fabricgrey','black','red','fabricblue','green','beige','purple']); t=.045; y=h-.16; P=[(.06,0),(.2,-.09),(.25,-q),(-.25,-q),(-.2,-.09),(-.06,0)]
+            g.slab([(x+t,y+b,a) for a,b in P],2*t,m); [g.chain([(x,y-.1,s*.19),(x,y-.35,s*.27),(x,y-.62,s*.27)],[.055,.05,.04],m,5) for s in(-1,1)]; B((x-t-.012,y-.05,-.075),(x+t+.012,y+.025,.075),'white' if i%3 else 'fabricgrey'); g.bar((x,y,0),(x,h-.05,0),.008,'metaldark'); i%4==1 and B((x-.052,y-.5,.1),(x+.052,y-.1,.17),pick(['red','yellow','candy']))
     @kind
     def cart(w,h,d): [B((-w/2,y,-d/2),(w/2,y+.04,d/2),'chrome') for y in(.2,.55,h-.04)]; legs(w,d,h,'chrome',.04); [B((-w/2+.05,y,-d/2+.05),(w/2-.05,y+.25,d/2-.05),m,'B') for y,m in((.24,'cardboard'),(.59,'food'))]; [g.lathe((-w/2+.25+i*.3,h,0),[(.14,0),(.15,.02)],'white',7,cap='food') for i in range(3)]
     @kind
@@ -185,9 +209,7 @@ def build(T,DATA):
     def bigdesk(w,h,d):
         B((-w/2,h-.07,-d/2),(w/2,h,d/2),'walnut'); B((-w/2+.05,0,-d/2+.05),(-w/2+.75,h-.07,d/2-.05),'walnut'); B((w/2-.75,0,-d/2+.05),(w/2-.05,h-.07,d/2-.05),'walnut'); B((-w/2+.75,.1,d/2-.12),(w/2-.75,h-.07,d/2-.05),'walnut'); B((-w/2-.01,h-.1,-d/2-.01),(w/2+.01,h-.07,d/2+.01),'brass'); g.quad((-.5,h+.012,.3),(.5,h+.012,.3),(.5,h+.012,-.35),(-.5,h+.012,-.35),'leather'); sign('logob',-.55,.55,.3,.64,d/2-.04); B((.7,h,.1),(1.05,h+.05,.35),'black'); g.lathe((-.75,h,.2),[(.06,0),(.02,.05),(.05,.12),(.09,.2),(.02,.26)],'gold',6); B((.62,h,-.4),(.95,h+.01,-.1),'paper','B')
         z=-d/2+.14; g.lathe((.1,0,z),[(.28,0),(.05,.08),(.05,.42)],'chrome',6,caps=(0,0)); B((-.22,.42,z-.24),(.42,.54,z+.26),'leather'); B((-.22,.54,z-.3),(.42,1.05,z-.18),'leather')   # (le fauteuil : derriere le bureau, bas)
-    @kind
-    def model(w,h,d):
-        B((-w/2,0,-d/2),(w/2,.66,d/2),'walnut'); B((-w/2-.03,.66,-d/2-.03),(w/2+.03,.7,d/2+.03),'white'); X=[(-.5,-.3,.18,.24),(-.16,-.42,.14,.16),(.22,-.2,.2,.3),(.55,-.42,.14,.12),(-.52,.3,.2,.14),(-.1,.22,.16,.2),(.3,.42,.22,.12),(.62,.18,.12,.22)]; [B((x*w*.72-a/2,.7,z*d*.8-a/2),(x*w*.72+a/2,.7+q,z*d*.8+a/2),'white' if i%2 else 'beige','B') for i,(x,z,a,q) in enumerate(X)]; B((-.05,.7,-.02),(.07,h+.02,.1),'glassdark'); B((-.055,h-.06,-.025),(.075,h-.03,.105),'gold'); sign('logob',-.4,.4,.3,.55,d/2+.01)
+    K['model']='maquette-tour'
     @kind
     def scaffold(w,h,d):
         [B((-w/2,h-.06,-d/2+i*d/4+.01),(w/2,h,-d/2+(i+1)*d/4-.01),'plywood') for i in range(4)]; B((-w/2,h-.14,-d/2),(w/2,h-.06,-d/2+.05),'metal'); B((-w/2,h-.14,d/2-.05),(w/2,h-.06,d/2),'metal'); [g.bar((sx*(w/2-.05),0,sz*(d/2-.05)),(sx*(w/2-.05),h-.06,sz*(d/2-.05)),.03,'yellow') for sx in(-1,1) for sz in(-1,1)]; [g.bar((-w/2+.05,.1,sz*(d/2-.05)),(w/2-.05,h-.2,sz*(d/2-.05)),.02,'metal') for sz in(-1,1)]; [g.bar((sx*(w/2-.05),.1,-d/2+.05),(sx*(w/2-.05),h-.2,d/2-.05),.02,'metal') for sx in(-1,1)]
@@ -222,7 +244,7 @@ def build(T,DATA):
     for f in DATA['fittings']:
         (x0,y0,z0),(x1,y1,z1)=f['min'],f['max']; w,h,d=x1-x0,y1-y0,z1-z0; turn={'S':0,'N':180,'E':90,'W':-90}[f['face']]
         if f['face'] in 'EW': w,d=d,w
-        g.at((x0+x1)/2,y0,(z0+z1)/2,turn); K[f['kind']](w,h,d); g.home()
+        if f['kind'] in K: put(g,K[f['kind']],(x0+x1)/2,y0,(z0+z1)/2,turn,w=w,h=h,d=d)
     # ================ les murs parlent
     N_=lambda c:('z',c,-1); S_=lambda c:('z',c,1); E_=lambda c:('x',c,1); W_=lambda c:('x',c,-1); A,M_,U=F
     WARM=(.5,.46,.38)
@@ -240,18 +262,22 @@ def build(T,DATA):
     for sg in(-1,1):
         for y,x,k in((A,17.99,1),(M_,17.61,-1),(A,19.62,1),(M_,15.98,-1)): a=(sg*x,y+.95,-sg*-2.7*k*(1 if sg<0 else 1)) if False else None; z0=2.7*k*(1 if sg<0 else -1); g.bar((sg*x+(sg*.04 if x in(17.99,) else -sg*.04 if x in(17.61,19.62) else sg*.04),y+.95,-z0),(sg*x+(sg*.04 if x in(17.99,) else -sg*.04 if x in(17.61,19.62) else sg*.04),y+4.5,z0),.025,'yellow')
     # le hall
-    wall_sign('mural',('x',-10.4,-1),6.9,11.1,.75,2.3,.03,'brass'); wall_sign('xmas',('x',-10.05,1),7.0,11.0,1.15,2.15,.03,'brass',WARM); wall_sign('santa',('x',14,-1),6.9,7.9,.8,2.1,.03,'brass'); wall_sign('menu',('x',14,-1),8.6,9.5,.8,2.05,.03,'brass'); wall_sign('synergy',('x',14.35,1),7.4,8.6,.7,2.2,.03,'brass')
+    wall_sign('mural',('x',-10.4,-1),6.9,11.1,.75,2.3,.03,'brass'); wall_sign('xmas',('x',-10.05,1),7.0,11.0,1.15,2.15,.03,'brass',WARM); wall_sign('santa',('x',14,-1),6.9,7.9,.8,2.1,.03,'brass'); wall_sign('menu',('x',14,-1),8.6,9.5,.8,2.05,.03,'brass')
     wall_sign('logo',S_(-6.5),-7.0,-3.6,2.68,3.14,.05,'brass',(.8,.75,.65)); wall_sign('days',S_(-6.5),8.4,9.8,1.2,2.1); wall_sign('wc',S_(-6.5),-16.9,-16.3,1.4,2.0); wall_sign('wc',S_(-6.5),-13,-12.4,1.4,2.0); wall_sign('mirror',S_(-6.5),-15.9,-13.7,.9,2.0,.03,'brass')
     wall_sign('xmas',N_(14.65),-.6-.6+.55,-.1,0,.01) if False else None
     for x in(-6.05,6.05): g.lathe((x,0,8.95),[(.46,0),(.46,.12),(.4,.18)],'brass',8,caps=(0,0)); [B((x-.37,y,8.58),(x+.37,y+.05,9.32),'brass','TB') for y in(1.1,2.7)]
-    def garland(p,q,n,sag,cols=('foliage',)):
-        p,q=V(p),V(q); f=lambda i:p.lerp(q,i/n)-V((0,sag*4*(i/n)*(1-i/n),0))
+    @piece('guirlande','Guirlande de sapin','fête')
+    def _(g,q=(5,0,0),n=12,sag=.42):
+        q=V(q); f=lambda i:q*(i/n)-V((0,sag*4*(i/n)*(1-i/n),0))
         for i in range(n):
-            g.bar(f(i),f(i+1),.05,cols[i%len(cols)]); c=f(i+.5)-V((0,.09,0)); m=('red','yellow','blue','pink')[i%4]; bulb(i,{'red':(1.4,.4,.4),'yellow':(1.5,1.2,.5),'blue':(.6,.9,1.6),'pink':(1.4,.7,1.0)}[m],lambda:B(c-V((.045,.045,.045)),c+V((.045,.045,.045)),m))
+            g.bar(f(i),f(i+1),.05,'foliage'); c=f(i+.5)-V((0,.09,0)); m=('red','yellow','blue','pink')[i%4]; bulb(i,{'red':(1.4,.4,.4),'yellow':(1.5,1.2,.5),'blue':(.6,.9,1.6),'pink':(1.4,.7,1.0)}[m],lambda:B(c-V((.045,.045,.045)),c+V((.045,.045,.045)),m))
+    garland=lambda p,q,n,sag:put(g,'guirlande',*p,q=tuple(V(q)-V(p)),n=n,sag=sag)
+    @piece('ballon','Ballon de baudruche','fête')
+    def _(g,mat='red'): ball((0,0,0),.2,mat,7,1.2); g.bar((0,-.24,0),(.05,-1.2,0),.006,'white')
     for a,b in(((-15.4,3.0,6.2),(-10.6,3.0,6.2)),((-10.0,3.0,14.4),(-6.4,3.0,9.4)),((-5.7,3.0,8.95),(5.7,3.0,8.95)),((6.5,3.0,9.4),(9.9,3.0,14.4)),((6.5,3.0,8.6),(14,3.0,6.6)),((14.5,3.0,14.4),(19.5,3.0,14.4))): garland(a,b,12,.42)
     for i in range(9):   # confettis et ballons
         x,z=pick([-4,-1,2,5,8,11,14])+R()*2,5.4+R()*8.6; [g.quad((x+a,.008,z+b+.05),(x+a+.05,.008,z+b+.05),(x+a+.05,.008,z+b),(x+a,.008,z+b),pick(['red','yellow','blue','pink','green'])) for a,b in[(R(),R()) for _ in range(7)]]
-    for x,z,c in((12.4,7.0,'red'),(12.7,7.4,'yellow'),(7.4,12.4,'blue'),(7.2,12.0,'pink'),(-15.6,13.8,'green'),(-15.2,14.1,'red'),(19.2,10.6,'yellow'),(3.4,14.3,'pink')): y=2.35+R()*.3; ball((x,y,z),.2,c,7,1.2); g.bar((x,y-.24,z),(x+.05,y-1.2,z),.006,'white')
+    for x,z,c in((12.4,7.0,'red'),(12.7,7.4,'yellow'),(7.4,12.4,'blue'),(7.2,12.0,'pink'),(-15.6,13.8,'green'),(-15.2,14.1,'red'),(19.2,10.6,'yellow'),(3.4,14.3,'pink')): put(g,'ballon',x,2.35+R()*.3,z,mat=c)
     # toilettes, salle de reunion, traiteur
     wall_sign('mirror',W_(-14.85),-11.6,-9.4,1.1,2.2,.03,'chrome'); wall_sign('mirror',E_(-14.5),-12.3,-9.5,1.1,2.2,.03,'chrome'); wall_sign('prime',W_(-10.1),-9.0,-8.2,1.2,1.8); wall_sign('toilet',E_(-19.65),-8.0,-7.4,1.2,2.0,.02,'white')
     for x in(-18.25,-16.6,-12.4): B((x-.02,2.1,-14.65),(x+.37,2.14,-12.97),'metal'); B((x-.02,0,-13.0),(x+.37,2.1,-12.96),'blue')
@@ -306,27 +332,32 @@ def build(T,DATA):
     # ruban de chantier autour des trous du 62e
     for n in('works','wires'):
         x0,z0,x1,z1,y=HO[n]; e=.22
-        for x,z in((x0-e,z0-e),(x1+e,z0-e),(x0-e,z1+e),(x1+e,z1+e)): g.lathe((x,y,z),[(.15,0),(.13,.04),(.03,.42)],'orange',6)
+        for x,z in((x0-e,z0-e),(x1+e,z0-e),(x0-e,z1+e),(x1+e,z1+e)): put(g,'cone',x,y,z,0,1.3)
     # 62e : direction
     wall_sign('logo',S_(-14.65),-10,-9.9,0,.01) if False else None; wall_sign('patron',W_(-10.1),-10.6+2.9,-6.95,U+1.0,U+1.98); wall_sign('patron2',E_(-19.65),-10.6,-9.0,U+1.0,U+1.02) if False else None; wall_sign('patron',S_(-6.5),-15.2,-13.8,U+.0,U+.02) if False else None
     wall_sign('patron2',S_(6.85),-15.6+2.6,-12.1,U+1.2,U+2.37,.05,'gold'); wall_sign('city',S_(6.85),-10.1,-8.2,U+1.2,U+2.35,.05,'gold'); wall_sign('city',S_(-6.5),-10.4+.1,-9.7,U+0,U+.02) if False else None; wall_sign('patron',W_(-5.3),9.9,11.2,U+1.2,U+2.9,.05,'gold'); wall_sign('diploma',W_(-5.3),11.5,12.0,U+1.5,U+1.9,.04,'gold')
-    # la porte du coffre, ouverte contre le mur
-    g.T=Matrix.Translation((-8.0,U,9.0))@Matrix.Rotation(math.radians(-4),4,'Y'); B((-1.35 if False else -.16,.05,.0),(-.02,1.72,1.7 if False else .55),'metal'); g.home(); wall_sign('vault',('x',-8,-1),8.95,9.58,U+.6,U+1.23,.02,None)
     for i in range(4): B((-5.57,U+.1+i*.38,6.9),(-5.3,U+.14+i*.38,9.2),'metal'); [B((-5.54,U+.14+i*.38,7.0+j*.32),(-5.34,U+.2+i*.38,7.2+j*.32),'gold' if (i+j)%3 else 'paper') for j in range(6)]
     # tapis du patron et de l'atrium du 62e
     [g.quad((-15.6+i*1.9,U+.012,11.2),(-13.7+i*1.9,U+.012,11.2),(-13.7+i*1.9,U+.012,9.2),(-15.6+i*1.9,U+.012,9.2),'red') for i in range(2)]; [B((a,U,b),(c,U+.016,e),'gold','B') for a,b,c,e in((-15.7,9.1,-11.7,9.2),(-15.7,11.2,-11.7,11.3),(-15.7,9.2,-15.6,11.2),(-11.8,9.2,-11.7,11.2))]
     # le tapis de course jamais deballe du salon
     # chantier : poutres au plafond, baches, seaux, cables
     [B((x-.12,U+2.92,-14.6),(x+.12,U+3.2,-7.0),'steel','T') for x in(-2.6,3.6,10,16)]; [B((x-.12,U+2.92,6.6),(x+.12,U+3.2,14.6),'steel','T') for x in(-2.6,3.6,10,16)]; [B((-4.8,U+3.0,z-.08),(19.6,U+3.2,z+.08),'metal','T') for z in(-10.8,10.9)]
-    def tarp(x0,z0,x1,z1,y0,y1,m='tarp',n=6):
-        dx,dz=(x1-x0)/n,(z1-z0)/n; L=math.hypot(dx,dz); nx,nz=dz/L*.05,-dx/L*.05
+    @piece('bache','Bâche de chantier','chantier')
+    def _(g,p=(4,0),h=2.8,m='tarp',n=6):
+        dx,dz=p[0]/n,p[1]/n; L=math.hypot(dx,dz); nx,nz=dz/L*.05,-dx/L*.05
         for i in range(n):
-            s,t=(1 if i%2 else -1),(-1 if i%2 else 1); a=(x0+dx*i+nx*s,z0+dz*i+nz*s); b=(x0+dx*(i+1)+nx*t,z0+dz*(i+1)+nz*t); q=[(a[0],y0+.05*(i%2),a[1]),(b[0],y0+.05*((i+1)%2),b[1]),(b[0],y1,b[1]),(a[0],y1,a[1])]; g.quad(*q,m); g.quad(q[1],q[0],q[3],q[2],m)
+            s,t=(1 if i%2 else -1),(-1 if i%2 else 1); a=(dx*i+nx*s,dz*i+nz*s); b=(dx*(i+1)+nx*t,dz*(i+1)+nz*t); q=[(a[0],.05*(i%2),a[1]),(b[0],.05*((i+1)%2),b[1]),(b[0],h,b[1]),(a[0],h,a[1])]; g.quad(*q,m); g.quad(q[1],q[0],q[3],q[2],m)
+    tarp=lambda x0,z0,x1,z1,y0,y1,m='tarp',n=6:put(g,'bache',x0,y0,z0,p=(x1-x0,z1-z0),h=y1-y0,m=m,n=n)
     tarp(4.5,-6.93,9.3,-6.93,U+.2,U+3.0); tarp(12.3,-6.42,15.5,-6.42,U+.2,U+3.0,'tarp',5); tarp(8.97,6.6,8.97,11.0,U+.15,U+3.0,'tarp',6); tarp(9.47,11.0,9.47,6.6,U+.15,U+3.0,'tarp',6); tarp(8.97,-14.4,8.97,-11.3,U+.15,U+3.0,'tarp',4)
     wall_sign('noentry',('x',-4.95,1),9.4,11.2,U+1.1,U+2.25,.03); wall_sign('works',('x',-4.95,1),-10.9,-8.9,U+1.2,U+2.2,.03); wall_sign('blue',S_(-6.5),5.4,8.4,U+1.0,U+2.6,.03,'wood') ; wall_sign('works',S_(-6.33),13.0,14.8,U+1.2,U+2.1,.03); [g.bar((x,U+2.1,-6.315),(x,U+3.0,-6.36),.01,'white') for x in(13.1,14.7)]
-    for x,z,y in((.4,13.4,1.95),(11,11.6,1.95),(6.4,-7.8,1.95),(16,-7.4,1.95)): [g.bar((x,U+y-.25,z),(x+.34*math.cos(a),U,z+.34*math.sin(a)),.018,'yellow') for a in(.5,2.6,4.7)] if False else None; g.bar((x,U+3.1,z),(x,U+2.5,z),.012,'black'); B((x-.2,U+2.36,z-.13),(x+.2,U+2.5,z+.13),'yellow'); lit((1.7,1.35,.9),lambda:B((x-.17,U+2.33,z-.1),(x+.17,U+2.36,z+.1),'lamp'))
+    @piece('projecteur-chantier','Projecteur de chantier','chantier')
+    def _(g): g.bar((0,0,0),(0,-.6,0),.012,'black'); B((-.2,-.74,-.13),(.2,-.6,.13),'yellow'); lit((1.7,1.35,.9),lambda:B((-.17,-.77,-.1),(.17,-.74,.1),'lamp'))
+    for x,z in((.4,13.4),(11,11.6),(6.4,-7.8),(16,-7.4)): put(g,'projecteur-chantier',x,U+3.1,z)
+    @piece('plafonnier','Plafonnier de laiton','mobilier')
+    def _(g): g.lathe((0,-.02,0),[(.26,0),(.3,.03),(.3,.1)],'brass',8,caps=(0,0)); lit((1.7,1.3,.75),lambda:g.lathe((0,-.05,0),[(.24,0),(.26,.03)],'lamp',8))
     # boules de lumiere chaude : appliques du hall et du bureau
-    for x,y,z in((-.4,3.12,9.4),(9.9,3.12,9.6),(16.8,3.12,12.8),(-17.2,3.12,11.4),(-7.4,3.12,11.6),(4.6,3.12,12.6),(-17.6,U+2.95,8.6),(-9.4,U+2.95,10.6),(-7.6,U+2.95,-12.6)): g.lathe((x,y-.02,z),[(.26,0),(.3,.03),(.3,.1)],'brass',8,caps=(0,0)); lit((1.7,1.3,.75),lambda:g.lathe((x,y-.05,z),[(.24,0),(.26,.03)],'lamp',8))
+    for x,y,z in((-.4,3.12,9.4),(9.9,3.12,9.6),(16.8,3.12,12.8),(-17.2,3.12,11.4),(-7.4,3.12,11.6),(4.6,3.12,12.6),(-17.6,U+2.95,8.6),(-9.4,U+2.95,10.6),(-7.6,U+2.95,-12.6)): put(g,'plafonnier',x,y,z)
     # nappe de lumiere sous les marches du grand escalier : un filet de laiton de chaque cote
     for (xa,ya),(xb,yb),zs in(((-1,A),(4.8,M_),(-4,-2)),((1,M_),(-4.8,U),(2,4))):
         for z in zs: s=1 if z in(-2,4) else -1; g.bar((xa,ya+.2,z+s*.012),(xb,yb+.2,z+s*.012),.05,'brass')
+    import things; things.build(g,wall_sign)
