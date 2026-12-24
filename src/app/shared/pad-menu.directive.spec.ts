@@ -47,6 +47,24 @@ describe("PadMenuDirective", () => {
     expect(log).toEqual(["deux"]);
   });
 
+  it("suit les flèches du clavier, même quand rien n'est encore choisi", async () => {
+    const { log } = await start();
+    const press = () =>
+      (document.activeElement ?? document.body).dispatchEvent(
+        new KeyboardEvent("keydown", {
+          code: "ArrowDown",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    (document.activeElement as HTMLElement | null)?.blur();
+    press();
+    (document.activeElement as HTMLElement).click();
+    press();
+    (document.activeElement as HTMLElement).click();
+    expect(log).toEqual(["un", "deux"]);
+  });
+
   it("ne choisit rien derrière une question ouverte", async () => {
     const { log, pad } = await start();
     const [first] = document.querySelectorAll("button");
