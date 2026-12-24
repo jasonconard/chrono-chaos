@@ -219,6 +219,114 @@ describe("la Villa Sépulcre", () => {
       expect([x, y, z, blocking.map(({ min }) => min)]).toEqual([x, y, z, []]);
     }
   });
+  const hit = (a: Point, b: Point) => {
+    const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const far = Math.hypot(dx, dy, dz);
+    const ray = {
+      ...{ x: a[0], y: a[1], z: a[2] },
+      ...{ dx: dx / far, dy: dy / far, dz: dz / far },
+    };
+    return castRay(ray, MANOR.blocks, [], far) !== null;
+  };
+
+  it("laisse passer les balles autour de ce qui est élancé", () => {
+    const free: Record<string, readonly [Point, Point]> = {
+      "sous une chaise du public": [
+        [-8.7, 0.25, -11],
+        [-8.7, 0.25, -13],
+      ],
+      "entre deux chaises": [
+        [-8.34, 0.8, -11],
+        [-8.34, 0.8, -13],
+      ],
+      "à côté du heaume d'une armure": [
+        [2.52, 1.8, -12],
+        [2.52, 1.8, -12.98],
+      ],
+      "à côté de la tête d'un buste": [
+        [3.45, 1.6, -18.82],
+        [3.45, 1.6, -20.5],
+      ],
+      "au ras de l'arrondi d'une tombe": [
+        [13.45, 1.1, 12],
+        [13.45, 1.1, 14],
+      ],
+      "le long du fût d'un réverbère": [
+        [4.95, 1.5, 6.5],
+        [4.95, 1.5, 8.2],
+      ],
+      "au ras d'un tronc": [
+        [9.74, 1.6, 16],
+        [9.74, 1.6, 18.5],
+      ],
+    };
+    for (const [name, [a, b]] of Object.entries(free)) {
+      expect([name, hit(a, b)]).toEqual([name, false]);
+    }
+    const full: Record<string, readonly [Point, Point]> = {
+      "le dossier d'une chaise": [
+        [-8.7, 0.8, -11],
+        [-8.7, 0.8, -13],
+      ],
+      "le torse d'une armure": [
+        [2.25, 1.2, -12],
+        [2.25, 1.2, -12.98],
+      ],
+      "la colonne d'un buste": [
+        [3.65, 0.7, -18.82],
+        [3.65, 0.7, -20.5],
+      ],
+      "une tombe": [
+        [14, 0.6, 12],
+        [14, 0.6, 14],
+      ],
+      "un réverbère": [
+        [5.1, 1.5, 6.5],
+        [5.1, 1.5, 8.2],
+      ],
+      "un tronc": [
+        [10, 1.6, 16],
+        [10, 1.6, 18.5],
+      ],
+    };
+    for (const [name, [a, b]] of Object.entries(full)) {
+      expect([name, hit(a, b)]).toEqual([name, true]);
+    }
+  });
+
+  it("arrête les corps devant les pots de la serre et les cinq tombes", () => {
+    // (plus haut que ce qu'on enjambe)
+    const stops = (x: number, z: number) =>
+      MANOR.blocks.some(
+        ({ min, max }) =>
+          x > min[0] &&
+          x < max[0] &&
+          z > min[2] &&
+          z < max[2] &&
+          min[1] < 0.4 &&
+          max[1] > 1,
+      );
+    for (const [x, z] of [
+      ...([
+        [-27.7, 13.6],
+        [-27.7, 17.5],
+        [-17.7, 12.9],
+      ] as const),
+      ...([
+        [-20.4, 10.1],
+        [14, 13],
+        [16.4, 15.4],
+      ] as const),
+      ...([
+        [13.6, 18],
+        [16.2, 21],
+        [28, 10],
+      ] as const),
+    ]) {
+      expect([x, z, stops(x, z)]).toEqual([x, z, true]);
+    }
+  });
+
   it("pose les objets cassables hors des murs", () => {
     for (const { x, y, z, size } of MANOR.props ?? []) {
       const inside = MANOR.blocks.filter(

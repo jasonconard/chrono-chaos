@@ -62,6 +62,7 @@ import { perilOf } from "./peril";
 import { REPORT } from "./reports";
 import type { ShotHit, World, WorldEvent } from "../sim/world";
 import type { HitMark, Hurt, Notice } from "./hud-state";
+import { Notices } from "./notices";
 import { Troupe } from "./troupe";
 import { WEAPON_NAMES } from "./weapon-names";
 import { whizOf } from "./whiz";
@@ -128,7 +129,7 @@ export class Shooting {
   readonly haptics = new Haptics();
   mark: HitMark | null = null;
   hurt: Hurt | null = null;
-  notice: Notice | null = null;
+  private readonly notices = new Notices();
   private count = 0;
   private readonly sounds = new Sounds();
   private readonly music: Music | null;
@@ -377,6 +378,7 @@ export class Shooting {
     this.beast?.update(dt);
     this.wind(dt);
     this.thunder(dt);
+    this.notices.update(dt);
     this.turret?.update(this.world.turret, this.world);
     this.quest?.update(dt, this.stage.camera);
     this.props.update(dt);
@@ -483,7 +485,12 @@ export class Shooting {
     this.at(trap!.spot.pulley, "chain", 1.6);
     if (caught(trap, me)) {
       this.haptics.play("land");
-      this.say("Un piège ! Tirez sur la poulie, ou fuyez par la cheminée");
+      const text = "Un piège ! Tirez sur la poulie, ou fuyez par la cheminée";
+      // (il ne s'efface qu'une fois dehors, ou le plafond arrêté)
+      this.notices.show(
+        { id: ++this.count, text },
+        () => this.world.me.alive && caught(this.world.trap, this.world.me),
+      );
     } else if (by !== me) {
       this.say(`${by.name} a déclenché le piège du fusil`);
     }
@@ -536,8 +543,12 @@ export class Shooting {
     this.bombs.update(alpha);
   }
 
+  get notice(): Notice | null {
+    return this.notices.current;
+  }
+
   say(text: string): void {
-    this.notice = { id: ++this.count, text };
+    this.notices.show({ id: ++this.count, text });
   }
 
   /** Le mode gore se met et s'enlève en pleine partie */
@@ -563,7 +574,8 @@ export class Shooting {
     this.troupe.focus = this.world.me;
     this.gore?.clear();
     this.glass?.show();
-    this.mark = this.hurt = this.notice = null;
+    this.mark = this.hurt = null;
+    this.notices.clear();
     this.troupe.views.forEach((view) => view.clean());
     this.eject = 0;
     this.arrows.clean();
@@ -863,7 +875,7 @@ export class Shooting {
       const text = by
         ? `${by.name} vous a poussé dans le vide`
         : "Quelle chute !";
-      this.notice = { id: ++this.count, text: text + this.farewell() };
+      this.notices.show({ id: ++this.count, text: text + this.farewell() });
     } else if (by === me) {
       this.mark = { id: ++this.count, bull: false, down: true };
       this.sounds.play("point");
@@ -947,7 +959,11 @@ export class Shooting {
           : `Coup fatal de ${by.name}${allied(by, me) ? ", votre allié" : ""}`;
         const text = by === me ? mine : theirs;
         const gain = this.timed ? -TOLL : undefined;
-        this.notice = { id: this.count, text: text + this.farewell(), gain };
+        this.notices.show({
+          id: this.count,
+          text: text + this.farewell(),
+          gain,
+        });
       }
       return;
     }
@@ -974,7 +990,7 @@ export class Shooting {
           this.timed && !isOut(this.world, me)
             ? prize(this.world.rules, zone, crush)
             : undefined;
-        this.notice = { id: this.count, text: text + gone, gain };
+        this.notices.show({ id: this.count, text: text + gone, gain });
       }
     } else if (dead && isOut(this.world, who)) {
       this.say(
