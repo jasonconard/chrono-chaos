@@ -3910,6 +3910,59 @@
    "triangles": 3470,
    "octets": 233762
   },
+  "tenue-sauveteur": {
+   "famille": "tenue",
+   "nom": "Maître-nageur et bouée",
+   "de": "barbotin",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f2c53a",
+    "#d8382e"
+   ],
+   "triangles": 3648,
+   "octets": 264748,
+   "jambes": true
+  },
+  "tenue-detective": {
+   "famille": "tenue",
+   "nom": "Imperméable de détective",
+   "de": "ramier",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#7d8a52",
+    "#5a4632"
+   ],
+   "triangles": 3998,
+   "octets": 260538
+  },
+  "tenue-livreur": {
+   "famille": "tenue",
+   "nom": "Coursier à coquille",
+   "de": "cagouille",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2fa49c",
+    "#1f3a4a"
+   ],
+   "triangles": 2970,
+   "octets": 224400,
+   "jambes": true
+  },
   "haut-carreaux": {
    "famille": "haut",
    "nom": "Chemise à carreaux",
@@ -4011,6 +4064,91 @@
    ],
    "triangles": 3155,
    "octets": 233564
+  },
+  "haut-sauveteur": {
+   "famille": "haut",
+   "nom": "Polo, sifflet et brassards",
+   "de": "barbotin",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f2c53a",
+    "#d8382e"
+   ],
+   "triangles": 1808,
+   "octets": 142602
+  },
+  "haut-lavalliere": {
+   "famille": "haut",
+   "nom": "Veste à carreaux et lavallière",
+   "de": "cabriole",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#c98a2c",
+    "#7a2f4a"
+   ],
+   "triangles": 2302,
+   "octets": 181076
+  },
+  "haut-spencer": {
+   "famille": "haut",
+   "nom": "Spencer de maître d’hôtel",
+   "de": "thermidor",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#7c1f34",
+    "#221c26"
+   ],
+   "triangles": 2442,
+   "octets": 167114
+  },
+  "haut-poncho": {
+   "famille": "haut",
+   "nom": "Poncho et pancarte",
+   "de": "piquant",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#35406e",
+    "#e8b04a"
+   ],
+   "triangles": 1930,
+   "octets": 144792
+  },
+  "haut-coursier": {
+   "famille": "haut",
+   "nom": "Veste de coursier",
+   "de": "cagouille",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2fa49c",
+    "#1f3a4a"
+   ],
+   "triangles": 1296,
+   "octets": 97312
   },
   "coiffure-bigoudis": {
    "famille": "coiffure",
@@ -4188,6 +4326,186 @@
    "triangles": 753,
    "octets": 55306
   },
+  "chapeau-charlotte": {
+   "famille": "chapeau",
+   "nom": "Charlotte de douche",
+   "de": "barbotin",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f29ab8",
+    "#d9527e"
+   ],
+   "triangles": 666,
+   "octets": 51808,
+   "tasse": {
+    "centre": [
+     0,
+     1.7996,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.1009,
+     0.156,
+     0.1186
+    ]
+   }
+  },
+  "chapeau-cornes": {
+   "famille": "chapeau",
+   "nom": "Cornes de chèvre",
+   "de": "cabriole",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#8a7458",
+    "#2a2028"
+   ],
+   "triangles": 568,
+   "octets": 50388
+  },
+  "chapeau-cloche": {
+   "famille": "chapeau",
+   "nom": "Cloche d'argent",
+   "de": "thermidor",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#c2c8d2",
+    "#e6b84a"
+   ],
+   "triangles": 556,
+   "octets": 39548,
+   "tasse": {
+    "centre": [
+     0,
+     1.8454,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     0.9976,
+     -0.0699
+    ],
+    "rayons": [
+     0.0988,
+     0.1019,
+     0.1061
+    ]
+   }
+  },
+  "chapeau-fleur-cactus": {
+   "famille": "chapeau",
+   "nom": "Fleur de cactus",
+   "de": "piquant",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f0428a",
+    "#4f8f4c"
+   ],
+   "triangles": 640,
+   "octets": 54572
+  },
+  "chapeau-detective": {
+   "famille": "chapeau",
+   "nom": "Feutre à plume de pigeon",
+   "de": "ramier",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#3f4454",
+    "#7a2430"
+   ],
+   "triangles": 474,
+   "octets": 37808,
+   "tasse": {
+    "centre": [
+     0,
+     1.8287,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.094,
+     0.112,
+     0.1165
+    ]
+   }
+  },
+  "chapeau-scooter": {
+   "famille": "chapeau",
+   "nom": "Casque de scooter",
+   "de": "cagouille",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#d8382e",
+    "#fbf6ea"
+   ],
+   "triangles": 610,
+   "octets": 42300,
+   "tasse": {
+    "centre": [
+     0,
+     1.758,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.104,
+     0.1643,
+     0.1227
+    ]
+   }
+  },
+  "chapeau-tentacules": {
+   "famille": "chapeau",
+   "nom": "Tentacules d'escargot",
+   "de": "cagouille",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#c8b878",
+    "#d8382e"
+   ],
+   "triangles": 760,
+   "octets": 55776
+  },
   "visage-recousu": {
    "famille": "visage",
    "nom": "Recousu",
@@ -4345,6 +4663,56 @@
    "octets": 85034,
    "jambes": true
   },
+  "bas-bain": {
+   "famille": "bas",
+   "nom": "Short de bain",
+   "de": "barbotin",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#e8452f",
+    "#f7f1e2"
+   ],
+   "triangles": 788,
+   "octets": 68818,
+   "jambes": true
+  },
+  "bas-carreaux": {
+   "famille": "bas",
+   "nom": "Pattes d'éléphant à carreaux",
+   "de": "cabriole",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#c98a2c",
+    "#6a3c22"
+   ],
+   "triangles": 952,
+   "octets": 91036
+  },
+  "bas-cuissard": {
+   "famille": "bas",
+   "nom": "Cuissard",
+   "de": "cagouille",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#22262e",
+    "#e8f060"
+   ],
+   "triangles": 640,
+   "octets": 56138,
+   "jambes": true
+  },
   "chaussures-caoutchouc": {
    "famille": "chaussures",
    "nom": "Bottes de caoutchouc",
@@ -4376,6 +4744,38 @@
    ],
    "triangles": 548,
    "octets": 41946
+  },
+  "chaussures-eperons": {
+   "famille": "chaussures",
+   "nom": "Bottes à éperons",
+   "de": "piquant",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#8a4a28",
+    "#e0aa48"
+   ],
+   "triangles": 912,
+   "octets": 61504
+  },
+  "chaussures-coursier": {
+   "famille": "chaussures",
+   "nom": "Baskets de coursier",
+   "de": "cagouille",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f4f1ea",
+    "#2fa49c"
+   ],
+   "triangles": 692,
+   "octets": 48670
   }
  }
 }

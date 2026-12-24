@@ -297,6 +297,25 @@ def electrique(b):   # Professeur Demesure : le dessus degarni, deux houppes dre
         for a,z,l in((78,1.812,.085),(92,1.794,.105),(106,1.812,.100),(120,1.780,.105),(136,1.806,.090),(112,1.756,.080),(150,1.776,.080)): t=math.radians(a); f,w,k=TETE.tour(z); p=V((s*w*sp(math.sin(t),2.25),HY-k*sp(math.cos(t),2.25),z)); d=V((s*math.sin(t),-math.cos(t),.55+.2*math.sin(a))).normalized(); b.tube('hair',[p-d*.010,p+d*l*.45,p+d*l*.80+Z*.010,p+d*l+Z*.030],[(.022,.016),(.019,.013),(.010,.007),(.001,.001)],HD,n=5,up=Y)
 def peindre_electrique(c): h=c.M('hair'); c.mix(h,T('cheveux',1.55),.45*st(.55,.85,c.n3)); c.mix(h,T('cheveux',.55),.45*st(.55,.25,c.n1))
 
+# ================= Basse-cour et Cie =================
+import menagerie as N
+def charlotte(b): N.charlotte(b,a=.102+EL*.5,c=.120)
+def peindre_charlotte(c): c.tissu('toile','elastique',pli=.12); k=c.M('toile'); a=np.arctan2(c.x,-(c.y-HY))*3.2; v=c.z*38; c.mix(k,'fff2f6',.9*st(.24,.17,np.hypot(((a+.5*(np.floor(v)%2))%1)-.5,(v%1)-.5))); c.glow[k]=.2
+def cloche(b): N.cloche(b,p=(.006,HY+.004,1.846),k=1.0)
+def peindre_cloche(c): k=c.M('argent'); c.mix(k,T('tissu1',1.4),.45*st(.3,.95,c.nz)); c.mix(k,T('tissu1',.55),.40*st(.55,.8,np.sin(c.ang*4+c.z*20)*.5+.5))
+def scooter(b): N.casque_scooter(b,a=.112+EL,c=.131)
+def peindre_scooter(c): k=c.M('coque'); X_,Z_=TETE.local(c); c.mix(k,T('tissu2'),.96*(np.abs(np.abs(X_)-.024)<.0105)*(Z_>1.76)); c.mix(k,T('tissu1',1.5),.35*st(.5,.95,c.nz)); c.glow[k]=.12
+def feutre_ramier(b): N.feutre(b,'feutre','galon','plume')
+def peindre_ramier(c): c.tissu('feutre','galon',pli=.08); f=c.M('feutre'); c.mix(f,T('tissu1',1.45),.35*st(.45,.95,c.nz)); q=c.M('plume'); c.mix(q,'3a4256',.8*st(1.915,1.935,c.z))
+def serre_tete(b): b.loft('serre',[[V((r*sp(math.cos(t),2.2),HY-.012+o,1.770+r*1.52*sp(math.sin(t),2.2))) for t in(math.pi*i/16 for i in range(17))] for o,r in((-.010,.0955+EL*.5),(-.008,.1030+EL*.5),(.008,.1030+EL*.5),(.010,.0955+EL*.5))],HD,caps=(0,0),closed=False)
+def cornes(b): serre_tete(b); N.cornes(b,base=(.046,HY-.012,1.896),k=.92)
+def peindre_cornes(c): h=c.M('corne'); X_,Z_=TETE.local(c); s=np.hypot(c.y-HY+.012,Z_-1.896); c.mix(h,T('tissu1',.62),.75*(np.abs((s*62)%1-.5)<.17)); c.mix(h,T('tissu1',1.6),.5*st(.14,.24,s)); c.tissu('serre')
+def fleur(b): serre_tete(b); N.fleur_cactus(b,(.040,HY-.014,1.922),k=1.10,d=(.34,-.42,1))
+def peindre_fleur(c): p=c.M('petale'); X_,Z_=TETE.local(c); r=np.hypot(X_-.044,(c.y-HY+.02)/TETE.big); c.mix(p,T('tissu1',1.7),.7*st(.035,.012,r)); c.mix(p,T('tissu1',.6),.5*st(.055,.095,r)); c.glow[c.M('petale','coeur')]=.35; c.tissu('serre')
+BASE_T=((.040,HY-.014,1.900),(.054,HY-.030,1.972),(.062,HY-.036,2.022))
+def tentacules(b): serre_tete(b); N.tentacules(b,'chair',base=BASE_T,r=.0315,lid=.30,q=(.14,-1,.0))
+def peindre_tentacules(c): x,y,z=BASE_T[-1]; p=V((x*TETE.big,HY+(y-.010-HY)*TETE.big,1.66+(z+.010-1.66)*TETE.big-TETE.low)); N.regard(c,p,(.14,-1,.0),.0300,iris='2f8a5a',ri=.60,rp=.36,dx=.06,lueur=.5); s=c.M('chair'); c.mix(s,T('tissu1',.65),.55*st(.55,.72,noise(c.pos,44,61))); c.glow[s]=.25; c.tissu('serre')
+
 HM=H.PIECES; FM=_femme['PIECES']; HT=lambda *k:H.tasse(*k)['tasse']
 def d_ici(n): return (FM if ELLE else HM).get(n)   # deja faite pour ce corps
 def reprise(n,autre): return d_ici(n) or autre
@@ -360,6 +379,13 @@ PIECES={k:v for k,v in {
  'chapeau-lunettes-labo':chapeau('Lunettes de laboratoire','demesure',lunettes_labo,peindre_lunettes_labo,('8a5a2c','a8e87a'),None,cercle=(t1,'metal'),verre=(t2,'glow'),sangle=('2c2018','leather')),
  'chapeau-ombrelle':chapeau('Ombrelle plantée','canape',ombrelle,peindre_ombrelle,('f0607c','fbe8b0'),None,ombrelle=C1,pique=('d8b070','wood'),plaie=('6a2a34','plain')),
  'chapeau-champignons':chapeau('Champignons','girolle',champignons,peindre_champi,('ec8f2a','4fd8d0'),None,uvk=dict(lame=.4,pied=.5),chapeau=(t1,'plain'),bleu=(t2,'glow'),lame=('f6dca0','glow'),pied=('f0e4c4','plain')),
+ 'chapeau-charlotte':chapeau('Charlotte de douche','barbotin',charlotte,peindre_charlotte,('f29ab8','d9527e'),P.tasse(1.800,.097,.150,.114),toile=C1,elastique=C2),
+ 'chapeau-cornes':chapeau('Cornes de chèvre','cabriole',cornes,peindre_cornes,('8a7458','2a2028'),None,uvk=dict(serre=.7),corne=(t1,'plain'),serre=C2),
+ 'chapeau-cloche':chapeau("Cloche d'argent",'thermidor',cloche,peindre_cloche,('c2c8d2','e6b84a'),P.tasse(1.844,.095,.098,.102,-.07),argent=(t1,'metal'),bouton=(t2,'metal')),
+ 'chapeau-fleur-cactus':chapeau('Fleur de cactus','piquant',fleur,peindre_fleur,('f0428a','4f8f4c'),None,uvk=dict(serre=.7),petale=(t1,'plain'),coeur=('ffd23a','plain'),serre=C2),
+ 'chapeau-detective':chapeau('Feutre à plume de pigeon','ramier',feutre_ramier,peindre_ramier,('3f4454','7a2430'),HT(1.828),feutre=C1,galon=C2,plume=('d8dce6','plain')),
+ 'chapeau-scooter':chapeau('Casque de scooter','cagouille',scooter,peindre_scooter,('d8382e','fbf6ea'),P.tasse(1.760,.100,.158,.118),uvk=dict(sangle=.4),coque=(t1,'plain'),bande_=(t2,'plain'),joint=('2a2024','leather'),sangle=('2a2024','leather')),
+ 'chapeau-tentacules':chapeau("Tentacules d'escargot",'cagouille',tentacules,peindre_tentacules,('c8b878','d8382e'),None,uvk=dict(oeil=1.6,serre=.7),chair=(t1,'plain'),oeil=('fff6e0','plain'),paup=(T('tissu1',.9),'plain'),serre=C2),
 }.items() if v}
 NEUVES=[n for n in PIECES if not d_ici(n)]   # sans nom demande, on ne refait que celles d'ici
 P.PIECES={**(FM if ELLE else HM),**PIECES}

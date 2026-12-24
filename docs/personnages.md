@@ -1,6 +1,6 @@
 # Les personnages
 
-53 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
+59 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
 
 Voir aussi : [armes](armes.md) · [maps](maps.md) · [succès](succes.md)
 
@@ -10,8 +10,9 @@ Voir aussi : [armes](armes.md) · [maps](maps.md) · [succès](succes.md)
 - **Choix.** L'écran « Personnage et armes », ou « Au hasard ». Les sept adversaires sont tirés au sort parmi les autres.
 - **Arme fétiche.** Elle raconte le personnage, sans rien changer au jeu.
 - **Voix.** Sept ont leur voix propre. Les autres partagent des voix par type, à une hauteur différente (× 1 : telle quelle).
-- **Mode gore.** Rouge pour tous, sauf Xzirr (vert), le Commandant Vrac (bleu), Broutille (ambre), BR-U7 (huile) et les morts-vivants (brun).
+- **Mode gore.** Rouge pour tous, sauf Xzirr (vert), le Commandant Vrac (bleu), Broutille (ambre), BR-U7 (huile), Achille Thermidor et Fulgence Cagouille (bleu), Anatole Piquant (sève) et les morts-vivants (brun).
 - **Morts-vivants.** Les six de la Villa Sépulcre sont dans `UNDEAD` (`src/app/sim/cast.ts`), et forment la horde ([maps](maps.md)). Abattus à la tête, ils la perdent, dans tous les modes. Leur voix est grave et râpeuse (`rasp`, `src/app/audio/voices.ts`).
+- **Loufoques.** Six animaux et plantes, au dernier arrêt de la frise et dans la troupe « Basse-cour et Cie ». Cornes, antennes, coquille et bouée ne comptent pas comme touchées. Leurs formes communes (becs, pinces, coquille, accessoires) sont dans `design/roster/menagerie.py`.
 
 Pour les voir en 3D et écouter leurs voix : l'adresse `#/troupe`, ou le bouton « Personnages et voix » des réglages, visible quand l'affichage des images par seconde est activé.
 
@@ -72,6 +73,12 @@ Pour les voir en 3D et écouter leurs voix : l'adresse `#/troupe`, ou le bouton 
 | <img src="../src/assets/menu/cast/xzirr.webp" height="90" alt=""> | **Xzirr** | Futur intergalactique | Extraterrestre insectoïde | Insecte vert géant, yeux rouges, antennes et ailes | Glande à acide | Homme viril (× 1,32) |
 | <img src="../src/assets/menu/cast/vrac.webp" height="90" alt=""> | **Commandant Vrac** | Futur intergalactique | Pilote alien, s’est posé un peu fort | Grand et bleu, deux voiles orange de chaque côté de la tête, combinaison trouée, parachute en lambeaux | Micro-mitraillette | Homme âgé (× 1,2) |
 | <img src="../src/assets/menu/cast/broutille.webp" height="90" alt=""> | **Broutille** | Futur intergalactique | Mécanicienne alien : « c’est trois fois rien » | Trapue et rose, quatre yeux, touffe d’antennes sous un bandana, salopette et ceinture à outils | Mines laser | Femme forte (× 0,8) |
+| <img src="../src/assets/menu/cast/piquant.webp" height="90" alt=""> | **Anatole Piquant** | Far West | Cactus. Cherche un câlin depuis 1871 | Grand cactus à la fleur rose et aux yeux tristes, poncho indigo, pancarte « CALINS GRATUITS » dans le dos, bottes à éperons | Revolver | Homme viril (× 0,86) |
+| <img src="../src/assets/menu/cast/thermidor.webp" height="90" alt=""> | **Achille Thermidor** | Belle Époque | Homard et maître d’hôtel, vexé par la carte des plats | Bleu, une vraie pince et un gant blanc, spencer bordeaux, nœud papillon, cloche d’argent sur la tête, menu raturé, la queue en queue-de-pie | Postillonneur | Homme âgé (× 0,92) |
+| <img src="../src/assets/menu/cast/ramier.webp" height="90" alt=""> | **Honoré Ramier** | Années 30 | Pigeon et détective, paie ses indics en miettes | Imperméable olive, feutre à plume, œil orange, cou irisé, baguette entamée dans la poche | Pistolet 1911 | Homme âgé (× 1,04) |
+| <img src="../src/assets/menu/cast/cabriole.webp" height="90" alt=""> | **Odile Cabriole** | Années 70 | Chèvre et contrôleuse des impôts, avale les justificatifs | Cornes annelées, lunettes à chaînette, tailleur moutarde à carreaux et pattes d’éléphant, lavallière, cartable, un reçu dans la bouche | Fusil cafteur | Femme mûre (× 1,2) |
+| <img src="../src/assets/menu/cast/barbotin.webp" height="90" alt=""> | **Barbotin** | Années 80 | Canard et maître-nageur, a horreur d’être mouillé | Charlotte de douche rose à pois, polo jaune, brassards, sifflet, short rouge, bouée dans le dos, pattes palmées | Parapluie-fusil | Homme jeune (× 1,26) |
+| <img src="../src/assets/menu/cast/cagouille.webp" height="90" alt=""> | **Fulgence Cagouille** | Aujourd’hui | Escargot et coursier : « j’arrive dans deux minutes » | Casque de scooter rouge, yeux au bout des tentacules, veste turquoise, coquille et caisse « EXPRESS » sur le dos, baskets | Lance-roquettes | Homme jeune (× 1,2) |
 
 ## Ajouter un personnage
 

@@ -39,6 +39,27 @@ describe("les troupes toutes faites", () => {
   });
 });
 
+describe("Basse-cour et Cie", () => {
+  const wild = [
+    ...(["barbotin", "cabriole", "thermidor"] as const),
+    ...(["piquant", "ramier", "cagouille"] as const),
+  ];
+
+  it("réunit les six, et l'insecte géant pour faire sept adversaires", () => {
+    const { members, name } = fitTroop("bassecour", "town")!;
+    expect(name).toBe("Basse-cour et Cie");
+    expect(members).toEqual([...wild, "xzirr"]);
+  });
+
+  it("prête son cactus à la ville et son pigeon à la ruelle", () => {
+    expect(fitTroop(null, "town")!.members).toContain("piquant");
+    expect(fitTroop(null, "alley")!.members).toContain("ramier");
+    for (const { members } of READY) {
+      expect(members.length).toBeLessThanOrEqual(MOST_MEMBERS);
+    }
+  });
+});
+
 describe("la Veillée funèbre", () => {
   it("réunit tous les morts-vivants, et quelques vivants qui vont bien", () => {
     const { members } = fitTroop(null, "manor")!;

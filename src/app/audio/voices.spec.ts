@@ -18,15 +18,20 @@ describe("souffle", () => {
     expect([breath("alba"), breath("lucienne")]).toEqual(["deep", "deep"]);
   });
 
-  it("distingue ceux de la Planète K de leurs voisins de voix", () => {
+  it("distingue les derniers venus de leurs voisins de voix", () => {
     const heard = (cast: Parameters<typeof voiceOf>[0]) => {
       const { hit, pitch } = voiceOf(cast);
       return `${hit[0]![0]} à ${pitch}`;
     };
-    const news = ["vrac", "grabuge", "broutille"] as const;
+    const news = [
+      ...(["vrac", "grabuge", "broutille"] as const),
+      ...(["barbotin", "cabriole", "thermidor"] as const),
+      ...(["piquant", "ramier", "cagouille"] as const),
+    ];
     const others = CASTS.filter((cast) => !news.some((one) => one === cast));
     const known = new Set(others.map(heard));
     expect(news.map(heard).filter((one) => known.has(one))).toEqual([]);
+    expect(new Set(news.map(heard)).size).toBe(news.length);
   });
 
   it("donne aux morts-vivants une voix râpeuse, plus grave, et à eux seuls", () => {

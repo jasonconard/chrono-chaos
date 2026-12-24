@@ -54,4 +54,11 @@ export const ERAS: readonly Era[] = [
       ...(["xzirr", "vrac", "broutille"] as const),
     ],
   },
+  {
+    ...{ name: "Loufoques", title: "Loufoques, de toutes les époques" },
+    cast: [
+      ...(["piquant", "thermidor", "ramier"] as const),
+      ...(["cabriole", "barbotin", "cagouille"] as const),
+    ],
+  },
 ];

@@ -46,6 +46,10 @@ La garde-robe de la Planète K (Vrac, Grabuge, Broutille) est dessinée une seul
 
 La garde-robe de la Villa Sépulcre (Mademoiselle Suaire, Père Compost, Monsieur Canapé, Berthe Rogaton, Professeur Démesure, Girolle) suit la même règle : `parts_manoir_homme.py` la dessine, `parts_manoir.py` la ramène à la femme. Coiffures et chapeaux sont dans `parts_tete.py`, plaies, yeux et bouches dans `parts_visage.py`, et les formes communes aux six et aux pièces dans `manoir.py`.
 
+La garde-robe de la Basse-cour et Cie (Barbotin, Odile Cabriole, Achille Thermidor, Anatole Piquant, Honoré Ramier, Fulgence Cagouille) compte vingt pièces, les mêmes pour les deux corps : `parts_menagerie_homme.py` la dessine, `parts_menagerie.py` la ramène à la femme, et `menagerie.py` garde les formes communes aux six et aux pièces. Coiffes, cornes, fleur et tentacules sont dans `parts_tete.py`. Les têtes animales n'y entrent pas : un bec, un museau ou une carapace prendraient la place du nez, de la bouche et des coiffures, et une pince celle de la main. Cornes et tentacules y sont donc sur un serre-tête.
+
+Avant de nommer une pièce, vérifier que ce nom est libre **sur les deux corps** : la fabrication écrase sans prévenir.
+
 **Un personnage créé mort-vivant.** Ses pièces le disent, jamais sa couleur de peau : la liste `GRAVE` (`sim/look.ts`) donne, pour chacune, « zombie » ou « mutant ». Un visage recousu, des yeux vides ou dépareillés, une mâchoire de travers, une bouche cousue ou des lambeaux font un zombie ; le bras énorme ou le dos de champignons, un mutant. Il perd alors la tête comme les six, et garde l'allure d'un vivant hors du mode Horde. Le tirage au sort ne donne pas ces pièces. Une nouvelle pièce de mort-vivant s'ajoute à `GRAVE`.
 
 `allures.py` greffe la marche traînante, les griffes et le tâtonnement sur les deux corps ; à relancer si `mains` est refait, qui repart sans elles.
