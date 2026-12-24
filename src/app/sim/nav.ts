@@ -49,7 +49,10 @@ export class Nav {
   private readonly heap: number[] = [];
   private readonly rank: Float32Array;
 
-  constructor(all: readonly Block[]) {
+  constructor(
+    all: readonly Block[],
+    private readonly leap = DROP,
+  ) {
     const blocks = all.filter(({ edge }) => edge !== "beyond");
     const min = (k: 0 | 2) => Math.min(...blocks.map((b) => b.min[k]));
     const max = (k: 0 | 2) => Math.max(...blocks.map((b) => b.max[k]));
@@ -239,7 +242,7 @@ export class Nav {
     const open = (di: number, dj: number): number => {
       const inside = i + di >= 0 && i + di < w && j + dj >= 0 && j + dj < h;
       const next = inside ? this.under(column + di + dj * w, y) : -1;
-      return next >= 0 && heights[next]! >= y - DROP ? next : -1;
+      return next >= 0 && heights[next]! >= y - this.leap ? next : -1;
     };
     for (let dj = -1; dj <= 1; dj++) {
       for (let di = -1; di <= 1; di++) {

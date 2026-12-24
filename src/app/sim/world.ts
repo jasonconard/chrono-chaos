@@ -12,7 +12,16 @@ import {
 } from "./chandelier";
 import { runClocks, settle } from "./countdown";
 import { Stuck, createStuck, gather, plant } from "./quiver";
-import { Pane, createPanes, crossGlass, mendPanes, shootGlass } from "./glass";
+import {
+  Pane,
+  createPanes,
+  crossGlass,
+  holdBack,
+  mendPanes,
+  shootGlass,
+} from "./glass";
+import { Prop, createProps, mendProps, shootProps } from "./props";
+import { watchVoid } from "./abyss";
 import {
   CAST,
   Camp,
@@ -67,6 +76,7 @@ export interface World {
   /** Le lustre du château ; nul ailleurs */
   readonly chandelier: Chandelier | null;
   readonly panes: readonly Pane[];
+  readonly props: readonly Prop[];
   /** Flèches et carreaux plantés, réutilisés sans fin */
   readonly stuck: readonly Stuck[];
   /** Réutilisées sans fin */
@@ -127,6 +137,10 @@ export type WorldEvent =
     }
   /** Une vitre éclate : laquelle, et vers où partent les morceaux */
   | { type: "shatter"; at: number; dx: number; dz: number }
+  /** Un petit objet se casse */
+  | { type: "smash"; at: number; dx: number; dz: number }
+  /** Tombé dans le vide ; `by` : celui qui l'a touché juste avant */
+  | { type: "plunge"; who: Fighter; by: Fighter | null }
   | { type: "swap"; who: Fighter }
   | { type: "respawn"; who: Fighter }
   /** `at` : laquelle des armes à ramasser ; `hand` : elle passe dans sa main */
@@ -213,7 +227,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     fighters.forEach((fighter, i) => (fighter.camp = campOf(i)));
   }
   fighters.forEach((fighter) => (fighter.clock = clockOf(rules)));
-  const nav = new Nav(room.blocks);
+  const nav = new Nav(room.blocks, room.leap);
   return {
     ...{ room, me, rng, rules, fighters, mirror, downs: 0 },
     pickups: [
@@ -226,6 +240,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     kits: rules.kits ? createKits(room) : [],
     chandelier: createChandelier(room),
     panes: createPanes(room.panes),
+    props: createProps(room.props),
     arrows: createArrows(),
     stuck: createStuck(),
     targets: versus ? [] : room.targets.map(createTarget),
@@ -276,6 +291,7 @@ export function restart(world: World): void {
   world.kits.forEach((kit) => (kit.wait = 0));
   world.arrows.forEach((arrow) => (arrow.live = false));
   mendPanes(world.panes);
+  mendProps(world.props);
   world.stuck.forEach((one) => (one.left = 0));
   if (world.chandelier) {
     hangUp(world.chandelier);
@@ -324,6 +340,7 @@ export function stepWorld(
   stepArrows(world, dt, emit);
   stepChandelier(world, dt, emit);
   crossGlass(world, emit);
+  watchVoid(world, emit);
   keepApart(fighters, targets);
   collect(world, dt, emit);
   gather(world, dt, emit);
@@ -388,6 +405,7 @@ function act(
   }
   const wish = input && free ? input : order;
   stepPlayer(body, wish, world.room.blocks, dt);
+  holdBack(world.panes, body);
   if (!free) {
     return;
   }
@@ -461,6 +479,7 @@ function shoot(world: World, by: Fighter, emit: Emit): void {
   emit({ type: "shot", by, hit, down });
   tryChain(world, by, sight, hit?.t ?? def.range, emit);
   shootGlass(world, sight, hit?.t ?? def.range, emit);
+  shootProps(world, sight, hit?.t ?? def.range, emit);
   plant(world, def, sight, hit);
   if (hit?.fighter && hit.zone && !world.mirror) {
     hurt(world, hit.fighter, by, hit.zone, hit.side, damage, emit);
@@ -495,7 +514,11 @@ export function hurt(
 }
 
 /** L'arme d'un vaincu reste à terre */
-function leave({ pickups, room }: World, who: Fighter, emit: Emit): void {
+export function leave(
+  { pickups, room }: World,
+  who: Fighter,
+  emit: Emit,
+): void {
   const at = drop(who, pickups, room.blocks);
   if (at >= 0) {
     emit({ type: "drop", at });
@@ -523,6 +546,7 @@ export function wound(
 ): boolean {
   who.health = health;
   who.hurtAge = 0;
+  who.foe = by === who ? who.foe : by;
   const dead = health <= 0;
   // (un joueur garde son arme tendue, un bot surpris la détend ; pas son élan au corps
   // à corps : sinon le premier touché ne frappe plus)

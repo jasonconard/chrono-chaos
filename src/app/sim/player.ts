@@ -1,4 +1,4 @@
-import { BODY, Body, moveBody } from "./collide";
+import { BODY, Body, cramped, moveBody } from "./collide";
 import type { Block, Spot } from "./room";
 import {
   STANCE,
@@ -88,10 +88,12 @@ export function stepPlayer(
     p.eyeLag *= Math.exp(-14 * dt);
     return;
   }
+  duck(p, blocks);
   stepStance(p, input, blocks, dt);
   steer(p, input, dt);
 
-  p.jumpAge = input.jump ? 0 : p.jumpAge + dt;
+  // (dans une gaine, on ne saute pas)
+  p.jumpAge = input.jump && !p.stance.pinned ? 0 : p.jumpAge + dt;
   p.airTime = p.grounded ? 0 : p.airTime + dt;
   if (p.jumpAge <= MOVE.buffer && p.airTime <= MOVE.coyote) {
     p.jumpAge = p.airTime = Infinity;
@@ -113,6 +115,14 @@ export function stepPlayer(
     p.eyeLag += climbed;
   }
   p.eyeLag *= Math.exp(-14 * dt);
+}
+
+/** Accroupi, il passe sous un plafond bas, et ne s'y relève pas */
+function duck(p: Player, blocks: readonly Block[]): void {
+  const { stance } = p;
+  const small = stance.mode === "crouch" || stance.mode === "slide";
+  stance.pinned = small && cramped(p, blocks);
+  p.height = small ? BODY.low : BODY.height;
 }
 
 /** Vers où il va ; immobile, là où il regarde */

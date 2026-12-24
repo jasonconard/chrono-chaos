@@ -1,6 +1,7 @@
 import type { Dart } from "./arrows";
 import type { Fighter } from "./fighter";
 import { blastGlass } from "./glass";
+import { blastProps } from "./props";
 import { castRay } from "./ray";
 import type { ShotHit } from "./trace";
 import { World, WorldEvent, hurt } from "./world";
@@ -24,6 +25,7 @@ export function explode(
     return;
   }
   blastGlass(world, hit, blast, emit);
+  blastProps(world, hit, blast, emit);
   if (world.mirror) {
     return;
   }

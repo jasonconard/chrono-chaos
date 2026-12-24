@@ -145,7 +145,7 @@ export class Shooting {
     if (decor) {
       stage.scene.add(decor.root);
       const { id, blocks } = world.room;
-      const scenery = SCENERY[id === "castle" ? id : "town"];
+      const scenery = SCENERY[id === "hall" ? "town" : id];
       this.air = this.sounds.live(blocks, scenery);
       decor.onNoise = (name, x, z) =>
         this.air?.play({ name, ...this.heard({ x, z }) });
@@ -194,6 +194,10 @@ export class Shooting {
         return this.expire(event);
       case "shatter":
         return this.shatter(event);
+      case "smash":
+        return this.smash(event);
+      case "plunge":
+        return this.plunge(event);
       case "over":
         this.sounds.breathe(this.world.me.cast, 0);
         return this.sounds.play("over");
@@ -507,6 +511,34 @@ export class Shooting {
     this.glass?.burst(at, dx, dz);
     const { volume, pan } = this.heard(this.world.panes[at]!);
     this.sounds.play("glass", volume, pan);
+  }
+
+  /** Un écran, une plante ou une bouteille vole en éclats */
+  private smash({ at }: Of<"smash">): void {
+    const { volume, pan } = this.heard(this.world.props[at]!);
+    this.sounds.play("glass", volume * 0.6, pan);
+  }
+
+  /** Tombé dans le vide, poussé ou non */
+  private plunge({ who, by }: Of<"plunge">): void {
+    const { me } = this.world;
+    const mine = who === me;
+    const { volume, pan } = this.heard(who.body);
+    const cry = { dead: true, mine };
+    this.sounds.cry(who.id, who.cast, cry, mine ? 0.8 : volume, pan);
+    if (mine) {
+      this.sounds.play("die");
+      this.haptics.play("die");
+      const text = by
+        ? `${by.name} vous a poussé dans le vide`
+        : "Quelle chute !";
+      this.notice = { id: ++this.count, text: text + this.farewell() };
+    } else if (by === me) {
+      this.mark = { id: ++this.count, bull: false, down: true };
+      this.sounds.play("point");
+      this.haptics.play("down");
+      this.say(`${who.name} a pris l'air !`);
+    }
   }
 
   /** Le lustre du château : sa chaîne lâche, puis il s'écrase */

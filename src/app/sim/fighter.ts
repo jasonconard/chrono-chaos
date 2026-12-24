@@ -80,6 +80,8 @@ export interface Fighter {
   /** Où la balle mortelle a touché : la chute en dépend */
   fatal: Zone;
   killer: Fighter | null;
+  /** Le dernier à l'avoir touché : une chute dans le vide lui revient */
+  foe: Fighter | null;
   /** Un humain garde toujours la main : pas de gag */
   human: boolean;
   /** Déplacé par un autre appareil : son corps vient du réseau */
@@ -103,7 +105,7 @@ export function createFighter(
     ...{ start, bag: [] },
     ...{ since: 0, hurtAge: Infinity, safe: 0, kills: 0, deaths: 0 },
     clock: Infinity,
-    ...{ gag: null, fatal: "torso", killer: null },
+    ...{ gag: null, fatal: "torso", killer: null, foe: null },
     ...{ human: brain === null, remote: false },
     strength: brain ? FIGHT.botStrength : 1,
   };
@@ -122,6 +124,7 @@ export function revive(fighter: Fighter, spot: Spot): void {
   fighter.safe = FIGHT.safe;
   fighter.gag = null;
   fighter.killer = null;
+  fighter.foe = null;
 }
 
 /** Fait passer le temps : protection, fin de la réaction */

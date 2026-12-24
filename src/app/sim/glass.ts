@@ -9,6 +9,8 @@ export interface PaneSpot {
   readonly along: "x" | "z";
   readonly wide: number;
   readonly high: number;
+  /** Donne sur le vide : intacte, elle arrête les corps ; seul un tir ou un souffle la casse */
+  readonly firm?: true;
 }
 
 /**
@@ -25,6 +27,8 @@ type Emit = (event: WorldEvent) => void;
 /** Un corps casse la vitre quand son centre en est à moins que cela (m) */
 const BODY_GAP = 0.3;
 const TALL = 1.7;
+/** On s'arrête avant une vitre qui tient (m) */
+const FIRM_GAP = 0.4;
 
 export const createPanes = (spots: readonly PaneSpot[] = []): Pane[] =>
   spots.map((spot) => ({ ...spot, broken: false }));
@@ -94,7 +98,7 @@ export function blastGlass(
 /** Quelqu'un passe par la fenêtre */
 export function crossGlass(world: World, emit: Emit): void {
   world.panes.forEach((pane, at) => {
-    if (pane.broken) {
+    if (pane.broken || pane.firm) {
       return;
     }
     for (const { alive, body } of world.fighters) {
@@ -113,4 +117,33 @@ export function crossGlass(world: World, emit: Emit): void {
       }
     }
   });
+}
+
+/** Une vitre intacte qui donne sur le vide retient celui qui s'y appuie */
+export function holdBack(
+  panes: readonly Pane[],
+  body: { x: number; y: number; z: number; vx: number; vz: number },
+): void {
+  for (const pane of panes) {
+    if (!pane.firm || pane.broken) {
+      continue;
+    }
+    const alongX = pane.along === "x";
+    const out = alongX ? body.z - pane.z : body.x - pane.x;
+    const side = alongX ? body.x - pane.x : body.z - pane.z;
+    const close =
+      Math.abs(out) < FIRM_GAP &&
+      Math.abs(side) < pane.wide / 2 + 0.1 &&
+      body.y < pane.y + pane.high / 2 &&
+      body.y + TALL > pane.y - pane.high / 2;
+    if (!close) {
+      continue;
+    }
+    const way = out < 0 ? -1 : 1;
+    const [at, speed] = alongX
+      ? (["z", "vz"] as const)
+      : (["x", "vx"] as const);
+    body[at] = pane[at] + way * FIRM_GAP;
+    body[speed] = way < 0 ? Math.min(0, body[speed]) : Math.max(0, body[speed]);
+  }
 }

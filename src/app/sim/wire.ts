@@ -6,6 +6,8 @@ import type { Fighter } from "./fighter";
 import { revive } from "./fighter";
 import { snap, tryChain } from "./chandelier";
 import { shatter, shootGlass } from "./glass";
+import { plunge } from "./abyss";
+import { shootProps } from "./props";
 import { useKit } from "./kits";
 import { lay, take } from "./pickups";
 import { fetched, plant } from "./quiver";
@@ -182,9 +184,11 @@ export function claimShot(
     const way = { dx: x / length, dy: y / length, dz: z / length };
     tryChain(world, by, { ...eye, ...way }, length, emit);
     shootGlass(world, { ...eye, ...way }, length, emit);
+    shootProps(world, { ...eye, ...way }, length, emit);
   } else {
     tryChain(world, by, eye, def.range, emit);
     shootGlass(world, eye, def.range, emit);
+    shootProps(world, eye, def.range, emit);
   }
   plant(world, def, eye, hit);
   // (la distance est mesurée ici : l'annonce ne peut pas la raccourcir)
@@ -334,6 +338,11 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "crash":
       // (chacun le voit tomber de lui-même)
       return null;
+    case "smash":
+      // (chacun casse les siens)
+      return null;
+    case "plunge":
+      return ["plunge", event.who.id, event.by?.id ?? -1];
     case "shatter":
       return ["shatter", event.at, round(event.dx), round(event.dz)];
     case "over":
@@ -405,6 +414,10 @@ export function applyEvent(world: World, wire: WireEvent): WorldEvent | null {
       const dead = wound(who, by, zone, side, e);
       return { type, who, by, zone, side, dead, crush: g === 1 };
     }
+    case "plunge":
+      return who.alive
+        ? plunge(world, who, (isNumber(b) && world.fighters[b]) || null)
+        : null;
     case "respawn": {
       if (isNumber(b) && isNumber(c) && isNumber(d) && isNumber(e)) {
         revive(who, { x: b, y: c, z: d, yaw: e });
@@ -445,4 +458,5 @@ export const concerns = (wire: WireEvent, id: number): boolean =>
   wire[0] === "loose" ||
   wire[0] === "drop" ||
   (wire[0] === "hurt" && (wire[1] === id || wire[2] === id)) ||
-  (["respawn", "pick", "kit", "fetch"].includes(wire[0]) && wire[1] === id);
+  (["respawn", "plunge", "pick", "kit", "fetch"].includes(wire[0]) &&
+    wire[1] === id);

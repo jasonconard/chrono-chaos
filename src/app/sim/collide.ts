@@ -9,11 +9,15 @@ export interface Body {
   vy: number;
   vz: number;
   grounded: boolean;
+  /** Accroupi, on tient sous un plafond plus bas (m) ; sans elle, debout */
+  height?: number;
 }
 
 export const BODY = {
   radius: 0.35,
   height: 1.75,
+  /** Accroupi : la hauteur d'une gaine d'aération */
+  low: 1.05,
   eye: 1.6,
   /** Marche franchie sans sauter ; aide aussi à attraper un rebord en l'air */
   step: 0.4,
@@ -59,6 +63,19 @@ export function moveBody(
   return fall(body, blocks, dt);
 }
 
+/** Trop bas pour se relever ici */
+export function cramped({ x, y, z }: Body, blocks: readonly Block[]): boolean {
+  return blocks.some(({ min, max }) => {
+    const nx = clamp(x, min[0], max[0]);
+    const nz = clamp(z, min[2], max[2]);
+    return (
+      min[1] < y + BODY.height - EPS &&
+      min[1] > y + BODY.step &&
+      Math.hypot(x - nx, z - nz) < BODY.radius - EPS
+    );
+  });
+}
+
 function pushOut(body: Body, block: Block): void {
   const { min, max } = block;
   const nx = clamp(body.x, min[0], max[0]);
@@ -68,7 +85,7 @@ function pushOut(body: Body, block: Block): void {
   const gap = Math.hypot(dx, dz);
   if (
     gap >= BODY.radius - EPS ||
-    min[1] >= body.y + BODY.height - EPS ||
+    min[1] >= body.y + (body.height ?? BODY.height) - EPS ||
     surfaceAt(block, nx, nz) <= body.y + BODY.step + EPS
   ) {
     return;
@@ -112,7 +129,7 @@ function fall(body: Body, blocks: readonly Block[], dt: number): number {
     if (top <= before + BODY.step + EPS) {
       ground = Math.max(ground, top);
     }
-    const ceiling = block.min[1] - BODY.height;
+    const ceiling = block.min[1] - (body.height ?? BODY.height);
     if (body.vy > 0 && before <= ceiling + EPS && y > ceiling) {
       y = ceiling;
       body.vy = 0;

@@ -1,5 +1,6 @@
 import type { PaneSpot } from "./glass";
 import type { KitKind } from "./kits";
+import type { PropSpot } from "./props";
 import type { TargetSpot } from "./targets";
 import { BOW, PAIR, SLING, WeaponDef } from "./weapon";
 
@@ -44,7 +45,7 @@ export interface Spot {
 
 export interface Room {
   /** Choisit le ciel et la lumière */
-  readonly id: "hall" | "town" | "castle";
+  readonly id: "hall" | "town" | "castle" | "tower" | "alley";
   readonly blocks: readonly Block[];
   readonly spawn: Spot;
   /** Où réapparaître pendant une partie. Le premier est celui du joueur. */
@@ -72,6 +73,12 @@ export interface Room {
     readonly min: Block["min"];
     readonly max: Block["max"];
   };
+  /** Sous cette hauteur, on est tombé dans le vide : la chute est mortelle (m) */
+  readonly abyss?: number;
+  /** De quelle hauteur un bot accepte de sauter (m) ; sans elle, 2,2 */
+  readonly leap?: number;
+  /** Les petits objets qui se cassent au tir. Ils n'arrêtent ni balle ni corps. */
+  readonly props?: readonly PropSpot[];
   /** Les vitres, qui éclatent au premier tir */
   readonly panes?: readonly PaneSpot[];
   /** Un lustre qu'un tir fait tomber : sa place, le sol dessous et sa taille */

@@ -37,6 +37,8 @@ export interface Stance {
   drop: number;
   leanX: number;
   leanZ: number;
+  /** Sous un plafond trop bas : il se relèvera de lui-même en sortant */
+  pinned: boolean;
 }
 
 export const STANCE = {
@@ -71,7 +73,7 @@ export const createStance = (): Stance => ({
     spent: false,
     trigger: false,
   },
-  ...{ exposed: 0, drop: 0, leanX: 0, leanZ: 0 },
+  ...{ exposed: 0, drop: 0, leanX: 0, leanZ: 0, pinned: false },
 });
 
 interface Mover {
@@ -168,7 +170,7 @@ export function stepStance(
   dt: number,
 ): void {
   const { stance } = p;
-  const want = wish.crouch === true;
+  const want = wish.crouch === true || stance.pinned;
   const before = stance.held;
   stance.held = want ? before + dt : 0;
   stance.rest = Math.max(0, stance.rest - dt);

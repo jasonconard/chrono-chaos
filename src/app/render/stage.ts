@@ -43,6 +43,21 @@ const MOODS: Record<Room["id"], Mood> = {
     from: [10, 10, 8],
     haze: ["#27325c", 45, 150],
   },
+  // Nuit, au soixantième étage
+  tower: {
+    background: "#0c1230",
+    sky: ["#dfe8ff", "#8a8494", 2.4],
+    sun: ["#c4d4ff", 1.4],
+    from: [8, 14, 6],
+  },
+  // Nuit après la pluie
+  alley: {
+    background: "#141a30",
+    sky: ["#b4bfe8", "#6d5a5c", 2.3],
+    sun: ["#c0ccf4", 1.8],
+    from: [-8, 14, 9],
+    haze: ["#1f2745", 40, 140],
+  },
 };
 
 interface Point {

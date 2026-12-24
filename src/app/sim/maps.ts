@@ -12,6 +12,16 @@ export const MAPS = {
     era: "Château médiéval",
     about: "Remparts, cachots, et un lustre mal accroché.",
   },
+  tower: {
+    name: "Tour Kurosaki",
+    era: "Bureaux des années 90",
+    about: "Trois étages en plein ciel. Attention aux fenêtres.",
+  },
+  alley: {
+    name: "Bourbon Alley",
+    era: "Quartier des années 30",
+    about: "Une banque, un hôtel miteux, et un bar qui n’existe pas.",
+  },
 } as const;
 
 export type MapId = keyof typeof MAPS;

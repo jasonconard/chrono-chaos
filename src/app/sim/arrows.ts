@@ -6,6 +6,7 @@ import { Charge, WeaponDef, BOW } from "./weapon";
 import { explode } from "./blast";
 import { tryChain } from "./chandelier";
 import { shootGlass } from "./glass";
+import { shootProps } from "./props";
 import { plant } from "./quiver";
 import { World, WorldEvent, hurt } from "./world";
 
@@ -111,6 +112,7 @@ export function stepArrows(world: World, dt: number, emit: Emit): void {
     const hit = trace(world, by, ray, speed * dt);
     tryChain(world, by, ray, hit?.t ?? speed * dt, emit);
     shootGlass(world, ray, hit?.t ?? speed * dt, emit);
+    shootProps(world, ray, hit?.t ?? speed * dt, emit);
     arrow.x += arrow.vx * dt;
     arrow.y += arrow.vy * dt;
     arrow.z += arrow.vz * dt;

@@ -81,4 +81,6 @@ export const SCENERY = {
     ],
     sounds: CASTLE,
   },
+  tower: { hums: [], sounds: [] },
+  alley: { hums: [], sounds: [] },
 } as const satisfies Record<string, Scenery>;

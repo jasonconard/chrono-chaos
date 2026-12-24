@@ -78,7 +78,7 @@ export class BlowWatch {
       // (la flèche est réutilisée ensuite)
       const kept = { ...event, arrow: { ...arrow } };
       this.follow(by, { def: arrow.def, from, hit, event: kept });
-    } else if (event.type === "expire") {
+    } else if (event.type === "expire" || event.type === "plunge") {
       // (tombé tout seul : ce coup-ci n'a pas de vainqueur)
       this.fallen = event.who;
       this.last = null;
