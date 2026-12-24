@@ -150,7 +150,7 @@ D'après les captures du 24 décembre 2026 (`tmp/captures-2`, hors Git ; le num�
 | 🟠 | Visages vivants (personnages créés) | Clignement des yeux, émotions qui accompagnent les gestes, humeur à choisir et enregistrée. La troupe a des visages d'un seul bloc : à reprendre un par un, plus tard. Pas de réactions en partie pour l'instant |
 | 🟠 | Personnages créés en ligne | Salon, partie et classement ; l'hôte peut inviter les siens en bots. À essayer entre deux vrais appareils, à la même version |
 | 🟠 | Personnages créés : silhouette | Dix jauges (taille, corpulence, tête, épaules, poitrine, ventre, hanches, bras, cuisses, mollets) et dix silhouettes toutes prêtes. Les zones à toucher suivent la taille, pas l'épaisseur |
-| 🟡 | Personnages créés : tenues complètes et jambes | Gothiques, uniformes d'école (sobres, poitrine standard), robes d'époque, armures et manteaux ; collants, bas et chaussettes à part. Pour les deux corps |
+| 🟠 | Personnages créés : tenues complètes et jambes | Quatorze tenues et onze paires de jambes pour chaque corps. Défauts connus : une chaussure traverse les robes longues en course, un genou perce les longs manteaux accroupi, quelques plis et motifs étirés. Cumuler les pièces les plus lourdes d'un homme donne 12 315 triangles, au-dessus des 11 500 prévus |
 | 🔵 | Personnages créés : quatre à six corps | |
 | 🔵 | Personnages créés : petits défauts | Coin de tissu à la hanche pendant la roulade, tige des santiags et rangers avec le short, intérieur du short genou plié |
 | 🟠 | Retouches : chapeau de Lucienne, jambes de Hana, mèche d'Ada, crâne de Mélisande, pantalons de Jack et Kévin | Même trou sur le crâne comblé chez sept autres : Nefret, Otto, Juno, Comète, Johnny, Alba, Anselme |

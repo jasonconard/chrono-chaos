@@ -56,4 +56,4 @@ Une pièce garde le même **nom** d'un corps à l'autre : c'est lui qui fait la 
 2. **Première version, en solo (faite, à essayer) :** deux corps ; pour chacun, environ six visages, six coiffures, quatre couvre-chefs, six hauts, cinq bas, quatre paires de chaussures ; toutes les couleurs, le nom, la voix ; dix personnages enregistrés, utilisables pour les bots.
 3. **En ligne (faite, à essayer) :** visible dans le salon, en partie et au classement. Si l'hôte lance la partie pendant qu'un joueur est dans l'écran de création, ce qui n'est pas enregistré est perdu ; l'hôte voit « fait son choix ».
 4. **Plus de choix :** quatre à six corps, accessoires.
-5. **Tenues complètes :** robes, armures, longs manteaux.
+5. **Tenues complètes et jambes :** quatorze tenues et onze paires de jambes par corps. **Fait** (24 décembre 2026), avec la silhouette réglable.
