@@ -94,7 +94,7 @@ function dress({ room }: World): Promise<Decor> | null {
         "assets/tower/sight.json",
       );
     case "planet":
-      return Promise.resolve(new PlanetView(room.blocks));
+      return PlanetView.load("assets/planet/planet.glb");
     case "manor":
       return Promise.resolve(new ManorView(room.blocks));
     default:
@@ -117,6 +117,7 @@ const TUNES: Partial<Record<Room["id"], string>> = {
   castle: "assets/music/castle.mp3",
   tower: "assets/music/tower.mp3",
   alley: "assets/music/alley.mp3",
+  planet: "assets/music/planet.mp3",
 };
 const QUIET = 0.45;
 

@@ -4,15 +4,16 @@ Ce qui reste à faire ou à essayer. Ce qui est terminé passe dans [l'historiqu
 
 États : 🟡 en cours · 🟠 à essayer (codé, ton avis attendu) · 🔵 en attente · ❓ à décider
 
-## En cours : Planète K
+## À essayer : Planète K
 
-Jouable, avec un décor provisoire (`src/app/sim/planet.ts`, [docs/maps.md](docs/maps.md)).
+Terminée, à essayer (`src/app/sim/planet.ts`, [docs/maps.md](docs/maps.md)).
 
 | État | Sujet | Détail |
 | --- | --- | --- |
 | 🟠 | La carte et ses surprises | Parcours, sauts, tempête et tourelle : à essayer sur le téléphone, au doigt et à la manette |
 | 🟠 | Ses deux armes | Fusil cafteur et postillonneur : à essayer sur le téléphone |
-| 🟡 | Son décor et sa musique | Vaisseau, bunker, rochers et tourelle à modeler ; les blocs peints en tiennent lieu |
+| 🟠 | Son décor et sa musique « Mirage » | Vaisseau, bunker, canyon, bêtes et végétation. Fluidité à mesurer sur le téléphone : 358 000 triangles et 91 appels de dessin au pire |
+| 🔵 | Petits défauts du décor | Balles arrêtées entre les lits superposés et les étagères ; poteaux des panneaux et cairns qui se traversent ; salles du bunker un peu vides |
 | 🟠 | Sa troupe | Commandant Vrac, Adjudante Grabuge et Broutille, dans « Équipage perdu » ; quatorze pièces de plus dans le créateur, pour les deux corps. Voix à juger |
 | 🔵 | Petits défauts des nouvelles pièces | Chignon et longs cheveux qui traversent le casque du désert, sacoche et plaques qui dépassent à genoux, lacets qui percent l'ourlet |
 | 🔵 | La tourelle en ligne | Hors service : la pose des joueurs ne dit pas qui la tient |

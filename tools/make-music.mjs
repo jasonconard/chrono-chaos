@@ -1,6 +1,6 @@
 /**
  * Compose les musiques du jeu, sans aucun enregistrement : tout est calculé ici.
- *   node tools/make-music.mjs [neon|cowboy|gothique|bourbon|kurosaki|horloge|orage]
+ *   node tools/make-music.mjs [neon|cowboy|gothique|bourbon|kurosaki|horloge|orage|mirage]
  * Écrit design/music/<nom>.mp3. Chaque morceau est un cercle : ce qui dépasse de la fin
  * (échos compris) retombe sur le début, la boucle n'a donc pas de couture.
  */
@@ -808,6 +808,73 @@ class Track {
           Math.exp(-8 * t) +
         noise() * 0.18 * Math.exp(-120 * t),
       { gain, pan, wet: 0.3 },
+    );
+  }
+
+  /** Une onde qui chante : elle glisse d'une note à l'autre et tremble, seule dans le vide */
+  wave(at, notes, { gain = 0.1, pan = -0.1 } = {}) {
+    // (notes : [note, temps], d'un seul souffle)
+    const turns = notes.map(([, beats]) => beats * this.beat);
+    const length = turns.reduce((s, v) => s + v, 0);
+    let phase = 0;
+    let now = notes[0][0] - 3;
+    this.play(
+      at,
+      length + 0.5,
+      (t) => {
+        let i = 0;
+        let left = t;
+        while (i < notes.length - 1 && left >= turns[i]) left -= turns[i++];
+        now += (notes[i][0] - now) * (1 - Math.exp(-13 / RATE));
+        const sway =
+          0.32 * Math.min(1, left * 1.6) * Math.sin(TAU * 5.8 * t) +
+          0.08 * Math.sin(TAU * 0.9 * t);
+        phase += hz(now + sway) / RATE;
+        const env =
+          Math.min(1, t / 0.16) *
+          (t < length ? 1 : Math.exp(-9 * (t - length)));
+        return (
+          (Math.sin(TAU * phase) +
+            0.22 * Math.sin(TAU * 2 * phase) +
+            0.09 * Math.sin(TAU * 3 * phase)) *
+          env
+        );
+      },
+      { gain, pan, wet: 0.65, echo: 0.3 },
+    );
+  }
+
+  /** Le vent sur les dunes : un souffle qui monte, siffle et retombe */
+  wind(at, beats, { gain = 0.1, pan = 0 } = {}) {
+    const length = beats * this.beat;
+    const [low, high] = [filter(), filter()];
+    this.play(
+      at,
+      length,
+      (t) => {
+        const swell = Math.sin((Math.PI * t) / length) ** 2;
+        const n = noise();
+        const gust = 420 + 700 * swell + 160 * Math.sin(TAU * 0.6 * t);
+        return (low(n, gust, 4) * 0.6 + high(n, gust * 2.4, 9) * 0.3) * swell;
+      },
+      { gain, pan, wet: 0.35 },
+    );
+  }
+
+  /** Un tambour de main : la paume au milieu (grave), les doigts au bord (claquant) */
+  palm(at, deep = true, gain = 0.4, pan = 0) {
+    const f = filter();
+    this.play(
+      at,
+      deep ? 0.5 : 0.16,
+      (t) =>
+        deep
+          ? Math.sin(TAU * (74 * t + 1.4 * (1 - Math.exp(-34 * t)))) *
+              Math.exp(-8 * t) +
+            noise() * 0.12 * Math.exp(-200 * t)
+          : f(noise(), 2500, 3) * 1.3 * Math.exp(-48 * t) +
+            Math.sin(TAU * 415 * t) * 0.5 * Math.exp(-42 * t),
+      { gain, pan, wet: deep ? 0.12 : 0.28, echo: deep ? 0 : 0.08 },
     );
   }
 
@@ -1684,6 +1751,156 @@ const TRACKS = {
       if (turn === 0 && part > 0) t.timpani(at, 36, 0.4);
     }
     return t.mix({ delay: 0.75, feedback: 0.25, room: 0.6 });
+  },
+
+  /** Planète K : un désert qui n'est pas le nôtre, et quelqu'un derrière la dune */
+  mirage() {
+    const t = new Track(108, 40);
+    // ré, mi bémol, fa dièse, sol, la, si bémol, do : le pas d'une caravane inquiète
+    const RIFF = [
+      ...[
+        [0, 0.75, 38],
+        [0.75, 0.25, 38],
+        [1.5, 0.5, 39],
+      ],
+      ...[
+        [2, 0.75, 42],
+        [3, 0.5, 39],
+        [3.5, 0.5, 38],
+      ],
+    ];
+    const TWANG = [
+      [
+        [0, 1.5, 50],
+        [1.5, 0.5, 51],
+        [2, 1, 54],
+        [3, 1, 51],
+      ],
+      [
+        [0, 2.5, 50],
+        [3, 0.5, 48],
+        [3.5, 0.5, 50],
+      ],
+      [
+        [0, 1.5, 55],
+        [1.5, 0.5, 54],
+        [2, 1, 51],
+        [3, 1, 54],
+      ],
+      [
+        [0, 3, 50],
+        [3, 0.5, 46],
+        [3.5, 0.5, 48],
+      ],
+    ];
+    const CALL = [
+      [
+        [69, 3],
+        [70, 1],
+        [69, 1.5],
+        [66, 0.5],
+        [67, 2],
+      ],
+      [
+        [66, 1.5],
+        [63, 0.5],
+        [62, 5],
+      ],
+      [
+        [74, 2.5],
+        [75, 0.5],
+        [74, 1],
+        [72, 1],
+        [70, 1],
+        [69, 2],
+      ],
+      [
+        [67, 1],
+        [66, 1],
+        [63, 1],
+        [62, 4.5],
+      ],
+    ];
+    const GLASS = [74, 81, 78, 75, 86, 81, 79, 75];
+    for (let bar = 0; bar < t.bars; bar++) {
+      const at = bar * 4;
+      const part = Math.floor(bar / 4);
+      const turn = bar % 4;
+      const quiet = part === 0 || part === 5;
+      const full = part === 3 || part === 4 || part >= 8;
+      const away = turn === 2 && !quiet ? 1 : 0;
+
+      // la terre : un bourdon, et le vent
+      if (turn === 0) {
+        t.pad(at, 16, [26, 38, 45], { gain: 0.03, cutoff: 420, attack: 2.5 });
+        t.wind(at, 14, {
+          gain: quiet ? 0.3 : 0.14,
+          pan: part % 2 ? 0.5 : -0.5,
+        });
+      }
+      if (!quiet) {
+        for (const [k, long, midi] of RIFF)
+          t.bass(at + k, long * 0.85, midi + away, { gain: 0.3, bright: 700 });
+      } else if (turn % 2 === 0) {
+        t.timpani(at, 38, 0.4);
+        t.timpani(at + 2.5, 39, 0.24);
+      }
+
+      // les tambours : la caravane, puis le galop
+      if (part > 0 && part !== 5) {
+        for (const k of [0, 1.5, 2]) t.palm(at + k, true, 0.34);
+        for (const k of [0.75, 1, 2.75, 3, 3.5])
+          t.palm(at + k, false, 0.3, k % 1 ? 0.4 : -0.3);
+        for (let i = 0; i < 8; i++) t.sleigh(at + i / 2, i % 2 ? 0.05 : 0.025);
+      } else {
+        t.palm(at, true, 0.32);
+        t.palm(at + 2.75, false, 0.16, 0.4);
+        t.palm(at + 3, false, 0.2, -0.3);
+      }
+      if (full || part === 7) {
+        for (const k of [0, 2]) t.kick(at + k, 0.42, 0.3);
+        for (const k of [1, 3]) t.clap(at + k, 0.2);
+        for (let i = 0; i < 16; i++)
+          t.hat(at + i / 4, i % 4 === 2 ? 0.07 : 0.032, 0.03, 0.35);
+      }
+      if (turn === 3 && part % 2 === 1)
+        [2, 2.5, 2.75, 3, 3.25, 3.5, 3.75].forEach((k, i) =>
+          t.tom(at + k, 50 - i * 2, 0.16 + i * 0.02, 0.6 - i * 0.2),
+        );
+
+      // du verre qui tinte : ce qui n'est pas d'ici
+      if (part >= 1)
+        for (let i = 0; i < 8; i++) {
+          if ((i * 3 + bar) % 8 > (full ? 5 : 3)) continue;
+          t.pluck(at + i / 2, GLASS[(i + turn * 3) % 8] + away, {
+            ...{ gain: 0.042, cutoff: 4200, length: 0.4, echo: 0.6 },
+            pan: i % 2 ? 0.7 : -0.7,
+          });
+        }
+      if (quiet && turn % 2 === 1) t.bell(at + 1, 63, { gain: 0.05 });
+
+      // la guitare, puis l'onde, puis les deux
+      if (part === 1 || part === 2 || part === 7 || part === 9)
+        for (const [k, long, midi] of TWANG[turn])
+          t.guitar(at + k, long, midi, { gain: 0.36 });
+      if (turn % 2 === 0) {
+        const line = CALL[(part % 2) * 2 + turn / 2];
+        if ([2, 3, 4, 8, 9].includes(part)) t.wave(at, line, { gain: 0.085 });
+        if (quiet && turn === 2) t.wave(at, CALL[1], { gain: 0.06 });
+      }
+
+      // les cordes serrées, et le choeur quand la tempête approche
+      if (part === 6 || full)
+        for (let i = 0; i < 8; i++)
+          t.bow(at + i / 2, 0.22, [50 + away, 57 + (i % 4 === 3 ? 1 : 0)], {
+            gain: 0.02 + (part === 6 ? 0.0012 * (turn * 8 + i) : 0.008),
+          });
+      if (part === 4 || part >= 8)
+        t.choir(at, 4, turn === 2 ? [51, 58] : [50, 57, 62], { gain: 0.034 });
+      if (full && turn === 3) t.brass(at + 2, 1.8, [39, 46], { gain: 0.06 });
+      if (turn === 0 && [3, 8].includes(part)) t.timpani(at, 38, 0.34);
+    }
+    return t.mix({ delay: 0.75, feedback: 0.42, room: 0.9 });
   },
 };
 

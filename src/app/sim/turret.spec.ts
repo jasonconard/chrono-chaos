@@ -209,7 +209,8 @@ describe("la tourelle du bunker", () => {
 
   it("attire les bots, qui tirent avec et la quittent", () => {
     const seen = { mounts: 0, leaves: 0, shots: 0, longest: 0 };
-    for (let seed = 1; seed <= 5; seed++) {
+    // (deux montées toutes les trois parties, au hasard : il en faut beaucoup)
+    for (let seed = 1; seed <= 30; seed++) {
       const world = createWorld(PLANET, {
         bots: ["xzirr", "comete", "rouille", "nyx", "juno", "kevin"],
         seed,
@@ -232,9 +233,9 @@ describe("la tourelle du bunker", () => {
         before = by;
       }
     }
-    expect(seen.mounts).toBeGreaterThan(2);
-    expect(seen.leaves).toBeGreaterThan(1);
-    expect(seen.shots).toBeGreaterThan(20);
+    expect(seen.mounts).toBeGreaterThan(12);
+    expect(seen.leaves).toBeGreaterThan(6);
+    expect(seen.shots).toBeGreaterThan(120);
     expect(seen.longest).toBeLessThan(40);
-  }, 60_000);
+  }, 120_000);
 });

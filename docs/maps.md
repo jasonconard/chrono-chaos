@@ -312,7 +312,6 @@ Le sablier attend en A.
 - **Taille :** 90 × 55 m, du ravin (−3 m) à l'arche (5,2 m), pour 10 combattants.
 - **Moment :** une planète lointaine, sous un ciel ocre et brumeux.
 - **Partie :** les mêmes règles que dans la ville.
-- **Décor :** provisoire, des blocs peints. Le vrai reste à modeler.
 - **Code :** `src/app/sim/planet.ts`.
 
 ![Plan de la Planète K](images/plan-planete.svg)
@@ -347,6 +346,24 @@ Un vaisseau écrasé à l'ouest, un bunker à l'est. Trois chemins les relient :
 | --- | --- |
 | Soin | Canyon (un de chaque côté de l'arche), ravin à l'ouest, sous-sol du bunker |
 | Armure | Arche, plateau |
+
+### Les lieux
+
+| | Lieu | À savoir |
+| --- | --- | --- |
+| <img src="images/planete-vaisseau.webp" width="260" alt="Vaisseau écrasé"> | **Le vaisseau** | Une bête autant qu'une machine, cassée en deux. Sa tuyère éventrée brûle encore au sud ; les débris de sa glissade servent d'abris. On monte sur le pont par la passerelle ou par l'échelle de la soute. |
+| <img src="images/planete-pilotage.webp" width="260" alt="Poste de pilotage"> | **Pilotage, machines et soute** | Des cloisons de peau et d'os. Les cocons et les caisses de la soute arrêtent les balles. |
+| <img src="images/planete-bunker.webp" width="260" alt="Dortoir du bunker"> | **Le bunker 12 bis** | Salle de garde et ses meurtrières, dortoir, sous-sol relié au ravin. On y cherche Roger. Une rampe de sable mène au toit. |
+| <img src="images/planete-plateau.webp" width="260" alt="Plateau"> | **Le plateau** | Le chemin du nord, à découvert, avec des roches pour souffler. Au bout, un grand squelette. |
+| <img src="images/planete-ravin.webp" width="260" alt="Ravin"> | **Le ravin** | Le chemin du sud, en lacets, hors de vue de la tourelle. Des cristaux bleus marquent l'entrée du sous-sol. |
+
+De petits tas de pierres signalent le bas des rampes ; leur milieu, plus clair, est du sable tassé.
+
+### Ce qui bouge, ce qui s'entend
+
+La tuyère fume, les voyants clignotent, le drapeau et le linge du bunker claquent, plus fort dans la tempête. Des bêtes à pattes, les grignotins, détalent et s'enfouissent quand on approche ; des raies planent au loin. Rien de tout cela n'arrête une balle.
+
+Sons d'ambiance : le feu du vaisseau, le ronflement des deux générateurs. La musique, « Mirage », est composée par `tools/make-music.mjs`.
 
 ### Les zones
 
@@ -456,7 +473,8 @@ Le sablier attend en A.
 - Le château est bâti avec `src/app/sim/masonry.ts` (remplir, creuser, escaliers), et ses murs sont dessinés d'après ces mêmes blocs : après un changement, `node tools/castle-blocks.mjs` et `node tools/walkable.mjs`, puis `design/castle/castle.py` avec Blender, puis copier `castle.glb` dans `src/assets/castle/`. `castle.spec.ts` fait les mêmes vérifications que pour la ville.
 - La tour, pareil : `node tools/tower-blocks.mjs --sight` (l'option recalcule ce qu'on voit d'où, 3 minutes) et `node tools/walkable.mjs`, puis `design/tower/tower.py` avec Blender, qui copie `tower.glb` dans `src/assets/tower/`. Ses lumières sont calculées d'avance, sans soleil : l'ombre des personnages est une simple tache. `tower.spec.ts` vérifie le reste.
 - Bourbon Alley, pareil : `node tools/alley-blocks.mjs` et `node tools/walkable.mjs`, puis `design/alley/alley.py` avec Blender, puis copier `alley.glb` dans `src/assets/alley/`. `alley.spec.ts` vérifie aussi que les bots montent sur les toits et en redescendent.
-- Planète K, pareil : `node tools/planet-blocks.mjs` et `node tools/walkable.mjs`. Ses blocs sont dessinés tels quels par `src/app/render/planet-view.ts`, en attendant son décor. `planet.spec.ts` vérifie aussi les zones et tous les niveaux.
+- Planète K, pareil : `node tools/planet-blocks.mjs` et `node tools/walkable.mjs`, puis `design/planet/planet.py` avec Blender, puis copier `planet.glb` dans `src/assets/planet/`. Le relief est tiré des blocs de sable et de roche, puis érodé ; le script signale les trous et le décor qui s'écarte des collisions. `planet.spec.ts` vérifie aussi les zones et tous les niveaux.
+- `design/planet/pieces.json` liste les objets de décor de la Planète K (nom, mesures, collision, triangles, places), pour un futur éditeur de cartes.
 - Villa Sépulcre, pareil : `node tools/manor-blocks.mjs` et `node tools/walkable.mjs`. Ses blocs sont dessinés tels quels par `src/app/render/manor-view.ts`, en attendant son décor.
 - Les surprises sont des champs de `Room`, dans `src/app/sim/room.ts`, utilisables par toutes les cartes : gravité (`gravity`), tempête (`storms`), orage (`thunder`), tourelle (`turret`), pièce piégée (`trap`), passage secret (`secret` sur une porte) et vitre qui éclate au passage (`haunt` sur une vitre).
 - Pour ouvrir une carte à la horde : ses arrivées dans `Room.hordes`, et son nom dans `HORDE_MAPS` (`src/app/sim/maps.ts`).
