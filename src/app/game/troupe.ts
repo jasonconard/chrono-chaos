@@ -5,6 +5,7 @@ import type { CharacterView } from "../render/character-view";
 import { DizzyStars } from "../render/dizzy-stars";
 import { FighterView } from "../render/fighter-view";
 import { loadBody } from "../render/look/body";
+import { closeShops } from "../render/look/tailor";
 import type { Stage } from "../render/stage";
 import type { Fighter } from "../sim/fighter";
 import { allied, wins } from "../sim/score";
@@ -56,7 +57,10 @@ export class Troupe {
     const troupe = new Troupe(stage, world, bodies, arsenal);
     if (world.match) {
       // (sans faire attendre le début de la partie)
-      void troupe.dress(stage, arsenal).catch(() => undefined);
+      void troupe
+        .dress(stage, arsenal)
+        .catch(() => undefined)
+        .finally(closeShops);
     }
     return troupe;
   }

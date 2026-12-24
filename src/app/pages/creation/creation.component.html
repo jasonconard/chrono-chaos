@@ -1,0 +1,105 @@
+<main class="scene" appPadMenu (back)="back()" (turned)="turn($event)">
+  <app-backdrop />
+  <div class="page" [attr.inert]="asking() ? '' : null">
+    <header>
+      <button class="button" type="button" (click)="back()">
+        <app-icon name="back" />Annuler
+      </button>
+      <h1>{{ draft()?.name || (made ? "Modifier" : "Nouveau perso") }}</h1>
+      @if (made) {
+        <button class="button" type="button" (click)="remove()">
+          Supprimer
+        </button>
+      }
+      <button
+        class="button"
+        type="button"
+        [disabled]="!draft()"
+        (click)="shuffle()"
+      >
+        <app-icon name="dice" />Au hasard
+      </button>
+      <button
+        class="button save"
+        type="button"
+        [disabled]="!draft() || saving()"
+        (click)="save()"
+      >
+        Enregistrer
+      </button>
+    </header>
+
+    <section class="view" aria-label="Aperçu">
+      <canvas
+        #canvas
+        role="img"
+        aria-label="Votre personnage. Tournez-le du doigt, avec les touches A et E, ou avec le stick droit."
+      ></canvas>
+      @if (state() === "failed") {
+        <div class="note" role="alert">
+          <p>Le personnage n’a pas pu se charger.</p>
+          <button class="button" type="button" (click)="load()">
+            <app-icon name="reset" />Réessayer
+          </button>
+        </div>
+      } @else {
+        @if (state() === "loading") {
+          <p class="note wait" role="status">Chargement…</p>
+        }
+        <button
+          class="button zoom"
+          type="button"
+          [attr.aria-label]="close() ? 'Voir en pied' : 'Voir le visage'"
+          (click)="close.set(!close())"
+        >
+          {{ close() ? "En pied" : "Visage" }}
+        </button>
+      }
+    </section>
+
+    @if (draft(); as now) {
+      <nav aria-label="Les parties du personnage">
+        @for (one of tabs; track one.id) {
+          <button
+            class="slant"
+            type="button"
+            [attr.aria-current]="one.id === tab() ? 'step' : null"
+            (click)="tab.set(one.id)"
+          >
+            {{ one.name }}
+          </button>
+        }
+      </nav>
+      <div class="choices">
+        @if (slot(); as slot) {
+          <app-pieces
+            [body]="now.look.body"
+            [slot]="slot"
+            [catalog]="catalog()!"
+            [worn]="now.look.pieces[slot]"
+            (picked)="wear(slot, $event)"
+          />
+          @if (targets().length) {
+            <app-colors [targets]="targets()" (painted)="paint(slot, $event)" />
+          }
+        } @else {
+          <app-identity
+            [bodies]="bodies()"
+            [body]="now.look.body"
+            [name]="now.name"
+            [fallback]="fallback"
+            [voice]="now.voice"
+            (embodied)="embody($event)"
+            (named)="change({ name: $event })"
+            (drawn)="rename()"
+            (voiced)="speak($event)"
+            (heard)="speak(now.voice)"
+          />
+        }
+      </div>
+    }
+  </div>
+  @if (asking(); as question) {
+    <app-question [asked]="question" (answered)="answer($event)" />
+  }
+</main>

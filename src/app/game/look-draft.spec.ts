@@ -1,0 +1,189 @@
+import { describe, expect, it } from "vitest";
+import type { Catalog, Channel, PartSheet } from "../render/look/catalog";
+import { SLOTS, type Look, readLook } from "../sim/look";
+import {
+  channelsOf,
+  defaultVoice,
+  fitLook,
+  isUsable,
+  paint,
+  sameDraft,
+  typedName,
+  wear,
+} from "./look-draft";
+
+const CANALS: readonly Channel[] = ["tissu1", "tissu2", "fixe"];
+const sheet = (
+  famille: PartSheet["famille"],
+  nom: string,
+  canaux = CANALS,
+): PartSheet => ({
+  ...{ famille, nom, canaux, de: "ada", triangles: 1, octets: 1 },
+  tissus: ["#111111", "#222222"],
+});
+const catalog = (pieces: Record<string, PartSheet>) =>
+  ({ texture: 1024, tuiles: {}, pieces }) as unknown as Catalog;
+
+const FACE: readonly Channel[] = [
+  ...(["peau", "cheveux", "iris", "levres", "paupieres", "fixe"] as const),
+];
+const femme = catalog({
+  "visage-a": sheet("visage", "Ovale", FACE),
+  "coiffure-a": sheet("coiffure", "Carré", ["cheveux", "fixe"]),
+  "chapeau-a": sheet("chapeau", "Béret"),
+  "haut-a": sheet("haut", "Veste", ["peau", "tissu1", "fixe"]),
+  "haut-b": sheet("haut", "Chemise"),
+  "bas-a": sheet("bas", "Jupe"),
+  "chaussures-a": sheet("chaussures", "Baskets"),
+});
+const homme = catalog({
+  "visage-x": sheet("visage", "Carré", ["peau", "iris", "fixe"]),
+  "coiffure-a": sheet("coiffure", "Court", ["cheveux"]),
+  "chapeau-x": sheet("chapeau", "Casquette"),
+  "haut-x": sheet("haut", "Tee-shirt"),
+  "haut-b": sheet("haut", "Chemise"),
+  "bas-x": sheet("bas", "Pantalon"),
+  "chaussures-x": sheet("chaussures", "Bottes"),
+  "chaussures-y": sheet("chaussures", "Baskets"),
+});
+const look: Look = {
+  body: "femme",
+  pieces: {
+    ...{ visage: "visage-a", coiffure: "coiffure-a", chapeau: "chapeau-a" },
+    ...{ haut: "haut-b", bas: "bas-a", chaussures: "chaussures-a" },
+  },
+  colors: {
+    ...{ peau: "#f6d6c2", cheveux: "#8a3a1c", iris: "#4f9a5a" },
+    ...{ levres: "#b8443f", paupieres: "#8a6a9a" },
+  },
+  fabrics: { haut: ["#c4262e", "#17181d"] },
+};
+
+describe("changer de corps", () => {
+  const changed = fitLook(look, "homme", homme, femme);
+
+  it("garde les couleurs et les tissus", () => {
+    expect(changed.body).toBe("homme");
+    expect(changed.colors).toEqual(look.colors);
+    expect(changed.fabrics).toEqual(look.fabrics);
+  });
+
+  it("prend la même pièce, ou celle du même nom, sinon la première", () => {
+    expect(changed.pieces).toEqual({
+      ...{ visage: "visage-x", coiffure: "coiffure-a", chapeau: "chapeau-x" },
+      ...{ haut: "haut-b", bas: "bas-x", chaussures: "chaussures-y" },
+    });
+  });
+
+  it("n'ajoute pas de chapeau à qui n'en porte pas", () => {
+    const bare = wear(look, "chapeau", null);
+    expect("chapeau" in fitLook(bare, "homme", homme).pieces).toBe(false);
+  });
+
+  it("sur le même corps, remplace une pièce disparue ; un chapeau, par rien", () => {
+    const old = wear(wear(look, "haut", "haut-vieux"), "chapeau", "chapeau-v");
+    const { pieces } = fitLook(old, "femme", femme);
+    expect(pieces.haut).toBe("haut-a");
+    expect("chapeau" in pieces).toBe(false);
+  });
+});
+
+describe("un corps", () => {
+  it("se choisit s'il a de quoi s'habiller, chapeau à part", () => {
+    expect(isUsable(femme)).toBe(true);
+    for (const slot of SLOTS) {
+      const rest = Object.entries(femme.pieces).filter(
+        ([, { famille }]) => famille !== slot,
+      );
+      expect(isUsable(catalog(Object.fromEntries(rest)))).toBe(
+        slot === "chapeau",
+      );
+    }
+  });
+});
+
+describe("les couleurs d'une famille", () => {
+  it("sont celles du visage, sans les cheveux", () => {
+    const list = ["peau", "iris", "levres", "paupieres"];
+    expect(channelsOf(look, "visage", femme)).toEqual(list);
+  });
+
+  it("sont seulement celles que la pièce contient", () => {
+    const man = fitLook(look, "homme", homme);
+    expect(channelsOf(man, "visage", homme)).toEqual(["peau", "iris"]);
+    const vest = wear(look, "haut", "haut-a");
+    expect(channelsOf(vest, "haut", femme)).toEqual(["tissu1"]);
+    expect(channelsOf(look, "coiffure", femme)).toEqual(["cheveux"]);
+  });
+
+  it("n'existent pas sans chapeau", () => {
+    const bare = wear(look, "chapeau", null);
+    expect(channelsOf(bare, "chapeau", femme)).toEqual([]);
+  });
+});
+
+describe("peindre", () => {
+  it("change une couleur du corps", () => {
+    const { colors } = paint(look, "visage", "peau", "#4a2a1a", femme);
+    expect(colors).toEqual({ ...look.colors, peau: "#4a2a1a" });
+  });
+
+  it("change un tissu et garde l'autre, même celui de la fiche", () => {
+    const top = paint(look, "haut", "tissu2", "#ffffff", femme);
+    expect(top.fabrics.haut).toEqual(["#c4262e", "#ffffff"]);
+    const skirt = paint(look, "bas", "tissu1", "#ffffff", femme);
+    expect(skirt.fabrics.bas).toEqual(["#ffffff", "#222222"]);
+    expect(skirt.fabrics.haut).toEqual(look.fabrics.haut);
+  });
+});
+
+describe("le brouillon", () => {
+  const draft = { name: "Zoé", voice: "ada", look } as const;
+
+  it("reste lisible une fois enregistré", () => {
+    expect(readLook(JSON.parse(JSON.stringify(look)))).toEqual(look);
+  });
+
+  it("n'a pas changé si on défait ce qu'on a fait, dans n'importe quel ordre", () => {
+    const { chapeau } = look.pieces;
+    const again = wear(wear(look, "chapeau", null), "chapeau", chapeau!);
+    expect(sameDraft(draft, { ...draft, look: again })).toBe(true);
+  });
+
+  it("voit chaque changement", () => {
+    const others = [
+      ...[{ name: "Léa" }, { voice: "roxy" as const }],
+      { look: wear(look, "chapeau", null) },
+      { look: wear(look, "haut", "haut-a") },
+      { look: paint(look, "visage", "iris", "#000000", femme) },
+      { look: paint(look, "bas", "tissu1", "#000000", femme) },
+      { look: { ...look, body: "homme" as const } },
+    ];
+    for (const change of others) {
+      expect(sameDraft(draft, { ...draft, ...change })).toBe(false);
+    }
+  });
+});
+
+describe("la voix", () => {
+  it("suit le corps tant qu'on ne l'a pas choisie", () => {
+    expect(defaultVoice("victoria", "femme", "homme")).toBe("bruno");
+    expect(defaultVoice("ada", "femme", "homme")).toBe("ada");
+  });
+});
+
+describe("le nom", () => {
+  it("perd les signes interdits et s'arrête à 14 lettres", () => {
+    expect(typedName("<b>Zoé!</b>")).toBe("bZoéb");
+    expect(typedName("Anne-Marie d'Arc-en-Ciel")).toBe("Anne-Marie d'A");
+  });
+
+  it("laisse taper une espace avant la suite", () => {
+    expect(typedName("Miss ")).toBe("Miss ");
+    expect(typedName("  Miss")).toBe("Miss");
+  });
+
+  it("accepte un accent tapé à part", () => {
+    expect(typedName("Zoe\u0301")).toBe("Zoé");
+  });
+});

@@ -1,0 +1,419 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  untracked,
+  viewChild,
+} from "@angular/core";
+import { Router } from "@angular/router";
+import { Sounds } from "../../audio/sounds";
+import { voiceOf } from "../../audio/voices";
+import {
+  type Creation,
+  MOST_CREATIONS,
+  dropCreation,
+  findCreation,
+  loadCreations,
+  putCreation,
+} from "../../game/creations";
+import { loadLoadout, saveLoadout } from "../../game/loadout";
+import {
+  type Draft,
+  channelsOf,
+  colorOf,
+  defaultVoice,
+  fitLook,
+  isUsable,
+  paint,
+  sameDraft,
+  wear,
+} from "../../game/look-draft";
+import { randomLook, randomName } from "../../game/look-random";
+import { loadSettings } from "../../game/settings";
+import { firstPad, stick } from "../../input/gamepad";
+import { cleanName } from "../../net/code";
+import type { Catalog } from "../../render/look/catalog";
+import { BackdropComponent } from "../../shared/backdrop.component";
+import { IconComponent } from "../../shared/icon.component";
+import { PadMenuDirective } from "../../shared/pad-menu.directive";
+import type { CastId } from "../../sim/cast";
+import {
+  BODIES,
+  BODY_IDS,
+  type BodyId,
+  type Look,
+  type Slot,
+} from "../../sim/look";
+import { ColorsComponent, type Target } from "./colors.component";
+import { IdentityComponent } from "./identity.component";
+import { PiecesComponent } from "./pieces.component";
+import { type Question, QuestionComponent } from "./question.component";
+import { STUDIO, type Stage } from "./studio";
+
+const TABS: readonly { id: Slot | "identite"; name: string }[] = [
+  { id: "identite", name: "Identité" },
+  { id: "visage", name: "Visage" },
+  { id: "coiffure", name: "Coiffure" },
+  { id: "chapeau", name: "Chapeau" },
+  { id: "haut", name: "Haut" },
+  { id: "bas", name: "Bas" },
+  { id: "chaussures", name: "Chaussures" },
+];
+/** Là où l'on regarde le visage de près */
+const HEAD: readonly string[] = ["visage", "coiffure", "chapeau"];
+
+const FULL: Question = {
+  title: "Liste pleine",
+  text: `Vous avez déjà ${MOST_CREATIONS} personnages. Supprimez-en un pour pouvoir en enregistrer un nouveau.`,
+  yes: "Compris",
+};
+const REFUSED: Question = {
+  title: "Pas enregistré",
+  text: "Cet appareil a refusé l’enregistrement : son stockage est plein ou bloqué. Rien n’a été perdu ici.",
+  yes: "Compris",
+};
+
+/** L'écran où le joueur crée son personnage, ou en modifie un */
+@Component({
+  selector: "app-creation",
+  imports: [
+    BackdropComponent,
+    ColorsComponent,
+    IconComponent,
+    IdentityComponent,
+    PadMenuDirective,
+    PiecesComponent,
+    QuestionComponent,
+  ],
+  templateUrl: "./creation.component.html",
+  styleUrl: "./creation.component.scss",
+  host: { "(keydown)": "press($event)" },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class CreationComponent {
+  /** #/creation?id=… : le personnage à modifier */
+  readonly id = input<string>();
+
+  protected made: Creation | null = null;
+  protected fallback = "";
+  protected readonly tabs = TABS;
+  protected readonly tab = signal<Slot | "identite">("identite");
+  protected readonly slot = computed(() => {
+    const tab = this.tab();
+    return tab === "identite" ? null : tab;
+  });
+  /** Le visage de près, ou tout le corps : selon l'onglet, puis au choix */
+  protected readonly close = linkedSignal(() => HEAD.includes(this.tab()));
+  protected readonly state = signal<"loading" | "ready" | "failed">("loading");
+  protected readonly saving = signal(false);
+  protected readonly asking = signal<Question | null>(null);
+  protected readonly draft = signal<Draft | null>(null);
+  private readonly catalogs = signal<Partial<Record<BodyId, Catalog>>>({});
+  protected readonly bodies = computed(() =>
+    BODY_IDS.filter((body) => this.catalogs()[body]),
+  );
+  private readonly look = computed(() => this.draft()?.look);
+  protected readonly catalog = computed(
+    () => this.catalogs()[this.look()?.body ?? "femme"],
+  );
+  protected readonly targets = computed((): readonly Target[] => {
+    const [look, slot, catalog] = [this.look(), this.slot(), this.catalog()];
+    if (!look || !slot || !catalog) {
+      return [];
+    }
+    return channelsOf(look, slot, catalog).map((id) => ({
+      ...{ id, hex: colorOf(look, slot, id, catalog) },
+    }));
+  });
+
+  private readonly canvas =
+    viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
+  private readonly page =
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly studio = inject(STUDIO);
+  private readonly router = inject(Router);
+  private readonly stage = signal<Stage | null>(null);
+  /** Le brouillon tel qu'enregistré : rien à perdre tant qu'il n'a pas changé */
+  private first: Draft | null = null;
+  private sounds: Sounds | null = null;
+  private reply: ((yes: boolean) => void) | null = null;
+  private left = false;
+  /** Enregistré ou supprimé : on part sans rien demander */
+  private done = false;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.left = true;
+      this.stage()?.dispose();
+      this.sounds?.dispose();
+      this.studio.close();
+    });
+    afterNextRender(() => {
+      this.made = findCreation(this.id() ?? null);
+      const count = loadCreations().length;
+      this.fallback = this.made?.name ?? `Perso ${count + 1}`;
+      if (!this.made && count >= MOST_CREATIONS) {
+        void this.ask(FULL);
+      }
+      try {
+        // (dès maintenant : les cris sont prêts au premier appui)
+        this.sounds = new Sounds();
+        this.sounds.level(loadSettings());
+      } catch (error) {
+        console.warn(error);
+      }
+      void this.load();
+    });
+    effect(() => this.stage()?.frame(this.close()));
+    effect(() => {
+      const [stage, look] = [this.stage(), this.look()];
+      if (stage && look) {
+        untracked(() => void this.dress(stage, look));
+      }
+    });
+  }
+
+  /** Demandé par la route avant de quitter la page */
+  mayLeave(): boolean | Promise<boolean> {
+    const draft = this.draft();
+    if (this.done || !draft || !this.first || sameDraft(draft, this.first)) {
+      return true;
+    }
+    return this.ask({
+      title: "Quitter sans enregistrer ?",
+      text: "Vos changements seront perdus.",
+      ...{ yes: "Quitter", no: "Rester" },
+    });
+  }
+
+  protected async load() {
+    this.state.set("loading");
+    try {
+      await this.openCatalogs();
+      if (!this.stage()) {
+        const stage = await this.studio.open(this.canvas().nativeElement);
+        if (this.left) {
+          stage.dispose();
+          return;
+        }
+        stage.steer = () => {
+          const { axes = [] } = firstPad() ?? {};
+          return this.asking() ? 0 : stick(axes[2] ?? 0, 0)[0];
+        };
+        this.stage.set(stage);
+      } else {
+        await this.dress(this.stage()!, this.look()!);
+      }
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  protected change(part: Partial<Draft>) {
+    this.draft.set({ ...this.draft()!, ...part });
+  }
+
+  protected wear(slot: Slot, piece: string | null) {
+    this.change({ look: wear(this.look()!, slot, piece) });
+  }
+
+  protected paint(slot: Slot, { id, hex }: Target) {
+    this.change({ look: paint(this.look()!, slot, id, hex, this.catalog()!) });
+  }
+
+  protected embody(body: BodyId) {
+    const { look, voice } = this.draft()!;
+    if (body !== look.body) {
+      this.change({
+        look: fitLook(look, body, this.catalogs()[body]!, this.catalog()),
+        voice: defaultVoice(voice, look.body, body),
+      });
+    }
+  }
+
+  protected shuffle() {
+    this.change({ look: randomLook(this.look()!.body, this.catalog()!) });
+  }
+
+  protected rename() {
+    const { look, name } = this.draft()!;
+    this.change({ name: randomName(look.body, name) });
+  }
+
+  protected speak(voice: CastId) {
+    this.change({ voice });
+    const { hit, pitch } = voiceOf(voice);
+    this.sounds?.say(hit[0]!, pitch, false);
+  }
+
+  /** L1 et R1 : l'onglet d'à côté */
+  protected turn(by: 1 | -1) {
+    const next = TABS[TABS.findIndex(({ id }) => id === this.tab()) + by];
+    if (next && !this.asking()) {
+      this.tab.set(next.id);
+    }
+  }
+
+  protected press(event: KeyboardEvent) {
+    const typing =
+      event.target instanceof HTMLInputElement && event.target.type === "text";
+    if (event.code === "Escape") {
+      this.back();
+    } else if (!typing && !this.asking()) {
+      // (A et E sur un clavier français)
+      const way = { KeyQ: -1, KeyE: 1 }[event.code] ?? 0;
+      this.stage()?.rotate(way * 0.25);
+    }
+  }
+
+  protected async save() {
+    const { name, voice, look } = this.draft()!;
+    if (!this.made && loadCreations().length >= MOST_CREATIONS) {
+      void this.ask(FULL);
+      return;
+    }
+    this.saving.set(true);
+    const portrait = await this.portrait(look);
+    if (this.left) {
+      return;
+    }
+    this.saving.set(false);
+    const id = this.made?.id ?? newId();
+    const kept = cleanName(name, this.fallback);
+    if (putCreation({ ...{ id, voice, look, portrait }, name: kept })) {
+      if (!this.made) {
+        saveLoadout({ ...loadLoadout(), made: id });
+      }
+      this.leave();
+    } else {
+      void this.ask(REFUSED);
+    }
+  }
+
+  protected async remove() {
+    const { id, name } = this.made!;
+    const sure = await this.ask({
+      title: `Supprimer ${name} ?`,
+      text: "Ce personnage disparaîtra pour de bon.",
+      ...{ yes: "Supprimer", no: "Garder" },
+    });
+    if (!sure) {
+      return;
+    }
+    if (dropCreation(id)) {
+      this.leave();
+    } else {
+      void this.ask({ ...REFUSED, title: "Pas supprimé" });
+    }
+  }
+
+  protected answer(yes: boolean) {
+    this.asking.set(null);
+    this.reply?.(yes);
+    this.reply = null;
+  }
+
+  protected back() {
+    if (this.asking()) {
+      this.answer(false);
+    } else {
+      this.exit();
+    }
+  }
+
+  private async ask(question: Question): Promise<boolean> {
+    this.reply?.(false);
+    const before = document.activeElement;
+    this.asking.set(question);
+    const yes = await new Promise<boolean>((resolve) => {
+      this.reply = resolve;
+    });
+    // (le menu est encore inerte : on lui rend le choix d'avant juste après)
+    setTimeout(() => {
+      if (!this.asking() && this.page.contains(before)) {
+        (before as HTMLElement).focus();
+      }
+    });
+    return yes;
+  }
+
+  private leave() {
+    this.done = true;
+    this.exit();
+  }
+
+  private exit() {
+    const queryParams = { etape: "perso" };
+    void this.router.navigate(["/arcade"], { queryParams, replaceUrl: true });
+  }
+
+  /** Les corps qui existent, puis le personnage de départ */
+  private async openCatalogs() {
+    const found = await Promise.allSettled(
+      BODY_IDS.map((body) => this.studio.catalog(body)),
+    );
+    const catalogs = { ...this.catalogs() };
+    found.forEach((one, i) => {
+      if (one.status === "fulfilled" && isUsable(one.value)) {
+        catalogs[BODY_IDS[i]!] = one.value;
+      }
+    });
+    this.catalogs.set(catalogs);
+    if (this.draft()) {
+      return;
+    }
+    const { made } = this;
+    const body = made?.look.body ?? this.bodies()[0];
+    const catalog = body && catalogs[body];
+    if (!catalog) {
+      throw new Error("Aucune pièce pour ce corps");
+    }
+    this.first = {
+      name: made?.name ?? "",
+      voice: made?.voice ?? BODIES[body].cast,
+      look: made
+        ? fitLook(made.look, body, catalog)
+        : randomLook(body, catalog),
+    };
+    this.draft.set(this.first);
+  }
+
+  private async dress(stage: Stage, look: Look) {
+    this.state.set("loading");
+    try {
+      if (await stage.wear(look)) {
+        this.state.set("ready");
+      }
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  /** Sans image, le personnage reste jouable : on l'enregistre quand même */
+  private async portrait(look: Look): Promise<string> {
+    try {
+      return (await this.stage()?.portrait(look)) ?? "";
+    } catch (error) {
+      console.error(error);
+      return "";
+    }
+  }
+
+  private fail(error: unknown) {
+    if (!this.left) {
+      console.error(error);
+      this.state.set("failed");
+    }
+  }
+}
+
+const newId = (): string =>
+  Date.now().toString(36) + Math.random().toString(36).slice(2, 8);

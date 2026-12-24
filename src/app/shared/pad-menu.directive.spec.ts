@@ -47,6 +47,14 @@ describe("PadMenuDirective", () => {
     expect(log).toEqual(["deux"]);
   });
 
+  it("ne choisit rien derrière une question ouverte", async () => {
+    const { log, pad } = await start();
+    const [first] = document.querySelectorAll("button");
+    first!.setAttribute("inert", "");
+    pad(0);
+    expect(log).toEqual(["deux"]);
+  });
+
   it("boucle du premier au dernier", async () => {
     const { log, pad } = await start();
     pad(13);

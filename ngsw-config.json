@@ -21,7 +21,7 @@
       "name": "cast",
       "installMode": "lazy",
       "updateMode": "lazy",
-      "resources": { "files": ["/assets/cast/**"] }
+      "resources": { "files": ["/assets/cast/**", "/assets/parts/**"] }
     },
     {
       "name": "game",

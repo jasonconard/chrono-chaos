@@ -11,14 +11,22 @@ import {
   Vector3,
 } from "three/webgpu";
 import type { CastId } from "../sim/cast";
+import type { Look } from "../sim/look";
 import { CharacterView } from "./character-view";
 import { disposeTree } from "./dispose";
+import { Latest } from "./latest";
+import { loadLook } from "./look/body";
 import { pixelRatio } from "./pixel-ratio";
+import { portraitOf } from "./portrait";
 import { CreatedRenderer, createRenderer } from "./renderer-factory";
 
 /** Tour sur lui-même tant qu'on ne le tourne pas soi-même (rad/s) */
 const SPIN = 0.5;
 const BACK = 2.4;
+/** De face, à peine de côté */
+const FRONT = 0.35;
+/** Au stick, à fond (rad/s) */
+const STEER = 3;
 
 /** Un personnage seul sur un socle, qu'on tourne du doigt */
 export class CastViewer {
@@ -29,25 +37,38 @@ export class CastViewer {
   private readonly resize = new ResizeObserver(() => this.fit());
   private readonly head = new Vector3();
   private body: CharacterView | null = null;
-  private wanted: CastId | null = null;
+  private readonly latest = new Latest();
+  /** Où en est l'animation : un nouvel habit la reprend au même endroit */
+  private time = 0;
+  /** Tourne sans le doigt, de -1 à 1 (stick droit) */
+  steer: () => number = () => 0;
   private height = 1.9;
   private close = false;
-  private turn = 0.35;
+  private turn = FRONT;
   private spin = SPIN;
   private clip = "Idle";
   /** Temps avant la fin de la réaction (s) */
   private back = 0;
 
-  static async start(canvas: HTMLCanvasElement): Promise<CastViewer> {
-    return new CastViewer(canvas, await createRenderer(canvas));
+  /** `bare` : sans fond, et il attend qu'on le tourne */
+  static async start(
+    canvas: HTMLCanvasElement,
+    bare = false,
+  ): Promise<CastViewer> {
+    return new CastViewer(canvas, await createRenderer(canvas), bare);
   }
 
   private constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly gpu: CreatedRenderer,
+    private readonly bare: boolean,
   ) {
     const { scene, resize, abort } = this;
-    scene.background = new Color("#062236");
+    if (bare) {
+      this.spin = 0;
+    } else {
+      scene.background = new Color("#062236");
+    }
     const sun = new DirectionalLight("#ffe0b8", 2.6);
     sun.position.set(-2, 4, 5);
     const floor = new Mesh(
@@ -74,27 +95,58 @@ export class CastViewer {
     void gpu.renderer.setAnimationLoop(() => this.draw());
   }
 
-  /** Le dernier demandé l'emporte, même si un autre finit de se charger après */
-  async show(cast: CastId): Promise<void> {
-    this.wanted = cast;
-    const body = await CharacterView.load(`assets/cast/${cast}.glb`);
-    if (this.wanted !== cast || this.abort.signal.aborted) {
+  show(cast: CastId): Promise<boolean> {
+    return this.put(() => CharacterView.load(`assets/cast/${cast}.glb`));
+  }
+
+  /** Un personnage créé ; rend faux si une autre demande l'a remplacé */
+  wear(look: Look): Promise<boolean> {
+    return this.put(() => loadLook(look));
+  }
+
+  /** L'image en pied d'une apparence, au repos, sur fond transparent */
+  async portrait(look: Look): Promise<string> {
+    const body = await loadLook(look);
+    try {
+      return await portraitOf(this.gpu, body);
+    } finally {
       body.dispose();
-      return;
     }
-    this.clear();
-    this.body = body;
-    this.clip = "Idle";
-    this.scene.add(body.root);
-    body.update(0);
-    body.root.updateMatrixWorld(true);
-    body.root.getObjectByName("head")?.getWorldPosition(this.head);
-    this.height = this.head.y + 0.35;
-    this.fit();
+  }
+
+  rotate(by: number): void {
+    this.spin = 0;
+    this.turn += by;
+  }
+
+  /** Le dernier demandé l'emporte, même si un autre finit de se charger après */
+  private put(load: () => Promise<CharacterView>): Promise<boolean> {
+    return this.latest.run(async () => {
+      const body = await load();
+      if (this.abort.signal.aborted) {
+        body.dispose();
+        return;
+      }
+      this.clear();
+      this.body = body;
+      this.clip = "Idle";
+      this.back = 0;
+      this.scene.add(body.root);
+      body.root.rotation.y = 0;
+      body.update(0);
+      body.root.updateMatrixWorld(true);
+      body.root.getObjectByName("head")?.getWorldPosition(this.head);
+      this.height = this.head.y + 0.35;
+      body.update(this.time);
+      this.fit();
+    });
   }
 
   /** De près : le visage */
   frame(close: boolean): void {
+    if (this.bare && close && !this.close) {
+      this.turn = FRONT;
+    }
     this.close = close;
     this.fit();
   }
@@ -129,7 +181,8 @@ export class CastViewer {
   private draw(): void {
     this.timer.update();
     const dt = Math.min(0.1, this.timer.getDelta());
-    this.turn += this.spin * dt;
+    this.time += dt;
+    this.turn += (this.spin + this.steer() * STEER) * dt;
     if (this.body) {
       if (this.back > 0 && (this.back -= dt) <= 0) {
         this.body.play(this.clip);

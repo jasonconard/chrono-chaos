@@ -44,6 +44,9 @@ export function tailorOf(body: BodyId, base = partsOf(body)): Promise<Tailor> {
   return shop;
 }
 
+/** Rend la mémoire des pièces chargées ; la suite les relira */
+export const closeShops = (): void => shops.clear();
+
 /** Assemble des personnages à partir des pièces d'un corps ; chacune n'est chargée qu'une fois */
 export class Tailor {
   private readonly parts = new Map<string, Promise<Part>>();

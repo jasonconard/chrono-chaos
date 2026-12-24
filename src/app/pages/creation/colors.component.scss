@@ -1,0 +1,135 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.targets {
+  display: flex;
+  gap: 4px;
+
+  button {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    height: 50px;
+    padding: 0;
+    border: 0;
+    border-bottom: 3px solid #23627c;
+    color: var(--dim);
+    background: #04101c;
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      border-color: var(--accent);
+      color: var(--text);
+      background: #0b4a66;
+    }
+
+    &:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: -3px;
+    }
+  }
+
+  i {
+    width: 26px;
+    height: 16px;
+    border: 1.5px solid #ffffffb0;
+  }
+
+  app-icon {
+    height: 16px;
+    color: var(--accent);
+  }
+}
+
+.palette {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(48px, 1fr));
+  grid-auto-rows: 50px;
+
+  button {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border: 1px solid #ffffff40;
+      background: var(--color);
+    }
+
+    &[aria-pressed="true"]::before {
+      border: 3px solid var(--ink);
+      outline: 3px solid var(--accent);
+    }
+
+    &:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: -1px;
+    }
+  }
+}
+
+.gauges {
+  display: grid;
+  gap: 4px;
+
+  label {
+    display: grid;
+    grid-template-columns: 3.6rem minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    height: 48px;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  input {
+    height: 48px;
+
+    &::-webkit-slider-runnable-track {
+      height: 14px;
+      background: var(--track);
+    }
+
+    &::-webkit-slider-thumb {
+      margin-top: -7px;
+      filter: drop-shadow(0 0 2px #000);
+    }
+
+    &::-moz-range-track {
+      height: 14px;
+      background: var(--track);
+    }
+
+    &::-moz-range-progress {
+      background: none;
+    }
+  }
+}
+
+@media (min-height: 560px) {
+  .targets button {
+    height: 60px;
+    font-size: 0.9rem;
+  }
+
+  .palette {
+    grid-auto-rows: 60px;
+  }
+}

@@ -91,7 +91,10 @@ export class PadMenuDirective {
   }
 
   private items(): HTMLElement[] {
-    return [...this.host.querySelectorAll<HTMLElement>(ITEMS)];
+    // (derrière une question ouverte, rien ne se choisit)
+    return [...this.host.querySelectorAll<HTMLElement>(ITEMS)].filter(
+      (item) => !item.closest("[inert]"),
+    );
   }
 
   /** Le plus proche de ce côté ; sinon le suivant dans l'ordre de la page */

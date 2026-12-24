@@ -30,6 +30,17 @@ export const routes: Routes = [
       import("./pages/arcade/arcade.component").then((m) => m.ArcadeComponent),
   },
   {
+    // Créer son personnage, ou en modifier un (?id=…) : Three.js aussi
+    path: "creation",
+    loadComponent: () =>
+      import("./pages/creation/creation.component").then(
+        (m) => m.CreationComponent,
+      ),
+    canDeactivate: [
+      (page: { mayLeave(): boolean | Promise<boolean> }) => page.mayLeave(),
+    ],
+  },
+  {
     // Page de test : les personnages et leurs voix
     path: "troupe",
     loadComponent: () =>
