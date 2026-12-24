@@ -60,6 +60,513 @@
   ]
  },
  "pieces": {
+  "jambes-nues": {
+   "famille": "jambes",
+   "nom": "Jambes nues",
+   "de": "bruno",
+   "canaux": [
+    "peau",
+    "fixe"
+   ],
+   "triangles": 596,
+   "octets": 42350
+  },
+  "jambes-collant": {
+   "famille": "jambes",
+   "nom": "Collant opaque",
+   "de": "monica",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2a2830",
+    "#2a2830"
+   ],
+   "triangles": 596,
+   "octets": 43338
+  },
+  "jambes-voile": {
+   "famille": "jambes",
+   "nom": "Collant fin, couture",
+   "de": "dahlia",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2a2226",
+    "#17131a"
+   ],
+   "triangles": 596,
+   "octets": 59010
+  },
+  "jambes-resille": {
+   "famille": "jambes",
+   "nom": "Résille",
+   "de": "nyx",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#1c1a20",
+    "#1c1a20"
+   ],
+   "triangles": 596,
+   "octets": 78168
+  },
+  "jambes-raye": {
+   "famille": "jambes",
+   "nom": "Collant rayé",
+   "de": "monica",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#26232c",
+    "#8a2436"
+   ],
+   "triangles": 596,
+   "octets": 58546
+  },
+  "jambes-dentelle": {
+   "famille": "jambes",
+   "nom": "Dentelle gothique",
+   "de": "monica",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#221e28",
+    "#6a1a2c"
+   ],
+   "triangles": 596,
+   "octets": 85138
+  },
+  "jambes-etoiles": {
+   "famille": "jambes",
+   "nom": "Collant à étoiles",
+   "de": "melisande",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#252a4a",
+    "#ecc860"
+   ],
+   "triangles": 596,
+   "octets": 52844
+  },
+  "jambes-dechire": {
+   "famille": "jambes",
+   "nom": "Collant déchiré",
+   "de": "roxy",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2a2830",
+    "#2a2830"
+   ],
+   "triangles": 596,
+   "octets": 52758
+  },
+  "jambes-chaussettes-hautes": {
+   "famille": "jambes",
+   "nom": "Chaussettes hautes",
+   "de": "lucienne",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f2efe6",
+    "#2a3f7a"
+   ],
+   "triangles": 644,
+   "octets": 49984
+  },
+  "jambes-mi-bas": {
+   "famille": "jambes",
+   "nom": "Bas au-dessus du genou",
+   "de": "monica",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2a2830",
+    "#6a1a2c"
+   ],
+   "triangles": 644,
+   "octets": 47534
+  },
+  "jambes-legging": {
+   "famille": "jambes",
+   "nom": "Legging",
+   "de": "roxy",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2e3340",
+    "#e0563a"
+   ],
+   "triangles": 692,
+   "octets": 47740
+  },
+  "tenue-gothique-corset": {
+   "famille": "tenue",
+   "nom": "Robe à corset",
+   "de": "monica",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2f2b38",
+    "#7a1f34"
+   ],
+   "triangles": 3880,
+   "octets": 289388,
+   "jambes": true
+  },
+  "tenue-gothique-longue": {
+   "famille": "tenue",
+   "nom": "Robe longue gothique",
+   "de": "melisande",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#3a2148",
+    "#8c2a3e"
+   ],
+   "triangles": 3628,
+   "octets": 215402,
+   "jambes": true
+  },
+  "tenue-gothique-manteau": {
+   "famille": "tenue",
+   "nom": "Long manteau à boucles",
+   "de": "nyx",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#26232c",
+    "#e6e0d6"
+   ],
+   "triangles": 4474,
+   "octets": 269164
+  },
+  "tenue-ecole-marin": {
+   "famille": "tenue",
+   "nom": "Uniforme à col marin",
+   "de": "monica",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#22335c",
+    "#a82a34"
+   ],
+   "triangles": 2492,
+   "octets": 178304,
+   "jambes": true,
+   "sage": true
+  },
+  "tenue-ecole-blazer": {
+   "famille": "tenue",
+   "nom": "Blazer et jupe plissée",
+   "de": "lucienne",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#263350",
+    "#8c2f38"
+   ],
+   "triangles": 3536,
+   "octets": 293118,
+   "jambes": true,
+   "sage": true
+  },
+  "tenue-ecole-pantalon": {
+   "famille": "tenue",
+   "nom": "Blazer et pantalon",
+   "de": "marlow",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#7a2a34",
+    "#6c717c"
+   ],
+   "triangles": 3238,
+   "octets": 215894,
+   "sage": true
+  },
+  "tenue-annees30": {
+   "famille": "tenue",
+   "nom": "Robe de soirée 1930",
+   "de": "dahlia",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#0f7a5c",
+    "#e4bc5c"
+   ],
+   "triangles": 4474,
+   "octets": 254574,
+   "jambes": true
+  },
+  "tenue-saloon": {
+   "famille": "tenue",
+   "nom": "Robe de saloon",
+   "de": "cowboy",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#a02338",
+    "#e8b84c"
+   ],
+   "triangles": 4492,
+   "octets": 298990,
+   "jambes": true
+  },
+  "tenue-princesse": {
+   "famille": "tenue",
+   "nom": "Robe de cour à traîne",
+   "de": "gontran",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#3a5ab0",
+    "#f0e4c8"
+   ],
+   "triangles": 4284,
+   "octets": 286398,
+   "jambes": true
+  },
+  "tenue-annees60": {
+   "famille": "tenue",
+   "nom": "Robe trapèze 1960",
+   "de": "sunny",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#e8862c",
+    "#7a2c5a"
+   ],
+   "triangles": 2126,
+   "octets": 164436,
+   "jambes": true
+  },
+  "tenue-chevalier": {
+   "famille": "tenue",
+   "nom": "Armure de chevalier",
+   "de": "gontran",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#3a5ab0",
+    "#f0e6cc"
+   ],
+   "triangles": 4456,
+   "octets": 357530,
+   "couvre": [
+    "chaussures"
+   ]
+  },
+  "tenue-samourai": {
+   "famille": "tenue",
+   "nom": "Armure de samouraï",
+   "de": "goro",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#8a1f2a",
+    "#2c3a5a"
+   ],
+   "triangles": 3686,
+   "octets": 339138
+  },
+  "tenue-spatiale": {
+   "famille": "tenue",
+   "nom": "Combinaison spatiale",
+   "de": "juno",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#eef0f4",
+    "#f08a28"
+   ],
+   "triangles": 4490,
+   "octets": 338372,
+   "couvre": [
+    "chaussures"
+   ]
+  },
+  "tenue-cache-poussiere": {
+   "famille": "tenue",
+   "nom": "Cache-poussière",
+   "de": "cowboy",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#9a7a54",
+    "#d8cdb4"
+   ],
+   "triangles": 3474,
+   "octets": 237626
+  },
+  "corps": {
+   "famille": "mains",
+   "nom": "Homme",
+   "de": "bruno",
+   "canaux": [
+    "peau",
+    "fixe"
+   ],
+   "triangles": 560,
+   "octets": 496788
+  },
+  "visage-dorian": {
+   "famille": "visage",
+   "nom": "Régulier",
+   "de": "dorian",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 42890
+  },
+  "visage-bruno": {
+   "famille": "visage",
+   "nom": "Carré",
+   "de": "bruno",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 43412
+  },
+  "visage-marlow": {
+   "famille": "visage",
+   "nom": "Long",
+   "de": "marlow",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 43318
+  },
+  "visage-kevin": {
+   "famille": "visage",
+   "nom": "Jeune",
+   "de": "kevin",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 42904
+  },
+  "visage-lenny": {
+   "famille": "visage",
+   "nom": "Large",
+   "de": "lenny",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1740,
+   "octets": 42934
+  },
+  "visage-donato": {
+   "famille": "visage",
+   "nom": "Rond et ridé",
+   "de": "donato",
+   "canaux": [
+    "peau"
+   ],
+   "triangles": 1904,
+   "octets": 49946
+  },
   "coiffure-courte": {
    "famille": "coiffure",
    "nom": "Raie sur le côté",
@@ -83,6 +590,915 @@
    "triangles": 1124,
    "octets": 70868,
    "oreilles": true
+  },
+  "coiffure-bouclee": {
+   "famille": "coiffure",
+   "nom": "Bouclée",
+   "de": "kevin",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 700,
+   "octets": 54104,
+   "oreilles": true
+  },
+  "coiffure-longue": {
+   "famille": "coiffure",
+   "nom": "Mi-longue",
+   "de": "johnny",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 936,
+   "octets": 72166,
+   "oreilles": false
+  },
+  "coiffure-tresses": {
+   "famille": "coiffure",
+   "nom": "Dreadlocks",
+   "de": "lenny",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 2100,
+   "octets": 147954,
+   "oreilles": false
+  },
+  "coiffure-degarnie": {
+   "famille": "coiffure",
+   "nom": "Crâne dégarni",
+   "de": "bruno",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 308,
+   "octets": 27554,
+   "oreilles": true
+  },
+  "chapeau-cowboy": {
+   "famille": "chapeau",
+   "nom": "Chapeau de cow-boy",
+   "de": "cowboy",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#8a5a34",
+    "#3a2216"
+   ],
+   "triangles": 578,
+   "octets": 40464,
+   "tasse": {
+    "centre": [
+     0,
+     1.8058,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.094,
+     0.112,
+     0.1165
+    ]
+   }
+  },
+  "chapeau-feutre": {
+   "famille": "chapeau",
+   "nom": "Feutre",
+   "de": "marlow",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#5c4636",
+    "#231a16"
+   ],
+   "triangles": 438,
+   "octets": 34974,
+   "tasse": {
+    "centre": [
+     0,
+     1.8058,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.094,
+     0.112,
+     0.1165
+    ]
+   }
+  },
+  "chapeau-casquette": {
+   "famille": "chapeau",
+   "nom": "Casquette",
+   "de": "lenny",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2a4a7a",
+    "#f0ece0"
+   ],
+   "triangles": 562,
+   "octets": 38798,
+   "tasse": {
+    "centre": [
+     0,
+     1.7954,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.092,
+     0.128,
+     0.112
+    ]
+   }
+  },
+  "chapeau-tricorne": {
+   "famille": "chapeau",
+   "nom": "Tricorne",
+   "de": "rascasse",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2a2730",
+    "#e0ab3e"
+   ],
+   "triangles": 758,
+   "octets": 53468,
+   "tasse": {
+    "centre": [
+     0,
+     1.8079,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.094,
+     0.112,
+     0.1165
+    ]
+   }
+  },
+  "haut-chemise": {
+   "famille": "haut",
+   "nom": "Chemise et cravate",
+   "de": "marlow",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#eee8da",
+    "#9c2a2e"
+   ],
+   "triangles": 1204,
+   "octets": 94672
+  },
+  "haut-blouson": {
+   "famille": "haut",
+   "nom": "Blouson de cuir",
+   "de": "eddie",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2a2830",
+    "#f0ece2"
+   ],
+   "triangles": 2148,
+   "octets": 145160
+  },
+  "haut-gilet": {
+   "famille": "haut",
+   "nom": "Gilet et chemise",
+   "de": "cowboy",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#4a5a58",
+    "#ead9b4"
+   ],
+   "triangles": 2024,
+   "octets": 142316
+  },
+  "haut-veste": {
+   "famille": "haut",
+   "nom": "Veste croisée",
+   "de": "vinnie",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2c3656",
+    "#a3241f"
+   ],
+   "triangles": 2316,
+   "octets": 162608
+  },
+  "haut-sweat": {
+   "famille": "haut",
+   "nom": "Sweat à capuche",
+   "de": "lenny",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#8a2436",
+    "#e8e2d6"
+   ],
+   "triangles": 1218,
+   "octets": 96024
+  },
+  "haut-fleurs": {
+   "famille": "haut",
+   "nom": "Chemise à fleurs",
+   "de": "johnny",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f2b62e",
+    "#e2483c"
+   ],
+   "triangles": 1618,
+   "octets": 144546
+  },
+  "haut-aviateur": {
+   "famille": "haut",
+   "nom": "Blouson d'aviateur",
+   "de": "otto",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#8a4a26",
+    "#e4d2ac"
+   ],
+   "triangles": 2272,
+   "octets": 162848
+  },
+  "haut-cuisinier": {
+   "famille": "haut",
+   "nom": "Veste de cuisinier",
+   "de": "gaston",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f4f0e6",
+    "#c8302c"
+   ],
+   "triangles": 1534,
+   "octets": 114806
+  },
+  "haut-majordome": {
+   "famille": "haut",
+   "nom": "Gilet et nœud papillon",
+   "de": "anselme",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#d8578f",
+    "#1a1920"
+   ],
+   "triangles": 2272,
+   "octets": 165320
+  },
+  "haut-cuir": {
+   "famille": "haut",
+   "nom": "Cuir et chaîne dorée",
+   "de": "lenny",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#6a1626",
+    "#2a1016"
+   ],
+   "triangles": 2296,
+   "octets": 166926
+  },
+  "haut-debardeur": {
+   "famille": "haut",
+   "nom": "Débardeur",
+   "de": "bruno",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#e2dacb",
+    "#6a7a8c"
+   ],
+   "triangles": 818,
+   "octets": 72742
+  },
+  "haut-chemisette": {
+   "famille": "haut",
+   "nom": "Chemisette et stylos",
+   "de": "kevin",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f3eec4",
+    "#1f8a7a"
+   ],
+   "triangles": 1774,
+   "octets": 152122
+  },
+  "haut-pourpoint": {
+   "famille": "haut",
+   "nom": "Pourpoint et fraise",
+   "de": "malo",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#1f5f66",
+    "#e0b85a"
+   ],
+   "triangles": 2336,
+   "octets": 190290
+  },
+  "haut-noel": {
+   "famille": "haut",
+   "nom": "Veste de Père Noël",
+   "de": "noel",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#c41c22",
+    "#f4efe4"
+   ],
+   "triangles": 1874,
+   "octets": 135744
+  },
+  "haut-spatial": {
+   "famille": "haut",
+   "nom": "Combinaison spatiale",
+   "de": "comete",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#c8ced8",
+    "#d8302c"
+   ],
+   "triangles": 2286,
+   "octets": 176938
+  },
+  "haut-psychedelique": {
+   "famille": "haut",
+   "nom": "Tee-shirt psychédélique",
+   "de": "sunny",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#e0482c",
+    "#2f7fc0"
+   ],
+   "triangles": 1700,
+   "octets": 178440
+  },
+  "haut-gilet-franges": {
+   "famille": "haut",
+   "nom": "Gilet à franges",
+   "de": "sunny",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#a8642e",
+    "#3a8fb0"
+   ],
+   "triangles": 2278,
+   "octets": 207044
+  },
+  "haut-marine": {
+   "famille": "haut",
+   "nom": "Habit bleu et cocarde",
+   "de": "margot",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2a3f7a",
+    "#b02a34"
+   ],
+   "triangles": 2288,
+   "octets": 171708
+  },
+  "haut-mariniere": {
+   "famille": "haut",
+   "nom": "Marinière",
+   "de": "katya",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#ece8dc",
+    "#2a4478"
+   ],
+   "triangles": 958,
+   "octets": 87638
+  },
+  "haut-neon": {
+   "famille": "haut",
+   "nom": "Blouson lumineux",
+   "de": "nyx",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#34384a",
+    "#2ee6ff"
+   ],
+   "triangles": 1916,
+   "octets": 135468
+  },
+  "haut-tunique": {
+   "famille": "haut",
+   "nom": "Tunique et collier",
+   "de": "itzel",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#c8583a",
+    "#1fa08c"
+   ],
+   "triangles": 1908,
+   "octets": 170000
+  },
+  "bas-jean": {
+   "famille": "bas",
+   "nom": "Jean à revers",
+   "de": "eddie",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#34558a",
+    "#5a3420"
+   ],
+   "triangles": 1048,
+   "octets": 72392
+  },
+  "bas-pinces": {
+   "famille": "bas",
+   "nom": "Pantalon à pinces",
+   "de": "marlow",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#54483f",
+    "#2a1a12"
+   ],
+   "triangles": 1048,
+   "octets": 68860
+  },
+  "bas-treillis": {
+   "famille": "bas",
+   "nom": "Treillis",
+   "de": "katya",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#6a6e48",
+    "#3c3a28"
+   ],
+   "triangles": 1464,
+   "octets": 110804
+  },
+  "bas-short": {
+   "famille": "bas",
+   "nom": "Short long",
+   "de": "lenny",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#26262e",
+    "#e8e2d6"
+   ],
+   "triangles": 692,
+   "octets": 56200,
+   "jambes": true
+  },
+  "bas-pattes": {
+   "famille": "bas",
+   "nom": "Pattes d'éléphant",
+   "de": "johnny",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#46688f",
+    "#a5713f"
+   ],
+   "triangles": 952,
+   "octets": 66436
+  },
+  "bas-bouffant": {
+   "famille": "bas",
+   "nom": "Culotte bouffante",
+   "de": "malo",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#c8922e",
+    "#8a2c1e"
+   ],
+   "triangles": 1000,
+   "octets": 97184,
+   "jambes": true
+  },
+  "bas-dechire": {
+   "famille": "bas",
+   "nom": "Jean déchiré",
+   "de": "lenny",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#34496e",
+    "#17141a"
+   ],
+   "triangles": 952,
+   "octets": 66330
+  },
+  "bas-raye": {
+   "famille": "bas",
+   "nom": "Pantalon rayé",
+   "de": "anselme",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#5a5a66",
+    "#24242c"
+   ],
+   "triangles": 920,
+   "octets": 92278
+  },
+  "bas-cuisinier": {
+   "famille": "bas",
+   "nom": "Pantalon de cuisinier",
+   "de": "gaston",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#e8e4da",
+    "#2e323e"
+   ],
+   "triangles": 884,
+   "octets": 109370
+  },
+  "bas-spatial": {
+   "famille": "bas",
+   "nom": "Bas de combinaison",
+   "de": "comete",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#c8ced8",
+    "#d8302c"
+   ],
+   "triangles": 1324,
+   "octets": 95726
+  },
+  "bas-noel": {
+   "famille": "bas",
+   "nom": "Pantalon de Père Noël",
+   "de": "noel",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#c41c22",
+    "#f4efe4"
+   ],
+   "triangles": 1184,
+   "octets": 77082
+  },
+  "bas-pantalon": {
+   "famille": "bas",
+   "nom": "Genouillères",
+   "de": "rouille",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#5a5344",
+    "#4a3022"
+   ],
+   "triangles": 1276,
+   "octets": 86106
+  },
+  "bas-bermuda": {
+   "famille": "bas",
+   "nom": "Bermuda de treillis",
+   "de": "katya",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#6b7444",
+    "#3a3822"
+   ],
+   "triangles": 880,
+   "octets": 79968,
+   "jambes": true
+  },
+  "chaussures-toile": {
+   "famille": "chaussures",
+   "nom": "Baskets montantes",
+   "de": "eddie",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2450a0",
+    "#c8402f"
+   ],
+   "triangles": 788,
+   "octets": 55420
+  },
+  "chaussures-ville": {
+   "famille": "chaussures",
+   "nom": "Richelieus bicolores",
+   "de": "donato",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#1c1816",
+    "#efe6d4"
+   ],
+   "triangles": 572,
+   "octets": 43936
+  },
+  "chaussures-santiags": {
+   "famille": "chaussures",
+   "nom": "Santiags",
+   "de": "cowboy",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#6a3a1e",
+    "#e0b060"
+   ],
+   "triangles": 524,
+   "octets": 39930
+  },
+  "chaussures-rangers": {
+   "famille": "chaussures",
+   "nom": "Rangers",
+   "de": "katya",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#26221f",
+    "#8a7a5c"
+   ],
+   "triangles": 716,
+   "octets": 54624
+  },
+  "chaussures-boucles": {
+   "famille": "chaussures",
+   "nom": "Souliers à boucle",
+   "de": "malo",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#241c1a",
+    "#a3241f"
+   ],
+   "triangles": 716,
+   "octets": 53140
+  },
+  "chaussures-spatiales": {
+   "famille": "chaussures",
+   "nom": "Bottes spatiales",
+   "de": "comete",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#d8302c",
+    "#f4c430"
+   ],
+   "triangles": 704,
+   "octets": 50432
+  },
+  "chaussures-sabots": {
+   "famille": "chaussures",
+   "nom": "Sabots de cuisine",
+   "de": "gaston",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#26262c",
+    "#e8e4da"
+   ],
+   "triangles": 676,
+   "octets": 47306
+  },
+  "chaussures-derbies": {
+   "famille": "chaussures",
+   "nom": "Derbies, chaussettes",
+   "de": "lucienne",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#5a3018",
+    "#e8dcc4"
+   ],
+   "triangles": 668,
+   "octets": 48964
+  },
+  "chaussures-bottines": {
+   "famille": "chaussures",
+   "nom": "Bottines lacées",
+   "de": "katya",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#3a2418",
+    "#d8c8a0"
+   ],
+   "triangles": 772,
+   "octets": 58014
+  },
+  "chaussures-baskets": {
+   "famille": "chaussures",
+   "nom": "Baskets",
+   "de": "victoria",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f3f3f0",
+    "#2f55c4"
+   ],
+   "triangles": 788,
+   "octets": 54954
   },
   "coiffure-bataille": {
    "famille": "coiffure",
@@ -137,18 +1553,6 @@
    "octets": 57022,
    "oreilles": true
   },
-  "coiffure-bouclee": {
-   "famille": "coiffure",
-   "nom": "Bouclée",
-   "de": "kevin",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 700,
-   "octets": 54104,
-   "oreilles": true
-  },
   "coiffure-frisee": {
    "famille": "coiffure",
    "nom": "Frisée",
@@ -159,18 +1563,6 @@
    ],
    "triangles": 2280,
    "octets": 161314,
-   "oreilles": false
-  },
-  "coiffure-tresses": {
-   "famille": "coiffure",
-   "nom": "Dreadlocks",
-   "de": "lenny",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 2100,
-   "octets": 147954,
    "oreilles": false
   },
   "coiffure-frange": {
@@ -188,18 +1580,6 @@
    ],
    "triangles": 896,
    "octets": 69372,
-   "oreilles": false
-  },
-  "coiffure-longue": {
-   "famille": "coiffure",
-   "nom": "Mi-longue",
-   "de": "johnny",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 936,
-   "octets": 72166,
    "oreilles": false
   },
   "coiffure-raide": {
@@ -315,18 +1695,6 @@
    "octets": 75678,
    "oreilles": false
   },
-  "coiffure-degarnie": {
-   "famille": "coiffure",
-   "nom": "Crâne dégarni",
-   "de": "bruno",
-   "canaux": [
-    "cheveux",
-    "fixe"
-   ],
-   "triangles": 308,
-   "octets": 27554,
-   "oreilles": true
-  },
   "coiffure-rase": {
    "famille": "coiffure",
    "nom": "Crâne rasé",
@@ -370,39 +1738,6 @@
      0.0985,
      0.076,
      0.1185
-    ]
-   }
-  },
-  "chapeau-casquette": {
-   "famille": "chapeau",
-   "nom": "Casquette",
-   "de": "lenny",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#2a4a7a",
-    "#f0ece0"
-   ],
-   "triangles": 562,
-   "octets": 38798,
-   "tasse": {
-    "centre": [
-     0,
-     1.7954,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     1.0,
-     -0.0
-    ],
-    "rayons": [
-     0.092,
-     0.128,
-     0.112
     ]
    }
   },
@@ -472,39 +1807,6 @@
     ]
    }
   },
-  "chapeau-feutre": {
-   "famille": "chapeau",
-   "nom": "Feutre",
-   "de": "marlow",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#5c4636",
-    "#231a16"
-   ],
-   "triangles": 438,
-   "octets": 34974,
-   "tasse": {
-    "centre": [
-     0,
-     1.8058,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     1.0,
-     -0.0
-    ],
-    "rayons": [
-     0.094,
-     0.112,
-     0.1165
-    ]
-   }
-  },
   "chapeau-haut-de-forme": {
    "famille": "chapeau",
    "nom": "Haut-de-forme",
@@ -535,39 +1837,6 @@
      0.0936,
      0.1248,
      0.1102
-    ]
-   }
-  },
-  "chapeau-cowboy": {
-   "famille": "chapeau",
-   "nom": "Chapeau de cow-boy",
-   "de": "cowboy",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#8a5a34",
-    "#3a2216"
-   ],
-   "triangles": 578,
-   "octets": 40464,
-   "tasse": {
-    "centre": [
-     0,
-     1.8058,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     1.0,
-     -0.0
-    ],
-    "rayons": [
-     0.094,
-     0.112,
-     0.1165
     ]
    }
   },
@@ -700,39 +1969,6 @@
      0.0894,
      0.3286,
      0.0926
-    ]
-   }
-  },
-  "chapeau-tricorne": {
-   "famille": "chapeau",
-   "nom": "Tricorne",
-   "de": "rascasse",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#2a2730",
-    "#e0ab3e"
-   ],
-   "triangles": 758,
-   "octets": 53468,
-   "tasse": {
-    "centre": [
-     0,
-     1.8079,
-     0.03
-    ],
-    "normale": [
-     0.0,
-     1.0,
-     -0.0
-    ],
-    "rayons": [
-     0.094,
-     0.112,
-     0.1165
     ]
    }
   },
@@ -1081,66 +2317,6 @@
    ],
    "triangles": 462,
    "octets": 38966
-  },
-  "visage-dorian": {
-   "famille": "visage",
-   "nom": "Régulier",
-   "de": "dorian",
-   "canaux": [
-    "peau"
-   ],
-   "triangles": 1740,
-   "octets": 42890
-  },
-  "visage-bruno": {
-   "famille": "visage",
-   "nom": "Carré",
-   "de": "bruno",
-   "canaux": [
-    "peau"
-   ],
-   "triangles": 1740,
-   "octets": 43412
-  },
-  "visage-marlow": {
-   "famille": "visage",
-   "nom": "Long",
-   "de": "marlow",
-   "canaux": [
-    "peau"
-   ],
-   "triangles": 1740,
-   "octets": 43318
-  },
-  "visage-kevin": {
-   "famille": "visage",
-   "nom": "Jeune",
-   "de": "kevin",
-   "canaux": [
-    "peau"
-   ],
-   "triangles": 1740,
-   "octets": 42904
-  },
-  "visage-lenny": {
-   "famille": "visage",
-   "nom": "Large",
-   "de": "lenny",
-   "canaux": [
-    "peau"
-   ],
-   "triangles": 1740,
-   "octets": 42934
-  },
-  "visage-donato": {
-   "famille": "visage",
-   "nom": "Rond et ridé",
-   "de": "donato",
-   "canaux": [
-    "peau"
-   ],
-   "triangles": 1904,
-   "octets": 49946
   },
   "visage-massif": {
    "famille": "visage",
@@ -2376,745 +3552,6 @@
    "couverture": 2,
    "triangles": 136,
    "octets": 20304
-  },
-  "corps": {
-   "famille": "mains",
-   "nom": "Homme",
-   "de": "bruno",
-   "canaux": [
-    "peau",
-    "fixe"
-   ],
-   "triangles": 560,
-   "octets": 496788
-  },
-  "haut-chemise": {
-   "famille": "haut",
-   "nom": "Chemise et cravate",
-   "de": "marlow",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#eee8da",
-    "#9c2a2e"
-   ],
-   "triangles": 1204,
-   "octets": 94672
-  },
-  "haut-blouson": {
-   "famille": "haut",
-   "nom": "Blouson de cuir",
-   "de": "eddie",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#2a2830",
-    "#f0ece2"
-   ],
-   "triangles": 2148,
-   "octets": 145160
-  },
-  "haut-gilet": {
-   "famille": "haut",
-   "nom": "Gilet et chemise",
-   "de": "cowboy",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#4a5a58",
-    "#ead9b4"
-   ],
-   "triangles": 2024,
-   "octets": 142316
-  },
-  "haut-veste": {
-   "famille": "haut",
-   "nom": "Veste croisée",
-   "de": "vinnie",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#2c3656",
-    "#a3241f"
-   ],
-   "triangles": 2316,
-   "octets": 162608
-  },
-  "haut-sweat": {
-   "famille": "haut",
-   "nom": "Sweat à capuche",
-   "de": "lenny",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#8a2436",
-    "#e8e2d6"
-   ],
-   "triangles": 1218,
-   "octets": 96024
-  },
-  "haut-fleurs": {
-   "famille": "haut",
-   "nom": "Chemise à fleurs",
-   "de": "johnny",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#f2b62e",
-    "#e2483c"
-   ],
-   "triangles": 1618,
-   "octets": 144546
-  },
-  "haut-aviateur": {
-   "famille": "haut",
-   "nom": "Blouson d'aviateur",
-   "de": "otto",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#8a4a26",
-    "#e4d2ac"
-   ],
-   "triangles": 2272,
-   "octets": 162848
-  },
-  "haut-cuisinier": {
-   "famille": "haut",
-   "nom": "Veste de cuisinier",
-   "de": "gaston",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#f4f0e6",
-    "#c8302c"
-   ],
-   "triangles": 1534,
-   "octets": 114806
-  },
-  "haut-majordome": {
-   "famille": "haut",
-   "nom": "Gilet et nœud papillon",
-   "de": "anselme",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#d8578f",
-    "#1a1920"
-   ],
-   "triangles": 2272,
-   "octets": 165320
-  },
-  "haut-cuir": {
-   "famille": "haut",
-   "nom": "Cuir et chaîne dorée",
-   "de": "lenny",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#6a1626",
-    "#2a1016"
-   ],
-   "triangles": 2296,
-   "octets": 166926
-  },
-  "haut-debardeur": {
-   "famille": "haut",
-   "nom": "Débardeur",
-   "de": "bruno",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#e2dacb",
-    "#6a7a8c"
-   ],
-   "triangles": 818,
-   "octets": 72742
-  },
-  "haut-chemisette": {
-   "famille": "haut",
-   "nom": "Chemisette et stylos",
-   "de": "kevin",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#f3eec4",
-    "#1f8a7a"
-   ],
-   "triangles": 1774,
-   "octets": 152122
-  },
-  "haut-pourpoint": {
-   "famille": "haut",
-   "nom": "Pourpoint et fraise",
-   "de": "malo",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#1f5f66",
-    "#e0b85a"
-   ],
-   "triangles": 2336,
-   "octets": 190290
-  },
-  "haut-noel": {
-   "famille": "haut",
-   "nom": "Veste de Père Noël",
-   "de": "noel",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#c41c22",
-    "#f4efe4"
-   ],
-   "triangles": 1874,
-   "octets": 135744
-  },
-  "haut-spatial": {
-   "famille": "haut",
-   "nom": "Combinaison spatiale",
-   "de": "comete",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#c8ced8",
-    "#d8302c"
-   ],
-   "triangles": 2286,
-   "octets": 176938
-  },
-  "haut-psychedelique": {
-   "famille": "haut",
-   "nom": "Tee-shirt psychédélique",
-   "de": "sunny",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#e0482c",
-    "#2f7fc0"
-   ],
-   "triangles": 1700,
-   "octets": 178440
-  },
-  "haut-gilet-franges": {
-   "famille": "haut",
-   "nom": "Gilet à franges",
-   "de": "sunny",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#a8642e",
-    "#3a8fb0"
-   ],
-   "triangles": 2278,
-   "octets": 207044
-  },
-  "haut-marine": {
-   "famille": "haut",
-   "nom": "Habit bleu et cocarde",
-   "de": "margot",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#2a3f7a",
-    "#b02a34"
-   ],
-   "triangles": 2288,
-   "octets": 171708
-  },
-  "haut-mariniere": {
-   "famille": "haut",
-   "nom": "Marinière",
-   "de": "katya",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#ece8dc",
-    "#2a4478"
-   ],
-   "triangles": 958,
-   "octets": 87638
-  },
-  "haut-neon": {
-   "famille": "haut",
-   "nom": "Blouson lumineux",
-   "de": "nyx",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#34384a",
-    "#2ee6ff"
-   ],
-   "triangles": 1916,
-   "octets": 135468
-  },
-  "haut-tunique": {
-   "famille": "haut",
-   "nom": "Tunique et collier",
-   "de": "itzel",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#c8583a",
-    "#1fa08c"
-   ],
-   "triangles": 1908,
-   "octets": 170000
-  },
-  "bas-jean": {
-   "famille": "bas",
-   "nom": "Jean à revers",
-   "de": "eddie",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#34558a",
-    "#5a3420"
-   ],
-   "triangles": 1048,
-   "octets": 72392
-  },
-  "bas-pinces": {
-   "famille": "bas",
-   "nom": "Pantalon à pinces",
-   "de": "marlow",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#54483f",
-    "#2a1a12"
-   ],
-   "triangles": 1048,
-   "octets": 68860
-  },
-  "bas-treillis": {
-   "famille": "bas",
-   "nom": "Treillis",
-   "de": "katya",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#6a6e48",
-    "#3c3a28"
-   ],
-   "triangles": 1464,
-   "octets": 110804
-  },
-  "bas-short": {
-   "famille": "bas",
-   "nom": "Short long",
-   "de": "lenny",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#26262e",
-    "#e8e2d6"
-   ],
-   "triangles": 1192,
-   "octets": 75512
-  },
-  "bas-pattes": {
-   "famille": "bas",
-   "nom": "Pattes d'éléphant",
-   "de": "johnny",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#46688f",
-    "#a5713f"
-   ],
-   "triangles": 952,
-   "octets": 66436
-  },
-  "bas-bouffant": {
-   "famille": "bas",
-   "nom": "Culotte bouffante",
-   "de": "malo",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#c8922e",
-    "#8a2c1e"
-   ],
-   "triangles": 1356,
-   "octets": 106362
-  },
-  "bas-dechire": {
-   "famille": "bas",
-   "nom": "Jean déchiré",
-   "de": "lenny",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#34496e",
-    "#17141a"
-   ],
-   "triangles": 952,
-   "octets": 66330
-  },
-  "bas-raye": {
-   "famille": "bas",
-   "nom": "Pantalon rayé",
-   "de": "anselme",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#5a5a66",
-    "#24242c"
-   ],
-   "triangles": 920,
-   "octets": 92278
-  },
-  "bas-cuisinier": {
-   "famille": "bas",
-   "nom": "Pantalon de cuisinier",
-   "de": "gaston",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#e8e4da",
-    "#2e323e"
-   ],
-   "triangles": 884,
-   "octets": 109370
-  },
-  "bas-spatial": {
-   "famille": "bas",
-   "nom": "Bas de combinaison",
-   "de": "comete",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#c8ced8",
-    "#d8302c"
-   ],
-   "triangles": 1324,
-   "octets": 95726
-  },
-  "bas-noel": {
-   "famille": "bas",
-   "nom": "Pantalon de Père Noël",
-   "de": "noel",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#c41c22",
-    "#f4efe4"
-   ],
-   "triangles": 1184,
-   "octets": 77082
-  },
-  "bas-pantalon": {
-   "famille": "bas",
-   "nom": "Genouillères",
-   "de": "rouille",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#5a5344",
-    "#4a3022"
-   ],
-   "triangles": 1276,
-   "octets": 86106
-  },
-  "bas-bermuda": {
-   "famille": "bas",
-   "nom": "Bermuda de treillis",
-   "de": "katya",
-   "canaux": [
-    "peau",
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#6b7444",
-    "#3a3822"
-   ],
-   "triangles": 1284,
-   "octets": 92336
-  },
-  "chaussures-toile": {
-   "famille": "chaussures",
-   "nom": "Baskets montantes",
-   "de": "eddie",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#2450a0",
-    "#c8402f"
-   ],
-   "triangles": 788,
-   "octets": 55420
-  },
-  "chaussures-ville": {
-   "famille": "chaussures",
-   "nom": "Richelieus bicolores",
-   "de": "donato",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#1c1816",
-    "#efe6d4"
-   ],
-   "triangles": 572,
-   "octets": 43936
-  },
-  "chaussures-santiags": {
-   "famille": "chaussures",
-   "nom": "Santiags",
-   "de": "cowboy",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#6a3a1e",
-    "#e0b060"
-   ],
-   "triangles": 524,
-   "octets": 39930
-  },
-  "chaussures-rangers": {
-   "famille": "chaussures",
-   "nom": "Rangers",
-   "de": "katya",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#26221f",
-    "#8a7a5c"
-   ],
-   "triangles": 716,
-   "octets": 54624
-  },
-  "chaussures-boucles": {
-   "famille": "chaussures",
-   "nom": "Souliers à boucle",
-   "de": "malo",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#241c1a",
-    "#a3241f"
-   ],
-   "triangles": 716,
-   "octets": 53140
-  },
-  "chaussures-spatiales": {
-   "famille": "chaussures",
-   "nom": "Bottes spatiales",
-   "de": "comete",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#d8302c",
-    "#f4c430"
-   ],
-   "triangles": 704,
-   "octets": 50432
-  },
-  "chaussures-sabots": {
-   "famille": "chaussures",
-   "nom": "Sabots de cuisine",
-   "de": "gaston",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#26262c",
-    "#e8e4da"
-   ],
-   "triangles": 676,
-   "octets": 47306
-  },
-  "chaussures-derbies": {
-   "famille": "chaussures",
-   "nom": "Derbies, chaussettes",
-   "de": "lucienne",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#5a3018",
-    "#e8dcc4"
-   ],
-   "triangles": 668,
-   "octets": 48964
-  },
-  "chaussures-bottines": {
-   "famille": "chaussures",
-   "nom": "Bottines lacées",
-   "de": "katya",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#3a2418",
-    "#d8c8a0"
-   ],
-   "triangles": 772,
-   "octets": 58014
-  },
-  "chaussures-baskets": {
-   "famille": "chaussures",
-   "nom": "Baskets",
-   "de": "victoria",
-   "canaux": [
-    "tissu1",
-    "tissu2",
-    "fixe"
-   ],
-   "tissus": [
-    "#f3f3f0",
-    "#2f55c4"
-   ],
-   "triangles": 788,
-   "octets": 54954
   }
  }
 }

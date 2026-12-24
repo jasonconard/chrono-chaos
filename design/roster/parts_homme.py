@@ -456,11 +456,12 @@ def treillis(b):   # Katya : poches sur les cuisses, bas resserre
     tour_jambe(b,'pant',[(.104,.056,.068,.004),(.101,.069,.083,.004),(.132,.071,.085,.004),(.135,.060,.072,.004)])
 def peindre_treillis(c):
     p=c.M('pant','poche'); c.tissu('pant','poche','sangle',pli=.20); q=c.pos*np.array([1,1,1.5]); a,d=noise(q,13,31),noise(q,15,47); f=noise(c.pos,60,5)*.10; c.mix(p,T('tissu2'),st(.545,.560,a+f)); c.mix(p,T('tissu1',.52),st(.600,.612,d+f)); c.line(c.M('poche'),c.z-.722,.0015,T('tissu1',.4),.7)
-def short(b):   # Lenny, l'ete : short long, a bandes
+def short(b,jambes=True):   # Lenny, l'ete : short long, a bandes
     pantalon(b,'short',BASSIN,FOURCHE,[(.838,.110,.128,.003),(.785,.110,.126,.002),(.72,.111,.126,.0),(.64,.113,.127,-.002),(.590,.117,.128,-.003),(.568,.118,.129,-.004),(.573,.096,.106,-.004),(.612,.081,.092,-.002)],h=8)
     for i,q in enumerate(b.w):   # le bas du short suit la cuisse seule : le genou en sort au lieu de le traverser
         if b.v[i][2]<.80: b.w[i]={'thigh.L' if b.v[i][0]>0 else 'thigh.R':1}
-    z,a,c=CHEVILLE; jambe(b,'peau',[(.68,.074,.086,.0),(.60,.068,.078,-.002),(.545,.0625,.0725,-.006),(.515,.0600,.0700,-.007),(.480,.0570,.0660,-.002),(.430,.0585,.0690,.006),(.370,.0590,.0720,.010),(.300,.0520,.0640,.009),(.220,.0425,.0520,.004),(.160,.0385,.0465,.002),(z,a,c,.001)],caps=(1,0)); ceinture(b,'taille')
+    z,a,c=CHEVILLE; ceinture(b,'taille')
+    if jambes: jambe(b,'peau',[(.68,.074,.086,.0),(.60,.068,.078,-.002),(.545,.0625,.0725,-.006),(.515,.0600,.0700,-.007),(.480,.0570,.0660,-.002),(.430,.0585,.0690,.006),(.370,.0590,.0720,.010),(.300,.0520,.0640,.009),(.220,.0425,.0520,.004),(.160,.0385,.0465,.002),(z,a,c,.001)],caps=(1,0))
     for x in(-1,1): b.tube('cordon',[(.010*x,-.138,1.028),(.020*x,-.146,.985),(.024*x,-.142,.950)],[(.0042,.0042)]*3,wP,n=5,up=X)
 def peindre_short(c):
     c.tissu('short','taille','cordon',pli=.24); c.nue('peau'); s=c.M('short'); l=(np.arctan2(c.ax-np.interp(c.z,[.53,.965],[K.knee,K.hipx+.012]),-(c.y))-1.571)*.115
@@ -478,13 +479,13 @@ def cuisse_seule(b,i0=0,z0=.80):
     for i in range(i0,len(b.w)):
         if b.v[i][2]<z0: b.w[i]={'thigh.L' if b.v[i][0]>0 else 'thigh.R':1}
 def lateral(c): return np.arctan2(c.ax-np.interp(c.z,[0,.13,.53,.965],[K.ank,K.ank,K.knee,K.hipx+.012]),-c.y)
-def bouffant(b):   # Malo : culotte bouffante a crevés, au genou, et bas de fil
+def bouffant(b,jambes=True):   # Malo : culotte bouffante a crevés, au genou, et bas de fil
     pantalon(b,'culotte',BASSIN,FOURCHE,[(.838,.122,.139,.003),(.785,.133,.149,.003),(.72,.136,.151,.002),(.665,.127,.140,.0),(.622,.103,.114,-.001),(.606,.084,.094,-.002)],h=8); cuisse_seule(b); ceinture(b,'ruban','laiton')
     jambe(b,'ruban',[(.622,.074,.084,-.002),(.620,.0900,.1000,-.002),(.590,.0880,.0980,-.003),(.588,.0700,.0800,-.003)]); cuisse_seule(b); g=K.legc(.605)
     b.ball('ruban',(g.x+.092,g.y-.012,.606),.013,{'thigh.L':1},'B',n=6,m=3); [b.tube('ruban',[(g.x+.092,g.y-.012,.606),(g.x+.106,g.y-.012+o,.606+h),(g.x+.106,g.y-.012+o*1.7,.606+h*1.2)],[(.005,.004),(.014,.005),(.012,.003)],{'thigh.L':1},'B',n=5,up=X) for o,h in((-.022,.012),(.020,-.022))]
-    jambe(b,'bas_',[(z,a+.0015,c+.0015,o) if z>.12 else (z,a,c,o) for z,a,c,o in MOLLET[1:]],caps=(1,0))
+    if jambes: jambe(b,'bas_',[(z,a+.0015,c+.0015,o) if z>.12 else (z,a,c,o) for z,a,c,o in MOLLET[1:]],caps=(1,0))
 def peindre_bouffant(c):
-    c.tissu('culotte','ruban',pli=.18); k=c.M('culotte'); u=lateral(c); q=((u*11/(2*np.pi))%1); s=k&(c.z<.965); c.mix(s,T('tissu2'),.95*st(.15,.11,np.abs(q-.5))); c.mix(s,T('tissu1',.55),.55*st(.05,.02,np.abs(np.abs(q-.5)-.16))); c.mix(k,T('tissu1',1.35),.30*st(.2,.95,c.nz)*(np.abs(q-.5)>.15)); c.tissu('bas_',pli=.05); b=c.M('bas_'); c.mix(b,'cfc6b2',.40*st(.20,.10,np.abs(((u*20/(2*np.pi))%1)-.5))); c.glow[b]=.42
+    c.tissu('culotte','ruban',pli=.18); k=c.M('culotte'); u=lateral(c); q=((u*11/(2*np.pi))%1); s=k&(c.z<.965); c.mix(s,T('tissu2'),.95*st(.15,.11,np.abs(q-.5))); c.mix(s,T('tissu1',.55),.55*st(.05,.02,np.abs(np.abs(q-.5)-.16))); c.mix(k,T('tissu1',1.35),.30*st(.2,.95,c.nz)*(np.abs(q-.5)>.15)); c.tissu(*(k for k in('bas_',) if k in c.pids),pli=.05); b=c.M('bas_'); c.mix(b,'cfc6b2',.40*st(.20,.10,np.abs(((u*20/(2*np.pi))%1)-.5))); c.glow[b]=.42
 def dechire(b):   # Lenny : jean serre, genoux dechires, ourlet effiloche
     bas(b,'jean',[(.838,.099,.117,.003),(.785,.095,.110,.001),(.72,.089,.102,.0),(.62,.079,.091,-.002),(.565,.077,.089,-.005),(.52,.074,.086,-.006),(.47,.071,.083,.0),(.38,.071,.087,.006),(.27,.068,.082,.006),(.17,.0665,.081,.004),(.124,.0675,.0825,.004),(.129,.055,.069,.004)]); ceinture(b,'cuir'); b.box('or_',(0,-.139,1.028),(.027,.007,.019),K.wT); b.box('cuir',(0,-.143,1.028),(.014,.006,.009),K.wT)
 def peindre_dechire(c):
@@ -515,9 +516,10 @@ def genouilleres(b):   # Rouille : genouilleres de cuir, large ceinture
     jambe(b,'genou',[(.622,.080,.093,-.002),(.620,.1040,.1170,-.002),(.565,.1030,.1175,-.0045),(.520,.1000,.1150,-.0055),(.470,.0940,.1080,.0),(.468,.074,.086,.0)]); [jambe(b,'cuir',[(z+.010,a-.012,c-.012,o),(z+.007,a,c,o),(z-.007,a,c,o),(z-.010,a-.012,c-.012,o)]) for z,a,c,o in((.484,.0985,.1125,-.001),)]
 def peindre_genouilleres(c):
     c.tissu('pant',pli=.28); r=c.M('rouille_'); c.mix(r,'d8803a',.7*st(.52,.70,c.n2)); c.mix(r,'4a2418',.7*st(.45,.25,c.n1)); p=c.M('pant'); c.line(p&(c.z<.90),(np.abs(lateral(c))-1.571)*.09,.0024,T('tissu1',.55),.7); c.mix(p,T('tissu1',.62),.45*st(.56,.76,noise(c.pos,10,5))*(c.z<.75)); g=c.M('genou'); c.line(g&(c.y<0),np.abs(lateral(c)*.09)-.040,.0014,T('tissu2',2.2),.7); c.mix(g,T('tissu2',.7),.45*st(.5,.75,c.n2)); c.line(p&(c.y<-.05)&(c.z>.90)&(c.z<1.0),(np.hypot(c.ax-.165,c.z-1.01)-.062),.0016,T('tissu1',.5),.8)
-def bermuda(b):   # Katya : la coupe du treillis, arretee au genou
+def bermuda(b,jambes=True):   # Katya : la coupe du treillis, arretee au genou
     pantalon(b,'toile',BASSIN,FOURCHE,[(.838,.109,.127,.003),(.785,.110,.125,.002),(.72,.110,.123,.0),(.655,.110,.122,-.001),(.612,.111,.123,-.002),(.590,.112,.124,-.003),(.595,.090,.102,-.003),(.625,.080,.092,-.002)],h=8); cuisse_seule(b); ceinture(b,'sangle','laiton'); g=K.legc(.715)
-    b.box('toile',(g.x+.104,.004,.712),(.018,.054,.062),K.wL,'B',bev=.15); jambe(b,'peau',MOLLET,caps=(1,0))
+    b.box('toile',(g.x+.104,.004,.712),(.018,.054,.062),K.wL,'B',bev=.15)
+    if jambes: jambe(b,'peau',MOLLET,caps=(1,0))
 def peindre_bermuda(c):
     c.tissu('toile','sangle',pli=.18); c.nue('peau'); q=c.M('toile'); g=lambda f,s:noise(c.pos*np.array([1,1,1.5]),f,s); c.mix(q,T('tissu1',.62),.95*st(.555,.575,g(11,61))); c.mix(q,T('tissu1',1.45,1.25,1.0),.9*st(.60,.62,g(13,62))); c.mix(q,T('tissu1',.34),.9*st(.67,.69,g(15,63))); c.line(q&(c.z<.70),c.z-.610,.0016,T('tissu1',.4),.8); c.line(q&(c.ax>.17)&(np.abs(c.z-.738)<.02),c.z-.741,.0014,T('tissu1',.35),.8)
 
@@ -664,5 +666,10 @@ PIECES={
  'chaussures-baskets':habit('chaussures',baskets,peindre_baskets,'Baskets','victoria',('f3f3f0','2f55c4'),dict(basket=C1,sole=('dcdcd8','plain'),lacet=('f6eee6','plain'),chaussette=BLANC),uvk=dict(basket=1.3,sole=.6,chaussette=.7)),
 }
 P.PIECES=PIECES
+def sans_jambes(p):
+    """la meme piece sans la peau ni les bas sous l'ourlet : le jeu y met la piece « jambes » choisie. PIECES garde les jambes, parts.py s'en sert"""
+    f=lambda c:p['detail'](c); f.canaux=tuple(k for k in p['detail'].canaux if k!='peau'); return dict(p,build=lambda b:p['build'](b,jambes=False),detail=f,mats={k:v for k,v in p['mats'].items() if k not in('peau','bas_')},regles=dict(p.get('regles',{}),jambes=True))
+JAMBES_A_PART={n:sans_jambes(PIECES[n]) for n in('bas-short','bas-bermuda','bas-bouffant')}
 if __name__=='__main__':
+    PIECES.update(JAMBES_A_PART)
     P.lancer(PIECES)

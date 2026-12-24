@@ -128,6 +128,10 @@ return {
   jambes: [of("jambes").flatMap((jambes) => [["bas-jupe-carreaux", "haut", 20], ["bas-jupe-carreaux", "haut", 200], ["tenue-gothique-corset", null, 20]].map(([id, top, turn]) => ({ design: 0, wear: { jambes, chaussures: "chaussures-talons", ...(top ? { bas: id } : { tenue: id }) }, bone: "hips", up: -0.5, tall: 1.12, turn, label: name(jambes) }))), 9, 260, 380],
   // chaque paire de jambes sous un short, une robe courte et une robe longue (les bas de l'homme)
   jambesCourt: [of("jambes").flatMap((jambes) => [[{ bas: "bas-short" }, { turn: 20 }], [{ bas: "bas-short" }, { turn: 200 }], [{ tenue: "tenue-annees60" }, { turn: 30 }], [{ tenue: "tenue-annees30" }, { clip: "Run", at: 1.1, turn: 215 }]].filter(([wear]) => Object.values(wear).every((id) => pieces[id])).map(([wear, shot]) => ({ design: 0, wear: { jambes, ...wear }, bone: "hips", up: -0.42, tall: 1.2, label: name(jambes), ...shot }))), 8, 280, 380],
+  // chaque tenue avec chaque coiffure, chaque chapeau, chaque paire de chaussures
+  matTenueCoiffure: [...cross("coiffure", "tenue", { turn: 200, clip: "Run", at: 1.2, bone: "neck", up: 0.02, tall: 0.8 }), 260, 280],
+  matTenueChapeau: [...cross("chapeau", "tenue", { turn: 150, bone: "neck", up: 0.1, tall: 0.95 }), 260, 280],
+  matTenueChaussures: [...cross("chaussures", "tenue", { turn: 60, clip: "Run", at: 1.35, bone: "hips", up: -0.42, tall: 1.05 }), 260, 260],
   taches: [[0, 1].map((design) => ({ design, stain: true, turn: 10, label: "taches (stains.ts)" })), 2, 400, 700],
 };
 };
