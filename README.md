@@ -142,6 +142,8 @@ Le gyroscope et les vibrations se règlent dans les réglages, depuis le menu ou
 
 Les menus aussi répondent, par un son et une vibration (`src/app/shared/ui-feel.ts`) : le service écoute toute la page et reconnaît le bouton touché, donc un nouveau bouton n'a rien à ajouter. `data-cue` impose un autre retour. Les sons suivent « Volume » et « Tirs et bruits ».
 
+La **musique des menus** (« Néon », deux minutes en boucle, `src/assets/music/menu.mp3`) démarre au premier appui, passe d'un écran à l'autre et s'efface au lancement d'une partie (`src/app/shared/menu-music.ts`). Elle a son volume dans les réglages ; à zéro, elle n'est pas chargée.
+
 Tendre l'arc se sent dans la main : des impulsions de plus en plus fortes, un déclic à fond, puis un léger tremblement tant qu'on tient (`effort` dans `src/app/haptics/haptics.ts`). Le lance-pierre fait pareil, en plus souple.
 
 ## Essayer sur un téléphone
@@ -226,6 +228,7 @@ L'ambiance de chaque carte (`src/app/audio/scenery.ts` : qui s'entend où et qua
 node --env-file=.env tools/make-sounds.mjs          # ce qui manque, sans rien dépenser
 node --env-file=.env tools/make-sounds.mjs <nom>    # fabrique ce son (crédits)
 node tools/make-ambience.mjs                        # ambiance des cartes : aucun crédit
+node tools/make-music.mjs neon                      # musique des menus, à copier dans src/assets/music/menu.mp3
 node tools/listen.mjs                               # page d'écoute : design/sounds/ecoute.html
 node tools/make-bank.mjs                            # réunit les sons gardés pour le jeu
 ```

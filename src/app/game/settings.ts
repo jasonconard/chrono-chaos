@@ -24,6 +24,8 @@ export interface Settings {
   readonly cries: number;
   /** Le vent, le piano, les bruits de la ville */
   readonly ambience: number;
+  /** Celle des menus */
+  readonly music: number;
   /** Vitesse de visée, de -10 à 10 */
   readonly aim: number;
   /** Montre les mesures du jeu */
@@ -36,7 +38,8 @@ export interface Settings {
 export const DEFAULTS: Settings = {
   gyro: nativeFeel()?.hasGyro() ? 8 : 0,
   ...{ haptics: true, level: "normal", fps: false, gore: false },
-  ...{ volume: 80, effects: 90, cries: 50, ambience: 60, aim: 0 },
+  ...{ volume: 80, effects: 90, cries: 50, ambience: 60 },
+  ...{ music: 60, aim: 0 },
 };
 
 /** De la moitié au double */
@@ -59,7 +62,7 @@ export function loadSettings(): Settings {
     const flag = (key: "haptics" | "fps" | "gore") =>
       typeof saved[key] === "boolean" ? saved[key] : DEFAULTS[key];
     const level = (
-      key: "volume" | "effects" | "cries" | "ambience" | "aim",
+      key: "volume" | "effects" | "cries" | "ambience" | "music" | "aim",
       min = 0,
     ) => {
       const value = saved[key];
@@ -74,7 +77,7 @@ export function loadSettings(): Settings {
       ...{ haptics: flag("haptics"), fps: flag("fps"), gore: flag("gore") },
       ...{ volume: level("volume"), effects: level("effects") },
       ...{ cries: level("cries"), ambience: level("ambience") },
-      aim: level("aim", -10),
+      ...{ music: level("music"), aim: level("aim", -10) },
     };
   } catch {
     return DEFAULTS;

@@ -18,7 +18,8 @@ describe("réglages", () => {
   it("retrouve ce qui a été choisi", () => {
     const chosen: Settings = {
       ...{ gyro: 11, haptics: false, level: "hard", fps: true, gore: true },
-      ...{ volume: 0, effects: 35, cries: 100, ambience: 15, aim: -10 },
+      ...{ volume: 0, effects: 35, cries: 100, ambience: 15 },
+      ...{ music: 5, aim: -10 },
     };
     saveSettings(chosen);
     expect(loadSettings()).toEqual(chosen);
@@ -27,7 +28,7 @@ describe("réglages", () => {
   it("écarte ce qui est abîmé", () => {
     localStorage.setItem(
       "fps-settings",
-      '{"gyro":"turbo","haptics":3,"level":"boss","volume":"fort","cries":900,"ambience":-4,"aim":-40,"fps":1,"gore":"oui"}',
+      '{"gyro":"turbo","haptics":3,"level":"boss","volume":"fort","cries":900,"ambience":-4,"music":101,"aim":-40,"fps":1,"gore":"oui"}',
     );
     expect(loadSettings()).toEqual(DEFAULTS);
     for (const gyro of [-1, 17, 2.5]) {

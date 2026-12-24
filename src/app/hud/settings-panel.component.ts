@@ -154,6 +154,7 @@ export class SettingsPanelComponent {
     { key: "effects", label: "Tirs et bruits" },
     { key: "cries", label: "Cris" },
     { key: "ambience", label: "Ambiance" },
+    { key: "music", label: "Musique" },
   ] as const;
   protected readonly speed = computed(() =>
     aimGain(this.settings().aim).toLocaleString("fr-FR", {
@@ -194,7 +195,7 @@ export class SettingsPanelComponent {
   }
 
   protected slide(
-    key: "volume" | "effects" | "cries" | "ambience" | "aim" | "gyro",
+    key: (typeof this.levels)[number]["key"] | "aim" | "gyro",
     event: Event,
   ) {
     this.save({ [key]: (event.target as HTMLInputElement).valueAsNumber });

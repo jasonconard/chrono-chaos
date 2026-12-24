@@ -11,7 +11,7 @@ describe("mixage", () => {
   });
 
   it("coupe tout à zéro", () => {
-    const silent = mix({ volume: 0, effects: 0, cries: 0, ambience: 0 });
-    expect(silent).toEqual({ master: 0, effects: 0, cries: 0, ambience: 0 });
+    const none = { effects: 0, cries: 0, ambience: 0, music: 0 };
+    expect(mix({ volume: 0, ...none })).toEqual({ master: 0, ...none });
   });
 });
