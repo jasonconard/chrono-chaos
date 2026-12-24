@@ -4,10 +4,12 @@ import {
   FEATURES,
   type Hex,
   type Look,
+  readShape,
   SLOTS,
   type Slot,
 } from "../sim/look";
 import { PALETTES } from "./look-colors";
+import { FIGURES } from "./look-figures";
 
 type Random = () => number;
 
@@ -74,8 +76,10 @@ const OUTFITS: readonly (readonly [Hex, Hex, Hex, Hex])[] = [
   ["#1f2f57", "#e86fa0", "#f4efe6", "#e86fa0"],
 ];
 
-/** Un chapeau, deux fois sur cinq ; une barbe aussi */
-const CHANCES: Partial<Record<Slot, number>> = { chapeau: 0.4, barbe: 0.4 };
+/** Un chapeau, deux fois sur cinq ; une barbe aussi ; une tenue complète, une fois sur trois */
+const CHANCES: Partial<Record<Slot, number>> = {
+  ...{ chapeau: 0.4, barbe: 0.4, tenue: 0.33 },
+};
 
 function isWorn(slot: Slot, random: Random): boolean {
   const chance = CHANCES[slot];
@@ -97,6 +101,8 @@ export function randomLook(
   const { peau, cheveux, levres, paupieres } = pick(COMPLEXIONS, random);
   const bare = body === "homme";
   const [main, accent, under, shoes] = pick(OUTFITS, random);
+  // (une fois sur deux, la silhouette du corps)
+  const shape = random() < 0.5 ? null : readShape(pick(FIGURES, random).shape);
   return {
     ...{ body, pieces },
     colors: {
@@ -106,9 +112,11 @@ export function randomLook(
       levres: bare ? levres[0]! : pick(levres, random),
       paupieres: bare ? paupieres[0]! : pick(paupieres, random),
     },
+    ...(shape && { shape }),
     fabrics: {
       ...{ haut: [main, accent], bas: [under, main] },
       ...{ chaussures: [shoes, accent], chapeau: [main, under] },
+      ...{ tenue: [main, accent], jambes: [accent, main] },
     },
   };
 }

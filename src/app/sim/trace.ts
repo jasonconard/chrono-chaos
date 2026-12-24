@@ -1,4 +1,5 @@
 import { CAST, Fighter } from "./fighter";
+import { sizeOf } from "./look";
 import { Hit, Ray, castRay } from "./ray";
 import type { Block } from "./room";
 import { spares } from "./score";
@@ -40,7 +41,8 @@ export function trace(
     if (other === by || !other.alive || spares(rules, by, other)) {
       continue;
     }
-    const near = rayZones(ray, other.body, CAST[other.cast], touch);
+    const size = other.made ? sizeOf(other.made.look.shape) : undefined;
+    const near = rayZones(ray, other.body, CAST[other.cast], touch, size);
     if (near && touch.t < (hit?.t ?? range)) {
       const { t, zone, side, nx, ny, nz } = touch;
       hit = {

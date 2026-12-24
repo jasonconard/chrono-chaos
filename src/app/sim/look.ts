@@ -16,15 +16,15 @@ export type Feature = "yeux" | "sourcils" | "nez" | "bouche";
 
 export const SLOTS = [
   ...["visage", ...FEATURES, "barbe", "coiffure", "chapeau"],
-  ...["haut", "bas", "chaussures"],
+  ...["haut", "bas", "tenue", "jambes", "chaussures"],
 ] as readonly Slot[];
 export type Slot =
   | ("visage" | Feature | "barbe" | "coiffure" | "chapeau")
-  | ("haut" | "bas" | "chaussures");
+  | ("haut" | "bas" | "tenue" | "jambes" | "chaussures");
 
 /** Ce qu'on peut ne pas porter */
 export const isOptional = (slot: Slot): boolean =>
-  slot === "chapeau" || slot === "barbe";
+  slot === "chapeau" || slot === "barbe" || slot === "tenue";
 
 /** Les couleurs du corps, communes à toutes les pièces */
 export const TINTS = [
@@ -44,19 +44,34 @@ export const MOODS = [
 ] as const;
 export type Mood = (typeof MOODS)[number];
 
+/** Les jauges de la silhouette, de -NOTCH à NOTCH ; zéro : le corps tel quel */
+export const MEASURES = [
+  ...(["taille", "corpulence", "tete", "epaules", "poitrine"] as const),
+  ...(["ventre", "hanches", "bras", "cuisses", "mollets"] as const),
+] as const;
+export type Measure = (typeof MEASURES)[number];
+export const NOTCH = 5;
+export type Shape = Readonly<Partial<Record<Measure, number>>>;
+
+/** Sa taille, en part de celle de son corps : les zones à toucher la suivent */
+export const sizeOf = (shape?: Shape): number =>
+  1 + ((shape?.taille ?? 0) / NOTCH) * 0.08;
+
 /** « #rrvvbb » */
 export type Hex = string;
 
 /** L'apparence d'un personnage créé : elle s'enregistre, et s'enverra en ligne */
 export interface Look {
   readonly body: BodyId;
-  /** Le nom de chaque pièce ; seuls le chapeau et la barbe peuvent manquer */
+  /** Le nom de chaque pièce ; le chapeau, la barbe et la tenue complète peuvent manquer */
   readonly pieces: Readonly<Partial<Record<Slot, string>>>;
   readonly colors: Readonly<Record<Tint, Hex>>;
   /** Les deux tissus de chaque pièce ; sans eux, ceux de sa fiche */
   readonly fabrics: Readonly<Partial<Record<Slot, readonly [Hex, Hex]>>>;
   readonly pose?: Pose;
   readonly mood?: Mood;
+  /** Sans les jauges à zéro ; absente : le corps tel quel */
+  readonly shape?: Shape;
 }
 
 /** Ce qui distingue un personnage créé d'un personnage de la troupe */
@@ -78,16 +93,17 @@ export const isHex = (value: unknown): value is Hex =>
 
 /** Une apparence venue d'ailleurs, vérifiée ; nulle si elle ne tient pas debout */
 export function readLook(value: unknown): Look | null {
-  const { body, pieces, colors, fabrics, ...manner } = (value ?? {}) as {
+  const { body, pieces, colors, fabrics, shape, ...manner } = (value ?? {}) as {
     [key in keyof Look]?: Record<string, unknown> | string;
   };
+  const figure = readShape(shape);
   const pose = POSES.find((one) => one === manner.pose);
   const mood = MOODS.find((one) => one === manner.mood);
   const known = BODY_IDS.find((id) => id === body);
   if (!known) {
     return null;
   }
-  const chosen = withFeatures(pieces);
+  const chosen = withLegs(withFeatures(pieces));
   const worn: Partial<Record<Slot, string>> = {};
   const dyed: Partial<Record<Slot, readonly [Hex, Hex]>> = {};
   for (const slot of SLOTS) {
@@ -102,6 +118,15 @@ export function readLook(value: unknown): Look | null {
       dyed[slot] = [pair[0], pair[1]];
     }
   }
+  const tights = at(fabrics, "bas");
+  if (at(pieces, "jambes") === undefined && worn.jambes === TIGHTS) {
+    // (le collant était le second tissu de la jupe)
+    const second: unknown = Array.isArray(tights) ? tights[1] : null;
+    const color = worn.bas === BREECHES ? HOSE : second;
+    if (isHex(color)) {
+      dyed.jambes = [color, color];
+    }
+  }
   const tints = TINTS.map((tint) => [tint, at(colors, tint)] as const);
   if (!tints.every(([, color]) => isHex(color))) {
     return null;
@@ -113,7 +138,35 @@ export function readLook(value: unknown): Look | null {
     fabrics: dyed,
     ...(pose && { pose }),
     ...(mood && { mood }),
+    ...(figure && { shape: figure }),
   };
+}
+
+/** Des jauges venues d'ailleurs, ramenées à leurs crans ; nulles si rien ne change */
+export function readShape(value: unknown): Shape | null {
+  const shape: Partial<Record<Measure, number>> = {};
+  for (const measure of MEASURES) {
+    const notch = at(value, measure);
+    if (typeof notch === "number" && Math.round(notch)) {
+      shape[measure] = Math.max(-NOTCH, Math.min(NOTCH, Math.round(notch)));
+    }
+  }
+  return Object.keys(shape).length ? shape : null;
+}
+
+/** Avant, le collant était cousu à la jupe, et les autres jambes étaient nues */
+const TIGHTS = "jambes-collant";
+const BREECHES = "bas-bouffant";
+const SKIRTS: readonly unknown[] = ["bas-jupe", "bas-jupe-culotte", BREECHES];
+/** Les bas clairs de la culotte bouffante, qui ne se teignaient pas */
+const HOSE = "#f2ecdc";
+
+function withLegs(pieces: unknown): unknown {
+  if (!pieces || at(pieces, "jambes") !== undefined) {
+    return pieces;
+  }
+  const jambes = SKIRTS.includes(at(pieces, "bas")) ? TIGHTS : "jambes-nues";
+  return { ...(pieces as object), jambes };
 }
 
 /** Les visages d'avant qui portaient une barbe ou une moustache */

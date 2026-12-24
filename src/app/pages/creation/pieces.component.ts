@@ -16,6 +16,9 @@ import { type BodyId, type Slot, isOptional } from "../../sim/look";
 @Component({
   selector: "app-pieces",
   template: `
+    @if (hint()) {
+      <p>{{ hint() }}</p>
+    }
     @if (optional()) {
       <button
         class="cut"
@@ -24,7 +27,7 @@ import { type BodyId, type Slot, isOptional } from "../../sim/look";
         (click)="picked.emit(null)"
       >
         <b aria-hidden="true">–</b>
-        <span>{{ slot() === "barbe" ? "Aucune" : "Aucun" }}</span>
+        <span>{{ slot() === "chapeau" ? "Aucun" : "Aucune" }}</span>
       </button>
     }
     @for (piece of pieces(); track piece.image) {
@@ -60,6 +63,12 @@ import { type BodyId, type Slot, isOptional } from "../../sim/look";
       padding: 6px;
       overflow-y: auto;
       overscroll-behavior: contain;
+    }
+    p {
+      grid-column: 1 / -1;
+      color: var(--accent);
+      font-size: 0.9rem;
+      font-weight: 600;
     }
     button {
       --corner: 10px;
@@ -121,8 +130,10 @@ export class PiecesComponent {
   readonly body = input.required<BodyId>();
   readonly slot = input.required<Slot>();
   readonly catalog = input.required<Catalog>();
-  /** La pièce portée ; rien : pas de chapeau, ou pas de barbe */
+  /** La pièce portée ; rien : pas de chapeau, de barbe ou de tenue */
   readonly worn = input<string>();
+  /** Une remarque au-dessus des pièces */
+  readonly hint = input("");
   readonly picked = output<string | null>();
   /** Les images qui n'existent pas : le nom suffit */
   protected readonly missing = signal<readonly string[]>([]);
@@ -144,7 +155,8 @@ export class PiecesComponent {
       const opened = shown !== pieces;
       shown = pieces;
       const at = worn ? pieces.findIndex(({ id }) => id === worn) : -1;
-      const item = list.children[at + (this.optional() ? 1 : 0)];
+      const cards = list.querySelectorAll("button");
+      const item = cards[at + (this.optional() ? 1 : 0)];
       if (!item) {
         return;
       }

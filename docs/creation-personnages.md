@@ -4,7 +4,11 @@ Créer son propre personnage à partir des pièces de la troupe : visages, coiff
 
 ## Décidé
 
-- **Mélange :** seulement des pièces compatibles. Robes longues, armures et longs manteaux restent des tenues complètes.
+- **Mélange :** seulement des pièces compatibles. Robes, armures et longs manteaux sont des tenues complètes, dans leur propre rubrique (24 décembre 2026) : gothiques, uniformes d'école, robes d'époque, armures et manteaux, pour les deux corps.
+- **Jambes :** collants, bas, chaussettes hautes ou jambes nues se choisissent à part, sous une jupe, un short ou une robe.
+- **Silhouette :** « cartoon mesuré », de très mince à très costaud, par partie du corps. L'épaisseur ne change pas les zones à toucher.
+- **Taille :** environ plus ou moins 8 %. Les zones à toucher suivent ; la hauteur des yeux et la vitesse, non.
+- **Uniformes d'école :** sobres, au genou, et la poitrine y reste à la taille standard quel que soit le réglage.
 - **Corps :** une femme et un homme d'abord, puis quatre à six.
 - **Couleurs :** toutes dès la première version : peau, cheveux, vêtements, yeux et maquillage.
 - **Où :** en solo d'abord, en ligne ensuite.
@@ -19,6 +23,16 @@ Créer son propre personnage à partir des pièces de la troupe : visages, coiff
 - Chaque pièce est refaite pour chaque corps, sur des mesures communes (cou, poignets, taille, chevilles, crâne), en tête de `design/roster/parts.py`. Les longs cols et les bottes hautes ne les respectent pas : tenues complètes, ou règles en plus.
 - En partie, un personnage créé est un `Fighter` ordinaire : `cast` est celui dont il a le corps (animations, zones touchées), `made` porte son apparence et sa voix. On le joue, ou on l'invite parmi les bots, dans Arcade, étape Perso. En ligne aussi ; seul l'hôte choisit les bots.
 - Un personnage enregistré est une petite liste de numéros et de couleurs (`localStorage`), vérifiée à la lecture ; la même liste part en ligne, et le portrait à part.
+
+## Tenues et jambes : ce que le jeu attend
+
+- **Texture commune :** 1536 × 1024. Places (x, y, largeur, hauteur) : visage 0,0,512,512 ; haut 512,0,512,512 ; bas 512,512,512,512 ; tenue 512,0,512,1024 (celles du haut et du bas réunies) ; coiffure 0,512,512,256 ; chapeau 0,768,256,256 ; chaussures 256,768,256,160 ; mains 256,928,256,96 ; jambes 1024,0,512,512. Le reste (1024,512,512,512) est libre. Les UV d'une pièce vont de 0 à 1 dans sa place : déplacer une place ne demande pas de refaire les pièces.
+- **`famille: "jambes"`** : les deux jambes, de sous la taille à la cheville. La première de la liste, `jambes-nues`, sert par défaut. Jamais facultatif.
+- **`famille: "tenue"`** : facultatif. Remplace toujours le haut et le bas.
+- **`jambes: true`** sur la fiche d'un bas ou d'une tenue : les jambes se voient, le jeu ajoute la pièce « jambes ». Sans cela, il ne la dessine pas.
+- **`couvre: ["chaussures"]`** sur une tenue qui a ses propres bottes.
+- **`sage: true`** sur les uniformes d'école : la poitrine reste standard.
+- **Silhouette :** le jeu écarte ou resserre tous les sommets autour des os, de la même distance pour la peau et pour le tissu qui la couvre. Un vêtement doit donc rester à 4 mm au moins de ce qu'il couvre.
 
 ## Ajouter une pièce
 

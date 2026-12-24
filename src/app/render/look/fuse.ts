@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from "three/webgpu";
-import type { Cup, Tile } from "./catalog";
+import type { Cup, Size, Tile } from "./catalog";
+import { limbOf, type Mold, type Share } from "./shape";
 
 export interface Piece {
   /** Sans poids, elle suit tout entière le premier de ses os */
@@ -17,7 +18,8 @@ export interface Piece {
 export function fuse(
   pieces: readonly Piece[],
   bones: readonly string[],
-  size: number,
+  [wide, high]: Size,
+  mold: Mold | null = null,
 ): BufferGeometry {
   let vertices = 0;
   let corners = 0;
@@ -35,6 +37,8 @@ export function fuse(
     throw new Error("Trop de sommets pour un personnage");
   }
   const point = new Vector3();
+  const slope = new Vector3();
+  const share: Share = { armL: 0, armR: 0, legL: 0, legR: 0 };
   let v = 0;
   let c = 0;
   for (const { geometry, bones: own, tile, cup } of pieces) {
@@ -51,18 +55,30 @@ export function fuse(
       }
       return found;
     });
+    const limbs = own.map(limbOf);
     for (let i = 0; i < places.count; i++) {
       point.fromBufferAttribute(places, i);
       if (cup) {
         tuck(point, cup);
       }
+      slope.fromBufferAttribute(normals, i);
+      if (mold) {
+        share.armL = share.armR = share.legL = share.legR = 0;
+        for (let k = 0; weights && k < 4; k++) {
+          const limb = limbs[joints!.getComponent(i, k)];
+          if (limb) {
+            share[limb] += weights.getComponent(i, k);
+          }
+        }
+        mold(point, slope, share);
+      }
       point.toArray(position, (v + i) * 3);
-      point.fromBufferAttribute(normals, i).toArray(normal, (v + i) * 3);
+      slope.toArray(normal, (v + i) * 3);
       uv[(v + i) * 2] = Math.round(
-        ((tile[0] + uvs.getX(i) * tile[2]) / size) * 65535,
+        ((tile[0] + uvs.getX(i) * tile[2]) / wide) * 65535,
       );
       uv[(v + i) * 2 + 1] = Math.round(
-        ((tile[1] + uvs.getY(i) * tile[3]) / size) * 65535,
+        ((tile[1] + uvs.getY(i) * tile[3]) / high) * 65535,
       );
       for (let k = 0; k < 4; k++) {
         const share = weights ? weights.getComponent(i, k) : k ? 0 : 1;

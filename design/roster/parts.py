@@ -87,7 +87,7 @@ def cuire(o,W,H):
 def image(a,W,H,f,q):
     i=bpy.data.images.new('i',W,H,alpha=False); i.pixels.foreach_set(np.concatenate([np.clip(a,0,1),np.ones((len(a),1))],1).astype(np.float32).ravel()); s=bpy.context.scene.render.image_settings; s.file_format='WEBP'; s.color_mode='RGB'; s.quality=q
     i.filepath_raw=f; i.file_format='WEBP'; i.save(quality=q); return os.path.getsize(f)
-TUILES=dict(visage=(0,0,512,512),haut=(512,0,512,512),bas=(0,512,512,512),coiffure=(512,512,512,256),chapeau=(512,768,256,256),chaussures=(768,768,256,160),mains=(768,928,256,96))   # dans la texture de 1024
+TUILES=dict(visage=(0,0,512,512),haut=(512,0,512,512),bas=(512,512,512,512),tenue=(512,0,512,1024),coiffure=(0,512,512,256),chapeau=(0,768,256,256),chaussures=(256,768,256,160),mains=(256,928,256,96),jambes=(1024,0,512,512))   # dans la texture de 1536 x 1024 ; une tenue prend la place du haut et du bas
 def fabriquer(nom):
     t0=time.time(); P=PIECES[nom]; reset(); b=Body(K); P['build'](b); W,H=TUILES[P['famille']][2:]; mats=P['mats']; o=maillage(b,nom); me=o.data
     for k,v in (('pid',[float(p) for p in b.p]),('oreille',[float(b.pids[p]=='oreille') for p in b.p])): me.attributes.new(k,'FLOAT','FACE').data.foreach_set('value',v)
@@ -786,7 +786,7 @@ def ranger(fiches,ordre=()):
     import fcntl; os.makedirs(SORTIE,exist_ok=True); f=os.path.join(SORTIE,'pieces.json')
     with open(os.path.join(tempfile.gettempdir(),'pieces-%s.verrou'%os.path.basename(SORTIE)),'w') as v:
         fcntl.flock(v,fcntl.LOCK_EX); D=json.load(open(f))['pieces'] if os.path.exists(f) else {}; D.update(fiches); D={n:D[n] for n in [n for n in ordre if n in D]+[n for n in D if n not in ordre]}
-        json.dump(dict(texture=1024,tuiles=TUILES,pieces=D),open(f+'.neuf','w'),ensure_ascii=False,indent=1); os.replace(f+'.neuf',f)
+        json.dump(dict(texture=(1536,1024),tuiles=TUILES,pieces=D),open(f+'.neuf','w'),ensure_ascii=False,indent=1); os.replace(f+'.neuf',f)
 def lancer(pieces):
     noms=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
     # sans nom : tout, sauf ce que refont parts_visage.py et parts_tete.py

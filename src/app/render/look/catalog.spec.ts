@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Look } from "../../sim/look";
-import { type Catalog, choicesOf, type PartSheet, tileOf } from "./catalog";
+import {
+  type Catalog,
+  choicesOf,
+  isHidden,
+  type PartSheet,
+  shapeOf,
+  tileOf,
+} from "./catalog";
 
 const sheet = (id: string): [string, PartSheet] => {
   const famille = id.split("-")[0] as PartSheet["famille"];
@@ -8,7 +15,7 @@ const sheet = (id: string): [string, PartSheet] => {
   return [id, { famille, ...plain }];
 };
 const catalogOf = (...ids: string[]): Catalog => ({
-  texture: 1024,
+  texture: [1536, 1024],
   tuiles: { visage: [0, 0, 512, 512] },
   pieces: {
     ...Object.fromEntries(ids.map(sheet)),
@@ -53,6 +60,57 @@ describe("les pièces d'un personnage", () => {
     expect(ids({ visage: "visage-a", nez: "nez-a" }, old)).toEqual([
       ...["corps", "visage-a"],
     ]);
+  });
+
+  it("ne montre les jambes que sous ce qui les découvre", () => {
+    const plain = catalogOf("haut-a", "bas-a", "bas-b", "jambes-a", "jambes-b");
+    const wardrobe: Catalog = {
+      ...plain,
+      pieces: {
+        ...plain.pieces,
+        "bas-b": { ...plain.pieces["bas-b"]!, jambes: true },
+      },
+    };
+    const worn = { haut: "haut-a", jambes: "jambes-b" };
+    const [trousers, skirt] = ["bas-a", "bas-b"].map((bas) => ({
+      ...{ ...worn, bas },
+    }));
+    expect(ids(trousers!, wardrobe)).toEqual(["corps", "haut-a", "bas-a"]);
+    expect(ids(skirt!, wardrobe)).toEqual([
+      ...["corps", "haut-a", "bas-b", "jambes-b"],
+    ]);
+    expect(isHidden(look(trousers!), "jambes", wardrobe)).toBe(true);
+    expect(isHidden(look(skirt!), "jambes", wardrobe)).toBe(false);
+  });
+
+  it("remplace le haut et le bas par une tenue, et ce qu'elle couvre", () => {
+    const names = ["haut-a", "bas-a", "tenue-a", "tenue-b", "chaussures-a"];
+    const plain = catalogOf(...names);
+    const armour = {
+      ...plain.pieces["tenue-b"]!,
+      ...{ couvre: ["chaussures"] as const, sage: true },
+    };
+    const wardrobe = {
+      ...plain,
+      pieces: { ...plain.pieces, "tenue-b": armour },
+    };
+    const wearing = (tenue: string) => ({
+      ...{ haut: "haut-a", bas: "bas-a", chaussures: "chaussures-a", tenue },
+    });
+    expect(ids(wearing("tenue-a"), wardrobe)).toEqual([
+      ...["corps", "tenue-a", "chaussures-a"],
+    ]);
+    expect(ids(wearing("tenue-b"), wardrobe)).toEqual(["corps", "tenue-b"]);
+    // (disparue du jeu : on retrouve ce qu'il y avait dessous)
+    expect(ids(wearing("tenue-x"), wardrobe)).toEqual([
+      ...["corps", "haut-a", "bas-a", "chaussures-a"],
+    ]);
+    const shape = { poitrine: 5, bras: 2 };
+    const figure = (tenue: string) =>
+      shapeOf({ ...look(wearing(tenue)), shape }, wardrobe);
+    expect(figure("tenue-a")).toEqual(shape);
+    // (un uniforme d'école reste sage)
+    expect(figure("tenue-b")).toEqual({ bras: 2 });
   });
 
   it("place un trait là où sa fiche le dit, une autre pièce selon sa famille", () => {

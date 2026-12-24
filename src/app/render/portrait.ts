@@ -40,10 +40,16 @@ export async function portraitOf(
   scene.updateMatrixWorld(true);
 
   const box = new Box3().setFromObject(body.root, true);
-  const half = (TALL * SIZE.width) / SIZE.height / 2;
-  const camera = new OrthographicCamera(-half, half, TALL / 2, -TALL / 2, 0.1);
+  // (un grand coiffé d'un haut-de-forme : on recule un peu)
+  const tall = Math.max(TALL, (box.max.y - box.min.y) * 1.04);
+  const half = (tall * SIZE.width) / SIZE.height / 2;
+  const camera = new OrthographicCamera(-half, half, tall / 2, -tall / 2, 0.1);
   camera.far = 20;
-  const aim = new Vector3((box.min.x + box.max.x) / 2, box.min.y + MIDDLE, 0);
+  const aim = new Vector3(
+    (box.min.x + box.max.x) / 2,
+    box.min.y + (MIDDLE * tall) / TALL,
+    0,
+  );
   camera.position
     .set(
       Math.sin(YAW) * Math.cos(PITCH),

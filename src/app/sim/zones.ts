@@ -92,8 +92,10 @@ export interface Build {
 export function rayZones(
   ray: Ray,
   body: Stance,
-  { legs, belly, size = 1 }: Build,
+  { legs, belly, size: grown = 1 }: Build,
   out: ZoneHit,
+  /** Celle d'un personnage créé */
+  size = grown,
 ): boolean {
   // (loin du corps, inutile de regarder chaque membre)
   const cx = body.x - ray.x;

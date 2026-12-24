@@ -1,26 +1,16 @@
 import { type Catalog, piecesFor } from "../../render/look/catalog";
 import { FEATURES, type Slot } from "../../sim/look";
 
-/** Une rubrique de l'écran : l'identité, l'attitude, ou une famille de pièces */
-export type Step = Slot | "identite" | "attitude";
+/** Une rubrique de l'écran : l'identité, la silhouette, l'attitude, ou une famille de pièces */
+export type Step = Slot | "identite" | "silhouette" | "attitude";
 
 export interface Section {
   readonly id: Step;
   readonly name: string;
+  /** Ce qu'ouvre cet onglet, dans une seconde rangée ; il porte le nom de sa première rubrique */
+  readonly parts?: readonly Section[];
 }
 
-const TABS: readonly Section[] = [
-  { id: "identite", name: "Identité" },
-  { id: "visage", name: "Visage" },
-  { id: "coiffure", name: "Coiffure" },
-  { id: "chapeau", name: "Chapeau" },
-  { id: "haut", name: "Haut" },
-  { id: "bas", name: "Bas" },
-  { id: "chaussures", name: "Chaussures" },
-  { id: "attitude", name: "Attitude" },
-];
-
-/** Ce qu'ouvre l'onglet « Visage », dans une seconde rangée */
 const FACE: readonly Section[] = [
   { id: "visage", name: "Forme" },
   { id: "yeux", name: "Yeux" },
@@ -29,13 +19,34 @@ const FACE: readonly Section[] = [
   { id: "bouche", name: "Bouche" },
   { id: "barbe", name: "Barbe" },
 ];
+const CLOTHES: readonly Section[] = [
+  { id: "tenue", name: "Tenue complète" },
+  { id: "haut", name: "Haut" },
+  { id: "bas", name: "Bas" },
+  { id: "jambes", name: "Jambes" },
+  { id: "chaussures", name: "Chaussures" },
+];
+
+const TABS: readonly Section[] = [
+  { id: "identite", name: "Identité" },
+  { id: "silhouette", name: "Silhouette" },
+  { id: "visage", name: "Visage", parts: FACE },
+  { id: "coiffure", name: "Coiffure" },
+  { id: "chapeau", name: "Chapeau" },
+  { id: "tenue", name: "Vêtements", parts: CLOTHES },
+  { id: "attitude", name: "Attitude" },
+];
 
 /** La famille de pièces que montre une rubrique */
 export const slotOf = (step: Step): Slot | null =>
-  step === "identite" || step === "attitude" ? null : step;
+  step === "identite" || step === "silhouette" || step === "attitude"
+    ? null
+    : step;
 
-export const isFace = (step: Step): boolean =>
-  FACE.some(({ id }) => id === step);
+const includes = (sections: readonly Section[], step: Step): boolean =>
+  sections.some(({ id }) => id === step);
+
+export const isFace = (step: Step): boolean => includes(FACE, step);
 
 /** Un trait se choisit de tout près */
 export const isFeature = (step: Step): boolean =>
@@ -52,11 +63,22 @@ const filled = (sections: readonly Section[], catalog: Catalog) =>
     return !slot || piecesFor(catalog, slot).length > 0;
   });
 
-export const tabsOf = (catalog: Catalog) => filled(TABS, catalog);
-export const faceOf = (catalog: Catalog) => filled(FACE, catalog);
+/** Les onglets de ce corps ; un onglet ouvre la première rubrique qui a des pièces */
+export const tabsOf = (catalog: Catalog): readonly Section[] =>
+  TABS.flatMap((tab) => {
+    if (!tab.parts) {
+      return filled([tab], catalog);
+    }
+    const parts = filled(tab.parts, catalog);
+    return parts[0] ? [{ ...tab, id: parts[0].id, parts }] : [];
+  });
+
+/** L'onglet où se trouve cette rubrique */
+export const isIn = ({ id, parts }: Section, step: Step): boolean =>
+  id === step || includes(parts ?? [], step);
 
 /** Toutes les rubriques, dans l'ordre où L1 et R1 les ouvrent */
 export const stepsOf = (catalog: Catalog): readonly Step[] =>
-  tabsOf(catalog)
-    .flatMap((tab) => (tab.id === "visage" ? faceOf(catalog) : tab))
-    .map(({ id }) => id);
+  tabsOf(catalog).flatMap(({ id, parts }) =>
+    parts ? parts.map((part) => part.id) : [id],
+  );

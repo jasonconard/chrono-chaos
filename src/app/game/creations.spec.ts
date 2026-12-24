@@ -16,7 +16,7 @@ const look: Look = {
     ...{ nez: "nez-victoria", bouche: "bouche-victoria" },
     ...{ visage: "visage-victoria", coiffure: "coiffure-carre" },
     ...{ haut: "haut-blouson", bas: "bas-jupe" },
-    chaussures: "chaussures-baskets",
+    ...{ jambes: "jambes-nues", chaussures: "chaussures-baskets" },
   },
   colors: {
     ...{ peau: "#f6d6c2", cheveux: "#8a3a1c", iris: "#4f9a5a" },

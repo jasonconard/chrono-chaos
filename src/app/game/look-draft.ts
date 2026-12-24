@@ -12,10 +12,14 @@ import {
   type Look,
   FEATURES,
   isOptional,
+  type Measure,
+  MEASURES,
   type Mood,
   MOODS,
   type Pose,
   POSES,
+  readShape,
+  type Shape,
   SLOTS,
   type Slot,
   type Tint,
@@ -38,13 +42,20 @@ export const isUsable = (catalog: Catalog): boolean =>
   SLOTS.every(
     (slot) =>
       isOptional(slot) ||
+      slot === "jambes" ||
       // (sans traits à part, le visage est d'un seul bloc)
       FEATURES.some((one) => one === slot) ||
       piecesFor(catalog, slot).length > 0,
   );
 
-/** Met une pièce ; `null` enlève le chapeau ou la barbe */
+/** Met une pièce ; `null` enlève le chapeau, la barbe ou la tenue */
 export function wear(look: Look, slot: Slot, piece: string | null): Look {
+  const next = put(look, slot, piece);
+  // (sous une tenue complète, on ne verrait pas ce qu'on vient de choisir)
+  return slot === "haut" || slot === "bas" ? put(next, "tenue", null) : next;
+}
+
+function put(look: Look, slot: Slot, piece: string | null): Look {
   const pieces = { ...look.pieces };
   if (piece) {
     pieces[slot] = piece;
@@ -79,7 +90,7 @@ export function fitLook(
     // (un même numéro peut désigner deux coupes différentes d'un corps à l'autre)
     const name = from.pieces[wanted ?? ""]?.nom;
     const twin = all.find((id) => catalog.pieces[id]!.nom === name) ?? same;
-    next = wear(next, slot, lost ? null : (twin ?? all[0] ?? null));
+    next = put(next, slot, lost ? null : (twin ?? all[0] ?? null));
   }
   return next;
 }
@@ -149,7 +160,17 @@ export const strike = (look: Look, pose: Pose): Look =>
 export const cheer = (look: Look, mood: Mood): Look =>
   mood === MOODS[0] ? without(look, "mood") : { ...look, mood };
 
-function without(look: Look, key: "pose" | "mood"): Look {
+/** Toute la silhouette d'un coup */
+export function figure(look: Look, wanted: Shape): Look {
+  const shape = readShape(wanted);
+  return shape ? { ...look, shape } : without(look, "shape");
+}
+
+/** Une seule jauge */
+export const gauge = (look: Look, measure: Measure, notch: number): Look =>
+  figure(look, { ...look.shape, [measure]: notch });
+
+function without(look: Look, key: "pose" | "mood" | "shape"): Look {
   const next = { ...look };
   delete next[key];
   return next;
@@ -161,6 +182,7 @@ export function sameDraft(a: Draft, b: Draft): boolean {
       ...[name, voice, look.body, look.pose, look.mood],
       ...TINTS.map((tint) => look.colors[tint]),
       ...SLOTS.map((slot) => [look.pieces[slot], look.fabrics[slot]]),
+      ...MEASURES.map((measure) => look.shape?.[measure] ?? 0),
     ]);
   return flat(a) === flat(b);
 }

@@ -63,6 +63,7 @@ describe("les étapes d'une partie", () => {
       pieces: {
         ...{ visage: "visage-a", coiffure: "coiffure-a", haut: "haut-a" },
         ...{ bas: "bas-a", chaussures: "chaussures-a" },
+        jambes: "jambes-nues",
       },
       colors: {
         ...{ peau: "#f6d6c2", cheveux: "#8a3a1c", iris: "#4f9a5a" },

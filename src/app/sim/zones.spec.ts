@@ -29,6 +29,19 @@ describe("rayZones", () => {
     expect(shoot(0.27, 1.05, Math.PI, 0.11, 0.3)?.zone).toBe("torso");
   });
 
+  it("suit la taille d'un personnage créé", () => {
+    const top = (size?: number) => {
+      const out: ZoneHit = {
+        ...{ t: 0, zone: "torso", side: "R", nx: 0, ny: 0, nz: 0 },
+      };
+      const ray = { x: 0, y: 1.97, z: 5, dx: 0, dy: 0, dz: -1 };
+      const body = { x: 0, y: 0, z: 0, yaw: Math.PI, pitch: 0 };
+      return rayZones(ray, body, { legs: 0.11 }, out, size);
+    };
+    expect(top()).toBe(false);
+    expect(top(1.08)).toBe(true);
+  });
+
   it("distingue la tête, le torse, la jambe et le pied", () => {
     expect(at(0, 1.7)?.[0]).toBe("head");
     expect(at(0, 1.15)?.[0]).toBe("torso");

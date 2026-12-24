@@ -30,6 +30,7 @@ import {
   type Draft,
   channelsOf,
   cheer,
+  figure,
   colorOf,
   defaultVoice,
   fitLook,
@@ -44,7 +45,7 @@ import { loadSettings } from "../../game/settings";
 import { firstPad, stick } from "../../input/gamepad";
 import { cleanName } from "../../net/code";
 import { OnlineService } from "../../net/online.service";
-import type { Catalog } from "../../render/look/catalog";
+import { type Catalog, isHidden } from "../../render/look/catalog";
 import { BackdropComponent } from "../../shared/backdrop.component";
 import { IconComponent } from "../../shared/icon.component";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
@@ -58,6 +59,7 @@ import {
   type Mood,
   POSES,
   type Pose,
+  type Shape,
   type Slot,
 } from "../../sim/look";
 import { AttitudeComponent } from "./attitude.component";
@@ -67,14 +69,15 @@ import { PiecesComponent } from "./pieces.component";
 import { type Question, QuestionComponent } from "./question.component";
 import {
   type Step,
-  faceOf,
   isFace,
   isFeature,
   isHead,
+  isIn,
   slotOf,
   stepsOf,
   tabsOf,
 } from "./sections";
+import { SilhouetteComponent } from "./silhouette.component";
 import { STUDIO, type Stage } from "./studio";
 
 const FULL: Question = {
@@ -86,6 +89,14 @@ const REFUSED: Question = {
   title: "Pas enregistré",
   text: "Cet appareil a refusé l’enregistrement : son stockage est plein ou bloqué. Rien n’a été perdu ici.",
   yes: "Compris",
+};
+
+const HINTS: Partial<Record<Slot, string>> = {
+  haut: "Choisir un haut enlève la tenue complète.",
+  bas: "Choisir un bas enlève la tenue complète.",
+  jambes:
+    "Cachées pour l’instant : il faut une jupe, un short ou une robe pour les voir.",
+  chaussures: "Cachées pour l’instant : cette tenue a ses propres bottes.",
 };
 
 /** L'écran où le joueur crée son personnage, ou en modifie un */
@@ -100,6 +111,7 @@ const REFUSED: Question = {
     PadMenuDirective,
     PiecesComponent,
     QuestionComponent,
+    SilhouetteComponent,
   ],
   templateUrl: "./creation.component.html",
   styleUrl: "./creation.component.scss",
@@ -146,17 +158,36 @@ export class CreationComponent {
   });
   protected readonly traits = computed(() => {
     const catalog = this.catalog();
-    return catalog && this.onFace() ? faceOf(catalog) : [];
+    const tabs = catalog ? tabsOf(catalog) : [];
+    return tabs.find((tab) => isIn(tab, this.step()))?.parts ?? [];
   });
   protected readonly targets = computed((): readonly Target[] => {
     const [look, slot, catalog] = [this.look(), this.slot(), this.catalog()];
-    if (!look || !slot || !catalog) {
+    if (!look || !slot || !catalog || isHidden(look, slot, catalog)) {
       return [];
     }
     return channelsOf(look, slot, catalog).map((id) => ({
       ...{ id, hex: colorOf(look, slot, id, catalog) },
     }));
   });
+
+  /** La pièce choisie ; sous une tenue complète, ni haut ni bas */
+  protected readonly worn = computed(() => {
+    const [look, slot] = [this.look()!, this.slot()!];
+    const under = slot === "haut" || slot === "bas";
+    return under && look.pieces.tenue ? undefined : look.pieces[slot];
+  });
+  /** Pourquoi ce qu'on choisit ici ne se voit pas */
+  protected readonly hint = computed(() => {
+    const [look, slot, catalog] = [this.look()!, this.slot()!, this.catalog()!];
+    return isHidden(look, slot, catalog) ? (HINTS[slot] ?? "") : "";
+  });
+  /** Un uniforme d'école garde la poitrine du corps */
+  protected readonly locked = computed(() => {
+    const [look, catalog] = [this.look()!, this.catalog()!];
+    return !!catalog.pieces[look.pieces.tenue ?? ""]?.sage;
+  });
+  protected readonly isIn = isIn;
 
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
@@ -290,6 +321,11 @@ export class CreationComponent {
   protected cheer(mood: Mood) {
     this.close.set(true);
     this.change({ look: cheer(this.look()!, mood) });
+  }
+
+  protected shape(shape: Shape) {
+    this.close.set(false);
+    this.change({ look: figure(this.look()!, shape) });
   }
 
   /** (l'attitude reste) */
@@ -492,7 +528,8 @@ const sameOutfit = (a?: Look, b?: Look): boolean =>
   a?.body === b?.body &&
   a?.pieces === b?.pieces &&
   a?.colors === b?.colors &&
-  a?.fabrics === b?.fabrics;
+  a?.fabrics === b?.fabrics &&
+  a?.shape === b?.shape;
 
 const newId = (): string =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 8);

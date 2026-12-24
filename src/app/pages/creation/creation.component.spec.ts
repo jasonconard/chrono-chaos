@@ -40,6 +40,7 @@ const LOOK: Look = {
     ...{ nez: "nez-un", bouche: "bouche-un" },
     ...{ visage: "visage-un", coiffure: "coiffure-un", haut: "haut-un" },
     ...{ bas: "bas-deux", chaussures: "chaussures-un" },
+    jambes: "jambes-un",
   },
   colors: {
     ...{ peau: "#f6d6c2", cheveux: "#8a3a1c", iris: "#4f9a5a" },
@@ -188,7 +189,7 @@ describe("l'écran de création", () => {
     const { page, press, last } = await show("zoe");
     expect(page.querySelector("h1")?.textContent).toContain("Zoé");
     expect(last()).toEqual(LOOK);
-    await press("Haut", "haut deux", "Rouge", "Enregistrer");
+    await press("Vêtements", "Haut", "haut deux", "Rouge", "Enregistrer");
     const list = loadCreations();
     expect(list.length).toBe(1);
     expect(list[0]).toMatchObject({ id: "zoe", name: "Zoé", voice: "ada" });
@@ -214,8 +215,8 @@ describe("l'écran de création", () => {
   });
 
   const TABS = [
-    ...["Identité", "Visage", "Coiffure", "Chapeau", "Haut", "Bas"],
-    "Chaussures",
+    ...["Identité", "Silhouette", "Visage", "Coiffure", "Chapeau"],
+    "Vêtements",
     "Attitude",
   ];
   const TRAITS = ["Forme", "Yeux", "Sourcils", "Nez", "Bouche"];
@@ -251,8 +252,9 @@ describe("l'écran de création", () => {
     await press("Homme");
     const now = () => texts("nav [aria-current]").at(-1);
     const order = [
-      ...["Identité", ...TRAITS, "Barbe"],
-      ...TABS.slice(TABS.indexOf("Coiffure")),
+      ...["Identité", "Silhouette", ...TRAITS, "Barbe"],
+      ...["Coiffure", "Chapeau", "Tenue complète", "Haut", "Bas"],
+      ...["Jambes", "Chaussures", "Attitude"],
     ];
     const seen = [now()];
     for (let i = 1; i < order.length; i++) {
@@ -293,8 +295,44 @@ describe("l'écran de création", () => {
     expect(colors()).toEqual(["Lèvres"]);
     await press("Coiffure");
     expect(colors()).toEqual(["Cheveux", "Mèches"]);
-    await press("Haut");
+    await press("Vêtements", "Haut");
     expect(colors()).toEqual(["Tissu"]);
+  });
+
+  it("règle la silhouette, toute prête puis jauge par jauge", async () => {
+    putCreation(ZOE);
+    const { page, press, last, calls, settle } = await show("zoe");
+    await press("Visage", "Silhouette", "Ronde");
+    expect(calls.close).toBe(false);
+    expect(last().shape).toMatchObject({ ventre: 4 });
+    const bras = [...page.querySelectorAll("app-silhouette label")]
+      .find((one) => one.textContent.includes("Bras"))!
+      .querySelector("input")!;
+    bras.value = "-3";
+    bras.dispatchEvent(new Event("input"));
+    await settle();
+    expect(last().shape).toMatchObject({ ventre: 4, bras: -3 });
+    await press("Naturelle", "Enregistrer");
+    expect(loadCreations()[0]!.look).toEqual(LOOK);
+  });
+
+  it("met une tenue complète, et l'enlève quand on choisit un haut", async () => {
+    putCreation(ZOE);
+    const { page, press, last } = await show("zoe");
+    const pressed = () =>
+      page.querySelector("app-pieces [aria-pressed=true]")?.textContent.trim();
+    await press("Vêtements", "tenue deux");
+    expect(last().pieces.tenue).toBe("tenue-deux");
+    await press("Haut");
+    expect(page.textContent).toContain("enlève la tenue complète");
+    expect(page.querySelector("app-colors")).toBeNull();
+    expect(pressed()).toBeUndefined();
+    await press("haut un");
+    expect("tenue" in last().pieces).toBe(false);
+    expect(pressed()).toBe("haut un");
+    // (aucune pièce de cet essai ne découvre les jambes)
+    await press("Jambes");
+    expect(page.textContent).toContain("Cachées pour l’instant");
   });
 
   it("propose « Aucune » barbe, et la retire à une femme", async () => {
@@ -338,7 +376,7 @@ describe("l'écran de création", () => {
       });
     putCreation(ZOE);
     const { page, press } = await show("zoe");
-    await press("Bas");
+    await press("Vêtements", "Bas");
     const list = page.querySelector("app-pieces")!;
     // (« bas deux », la seconde : son milieu au milieu de la liste)
     expect(list.scrollTop).toBe(1350);
@@ -353,7 +391,7 @@ describe("l'écran de création", () => {
   it("change une couleur avec les jauges", async () => {
     putCreation(ZOE);
     const { page, press, last, settle } = await show("zoe");
-    await press("Bas", "Libre");
+    await press("Vêtements", "Bas", "Libre");
     const [hue, vivid] =
       page.querySelectorAll<HTMLInputElement>("input[type=range]");
     vivid!.value = "100";
@@ -388,7 +426,7 @@ describe("l'écran de création", () => {
     putCreation(ZOE);
     const { page, press, leaving, settle, button } = await show("zoe");
     expect(leaving()).toBe(true);
-    await press("Haut", "haut deux");
+    await press("Vêtements", "Haut", "haut deux");
     const first = leaving();
     await settle();
     expect(page.querySelector("[role=alertdialog]")).not.toBeNull();

@@ -52,6 +52,8 @@ const FRAMES: Record<Slot, readonly [number, number, string | null, number, numb
   chapeau: [28, 8, "head", 0.15, 0.9, true],
   haut: [20, 6, null, 1.25, 1.5, true],
   bas: [24, 6, null, 0.6, 1.6, true],
+  tenue: [22, 5, null, 0.85, 2.1, true],
+  jambes: [24, 6, null, 0.55, 1.4, true],
   chaussures: [42, 24, null, 0.12, 0.9, true],
 };
 const SHOWN = { peau: "#dfab87", cheveux: "#7a4a2c", iris: "#5a7f56", levres: "#b0605a", paupieres: "#b58272" };
@@ -267,6 +269,11 @@ async function start() {
     const pieces = Object.fromEntries(
       SLOTS.filter((one) => !isOptional(one) && first(one)).map((one) => [one, first(one)!]),
     );
+    if (slot === "jambes") {
+      // (un bas qui les découvre, sinon elles ne sont pas cousues)
+      const skirt = piecesFor(catalog, "bas").find((piece) => catalog.pieces[piece]!.jambes);
+      if (skirt) pieces["bas"] = skirt;
+    }
     const { scene: root } = await tailor.make({
       body: body as BodyId,
       pieces: { ...pieces, [slot]: id },
@@ -275,7 +282,7 @@ async function start() {
     });
     // (un trait se montre sur une tête neutre)
     keep(root, slot === "coiffure" ? ["coiffure", "visage"] : [isOnFace(slot) ? "visage" : slot]);
-    if (slot === "coiffure") plain(root, catalog.tuiles.visage!, catalog.texture);
+    if (slot === "coiffure") plain(root, catalog.tuiles.visage!, catalog.texture[0]);
     const [turn, pitch, bone, up, tall, tight] = FRAMES[slot];
     root.rotation.y = MathUtils.degToRad(turn);
     scene.add(root);
@@ -338,7 +345,7 @@ async function start() {
 
   /** Ne garde que les triangles des familles demandées : chacune a sa place dans la texture */
   function keep(root: Made["scene"], slots: Slot[]) {
-    const { tuiles, texture: size } = tailor.catalog;
+    const { tuiles, texture: [wide, high] } = tailor.catalog;
     root.traverse((object) => {
       const { geometry } = object as { geometry?: BufferGeometry };
       if (!geometry?.index) return;
@@ -346,7 +353,7 @@ async function start() {
       const inside = (v: number) =>
         slots.some((slot) => {
           const [x, y, w, h] = tuiles[slot]!;
-          const [u, t] = [uv.getX(v) * size, uv.getY(v) * size];
+          const [u, t] = [uv.getX(v) * wide, uv.getY(v) * high];
           return u > x && u < x + w && t > y && t < y + h;
         });
       const kept: number[] = [];

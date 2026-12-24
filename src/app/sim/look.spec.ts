@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Look, readLook } from "./look";
+import { Look, readLook, sizeOf } from "./look";
 
 const LOOK: Look = {
   body: "femme",
@@ -7,7 +7,7 @@ const LOOK: Look = {
     ...{ visage: "visage-victoria", yeux: "yeux-victoria" },
     ...{ sourcils: "sourcils-victoria", nez: "nez-victoria" },
     ...{ bouche: "bouche-victoria", coiffure: "coiffure-carre" },
-    ...{ haut: "haut-blouson", bas: "bas-jupe" },
+    ...{ haut: "haut-blouson", bas: "bas-jupe", jambes: "jambes-voile" },
     chaussures: "chaussures-baskets",
   },
   colors: {
@@ -46,6 +46,42 @@ describe("l'apparence d'un personnage créé", () => {
     const odd = readLook({ ...LOOK, pose: "volante", mood: 3 });
     expect(odd).toEqual(LOOK);
     expect(Object.keys(odd!)).not.toContain("pose");
+  });
+
+  it("garde une tenue complète, qui peut manquer", () => {
+    const pieces = { ...LOOK.pieces, tenue: "tenue-saloon" };
+    expect(readLook({ ...LOOK, pieces })).toEqual({ ...LOOK, pieces });
+  });
+
+  it("rend son collant à une jupe enregistrée avant que les jambes se choisissent", () => {
+    const { jambes, ...old } = LOOK.pieces;
+    expect(jambes).toBeDefined();
+    const fabrics = { bas: ["#111111", "#222222"] } as const;
+    const skirt = readLook({ ...LOOK, pieces: old, fabrics });
+    expect(skirt?.pieces.jambes).toBe("jambes-collant");
+    expect(skirt?.fabrics.jambes?.[0]).toBe("#222222");
+    const breeches = { ...old, bas: "bas-bouffant" };
+    const malo = readLook({ ...LOOK, pieces: breeches, fabrics });
+    expect(malo?.fabrics.jambes?.[0]).toBe("#f2ecdc");
+    const pieces = { ...old, bas: "bas-bermuda" };
+    expect(readLook({ ...LOOK, pieces })?.pieces.jambes).toBe("jambes-nues");
+  });
+
+  it("garde sa silhouette, dans les bornes des jauges", () => {
+    const shape = { taille: 5, ventre: -3 };
+    expect(readLook({ ...LOOK, shape })?.shape).toEqual(shape);
+    const odd = { taille: 90, ventre: 0, bras: 1.4, tete: "x", aile: 2 };
+    expect(readLook({ ...LOOK, shape: odd })?.shape).toEqual({
+      ...{ taille: 5, bras: 1 },
+    });
+    expect(readLook({ ...LOOK, shape: { bras: 0 } })).toEqual(LOOK);
+    expect(readLook({ ...LOOK, shape: { bras: NaN } })).toEqual(LOOK);
+  });
+
+  it("grandit ou rapetisse de 8 % au plus", () => {
+    expect(sizeOf()).toBe(1);
+    expect(sizeOf({ taille: 5 })).toBeCloseTo(1.08);
+    expect(sizeOf({ taille: -5 })).toBeCloseTo(0.92);
   });
 
   it("oublie ce qu'elle ne connaît pas", () => {

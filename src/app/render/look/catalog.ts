@@ -3,6 +3,7 @@ import {
   FEATURES,
   type Look,
   isOptional,
+  type Shape,
   SLOTS,
   type Slot,
   type Tint,
@@ -33,6 +34,12 @@ export interface PartSheet {
   /** Une coiffure qui laisse voir les oreilles */
   readonly oreilles?: boolean;
   readonly tasse?: Cup;
+  /** Un bas ou une tenue qui laisse voir les jambes */
+  readonly jambes?: boolean;
+  /** Ce qu'une tenue remplace, en plus du haut et du bas */
+  readonly couvre?: readonly Slot[];
+  /** Un uniforme d'école : la poitrine reste celle du corps */
+  readonly sage?: boolean;
   /** Un trait ou une barbe : sa place dans la texture, sur celle du visage */
   readonly tuile?: Tile;
   /** Un décalque : le rang, parmi les masques, de celui qui dit ce qu'il recouvre */
@@ -44,9 +51,13 @@ export interface PartSheet {
 /** Place d'une famille dans la texture finale : x, y, largeur, hauteur */
 export type Tile = readonly [number, number, number, number];
 
+/** Largeur, hauteur */
+export type Size = readonly [number, number];
+
 /** Toutes les pièces d'un corps (assets/parts/<corps>/pieces.json) */
 export interface Catalog {
-  readonly texture: number;
+  /** Largeur et hauteur de la texture finale */
+  readonly texture: Size;
   readonly tuiles: Readonly<Partial<Record<Slot | "mains", Tile>>>;
   readonly pieces: Readonly<Record<string, PartSheet>>;
 }
@@ -93,6 +104,32 @@ export const fabricsOf = (
   sheet: PartSheet,
 ): readonly [string, string] => look.fabrics[slot] ?? sheet.tissus ?? PLAIN;
 
+/** La fiche de la tenue complète portée, si elle existe encore */
+const outfitOf = (look: Look, catalog: Catalog): PartSheet | undefined => {
+  const sheet = catalog.pieces[look.pieces.tenue ?? ""];
+  return sheet?.famille === "tenue" ? sheet : undefined;
+};
+
+/** Ce qu'on ne voit pas, à cause de ce qu'il porte par-dessus */
+export function isHidden(look: Look, slot: Slot, catalog: Catalog): boolean {
+  const outfit = outfitOf(look, catalog);
+  if (slot === "jambes") {
+    const all = piecesFor(catalog, "bas");
+    const worn = all.find((id) => id === look.pieces.bas) ?? all[0] ?? "";
+    return !(outfit ?? catalog.pieces[worn])?.jambes;
+  }
+  const under = slot === "haut" || slot === "bas";
+  return !!outfit && (under || !!outfit.couvre?.includes(slot));
+}
+
+/** Sa silhouette, avec ce que sa tenue impose */
+export function shapeOf(look: Look, catalog: Catalog): Shape {
+  const { poitrine, ...rest } = look.shape ?? {};
+  return poitrine && !outfitOf(look, catalog)?.sage
+    ? { ...rest, poitrine }
+    : rest;
+}
+
 /** Le nom de la pièce, sa fiche et ses couleurs, dans l'ordre d'assemblage */
 export interface Choice {
   readonly id: string;
@@ -108,6 +145,9 @@ export function choicesOf(look: Look, catalog: Catalog): Choice[] {
     colors: { ...colors, tissu1: PLAIN[0], tissu2: PLAIN[1], fixe: "#ffffff" },
   };
   const worn = LAYERS.flatMap((slot): Choice[] => {
+    if (isHidden(look, slot, catalog)) {
+      return [];
+    }
     const all = piecesFor(catalog, slot);
     const wanted = look.pieces[slot];
     const id =

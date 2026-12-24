@@ -5,6 +5,7 @@ import {
 } from "three/webgpu";
 import type { Face } from "../../sim/expression";
 import { type Air, AIRS, airsOf, type Posed, type Traces } from "./airs";
+import type { Size } from "./catalog";
 import type { Piece } from "./fuse";
 import { type Dials, dials, livingSkin } from "./skin";
 
@@ -48,7 +49,9 @@ export function enliven(
   pieces: readonly Piece[],
   posed: readonly Posed[],
   traces: Traces,
-  size: number,
+  size: Size,
+  /** Une tête plus grosse a des paupières plus grandes */
+  grown = 1,
 ): LiveFace {
   const { geometry } = mesh;
   const { shifts, skin } = airsOf(pieces[0]!.geometry, posed, traces);
@@ -60,7 +63,9 @@ export function enliven(
     return new BufferAttribute(values, 3);
   };
   geometry.setAttribute("skin", whole(skin));
-  geometry.morphAttributes.position = shifts.map(whole);
+  geometry.morphAttributes.position = shifts.map((part) =>
+    whole(part.map((one) => one * grown)),
+  );
   geometry.morphTargetsRelative = true;
   mesh.updateMorphTargets();
   const knobs = dials();

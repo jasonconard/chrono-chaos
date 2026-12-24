@@ -28,7 +28,8 @@ export function dye(
   masks: readonly Pixels[],
   colors: readonly Rgb[],
   target: Uint8Array,
-  size: number,
+  /** Largeur de la texture commune */
+  wide: number,
   [left, top, width, height]: Tile,
   cover = -1,
 ): void {
@@ -47,7 +48,7 @@ export function dye(
   const lid = masks[Math.floor(cover / 3)]?.data;
   for (let y = 0; y < height; y++) {
     let i = y * width * 4;
-    let o = ((top + y) * size + left) * 4;
+    let o = ((top + y) * wide + left) * 4;
     for (let x = 0; x < width; x++, i += 4, o += 4) {
       const over = lid ? lid[i + (cover % 3)]! / 255 : 1;
       if (!over) {

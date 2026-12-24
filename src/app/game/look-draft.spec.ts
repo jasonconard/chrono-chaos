@@ -8,6 +8,8 @@ import {
   isUsable,
   paint,
   cheer,
+  figure,
+  gauge,
   sameDraft,
   strike,
   typedName,
@@ -24,7 +26,7 @@ const sheet = (
   tissus: ["#111111", "#222222"],
 });
 const catalog = (pieces: Record<string, PartSheet>) =>
-  ({ texture: 1024, tuiles: {}, pieces }) as unknown as Catalog;
+  ({ texture: [1536, 1024], tuiles: {}, pieces }) as unknown as Catalog;
 
 const FACE: readonly Channel[] = [
   ...(["peau", "cheveux", "iris", "levres", "paupieres", "fixe"] as const),
@@ -112,7 +114,9 @@ describe("un corps", () => {
         ([, { famille }]) => famille !== slot,
       );
       expect(isUsable(catalog(Object.fromEntries(rest)))).toBe(
-        isOptional(slot) || FEATURES.some((one) => one === slot),
+        isOptional(slot) ||
+          slot === "jambes" ||
+          FEATURES.some((one) => one === slot),
       );
     }
   });
@@ -217,6 +221,7 @@ describe("le brouillon", () => {
       { look: { ...look, body: "homme" as const } },
       { look: { ...look, pose: "fiere" as const } },
       { look: { ...look, mood: "joie" as const } },
+      { look: gauge(look, "bras", 1) },
     ];
     for (const change of others) {
       expect(sameDraft(draft, { ...draft, ...change })).toBe(false);
@@ -231,6 +236,37 @@ describe("la pose et l'humeur", () => {
     const calm = strike(cheer(proud, "neutre"), "detendue");
     expect(calm).toEqual(look);
     expect(Object.keys(calm)).not.toContain("pose");
+  });
+});
+
+describe("la silhouette", () => {
+  it("ne retient que les jauges qui changent quelque chose", () => {
+    const strong = gauge(gauge(look, "bras", 4), "ventre", -2);
+    expect(strong.shape).toEqual({ bras: 4, ventre: -2 });
+    const plain = gauge(gauge(strong, "bras", 0), "ventre", 0);
+    expect(plain).toEqual(look);
+    expect(Object.keys(plain)).not.toContain("shape");
+    expect(figure(strong, { taille: 3 }).shape).toEqual({ taille: 3 });
+    expect(figure(strong, {})).toEqual(look);
+  });
+});
+
+describe("une tenue complète", () => {
+  const dressed = wear(look, "tenue", "tenue-a");
+
+  it("s'enlève dès qu'on choisit un haut ou un bas", () => {
+    expect(dressed.pieces).toMatchObject({ tenue: "tenue-a", haut: "haut-b" });
+    expect("tenue" in wear(dressed, "haut", "haut-a").pieces).toBe(false);
+    expect("tenue" in wear(dressed, "bas", "bas-a").pieces).toBe(false);
+    expect(wear(dressed, "chapeau", null).pieces.tenue).toBe("tenue-a");
+  });
+
+  it("suit d'un corps à l'autre", () => {
+    const [here, there] = [femme, homme].map(({ pieces }) =>
+      catalog({ ...pieces, "tenue-a": sheet("tenue", "Armure") }),
+    );
+    const { pieces } = fitLook(dressed, "homme", there!, here);
+    expect(pieces).toMatchObject({ tenue: "tenue-a", bas: "bas-x" });
   });
 });
 

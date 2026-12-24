@@ -29,7 +29,7 @@ import {
   type Traces,
   widened,
 } from "./airs";
-import type { Tile } from "./catalog";
+import type { Size, Tile } from "./catalog";
 
 type Num = Node<"float">;
 
@@ -67,7 +67,7 @@ export function livingSkin(
   from: MeshPhysicalMaterial,
   { eye, mouth }: Traces,
   tile: Tile,
-  size: number,
+  [wide, high]: Size,
   knobs: Dials,
 ): MeshPhysicalNodeMaterial {
   const material = new MeshPhysicalNodeMaterial();
@@ -79,12 +79,12 @@ export function livingSkin(
     const skin = attribute<"vec3">("skin", "vec3");
     const spot = uv();
     const x = spot.x
-      .mul(size)
+      .mul(wide)
       .sub(tile[0] + DRAWN.middle)
       .div(DRAWN.scale);
     const z = float(TOP).sub(
       spot.y
-        .mul(size)
+        .mul(high)
         .sub(tile[1] + DRAWN.top)
         .div(DRAWN.scale),
     );
@@ -99,7 +99,7 @@ export function livingSkin(
           .sub(up)
           .mul(DRAWN.scale)
           .add(tile[1] + DRAWN.top),
-      ).div(size);
+      ).div(vec2(wide, high));
       return texture(map as Texture, place).grad(slopeX, slopeY).rgb;
     };
     const soft = fwidth(z).max(0.00005).toVar();

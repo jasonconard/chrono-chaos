@@ -1,0 +1,64 @@
+:host {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-height: 0;
+  margin: -6px;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 6px;
+}
+
+button {
+  --corner: 8px;
+  --fill: #071a2a;
+  --edge: #23627c;
+  min-height: 48px;
+  padding: 0 8px;
+  font-size: 0.92rem;
+  font-weight: 600;
+
+  &[aria-pressed="true"] {
+    --fill: #0b5f80;
+    --edge: var(--accent);
+    --thick: 2.5px;
+    color: inherit;
+  }
+}
+
+p {
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.gauges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 2px 22px;
+}
+
+label {
+  display: grid;
+  grid-template-columns: 5.6em minmax(0, 1fr) 1.8em;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  font-size: 0.95rem;
+  font-weight: 600;
+
+  &:has(:disabled) {
+    opacity: 0.45;
+  }
+}
+
+output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

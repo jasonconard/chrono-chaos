@@ -18,7 +18,7 @@ describe("les cheveux sous un chapeau", () => {
     const { position } = fuse(
       [{ ...piece, tile: [0, 0, 8, 8] }],
       ["head"],
-      8,
+      [8, 8],
     ).attributes;
     return heights.map((_, i) => position!.getY(i));
   };

@@ -15,12 +15,14 @@ import {
 } from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
-import type { BodyId, Look, Slot } from "../../sim/look";
+import { type BodyId, type Look, type Slot, sizeOf } from "../../sim/look";
 import {
   type Catalog,
   type Choice,
   choicesOf,
   partsOf,
+  shapeOf,
+  type Size,
   tileOf,
 } from "./catalog";
 import { dye, type Pixels, rgbOf } from "./dye";
@@ -28,6 +30,7 @@ import type { Posed, Traces } from "./airs";
 import { mold, perch } from "./face";
 import { fuse, type Piece } from "./fuse";
 import { enliven, type LiveFace } from "./live-face";
+import { bodyOf, headSize, moldOf } from "./shape";
 
 interface Part {
   readonly scene: Object3D;
@@ -91,12 +94,12 @@ export class Tailor {
     const choices = choicesOf(look, catalog);
     const parts = await Promise.all(choices.map((choice) => this.part(choice)));
 
-    const pixels = new Uint8Array(size * size * 4);
+    const pixels = new Uint8Array(size[0] * size[1] * 4);
     choices.forEach(({ sheet, colors }, i) => {
       const { paint, masks } = parts[i]!;
       const wanted = sheet.canaux.map((channel) => rgbOf(colors[channel]));
       const tile = tileOf(catalog, sheet);
-      dye(paint, masks, wanted, pixels, size, tile, sheet.couverture);
+      dye(paint, masks, wanted, pixels, size[0], tile, sheet.couverture);
     });
 
     const cup = choices.find(({ sheet }) => sheet.tasse)?.sheet.tasse;
@@ -127,11 +130,17 @@ export class Tailor {
     }
     const names = skinned.skeleton.bones.map(({ name }) => name);
     skinned.name = "cree";
-    skinned.geometry = fuse(pieces, names, size);
+    const shape = shapeOf(look, catalog);
+    const mold = moldOf(shape, bodyOf(skinned));
+    skinned.geometry = fuse(pieces, names, size, mold);
+    scene.scale.setScalar(sizeOf(shape));
     skinned.material = materialOf(pixels, size);
     const face =
       alive && head?.traces
-        ? enliven(skinned, head.pieces, head.posed, head.traces, size)
+        ? enliven(
+            ...([skinned, head.pieces, head.posed, head.traces] as const),
+            ...([size, headSize(shape)] as const),
+          )
         : null;
     return { scene, animations: body.animations, face };
   }
@@ -232,8 +241,11 @@ async function pixelsOf(url: string): Promise<Pixels> {
   return context.getImageData(0, 0, width, height);
 }
 
-function materialOf(pixels: Uint8Array, size: number): MeshPhysicalMaterial {
-  const map = new DataTexture(pixels, size, size);
+function materialOf(
+  pixels: Uint8Array,
+  [wide, high]: Size,
+): MeshPhysicalMaterial {
+  const map = new DataTexture(pixels, wide, high);
   map.colorSpace = SRGBColorSpace;
   map.magFilter = LinearFilter;
   map.minFilter = LinearMipmapLinearFilter;

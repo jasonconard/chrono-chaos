@@ -17,6 +17,18 @@ const only = Object.fromEntries(rest.filter((word) => word.includes("=")).map((w
 const out = resolve(folder);
 mkdirSync(out, { recursive: true });
 
+const fat = { corpulence: 5, ventre: 5, hanches: 5, cuisses: 5, mollets: 5, bras: 5, epaules: 5, poitrine: 5 };
+const SHAPES = [
+  ["tel quel", {}],
+  ["corpulence -5", { corpulence: -5 }],
+  ["corpulence +5", { corpulence: 5 }],
+  ["ventre, poitrine +5", { ventre: 5, poitrine: 5 }],
+  ["hanches, jambes +5", { hanches: 5, cuisses: 5, mollets: 5 }],
+  ["épaules, bras +5", { epaules: 5, bras: 5 }],
+  ["tout +5", fat],
+  ["tout -5", Object.fromEntries(Object.keys(fat).map((one) => [one, -5]))],
+];
+
 /** Les planches, d'après le nombre de mélanges (combos-<corps>.ts) et les pièces du corps */
 const sheetsOf = (count, pieces) => {
 const ALL = Array.from({ length: count }, (_, i) => i);
@@ -46,6 +58,9 @@ return {
   tailleCourse: [close("taille, course", { clip: "Run", at: 1.2, bone: "spine", up: -0.08, tall: 0.7, turn: 140 }), 4, 480, 480],
   poignets: [close("poignet", { bone: "handR", tall: 0.3, turn: -30, pitch: 10 }), 4, 480, 360],
   chevilles: [close("cheville", { bone: "footL", up: 0.02, tall: 0.5, turn: 50 }), 4, 480, 400],
+  // les silhouettes extrêmes, sur plusieurs mélanges (silhouettes=0,3 : seulement ces mélanges)
+  ...Object.fromEntries([["", {}], ["Dos", { turn: 205 }], ["Course", { clip: "Run", at: 1.3, turn: 50 }], ["Accroupi", { clip: "Low", turn: 40 }], ["Viser", { clip: "AimRifle", turn: 30 }], ["Buste", { bone: "chest", up: 0.05, tall: 0.62, turn: 15 }]].map(([key, shot]) => [`silhouettes${key}`, [
+    (only.silhouettes?.map(Number) ?? [0, 1, 2]).flatMap((design) => SHAPES.map(([label, shape]) => ({ design, shape, label, ...shot }))), SHAPES.length, 230, 500]])),
   // toutes les rencontres possibles
   matHautBas: [...cross("haut", "bas", { turn: 35, bone: "hips", up: 0.02, tall: 1.75 }), 300, 380],
   matHautBasDos: [...cross("haut", "bas", { turn: 200, clip: "Run", at: 1.2, bone: "hips", up: 0.02, tall: 1.75 }), 300, 380],
@@ -100,8 +115,8 @@ await ouvrir(body, async ({ run, send }) => {
       const { COMBOS } = essai;
       const shots = ${JSON.stringify(part)}.map((shot) => shot.wear
           // (les pièces demandées, dans leurs couleurs d'origine)
-          ? { ...shot, design: { ...COMBOS[0], pieces: { ...COMBOS[0].pieces, ...shot.wear }, fabrics: shot.fabrics ?? {} } }
-          : shot);
+          ? { ...shot, design: { ...COMBOS[0], pieces: { ...COMBOS[0].pieces, ...shot.wear }, fabrics: shot.fabrics ?? {}, shape: shot.shape } }
+          : shot.shape ? { ...shot, design: { ...COMBOS[shot.design], shape: shot.shape } } : shot);
       return essai.sheet(shots, ${part.columns}, ${width}, ${height});
     })()`));
     console.log("planche", name);

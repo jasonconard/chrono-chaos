@@ -64,20 +64,21 @@
             <button
               class="slant"
               type="button"
-              [attr.aria-current]="
-                one.id === step() || (one.id === 'visage' && onFace())
-                  ? 'step'
-                  : null
-              "
+              [attr.aria-current]="isIn(one, step()) ? 'step' : null"
               (click)="step.set(one.id)"
             >
               {{ one.name }}
             </button>
           }
         </nav>
-        @if (onFace()) {
+        @if (traits().length) {
           <div class="face">
-            <nav class="traits" aria-label="Les parties du visage">
+            <nav
+              class="traits"
+              [attr.aria-label]="
+                onFace() ? 'Les parties du visage' : 'Les vêtements'
+              "
+            >
               @for (one of traits(); track one.id) {
                 <button
                   type="button"
@@ -88,9 +89,11 @@
                 </button>
               }
             </nav>
-            <button class="cut" type="button" (click)="shuffleFace()">
-              <app-icon name="dice" /><span>Visage au hasard</span>
-            </button>
+            @if (onFace()) {
+              <button class="cut" type="button" (click)="shuffleFace()">
+                <app-icon name="dice" /><span>Visage au hasard</span>
+              </button>
+            }
           </div>
         }
       </div>
@@ -100,7 +103,8 @@
             [body]="now.look.body"
             [slot]="slot"
             [catalog]="catalog()!"
-            [worn]="now.look.pieces[slot]"
+            [worn]="worn()"
+            [hint]="hint()"
             (picked)="wear(slot, $event)"
           />
           @if (targets().length) {
@@ -110,6 +114,12 @@
               (painted)="paint(slot, $event)"
             />
           }
+        } @else if (step() === "silhouette") {
+          <app-silhouette
+            [shape]="now.look.shape ?? {}"
+            [locked]="locked()"
+            (shaped)="shape($event)"
+          />
         } @else if (step() === "attitude") {
           <app-attitude
             [pose]="manner().pose"
