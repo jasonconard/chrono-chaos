@@ -10,7 +10,9 @@ def build(g):
         for j in range(-n//2+1,n//2+1):
             if math.hypot(i,j)*s>150: continue
             x,z=i*s,j*s; g.quad((x-s/2,Y,z+s/2),(x+s/2,Y,z+s/2),(x+s/2,Y,z-s/2),(x-s/2,Y,z-s/2),'street',s)
+    built=[]
     def tower(x,z,w,d,top,m,turn=0,cap=0):
+        built.append((x,z,w,d,turn))
         g.at(x,0,z,turn); k=.75+.45*R(); g.glow=(k*1.5,k*1.45,k*1.5)
         g.box((-w/2,Y,-d/2),(w/2,top,d/2),m,'TB',stretch=15); g.glow=(.5,.55,.8); g.quad((-w/2,top,d/2),(w/2,top,d/2),(w/2,top,-d/2),(-w/2,top,-d/2),'roof',20)
         if cap: g.box((-w*.3,top,-d*.3),(w*.3,top+cap,d*.3),m,'B',stretch=15)
@@ -19,7 +21,7 @@ def build(g):
     used=[]
     def spot(rmin,rmax,size):
         for _ in range(60):
-            a=R()*2*pi; r=rmin+R()*(rmax-rmin); x,z=math.cos(a)*r*1.12,math.sin(a)*r
+            a=R()*2*pi; r=rmin+R()*(rmax-rmin); x,z=math.cos(a)*r*1.12,math.sin(a)*r; k=min(1,136/math.hypot(x,z)); x*=k; z*=k   # (plus loin, la camera, qui voit a 170 m, couperait l'immeuble en deux)
             if max(abs(x)-20,0)**2+max(abs(z)-15,0)**2<(size*.75+11)**2: continue
             if all(math.hypot(x-p,z-q)>(size+t)*.72 for p,q,t in used): used.append((x,z,size)); return x,z
         return None
@@ -33,10 +35,11 @@ def build(g):
         p=spot(92,146,15)
         if p: tower(*p,12+R()*12,12+R()*10,18-R()*70 if i%4 else 24+R()*22,M[(i*3)%5],R()*90,0)
     for i in range(26): p=spot(30,80,10); p and tower(*p,8+R()*7,8+R()*7,-78-R()*22,M[i%5],0,0)
-    # les enseignes, tournees vers la tour
-    def ad(n,x,y,z,w,h,k=1.9):
-        g.glow=(k,k,k); a=math.atan2(-x,-z); u=V((math.cos(a),0,-math.sin(a)))*w/2; o=V((x,y,z)); U=V((0,h/2,0)); g.sign(o-u-U,o+u-U,o+u+U,o-u+U,n); g.glow=(.4,.4,.5); b=o-V((math.sin(a),0,math.cos(a)))*.5; g.quad(b+u*1.05-U*1.05,b-u*1.05-U*1.05,b-u*1.05+U*1.05,b+u*1.05+U*1.05,'metaldark',30)
-    ad('ad1',-41.5,3,-24,5,15); ad('ad2',38,14,-29,18,6); ad('ad3',48.5,2,13,14,7); ad('ad4',-39,-12,27,11,11); ad('ad5',5,-8,-48.5,6,15); ad('ad4',-12,6,46.5,10,10); ad('ad2',29,-14,41,14,4.7)
+    # les enseignes, chacune plaquee sur la facade d'un immeuble (i, dans l'ordre ci-dessus) qui regarde le mieux la tour
+    def ad(n,i,y,w,h,k=1.9):
+        x,z,wide,deep,turn=built[i]; best=max(range(4),key=lambda q:-x*math.sin(math.radians(turn+90*q))-z*math.cos(math.radians(turn+90*q))); a=math.radians(turn+90*best); face,far=(wide,deep) if best%2==0 else (deep,wide); assert w<face,(n,'plus large que sa facade')
+        far=far/2+.9; g.glow=(k,k,k); u=V((math.cos(a),0,-math.sin(a)))*w/2; o=V((x+math.sin(a)*far,y,z+math.cos(a)*far)); U=V((0,h/2,0)); g.sign(o-u-U,o+u-U,o+u+U,o-u+U,n); g.glow=(.4,.4,.5); b=o-V((math.sin(a),0,math.cos(a)))*.5; g.quad(b+u*1.05-U*1.05,b-u*1.05-U*1.05,b-u*1.05+U*1.05,b+u*1.05+U*1.05,'metaldark',30)
+    ad('ad1',0,3,5,15); ad('ad2',1,14,17.4,5.8); ad('ad3',2,2,14,7); ad('ad4',3,-12,11,11); ad('ad5',4,-8,6,15); ad('ad4',5,6,10,10); ad('ad2',6,-14,14,4.7)
     # la tour elle-meme, vue en tombant
     g.glow=(1.2,1.2,1.25)
     for lo,hi in(((-20,Y,-15),(20,-.42,15)),): g.box(lo,hi,'wincool','TB',stretch=9)

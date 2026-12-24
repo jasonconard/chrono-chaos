@@ -1,8 +1,9 @@
 """La peau du chateau : ce qu'on voit des blocs de src/app/sim/castle.ts, sans les faces cachees.
 Chaque face est coupee en carreaux d'un metre, dont la matiere depend de l'endroit."""
 import math
+import atlas
 from atlas import cell
-E=1e-4; S=1024
+E=1e-4; S=1024; H=getattr(atlas,'HIGH',S)
 HALL=(-9,9,-17,-5); KITCHEN=(-19.4,-11.5,-9,0); CHAPEL=(12.4,19.4,-10,0); STABLE=(-19.4,-12.2,5,11); TOWER=(12,19.4,5,12); GATE=(-4,4,11,17)
 def inside(b,x,z,m=0): return b[0]-m<x<b[1]+m and b[2]-m<z<b[3]+m
 def room(x,y,z):
@@ -45,7 +46,7 @@ def tile(g,axis,sign,c,u0,u1,v0,v1,mat):
     bu,bv=math.floor((u0+u1)/4)*2,math.floor((v0+v1)/4)*2; e=.3
     def uv(u,v):
         a=(u-bu)*32; b=(v-bv)*32; b=b if axis==1 else 64-b
-        return ((X+min(64-e,max(e,a)))/S,1-(Y+min(64-e,max(e,b)))/S)
+        return ((X+min(64-e,max(e,a)))/S,1-(Y+min(64-e,max(e,b)))/H)
     g.face([at(*p) for p in P],[uv(*p) for p in P])
 def cover(g,blocks,skip,bounds,size=1.0):
     """skip(bloc) : dessine a part"""

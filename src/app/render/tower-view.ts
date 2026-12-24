@@ -12,12 +12,21 @@ import {
   Object3D,
   Texture,
 } from "three/webgpu";
-import { attribute, texture, time, uv, vec3 } from "three/tsl";
+import {
+  attribute,
+  float,
+  positionWorld,
+  texture,
+  time,
+  uv,
+  vec3,
+} from "three/tsl";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { World } from "../sim/world";
 import type { Decor } from "./decor";
 import { dome } from "./dome";
 import { CHUNKS, sightOf } from "./tower-chunks";
+import { bakedLight, water } from "./water";
 
 /** La lumière est rangée en racine carrée, divisée par ce gain (voir tower.py) */
 const GAIN = 3;
@@ -34,6 +43,10 @@ const FLIGHT = { far: 62, high: 9, pace: 0.09 } as const;
 /** Une ombre de contact sous chacun : le soleil ne traverse pas les étages */
 const BLOB = { wide: 0.46, fades: 3 } as const;
 const BLOBS = 12;
+/** Les morceaux où il y a de l'eau : toilettes, cuisine et fontaine */
+const WET = [0, 6, 4].reduce((bits, n) => bits | (1 << n), 0);
+/** Les guirlandes : toutes les `every` secondes, une ampoule sur deux, `lasts` s, à `pace` Hz */
+const TWINKLE = { every: 11, lasts: 3.2, pace: 2.5, dim: 0.22 } as const;
 
 /**
  * Ce qui habille la tour (design/tower/tower.py), éclairé d'avance : dix-huit morceaux
@@ -51,6 +64,7 @@ export class TowerView implements Decor {
     far: Mesh,
     private readonly heli: Mesh,
     private readonly rotor: Mesh,
+    private readonly wet: Mesh,
     /** Pour chaque mètre carré : un bit par morceau visible */
     private readonly sight: readonly number[],
   ) {
@@ -63,7 +77,7 @@ export class TowerView implements Decor {
       BLOBS,
     );
     this.blobs.frustumCulled = false;
-    this.root.add(...chunks, far, heli, rotor, dome(SKY), this.blobs);
+    this.root.add(...chunks, far, heli, rotor, wet, dome(SKY), this.blobs);
   }
 
   static async load(url: string, seen: string): Promise<TowerView> {
@@ -88,7 +102,10 @@ export class TowerView implements Decor {
     chunks.forEach((mesh) => (mesh.material = near));
     const others = [part("far"), part("heli"), part("rotor")] as const;
     others.forEach((mesh) => (mesh.material = away));
-    return new TowerView(chunks, ...others, sight as unknown as number[]);
+    const wet = part("water");
+    wet.frustumCulled = false;
+    wet.material = water(bakedLight(GAIN));
+    return new TowerView(chunks, ...others, wet, sight as unknown as number[]);
   }
 
   update(dt: number, world: World, eye: Object3D): void {
@@ -103,6 +120,8 @@ export class TowerView implements Decor {
     const at = sightOf(x, y, z);
     const seen = at < 0 ? -1 : (this.sight[at] ?? -1);
     this.chunks.forEach((mesh, n) => (mesh.visible = ((seen >> n) & 1) === 1));
+    // (dessinée un instant au départ : la première flaque ne fait pas saccader)
+    this.wet.visible = this.time < 0.3 || (seen & WET) !== 0;
   }
 
   private fly(): void {
@@ -140,10 +159,19 @@ export class TowerView implements Decor {
   }
 }
 
-/** La lumière calculée d'avance, au carré : plus de finesse dans le sombre */
-const baked = () => {
-  const stored = attribute<"vec4">("color", "vec4").rgb;
-  return stored.mul(stored).mul(GAIN);
+/**
+ * Les ampoules des guirlandes : allumées sans bouger, puis de temps en temps une sur deux
+ * s'éteint, à tour de rôle. tower.py les marque dans l'opacité des sommets (paires : 0,25,
+ * impaires : 0,5 ; tout le reste : 1). La vague traverse l'étage d'est en ouest.
+ */
+const twinkle = () => {
+  const { every, lasts, pace, dim } = TWINKLE;
+  const mark = attribute<"vec4">("color", "vec4").a;
+  const now = time.add(positionWorld.x.floor().mul(0.12)).add(10);
+  const playing = now.mod(every).lessThan(lasts);
+  const odd = mark.greaterThan(0.37).select(1, 0);
+  const off = now.mul(pace).floor().add(odd).mod(2).lessThan(0.5);
+  return mark.lessThan(0.75).and(playing).and(off).select(float(dim), float(1));
 };
 
 /**
@@ -160,7 +188,8 @@ function lit(map: Texture): MeshLambertNodeMaterial {
   const paint = texture(map, uv(0)).rgb;
   material.colorNode = paint.mul(0.3);
   material.emissiveNode = paint.mul(
-    baked()
+    bakedLight(GAIN)
+      .mul(twinkle())
       .add(vec3(0.86, 1, 0.9).mul(extra.x.mul(sick)))
       .add(vec3(1, 0.14, 0.1).mul(extra.y.mul(alarm))),
   );
@@ -170,6 +199,6 @@ function lit(map: Texture): MeshLambertNodeMaterial {
 /** La ville et l'hélicoptère : rien ne les éclaire, ils brillent d'eux-mêmes */
 function glowing(map: Texture): MeshBasicNodeMaterial {
   const material = new MeshBasicNodeMaterial({ map });
-  material.colorNode = texture(map, uv(0)).rgb.mul(baked());
+  material.colorNode = texture(map, uv(0)).rgb.mul(bakedLight(GAIN));
   return material;
 }

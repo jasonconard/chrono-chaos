@@ -6,7 +6,7 @@ import { castRay } from "./ray";
 import { Block, Spot } from "./room";
 import { TOWER } from "./tower";
 import { FITTED, FITTINGS } from "./tower-fittings";
-import { FLOORS, HOLES } from "./tower-shell";
+import { FLOORS, HOLES, OPENINGS, SHELL } from "./tower-shell";
 import { PlayerInput, WorldEvent, createWorld, stepWorld } from "./world";
 
 const DT = 1 / 60;
@@ -475,6 +475,43 @@ describe("la tour", () => {
       expect([x, z, firm === true]).toEqual([x, z, outside]);
     }
     expect(panes.filter(({ firm }) => firm).length).toBeGreaterThan(60);
+  });
+
+  it("n'accroche aucun cadre devant une porte ou une vitre, ni dans le vide", () => {
+    const frames = (TOWER.props ?? []).filter(({ kind }) => kind === "frame");
+    expect(frames.length).toBeGreaterThan(8);
+    const apart = (a: number, b: number, c: number, d: number) =>
+      Math.min(b, d) - Math.max(a, c) < 0.01;
+    for (const { x, y, z, size } of frames) {
+      const way = size[2] < size[0] ? "x" : "z";
+      const [u, deep, wide] = way === "x" ? [x, z, size[0]] : [z, x, size[2]];
+      const [a, b] = [u - wide / 2, u + wide / 2];
+      const [low, high] = [y - size[1] / 2, y + size[1] / 2];
+      // (l'encadrement d'une porte ou d'une vitre déborde de 8 cm)
+      const blocked = OPENINGS.filter(
+        (o) =>
+          o.way === way &&
+          deep > o.deep[0] - 0.1 &&
+          deep < o.deep[1] + 0.1 &&
+          !apart(a, b, o.span[0] - 0.08, o.span[1] + 0.08) &&
+          !apart(low, high, o.high[0], o.high[1]),
+      );
+      // Aux quatre coins, un mur plein juste derrière : devant ou derrière le cadre
+      const wall = (side: number) =>
+        [a, b].every((v) =>
+          [low, high].every((h) => {
+            const p = way === "x" ? [v, h, deep + side] : [deep + side, h, v];
+            return SHELL.some(
+              ({ min, max, open }) =>
+                !open && AXES.every((k) => min[k] <= p[k]! && p[k]! <= max[k]),
+            );
+          }),
+        );
+      const held = wall(-0.06) || wall(0.06);
+      expect({ x, y, z, blocked: blocked.length, held }).toEqual(
+        ...[{ x, y, z, blocked: 0, held: true }],
+      );
+    }
   });
 
   it("n'envoie jamais un bot dehors ni sur un toit", () => {

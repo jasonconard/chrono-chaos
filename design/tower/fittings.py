@@ -4,7 +4,8 @@ import math,random
 from mathutils import Matrix,Vector as V
 pi=math.pi
 def build(T,DATA):
-    g,lit,B,ball,wall_sign,F,CLEAR=(T[k] for k in('g','lit','B','ball','wall_sign','F','CLEAR')); R=random.Random(4).random; pick=lambda l:l[int(R()*len(l))]
+    pool,jet,ripple=(T[k] for k in('pool','jet','ripple'))
+    g,lit,bulb,B,ball,wall_sign,F,CLEAR=(T[k] for k in('g','lit','bulb','B','ball','wall_sign','F','CLEAR')); R=random.Random(4).random; pick=lambda l:l[int(R()*len(l))]
     def sign(n,x0,x1,y0,y1,z,glow=None): lit(glow or (0,0,0),lambda:g.sign((x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z),n))
     def back(n,x0,x1,y0,y1,z): g.sign((x1,y0,z),(x0,y0,z),(x0,y1,z),(x1,y1,z),n)
     def flat(n,x0,x1,z0,z1,y): g.sign((x0,y,z1),(x1,y,z1),(x1,y,z0),(x0,y,z0),n)
@@ -36,7 +37,7 @@ def build(T,DATA):
                 g.quad(P(q0,t0,a+e0),P(q1,t1,a+e1),P(r1,t1,a+1.36),P(r1,t0,a+1.36),'foliage',2); g.face([P(q1,t1,a+e1),P(q0,t0,a+e0),(0,a+.3,0)],[(0,0)]*3) if False else g.quad(P(q1,t1,a+e1),P(q0,t0,a+e0),P(.1,t0,a+.32),P(.1,t1,a+.32),'foliage',4)
         # la guirlande monte en helice
         for i in range(74):
-            y=.32+i*.088; q=(y-.2)/1.18; r=1.62-((y-.2)/7.1)*1.4-(q%1)*.6+.03; t=i*.62; c=('yellow','red','blue','pink')[i%4]; v={'yellow':(1.6,1.2,.5),'red':(1.5,.4,.4),'blue':(.6,.9,1.7),'pink':(1.5,.7,1.1)}[c]; x,z=r*math.cos(t),r*math.sin(t); lit(v,lambda:B((x-.035,y-.035,z-.035),(x+.035,y+.035,z+.035),c))
+            y=.32+i*.088; q=(y-.2)/1.18; r=1.62-((y-.2)/7.1)*1.4-(q%1)*.6+.03; t=i*.62; c=('yellow','red','blue','pink')[i%4]; v={'yellow':(1.6,1.2,.5),'red':(1.5,.4,.4),'blue':(.6,.9,1.7),'pink':(1.5,.7,1.1)}[c]; x,z=r*math.cos(t),r*math.sin(t); bulb(i,v,lambda:B((x-.035,y-.035,z-.035),(x+.035,y+.035,z+.035),c))
         def star():
             for i in range(5):
                 a=pi/2+i*2*pi/5; p=lambda r,t,z:(r*math.cos(t),H+.42+r*math.sin(t),z)
@@ -44,9 +45,9 @@ def build(T,DATA):
         lit((1.6,1.25,.6),star)
     @kind
     def fountain(w,h,d):
-        r=w/2; g.lathe((0,0,0),[(r*1.06,0),(r*1.06,.14),(r*.98,.18),(r*.98,h-.12),(r*1.06,h-.08),(r*1.06,h),(r*.86,h),(r*.86,h-.2)],'marble',12,caps=(0,1),cap='water'); B((-r*.64,0,-r*.64),(r*.64,h-.3,r*.64),'marbledark')
-        g.lathe((0,h-.2,0),[(.4,0),(.32,.3),(.2,.8),(.26,1.0),(.74,1.12),(.8,1.22),(.68,1.22)],'marble',10,caps=(0,1),cap='water'); g.lathe((0,h+.95,0),[(.12,0),(.07,.3),(.1,.4),(.02,.5)],'brass',6)
-        for i in range(8): a=i*pi/4+.2; g.bar((.74*math.cos(a),h+.96,.74*math.sin(a)),(.92*math.cos(a),h-.18,.92*math.sin(a)),.018,'water')
+        r=w/2; g.lathe((0,0,0),[(r*1.06,0),(r*1.06,.14),(r*.98,.18),(r*.98,h-.12),(r*1.06,h-.08),(r*1.06,h),(r*.86,h),(r*.86,h-.2)],'marble',12,caps=(0,0)); pool((0,h-.2,0),r*.87,True); B((-r*.64,0,-r*.64),(r*.64,h-.3,r*.64),'marbledark')
+        g.lathe((0,h-.2,0),[(.4,0),(.32,.3),(.2,.8),(.26,1.0),(.74,1.12),(.8,1.22),(.68,1.22)],'marble',10,caps=(0,0)); pool((0,h+1.0,0),.7,True); g.lathe((0,h+.95,0),[(.12,0),(.07,.3),(.1,.4),(.02,.5)],'brass',6)
+        for i in range(8): a=i*pi/4+.2; c,s=math.cos(a),math.sin(a); jet((.76*c,h+1.0,.76*s),(.3*c,0,.3*s),h-.2,.03); ripple((.905*c,h-.185,.905*s),.17)
         for i in range(8): a=i*pi/4+.5; x,z=1.02*math.cos(a),1.02*math.sin(a); lit((.5,1.1,1.5),lambda:B((x-.05,h-.19,z-.05),(x+.05,h-.15,z+.05),'ledblue'))
         g.lathe((.35,h-.17,.95),[(.1,0),(.14,.06),(.06,.12),(.07,.18),(.02,.24)],'yellow',6)   # le canard du comptable
     @kind
@@ -82,7 +83,7 @@ def build(T,DATA):
     def stage(w,h,d): B((-w/2,0,-d/2),(w/2,h-.04,d/2),'red'); B((-w/2,h-.04,-d/2),(w/2,h,d/2),'white'); [lit((1.4,1.1,.5),lambda x=x:B((x-.04,h-.17,d/2),(x+.04,h-.09,d/2+.03),'yellow')) for x in[-w/2+.2+i*.36 for i in range(int((w-.2)/.36))]]; g.quad((-w/2+.4,h+.012,d/2-.02),(w/2-.4,h+.012,d/2-.02),(w/2-.4,h+.012,-d/2+.4),(-w/2+.4,h+.012,-d/2+.4),'carpetblue')
     @kind
     def throne(w,h,d):
-        B((-w/2,0,-d/2),(w/2,.5,d/2),'red'); B((-w/2,.5,-d/2),(w/2,h,-d/2+.2),'red'); B((-w/2-.03,h-.1,-d/2-.02),(w/2+.03,h+.02,-d/2+.24),'gold'); [B((s*w/2-(.16 if s>0 else 0),.5,-d/2+.2),(s*w/2+(0 if s>0 else .16),.74,d/2),'gold') for s in(-1,1)]; sign('bubble',-.3,.3,.62,1.2,-d/2+.215); B((-w/2+.16,.5,-d/2+.2),(w/2-.16,.56,d/2-.02),'white')
+        B((-w/2,0,-d/2),(w/2,.5,d/2),'red'); B((-w/2,.5,-d/2),(w/2,h,-d/2+.2),'red'); B((-w/2-.03,h-.1,-d/2-.02),(w/2+.03,h+.02,-d/2+.24),'gold'); [B((s*w/2-(.16 if s>0 else 0),.5,-d/2+.2),(s*w/2+(0 if s>0 else .16),.74,d/2),'gold') for s in(-1,1)]; B((-.27,.56,-d/2+.2),(.27,1.1,-d/2+.255),'cardboard'); sign('bubble',-.26,.26,.57,1.09,-d/2+.263); B((-w/2+.16,.5,-d/2+.2),(w/2-.16,.56,d/2-.02),'white')
     def presents(w,h,d,cols):
         B((-w/2,0,-d/2),(w/2*.2,h*.62,d/2*.4),cols[0]); B((w/2*.2,0,-d/2),(w/2,h*.8,d/2*.3),cols[1]); B((-w/2,0,d/2*.4),(w/2*.35,h*.5,d/2),cols[2]); B((w/2*.35,0,d/2*.3),(w/2,h*.55,d/2),cols[3]); B((-w/2*.8,h*.62,-d/2*.8),(0,h,d/2*.1),cols[4])
         for x,y,z in((-w/2*.4,h,-d/2*.35),(w/2*.6,h*.8,-d/2*.35),(-w/2*.3,h*.5,d/2*.7),(w/2*.67,h*.55,d/2*.65)): [g.bar((x,y,z),(x+s*.12,y+.1,z+.03),.02,'gold') for s in(-1,1)]
@@ -233,7 +234,7 @@ def build(T,DATA):
         for z in(-2.8,2.8): wall_sign('fire',('z',z,1 if z>0 else -1),11.4,11.8,y+1.1,y+1.74,.05,'white')
         # cages d'escalier : numero, sortie
         for sg in(-1,1):
-            wall_sign(('n60','n61','n62')[i],('x',sg*19.65,-sg),-.45,.45,y+1.6,y+2.5,.02,None); wall_sign('exit',('x',sg*15.6,-sg),sg*3.55-.5,sg*3.55+.5,y+2.45,y+2.8,.05,'white',(.9,1.0,.9)); wall_sign('exit',('x',sg*15.6,-sg),-sg*3.55-.5,-sg*3.55+.5,y+2.45,y+2.8,.05,'white',(.9,1.0,.9)); wall_sign('jump' if i!=1 else 'fire',('z',sg*4.4,-sg),sg*17.2-.35,sg*17.2+.35,y+1.3,y+2.15,.03,'white')
+            wall_sign(('n60','n61','n62')[i],('x',sg*19.65,-sg),(sg*3.55 if i==0 else 0)-.45,(sg*3.55 if i==0 else 0)+.45,y+1.6,y+2.5,.02,None); wall_sign('exit',('x',sg*15.6,-sg),sg*3.55-.5,sg*3.55+.5,y+2.45,y+2.8,.05,'white',(.9,1.0,.9)); wall_sign('exit',('x',sg*15.6,-sg),-sg*3.55-.5,-sg*3.55+.5,y+2.45,y+2.8,.05,'white',(.9,1.0,.9)); wall_sign('jump' if i!=1 else 'fire',('z',sg*4.4,-sg),sg*17.2-.35,sg*17.2+.35,y+1.3,y+2.15,.03,'white')
             z=-sg*0; [g.bar((sg*(17.625 if q else 17.975)-0,y+(.9 if False else 0)+0,0),(sg*17.9,y,0),.001,'metal') for q in()]
     # mains courantes des deux volees de chaque cage
     for sg in(-1,1):
@@ -246,7 +247,7 @@ def build(T,DATA):
     def garland(p,q,n,sag,cols=('foliage',)):
         p,q=V(p),V(q); f=lambda i:p.lerp(q,i/n)-V((0,sag*4*(i/n)*(1-i/n),0))
         for i in range(n):
-            g.bar(f(i),f(i+1),.05,cols[i%len(cols)]); c=f(i+.5)-V((0,.09,0)); m=('red','yellow','blue','pink')[i%4]; lit({'red':(1.4,.4,.4),'yellow':(1.5,1.2,.5),'blue':(.6,.9,1.6),'pink':(1.4,.7,1.0)}[m],lambda:B(c-V((.045,.045,.045)),c+V((.045,.045,.045)),m))
+            g.bar(f(i),f(i+1),.05,cols[i%len(cols)]); c=f(i+.5)-V((0,.09,0)); m=('red','yellow','blue','pink')[i%4]; bulb(i,{'red':(1.4,.4,.4),'yellow':(1.5,1.2,.5),'blue':(.6,.9,1.6),'pink':(1.4,.7,1.0)}[m],lambda:B(c-V((.045,.045,.045)),c+V((.045,.045,.045)),m))
     for a,b in(((-15.4,3.0,6.2),(-10.6,3.0,6.2)),((-10.0,3.0,14.4),(-6.4,3.0,9.4)),((-5.7,3.0,8.95),(5.7,3.0,8.95)),((6.5,3.0,9.4),(9.9,3.0,14.4)),((6.5,3.0,8.6),(14,3.0,6.6)),((14.5,3.0,14.4),(19.5,3.0,14.4))): garland(a,b,12,.42)
     for i in range(9):   # confettis et ballons
         x,z=pick([-4,-1,2,5,8,11,14])+R()*2,5.4+R()*8.6; [g.quad((x+a,.008,z+b+.05),(x+a+.05,.008,z+b+.05),(x+a+.05,.008,z+b),(x+a,.008,z+b),pick(['red','yellow','blue','pink','green'])) for a,b in[(R(),R()) for _ in range(7)]]
@@ -255,7 +256,7 @@ def build(T,DATA):
     wall_sign('mirror',W_(-14.85),-12.5,-9.7,1.1,2.2,.03,'chrome'); wall_sign('mirror',E_(-14.5),-12.3,-9.5,1.1,2.2,.03,'chrome'); wall_sign('prime',W_(-10.1),-9.0,-8.2,1.2,1.8); wall_sign('toilet',E_(-19.65),-8.0,-7.4,1.2,2.0,.02,'white')
     for x in(-18.25,-16.5,-12.4): B((x-.02,2.1,-14.65),(x+.37,2.14,-12.97),'metal'); B((x-.02,0,-13.0),(x+.37,2.1,-12.96),'blue')
     for x0,x1 in((-19.65,-18.25),(-17.9,-16.5),(-16.15,-14.85),(-14.5,-12.4)):
-        B((x0,2.0,-13.02),(x1,2.1,-12.98),'metal'); s=1 if x0<-16 else 1; B((x0+.02,.18,-13.0),(x0+.06,1.98,-12.3+.0),'blue')
+        B((x0,2.0,-13.02),(x1,2.1,-12.98),'metal'); s=.12 if x0>-15 else 0; B((x0+.02,.18,-13.0-s),(x0+.06,1.98,-12.3-s),'blue')
     wall_sign('board',S_(-12.75),-8.6,-6.0,.95,2.5,.03,'metal'); wall_sign('chart',W_(4.25),-10.0,-8.7,1.2,2.1); wall_sign('map',E_(-9.75),-12.2,-9.6,1.0,2.4,.03,'walnut'); wall_sign('clock',W_(4.25),-7.9,-7.3,2.0,2.6,.05,None)
     wall_sign('menu',E_(4.6),-9.4,-8.6,1.0,2.1); wall_sign('coffee',W_(19.65),-10.6,-9.9,1.4,1.9) if False else wall_sign('coffee',N_(-6.85),9.0,10.2,1.3,2.1); wall_sign('vault',N_(-6.85),13.0,13.05,1.0,1.02) if False else None; wall_sign('cork',N_(-6.85),11.6,14.0,1.0,2.3,.03,'walnut')
     # bouches des gaines : grille demontee, posee a cote, et un rectangle bien visible
@@ -265,9 +266,20 @@ def build(T,DATA):
     mouth('x',-10.1,-1,-14.3,-13.1,A,A+1.25,1); mouth('x',-5.1,1,-14.3,-13.1,A,A+1.25,1); mouth('x',4.25,-1,-14.4,-13.2,M_,M_+1.25,-1) if False else mouth('x',4.25,-1,-14.4,-13.2,M_,M_+1.25,1); mouth('x',9.4,1,-14.4,-13.2,M_,M_+1.25,1)
     for x,sg in((-8,-1),(-3.2,1)): B((x,U+1.8,7.13),(x+sg*.035,U+3.05,7.2),'yellow'); B((x,U+1.8,8.4),(x+sg*.035,U+3.05,8.47),'yellow'); B((x,U+3.05,7.13),(x+sg*.035,U+3.12,8.47),'yellow')
     # 61e
-    wall_sign('coffee',E_(-19.65),-9.0,-7.6,M_+1.2,M_+2.1); wall_sign('month',S_(-14.65),-10.9,-10.3,M_+1.1,M_+1.9) if False else wall_sign('month',W_(-10.1),-11.4,-10.4,M_+1.0,M_+2.3); wall_sign('prime',W_(-10.1),-9.8,-9.0,M_+1.2,M_+1.8); wall_sign('clock',N_(-6.85),-16.9,-16.8,0,.01) if False else None
+    wall_sign('coffee',N_(-6.85),-17.46,-16.74,M_+1.35,M_+1.85); wall_sign('month',S_(-14.65),-10.9,-10.3,M_+1.1,M_+1.9) if False else wall_sign('month',W_(-10.1),-11.4,-10.4,M_+1.0,M_+2.3); wall_sign('prime',W_(-10.1),-9.8,-9.0,M_+1.2,M_+1.8); wall_sign('clock',N_(-6.85),-16.9,-16.8,0,.01) if False else None
     wall_sign('server',S_(-14.65),-4.4,-1.4,M_+2.2,M_+3.0,.04,'black',(.4,.4,.5)); wall_sign('server',S_(-6.5),.8,2.0,M_+1.6,M_+2.1,.03,'black'); wall_sign('vault',E_(-9.75),0,.01,0,.01) if False else None
-    [B((-9.4+i*2.2,M_+2.95,-14.4),(-9.25+i*2.2,M_+3.2,-7.0),'cables','T') for i in range(6)]; [B((-9.6,M_+2.9,z),(4.1,M_+2.95,z+.3),'grille') for z in(-11.2,-8.4)]
+    hx0,hz0,hx1,hz1=.75,-11.75,3.35,-9.15   # (le trou du chantier, bords casses compris)
+    def dangle(p,way,n,wide):   # des bouts de cable qui pendent d'une coupe ; way : vers le trou
+        p,way=V(p),V(way); side=V((-way.z,0,way.x))
+        for i in range(n): a=p+side*wide*((i+.5)/n-.5); b=a+way*(.1+.1*R())-V((0,.12+.1*R(),0)); c=b+way*.06*R()-V((0,.15+.5*R(),0)); m=pick(['red','blue','yellow','green','beige']); g.bar(a-way*.05,b,.014,m); g.bar(b,c,.014,m)
+    for i in range(6):
+        x=-9.4+i*2.2; cut=hx0<x+.15 and x<hx1
+        for z0,z1 in(((-14.4,hz0),(hz1,-7.0)) if cut else ((-14.4,-7.0),)): B((x,M_+2.95,z0),(x+.15,M_+3.2,z1),'cables','T')
+        if cut: dangle((x+.075,M_+3.05,hz0),(0,0,1),6,.13); dangle((x+.075,M_+3.05,hz1),(0,0,-1),6,.13)
+    for z in(-11.2,-8.4):
+        cut=hz0<z+.3 and z<hz1
+        for x0,x1 in(((-9.6,hx0),(hx1,4.1)) if cut else ((-9.6,4.1),)): B((x0,M_+2.9,z),(x1,M_+2.95,z+.3),'grille')
+        if cut: dangle((hx0,M_+2.96,z+.15),(1,0,0),7,.26); dangle((hx1,M_+2.96,z+.15),(-1,0,0),5,.26)
     wall_sign('prime',S_(-12.9),5.4,6.4,M_+1.4,M_+2.1); wall_sign('broken',S_(-12.9),6.8,7.8,M_+1.5,M_+2.1); wall_sign('floppy',W_(9.05),-7.9,-7.1,M_+2.05,M_+3.1) if False else wall_sign('floppy',N_(-6.85),4.75,5.75,M_+1.4,M_+2.7)
     wall_sign('chart',E_(9.4),-8.4,-7.2,M_+1.2,M_+2.05); wall_sign('diploma',W_(-15.2+.35),7.0,7.4,M_+1.4,M_+1.7) if False else None; wall_sign('jump',S_(-6.5),12.9-.0,12.95,0,.01) if False else None; wall_sign('jump',S_(-6.5),8.4,9.4,M_+1.0,M_+2.25); wall_sign('synergy',N_(6.5),-15.2,-14.2,M_+1.0,M_+2.25); wall_sign('synergy',S_(6.85),-15.2+.1,-14.95+.0,0,.01) if False else None
     wall_sign('logo',E_(-9.75),11.9-0,12.0,0,.01) if False else None; wall_sign('days',N_(6.5),-12.95,-12.6,0,.01) if False else None
@@ -284,7 +296,12 @@ def build(T,DATA):
             else: x,z,ix,iz=x0,z1-(u-2*(x1-x0)-(z1-z0)),1,0
             s=.1+.12*R(); k=.05+.16*R(); B((x-s*(1 if iz else 0)-(0 if ix>0 else k if ix else 0),y-.38+.1*R(),z-s*(1 if ix else 0)-(0 if iz>0 else k if iz else 0)),(x+s*(1 if iz else 0)+(k if ix>0 else 0),y-.04-.1*R(),z+s*(1 if ix else 0)+(k if iz>0 else 0)),'concrete')
             if i%3==0: g.bar((x,y-.2,z),(x+ix*(.3+.3*R()),y-.2-.25*R(),z+iz*(.3+.3*R())),.012,'steel')
-    x0,z0,x1,z1,y=HO['leak']; g.bar((x0-.3,y-.18,z0+.7),(x0+1.0,y-.18,z0+.7),.06,'chrome'); [g.bar((x0+1.0+i*.05,y-.2,z0+.66+i*.04),(x0+1.25+i*.1,.02,z0+.66+i*.05),.022,'water') for i in range(3)]; g.lathe((x0+1.3,.006,z0+.7),[(1.0,0),(.98,.008)],'water',10); g.lathe((-15.2,M_+.006,-8.2),[(1.1,0),(1.08,.008)],'water',11); g.lathe((-13.0,M_+.006,-12.6),[(.7,0),(.68,.008)],'water',9)
+    x0,z0,x1,z1,y=HO['leak']; g.bar((x0-.3,y-.18,z0+.7),(x0+1.0,y-.18,z0+.7),.06,'chrome'); jet((x0+1.0,y-.18,z0+.7),(.5,0,.03),.015,.055); ripple((x0+1.41,.02,z0+.725),.5)
+    pool((x0+1.3,.012,z0+.75),.95); pool((-13.0,M_+.012,-12.6),.62)
+    # (la flaque de la cuisine deborde dans le trou, en deux filets)
+    pool((-15.4,M_+.012,-8.4),1.0,lo=(-99,-9.3))
+    for x in(-16.05,-15.7): jet((x,M_-.08,-9.5),(0,0,-.1),.015,.016); ripple((x,.02,-9.585),.2)
+    pool((-15.9,.012,-9.55),.42)
     # ruban de chantier autour des trous du 62e
     for n in('works','wires'):
         x0,z0,x1,z1,y=HO[n]; e=.22
@@ -305,7 +322,7 @@ def build(T,DATA):
         for i in range(n):
             s,t=(1 if i%2 else -1),(-1 if i%2 else 1); a=(x0+dx*i+nx*s,z0+dz*i+nz*s); b=(x0+dx*(i+1)+nx*t,z0+dz*(i+1)+nz*t); q=[(a[0],y0+.05*(i%2),a[1]),(b[0],y0+.05*((i+1)%2),b[1]),(b[0],y1,b[1]),(a[0],y1,a[1])]; g.quad(*q,m); g.quad(q[1],q[0],q[3],q[2],m)
     tarp(4.5,-6.93,9.3,-6.93,U+.2,U+3.0); tarp(12.3,-6.42,15.5,-6.42,U+.2,U+3.0,'tarp',5); tarp(8.97,6.6,8.97,11.0,U+.15,U+3.0,'tarp',6); tarp(9.47,11.0,9.47,6.6,U+.15,U+3.0,'tarp',6); tarp(8.97,-14.4,8.97,-11.3,U+.15,U+3.0,'tarp',4)
-    wall_sign('noentry',('x',-4.95,1),9.4,11.2,U+1.1,U+2.25,.03); wall_sign('works',('x',-4.95,1),-10.9,-8.9,U+1.2,U+2.2,.03); wall_sign('blue',S_(-6.5),5.4,8.4,U+1.0,U+2.6,.03,'wood') ; wall_sign('works',S_(-6.5),13.0-.0,14.8,U+1.2,U+2.1,.05)
+    wall_sign('noentry',('x',-4.95,1),9.4,11.2,U+1.1,U+2.25,.03); wall_sign('works',('x',-4.95,1),-10.9,-8.9,U+1.2,U+2.2,.03); wall_sign('blue',S_(-6.5),5.4,8.4,U+1.0,U+2.6,.03,'wood') ; wall_sign('works',S_(-6.33),13.0,14.8,U+1.2,U+2.1,.03); [g.bar((x,U+2.1,-6.315),(x,U+3.0,-6.36),.01,'white') for x in(13.1,14.7)]
     for x,z,y in((.4,13.4,1.95),(11,11.6,1.95),(6.4,-7.8,1.95),(16,-7.4,1.95)): [g.bar((x,U+y-.25,z),(x+.34*math.cos(a),U,z+.34*math.sin(a)),.018,'yellow') for a in(.5,2.6,4.7)] if False else None; g.bar((x,U+3.1,z),(x,U+2.5,z),.012,'black'); B((x-.2,U+2.36,z-.13),(x+.2,U+2.5,z+.13),'yellow'); lit((1.7,1.35,.9),lambda:B((x-.17,U+2.33,z-.1),(x+.17,U+2.36,z+.1),'lamp'))
     # boules de lumiere chaude : appliques du hall et du bureau
     for x,y,z in((-.4,3.12,9.4),(9.9,3.12,9.6),(16.8,3.12,12.8),(-17.2,3.12,11.4),(-7.4,3.12,11.6),(4.6,3.12,12.6),(-17.6,U+2.95,8.6),(-9.4,U+2.95,10.6),(-7.6,U+2.95,-12.6)): g.lathe((x,y-.02,z),[(.26,0),(.3,.03),(.3,.1)],'brass',8,caps=(0,0)); lit((1.7,1.3,.75),lambda:g.lathe((x,y-.05,z),[(.24,0),(.26,.03)],'lamp',8))

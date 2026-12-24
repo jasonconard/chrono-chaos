@@ -1,9 +1,10 @@
 """Un maillage a facettes et ses textures, communs aux decors de la ville et du chateau.
 La planche (CELLS, SIGNS) est celle du dossier du script qui importe ce fichier."""
 import json,math,random
+import atlas
 from atlas import SIGNS,cell
 from mathutils import Matrix,Vector as V
-pi=math.pi; S=1024
+pi=math.pi; S=1024; H=getattr(atlas,'HIGH',S)   # (largeur et hauteur de la planche)
 class Part:
     """faces a plat : chaque face a ses sommets. T : transformation en cours"""
     def __init__(s): s.v=[];s.f=[];s.uv=[];s.c=[];s.T=Matrix();s.tint='ffffff';s.q=[];s.size=[];s.group=None;s.base=False
@@ -22,10 +23,10 @@ class Part:
             for j in range(nv):
                 ox=X+random.random()*(64-tw); oy=Y+random.random()*(64-th); e=.4; q=[(ox+e,oy+th-e),(ox+tw-e,oy+th-e),(ox+tw-e,oy+e),(ox+e,oy+e)]
                 if rot: q=[q[1],q[2],q[3],q[0]]
-                s.face([p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1)],[(x/S,1-y/S) for x,y in q])
+                s.face([p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1)],[(x/S,1-y/H) for x,y in q])
         s.group=None
     def sign(s,a,b,c,d,n):
-        x,y,w,h=SIGNS[n]; e=.3; s.face([a,b,c,d],[(u/S,1-v/S) for u,v in((x+e,y+h-e),(x+w-e,y+h-e),(x+w-e,y+e),(x+e,y+e))])
+        x,y,w,h=SIGNS[n]; e=.3; s.face([a,b,c,d],[(u/S,1-v/H) for u,v in((x+e,y+h-e),(x+w-e,y+h-e),(x+w-e,y+e),(x+e,y+e))])
     def box(s,lo,hi,mat,no='',rot=False,stretch=2.0,**other):
         """no : faces oubliees parmi NSEWTB (nord = -z)"""
         x0,y0,z0=lo; x1,y1,z1=hi; m=lambda k:other.get(k,mat)
@@ -41,12 +42,12 @@ class Part:
             for k in range(n): s.quad(P(i,k),P(i,k+1),P(i+1,k+1),P(i+1,k),prof[i+1][2] if len(prof[i+1])>2 else mat,4)
         for i,on,sg in((0,caps[0],-1),(len(prof)-1,caps[1],1)):
             if on and prof[i][0]>.004:
-                X,Y=cell(cap or mat); r=min(30,prof[i][0]*32); q=[P(i,k) for k in range(n)][::sg]; s.face(q,[((X+32+r*math.cos(2*pi*k/n*sg))/S,1-(Y+32+r*math.sin(2*pi*k/n*sg))/S) for k in range(n)])
+                X,Y=cell(cap or mat); r=min(30,prof[i][0]*32); q=[P(i,k) for k in range(n)][::sg]; s.face(q,[((X+32+r*math.cos(2*pi*k/n*sg))/S,1-(Y+32+r*math.sin(2*pi*k/n*sg))/H) for k in range(n)])
     def bar(s,a,b,r,mat,n=4):
         """tige de a a b"""
         a,b=V(a),V(b); d=(b-a).normalized(); x=d.cross(V((0,1,0)) if abs(d.y)<.9 else V((1,0,0))).normalized(); y=d.cross(x); P=lambda c,k:c+(x*math.cos(2*pi*(k+.5)/n)+y*math.sin(2*pi*(k+.5)/n))*r*(1.41 if n==4 else 1)
         for k in range(n): s.quad(P(a,k),P(a,k+1),P(b,k+1),P(b,k),mat,4)
-        for c,sg in((a,-1),(b,1)): q=[P(c,k) for k in range(n)][::sg]; X,Y=cell(mat); s.face(q,[((X+32+r*32*math.cos(2*pi*k/n))/S,1-(Y+32+r*32*math.sin(2*pi*k/n))/S) for k in range(n)])
+        for c,sg in((a,-1),(b,1)): q=[P(c,k) for k in range(n)][::sg]; X,Y=cell(mat); s.face(q,[((X+32+r*32*math.cos(2*pi*k/n))/S,1-(Y+32+r*32*math.sin(2*pi*k/n))/H) for k in range(n)])
     def gable(s,x0,x1,z0,z1,y,h,mat,wall,along='z',over=.35,t=.12):
         """toit a deux pentes, faite le long de « along »"""
         if along=='x': old=s.T; s.T=old@Matrix.Translation((x0,0,z1))@Matrix.Rotation(pi/2,4,'Y'); s.gable(0,z1-z0,0,x1-x0,y,h,mat,wall,'z',over,t); s.T=old; return

@@ -655,22 +655,25 @@ glow("alarm", 1.2, [
     [-4.5, TOP + 2.7, -14],
   ] as const),
 ]);
-// Des cadres aux murs : l'employé du mois, le patron, et le patron encore
+// Des cadres aux murs, loin des portes, des vitres et des affiches de fittings.py
 for (const [x, y, z, face] of [
-  [-13.2, LOW, -6.47, "S"],
+  [-15.57, LOW, 0, "E"],
   [5.2, LOW, -6.47, "S"],
   [12.2, LOW, -6.47, "S"],
   [14.6, LOW, -6.47, "S"],
   [-9.6, MID, -6.47, "S"],
   [-2.2, MID, -6.47, "S"],
   [4.6, MID, -6.47, "S"],
-  [-16.2, MID, -6.88, "N"],
+  [-10.13, MID, -8, "W"],
   [-9.2, TOP, -6.47, "S"],
-  [-18.6, TOP, -6.88, "N"],
+  // (au-dessus du classeur du secrétariat)
+  [-10.13, TOP + 0.35, -9.5, "W"],
   [-9.1, TOP, 6.47, "N"],
   [-6.6, TOP, 6.47, "N"],
 ] as const) {
-  prop("frame", [x, y + 1.35, z], [0.8, 0.65, 0.06], face);
+  const size: Point =
+    face === "E" || face === "W" ? [0.06, 0.65, 0.8] : [0.8, 0.65, 0.06];
+  prop("frame", [x, y + 1.35, z], size, face);
 }
 // Les blocs de secours des deux cages d'escalier
 for (const y of FLOORS) {
