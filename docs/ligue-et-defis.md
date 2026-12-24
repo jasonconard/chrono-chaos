@@ -1,6 +1,6 @@
 # Ligue, Défis et récompenses
 
-Ce qui est prévu, avant le code. Les seuils des médailles se règlent sur des parties simulées, puis en vraie partie.
+Dix-huit matchs et seize défis, tous jouables (`#/ligue`). Les seuils des médailles ont été réglés sur des parties simulées ; il reste à les éprouver en vraie partie, au doigt.
 
 ## Les règles communes
 
@@ -23,45 +23,45 @@ Ce qui est prévu, avant le code. Les seuils des médailles se règlent sur des 
 
 ## Ligue amateur (bots faciles)
 
-| Match | Carte | Mode | Ce qui le rend drôle |
-| --- | --- | --- | --- |
-| Bienvenue à Trou-les-Mouches | Ville | Chacun pour soi, 3 bots | Revolvers seulement |
-| Portes ouvertes au château | Château | Équipes, 3 contre 3 | Arcs et lance-pierres |
-| Pot de départ | Tour | Survie, 3 vies, 4 bots | Extincteurs et armes de bureau |
-| Tournée du patron | Bourbon Alley | Zones, 3 contre 3 | Contre les mafieux |
-| Premier contact | Planète K | Chacun pour soi, 4 bots | On apprend à sauter |
-| Visite guidée | Villa | Virus, 5 bots | Rester sain jusqu'au bout |
+| Match                        | Carte         | Mode                    | Ce qui le rend drôle           |
+| ---------------------------- | ------------- | ----------------------- | ------------------------------ |
+| Bienvenue à Trou-les-Mouches | Ville         | Chacun pour soi, 3 bots | Revolvers seulement            |
+| Portes ouvertes au château   | Château       | Équipes, 3 contre 3     | Arcs et lance-pierres          |
+| Pot de départ                | Tour          | Survie, 3 vies, 4 bots  | Extincteurs et armes de bureau |
+| Tournée du patron            | Bourbon Alley | Zones, 3 contre 3       | Contre les mafieux             |
+| Premier contact              | Planète K     | Chacun pour soi, 4 bots | On apprend à sauter            |
+| Visite guidée                | Villa         | Virus, 5 bots, 2 min    | Rester sain jusqu'au bout      |
 
 ## Ligue pro (bots normaux)
 
-| Match | Carte | Mode | Ce qui le rend drôle |
-| --- | --- | --- | --- |
-| L'heure des comptes | Ville | Compte à rebours, 5 bots | Peu de temps au départ |
-| Le roi est tombé | Château | Le sablier, 5 bots | Armes de corps à corps et explosifs |
-| Heures sup | Tour | Équipes, 3 contre 5 | En sous-effectif, comme au bureau |
-| La nuit est à nous | Bourbon Alley | Chacun pour soi, 7 bots | Un coup au but suffit |
-| Tempête annoncée | Planète K | Zones, 4 contre 4 | La tempête, encore et encore |
-| Veillée funèbre | Villa | Horde, 3 vies | Atteindre la cinquième vague |
+| Match               | Carte         | Mode                     | Ce qui le rend drôle                     |
+| ------------------- | ------------- | ------------------------ | ---------------------------------------- |
+| L'heure des comptes | Ville         | Compte à rebours, 5 bots | 45 s au départ, 20 s de plus par victime |
+| Le roi est tombé    | Château       | Le sablier, 5 bots       | Armes de corps à corps et explosifs      |
+| Heures sup          | Tour          | Équipes, 3 contre 5      | En sous-effectif, comme au bureau        |
+| La nuit est à nous  | Bourbon Alley | Chacun pour soi, 7 bots  | Un coup au but suffit                    |
+| Tempête annoncée    | Planète K     | Zones, 4 contre 4        | La tempête, encore et encore             |
+| Veillée funèbre     | Villa         | Horde, 3 vies            | Atteindre la cinquième vague             |
 
 ## Ligue élite (bots difficiles)
 
-| Match | Carte | Mode | Ce qui le rend drôle |
-| --- | --- | --- | --- |
-| Règlement de comptes | Ville | Survie, 1 vie, 5 bots | Un coup au but suffit |
-| Dîner de têtes | Château | Chacun pour soi, 7 bots | Seuls les tirs à la tête comptent |
-| Plan social | Tour | Le sablier, 7 bots | Sans kits de soin |
-| Dernier service | Bourbon Alley | Équipes, 2 contre 6 | Ils sont vraiment nombreux |
-| Contrôle fiscal | Planète K | Compte à rebours, 7 bots | Contre Basse-cour et Cie |
-| Réveil de la Villa | Villa | Horde, 1 vie | Pas de deuxième chance |
+| Match                | Carte         | Mode                     | Ce qui le rend drôle              |
+| -------------------- | ------------- | ------------------------ | --------------------------------- |
+| Règlement de comptes | Ville         | Survie, 1 vie, 5 bots    | Un coup au but suffit             |
+| Dîner de têtes       | Château       | Chacun pour soi, 7 bots  | Seuls les tirs à la tête comptent |
+| Plan social          | Tour          | Le sablier, 7 bots       | Sans kits de soin                 |
+| Dernier service      | Bourbon Alley | Équipes, 2 contre 6      | Ils sont vraiment nombreux        |
+| Contrôle fiscal      | Planète K     | Compte à rebours, 7 bots | Contre Basse-cour et Cie          |
+| Réveil de la Villa   | Villa         | Horde, 1 vie             | Pas de deuxième chance            |
 
 ## Défis
 
-| Famille | Principe | Les quatre |
-| --- | --- | --- |
-| Stand de tir | Des cibles en carton surgissent dans la carte : des points au centre, une série qui les multiplie, une pénalité si on touche un passant en carton | Ville au revolver, château à l'arc, Bourbon Alley à la mitraillette, Planète K au Fusil cafteur |
-| Casse-tout | Tout casser avant la fin du temps ; ce qui s'enchaîne vaut plus | Saloon, cuisines du château, bureaux de la tour, salle à manger de la Villa |
-| Course | Des anneaux à passer dans l'ordre, contre la montre ; sauts, glissades et passages secrets | Toits de la ville, remparts du château, ravin de la Planète K, Villa de la cave au grenier |
-| Contraintes | Une partie avec une règle tordue | À la poêle contre des fusils ; une seule balle dans le chargeur ; on perd de la vie si on ne bouge pas ; désarmé après chaque victime |
+| Famille      | Principe                                                                                                                                          | Les quatre                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Stand de tir | Des cibles en carton surgissent dans la carte : des points au centre, une série qui les multiplie, une pénalité si on touche un passant en carton | Ville au revolver, château à l'arc, Bourbon Alley à la mitraillette, Planète K au Fusil cafteur                                       |
+| Casse-tout   | Tout casser avant la fin du temps ; ce qui s'enchaîne vaut plus                                                                                   | Saloon, cuisines du château, bureaux de la tour, salle à manger de la Villa                                                           |
+| Course       | Des anneaux à passer dans l'ordre, contre la montre ; sauts, glissades et passages secrets                                                        | Toits de la ville, remparts du château, ravin de la Planète K, Villa, de la cave à l'étage                                            |
+| Contraintes  | Une partie avec une règle tordue                                                                                                                  | À la poêle contre des fusils ; une seule balle dans le chargeur ; on perd de la vie si on ne bouge pas ; désarmé après chaque victime |
 
 ## À débloquer
 
@@ -79,9 +79,63 @@ Règles :
 - Un personnage déjà créé avec une pièce à débloquer garde ses pièces.
 - Dans la vue debug, un interrupteur « Tout débloquer » sert aux essais, sans toucher aux médailles.
 
+## Les seuils
+
+Dans un match, le bronze demande de gagner, l'argent et l'or de gagner avec cette marge. Quand ce n'est pas le cas, l'objectif est écrit en entier.
+
+| Match                                     | Argent             | Or            |
+| ----------------------------------------- | ------------------ | ------------- |
+| Bienvenue à Trou-les-Mouches              | 3 points d'avance  | 6             |
+| Portes ouvertes au château                | 3 points d'avance  | 6             |
+| Pot de départ                             | 5 victimes         | 8             |
+| Tournée du patron                         | 25 points d'avance | 50            |
+| Premier contact                           | 3 points d'avance  | 5             |
+| Visite guidée (bronze : rester sain 40 s) | rester sain 75 s   | jusqu'au bout |
+| L'heure des comptes                       | 2 victimes         | 4             |
+| Le roi est tombé                          | 15 s d'avance      | 35            |
+| Heures sup                                | 3 points d'avance  | 6             |
+| La nuit est à nous                        | 3 points d'avance  | 6             |
+| Tempête annoncée                          | 30 points d'avance | 60            |
+| Veillée funèbre (bronze : vague 5)        | vague 6            | vague 8       |
+| Règlement de comptes                      | 1 victime          | 2             |
+| Dîner de têtes                            | 2 points d'avance  | 5             |
+| Plan social                               | 10 s d'avance      | 25            |
+| Dernier service                           | 3 points d'avance  | 6             |
+| Contrôle fiscal                           | 3 victimes         | 5             |
+| Réveil de la Villa (bronze : vague 3)     | vague 5            | vague 7       |
+
+| Défi                        | Bronze              | Argent            | Or     |
+| --------------------------- | ------------------- | ----------------- | ------ |
+| Stand de tir, ville         | 1 200 points        | 4 000             | 9 000  |
+| Stand de tir, château       | 700 points          | 1 800             | 4 000  |
+| Stand de tir, Bourbon Alley | 1 200 points        | 5 000             | 14 000 |
+| Stand de tir, Planète K     | 500 points          | 1 000             | 1 450  |
+| Casse-tout, saloon          | tout casser en 1:15 | 1 500 points      | 2 500  |
+| Casse-tout, cuisines        | tout casser en 1:15 | 1 400 points      | 2 100  |
+| Casse-tout, bureaux         | tout casser en 1:30 | 1 700 points      | 3 000  |
+| Casse-tout, salle à manger  | tout casser en 1:30 | 1 400 points      | 2 200  |
+| Course, toits               | 1:15                | 0:50              | 0:36   |
+| Course, remparts            | 1:15                | 0:52              | 0:39   |
+| Course, ravin               | 1:15                | 0:50              | 0:38   |
+| Course, Villa               | 1:15                | 0:50              | 0:38   |
+| À la poêle                  | gagner              | 3 points d'avance | 6      |
+| Une balle, et une seule     | gagner              | 2 points d'avance | 4      |
+| Des fourmis dans les jambes | gagner              | 2 points d'avance | 5      |
+| Les mains moites            | gagner              | 2 points d'avance | 5      |
+
+Comment ils ont été réglés : un bot prend la place du joueur, à plusieurs niveaux (débutant, moyen, bon, expert), cinq à huit parties par épreuve. Il sait où sont les objets et par où passer, ce qu'un joueur doit apprendre : les défis ont donc une marge.
+
+## Comment marchent les défis
+
+- **Stand de tir :** une minute, sans quitter son poste. Un à trois cartons surgissent, un seul coup suffit : 100 points au centre, 50 dans l'anneau, 20 ailleurs. Toutes les trois touches de suite, un cran de plus, jusqu'à cinq fois les points. Un passant touché coûte 100 points et la série ; un bandit reparti la casse aussi.
+- **Casse-tout :** 10 points par objet, multipliés par ce qui s'est cassé avant lui, à moins de 2,5 s d'écart (dix fois au plus) ; 20 points par seconde restante. Les six derniers objets se signalent.
+- **Course :** l'anneau suivant se voit à travers les murs ; hors champ, une flèche dit où se tourner. Tombé, on repart du dernier anneau.
+- La Villa n'a pas de grenier où monter : la course finit à l'étage.
+
 ## Pour le code
 
 - Les épreuves sont une liste de données, vérifiée par un test : cartes, armes et modes qui existent, récompenses toutes différentes.
 - Juger une médaille est une fonction pure de la fin de partie, testée pour chaque épreuve.
 - Les règles tordues et les défis vivent dans `src/app/sim/`, sans rien d'écrit en dur dans l'affichage.
+- Les épreuves : `src/app/game/trials.ts`. Les défis : `src/app/sim/drill.ts`, leurs points sur les cartes dans `src/app/sim/drills.ts`. `src/app/sim/drill-runner.ts` les joue tout seul, pour les tests : chaque course se court et chaque casse-tout se finit.
 - Une épreuve ne change jamais les règles ni l'équipement enregistrés pour l'Arcade.

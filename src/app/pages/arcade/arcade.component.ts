@@ -99,8 +99,10 @@ const MODES = [
 export class ArcadeComponent {
   /** #/arcade?etape=carte */
   readonly etape = input<string>();
-  /** #/arcade?retour=en-ligne : venu du salon, pour y revenir */
+  /** #/arcade?retour=en-ligne, ou ligue : venu de là, pour y revenir */
   readonly retour = input<string>();
+  /** L'épreuve à retrouver en revenant à la ligue */
+  readonly epreuve = input<string>();
   /** #/arcade?etape=composer&troupe=… : la troupe à modifier ; vide, une nouvelle */
   readonly troupe = input<string>();
 
@@ -118,6 +120,8 @@ export class ArcadeComponent {
 
   protected readonly most = computed(() => mostBots(this.loadout().map));
   protected readonly online = computed(() => this.retour() === "en-ligne");
+  /** Venu d'une épreuve : on n'y choisit que son personnage */
+  protected readonly league = computed(() => this.retour() === "ligue");
   /** (en ligne, le mode est toujours le même) */
   private readonly horde = computed(
     () => this.rules().mode === "horde" && !this.online(),
@@ -130,7 +134,10 @@ export class ArcadeComponent {
   /** En ligne, c'est l'hôte du salon qui choisit la partie */
   private readonly leads = computed(() => {
     const lobby = this.salon.lobby();
-    return !this.online() || (lobby.step === "lobby" && lobby.host);
+    return (
+      !this.league() &&
+      (!this.online() || (lobby.step === "lobby" && lobby.host))
+    );
   });
   protected readonly role = computed(() => {
     const { cast, made: id } = this.loadout();
@@ -301,6 +308,11 @@ export class ArcadeComponent {
   }
 
   private leave() {
+    if (this.league()) {
+      const queryParams = { epreuve: this.epreuve() };
+      void this.router.navigate(["/ligue"], { queryParams });
+      return;
+    }
     void this.router.navigate([this.online() ? "/en-ligne" : "/"]);
   }
 }

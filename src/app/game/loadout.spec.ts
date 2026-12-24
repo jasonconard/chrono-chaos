@@ -1,6 +1,8 @@
 import { ARENAS } from "../sim/arenas";
 import { DEFAULT_SET, readSet } from "../sim/armory";
 import { createWorld } from "../sim/world";
+import { record } from "./ligue";
+import { trialsOf } from "./trials";
 import {
   Loadout,
   drawSet,
@@ -49,6 +51,18 @@ describe("personnage et armes choisis", () => {
     });
     localStorage.setItem("fps-loadout", "{");
     expect(loadLoadout().cast).toBe("cowboy");
+  });
+});
+
+describe("un personnage à débloquer", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("rend sa place au cow-boy tant qu'il n'est pas gagné", () => {
+    const [trial] = trialsOf("amateur");
+    saveLoadout({ ...loadLoadout(), cast: "barnabe" });
+    expect(loadLoadout().cast).toBe("cowboy");
+    record(trial!, { won: true, score: trial!.steps[1] });
+    expect(loadLoadout().cast).toBe("barnabe");
   });
 });
 

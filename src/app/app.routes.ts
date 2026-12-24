@@ -30,6 +30,11 @@ export const routes: Routes = [
       import("./pages/arcade/arcade.component").then((m) => m.ArcadeComponent),
   },
   {
+    path: "ligue",
+    loadComponent: () =>
+      import("./pages/ligue/ligue.component").then((m) => m.LigueComponent),
+  },
+  {
     // Créer son personnage, ou en modifier un (?id=…) : Three.js aussi
     path: "creation",
     loadComponent: () =>

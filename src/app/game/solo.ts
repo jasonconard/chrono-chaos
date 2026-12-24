@@ -1,11 +1,18 @@
+import type { CastId } from "../sim/cast";
+import { DRILLS } from "../sim/drills";
 import { drawCast } from "../sim/fighter";
 import { troopsOf } from "../sim/horde";
 import { BODIES } from "../sim/look";
 import { MapId, mostBots } from "../sim/maps";
+import { sided } from "../sim/quests";
+import { createRng } from "../sim/rng";
+import { sideOf } from "../sim/twists";
 import type { Persona, WorldOptions } from "../sim/world";
 import type { Creation } from "./creations";
+import { lockedCasts } from "./ligue";
 import { Loadout, fitSet } from "./loadout";
 import type { MatchRules } from "./match-rules";
+import type { Trial } from "./trials";
 import { drawTroop, fitTroop } from "./troops";
 
 /**
@@ -21,13 +28,7 @@ export function soloOf(
 ): WorldOptions {
   const count = Math.min(rules?.bots ?? 0, mostBots(map));
   const horde = rules?.mode === "horde";
-  const own = creations.find(({ id }) => id === made);
-  const chosen = own
-    ? BODIES[own.look.body].cast
-    : (cast ?? drawCast(seed, 1)[0]!);
-  const me: Persona = own
-    ? { ...personaOf(own), name: "Vous" }
-    : { name: "Vous", cast: chosen };
+  const { me, own } = playerOf({ cast, made }, seed, creations);
   return {
     rules: rules ?? undefined,
     seed,
@@ -36,9 +37,53 @@ export function soloOf(
     bots: horde
       ? troopsOf(count)
       : drawTroop(
-          ...([fitTroop(troop, map), count, seed, [chosen]] as const),
+          ...([fitTroop(troop, map), count, seed, [me.cast]] as const),
           creations.filter((one) => one !== own),
         ).map((one) => (typeof one === "string" ? one : personaOf(one))),
+  };
+}
+
+/** Le joueur : son personnage, un des siens, ou un au hasard parmi ceux qu'il a */
+function playerOf(
+  { cast, made }: Pick<Loadout, "cast" | "made">,
+  seed: number,
+  creations: readonly Creation[],
+): { readonly me: Persona; readonly own: Creation | undefined } {
+  const own = creations.find(({ id }) => id === made);
+  const drawn = () => drawCast(seed, 1, lockedCasts())[0]!;
+  const me = own ? personaOf(own) : { cast: cast ?? drawn() };
+  return { me: { ...me, name: "Vous" }, own };
+}
+
+/** Une épreuve : tout est imposé, sauf le personnage */
+export function trialOf(
+  trial: Trial,
+  loadout: Loadout,
+  seed: number,
+  creations: readonly Creation[] = [],
+): WorldOptions {
+  const { rules, set, twists, foes = [], mates = foes } = trial;
+  const drill = trial.drill && DRILLS[trial.drill];
+  const { me } = playerOf(loadout, seed, creations);
+  const count = Math.min(rules.bots, mostBots(trial.map));
+  const rng = createRng(seed);
+  const taken = [me.cast];
+  const draw = (from: readonly CastId[]): CastId => {
+    const left = from.filter((one) => !taken.includes(one));
+    const next =
+      left[Math.floor(rng() * left.length)] ?? drawCast(seed, 1, taken)[0]!;
+    taken.push(next);
+    return next;
+  };
+  const sides = Array.from({ length: count }, (_, i) =>
+    sided(rules.mode) ? sideOf(i + 1, twists?.allies)[0] : 1,
+  );
+  return {
+    ...{ rules, seed, set, twists, drill, humans: [me] },
+    bots:
+      rules.mode === "horde"
+        ? troopsOf(count)
+        : sides.map((side) => draw(side === 0 ? mates : foes)),
   };
 }
 

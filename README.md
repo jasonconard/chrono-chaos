@@ -2,7 +2,7 @@
 
 Un FPS arcade en PWA : parties courtes, bots, armes de toutes les époques. L'idée et les jalons sont dans [`brief-fps-arcade.md`](brief-fps-arcade.md), les règles de travail dans [`.claude/skills/fps-regles/SKILL.md`](.claude/skills/fps-regles/SKILL.md).
 
-Le contenu du jeu est décrit dans `docs/` : [armes](docs/armes.md), [personnages](docs/personnages.md), [maps](docs/maps.md), [succès](docs/succes.md), [sons](docs/sons.md). Ce qui reste à faire est dans le [backlog](backlog.md), ce qui est terminé dans l'[historique](docs/historique.md).
+Le contenu du jeu est décrit dans `docs/` : [armes](docs/armes.md), [personnages](docs/personnages.md), [maps](docs/maps.md), [succès](docs/succes.md), [ligue et défis](docs/ligue-et-defis.md), [sons](docs/sons.md). Ce qui reste à faire est dans le [backlog](backlog.md), ce qui est terminé dans l'[historique](docs/historique.md).
 
 Angular 22 (sans zone.js, signals), Three.js (WebGPU, secours WebGL 2), TypeScript strict, Vitest.
 
@@ -120,7 +120,8 @@ Quand un coup donne la victoire, il se rejoue au **ralenti** avant le classement
 - **Le Magot** : deux camps, chacun son butin dans sa base (`bases`, un sac, un coffre, une caisse noire… selon la carte). Toucher celui de l'autre le met sur son dos : 10 % plus lent, ni roulade ni glissade, et il sème des pièces. Le rapporter marque un point, si le sien est à sa place. Abattu, le voleur le lâche : un des siens le renvoie en le touchant, sinon il rentre seul après 20 secondes. 3 butins gagnent, ou le meilleur score au bout de 5 minutes. On revient de son côté de la carte. Les règles sont dans `src/app/sim/heist.ts`, les rôles des bots (un défenseur sur trois, les autres volent, escortent ou reprennent) dans `bot-heist.ts`.
 - **Le Colosse** : six secondes après le départ, l'un de vous, tiré au sort, devient un géant : 1,4 fois plus grand, 450 de vie, 10 % plus lent. Qui le touche se fait bousculer. Il ne se soigne pas, ne roule pas et ne s'abrite pas, et « un tir tue » ne vaut pas contre lui. Il marque un point par seconde, et 5 par victime. Qui l'abat prend sa place aussitôt, la vie pleine ; s'il tombe tout seul, un autre est tiré au sort. Entre eux, les autres ne se blessent pas. Conseillé : 60 points, 5 minutes. Il garde la largeur et la hauteur de tous pour les murs, donc il passe partout : sous un linteau, il se voûte, et rapetisse s'il le faut (`src/app/sim/colossus.ts`, les bots : `bot-colossus.ts`).
 - **Horde** : seul contre des vagues de morts-vivants à mains nues, 15 secondes de répit entre deux. Trois vies, et pas de fin : on compte la vague atteinte et les points. Sur la Villa Sépulcre seulement ; détails dans [docs/maps.md](docs/maps.md).
-- **Cibles** (`#/jeu?mode=cibles`) : les cibles, sans adversaire, avec le même choix d'armes.
+- **Ligue et défis** (`#/ligue`) : dix-huit matchs et seize défis aux règles imposées, leurs médailles, et des personnages à débloquer.
+- **Entraînement** (`#/jeu?mode=cibles`), en haut de « Ligue et défis » : les cibles, sans adversaire, avec le même choix d'armes.
 
 Le sablier, les zones et le virus sont dans `src/app/sim/quests.ts` (les bots : `bot-quests.ts`) ; comme le magot et le colosse, ils n'ont pas de ralenti du dernier coup.
 

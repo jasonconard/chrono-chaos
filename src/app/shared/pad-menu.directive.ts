@@ -20,7 +20,7 @@ const isField = (item: EventTarget | null): item is HTMLInputElement =>
  */
 @Directive({
   selector: "[appPadMenu]",
-  host: { "(keydown)": "keyDown($event)" },
+  host: { "(document:keydown)": "keyDown($event)" },
 })
 export class PadMenuDirective {
   readonly back = output<void>();
@@ -79,6 +79,13 @@ export class PadMenuDirective {
   }
 
   protected keyDown(event: KeyboardEvent): void {
+    // (à l'ouverture d'un écran, rien n'est choisi : la touche arrive à la page)
+    const ours =
+      event.target === document.body ||
+      this.host.contains(event.target as Node | null);
+    if (!ours || !this.items().length) {
+      return;
+    }
     const [, way] = /^Arrow(Down|Right|Up|Left)$/.exec(event.code) ?? [];
     const { target } = event;
     const side = way === "Left" || way === "Right";

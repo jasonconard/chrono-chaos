@@ -2,6 +2,7 @@ import { colossusQuest } from "./colossus-tale";
 import { heistQuest } from "./heist-tale";
 import type { CastId } from "../sim/cast";
 import { Award, tell } from "../sim/feats";
+import { leftOf, timesOf } from "../sim/drill";
 import type { Fighter } from "../sim/fighter";
 import { remaining } from "../sim/horde";
 import { type Area, sided } from "../sim/quests";
@@ -14,6 +15,7 @@ import {
   wins,
 } from "../sim/score";
 import type { Look } from "../sim/look";
+import { fidgety } from "../sim/twists";
 import type { GameMode, World } from "../sim/world";
 
 export interface Rank {
@@ -104,6 +106,8 @@ export interface Scoreboard {
   readonly score: number;
   readonly goal: number;
   readonly place: number;
+  /** Un défi : ce que compte le score */
+  readonly unit?: string;
   /** À qui se comparer ; quand on peut être éliminé, combien sont encore debout */
   readonly rival: string;
   readonly rivalScore: number;
@@ -134,6 +138,20 @@ function zoneOf({ owner, taker, taken }: Area, { camp }: Fighter): ZoneState {
 export function scoreboard(world: World): Scoreboard {
   const { rules, fighters, me, sand, siege } = world;
   const { mode, goal, points, bags } = rules;
+  if (world.drill) {
+    const { plan, score, rings, next } = world.drill;
+    const left = leftOf(world);
+    const times = timesOf(world.drill);
+    const race = plan.kind === "race";
+    const base = { mode, goal: 1, place: 1, score: race ? next : score };
+    return {
+      ...base,
+      unit: race ? `/ ${rings.length} anneaux` : `point${score > 1 ? "s" : ""}`,
+      rival: plan.kind === "smash" ? `restant${left > 1 ? "s" : ""}` : "",
+      rivalScore: left,
+      quest: times > 1 ? `Points ×${times}` : undefined,
+    };
+  }
   if (sided(mode)) {
     const score = campTotal(world, me.camp!);
     const rivalScore = campTotal(world, me.camp === 0 ? 1 : 0);
@@ -206,5 +224,6 @@ export function scoreboard(world: World): Scoreboard {
   return {
     ...{ mode, place, goal, score: me.kills },
     ...{ rival: rival?.name ?? "", rivalScore: rival?.kills ?? 0 },
+    quest: fidgety(world) ? "Bougez !" : undefined,
   };
 }

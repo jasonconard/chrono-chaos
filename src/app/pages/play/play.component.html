@@ -44,6 +44,8 @@
         <p>La partie est terminée : l’hôte n’est plus là.</p>
         <a class="button" routerLink="/en-ligne">Retour</a>
       </div>
+    } @else if (hud()?.result; as result) {
+      <app-trial-over [trial]="trial()!" [result]="result" (again)="again()" />
     } @else if (hud()?.ranks; as ranks) {
       <app-match-over
         [ranks]="ranks"
@@ -59,9 +61,10 @@
     } @else if (pausedHud(); as h) {
       <app-pause-menu
         [hud]="h"
-        [versus]="mode() !== 'cibles' && !visit() && host()"
+        [versus]="mode() !== 'cibles' && !visit() && !trial() && host()"
         [visit]="visit()"
-        [bench]="!mode() && settings().fps"
+        [trial]="trial()"
+        [bench]="!mode() && !trial() && settings().fps"
         [crowd]="crowd()"
         [settings]="settings()"
         (changed)="change($event)"

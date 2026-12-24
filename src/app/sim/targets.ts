@@ -20,7 +20,21 @@ export interface Target {
   /** Temps dans l'état actuel, et temps de trajet (s) */
   since: number;
   travel: number;
+  /** Un carton du stand de tir (drill.ts) : toute sa silhouette compte */
+  readonly card?: Card;
 }
+
+export interface Card {
+  /** Un passant : à ne pas toucher */
+  friend: boolean;
+  /** Lequel des dessins */
+  look: number;
+  /** Combien de temps il reste debout (s) */
+  stay: number;
+}
+
+/** Un carton : sa demi-largeur et sa hauteur (m) */
+export const CARD = { half: 0.4, high: 1.78 } as const;
 
 /** Dimensions identiques au modèle (design/props/target.py), en mètres */
 export const TARGET = {

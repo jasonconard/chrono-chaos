@@ -74,7 +74,6 @@ import {
 import { Mine, createMines, shootMines, stepMines } from "./mines";
 import {
   CAST,
-  Camp,
   CastId,
   FIGHT,
   Fighter,
@@ -117,6 +116,27 @@ import {
   turretNear,
 } from "./turret";
 import { sightIn } from "./storm";
+import {
+  Drill,
+  DrillEvent,
+  DrillPlan,
+  backTo,
+  cardsOf,
+  createDrill,
+  extrasOf,
+  hearDrill,
+  holdDrill,
+  resetDrill,
+  stepDrill,
+} from "./drill";
+import {
+  Strain,
+  Twists,
+  createStrain,
+  sideOf,
+  stepTwists,
+  unload,
+} from "./twists";
 import { Dread, stepHaunts } from "./haunt";
 import {
   Trap,
@@ -207,6 +227,11 @@ export interface World {
   /** Où les bots peuvent se couvrir */
   readonly hideouts: readonly Hideout[];
   readonly rng: Rng;
+  /** Les règles tordues d'une épreuve ; nulles ailleurs, et toujours en ligne */
+  readonly twists: Twists | null;
+  readonly strain: Strain;
+  /** Le défi en cours ; nul dans un match */
+  readonly drill: Drill | null;
   /** Copie d'une partie calculée ailleurs : l'hôte décide des coups et du score */
   readonly mirror: boolean;
   /** Peut changer en pleine partie */
@@ -313,6 +338,7 @@ export type WorldEvent =
   | HordeEvent
   | HeistEvent
   | ColossusEvent
+  | DrillEvent
   | { type: "over" };
 
 type Emit = (event: WorldEvent) => void;
@@ -383,6 +409,10 @@ export interface WorldOptions {
   /** Les armes de la carte ; sans lui, celles prévues par l'arène */
   readonly set?: WeaponSet | null;
   readonly rules?: Partial<Rules>;
+  /** Sans effet à plusieurs */
+  readonly twists?: Twists;
+  /** Un défi, seul : stand de tir, casse-tout ou course */
+  readonly drill?: DrillPlan;
 }
 
 /** Lui donne l'apparence d'un personnage créé, mort-vivant compris */
@@ -402,9 +432,14 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   rules.friendly &&= rules.mode !== "virus" && rules.mode !== "colossus";
   const [first, ...others] = (set ?? []).map((id) => ARMS[id]);
   const rng = createRng(seed);
-  const place = (i: number) => startOf(room, rules, i);
+  const twists = (!mirror && humans.length === 1 && options.twists) || null;
+  const plan =
+    (!mirror && humans.length + bots.length === 1 && options.drill) || null;
+  const place = (i: number) =>
+    plan?.start ?? startOf(room, rules, i, twists?.allies);
+  const own = twists?.only ? ARMS[twists.only] : first;
   const players = humans.map(({ name, cast, made = null }, i) =>
-    dress(createFighter(i, name, cast, place(i), null, first), made),
+    dress(createFighter(i, name, cast, place(i), null, own), made),
   );
   const rivals = bots.map((one, i) => {
     const id = players.length + i;
@@ -424,26 +459,35 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   }
   const versus = fighters.length > 1;
   if (sided(rules.mode)) {
-    fighters.forEach((fighter, i) => (fighter.camp = campOf(i)));
+    fighters.forEach((fighter, i) => {
+      [fighter.camp] = sideOf(i, twists?.allies);
+    });
   }
   fighters.forEach((fighter) => (fighter.clock = clockOf(rules)));
   const nav = new Nav(room.blocks, room.leap);
+  const props = createProps([
+    ...(room.props ?? []),
+    ...extrasOf(plan, room.blocks),
+  ]);
   const world: World = {
     ...{ room, me, rng, rules, fighters, mirror, downs: 0 },
+    ...{ twists, strain: createStrain() },
+    drill: plan && createDrill(plan, props, nav),
     pickups: [
-      ...room.pickups.map((spot, i) => ({
+      // (un défi se joue avec l'arme donnée)
+      ...(plan ? [] : room.pickups).map((spot, i) => ({
         ...{ ...spot, wait: 0, loot: false, left: 0 },
         gives: others[i % others.length] ?? spot.gives,
       })),
       ...createLoot(),
     ],
-    kits: rules.kits ? createKits(room) : [],
+    kits: rules.kits && !plan ? createKits(room) : [],
     chandelier: createChandelier(room),
     panes: createPanes(room.panes),
     doors: createDoors(room.doors),
-    props: createProps(room.props),
+    props,
     turret: createTurret(room.turret, mirror || players.length > 1),
-    trap: createTrap(room),
+    trap: plan ? null : createTrap(room),
     dread: { rest: 0 },
     fires: createFires(),
     clouds: createClouds(),
@@ -456,10 +500,15 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     bags: createBags(rules.mode, room),
     reign: createReign(rules.mode),
     siege: createSiege(rules.mode),
-    targets: versus ? [] : room.targets.map(createTarget),
-    match: versus
-      ? { goal: goalOf(rules), left: limitOf(rules), played: 0, over: false }
-      : null,
+    targets: plan
+      ? cardsOf(plan, nav, room.blocks)
+      : versus
+        ? []
+        : room.targets.map(createTarget),
+    match:
+      versus || plan
+        ? { goal: goalOf(rules), left: limitOf(rules), played: 0, over: false }
+        : null,
     nav,
     hideouts: versus ? findHideouts(nav, room.blocks) : [],
     level: "normal",
@@ -486,24 +535,27 @@ const clockOf = ({ mode, clock }: Rules): number =>
 const limitOf = ({ mode, time }: Rules): number =>
   mode === "countdown" || mode === "horde" ? Infinity : time;
 
-/** Un sur deux : les camps ont le même nombre, ou un de plus pour le premier */
-const campOf = (place: number): Camp => (place % 2 === 0 ? 0 : 1);
-
 /** Où chacun commence. En équipe, chaque camp part de son côté de l'arène. */
-function startOf(room: Room, { mode }: Rules, place: number): Spot {
+function startOf(
+  room: Room,
+  { mode }: Rules,
+  place: number,
+  allies?: number,
+): Spot {
   const { spawns } = room;
   const [first] = spawns;
   if (!sided(mode) || !first) {
     return spawns[place % spawns.length] ?? room.spawn;
   }
+  const [camp, seat] = sideOf(place, allies);
   if (mode === "heist") {
-    const own = homeSpots(room, campOf(place));
-    return own[Math.floor(place / 2) % Math.ceil(own.length / 2)]!;
+    const own = homeSpots(room, camp);
+    return own[seat % Math.ceil(own.length / 2)]!;
   }
   const far = ({ x, z }: Spot) => Math.hypot(x - first.x, z - first.z);
   const sorted = [...spawns].sort((a, b) => far(a) - far(b));
-  const rank = Math.floor(place / 2) % sorted.length;
-  return sorted.at(campOf(place) === 0 ? rank : -1 - rank)!;
+  const rank = seat % sorted.length;
+  return sorted.at(camp === 0 ? rank : -1 - rank)!;
 }
 
 /** Une nouvelle partie dans la même arène, avec les mêmes adversaires */
@@ -511,7 +563,10 @@ export function restart(world: World): void {
   const { room, rules, fighters, match } = world;
   dismount(world.turret);
   fighters.forEach((fighter, i) => {
-    revive(fighter, startOf(room, rules, i));
+    revive(
+      fighter,
+      world.drill?.plan.start ?? startOf(room, rules, i, world.twists?.allies),
+    );
     fighter.kills = fighter.deaths = 0;
     fighter.clock = clockOf(rules);
     if (fighter.brain) {
@@ -524,6 +579,8 @@ export function restart(world: World): void {
   resetSiege(world);
   world.bags.forEach(tidy);
   resetReign(world);
+  resetDrill(world);
+  Object.assign(world.strain, createStrain());
   world.pickups.forEach((p) => (p.wait = p.loot ? Infinity : 0));
   world.kits.forEach((kit) => (kit.wait = 0));
   world.arrows.forEach((arrow) => (arrow.live = false));
@@ -546,7 +603,7 @@ export function restart(world: World): void {
   }
 }
 
-const command = (): PlayerInput => ({
+export const command = (): PlayerInput => ({
   ...{ moveX: 0, moveY: 0, yaw: 0, pitch: 0 },
   ...{ jump: false, fire: false, reload: false },
 });
@@ -557,16 +614,30 @@ export function stepWorld(
   world: World,
   input: PlayerInput,
   dt: number,
-  emit: Emit,
+  tell: Emit,
 ): void {
-  const { fighters, match, targets, me, room } = world;
+  const { fighters, match, targets, me, room, drill } = world;
+  const emit: Emit = !drill
+    ? tell
+    : (event) => {
+        tell(event);
+        hearDrill(world, event, tell);
+      };
   const quest = timely(world.rules.mode) && !world.mirror;
   if (match?.over) {
     return;
   }
-  for (const target of targets) {
+  if (drill && holdDrill(drill, dt, emit)) {
+    // (on regarde autour de soi, sans bouger)
+    const { yaw, pitch } = input;
+    const still = { ...command(), yaw, pitch };
+    stepPlayer(me.body, still, world.room.blocks, dt, world.room.gravity);
+    return;
+  }
+  for (const target of drill ? [] : targets) {
     stepTarget(target, dt);
   }
+  stepTwists(world, dt, emit);
   for (const fighter of fighters) {
     stepFighter(fighter, dt);
     // (la horde, elle, revient quand une vague l'appelle)
@@ -614,13 +685,14 @@ export function stepWorld(
   if (!world.mirror) {
     stepSiege(world, dt, emit);
   }
+  stepDrill(world, dt, emit);
   if (match) {
     match.left = Math.max(0, match.left - dt);
     match.played += dt;
     if (!world.mirror) {
       runClocks(world, dt, (who) => expire(world, who, emit));
     }
-    const end = match.left === 0 || settled(world);
+    const end = match.left === 0 || !!drill?.done || settled(world);
     if (end && !world.mirror) {
       match.over = true;
       emit({ type: "over" });
@@ -638,6 +710,7 @@ function collect(world: World, dt: number, emit: Emit): void {
             !f.sick &&
             !f.feral &&
             !manning(world, f) &&
+            !(f === world.me && world.twists?.only) &&
             // (un bot ne touche pas à l'arme piégée)
             !(f.brain && world.trap?.spot.pickup === at) &&
             reaches(f, pickup),
@@ -731,13 +804,17 @@ function act(
   const { weapon } = fighter;
   const pull = pullOf(weapon.def);
   // (l'entraînement ne s'arrête pas faute de balles)
-  if (!world.match) {
+  if (!world.match || world.drill) {
     weapon.spare = weapon.def.spare;
   }
   if (dry(weapon) && weapon.wait === 0) {
     give(fighter, nextWeapon(fighter)?.def ?? LAST);
     emit({ type: "swap", who: fighter });
     return;
+  }
+  const single = !!world.twists?.single && fighter === world.me;
+  if (single) {
+    unload(fighter);
   }
   if (tumbling(body.stance)) {
     lower(weapon);
@@ -747,7 +824,8 @@ function act(
     ? (wish.fire && !tumbling(body.stance)) ||
       (weapon.drawn > 0 && !clearShot(body.stance))
     : pullTrigger(body.stance, wish.fire);
-  const event = stepWeapon(weapon, fire, wish.reload && !seat, dt);
+  const reload = wish.reload && !seat && !(single && weapon.ammo > 0);
+  const event = stepWeapon(weapon, fire, reload, dt);
   if (event === "shot" && flightOf(weapon.def, 1)) {
     loose(world, fighter, sightOf(fighter), weapon.power, emit);
   } else if (event === "shot") {
@@ -832,6 +910,9 @@ export function hurt(
   if (!who.alive || immune || world.match?.over) {
     return;
   }
+  if (world.twists?.headOnly && zone !== "head" && !cause) {
+    return;
+  }
   const frail = who.sick ? QUEST.frail : 1;
   const force = damage * by.strength * frail * ZONES[zone].damage;
   // (le Colosse, lui, ne tombe jamais d'un seul coup)
@@ -844,6 +925,7 @@ export function hurt(
     settle(world, who, by, zone, crush);
     bounty(world, who, by, zone);
     who.headless = severs(who, zone, cause);
+    world.strain.strip ||= !!world.twists?.disarm && by === world.me;
   }
   emit({ type: "hurt", who, by, zone, side, dead, crush, burn });
   if (who.headless) {
@@ -932,7 +1014,10 @@ export function wound(
 
 /** L'endroit le plus loin des adversaires, avec un peu de hasard */
 function spawnFor(world: World, who: Fighter): Spot {
-  const { room, fighters, rng, rules } = world;
+  const { room, fighters, rng, rules, drill } = world;
+  if (drill) {
+    return backTo(drill);
+  }
   // (au magot, on revient de son côté : il y a un sac à défendre)
   const spots =
     rules.mode === "heist" ? ownSpots(room, who.camp!) : room.spawns;

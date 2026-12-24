@@ -1,0 +1,126 @@
+<main class="scene" appPadMenu (back)="back()" (turned)="turn($event)">
+  <app-backdrop />
+  <header>
+    <button
+      class="button square"
+      type="button"
+      aria-label="Retour"
+      (click)="back()"
+    >
+      <app-icon name="back" />
+    </button>
+    <h1>Ligue et défis</h1>
+    <button class="button" type="button" (click)="train()">
+      <app-icon name="target" />
+      <span>Entraînement <small>Sans rien à gagner</small></span>
+    </button>
+    <a
+      class="button who"
+      routerLink="/arcade"
+      [queryParams]="{
+        etape: 'perso',
+        retour: 'ligue',
+        epreuve: chosen().id,
+      }"
+    >
+      @if (who; as one) {
+        <app-face [cast]="one.cast" [made]="one.made" />
+      } @else {
+        <app-icon name="dice" />
+      }
+      <span>{{ who?.name ?? "Surprise" }} <small>Changer</small></span>
+    </a>
+  </header>
+
+  <nav aria-label="Ligues et défis">
+    <h2>Ligue</h2>
+    <div class="leagues">
+      @for (tab of leagues; track tab.id) {
+        <button
+          class="slant"
+          type="button"
+          [class.shut]="tab.locked"
+          [attr.aria-current]="tab.id === family() ? 'step' : null"
+          (click)="open(tab.id)"
+        >
+          <span>
+            {{ tab.name }} <small>{{ tab.about }}</small>
+          </span>
+          @if (tab.locked) {
+            <app-icon name="lock" />
+          }
+        </button>
+      }
+    </div>
+    <h2>Défis</h2>
+    <div class="dares">
+      @for (tab of dares; track tab.id) {
+        <button
+          class="cut"
+          type="button"
+          [attr.aria-current]="tab.id === family() ? 'step' : null"
+          (click)="open(tab.id)"
+        >
+          {{ tab.name }} <small>{{ tab.about }}</small>
+        </button>
+      }
+    </div>
+  </nav>
+
+  <div class="tiles" [class.four]="tiles().length === 4">
+    @for (tile of tiles(); track tile.id) {
+      <button
+        class="cut"
+        type="button"
+        [class.shut]="!tile.open"
+        [style.--view]="'url(' + tile.image + ')'"
+        [attr.aria-pressed]="tile.id === chosen().id"
+        (click)="choose(tile.id)"
+      >
+        <span>
+          {{ tile.name }} <small>{{ tile.place }}</small>
+        </span>
+        @if (tile.open) {
+          <app-medal [medal]="tile.medal" />
+        } @else {
+          <app-icon name="lock" />
+        }
+      </button>
+    }
+  </div>
+
+  @if (sheet(); as s) {
+    <section class="card" aria-live="polite">
+      <div class="what">
+        <h2>{{ s.trial.name }}</h2>
+        <p>{{ s.trial.line }}</p>
+        <p class="rules">{{ s.about }}</p>
+      </div>
+      <ul>
+        @for (goal of s.goals; track $index) {
+          <li [class.done]="goal.done">
+            <app-medal [medal]="goal.medal" />
+            <span>{{ goal.line }}</span>
+          </li>
+        }
+        @if (s.best) {
+          <li class="best">Votre meilleur : {{ s.best }}</li>
+        }
+      </ul>
+      <div class="deal">
+        <app-reward [reward]="s.trial.reward" [won]="s.won" />
+        @if (s.why; as why) {
+          <p class="why"><app-icon name="lock" />{{ why }}</p>
+        } @else {
+          <button
+            class="button button-main"
+            type="button"
+            (click)="play(s.trial.id)"
+          >
+            <app-icon name="play" />Jouer
+          </button>
+        }
+      </div>
+    </section>
+  }
+</main>

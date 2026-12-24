@@ -100,7 +100,7 @@ function homeOf({ areas, spawn }: Room) {
 
 /** Remet tout à zéro, et tire au sort le premier contaminé */
 export function resetQuests(world: World): void {
-  const { sand, areas, tally, fighters, rules, room, rng } = world;
+  const { sand, areas, tally, fighters, rules, room, rng, twists } = world;
   if (sand) {
     Object.assign(sand, { ...homeOf(room), holder: null, idle: 0 });
   }
@@ -109,7 +109,10 @@ export function resetQuests(world: World): void {
   );
   tally[0] = tally[1] = 0;
   const virus = rules.mode === "virus";
-  const first = virus ? Math.floor(rng() * fighters.length) : -1;
+  const spared = twists?.healthy ? 1 : 0;
+  const first = virus
+    ? spared + Math.floor(rng() * (fighters.length - spared))
+    : -1;
   fighters.forEach((fighter, i) => {
     fighter.points = fighter.deeds = 0;
     if (virus) {

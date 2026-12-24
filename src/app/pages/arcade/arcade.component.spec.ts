@@ -3,6 +3,7 @@ import { Router, provideRouter } from "@angular/router";
 import { Creation, loadCreations, putCreation } from "../../game/creations";
 import { loadLoadout } from "../../game/loadout";
 import { FIRST_RULES, advised, loadRules } from "../../game/match-rules";
+import { PRIZES } from "../../game/ligue";
 import { ANYONE, loadTroops } from "../../game/troops";
 import { loadSettings } from "../../game/settings";
 import { OnlineService } from "../../net/online.service";
@@ -55,6 +56,31 @@ describe("les étapes d'une partie", () => {
     expect(steps()[1]).toContain("Trou-les-Mouches");
     expect(steps()[2]).toContain("Conseillées");
     expect(steps()[3]).toContain("Le Cow-boy");
+  });
+
+  it("montre en silhouette ceux qu'il faut encore gagner", async () => {
+    const { page, press } = await show("perso");
+    const sealed = page.querySelectorAll(".cast .sealed");
+    expect(sealed).toHaveLength(PRIZES.length);
+    expect(page.querySelector(".cast")!.textContent).not.toContain("Barnabé");
+    (sealed[0] as HTMLElement).click();
+    await press("À débloquer", ".cast");
+    expect(page.querySelector(".chosen")!.textContent).toContain("À débloquer");
+    expect(page.querySelector(".chosen a")!.getAttribute("href")).toMatch(
+      /^\/ligue\?epreuve=/,
+    );
+    expect(loadLoadout().cast).toBe("cowboy");
+    await press("Rosa", ".cast");
+    expect(loadLoadout().cast).toBe("rosa");
+    expect(page.querySelector(".chosen h1")!.textContent).toContain("Rosa");
+  });
+
+  it("venu d'une épreuve, ne demande que le personnage", async () => {
+    const { page, press, go, steps } = await show(undefined, "ligue");
+    expect(steps()).toHaveLength(1);
+    expect(page.querySelector("app-who-step")).not.toBeNull();
+    await press("C’est moi");
+    expect(go.mock.lastCall![0]).toEqual(["/ligue"]);
   });
 
   const own = (id: string, name: string): Creation => ({

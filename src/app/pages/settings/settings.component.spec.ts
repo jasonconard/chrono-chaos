@@ -1,6 +1,6 @@
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
-import { loadSettings } from "../../game/settings";
+import { DEFAULTS, loadSettings, saveSettings } from "../../game/settings";
 import { MAPS, MAP_IDS } from "../../sim/maps";
 import { SettingsComponent } from "./settings.component";
 
@@ -27,6 +27,20 @@ describe("la page des réglages", () => {
       MAP_IDS.map((id) => MAPS[id].name),
     );
     expect(links.at(-1)!.getAttribute("href")).toBe("/jeu?balade=manor");
+  });
+
+  it("ne propose de tout débloquer qu'avec les mesures", async () => {
+    const switches = async () => {
+      const fixture = TestBed.createComponent(SettingsComponent);
+      await fixture.whenStable();
+      const page = fixture.nativeElement as HTMLElement;
+      return page.querySelectorAll("[aria-label='Tout débloquer'] button");
+    };
+    expect(await switches()).toHaveLength(0);
+    saveSettings({ ...DEFAULTS, fps: true });
+    const [, yes] = await switches();
+    (yes as HTMLElement).click();
+    expect(loadSettings().unlock).toBe(true);
   });
 
   it("retient les choix, et ouvre la page de test avec les mesures", async () => {

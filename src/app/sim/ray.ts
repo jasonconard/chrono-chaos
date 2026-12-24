@@ -1,5 +1,5 @@
 import type { Block } from "./room";
-import { TARGET, Target } from "./targets";
+import { CARD, TARGET, Target } from "./targets";
 
 /** Un point et une direction de longueur 1 */
 export interface Ray {
@@ -75,6 +75,14 @@ export function rayBlock(ray: Ray, { min, max, rise }: Block): Touch | null {
   return enter >= 0 && enter <= leave ? { t: enter, nx, ny, nz } : null;
 }
 
+/** Dans le rectangle d'un carton, la distance étant connue */
+function onCard(ray: Ray, t: number, { x, y, z, yaw }: Target): boolean {
+  const [dx, dz] = [ray.x + ray.dx * t - x, ray.z + ray.dz * t - z];
+  const up = ray.y + ray.dy * t - y;
+  const aside = Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw));
+  return aside <= CARD.half && up > 0 && up <= CARD.high;
+}
+
 /** Une cible debout est un disque, touché des deux côtés */
 function rayTarget(ray: Ray, target: Target): (Touch & { off: number }) | null {
   const nx = Math.sin(target.yaw);
@@ -90,9 +98,8 @@ function rayTarget(ray: Ray, target: Target): (Touch & { off: number }) | null {
     ray.z + ray.dz * t - target.z,
   );
   const side = speed > 0 ? -1 : 1;
-  return t > 0 && off <= TARGET.radius
-    ? { t, nx: nx * side, ny: 0, nz: nz * side, off }
-    : null;
+  const hit = target.card ? onCard(ray, t, target) : off <= TARGET.radius;
+  return t > 0 && hit ? { t, nx: nx * side, ny: 0, nz: nz * side, off } : null;
 }
 
 /** Le rayon, jusqu'à `far`, passe à côté de la boîte : inutile de regarder ses faces */

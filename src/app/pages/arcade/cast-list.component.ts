@@ -81,11 +81,17 @@ const still = () =>
                 class="cut"
                 type="button"
                 [class.own]="tile.made"
+                [class.sealed]="locked().has(tile.id)"
                 [attr.aria-pressed]="picked().includes(tile.id)"
                 (click)="pick.emit(tile.id)"
               >
                 <app-face [cast]="tile.cast" [made]="tile.made" />
-                <span>{{ tile.name }}</span>
+                @if (locked().has(tile.id)) {
+                  <i class="lock"><app-icon name="lock" /></i>
+                  <span>À débloquer</span>
+                } @else {
+                  <span>{{ tile.name }}</span>
+                }
                 @if (several() && picked().includes(tile.id)) {
                   <i><app-icon name="check" /></i>
                 }
@@ -104,6 +110,8 @@ export class CastListComponent {
   readonly picked = input.required<readonly string[]>();
   /** On en coche plusieurs : une marque le montre */
   readonly several = input(false);
+  /** Ceux qu'il faut encore gagner : une silhouette, sans son nom */
+  readonly locked = input<ReadonlyMap<string, unknown>>(new Map());
   readonly pick = output<string>();
   readonly create = output<void>();
   protected readonly most = MOST_CREATIONS;
