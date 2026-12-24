@@ -15,7 +15,7 @@ describe("tirage des personnages", () => {
 
   it("finit par faire venir tout le monde", () => {
     const seen = new Set(
-      Array.from({ length: 60 }, (_, seed) => drawCast(seed, 3)).flat(),
+      Array.from({ length: 200 }, (_, seed) => drawCast(seed, 3)).flat(),
     );
     expect(seen.size).toBe(CASTS.length);
   });

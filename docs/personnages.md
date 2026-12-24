@@ -1,6 +1,6 @@
 # Les personnages
 
-37 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
+38 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
 
 Voir aussi : [armes](armes.md) · [maps](maps.md) · [succès](succes.md)
 
@@ -50,6 +50,7 @@ Pour les voir en 3D et écouter leurs voix : l'adresse `#/troupe`, ou le bouton 
 | <img src="../src/assets/menu/cast/lenny.webp" height="90" alt=""> | **Lenny** | Années 2000 | Vedette du quartier | Dreadlocks, veste en cuir bordeaux, chaîne en or, jean déchiré | Revolver | Homme jeune (× 0,9) |
 | <img src="../src/assets/menu/cast/gaston.webp" height="90" alt=""> | **Chef Gaston** | Aujourd’hui | Cuisinier trois étoiles, zéro patience | Toque, moustache, tablier taché | Poêle à frire | Homme viril (× 1,1) |
 | <img src="../src/assets/menu/cast/hana.webp" height="90" alt=""> | **Hana** | Aujourd’hui | Championne de kendo du lycée | Couettes brunes, uniforme marin bleu nuit | Sabre de bambou | Femme jeune (× 1,38) |
+| <img src="../src/assets/menu/cast/monica.webp" height="90" alt=""> | **Monica Gothica** | Aujourd’hui | Organiste gothique | Carré noir et violet, robe noire à col marin blanc, gros nœud à broche | Arbalète | Femme mûre (× 1,08) |
 | <img src="../src/assets/menu/cast/nyx.webp" height="90" alt=""> | **Nyx** | Futur proche | Hackeuse | Cheveux roses, visière, tenue noire à liserés lumineux | Fusil laser | Femme jeune (× 0,96) |
 | <img src="../src/assets/menu/cast/rouille.webp" height="90" alt=""> | **Rouille** | Post-apocalypse | Pilleuse du désert | Crête orange, lunettes de soudeur, épaulière en pneu | Fusil à pompe | Femme forte (× 0,88) |
 | <img src="../src/assets/menu/cast/juno.webp" height="90" alt=""> | **Juno** | Conquête spatiale | Mécanicienne orbitale | Cheveux blancs courts, combinaison spatiale blanche et orange | Marteau à plasma | Femme forte (× 1,12) |
