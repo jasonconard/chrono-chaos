@@ -50,3 +50,22 @@ class Painter:
     def oval(s,n,a,b,c,e,col,out=None): x,y,_,_=s.signs[n]; s.d.ellipse((x+a,y+b,x+c,y+e),fill=col,outline=out)
     def poly(s,n,P,col): x,y,_,_=s.signs[n]; s.d.polygon([(x+a,y+b) for a,b in P],fill=col)
     def line(s,n,P,col,w=1): x,y,_,_=s.signs[n]; s.d.line([(x+a,y+b) for a,b in P],fill=col,width=w)
+def fitted(sizes,y,width=1024,bottom=1024,gap=2):
+    """range des images dans les moindres trous : essaie plusieurs ordres et garde le plus bas"""
+    best=None
+    for order in(lambda w,h:(-h,-w),lambda w,h:(-max(w,h),-w*h),lambda w,h:(-w*h,-h),lambda w,h:(-w,-h),lambda w,h:(-w-h,-h)):
+        for score in(lambda a,b,c,d,W,H:(b+H,a),lambda a,b,c,d,W,H:(b+H,min(c-W,d-H)),lambda a,b,c,d,W,H:(min(c-W,d-H),b)):
+            free=[(0,y,width+gap,99999)]; out={}
+            for n,(w,h) in sorted(sizes.items(),key=lambda q:(order(*q[1]),q[0])):
+                W,H=w+gap,h+gap; a,b=min((score(a,b,c,d,W,H),(a,b)) for a,b,c,d in free if c>=W and d>=H)[1]; out[n]=(a,b,w,h); cut=[]
+                for p,q,c,d in free:
+                    if a>=p+c or p>=a+W or b>=q+d or q>=b+H: cut.append((p,q,c,d)); continue
+                    if a>p: cut.append((p,q,a-p,d))
+                    if p+c>a+W: cut.append((a+W,q,p+c-a-W,d))
+                    if b>q: cut.append((p,q,c,b-q))
+                    if q+d>b+H: cut.append((p,b+H,c,q+d-b-H))
+                cut=list(dict.fromkeys(cut)); free=[r for i,r in enumerate(cut) if not any(i!=j and s[0]<=r[0] and s[1]<=r[1] and s[0]+s[2]>=r[0]+r[2] and s[1]+s[3]>=r[1]+r[3] for j,s in enumerate(cut))]
+            low=max(b+h for _,b,_,h in out.values())
+            if best is None or low<best[0]: best=low,out
+    assert best[0]<=bottom,f'la planche est pleine : {best[0]} au lieu de {bottom}'
+    return best[1]
