@@ -24,6 +24,7 @@ import { World, WorldEvent, createWorld, restart } from "../sim/world";
 import { Award, Tally } from "../sim/feats";
 import { nextWeapon } from "../sim/arsenal";
 import { allied, isOut } from "../sim/score";
+import { sightIn } from "../sim/storm";
 import { aimSlowdown } from "../sim/aim";
 import { Blow, BlowWatch, Finale } from "./finale";
 import { FrameMeter, FrameStats } from "./frame-stats";
@@ -552,7 +553,15 @@ export class GameRuntime {
           return !conceals(doors, eye, { x: body.x, y, z: body.z });
         })
       : this.rivals;
-    return aimSlowdown(eye, yaw, pitch, targets, room.blocks, seen);
+    // (ni ceux que la tempête cache)
+    const sight = sightIn(this.world);
+    const clear =
+      sight === Infinity
+        ? seen
+        : seen.filter(
+            ({ body }) => Math.hypot(body.x - eye.x, body.z - eye.z) < sight,
+          );
+    return aimSlowdown(eye, yaw, pitch, targets, room.blocks, clear);
   }
 
   private draw(): void {

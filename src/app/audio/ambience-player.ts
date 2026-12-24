@@ -27,6 +27,8 @@ export class Ambience {
   private bank: AudioBuffer | null = null;
   private beds: ReadonlyMap<LoopName, Bed> | null = null;
   private age = 0;
+  /** Le vent forcit pendant une tempête (1 : comme d'habitude) */
+  swell = 1;
 
   constructor(
     private readonly context: AudioContext,
@@ -54,7 +56,11 @@ export class Ambience {
     for (const [name, { gain, side, filter }] of beds) {
       const heard = scape.beds[name];
       if (!heard) {
-        gain.gain.setTargetAtTime(BEDS[name] * scape.wind, now, GLIDE);
+        gain.gain.setTargetAtTime(
+          BEDS[name] * scape.wind * this.swell,
+          now,
+          GLIDE,
+        );
         continue;
       }
       const { volume, pan, bright } = heard;

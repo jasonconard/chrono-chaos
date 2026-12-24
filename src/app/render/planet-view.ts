@@ -8,10 +8,13 @@ import {
 } from "three/webgpu";
 import { createRng } from "../sim/rng";
 import type { Block } from "../sim/room";
+import { stormOf } from "../sim/storm";
 import type { World } from "../sim/world";
 import type { Decor } from "./decor";
 import { Stop, dome } from "./dome";
 import { buildRoom } from "./room-view";
+import { Sandstorm } from "./sandstorm";
+import { MOODS } from "./moods";
 
 /** Le ciel, de l'horizon au zénith */
 const DUSK: readonly Stop[] = [
@@ -32,17 +35,19 @@ export class PlanetView implements Decor {
   readonly root = new Group();
   onNoise: Decor["onNoise"] = null;
   private readonly sky = new Group();
+  private readonly sand = new Sandstorm(MOODS.planet.haze![0]);
 
   constructor(blocks: readonly Block[]) {
     const bare = blocks
       .filter(({ edge }) => edge !== "fence")
       .map(({ min, max, look, rise }): Block => ({ min, max, look, rise }));
     this.sky.add(dome(DUSK), giant());
-    this.root.add(buildRoom([...bare, ...hills()]), this.sky);
+    this.root.add(buildRoom([...bare, ...hills()]), this.sky, this.sand.root);
   }
 
-  update(_dt: number, _world: World, eye: Object3D): void {
+  update(dt: number, world: World, eye: Object3D): void {
     this.sky.position.copy(eye.position);
+    this.sand.update(dt, stormOf(world).force, eye);
   }
 }
 

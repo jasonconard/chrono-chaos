@@ -86,6 +86,8 @@ export interface Room {
   readonly abyss?: number;
   /** Ce qui retombe, et à quelle vitesse (m/s²) ; sans elle, MOVE.gravity */
   readonly gravity?: number;
+  /** Des tempêtes de sable s'y lèvent (storm.ts) */
+  readonly storms?: true;
   /** De quelle hauteur un bot accepte de sauter (m) ; sans elle, 2,2 */
   readonly leap?: number;
   /** Les petits objets qui se cassent au tir. Ils n'arrêtent ni balle ni corps. */

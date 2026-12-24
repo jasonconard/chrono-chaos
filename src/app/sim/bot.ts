@@ -207,6 +207,8 @@ export interface Surroundings {
   readonly climb?: number;
   /** Voir heftIn : sous une gravité faible, il vise moins haut */
   readonly weight?: number;
+  /** Dans une tempête, il ne voit pas plus loin (m) */
+  readonly sight?: number;
 }
 
 /** Décide des commandes d'un bot pour ce pas, comme un joueur le ferait */
@@ -583,8 +585,12 @@ function sees(
     blocks,
     clouds = [],
     doors = [],
-  }: Pick<Surroundings, "blocks" | "clouds" | "doors">,
+    sight = Infinity,
+  }: Pick<Surroundings, "blocks" | "clouds" | "doors" | "sight">,
 ): boolean {
+  if (gap > sight) {
+    return false;
+  }
   const { body } = bot;
   // (un joueur caché derrière une caisse ne se voit pas)
   const { stance } = other.body;

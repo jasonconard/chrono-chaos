@@ -73,6 +73,7 @@ import { Rng, createRng } from "./rng";
 import type { Room, Spot } from "./room";
 import { allied, isOut, settled, spares } from "./score";
 import { Hideout, findHideouts } from "./hideouts";
+import { sightIn } from "./storm";
 import { clearShot, pullTrigger, standUp, tumbling } from "./stance";
 import { TARGET, Target, createTarget, hitTarget, stepTarget } from "./targets";
 import type { ShotHit } from "./trace";
@@ -530,7 +531,8 @@ function act(
     if (free && brain) {
       const { blocks, climb } = world.room;
       const weight = heftIn(world.room);
-      const around = { ...world, blocks, climb, weight };
+      const sight = sightIn(world);
+      const around = { ...world, blocks, climb, weight, sight };
       driveBot(fighter, brain, around, dt, order);
     } else if (gag) {
       recoil(order, gag, body.yaw);

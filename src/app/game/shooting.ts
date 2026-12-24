@@ -43,6 +43,7 @@ import { allied, isOut, livesLeft } from "../sim/score";
 import { eyeOf } from "../sim/player";
 import type { Mode } from "../sim/stance";
 import { KIT } from "../sim/kits";
+import { stormOf } from "../sim/storm";
 import { sticks } from "../sim/quiver";
 import { BOW, SLING, areaOf } from "../sim/weapon";
 import { Finale, SLOW } from "./finale";
@@ -138,6 +139,9 @@ export class Shooting {
   private paused = false;
   private eject = 0;
   private whizRest = 0;
+  /** La tempête est annoncée ; temps avant sa prochaine rafale (s) */
+  private warned = false;
+  private gust = 0;
   private grounded = true;
   private stance: Mode = "stand";
   private readonly rolling = new Set<Fighter>();
@@ -305,6 +309,7 @@ export class Shooting {
     this.targets.update(ahead);
     this.troupe.update(dt, alpha, this.stage.camera);
     this.decor?.update(dt, this.world, this.stage.camera);
+    this.blow(dt);
     this.live(dt);
     if (this.eject > 0 && (this.eject -= dt) <= 0) {
       this.stage.camera.localToWorld(this.spot.set(0.07, -0.12, -0.3));
@@ -339,6 +344,26 @@ export class Shooting {
   }
 
   /** L'arène s'entend de là où l'on est */
+  /** La tempête : annoncée, puis la brume, le vent et ses rafales */
+  private blow(dt: number): void {
+    const { near, force } = stormOf(this.world);
+    if (near && !this.warned) {
+      this.say("Tempête de sable en approche !");
+      this.air?.play({ name: "gust", volume: 1.4, pan: -0.5 });
+    }
+    this.warned = near;
+    this.stage.storm(force);
+    if (this.air) {
+      this.air.swell = 1 + force * 3.5;
+    }
+    this.gust = force > 0 ? this.gust - dt : 0;
+    if (force > 0 && this.gust <= 0) {
+      this.gust = 2.6;
+      const pan = Math.sin(this.world.match!.played) * 0.7;
+      this.air?.play({ name: "gust", volume: 1.6 * force + 0.4, pan });
+    }
+  }
+
   private live(dt: number): void {
     const { air } = this;
     if (!air) {
