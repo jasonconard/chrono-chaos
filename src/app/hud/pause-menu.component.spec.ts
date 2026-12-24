@@ -52,6 +52,10 @@ describe("la pause", () => {
     );
     const last = await show({ mode: "survival", score: 1, rivalScore: 5 });
     expect(last.page.textContent).toContain("1 vie, 5 encore debout");
+    const timed = await show({ mode: "countdown", left: 43, rivalScore: 5 });
+    expect(timed.page.textContent).toContain(
+      "0:43 à vivre, 3 victimes, 5 encore debout",
+    );
     const pad = await show({ device: "gamepad", goal: null, score: 1 });
     expect(pad.page.textContent).toContain("Entraînement : 1 cible");
     expect(pad.page.textContent).toContain("Gâchette droite");

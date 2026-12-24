@@ -1,5 +1,5 @@
 import type { Camp, Fighter } from "./fighter";
-import type { Match, Rules } from "./world";
+import type { GameMode, Match, Rules } from "./world";
 
 /** De quoi juger une partie */
 interface Game {
@@ -33,9 +33,13 @@ export const livesLeft = (
 ): number =>
   rules.mode === "survival" ? Math.max(0, rules.lives - deaths) : Infinity;
 
-/** Plus de vies : il ne revient pas */
+/** Plus de vies, ou plus de temps : il ne revient pas */
 export const isOut = (game: Pick<Game, "rules">, who: Fighter): boolean =>
-  livesLeft(game, who) === 0;
+  livesLeft(game, who) === 0 || who.clock <= 0;
+
+/** Les modes où l'on est éliminé : le dernier debout gagne */
+export const knockout = (mode: GameMode): boolean =>
+  mode === "survival" || mode === "countdown";
 
 /** Combien sont encore dans la partie */
 export function standing({
@@ -44,7 +48,7 @@ export function standing({
 }: Pick<Game, "rules" | "fighters">) {
   let count = 0;
   for (const f of fighters) {
-    count += livesLeft({ rules }, f) > 0 ? 1 : 0;
+    count += isOut({ rules }, f) ? 0 : 1;
   }
   return count;
 }
@@ -60,6 +64,7 @@ export function settled({ rules, fighters, match }: Game): boolean {
         (camp) => campScore(fighters, camp) >= match.goal,
       );
     case "survival":
+    case "countdown":
       return standing({ rules, fighters }) <= 1;
     default:
       return fighters.some(({ kills }) => kills >= match.goal);
@@ -80,9 +85,11 @@ export function byRank(game: Game): Order {
         ? byKills(a, b)
         : total[b.camp!]! - total[a.camp!]! || a.camp! - b.camp!;
   }
-  if (rules.mode === "survival") {
+  if (knockout(rules.mode)) {
+    const left = (f: Fighter) =>
+      rules.mode === "countdown" ? f.clock : livesLeft(game, f);
     return (a, b) =>
-      livesLeft(game, b) - livesLeft(game, a) ||
+      left(b) - left(a) ||
       // (tombés tous les deux pour de bon : le dernier tombé passe devant)
       (isOut(game, a) ? a.since - b.since : 0) ||
       byKills(a, b);
@@ -97,7 +104,7 @@ export function wins(game: Game, who: Fighter): boolean {
     const other = who.camp === 0 ? 1 : 0;
     return campScore(fighters, who.camp!) >= campScore(fighters, other);
   }
-  if (rules.mode === "survival") {
+  if (knockout(rules.mode)) {
     const order = byRank(game);
     return fighters.every((f) => order(who, f) <= 0);
   }

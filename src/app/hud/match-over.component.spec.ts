@@ -12,11 +12,12 @@ describe("la fin de partie", () => {
     me: true,
     mine: null,
     lives: null,
+    held: null,
     feats: [{ name: "Sniper", line: "Ses victimes tombent à 18 m" }],
   };
   const rosa: Rank = {
     ...{ name: "Rosa", cast: "rosa", kills: 7, deaths: 4, me: false },
-    ...{ feats: [], mine: null, lives: null },
+    ...{ feats: [], mine: null, lives: null, held: null },
   };
 
   beforeEach(() => {
@@ -115,6 +116,17 @@ describe("la fin de partie", () => {
     ];
     const { page } = await show({ ranks });
     expect(page.querySelector("h1")?.textContent).toBe("Égalité");
+  });
+
+  it("montre le temps tenu dans un compte à rebours", async () => {
+    const ranks = [
+      { ...me, held: 192 },
+      { ...rosa, held: 75 },
+    ];
+    const { page } = await show({ ranks, played: 192 });
+    expect(page.querySelector("thead")?.textContent).toContain("Tenu");
+    expect(page.querySelector("tbody")?.textContent).toContain("1:15");
+    expect(page.textContent).toContain("Dernier debout en 3:12");
   });
 
   it("montre les vies en survie", async () => {

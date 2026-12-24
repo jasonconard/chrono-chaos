@@ -1,0 +1,49 @@
+import { TestBed } from "@angular/core/testing";
+import type { HudState } from "../game/hud-state";
+import { WeaponHudComponent } from "./weapon-hud.component";
+
+describe("le haut de l'écran", () => {
+  const show = async (state: Partial<HudState>) => {
+    const fixture = TestBed.createComponent(WeaponHudComponent);
+    fixture.componentRef.setInput("hud", {
+      ...{ mode: "solo", goal: 10, score: 3, place: 1, rival: "Rosa" },
+      ...{ rivalScore: 2, left: 134, played: 40, alive: false, peril: 0 },
+      ...{ ammo: 6, magazine: 6, device: "touch", weapon: "revolver" },
+      ...state,
+    });
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const text = (at: string) =>
+      page.querySelector(at)?.textContent?.replace(/\s+/g, " ").trim();
+    return { page, text };
+  };
+
+  it("montre le score, l'objectif et le temps", async () => {
+    const { text } = await show({});
+    expect(text(".score")).toBe("n° 1 3 / 10");
+    expect(text(".clock")).toBe("2:14");
+  });
+
+  it("montre mon chrono en compte à rebours, et s'alarme sous dix secondes", async () => {
+    const calm = await show({ mode: "countdown", goal: 100, left: 11 });
+    expect(calm.text(".score")).toBe("3 victimes");
+    expect(calm.page.querySelector(".top")!.classList).not.toContain("wide");
+    expect(calm.page.querySelector(".dire")).toBeNull();
+    const late = await show({
+      ...{ mode: "countdown", score: 1, left: 10 },
+      ...{ rival: "debout", rivalScore: 4 },
+    });
+    expect(late.text(".score")).toBe("1 victime");
+    expect(late.text(".rival")).toBe("4 debout");
+    expect(late.text(".dire")).toBe("0:10");
+  });
+
+  it("affiche les secondes gagnées ou perdues avec l'annonce", async () => {
+    const won = await show({ notice: { id: 1, text: "Touché !", gain: 25 } });
+    expect(won.text(".notice")).toBe("Touché ! +25 s");
+    const lost = await show({ notice: { id: 2, text: "Aïe", gain: -10 } });
+    expect(lost.text(".notice .loss")).toBe("−10 s");
+    const plain = await show({ notice: { id: 3, text: "Rien" } });
+    expect(plain.text(".notice")).toBe("Rien");
+  });
+});

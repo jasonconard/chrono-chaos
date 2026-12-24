@@ -4,7 +4,7 @@ import {
   computed,
   input,
 } from "@angular/core";
-import { HudState, clock } from "../game/hud-state";
+import { ALARM, HudState, clock } from "../game/hud-state";
 import { WEAPON_NAMES } from "../game/weapon-names";
 import { KIT } from "../sim/kits";
 import { IconComponent } from "../shared/icon.component";
@@ -19,36 +19,43 @@ const KEYS = {
   selector: "app-weapon-hud",
   imports: [IconComponent],
   template: `
-    <div class="top" [class.wide]="(hud().goal ?? 0) >= 50">
+    <div class="top" [class.wide]="(limit() ?? 0) >= 50">
       <p
         class="score"
         [attr.aria-label]="
-          (hud().mode === 'survival' ? 'Vies : ' : 'Score : ') + hud().score
+          (hud().mode === 'survival'
+            ? 'Vies : '
+            : timed()
+              ? 'Victimes : '
+              : 'Score : ') + hud().score
         "
       >
         @if (hud().goal && hud().mode === "survival") {
           <app-icon class="gold" name="heart" />
         } @else if (hud().goal && hud().mode === "teams") {
           <small class="gold">Nous</small>
-        } @else if (hud().goal) {
+        } @else if (limit()) {
           <small class="gold">n° {{ hud().place }}</small>
-        } @else {
+        } @else if (!hud().goal) {
           <span class="disc" aria-hidden="true"></span>
         }
         {{ hud().score }}
-        @if (hud().goal; as goal) {
+        @if (limit(); as goal) {
           <small>/ {{ goal }}</small>
+        } @else if (timed()) {
+          <small>victime{{ hud().score > 1 ? "s" : "" }}</small>
         }
       </p>
       @if (hud().goal) {
         <p
           class="clock"
           [class.gold]="hud().left <= 20"
+          [class.dire]="timed() && hud().left <= ALARM"
           [attr.aria-label]="endless() ? 'Temps écoulé' : 'Temps restant'"
         >
           {{ clock(endless() ? hud().played : hud().left) }}
         </p>
-        @if (hud().mode === "survival") {
+        @if (hud().mode === "survival" || timed()) {
           <p class="rival">
             {{ hud().rivalScore }} <small>{{ hud().rival }}</small>
           </p>
@@ -68,7 +75,12 @@ const KEYS = {
     </div>
     @if (hud().notice; as notice) {
       @for (n of [notice]; track n.id) {
-        <p class="notice" role="status">{{ n.text }}</p>
+        <p class="notice" role="status">
+          {{ n.text }}
+          @if (n.gain; as gain) {
+            <b [class.loss]="gain < 0">{{ signed(gain) }} s</b>
+          }
+        </p>
       }
     }
     @if (hud().peril) {
@@ -180,6 +192,17 @@ export class WeaponHudComponent {
     const { device } = this.hud();
     return device === "touch" ? null : KEYS[device];
   });
+  protected readonly ALARM = ALARM;
+  /** Compte à rebours : le temps affiché est le mien */
+  protected readonly timed = computed(
+    () => this.hud().mode === "countdown" && this.hud().goal !== null,
+  );
+  /** Ce qu'il faut atteindre, quand il y a quelque chose à atteindre */
+  protected readonly limit = computed(() =>
+    this.timed() ? null : this.hud().goal,
+  );
+  protected readonly signed = (n: number) =>
+    `${n < 0 ? "−" : "+"}${Math.abs(n)}`;
   protected readonly endless = computed(() => this.hud().left === Infinity);
   protected readonly clock = clock;
 }

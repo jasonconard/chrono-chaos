@@ -174,7 +174,7 @@ export interface Surroundings {
   readonly pickups: readonly Pickup[];
   readonly kits: readonly Kit[];
   readonly chandelier?: Chandelier | null;
-  readonly rules?: Pick<Rules, "friendly">;
+  readonly rules?: Pick<Rules, "friendly"> & Partial<Pick<Rules, "mode">>;
   /** Voir Room.climb */
   readonly climb?: number;
 }
@@ -327,7 +327,9 @@ function scheme(bot: Fighter, brain: Brain, around: Surroundings): void {
         : 0.1;
   // (une lame en main, il va au contact)
   const bold = weapon.def.melee === true;
-  if (!bold && brain.hideRest <= 0 && rng() < urge * cunning) {
+  // (quand le temps est compté, se planquer coûte cher)
+  const thrift = around.rules?.mode === "countdown" ? 0.25 : 1;
+  if (!bold && brain.hideRest <= 0 && rng() < urge * cunning * thrift) {
     const spot = pickHideout(
       ...([body, enemy.body, around.hideouts, around.blocks] as const),
       BOT.hideReach,

@@ -83,7 +83,7 @@ describe("les étapes d'une partie", () => {
 
   it("retient le mode, et règle ce qui le concerne", async () => {
     const { page, press, steps } = await show();
-    expect(page.querySelectorAll(".modes button")).toHaveLength(3);
+    expect(page.querySelectorAll(".modes button")).toHaveLength(4);
     await press("Match à mort en équipe", ".step");
     expect(loadRules()).toEqual(advised("teams"));
     expect(steps()[0]).toContain("Match à mort en équipe");
@@ -106,6 +106,24 @@ describe("les étapes d'une partie", () => {
     expect(seen).toEqual([1, 3, 5, 10, 20, 30, 50, 100]);
     await new Promise((done) => setTimeout(done));
     expect(last.steps()[2]).toContain("À la carte");
+  });
+
+  it("règle le chrono d'un compte à rebours, sans durée ni victimes", async () => {
+    const { press } = await show();
+    await press("Compte à rebours", ".step");
+    expect(loadRules()).toEqual(advised("countdown"));
+    const { page } = await show("regles");
+    const names = [...page.querySelectorAll(".gauge input")].map((input) =>
+      input.getAttribute("aria-label"),
+    );
+    expect(names).toEqual(["Au départ", "Par victime"]);
+    const [start, gain] =
+      page.querySelectorAll<HTMLInputElement>(".gauge input");
+    expect(start!.getAttribute("aria-valuetext")).toContain("1:30");
+    expect(gain!.getAttribute("aria-valuetext")).toContain("+20 s");
+    start!.value = start!.max;
+    start!.dispatchEvent(new Event("input"));
+    expect(loadRules().clock).toBe(300);
   });
 
   it("règle la partie, et revient aux règles conseillées", async () => {

@@ -10,6 +10,7 @@ import {
   stepChandelier,
   tryChain,
 } from "./chandelier";
+import { runClocks, settle } from "./countdown";
 import { Stuck, createStuck, gather, plant } from "./quiver";
 import { Pane, createPanes, crossGlass, mendPanes, shootGlass } from "./glass";
 import {
@@ -134,19 +135,21 @@ export type WorldEvent =
   | { type: "kit"; who: Fighter; at: number }
   /** L'arme d'un vaincu tombe à cette place */
   | { type: "drop"; at: number }
+  /** Compte à rebours : son temps est écoulé, il tombe pour de bon */
+  | { type: "expire"; who: Fighter }
   | { type: "over" };
 
 type Emit = (event: WorldEvent) => void;
 
-/** Chacun pour soi, match à mort en équipe, ou survie */
-export type GameMode = "solo" | "teams" | "survival";
+/** Chacun pour soi, match à mort en équipe, survie, ou compte à rebours */
+export type GameMode = "solo" | "teams" | "survival" | "countdown";
 
 /** Les règles d'une partie */
 export interface Rules {
   readonly mode: GameMode;
-  /** Points à atteindre, à soi seul ou par camp ; sans effet en survie */
+  /** Points à atteindre, à soi seul ou par camp ; sans effet quand on est éliminé */
   readonly goal: number;
-  /** Durée (s) ; infinie : sans limite */
+  /** Durée (s) ; infinie : sans limite. Sans effet en compte à rebours */
   readonly time: number;
   /** Chaque coup au but tue */
   readonly lethal: boolean;
@@ -156,12 +159,15 @@ export interface Rules {
   readonly friendly: boolean;
   /** En survie : combien de fois on peut tomber */
   readonly lives: number;
+  /** En compte à rebours : le temps de départ, et le gain par victime (s) */
+  readonly clock: number;
+  readonly bonus: number;
 }
 
 /** Les règles conseillées, et celles des parties en ligne */
 export const RULES: Rules = {
   ...{ mode: "solo", goal: 10, time: 180, lethal: false, kits: true },
-  ...{ friendly: false, lives: 3 },
+  ...{ friendly: false, lives: 3, clock: 90, bonus: 20 },
 };
 
 export interface WorldOptions {
@@ -206,6 +212,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   if (rules.mode === "teams") {
     fighters.forEach((fighter, i) => (fighter.camp = campOf(i)));
   }
+  fighters.forEach((fighter) => (fighter.clock = clockOf(rules)));
   const nav = new Nav(room.blocks);
   return {
     ...{ room, me, rng, rules, fighters, mirror, downs: 0 },
@@ -223,13 +230,20 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     stuck: createStuck(),
     targets: versus ? [] : room.targets.map(createTarget),
     match: versus
-      ? { goal: rules.goal, left: rules.time, played: 0, over: false }
+      ? { goal: rules.goal, left: limitOf(rules), played: 0, over: false }
       : null,
     nav,
     hideouts: versus ? findHideouts(nav, room.blocks) : [],
     level: "normal",
   };
 }
+
+const clockOf = ({ mode, clock }: Rules): number =>
+  mode === "countdown" ? clock : Infinity;
+
+/** La durée de la partie ; les chronos suffisent à finir un compte à rebours */
+const limitOf = ({ mode, time }: Rules): number =>
+  mode === "countdown" ? Infinity : time;
 
 /** Un sur deux : les camps ont le même nombre, ou un de plus pour le premier */
 const campOf = (place: number): Camp => (place % 2 === 0 ? 0 : 1);
@@ -253,6 +267,7 @@ export function restart(world: World): void {
   fighters.forEach((fighter, i) => {
     revive(fighter, startOf(room, rules, i));
     fighter.kills = fighter.deaths = 0;
+    fighter.clock = clockOf(rules);
     if (fighter.brain) {
       resetBrain(fighter.brain);
     }
@@ -266,7 +281,7 @@ export function restart(world: World): void {
     hangUp(world.chandelier);
   }
   if (match) {
-    match.left = world.rules.time;
+    match.left = limitOf(rules);
     match.played = 0;
     match.over = false;
   }
@@ -315,6 +330,9 @@ export function stepWorld(
   if (match) {
     match.left = Math.max(0, match.left - dt);
     match.played += dt;
+    if (!world.mirror) {
+      runClocks(world, dt, (who) => expire(world, who, emit));
+    }
     const end = match.left === 0 || settled(world);
     if (end && !world.mirror) {
       match.over = true;
@@ -467,11 +485,32 @@ export function hurt(
   const force = damage * by.strength * ZONES[zone].damage;
   const health = world.rules.lethal ? 0 : who.health - absorb(who, zone, force);
   const dead = wound(who, by, zone, side, health);
+  if (dead) {
+    settle(world, who, by, zone, crush);
+  }
   emit({ type: "hurt", who, by, zone, side, dead, crush });
-  const at = dead ? drop(who, world.pickups, world.room.blocks) : -1;
+  if (dead) {
+    leave(world, who, emit);
+  }
+}
+
+/** L'arme d'un vaincu reste à terre */
+function leave({ pickups, room }: World, who: Fighter, emit: Emit): void {
+  const at = drop(who, pickups, room.blocks);
   if (at >= 0) {
     emit({ type: "drop", at });
   }
+}
+
+/** Son chrono est à zéro : il s'effondre, sans que personne n'y gagne */
+function expire(world: World, who: Fighter, emit: Emit): void {
+  lower(who.weapon);
+  standUp(who.body.stance);
+  Object.assign(who, { health: 0, alive: false, since: 0 });
+  Object.assign(who, { gag: null, killer: null, fatal: "leg" });
+  who.deaths++;
+  emit({ type: "expire", who });
+  leave(world, who, emit);
 }
 
 /** Ce que fait un coup, la santé restante étant connue ; vrai s'il est fatal */

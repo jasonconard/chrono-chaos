@@ -1,7 +1,7 @@
 import type { CastId } from "../sim/cast";
 import { Award, tell } from "../sim/feats";
 import type { Fighter } from "../sim/fighter";
-import { byRank, campScore, livesLeft, standing } from "../sim/score";
+import { byRank, campScore, isOut, livesLeft, standing } from "../sim/score";
 import type { GameMode, World } from "../sim/world";
 
 export interface Rank {
@@ -14,6 +14,8 @@ export interface Rank {
   readonly mine: boolean | null;
   /** Vies restantes ; nulles hors de la survie */
   readonly lives: number | null;
+  /** Combien de temps il a tenu (s) ; nul hors du compte à rebours */
+  readonly held: number | null;
   /** Ses succès, et ce qui les explique ; vide tant qu'ils ne sont pas connus */
   readonly feats: readonly { name: string; line: string }[];
 }
@@ -32,11 +34,15 @@ export const standings = (
       me: f === world.me,
       mine: f.camp === null ? null : f.camp === world.me.camp,
       lives: world.rules.mode === "survival" ? livesLeft(world, f) : null,
+      held: world.rules.mode === "countdown" ? heldBy(world, f) : null,
       feats: awards
         .filter(({ who }) => who === f.id)
         .map((award) => tell(award, world)),
     },
   }));
+
+const heldBy = (world: World, who: Fighter): number =>
+  (world.match?.played ?? 0) - (isOut(world, who) ? who.since : 0);
 
 /** Ma place, et le mieux placé des autres */
 export function placeOf(world: World) {
@@ -60,7 +66,7 @@ export interface Scoreboard {
   readonly score: number;
   readonly goal: number;
   readonly place: number;
-  /** À qui se comparer ; en survie, combien sont encore debout */
+  /** À qui se comparer ; quand on peut être éliminé, combien sont encore debout */
   readonly rival: string;
   readonly rivalScore: number;
 }
@@ -78,6 +84,12 @@ export function scoreboard(world: World): Scoreboard {
   if (mode === "survival") {
     return {
       ...{ mode, place, score: livesLeft(world, me), goal: rules.lives },
+      ...{ rival: "debout", rivalScore: standing(world) },
+    };
+  }
+  if (mode === "countdown") {
+    return {
+      ...{ mode, place, goal, score: me.kills },
       ...{ rival: "debout", rivalScore: standing(world) },
     };
   }

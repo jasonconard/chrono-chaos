@@ -95,6 +95,18 @@
   }
 }
 
+// Les dernières secondes d'un compte à rebours : une pulsation à chacune
+.top .clock.dire {
+  color: #fff;
+  animation: alarm 1s ease-out infinite;
+
+  &::before {
+    border-color: #ff5a48;
+    background: #7a1610e6;
+    box-shadow: 0 0 16px #ff3a2a99;
+  }
+}
+
 .bottom {
   bottom: calc(var(--safe-y) - 4px);
   flex-direction: column;
@@ -359,6 +371,16 @@ i {
     0 1px 2px #04101c,
     0 0 9px #04101ccc;
   animation: fade 2.4s ease-in both;
+
+  b {
+    margin-left: 6px;
+    font-size: 1.7rem;
+    color: var(--accent);
+  }
+
+  .loss {
+    color: #ff8a70;
+  }
 }
 
 .wound {
@@ -389,8 +411,19 @@ i {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .peril i {
+  .peril i,
+  .top .clock.dire {
     animation: none;
+  }
+}
+
+@keyframes alarm {
+  from {
+    scale: 1.14;
+  }
+
+  40% {
+    scale: 1;
   }
 }
 

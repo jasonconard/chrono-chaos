@@ -60,6 +60,8 @@ type Simple =
   | "cover"
   | "roll"
   | "tick"
+  | "tic"
+  | "tac"
   | "point"
   | "hurt"
   | "die"
@@ -628,6 +630,17 @@ export class Sounds {
   /** Confirme un tir sur un adversaire */
   private tick(): void {
     this.tone(1250, 1180, 0.05, 0.16);
+  }
+
+  /** Les dernières secondes d'un chrono : une horloge, deux bois */
+  private tic(): void {
+    this.click(0, 2300, 0.9);
+    this.tone(980, 940, 0.05, 0.22);
+  }
+
+  private tac(): void {
+    this.click(0, 1500, 0.9);
+    this.tone(690, 660, 0.06, 0.22);
   }
 
   private point(): void {

@@ -5,7 +5,10 @@ import {
   input,
   output,
 } from "@angular/core";
+import { clock } from "../../game/hud-state";
 import {
+  BONUSES,
+  CLOCKS,
   GOALS,
   LIVES,
   MAX_BOTS,
@@ -36,7 +39,7 @@ const LINES: readonly {
 ];
 
 interface Gauge {
-  readonly key: "goal" | "lives" | "time";
+  readonly key: "goal" | "lives" | "time" | "clock" | "bonus";
   readonly name: string;
   readonly stops: readonly number[];
   /** Le cran choisi, et ce qu'il vaut */
@@ -303,9 +306,21 @@ export class RulesStepComponent {
   readonly tuned = output<Settings>();
   readonly armed = output<void>();
   protected readonly lines = LINES;
-  /** Des crans de plus en plus écartés : les victimes ou les vies, et la durée */
+  /** Des crans de plus en plus écartés, selon ce que compte le mode */
   protected readonly gauges = computed((): readonly Gauge[] => {
-    const { mode, goal, lives, time } = this.rules();
+    const { mode, goal, lives, time, clock: start, bonus } = this.rules();
+    if (mode === "countdown") {
+      return [
+        {
+          ...{ key: "clock", name: "Au départ", stops: CLOCKS, unit: "" },
+          ...{ at: CLOCKS.findIndex((n) => n === start), value: clock(start) },
+        },
+        {
+          ...{ key: "bonus", name: "Par victime", stops: BONUSES, unit: "s" },
+          ...{ at: BONUSES.findIndex((n) => n === bonus), value: `+${bonus}` },
+        },
+      ];
+    }
     const long = time === Infinity;
     const hours = time >= 3600;
     const score: Gauge =

@@ -28,6 +28,7 @@ import type { Carrier } from "../render/weapon-motion";
 import { createPath, traceArc } from "../sim/arc";
 import { dry } from "../sim/arsenal";
 import type { Fighter } from "../sim/fighter";
+import { TOLL, prize } from "../sim/countdown";
 import { allied, isOut, livesLeft } from "../sim/score";
 import { eyeOf } from "../sim/player";
 import type { Mode } from "../sim/stance";
@@ -177,6 +178,8 @@ export class Shooting {
         return this.lustre("chain");
       case "crash":
         return this.lustre("crash");
+      case "expire":
+        return this.expire(event);
       case "shatter":
         return this.shatter(event);
       case "over":
@@ -532,7 +535,8 @@ export class Shooting {
           ? `Écrasé par le lustre de ${by.name}`
           : `Coup fatal de ${by.name}${allied(by, me) ? ", votre allié" : ""}`;
         const text = by === me ? mine : theirs;
-        this.notice = { id: this.count, text: text + this.farewell() };
+        const gain = this.timed ? -TOLL : undefined;
+        this.notice = { id: this.count, text: text + this.farewell(), gain };
       }
       return;
     }
@@ -553,16 +557,54 @@ export class Shooting {
           : ally
             ? `Aïe ! ${who.name} était avec vous`
             : `Vous avez eu ${who.name} !`;
-        const gone = isOut(this.world, who) ? " Plus de vies" : "";
-        this.notice = { id: this.count, text: text + gone };
+        const lost = this.timed ? " Hors jeu" : " Plus de vies";
+        const gone = isOut(this.world, who) ? lost : "";
+        const gain =
+          this.timed && !isOut(this.world, me)
+            ? prize(this.world.rules, zone, crush)
+            : undefined;
+        this.notice = { id: this.count, text: text + gone, gain };
       }
     } else if (dead && isOut(this.world, who)) {
-      this.say(`${who.name} n'a plus de vies`);
+      this.say(
+        this.timed
+          ? `${who.name} est hors jeu`
+          : `${who.name} n'a plus de vies`,
+      );
     }
   }
 
-  /** En survie, ce qu'il reste après une chute */
+  private get timed(): boolean {
+    return this.world.rules.mode === "countdown";
+  }
+
+  /** Les dernières secondes de mon chrono */
+  tick(left: number): void {
+    this.sounds.play(left % 2 ? "tic" : "tac");
+  }
+
+  /** Son chrono est à zéro */
+  private expire({ who }: Of<"expire">): void {
+    const mine = who === this.world.me;
+    const dead = { dead: true, mine };
+    if (mine) {
+      this.sounds.play("die");
+      this.sounds.cry(who.id, who.cast, dead, 0.8);
+      this.haptics.play("die");
+      this.say("Temps écoulé ! Hors jeu");
+      return;
+    }
+    this.from(who, "fall-leg");
+    const { volume, pan } = this.heard(who.body);
+    this.sounds.cry(who.id, who.cast, dead, volume, pan);
+    this.say(`${who.name} n'a plus de temps`);
+  }
+
+  /** Quand on peut être éliminé, ce qu'il reste après une chute */
   private farewell(): string {
+    if (this.timed) {
+      return isOut(this.world, this.world.me) ? " · Hors jeu !" : "";
+    }
     const left = livesLeft(this.world, this.world.me);
     if (left === Infinity) {
       return "";

@@ -22,6 +22,8 @@ export interface Hurt {
 export interface Notice {
   readonly id: number;
   readonly text: string;
+  /** Compte à rebours : les secondes gagnées, ou perdues */
+  readonly gain?: number;
 }
 
 /** Ce que le HUD sait du jeu. Envoyé seulement quand une valeur change. */
@@ -64,7 +66,7 @@ export interface HudState {
   readonly place: number;
   readonly rival: string;
   readonly rivalScore: number;
-  /** Infini : sans limite, on montre plutôt le temps écoulé */
+  /** Infini : sans limite, on montre plutôt le temps écoulé. En compte à rebours : mon chrono */
   readonly left: number;
   readonly played: number;
   readonly mark: HitMark | null;
@@ -80,6 +82,9 @@ export interface HudState {
 
 export const sameHud = (a: HudState, b: HudState): boolean =>
   (Object.keys(a) as (keyof HudState)[]).every((key) => a[key] === b[key]);
+
+/** Compte à rebours : en dessous, le chrono s'alarme (s) */
+export const ALARM = 10;
 
 /** Des secondes en « 2:05 » */
 export const clock = (seconds: number): string =>

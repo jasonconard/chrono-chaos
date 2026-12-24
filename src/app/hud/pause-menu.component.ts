@@ -140,6 +140,9 @@ export class PauseMenuComponent {
     if (goal && mode === "teams") {
       return `${score} à ${rivalScore}, objectif ${goal}, ${time}`;
     }
+    if (goal && mode === "countdown") {
+      return `${clock(left)} à vivre, ${score} victime${s}, ${rivalScore} encore debout`;
+    }
     if (goal && mode === "survival") {
       return `${score} vie${s}, ${rivalScore} encore debout, ${time}`;
     }

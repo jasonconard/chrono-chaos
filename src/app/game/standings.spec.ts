@@ -63,6 +63,25 @@ describe("le score en haut de l'écran", () => {
     });
   });
 
+  it("compte les victimes et les survivants en compte à rebours", () => {
+    const world = createWorld(ROOM, { bots, rules: { mode: "countdown" } });
+    world.me.kills = 2;
+    world.fighters[1]!.clock = 0;
+    expect(scoreboard(world)).toMatchObject({
+      ...{ mode: "countdown", score: 2, rival: "debout", rivalScore: 3 },
+    });
+  });
+
+  it("dit combien de temps chacun a tenu", () => {
+    const world = createWorld(ROOM, { bots, rules: { mode: "countdown" } });
+    world.match!.played = 100;
+    Object.assign(world.fighters[1]!, { clock: 0, alive: false, since: 30 });
+    const list = standings(world);
+    expect(list.map(({ held }) => held)).toEqual([100, 100, 100, 70]);
+    expect(list[0]!.lives).toBeNull();
+    expect(standings(createWorld(ROOM, { bots }))[0]!.held).toBeNull();
+  });
+
   it("donne le camp et les vies de chacun au classement", () => {
     const teams = createWorld(ROOM, { bots, rules: { mode: "teams" } });
     teams.fighters[1]!.kills = 9;

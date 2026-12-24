@@ -83,7 +83,9 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
             <tr>
               <th scope="col" colspan="2">Classement</th>
               <th scope="col">Points</th>
-              <th scope="col">{{ alive() ? "Vies" : "Chutes" }}</th>
+              <th scope="col">
+                {{ alive() ? "Vies" : timed() ? "Tenu" : "Chutes" }}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -119,7 +121,13 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
                   </div>
                 </td>
                 <td>{{ rank.kills }}</td>
-                <td>{{ rank.lives ?? rank.deaths }}</td>
+                <td>
+                  @if (rank.held !== null) {
+                    {{ clock(rank.held) }}
+                  } @else {
+                    {{ rank.lives ?? rank.deaths }}
+                  }
+                </td>
               </tr>
             }
           </tbody>
@@ -143,6 +151,9 @@ export class MatchOverComponent {
   protected readonly step = { etape: "perso" };
   /** En survie : la partie se compte en vies */
   protected readonly alive = computed(() => this.ranks()[0]?.lives != null);
+  /** En compte à rebours : elle se compte en temps tenu */
+  protected readonly timed = computed(() => this.ranks()[0]?.held != null);
+  protected readonly clock = clock;
   /** Le total de chaque camp */
   protected readonly camps = computed(() => {
     const sum = (mine: boolean) =>
@@ -168,7 +179,8 @@ export class MatchOverComponent {
       const { us, them } = this.camps();
       return `${us} à ${them}, dont ${points} de vous`;
     }
-    if (at === 0 && this.alive() && !second?.lives) {
+    const alone = this.timed() || (this.alive() && !second?.lives);
+    if (at === 0 && alone) {
       return `Dernier debout en ${clock(this.played())}`;
     }
     return at === 0

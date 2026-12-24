@@ -48,6 +48,18 @@ describe("les règles d'une partie", () => {
     }
   });
 
+  it("règlent le chrono et le gain d'un compte à rebours, sans durée", () => {
+    expect(advised("countdown")).toMatchObject({ clock: 90, bonus: 20 });
+    const mine = { ...advised("countdown"), clock: 300, bonus: 60 };
+    saveRules(mine);
+    expect(loadRules()).toEqual(mine);
+    expect(isAdvised(mine)).toBe(false);
+    expect(isAdvised({ ...advised("countdown"), time: 3600, goal: 5 })).toBe(
+      true,
+    );
+    expect(isAdvised({ ...FIRST_RULES, clock: 300, bonus: 60 })).toBe(true);
+  });
+
   it("écartent ce qui est abîmé", () => {
     localStorage.setItem(
       "fps-rules",

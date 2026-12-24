@@ -328,6 +328,9 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     }
     case "snap":
       return ["snap", event.by.id];
+    case "expire":
+      // (pas de compte à rebours en ligne)
+      return null;
     case "crash":
       // (chacun le voit tomber de lui-même)
       return null;

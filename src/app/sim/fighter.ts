@@ -74,6 +74,8 @@ export interface Fighter {
   safe: number;
   kills: number;
   deaths: number;
+  /** Compte à rebours : ce qu'il lui reste à vivre (s) ; infini dans les autres modes */
+  clock: number;
   gag: Gag | null;
   /** Où la balle mortelle a touché : la chute en dépend */
   fatal: Zone;
@@ -100,6 +102,7 @@ export function createFighter(
     alive: true,
     ...{ start, bag: [] },
     ...{ since: 0, hurtAge: Infinity, safe: 0, kills: 0, deaths: 0 },
+    clock: Infinity,
     ...{ gag: null, fatal: "torso", killer: null },
     ...{ human: brain === null, remote: false },
     strength: brain ? FIGHT.botStrength : 1,

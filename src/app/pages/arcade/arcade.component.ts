@@ -56,6 +56,10 @@ const MODES = [
     ...{ id: "survival", cast: ["rascasse"] },
     about: "Des vies comptées. Le dernier debout gagne.",
   },
+  {
+    ...{ id: "countdown", cast: ["roxy", "gontran"] },
+    about: "Votre temps s'écoule. Chaque victime vous en rend.",
+  },
 ] as const satisfies readonly {
   id: GameMode;
   about: string;

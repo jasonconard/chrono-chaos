@@ -26,7 +26,7 @@ import { allied, isOut } from "../sim/score";
 import { aimSlowdown } from "../sim/aim";
 import { Blow, BlowWatch, Finale } from "./finale";
 import { FrameMeter, FrameStats } from "./frame-stats";
-import { HudState, sameHud } from "./hud-state";
+import { ALARM, HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
 import type { Loadout } from "./loadout";
 import type { MatchRules } from "./match-rules";
@@ -567,6 +567,13 @@ export class GameRuntime {
     const { drawn, def } = me.weapon;
     const { id } = def;
     const pull = def.charge ?? def.windup;
+    // (éliminé, on suit le chrono de celui qu'on regarde)
+    const { clock } = this.spectator?.who ?? me;
+    const timed = board.mode === "countdown" && match !== null;
+    const left = Math.ceil(timed ? clock : (match?.left ?? 0));
+    if (timed && me.alive && left <= ALARM && left < (this.hud?.left ?? 0)) {
+      this.shooting.tick(left);
+    }
     const next: HudState = {
       paused: this.paused,
       online: this.net?.state ?? null,
@@ -591,7 +598,7 @@ export class GameRuntime {
       ...board,
       score: match ? board.score : downs,
       goal: match ? board.goal : null,
-      left: Math.ceil(match?.left ?? 0),
+      left,
       played: Math.floor(match?.played ?? 0),
       mark: this.shooting.mark,
       hurt: this.shooting.hurt,

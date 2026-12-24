@@ -245,6 +245,10 @@ export class Tally {
       case "pick":
         this.of(event.who).loot += this.world.pickups[event.at]?.loot ? 1 : 0;
         return;
+      case "expire":
+        this.finisher = null;
+        this.of(event.who).streak = 0;
+        return;
       case "over":
         if (this.finisher) {
           this.of(this.finisher).last = settled(this.world) ? 1 : 0;

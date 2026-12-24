@@ -121,6 +121,23 @@ describe("le dernier coup des autres modes", () => {
   });
 });
 
+describe("le dernier coup d'un compte à rebours", () => {
+  it("n'existe pas quand le dernier rival s'éteint tout seul", () => {
+    const rules = { mode: "countdown" } as const;
+    const world = createWorld(ROOM, { bots: ["rosa"], rules });
+    const { me } = world;
+    const rosa = world.fighters[1]!;
+    const watch = new BlowWatch();
+    rosa.safe = 0;
+    rosa.health = 1;
+    hurt(world, rosa, me, "torso", "R", 50, (e) => watch.hear(e));
+    rosa.clock = 0;
+    expect(watch.winner(world)?.who).toBe(rosa);
+    watch.hear({ type: "expire", who: rosa });
+    expect(watch.winner(world)).toBeNull();
+  });
+});
+
 describe("le ralenti", () => {
   const film = (gap = 6, id: keyof typeof ARMS = "revolver") => {
     const { world, me, watch, go } = setup(gap);

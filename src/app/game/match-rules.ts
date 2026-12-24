@@ -12,6 +12,9 @@ export const TIMES = [
   Infinity,
 ] as const;
 export const LIVES = [1, 3, 5, 10, 20, 30, 50, 100] as const;
+/** Compte à rebours : le temps de départ, et le gain par victime (s) */
+export const CLOCKS = [30, 45, 60, 90, 120, 180, 240, 300] as const;
+export const BONUSES = [5, 10, 15, 20, 30, 45, 60] as const;
 /** Huit places dans une arène, dont la sienne */
 export const MAX_BOTS = 7;
 
@@ -19,6 +22,7 @@ export const MODE_NAMES: Readonly<Record<GameMode, string>> = {
   solo: "Chacun pour soi",
   teams: "Match à mort en équipe",
   survival: "Survie",
+  countdown: "Compte à rebours",
 };
 
 /** Les règles conseillées, et ce qui en change selon le mode */
@@ -27,12 +31,14 @@ const TWEAKS: Readonly<Record<GameMode, Partial<MatchRules>>> = {
   solo: {},
   teams: { goal: 20, time: 300 },
   survival: { time: 300 },
+  countdown: {},
 };
 /** Les règles sans effet dans un mode ne comptent pas */
 const UNUSED: Readonly<Record<GameMode, readonly (keyof MatchRules)[]>> = {
-  solo: ["friendly", "lives"],
-  teams: ["lives"],
-  survival: ["friendly", "goal"],
+  solo: ["friendly", "lives", "clock", "bonus"],
+  teams: ["lives", "clock", "bonus"],
+  survival: ["friendly", "goal", "clock", "bonus"],
+  countdown: ["friendly", "goal", "lives", "time"],
 };
 
 export const advised = (mode: GameMode): MatchRules => ({
@@ -61,6 +67,8 @@ export function loadRules(): MatchRules {
       time:
         TIMES.find((time) => time === (saved.time ?? endless)) ?? first.time,
       lives: LIVES.find((lives) => lives === saved.lives) ?? first.lives,
+      clock: CLOCKS.find((clock) => clock === saved.clock) ?? first.clock,
+      bonus: BONUSES.find((bonus) => bonus === saved.bonus) ?? first.bonus,
       ...{ lethal: flag("lethal"), kits: flag("kits") },
       friendly: flag("friendly"),
       bots: fair ? bots! : first.bots,

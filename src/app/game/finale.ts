@@ -2,7 +2,7 @@ import type { Fighter } from "../sim/fighter";
 import { castRay } from "../sim/ray";
 import type { Block } from "../sim/room";
 import type { WeaponDef } from "../sim/weapon";
-import { settled } from "../sim/score";
+import { knockout, settled } from "../sim/score";
 import { ShotHit, World, WorldEvent, sightOf } from "../sim/world";
 
 interface Point {
@@ -78,6 +78,10 @@ export class BlowWatch {
       // (la flèche est réutilisée ensuite)
       const kept = { ...event, arrow: { ...arrow } };
       this.follow(by, { def: arrow.def, from, hit, event: kept });
+    } else if (event.type === "expire") {
+      // (tombé tout seul : ce coup-ci n'a pas de vainqueur)
+      this.fallen = event.who;
+      this.last = null;
     } else if (event.type === "hurt" && event.dead) {
       this.fallen = event.who;
       if (event.by !== event.who) {
@@ -99,8 +103,8 @@ export class BlowWatch {
   /** Le coup qui a gagné la partie ; nul si elle a fini au temps */
   winner(world: World): Blow | null {
     const { last, fallen } = this;
-    // (en survie, le dernier a pu tomber tout seul : ce coup-ci n'a rien gagné)
-    const fair = world.rules.mode !== "survival" || fallen === last?.who;
+    // (éliminé, le dernier a pu tomber tout seul : ce coup-ci n'a rien gagné)
+    const fair = !knockout(world.rules.mode) || fallen === last?.who;
     return fair && settled(world) ? last : null;
   }
 
