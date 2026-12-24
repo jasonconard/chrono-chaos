@@ -27,6 +27,12 @@ export const MAPS = {
     about: "Une banque, un hôtel miteux, et un bar qui n’existe pas.",
     crowd: 10,
   },
+  planet: {
+    name: "Planète K",
+    era: "Planète lointaine",
+    about: "Un vaisseau tombé, un bunker, et une tempête qui revient.",
+    crowd: 10,
+  },
 } as const;
 
 export type MapId = keyof typeof MAPS;

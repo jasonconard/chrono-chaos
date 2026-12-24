@@ -99,6 +99,9 @@ describe("l'écran titre", () => {
       expect(mark()).toBe(3);
       wait(8000);
       wait(1000);
+      expect(plate().textContent).toContain("Planète K");
+      wait(8000);
+      wait(1000);
       expect(plate().textContent).toContain("Trou-les-Mouches");
     });
 

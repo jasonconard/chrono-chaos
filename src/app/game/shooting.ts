@@ -29,6 +29,7 @@ import { PebblesView } from "../render/pebbles-view";
 import { PickupsView } from "../render/pickups-view";
 import { TowerView } from "../render/tower-view";
 import { QuestView } from "../render/quest-view";
+import { PlanetView } from "../render/planet-view";
 import { PropsView } from "../render/props-view";
 import type { Stage } from "../render/stage";
 import { TargetsView } from "../render/targets-view";
@@ -76,6 +77,8 @@ function dress({ room }: World): Promise<Decor> | null {
         "assets/tower/tower.glb",
         "assets/tower/sight.json",
       );
+    case "planet":
+      return Promise.resolve(new PlanetView(room.blocks));
     default:
       return null;
   }

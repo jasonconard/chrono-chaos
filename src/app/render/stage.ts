@@ -61,6 +61,14 @@ const MOODS: Record<Room["id"], Mood> = {
     from: [-8, 14, 9],
     haze: ["#1f2745", 40, 140],
   },
+  // Deux soleils couchants derrière la poussière
+  planet: {
+    background: "#d99a54",
+    sky: ["#ffdca8", "#9a6048", 2],
+    sun: ["#ffc986", 2.7],
+    from: [12, 12, 9],
+    haze: ["#dba163", 34, 135],
+  },
 };
 
 interface Point {

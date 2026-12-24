@@ -27,6 +27,8 @@ const SETS: Readonly<Record<MapId, WeaponSet>> = {
   ...{ town: DEFAULT_SET, castle: DEFAULT_SET },
   tower: ["nine", "ninepair", "uzi", "sniper", "launcher"],
   alley: ["revolver", "colt", "tommy", "pump", "molotov"],
+  // (le fusil à lunette est sur le pont du vaisseau : voir sim/planet.ts)
+  planet: ["raygun", "sniper", "laser", "launcher", "minigun"],
 };
 
 export const isAdvisedSet = (set: WeaponSet): boolean =>

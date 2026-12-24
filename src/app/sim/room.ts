@@ -48,7 +48,7 @@ export interface Spot {
 
 export interface Room {
   /** Choisit le ciel et la lumière */
-  readonly id: "hall" | "town" | "castle" | "tower" | "alley";
+  readonly id: "hall" | "town" | "castle" | "tower" | "alley" | "planet";
   readonly blocks: readonly Block[];
   readonly spawn: Spot;
   /** Où réapparaître pendant une partie. Le premier est celui du joueur. */

@@ -94,6 +94,21 @@ const FLOORS: readonly Sound[] = [
   })),
 ];
 
+/** La Planète K : le vent du canyon, la tôle du vaisseau, le sous-sol qui fuit */
+const CANYON: readonly Sound[] = [
+  { name: "gust", loud: 0.8, every: [10, 24], when: "out" },
+  { name: "sign", loud: 0.32, every: [22, 48], when: "in" },
+  {
+    ...{ name: "drip", place: at(33, -2, 4), reach: 6 },
+    ...{ loud: 0.7, every: [4, 11] },
+  },
+  // Des bêtes hurlent derrière le plateau
+  {
+    ...{ name: "wolf", place: at(20, 4, -80), reach: 80 },
+    ...{ loud: 0.4, every: [70, 130], when: "out" },
+  },
+];
+
 /** Ce qu'on entend, arène par arène */
 export const SCENERY = {
   town: {
@@ -149,5 +164,13 @@ export const SCENERY = {
       },
     ],
     sounds: STREETS,
+  },
+  planet: {
+    // Le moteur et une console brûlent encore, un générateur ronronne
+    hums: [
+      { name: "fire", from: [at(-38, 1, 10), at(-30, 1, 2)], reach: 3 },
+      { name: "brew", from: [at(43, 1, -9), at(39, -2, 6)], reach: 2.6 },
+    ],
+    sounds: CANYON,
   },
 } as const satisfies Record<string, Scenery>;

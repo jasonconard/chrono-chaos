@@ -1,9 +1,8 @@
-import { Masonry } from "../../src/app/sim/masonry";
-import type { Block } from "../../src/app/sim/room";
+import { Masonry } from "./masonry";
+import { Block, Room, facing } from "./room";
+import { BOW, PAIR, SLING } from "./weapon";
 
-/** Ébauche de la planète : les volumes du plan, avant de bâtir la vraie carte */
-
-/** Le ravin, le désert, le plateau, le toit du bunker, le pont du vaisseau, l'arche */
+/** Les sols : le ravin, le désert, le plateau, le toit du bunker, le pont, l'arche (m) */
 export const LEVELS = {
   ...{ ravine: -3, ground: 0, mesa: 2.6, roof: 3.6, deck: 3.8, arch: 5.2 },
 } as const;
@@ -94,59 +93,76 @@ m.fill("siding", [-22.5, 0, -7], [-17.5, 2.6, -4.4])
   .fill("rock", [18, 0, -6.6], [21, 2.4, -3.4])
   .fill("crate", [13, 0, 9.4], [16, 1.8, 11.6]);
 
-const fence = (min: Block["min"], max: Block["max"]): Block => ({
-  ...{ look: "rock", min, max, hidden: true, edge: "fence" },
-});
-export const BLOCKS: readonly Block[] = [
-  ...m.blocks,
-  fence([-46, -4, -28.5], [46, 14, -27.5]),
-  fence([-46, -4, 27.5], [46, 14, 28.5]),
-  fence([-46, -4, -27.5], [-45, 14, 27.5]),
-  fence([45, -4, -27.5], [46, 14, 27.5]),
-];
+type Point = Block["min"];
+const edge = (
+  kind: NonNullable<Block["edge"]>,
+  min: Point,
+  max: Point,
+): Block => ({ look: "sand", min, max, hidden: true, edge: kind });
 
-/** A : sous l'arche, où attend le sablier ; B : le vaisseau ; C : le bunker */
-export const AREAS = [
-  { x: 0, y: 0, z: 0.5 },
-  { x: -32, y: 0, z: -5 },
-  { x: 32, y: 0, z: -5 },
-] as const;
-
-type Place = readonly [x: number, y: number, z: number];
-export const SPAWNS: readonly Place[] = [
-  ...([
-    [-41, 0, -9],
-    [-31, 0, 7.6],
-    [-42, 0, 18],
-    [-30, S, -7],
-    [-43, 0, -24.6],
-    [-29.5, R, 16],
-  ] as const),
-  ...([
-    [41, 0, -8],
-    [31, 0, 7.6],
-    [38, R, 6],
-    [41, B, -9],
-    [42.6, 0, -24.6],
-    [31.2, R, 11.6],
-  ] as const),
-];
-export const WEAPONS: readonly (Place & { length: 3 })[] = [
-  [-32.5, S, 5],
-  [32.6, B, -8],
-  [0, A, -7.5],
-  [-5, R, 20],
-  [15, P, -23.6],
-  [-15, P, -19.5],
-  [38, 0, 5],
-  [-39.5, 0, 0],
-  [24, R, 16.5],
-];
-export const KITS: readonly Place[] = [
-  [-20, 0, -1],
-  [20, 0, -0.5],
-  [0, A, 7.6],
-  [-26, R, 17.5],
-  [31, R, 3],
-  [-3, P, -25],
-];
+/** La Planète K : un canyon, un vaisseau tombé à l'ouest, un bunker à l'est */
+export const PLANET: Room = {
+  id: "planet",
+  climb: 0.4,
+  // (du pont du vaisseau et de l'arche, on saute au sol)
+  leap: 4.2,
+  spawn: facing(-41, 0, -9),
+  areas: [
+    // Sous l'arche, le vaisseau, le bunker
+    { x: 0, y: 0, z: 0.5 },
+    { x: -32, y: 0, z: -5 },
+    { x: 32, y: 0, z: -5 },
+  ],
+  spawns: [
+    facing(-41, 0, -9),
+    facing(41, 0, -8),
+    facing(-31, 0, 7.6),
+    facing(31, 0, 7.6),
+    facing(-43.4, 0, 12),
+    facing(38, R, 6),
+    facing(-40.4, S, -1.4),
+    facing(41, B, -3),
+    facing(-43, 0, -24.6),
+    facing(43.6, 0, -14),
+    facing(-29.5, R, 16),
+    facing(31.2, R, 11.6),
+  ],
+  pickups: [
+    // Le pont du vaisseau, le toit du bunker, le haut de l'arche
+    { x: -32.5, y: S, z: 5, gives: BOW },
+    { x: 32.6, y: B, z: -8, gives: PAIR },
+    { x: 0, y: A, z: -7.5, gives: SLING },
+    // Le milieu du ravin, les deux bouts du plateau
+    { x: -5, y: R, z: 20, gives: PAIR },
+    { x: 15, y: P, z: -23.6, gives: BOW },
+    { x: -15, y: P, z: -19.5, gives: PAIR },
+    // Le dortoir, la soute, le ravin à l'est
+    { x: 38, y: 0, z: 5, gives: SLING },
+    { x: -39.5, y: 0, z: 0, gives: PAIR },
+    { x: 24, y: R, z: 16.5, gives: BOW },
+  ],
+  kits: [
+    { x: -20, y: 0, z: -1, gives: "health" },
+    { x: 20, y: 0, z: -0.5, gives: "health" },
+    { x: 0, y: A, z: 7.6, gives: "armor" },
+    { x: -26, y: R, z: 17.5, gives: "health" },
+    { x: 31, y: R, z: 3, gives: "health" },
+    { x: -3, y: P, z: -25, gives: "armor" },
+  ],
+  targets: [],
+  blocks: [
+    ...m.blocks,
+    edge("fence", [-46, 0, -28.5], [46, 16, -27.5]),
+    edge("fence", [-46, 0, 27.5], [46, 16, 28.5]),
+    edge("fence", [-46, 0, -27.5], [-45, 16, 27.5]),
+    edge("fence", [45, 0, -27.5], [46, 16, 27.5]),
+    ...(
+      [
+        [-110, -90, 110, -27.5],
+        [-110, 27.5, 110, 90],
+        [-110, -27.5, -45, 27.5],
+        [45, -27.5, 110, 27.5],
+      ] as const
+    ).map(([x0, z0, x1, z1]) => edge("beyond", [x0, -1, z0], [x1, 0, z1])),
+  ],
+};

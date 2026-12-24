@@ -39,6 +39,12 @@ const ADVISED: Readonly<Record<MapId, Troop>> = {
     ...(["vinnie", "dahlia", "marlow", "donato", "lucienne"] as const),
     ...(["eddie", "otto", "ada", "gaston"] as const),
   ),
+  // (provisoire : ses propres personnages arrivent)
+  planet: ready(
+    ...(["planet", "Équipage perdu"] as const),
+    ...(["xzirr", "comete", "rouille", "brutus", "juno"] as const),
+    ...(["nyx", "kevin", "barnabe", "sigrun"] as const),
+  ),
 };
 
 export const READY: readonly Troop[] = [
