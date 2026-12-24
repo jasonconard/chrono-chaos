@@ -18,6 +18,7 @@ import { disposeTree } from "../render/dispose";
 import { Effects } from "../render/effects";
 import { bloodOf } from "../render/blood";
 import { FinaleView } from "../render/finale-view";
+import { DoorsView } from "../render/doors-view";
 import { GlassView } from "../render/glass-view";
 import { Gore } from "../render/gore";
 import { KitsView } from "../render/kits-view";
@@ -121,6 +122,8 @@ export class Shooting {
   private readonly kits: KitsView;
   /** Nul dans une arène sans vitres */
   private readonly glass: GlassView | null;
+  /** Nul dans une arène sans portes */
+  private readonly doors: DoorsView | null;
   private readonly props: PropsView;
   private readonly hazards: HazardsView;
   private readonly spot = new Vector3();
@@ -153,6 +156,10 @@ export class Shooting {
       world.panes.length > 0 ? new GlassView(world.panes, bare) : null;
     if (this.glass) {
       stage.scene.add(this.glass.root);
+    }
+    this.doors = world.doors.length > 0 ? new DoorsView(world.doors) : null;
+    if (this.doors) {
+      stage.scene.add(this.doors.root);
     }
     this.props = new PropsView(world.props);
     stage.scene.add(this.props.root);
@@ -217,6 +224,8 @@ export class Shooting {
         return this.lustre("crash");
       case "expire":
         return this.expire(event);
+      case "door":
+        return this.door(event);
       case "shatter":
         return this.shatter(event);
       case "smash":
@@ -266,6 +275,7 @@ export class Shooting {
     this.pickups.update(dt);
     this.kits.update(dt);
     this.glass?.update(dt);
+    this.doors?.update();
     this.props.update(dt);
     this.hazards.update(dt, this.stage.camera);
     this.sounds.breathe(voiceIn(me), this.world.match?.over ? 0 : perilOf(me));
@@ -575,6 +585,14 @@ export class Shooting {
       if (down) {
         this.sounds.play("down");
       }
+    }
+  }
+
+  private door({ by, at }: Of<"door">): void {
+    const { volume, pan } = this.heard(this.world.doors[at]!);
+    this.sounds.play("door", volume, pan);
+    if (by === this.world.me) {
+      this.haptics.play("swap");
     }
   }
 

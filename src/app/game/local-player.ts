@@ -57,7 +57,7 @@ export class LocalPlayer {
   ) {
     this.input = {
       ...{ moveX: 0, moveY: 0, pitch: 0, yaw: world.me.body.yaw },
-      ...{ jump: false, fire: false, reload: false, swap: false },
+      ...{ jump: false, fire: false, reload: false, swap: false, use: false },
     };
     this.remember();
   }
@@ -67,7 +67,7 @@ export class LocalPlayer {
     const { input } = this;
     // (à terre, le regard ne bouge plus)
     if (!this.world.me.alive) {
-      input.jump = input.reload = input.swap = false;
+      input.jump = input.reload = input.swap = input.use = false;
       for (const key of HOLDS) {
         input[key] = this.held[key] = this.pressed[key] = false;
       }
@@ -98,6 +98,7 @@ export class LocalPlayer {
     input.jump ||= actions.jump;
     input.reload ||= actions.reload;
     input.swap ||= actions.switchWeapon;
+    input.use ||= actions.use;
   }
 
   /** Au prochain pas, détend son arme sans tirer */
@@ -115,7 +116,7 @@ export class LocalPlayer {
     if (!alive && me.alive) {
       this.wake();
     }
-    input.jump = input.reload = input.swap = false;
+    input.jump = input.reload = input.swap = input.use = false;
     for (const key of HOLDS) {
       this.pressed[key] = false;
       input[key] = this.held[key];

@@ -20,13 +20,19 @@ export const BODY = {
   /** Accroupi : la hauteur d'une gaine d'aération */
   low: 1.05,
   eye: 1.6,
-  /** Marche franchie sans sauter ; aide aussi à attraper un rebord en l'air */
+  /** Obstacle bas franchi juste en avançant, les pieds au sol */
+  stride: 0.55,
+  /** En l'air, le rebord qu'on attrape ; au sol, la descente qu'on suit sans décoller */
   step: 0.4,
 } as const;
 
 const EPS = 1e-6;
 const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
+
+/** Ce qu'on monte sans sauter : en l'air ou au bord du vide, moins haut */
+const climbable = (body: Body, block: Block): number =>
+  body.grounded && !block.brink ? BODY.stride : BODY.step;
 
 /** Hauteur du dessus d'un bloc, au point du bloc le plus proche de (x, z) */
 export function surfaceAt(block: Block, x: number, z: number): number {
@@ -87,7 +93,7 @@ function pushOut(body: Body, block: Block): void {
   if (
     gap >= BODY.radius - EPS ||
     min[1] >= body.y + (body.height ?? BODY.height) - EPS ||
-    surfaceAt(block, nx, nz) <= body.y + BODY.step + EPS
+    surfaceAt(block, nx, nz) <= body.y + climbable(body, block) + EPS
   ) {
     return;
   }
@@ -127,7 +133,7 @@ function fall(body: Body, blocks: readonly Block[], dt: number): number {
       continue;
     }
     const top = surfaceAt(block, nx, nz);
-    if (top <= before + BODY.step + EPS) {
+    if (top <= before + climbable(body, block) + EPS) {
       ground = Math.max(ground, top);
     }
     const ceiling = block.min[1] - (body.height ?? BODY.height);

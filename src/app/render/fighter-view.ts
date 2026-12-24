@@ -218,7 +218,9 @@ export class FighterView {
   /** `alpha` : fraction du pas en cours ; `winner` : la partie est finie */
   update(dt: number, alpha: number, winner: boolean | null): void {
     const { fighter, root, before, body, bones } = this;
-    const { x, y, z, yaw, pitch, stance } = fighter.body;
+    const { x, z, yaw, pitch, stance } = fighter.body;
+    // (il monte une marche en douceur, comme ses yeux)
+    const y = fighter.body.y - fighter.body.eyeLag;
     const jump = Math.hypot(x - before.x, z - before.z) > 1.5;
     const k = jump ? 1 : alpha;
     root.position.set(

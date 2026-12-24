@@ -89,6 +89,7 @@ type Simple =
   | "beep"
   | "shell"
   | "swap"
+  | "door"
   | Report;
 
 export type SoundName = Simple | `gag-${Zone}` | `fall-${Zone}`;
@@ -637,6 +638,16 @@ export class Sounds {
   private swap(): void {
     this.noise({ length: 0.14, frequency: 1100, volume: 0.25 });
     this.click(0.16, 1500, 0.5);
+  }
+
+  /** Une porte de cabine : le battant léger, puis le loquet */
+  private door(): void {
+    this.noise({ length: 0.16, frequency: 420, volume: 0.3 });
+    this.noise({
+      ...{ length: 0.07, frequency: 700, volume: 0.6, delay: 0.24 },
+      ...{ type: "bandpass", q: 1.2 },
+    });
+    this.click(0.27, 1700, 0.6);
   }
 
   private knock(): void {

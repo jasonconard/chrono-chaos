@@ -19,6 +19,12 @@ const HALL: Room = {
     { x: 4, y: 0, z: 0, gives: "health" },
     { x: -4, y: 0, z: 1, gives: "armor" },
   ],
+  doors: [
+    {
+      ...{ x: 0, y: 0, z: -8.4, along: "x", wide: 1, high: 2 },
+      ...{ hinge: 1, into: -1 },
+    },
+  ],
 };
 const still: PlayerInput = {
   ...{ moveX: 0, moveY: 0, yaw: 0, pitch: 0 },
@@ -102,6 +108,25 @@ describe("partie en ligne", () => {
     expect(there).toHaveLength(1);
     expect(here![0]!.by).toBe(world.fighters[1]);
     expect(gap(here![0]!, there![0]!)).toBeLessThan(0.02);
+  });
+
+  it("ouvre et ferme les portes chez tous, même en même temps", () => {
+    const { world, guest, go } = setup(MOBILE);
+    const [here, there] = [world.doors[0]!, guest.world.doors[0]!];
+    go(0.5);
+    for (const w of [world, guest.world]) {
+      Object.assign(w.fighters[1]!.body, { x: 0, y: 0, z: -7.5, yaw: 0 });
+    }
+    go(0.6);
+    go(DT, {}, { use: true });
+    expect(there.open).toBe(false);
+    go(0.6);
+    expect(here.open).toBe(false);
+    // L'hôte arrive : les deux appuient au même instant
+    Object.assign(world.me.body, { x: 0.3, y: 0, z: -7.5, yaw: 0 });
+    go(DT, { use: true }, { use: true });
+    go(1);
+    expect(there.open).toBe(here.open);
   });
 
   it("donne la paire de revolvers à celui qui la ramasse, chez tous", () => {

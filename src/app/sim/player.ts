@@ -120,7 +120,8 @@ export function stepPlayer(
   if (Math.abs(climbed) > 0.1) {
     p.eyeLag += climbed;
   }
-  p.eyeLag *= Math.exp(-14 * dt);
+  // (un obstacle haut se franchit d'un mouvement plus lent qu'une marche)
+  p.eyeLag *= Math.exp(-(Math.abs(p.eyeLag) > 0.25 ? 9 : 14) * dt);
 }
 
 /** Accroupi, il passe sous un plafond bas, et ne s'y relève pas */

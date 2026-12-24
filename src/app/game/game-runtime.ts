@@ -27,6 +27,7 @@ import { allied, isOut } from "../sim/score";
 import { aimSlowdown } from "../sim/aim";
 import { Blow, BlowWatch, Finale } from "./finale";
 import { FrameMeter, FrameStats } from "./frame-stats";
+import { conceals, doorAt } from "../sim/doors";
 import { ALARM, HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
 import { loadCreations } from "./creations";
@@ -540,11 +541,18 @@ export class GameRuntime {
       return 1;
     }
     const { yaw, pitch, ...eye } = this.player.view(1);
-    const { targets, room, fighters, me } = this.world;
+    const { targets, room, fighters, me, doors } = this.world;
     this.rivals ??= fighters.filter(
       (fighter) => fighter !== me && !allied(fighter, me),
     );
-    return aimSlowdown(eye, yaw, pitch, targets, room.blocks, this.rivals);
+    // (derrière une porte fermée, l'aide ne trahit personne)
+    const seen = doors.some(({ open }) => !open)
+      ? this.rivals.filter(({ body }) => {
+          const y = body.y + 1.2;
+          return !conceals(doors, eye, { x: body.x, y, z: body.z });
+        })
+      : this.rivals;
+    return aimSlowdown(eye, yaw, pitch, targets, room.blocks, seen);
   }
 
   private draw(): void {
@@ -577,6 +585,7 @@ export class GameRuntime {
       alive: me.alive,
       stance: me.body.stance.mode,
       shelter: this.shelter,
+      door: doorHint(this.world),
       health: Math.ceil(me.health),
       armor: Math.ceil(me.armor),
       peril: perilOf(me),
@@ -613,4 +622,9 @@ export class GameRuntime {
     renderer.setSize(w, h, false);
     this.stage.fit(w / h);
   }
+}
+
+function doorHint({ doors, me }: World): HudState["door"] {
+  const at = me.alive ? doorAt(doors, me.body) : -1;
+  return at < 0 ? null : doors[at]!.open ? "Fermer" : "Ouvrir";
 }

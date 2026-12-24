@@ -25,6 +25,7 @@ export class Controls {
       out.jump =
       out.reload =
       out.switchWeapon =
+      out.use =
       out.pause =
         false;
     for (const source of this.sources) {

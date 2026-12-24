@@ -13,6 +13,7 @@ import type { Block } from "./room";
 import { allied } from "./score";
 import { STANCE, tumbling } from "./stance";
 import { worth } from "./taste";
+import { Door, conceals, facesDoor } from "./doors";
 import { findVault } from "./vault";
 import { Weapon, areaOf, flightOf, pullOf } from "./weapon";
 import { Cloud, Fire, hazy, inFire } from "./hazards";
@@ -182,6 +183,7 @@ export interface Surroundings {
   readonly rules?: Pick<Rules, "friendly"> & Partial<Pick<Rules, "mode">>;
   readonly clouds?: readonly Cloud[];
   readonly fires?: readonly Fire[];
+  readonly doors?: readonly Door[];
   /** Voir Room.climb */
   readonly climb?: number;
 }
@@ -199,7 +201,16 @@ export function driveBot(
   if (fire && !tumbling(bot.body.stance)) {
     flee(bot, fire, around.nav, out);
   }
+  // Une porte fermée sur son chemin : il l'ouvre
+  const { x, z } = heading(out);
+  out.use = facesDoor(around.doors ?? [], bot.body, { x, z });
 }
+
+/** Vers où il veut aller, dans l'arène */
+const heading = ({ moveX, moveY, yaw }: PlayerInput) => ({
+  x: moveX * Math.cos(yaw) - moveY * Math.sin(yaw),
+  z: -moveX * Math.sin(yaw) - moveY * Math.cos(yaw),
+});
 
 /** Les pieds dans le feu, il en sort au plus court */
 function flee({ body }: Fighter, fire: Fire, nav: Nav, out: PlayerInput): void {
@@ -533,7 +544,11 @@ function sees(
   bot: Fighter,
   other: Fighter,
   gap: number,
-  { blocks, clouds = [] }: Pick<Surroundings, "blocks" | "clouds">,
+  {
+    blocks,
+    clouds = [],
+    doors = [],
+  }: Pick<Surroundings, "blocks" | "clouds" | "doors">,
 ): boolean {
   const { body } = bot;
   // (un joueur caché derrière une caisse ne se voit pas)
@@ -552,7 +567,7 @@ function sees(
     return true;
   }
   const there = { x: eye.x + x, y: eye.y + y, z: eye.z + z };
-  if (gap > 2 && hazy(clouds, eye, there)) {
+  if (conceals(doors, eye, there) || (gap > 2 && hazy(clouds, eye, there))) {
     return false;
   }
   const ray = {

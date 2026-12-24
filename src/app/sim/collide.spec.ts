@@ -65,6 +65,37 @@ describe("moveBody", () => {
     expect(b.x).toBeCloseTo(3, 4);
   });
 
+  it("franchit un obstacle bas juste en avançant, jusqu'à 55 cm", () => {
+    const climb = (high: number, over: Partial<Body> = {}) => {
+      const b = body(over);
+      run(b, [FLOOR, solid([1, 0, -5], [9, high, 5])], 30, () => (b.vx = 6));
+      return b.y;
+    };
+    expect(climb(0.5)).toBeCloseTo(0.5, 6);
+    expect(climb(0.55)).toBeCloseTo(0.55, 6);
+    expect(climb(0.6)).toBe(0);
+  });
+
+  it("ne monte pas sans sauter sur l'appui d'une fenêtre qui donne sur le vide", () => {
+    const sill = {
+      ...solid([1, 0, -5], [1.35, 0.45, 5]),
+      brink: true as const,
+    };
+    const b = body();
+    run(b, [FLOOR, sill], 30, () => (b.vx = 6));
+    expect(b).toMatchObject({ y: 0 });
+    expect(b.x).toBeCloseTo(1 - BODY.radius, 4);
+  });
+
+  it("n'attrape pas un rebord plus haut qu'avant en l'air", () => {
+    const b = body({ y: 0.5, grounded: false });
+    run(b, [FLOOR, solid([0.5, 0, -5], [9, 1, 5])], 10, () => {
+      b.vx = 6;
+      b.vy = 0;
+    });
+    expect(b.x).toBeCloseTo(0.5 - BODY.radius, 4);
+  });
+
   it("est bloqué par une caisse trop haute pour une marche", () => {
     const b = body();
     run(b, [FLOOR, solid([1, 0, -5], [9, 1.2, 5])], 30, () => (b.vx = 6));

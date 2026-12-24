@@ -22,7 +22,7 @@ const state: HudState = {
     played: 0,
   },
   ...{ place: 1, rival: "Rosa", rivalScore: 0 },
-  ...{ stance: "stand", shelter: false, online: null },
+  ...{ stance: "stand", shelter: false, door: null, online: null },
   ...{ hurt: null, notice: null, ranks: null, finale: null },
   ...{ mode: "solo", watching: null },
 };

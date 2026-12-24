@@ -315,6 +315,40 @@ describe("la tour", () => {
     }
   });
 
+  it("ferme les cabines d'une vraie porte, que les bots savent ouvrir", () => {
+    const doors = TOWER.doors ?? [];
+    expect(doors).toHaveLength(4);
+    for (const { x, y, z, wide } of doors) {
+      const inside = at(x, y, z - 0.42);
+      expect([x, reach(ROOMS.toiletsEast, inside)]).toEqual([x, true]);
+      expect([x, nav.straight(x, y, z + 0.4, x, z - 0.2)]).toEqual([x, true]);
+      // (le passage est plein de part et d'autre)
+      for (const side of [-1, 1]) {
+        const jamb = x + side * (wide / 2 + 0.06);
+        const wall = shot(at(jamb, 1, z + 0.5), at(jamb, 1, z - 0.3));
+        expect([x, side, wall !== null]).toEqual([x, side, true]);
+      }
+      // On s'y enferme, sans rester coincé ni pouvoir sortir
+      const world = createWorld(TOWER);
+      const { body } = world.me;
+      Object.assign(body, { ...inside, yaw: Math.PI });
+      const go = (input: Partial<PlayerInput>, times: number) => {
+        for (let i = 0; i < times; i++) {
+          const wish = { ...still, yaw: Math.PI, ...input };
+          stepWorld(world, wish, DT, () => undefined);
+        }
+      };
+      go({}, 5);
+      go({ use: true }, 1);
+      expect(world.doors.filter(({ open }) => !open)).toHaveLength(1);
+      go({ moveY: 1 }, 40);
+      expect([x, body.z < z - 0.39]).toEqual([x, true]);
+      go({ use: true }, 1);
+      go({ moveY: 1 }, 40);
+      expect([x, body.z > z + 0.5]).toEqual([x, true]);
+    }
+  });
+
   it("ouvre les gaines à qui s'accroupit, et à personne d'autre", () => {
     for (const [x, y, z, dir, end] of [
       [-11, LOW, -13.7, 1, -4.6],

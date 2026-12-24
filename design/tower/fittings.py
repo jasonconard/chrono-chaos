@@ -253,10 +253,11 @@ def build(T,DATA):
         x,z=pick([-4,-1,2,5,8,11,14])+R()*2,5.4+R()*8.6; [g.quad((x+a,.008,z+b+.05),(x+a+.05,.008,z+b+.05),(x+a+.05,.008,z+b),(x+a,.008,z+b),pick(['red','yellow','blue','pink','green'])) for a,b in[(R(),R()) for _ in range(7)]]
     for x,z,c in((12.4,7.0,'red'),(12.7,7.4,'yellow'),(7.4,12.4,'blue'),(7.2,12.0,'pink'),(-15.6,13.8,'green'),(-15.2,14.1,'red'),(19.2,10.6,'yellow'),(3.4,14.3,'pink')): y=2.35+R()*.3; ball((x,y,z),.2,c,7,1.2); g.bar((x,y-.24,z),(x+.05,y-1.2,z),.006,'white')
     # toilettes, salle de reunion, traiteur
-    wall_sign('mirror',W_(-14.85),-12.5,-9.7,1.1,2.2,.03,'chrome'); wall_sign('mirror',E_(-14.5),-12.3,-9.5,1.1,2.2,.03,'chrome'); wall_sign('prime',W_(-10.1),-9.0,-8.2,1.2,1.8); wall_sign('toilet',E_(-19.65),-8.0,-7.4,1.2,2.0,.02,'white')
-    for x in(-18.25,-16.5,-12.4): B((x-.02,2.1,-14.65),(x+.37,2.14,-12.97),'metal'); B((x-.02,0,-13.0),(x+.37,2.1,-12.96),'blue')
-    for x0,x1 in((-19.65,-18.25),(-17.9,-16.5),(-16.15,-14.85),(-14.5,-12.4)):
-        B((x0,2.0,-13.02),(x1,2.1,-12.98),'metal'); s=.12 if x0>-15 else 0; B((x0+.02,.18,-13.0-s),(x0+.06,1.98,-12.3-s),'blue')
+    wall_sign('mirror',W_(-14.85),-11.6,-9.4,1.1,2.2,.03,'chrome'); wall_sign('mirror',E_(-14.5),-12.3,-9.5,1.1,2.2,.03,'chrome'); wall_sign('prime',W_(-10.1),-9.0,-8.2,1.2,1.8); wall_sign('toilet',E_(-19.65),-8.0,-7.4,1.2,2.0,.02,'white')
+    for x in(-18.25,-16.6,-12.4): B((x-.02,2.1,-14.65),(x+.37,2.14,-12.97),'metal'); B((x-.02,0,-13.0),(x+.37,2.1,-12.96),'blue')
+    # (la facade des cabines ; les battants sont mobiles : src/app/render/doors-view.ts)
+    for x0,x1 in((-19.65,-19.25),(-17.9,-17.75),(-16.75,-16.6),(-15.25,-14.85),(-14.5,-13.75),(-12.75,-12.4)): B((x0,0,-13.13),(x1,2.1,-12.99),'blue')
+    for x0,x1 in((-19.65,-18.25),(-17.9,-16.6),(-16.25,-14.85),(-14.5,-12.4)): B((x0,2.0,-13.13),(x1,2.14,-12.97),'metal')
     wall_sign('board',S_(-12.75),-8.6,-6.0,.95,2.5,.03,'metal'); wall_sign('chart',W_(4.25),-10.0,-8.7,1.2,2.1); wall_sign('map',E_(-9.75),-12.2,-9.6,1.0,2.4,.03,'walnut'); wall_sign('clock',W_(4.25),-7.9,-7.3,2.0,2.6,.05,None)
     wall_sign('menu',E_(4.6),-9.4,-8.6,1.0,2.1); wall_sign('coffee',W_(19.65),-10.6,-9.9,1.4,1.9) if False else wall_sign('coffee',N_(-6.85),9.0,10.2,1.3,2.1); wall_sign('vault',N_(-6.85),13.0,13.05,1.0,1.02) if False else None; wall_sign('cork',N_(-6.85),11.6,14.0,1.0,2.3,.03,'walnut')
     # bouches des gaines : grille demontee, posee a cote, et un rectangle bien visible

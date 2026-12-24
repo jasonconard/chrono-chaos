@@ -20,7 +20,7 @@ export const VAULT = {
   drop: 0.75,
   /** Distance au bord de l'obstacle, hauteur et épaisseur acceptées (m) */
   reach: 0.95,
-  low: 0.5,
+  low: 0.56,
   high: 1.3,
   thick: 0.9,
   /** Place à garder au-dessus, puis de l'autre côté (m) */
@@ -87,7 +87,7 @@ export function findVault(
           ? [Math.min(from, to), at - half, Math.max(from, to), at + half, y]
           : [at - half, Math.min(from, to), at + half, Math.max(from, to), y];
       const over = box(front, end, SLIM, max[1] + 0.02);
-      const land = box(end, end, BODY.radius, p.y + BODY.step);
+      const land = box(end, end, BODY.radius, p.y + BODY.stride);
       return (
         inside &&
         free(over, max[1] + VAULT.head, blocks) &&
@@ -137,7 +137,7 @@ const ground = (
       x < max[0] &&
       z > min[2] &&
       z < max[2] &&
-      max[1] <= y + BODY.step,
+      max[1] <= y + BODY.stride,
   );
 
 const smooth = (t: number) => {

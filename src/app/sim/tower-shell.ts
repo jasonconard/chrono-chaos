@@ -1,3 +1,4 @@
+import type { DoorSpot } from "./doors";
 import type { PaneSpot } from "./glass";
 import { Masonry } from "./masonry";
 import type { Block } from "./room";
@@ -40,6 +41,9 @@ export interface Opening {
   readonly high: readonly [number, number];
   readonly glass: boolean;
 }
+
+/** Hauteur des cloisons des cabines (m) */
+const STALL = 2.1;
 
 const m = new Masonry();
 const openings: Opening[] = [];
@@ -114,7 +118,8 @@ function facade(floor: number, wall: Side, bays: string): void {
   const way = wall === "N" || wall === "W" ? -1 : 1;
   const [p, q] = [way * edge, way * (edge - WALL)].sort((a, b) => a - b);
   const deep = [p!, q!] as const;
-  m.fill("wall", ...along(wall, [-half, half], [floor, floor + CLEAR], deep));
+  const [min, max] = along(wall, [-half, half], [floor, floor + CLEAR], deep);
+  m.put({ look: "wall", min, max, hidden: true, brink: true });
   [...bays].forEach((kind, i) => {
     if (kind === "-") {
       return;
@@ -274,10 +279,34 @@ wall(
 wall(LOW, "z", -14.85, [-14.65, -9.2]);
 wall(LOW, "z", -10.1, [-14.65, -6.85]);
 wall(LOW, "z", 4.25, [-14.65, -6.85], [door(-11.8, -10.2)]);
-// Les cabines
-for (const x of [-18.25, -16.5, -12.4]) {
-  m.fill("wall", [x, LOW, -14.65], [x + WALL, LOW + 2.1, -13]);
+// Les cabines : une porte d'un mètre chacune, au milieu d'une case du chemin des bots
+for (const x of [-18.25, -16.6, -12.4]) {
+  m.fill("wall", [x, LOW, -14.65], [x + WALL, LOW + STALL, -13]);
 }
+for (const [from, to] of [
+  ...([
+    [-19.65, -19.25],
+    [-17.9, -17.75],
+    [-16.75, -16.6],
+    [-15.25, -14.85],
+    [-14.5, -13.75],
+    [-12.75, -12.4],
+  ] as const),
+]) {
+  m.fill("wall", [from, LOW, -13.12], [to, LOW + STALL, -13]);
+}
+/** Elles s'ouvrent vers l'intérieur, contre une cloison */
+export const DOORS: readonly DoorSpot[] = (
+  [
+    [-18.75, 1],
+    [-17.25, 1],
+    [-15.75, -1],
+    [-13.25, 1],
+  ] as const
+).map(([x, hinge]) => ({
+  ...{ x, y: LOW, z: -13.06, along: "x", wide: 1, high: 2 },
+  ...{ hinge, into: -1 },
+}));
 // La gaine d'aération, d'une cabine à la salle de réunion
 m.fill("wall", [-9.75, LOW, -14.65], [-5.1, LOW + CLEAR, -12.75]).carve(
   [-10.1, LOW, -14.3],

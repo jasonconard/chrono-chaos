@@ -1,6 +1,6 @@
 import { Room, Spot } from "./room";
 import { FITTED, PROPS } from "./tower-fittings";
-import { FLOORS, PANES, SHELL } from "./tower-shell";
+import { FLOORS, DOORS, PANES, SHELL } from "./tower-shell";
 import { BOW, PAIR, SLING } from "./weapon";
 
 const [LOW, MID, TOP] = FLOORS;
@@ -70,6 +70,7 @@ export const TOWER: Room = {
     max: [19.7, LOW + 3.3, 14.7],
   },
   panes: PANES,
+  doors: DOORS,
   props: PROPS,
   blocks: [
     ...SHELL,

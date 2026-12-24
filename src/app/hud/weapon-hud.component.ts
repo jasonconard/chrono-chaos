@@ -10,8 +10,8 @@ import { KIT } from "../sim/kits";
 import { IconComponent } from "../shared/icon.component";
 
 const KEYS = {
-  keyboard: { cover: "E", swap: "molette" },
-  gamepad: { cover: "LT", swap: "Y" },
+  keyboard: { cover: "E", swap: "molette", use: "F" },
+  gamepad: { cover: "LT", swap: "Y", use: "RB" },
 };
 
 /** Santé, balles, score et temps */
@@ -102,6 +102,11 @@ const KEYS = {
         @if (hud().shelter && hud().stance !== "cover" && key(); as k) {
           <p class="plate tip">
             <b>{{ k.cover }}</b> Se couvrir
+          </p>
+        }
+        @if (hud().door && key(); as k) {
+          <p class="plate tip">
+            <b>{{ k.use }}</b> {{ hud().door }}
           </p>
         }
         <div class="plate state">

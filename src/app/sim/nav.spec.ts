@@ -34,7 +34,7 @@ describe("Nav", () => {
     expect(found).toBe(true);
     for (let i = 1; i < out.length; i++) {
       const rise = nav.height(out[i]!) - nav.height(out[i - 1]!);
-      expect(rise).toBeLessThan(0.41);
+      expect(rise).toBeLessThan(0.56);
     }
     expect(out.some((cell) => nav.z(cell) > -2 && nav.x(cell) > 9)).toBe(true);
   });
@@ -50,6 +50,25 @@ describe("Nav", () => {
   it("voit une ligne droite libre, et le mur qui la coupe", () => {
     expect(nav.straight(-2, 0, 0, 2, 0)).toBe(true);
     expect(nav.straight(-2, 0, 2, -2, 7)).toBe(false);
+  });
+});
+
+describe("Nav, devant un obstacle bas", () => {
+  const across = (high: number) => {
+    const low = new Nav([
+      { look: "floor", min: [-8, -0.5, -8], max: [8, 0, 8] },
+      { look: "wall", min: [-0.75, 0, -8], max: [0.75, high, 8] },
+    ]);
+    const out: number[] = [];
+    return (
+      low.straight(-3, 0, 0, 3, 0) &&
+      low.path({ x: -3, y: 0, z: 0 }, { x: 3, y: 0, z: 0 }, out)
+    );
+  };
+
+  it("passe par-dessus jusqu'à 55 cm, comme un joueur", () => {
+    expect(across(0.5)).toBe(true);
+    expect(across(0.7)).toBe(false);
   });
 });
 
@@ -87,7 +106,7 @@ describe("Nav, dans une maison à étage", () => {
       expect(out.some((cell) => house.z(cell) > 2)).toBe(true);
       for (let i = 1; i < out.length; i++) {
         const rise = house.height(out[i]!) - house.height(out[i - 1]!);
-        expect(rise).toBeLessThan(0.41);
+        expect(rise).toBeLessThan(0.56);
         expect(rise).toBeGreaterThan(-2.21);
       }
     }

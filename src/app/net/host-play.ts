@@ -1,5 +1,6 @@
 import type { Dart } from "../sim/arrows";
 import { createBrain } from "../sim/bot";
+import { setDoor } from "../sim/doors";
 import { Award, packAwards } from "../sim/feats";
 import { FIGHT, Fighter } from "../sim/fighter";
 import { createRng } from "../sim/rng";
@@ -31,8 +32,10 @@ const PATIENCE = 25;
 const SILENCE = 15;
 /** Flèches en vol suivies à la fois, par joueur */
 const QUIVER = 8;
+/** D'où un invité peut manœuvrer une porte, retard compris (m) */
+const REACH = 3;
 /** Ce qu'un invité annonce */
-const CLAIMS = new Set<unknown>(["shot", "reload", "loose", "strike"]);
+const CLAIMS = new Set<unknown>(["shot", "reload", "loose", "strike", "door"]);
 
 export interface GuestSeat {
   readonly seat: number;
@@ -186,6 +189,8 @@ export class HostPlay implements Play {
         // (son chargeur, compté ici pour savoir ce qu'il peut ramasser)
         refill(fighter.weapon);
         emit({ type: "reload", by: fighter });
+      } else if (claim[0] === "door") {
+        this.door(guest, claim, emit);
       } else if (claim[0] === "strike") {
         this.strike(guest, claim, emit);
       } else if (claim[0] === "loose") {
@@ -197,6 +202,34 @@ export class HostPlay implements Play {
         busy(guest, interval);
         spend(fighter.weapon);
       }
+    }
+  }
+
+  /** Refusée ici (quelqu'un est dans le passage) : on lui rend la porte telle qu'elle est */
+  private door(
+    { fighter, link }: Guest,
+    [, at, open]: readonly unknown[],
+    emit: Emit,
+  ): void {
+    const door = typeof at === "number" ? this.world.doors[at] : undefined;
+    if (!door || typeof at !== "number") {
+      return;
+    }
+    const { x, y, z } = fighter.body;
+    const near = Math.hypot(x - door.x, y - door.y, z - door.z) < REACH;
+    const by = fighter;
+    if (
+      !fighter.alive ||
+      !near ||
+      !setDoor(this.world, at, open === true, by, emit)
+    ) {
+      const wire = packEvent(this.world, {
+        type: "door",
+        by,
+        at,
+        open: door.open,
+      });
+      link.send(true, ["e", stamp(this.time), wire]);
     }
   }
 
@@ -256,7 +289,8 @@ export class HostPlay implements Play {
       return;
     }
     // (ni le lustre ni une mine ne tombent chez personne sans l'hôte)
-    const told = ["hurt", "snap", "mine", "boom", "plunge"];
+    // (et une porte finit comme l'hôte l'a laissée, même poussée à deux)
+    const told = ["hurt", "snap", "mine", "boom", "plunge", "door"];
     const mine = "by" in event && !told.includes(event.type);
     for (const guest of this.guests) {
       if (event.type === "respawn" && event.who === guest.fighter) {

@@ -14,13 +14,13 @@ export const SLIP = 12;
 export const HOLD = 0.09;
 
 export type TouchButton =
-  "fire" | "crouch" | "cover" | "jump" | "reload" | "swap" | "pause";
+  "fire" | "crouch" | "cover" | "jump" | "reload" | "swap" | "use" | "pause";
 
 type Role = TouchButton | "stick" | "look";
 
 const HELD: ReadonlySet<Role> = new Set<Role>(["fire", "crouch", "cover"]);
 const PATIENT: ReadonlySet<Role> = new Set<Role>([
-  ...(["jump", "crouch", "reload", "swap"] as const),
+  ...(["jump", "crouch", "reload", "swap", "use"] as const),
 ]);
 
 interface Finger {
@@ -110,6 +110,7 @@ export class TouchSource implements Source {
     out.jump ||= taps.has("jump");
     out.reload ||= taps.has("reload");
     out.switchWeapon ||= taps.has("swap");
+    out.use ||= taps.has("use");
     out.pause ||= taps.has("pause");
     const active = this.used || this.fingers.size > 0;
     this.clear();

@@ -109,9 +109,9 @@ D'après les captures du 24 décembre 2026 (`tmp/captures`, hors Git ; le numér
 | 🟠 | Dossier du trône qui barre l'écriteau (13) | On ne lit plus « Le père » ; l'écriteau dépasse aussi en haut : le baisser ou le réduire |
 | 🟠 | Grand escalier creux vu d'en dessous (14) | Volée du 61ᵉ au 62ᵉ : il manque le dessous, on voit à travers, et la barre de laiton semble flotter |
 | 🟠 | Numéro « 60 » enfoncé dans les marches (18) | Dans les deux cages d'escalier : le remonter ou le mettre sur le palier |
-| ❓ | Franchir les obstacles bas juste en avançant (2, 17) | Sans le bouton de saut : monter sur la pile de poutres du chantier (50 cm), enjamber le muret d'une cloison vitrée une fois la vitre brisée (45 cm, secrétariat du 62ᵉ). Hauteur limite à fixer, au moins 50 cm. Règle de jeu : vaut pour toutes les cartes, et pour les bots |
+| 🟠 | Franchir les obstacles bas juste en avançant (2, 17) | Sans le bouton de saut : monter sur la pile de poutres du chantier (50 cm), enjamber le muret d'une cloison vitrée une fois la vitre brisée (45 cm, secrétariat du 62ᵉ). Fait le 24 décembre : jusqu'à 55 cm, sauf au bord du vide (il faut sauter). Règle de jeu : vaut pour toutes les cartes, et pour les bots |
 | 🟠 | Eau animée, flaques plus naturelles (4, 8, 11, 19) | Jets de la fuite et de la fontaine qui coulent ; flaques au contour irrégulier et transparentes, au lieu de disques bleus |
-| ❓ | Cabines de toilettes à refaire, avec des portes à ouvrir et fermer (8, 10, 11) | Pour s'y cacher, comme dans GoldenEye. Aujourd'hui, 0,70 m de porte pour 1,40 m d'ouverture. À prévoir : la commande sur les trois périphériques, les balles et les regards, les bots, le réseau |
+| 🟠 | Cabines de toilettes à refaire, avec des portes à ouvrir et fermer (8, 10, 11) | Pour s'y cacher, comme dans GoldenEye. Aujourd'hui, 0,70 m de porte pour 1,40 m d'ouverture. Fait le 24 décembre : quatre portes, avec F, RB ou un bouton tactile ; fermées, elles cachent des bots mais pas des balles ; les bots les ouvrent ; elles marchent en ligne |
 | 🟠 | Guirlandes qui scintillent (5) | Les ampoules alternent de temps en temps |
 
 ### Bourbon Alley : corrections à faire

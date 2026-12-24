@@ -5,6 +5,7 @@ import { Arrow, Dart, damageOf, loose } from "./arrows";
 import type { Fighter } from "./fighter";
 import { revive } from "./fighter";
 import { snap, tryChain } from "./chandelier";
+import { setDoor } from "./doors";
 import { shatter, shootGlass } from "./glass";
 import { plunge } from "./abyss";
 import { shootProps } from "./props";
@@ -380,6 +381,8 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
       return ["boom", event.by.id, event.at];
     case "shatter":
       return ["shatter", event.at, round(event.dx), round(event.dz)];
+    case "door":
+      return ["door", event.by.id, event.at, event.open ? 1 : 0];
     case "over":
       return ["over"];
   }
@@ -472,6 +475,13 @@ export function applyEvent(
       }
       return event;
     }
+    case "door": {
+      let event: WorldEvent | null = null;
+      if (isNumber(b)) {
+        setDoor(world, b, c === 1, who, (e) => (event = e), true);
+      }
+      return event;
+    }
     case "boom": {
       let event: WorldEvent | null = null;
       if (isNumber(b)) {
@@ -524,6 +534,7 @@ export const concerns = (wire: WireEvent, id: number): boolean =>
   wire[0] === "drop" ||
   wire[0] === "mine" ||
   wire[0] === "boom" ||
+  wire[0] === "door" ||
   (wire[0] === "hurt" && (wire[1] === id || wire[2] === id)) ||
   (["respawn", "plunge", "pick", "kit", "fetch"].includes(wire[0]) &&
     wire[1] === id);

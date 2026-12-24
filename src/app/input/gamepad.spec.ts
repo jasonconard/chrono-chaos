@@ -83,6 +83,11 @@ describe("GamepadSource", () => {
     expect(read(pad([0, 0, 0, 0], [9])).out.pause).toBe(true);
   });
 
+  it("ouvre une porte avec RB, une fois par appui", () => {
+    expect(read(pad([], [5])).out.use).toBe(true);
+    expect(read(pad([], [5]), pad([], [5])).out.use).toBe(false);
+  });
+
   it("change d'arme avec Y", () => {
     expect(read(pad([], [3])).out.switchWeapon).toBe(true);
     expect(read(pad([], [3]), pad([], [3])).out.switchWeapon).toBe(false);

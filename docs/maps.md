@@ -167,6 +167,10 @@ Tout tourne autour de l'atrium, ouvert du hall jusqu'au 62ᵉ.
 
 Tables, bureaux, établi et chariot arrêtent les joueurs, mais les balles passent où c'est ouvert : sous le plateau, entre les pieds. Le plateau, les caissons à tiroirs et les panneaux pleins les arrêtent. On ne se cache donc pas derrière une table ; derrière le bureau du patron, si, du côté des visiteurs. La nappe du buffet n'arrête rien.
 
+### Les cabines des toilettes
+
+Au 60ᵉ, quatre cabines ont une porte à ouvrir et à fermer. Fermée, elle cache des bots et leur barre le passage, mais les balles et les explosions la traversent. Un bot qui veut entrer l'ouvre. Une cinquième, sans porte, mène à la gaine de la salle de réunion.
+
 ### Le vide
 
 Les baies vitrées des façades sont solides : on ne les traverse pas en courant, il faut d'abord les briser. Ensuite, plus rien ne retient : **une chute est mortelle, et le point va à celui qui a touché le dernier**, sinon c'est −1. Les bots ne sautent jamais d'eux-mêmes. Au chantier, quelques ouvertures n'ont qu'un garde-corps.

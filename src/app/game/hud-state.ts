@@ -45,6 +45,8 @@ export interface HudState {
   readonly stance: Mode;
   /** Un obstacle est assez près pour se couvrir */
   readonly shelter: boolean;
+  /** Ce que ferait un appui sur la porte d'à côté ; nul s'il n'y en a pas */
+  readonly door: "Ouvrir" | "Fermer" | null;
   /** 0 à 100 */
   readonly health: number;
   /** 0 : pas d'armure */

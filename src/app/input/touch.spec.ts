@@ -30,7 +30,7 @@ describe("TouchSource", () => {
 
   beforeEach(() => {
     surface = document.body.appendChild(document.createElement("div"));
-    surface.innerHTML = `<button data-touch="fire"><i></i></button><button data-touch="crouch"></button><button data-touch="cover"></button><button data-touch="jump"></button><button data-touch="reload"></button><button data-touch="swap"></button><button data-touch="pause"></button>`;
+    surface.innerHTML = `<button data-touch="fire"><i></i></button><button data-touch="crouch"></button><button data-touch="cover"></button><button data-touch="jump"></button><button data-touch="reload"></button><button data-touch="swap"></button><button data-touch="use"></button><button data-touch="pause"></button>`;
     surface.getBoundingClientRect = () => new DOMRect(0, 0, 800, 400);
     presses = [];
     source = new TouchSource(surface, undefined, (role, on) =>
@@ -66,6 +66,7 @@ describe("TouchSource", () => {
     ["crouch", "crouch"],
     ["reload", "reload"],
     ["swap", "switchWeapon"],
+    ["use", "use"],
   ] as const)("vise sans déclencher en glissant depuis %s", (name, action) => {
     touch("pointerdown", 1, 700, 200, button(name));
     expect(read()[action]).toBe(false);

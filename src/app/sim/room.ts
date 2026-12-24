@@ -1,3 +1,4 @@
+import type { DoorSpot } from "./doors";
 import type { PaneSpot } from "./glass";
 import type { KitKind } from "./kits";
 import type { PropSpot } from "./props";
@@ -31,6 +32,8 @@ export interface Block {
    * personne n'y va.
    */
   readonly edge?: "fence" | "beyond";
+  /** Au bord du vide : on n'y monte pas juste en avançant, il faut sauter */
+  readonly brink?: true;
   /** Une rampe : le dessus monte de min.y à max.y dans cette direction */
   readonly rise?: "x+" | "x-" | "z+" | "z-";
 }
@@ -81,6 +84,8 @@ export interface Room {
   readonly props?: readonly PropSpot[];
   /** Les vitres, qui éclatent au premier tir */
   readonly panes?: readonly PaneSpot[];
+  /** Les portes qu'on ouvre et qu'on ferme */
+  readonly doors?: readonly DoorSpot[];
   /** Un lustre qu'un tir fait tomber : sa place, le sol dessous et sa taille */
   readonly chandelier?: {
     readonly x: number;

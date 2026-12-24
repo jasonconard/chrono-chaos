@@ -75,6 +75,20 @@ describe("LocalPlayer", () => {
     expect(world.me.weapon.def.id).toBe("revolver");
   });
 
+  it("garde un appui sur la porte entre deux pas, une seule fois", () => {
+    const spot = { x: 0, y: 0, z: 6.4, along: "x", wide: 1, high: 2 } as const;
+    const world = createWorld({
+      ...ROOM,
+      doors: [{ ...spot, hinge: 1, into: -1 }],
+    });
+    const player = new LocalPlayer(world, () => undefined);
+    player.look({ ...emptyActions(), use: true });
+    player.look(emptyActions());
+    player.tick(STEP);
+    player.tick(STEP);
+    expect(world.doors[0]!.open).toBe(false);
+  });
+
   it("détend l'arc sans tirer quand le jeu se met en pause", () => {
     const events: string[] = [];
     const world = createWorld(ROOM);

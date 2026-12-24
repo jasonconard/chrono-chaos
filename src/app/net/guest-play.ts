@@ -104,6 +104,8 @@ export class GuestPlay implements Play {
         link.send(true, ["loose", packArrow(event.arrow)]);
       } else if (event.type === "strike" && event.hit.fighter) {
         link.send(true, ["strike", event.arrow.id, packHit(world, event.hit)]);
+      } else if (event.type === "door") {
+        link.send(true, ["door", event.at, event.open]);
       } else if (event.type === "reload") {
         link.send(true, ["reload"]);
       }

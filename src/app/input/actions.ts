@@ -16,6 +16,8 @@ export interface Actions {
   jump: boolean;
   reload: boolean;
   switchWeapon: boolean;
+  /** Ouvrir ou fermer la porte d'à côté */
+  use: boolean;
   pause: boolean;
 }
 
@@ -28,6 +30,7 @@ export const emptyActions = (): Actions => ({
     jump: false,
     reload: false,
     switchWeapon: false,
+    use: false,
     pause: false,
   },
 });

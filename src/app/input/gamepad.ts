@@ -94,6 +94,7 @@ export class GamepadSource implements Source {
     out.jump ||= pressed(PAD.a);
     out.reload ||= pressed(PAD.x);
     out.switchWeapon ||= pressed(PAD.y);
+    out.use ||= pressed(PAD.rb);
     out.pause ||= pressed(PAD.start);
     const active =
       mx !== 0 ||

@@ -38,6 +38,17 @@ describe("le haut de l'écran", () => {
     expect(late.text(".dire")).toBe("0:10");
   });
 
+  it("rappelle la touche pour la porte, sauf au doigt", async () => {
+    const near = { alive: true, door: "Ouvrir" } as const;
+    expect((await show({ ...near, device: "keyboard" })).text(".tip")).toBe(
+      "F Ouvrir",
+    );
+    expect((await show({ ...near, device: "gamepad" })).text(".tip")).toBe(
+      "RB Ouvrir",
+    );
+    expect((await show(near)).text(".tip")).toBeUndefined();
+  });
+
   it("affiche les secondes gagnées ou perdues avec l'annonce", async () => {
     const won = await show({ notice: { id: 1, text: "Touché !", gain: 25 } });
     expect(won.text(".notice")).toBe("Touché ! +25 s");

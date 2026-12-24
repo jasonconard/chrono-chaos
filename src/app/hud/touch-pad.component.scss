@@ -185,6 +185,13 @@ svg {
   }
 }
 
+// (une porte à portée : à gauche du tir, sous le même pouce)
+.use {
+  right: calc(var(--safe-x) + 166px);
+  bottom: calc(var(--safe-y) + 118px);
+  --edge: var(--accent);
+}
+
 .cover {
   left: calc(var(--safe-x) + 54px);
   bottom: calc(var(--safe-y) + 152px);

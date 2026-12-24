@@ -36,10 +36,14 @@ npm start        # http://localhost:4200/
 | Changer d'arme | Molette ou A (Q en QWERTY) | Bouton doré, dès qu'on a deux armes | Y |
 | Sauter | Espace | Saut | A |
 | Chevaucher | Espace, face à une rambarde ou une fenêtre | Saut | A |
+| Ouvrir, fermer une porte | F, tout près | Ouvrir ou Fermer, qui apparaît à gauche du tir | RB (R1) |
 | Se baisser, glisser | C ou Maj gauche | Baissé (à droite) | B |
 | Se couvrir | E ou clic droit | Couvert (à gauche) | Gâchette gauche |
 | Pause | Échap ou P | Bouton en haut à droite | Start |
 | Menus | Flèches, Entrée | Toucher | Croix ou stick, A, B ; L1 et R1 changent d'étape |
+
+Un obstacle de 55 cm au plus se franchit juste en avançant. L'appui d'une fenêtre au bord du
+vide, lui, demande toujours de sauter.
 
 « Baissé » :
 

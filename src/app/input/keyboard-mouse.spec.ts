@@ -101,6 +101,11 @@ describe("KeyboardMouseSource", () => {
     expect(read().reload).toBe(false);
   });
 
+  it("ouvre une porte avec F", () => {
+    key("keydown", "KeyF");
+    expect([read().use, read().use]).toEqual([true, false]);
+  });
+
   it("change d'arme à la touche, ou d'un cran de molette", () => {
     key("keydown", "KeyQ");
     expect([read().switchWeapon, read().switchWeapon]).toEqual([true, false]);

@@ -20,6 +20,15 @@ import {
   mendPanes,
   shootGlass,
 } from "./glass";
+import {
+  Door,
+  block,
+  createDoors,
+  doorAt,
+  openDoors,
+  setDoor,
+  stepDoors,
+} from "./doors";
 import { Prop, createProps, mendProps, shootProps } from "./props";
 import { watchVoid } from "./abyss";
 import {
@@ -71,6 +80,8 @@ export interface PlayerInput extends MoveInput {
   reload: boolean;
   /** Passer à l'arme suivante */
   swap?: boolean;
+  /** Ouvrir ou fermer la porte d'à côté */
+  use?: boolean;
 }
 
 export interface Match {
@@ -94,6 +105,7 @@ export interface World {
   /** Le lustre du château ; nul ailleurs */
   readonly chandelier: Chandelier | null;
   readonly panes: readonly Pane[];
+  readonly doors: readonly Door[];
   readonly props: readonly Prop[];
   readonly fires: readonly Fire[];
   readonly clouds: readonly Cloud[];
@@ -184,6 +196,8 @@ export type WorldEvent =
     }
   /** Une vitre éclate : laquelle, et vers où partent les morceaux */
   | { type: "shatter"; at: number; dx: number; dz: number }
+  /** Une porte s'ouvre ou se ferme */
+  | { type: "door"; by: Fighter; at: number; open: boolean }
   /** Un petit objet se casse */
   | { type: "smash"; at: number; dx: number; dz: number }
   /** Tombé dans le vide ; `by` : celui qui l'a touché juste avant */
@@ -298,6 +312,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     kits: rules.kits ? createKits(room) : [],
     chandelier: createChandelier(room),
     panes: createPanes(room.panes),
+    doors: createDoors(room.doors),
     props: createProps(room.props),
     fires: createFires(),
     clouds: createClouds(),
@@ -352,6 +367,7 @@ export function restart(world: World): void {
   world.kits.forEach((kit) => (kit.wait = 0));
   world.arrows.forEach((arrow) => (arrow.live = false));
   mendPanes(world.panes);
+  openDoors(world.doors);
   mendProps(world.props);
   world.fires.forEach((fire) => (fire.left = 0));
   world.clouds.forEach((cloud) => (cloud.left = 0));
@@ -405,6 +421,7 @@ export function stepWorld(
   stepMines(world, dt, emit);
   stepHazards(world, dt, emit);
   stepChandelier(world, dt, emit);
+  stepDoors(world.doors, dt);
   crossGlass(world, emit);
   watchVoid(world, emit);
   keepApart(fighters, targets);
@@ -457,7 +474,8 @@ function act(
   const free = fighter.alive && !gag;
   if (!input || !free) {
     order.moveX = order.moveY = 0;
-    order.jump = order.fire = order.reload = order.cover = order.swap = false;
+    order.jump = order.fire = order.reload = order.cover = false;
+    order.swap = order.use = false;
     order.roll = 0;
     order.yaw = body.yaw;
     order.pitch = body.pitch;
@@ -472,8 +490,13 @@ function act(
   const wish = input && free ? input : order;
   stepPlayer(body, wish, world.room.blocks, dt);
   holdBack(world.panes, body);
+  block(world.doors, body);
   if (!free) {
     return;
+  }
+  const near = wish.use ? doorAt(world.doors, body) : -1;
+  if (near >= 0) {
+    setDoor(world, near, !world.doors[near]!.open, fighter, emit);
   }
   if (wish.swap && equip(fighter, nextWeapon(fighter)?.def)) {
     emit({ type: "swap", who: fighter });

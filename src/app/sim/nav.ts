@@ -178,7 +178,7 @@ export class Nav {
         az + (bz - az) * k,
         before,
       );
-      if (!(Math.abs(next - before) <= BODY.step)) {
+      if (!(Math.abs(next - before) <= BODY.stride)) {
         return false;
       }
       before = next;
@@ -197,7 +197,7 @@ export class Nav {
     const { heights, size } = this;
     let found = -1;
     for (let c = column; c >= 0 && c < heights.length; c += size) {
-      if (heights[c]! <= y + BODY.step + 1e-3) {
+      if (heights[c]! <= y + BODY.stride + 1e-3) {
         found = c;
       }
     }
@@ -255,7 +255,7 @@ export class Nav {
       }
       // (pour sauter en bas, il faut que le corps passe : au pied d'un mur, la case
       // du dessous est sous le plancher)
-      const drops = heights[next]! < y - BODY.step - 1e-3;
+      const drops = heights[next]! < y - BODY.stride - 1e-3;
       return drops && roofs[next]! < y + BODY.height - 0.01 ? -1 : next;
     };
     for (let dj = -1; dj <= 1; dj++) {
@@ -414,18 +414,21 @@ function standing(blocks: readonly Block[], x: number, z: number): Floor[] {
       const nx = Math.min(block.max[0], Math.max(block.min[0], x));
       const nz = Math.min(block.max[2], Math.max(block.min[2], z));
       const gap = Math.hypot(x - nx, z - nz);
-      return { low: block.min[1], top: surfaceAt(block, nx, nz), gap };
+      const { brink = false } = block;
+      return { low: block.min[1], top: surfaceAt(block, nx, nz), gap, brink };
     })
     .filter(({ gap }) => gap < CLEAR);
   const floors = near
-    .filter(({ gap }) => gap === 0)
+    // (l'appui d'une fenêtre au-dessus du vide n'est pas un chemin)
+    .filter(({ gap, brink }) => gap === 0 && !brink)
     .map(({ top }) => top)
     .sort((a, b) => a - b);
   const fits = (y: number) =>
     near.every(
-      ({ low, top, gap }) =>
+      ({ low, top, gap, brink }) =>
         // (juste sous les pieds, on se tient sur le dessus, pas dedans)
-        top <= y + (gap === 0 ? 1e-6 : BODY.step) || low >= y + BODY.height,
+        top <= y + (gap === 0 ? 1e-6 : brink ? BODY.step : BODY.stride) ||
+        low >= y + BODY.height,
     );
   const roof = (y: number) =>
     near.reduce(

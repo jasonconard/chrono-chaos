@@ -72,6 +72,14 @@ const AFTERGLOW = 160;
         {{ names[id] }}
       </button>
     }
+    @if (door(); as action) {
+      <button type="button" class="use" data-touch="use">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 21V3h9v18M3 21h18M12 12h.01" />
+        </svg>
+        {{ action }}
+      </button>
+    }
     <button type="button" class="fire" data-touch="fire" aria-label="Tir">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path
@@ -88,6 +96,8 @@ export class TouchPadComponent {
   readonly shelter = input(false);
   /** L'autre arme portée : le bouton la montre, et n'existe que s'il y en a une */
   readonly other = input<HudState["other"]>(null);
+  /** Une porte est à portée : l'ouvrir, ou la fermer */
+  readonly door = input<HudState["door"]>(null);
   readonly stance = input<HudState["stance"]>("stand");
   /** Arme de corps à corps : rien à recharger */
   readonly melee = input(false);
