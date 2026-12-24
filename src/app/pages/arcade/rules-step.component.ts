@@ -7,6 +7,7 @@ import {
 } from "@angular/core";
 import { clock } from "../../game/hud-state";
 import {
+  BAGS,
   BONUSES,
   CLOCKS,
   GOALS,
@@ -44,7 +45,8 @@ const LINES: readonly {
 ];
 
 interface Gauge {
-  readonly key: "goal" | "points" | "lives" | "time" | "clock" | "bonus";
+  readonly key:
+    "goal" | "points" | "bags" | "lives" | "time" | "clock" | "bonus";
   readonly name: string;
   readonly stops: readonly number[];
   /** Le cran choisi, et ce qu'il vaut */
@@ -389,7 +391,7 @@ export class RulesStepComponent {
   /** Des crans de plus en plus écartés, selon ce que compte le mode */
   protected readonly gauges = computed((): readonly Gauge[] => {
     const { mode, goal, lives, time, bonus, points } = this.rules();
-    const { clock: start } = this.rules();
+    const { clock: start, bags } = this.rules();
     if (mode === "countdown") {
       return [
         {
@@ -410,19 +412,24 @@ export class RulesStepComponent {
             ...{ key: "lives", name: "Vies", stops: LIVES, unit: "" },
             ...{ at: LIVES.findIndex((n) => n === lives), value: `${lives}` },
           }
-        : timely(mode)
+        : mode === "heist"
           ? {
-              ...{ key: "points", stops: POINTS },
-              at: POINTS.findIndex((n) => n === points),
-              value: `${points}`,
-              ...(mode === "zones"
-                ? { name: "Points", unit: "" }
-                : { name: "À tenir", unit: "s" }),
+              ...{ key: "bags", name: "Butins", stops: BAGS, unit: "" },
+              ...{ at: BAGS.findIndex((n) => n === bags), value: `${bags}` },
             }
-          : {
-              ...{ key: "goal", name: "Victimes", stops: GOALS, unit: "" },
-              ...{ at: GOALS.findIndex((n) => n === goal), value: `${goal}` },
-            };
+          : timely(mode)
+            ? {
+                ...{ key: "points", stops: POINTS },
+                at: POINTS.findIndex((n) => n === points),
+                value: `${points}`,
+                ...(mode === "zones"
+                  ? { name: "Points", unit: "" }
+                  : { name: "À tenir", unit: "s" }),
+              }
+            : {
+                ...{ key: "goal", name: "Victimes", stops: GOALS, unit: "" },
+                ...{ at: GOALS.findIndex((n) => n === goal), value: `${goal}` },
+              };
     if (mode === "horde") {
       return [score];
     }

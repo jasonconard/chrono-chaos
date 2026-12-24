@@ -1,4 +1,6 @@
+import { Duty, heistDuty, post, wanted } from "./bot-heist";
 import type { Fighter } from "./fighter";
+import type { Bag } from "./heist";
 import type { Nav } from "./nav";
 import { Area, Sand, inside } from "./quests";
 import type { Rng } from "./rng";
@@ -15,14 +17,27 @@ interface Field {
   readonly nav: Nav;
   readonly sand?: Sand | null;
   readonly areas?: readonly Area[];
+  readonly bags?: readonly Bag[];
 }
 
 const flat = ({ body }: Fighter, { x, z }: Place) =>
   Math.hypot(body.x - x, body.z - z);
 
+/** Sa mission du moment, dans les modes où chacun a un rôle */
+export const dutyOf = (bot: Fighter, field: Field): Duty | null =>
+  field.bags?.length ? heistDuty(bot, field) : null;
+
+/** Celui qu'il vise d'abord : combien il compte dans son choix (1 : comme un autre) */
+export const lureOf = (other: Fighter, field: Field): number =>
+  field.sand?.holder === other || wanted(other, field) ? 0.4 : 1;
+
 /** Où l'appelle le mode de jeu ; nul : il fait ce qu'il veut */
 export function callOf(bot: Fighter, field: Field, rng: Rng): Place | null {
   const { sand, areas = [] } = field;
+  const duty = dutyOf(bot, field);
+  if (duty) {
+    return post(duty, rng);
+  }
   if (sand) {
     return sand.holder === bot ? hideaway(bot, field, rng) : { ...sand };
   }

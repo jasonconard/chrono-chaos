@@ -30,12 +30,12 @@ export function campScore(fighters: readonly Fighter[], camp: Camp): number {
   return sum;
 }
 
-/** Les points d'un camp : ses victimes, ou ses zones */
+/** Les points d'un camp : ses victimes, ses zones, ou les sacs ramenés */
 export const campTotal = (
   { rules, fighters, tally }: Pick<Game, "rules" | "fighters" | "tally">,
   camp: Camp,
 ): number =>
-  rules.mode === "zones"
+  rules.mode === "zones" || rules.mode === "heist"
     ? Math.floor(tally?.[camp] ?? 0)
     : campScore(fighters, camp);
 
@@ -76,6 +76,7 @@ export function settled(game: Game): boolean {
   switch (rules.mode) {
     case "teams":
     case "zones":
+    case "heist":
       return ([0, 1] as const).some(
         (camp) => campTotal(game, camp) >= match.goal,
       );

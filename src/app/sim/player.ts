@@ -41,6 +41,8 @@ export interface Player extends Body {
   flung: boolean;
   /** Ce qu'il porte le ralentit, le virus l'accélère (1 : normal) */
   pace: number;
+  /** Chargé : ni glissade ni roulade */
+  laden?: boolean;
 }
 
 export const MOVE = {

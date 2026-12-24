@@ -1,3 +1,4 @@
+import { heistQuest } from "./heist-tale";
 import type { CastId } from "../sim/cast";
 import { Award, tell } from "../sim/feats";
 import type { Fighter } from "../sim/fighter";
@@ -131,12 +132,15 @@ function zoneOf({ owner, taker, taken }: Area, { camp }: Fighter): ZoneState {
 
 export function scoreboard(world: World): Scoreboard {
   const { rules, fighters, me, sand, siege } = world;
-  const { mode, goal, points } = rules;
+  const { mode, goal, points, bags } = rules;
   if (sided(mode)) {
     const score = campTotal(world, me.camp!);
     const rivalScore = campTotal(world, me.camp === 0 ? 1 : 0);
     const place = score < rivalScore ? 2 : 1;
     const board = { mode, score, place, rival: "Eux", rivalScore };
+    if (mode === "heist") {
+      return { ...board, goal: bags, quest: heistQuest(world) };
+    }
     return mode === "zones"
       ? {
           ...{ ...board, goal: points },

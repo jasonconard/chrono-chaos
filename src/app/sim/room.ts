@@ -78,6 +78,11 @@ export interface Room {
     readonly y: number;
     readonly z: number;
   }[];
+  /** Les deux bases du magot, celle du premier camp d'abord */
+  readonly bases?: readonly [
+    { readonly x: number; readonly y: number; readonly z: number },
+    { readonly x: number; readonly y: number; readonly z: number },
+  ];
   /** Chance qu'un bot sans but change d'étage (0 à 1) */
   readonly climb?: number;
   /** Le coin où l'on traîne (voir le succès « Pilier de comptoir ») */

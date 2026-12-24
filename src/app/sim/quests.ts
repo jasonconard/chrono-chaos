@@ -1,4 +1,5 @@
 import type { Camp, Fighter } from "./fighter";
+import { HEIST, loaded } from "./heist";
 import type { Room } from "./room";
 import type { GameMode, World, WorldEvent } from "./world";
 
@@ -60,11 +61,14 @@ type Emit = (event: WorldEvent) => void;
 
 /** Deux camps, un score commun */
 export const sided = (mode: GameMode): boolean =>
-  mode === "teams" || mode === "zones";
+  mode === "teams" || mode === "zones" || mode === "heist";
 
-/** On gagne au temps passé, pas au nombre de victimes */
+/** On ne gagne pas au nombre de victimes : au temps passé, ou aux sacs */
 export const timely = (mode: GameMode): boolean =>
-  mode === "hourglass" || mode === "zones" || mode === "virus";
+  mode === "hourglass" ||
+  mode === "zones" ||
+  mode === "virus" ||
+  mode === "heist";
 
 export const isSick = ({ sick }: Pick<Fighter, "sick">): boolean => sick;
 
@@ -113,8 +117,17 @@ export function resetQuests(world: World): void {
 }
 
 /** À quelle vitesse il va, par rapport aux autres */
-export const paceOf = ({ sand }: Pick<World, "sand">, who: Fighter): number =>
-  sand?.holder === who ? QUEST.burden : isSick(who) ? QUEST.haste : 1;
+export const paceOf = (
+  world: Pick<World, "sand" | "bags">,
+  who: Fighter,
+): number =>
+  world.sand?.holder === who
+    ? QUEST.burden
+    : loaded(world, who)
+      ? HEIST.burden
+      : isSick(who)
+        ? QUEST.haste
+        : 1;
 
 export function stepQuests(world: World, dt: number, emit: Emit): void {
   if (world.sand) {

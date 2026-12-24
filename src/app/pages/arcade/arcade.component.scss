@@ -96,12 +96,13 @@ header {
   padding: 8px 12px;
   margin: -8px 0;
 
-  // (assez haut : deux rangées, tout se voit)
+  // (assez haut : autant de rangées qu'il en faut, sans rétrécir les cadrans)
   @media (min-height: 560px) {
     grid-auto-flow: row;
-    grid-template-columns: repeat(4, minmax(0, 300px));
-    align-content: center;
-    grid-auto-rows: minmax(0, 340px);
+    grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+    align-content: safe center;
+    grid-auto-rows: minmax(250px, 320px);
+    overflow-y: auto;
   }
 
   button {

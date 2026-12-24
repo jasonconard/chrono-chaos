@@ -84,6 +84,7 @@ interface Mover {
   vz: number;
   readonly yaw: number;
   readonly grounded: boolean;
+  readonly laden?: boolean;
   readonly stance: Stance;
 }
 
@@ -179,7 +180,7 @@ export function stepStance(
   if (stance.mode !== "cover" && wish.cover && !stance.spent && p.grounded) {
     takeCover(p, wish, blocks, moving);
   }
-  if (stance.mode === "stand" && wish.roll && p.grounded) {
+  if (stance.mode === "stand" && wish.roll && p.grounded && !p.laden) {
     stance.mode = "roll";
     stance.side = wish.roll;
     stance.slid = 0;
@@ -246,7 +247,8 @@ function crouched(p: Mover, before: number, moving: boolean): void {
     return;
   }
   const speed = Math.hypot(p.vx, p.vz);
-  if (moving && speed > STANCE.runUp && stance.rest === 0) {
+  const swift = moving && speed > STANCE.runUp && !p.laden;
+  if (swift && stance.rest === 0) {
     stance.mode = "slide";
     stance.latched = false;
     stance.slid = 0;

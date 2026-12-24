@@ -35,6 +35,7 @@ import { PLASMA, PlasmaView, isPlasma } from "../render/plasma-view";
 import { PickupsView } from "../render/pickups-view";
 import { TurretView } from "../render/turret-view";
 import { TowerView } from "../render/tower-view";
+import { HeistView } from "../render/heist-view";
 import { QuestView } from "../render/quest-view";
 import { ManorView } from "../render/manor-view";
 import { PlanetView } from "../render/planet-view";
@@ -46,6 +47,7 @@ import { createPath, traceArc } from "../sim/arc";
 import { dry } from "../sim/arsenal";
 import { type Fighter, voiceIn } from "../sim/fighter";
 import { TOLL, prize } from "../sim/countdown";
+import type { HeistEvent } from "../sim/heist";
 import type { Room } from "../sim/room";
 import { allied, isOut, livesLeft } from "../sim/score";
 import { eyeOf } from "../sim/player";
@@ -58,6 +60,7 @@ import { TRAP, caught } from "../sim/trap";
 import { sticks } from "../sim/quiver";
 import { BOW, SLING, areaOf } from "../sim/weapon";
 import { Finale, SLOW } from "./finale";
+import { heistNews } from "./heist-tale";
 import { perilOf } from "./peril";
 import { REPORT } from "./reports";
 import type { ShotHit, World, WorldEvent } from "../sim/world";
@@ -158,6 +161,8 @@ export class Shooting {
   private readonly beast: BeastView | null;
   /** Le sablier ou les zones ; nul dans les autres modes */
   private readonly quest: QuestView | null;
+  /** Les butins du magot ; nul dans les autres modes */
+  private readonly heist: HeistView | null;
   /** Nulle dans une arène sans tourelle */
   private readonly turret: TurretView | null;
   private readonly props: PropsView;
@@ -222,6 +227,10 @@ export class Shooting {
     this.quest = aims ? new QuestView(world) : null;
     if (this.quest) {
       stage.scene.add(this.quest.root);
+    }
+    this.heist = world.bags.length > 0 ? new HeistView(world) : null;
+    if (this.heist) {
+      stage.scene.add(this.heist.root);
     }
     const { turret } = world.room;
     this.turret = turret ? new TurretView(turret) : null;
@@ -333,6 +342,11 @@ export class Shooting {
         return this.claim(event);
       case "infect":
         return this.infect(event);
+      case "grab":
+      case "spill":
+      case "return":
+      case "bank":
+        return this.loot(event);
       case "wave":
         this.sounds.play("growl");
         return this.say(`Vague ${event.wave} · ${event.line} !`);
@@ -381,6 +395,7 @@ export class Shooting {
     this.notices.update(dt);
     this.turret?.update(this.world.turret, this.world);
     this.quest?.update(dt, this.stage.camera);
+    this.heist?.update(dt, this.stage.camera);
     this.props.update(dt);
     this.hazards.update(dt, this.stage.camera);
     this.sounds.breathe(voiceIn(me), this.world.match?.over ? 0 : perilOf(me));
@@ -605,6 +620,7 @@ export class Shooting {
     this.pickups.dispose();
     this.kits.dispose();
     this.quest?.dispose();
+    this.heist?.dispose();
     this.targets.dispose();
     this.troupe.dispose();
     this.hazards.dispose();
@@ -1028,6 +1044,28 @@ export class Shooting {
     }
     const zone = `Zone ${LETTERS[at]}`;
     this.say(ours ? `${zone} : elle est à nous !` : `${zone} : perdue`);
+  }
+
+  /** Un butin change de mains, tombe, ou rentre */
+  private loot(event: HeistEvent): void {
+    const { me } = this.world;
+    const { type, who } = event;
+    const { text, good } = heistNews(event, this.world);
+    this.say(text);
+    if (who) {
+      const loud = who === me || type === "bank" ? 1 : 0;
+      const { volume, pan } = this.heard(who.body);
+      this.sounds.play("coins", Math.max(loud, volume), loud ? 0 : pan);
+      this.heist?.spray(who.body);
+    }
+    if (who === me) {
+      this.haptics.play("pick");
+    }
+    // (de loin aussi, on doit savoir si c'est bon ou mauvais pour nous)
+    this.sounds.play(
+      type === "bank" ? (good ? "point" : "down") : good ? "armor" : "knock",
+      type === "spill" ? 0.5 : 0.8,
+    );
   }
 
   private infect({ who, by }: Of<"infect">): void {

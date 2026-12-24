@@ -1,8 +1,9 @@
 import { dry, wants, owned } from "./arsenal";
 import { Chandelier, LUSTRE } from "./chandelier";
 import { BODY } from "./collide";
-import { busyHolding, callOf, preyOf } from "./bot-quests";
+import { busyHolding, callOf, dutyOf, lureOf, preyOf } from "./bot-quests";
 import type { Fighter } from "./fighter";
+import type { Bag } from "./heist";
 import { LEVELS, Level } from "./level";
 import type { Nav } from "./nav";
 import { Hideout, pickHideout, shelters } from "./hideouts";
@@ -159,6 +160,14 @@ export interface Brain {
   markX: number;
   markZ: number;
   markFor: number;
+  /** Il a déjà buté deux fois de suite : il se méfie des trous */
+  balked: boolean;
+  /** Il vient de buter : il suit son chemin case par case, sans couper (s) */
+  careful: number;
+  /** Combien de fois de suite ; puis il s'écarte par là, un moment (rad, s) */
+  balks: number;
+  stray: number;
+  veer: number;
 }
 
 const between = (rng: Rng, [a, b]: readonly [number, number]) =>
@@ -187,6 +196,7 @@ export const createBrain = (rng: Rng): Brain => ({
   ...{ hideout: null, hideFor: 0, hideRest: 1.5, ducked: true, phase: 0 },
   ...{ rollRest: 2 + rng() * 3, roll: 0, idle: 0 },
   ...{ markX: Infinity, markZ: Infinity, markFor: 0 },
+  ...{ balked: false, careful: 0, balks: 0, stray: 0, veer: 0 },
 });
 
 /** Presque vide ; jamais avec une seule munition, vite remplacée */
@@ -214,6 +224,7 @@ export interface Surroundings {
   readonly doors?: readonly Door[];
   readonly sand?: Sand | null;
   readonly areas?: readonly Area[];
+  readonly bags?: readonly Bag[];
   readonly turret?: Turret | null;
   readonly trap?: Trap | null;
   /** Voir Room.climb */
@@ -378,7 +389,7 @@ function decide(
   if (enemy && brain.visible) {
     out.swap = prefersOther(bot, enemy);
   }
-  if (enemy && brain.visible && busy(bot, enemy, brain, around.sand)) {
+  if (enemy && brain.visible && busy(bot, enemy, brain, around)) {
     travel(bot, brain, around, dt, out);
   } else if (enemy && brain.hideout) {
     shelter(bot, enemy, brain.hideout, brain, around, dt, out);
@@ -450,7 +461,7 @@ function look(bot: Fighter, brain: Brain, around: Surroundings): void {
       gap *
       (other === brain.enemy ? 0.7 : 1) *
       (other.human ? 0.75 : 1) *
-      (around.sand?.holder === other ? 0.4 : 1);
+      lureOf(other, around);
     if (weight < least && sees(bot, other, gap, around)) {
       least = weight;
       best = other;
@@ -473,7 +484,7 @@ function look(bot: Fighter, brain: Brain, around: Surroundings): void {
   brain.lastX = best.body.x;
   brain.lastY = best.body.y;
   brain.lastZ = best.body.z;
-  if (!brain.hideout && !busy(bot, best, brain, around.sand)) {
+  if (!brain.hideout && !busy(bot, best, brain, around)) {
     brain.path.length = 0;
   }
 }
@@ -483,15 +494,21 @@ function busy(
   bot: Fighter,
   { body }: Fighter,
   brain: Brain,
-  sand?: Sand | null,
+  around: Surroundings,
 ): boolean {
   const { errand, path, at } = brain;
-  if (!errand || errand.wait > 0 || at >= path.length || bot.hurtAge < 1) {
+  const { sand } = around;
+  const duty = dutyOf(bot, around);
+  // (chargé ou pressé, il ne se retourne pas au premier coup)
+  const shaken = bot.hurtAge < 1 && !duty?.rush;
+  if (!errand || errand.wait > 0 || at >= path.length || shaken) {
     brain.errand = null;
     return false;
   }
   const gap = Math.hypot(body.x - bot.body.x, body.z - bot.body.z);
-  return gap > (sand && !sand.holder ? BOT.lure : BOT.errandUntil);
+  return (
+    gap > (duty?.nerve ?? (sand && !sand.holder ? BOT.lure : BOT.errandUntil))
+  );
 }
 
 /** Ruses : gagner un abri, ou surprendre d'une roulade */
@@ -514,7 +531,7 @@ function scheme(bot: Fighter, brain: Brain, around: Surroundings): void {
     }
     return;
   }
-  if (!brain.visible || busy(bot, enemy, brain, around.sand)) {
+  if (!brain.visible || busy(bot, enemy, brain, around)) {
     return;
   }
   const gap = Math.hypot(enemy.body.x - body.x, enemy.body.z - body.z);
@@ -1079,7 +1096,25 @@ function travel(
     out.pitch += clamp(-body.pitch, 2 * dt);
     return;
   }
+  brain.stray -= dt;
+  if (brain.stray > 0) {
+    turnTo(body.yaw, brain.veer, dt, out);
+    out.moveY = BOT.speed;
+    out.jump = true;
+    return;
+  }
   const { errand } = brain;
+  const duty = brain.trail > BOT.chase ? dutyOf(bot, around) : null;
+  if (
+    duty &&
+    errand &&
+    Math.hypot(errand.x - duty.x, errand.z - duty.z) >
+      duty.around + BOT.astray &&
+    !leaps(brain, nav)
+  ) {
+    // (son rôle a changé, ou ce qu'il suit a bougé)
+    path.length = 0;
+  }
   if (
     sand &&
     sand.holder !== bot &&
@@ -1090,13 +1125,14 @@ function travel(
     path.length = 0;
   }
   if (brain.at >= path.length || path.length === 0) {
-    const cure = remedy(bot, kits, nav, brain.rng);
+    const rush = dutyOf(bot, around)?.rush === true;
+    const cure = rush ? null : remedy(bot, kits, nav, brain.rng);
     const call = cure ? null : callOf(bot, around, brain.rng);
     const chase =
       !cure && !call && brain.enemy !== null && brain.lost < BOT.memory;
     brain.enemy = null;
     // (avec la seule arme du départ, s'équiper d'abord)
-    const keen = !call || brain.rng() < BOT.arming;
+    const keen = !call || (!rush && brain.rng() < BOT.arming);
     const poor = !chase && !cure && keen && bot.bag.length === 0;
     const arm = poor ? temptation(bot, around, brain.rng) : null;
     const quest = call && !arm ? { ...call, wait: 0 } : null;
@@ -1122,11 +1158,15 @@ function travel(
       nav.path(body, away, path);
       brain.errand = null;
     }
-    brain.at = Math.min(1, path.length);
-    brain.markFor = 0;
+    brain.at = brain.careful > 0 ? 0 : Math.min(1, path.length);
+    // (déjà coincé : le temps de se mettre en route, avant de le croire encore)
+    brain.markFor = brain.balked ? 1 : 0;
+    brain.markX = brain.balked ? body.x : brain.markX;
+    brain.markZ = brain.balked ? body.z : brain.markZ;
     brain.trail = 0;
   }
-  follow(bot, brain, around, dt, out, BOT.speed);
+  const pace = dutyOf(bot, around)?.rush ? BOT.dash : BOT.speed;
+  follow(bot, brain, around, dt, out, pace);
 }
 
 /** La tourelle est libre, et l'envie lui prend d'y aller */
@@ -1191,8 +1231,12 @@ function follow(
     return;
   }
   // Coupe les virages : la case la plus lointaine atteignable tout droit
-  for (let i = Math.min(path.length - 1, brain.at + 5); i > brain.at; i--) {
+  brain.careful -= dt;
+  const ahead = brain.careful > 0 ? 0 : 5;
+  for (let i = Math.min(path.length - 1, brain.at + ahead); i > brain.at; i--) {
     if (
+      // (jamais par-dessus un trou où il faut tomber)
+      !(brain.balked && drops(path, brain.at, i, nav)) &&
       nav.straight(body.x, body.y, body.z, nav.x(path[i]!), nav.z(path[i]!))
     ) {
       brain.at = i;
@@ -1200,9 +1244,17 @@ function follow(
     }
   }
   const cell = path[brain.at]!;
-  const x = nav.x(cell) - body.x;
-  const z = nav.z(cell) - body.z;
-  if (Math.hypot(x, z) < 0.3) {
+  let x = nav.x(cell) - body.x;
+  let z = nav.z(cell) - body.z;
+  const hole = brain.balked && body.y - nav.height(cell) > 1;
+  if (hole) {
+    // (il est plus large que cette case : il avance encore, jusqu'à tomber)
+    const last = path[brain.at - 1] ?? cell;
+    x += (nav.x(cell) - nav.x(last)) * 0.9;
+    z += (nav.z(cell) - nav.z(last)) * 0.9;
+  }
+  const far = Math.hypot(x, z);
+  if (!hole && far < 0.3) {
     brain.at++;
   }
   // Une fenêtre ou une rambarde sur son chemin : il la chevauche
@@ -1210,7 +1262,8 @@ function follow(
   const left = turnTo(body.yaw, Math.atan2(-x, -z), dt, out);
   out.pitch += clamp(-body.pitch, 2 * dt);
   // (il ralentit pour tourner)
-  out.moveY = pace * Math.max(0.15, Math.cos(left));
+  const gentle = hole ? Math.min(1, 0.12 + far) : 1;
+  out.moveY = pace * gentle * Math.max(hole ? 0 : 0.15, Math.cos(left));
 
   brain.markFor -= dt;
   if (brain.markFor <= 0) {
@@ -1222,11 +1275,39 @@ function follow(
     if (moved < 0.4) {
       out.jump = true;
       path.length = 0;
+      // (une fois passe ; deux de suite, il se méfie)
+      if (++brain.balks > 1) {
+        brain.careful = 2.5;
+        brain.balked = true;
+      }
+    }
+    if (moved >= 0.4) {
+      brain.balks = 0;
+    } else if (brain.balks > 2) {
+      // (rien n'y fait : il s'écarte au hasard, et repartira de là)
+      brain.balks = 0;
+      brain.stray = 0.8;
+      brain.veer = brain.rng() * Math.PI * 2;
     }
     brain.markFor = 1;
     brain.markX = body.x;
     brain.markZ = body.z;
   }
+}
+
+/** Entre ces deux cases du chemin, on tombe d'un étage */
+function drops(
+  path: readonly number[],
+  from: number,
+  to: number,
+  nav: Nav,
+): boolean {
+  for (let i = Math.max(1, from); i <= to; i++) {
+    if (nav.height(path[i - 1]!) - nav.height(path[i]!) > 1) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Tourne vers `goal` sans dépasser la vitesse d'un poignet ; rend ce qui reste */

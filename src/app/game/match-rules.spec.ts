@@ -98,4 +98,18 @@ describe("les règles d'une partie", () => {
     expect(isAdvised({ ...advised("virus"), points: 300, goal: 5 })).toBe(true);
     expect(isAdvised({ ...FIRST_RULES, points: 300 })).toBe(true);
   });
+
+  it("comptent des butins au magot", () => {
+    expect(advised("heist")).toMatchObject({ bags: 3, time: 300 });
+    expect(summary(advised("heist"))).toBe("4 contre 4, 3 butins");
+    expect(summary({ ...advised("heist"), bags: 1 })).toBe(
+      "4 contre 4, 1 butin",
+    );
+    const mine = { ...advised("heist"), bags: 5, goal: 5, points: 300 };
+    saveRules(mine);
+    expect(loadRules()).toEqual(mine);
+    expect(isAdvised(mine)).toBe(false);
+    expect(isAdvised({ ...mine, bags: 3 })).toBe(true);
+    expect(isAdvised({ ...FIRST_RULES, bags: 5 })).toBe(true);
+  });
 });

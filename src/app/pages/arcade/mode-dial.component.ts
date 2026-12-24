@@ -41,6 +41,11 @@ const DIALS: Readonly<
   ),
   // Un contaminé, et ça gagne ses voisins
   virus: parts(8).map((path, i) => [path, i < 3 ? "ill" : "off"] as const),
+  // Chacun son butin, et le chemin entre les deux
+  heist: [
+    [arc(0.56, 0.94), ""],
+    [arc(0.06, 0.44), "fire"],
+  ],
   // Encerclé
   horde: parts(8).map((path) => [path, "ill"] as const),
 };
@@ -92,6 +97,13 @@ const TICKS = Array.from(
             class="germ"
             d="M0-12A12 12 0 0 1 0 12 12 12 0 0 1 0-12M0-12V-23M0 12V23M-12 0H-23M12 0H23M-8.500-8.500-16-16M8.500 8.500 16 16M-8.500 8.500-16 16M8.500-8.500 16-16"
           />
+        }
+        @case ("heist") {
+          <path
+            class="sand"
+            d="M-7-12C-24 0-23 20-12 20H12C23 20 24 0 7-12ZM-7-12-11-22 0-18 11-22 7-12"
+          />
+          <path class="grain" d="M0-4 9 5 0 14-9 5Z" />
         }
         @case ("horde") {
           <path

@@ -98,6 +98,7 @@ type Simple =
   | "thunder"
   | "growl"
   | "winch"
+  | "coins"
   | Report;
 
 export type SoundName = Simple | `gag-${Zone}` | `fall-${Zone}`;
@@ -649,6 +650,15 @@ export class Sounds {
     this.click(0.09, 2100, 0.6);
     this.tone(784, 780, 0.16, 0.2, 0.05);
     this.tone(1175, 1170, 0.3, 0.2, 0.15);
+  }
+
+  /** Un sac de pièces : cinq tintements en désordre */
+  private coins(): void {
+    [2350, 3140, 2640, 3520, 2790].forEach((note, i) => {
+      const delay = i * 0.055 + Math.random() * 0.02;
+      this.tone(note, note * 0.985, 0.16, 0.11, delay);
+      this.tone(note * 2.76, note * 2.7, 0.07, 0.05, delay);
+    });
   }
 
   /** Un soin : trois notes douces qui montent */

@@ -13,6 +13,16 @@ import {
 } from "./chandelier";
 import { runClocks, settle } from "./countdown";
 import {
+  Bag,
+  HeistEvent,
+  createBags,
+  homeSpots,
+  ownSpots,
+  loaded,
+  stepHeist,
+  tidy,
+} from "./heist";
+import {
   HORDE,
   HordeEvent,
   Siege,
@@ -172,6 +182,8 @@ export interface World {
   /** Vide hors du mode « Zones » ; les points de chaque camp */
   readonly areas: readonly Area[];
   readonly tally: [number, number];
+  /** Le sac de chaque camp ; vide hors du mode « Magot » */
+  readonly bags: readonly Bag[];
   /** Les vagues ; nul hors du mode « Horde » */
   readonly siege: Siege | null;
   /** Réutilisées sans fin */
@@ -289,6 +301,7 @@ export type WorldEvent =
   | { type: "expire"; who: Fighter }
   | QuestEvent
   | HordeEvent
+  | HeistEvent
   | { type: "over" };
 
 type Emit = (event: WorldEvent) => void;
@@ -303,7 +316,9 @@ export type GameMode =
   | "zones"
   | "virus"
   /** Seul contre des vagues de morts-vivants */
-  | "horde";
+  | "horde"
+  /** Voler le sac de l'autre camp */
+  | "heist";
 
 /** Les règles d'une partie */
 export interface Rules {
@@ -312,6 +327,8 @@ export interface Rules {
   readonly goal: number;
   /** Le sablier et les zones : les points à atteindre */
   readonly points: number;
+  /** Le magot : les sacs à ramener */
+  readonly bags: number;
   /** Durée (s) ; infinie : sans limite. Sans effet en compte à rebours */
   readonly time: number;
   /** Chaque coup au but tue */
@@ -331,6 +348,7 @@ export interface Rules {
 export const RULES: Rules = {
   ...{ mode: "solo", goal: 10, time: 180, lethal: false, kits: true },
   ...{ friendly: false, lives: 3, clock: 90, bonus: 20, points: 60 },
+  bags: 3,
 };
 
 /** Qui entre en jeu : son nom, son corps, et son apparence s'il a été créé */
@@ -422,6 +440,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     sand: createSand(rules, room),
     areas: createAreas(rules, room),
     tally: [0, 0],
+    bags: createBags(rules.mode, room),
     siege: createSiege(rules.mode),
     targets: versus ? [] : room.targets.map(createTarget),
     match: versus
@@ -438,8 +457,12 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   return world;
 }
 
-const goalOf = ({ mode, goal, points }: Rules): number =>
-  mode === "hourglass" || mode === "zones" ? points : goal;
+const goalOf = ({ mode, goal, points, bags }: Rules): number =>
+  mode === "heist"
+    ? bags
+    : mode === "hourglass" || mode === "zones"
+      ? points
+      : goal;
 
 const clockOf = ({ mode, clock }: Rules): number =>
   mode === "countdown" ? clock : Infinity;
@@ -457,6 +480,10 @@ function startOf(room: Room, { mode }: Rules, place: number): Spot {
   const [first] = spawns;
   if (!sided(mode) || !first) {
     return spawns[place % spawns.length] ?? room.spawn;
+  }
+  if (mode === "heist") {
+    const own = homeSpots(room, campOf(place));
+    return own[Math.floor(place / 2) % Math.ceil(own.length / 2)]!;
   }
   const far = ({ x, z }: Spot) => Math.hypot(x - first.x, z - first.z);
   const sorted = [...spawns].sort((a, b) => far(a) - far(b));
@@ -480,6 +507,7 @@ export function restart(world: World): void {
     resetQuests(world);
   }
   resetSiege(world);
+  world.bags.forEach(tidy);
   world.pickups.forEach((p) => (p.wait = p.loot ? Infinity : 0));
   world.kits.forEach((kit) => (kit.wait = 0));
   world.arrows.forEach((arrow) => (arrow.live = false));
@@ -540,6 +568,7 @@ export function stepWorld(
       : quest
         ? paceOf(world, fighter)
         : 1;
+    fighter.body.laden = loaded(world, fighter);
     if (!fighter.remote) {
       act(world, fighter, fighter === me ? input : null, dt, emit);
     }
@@ -560,6 +589,7 @@ export function stepWorld(
   gather(world, dt, emit);
   if (match && quest) {
     stepQuests(world, dt, emit);
+    stepHeist(world, dt, emit);
   }
   if (!world.mirror) {
     stepSiege(world, dt, emit);
@@ -874,10 +904,14 @@ export function wound(
 }
 
 /** L'endroit le plus loin des adversaires, avec un peu de hasard */
-function spawnFor({ room, fighters, rng }: World, who: Fighter): Spot {
+function spawnFor(world: World, who: Fighter): Spot {
+  const { room, fighters, rng, rules } = world;
+  // (au magot, on revient de son côté : il y a un sac à défendre)
+  const spots =
+    rules.mode === "heist" ? ownSpots(room, who.camp!) : room.spawns;
   let best = room.spawn;
   let most = -1;
-  for (const spot of room.spawns) {
+  for (const spot of spots) {
     let near = Infinity;
     for (const other of fighters) {
       if (other !== who && other.alive && !allied(other, who)) {

@@ -198,6 +198,19 @@ describe("la fin de partie", () => {
     expect(heads(page)).toEqual(["Classement", "Zones", "Victimes"]);
   });
 
+  it("compte au magot les butins rapportés", async () => {
+    const ranks = [
+      { ...me, mine: true, total: 3, deeds: 2 },
+      { ...rosa, mine: false, total: 1, deeds: 1 },
+    ];
+    const { page } = await show({ ranks, mode: "heist" });
+    expect(page.querySelector("h1")?.textContent).toBe("Victoire !");
+    expect(page.textContent).toContain(
+      "3 à 1, dont 2 butins rapportés par vous",
+    );
+    expect(heads(page)).toEqual(["Classement", "Butins", "Victimes"]);
+  });
+
   it("fait gagner tous ceux qui ont échappé au virus", async () => {
     const ranks = [
       { ...rosa, points: 180, deeds: 0, won: true },

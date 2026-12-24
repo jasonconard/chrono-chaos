@@ -171,6 +171,8 @@ export class MatchOverComponent {
         return ["Sablier", "Victimes"];
       case "zones":
         return ["Zones", "Victimes"];
+      case "heist":
+        return ["Butins", "Victimes"];
       case "virus":
         return ["Sain", "Contaminés"];
       case "horde":
@@ -240,10 +242,13 @@ export class MatchOverComponent {
     const [best, second] = this.ranks();
     if (best?.mine != null) {
       const { us, them } = this.camps();
+      const deeds = this.ranks()[at]?.deeds ?? 0;
+      const s = deeds > 1 ? "s" : "";
       if (this.mode() === "zones") {
-        const deeds = this.ranks()[at]?.deeds ?? 0;
-        const s = deeds > 1 ? "s" : "";
         return `${us} à ${them}, dont ${deeds} zone${s} prise${s} par vous`;
+      }
+      if (this.mode() === "heist") {
+        return `${us} à ${them}, dont ${deeds} butin${s} rapporté${s} par vous`;
       }
       return `${us} à ${them}, dont ${points} de vous`;
     }
@@ -283,6 +288,7 @@ export class MatchOverComponent {
       case "hourglass":
         return [clock(points), kills];
       case "zones":
+      case "heist":
         return [deeds, kills];
       case "virus":
         return [clock(points), deeds];
