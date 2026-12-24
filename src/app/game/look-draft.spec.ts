@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Catalog, Channel, PartSheet } from "../render/look/catalog";
-import { SLOTS, type Look, readLook } from "../sim/look";
+import { FEATURES, SLOTS, isOptional, type Look, readLook } from "../sim/look";
 import {
   channelsOf,
   defaultVoice,
@@ -89,14 +89,14 @@ describe("changer de corps", () => {
 });
 
 describe("un corps", () => {
-  it("se choisit s'il a de quoi s'habiller, chapeau à part", () => {
+  it("se choisit s'il a de quoi s'habiller, chapeau, barbe et traits à part", () => {
     expect(isUsable(femme)).toBe(true);
     for (const slot of SLOTS) {
       const rest = Object.entries(femme.pieces).filter(
         ([, { famille }]) => famille !== slot,
       );
       expect(isUsable(catalog(Object.fromEntries(rest)))).toBe(
-        slot === "chapeau",
+        isOptional(slot) || FEATURES.some((one) => one === slot),
       );
     }
   });
@@ -141,7 +141,7 @@ describe("le brouillon", () => {
   const draft = { name: "Zoé", voice: "ada", look } as const;
 
   it("reste lisible une fois enregistré", () => {
-    expect(readLook(JSON.parse(JSON.stringify(look)))).toEqual(look);
+    expect(readLook(JSON.parse(JSON.stringify(look)))).toMatchObject(look);
   });
 
   it("n'a pas changé si on défait ce qu'on a fait, dans n'importe quel ordre", () => {

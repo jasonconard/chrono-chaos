@@ -1,6 +1,7 @@
 import {
   type BodyId,
   type Look,
+  isOptional,
   SLOTS,
   type Slot,
   type Tint,
@@ -65,7 +66,7 @@ export interface Choice {
   readonly colors: Readonly<Record<Channel, string>>;
 }
 
-/** Une pièce disparue du jeu est remplacée par la première de sa famille ; un chapeau, par rien */
+/** Une pièce disparue du jeu est remplacée par la première de sa famille ; un chapeau ou une barbe, par rien */
 export function choicesOf(look: Look, catalog: Catalog): Choice[] {
   const { colors } = look;
   const hands: Choice = {
@@ -77,7 +78,7 @@ export function choicesOf(look: Look, catalog: Catalog): Choice[] {
     const wanted = look.pieces[slot];
     const id =
       all.find((one) => one === wanted) ??
-      (slot === "chapeau" ? undefined : all[0]);
+      (isOptional(slot) ? undefined : all[0]);
     if (!id) {
       return [];
     }

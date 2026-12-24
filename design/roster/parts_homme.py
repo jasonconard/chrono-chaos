@@ -349,5 +349,4 @@ PIECES={
 }
 P.PIECES=PIECES
 if __name__=='__main__':
-    noms=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []; f=os.path.join(SORTIE,'pieces.json'); D=json.load(open(f))['pieces'] if os.path.exists(f) else {}
-    for n in noms or PIECES: D[n]=P.fabriquer(n); json.dump(dict(texture=1024,tuiles=P.TUILES,pieces={n:D[n] for n in PIECES if n in D}),open(f,'w'),ensure_ascii=False,indent=1)
+    P.lancer(PIECES)

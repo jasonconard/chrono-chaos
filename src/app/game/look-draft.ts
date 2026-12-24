@@ -10,6 +10,8 @@ import {
   type BodyId,
   type Hex,
   type Look,
+  FEATURES,
+  isOptional,
   SLOTS,
   type Slot,
   TINTS,
@@ -29,10 +31,14 @@ export type Dyed = Exclude<Channel, "fixe">;
 /** Un corps se propose quand il a de quoi s'habiller en entier */
 export const isUsable = (catalog: Catalog): boolean =>
   SLOTS.every(
-    (slot) => slot === "chapeau" || piecesFor(catalog, slot).length > 0,
+    (slot) =>
+      isOptional(slot) ||
+      // (sans traits à part, le visage est d'un seul bloc)
+      FEATURES.some((one) => one === slot) ||
+      piecesFor(catalog, slot).length > 0,
   );
 
-/** Met une pièce ; `null` enlève le chapeau */
+/** Met une pièce ; `null` enlève le chapeau ou la barbe */
 export function wear(look: Look, slot: Slot, piece: string | null): Look {
   const pieces = { ...look.pieces };
   if (piece) {
@@ -61,7 +67,7 @@ export function fitLook(
     if (all.some((id) => id === wanted)) {
       continue;
     }
-    const lost = slot === "chapeau" && (!wanted || body === look.body);
+    const lost = isOptional(slot) && (!wanted || body === look.body);
     const name = from.pieces[wanted ?? ""]?.nom;
     const twin = all.find((id) => catalog.pieces[id]!.nom === name);
     next = wear(next, slot, lost ? null : (twin ?? all[0] ?? null));

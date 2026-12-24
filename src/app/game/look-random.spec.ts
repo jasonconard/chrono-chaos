@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Catalog, PartSheet } from "../render/look/catalog";
 import { piecesFor } from "../render/look/catalog";
-import { SLOTS, TINTS, readLook } from "../sim/look";
+import { SLOTS, TINTS, isOptional, readLook } from "../sim/look";
 import { PALETTES } from "./look-colors";
 import { randomLook, randomName } from "./look-random";
 import { typedName } from "./look-draft";
@@ -44,10 +44,10 @@ describe("un personnage au hasard", () => {
     }
   });
 
-  it("essaie toutes les pièces, avec et sans chapeau", () => {
+  it("essaie toutes les pièces, avec et sans chapeau ni barbe", () => {
     for (const slot of SLOTS) {
       const seen = new Set(draws.map(({ pieces }) => pieces[slot]));
-      expect(seen.size).toBe(slot === "chapeau" ? 4 : 3);
+      expect(seen.size).toBe(isOptional(slot) ? 4 : 3);
     }
   });
 

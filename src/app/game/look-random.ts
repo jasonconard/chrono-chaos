@@ -73,8 +73,13 @@ const OUTFITS: readonly (readonly [Hex, Hex, Hex, Hex])[] = [
   ["#1f2f57", "#e86fa0", "#f4efe6", "#e86fa0"],
 ];
 
-/** Un chapeau, deux fois sur cinq */
-const HATS = 0.4;
+/** Un chapeau, deux fois sur cinq ; une barbe, une fois sur deux */
+const CHANCES: Partial<Record<Slot, number>> = { chapeau: 0.4, barbe: 0.5 };
+
+function isWorn(slot: Slot, random: Random): boolean {
+  const chance = CHANCES[slot];
+  return chance === undefined || random() < chance;
+}
 
 export function randomLook(
   body: BodyId,
@@ -84,7 +89,7 @@ export function randomLook(
   const pieces: Partial<Record<Slot, string>> = {};
   for (const slot of SLOTS) {
     const all = piecesFor(catalog, slot);
-    if (all.length && (slot !== "chapeau" || random() < HATS)) {
+    if (all.length && isWorn(slot, random)) {
       pieces[slot] = pick(all, random);
     }
   }

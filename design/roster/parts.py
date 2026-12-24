@@ -9,7 +9,7 @@ Couleur finale d'un texel = 2 x peinture x (somme des masques x couleurs choisie
 Les anneaux et les enveloppes du gabarit (plus bas) rendent n'importe quel melange possible : toute piece doit les respecter."""
 import sys,os; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[HERE,os.path.join(HERE,'chars')]
 from tetes import *
-import visage as VI, copy, time
+import visage as VI, copy, time, tempfile
 import victoria,dahlia,ophelia,roxy
 SORTIE=os.path.normpath(os.path.join(HERE,'../../src/assets/parts/femme')); K=victoria.K; CORPS='victoria'
 CANAUX=('peau','cheveux','iris','levres','paupieres','tissu1','tissu2','fixe')
@@ -516,7 +516,14 @@ PIECES={
  'chaussures-derbies':dict(famille='chaussures',nom='Derbies, chaussettes',de='lucienne',tissus=('5a3018','e8dcc4'),build=derbies,detail=peindre_derbies,mats=dict(cuir=(t1,'leather'),sole=('1c100a','plain'),lacet=(T('tissu1',.5),'plain'),chaussette=(t2,'cloth')),uvk=dict(cuir=1.2,sole=.6)),
  'chaussures-talons':dict(famille='chaussures',nom='Souliers à talon',de='dahlia',tissus=('d8a63e','3a241a'),build=talons,detail=peindre_talons,mats=dict(cuir=(t1,'leather'),talon=(t2,'plain'),bride=(t1,'leather'),laiton=LAITON),uvk=dict(talon=.7)),
 }
+def ranger(fiches,ordre=()):
+    """ajoute ces fiches a pieces.json ; plusieurs Blender peuvent travailler en meme temps"""
+    import fcntl; os.makedirs(SORTIE,exist_ok=True); f=os.path.join(SORTIE,'pieces.json')
+    with open(os.path.join(tempfile.gettempdir(),'pieces-%s.verrou'%os.path.basename(SORTIE)),'w') as v:
+        fcntl.flock(v,fcntl.LOCK_EX); D=json.load(open(f))['pieces'] if os.path.exists(f) else {}; D.update(fiches); D={n:D[n] for n in [n for n in ordre if n in D]+[n for n in D if n not in ordre]}
+        json.dump(dict(texture=1024,tuiles=TUILES,pieces=D),open(f+'.neuf','w'),ensure_ascii=False,indent=1); os.replace(f+'.neuf',f)
+def lancer(pieces):
+    noms=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+    for n in noms or pieces: ranger({n:fabriquer(n)},list(pieces))
 if __name__=='__main__':
-    noms=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []; f=os.path.join(SORTIE,'pieces.json'); D=json.load(open(f))['pieces'] if os.path.exists(f) else {}
-    for n in noms or PIECES: D[n]=fabriquer(n)
-    json.dump(dict(texture=1024,tuiles=TUILES,pieces={n:D[n] for n in PIECES if n in D}),open(f,'w'),ensure_ascii=False,indent=1)
+    lancer(PIECES)

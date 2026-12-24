@@ -8,11 +8,23 @@ export const BODIES = {
 export type BodyId = keyof typeof BODIES;
 export const BODY_IDS = Object.keys(BODIES) as readonly BodyId[];
 
+/** Les traits d'un visage : ils se posent sur sa forme (« visage »), tous sur toutes */
+export const FEATURES = [
+  ...["yeux", "sourcils", "nez", "bouche"],
+] as readonly Feature[];
+export type Feature = "yeux" | "sourcils" | "nez" | "bouche";
+
 export const SLOTS = [
-  ...["visage", "coiffure", "chapeau", "haut", "bas", "chaussures"],
+  ...["visage", ...FEATURES, "barbe", "coiffure", "chapeau"],
+  ...["haut", "bas", "chaussures"],
 ] as readonly Slot[];
 export type Slot =
-  "visage" | "coiffure" | "chapeau" | "haut" | "bas" | "chaussures";
+  | ("visage" | Feature | "barbe" | "coiffure" | "chapeau")
+  | ("haut" | "bas" | "chaussures");
+
+/** Ce qu'on peut ne pas porter */
+export const isOptional = (slot: Slot): boolean =>
+  slot === "chapeau" || slot === "barbe";
 
 /** Les couleurs du corps, communes à toutes les pièces */
 export const TINTS = [
@@ -26,7 +38,7 @@ export type Hex = string;
 /** L'apparence d'un personnage créé : elle s'enregistre, et s'enverra en ligne */
 export interface Look {
   readonly body: BodyId;
-  /** Le nom de chaque pièce ; seul le chapeau peut manquer */
+  /** Le nom de chaque pièce ; seuls le chapeau et la barbe peuvent manquer */
   readonly pieces: Readonly<Partial<Record<Slot, string>>>;
   readonly colors: Readonly<Record<Tint, Hex>>;
   /** Les deux tissus de chaque pièce ; sans eux, ceux de sa fiche */
@@ -59,13 +71,14 @@ export function readLook(value: unknown): Look | null {
   if (!known) {
     return null;
   }
+  const chosen = withFeatures(pieces);
   const worn: Partial<Record<Slot, string>> = {};
   const dyed: Partial<Record<Slot, readonly [Hex, Hex]>> = {};
   for (const slot of SLOTS) {
-    const piece = at(pieces, slot);
+    const piece = at(chosen, slot);
     if (isPiece(piece)) {
       worn[slot] = piece;
-    } else if (slot !== "chapeau" || piece !== undefined) {
+    } else if (!isOptional(slot) || piece !== undefined) {
       return null;
     }
     const pair = at(fabrics, slot);
@@ -83,6 +96,24 @@ export function readLook(value: unknown): Look | null {
     colors: Object.fromEntries(tints) as Record<Tint, Hex>,
     fabrics: dyed,
   };
+}
+
+/** Les visages d'avant qui portaient une barbe ou une moustache */
+const BEARDED: readonly unknown[] = ["bruno", "lenny", "marlow"];
+
+/**
+ * Avant, un visage était d'un seul bloc : « visage-ada » devient la forme, les yeux, les
+ * sourcils, le nez et la bouche de Miss Ada
+ */
+function withFeatures(pieces: unknown): unknown {
+  const face = at(pieces, "visage");
+  if (!isPiece(face) || FEATURES.some((one) => at(pieces, one) !== undefined)) {
+    return pieces;
+  }
+  const from = face.replace(/^visage-/, "");
+  const features = FEATURES.map((one) => [one, `${one}-${from}`]);
+  const beard = BEARDED.includes(from) && { barbe: `barbe-${from}` };
+  return { ...Object.fromEntries(features), ...beard, ...(pieces as object) };
 }
 
 const at = (from: unknown, key: string): unknown =>

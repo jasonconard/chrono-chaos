@@ -12,6 +12,8 @@ import {
 const look: Look = {
   body: "femme",
   pieces: {
+    ...{ yeux: "yeux-victoria", sourcils: "sourcils-victoria" },
+    ...{ nez: "nez-victoria", bouche: "bouche-victoria" },
     ...{ visage: "visage-victoria", coiffure: "coiffure-carre" },
     ...{ haut: "haut-blouson", bas: "bas-jupe" },
     chaussures: "chaussures-baskets",

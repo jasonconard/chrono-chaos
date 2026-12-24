@@ -4,7 +4,9 @@ import { Look, readLook } from "./look";
 const LOOK: Look = {
   body: "femme",
   pieces: {
-    ...{ visage: "visage-victoria", coiffure: "coiffure-carre" },
+    ...{ visage: "visage-victoria", yeux: "yeux-victoria" },
+    ...{ sourcils: "sourcils-victoria", nez: "nez-victoria" },
+    ...{ bouche: "bouche-victoria", coiffure: "coiffure-carre" },
     ...{ haut: "haut-blouson", bas: "bas-jupe" },
     chaussures: "chaussures-baskets",
   },
@@ -18,6 +20,24 @@ const LOOK: Look = {
 describe("l'apparence d'un personnage créé", () => {
   it("se relit telle quelle après un enregistrement", () => {
     expect(readLook(JSON.parse(JSON.stringify(LOOK)))).toEqual(LOOK);
+  });
+
+  it("rend ses traits à un visage enregistré avant qu'ils se choisissent", () => {
+    const { yeux, sourcils, nez, bouche, ...old } = LOOK.pieces;
+    expect([yeux, sourcils, nez, bouche]).not.toContain(undefined);
+    expect(readLook({ ...LOOK, pieces: old })).toEqual(LOOK);
+    const beard = readLook({
+      ...{ ...LOOK, body: "homme" },
+      pieces: { ...old, visage: "visage-lenny" },
+    });
+    expect(beard?.pieces).toMatchObject({
+      ...{ yeux: "yeux-lenny", barbe: "barbe-lenny" },
+    });
+    // (rasé exprès : il le reste)
+    const shaved = { ...beard!.pieces, barbe: undefined };
+    expect(readLook({ ...beard!, pieces: shaved })?.pieces.barbe).toBe(
+      undefined,
+    );
   });
 
   it("oublie ce qu'elle ne connaît pas", () => {

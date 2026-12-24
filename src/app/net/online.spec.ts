@@ -11,6 +11,8 @@ const ZOE: Made = {
   look: {
     body: "femme",
     pieces: {
+      ...{ yeux: "yeux-a", sourcils: "sourcils-a" },
+      ...{ nez: "nez-a", bouche: "bouche-a" },
       ...{ visage: "visage-a", coiffure: "coiffure-a", haut: "haut-a" },
       ...{ bas: "bas-a", chaussures: "chaussures-a" },
     },

@@ -27,6 +27,8 @@ const catalogOf = (body: BodyId): Catalog => {
 const LOOK: Look = {
   body: "femme",
   pieces: {
+    ...{ yeux: "yeux-un", sourcils: "sourcils-un" },
+    ...{ nez: "nez-un", bouche: "bouche-un" },
     ...{ visage: "visage-un", coiffure: "coiffure-un", haut: "haut-un" },
     ...{ bas: "bas-deux", chaussures: "chaussures-un" },
   },
