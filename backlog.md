@@ -26,6 +26,22 @@ Plan validé le 24 décembre 2026 (`design/manor/plan.ts`).
 | 🔵 | La tête des zombies | Abattu d'un tir à la tête : elle saute et roule, le corps fait encore quelques pas. Toujours actif, sans sang hors du mode gore |
 | 🔵 | Mode Horde | Des zombies par vagues, lents mais nombreux, à mains nues |
 
+## Programme décidé le 24 décembre 2026
+
+Dans l'ordre, après la Planète K et la Villa Sépulcre.
+
+| État | Sujet | Détail |
+| --- | --- | --- |
+| 🔵 | Audit critique des cartes | Ajouter des détails, corriger les défauts ; un changement de parcours ou d'armes devient une proposition ici |
+| 🔵 | Huit personnages loufoques | Canard, chèvre, homard maître d'hôtel, cactus en poncho, pigeon détective, escargot coursier, plante carnivore, champignon chevalier |
+| 🔵 | Quatre robots | Ménager des années 1960, photocopieuse, armure à vapeur, robot de garde |
+| 🔵 | Mode Ligue | Trois ligues d'environ six matchs aux règles imposées ; bronze, argent, or, et un platine secret pour un score très haut, jamais annoncé |
+| 🔵 | Défis | Stand de tir, casse-tout, course, contraintes ; mêmes médailles |
+| 🔵 | Récompenses | Tenues du créateur et personnages à débloquer : loufoques, robots et une dizaine de la troupe actuelle |
+| 🔵 | Le Magot | Un sac par camp, à voler et à ramener chez soi |
+| 🔵 | Le Colosse | Un géant très solide contre tous ; qui l'abat prend sa place |
+| 🔵 | Protection rapprochée | Chaque camp protège l'un des siens à son tour : le protégé qui tient le plus longtemps gagne |
+
 ## En ligne et publication
 
 | État | Sujet | Détail |
@@ -51,5 +67,5 @@ Plan validé le 24 décembre 2026 (`design/manor/plan.ts`).
 | --- | --- | --- |
 | 🔵 | Power-ups à ramasser | Dont un sur le toit de la banque, pour y attirer du monde |
 | 🔵 | D'autres succès de fin de partie | Tes idées à venir |
-| 🔵 | Handicap, défis, profil | Dans les maquettes, absents des menus tant qu'ils ne sont pas codés |
-| 🔵 | Histoire, ligue, éditeur de cartes | Gardés en idée |
+| 🔵 | Handicap, profil | Dans les maquettes, absents des menus tant qu'ils ne sont pas codés |
+| 🔵 | Histoire, éditeur de cartes | Gardés en idée |
