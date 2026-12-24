@@ -78,6 +78,7 @@ const SHAKEN = 9;
 
 /** Le morceau de chaque arène, en fond : les pas et les tirs passent devant */
 const TUNES: Partial<Record<Room["id"], string>> = {
+  town: "assets/music/town.mp3",
   castle: "assets/music/castle.mp3",
 };
 const QUIET = 0.45;
