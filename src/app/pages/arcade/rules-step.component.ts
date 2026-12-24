@@ -63,7 +63,17 @@ const LEVELS: readonly (readonly [Level, string])[] = [
   imports: [IconComponent, TroopFacesComponent],
   template: `
     <section class="card">
-      <h2>La partie</h2>
+      <header>
+        <h2>La partie</h2>
+        <button
+          class="advised"
+          type="button"
+          [disabled]="advised()"
+          (click)="reset()"
+        >
+          <app-icon name="undo" />Conseillées
+        </button>
+      </header>
       @for (gauge of gauges(); track gauge.key) {
         <label class="row gauge">
           {{ gauge.name }}
@@ -106,19 +116,8 @@ const LEVELS: readonly (readonly [Level, string])[] = [
     <section class="card">
       <header>
         <h2>Les bots</h2>
-        <button
-          class="advised"
-          type="button"
-          [disabled]="advised()"
-          (click)="reset()"
-        >
-          <app-icon name="undo" />Conseillées
-        </button>
-      </header>
-      @if (!online()) {
-        <div class="row" role="group" aria-label="Nombre">
-          Nombre
-          <div class="count">
+        @if (!online()) {
+          <div class="count" role="group" aria-label="Nombre">
             <button
               class="button"
               type="button"
@@ -144,8 +143,8 @@ const LEVELS: readonly (readonly [Level, string])[] = [
               <app-icon name="plus" />
             </button>
           </div>
-        </div>
-      }
+        }
+      </header>
       <div class="row" role="group" aria-label="Niveau">
         Niveau
         <div class="options">
@@ -222,17 +221,20 @@ const LEVELS: readonly (readonly [Level, string])[] = [
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 14px;
-      align-content: center;
+      // (trop haut, il défile au lieu de monter sur les étapes)
+      align-content: safe center;
+      overflow-y: auto;
+      scrollbar-width: none;
     }
     .card {
-      gap: 8px;
-      padding: 12px 18px 14px;
+      gap: 4px;
+      padding: 8px 18px 10px;
     }
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 1.4rem;
+      height: 48px;
     }
     .advised {
       display: flex;
@@ -281,7 +283,11 @@ const LEVELS: readonly (readonly [Level, string])[] = [
     .count {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      gap: 6px;
+
+      output {
+        min-width: 76px;
+      }
     }
     .count .button {
       width: 56px;
@@ -302,12 +308,12 @@ const LEVELS: readonly (readonly [Level, string])[] = [
     }
     .more {
       min-width: 0;
-      height: 54px;
+      height: 48px;
       padding: 0 10px;
 
       app-troop-faces {
         flex: 0 0 96px;
-        height: 46px;
+        height: 42px;
         justify-content: flex-start;
       }
 
@@ -332,9 +338,21 @@ const LEVELS: readonly (readonly [Level, string])[] = [
         object-fit: contain;
       }
     }
+    // (étroit : le nom de la troupe sur deux lignes, sans rien dessous)
+    @media (max-width: 860px) {
+      .card + .card .row {
+        grid-template-columns: 4.3rem minmax(0, 1fr);
+      }
+      .more app-troop-faces {
+        flex-basis: 78px;
+      }
+      app-troop-faces + span small {
+        display: none;
+      }
+    }
     @media (min-height: 560px) {
       .card {
-        gap: 20px;
+        gap: 18px;
         padding: 24px 28px 28px;
       }
       .row.gauge {

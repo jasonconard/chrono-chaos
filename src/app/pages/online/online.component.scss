@@ -319,3 +319,38 @@ ul {
     min-height: 48px;
   }
 }
+
+// Le salon tient en entier sur un téléphone étroit
+@media (max-height: 400px) {
+  .lobby {
+    section {
+      gap: 4px;
+      padding: 8px 12px 10px;
+    }
+
+    h2 {
+      font-size: 1rem;
+    }
+
+    .row {
+      min-height: 50px;
+      padding-block: 0;
+    }
+
+    .round {
+      width: 42px;
+      height: 42px;
+    }
+  }
+}
+
+@media (max-width: 860px) {
+  .lobby header small {
+    font-size: 0.74rem;
+  }
+
+  // (la place du nom de la troupe)
+  .row app-face:nth-of-type(n + 3) {
+    display: none;
+  }
+}

@@ -220,7 +220,8 @@ app-mode-dial {
   }
 
   small {
-    font-size: clamp(0.8rem, 1.3vw, 1rem);
+    // (« Bureaux des années 90 » ne touche pas sa voisine)
+    font-size: clamp(0.7rem, 1.4vw, 1rem);
     font-weight: 500;
     white-space: nowrap;
     color: var(--dim);

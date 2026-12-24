@@ -150,6 +150,13 @@ label {
   }
 }
 
+// Les trois rangées de la troupe passent avant l'explication
+@media (max-height: 400px) {
+  .hint {
+    display: none;
+  }
+}
+
 @media (min-height: 560px) {
   section {
     gap: 12px;

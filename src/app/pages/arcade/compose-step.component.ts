@@ -95,7 +95,7 @@ import { TroopFacesComponent, faceOfMember } from "./troop-faces.component";
           Impossible d’enregistrer sur cet appareil.
         </p>
       } @else {
-        <p>S’il en manque, d’autres sont tirés au hasard.</p>
+        <p class="hint">S’il en manque, d’autres sont tirés au hasard.</p>
       }
     </section>
     @if (basing()) {
