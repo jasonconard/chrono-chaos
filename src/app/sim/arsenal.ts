@@ -13,7 +13,10 @@ export const dry = ({ def, ammo, spare }: Weapon): boolean =>
   !def.melee && ammo === 0 && spare === 0;
 
 /** L'arme portée qui prend ces balles : celles d'un pistolet vont aussi à la paire */
-export function owned({ weapon, bag }: Fighter, def: WeaponDef): Weapon | undefined {
+export function owned(
+  { weapon, bag }: Fighter,
+  def: WeaponDef,
+): Weapon | undefined {
   const all = [weapon, ...bag];
   return (
     all.find((one) => one.def === def) ??

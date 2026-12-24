@@ -44,9 +44,11 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 | 🟠 | Nouveau personnage : Monica Gothica | Organiste gothique, d'après une illustration ; dans la troupe. À juger : sa voix (hauteur 1,08, réglable dans la vue debug). Défauts connus : le pied effleure le volant en course |
 | 🟡 | Carte « Tour Kurosaki » (années 90) | Étages 60 à 62, vitres et vide, atrium, travaux ; jusqu'à 10 combattants si c'est fluide |
 | 🟡 | Carte « Bourbon Alley » (années 30) | Nuit après la pluie, bar clandestin, banque, garage, hôtel, toits |
-| 🟡 | Onze nouvelles armes | Lance-grenades, lance-roquettes, calibre 12, 9 mm, pistolet-mitrailleur, 1911, précision, mine laser, Molotov, poing américain, extincteur |
+| 🟠 | Douze nouvelles armes | Lance-grenades, lance-roquettes, fusil à pompe calibre 12, 9 mm (seul et en paire), micro-mitraillette, 1911, précision à lunette, mines laser, Molotov, poing américain, extincteur. L'ancien fusil à pompe s'appelle « Canon scié » |
+| 🟠 | Le souffle des explosions pousse | Tout le monde, tireur compris : on peut sauter plus haut avec une roquette |
+| 🟠 | Bots : ils vont s'équiper | Une arme du set d'abord, et un détour pour celles qu'ils n'ont pas |
 | 🟡 | Six nouveaux personnages | Détective, chanteuse de jazz, parrain ; flic en débardeur, femme d'affaires, informaticien |
-| 🟡 | Musiques des deux nouvelles cartes | Jazz années 30, tension années 90 |
+| 🟠 | Musiques des deux nouvelles cartes | « Bourbon » (swing, 1 min 24) et « Kurosaki » (film d'action, 1 min 56), composées en code |
 | 🟠 | Gyroscope : jauge à 16 crans | De ×0,25 à ×4, « Non » au premier cran ; l'ancien choix est repris |
 | 🟠 | HUD dans le même style | Panneaux coupés, santé en segments cyan (rouge à bout), boutons à huit côtés, à la même place |
 | 🟠 | Règles de la partie | Victimes (jauge de 5 à 100), durée (jauge de 3 min à 1 h, puis sans limite), un tir tue, soins, nombre et niveau des bots, armes |

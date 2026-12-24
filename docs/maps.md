@@ -28,7 +28,7 @@ Les numéros sont ceux du plan. « 2ᵉ du set » : la deuxième des cinq armes 
 | 1 | Saloon, derrière le comptoir | 2ᵉ du set | Revolvers |
 | 2 | Plateforme du château d'eau | 3ᵉ | Arc |
 | 3 | Barbier | 4ᵉ | Lance-pierre |
-| 4 | Toit de l'épicerie | 5ᵉ | Fusil à pompe |
+| 4 | Toit de l'épicerie | 5ᵉ | Canon scié |
 | 5 | Banque, dans la chambre forte | 2ᵉ | Revolvers |
 | 6 | Shérif, dans la cellule | 3ᵉ | Arc |
 | 7 | Hôtel, chambre à l'étage, près du balcon | 4ᵉ | Lance-pierre |
@@ -111,7 +111,7 @@ Il pend au milieu de la grande salle, juste devant le trône. **Tirer sur sa cha
 | 1 | Grande salle, derrière le trône | 2ᵉ du set | Revolvers |
 | 2 | Cachots, dans la cave | 3ᵉ | Arc |
 | 3 | Terrasse, au-dessus de la cuisine | 4ᵉ | Lance-pierre |
-| 4 | Chapelle, au fond | 5ᵉ | Fusil à pompe |
+| 4 | Chapelle, au fond | 5ᵉ | Canon scié |
 | 5 | Écurie | 2ᵉ | Revolvers |
 | 6 | Laboratoire, en haut de la tour | 3ᵉ | Arc |
 | 7 | Salle du treuil, au-dessus de l'entrée | 4ᵉ | Lance-pierre |

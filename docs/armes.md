@@ -1,12 +1,12 @@
 # Les armes
 
-33 armes de toutes les époques. Les chiffres viennent de `src/app/sim/weapon.ts` et `src/app/sim/armory.ts` : en changer un là-bas demande de le changer ici.
+45 armes de toutes les époques. Les chiffres viennent de `src/app/sim/weapon.ts` et `src/app/sim/armory.ts` : en changer un là-bas demande de le changer ici.
 
 Voir aussi : [personnages](personnages.md) · [maps](maps.md) · [succès](succes.md)
 
 ## Règles communes
 
-**Le set.** Avant une partie, on choisit cinq armes. La première est celle que tout le monde a au départ, bots compris. Les quatre autres sont posées dans l'arène ([où ?](maps.md)) et reviennent 20 s après avoir été prises. Set de départ : revolver, revolvers, arc, lance-pierre, fusil à pompe. En ligne, ce sont les armes de l'hôte.
+**Le set.** Avant une partie, on choisit cinq armes. La première est celle que tout le monde a au départ, bots compris. Les quatre autres sont posées dans l'arène ([où ?](maps.md)) et reviennent 20 s après avoir été prises (45 s pour le lance-grenades, le lance-roquettes et le fusil de précision). Chaque carte propose son set (`SETS`, `src/app/game/loadout.ts`) : revolver, revolvers, arc, lance-pierre, canon scié pour la ville et le château ; 9 mm, paire de 9 mm, micro-mitraillette, fusil de précision, lance-grenades pour la tour ; revolver, 1911, Tommy gun, fusil à pompe, Molotov pour les ruelles. En ligne, ce sont les armes de l'hôte.
 
 **Les dégâts.** Chacun a 100 points de santé. L'endroit touché multiplie les dégâts de l'arme :
 
@@ -22,7 +22,7 @@ Les colonnes « coups pour abattre » en tiennent compte, contre quelqu'un en pl
 
 **Le sac.** On garde toutes les armes ramassées, et on les perd en mourant.
 
-**Le recul.** Font monter le viseur, de la plus forte à la plus faible : Tromblon, Mousquet, Fusil à pompe, Silex, Fusil à vapeur, Revolver, Parapluie-fusil, Revolvers.
+**Le recul.** Font monter le viseur, de la plus forte à la plus faible : Tromblon, Mousquet, Canon scié, Lance-roquettes, Fusil à pompe, Silex, Fusil de précision, Fusil à vapeur, puis les pistolets.
 
 **L'arme fétiche.** C'est l'arme qui va avec un personnage par son histoire. Elle ne change rien au jeu : tout le monde peut tout prendre.
 
@@ -42,8 +42,11 @@ Un tir par appui, ou à leur cadence si on tient.
 | <img src="../src/assets/menu/arms/acid.webp" height="34" alt=""> | **Glande à acide** | 34 | 2 / 4 | 0,26 s | 10 | 40 | 1,6 s | 60 m | Xzirr |
 | <img src="../src/assets/menu/arms/umbrella.webp" height="34" alt=""> | **Parapluie-fusil** | 58 | 2 / 3 | 0,5 s | 5 | 20 | 1,6 s | 60 m | Miss Ada |
 | <img src="../src/assets/menu/arms/wand.webp" height="34" alt=""> | **Baguette magique** | 38 | 2 / 4 | 0,36 s | 8 | 32 | 1 s | 60 m | Rosa |
+| <img src="../src/assets/menu/arms/nine.webp" height="34" alt=""> | **Pistolet 9 mm** | 31 | 3 / 5 | 0,17 s | 15 | 60 | 1,3 s | 60 m | — |
+| <img src="../src/assets/menu/arms/ninepair.webp" height="34" alt=""> | **Pistolets 9 mm** | 31 | 3 / 5 | 0,1 s | 30 | 60 | 2 s | 60 m | — |
+| <img src="../src/assets/menu/arms/colt.webp" height="34" alt=""> | **Pistolet 1911** | 46 | 2 / 3 | 0,27 s | 7 | 28 | 1,3 s | 60 m | — |
 
-« Revolvers » est la paire : ramasser un deuxième revolver la donne. Les deux tirent tour à tour.
+« Revolvers » est la paire : ramasser un deuxième revolver la donne. Les deux tirent tour à tour. Pareil pour les 9 mm.
 
 ## Automatiques
 
@@ -55,6 +58,7 @@ Tenir le tir. Elles perdent leur force avec la distance.
 | <img src="../src/assets/menu/arms/kalash.webp" height="34" alt=""> | **Kalachnikov** | 25 | 3 / 5 | 0,12 s | 30 | 90 | 2 s | 20 → 50 m | Katya |
 | <img src="../src/assets/menu/arms/sten.webp" height="34" alt=""> | **Mitraillette** | 21 | 4 / 6 | 0,1 s | 28 | 84 | 1,7 s | 12 → 34 m | Lucienne |
 | <img src="../src/assets/menu/arms/minigun.webp" height="34" alt=""> | **Sulfateuse** | 14 | 5 / 9 | 0,06 s | 90 | 90 | 3 s | 16 → 44 m | BR-U7 |
+| <img src="../src/assets/menu/arms/uzi.webp" height="34" alt=""> | **Micro-mitraillette** | 17 | 4 / 8 | 0,07 s | 32 | 96 | 1,5 s | 8 → 26 m | — |
 
 ## Gerbes
 
@@ -63,7 +67,10 @@ Elles pardonnent une visée imprécise. Redoutables de près, presque rien au-de
 |  | Arme | Dégâts | Coups pour abattre (tête / torse) | Entre deux tirs | Chargeur | Réserve | Recharger | Pleins dégâts → plus que 15 % | Arme fétiche de |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | <img src="../src/assets/menu/arms/blunder.webp" height="34" alt=""> | **Tromblon** | 120 | 1 / 2 | 0,4 s | 1 | 11 | 1,5 s | 3 → 15 m | Citoyenne Margot |
-| <img src="../src/assets/menu/arms/sawed.webp" height="34" alt=""> | **Fusil à pompe** | 100 | 1 / 2 | 0,7 s | 5 | 20 | 2,2 s | 3 → 15 m | Rouille |
+| <img src="../src/assets/menu/arms/sawed.webp" height="34" alt=""> | **Canon scié** | 100 | 1 / 2 | 0,7 s | 5 | 20 | 2,2 s | 3 → 15 m | Rouille |
+| <img src="../src/assets/menu/arms/pump.webp" height="34" alt=""> | **Fusil à pompe** (calibre 12) | 105 | 1 / 2 | 0,85 s | 8 | 16 | 0,5 s par cartouche | 5 → 21 m | — |
+
+Le fusil à pompe se recharge cartouche par cartouche : tirer interrompt le rechargement, avec celles déjà glissées.
 
 ## Un coup, puis recharger
 
@@ -99,6 +106,25 @@ Tenir pour lancer plus loin : un arc montre la trajectoire, un cercle rouge la z
 - Elles explosent à l'arrivée. Au bord de l'explosion, il reste 30 % des dégâts ; un mur protège.
 - Celui qui lance est blessé aussi s'il est trop près. Se faire sauter ne rapporte pas de point.
 
+## Explosifs et pièges
+
+|  | Arme | Dégâts au centre | Rayon | Chargeur | Réserve | Recharger | Comment elle marche |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| <img src="../src/assets/menu/arms/launcher.webp" height="34" alt=""> | **Lance-grenades** | 95 | 3,4 m | 6 | 6 | 2,6 s | La grenade rebondit, et explose au bout de 2 s ou en touchant quelqu'un. |
+| <img src="../src/assets/menu/arms/rocket.webp" height="34" alt=""> | **Lance-roquettes** | 135 | 4,2 m | 1 | 3 | 2,6 s | Tout droit, 26 m/s : on peut l'esquiver. |
+| <img src="../src/assets/menu/arms/mine.webp" height="34" alt=""> | **Mines laser** | 120 | 3,6 m | 1 | 2 | 0,8 s | Se collent à 2,6 m au plus, au sol, au mur ou au plafond. Le rayon s'allume, et qui le coupe saute. Un tir les fait exploser. |
+| <img src="../src/assets/menu/arms/molotov.webp" height="34" alt=""> | **Cocktails Molotov** | 25 + 30 par seconde | 2,3 m | 1 | 3 | 1,1 s | Se lance comme la dynamite, puis brûle 6 s. Les bots évitent les flammes. |
+
+**Le souffle.** Toute explosion pousse ceux qui sont autour, le tireur aussi : avec le lance-grenades ou le lance-roquettes, on se blesse moins soi-même (la moitié, ou 40 %), assez pour sauter plus haut grâce à une explosion. Attention près du vide.
+
+## À la lunette
+
+| | Arme | Dégâts | Chargeur | Réserve | Recharger | Portée |
+| --- | --- | --- | --- | --- | --- | --- |
+| <img src="../src/assets/menu/arms/sniper.webp" height="34" alt=""> | **Fusil de précision** | 72 (108 à la tête : un coup) | 4 | 8 | 2,4 s | 140 m |
+
+Tenir le tir pour regarder dans la lunette, relâcher pour tirer. L'image flotte un peu : s'accroupir la calme. Un appui trop bref tire moins fort.
+
 ## Corps à corps
 
 Ni munitions ni rechargement ; le coup balaie devant soi. Appui bref : coup normal. Tenir 0,7 s puis relâcher : coup fort, dégâts × 1,8.
@@ -114,6 +140,10 @@ Ni munitions ni rechargement ; le coup balaie devant soi. Appui bref : coup norm
 | <img src="../src/assets/menu/arms/guitar.webp" height="34" alt=""> | **Guitare** | 80 | 144 | 1 / 2 | 1 / 1 | 0,66 s | 2,2 m | Roxy Tonnerre |
 | <img src="../src/assets/menu/arms/pan.webp" height="34" alt=""> | **Poêle à frire** | 55 | 99 | 2 / 3 | 1 / 2 | 0,42 s | 1,9 m | Chef Gaston |
 | <img src="../src/assets/menu/arms/hammer.webp" height="34" alt=""> | **Marteau à plasma** | 105 | 189 | 1 / 2 | 1 / 1 | 0,85 s | 2,3 m | Juno |
+| <img src="../src/assets/menu/arms/knuckles.webp" height="34" alt=""> | **Poing américain** | 42 | 84 | 2 / 3 | 1 / 2 | 0,24 s | 1,8 m | — |
+| <img src="../src/assets/menu/arms/extinguisher.webp" height="34" alt=""> | **Extincteur** | 75 | 135 | 1 / 2 | 1 / 1 | 0,6 s | 2 m | — |
+
+Le poing américain s'arme en 0,5 s et son coup fort double les dégâts. Le coup fort de l'extincteur lâche un nuage : les bots ne voient plus à travers.
 
 ## Ajouter une arme
 

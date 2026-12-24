@@ -68,7 +68,7 @@ L'écran titre lance une **partie rapide** : la dernière carte, les dernières 
 3. **Règles** (`src/app/game/match-rules.ts`) : 5 à 100 victimes (ou 1 à 100 vies en survie), de 3 minutes à une heure ou sans limite, un tir tue, soins, tir allié en équipe, 1 à 7 bots, leur niveau, et les armes. « Conseillées » revient aux règles prévues pour le mode. En ligne, c'est toujours chacun pour soi avec les règles d'origine.
 4. **Perso**.
 
-On choisit parmi 38 personnages (ou un au hasard), et cinq armes pour la carte, parmi 33. La première est celle que tout le monde a au départ, bots compris ; les quatre autres sont posées dans l'arène, à la place des armes habituelles, et reviennent 20 s après avoir été prises. Toucher une place, puis une arme ; « Set au hasard » en tire cinq. En ligne, ce sont les armes de l'hôte ; chacun garde son personnage. On y va aussi depuis la fin d'une partie, hors ligne, pour rejouer aussitôt avec un autre choix.
+On choisit parmi 38 personnages (ou un au hasard), et cinq armes pour la carte, parmi 45. La première est celle que tout le monde a au départ, bots compris ; les quatre autres sont posées dans l'arène, à la place des armes habituelles, et reviennent 20 s après avoir été prises. Toucher une place, puis une arme ; « Set au hasard » en tire cinq. En ligne, ce sont les armes de l'hôte ; chacun garde son personnage. On y va aussi depuis la fin d'une partie, hors ligne, pour rejouer aussitôt avec un autre choix.
 
 On garde toutes les armes ramassées, et on passe de l'une à l'autre ; elles se perdent en mourant. Une arme rangée pendant qu'on la recharge est à recharger de nouveau. Les bots prennent celle qui convient à la distance.
 
@@ -78,10 +78,14 @@ Chaque arme a une réserve limitée, en plus de son chargeur (`spare` dans les c
 | --- | --- |
 | Pistolets, fusils | Un tir par appui, ou à leur cadence si on tient. Les revolvers vont par un ou par deux. |
 | Automatiques (kalachnikov, Tommy gun, mitraillette, sulfateuse) | Tenir le tir. Moins de dégâts de loin. |
-| Fusil à pompe, tromblon | Pardonnent une visée imprécise ; redoutables de près, presque rien au-delà de 15 m. |
+| Canon scié, fusil à pompe, tromblon | Pardonnent une visée imprécise ; redoutables de près, presque rien au-delà de 15 m. |
 | Un coup (mousquet, silex, arbalète, sarbacane) | Font mal, puis il faut recharger. |
 | Corps à corps (katana, hache, batte, poêle…) | Balaient devant soi à 2 ou 3 m. Un appui bref : coup normal ; tenir 0,7 s puis relâcher : coup fort, dégâts × 1,8. Ni munitions ni rechargement. |
 | Dynamite, potions | Tenir pour lancer plus loin (un arc montre la trajectoire, un cercle rouge la zone touchée), relâcher. Explosent à l'arrivée ; celui qui lance est blessé aussi s'il est à moins de 4 m (3 m pour les potions) ; se faire sauter ne rapporte pas de point. |
+| Molotov | Se lance pareil, puis brûle 6 s. |
+| Lance-grenades, lance-roquettes | La grenade rebondit et explose après 2 s ou sur quelqu'un ; la roquette file droit. Le souffle pousse tout le monde, tireur compris. |
+| Mines laser | Se collent au sol, aux murs, au plafond ; couper le rayon les fait sauter, un tir aussi. |
+| Fusil de précision | Tenir pour viser à la lunette, relâcher pour tirer ; accroupi, l'image flotte moins. |
 | Arc, lance-pierre | Tenir pour tendre, relâcher. |
 
 Tous les chiffres sont dans `src/app/sim/armory.ts` et `src/app/sim/weapon.ts`.
@@ -142,7 +146,7 @@ Le gyroscope et les vibrations se règlent dans les réglages, depuis le menu ou
 
 Les menus aussi répondent, par un son et une vibration (`src/app/shared/ui-feel.ts`) : le service écoute toute la page et reconnaît le bouton touché, donc un nouveau bouton n'a rien à ajouter. `data-cue` impose un autre retour. Les sons suivent « Volume » et « Tirs et bruits ».
 
-La **musique des menus** (« Néon », deux minutes en boucle, `src/assets/music/menu.mp3`) démarre au premier appui, passe d'un écran à l'autre et s'efface au lancement d'une partie (`src/app/shared/menu-music.ts`). Elle a son volume dans les réglages ; à zéro, elle n'est pas chargée. En partie, chaque carte peut avoir son morceau, plus bas que les bruits (`TUNES`, dans `src/app/game/shooting.ts`) : « Cow-boy » pour la ville, « Gothique » pour le château.
+La **musique des menus** (« Néon », deux minutes en boucle, `src/assets/music/menu.mp3`) démarre au premier appui, passe d'un écran à l'autre et s'efface au lancement d'une partie (`src/app/shared/menu-music.ts`). Elle a son volume dans les réglages ; à zéro, elle n'est pas chargée. En partie, chaque carte peut avoir son morceau, plus bas que les bruits (`TUNES`, dans `src/app/game/shooting.ts`) : « Cow-boy » pour la ville, « Gothique » pour le château, « Bourbon » pour les ruelles, « Kurosaki » pour la tour.
 
 Tendre l'arc se sent dans la main : des impulsions de plus en plus fortes, un déclic à fond, puis un léger tremblement tant qu'on tient (`effort` dans `src/app/haptics/haptics.ts`). Le lance-pierre fait pareil, en plus souple.
 
@@ -191,7 +195,7 @@ Le panneau de mesures se montre avec « Afficher les FPS », dans les réglages.
 | `src/app/game/` | La boucle qui relie tout. |
 | `src/app/pages/`, `hud/`, `shared/` | Les écrans Angular. |
 | `android/` | Le projet de l'app Android (Capacitor). |
-| `design/` | Sources Blender : 38 personnages, 32 armes, animations et leurs scripts. |
+| `design/` | Sources Blender : 38 personnages, 44 armes, animations et leurs scripts. |
 
 `design/viewmodels/` contient les armes vues à la première personne, `design/props/` les objets du décor. Chaque script refait son `.glb`, à copier dans `src/assets/` :
 
@@ -228,7 +232,7 @@ L'ambiance de chaque carte (`src/app/audio/scenery.ts` : qui s'entend où et qua
 node --env-file=.env tools/make-sounds.mjs          # ce qui manque, sans rien dépenser
 node --env-file=.env tools/make-sounds.mjs <nom>    # fabrique ce son (crédits)
 node tools/make-ambience.mjs                        # ambiance des cartes : aucun crédit
-node tools/make-music.mjs neon                      # musiques : neon va dans src/assets/music/menu.mp3, cowboy dans town.mp3, gothique dans castle.mp3
+node tools/make-music.mjs neon                      # musiques : neon va dans src/assets/music/menu.mp3, cowboy dans town.mp3, gothique dans castle.mp3, bourbon dans alley.mp3, kurosaki dans tower.mp3
 node tools/listen.mjs                               # page d'écoute : design/sounds/ecoute.html
 node tools/make-bank.mjs                            # réunit les sons gardés pour le jeu
 ```
