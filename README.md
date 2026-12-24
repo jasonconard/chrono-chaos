@@ -76,7 +76,7 @@ L'horloge de l'écran titre passe d'une carte à l'autre toutes les huit seconde
 
 La troupe (`src/app/game/troops.ts`) dit parmi qui les bots sont tirés : celle que la carte conseille, un thème, tout le monde, ou la sienne (dix au plus, de douze personnages, créés compris). Trop petite, elle est complétée au hasard.
 
-On choisit parmi 44 personnages (ou un au hasard), et cinq armes pour la carte, parmi 45. La première est celle que tout le monde a au départ, bots compris ; les quatre autres sont posées dans l'arène, à la place des armes habituelles, et reviennent 20 s après avoir été prises. Toucher une place, puis une arme ; « Set au hasard » en tire cinq. En ligne, ce sont les armes de l'hôte ; chacun garde son personnage. On y va aussi depuis la fin d'une partie, hors ligne, pour rejouer aussitôt avec un autre choix.
+On choisit parmi 44 personnages (ou un au hasard), et cinq armes pour la carte, parmi 47. La première est celle que tout le monde a au départ, bots compris ; les quatre autres sont posées dans l'arène, à la place des armes habituelles, et reviennent 20 s après avoir été prises. Toucher une place, puis une arme ; « Set au hasard » en tire cinq. En ligne, ce sont les armes de l'hôte ; chacun garde son personnage. On y va aussi depuis la fin d'une partie, hors ligne, pour rejouer aussitôt avec un autre choix.
 
 On garde toutes les armes ramassées, et on passe de l'une à l'autre ; elles se perdent en mourant. Une arme rangée pendant qu'on la recharge est à recharger de nouveau. Les bots prennent celle qui convient à la distance.
 
@@ -135,7 +135,7 @@ Un bot réagit selon l'endroit touché, avec un cri à sa voix, et tombe aussi d
 
 ## L'arène
 
-Quatre cartes au choix (`src/app/sim/maps.ts`), ou au hasard : la ville de western, le château de Froidecuisse, la tour Kurosaki (bureaux des années 90, au 60ᵉ étage et plus) et Bourbon Alley (quartier des années 30, la nuit). En ligne, l'hôte choisit. Détails : [docs/maps.md](docs/maps.md).
+Cinq cartes au choix (`src/app/sim/maps.ts`), ou au hasard : la ville de western, le château de Froidecuisse, la tour Kurosaki (bureaux des années 90, au 60ᵉ étage et plus), Bourbon Alley (quartier des années 30, la nuit) et la Planète K (canyon à gravité réduite, tempêtes de sable et tourelle ; décor provisoire). En ligne, l'hôte choisit. Détails : [docs/maps.md](docs/maps.md).
 
 Les parties se jouent dans une ville de western de 56 × 36 m (`src/app/sim/town.ts`), l'entraînement dans la salle aux cibles (`src/app/sim/room.ts`). Le plan et les collisions sont des blocs simples ; neuf bâtiments à l'architecture différente (saloon à balcon, banque à dôme, église à flèche, hôtel à tourelle, grange, prison de moellons, forge en rondins, barbier, épicerie en adobe) les habillent. On monte à l'étage du saloon et de l'hôtel par un escalier intérieur ou par celui de la ruelle, et on ressort sur le balcon ; les bots aussi. Une clôture à claire-voie ferme l'arène : elle arrête les joueurs, pas les balles. Au-delà, un désert, la voie ferrée, une ferme, une mine et un village en basse résolution (`design/town/outskirts.py`).
 

@@ -141,10 +141,10 @@ export const PLANET: Room = {
     { x: -5, y: R, z: 20, gives: PAIR },
     { x: 15, y: P, z: -23.6, gives: BOW },
     { x: -15, y: P, z: -19.5, gives: PAIR },
-    // Le dortoir, la soute, le ravin à l'est
-    { x: 38, y: 0, z: 5, gives: SLING },
+    // Le ravin à l'est, la soute, le dortoir
+    { x: 24, y: R, z: 16.5, gives: SLING },
     { x: -39.5, y: 0, z: 0, gives: PAIR },
-    { x: 24, y: R, z: 16.5, gives: BOW },
+    { x: 38, y: 0, z: 5, gives: BOW },
   ],
   kits: [
     { x: -20, y: 0, z: -1, gives: "health" },

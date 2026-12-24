@@ -6,13 +6,16 @@ Ce qui reste à faire ou à essayer. Ce qui est terminé passe dans [l'historiqu
 
 ## En cours : Planète K
 
-Plan validé le 24 décembre 2026 (`design/planet/plan.ts`).
+Jouable, avec un décor provisoire (`src/app/sim/planet.ts`, [docs/maps.md](docs/maps.md)).
 
 | État | Sujet | Détail |
 | --- | --- | --- |
-| 🟡 | La carte | Environ 90 × 55 m : vaisseau écrasé à l'ouest, bunker à l'est ; plateau, canyon avec son arche, et ravin entre les deux. Trois paires de départs se voient encore, à déplacer |
-| 🟡 | Ses surprises | Gravité réduite, tempête de sable par moments, tourelle fixe sur le toit du bunker |
-| 🟡 | Ses armes et sa troupe | Fusil de précision à énergie, pistolet alien, deux ou trois personnages (alien, soldat du bunker) |
+| 🟠 | La carte et ses surprises | Parcours, sauts, tempête et tourelle : à essayer sur le téléphone, au doigt et à la manette |
+| 🟠 | Ses deux armes | Fusil cafteur et postillonneur : à essayer sur le téléphone |
+| 🔵 | Son décor | Vaisseau, bunker, rochers et tourelle à modeler ; les blocs peints en tiennent lieu |
+| 🟡 | Sa troupe | Deux ou trois personnages (alien, soldat du bunker). « Équipage perdu » réunit des anciens en attendant |
+| 🔵 | Sa musique | Aucune pour l'instant |
+| 🔵 | La tourelle en ligne | Hors service : la pose des joueurs ne dit pas qui la tient |
 
 ## Ensuite : Villa Sépulcre
 

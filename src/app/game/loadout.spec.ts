@@ -1,4 +1,6 @@
+import { ARENAS } from "../sim/arenas";
 import { DEFAULT_SET, readSet } from "../sim/armory";
+import { createWorld } from "../sim/world";
 import {
   Loadout,
   drawSet,
@@ -77,6 +79,17 @@ describe("set conseillé d'une carte", () => {
     expect(tower).toContain("sniper");
     expect(readSet([...tower])).toEqual(tower);
     expect(fitSet(tower, "alley")).toContain("molotov");
+    // (chaque arme de la Planète K dans son camp)
+    const world = createWorld(ARENAS.planet, { set: fitSet(tower, "planet") });
+    const where = (id: string) =>
+      world.pickups
+        .filter(({ loot, gives }) => !loot && gives.id === id)
+        .map(({ x, y, z }) => [x, y, z]);
+    expect(where("beam")).toContainEqual([-32.5, 3.8, 5]);
+    expect(where("ricochet")).toEqual([
+      [-5, -3, 20],
+      [-39.5, 0, 0],
+    ]);
     expect(readSet([...fitSet(tower, "alley")])).not.toBeNull();
     expect(fitSet(tower, "town")).toEqual(DEFAULT_SET);
     expect(fitSet(tower, null)).toEqual(DEFAULT_SET);

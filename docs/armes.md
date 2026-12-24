@@ -6,7 +6,7 @@ Voir aussi : [personnages](personnages.md) · [maps](maps.md) · [succès](succe
 
 ## Règles communes
 
-**Le set.** Avant une partie, on choisit cinq armes. La première est celle que tout le monde a au départ, bots compris. Les quatre autres sont posées dans l'arène ([où ?](maps.md)) et reviennent 20 s après avoir été prises (45 s pour le lance-grenades, le lance-roquettes, le fusil de précision et le fusil cafteur). Chaque carte propose son set (`SETS`, `src/app/game/loadout.ts`) : revolver, revolvers, arc, lance-pierre, canon scié pour la ville et le château ; 9 mm, paire de 9 mm, micro-mitraillette, fusil de précision, lance-grenades pour la tour ; revolver, 1911, Tommy gun, fusil à pompe, Molotov pour les ruelles. En ligne, ce sont les armes de l'hôte.
+**Le set.** Avant une partie, on choisit cinq armes. La première est celle que tout le monde a au départ, bots compris. Les quatre autres sont posées dans l'arène ([où ?](maps.md)) et reviennent 20 s après avoir été prises (45 s pour le lance-grenades, le lance-roquettes, le fusil de précision et le fusil cafteur). Chaque carte propose son set (`SETS`, `src/app/game/loadout.ts`) : revolver, revolvers, arc, lance-pierre, canon scié pour la ville et le château ; 9 mm, paire de 9 mm, micro-mitraillette, fusil de précision, lance-grenades pour la tour ; revolver, 1911, Tommy gun, fusil à pompe, Molotov pour les ruelles ; pistolet à rayons, fusil cafteur, fusil laser, lance-grenades, postillonneur pour la Planète K. En ligne, ce sont les armes de l'hôte.
 
 **Les dégâts.** Chacun a 100 points de santé. L'endroit touché multiplie les dégâts de l'arme :
 

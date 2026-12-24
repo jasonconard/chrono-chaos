@@ -1,6 +1,6 @@
 # Les maps
 
-Cinq lieux : une ville de western, un château, une tour de bureaux et un quartier des années 30 pour les parties, une salle pour l'entraînement. La carte se choisit dans le menu Arcade, ou au hasard ; en ligne, l'hôte choisit pour tous.
+Six lieux : une ville de western, un château, une tour de bureaux, un quartier des années 30 et une planète lointaine pour les parties, une salle pour l'entraînement. La carte se choisit dans le menu Arcade, ou au hasard ; en ligne, l'hôte choisit pour tous.
 
 Voir aussi : [armes](armes.md) · [personnages](personnages.md) · [succès](succes.md)
 
@@ -305,6 +305,59 @@ Sons d'ambiance : piano et brouhaha au bar, vapeur, gouttières, rafales, métro
 
 Le sablier attend en A.
 
+## Planète K
+
+![L'arche de la Planète K](images/planete.webp)
+
+- **Taille :** 90 × 55 m, du ravin (−3 m) à l'arche (5,2 m), pour 10 combattants.
+- **Moment :** une planète lointaine, sous un ciel ocre et brumeux.
+- **Partie :** les mêmes règles que dans la ville.
+- **Décor :** provisoire, des blocs peints. Le vrai reste à modeler.
+- **Code :** `src/app/sim/planet.ts`.
+
+![Plan de la Planète K](images/plan-planete.svg)
+
+Un vaisseau écrasé à l'ouest, un bunker à l'est. Trois chemins les relient : le plateau au nord, le canyon et son arche au milieu, le ravin au sud. En doré sur le plan : les rampes et les escaliers.
+
+### Ses surprises
+
+| | À savoir |
+| --- | --- |
+| **Gravité réduite** | 11 m/s² : on saute à près de 1,90 m, et tout ce qu'on lance va plus loin. Les bots en profitent aussi. |
+| **Tempête de sable** | La première au bout de 40 s, puis toutes les 75 s. Annoncée 3 s avant, elle dure 12 s : on n'y voit plus qu'à 12 m, bots compris. En ligne, elle est la même pour tous. |
+| **Tourelle du bunker** | Sur le toit, tournée vers l'ouest, sur 120°. On s'y installe avec le bouton d'action ; le même bouton ou un saut la fait quitter. Tirer la chauffe : à fond, elle se bloque 3 s. La tête du servant dépasse, et elle ne voit pas ce qui est tout près, sous le parapet, ni le fond du ravin. Les bots s'en servent. Hors service en ligne. |
+
+### Où sont les armes
+
+| N° | Endroit | Arme | Avec le set conseillé |
+| --- | --- | --- | --- |
+| 1 | Pont du vaisseau, face à la tourelle | 2ᵉ du set | Fusil cafteur |
+| 2 | Toit du bunker | 3ᵉ | Fusil laser |
+| 3 | En haut de l'arche | 4ᵉ | Lance-grenades |
+| 4 | Milieu du ravin | 5ᵉ | Postillonneur |
+| 5 | Plateau, à l'est | 2ᵉ | Fusil cafteur |
+| 6 | Plateau, à l'ouest | 3ᵉ | Fusil laser |
+| 7 | Ravin, à l'est | 4ᵉ | Lance-grenades |
+| 8 | Soute du vaisseau | 5ᵉ | Postillonneur |
+| 9 | Dortoir du bunker | 2ᵉ | Fusil cafteur |
+
+### Où sont les soins et les armures
+
+| Kit | Endroits |
+| --- | --- |
+| Soin | Canyon (un de chaque côté de l'arche), ravin à l'ouest, sous-sol du bunker |
+| Armure | Arche, plateau |
+
+### Les zones
+
+| Zone | Où |
+| --- | --- |
+| A | Sous l'arche |
+| B | Le poste de pilotage du vaisseau |
+| C | La salle de garde du bunker |
+
+Le sablier attend en A.
+
 ## La salle d'entraînement
 
 ![Plan de la salle d'entraînement](images/plan-entrainement.svg)
@@ -331,4 +384,6 @@ Le sablier attend en A.
 - Le château est bâti avec `src/app/sim/masonry.ts` (remplir, creuser, escaliers), et ses murs sont dessinés d'après ces mêmes blocs : après un changement, `node tools/castle-blocks.mjs` et `node tools/walkable.mjs`, puis `design/castle/castle.py` avec Blender, puis copier `castle.glb` dans `src/assets/castle/`. `castle.spec.ts` fait les mêmes vérifications que pour la ville.
 - La tour, pareil : `node tools/tower-blocks.mjs --sight` (l'option recalcule ce qu'on voit d'où, 3 minutes) et `node tools/walkable.mjs`, puis `design/tower/tower.py` avec Blender, qui copie `tower.glb` dans `src/assets/tower/`. Ses lumières sont calculées d'avance, sans soleil : l'ombre des personnages est une simple tache. `tower.spec.ts` vérifie le reste.
 - Bourbon Alley, pareil : `node tools/alley-blocks.mjs` et `node tools/walkable.mjs`, puis `design/alley/alley.py` avec Blender, puis copier `alley.glb` dans `src/assets/alley/`. `alley.spec.ts` vérifie aussi que les bots montent sur les toits et en redescendent.
+- Planète K, pareil : `node tools/planet-blocks.mjs` et `node tools/walkable.mjs`. Ses blocs sont dessinés tels quels par `src/app/render/planet-view.ts`, en attendant son décor. `planet.spec.ts` vérifie aussi les zones et tous les niveaux.
+- Une carte peut avoir sa gravité (`gravity`), sa tempête (`storms`) et sa tourelle (`turret`) : trois champs de `Room`, dans `src/app/sim/room.ts`.
 - Augmenter `VERSION` dans `src/app/net/config.ts`.
