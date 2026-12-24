@@ -17,14 +17,15 @@ Jouable, avec un décor provisoire (`src/app/sim/planet.ts`, [docs/maps.md](docs
 | 🔵 | Petits défauts des nouvelles pièces | Chignon et longs cheveux qui traversent le casque du désert, sacoche et plaques qui dépassent à genoux, lacets qui percent l'ourlet |
 | 🔵 | La tourelle en ligne | Hors service : la pose des joueurs ne dit pas qui la tient |
 
-## Ensuite : Villa Sépulcre
+## En cours : Villa Sépulcre
 
-Plan validé le 24 décembre 2026 (`design/manor/plan.ts`).
+Jouable, avec un décor provisoire (`src/app/sim/manor.ts`, [docs/maps.md](docs/maps.md)).
 
 | État | Sujet | Détail |
 | --- | --- | --- |
-| 🔵 | La carte | Années 1960 : cour, serre, cimetière, manoir sur deux niveaux et labo caché |
-| 🔵 | Ses surprises | Fusil au mur qui fait descendre le plafond, passages secrets, orage et coupures de lumière, fenêtres qui éclatent |
+| 🟠 | La carte | Cour, serre, cimetière, manoir sur deux niveaux et labo caché : à essayer sur le téléphone |
+| 🟠 | Ses surprises | Fusil piégé, passages secrets, orage et coupures, fenêtres qui éclatent : à essayer, et les sons à écouter |
+| 🔵 | Son décor et sa musique | Tout reste à modeler, la bête des fenêtres aussi (une silhouette en tient lieu) ; les blocs peints servent en attendant |
 | 🔵 | Zombies et mutants | Des personnages, et des pièces dans l'éditeur pour les deux corps |
 | 🔵 | La tête des zombies | Abattu d'un tir à la tête : elle saute et roule, le corps fait encore quelques pas. Toujours actif, sans sang hors du mode gore |
 | 🔵 | Mode Horde | Des zombies par vagues, lents mais nombreux, à mains nues |

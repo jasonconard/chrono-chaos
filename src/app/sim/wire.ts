@@ -5,6 +5,7 @@ import { Arrow, Dart, damageOf, loose } from "./arrows";
 import type { Fighter } from "./fighter";
 import { revive } from "./fighter";
 import { snap, tryChain } from "./chandelier";
+import { free, spring, tryPulley } from "./trap";
 import { setDoor } from "./doors";
 import { shatter, shootGlass } from "./glass";
 import { plunge } from "./abyss";
@@ -194,11 +195,13 @@ export function claimShot(
     const length = Math.hypot(x, y, z) || 1;
     const way = { dx: x / length, dy: y / length, dz: z / length };
     tryChain(world, by, { ...eye, ...way }, length, emit);
+    tryPulley(world, by, { ...eye, ...way }, length, emit);
     shootGlass(world, { ...eye, ...way }, length, emit);
     shootProps(world, { ...eye, ...way }, length, emit);
     shootMines(world, { ...eye, ...way }, length, emit);
   } else {
     tryChain(world, by, eye, def.range, emit);
+    tryPulley(world, by, eye, def.range, emit);
     shootGlass(world, eye, def.range, emit);
     shootProps(world, eye, def.range, emit);
     shootMines(world, eye, def.range, emit);
@@ -352,7 +355,11 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
       return ["drop", event.at, what, ...[x, y, z].map(round)];
     }
     case "snap":
-      return ["snap", event.by.id];
+    case "spring":
+    case "free":
+      return [event.type, event.by.id];
+    case "lunge":
+      return ["lunge", event.at];
     case "expire":
     case "take":
     case "lose":
@@ -362,6 +369,7 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
       // (en ligne, c'est toujours chacun pour soi)
       return null;
     case "crash":
+    case "slam":
       // (chacun le voit tomber de lui-même)
       return null;
     case "smash":
@@ -415,6 +423,10 @@ export function applyEvent(
     }
     return event;
   }
+  if (type === "lunge") {
+    const pane = isNumber(a) ? world.panes[a] : undefined;
+    return pane ? { type, at: a as number } : null;
+  }
   if (type === "drop") {
     const slot = isNumber(a) ? world.pickups[a] : undefined;
     const def = isNumber(b) ? WEAPONS[b] : undefined;
@@ -442,6 +454,17 @@ export function applyEvent(
         return null;
       }
       snap(world.chandelier, who);
+      return { type, by: who };
+    case "spring":
+    case "free":
+      if (!world.trap) {
+        return null;
+      }
+      if (type === "spring") {
+        spring(world.trap, who);
+      } else {
+        free(world.trap);
+      }
       return { type, by: who };
     case "loose": {
       let event: WorldEvent | null = null;
@@ -540,6 +563,8 @@ export const concerns = (wire: WireEvent, id: number): boolean =>
   wire[0] === "mine" ||
   wire[0] === "boom" ||
   wire[0] === "door" ||
+  wire[0] === "spring" ||
+  wire[0] === "free" ||
   (wire[0] === "hurt" && (wire[1] === id || wire[2] === id)) ||
   (["respawn", "plunge", "pick", "kit", "fetch"].includes(wire[0]) &&
     wire[1] === id);

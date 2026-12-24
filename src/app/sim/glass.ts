@@ -11,6 +11,8 @@ export interface PaneSpot {
   readonly high: number;
   /** Donne sur le vide : intacte, elle arrête les corps ; seul un tir ou un souffle la casse */
   readonly firm?: true;
+  /** Éclate au passage d'un joueur (haunt.ts) : vers où la bête bondit, en travers */
+  readonly haunt?: -1 | 1;
 }
 
 /**

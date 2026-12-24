@@ -3,6 +3,7 @@ import {
   DirectionalLight,
   Fog,
   HemisphereLight,
+  Light,
   PerspectiveCamera,
   Scene,
 } from "three/webgpu";
@@ -18,6 +19,10 @@ interface Point {
   readonly z: number;
 }
 
+/** Ce qu'il reste de lumière sans courant, et ce qu'ajoute un éclair */
+const DIM = 0.16;
+const FLASH = 5;
+
 /** Le décor, ses lumières et l'œil du joueur */
 export class Stage {
   readonly scene = new Scene();
@@ -26,6 +31,7 @@ export class Stage {
   private keep = 1;
   private readonly fog: Fog | null;
   private readonly haze: readonly [near: number, far: number];
+  private readonly lights: readonly { light: Light; full: number }[];
 
   constructor(room: Room) {
     const mood = MOODS[room.id];
@@ -57,6 +63,9 @@ export class Stage {
       ...{ near: 1, far: size * 2 + 12 },
     });
     sun.shadow.normalBias = 0.03;
+    this.lights = [sky, sun].map((light) => ({
+      ...{ light, full: light.intensity },
+    }));
     this.scene.add(sky, sun, sun.target, buildRoom(room.blocks));
     // (lacet, puis tangage : l'horizon reste droit)
     this.camera.rotation.order = "YXZ";
@@ -72,6 +81,13 @@ export class Stage {
         1 / (1 / from + (1 / to - 1 / from) * force);
       this.fog.near = closer(near, 1.5);
       this.fog.far = closer(far, STORM.sight + 1);
+    }
+  }
+
+  /** Le courant est coupé (`dark`, de 0 à 1), un éclair blanchit tout (`flash`) */
+  power(dark: number, flash: number): void {
+    for (const { light, full } of this.lights) {
+      light.intensity = full * (1 - dark * (1 - DIM)) + flash * FLASH;
     }
   }
 

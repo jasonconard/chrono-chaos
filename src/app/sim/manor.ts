@@ -161,7 +161,7 @@ const edge = (
 // ---- les fenêtres : quatre au nord, le long du couloir, quatre sur la cour
 const north = [-13, -9, -5, 4].map((x): PaneSpot => ({
   ...{ x: x + 0.9, y: 1.9, z: -21.8 },
-  ...{ along: "x", wide: 1.8, high: 1.8 },
+  ...{ along: "x", wide: 1.8, high: 1.8, haunt: 1 },
 }));
 const south = [-22.2, -11.2, 11.2, 21.6].map((x): PaneSpot => ({
   ...{ x, y: 1.9, z: 3.8, along: "x", wide: 2.4, high: 1.8 },
@@ -291,6 +291,30 @@ export const MANOR: Room = {
     { x: 0, y: 0, z: 8.4, gives: "health" },
     { x: -24, y: 0, z: -25, gives: "health" },
     { x: 14, y: 0, z: -20.2, gives: "health" },
+  ],
+  thunder: true,
+  trap: {
+    pickup: 0,
+    ...{ min: [-7, 0, -18.4], max: [7, CEILING, -13.4] },
+    gates: [-13.2, -18.6].map((z) => ({
+      ...{ x: 0, y: 0, z, along: "x", wide: 2.4, high: DOOR },
+      ...{ hinge: 1, into: 1 },
+    })),
+    // Au mur du fond, à côté de la porte du couloir : on la voit du hall
+    pulley: { x: 1.9, y: 1.5, z: -18.35 },
+    out: { x: -9.2, y: 0, z: -15.9 },
+  },
+  doors: [
+    // La cheminée, entre la salle du fusil et le salon de musique
+    {
+      ...{ x: -7.2, y: 0, z: -15.9, along: "z", wide: 1.8, high: DOOR },
+      ...{ hinge: -1, into: -1, secret: "hearth" },
+    },
+    // La bibliothèque, devant l'escalier du labo
+    {
+      ...{ x: 23.2, y: 0, z: 2.5, along: "z", wide: 1.8, high: DOOR },
+      ...{ hinge: 1, into: -1, secret: "shelf" },
+    },
   ],
   panes: [...north, ...south],
   props,

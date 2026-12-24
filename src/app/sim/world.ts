@@ -25,7 +25,8 @@ import {
   block,
   createDoors,
   doorAt,
-  openDoors,
+  hideSecrets,
+  resetDoors,
   setDoor,
   stepDoors,
 } from "./doors";
@@ -85,6 +86,16 @@ import {
   turretNear,
 } from "./turret";
 import { sightIn } from "./storm";
+import { Dread, stepHaunts } from "./haunt";
+import {
+  Trap,
+  createTrap,
+  pen,
+  pickTrap,
+  resetTrap,
+  stepTrap,
+  tryPulley,
+} from "./trap";
 import { clearShot, pullTrigger, standUp, tumbling } from "./stance";
 import { TARGET, Target, createTarget, hitTarget, stepTarget } from "./targets";
 import type { ShotHit } from "./trace";
@@ -134,6 +145,10 @@ export interface World {
   readonly props: readonly Prop[];
   /** Nulle dans les cartes sans tourelle, et en ligne */
   readonly turret: Turret | null;
+  /** La pièce piégée ; nulle ailleurs */
+  readonly trap: Trap | null;
+  /** Les fenêtres qui éclatent au passage (haunt.ts) */
+  readonly dread: Dread;
   readonly fires: readonly Fire[];
   readonly clouds: readonly Cloud[];
   readonly mines: readonly Mine[];
@@ -223,6 +238,12 @@ export type WorldEvent =
   /** La chaîne du lustre cède, puis il s'écrase */
   | { type: "snap"; by: Fighter }
   | { type: "crash" }
+  /** Un piège se referme, est bloqué d'un tir, ou écrase */
+  | { type: "spring"; by: Fighter }
+  | { type: "free"; by: Fighter }
+  | { type: "slam" }
+  /** Une bête bondit par cette vitre */
+  | { type: "lunge"; at: number }
   /** Une flèche plantée là est reprise ; `hand` : son arme passe dans sa main */
   | {
       type: "fetch";
@@ -366,6 +387,8 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     doors: createDoors(room.doors),
     props: createProps(room.props),
     turret: createTurret(room.turret, mirror || players.length > 1),
+    trap: createTrap(room),
+    dread: { rest: 0 },
     fires: createFires(),
     clouds: createClouds(),
     mines: createMines(),
@@ -433,7 +456,9 @@ export function restart(world: World): void {
   world.kits.forEach((kit) => (kit.wait = 0));
   world.arrows.forEach((arrow) => (arrow.live = false));
   mendPanes(world.panes);
-  openDoors(world.doors);
+  resetDoors(world.doors);
+  resetTrap(world.trap);
+  world.dread.rest = 0;
   mendProps(world.props);
   world.fires.forEach((fire) => (fire.left = 0));
   world.clouds.forEach((cloud) => (cloud.left = 0));
@@ -490,8 +515,11 @@ export function stepWorld(
   stepHazards(world, dt, emit);
   stepChandelier(world, dt, emit);
   stepDoors(world.doors, dt);
+  hideSecrets(world, dt, emit);
+  stepTrap(world, dt, emit);
   stepTurret(world.turret, dt);
   crossGlass(world, emit);
+  stepHaunts(world, dt, emit);
   watchVoid(world, emit);
   keepApart(fighters, targets);
   collect(world, dt, emit);
@@ -519,10 +547,16 @@ function collect(world: World, dt: number, emit: Emit): void {
     const who = world.mirror
       ? undefined
       : world.fighters.find(
-          (f) => !f.sick && !manning(world, f) && reaches(f, pickup),
+          (f) =>
+            !f.sick &&
+            !manning(world, f) &&
+            // (un bot ne touche pas à l'arme piégée)
+            !(f.brain && world.trap?.spot.pickup === at) &&
+            reaches(f, pickup),
         );
     if (who) {
       emit({ type: "pick", who, at, hand: take(who, pickup) });
+      pickTrap(world, at, who, emit);
     }
   });
   world.kits.forEach((kit, at) => {
@@ -576,6 +610,7 @@ function act(
   stepPlayer(body, wish, world.room.blocks, dt, world.room.gravity);
   holdBack(world.panes, body);
   block(world.doors, body);
+  pen(world.trap, body);
   if (seat) {
     sit(seat, body);
   }
@@ -664,6 +699,7 @@ function shoot(world: World, by: Fighter, emit: Emit): void {
   world.downs += down ? 1 : 0;
   emit({ type: "shot", by, hit, down });
   tryChain(world, by, sight, hit?.t ?? def.range, emit);
+  tryPulley(world, by, sight, hit?.t ?? def.range, emit);
   shootGlass(world, sight, hit?.t ?? def.range, emit);
   shootProps(world, sight, hit?.t ?? def.range, emit);
   shootMines(world, sight, hit?.t ?? def.range, emit);

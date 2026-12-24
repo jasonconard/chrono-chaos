@@ -8,6 +8,7 @@ import { WeaponDef, BOW, areaOf, flightOf } from "./weapon";
 import { blastAt, explode } from "./blast";
 import { layMine, shootMines } from "./mines";
 import { tryChain } from "./chandelier";
+import { tryPulley } from "./trap";
 import { shootGlass } from "./glass";
 import { shootProps } from "./props";
 import { plant } from "./quiver";
@@ -182,6 +183,7 @@ export function stepArrows(world: World, dt: number, emit: Emit): void {
     ray.dz = arrow.vz / speed;
     const hit = meet(world, by, arrow.def, ray, speed * dt);
     tryChain(world, by, ray, hit?.t ?? speed * dt, emit);
+    tryPulley(world, by, ray, hit?.t ?? speed * dt, emit);
     shootGlass(world, ray, hit?.t ?? speed * dt, emit);
     shootProps(world, ray, hit?.t ?? speed * dt, emit);
     shootMines(world, ray, hit?.t ?? speed * dt, emit);

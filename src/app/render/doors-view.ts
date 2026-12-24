@@ -1,29 +1,31 @@
 import {
-  BoxGeometry,
   BufferGeometry,
-  Color,
-  Float32BufferAttribute,
   InstancedMesh,
   MeshLambertMaterial,
   Object3D,
 } from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Door } from "../sim/doors";
+import { tintedBox } from "./tint";
 
 /** Jour sous le battant, au-dessus, et son épaisseur (m) */
 const LEAF = { foot: 0.18, head: 0.04, thick: 0.045 } as const;
 /** Ouverte, elle se range contre la cloison (rad) */
 const WIDE = Math.PI / 2;
 
-/** Les battants des portes : un seul maillage pour toutes. Ils pivotent sur leurs gonds. */
+/** Les battants d'une sorte de portes : un seul maillage pour toutes. Ils pivotent sur leurs gonds. */
 export class DoorsView {
   readonly root: InstancedMesh;
   private readonly pose = new Object3D();
   private readonly shown: number[];
 
-  constructor(private readonly doors: readonly Door[]) {
+  /** `secret` : le battant d'un passage secret, qui bouche tout le passage */
+  constructor(
+    private readonly doors: readonly Door[],
+    private readonly secret: BufferGeometry | null = null,
+  ) {
     this.root = new InstancedMesh(
-      leaf(),
+      secret ?? leaf(),
       new MeshLambertMaterial({ vertexColors: true, flatShading: true }),
       Math.max(1, doors.length),
     );
@@ -52,8 +54,9 @@ export class DoorsView {
       const [bx, bz] = alongX ? [0, into] : [into, 0];
       const [c, s] = [Math.cos(k * WIDE), Math.sin(k * WIDE)];
       pose.rotation.set(0, Math.atan2(-(az * c + bz * s), ax * c + bx * s), 0);
-      pose.scale.set(wide - 0.02, high - LEAF.foot - LEAF.head, 1);
-      pose.position.y += LEAF.foot;
+      const [foot, head] = this.secret ? [0, 0] : [LEAF.foot, LEAF.head];
+      pose.scale.set(wide - 0.02, high - foot - head, 1);
+      pose.position.y += foot;
       pose.updateMatrix();
       root.setMatrixAt(i, pose.matrix);
       root.instanceMatrix.needsUpdate = true;
@@ -68,16 +71,8 @@ function leaf(): BufferGeometry {
     [y0, y1]: readonly [number, number],
     thick: number,
     hex: string,
-  ): BufferGeometry => {
-    const geometry = new BoxGeometry(x1 - x0, y1 - y0, thick);
-    geometry.translate((x0 + x1) / 2, (y0 + y1) / 2, 0);
-    const { r, g, b } = new Color(hex);
-    const { count } = geometry.getAttribute("position");
-    const color = Array.from({ length: count }, () => [r, g, b]).flat();
-    geometry.setAttribute("color", new Float32BufferAttribute(color, 3));
-    geometry.deleteAttribute("uv");
-    return geometry;
-  };
+  ): BufferGeometry =>
+    tintedBox([x0, x1], [y0, y1], [-thick / 2, thick / 2], hex);
   const { thick } = LEAF;
   return mergeGeometries([
     box([0, 1], [0, 1], thick, "#3f68b8"),

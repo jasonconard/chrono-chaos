@@ -293,9 +293,12 @@ export class HostPlay implements Play {
     if (!wire) {
       return;
     }
-    // (ni le lustre ni une mine ne tombent chez personne sans l'hôte)
+    // (ni le lustre, ni le piège, ni une mine ne tombent chez personne sans l'hôte)
     // (et une porte finit comme l'hôte l'a laissée, même poussée à deux)
-    const told = ["hurt", "snap", "mine", "boom", "plunge", "door"];
+    const told = [
+      ...["hurt", "snap", "mine", "boom", "plunge", "door"],
+      ...["spring", "free"],
+    ];
     const mine = "by" in event && !told.includes(event.type);
     for (const guest of this.guests) {
       if (event.type === "respawn" && event.who === guest.fighter) {

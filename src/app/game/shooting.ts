@@ -20,6 +20,9 @@ import { Effects } from "../render/effects";
 import { bloodOf } from "../render/blood";
 import { FinaleView } from "../render/finale-view";
 import { DoorsView } from "../render/doors-view";
+import { SECRETS } from "../render/secret-leaves";
+import { TrapView } from "../render/trap-view";
+import { BeastView } from "../render/beast-view";
 import { GlassView } from "../render/glass-view";
 import { Gore } from "../render/gore";
 import { KitsView } from "../render/kits-view";
@@ -49,6 +52,8 @@ import type { Mode } from "../sim/stance";
 import { KIT } from "../sim/kits";
 import { manning } from "../sim/turret";
 import { stormOf } from "../sim/storm";
+import { THUNDER, thunderOf } from "../sim/thunder";
+import { TRAP, caught } from "../sim/trap";
 import { sticks } from "../sim/quiver";
 import { BOW, SLING, areaOf } from "../sim/weapon";
 import { Finale, SLOW } from "./finale";
@@ -142,8 +147,11 @@ export class Shooting {
   private readonly kits: KitsView;
   /** Nul dans une arène sans vitres */
   private readonly glass: GlassView | null;
-  /** Nul dans une arène sans portes */
-  private readonly doors: DoorsView | null;
+  /** Une par sorte de portes */
+  private readonly doors: readonly DoorsView[];
+  /** Nuls dans une arène sans piège, ou sans fenêtre hantée */
+  private readonly trap: TrapView | null;
+  private readonly beast: BeastView | null;
   /** Le sablier ou les zones ; nul dans les autres modes */
   private readonly quest: QuestView | null;
   /** Nulle dans une arène sans tourelle */
@@ -158,6 +166,11 @@ export class Shooting {
   /** La tempête est annoncée ; temps avant sa prochaine rafale (s) */
   private warned = false;
   private gust = 0;
+  /** L'éclair déjà vu, et le temps avant son tonnerre (s) */
+  private bolt = 0;
+  private rumble = 0;
+  /** Le prochain cran du treuil (s) */
+  private notch = 0;
   private grounded = true;
   private stance: Mode = "stand";
   private readonly rolling = new Set<Fighter>();
@@ -184,9 +197,19 @@ export class Shooting {
     if (this.glass) {
       stage.scene.add(this.glass.root);
     }
-    this.doors = world.doors.length > 0 ? new DoorsView(world.doors) : null;
-    if (this.doors) {
-      stage.scene.add(this.doors.root);
+    this.doors = ([undefined, "shelf", "hearth"] as const).flatMap((kind) => {
+      const some = world.doors.filter(({ secret }) => secret === kind);
+      return some.length > 0
+        ? new DoorsView(some, kind && SECRETS[kind]())
+        : [];
+    });
+    this.trap = world.trap && new TrapView(world.trap);
+    const haunted = world.panes.some(({ haunt }) => haunt);
+    this.beast = haunted ? new BeastView() : null;
+    for (const view of [...this.doors, this.trap, this.beast]) {
+      if (view) {
+        stage.scene.add(view.root);
+      }
     }
     const aims = world.sand !== null || world.areas.length > 0;
     this.quest = aims ? new QuestView(world) : null;
@@ -261,6 +284,14 @@ export class Shooting {
         return this.lustre("chain");
       case "crash":
         return this.lustre("crash");
+      case "spring":
+        return this.spring(event.by);
+      case "free":
+        return this.unlock(event.by);
+      case "slam":
+        return this.slam();
+      case "lunge":
+        return this.lunge(event.at);
       case "expire":
         return this.expire(event);
       case "door":
@@ -324,7 +355,11 @@ export class Shooting {
     this.pickups.update(dt);
     this.kits.update(dt);
     this.glass?.update(dt);
-    this.doors?.update();
+    this.doors.forEach((view) => view.update());
+    this.trap?.update(dt);
+    this.beast?.update(dt);
+    this.wind(dt);
+    this.thunder(dt);
     this.turret?.update(this.world.turret, this.world);
     this.quest?.update(dt, this.stage.camera);
     this.props.update(dt);
@@ -386,6 +421,83 @@ export class Shooting {
       this.gust = 2.6;
       const pan = Math.sin(this.world.match!.played) * 0.7;
       this.air?.play({ name: "gust", volume: 1.6 * force + 0.4, pan });
+    }
+  }
+
+  /** L'orage : l'éclair d'abord, le tonnerre un peu après */
+  private thunder(dt: number): void {
+    const { count, since, flash, dark } = thunderOf(this.world);
+    if (!this.world.room.thunder) {
+      return;
+    }
+    this.stage.power(dark, flash);
+    if (count !== this.bolt) {
+      this.bolt = count;
+      // (plus ou moins loin, et rien au milieu d'une reprise)
+      this.rumble = count > 0 && since < 1 ? 0.25 + (count % 4) * 0.35 : 0;
+      if (dark > 0 || count % THUNDER.cut === 2) {
+        this.say("Panne de courant !");
+      }
+    }
+    if (this.rumble > 0 && (this.rumble -= dt) <= 0) {
+      const pan = Math.sin(count * 2.1) * 0.6;
+      this.sounds.play("thunder", 1 - (count % 4) * 0.15, pan);
+    }
+  }
+
+  /** Le treuil claque, de plus en plus vite */
+  private wind(dt: number): void {
+    const { trap } = this.world;
+    if (trap?.mode !== "fall") {
+      this.notch = 0;
+      return;
+    }
+    this.notch -= dt;
+    if (this.notch <= 0) {
+      this.notch = 0.62 - 0.4 * (trap.since / TRAP.time);
+      this.at(trap.spot.pulley, "winch", 1.3);
+    }
+  }
+
+  private spring(by: Fighter): void {
+    const { me, trap } = this.world;
+    this.at(trap!.spot.pulley, "chain", 1.6);
+    if (caught(trap, me)) {
+      this.haptics.play("land");
+      this.say("Un piège ! Tirez sur la poulie, ou fuyez par la cheminée");
+    } else if (by !== me) {
+      this.say(`${by.name} a déclenché le piège du fusil`);
+    }
+  }
+
+  private unlock(by: Fighter): void {
+    this.at(this.world.trap!.spot.pulley, "clack", 1.6);
+    this.say(
+      by === this.world.me
+        ? "Poulie bloquée : le plafond remonte"
+        : `${by.name} a bloqué la poulie`,
+    );
+  }
+
+  private slam(): void {
+    const { min, max } = this.world.trap!.spot;
+    const [x, z] = [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2];
+    this.at({ x, z }, "crash", 1.6);
+    const { body } = this.world.me;
+    if (Math.hypot(body.x - x, body.z - z) < SHAKEN) {
+      this.haptics.play("land");
+    }
+  }
+
+  private lunge(at: number): void {
+    const pane = this.world.panes[at]!;
+    this.beast?.leap(pane);
+    this.at(pane, "growl", 1.6);
+    if (
+      Math.hypot(pane.x - this.world.me.body.x, pane.z - this.world.me.body.z) <
+      5
+    ) {
+      this.haptics.play("hurt");
     }
   }
 
@@ -780,13 +892,16 @@ export class Shooting {
       this.sounds.cry(me.id, voiceIn(me), { dead, mine: true }, 0.8);
       this.haptics.play(dead ? "die" : "hurt");
       if (dead) {
+        const fell = this.world.trap ? "le plafond" : "le lustre";
         const mine = crush
-          ? "Vous avez pris votre lustre sur la tête !"
+          ? this.world.trap
+            ? "Le plafond a eu le dernier mot !"
+            : "Vous avez pris votre lustre sur la tête !"
           : burn
             ? "Vous avez joué avec le feu !"
             : "Vous vous êtes fait sauter !";
         const theirs = crush
-          ? `Écrasé par le lustre de ${by.name}`
+          ? `Écrasé par ${fell} de ${by.name}`
           : `Coup fatal de ${by.name}${allied(by, me) ? ", votre allié" : ""}`;
         const text = by === me ? mine : theirs;
         const gain = this.timed ? -TOLL : undefined;
@@ -807,7 +922,7 @@ export class Shooting {
       this.haptics.play(dead ? "down" : "hit");
       if (dead) {
         const text = crush
-          ? `${who.name} : aplati par le lustre !`
+          ? `${who.name} : aplati par ${this.world.trap ? "le plafond" : "le lustre"} !`
           : ally
             ? `Aïe ! ${who.name} était avec vous`
             : `Vous avez eu ${who.name} !`;

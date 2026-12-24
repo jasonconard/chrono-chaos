@@ -358,6 +358,62 @@ Un vaisseau écrasé à l'ouest, un bunker à l'est. Trois chemins les relient :
 
 Le sablier attend en A.
 
+## Villa Sépulcre
+
+![La Villa Sépulcre, vue de la cour](images/villa.webp)
+
+- **Taille :** 60 × 52 m avec la cour, du labo (−3,4 m) à l'étage (3,8 m), pour 10 combattants.
+- **Moment :** les années 1960, une nuit d'orage.
+- **Partie :** les mêmes règles que dans la ville.
+- **Décor :** provisoire, des blocs peints. Le vrai reste à modeler.
+- **Code :** `src/app/sim/manor.ts`.
+
+![Plan de la Villa Sépulcre](images/plan-villa.svg)
+
+Un grand hall, deux ailes jumelles, un étage de chambres, et un labo caché sous la maison. Trois descentes y mènent : la cave de la cuisine, la bibliothèque qui pivote, la crypte du cimetière. En doré sur le plan : les escaliers, et les secrets.
+
+### Ses surprises
+
+| | À savoir |
+| --- | --- |
+| **Fusil piégé** | Décrocher l'arme n° 1 fait tomber une grille dans chaque porte, et le plafond descend. Au bout de 8 s, il écrase tout le monde. On s'en sort en tirant sur la poulie rouge, du dedans ou depuis le hall, ou en fuyant par la cheminée. Le point va à celui qui a pris l'arme. Le piège se réarme quand elle revient. Les bots n'y touchent pas ; pris dedans, ils filent par la cheminée. |
+| **Passages secrets** | Une bibliothèque cache l'escalier du labo, une cheminée relie la salle du fusil au salon de musique. Le bouton d'action les ouvre, ils se referment tout seuls après 5 s. Les bots les empruntent. |
+| **Orage** | Un éclair toutes les 20 à 40 s. Un sur trois coupe le courant pendant 6 s : il fait noir, et les bots ne voient plus qu'à 10 m. En ligne, il est le même pour tous. |
+| **Fenêtres du couloir nord** | Une vitre éclate quand un joueur passe devant, et une bête bondit sur l'appui. Une fois par fenêtre et par partie, jamais deux en moins de 5 s, sans dégâts. Les bots ne les déclenchent pas. |
+
+Tout fonctionne aussi en ligne : l'hôte décide du piège et des fenêtres.
+
+### Où sont les armes
+
+| N° | Endroit | Arme | Avec le set conseillé |
+| --- | --- | --- | --- |
+| 1 | Salle du fusil (piégée) | 2ᵉ du set | Fusil à pompe |
+| 2 | Salle à manger | 3ᵉ | Arbalète |
+| 3 | Bibliothèque | 4ᵉ | Hache viking |
+| 4 | Chambre bleue, à l'étage | 5ᵉ | Cocktails Molotov |
+| 5 | Lingerie, à l'étage | 2ᵉ | Fusil à pompe |
+| 6 | Salle des cuves | 3ᵉ | Arbalète |
+| 7 | Crypte | 4ᵉ | Hache viking |
+| 8 | Serre | 5ᵉ | Cocktails Molotov |
+| 9 | Cour, près de la grille | 2ᵉ | Fusil à pompe |
+
+### Où sont les soins et les armures
+
+| Kit | Endroits |
+| --- | --- |
+| Soin | Cuisine, chambre verte, cour, jardin du nord, couloir du nord |
+| Armure | Salle de bains, labo |
+
+### Les zones
+
+| Zone | Où |
+| --- | --- |
+| A | Le grand hall |
+| B | La serre |
+| C | Le labo |
+
+Le sablier attend en A.
+
 ## La salle d'entraînement
 
 ![Plan de la salle d'entraînement](images/plan-entrainement.svg)
@@ -385,5 +441,6 @@ Le sablier attend en A.
 - La tour, pareil : `node tools/tower-blocks.mjs --sight` (l'option recalcule ce qu'on voit d'où, 3 minutes) et `node tools/walkable.mjs`, puis `design/tower/tower.py` avec Blender, qui copie `tower.glb` dans `src/assets/tower/`. Ses lumières sont calculées d'avance, sans soleil : l'ombre des personnages est une simple tache. `tower.spec.ts` vérifie le reste.
 - Bourbon Alley, pareil : `node tools/alley-blocks.mjs` et `node tools/walkable.mjs`, puis `design/alley/alley.py` avec Blender, puis copier `alley.glb` dans `src/assets/alley/`. `alley.spec.ts` vérifie aussi que les bots montent sur les toits et en redescendent.
 - Planète K, pareil : `node tools/planet-blocks.mjs` et `node tools/walkable.mjs`. Ses blocs sont dessinés tels quels par `src/app/render/planet-view.ts`, en attendant son décor. `planet.spec.ts` vérifie aussi les zones et tous les niveaux.
-- Une carte peut avoir sa gravité (`gravity`), sa tempête (`storms`) et sa tourelle (`turret`) : trois champs de `Room`, dans `src/app/sim/room.ts`.
+- Villa Sépulcre, pareil : `node tools/manor-blocks.mjs` et `node tools/walkable.mjs`. Ses blocs sont dessinés tels quels par `src/app/render/manor-view.ts`, en attendant son décor.
+- Les surprises sont des champs de `Room`, dans `src/app/sim/room.ts`, utilisables par toutes les cartes : gravité (`gravity`), tempête (`storms`), orage (`thunder`), tourelle (`turret`), pièce piégée (`trap`), passage secret (`secret` sur une porte) et vitre qui éclate au passage (`haunt` sur une vitre).
 - Augmenter `VERSION` dans `src/app/net/config.ts`.

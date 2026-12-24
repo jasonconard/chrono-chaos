@@ -243,6 +243,28 @@ describe("la Villa Sépulcre", () => {
       expect([x, y, z, held]).toEqual([x, y, z, true]);
     }
   });
+  it("cache deux passages, que les bots savent emprunter", () => {
+    const secrets = (MANOR.doors ?? []).filter(({ secret }) => secret);
+    expect(secrets.map(({ secret }) => secret).sort()).toEqual([
+      ...["hearth", "shelf"],
+    ]);
+    for (const { x, z, along } of secrets) {
+      expect(along).toBe("z");
+      const world = createWorld(MANOR, { bots: ["rosa"], seed: 2 });
+      const bot = world.fighters[1]!;
+      Object.assign(world.me.body, { x: -29, y: 0, z: 23 });
+      world.me.safe = Infinity;
+      Object.assign(bot.body, { x: x - 1.6, y: 0, z });
+      const brain = bot.brain!;
+      nav.path(bot.body, { x: x + 1.4, y: 0, z }, brain.path);
+      brain.at = 1;
+      for (let i = 0; i < 180 && bot.body.x < x + 0.6; i++) {
+        stepWorld(world, still, DT, () => undefined);
+      }
+      expect([x, bot.body.x > x + 0.5]).toEqual([x, true]);
+    }
+  });
+
   it(
     "fait vivre une partie du labo aux chambres",
     () => {

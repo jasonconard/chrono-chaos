@@ -139,7 +139,7 @@ export const FEATS = [
   {
     ...{ id: "decorator", name: "Décorateur d'intérieur", least: 1 },
     score: (d) => plain(d.crushed),
-    line: (a) => `${times(a, "victime")} sous le lustre`,
+    line: (a) => `${times(a, "victime")} à plat`,
   },
   {
     ...{ id: "brawler", name: "Bagarreur", least: 2 },

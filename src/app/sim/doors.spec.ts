@@ -1,5 +1,5 @@
 import type { Door, DoorSpot } from "./doors";
-import { block, conceals, createDoors, doorAt, stepDoors } from "./doors";
+import { DOOR, block, conceals, createDoors, doorAt, stepDoors } from "./doors";
 import type { Block, Room } from "./room";
 import { applyEvent, packEvent } from "./wire";
 import { PlayerInput, WorldEvent, createWorld, stepWorld } from "./world";
@@ -43,6 +43,56 @@ const play = (bots: "rosa"[] = []) => {
   };
   return { world, events, step, door: world.doors[0]! };
 };
+
+describe("un passage secret", () => {
+  const SECRET: Room = {
+    ...HOUSE,
+    doors: [{ ...SPOT, secret: "shelf" }],
+  };
+  const open = (bots: "rosa"[] = []) => {
+    const world = createWorld(SECRET, { bots });
+    const events: WorldEvent[] = [];
+    const run = (seconds: number, input: Partial<PlayerInput> = {}) => {
+      for (let i = 0; i < seconds / DT; i++) {
+        stepWorld(world, { ...still, ...input }, DT, (e) => events.push(e));
+      }
+    };
+    return { world, events, run, door: world.doors[0]! };
+  };
+
+  it("est fermé au départ, s'ouvre, et se referme tout seul derrière soi", () => {
+    const { world, run, door, events } = open();
+    expect(door).toMatchObject({ open: false, turn: 0 });
+    Object.assign(world.me.body, { x: 0, y: 0, z: 1 });
+    run(DT, { use: true });
+    expect(door.open).toBe(true);
+    run(DOOR.linger - 0.5);
+    expect(door.open).toBe(true);
+    run(1);
+    expect(door.open).toBe(false);
+    expect(events.filter(({ type }) => type === "door")).toHaveLength(2);
+  });
+
+  it("attend qu'il n'y ait plus personne dans le passage", () => {
+    const { world, run, door } = open();
+    Object.assign(world.me.body, { x: 0, y: 0, z: 1 });
+    run(DT, { use: true });
+    Object.assign(world.me.body, { x: 0, y: 0, z: 0 });
+    run(DOOR.linger + 1);
+    expect(door.open).toBe(true);
+    Object.assign(world.me.body, { x: 0, y: 0, z: 2 });
+    run(0.1);
+    expect(door.open).toBe(false);
+  });
+
+  it("est refermé quand la partie recommence", () => {
+    const { world, run, door } = open();
+    Object.assign(world.me.body, { x: 0, y: 0, z: 1 });
+    run(DT, { use: true });
+    restart(world);
+    expect(door).toMatchObject({ open: false, turn: 0 });
+  });
+});
 
 describe("une porte", () => {
   const one = (open: boolean): Door[] => {

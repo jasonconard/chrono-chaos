@@ -3,6 +3,7 @@ import type { PaneSpot } from "./glass";
 import type { KitKind } from "./kits";
 import type { PropSpot } from "./props";
 import type { TargetSpot } from "./targets";
+import type { TrapSpot } from "./trap";
 import type { TurretSpot } from "./turret";
 import { BOW, PAIR, SLING, WeaponDef } from "./weapon";
 
@@ -92,6 +93,10 @@ export interface Room {
   readonly turret?: TurretSpot;
   /** Des tempêtes de sable s'y lèvent (storm.ts) */
   readonly storms?: true;
+  /** Un orage gronde, et coupe parfois le courant (thunder.ts) */
+  readonly thunder?: true;
+  /** Une pièce piégée (trap.ts) */
+  readonly trap?: TrapSpot;
   /** De quelle hauteur un bot accepte de sauter (m) ; sans elle, 2,2 */
   readonly leap?: number;
   /** Les petits objets qui se cassent au tir. Ils n'arrêtent ni balle ni corps. */

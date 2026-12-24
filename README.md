@@ -135,7 +135,7 @@ Un bot réagit selon l'endroit touché, avec un cri à sa voix, et tombe aussi d
 
 ## L'arène
 
-Cinq cartes au choix (`src/app/sim/maps.ts`), ou au hasard : la ville de western, le château de Froidecuisse, la tour Kurosaki (bureaux des années 90, au 60ᵉ étage et plus), Bourbon Alley (quartier des années 30, la nuit) et la Planète K (canyon à gravité réduite, tempêtes de sable et tourelle ; décor provisoire). En ligne, l'hôte choisit. Détails : [docs/maps.md](docs/maps.md).
+Six cartes au choix (`src/app/sim/maps.ts`), ou au hasard : la ville de western, le château de Froidecuisse, la tour Kurosaki (bureaux des années 90, au 60ᵉ étage et plus), Bourbon Alley (quartier des années 30, la nuit), la Planète K (canyon à gravité réduite, tempêtes de sable et tourelle ; décor provisoire) et la Villa Sépulcre (manoir des années 1960 : fusil piégé, passages secrets, orage ; décor provisoire). En ligne, l'hôte choisit. Détails : [docs/maps.md](docs/maps.md).
 
 Les parties se jouent dans une ville de western de 56 × 36 m (`src/app/sim/town.ts`), l'entraînement dans la salle aux cibles (`src/app/sim/room.ts`). Le plan et les collisions sont des blocs simples ; neuf bâtiments à l'architecture différente (saloon à balcon, banque à dôme, église à flèche, hôtel à tourelle, grange, prison de moellons, forge en rondins, barbier, épicerie en adobe) les habillent. On monte à l'étage du saloon et de l'hôtel par un escalier intérieur ou par celui de la ruelle, et on ressort sur le balcon ; les bots aussi. Une clôture à claire-voie ferme l'arène : elle arrête les joueurs, pas les balles. Au-delà, un désert, la voie ferrée, une ferme, une mine et un village en basse résolution (`design/town/outskirts.py`).
 

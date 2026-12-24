@@ -1,3 +1,4 @@
+import { gloom } from "./thunder";
 import type { World } from "./world";
 
 /**
@@ -47,5 +48,5 @@ export const stormOf = ({ room, match }: Pick<World, "room" | "match">) =>
 /** Jusqu'où l'on voit (m) ; infini : aussi loin que d'habitude */
 export function sightIn(world: Pick<World, "room" | "match">): number {
   const { force } = stormOf(world);
-  return force > 0 ? STORM.sight / force : Infinity;
+  return force > 0 ? STORM.sight / force : gloom(world);
 }

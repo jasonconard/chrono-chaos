@@ -94,6 +94,9 @@ type Simple =
   | "shell"
   | "swap"
   | "door"
+  | "thunder"
+  | "growl"
+  | "winch"
   | Report;
 
 export type SoundName = Simple | `gag-${Zone}` | `fall-${Zone}`;
@@ -486,6 +489,32 @@ export class Sounds {
   /** Une vitre éclate */
   private glass(): void {
     this.clip(EFFECTS.glass, 0.75, 0, 0.92 + Math.random() * 0.16);
+  }
+
+  /** Le tonnerre : un craquement, puis un roulement qui s'éloigne */
+  private thunder(): void {
+    this.noise({ length: 0.35, frequency: 1800, volume: 0.7 });
+    this.noise({ length: 1.1, frequency: 320, volume: 1.3, delay: 0.12 });
+    this.noise({ length: 1.6, frequency: 150, volume: 1.5, delay: 0.7 });
+    this.noise({ length: 1.3, frequency: 95, volume: 1.3, delay: 1.7 });
+    this.tone(70, 26, 1.4, 0.7, 0.1);
+  }
+
+  /** Une bête gronde, la gueule ouverte */
+  private growl(): void {
+    this.warble(150, 58, 0.75, 0.6, 0.12, 27, 0.35);
+    this.warble(96, 44, 0.8, 0.7, 0.12, 19, 0.4);
+    this.noise({
+      ...{ length: 0.7, frequency: 620, volume: 0.5, delay: 0.12 },
+      ...{ type: "bandpass", q: 1.1 },
+    });
+  }
+
+  /** Un cran du treuil, et la masse qui descend */
+  private winch(): void {
+    this.click(0, 760, 0.8);
+    this.tone(74, 52, 0.34, 0.7);
+    this.noise({ length: 0.3, frequency: 260, volume: 0.6 });
   }
 
   /** La chaîne lâche */
@@ -901,6 +930,7 @@ export class Sounds {
     const source = context.createBufferSource();
     const filter = context.createBiquadFilter();
     source.buffer = this.hiss;
+    source.loop = length > 0.9;
     filter.type = options.type ?? "lowpass";
     filter.frequency.value = frequency;
     filter.Q.value = q;
