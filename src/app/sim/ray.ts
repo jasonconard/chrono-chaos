@@ -95,6 +95,21 @@ function rayTarget(ray: Ray, target: Target): (Touch & { off: number }) | null {
     : null;
 }
 
+/** Le rayon, jusqu'à `far`, passe à côté de la boîte : inutile de regarder ses faces */
+function misses(ray: Ray, { min, max }: Block, far: number): boolean {
+  const x = ray.x + ray.dx * far;
+  const y = ray.y + ray.dy * far;
+  const z = ray.z + ray.dz * far;
+  return (
+    (ray.x < min[0] && x < min[0]) ||
+    (ray.x > max[0] && x > max[0]) ||
+    (ray.z < min[2] && z < min[2]) ||
+    (ray.z > max[2] && z > max[2]) ||
+    (ray.y < min[1] && y < min[1]) ||
+    (ray.y > max[1] && y > max[1])
+  );
+}
+
 /** Ce que touche un tir, au plus près */
 export function castRay(
   ray: Ray,
@@ -106,18 +121,22 @@ export function castRay(
   let hitBlock: Block | null = null;
   let hitTarget: Target | null = null;
   let bull = false;
+  let far = range;
   for (const block of blocks) {
     const bars = block.open || block.edge === "fence";
-    const touch = bars ? null : rayBlock(ray, block);
-    if (touch && touch.t < (best?.t ?? range)) {
+    const skip = bars || misses(ray, block, far);
+    const touch: Touch | null = skip ? null : rayBlock(ray, block);
+    if (touch && touch.t < far) {
       best = touch;
+      far = touch.t;
       hitBlock = block;
     }
   }
   for (const target of targets) {
     const touch = rayTarget(ray, target);
-    if (touch && touch.t < (best?.t ?? range)) {
+    if (touch && touch.t < far) {
       best = touch;
+      far = touch.t;
       hitBlock = null;
       hitTarget = target;
       bull = touch.off <= TARGET.bull;

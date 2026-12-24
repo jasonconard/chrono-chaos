@@ -1,3 +1,4 @@
+import { nearby } from "./nearby";
 import type { Block } from "./room";
 
 /** Un corps debout : un cylindre, pieds en (x, y, z). Mètres et m/s. */
@@ -56,16 +57,16 @@ export function moveBody(
   body.z += body.vz * dt;
   // (deux passes : dans un coin, sortir d'un mur peut faire entrer dans l'autre)
   for (let pass = 0; pass < 2; pass++) {
-    for (const block of blocks) {
+    for (const block of nearby(blocks, body.x, body.z)) {
       pushOut(body, block);
     }
   }
-  return fall(body, blocks, dt);
+  return fall(body, nearby(blocks, body.x, body.z), dt);
 }
 
 /** Trop bas pour se relever ici */
 export function cramped({ x, y, z }: Body, blocks: readonly Block[]): boolean {
-  return blocks.some(({ min, max }) => {
+  return nearby(blocks, x, z).some(({ min, max }) => {
     const nx = clamp(x, min[0], max[0]);
     const nz = clamp(z, min[2], max[2]);
     return (
