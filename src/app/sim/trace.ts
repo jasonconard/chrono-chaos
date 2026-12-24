@@ -42,9 +42,13 @@ export function trace(
       continue;
     }
     const size = other.made ? sizeOf(other.made.look.shape) : undefined;
-    const near = rayZones(ray, other.body, CAST[other.cast], touch, size);
-    if (near && touch.t < (hit?.t ?? range)) {
-      const { t, zone, side, nx, ny, nz } = touch;
+    const { grown = 1 } = other.body;
+    // (contre un géant : le même corps, vu par un tireur plus petit d'autant)
+    const seen = grown === 1 ? ray : shrink(ray, other.body, grown);
+    const near = rayZones(seen, other.body, CAST[other.cast], touch, size);
+    if (near && touch.t * grown < (hit?.t ?? range)) {
+      const { zone, side, nx, ny, nz } = touch;
+      const t = touch.t * grown;
       hit = {
         ...{ t, zone, side, nx, ny, nz, fighter: other },
         ...{ block: null, target: null, bull: zone === "head" },
@@ -56,3 +60,14 @@ export function trace(
   }
   return hit;
 }
+
+const shrink = (
+  { x, y, z, dx, dy, dz }: Ray,
+  body: { readonly x: number; readonly y: number; readonly z: number },
+  size: number,
+): Ray => ({
+  ...{ dx, dy, dz },
+  x: body.x + (x - body.x) / size,
+  y: body.y + (y - body.y) / size,
+  z: body.z + (z - body.z) / size,
+});

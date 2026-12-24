@@ -1,3 +1,11 @@
+import {
+  type ColossusEvent,
+  type Reign,
+  createReign,
+  resetReign,
+  stepReign,
+  stretch,
+} from "./colossus";
 import { aimed } from "./aimed";
 import type { Undead } from "./cast";
 import { ARMS, WeaponSet } from "./armory";
@@ -184,6 +192,8 @@ export interface World {
   readonly tally: [number, number];
   /** Le sac de chaque camp ; vide hors du mode « Magot » */
   readonly bags: readonly Bag[];
+  /** Le règne du géant ; nul hors du mode « Le Colosse » */
+  readonly reign: Reign | null;
   /** Les vagues ; nul hors du mode « Horde » */
   readonly siege: Siege | null;
   /** Réutilisées sans fin */
@@ -302,6 +312,7 @@ export type WorldEvent =
   | QuestEvent
   | HordeEvent
   | HeistEvent
+  | ColossusEvent
   | { type: "over" };
 
 type Emit = (event: WorldEvent) => void;
@@ -318,7 +329,9 @@ export type GameMode =
   /** Seul contre des vagues de morts-vivants */
   | "horde"
   /** Voler le sac de l'autre camp */
-  | "heist";
+  | "heist"
+  /** Un géant contre tous ; qui l'abat prend sa place */
+  | "colossus";
 
 /** Les règles d'une partie */
 export interface Rules {
@@ -385,8 +398,8 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   const { bots = [], seed = 1, humans = ALONE, mirror = false } = options;
   const { set = null } = options;
   const rules = { ...RULES, ...options.rules };
-  // (les sains ne sont pas là pour se tirer dessus)
-  rules.friendly &&= rules.mode !== "virus";
+  // (ni les sains, ni ceux que le Colosse poursuit, ne sont là pour se tirer dessus)
+  rules.friendly &&= rules.mode !== "virus" && rules.mode !== "colossus";
   const [first, ...others] = (set ?? []).map((id) => ARMS[id]);
   const rng = createRng(seed);
   const place = (i: number) => startOf(room, rules, i);
@@ -441,6 +454,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     areas: createAreas(rules, room),
     tally: [0, 0],
     bags: createBags(rules.mode, room),
+    reign: createReign(rules.mode),
     siege: createSiege(rules.mode),
     targets: versus ? [] : room.targets.map(createTarget),
     match: versus
@@ -454,13 +468,14 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     resetQuests(world);
   }
   resetSiege(world);
+  resetReign(world);
   return world;
 }
 
 const goalOf = ({ mode, goal, points, bags }: Rules): number =>
   mode === "heist"
     ? bags
-    : mode === "hourglass" || mode === "zones"
+    : mode === "hourglass" || mode === "zones" || mode === "colossus"
       ? points
       : goal;
 
@@ -508,6 +523,7 @@ export function restart(world: World): void {
   }
   resetSiege(world);
   world.bags.forEach(tidy);
+  resetReign(world);
   world.pickups.forEach((p) => (p.wait = p.loot ? Infinity : 0));
   world.kits.forEach((kit) => (kit.wait = 0));
   world.arrows.forEach((arrow) => (arrow.live = false));
@@ -543,7 +559,7 @@ export function stepWorld(
   dt: number,
   emit: Emit,
 ): void {
-  const { fighters, match, targets, me } = world;
+  const { fighters, match, targets, me, room } = world;
   const quest = timely(world.rules.mode) && !world.mirror;
   if (match?.over) {
     return;
@@ -568,7 +584,10 @@ export function stepWorld(
       : quest
         ? paceOf(world, fighter)
         : 1;
-    fighter.body.laden = loaded(world, fighter);
+    fighter.body.laden = fighter.giant || loaded(world, fighter);
+    if (world.reign && fighter.alive) {
+      stretch(fighter.body, fighter.giant, room.blocks, dt);
+    }
     if (!fighter.remote) {
       act(world, fighter, fighter === me ? input : null, dt, emit);
     }
@@ -590,6 +609,7 @@ export function stepWorld(
   if (match && quest) {
     stepQuests(world, dt, emit);
     stepHeist(world, dt, emit);
+    stepReign(world, dt, emit);
   }
   if (!world.mirror) {
     stepSiege(world, dt, emit);
@@ -631,7 +651,7 @@ function collect(world: World, dt: number, emit: Emit): void {
     kit.wait = Math.max(0, kit.wait - dt);
     const who = world.mirror
       ? undefined
-      : world.fighters.find((f) => !f.feral && reachesKit(f, kit));
+      : world.fighters.find((f) => !f.feral && !f.giant && reachesKit(f, kit));
     if (who) {
       useKit(who, kit);
       emit({ type: "kit", who, at });
@@ -670,6 +690,8 @@ function act(
     }
   }
   const wish = input && free ? input : order;
+  // (trop grand pour s'abriter)
+  wish.cover &&= !fighter.giant;
   let seat = manning(world, fighter) ? world.turret : null;
   if (seat && (fighter.sick || wish.use || wish.jump)) {
     dismount(seat);
@@ -812,7 +834,9 @@ export function hurt(
   }
   const frail = who.sick ? QUEST.frail : 1;
   const force = damage * by.strength * frail * ZONES[zone].damage;
-  const health = world.rules.lethal ? 0 : who.health - absorb(who, zone, force);
+  // (le Colosse, lui, ne tombe jamais d'un seul coup)
+  const lethal = world.rules.lethal && !who.giant;
+  const health = lethal ? 0 : who.health - absorb(who, zone, force);
   const crush = cause === "crush";
   const burn = cause === "burn";
   const dead = wound(who, by, zone, side, health, !burn);
@@ -857,6 +881,10 @@ function expire(world: World, who: Fighter, emit: Emit): void {
   leave(world, who, emit);
 }
 
+/** Un mutant ou le Colosse encaisse sans broncher */
+const unshaken = ({ feral, undead, giant }: Fighter): boolean =>
+  giant || (feral && undead === "mutant");
+
 /** Ce que fait un coup, la santé restante étant connue ; vrai s'il est fatal.
  * `shaken` : il secoue celui qui le reçoit ; une brûlure, non */
 export function wound(
@@ -890,8 +918,7 @@ export function wound(
     who.deaths++;
     // (se faire sauter soi-même ne rapporte rien, abattre un allié non plus)
     by.kills += by === who || allied(by, who) ? 0 : 1;
-  } else if (shaken && !who.human && !(who.feral && who.undead === "mutant")) {
-    // (un mutant encaisse sans broncher)
+  } else if (shaken && !who.human && !unshaken(who)) {
     const x = who.body.x - by.body.x;
     const z = who.body.z - by.body.z;
     const gap = Math.hypot(x, z) || 1;

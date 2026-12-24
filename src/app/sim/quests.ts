@@ -1,3 +1,4 @@
+import { GIANT } from "./colossus";
 import type { Camp, Fighter } from "./fighter";
 import { HEIST, loaded } from "./heist";
 import type { Room } from "./room";
@@ -68,7 +69,8 @@ export const timely = (mode: GameMode): boolean =>
   mode === "hourglass" ||
   mode === "zones" ||
   mode === "virus" ||
-  mode === "heist";
+  mode === "heist" ||
+  mode === "colossus";
 
 export const isSick = ({ sick }: Pick<Fighter, "sick">): boolean => sick;
 
@@ -127,7 +129,9 @@ export const paceOf = (
       ? HEIST.burden
       : isSick(who)
         ? QUEST.haste
-        : 1;
+        : who.giant
+          ? GIANT.pace
+          : 1;
 
 export function stepQuests(world: World, dt: number, emit: Emit): void {
   if (world.sand) {

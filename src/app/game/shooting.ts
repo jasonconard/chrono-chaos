@@ -35,6 +35,7 @@ import { PLASMA, PlasmaView, isPlasma } from "../render/plasma-view";
 import { PickupsView } from "../render/pickups-view";
 import { TurretView } from "../render/turret-view";
 import { TowerView } from "../render/tower-view";
+import { ColossusView } from "../render/colossus-view";
 import { HeistView } from "../render/heist-view";
 import { QuestView } from "../render/quest-view";
 import { ManorView } from "../render/manor-view";
@@ -47,6 +48,7 @@ import { createPath, traceArc } from "../sim/arc";
 import { dry } from "../sim/arsenal";
 import { type Fighter, voiceIn } from "../sim/fighter";
 import { TOLL, prize } from "../sim/countdown";
+import type { ColossusEvent } from "../sim/colossus";
 import type { HeistEvent } from "../sim/heist";
 import type { Room } from "../sim/room";
 import { allied, isOut, livesLeft } from "../sim/score";
@@ -60,6 +62,7 @@ import { TRAP, caught } from "../sim/trap";
 import { sticks } from "../sim/quiver";
 import { BOW, SLING, areaOf } from "../sim/weapon";
 import { Finale, SLOW } from "./finale";
+import { colossusNews, vigour } from "./colossus-tale";
 import { heistNews } from "./heist-tale";
 import { perilOf } from "./peril";
 import { REPORT } from "./reports";
@@ -163,6 +166,8 @@ export class Shooting {
   private readonly quest: QuestView | null;
   /** Les butins du magot ; nul dans les autres modes */
   private readonly heist: HeistView | null;
+  /** Le repère du Colosse ; nul dans les autres modes */
+  private readonly giant: ColossusView | null;
   /** Nulle dans une arène sans tourelle */
   private readonly turret: TurretView | null;
   private readonly props: PropsView;
@@ -231,6 +236,10 @@ export class Shooting {
     this.heist = world.bags.length > 0 ? new HeistView(world) : null;
     if (this.heist) {
       stage.scene.add(this.heist.root);
+    }
+    this.giant = world.reign && new ColossusView(world, () => this.stomp());
+    if (this.giant) {
+      stage.scene.add(this.giant.root);
     }
     const { turret } = world.room;
     this.turret = turret ? new TurretView(turret) : null;
@@ -347,6 +356,8 @@ export class Shooting {
       case "return":
       case "bank":
         return this.loot(event);
+      case "crown":
+        return this.crown(event);
       case "wave":
         this.sounds.play("growl");
         return this.say(`Vague ${event.wave} · ${event.line} !`);
@@ -396,9 +407,11 @@ export class Shooting {
     this.turret?.update(this.world.turret, this.world);
     this.quest?.update(dt, this.stage.camera);
     this.heist?.update(dt, this.stage.camera);
+    this.giant?.update(dt, this.stage.camera);
     this.props.update(dt);
     this.hazards.update(dt, this.stage.camera);
-    this.sounds.breathe(voiceIn(me), this.world.match?.over ? 0 : perilOf(me));
+    const peril = perilOf({ alive: me.alive, health: vigour(me) });
+    this.sounds.breathe(voiceIn(me), this.world.match?.over ? 0 : peril);
     this.targets.update(ahead);
     this.troupe.update(dt, alpha, this.stage.camera);
     this.bonks();
@@ -621,6 +634,7 @@ export class Shooting {
     this.kits.dispose();
     this.quest?.dispose();
     this.heist?.dispose();
+    this.giant?.dispose();
     this.targets.dispose();
     this.troupe.dispose();
     this.hazards.dispose();
@@ -1066,6 +1080,27 @@ export class Shooting {
       type === "bank" ? (good ? "point" : "down") : good ? "armor" : "knock",
       type === "spill" ? 0.5 : 0.8,
     );
+  }
+
+  /** Quelqu'un devient immense : on le voit, on l'entend de partout, on sait qui */
+  private crown(event: ColossusEvent): void {
+    const { who } = event;
+    const mine = who === this.world.me;
+    const { volume, pan } = this.heard(who.body);
+    this.sounds.play("rise", mine ? 1 : Math.max(0.45, volume), mine ? 0 : pan);
+    const { x, y, z } = who.body;
+    for (const lift of mine ? [] : [0, 0.9, 1.8]) {
+      this.effects.puff(x, y + lift, z);
+    }
+    if (mine) {
+      this.haptics.play("down");
+    }
+    this.say(colossusNews(event, this.world));
+  }
+
+  private stomp(): void {
+    const { who } = this.world.reign!;
+    this.from(who!, "stomp", who === this.world.me ? 0.35 : 1);
   }
 
   private infect({ who, by }: Of<"infect">): void {

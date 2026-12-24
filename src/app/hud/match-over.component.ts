@@ -169,6 +169,8 @@ export class MatchOverComponent {
     switch (this.mode()) {
       case "hourglass":
         return ["Sablier", "Victimes"];
+      case "colossus":
+        return ["Règne", "Victimes"];
       case "zones":
         return ["Zones", "Victimes"];
       case "heist":
@@ -235,10 +237,13 @@ export class MatchOverComponent {
     }
     const kills = this.ranks()[at]?.kills ?? 0;
     const sand = this.mode() === "hourglass";
+    const king = this.mode() === "colossus";
     const held = Math.floor(this.ranks()[at]?.points ?? 0);
     const points = sand
       ? `${held} s de sablier`
-      : `${kills} point${kills > 1 ? "s" : ""}`;
+      : king
+        ? `${held} point${held > 1 ? "s" : ""} de règne`
+        : `${kills} point${kills > 1 ? "s" : ""}`;
     const [best, second] = this.ranks();
     if (best?.mine != null) {
       const { us, them } = this.camps();
@@ -292,6 +297,8 @@ export class MatchOverComponent {
         return [deeds, kills];
       case "virus":
         return [clock(points), deeds];
+      case "colossus":
+        return [Math.floor(points), kills];
       case "horde":
         return [points, kills];
       default:

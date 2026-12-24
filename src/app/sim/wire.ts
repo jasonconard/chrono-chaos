@@ -371,6 +371,7 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "spill":
     case "return":
     case "bank":
+    case "crown":
     case "wave":
     case "calm":
     case "claw":

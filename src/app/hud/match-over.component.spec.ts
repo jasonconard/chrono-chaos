@@ -198,6 +198,18 @@ describe("la fin de partie", () => {
     expect(heads(page)).toEqual(["Classement", "Zones", "Victimes"]);
   });
 
+  it("compte les points de règne du Colosse", async () => {
+    const ranks = [
+      { ...me, points: 60.4, kills: 6 },
+      { ...rosa, points: 41.9 },
+    ];
+    const { page } = await show({ ranks, mode: "colossus", played: 150 });
+    expect(heads(page)).toEqual(["Classement", "Règne", "Victimes"]);
+    expect(page.textContent).toContain("60 points de règne en 2:30");
+    const cells = [...page.querySelectorAll("tbody .me td")];
+    expect(cells.slice(2).map((td) => td.textContent)).toEqual(["60", "6"]);
+  });
+
   it("compte au magot les butins rapportés", async () => {
     const ranks = [
       { ...me, mine: true, total: 3, deeds: 2 },

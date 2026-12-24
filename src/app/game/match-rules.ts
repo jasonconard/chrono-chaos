@@ -35,6 +35,7 @@ export const MODE_NAMES: Readonly<Record<GameMode, string>> = {
   virus: "Virus",
   horde: "Horde",
   heist: "Le Magot",
+  colossus: "Le Colosse",
 };
 
 /** Les règles conseillées, et ce qui en change selon le mode */
@@ -50,6 +51,7 @@ const TWEAKS: Readonly<Record<GameMode, Partial<MatchRules>>> = {
   // (autant à la fois que la carte en accepte)
   horde: { bots: MAX_BOTS },
   heist: { bags: 3, time: 300 },
+  colossus: { points: 60, time: 300 },
 };
 /** Les règles sans effet dans un mode ne comptent pas */
 const UNUSED: Readonly<Record<GameMode, readonly (keyof MatchRules)[]>> = {
@@ -62,6 +64,7 @@ const UNUSED: Readonly<Record<GameMode, readonly (keyof MatchRules)[]>> = {
   virus: ["friendly", "goal", "lives", "clock", "bonus", "points"],
   horde: ["friendly", "goal", "time", "clock", "bonus", "points"],
   heist: ["goal", "lives", "clock", "bonus", "points"],
+  colossus: ["friendly", "goal", "lives", "clock", "bonus"],
 };
 /** Celles d'un seul mode ne comptent que là */
 const OWN: Partial<Record<keyof MatchRules, GameMode>> = { bags: "heist" };
@@ -148,6 +151,7 @@ export function summary(rules: MatchRules): string {
     virus: `${long} à tenir`,
     horde: `${lives} ${lives > 1 ? "vies" : "vie"}, ${rules.bots} à la fois`,
     heist: `${sidesOf(rules)}, ${rules.bags} butin${rules.bags > 1 ? "s" : ""}`,
+    colossus: `${points} points, ${long}`,
   }[mode];
 }
 

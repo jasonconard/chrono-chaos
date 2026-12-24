@@ -1,3 +1,4 @@
+import { colossusQuest } from "./colossus-tale";
 import { heistQuest } from "./heist-tale";
 import type { CastId } from "../sim/cast";
 import { Award, tell } from "../sim/feats";
@@ -169,6 +170,14 @@ export function scoreboard(world: World): Scoreboard {
     };
   }
   const { place, rival } = placeOf(world);
+  if (world.reign) {
+    return {
+      ...{ mode, place, goal: points, score: Math.floor(me.points) },
+      rival: rival?.name ?? "",
+      rivalScore: Math.floor(rival?.points ?? 0),
+      quest: colossusQuest(world),
+    };
+  }
   if (sand) {
     const { holder } = sand;
     return {

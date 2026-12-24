@@ -46,6 +46,13 @@ const DIALS: Readonly<
     [arc(0.56, 0.94), ""],
     [arc(0.06, 0.44), "fire"],
   ],
+  // Un gros contre plein de petits
+  colossus: [
+    [arc(0.32, 0.68), "fire"],
+    ...[0.71, 0.8, 0.89, 0.98, 1.07, 1.16, 1.25].map(
+      (at) => [arc(at, at + 0.05), ""] as const,
+    ),
+  ],
   // Encerclé
   horde: parts(8).map((path) => [path, "ill"] as const),
 };
@@ -105,6 +112,12 @@ const TICKS = Array.from(
           />
           <path class="grain" d="M0-4 9 5 0 14-9 5Z" />
         }
+        @case ("colossus") {
+          <path
+            class="giant"
+            d="M-13 22V4L-20-6-13-14H13L20-6 13 4V22M0 22V9M-6-14V-23H6V-14"
+          />
+        }
         @case ("horde") {
           <path
             class="tomb"
@@ -158,6 +171,10 @@ const TICKS = Array.from(
       stroke: #8dff3a;
     }
     .germ {
+      stroke-width: 4;
+    }
+    .giant {
+      stroke: #ff8a1a;
       stroke-width: 4;
     }
     .tomb {

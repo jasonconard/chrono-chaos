@@ -69,6 +69,7 @@ const MODES = [
   { id: "zones", about: "Deux camps, trois lieux à prendre et à tenir." },
   { id: "virus", about: "Un contaminé, et ça s’attrape. Restez sain." },
   { id: "heist", about: "Volez leur butin, et gardez le vôtre." },
+  { id: "colossus", about: "Un géant contre tous. Abattez-le, et c’est vous." },
   { id: "horde", about: "Des morts-vivants par vagues. Tenez bon." },
 ] as const satisfies readonly { id: GameMode; about: string }[];
 

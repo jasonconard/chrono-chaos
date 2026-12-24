@@ -1,3 +1,4 @@
+import { vigour } from "./colossus-tale";
 import { pullOf } from "../sim/weapon";
 import { emptyActions } from "../input/actions";
 import { Controls } from "../input/controls";
@@ -598,9 +599,9 @@ export class GameRuntime {
       shelter: this.shelter && !seat,
       door: useHint(this.world),
       heat: seat && Math.round(heatOf(seat) * 100),
-      health: Math.ceil(me.health),
+      health: vigour(me),
       armor: Math.ceil(me.armor),
-      peril: perilOf(me),
+      peril: perilOf({ alive: me.alive, health: vigour(me) }),
       ammo: me.weapon.ammo,
       spare: me.weapon.spare,
       melee: me.sick || def.melee === true || seat !== null,

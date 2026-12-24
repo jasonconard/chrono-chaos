@@ -84,6 +84,7 @@ export function settled(game: Game): boolean {
     case "countdown":
       return standing({ rules, fighters }) <= 1;
     case "hourglass":
+    case "colossus":
       return fighters.some(({ points }) => points >= match.goal);
     case "horde":
       return fighters.every((f) => f.feral || isOut({ rules }, f));

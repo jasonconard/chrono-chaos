@@ -84,6 +84,8 @@ export interface Fighter {
   deeds: number;
   /** Il a le virus : mains nues, mais plus rapide */
   sick: boolean;
+  /** Le Colosse : bien plus grand, et seul contre tous */
+  giant: boolean;
   /** Mort-vivant : un tir à la tête la fait sauter ; nul pour les vivants */
   undead: Undead | null;
   /** Abattu de cette façon : le corps marche encore un peu, sans tête */
@@ -133,7 +135,7 @@ export function createFighter(
     alive: true,
     ...{ start, bag: [] },
     ...{ since: 0, hurtAge: Infinity, safe: 0, kills: 0, deaths: 0 },
-    ...{ points: 0, deeds: 0, sick: false },
+    ...{ points: 0, deeds: 0, sick: false, giant: false },
     ...{ undead: UNDEAD[cast] ?? null, headless: false },
     ...{ feral: false, clawing: 0 },
     clock: Infinity,

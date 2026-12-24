@@ -99,6 +99,8 @@ type Simple =
   | "growl"
   | "winch"
   | "coins"
+  | "stomp"
+  | "rise"
   | Report;
 
 export type SoundName = Simple | `gag-${Zone}` | `fall-${Zone}`;
@@ -659,6 +661,22 @@ export class Sounds {
       this.tone(note, note * 0.985, 0.16, 0.11, delay);
       this.tone(note * 2.76, note * 2.7, 0.07, 0.05, delay);
     });
+  }
+
+  /** Un pied de géant : un coup sourd, et ce qui tremble autour */
+  private stomp(): void {
+    this.tone(88, 34, 0.26, 0.62);
+    this.noise({ length: 0.13, frequency: 240, volume: 0.45 });
+    this.noise({ length: 0.2, frequency: 2600, volume: 0.05, delay: 0.05 });
+  }
+
+  /** Quelqu'un devient immense : une montée grave, puis le choc de ses pieds */
+  private rise(): void {
+    this.tone(62, 236, 0.8, 0.4);
+    this.tone(93, 354, 0.8, 0.2, 0.04);
+    this.noise({ length: 0.8, frequency: 420, volume: 0.24 });
+    this.tone(70, 30, 0.5, 0.8, 0.8);
+    this.noise({ length: 0.4, frequency: 300, volume: 0.6, delay: 0.8 });
   }
 
   /** Un soin : trois notes douces qui montent */

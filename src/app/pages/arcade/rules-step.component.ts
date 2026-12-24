@@ -422,7 +422,7 @@ export class RulesStepComponent {
                 ...{ key: "points", stops: POINTS },
                 at: POINTS.findIndex((n) => n === points),
                 value: `${points}`,
-                ...(mode === "zones"
+                ...(mode === "zones" || mode === "colossus"
                   ? { name: "Points", unit: "" }
                   : { name: "À tenir", unit: "s" }),
               }

@@ -39,6 +39,8 @@ export interface Stance {
   leanZ: number;
   /** Sous un plafond trop bas : il se relèvera de lui-même en sortant */
   pinned: boolean;
+  /** Trop grand pour ce plafond : il marche voûté, sans ralentir (colossus.ts) */
+  stoop: boolean;
 }
 
 export const STANCE = {
@@ -74,6 +76,7 @@ export const createStance = (): Stance => ({
     trigger: false,
   },
   ...{ exposed: 0, drop: 0, leanX: 0, leanZ: 0, pinned: false },
+  stoop: false,
 });
 
 interface Mover {
@@ -308,7 +311,7 @@ function settle(stance: Stance, hidden: boolean, dt: number): void {
     drop = stance.slid < STANCE.rollTime * 0.8 ? STANCE.rollDrop : 0.4;
   } else if (mode === "vault") {
     drop = stance.slid < VAULT.time * 0.7 ? VAULT.drop : 0;
-  } else if (mode === "crouch") {
+  } else if (mode === "crouch" || stance.stoop) {
     drop = STANCE.crouchDrop;
   }
   const out = cover && !hidden ? 1 : 0;

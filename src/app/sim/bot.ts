@@ -1,6 +1,7 @@
 import { dry, wants, owned } from "./arsenal";
 import { Chandelier, LUSTRE } from "./chandelier";
 import { BODY } from "./collide";
+import type { Reign } from "./colossus";
 import { busyHolding, callOf, dutyOf, lureOf, preyOf } from "./bot-quests";
 import type { Fighter } from "./fighter";
 import type { Bag } from "./heist";
@@ -93,6 +94,8 @@ export const BOT = {
   /** Un sain garde les contaminés à distance (m), et court plus près que cela */
   wary: [7, 12],
   panic: 6,
+  /** Aussi près du Colosse, il recule en courant (m) */
+  dread: 4,
   /** Une tourelle libre : chance d'y aller plutôt que d'errer (0 à 1) */
   gunner: 0.6,
   /** Servant : il s'en va sans personne à viser, ou au bout de (s) */
@@ -225,6 +228,7 @@ export interface Surroundings {
   readonly sand?: Sand | null;
   readonly areas?: readonly Area[];
   readonly bags?: readonly Bag[];
+  readonly reign?: Reign | null;
   readonly turret?: Turret | null;
   readonly trap?: Trap | null;
   /** Voir Room.climb */
@@ -759,6 +763,7 @@ function aim(
   const eye = eyeOf(body, spot);
   const { drop: sunk, leanX, leanZ } = enemy.body.stance;
   const high = brain.aimAt / BODY.eye;
+  const { grown = 1 } = enemy.body;
   let x = enemy.body.x + leanX * high - eye.x;
   let z = enemy.body.z + leanZ * high - eye.z;
   const gap = Math.hypot(x, z);
@@ -789,7 +794,7 @@ function aim(
   const goalYaw = Math.atan2(-x, -z) + Math.sin(wobble * 2.3) * error;
   const drop = chain
     ? chain.y - eye.y
-    : enemy.body.y + brain.aimAt - sunk * high - eye.y + fall;
+    : enemy.body.y + (brain.aimAt - sunk * high) * grown - eye.y + fall;
   const goalPitch =
     Math.atan2(drop, chain ? Math.hypot(x, z) : gap) +
     Math.sin(wobble * 3.1 + 2) * error * 0.6;
@@ -895,12 +900,15 @@ function fight(
   brain.hop = false;
   const { melee } = bot.weapon.def;
   const blast = areaOf(bot.weapon.def);
-  const [close, away] = enemy.sick
-    ? BOT.wary
-    : melee
-      ? [BOT.contact - 0.4, BOT.contact]
-      : [BOT.near + blast * 0.75, BOT.far + blast * 0.75];
-  const scared = enemy.sick && gap < BOT.panic;
+  const [close, away] =
+    enemy.sick || (enemy.giant && !melee)
+      ? BOT.wary
+      : melee
+        ? [BOT.contact - 0.4, BOT.contact]
+        : [BOT.near + blast * 0.75, BOT.far + blast * 0.75];
+  const scared =
+    (enemy.sick && gap < BOT.panic) ||
+    (enemy.giant && !melee && gap < BOT.dread);
   const top = melee || scared ? BOT.charge : BOT.speed;
   const ahead = gap > away ? 1 : gap < close ? -1 : 0;
   // (jamais dans un mur ni dans le vide)
@@ -1051,6 +1059,9 @@ function remedy(
   rng: Rng,
 ): Kit | null {
   const ill = bot.health < BOT.ail;
+  if (bot.giant) {
+    return null;
+  }
   if (!ill && (bot.armor > BOT.bare || rng() > BOT.shield)) {
     return null;
   }

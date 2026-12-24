@@ -1,4 +1,7 @@
-import { Duty, heistDuty, post, wanted } from "./bot-heist";
+import { heistDuty, wanted } from "./bot-heist";
+import { type Duty, post } from "./duty";
+import { reignDuty } from "./bot-colossus";
+import type { Reign } from "./colossus";
 import type { Fighter } from "./fighter";
 import type { Bag } from "./heist";
 import type { Nav } from "./nav";
@@ -18,6 +21,7 @@ interface Field {
   readonly sand?: Sand | null;
   readonly areas?: readonly Area[];
   readonly bags?: readonly Bag[];
+  readonly reign?: Reign | null;
 }
 
 const flat = ({ body }: Fighter, { x, z }: Place) =>
@@ -25,7 +29,11 @@ const flat = ({ body }: Fighter, { x, z }: Place) =>
 
 /** Sa mission du moment, dans les modes où chacun a un rôle */
 export const dutyOf = (bot: Fighter, field: Field): Duty | null =>
-  field.bags?.length ? heistDuty(bot, field) : null;
+  field.bags?.length
+    ? heistDuty(bot, field)
+    : field.reign
+      ? reignDuty(bot, field.fighters)
+      : null;
 
 /** Celui qu'il vise d'abord : combien il compte dans son choix (1 : comme un autre) */
 export const lureOf = (other: Fighter, field: Field): number =>
