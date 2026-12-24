@@ -92,27 +92,27 @@ Les idées pour le jeu et où elles en sont. Mis à jour à chaque commit.
 
 ### Tour Kurosaki : corrections à faire
 
-D'après les captures du 24 décembre 2026 (`tmp/captures`, hors Git ; le numéro est celui de la capture). Rien n'est commencé. Meubles et détails : `design/tower/fittings.py` ; ville : `outside.py` ; textes : `atlas.py`, puis reconstruire la tour.
+D'après les captures du 24 décembre 2026 (`tmp/captures`, hors Git ; le numéro est celui de la capture). Corrigé le 24 décembre, à revoir en jeu, sauf les deux lignes à décider. Meubles et détails : `design/tower/fittings.py` ; ville : `outside.py` ; textes : `atlas.py`, puis reconstruire la tour.
 
 | État | À corriger | Notes |
 | --- | --- | --- |
-| 🔵 | Bandes dorées derrière les vitres du nord (3, 6, 7, 13, 17) | Un immeuble déformé, large de 311 m, passe à 10 m de la façade : ses fenêtres s'étirent en bandes. Le script prévoit 24 m au plus ; cause à trouver |
-| 🔵 | Chemin de câbles qui traverse le trou du chantier (1) | 62ᵉ, au-dessus des serveurs : le couper net au bord, avec des bouts qui pendent |
-| 🔵 | Panneau « Attention, plancher facultatif » qui perce la bâche (3) | 62ᵉ : le déplacer ou le poser devant la bâche |
-| 🔵 | Cadre accroché sur une vitre (4) | 61ᵉ, cuisine (`tower-fittings.ts`, x = −16,2) : le mettre sur un vrai mur |
-| 🔵 | Cadre qui flotte dans une porte (16) | 62ᵉ, secrétariat (`tower-fittings.ts`, x = −18,6) : même correction. Ajouter un test : aucun cadre devant une porte ou une vitre |
-| 🔵 | Cadre posé sur le panneau « WC » (12) | 60ᵉ (`tower-fittings.ts`, x = −13,2) |
-| 🔵 | Publicité « POF ! » coupée à gauche (5, 15) | Environ un quart de l'affiche est enfoncé dans l'immeuble : l'avancer. Vérifier aussi « Hôtel Lune » au sud-est, qui mord un peu |
-| 🔵 | Textes illisibles (6, 7) | Mot du frigo (il déborde aussi du papier jaune) et menu du buffet : écrits en 6 et 7 px. Agrandir les images, et revoir les autres petits textes |
-| 🔵 | Poignées du frigo en double (6) | Dessinées sur l'image et modélisées à côté : n'en garder qu'une |
-| 🔵 | Porte de cabine qui traverse le lavabo (10) | 60ᵉ, toilettes de droite : 10 cm de trop ; à régler avec les nouvelles cabines, plus bas |
-| 🔵 | Dossier du trône qui barre l'écriteau (13) | On ne lit plus « Le père » ; l'écriteau dépasse aussi en haut : le baisser ou le réduire |
-| 🔵 | Grand escalier creux vu d'en dessous (14) | Volée du 61ᵉ au 62ᵉ : il manque le dessous, on voit à travers, et la barre de laiton semble flotter |
-| 🔵 | Numéro « 60 » enfoncé dans les marches (18) | Dans les deux cages d'escalier : le remonter ou le mettre sur le palier |
-| 🔵 | Franchir les obstacles bas juste en avançant (2, 17) | Sans le bouton de saut : monter sur la pile de poutres du chantier (50 cm), enjamber le muret d'une cloison vitrée une fois la vitre brisée (45 cm, secrétariat du 62ᵉ). Hauteur limite à fixer, au moins 50 cm. Règle de jeu : vaut pour toutes les cartes, et pour les bots |
-| 🔵 | Eau animée, flaques plus naturelles (4, 8, 11, 19) | Jets de la fuite et de la fontaine qui coulent ; flaques au contour irrégulier et transparentes, au lieu de disques bleus |
-| 🔵 | Cabines de toilettes à refaire, avec des portes à ouvrir et fermer (8, 10, 11) | Pour s'y cacher, comme dans GoldenEye. Aujourd'hui, 0,70 m de porte pour 1,40 m d'ouverture. À prévoir : la commande sur les trois périphériques, les balles et les regards, les bots, le réseau |
-| 🔵 | Guirlandes qui scintillent (5) | Les ampoules alternent de temps en temps |
+| 🟠 | Bandes dorées derrière les vitres du nord (3, 6, 7, 13, 17) | Un immeuble déformé, large de 311 m, passe à 10 m de la façade : ses fenêtres s'étirent en bandes. Le script prévoit 24 m au plus ; cause à trouver |
+| 🟠 | Chemin de câbles qui traverse le trou du chantier (1) | 62ᵉ, au-dessus des serveurs : le couper net au bord, avec des bouts qui pendent |
+| 🟠 | Panneau « Attention, plancher facultatif » qui perce la bâche (3) | 62ᵉ : le déplacer ou le poser devant la bâche |
+| 🟠 | Cadre accroché sur une vitre (4) | 61ᵉ, cuisine (`tower-fittings.ts`, x = −16,2) : le mettre sur un vrai mur |
+| 🟠 | Cadre qui flotte dans une porte (16) | 62ᵉ, secrétariat (`tower-fittings.ts`, x = −18,6) : même correction. Ajouter un test : aucun cadre devant une porte ou une vitre |
+| 🟠 | Cadre posé sur le panneau « WC » (12) | 60ᵉ (`tower-fittings.ts`, x = −13,2) |
+| 🟠 | Publicité « POF ! » coupée à gauche (5, 15) | Environ un quart de l'affiche est enfoncé dans l'immeuble : l'avancer. Vérifier aussi « Hôtel Lune » au sud-est, qui mord un peu |
+| 🟠 | Textes illisibles (6, 7) | Mot du frigo (il déborde aussi du papier jaune) et menu du buffet : écrits en 6 et 7 px. Agrandir les images, et revoir les autres petits textes |
+| 🟠 | Poignées du frigo en double (6) | Dessinées sur l'image et modélisées à côté : n'en garder qu'une |
+| 🟠 | Porte de cabine qui traverse le lavabo (10) | 60ᵉ, toilettes de droite : 10 cm de trop ; à régler avec les nouvelles cabines, plus bas |
+| 🟠 | Dossier du trône qui barre l'écriteau (13) | On ne lit plus « Le père » ; l'écriteau dépasse aussi en haut : le baisser ou le réduire |
+| 🟠 | Grand escalier creux vu d'en dessous (14) | Volée du 61ᵉ au 62ᵉ : il manque le dessous, on voit à travers, et la barre de laiton semble flotter |
+| 🟠 | Numéro « 60 » enfoncé dans les marches (18) | Dans les deux cages d'escalier : le remonter ou le mettre sur le palier |
+| ❓ | Franchir les obstacles bas juste en avançant (2, 17) | Sans le bouton de saut : monter sur la pile de poutres du chantier (50 cm), enjamber le muret d'une cloison vitrée une fois la vitre brisée (45 cm, secrétariat du 62ᵉ). Hauteur limite à fixer, au moins 50 cm. Règle de jeu : vaut pour toutes les cartes, et pour les bots |
+| 🟠 | Eau animée, flaques plus naturelles (4, 8, 11, 19) | Jets de la fuite et de la fontaine qui coulent ; flaques au contour irrégulier et transparentes, au lieu de disques bleus |
+| ❓ | Cabines de toilettes à refaire, avec des portes à ouvrir et fermer (8, 10, 11) | Pour s'y cacher, comme dans GoldenEye. Aujourd'hui, 0,70 m de porte pour 1,40 m d'ouverture. À prévoir : la commande sur les trois périphériques, les balles et les regards, les bots, le réseau |
+| 🟠 | Guirlandes qui scintillent (5) | Les ampoules alternent de temps en temps |
 
 ### Bourbon Alley : corrections à faire
 
@@ -125,12 +125,11 @@ D'après les captures du 24 décembre 2026 (`tmp/captures-2`, hors Git ; le num�
 | 🔵 | Poteaux devant le panneau « Travaux » (28) | Barrières des quatre bouts de rue : avancer le panneau devant les poteaux |
 | 🔵 | Bande bleue sous les barrières (28) | On voit le vide entre la chaussée et la rue du lointain : prolonger le sol |
 | 🔵 | « De retour dans 5 minutes » déborde de son papier (30) | Vitrine de l'épicerie : élargir le papier ou réduire le texte |
-| 🔵 | « Bureau du boss » déborde des carreaux (20) | Porte à l'étage de la banque : le texte est coupé par les montants |
+| 🔵 | Porte « Bureau du boss » à retirer (20) | Étage de la banque : simple image sur le mur, inutile puisque la pièce est ouverte |
 | 🔵 | Table ronde dans une table carrée (25) | Salon de l'hôtel : deux plateaux à la même hauteur ; n'en garder qu'un |
 | 🔵 | Caisse de vinaigre dans l'appui d'une fenêtre (24) | Ruelle de La Lessiveuse : la caisse est aussi devant la vitre ; la décaler |
 | 🔵 | Fausses fenêtres (22, 26) | Images plates : montrer un intérieur, comme par les vraies vitres d'à côté. Là où il y a une pièce derrière, une vraie vitre est possible ; ailleurs, un faux intérieur en profondeur. Surveiller le budget de triangles |
 | 🔵 | Fenêtres trop répétées (22, 26) | Trois dessins allumés seulement (rideaux, homme au chapeau, chat) et un éteint : en ajouter, et varier |
-| 🔵 | Porte du bureau du directeur à ouvrir (20) | Aujourd'hui, une image sur le mur. Même système que les portes des toilettes de la tour Kurosaki : à faire ensemble |
 
 ## En ligne et publication
 
@@ -144,9 +143,9 @@ D'après les captures du 24 décembre 2026 (`tmp/captures-2`, hors Git ; le num�
 | 🔵 | Alerte de consommation Cloudflare | |
 | ✅ | Hana : du relief sur le visage | Puis joues plus fines, yeux un peu plus petits, bouche un peu plus large |
 | ✅ | Une forme de visage propre à chaque personnage féminin | Contour, mâchoire, nez, yeux, lèvres (`design/roster/visage.py`) ; Rosa et Alba à peine retouchées ; Lady Ophélia garde son ancien visage |
-| 🟠 | Création de personnages, en solo | Femme et homme, 62 pièces, toutes les couleurs, dix enregistrés, à jouer ou à inviter en bots : [décisions et étapes](docs/creation-personnages.md) |
-| 🟡 | Personnages vivants dans les menus | Décidé le 24 décembre 2026 : gestes d'attente qui s'enchaînent seuls (s'épousseter, regarder autour de soi, s'étirer…), pose à choisir et enregistrée avec le personnage. Écran de création, choix du personnage (toute la troupe) et fin de partie |
-| 🟡 | Visages vivants (personnages créés) | Clignement des yeux, émotions qui accompagnent les gestes, humeur à choisir et enregistrée. La troupe a des visages d'un seul bloc : à reprendre un par un, plus tard. Pas de réactions en partie pour l'instant |
+| 🟠 | Création de personnages, en solo | Femme et homme, plus de 140 pièces par corps, visage en six traits, barbes, toutes les couleurs, dix enregistrés, à jouer ou à inviter en bots : [décisions et étapes](docs/creation-personnages.md) |
+| 🟠 | Personnages vivants dans les menus | Décidé le 24 décembre 2026 : gestes d'attente qui s'enchaînent seuls (s'épousseter, regarder autour de soi, s'étirer…), pose à choisir et enregistrée avec le personnage. Écran de création, choix du personnage (toute la troupe) et fin de partie |
+| 🟠 | Visages vivants (personnages créés) | Clignement des yeux, émotions qui accompagnent les gestes, humeur à choisir et enregistrée. La troupe a des visages d'un seul bloc : à reprendre un par un, plus tard. Pas de réactions en partie pour l'instant |
 | 🟠 | Personnages créés en ligne | Salon, partie et classement ; l'hôte peut inviter les siens en bots. À essayer entre deux vrais appareils, à la même version |
 | 🔵 | Personnages créés : quatre à six corps, puis tenues complètes | Robes, armures, longs manteaux |
 | 🔵 | Personnages créés : petits défauts | Coin de tissu à la hanche pendant la roulade, tige des santiags et rangers avec le short, intérieur du short genou plié |

@@ -8,6 +8,8 @@ Créer son propre personnage à partir des pièces de la troupe : visages, coiff
 - **Corps :** une femme et un homme d'abord, puis quatre à six.
 - **Couleurs :** toutes dès la première version : peau, cheveux, vêtements, yeux et maquillage.
 - **Où :** en solo d'abord, en ligne ensuite.
+- **Visage :** la forme, les yeux, les sourcils, le nez, la bouche et la barbe se choisissent à part (24 décembre 2026).
+- **Attitude :** une pose et une humeur, enregistrées avec le personnage ; gestes, clignements et émotions s'enchaînent seuls dans l'écran de création, au choix du personnage et à la fin de partie. Pas de réaction du visage en partie.
 - **Enregistrés :** une dizaine de personnages. On peut les donner aux bots d'une partie.
 
 ## Comment
@@ -23,6 +25,16 @@ Créer son propre personnage à partir des pièces de la troupe : visages, coiff
 1. Une fonction de forme et une de peinture dans `design/roster/parts.py` (femme) ou `parts_homme.py`, et une ligne dans `PIECES` : nom, origine, deux couleurs par défaut.
 2. `design/roster/essai/tout.sh <corps> <dossier des planches> <piece>`, puis regarder les planches : chaque pièce doit aller avec toutes les autres.
 3. `node design/roster/essai/vignettes.mjs <corps> <piece>`. L'écran la propose tout seul.
+
+Coiffures et chapeaux se font avec `parts_tete.py -- <corps> <pièce>` et les visages avec `parts_visage.py -- <corps>` ; après un changement d'yeux ou de bouche, `parts_visage.py -- <corps> traces`. Ne pas nommer un ancien visage, une coiffure ou un chapeau à `parts.py` ou `parts_homme.py` : ils remettraient l'ancienne version. Plusieurs vêtements de femme sont tirés de `parts_homme.py` : changer l'un change l'autre à la prochaine fabrication.
+
+Une pièce garde le même **nom** d'un corps à l'autre : c'est lui qui fait la correspondance quand on change de corps, le numéro ne sert qu'ensuite.
+
+## Un personnage vivant
+
+- **Corps :** `sim/idles.ts` tire les gestes ; `render/alive/` les calcule pour chaque gabarit, sans fichier d'animation, troupe comprise. Dans les menus seulement.
+- **Visage :** `sim/expression.ts` calcule l'air (clignements, regard, émotions) ; `loadLiving` assemble un visage qui le montre. En partie, `loadBody` garde un visage fixe, sans aucun coût. Ceux de la troupe sont d'un seul bloc : ils ne bougent pas encore.
+- **Écrans :** `CastViewer` réunit les deux ; `shared/live-cast.component.ts` le montre dans un menu, avec l'image en secours.
 
 ## Étapes
 

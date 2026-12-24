@@ -63,7 +63,7 @@ Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche 
 
 L'écran titre lance une **partie rapide** : la dernière carte, les dernières règles, le dernier personnage. **Arcade** (`#/arcade`) les demande en quatre étapes, déjà remplies ; « Jouer » reste toujours visible.
 
-À l'étape Perso, on peut aussi **créer son personnage** (`#/creation`) : un corps de femme ou d'homme, puis visage, coiffure, chapeau, haut, bas et chaussures pris à la troupe, toutes les couleurs, un nom et une voix. Dix au plus, gardés sur l'appareil ; « En bot » invite un personnage créé parmi les adversaires. On le joue aussi en ligne, où les autres le voient ; là, seul l'hôte invite ses créations en bots. Détails dans [`docs/creation-personnages.md`](docs/creation-personnages.md).
+À l'étape Perso, on peut aussi **créer son personnage** (`#/creation`) : un corps de femme ou d'homme, puis visage (forme, yeux, sourcils, nez, bouche, barbe), coiffure, chapeau, haut, bas et chaussures pris à la troupe, toutes les couleurs, une pose et une humeur, un nom et une voix. Dix au plus, gardés sur l'appareil ; « En bot » invite un personnage créé parmi les adversaires. On le joue aussi en ligne, où les autres le voient ; là, seul l'hôte invite ses créations en bots. Détails dans [`docs/creation-personnages.md`](docs/creation-personnages.md).
 
 1. **Mode** : chacun pour soi, match à mort en équipe ou survie. Un mode qui n'est pas codé n'est pas montré.
 2. **Carte** : l'une des cartes, ou au hasard.
