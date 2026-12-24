@@ -29,7 +29,7 @@ def bunk(g,w=1.1,h=1.7,d=2.0,sign=None):
     """la tete au nord"""
     for y in(.34,1.18): g.box((-w/2+.04,y,-d/2+.04),(w/2-.04,y+.08,d/2-.04),'iron'); g.box((-w/2+.07,y+.08,-d/2+.08),(w/2-.07,y+.20,d/2-.08),'canvas','B'); g.box((-w/2+.05,y+.10,-d/2+d*.36),(w/2-.05,y+.235,d/2-.06),'blanket','B'); g.box((-w*.30,y+.20,-d/2+.12),(w*.30,y+.31,-d/2+.46),'pillow','B')
     [g.box((x-.035,0,z-.035),(x+.035,h,z+.035),'iron','B') for x in(-w/2+.04,w/2-.04) for z in(-d/2+.04,d/2-.04)]; [g.box((-w/2+.04,y,z-.02),(w/2-.04,y+.04,z+.02),'iron') for y in(1.62,1.44) for z in(-d/2+.04,d/2-.04)]
-    g.box((-w*.36,0,d*.05),(w*.10,.30,d*.38),'olive','B'); g.box((-w/2,.62,-d/2+.0),(w/2,1.18,-d/2+.05),'canvas'); sign and g.poster(sign,'x',-w/2+.03,-1,0,1.12,.16,.02)
+    g.box((-w*.36,0,d*.05),(w*.10,.30,d*.38),'olive','B'); g.box((-w/2,.62,-d/2+.0),(w/2,1.18,-d/2+.05),'canvas'); g.quad((-w/2,.52,d*.44),(-w/2,.52,-d*.42),(-w/2+.03,1.27,-d*.42),(-w/2+.03,1.27,d*.44),'blanket'); sign and g.poster(sign,'x',-w/2+.03,-1,0,1.12,.16,.02)
 @piece('table','Table de cantine','bunker',True)
 def table(g,w=1.6,h=.8,d=1.4):
     g.box((-w/2,h-.10,-d/2),(w/2,h,d/2),'wood'); [g.box((x-.04,0,z-.04),(x+.04,h-.1,z+.04),'iron','TB') for x in(-w/2+.10,w/2-.10) for z in(-d/2+.10,d/2-.10)]
@@ -166,7 +166,8 @@ def shell(g):
         for s in sides:
             n0,n1=sorted((c+s*(deep/2-.02),c+s*(deep/2+out)))
             for u0,u1,v0,v1 in((a-w,a,y,y+h),(b,b+w,y,y+h),(a-w,b+w,y+h,y+h+w)): g.box(*(((n0,v0,u0),(n1,v1,u1)) if ax=='x' else ((u0,v0,n0),(u1,v1,n1))),mat)
-    frame('x',28.2,-2,.4,2.6); frame('z',-10.8,38,40.2,2.6); frame('x',35.2,-7,-4.8,2.6,mat='olive2'); frame('x',35.2,5,7.2,2.6,mat='olive2'); frame('z',14.02,29.8,32.6,2.6,-3,.3,'concrete',(1,),.42,.14); frame('z',8,29.8,32.6,2.6,-3,.1,'olive2',(-1,))
+    frame('x',28.2,-2,.4,2.6); frame('z',-10.8,38,40.2,2.6); frame('x',35.2,-7,-4.8,2.6,mat='olive2'); frame('x',35.2,5,7.2,2.6,mat='olive2'); frame('z',14.02,29.92,32.48,2.5,-3,.3,'concrete',(1,),.45,.24)
+    for lo,hi in(((29.0,-3,13.7),(29.92,-.02,14.18)),((32.48,-3,13.7),(33.4,-.02,14.16)),((29.92,-.5,13.7),(32.48,-.02,14.18))): g.box(lo,hi,'concrete','BN')   # le mur dans la roche; frame('z',8,29.8,32.6,2.6,-3,.1,'olive2',(-1,))
     for z0,z1 in((-8.5,-4.5),(2.6,5.8)): put(g,'embrasure',28.2,1.1,(z0+z1)/2,90,w=z1-z0)
     # le bord de la tremie de l'escalier, le nez des dalles
     [g.box((35.6,-.02,z-.06),(40.6,.035,z+.06),'hazard','B') for z in(-.8,1.2)]; g.box((35.54,-.02,-.8),(35.66,.035,1.2),'hazard','B')

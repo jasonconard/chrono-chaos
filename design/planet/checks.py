@@ -31,3 +31,12 @@ def gaps(p,blocks,far=.6,most=.16):
         if len(worst)>max(2,.03*n): w=sorted(worst,key=lambda e:-abs(e[0])); rows.append((len(worst)/n,b['look'],lo,hi,len(worst),n,w[len(w)//2],w[0]))
     print(f'ecart entre decor et collisions : {bad} points sur {total} a plus de {most*100:.0f} cm')
     for r in sorted(rows,key=lambda r:-r[4])[:40]: print('   %3d%%'%(100*r[0]),r[1],[round(v,2) for v in r[2]],[round(v,2) for v in r[3]],f'{r[4]}/{r[5]}','milieu',r[6],'pire',r[7])
+def holes(p,walk,step=.125):
+    """sous chaque endroit ou l'on marche, tous les 12 cm : y a-t-il un sol ?"""
+    T=BVHTree.FromPolygons([tuple(v) for v in p.v],[list(f) for f in p.f]); bad=set()
+    for x,y,z in walk:
+        for a in range(4):
+            for b in range(4):
+                u,w=x+(a-1.5)*step,z+(b-1.5)*step; q=T.ray_cast(V((u,y+.5,w)),V((0,-1,0)),12)
+                if q[0] is None: bad.add((round(u,2),round(y,1),round(w,2)))
+    print('trous dans le sol :',len(bad),sorted(bad)[::max(1,len(bad)//30)])

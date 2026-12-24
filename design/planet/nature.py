@@ -56,7 +56,7 @@ def skull(g,w=2.2,h=1.5,d=2.0):
     for x,wd,top,mid in secs: k=d/2*wd; H=h*top/1.48; rows.append([V((x,-.08,k*.8)),V((x,H*.55,k)),V((x,H*.86,k*.72)),V((x,H,0)),V((x,H*.86,-k*.72)),V((x,H*.55,-k)),V((x,-.08,-k*.8))])
     for a,b in zip(rows,rows[1:]): [g.quad(a[i],b[i],b[i+1],a[i+1],'bone') for i in range(6)]
     g.fan(rows[0],'flesh'); g.fan(rows[-1][::-1],'bone')
-    for s in(-1,1): g.lathe((w*.02,h*.60,s*d*.34),[(.22,0),(.20,.11),(.12,.05)] if s>0 else [(.12,-.05),(.20,-.11),(.22,0)],'soot',7,'z',caps=(1,1)); g.chain([(w*.38,h*.8,s*d*.34),(w*.48,h*1.02,s*d*.44),(w*.40,h*1.25,s*d*.40)],[.11,.08,.02],'horn',5,False); [g.spike((-w*.46+i*.16,.24,s*(.16+i*.03)*d/2*1.6),(-w*.46+i*.16,.0,s*(.17+i*.03)*d/2*1.6),.045,'horn') for i in range(4)]
+    for s in(-1,1): g.lathe((w*.19,h*.60,s*d*.365),[(.23,0),(.21,.075)] if s>0 else [(.21,-.075),(.23,0)],'soot',7,'z',caps=(1,1)); g.chain([(w*.38,h*.8,s*d*.34),(w*.48,h*1.02,s*d*.44),(w*.40,h*1.25,s*d*.40)],[.11,.08,.02],'horn',5,False); [g.spike((-w*.46+i*.16,.24,s*(.16+i*.03)*d/2*1.6),(-w*.46+i*.16,.0,s*(.17+i*.03)*d/2*1.6),.045,'horn') for i in range(4)]
 @piece('vertebre','Vertèbre','désert')
 def vertebra(g):
     g.lathe((-.12,.08,0),[(.13,0),(.10,.12),(.13,.24)],'bone',7,'x'); g.spike((0,.14,0),(.05,.34,0),.05,'bone'); [g.spike((0,.09,0),(0,.16,s*.26),.045,'bone') for s in(-1,1)]

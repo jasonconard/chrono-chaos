@@ -150,14 +150,12 @@ export class Smoke {
 
 /** Les grignotins : chacun reste autour de chez lui */
 const HOMES = [
-  ...([
-    [-21, 0, 1.5],
-    [17.5, 0, -1.5],
-    [5.2, 0, -8.5],
-    [-15, 0, 12.6],
-    [24, -3, 16.6],
-  ] as const),
-];
+  [-21, 0, 1.5],
+  [17.5, 0, -1.5],
+  [5.2, 0, -8.5],
+  [-15, 0, 12.6],
+  [24, -3, 16.6],
+] as const;
 const ROAM = 3.4;
 /** On l'approche : il file ; de trop près, il s'enfouit (m) */
 const [SHY, SCARED] = [6, 2.6];
@@ -177,17 +175,16 @@ interface Critter {
   hide: number;
 }
 
-const walls = PLANET.blocks.filter(({ rise, edge }) => !rise && !edge);
-const ramps = PLANET.blocks.filter(({ rise }) => rise);
+const SOLID = PLANET.blocks.filter(({ edge }) => !edge);
 const blocked = (x: number, y: number, z: number): boolean => {
-  const near = ({ min, max }: (typeof walls)[number], up: number) =>
+  const near = ({ min, max }: (typeof SOLID)[number], up: number) =>
     x > min[0] - 0.35 &&
     x < max[0] + 0.35 &&
     z > min[2] - 0.35 &&
     z < max[2] + 0.35 &&
     y + up > min[1] &&
     y + up < max[1];
-  return walls.some((b) => near(b, 0.2)) || ramps.some((b) => near(b, 0.2));
+  return SOLID.some((b) => near(b, 0.2));
 };
 
 /** Des bêtes inoffensives, qu'aucune balle ne touche : elles fuient et s'enfouissent */

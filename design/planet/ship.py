@@ -140,7 +140,7 @@ def wreck(g,w=5,h=2.6,d=2.6,ax='x',mat='hull',torn=True):
         for i in range(3): u=(i-1)*W_*.24; f=lambda o,y,uu:V((e*o,y,uu)) if ax=='x' else V((uu,y,e*o)); g.chain([f(L*.47,h*(.4+.2*R()),u),f(L*.5+.10,h*.32,u+.1),f(L*.5+.12,.04,u+.2)],[.05,.045,.035],'cable',5)
 @piece('oeil-mort','Verrière du vaisseau','vaisseau',True)
 def canopy(g,w=2.4,h=2.4,d=3.8):
-    g.husk((-w/2,0,-d/2),(w/2,h,d/2),'z','scale',[(0,.72,.66),(.14,.94,.90),(.5,1,1),(.86,.94,.90),(1,.72,.66)],.55,ribs=(.14,.5,.86),ends=('scorch','scorch'))
+    g.husk((-w/2,0,-d/2),(w/2,h,d/2),'z','scale',[(0,.88,.86),(.12,.98,.96),(.5,1,1),(.88,.98,.96),(1,.88,.86)],.42,ribs=(.14,.5,.86),ends=('scorch','scorch'))
     with g.on(glow=(.10,.28,.24)): [g.lathe((s*(w/2-.10),h*.5,0),[(.62,0),(.55,.10),(.30,.17)] if s>0 else [(.30,-.17),(.55,-.10),(.62,0)],'eye',9,'x',caps=(1,1)) for s in(-1,1)]
 @piece('bosse','Dôme de commandement','vaisseau',True)
 def hump(g,w=3.6,h=2.5,d=5.5):

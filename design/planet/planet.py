@@ -20,12 +20,12 @@ def own(x,y,z,**k):
     """le bloc dont le coin bas est la : un modele le remplit"""
     b=[b for b in BLOCKS if at(b)==(x,y,z) and not(b.get('open') and k.get('solid'))]; assert b,(x,y,z); SKIP.update(id(q) for q in b); return b[0]['min'],b[0]['max']
 # ---- le relief
-RELIEF=terrain.build(BLOCKS)
+RELIEF=terrain.build(BLOCKS,32000)
 # ---- la peau des batiments : le vaisseau, le bunker, et leurs sols
 INSIDE=lambda b:b['look']=='siding' and (b['max'][0]<=-27.9 and b['min'][0]>=-44.1) or b['look']=='wall'
 def matter(p,axis,sign,look):
     a=list(p); a[axis]+=sign*.12; x,y,z=a
-    if look=='sand': r=ship.room(x,y,z); return ship.matter(p,axis,sign) if r else bunker.matter(p,axis,sign) if bunker.room(x,y,z) in('guard','dorm') or y<-.05 and (28.9<x<41 and -1.3<z<8 or 29.7<x<32.7 and 7.9<z<14) else ''   # ('' : pas de peau, c'est le relief)
+    if look=='sand': r=ship.room(x,y,z); return ship.matter(p,axis,sign) if r else bunker.matter(p,axis,sign) if bunker.room(x,y,z) in('guard','dorm') or y<-.05 and (28.9<x<41 and -1.3<z<8 or 29.7<x<32.7 and 7.9<z<14.5) else ''   # ('' : pas de peau, c'est le relief)
     if look=='siding': return ship.matter(p,axis,sign)
     return bunker.matter(p,axis,sign)
 skin.matter=matter; _tile=skin.tile; skin.tile=lambda g,axis,sign,c,u0,u1,v0,v1,mat:mat and _tile(g,axis,sign,c,u0,u1,v0,v1,mat)
@@ -33,12 +33,16 @@ PARAPET=own(28,B_,-11); RAIL=own(-28.4,S_,-9.4); PLINTH=own(30.4,B_,-1.6); HUMP=
 def cut(b,lo,hi):
     """le sable sous un batiment, sans tout le desert autour"""
     a,c=[max(p,q) for p,q in zip(b['min'],lo)],[min(p,q) for p,q in zip(b['max'],hi)]; return [dict(b,min=a,max=c)] if all(p<q-1e-6 for p,q in zip(a,c)) else []
-UNDER=[c for b in BLOCKS if b['look']=='sand' and not b.get('rise') for lo,hi in(((-44.3,-.4,-12.3),(-27.7,0,10.3)),((27.7,-3.4,-11.3),(44.3,0,14))) for c in cut(b,lo,hi)]
+UNDER=[c for b in BLOCKS if b['look']=='sand' and not b.get('rise') for lo,hi in(((-44.3,-.4,-12.3),(-27.7,0,10.3)),((27.7,-3.4,-11.3),(44.3,0,14.55))) for c in cut(b,lo,hi)]
 skin.cover(g,UNDER+[b for b in BLOCKS if INSIDE(b)],lambda b:id(b) in SKIP,((-99,99),)*3)
 for (x,y,z),k,top,side,bar in(((-43.6,0,-3),'z+','comb','vault','rib'),((-28,0,-11.8),'x-','hull2','hull','rib'),((35.6,G_,-.8),'x+','floorc','concrete2',None),((41.6,0,3.4),'z-','floorc','inner',None)):
     lo,hi=own(x,y,z)
     if bar: slope(g,lo,hi,k,top,side,bar)
     else: skin.stairs(g,dict(min=lo,max=hi,rise=k),top,side); w=0 if k[0]=='z' else 2
+# (les seuils : la dalle passe la porte et finit sous le sable)
+for m,b in(('comb',((-28.7,-27.35,-6,-2),(-28.7,-27.35,4,6.4),(-41,-38.8,-12.65,-11.3),(-40,-36,9.3,10.65))),('floorc',((27.35,28.7,-2,.4),(38,40.2,-11.65,-10.3)))):
+    for x0,x1,z0,z1 in b: e=.14*(z1-z0<1.5); f=.14-e; x0,x1,z0,z1=x0-e,x1+e,z0-f,z1+f; g.box((x0,-.2,z0),(x1,.012,z1),m,'B')
+g.box((-28.05,-.2,-12.2),(-26,.13,-11.75),'hull2','B'); g.box((29.8,G_-.2,13.6),(32.6,G_+.012,14.8),'floorc','B')
 ship.shell(g); ship.ribs(g); ship.nozzle(g); ship.carcass(g); bunker.shell(g)
 # ---- chaque bloc « meuble » et son modele
 def box(id,x,y,z,**k): lo,hi=own(x,y,z); fit(g,id,lo,hi,**k); return lo,hi
@@ -55,7 +59,7 @@ box('debris-coque',-22.5,0,-7); box('debris-coque',-18,0,3,mat='scale'); box('de
 for x,z,r,k in((-41.6,-9,'plasma',1),(-39.8,-5.2,'plasma',1),(-39.8,1.2,'lip',1),(-39.8,7.2,'plasma',1),(-33.6,-9.6,'plasma',1),(-31,-3.4,'plasma',1),(-31.4,3.6,'lip',1),(-32.2,8.2,'plasma',1)): put(g,'lampe-alien',x,3.38,z,mat=r,glow=(1.5,2.2,1.8) if r=='plasma' else (2.0,1.1,2.2))
 for x,z,t in((-42.6,-5.5,20),(-37,7.4,80),(-34.6,-7.6,0),(-29.6,-7.4,70),(-33.4,.6,10),(-29.3,8.6,40)): put(g,'cables',x,3.36,z,t,l=1.05)
 put(g,'hamac-alien',-42.3,3.02,-7.8,0); put(g,'hamac-alien',-42.3,2.9,-10.1,0)
-put(g,'glyphes',-43.585,1.7,-5.2,90,sign='glyph2',h=.6); put(g,'glyphes',-36.02,1.75,-8.2,-90,sign='glyph1',h=.5); put(g,'glyphes',-35.58,1.8,1.6,90,sign='glyph3',h=.9); put(g,'glyphes',-39.9,2.72,-12.04,180,sign='glyph1',h=.42)
+[put(g,'hublot',-43.6,1.45,z,90,r=.26) for z in(-8.4,-7.2)]; put(g,'glyphes',-43.585,1.7,-5.2,90,sign='glyph2',h=.6); put(g,'glyphes',-36.02,1.75,-8.2,-90,sign='glyph1',h=.5); put(g,'glyphes',-35.58,1.8,1.6,90,sign='glyph3',h=.9); put(g,'glyphes',-39.9,2.72,-12.04,180,sign='glyph1',h=.42)
 put(g,'dard',-37.2,S_+2.45,-3.2,h=1.7)
 # ---- le bunker
 bags=lambda lo,hi:(lambda w,d:put(g,'sacs',(lo[0]+hi[0])/2,lo[1],(lo[2]+hi[2])/2,90 if d>w else 0,w=max(w,d),h=hi[1]-lo[1],d=min(w,d)))(hi[0]-lo[0],hi[2]-lo[2])
@@ -84,7 +88,7 @@ CR2=dict(mat='crystal2',glow=(.20,.75,.85))
 def gems(x,y,z,**k): lo,hi=own(x,y,z); fit(g,'cristaux',lo,hi,**k)
 gems(-14,G_,21.6); gems(31.4,G_,17.6,**CR2); gems(-18,P_,-20.6)
 for (x,y,z),h,r,m in(((15.6,0,-8.6),3.4,1.75,'cap'),((-5.6,0,-12.6),3.4,1.5,'tongue2'),((-26.8,0,12.4),3.0,1.6,'cap')): own(x,y,z); put(g,'parasol',x+.25,0,z+.25,x*9,h=h,r=r,mat=m)
-lo,hi=own(35,0,-26.9); fit(g,'crane',lo,hi)
+own(35,0,-26.35); own(36.1,0,-26.9); fit(g,'crane',(35,0,-26.9),(37.2,1.5,-24.9))
 for x,h in((38.6,2.4),(40.2,2.5),(41.8,2.1)): own(round(x-.18,2),0,-24.5); own(round(x-.18,2),0,-27.3); put(g,'cote',x,0,-25.7,h=h,span=2.8)
 [put(g,'vertebre',x,0,-25.7+.1*sin(x*9),x*20) for x in(37.7,39.4,41.0,42.7,43.5)]
 # ---- la nature : ce qu'on pose, sur le relief lui-meme
@@ -97,7 +101,7 @@ def low(x,z,y):
     """un creux ou une paroi proche : la ou une plante pousse"""
     return any((ground(x+a,z+b)[0] or 0)>y+.5 for a,b in((.9,0),(-.9,0),(0,.9),(0,-.9)))
 count=defaultdict(int); tries=0
-while tries<5200:
+while tries<4300:
     tries+=1; x,z=q.uniform(-46.6,46.6),q.uniform(-29.4,29.2); y,up=ground(x,z,q.choice((20,20,4.2)) if abs(x)<3 else 20)
     if y is None or x<-44.5 and -16<z<14 or up<.86 or built(x,z) or near_(x,z,.2) or any(math.hypot(x-a,z-b)<1.3 for a,b in SPOTS): continue
     free=abs(x)>45.5 or z<-28 or y>5.9 and abs(x)>3.3 or 2.9<y and z>-26 and abs(x)>4 and y>3.6; shade=low(x,z,y); n=N(x,z); k=q.random()
@@ -134,7 +138,7 @@ LAMPS+=[(-34.8,1.8,7.6,1.3,TEAL),(-34.8,1.8,9.0,1.3,TEAL),(-29.4,1.35,2,1.7,FIRE
 # ---- controles
 RP,RF=RELIEF
 if not QUICK:
-    audit.settle(g); walk=json.load(open(os.path.join(HERE,'walk.json'))); still=type('q',(),dict(v=g.v,f=[f for f,k in zip(g.f,g.k) if k!='cloth'])); audit.ghosts(still,walk); full=type('q',(),dict(v=RP+g.v,f=list(RF)+[tuple(i+len(RP) for i in f) for f in g.f])); audit.phantoms(full,DATA['blocks']); checks.gaps(full,BLOCKS)
+    audit.settle(g); walk=json.load(open(os.path.join(HERE,'walk.json'))); still=type('q',(),dict(v=g.v,f=[f for f,k in zip(g.f,g.k) if k!='cloth'])); audit.ghosts(still,walk); full=type('q',(),dict(v=RP+g.v,f=list(RF)+[tuple(i+len(RP) for i in f) for f in g.f])); audit.phantoms(full,DATA['blocks']); checks.gaps(full,BLOCKS); checks.holes(full,walk)
 # ---- la lumiere d'avance
 D_=[V((0,0,1))]+[V((cos(2*pi*i/6)*.8,sin(2*pi*i/6)*.8,.6)) for i in range(6)]+[V((cos(2*pi*i/5+.4)*.97,sin(2*pi*i/5+.4)*.97,.22)) for i in range(5)]
 ALL=BVHTree.FromPolygons([tuple(v) for v in RP+g.v],[list(f) for f in RF]+[[i+len(RP) for i in f] for f,k in zip(g.f,g.k) if k!='cloth'])
@@ -222,6 +226,6 @@ for i,n in enumerate(('ship','west','east','bunker')):
 pick('cloth',lambda f,k:k=='cloth'); pick('blink',lambda f,k:k=='blink')
 for n,f in(('critter',nature.critter),('glider',nature.glider)):
     p=Part(); f(p); mesh(n,p.v,p.f,p.uv and [p.uv[i] for q in p.f for i in q],[(0,0,0,p.w[i]) for q in p.f for i in q],DECOR)
-json.dump(dict(carte='planet',unite='m',pieces=kit.index()),open(os.path.join(HERE,'pieces.json'),'w'),ensure_ascii=False,indent=1); print('pieces',len(kit.PLACED),'posees',sum(len(e['at']) for e in kit.PLACED.values()),'; jamais posees :',[i for i in kit.REG if i not in kit.PLACED])
+open(os.path.join(HERE,'pieces.json'),'w').write('{"carte":"planet","unite":"m","pieces":[\n'+',\n'.join(json.dumps(p,ensure_ascii=False) for p in kit.index())+'\n]}\n'); print('pieces',len(kit.PLACED),'posees',sum(len(e['at']) for e in kit.PLACED.values()),'; jamais posees :',[i for i in kit.REG if i not in kit.PLACED])
 bpy.ops.object.select_all(action='SELECT'); f=os.path.join(HERE,'planet.glb'); bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',use_selection=True,export_image_format='AUTO',export_animations=False,export_vertex_color='ACTIVE'); pack.pack(f); print('GLB',os.path.getsize(f)//1024,'Ko, en',round(time.time()-T0),'s')
 if os.environ.get('BLEND'): bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE,'planet.blend'))

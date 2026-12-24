@@ -3,7 +3,7 @@ import {
   Float32BufferAttribute,
   Group,
   Mesh,
-  MeshBasicMaterial,
+  MeshBasicNodeMaterial,
   MeshLambertMaterial,
   MeshLambertNodeMaterial,
   NearestFilter,
@@ -17,6 +17,7 @@ import {
   attribute,
   dFdx,
   dFdy,
+  float,
   cross,
   mix,
   positionWorld,
@@ -39,13 +40,11 @@ import { Sandstorm } from "./sandstorm";
 
 /** Le ciel, de l'horizon au zénith */
 const DUSK: readonly Stop[] = [
-  ...([
-    [-1, "#c98a4c"],
-    [0, "#e2a865"],
-    [0.12, "#e0965a"],
-    [0.4, "#b5654e"],
-    [1, "#5c3a58"],
-  ] as const),
+  [-1, "#c98a4c"],
+  [0, "#e2a865"],
+  [0.12, "#e0965a"],
+  [0.4, "#b5654e"],
+  [1, "#5c3a58"],
 ];
 /** La plus forte lumière rangée dans la couleur des sommets (voir planet.py) */
 const BRIGHT = 2.5;
@@ -233,11 +232,15 @@ function eroded(rock: Texture, sand: Texture): MeshLambertNodeMaterial {
 
 /** Une planète à anneaux, basse sur l'horizon, et sa petite lune */
 function giant(): Group {
-  const flat = (hex: string, opacity = 1) =>
-    new MeshBasicMaterial({
+  const flat = (hex: string, opacity = 1) => {
+    const material = new MeshBasicNodeMaterial({
       ...{ color: hex, fog: false, depthWrite: false, side: 2 },
       ...{ transparent: true, opacity },
     });
+    // (tout au fond : même les plus lointaines des mesas passent devant)
+    material.depthNode = float(0.99999);
+    return material;
+  };
   const group = new Group();
   const ring = new Mesh(new RingGeometry(22, 30, 40), flat("#f0c890", 0.4));
   ring.rotation.set(1.25, 0.35, 0);

@@ -70,16 +70,33 @@ def build(blocks,keep=36000):
     F=np.where(near,F+np.clip(d,-.12*free,.12*free)*1.59,F); P,Q=_nets(F)
     # on enleve ce qui appartient aux batiments : la peau est a eux si le plein, juste derriere, est a eux
     C=P[Q].mean(1); n=np.cross(P[Q[:,2]]-P[Q[:,0]],P[Q[:,3]]-P[Q[:,1]]); n/=np.linalg.norm(n,axis=1)[:,None]+1e-9; B=C-n*.22; gone=np.zeros(len(Q),bool)
-    for x0,x1,y0,y1,z0,z1 in BUILT: gone|=(B[:,0]>x0)&(B[:,0]<x1)&(B[:,1]>y0-.02)&(B[:,1]<y1+.3)&(B[:,2]>z0)&(B[:,2]<z1)
+    for x0,x1,y0,y1,z0,z1 in BUILT: gone|=(B[:,0]>x0)&(B[:,0]<x1)&(B[:,1]>y0-.02)&(B[:,1]<y1+(.3 if y1>0 else .02))&(B[:,2]>z0)&(B[:,2]<z1)
     s=(B[:,0]-GANG[0])/(GANG[1]-GANG[0]); gone|=(s>0)&(s<1)&(B[:,2]>GANG[4])&(B[:,2]<GANG[5])&(B[:,1]>.1)&(B[:,1]<3.8*(1-s)+.1)
     out=(np.abs(C[:,0])>47.4)|(np.abs(C[:,2])>30)|(C[:,1]<-3.6); Q=Q[~(gone|out)]
     used=np.unique(Q); re=-np.ones(len(P),'i4'); re[used]=np.arange(len(used)); P,Q=P[used],re[Q]
     me=bpy.data.meshes.new('relief'); me.from_pydata([(p[0],-p[2],p[1]) for p in P],[],Q.tolist()); o=bpy.data.objects.new('relief',me); bpy.context.scene.collection.objects.link(o); m=o.modifiers.new('d','DECIMATE'); m.ratio=min(1,keep/(2*len(Q))); m.use_collapse_triangulate=True
-    ev=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); P=[V((v.co.x,v.co.z,-v.co.y)) for v in ev.vertices]; T=[tuple(p.vertices) for p in ev.polygons]; print('relief',2*len(Q),'->',len(T),'triangles'); bpy.data.objects.remove(o); return P,T
+    ev=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); P=[V((v.co.x,v.co.z,-v.co.y)) for v in ev.vertices]; T=[tuple(p.vertices) for p in ev.polygons]; print('relief',2*len(Q),'->',len(T),'triangles'); bpy.data.objects.remove(o); return [hold(p,blocks) for p in P],T
+def hold(p,blocks,most=.13):
+    """ramene un sommet a 13 cm de ce qui arrete vraiment les pas et les balles, la ou l'on va"""
+    if abs(p[0])>44.8 or abs(p[2])>27.3 or p[1]>5.9 or any(b['min'][0]-.4<p[0]<b['max'][0]+.4 and b['min'][2]-.4<p[2]<b['max'][2]+.4 and b['min'][1]-.3<p[1]<b['max'][1]+.3 for b in blocks if b.get('rise')) or any(inside(p,b,.4) for b in(*BUILT,GANG)): return p
+    S=[b for b in blocks if not b.get('rise') and not b.get('edge') and b['look'] in('sand','rock') and all(b['min'][k]-1<p[k]<b['max'][k]+1 for k in range(3))]; into=lambda q:any(all(b['min'][k]+1e-4<q[k]<b['max'][k]-1e-4 for k in range(3)) for b in S)
+    if not into(p):
+        near=[V([min(max(p[k],b['min'][k]),b['max'][k]) for k in range(3)]) for b in S]; q=min(near,key=lambda q:(q-p).length,default=p); d=(p-q).length; return p if d<=most else q+(p-q)*(most/d)
+    out=[]
+    for b in S:
+        if all(b['min'][k]<p[k]<b['max'][k] for k in range(3)):
+            for k in range(3):
+                for c,s in((b['min'][k],-1),(b['max'][k],1)):
+                    q=V(p); q[k]=c+s*.02
+                    if not into(q): out.append((abs(p[k]-c),k,c-s*most))
+    if out:
+        d,k,c=min(out)
+        if most<d<.6: p=V(p); p[k]=c
+    return p
 def far(blocks,mesa_seed=5):
     """les dunes et les mesas du lointain : on n'y va jamais. Rend (sommets, triangles)"""
     P,T=[],[]; line=lambda m:[-150,-122,-100,-82,-68,-58,-51.5]+[-m-2.2+0.0]+[-m-.2]; ex,ez=46.9,29.5
-    xs=[-150,-124,-102,-86,-73,-63,-56,-51,-ex]+list(np.linspace(-ex,ex,33)[1:-1])+[ex,51,56,63,73,86,102,124,150]; zs=[-150,-124,-102,-84,-68,-56,-47,-39,-34,-ez]+list(np.linspace(-ez,ez,21)[1:-1])+[ez,34,39,47,56,68,84,102,124,150]
+    xs=[-150,-124,-102,-86,-73,-63,-56,-51,-ex]+sorted([v for v in np.linspace(-ex,ex,33)[1:-1] if abs(v+28)>1 and abs(v-26)>1]+[-28.15,-27.85,25.85,26.15])+[ex,51,56,63,73,86,102,124,150]; zs=[-150,-124,-102,-84,-68,-56,-47,-39,-34,-ez]+sorted([v for v in np.linspace(-ez,ez,21)[1:-1] if abs(v-23.5)>1]+[23.35,23.65])+[ez,34,39,47,56,68,84,102,124,150]
     def edge(x,z):   # la hauteur du bord de la carte, vue d'ici
         if abs(z)<=ez+.1 and abs(x)>=ex-.1: return 0 if z<23.5 else 6
         return (2.6 if -28<x<26 else 0) if z<0 else 6
@@ -94,9 +111,9 @@ def far(blocks,mesa_seed=5):
             if abs(cx)<ex-.01 and abs(cz)<ez-.01: continue
             a,b,c,d=ix[i,j],ix[i,j+1],ix[i+1,j+1],ix[i+1,j]; T+=[(a,b,c),(a,c,d)] if (i+j)%2 else [(a,b,d),(b,c,d)]
     q=np.random.default_rng(mesa_seed)
-    def mesa(cx,cz,rx,rz,h,n=15):
+    def mesa(cx,cz,rx,rz,h,n=12):
         """une table de roche : un talus d'eboulis, une falaise en gradins, un sommet plat"""
-        base=high(cx,cz)-1; a0=q.random()*6; w=.80+.4*q.random(n); w=(w+np.roll(w,1))/2; rows=[(0,1.55),(.16,1.24),(.34,1.06),(.36,1.0),(.60,.95),(.62,.90),(.84,.86),(.86,.82),(1,.78)]; s=len(P)
+        base=high(cx,cz)-1; a0=q.random()*6; w=.80+.4*q.random(n); w=(w+np.roll(w,1))/2; rows=[(0,1.55),(.16,1.24),(.34,1.06),(.36,1.0),(.62,.95),(.64,.88),(1,.78)]; s=len(P)
         for y,k in rows:
             for i in range(n): t=a0+2*math.pi*i/n; r=k*w[i]*(1+.05*(q.random()-.5)); P.append(V((cx+rx*r*math.cos(t),base+h*y*(1+(.05*(q.random()-.5) if y>.9 else 0)),cz+rz*r*math.sin(t))))
         for j in range(len(rows)-1):
