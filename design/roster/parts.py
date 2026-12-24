@@ -497,7 +497,7 @@ def au_pied(H,p):
     k=H.K; q=p-k.fb-(k.legc(p.z)-k.legc(0))*1; q.z=0; return K.fb+K.legc(p.z)-K.legc(0)+K.fd*q.dot(k.fd)*.93+K.fs*q.dot(k.fs)*.87+Z*0 if 0 else K.fb+(K.legc(p.z)-K.legc(0))+K.fd*q.dot(k.fd)*.93+K.fs*q.dot(k.fs)*.87
 def porter(piece,famille,bas=None,decale={},sans=()):
     """la piece de l'homme aux mesures de la femme -> build, detail ; bas=(hauteur chez lui, chez elle) du bord d'un haut long. decale : matieres a deplacer d'abord ; sans : matieres a retirer. La peinture se fait dans ses coordonnees a lui"""
-    M={}
+    M={}; RAIDE=({'thigh.L':1},{'thigh.R':1})   # objet accroche a une cuisse, qui ne se plie pas
     def build(b):
         H=homme(); q=H.Body(H.K); H.PIECES[piece]['build'](q); wj=poids_pantalon(b); F=[(f,p) for f,p in zip(q.f,q.p) if q.pids[p] not in sans]; b.f,b.p,b.pids=[f for f,_ in F],[p for _,p in F],q.pids; cuisse=lambda w:any(n[:5]=='thigh' for n in w)
         for n,o in decale.items(): i=q.pids.index(n); J={j for f,p in zip(q.f,q.p) if p==i for j in f}; q.v=[tuple(V(v)+V(o)) if k in J else v for k,v in enumerate(q.v)]
@@ -510,7 +510,16 @@ def porter(piece,famille,bas=None,decale={},sans=()):
                     r=au_buste(p,bas)
                     if any(n[:5]=='clavi' for n in w): r=r.lerp(au_bras(H,p),sst(.10,.20,p.x))
                 r=V((r.x*m,r.y,r.z)); w=wP(r) if cuisse(w) else K.wT(r) if set(w)<={'hips','spine','chest','neck'} and w not in(CH,HP) and r.z<1.50 else w
-            elif famille=='bas': r=a_la_jambe(H,p); r=V((r.x*m,r.y,r.z)); w=wj(r) if .80<r.z<1.0 and (cuisse(w) or w==HP) else w
+            elif famille=='tenue':   # chaque partie a sa facon : bras, pied, jambe, buste ; la botte passe de la jambe au pied
+                if any(n[:5] in('upper','forea','hand.') for n in w): r=au_bras(H,p)
+                elif p.z<.90 and any(n[:5] in('thigh','shin.','foot.') for n in w):
+                    r=a_la_jambe(H,p); k=sst(.26,.14,p.z)
+                    if k: r=r.lerp(au_pied(H,p),k)
+                else:
+                    r=au_buste(p)
+                    if any(n[:5]=='clavi' for n in w): r=r.lerp(au_bras(H,p),sst(.10,.20,p.x))
+                r=V((r.x*m,r.y,r.z)); w=wj(r) if .80<r.z<1.0 and (cuisse(w) or w==HP) and w not in RAIDE else w
+            elif famille=='bas': r=a_la_jambe(H,p); r=V((r.x*m,r.y,r.z)); w=wj(r) if .80<r.z<1.0 and (cuisse(w) or w==HP) and w not in RAIDE else w
             else: r=au_pied(H,p); r=V((r.x*m,r.y,r.z))
             b.v.append(tuple(r)); b.w.append(w)
         M['f']=b.v; M['t']=[(f[0],f[i],f[i+1]) for f in b.f for i in range(1,len(f)-1)]; M['c']=None
@@ -525,7 +534,7 @@ def porter(piece,famille,bas=None,decale={},sans=()):
             M['c']=np.nan_to_num(P)
         X0=(c.pos,c.x,c.y,c.z,c.ax,c.tarm,c.ang); c.pos=M['c']; c.x,c.y,c.z=c.pos.T; c.ax=np.abs(c.x); c.tarm=(c.ax-.188)*s2-(c.z-1.445)*s2; c.ang=np.arctan2(c.x,-c.y)
         homme().PIECES[piece]['detail'](c); c.pos,c.x,c.y,c.z,c.ax,c.tarm,c.ang=X0
-    detail.canaux=('tissu1','tissu2')+(('peau',) if famille=='haut' else ()); return dict(build=build,detail=detail)
+    detail.canaux=('tissu1','tissu2')+(('peau',) if famille in('haut','tenue') else ()); return dict(build=build,detail=detail)
 
 # ================= hauts, suite =================
 def bouton(b,pid,p,r=.0085,w=None,side='C'): disc(b,pid,p,(p.x*3.5,-1,0),[(-.001,r),(.0035,r),(.0055,r*.6)],w or K.wT,side,m=5)

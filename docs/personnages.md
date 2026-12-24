@@ -1,6 +1,6 @@
 # Les personnages
 
-44 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
+47 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
 
 Voir aussi : [armes](armes.md) · [maps](maps.md) · [succès](succes.md)
 
@@ -10,7 +10,7 @@ Voir aussi : [armes](armes.md) · [maps](maps.md) · [succès](succes.md)
 - **Choix.** L'écran « Personnage et armes », ou « Au hasard ». Les sept adversaires sont tirés au sort parmi les autres.
 - **Arme fétiche.** Elle raconte le personnage, sans rien changer au jeu.
 - **Voix.** Sept ont leur voix propre. Les autres partagent des voix par type, à une hauteur différente (× 1 : telle quelle).
-- **Mode gore.** Rouge pour tous, sauf Xzirr (vert) et BR-U7 (huile).
+- **Mode gore.** Rouge pour tous, sauf Xzirr (vert), le Commandant Vrac (bleu), Broutille (ambre) et BR-U7 (huile).
 
 Pour les voir en 3D et écouter leurs voix : l'adresse `#/troupe`, ou le bouton « Personnages et voix » des réglages, visible quand l'affichage des images par seconde est activé.
 
@@ -60,8 +60,11 @@ Pour les voir en 3D et écouter leurs voix : l'adresse `#/troupe`, ou le bouton 
 | <img src="../src/assets/menu/cast/nyx.webp" height="90" alt=""> | **Nyx** | Futur proche | Hackeuse | Cheveux roses, visière, tenue noire à liserés lumineux | Fusil laser | Femme jeune (× 0,96) |
 | <img src="../src/assets/menu/cast/rouille.webp" height="90" alt=""> | **Rouille** | Post-apocalypse | Pilleuse du désert | Crête orange, lunettes de soudeur, épaulière en pneu | Canon scié | Femme forte (× 0,88) |
 | <img src="../src/assets/menu/cast/juno.webp" height="90" alt=""> | **Juno** | Conquête spatiale | Mécanicienne orbitale | Cheveux blancs courts, combinaison spatiale blanche et orange | Marteau à plasma | Femme forte (× 1,12) |
+| <img src="../src/assets/menu/cast/grabuge.webp" height="90" alt=""> | **Adjudante Grabuge** | Conquête spatiale | Adjudante du bunker K-7, n’a jamais ri (en service) | Armure sable et rouille, casque à visière ambrée relevée, thermos à la ceinture | Lance-grenades | Femme mûre (× 0,86) |
 | <img src="../src/assets/menu/cast/brutus.webp" height="90" alt=""> | **BR-U7** | Futur robotique | Robot de combat | Robot jaune de chantier, cœur bleu lumineux | Sulfateuse | Homme viril (× 0,78) |
 | <img src="../src/assets/menu/cast/xzirr.webp" height="90" alt=""> | **Xzirr** | Futur intergalactique | Extraterrestre insectoïde | Insecte vert géant, yeux rouges, antennes et ailes | Glande à acide | Homme viril (× 1,32) |
+| <img src="../src/assets/menu/cast/vrac.webp" height="90" alt=""> | **Commandant Vrac** | Futur intergalactique | Pilote alien, s’est posé un peu fort | Grand et bleu, deux voiles orange de chaque côté de la tête, combinaison trouée, parachute en lambeaux | Micro-mitraillette | Homme âgé (× 1,2) |
+| <img src="../src/assets/menu/cast/broutille.webp" height="90" alt=""> | **Broutille** | Futur intergalactique | Mécanicienne alien : « c’est trois fois rien » | Trapue et rose, quatre yeux, touffe d’antennes sous un bandana, salopette et ceinture à outils | Mines laser | Femme forte (× 0,8) |
 
 ## Ajouter un personnage
 

@@ -12,9 +12,9 @@ Jouable, avec un décor provisoire (`src/app/sim/planet.ts`, [docs/maps.md](docs
 | --- | --- | --- |
 | 🟠 | La carte et ses surprises | Parcours, sauts, tempête et tourelle : à essayer sur le téléphone, au doigt et à la manette |
 | 🟠 | Ses deux armes | Fusil cafteur et postillonneur : à essayer sur le téléphone |
-| 🔵 | Son décor | Vaisseau, bunker, rochers et tourelle à modeler ; les blocs peints en tiennent lieu |
-| 🟡 | Sa troupe | Deux ou trois personnages (alien, soldat du bunker). « Équipage perdu » réunit des anciens en attendant |
-| 🔵 | Sa musique | Aucune pour l'instant |
+| 🟡 | Son décor et sa musique | Vaisseau, bunker, rochers et tourelle à modeler ; les blocs peints en tiennent lieu |
+| 🟠 | Sa troupe | Commandant Vrac, Adjudante Grabuge et Broutille, dans « Équipage perdu » ; quatorze pièces de plus dans le créateur, pour les deux corps. Voix à juger |
+| 🔵 | Petits défauts des nouvelles pièces | Chignon et longs cheveux qui traversent le casque du désert, sacoche et plaques qui dépassent à genoux, lacets qui percent l'ourlet |
 | 🔵 | La tourelle en ligne | Hors service : la pose des joueurs ne dit pas qui la tient |
 
 ## Ensuite : Villa Sépulcre
