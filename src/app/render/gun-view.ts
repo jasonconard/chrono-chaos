@@ -1,6 +1,6 @@
 import { Group, Mesh, Object3D, Vector3 } from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import type { Weapon, WeaponDef } from "../sim/weapon";
+import type { Weapon, WeaponDef, WeaponId } from "../sim/weapon";
 import { Arsenal, SHAPES } from "./arsenal";
 import { disposeTree } from "./dispose";
 import { Carrier, WeaponMotion } from "./weapon-motion";
@@ -23,8 +23,14 @@ const REST: Readonly<Record<"one" | "rifle" | "melee" | "throw", Pose>> = {
   melee: { x: 0.24, y: -0.27, z: -0.5, tip: -0.35, turn: 0.2, roll: 0.3 },
   throw: { x: 0.2, y: -0.2, z: -0.42, tip: -0.1, turn: 0.1, roll: 0.1 },
 };
-/** La sulfateuse cache la vue : elle se tient plus bas (m) */
-const HEAVY = 0.1;
+/** Un poing, plus petit qu'une lame : plus près du milieu */
+const FIST: Pose = {
+  ...{ x: 0.19, y: -0.17, z: -0.42, tip: 0.1, turn: 0.35, roll: 0.1 },
+};
+/** Celles qui cachent la vue se tiennent plus bas (m) */
+const HEAVY: Partial<Record<WeaponId, number>> = {
+  ...{ minigun: 0.1, rocket: 0.05, mine: 0.06 },
+};
 /** Un coup : l'élan, la frappe, puis le retour (parts du geste) */
 const SWING = { length: 0.4, hit: 0.32 } as const;
 const FLASH = 0.045;
@@ -115,13 +121,13 @@ export class GunView {
     this.lit -= dt;
     this.flash.visible = this.lit > 0;
     const { hold } = def;
-    const rest = REST[hold === "pair" || hold === "bow" ? "one" : kind(hold)];
+    const rest = def.id === "knuckles" ? FIST : REST[kind(hold)];
     // Le rechargement : l'arme descend et se couche, puis revient
     const k = reloading > 0 ? 1 - reloading / def.reload : 0;
     const paired = hold === "pair";
     const busy = paired ? 0 : ease(Math.min(1, k / 0.25, (1 - k) / 0.25));
     const thrown = hold === "throw";
-    const heavy = def.id === "minigun" ? HEAVY : 0;
+    const heavy = HEAVY[def.id] ?? 0;
     const down = this.low * 0.42 + busy * (thrown ? 0.5 : 0.13);
     const shake = busy * Math.sin(k * 26) * 0.03;
     const strike = this.blow();

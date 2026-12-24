@@ -18,7 +18,7 @@ import { findCover } from "../sim/cover";
 import { FixedLoop, STEP } from "../sim/fixed-loop";
 import { ROOM } from "../sim/room";
 import { ARENAS } from "../sim/arenas";
-import { drawMap } from "../sim/maps";
+import { MapId, drawMap, mostBots } from "../sim/maps";
 import { drawCast, type Fighter } from "../sim/fighter";
 import { World, WorldEvent, createWorld, restart } from "../sim/world";
 import { Award, Tally } from "../sim/feats";
@@ -29,7 +29,7 @@ import { Blow, BlowWatch, Finale } from "./finale";
 import { FrameMeter, FrameStats } from "./frame-stats";
 import { ALARM, HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
-import type { Loadout } from "./loadout";
+import { Loadout, fitSet } from "./loadout";
 import type { MatchRules } from "./match-rules";
 import { gyroGain, Settings, aimGain } from "./settings";
 import { perilOf } from "./peril";
@@ -81,10 +81,11 @@ const coarse = () => window.matchMedia("(pointer: coarse)").matches;
 /** Une partie en solo : le personnage choisi, et des bots tous différents de lui */
 function soloOf(
   { cast, set }: Loadout,
+  map: MapId,
   rules: MatchRules | null,
   seed: number,
 ) {
-  const bots = rules?.bots ?? 0;
+  const bots = Math.min(rules?.bots ?? 0, mostBots(map));
   const taken = cast ? [cast] : [];
   const [other, ...rest] = drawCast(seed, bots + 1, taken);
   const mine = cast ?? other!;
@@ -92,7 +93,7 @@ function soloOf(
   return {
     rules: rules ?? undefined,
     seed,
-    set,
+    set: fitSet(set, map),
     humans: [{ name: "Vous", cast: mine }],
     bots: rivals,
   };
@@ -214,7 +215,7 @@ export class GameRuntime {
         room,
         party
           ? { ...party.plan, me: party.me, mirror: !party.host }
-          : soloOf(loadout, rules, seed),
+          : soloOf(loadout, map, rules, seed),
       );
       const shooting = await Shooting.load(stage, world);
       // Une première image cachée, éclair de tir compris : pas d'à-coup au premier tir

@@ -12,7 +12,7 @@ interface Shape {
   readonly fore?: Spot;
 }
 
-/** Mesures reprises de design/roster/weapons.py et arms2.py */
+/** Mesures reprises de design/roster/weapons.py, arms2.py et arms3.py */
 export const SHAPES: Readonly<Record<WeaponId, Shape>> = {
   revolver: { muzzle: [0.337, 0.103] },
   pair: { muzzle: [0.337, 0.103] },
@@ -47,18 +47,18 @@ export const SHAPES: Readonly<Record<WeaponId, Shape>> = {
   guitar: { muzzle: [0, 0.75] },
   pan: { muzzle: [0, 0.42] },
   hammer: { muzzle: [0.1, 0.62] },
-  nine: { muzzle: [0.24, 0.085] },
-  ninepair: { muzzle: [0.24, 0.085] },
-  colt: { muzzle: [0.26, 0.085] },
-  uzi: { muzzle: [0.3, 0.085] },
-  pump: { muzzle: [0.78, 0.085], fore: [0.36, 0.04] },
-  sniper: { muzzle: [0.95, 0.085], fore: [0.32, 0.04] },
-  launcher: { muzzle: [0.6, 0.085], fore: [0.3, 0.03] },
-  rocket: { muzzle: [0.7, 0.1], fore: [0.28, 0.03] },
-  mine: { muzzle: [0, 0.05] },
-  molotov: { muzzle: [0, 0.15] },
-  knuckles: { muzzle: [0.05, 0.05] },
-  extinguisher: { muzzle: [0, 0.45] },
+  launcher: { muzzle: [0.56, 0.095], fore: [0.3, 0.045] },
+  rocket: { muzzle: [0.62, 0.14], fore: [0.29, 0.045] },
+  pump: { muzzle: [0.86, 0.092], fore: [0.31, 0.046] },
+  sniper: { muzzle: [0.98, 0.088], fore: [0.3, 0.045] },
+  nine: { muzzle: [0.187, 0.083] },
+  ninepair: { muzzle: [0.187, 0.083] },
+  uzi: { muzzle: [0.33, 0.085] },
+  colt: { muzzle: [0.245, 0.085] },
+  mine: { muzzle: [0.06, 0.125] },
+  molotov: { muzzle: [0, 0.1] },
+  knuckles: { muzzle: [0.09, 0] },
+  extinguisher: { muzzle: [-0.05, 0.42] },
 };
 
 /** Celles dont le modèle porte un autre nom */

@@ -11,7 +11,6 @@ import {
   CLOCKS,
   GOALS,
   LIVES,
-  MAX_BOTS,
   MatchRules,
   TIMES,
   advised,
@@ -134,7 +133,7 @@ const LEVELS: readonly (readonly [Level, string])[] = [
             class="button"
             type="button"
             aria-label="Un bot de plus"
-            [disabled]="rules().bots === most"
+            [disabled]="rules().bots >= most()"
             (click)="change('bots', rules().bots + 1)"
           >
             <app-icon name="plus" />
@@ -350,7 +349,8 @@ export class RulesStepComponent {
     return `${Math.ceil(all / 2)} contre ${Math.floor(all / 2)}`;
   });
   protected readonly levels = LEVELS;
-  protected readonly most = MAX_BOTS;
+  /** Combien de bots tiennent sur la carte choisie */
+  readonly most = input(7);
   protected readonly advised = computed(
     () => isAdvised(this.rules()) && this.settings().level === "normal",
   );

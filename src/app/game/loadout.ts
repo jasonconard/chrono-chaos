@@ -18,6 +18,21 @@ export interface Loadout {
   readonly map: MapId | null;
 }
 
+/** Le set conseillé de chaque carte */
+const SETS: Readonly<Record<MapId, WeaponSet>> = {
+  ...{ town: DEFAULT_SET, castle: DEFAULT_SET },
+  tower: ["nine", "ninepair", "uzi", "sniper", "launcher"],
+  alley: ["revolver", "colt", "tommy", "pump", "molotov"],
+};
+
+/** Un set conseillé change avec la carte ; celui qu'on a composé reste */
+export function fitSet(set: WeaponSet, map: MapId | null): WeaponSet {
+  const advised = Object.values(SETS).some((one) =>
+    one.every((id, i) => id === set[i]),
+  );
+  return advised ? (map ? SETS[map] : DEFAULT_SET) : set;
+}
+
 const KEY = "fps-loadout";
 const FIRST: Loadout = { cast: "cowboy", set: DEFAULT_SET, map: "town" };
 

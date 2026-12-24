@@ -10,7 +10,7 @@ import {
   signal,
 } from "@angular/core";
 import { Router } from "@angular/router";
-import { Loadout, loadLoadout, saveLoadout } from "../../game/loadout";
+import { Loadout, fitSet, loadLoadout, saveLoadout } from "../../game/loadout";
 import {
   MODE_NAMES,
   MatchRules,
@@ -28,7 +28,7 @@ import { goImmersive } from "../../shared/immersive";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { PortalComponent } from "../../shared/portal.component";
 import { CAST, CASTS, CastId } from "../../sim/cast";
-import { MAPS, MAP_IDS, MapId } from "../../sim/maps";
+import { MAPS, MAP_IDS, MapId, mostBots } from "../../sim/maps";
 import type { GameMode } from "../../sim/world";
 import { ArmsStepComponent } from "./arms-step.component";
 import { RulesStepComponent } from "./rules-step.component";
@@ -103,6 +103,7 @@ export class ArcadeComponent {
   /** Les cartes, puis le hasard */
   protected readonly places: readonly (MapId | null)[] = [...MAP_IDS, null];
 
+  protected readonly most = computed(() => mostBots(this.loadout().map));
   protected readonly online = computed(() => this.retour() === "en-ligne");
   protected readonly role = computed(() => {
     const { cast } = this.loadout();
@@ -190,7 +191,12 @@ export class ArcadeComponent {
   }
 
   protected pickMap(map: MapId | null) {
-    this.save({ ...this.loadout(), map });
+    const { set } = this.loadout();
+    this.save({ ...this.loadout(), map, set: fitSet(set, map) });
+    const { bots } = this.rules();
+    if (bots > mostBots(map)) {
+      this.rule({ ...this.rules(), bots: mostBots(map) });
+    }
     this.open("regles");
   }
 

@@ -1,5 +1,11 @@
-import { DEFAULT_SET } from "../sim/armory";
-import { drawSet, loadLoadout, putWeapon, saveLoadout } from "./loadout";
+import { DEFAULT_SET, readSet } from "../sim/armory";
+import {
+  drawSet,
+  fitSet,
+  loadLoadout,
+  putWeapon,
+  saveLoadout,
+} from "./loadout";
 
 describe("personnage et armes choisis", () => {
   beforeEach(() => localStorage.clear());
@@ -50,5 +56,22 @@ describe("composer le set", () => {
     for (let i = 0; i < 20; i++) {
       expect(new Set(drawSet(() => i / 20)).size).toBe(5);
     }
+  });
+});
+
+describe("set conseillé d'une carte", () => {
+  it("suit la carte tant qu'on n'a rien composé", () => {
+    const tower = fitSet(DEFAULT_SET, "tower");
+    expect(tower).toContain("sniper");
+    expect(readSet([...tower])).toEqual(tower);
+    expect(fitSet(tower, "alley")).toContain("molotov");
+    expect(readSet([...fitSet(tower, "alley")])).not.toBeNull();
+    expect(fitSet(tower, "town")).toEqual(DEFAULT_SET);
+    expect(fitSet(tower, null)).toEqual(DEFAULT_SET);
+  });
+
+  it("garde celui qu'on a composé", () => {
+    const mine = putWeapon(DEFAULT_SET, 2, "pan");
+    expect(fitSet(mine, "tower")).toBe(mine);
   });
 });

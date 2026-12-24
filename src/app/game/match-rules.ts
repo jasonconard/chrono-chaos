@@ -15,8 +15,10 @@ export const LIVES = [1, 3, 5, 10, 20, 30, 50, 100] as const;
 /** Compte à rebours : le temps de départ, et le gain par victime (s) */
 export const CLOCKS = [30, 45, 60, 90, 120, 180, 240, 300] as const;
 export const BONUSES = [5, 10, 15, 20, 30, 45, 60] as const;
-/** Huit places dans une arène, dont la sienne */
-export const MAX_BOTS = 7;
+/** Sur les plus grandes cartes (mostBots, sim/maps.ts) */
+export const MAX_BOTS = 9;
+/** Huit combattants, soi compris */
+const USUAL = 7;
 
 export const MODE_NAMES: Readonly<Record<GameMode, string>> = {
   solo: "Chacun pour soi",
@@ -26,7 +28,7 @@ export const MODE_NAMES: Readonly<Record<GameMode, string>> = {
 };
 
 /** Les règles conseillées, et ce qui en change selon le mode */
-export const FIRST_RULES: MatchRules = { ...RULES, bots: MAX_BOTS };
+export const FIRST_RULES: MatchRules = { ...RULES, bots: USUAL };
 const TWEAKS: Readonly<Record<GameMode, Partial<MatchRules>>> = {
   solo: {},
   teams: { goal: 20, time: 300 },

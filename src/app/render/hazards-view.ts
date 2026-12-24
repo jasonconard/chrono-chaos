@@ -19,14 +19,14 @@ import { disposeTree } from "./dispose";
 import { Flames } from "./flames";
 
 /** Flammes par flaque, et boules par nuage */
-const TONGUES = 9;
+const TONGUES = 14;
 const PUFFS = 11;
 /** Temps pour prendre, et pour s'éteindre (s) */
 const CATCH = 0.35;
 const FADE = 1.2;
 /** Angle d'or : des points répartis sans se superposer */
 const TURN = 2.39996;
-const BEAM = 0.012;
+const BEAM = 0.02;
 /** La mine posée, plus grosse que nature (m pour m) */
 const SIZE = 1.35;
 

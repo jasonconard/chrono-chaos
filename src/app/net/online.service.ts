@@ -1,6 +1,6 @@
 import { Injectable, signal } from "@angular/core";
 import { cleanName, randomCode } from "./code";
-import { loadLoadout, saveLoadout } from "../game/loadout";
+import { fitSet, loadLoadout, saveLoadout } from "../game/loadout";
 import { WeaponSet, readSet } from "../sim/armory";
 import { CASTS, CastId, drawCast } from "../sim/fighter";
 import { MapId, drawMap, knownMap } from "../sim/maps";
@@ -64,9 +64,10 @@ export function makePlan(
     ...{ name, cast: own ?? cast.shift()! },
   }));
   const where = map ?? drawMap(seed);
+  const arms = fitSet(set, where);
   return {
     seed,
-    set,
+    set: arms,
     map: where,
     humans,
     bots: cast.slice(0, SEATS - players.length),
