@@ -16,6 +16,8 @@ interface Mood {
   readonly sun: readonly [color: string, strength: number];
   /** D'où vient le soleil, depuis le centre */
   readonly from: readonly [x: number, y: number, z: number];
+  /** Pas d'ombre portée : un soleil ne traverse pas les étages d'une tour */
+  readonly flat?: true;
   /** Brume : couleur, début et fin (m) */
   readonly haze?: readonly [color: string, near: number, far: number];
 }
@@ -49,6 +51,7 @@ const MOODS: Record<Room["id"], Mood> = {
     sky: ["#dfe8ff", "#8a8494", 2.4],
     sun: ["#c4d4ff", 1.4],
     from: [8, 14, 6],
+    flat: true,
   },
   // Nuit après la pluie
   alley: {
@@ -95,7 +98,7 @@ export class Stage {
       .set(...mood.from)
       .setLength(size + 6)
       .add(sun.target.position);
-    sun.castShadow = true;
+    sun.castShadow = !mood.flat;
     sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, {
       ...{ left: -size, right: size, top: size, bottom: -size },

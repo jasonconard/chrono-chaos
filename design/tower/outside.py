@@ -1,0 +1,48 @@
+"""La ville, soixante etages plus bas : rues, gratte-ciel allumes, enseignes. On n'y va jamais. movers : l'helicoptere."""
+import math,random
+from mathutils import Matrix,Vector as V
+pi=math.pi; Y=-108.0
+def build(g):
+    R=random.Random(8).random; g.glow=(1.35,1.3,1.25)
+    # la rue : des paves de ville de 34 m, a peine plus clairs loin
+    n=9; s=34
+    for i in range(-n//2+1,n//2+1):
+        for j in range(-n//2+1,n//2+1):
+            if math.hypot(i,j)*s>150: continue
+            x,z=i*s,j*s; g.quad((x-s/2,Y,z+s/2),(x+s/2,Y,z+s/2),(x+s/2,Y,z-s/2),(x-s/2,Y,z-s/2),'street',s)
+    def tower(x,z,w,d,top,m,turn=0,cap=0):
+        g.at(x,0,z,turn); k=.75+.45*R(); g.glow=(k*1.5,k*1.45,k*1.5)
+        g.box((-w/2,Y,-d/2),(w/2,top,d/2),m,'TB',stretch=15); g.glow=(.5,.55,.8); g.quad((-w/2,top,d/2),(w/2,top,d/2),(w/2,top,-d/2),(-w/2,top,-d/2),'roof',20)
+        if cap: g.box((-w*.3,top,-d*.3),(w*.3,top+cap,d*.3),m,'B',stretch=15)
+        if R()>.45: g.glow=(2.4,.5,.4); g.bar((0,top+cap,0),(0,top+cap+5,0),.12,'metaldark'); g.box((-.35,top+cap+5,-.35),(.35,top+cap+5.7,.35),'ledred')
+        g.home()
+    used=[]
+    def spot(rmin,rmax,size):
+        for _ in range(60):
+            a=R()*2*pi; r=rmin+R()*(rmax-rmin); x,z=math.cos(a)*r*1.12,math.sin(a)*r
+            if max(abs(x)-20,0)**2+max(abs(z)-15,0)**2<(size*.75+11)**2: continue
+            if all(math.hypot(x-p,z-q)>(size+t)*.72 for p,q,t in used): used.append((x,z,size)); return x,z
+        return None
+    M=['winwarm','wincool','windark','winwarm','wincool']
+    # les voisines, dont quelques-unes depassent
+    for (x,z,w,d,top,m,t) in((-52,-30,18,16,14,'wincool',8),(48,-38,20,18,22,'winwarm',-12),(58,20,17,17,9,'wincool',5),(-50,34,20,16,-6,'winwarm',-6),(6,-58,22,16,2,'winwarm',0),(-14,56,18,16,12,'wincool',10),(34,52,16,20,-10,'winwarm',14)): used.append((x,z,22)); tower(x,z,w,d,top,m,t,5)
+    for i in range(24):
+        p=spot(44,92,18)
+        if p: tower(*p,12+R()*8,12+R()*8,-14-R()*62,M[i%5],R()*40-20,3 if i%3 else 0)
+    for i in range(38):
+        p=spot(92,146,15)
+        if p: tower(*p,12+R()*12,12+R()*10,18-R()*70 if i%4 else 24+R()*22,M[(i*3)%5],R()*90,0)
+    for i in range(26): p=spot(30,80,10); p and tower(*p,8+R()*7,8+R()*7,-78-R()*22,M[i%5],0,0)
+    # les enseignes, tournees vers la tour
+    def ad(n,x,y,z,w,h,k=1.9):
+        g.glow=(k,k,k); a=math.atan2(-x,-z); u=V((math.cos(a),0,-math.sin(a)))*w/2; o=V((x,y,z)); U=V((0,h/2,0)); g.sign(o-u-U,o+u-U,o+u+U,o-u+U,n); g.glow=(.4,.4,.5); b=o-V((math.sin(a),0,math.cos(a)))*.5; g.quad(b+u*1.05-U*1.05,b-u*1.05-U*1.05,b-u*1.05+U*1.05,b+u*1.05+U*1.05,'metaldark',30)
+    ad('ad1',-41.5,3,-24,5,15); ad('ad2',38,14,-29,18,6); ad('ad3',48.5,2,13,14,7); ad('ad4',-39,-12,27,11,11); ad('ad5',5,-8,-48.5,6,15); ad('ad4',-12,6,46.5,10,10); ad('ad2',29,-14,41,14,4.7)
+    # la tour elle-meme, vue en tombant
+    g.glow=(1.2,1.2,1.25)
+    for lo,hi in(((-20,Y,-15),(20,-.42,15)),): g.box(lo,hi,'wincool','TB',stretch=9)
+    g.glow=(0,0,0)
+def movers(Part):
+    h=Part(); h.glow=(.5,.55,.7); h.box((-1.1,-1,-1.8),(1.1,1.1,1.8),'metaldark'); h.lathe((0,0,1.7),[(1.15,0),(1.0,.8),(.4,1.5)],'glassdark',8,'z'); h.box((-.25,.2,-7),(.25,.7,-1.8),'metaldark'); h.box((-.12,.2,-7.4),(.12,2.0,-6.6),'red'); [h.bar((s*1.1,-1.7,-1.6),(s*1.1,-1.7,1.9),.09,'metal') or h.bar((s*.8,-1,0),(s*1.1,-1.7,0),.07,'metal') for s in(-1,1)]; h.bar((0,1.1,0),(0,1.6,0),.12,'metal')
+    h.glow=(3,.4,.3); h.box((-.14,-1.15,-.14),(.14,-1.0,.14),'ledred'); h.glow=(3,3,3); h.box((-.3,-1.1,2.0),(.3,-.85,2.4),'lamp')
+    r=Part(); r.glow=(.35,.38,.5); [r.box((-5,0,-.16),(5,.06,.16),'metal') or r.box((-.16,.02,-5),(.16,.08,5),'metal')]
+    return [('heli',h),('rotor',r)]

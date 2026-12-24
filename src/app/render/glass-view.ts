@@ -44,9 +44,13 @@ export class GlassView {
   /** (dessinés un instant au départ : le premier bris ne fait pas saccader) */
   private flying = 0.3;
 
-  constructor(private readonly panes: readonly Pane[]) {
+  /** `bare` : de grands carreaux de bureau, sans petits bois */
+  constructor(
+    private readonly panes: readonly Pane[],
+    bare = false,
+  ) {
     this.sheets = new InstancedMesh(
-      sheet(),
+      sheet(bare),
       new MeshLambertMaterial({
         ...{ vertexColors: true, transparent: true, depthWrite: false },
         ...{ side: DoubleSide, forceSinglePass: true },
@@ -65,7 +69,7 @@ export class GlassView {
     );
     const [glass, wood] = [new Color("#e4f4f4"), new Color("#f0dfbd")];
     this.shards = Array.from({ length: SHARDS }, (_, i) => {
-      this.bits.setColorAt(i, i % 6 === 0 ? wood : glass);
+      this.bits.setColorAt(i, i % 6 === 0 && !bare ? wood : glass);
       return {
         ...{ at: new Vector3(), speed: new Vector3(), spin: new Vector3() },
         ...{ size: 0, life: 0 },
@@ -140,7 +144,7 @@ export class GlassView {
 }
 
 /** Un carreau de 1 m : le verre, deux reflets en biais, et la croix de bois */
-function sheet(): BufferGeometry {
+function sheet(bare: boolean): BufferGeometry {
   const paint = (
     geometry: BufferGeometry,
     hex: string,
@@ -162,13 +166,17 @@ function sheet(): BufferGeometry {
     for (let i = 0; i < 4; i++) {
       position.setXYZ(i, corners[i * 2]!, corners[i * 2 + 1]!, 0.002);
     }
-    return paint(geometry, "#ffffff", 0.2);
+    return paint(geometry, "#ffffff", bare ? 0.09 : 0.2);
   };
   return mergeGeometries([
-    paint(new PlaneGeometry(1, 1), "#bfe0e6", 0.16),
+    paint(new PlaneGeometry(1, 1), "#bfe0e6", bare ? 0.09 : 0.16),
     streak(-0.42, 0.12),
     streak(-0.22, 0.05),
-    paint(new BoxGeometry(0.045, 1, 0.04), "#fff0d2", 1),
-    paint(new BoxGeometry(1, 0.035, 0.04), "#fff0d2", 1),
+    ...(bare
+      ? []
+      : [
+          paint(new BoxGeometry(0.045, 1, 0.04), "#fff0d2", 1),
+          paint(new BoxGeometry(1, 0.035, 0.04), "#fff0d2", 1),
+        ]),
   ]);
 }
