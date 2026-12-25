@@ -1,6 +1,6 @@
 # L'éditeur de cartes
 
-Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : étape 1 réussie, étape 2A finie, à essayer sur le téléphone.
+Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : étapes 1 et 2A réussies, étape 2B finie, à essayer sur le téléphone.
 
 ## Le but
 
@@ -157,6 +157,25 @@ De l'accueil, **« Éditeur de cartes »** mène à « Mes cartes », puis à «
 
 Au clavier : flèches, A et E, + et -, R, Page haut et bas, Ctrl + Z, Ctrl + D, Suppr, Entrée, Échap. À la manette : stick gauche pour la vue, stick droit pour tourner et zoomer, A pour choisir ou poser, B pour revenir, X pour tourner, Y pour aller dans les boutons, croix pour les étages, défaire et refaire.
 
-Pas encore là : objets, lampes et points de jeu posés à la main (2B), visite à la première personne (2C), autres univers que le western.
+### L'étape 2B, en bref
+
+La bande du bas a trois onglets. À l'ordinateur, ils sont dans le panneau de gauche.
+
+- **Salles** : comme avant, avec un bouton de plus sur la salle choisie, **« Meubler »** : de quoi l'éclairer, un grand meuble, des plus petits, puis des objets seuls, d'après son habillage. Un second appui propose un autre arrangement. Il reste toujours 1,5 m d'une porte à l'autre.
+- **Décor** : 84 objets (meubles, aux murs, lumières, dehors) et 22 lots tout prêts (coin bar, cellule, forge…). Un aimant colle le dos au mur, centre, met dans un coin, pend au plafond ou pose sur une table ; la bulle le dit, ou dit pourquoi ça ne va pas. Un objet choisi se traîne, se tourne, se monte, se copie, se remplace. Déplacer une table emporte ce qui est dessus.
+- **Jeu** : départs, armes 2 à 5, soins, armures, trois zones, deux bases et les entrées de la horde. On en pose plusieurs de suite, on les traîne par leur repère.
+
+En haut, deux boutons :
+
+- **Contrôle** : le nombre de défauts s'affiche dessus. Points qui manquent, salle où l'on n'entre pas, salle coupée par ses meubles, point hors d'atteinte. Toucher une ligne y emmène ; « Réparer » ou « Tout réparer » s'en charge. Dessous, les modes déjà jouables.
+- **Réglages** : jour, soir ou nuit ; temps clair, pluie ou sable ; gravité ; musique et bruits d'ambiance ; armes conseillées. La maquette suit l'heure et montre la lumière des lampes.
+
+Jouer reste possible à tout moment : ce qui manque pour « Chacun pour soi » se place tout seul, le temps d'une partie. Les cartes créées se choisissent aussi dans l'**Arcade**, dans tous les modes qu'elles permettent ; les autres modes sont grisés, avec la raison.
+
+Au clavier et à la manette, le viseur est au milieu : Entrée ou A choisit, une seconde fois prend en main ; les gâchettes hautes changent d'onglet.
+
+Pas encore là : la visite à la première personne et les pièces de mur manquantes (2C), l'horizon et les bords (étape 3), les cartes en ligne et en Ligue (étape 4), les circuits de lampes et leurs interrupteurs (étape 5), les autres univers que le western.
+
+Outils : `node tools/kit-sizes.mjs` après un changement du kit (`design/kit/western.py`), `node tools/lot-vignettes.mjs` après un changement de lot.
 
 Les vignettes de `src/assets/editor/` sont des photos de la maquette (`ScaleModel.photo`), à refaire si un module change.

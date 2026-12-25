@@ -17,6 +17,16 @@
 - **Onglets montrés** : Salles, Décor, Jeu. Bâtiments, Mécanismes et Terrain restent cachés tant qu'ils ne sont pas codés.
 - **En ligne et Ligue** : pas de cartes créées avant l'étape 4.
 
+Pris en route :
+
+- **Réparer se fait en arrière-plan**, comme le contrôle : sur la plus grande carte, l'écran se serait figé deux secondes.
+- **Après un objet neuf**, la bande revient pour en prendre un autre. Un objet déplacé reste choisi.
+- **Ce qu'on touche dépend de l'onglet** : les objets dans « Décor », les repères dans « Jeu », les salles dans « Salles » (et dans « Décor » quand il n'y a pas d'objet sous le doigt).
+- **La pluie et le sable** ne se voient pas dans la maquette, seulement en jeu. Elle suit l'heure et les lampes.
+- **Bruits d'ambiance** : ils suivent les objets posés. Les cartes d'essai perdent donc leur cloche et leur train, entendus par accident.
+- **« Meubler »** ne remplit que l'étage du bas d'un grand hall, et pas les terrasses.
+- **Des objets déjà en place** dans les modèles ne respectent pas les nouvelles règles (le piano de Chez Gustave, trop près d'une porte) : ils y restent, mais l'aimant refuse de les reposer au même endroit.
+
 ## Règles valables partout
 
 - TypeScript strict, versions figées, aucune dépendance ajoutée. `package.json` n'est jamais modifié ni commité.
@@ -115,8 +125,8 @@ export const objectOf: (id: string) => ObjectSpec | undefined;
 - Ajouter au kit les objets de `design/decors/catalogue.json` (`carte: "town"`), sauf : `tete-cheval`, `vautour-vol`, `panneau-image`, `ornieres`, `empreintes`, `trous-de-balles`, `fosse`, `trou-taupe`, `corde-cloche`, `kiosque`, `fanions`, `wagon`. Mettre à jour `design/kit/pieces.mjs` et `pieces.ts`, relancer `design/kit/western.py` avec Blender en arrière-plan (jamais le Blender ouvert de l'utilisateur, jamais un `.blend` existant), puis `tools/decor-shapes.mjs`.
 - `box` et `triangles` viennent du kit, pas de la main : un outil les écrit, `craft-check` vérifie qu'ils sont à jour. `back`, `up`, `table` et `leans` se règlent à la main, en regardant les images de `docs/images/decors/town/`.
 - Vignettes : copier `docs/images/decors/town/<id>.webp` dans `src/assets/editor/objets/`, réduites à 128 px.
-- [ ] Tests : chaque objet du kit a sa fiche et sa vignette ; ce qui tient au mur a un `back` et un `up` ; `box` d'un solide contient ses formes de `shapes.ts`.
-- [ ] `craft-check` : 0 chevauchement, mêmes cases qu'avant sur les trois modèles. Commit.
+- [x] Tests : chaque objet du kit a sa fiche et sa vignette ; ce qui tient au mur a un `back` et un `up` ; `box` d'un solide contient ses formes de `shapes.ts`.
+- [x] `craft-check` : 0 chevauchement, mêmes cases qu'avant sur les trois modèles. Commit.
 
 ### Tâche 2 : poser un objet
 
@@ -151,8 +161,8 @@ export function thingAt(plan: Blueprint, ray: Ray, level: number): number | null
 **Refus :** un solide qui touche un mur, un solide, une marche, les 90 cm devant une porte ou une arche, ou les 2 cases au pied et à l'arrivée d'un escalier ; tout objet sans sol ; un objet mural sans mur, ou devant une fenêtre. Un objet qui n'arrête personne peut toucher les autres.
 **Quarts de tour** pour les solides ; pas de 15° pour les autres.
 
-- [ ] Tests sur `GUSTAVE` et de petits plans : comptoir près du mur nord du bar → dos au mur, « middle », guide sur tout le pan ; même objet `magnet: false` → reste sous le doigt ; tonneau devant la porte → `door` ; sur une marche → `stairs` ; bougie sur la table de jeu → `top` à la hauteur de `table` ; lustre dans un hall de deux étages ; lanterne loin de tout mur → `wall` ; déplacer un comptoir emporte ce qui est dessus et les verres, tourner aussi ; les retirer ensemble ; `thingAt` prend la bougie avant la table.
-- [ ] `settleThing` prend moins de 4 ms sur `CONCESSION`. Commit.
+- [x] Tests sur `GUSTAVE` et de petits plans : comptoir près du mur nord du bar → dos au mur, « middle », guide sur tout le pan ; même objet `magnet: false` → reste sous le doigt ; tonneau devant la porte → `door` ; sur une marche → `stairs` ; bougie sur la table de jeu → `top` à la hauteur de `table` ; lustre dans un hall de deux étages ; lanterne loin de tout mur → `wall` ; déplacer un comptoir emporte ce qui est dessus et les verres, tourner aussi ; les retirer ensemble ; `thingAt` prend la bougie avant la table.
+- [x] `settleThing` prend moins de 4 ms sur `CONCESSION`. Commit.
 
 ### Tâche 3 : les lots
 
@@ -172,7 +182,7 @@ export function settleLot(lattice: Lattice, lot: Lot, at: Where, quarters: numbe
 ```
 
 Quatorze lots au moins : Coin bar, Table de jeu, Coin salon, Chambre, Bureau du shérif, Cellule, Guichet, Réserve, Écurie, Forge, Barbier, Chapelle, Campement, Cimetière. Les verres et bouteilles à casser en font partie. Une vignette par lot, faite avec le kit.
-- [ ] Tests : chaque lot se pose sans refus dans une salle nue assez grande, à ses quatre orientations, sans que deux solides se touchent ; on circule encore autour. Commit.
+- [x] Tests : chaque lot se pose sans refus dans une salle nue assez grande, à ses quatre orientations, sans que deux solides se touchent ; on circule encore autour. Commit.
 
 ### Tâche 4 : « Meubler »
 
@@ -182,7 +192,7 @@ export function furnish(plan: Blueprint, at: number, seed: number, budget: numbe
 ```
 
 Règles : garde ce qui est là ; un lot principal, puis de petits lots et des objets seuls ; de quoi éclairer chaque salle sans lampe ; toujours 1,5 m libres d'une porte à l'autre ; mêmes entrées, même résultat ; ne dépasse pas `budget` ; une cour ou un porche reçoit des choses de dehors.
-- [ ] Tests, sur les huit modules et les salles des trois modèles vidées : aucun chevauchement, tous les passages restent reliés à pied (`Nav`), au moins une lampe par salle couverte, deux graines donnent deux résultats, `budget: 0` ne change rien. Commit.
+- [x] Tests, sur les huit modules et les salles des trois modèles vidées : aucun chevauchement, tous les passages restent reliés à pied (`Nav`), au moins une lampe par salle couverte, deux graines donnent deux résultats, `budget: 0` ne change rien. Commit.
 
 ---
 
@@ -207,7 +217,7 @@ export function removePoint(plan: Blueprint, pick: Choice): Blueprint;
 `outside` : pas de sol, ou un escalier. `taken` : dans un objet solide, ou à moins de 50 cm d'un point de la même sorte. Les points se posent au quart de case. Dans un meuble, on cherche d'abord une place libre à moins de 1 m.
 `buildRoom` donne `areas`, `bases` et `hordes` à la `Room` : `areas` dans l'ordre A, B, C, seulement si A existe ; `bases` seulement s'il y en a deux ; `hordes` seulement s'il y a des entrées.
 
-- [ ] Tests : ajouter, déplacer, retirer ; la quatrième zone est refusée (`most`) ; la zone suivante prend la première lettre libre ; la `Room` les a au bon endroit, à l'étage aussi. Commit.
+- [x] Tests : ajouter, déplacer, retirer ; la quatrième zone est refusée (`most`) ; la zone suivante prend la première lettre libre ; la `Room` les a au bon endroit, à l'étage aussi. Commit.
 
 ### Tâche 6 : le contrôle et « Réparer »
 
@@ -231,17 +241,17 @@ export function repair(plan: Blueprint, fault: Fault): Blueprint;
 Demandés : 8 départs (4 au moins sur une petite carte, selon la place), une arme de chaque emplacement, un soin et une armure, 3 zones, 2 bases. Zones manquantes : bloque « Zones » ; « Le sablier » demande la première seulement. Bases : bloque « Le Magot ». Le reste ne bloque rien. « Réparer » : place ce qui manque avec les règles d'`auto.ts` ; `lonely` : ouvre une porte vers une voisine ou dehors, sinon pose un escalier s'il tient ; `cramped` : retire l'objet qui bouche ; `lost` : déplace le point au plus près d'un endroit où l'on arrive. Les zones sont loin les unes des autres, A au centre ; les bases aux deux bouts, à distance égale des départs.
 `inspect` tourne dans l'ouvrier de la maquette : `ModelMaker.inspect(plan): Promise<Report | null>`, nul si une autre demande l'a remplacée.
 
-- [ ] Tests : terrain nu → 5 manques ; réparés un à un → plus aucun, tous les modes ; une salle fermée dans le terrain → `lonely`, réparée par une porte ; un comptoir en travers d'un couloir → `cramped` ; un départ dans une cave sans issue → `lost` ; les trois modèles : aucun `lonely` ni `lost`. `inspect` sous 300 ms sur `CONCESSION`. Commit.
+- [x] Tests : terrain nu → 5 manques ; réparés un à un → plus aucun, tous les modes ; une salle fermée dans le terrain → `lonely`, réparée par une porte ; un comptoir en travers d'un couloir → `cramped` ; un départ dans une cave sans issue → `lost` ; les trois modèles : aucun `lonely` ni `lost`. `inspect` sous 300 ms sur `CONCESSION`. Commit.
 
 ### Tâche 7 : tous les modes
 
 `craftRules` accepte ce que `modesOf` permet, et dit pourquoi sinon. La Horde passe par les entrées, sinon par les départs. Partie simulée de 60 s dans chaque mode sur `RELAIS` et `CONCESSION`, avec huit bots : personne coincé hors de la carte, des zones prises, un butin volé.
-- [ ] Tests, puis commit.
+- [x] Tests, puis commit.
 
 ### Tâche 8 : les cartes créées dans l'Arcade
 
 `Loadout` gagne `mine: string | null`, l'identifiant d'une carte de l'appareil, jouée à la place de `map`. L'étape « Carte » les montre après les cartes officielles, avec leur photo dans l'horloge et leur nom ; un mode qu'elles ne permettent pas les grise, avec la raison (« Il manque une base »). « Jouer » va à `/jeu?carte=…`, en gardant le mode, les règles, la troupe et le personnage ; la pause y propose « Quitter » vers l'Arcade, et « Revenir à ma carte » seulement si on vient de l'éditeur (`&retour=editeur`). Le titre montre son nom. Bots : 9 au plus à partir de 1 000 m² de sol, 7 sinon.
-- [ ] Tests, puis essai dans le navigateur à 827 × 374 et 1440 × 810. Commit.
+- [x] Tests, puis essai dans le navigateur à 827 × 374 et 1440 × 810. Commit.
 
 ---
 
@@ -252,12 +262,12 @@ Fichiers à lui : `src/app/render/{craft-view,craft-sky,moods,stage}.ts`, `src/a
 ### Tâche 9 : jour, soir et nuit, pluie et sable
 
 `MOODS.craft` devient une ambiance par heure. Le soleil du calcul de lumière suit. Jour : ciel bleu, soleil haut. Soir : l'actuel, inchangé. Nuit : lune, étoiles, les lampes ressortent, et on distingue toujours un adversaire à 25 m dehors. Pluie : gouttes et sol assombri dehors seulement, jamais sous un toit, un seul appel de dessin, bruit discret. Sable : les tempêtes de la Planète K, à la couleur du désert.
-- [ ] Tests des fonctions pures. Neuf captures (3 heures × 3 temps) sur `RELAIS`. Budgets tenus. Commit.
+- [x] Tests des fonctions pures. Neuf captures (3 heures × 3 temps) sur `RELAIS`. Budgets tenus. Commit.
 
 ### Tâche 10 : la musique et les bruits
 
 `tune` et `air` choisissent parmi les six cartes, ou rien. Les bruits placés à un endroit précis d'une carte officielle ne jouent pas : seulement ceux de partout (`when`), plus le piano, la foule, le feu et la forge près des objets qui en font (`piano`, `harmonium`, `comptoir`, `soufflet`, `enclume`, `cheval`, `poule`).
-- [ ] Tests, puis commit.
+- [x] Tests, puis commit.
 
 ### Tâche 11 : voir ses lampes dans l'éditeur
 
@@ -267,7 +277,7 @@ export function glowOf(zones: readonly Zone[], lattice: Lattice): readonly Uint8
 ```
 
 Une lampe n'éclaire que sa salle et ses ouvertures voisines. `Model.glow`, facultatif, est dessiné par `ScaleModel` (matière de la maquette : fichier du bloc D, l'agent donne le code à y mettre). Moins de 15 ms sur `CONCESSION`, sinon on ne montre que l'étage regardé.
-- [ ] Tests : une lampe éclaire sa salle, pas celle derrière le mur. Commit.
+- [x] Tests : une lampe éclaire sa salle, pas celle derrière le mur. Commit.
 
 ---
 
@@ -287,7 +297,7 @@ Bouton Contrôle avec le nombre de manques (écran 8) : chaque ligne emmène sur
 
 ### Tâche 15 : au téléphone
 
-- [ ] Suite entière, `lint`, `build`, `craft-check`, `decors --check`.
-- [ ] Dans le navigateur, aux deux tailles : meubler une carte vide, y poser tous les points, la réparer, la jouer dans trois modes depuis l'Arcade.
-- [ ] Installer l'app sur le téléphone.
-- [ ] Mettre à jour `docs/editeur-de-cartes.md`, `docs/maps.md`, `README.md`, `backlog.md`. Commit « Éditeur : étape 2B finie, à essayer ».
+- [x] Suite entière, `lint`, `build`, `craft-check`, `decors --check`.
+- [x] Dans le navigateur, aux deux tailles : meubler une carte vide, y poser tous les points, la réparer, la jouer dans trois modes depuis l'Arcade.
+- [x] Installer l'app sur le téléphone.
+- [x] Mettre à jour `docs/editeur-de-cartes.md`, `docs/maps.md`, `README.md`, `backlog.md`. Commit « Éditeur : étape 2B finie, à essayer ».

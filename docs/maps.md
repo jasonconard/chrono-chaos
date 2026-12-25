@@ -498,7 +498,7 @@ Le sablier attend en A. Au magot : une argenterie, au nord du parc et à l'est.
 
 ## Les cartes des joueurs
 
-« Éditeur de cartes », sur l'accueil : chacun bâtit les siennes avec des salles à emboîter, gardées sur l'appareil. Trois modèles à copier : Chez Gustave, À la Dernière Soif et Concession 13. Voir [l'éditeur](editeur-de-cartes.md).
+« Éditeur de cartes », sur l'accueil : chacun bâtit les siennes avec des salles à emboîter, des meubles et ses propres points de jeu, gardées sur l'appareil et jouables dans l'Arcade. Trois modèles à copier : Chez Gustave, À la Dernière Soif et Concession 13. Voir [l'éditeur](editeur-de-cartes.md).
 
 ## Modifier ou ajouter une map
 
