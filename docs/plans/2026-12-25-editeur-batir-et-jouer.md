@@ -427,7 +427,7 @@ Les lettres se lisent avec `event.key` : elles sont écrites à l'écran, et un 
 
 ### Tâche 15 : sur le téléphone
 
-- [ ] Suite entière, `ngc`, lint, `npm run build`, `node tools/decors.mjs --check`, `node tools/craft-check.mjs`.
-- [ ] Dans le navigateur : partir d'un terrain vide, construire un bâtiment de deux étages avec cave et escaliers, y jouer trois minutes, revenir, modifier, recharger la page, retrouver la carte.
-- [ ] Installer l'app sur le téléphone (`npm run apk`). À lire en vue debug : temps d'un geste à la maquette (250 ms au plus sur la moyenne, 400 ms sur la grande), images par seconde en tournant la vue (60 au moins).
-- [ ] Mettre à jour `README.md`, `docs/editeur-de-cartes.md`, `docs/maps.md` et `backlog.md`. Commit « Éditeur : étape 2A finie, à essayer ».
+- [x] Suite entière, `ngc`, lint, `npm run build`, `node tools/decors.mjs --check`, `node tools/craft-check.mjs`.
+- [x] Dans le navigateur : partir d'un terrain vide, construire un bâtiment de deux étages avec cave et escaliers, y jouer trois minutes, revenir, modifier, recharger la page, retrouver la carte.
+- [ ] Installer l'app sur le téléphone (`npm run apk`). À lire en vue debug : temps d'un geste à la maquette (250 ms au plus sur la moyenne, 400 ms sur la grande), images par seconde en tournant la vue (60 au moins). Installée le 25 décembre ; mesures à faire téléphone en main. Sur l’ordinateur : 75 à 125 ms sur la moyenne, 110 à 130 ms sur la grande.
+- [x] Mettre à jour `README.md`, `docs/editeur-de-cartes.md`, `docs/maps.md` et `backlog.md`. Commit « Éditeur : étape 2A finie, à essayer ».
