@@ -24,10 +24,12 @@ import { BRIGHT, shine } from "../craft/bake";
 import type { Blueprint, Thing } from "../craft/blueprint";
 import { breaks } from "../craft/breakables";
 import { shiftOf } from "../craft/build-room";
+import { CRAG } from "../craft/cliffs";
 import { readKit } from "../craft/kit";
 import { Lattice } from "../craft/lattice";
 import { Nearby, Veil, changesOf, orderOf, sameShell } from "../craft/retouch";
-import { squareOf } from "../craft/weld";
+import { eraOf } from "../craft/rims";
+import { type Zone, squareOf } from "../craft/weld";
 import type { Baked } from "../craft/workshop";
 import type { Craft } from "../game/craft";
 import type { World } from "../sim/world";
@@ -42,6 +44,7 @@ import { LooseThings, type Missing, litGeometry } from "./loose-things";
 import { LAMPLIGHT } from "./moods";
 import { poolsOf } from "./pools-view";
 import { shadowOnly } from "./shadow-only";
+import { cliffOf } from "./soils";
 
 /** Ce qu'il reste du ciel au fond d'une pièce sans fenêtre : on y voit encore */
 const INDOORS = 0.16;
@@ -78,6 +81,8 @@ export class CraftView implements Decor {
   private readonly lattice: Lattice;
   private readonly painted: MeshLambertNodeMaterial;
   private readonly sand: MeshLambertNodeMaterial;
+  /** La roche des flancs, s'il y en a : du relief ne vient pas sans recharger */
+  private readonly crag: MeshLambertNodeMaterial | null = null;
   private readonly maps: readonly Texture[];
   private readonly pieces = new Map<string, Piece>();
   /** Ce qui reste à remplacer, une étape par image ; chacune rend le maillage neuf */
@@ -105,9 +110,13 @@ export class CraftView implements Decor {
     this.lattice = new Lattice(craft.plan);
     this.sky = new CraftSky(craft.plan.mood, horizon, last.made.blocks);
     const earth = horizon.ground;
-    this.maps = [map];
+    const cliff = last.made.rock && cliffOf(eraOf(last.plan));
+    this.maps = cliff ? [map, cliff] : [map];
     this.painted = this.material(texture(map, uv()).rgb);
     this.sand = this.material(texture(earth, positionWorld.xz.div(2)).rgb);
+    if (cliff) {
+      this.crag = this.material(texture(cliff, uv().mul(CRAG / 2)).rgb);
+    }
     this.stepsTo(last).forEach((step) => step());
     const pools = poolsOf(this.lattice.relief, shiftOf(this.lattice));
     this.root.add(this.sky.root, ...(pools ? [pools] : []));
@@ -138,11 +147,11 @@ export class CraftView implements Decor {
     if (gone.length + fresh.length > 0) {
       view.retouch(plan);
     }
-    const { zones, ground, samples, lamps } = baked.made;
+    const { zones, ground, rock, samples, lamps } = baked.made;
     Object.assign(report, {
       upload: performance.now() - done,
       ...{ points: samples.count, lamps: lamps.length },
-      triangles: [...zones, ground].reduce(
+      triangles: [...zones, ground, ...(rock ? [rock] : [])].reduce(
         (sum, { index }) => sum + index.length / 3,
         0,
       ),
@@ -219,25 +228,32 @@ export class CraftView implements Decor {
     this.loose?.dispose();
     this.sky.dispose();
     disposeTree(this.root);
-    [this.painted, this.sand, ...this.maps].forEach((one) => one.dispose());
+    [this.painted, this.sand, this.crag, ...this.maps].forEach((one) =>
+      one?.dispose(),
+    );
   }
 
   /** Tout ce qu'il faut remplacer pour montrer cette carte, une étape par maillage */
   private stepsTo({ plan, made, light }: Baked): (() => Mesh | null)[] {
-    const { zones, ground, shade, of, samples } = made;
+    const { zones, ground, rock, shade, of, samples } = made;
+    const land = rock ? [ground, rock] : [ground];
+    const matterOf = (zone: Zone): MeshLambertNodeMaterial => {
+      const own = zone === ground ? this.sand : zone === rock && this.crag;
+      return own || this.painted;
+    };
     const lit = (matter: MeshLambertNodeMaterial) => (from: BufferGeometry) => {
       const mesh = new Mesh(from, matter);
       mesh.receiveShadow = true;
       return mesh;
     };
     const parts = new Map<string, Part>();
-    [...zones, ground].forEach((zone, i) => {
+    [...zones, ...land].forEach((zone, i) => {
       if (zone.count > 0) {
         parts.set(zone.square, {
           zone,
           geometry: () =>
             litGeometry(zone, shine(zone, of[i]!, light), zone.index),
-          mesh: lit(zone === ground ? this.sand : this.painted),
+          mesh: lit(matterOf(zone)),
         });
       }
     });

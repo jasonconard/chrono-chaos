@@ -1,13 +1,14 @@
-import { type Blueprint, type Hall, STOREY } from "./blueprint";
+import { type Blueprint, type Hall, type Mound, STOREY } from "./blueprint";
 import { readKit } from "./kit";
 import { kitOnDisk } from "./kit-on-disk";
 import { Lattice } from "./lattice";
 import { DROP, GONE } from "./caps";
+import { landOf } from "./cliffs";
 import { modelOf, seenOf } from "./model";
 import type { Placed } from "./place-pieces";
 import { placePieces } from "./place-pieces";
 import { SAMPLES } from "./samples";
-import { type Zone, terrain, weld } from "./weld";
+import { type Zone, weld } from "./weld";
 
 const kit = readKit(kitOnDisk());
 const plan = (halls: Hall[], more: Partial<Blueprint> = {}): Blueprint => ({
@@ -172,11 +173,87 @@ describe("la maquette", () => {
     expect(shade([earth!], [5, 0])).toBe(255);
   });
 
+  describe("sur un terrain sculpté", () => {
+    const high: Mound = { x: 0, z: 0, w: 10, d: 8, high: STOREY };
+    const crate = { piece: "tonneau", x: 8, z: 6, level: 1 };
+    const saloon: Hall = { ...room, x: 1, z: 1, level: 1 };
+    const mesa = plan([saloon], {
+      ...{ ground: { x: -2, z: -2, w: 24, d: 16 }, things: [crate] },
+      mounds: [high, { x: 14, z: 2, w: 5, d: 5, high: -3 }],
+    });
+    /** Combien de cases du terrain sont dessinées à cette hauteur */
+    const tops = (model: ReturnType<typeof modelOf>, y: number) => {
+      const { places, index } = model.ground!;
+      const at = Array.from(index, (c) => places[3 * c + 1]!);
+      return at.filter((one) => Math.abs(one - y) < 1e-3).length / 6;
+    };
+
+    it("montre le dessus d'un plateau et ce qui est posé dessus, dès le rez-de-chaussée", () => {
+      const model = modelOf(mesa, kit, { level: 0, roofs: false });
+      // (la salle cachée laisse voir la terre sous elle)
+      expect(tops(model, STOREY)).toBe(80);
+      // (ni l'ombre de ses murs : elle ne commence qu'au bord de la falaise)
+      const { places, colors, count } = model.ground!;
+      const [dx, dz] = model.shift;
+      const inside = Array.from({ length: count }, (_, i) => i).filter(
+        (i) =>
+          Math.abs(places[3 * i]! - dx - 3) < 1.1 &&
+          Math.abs(places[3 * i + 2]! - dz - 3) < 1.1,
+      );
+      expect(inside.length).toBeGreaterThan(8);
+      expect(inside.every((i) => colors[4 * i + 3] === 255)).toBe(true);
+      expect(tops(model, -3)).toBe(25);
+      expect(model.rock!.index.length).toBeGreaterThan(0);
+      expect(model.low).toBeLessThan(-2.9);
+      const names = cut(mesa).map(({ piece }) => piece);
+      expect(names).toContain("tonneau");
+      expect(names.some((name) => /^(mur|facade|sol|toit)/.test(name))).toBe(
+        false,
+      );
+      // Son bouchon n'est pas coupé à hauteur de l'étage
+      const barrel = top(model.zones);
+      expect(barrel).toBeGreaterThan(STOREY + 0.5);
+    });
+
+    it("coupe une salle du plateau comme les autres", () => {
+      const model = modelOf(mesa, kit, { level: 1, roofs: false });
+      expect(tops(model, STOREY)).toBe(80 - 16);
+      expect(cut(mesa, 1).some(({ piece }) => /^mur/.test(piece))).toBe(true);
+    });
+
+    it("ne montre rien du terrain sous la terre", () => {
+      const cellar = { ...room, x: 1, z: 1, level: -1 };
+      const deep = { ...mesa, halls: [saloon, cellar] };
+      const model = modelOf(deep, kit, { level: -1, roofs: false });
+      expect([model.ground, model.rock]).toEqual([null, null]);
+      const names = cut(deep, -1).map(({ piece }) => piece);
+      expect(names).not.toContain("tonneau");
+    });
+
+    it("n'assombrit pas une butte ni une fosse comme un étage", () => {
+      const { ground, rock } = modelOf(mesa, kit, { level: 0, roofs: false });
+      const lightAt = (y: number) => {
+        const { places, colors, count } = ground!;
+        const all = Array.from({ length: count }, (_, i) => i)
+          .filter((i) => Math.abs(places[3 * i + 1]! - y) < 1e-3)
+          .map((i) => colors[4 * i + 3]!);
+        return [Math.min(...all), Math.max(...all)];
+      };
+      // Au fond de la fosse, plus sombre contre les bords qu'au milieu
+      const [edge, middle] = lightAt(-3);
+      expect(edge).toBeLessThan(middle! - 20);
+      expect(lightAt(STOREY)[1]).toBe(255);
+      const cliffs = rock!.colors.filter((_, k) => k % 4 === 3);
+      expect(Math.min(...cliffs)).toBeGreaterThan(90);
+    });
+  });
+
   it("pèse toute la carte, étages cachés compris", () => {
     for (const sample of Object.values(SAMPLES)) {
       const lattice = new Lattice(sample);
       const all = weld(placePieces(lattice, true), kit);
-      const zones = [...all, terrain(lattice)];
+      const { ground, rock } = landOf(lattice);
+      const zones = [...all, ground, ...(rock ? [rock] : [])];
       const real = zones.reduce((sum, { index }) => sum + index.length / 3, 0);
       const { triangles } = modelOf(sample, kit, { level: 0, roofs: false });
       expect(Math.abs(triangles / real - 1)).toBeLessThan(0.05);

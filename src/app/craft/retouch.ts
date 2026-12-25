@@ -3,6 +3,7 @@ import { type Blueprint, STOREY, type Thing } from "./blueprint";
 import { shiftOf } from "./build-room";
 import { Lattice } from "./lattice";
 import { refitted } from "./obstacles";
+import { storeyAt } from "./storeys";
 import { ZONE, type Zone } from "./weld";
 
 /** Ce qui se soude et ne se retouche pas pendant une visite */
@@ -134,11 +135,9 @@ export class Nearby {
     const cellOf = new Int32Array(count);
     this.start = new Int32Array(cells + 1);
     for (let s = 0; s < count; s++) {
-      const cell = this.slot(
-        Math.floor(places[3 * s + 1]! / STOREY),
-        Math.floor(places[3 * s]! - dx),
-        Math.floor(places[3 * s + 2]! - dz),
-      );
+      const [x, z] = [places[3 * s]! - dx, places[3 * s + 2]! - dz];
+      const level = this.level(x, places[3 * s + 1]!, z);
+      const cell = this.slot(level, Math.floor(x), Math.floor(z));
       cellOf[s] = cell;
       if (cell >= 0) {
         this.start[cell + 1]!++;
@@ -160,7 +159,7 @@ export class Nearby {
   /** Écrit dans `out` ce qui arrive à ce point du monde, rangé comme dans `light` */
   at(x: number, y: number, z: number, out: Float32Array): void {
     const { lattice, shift } = this;
-    const level = Math.floor(y / STOREY);
+    const level = this.level(x - shift[0], y, z - shift[1]);
     const [i, j] = [Math.floor(x - shift[0]), Math.floor(z - shift[1])];
     const home = lattice.homeAt(level, i, j);
     out.fill(0);
@@ -229,6 +228,13 @@ export class Nearby {
       }
     }
     return sum;
+  }
+
+  /** Au fond d'une fosse, on est encore au rez-de-chaussée */
+  private level(x: number, y: number, z: number): number {
+    return this.lattice.relief.flat
+      ? Math.floor(y / STOREY)
+      : storeyAt(this.lattice, x, y, z);
   }
 
   /** Le rang d'une case ; -1 hors de la carte */

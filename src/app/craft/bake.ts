@@ -1,6 +1,6 @@
 import type { Lamp } from "./lamps";
 import type { Tracer } from "./tracer";
-import type { Zone } from "./weld";
+import { ROCK, type Zone } from "./weld";
 
 /** Les points où l'on calcule la lumière : un ou plusieurs sommets chacun */
 export interface Samples {
@@ -27,6 +27,8 @@ const ALBEDO = 0.72;
 const [SHADE, SUNLIT] = [0.35, 0.3];
 /** On s'écarte d'autant de la surface (m) */
 const OFF = 0.03;
+/** De la roche, davantage : dessinée un peu creuse, elle est derrière ses blocs (m) */
+const CLEAR = 0.11;
 
 /** Des directions dans un demi-tour de ciel, plus serrées en face, toujours les mêmes */
 function hemisphere(count: number): Float64Array {
@@ -275,6 +277,7 @@ export function samplesOf(zones: readonly Zone[], tracer: Tracer): Sampling {
   const known = new Map<number, number>();
   const of = zones.map((zone) => {
     const { count, index, loose } = zone;
+    const off = zone.square === ROCK ? CLEAR : OFF;
     // Vers le milieu des faces de ce sommet
     const [inward, faces] = [
       new Float32Array(3 * count),
@@ -317,7 +320,7 @@ export function samplesOf(zones: readonly Zone[], tracer: Tracer): Sampling {
       const at = (inwards: number) =>
         p.map(
           (v, k) =>
-            v + n[k]! * OFF + (inward[3 * i + k]! / faces[i]!) * inwards,
+            v + n[k]! * off + (inward[3 * i + k]! / faces[i]!) * inwards,
         );
       if (loose[i]) {
         const sample = add(at(0.1), n, 1);

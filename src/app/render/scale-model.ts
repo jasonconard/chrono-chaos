@@ -39,6 +39,7 @@ import {
   type Thing,
 } from "../craft/blueprint";
 import { LOW } from "../craft/caps";
+import { CRAG } from "../craft/cliffs";
 import type { Model } from "../craft/model";
 import type { Ray } from "../craft/pick";
 import type { Relief } from "../craft/relief";
@@ -53,7 +54,7 @@ import { pixelRatio } from "./pixel-ratio";
 import { poolMatter, poolsOf } from "./pools-view";
 import { type CreatedRenderer, createRenderer } from "./renderer-factory";
 import { PHOTO, postcard } from "./snapshot";
-import { soilOf } from "./soils";
+import { cliffOf, soilOf } from "./soils";
 
 export type { Carried, Ghost, Volume } from "./marks";
 
@@ -65,6 +66,8 @@ const DEEP = 0.5;
 const EARTH = new Vector3(0.84, 0.65, 0.47);
 /** Les sols des autres horizons gardent leur couleur, un peu assombrie */
 const SOIL = new Vector3(0.74, 0.76, 0.8);
+/** Et leur roche aussi */
+const CLIFF = vec3(0.86, 0.86, 0.9);
 /** Les creux tirent vers le bleu du ciel */
 const COOL = vec3(0.86, 0.92, 1.12);
 
@@ -87,15 +90,19 @@ export class ScaleModel {
   private readonly paint: MeshLambertNodeMaterial;
   private readonly sand: MeshLambertNodeMaterial;
   private readonly water = poolMatter(true);
+  private readonly crag: MeshLambertNodeMaterial;
   private readonly maps: readonly Texture[];
   /** La matière du terrain suit l'horizon de la carte (soils.ts) */
   private horizon: Era = "town";
   private readonly soil = texture(soilOf("town"), positionWorld.xz.div(2));
+  private readonly cliff = texture(cliffOf("town"), uv().mul(CRAG / 2));
   private readonly tint = uniform(EARTH.clone());
   /** Où en est la coupe, par côté : nord, sud, ouest, est (0 : entier, 1 : coupé) */
   private readonly cut = uniform(new Vector4());
   private readonly floor = uniform(0);
   private readonly shade = uniform(1);
+  /** Plus bas que cela, on est sous l'étage regardé : une fosse est encore du terrain */
+  private readonly deep = uniform(0);
   /** Combien les lampes ressortent, selon l'heure */
   private readonly lamps = uniform(0);
   private readonly sun = new DirectionalLight();
@@ -130,6 +137,7 @@ export class ScaleModel {
     this.maps = [map];
     this.paint = this.material(texture(map, uv()).rgb);
     this.sand = this.material(this.soil.rgb.mul(this.tint));
+    this.crag = this.material(this.cliff.rgb.mul(CLIFF));
     this.held = new CarriedView(this.paint, geometryOf, () => this.wake());
     this.scene.add(this.sky, this.sun, this.body);
     this.scene.add(this.held.root, this.marks.root);
@@ -143,24 +151,26 @@ export class ScaleModel {
   }
 
   /** Remplace la maquette ; l'ancienne reste à l'écran jusque-là. `relief` : pour ses eaux */
-  show(
-    { zones, ground, shift, shown, hour, horizon, glow }: Model,
-    relief?: Relief,
-  ): void {
+  show(model: Model, relief?: Relief): void {
     if (this.gone) {
       return;
     }
+    const { zones, ground, rock, shift, shown, hour, horizon, glow } = model;
     const body = new Group();
     // (tout se compte dans le repère de la carte : rien ne saute quand elle grandit)
     body.position.set(-shift[0], 0, -shift[1]);
     zones.forEach((zone, i) =>
       body.add(new Mesh(geometryOf(zone, glow?.[i]), this.paint)),
     );
-    if (ground) {
-      const last = glow?.[zones.length];
-      body.add(new Mesh(geometryOf(ground, last), this.sand));
-    }
-    const pools = ground && relief && poolsOf(relief, [0, 0], this.water);
+    // (dans l'ordre de `glow` : les carrés, le terrain, puis sa roche)
+    const land = [
+      ...(ground ? [{ zone: ground, matter: this.sand }] : []),
+      ...(rock ? [{ zone: rock, matter: this.crag }] : []),
+    ];
+    land.forEach(({ zone, matter }, i) =>
+      body.add(new Mesh(geometryOf(zone, glow?.[zones.length + i]), matter)),
+    );
+    const pools = model.ground && relief && poolsOf(relief, [0, 0], this.water);
     if (pools) {
       body.add(pools);
     }
@@ -171,6 +181,8 @@ export class ScaleModel {
     this.body = body;
     this.scene.add(body);
     this.floor.value = shown.level * STOREY;
+    this.deep.value =
+      (shown.level === 0 ? model.low : shown.level * STOREY) - 0.06;
     this.shade.value = shown.roofs ? 1 : DEEP;
     if (this.orbit.level !== shown.level) {
       this.orbit.level = shown.level;
@@ -239,10 +251,10 @@ export class ScaleModel {
     this.held.dispose();
     this.clear();
     disposeTree(this.scene);
-    [this.paint, this.sand, this.water, ...this.maps].forEach((one) =>
-      one.dispose(),
+    const { paint, sand, crag, water, soil, cliff, maps } = this;
+    [paint, sand, crag, water, soil.value, cliff.value, ...maps].forEach(
+      (one) => one.dispose(),
     );
-    this.soil.value.dispose();
     this.gpu.renderer.dispose();
   }
 
@@ -264,6 +276,8 @@ export class ScaleModel {
       this.horizon = horizon;
       this.soil.value.dispose();
       this.soil.value = soilOf(horizon);
+      this.cliff.value.dispose();
+      this.cliff.value = cliffOf(horizon);
       this.tint.value.copy(horizon === "town" ? EARTH : SOIL);
     }
   }
@@ -362,7 +376,7 @@ export class ScaleModel {
     material.normalNode = varying(
       transformNormalToView(facing.xyz),
     ).normalize();
-    const deep = step(positionWorld.y, this.floor.sub(0.06));
+    const deep = step(positionWorld.y, this.deep);
     const kept = attribute<"vec4">("color", "vec4");
     const seen = paint
       .mul(kept.rgb)

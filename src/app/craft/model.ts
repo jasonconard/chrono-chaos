@@ -1,6 +1,7 @@
 import { type Blueprint, type Era, type Mood, STOREY } from "./blueprint";
 import { shiftOf } from "./build-room";
 import { CAPS } from "./caps";
+import { landOf } from "./cliffs";
 import { soften } from "./contact";
 import { glowOf } from "./glow";
 import type { Kit, KitPart } from "./kit";
@@ -8,7 +9,7 @@ import { Lattice } from "./lattice";
 import { type Placed, placeCut, placePieces } from "./place-pieces";
 import { partsOf } from "./rim-pieces";
 import { eraOf } from "./rims";
-import { type Zone, terrain, weld } from "./weld";
+import { type Zone, weld } from "./weld";
 
 /** Ce que l'éditeur montre : un étage vu de haut, ou la carte entière, toits compris */
 export interface Shown {
@@ -21,6 +22,10 @@ export interface Model {
   readonly shown: Shown;
   readonly zones: readonly Zone[];
   readonly ground: Zone | null;
+  /** La roche de ses flancs, s'il est sculpté */
+  readonly rock: Zone | null;
+  /** Le fond des fosses (m) ; zéro sans relief */
+  readonly low: number;
   /** Le poids de toute la carte, étages cachés compris */
   readonly triangles: number;
   /** De la grille au monde (build-room.ts) */
@@ -29,7 +34,7 @@ export interface Model {
   readonly hour?: Mood["hour"];
   /** Ce qui l'entoure, et change la matière du terrain ; sans lui, le désert */
   readonly horizon?: Era;
-  /** Ses lampes (glow.ts), maillage par maillage, le terrain en dernier ; sans elle, éteintes */
+  /** Ses lampes (glow.ts), maillage par maillage, puis le terrain et sa roche ; sans elle, éteintes */
   readonly glow?: readonly Uint8Array[];
 }
 
@@ -76,7 +81,7 @@ export function seenOf(
   return placeCut(lattice, level).map((one) => {
     const tall = one.scale?.[1] ?? 1;
     const parts = partsOf(whole, one.piece);
-    return parts && one.y + tall * topOf(parts) > limit + 1e-3
+    return parts && !one.outside && one.y + tall * topOf(parts) > limit + 1e-3
       ? {
           ...one,
           clip: [...(one.clip ?? []), [0, 1, 0, (limit - one.y) / tall]],
@@ -92,23 +97,26 @@ const weigh = (parts: readonly KitPart[] | undefined): number =>
 export function modelOf(plan: Blueprint, kit: Kit, shown: Shown): Model {
   const lattice = new Lattice(plan);
   const all = placePieces(lattice, true);
-  const earth = terrain(lattice);
+  const top = shown.roofs ? Infinity : shown.level;
+  const { ground: earth, rock: cliffs } = landOf(lattice, top);
   const zones = weld(
     shown.roofs ? all : seenOf(lattice, kit, shown),
     fullKit(kit),
   );
-  soften([...zones, earth], lattice);
+  soften([...zones, earth, ...(cliffs ? [cliffs] : [])], lattice, top);
   const buried = !shown.roofs && shown.level < 0;
   const full = zones.filter(({ count }) => count > 0);
   const ground = buried || earth.count === 0 ? null : earth;
+  const rock = buried || !cliffs?.count ? null : cliffs;
+  const land = [ground, rock].filter((zone) => zone !== null);
   return {
-    ...{ shown, zones: full, ground },
+    ...{ shown, zones: full, ground, rock, low: lattice.relief.low },
     hour: plan.mood?.hour ?? "dusk",
     horizon: eraOf(plan),
-    glow: glowOf(ground ? [...full, ground] : full, lattice),
+    glow: glowOf([...full, ...land], lattice),
     triangles: all.reduce(
       (sum, { piece }) => sum + weigh(partsOf(kit, piece)),
-      earth.index.length / 3,
+      (earth.index.length + (cliffs?.index.length ?? 0)) / 3,
     ),
     shift: shiftOf(lattice),
   };

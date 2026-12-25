@@ -7,9 +7,10 @@ import {
   direct,
   samplesOf,
 } from "./bake";
-import { type Blueprint, STOREY } from "./blueprint";
+import { type Blueprint, SLAB, STOREY } from "./blueprint";
 import { buildRoom, settle, shiftOf } from "./build-room";
 import { type Fault, inspect } from "./check";
+import { landOf } from "./cliffs";
 import { dressOf } from "./dresses";
 import { type Kit, readKit } from "./kit";
 import { type Lamp, lampsOf } from "./lamps";
@@ -20,7 +21,7 @@ import { type Placed, placePieces } from "./place-pieces";
 import { repair, repairAll } from "./repair";
 import { SHAPES } from "./shapes";
 import { Tracer } from "./tracer";
-import { type Zone, terrain, weld } from "./weld";
+import { type Zone, weld } from "./weld";
 import type { Block } from "../sim/room";
 
 type Sun = readonly [number, number, number];
@@ -64,8 +65,10 @@ export type Job =
 
 export interface Assembly extends Sampling {
   readonly zones: readonly Zone[];
-  /** Le terrain, avec sa propre matière ; le dernier de `of` */
+  /** Le terrain, avec sa propre matière ; dans `of`, il suit les zones */
   readonly ground: Zone;
+  /** La roche de ses flancs, s'il est sculpté : la dernière de `of` */
+  readonly rock: Zone | null;
   readonly shade: Shade;
   readonly blocks: readonly Block[];
   readonly lamps: readonly Lamp[];
@@ -153,19 +156,39 @@ function ownersOf(
   });
 }
 
-/** L'ombre des pièces fines, puis celle des blocs, avec les objets d'où ils viennent */
+/** Le dessus d'un terrain en pente : coupé du nord-est au sud-ouest */
+const FOLDED = [2, 6, 3, 3, 6, 7] as const;
+const CREASED = [...FACES.slice(0, 12), ...FOLDED, ...FACES.slice(18)];
+
+/**
+ * L'ombre des pièces fines, puis celle des blocs, avec les objets d'où ils viennent, et
+ * celle de la roche. D'une pente, le dessus suffit : seules ses faces à l'ombre en font.
+ */
 function shadeOf(
   fine: Zone | undefined,
   blocks: readonly Block[],
   owners: readonly number[],
+  rock: Zone | null,
 ): Shade {
+  const facesOf = ({ soil, corners, look, min }: Block): readonly number[] => {
+    if (!corners || (soil && min[1] === -SLAB)) {
+      // (au-dessus d'une cave, il en faut aussi le dessous)
+      return corners ? CREASED : FACES;
+    }
+    // (trop raide : dans la roche)
+    return look === "rock" ? [] : FOLDED;
+  };
+  const faces = blocks.map(facesOf);
   const [vertices, corners] = [fine?.count ?? 0, fine?.index.length ?? 0];
-  const places = new Float32Array(3 * (vertices + 8 * blocks.length));
-  const index = new Uint32Array(corners + FACES.length * blocks.length);
+  const own = vertices + 8 * blocks.length;
+  const total = faces.reduce((sum, { length }) => sum + length, corners);
+  const places = new Float32Array(3 * (own + (rock?.count ?? 0)));
+  const index = new Uint32Array(total + (rock?.index.length ?? 0));
   const spans = [...(fine?.spans ?? [])];
   places.set(fine?.places ?? []);
   index.set(fine?.index ?? []);
-  blocks.forEach(({ min, max, rise }, n) => {
+  let first = corners;
+  blocks.forEach(({ min, max, rise, corners: tops }, n) => {
     const from = vertices + 8 * n;
     for (let c = 0; c < 8; c++) {
       const high = [c & 1, (c >> 1) & 1, c >> 2];
@@ -175,16 +198,26 @@ function shadeOf(
         high.map((up, k) => (up && !(k === 1 && foot) ? max : min)[k]!),
         3 * (from + c),
       );
+      if (tops && high[1]) {
+        places[3 * (from + c) + 1] = tops[high[0]! + 2 * high[2]!]!;
+      }
     }
-    const first = corners + FACES.length * n;
     index.set(
-      FACES.map((c) => from + c),
+      faces[n]!.map((c) => from + c),
       first,
     );
     if (owners[n]! >= 0) {
       spans.push(owners[n]!, first, FACES.length);
     }
+    first += faces[n]!.length;
   });
+  if (rock) {
+    places.set(rock.places, 3 * own);
+    index.set(
+      rock.index.map((c) => own + c),
+      total,
+    );
+  }
   return { places, index, spans: Uint32Array.from(spans) };
 }
 
@@ -200,7 +233,7 @@ export function assemble(
   const { blocks } = buildRoom(plan, lattice);
   const placed = placePieces(lattice);
   const zones = weld(placed, kit);
-  const ground = terrain(lattice);
+  const { ground, rock } = landOf(lattice);
   const [fine] = weld(
     placed.filter((one) => casts(lattice, one)),
     kit,
@@ -208,10 +241,11 @@ export function assemble(
   );
   const solid = blocks.filter(({ open, edge }) => !open && !edge);
   const owners = ownersOf(plan, shiftOf(lattice), solid);
-  const sampling = samplesOf([...zones, ground], new Tracer(blocks));
+  const land = rock ? [ground, rock] : [ground];
+  const sampling = samplesOf([...zones, ...land], new Tracer(blocks));
   return {
-    ...{ zones, ground, blocks, ...sampling },
-    shade: shadeOf(fine, solid, owners),
+    ...{ zones, ground, rock, blocks, ...sampling },
+    shade: shadeOf(fine, solid, owners, rock),
     lamps: lampsOf(plan, shiftOf(lattice)),
     times: { read: read - start, weld: now() - read },
   };
@@ -229,11 +263,15 @@ let halfway: { readonly first: Float32Array; readonly cache: Cache } | null =
 let kit: Kit | null = null;
 
 /** Les tableaux de ces maillages, à donner sans les copier */
-const buffersOf = (zones: readonly Zone[]) =>
-  zones.flatMap((zone) => [
-    ...[zone.places, zone.normals, zone.uvs, zone.colors],
-    ...[zone.index, zone.loose, zone.spans],
-  ]);
+const buffersOf = (zones: readonly (Zone | null)[]) =>
+  zones.flatMap((zone) =>
+    zone
+      ? [
+          ...[zone.places, zone.normals, zone.uvs, zone.colors],
+          ...[zone.index, zone.loose, zone.spans],
+        ]
+      : [],
+  );
 
 /** Fait un travail, et dit quels tableaux donner sans les copier */
 export function work(
@@ -246,8 +284,8 @@ export function work(
         kit = readKit(job.kit);
       }
       const model = modelOf(job.plan, kit!, job.shown);
-      const { zones, ground } = model;
-      const arrays = buffersOf(ground ? [...zones, ground] : zones);
+      const { zones, ground, rock } = model;
+      const arrays = buffersOf([...zones, ground, rock]);
       return [model, arrays.map(({ buffer }) => buffer as ArrayBuffer)];
     }
     case "inspect":
@@ -264,9 +302,9 @@ export function work(
         kit = readKit(job.kit);
       }
       const made = assemble(job.plan, kit!, now, start);
-      const { zones, ground, shade, samples, of } = made;
+      const { zones, ground, rock, shade, samples, of } = made;
       const arrays = [
-        ...buffersOf([...zones, ground]),
+        ...buffersOf([...zones, ground, rock]),
         ...[shade.places, shade.index, shade.spans, ...of],
         ...[samples.places, samples.normals, samples.coarse],
       ];

@@ -24,6 +24,9 @@ export interface Zone {
   readonly spans: Uint32Array;
 }
 
+/** Les deux qui ne sont pas des carrés : le terrain, et la roche de ses flancs */
+export const [EARTH, ROCK] = ["terrain", "roche"] as const;
+
 /** Le côté d'un maillage (m) : assez grand pour peu d'appels, assez petit pour en cacher */
 export const ZONE = 16;
 /** Le carré où se range ce qui est posé là, dans le repère du monde */
@@ -52,7 +55,7 @@ const SLIM =
   /^(balustrade|pote|rampe|frise|cloture|cha|corniche|fronton-|volets|poutre|rive-)/;
 
 /** Des tableaux qui grandissent, pour un maillage dont on ne sait pas la taille */
-class Pile {
+export class Pile {
   count = 0;
   corners = 0;
   places = new Float32Array(3 * 4096);
@@ -145,11 +148,11 @@ function cut(shape: readonly Corner[], [a, b, c, d]: Plane): Corner[] {
   return out;
 }
 
-/** Le terrain nu : un carreau par case, sans matière (elle se répète dans le monde) */
+/** Le terrain nu et plat : un carreau par case, sans matière (elle se répète dans le monde) ; sculpté, il est dans cliffs.ts */
 export function terrain(lattice: Lattice): Zone {
   const { x, z, w, d } = lattice.bounds;
   const [dx, dz] = shiftOf(lattice);
-  const pile = new Pile("terrain");
+  const pile = new Pile(EARTH);
   const known = new Map<number, number>();
   const at = (i: number, j: number) => {
     const key = (j - z) * (w + 1) + i - x;

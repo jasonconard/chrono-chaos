@@ -96,7 +96,9 @@ function town() {
     things: houses.flatMap((house) => craft.housed(house).things),
   });
 }
+// (sauf dans la terre d'un relief : un mur s'y enfonce, et un objet posé en pente aussi)
 const over = (a, b) =>
+  a.soil === b.soil &&
   [0, 1, 2].every(
     (k) => a.min[k] < b.max[k] - 1e-6 && b.min[k] < a.max[k] - 1e-6,
   );

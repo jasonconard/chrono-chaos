@@ -16,6 +16,7 @@ const files = [
   "place-pieces",
   "kit",
   "weld",
+  "cliffs",
 ];
 const { outputFiles } = await build({
   stdin: {
@@ -58,7 +59,9 @@ for (const [id, plan] of Object.entries(craft.SAMPLES)) {
       take(zone, own + one.piece, one.x - dx, one.z - dz, one.y);
     }
   }
-  take(craft.terrain(lattice), "terrain", 0, 0, 0);
+  const { ground, rock } = craft.landOf(lattice);
+  take(ground, "terrain", 0, 0, 0);
+  if (rock) take(rock, "roche", 0, 0, 0);
   const grid = new Map();
   tris.forEach(({ a, b, c }, i) => {
     const low = [0, 1, 2].map((k) => Math.min(a[k], b[k], c[k]) - 1e-3);
@@ -84,7 +87,7 @@ for (const [id, plan] of Object.entries(craft.SAMPLES)) {
   const shoot = (o, d) => {
     const seen = new Set();
     const hits = [];
-    for (let t = 0; t < 40; t += CELL * 0.45) {
+    for (let t = 0; t < 40; t += CELL * 0.1) {
       const p = o.map((v, k) => Math.floor((v + d[k] * t) / CELL));
       const key = ((p[0] + 200) * 64 + p[1] + 20) * 400 + p[2] + 200;
       for (const i of grid.get(key) ?? []) {
