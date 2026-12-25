@@ -346,7 +346,11 @@ export class EditorState {
       return;
     }
     const { stamp: whole, at } = lift(this.plan(), picked);
-    const stamp: Stamp = { ...whole, orphans: undefined };
+    // (il n'y a qu'une zone A, et une base par camp)
+    const stamp: Stamp = {
+      ...whole,
+      ...{ orphans: undefined, areas: undefined, bases: undefined },
+    };
     const { x, z } = middleOf(stamp, at);
     const thing = {
       ...{ name: this.nameOf(picked), stamp, from: this.level() },

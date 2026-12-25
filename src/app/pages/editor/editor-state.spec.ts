@@ -141,6 +141,24 @@ describe("l'état de l'éditeur", () => {
     expect(state.picked()).toBeNull();
   });
 
+  it("ne copie ni les zones ni les bases, uniques sur la carte", async () => {
+    const spot = { x: 5, z: 5 };
+    await shelf.put(
+      saved({
+        ...planOf(hall(4, 4, 6, 6)),
+        ...{ areas: [{ ...spot, rank: 0 }], bases: [{ ...spot, camp: 0 }] },
+        gates: [spot],
+      }),
+    );
+    const state = TestBed.inject(EditorState);
+    await state.open("a");
+    state.choose({ kind: "hall", at: 0 });
+    state.copy();
+    state.put();
+    const { areas, bases, gates } = state.plan();
+    expect([areas, bases, gates].map((all) => all!.length)).toEqual([1, 1, 2]);
+  });
+
   it("tire un côté d'un seul geste, jusqu'au premier obstacle", async () => {
     const state = await open(hall(4, 4, 6, 6), hall(14, 4, 6, 6));
     state.choose({ kind: "hall", at: 0 });

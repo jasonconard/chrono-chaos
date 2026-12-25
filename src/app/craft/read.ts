@@ -2,11 +2,14 @@ import type { PropKind, PropSpot } from "../sim/props";
 import {
   type Blueprint,
   type Cut,
+  ERAS,
   FIELD,
   type Flight,
   type Hall,
   type Joint,
   LEVELS,
+  type Mood,
+  POINTS,
   type Part,
   type Place,
   type Rect,
@@ -75,6 +78,10 @@ function listOf<T>(
     : refuse();
 }
 
+/** Pas deux de la même sorte */
+const apart = <T>(list: readonly T[], sort: (one: T) => unknown) =>
+  new Set(list.map(sort)).size === list.length ? list : refuse();
+
 /** Ce qui peut manquer : absent, il ne s'écrit pas */
 function some<K extends string, T>(
   from: Raw,
@@ -91,6 +98,24 @@ const readRect = ({ x, z, w, d }: Raw): Rect => ({
   ...{ x: whole(x, 0, FIELD), z: whole(z, 0, FIELD) },
   ...{ w: whole(w, SMALLEST, FIELD), d: whole(d, SMALLEST, FIELD) },
 });
+
+/** Un réglage d'ambiance inconnu s'en va, sans refuser la carte */
+const MOODS = {
+  hour: ["day", "dusk", "night"],
+  weather: ["clear", "rain", "sand"],
+  gravity: ["low", "normal"],
+  ...{ tune: [...ERAS, "none"], air: [...ERAS, "none"], arms: ERAS },
+} as const satisfies { [K in keyof Mood]-?: readonly Mood[K][] };
+
+function readMood(value: unknown): Mood | undefined {
+  const from = (value ?? {}) as Raw;
+  const known = Object.entries(MOODS).filter(([key, all]) =>
+    (all as readonly unknown[]).includes(from[key]),
+  );
+  return known.length > 0
+    ? Object.fromEntries(known.map(([key]) => [key, from[key]]))
+    : undefined;
+}
 
 /** Une place libre, en mètres ; `out` : de combien elle peut dépasser du terrain */
 const readPlace = (from: Raw, out = 0): Place => ({
@@ -233,7 +258,29 @@ export function readBlueprint(value: unknown): Blueprint | null {
           gives: oneOf(["health", "armor"] as const, one["gives"]),
         })),
       ),
+      ...some(from, "areas", (all) =>
+        apart(
+          listOf(all, POINTS.area.most, (one) => ({
+            ...readPlace(one),
+            rank: oneOf([0, 1, 2] as const, one["rank"]),
+          })),
+          ({ rank }) => rank,
+        ),
+      ),
+      ...some(from, "bases", (all) =>
+        apart(
+          listOf(all, POINTS.base.most, (one) => ({
+            ...readPlace(one),
+            camp: oneOf([0, 1] as const, one["camp"]),
+          })),
+          ({ camp }) => camp,
+        ),
+      ),
+      ...some(from, "gates", (all) =>
+        listOf(all, POINTS.gate.most, (one) => readPlace(one)),
+      ),
       ...some(from, "props", (all) => listOf(all, MOST.props, readProp)),
+      ...some(from, "mood", readMood),
     };
   } catch (error) {
     if (error instanceof Unreadable) {

@@ -92,7 +92,7 @@ Dans tous les cas, l'éditeur produit une `Room` ordinaire (`src/app/sim/room.ts
 Chaque étape se joue sur le téléphone.
 
 1. **Essai technique et maquettes, en parallèle.** Un petit kit western, une carte assemblée en code, ses lampes calculées, installée sur le téléphone. En même temps, les écrans dans Pencil.
-2. **Construire et jouer.** L'éditeur en western : salles et murs modifiables, objets, armes, départs, contrôle, lumière, essai avec bots, sauvegarde. En trois livraisons : [2A, bâtir et jouer](plans/2026-12-25-editeur-batir-et-jouer.md) ; 2B, meubler et régler le jeu ; 2C, visiter et retoucher.
+2. **Construire et jouer.** L'éditeur en western : salles et murs modifiables, objets, armes, départs, contrôle, lumière, essai avec bots, sauvegarde. En trois livraisons : [2A, bâtir et jouer](plans/2026-12-25-editeur-batir-et-jouer.md) ; [2B, meubler et régler le jeu](plans/2026-12-25-editeur-meubler-et-regler.md) ; 2C, visiter et retoucher.
 3. **Dehors.** Terrain, horizons, bords, et bâtiments de la ville posés tels quels.
 4. **Partager et démarrer vite.** En ligne, par fichier, modèles, carte au hasard.
 5. **Mécanismes et surprises.** Dont l'ordinateur et sa mitrailleuse.

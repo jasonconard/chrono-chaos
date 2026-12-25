@@ -36,6 +36,35 @@ describe("lire une carte enregistrée", () => {
     expect(readBlueprint(again(full))).toEqual(full);
   });
 
+  it("garde les points de jeu et l'ambiance", () => {
+    const full: Blueprint = {
+      ...PLAN,
+      areas: [
+        { x: 3, z: 3, rank: 2 },
+        { x: 8, z: 3, rank: 0 },
+      ],
+      bases: [{ x: 1.25, z: 9, camp: 1 }],
+      gates: [{ x: 9, z: 9, level: 1 }],
+      mood: { hour: "night", weather: "rain", tune: "none", arms: "castle" },
+    };
+    expect(readBlueprint(again(full))).toEqual(full);
+    const odd = { ...full, mood: { hour: "midi", air: 3, gravity: "low" } };
+    expect(readBlueprint(again(odd))!.mood).toEqual({ gravity: "low" });
+    expect(readBlueprint({ ...PLAN, mood: "nuit" })).toEqual(PLAN);
+  });
+
+  it("refuse deux zones de même lettre, ou deux bases du même camp", () => {
+    const spot = { x: 3, z: 3 };
+    for (const more of [
+      { areas: [0, 1, 1].map((rank) => ({ ...spot, rank })) },
+      { areas: [{ ...spot, rank: 3 }] },
+      { bases: [1, 1].map((camp) => ({ ...spot, camp })) },
+      { gates: Array(9).fill(spot) },
+    ]) {
+      expect(readBlueprint({ ...PLAN, ...more })).toBeNull();
+    }
+  });
+
   it("refuse ce qui n'est pas une carte", () => {
     for (const value of [
       ...[null, undefined, {}, [], 3, "carte", { ...PLAN, version: 2 }],

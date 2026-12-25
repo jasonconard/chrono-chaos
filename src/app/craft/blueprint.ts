@@ -20,8 +20,37 @@ export interface Blueprint {
   /** Les armes : `slot` dit laquelle du set (2 à 5) */
   readonly arms: readonly (Place & { readonly slot: 2 | 3 | 4 | 5 })[];
   readonly kits?: readonly (Place & { readonly gives: KitKind })[];
+  /** Les zones à tenir : 0 pour A, 1 pour B, 2 pour C ; le sablier est en A */
+  readonly areas?: readonly (Place & { readonly rank: 0 | 1 | 2 })[];
+  /** Les deux bases du magot */
+  readonly bases?: readonly (Place & { readonly camp: 0 | 1 })[];
+  /** Par où arrive la horde ; sans elles, par les départs */
+  readonly gates?: readonly Place[];
   /** Ce qui se casse, en mètres depuis le coin du terrain */
   readonly props?: readonly PropSpot[];
+  readonly mood?: Mood;
+}
+
+/** Les cartes officielles, dont une carte peut reprendre la musique, les bruits et les armes */
+export const ERAS = [
+  ...(["town", "castle", "tower"] as const),
+  ...(["alley", "planet", "manor"] as const),
+] as const;
+export type Era = (typeof ERAS)[number];
+
+/** L'ambiance ; ce qui manque garde le réglage d'origine, écrit ici à côté */
+export interface Mood {
+  /** Le soir */
+  readonly hour?: "day" | "dusk" | "night";
+  /** Un temps clair */
+  readonly weather?: "clear" | "rain" | "sand";
+  /** Celle des autres cartes */
+  readonly gravity?: "low" | "normal";
+  /** La musique et les bruits de la ville de western */
+  readonly tune?: Era | "none";
+  readonly air?: Era | "none";
+  /** Le set conseillé ; sans lui, celui du joueur */
+  readonly arms?: Era;
 }
 
 export interface Rect {
@@ -48,6 +77,25 @@ export interface Pick {
   readonly kind: "hall" | "flight";
   readonly at: number;
 }
+
+/** Une sorte de point de jeu */
+export type PointKind = "spawn" | "arm" | "kit" | "area" | "base" | "gate";
+
+/** Où chacune se range, et combien on peut en poser */
+export const POINTS = {
+  spawn: { list: "spawns", most: 16 },
+  arm: { list: "arms", most: 24 },
+  kit: { list: "kits", most: 24 },
+  area: { list: "areas", most: 3 },
+  base: { list: "bases", most: 2 },
+  gate: { list: "gates", most: 8 },
+} as const satisfies Readonly<
+  Record<PointKind, { list: keyof Blueprint; most: number }>
+>;
+
+/** Tout ce qu'on peut choisir : une salle, un escalier, un objet, un point de jeu */
+export type Choice =
+  Pick | { readonly kind: "thing" | PointKind; readonly at: number };
 
 /** Le terrain le plus grand (cases), et les étages du plus bas au plus haut */
 export const FIELD = 80;

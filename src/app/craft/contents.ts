@@ -13,7 +13,8 @@ import { stands } from "./stairs";
 /** Ce qu'on pose dans les salles, ou dehors */
 export type Contents = Pick<
   Blueprint,
-  "things" | "signs" | "spawns" | "arms" | "kits" | "props"
+  | ("things" | "signs" | "props")
+  | ("spawns" | "arms" | "kits" | "areas" | "bases" | "gates")
 >;
 
 /** La même chose, escaliers compris */
@@ -78,7 +79,7 @@ export function bearerOf(
 
 /** Garde ce que `keep` accepte ; une enseigne a sa propre règle */
 export function sift(
-  { things, signs, spawns, arms, kits, props }: Contents,
+  { things, signs, spawns, arms, kits, areas, bases, gates, props }: Contents,
   keep: (spot: Where) => boolean,
   hangs: (sign: Sign, level: number) => boolean,
 ): Contents {
@@ -89,6 +90,9 @@ export function sift(
     spawns: spawns.filter(here),
     arms: arms.filter(here),
     kits: kits?.filter(here),
+    areas: areas?.filter(here),
+    bases: bases?.filter(here),
+    gates: gates?.filter(here),
     props: props?.filter(({ x, y, z }) => keep({ x, z, level: storey(0, y) })),
   };
 }
@@ -100,6 +104,9 @@ export const mixed = (a: Contents, b: Contents): Contents => ({
   spawns: joined(a.spawns, b.spawns) ?? [],
   arms: joined(a.arms, b.arms) ?? [],
   kits: joined(a.kits, b.kits),
+  areas: joined(a.areas, b.areas),
+  bases: joined(a.bases, b.bases),
+  gates: joined(a.gates, b.gates),
   props: joined(a.props, b.props),
 });
 
@@ -113,7 +120,7 @@ export function joined<T>(
 
 /** Déplace tout : `to` dit où va chaque point, `up` de combien d'étages */
 export function moved(
-  { things, signs, spawns, arms, kits, props }: Contents,
+  { things, signs, spawns, arms, kits, areas, bases, gates, props }: Contents,
   to: (x: number, z: number) => readonly [number, number],
   up: number,
 ): Contents {
@@ -132,6 +139,9 @@ export function moved(
     spawns: spawns.map(move),
     arms: arms.map(move),
     kits: kits?.map(move),
+    areas: areas?.map(move),
+    bases: bases?.map(move),
+    gates: gates?.map(move),
     props: props?.map((one) => ({
       ...{ ...one, ...at(one) },
       y: round(one.y + up * STOREY),

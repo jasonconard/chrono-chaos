@@ -298,6 +298,24 @@ describe("les escaliers", () => {
     expect(copy.arms).toEqual(house.arms);
   });
 
+  it("emporte les points de jeu de la salle, et les rend", () => {
+    const zone = { x: 6, z: 5, rank: 0 } as const;
+    const house = plan([room(4, 4, 6, 4)], {
+      areas: [zone, { x: 20, z: 20, rank: 1 }],
+      bases: [{ x: 5, z: 5, camp: 1 }],
+      gates: [{ x: 9, z: 7 }],
+    });
+    const { stamp, rest, at } = lift(house, hallAt(0));
+    expect([rest.areas, rest.bases, rest.gates]).toEqual([
+      ...[[{ x: 20, z: 20, rank: 1 }], [], []],
+    ]);
+    expect(turned(stamp).areas).toEqual([{ x: 3, z: 2, rank: 0 }]);
+    const back = done(place(rest, stamp, { ...at, x: 10 }));
+    expect(back.areas).toContainEqual({ ...zone, x: 12 });
+    expect(back.bases).toEqual([{ x: 11, z: 5, camp: 1 }]);
+    expect(back.gates).toEqual([{ x: 15, z: 7 }]);
+  });
+
   it("suivent la salle où ils sont, et se décollent seuls", () => {
     const house = plan([room(4, 4, 6, 10, { top: "terrace" })], {
       flights: [{ x: 5, z: 6, to: "n" }],
