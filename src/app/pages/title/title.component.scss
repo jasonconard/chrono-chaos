@@ -54,7 +54,15 @@ nav {
       font-size: 1.7rem;
     }
 
+    // (le nom d'une carte à soi peut être très long)
+    span {
+      min-width: 0;
+      padding-right: 14px;
+    }
+
     small {
+      overflow: hidden;
+      text-overflow: ellipsis;
       color: inherit;
       font-size: 0.8rem;
       font-style: normal;

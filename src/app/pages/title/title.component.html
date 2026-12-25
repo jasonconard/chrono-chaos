@@ -12,7 +12,7 @@
     <button class="button button-main" type="button" (click)="play()">
       <app-icon name="play" />
       <span>
-        Partie rapide <small>{{ mode }}, {{ map }}</small>
+        Partie rapide <small>{{ mode }}, {{ map() }}</small>
       </span>
     </button>
     <a class="button" routerLink="/arcade">

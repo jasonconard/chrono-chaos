@@ -6,7 +6,9 @@ import {
   signal,
 } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
+import { allows } from "../../game/craft-modes";
 import { fitSet, loadLoadout, saveLoadout } from "../../game/loadout";
+import { SHELF } from "../../game/map-shelf";
 import {
   MODE_NAMES,
   inMode,
@@ -42,10 +44,14 @@ const STAY_MS = 8000;
 export class TitleComponent {
   protected readonly pwa = inject(PwaInstallService);
   private readonly loadout = loadLoadout();
-  protected readonly mode = MODE_NAMES[loadRules().mode];
-  protected readonly map = this.loadout.map
-    ? MAPS[this.loadout.map].name
-    : "au hasard";
+  private readonly rules = loadRules();
+  protected readonly mode = MODE_NAMES[this.rules.mode];
+  /** La carte de l'appareil choisie, si elle est encore là et permet ce mode */
+  private readonly mine = this.loadout.mine
+    ? this.findMine(this.loadout.mine)
+    : null;
+  /** (sans nom, le temps de la retrouver) */
+  protected readonly map = signal(this.mine ? "…" : this.official());
   protected readonly count = CASTS.length;
   protected readonly maps = MAPS;
   protected readonly ids = MAP_IDS;
@@ -63,18 +69,26 @@ export class TitleComponent {
       clearTimeout(this.timer);
     });
     this.onSeen();
+    void this.mine?.then((map) => this.map.set(map?.name ?? this.official()));
   }
 
-  protected play() {
+  protected async play() {
     void goImmersive();
-    void this.router.navigate(["/jeu"]);
+    const mine = this.mine && (await this.mine);
+    if (mine) {
+      const queryParams = { carte: mine.id };
+      void this.router.navigate(["/jeu"], { queryParams });
+    } else {
+      void this.router.navigate(["/jeu"]);
+    }
   }
 
   /** Prépare une partie dans la carte de l'horloge */
   protected visit() {
     const map = this.shown();
     const loadout = loadLoadout();
-    saveLoadout({ ...loadout, map, set: fitSet(loadout.set, map) });
+    const set = fitSet(loadout.set, map);
+    saveLoadout({ ...loadout, ...{ map, set, mine: null } });
     const saved = loadRules();
     // (la horde n'est pas partout)
     const lost = saved.mode === "horde" && !HORDE_MAPS.includes(map);
@@ -85,6 +99,16 @@ export class TitleComponent {
     }
     const queryParams = { etape: "regles" };
     void this.router.navigate(["/arcade"], { queryParams });
+  }
+
+  private official() {
+    const { map } = this.loadout;
+    return map ? MAPS[map].name : "au hasard";
+  }
+
+  private async findMine(id: string) {
+    const map = await inject(SHELF).find(id);
+    return allows(map, this.rules.mode) ? map : null;
   }
 
   /** Page cachée, l'horloge attend */

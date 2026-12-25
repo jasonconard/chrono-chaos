@@ -1,10 +1,17 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
+import { SAMPLES } from "../../craft/samples";
 import { Creation, loadCreations, putCreation } from "../../game/creations";
-import { loadLoadout } from "../../game/loadout";
-import { FIRST_RULES, advised, loadRules } from "../../game/match-rules";
+import { fitSet, loadLoadout, saveLoadout } from "../../game/loadout";
+import { MemoryShelf, SHELF, type SavedMap } from "../../game/map-shelf";
+import {
+  FIRST_RULES,
+  advised,
+  loadRules,
+  saveRules,
+} from "../../game/match-rules";
 import { PRIZES } from "../../game/ligue";
-import { ANYONE, loadTroops } from "../../game/troops";
+import { ANYONE, fitTroop, loadTroops } from "../../game/troops";
 import { loadSettings } from "../../game/settings";
 import { OnlineService } from "../../net/online.service";
 import { DEFAULT_SET, WEAPONS } from "../../sim/armory";
@@ -13,11 +20,15 @@ import { MAP_IDS } from "../../sim/maps";
 import { ArcadeComponent } from "./arcade.component";
 
 describe("les étapes d'une partie", () => {
+  let shelf: MemoryShelf;
   beforeEach(() => {
     localStorage.clear();
     // (jsdom n'a pas matchMedia)
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    shelf = new MemoryShelf();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: SHELF, useValue: shelf }],
+    });
   });
   afterEach(() => {
     localStorage.clear();
@@ -236,6 +247,153 @@ describe("les étapes d'une partie", () => {
     });
     await press("Au hasard", ".step");
     expect(loadLoadout().map).toBeNull();
+  });
+
+  describe("avec les cartes de l'appareil", () => {
+    const { petite, grande } = SAMPLES;
+    const spot = { x: 4, z: 4 };
+    const zones = ([0, 1, 2] as const).map((rank) => ({ ...spot, rank }));
+    const put = (id: string, name: string, plan: SavedMap["plan"]) =>
+      shelf.put({
+        ...{ id, name, plan, before: null, touched: name.length },
+        photo: "data:image/webp;base64,AAAA",
+      });
+    /** (les cartes se lisent après l'ouverture de la page) */
+    const open = async (etape?: string, retour?: string) => {
+      const view = await show(etape, retour);
+      const settle = async () => {
+        await new Promise((done) => setTimeout(done));
+        await new Promise((done) => setTimeout(done));
+      };
+      await settle();
+      const press = async (text: string, inside?: string) => {
+        await view.press(text, inside);
+        await settle();
+      };
+      const maps = () => [
+        ...view.page.querySelectorAll<HTMLElement>(".maps button"),
+      ];
+      const map = (name: string) =>
+        maps().find((one) => one.textContent!.includes(name))!;
+      return { ...view, press, maps, map };
+    };
+
+    it("les montre après les autres, et joue à celle qu'on choisit", async () => {
+      await put("a", "Chez Zoé", { ...grande, mood: { arms: "tower" } });
+      const { page, press, maps, map, go, steps } = await open("carte");
+      expect(maps()).toHaveLength(MAP_IDS.length + 2);
+      expect(maps().at(-1)).toBe(map("Chez Zoé"));
+      expect(map("Chez Zoé").querySelector("img")!.src).toMatch(/^data:image/);
+      await press("Chez Zoé", ".maps");
+      expect(loadLoadout()).toMatchObject({ mine: "a", map: "town" });
+      expect(loadLoadout().set).toEqual(fitSet(DEFAULT_SET, "tower"));
+      expect(go.mock.lastCall![1]).toMatchObject({
+        queryParams: { etape: "regles" },
+      });
+      expect(steps()[1]).toContain("Chez Zoé");
+      expect(map("Chez Zoé").getAttribute("aria-pressed")).toBe("true");
+      expect(page.querySelectorAll(".maps [aria-pressed=true]")).toHaveLength(
+        1,
+      );
+      expect(page.querySelector(".place")!.textContent).toContain(
+        "10 combattants",
+      );
+      await press("Jouer", "header");
+      expect(go).toHaveBeenLastCalledWith(["/jeu"], {
+        queryParams: { carte: "a" },
+      });
+      await press("Froidecuisse", ".maps");
+      expect(loadLoadout()).toMatchObject({ mine: null, map: "castle" });
+      await press("Jouer", "header");
+      expect(go).toHaveBeenLastCalledWith(["/jeu"]);
+    });
+
+    it("prend la troupe et les armes conseillées de son époque", async () => {
+      await put("a", "Chez Zoé", { ...petite, mood: { arms: "tower" } });
+      saveLoadout({ ...loadLoadout(), mine: "a" });
+      const { page } = await open("troupe");
+      const here = fitTroop(null, "tower", [])!;
+      expect(page.querySelector(".troops")!.textContent).toContain(here.name);
+      const { press } = await open("troupe");
+      await press("Piste de danse");
+      expect(loadLoadout()).toMatchObject({
+        ...{ mine: "a", map: "town", troop: "piste" },
+      });
+    });
+
+    it("grise celles qui ne permettent pas le mode, et dit pourquoi", async () => {
+      await put("a", "Sans zone", petite);
+      await put("b", "Avec trois zones", { ...petite, areas: zones });
+      await put("c", "Illisible celle-là", null);
+      saveLoadout({ ...loadLoadout(), mine: "a" });
+      saveRules(advised("zones"));
+      const { press, map, go, steps } = await open("carte");
+      const off = (name: string) => map(name).getAttribute("aria-disabled");
+      expect(off("Sans zone")).toBe("true");
+      expect(map("Sans zone").textContent).toContain(
+        "Il manque les trois zones",
+      );
+      expect(off("Avec trois zones")).toBeNull();
+      expect(off("Illisible celle-là")).toBe("true");
+      expect(map("Illisible celle-là").textContent).toContain("Illisible ici");
+      // (en attendant, on joue sur la carte officielle)
+      expect(steps()[1]).toContain("Trou-les-Mouches");
+      await press("Jouer", "header");
+      expect(go).toHaveBeenLastCalledWith(["/jeu"]);
+      await press("Sans zone", ".maps");
+      expect(go).toHaveBeenLastCalledWith(["/jeu"]);
+      expect(loadLoadout().mine).toBe("a");
+      await press("Avec trois zones", ".maps");
+      expect(loadLoadout().mine).toBe("b");
+    });
+
+    it("la retrouve en revenant à un mode qu'elle permet", async () => {
+      await put("a", "Chez Zoé", petite);
+      saveLoadout({ ...loadLoadout(), mine: "a" });
+      const { press, steps } = await open();
+      expect(steps()[1]).toContain("Chez Zoé");
+      await press("Zones", ".step");
+      expect(steps()[1]).toContain("Trou-les-Mouches");
+      await press("Survie", ".step");
+      expect(steps()[1]).toContain("Chez Zoé");
+    });
+
+    it("y joue la horde, avec moins de bots si elle est petite", async () => {
+      await put("a", "Chez Zoé", petite);
+      saveLoadout({ ...loadLoadout(), mine: "a" });
+      const { press, steps } = await open();
+      await press("Horde", ".step");
+      expect(steps()[1]).toContain("Chez Zoé");
+      expect(loadRules()).toMatchObject({ mode: "horde", bots: 7 });
+      const { page, maps } = await open("carte");
+      expect(maps()).toHaveLength(2);
+      expect(page.textContent).not.toContain("La seule carte");
+      expect(page.textContent).toContain("8 combattants");
+    });
+
+    it("se passe d'une carte supprimée", async () => {
+      saveLoadout({ ...loadLoadout(), mine: "partie", map: "castle" });
+      const { press, go, steps } = await open("regles");
+      expect(steps()[1]).toContain("Froidecuisse");
+      await press("Jouer", "header");
+      expect(go).toHaveBeenLastCalledWith(["/jeu"]);
+    });
+
+    it("ne les propose pas en ligne", async () => {
+      await put("a", "Chez Zoé", petite);
+      saveLoadout({ ...loadLoadout(), mine: "a" });
+      TestBed.inject(OnlineService).lobby.set({
+        ...{ step: "lobby", code: "ABCDE", host: true, me: 0 },
+        players: [{ name: "Ana", cast: null, made: null, busy: false }],
+        table: {
+          ...{ map: null, set: DEFAULT_SET, rules: FIRST_RULES },
+          ...{ troop: "Toutes époques", faces: [] },
+        },
+      });
+      const { maps, steps } = await open("carte", "en-ligne");
+      expect(maps()).toHaveLength(MAP_IDS.length + 1);
+      expect(steps()[0]).toContain("Trou-les-Mouches");
+    });
   });
 
   it("règle les secondes de sablier, les points des zones, la durée du virus", async () => {

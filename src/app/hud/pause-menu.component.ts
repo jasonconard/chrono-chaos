@@ -142,8 +142,10 @@ export class PauseMenuComponent {
   readonly visit = input<MapId | null>(null);
   /** L'épreuve de la ligue en cours */
   readonly trial = input<Trial | null>(null);
-  /** La carte construite où l'on joue */
+  /** La carte qu'on essaie depuis l'éditeur : on y revient */
   readonly built = input<string | null>(null);
+  /** Sur une de ses cartes, choisie dans l'Arcade */
+  readonly own = input(false);
   /** Banc d'essai : personnages ajoutés */
   readonly crowd = input(0);
   readonly settings = input.required<Settings>();
@@ -168,7 +170,11 @@ export class PauseMenuComponent {
     }
     return trial
       ? { name: "Quitter l’épreuve", to: "/ligue", with: { epreuve: trial.id } }
-      : { name: "Quitter la partie", to: "/", with: null };
+      : {
+          name: "Quitter la partie",
+          to: this.own() ? "/arcade" : "/",
+          with: null,
+        };
   });
   protected readonly summary = computed(() => {
     const visit = this.visit();

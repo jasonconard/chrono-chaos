@@ -59,7 +59,7 @@
         [online]="mode() === 'en-ligne'"
         [host]="host()"
         [lost]="hud()?.online === 'lost'"
-        [built]="carte() ?? null"
+        [built]="built()"
         (again)="again()"
       />
     } @else if (hud()?.finale && !hud()?.paused) {
@@ -70,7 +70,8 @@
         [versus]="mode() !== 'cibles' && !visit() && !trial() && host()"
         [visit]="visit()"
         [trial]="trial()"
-        [built]="carte() ?? null"
+        [built]="built()"
+        [own]="!!carte()"
         [bench]="!mode() && !trial() && settings().fps"
         [crowd]="crowd()"
         [settings]="settings()"

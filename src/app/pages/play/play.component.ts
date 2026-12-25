@@ -76,6 +76,11 @@ export class PlayComponent {
 
   /** #/jeu?carte=… : une carte enregistrée sur l'appareil, contre des bots */
   readonly carte = input<string>();
+  /** #/jeu?carte=…&retour=editeur : venu de l'éditeur, pour y revenir */
+  readonly retour = input<string>();
+  protected readonly built = computed(() =>
+    this.retour() === "editeur" ? (this.carte() ?? null) : null,
+  );
   protected readonly craft = signal<Craft | null>(null);
 
   protected readonly state = signal<"loading" | "ready" | "failed">("loading");

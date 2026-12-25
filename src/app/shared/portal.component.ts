@@ -60,15 +60,20 @@ const TEARS = [
 /** La durée du passage d'une époque à l'autre */
 export const SHIFT_MS = 900;
 
-/** Une horloge ouverte sur une époque : la carte choisie, ou un mystère */
+/**
+ * Une horloge ouverte sur une époque : la carte choisie, ou un mystère. `photo` montre
+ * l'image d'une carte créée ; sans image, le contenu donné remplace le « ? ».
+ */
 @Component({
   selector: "app-portal",
   template: `
     <div class="hole">
       @if (map(); as id) {
         <img [src]="'assets/menu/maps/' + id + '.webp'" alt="" />
+      } @else if (photo()) {
+        <img [src]="photo()" alt="" />
       } @else {
-        <b>?</b>
+        <b><ng-content>?</ng-content></b>
       }
       @if (to(); as next) {
         <img class="next" [src]="'assets/menu/maps/' + next + '.webp'" alt="" />
@@ -329,6 +334,8 @@ export const SHIFT_MS = 900;
 export class PortalComponent {
   /** Nulle : au hasard */
   readonly map = input.required<MapId | null>();
+  /** L'image d'une carte créée, quand `map` est nulle */
+  readonly photo = input("");
   /** Éclairé et en mouvement */
   readonly awake = input(true);
   /** L'époque qui vient : l'horloge y passe en `SHIFT_MS`, puis attend sa carte */

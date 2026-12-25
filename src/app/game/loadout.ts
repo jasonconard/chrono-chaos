@@ -21,6 +21,8 @@ export interface Loadout {
   readonly set: WeaponSet;
   /** La carte ; nul : au hasard. En ligne, celle de l'hôte. */
   readonly map: MapId | null;
+  /** Une carte de l'appareil (game/map-shelf.ts), jouée à la place de `map` */
+  readonly mine: string | null;
 }
 
 /** Le set conseillé de chaque carte */
@@ -45,7 +47,7 @@ export function fitSet(set: WeaponSet, map: MapId | null): WeaponSet {
 const KEY = "fps-loadout";
 const FIRST: Loadout = {
   ...{ cast: "cowboy", set: DEFAULT_SET, map: "town" },
-  ...{ made: null, troop: null },
+  ...{ made: null, troop: null, mine: null },
 };
 
 export function loadLoadout(): Loadout {
@@ -55,13 +57,14 @@ export function loadLoadout(): Loadout {
     ) as Partial<Loadout>;
     const known = CASTS.find((cast) => cast === saved.cast);
     // (un personnage à débloquer, choisi avant que ce soit une récompense)
-    const mine = known && !lockOf(known) ? known : FIRST.cast;
+    const cast = known && !lockOf(known) ? known : FIRST.cast;
     return {
-      cast: saved.cast === null ? null : mine,
+      cast: saved.cast === null ? null : cast,
       made: typeof saved.made === "string" ? saved.made : null,
       troop: typeof saved.troop === "string" ? saved.troop : null,
       set: readSet(saved.set) ?? FIRST.set,
       map: saved.map === null ? null : (knownMap(saved.map) ?? FIRST.map),
+      mine: typeof saved.mine === "string" ? saved.mine : null,
     };
   } catch {
     return FIRST;

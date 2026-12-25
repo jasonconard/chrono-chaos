@@ -67,21 +67,37 @@
           <div class="where">
             <div class="maps">
               @for (id of places(); track id) {
+                @let on = !mine() && loadout().map === id;
                 <button
                   type="button"
-                  [attr.aria-pressed]="loadout().map === id"
+                  [attr.aria-pressed]="on"
                   (click)="pickMap(id)"
                 >
-                  <app-portal [map]="id" [awake]="loadout().map === id" />
+                  <app-portal [map]="id" [awake]="on" />
                   <b>{{ id ? maps[id].name : "Au hasard" }}</b>
                   <small>{{ id ? maps[id].era : "N’importe où" }}</small>
                 </button>
               }
+              @for (map of created(); track map.id) {
+                @let on = mine()?.id === map.id;
+                <button
+                  type="button"
+                  [attr.aria-pressed]="on"
+                  [attr.aria-disabled]="map.lack ? true : null"
+                  (click)="map.lack || pickMine(map.id)"
+                >
+                  <app-portal [map]="null" [photo]="map.photo" [awake]="on">
+                    <app-icon [name]="map.plan ? 'rooms' : 'warn'" />
+                  </app-portal>
+                  <b>{{ map.name }}</b>
+                  <small>{{ map.lack ?? "Créée par vous" }}</small>
+                </button>
+              }
             </div>
             <p class="cut place">
-              {{ place()?.about ?? "Une carte tirée au sort à chaque partie." }}
+              {{ about() }}
               <small>
-                @if (places().length === 1) {
+                @if (places().length + created().length === 1) {
                   La seule carte de la horde, pour l’instant
                 } @else {
                   Jusqu’à {{ most() + 1 }} combattants
@@ -94,7 +110,7 @@
           <app-rules-step
             [rules]="rules()"
             [settings]="settings()"
-            [loadout]="loadout()"
+            [loadout]="there()"
             [creations]="creations()"
             [online]="online()"
             [most]="most()"
@@ -108,10 +124,10 @@
         }
         @case ("troupe") {
           <app-troop-step
-            [loadout]="loadout()"
+            [loadout]="there()"
             [creations]="creations()"
             [bots]="rules().bots"
-            (changed)="save($event)"
+            (changed)="pickTroop($event)"
             (compose)="open('composer', $event)"
           />
         }

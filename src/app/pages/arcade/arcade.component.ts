@@ -11,8 +11,10 @@ import {
   signal,
 } from "@angular/core";
 import { Router } from "@angular/router";
+import { allows, crowdOf, eraOf, lackOf } from "../../game/craft-modes";
 import { loadCreations, portraitOf } from "../../game/creations";
 import { Loadout, fitSet, loadLoadout, saveLoadout } from "../../game/loadout";
+import { SHELF, type SavedMap } from "../../game/map-shelf";
 import {
   MODE_NAMES,
   MatchRules,
@@ -119,7 +121,34 @@ export class ArcadeComponent {
     this.horde() ? HORDE_MAPS : [...MAP_IDS, null],
   );
 
-  protected readonly most = computed(() => mostBots(this.loadout().map));
+  /** Les cartes de l'appareil ; nulles tant qu'on ne les a pas lues */
+  private readonly shelf = signal<readonly SavedMap[] | null>(null);
+  /** Et pourquoi certaines ne se jouent pas. En ligne, il n'y en a pas encore. */
+  protected readonly created = computed(() =>
+    (this.online() ? [] : (this.shelf() ?? [])).map((map) => ({
+      ...map,
+      lack: map.plan ? lackOf(map.plan, this.rules().mode) : "Illisible ici",
+    })),
+  );
+  /** Celle où l'on jouera ; supprimée ou sans ce mode, c'est la carte officielle */
+  protected readonly mine = computed(() => {
+    const map = this.created().find(({ id }) => id === this.loadout().mine);
+    return allows(map, this.rules().mode) ? map : null;
+  });
+  /** La carte officielle dont on prend les armes et la troupe conseillées */
+  private readonly era = computed(() => {
+    const mine = this.mine();
+    return mine ? eraOf(mine.plan) : this.loadout().map;
+  });
+  protected readonly there = computed((): Loadout => ({
+    ...this.loadout(),
+    map: this.era(),
+  }));
+
+  protected readonly most = computed(() => {
+    const mine = this.mine();
+    return mine ? crowdOf(mine.plan) : mostBots(this.loadout().map);
+  });
   protected readonly online = computed(() => this.retour() === "en-ligne");
   /** Venu d'une épreuve : on n'y choisit que son personnage */
   protected readonly league = computed(() => this.retour() === "ligue");
@@ -128,9 +157,20 @@ export class ArcadeComponent {
     () => this.rules().mode === "horde" && !this.online(),
   );
   protected readonly creations = signal(loadCreations());
-  protected readonly place = computed(() => {
+  /** Le nom de la carte ; vide, le temps de retrouver la sienne */
+  private readonly place = computed(() => {
+    const { map, mine } = this.loadout();
+    return mine && !this.shelf() && !this.online()
+      ? "…"
+      : (this.mine()?.name ?? (map ? MAPS[map].name : "Au hasard"));
+  });
+  protected readonly about = computed(() => {
     const { map } = this.loadout();
-    return map && MAPS[map];
+    return this.mine()
+      ? "Votre carte, faite dans l’éditeur."
+      : map
+        ? MAPS[map].about
+        : "Une carte tirée au sort à chaque partie.";
   });
   /** En ligne, c'est l'hôte du salon qui choisit la partie */
   private readonly leads = computed(() => {
@@ -155,7 +195,6 @@ export class ArcadeComponent {
         };
   });
   protected readonly steps = computed<readonly Step[]>(() => {
-    const { map } = this.loadout();
     const advised =
       isAdvised(this.rules()) && this.settings().level === "normal";
     const who: Step = {
@@ -174,7 +213,7 @@ export class ArcadeComponent {
       ...(this.online() ? [] : [mode]),
       {
         ...{ id: "carte", name: "Carte", icon: "map" },
-        value: map ? MAPS[map].name : "Au hasard",
+        value: this.place(),
       },
       {
         ...{ id: "regles", name: "Règles", icon: "sliders" },
@@ -195,14 +234,17 @@ export class ArcadeComponent {
     INSIDE.includes(this.step()) ? "regles" : this.step(),
   );
   private readonly router = inject(Router);
+  private readonly reading = this.readShelf();
 
   constructor() {
-    // (la bande des modes s'ouvre sur celui qui est choisi)
+    // (la bande des modes, ou des cartes, s'ouvre sur ce qui est choisi)
     const page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     afterRenderEffect(() => {
-      if (this.step() === "mode") {
+      // (les cartes de l'appareil arrivent un peu après la page)
+      this.created();
+      if (["mode", "carte"].includes(this.step())) {
         page
-          .querySelector(".modes [aria-pressed='true']")
+          .querySelector(":is(.modes, .maps) [aria-pressed='true']")
           ?.scrollIntoView?.({ block: "nearest", inline: "center" });
       }
     });
@@ -238,21 +280,23 @@ export class ArcadeComponent {
 
   protected pickMode(mode: GameMode) {
     this.rule(inMode(this.rules(), mode));
-    const { map, set } = this.loadout();
+    const { map } = this.loadout();
     if (this.horde() && !(map && HORDE_MAPS.includes(map))) {
-      const only = HORDE_MAPS[0]!;
-      this.save({ ...this.loadout(), map: only, set: fitSet(set, only) });
+      this.save({ ...this.loadout(), map: HORDE_MAPS[0]! });
     }
+    this.settle();
     this.open("carte");
   }
 
+  protected pickMine(mine: string) {
+    this.save({ ...this.loadout(), mine });
+    this.settle();
+    this.open("regles");
+  }
+
   protected pickMap(map: MapId | null) {
-    const { set } = this.loadout();
-    this.save({ ...this.loadout(), map, set: fitSet(set, map) });
-    const { bots } = this.rules();
-    if (bots > mostBots(map)) {
-      this.rule({ ...this.rules(), bots: mostBots(map) });
-    }
+    this.save({ ...this.loadout(), map, mine: null });
+    this.settle();
     if (this.online()) {
       this.leave();
     } else {
@@ -260,9 +304,31 @@ export class ArcadeComponent {
     }
   }
 
+  /** La carte a changé : le set conseillé la suit, et les bots y tiennent */
+  private settle() {
+    const { set } = this.loadout();
+    this.save({ ...this.loadout(), set: fitSet(set, this.era()) });
+    if (this.rules().bots > this.most()) {
+      this.rule({ ...this.rules(), bots: this.most() });
+    }
+  }
+
+  private async readShelf() {
+    const page = inject(DestroyRef);
+    this.shelf.set(await inject(SHELF).all());
+    // (elle a pu changer dans l'éditeur, ou disparaître)
+    if (this.loadout().mine && !page.destroyed) {
+      this.settle();
+    }
+  }
+
   /** Ce que serait la partie dans ce mode */
   protected summed(mode: GameMode) {
     return summary(inMode(this.rules(), mode));
+  }
+
+  protected pickTroop({ troop }: Loadout) {
+    this.save({ ...this.loadout(), troop });
   }
 
   protected keepTroop(troop: string) {
@@ -294,9 +360,18 @@ export class ArcadeComponent {
     saveSettings(settings);
   }
 
-  protected play() {
+  protected async play() {
     void goImmersive();
-    void this.router.navigate(["/jeu"]);
+    if (this.loadout().mine) {
+      await this.reading;
+    }
+    const mine = this.mine();
+    if (mine) {
+      const queryParams = { carte: mine.id };
+      void this.router.navigate(["/jeu"], { queryParams });
+    } else {
+      void this.router.navigate(["/jeu"]);
+    }
   }
 
   protected back() {

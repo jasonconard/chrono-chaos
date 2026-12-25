@@ -17,6 +17,7 @@ describe("la pause", () => {
     state: Partial<HudState>,
     visit?: MapId,
     built?: string,
+    own = false,
   ) => {
     const fixture = TestBed.createComponent(PauseMenuComponent);
     const { componentRef, componentInstance } = fixture;
@@ -27,6 +28,7 @@ describe("la pause", () => {
     componentRef.setInput("settings", DEFAULTS);
     componentRef.setInput("visit", visit ?? null);
     componentRef.setInput("built", built ?? null);
+    componentRef.setInput("own", own);
     const changes: Settings[] = [];
     let resumed = 0;
     componentInstance.changed.subscribe((s) => changes.push(s));
@@ -47,7 +49,7 @@ describe("la pause", () => {
     return { page, press, escape, changes, resumed: () => resumed };
   };
 
-  it("ramène à sa carte, ou à l'accueil", async () => {
+  it("ramène à sa carte, à l'Arcade ou à l'accueil", async () => {
     const link = ({ page }: { page: HTMLElement }) => {
       const a = page.querySelector("a")!;
       return [a.textContent!.trim(), a.getAttribute("href")];
@@ -55,6 +57,9 @@ describe("la pause", () => {
     expect(link(await show({}))).toEqual(["Quitter la partie", "/"]);
     expect(link(await show({}, undefined, "abc"))).toEqual([
       ...["Revenir à ma carte", "/editeur?id=abc"],
+    ]);
+    expect(link(await show({}, undefined, undefined, true))).toEqual([
+      ...["Quitter la partie", "/arcade"],
     ]);
   });
 

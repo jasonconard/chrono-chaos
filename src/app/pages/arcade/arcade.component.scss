@@ -53,6 +53,8 @@ header {
 
   span {
     min-width: 0;
+    // (une carte au nom très long ne serre pas les autres réponses)
+    max-width: 14em;
     overflow: hidden;
     font-size: clamp(0.82rem, 1.6vw, 1.05rem);
     line-height: 1.3;
@@ -184,18 +186,34 @@ app-mode-dial {
   }
 }
 
+// Les horloges : une bande qui défile, ou des rangées sur un grand écran
 .maps {
   display: flex;
   flex: 1;
   min-height: 0;
   align-items: center;
-  justify-content: space-between;
+  justify-content: safe center;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  // (la place du halo et des éclats autour de la carte choisie)
+  padding: 8px 26px;
+  margin: -8px 0;
+
+  @media (min-height: 560px) {
+    flex-wrap: wrap;
+    align-content: safe center;
+    gap: 22px 14px;
+    overflow: hidden auto;
+  }
 
   button {
     display: flex;
-    flex: 0 1 30%;
+    // (la dernière visible est coupée : on voit qu'il y en a d'autres)
+    flex: 0 0 clamp(128px, 17.5vw, 200px);
     flex-direction: column;
     align-items: center;
+    min-width: 0;
     padding: 0;
     border: 0;
     color: inherit;
@@ -204,7 +222,6 @@ app-mode-dial {
     cursor: pointer;
 
     &:not([aria-pressed="true"]) app-portal {
-      width: min(100%, 46dvh);
       opacity: 0.8;
     }
 
@@ -212,12 +229,13 @@ app-mode-dial {
       opacity: 1;
     }
 
+    // (sans barrer la ligne du dessous : elle dit pourquoi une carte est grisée)
     &:focus-visible {
       outline: none;
 
       b {
-        outline: 3px solid #fff;
-        outline-offset: 4px;
+        outline: 2px solid #fff;
+        outline-offset: 1px;
       }
     }
 
@@ -225,24 +243,54 @@ app-mode-dial {
       color: var(--accent);
       font-style: italic;
     }
+
+    &[aria-disabled] {
+      cursor: default;
+
+      app-portal {
+        opacity: 0.35;
+        filter: grayscale(1);
+      }
+
+      b {
+        color: var(--dim);
+      }
+
+      small {
+        color: #ffb35c;
+      }
+    }
   }
 
+  // (le nom et sa ligne restent dessous, même sur un écran très bas)
   app-portal {
-    width: min(100%, 56dvh);
+    width: min(100%, 44dvh);
+  }
+
+  app-icon {
+    display: block;
+  }
+
+  b,
+  small {
+    // (« Trou-les-Mouches » mord un peu sur l'écart)
+    max-width: calc(100% + 10px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   b {
     margin-top: 6px;
-    font-size: clamp(1rem, 1.8vw, 1.45rem);
+    font-size: clamp(1rem, 1.8vw, 1.25rem);
     line-height: 1.15;
-    white-space: nowrap;
   }
 
   small {
+    margin-top: 3px;
     // (« Bureaux des années 90 » ne touche pas sa voisine)
     font-size: clamp(0.7rem, 1.4vw, 1rem);
     font-weight: 500;
-    white-space: nowrap;
     color: var(--dim);
   }
 }
@@ -282,6 +330,7 @@ app-compose-step {
     }
 
     span {
+      max-width: 12em;
       font-size: 0.8rem;
     }
 

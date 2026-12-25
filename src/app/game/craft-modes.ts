@@ -2,6 +2,7 @@ import type { Blueprint } from "../craft/blueprint";
 import { AREAS, BASES, floorOf, modesOf } from "../craft/modes";
 import type { MapId } from "../sim/maps";
 import type { GameMode } from "../sim/world";
+import type { SavedMap } from "./map-shelf";
 import { FIRST_RULES, MAX_BOTS, type MatchRules } from "./match-rules";
 
 /** À partir de tant de sol, la carte prend tous les bots (m²) */
@@ -31,6 +32,15 @@ export function lackOf(plan: Blueprint, mode: GameMode): string | null {
         ? missing(areas.length, AREAS, "zone")
         : "Il manque la zone A";
 }
+
+/** Une carte de l'appareil où l'on peut jouer */
+export type Playable = SavedMap & { readonly plan: Blueprint };
+
+/** Encore là, lisible, et avec tout ce que ce mode demande */
+export const allows = (
+  map: SavedMap | null | undefined,
+  mode: GameMode,
+): map is Playable => !!map?.plan && !lackOf(map.plan, mode);
 
 /** Les bots qu'on peut mettre sur cette carte */
 export const crowdOf = (plan: Blueprint): number =>

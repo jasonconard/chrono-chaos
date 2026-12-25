@@ -19,7 +19,7 @@ const STILL = {
 };
 const loadout: Loadout = {
   ...{ cast: "rosa", set: DEFAULT_SET, map: "town" },
-  ...{ made: null, troop: null },
+  ...{ made: null, troop: null, mine: null },
 };
 const look: Look = {
   body: "homme",

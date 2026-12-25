@@ -1,14 +1,20 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
+import { SAMPLES } from "../../craft/samples";
 import { loadLoadout } from "../../game/loadout";
+import { MemoryShelf, SHELF } from "../../game/map-shelf";
 import { UiFeel } from "../../shared/ui-feel";
 import { TitleComponent } from "./title.component";
 
 describe("l'écran titre", () => {
+  let shelf: MemoryShelf;
   beforeEach(() => {
     // (jsdom n'a pas matchMedia)
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    shelf = new MemoryShelf();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: SHELF, useValue: shelf }],
+    });
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -149,6 +155,64 @@ describe("l'écran titre", () => {
       fixture.destroy();
       document.dispatchEvent(new Event("visibilitychange"));
       expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
+  describe("avec une carte de l'appareil", () => {
+    afterEach(() => localStorage.clear());
+
+    const start = async (rules = "{}") => {
+      localStorage.setItem("fps-loadout", '{"map":"castle","mine":"a"}');
+      localStorage.setItem("fps-rules", rules);
+      const go = vi.spyOn(TestBed.inject(Router), "navigate");
+      go.mockResolvedValue(true);
+      const { fixture, page } = await show();
+      const settle = async () => {
+        await new Promise((done) => setTimeout(done));
+        await fixture.whenStable();
+      };
+      await settle();
+      const main = page.querySelector<HTMLButtonElement>(".button-main")!;
+      return { page, go, main, settle };
+    };
+    const put = (plan: unknown) =>
+      shelf.put({
+        ...{ id: "a", name: "Chez Zoé", photo: "", touched: 1, before: null },
+        plan: plan as typeof SAMPLES.petite,
+      });
+
+    it("la nomme, et y joue", async () => {
+      await put(SAMPLES.petite);
+      const { go, main, settle } = await start();
+      expect(main.textContent).toContain("Chez Zoé");
+      main.click();
+      await settle();
+      expect(go).toHaveBeenLastCalledWith(["/jeu"], {
+        queryParams: { carte: "a" },
+      });
+    });
+
+    it("se passe d'elle si elle n'est plus là, ou plus lisible, ou sans ce mode", async () => {
+      const cases = [
+        [null, "{}"],
+        [{ version: 99 }, "{}"],
+        [SAMPLES.petite, '{"mode":"zones"}'],
+      ] as const;
+      for (const [plan, rules] of cases) {
+        await (plan ? put(plan) : shelf.drop("a"));
+        const { go, main, settle } = await start(rules);
+        expect(main.textContent).toContain("Froidecuisse");
+        main.click();
+        await settle();
+        expect(go).toHaveBeenLastCalledWith(["/jeu"]);
+      }
+    });
+
+    it("la quitte pour celle de l'horloge", async () => {
+      await put(SAMPLES.petite);
+      const { page } = await start();
+      page.querySelector<HTMLButtonElement>("button.plate")!.click();
+      expect(loadLoadout()).toMatchObject({ map: "castle", mine: null });
     });
   });
 
