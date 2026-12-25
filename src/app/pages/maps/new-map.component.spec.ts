@@ -23,28 +23,56 @@ describe("une nouvelle carte", () => {
       await new Promise((done) => setTimeout(done));
       await fixture.whenStable();
     };
-    return { shelf, go, page, press };
+    /** Règle une jauge, comme le doigt */
+    const slide = async (name: string, to: number) => {
+      const gauge = [...page.querySelectorAll("input")].find(
+        (one) => one.getAttribute("aria-label") === name,
+      )!;
+      gauge.valueAsNumber = to;
+      gauge.dispatchEvent(new Event("input", { bubbles: true }));
+      await fixture.whenStable();
+      return gauge;
+    };
+    return { shelf, go, page, press, slide };
   };
 
   it("part d'un terrain vide à la taille choisie, déjà enregistré", async () => {
-    const { shelf, go, press } = await show();
-    await press("60 m");
+    const { shelf, go, press, slide } = await show();
+    await slide("Largeur", 63);
+    await slide("Longueur", 27);
     await press("Créer");
     const [map] = await shelf.all();
     expect(map).toMatchObject({ name: "Ma carte", before: null });
     expect(map!.plan).toMatchObject({
-      ...{ name: "Ma carte", halls: [], ground: { x: 0, z: 0, w: 60, d: 60 } },
+      ...{ name: "Ma carte", halls: [], ground: { x: 0, z: 0, w: 63, d: 27 } },
     });
     expect(go).toHaveBeenCalledWith(["/editeur"], {
       ...{ queryParams: { id: map!.id }, replaceUrl: true },
     });
   });
 
+  it("va de 20 à 80 m de chaque côté, au mètre près", async () => {
+    const { page, slide } = await show();
+    const wide = await slide("Largeur", 80);
+    expect([wide.min, wide.max, wide.step]).toEqual(["20", "80", "1"]);
+    expect(wide.valueAsNumber).toBe(80);
+    expect(wide.style.getPropertyValue("--at")).toBe("100%");
+    expect(wide.getAttribute("aria-valuetext")).toBe("80 m");
+    await slide("Longueur", 20);
+    const said = [...page.querySelectorAll("output")].map((one) =>
+      one.textContent!.trim(),
+    );
+    expect(said).toEqual(["80 m", "20 m"]);
+    // (le terrain se dessine à ses proportions)
+    const field = page.querySelector<HTMLElement>(".field")!;
+    expect([field.style.width, field.style.height]).toEqual(["100%", "25%"]);
+  });
+
   it("copie un modèle sous un nom libre", async () => {
     const { shelf, page, press } = await show();
     await press(GUSTAVE.name);
     // (la taille est celle du modèle)
-    expect(page.textContent).not.toContain("60 m");
+    expect(page.querySelector("input")).toBeNull();
     await press("Créer");
     await press("Créer");
     const maps = await shelf.all();

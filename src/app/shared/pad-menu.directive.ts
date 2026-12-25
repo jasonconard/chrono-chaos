@@ -12,12 +12,18 @@ import { UiFeel } from "./ui-feel";
 
 const ITEMS = "button:not(:disabled), a[href], input";
 
+/** Une jauge qu'on tient part après ce temps, puis se traverse en celui-là (ms) */
+const [HOLD, CROSS] = [350, 2000];
+/** Entre deux crans, au plus vite et au plus lent (ms) */
+const [FAST, SLOW] = [40, 180];
+
 const isField = (item: EventTarget | null): item is HTMLInputElement =>
   item instanceof HTMLInputElement;
 
 /**
  * Un menu à la manette : croix ou stick gauche pour choisir, A pour valider, B ou
- * Start pour revenir. De côté, un curseur change de valeur. Les flèches du clavier marchent aussi.
+ * Start pour revenir. De côté, une jauge change de valeur, et glisse tant qu'on tient. Les
+ * flèches du clavier marchent aussi.
  */
 @Directive({
   selector: "[appPadMenu]",
@@ -34,6 +40,8 @@ export class PadMenuDirective {
   private readonly feel = inject(UiFeel);
   private readonly edges = new PadEdges();
   private tilted = 0;
+  /** Le côté qu'on tient sur une jauge, et quand passer le cran suivant (ms) */
+  private holding: { readonly side: number; next: number } | null = null;
 
   constructor() {
     let request = 0;
@@ -50,9 +58,10 @@ export class PadMenuDirective {
     inject(DestroyRef).onDestroy(() => cancelAnimationFrame(request));
   }
 
-  update(pad: PadLike): void {
+  update(pad: PadLike, now = performance.now()): void {
     const pressed = this.edges.update(pad);
     if (this.padOff()) {
+      this.holding = null;
       return;
     }
     const y = pad.axes[1] ?? 0;
@@ -62,6 +71,7 @@ export class PadMenuDirective {
     const moved = tilt !== this.tilted ? tilt : 0;
     this.tilted = tilt;
     const flat = Math.abs(x) > Math.abs(y);
+    this.slide(pad, flat ? tilt : 0, now);
     if (pressed(PAD.down) || (moved > 0 && !flat)) {
       this.move(1, "y");
     } else if (pressed(PAD.up) || (moved < 0 && !flat)) {
@@ -100,6 +110,30 @@ export class PadMenuDirective {
       event.preventDefault();
       const step = way === "Down" || way === "Right" ? 1 : -1;
       this.move(step, way === "Down" || way === "Up" ? "y" : "x");
+    }
+  }
+
+  /** Tant qu'on tient un côté, la jauge choisie continue de glisser */
+  private slide({ buttons }: PadLike, tilt: number, now: number): void {
+    const gauge = document.activeElement;
+    const side = buttons[PAD.right]?.pressed
+      ? 1
+      : buttons[PAD.left]?.pressed
+        ? -1
+        : tilt;
+    if (!side || !isField(gauge) || gauge.type !== "range") {
+      this.holding = null;
+      return;
+    }
+    if (this.holding?.side !== side) {
+      // (le premier cran vient de l'appui lui-même)
+      this.holding = { side, next: now + HOLD };
+      return;
+    }
+    if (now >= this.holding.next) {
+      const notches = (+gauge.max - +gauge.min) / (+gauge.step || 1);
+      this.holding.next = now + Math.min(SLOW, Math.max(FAST, CROSS / notches));
+      this.move(side > 0 ? 1 : -1, "x");
     }
   }
 

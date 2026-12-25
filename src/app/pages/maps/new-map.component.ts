@@ -3,6 +3,7 @@ import {
   Component,
   inject,
   signal,
+  type WritableSignal,
 } from "@angular/core";
 import { Router } from "@angular/router";
 import type { Blueprint } from "../../craft/blueprint";
@@ -18,7 +19,7 @@ const MODELS: readonly { readonly id: SampleId; readonly about: string }[] = [
   { id: "grande", about: "Une ville et sa mine" },
 ];
 /** Le côté du terrain (m) */
-const SIZES = [20, 40, 60, 80] as const;
+const [LEAST, MOST] = [20, 80];
 
 /** D'où part une nouvelle carte : un terrain vide, ou une carte toute faite à changer */
 @Component({
@@ -51,7 +52,15 @@ const SIZES = [20, 40, 60, 80] as const;
               [attr.aria-pressed]="!model()"
               (click)="model.set(null)"
             >
-              <span class="photo"><app-icon name="land" /></span>
+              <span class="photo">
+                <span class="plot">
+                  <span
+                    class="field"
+                    [style.width.%]="(100 * wide()) / limit"
+                    [style.height.%]="(100 * long()) / limit"
+                  ></span>
+                </span>
+              </span>
               <b>Terrain vide</b>
               <small>On part de zéro</small>
             </button>
@@ -80,39 +89,70 @@ const SIZES = [20, 40, 60, 80] as const;
         </ul>
         <footer>
           @if (!model()) {
-            <span id="size">Taille</span>
-            <div class="options" role="group" aria-labelledby="size">
-              @for (one of sizes; track one) {
-                <button
-                  class="slant"
-                  type="button"
-                  [attr.aria-pressed]="size() === one"
-                  (click)="size.set(one)"
-                >
-                  {{ one }} m
-                </button>
-              }
-            </div>
+            @for (gauge of gauges; track gauge.name) {
+              <label>
+                {{ gauge.name }}
+                <input
+                  type="range"
+                  step="1"
+                  [min]="least"
+                  [max]="limit"
+                  [value]="gauge.at()"
+                  [style.--at]="
+                    ((gauge.at() - least) / (limit - least)) * 100 + '%'
+                  "
+                  [attr.aria-label]="gauge.name"
+                  [attr.aria-valuetext]="gauge.at() + ' m'"
+                  (input)="slide(gauge.at, $event)"
+                />
+                <output>{{ gauge.at() }} m</output>
+              </label>
+            }
           }
         </footer>
       </div>
     </main>
   `,
-  styleUrl: "./page.scss",
+  styleUrls: ["./page.scss", "../../shared/gauge.scss"],
   styles: `
     footer {
-      display: flex;
-      align-items: center;
-      gap: 22px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 34px;
       min-height: 50px;
       font-weight: 600;
     }
-    .options {
-      flex: 1;
-
-      button {
-        min-height: 50px;
+    label {
+      display: grid;
+      grid-template-columns: auto 1fr 46px;
+      align-items: center;
+      gap: 14px;
+    }
+    input {
+      height: 50px;
+    }
+    output {
+      color: var(--accent);
+      font-weight: 700;
+      text-align: right;
+    }
+    /* Un carré du plus grand terrain possible, et le nôtre au milieu */
+    .plot {
+      display: grid;
+      place-items: center;
+      height: 92px;
+      aspect-ratio: 1;
+      background: repeating-conic-gradient(#0a2436 0 25%, #04101c 0 50%) 0 0 /
+        25% 25%;
+    }
+    @media (min-width: 1100px) and (min-height: 560px) {
+      .plot {
+        height: 160px;
       }
+    }
+    .field {
+      border: 2px solid var(--accent);
+      background: #0b5a76;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -120,19 +160,29 @@ const SIZES = [20, 40, 60, 80] as const;
 export class NewMapComponent {
   protected readonly models = MODELS;
   protected readonly samples = SAMPLES;
-  protected readonly sizes = SIZES;
+  protected readonly least = LEAST;
+  protected readonly limit = MOST;
   protected readonly model = signal<SampleId | null>(null);
-  protected readonly size = signal<number>(40);
+  protected readonly wide = signal(40);
+  protected readonly long = signal(40);
+  protected readonly gauges = [
+    { name: "Largeur", at: this.wide },
+    { name: "Longueur", at: this.long },
+  ];
   private readonly shelf = inject(SHELF);
   private readonly router = inject(Router);
 
+  protected slide(at: WritableSignal<number>, { target }: Event) {
+    at.set((target as HTMLInputElement).valueAsNumber);
+  }
+
   protected async create() {
-    const [model, size] = [this.model(), this.size()];
+    const model = this.model();
     const from: Omit<Blueprint, "name"> & { name?: string } = model
       ? SAMPLES[model]
       : {
           ...{ version: 1, halls: [], spawns: [], arms: [] },
-          ground: { x: 0, z: 0, w: size, d: size },
+          ground: { x: 0, z: 0, w: this.wide(), d: this.long() },
         };
     const name = unusedName(from.name ?? "Ma carte", await this.shelf.all());
     const id = newMapId();

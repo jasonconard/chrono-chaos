@@ -27,21 +27,26 @@ describe("PadMenuDirective", () => {
     await fixture.whenStable();
     const menu =
       fixture.debugElement.children[0]!.injector.get(PadMenuDirective);
-    const pad = (...down: number[]) =>
-      menu.update({
-        axes: [0, 0],
-        buttons: Array.from({ length: 17 }, (_, i) => ({
-          pressed: down.includes(i),
-          value: 0,
-        })),
-      });
+    /** Ces boutons enfoncés, à cet instant (ms) */
+    const padAt = (now: number, ...down: number[]) =>
+      menu.update(
+        {
+          axes: [0, 0],
+          buttons: Array.from({ length: 17 }, (_, i) => ({
+            pressed: down.includes(i),
+            value: 0,
+          })),
+        },
+        now,
+      );
+    const pad = (...down: number[]) => padAt(0, ...down);
     pad();
     const { log, off } = fixture.componentInstance;
     const turnOff = async (now: boolean) => {
       off.set(now);
       await fixture.whenStable();
     };
-    return { log, pad, turnOff };
+    return { log, pad, padAt, turnOff };
   };
 
   it("choisit avec la croix et valide avec A", async () => {
@@ -70,6 +75,33 @@ describe("PadMenuDirective", () => {
     press();
     (document.activeElement as HTMLElement).click();
     expect(log).toEqual(["un", "deux"]);
+  });
+
+  it("fait glisser une jauge tant qu'on tient la croix", async () => {
+    const { padAt } = await start();
+    const gauge = document.createElement("input");
+    Object.assign(gauge, { type: "range", min: "20", max: "80", value: "40" });
+    document.querySelector("[appPadMenu]")!.appendChild(gauge);
+    gauge.focus();
+    padAt(0, 15);
+    padAt(16, 15);
+    // (un appui bref : un seul cran)
+    expect(gauge.valueAsNumber).toBe(41);
+    for (let now = 32; now <= 1300; now += 16) {
+      padAt(now, 15);
+    }
+    expect(gauge.valueAsNumber).toBeGreaterThan(55);
+    padAt(1316);
+    const there = gauge.valueAsNumber;
+    padAt(1332);
+    expect(gauge.valueAsNumber).toBe(there);
+    // Peu de crans : ils défilent sans courir au bout
+    Object.assign(gauge, { min: "0", max: "10", value: "0" });
+    for (let now = 2000; now <= 2600; now += 16) {
+      padAt(now, 15);
+    }
+    expect(gauge.valueAsNumber).toBeLessThan(4);
+    gauge.remove();
   });
 
   it("ne choisit rien derrière une question ouverte", async () => {
