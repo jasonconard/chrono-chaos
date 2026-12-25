@@ -39,19 +39,21 @@ type Row = Report["faults"][number];
               <b>{{ row.title }}</b>
               <small>{{ row.about }}</small>
             </button>
-            <button
-              class="button yes"
-              type="button"
-              [attr.aria-label]="'Réparer : ' + row.title"
-              [disabled]="check.busy()"
-              (click)="check.repair(row.fault)"
-            >
-              Réparer
-            </button>
+            @if (row.fixable) {
+              <button
+                class="button yes"
+                type="button"
+                [attr.aria-label]="'Réparer : ' + row.title"
+                [disabled]="check.busy()"
+                (click)="check.repair(row.fault)"
+              >
+                Réparer
+              </button>
+            }
           </li>
         }
       </ul>
-      @if (rows().length > 1) {
+      @if (fixable() > 1) {
         <button
           class="button all"
           type="button"
@@ -148,7 +150,12 @@ export class CheckPanelComponent {
   protected readonly rows = computed(() =>
     (this.check.report()?.faults ?? []).map((fault) => ({
       ...{ fault, ...faultName(fault) },
+      // (une porte au bord du vide peut être voulue)
+      fixable: fault.kind !== "ledge",
     })),
+  );
+  protected readonly fixable = computed(
+    () => this.rows().filter(({ fixable }) => fixable).length,
   );
   protected readonly title = computed(() => {
     const rows = this.rows();
