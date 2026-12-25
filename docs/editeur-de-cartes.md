@@ -103,11 +103,12 @@ Chaque étape se joue sur le téléphone.
 
 ### Les maquettes
 
-Page « Éditeur de cartes » de `design/mobile-arcade-fps.pen` : 18 écrans de téléphone (827 × 374) et un d'ordinateur. À valider. Elles ajoutent trois idées au cadrage :
+Page « Éditeur de cartes » de `design/mobile-arcade-fps.pen` : 19 écrans de téléphone (827 × 374) et un d'ordinateur. **Validées le 25 décembre.** Elles ajoutent au cadrage :
 
 - **« Contrôle »** dit aussi à quels modes la carte est déjà jouable.
 - **« Meubler »** remplit une salle d'un coup, d'après son univers ; chaque objet reste modifiable.
-- **Pendant la visite**, on peut aussi ajouter et remplacer un objet, pas seulement le déplacer.
+- **Pendant la visite**, on peut aussi ajouter et remplacer un objet, pas seulement le déplacer. Les actions n'apparaissent que quand on vise un objet ; sinon, seul « Ajouter » reste à l'écran.
+- **Sur l'accueil**, « Éditeur de cartes » prend toute la largeur, sous les quatre autres boutons.
 
 ### Ce que l'essai technique doit prouver
 

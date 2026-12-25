@@ -121691,6 +121691,606 @@
               ]
             }
           ]
+        },
+        {
+          "type": "frame",
+          "id": "r4QVH1",
+          "x": 4500,
+          "y": 1500,
+          "name": "10 bis. Se promener, rien de visé, téléphone",
+          "width": 827,
+          "height": 374,
+          "fill": {
+            "type": "gradient",
+            "gradientType": "radial",
+            "enabled": true,
+            "rotation": 0,
+            "size": {
+              "width": 1.1,
+              "height": 1.8
+            },
+            "colors": [
+              {
+                "color": "#0d4a66",
+                "position": 0
+              },
+              {
+                "color": "#082036",
+                "position": 0.45
+              },
+              {
+                "color": "#030812",
+                "position": 1
+              }
+            ],
+            "center": {
+              "x": 0.7,
+              "y": 0.45
+            }
+          },
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "path",
+              "id": "zxfTN",
+              "x": 0,
+              "y": 0,
+              "name": "Grille",
+              "width": 827,
+              "height": 374,
+              "stroke": "#35e0ff14",
+              "strokeWidth": 1,
+              "geometry": "M0 0v412m46-412v412m46-412v412m46-412v412m46-412v412m46-412v412m46-412v412m46-412v412m46-412v412m46-412v412m46-412v412m46-412v412m46-412v412m46-412v412m46-412v412m46-412v412m46-412v412m46-412v412m46-412v412m46-412v412m-874-412h915m-915 46h915m-915 46h915m-915 46h915m-915 46h915m-915 46h915m-915 46h915m-915 46h915m-915 46h915",
+              "viewBox": [
+                0,
+                0,
+                915,
+                412
+              ]
+            },
+            {
+              "type": "path",
+              "id": "eyppG",
+              "x": 0,
+              "y": 0,
+              "name": "Circuits",
+              "width": 827,
+              "height": 374,
+              "stroke": "#35e0ff55",
+              "strokeWidth": 1.5,
+              "geometry": "M0 49.44h197.64l18 18h131.76m567.6 303.36h-164.7l-18 18h-109.8m292.5-298.16h-65.88l-18 18h-43.92",
+              "viewBox": [
+                0,
+                0,
+                915,
+                412
+              ]
+            },
+            {
+              "type": "path",
+              "id": "EynhB",
+              "x": 0,
+              "y": 0,
+              "name": "Noeuds",
+              "width": 827,
+              "height": 374,
+              "fill": "#35e0ff",
+              "geometry": "M343.4 63.44h8v8h-8z m275.1 321.36h8v8h-8z m164.7-280.16h8v8h-8z",
+              "viewBox": [
+                0,
+                0,
+                915,
+                412
+              ]
+            },
+            {
+              "type": "path",
+              "id": "eNfYz",
+              "x": 0,
+              "y": 0,
+              "name": "Lignes d'écran",
+              "width": 827,
+              "height": 374,
+              "stroke": "#00000038",
+              "strokeWidth": 1,
+              "geometry": "M0 0h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915m-915 4h915",
+              "viewBox": [
+                0,
+                0,
+                915,
+                412
+              ]
+            },
+            {
+              "type": "rectangle",
+              "id": "f6r2Z",
+              "x": 0,
+              "y": 0,
+              "name": "Ciel",
+              "width": 827,
+              "height": 374,
+              "fill": "#f0b070"
+            },
+            {
+              "type": "rectangle",
+              "id": "BwykN",
+              "x": -37,
+              "y": -180,
+              "name": "Maquette",
+              "width": 1240.5,
+              "height": 561,
+              "fill": {
+                "type": "image",
+                "enabled": true,
+                "url": "images/editeur/visite.webp",
+                "mode": "contain"
+              }
+            },
+            {
+              "type": "rectangle",
+              "id": "qIz9K",
+              "x": 0,
+              "y": 0,
+              "name": "Voile",
+              "width": 827,
+              "height": 80,
+              "fill": {
+                "type": "gradient",
+                "gradientType": "linear",
+                "enabled": true,
+                "rotation": 180,
+                "size": {
+                  "height": 1
+                },
+                "colors": [
+                  {
+                    "color": "#04101ccc",
+                    "position": 0
+                  },
+                  {
+                    "color": "#04101c00",
+                    "position": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "frame",
+              "id": "q1NrW4",
+              "x": 16,
+              "y": 10,
+              "name": "Bouton Au plan",
+              "width": 128,
+              "height": 48,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "jID9Y",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 128,
+                  "height": 48,
+                  "stroke": "#2a7f9e",
+                  "strokeWidth": 1.5,
+                  "strokeAlignment": "inner",
+                  "fill": "#0a2236e6",
+                  "geometry": "M12 0h116v36l-12 12h-116v-36z",
+                  "viewBox": [
+                    0,
+                    0,
+                    128,
+                    48
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "PxQxM",
+                  "x": 12,
+                  "y": 11.52,
+                  "name": "Icone map",
+                  "width": 24.96,
+                  "height": 24.96,
+                  "library": "Material Symbols Sharp",
+                  "icon": "map",
+                  "weight": 600,
+                  "fill": "#35e0ff"
+                },
+                {
+                  "type": "text",
+                  "id": "qGOzp",
+                  "x": 44.96,
+                  "y": 14.72,
+                  "name": "Texte Au plan",
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 16,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "Au plan"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "SAOIH",
+              "x": 154,
+              "y": 10,
+              "name": "Onglet Seul",
+              "width": 109,
+              "height": 48,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "Eer58",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 109,
+                  "height": 48,
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "#35e0ff88",
+                    "blur": 13
+                  },
+                  "stroke": "#c9f6ff",
+                  "strokeWidth": 1.5,
+                  "strokeAlignment": "inner",
+                  "fill": "#35e0ff",
+                  "geometry": "M11 0h98l-11 48h-98z",
+                  "viewBox": [
+                    0,
+                    0,
+                    109,
+                    48
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "GnEim",
+                  "x": 0,
+                  "y": 15,
+                  "name": "Texte Seul",
+                  "width": 109,
+                  "fill": "#04101c",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 15,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "textAlign": "center",
+                  "content": "Seul",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "aHOEh",
+              "x": 255,
+              "y": 10,
+              "name": "Onglet Avec 5 bots",
+              "width": 109,
+              "height": 48,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "ztTYM",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 109,
+                  "height": 48,
+                  "stroke": "#2a7f9e",
+                  "strokeWidth": 1.5,
+                  "strokeAlignment": "inner",
+                  "fill": "#0a2236e6",
+                  "geometry": "M11 0h98l-11 48h-98z",
+                  "viewBox": [
+                    0,
+                    0,
+                    109,
+                    48
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "MOFCe",
+                  "x": 0,
+                  "y": 15,
+                  "name": "Texte Avec 5 bots",
+                  "width": 109,
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 15,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "textAlign": "center",
+                  "content": "Avec 5 bots",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "i1dPZk",
+              "x": 374,
+              "y": 10,
+              "name": "Bouton undo",
+              "width": 48,
+              "height": 48,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "CJBCQ",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 48,
+                  "height": 48,
+                  "stroke": "#2a7f9e",
+                  "strokeWidth": 1.5,
+                  "strokeAlignment": "inner",
+                  "fill": "#0a2236e6",
+                  "geometry": "M10 0h38v38l-10 10h-38v-38z",
+                  "viewBox": [
+                    0,
+                    0,
+                    48,
+                    48
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "PA7Wj",
+                  "x": 11,
+                  "y": 11,
+                  "name": "Icone undo",
+                  "width": 26,
+                  "height": 26,
+                  "library": "Material Symbols Sharp",
+                  "icon": "undo",
+                  "weight": 600,
+                  "fill": "#35e0ff"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "N6hImW",
+              "x": 428,
+              "y": 10,
+              "name": "Bouton redo",
+              "width": 48,
+              "height": 48,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "xwzUQ",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 48,
+                  "height": 48,
+                  "stroke": "#2a7f9e",
+                  "strokeWidth": 1.5,
+                  "strokeAlignment": "inner",
+                  "fill": "#0a2236e6",
+                  "geometry": "M10 0h38v38l-10 10h-38v-38z",
+                  "viewBox": [
+                    0,
+                    0,
+                    48,
+                    48
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "pQCVd",
+                  "x": 11,
+                  "y": 11,
+                  "name": "Icone redo",
+                  "width": 26,
+                  "height": 26,
+                  "library": "Material Symbols Sharp",
+                  "icon": "redo",
+                  "weight": 600,
+                  "fill": "#3c6b80"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "uiLVS",
+              "x": 696,
+              "y": 10,
+              "name": "Jouer",
+              "width": 115,
+              "height": 48,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "VVwcu",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 115,
+                  "height": 48,
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "#ff5a1a99",
+                    "blur": 20
+                  },
+                  "stroke": "#ffe48a",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": {
+                    "type": "gradient",
+                    "gradientType": "linear",
+                    "enabled": true,
+                    "rotation": 180,
+                    "size": {
+                      "height": 1
+                    },
+                    "colors": [
+                      {
+                        "color": "#ffd42a",
+                        "position": 0
+                      },
+                      {
+                        "color": "#ff7a1a",
+                        "position": 0.52
+                      },
+                      {
+                        "color": "#f5222b",
+                        "position": 1
+                      }
+                    ]
+                  },
+                  "geometry": "M12 0h103v36l-12 12h-103v-36z",
+                  "viewBox": [
+                    0,
+                    0,
+                    115,
+                    48
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "p7dMEm",
+                  "x": 9,
+                  "y": 10,
+                  "name": "Icone play_arrow",
+                  "width": 28,
+                  "height": 28,
+                  "library": "Material Symbols Sharp",
+                  "icon": "play_arrow",
+                  "weight": 600,
+                  "fill": "#2a0608"
+                },
+                {
+                  "type": "text",
+                  "id": "hWsgx",
+                  "x": 38,
+                  "y": 13,
+                  "name": "Texte JOUER",
+                  "fill": "#2a0608",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 19,
+                  "fontWeight": "700",
+                  "fontStyle": "italic",
+                  "lineHeight": 1.1,
+                  "content": "JOUER"
+                }
+              ]
+            },
+            {
+              "type": "path",
+              "id": "GUZvZ",
+              "x": 393.5,
+              "y": 167,
+              "name": "Viseur",
+              "width": 40,
+              "height": 40,
+              "stroke": "#ffffff",
+              "strokeWidth": 2.5,
+              "geometry": "M20 2v11m0 14v11m-18-18h11m14 0h11",
+              "viewBox": [
+                0,
+                0,
+                40,
+                40
+              ]
+            },
+            {
+              "type": "ellipse",
+              "id": "ixUPj",
+              "x": 34,
+              "y": 232,
+              "name": "Joystick",
+              "width": 116,
+              "height": 116,
+              "stroke": "#2a7f9e",
+              "strokeWidth": 2,
+              "fill": "#04101c66"
+            },
+            {
+              "type": "ellipse",
+              "id": "D5NmQ",
+              "x": 68,
+              "y": 256,
+              "name": "Pouce",
+              "width": 50,
+              "height": 50,
+              "fill": "#35e0ffaa"
+            },
+            {
+              "type": "frame",
+              "id": "C3dvs",
+              "x": 681,
+              "y": 306,
+              "name": "Bouton Ajouter",
+              "width": 130,
+              "height": 52,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "Bl0jP",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Forme",
+                  "width": 130,
+                  "height": 52,
+                  "stroke": "#2a7f9e",
+                  "strokeWidth": 1.5,
+                  "strokeAlignment": "inner",
+                  "fill": "#0a2236e6",
+                  "geometry": "M12 0h118v40l-12 12h-118v-40z",
+                  "viewBox": [
+                    0,
+                    0,
+                    130,
+                    52
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "pp8no",
+                  "x": 12,
+                  "y": 13,
+                  "name": "Icone add",
+                  "width": 26,
+                  "height": 26,
+                  "library": "Material Symbols Sharp",
+                  "icon": "add",
+                  "weight": 600,
+                  "fill": "#35e0ff"
+                },
+                {
+                  "type": "text",
+                  "id": "TWXNK",
+                  "x": 46,
+                  "y": 16.14,
+                  "name": "Texte Ajouter",
+                  "fill": "#eafaff",
+                  "fontFamily": "Chakra Petch",
+                  "fontSize": 17,
+                  "fontWeight": "700",
+                  "lineHeight": 1.1,
+                  "content": "Ajouter"
+                }
+              ]
+            }
+          ]
         }
       ]
     }
