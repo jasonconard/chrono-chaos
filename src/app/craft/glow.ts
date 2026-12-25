@@ -4,8 +4,8 @@ import { shiftOf } from "./build-room";
 import { HOLE, OPEN, SHUT, seamAt } from "./house-light";
 import { lampsOf } from "./lamps";
 import type { Lattice } from "./lattice";
-import { storeyAt } from "./storeys";
-import type { Zone } from "./weld";
+import { outdoors, storeyAt } from "./storeys";
+import { type Zone, fireOf } from "./weld";
 
 /** Jusqu'où la lumière déborde par une porte ou une fenêtre, case après case */
 const SPILL = [0.75, 0.5, 0.25] as const;
@@ -199,14 +199,23 @@ class Reach {
  * La lumière des lampes sur la maquette, en trois octets par sommet : sans ombres ni
  * rebonds, mais salle par salle. Elle suit chaque geste de l'éditeur ; la vraie se
  * calcule pour jouer (bake.ts). Comme elle, on range la racine : du détail dans le sombre.
+ * Une salle au-dessus de `top`, posée sur un plateau qu'on voit, garde sa lumière pour elle.
  */
 export function glowOf(
   zones: readonly Zone[],
   lattice: Lattice,
+  top = Infinity,
 ): readonly Uint8Array[] {
   const out = zones.map(({ count }) => new Uint8Array(3 * count));
   const [dx, dz] = shiftOf(lattice);
-  const lamps = lampsOf(lattice.plan, [dx, dz]);
+  const lamps = lampsOf(lattice.plan, [dx, dz]).filter(({ x, y, z }) => {
+    const [gx, gz] = [x - dx, z - dz];
+    return (
+      lattice.relief.flat ||
+      storeyAt(lattice, gx, y, gz) <= top ||
+      outdoors(lattice, Math.floor(gx), Math.floor(gz))
+    );
+  });
   if (lamps.length === 0) {
     return out;
   }
@@ -248,7 +257,7 @@ export function glowOf(
           continue;
         }
         done[i] = 1;
-        if (loose[i]! > 1) {
+        if (fireOf(loose[i]!) !== null) {
           // (une flamme s'éclaire d'elle-même)
           glow.fill(225, 3 * i, 3 * i + 3);
           continue;

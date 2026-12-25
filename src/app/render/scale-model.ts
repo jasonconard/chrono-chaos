@@ -50,6 +50,7 @@ import { discard, disposeTree } from "./dispose";
 import { type Carried, type Ghost, Marks, type Volume } from "./marks";
 import { type Hour, MODEL_LIGHTS } from "./moods";
 import { FOV, Orbit } from "./orbit";
+import { PaintedSoils } from "./painted-soils";
 import { pixelRatio } from "./pixel-ratio";
 import { poolMatter, poolsOf } from "./pools-view";
 import { type CreatedRenderer, createRenderer } from "./renderer-factory";
@@ -91,6 +92,11 @@ export class ScaleModel {
   private readonly sand: MeshLambertNodeMaterial;
   private readonly water = poolMatter(true);
   private readonly crag: MeshLambertNodeMaterial;
+  /** Ses sols peints, et leur matière, à partir du premier coup de pinceau */
+  private patches: {
+    readonly soils: PaintedSoils;
+    readonly matter: MeshLambertNodeMaterial;
+  } | null = null;
   private readonly maps: readonly Texture[];
   /** La matière du terrain suit l'horizon de la carte (soils.ts) */
   private horizon: Era = "town";
@@ -164,7 +170,7 @@ export class ScaleModel {
     );
     // (dans l'ordre de `glow` : les carrés, le terrain, puis sa roche)
     const land = [
-      ...(ground ? [{ zone: ground, matter: this.sand }] : []),
+      ...(ground ? [{ zone: ground, matter: this.earth(model.soils) }] : []),
       ...(rock ? [{ zone: rock, matter: this.crag }] : []),
     ];
     land.forEach(({ zone, matter }, i) =>
@@ -251,6 +257,8 @@ export class ScaleModel {
     this.held.dispose();
     this.clear();
     disposeTree(this.scene);
+    this.patches?.soils.dispose();
+    this.patches?.matter.dispose();
     const { paint, sand, crag, water, soil, cliff, maps } = this;
     [paint, sand, crag, water, soil.value, cliff.value, ...maps].forEach(
       (one) => one.dispose(),
@@ -268,6 +276,23 @@ export class ScaleModel {
     this.sun.intensity = sun[1];
     this.sun.position.set(...from);
     this.lamps.value = lamps;
+  }
+
+  /** La matière du terrain : celle de l'horizon, ou les sols peints */
+  private earth(map: Model["soils"]): MeshLambertNodeMaterial {
+    if (!map) {
+      return this.sand;
+    }
+    if (!this.patches) {
+      const soils = new PaintedSoils();
+      const sandy = soils.soil.lessThan(0.5);
+      const tint = sandy.select(vec3(...EARTH), vec3(...SOIL));
+      const matter = this.material(soils.paint.mul(tint));
+      this.patches = { soils, matter };
+    }
+    // (la maquette est posée dans le repère de la carte)
+    this.patches.soils.show(map, [0, 0]);
+    return this.patches.matter;
   }
 
   /** Change le sol, si la carte change d'horizon */

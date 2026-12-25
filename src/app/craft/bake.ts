@@ -1,6 +1,6 @@
 import type { Lamp } from "./lamps";
 import type { Tracer } from "./tracer";
-import { ROCK, type Zone } from "./weld";
+import { ROCK, type Zone, fireOf } from "./weld";
 
 /** Les points où l'on calcule la lumière : un ou plusieurs sommets chacun */
 export interface Samples {
@@ -386,9 +386,10 @@ export function shine(
       lamps[4 * i + k] = Math.round(255 * Math.sqrt(part));
       tones[4 * i + k] = Math.round(255 * light[s + 4 + k]!);
     }
-    if (zone.loose[i]! > 1) {
+    const fire = fireOf(zone.loose[i]!);
+    if (fire !== null) {
       // (une flamme s'éclaire d'elle-même, tant que son circuit est allumé)
-      lamps[4 * i + zone.loose[i]! - 2] = 225;
+      lamps[4 * i + fire] = 225;
       tones.fill(255, 4 * i, 4 * i + 3);
     }
   }

@@ -41,6 +41,8 @@ import {
 } from "./lattice";
 import { rimPieces } from "./rim-pieces";
 import { rimOf } from "./rims";
+import { fencePieces } from "./fences";
+import { tuftsOf } from "./grass";
 import { SHAPES } from "./shapes";
 import { storeyAt } from "./storeys";
 import { breaks } from "./breakables";
@@ -189,6 +191,7 @@ class Placer {
     plan.signs?.forEach((sign) => this.sign(sign));
     if (plan.ground && this.shows(0)) {
       this.fence();
+      this.meadow();
     }
   }
 
@@ -1020,6 +1023,22 @@ class Placer {
         ...{ image, scale: [wide, high, 1] },
         ...this.hooked(Math.floor(at / STOREY + 1e-3), x, z),
       });
+    }
+  }
+
+  /** Les clôtures posées dans la carte, et ses herbes : dehors, rien ne les coupe */
+  private meadow(): void {
+    const { lattice, placed } = this;
+    const dress = dressOf({ dress: "yard" });
+    for (const one of fencePieces(lattice)) {
+      placed.push({ ...one, dress, outside: true });
+    }
+    for (const { era, shape, scale, ...at } of tuftsOf(lattice)) {
+      const piece = `herbe:${era}:${shape}`;
+      // (et de haut, plus grande : on doit voir où l'on en a peint)
+      const k = this.cut === null ? scale : 1.5 * scale;
+      const size = [k, k, k] as const;
+      placed.push({ ...at, piece, scale: size, dress: null, outside: true });
     }
   }
 

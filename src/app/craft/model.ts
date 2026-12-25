@@ -9,6 +9,7 @@ import { Lattice } from "./lattice";
 import { type Placed, placeCut, placePieces } from "./place-pieces";
 import { partsOf } from "./rim-pieces";
 import { eraOf } from "./rims";
+import { type SoilMap, soilMap } from "./soil-map";
 import { type Zone, weld } from "./weld";
 
 /** Ce que l'éditeur montre : un étage vu de haut, ou la carte entière, toits compris */
@@ -24,6 +25,8 @@ export interface Model {
   readonly ground: Zone | null;
   /** La roche de ses flancs, s'il est sculpté */
   readonly rock: Zone | null;
+  /** Ses sols peints ; nul s'il n'a que celui de l'horizon */
+  readonly soils: SoilMap | null;
   /** Le fond des fosses (m) ; zéro sans relief */
   readonly low: number;
   /** Le poids de toute la carte, étages cachés compris */
@@ -112,8 +115,8 @@ export function modelOf(plan: Blueprint, kit: Kit, shown: Shown): Model {
   return {
     ...{ shown, zones: full, ground, rock, low: lattice.relief.low },
     hour: plan.mood?.hour ?? "dusk",
-    horizon: eraOf(plan),
-    glow: glowOf([...full, ...land], lattice),
+    ...{ horizon: eraOf(plan), soils: soilMap(plan) },
+    glow: glowOf([...full, ...land], lattice, top),
     triangles: all.reduce(
       (sum, { piece }) => sum + weigh(partsOf(kit, piece)),
       (earth.index.length + (cliffs?.index.length ?? 0)) / 3,
