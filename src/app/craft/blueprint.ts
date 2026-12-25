@@ -1,5 +1,4 @@
 import type { KitKind } from "../sim/kits";
-import type { PropSpot } from "../sim/props";
 
 /**
  * Une carte faite de modules : ce qu'on enregistre, jamais les triangles. Tout se
@@ -30,8 +29,6 @@ export interface Blueprint {
   readonly bases?: readonly (Place & { readonly camp: 0 | 1 })[];
   /** Par où arrive la horde ; sans elles, par les départs */
   readonly gates?: readonly Place[];
-  /** Ce qui se casse, en mètres depuis le coin du terrain */
-  readonly props?: readonly PropSpot[];
   readonly mood?: Mood;
 }
 

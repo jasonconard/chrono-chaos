@@ -154,9 +154,14 @@ export const saloon: Block[] = [
   ...wall("z", [-13.65, -6.35], -1.95, [0.2, FLOOR[0]], WALL.saloon, [
     door(-10.6, -8.4),
   ]),
-  // Le comptoir, trois tables et le piano ; le meuble à bouteilles, lui, est bâti
+  // Le comptoir et le meuble derrière lui, trois tables et le piano
   ...loose(model("plank", [-11.4, 0.2, -10.3], [-7, 1.35, -9.7])),
-  model("plank", [-11.8, 0.2, -12.15], [-8, 2.6, -11.85]),
+  // (creux au-dessus de son étagère : ses bouteilles se visent)
+  ...loose(
+    model("plank", [-11.8, 0.2, -12.15], [-8, 1.7, -11.8]),
+    model("plank", [-11.8, 1.7, -12.15], [-8, 2.48, -12.05]),
+    model("plank", [-11.8, 2.48, -12.15], [-8, 2.66, -11.8]),
+  ),
   ...loose(
     ...barrelTable(-10.45, -7.65),
     ...barrelTable(-5.35, -9.85),

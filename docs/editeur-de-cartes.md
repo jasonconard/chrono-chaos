@@ -82,7 +82,7 @@ Dans tous les cas, l'éditeur produit une `Room` ordinaire (`src/app/sim/room.ts
 | Prêt | À faire |
 | --- | --- |
 | Chemins des bots calculés sur n'importe quels blocs : 0,05 à 0,25 s sur l'ordinateur | Le mesurer sur le téléphone |
-| 692 objets de décor indexés (`design/decors/`), 16 Mo, une image par univers | La forme de collision de 343 objets solides : l'index dit seulement « solide » |
+| 698 objets de décor indexés (`design/decors/`), 16 Mo, une image par univers | La forme de collision de 343 objets solides : l'index dit seulement « solide » |
 | Bâtiments de la ville déjà séparés dans `sim/town.ts` | Détacher ceux des cinq autres cartes, taillés d'un seul bloc |
 | Une carte pèse 3 à 11 Ko compressée | Son envoi en ligne, comme les personnages créés |
 | Surprises réutilisables (`Room`) | Le kit de murs, sols, toits et escaliers : le plus gros morceau |
@@ -147,7 +147,7 @@ Pas encore essayés : le relief, les bâtiments à démonter.
 
 ### L'étape 2A, en bref
 
-De l'accueil, **« Éditeur de cartes »** mène à « Mes cartes », puis à « Nouvelle carte » : un terrain vide de 20 à 80 m, ou l'un des trois modèles.
+De l'accueil, **« Éditeur de cartes »** mène à « Mes cartes », puis à « Nouvelle carte » : un terrain vide, dont deux jauges règlent la largeur et la longueur (de 20 à 80 m, au mètre près), ou l'un des trois modèles.
 
 - **Poser** : on touche une salle dans la bande, on la traîne, « Poser ». Un aimant la colle à ses voisines, et la bulle dit combien de passages s'ouvriront, ou pourquoi ça ne va pas.
 - **Modifier** : on touche une salle. Quatre poignées changent sa taille ; la barre du bas la déplace, la tourne, la copie ou la supprime, et ouvre ses murs, son habillage, sa hauteur et son toit.
@@ -162,7 +162,8 @@ Au clavier : flèches, A et E, + et -, R, Page haut et bas, Ctrl + Z, Ctrl + D, 
 La bande du bas a trois onglets. À l'ordinateur, ils sont dans le panneau de gauche.
 
 - **Salles** : comme avant, avec un bouton de plus sur la salle choisie, **« Meubler »** : de quoi l'éclairer, un grand meuble, des plus petits, puis des objets seuls, d'après son habillage. Un second appui propose un autre arrangement. Il reste toujours 1,5 m d'une porte à l'autre.
-- **Décor** : 84 objets (meubles, aux murs, lumières, dehors) et 22 lots tout prêts (coin bar, cellule, forge…). Un aimant colle le dos au mur, centre, met dans un coin, pend au plafond ou pose sur une table ; la bulle le dit, ou dit pourquoi ça ne va pas. Un objet choisi se traîne, se tourne, se monte, se copie, se remplace. Déplacer une table emporte ce qui est dessus.
+- **Décor** : 90 objets (meubles, à casser, aux murs, lumières, dehors) et 22 lots tout prêts (coin bar, cellule, forge…). Un aimant colle le dos au mur, centre, met dans un coin, pend au plafond ou pose sur une table ; la bulle le dit, ou dit pourquoi ça ne va pas. Un objet choisi se traîne, se tourne, se monte, se copie, se remplace. Déplacer une table emporte ce qui est dessus.
+- **À casser** : bouteille, cruche, vase, lampe à huile et pastèque sont des objets comme les autres, qu'on pose, déplace et supprime ; en jeu, ils se cassent. Aucun meuble n'en a de moulés sur lui : le « Meuble de bar », le comptoir et l'étal arrivent vides. Une lampe cassée continue d'éclairer, car la lumière est calculée d'avance.
 - **Jeu** : départs, armes 2 à 5, soins, armures, trois zones, deux bases et les entrées de la horde. On en pose plusieurs de suite, on les traîne par leur repère.
 
 En haut, deux boutons :
@@ -218,6 +219,8 @@ Dans **« Réglages »** :
 Pas encore là : le relief, l'eau et la peinture du sol (étape 3B), les cartes en ligne et en Ligue (étape 4), les circuits de lampes et leurs interrupteurs (étape 5), les autres univers que le western.
 
 La carte d'essai `#/jeu?essai=rue` réunit les huit bâtiments.
+
+Ce qui se casse est décrit dans `src/app/craft/breakables.ts` ; une carte enregistrée avant y est convertie à la lecture (`read.ts`).
 
 Outils : `node tools/kit-sizes.mjs` après un changement du kit (`design/kit/western.py`), `node tools/lot-vignettes.mjs` après un changement de lot.
 

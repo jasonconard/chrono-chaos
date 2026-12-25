@@ -94,7 +94,6 @@ function town() {
     ...{ version: 1, name: "Ville", halls: [], spawns: [], arms: [] },
     ...{ ground: { x: 0, z: 0, w: 80, d: 80 }, houses },
     things: houses.flatMap((house) => craft.housed(house).things),
-    props: houses.flatMap((house) => craft.housed(house).props),
   });
 }
 const over = (a, b) =>

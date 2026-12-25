@@ -1,5 +1,6 @@
 import { type Object3D, PerspectiveCamera } from "three/webgpu";
 import type { Blueprint, Thing } from "../craft/blueprint";
+import { breaks } from "../craft/breakables";
 import type { Craft } from "../game/craft";
 import type { Pane } from "../sim/glass";
 import { type World, createWorld } from "../sim/world";
@@ -15,6 +16,9 @@ import type { CreatedRenderer } from "./renderer-factory";
 import { PHOTO, postcard } from "./snapshot";
 import { verticalFov } from "./fov";
 import { Stage } from "./stage";
+
+const fragileIn = ({ things = [] }: Blueprint): readonly Thing[] =>
+  things.filter(breaks);
 
 /** Une carte vue du dedans, telle qu'en jeu, et ce qu'on est en train d'y retoucher */
 export class VisitScene {
@@ -39,14 +43,14 @@ export class VisitScene {
     this.glass = panes.length > 0 ? new GlassView(panes as Pane[]) : null;
     this.pickups = arsenal && new PickupsView(pickups, arsenal);
     this.props = new PropsView(props);
-    this.lots = plan.props;
+    this.fragile = fragileIn(plan);
     this.marks.root.position.set(shift[0], 0, shift[1]);
     this.add(this.view, this.kits, this.glass, this.pickups);
     this.add(this.props, this.marks, arsenal?.racks);
   }
 
-  /** Les petits objets montrés */
-  private lots: Blueprint["props"];
+  /** Ce qui se casse, tel que montré */
+  private fragile: readonly Thing[];
 
   static async open(
     craft: Craft,
@@ -70,8 +74,10 @@ export class VisitScene {
     if (craft.room !== this.world.room) {
       this.world = createWorld(craft.room);
     }
-    if (craft.plan.props !== this.lots) {
-      this.lots = craft.plan.props;
+    const fragile = fragileIn(craft.plan);
+    const same = fragile.every((one, k) => one === this.fragile[k]);
+    if (!same || fragile.length !== this.fragile.length) {
+      this.fragile = fragile;
       disposeTree(this.props.root);
       this.props = new PropsView(this.world.props);
       this.add(this.props);

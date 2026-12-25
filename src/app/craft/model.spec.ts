@@ -175,7 +175,8 @@ describe("la maquette", () => {
   it("pèse toute la carte, étages cachés compris", () => {
     for (const sample of Object.values(SAMPLES)) {
       const lattice = new Lattice(sample);
-      const zones = [...weld(placePieces(lattice), kit), terrain(lattice)];
+      const all = weld(placePieces(lattice, true), kit);
+      const zones = [...all, terrain(lattice)];
       const real = zones.reduce((sum, { index }) => sum + index.length / 3, 0);
       const { triangles } = modelOf(sample, kit, { level: 0, roofs: false });
       expect(Math.abs(triangles / real - 1)).toBeLessThan(0.05);

@@ -2,8 +2,8 @@ import type { Side } from "./blueprint";
 import { type Box, SHAPES } from "./shapes";
 import { SIZES } from "./sizes";
 
-/** Meubles, Aux murs, Lumières, Dehors */
-export type Family = "furniture" | "walls" | "lights" | "outside";
+/** Meubles, À casser, Aux murs, Lumières, Dehors */
+export type Family = "furniture" | "fragile" | "walls" | "lights" | "outside";
 
 /** Où il tient : au sol, contre ou sur un mur, dans un coin, au plafond, sur un meuble */
 export type Hold = "floor" | "wall" | "corner" | "ceiling" | "top";
@@ -48,6 +48,7 @@ type Row = readonly [id: string, name: string, hold?: Hold, more?: More];
 const ROWS: Readonly<Record<Family, readonly Row[]>> = {
   furniture: [
     ["comptoir", "Comptoir", "floor", against("n", { table: 1.16 })],
+    ["meuble-bar", "Meuble de bar", "floor", against("n", { table: 1.5 })],
     ["table-jeu", "Table de jeu", "floor", top(0.9)],
     ["table-tonneau", "Table tonneau", "floor", top(0.95)],
     // (son clavier regarde l'ouest)
@@ -88,6 +89,14 @@ const ROWS: Readonly<Record<Family, readonly Row[]>> = {
     ["echelle", "Échelle", "floor", against("n")],
     ["corde", "Corde"],
     ["selle", "Selle", "floor", { up: 0.3 }],
+  ],
+  // (ce qu'ils font en jeu : breakables.ts)
+  fragile: [
+    ["bouteille", "Bouteille", "top"],
+    ["cruche", "Cruche", "top"],
+    ["vase", "Vase", "top"],
+    ["lampe", "Lampe à huile", "top"],
+    ["pasteque", "Pastèque", "top"],
   ],
   walls: [
     ["porte-chapeaux", "Patère", "wall", hung(1.7)],
@@ -131,7 +140,7 @@ const ROWS: Readonly<Record<Family, readonly Row[]>> = {
     ["latrines", "Latrines"],
     ["fagot", "Bûches", "floor", against("n")],
     ["fourche", "Fourche", "floor", against("n")],
-    ["pasteques", "Pastèques"],
+    ["etal-primeurs", "Étal", "floor", top(0.6)],
     ["poteau-directions", "Directions", "floor", top(2.06)],
     ["panneau-gare", "Panneau gare"],
     ["ecriteau", "Écriteau"],

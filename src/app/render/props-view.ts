@@ -175,16 +175,19 @@ const melon = (): BufferGeometry[] => {
 };
 
 const pick = (list: readonly string[], i: number) => list[i % list.length]!;
-const SHAPES: Record<PropKind, (i: number) => BufferGeometry[]> = {
+/** Une bouteille garde sa teinte quand on en ajoute ou en retire une autre (éditeur) */
+const tintAt = ({ x, z }: Prop) => Math.abs(Math.round(x * 5 + z * 7));
+const SHAPES: Record<PropKind, (i: number, prop: Prop) => BufferGeometry[]> = {
   ...{ screen, neon, plant, lamp, vase, jug, melon },
-  bottle: (i) => bottle(pick(BOTTLES, i)),
+  bottle: (_, prop) => bottle(pick(BOTTLES, tintAt(prop))),
   bauble: (i) => bauble(pick(BAUBLES, i)),
   frame: (i) => frame(pick(PICTURES, i)),
 };
 
 /** L'objet à sa place, à sa taille : `size` est donnée le long des axes du monde */
-function place({ kind, x, y, z, size, turn = 0 }: Prop, i: number) {
-  const geometry = mergeGeometries(SHAPES[kind](i));
+function place(prop: Prop, i: number) {
+  const { kind, x, y, z, size, turn = 0 } = prop;
+  const geometry = mergeGeometries(SHAPES[kind](i, prop));
   const [sin, cos] = [Math.abs(Math.sin(turn)), Math.abs(Math.cos(turn))];
   const [w, h, d] = size;
   const aside = sin > cos;

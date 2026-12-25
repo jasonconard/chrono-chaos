@@ -1,4 +1,3 @@
-import type { PropSpot } from "../sim/props";
 import type { Rect, Thing, Where } from "./blueprint";
 import { moved } from "./contents";
 import type { Lattice } from "./lattice";
@@ -16,14 +15,11 @@ export { LOTS, type Lot, lotOf } from "./lot-list";
 /** Un lot à sa place dans la carte ; refusé, il est montré sous le doigt */
 export interface LotSettled {
   readonly things: readonly Thing[];
-  readonly props: readonly PropSpot[];
   readonly refused: ThingRefusal | null;
   /** Les cases qu'il prend */
   readonly rect: Rect;
 }
 
-/** Le plus de choses à casser dans une carte : read.ts refuse au-delà */
-export const MOST_PROPS = 500;
 /** Jusqu'où il cherche un mur ou une place autour du doigt (cases) */
 const REACH = 2;
 /** Un dos sans mur, et un objet laissé de côté, valent bien ce détour (cases) */
@@ -42,9 +38,9 @@ const spins = new WeakMap<Lot, readonly Stamp[]>();
 function spinsOf(lot: Lot): readonly Stamp[] {
   let all = spins.get(lot);
   if (!all) {
-    const { w, d, things, props } = lot;
+    const { w, d, things } = lot;
     const first: Stamp = {
-      ...{ w, d, things, props, halls: [], spawns: [], arms: [] },
+      ...{ w, d, things, halls: [], spawns: [], arms: [] },
     };
     const next = turned(first);
     const half = turned(next);
@@ -136,15 +132,11 @@ export function lotAt(
   const stamp = spinsOf(lot)[quarters]!;
   const { w, d } = stamp;
   const rect = { x, z, w, d };
-  const { things = [], props = [] } = moved(
-    stamp,
-    (i, j) => [i + x, j + z],
-    level,
-  );
+  const { things = [] } = moved(stamp, (i, j) => [i + x, j + z], level);
   const held = things.filter((one) => !fastened(one) || hangs(lattice, one));
   const refused = refusal(lattice, rect, level, held, home);
   // (refusé, on le montre entier)
-  return { things: refused ? things : held, props, refused, rect };
+  return { things: refused ? things : held, refused, rect };
 }
 
 /**
@@ -191,9 +183,7 @@ export function settleLot(
     }
   }
   const { made } = (best ?? first)!;
-  const { things = [], props = [] } = lattice.plan;
-  const full =
-    things.length + made.things.length > MOST_THINGS ||
-    props.length + made.props.length > MOST_PROPS;
+  const { things = [] } = lattice.plan;
+  const full = things.length + made.things.length > MOST_THINGS;
   return full ? { ...made, refused: made.refused ?? "full" } : made;
 }

@@ -13,6 +13,7 @@ import { EditorState } from "./editor-state";
 const SHELVES: readonly { readonly id: Shelf; readonly name: string }[] = [
   { id: "lots", name: "Lots" },
   { id: "furniture", name: "Meubles" },
+  { id: "fragile", name: "À casser" },
   { id: "walls", name: "Aux murs" },
   { id: "lights", name: "Lumières" },
   { id: "outside", name: "Dehors" },

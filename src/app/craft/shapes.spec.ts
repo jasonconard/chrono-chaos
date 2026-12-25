@@ -69,6 +69,7 @@ function shoot(piece: string, x: number, y: number, z: number, [dx, dz]: Way) {
 /** On voit à travers à mi-hauteur : la hauteur de ce qui arrête (m) */
 const HOLLOW: Readonly<Record<string, number>> = {
   ...{ "grille-guichet": 0.08, puits: 0.6, toilette: 0.77, coffre: 0.2 },
+  "etal-primeurs": 0.55,
 };
 
 describe("les formes des objets solides", () => {

@@ -10,20 +10,13 @@ import { homeOf } from "./contents";
 import { LAMPS } from "./lamps";
 import { Lanes } from "./lanes";
 import { type Built, Lattice, crosses } from "./lattice";
-import {
-  LOTS,
-  type Lot,
-  type LotSettled,
-  MOST_PROPS,
-  hangs,
-  leans,
-  lotAt,
-} from "./lots";
+import { LOTS, type Lot, type LotSettled, hangs, leans, lotAt } from "./lots";
 import { type ObjectSpec, objectOf } from "./objects";
 import { refilled } from "./obstacles";
 import { MOST_THINGS, settleThing } from "./settle-thing";
 import { type Box, SHAPES } from "./shapes";
 import { overlaps, placed, solidsOf } from "./thing-box";
+import { breaks } from "./breakables";
 
 /** Un lot principal prend au plus cette part de la salle ; tous ensemble, celle-là */
 const SHARE = { main: 0.8, all: 0.55 } as const;
@@ -62,7 +55,7 @@ const ALONE: Readonly<Record<string, string>> = {
   cabin: "fagot seau balai crane-boeuf fourche corde-murale sac tonneau",
   adobe: "tonneau seau sac fagot crane-boeuf corde-murale pot",
   porch: "poule fagot touffe-seche tonneau sac crachoir fers-a-cheval",
-  yard: "cactus touffe-seche pierre crane poule abreuvoir charrette-foin poteau-directions latrines niche linge-long pasteques fagot crottin",
+  yard: "cactus touffe-seche pierre crane poule abreuvoir charrette-foin poteau-directions latrines niche linge-long etal-primeurs fagot crottin",
 };
 /** Il peut y en avoir plusieurs ; du reste, un seul suffit à une salle */
 const MANY: ReadonlySet<string> = new Set(
@@ -191,15 +184,12 @@ class Room {
         continue;
       }
       const most = this.area * (first ? SHARE.main : SHARE.all);
-      if (used + size > most || this.count + lot.things.length > this.most) {
+      if (used + size > most || this.count + sturdy(lot.things) > this.most) {
         continue;
       }
       const made = this.placeFor(lot);
       if (made) {
-        this.add(
-          made.things.filter((one) => !this.spare(one)),
-          made.props,
-        );
+        this.add(made.things.filter((one) => !this.spare(one)));
         this.taken.push(made.rect);
         used += size;
         first = false;
@@ -234,11 +224,11 @@ class Room {
     let good = 0;
     for (const spot of this.shuffled(spots).slice(0, TRIES.lots)) {
       const made = lotAt(this.lattice, lot, { ...spot, level }, spot.side);
-      const { things, props, refused, rect } = made;
+      const { things, refused, rect } = made;
       if (
         refused ||
         this.taken.some((one) => crosses(one, rect)) ||
-        !this.fits(things, props.length)
+        !this.fits(things)
       ) {
         continue;
       }
@@ -347,12 +337,11 @@ class Room {
   }
 
   /** Assez de triangles, rien l'un dans l'autre, et le chemin reste libre */
-  private fits(things: readonly Thing[], props = 0): boolean {
-    const { things: all = [], props: broken = [] } = this.plan;
+  private fits(things: readonly Thing[]): boolean {
+    const { things: all = [] } = this.plan;
     if (
       weigh(things) > this.budget ||
-      all.length + things.length > MOST_THINGS ||
-      broken.length + props > MOST_PROPS
+      all.length + things.length > MOST_THINGS
     ) {
       return false;
     }
@@ -373,21 +362,14 @@ class Room {
     return !crowded && this.lanes.keeps(solids);
   }
 
-  private add(
-    things: readonly Thing[],
-    props: NonNullable<Blueprint["props"]> = [],
-  ): void {
+  private add(things: readonly Thing[]): void {
     const { plan } = this;
-    this.plan = {
-      ...plan,
-      things: [...(plan.things ?? []), ...things],
-      ...(props.length > 0 && { props: [...(plan.props ?? []), ...props] }),
-    };
+    this.plan = { ...plan, things: [...(plan.things ?? []), ...things] };
     this.lattice = refilled(this.lattice, this.plan.things!);
     this.lanes.add(things.flatMap(solidsOf));
     this.boxes.push(...things.map(boxOf));
     this.budget -= weigh(things);
-    this.count += things.length;
+    this.count += sturdy(things);
     this.tally(things);
   }
 
@@ -408,6 +390,10 @@ const FREE = { magnet: true, turn: null, lift: 0 } as const;
 /** Tout ce qu'on en voit, à sa place */
 const boxOf = (thing: Thing): Box => placed(objectOf(thing.piece)!.box, thing);
 const flat = ([x0, , z0, x1, , z1]: Box): number => (x1 - x0) * (z1 - z0);
+
+/** Combien il y en a, sans ce qui se casse : une bouteille n'encombre pas une salle */
+const sturdy = (things: readonly Thing[]): number =>
+  things.filter((one) => !breaks(one)).length;
 
 const weigh = (things: readonly Thing[]): number =>
   things.reduce(

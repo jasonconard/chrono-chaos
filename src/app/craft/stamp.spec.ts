@@ -129,6 +129,8 @@ describe("décoller et reposer une salle", () => {
           { piece: "lustre-roue", x: 6, z: 6, level: 1, y: 1 },
           { piece: "tonneau", x: 5, z: 5, level: 2 },
           { piece: "tonneau", x: 12, z: 6 },
+          { piece: "bouteille", x: 5, z: 5, level: 1, y: 1.2 },
+          { piece: "bouteille", x: 12, z: 5, y: 1 },
         ],
         signs: [
           // Sur la façade, sous le porche ; dedans ; puis dans la salle d'à côté
@@ -136,25 +138,20 @@ describe("décoller et reposer une salle", () => {
           { image: "keys", x: 9.8, z: 7, y: 2, to: "w", wide: 1, high: 1 },
           { image: "soif", x: 10.2, z: 7, y: 2, to: "e", wide: 1, high: 1 },
         ],
-        props: [
-          { kind: "bottle", x: 5, z: 5, y: 5, size: [0.1, 0.3, 0.1] },
-          { kind: "bottle", x: 12, z: 5, y: 1, size: [0.1, 0.3, 0.1] },
-        ],
       },
     );
     const { stamp } = lift(tower, hallAt(0));
     expect(stamp.things).toEqual([
       { piece: "lustre-roue", x: 2, z: 2, level: 1, y: 1 },
       { piece: "tonneau", x: 1, z: 1, level: 2 },
+      { piece: "bouteille", x: 1, z: 1, level: 1, y: 1.2 },
     ]);
     expect(stamp.signs?.map(({ image }) => image)).toEqual(["bar", "keys"]);
-    expect(stamp.props).toHaveLength(1);
     // Reposée un étage plus haut, tout monte avec elle
     const up = done(
       place(plan([]), { ...stamp, signs: undefined }, { x: 0, z: 0, level: 1 }),
     );
-    expect(up.things?.map(({ level }) => level)).toEqual([2, 3]);
-    expect(up.props?.[0]?.y).toBeCloseTo(8.8);
+    expect(up.things?.map(({ level }) => level)).toEqual([2, 3, 2]);
   });
 });
 

@@ -146,11 +146,7 @@ function spun(walls: Hall["walls"], long: number): Hall["walls"] {
 /** Un quart de tour, dans le sens des aiguilles */
 export function turned(stamp: Stamp): Stamp {
   const { w, d, halls, flights } = stamp;
-  const { things, signs, props, ...more } = moved(
-    stamp,
-    (x, z) => [d - z, x],
-    0,
-  );
+  const { things, signs, ...more } = moved(stamp, (x, z) => [d - z, x], 0);
   return {
     ...{ ...stamp, ...more, w: d, d: w },
     halls: halls.map((hall) => ({
@@ -170,9 +166,6 @@ export function turned(stamp: Stamp): Stamp {
       turn: ((thing.turn ?? 0) + 270) % 360 || undefined,
     })),
     signs: signs?.map((sign) => ({ ...sign, to: NEXT[sign.to] })),
-    props: props?.map(({ size: [a, b, c], turn = 0, ...prop }) => ({
-      ...{ ...prop, size: [c, b, a] as const, turn: turn - Math.PI / 2 },
-    })),
   };
 }
 

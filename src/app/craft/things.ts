@@ -1,4 +1,3 @@
-import type { PropSpot } from "../sim/props";
 import { type Blueprint, type Choice, STOREY, type Thing } from "./blueprint";
 import { round, storey } from "./contents";
 import type { Lattice } from "./lattice";
@@ -38,35 +37,29 @@ function footOf(thing: Thing): number | null {
   return hold === "floor" || hold === "top" ? level * STOREY + y + under : null;
 }
 
-/** Ce qui est posé dessus : objets et choses à casser, pour les emporter avec lui */
+/** Ce qui est posé dessus, de proche en proche, pour l'emporter avec lui */
 export function ridersOf(
-  { things = [], props = [] }: Blueprint,
+  { things = [] }: Blueprint,
   at: number,
-): { things: readonly number[]; props: readonly number[] } {
+): readonly number[] {
   const found = new Set<number>();
-  const broken = new Set<number>();
   const look = (from: number) => {
     const top = topOf(things[from]!);
     if (!top) {
       return;
     }
-    const rests = (foot: number | null, spot: Spot) =>
-      foot !== null && Math.abs(foot - top.high) < RESTS && top.carries(spot);
     things.forEach((one, k) => {
-      if (k !== at && !found.has(k) && rests(footOf(one), one)) {
+      const foot = footOf(one);
+      const rests =
+        foot !== null && Math.abs(foot - top.high) < RESTS && top.carries(one);
+      if (k !== at && !found.has(k) && rests) {
         found.add(k);
         look(k);
       }
     });
-    props.forEach((one, k) => {
-      if (rests(one.y - one.size[1] / 2, one)) {
-        broken.add(k);
-      }
-    });
   };
   look(at);
-  const sorted = (all: ReadonlySet<number>) => [...all].sort((a, b) => a - b);
-  return { things: sorted(found), props: sorted(broken) };
+  return [...found].sort((a, b) => a - b);
 }
 
 export function addThing(
@@ -81,26 +74,14 @@ export function addThing(
 }
 
 /** Ceux qui n'ont plus rien sous eux, et ce qui est posé sur ceux-là */
-function fallen(
+const fallen = (
   plan: Blueprint,
-  riders: ReturnType<typeof ridersOf>,
+  riders: readonly number[],
   holds: (one: Spot) => boolean,
-): ReturnType<typeof ridersOf> {
-  const [things, props] = [new Set<number>(), new Set<number>()];
-  for (const k of riders.things) {
-    if (!holds(plan.things![k]!)) {
-      const over = ridersOf(plan, k);
-      [k, ...over.things].forEach((one) => things.add(one));
-      over.props.forEach((one) => props.add(one));
-    }
-  }
-  for (const k of riders.props) {
-    if (!holds(plan.props![k]!)) {
-      props.add(k);
-    }
-  }
-  return { things: [...things], props: [...props] };
-}
+): readonly number[] =>
+  riders.flatMap((k) =>
+    holds(plan.things![k]!) ? [] : [k, ...ridersOf(plan, k)],
+  );
 
 /**
  * Met cet objet à cette place, ou un autre à la sienne ; ce qui est dessus le suit et tourne
@@ -108,7 +89,7 @@ function fallen(
  * de rang.
  */
 export function moveThing(plan: Blueprint, at: number, to: Thing): Blueprint {
-  const { things = [], props } = plan;
+  const { things = [] } = plan;
   const from = things[at]!;
   const { circuit } = from;
   const next = {
@@ -140,28 +121,15 @@ export function moveThing(plan: Blueprint, at: number, to: Thing): Blueprint {
       if (k === at) {
         return next;
       }
-      if (!riders.things.includes(k)) {
+      if (!riders.includes(k)) {
         return one;
       }
-      const up = lifted(footOf(one)!, down.things.includes(k));
+      const up = lifted(footOf(one)!, down.includes(k));
       return {
         ...{ ...one, ...spot(one) },
         level: (one.level ?? 0) + floors || undefined,
         y: round((one.y ?? 0) + up - floors * STOREY),
         turn: degrees((one.turn ?? 0) + turn) || undefined,
-      };
-    }),
-    props: props?.map((one, k): PropSpot => {
-      if (!riders.props.includes(k)) {
-        return one;
-      }
-      const [a, b, c] = one.size;
-      const aside = Math.round(turn / 90) % 2 === 1;
-      const up = lifted(one.y - b / 2, down.props.includes(k));
-      return {
-        ...{ ...one, ...spot(one), y: round(one.y + up) },
-        size: aside ? [c, b, a] : one.size,
-        ...(turn ? { turn: (one.turn ?? 0) + (turn * Math.PI) / 180 } : {}),
       };
     }),
   };
@@ -171,20 +139,10 @@ export function moveThing(plan: Blueprint, at: number, to: Thing): Blueprint {
 const behind = ({ piece, turn = 0 }: Thing) =>
   sideOf(objectOf(piece)?.back ?? "n", turn);
 
-/** Sans ces objets ni ces choses à casser */
-const without = (
-  plan: Blueprint,
-  gone: ReturnType<typeof ridersOf>,
-): Blueprint => ({
-  ...plan,
-  things: plan.things?.filter((_, k) => !gone.things.includes(k)),
-  props: plan.props?.filter((_, k) => !gone.props.includes(k)),
-});
-
 /** Retire cet objet, et ce qui est dessus */
 export function removeThing(plan: Blueprint, at: number): Blueprint {
-  const { things, props } = ridersOf(plan, at);
-  return without(plan, { things: [...things, at], props });
+  const gone = [at, ...ridersOf(plan, at)];
+  return { ...plan, things: plan.things?.filter((_, k) => !gone.includes(k)) };
 }
 
 /**

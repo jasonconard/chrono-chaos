@@ -29,7 +29,7 @@ def _(g,w=1.1,d=2.0,cover='blue'):
 def _(g,l=.65): x=y=z=0; top=l; g.bar((x,top,z),(x,y+.08,z),.015,'rope'); g.lathe((x,y,z),[(.55,0),(.55,.08)],'dark',10); [g.lathe((x+.5*math.cos(t*pi/3),y+.08,z+.5*math.sin(t*pi/3)),[(.04,0),(.04,.12),(0,.2,'fire')],'white',5) for t in range(6)]
 @piece('table-jeu','Table de jeu','saloon',True)
 def _(g):
-    with g.frame(-10.2,UP_,-9.4): UP=UP_; g.lathe((-10.2,UP,-9.4),[(.34,0),(.28,.06),(.08,.12),(.08,.8)],'dark',8); g.lathe((-10.2,UP+.8,-9.4),[(.68,0),(.70,.05),(.68,.10)],'wood',14,cap='green'); [g.box((-10.2+a,UP+.9,-9.4+c),(-10.09+a,UP+.91,-9.24+c),'white') for a,c in((-.4,-.1),(-.27,-.14),(.2,.2),(.05,-.4),(.18,-.42))]; [g.lathe((-10.2+a,UP+.9,-9.4+c),[(.05,0),(.05,h)],m,7) for a,c,h,m in((0,0,.09,'gold'),(.12,.03,.05,'red'),(-.05,.13,.06,'blue'),(.42,-.1,.04,'gold'))]; g.lathe((-10.55,UP+.9,-9.1),[(.05,0),(.05,.18),(.02,.24),(.02,.32)],'rust',6)
+    with g.frame(-10.2,UP_,-9.4): UP=UP_; g.lathe((-10.2,UP,-9.4),[(.34,0),(.28,.06),(.08,.12),(.08,.8)],'dark',8); g.lathe((-10.2,UP+.8,-9.4),[(.68,0),(.70,.05),(.68,.10)],'wood',14,cap='green'); [g.box((-10.2+a,UP+.9,-9.4+c),(-10.09+a,UP+.91,-9.24+c),'white') for a,c in((-.4,-.1),(-.27,-.14),(.2,.2),(.05,-.4),(.18,-.42))]; [g.lathe((-10.2+a,UP+.9,-9.4+c),[(.05,0),(.05,h)],m,7) for a,c,h,m in((0,0,.09,'gold'),(.12,.03,.05,'red'),(-.05,.13,.06,'blue'),(.42,-.1,.04,'gold'))]
 @piece('commode','Commode et son miroir','saloon',True)
 def _(g):
     with g.frame(-12.95,UP_,-8.9): UP=UP_; g.box((-13.25,UP,-9.6),(-12.65,UP+1.05,-8.2),'wood','B'); g.box((-13.25,UP+1.05,-9.65),(-12.6,UP+1.12,-8.15),'dark'); [(g.box((-12.65,UP+y,a),(-12.62,UP+y+.26,a+.6),'dark'),g.box((-12.62,UP+y+.1,a+.25),(-12.59,UP+y+.15,a+.36),'gold')) for y in(.12,.43,.74) for a in(-9.53,-8.87)]; g.box((-13.24,UP+1.25,-9.35),(-13.19,UP+2.3,-8.45),'gold'); g.box((-13.19,UP+1.32,-9.28),(-13.17,UP+2.23,-8.52),'glass')
@@ -298,10 +298,9 @@ def build(g,plank=True):
     k.home(); k.ceiling(-13.25,-1.95,-12.15,-6.35,3.39,'wood','dark',1.45,'z'); k.floor(-7.6,-1.95,-13.65,-12.15,3.39,'wood',True); k.floor(-13.25,-11,-13.65,-12.15,3.39,'wood',True); k.ceiling(-13.25,-1.95,-13.65,-6.35,6.8,'white','dark',1.9,'z',(.08,.14)); k.pipe(-12.4,-13,7,8.6)
     # lustre a roue
     k.chandelier(-7.6,2.75,-9.2,3.4); k.chandelier(-9.2,5.9,-9.2,6.8)
-    # escalier de la salle, meuble a bouteilles devant
+    # escalier de la salle, meuble du bar devant
     k.steps(-6.2,-11,-13.65,-12.15,.2,UP,'wood','dark',14,(-12.2,)); k.railing((-11,-12.1),(-7.55,-12.1),UP,'dark'); k.railing((-7.55,-13.62),(-7.55,-12.1),UP,'dark')
-    g.box((-11.8,.2,-12.15),(-8,2.5,-11.95),'dark','B'); g.box((-11.88,2.5,-12.2),(-7.92,2.66,-11.8),'wood'); [g.box((x,.2,-11.95),(x+.12,2.5,-11.84),'wood','BT',rot=True) for x in(-11.8,-8.12)]; g.box((-11.8,.2,-11.95),(-8,.9,-11.84),'dark','B')
-    for y in(.92,1.70): g.box((-11.68,y-.05,-11.95),(-8.12,y,-11.80),'wood'); g.sign((-11.66,y,-11.93),(-8.14,y,-11.93),(-8.14,y+.70,-11.93),(-11.66,y+.70,-11.93),'bottles')
+    put(g,'meuble-bar',-9.9,.2,-11.98)
     # l'etage : salle de jeu et chambre
     k.block((-5.9,-5.55,-9.2,-6.35),[(4.75,'batten','7a4a34'),(4.83,'dark',None),(6.8,'plaster','f0cf8e')],UP); k.ink(C); g.box((-5.95,UP,-9.26),(-5.5,6.8,-9.18),'trim','BT',rot=True); k.ink(None)
     k.floor(-11.9,-8.5,-10.8,-7.9,UP+.008,'dark'); k.floor(-11.75,-8.65,-10.65,-8.05,UP+.014,'paperr'); k.floor(-5,-3.3,-9.4,-7.7,UP+.01,'curtain')

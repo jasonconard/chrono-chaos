@@ -175,6 +175,11 @@ const AROUND: readonly Hall[] = [
 const INSIDE: readonly Thing[] = [
   // Le saloon
   { piece: "comptoir", x: 20.1, z: 19.3, turn: 90 },
+  { piece: "meuble-bar", x: 21.65, z: 19.4, turn: 270 },
+  ...[17.8, 18.1, 18.5, 19, 19.3, 19.9, 20.2, 20.6, 21].map((z, k) => ({
+    ...{ piece: k % 4 === 2 ? "cruche" : "bouteille" },
+    ...{ x: 21.65, z, y: 1.5 },
+  })),
   { piece: "piano", x: 17, z: 13.75, turn: 90 },
   { piece: "table-jeu", x: 14, z: 16.3 },
   { piece: "table-jeu", x: 17.4, z: 17 },
@@ -338,7 +343,6 @@ const OUTSIDE: readonly Thing[] = [
 const SIGNS: readonly Sign[] = [
   { image: "soif", x: 16, z: 22.21, y: 8.8, to: "s", wide: 5.5, high: 0.86 },
   { image: "relais", x: 26, z: 25.2, y: 4.35, to: "s", wide: 5.6, high: 0.82 },
-  { image: "bottles", x: 21.82, z: 19.4, y: 1.9, to: "w", wide: 3.6, high: 1 },
   {
     image: "crachat",
     x: 21.82,

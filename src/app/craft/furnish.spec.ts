@@ -137,9 +137,9 @@ describe("meubler", () => {
       things.forEach((thing, at) => {
         if (SHAPES[thing.piece]) {
           const below = things.findIndex((_, k) =>
-            ridersOf(full, k).things.includes(at),
+            ridersOf(full, k).includes(at),
           );
-          const own = new Set([at, below, ...ridersOf(full, at).things]);
+          const own = new Set([at, below, ...ridersOf(full, at)]);
           expect(blockedBy(lattice, thing, own), thing.piece).toBeNull();
         }
       });

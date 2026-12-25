@@ -115,11 +115,10 @@ sack(-16.75,0,-10.8,10,.9); sack(-16.75,0,-11.35,60,.8); sack(-16.75,.42,-11.05,
 def _(g):
     with g.frame(-9.2,0.2,-10.0):
         g.at(0,0,1.4); g.box((-11.4,.2,-11.68),(-7,1.24,-11.12),'dark',stretch=4); g.box((-11.5,1.24,-11.78),(-6.9,1.36,-11.0),'wood'); g.bar((-11.4,.45,-10.98),(-7,.45,-10.98),.03,'gold',5); [g.box((x,.3,-11.12),(x+.08,1.2,-11.06),'gold') for x in(-11.3,-9.9,-8.5,-7.2)]
-        for i,x in enumerate((-11.2,-10.6,-9.2,-7.7)): g.lathe((x,1.36,-11.4),[(.045,0),(.045,.16),(.018,.21),(.018,.29)],['cactus','rust','glass','gold'][i],6)
         g.home()
 put(g,'comptoir',-9.2,0.2,-10.0)
 @piece('table-tonneau','Table sur un tonneau','saloon',True)
-def _(g): barrel(0,0,0); g.lathe((0,.86,0),[(.55,0),(.55,.09)],'wood',10); g.lathe((.2,.95,-.1),[(.05,0),(.05,.18),(.02,.24),(.02,.32)],'rust',6); g.box((-.25,.95,.05),(-.1,.965,.27),'white')
+def _(g): barrel(0,0,0); g.lathe((0,.86,0),[(.55,0),(.55,.09)],'wood',10); g.box((-.25,.95,.05),(-.1,.965,.27),'white')
 for x,z in((-10.45,-7.65),(-5.35,-9.85),(-3.85,-7.65)): put(g,'table-tonneau',x,.2,z,x*30)
 @piece('piano','Piano','saloon',True)
 def _(g):
@@ -174,14 +173,14 @@ put(g,'fauteuil-barbier',28.9,0.2,-9.4)
 @piece('miroir-barbier','Tablette et miroir du barbier','barbier',False)
 def _(g):
     with g.frame(31.66,1.0,-9.5):
-        g.box((31.25,1.0,-10.6),(31.66,1.08,-8.4),'wood'); g.box((31.58,1.3,-10.2),(31.66,2.4,-8.8),'gold'); g.box((31.55,1.38,-10.1),(31.6,2.32,-8.9),'glass'); [g.lathe((31.4,1.08,z),[(.05,0),(.05,.14),(.02,.2)],m,6) for z,m in((-10.2,'blue'),(-9.9,'red'),(-8.8,'cactus'))]
+        g.box((31.25,1.0,-10.6),(31.66,1.08,-8.4),'wood'); g.box((31.58,1.3,-10.2),(31.66,2.4,-8.8),'gold'); g.box((31.55,1.38,-10.1),(31.6,2.32,-8.9),'glass')
 put(g,'miroir-barbier',31.66,1.0,-9.5)
 # ---- sherif [-7.4,.6] x [6.6,13.6] : la facade regarde le nord
 for i,(n,x,y) in enumerate((('want1',-4.62,1.25),('want2',-1.62,1.3),('want3',-1.62,2.35))): g.sign((x+.55,y,6.57),(x,y,6.57),(x,y+.74,6.57),(x+.55,y+.74,6.57),n)
-@piece('bureau-sherif','Bureau et sa lampe','shérif',True)
+@piece('bureau-sherif','Bureau','shérif',True)
 def _(g):
     with g.frame(-1.1,0.2,9.9):
-        g.box((-1.66,1.12,8.92),(-.54,1.22,10.88),'dark'); [g.box((-1.6,.2,a),(-.6,1.12,a+.55),'wood') for a in(9.0,10.25)]; g.box((-1.52,.45,9.55),(-1.46,1.12,10.25),'wood'); [g.box((-.6,y,a+.2),(-.57,y+.05,a+.35),'gold') for a in(9.0,10.25) for y in(.45,.8)]; g.box((-1.3,1.22,9.5),(-.95,1.235,9.95),'white'); g.lathe((-.85,1.22,10.4),[(.1,0),(.02,.05),(.02,.3)],'gold',6); g.lathe((-.85,1.5,10.4),[(.13,0),(.05,.16)],'cactus',6)
+        g.box((-1.66,1.12,8.92),(-.54,1.22,10.88),'dark'); [g.box((-1.6,.2,a),(-.6,1.12,a+.55),'wood') for a in(9.0,10.25)]; g.box((-1.52,.45,9.55),(-1.46,1.12,10.25),'wood'); [g.box((-.6,y,a+.2),(-.57,y+.05,a+.35),'gold') for a in(9.0,10.25) for y in(.45,.8)]; g.box((-1.3,1.22,9.5),(-.95,1.235,9.95),'white')
 put(g,'bureau-sherif',-1.1,0.2,9.9)
 # soupirail de la cellule, sur le mur du fond
 g.box((-6.65,2.25,13.16),(-5.25,3.05,13.25),'stone'); g.box((-6.5,2.4,13.13),(-5.4,2.9,13.17),'water'); [g.bar((-6.4+i*.18,2.38,13.11),(-6.4+i*.18,2.92,13.11),.018,'iron') for i in range(6)]
@@ -245,7 +244,7 @@ things.furnish(g); alive=things.moving()
 import outskirts
 outskirts.fence(g); land=Part(); outskirts.far(land)
 buildings.build(g)
-import bibliotheque; bibliotheque.write('town',HERE)
+import bibliotheque; things.fragile(Part(),json.load(open(os.path.join(HERE,'props.json')))); bibliotheque.write('town',HERE)
 if 'pieces' in sys.argv: bibliotheque.export('town',HERE); sys.exit()
 import audit
 BL=json.load(open(os.path.join(HERE,'blocks.json'))); audit.settle(g,blocks=[b for b in BL if not b.get('hidden') and not b.get('rise') and not b.get('edge')]); audit.ghosts(g,json.load(open(os.path.join(HERE,'walk.json')))); audit.phantoms(g,BL)

@@ -1,5 +1,6 @@
 import { STRIDE } from "./bake";
 import { type Blueprint, type Hall, type Thing } from "./blueprint";
+import { breaks } from "./breakables";
 import { shiftOf } from "./build-room";
 import { kitOnDisk } from "./kit-on-disk";
 import { Lattice } from "./lattice";
@@ -80,7 +81,7 @@ describe("ce qui a changé entre deux cartes", () => {
 
 describe("la même coquille", () => {
   it("ne regarde ni les objets, ni les points de jeu, ni ce qui se casse", () => {
-    const moved = moveThing({ ...plan, props: [] }, 0, things[0]!);
+    const moved = moveThing(plan, 0, things[0]!);
     expect(sameShell(plan, moved)).toBe(true);
     const spawns = [{ x: 3, z: 3 }];
     expect(sameShell(plan, { ...plan, spawns, name: "Autre" })).toBe(true);
@@ -108,13 +109,12 @@ describe("cacher un objet soudé", () => {
     "retire exactement ses triangles : %s",
     (_, plan) => {
       const { zones, shade } = bake(plan);
-      const all = plan.things!.length;
-      // Chacun est quelque part, et une seule fois
+      // Chacun est quelque part, et une seule fois, sauf ce qui se casse
       const owned = zones.flatMap(({ spans }) =>
         Array.from(spans).filter((_, k) => k % 3 === 0),
       );
       expect(owned.sort((a, b) => a - b)).toEqual(
-        Array.from({ length: all }, (_, k) => k),
+        plan.things!.flatMap((thing, k) => (breaks(thing) ? [] : [k])),
       );
       for (const zone of [...zones, shade]) {
         const { index, spans } = zone;
@@ -223,7 +223,7 @@ describe("l'ombre d'une carte", () => {
     const ranks = new Set(shade.spans.filter((_, k) => k % 3 === 0));
     // (le chat se traverse : au fond d'une salle, il n'a pas d'ombre)
     expect([...ranks].sort()).toEqual([0, 2]);
-    expect(ridersOf(plan, 0).things).toEqual([1]);
+    expect(ridersOf(plan, 0)).toEqual([1]);
     // Dehors, si
     const out = { ...plan, things: [{ piece: "chat", x: 13, z: 9 }] };
     expect([...bake(out).shade.spans.filter((_, k) => k % 3 === 0)]).toEqual([

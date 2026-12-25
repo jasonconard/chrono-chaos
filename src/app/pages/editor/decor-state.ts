@@ -117,7 +117,7 @@ export class DecorState {
       ...{ magnet: this.magnet(), turn, lift, look },
       scale: from ? this.state.plan().things?.[from.at]?.scale : undefined,
     });
-    return { things: [thing], props: [], refused, snap, guide };
+    return { things: [thing], refused, snap, guide };
   });
   /** Ce que la bulle en dit */
   readonly word = computed((): string => {
@@ -138,7 +138,7 @@ export class DecorState {
     const plan = this.state.plan();
     const { at } = one.from;
     const moved = moveThing(plan, at, landed.things[0]!).things ?? [];
-    return [at, ...ridersOf(plan, at).things].flatMap((k) => moved[k] ?? []);
+    return [at, ...ridersOf(plan, at)].flatMap((k) => moved[k] ?? []);
   });
   readonly marks = computed((): Marks | null => {
     const landed = this.landed();
@@ -234,9 +234,6 @@ export class DecorState {
     } else {
       for (const thing of landed.things) {
         plan = addThing(plan, thing).plan;
-      }
-      if (landed.props.length > 0) {
-        plan = { ...plan, props: [...(plan.props ?? []), ...landed.props] };
       }
     }
     this.carried.set(null);

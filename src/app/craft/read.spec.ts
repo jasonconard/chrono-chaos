@@ -2,6 +2,7 @@ import type { Blueprint, Hall } from "./blueprint";
 import { readBlueprint } from "./read";
 import { SAMPLES } from "./samples";
 import { GUSTAVE } from "./sample-small";
+import { MOST_THINGS } from "./settle-thing";
 import { setFinish } from "./tune";
 
 const again = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
@@ -29,9 +30,7 @@ describe("lire une carte enregistrée", () => {
     const full = {
       ...("plan" in outcome ? outcome.plan : PLAN),
       ground: undefined,
-      props: [
-        ...[{ kind: "vase", x: 3, y: 1, z: 3, size: [0.2, 0.4, 0.2], turn: 1 }],
-      ],
+      things: [{ piece: "vase", x: 3, z: 3, y: 0.8, turn: 57 }],
     };
     expect(readBlueprint(again(full))).toEqual(full);
   });
@@ -106,7 +105,7 @@ describe("lire une carte enregistrée", () => {
       { ...PLAN, kits: many(61, { ...spot, gives: "health" }) },
       { ...PLAN, kits: [{ ...spot, gives: "or" }] },
       { ...PLAN, spawns: [{ x: Infinity, z: 3 }] },
-      { ...PLAN, things: many(2001, { ...spot, piece: "tonneau" }) },
+      { ...PLAN, things: many(MOST_THINGS + 1, { ...spot, piece: "tonneau" }) },
       { ...PLAN, things: [{ x: 90, z: 3, piece: "tonneau" }] },
       { ...PLAN, flights: many(61, { ...spot, to: "n" }) },
       { ...PLAN, flights: [{ ...spot, to: "n", level: 3 }] },
@@ -159,7 +158,6 @@ describe("lire une carte enregistrée", () => {
     expect(read!.things).toEqual([{ piece: "tonneau", x: 4, z: 4 }]);
     expect(read!.things![0]).not.toHaveProperty("secret");
     expect(read!.signs?.map(({ image }) => image)).toEqual(["bar"]);
-    expect(read!.props).toEqual([]);
   });
 
   it("ne garde aucun lien avec ce qu'elle a lu", () => {

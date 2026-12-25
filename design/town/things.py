@@ -117,10 +117,35 @@ def hoofs(g,n=7,step=.62):
     for i in range(n): x=(i-n/2)*step; z=.16*(-1)**i+.12*sin(i); g.lathe((x,.012,z),[(.085,0),(.085,.003)],'track',7,caps=(0,1)); g.lathe((x-.03,.018,z),[(.04,0),(.04,.002)],'sack',5,caps=(0,1))
 @piece('niche','Niche du chien absent','rue',True)
 def kennel(g,w=.8,h=.75,d=.9): g.box((-w/2,0,-d/2),(w/2,h*.65,d/2),'wood','B'); g.gable(-w/2,w/2,-d/2,d/2,h*.65,.3,'shingle','wood','z',.08,.05); g.box((-.17,0,d/2),(.17,.4,d/2+.006),'black','B'); g.lathe((.62,0,.3),[(.12,0),(.10,.07)],'iron',7,cap='water')
-@piece('pasteques','Étal de pastèques','rue',True)
-def melons(g,w=1.2,h=.62,d=.8):
-    legs(g,w/2-.08,d/2-.08,h*.5); g.slab([(-w/2,h*.55,d/2),(w/2,h*.55,d/2),(w/2,h,-d/2),(-w/2,h,-d/2)],.05,'wood'); g.box((-w/2,h*.4,d/2-.02),(w/2,h*.7,d/2+.02),'dark')
-    [g.ball((-w/2+.2+i*.27,h*(.62+.38*j/2)+.10,d/2-.16-j*.25),.125,'melon',8,5) for j in range(3) for i in range(4)]
+@piece('etal-primeurs','Étal','rue',True)
+def stall(g,w=1.2,h=.6,d=.8):
+    """vide : ses pasteques se cassent (sim/town.ts)"""
+    legs(g,w/2-.08,d/2-.08,h-.06); g.box((-w/2,h-.06,-d/2),(w/2,h,d/2),'wood'); [g.box((-w/2-.02,h-.12,z),(w/2+.02,h+.05,z+.04),'dark') for z in(-d/2-.02,d/2-.02)]; [g.box((x,h-.12,-d/2+.02),(x+.04,h+.05,d/2-.02),'dark') for x in(-w/2-.02,w/2-.02)]
+@piece('meuble-bar','Meuble de bar','saloon',True)
+def backbar(g,w=3.8,h=2.46,d=.34):
+    """dos au nord ; un placard, des tonnelets, puis l'etagere aux bouteilles, vide : elles se cassent (sim/town.ts)"""
+    z0,z1=-d/2,d/2; g.box((-w/2,0,z0),(w/2,.98,z1-.04),'dark','B'); g.box((-w/2,.98,z0),(w/2,h-.16,z0+.05),'dark','BT')
+    for i in range(4): x=-w/2+.16+i*.88; g.box((x,.12,z1-.04),(x+.84,.86,z1-.015),'wood','N'); g.lathe((x+(.76 if i%2==0 else .08),.52,z1-.015),[(.022,0),(.022,.025)],'gold',6,'z')
+    g.box((-w/2-.03,.98,z0),(w/2+.03,1.03,z1),'wood'); g.box((-w/2+.1,1.45,z0+.05),(w/2-.1,1.5,z1-.02),'wood'); [g.box((x,1.03,z0),(x+.1,h-.16,z1-.02),'wood','BT',rot=True) for x in(-w/2,w/2-.1)]; g.box((-w/2-.08,h-.16,z0),(w/2+.08,h,z1+.03),'wood')
+    for i in range(11): g.lathe((-1.6+i*.32,1.17,z0+.06),[(.115,0),(.14,.11),(.115,.22)],'barrel',7,'z',cap='wood')
+# ---- ce qui se casse : le jeu le dessine lui-meme (render/props-view.ts), a ces tailles ; ici, pour l'index et l'editeur de cartes
+@piece('bouteille','Bouteille','à casser')
+def bottle(g): g.lathe((0,0,0),[(.05,0),(.05,.204),(.018,.258),(.016,.34)],'cactus',8); g.lathe((0,.06,0),[(.0515,0),(.0515,.09)],'white',8,caps=(0,0))
+@piece('cruche','Cruche','à casser')
+def jug(g): g.lathe((0,0,0),[(.077,0),(.12,.1),(.058,.21),(.072,.32)],'rust',9,cap='black'); g.chain([(.062,.29,0),(.115,.27,0),(.12,.19,0),(.098,.14,0)],.014,'rust',4)
+@piece('vase','Vase','à casser')
+def vase(g):
+    g.lathe((0,0,0),[(.04,0),(.072,.12),(.032,.21),(.044,.235)],'white',8,cap='black'); g.lathe((0,.09,0),[(.069,0),(.0735,.03),(.062,.06)],'blue',8,caps=(0,0))
+    for i,m in enumerate(('red','yellow','white','red')): t=i*1.7; x,z=.065*cos(t),.065*sin(t); y=.34+.03*(i%2); g.bar((0,.22,0),(x,y,z),.005,'cactus',3); g.ball((x,y+.02,z),.03,m,5,4)
+@piece('lampe','Lampe à huile','à casser')
+def lamp(g): g.lathe((0,0,0),[(.075,0),(.07,.03),(.02,.05),(.02,.1),(.07,.13),(.06,.2),(.03,.22)],'gold',8); g.lathe((0,.22,0),[(.03,0),(.055,.06),(.03,.24)],'fire',8); g.lathe((0,.3,0),[(.13,0),(.06,.12)],'white',10,caps=(0,0))
+@piece('pasteque','Pastèque','à casser')
+def melon(g):
+    with g.move(0,.14,0,0,.14): g.ball((0,0,0),1,'melon',10,6)
+def fragile(g,spots):
+    """pour l'index seulement : g ne va pas dans la ville"""
+    names=dict(bottle='bouteille',jug='cruche',vase='vase',lamp='lampe',melon='pasteque'); high=dict(bottle=.34,jug=.32,vase=.42,lamp=.46,melon=.28)
+    for p in spots: h=p['size'][1]; k=p['kind']; put(g,names[k],p['x'],p['y']-h/2,p['z'],math.degrees(p.get('turn',0)),h/high[k])
 # ---- les places
 def pic(g,n,ax,c,sg,mid,y,h,rim=None,tilt=0):
     """une image sur un mur : ax la normale, c le mur, sg son sens, mid et y son centre"""
@@ -136,7 +161,7 @@ def furnish(g):
     [P('poule',x,0,z,t,.95,mat=m,tail=q) for x,z,t,m,q in((-19.6,6.3,40,'feather','rust'),)]
     P('ecriteau',-20.1,0,6.72,8,sign='poules',h=.62,k=.24); W('greve','z',.752,1,.4,1.18,.24)
     # ---- epicerie
-    W('sirop','z',-5.2,1,-22.0,.95,1.12); W('presque','x',-17,1,-12.25,1.55,.72,'dark'); W('prix','x',-17,1,-7.75,1.5,.5); P('pasteques',-16.55,0,-14.35,90)
+    W('sirop','z',-5.2,1,-22.0,.95,1.12); W('presque','x',-17,1,-12.25,1.55,.72,'dark'); W('prix','x',-17,1,-7.75,1.5,.5); P('etal-primeurs',-16.55,0,-14.35,90)
     P('balai',-16.8,0,-13.05,90)
     # ---- saloon : la salle, puis l'etage
     W('haricots','z',-6.7,-1,-9.5,1.95,.86,'dark'); W('crachat','z',-6.7,-1,-5.65,1.9,.8); P('roue-fortune',-1.97,2.25,-11.05,-90) ; W('borgne','x',-1.98,-1,-7.35,2.15,1.0,'gold'); W('bataille','x',-13.23,1,-11.3,2.1,.72,'gold',3); W('desert','x',-13.23,1,-7.1,2.1,.7,'gold',-2)

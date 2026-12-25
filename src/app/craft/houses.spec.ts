@@ -54,16 +54,9 @@ const listed = (list: readonly object[] | undefined) =>
       ),
     )
     .sort();
-/** Un tour complet compte pour rien (radians) */
-const wound = (map: Blueprint) =>
-  map.props?.map(({ turn = 0, ...prop }) => ({
-    ...prop,
-    turn: round(Math.cos(turn)) + round(Math.sin(turn)) * 10,
-  }));
 const same = (a: Blueprint, b: Blueprint) => {
   expect(a.houses).toEqual(b.houses);
   expect(listed(a.things)).toEqual(listed(b.things));
-  expect(listed(wound(a))).toEqual(listed(wound(b)));
 };
 
 describe("poser un bâtiment", () => {
@@ -119,8 +112,6 @@ describe("poser un bâtiment", () => {
     const map = plan({ things, houses: [{ id: "saloon", x: 2, z: 2 }] });
     expect(settle(map, "saloon", 30, 20).refused).toBe("most");
     expect(settle(map, "saloon", 30, 20, 0, 0).refused).toBeNull();
-    const props = Math.max(...HOUSES.map((spec) => spec.props.length));
-    expect(props * MOST_HOUSES).toBeLessThanOrEqual(500);
   });
 
   it("ne se gêne pas lui-même, mais gêne les autres", () => {
@@ -169,7 +160,6 @@ describe("un bâtiment et ce qu'il contient", () => {
     const map = addHouse(plan(), house);
     expect(map.houses).toEqual([house]);
     expect(map.things).toEqual(housed(house).things);
-    expect(map.props ?? []).toEqual(housed(house).props);
     expect([map.spawns, map.arms, map.kits]).toEqual([[], [], undefined]);
     // On relit la même carte
     const saved = JSON.parse(JSON.stringify(map)) as unknown;
@@ -265,7 +255,6 @@ describe("un bâtiment et ce qu'il contient", () => {
     expect(next.houses).toEqual([from, to]);
     expect(next.things!.slice(0, map.things!.length)).toEqual(moved.things);
     expect(next.things!.length).toBe(2 * map.things!.length);
-    expect(next.props?.length ?? 0).toBe(2 * (map.props?.length ?? 0));
     // (son fauteuil a bougé, dans la copie aussi)
     const chairs = next.things!.filter(({ piece }) => piece === chair.piece);
     const { w } = houseRect(from);

@@ -2,11 +2,13 @@
 import { existsSync } from "node:fs";
 import { Nav } from "../sim/nav";
 import type { Blueprint, Hall, Rect, Thing } from "./blueprint";
+import { breaks } from "./breakables";
 import { buildRoom, shiftOf } from "./build-room";
 import { DRESSES } from "./dresses";
 import { Lattice } from "./lattice";
 import { LOTS, type Lot, lotOf, settleLot } from "./lots";
 import { objectOf } from "./objects";
+import { MOST_THINGS } from "./settle-thing";
 import { overlaps, solidsOf } from "./thing-box";
 import { ridersOf } from "./things";
 
@@ -48,9 +50,7 @@ const clash = (things: readonly Thing[]): string[] =>
       .slice(i + 1)
       .filter(
         (b) =>
-          !ridersOf({ ...EMPTY, things }, i).things.includes(
-            things.indexOf(b),
-          ) &&
+          !ridersOf({ ...EMPTY, things }, i).includes(things.indexOf(b)) &&
           solidsOf(a).some((one) =>
             solidsOf(b).some((other) => overlaps(one, other)),
           ),
@@ -94,20 +94,19 @@ describe("les lots", () => {
       const lattice = new Lattice(plan);
       for (const quarters of [0, 1, 2, 3]) {
         const at = facing(plan, quarters);
-        const { things, props, refused, rect } = settleLot(
+        const { things, refused, rect } = settleLot(
           ...([lattice, lot, at, quarters] as const),
         );
         expect(refused).toBeNull();
         // Rien n'a été laissé de côté, et tout est dans ses cases
         expect(things).toHaveLength(lot.things.length);
-        expect(props).toHaveLength(lot.props?.length ?? 0);
         expect([rect.w, rect.d]).toEqual(
           quarters % 2 === 0 ? [lot.w, lot.d] : [lot.d, lot.w],
         );
         expect(things.filter((one) => !inside(rect, one))).toEqual([]);
         expect(clash(things)).toEqual([]);
 
-        const full = { ...plan, things, props };
+        const full = { ...plan, things };
         const { blocks, leap, home } = buildRoom(full);
         const nav = new Nav(blocks, leap, home);
         const [dx, dz] = shiftOf(new Lattice(full));
@@ -136,13 +135,13 @@ describe("les lots", () => {
 
   it.each(LOTS.map((lot) => [lot.id, lot] as const))(
     "%s : ce qu'on casse est posé sur quelque chose",
-    (_, { things, props = [] }) => {
-      const plan = { ...bare(LOTS[0]!), things, props };
-      const held = new Set(things.flatMap((_, k) => ridersOf(plan, k).props));
-      const floor = props.flatMap(({ y, size }, k) =>
-        Math.abs(y - size[1] / 2) < 0.05 ? [k] : [],
+    (_, { things }) => {
+      const plan = { ...bare(LOTS[0]!), things };
+      const held = new Set(things.flatMap((_, k) => ridersOf(plan, k)));
+      const loose = things.filter(
+        (one, k) => breaks(one) && !held.has(k) && (one.y ?? 0) > 0.05,
       );
-      expect(new Set([...held, ...floor]).size).toBe(props.length);
+      expect(loose).toEqual([]);
     },
   );
 });
@@ -193,7 +192,7 @@ describe("poser un lot", () => {
   it("est refusé quand la carte ne peut plus rien garder", () => {
     const plan = bare(bed);
     const pebble = { piece: "pierre", x: 1, z: 1 };
-    const things = Array.from({ length: 1998 }, () => pebble);
+    const things = Array.from({ length: MOST_THINGS - 2 }, () => pebble);
     const lattice = new Lattice({ ...plan, things });
     expect(settleLot(lattice, bed, facing(plan, 0), 0).refused).toBe("full");
   });
@@ -205,11 +204,10 @@ describe("poser un lot", () => {
       halls: [...plan.halls, { ...plan.halls[0]!, level: 1 }],
     };
     const at = { ...facing(plan, 0), level: 1 };
-    const { things, props, refused } = settleLot(
+    const { things, refused } = settleLot(
       ...([new Lattice(floors), bed, at, 0] as const),
     );
     expect(refused).toBeNull();
     expect(things.every(({ level }) => level === 1)).toBe(true);
-    expect(props.every(({ y }) => y > 3.8)).toBe(true);
   });
 });

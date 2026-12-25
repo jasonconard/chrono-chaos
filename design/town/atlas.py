@@ -4,7 +4,7 @@ import os,random,math,sys
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.append(os.path.join(HERE,'..','decors'))
 from planche import Painter,shelves
 CELLS='wood dark white red iron gold stone rock canvas cactus glass rope black straw yellow green blue purple shingle leather fire barrel bone water stripe skin sack rust'.split()
-# nom : (x, y, largeur, hauteur) en pixels
+# nom : (x, y, largeur, hauteur) en pixels ; « bottles » ne sert plus : les bouteilles sont de vrais objets, qui se cassent
 SIGNS=dict(gate=(512,256,300,44),saloon=(0,256,256,40),hotel=(256,256,224,40),barber=(0,300,224,36),bank=(228,300,128,32),sheriff=(360,300,150,32),store=(0,340,150,32),forge=(154,340,100,28),want1=(258,340,30,40),want2=(292,340,30,40),want3=(326,340,30,40),clock=(360,340,40,40),keys=(404,340,60,40),piano=(0,384,64,16),bottles=(70,384,128,36),rip1=(204,384,44,30),rip2=(250,384,44,30),rip3=(296,384,44,30))
 # matieres des batiments, a droite ; les claires (clap, batten, scales, plaster, trim) prennent la teinte donnee aux sommets
 MORE='clap batten scales plaster trim brick adobe field log tin slate copper paperr paperg paperp tile stained lit curtain dirtwood limestone hide pig feather melon paper track jean pink mane rind web'.split()

@@ -1,5 +1,4 @@
 import type { Block } from "../sim/room";
-import type { PropSpot } from "../sim/props";
 import {
   type Blueprint,
   type House,
@@ -101,10 +100,10 @@ const stairsOf = ({ flights = [] }: Blueprint): Volume[] =>
     ];
   });
 
-/** Pose ce bâtiment, avec ses meubles et ses choses à casser */
+/** Pose ce bâtiment, avec ses meubles et ce qui est dessus */
 export function addHouse(plan: Blueprint, house: House): Blueprint {
-  const { things, props } = housed(house);
-  return received(plan, house, { spawns: [], arms: [], things, props });
+  const { things } = housed(house);
+  return received(plan, house, { spawns: [], arms: [], things });
 }
 
 /** Le met à cette place, dans ce sens ; tout ce qu'il contient le suit */
@@ -118,13 +117,13 @@ export function moveHouse(plan: Blueprint, at: number, to: House): Blueprint {
 
 /** Un autre, avec les mêmes meubles aux mêmes places ; les points de jeu ne se copient pas */
 export function copyHouse(plan: Blueprint, at: number, to: House): Blueprint {
-  const { things, props, signs, ...stamp } = lifted(plan, at).stamp;
+  const { things, signs, ...stamp } = lifted(plan, at).stamp;
   const { w, d, halls } = stamp;
   return received(
     plan,
     to,
     brought(
-      { ...{ things, props, signs }, ...{ w, d, halls, spawns: [], arms: [] } },
+      { ...{ things, signs }, ...{ w, d, halls, spawns: [], arms: [] } },
       plan.houses![at]!,
       to,
     ),
@@ -205,22 +204,19 @@ function makeRoom(
 ): Blueprint {
   const { rect, blocks } = housed(house);
   const base = house.level ?? 0;
-  const { things = [], props = [] } = plan;
+  const { things = [] } = plan;
   const under = (level: number, spot: Pick<Where, "x" | "z">) =>
     level === base && covers(rect, spot);
-  if (
-    !things.some((one) => under(one.level ?? 0, one)) &&
-    !props.some((one) => covers(rect, one))
-  ) {
+  if (!things.some((one) => under(one.level ?? 0, one))) {
     return plan;
   }
   const solids = [...blocks.map(boxOf), ...furniture.flatMap(solidsOf)];
   const isFree = (box: Box) => !solids.some((one) => overlaps(one, box));
-  const raised = <T extends Thing | PropSpot>(one: T): T => {
+  const raised = (one: Thing): Thing => {
     const up = stepIn(house, base, one.x, one.z) ?? 0;
     return up ? { ...one, y: round((one.y ?? 0) + up) } : one;
   };
-  const [gone, broken] = [new Set<number>(), new Set<number>()];
+  const gone = new Set<number>();
   const ready = things.map((one, k) => {
     if (!under(one.level ?? 0, one)) {
       return one;
@@ -228,31 +224,12 @@ function makeRoom(
     const next = raised(one);
     const { box } = objectOf(one.piece) ?? {};
     if (box && !isFree(placed(box, next))) {
-      const riders = ridersOf(plan, k);
-      [k, ...riders.things].forEach((at) => gone.add(at));
-      riders.props.forEach((at) => broken.add(at));
-    }
-    return next;
-  });
-  const left = props.map((one, k) => {
-    if (!covers(rect, one)) {
-      return one;
-    }
-    const next = raised(one);
-    const [a, b, c] = next.size.map((size) => size / 2) as [
-      number,
-      number,
-      number,
-    ];
-    const { x, y, z } = next;
-    if (!isFree([x - a, y - b, z - c, x + a, y + b, z + c])) {
-      broken.add(k);
+      [k, ...ridersOf(plan, k)].forEach((at) => gone.add(at));
     }
     return next;
   });
   return {
     ...plan,
-    ...(plan.things && { things: ready.filter((_, k) => !gone.has(k)) }),
-    ...(plan.props && { props: left.filter((_, k) => !broken.has(k)) }),
+    things: ready.filter((_, k) => !gone.has(k)),
   };
 }

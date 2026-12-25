@@ -1,4 +1,4 @@
-import type { PropKind, PropSpot } from "../sim/props";
+import type { PropKind } from "../sim/props";
 import {
   type Blueprint,
   type Cut,
@@ -31,6 +31,8 @@ import { PIECES } from "./pieces";
 import { MOST_HOUSES, houseOf, houseVolume } from "./house-list";
 import { type Volume, fits, isTaken } from "./stamp";
 import { SMALLEST } from "./tune";
+import { thingFrom } from "./breakables";
+import { MOST_THINGS } from "./settle-thing";
 
 /** Le plus long nom d'une carte, et le plus de chaque chose qu'elle contient */
 export const LONGEST_MAP_NAME = 24;
@@ -39,9 +41,8 @@ const MOST = {
     halls: 200,
     houses: MOST_HOUSES,
     flights: 60,
-    things: 2000,
+    things: MOST_THINGS,
     signs: 200,
-    props: 500,
   },
   ...{ spawns: 60, arms: 60, kits: 60 },
 } as const;
@@ -238,19 +239,30 @@ function readSign(from: Raw): Sign | null {
     : null;
 }
 
-function readProp(from: Raw): PropSpot | null {
+/** Avant, ce qui se casse avait sa propre liste */
+function readProp(from: Raw): Thing | null {
   const { kind, x, y, z, size } = from;
   if (!has(KINDS, kind)) {
     return null;
   }
   const [a, b, c] = Array.isArray(size) ? (size as unknown[]) : [];
   const long = (value: unknown) => number(value, 0.01, TALL);
-  return {
+  return thingFrom({
     kind: kind as PropKind,
     ...{ x: number(x, 0, FIELD), y: number(y, -TALL, TALL) },
     ...{ z: number(z, 0, FIELD), size: [long(a), long(b), long(c)] },
     ...some(from, "turn", (turn) => number(turn, -1e3, 1e3)),
-  };
+  });
+}
+
+/** Ses objets, ceux qui se cassent compris */
+function thingsOf({ things, props }: Raw): readonly Thing[] | undefined {
+  return things === undefined && props === undefined
+    ? undefined
+    : [
+        ...listOf(things ?? [], MOST.things, readThing),
+        ...listOf(props ?? [], MOST.things, readProp),
+      ].slice(0, MOST.things);
 }
 
 /**
@@ -276,6 +288,7 @@ export function readBlueprint(value: unknown): Blueprint | null {
       const rect = readRect(objectOf(ground));
       return fits({}, rect) ? rect : refuse();
     });
+    const things = thingsOf(from);
     const built = some(from, "houses", (all) =>
       listOf(all, MOST.houses, readHouse),
     );
@@ -294,7 +307,7 @@ export function readBlueprint(value: unknown): Blueprint | null {
       halls: rooms,
       ...built,
       ...some(from, "flights", (all) => listOf(all, MOST.flights, readFlight)),
-      ...some(from, "things", (all) => listOf(all, MOST.things, readThing)),
+      ...(things && { things }),
       ...some(from, "signs", (all) => listOf(all, MOST.signs, readSign)),
       spawns: listOf(spawns, MOST.spawns, (one) => readPlace(one)),
       arms: listOf(arms, MOST.arms, (one) => ({
@@ -328,7 +341,6 @@ export function readBlueprint(value: unknown): Blueprint | null {
       ...some(from, "gates", (all) =>
         listOf(all, POINTS.gate.most, (one) => readPlace(one)),
       ),
-      ...some(from, "props", (all) => listOf(all, MOST.props, readProp)),
       ...some(from, "mood", readMood),
     };
   } catch (error) {

@@ -25,9 +25,8 @@ describe("les bâtiments détachés de la ville", () => {
     const count = Object.fromEntries(
       HOUSES.map(([id, { furniture }]) => [id, furniture.length]),
     );
-    // (le meuble à bouteilles du saloon est bâti : il ne compte pas)
     expect(count).toEqual({
-      ...{ saloon: 18, hotel: 6, bank: 0, church: 11, barn: 2 },
+      ...{ saloon: 21, hotel: 6, bank: 0, church: 11, barn: 2 },
       ...{ forge: 3, sheriff: 3, barber: 3 },
     });
     HOUSES.flatMap(([, { furniture }]) => furniture).forEach((block) =>

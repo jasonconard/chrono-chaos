@@ -1,5 +1,4 @@
 import type { PaneSpot } from "../sim/glass";
-import type { PropSpot } from "../sim/props";
 import type { Block } from "../sim/room";
 import { TOWN } from "../sim/town";
 import { TOWN_HOUSES, type TownHouse } from "../sim/town-houses";
@@ -14,6 +13,7 @@ import {
   type Side,
   type Thing,
 } from "./blueprint";
+import { thingFrom } from "./breakables";
 
 export type HouseId = keyof typeof TOWN_HOUSES;
 
@@ -41,7 +41,6 @@ interface Fabric {
   readonly doors: readonly Door[];
   /** Ce qui le meuble : des objets de la carte, une fois posé */
   readonly things: readonly Thing[];
-  readonly props: readonly PropSpot[];
 }
 
 /** Un bâtiment connu, tel qu'il est tourné dans la ville */
@@ -104,7 +103,7 @@ function wallsOf(blocks: readonly Block[], levels: number): HouseWall[] {
 function specOf(id: HouseId): HouseSpec {
   const { min, max, front, levels, shell, panes, exits }: TownHouse =
     TOWN_HOUSES[id];
-  const { things, pieces, triangles } = HOUSE_THINGS[id]!;
+  const { things: furniture, pieces, triangles } = HOUSE_THINGS[id]!;
   const [wide, deep] = [max[0] - min[0], max[1] - min[1]];
   // (le mur d'une salle voisine déborde d'une demi-épaisseur : il ne touche rien)
   const [w, d] = [wide, deep].map((v) => Math.ceil(v + 2 * HALF - 1e-6));
@@ -113,6 +112,15 @@ function specOf(id: HouseId): HouseSpec {
   const near = <T extends { readonly x: number; readonly z: number }>(
     one: T,
   ) => ({ ...one, x: one.x + dx, z: one.z + dz });
+  const things = [
+    ...furniture,
+    // (ce qui s'y casse vient du jeu, le reste du dessin de la ville)
+    ...(TOWN.props ?? [])
+      .filter(
+        ({ x, z }) => x > min[0] && x < max[0] && z > min[1] && z < max[1],
+      )
+      .flatMap((prop) => thingFrom(near(prop)) ?? []),
+  ];
   // (le kit dessine aussi ceux que la ville laissait au jeu)
   const blocks = shell.map((block): Block => ({
     ...shifted(block, dx, 0, dz),
@@ -129,11 +137,6 @@ function specOf(id: HouseId): HouseSpec {
       triangles,
     ),
     ...(id === "saloon" ? { swings: true } : {}),
-    props: (TOWN.props ?? [])
-      .filter(
-        ({ x, z }) => x > min[0] && x < max[0] && z > min[1] && z < max[1],
-      )
-      .map(near),
   };
 }
 
@@ -167,7 +170,7 @@ const RISE = { "x+": "z+", "z+": "x-", "x-": "z-", "z-": "x+" } as const;
 
 /** Un quart de tour dans le sens des aiguilles, d'une emprise profonde de `d` */
 const turned = (
-  { blocks, walls, panes, doors, things, props }: Fabric,
+  { blocks, walls, panes, doors, things }: Fabric,
   d: number,
 ): Fabric => ({
   blocks: blocks.map(({ min, max, rise, ...block }) => ({
@@ -184,10 +187,6 @@ const turned = (
   // (les objets comptent leurs degrés dans l'autre sens)
   things: things.map(({ x, z, turn = 0, ...thing }) => ({
     ...{ ...thing, x: round(d - z), z: x, turn: (turn + 270) % 360 },
-  })),
-  props: props.map(({ x, z, size: [a, b, c], turn = 0, ...prop }) => ({
-    ...{ ...prop, x: round(d - z), z: x },
-    ...{ size: [c, b, a] as const, turn: turn - Math.PI / 2 },
   })),
 });
 
@@ -270,7 +269,7 @@ export function housed(house: House): Housed {
 function settle(house: House): Housed {
   const { id, x, z, level = 0, turn = 0 } = house;
   const spec = houseOf(id)!;
-  const { walls, panes, doors, things, props, ...fabric } = spinOf(spec, turn);
+  const { walls, panes, doors, things, ...fabric } = spinOf(spec, turn);
   const up = level * STOREY;
   const near = <T extends { readonly x: number; readonly z: number }>(
     one: T,
@@ -285,6 +284,5 @@ function settle(house: House): Housed {
       ...(up ? { level: (thing.level ?? 0) + level } : {}),
       ...(degrees ? { turn: degrees } : {}),
     })),
-    props: props.map((one) => ({ ...near(one), y: round(one.y + up) })),
   };
 }

@@ -177,7 +177,7 @@ def _(g):
     with g.frame(-15.3,0,-5.85):
         table(-16.4,-6.4,-14.2,-5.3,.95,'wood'); drum(-16.0,1.14,-5.85,1.5,10); [g.lathe((x,.96,z),[(.13,0),(.14,.08),(.05,.14)],m,7) for x,z,m in((-14.6,-6.0,'bread'),(-14.7,-5.6,'cheese'),(-15.1,-6.15,'red'))]; g.box((-15.0,.955,-5.75),(-14.55,.97,-5.7),'steel')
 put(g,'table-cuisine',-15.3,0,-5.85)
-wall_sign('jars',('z',-8.65,1),-17.9,-16.1,1.5,2.7,.12,'dark'); wall_sign('jars',('x',-11.85,-1),-2.0+.0,-.6,1.5,2.4,.12,'dark')
+# (aucun bocal peint ici : dans un defi, on y casse les vrais)
 wall_sign('menu',('x',-11.85,-1),-3.1,-2.08,1.2,2.0,.05); wall_sign('menu',('x',-11.5,1),-1.75,-.25,1.0,2.12,.05,'dark'); wall_sign('kitchen',('x',-11.5,1),-5.5,-3.7,3.1,3.7,.07)
 @piece('jambon-pendu','Provision pendue','cuisine')
 def _(g,mat='meat'): g.bar((0,0,0),(0,-.65,0),.012,'rope'); g.lathe((0,-1.2,0),[(.03,0),(.15,.12),(.13,.34),(.04,.55)],mat,6)

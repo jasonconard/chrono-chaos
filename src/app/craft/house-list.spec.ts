@@ -110,7 +110,7 @@ describe("les bâtiments d'une carte", () => {
       expect(level < levels && y >= 0).toBe(true);
     }
     expect(triangles).toBeGreaterThan(furniture + 2000);
-    expect(triangles).toBeLessThanOrEqual(14_000);
+    expect(triangles).toBeLessThanOrEqual(16_000);
     // (un pan de mur sur chaque côté, sauf la façade ouverte de la forge)
     const sides = new Set(walls.map(({ side }) => side));
     const all = id === "forge" ? ["s", "w", "e"] : ["n", "s", "w", "e"];

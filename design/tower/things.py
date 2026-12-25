@@ -290,11 +290,12 @@ def build(g,wall_sign):
     for x,n in((-5,'compta'),(2.2,'ventes'),(9,'sav')): put(g,'enseigne-service',x,M+3.2,10.6,0,n=n)
     for i,(x,z) in enumerate(((-6.9,8.3),(.2,13.4),(5.6,8.4),(11.6,13.2),(-2.6,8.2),(15.0,11.4))): put(g,'dalle-ouverte',x,M+3.2,z,90*(i%4),n=4+i%3)
     for x,z in((-3.8,10.0),(3.4,11.3),(7.8,11.4)): put(g,'crayons-plafond',x,M+3.2,z,n=9+int(x)%4)
-    toys=('sapin-mini','cactus','peluche','agrafeuse-gelee','gobelets','pizza'); i=0
+    toys=('machine-a-ecrire','canard-bain','peluche','agrafeuse-gelee','gobelets','pizza'); i=0
     for x in(-5,2.2,9):
         for side in(-1.2,1.2):
             for z,t in((10.0,180),(11.2,0)): s=1 if t else -1; n=toys[(i*5+i//6)%6]; put(g,n,x+side-s*.32,M+.75,z+s*.17,t+(i*37)%50-25,.62 if n=='pizza' else 1); i+=1
-    put(g,'cactus',16.0,M+1.35,7.9); put(g,'gobelets',15.9,M+1.35,9.6,90); put(g,'peluche',-8.9,M+1.35,13.1,90)
+    # (ni cactus ni sapin sur les bureaux : dans un defi, on y casse les vraies plantes)
+    put(g,'cactus',16.0,M+1.35,7.9); put(g,'sapin-mini',16.0,M+1.35,8.75); put(g,'gobelets',15.9,M+1.35,9.6,90); put(g,'peluche',-8.9,M+1.35,13.1,90)
     # le grand prix des chaises, tout le long du couloir du sud
     put(g,'circuit',-7.3,M,6.6); put(g,'enseigne-service',-7.3,M+3.2,6.6,90,n='grandprix',w=1.6); put(g,'grille-depart',-8.2,M,6.1,180); put(g,'grille-depart',-9.3,M,7.3,180); put(g,'chaise-course',-9.3,M,7.3,90,mat='red',n='n61'); put(g,'chaise-course',12.6,M,-3.2,200,mat='blue',n='n62')
     for x,z in((-3.0,5.6),(1.6,6.9),(6.2,5.7),(10.6,6.8)): put(g,'cone',x,M,z)

@@ -22,6 +22,7 @@ import {
 } from "three/tsl";
 import { BRIGHT, shine } from "../craft/bake";
 import type { Blueprint, Thing } from "../craft/blueprint";
+import { breaks } from "../craft/breakables";
 import { shiftOf } from "../craft/build-room";
 import { readKit } from "../craft/kit";
 import { Lattice } from "../craft/lattice";
@@ -320,6 +321,10 @@ export class CraftView implements Decor {
       return !from || !known.get(from)!.has(thing);
     };
     this.missing = (plan.things ?? []).flatMap((thing) => {
+      // (ce qui se casse n'est jamais soudé : props-view.ts)
+      if (breaks(thing)) {
+        return [];
+      }
       const body = lacks(squareOf(thing.x + dx, thing.z + dz), thing);
       const shadow = lacks(SHADE, thing);
       return body || shadow ? { thing, body, shadow } : [];

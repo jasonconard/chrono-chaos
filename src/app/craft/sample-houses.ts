@@ -18,7 +18,6 @@ export const RUE_NEUVE: Blueprint = {
   ground: { x: 0, z: 0, w: 56, d: 42 },
   halls: [],
   houses: HOUSES,
-  props: HOUSES.flatMap((house) => housed(house).props),
   things: [
     ...HOUSES.flatMap((house) => housed(house).things),
     { piece: "diligence", x: 25, z: 21 },
@@ -46,7 +45,7 @@ export const RUE_NEUVE: Blueprint = {
     { x: 24.25, z: 10.75, slot: 4 },
     { x: 22.25, z: 31.75, slot: 5 },
     { x: 9.25, z: 30.25, slot: 2 },
-    { x: 45.75, z: 11.25, slot: 3 },
+    { x: 44.25, z: 11.25, slot: 3 },
     { x: 35.25, z: 11.25, slot: 4 },
     { x: 46.75, z: 30.25, slot: 5 },
   ],

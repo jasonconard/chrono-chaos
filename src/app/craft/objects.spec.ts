@@ -50,9 +50,9 @@ describe("les objets à poser", () => {
     }
   });
 
-  it("toutes les lampes sont sous « Lumières », sauf celle du bureau", () => {
+  it("toutes les lampes sont sous « Lumières », sauf celle qui se casse", () => {
     const lit = OBJECTS.filter(({ family }) => family === "lights");
-    const others = Object.keys(LAMPS).filter((id) => id !== "bureau-sherif");
+    const others = Object.keys(LAMPS).filter((id) => id !== "lampe");
     expect(lit.map(({ id }) => id).sort()).toEqual(others.sort());
   });
 });

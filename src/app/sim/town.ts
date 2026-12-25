@@ -103,7 +103,7 @@ const store: Block[] = [
   model("rock", [-22, 2.4, -7.4], [-20.2, 3.35, -7]),
   model("rock", [-18.8, 2.4, -7.4], [-17, 3.35, -7]),
   box("crate", [-20, 2.4, -14], [-19, 3.4, -13]),
-  // L'étal de pastèques, contre le mur
+  // L'étal, contre le mur
   ...raised([-17, 0, -14.95], [-16.15, 0.62, -13.75], 0.3),
 ];
 
@@ -199,13 +199,13 @@ const set = (
 
 /** De quoi s'exercer : bouteilles, cruches et pastèques, qui se cassent */
 const props: PropSpot[] = [
-  // Le saloon : le comptoir, le haut du meuble à bouteilles, les tables, l'étage
+  // Le saloon : le comptoir, l'étagère du bar, les tables, l'étage
   ...set("bottle", BOTTLE, 1.36, [
     ...([-10.2, -9.8, -8.7, -8.3] as const).map((x) => [x, -10.05] as const),
   ]),
-  ...set("bottle", BOTTLE, 2.66, [
-    ...([-11.5, -11.1, -10.7, -10.2, -9.8, -9.3, -8.8, -8.4] as const).map(
-      (x) => [x, -12] as const,
+  ...set("bottle", BOTTLE, 1.7, [
+    ...([-11.5, -11.1, -10.6, -10.2, -9.7, -9.2, -8.7, -8.3] as const).map(
+      (x) => [x, -11.93] as const,
     ),
   ]),
   ...set("jug", JUG, 1.15, [
@@ -225,6 +225,12 @@ const props: PropSpot[] = [
   ...set("melon", MELON, 1, [
     [-16.1, 2.95],
     [-15.7, 3.2],
+  ]),
+  // L'étal, à côté de l'épicerie
+  ...set("melon", MELON, 0.6, [
+    ...([-14.74, -14.35, -13.96] as const).flatMap((z) =>
+      [-16.74, -16.36].map((x) => [x, z] as const),
+    ),
   ]),
   ...set("bottle", BOTTLE, 1.7, [
     [9.25, 0.35],
@@ -250,6 +256,13 @@ const props: PropSpot[] = [
     [16.5, -13.4],
   ]),
   ...set("bottle", BOTTLE, 1.22, [[-1.45, 10.6]]),
+  ...set("lamp", LAMP, 1.22, [[-0.85, 10.4]]),
+  // Les flacons du barbier, plus petits
+  ...set("bottle", [0.06, 0.2, 0.06], 1.08, [
+    [31.54, -10.3],
+    [31.54, -10.05],
+    [31.54, -8.7],
+  ]),
   // La grange, l'hôtel et la plateforme du château d'eau
   ...set("jug", JUG, 1.1, [
     [-13.3, 12.45],

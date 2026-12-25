@@ -42,6 +42,7 @@ import {
 import { rimPieces } from "./rim-pieces";
 import { rimOf } from "./rims";
 import { SHAPES } from "./shapes";
+import { breaks } from "./breakables";
 
 /** On garde ce qui est du côté négatif : a·x + b·y + c·z ≤ d, dans le repère de la pièce */
 export type Plane = readonly [a: number, b: number, c: number, d: number];
@@ -90,7 +91,8 @@ const HOOK = 0.5;
 /**
  * La liste des pièces à souder pour dessiner une carte, dans le repère du monde. Elle
  * ne lit que la grille (lattice.ts), comme les blocs : on touche ce qu'on voit. `leaves` :
- * les battants aussi, fermés ; en jeu, ils bougent et se dessinent à part (doors.ts).
+ * les battants aussi, fermés, et ce qui se casse ; en jeu, cela bouge et se dessine à part
+ * (doors.ts, breakables.ts).
  */
 export const placePieces = (lattice: Lattice, leaves = false): Placed[] =>
   settled(new Placer(lattice, postsOf(lattice), null, leaves));
@@ -139,7 +141,7 @@ class Placer {
     readonly lattice: Grid,
     private readonly posts: ReturnType<typeof postsOf>,
     private readonly cut: number | null,
-    /** Dessiner aussi les battants */
+    /** Dessiner aussi les battants, et ce qui se casse */
     private readonly leaves: boolean,
   ) {}
 
@@ -176,7 +178,11 @@ class Placer {
       }
     }
     this.placed.push(...placeHouses(plan, this.cut, this.leaves));
-    plan.things?.forEach((thing, at) => this.thing(thing, at));
+    plan.things?.forEach((thing, at) => {
+      if (this.leaves || !breaks(thing)) {
+        this.thing(thing, at);
+      }
+    });
     plan.signs?.forEach((sign) => this.sign(sign));
     if (plan.ground && this.shows(0)) {
       this.fence();

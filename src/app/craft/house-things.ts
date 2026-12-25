@@ -28,7 +28,7 @@ export const HOUSE_THINGS: Readonly<Record<string, Drawn>> = {
       ".1z",
       ".top",
     ],
-    triangles: 9724,
+    triangles: 9602,
     things: [
       { piece: "lanterne", x: 2.7, z: 11.45, y: 3.05 },
       { piece: "lanterne", x: 10.3, z: 11.45, y: 3.05 },
@@ -61,6 +61,7 @@ export const HOUSE_THINGS: Readonly<Record<string, Drawn>> = {
       },
       { piece: "lustre-roue", x: 6.5, z: 6.55, y: 2.75 },
       { piece: "lustre-roue", x: 4.9, z: 6.55, level: 1, y: 2.1 },
+      { piece: "meuble-bar", x: 4.2, z: 3.77, y: 0.2 },
       { piece: "table-jeu", x: 3.9, z: 6.35, level: 1 },
       { piece: "lit", x: 11.58, z: 7.2, level: 1 },
       { piece: "commode", x: 1.15, z: 6.85, level: 1 },

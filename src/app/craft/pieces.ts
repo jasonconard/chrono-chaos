@@ -9,8 +9,15 @@ export const PIECES: readonly string[] = [
   ...["abreuvoir", "charrette-foin", "cactus", "puits", "fagot", "enclume"],
   ...["latrines", "poteau-directions", "diligence", "cheval", "grille-guichet"],
   ...["harmonium", "autel", "banc-eglise", "pupitre", "fauteuil-barbier"],
-  ...["toilette", "porte-coffre", "ane", "niche", "pasteques", "chateau-eau"],
-  ...["croix-pierre", "tombe"],
+  ...[
+    "toilette",
+    "porte-coffre",
+    "ane",
+    "niche",
+    "etal-primeurs",
+    "chateau-eau",
+  ],
+  ...["croix-pierre", "tombe", "meuble-bar"],
   // Contre un mur, au plafond ou posés sur autre chose
   ...["lustre-roue", "lanterne", "bougie", "valises", "crachoir", "cible"],
   ...["porte-chapeaux", "echelle", "chat", "toile-araignee", "selle", "corde"],
@@ -21,4 +28,6 @@ export const PIECES: readonly string[] = [
   ...["miroir-barbier", "enseigne-barbier", "enseigne-dent", "tronc"],
   ...["corde-murale", "fers-a-cheval", "collier", "poule", "oiseau-noir"],
   ...["fleurs-tombe", "linge-long", "panneau-gare", "crottin"],
+  // Ce qui se casse (breakables.ts)
+  ...["bouteille", "cruche", "vase", "lampe", "pasteque"],
 ];

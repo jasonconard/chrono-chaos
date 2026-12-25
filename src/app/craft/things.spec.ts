@@ -17,9 +17,8 @@ const room: Hall = {
   ...{ x: 10, z: 10, w: 8, d: 6, dress: "saloon" },
   walls: { s: "door", n: "wall", e: "wall", w: "wall" },
 };
-const bottle = (x: number, z: number, y = 1.16) => ({
-  ...{ kind: "bottle" as const, x, y: y + 0.15, z },
-  size: [0.1, 0.3, 0.2] as const,
+const bottle = (x: number, y = 1.16) => ({
+  ...{ piece: "bouteille", x, y, z: 13 },
 });
 /** Un comptoir, son chat sur un registre, une bouteille ; et ce qui n'est pas dessus */
 const things: readonly Thing[] = [
@@ -29,23 +28,23 @@ const things: readonly Thing[] = [
   { piece: "lanterne", x: 14, z: 13, y: 2.6 },
   { piece: "crachoir", x: 14, z: 12.9 },
   { piece: "bougie", x: 17, z: 13, y: 1.16 },
+  ...[bottle(15), bottle(15, 0), bottle(17)],
 ];
 const plan: Blueprint = {
   ...{ version: 1, name: "essai", halls: [room], things },
   ...{ ground: { x: 0, z: 0, w: 30, d: 30 }, spawns: [], arms: [] },
-  props: [bottle(15, 13), bottle(15, 13, 0), bottle(17, 13)],
 };
 const pieces = ({ things = [] }: Blueprint) => things.map((one) => one.piece);
 
 describe("ce qui est posé sur un meuble", () => {
   it("se trouve de proche en proche, objets et bouteilles", () => {
-    expect(ridersOf(plan, 0)).toEqual({ things: [1, 2], props: [0] });
-    expect(ridersOf(plan, 1)).toEqual({ things: [2], props: [] });
-    expect(ridersOf(plan, 3)).toEqual({ things: [], props: [] });
+    expect(ridersOf(plan, 0)).toEqual([1, 2, 6]);
+    expect(ridersOf(plan, 1)).toEqual([2]);
+    expect(ridersOf(plan, 3)).toEqual([]);
     // Le chat de Gustave dort sur le comptoir, 8 cm trop haut
     const { things: some = [] } = GUSTAVE;
     const bar = some.findIndex(({ piece }) => piece === "comptoir");
-    const on = ridersOf(GUSTAVE, bar).things.map((at) => some[at]!.piece);
+    const on = ridersOf(GUSTAVE, bar).map((at) => some[at]!.piece);
     expect(on).toEqual(["chat"]);
   });
 
@@ -53,9 +52,10 @@ describe("ce qui est posé sur un meuble", () => {
     const next = moveThing(plan, 0, { ...things[0]!, x: 13, z: 12, y: 0.1 });
     expect(next.things![1]).toMatchObject({ x: 12, z: 12, y: 1.26 });
     expect(next.things![2]).toMatchObject({ x: 12.4, z: 12, y: 1.36 });
-    expect(next.things!.slice(3)).toEqual(things.slice(3));
-    expect(next.props![0]).toMatchObject({ x: 14, z: 12, y: 1.41 });
-    expect(next.props!.slice(1)).toEqual(plan.props!.slice(1));
+    expect(next.things![6]).toMatchObject({ x: 14, z: 12, y: 1.26 });
+    const left = (all: readonly Thing[]) =>
+      all.filter((_, k) => k > 2 && k !== 6);
+    expect(left(next.things!)).toEqual(left(things));
     expect(pieces(next)).toEqual(pieces(plan));
   });
 
@@ -64,10 +64,8 @@ describe("ce qui est posé sur un meuble", () => {
     // (90° envoient le nord à l'ouest : l'ouest va au sud)
     expect(next.things![1]).toMatchObject({ x: 14, z: 14, turn: 90, level: 1 });
     expect(next.things![2]).toMatchObject({ x: 14, z: 13.6, turn: 120 });
-    const { x, y, z, size, turn } = next.props![0]!;
-    expect([x, y, z]).toEqual([14, 5.11, 12]);
-    expect(size).toEqual([0.2, 0.3, 0.1]);
-    expect(turn).toBeCloseTo(Math.PI / 2);
+    const glass = { x: 14, y: 1.16, z: 12, turn: 90, level: 1 };
+    expect(next.things![6]).toMatchObject(glass);
     // Un tour complet ramène tout
     let back = plan;
     for (const angle of [90, 180, 270, 0]) {
@@ -76,7 +74,6 @@ describe("ce qui est posé sur un meuble", () => {
     expect(back.things).toMatchObject(
       things.map(({ piece, x, z }) => ({ piece, x, z })),
     );
-    expect(back.props![0]!.size).toEqual(plan.props![0]!.size);
   });
 
   it("garde le circuit d'une lampe", () => {
@@ -92,8 +89,7 @@ describe("ce qui est posé sur un meuble", () => {
 
   it("s'en va avec lui", () => {
     const next = removeThing(plan, 0);
-    expect(pieces(next)).toEqual(["lanterne", "crachoir", "bougie"]);
-    expect(next.props).toEqual(plan.props!.slice(1));
+    expect(next.things).toEqual([...things.slice(3, 6), ...things.slice(7)]);
     expect(pieces(removeThing(plan, 1))).not.toContain("chat");
   });
 
@@ -108,18 +104,22 @@ describe("ce qui est posé sur un meuble", () => {
     const short = moveThing(plan, 0, { piece: "tonneau", ...at });
     expect(short.things![1]!.y ?? 0).toBe(0);
     expect(short.things![2]!.y ?? 0).toBe(0);
-    expect(short.props![0]!.y).toBeCloseTo(0.15, 3);
+    expect(short.things![6]!.y ?? 0).toBe(0);
   });
 
   it("garde le rang de tous les objets, quoi qu'on mette à la place", () => {
     // (ce qui est dessus peut être avant lui dans la liste)
     const mixed = { ...plan, things: [...things.slice(1), things[0]!] };
+    const last = things.length - 1;
     for (const { id } of OBJECTS) {
-      const next = moveThing(mixed, 5, { piece: id, x: 15, z: 12, turn: 90 });
-      expect(pieces(next)).toEqual([...pieces(mixed).slice(0, 5), id]);
-      expect(next.props).toHaveLength(plan.props!.length);
-      const { things: all = [], props = [] } = next;
-      const low = [...all.map(({ y = 0 }) => y), ...props.map(({ y }) => y)];
+      const next = moveThing(mixed, last, {
+        piece: id,
+        x: 15,
+        z: 12,
+        turn: 90,
+      });
+      expect(pieces(next)).toEqual([...pieces(mixed).slice(0, last), id]);
+      const low = next.things!.map(({ y = 0 }) => y);
       expect(low.filter((y) => !Number.isFinite(y) || y < 0)).toEqual([]);
     }
   });

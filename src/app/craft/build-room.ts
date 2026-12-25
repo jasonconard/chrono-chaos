@@ -24,6 +24,7 @@ import { housed } from "./house-list";
 import { Edge, GROUND, type Grid, Lattice } from "./lattice";
 import { ashore, rimBlocks, voidsOf } from "./rims";
 import { type Box, SHAPES } from "./shapes";
+import { propsIn } from "./breakables";
 
 type Point = readonly [x: number, y: number, z: number];
 type Look = Block["look"];
@@ -655,7 +656,7 @@ export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
       gives: FIRST[arm.slot - 2]!,
     })),
     kits: plan.kits?.map((kit) => ({ ...at(kit), gives: kit.gives })),
-    props: plan.props?.map((prop) => ({
+    props: propsIn(plan).map((prop) => ({
       ...prop,
       x: prop.x + dx,
       z: prop.z + dz,

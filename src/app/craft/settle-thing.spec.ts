@@ -5,7 +5,7 @@ import { Lattice } from "./lattice";
 import { objectOf } from "./objects";
 import { CONCESSION } from "./sample-large";
 import { GUSTAVE } from "./sample-small";
-import { liftOf, settleThing } from "./settle-thing";
+import { MOST_THINGS, liftOf, settleThing } from "./settle-thing";
 import { spun } from "./thing-box";
 
 const free = { magnet: true, turn: null, lift: 0 } as const;
@@ -154,7 +154,7 @@ describe("ce qui est refusé", () => {
   });
 
   it("au-delà du nombre d'objets qu'une carte peut garder", () => {
-    const things = Array.from({ length: 2000 }, (): Thing => ({
+    const things = Array.from({ length: MOST_THINGS }, (): Thing => ({
       ...{ piece: "pierre", x: 1, z: 1 },
     }));
     const lattice = new Lattice(plan([], { things }));

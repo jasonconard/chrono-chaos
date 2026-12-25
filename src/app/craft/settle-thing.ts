@@ -53,7 +53,7 @@ export interface Settling {
 }
 
 /** Le plus d'objets dans une carte : read.ts refuse au-delà */
-export const MOST_THINGS = 2000;
+export const MOST_THINGS = 2500;
 /** De combien un mur attire ce qui s'y accroche, et ce qui s'y adosse (m) */
 const REACH = { hung: 1.5, leans: 0.8 } as const;
 /** À moins de cela du milieu d'un pan, on s'y met ; d'un coin, on s'y range (m) */

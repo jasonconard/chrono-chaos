@@ -33,7 +33,7 @@ export const LAMPS: Readonly<Record<string, LampSpec>> = {
     color: [1, 0.72, 0.4],
   },
   bougie: { up: 0.3, color: [1, 0.58, 0.26], power: 0.8, reach: 4.5 },
-  "bureau-sherif": { up: 1.5, color: [0.86, 1, 0.62], power: 0.7, reach: 4 },
+  lampe: { up: 0.34, color: [1, 0.78, 0.48], power: 0.9, reach: 5 },
 };
 
 const flameOf = (thing: Thing): Lamp | null => {
