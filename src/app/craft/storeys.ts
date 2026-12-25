@@ -1,5 +1,21 @@
 import { STOREY } from "./blueprint";
-import type { Grid } from "./lattice";
+import { GROUND, type Grid } from "./lattice";
+
+/** À ciel ouvert, sur le terrain : ni une salle, ni un bâtiment, ni le trou d'un escalier */
+export function outdoors(
+  grid: Pick<Grid, "cell" | "soilAt" | "houseAt" | "relief">,
+  i: number,
+  j: number,
+): boolean {
+  const level = grid.relief.flat ? 0 : grid.soilAt(i, j);
+  if (level === null) {
+    return false;
+  }
+  const cell = grid.cell(level, i, j);
+  // (vue de haut, la case d'un étage caché n'est plus là)
+  const own = !cell || (cell.hall === GROUND && cell.floor);
+  return own && grid.houseAt(level, i, j) === null;
+}
 
 /**
  * L'étage d'un point (en mètres sur la grille). Dehors, sur un terrain sculpté, c'est celui

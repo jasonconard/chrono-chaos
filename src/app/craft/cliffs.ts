@@ -209,7 +209,7 @@ class Sculptor {
   /**
    * Où se dessine un point de la grille à cette hauteur. L'arête d'une falaise ondule :
    * elle se creuse un peu, sauf au bord de l'eau, où elle avance pour ne pas s'en écarter.
-   * Sous un mur, son arête le porte.
+   * Sous un mur, son arête le porte ; à son pied, elle reste cachée dedans.
    */
   private point(i: number, j: number, y: number): Point {
     const { bounds } = this.lattice;
@@ -219,13 +219,14 @@ class Sculptor {
       return [x, y, z];
     }
     let [dx, dz] = [0, 0];
-    let [built, wet] = [false, false];
+    let [built, wet, foot] = [false, false, true];
     AROUND.forEach((side, k) => {
       const over = around[k]! - y;
       const c = this.cell(i, j, side.x, side.z);
       if (Math.abs(over) >= SAME) {
         dx += Math.sign(over) * side.x;
         dz += Math.sign(over) * side.z;
+        foot &&= over > 0;
       } else if (c >= 0) {
         built ||= this.kinds[c] === BUILT;
       }
@@ -234,7 +235,7 @@ class Sculptor {
     if (dx === 0 && dz === 0) {
       return [x, y, z];
     }
-    if (built) {
+    if (built && !foot) {
       return [x - BASE * Math.sign(dx), y, z - BASE * Math.sign(dz)];
     }
     const luck = chance(i * 4096 + j, Math.round(y * 20) + 500);

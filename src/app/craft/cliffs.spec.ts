@@ -1,4 +1,4 @@
-import { type Blueprint, type Mound, STOREY } from "./blueprint";
+import { type Blueprint, HALF, type Mound, STOREY } from "./blueprint";
 import { shiftOf } from "./build-room";
 import { landOf } from "./cliffs";
 import { Lattice } from "./lattice";
@@ -187,6 +187,17 @@ describe("le sol sculpté", () => {
     const ys = west.flat().map(([, y]) => y);
     expect(Math.min(...ys)).toBeCloseTo(0);
     expect(Math.max(...ys)).toBeCloseTo(STOREY);
+  });
+
+  it("ne perce pas le mur d'une salle adossée au pied d'une falaise", () => {
+    const hall = { x: 4, z: 10, w: 6, d: 5, dress: "saloon" };
+    const { rock } = both(map({ mounds: [mounds[0]!], halls: [hall] }));
+    const [dx, dz] = shiftOf(new Lattice(map({ mounds, halls: [hall] })));
+    const south = facets(rock)
+      .flat()
+      .filter(([x, , z]) => x - dx > 4.5 && x - dx < 9.5 && z - dz > 9);
+    expect(south.length).toBeGreaterThan(20);
+    south.forEach(([, , z]) => expect(z - dz).toBeLessThan(10 + HALF));
   });
 
   it("tient dans le budget sur une grande carte de collines", () => {

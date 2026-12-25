@@ -18,11 +18,17 @@ export interface Zone {
   /** La teinte, en lumière linéaire ; le quatrième octet est pour le ciel (bake.ts) */
   readonly colors: Uint8Array;
   readonly index: Uint32Array;
-  /** 1 : un objet ou une pièce fine, dont la lumière peut être moins fine ; 2, 3, 4 : la flamme d'un circuit */
+  /** 1 : un objet ou une pièce fine, dont la lumière peut être moins fine ; 2, 3, 4 : la flamme d'un circuit ; 5 : un brin d'herbe */
   readonly loose: Uint8Array;
   /** Où sont les coins de chaque objet dans `index` : son rang, le premier, et combien ; trois nombres par morceau */
   readonly spans: Uint32Array;
 }
+
+/** Dans `loose` : la première flamme, et l'herbe */
+export const [FIRE, TUFT] = [2, 5] as const;
+/** Une flamme : le rang de son circuit ; nul pour le reste */
+export const fireOf = (loose: number): number | null =>
+  loose >= FIRE && loose < TUFT ? loose - FIRE : null;
 
 /** Les deux qui ne sont pas des carrés : le terrain, et la roche de ses flancs */
 export const [EARTH, ROCK] = ["terrain", "roche"] as const;
@@ -253,8 +259,9 @@ function add(pile: Pile, one: Placed, part: KitPart): void {
   const [sx, sy, sz] = one.scale ?? [1, 1, 1];
   // (les murs d'un bâtiment méritent la même lumière que ceux d'une salle)
   const small = part.slot === "planche" && !one.piece.includes(".");
-  const loose = small || SLIM.test(one.piece) ? 1 : 0;
-  const flame = 2 + (one.circuit ?? 0);
+  const slim = small || SLIM.test(one.piece) ? 1 : 0;
+  const loose = one.piece.startsWith("herbe:") ? TUFT : slim;
+  const flame = FIRE + (one.circuit ?? 0);
   const emit = (
     ...[x, y, z, u, v]: [number, number, number, number, number]
   ): ((from: number) => number) => {

@@ -29,6 +29,7 @@ import { readKit } from "../craft/kit";
 import { Lattice } from "../craft/lattice";
 import { Nearby, Veil, changesOf, orderOf, sameShell } from "../craft/retouch";
 import { eraOf } from "../craft/rims";
+import { soilMap } from "../craft/soil-map";
 import { type Zone, squareOf } from "../craft/weld";
 import type { Baked } from "../craft/workshop";
 import type { Craft } from "../game/craft";
@@ -42,6 +43,7 @@ import { type Horizon, horizonFor } from "./horizon";
 import { KIT } from "./kit-files";
 import { LooseThings, type Missing, litGeometry } from "./loose-things";
 import { LAMPLIGHT } from "./moods";
+import { PaintedSoils } from "./painted-soils";
 import { poolsOf } from "./pools-view";
 import { shadowOnly } from "./shadow-only";
 import { cliffOf } from "./soils";
@@ -83,6 +85,7 @@ export class CraftView implements Decor {
   private readonly sand: MeshLambertNodeMaterial;
   /** La roche des flancs, s'il y en a : du relief ne vient pas sans recharger */
   private readonly crag: MeshLambertNodeMaterial | null = null;
+  private readonly soils: PaintedSoils | null = null;
   private readonly maps: readonly Texture[];
   private readonly pieces = new Map<string, Piece>();
   /** Ce qui reste à remplacer, une étape par image ; chacune rend le maillage neuf */
@@ -113,7 +116,15 @@ export class CraftView implements Decor {
     const cliff = last.made.rock && cliffOf(eraOf(last.plan));
     this.maps = cliff ? [map, cliff] : [map];
     this.painted = this.material(texture(map, uv()).rgb);
-    this.sand = this.material(texture(earth, positionWorld.xz.div(2)).rgb);
+    // (sans sol peint, la matière d'une carte ne change pas)
+    const soils = soilMap(craft.plan);
+    if (soils) {
+      this.soils = new PaintedSoils();
+      this.soils.show(soils, shiftOf(this.lattice));
+    }
+    this.sand = this.material(
+      this.soils?.paint ?? texture(earth, positionWorld.xz.div(2)).rgb,
+    );
     if (cliff) {
       this.crag = this.material(texture(cliff, uv().mul(CRAG / 2)).rgb);
     }
@@ -228,9 +239,8 @@ export class CraftView implements Decor {
     this.loose?.dispose();
     this.sky.dispose();
     disposeTree(this.root);
-    [this.painted, this.sand, this.crag, ...this.maps].forEach((one) =>
-      one?.dispose(),
-    );
+    const { painted, sand, crag, soils, maps } = this;
+    [painted, sand, crag, soils, ...maps].forEach((one) => one?.dispose());
   }
 
   /** Tout ce qu'il faut remplacer pour montrer cette carte, une étape par maillage */

@@ -1,6 +1,8 @@
 import { type Era, HALF, type Side } from "./blueprint";
 import { DROP, RAW } from "./caps";
 import { DRESSES, type Dress, type Paint, type Slot } from "./dresses";
+import { fenceParts } from "./fences";
+import { grassParts } from "./grass";
 import type { Kit, KitPart } from "./kit";
 import type { Lattice } from "./lattice";
 import type { Placed } from "./place-pieces";
@@ -461,11 +463,15 @@ export function rimParts(name: string): readonly KitPart[] | undefined {
   return made.get(name);
 }
 
-/** Une pièce du kit, ou du bord d'un terrain */
+/** Une pièce du kit, du bord d'un terrain, d'une clôture, ou une touffe d'herbe */
 export const partsOf = (
   kit: Kit,
   piece: string,
-): readonly KitPart[] | undefined => kit.get(piece) ?? rimParts(piece);
+): readonly KitPart[] | undefined =>
+  kit.get(piece) ??
+  grassParts(piece) ??
+  fenceParts(kit, piece) ??
+  rimParts(piece);
 
 const paints = (
   look: Dress["look"],

@@ -133,6 +133,26 @@ describe("la lumière de la maquette", () => {
     expect(model.glow!.some((one) => one.some((v) => v > 150))).toBe(true);
   });
 
+  it("éteint les lampes d'une salle de plateau qu'on ne montre pas", () => {
+    const brightest = (thing: Thing, level: number) => {
+      const plan: Blueprint = {
+        ...{ version: 1, name: "Plateau", spawns: [], arms: [] },
+        ground: { x: 0, z: 0, w: 24, d: 24 },
+        mounds: [{ x: 4, z: 4, w: 16, d: 16, high: STOREY }],
+        halls: [{ ...LEFT, x: 8, z: 8, level: 1 }],
+        things: [thing],
+      };
+      const { glow, zones } = modelOf(plan, kit, { level, roofs: false });
+      return glow!
+        .slice(zones.length)
+        .reduce((most, one) => one.reduce((a, b) => Math.max(a, b), most), 0);
+    };
+    const inside = lamp(11, 9, { level: 1 });
+    expect(brightest(inside, 0)).toBe(0);
+    // (dehors, sur le plateau, elle se voit, et son sol aussi)
+    expect(brightest(lamp(6, 6, { level: 1 }), 0)).toBeGreaterThan(100);
+  });
+
   it("dit l'heure de la carte, et le soir sans réglage", () => {
     const shown = { level: 0, roofs: false };
     const night = { ...SAMPLES.petite, mood: { hour: "night" } } as const;

@@ -21,6 +21,7 @@ import {
 } from "./blueprint";
 import { outsideLook } from "./dresses";
 import { mainLand } from "./earth";
+import { fenceBlocks } from "./fences";
 import { housed } from "./house-list";
 import { Edge, GROUND, type Grid, Lattice } from "./lattice";
 import { ashore, rimBlocks, voidsOf } from "./rims";
@@ -168,7 +169,7 @@ class Builder {
     const walled = ashore([...this.m.blocks, ...land], plan);
     return {
       walled: [...walled, ...homes.flatMap(({ blocks }) => blocks)],
-      around: [...this.rails, ...this.outside],
+      around: [...this.rails, ...fenceBlocks(lattice), ...this.outside],
       panes: [...panesOf(lattice), ...homes.flatMap(({ panes }) => panes)],
     };
   }

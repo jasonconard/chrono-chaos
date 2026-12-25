@@ -90,7 +90,7 @@ export interface Baked {
 /** Les blocs suffisent à leur ombre, ou bien elle ne se verrait pas */
 const COVERED = new RegExp(
   "^(mur|facade|bande|sol|plafond|seuil|rive|poutre|escalier|parapet$|angle" +
-    "|corniche|volets|faitage|frise|lanterne|chaine|panneau" +
+    "|corniche|volets|faitage|frise|lanterne|chaine|panneau|herbe" +
     // (un bâtiment : ses étages, mais pas son toit)
     "|[a-z]+\\.\\d)",
 );

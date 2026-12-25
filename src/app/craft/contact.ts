@@ -1,7 +1,7 @@
 import { STOREY, isOpening } from "./blueprint";
 import { shiftOf } from "./build-room";
 import type { Grid } from "./lattice";
-import { EARTH, ROCK, type Zone } from "./weld";
+import { EARTH, ROCK, TUFT, type Zone } from "./weld";
 
 /** Jusqu'où un mur assombrit le sol, et jusqu'à quelle hauteur il s'assombrit (m) */
 const REACH = 1.8;
@@ -9,6 +9,9 @@ const FOOT = 1.2;
 /** La lumière qui reste tout contre un mur, et au pied d'un objet */
 const FLOOR = 0.42;
 const BASE = 0.6;
+
+/** Vue de si haut, une herbe se perdrait dans son sol : elle y est plus vive */
+const FRESH = 1.6;
 
 /** De 0, contre un mur, à 1 : en douceur, vite au début */
 const ease = (far: number) => {
@@ -75,7 +78,8 @@ export function soften(
     return FLOOR + (1 - FLOOR) * field;
   };
   const land = grid.relief.flat ? null : new Hollows(grid);
-  for (const { places, normals, colors, count, square } of zones) {
+  for (const zone of zones) {
+    const { places, normals, colors, count, square, loose } = zone;
     const earth = land && (square === EARTH || square === ROCK);
     for (let i = 0; i < count; i++) {
       const y = places[3 * i + 1]!;
@@ -90,6 +94,14 @@ export function soften(
         const near = square === EARTH && level <= shown;
         const walls = near ? floored(level, px, pz) : 1;
         light = Math.min(walls, land.at(px + ax, y, pz + az));
+      } else if (loose[i] === TUFT) {
+        // (une herbe a la lumière du sol, un peu plus sombre au pied)
+        const high = grid.relief.heightAt(px, pz);
+        const lit = Math.min(1, 0.72 + 1.4 * Math.max(0, y - high));
+        for (let k = 0; k < 3; k++) {
+          colors[4 * i + k] = Math.min(255, FRESH * colors[4 * i + k]!);
+        }
+        light = lit * floored(high > STOREY - 0.01 ? 1 : 0, px, pz);
       } else {
         const level = Math.floor(y / STOREY + 0.005);
         const up = y - (land?.under(px, y, pz) ?? level * STOREY);
