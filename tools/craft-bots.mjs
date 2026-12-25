@@ -1,0 +1,123 @@
+/**
+ * Fait jouer les bots seuls sur une carte, et dit où ils vont, s'ils restent coincés, et
+ * ce que coûte un pas de simulation. Une carte officielle se mesure de la même façon.
+ *
+ *     node tools/craft-bots.mjs moyenne town     (5 parties de 3 min chacune)
+ */
+import { build } from "esbuild";
+
+const { outputFiles } = await build({
+  stdin: {
+    contents: `
+export { SAMPLES } from "./src/app/craft/samples";
+export { Lattice } from "./src/app/craft/lattice";
+export { buildRoom, shiftOf } from "./src/app/craft/build-room";
+export { ARENAS } from "./src/app/sim/arenas";
+export { createWorld, stepWorld } from "./src/app/sim/world";
+export { Nav } from "./src/app/sim/nav";
+`,
+    ...{ resolveDir: process.cwd(), loader: "ts" },
+  },
+  ...{ bundle: true, write: false, format: "esm", platform: "node" },
+});
+const code = Buffer.from(outputFiles[0].text).toString("base64");
+const sim = await import(`data:text/javascript;base64,${code}`);
+
+const still = {
+  ...{ moveX: 0, moveY: 0, yaw: 0, pitch: 0 },
+  ...{ jump: false, fire: false, reload: false },
+};
+const TROUPE = [
+  ...["cowboy", "rosa", "rascasse", "noel", "alba", "juno", "cowboy", "rosa"],
+];
+const [GAMES, SECONDS, NEAR] = [5, 180, 1.5];
+const percent = (part, all) => `${Math.round((1000 * part) / all) / 10} %`;
+
+for (const id of process.argv.slice(2)) {
+  const plan = sim.SAMPLES[id];
+  const room = plan ? sim.buildRoom(plan) : sim.ARENAS[id];
+  const nav = new sim.Nav(room.blocks, room.leap);
+  // Un carreau d'un mètre par endroit où l'on marche
+  const spots = new Map();
+  nav.eachCell((cell) => {
+    const [x, y, z] = [nav.x(cell), nav.height(cell), nav.z(cell)];
+    const key = `${Math.floor(x)},${Math.round(y)},${Math.floor(z)}`;
+    if (!spots.has(key)) spots.set(key, { x, y, z, seen: 0 });
+  });
+  const tiles = new Map();
+  for (const spot of spots.values()) {
+    const key = `${Math.floor(spot.x / 4)},${Math.floor(spot.z / 4)}`;
+    tiles.set(key, [...(tiles.get(key) ?? []), spot]);
+  }
+  let [alive, rooted, kills, spent, steps] = [0, 0, 0, 0, 0];
+  const stuck = [];
+  for (let seed = 1; seed <= GAMES; seed++) {
+    const world = sim.createWorld(room, { bots: TROUPE, seed });
+    world.me.safe = Infinity;
+    const idle = world.fighters.map(() => 0);
+    for (let s = 0; s < SECONDS; s++) {
+      const before = world.fighters.map(({ body }) => ({ ...body }));
+      const from = performance.now();
+      for (let i = 0; i < 60; i++) {
+        sim.stepWorld(world, still, 1 / 60, () => undefined);
+        if (i % 15 === 0) {
+          const start = performance.now();
+          for (const { body, alive, brain } of world.fighters) {
+            if (!alive || !brain) continue;
+            const [ci, cj] = [Math.floor(body.x / 4), Math.floor(body.z / 4)];
+            for (let a = ci - 1; a <= ci + 1; a++)
+              for (let b = cj - 1; b <= cj + 1; b++)
+                for (const spot of tiles.get(`${a},${b}`) ?? [])
+                  if (
+                    Math.hypot(spot.x - body.x, spot.z - body.z) < NEAR &&
+                    Math.abs(spot.y - body.y) < 1
+                  )
+                    spot.seen++;
+          }
+          spent -= performance.now() - start;
+        }
+      }
+      spent += performance.now() - from;
+      steps += 60;
+      world.fighters.forEach(({ body, alive: up, brain }, i) => {
+        if (!up || !brain) return;
+        alive++;
+        const { x, z } = before[i];
+        const still = Math.hypot(body.x - x, body.z - z) < 0.05;
+        const calm = !brain.hideout && !brain.visible;
+        if (still && calm) rooted++;
+        idle[i] = still && calm ? idle[i] + 1 : 0;
+        if (idle[i] === 6) stuck.push([seed, body.x, body.y, body.z]);
+      });
+    }
+    kills += world.fighters.reduce((sum, f) => sum + f.kills, 0);
+  }
+  const all = [...spots.values()];
+  const seen = all.filter(({ seen }) => seen);
+  console.log(
+    `${id} : ${room.blocks.length} blocs, ${percent(seen.length, all.length)} des ${all.length} carreaux visités,`,
+    `immobiles ${percent(rooted, alive)} du temps, ${stuck.length} coincés plus de 6 s,`,
+    `${kills} éliminations, ${(spent / steps).toFixed(3)} ms par pas`,
+  );
+  stuck.slice(0, 6).forEach((where) => console.log("  coincé", where));
+  if (plan) {
+    // Salle par salle : la part de ses carreaux où un bot est passé
+    const lattice = new sim.Lattice(plan);
+    const [dx, dz] = sim.shiftOf(lattice);
+    const shy = plan.halls.flatMap(({ x, z, w, d, level = 0, dress }) => {
+      const own = all.filter(
+        (spot) =>
+          Math.abs(spot.y - level * 3.8) < 0.5 &&
+          spot.x - dx > x &&
+          spot.x - dx < x + w &&
+          spot.z - dz > z &&
+          spot.z - dz < z + d,
+      );
+      const been = own.filter(({ seen }) => seen).length;
+      return been < own.length * 0.75
+        ? [`${dress} ${x},${z} étage ${level} : ${percent(been, own.length)}`]
+        : [];
+    });
+    console.log("  salles peu visitées :", shy.join(" ; ") || "aucune");
+  }
+}

@@ -10,6 +10,7 @@ import {
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { Sounds } from "../audio/sounds";
+import { SAMPLES } from "../craft/samples";
 import { loadLoadout } from "../game/loadout";
 import {
   DEFAULTS,
@@ -151,6 +152,18 @@ const YES_NO = [
               </a>
             }
           </nav>
+          <h2>Debug : cartes faites de modules (essai, contre des bots)</h2>
+          <nav aria-label="Cartes d’essai">
+            @for (sample of samples; track sample.id) {
+              <a
+                class="button"
+                routerLink="/jeu"
+                [queryParams]="{ essai: sample.id }"
+              >
+                {{ sample.name }}
+              </a>
+            }
+          </nav>
         </section>
       }
     </div>
@@ -168,6 +181,11 @@ export class SettingsPanelComponent {
   readonly closed = output<void>();
   protected readonly places = MAP_IDS;
   protected readonly maps = MAPS;
+  protected readonly samples = Object.entries(SAMPLES).map(
+    ([id, { name }]) => ({
+      ...{ id, name },
+    }),
+  );
   protected readonly levels = [
     { key: "volume", label: "Volume" },
     { key: "effects", label: "Tirs et bruits" },

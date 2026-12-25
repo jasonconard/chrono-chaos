@@ -16,6 +16,9 @@ const WAYS = [
     [0, -1],
   ] as const),
 ];
+/** Côté d'un carreau où l'on range les blocs, et de combien il déborde (m) */
+const TILE = 4;
+const AROUND = 3;
 /** Un bot accepte de sauter dans le vide jusqu'à cette hauteur (m) */
 const DROP = 2.2;
 
@@ -63,8 +66,9 @@ export class Nav {
     this.w = Math.ceil((max(0) - this.x0) / CELL);
     this.h = Math.ceil((max(2) - this.z0) / CELL);
     this.size = this.w * this.h;
+    const around = tiled(blocks);
     const floors = Array.from({ length: this.size }, (_, i) =>
-      standing(blocks, this.x(i), this.z(i)),
+      standing(around(this.x(i), this.z(i)), this.x(i), this.z(i)),
     );
     const levels = Math.max(1, ...floors.map(({ length }) => length));
     const count = this.size * levels;
@@ -82,7 +86,7 @@ export class Nav {
     this.rank = new Float32Array(count);
     this.from = new Int32Array(count);
     this.cells = this.keepReachable(blocks);
-    this.linkVaults(blocks);
+    this.linkVaults(around);
   }
 
   x(cell: number): number {
@@ -295,15 +299,15 @@ export class Nav {
     return best;
   }
 
-  private linkVaults(blocks: readonly Block[]): void {
+  private linkVaults(around: Around): void {
     for (const cell of this.cells) {
       const p = { x: this.x(cell), y: this.height(cell), z: this.z(cell) };
-      const near = blocks.filter(
+      const near = around(p.x, p.z).filter(
         ({ min, max }) =>
-          p.x > min[0] - 3 &&
-          p.x < max[0] + 3 &&
-          p.z > min[2] - 3 &&
-          p.z < max[2] + 3,
+          p.x > min[0] - AROUND &&
+          p.x < max[0] + AROUND &&
+          p.z > min[2] - AROUND &&
+          p.z < max[2] + AROUND,
       );
       for (const [dx, dz] of WAYS) {
         const over = findVault(p, dx, dz, near);
@@ -392,6 +396,30 @@ export class Nav {
     }
     return top;
   }
+}
+
+/** Les blocs à regarder autour d'un endroit */
+type Around = (x: number, z: number) => readonly Block[];
+
+/** Range les blocs par carreaux : une case ne regarde pas toute l'arène */
+function tiled(blocks: readonly Block[]): Around {
+  const tiles = new Map<number, Block[]>();
+  const tile = (v: number) => Math.floor(v / TILE);
+  const key = (i: number, j: number) => i * 4096 + j;
+  for (const block of blocks) {
+    const { min, max } = block;
+    for (let i = tile(min[0] - AROUND); i <= tile(max[0] + AROUND); i++) {
+      for (let j = tile(min[2] - AROUND); j <= tile(max[2] + AROUND); j++) {
+        const list = tiles.get(key(i, j));
+        if (list) {
+          list.push(block);
+        } else {
+          tiles.set(key(i, j), [block]);
+        }
+      }
+    }
+  }
+  return (x, z) => tiles.get(key(tile(x), tile(z))) ?? [];
 }
 
 /** Une surface où tenir debout, et le dessous de ce qu'il y a au-dessus */

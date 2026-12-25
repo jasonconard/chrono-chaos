@@ -25,6 +25,9 @@
 @if (settings().fps) {
   <app-debug-panel [stats]="stats()" [link]="link()" />
 }
+@if (craft(); as c) {
+  <app-craft-panel [craft]="c" [stats]="stats()" />
+}
 @switch (state()) {
   @case ("loading") {
     <p class="notice" role="status">Chargement…</p>

@@ -68,4 +68,12 @@ export const MOODS: Record<Room["id"], Mood> = {
     from: [8, 13, -11],
     haze: ["#1d2436", 34, 125],
   },
+  // Une carte faite de modules : le soleil se couche, les lampes comptent (craft-view.ts)
+  craft: {
+    background: "#e8a06a",
+    sky: ["#d8b8c0", "#8a5a48", 1.5],
+    sun: ["#ffb878", 2.6],
+    from: [-13, 10, 9],
+    haze: ["#e0986a", 40, 150],
+  },
 };

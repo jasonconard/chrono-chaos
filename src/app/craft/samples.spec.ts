@@ -1,0 +1,91 @@
+import { Nav } from "../sim/nav";
+import type { Block } from "../sim/room";
+import { createWorld, stepWorld } from "../sim/world";
+import type { Blueprint } from "./blueprint";
+import { buildRoom } from "./build-room";
+import { SAMPLES } from "./samples";
+
+const still = {
+  ...{ moveX: 0, moveY: 0, yaw: 0, pitch: 0 },
+  ...{ jump: false, fire: false, reload: false },
+};
+const over = (a: Block, b: Block) =>
+  [0, 1, 2].every(
+    (k) => a.min[k]! < b.max[k]! - 1e-6 && b.min[k]! < a.max[k]! - 1e-6,
+  );
+
+describe("les cartes d'essai", () => {
+  const plans: [string, Blueprint][] = Object.entries(SAMPLES);
+  for (const [id, plan] of plans) {
+    const room = buildRoom(plan);
+
+    it(`${id} : des blocs sans chevauchement`, () => {
+      const solid = room.blocks.filter(({ open }) => !open);
+      const clash = solid.flatMap((a, i) =>
+        solid.slice(i + 1).filter((b) => over(a, b)),
+      );
+      expect(clash).toEqual([]);
+    });
+
+    it(`${id} : tout s'atteint à pied, aller et retour`, () => {
+      const nav = new Nav(room.blocks, room.leap);
+      const [first, ...rest] = [
+        ...room.spawns,
+        ...room.pickups,
+        ...(room.kits ?? []),
+      ];
+      const lost = rest.filter(
+        (spot) => !nav.path(first!, spot, []) || !nav.path(spot, first!, []),
+      );
+      expect(lost).toEqual([]);
+    });
+  }
+
+  it("les bots vont partout dans la moyenne, sans rester coincés", () => {
+    const room = buildRoom(SAMPLES.moyenne);
+    const nav = new Nav(room.blocks, room.leap);
+    // Des carreaux de 2 m, étage par étage
+    const key = (x: number, y: number, z: number) =>
+      `${Math.floor(x / 2)},${Math.round(y / 1.9)},${Math.floor(z / 2)}`;
+    const all = new Set<string>();
+    nav.eachCell((cell) =>
+      all.add(key(nav.x(cell), nav.height(cell), nav.z(cell))),
+    );
+    const seen = new Set<string>();
+    const stuck: number[][] = [];
+    for (let seed = 1; seed <= 3; seed++) {
+      const world = createWorld(room, {
+        bots: [
+          ...(["cowboy", "rosa", "rascasse", "noel"] as const),
+          ...(["alba", "juno", "cowboy", "rosa"] as const),
+        ],
+        seed,
+      });
+      world.me.safe = Infinity;
+      const idle = world.fighters.map(() => 0);
+      for (let s = 0; s < 120; s++) {
+        const before = world.fighters.map(({ body }) => ({ ...body }));
+        for (let i = 0; i < 60; i++) {
+          stepWorld(world, still, 1 / 60, () => undefined);
+          for (const { body, alive, brain } of world.fighters) {
+            if (alive && brain && i % 10 === 0) {
+              seen.add(key(body.x, body.y, body.z));
+            }
+          }
+        }
+        world.fighters.forEach(({ body, alive, brain }, i) => {
+          const { x, z } = before[i]!;
+          const rooted = Math.hypot(body.x - x, body.z - z) < 0.05;
+          const calm = alive && brain && !brain.hideout && !brain.visible;
+          idle[i] = rooted && calm ? idle[i]! + 1 : 0;
+          if (idle[i] === 6) {
+            stuck.push([seed, body.x, body.y, body.z]);
+          }
+        });
+      }
+    }
+    expect(stuck).toEqual([]);
+    const been = [...all].filter((spot) => seen.has(spot));
+    expect(been.length / all.size).toBeGreaterThan(0.6);
+  }, 60_000);
+});

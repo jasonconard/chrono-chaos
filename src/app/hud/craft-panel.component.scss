@@ -1,0 +1,58 @@
+:host {
+  position: absolute;
+  z-index: 5;
+  top: var(--safe-y);
+  left: var(--safe-x);
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  font-size: 0.78rem;
+  line-height: 1.12;
+}
+
+section {
+  padding: 6px 12px 8px;
+  border-radius: 6px;
+  background: #04101ce0;
+}
+
+h2 {
+  margin: 0 0 2px;
+  font-size: 0.95rem;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 1px 14px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+button {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid #ffffff4d;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  background: #04101ccc;
+}
+
+div {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+button[aria-pressed="true"] {
+  color: #1c1206;
+  background: #ffc861;
+}

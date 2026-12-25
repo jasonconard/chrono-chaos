@@ -125,7 +125,10 @@ class CardsView {
     const { id } = world.room;
     // (de la couleur pure : visible de loin, même dans une ruelle la nuit)
     const paint = new MeshBasicMaterial({
-      ...{ map: drawCards(id === "hall" ? "town" : id), alphaTest: 0.5 },
+      ...{
+        map: drawCards(id === "hall" || id === "craft" ? "town" : id),
+        alphaTest: 0.5,
+      },
       ...{ side: DoubleSide, fog: false },
     });
     this.shapes = Array.from({ length: RANGE.looks + 1 }, (_, i) =>

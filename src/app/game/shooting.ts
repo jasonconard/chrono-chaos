@@ -14,7 +14,9 @@ import { AlleyView } from "../render/alley-view";
 import { CastleView } from "../render/castle-view";
 import type { Decor } from "../render/decor";
 import { SCENERY } from "../audio/scenery";
+import { CraftView } from "../render/craft-view";
 import { DecorView } from "../render/decor-view";
+import { craftOf } from "./craft";
 import { disposeTree } from "../render/dispose";
 import { Effects } from "../render/effects";
 import { bloodOf } from "../render/blood";
@@ -109,6 +111,8 @@ function dress({ room }: World): Promise<Decor> | null {
       return PlanetView.load("assets/planet/planet.glb");
     case "manor":
       return ManorView.load("assets/manor/manor.glb");
+    case "craft":
+      return CraftView.load(craftOf(room)!);
     default:
       return null;
   }
@@ -131,6 +135,7 @@ const TUNES: Partial<Record<Room["id"], string>> = {
   alley: "assets/music/alley.mp3",
   planet: "assets/music/planet.mp3",
   manor: "assets/music/manor.mp3",
+  craft: "assets/music/town.mp3",
 };
 const QUIET = 0.45;
 
@@ -285,7 +290,7 @@ export class Shooting {
     if (decor) {
       stage.scene.add(decor.root);
       const { id, blocks } = world.room;
-      const scenery = SCENERY[id === "hall" ? "town" : id];
+      const scenery = SCENERY[id === "hall" || id === "craft" ? "town" : id];
       this.air = this.sounds.live(blocks, scenery);
       decor.onNoise = (name, x, z) =>
         this.air?.play({ name, ...this.heard({ x, z }) });
