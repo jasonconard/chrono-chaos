@@ -282,7 +282,7 @@ export const PLANET: Room = {
   ],
   bases: [
     { x: -13.25, y: 0, z: -9.25 },
-    { x: 28.25, y: 0, z: 12.25 },
+    { x: 23.25, y: 0, z: 3.25 },
   ],
   spawns: [
     facing(-41, 0, -9),

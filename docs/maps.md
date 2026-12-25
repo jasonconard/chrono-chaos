@@ -99,7 +99,7 @@ Sons d'ambiance : vent, piano du saloon, rafales, portes, bois qui craque, cloch
 | B | Le bout est de la rue |
 | C | Le toit-terrasse de l'épicerie |
 
-Le sablier attend en A. Au magot : un sac, au nord-est de la ville et au sud-ouest.
+Le sablier attend en A. Au magot : un sac, au nord-est de la ville et au sud-est, de part et d'autre de la rue.
 
 ## Le château de Froidecuisse
 
@@ -381,7 +381,7 @@ Sons d'ambiance : le feu du vaisseau, le ronflement des deux générateurs. La m
 | B | Le poste de pilotage du vaisseau |
 | C | La salle de garde du bunker |
 
-Le sablier attend en A. Au magot : un cristal, à l'ouest de l'arche et au sud-est de la carte.
+Le sablier attend en A. Au magot : un cristal, à l'ouest de l'arche et à l'est.
 
 ## Villa Sépulcre
 
