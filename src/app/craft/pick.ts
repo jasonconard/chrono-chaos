@@ -1,4 +1,17 @@
-import { STOREY } from "./blueprint";
+import {
+  FLIGHT,
+  FREE_WALL,
+  type Blueprint,
+  type Flight,
+  type Hall,
+  type Pick,
+  type Rect,
+  type Side,
+  STOREY,
+  flightRect,
+} from "./blueprint";
+import { LOW } from "./caps";
+import { type Axis, type Lattice, sidesOf, walled } from "./lattice";
 
 /** Un regard : d'où il part, et vers où, dans le repère de la carte (m) */
 export interface Ray {
@@ -6,13 +19,145 @@ export interface Ray {
   readonly way: readonly [number, number, number];
 }
 
+/** Un point du sol (m) */
+export interface Spot {
+  readonly x: number;
+  readonly z: number;
+}
+
+/** À quelle distance d'un côté on le touche encore (m) */
+const REACH = 0.75;
+/** Le pas du doigt le long de son regard, en hauteur (m) */
+const STEP = 0.1;
+/** Le pied d'un mur, juste à l'intérieur de la salle (m) */
+const FOOT = 0.05;
+
+const inside = ({ x, z, w, d }: Rect, at: Spot): boolean =>
+  at.x >= x && at.x < x + w && at.z >= z && at.z < z + d;
+
 /** Le point du sol de cet étage que ce regard touche ; nul s'il passe au-dessus */
-export function floorAt(
-  { from, way }: Ray,
-  level: number,
-): { x: number; z: number } | null {
+export function floorAt({ from, way }: Ray, level: number): Spot | null {
   const t = (level * STOREY - from[1]) / way[1];
   return way[1] < 0 && t > 0
     ? { x: from[0] + t * way[0], z: from[2] + t * way[2] }
     : null;
+}
+
+/**
+ * Le point du sol que le doigt désigne à l'écran : s'il touche d'abord un mur ou un
+ * escalier, le pied du mur, du côté de la salle, ou l'endroit des marches. `ahead` dit
+ * quels murs sont coupés (Orbit.ahead).
+ */
+export function touchAt(
+  lattice: Lattice,
+  ray: Ray,
+  level: number,
+  ahead: number,
+): Spot | null {
+  const floor = floorAt(ray, level);
+  if (!floor) {
+    return null;
+  }
+  const [dx, dy, dz] = ray.way;
+  const at = (high: number): Spot => ({
+    x: floor.x + (high / dy) * dx,
+    z: floor.z + (high / dy) * dz,
+  });
+  const steps = lattice.plan.flights?.filter(
+    (flight) => (flight.level ?? 0) === level,
+  );
+  let before = at(STOREY);
+  for (let high = STOREY - STEP; high > 0; high -= STEP) {
+    const now = at(high);
+    if (steps?.some((flight) => high <= climb(flight, now))) {
+      return now;
+    }
+    const foot = high <= FREE_WALL && crossed(lattice, level, before, now);
+    if (foot && high <= (foot.sides & ahead ? LOW : FREE_WALL)) {
+      return foot.spot;
+    }
+    before = now;
+  }
+  return floor;
+}
+
+/** La hauteur de la marche qui est là ; -1 à côté de l'escalier */
+function climb(flight: Flight, at: Spot): number {
+  const rect = flightRect(flight);
+  if (!inside(rect, at)) {
+    return -1;
+  }
+  const run = {
+    ...{ n: rect.z + rect.d - at.z, s: at.z - rect.z },
+    ...{ w: rect.x + rect.w - at.x, e: at.x - rect.x },
+  }[flight.to];
+  return (run / FLIGHT.long) * STOREY;
+}
+
+/** Le mur qu'il y a entre ces deux points voisins, et son pied */
+function crossed(lattice: Lattice, level: number, from: Spot, to: Spot) {
+  for (const axis of ["x", "z"] as const) {
+    const [one, two] = [across(axis, from), across(axis, to)];
+    if (one === two) {
+      continue;
+    }
+    const line = Math.max(one, two);
+    const along = axis === "x" ? to.x : to.z;
+    const edge =
+      axis === "x"
+        ? lattice.edge(level, axis, Math.floor(along), line)
+        : lattice.edge(level, axis, line, Math.floor(along));
+    if (!walled(edge.kind)) {
+      continue;
+    }
+    const sides = sidesOf(axis, edge);
+    const [first, second] = axis === "x" ? [1, 2] : [4, 8];
+    // (d'une salle à l'autre, on reste dans celle d'où l'on vient)
+    const back = one < two ? sides & first : !(sides & second);
+    const foot = line + (back ? -FOOT : FOOT);
+    const spot = axis === "x" ? { x: along, z: foot } : { x: foot, z: along };
+    return { sides, spot };
+  }
+  return null;
+}
+
+const across = (axis: Axis, { x, z }: Spot): number =>
+  Math.floor(axis === "x" ? z : x);
+
+/** Ce qu'il y a à cet endroit : l'escalier avant la salle, celui qui part d'ici d'abord */
+export function pickAt(
+  { halls, flights = [] }: Blueprint,
+  spot: Spot,
+  level: number,
+): Pick | null {
+  for (const from of [level, level - 1]) {
+    const at = flights.findIndex(
+      (flight) =>
+        (flight.level ?? 0) === from && inside(flightRect(flight), spot),
+    );
+    if (at >= 0) {
+      return { kind: "flight", at };
+    }
+  }
+  const at = halls.findIndex(({ level: low = 0, tall = 1, ...rect }) => {
+    return level >= low && level < low + tall && inside(rect, spot);
+  });
+  return at >= 0 ? { kind: "hall", at } : null;
+}
+
+/** Le côté de cette salle qu'on touche ; nul au milieu, ou trop loin */
+export function sideAt({ x, z, w, d }: Hall, spot: Spot): Side | null {
+  const [along, down] = [spot.x - x, spot.z - z];
+  if (
+    Math.min(along, w - along) < -REACH ||
+    Math.min(down, d - down) < -REACH
+  ) {
+    return null;
+  }
+  const [side, far] = Object.entries({
+    ...{ n: down, s: d - down, w: along, e: w - along },
+  })
+    .map(([one, gap]) => [one as Side, Math.abs(gap)] as const)
+    .reduce((best, one) => (one[1] < best[1] ? one : best));
+  return far <= REACH ? side : null;
 }

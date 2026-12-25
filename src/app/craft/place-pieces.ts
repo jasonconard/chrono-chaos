@@ -27,12 +27,13 @@ import {
   type Axis,
   type Built,
   type Cell,
-  type Edge,
   GROUND,
   type Grid,
   Lattice,
   cutaway,
   each,
+  sidesOf,
+  walled,
 } from "./lattice";
 import { SHAPES } from "./shapes";
 
@@ -75,13 +76,6 @@ const QUARTERS = [
   { turn: 270, dx: -1, dz: 0, arms: [1, 2] },
 ] as const;
 const odd = (n: number) => Math.abs(n % 2);
-const walled = (kind: Joint) => kind === "wall" || isOpening(kind);
-/** De quels côtés d'un raccord il y a une salle : 1 nord, 2 sud, 4 ouest, 8 est */
-const sidesOf = (axis: Axis, { a, b }: Edge): number => {
-  const [before, after] = axis === "x" ? [1, 2] : [4, 8];
-  const room = (cell: Cell | null) => !!cell && cell.hall !== GROUND;
-  return (room(a) ? before : 0) | (room(b) ? after : 0);
-};
 /** Jusqu'où un objet est accroché à un mur, depuis la ligne de la grille (m) */
 const HOOK = 0.5;
 

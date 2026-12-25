@@ -340,8 +340,8 @@ export class Gestures { constructor(moves: Moves); down(e: PointerLike): void; m
 
 **Règles :** un doigt ou clic gauche : traîne ce qui est choisi, sinon déplace la vue. Deux doigts : pincer pour zoomer, pivoter pour tourner. Clic droit : tourner. Molette : zoom. Toucher : moins de 8 px et de 300 ms.
 
-- [ ] Tests : un toucher bref appelle `tap` une fois et ni `pan` ni `drag` ; passer d'un à deux doigts abandonne le glissé sans `drop` au mauvais endroit ; un doigt annulé par le système (`cancel`) remet la salle où elle était ; `sideAt` rend `s` au bord sud et `null` au milieu.
-- [ ] Échec, code, succès. Suite entière. Commit « Éditeur : toucher et glisser ».
+- [x] Tests : un toucher bref appelle `tap` une fois et ni `pan` ni `drag` ; passer d'un à deux doigts abandonne le glissé sans `drop` au mauvais endroit ; un doigt annulé par le système (`cancel`) remet la salle où elle était ; `sideAt` rend `s` au bord sud et `null` au milieu.
+- [x] Échec, code, succès. Suite entière. Commit « Éditeur : toucher et glisser ».
 
 ---
 

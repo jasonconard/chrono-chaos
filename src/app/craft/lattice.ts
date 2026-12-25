@@ -363,6 +363,16 @@ function allow(want: Wish, a: Cell | null, b: Cell | null, out: boolean): Wish {
     : WALL;
 }
 
+/** Un mur, percé ou non */
+export const walled = (kind: Joint) => kind === "wall" || isOpening(kind);
+
+/** De quels côtés d'un raccord il y a une salle : 1 nord, 2 sud, 4 ouest, 8 est */
+export const sidesOf = (axis: Axis, { a, b }: Edge): number => {
+  const [before, after] = axis === "x" ? [1, 2] : [4, 8];
+  const room = (cell: Cell | null) => !!cell && cell.hall !== GROUND;
+  return (room(a) ? before : 0) | (room(b) ? after : 0);
+};
+
 /** Ce qu'il faut savoir d'une grille pour la dessiner */
 export type Grid = Pick<
   Lattice,

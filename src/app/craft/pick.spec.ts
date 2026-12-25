@@ -1,0 +1,117 @@
+import { type Blueprint, type Hall, STOREY } from "./blueprint";
+import { Lattice } from "./lattice";
+import { type Ray, floorAt, pickAt, sideAt, touchAt } from "./pick";
+
+const bar: Hall = { x: 0, z: 0, w: 8, d: 6, dress: "saloon" };
+const plan = (halls: Hall[], more: Partial<Blueprint> = {}): Blueprint => ({
+  ...{ version: 1, name: "Essai", halls, spawns: [], arms: [] },
+  ...more,
+});
+const spot = (x: number, z: number) => ({ x, z });
+/** Un regard penché de 45° vers le nord, qui passe par ce point */
+const north = (x: number, y: number, z: number): Ray => ({
+  from: [x, y + 20, z + 20],
+  way: [0, -Math.SQRT1_2, -Math.SQRT1_2],
+});
+const rounded = (at: { x: number; z: number } | null) =>
+  at && [at.x, at.z].map((v) => Math.round(v * 10) / 10);
+
+describe("ce qu'on touche dans la maquette", () => {
+  it("trouve le sol de l'étage sous le doigt", () => {
+    expect(rounded(floorAt(north(3, 0, 4), 0))).toEqual([3, 4]);
+    expect(rounded(floorAt(north(3, STOREY, 4), 1))).toEqual([3, 4]);
+    expect(floorAt({ from: [0, 5, 0], way: [0, 0.1, -1] }, 0)).toBeNull();
+    // (l'étage est au-dessus de la caméra)
+    expect(floorAt({ from: [0, 2, 0], way: [0, -1, 0] }, 1)).toBeNull();
+  });
+
+  it("trouve la salle de cet étage", () => {
+    const halls = [
+      bar,
+      { ...bar, x: 8, tall: 2 as const },
+      { ...bar, w: 4, level: 1 },
+    ];
+    const at = (x: number, z: number, level: number) =>
+      pickAt(plan(halls), spot(x, z), level);
+    expect(at(1, 1, 0)).toEqual({ kind: "hall", at: 0 });
+    expect(at(1, 1, 1)).toEqual({ kind: "hall", at: 2 });
+    // Un grand hall se choisit de ses deux étages
+    expect([at(9, 1, 0), at(9, 1, 1)]).toEqual([
+      { kind: "hall", at: 1 },
+      { kind: "hall", at: 1 },
+    ]);
+    // Entre deux salles, une seule des deux ; sur une terrasse ou dehors, rien
+    expect(at(8, 1, 0)).toEqual({ kind: "hall", at: 1 });
+    expect([at(6, 1, 1), at(1, 7, 0), at(1, 1, 2)]).toEqual([null, null, null]);
+  });
+
+  it("trouve l'escalier avant la salle, en bas comme en haut", () => {
+    const flights = [{ x: 0, z: 0, to: "e" as const }];
+    const both = plan([bar, { ...bar, level: 1 }], { flights });
+    const flight = { kind: "flight", at: 0 };
+    expect(pickAt(both, spot(3, 1), 0)).toEqual(flight);
+    expect(pickAt(both, spot(3, 1), 1)).toEqual(flight);
+    expect(pickAt(both, spot(3, 3), 0)).toEqual({ kind: "hall", at: 0 });
+    // Deux escaliers l'un sur l'autre : celui qui part de l'étage regardé
+    const two = [...flights, { ...flights[0]!, level: 1 }];
+    expect(pickAt({ ...both, flights: two }, spot(3, 1), 1)).toEqual({
+      ...{ kind: "flight", at: 1 },
+    });
+  });
+
+  it("reconnaît le bord d'une salle", () => {
+    expect(sideAt(bar, spot(4, 5.6))).toBe("s");
+    expect(sideAt(bar, spot(4, 6.6))).toBe("s");
+    expect(sideAt(bar, spot(4, 0.2))).toBe("n");
+    expect(sideAt(bar, spot(-0.3, 3))).toBe("w");
+    expect(sideAt(bar, spot(7.5, 3))).toBe("e");
+    // Dans un coin, le plus proche des deux
+    expect(sideAt(bar, spot(7.5, 5.8))).toBe("s");
+    // Au milieu, ou trop loin
+    expect(sideAt(bar, spot(4, 3))).toBeNull();
+    expect(sideAt(bar, spot(4, 7))).toBeNull();
+    expect(sideAt(bar, spot(10, 5.8))).toBeNull();
+  });
+
+  it("ramène le doigt au pied du mur qu'il touche", () => {
+    const lattice = new Lattice(plan([bar]));
+    const touch = (ray: Ray, ahead = 1) => touchAt(lattice, ray, 0, ahead);
+    // Le mur du fond est entier : le sol touché serait 2 m plus loin
+    const wall = touch(north(4, 2, 0))!;
+    expect(rounded(floorAt(north(4, 2, 0), 0))).toEqual([4, -2]);
+    expect(sideAt(bar, wall)).toBe("n");
+    expect(pickAt(lattice.plan, wall, 0)).toEqual({ kind: "hall", at: 0 });
+    // Le mur du devant est coupé : on touche ce qu'il y a derrière
+    expect(rounded(touch(north(4, 2, 6)))).toEqual([4, 4]);
+    expect(sideAt(bar, touch(north(4, 0.6, 6))!)).toBe("s");
+    // (vu du nord, c'est l'inverse ; sans coupe, tout est entier)
+    expect(sideAt(bar, touch(north(4, 2, 6), 0)!)).toBe("s");
+    // Au-dessus du mur, rien ne l'arrête
+    expect(rounded(touch(north(4, 3.4, 0)))).toEqual([4, -3.4]);
+    // Un côté sans mur non plus
+    const open = new Lattice(plan([{ ...bar, walls: { n: "none" } }]));
+    expect(rounded(touchAt(open, north(4, 2, 0), 0, 1))).toEqual([4, -2]);
+  });
+
+  it("choisit la salle du bon côté d'un mur partagé", () => {
+    const both = [bar, { ...bar, z: -6 }];
+    const lattice = new Lattice(plan(both));
+    // (coupé : la salle du fond est devant la caméra)
+    const near = touchAt(lattice, north(4, 0.6, 0), 0, 1)!;
+    expect(pickAt(lattice.plan, near, 0)).toEqual({ kind: "hall", at: 0 });
+    expect(sideAt(bar, near)).toBe("n");
+    const far = touchAt(lattice, north(4, 2, 0), 0, 1)!;
+    expect(pickAt(lattice.plan, far, 0)).toEqual({ kind: "hall", at: 1 });
+  });
+
+  it("touche les marches d'un escalier, pas le sol derrière", () => {
+    const flights = [{ x: 2, z: 0, to: "e" as const }];
+    const lattice = new Lattice(plan([bar], { flights }));
+    // En haut des marches, le sol touché serait 3 m plus au nord
+    const high = touchAt(lattice, north(7.5, 3, 1), 0, 1)!;
+    expect(pickAt(lattice.plan, high, 0)).toEqual({ kind: "flight", at: 0 });
+    // Les premières marches sont basses : on les touche plus loin
+    const low = touchAt(lattice, north(2.5, 1.5, 1.5), 0, 1)!;
+    expect(rounded(low)).toEqual([2.5, 0.3]);
+  });
+});
