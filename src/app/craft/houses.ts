@@ -57,8 +57,8 @@ const AROUND = Array.from({ length: (2 * REACH + 1) ** 2 }, (_, k) => [
 
 /**
  * Où ce bâtiment se pose : son milieu sous le doigt, ou à deux cases au plus s'il y a une
- * place libre. Un plateau d'un étage est du sol au premier. S'il ne tient nulle part, il reste sous le doigt, avec la raison. `own` :
- * son rang, quand il est déjà dans la carte.
+ * place libre ; au premier sur un plateau d'un étage. S'il ne tient nulle part, il reste
+ * sous le doigt, avec la raison. `own` : son rang, quand il est déjà dans la carte.
  */
 export function settleHouse(
   lattice: Lattice,
@@ -73,7 +73,9 @@ export function settleHouse(
   const put = (x: number, z: number): House => ({
     ...{ id, x, z },
     ...(turn ? { turn } : {}),
-    ...(relief.range(x, z, x + w, z + d)[0] === STOREY ? { level: 1 } : {}),
+    ...(!relief.flat && relief.range(x, z, x + w, z + d)[0] === STOREY
+      ? { level: 1 }
+      : {}),
   });
   const [x, z] = [Math.round(at.x - w / 2), Math.round(at.z - d / 2)];
   const others = (plan.houses ?? []).filter((_, k) => k !== own);

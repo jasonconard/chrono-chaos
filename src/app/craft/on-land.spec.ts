@@ -162,8 +162,9 @@ describe("un objet sur le relief", () => {
 });
 
 describe("un bâtiment sur le relief", () => {
+  const TALL = HOUSES.find(({ levels }) => levels === 2)!.id;
   const settle = (map: Blueprint, x: number, z: number, level = 0) =>
-    settleHouse(new Lattice(map), "bank", { x, z, level }, 0);
+    settleHouse(new Lattice(map), TALL, { x, z, level }, 0);
 
   it("se pose sur un plateau d'un étage, avec ses meubles, et se relit", () => {
     for (const level of [0, 1]) {
@@ -180,9 +181,13 @@ describe("un bâtiment sur le relief", () => {
         ...map,
         ramps: [{ x: 38, z: 8, w: 8, d: 4, to: "w" }],
       });
-      const inside = floor.spots.filter(({ hall }) => hall < -1);
-      expect(inside.length).toBeGreaterThan(20);
-      expect(inside.some((spot) => floor.sound(spot))).toBe(true);
+      for (const up of [1, 2]) {
+        const inside = floor.spots.filter(
+          (spot) => spot.hall < -1 && spot.level === up,
+        );
+        expect(inside.length).toBeGreaterThan(20);
+        expect(inside.some((spot) => floor.sound(spot))).toBe(true);
+      }
     }
   });
 
@@ -199,13 +204,7 @@ describe("un bâtiment sur le relief", () => {
     const { house } = settle(plan(), 20, 12);
     const map = addHouse(plan(), house);
     const down = settleHouse(
-      ...([
-        new Lattice(map),
-        "bank",
-        { x: 50, z: 12, level: 0 },
-        0,
-        0,
-      ] as const),
+      ...([new Lattice(map), TALL, { x: 50, z: 12, level: 0 }, 0, 0] as const),
     );
     expect(down.refused).toBeNull();
     const next = moveHouse(map, 0, down.house);
@@ -213,7 +212,6 @@ describe("un bâtiment sur le relief", () => {
     const base = Math.min(...next.things!.map(({ level = 0 }) => level));
     expect(base).toBe(0);
     expect(reread(next)).toEqual(next);
-    expect(HOUSES.length).toBeGreaterThan(0);
   });
 });
 

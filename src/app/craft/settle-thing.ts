@@ -180,7 +180,9 @@ class Held {
     const { lattice, at, spec, scale, options } = this;
     const { level } = at;
     const bare =
-      level === 0 && lattice.homeAt(0, Math.floor(x), Math.floor(z)) === GROUND;
+      !lattice.relief.flat &&
+      level === 0 &&
+      lattice.homeAt(0, Math.floor(x), Math.floor(z)) === GROUND;
     // (en pente, il s'enfonce un peu au lieu de flotter)
     const step = bare
       ? footing(lattice.relief, { piece: spec.id, x, z, turn, scale })
