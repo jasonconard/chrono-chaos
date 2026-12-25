@@ -13,6 +13,7 @@ import { BombsView } from "../render/bombs-view";
 import { AlleyView } from "../render/alley-view";
 import { CastleView } from "../render/castle-view";
 import type { Decor } from "../render/decor";
+import { craftScenery, tuneOf } from "../audio/craft-scenery";
 import { SCENERY } from "../audio/scenery";
 import { CraftView } from "../render/craft-view";
 import { DecorView } from "../render/decor-view";
@@ -135,7 +136,6 @@ const TUNES: Partial<Record<Room["id"], string>> = {
   alley: "assets/music/alley.mp3",
   planet: "assets/music/planet.mp3",
   manor: "assets/music/manor.mp3",
-  craft: "assets/music/town.mp3",
 };
 const QUIET = 0.45;
 
@@ -210,7 +210,8 @@ export class Shooting {
     private readonly decor: Decor | null,
     readonly troupe: Troupe,
   ) {
-    const tune = TUNES[world.room.id];
+    const craft = craftOf(world.room);
+    const tune = TUNES[(craft && tuneOf(craft.plan.mood)) ?? world.room.id];
     this.music = tune ? new Music(tune, QUIET) : null;
     stage.camera.add(hands.root);
     this.arrows = new ArrowsView(world.arrows, world.stuck);
@@ -290,12 +291,10 @@ export class Shooting {
     if (decor) {
       stage.scene.add(decor.root);
       const { id, blocks } = world.room;
-      const scenery = SCENERY[id === "hall" || id === "craft" ? "town" : id];
-      const wet = craftOf(world.room)?.plan.mood?.weather === "rain";
-      this.air = this.sounds.live(
-        blocks,
-        wet ? { ...scenery, rain: true } : scenery,
-      );
+      const scenery = craft
+        ? craftScenery(craft.plan)
+        : SCENERY[id === "hall" || id === "craft" ? "town" : id];
+      this.air = scenery && this.sounds.live(blocks, scenery);
       decor.onNoise = (name, x, z) =>
         this.air?.play({ name, ...this.heard({ x, z }) });
     }

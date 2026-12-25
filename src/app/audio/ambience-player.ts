@@ -120,10 +120,10 @@ export class Ambience {
     if (this.scenery.rain) {
       this.rain = this.loop(downpour(this.context), 0, SPELL);
     }
-    const names: LoopName[] = ["wind"];
-    names.push(...this.scenery.hums.map(({ name }) => name));
+    const names = new Set<LoopName>(["wind"]);
+    this.scenery.hums.forEach(({ name }) => names.add(name));
     this.beds = new Map(
-      names.map((name) => {
+      [...names].map((name) => {
         const [at, length] = AIR[name];
         return [name, this.loop(bank, at, length)];
       }),

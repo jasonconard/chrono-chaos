@@ -1,0 +1,138 @@
+import {
+  type Blueprint,
+  type Era,
+  type Mood,
+  STOREY,
+  type Thing,
+} from "../craft/blueprint";
+import { shiftOf } from "../craft/build-room";
+import { type Built, Lattice, walled } from "../craft/lattice";
+import type { Hum, Place, Scenery, Sound } from "./ambience";
+import { SCENERY } from "./scenery";
+
+type Voice = Pick<Hum, "name" | "reach"> & { readonly up: number };
+
+/** Les objets qu'on entend sans cesse : lequel, jusqu'où, et à quelle hauteur (m) */
+const HUMS: Readonly<Record<string, Voice>> = {
+  piano: { name: "piano", reach: 9, up: 1.2 },
+  harmonium: { name: "piano", reach: 7, up: 1.2 },
+  comptoir: { name: "crowd", reach: 5, up: 1.2 },
+  soufflet: { name: "fire", reach: 3, up: 0.8 },
+  enclume: { name: "fire", reach: 3, up: 0.8 },
+};
+
+/** Les bêtes, de temps en temps ; la poule emprunte la voix de l'oie du château */
+const BEASTS: Readonly<Record<string, Omit<Sound, "place">>> = {
+  cheval: { name: "horse", reach: 16, loud: 0.6, every: [50, 95] },
+  poule: { name: "goose", reach: 6, loud: 0.35, every: [30, 65] },
+};
+
+/** La musique d'une carte faite de modules ; nulle : le silence */
+export const tuneOf = ({ tune = "town" }: Mood = {}): Era | null =>
+  tune === "none" ? null : tune;
+
+/**
+ * Ce qu'on entend sur une carte faite de modules : de la carte officielle choisie, les
+ * bruits de partout seulement ; puis ses objets, là où ils sont. Nul : rien du tout.
+ */
+export function craftScenery(plan: Blueprint): Scenery | null {
+  const { air = "town", weather } = plan.mood ?? {};
+  if (air === "none") {
+    return null;
+  }
+  const lattice = new Lattice(plan);
+  const things = plan.things ?? [];
+  const every: readonly Sound[] = SCENERY[air].sounds;
+  return {
+    hums: humsOf(things, lattice),
+    sounds: [
+      ...every.filter(({ place }) => !place),
+      ...beastsOf(things, lattice),
+    ],
+    ...(weather === "rain" ? { rain: true } : {}),
+  };
+}
+
+/** Une boucle par sorte et par salle : ses murs l'étouffent */
+function humsOf(things: readonly Thing[], lattice: Lattice): Hum[] {
+  const found = new Map<string, Hum & { from: Place[] }>();
+  for (const thing of things) {
+    const voice = HUMS[thing.piece];
+    if (!voice) {
+      continue;
+    }
+    const { name, reach, up } = voice;
+    const at = lattice.cell(
+      ...([
+        thing.level ?? 0,
+        Math.floor(thing.x),
+        Math.floor(thing.z),
+      ] as const),
+    )?.hall;
+    const hall = at === undefined ? undefined : lattice.halls[at];
+    const shut = !!hall && closed(hall, lattice);
+    const key = `${name} ${reach} ${shut ? at : ""}`;
+    const hum = found.get(key) ?? {
+      ...{ name, reach, from: [] },
+      ...(shut ? { room: roomOf(hall, lattice) } : {}),
+    };
+    hum.from.push(placeOf(thing, lattice, up));
+    found.set(key, hum);
+  }
+  return [...found.values()];
+}
+
+/** Plus il y en a, plus chacune se tait longtemps */
+function beastsOf(things: readonly Thing[], lattice: Lattice): Sound[] {
+  return Object.entries(BEASTS).flatMap(([piece, beast]) => {
+    const herd = things.filter((thing) => thing.piece === piece);
+    const [min, max] = beast.every;
+    return herd.map((thing) => ({
+      ...beast,
+      every: [min * herd.length, max * herd.length] as const,
+      place: placeOf(thing, lattice, 1.2),
+    }));
+  });
+}
+
+function placeOf(
+  { x, z, y = 0, level = 0 }: Thing,
+  lattice: Lattice,
+  up: number,
+): Place {
+  const [dx, dz] = shiftOf(lattice);
+  return { x: x + dx, y: level * STOREY + y + up, z: z + dz };
+}
+
+function roomOf(
+  { x, z, w, d, level, tall }: Built,
+  lattice: Lattice,
+): NonNullable<Hum["room"]> {
+  const [dx, dz] = shiftOf(lattice);
+  return {
+    min: [x + dx, level * STOREY, z + dz],
+    max: [x + w + dx, (level + tall) * STOREY, z + d + dz],
+  };
+}
+
+/** Une vraie salle, avec un toit et des murs ; ni un porche, ni une cour */
+function closed(
+  { x, z, w, d, level, top, roof }: Built,
+  lattice: Lattice,
+): boolean {
+  if (roof || top === "open") {
+    return false;
+  }
+  let walls = 0;
+  for (let i = x; i < x + w; i++) {
+    for (const j of [z, z + d]) {
+      walls += +walled(lattice.edge(level, "x", i, j).kind);
+    }
+  }
+  for (let j = z; j < z + d; j++) {
+    for (const i of [x, x + w]) {
+      walls += +walled(lattice.edge(level, "z", i, j).kind);
+    }
+  }
+  return walls > 1.2 * (w + d);
+}

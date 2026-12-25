@@ -98,8 +98,13 @@ export function soundscape(
       }
     }
     const inside = room ? within(room, ear) : 1;
+    const volume = mix(0.4, 1, inside) / (1 + (away / reach) ** 2);
+    // (deux pianos : le plus fort)
+    if (volume < (beds[name]?.volume ?? 0)) {
+      continue;
+    }
     beds[name] = {
-      volume: mix(0.4, 1, inside) / (1 + (away / reach) ** 2),
+      volume,
       pan: panOf(ear, near),
       bright: MUFFLED * (CLEAR / MUFFLED) ** inside,
     };
