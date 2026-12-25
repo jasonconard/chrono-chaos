@@ -482,7 +482,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     });
   }
   fighters.forEach((fighter) => (fighter.clock = clockOf(rules)));
-  const nav = new Nav(room.blocks, room.leap);
+  const nav = new Nav(room.blocks, room.leap, room.home);
   const props = createProps([
     ...(room.props ?? []),
     ...extrasOf(plan, room.blocks),

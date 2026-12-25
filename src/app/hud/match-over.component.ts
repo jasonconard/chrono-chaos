@@ -58,13 +58,18 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
             <app-icon name="trophy" />{{ stories() ? "Classement" : "Succès" }}
           </button>
         }
-        @if (!online()) {
+        @if (!online() && !built()) {
           <a class="button" routerLink="/arcade" [queryParams]="step">
             <app-icon name="person" />Changer la partie
           </a>
         }
-        <a #first class="button button-quiet" routerLink="/">
-          <app-icon name="exit" />Quitter
+        <a
+          #first
+          class="button button-quiet"
+          [routerLink]="built() ? '/editeur' : '/'"
+          [queryParams]="built() ? { id: built() } : null"
+        >
+          <app-icon name="exit" />{{ built() ? "Ma carte" : "Quitter" }}
         </a>
       </section>
       @if (star(); as one) {
@@ -158,6 +163,8 @@ export class MatchOverComponent {
   readonly lost = input(false);
   /** En ligne, changer de personnage ferait quitter la partie */
   readonly online = input(false);
+  /** La carte construite où l'on jouait : c'est là qu'on revient */
+  readonly built = input<string | null>(null);
   readonly again = output<void>();
   protected readonly step = { etape: "perso" };
   /** En survie : la partie se compte en vies */

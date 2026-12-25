@@ -13,7 +13,11 @@ describe("la pause", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  const show = async (state: Partial<HudState>, visit?: MapId) => {
+  const show = async (
+    state: Partial<HudState>,
+    visit?: MapId,
+    built?: string,
+  ) => {
     const fixture = TestBed.createComponent(PauseMenuComponent);
     const { componentRef, componentInstance } = fixture;
     componentRef.setInput("hud", {
@@ -22,6 +26,7 @@ describe("la pause", () => {
     });
     componentRef.setInput("settings", DEFAULTS);
     componentRef.setInput("visit", visit ?? null);
+    componentRef.setInput("built", built ?? null);
     const changes: Settings[] = [];
     let resumed = 0;
     componentInstance.changed.subscribe((s) => changes.push(s));
@@ -41,6 +46,17 @@ describe("la pause", () => {
     };
     return { page, press, escape, changes, resumed: () => resumed };
   };
+
+  it("ramène à sa carte, ou à l'accueil", async () => {
+    const link = ({ page }: { page: HTMLElement }) => {
+      const a = page.querySelector("a")!;
+      return [a.textContent!.trim(), a.getAttribute("href")];
+    };
+    expect(link(await show({}))).toEqual(["Quitter la partie", "/"]);
+    expect(link(await show({}, undefined, "abc"))).toEqual([
+      ...["Revenir à ma carte", "/editeur?id=abc"],
+    ]);
+  });
 
   it("rappelle la partie et les commandes du périphérique utilisé", async () => {
     const touch = await show({});

@@ -250,8 +250,8 @@ export function openCraft(id: string, plan: Blueprint): Craft;
 
 `#/jeu?carte=<id>` lit l'étagère, complète la carte sans l'enregistrer, et joue avec les règles de l'Arcade si le mode ne demande ni zones ni bases (`solo`, `teams`, `survival`, `countdown`, `virus`, `colossus`), sinon « Chacun pour soi ». Quitter la partie ramène à `#/editeur?id=<id>`.
 
-- [ ] Tests : `GUSTAVE` sans départ, arme ni soin en retrouve au moins 6, 4 et 2, tous reliés aller et retour, départs à 4 m au moins les uns des autres, emplacements 2 à 5 présents ; un terrain nu de 20 × 20 aussi ; une salle fermée est dans `lonely` et ne reçoit rien ; une carte sans terrain faite d'une seule salle fermée y place tout ; les points déjà posés ne bougent pas ; `openCraft` puis 60 s de partie avec 5 bots sans personne sous le sol.
-- [ ] Échec, code, succès, puis une vraie partie dans le navigateur sur une carte enregistrée. Suite de tests entière. Commit « Éditeur : jouer sur sa carte ».
+- [x] Tests : `GUSTAVE` sans départ, arme ni soin en retrouve au moins 6, 4 et 2, tous reliés aller et retour, départs à 4 m au moins les uns des autres, emplacements 2 à 5 présents ; un terrain nu de 20 × 20 aussi ; une salle fermée est dans `lonely` et ne reçoit rien ; une carte sans terrain faite d'une seule salle fermée y place tout ; les points déjà posés ne bougent pas ; `openCraft` puis 60 s de partie avec 5 bots sans personne sous le sol.
+- [x] Échec, code, succès, puis une vraie partie dans le navigateur sur une carte enregistrée. Suite de tests entière. Commit « Éditeur : jouer sur sa carte ».
 
 ---
 

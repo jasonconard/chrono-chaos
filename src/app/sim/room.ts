@@ -84,6 +84,11 @@ export interface Room {
     { readonly x: number; readonly y: number; readonly z: number },
     { readonly x: number; readonly y: number; readonly z: number },
   ];
+  /**
+   * Les sols où l'on peut commencer (m, dans le monde) : les bots gardent la plus grande
+   * zone d'un seul tenant. Sans lui, celle du niveau le plus bas, même une cave fermée.
+   */
+  readonly home?: (x: number, y: number, z: number) => boolean;
   /** Chance qu'un bot sans but change d'étage (0 à 1) */
   readonly climb?: number;
   /** Le coin où l'on traîne (voir le succès « Pilier de comptoir ») */

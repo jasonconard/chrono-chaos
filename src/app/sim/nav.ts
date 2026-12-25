@@ -57,6 +57,8 @@ export class Nav {
   constructor(
     all: readonly Block[],
     private readonly leap = DROP,
+    /** Les sols d'où l'on part ; sans lui, tous ceux du niveau le plus bas */
+    private readonly home?: (x: number, y: number, z: number) => boolean,
   ) {
     const blocks = all.filter(({ edge }) => edge !== "beyond");
     const min = (k: 0 | 2) => Math.min(...blocks.map((b) => b.min[k]));
@@ -328,9 +330,13 @@ export class Nav {
     );
     const seen = new Uint8Array(heights.length);
     const queue: number[] = [];
+    const starts = (cell: number) =>
+      this.home
+        ? this.home(this.x(cell), heights[cell]!, this.z(cell))
+        : Math.abs(heights[cell]! - lowest) <= 0.01;
     // (la plus grande zone au niveau du sol)
     for (let cell = 0; cell < heights.length; cell++) {
-      if (seen[cell] || Math.abs(heights[cell]! - lowest) > 0.01) {
+      if (seen[cell] || Number.isNaN(heights[cell]) || !starts(cell)) {
         continue;
       }
       const zone = [cell];

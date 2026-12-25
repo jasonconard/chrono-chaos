@@ -271,4 +271,13 @@ describe("la fin de partie", () => {
     );
     expect(heads(page)).toEqual(["Classement", "Points", "Victimes"]);
   });
+
+  it("ramène à sa carte quand on y jouait", async () => {
+    const links = async (inputs: object) => {
+      const { page } = await show({ ranks: [me, rosa], ...inputs });
+      return [...page.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    };
+    expect(await links({})).toEqual(["/arcade?etape=perso", "/"]);
+    expect(await links({ built: "abc" })).toEqual(["/editeur?id=abc"]);
+  });
 });

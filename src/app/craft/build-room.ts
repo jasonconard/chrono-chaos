@@ -423,7 +423,7 @@ class Builder {
     fenced: boolean,
   ): void {
     const { x, z, w, d } = this.lattice.bounds;
-    const sand = (min: Point, max: Point, edge?: Block["edge"]) => {
+    const sand = (min: Point, max: Point, edge: Block["edge"]) => {
       if (max[0] > min[0] && max[2] > min[2]) {
         this.outside.push({ look: "sand", hidden: true, min, max, edge });
       }
@@ -442,11 +442,12 @@ class Builder {
       sand([x1 + HALF, bottom, z0 - HALF], [c + FAR, 0, z1 + HALF], "beyond");
       return;
     }
+    // (un rebord au-dessus du vide : personne n'y va)
     const [far, near] = [z + d + HALF, z - HALF];
-    sand([x0, bottom, z0], [x1, 0, near]);
-    sand([x0, bottom, far], [x1, 0, z1]);
-    sand([x0, bottom, near], [x - HALF, 0, far]);
-    sand([x + w + HALF, bottom, near], [x1, 0, far]);
+    sand([x0, bottom, z0], [x1, 0, near], "beyond");
+    sand([x0, bottom, far], [x1, 0, z1], "beyond");
+    sand([x0, bottom, near], [x - HALF, 0, far], "beyond");
+    sand([x + w + HALF, bottom, near], [x1, 0, far], "beyond");
   }
 }
 
@@ -609,6 +610,13 @@ export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
   return {
     id: "craft",
     blocks,
+    home: (x, y, z) => {
+      const level = Math.round(y / STOREY);
+      const cell = lattice.cell(level, Math.floor(x - dx), Math.floor(z - dz));
+      // (sur un terrain, on ne commence pas enfermé dans une grande cave)
+      const starts = level === 0 || !plan.ground;
+      return starts && !!cell?.floor && Math.abs(y - level * STOREY) < 0.01;
+    },
     spawn: spawns[0] ?? facing(0, 0, 0),
     spawns,
     targets: [],

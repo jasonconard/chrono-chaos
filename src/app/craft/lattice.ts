@@ -106,6 +106,9 @@ export class Lattice {
       ...plan.halls,
       ...flights.map(flightRect),
     ];
+    if (rects.length === 0) {
+      rects.push({ x: 0, z: 0, w: 0, d: 0 });
+    }
     const x = Math.min(...rects.map((r) => r.x));
     const z = Math.min(...rects.map((r) => r.z));
     this.bounds = {
