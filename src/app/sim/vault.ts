@@ -59,13 +59,14 @@ export function findVault(
   const [front, side] = alongX ? [p.x, p.z] : [p.z, p.x];
   let best: Vault | null = null;
   let least: number = VAULT.reach;
-  for (const { min, max, rise: ramp, edge } of blocks) {
+  for (const { min, max, rise: ramp, corners, edge } of blocks) {
     const rise = max[1] - p.y;
     const near = way > 0 ? min[n] : max[n];
     const back = way > 0 ? max[n] : min[n];
     const gap = (near - front) * way;
     if (
       ramp ||
+      corners ||
       edge ||
       rise <= 0 ||
       rise > VAULT.high ||

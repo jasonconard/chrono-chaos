@@ -1,3 +1,4 @@
+import { surfaceAt } from "../sim/collide";
 import type { Block } from "../sim/room";
 
 /** Côté d'une case (m) ; chacune est centrée sur un demi-mètre rond, donc sur un mur */
@@ -11,16 +12,6 @@ export interface Cover {
   readonly deep: number;
   /** En mètres ; le tour est au ras du sol */
   readonly tops: Float32Array;
-}
-
-/** La hauteur d'un bloc à cet endroit : une rampe est plus basse d'un côté */
-function heightOf({ min, max, rise }: Block, x: number, z: number): number {
-  if (!rise) {
-    return max[1];
-  }
-  const k = rise[0] === "x" ? 0 : 2;
-  const share = ((k ? z : x) - min[k]) / (max[k] - min[k]);
-  return min[1] + (max[1] - min[1]) * (rise[1] === "+" ? share : 1 - share);
 }
 
 /** Le dessus d'une arène, d'après ses blocs : ce qui arrête les pas arrête l'eau */
@@ -46,7 +37,7 @@ export function coverOf(all: readonly Block[]): Cover {
     for (let b = b0; b <= b1; b++) {
       for (let a = a0; a <= a1; a++) {
         const at = b * wide + a;
-        const top = heightOf(block, x0 + a * CELL, z0 + b * CELL);
+        const top = surfaceAt(block, x0 + a * CELL, z0 + b * CELL);
         tops[at] = Math.max(tops[at]!, top);
       }
     }

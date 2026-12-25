@@ -1,3 +1,5 @@
+import { surfaceAt } from "../sim/collide";
+import { rayBlock } from "../sim/ray";
 import type { Block } from "../sim/room";
 import { Tracer } from "./tracer";
 
@@ -33,6 +35,28 @@ describe("un rayon de lumière", () => {
     expect(tracer.cast(-2, 3, 1, 1, 0, 0, 20)).toBeCloseTo(5);
     // De haut en bas, au quart : le sol est à 1 m
     expect(tracer.cast(1, 10, 1, 0, -1, 0, 20)).toBeCloseTo(9);
+  });
+
+  it("suit les deux triangles d'un terrain en pente", () => {
+    const corners = [1, 3, 2, 0] as const;
+    const soil = { min: [2, -1, 4], max: [4, 3, 5], look: "sand" } as const;
+    const land: Block = { ...soil, soil: true, corners };
+    const tracer = new Tracer([land]);
+    for (let i = 0; i < 60; i++) {
+      const [x, z] = [2.03 + ((i * 7) % 60) / 31, 4.02 + ((i * 11) % 60) / 63];
+      const high = surfaceAt(land, x, z);
+      expect(tracer.cast(x, 9, z, 0, -1, 0, 20)).toBeCloseTo(9 - high, 5);
+      expect(tracer.inside(x, high - 0.05, z)).toBe(true);
+      expect(tracer.inside(x, high + 0.05, z)).toBe(false);
+      // De biais, il s'arrête au même endroit qu'un tir
+      const turn = i * 2.4;
+      const d = [Math.cos(turn) * 0.8, -0.6, Math.sin(turn) * 0.8] as const;
+      const ray = { x: x - d[0] * 3, y: high + 1.8, z: z - d[2] * 3 };
+      const [dx, dy, dz] = d;
+      const shot = rayBlock({ ...ray, dx, dy, dz }, land)?.t ?? Infinity;
+      const seen = tracer.cast(ray.x, ray.y, ray.z, dx, dy, dz, 20);
+      expect([i, seen.toFixed(4)]).toEqual([i, shot.toFixed(4)]);
+    }
   });
 
   it("sort du bloc d'où il part", () => {

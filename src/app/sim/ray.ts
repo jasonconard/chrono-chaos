@@ -1,5 +1,6 @@
 import type { Block } from "./room";
 import { CARD, TARGET, Target } from "./targets";
+import { eachAlong } from "./tiles";
 
 /** Un point et une direction de longueur 1 */
 export interface Ray {
@@ -31,7 +32,20 @@ export interface Hit extends Touch {
 }
 
 /** Première face d'un bloc ou d'une rampe touchée par le rayon, vue de dehors */
-export function rayBlock(ray: Ray, { min, max, rise }: Block): Touch | null {
+export function rayBlock(ray: Ray, block: Block): Touch | null {
+  if (!block.corners) {
+    return rayPart(ray, block, null);
+  }
+  const [one, two] = [rayPart(ray, block, "nw"), rayPart(ray, block, "se")];
+  return one && (!two || one.t <= two.t) ? one : two;
+}
+
+/** La même chose ; d'un terrain en pente, une moitié : chacune est convexe */
+function rayPart(
+  ray: Ray,
+  { min, max, rise, corners }: Block,
+  half: "nw" | "se" | null,
+): Touch | null {
   let enter = -Infinity;
   let leave = Infinity;
   let nx = 0;
@@ -60,6 +74,23 @@ export function rayBlock(ray: Ray, { min, max, rise }: Block): Touch | null {
   cut(0, -1, 0, -min[1]);
   cut(0, 0, 1, max[2]);
   cut(0, 0, -1, -min[2]);
+  if (half && corners) {
+    const [w, d] = [max[0] - min[0], max[2] - min[2]];
+    const [nw, ne, sw, se] = corners;
+    const north = half === "nw";
+    // Son dessus, puis la coupe entre les deux moitiés
+    const [gx, gz] = north
+      ? [(ne - nw) / w, (sw - nw) / d]
+      : [(se - sw) / w, (se - ne) / d];
+    const at = north ? nw : se;
+    const [px, pz] = north ? [min[0], min[2]] : [max[0], max[2]];
+    const steep = Math.hypot(gx, 1, gz);
+    const top = (at - gx * px - gz * pz) / steep;
+    cut(-gx / steep, 1 / steep, -gz / steep, top);
+    const long = Math.hypot(1 / w, 1 / d) * (north ? 1 : -1);
+    const side = (1 + min[0] / w + min[2] / d) / long;
+    cut(1 / w / long, 0, 1 / d / long, side);
+  }
   if (rise) {
     const k = rise[0] === "x" ? 0 : 2;
     const up = rise[1] === "+" ? 1 : -1;
@@ -129,16 +160,17 @@ export function castRay(
   let hitTarget: Target | null = null;
   let bull = false;
   let far = range;
-  for (const block of blocks) {
+  eachAlong(blocks, ray, range, (block) => {
     const bars = block.open || block.edge === "fence";
     const skip = bars || misses(ray, block, far);
-    const touch: Touch | null = skip ? null : rayBlock(ray, block);
+    const touch = skip ? null : rayBlock(ray, block);
     if (touch && touch.t < far) {
       best = touch;
       far = touch.t;
       hitBlock = block;
     }
-  }
+    return far;
+  });
   for (const target of targets) {
     const touch = rayTarget(ray, target);
     if (touch && touch.t < far) {

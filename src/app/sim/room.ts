@@ -39,6 +39,13 @@ export interface Block {
   readonly brink?: true;
   /** Une rampe : le dessus monte de min.y à max.y dans cette direction */
   readonly rise?: "x+" | "x-" | "z+" | "z-";
+  /** Du terrain : on y est porté par son centre, sans marche d'une case à l'autre */
+  readonly soil?: true;
+  /**
+   * Du terrain en pente : la hauteur de ses coins nord-ouest, nord-est, sud-ouest et
+   * sud-est. Deux triangles, coupés du nord-est au sud-ouest.
+   */
+  readonly corners?: readonly [nw: number, ne: number, sw: number, se: number];
 }
 
 /** Un endroit où se tenir, et le regard (0 : vers -z) */

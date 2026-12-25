@@ -6,6 +6,8 @@ const TINY = 1e-5;
 
 /** Dans quel sens monte une rampe : 1 + l'axe (1 : x, 3 : z), négatif à l'envers */
 const RISES = { "x+": 1, "x-": -1, "z+": 3, "z-": -3 } as const;
+/** À la place : un terrain en pente, dont les coins sont dans `corners` */
+const LAND = 2;
 
 /**
  * Des rayons de lumière parmi les blocs d'une arène. Les mêmes blocs arrêtent les
@@ -16,6 +18,7 @@ export class Tracer {
   private readonly boxes: Float64Array;
   /** Pour une rampe, 1 + l'axe, négatif si elle monte à l'envers ; 0 : une boîte */
   private readonly ramps: Int8Array;
+  private readonly corners: Float64Array;
   private readonly start: Int32Array;
   private readonly items: Int32Array;
   private readonly seen: Int32Array;
@@ -35,9 +38,11 @@ export class Tracer {
     this.boxes = new Float64Array(6 * count);
     this.ramps = new Int8Array(count);
     this.seen = new Int32Array(count);
-    blocks.forEach(({ min, max, rise }, i) => {
+    this.corners = new Float64Array(4 * count);
+    blocks.forEach(({ min, max, rise, corners }, i) => {
       this.boxes.set([...min, ...max], 6 * i);
-      this.ramps[i] = rise ? RISES[rise] : 0;
+      this.ramps[i] = corners ? LAND : rise ? RISES[rise] : 0;
+      this.corners.set(corners ?? [], 4 * i);
     });
     const low = [0, 1, 2].map(
       (k) => Math.min(0, ...blocks.map(({ min }) => min[k]!)) - 0.01,
@@ -112,17 +117,37 @@ export class Tracer {
     return ramps[block] === 0 || y < this.top(block, x, z) - TINY;
   }
 
-  /** La hauteur d'une rampe à cet endroit */
+  /** La hauteur d'une rampe, ou d'un terrain en pente, à cet endroit */
   private top(block: number, x: number, z: number): number {
     const { boxes, ramps } = this;
     const o = 6 * block;
     const way = ramps[block]!;
+    if (way === LAND) {
+      const q = 4 * block;
+      const ne = this.corners[q + 1]!;
+      const sw = this.corners[q + 2]!;
+      const [u, v] = this.within(block, x, z);
+      if (u + v <= 1) {
+        const nw = this.corners[q]!;
+        return nw + u * (ne - nw) + v * (sw - nw);
+      }
+      const se = this.corners[q + 3]!;
+      return se + (1 - u) * (sw - se) + (1 - v) * (ne - se);
+    }
     const k = Math.abs(way) - 1;
     const at = k === 0 ? x : z;
     const [from, to] = [boxes[o + k]!, boxes[o + 3 + k]!];
     const share = (at - from) / (to - from);
     const [low, high] = [boxes[o + 1]!, boxes[o + 4]!];
     return low + (high - low) * (way > 0 ? share : 1 - share);
+  }
+
+  /** Où tombe ce point dans un bloc vu de haut, de 0 à 1 */
+  private within(block: number, x: number, z: number): [number, number] {
+    const { boxes } = this;
+    const o = 6 * block;
+    const [x0, z0] = [boxes[o]!, boxes[o + 2]!];
+    return [(x - x0) / (boxes[o + 3]! - x0), (z - z0) / (boxes[o + 5]! - z0)];
   }
 
   /** À quelle distance ce rayon touche un bloc ; infinie s'il va plus loin que `far` */
@@ -301,7 +326,7 @@ export class Tracer {
     near: number,
     far: number,
   ): number {
-    // Hauteur au-dessus de la pente, le long du rayon : une droite
+    // Hauteur au-dessus de la pente, le long du rayon : une droite, ou deux
     const above = (t: number) =>
       y + dy * t - this.top(block, x + dx * t, z + dz * t);
     const [start, end] = [Math.max(near, 0), far];
@@ -311,6 +336,19 @@ export class Tracer {
       return near < -TINY ? Infinity : start;
     }
     this.face = 2;
-    return two >= 0 ? Infinity : start + ((end - start) * one) / (one - two);
+    const meet = (a: number, high: number, b: number, low: number) =>
+      low >= 0 ? Infinity : a + ((b - a) * high) / (high - low);
+    if (this.ramps[block] === LAND) {
+      // (le pli entre les deux triangles)
+      const [u0, v0] = this.within(block, x, z);
+      const [u1, v1] = this.within(block, x + dx, z + dz);
+      const fold = (1 - u0 - v0) / (u1 + v1 - u0 - v0);
+      if (fold > start && fold < end) {
+        const middle = above(fold);
+        const first = meet(start, one, fold, middle);
+        return first < Infinity ? first : meet(fold, middle, end, two);
+      }
+    }
+    return meet(start, one, end, two);
   }
 }

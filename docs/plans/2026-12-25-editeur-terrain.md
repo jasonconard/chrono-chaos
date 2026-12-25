@@ -31,10 +31,11 @@ Fait le 25 décembre sur une copie jetable du code, sur l'ordinateur, avec cinq 
 - **Relief : les deux**, plateaux et rampes nets, plus un pinceau qui adoucit en pente.
 - **On construit** au sol et sur un plateau d'un étage (3,8 m), pas sur ceux de 1, 2 ou 3 m.
 - **Eau à deux profondeurs** : peu profonde, elle ralentit et éclabousse ; profonde, on s'y noie, et les bots l'évitent.
+- **Une seule livraison** : relief, eau, sols peints, herbes et clôtures ensemble.
+- **Les herbes décorent** : elles ne cachent personne.
 
 ## Décisions de ce plan, à corriger au besoin
 
-- **Deux livraisons**, chacune essayée sur le téléphone : **3B, le relief** ; **3C, l'eau, les sols peints, les herbes et les clôtures**.
 - **Un outil de plus que la maquette : « Adoucir »**, le pinceau à pentes, en trois tailles (1, 2 ou 3 m). La bande défile, avec neuf outils.
 - **Un plateau se reprend** : on le touche, et on le déplace, l'agrandit par ses poignées, change sa hauteur, le copie ou le supprime. Posé sur un autre, il gagne : c'est ainsi qu'on fait des formes et des étages.
 - **Hauteurs** : plateaux de 1, 2, 3 ou 3,8 m ; fosses de 1, 2 ou 3 m.
@@ -45,7 +46,9 @@ Fait le 25 décembre sur une copie jetable du code, sur l'ordinateur, avec cinq 
 - **Un mètre plat au bord** du terrain : les clôtures, murs, rochers et vides de la 3A ne changent pas.
 - **Refusé, avec la raison** : un relief sous une salle, un bâtiment ou un escalier ; une fosse au-dessus d'une cave.
 - **Les objets et les points suivent le sol** quand il monte ou descend, avec ce qui est posé dessus. En pente, un objet s'enfonce un peu plutôt que de flotter.
-- **3C** : l'eau tient dans un bassin à fond plat, au ras du sol ; ses berges s'adoucissent au pinceau. On se noie dès que l'eau dépasse 1,2 m. Six sols à peindre, ceux des horizons, à la limite un peu irrégulière. Les herbes décorent : elles ne cachent pas et n'arrêtent rien.
+- **L'eau** tient dans un bassin à fond plat, sa surface 5 cm sous le sol où il est creusé ; ses berges s'adoucissent au pinceau, et l'eau les suit. On se noie dès qu'elle dépasse 1,2 m.
+- **Six sols à peindre**, ceux des horizons, à la limite un peu irrégulière.
+- **Une clôture** arrête les corps, pas les balles ; on la chevauche.
 - **Pendant la visite**, pas d'outil de terrain : il se sculpte sur la maquette.
 
 ## Règles valables partout
@@ -63,9 +66,9 @@ Fait le 25 décembre sur une copie jetable du code, sur l'ordinateur, avec cinq 
 4. **Une carte enregistrée avant, ou un masque abîmé** : elle s'ouvre, à plat au pire. → tâche 2
 5. **Des grenades, mines, flèches et impacts sur une pente** : ils s'y posent, sans passer dessous. → tâche 1
 
----
+6. **Se noyer** : le point va à celui qui a touché en dernier, comme pour une chute ; un bot ne meurt pas noyé de lui-même. → tâche 7
 
-# 3B : le relief
+---
 
 ## Tâche 1 : un sol en pente dans la simulation
 
@@ -98,9 +101,19 @@ readonly mounds?: readonly Mound[];
 readonly ramps?: readonly Ramp[];
 /** Les cases adoucies (mask.ts), dans l'ordre du terrain */
 readonly soft?: string;
+/** Des bassins : 30 cm d'eau, ou 2,5 m */
+readonly pools?: readonly Pool[];
+/** Le sol de chaque case : 0, celui de l'horizon ; sinon 1 + son rang dans `ERAS` */
+readonly paint?: string;
+/** Où poussent les herbes */
+readonly grass?: string;
+readonly fences?: readonly Fence[];
 
 export interface Mound extends Rect { readonly high: -3 | -2 | -1 | 0 | 1 | 2 | 3 | 3.8 }
 export interface Ramp extends Rect { readonly to: Side }
+export interface Pool extends Rect { readonly deep?: true }
+/** Une clôture sur une ligne de la grille, depuis son bout ouest ou nord */
+export interface Fence { readonly x: number; readonly z: number; readonly along: Axis; readonly long: number }
 
 // mask.ts : des longueurs, une lettre par valeur ; illisible → tout à zéro
 export const packed: (cells: Uint8Array) => string;
@@ -116,6 +129,8 @@ export class Relief {
   cornersOf(i: number, j: number): readonly [number, number, number, number];
   steep(i: number, j: number): boolean;
   blocks(bottom: number): readonly Block[];
+  /** Les nappes d'eau : des rectangles, et la hauteur de leur surface */
+  readonly waters: readonly Water[];
 }
 /** La même carte avec ce nouveau relief : objets et ce qu'ils portent montent ou descendent avec lui */
 export function reshape(plan: Blueprint, next: Pick<Blueprint, "mounds" | "ramps" | "soft">): Blueprint;
@@ -159,35 +174,57 @@ export type Refusal = "edge" | "hall" | "house" | "flight" | "cellar" | "narrow"
 
 **Fichiers :** créer `pages/editor/terrain-state.ts`, `terrain-band.component.ts`, `terrain-bar.component.ts` ; modifier `board.ts`, `editor.component.*`, `editor-pad.ts`, `labels.ts`.
 
-- Cinq outils visibles en 3B : Plateau, Rampe, Creuser, Adoucir, Aplanir. Les autres restent cachés jusqu'à la 3C.
-- **Plateau, Creuser** : on trace un rectangle au doigt, une poignée ↕ règle la hauteur, et l'étiquette la dit (« Plateau, 2 m »).
-- **Adoucir, Aplanir** : on passe le doigt ; deux doigts déplacent toujours la vue. Un trait = un seul « défaire ».
+- Neuf outils : Plateau, Rampe, Creuser, Adoucir, Eau, Peindre, Herbes, Clôture, Aplanir.
+- **Plateau, Creuser, Rampe, Eau** : on trace un rectangle au doigt ; une poignée ↕ règle la hauteur, et l'étiquette la dit (« Plateau, 2 m »). On touche un relief pour le reprendre.
+- **Clôture** : on tire un trait, qui suit la grille.
+- **Adoucir, Peindre, Herbes, Aplanir** : on passe le doigt, en trois tailles ; deux doigts déplacent toujours la vue. Un trait = un seul « défaire ». « Herbes » a une gomme.
 - Le doigt vise le relief, pas le sol à zéro.
 - Clavier et manette : le viseur est au milieu ; Entrée ou A maintenu trace ou peint pendant que la vue bouge.
 - [ ] Tests d'état : tracer, reprendre, annuler, refaire ; un trait de pinceau se défait d'un coup ; changer d'outil en plein trait l'arrête.
 - [ ] Captures aux deux tailles. Commit « Éditeur : l'onglet Terrain ».
 
-## Tâche 6 : intégration
+## Tâche 6 : les sols peints, les herbes et les clôtures, dessinés
 
-- [ ] Carte d'essai `#/jeu?essai=vallons` : collines, falaises, fosse, bâtiment et salles sur un plateau de 3,8 m.
-- [ ] `craft-check` et `craft-bots` : aucun chevauchement, aucun bot coincé sur cinq parties.
+**Fichiers :** `craft/weld.ts`, `craft/place-pieces.ts`, créer `craft/grass.ts` et `craft/fences.ts` ; `render/soils.ts`.
+
+- **Sols peints** : une seule matière pour tout le terrain, donc aucun appel de dessin de plus. Les six textures vont dans une texture à couches ; chaque sommet porte ses deux sols et leur mélange, et la limite suit le grain des pixels.
+- **Herbes** : trois touffes par case au plus, soudées au décor, de la couleur du sol peint ; rien sur la roche, sous l'eau ou sous un bâtiment. Leur poids compte dans la jauge.
+- **Clôture** : les tronçons de 2 m de celle du bord, posés à la hauteur du sol ; blocs `open`.
+- [ ] Tests : une carte sans peinture garde ses appels de dessin ; 1 000 m² d'herbes pèsent moins de 8 % de la jauge ; une clôture suit une pente ; une balle la traverse, un corps non.
+- [ ] Commit « Éditeur : sols peints, herbes et clôtures ».
+
+## Tâche 7 : l'eau
+
+**Fichiers :** créer `sim/water.ts`, `render/pools-view.ts` ; modifier `sim/room.ts`, `sim/world.ts`, `sim/player.ts`, `sim/abyss.ts`, `audio/sounds.ts`, `game/shooting.ts`.
+
+**Produit :**
+
+```ts
+// sim/room.ts, dans Room
+readonly waters?: readonly Water[];
+export interface Water { readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number; readonly y: number }
+
+// sim/water.ts
+export const WATER = { wade: 0.08, pace: 0.7, drown: 1.2 } as const;
+/** Combien d'eau il y a au-dessus de ces pieds (m) ; 0 hors de l'eau */
+export function depthAt(room: Pick<Room, "waters">, x: number, y: number, z: number): number;
+export function watchWater(world: World, emit: (event: WorldEvent) => void): void;
+// deux événements : { type: "splash"; who; hard: boolean } et { type: "plunge"; who; by; wet: true }
+```
+
+- Dans l'eau, on marche à 70 % ; ni glissade ni roulade. Les pas éclaboussent, et y tomber fait un grand plouf. Sons faits en code.
+- Le fond d'une eau de plus d'un mètre porte `brink` : les chemins des bots l'évitent d'eux-mêmes.
+- La surface reprend `render/water.ts`, en un seul maillage par carte.
+- [ ] Tests : 70 % de la vitesse dans 30 cm d'eau, 100 % au bord ; noyé à 1,2 m, le point à celui qui l'a touché il y a moins de 6 s, sinon un de moins ; cinq parties autour d'un lac sans un seul bot noyé de lui-même ; un invité ne se noie que chez l'hôte.
+- [ ] Commit « L'eau : on y patauge ou on s'y noie ».
+
+## Tâche 8 : intégration
+
+- [ ] Carte d'essai `#/jeu?essai=vallons` : collines, falaises, fosse, lac et ruisseau, sols peints, herbes, clôtures, bâtiment et salles sur un plateau de 3,8 m.
+- [ ] `craft-check` et `craft-bots` : aucun chevauchement, aucun bot coincé ni noyé de lui-même sur cinq parties.
 - [ ] Au navigateur, WebGPU et WebGL 2 : sculpter, meubler, visiter, jouer.
 - [ ] Suite complète, lint, build ; docs et backlog ; APK sur le téléphone, avec la fluidité à y mesurer.
 
----
+## Qui fait quoi
 
-# 3C : l'eau, les sols, les herbes, les clôtures (détaillée après la 3B)
-
-```ts
-// dans Blueprint
-readonly pools?: readonly (Rect & { readonly deep?: true })[];
-/** Le sol de chaque case, et où poussent les herbes (mask.ts) */
-readonly paint?: string;
-readonly grass?: string;
-readonly fences?: readonly (Place & { readonly along: "x" | "z"; readonly long: number })[];
-```
-
-- **Eau** : 30 cm ou 2,5 m, surface animée ; pas ralentis, éclaboussures et bruits de pas, faits en code. Noyade comptée comme une chute dans le vide : le point va à celui qui a touché en dernier. Les bots contournent l'eau profonde.
-- **Sols peints** : une seule matière pour tout le terrain, donc aucun appel de dessin de plus.
-- **Herbes** : touffes soudées au décor, à la couleur du sol ; leur poids compte dans la jauge.
-- **Clôture** : par tronçons de 2 m, qui suivent le relief ; elle arrête les corps, pas les balles.
+Les tâches 1 et 2 d'abord, par moi : tout en dépend. Puis trois chantiers en parallèle, chacun dans sa copie : le dessin (3 puis 6), la pose et le contrôle (4), l'eau (7). L'onglet (5) et l'intégration (8) par moi.

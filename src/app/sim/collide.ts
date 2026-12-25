@@ -24,6 +24,9 @@ export const BODY = {
   stride: 0.55,
   /** En l'air, le rebord qu'on attrape ; au sol, la descente qu'on suit sans décoller */
   step: 0.4,
+  /** Une pente plus raide (m par m, 47°) ne se monte pas : on y glisse, à cette vitesse */
+  steep: 1.1,
+  slide: 3,
 } as const;
 
 const EPS = 1e-6;
@@ -34,9 +37,33 @@ const clamp = (v: number, lo: number, hi: number) =>
 const climbable = (body: Body, block: Block): number =>
   body.grounded && !block.brink ? BODY.stride : BODY.step;
 
+/** De combien un terrain en pente monte par mètre à cet endroit, vers x puis vers z */
+export function slopeAt(
+  { min, max, corners }: Block,
+  x: number,
+  z: number,
+): readonly [number, number] {
+  if (!corners) {
+    return [0, 0];
+  }
+  const [w, d] = [max[0] - min[0], max[2] - min[2]];
+  const [nw, ne, sw, se] = corners;
+  return (x - min[0]) / w + (z - min[2]) / d <= 1
+    ? [(ne - nw) / w, (sw - nw) / d]
+    : [(se - sw) / w, (se - ne) / d];
+}
+
 /** Hauteur du dessus d'un bloc, au point du bloc le plus proche de (x, z) */
 export function surfaceAt(block: Block, x: number, z: number): number {
-  const { min, max, rise } = block;
+  const { min, max, rise, corners } = block;
+  if (corners) {
+    const u = clamp((x - min[0]) / (max[0] - min[0]), 0, 1);
+    const v = clamp((z - min[2]) / (max[2] - min[2]), 0, 1);
+    const [nw, ne, sw, se] = corners;
+    return u + v <= 1
+      ? nw + u * (ne - nw) + v * (sw - nw)
+      : se + (1 - u) * (sw - se) + (1 - v) * (ne - se);
+  }
   if (!rise) {
     return max[1];
   }
@@ -122,19 +149,43 @@ function pushOut(body: Body, block: Block): void {
   }
 }
 
+/** Sur une pente trop raide, on redescend sans avoir prise ; faux si elle se monte */
+function slip(body: Body, block: Block, dt: number): boolean {
+  const [gx, gz] = slopeAt(block, body.x, body.z);
+  const steep = Math.hypot(gx, gz);
+  if (steep <= BODY.steep) {
+    return false;
+  }
+  const [ux, uz] = [gx / steep, gz / steep];
+  const back = body.vx * ux + body.vz * uz + BODY.slide;
+  if (back > 0) {
+    body.x -= ux * back * dt;
+    body.z -= uz * back * dt;
+    body.vx -= ux * back;
+    body.vz -= uz * back;
+    body.y -= steep * back * dt;
+  }
+  body.grounded = false;
+  return true;
+}
+
 function fall(body: Body, blocks: readonly Block[], dt: number): number {
   const before = body.y;
   let y = before + body.vy * dt;
   let ground = -Infinity;
+  let under: Block | null = null;
   for (const block of blocks) {
     const nx = clamp(body.x, block.min[0], block.max[0]);
     const nz = clamp(body.z, block.min[2], block.max[2]);
-    if (Math.hypot(body.x - nx, body.z - nz) >= BODY.radius - 1e-4) {
+    // (le terrain porte sous le centre : une pente n'est pas un escalier)
+    const reach = block.soil ? EPS : BODY.radius - 1e-4;
+    if (Math.hypot(body.x - nx, body.z - nz) >= reach) {
       continue;
     }
     const top = surfaceAt(block, nx, nz);
-    if (top <= before + climbable(body, block) + EPS) {
-      ground = Math.max(ground, top);
+    if (top <= before + climbable(body, block) + EPS && top > ground) {
+      ground = top;
+      under = block;
     }
     const ceiling = block.min[1] - (body.height ?? BODY.height);
     if (body.vy > 0 && before <= ceiling + EPS && y > ceiling) {
@@ -144,14 +195,17 @@ function fall(body: Body, blocks: readonly Block[], dt: number): number {
   }
   const wasGrounded = body.grounded;
   // Au sol, on colle aux descentes au lieu de décoller à chaque pas
-  const reach = wasGrounded ? BODY.step : 0;
-  body.grounded = body.vy <= 0 && y <= ground + reach + EPS;
+  const follow = wasGrounded ? BODY.step : 0;
+  body.grounded = body.vy <= 0 && y <= ground + follow + EPS;
   if (!body.grounded) {
     body.y = y;
     return 0;
   }
   body.y = ground;
   body.vy = 0;
+  if (under?.corners && slip(body, under, dt)) {
+    return 0;
+  }
   const climbed = ground - (wasGrounded ? before : Math.min(before, y));
   return wasGrounded || climbed > 0 ? climbed : 0;
 }
