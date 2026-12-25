@@ -6,7 +6,7 @@ import { objectOf, tableOf } from "./objects";
 import type { Ray, Spot } from "./pick";
 import { type Settled, settleOwn } from "./settle-thing";
 import type { Box } from "./shapes";
-import { degrees, placed, shapesOf, spin, turnTo } from "./thing-box";
+import { degrees, placed, shapesOf, sideOf, spin, turnTo } from "./thing-box";
 
 /** Ce qui est posé là est à la hauteur du dessus, à peu près (m) */
 const RESTS = 0.12;
@@ -80,9 +80,32 @@ export function addThing(
   };
 }
 
+/** Ceux qui n'ont plus rien sous eux, et ce qui est posé sur ceux-là */
+function fallen(
+  plan: Blueprint,
+  riders: ReturnType<typeof ridersOf>,
+  holds: (one: Spot) => boolean,
+): ReturnType<typeof ridersOf> {
+  const [things, props] = [new Set<number>(), new Set<number>()];
+  for (const k of riders.things) {
+    if (!holds(plan.things![k]!)) {
+      const over = ridersOf(plan, k);
+      [k, ...over.things].forEach((one) => things.add(one));
+      over.props.forEach((one) => props.add(one));
+    }
+  }
+  for (const k of riders.props) {
+    if (!holds(plan.props![k]!)) {
+      props.add(k);
+    }
+  }
+  return { things: [...things], props: [...props] };
+}
+
 /**
- * Met cet objet à cette place, ou un autre à la sienne, sans changer son rang ; ce qui est
- * dessus le suit et tourne avec lui. Remplacé par ce qui ne porte rien, il le perd.
+ * Met cet objet à cette place, ou un autre à la sienne ; ce qui est dessus le suit et tourne
+ * avec lui, et tombe par terre si le nouveau meuble ne le porte pas. Aucun objet ne change
+ * de rang.
  */
 export function moveThing(plan: Blueprint, at: number, to: Thing): Blueprint {
   const { things = [], props } = plan;
@@ -92,23 +115,25 @@ export function moveThing(plan: Blueprint, at: number, to: Thing): Blueprint {
     ...to,
     ...(to.circuit === undefined && circuit !== undefined ? { circuit } : {}),
   };
+  const same = next.piece === from.piece;
   const [old, now] = [topOf(from), topOf(next)];
-  if (old && !now) {
-    const bare = without(plan, ridersOf(plan, at));
-    return {
-      ...bare,
-      things: bare.things!.map((one) => (one === from ? next : one)),
-    };
-  }
   const riders = ridersOf(plan, at);
-  const turn = degrees((next.turn ?? 0) - (from.turn ?? 0));
+  // (un autre meuble a peut-être son dos d'un autre côté)
+  const turn = same
+    ? degrees((next.turn ?? 0) - (from.turn ?? 0))
+    : turnTo(behind(from), behind(next));
   const grown = (next.scale ?? 1) / (from.scale ?? 1);
   const floors = (next.level ?? 0) - (from.level ?? 0);
   const rise = old && now ? now.high - old.high : 0;
   const spot = ({ x, z }: Spot): Spot => {
-    const [dx, dz] = spin((x - from.x) * grown, (z - from.z) * grown, turn);
+    const size = same ? grown : 1;
+    const [dx, dz] = spin((x - from.x) * size, (z - from.z) * size, turn);
     return { x: round(next.x + dx), z: round(next.z + dz) };
   };
+  const down = fallen(plan, riders, (one) => same || !!now?.carries(spot(one)));
+  /** De combien monte ce qui avait ses pieds à cette hauteur */
+  const lifted = (foot: number, falls: boolean) =>
+    falls ? (next.level ?? 0) * STOREY - foot : rise;
   return {
     ...plan,
     things: things.map((one, k): Thing => {
@@ -118,10 +143,11 @@ export function moveThing(plan: Blueprint, at: number, to: Thing): Blueprint {
       if (!riders.things.includes(k)) {
         return one;
       }
+      const up = lifted(footOf(one)!, down.things.includes(k));
       return {
         ...{ ...one, ...spot(one) },
         level: (one.level ?? 0) + floors || undefined,
-        y: round((one.y ?? 0) + rise - floors * STOREY),
+        y: round((one.y ?? 0) + up - floors * STOREY),
         turn: degrees((one.turn ?? 0) + turn) || undefined,
       };
     }),
@@ -131,14 +157,19 @@ export function moveThing(plan: Blueprint, at: number, to: Thing): Blueprint {
       }
       const [a, b, c] = one.size;
       const aside = Math.round(turn / 90) % 2 === 1;
+      const up = lifted(one.y - b / 2, down.props.includes(k));
       return {
-        ...{ ...one, ...spot(one), y: round(one.y + rise) },
+        ...{ ...one, ...spot(one), y: round(one.y + up) },
         size: aside ? [c, b, a] : one.size,
         ...(turn ? { turn: (one.turn ?? 0) + (turn * Math.PI) / 180 } : {}),
       };
     }),
   };
 }
+
+/** De quel côté est son dos, là où il est */
+const behind = ({ piece, turn = 0 }: Thing) =>
+  sideOf(objectOf(piece)?.back ?? "n", turn);
 
 /** Sans ces objets ni ces choses à casser */
 const without = (

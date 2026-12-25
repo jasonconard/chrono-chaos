@@ -1,5 +1,6 @@
 import { type Blueprint, type Hall, STOREY, type Thing } from "./blueprint";
 import { Lattice } from "./lattice";
+import { OBJECTS } from "./objects";
 import type { Ray } from "./pick";
 import { GUSTAVE } from "./sample-small";
 import {
@@ -96,12 +97,31 @@ describe("ce qui est posé sur un meuble", () => {
     expect(pieces(removeThing(plan, 1))).not.toContain("chat");
   });
 
-  it("change de hauteur avec le meuble qui le remplace, ou s'en va", () => {
-    const taller = moveThing(plan, 0, { piece: "piano", x: 14, z: 13 });
-    expect(taller.things![1]!.y).toBe(1.3);
-    const flat = moveThing(plan, 0, { piece: "canape", x: 14, z: 13 });
-    expect(pieces(flat)).toEqual(["canape", "lanterne", "crachoir", "bougie"]);
-    expect(flat.props).toHaveLength(2);
+  it("change de hauteur avec le meuble qui le remplace, ou tombe à côté", () => {
+    const at = { x: 14, z: 13 };
+    // (le piano a son dos à l'est : à 90°, il est au nord, comme celui du comptoir)
+    const candle = { piece: "bougie", x: 14.3, z: 13, y: 1.16 };
+    const lit = { ...plan, things: [things[0]!, candle] };
+    const taller = moveThing(lit, 0, { piece: "piano", ...at, turn: 90 });
+    expect(taller.things![1]).toMatchObject({ x: 14.3, z: 13, y: 1.3 });
+    // Un tonneau est bien plus court : le registre tombe, et le chat qui dort dessus
+    const short = moveThing(plan, 0, { piece: "tonneau", ...at });
+    expect(short.things![1]!.y ?? 0).toBe(0);
+    expect(short.things![2]!.y ?? 0).toBe(0);
+    expect(short.props![0]!.y).toBeCloseTo(0.15, 3);
+  });
+
+  it("garde le rang de tous les objets, quoi qu'on mette à la place", () => {
+    // (ce qui est dessus peut être avant lui dans la liste)
+    const mixed = { ...plan, things: [...things.slice(1), things[0]!] };
+    for (const { id } of OBJECTS) {
+      const next = moveThing(mixed, 5, { piece: id, x: 15, z: 12, turn: 90 });
+      expect(pieces(next)).toEqual([...pieces(mixed).slice(0, 5), id]);
+      expect(next.props).toHaveLength(plan.props!.length);
+      const { things: all = [], props = [] } = next;
+      const low = [...all.map(({ y = 0 }) => y), ...props.map(({ y }) => y)];
+      expect(low.filter((y) => !Number.isFinite(y) || y < 0)).toEqual([]);
+    }
   });
 });
 
