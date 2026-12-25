@@ -1,5 +1,6 @@
+import type { Report } from "../craft/check";
 import { SAMPLES } from "../craft/samples";
-import type { Job } from "../craft/workshop";
+import { type Job, work } from "../craft/workshop";
 import { ModelMaker } from "./craft-crew";
 
 /** Un ouvrier qui ne répond que quand on le lui dit */
@@ -64,6 +65,37 @@ describe("la maquette demandée à un ouvrier", () => {
     expect(kits).toEqual([true, false]);
   });
 
+  it("contrôle la carte quand aucune maquette n'attend", async () => {
+    const { hand, maker } = start();
+    const order: string[] = [];
+    const note = (name: string) => (answer: unknown) => {
+      order.push(name);
+      return answer;
+    };
+    const asked = [
+      maker.inspect(petite).then(note("contrôle 1")),
+      maker.inspect(moyenne).then(note("contrôle 2")),
+      maker.inspect(grande).then(note("contrôle 3")),
+      maker.ask(moyenne, shown).then(note("maquette")),
+    ];
+    for (const answer of ["un", "fait", "trois"]) {
+      await settle();
+      hand.answer(answer);
+    }
+    expect(await Promise.all(asked)).toEqual(["un", null, "trois", "fait"]);
+    expect(order).toEqual([
+      ...["contrôle 2", "contrôle 1", "maquette", "contrôle 3"],
+    ]);
+    // (le kit part avec la première maquette, même après un contrôle)
+    expect(
+      hand.jobs.map((job) => [job.type, job.type === "model" && !!job.kit]),
+    ).toEqual([
+      ["inspect", false],
+      ["model", true],
+      ["inspect", false],
+    ]);
+  });
+
   it("dit l'échec d'une carte impossible, et continue", async () => {
     const { hand, maker } = start();
     const bad = maker.ask(petite, shown);
@@ -78,11 +110,28 @@ describe("la maquette demandée à un ouvrier", () => {
 
   it("rend sa main en partant, et ce qui attendait", async () => {
     const { hand, maker } = start();
-    const asked = [maker.ask(petite, shown), maker.ask(moyenne, shown)];
+    const asked = [
+      maker.ask(petite, shown),
+      maker.ask(moyenne, shown),
+      maker.inspect(moyenne),
+    ];
     await settle();
     maker.dismiss();
-    expect(await Promise.all(asked)).toEqual([null, null]);
+    expect(await Promise.all(asked)).toEqual([null, null, null]);
     expect(hand.gone).toBe(true);
     expect(await maker.ask(grande, shown)).toBeNull();
+    expect(await maker.inspect(grande)).toBeNull();
+  });
+
+  it("contrôle vite, même la plus grande carte", () => {
+    // (180 ms sur un ordinateur libre ; le meilleur de cinq, avec beaucoup de marge :
+    // les tests se partagent la machine)
+    const times = Array.from({ length: 5 }, () => {
+      const from = performance.now();
+      const [report] = work({ type: "inspect", plan: grande }, () => 0);
+      expect((report as Report).modes).toContain("solo");
+      return performance.now() - from;
+    });
+    expect(Math.min(...times)).toBeLessThan(1500);
   });
 });

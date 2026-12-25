@@ -8,6 +8,7 @@ import {
 } from "./bake";
 import { type Blueprint, STOREY } from "./blueprint";
 import { buildRoom, shiftOf } from "./build-room";
+import { inspect } from "./check";
 import { dressOf } from "./dresses";
 import { type Kit, readKit } from "./kit";
 import { type Lamp, lampsOf } from "./lamps";
@@ -20,7 +21,7 @@ import type { Block } from "../sim/room";
 
 type Sun = readonly [number, number, number];
 
-/** Ce qu'on demande à un ouvrier : souder la carte, éclairer un bout de ses points, ou la maquette de l'éditeur */
+/** Ce qu'on demande à un ouvrier : souder la carte, éclairer un bout de ses points, ou la maquette de l'éditeur et son contrôle */
 export type Job =
   | {
       readonly type: "model";
@@ -28,6 +29,10 @@ export type Job =
       readonly shown: Shown;
       /** La première fois seulement : l'ouvrier le garde */
       readonly kit?: ArrayBuffer;
+    }
+  | {
+      readonly type: "inspect";
+      readonly plan: Blueprint;
     }
   | {
       readonly type: "assemble";
@@ -147,6 +152,8 @@ export function work(
       const arrays = buffersOf(ground ? [...zones, ground] : zones);
       return [model, arrays.map(({ buffer }) => buffer as ArrayBuffer)];
     }
+    case "inspect":
+      return [inspect(job.plan), []];
     case "assemble": {
       const made = assemble(job.plan, job.kit, now);
       const { zones, ground, shade, samples, of } = made;

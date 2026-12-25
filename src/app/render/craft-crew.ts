@@ -1,5 +1,6 @@
 import { STRIDE, cacheOf } from "../craft/bake";
 import type { Blueprint } from "../craft/blueprint";
+import type { Report } from "../craft/check";
 import type { Model, Shown } from "../craft/model";
 import type { Assembly, Job } from "../craft/workshop";
 import { KIT } from "./kit-files";
@@ -84,11 +85,10 @@ export class CraftCrew {
   }
 }
 
-/** Une demande de maquette, et comment y répondre */
+/** Une demande, et comment y répondre */
 interface Order {
-  readonly plan: Blueprint;
-  readonly shown: Shown;
-  resolve(model: Model | null): void;
+  readonly job: Job;
+  resolve(answer: unknown): void;
   reject(error: unknown): void;
 }
 
@@ -101,14 +101,17 @@ const fetchKit = async (): Promise<ArrayBuffer> => {
 };
 
 /**
- * L'ouvrier de l'éditeur : il refait la maquette à chaque geste. Une seule demande en
- * cours, une seule qui attend : une nouvelle prend sa place. On voit donc avancer un long
- * glissé, et la dernière maquette rendue est toujours celle du dernier plan.
+ * L'ouvrier de l'éditeur : il refait la maquette à chaque geste, et contrôle la carte
+ * quand aucune maquette n'attend. Une seule demande en cours, une seule de chaque sorte
+ * qui attend : une nouvelle prend sa place. On voit donc avancer un long glissé, et la
+ * dernière maquette rendue est toujours celle du dernier plan.
  */
 export class ModelMaker {
   private worker: Worker | null = null;
+  /** Il a reçu le kit, et le garde */
+  private stocked = false;
   private now: Order | null = null;
-  private next: Order | null = null;
+  private readonly next = new Map<Job["type"], Order>();
   private gone = false;
 
   /** Remplacés dans les tests */
@@ -119,51 +122,66 @@ export class ModelMaker {
 
   /** Nul : une demande plus récente l'a remplacée avant qu'elle commence */
   ask(plan: Blueprint, shown: Shown): Promise<Model | null> {
-    if (this.gone) {
-      return Promise.resolve(null);
-    }
-    return new Promise((resolve, reject) => {
-      this.next?.resolve(null);
-      this.next = { plan, shown, resolve, reject };
-      void this.toil();
-    });
+    return this.order({ type: "model", plan, shown });
+  }
+
+  /** Ce qui ne va pas sur cette carte ; nul : un contrôle plus récent l'a remplacé */
+  inspect(plan: Blueprint): Promise<Report | null> {
+    return this.order({ type: "inspect", plan });
   }
 
   dismiss(): void {
     this.gone = true;
     this.worker?.terminate();
     this.now?.resolve(null);
-    this.next?.resolve(null);
-    this.next = null;
+    this.next.forEach((order) => order.resolve(null));
+    this.next.clear();
+  }
+
+  private order<T>(job: Job): Promise<T | null> {
+    if (this.gone) {
+      return Promise.resolve(null);
+    }
+    return new Promise<T | null>((resolve, reject) => {
+      this.next.get(job.type)?.resolve(null);
+      this.next.set(job.type, { job, resolve, reject });
+      void this.toil();
+    });
   }
 
   private async toil(): Promise<void> {
-    while (!this.now && this.next) {
-      this.now = this.next;
-      this.next = null;
+    while (!this.now) {
+      const order = this.next.get("model") ?? this.next.get("inspect");
+      if (!order) {
+        return;
+      }
+      this.next.delete(order.job.type);
+      this.now = order;
       try {
-        this.now.resolve(await this.build(this.now));
+        order.resolve(await this.build(order.job));
       } catch (error) {
         // (un ouvrier qui a échoué est remplacé : on ne sait pas ce qu'il sait encore)
         this.worker?.terminate();
         this.worker = null;
-        this.now.reject(error);
+        this.stocked = false;
+        order.reject(error);
       }
       this.now = null;
     }
   }
 
-  private async build({ plan, shown }: Order): Promise<Model | null> {
-    const kit = this.worker ? undefined : await this.load();
+  private async build(job: Job): Promise<unknown> {
+    const kit =
+      job.type === "model" && !this.stocked ? await this.load() : undefined;
     if (this.gone) {
       return null;
     }
     const worker = (this.worker ??= this.make());
+    this.stocked ||= !!kit;
     return new Promise((resolve, reject) => {
-      worker.onmessage = ({ data }: MessageEvent<Model>) => resolve(data);
+      worker.onmessage = ({ data }: MessageEvent<unknown>) => resolve(data);
       worker.onerror = (event) => reject(new Error(event.message));
-      const job: Job = { type: "model", plan, shown, kit };
-      worker.postMessage(job, kit ? [kit] : []);
+      worker.postMessage(kit ? { ...job, kit } : job, kit ? [kit] : []);
     });
   }
 }

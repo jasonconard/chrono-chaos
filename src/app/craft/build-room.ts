@@ -45,7 +45,8 @@ const FENCE = { thick: 0.5, high: 24 } as const;
 const LIGHT = { gravity: 7, leap: 4.2 } as const;
 /** La main courante d'un escalier : son épaisseur et sa hauteur (m) */
 export const HANDRAIL = { thick: 0.12, high: 0.9 } as const;
-const POST = 0.1;
+/** La demi-épaisseur d'un poteau de porche (m) */
+export const POST = 0.1;
 
 /** Une ligne de la grille et l'intervalle qui la suit : 0,35 m de mur, 0,65 m de case */
 const bandLow = (k: number) =>

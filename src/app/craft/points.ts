@@ -58,12 +58,19 @@ function blocksOf(plan: Blueprint, lattice: Lattice): readonly Block[] {
 }
 
 /** Dit si un corps large de `radius` tient debout là : ni mur, ni meuble, ni plafond bas */
-export function standing(
+export const standing = (
   plan: Blueprint,
+  lattice: Lattice,
+  radius?: number,
+): ((at: Where) => boolean) =>
+  standingIn(blocksOf(plan, lattice), lattice, radius);
+
+/** Pareil, quand on a déjà les blocs de cette carte */
+export function standingIn(
+  blocks: readonly Block[],
   lattice: Lattice,
   radius: number = BODY.radius,
 ): (at: Where) => boolean {
-  const blocks = blocksOf(plan, lattice);
   const [dx, dz] = shiftOf(lattice);
   return (at) => {
     if (!stands(lattice, at.level, Math.floor(at.x), Math.floor(at.z))) {
