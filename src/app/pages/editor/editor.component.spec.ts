@@ -79,6 +79,10 @@ describe("l'éditeur de cartes", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  /** Pourquoi on ouvre l'éditeur, dans l'adresse */
+  let visite: string | undefined;
+  afterEach(() => (visite = undefined));
+
   const show = async (...halls: Hall[]) => {
     const plan: Blueprint = {
       ...{ version: 1, name: "Le Bar", halls, spawns: [], arms: [] },
@@ -89,6 +93,7 @@ describe("l'éditeur de cartes", () => {
     });
     const fixture = TestBed.createComponent(EditorComponent);
     fixture.componentRef.setInput("id", "a");
+    fixture.componentRef.setInput("visite", visite);
     document.body.appendChild(fixture.nativeElement);
     const settle = async () => {
       await fixture.whenStable();
@@ -564,6 +569,25 @@ describe("l'éditeur de cartes", () => {
     expect(orbit.state).toEqual(before);
     expect(page.querySelector(".levels output")!.textContent).toBe("1");
     expect(visit.mock.results[0]!.value.dispose).toHaveBeenCalled();
+  });
+
+  it("descend aussitôt dans la carte pour sa photo, puis revient à « Partager »", async () => {
+    visite = "photo";
+    const { page, press, settle } = await show(hall(4, 4, 12, 12));
+    const go = vi
+      .spyOn(TestBed.inject(Router), "navigate")
+      .mockResolvedValue(true);
+    await settle();
+    expect(page.querySelector("app-visit")).not.toBeNull();
+    await press("Au plan");
+    expect(page.querySelector("app-visit")).toBeNull();
+    // (une retouche ne redescend pas dans la carte)
+    await press("Petite");
+    expect(page.querySelector("app-visit")).toBeNull();
+    page.querySelector<HTMLElement>("[data-cue=back]")!.click();
+    expect(go).toHaveBeenLastCalledWith(["/cartes/partager"], {
+      queryParams: { id: "a" },
+    });
   });
 
   it("part jouer depuis la visite, et rien ne reste ouvert", async () => {

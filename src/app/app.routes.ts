@@ -56,6 +56,20 @@ export const routes: Routes = [
       import("./pages/maps/new-map.component").then((m) => m.NewMapComponent),
   },
   {
+    path: "cartes/partager",
+    loadComponent: () =>
+      import("./pages/maps/share-map.component").then(
+        (m) => m.ShareMapComponent,
+      ),
+  },
+  {
+    path: "cartes/recue",
+    loadComponent: () =>
+      import("./pages/maps/received-map.component").then(
+        (m) => m.ReceivedMapComponent,
+      ),
+  },
+  {
     // Construire une carte (?id=…) : Three.js aussi
     path: "editeur",
     loadComponent: () =>

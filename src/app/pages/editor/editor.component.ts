@@ -166,6 +166,8 @@ const PATIENCE = 1500;
 export class EditorComponent {
   /** #/editeur?id=… : la carte à modifier */
   readonly id = input<string>();
+  /** « photo » : venu de « Partager » pour la photo, on descend aussitôt dans la carte */
+  readonly visite = input<string>();
 
   protected readonly state = inject(EditorState);
   protected readonly decor = inject(DecorState);
@@ -452,9 +454,13 @@ export class EditorComponent {
     try {
       const triangles = await board.show(plan, shown);
       if (triangles !== null && !this.left) {
+        const first = this.phase() === "loading";
         this.state.weighed(plan, triangles);
         this.phase.set("ready");
         this.sight.update((count) => count + 1);
+        if (first && this.visite() === "photo") {
+          this.enter();
+        }
       }
     } catch (error) {
       console.warn(error);
@@ -506,7 +512,11 @@ export class EditorComponent {
   }
 
   protected quit() {
-    void this.router.navigate(["/cartes"]);
+    void (this.visite()
+      ? this.router.navigate(["/cartes/partager"], {
+          queryParams: { id: this.id() },
+        })
+      : this.router.navigate(["/cartes"]));
   }
 
   // Le doigt et la souris

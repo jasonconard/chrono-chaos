@@ -17,6 +17,11 @@
           <small>{{ count(all.length) }}</small>
         }
       </h1>
+      <!-- (sans filtre : un téléphone grise les fichiers qu'il ne connaît pas) -->
+      <input #file type="file" hidden (change)="open($event)" />
+      <button class="button open" type="button" (click)="file.click()">
+        <app-icon name="file" />Ouvrir un fichier
+      </button>
       <a class="button button-main" routerLink="/cartes/nouvelle">
         <app-icon name="plus" />Nouvelle
       </a>
@@ -42,7 +47,9 @@
                   }
                 </span>
                 <b>{{ map.name }}</b>
-                <small>{{ map.plan ? when(map) : "Illisible ici" }}</small>
+                <small>{{
+                  map.plan ? creditOf(map) || when(map) : "Illisible ici"
+                }}</small>
               </button>
             </li>
           }
@@ -63,6 +70,14 @@
             (click)="edit()"
           >
             <app-icon name="edit" />Modifier
+          </button>
+          <button
+            class="button"
+            type="button"
+            [disabled]="!chosen()?.plan"
+            (click)="share()"
+          >
+            <app-icon name="share" />Partager
           </button>
           <button
             class="button"

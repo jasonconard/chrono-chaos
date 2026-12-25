@@ -1,0 +1,156 @@
+// « Partager » et « Carte reçue » : la carte à gauche, ce qu'on peut en faire à droite
+.columns {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 20px;
+  align-content: start;
+  // (la lueur du bouton choisi ne se coupe pas)
+  margin: -8px;
+  padding: 8px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.about {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+
+  .photo {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border: 1.5px solid var(--line);
+    background: #04101c;
+    font-size: 3rem;
+    color: var(--accent);
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  b {
+    margin-top: 6px;
+    font-size: 1.2rem;
+    color: var(--accent);
+  }
+
+  small {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--dim);
+  }
+
+  .modes {
+    color: #6ee7a0;
+  }
+}
+
+.ways {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.way {
+  --corner: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 7px 10px 7px 14px;
+
+  > app-icon {
+    flex: none;
+    font-size: 1.9rem;
+    color: var(--accent);
+  }
+
+  p {
+    display: grid;
+    flex: 1;
+    gap: 3px;
+    min-width: 0;
+    margin: 0;
+  }
+
+  b {
+    font-size: 1.08rem;
+  }
+
+  small {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--dim);
+  }
+
+  .button {
+    flex: none;
+    justify-content: center;
+    min-width: 136px;
+    min-height: 48px;
+    padding: 0 14px;
+    font-size: 1rem;
+  }
+
+  input {
+    flex: none;
+    width: 10.5rem;
+    height: 48px;
+    padding: 0 14px;
+    border: 1.5px solid var(--line);
+    color: inherit;
+    background: #020912;
+    font: inherit;
+    font-size: 1.05rem;
+
+    &:focus-visible {
+      border-color: var(--accent);
+      outline: none;
+    }
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 560px) {
+  .columns {
+    grid-template-columns: 460px minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .about {
+    b {
+      font-size: 1.6rem;
+    }
+
+    small {
+      font-size: 1.05rem;
+    }
+  }
+
+  .ways {
+    gap: 14px;
+  }
+
+  .way {
+    min-height: 86px;
+    padding: 12px 18px 12px 22px;
+
+    b {
+      font-size: 1.25rem;
+    }
+
+    small {
+      font-size: 1rem;
+    }
+
+    .button {
+      min-width: 180px;
+      min-height: 54px;
+    }
+  }
+}

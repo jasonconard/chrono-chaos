@@ -6,7 +6,9 @@ import {
   signal,
 } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
+import { Inbox } from "../../game/inbox";
 import { SHELF, type SavedMap } from "../../game/map-shelf";
+import { MOST_PACKED, creditOf } from "../../game/parcel";
 import { BackdropComponent } from "../../shared/backdrop.component";
 import { IconComponent } from "../../shared/icon.component";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
@@ -14,12 +16,8 @@ import {
   type Question,
   QuestionComponent,
 } from "../../shared/question.component";
+import { REFUSED } from "./refused";
 
-const REFUSED: Question = {
-  title: "Pas enregistré",
-  text: "Cet appareil a refusé l’enregistrement : son stockage est plein ou bloqué.",
-  yes: "Compris",
-};
 const DAY = new Intl.DateTimeFormat("fr", { day: "numeric", month: "long" });
 
 /** Les cartes gardées sur l'appareil */
@@ -46,7 +44,9 @@ export class MapsComponent {
     return maps.find(({ id }) => id === this.picked()) ?? maps[0] ?? null;
   });
   protected readonly asking = signal<Question | null>(null);
+  protected readonly creditOf = creditOf;
   private readonly shelf = inject(SHELF);
+  private readonly inbox = inject(Inbox);
   private readonly router = inject(Router);
 
   constructor() {
@@ -76,6 +76,26 @@ export class MapsComponent {
   protected edit() {
     const queryParams = { id: this.chosen()!.id };
     void this.router.navigate(["/editeur"], { queryParams });
+  }
+
+  protected share() {
+    const queryParams = { id: this.chosen()!.id };
+    void this.router.navigate(["/cartes/partager"], { queryParams });
+  }
+
+  /** Une carte reçue en fichier : on la montre avant de la garder */
+  protected async open(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) {
+      return;
+    }
+    // (juste de quoi voir qu'un fichier est trop gros, sans le lire en entier)
+    const bytes = await file.slice(0, MOST_PACKED + 1).arrayBuffer();
+    // (choisir deux fois le même fichier doit l'ouvrir deux fois)
+    input.value = "";
+    await this.inbox.open(new Uint8Array(bytes));
+    void this.router.navigate(["/cartes/recue"]);
   }
 
   protected async copy() {

@@ -1,7 +1,6 @@
 import type { Blueprint } from "../craft/blueprint";
 import { readBlueprint } from "../craft/read";
 import { cleanName } from "../net/code";
-import { MOST_PORTRAIT } from "../render/portrait-size";
 import type { Playable } from "./craft-modes";
 import { isPortrait } from "./faces";
 import { type SavedMap, type Shelf, newMapId, unusedName } from "./map-shelf";
@@ -22,6 +21,8 @@ const LABEL = { game: "chrono-chaos", format: 1 } as const;
 /** Le plus gros colis qu'on accepte, puis ce qu'il peut devenir en se dépliant (octets) */
 export const MOST_PACKED = 512 * 1024;
 const MOST_OPEN = 4 * 1024 * 1024;
+/** (12 Ko d'ordinaire ; Safari ne sait pas écrire le WebP, et son PNG pèse bien plus) */
+const MOST_PHOTO = 256 * 1024;
 const UNSIGNED = "Quelqu’un";
 
 /** (une carte reçue et jamais touchée reste celle de son auteur) */
@@ -50,7 +51,7 @@ export function readParcel(value: unknown): Parcel | null {
   return {
     ...{ key, by: cleanName(by, UNSIGNED), plan: read },
     ...(from ? { after: from } : {}),
-    photo: isPortrait(photo) && photo.length <= MOST_PORTRAIT ? photo : "",
+    photo: isPortrait(photo) && photo.length <= MOST_PHOTO ? photo : "",
   };
 }
 

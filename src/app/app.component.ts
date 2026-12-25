@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
+import { IncomingFiles } from "./shared/incoming";
 import { MenuMusic } from "./shared/menu-music";
 import { RotateHintComponent } from "./shared/rotate-hint.component";
 import { StaticComponent } from "./shared/static.component";
@@ -16,5 +17,6 @@ export class AppComponent {
     // (écoute tous les menus dès le démarrage)
     inject(UiFeel);
     inject(MenuMusic);
+    inject(IncomingFiles);
   }
 }

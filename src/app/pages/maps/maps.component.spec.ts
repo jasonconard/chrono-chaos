@@ -1,7 +1,9 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import type { Blueprint } from "../../craft/blueprint";
+import { Inbox } from "../../game/inbox";
 import { MemoryShelf, SHELF, type SavedMap } from "../../game/map-shelf";
+import { pack } from "../../game/parcel";
 import { MapsComponent } from "./maps.component";
 
 const plan = (name: string): Blueprint => ({
@@ -80,6 +82,36 @@ describe("mes cartes", () => {
     await press("Dupliquer");
     expect(names()).toEqual(["Le Bar 2", "Le Bar"]);
     expect(button("Le Bar 2").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("mène au partage de la carte choisie", async () => {
+    const { press, go } = await show(saved("a", "Le Bar", 1));
+    await press("Partager");
+    expect(go).toHaveBeenLastCalledWith(["/cartes/partager"], {
+      queryParams: { id: "a" },
+    });
+  });
+
+  it("nomme l'auteur d'une carte reçue", async () => {
+    const origin = { key: "k1", by: "Max", changed: false };
+    const { page } = await show({ ...saved("a", "Le Bar", 1), origin });
+    expect(page.querySelector("li small")!.textContent).toBe(
+      "Une carte de Max",
+    );
+  });
+
+  it("ouvre un fichier, et le montre avant de le garder", async () => {
+    const { page, go, names } = await show(saved("a", "Le Bar", 1));
+    const input = page.querySelector<HTMLInputElement>("input[type=file]")!;
+    const parcel = { key: "k1", by: "Max", plan: plan("Reçue"), photo: "" };
+    const file = new File([(await pack(parcel)) as BlobPart], "Reçue.chrono");
+    Object.defineProperty(input, "files", { value: [file] });
+    input.dispatchEvent(new Event("change"));
+    await vi.waitFor(() =>
+      expect(go).toHaveBeenLastCalledWith(["/cartes/recue"]),
+    );
+    expect(TestBed.inject(Inbox).parcel()?.by).toBe("Max");
+    expect(names()).toEqual(["Le Bar"]);
   });
 
   it("demande avant de supprimer", async () => {
