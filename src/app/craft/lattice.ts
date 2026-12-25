@@ -363,6 +363,29 @@ function allow(want: Wish, a: Cell | null, b: Cell | null, out: boolean): Wish {
     : WALL;
 }
 
+/** Ce qu'il faut savoir d'une grille pour la dessiner */
+export type Grid = Pick<
+  Lattice,
+  "plan" | "bounds" | "low" | "high" | "halls" | "cell" | "edge" | "roofed"
+>;
+
+/**
+ * La même grille vue de haut, à cet étage : rien au-dessus, et plus aucun toit. Les murs
+ * que rien ne couvre s'arrêtent alors d'eux-mêmes à la hauteur d'un mur libre.
+ */
+export function cutaway(lattice: Lattice, level: number): Grid {
+  const { plan, bounds, halls, low } = lattice;
+  return {
+    ...{ plan, bounds, halls, low, high: Math.min(level, lattice.high) },
+    cell: (at, i, j) => (at > level ? null : lattice.cell(at, i, j)),
+    edge: (at, axis, i, j) =>
+      at > level
+        ? { kind: "none", part: 0, a: null, b: null }
+        : lattice.edge(at, axis, i, j),
+    roofed: (at, i, j) => at < level && !!lattice.cell(at + 1, i, j)?.floor,
+  };
+}
+
 /** Toutes les cases d'un rectangle */
 export function each(
   { x, z, w, d }: Rect,

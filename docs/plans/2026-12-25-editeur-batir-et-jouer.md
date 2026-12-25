@@ -279,8 +279,8 @@ export class ModelMaker { ask(plan: Blueprint, shown: Shown): Promise<Model | nu
 
 **Règles :** sans `roofs`, on retire ce qui commence au-dessus de l'étage regardé, son plafond et tous les toits ; à -1, le terrain aussi. Chaque pièce de mur porte, dans le quatrième octet de sa normale (libre aujourd'hui), les côtés où se trouve une salle : 1 nord, 2 sud, 4 ouest, 8 est. L'écran s'en sert pour couper à 1,1 m les murs qui cachent une salle. Le poids se lit sur les pièces du kit, plus 2 triangles par case de terrain. L'ouvrier garde le kit lu ; `ModelMaker` n'a qu'une demande en cours et oublie celles d'avant.
 
-- [ ] Tests : à l'étage 0 de `SAMPLES.moyenne`, aucun sommet au-dessus de 3,8 m et aucune pièce `plafond` ; le mur sud d'une salle seule porte 1, son mur nord 2, un mur entre deux salles côte à côte 12 ; `triangles` à moins de 5 % du total de `weld` sur les trois cartes ; trois `ask` de suite : les deux premiers rendent `null` ou leur propre résultat, jamais après le troisième.
-- [ ] Échec, code, succès. Les cartes jouées ne changent pas : `node tools/craft-check.mjs` donne les mêmes nombres qu'avant. Commit « Éditeur : la maquette, étage par étage ».
+- [x] Tests : à l'étage 0 de `SAMPLES.moyenne`, aucun sommet au-dessus de 3,8 m et aucune pièce `plafond` ; le mur sud d'une salle seule porte 1, son mur nord 2, un mur entre deux salles côte à côte 12 ; `triangles` à moins de 5 % du total de `weld` sur les trois cartes ; trois `ask` de suite : les deux premiers rendent `null` ou leur propre résultat, jamais après le troisième.
+- [x] Échec, code, succès. Les cartes jouées ne changent pas : `node tools/craft-check.mjs` donne les mêmes nombres qu'avant. Commit « Éditeur : la maquette, étage par étage ».
 
 ### Tâche 8 : la maquette à l'écran
 

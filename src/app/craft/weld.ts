@@ -9,7 +9,7 @@ import type { Placed, Plane } from "./place-pieces";
 export interface Zone {
   readonly count: number;
   readonly places: Float32Array;
-  /** Sur un octet par axe, le quatrième vide : -127 à 127 */
+  /** Sur un octet par axe, -127 à 127 ; le quatrième dit comment couper (caps.ts) */
   readonly normals: Int8Array;
   readonly uvs: Uint16Array;
   /** La teinte, en lumière linéaire ; le quatrième octet est pour le ciel (bake.ts) */
@@ -235,6 +235,7 @@ function add(pile: Pile, one: Placed, part: KitPart): void {
       pile.normals[4 * i] = Math.round(127 * (nx * cos + nz * sin));
       pile.normals[4 * i + 1] = Math.round(127 * normals[3 * from + 1]!);
       pile.normals[4 * i + 2] = Math.round(127 * (nz * cos - nx * sin));
+      pile.normals[4 * i + 3] = one.sides ?? 0;
       const [px, py] = map(u, v);
       pile.uvs[2 * i] = Math.round((65535 * px) / SHEET);
       pile.uvs[2 * i + 1] = Math.round((65535 * py) / SHEET);

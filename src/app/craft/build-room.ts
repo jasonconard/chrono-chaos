@@ -20,7 +20,7 @@ import {
   isOpening,
 } from "./blueprint";
 import { outsideLook } from "./dresses";
-import { Edge, GROUND, Lattice } from "./lattice";
+import { Edge, GROUND, type Grid, Lattice } from "./lattice";
 import { type Box, SHAPES } from "./shapes";
 
 type Point = readonly [x: number, y: number, z: number];
@@ -111,7 +111,7 @@ function profileOf({ kind }: Edge, tall: boolean, look: Look): Profile | null {
 }
 
 /** Les quatre raccords autour d'un point de la grille, et par quel bout ils y touchent */
-export function around(lattice: Lattice, level: number, i: number, j: number) {
+export function around(lattice: Grid, level: number, i: number, j: number) {
   return [
     { edge: lattice.edge(level, "x", i, j), start: true },
     { edge: lattice.edge(level, "x", i - 1, j), start: false },
@@ -481,7 +481,7 @@ export const ridgeOf = ({ w, d }: { w: number; d: number }): "x" | "z" =>
 
 /** Un escalier a-t-il un mur à l'ouest (ou au nord), et à l'est (ou au sud) ? */
 export function flightSides(
-  lattice: Lattice,
+  lattice: Grid,
   flight: Flight,
 ): readonly [boolean, boolean] {
   const { x, z } = flightRect(flight);
@@ -632,7 +632,9 @@ export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
 }
 
 /** De la grille au monde : le milieu de la carte à l'origine, sans quitter les mètres ronds */
-export function shiftOf({ bounds: { x, z, w, d } }: Lattice): [number, number] {
+export function shiftOf({
+  bounds: { x, z, w, d },
+}: Pick<Grid, "bounds">): [number, number] {
   return [-Math.round(x + w / 2), -Math.round(z + d / 2)];
 }
 

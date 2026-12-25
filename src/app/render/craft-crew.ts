@@ -1,9 +1,15 @@
 import { STRIDE, cacheOf } from "../craft/bake";
 import type { Blueprint } from "../craft/blueprint";
+import type { Model, Shown } from "../craft/model";
 import type { Assembly, Job } from "../craft/workshop";
 
+/** Le kit western : ses pièces, puis sa planche */
+export const KIT = "assets/kit/western";
 /** Points d'un morceau : assez petits pour que les ouvriers finissent ensemble */
 const SLICE = 3000;
+
+const hire = () =>
+  new Worker(new URL("./craft.worker", import.meta.url), { type: "module" });
 
 /**
  * Les ouvriers qui soudent et éclairent une carte hors du fil principal : l'écran ne se
@@ -15,13 +21,7 @@ export class CraftCrew {
   constructor() {
     const cores = navigator.hardwareConcurrency || 4;
     const count = Math.max(1, Math.min(4, cores - 1));
-    this.workers = Array.from(
-      { length: count },
-      () =>
-        new Worker(new URL("./craft.worker", import.meta.url), {
-          type: "module",
-        }),
-    );
+    this.workers = Array.from({ length: count }, hire);
   }
 
   get size(): number {
@@ -82,5 +82,89 @@ export class CraftCrew {
 
   dismiss(): void {
     this.workers.forEach((worker) => worker.terminate());
+  }
+}
+
+/** Une demande de maquette, et comment y répondre */
+interface Order {
+  readonly plan: Blueprint;
+  readonly shown: Shown;
+  resolve(model: Model | null): void;
+  reject(error: unknown): void;
+}
+
+const fetchKit = async (): Promise<ArrayBuffer> => {
+  const answer = await fetch(`${KIT}.glb`);
+  if (!answer.ok) {
+    throw new Error(`Le kit ne se charge pas (${answer.status})`);
+  }
+  return answer.arrayBuffer();
+};
+
+/**
+ * L'ouvrier de l'éditeur : il refait la maquette à chaque geste. Une seule demande en
+ * cours, une seule qui attend : une nouvelle prend sa place. On voit donc avancer un long
+ * glissé, et la dernière maquette rendue est toujours celle du dernier plan.
+ */
+export class ModelMaker {
+  private worker: Worker | null = null;
+  private now: Order | null = null;
+  private next: Order | null = null;
+  private gone = false;
+
+  /** Remplacés dans les tests */
+  constructor(
+    private readonly make: () => Worker = hire,
+    private readonly load: () => Promise<ArrayBuffer> = fetchKit,
+  ) {}
+
+  /** Nul : une demande plus récente l'a remplacée avant qu'elle commence */
+  ask(plan: Blueprint, shown: Shown): Promise<Model | null> {
+    if (this.gone) {
+      return Promise.resolve(null);
+    }
+    return new Promise((resolve, reject) => {
+      this.next?.resolve(null);
+      this.next = { plan, shown, resolve, reject };
+      void this.toil();
+    });
+  }
+
+  dismiss(): void {
+    this.gone = true;
+    this.worker?.terminate();
+    this.now?.resolve(null);
+    this.next?.resolve(null);
+    this.next = null;
+  }
+
+  private async toil(): Promise<void> {
+    while (!this.now && this.next) {
+      this.now = this.next;
+      this.next = null;
+      try {
+        this.now.resolve(await this.build(this.now));
+      } catch (error) {
+        // (un ouvrier qui a échoué est remplacé : on ne sait pas ce qu'il sait encore)
+        this.worker?.terminate();
+        this.worker = null;
+        this.now.reject(error);
+      }
+      this.now = null;
+    }
+  }
+
+  private async build({ plan, shown }: Order): Promise<Model | null> {
+    const kit = this.worker ? undefined : await this.load();
+    if (this.gone) {
+      return null;
+    }
+    const worker = (this.worker ??= this.make());
+    return new Promise((resolve, reject) => {
+      worker.onmessage = ({ data }: MessageEvent<Model>) => resolve(data);
+      worker.onerror = (event) => reject(new Error(event.message));
+      const job: Job = { type: "model", plan, shown, kit };
+      worker.postMessage(job, kit ? [kit] : []);
+    });
   }
 }

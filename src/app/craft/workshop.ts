@@ -9,9 +9,10 @@ import {
 import { type Blueprint, STOREY } from "./blueprint";
 import { buildRoom, shiftOf } from "./build-room";
 import { dressOf } from "./dresses";
-import { readKit } from "./kit";
+import { type Kit, readKit } from "./kit";
 import { type Lamp, lampsOf } from "./lamps";
 import { Lattice } from "./lattice";
+import { type Shown, modelOf } from "./model";
 import { type Placed, placePieces } from "./place-pieces";
 import { Tracer } from "./tracer";
 import { type Zone, terrain, weld } from "./weld";
@@ -19,8 +20,15 @@ import type { Block } from "../sim/room";
 
 type Sun = readonly [number, number, number];
 
-/** Ce qu'on demande à un ouvrier : souder la carte, ou éclairer un bout de ses points */
+/** Ce qu'on demande à un ouvrier : souder la carte, éclairer un bout de ses points, ou la maquette de l'éditeur */
 export type Job =
+  | {
+      readonly type: "model";
+      readonly plan: Blueprint;
+      readonly shown: Shown;
+      /** La première fois seulement : l'ouvrier le garde */
+      readonly kit?: ArrayBuffer;
+    }
   | {
       readonly type: "assemble";
       readonly plan: Blueprint;
@@ -115,6 +123,14 @@ interface Scene {
 }
 let scene: Scene | null = null;
 let cache: Cache | null = null;
+let kit: Kit | null = null;
+
+/** Les tableaux de ces maillages, à donner sans les copier */
+const buffersOf = (zones: readonly Zone[]) =>
+  zones.flatMap((zone) => [
+    ...[zone.places, zone.normals, zone.uvs, zone.colors],
+    ...[zone.index, zone.loose],
+  ]);
 
 /** Fait un travail, et dit quels tableaux donner sans les copier */
 export function work(
@@ -122,14 +138,20 @@ export function work(
   now: () => number,
 ): [result: unknown, transfer: ArrayBuffer[]] {
   switch (job.type) {
+    case "model": {
+      if (job.kit) {
+        kit = readKit(job.kit);
+      }
+      const model = modelOf(job.plan, kit!, job.shown);
+      const { zones, ground } = model;
+      const arrays = buffersOf(ground ? [...zones, ground] : zones);
+      return [model, arrays.map(({ buffer }) => buffer as ArrayBuffer)];
+    }
     case "assemble": {
       const made = assemble(job.plan, job.kit, now);
       const { zones, ground, shade, samples, of } = made;
       const arrays = [
-        ...[...zones, ground].flatMap((zone) => [
-          ...[zone.places, zone.normals, zone.uvs, zone.colors],
-          ...[zone.index, zone.loose],
-        ]),
+        ...buffersOf([...zones, ground]),
         ...[shade.places, shade.index, ...of],
         ...[samples.places, samples.normals, samples.coarse],
       ];

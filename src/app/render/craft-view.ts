@@ -28,7 +28,7 @@ import type { Assembly } from "../craft/workshop";
 import type { Zone } from "../craft/weld";
 import type { Craft } from "../game/craft";
 import type { Block } from "../sim/room";
-import { CraftCrew } from "./craft-crew";
+import { CraftCrew, KIT } from "./craft-crew";
 import type { Decor } from "./decor";
 import { desert, mesas } from "./desert";
 import { type Stop, dome } from "./dome";
@@ -37,7 +37,6 @@ import { pixelTexture } from "./pixel-textures";
 import { blockGeometry } from "./room-view";
 import { shadowOnly } from "./shadow-only";
 
-const KIT = "assets/kit/western";
 /** Ce qu'il reste du ciel au fond d'une pièce sans fenêtre : on y voit encore */
 const INDOORS = 0.16;
 /** L'heure où les lampes comptent : le soleil touche l'horizon */
