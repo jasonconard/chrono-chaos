@@ -21,6 +21,7 @@ import {
 } from "../../craft/blueprint";
 import { type Span, baysOf, setSide, setSpan } from "../../craft/bays";
 import { houseVolume } from "../../craft/house-list";
+import { removeHouse } from "../../craft/houses";
 import { Lattice } from "../../craft/lattice";
 import { latticeFor } from "../../craft/retouch";
 import { type Landed, magnet } from "../../craft/magnet";
@@ -52,7 +53,7 @@ type Spot = Readonly<{ x: number; z: number }>;
 export type View = Readonly<Orbit["state"]>;
 export type Tool = "walls" | "dress" | "height";
 /** Ce que la bande propose de poser */
-export type Tab = "rooms" | "decor" | "play";
+export type Tab = "rooms" | "houses" | "decor" | "play";
 
 /** Ce qu'on défait et refait : la carte, et ce qu'on y avait choisi */
 export interface Moment {
@@ -533,9 +534,11 @@ export class EditorState {
       const plan = this.plan();
       const rest = isRoom(picked)
         ? lift(plan, picked).rest
-        : picked.kind === "thing"
-          ? removeThing(plan, picked.at)
-          : removePoint(plan, picked);
+        : picked.kind === "house"
+          ? removeHouse(plan, picked.at)
+          : picked.kind === "thing"
+            ? removeThing(plan, picked.at)
+            : removePoint(plan, picked);
       this.commit({ plan: rest, picked: null });
       this.tool.set(null);
     }
