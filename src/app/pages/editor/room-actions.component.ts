@@ -1,0 +1,76 @@
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import { IconComponent } from "../../shared/icon.component";
+import { EditorState } from "./editor-state";
+
+/** Ce qu'on peut faire de ce qui est choisi */
+@Component({
+  selector: "app-room-actions",
+  imports: [IconComponent],
+  template: `
+    <button class="cut" type="button" (click)="state.move()">
+      <app-icon name="drag" />Déplacer
+    </button>
+    <button class="cut" type="button" (click)="state.turn()">
+      <app-icon name="turn" />Tourner
+    </button>
+    @if (state.hall()) {
+      <button class="cut tool" type="button" (click)="state.use('walls')">
+        <app-icon name="door" />Murs
+      </button>
+      <button class="cut tool" type="button" (click)="state.use('dress')">
+        <app-icon name="roller" />Habillage
+      </button>
+      <button class="cut tool" type="button" (click)="state.use('height')">
+        <app-icon name="tall" />Hauteur
+      </button>
+    }
+    <button
+      class="cut"
+      type="button"
+      [disabled]="state.full()"
+      (click)="state.copy()"
+    >
+      <app-icon name="copy" />Copier
+    </button>
+    <button class="cut delete" type="button" (click)="state.remove()">
+      <app-icon name="trash" />Supprimer
+    </button>
+  `,
+  styles: `
+    :host {
+      display: flex;
+      gap: 7px;
+    }
+    button {
+      --corner: 10px;
+      display: flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-width: 0;
+      height: 62px;
+      padding: 0 2px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    app-icon {
+      font-size: 1.25rem;
+      color: var(--accent);
+    }
+    .delete app-icon {
+      color: #ff8a7a;
+    }
+    @media (min-width: 1100px) and (min-height: 560px) {
+      // (murs, habillage et hauteur sont déjà ouverts en dessous)
+      .tool {
+        display: none;
+      }
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RoomActionsComponent {
+  protected readonly state = inject(EditorState);
+}

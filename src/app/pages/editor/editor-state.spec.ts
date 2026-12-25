@@ -65,7 +65,10 @@ describe("l'état de l'éditeur", () => {
 
   it("dit combien de passages s'ouvrent, ou pourquoi ça ne va pas", async () => {
     const state = await open(hall(4, 4, 12, 12));
-    state.start(moduleOf("petite"), { x: 18, z: 10 });
+    state.start(moduleOf("petite"), { x: 10, z: 10 });
+    // (il trouve seul une place libre)
+    expect(state.ghost()!.ok).toBe(true);
+    state.aim(18, 10);
     expect(state.word()).toBe("2 passages s’ouvriront ici");
     state.aim(10, 10);
     expect(state.ghost()!.ok).toBe(false);
@@ -74,6 +77,9 @@ describe("l'état de l'éditeur", () => {
     expect(state.plan().halls).toHaveLength(1);
     state.start(moduleOf("escalier"), { x: 30, z: 30 });
     expect(state.word()).toContain("2 cases libres");
+    // (une cave n'a pas besoin de porte : son escalier en sort)
+    state.start(moduleOf("cave"), { x: 30, z: 30 });
+    expect(state.word()).toBe("On y entre par son escalier");
   });
 
   it("descend d'un étage pour une cave, et remonte si on annule", async () => {

@@ -370,8 +370,8 @@ undo(): void; redo(): void; rename(name: string): void; restore(): void; // rest
 
 **Règles :** enregistre 600 ms après le dernier changement, et tout de suite quand la page se cache (`visibilitychange`) ou se quitte. Un glissé de poignée compte pour un seul pas en arrière. Défaire un choix qui n'existe plus le lâche. À 100 % de place, `start`, `copy` et `put` refusent. `undo` pendant qu'un fantôme est là annule le fantôme.
 
-- [ ] Tests : poser deux modules puis défaire deux fois rend le plan d'origine ; un glissé de cinq cases se défait d'un coup ; page cachée 100 ms après un geste : l'étagère a la dernière version ; étagère qui refuse : `saved` vaut `refused`, le plan reste, et le changement suivant réessaie ; `move` puis `cancel` ne change rien ; à 200 000 triangles, `start` ne crée pas de fantôme.
-- [ ] Échec, code, succès. Commit « Éditeur : son état, défaire et enregistrer ».
+- [x] Tests : poser deux modules puis défaire deux fois rend le plan d'origine ; un glissé de cinq cases se défait d'un coup ; page cachée 100 ms après un geste : l'étagère a la dernière version ; étagère qui refuse : `saved` vaut `refused`, le plan reste, et le changement suivant réessaie ; `move` puis `cancel` ne change rien ; à 200 000 triangles, `start` ne crée pas de fantôme.
+- [x] Échec, code, succès. Commit « Éditeur : son état, défaire et enregistrer ».
 
 ### Tâche 11 : poser et modifier une salle, au téléphone
 
@@ -381,8 +381,8 @@ undo(): void; redo(): void; rename(name: string): void; restore(): void; // rest
 
 Choisir une vignette met le fantôme au milieu de la vue, avec « Tourner », « Poser » et « Annuler » ; on le traîne, ou on touche ailleurs. La bulle dit « 3 passages s'ouvriront ici », ou pourquoi ça ne va pas : « La place est prise », « Hors du terrain », « Il faut 2 cases libres au pied et en haut de l'escalier ». Une salle choisie montre ses quatre poignées, sa taille, et Déplacer, Tourner, Murs, Habillage, Hauteur, Copier, Supprimer.
 
-- [ ] Tests d'écran (maquette remplacée par un faux) : choisir « Petite » puis « Poser » ajoute une salle ; « Poser » est éteint quand la place est prise, avec sa raison lue par un lecteur d'écran ; la poignée est déplace le côté est ; à 100 %, les vignettes sont éteintes et le disent.
-- [ ] Échec, code, succès. Captures à 827 × 374 comparées aux écrans 1 et 2 ; toutes les cibles à 48 px. Commit « Éditeur : poser et modifier une salle ».
+- [x] Tests d'écran (maquette remplacée par un faux) : choisir « Petite » puis « Poser » ajoute une salle ; « Poser » est éteint quand la place est prise, avec sa raison lue par un lecteur d'écran ; la poignée est déplace le côté est ; à 100 %, les vignettes sont éteintes et le disent.
+- [x] Échec, code, succès. Captures à 827 × 374 comparées aux écrans 1 et 2 ; toutes les cibles à 48 px. Commit « Éditeur : poser et modifier une salle ».
 
 ### Tâche 12 : murs, habillage, hauteur
 
@@ -390,8 +390,8 @@ Choisir une vignette met le fantôme au milieu de la vue, avec « Tourner », «
 
 **Écrans 3 et 4.** « Murs », ou toucher le bord d'une salle choisie, ouvre le côté : une bulle par travée, « Tout le côté » en premier, puis Mur plein, Porte, Arche, Fenêtre, Vitre, Balustrade, Rien. « Habillage » : ambiances toutes faites, puis Murs, Sol, Plafond, Façade. « Hauteur » : un étage, deux étages, ciel ouvert, et le toit (automatique, pentu, terrasse, plat).
 
-- [ ] Tests d'écran : changer la travée du milieu en arche change ce côté seulement ; « Rien » sur tout un côté ; un choix refusé dit pourquoi et ne change rien ; fermer le panneau garde la salle choisie.
-- [ ] Échec, code, succès. Captures comparées. Commit « Éditeur : murs, habillage et hauteur ».
+- [x] Tests d'écran : changer la travée du milieu en arche change ce côté seulement ; « Rien » sur tout un côté ; un choix refusé dit pourquoi et ne change rien ; fermer le panneau garde la salle choisie.
+- [x] Échec, code, succès. Captures comparées. Commit « Éditeur : murs, habillage et hauteur ».
 
 ### Tâche 13 : mes cartes, nouvelle carte, accueil
 

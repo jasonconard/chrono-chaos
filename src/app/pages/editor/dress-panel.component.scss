@@ -1,0 +1,42 @@
+:host {
+  flex-direction: column;
+  gap: 6px;
+  overflow: visible;
+}
+
+.options {
+  max-width: 560px;
+}
+
+.tiles {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  button {
+    flex-basis: 92px;
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 560px) {
+  :host {
+    display: flex;
+    gap: 10px;
+  }
+
+  .options {
+    --corner: 9px;
+
+    button {
+      padding: 0 4px;
+      font-size: 0.8rem;
+    }
+  }
+
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    overflow: visible;
+  }
+}

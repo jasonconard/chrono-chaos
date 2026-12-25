@@ -76,7 +76,10 @@ import { ColorsComponent, type Target } from "./colors.component";
 import { IdentityComponent } from "./identity.component";
 import { NameFieldComponent } from "./name-field.component";
 import { PiecesComponent } from "./pieces.component";
-import { type Question, QuestionComponent } from "./question.component";
+import {
+  type Question,
+  QuestionComponent,
+} from "../../shared/question.component";
 import {
   type Step,
   isFace,

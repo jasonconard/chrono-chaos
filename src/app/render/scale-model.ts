@@ -34,7 +34,7 @@ import { LOW } from "../craft/caps";
 import type { Model } from "../craft/model";
 import type { Ray } from "../craft/pick";
 import type { Zone } from "../craft/weld";
-import { KIT } from "./craft-crew";
+import { KIT } from "./kit-files";
 import { discard, disposeTree } from "./dispose";
 import { type Ghost, Marks, type Volume } from "./marks";
 import { FOV, Orbit } from "./orbit";

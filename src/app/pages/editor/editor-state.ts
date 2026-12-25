@@ -83,6 +83,8 @@ export class Desk {
 
 /** On enregistre peu après le dernier geste (ms) */
 const QUIET = 600;
+/** Un module neuf cherche une place libre jusque-là (cases) */
+const WIDE = 16;
 /** Un message reste affiché (ms) */
 const READ = 3500;
 
@@ -198,10 +200,14 @@ export class EditorState {
     if ("refused" in held.outcome) {
       return whyNot(held.outcome.refused, held.stamp);
     }
-    if (held.stamp.halls.length === 0) {
+    const { halls, flights } = held.stamp;
+    if (halls.length === 0) {
       return "Il mène à l’étage du dessus";
     }
     const count = ghost.doors.length;
+    if (count === 0 && flights?.length) {
+      return "On y entre par son escalier";
+    }
     return count === 0
       ? "Aucun passage : ajoutez une porte ensuite"
       : count === 1
@@ -307,10 +313,17 @@ export class EditorState {
       module.sunk ? Math.max(LEVELS.low, Math.min(from, 0) - 1) : from,
     );
     this.tool.set(null);
-    this.hold({
-      ...{ name: module.name, stamp: module.stamp, middle, from },
-      ...{ base: this.lattice(), spins: true, home: null },
-    });
+    this.hold(
+      {
+        ...{ name: module.name, stamp: module.stamp, middle, from },
+        ...{ base: this.lattice(), spins: true, home: null },
+      },
+      WIDE,
+    );
+    // (on le reprend là où l'aimant l'a mis)
+    this.held.update(
+      (held) => held && { ...held, middle: middleOf(held.stamp, held.at) },
+    );
   }
 
   /** Décolle ce qui est choisi, pour le mettre ailleurs */
@@ -433,14 +446,14 @@ export class EditorState {
     }
   }
 
-  private hold(held: Omit<Held, "outcome" | "at">): void {
+  private hold(held: Omit<Held, "outcome" | "at">, reach?: number): void {
     const { stamp, middle, base, spins } = held;
     const at: Where = {
       x: Math.round(middle.x - stamp.w / 2),
       z: Math.round(middle.z - stamp.d / 2),
       level: this.level(),
     };
-    this.held.set({ ...held, ...magnet(base, stamp, at, spins) });
+    this.held.set({ ...held, ...magnet(base, stamp, at, spins, reach) });
   }
 
   // Changer

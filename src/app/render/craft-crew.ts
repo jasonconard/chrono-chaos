@@ -2,9 +2,8 @@ import { STRIDE, cacheOf } from "../craft/bake";
 import type { Blueprint } from "../craft/blueprint";
 import type { Model, Shown } from "../craft/model";
 import type { Assembly, Job } from "../craft/workshop";
+import { KIT } from "./kit-files";
 
-/** Le kit western : ses pièces, puis sa planche */
-export const KIT = "assets/kit/western";
 /** Points d'un morceau : assez petits pour que les ouvriers finissent ensemble */
 const SLICE = 3000;
 

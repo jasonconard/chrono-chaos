@@ -91,9 +91,20 @@ export class Orbit {
     }
   }
 
+  /** Un mètre au milieu de la vue (pixels) */
+  get metre(): number {
+    return this.height / (2 * this.lens()[1] * this.state.far);
+  }
+
   /** Montre cet endroit tout entier, au milieu, sans tourner la vue */
   fit(rect: Rect = this.rect): void {
-    const { x, z, w, d } = rect;
+    Object.assign(this.state, this.framed(rect));
+    this.onMove();
+  }
+
+  /** D'où cet endroit se voit tout entier ; la vue ne bouge pas */
+  framed({ x, z, w, d }: Rect): Orbit["state"] {
+    const before = { ...this.state };
     this.state.x = x + w / 2;
     this.state.z = z + d / 2;
     const y = this.storey * STOREY;
@@ -113,8 +124,9 @@ export class Orbit {
       });
       [near, far] = fits ? [near, this.state.far] : [this.state.far, far];
     }
-    this.state.far = far;
-    this.onMove();
+    const framed = { ...this.state, far };
+    Object.assign(this.state, before);
+    return framed;
   }
 
   /** Le sol suit le doigt, arrivé en (x, y) ; sans lui, on le suppose au milieu */

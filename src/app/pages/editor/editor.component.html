@@ -1,0 +1,306 @@
+<main
+  class="scene"
+  appPadMenu
+  [padOff]="roaming()"
+  (back)="retreat()"
+  (turned)="shoulder($event)"
+>
+  <app-backdrop />
+  <div class="page" [attr.inert]="asking() || naming() ? '' : null">
+    <h1>Éditeur de cartes</h1>
+    <div
+      class="board"
+      [class.off]="phase() !== 'ready'"
+      (wheel)="wheel($event)"
+    >
+      <canvas
+        #canvas
+        role="img"
+        [attr.aria-label]="'Maquette de ' + state.plan().name"
+        (pointerdown)="down($event)"
+        (pointermove)="gestures.move($event)"
+        (pointerup)="gestures.up($event)"
+        (pointercancel)="gestures.cancel()"
+        (contextmenu)="$event.preventDefault()"
+      ></canvas>
+      <app-footprints [orbit]="orbit" [sight]="sight()" />
+      <app-handles [orbit]="orbit" [sight]="sight()" />
+      @if (bubble(); as one) {
+        <p
+          class="bubble"
+          role="status"
+          [class.no]="!one.ok"
+          [style.translate]="one.place"
+        >
+          {{ one.text }}
+        </p>
+      }
+      @if (padding() && roaming()) {
+        <i class="aim" aria-hidden="true" [style.translate]="aimed()"></i>
+      }
+    </div>
+
+    <header>
+      <button
+        class="button square"
+        type="button"
+        aria-label="Mes cartes"
+        title="Mes cartes"
+        data-cue="back"
+        (click)="quit()"
+      >
+        <app-icon name="close" />
+      </button>
+      <button
+        class="button name"
+        type="button"
+        aria-label="Renommer la carte"
+        (click)="naming.set(true)"
+      >
+        <span>{{ state.plan().name }}</span>
+        @if (state.saved() === "refused") {
+          <app-icon class="warn" name="warn" />
+        } @else {
+          <app-icon name="edit" />
+        }
+      </button>
+      <!-- (éteints mais pas désactivés : la manette ne perd pas sa place) -->
+      <button
+        class="button square"
+        type="button"
+        aria-label="Défaire"
+        title="Défaire"
+        [attr.aria-disabled]="state.canUndo() ? null : true"
+        (click)="state.undo()"
+      >
+        <app-icon name="undo" />
+      </button>
+      <button
+        class="button square"
+        type="button"
+        aria-label="Refaire"
+        title="Refaire"
+        [attr.aria-disabled]="state.canRedo() ? null : true"
+        (click)="state.redo()"
+      >
+        <app-icon name="redo" />
+      </button>
+      <div
+        class="cut gauge"
+        role="meter"
+        aria-label="Place prise"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="percent()"
+        [class.high]="percent() > 85"
+      >
+        <span>Place</span><b>{{ percent() }} %</b>
+        <i><i [style.width.%]="percent()"></i></i>
+      </div>
+      <button
+        class="button button-main play"
+        type="button"
+        [disabled]="phase() !== 'ready' || empty()"
+        (click)="play()"
+      >
+        <app-icon name="play" />Jouer
+      </button>
+    </header>
+
+    <div class="sights">
+      <button
+        class="button square"
+        type="button"
+        aria-label="Tourner la vue"
+        title="Tourner la vue"
+        (click)="swing()"
+      >
+        <app-icon name="orbit" />
+      </button>
+      <button
+        class="button square"
+        type="button"
+        aria-label="Montrer les toits"
+        title="Montrer les toits"
+        [attr.aria-pressed]="state.roofs()"
+        (click)="state.roofs.set(!state.roofs())"
+      >
+        <app-icon name="cutaway" />
+      </button>
+    </div>
+
+    <div class="levels" role="group" aria-label="Étage">
+      @if (wide()) {
+        @for (one of storeys; track one) {
+          <button
+            class="button"
+            type="button"
+            [attr.aria-pressed]="state.level() === one"
+            (click)="state.climb(one - state.level())"
+          >
+            {{ levelName(one) }}
+          </button>
+        }
+      } @else {
+        <button
+          class="button square"
+          type="button"
+          aria-label="Étage du dessus"
+          [attr.aria-disabled]="state.level() === storeys[0] ? true : null"
+          (click)="state.climb(1)"
+        >
+          <app-icon name="up" />
+        </button>
+        <output class="cut" aria-live="polite">{{
+          levelName(state.level())
+        }}</output>
+        <button
+          class="button square"
+          type="button"
+          aria-label="Étage du dessous"
+          [attr.aria-disabled]="state.level() === storeys.at(-1) ? true : null"
+          (click)="state.climb(-1)"
+        >
+          <app-icon name="down" />
+        </button>
+      }
+    </div>
+
+    @if (wide()) {
+      <aside class="shop" aria-label="Salles à poser">
+        <h2>Salles</h2>
+        <app-rooms-band (picked)="take($event)" />
+      </aside>
+    }
+
+    @if (state.held(); as held) {
+      <section class="dock hold" aria-label="Poser">
+        <div class="cut what">
+          <b>{{ held.name }}</b>
+          <small>Traînez-la, ou touchez où la mettre</small>
+        </div>
+        <button class="button" type="button" (click)="state.cancel()">
+          <app-icon name="close" />Annuler
+        </button>
+        <button class="button" type="button" (click)="state.turn()">
+          <app-icon name="turn" />Tourner
+        </button>
+        <button
+          class="button yes"
+          type="button"
+          [attr.aria-disabled]="state.ghost()?.ok ? null : true"
+          (click)="state.put()"
+        >
+          <app-icon name="check" />Poser
+        </button>
+      </section>
+    } @else if (state.picked()) {
+      <section class="dock choice" aria-label="Ce qui est choisi">
+        @if (wide() || !state.tool()) {
+          <div class="pick">
+            <div class="cut what">
+              <b>{{ title() }}</b>
+              <small>{{ size() }}</small>
+            </div>
+            <app-room-actions />
+          </div>
+        }
+        @if (wide() && state.hall()) {
+          <app-room-size />
+          <div class="options" role="group" aria-label="Réglages de la salle">
+            @for (one of tools; track one.id) {
+              <button
+                class="slant"
+                type="button"
+                [attr.aria-pressed]="state.tool() === one.id"
+                (click)="state.use(state.tool() === one.id ? null : one.id)"
+              >
+                {{ one.name }}
+              </button>
+            }
+          </div>
+        }
+        @if (state.tool(); as tool) {
+          <div class="tool">
+            @switch (tool) {
+              @case ("walls") {
+                <app-walls-panel />
+              }
+              @case ("dress") {
+                <app-dress-panel />
+              }
+              @case ("height") {
+                <app-height-panel />
+              }
+            }
+            @if (!wide()) {
+              <button
+                class="button square yes"
+                type="button"
+                aria-label="Terminé"
+                (click)="state.use(null)"
+              >
+                <app-icon name="check" />
+              </button>
+            }
+          </div>
+        }
+      </section>
+    } @else if (!wide()) {
+      <section class="dock shop" aria-label="Salles à poser">
+        <div class="tabs">
+          <span class="cut tab"><app-icon name="rooms" />Salles</span>
+          <button
+            class="button square"
+            type="button"
+            [attr.aria-label]="folded() ? 'Montrer les salles' : 'Replier'"
+            [attr.aria-expanded]="!folded()"
+            (click)="folded.set(!folded())"
+          >
+            <app-icon [name]="folded() ? 'up' : 'down'" />
+          </button>
+        </div>
+        @if (!folded()) {
+          <app-rooms-band (picked)="take($event)" />
+        }
+      </section>
+    } @else {
+      <section class="dock choice" aria-label="Ce qui est choisi">
+        <p>
+          Posez une salle depuis la liste, ou cliquez sur une salle de la
+          maquette pour la modifier.
+        </p>
+      </section>
+    }
+
+    @if (wide()) {
+      <footer>
+        @for (one of keys; track one) {
+          <span>{{ one }}</span>
+        }
+      </footer>
+    }
+    @if (state.notice()) {
+      <p class="cut notice" role="alert">{{ state.notice() }}</p>
+    }
+    @switch (phase()) {
+      @case ("loading") {
+        <p class="wait" role="status">Préparation de la maquette…</p>
+      }
+      @case ("failed") {
+        <div class="wait">
+          <p role="alert">La maquette n’a pas pu s’ouvrir.</p>
+          <button class="button" type="button" (click)="load()">
+            Réessayer
+          </button>
+        </div>
+      }
+    }
+  </div>
+  @if (naming()) {
+    <app-map-name (closed)="naming.set(false)" />
+  }
+  @if (asking(); as question) {
+    <app-question [asked]="question" (answered)="asking.set(null)" />
+  }
+</main>

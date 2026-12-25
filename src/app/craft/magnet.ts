@@ -27,15 +27,14 @@ const REACH = 2;
 /** Au plus d'essais complets : chacun refait l'appareil de la carte */
 const TRIES = 8;
 
-/** Les places autour, de la plus proche à la plus lointaine */
-const AROUND: readonly (readonly [number, number])[] = Array.from(
-  { length: (2 * REACH + 1) ** 2 },
-  (_, k) =>
-    [
-      (k % (2 * REACH + 1)) - REACH,
-      Math.floor(k / (2 * REACH + 1)) - REACH,
-    ] as const,
-).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+/** Les places autour, `reach` cases au plus */
+const around = (reach: number): readonly (readonly [number, number])[] => {
+  const wide = 2 * reach + 1;
+  return Array.from({ length: wide ** 2 }, (_, k) => [
+    (k % wide) - reach,
+    Math.floor(k / wide) - reach,
+  ]);
+};
 
 const clamp = (value: number, low: number, high: number) =>
   Math.max(low, Math.min(high, value));
@@ -43,13 +42,15 @@ const clamp = (value: number, low: number, high: number) =>
 /**
  * L'endroit où ce qu'on tient se pose, au plus près du doigt : dans le terrain, contre la
  * voisine plutôt qu'à un mètre d'elle, à côté plutôt que dessus. `spins` : un escalier
- * peut aussi tourner. Si rien ne va, il reste là où on le tient, avec la raison.
+ * peut aussi tourner. `reach` : jusqu'où chercher (cases). Si rien ne va, il reste là où
+ * on le tient, avec la raison.
  */
 export function magnet(
   lattice: Lattice,
   stamp: Stamp,
   wanted: Where,
   spins = false,
+  reach = REACH,
 ): Landed {
   const { plan } = lattice;
   const field = plan.ground ?? { x: 0, z: 0, w: FIELD, d: FIELD };
@@ -71,7 +72,7 @@ export function magnet(
       // (le milieu reste sous le doigt)
       const [x, z] = [(stamp.w - one.w) / 2, (stamp.d - one.d) / 2];
       const from = held(one);
-      return AROUND.map(([dx, dz]) => ({
+      return around(reach).map(([dx, dz]) => ({
         stamp: one,
         at: {
           x: Math.round(from.x + x + dx),

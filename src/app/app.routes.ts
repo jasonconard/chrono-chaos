@@ -46,6 +46,15 @@ export const routes: Routes = [
     ],
   },
   {
+    // Construire une carte (?id=…) : Three.js aussi
+    path: "editeur",
+    loadComponent: () =>
+      import("./pages/editor/editor.component").then((m) => m.EditorComponent),
+    canDeactivate: [
+      (page: { mayLeave(): Promise<boolean> }) => page.mayLeave(),
+    ],
+  },
+  {
     // Page de test : les personnages et leurs voix
     path: "troupe",
     loadComponent: () =>

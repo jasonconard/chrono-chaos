@@ -1,0 +1,295 @@
+import { TestBed } from "@angular/core/testing";
+import { Router, provideRouter } from "@angular/router";
+import type { Blueprint, Hall } from "../../craft/blueprint";
+import { FULL } from "../../craft/model";
+import { MemoryShelf, SHELF } from "../../game/map-shelf";
+import type { Orbit } from "../../render/orbit";
+import { BOARDS, type Board } from "./board";
+import { EditorComponent } from "./editor.component";
+
+const hall = (x: number, z: number, w: number, d: number): Hall => ({
+  ...{ x, z, w, d, dress: "saloon" },
+});
+
+/** Une maquette qui ne dessine rien */
+class FakeBoard implements Board {
+  weight = 1000;
+  readonly shown: Blueprint[] = [];
+  onView = () => undefined;
+  ghost = vi.fn();
+  picked = vi.fn();
+  photo = vi.fn(async () => "data:image/webp;base64,AAAA");
+  dispose = vi.fn();
+  async show(plan: Blueprint) {
+    this.shown.push(plan);
+    return this.weight;
+  }
+}
+
+describe("l'éditeur de cartes", () => {
+  let shelf: MemoryShelf;
+  let board: FakeBoard;
+  let wide = false;
+  let orbit: Orbit;
+  beforeEach(() => {
+    wide = false;
+    shelf = new MemoryShelf();
+    board = new FakeBoard();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("reduced-motion") || wide,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: SHELF, useValue: shelf },
+        {
+          provide: BOARDS,
+          useValue: {
+            open: async (_: unknown, view: Orbit) => {
+              orbit = view;
+              view.resize(827, 374);
+              return board;
+            },
+          },
+        },
+      ],
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const show = async (...halls: Hall[]) => {
+    const plan: Blueprint = {
+      ...{ version: 1, name: "Le Bar", halls, spawns: [], arms: [] },
+      ground: { x: 0, z: 0, w: 40, d: 40 },
+    };
+    await shelf.put({
+      ...{ id: "a", name: "Le Bar", plan, photo: "", touched: 1, before: null },
+    });
+    const fixture = TestBed.createComponent(EditorComponent);
+    fixture.componentRef.setInput("id", "a");
+    document.body.appendChild(fixture.nativeElement);
+    const settle = async () => {
+      await fixture.whenStable();
+      await new Promise((done) => setTimeout(done));
+      await fixture.whenStable();
+    };
+    await settle();
+    const page = fixture.nativeElement as HTMLElement;
+    const button = (name: string) =>
+      [...page.querySelectorAll("button")].find(
+        (one) =>
+          one.textContent!.trim() === name ||
+          one.getAttribute("aria-label") === name,
+      )!;
+    const press = async (name: string) => {
+      button(name).click();
+      await settle();
+    };
+    /** Un toucher bref au milieu de cette case */
+    const touch = async (x: number, z: number) => {
+      const [offsetX, offsetY] = orbit.project(x, 0, z);
+      const canvas = page.querySelector("canvas")!;
+      for (const type of ["pointerdown", "pointerup"]) {
+        const event = new Event(type);
+        Object.assign(event, {
+          ...{ pointerId: 1, pointerType: "touch", button: 0 },
+          ...{ offsetX, offsetY },
+        });
+        canvas.dispatchEvent(event);
+      }
+      await settle();
+    };
+    const key = async (name: string, more: KeyboardEventInit = {}) => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: name, bubbles: true, ...more }),
+      );
+      await settle();
+    };
+    const last = () => board.shown.at(-1)!;
+    return { fixture, page, button, press, touch, key, last, settle };
+  };
+
+  it("pose une salle choisie dans la bande", async () => {
+    const { page, press, last } = await show();
+    await press("Petite");
+    expect(page.textContent).toContain("s’ouvrira ici");
+    await press("Poser");
+    expect(last().halls).toHaveLength(1);
+    // Elle est choisie : on peut la modifier aussitôt
+    expect(page.textContent).toContain("Saloon");
+    expect(page.textContent).toContain("4 × 4 m");
+    await press("Défaire");
+    expect(last().halls).toHaveLength(0);
+  });
+
+  it("éteint « Poser » quand la place est prise, et dit pourquoi", async () => {
+    const { page, button, press, touch, last } = await show(hall(4, 4, 32, 30));
+    await press("Petite");
+    await touch(20, 20);
+    expect(button("Poser").getAttribute("aria-disabled")).toBe("true");
+    expect(page.querySelector("[role=status]")!.textContent).toContain(
+      "La place est prise",
+    );
+    await press("Poser");
+    expect(page.querySelector("[role=alert]")!.textContent).toContain("prise");
+    await press("Annuler");
+    expect(last().halls).toHaveLength(1);
+  });
+
+  it("choisit une salle du doigt, et la lâche en touchant ailleurs", async () => {
+    const { page, touch, button } = await show(hall(10, 10, 12, 10));
+    await touch(16, 15);
+    expect(page.textContent).toContain("12 × 10 m");
+    expect(page.querySelectorAll(".grip")).toHaveLength(4);
+    await touch(34, 34);
+    expect(button("Petite")).toBeDefined();
+  });
+
+  it("s'approche d'une salle trop petite pour les doigts, pas des autres", async () => {
+    const { touch } = await show(hall(4, 4, 6, 5), hall(20, 20, 5, 5));
+    const { far } = orbit.state;
+    await touch(7, 6);
+    expect(orbit.state.far).toBeLessThan(far / 2);
+    const near = orbit.state.far;
+    await touch(22, 22);
+    expect(orbit.state.far).toBe(near);
+  });
+
+  it("tire un côté avec sa poignée", async () => {
+    const { page, touch, last, settle } = await show(hall(10, 10, 12, 10));
+    await touch(16, 15);
+    const grip = page.querySelector("[data-side=e]")!;
+    const send = (type: string, x: number) => {
+      const [clientX, clientY] = orbit.project(x, 0, 15);
+      const event = new Event(type);
+      Object.assign(event, { pointerId: 3, clientX, clientY });
+      grip.dispatchEvent(event);
+    };
+    send("pointerdown", 22);
+    send("pointermove", 25);
+    send("pointerup", 25);
+    await settle();
+    expect(last().halls[0]).toMatchObject({ x: 10, w: 15 });
+  });
+
+  it("montre sous terre le contour des salles du dessus", async () => {
+    const { page, press } = await show(hall(4, 4, 6, 5), {
+      ...hall(4, 4, 6, 5),
+      level: 1,
+    });
+    expect(page.querySelectorAll("polygon")).toHaveLength(0);
+    await press("Étage du dessous");
+    // (le terrain, et la salle du rez-de-chaussée)
+    expect(page.querySelectorAll("polygon")).toHaveLength(2);
+  });
+
+  it("change un côté de mur, morceau par morceau", async () => {
+    const { page, touch, press, last } = await show(hall(10, 10, 8, 8));
+    await touch(14, 14);
+    await press("Murs");
+    expect(page.textContent).toContain("Côté sud");
+    await press("Fenêtre");
+    expect(last().halls[0]!.walls!.s).toHaveLength(3);
+    await press("Fenêtre, morceau 3");
+    await press("Porte");
+    expect(last().halls[0]!.walls!.s).toMatchObject([
+      ...[{ kind: "window" }, { kind: "door" }, { kind: "window" }],
+    ]);
+    await press("Terminé");
+    expect(page.textContent).toContain("Habillage");
+  });
+
+  it("habille la salle, et règle sa hauteur", async () => {
+    const { touch, press, last } = await show(hall(10, 10, 8, 8));
+    await touch(14, 14);
+    await press("Habillage");
+    await press("Écurie");
+    expect(last().halls[0]!.dress).toBe("barn");
+    await press("Sol");
+    await press("Dalles");
+    expect(last().halls[0]!.finish).toEqual({ floor: "slab" });
+    await press("Terminé");
+    await press("Hauteur");
+    await press("Deux étages");
+    await press("Longueur : un mètre de plus");
+    expect(last().halls[0]).toMatchObject({ tall: 2, w: 9 });
+  });
+
+  it("n'offre plus de salles quand la carte est pleine", async () => {
+    board.weight = FULL;
+    const { page, button } = await show(hall(4, 4, 6, 6));
+    expect(button("Petite").disabled).toBe(true);
+    expect(page.textContent).toContain("Carte pleine");
+    expect(page.textContent).toContain("100 %");
+  });
+
+  it("suit le clavier, sauf quand on écrit le nom", async () => {
+    const { page, touch, press, key, last } = await show(hall(10, 10, 8, 8));
+    await touch(14, 14);
+    await key("d", { ctrlKey: true });
+    await key("Enter");
+    expect(last().halls).toHaveLength(2);
+    await key("Delete");
+    expect(last().halls).toHaveLength(1);
+    await key("z", { metaKey: true });
+    expect(last().halls).toHaveLength(2);
+    await press("Renommer la carte");
+    const field = page.querySelector("input")!;
+    field.value = "Chez Rosa";
+    field.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Delete", bubbles: true }),
+    );
+    await press("Terminé");
+    expect(last().halls).toHaveLength(2);
+    expect(page.textContent).toContain("Chez Rosa");
+  });
+
+  it("recule pas à pas avec Échap, puis quitte", async () => {
+    const { page, touch, press, key } = await show(hall(10, 10, 8, 8));
+    const go = vi
+      .spyOn(TestBed.inject(Router), "navigate")
+      .mockResolvedValue(true);
+    await touch(14, 14);
+    await press("Murs");
+    await key("Escape");
+    expect(page.textContent).toContain("Habillage");
+    await key("Escape");
+    expect(page.textContent).toContain("Petite");
+    expect(go).not.toHaveBeenCalled();
+    await key("Escape");
+    expect(go).toHaveBeenCalledWith(["/cartes"]);
+  });
+
+  it("prend une photo et enregistre en partant", async () => {
+    const { fixture, press } = await show();
+    await press("Petite");
+    await press("Poser");
+    expect(await fixture.componentInstance.mayLeave()).toBe(true);
+    const kept = (await shelf.find("a"))!;
+    expect(kept.photo).toContain("data:image/webp");
+    expect(kept.plan!.halls).toHaveLength(1);
+  });
+
+  it("dit une fois que l'appareil refuse d'enregistrer", async () => {
+    const { page, press } = await show();
+    vi.spyOn(shelf, "put").mockResolvedValue(false);
+    await press("Petite");
+    await press("Poser");
+    await new Promise((done) => setTimeout(done, 700));
+    expect(page.textContent).toContain("Pas enregistré");
+    await press("Compris");
+    expect(page.textContent).not.toContain("Pas enregistré");
+  });
+
+  it("montre tout à la fois sur un grand écran", async () => {
+    wide = true;
+    const { page, touch, button } = await show(hall(10, 10, 12, 10));
+    await touch(16, 15);
+    expect(button("Petite")).toBeDefined();
+    expect(button("RDC").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Longueur : un mètre de plus")).toBeDefined();
+    expect(page.textContent).toContain("Clic droit");
+  });
+});

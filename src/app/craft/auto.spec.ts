@@ -5,7 +5,7 @@ import { buildRoom } from "./build-room";
 import { MODULES } from "./modules";
 import { SAMPLES } from "./samples";
 import { GUSTAVE } from "./sample-small";
-import { place } from "./stamp";
+import { place, turned } from "./stamp";
 
 const room = (
   x: number,
@@ -143,38 +143,24 @@ describe("placer les points tout seul", () => {
 
   it("remplit une carte faite des huit modules", () => {
     let built = plan([], { ground: { x: 0, z: 0, w: 40, d: 30 } });
-    const spots: readonly (readonly [number, number])[] = [
-      ...([
-        [2, 2],
-        [8, 2],
-        [2, 12],
-        [12, 12],
-      ] as const),
-      ...([
-        [9, 8],
-        [20, 2],
-        [30, 12],
-        [30, 2],
-      ] as const),
-    ];
-    MODULES.forEach(({ stamp, sunk }, k) => {
-      const [x, z] = spots[k]!;
-      const outcome = place(built, stamp, {
-        ...{ x, z, level: sunk ? -1 : 0 },
-      });
-      if ("plan" in outcome) {
-        built = outcome.plan;
-      }
-    });
-    expect(built.halls.length).toBe(10);
-    expect(built.flights).toHaveLength(1);
+    const spots: Readonly<Record<string, readonly [number, number]>> = {
+      ...{ petite: [2, 2], grande: [8, 2], couloir: [2, 12] },
+      ...{ angle: [12, 12], escalier: [10, 3], hall: [20, 2] },
+      ...{ cour: [30, 12], cave: [30, 2] },
+    };
+    for (const { id, stamp, sunk } of MODULES) {
+      const [x, z] = spots[id]!;
+      const level = sunk ? -1 : 0;
+      // (dans la longueur : deux cases libres à chaque bout de l'escalier)
+      const laid = id === "escalier" ? turned(stamp) : stamp;
+      const outcome = place(built, laid, { x, z, level });
+      expect(outcome, id).toHaveProperty("plan");
+      built = (outcome as { plan: Blueprint }).plan;
+    }
     const { plan: full, lonely } = fillPoints(built);
     expect(lost(full)).toEqual([]);
-    // La mezzanine n'a pas d'escalier, et la cave non plus
-    const names = lonely
-      .map((k) => built.halls[k]!)
-      .map(({ level = 0 }) => level);
-    expect(names).toEqual([1, -1]);
+    // La mezzanine et la cave ont leur escalier : on va partout
+    expect(lonely).toEqual([]);
   });
 
   it("ne met rien dans un recoin d'où l'on ne ressort pas", () => {

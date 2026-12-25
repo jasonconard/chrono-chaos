@@ -59,6 +59,16 @@ describe("l'aimant", () => {
     expect(hold(on, "escalier", 14, 11).outcome).toEqual({ refused: "stairs" });
   });
 
+  it("cherche plus loin quand on le lui demande", () => {
+    const on = plan(hall(10, 10, 20, 20));
+    const { at, outcome } = magnet(
+      ...([new Lattice(on), stampOf("petite")] as const),
+      ...([{ x: 12, z: 18, level: 0 }, false, 14] as const),
+    );
+    expect(outcome).toHaveProperty("plan");
+    expect(at).toEqual({ x: 6, z: 18, level: 0 });
+  });
+
   it("rend sa place à ce qu'on vient de décoller", () => {
     const { stamp, rest, at } = lift(GUSTAVE, { kind: "hall", at: 1 });
     const back = magnet(new Lattice(rest), stamp, at);

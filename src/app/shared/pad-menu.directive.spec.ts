@@ -1,4 +1,4 @@
-import { Component } from "@angular/core";
+import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { PadMenuDirective } from "./pad-menu.directive";
 import { UiFeel } from "./ui-feel";
@@ -7,6 +7,7 @@ import { UiFeel } from "./ui-feel";
   imports: [PadMenuDirective],
   template: `<div
     appPadMenu
+    [padOff]="off()"
     (back)="log.push('retour')"
     (turned)="log.push('' + $event)"
   >
@@ -16,6 +17,7 @@ import { UiFeel } from "./ui-feel";
 })
 class HostComponent {
   readonly log: string[] = [];
+  readonly off = signal(false);
 }
 
 describe("PadMenuDirective", () => {
@@ -34,7 +36,12 @@ describe("PadMenuDirective", () => {
         })),
       });
     pad();
-    return { log: fixture.componentInstance.log, pad };
+    const { log, off } = fixture.componentInstance;
+    const turnOff = async (now: boolean) => {
+      off.set(now);
+      await fixture.whenStable();
+    };
+    return { log, pad, turnOff };
   };
 
   it("choisit avec la croix et valide avec A", async () => {
@@ -71,6 +78,26 @@ describe("PadMenuDirective", () => {
     first!.setAttribute("inert", "");
     pad(0);
     expect(log).toEqual(["deux"]);
+  });
+
+  it("laisse la manette et les flèches à la page qui les lit", async () => {
+    const { log, pad, turnOff } = await start();
+    await turnOff(true);
+    const arrow = new KeyboardEvent("keydown", {
+      ...{ code: "ArrowDown", bubbles: true, cancelable: true },
+    });
+    document.body.dispatchEvent(arrow);
+    expect(arrow.defaultPrevented).toBe(false);
+    pad(1);
+    pad();
+    pad(0);
+    // Le bouton encore tenu en revenant au menu ne compte pas
+    await turnOff(false);
+    pad(0);
+    expect(log).toEqual([]);
+    pad();
+    pad(0);
+    expect(log).toEqual(["un"]);
   });
 
   it("boucle du premier au dernier", async () => {

@@ -4,6 +4,7 @@ import {
   ElementRef,
   afterNextRender,
   inject,
+  input,
   output,
 } from "@angular/core";
 import { PAD, PadEdges, PadLike, firstPad } from "../input/gamepad";
@@ -23,6 +24,8 @@ const isField = (item: EventTarget | null): item is HTMLInputElement =>
   host: { "(document:keydown)": "keyDown($event)" },
 })
 export class PadMenuDirective {
+  /** La page lit la manette et les flèches elle-même, pour l'instant */
+  readonly padOff = input(false);
   readonly back = output<void>();
   /** L1 et R1 : l'onglet d'avant, ou le suivant */
   readonly turned = output<1 | -1>();
@@ -49,6 +52,9 @@ export class PadMenuDirective {
 
   update(pad: PadLike): void {
     const pressed = this.edges.update(pad);
+    if (this.padOff()) {
+      return;
+    }
     const y = pad.axes[1] ?? 0;
     const x = pad.axes[0] ?? 0;
     const main = Math.abs(x) > Math.abs(y) ? x : y;
@@ -83,7 +89,7 @@ export class PadMenuDirective {
     const ours =
       event.target === document.body ||
       this.host.contains(event.target as Node | null);
-    if (!ours || !this.items().length) {
+    if (this.padOff() || !ours || !this.items().length) {
       return;
     }
     const [, way] = /^Arrow(Down|Right|Up|Left)$/.exec(event.code) ?? [];

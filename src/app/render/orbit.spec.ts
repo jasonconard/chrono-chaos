@@ -137,6 +137,19 @@ describe("la caméra de la maquette", () => {
     expect(orbit.state).toMatchObject({ x: 20, z: 15 });
   });
 
+  it("sait d'où un endroit se verrait bien, sans bouger", () => {
+    const orbit = start();
+    const before = { ...orbit.state };
+    const seen = orbit.framed({ x: 10, z: 10, w: 8, d: 6 });
+    expect(orbit.state).toEqual(before);
+    expect(seen).toMatchObject({ x: 14, z: 13, yaw: before.yaw });
+    expect(seen.far).toBeLessThan(before.far / 2);
+    // (un mètre du sol, au milieu de la vue)
+    const [west] = orbit.project(before.x, 0, before.z);
+    const [east] = orbit.project(before.x + 1, 0, before.z);
+    expect(orbit.metre).toBeCloseTo(east - west, 6);
+  });
+
   it("prévient quand la vue bouge", () => {
     const orbit = start();
     const moved = vi.fn();
