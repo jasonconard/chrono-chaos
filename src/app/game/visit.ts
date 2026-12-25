@@ -91,9 +91,9 @@ function groundOf(
   lattice: Lattice,
 ): Ground & { readonly sight: Sight } {
   const [dx, dz] = shiftOf(lattice);
-  const { blocks } = room;
+  const { blocks, waters } = room;
   return {
-    blocks,
+    ...{ blocks, waters },
     sight: new Sight(lattice, blocks),
     refuge: (x, z, level) =>
       landing(lattice, blocks, { x: x - dx, z: z - dz }, level),

@@ -13,7 +13,7 @@ import { Kit, needs } from "./kits";
 import type { Pickup } from "./pickups";
 import { eyeHeight, eyeOf } from "./player";
 import { castRay } from "./ray";
-import type { Block } from "./room";
+import type { Block, Room } from "./room";
 import { Area, Sand, timely } from "./quests";
 import { allied } from "./score";
 import { STANCE, tumbling } from "./stance";
@@ -22,6 +22,7 @@ import { Door, conceals, facesDoor } from "./doors";
 import { TRAP, Trap, caught } from "./trap";
 import { TURRET, Turret, manning, turretNear } from "./turret";
 import { findVault } from "./vault";
+import { depthAt } from "./water";
 import { Weapon, areaOf, flightOf, pullOf } from "./weapon";
 import { Cloud, Fire, hazy, inFire } from "./hazards";
 import type { PlayerInput, Rules } from "./world";
@@ -239,6 +240,8 @@ export interface Surroundings {
   readonly trap?: Trap | null;
   /** Voir Room.climb */
   readonly climb?: number;
+  /** Voir Room.waters */
+  readonly waters?: Room["waters"];
   /** Voir heftIn : sous une gravité faible, il vise moins haut */
   readonly weight?: number;
   /** Dans une tempête, il ne voit pas plus loin (m) */
@@ -1115,7 +1118,7 @@ function travel(
     return;
   }
   brain.stray -= dt;
-  if (brain.stray > 0) {
+  if (brain.stray > 0 && !drowning(body, nav, around)) {
     turnTo(body.yaw, brain.veer, dt, out);
     out.moveY = BOT.speed;
     out.jump = true;
@@ -1204,7 +1207,7 @@ function stalk(
   dt: number,
   out: PlayerInput,
 ): void {
-  const { nav, fighters, blocks } = around;
+  const { nav, fighters, blocks, waters } = around;
   const { body } = bot;
   const { path } = brain;
   const prey = preyOf(bot, fighters);
@@ -1217,7 +1220,9 @@ function stalk(
   if (gap < 9 && level && nav.straight(body.x, body.y, body.z, x, z)) {
     path.length = 0;
     // (il court en crochets, pour ne pas s'offrir aux tirs)
-    const sway = gap > 3 && !bot.feral ? Math.sin(brain.wobble * 4) * 0.5 : 0;
+    const wild = gap > 3 && !bot.feral ? Math.sin(brain.wobble * 4) * 0.5 : 0;
+    // (mais au bord d'un lac, tout droit)
+    const sway = !waters || beside(bot, nav, Math.sign(wild)) ? wild : 0;
     const left = turnTo(body.yaw, Math.atan2(body.x - x, body.z - z), dt, out);
     out.moveY = BOT.stalk * Math.max(0.15, Math.cos(left));
     out.moveX = sway;
@@ -1231,6 +1236,23 @@ function stalk(
     brain.trail = 0;
   }
   follow(bot, brain, { nav, blocks }, dt, out, BOT.stalk);
+}
+
+/** De ce côté (1 : à sa droite), ni mur, ni vide, ni eau profonde */
+function beside({ body }: Fighter, nav: Nav, side: number): boolean {
+  const { x, y, z, yaw } = body;
+  const [far, sin, cos] = [side * 0.9, Math.sin(yaw), Math.cos(yaw)];
+  return nav.straight(x, y, z, x + cos * far, z - sin * far);
+}
+
+/** Devant lui, une eau trop profonde pour y marcher */
+function drowning(
+  { x, y, z, yaw }: Fighter["body"],
+  nav: Nav,
+  { waters }: Pick<Surroundings, "waters">,
+): boolean {
+  const [ax, az] = [x - Math.sin(yaw) * 1.4, z - Math.cos(yaw) * 1.4];
+  return depthAt({ waters }, ax, -Infinity, az) > 0 && !nav.walkable(ax, az, y);
 }
 
 /** Avance le long de son chemin */

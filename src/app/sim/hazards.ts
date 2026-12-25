@@ -3,6 +3,7 @@ import type { Fighter } from "./fighter";
 import { castRay } from "./ray";
 import { WeaponDef } from "./weapon";
 import { ARMS } from "./armory";
+import { WATER, depthAt } from "./water";
 import { World, WorldEvent, hurt } from "./world";
 
 interface Point {
@@ -77,7 +78,8 @@ export function ignite(
   };
   const down = { ...from, dx: 0, dy: -1, dz: 0 };
   const floor = castRay(down, world.room.blocks, [], 14);
-  if (!floor) {
+  // (dans l'eau, il ne prend pas)
+  if (!floor || depthAt(world.room, floor.x, floor.y, floor.z) > WATER.wade) {
     return;
   }
   const fire = spare(world.fires);

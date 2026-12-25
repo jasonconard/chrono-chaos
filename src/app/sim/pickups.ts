@@ -1,7 +1,8 @@
 import { LAST, loot, supply, wants } from "./arsenal";
 import type { Fighter } from "./fighter";
 import { castRay } from "./ray";
-import type { Block } from "./room";
+import type { Room } from "./room";
+import { afloat } from "./water";
 import { REVOLVER, WeaponDef } from "./weapon";
 
 export const PICKUP = {
@@ -83,7 +84,7 @@ export function stepPickup(p: Pickup, dt: number): void {
 export function drop(
   who: Fighter,
   pickups: readonly Pickup[],
-  blocks: readonly Block[],
+  room: Pick<Room, "blocks" | "waters">,
 ): number {
   const { def } = who.weapon;
   if (def === LAST && who.start !== LAST) {
@@ -100,8 +101,8 @@ export function drop(
   if (slot) {
     const { x, y, z } = who.body;
     const down = { x, y: y + 0.5, z, dx: 0, dy: -1, dz: 0 };
-    const floor = castRay(down, blocks, [], 30);
-    lay(slot, def, x, floor ? y + 0.5 - floor.t : y, z);
+    const floor = castRay(down, room.blocks, [], 30);
+    lay(slot, def, x, afloat(room, x, floor ? y + 0.5 - floor.t : y, z), z);
   }
   return best;
 }

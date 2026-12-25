@@ -73,6 +73,7 @@ import {
 } from "./doors";
 import { Prop, createProps, mendProps, shootProps } from "./props";
 import { watchVoid } from "./abyss";
+import { hamper, watchWater } from "./water";
 import {
   Cloud,
   Fire,
@@ -335,8 +336,10 @@ export type WorldEvent =
   | { type: "door"; by: Fighter; at: number; open: boolean }
   /** Un petit objet se casse */
   | { type: "smash"; at: number; dx: number; dz: number }
-  /** Tombé dans le vide ; `by` : celui qui l'a touché juste avant */
-  | { type: "plunge"; who: Fighter; by: Fighter | null }
+  /** Tombé dans le vide, ou noyé (`wet`) ; `by` : celui qui l'a touché juste avant */
+  | { type: "plunge"; who: Fighter; by: Fighter | null; wet?: boolean }
+  /** Un pas dans l'eau ; `hard` : il y est tombé */
+  | { type: "splash"; who: Fighter; hard: boolean }
   | { type: "swap"; who: Fighter }
   | { type: "respawn"; who: Fighter }
   /** `at` : laquelle des armes à ramasser ; `hand` : elle passe dans sa main */
@@ -684,6 +687,7 @@ export function stepWorld(
         ? paceOf(world, fighter)
         : 1;
     fighter.body.laden = fighter.giant || loaded(world, fighter);
+    hamper(fighter.body);
     if (world.reign && fighter.alive) {
       stretch(fighter.body, fighter.giant, room.blocks, dt);
     }
@@ -702,6 +706,7 @@ export function stepWorld(
   crossGlass(world, emit);
   stepHaunts(world, dt, emit);
   watchVoid(world, emit);
+  watchWater(world, emit);
   keepApart(fighters, targets);
   collect(world, dt, emit);
   gather(world, dt, emit);
@@ -781,10 +786,10 @@ function act(
     order.yaw = body.yaw;
     order.pitch = body.pitch;
     if (free && brain) {
-      const { blocks, climb } = world.room;
+      const { blocks, climb, waters } = world.room;
       const weight = heftIn(world.room);
       const sight = sightIn(world);
-      const around = { ...world, blocks, climb, weight, sight };
+      const around = { ...world, blocks, climb, waters, weight, sight };
       driveBot(fighter, brain, around, dt, order);
     } else if (gag) {
       recoil(order, gag, body.yaw);
@@ -983,7 +988,7 @@ export function leave(
   if (who.feral) {
     return;
   }
-  const at = drop(who, pickups, room.blocks);
+  const at = drop(who, pickups, room);
   if (at >= 0) {
     emit({ type: "drop", at });
   }

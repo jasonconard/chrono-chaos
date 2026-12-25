@@ -15,9 +15,9 @@ const planOf = (more: Partial<Blueprint> = {}): Blueprint => ({
 });
 const groundOf = (plan: Blueprint) => {
   const lattice = new Lattice(plan);
-  const { blocks } = buildRoom(plan, lattice);
+  const { blocks, waters } = buildRoom(plan, lattice);
   return {
-    blocks,
+    ...{ blocks, waters },
     refuge: (x: number, z: number, level: number) =>
       landing(lattice, blocks, { x: x + 15, z: z + 15 }, level),
   };
@@ -71,6 +71,27 @@ describe("celui qui visite sa carte", () => {
     const still = walk(who, {}, 0.5);
     expect(still.x).toBeCloseTo(x);
     expect(still.z).toBeCloseTo(z);
+  });
+
+  it("patauge, et revient sur la berge au lieu de se noyer", () => {
+    const pool = { x: 10, z: 22, w: 10, d: 6 };
+    const shallow = new Walker(groundOf(planOf({ pools: [pool] })), start);
+    const free = new Walker(groundOf(planOf()), start);
+    const [slow, fast] = [shallow, free].map(
+      (who) => walk(who, { moveY: -1 }, 1.1).z,
+    );
+    expect(slow).toBeLessThan(fast! - 1);
+    expect(shallow.pose.y).toBeCloseTo(-0.35);
+    const pools = [{ ...pool, deep: true as const }];
+    const who = new Walker(groundOf(planOf({ pools })), start);
+    let low = 0;
+    for (let i = 0; i < 120; i++) {
+      low = Math.min(low, walk(who, { moveY: -1 }, 1 / 60).y);
+    }
+    expect(low).toBeGreaterThan(-1.5);
+    const { y, z } = walk(who, {}, 0.5);
+    expect(y).toBe(0);
+    expect(z).toBeLessThan(7.1);
   });
 
   it("reste où il est quand rien ne le gêne", () => {

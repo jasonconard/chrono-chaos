@@ -10,11 +10,19 @@ export const BLAME = 6;
 /** On cesse de tomber si loin sous le bord (m) */
 const DEEP = 60;
 
-/** Les conséquences d'une chute : pour le pousseur un point, sinon un de moins */
+/** À qui revient sa chute ou sa noyade ; nul : à personne */
+export const pusherOf = ({ hurtAge, foe }: Fighter): Fighter | null =>
+  hurtAge < BLAME ? foe : null;
+
+/**
+ * Les conséquences d'une chute, ou d'une noyade (`wet`) : pour le pousseur un point, sinon
+ * un de moins
+ */
 export function plunge(
   world: Pick<World, "rules">,
   who: Fighter,
   by: Fighter | null,
+  wet = false,
 ): WorldEvent {
   lower(who.weapon);
   standUp(who.body.stance);
@@ -27,7 +35,7 @@ export function plunge(
     who.kills--;
   }
   settle(world, who, by ?? who, "torso", true);
-  return { type: "plunge", who, by };
+  return { type: "plunge", who, by, ...(wet ? { wet } : {}) };
 }
 
 /** Sous le plancher de l'arène, plus rien ne retient personne */
@@ -46,8 +54,7 @@ export function watchVoid(
       body.vy = 0;
     }
     if (who.alive && body.y < abyss && !world.mirror) {
-      const by = who.hurtAge < BLAME ? who.foe : null;
-      emit(plunge(world, who, by));
+      emit(plunge(world, who, pusherOf(who)));
     }
   }
 }
