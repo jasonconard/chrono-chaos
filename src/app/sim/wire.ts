@@ -393,7 +393,11 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
       // (les défis se jouent seul)
       return null;
     case "plunge":
-      return ["plunge", event.who.id, event.by?.id ?? -1];
+      return [
+        ...(["plunge", event.who.id] as const),
+        ...[event.by?.id ?? -1, event.wet ? 1 : 0],
+      ];
+    case "splash":
     case "bounce":
     case "burst":
     case "ignite":
@@ -541,7 +545,11 @@ export function applyEvent(
     }
     case "plunge":
       return who.alive
-        ? plunge(world, who, (isNumber(b) && world.fighters[b]) || null)
+        ? plunge(
+            ...([world, who] as const),
+            (isNumber(b) && world.fighters[b]) || null,
+            c === 1,
+          )
         : null;
     case "respawn": {
       if (isNumber(b) && isNumber(c) && isNumber(d) && isNumber(e)) {

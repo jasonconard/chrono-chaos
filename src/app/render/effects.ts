@@ -41,6 +41,8 @@ const DUST: Record<Block["look"] | "target" | "fighter", readonly string[]> = {
   fighter: ["#fff1d6", "#ffce7a", "#ffb03a"],
 };
 
+const DROPS = ["#e4f7ff", "#9fd6e8", "#5fa6c2"] as const;
+
 interface Chip {
   readonly at: Vector3;
   readonly speed: Vector3;
@@ -179,6 +181,25 @@ export class Effects {
       const size = 0.025 + Math.random() * 0.035;
       const life = 0.22 + Math.random() * 0.2;
       this.chip(x, y, z, drift(), drift() + 1, drift(), size, tone, life);
+    }
+  }
+
+  /** De l'eau qui gicle ; `hard` : une gerbe */
+  splash(x: number, y: number, z: number, hard: boolean): void {
+    const count = hard ? 22 : 6;
+    for (let i = 0; i < count; i++) {
+      const a = i * 2.4 + Math.random();
+      const out = hard ? 0.7 + Math.random() * 1.6 : 0.5 + Math.random() * 0.7;
+      const up = hard ? 2 + Math.random() * 3 : 0.9 + Math.random() * 1.2;
+      const from = hard ? 0.22 : 0.12;
+      this.chip(
+        ...([x + Math.cos(a) * from, y + 0.02] as const),
+        ...([z + Math.sin(a) * from, Math.cos(a) * out] as const),
+        ...([up, Math.sin(a) * out] as const),
+        (hard ? 0.035 : 0.022) + Math.random() * 0.03,
+        DROPS[i % DROPS.length]!,
+        hard ? 0.45 + Math.random() * 0.3 : 0.25 + Math.random() * 0.15,
+      );
     }
   }
 

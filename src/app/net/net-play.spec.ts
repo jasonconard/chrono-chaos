@@ -38,19 +38,20 @@ const setup = (
   bots: Plan["bots"] = [],
   guests = 1,
   rules: Partial<Plan["rules"]> = {},
+  room = HALL,
 ) => {
   const air = new Airwaves(weather, createRng(5));
   const names = ["Ana", "Bob", "Cléo", "Dan"].slice(0, guests + 1);
   const humans = names.map((name) => ({ name, cast: "rosa" as const }));
   const options = { seed: 3, humans, bots, rules };
-  const world = createWorld(HALL, { ...options, me: 0 });
+  const world = createWorld(room, { ...options, me: 0 });
   const pairs = Array.from({ length: guests }, () => MemoryLink.pair(air));
   const host = new HostPlay(
     world,
     pairs.map(([link], i) => ({ seat: i + 1, link })),
   );
   const others = pairs.map(([, link], i) => {
-    const mine = createWorld(HALL, { ...options, me: i + 1, mirror: true });
+    const mine = createWorld(room, { ...options, me: i + 1, mirror: true });
     return { world: mine, play: new GuestPlay(mine, link), link };
   });
   const log: { at: "host" | number; event: WorldEvent }[] = [];
@@ -154,6 +155,28 @@ describe("partie en ligne", () => {
     go(1, {}, { fire: true });
     go(0.3);
     expect(shots()).toBeGreaterThanOrEqual(5);
+  });
+
+  it("ne noie un invité que chez l'hôte, qui le raconte à tous", () => {
+    // (deux mètres d'eau sur toute la salle, sauf devant les départs)
+    const pond = { x0: -12, z0: -4, x1: 12, z1: 3, y: 2 };
+    const room = { ...HALL, waters: [pond] };
+    const { world, guest, go, log } = setup(MOBILE, [], 1, {}, room);
+    go(0.5);
+    const { me } = guest.world;
+    const [host, victim] = world.fighters as [typeof me, typeof me];
+    Object.assign(victim, { foe: host, hurtAge: 1 });
+    Object.assign(me.body, { x: 0, y: 0, z: 0 });
+    go(2 * DT);
+    // (déjà au fond, il attend la décision de l'hôte)
+    expect(me.alive).toBe(true);
+    go(0.6);
+    expect(victim).toMatchObject({ alive: false, kills: 0, deaths: 1 });
+    expect(me).toMatchObject({ alive: false, kills: 0, deaths: 1 });
+    expect([host.kills, guest.world.fighters[0]!.kills]).toEqual([1, 1]);
+    const told = log.filter(({ event }) => event.type === "plunge");
+    expect(told.map(({ at }) => at)).toEqual(["host", 0]);
+    expect(told.every(({ event }) => "wet" in event && event.wet)).toBe(true);
   });
 
   it("bouge les autres sans à-coup malgré les pertes", () => {

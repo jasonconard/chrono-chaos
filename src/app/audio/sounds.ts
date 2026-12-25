@@ -75,6 +75,9 @@ type Simple =
   | "heal"
   | "armor"
   | "splash"
+  | "wade"
+  | "plouf"
+  | "drown"
   | "whiz"
   | "crash"
   | "glass"
@@ -111,6 +114,13 @@ const GRIT = Float32Array.from({ length: 257 }, (_, i) => {
   const x = i / 128 - 1;
   return Math.tanh(x * 9) * (0.75 + 0.25 * Math.sin(x * 46));
 });
+
+/** Trois pas dans l'eau : leur hauteur, et le retard des gouttes (s) */
+const WADES = [
+  [1, 0.05],
+  [1.2, 0.035],
+  [0.84, 0.07],
+] as const;
 
 interface Panting {
   readonly source: AudioBufferSourceNode;
@@ -149,6 +159,7 @@ export class Sounds {
   private panting: Panting | null = null;
   private effort = 0;
   private lastWhiz = -1;
+  private lastWade = -1;
   private quiet = false;
   /** Sortie du son en cours de fabrication */
   private bus: AudioNode = this.effects;
@@ -720,6 +731,48 @@ export class Sounds {
   /** Un tir touche quelqu'un */
   private splash(): void {
     this.clip(EFFECTS.splash, 1, 0, 0.9 + Math.random() * 0.25);
+  }
+
+  /** Un pas dans l'eau : un des trois, jamais deux fois le même */
+  private wade(): void {
+    this.lastWade = other(3, this.lastWade, Math.random);
+    const [pitch, late] = WADES[this.lastWade]!;
+    this.noise({
+      ...{ length: 0.17, frequency: 850 * pitch, volume: 0.6 },
+      ...{ type: "bandpass", q: 0.8 },
+    });
+    this.noise({
+      ...{ length: 0.13, frequency: 2600 * pitch, volume: 0.22 },
+      ...{ type: "bandpass", q: 0.7, delay: late },
+    });
+    this.tone(380 * pitch, 820 * pitch, 0.05, 0.12, late + 0.05);
+  }
+
+  /** On y tombe : le choc sourd, la gerbe, puis les gouttes qui retombent */
+  private plouf(): void {
+    this.tone(170, 48, 0.22, 0.6);
+    this.noise({ length: 0.32, frequency: 420, volume: 0.9 });
+    this.noise({
+      ...{ length: 0.55, frequency: 1500, volume: 0.5 },
+      ...{ type: "bandpass", q: 0.6, delay: 0.04 },
+    });
+    for (const [delay, pitch] of [
+      [0.32, 620],
+      [0.43, 880],
+      [0.58, 740],
+    ] as const) {
+      this.tone(pitch, pitch * 1.9, 0.05, 0.13, delay);
+    }
+  }
+
+  /** Quelqu'un boit la tasse : des bulles, de plus en plus petites */
+  private drown(): void {
+    this.noise({ length: 0.7, frequency: 260, volume: 0.35 });
+    for (let i = 0; i < 8; i++) {
+      const pitch = 170 + i * 38 + Math.random() * 60;
+      const delay = 0.06 + i * 0.1 + Math.random() * 0.04;
+      this.tone(pitch, pitch * 2.1, 0.09, 0.42 - i * 0.04, delay);
+    }
   }
 
   /** L'arc qu'on tend : le bois grince, de plus en plus haut */

@@ -35,6 +35,7 @@ import { HandsView } from "../render/hands-view";
 import { BeamsView } from "../render/beams-view";
 import { PebblesView } from "../render/pebbles-view";
 import { PLASMA, PlasmaView, isPlasma } from "../render/plasma-view";
+import { Murk } from "../render/pools-view";
 import { PickupsView } from "../render/pickups-view";
 import { TurretView } from "../render/turret-view";
 import { TowerView } from "../render/tower-view";
@@ -56,6 +57,7 @@ import { TOLL, prize } from "../sim/countdown";
 import type { EscortEvent } from "../sim/escort";
 import type { ColossusEvent } from "../sim/colossus";
 import type { HeistEvent } from "../sim/heist";
+import type { Dart } from "../sim/arrows";
 import type { Room } from "../sim/room";
 import { allied, isOut, livesLeft } from "../sim/score";
 import { eyeOf } from "../sim/player";
@@ -66,6 +68,7 @@ import { stormOf } from "../sim/storm";
 import { THUNDER, thunderOf } from "../sim/thunder";
 import { TRAP, caught } from "../sim/trap";
 import { sticks } from "../sim/quiver";
+import { depthAt } from "../sim/water";
 import { BOW, SLING, areaOf } from "../sim/weapon";
 import { Finale, SLOW } from "./finale";
 import { colossusNews, vigour } from "./colossus-tale";
@@ -156,6 +159,9 @@ export class Shooting {
   /** Nul hors du mode gore */
   private gore: Gore | null = null;
   private readonly arrows: ArrowsView;
+  /** Ce qui vole encore, sous l'eau ; et le voile de l'œil qui y descend */
+  private readonly sunk = new Set<Dart>();
+  private readonly murk: Murk | null;
   private readonly pebbles: PebblesView;
   private readonly plasma: PlasmaView;
   private readonly beams = new BeamsView();
@@ -287,6 +293,10 @@ export class Shooting {
     this.pebbles = new PebblesView(world.arrows);
     this.plasma = new PlasmaView(world.arrows);
     stage.scene.add(this.arrows.mesh, this.pebbles.mesh);
+    this.murk = world.room.waters ? new Murk(world.room) : null;
+    if (this.murk) {
+      stage.scene.add(this.murk.mesh);
+    }
     stage.scene.add(this.plasma.mesh, this.beams.mesh);
     if (decor) {
       stage.scene.add(decor.root);
@@ -367,6 +377,8 @@ export class Shooting {
         return this.ring(event);
       case "plunge":
         return this.plunge(event);
+      case "splash":
+        return this.wade(event);
       case "loaded":
         return this.loaded(event.by);
       case "bounce":
@@ -434,6 +446,8 @@ export class Shooting {
     // (une main sur l'obstacle : l'arme se baisse)
     this.hands.root.position.y = -0.16 * vaulting(me.body.stance);
     this.flights(alpha);
+    this.dunk();
+    this.murk?.update(this.stage.camera);
     this.foresee();
     this.creak(me.weapon.drawn);
     this.strain(dt);
@@ -489,8 +503,11 @@ export class Shooting {
     }
     if (by.grounded !== this.grounded) {
       this.grounded = by.grounded;
-      this.sounds.play(by.grounded ? "land" : "jump");
-      if (by.grounded) {
+      // (dans l'eau, le plouf suffit ; au fond d'un lac, plus rien)
+      if (!by.grounded || !me.body.wet) {
+        this.sounds.play(by.grounded ? "land" : "jump");
+      }
+      if (by.grounded && me.alive) {
         this.haptics.play("land");
       }
     }
@@ -696,6 +713,10 @@ export class Shooting {
   private boom({ x, y, z }: { x: number; y: number; z: number }): void {
     this.effects.blast(x, y, z);
     this.at({ x, z }, "blast", 1.6);
+    const deep = depthAt(this.world.room, x, y, z);
+    if (deep > 0) {
+      this.drip(x, y + deep, z, true);
+    }
   }
 
   /** Une cartouche de plus dans le fusil à pompe */
@@ -765,6 +786,9 @@ export class Shooting {
         const { volume, pan } = this.heard(hit);
         this.sounds.play("stick", volume, pan);
       }
+    }
+    if (!melee) {
+      this.pierce(hit);
     }
     this.land(hit, down, mine, !melee && !sticks(by.weapon.def));
     if (!hit.target && mine && hit.fighter && !good) {
@@ -877,18 +901,23 @@ export class Shooting {
 
   private strike({ by, arrow, hit, down }: Of<"strike">): void {
     const mine = by === this.world.me;
+    const { blast } = arrow.def;
     if (isPlasma(arrow.def)) {
       this.effects.splat(hit, PLASMA);
       if (hit.block) {
         this.at(hit, "sizzle");
       }
-    } else if (arrow.def.blast) {
+    } else if (blast) {
       const { volume, pan } = this.heard(hit);
       this.effects.blast(hit.x, hit.y, hit.z);
       this.sounds.play("blast", Math.min(1, volume * 1.6), pan);
     } else if (hit.block && !arrow.def.fire) {
       const { volume, pan } = this.heard(hit);
       this.sounds.play(arrow.def === BOW ? "stick" : "clack", volume, pan);
+    }
+    const deep = depthAt(this.world.room, hit.x, hit.y, hit.z);
+    if (deep > 0 && (blast || !this.sunk.has(arrow))) {
+      this.drip(hit.x, hit.y + deep, hit.z, !!blast);
     }
     this.land(hit, down, mine);
     if (mine && hit.target) {
@@ -915,6 +944,19 @@ export class Shooting {
       if (down) {
         this.sounds.play("down");
       }
+    }
+  }
+
+  /** Un tir qui finit au fond de l'eau l'a percée plus tôt, entre le canon et là */
+  private pierce({ x, y, z }: ShotHit): void {
+    const deep = depthAt(this.world.room, x, y, z);
+    const { x: ox, y: oy, z: oz } = this.spot;
+    if (deep > 0 && oy > y + deep) {
+      const back = deep / (oy - y);
+      this.effects.splash(
+        ...([x + (ox - x) * back, y + deep] as const),
+        ...([z + (oz - z) * back, false] as const),
+      );
     }
   }
 
@@ -967,25 +1009,62 @@ export class Shooting {
     }
   }
 
-  /** Tombé dans le vide, poussé ou non */
-  private plunge({ who, by }: Of<"plunge">): void {
+  /** Un pas dans l'eau, ou une chute */
+  private wade({ who, hard }: Of<"splash">): void {
+    const { x, y, z } = who.body;
+    const deep = depthAt(this.world.room, x, y, z);
+    this.effects.splash(x, y + deep, z, hard);
+    this.from(who, hard ? "plouf" : "wade", hard ? 1 : 0.4);
+  }
+
+  /** Ce qui vole tombe dans l'eau : un petit plouf à la surface */
+  private dunk(): void {
+    const { room, arrows } = this.world;
+    if (!room.waters) {
+      return;
+    }
+    for (const arrow of arrows) {
+      const { live, x, y, z } = arrow;
+      const deep = live ? depthAt(room, x, y, z) : 0;
+      if (deep === 0) {
+        this.sunk.delete(arrow);
+      } else if (!this.sunk.has(arrow)) {
+        this.sunk.add(arrow);
+        this.drip(x, y + deep, z);
+      }
+    }
+  }
+
+  private drip(x: number, y: number, z: number, hard = false): void {
+    this.effects.splash(x, y, z, hard);
+    this.at({ x, z }, hard ? "plouf" : "wade", 0.6);
+  }
+
+  /** Tombé dans le vide, poussé ou non ; ou noyé (`wet`) */
+  private plunge({ who, by, wet }: Of<"plunge">): void {
     const { me } = this.world;
     const mine = who === me;
     const { volume, pan } = this.heard(who.body);
     const cry = { dead: true, mine };
-    this.sounds.cry(who.id, voiceIn(who), cry, mine ? 0.8 : volume, pan);
+    if (wet) {
+      this.sounds.play("drown", mine ? 0.8 : volume, pan);
+    } else {
+      this.sounds.cry(who.id, voiceIn(who), cry, mine ? 0.8 : volume, pan);
+    }
     if (mine) {
       this.sounds.play("die");
       this.haptics.play("die");
       const text = by
-        ? `${by.name} vous a poussé dans le vide`
-        : "Quelle chute !";
+        ? `${by.name} vous a ${wet ? "fait boire la tasse" : "poussé dans le vide"}`
+        : wet
+          ? "Vous avez bu la tasse !"
+          : "Quelle chute !";
       this.notices.show({ id: ++this.count, text: text + this.farewell() });
     } else if (by === me) {
       this.mark = { id: ++this.count, bull: false, down: true };
       this.sounds.play("point");
       this.haptics.play("down");
-      this.say(`${who.name} a pris l'air !`);
+      this.say(`${who.name} a ${wet ? "bu la tasse" : "pris l'air"} !`);
     }
   }
 

@@ -43,6 +43,12 @@ export interface Player extends Body {
   pace: number;
   /** Chargé : ni glissade ni roulade */
   laden?: boolean;
+  /** Les pieds dans l'eau, saut compris ; en l'air au-dessus d'elle ou du sol (water.ts) */
+  wet: boolean;
+  aloft: boolean;
+  /** Sa dernière éclaboussure (m) */
+  wakeX: number;
+  wakeZ: number;
   /** Sa taille du moment, et le plafond de ses yeux (m) : le Colosse (colossus.ts) */
   grown?: number;
   lid?: number;
@@ -72,6 +78,7 @@ export const createPlayer = ({ x, y, z, yaw }: Spot): Player => ({
   ...{ grounded: true, eyeLag: 0, airTime: 0, jumpAge: Infinity },
   flung: false,
   pace: 1,
+  ...{ wet: false, aloft: false, wakeX: 0, wakeZ: 0 },
   stance: createStance(),
 });
 

@@ -10,8 +10,9 @@ import {
   eyeOf,
   stepPlayer,
 } from "../sim/player";
-import type { Block } from "../sim/room";
+import type { Block, Room } from "../sim/room";
 import { vaulting } from "../sim/stance";
+import { WATER, hamper, soak } from "../sim/water";
 
 /** Où l'on se tient, et ce qu'on regarde : dans le monde du jeu */
 export interface Pose extends Foothold {
@@ -22,6 +23,7 @@ export interface Pose extends Foothold {
 /** Ce qui porte et arrête le visiteur */
 export interface Ground {
   readonly blocks: readonly Block[];
+  readonly waters?: Room["waters"];
   /** Où se tenir au plus près de là ; nul : nulle part */
   refuge(x: number, z: number, level: number): Foothold | null;
 }
@@ -121,9 +123,13 @@ export class Walker {
   private tick(step: number): void {
     this.remember();
     const { body, input, safe } = this;
+    Object.assign(body, { pace: 1, laden: false });
+    hamper(body);
     stepPlayer(body, input, this.ground.blocks, step);
     input.jump = this.ducked = false;
-    if (body.grounded) {
+    if (soak(this.ground, body) > WATER.drown) {
+      this.move(safe);
+    } else if (body.grounded) {
       this.safe = body.y === safe.y && !body.vx && !body.vz ? safe : at(body);
     } else if (body.y < safe.y - LOST) {
       this.move(safe);

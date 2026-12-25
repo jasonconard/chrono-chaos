@@ -16,6 +16,8 @@ const WAYS = [
     [0, -1],
   ] as const),
 ];
+/** Ce qu'on garde entre soi et une eau profonde (m) */
+const SHY = 0.4;
 /** Côté d'un carreau où l'on range les blocs, et de combien il déborde (m) */
 const TILE = 4;
 const AROUND = 3;
@@ -448,8 +450,9 @@ function standing(blocks: readonly Block[], x: number, z: number): Floor[] {
       const nx = Math.min(block.max[0], Math.max(block.min[0], x));
       const nz = Math.min(block.max[2], Math.max(block.min[2], z));
       const gap = Math.hypot(x - nx, z - nz);
-      const { brink = false } = block;
-      return { low: block.min[1], top: surfaceAt(block, nx, nz), gap, brink };
+      const { brink = false, soil = false } = block;
+      const [low, top] = [block.min[1], surfaceAt(block, nx, nz)];
+      return { low, top, gap, brink, soil };
     })
     .filter(({ gap }) => gap < CLEAR);
   const floors = near
@@ -464,11 +467,40 @@ function standing(blocks: readonly Block[], x: number, z: number): Floor[] {
         top <= y + (gap === 0 ? 1e-6 : brink ? BODY.step : BODY.stride) ||
         low >= y + BODY.height,
     );
+  // (au ras d'une eau profonde, une bousculade suffit à se noyer)
+  const pools = near.some(({ brink, soil }) => brink && soil);
+  const dry = (y: number) =>
+    !pools ||
+    WAYS.every(([dx, dz]) => !sinks(blocks, x + dx * SHY, y, z + dz * SHY));
   const roof = (y: number) =>
     near.reduce(
       (least, { low, top, gap }) =>
         gap === 0 && top > y + 1e-6 ? Math.min(least, low) : least,
       Infinity,
     );
-  return [...new Set(floors)].filter(fits).map((y) => ({ y, roof: roof(y) }));
+  return [...new Set(floors)]
+    .filter((y) => fits(y) && dry(y))
+    .map((y) => ({ y, roof: roof(y) }));
+}
+
+/** Un pas jusque-là, depuis la hauteur `y`, tombe dans une eau où l'on se noie */
+function sinks(
+  blocks: readonly Block[],
+  x: number,
+  y: number,
+  z: number,
+): boolean {
+  let top = -Infinity;
+  let deep = false;
+  for (const block of blocks) {
+    const { min, max } = block;
+    if (x >= min[0] && x < max[0] && z >= min[2] && z < max[2]) {
+      const high = surfaceAt(block, x, z);
+      if (high > top && high <= y + BODY.stride) {
+        top = high;
+        deep = !!block.brink && !!block.soil;
+      }
+    }
+  }
+  return deep;
 }

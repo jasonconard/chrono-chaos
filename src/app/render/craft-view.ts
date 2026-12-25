@@ -40,6 +40,7 @@ import { type Horizon, horizonFor } from "./horizon";
 import { KIT } from "./kit-files";
 import { LooseThings, type Missing, litGeometry } from "./loose-things";
 import { LAMPLIGHT } from "./moods";
+import { poolsOf } from "./pools-view";
 import { shadowOnly } from "./shadow-only";
 
 /** Ce qu'il reste du ciel au fond d'une pièce sans fenêtre : on y voit encore */
@@ -108,7 +109,8 @@ export class CraftView implements Decor {
     this.painted = this.material(texture(map, uv()).rgb);
     this.sand = this.material(texture(earth, positionWorld.xz.div(2)).rgb);
     this.stepsTo(last).forEach((step) => step());
-    this.root.add(this.sky.root);
+    const pools = poolsOf(this.lattice.relief, shiftOf(this.lattice));
+    this.root.add(this.sky.root, ...(pools ? [pools] : []));
   }
 
   /** `craft.baked` déjà là : ni ouvrier, ni calcul */

@@ -102,7 +102,14 @@ export class Relief {
 
   /** On ne s'y tient pas : trop raide, ou l'on se noie */
   hostile(i: number, j: number): boolean {
-    return !this.flat && (this.steep(i, j) || this.depth(i, j) > FORD);
+    return !this.flat && (this.steep(i, j) || this.drowns(i, j));
+  }
+
+  /** On s'y noie : profond ne serait-ce que dans un coin, ou une berge où l'on glisse */
+  private drowns(i: number, j: number): boolean {
+    const at = this.at(i, j);
+    const deep = at < 0 ? 0 : this.surface[at]! - Math.min(...this.four(at));
+    return deep > FORD || (deep > 0 && this.steep(i, j));
   }
 
   /** Le sol le plus bas et le plus haut sous ce rectangle, en mètres */
@@ -142,7 +149,7 @@ export class Relief {
       const [nw, ne, sw, se] = this.four(at);
       const [gx, gz] = [ne - nw, sw - nw];
       const planar = Math.abs(se - ne - gz) < SAME;
-      const deep = this.depth(x + i, z + j) > FORD;
+      const deep = this.drowns(x + i, z + j);
       const joins = (a: number, b: number): boolean => {
         const next = b * w + a;
         const y = nw + gx * (a - i) + gz * (b - j);
@@ -150,7 +157,7 @@ export class Relief {
         return (
           !used[next] &&
           base(x + a, z + b) === from &&
-          this.depth(x + a, z + b) > FORD === deep &&
+          this.drowns(x + a, z + b) === deep &&
           [y, y + gx, y + gz, y + gx + gz].every(
             (v, k) => Math.abs(v - own[k]!) < SAME,
           )

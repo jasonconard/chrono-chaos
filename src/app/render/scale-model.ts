@@ -41,6 +41,7 @@ import {
 import { LOW } from "../craft/caps";
 import type { Model } from "../craft/model";
 import type { Ray } from "../craft/pick";
+import type { Relief } from "../craft/relief";
 import type { Zone } from "../craft/weld";
 import { CarriedView } from "./carried-view";
 import { KIT } from "./kit-files";
@@ -49,6 +50,7 @@ import { type Carried, type Ghost, Marks, type Volume } from "./marks";
 import { type Hour, MODEL_LIGHTS } from "./moods";
 import { FOV, Orbit } from "./orbit";
 import { pixelRatio } from "./pixel-ratio";
+import { poolMatter, poolsOf } from "./pools-view";
 import { type CreatedRenderer, createRenderer } from "./renderer-factory";
 import { PHOTO, postcard } from "./snapshot";
 import { soilOf } from "./soils";
@@ -84,6 +86,7 @@ export class ScaleModel {
   private readonly held: CarriedView;
   private readonly paint: MeshLambertNodeMaterial;
   private readonly sand: MeshLambertNodeMaterial;
+  private readonly water = poolMatter(true);
   private readonly maps: readonly Texture[];
   /** La matière du terrain suit l'horizon de la carte (soils.ts) */
   private horizon: Era = "town";
@@ -139,8 +142,11 @@ export class ScaleModel {
     this.fit();
   }
 
-  /** Remplace la maquette ; l'ancienne reste à l'écran jusque-là */
-  show({ zones, ground, shift, shown, hour, horizon, glow }: Model): void {
+  /** Remplace la maquette ; l'ancienne reste à l'écran jusque-là. `relief` : pour ses eaux */
+  show(
+    { zones, ground, shift, shown, hour, horizon, glow }: Model,
+    relief?: Relief,
+  ): void {
     if (this.gone) {
       return;
     }
@@ -153,6 +159,10 @@ export class ScaleModel {
     if (ground) {
       const last = glow?.[zones.length];
       body.add(new Mesh(geometryOf(ground, last), this.sand));
+    }
+    const pools = ground && relief && poolsOf(relief, [0, 0], this.water);
+    if (pools) {
+      body.add(pools);
     }
     this.light(hour ?? "dusk");
     this.lay(horizon ?? "town");
@@ -229,7 +239,9 @@ export class ScaleModel {
     this.held.dispose();
     this.clear();
     disposeTree(this.scene);
-    [this.paint, this.sand, ...this.maps].forEach((one) => one.dispose());
+    [this.paint, this.sand, this.water, ...this.maps].forEach((one) =>
+      one.dispose(),
+    );
     this.soil.value.dispose();
     this.gpu.renderer.dispose();
   }
