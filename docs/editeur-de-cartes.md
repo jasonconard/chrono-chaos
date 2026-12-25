@@ -101,6 +101,15 @@ Chaque étape se joue sur le téléphone.
 8. **Les quatre autres univers**, avec leurs bâtiments.
 9. **Copie des cartes du jeu.** En dernier : il faut que tout existe en modules, et les reliefs de la Planète K seront simplifiés.
 
+### Les maquettes
+
+Page « Éditeur de cartes » de `design/mobile-arcade-fps.pen` : 19 écrans de téléphone (827 × 374) et un d'ordinateur. **Validées le 25 décembre.** Elles ajoutent au cadrage :
+
+- **« Contrôle »** dit aussi à quels modes la carte est déjà jouable.
+- **« Meubler »** remplit une salle d'un coup, d'après son univers ; chaque objet reste modifiable.
+- **Pendant la visite**, on peut aussi ajouter et remplacer un objet, pas seulement le déplacer. Les actions n'apparaissent que quand on vise un objet ; sinon, seul « Ajouter » reste à l'écran.
+- **Sur l'accueil**, « Éditeur de cartes » prend toute la largeur, sous les quatre autres boutons.
+
 ### Ce que l'essai technique doit prouver
 
 Sur le RedMagic, avec une carte de taille moyenne :
