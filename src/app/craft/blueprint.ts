@@ -11,7 +11,11 @@ export interface Blueprint {
   readonly name: string;
   /** Le terrain, sur lequel tout se pose ; sans lui, pas d'extérieur */
   readonly ground?: Rect;
+  /** Ce qui ferme chaque côté du terrain ; sans réglage, une clôture */
+  readonly edges?: Readonly<Partial<Record<Side, Rim>>>;
   readonly halls: readonly Hall[];
+  /** Les bâtiments connus, posés d'un bloc ; leurs meubles sont dans `things` */
+  readonly houses?: readonly House[];
   readonly flights?: readonly Flight[];
   readonly things?: readonly Thing[];
   readonly signs?: readonly Sign[];
@@ -49,6 +53,8 @@ export interface Mood {
   /** La musique et les bruits de la ville de western */
   readonly tune?: Era | "none";
   readonly air?: Era | "none";
+  /** Ce qu'on voit au loin, et la matière du sol : le désert de la ville */
+  readonly horizon?: Era;
   /** Le set conseillé ; sans lui, celui du joueur */
   readonly arms?: Era;
 }
@@ -93,9 +99,9 @@ export const POINTS = {
   Record<PointKind, { list: keyof Blueprint; most: number }>
 >;
 
-/** Tout ce qu'on peut choisir : une salle, un escalier, un objet, un point de jeu */
+/** Tout ce qu'on peut choisir : salle, escalier, bâtiment, objet, point de jeu */
 export type Choice =
-  Pick | { readonly kind: "thing" | PointKind; readonly at: number };
+  Pick | { readonly kind: "house" | "thing" | PointKind; readonly at: number };
 
 /** Le terrain le plus grand (cases), et les étages du plus bas au plus haut */
 export const FIELD = 80;
@@ -148,6 +154,17 @@ export interface Hall extends Rect {
   readonly rim?: "parapet" | "rail";
   /** Une fausse façade de western au-dessus de ce côté */
   readonly front?: Side;
+}
+
+/** Une clôture à claire-voie, un mur, des rochers, ou plus rien : on tombe */
+export const RIMS = ["fence", "wall", "rocks", "void"] as const;
+export type Rim = (typeof RIMS)[number];
+
+/** Un bâtiment de la ville (house-list.ts) : le coin nord-ouest de son emprise */
+export interface House extends Place {
+  readonly id: string;
+  /** Quarts de tour, dans le sens des aiguilles */
+  readonly turn?: 1 | 2 | 3;
 }
 
 /** Un escalier : 2 cases de large, 6 de long, un étage de haut */

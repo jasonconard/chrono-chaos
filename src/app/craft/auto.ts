@@ -10,7 +10,8 @@ import {
 } from "./blueprint";
 import { buildRoom, shiftOf } from "./build-room";
 import { round } from "./contents";
-import { GROUND, Lattice } from "./lattice";
+import { GROUND, Lattice, houseHome } from "./lattice";
+import { houseVolume } from "./house-list";
 import { placeAt, standingIn, withPoint } from "./points";
 
 /** Les départs sont à 4 m les uns des autres ; faute de place, les premiers se serrent */
@@ -97,12 +98,20 @@ export class Floor {
       const y = nav.height(at);
       const level = Math.round(y / STOREY);
       const [x, z] = [round(nav.x(at) - dx), round(nav.z(at) - dz)];
-      const cell = lattice.cell(level, Math.floor(x), Math.floor(z));
+      const [i, j] = [Math.floor(x), Math.floor(z)];
+      const hall = lattice.homeAt(level, i, j);
+      const step =
+        hall === null || hall < GROUND || lattice.cell(level, i, j)?.floor
+          ? lattice.stepAt(level, x, z)
+          : null;
       // (ni sur une marche, ni sur un meuble)
-      if (!cell?.floor || Math.abs(y - level * STOREY) > 0.01) {
+      if (
+        hall === null ||
+        step === null ||
+        Math.abs(y - level * STOREY - step) > 0.01
+      ) {
         return;
       }
-      const { hall } = cell;
       const spot = { x, z, level, hall, far: Infinity };
       this.grid.set(this.key(spot), spot);
       this.size.set(hall, (this.size.get(hall) ?? 0) + 1);
@@ -177,9 +186,9 @@ export class Floor {
   /** On arrive assez près de ce point pour s'en servir, dans la même salle */
   reaches(place: Place): boolean {
     const { x, z, level = 0 } = place;
-    const cell = this.lattice.cell(level, Math.floor(x), Math.floor(z));
+    const home = this.lattice.homeAt(level, Math.floor(x), Math.floor(z));
     return this.around(place, REACH).some(
-      (spot) => spot.hall === cell?.hall && this.sound(spot),
+      (spot) => spot.hall === home && this.sound(spot),
     );
   }
 
@@ -274,14 +283,18 @@ function supplies(floor: Floor, plan: Blueprint, what: Lacks): Blueprint {
   const [arms, kits] = [[...plan.arms], [...(plan.kits ?? [])]];
   floor.forget([...plan.spawns, ...arms, ...kits]);
   const taken = new Set(
-    [...arms, ...kits].map(
-      ({ x, z, level = 0 }) =>
-        lattice.cell(level, Math.floor(x), Math.floor(z))?.hall,
+    [...arms, ...kits].map(({ x, z, level = 0 }) =>
+      lattice.homeAt(level, Math.floor(x), Math.floor(z)),
     ),
   );
   // (les plus grandes salles d'abord)
-  const bare = plan.halls
-    .map((_, k) => k)
+  const homes = new Map<number, Rect & { readonly level?: number }>([
+    ...plan.halls.map((hall, k) => [k, hall] as const),
+    ...(plan.houses ?? []).map(
+      (house, k) => [houseHome(k), houseVolume(house)] as const,
+    ),
+  ]);
+  const bare = [...homes.keys()]
     .filter((k) => size.has(k) && !taken.has(k))
     .sort((a, b) => size.get(b)! - size.get(a)!);
   const inHall = (): Spot | null => {
@@ -289,16 +302,14 @@ function supplies(floor: Floor, plan: Blueprint, what: Lacks): Blueprint {
     if (hall === undefined) {
       return null;
     }
-    const { level = 0, ...rect } = plan.halls[hall]!;
+    const { level = 0, ...rect } = homes.get(hall)!;
     const heart = { ...middleOf(rect), level };
     return floor.take((spot) =>
       spot.hall === hall ? central(spot, heart) : 0,
     );
   };
   const outside = () =>
-    floor.take(({ hall, far }) =>
-      hall in plan.halls || far < ROOMY ? 0 : far,
-    );
+    floor.take(({ hall, far }) => (homes.has(hall) || far < ROOMY ? 0 : far));
   const anywhere = () => floor.take(({ far }) => far);
 
   for (const slot of !what.includes("arms")

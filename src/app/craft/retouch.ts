@@ -6,7 +6,10 @@ import { refitted } from "./obstacles";
 import { ZONE, type Zone } from "./weld";
 
 /** Ce qui se soude et ne se retouche pas pendant une visite */
-const SHELL = ["ground", "halls", "flights", "signs", "mood"] as const;
+const SHELL = [
+  ...(["ground", "edges", "halls", "houses"] as const),
+  ...(["flights", "signs", "mood"] as const),
+] as const;
 
 /**
  * Mêmes salles, terrain, escaliers, enseignes et ciel : seuls les objets ont pu changer.

@@ -21,11 +21,15 @@ import {
   sift,
   sorted,
 } from "./contents";
+import { houseVolume } from "./house-list";
 import { Lattice, crosses, each, inside, sizeOf } from "./lattice";
 import { fallen, holds, openRoofs, stands } from "./stairs";
 
 /** Des salles et leur contenu, décollés : coin nord-ouest en 0, 0, étage le plus bas à 0 */
-export interface Stamp extends Omit<Blueprint, "version" | "name" | "ground"> {
+export interface Stamp extends Omit<
+  Blueprint,
+  "version" | "name" | "ground" | "edges" | "houses"
+> {
   readonly w: number;
   readonly d: number;
   /**
@@ -183,7 +187,11 @@ export function place(plan: Blueprint, stamp: Stamp, at: Where): Outcome {
   if (![...halls, ...climbs].every((one) => fits(plan, one))) {
     return { refused: "outside" };
   }
-  if (halls.some((one) => isTaken(plan.halls, one))) {
+  const homes = (plan.houses ?? []).map(houseVolume);
+  if (
+    halls.some((one) => isTaken(volumesOf(plan), one)) ||
+    climbs.some((one) => isTaken(homes, one))
+  ) {
     return { refused: "occupied" };
   }
   let next: Blueprint = {
@@ -210,7 +218,7 @@ export function place(plan: Blueprint, stamp: Stamp, at: Where): Outcome {
 }
 
 /** Un volume de la grille : une salle, ou un escalier et l'étage où il mène */
-interface Volume extends Rect {
+export interface Volume extends Rect {
   readonly level?: number;
   readonly tall?: number;
 }
@@ -227,9 +235,18 @@ export function fits(
   );
 }
 
-/** Une de ces salles occupe déjà une des cases de celle-ci */
+/** Tout ce qui prend de la place dans la carte : ses salles et ses bâtiments */
+export const volumesOf = ({
+  halls,
+  houses = [],
+}: Partial<Blueprint> & {
+  readonly halls: Blueprint["halls"];
+}): readonly Volume[] =>
+  houses.length > 0 ? [...halls, ...houses.map(houseVolume)] : halls;
+
+/** Un de ces volumes occupe déjà une des cases de celui-ci */
 export const isTaken = (
-  halls: readonly Hall[],
+  halls: readonly Volume[],
   { level = 0, tall = 1, ...rect }: Volume,
 ): boolean =>
   halls.some((one) => {

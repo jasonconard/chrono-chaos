@@ -6,10 +6,13 @@ import {
   FIELD,
   type Flight,
   type Hall,
+  type House,
   type Joint,
   LEVELS,
   type Mood,
   POINTS,
+  RIMS,
+  type Rim,
   type Part,
   type Place,
   type Rect,
@@ -25,13 +28,21 @@ import { SIGNS } from "./cells";
 import { NEAR } from "./contents";
 import { DRESSES, FINISHES } from "./dresses";
 import { PIECES } from "./pieces";
-import { fits, isTaken } from "./stamp";
+import { houseOf, houseVolume } from "./house-list";
+import { type Volume, fits, isTaken } from "./stamp";
 import { SMALLEST } from "./tune";
 
 /** Le plus long nom d'une carte, et le plus de chaque chose qu'elle contient */
 export const LONGEST_MAP_NAME = 24;
 const MOST = {
-  ...{ halls: 200, flights: 60, things: 2000, signs: 200, props: 500 },
+  ...{
+    halls: 200,
+    houses: 24,
+    flights: 60,
+    things: 2000,
+    signs: 200,
+    props: 500,
+  },
   ...{ spawns: 60, arms: 60, kits: 60 },
 } as const;
 /** Rien ne se pose plus haut, ni n'est plus grand (m) */
@@ -104,6 +115,7 @@ const MOODS = {
   hour: ["day", "dusk", "night"],
   weather: ["clear", "rain", "sand"],
   gravity: ["low", "normal"],
+  horizon: ERAS,
   ...{ tune: [...ERAS, "none"], air: [...ERAS, "none"], arms: ERAS },
 } as const satisfies { [K in keyof Mood]-?: readonly Mood[K][] };
 
@@ -163,6 +175,29 @@ function readHall(from: Raw): Hall {
     ...some(from, "front", readSide),
   };
   return fits({}, hall) ? hall : refuse();
+}
+
+/** Un bord inconnu s'en va : ce côté retrouve sa clôture */
+function readEdges(value: unknown): Blueprint["edges"] {
+  const from = objectOf(value);
+  const known = SIDES.filter((side) => RIMS.includes(from[side] as Rim));
+  return known.length > 0
+    ? Object.fromEntries(known.map((side) => [side, from[side]]))
+    : undefined;
+}
+
+/** Un bâtiment qu'on ne connaît pas s'en va */
+function readHouse(from: Raw): House | null {
+  const spec = typeof from["id"] === "string" ? houseOf(from["id"]) : undefined;
+  return spec
+    ? {
+        ...{ id: spec.id, x: whole(from["x"], 0, FIELD) },
+        z: whole(from["z"], 0, FIELD),
+        // (tous au rez-de-chaussée pour l'instant)
+        ...some(from, "level", (level) => whole(level, 0, 0)),
+        ...some(from, "turn", (turn) => oneOf([1, 2, 3] as const, turn)),
+      }
+    : null;
 }
 
 function readFlight(from: Raw): Flight {
@@ -237,13 +272,27 @@ export function readBlueprint(value: unknown): Blueprint | null {
     if (rooms.some((hall, k) => isTaken(rooms.slice(0, k), hall))) {
       return null;
     }
+    const site = some(from, "ground", (ground) => {
+      const rect = readRect(objectOf(ground));
+      return fits({}, rect) ? rect : refuse();
+    });
+    const built = some(from, "houses", (all) =>
+      listOf(all, MOST.houses, readHouse),
+    );
+    // (un bâtiment tient sur le terrain, et sur rien d'autre)
+    const taken: Volume[] = [...rooms];
+    for (const volume of (built.houses ?? []).map(houseVolume)) {
+      if (!site.ground || !fits(site, volume) || isTaken(taken, volume)) {
+        return null;
+      }
+      taken.push(volume);
+    }
     return {
       ...{ version, name },
-      ...some(from, "ground", (ground) => {
-        const rect = readRect(objectOf(ground));
-        return fits({}, rect) ? rect : refuse();
-      }),
+      ...site,
+      ...some(from, "edges", readEdges),
       halls: rooms,
+      ...built,
       ...some(from, "flights", (all) => listOf(all, MOST.flights, readFlight)),
       ...some(from, "things", (all) => listOf(all, MOST.things, readThing)),
       ...some(from, "signs", (all) => listOf(all, MOST.signs, readSign)),

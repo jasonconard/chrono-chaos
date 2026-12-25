@@ -86,7 +86,7 @@ export const lookOf = (choice: PointChoice): PointLook =>
   )!;
 
 const THINGS_LOST: Readonly<Record<Choice["kind"], string>> = {
-  ...{ hall: "Salle", flight: "Escalier", thing: "Objet" },
+  ...{ hall: "Salle", flight: "Escalier", house: "Bâtiment", thing: "Objet" },
   ...{ spawn: "Départ", arm: "Arme", kit: "Soin", area: "Zone" },
   ...{ base: "Base", gate: "Entrée" },
 };

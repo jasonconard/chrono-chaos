@@ -20,6 +20,7 @@ import {
   flightRect,
 } from "../../craft/blueprint";
 import { type Span, baysOf, setSide, setSpan } from "../../craft/bays";
+import { houseVolume } from "../../craft/house-list";
 import { Lattice } from "../../craft/lattice";
 import { latticeFor } from "../../craft/retouch";
 import { type Landed, magnet } from "../../craft/magnet";
@@ -646,7 +647,13 @@ export class EditorState {
     const { kind, at } = picked;
     const low = listOf(plan, picked)[at]?.level ?? 0;
     const tall =
-      kind === "hall" ? (plan.halls[at]?.tall ?? 1) : kind === "flight" ? 2 : 1;
+      kind === "hall"
+        ? (plan.halls[at]?.tall ?? 1)
+        : kind === "house"
+          ? houseVolume(plan.houses![at]!).tall
+          : kind === "flight"
+            ? 2
+            : 1;
     return level >= low && level < low + tall;
   }
 
@@ -716,9 +723,11 @@ const listOf = (
     ? plan.halls
     : kind === "flight"
       ? plan.flights
-      : kind === "thing"
-        ? plan.things
-        : plan[POINTS[kind].list]) ?? [];
+      : kind === "house"
+        ? plan.houses
+        : kind === "thing"
+          ? plan.things
+          : plan[POINTS[kind].list]) ?? [];
 
 const middleOf = ({ w, d }: Stamp, { x, z }: Where): Spot => ({
   x: x + w / 2,

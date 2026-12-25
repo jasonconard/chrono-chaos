@@ -3,6 +3,7 @@ import {
   Cut,
   FLIGHT,
   Hall,
+  House,
   Joint,
   Rect,
   Side,
@@ -13,8 +14,13 @@ import {
   isOpening,
 } from "./blueprint";
 
+import { houseVolume, stepIn } from "./house-list";
+
 /** Le terrain, à la place d'une salle */
 export const GROUND = -1;
+
+/** Le rang d'un bâtiment, là où l'on attend celui d'une salle */
+export const houseHome = (at: number): number => -2 - at;
 
 /** Une case d'un étage ; sans `floor`, un vide : hall de deux étages, trémie */
 export interface Cell {
@@ -95,6 +101,7 @@ export class Lattice {
   readonly bounds: Rect;
   readonly low: number;
   readonly high: number;
+  private readonly homes = new Map<number, number>();
   private readonly cells = new Map<number, Cell>();
   private readonly edges = new Map<number, Edge>();
   /** Les lignes par où l'on sort d'un escalier, en haut */
@@ -118,6 +125,7 @@ export class Lattice {
       d: Math.max(...rects.map((r) => r.z + r.d)) - z,
     };
     this.halls = this.settle(plan.halls);
+    this.plant(plan.houses ?? []);
     this.low = Math.min(0, ...this.halls.map(({ level }) => level));
     this.high = Math.max(
       ...this.halls.map(({ level, tall }) => level + tall - 1),
@@ -150,6 +158,31 @@ export class Lattice {
     return this.cells.get(this.key(level, i, j)) ?? null;
   }
 
+  /**
+   * Le bâtiment qui couvre cette case à cet étage. Dessous, le terrain continue : ses murs
+   * ne sont pas des raccords, et la grille des salles ne le connaît pas autrement.
+   */
+  houseAt(level: number, i: number, j: number): number | null {
+    return this.homes.get(this.key(level, i, j)) ?? null;
+  }
+
+  /** La salle de cette case, `GROUND`, ou son bâtiment (`houseHome`) ; nul : le vide */
+  homeAt(level: number, i: number, j: number): number | null {
+    const house = this.houseAt(level, i, j);
+    return house === null
+      ? (this.cell(level, i, j)?.hall ?? null)
+      : houseHome(house);
+  }
+
+  /**
+   * De combien on marche plus haut que le sol de l'étage : le plancher d'un bâtiment. Nul
+   * s'il n'y en a pas (la trémie de son escalier).
+   */
+  stepAt(level: number, x: number, z: number): number | null {
+    const at = this.houseAt(level, Math.floor(x), Math.floor(z));
+    return at === null ? 0 : stepIn(this.plan.houses![at]!, level, x, z);
+  }
+
   /** Le raccord d'un mètre qui commence au point (i, j) et suit `axis` */
   edge(level: number, axis: Axis, i: number, j: number): Edge {
     return (
@@ -179,6 +212,23 @@ export class Lattice {
 
   private line(level: number, axis: Axis, i: number, j: number): number {
     return this.key(level, i, j) * 2 + (axis === "x" ? 0 : 1);
+  }
+
+  /** Range les bâtiments, qui ne partagent leurs cases avec personne */
+  private plant(houses: readonly House[]): void {
+    houses.forEach((house, at) => {
+      const { level, tall, ...rect } = houseVolume(house);
+      each(rect, (i, j) => {
+        for (let up = level; up < level + tall; up++) {
+          const key = this.key(up, i, j);
+          const cell = this.cells.get(key);
+          if (this.homes.has(key) || (cell && cell.hall !== GROUND)) {
+            throw new Error(`Un bâtiment sur autre chose : ${i}, ${j}`);
+          }
+          this.homes.set(key, at);
+        }
+      });
+    });
   }
 
   /** Range les salles, décide de leur toit, et ajoute les terrasses et le terrain */

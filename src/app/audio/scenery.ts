@@ -1,6 +1,6 @@
 import { ALLEY, VENTS } from "../sim/alley";
 import { FLAMES } from "../sim/castle";
-import { SALOON } from "../sim/town";
+import { SALOON } from "../sim/town-houses";
 import type { Place, Scenery, Sound } from "./ambience";
 
 const at = (x: number, y: number, z: number): Place => ({ x, y, z });

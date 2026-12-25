@@ -36,12 +36,16 @@ const WAY: Readonly<Record<Side, readonly [x: number, z: number]>> = {
 /** Une enseigne tient à un mur qui n'est pas plus loin derrière elle (m) */
 export const NEAR = 0.5;
 
-/** La salle où est ce point, sa terrasse comprise */
+/** La salle où est ce point, sa terrasse comprise ; ou le bâtiment (`houseHome`) */
 export function homeOf(
   lattice: Lattice,
   { x, z, level }: Where,
 ): number | null {
-  const cell = lattice.cell(level, Math.floor(x), Math.floor(z));
+  const [i, j] = [Math.floor(x), Math.floor(z)];
+  if (lattice.houseAt(level, i, j) !== null) {
+    return lattice.homeAt(level, i, j);
+  }
+  const cell = lattice.cell(level, i, j);
   const hall = cell && lattice.halls[cell.hall];
   if (!hall?.roof) {
     return hall ? cell.hall : null;
@@ -156,9 +160,10 @@ export function sorted(
 ): readonly [kept: Contents, lost: Contents] {
   const floats = ({ x, z, level }: Where) => {
     const [i, j] = [Math.floor(x), Math.floor(z)];
+    const held = (lattice: Lattice) => lattice.homeAt(level, i, j) !== null;
     return (
-      !!before.cell(level, i, j) &&
-      (!after.cell(level, i, j) ||
+      held(before) &&
+      (!held(after) ||
         (stands(before, level, i, j) && !stands(after, level, i, j)))
     );
   };

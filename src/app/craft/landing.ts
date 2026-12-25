@@ -59,8 +59,18 @@ function nearest(
   const { x, z, w, d } = lattice.bounds;
   const [dx, dz] = shiftOf(lattice);
   const y = level * STOREY;
-  const floored = (one: Spot) =>
-    !!lattice.cell(level, Math.floor(one.x), Math.floor(one.z))?.floor;
+  const floored = ({ x, z }: Spot) => {
+    const [i, j] = [Math.floor(x), Math.floor(z)];
+    return (
+      lattice.houseAt(level, i, j) !== null ||
+      !!lattice.cell(level, i, j)?.floor
+    );
+  };
+  /** Les pieds, si l'on tient là ; dans un bâtiment, sur son plancher */
+  const footing = ({ x, z }: Spot): Foothold | null => {
+    const step = lattice.stepAt(level, x, z);
+    return step === null ? null : { x: x + dx, y: y + step, z: z + dz };
+  };
   const spots: Spot[] = [at];
   for (let i = 0; i <= 2 * w; i++) {
     for (let j = 0; j <= 2 * d; j++) {
@@ -71,6 +81,7 @@ function nearest(
   const best = spots
     .filter(floored)
     .sort((a, b) => far(a) - far(b))
-    .find((one) => fits(blocks, { x: one.x + dx, y, z: one.z + dz }));
-  return best ? { x: best.x + dx, y, z: best.z + dz } : null;
+    .map(footing)
+    .find((feet) => feet !== null && fits(blocks, feet));
+  return best ?? null;
 }

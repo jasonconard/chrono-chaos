@@ -20,6 +20,7 @@ import {
   isOpening,
 } from "./blueprint";
 import { outsideLook } from "./dresses";
+import { housed } from "./house-list";
 import { Edge, GROUND, type Grid, Lattice } from "./lattice";
 import { type Box, SHAPES } from "./shapes";
 
@@ -164,10 +165,11 @@ class Builder {
     // Sans terrain, une assise d'un mètre autour des salles
     const rim = plan.ground ? 0 : 1;
     this.border(x - rim, z - rim, x1 + rim, z1 + rim, bottom, !!plan.ground);
-    const walled = this.m.blocks;
+    const homes = (plan.houses ?? []).map(housed);
     return {
-      ...{ walled, around: [...this.rails, ...this.outside] },
-      panes: panesOf(lattice),
+      walled: [...this.m.blocks, ...homes.flatMap(({ blocks }) => blocks)],
+      around: [...this.rails, ...this.outside],
+      panes: [...panesOf(lattice), ...homes.flatMap(({ panes }) => panes)],
     };
   }
 
@@ -640,7 +642,11 @@ export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
     }),
   );
   const at = ({ x, z, level = 0 }: { x: number; z: number; level?: number }) =>
-    ({ x: x + dx, y: level * STOREY, z: z + dz }) as const;
+    ({
+      x: x + dx,
+      y: level * STOREY + (lattice.stepAt(level, x, z) ?? 0),
+      z: z + dz,
+    }) as const;
   const spawns = plan.spawns.map((place) => {
     const { x, y, z } = at(place);
     return facing(x, y, z);

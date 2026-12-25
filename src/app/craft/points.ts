@@ -36,16 +36,21 @@ const REACH = 1;
 const APART = 0.5;
 
 /** Ce qui arrête un corps ne dépend que de ceci : on ne le recalcule pas à chaque geste */
-interface Solid extends Pick<Blueprint, "ground" | "flights" | "things"> {
+interface Solid extends Pick<
+  Blueprint,
+  "ground" | "edges" | "houses" | "flights" | "things"
+> {
   readonly blocks: readonly Block[];
 }
 const solids = new WeakMap<Blueprint["halls"], Solid>();
 
 function blocksOf(plan: Blueprint, lattice: Lattice): readonly Block[] {
-  const { halls, ground, flights, things } = plan;
+  const { halls, ground, edges, houses, flights, things } = plan;
   const known = solids.get(halls);
   if (
     known?.ground === ground &&
+    known?.edges === edges &&
+    known?.houses === houses &&
     known?.flights === flights &&
     known?.things === things &&
     known
@@ -53,7 +58,7 @@ function blocksOf(plan: Blueprint, lattice: Lattice): readonly Block[] {
     return known.blocks;
   }
   const { blocks } = buildRoom(plan, lattice);
-  solids.set(halls, { ground, flights, things, blocks });
+  solids.set(halls, { ground, edges, houses, flights, things, blocks });
   return blocks;
 }
 
@@ -76,7 +81,11 @@ export function standingIn(
     if (!stands(lattice, at.level, Math.floor(at.x), Math.floor(at.z))) {
       return false;
     }
-    const [x, y, z] = [at.x + dx, at.level * STOREY, at.z + dz];
+    const step = lattice.stepAt(at.level, at.x, at.z);
+    if (step === null) {
+      return false;
+    }
+    const [x, y, z] = [at.x + dx, at.level * STOREY + step, at.z + dz];
     return nearby(blocks, x, z).every((block) => {
       const { min, max } = block;
       const nx = Math.min(max[0], Math.max(min[0], x));
@@ -116,8 +125,8 @@ function settle(
   at: Where,
 ): Place | PointRefusal {
   const { level } = at;
-  const cellOf = (spot: Place) =>
-    lattice.cell(level, Math.floor(spot.x), Math.floor(spot.z));
+  const homeOf = (spot: Place) =>
+    lattice.homeAt(level, Math.floor(spot.x), Math.floor(spot.z));
   if (!stands(lattice, level, Math.floor(at.x), Math.floor(at.z))) {
     return "outside";
   }
@@ -132,7 +141,7 @@ function settle(
     return "taken";
   }
   const free = standing(plan, lattice);
-  const home = cellOf(at)!.hall;
+  const home = homeOf(at);
   const count = 2 * Math.ceil(REACH / STEP) + 1;
   const [spot] = Array.from({ length: count ** 2 }, (_, k) => ({
     x: x - REACH + (k % count) * STEP,
@@ -142,8 +151,7 @@ function settle(
     .filter(({ far }) => far <= REACH)
     .sort((a, b) => a.far - b.far)
     .filter(
-      (one) =>
-        cellOf(one)?.hall === home && !crowded(one) && free({ ...one, level }),
+      (one) => homeOf(one) === home && !crowded(one) && free({ ...one, level }),
     );
   return spot ? placeAt({ x: spot.x, z: spot.z, level }) : "taken";
 }

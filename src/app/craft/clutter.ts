@@ -160,7 +160,7 @@ export class Clutter {
         if (i < 0 || j < 0 || (!reached && !clear(lattice, level, x, z))) {
           continue;
         }
-        const { hall } = lattice.cell(level, Math.floor(x), Math.floor(z))!;
+        const hall = lattice.homeAt(level, Math.floor(x), Math.floor(z))!;
         const under = reached
           ? []
           : hulls.filter(({ hull }) => near(hull, x, z)).map(({ at }) => at);

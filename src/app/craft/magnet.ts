@@ -13,6 +13,7 @@ import {
   type Stamp,
   fits,
   isTaken,
+  volumesOf,
   place,
   turned,
 } from "./stamp";
@@ -116,7 +117,8 @@ export function magnet(
 function seemsFree(lattice: Lattice, stamp: Stamp, at: Where): boolean {
   const { plan } = lattice;
   const halls = stamp.halls.map((one) => put(one, at));
-  if (halls.some((one) => !fits(plan, one) || isTaken(plan.halls, one))) {
+  const taken = volumesOf(plan);
+  if (halls.some((one) => !fits(plan, one) || isTaken(taken, one))) {
     return false;
   }
   return (stamp.flights ?? []).every((one) => {
@@ -135,7 +137,12 @@ function seemsFree(lattice: Lattice, stamp: Stamp, at: Where): boolean {
     // Ses marches sont dans une seule salle, ou toutes dehors
     const homes = new Set<number | undefined>();
     each(flightRect(flight), (i, j) =>
-      homes.add(lattice.cell(at.level, i, j)?.hall),
+      homes.add(
+        // (un bâtiment a déjà ses escaliers)
+        lattice.houseAt(at.level, i, j) === null
+          ? lattice.cell(at.level, i, j)?.hall
+          : undefined,
+      ),
     );
     return homes.size === 1 && !homes.has(undefined);
   });

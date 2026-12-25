@@ -73,12 +73,14 @@ export interface House extends Place { readonly id: string; readonly turn?: 1 | 
 // Choice accepte aussi { kind: "house"; at }
 ```
 
-- `src/app/sim/town-houses.ts` : les huit bâtiments sortis de `town.ts`, chacun `{ shell: Block[]; furniture: Block[]; panes: PaneSpot[]; props: PropSpot[] }`. `town.ts` les rassemble. Le trottoir commun du saloon et de la banque est coupé en deux, sans rien changer pour la ville.
-- `lattice.ts` : une case couverte par un bâtiment a un plancher et `hall` vaut `houseHome(k) = -2 - k` (`GROUND` reste -1). Sur ses deux niveaux si le bâtiment a un étage. Tout code qui lit `lattice.halls[cell.hall]` est revu.
+- `src/app/sim/town-houses.ts` : les huit bâtiments sortis de `town.ts`, chacun avec ses murs (`shell`), ses meubles (`furniture`), ses vitres et ses portes. `town.ts` les rassemble ; `town-parts.ts` a les outils communs.
+- `src/app/craft/house-list.ts` : `HOUSES`, `houseOf(id)`, `houseRect(house)`, `houseVolume(house)`, `housed(house)` (blocs, vitres et portes à leur place) et `stepIn(...)`, la hauteur du plancher.
+- `lattice.ts` : le terrain continue sous un bâtiment, et la grille des salles ne change pas. `houseAt(level, i, j)` dit quel bâtiment couvre une case, `homeAt(level, i, j)` donne sa salle, `GROUND` ou `houseHome(k) = -2 - k`, et `stepAt(level, x, z)` la hauteur du plancher, nulle au-dessus d'une trémie.
+- `points.ts`, `auto.ts`, `stairs.ts`, `landing.ts` : un point de jeu tient sur le plancher d'un bâtiment, et « Réparer » s'en sert.
 - `contents.ts`, `read.ts` : ce qui est dans un bâtiment lui appartient, comme pour une salle ; au plus 24 bâtiments ; un `id` inconnu fait partir ce bâtiment sans refuser la carte.
 
-- [ ] Tests : `TOWN` a exactement les mêmes blocs, vitres et objets qu'avant (comparés triés) ; une carte de la 2C se relit à l'identique ; un meuble au milieu d'un bâtiment lui appartient, un cactus à côté non ; un bord inconnu redevient une clôture.
-- [ ] Commit « Éditeur : le socle de l'étape 3A ».
+- [x] Tests : `TOWN` a exactement les mêmes blocs, vitres et objets qu'avant (comparés triés) ; une carte de la 2C se relit à l'identique ; un meuble au milieu d'un bâtiment lui appartient, un cactus à côté non ; un bord inconnu redevient une clôture.
+- [x] Commit « Éditeur : le socle de l'étape 3A ».
 
 ## Bloc A : les bâtiments (agent 1)
 
@@ -86,26 +88,7 @@ Fichiers à lui : `design/town/buildings.py`, `design/kit/`, `src/assets/kit/`, 
 
 ### Tâche 1 : huit bâtiments dans le kit
 
-**Produit**, dans `src/app/craft/house-list.ts` :
-
-```ts
-export interface HouseSpec {
-  readonly id: "saloon" | "hotel" | "bank" | "church" | "barn" | "forge" | "sheriff" | "barber";
-  readonly name: string;
-  /** L'emprise à `turn` 0, façade au sud (cases) */
-  readonly w: number; readonly d: number;
-  readonly levels: 1 | 2;
-  /** Tout est en mètres, depuis le coin nord-ouest de l'emprise */
-  readonly blocks: readonly Block[];
-  readonly panes: readonly PaneSpot[];
-  readonly things: readonly Thing[]; readonly signs: readonly Sign[]; readonly props: readonly PropSpot[];
-  /** Où l'on passe, au rez-de-chaussée, et vers où l'on sort */
-  readonly doors: readonly { readonly x: number; readonly z: number; readonly to: Side }[];
-  readonly triangles: number;
-}
-export const HOUSES: readonly HouseSpec[];
-export const houseOf: (id: string) => HouseSpec | undefined;
-```
+**Complète** `src/app/craft/house-list.ts` : `things`, `signs` et `triangles` de chaque `HouseSpec`, aujourd'hui vides, viennent d'un fichier écrit par un outil (`house-things.ts`).
 
 - `src/assets/kit/western-houses.glb`, au format du kit (emplacement `planche`) : trois pièces par bâtiment, `<id>.0`, `<id>.1` et `<id>.top`, coupées à 3,8 m pour que la vue par étage les cache. Faces de 1 m au plus : la lumière est calculée par sommet.
 - Les meubles présents dans le kit (`design/town/pieces.json`) deviennent des `things`, retirés du maillage. Ce qui n'y est pas (affiches, fanions, trous de balles, corde de la cloche, trou de taupe) reste peint avec le bâtiment.

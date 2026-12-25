@@ -97,6 +97,9 @@ export function stands(
   j: number,
 ): boolean {
   const spot: Rect = { x: i, z: j, w: 1, d: 1 };
+  if (lattice.houseAt(level, i, j) !== null) {
+    return lattice.stepAt(level, i + 0.5, j + 0.5) !== null;
+  }
   return (
     !!lattice.cell(level, i, j)?.floor &&
     !lattice.plan.flights?.some(

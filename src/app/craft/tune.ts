@@ -10,7 +10,7 @@ import {
 } from "./blueprint";
 import { NEAR, bearerOf, round, storey } from "./contents";
 import { Lattice, sizeOf } from "./lattice";
-import { type Outcome, fits, isTaken, settled } from "./stamp";
+import { type Outcome, fits, isTaken, settled, volumesOf } from "./stamp";
 
 /** La plus petite salle (cases) */
 export const SMALLEST = 2;
@@ -27,7 +27,7 @@ function reshaped(
   }
   if (
     isTaken(
-      plan.halls.filter((_, k) => k !== at),
+      volumesOf({ ...plan, halls: plan.halls.filter((_, k) => k !== at) }),
       hall,
     )
   ) {
