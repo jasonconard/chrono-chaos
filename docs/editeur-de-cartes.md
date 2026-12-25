@@ -1,6 +1,6 @@
 # L'éditeur de cartes
 
-Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : étapes 1 à 3 finies ; le terrain (3B) est essayé sur le téléphone, à 144 images par seconde.
+Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : étapes 1 à 4A finies ; le terrain (3B) est essayé sur le téléphone, à 144 images par seconde.
 
 ## Le but
 
@@ -57,6 +57,42 @@ Un jouet pour les joueurs : on construit une carte en s'amusant, puis on joue de
 ### En plus
 
 Pancartes au texte libre, ses propres défis (course, cibles, casse-tout, avec un temps ou un score à battre), figurants (animaux et personnages décoratifs). La construction à deux n'est pas retenue.
+
+### Décidé pour la suite
+
+Réponses de Jason, dans la nuit du 25 au 26 décembre.
+
+**Carte au hasard (4B)**
+
+- Forme (duel, arène, rue, bâtiment, vallée), sol et taille ; « Relancer ». Meublée, prête à jouer, modifiable.
+- Un lieu crédible, avec **une surprise** par carte : un tunnel, une mare dans un saloon, un toit relié à un autre.
+- Dans l'Arcade, une tuile **« Carte inventée »** : une carte neuve à chaque partie, qu'on peut garder depuis l'écran des scores.
+- Une fois l'étape 5 faite, un ou deux mécanismes par carte.
+
+**Mécanismes (5)**
+
+- **Habillés par univers**, avec une lueur cyan commune. Au western : puits, planche à bascule, monte-charge, levier.
+- **Téléporteur** : les joueurs seulement, avec leur élan et un court délai. Les balles s'y arrêtent.
+- **Tremplin** : on pose aussi le point d'arrivée ; l'arc rougit s'il touche un mur.
+- **Plateforme** : si quelqu'un la gêne, elle s'arrête et repart dans l'autre sens.
+- **Bouton et cible** : en bascule. **Dalle** : tant qu'on est dessus, et 3 secondes après.
+- **Au bout d'un fil** : portes, plateformes, lampes, téléporteurs, tremplins, pièges et tourelle.
+- **Ordinateur** : jusqu'à trois caméras armées, une touche passe de l'une à l'autre. Une caméra détruite revient après 30 secondes.
+- **Surprises déjà codées** : tourelle, passages secrets, pièce piégée et lustre, tempêtes et gravité.
+
+**Tour de bureaux (6)**
+
+- Les étages au-dessus du vide, et aussi le hall, le parking et l'immeuble au bord d'une avenue.
+- Modules uniques : cage d'ascenseur (de vraies cabines à bouton), open space à cloisons, façade vitrée avec sa nacelle, salle des serveurs.
+- Des objets qui réagissent, sans effet sur le jeu : écrans, fontaine à eau, photocopieuse, téléphone.
+
+**Démontage et envies (7)**
+
+- **Démonter** : le plan, les étages et les meubles sont gardés ; ce qui n'existe pas en pièces prend la plus proche, avec un avertissement et un aperçu.
+- **Défis** : course, tir aux cibles, casse-tout, survie. Le fichier emporte le meilleur score de l'auteur : « Battez Max : 0:42 ».
+- **Figurants** : sur place, avec leur geste ; un tir proche les fait réagir.
+
+**Univers suivants (8)** : le château d'abord.
 
 ## Approches étudiées
 
