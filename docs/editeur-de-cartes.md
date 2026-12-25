@@ -1,0 +1,113 @@
+# L'éditeur de cartes
+
+Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : à valider avant de coder.
+
+## Le but
+
+Un jouet pour les joueurs : on construit une carte en s'amusant, puis on joue dessus avec des bots ou des amis. Il est simple, guidé, et difficile à rater. Ce n'est pas un outil pour fabriquer les cartes officielles, qui gardent leur finition Blender.
+
+## Ce qui est décidé
+
+### Construire
+
+- **Modules à emboîter** : salles, couloirs, escaliers, halls. Deux modules qui se touchent s'ouvrent tout seuls ; une ouverture sans voisin se mure. On touche un raccord pour le changer.
+- **Grille de 1 m**, étages de 3,8 m, cinq niveaux au plus.
+- **Une salle posée se modifie** : sa taille (on tire un côté), chaque côté de mur (plein, porte, arche, fenêtre, vitre, balustrade, rien), son habillage (univers, murs, sol, plafond), sa hauteur (ciel ouvert, mezzanine, hall sur deux étages).
+- **Toits** automatiques, assortis à l'univers, qu'on peut changer : pentu, terrasse praticable, ou rien.
+- **Terrain** : un sol sur lequel tout se pose, avec plateaux, fosses, eau et rampes. Une carte sans extérieur reste possible.
+- **Horizon et bord au choix** : les six horizons du jeu ; clôture, mur, rochers ou vide mortel.
+- **Objets** : aimantés au mur, au coin, à la table ou à la demi-case, avec un réglage précis. Des lots meublés (coin bar, bureau, cachot) remplissent une salle en un geste.
+
+### Univers et bâtiments
+
+- **Six univers** : les mêmes formes habillées de six façons, plus deux ou trois modules uniques par univers. On les mélange librement.
+- **Ordre** : western, puis tour de bureaux. Proposé ensuite : château, villa et laboratoire, Bourbon Alley, Planète K.
+- **Bâtiments connus** des quatre ensembles (ville, château, Bourbon Alley, Planète K et Villa) : on pose l'original, et « Démonter » le remplace par sa version en modules, entièrement modifiable.
+
+### Jouer
+
+- **Armes** : des emplacements « arme 2 à 5 » du set, comme sur les cartes officielles, avec un set conseillé.
+- **Départs, soins, zones, bases, entrées de la horde** : posés à la main. Une liste montre en direct ce qui manque pour chaque mode, emmène sur place, et propose de réparer. Un mode incomplet est grisé.
+- **Surprises déjà codées** : météo et gravité, tourelle, pièce piégée, passages secrets, lustre, vitres et objets à casser.
+- **Mécanismes nouveaux**, compris des bots :
+  - Téléporteurs, par paire.
+  - Plateformes et ascenseurs.
+  - Tremplins.
+  - Interrupteurs : un fil entre un déclencheur (bouton, cible, dalle) et ce qu'il commande. Plusieurs fils possibles, pas de réglages.
+  - Ordinateur : on s'y installe, la vue passe sur une caméra armée d'une mitrailleuse, qui surchauffe et se détruit. Pendant ce temps, le corps reste assis et sans défense.
+- **Lumière** : ciel au choix, et les lampes posées éclairent vraiment, sans traverser les murs. Le calcul se fait sur l'appareil, avant l'essai.
+- **Son** : une musique du jeu, un fond sonore, et les objets bruyants s'entendent de près.
+
+### L'éditeur
+
+- **Vue** : une maquette 3D qu'on fait tourner ; les étages du dessus s'effacent.
+- **Téléphone et ordinateur à égalité** : deux présentations du même éditeur. Sur téléphone, une bande de vignettes en bas, rangée par familles, qui se replie. La manette marche aussi.
+- **Essai** : on descend dans la carte à la première personne, seul puis avec des bots. Pendant la visite, on peut déplacer, tourner et supprimer ce qu'on vise. On remonte exactement où l'on était.
+- **Départ** : terrain vide, modèle à modifier, carte au hasard, ou copie d'une carte du jeu.
+- **Place** : une jauge, calculée pour rester fluide sur téléphone. À 100 %, on n'ajoute plus rien. Terrain de 80 × 80 m au plus.
+
+### Garder et partager
+
+- **Sans limite de nombre**, sur l'appareil.
+- **Partage** en jouant en ligne (les invités reçoivent la carte et peuvent la garder) et par fichier. Rien sur un serveur pour l'instant : le code court et la galerie sont pour bien plus tard.
+- **Copie** d'une carte reçue permise, avec la mention « d'après une carte de… ».
+- **Un sixième bouton sur l'accueil.** Les cartes créées apparaissent aussi dans l'Arcade et en ligne.
+- **Tout est ouvert** dès le début : rien à débloquer.
+
+### En plus
+
+Pancartes au texte libre, ses propres défis (course, cibles, casse-tout, avec un temps ou un score à battre), figurants (animaux et personnages décoratifs). La construction à deux n'est pas retenue.
+
+## Approches étudiées
+
+1. **Assembler puis souder (proposée).** Les pièces du kit viennent de Blender. La carte enregistre ses modules et leurs réglages, pas ses triangles. Avant l'essai, l'appareil soude le tout en quelques gros morceaux et calcule la lumière. Joli et léger à l'affichage, avec quelques secondes d'attente.
+2. **Afficher chaque pièce séparément.** Aucune attente, mais trop d'appels de dessin sur téléphone et pas de vraie lumière.
+3. **Tout générer en code**, sans kit Blender. Le plus rapide à faire, mais des murs nus, loin de nos cartes.
+
+Dans tous les cas, l'éditeur produit une `Room` ordinaire (`src/app/sim/room.ts`) : règles, bots, modes et réseau n'ont pas à savoir d'où vient la carte.
+
+## Mes choix, à corriger au besoin
+
+- Un couloir fait au moins 2 cases de large : à 1 case, il ne resterait que 65 cm entre les murs.
+- Un objet solide tourne par quarts de tour, car les collisions sont des boîtes droites. Les autres tournent librement.
+- Les lampes commandées par un interrupteur se rangent en trois circuits au plus par carte, à cause du calcul de la lumière.
+- Enregistrement automatique, retour en arrière, et version d'avant récupérable.
+- Une photo de la carte sert de vignette.
+- Les figurants ne se battent pas et n'arrêtent pas les balles.
+- Une carte reçue est vérifiée avant d'être ouverte : taille, nombre de pièces, noms inconnus.
+- En ligne, une carte créée se joue comme les autres : chacun pour soi seulement, tant que les autres modes n'y sont pas. La tourelle et l'ordinateur y restent hors service.
+
+## Ce qui est prêt, ce qui manque
+
+| Prêt | À faire |
+| --- | --- |
+| Chemins des bots calculés sur n'importe quels blocs : 0,05 à 0,25 s sur l'ordinateur | Le mesurer sur le téléphone |
+| 692 objets de décor indexés (`design/decors/`), 16 Mo, une image par univers | La forme de collision de 343 objets solides : l'index dit seulement « solide » |
+| Bâtiments de la ville déjà séparés dans `sim/town.ts` | Détacher ceux des cinq autres cartes, taillés d'un seul bloc |
+| Une carte pèse 3 à 11 Ko compressée | Son envoi en ligne, comme les personnages créés |
+| Surprises réutilisables (`Room`) | Le kit de murs, sols, toits et escaliers : le plus gros morceau |
+
+## Les étapes
+
+Chaque étape se joue sur le téléphone.
+
+1. **Essai technique et maquettes, en parallèle.** Un petit kit western, une carte assemblée en code, ses lampes calculées, installée sur le téléphone. En même temps, les écrans dans Pencil.
+2. **Construire et jouer.** L'éditeur en western : salles et murs modifiables, objets, armes, départs, contrôle, lumière, essai avec bots, sauvegarde.
+3. **Dehors.** Terrain, horizons, bords, et bâtiments de la ville posés tels quels.
+4. **Partager et démarrer vite.** En ligne, par fichier, modèles, carte au hasard.
+5. **Mécanismes et surprises.** Dont l'ordinateur et sa mitrailleuse.
+6. **La tour de bureaux.** Deuxième univers.
+7. **Démontage et envies.** Bâtiments démontables, pancartes, défis, figurants.
+8. **Les quatre autres univers**, avec leurs bâtiments.
+9. **Copie des cartes du jeu.** En dernier : il faut que tout existe en modules, et les reliefs de la Planète K seront simplifiés.
+
+### Ce que l'essai technique doit prouver
+
+Sur le RedMagic, avec une carte de taille moyenne :
+
+- Aussi fluide que Trou-les-Mouches, avec 80 appels de dessin et 400 000 triangles au plus.
+- Lumière calculée en moins de 5 secondes.
+- Des bots qui circulent partout, sans réglage à la main.
+- Une allure qui donne envie : c'est Jason qui juge.
+
+S'il échoue sur la lumière, repli : une ambiance choisie salle par salle.
