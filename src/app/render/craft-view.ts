@@ -123,7 +123,7 @@ export class CraftView implements Decor {
     const { report, plan } = craft;
     const start = performance.now();
     const [kit, map] = await Promise.all([
-      fetchKit(),
+      fetchKit(!!plan.houses?.length),
       new TextureLoader().loadAsync(`${KIT}.webp`),
     ]);
     map.magFilter = NearestFilter;

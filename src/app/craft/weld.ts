@@ -247,7 +247,9 @@ function add(pile: Pile, one: Placed, part: KitPart): void {
   const tone = toneOf(tint ?? "#ffffff");
   const [cos, sin] = spin(one.turn);
   const [sx, sy, sz] = one.scale ?? [1, 1, 1];
-  const loose = part.slot === "planche" || SLIM.test(one.piece) ? 1 : 0;
+  // (les murs d'un bâtiment méritent la même lumière que ceux d'une salle)
+  const small = part.slot === "planche" && !one.piece.includes(".");
+  const loose = small || SLIM.test(one.piece) ? 1 : 0;
   const flame = 2 + (one.circuit ?? 0);
   const emit = (
     ...[x, y, z, u, v]: [number, number, number, number, number]

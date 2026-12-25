@@ -230,7 +230,7 @@ class Kit:
         g=s.g; g.box((x-w,y0,z-w),(x+w,y1,z+w),mat,'B'); g.box((x-w-.07,y1-.30,z-w-.07),(x+w+.07,y1-.18,z+w+.07),mat); g.box((x-w-.1,y1,z-w-.1),(x+w+.1,y1+.12,z+w+.1),cap); [g.lathe((x+a,y1+.12,z),[(.11,0),(.09,.30)],'rust',6,cap='black') for a in(-w*.45,w*.45)]
     def pipe(s,x,z,y0,y1,r=.09): g=s.g; g.lathe((x,y0,z),[(r*1.8,0),(r,.12),(r,y1-y0)],'iron',7); g.lathe((x,y1+.06,z),[(r*2.2,0),(.01,.18)],'rust',7)
 # les fenetres vitrees : memes mesures que GLASS dans src/app/sim/town.ts
-GLASS={'saloonSides':[(-12.6,-11.6,4.85,6.3),(-8.3,-7.3,4.85,6.3)],'saloonEast':[(-8.3,-7.3,4.85,6.3)],'saloonBack':[(-12.4,-11.4,4.85,6.2),(-9.5,-8.5,4.85,6.2),(-3.8,-2.8,4.85,6.2)],'saloonFront':[(-13.18,-12.38,4.8,6),(-2.82,-2.02,4.8,6)],
+GLASS={'saloonSides':[(-12.6,-11.6,4.85,6.3),(-8.3,-7.3,4.85,6.3)],'saloonEast':[(-8.3,-7.3,4.85,6.3)],'saloonPlank':[(-12.6,-11.6,4.85,6.3)],'saloonBack':[(-12.4,-11.4,4.85,6.2),(-9.5,-8.5,4.85,6.2),(-3.8,-2.8,4.85,6.2)],'saloonFront':[(-13.18,-12.38,4.8,6),(-2.82,-2.02,4.8,6)],
     'bankSide':[(-12.5,-11.6,1.4,3),(-10.45,-9.55,1.4,3),(-8.4,-7.5,1.4,3)],'bankBack':[(7.6,8.5,1.4,2.9)],'hotelSides':[(7.93,8.87,5,6.5),(11.73,12.67,5,6.5)],'hotelBack':[(18.2,19.15,5,6.5),(20.9,21.85,5,6.5)],'hotelLow':[(7.75,8.65,1.4,2.8)]}
 def glazed(u,name): return [H(u,*q) for q in GLASS[name]]
 def H(u,a,b,lo,hi): a,b=sorted((u(a),u(b))); return (a,b,lo,hi)
@@ -238,7 +238,8 @@ def upstairs(k,L,h,ext,inn,y1,yin,tint,head):
     """le mur d'un etage perce de vraies ouvertures, avec le seuil des portes"""
     k.wall(0,L,3.6,y1,h,ext,inn,yin=yin)
     for q in h: k.casing(q,'trim',tint,head=head,base=3.8); k.g.box((q[0],3.4,-THICK-.01),(q[1],3.806,.02),'wood') if q[2] is None else None
-def build(g):
+def build(g,plank=True):
+    """plank : la planche des voleurs entre le saloon et la banque ; sans elle (design/kit/houses.py), sa porte est une fenetre"""
     k=Kit(g); PANE=lambda u,a,b:H(u,a,b,1.15,2.35); DOOR=lambda u,a,b,t=2.8:H(u,a,b,None,t); UP=3.8; DOOR2=lambda u,a,b:H(u,a,b,None,6.1); PANE2=lambda u,a,b:H(u,a,b,4.8,6.0)
     # =============== EPICERIE : adobe, poutres rondes apparentes, auvent de toile
     b=(-24,-17,-15,-7); g.tint='ffffff'
@@ -266,12 +267,12 @@ def build(g):
     L,u=k.front(b,'E'); k.sign('store',u(-8.6),u(-12.5),3.12,4.02,-.22,'dark'); g.box((u(-8.6)-.09,3.03,-.26),(u(-12.5)+.09,4.11,-.22),'dirtwood'); [g.box((x,2.4,-.40),(x+.12,3.9,-.26),'dirtwood',rot=True) for x in(u(-8.9),u(-12.2))]; k.home()
     k.pipe(-23.4,-14.3,2.4,3.6); [g.box((-24,2.4,z),(-23.75,2.75,z+.9),'adobe') for z in(-14.6,-12.2,-9.8)]
     # =============== SALOON : deux etages, balcon tourne, fronton a volutes
-    b=(-13.6,-1.6,-14,-6); R,C,GO='c4513f','ffe9c4','e8b452'; holes={'S':lambda u:[PANE(u,-12.4,-10.2),DOOR(u,-8.8,-6.4),PANE(u,-5,-2.8)],'N':lambda u:[DOOR(u,-5.4,-3)],'W':lambda u:[DOOR(u,-10,-7.8)],'E':lambda u:[DOOR(u,-10.6,-8.4)]}; up={'S':lambda u:[PANE2(u,-11.7,-10.3),DOOR2(u,-8.6,-6.6),PANE2(u,-4.9,-3.5)]+glazed(u,'saloonFront'),'N':lambda u:[DOOR2(u,-6.9,-5.1)]+glazed(u,'saloonBack'),'E':lambda u:[DOOR2(u,-13,-11.2)]+glazed(u,'saloonEast'),'W':lambda u:glazed(u,'saloonSides')}
+    b=(-13.6,-1.6,-14,-6); R,C,GO='c4513f','ffe9c4','e8b452'; holes={'S':lambda u:[PANE(u,-12.4,-10.2),DOOR(u,-8.8,-6.4),PANE(u,-5,-2.8)],'N':lambda u:[DOOR(u,-5.4,-3)],'W':lambda u:[DOOR(u,-10,-7.8)],'E':lambda u:[DOOR(u,-10.6,-8.4)]}; up={'S':lambda u:[PANE2(u,-11.7,-10.3),DOOR2(u,-8.6,-6.6),PANE2(u,-4.9,-3.5)]+glazed(u,'saloonFront'),'N':lambda u:[DOOR2(u,-6.9,-5.1)]+glazed(u,'saloonBack'),'E':lambda u:([DOOR2(u,-13,-11.2)] if plank else glazed(u,'saloonPlank'))+glazed(u,'saloonEast'),'W':lambda u:glazed(u,'saloonSides')}
     for sd in'SNEW':
         L,u=k.front(b,sd); h=holes[sd](u); k.wall(0,L,.2,3.6,h,[(1.05,'batten','8c2f28'),(3.6,'clap',R)],[(1.12,'dark',None),(3.6,'paperr',None)]); upstairs(k,L,up.get(sd,lambda u:[])(u),[(7.2,'clap',R)],[(4.75,'batten','7a4a34'),(4.83,'dark',None),(6.8,'plaster','f0cf8e')],7.2,6.8,C,'flat' if sd=='S' else 'hood')
         [k.casing(q,'trim',C,head='peak' if q[2] is None and sd=='S' else 'hood') for q in h]; k.corner(L,.2,7.2,'trim',C); k.ink(C); e=0
         for q in sorted(h)+[(L,L,0,0)]: g.box((e+(.14 if e else 0),1.05,0),(q[0]-(.14 if q[0]<L else 0),1.15,.05),'trim','N'); e=q[1]
-        k.ink(None); [k.cornice(a,c,3.62,'trim',C,.8,0,ends=1) for a,c in({'W':((0,L),),'E':((0,u(-11.2)-.24),(u(-13)+.24,L))}.get(sd,()))]   # (coupee ou passe la planche)
+        k.ink(None); [k.cornice(a,c,3.62,'trim',C,.8,0,ends=1) for a,c in({'W':((0,L),),'E':((0,u(-11.2)-.24),(u(-13)+.24,L)) if plank else ((0,L),)}.get(sd,()))]   # (coupee ou passe la planche)
         [k.drapes(q) for q in up[sd](u) if q[2] is not None]
         if sd in'EW': [k.shutters(q,'5d7a5c') for q in up[sd](u) if q[2] is not None]; k.cornice(0,L,6.86,'trim',C,1,1.2,GO,1)
         if sd=='N': k.cornice(0,L,6.86,'trim',C,.9,0,ends=1)
@@ -333,14 +334,15 @@ def build(g):
     g.lathe(c,[(1.86*math.cos(a*pi/2/6),6.5+1.75*math.sin(a*pi/2/6)) for a in range(6)]+[(.32,8.22)],'copper',14,caps=(0,1)); [g.bar((c[0]+1.88*math.cos(a*pi/12)*math.cos(t),6.5+1.77*math.sin(a*pi/12),c[2]+1.88*math.cos(a*pi/12)*math.sin(t)),(c[0]+1.88*math.cos((a+1)*pi/12)*math.cos(t),6.5+1.77*math.sin((a+1)*pi/12),c[2]+1.88*math.cos((a+1)*pi/12)*math.sin(t)),.035,'copper',3) for t in(i*pi/3.5 for i in range(7)) for a in range(5)]
     g.lathe(c,[(.34,8.2),(.34,8.75),(.42,8.8),(.05,9.2)],'copper',8,caps=(0,1)); g.lathe(c,[(.03,9.2),(.10,9.35),(.02,9.7)],'gold',6); k.ceiling(2.15,9.45,-13.65,-6.35,4,'white','dark',1.8,'x',(.12,.2))
     # la planche des voleurs, du saloon au toit de la banque : planches depareillees, un volet vert en rustine, et des pieces d'or perdues en route
-    k.home(); LAY=Matrix.Translation((-1.6,3.8,-12.1))@Matrix.Rotation(math.atan2(.7,3.05),4,'Z')
-    for i,(a,c,top,turn,m) in enumerate(((.03,3.05,.034,.4,'wood'),(-.02,3.0,.022,-.5,'dirtwood'),(.05,3.08,.038,.3,'red'),(0,2.98,.026,-.3,'wood'),(.02,3.06,.032,.6,'dark'))):
-        z=-.64+i*.32; g.T=LAY@Matrix.Translation(((a+c)/2,0,z))@Matrix.Rotation(math.radians(turn),4,'Y'); h=(c-a)/2; g.box((-h,top-.05,-.15),(h,top,.15),m); [g.box((x-.02,top,q-.02),(x+.02,top+.008,q+.02),'iron','B') for x in(-h+.3,h-.3) for q in(-.08,.08)]
-    g.T=LAY; [g.box((x,-.08,-.79),(x+.13,-.022,.79),'dark') for x in(.45,1.5,2.5)]; [g.box((x,-.1,-.82),(x+.07,.052,.82),'rope') for x in(.2,.3,2.72)]
-    g.T=LAY@Matrix.Translation((1.9,0,-.2))@Matrix.Rotation(math.radians(9),4,'Y'); k.ink('5d7a5c'); g.box((-.7,.03,-.21),(.7,.062,.21),'batten',rot=True); k.ink(None); g.T=LAY
-    [g.lathe((x,.036,z),[(.05,0),(.05,.014)],'gold',7) for x,z in((.7,.35),(1.05,.5),(2.45,.42),(2.6,-.62))]; k.home()
-    g.box((-1.93,3.80,-12.86),(-1.55,3.85,-11.34),'dirtwood',rot=True); [g.box((1.39,4.505,a),(b,4.55,c),m) for a,b,c,m in((-12.93,2.42,-12.42,'wood'),(-12.4,2.3,-11.82,'dirtwood'),(-11.8,2.48,-11.27,'wood'))]
-    [g.bar((1.83,3.42,z),(.78,4.24,z),.045,'dark') for z in(-12.7,-11.5)]; [g.lathe((x,4.51,z),[(.05,0),(.05,.014)],'gold',7) for x,z in((2.7,-12.7),(2.85,-12.95),(3.1,-12.8))]
+    if plank:
+        k.home(); LAY=Matrix.Translation((-1.6,3.8,-12.1))@Matrix.Rotation(math.atan2(.7,3.05),4,'Z')
+        for i,(a,c,top,turn,m) in enumerate(((.03,3.05,.034,.4,'wood'),(-.02,3.0,.022,-.5,'dirtwood'),(.05,3.08,.038,.3,'red'),(0,2.98,.026,-.3,'wood'),(.02,3.06,.032,.6,'dark'))):
+            z=-.64+i*.32; g.T=LAY@Matrix.Translation(((a+c)/2,0,z))@Matrix.Rotation(math.radians(turn),4,'Y'); h=(c-a)/2; g.box((-h,top-.05,-.15),(h,top,.15),m); [g.box((x-.02,top,q-.02),(x+.02,top+.008,q+.02),'iron','B') for x in(-h+.3,h-.3) for q in(-.08,.08)]
+        g.T=LAY; [g.box((x,-.08,-.79),(x+.13,-.022,.79),'dark') for x in(.45,1.5,2.5)]; [g.box((x,-.1,-.82),(x+.07,.052,.82),'rope') for x in(.2,.3,2.72)]
+        g.T=LAY@Matrix.Translation((1.9,0,-.2))@Matrix.Rotation(math.radians(9),4,'Y'); k.ink('5d7a5c'); g.box((-.7,.03,-.21),(.7,.062,.21),'batten',rot=True); k.ink(None); g.T=LAY
+        [g.lathe((x,.036,z),[(.05,0),(.05,.014)],'gold',7) for x,z in((.7,.35),(1.05,.5),(2.45,.42),(2.6,-.62))]; k.home()
+        g.box((-1.93,3.80,-12.86),(-1.55,3.85,-11.34),'dirtwood',rot=True); [g.box((1.39,4.505,a),(b,4.55,c),m) for a,b,c,m in((-12.93,2.42,-12.42,'wood'),(-12.4,2.3,-11.82,'dirtwood'),(-11.8,2.48,-11.27,'wood'))]
+        [g.bar((1.83,3.42,z),(.78,4.24,z),.045,'dark') for z in(-12.7,-11.5)]; [g.lathe((x,4.51,z),[(.05,0),(.05,.014)],'gold',7) for x,z in((2.7,-12.7),(2.85,-12.95),(3.1,-12.8))]
     # =============== EGLISE : clins blancs, vitraux en ogive, clocher ajoure, contreforts
     b=(13.2,19.4,-14,-5.6); holes={'S':lambda u:[DOOR(u,15.2,17.4)],'N':lambda u:[],'W':lambda u:[DOOR(u,-13,-10.9),PANE(u,-8.6,-7.2)],'E':lambda u:[DOOR(u,-13,-10.9),PANE(u,-8.6,-7.2)]}; T_='dfe6ea'
     def ogive(x,y,w,hh,z,mat):   # deux arcs qui se croisent

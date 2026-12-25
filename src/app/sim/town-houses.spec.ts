@@ -25,13 +25,20 @@ describe("les bâtiments détachés de la ville", () => {
     const count = Object.fromEntries(
       HOUSES.map(([id, { furniture }]) => [id, furniture.length]),
     );
+    // (le meuble à bouteilles du saloon est bâti : il ne compte pas)
     expect(count).toEqual({
-      ...{ saloon: 19, hotel: 6, bank: 0, church: 11, barn: 2 },
+      ...{ saloon: 18, hotel: 6, bank: 0, church: 11, barn: 2 },
       ...{ forge: 3, sheriff: 3, barber: 3 },
     });
     HOUSES.flatMap(([, { furniture }]) => furniture).forEach((block) =>
       expect(TOWN.blocks).toContain(block),
     );
+  });
+
+  it("a tous ses murs, même au ras de son emprise", () => {
+    const { shell, max } = TOWN_HOUSES.church;
+    const east = shell.filter((one) => Math.abs(one.max[0] - max[0]) < 1e-3);
+    expect(east.length).toBeGreaterThan(4);
   });
 
   it.each(HOUSES)("%s se visite du dehors à l'étage", (_, one) => {

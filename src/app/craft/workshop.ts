@@ -15,6 +15,7 @@ import { type Kit, readKit } from "./kit";
 import { type Lamp, lampsOf } from "./lamps";
 import { Lattice } from "./lattice";
 import { type Shown, modelOf } from "./model";
+import { ceilingIn } from "./place-houses";
 import { type Placed, placePieces } from "./place-pieces";
 import { repair, repairAll } from "./repair";
 import { SHAPES } from "./shapes";
@@ -86,7 +87,9 @@ export interface Baked {
 /** Les blocs suffisent à leur ombre, ou bien elle ne se verrait pas */
 const COVERED = new RegExp(
   "^(mur|facade|bande|sol|plafond|seuil|rive|poutre|escalier|parapet$|angle" +
-    "|corniche|volets|faitage|frise|lanterne|chaine|panneau)",
+    "|corniche|volets|faitage|frise|lanterne|chaine|panneau" +
+    // (un bâtiment : ses étages, mais pas son toit)
+    "|[a-z]+\\.\\d)",
 );
 
 /** Ce qui fait de l'ombre au soleil : tout se redessine à chaque image, on trie */
@@ -101,6 +104,11 @@ export function casts(
   // (une pièce posée est dans le repère du monde)
   const [dx, dz] = shiftOf(lattice);
   const [i, j] = [Math.floor(x - dx), Math.floor(z - dz)];
+  const house = lattice.houseAt(level, i, j);
+  if (house !== null && !dress && !piece.endsWith(".top")) {
+    const home = lattice.plan.houses![house]!;
+    return ceilingIn(home, x - dx, y, z - dz) === null;
+  }
   const cell = lattice.cell(level, i, j);
   const hall = cell && lattice.halls[cell.hall];
   // (un meuble dans une salle fermée : le soleil n'y entre que par les fenêtres)

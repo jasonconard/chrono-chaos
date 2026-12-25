@@ -154,9 +154,9 @@ export const saloon: Block[] = [
   ...wall("z", [-13.65, -6.35], -1.95, [0.2, FLOOR[0]], WALL.saloon, [
     door(-10.6, -8.4),
   ]),
-  // Le comptoir et son meuble à bouteilles, trois tables et le piano
+  // Le comptoir, trois tables et le piano ; le meuble à bouteilles, lui, est bâti
   ...loose(model("plank", [-11.4, 0.2, -10.3], [-7, 1.35, -9.7])),
-  ...loose(model("plank", [-11.8, 0.2, -12.15], [-8, 2.6, -11.85])),
+  model("plank", [-11.8, 0.2, -12.15], [-8, 2.6, -11.85]),
   ...loose(
     ...barrelTable(-10.45, -7.65),
     ...barrelTable(-5.35, -9.85),
@@ -513,9 +513,14 @@ function apart(
   without: readonly Block[] = [],
 ): TownHouse {
   const [[x0, z0], [x1, z1]] = [house.min, house.max];
+  // (19,05 + 0,35 dépasse 19,4 d'un cheveu : le mur est de l'église manquait)
+  const near = 1e-6;
   const mine = blocks.filter(
     ({ min, max }) =>
-      min[0] >= x0 && min[2] >= z0 && max[0] <= x1 && max[2] <= z1,
+      min[0] >= x0 - near &&
+      min[2] >= z0 - near &&
+      max[0] <= x1 + near &&
+      max[2] <= z1 + near,
   );
   return {
     ...house,

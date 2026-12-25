@@ -22,7 +22,7 @@ export class Relight {
   /** Remplacés dans les tests */
   constructor(
     private readonly make: () => CraftCrew = () => new CraftCrew(),
-    private readonly load: () => Promise<ArrayBuffer> = fetchKit,
+    private readonly load: (houses: boolean) => Promise<ArrayBuffer> = fetchKit,
   ) {}
 
   /**
@@ -54,7 +54,10 @@ export class Relight {
       const order = this.next;
       [this.now, this.next] = [order, null];
       try {
-        const kit = (this.kit ??= await this.load());
+        const kit = (this.kit ??= await this.load(
+          // (une visite ne pose pas de bâtiment)
+          !!order.plan.houses?.length,
+        ));
         if (this.gone) {
           return;
         }
