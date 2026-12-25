@@ -232,8 +232,8 @@ export function watchWater(world: World, emit: (event: WorldEvent) => void): voi
 - Dans l'eau, on marche à 70 % ; ni glissade ni roulade. Les pas éclaboussent, et y tomber fait un grand plouf. Sons faits en code.
 - Le fond d'une eau de plus d'un mètre porte `brink` : les chemins des bots l'évitent d'eux-mêmes.
 - La surface reprend `render/water.ts`, en un seul maillage par carte.
-- [ ] Tests : 70 % de la vitesse dans 30 cm d'eau, 100 % au bord ; noyé à 1,2 m, le point à celui qui l'a touché il y a moins de 6 s, sinon un de moins ; cinq parties autour d'un lac sans un seul bot noyé de lui-même ; un invité ne se noie que chez l'hôte.
-- [ ] Commit « L'eau : on y patauge ou on s'y noie ».
+- [x] Tests : 70 % de la vitesse dans 30 cm d'eau, 100 % au bord ; noyé à 1,2 m, le point à celui qui l'a touché il y a moins de 6 s, sinon un de moins ; cinq parties autour d'un lac sans un seul bot noyé de lui-même ; un invité ne se noie que chez l'hôte.
+- [x] Commit « L'eau : on y patauge ou on s'y noie ».
 
 ## Tâche 8 : intégration
 

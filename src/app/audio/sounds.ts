@@ -738,12 +738,12 @@ export class Sounds {
     this.lastWade = other(3, this.lastWade, Math.random);
     const [pitch, late] = WADES[this.lastWade]!;
     this.noise({
-      ...{ length: 0.17, frequency: 850 * pitch, volume: 0.6 },
-      ...{ type: "bandpass", q: 0.8 },
+      ...{ length: 0.18, frequency: 480 * pitch, volume: 1 },
+      ...{ type: "bandpass", q: 1.6 },
     });
     this.noise({
-      ...{ length: 0.13, frequency: 2600 * pitch, volume: 0.22 },
-      ...{ type: "bandpass", q: 0.7, delay: late },
+      ...{ length: 0.12, frequency: 1700 * pitch, volume: 0.2 },
+      ...{ type: "bandpass", q: 1.2, delay: late },
     });
     this.tone(380 * pitch, 820 * pitch, 0.05, 0.12, late + 0.05);
   }
@@ -753,8 +753,8 @@ export class Sounds {
     this.tone(170, 48, 0.22, 0.6);
     this.noise({ length: 0.32, frequency: 420, volume: 0.9 });
     this.noise({
-      ...{ length: 0.55, frequency: 1500, volume: 0.5 },
-      ...{ type: "bandpass", q: 0.6, delay: 0.04 },
+      ...{ length: 0.55, frequency: 1100, volume: 0.6 },
+      ...{ type: "bandpass", q: 0.9, delay: 0.04 },
     });
     for (const [delay, pitch] of [
       [0.32, 620],
