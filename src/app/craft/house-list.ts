@@ -216,6 +216,16 @@ export const houseVolume = (house: House) => ({
   ...{ level: house.level ?? 0, tall: houseOf(house.id)!.levels },
 });
 
+/** Le plus de bâtiments dans une carte : read.ts refuse au-delà */
+export const MOST_HOUSES = 24;
+
+/** La même place avec son toit : aucune salle ne se met dedans */
+export function houseSpace(house: House) {
+  const { blocks } = houseOf(house.id)!;
+  const top = Math.max(...blocks.map(({ max }) => max[1]));
+  return { ...houseVolume(house), tall: Math.ceil(top / STOREY - 1e-6) };
+}
+
 /** Un plancher ne dépasse pas cette hauteur au-dessus du sol de son étage (m) */
 const STEP = 0.3;
 

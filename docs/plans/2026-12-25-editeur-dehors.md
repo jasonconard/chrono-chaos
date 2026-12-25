@@ -112,7 +112,7 @@ export function removeHouse(plan: Blueprint, at: number): Blueprint;
 
 - L'aimant colle à la grille, et cherche une place libre à 2 cases autour du doigt.
 - `settle-thing.ts` : dans un bâtiment, un objet se pose sur son plancher (20 cm au rez-de-chaussée), s'aimante à ses murs et refuse ses portes et ses escaliers.
-- [ ] Tests : déplacer, tourner, copier et supprimer emportent les meubles, ceux d'origine et ceux ajoutés ; une salle posée sur un bâtiment est refusée, et l'inverse ; un meuble supprimé ne revient pas au déplacement suivant ; un cadre s'accroche au mur du saloon, et pas devant sa fenêtre. Commit.
+- [x] Tests : déplacer, tourner, copier et supprimer emportent les meubles, ceux d'origine et ceux ajoutés ; une salle posée sur un bâtiment est refusée, et l'inverse ; un meuble supprimé ne revient pas au déplacement suivant ; un cadre s'accroche au mur du saloon, et pas devant sa fenêtre. Commit.
 
 ## Bloc B : horizons et bords (agent 2)
 

@@ -1,5 +1,6 @@
 import {
   CLEAR,
+  type House,
   type Joint,
   STOREY,
   type Thing,
@@ -11,6 +12,14 @@ import { LAMPS } from "./lamps";
 import type { Lattice } from "./lattice";
 import { type ObjectSpec, objectOf, tableOf } from "./objects";
 import { type ThingRefusal, blockedBy, footless } from "./obstacles";
+import {
+  backsIn,
+  cornersIn,
+  houseOver,
+  pansIn,
+  roofIn,
+  stepUnder,
+} from "./house-walls";
 import { type Pan, backs, cornersNear, pansNear, solidAt } from "./pans";
 import type { Spot } from "./pick";
 import { type Box, SHAPES } from "./shapes";
@@ -52,6 +61,8 @@ const [MIDDLE, CORNER] = [0.3, 0.5];
 const INTO_CORNER = { snap: "corner", most: CORNER } as const;
 /** Plus haut que cela, un meuble ne se met pas de lui-même devant une fenêtre (m) */
 const SILL = 1.6;
+/** Dans un bâtiment : ce qu'il lui faut de mur dans le dos, de là à là (m) */
+const [LOW, UNDER] = [0.5, 0.9];
 /** Ce qui se traverse tourne plus finement (degrés) */
 const FINE = 15;
 /** Un objet au mur : si près de sa hauteur habituelle, il y va ; sinon, de cran en cran (m) */
@@ -84,6 +95,10 @@ class Held {
   private readonly turn: number | null;
   private readonly at: Where;
   private readonly look: number | null;
+  /** Le bâtiment où est le doigt : il a ses propres murs */
+  private readonly house: House | null;
+  /** Le plancher sous le doigt, au-dessus du sol de l'étage (m) */
+  private readonly step: number;
 
   constructor(
     private readonly lattice: Lattice,
@@ -113,6 +128,8 @@ class Held {
     }
     this.look = look;
     this.at = { ...at, level };
+    this.house = houseOver(lattice, this.at);
+    this.step = lattice.stepAt(level, at.x, at.z) ?? 0;
   }
 
   /** Les places possibles, la meilleure d'abord */
@@ -130,9 +147,12 @@ class Held {
       case "top":
         return [this.top() ?? this.floor()];
       case "floor":
-        return options.magnet && spec.leans
-          ? [...this.walls(REACH.leans), this.floor()]
-          : [this.floor()];
+        return [
+          ...(options.magnet && spec.leans ? this.walls(REACH.leans) : []),
+          this.floor(),
+          // (les murs d'un bâtiment ne sont pas sur la grille)
+          ...(options.magnet && this.house ? [this.floor(false)] : []),
+        ];
     }
   }
 
@@ -152,12 +172,14 @@ class Held {
   }
 
   /** Debout : à ses pieds, ou plus haut si on l'a monté */
-  private standing(): number {
-    return (this.spec.up ?? 0) * this.scale + Math.max(0, this.options.lift);
+  private standing(x: number, z: number, turn: number): number {
+    const { lattice, at, spec, scale, options } = this;
+    const step = stepUnder(lattice, { x, z, level: at.level }, this.box(turn));
+    return step + (spec.up ?? 0) * scale + Math.max(0, options.lift);
   }
 
   /** La hauteur où il s'accroche : celle qu'on regarde ou, à défaut, la sienne */
-  private hanging(usual = this.spec.up ?? 0): number {
+  private hanging(usual = (this.spec.up ?? 0) + this.step): number {
     const { look, options } = this;
     if (look === null) {
       return usual + options.lift;
@@ -171,15 +193,16 @@ class Held {
   }
 
   /** Sous le doigt, ou à la demi-case la plus proche */
-  private spot(): readonly [number, number] {
+  private spot(magnet = this.options.magnet): readonly [number, number] {
     const { x, z } = this.at;
-    return this.options.magnet ? [half(x), half(z)] : [x, z];
+    return magnet ? [half(x), half(z)] : [x, z];
   }
 
-  private floor(): Offer {
+  private floor(magnet = this.options.magnet): Offer {
+    const [spot, turn] = [this.spot(magnet), this.turn ?? 0];
     return {
-      thing: this.put(...this.spot(), this.standing(), this.turn ?? 0),
-      snap: this.options.magnet ? "grid" : null,
+      thing: this.put(...spot, this.standing(...spot, turn), turn),
+      snap: magnet ? "grid" : null,
     };
   }
 
@@ -215,7 +238,13 @@ class Held {
     };
     // (un lit a son origine loin de sa tête)
     const depth = Math.max(...[x0, z0, x1, z1].map(Math.abs));
-    const near = () => pansNear(this.lattice, this.at, reach + depth, keep);
+    const near = () =>
+      this.near(reach + depth, keep, () => {
+        if (free) {
+          return null;
+        }
+        return hung ? [y + low, y + high] : [LOW, high < SILL ? UNDER : high];
+      });
     let pans = near();
     const most = Math.min(...pans.map(({ top }) => top)) - high;
     if (hung && most < y) {
@@ -226,6 +255,18 @@ class Held {
     return pans
       .flatMap((pan) => this.along(pan, reach, hung, free))
       .sort((a, b) => a.far - b.far);
+  }
+
+  /** Les murs à portée : ceux de la salle, ou du bâtiment où est le doigt */
+  private near(
+    reach: number,
+    keep: (kind: Joint) => boolean,
+    range: () => readonly [number, number] | null,
+  ): Pan[] {
+    const { lattice, house, at } = this;
+    return house
+      ? pansIn(house, at, reach, range())
+      : pansNear(lattice, at, reach, keep);
   }
 
   /** Les places le long d'un pan : au milieu ou dans un coin d'abord, puis sous le doigt */
@@ -247,38 +288,41 @@ class Held {
     const [finger, deep] = across ? [at.x, at.z] : [at.z, at.x];
     const first = side === "n" || side === "w";
     const line = face - (first ? box[b] : box[(b + 3) as 3 | 5]);
-    const [low, high] = [from - near, to - wide];
-    if (low > high) {
+    const [low, last] = [from - near, to - wide];
+    if (low > last) {
       return [];
     }
-    const spot = clamp(finger, low, high);
+    const spot = clamp(finger, low, last);
     // (sortir l'objet du mur où il s'enfonce ne coûte rien)
     const gap = Math.max(0, first ? deep - line : line - deep);
     const far = Math.hypot(gap, spot - finger);
     if (far >= reach) {
       return [];
     }
-    const y = hung
-      ? clamp(this.hanging(), -box[1], pan.top - box[4])
-      : this.standing();
-    const offer = (k: number, snap: Snap) => ({
-      thing: across ? this.put(k, line, y, turn) : this.put(line, k, y, turn),
-      ...{ snap, pan, far },
-      loose:
-        free &&
-        !backs(
-          ...([this.lattice, at.level, pan, [k + near, k + wide]] as const),
-          [y + box[1], y + box[4]],
-        ),
-    });
+    const high = hung ? clamp(this.hanging(), -box[1], pan.top - box[4]) : null;
+    const offer = (k: number, snap: Snap) => {
+      const [x, z] = across ? [k, line] : [line, k];
+      const y = high ?? this.standing(x, z, turn);
+      const behind = [
+        ...([at.level, pan, [k + near, k + wide]] as const),
+        [y + box[1], y + box[4]],
+      ] as const;
+      const held =
+        !free ||
+        (this.house
+          ? backsIn(this.house, ...behind)
+          : backs(this.lattice, ...behind));
+      const thing = this.put(x, z, y, turn);
+      return { ...{ thing, snap, pan, far }, loose: !held };
+    };
     if (free) {
       return [offer(spot, "wall")];
     }
     const off = ({ k }: { readonly k: number }) => Math.abs(k - spot);
     const [best] = [
-      { k: (low + high) / 2, snap: "middle" as const, most: MIDDLE },
+      { k: (low + last) / 2, snap: "middle" as const, most: MIDDLE },
       ...(closed[0] && !hung ? [{ k: low, ...INTO_CORNER }] : []),
-      ...(closed[1] && !hung ? [{ k: high, ...INTO_CORNER }] : []),
+      ...(closed[1] && !hung ? [{ k: last, ...INTO_CORNER }] : []),
     ]
       .filter((one) => off(one) < one.most)
       .sort((one, two) => off(one) - off(two));
@@ -287,30 +331,34 @@ class Held {
 
   /** Dans un angle, à la même distance du haut du mur que sous un plafond */
   private corners(): Offer[] {
-    const { spec } = this;
-    const list = cornersNear(this.lattice, this.at, REACH.hung).map(
-      ({ x, z, turn, top }): Offer => {
-        const [, low, , , high] = this.box(turn);
-        const usual = (spec.up ?? 0) + top - CLEAR;
-        const y = clamp(this.hanging(usual), -low, top - high);
-        return { thing: this.put(x, z, y, turn), snap: "corner" };
-      },
-    );
+    const { spec, house, at } = this;
+    const corners = house
+      ? cornersIn(house, at, REACH.hung)
+      : cornersNear(this.lattice, at, REACH.hung);
+    const list = corners.map(({ x, z, turn, top }): Offer => {
+      const [, low, , , high] = this.box(turn);
+      const usual = (spec.up ?? 0) + top - CLEAR;
+      const y = clamp(this.hanging(usual), -low, top - high);
+      return { thing: this.put(x, z, y, turn), snap: "corner" };
+    });
     return list.length > 0 ? list : [this.lost()];
   }
 
   /** Sous le plafond ; nul à l'air libre */
   private under(): Offer | null {
-    const { lattice, spec, at, options, scale } = this;
+    const { lattice, spec, at, options, scale, house, step } = this;
     const [i, j] = [Math.floor(at.x), Math.floor(at.z)];
     let up = at.level;
-    while (lattice.cell(up, i, j) && !lattice.roofed(up, i, j)) {
+    while (!house && lattice.cell(up, i, j) && !lattice.roofed(up, i, j)) {
       up++;
     }
-    if (!lattice.cell(up, i, j)) {
+    if (!house && !lattice.cell(up, i, j)) {
       return null;
     }
-    const top = (up - at.level) * STOREY + CLEAR;
+    const top = house ? roofIn(house, at) : (up - at.level) * STOREY + CLEAR;
+    if (top === null) {
+      return null;
+    }
     const [, low, , , high] = this.box(0);
     const chain = LAMPS[spec.id]?.hung;
     // (sans chaîne, il touche le plafond ; dans un grand hall, on le voit d'en bas)
@@ -319,7 +367,7 @@ class Held {
         ? top - high
         : up > at.level
           ? STOREY - high
-          : (spec.up ?? 0);
+          : (spec.up ?? 0) + step;
     const most = top - Math.max(high, (chain ?? 0) * scale);
     const y = clamp(natural + options.lift, -low, most);
     return {

@@ -12,8 +12,10 @@ import {
   isDoorway,
 } from "./blueprint";
 import { postsOf } from "./build-room";
-import type { Axis, Lattice } from "./lattice";
+import { houseRect } from "./house-list";
+import { type Axis, type Lattice, crosses } from "./lattice";
 import type { Box } from "./shapes";
+import { doorsIn, hits, houseOver, onSteps, stairsIn } from "./house-walls";
 import { landing, stands } from "./stairs";
 import { overlaps, solidsOf } from "./thing-box";
 
@@ -26,6 +28,8 @@ export const DOORWAY = 0.9;
 const POST = 0.1;
 /** Un bord posé juste sur une ligne ne touche pas la case d'après (m) */
 const TINY = 0.002;
+/** Un coin d'objet se cherche un sol un peu en dedans (m) */
+const EDGE = 0.05;
 
 interface Solid {
   readonly at: number;
@@ -189,13 +193,21 @@ export function blockedBy(
     const { x, z, w, d } = cellsOf(box);
     for (let j = z; j < z + d; j++) {
       for (let i = x; i < x + w; i++) {
-        outside ||= !lattice.cell(level, i, j)?.floor;
+        // (dans un bâtiment, c'est son plancher qui compte)
+        outside ||=
+          lattice.houseAt(level, i, j) === null &&
+          !lattice.cell(level, i, j)?.floor;
         for (let up = level; up * STOREY < box[4]; up++) {
           low ||= lattice.roofed(up, i, j) && box[4] > up * STOREY + CLEAR;
         }
       }
     }
   }
+  const houses = (lattice.plan.houses ?? []).filter((one) =>
+    boxes.some((box) => crosses(houseRect(one), cellsOf(box))),
+  );
+  outside ||=
+    houses.length > 0 && boxes.some((box) => hangs(lattice, box, level));
   /** À chaque étage que l'objet traverse */
   const some = (test: (box: Box, up: number) => boolean) =>
     boxes.some((box) => {
@@ -207,16 +219,27 @@ export function blockedBy(
       return false;
     });
   // (la trémie d'un escalier est un trou : on dit pourquoi)
-  if (some((box, up) => onStairs(lattice, box, up))) {
+  const steps = houses.flatMap((one) => stairsIn(one, DOORWAY));
+  if (
+    some((box, up) => onStairs(lattice, box, up)) ||
+    boxes.some((box) => steps.some((one) => overlaps(one, box)))
+  ) {
     return "stairs";
   }
   if (outside) {
     return "outside";
   }
-  if (some((box, up) => atDoor(lattice, box, up))) {
+  const isBarred = (box: Box, up: number) =>
+    houses.some((one) =>
+      doorsIn(one, up, DOORWAY).some((door) => overlaps(door, box)),
+    );
+  if (some((box, up) => atDoor(lattice, box, up) || isBarred(box, up))) {
     return "door";
   }
-  if (some((box, up) => inWall(lattice, box, up))) {
+  if (
+    some((box, up) => inWall(lattice, box, up)) ||
+    houses.some((one) => hits(one, boxes))
+  ) {
     return "wall";
   }
   const clash = readyOf(lattice).solids.some(
@@ -227,12 +250,30 @@ export function blockedBy(
   return low || clash ? "taken" : null;
 }
 
+/** Un coin de cette boîte n'a rien sous lui, dans un bâtiment */
+const hangs = (
+  lattice: Lattice,
+  [x0, , z0, x1, , z1]: Box,
+  level: number,
+): boolean =>
+  [x0 + EDGE, x1 - EDGE].some((x) =>
+    [z0 + EDGE, z1 - EDGE].some((z) => lattice.stepAt(level, x, z) === null),
+  );
+
 /** Ce qui se traverse demande seulement un sol, ailleurs que sur les marches */
 export function footless(
   lattice: Lattice,
   { x, z, level = 0 }: Thing,
 ): "outside" | "stairs" | null {
   const [i, j] = [Math.floor(x), Math.floor(z)];
+  const house = houseOver(lattice, { x, z, level });
+  if (house) {
+    return onSteps(house, { x, z, level })
+      ? "stairs"
+      : lattice.stepAt(level, x, z) === null
+        ? "outside"
+        : null;
+  }
   if (stands(lattice, level, i, j)) {
     return null;
   }
