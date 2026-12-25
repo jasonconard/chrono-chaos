@@ -11,7 +11,7 @@ const RELAY: readonly Hall[] = [
     walls: {
       s: [
         { at: 1, kind: "glass" },
-        { at: 5, kind: "door" },
+        { at: 5, kind: "swing" },
         { at: 9, kind: "glass" },
       ],
       w: [

@@ -111,6 +111,8 @@ function profileOf({ kind }: Edge, tall: boolean, look: Look): Profile | null {
       return { look, solid: [[0, PARAPET]] };
     case "rail":
       return { look: "plank", solid: [[0, RAIL]], open: true };
+    case "bars":
+      return { look: "plank", solid: [[0, top]], open: true };
     case "none":
       return null;
   }
@@ -301,7 +303,7 @@ class Builder {
           : profile;
       }
     }
-    for (const kind of ["parapet", "rail"] as const) {
+    for (const kind of ["bars", "parapet", "rail"] as const) {
       const found = ends.find(({ edge }) => edge.kind === kind);
       if (found) {
         return profileOf(found.edge, tall, look);
@@ -320,7 +322,9 @@ class Builder {
       ...([this.lattice, level + 1] as const),
       ...([x + Math.floor(a / 2), z + Math.floor(b / 2)] as const),
     );
-    return above.some(({ edge }) => edge.kind === "wall");
+    return above.some(
+      ({ edge: { kind } }) => kind === "wall" || kind === "bars",
+    );
   }
 
   /** Les poteaux d'un porche : là où le plafond n'a pas de mur pour le porter */

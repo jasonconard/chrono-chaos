@@ -2,10 +2,12 @@ import { BODY } from "../sim/collide";
 import { type Floor, PACE } from "./auto";
 import {
   type Blueprint,
+  type Joint,
   type Rect,
   STOREY,
   type Thing,
   flightRect,
+  isDoorway,
 } from "./blueprint";
 import { POST, around, postsOf, settle, solidEnd } from "./build-room";
 import { type Lattice, crosses, each } from "./lattice";
@@ -71,8 +73,7 @@ function clear(lattice: Lattice, level: number, x: number, z: number): boolean {
   }
   const [u, v] = [x - i, z - j];
   const beside = ROUND + WALL;
-  const plain = (kind: string) =>
-    kind !== "none" && kind !== "door" && kind !== "arch";
+  const plain = (kind: Joint) => kind !== "none" && !isDoorway(kind);
   if (
     (v < beside && plain(lattice.edge(level, "x", i, j).kind)) ||
     (1 - v < beside && plain(lattice.edge(level, "x", i, j + 1).kind)) ||

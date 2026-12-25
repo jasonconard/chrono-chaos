@@ -142,7 +142,8 @@ export class KeyboardMouseSource implements Source {
       return;
     }
     event.preventDefault();
-    if (!event.repeat) {
+    // (Ctrl + Z défait, il ne fait pas avancer)
+    if (!event.repeat && !event.ctrlKey && !event.metaKey) {
       this.held.add(event.code);
       this.pressed.add(event.code);
       this.used = true;

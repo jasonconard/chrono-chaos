@@ -4,7 +4,7 @@ import {
   computed,
   inject,
 } from "@angular/core";
-import type { Side } from "../../craft/blueprint";
+import { type Side, isOpening } from "../../craft/blueprint";
 import { IconComponent } from "../../shared/icon.component";
 import { EditorState } from "./editor-state";
 import { JOINTS, SIDE_NAMES } from "./labels";
@@ -35,7 +35,7 @@ const ROUND: readonly Side[] = ["n", "e", "s", "w"];
         class="cut"
         type="button"
         [attr.aria-pressed]="now() === one.kind"
-        [disabled]="one.kind !== 'wall' && tight()"
+        [disabled]="wide(one.kind) && tight()"
         (click)="state.wall(one.kind)"
       >
         <app-wall-mark [kind]="one.kind" />
@@ -44,12 +44,33 @@ const ROUND: readonly Side[] = ["n", "e", "s", "w"];
     }
   `,
   styleUrl: "./panel.scss",
+  // Neuf choix sur un téléphone : chacun prend la place de son nom, sans défiler
+  styles: `
+    :host {
+      gap: 5px;
+    }
+    button.cut {
+      flex: 1 0 auto;
+      min-width: 58px;
+      padding-inline: 4px;
+    }
+    button.plate {
+      flex: 0 0 122px;
+      padding-inline: 9px 6px;
+    }
+    @media (min-width: 1100px) and (min-height: 560px) {
+      button.cut:not(.plate) {
+        height: 70px;
+      }
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WallsPanelComponent {
   protected readonly state = inject(EditorState);
   protected readonly names = SIDE_NAMES;
   protected readonly joints = JOINTS;
+  protected readonly wide = isOpening;
   /** Le morceau choisi ; indéfini : tout le côté */
   private readonly bay = computed(() => {
     const span = this.state.span();

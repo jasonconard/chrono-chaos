@@ -12,7 +12,9 @@ export type Slot =
   | ("floor" | "ceiling" | "beam")
   // Dehors
   | ("base" | "siding" | "band" | "corner" | "casing" | "shutter")
-  | ("roof" | "eave" | "wood" | "rail" | "step");
+  | ("roof" | "eave" | "wood" | "rail" | "step")
+  // Partout pareil : les barreaux et les gonds, les battants de saloon
+  | ("iron" | "leaf");
 
 /** Une matière de la planche (design/town/atlas.py), et sa teinte */
 export type Paint = readonly [cell: string, tint: string];
@@ -51,6 +53,9 @@ const PLAIN: Paints = {
   wood: ["dirtwood", "#e8d8c0"],
   rail: ["trim", "#7a4a2a"],
   step: ["wood", "#ffffff"],
+  // (sans teinte : la partie éclaire les battants à part, render/craft-doors.ts)
+  iron: ["iron", "#ffffff"],
+  leaf: ["wood", "#ffffff"],
 };
 
 /** Façade : la couleur du bardage, puis celle des moulures */

@@ -62,6 +62,18 @@ describe("KeyboardMouseSource", () => {
     expect(read().moveY).toBe(1);
   });
 
+  it("ne prend pas Ctrl + Z pour un pas en avant", () => {
+    for (const held of [{ ctrlKey: true }, { metaKey: true }]) {
+      const event = new KeyboardEvent("keydown", {
+        ...{ code: "KeyW", key: "z", cancelable: true, ...held },
+      });
+      window.dispatchEvent(event);
+      expect(read().moveY).toBe(0);
+      // (et le navigateur n'en fait rien non plus)
+      expect(event.defaultPrevented).toBe(true);
+    }
+  });
+
   it("annule deux directions opposées", () => {
     key("keydown", "KeyA");
     key("keydown", "KeyD");

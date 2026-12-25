@@ -1,0 +1,142 @@
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Group,
+  InstancedBufferAttribute,
+  type Material,
+  Mesh,
+} from "three/webgpu";
+import { BRIGHT, STRIDE, type Samples } from "../craft/bake";
+import type { Blueprint } from "../craft/blueprint";
+import { shiftOf } from "../craft/build-room";
+import { type Doorway, HINGE, doorsOf, lightAround } from "../craft/doors";
+import { DRESSES } from "../craft/dresses";
+import { readKit } from "../craft/kit";
+import { Lattice } from "../craft/lattice";
+import { type Zone, weld } from "../craft/weld";
+import type { Fighter } from "../sim/fighter";
+import { KIT } from "./kit-files";
+import { SwingDoors } from "./swing-doors";
+
+/** Passages dessinés d'un coup : deux battants chacun, 64 copies au plus (racks.ts) */
+const SET = 32;
+
+let known: Promise<Zone> | null = null;
+/** Le battant du kit, qu'on ne va chercher qu'une fois, et seulement s'il sert */
+function leafZone(): Promise<Zone> {
+  known ??= fetch(`${KIT}.glb`)
+    .then((answer) => answer.arrayBuffer())
+    .then((file) => {
+      const dress = DRESSES["saloon"]!;
+      const place = { x: 0, y: 0, z: 0, turn: 0 };
+      return weld([{ piece: "battant", ...place, dress }], readKit(file))[0]!;
+    })
+    .catch((error: unknown) => {
+      known = null;
+      throw error;
+    });
+  return known;
+}
+
+/** Des battants pareils, et la lumière de chacun : elle va avec la copie, pas avec la forme */
+interface Batch {
+  readonly doors: readonly Doorway[];
+  readonly swing: SwingDoors;
+  readonly color: InstancedBufferAttribute;
+  readonly lamp: InstancedBufferAttribute;
+  readonly tone: InstancedBufferAttribute;
+}
+
+/**
+ * Les battants de saloon d'une carte faite de modules. Ils bougent : ils ne sont donc ni
+ * soudés ni éclairés avec le reste, et prennent la matière de la carte.
+ */
+export class CraftDoors {
+  readonly root = new Group();
+  /** Quelqu'un arrive dans des battants */
+  onPush: ((x: number, z: number) => void) | null = null;
+  private readonly batches: readonly Batch[];
+
+  private constructor(
+    doors: readonly Doorway[],
+    leaf: Zone | null,
+    matter: Material,
+  ) {
+    const sets = Array.from({ length: Math.ceil(doors.length / SET) }, (_, k) =>
+      doors.slice(SET * k, SET * (k + 1)),
+    );
+    this.batches = leaf ? sets.map((set) => batchOf(set, leaf, matter)) : [];
+    for (const { swing } of this.batches) {
+      swing.onPush = (x, z) => this.onPush?.(x, z);
+      this.root.add(swing.root);
+    }
+  }
+
+  /** `matter` : la matière de la carte (craft-view.ts) */
+  static async load(
+    plan: Blueprint,
+    samples: Samples,
+    light: Float32Array,
+    matter: Material,
+  ): Promise<CraftDoors> {
+    const lattice = new Lattice(plan);
+    const [dx, dz] = shiftOf(lattice);
+    const doors = doorsOf(lattice).map((door) => ({
+      ...door,
+      ...{ x: door.x + dx, z: door.z + dz },
+    }));
+    const leaf = doors.length > 0 ? await leafZone() : null;
+    const made = new CraftDoors(doors, leaf, matter);
+    made.shine(samples, light);
+    return made;
+  }
+
+  /** Une nouvelle lumière : chaque battant prend celle des murs d'à côté */
+  shine(samples: Samples, light: Float32Array): void {
+    for (const { doors, color, lamp, tone } of this.batches) {
+      const around = lightAround(doors, samples, light);
+      for (let leaf = 0; leaf < 2 * doors.length; leaf++) {
+        const s = STRIDE * (leaf >> 1);
+        // (rangée comme celle des sommets : shine, dans bake.ts)
+        color.setXYZW(leaf, 1, 1, 1, around[s]!);
+        const [one, two, three] = [1, 2, 3].map((k) =>
+          Math.sqrt(Math.min(1, around[s + k]! / BRIGHT)),
+        );
+        lamp.setXYZW(leaf, one!, two!, three!, 0);
+        const [red, green, blue] = around.subarray(s + 4, s + 7);
+        tone.setXYZW(leaf, red!, green!, blue!, 0);
+      }
+      color.needsUpdate = lamp.needsUpdate = tone.needsUpdate = true;
+    }
+  }
+
+  update(dt: number, fighters: readonly Fighter[]): void {
+    for (const { swing } of this.batches) {
+      swing.update(dt, fighters);
+    }
+  }
+}
+
+function batchOf(
+  doors: readonly Doorway[],
+  { places, normals, uvs, index }: Zone,
+  matter: Material,
+): Batch {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(places, 3));
+  geometry.setAttribute("normal", new BufferAttribute(normals, 4, true));
+  geometry.setAttribute("uv", new BufferAttribute(uvs, 2, true));
+  geometry.setIndex(new BufferAttribute(index, 1));
+  const own = (name: string) => {
+    const bytes = new Uint8Array(4 * 2 * SET);
+    const attribute = new InstancedBufferAttribute(bytes, 4, true);
+    geometry.setAttribute(name, attribute);
+    return attribute;
+  };
+  const light = {
+    ...{ color: own("color"), lamp: own("lamp"), tone: own("tone") },
+  };
+  const leaf = new Mesh(geometry, matter);
+  leaf.castShadow = leaf.receiveShadow = true;
+  return { doors, swing: new SwingDoors(leaf, doors, HINGE), ...light };
+}

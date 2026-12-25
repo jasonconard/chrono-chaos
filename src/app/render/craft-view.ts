@@ -31,6 +31,7 @@ import type { Baked } from "../craft/workshop";
 import type { Craft } from "../game/craft";
 import type { World } from "../sim/world";
 import { CraftCrew, fetchKit } from "./craft-crew";
+import { CraftDoors } from "./craft-doors";
 import { CraftSky } from "./craft-sky";
 import type { Decor } from "./decor";
 import { discard, disposeTree } from "./dispose";
@@ -87,6 +88,8 @@ export class CraftView implements Decor {
   private missing: readonly Missing[] = [];
   private held: readonly Thing[] = [];
   private gone = false;
+  /** Les battants de saloon : ils bougent, et se dessinent à part */
+  private doors: CraftDoors | null = null;
 
   private constructor(
     private readonly craft: Craft,
@@ -133,6 +136,7 @@ export class CraftView implements Decor {
     const baked = ready ?? (await bake(craft, kit));
     const done = performance.now();
     const view = new CraftView(craft, baked, map, kit);
+    await view.hang(baked);
     // (sinon, le kit n'a pas à être lu)
     const { gone, fresh } = changesOf(baked.plan, plan);
     if (gone.length + fresh.length > 0) {
@@ -189,7 +193,16 @@ export class CraftView implements Decor {
     this.last = baked;
   }
 
+  private async hang({ plan, made, light }: Baked): Promise<void> {
+    const { samples } = made;
+    const doors = await CraftDoors.load(plan, samples, light, this.painted);
+    doors.onPush = (x, z) => this.onNoise?.("doors", x, z);
+    this.root.add(doors.root);
+    this.doors = doors;
+  }
+
   update(dt: number, world: World, eye: Object3D): void {
+    this.doors?.update(dt, world.fighters);
     this.sky.update(dt, world, eye);
     this.craft.power.forEach((on, k) => {
       const now = this.power[k]!;
@@ -256,6 +269,7 @@ export class CraftView implements Decor {
           this.loose.nearby = new Nearby(this.lattice, samples, light);
           this.loose.show(this.missing, this.held);
         }
+        this.doors?.shine(samples, light);
         return null;
       },
     ];

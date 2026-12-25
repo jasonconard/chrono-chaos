@@ -9,6 +9,7 @@ import {
   Top,
   Wall,
   flightRect,
+  isDoorway,
   isOpening,
 } from "./blueprint";
 
@@ -361,8 +362,7 @@ export class Lattice {
 
 /** Mure ce qui ne mène nulle part, et borde ce qui donne sur le vide */
 function allow(want: Wish, a: Cell | null, b: Cell | null, out: boolean): Wish {
-  const passes =
-    want.kind === "door" || want.kind === "arch" || want.kind === "none";
+  const passes = isDoorway(want.kind) || want.kind === "none";
   if (out && (a || b)) {
     return passes ? want : NONE;
   }

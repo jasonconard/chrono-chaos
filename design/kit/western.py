@@ -138,6 +138,26 @@ def _(k):   # entre deux poteaux : une traverse et des festons
     k.box((0,3.2,-.05),(1,TALL,.05),'rail','TEW')
     for i in range(5):
         a=i*.2; q=[(a+.02,3.2),(a+.02,3.06),(a+.1,2.98),(a+.18,3.06),(a+.18,3.2)]; F=[(x,y,.02) for x,y in q]; B=[(x,y,-.02) for x,y in q][::-1]; U=[(x,3.4-y) for x,y in q]; k.face(F,'rail',U); k.face(B,'rail',U[::-1])
+# ---- barreaux, du sol au plafond (coupes a 3 m quand rien n'est au-dessus), et battants de saloon
+@piece('cloture-fer')
+def _(k):
+    for y0,y1 in((.1,.17),(1.5,1.56),(2.86,2.94)): k.box((0,y0,-.03),(1,y1,.03),'iron','EW')
+    for i in range(5): x=.1+i*.2; k.box((x-.019,0,-.019),(x+.019,TALL,.019),'iron','TB',cut=2)
+@piece('poteau-fer')
+def _(k): k.box((-.05,0,-.05),(.05,TALL,.05),'iron','TB',cut=2); k.box((-.09,0,-.09),(.09,.06,.09),'iron','B')
+@piece('battant')
+def _(k):   # accroche en x = 0, ferme le long de x ; le jeu le fait tourner (src/app/render/craft-doors.ts)
+    w,b,y0,y1,z=.8,.1,.46,1.26,.024; top=lambda x:1.44+.24*(.5+.5*math.cos(math.pi*x/w)); X=[w*i/8 for i in range(9)]
+    k.box((0,y0,-z),(b,y1,z),'leaf','T',rot=True); k.box((w-b,y0,-z),(w,y1,z),'leaf','T',rot=True)
+    for a,c in((y0,y0+.13),(.86,.94)): k.box((b,a,-z+.004),(w-b,c,z-.004),'leaf','EW')
+    for p,q in zip(X,X[1:]):   # le haut, en vague : plus haut du cote des gonds
+        F=[(p,y1,z),(q,y1,z),(q,top(q),z),(p,top(p),z)]; U=[(x,1.8-y) for x,y,_ in F]; k.face(F,'leaf',U); k.face([(x,y,-z) for x,y,_ in F][::-1],'leaf',U[::-1])
+        k.quad((p,top(p),z),(q,top(q),z),(q,top(q),-z),(p,top(p),-z),'leaf')
+    k.quad((b,y1,-z),(w-b,y1,-z),(w-b,y1,z),(b,y1,z),'leaf',cut=1); k.quad((0,y1,-z),(0,y1,z),(0,top(0),z),(0,top(0),-z),'leaf'); k.quad((w,y1,z),(w,y1,-z),(w,top(w),-z),(w,top(w),z),'leaf')
+    for a,c,n in((y0+.13,.86,3),(.94,y1,4)):   # les lattes, penchees
+        h=(c-a)/n
+        for i in range(n): y=a+i*h; q=[(b,y,.014),(w-b,y,.014),(w-b,y+h+.012,-.014),(b,y+h+.012,-.014)]; k.quad(*q,'leaf',cut=1); k.quad(q[1],q[0],q[3],q[2],'leaf',cut=1)
+    for y in(y0+.1,1.3): k.box((-.02,y,-z-.008),(.16,y+.05,z+.008),'iron','')
 # ---- escalier : 2 x 6 m, monte vers le nord (-z), d'un etage
 N=20
 @piece('escalier')

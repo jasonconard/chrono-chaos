@@ -21,6 +21,7 @@ import {
   solidEnd,
 } from "./build-room";
 import { DROP, GONE, LOW, RAW } from "./caps";
+import { leavesOf } from "./doors";
 import { type Dress, dressOf } from "./dresses";
 import { LAMPS } from "./lamps";
 import {
@@ -83,17 +84,18 @@ const HOOK = 0.5;
 
 /**
  * La liste des pièces à souder pour dessiner une carte, dans le repère du monde. Elle
- * ne lit que la grille (lattice.ts), comme les blocs : on touche ce qu'on voit.
+ * ne lit que la grille (lattice.ts), comme les blocs : on touche ce qu'on voit. `leaves` :
+ * les battants aussi, fermés ; en jeu, ils bougent et se dessinent à part (doors.ts).
  */
-export const placePieces = (lattice: Lattice): Placed[] =>
-  settled(new Placer(lattice, postsOf(lattice)));
+export const placePieces = (lattice: Lattice, leaves = false): Placed[] =>
+  settled(new Placer(lattice, postsOf(lattice), null, leaves));
 
 /**
  * La même carte vue de haut à cet étage (model.ts) : sans rien au-dessus ni aucun toit,
  * ses murs fermés sur le dessus, et prêts à être coupés du côté de la caméra.
  */
 export const placeCut = (lattice: Lattice, level: number): Placed[] =>
-  settled(new Placer(cutaway(lattice, level), postsOf(lattice), level));
+  settled(new Placer(cutaway(lattice, level), postsOf(lattice), level, true));
 
 function settled(placer: Placer): Placed[] {
   placer.run();
@@ -107,7 +109,7 @@ function shifted({ lattice, placed }: Placer): Placed[] {
 
 /** Un seul objet, avec sa chaîne s'il pend ; il n'a pas à être dans la carte */
 export function placeThing(lattice: Lattice, thing: Thing): Placed[] {
-  const placer = new Placer(lattice, []);
+  const placer = new Placer(lattice, [], null, false);
   placer.thing(thing, 0);
   return shifted(placer);
 }
@@ -131,7 +133,9 @@ class Placer {
   constructor(
     readonly lattice: Grid,
     private readonly posts: ReturnType<typeof postsOf>,
-    private readonly cut: number | null = null,
+    private readonly cut: number | null,
+    /** Dessiner aussi les battants */
+    private readonly leaves: boolean,
   ) {}
 
   run(): void {
@@ -372,15 +376,21 @@ class Placer {
     return hall ? dressOf(hall) : dressOf({ dress: "" });
   }
 
-  /** Ce mur est arrêté par rien : ni plancher, ni toit, ni mur au-dessus */
+  /** Ce mur est arrêté par rien : ni plancher, ni toit, ni mur ou barreaux au-dessus */
   private free(level: number, axis: Axis, i: number, j: number): boolean {
     const [pi, pj] = axis === "x" ? [i, j - 1] : [i - 1, j];
     const { lattice } = this;
     return (
       !lattice.roofed(level, i, j) &&
       !lattice.roofed(level, pi, pj) &&
-      !walled(lattice.edge(level + 1, axis, i, j).kind)
+      !this.borne(level, axis, i, j)
     );
+  }
+
+  /** Un mur ou des barreaux reposent sur ce raccord */
+  private borne(level: number, axis: Axis, i: number, j: number): boolean {
+    const { kind } = this.lattice.edge(level + 1, axis, i, j);
+    return walled(kind) || kind === "bars";
   }
 
   /** Le sol et le plafond d'une case, coupés au nu des murs */
@@ -448,13 +458,21 @@ class Placer {
         );
       }
       const hall = this.hallOf(mine) ?? this.hallOf(other);
+      if (this.leaves && hall && near && kind === "swing" && part === 0) {
+        for (const leaf of leavesOf(axis, i, j)) {
+          const dress = dressOf(hall);
+          this.put("battant", leaf.x, y, leaf.z, leaf.turn, dress, { sides });
+        }
+      }
       if (!hall || walled(kind)) {
         continue;
       }
       const dress = dressOf(hall);
+      const bars = kind === "bars";
       const [oi, oj] = near ? [pi, pj] : [i, j];
       // Le bord d'un plancher : au-dessus de ce raccord, puis à ses pieds
-      if (!roofed && lattice.roofed(level, oi, oj)) {
+      const borne = bars && this.borne(level, axis, i, j);
+      if (!roofed && (borne || lattice.roofed(level, oi, oj))) {
         const clip = this.ends(axis, i, j, near, 1, (ti, tj) =>
           lattice.roofed(level, ti, tj),
         );
@@ -464,7 +482,8 @@ class Placer {
         place("seuil", dress);
       }
       const hung = this.lattice.roofed(level, oi, oj);
-      if (!roofed && hung && dressOf(this.hallOf(other) ?? hall).outside) {
+      const porch = dressOf(this.hallOf(other) ?? hall).outside;
+      if (!roofed && hung && porch && !bars) {
         place("frise", dress);
       }
       if (near && kind === "rail") {
@@ -472,6 +491,12 @@ class Placer {
       }
       if (near && kind === "parapet") {
         place("parapet", dress);
+      }
+      if (near && bars) {
+        place("cloture-fer", dress, {
+          clip: this.free(level, axis, i, j) ? [below(FREE_WALL)] : [],
+          ...(cut ? { sides: sidesOf(axis, whole) } : {}),
+        });
       }
     }
     if (cut && walled(kind) && this.free(level, axis, i, j)) {
@@ -550,7 +575,7 @@ class Placer {
       ...(free ? [below(FREE_WALL)] : out && roofed ? [below(CLEAR)] : []),
     ];
     const names: Partial<Record<Joint, string>> = {
-      ...{ wall: "", door: "-porte", arch: "-arche" },
+      ...{ wall: "", door: "-porte", swing: "-porte", arch: "-arche" },
       ...{ window: "-fenetre", glass: "-vitre" },
     };
     const dress = dressOf(owner);
@@ -642,18 +667,45 @@ class Placer {
     if (this.posts.some((p) => p.x === i && p.z === j && p.y === y)) {
       return;
     }
-    for (const kind of ["parapet", "rail"] as const) {
+    for (const kind of ["bars", "parapet", "rail"] as const) {
       const [e, w, s, n] = ends.map(({ edge }) => edge.kind === kind);
       if (!e && !w && !s && !n) {
         continue;
       }
       const straight = (e && w && !s && !n) || (s && n && !e && !w);
+      if (kind === "bars") {
+        if (!straight) {
+          this.ironPost(level, i, j, count > 0);
+        }
+        return;
+      }
       if (kind === "parapet" ? !straight : !straight || (i + j) % 2 === 0) {
         const piece = kind === "rail" ? "potelet" : "parapet-angle";
         this.put(piece, i, y, j, 0, this.near(level, i, j));
       }
       return;
     }
+  }
+
+  /** Le montant au bout d'une cloison de barreaux, ou là où elle tourne */
+  private ironPost(level: number, i: number, j: number, roofed: boolean): void {
+    const ends = around(this.lattice, level, i, j).map(({ edge }, at) => ({
+      ...{ edge, axis: at < 2 ? ("x" as const) : ("z" as const) },
+    }));
+    const above = around(this.lattice, level + 1, i, j).some(
+      ({ edge: { kind } }) => walled(kind) || kind === "bars",
+    );
+    const sides = ends
+      .filter(({ edge }) => edge.kind === "bars")
+      .reduce((sum, { edge, axis }) => sum | sidesOf(axis, edge), 0);
+    this.put(
+      ...(["poteau-fer", i, level * STOREY, j, 0] as const),
+      this.near(level, i, j),
+      {
+        clip: roofed || above ? [] : [below(FREE_WALL)],
+        ...(this.cut === null ? {} : { sides }),
+      },
+    );
   }
 
   /** Les poutres, tous les deux mètres, dans le sens de la petite largeur */

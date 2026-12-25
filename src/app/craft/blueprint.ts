@@ -104,10 +104,14 @@ export const LEVELS = { low: -1, high: 3 } as const;
 export type Side = "n" | "s" | "w" | "e";
 export const SIDES: readonly Side[] = ["n", "s", "w", "e"];
 
-/** Ce qu'un raccord peut être ; `parapet` : un muret, au bord d'un toit */
+/**
+ * Ce qu'un raccord peut être. `swing` : une porte et ses battants de saloon, qui
+ * n'arrêtent rien ; `bars` : des barreaux, du sol au plafond ; `parapet` : un muret, au
+ * bord d'un toit
+ */
 export type Joint =
-  | ("wall" | "none" | "door" | "arch" | "window" | "glass")
-  | ("rail" | "parapet");
+  | ("wall" | "none" | "door" | "swing" | "arch" | "window" | "glass")
+  | ("rail" | "bars" | "parapet");
 
 /** Une ouverture : où elle commence sur ce côté, depuis l'ouest ou le nord (cases) */
 export interface Cut {
@@ -189,12 +193,16 @@ export const ROOF = { slope: 0.6, eave: 0.22 } as const;
 /** Les ouvertures larges de 2 cases, et leurs parties pleines, en bas puis en haut (m) */
 export const OPENINGS = {
   door: { low: 0, high: 2.5 },
+  swing: { low: 0, high: 2.5 },
   arch: { low: 0, high: 2.45 },
   window: { low: 1, high: 2.5 },
   glass: { low: 0.45, high: 2.75 },
 } as const;
 export type Opening = keyof typeof OPENINGS;
 export const isOpening = (kind: Joint): kind is Opening => kind in OPENINGS;
+/** Une ouverture par où l'on passe */
+export const isDoorway = (kind: Joint): kind is "door" | "swing" | "arch" =>
+  kind === "door" || kind === "swing" || kind === "arch";
 /** Le haut d'une arche, au milieu */
 export const ARCH_TOP = 2.85;
 export const RAIL = 0.95;

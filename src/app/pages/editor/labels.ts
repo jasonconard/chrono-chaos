@@ -12,10 +12,12 @@ export const JOINTS: readonly {
 }[] = [
   { kind: "wall", name: "Mur plein", icon: "wall" },
   { kind: "door", name: "Porte", icon: "door" },
+  { kind: "swing", name: "Battants", icon: "swing" },
   { kind: "arch", name: "Arche", icon: "arch" },
   { kind: "window", name: "Fenêtre", icon: "window" },
   { kind: "glass", name: "Vitre", icon: "glass" },
   { kind: "rail", name: "Balustrade", icon: "rail" },
+  { kind: "bars", name: "Barreaux", icon: "bars" },
   { kind: "none", name: "Rien", icon: "gap" },
 ];
 

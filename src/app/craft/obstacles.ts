@@ -8,6 +8,7 @@ import {
   STOREY,
   type Thing,
   flightRect,
+  isDoorway,
 } from "./blueprint";
 import { postsOf } from "./build-room";
 import type { Axis, Lattice } from "./lattice";
@@ -134,7 +135,7 @@ const atDoor = (lattice: Lattice, box: Box, level: number): boolean =>
   someEdge(
     ...([lattice, box, level, DOORWAY] as const),
     (kind, part, [from, , line], [a0, a1, b0, b1]) => {
-      if ((kind !== "door" && kind !== "arch") || part === 1) {
+      if (!isDoorway(kind) || part === 1) {
         return false;
       }
       const wide = HALF + DOORWAY;
@@ -154,7 +155,7 @@ const inWall = (lattice: Lattice, box: Box, level: number): boolean =>
   someEdge(
     ...([lattice, box, level, 0] as const),
     (kind, part, [from, to, line], [a0, a1, b0, b1]) => {
-      const post = kind === "door" || kind === "arch";
+      const post = isDoorway(kind);
       const low = post && part === 1 ? to - HALF : from - HALF;
       const high = post && part === 0 ? from + HALF : to + HALF;
       const rail = kind === "rail" || kind === "parapet";

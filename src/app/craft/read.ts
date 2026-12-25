@@ -38,8 +38,8 @@ const MOST = {
 const TALL = 20;
 
 const JOINTS: readonly Joint[] = [
-  ...(["wall", "none", "door", "arch", "window", "glass"] as const),
-  ...(["rail", "parapet"] as const),
+  ...(["wall", "none", "door", "swing", "arch", "window", "glass"] as const),
+  ...(["rail", "bars", "parapet"] as const),
 ];
 const TOPS: readonly Top[] = ["gable", "terrace", "flat", "open"];
 const PARTS: readonly Part[] = ["walls", "floor", "ceiling", "facade"];

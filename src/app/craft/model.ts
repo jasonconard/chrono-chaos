@@ -65,7 +65,7 @@ export function seenOf(
   { level, roofs }: Shown,
 ): Placed[] {
   if (roofs) {
-    return placePieces(lattice);
+    return placePieces(lattice, true);
   }
   const limit = (level + 1) * STOREY;
   const whole = fullKit(kit);
@@ -87,7 +87,7 @@ const weigh = (parts: readonly KitPart[] | undefined): number =>
 /** Ce que l'éditeur dessine à chaque geste */
 export function modelOf(plan: Blueprint, kit: Kit, shown: Shown): Model {
   const lattice = new Lattice(plan);
-  const all = placePieces(lattice);
+  const all = placePieces(lattice, true);
   const earth = terrain(lattice);
   const zones = weld(
     shown.roofs ? all : seenOf(lattice, kit, shown),

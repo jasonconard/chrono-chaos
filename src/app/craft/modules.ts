@@ -1,4 +1,10 @@
-import type { Blueprint, Flight, Hall, Thing } from "./blueprint";
+import {
+  type Blueprint,
+  type Flight,
+  type Hall,
+  type Thing,
+  isDoorway,
+} from "./blueprint";
 import { type Axis, Lattice } from "./lattice";
 import type { Stamp } from "./stamp";
 
@@ -140,7 +146,7 @@ export function passagesOf(
   const found: Passage[] = [];
   const look = (level: number, axis: Axis, i: number, j: number) => {
     const { kind, part } = lattice.edge(level, axis, i, j);
-    if ((kind === "door" || kind === "arch") && part === 0) {
+    if (isDoorway(kind) && part === 0) {
       found.push({ level, axis, i, j });
     }
   };

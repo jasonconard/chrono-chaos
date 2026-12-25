@@ -1,4 +1,4 @@
-import { HALF, type Rect, STOREY, flightRect } from "./blueprint";
+import { HALF, type Rect, STOREY, flightRect, isDoorway } from "./blueprint";
 import { postsOf } from "./build-room";
 import type { Axis, Built, Lattice } from "./lattice";
 import type { Box } from "./shapes";
@@ -39,7 +39,7 @@ export function entriesOf(
       for (let k = 0; k < long; k++) {
         const { kind, part } = kindAt(line, k);
         const next = k + 1 < long ? kindAt(line, k + 1) : null;
-        const open = kind === "door" || kind === "arch" || kind === "none";
+        const open = isDoorway(kind) || kind === "none";
         const more = open && next?.kind === kind && next.part !== 0;
         const wide = kind === "none" && next?.kind === "none";
         if (open && !more && !wide) {
