@@ -143,7 +143,7 @@ export interface Horizon { readonly root: Group; readonly ground: Texture; dispo
 - `design/horizons/` : un script qui tire le lointain de chaque carte vers `src/assets/horizons/<era>.glb`, 15 000 triangles, 700 Ko et 2 appels de dessin au plus. Ce qui était calé sur la carte d'origine s'écarte pour laisser 80 × 80 m libres, sans se déformer.
 - Du côté d'un vide, le sol du lointain commence en contrebas. Gratte-ciel : la carte est un toit, la ville est dessous de tous les côtés.
 - Moment et météo : les matières du lointain suivent `craftMood`, comme les plateaux du désert aujourd'hui.
-- [ ] Tests : rien du lointain dans les 80 × 80 m ; tout est libéré par `dispose()` ; fichier absent : le désert. Les 54 combinaisons regardées une par une, sur une planche d'images. Commit.
+- [x] Tests : rien du lointain dans les 80 × 80 m ; tout est libéré par `dispose()` ; fichier absent : le désert. Les 54 combinaisons regardées une par une, sur une planche d'images. Commit.
 
 ## Bloc C : l'éditeur (agent 3)
 

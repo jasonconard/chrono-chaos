@@ -193,4 +193,11 @@ describe("la maquette", () => {
     const names = cut(plan([room])).map(({ piece }) => piece);
     expect(names.filter((name) => name === "facade")).toHaveLength(16);
   });
+
+  it("dit quel horizon entoure la carte, qui change la matière du terrain", () => {
+    const whole = { level: 0, roofs: true };
+    expect(modelOf(SAMPLES.petite, kit, whole).horizon).toBe("town");
+    const snowy = { ...SAMPLES.petite, mood: { horizon: "castle" as const } };
+    expect(modelOf(snowy, kit, whole).horizon).toBe("castle");
+  });
 });
