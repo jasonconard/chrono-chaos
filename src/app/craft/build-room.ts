@@ -37,7 +37,12 @@ interface Profile {
 const DEEP = 0.6;
 /** Le sol où retombent les balles perdues, autour de la carte (m) */
 const FAR = 60;
-const FENCE = 0.5;
+/** Sans terrain, on tombe du bord d'un toit dans le vide, d'autant sous le plus bas (m) */
+const VOID = 6;
+/** La clôture : son épaisseur, et jusqu'où elle retient (on saute de haut, m) */
+const FENCE = { thick: 0.5, high: 24 } as const;
+/** Une gravité faible : on saute à trois mètres, et un bot saute d'un étage (m/s², m) */
+const LIGHT = { gravity: 7, leap: 4.2 } as const;
 /** La main courante d'un escalier : son épaisseur et sa hauteur (m) */
 export const HANDRAIL = { thick: 0.12, high: 0.9 } as const;
 const POST = 0.1;
@@ -429,9 +434,9 @@ class Builder {
       }
     };
     if (fenced) {
-      const [a, b] = [x0 - FENCE, z0 - FENCE];
-      const [c, e] = [x1 + FENCE, z1 + FENCE];
-      const [low, high] = [0, 1.25];
+      const [a, b] = [x0 - FENCE.thick, z0 - FENCE.thick];
+      const [c, e] = [x1 + FENCE.thick, z1 + FENCE.thick];
+      const [low, high] = [0, FENCE.high];
       sand([a, low, b], [c, high, z0], "fence");
       sand([a, low, z1], [c, high, e], "fence");
       sand([a, low, z0], [x0, high, z1], "fence");
@@ -607,6 +612,9 @@ export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
   const upstairs = lattice.halls.some(
     ({ level, roof }) => !roof && level !== 0,
   );
+  const areas = [...(plan.areas ?? [])].sort((a, b) => a.rank - b.rank);
+  const [one, two] = [...(plan.bases ?? [])].sort((a, b) => a.camp - b.camp);
+  const { gates = [], mood } = plan;
   return {
     id: "craft",
     blocks,
@@ -636,6 +644,15 @@ export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
       z: pane.z + dz,
     })),
     ...(upstairs ? { climb: 0.5 } : {}),
+    ...(plan.ground ? {} : { abyss: lattice.low * STOREY - VOID }),
+    // (sans la zone A, le sablier n'a pas de place)
+    ...(areas[0]?.rank === 0 ? { areas: areas.map(at) } : {}),
+    ...(one && two ? { bases: [at(one), at(two)] as const } : {}),
+    ...(gates.length > 0
+      ? { hordes: [{ from: 1, line: "Ils arrivent", spots: gates.map(at) }] }
+      : {}),
+    ...(mood?.gravity === "low" ? LIGHT : {}),
+    ...(mood?.weather === "sand" ? { storms: true as const } : {}),
   };
 }
 
