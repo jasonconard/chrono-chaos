@@ -1,7 +1,7 @@
 import type { Blueprint, Hall } from "./blueprint";
 import { Lattice } from "./lattice";
 import { magnet } from "./magnet";
-import { MODULES } from "./modules";
+import { MODULES, passagesOf } from "./modules";
 import { GUSTAVE } from "./sample-small";
 import { lift } from "./stamp";
 
@@ -57,6 +57,36 @@ describe("l'aimant", () => {
     expect(free.outcome).toHaveProperty("plan");
     expect([free.stamp.w, free.stamp.d]).toEqual([6, 2]);
     expect(hold(on, "escalier", 14, 11).outcome).toEqual({ refused: "stairs" });
+  });
+
+  // Un hall et sa mezzanine, au milieu d'un petit terrain
+  const small: Blueprint = {
+    ...plan(
+      ...[hall(6, 7, 8, 8, { tall: 2 }), hall(6, 5, 8, 2)],
+      hall(6, 5, 8, 2, { level: 1 }),
+    ),
+    ground: { x: 0, z: 0, w: 20, d: 20 },
+    flights: [{ x: 6, z: 7, to: "n" }],
+  };
+
+  it("trouve où l'escalier d'une cave peut sortir", () => {
+    const wanted = { x: 2, z: 8, level: -1 };
+    const { outcome } = magnet(
+      ...([new Lattice(small), stampOf("cave"), wanted, false, 16] as const),
+    );
+    expect(outcome).toHaveProperty("plan");
+  });
+
+  it("à l'étage, préfère une place où un passage s'ouvre", () => {
+    const wanted = { x: 2, z: 9, level: 1 };
+    const { outcome } = magnet(
+      ...([new Lattice(small), stampOf("petite"), wanted, false, 16] as const),
+    );
+    const { plan: built, picked } = outcome as {
+      plan: Blueprint;
+      picked: { at: number };
+    };
+    expect(passagesOf(built, picked.at).length).toBeGreaterThan(0);
   });
 
   it("cherche plus loin quand on le lui demande", () => {

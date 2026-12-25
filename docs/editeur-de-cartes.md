@@ -1,6 +1,6 @@
 # L'éditeur de cartes
 
-Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : étape 1 réussie, étape 2A en cours.
+Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : étape 1 réussie, étape 2A finie, à essayer sur le téléphone.
 
 ## Le but
 
@@ -137,10 +137,26 @@ S'il échoue sur la lumière, repli : une ambiance choisie salle par salle.
 
 Ce que l'étape 2 en retient :
 
-- **La jauge** compte les triangles de la carte : 100 % = 240 000. C'est la densité qui limite, pas la surface.
+- **La jauge** compte les triangles de la carte : 100 % = 240 000 (200 000 au départ ; Concession 13 en fait déjà 204 000, à 144 images par seconde). C'est la densité qui limite, pas la surface.
 - **Les bots** ne vont pas là où il n'y a rien à ramasser : le contrôle signale les salles sans arme ni soin, et les accès bouchés par un objet.
 - **Un escalier** demande 2 cases libres au pied et à l'arrivée.
 - **La lumière** se calcule par point, pas par image : pas d'ombre nette sous les lampes, mais on allume et on éteint un circuit sans rien recalculer.
 - **11 % des objets solides** ont une forme de collision trop approximative (cages, garde-corps, puits) : à reprendre à la main.
 
 Pas encore essayés : le relief, les bâtiments à démonter, le mode de secours sans WebGPU.
+
+### L'étape 2A, en bref
+
+De l'accueil, **« Éditeur de cartes »** mène à « Mes cartes », puis à « Nouvelle carte » : un terrain vide de 20 à 80 m, ou l'un des trois modèles.
+
+- **Poser** : on touche une salle dans la bande, on la traîne, « Poser ». Un aimant la colle à ses voisines, et la bulle dit combien de passages s'ouvriront, ou pourquoi ça ne va pas.
+- **Modifier** : on touche une salle. Quatre poignées changent sa taille ; la barre du bas la déplace, la tourne, la copie ou la supprime, et ouvre ses murs, son habillage, sa hauteur et son toit.
+- **Regarder** : un doigt déplace la vue, deux doigts la tournent et zooment. À gauche, un quart de tour et les toits ; à droite, les étages. Sous terre, le contour des salles du dessus reste visible.
+- **Jouer** : la partie démarre sur la carte, avec des départs, des armes et des soins placés tout seuls. La pause y ramène.
+- **Garder** : tout s'enregistre au fur et à mesure sur l'appareil. On peut défaire, refaire, et revenir à la version d'ouverture (en touchant le nom).
+
+Au clavier : flèches, A et E, + et -, R, Page haut et bas, Ctrl + Z, Ctrl + D, Suppr, Entrée, Échap. À la manette : stick gauche pour la vue, stick droit pour tourner et zoomer, A pour choisir ou poser, B pour revenir, X pour tourner, Y pour aller dans les boutons, croix pour les étages, défaire et refaire.
+
+Pas encore là : objets, lampes et points de jeu posés à la main (2B), visite à la première personne (2C), autres univers que le western.
+
+Les vignettes de `src/assets/editor/` sont des photos de la maquette (`ScaleModel.photo`), à refaire si un module change.

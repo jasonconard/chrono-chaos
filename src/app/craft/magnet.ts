@@ -1,11 +1,13 @@
 import {
   FIELD,
+  type Flight,
   type Hall,
   type Rect,
   type Where,
   flightRect,
 } from "./blueprint";
 import { type Lattice, crosses, each } from "./lattice";
+import { emerges } from "./stairs";
 import {
   type Outcome,
   type Stamp,
@@ -24,6 +26,8 @@ export interface Landed {
 
 /** Jusqu'où il cherche autour du doigt (cases) */
 const REACH = 2;
+/** En cherchant loin à l'étage, un passage vaut bien ce détour (cases) */
+const DETOUR = 12;
 /** Au plus d'essais complets : chacun refait l'appareil de la carte */
 const TRIES = 8;
 
@@ -66,6 +70,12 @@ export function magnet(
     }
   }
   const first = held(stamp);
+  // (dehors, une porte suffit ; à l'étage, il faut une voisine)
+  const calls =
+    reach > REACH &&
+    wanted.level !== 0 &&
+    stamp.halls.length > 0 &&
+    !stamp.flights?.length;
   let tries = 0;
   const tried = turns
     .flatMap((one, turn) => {
@@ -82,11 +92,14 @@ export function magnet(
         far: Math.hypot(dx, dz) + turn * 0.4,
       }));
     })
+    .filter((one) => seemsFree(lattice, one.stamp, one.at))
+    .map((one) =>
+      calls && !meets(lattice, one.stamp, one.at)
+        ? { ...one, far: one.far + DETOUR }
+        : one,
+    )
     .sort((a, b) => a.far - b.far);
   for (const one of tried) {
-    if (!seemsFree(lattice, one.stamp, one.at)) {
-      continue;
-    }
     const at = stamp.halls.length ? closed(lattice, one.stamp, one.at) : one.at;
     const outcome = place(plan, one.stamp, at);
     if ("plan" in outcome) {
@@ -106,19 +119,47 @@ function seemsFree(lattice: Lattice, stamp: Stamp, at: Where): boolean {
   if (halls.some((one) => !fits(plan, one) || isTaken(plan.halls, one))) {
     return false;
   }
-  return (
-    stamp.halls.length > 0 ||
-    (stamp.flights ?? []).every((flight) => {
-      // Ses marches sont dans une seule salle, ou toutes dehors
-      const rect = flightRect({
-        ...flight,
-        ...{ x: flight.x + at.x, z: flight.z + at.z },
-      });
-      const homes = new Set<number | undefined>();
-      each(rect, (i, j) => homes.add(lattice.cell(at.level, i, j)?.hall));
-      return homes.size === 1 && !homes.has(undefined);
-    })
-  );
+  return (stamp.flights ?? []).every((one) => {
+    const { level = 0 } = one;
+    const flight: Flight = {
+      ...one,
+      ...{ x: one.x + at.x, z: one.z + at.z, level: level + at.level },
+    };
+    if (stamp.halls.length > 0) {
+      // Il arrive dans ce qu'on tient, ou il doit sortir au-dessus
+      const kept = stamp.halls.some(
+        (hall) => (hall.level ?? 0) + (hall.tall ?? 1) > level + 1,
+      );
+      return kept || emerges(lattice, flight);
+    }
+    // Ses marches sont dans une seule salle, ou toutes dehors
+    const homes = new Set<number | undefined>();
+    each(flightRect(flight), (i, j) =>
+      homes.add(lattice.cell(at.level, i, j)?.hall),
+    );
+    return homes.size === 1 && !homes.has(undefined);
+  });
+}
+
+/** Touche le sol d'une salle du même étage sur deux cases de suite : une porte s'y ouvrira */
+function meets(lattice: Lattice, stamp: Stamp, at: Where): boolean {
+  return stamp.halls.some((one) => {
+    const { x, z, w, d, level = 0 } = put(one, at);
+    const run = (long: number, cell: (k: number) => [number, number]) => {
+      for (let [k, side] = [0, 0]; k < long; k++) {
+        const near = lattice.cell(level, ...cell(k));
+        side = near?.floor ? side + 1 : 0;
+        if (side === 2) {
+          return true;
+        }
+      }
+      return false;
+    };
+    return (
+      [z - 1, z + d].some((j) => run(w, (k) => [x + k, j])) ||
+      [x - 1, x + w].some((i) => run(d, (k) => [i, z + k]))
+    );
+  });
 }
 
 const put = (hall: Hall, { x, z, level }: Where): Hall => ({

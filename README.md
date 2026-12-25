@@ -69,6 +69,8 @@ L'horloge de l'écran titre passe d'une carte à l'autre toutes les huit seconde
 
 À l'étape Perso, on peut aussi **créer son personnage** (`#/creation`) : un corps de femme ou d'homme, puis visage (forme, yeux, sourcils, nez, bouche, barbe), coiffure, chapeau, haut, bas et chaussures pris à la troupe, toutes les couleurs, une pose et une humeur, un nom et une voix. Dix au plus, gardés sur l'appareil ; On peut les mettre dans une troupe de bots. On les joue aussi en ligne, où les autres les voient. Détails dans [`docs/creation-personnages.md`](docs/creation-personnages.md).
 
+« Éditeur de cartes », sur l'accueil (`#/cartes`), permet de **bâtir sa carte** : on pose des salles qui s'ouvrent l'une sur l'autre, on change leurs murs, leur habillage et leur hauteur sur une maquette 3D, puis on y joue contre des bots. Les cartes restent sur l'appareil. Pour l'instant en western, sans objets à poser. Détails dans [`docs/editeur-de-cartes.md`](docs/editeur-de-cartes.md).
+
 1. **Mode** : chacun pour soi, équipes, survie, compte à rebours, le sablier, zones, virus, le magot, le colosse, protection rapprochée ou horde. Un mode qui n'est pas codé n'est pas montré.
 2. **Carte** : l'une des cartes, ou au hasard.
 3. **Règles** (`src/app/game/match-rules.ts`) : 5 à 100 victimes (ou 1 à 100 vies en survie, 30 à 500 secondes ou points au sablier, aux zones et au colosse, 1 à 10 butins au magot, des manches de 1 à 5 minutes en protection rapprochée, où l'on choisit aussi si l'on est le protégé), de 3 minutes à une heure ou sans limite, un tir tue, soins, tir allié en équipe, 1 à 7 bots (9 dans la tour et les ruelles), leur niveau, leur **troupe** et les armes. « Conseillées » revient aux règles prévues pour le mode.
@@ -206,6 +208,7 @@ Le panneau de mesures se montre avec « Afficher les FPS », dans les réglages.
 | Dossier | Contenu |
 | --- | --- |
 | `src/app/sim/` | Les règles du jeu, sans Angular ni Three.js. Qui gagne, et dans quel ordre, selon le mode : `score.ts`. |
+| `src/app/craft/` | Les cartes faites de salles à emboîter : le plan, ses règles, et ce qu'on en tire (collisions, pièces, lumière). Sans Angular ni Three.js. |
 | `src/app/input/` | Clavier, souris, tactile et manette, réunis en actions. |
 | `src/app/render/` | La scène Three.js. |
 | `src/app/haptics/` | Les vibrations, calées sur les sons. |

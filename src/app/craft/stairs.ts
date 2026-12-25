@@ -61,6 +61,19 @@ export function holds(lattice: Lattice, flight: Flight): boolean {
   );
 }
 
+/** Un premier tri : en haut, rien ne coupe ses marches, et on a de quoi en descendre */
+export function emerges(lattice: Lattice, flight: Flight): boolean {
+  const above = (flight.level ?? 0) + 1;
+  const top = landing(flight, true);
+  let floor = true;
+  each(top, (i, j) => (floor &&= !!lattice.cell(above, i, j)?.floor));
+  return (
+    floor &&
+    hallOf(lattice, above, flightRect(flight)) !== undefined &&
+    hallOf(lattice, above, top) !== undefined
+  );
+}
+
 /** Donne une terrasse aux salles d'où part cet escalier, et où il arrive */
 export function openRoofs(
   halls: readonly Hall[],
