@@ -12,6 +12,7 @@ import { STORM } from "../sim/storm";
 import { narrow, verticalFov } from "./fov";
 import { MOODS } from "./moods";
 import { buildRoom } from "./room-view";
+import { SHADOW_LAYER } from "./shadow-only";
 
 interface Point {
   readonly x: number;
@@ -63,6 +64,7 @@ export class Stage {
       ...{ near: 1, far: size * 2 + 12 },
     });
     sun.shadow.normalBias = 0.03;
+    sun.shadow.camera.layers.enable(SHADOW_LAYER);
     this.lights = [sky, sun].map((light) => ({
       ...{ light, full: light.intensity },
     }));

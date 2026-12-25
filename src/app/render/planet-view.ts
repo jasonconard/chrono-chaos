@@ -34,6 +34,7 @@ import type { Decor } from "./decor";
 import { Stop, dome } from "./dome";
 import { Flames } from "./flames";
 import { loosen } from "./loosen";
+import { oneShadow } from "./shadow-only";
 import { MOODS } from "./moods";
 import { Critters, Drapes, Gliders, Smoke } from "./planet-life";
 import { Sandstorm } from "./sandstorm";
@@ -99,22 +100,22 @@ export class PlanetView implements Decor {
       sheet.needsUpdate = true;
     }
     const [soil, lit] = [eroded(rock, sand), lamplit(map)];
-    const add = (name: string, cast: boolean, material = lit) => {
+    const add = (name: string, material = lit) => {
       const mesh = part(name);
       mesh.material = material;
-      mesh.castShadow = cast;
       mesh.receiveShadow = true;
       this.root.add(mesh);
       return mesh;
     };
-    RELIEF.forEach((name) => add(name, true, soil));
-    add("far", false, soil);
+    const solid = RELIEF.map((name) => add(name, soil));
+    add("far", soil);
     PLACES.forEach((name) => {
-      add(name, true);
-      const mesh = add(`${name}_thin`, false);
+      solid.push(add(name));
+      const mesh = add(`${name}_thin`);
       this.fine.push({ mesh, box: new Box3().setFromObject(mesh) });
     });
-    add("blink", false, blinking(map));
+    add("blink", blinking(map));
+    this.root.add(oneShadow(solid));
     this.critters = new Critters(loosen(part("critter")), map);
     this.gliders = new Gliders(loosen(part("glider")), map);
     this.drapes = new Drapes(loosen(part("cloth")), map);

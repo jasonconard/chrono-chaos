@@ -2,8 +2,9 @@ import {
   AdditiveBlending,
   Box3,
   Group,
-  Mesh,
+  InstancedMesh,
   MeshBasicMaterial,
+  Object3D,
   RingGeometry,
   Vector3,
 } from "three/webgpu";
@@ -29,13 +30,16 @@ export class PickupsView {
   /** L'arme montrée à chaque place : celle d'un butin change */
   private readonly shown: (WeaponId | null)[];
   private readonly spares = new Map<string, Group>();
+  /** Les anneaux, d'un seul dessin */
+  private readonly rings: InstancedMesh;
+  private readonly pose = new Object3D();
   private time = 0;
 
   constructor(
     private readonly pickups: readonly Pickup[],
     private readonly arsenal: Arsenal,
   ) {
-    const ring = new Mesh(
+    this.rings = new InstancedMesh(
       new RingGeometry(0.34, 0.44, 24).rotateX(-Math.PI / 2),
       new MeshBasicMaterial({
         color: "#ffce7a",
@@ -44,15 +48,17 @@ export class PickupsView {
         transparent: true,
         opacity: 0.7,
       }),
+      Math.max(1, pickups.length),
     );
+    // (dispersés dans toute l'arène)
+    this.rings.frustumCulled = false;
+    this.root.add(this.rings);
     this.guns = pickups.map(({ x, y, z, gives, loot }) => {
       const place = new Group();
       const gun = loot ? new Group() : showcase(gives.id, arsenal);
-      const mark = ring.clone();
-      mark.position.y = 0.02;
       place.scale.setScalar(loot ? FALLEN.size : 1);
       place.position.set(x, y, z);
-      place.add(gun, mark);
+      place.add(gun);
       this.root.add(place);
       return gun;
     });
@@ -61,6 +67,7 @@ export class PickupsView {
 
   update(dt: number): void {
     this.time += dt;
+    let shown = 0;
     this.guns.forEach((gun, i) => {
       const { wait, loot, left, gives, x, y, z } = this.pickups[i]!;
       const place = gun.parent!;
@@ -73,10 +80,24 @@ export class PickupsView {
         place.position.set(x, y, z);
         this.show(gun, i, gives.id);
       }
+      if (place.visible) {
+        this.ring(shown++, place);
+      }
       gun.rotation.y = this.time * 2;
       gun.position.y =
         (loot ? FALLEN.height : HEIGHT) + Math.sin(this.time * 2.6 + i) * 0.06;
     });
+    this.rings.count = shown;
+    this.rings.instanceMatrix.needsUpdate = true;
+  }
+
+  private ring(at: number, { position, scale }: Object3D): void {
+    const { pose } = this;
+    pose.position.copy(position);
+    pose.position.y += 0.02 * scale.y;
+    pose.scale.copy(scale);
+    pose.updateMatrix();
+    this.rings.setMatrixAt(at, pose.matrix);
   }
 
   /** Change l'arme d'une place de butin ; chaque modèle n'est fait qu'une fois */
@@ -105,13 +126,12 @@ function showcase(id: WeaponId, arsenal: Arsenal): Group {
   const box = new Box3();
   const both = ARMS[id].hold === "pair" ? [-0.12, 0.12] : [0];
   for (const side of both) {
-    const model = arsenal.make(id);
-    box.setFromObject(model);
+    box.setFromObject(arsenal.make(id));
     box.getSize(size);
     box.getCenter(middle).negate();
+    const model = arsenal.hang(id);
     model.position.copy(middle);
     model.position.x += side;
-    model.castShadow = true;
     tilted.add(model);
   }
   tilted.scale.setScalar(

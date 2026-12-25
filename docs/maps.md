@@ -514,4 +514,5 @@ Le sablier attend en A.
 - Un objet posé en ville ou au château se dessine dans `things.py`, à côté du script de la carte ; s'il est solide, il lui faut aussi son bloc dans `src/app/sim/`.
 - Les surprises sont des champs de `Room`, dans `src/app/sim/room.ts`, utilisables par toutes les cartes : gravité (`gravity`), tempête (`storms`), orage (`thunder`), tourelle (`turret`), pièce piégée (`trap`), passage secret (`secret` sur une porte) et vitre qui éclate au passage (`haunt` sur une vitre).
 - Pour ouvrir une carte à la horde : ses arrivées dans `Room.hordes`, et son nom dans `HORDE_MAPS` (`src/app/sim/maps.ts`).
+- Garder 80 appels de dessin au plus par vue, 100 pour la première image. Une arme visible dans le monde passe par `arsenal.hang` (`src/app/render/racks.ts`), jamais par une copie ; plusieurs petits objets animés vont dans un `Swarm` (`swarm.ts`) ; l'ombre d'un décor fixe passe par `shadow-only.ts`.
 - Augmenter `VERSION` dans `src/app/net/config.ts`.

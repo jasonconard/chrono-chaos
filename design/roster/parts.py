@@ -257,9 +257,9 @@ def incliner(rx,ry): return Matrix.Rotation(rx,3,'X')@Matrix.Rotation(ry,3,'Y')
 def poser(b,i,z0,rx=0,ry=0):
     """incline un chapeau, a partir du point i, autour du centre de son bord (hauteur z0)"""
     M,p=incliner(rx,ry),V((0,HY,z0)); b.v[i:]=[tuple(p+M@(V(v)-p)) for v in b.v[i:]]
-def tasse(z0,a,h,c,rx=0,ry=0):
-    """le creux du chapeau, pour le jeu : au-dessus du bord, les cheveux tiennent dans l'ellipsoide a x h x c"""
-    n=incliner(rx,ry)@Z; g=lambda k:round(k*BIG,4); return dict(centre=[0,round(1.66+(z0-1.66)*BIG-LOW,4),-HY],normale=[round(n.x,4),round(n.z,4),round(-n.y,4)],rayons=[g(a),g(h),g(c)])
+def tasse(z0,a,h,c,rx=0,ry=0,nuque=None):
+    """le creux du chapeau, pour le jeu : au-dessus du bord, les cheveux tiennent dans l'ellipsoide a x h x c ; nuque : (hauteur du bord, a, c) d'un couvre-nuque, ou ils rentrent aussi, derriere"""
+    n=incliner(rx,ry)@Z; g=lambda k:round(k*BIG,4); return dict(centre=[0,round(1.66+(z0-1.66)*BIG-LOW,4),-HY],normale=[round(n.x,4),round(n.z,4),round(-n.y,4)],rayons=[g(a),g(h),g(c)],**(dict(nuque=dict(bas=round(1.66+(nuque[0]-1.66)*BIG-LOW,4),rayons=[g(nuque[1]),g(nuque[2])])) if nuque else {}))
 NB=V((-.15,.16,1)).normalized()   # assiette du beret : plus haut devant
 def beret(b):   # Lucienne
     n=NB; u=(X-n*X.dot(n)).normalized(); v=n.cross(u); q=lambda h,k:V((0,HY+.002,1.844))+n*h-u*.018*k+v*.010*k
