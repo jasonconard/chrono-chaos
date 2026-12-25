@@ -1,6 +1,8 @@
+import { buildRoom } from "../craft/build-room";
 import type { Report } from "../craft/check";
 import { SAMPLES } from "../craft/samples";
 import { type Job, work } from "../craft/workshop";
+import { Nav } from "../sim/nav";
 import { ModelMaker } from "./craft-crew";
 
 /** Un ouvrier qui ne répond que quand on le lui dit */
@@ -143,14 +145,23 @@ describe("la maquette demandée à un ouvrier", () => {
   });
 
   it("contrôle vite, même la plus grande carte", () => {
-    // (180 ms sur un ordinateur libre ; le meilleur de cinq, avec beaucoup de marge :
-    // les tests se partagent la machine)
-    const times = Array.from({ length: 5 }, () => {
+    // (180 ms sur un ordinateur libre. Comparé à ce qu'il faut pour bâtir la carte et
+    // relier ses cases, mesuré en même temps (1,7 fois) : les tests se partagent la machine)
+    const during = (act: () => unknown) => {
       const from = performance.now();
-      const [report] = work({ type: "inspect", plan: grande }, () => 0);
-      expect((report as Report).modes).toContain("solo");
+      act();
       return performance.now() - from;
-    });
-    expect(Math.min(...times)).toBeLessThan(1500);
+    };
+    const times = Array.from({ length: 4 }, () => [
+      during(() => work({ type: "inspect", plan: grande }, () => 0)),
+      during(() => {
+        const { blocks, leap, home } = buildRoom(grande);
+        return new Nav(blocks, leap, home);
+      }),
+    ]);
+    const best = (at: number) => Math.min(...times.map((one) => one[at]!));
+    const [report] = work({ type: "inspect", plan: grande }, () => 0);
+    expect((report as Report).modes).toContain("solo");
+    expect(best(0) / best(1)).toBeLessThan(5);
   });
 });

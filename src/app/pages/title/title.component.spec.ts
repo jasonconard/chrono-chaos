@@ -171,8 +171,8 @@ describe("l'écran titre", () => {
         await new Promise((done) => setTimeout(done));
         await fixture.whenStable();
       };
-      await settle();
       const main = page.querySelector<HTMLButtonElement>(".button-main")!;
+      await vi.waitFor(() => expect(main.textContent).not.toContain("…"));
       return { page, go, main, settle };
     };
     const put = (plan: unknown) =>

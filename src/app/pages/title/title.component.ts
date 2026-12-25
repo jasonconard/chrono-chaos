@@ -2,13 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Injector,
   inject,
   signal,
 } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import { allows } from "../../game/craft-modes";
 import { fitSet, loadLoadout, saveLoadout } from "../../game/loadout";
-import { SHELF } from "../../game/map-shelf";
 import {
   MODE_NAMES,
   inMode,
@@ -48,7 +48,7 @@ export class TitleComponent {
   protected readonly mode = MODE_NAMES[this.rules.mode];
   /** La carte de l'appareil choisie, si elle est encore là et permet ce mode */
   private readonly mine = this.loadout.mine
-    ? this.findMine(this.loadout.mine)
+    ? this.findMine(this.loadout.mine).catch(() => null)
     : null;
   /** (sans nom, le temps de la retrouver) */
   protected readonly map = signal(this.mine ? "…" : this.official());
@@ -107,7 +107,10 @@ export class TitleComponent {
   }
 
   private async findMine(id: string) {
-    const map = await inject(SHELF).find(id);
+    const injector = inject(Injector);
+    // (téléchargé seulement si l'on a choisi une de ses cartes)
+    const { SHELF } = await import("../../game/map-shelf");
+    const map = await injector.get(SHELF).find(id);
     return allows(map, this.rules.mode) ? map : null;
   }
 
