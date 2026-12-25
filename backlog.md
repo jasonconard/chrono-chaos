@@ -62,6 +62,16 @@ Dans l'ordre, après la Planète K et la Villa Sépulcre.
 | 🟠 | Le Colosse | Un géant contre tous ; qui l'abat prend sa place : à essayer, et ses pas à écouter |
 | 🟠 | Protection rapprochée | Deux manches, camps inversés : le protégé qui tient le plus longtemps gagne. À essayer |
 
+## Idées du 25 décembre 2026, pour plus tard
+
+| État | Sujet | Détail |
+| --- | --- | --- |
+| 🔵 | Zombies : de vrais sons | On les entend grommeler quand ils s'approchent. Aujourd'hui, seulement une voix râpeuse sur leurs cris |
+| 🔵 | Zombies : leur démarche | Ils titubent, et trébuchent parfois. À voir avec la question des morts-vivants créés, plus haut |
+| 🔵 | Zombies : des atouts | Selon la sorte : jet d'acide, force augmentée… À doser avec la difficulté de la Horde |
+| 🔵 | Radar | En haut à gauche de l'écran ; se désactive dans les règles de l'Arcade |
+| 🔵 | Bourbon Alley : les chats | Si on leur tire dessus, ils nous sautent au visage, et peuvent nous tuer |
+
 ## En ligne et publication
 
 | État | Sujet | Détail |
