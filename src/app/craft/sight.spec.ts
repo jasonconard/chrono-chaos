@@ -130,3 +130,36 @@ describe("où se poserait ce qu'on tient", () => {
     expect(at.x).toBeCloseTo(8.4, 0);
   });
 });
+
+describe("dans un bâtiment", () => {
+  // Le mur du fond du saloon est à 1,75 m du nord de son emprise
+  const inside = (piece: string, x: number, z: number, more = {}): Blueprint =>
+    planOf({
+      ...{ halls: [], things: [{ piece, x, z, y: 0.2, ...more }] },
+      houses: [{ id: "saloon", x: 8, z: 8 }],
+    });
+
+  it("on vise ses meubles, mais pas à travers ses murs", () => {
+    const plan = inside("table-jeu", 15, 13);
+    const from = (x: number, z: number) => {
+      const { sight, ray } = look(plan, eye(x, z), [15, 0.9, 13]);
+      return sight.aim(ray);
+    };
+    expect(from(17, 13)).toMatchObject({ at: 0 });
+    // Du nord, derrière le mur du fond
+    expect(from(15, 8.5)).toBeNull();
+  });
+
+  it("on pose sur son plancher, en bas comme à l'étage", () => {
+    const plan = inside("table-jeu", 15, 13);
+    const reach = (level: number) => {
+      const { sight, ray } = look(plan, eye(17, 13, level), [
+        ...([17.5, level * STOREY, 12.2] as const),
+      ]);
+      return sight.reach(ray);
+    };
+    expect(reach(0)).toMatchObject({ level: 0 });
+    expect(reach(0).up).toBeCloseTo(0.2);
+    expect(reach(1).level).toBe(1);
+  });
+});
