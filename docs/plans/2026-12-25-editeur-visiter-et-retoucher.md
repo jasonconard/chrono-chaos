@@ -59,15 +59,15 @@ Fichiers à lui : `design/kit/`, `src/assets/kit/`, `tools/decor-shapes.mjs`, `t
 - Chercher **tous** les endroits qui lisent un `Joint` (`grep` sur `"door"`, `"rail"`, `isOpening`, `walled`) : `lattice`, `build-room`, `place-pieces`, `caps`, `glow`, `lanes`, `obstacles`, `clutter`, `check`, `repair`, `modules`, `magnet`, `read`.
 - Le panneau « Murs » montre neuf choix à 827 px sans rien couper, avec leurs icônes : « Battants » après « Porte », « Barreaux » après « Balustrade ».
 - La carte modèle « À la Dernière Soif » reçoit des battants à l'entrée de son saloon, et une cellule fermée par des barreaux là où elle en a une (sinon, seulement les battants).
-- [ ] Tests : battants entre deux salles → les chemins passent, aucun bloc en travers ; barreaux → un corps est arrêté, un tir non, la salle derrière est signalée fermée ; tourner ou déplacer une salle les emporte ; une carte 2B se relit à l'identique ; une pièce inconnue ne fait pas refuser la carte autrement qu'aujourd'hui.
-- [ ] `craft-check` : 0 chevauchement ; les cases visitées des trois modèles ne baissent pas. Une capture de chaque pièce, dehors et dedans, regardée. Commit.
+- [x] Tests : battants entre deux salles → les chemins passent, aucun bloc en travers ; barreaux → un corps est arrêté, un tir non, la salle derrière est signalée fermée ; tourner ou déplacer une salle les emporte ; une carte 2B se relit à l'identique ; une pièce inconnue ne fait pas refuser la carte autrement qu'aujourd'hui.
+- [x] `craft-check` : 0 chevauchement ; les cases visitées des trois modèles ne baissent pas. Une capture de chaque pièce, dehors et dedans, regardée. Commit.
 
 ### Tâche 2 : les formes de collision
 
 - Comparer, pour les 37 objets solides du kit, ce qu'on voit et ce qui arrête : `design/decors/shapes.json` note déjà chaque objet (tirs qui se trompent). Regarder chaque objet mal noté sur une image, boîtes dessinées par-dessus.
 - Corriger ce qui se remarque en jeu : un corps qui traverse un pied de château d'eau, une balle arrêtée en l'air, un grillage de guichet qu'on enjambe, un puits qu'on ne peut pas longer. Les corrections à la main vivent dans l'outil (`tools/decor-shapes.mjs`, une table `BY_HAND`), pour survivre à une relance ; `shapes.ts` reste écrit par l'outil.
-- [ ] Test : chaque solide arrête un corps qui marche dessus depuis les quatre côtés, et un tir tiré en son milieu ; aucun ne dépasse sa `box` de plus de 5 cm.
-- [ ] `craft-check` et les tests de `craft/` passent. Commit avec la liste des objets corrigés.
+- [x] Test : chaque solide arrête un corps qui marche dessus depuis les quatre côtés, et un tir tiré en son milieu ; aucun ne dépasse sa `box` de plus de 5 cm.
+- [x] `craft-check` et les tests de `craft/` passent. Commit avec la liste des objets corrigés.
 
 ---
 
@@ -112,8 +112,8 @@ class CraftView {
 - Montrer : une seule soudure sans carré (`weld(…, Infinity)`), même matière, ombre comprise. Sa lumière vient des points voisins déjà calculés (`made.samples`, `light`), une par objet : un objet dans une pièce sombre ne doit pas briller. La flamme d'une lampe brille.
 - `held` change à chaque image pendant qu'on vise : ne pas ressouder si l'objet a seulement bougé ou tourné, déplacer le maillage.
 - `renew` pendant un autre `renew` : le dernier gagne, rien ne reste en mémoire. Les objets neufs disparaissent au moment où leur carré arrive, pas avant.
-- [ ] Tests : `changesOf` sur ajouter, déplacer (avec ce qui est dessus), tourner, remplacer, supprimer, défaire ; `spans` : cacher un objet retire exactement ses triangles, sur les trois modèles ; `retouch` puis retour à la carte d'origine rend l'index d'origine à l'octet près ; `sameShell` faux dès qu'une salle, le terrain ou l'heure change.
-- [ ] Mesure sur « Concession 13 », notée dans le commit : `retouch` sous 5 ms, pire image de `renew` sous 16 ms. Commit.
+- [x] Tests : `changesOf` sur ajouter, déplacer (avec ce qui est dessus), tourner, remplacer, supprimer, défaire ; `spans` : cacher un objet retire exactement ses triangles, sur les trois modèles ; `retouch` puis retour à la carte d'origine rend l'index d'origine à l'octet près ; `sameShell` faux dès qu'une salle, le terrain ou l'heure change.
+- [x] Mesure sur « Concession 13 », notée dans le commit : `retouch` sous 5 ms, pire image de `renew` sous 16 ms. Commit.
 
 ### Tâche 4 : refaire la lumière en arrière-plan
 
@@ -130,7 +130,7 @@ export class Relight {
 
 - `CraftCrew` gagne `bake(plan, kit): Promise<Baked>` (souder, puis éclairer), que `CraftView.load` utilise aussi. Les ouvriers restent embauchés pendant toute la visite.
 - Un ouvrier qui échoue est remplacé, et la demande suivante marche.
-- [ ] Tests : dix demandes de suite → deux calculs, le dernier rendu est celui de la dernière carte ; `dismiss` au milieu → nul, plus aucun ouvrier ; une erreur puis une réussite. Commit.
+- [x] Tests : dix demandes de suite → deux calculs, le dernier rendu est celui de la dernière carte ; `dismiss` au milieu → nul, plus aucun ouvrier ; une erreur puis une réussite. Commit.
 
 ---
 
@@ -149,13 +149,13 @@ export function sightOf(plan: Blueprint, blocks: readonly Block[], ray: Ray, shi
 export function reachOf(…): Spot;
 ```
 
-- [ ] Tests : au milieu d'une salle, dans un mur, sur un comptoir, étage sans sol à cet endroit, carte vide ; viser à travers un mur → rien, à travers une porte ou des barreaux → oui ; viser le ciel → l'objet reste à 6 m.
+- [x] Tests : au milieu d'une salle, dans un mur, sur un comptoir, étage sans sol à cet endroit, carte vide ; viser à travers un mur → rien, à travers une porte ou des barreaux → oui ; viser le ciel → l'objet reste à 6 m.
 
 ### Tâche 6 : la visite en marche
 
 `game/visit.ts` : `Visit.start(options)`, `show(plan, held, marks)`, `pose()`, `photo()`, `dispose()`. Mêmes commandes, scène et corps que le jeu ; vitres, choses à casser, armes et soins montrés ; ambiance et pas entendus. `retouch` d'abord, `Relight` ensuite ; si `retouch` dit non, la carte se recharge entière et l'on reste où l'on est, reposé sur le sol le plus proche.
 
-- [ ] Tests : ce qu'on demande au clavier et à la manette (`visit-pad`), un meuble posé sur soi, une salle défaite sous ses pieds.
+- [x] Tests : ce qu'on demande au clavier et à la manette (`visit-pad`), un meuble posé sur soi, une salle défaite sous ses pieds.
 
 ### Tâche 7 : l'écran de visite
 
@@ -172,16 +172,18 @@ export function reachOf(…): Spot;
 | Défaire, refaire | boutons | Ctrl + Z, Ctrl + Y | croix gauche, droite |
 | Lâcher, remonter au plan | boutons | P ; Échap libère la souris | Start |
 
-- [ ] Tests d'écran : rien de visé → seul « Ajouter » ; viser → six actions ; prendre, poser, défaire ; remonter → la caméra et l'étage d'avant.
+- [x] Tests d'écran : rien de visé → seul « Ajouter » ; viser → six actions ; prendre, poser, défaire ; remonter → la caméra et l'étage d'avant.
 
 ### Tâche 8 : cinq bots, la photo, le retour
 
 - `/jeu` libre, sans score ni fin, au même endroit, avec la lumière déjà calculée ; la pause et la barre du haut ramènent à la visite.
 - `SavedMap.posed?: true` : la vignette a été prise à la main.
-- [ ] Tests : une partie libre ne s'arrête jamais ; la photo prise n'est pas remplacée en quittant ; une copie la garde.
+- [x] Tests : une partie libre ne s'arrête jamais ; la photo prise n'est pas remplacée en quittant ; une copie la garde.
 
 ## Fin
 
-- [ ] Suite entière, lint, build, `craft-check`, `decors --check`.
-- [ ] Essai dans Chrome aux deux tailles, au doigt simulé, au clavier et à la souris ; mode de secours WebGL.
-- [ ] `docs/editeur-de-cartes.md`, `README.md`, `backlog.md`. App installée sur le téléphone.
+- [x] Suite entière, lint, build, `craft-check`, `decors --check`.
+- [x] Essai dans Chrome aux deux tailles, au doigt simulé, au clavier et à la souris ; mode de secours WebGL.
+- [x] `docs/editeur-de-cartes.md`, `README.md`, `backlog.md`. App installée sur le téléphone.
+
+Reste à essayer sur de vrais appareils : la visite au doigt sur le téléphone, une vraie manette, et les sons.

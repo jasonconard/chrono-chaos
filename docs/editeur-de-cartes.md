@@ -92,7 +92,7 @@ Dans tous les cas, l'éditeur produit une `Room` ordinaire (`src/app/sim/room.ts
 Chaque étape se joue sur le téléphone.
 
 1. **Essai technique et maquettes, en parallèle.** Un petit kit western, une carte assemblée en code, ses lampes calculées, installée sur le téléphone. En même temps, les écrans dans Pencil.
-2. **Construire et jouer.** L'éditeur en western : salles et murs modifiables, objets, armes, départs, contrôle, lumière, essai avec bots, sauvegarde. En trois livraisons : [2A, bâtir et jouer](plans/2026-12-25-editeur-batir-et-jouer.md) ; [2B, meubler et régler le jeu](plans/2026-12-25-editeur-meubler-et-regler.md) ; 2C, visiter et retoucher.
+2. **Construire et jouer.** L'éditeur en western : salles et murs modifiables, objets, armes, départs, contrôle, lumière, essai avec bots, sauvegarde. En trois livraisons : [2A, bâtir et jouer](plans/2026-12-25-editeur-batir-et-jouer.md) ; [2B, meubler et régler le jeu](plans/2026-12-25-editeur-meubler-et-regler.md) ; [2C, visiter et retoucher](plans/2026-12-25-editeur-visiter-et-retoucher.md).
 3. **Dehors.** Terrain, horizons, bords, et bâtiments de la ville posés tels quels.
 4. **Partager et démarrer vite.** En ligne, par fichier, modèles, carte au hasard.
 5. **Mécanismes et surprises.** Dont l'ordinateur et sa mitrailleuse.
@@ -141,9 +141,9 @@ Ce que l'étape 2 en retient :
 - **Les bots** ne vont pas là où il n'y a rien à ramasser : le contrôle signale les salles sans arme ni soin, et les accès bouchés par un objet.
 - **Un escalier** demande 2 cases libres au pied et à l'arrivée.
 - **La lumière** se calcule par point, pas par image : pas d'ombre nette sous les lampes, mais on allume et on éteint un circuit sans rien recalculer.
-- **11 % des objets solides** ont une forme de collision trop approximative (cages, garde-corps, puits) : à reprendre à la main.
+- **11 % des objets solides** avaient une forme de collision trop approximative (cages, garde-corps, puits) : reprise à la main à l'étape 2C.
 
-Pas encore essayés : le relief, les bâtiments à démonter, le mode de secours sans WebGPU.
+Pas encore essayés : le relief, les bâtiments à démonter.
 
 ### L'étape 2A, en bref
 
@@ -174,7 +174,35 @@ Jouer reste possible à tout moment : ce qui manque pour « Chacun pour soi » s
 
 Au clavier et à la manette, le viseur est au milieu : Entrée ou A choisit, une seconde fois prend en main ; les gâchettes hautes changent d'onglet.
 
-Pas encore là : la visite à la première personne et les pièces de mur manquantes (2C), l'horizon et les bords (étape 3), les cartes en ligne et en Ligue (étape 4), les circuits de lampes et leurs interrupteurs (étape 5), les autres univers que le western.
+### L'étape 2C, en bref
+
+En haut, **« Visiter »** (V au clavier, Start à la manette) descend à pied dans la carte, là où l'on regardait. « Au plan » remonte à la même vue et au même étage. Ce qu'on y change se voit aussitôt.
+
+- **Viser un objet**, à 8 m au plus, l'encadre et fait apparaître ses actions : **Déplacer**, **Tourner**, **Remplacer**, **Copier**, **Supprimer**. Sinon, seul **« Ajouter »** reste à l'écran, toujours à la même place.
+- **Tenir un objet** : il suit le regard, à 6 m au plus, avec le même aimant que sur la maquette. « Tourner », « Aimant », « Annuler », « Poser ».
+- **Ajouter ou remplacer** ouvre la bande des objets et des lots de l'onglet « Décor ».
+- **La lumière** se refait en arrière-plan : l'ombre et la lueur d'une lampe déplacée arrivent quelques secondes après elle.
+- **Seul ou avec 5 bots** : avec les bots, on garde sa place et son regard, on a une arme, et la partie n'a ni score ni fin. « Seul » ramène là où l'on est.
+- **Photo** : ce qu'on voit devient la vignette de la carte. Elle n'est plus remplacée ensuite, sauf par une autre photo.
+
+| | Clavier et souris | Manette |
+| --- | --- | --- |
+| Prendre, poser | Clic | RT |
+| Tourner | R | X |
+| Remplacer | A | Y |
+| Copier | E | LT |
+| Ajouter | F | RB |
+| Supprimer | Suppr | Croix bas |
+| Annuler | C | B |
+| Défaire, refaire | Ctrl + Z, Ctrl + Y | Croix gauche, droite |
+| Photo | O | Croix haut |
+| Boutons du haut | P | Start |
+
+Deux nouveaux murs : **Battants**, une ouverture à portes de saloon, et **Barreaux**, qui arrêtent les joueurs mais ni les balles ni les regards.
+
+Dix objets arrêtent maintenant là où on les voit : comptoir, puits, château d'eau, cheval, âne, diligence, table de jeu, table tonneau, lit et niche. Les corrections vivent dans `tools/decor-shapes.mjs` (`BY_HAND`). Restent trois écarts : on traverse les brancards de la charrette, une balle passe entre les rayons des roues de la diligence, et sous le bord du toit des latrines.
+
+Pas encore là : l'horizon et les bords (étape 3), les cartes en ligne et en Ligue (étape 4), les circuits de lampes et leurs interrupteurs (étape 5), les autres univers que le western.
 
 Outils : `node tools/kit-sizes.mjs` après un changement du kit (`design/kit/western.py`), `node tools/lot-vignettes.mjs` après un changement de lot.
 
