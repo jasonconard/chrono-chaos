@@ -3,15 +3,14 @@ import {
   DirectionalLight,
   HemisphereLight,
   OrthographicCamera,
-  RenderTarget,
   Scene,
-  SRGBColorSpace,
   Vector3,
 } from "three/webgpu";
 import type { CharacterView } from "./character-view";
 import { disposeTree } from "./dispose";
 import { squeeze } from "./portrait-size";
 import type { CreatedRenderer } from "./renderer-factory";
+import { shrunk, snapshot } from "./snapshot";
 
 /** Les mêmes réglages que design/roster/thumbs.py, pour les images de la troupe */
 const SIZE = { width: 240, height: 440 } as const;
@@ -25,7 +24,7 @@ const FINE = 4;
 
 /** Son image en pied, au repos, sur fond transparent (data:image/webp) */
 export async function portraitOf(
-  { renderer, api }: CreatedRenderer,
+  gpu: CreatedRenderer,
   body: CharacterView,
 ): Promise<string> {
   const scene = new Scene();
@@ -61,67 +60,21 @@ export async function portraitOf(
   camera.lookAt(aim);
   camera.updateProjectionMatrix();
 
-  const width = SIZE.width * FINE;
-  const height = SIZE.height * FINE;
-  const target = new RenderTarget(width, height, {
-    colorSpace: SRGBColorSpace,
-  });
   try {
-    const before = renderer.getRenderTarget();
-    renderer.setRenderTarget(target);
-    renderer.render(scene, camera);
-    renderer.setRenderTarget(before);
-    const pixels = (await renderer.readRenderTargetPixelsAsync(
-      target,
-      ...([0, 0, width, height] as const),
-    )) as Uint8Array;
-    return drawn(pixels, width, height, api === "webgl2");
+    const large = await snapshot(
+      ...([gpu, scene, camera] as const),
+      ...([SIZE.width * FINE, SIZE.height * FINE] as const),
+    );
+    // (réduire de moitié à chaque fois garde les traits fins du visage)
+    const middle = shrunk(large, large.width / 2, large.height / 2);
+    return squeeze((scale, quality) =>
+      shrunk(middle, SIZE.width * scale, SIZE.height * scale).toDataURL(
+        "image/webp",
+        quality,
+      ),
+    );
   } finally {
-    target.dispose();
     scene.remove(body.root);
     disposeTree(scene);
   }
 }
-
-/** Les pixels lus, réduits à la taille des images de la troupe */
-function drawn(
-  pixels: Uint8Array,
-  width: number,
-  height: number,
-  upsideDown: boolean,
-): string {
-  const large = canvasOf(width, height);
-  const image = new ImageData(width, height);
-  const row = width * 4;
-  for (let y = 0; y < height; y++) {
-    const from = (upsideDown ? height - 1 - y : y) * row;
-    image.data.set(pixels.subarray(from, from + row), y * row);
-  }
-  large.getContext("2d")!.putImageData(image, 0, 0);
-  // (réduire de moitié à chaque fois garde les traits fins du visage)
-  const middle = shrunk(large, width / 2, height / 2);
-  return squeeze((scale, quality) =>
-    shrunk(middle, SIZE.width * scale, SIZE.height * scale).toDataURL(
-      "image/webp",
-      quality,
-    ),
-  );
-}
-
-function shrunk(
-  from: HTMLCanvasElement,
-  width: number,
-  height: number,
-): HTMLCanvasElement {
-  const to = canvasOf(width, height);
-  const context = to.getContext("2d")!;
-  context.imageSmoothingQuality = "high";
-  context.drawImage(from, 0, 0, to.width, to.height);
-  return to;
-}
-
-const canvasOf = (width: number, height: number): HTMLCanvasElement =>
-  Object.assign(document.createElement("canvas"), {
-    width: Math.round(width),
-    height: Math.round(height),
-  });

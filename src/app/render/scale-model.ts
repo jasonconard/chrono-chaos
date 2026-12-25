@@ -1,0 +1,339 @@
+import {
+  BufferAttribute,
+  BufferGeometry,
+  DirectionalLight,
+  Group,
+  HemisphereLight,
+  Mesh,
+  MeshLambertNodeMaterial,
+  NearestFilter,
+  type Node,
+  PerspectiveCamera,
+  Scene,
+  SRGBColorSpace,
+  type Texture,
+  TextureLoader,
+  Vector4,
+} from "three/webgpu";
+import {
+  attribute,
+  float,
+  mix,
+  positionGeometry,
+  positionWorld,
+  step,
+  texture,
+  transformNormalToView,
+  uniform,
+  uv,
+  varying,
+  vec3,
+} from "three/tsl";
+import { FREE_WALL, type Side, STOREY } from "../craft/blueprint";
+import { LOW } from "../craft/caps";
+import type { Model } from "../craft/model";
+import type { Ray } from "../craft/pick";
+import type { Zone } from "../craft/weld";
+import { KIT } from "./craft-crew";
+import { discard, disposeTree } from "./dispose";
+import { type Ghost, Marks, type Volume } from "./marks";
+import { FOV, Orbit } from "./orbit";
+import { pixelRatio } from "./pixel-ratio";
+import { pixelTexture } from "./pixel-textures";
+import { type CreatedRenderer, createRenderer } from "./renderer-factory";
+import { shrunk, snapshot } from "./snapshot";
+
+export type { Ghost, Volume } from "./marks";
+
+/** Un mur descend ou remonte en un quart de seconde */
+const FALL = 14;
+/** Les étages d'en dessous restent dans l'ombre de celui qu'on regarde */
+const DEEP = 0.5;
+/** Un sable plus soutenu que les planchers : les salles s'en détachent */
+const EARTH = vec3(0.84, 0.65, 0.47);
+/** Les creux tirent vers le bleu du ciel */
+const COOL = vec3(0.86, 0.92, 1.12);
+/** La vignette d'une carte, dessinée quatre fois plus grande */
+const PHOTO = { width: 320, height: 200, fine: 4 } as const;
+
+const coarse = () => window.matchMedia("(pointer: coarse)").matches;
+
+/**
+ * La maquette de l'éditeur, vue de haut. Elle ne se redessine que si quelque chose a
+ * changé. Les murs qui cachent une salle sont coupés par la carte graphique, d'après ce
+ * que la caméra a devant elle : tourner la vue ne refait aucun maillage.
+ */
+export class ScaleModel {
+  /** La vue a changé : replacer les poignées. Appelé juste avant de dessiner */
+  onView: () => void = () => undefined;
+  private readonly scene = new Scene();
+  private readonly camera = new PerspectiveCamera(FOV, 1, 1, 300);
+  private readonly marks = new Marks();
+  private readonly resize = new ResizeObserver(() => this.fit());
+  private body = new Group();
+  private readonly paint: MeshLambertNodeMaterial;
+  private readonly sand: MeshLambertNodeMaterial;
+  private readonly maps: readonly Texture[];
+  /** Où en est la coupe, par côté : nord, sud, ouest, est (0 : entier, 1 : coupé) */
+  private readonly cut = uniform(new Vector4());
+  private readonly floor = uniform(0);
+  private readonly shade = uniform(1);
+  private frame = 0;
+  private last = 0;
+  private moved = true;
+  private gone = false;
+
+  /** `forceWebGL` : le mode de secours, pour l'essayer */
+  static async start(
+    canvas: HTMLCanvasElement,
+    orbit: Orbit,
+    forceWebGL = false,
+  ): Promise<ScaleModel> {
+    const [gpu, map] = await Promise.all([
+      createRenderer(canvas, forceWebGL),
+      new TextureLoader().loadAsync(`${KIT}.webp`),
+    ]);
+    map.magFilter = NearestFilter;
+    map.colorSpace = SRGBColorSpace;
+    map.flipY = false;
+    return new ScaleModel(canvas, orbit, gpu, map);
+  }
+
+  private constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly orbit: Orbit,
+    private readonly gpu: CreatedRenderer,
+    map: Texture,
+  ) {
+    const earth = pixelTexture("sand");
+    this.maps = [map, earth];
+    this.paint = this.material(texture(map, uv()).rgb);
+    this.sand = this.material(
+      texture(earth, positionWorld.xz.div(2)).rgb.mul(EARTH),
+    );
+    const sun = new DirectionalLight("#ffcb8c", 3.3);
+    sun.position.set(-7, 9, 6);
+    const sky = new HemisphereLight("#dfe2ff", "#c08a62", 1.9);
+    this.scene.add(sky, sun, this.body, this.marks.root);
+    orbit.onMove = () => {
+      this.moved = true;
+      this.wake();
+    };
+    this.resize.observe(canvas);
+    this.fit();
+  }
+
+  /** Remplace la maquette ; l'ancienne reste à l'écran jusque-là */
+  show({ zones, ground, shift, shown }: Model): void {
+    if (this.gone) {
+      return;
+    }
+    const body = new Group();
+    // (tout se compte dans le repère de la carte : rien ne saute quand elle grandit)
+    body.position.set(-shift[0], 0, -shift[1]);
+    for (const zone of zones) {
+      body.add(new Mesh(geometryOf(zone), this.paint));
+    }
+    if (ground) {
+      body.add(new Mesh(geometryOf(ground), this.sand));
+    }
+    const first = this.body.children.length === 0;
+    this.clear();
+    this.body = body;
+    this.scene.add(body);
+    this.floor.value = shown.level * STOREY;
+    this.shade.value = shown.roofs ? 1 : DEEP;
+    if (this.orbit.level !== shown.level) {
+      this.orbit.level = shown.level;
+    }
+    if (first) {
+      this.settle(1);
+    }
+    this.wake();
+  }
+
+  ghost(ghost: Ghost | null): void {
+    this.marks.ghost(ghost);
+    this.wake();
+  }
+
+  /** La salle choisie, et le côté qu'on règle */
+  picked(rect: Volume | null, side?: Side): void {
+    this.marks.picked(rect, side);
+    this.wake();
+  }
+
+  /** Des pixels de la vue au repère de la carte */
+  ray(x: number, y: number): Ray {
+    return this.orbit.ray(x, y);
+  }
+
+  project(x: number, y: number, z: number): [number, number] {
+    return this.orbit.project(x, y, z);
+  }
+
+  /** Toute la carte telle qu'on la voit, sans ce qu'on est en train d'y faire */
+  async photo(): Promise<string> {
+    const { width, height, fine } = PHOTO;
+    const camera = this.camera.clone();
+    const view = new Orbit(this.orbit.bounds);
+    view.state.yaw = this.orbit.state.yaw;
+    view.level = this.orbit.level;
+    view.resize(width, height);
+    // (les coins du terrain peuvent sortir : on veut voir les salles)
+    view.zoom(1.35);
+    place(camera, view, width / height);
+    this.marks.root.visible = false;
+    try {
+      const shot = snapshot(
+        ...([this.gpu, this.scene, camera] as const),
+        ...([width * fine, height * fine] as const),
+      );
+      // (l'image est dessinée tout de suite, puis lue : on peut remettre les marques)
+      this.marks.root.visible = true;
+      const large = await shot;
+      const middle = shrunk(large, 2 * width, 2 * height);
+      return shrunk(middle, width, height).toDataURL("image/webp", 0.8);
+    } finally {
+      this.marks.root.visible = true;
+      this.wake();
+    }
+  }
+
+  dispose(): void {
+    this.gone = true;
+    cancelAnimationFrame(this.frame);
+    this.resize.disconnect();
+    this.orbit.onMove = () => undefined;
+    this.marks.dispose();
+    this.clear();
+    disposeTree(this.scene);
+    [this.paint, this.sand, ...this.maps].forEach((one) => one.dispose());
+    this.gpu.renderer.dispose();
+  }
+
+  private clear(): void {
+    ([...this.body.children] as Mesh[]).forEach(discard);
+    this.body.removeFromParent();
+  }
+
+  private wake(): void {
+    if (this.frame === 0 && !this.gone) {
+      this.frame = requestAnimationFrame((time) => this.draw(time));
+    }
+  }
+
+  private draw(time: number): void {
+    this.frame = 0;
+    const dt = Math.min(0.05, (time - this.last) / 1000);
+    this.last = time;
+    const still = this.settle(1 - Math.exp(-FALL * dt));
+    place(this.camera, this.orbit, this.camera.aspect);
+    if (this.moved) {
+      this.moved = false;
+      this.onView();
+    }
+    this.gpu.renderer.render(this.scene, this.camera);
+    if (!still) {
+      this.wake();
+    }
+  }
+
+  /** Rapproche la coupe de ce que la vue demande ; vrai quand elle y est */
+  private settle(share: number): boolean {
+    const ahead = this.orbit.ahead();
+    const now = this.cut.value.toArray();
+    let still = true;
+    now.forEach((value, k) => {
+      const goal = (ahead >> k) & 1;
+      const next = value + (goal - value) * share;
+      const close = Math.abs(goal - next) < 0.01;
+      now[k] = close ? goal : next;
+      still &&= close;
+    });
+    this.cut.value.fromArray(now);
+    return still;
+  }
+
+  private fit(): void {
+    const { clientWidth: w, clientHeight: h } = this.canvas;
+    if (w === 0 || h === 0) {
+      return;
+    }
+    const { renderer } = this.gpu;
+    renderer.setPixelRatio(pixelRatio(devicePixelRatio, coarse()));
+    renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.orbit.resize(w, h);
+    this.wake();
+  }
+
+  /**
+   * Une lumière simple, et la coupe : le quatrième octet de la normale (caps.ts) dit de
+   * quels côtés d'un mur il y a une salle. On coupe si la caméra a l'un d'eux devant elle.
+   */
+  private material(paint: Node<"vec3">): MeshLambertNodeMaterial {
+    const material = new MeshLambertNodeMaterial();
+    const facing = attribute<"vec4">("facing", "vec4");
+    const flags = facing.w.mul(127).round();
+    const bit = (k: number) =>
+      flags
+        .div(2 ** k)
+        .floor()
+        .mod(2);
+    const { x, y, z, w } = this.cut;
+    const cut = bit(0)
+      .mul(x)
+      .max(bit(1).mul(y))
+      .max(bit(2).mul(z))
+      .max(bit(3).mul(w));
+    const [drop, gone] = [bit(4), bit(5)];
+    const fall = cut.mul(FREE_WALL - LOW);
+    material.positionNode = vec3(
+      positionGeometry.x,
+      positionGeometry.y.sub(drop.mul(fall)),
+      positionGeometry.z,
+    );
+    // Rien n'est caché tant que ce mur est entier ; son dessus, lui, descend avec la coupe
+    const whole = float(1).sub(step(0.001, cut));
+    const limit = varying(
+      this.floor
+        .add(FREE_WALL)
+        .sub(fall)
+        .add(whole.add(drop).mul(99))
+        .sub(gone.mul(float(1).sub(whole)).mul(99)),
+    );
+    material.maskNode = positionWorld.y.lessThan(limit);
+    material.normalNode = varying(
+      transformNormalToView(facing.xyz),
+    ).normalize();
+    const deep = step(positionWorld.y, this.floor.sub(0.06));
+    const kept = attribute<"vec4">("color", "vec4");
+    material.colorNode = paint
+      .mul(kept.rgb)
+      .mul(kept.a)
+      .mul(mix(COOL, vec3(1), kept.a))
+      .mul(float(1).sub(deep.mul(float(1).sub(this.shade))));
+    return material;
+  }
+}
+
+function place(camera: PerspectiveCamera, orbit: Orbit, aspect: number): void {
+  const { eye, aim } = orbit.pose();
+  camera.position.set(...eye);
+  camera.lookAt(...aim);
+  camera.aspect = aspect;
+  camera.near = Math.max(0.5, orbit.state.far * 0.15);
+  camera.far = orbit.state.far * 2 + 90;
+  camera.updateProjectionMatrix();
+}
+
+function geometryOf(zone: Zone): BufferGeometry {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(zone.places, 3));
+  geometry.setAttribute("facing", new BufferAttribute(zone.normals, 4, true));
+  geometry.setAttribute("uv", new BufferAttribute(zone.uvs, 2, true));
+  geometry.setAttribute("color", new BufferAttribute(zone.colors, 4, true));
+  geometry.setIndex(new BufferAttribute(zone.index, 1));
+  return geometry;
+}

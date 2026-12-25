@@ -12,6 +12,9 @@ export const DROP = 16;
 /** Disparaît dès qu'on coupe : le dessus d'une porte */
 export const GONE = 32;
 
+/** À quelle hauteur on coupe un mur qui cache une salle (m) */
+export const LOW = 1.1;
+
 /** Un mur coupé montre du bois sombre, quel que soit l'habillage */
 export const RAW = DRESSES["saloon"]!;
 
@@ -57,7 +60,16 @@ function part(
 
 /** Juste derrière le nu du mur : ils ne se disputent pas les pixels */
 const IN = HALF - 0.012;
-const high: Point = [0, FREE_WALL, 0];
+/** Le tour d'un poteau carré, en deux moitiés : une matière ne fait que 2 m de haut */
+const column = [0, FREE_WALL / 2].flatMap((y) => {
+  const high: Point = [0, FREE_WALL / 2, 0];
+  return [
+    [[IN, y, IN], high, [-2 * IN, 0, 0]],
+    [[IN, y, -IN], high, [0, 0, 2 * IN]],
+    [[-IN, y, -IN], high, [2 * IN, 0, 0]],
+    [[-IN, y, IN], high, [0, 0, -2 * IN]],
+  ] as const;
+});
 
 export const CAPS: Kit = new Map([
   // Le dessus d'un mètre de mur, puis celui d'un coin
@@ -86,15 +98,5 @@ export const CAPS: Kit = new Map([
     ],
   ],
   // Le bout d'un mur entier, quand son voisin est coupé
-  [
-    "coupe-bout",
-    [
-      part([
-        [[IN, 0, IN], high, [-2 * IN, 0, 0]],
-        [[IN, 0, -IN], high, [0, 0, 2 * IN]],
-        [[-IN, 0, -IN], high, [2 * IN, 0, 0]],
-        [[-IN, 0, IN], high, [0, 0, -2 * IN]],
-      ]),
-    ],
-  ],
+  ["coupe-bout", [part(column)]],
 ]);

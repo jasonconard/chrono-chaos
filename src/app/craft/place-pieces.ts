@@ -20,7 +20,7 @@ import {
   shiftOf,
   solidEnd,
 } from "./build-room";
-import { DROP, GONE, RAW } from "./caps";
+import { DROP, GONE, LOW, RAW } from "./caps";
 import { type Dress, dressOf } from "./dresses";
 import { LAMPS } from "./lamps";
 import {
@@ -113,6 +113,8 @@ interface Face {
   readonly near: boolean;
   readonly mine: Cell | null;
   readonly other: Cell | null;
+  /** Vue de haut : les côtés où il y a une salle */
+  readonly sides?: number;
 }
 
 class Placer {
@@ -186,43 +188,53 @@ class Placer {
     if (this.cut === null) {
       return {};
     }
-    const level = Math.floor(y / STOREY + 1e-3);
-    const near = (["x", "z"] as const).flatMap((axis) => {
-      const [along, across] = axis === "x" ? [x, z] : [z, x];
-      const [k, row] = [Math.floor(along), Math.round(across)];
-      const [i, j] = axis === "x" ? [k, row] : [row, k];
-      const edge = this.lattice.edge(level, axis, i, j);
-      const far = Math.abs(across - row);
-      return walled(edge.kind) && far <= HOOK
-        ? [{ far, sides: sidesOf(axis, edge) }]
-        : [];
-    });
-    near.sort((one, two) => one.far - two.far);
-    return near[0] ? { sides: near[0].sides } : {};
+    const wall = this.beside(Math.floor(y / STOREY + 1e-3), x, z).find(
+      ({ kind }) => walled(kind),
+    );
+    return wall ? { sides: wall.sides } : {};
   }
 
-  /** Un poteau sans plafond : raccourci, fermé, et coupé comme un mur */
+  /** Accroché plus haut que le mur, à une fausse façade qu'on ne montre pas */
+  private bare(x: number, y: number, z: number): boolean {
+    const level = Math.floor(y / STOREY + 1e-3);
+    const wall = (at: number) =>
+      this.beside(at, x, z).some(({ kind }) => walled(kind));
+    if (this.cut === null || wall(level + 1)) {
+      return false;
+    }
+    return wall(level)
+      ? y - level * STOREY > FREE_WALL
+      : this.beside(level, x, z).length === 0 && wall(level - 1);
+  }
+
+  /** Les raccords à portée de ce point, le plus proche d'abord */
+  private beside(level: number, x: number, z: number) {
+    return (["x", "z"] as const)
+      .flatMap((axis) => {
+        const [along, across] = axis === "x" ? [x, z] : [z, x];
+        const [k, row] = [Math.floor(along), Math.round(across)];
+        const [i, j] = axis === "x" ? [k, row] : [row, k];
+        const edge = this.lattice.edge(level, axis, i, j);
+        const far = Math.abs(across - row);
+        return edge.kind !== "none" && far <= HOOK
+          ? [{ far, kind: edge.kind, sides: sidesOf(axis, edge) }]
+          : [];
+      })
+      .sort((one, two) => one.far - two.far);
+  }
+
+  /** Vue de haut, un poteau qui ne porte plus rien n'est qu'un repère au bord du sol */
   private stump(level: number, i: number, j: number): Partial<Placed> {
-    const { cut, lattice } = this;
-    const [se, ne, nw, sw] = QUARTERS.map(({ dx, dz }) => ({
-      room: !!this.hallOf(lattice.cell(level, i + dx, j + dz)),
-      roof: lattice.roofed(level, i + dx, j + dz),
-    }));
-    if (cut === null || [se, ne, nw, sw].some((one) => one!.roof)) {
+    const held = QUARTERS.some(({ dx, dz }) =>
+      this.lattice.roofed(level, i + dx, j + dz),
+    );
+    if (this.cut === null || held) {
       return {};
     }
-    const [n, s] = [nw!.room || ne!.room, sw!.room || se!.room];
-    const [w, e] = [nw!.room || sw!.room, ne!.room || se!.room];
-    const sides =
-      (n && !s ? 1 : 0) |
-      (s && !n ? 2 : 0) |
-      (w && !e ? 4 : 0) |
-      (e && !w ? 8 : 0);
-    const top = level * STOREY + FREE_WALL;
-    this.put("coupe-coin", i, top, j, 0, RAW, {
-      ...{ scale: [0.57, 1, 0.57], sides: level === cut ? sides | DROP : 0 },
+    this.put("coupe-coin", i, level * STOREY + LOW, j, 0, RAW, {
+      scale: [0.57, 1, 0.57],
     });
-    return { sides, clip: [below(FREE_WALL)] };
+    return { clip: [below(LOW)] };
   }
 
   /** Les murs qui arrivent à ce point */
@@ -413,7 +425,14 @@ class Placer {
       const roofed = lattice.roofed(level, ci, cj);
       // (vue de haut, une cave et une carte sans terrain se voient aussi de dehors)
       if (walled(kind) && part === 0 && (mine || level > 0 || cut)) {
-        this.face(level, axis, i, j, { kind, long, near, mine, other }, place);
+        this.face(
+          level,
+          axis,
+          i,
+          j,
+          { kind, long, near, mine, other, sides },
+          place,
+        );
       }
       const hall = this.hallOf(mine) ?? this.hallOf(other);
       if (!hall || walled(kind)) {
@@ -482,7 +501,7 @@ class Placer {
     axis: Axis,
     i: number,
     j: number,
-    { kind, long, near, mine, other }: Face,
+    { kind, long, near, mine, other, sides }: Face,
     place: (piece: string, dress: Dress, more?: Partial<Placed>) => void,
   ): void {
     const { lattice } = this;
@@ -537,7 +556,9 @@ class Placer {
       return lattice.edge(level, axis, ti, tj).kind === "wall";
     };
     if (kind === "window" && out && flank(-1) && flank(2)) {
-      place("volets", dress, { clip });
+      // (coupés, il n'en resterait qu'un doigt)
+      const shut = this.cut === null ? {} : { sides: sides! | GONE };
+      place("volets", dress, { clip, ...shut });
     }
   }
 
@@ -600,7 +621,7 @@ class Placer {
       return;
     }
     const count = roofs.filter(Boolean).length;
-    if (count === 1) {
+    if (count === 1 && (this.cut === null || level >= 0)) {
       // (le coin d'un plancher, du côté opposé à sa case)
       const { turn } = QUARTERS[(roofs.indexOf(true) + 2) % 4]!;
       this.put("rive-angle", i, y, j, turn, this.near(level, i, j));
@@ -883,7 +904,7 @@ class Placer {
   private sign({ image, x, z, y, level = 0, to, wide, high }: Sign): void {
     const dress = this.near(level, Math.round(x), Math.round(z));
     const at = level * STOREY + y;
-    if (this.shows(at)) {
+    if (this.shows(at) && !this.bare(x, at, z)) {
       this.put("panneau", x, at, z, FACES[to], dress, {
         ...{ image, scale: [wide, high, 1] },
         ...this.hooked(x, at, z),

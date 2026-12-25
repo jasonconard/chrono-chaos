@@ -1,6 +1,7 @@
 import { type Blueprint, STOREY } from "./blueprint";
 import { shiftOf } from "./build-room";
 import { CAPS } from "./caps";
+import { soften } from "./contact";
 import type { Kit, KitPart } from "./kit";
 import { Lattice } from "./lattice";
 import { type Placed, placeCut, placePieces } from "./place-pieces";
@@ -14,6 +15,7 @@ export interface Shown {
 
 /** Une carte à dessiner en maquette, sans sa lumière : elle se calcule pour jouer */
 export interface Model {
+  readonly shown: Shown;
   readonly zones: readonly Zone[];
   readonly ground: Zone | null;
   /** Le poids de toute la carte, étages cachés compris */
@@ -86,8 +88,10 @@ export function modelOf(plan: Blueprint, kit: Kit, shown: Shown): Model {
     shown.roofs ? all : seenOf(lattice, kit, shown),
     fullKit(kit),
   );
+  soften([...zones, earth], lattice);
   const buried = !shown.roofs && shown.level < 0;
   return {
+    shown,
     zones: zones.filter(({ count }) => count > 0),
     ground: buried || earth.count === 0 ? null : earth,
     triangles: all.reduce(

@@ -1,4 +1,5 @@
 import {
+  type EventDispatcher,
   InstancedMesh,
   Material,
   Mesh,
@@ -6,6 +7,17 @@ import {
   SkinnedMesh,
   Texture,
 } from "three/webgpu";
+
+/**
+ * Libère un maillage remplacé en cours de route, pas sa matière. Prévenir de l'objet
+ * aussi : sans cela, three garde ses petits tampons jusqu'à la fin de la page.
+ */
+export function discard(mesh: Mesh): void {
+  mesh.removeFromParent();
+  mesh.geometry.dispose();
+  const object: EventDispatcher<{ dispose: object }> = mesh as never;
+  object.dispatchEvent({ type: "dispose" });
+}
 
 /** Libère tout ce qu'une branche de la scène garde sur le GPU */
 export function disposeTree(root: Object3D): void {

@@ -314,8 +314,8 @@ export class ScaleModel {
 
 **Règles :** on ne redessine que si quelque chose a changé (batterie). Lumière simple, sans ombre portée ni lampes : la vraie se calcule au moment de jouer. Murs coupés par un masque dans la matière, à partir de `ahead()` et de l'octet de la tâche 7, avec une marge de 0,35 rad pour ne pas clignoter. L'ancienne maquette reste affichée jusqu'à l'arrivée de la nouvelle, puis ses tampons sont libérés. Inclinaison fixe de 48°, plus basse de près. Couleurs des maquettes : cyan pour le choix, vert quand ça se pose, rouge sinon, jaune pour les passages.
 
-- [ ] Tests d'`Orbit` : `ahead()` vaut 1 à `yaw` 0, 5 à 45°, 4 à 90° ; `pan` garde le point du sol sous le doigt ; le zoom s'arrête à 8 et 110 ; la vue ne sort pas de la carte de plus de 5 m.
-- [ ] Échec, code, succès. Essai dans le navigateur avec les trois cartes de `SAMPLES`, à chaque étage : captures comparées aux écrans 1 et 2, 60 appels de dessin au plus, aucun tampon oublié après 50 `show`. Commit « Éditeur : la maquette à l'écran ».
+- [x] Tests d'`Orbit` : `ahead()` vaut 1 à `yaw` 0, 5 à 45°, 4 à 90° ; `pan` garde le point du sol sous le doigt ; le zoom s'arrête à 8 et 110 ; la vue ne sort pas de la carte de plus de 5 m.
+- [x] Échec, code, succès. Essai dans le navigateur avec les trois cartes de `SAMPLES`, à chaque étage : captures comparées aux écrans 1 et 2, 60 appels de dessin au plus, aucun tampon oublié après 50 `show`. Commit « Éditeur : la maquette à l'écran ».
 
 ### Tâche 9 : toucher et glisser
 

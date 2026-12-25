@@ -7,7 +7,7 @@ import {
   Scene,
   Texture,
 } from "three/webgpu";
-import { disposeTree } from "./dispose";
+import { discard, disposeTree } from "./dispose";
 
 it("libère une seule fois chaque ressource, même partagée", () => {
   const geometry = new BoxGeometry();
@@ -34,4 +34,23 @@ it("libère la place de chaque copie d'un maillage instancié", () => {
   const freed = vi.spyOn(mesh, "dispose");
   disposeTree(mesh);
   expect(freed).toHaveBeenCalledTimes(1);
+});
+
+it("retire un maillage sans toucher à sa matière partagée", () => {
+  const [geometry, material] = [new BoxGeometry(), new MeshLambertMaterial()];
+  const mesh = new Mesh(geometry, material);
+  const scene = new Scene().add(mesh);
+  const freed = [geometry, material].map((r) => vi.spyOn(r, "dispose"));
+  const told = vi.fn();
+  // (three l'écoute pour libérer les tampons de cet objet)
+  (mesh as unknown as Scene["children"][number]).addEventListener(
+    "dispose" as "added",
+    told,
+  );
+
+  discard(mesh);
+
+  expect(freed.map((spy) => spy.mock.calls.length)).toEqual([1, 0]);
+  expect(told).toHaveBeenCalledTimes(1);
+  expect(scene.children).toHaveLength(0);
 });

@@ -74,6 +74,20 @@ describe("la maquette", () => {
     ).not.toBeNull();
   });
 
+  it("ne laisse pas flotter l'enseigne d'une façade enlevée", () => {
+    const sign = { image: "menu", x: 2, z: 4.3, to: "s", wide: 2 } as const;
+    const hung = (y: number, level: number, halls = [room]) =>
+      cut(plan(halls, { signs: [{ ...sign, y, high: 0.6 }] }), level).filter(
+        ({ piece }) => piece === "panneau",
+      ).length;
+    // Au-dessus du mur, sur la fausse façade
+    expect([hung(3.4, 0), hung(5, 1)]).toEqual([0, 0]);
+    expect(hung(1.8, 0)).toBe(1);
+    // Un étage au-dessus la porte encore
+    const both = [room, { ...room, level: 1 }];
+    expect([hung(3.4, 1, both), hung(5, 1, both)]).toEqual([1, 1]);
+  });
+
   it("dit de quels côtés d'un mur il y a une salle", () => {
     const alone = cut(plan([room], { ground }));
     // (le milieu de la carte est à l'origine : le terrain va de -7 à 7, de -6 à 6)
@@ -132,6 +146,32 @@ describe("la maquette", () => {
       hung.find(({ piece }) => piece === name)?.sides ?? 0;
     expect(sides("crane-boeuf")).toBe(1);
     expect(sides("tonneau")).toBe(0);
+  });
+
+  it("assombrit le pied des murs, dedans comme dehors", () => {
+    const large = { ...room, w: 6, d: 6 };
+    const { zones, ground: earth } = modelOf(plan([large], { ground }), kit, {
+      ...{ level: 0, roofs: false },
+    });
+    /** La plus sombre des teintes, autour de ce point du sol */
+    const shade = (zones: readonly Zone[], at: readonly number[]) => {
+      let dark = 255;
+      for (const { places, normals, colors, count } of zones) {
+        for (let i = 0; i < count; i++) {
+          const [x, y, z] = places.subarray(3 * i, 3 * i + 3);
+          const flat = normals[4 * i + 1]! > 120 && Math.abs(y!) < 0.01;
+          if (flat && Math.hypot(x! - at[0]!, z! - at[1]!) < 0.2) {
+            dark = Math.min(dark, colors[4 * i + 3]!);
+          }
+        }
+      }
+      return dark;
+    };
+    // (la salle va de -5 à 1 et de -4 à 2 ; son milieu est en -2, -1)
+    expect(shade(zones, [-2, -1])).toBe(255);
+    expect(shade(zones, [-4.82, -1])).toBeLessThan(190);
+    expect(shade([earth!], [1, 0])).toBeLessThan(190);
+    expect(shade([earth!], [5, 0])).toBe(255);
   });
 
   it("pèse toute la carte, étages cachés compris", () => {
