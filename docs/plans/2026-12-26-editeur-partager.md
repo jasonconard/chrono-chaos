@@ -99,8 +99,8 @@ export class MapBox {
 - « Partager » : la photo, le nom, les modes, et sa signature, qu'on peut changer. Puis « Créer la partie », « Envoyer », « Photo », et ce que dira une copie.
 - « Carte reçue » : la photo, l'auteur, les modes ; « Garder », « Jouer », ou retour. « Jouer » la garde d'abord.
 - `shareFile(name, bytes)` : l'app Android, sinon le partage du système s'il accepte ce fichier, sinon un téléchargement.
-- [ ] Tests : les deux écrans, le nom du fichier (accents gardés, `/` et `:` ôtés), chaque voie de partage.
-- [ ] Commit « Partager une carte en fichier ».
+- [x] Tests : les deux écrans, le nom du fichier (accents gardés, `/` et `:` ôtés), chaque voie de partage.
+- [x] Commit « Partager une carte en fichier ».
 
 ## Tâche 4 : l'app Android
 
@@ -108,8 +108,9 @@ export class MapBox {
 
 - `shareFile(name, base64)` écrit dans le cache, puis ouvre le choix d'une app. Seul le dossier `cartes/` du cache est partagé.
 - Toucher un `.chrono` dans WhatsApp, un e-mail ou les fichiers propose « Chrono Chaos ». Le jeu lit au plus 512 Ko, puis ouvre « Carte reçue » ; pendant une partie, il attend le retour au menu.
-- [ ] Essayé sur le téléphone : envoyer, puis rouvrir le même fichier.
-- [ ] Commit « Android : envoyer et ouvrir une carte ».
+- [x] Essayé dans un émulateur Android 16 : envoyer, ouvrir un fichier jeu fermé, jeu ouvert et en pleine partie, fichier trop gros.
+- [ ] Pareil sur le téléphone, par WhatsApp.
+- [x] Commit « Android : envoyer et ouvrir une carte ».
 
 ## Tâche 5 : l'ensemble
 

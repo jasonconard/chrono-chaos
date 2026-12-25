@@ -216,7 +216,7 @@ Dans **« Réglages »** :
 - **Ciel → Horizon** : Désert, Montagnes, Gratte-ciel, Avenue, Canyons ou Forêt, chacun à toute heure et par tous les temps. Le sol suit : sable, neige, dalles, bitume, sable rouge ou herbe. Avec les gratte-ciel, la carte est le toit d'un immeuble.
 - **Bords** : on touche un côté du petit plan, puis Clôture, Mur, Rochers ou Vide ; « Partout » donne le même aux quatre. Un mur et des rochers arrêtent les balles jusqu'à leur hauteur, et personne ne passe au-dessus. Du vide, on tombe et on meurt ; les bots s'en gardent. Le contrôle signale une porte à moins d'un mètre d'un vide, sans rien y changer.
 
-Pas encore là : les cartes en ligne et en Ligue (étape 4), les circuits de lampes et leurs interrupteurs (étape 5), les autres univers que le western.
+Pas encore là : les cartes en Ligue, les circuits de lampes et leurs interrupteurs (étape 5), les autres univers que le western.
 
 La carte d'essai `#/jeu?essai=rue` réunit les huit bâtiments.
 
@@ -241,3 +241,16 @@ Ce qui se casse est décrit dans `src/app/craft/breakables.ts` ; une carte enreg
 Outils : `node tools/kit-sizes.mjs` après un changement du kit (`design/kit/western.py`), `node tools/lot-vignettes.mjs` après un changement de lot.
 
 Les vignettes de `src/assets/editor/` sont des photos de la maquette (`ScaleModel.photo`), à refaire si un module change.
+
+### L'étape 4A, en bref
+
+Dans « Mes cartes », deux nouveaux boutons :
+
+- **Partager**, sur la carte choisie : « Créer la partie » ouvre un salon sur elle ; « Envoyer » en fait un fichier `.chrono` de 2 à 15 Ko, pour WhatsApp, un e-mail, ce qu'on veut ; « Photo » descend dans la carte pour en refaire la vignette. On y signe du nom qu'on porte en ligne.
+- **Ouvrir un fichier** : la carte se montre d'abord, avec son auteur et ses modes. On la garde, ou on y joue, ce qui la garde aussi. Dans l'app Android, toucher le fichier dans une autre app fait pareil ; pendant une partie, un salon ou un travail en cours, la carte attend qu'on en sorte.
+
+**En ligne**, l'hôte choisit une de ses cartes dans l'Arcade, comme une carte du jeu. Elle part chez chaque invité, qui la bâtit de son côté. « Garder cette carte » se trouve dans le salon et sur l'écran des scores.
+
+**L'auteur suit la carte.** Reçue et jamais touchée, elle reste « Une carte de Max », même repartagée. À la première retouche, elle devient « D'après une carte de Max », et repart à mon nom avec cette mention. Reçue deux fois, elle n'est rangée qu'une fois ; si son auteur l'a changée depuis, la nouvelle se range à côté.
+
+Un fichier d'une autre app, abîmé, trop gros (plus de 512 Ko) ou d'une version plus récente du jeu est refusé avec un message, sans rien enregistrer. Le format est dans `src/app/game/parcel.ts`.
