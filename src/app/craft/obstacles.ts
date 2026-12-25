@@ -37,14 +37,17 @@ interface Ready {
 }
 const known = new WeakMap<Lattice, Ready>();
 
+const solidsIn = (things: readonly Thing[]): Solid[] =>
+  things.flatMap((thing, at) => {
+    const boxes = solidsOf(thing);
+    return boxes.length > 0 ? [{ at, boxes }] : [];
+  });
+
 function readyOf(lattice: Lattice): Ready {
   let ready = known.get(lattice);
   if (!ready) {
     ready = {
-      solids: (lattice.plan.things ?? []).flatMap((thing, at) => {
-        const boxes = solidsOf(thing);
-        return boxes.length > 0 ? [{ at, boxes }] : [];
-      }),
+      solids: solidsIn(lattice.plan.things ?? []),
       posts: postsOf(lattice).map(({ x, y, z }): Box => [
         ...([x - POST, y, z - POST] as const),
         ...([x + POST, y + CLEAR, z + POST] as const),
@@ -53,6 +56,18 @@ function readyOf(lattice: Lattice): Ready {
     known.set(lattice, ready);
   }
   return ready;
+}
+
+/**
+ * La même carte avec d'autres objets : l'appareil n'en dépend pas, on ne le refait donc pas
+ * (8 ms sur une grande carte).
+ */
+export function refilled(lattice: Lattice, things: readonly Thing[]): Lattice {
+  const { posts } = readyOf(lattice);
+  const plan = { ...lattice.plan, things };
+  const next = Object.create(lattice, { plan: { value: plan } }) as Lattice;
+  known.set(next, { posts, solids: solidsIn(things) });
+  return next;
 }
 
 /** Les cases que couvre une boîte */

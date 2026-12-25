@@ -29,6 +29,14 @@ const REACH = 2;
 /** Un dos sans mur, et un objet laissé de côté, valent bien ce détour (cases) */
 const [BARE, LEFT] = [4, 0.5];
 
+/** Un de ses meubles se met dos au mur : au milieu d'une salle, on verrait son dos */
+export const leans = ({ things }: Lot): boolean =>
+  things.some(
+    (thing) =>
+      fastened(thing) ||
+      (!!SHAPES[thing.piece] && !!objectOf(thing.piece)!.leans),
+  );
+
 /** Le lot après chaque quart de tour, dans le sens des aiguilles */
 const spins = new WeakMap<Lot, readonly Stamp[]>();
 function spinsOf(lot: Lot): readonly Stamp[] {
@@ -65,8 +73,8 @@ function backed(
   return sum / long;
 }
 
-/** Ce qui s'accroche a-t-il un mur plein derrière lui ? */
-function hangs(lattice: Lattice, thing: Thing): boolean {
+/** A-t-il un mur plein derrière lui, sur toute sa hauteur ? */
+export function hangs(lattice: Lattice, thing: Thing): boolean {
   const { box, back = "n" } = objectOf(thing.piece)!;
   const { x, z, y = 0, turn = 0, level = 0, scale = 1 } = thing;
   const [x0, y0, z0, x1, y1, z1] = spun(box, turn, scale);
@@ -117,6 +125,28 @@ function refusal(
   return null;
 }
 
+/** Ce lot à cette place exacte : son coin nord-ouest, et ses quarts de tour */
+export function lotAt(
+  lattice: Lattice,
+  lot: Lot,
+  { x, z, level }: Where,
+  quarters: number,
+  home = lattice.cell(level, x, z)?.hall,
+): LotSettled {
+  const stamp = spinsOf(lot)[quarters]!;
+  const { w, d } = stamp;
+  const rect = { x, z, w, d };
+  const { things = [], props = [] } = moved(
+    stamp,
+    (i, j) => [i + x, j + z],
+    level,
+  );
+  const held = things.filter((one) => !fastened(one) || hangs(lattice, one));
+  const refused = refusal(lattice, rect, level, held, home);
+  // (refusé, on le montre entier)
+  return { things: refused ? things : held, props, refused, rect };
+}
+
 /**
  * Pose un lot d'un coup, au plus près du doigt, qui tient son milieu : le dos au mur s'il y
  * en a un tout près. `quarters` : quarts de tour dans le sens des aiguilles, comme les
@@ -129,52 +159,41 @@ export function settleLot(
   quarters: number | null,
 ): LotSettled {
   const { level } = at;
-  const { things = [], props = [] } = lattice.plan;
   const home = lattice.cell(level, Math.floor(at.x), Math.floor(at.z))?.hall;
   const sides = quarters === null ? [0, 1, 2, 3] : [((quarters % 4) + 4) % 4];
+  const wide = 2 * REACH + 1;
+  const bare = leans(lot) ? BARE : 0;
   const places = sides
     .flatMap((side) => {
-      const stamp = spinsOf(lot)[side]!;
-      const { w, d } = stamp;
-      const [x, z] = [Math.round(at.x - w / 2), Math.round(at.z - d / 2)];
-      return Array.from({ length: (2 * REACH + 1) ** 2 }, (_, k) => {
-        const [i, j] = [
-          x + (k % (2 * REACH + 1)) - REACH,
-          z + Math.floor(k / (2 * REACH + 1)) - REACH,
-        ];
-        const rect: Rect = { x: i, z: j, w, d };
-        const far = Math.hypot(i + w / 2 - at.x, j + d / 2 - at.z);
-        const bare = lot.outside ? 0 : 1 - backed(lattice, rect, level, side);
-        return { stamp, rect, far, cost: far + BARE * bare };
+      const { w, d } = spinsOf(lot)[side]!;
+      return Array.from({ length: wide ** 2 }, (_, k) => {
+        const x = Math.round(at.x - w / 2) + (k % wide) - REACH;
+        const z = Math.round(at.z - d / 2) + Math.floor(k / wide) - REACH;
+        const far = Math.hypot(x + w / 2 - at.x, z + d / 2 - at.z);
+        const open = 1 - backed(lattice, { x, z, w, d }, level, side);
+        return { side, x, z, far, cost: far + bare * open };
       });
     })
     .sort((a, b) => a.cost - b.cost);
-  const build = ({ stamp, rect }: (typeof places)[number]) =>
-    moved(stamp, (i, j) => [i + rect.x, j + rect.z], level);
-  let best: (LotSettled & { readonly cost: number }) | null = null;
-  let first: (LotSettled & { readonly far: number }) | null = null;
-  for (const place of places) {
-    if (best && place.cost >= best.cost) {
+  let best: { readonly made: LotSettled; readonly cost: number } | null = null;
+  let first: { readonly made: LotSettled; readonly far: number } | null = null;
+  for (const { side, x, z, far, cost } of places) {
+    if (best && cost >= best.cost) {
       break;
     }
-    const { rect, far } = place;
-    const { things: all = [], props: broken = [] } = build(place);
-    const held = all.filter((one) => !fastened(one) || hangs(lattice, one));
-    const refused = refusal(lattice, rect, level, held, home);
-    const settled = { things: held, props: broken, refused, rect };
-    if (refused === null) {
-      const cost = place.cost + LEFT * (all.length - held.length);
-      best = !best || cost < best.cost ? { ...settled, cost } : best;
+    const made = lotAt(lattice, lot, { x, z, level }, side, home);
+    if (made.refused === null) {
+      const left = lot.things.length - made.things.length;
+      const total = cost + LEFT * left;
+      best = !best || total < best.cost ? { made, cost: total } : best;
     } else if (!first || far < first.far) {
-      first = { ...settled, things: all, far };
+      first = { made, far };
     }
   }
-  const { things: own, props: broken, refused, rect } = (best ?? first)!;
+  const { made } = (best ?? first)!;
+  const { things = [], props = [] } = lattice.plan;
   const full =
-    things.length + own.length > MOST_THINGS ||
-    props.length + broken.length > MOST_PROPS;
-  return {
-    ...{ things: own, props: broken, rect },
-    refused: refused ?? (full ? "full" : null),
-  };
+    things.length + made.things.length > MOST_THINGS ||
+    props.length + made.props.length > MOST_PROPS;
+  return full ? { ...made, refused: made.refused ?? "full" } : made;
 }

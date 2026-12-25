@@ -314,7 +314,7 @@ function chapel(): Lot {
   const pew = (x: number, z: number) => at("banc-eglise", x, z);
   return make(
     ["chapelle", "Chapelle", 6, 6],
-    ["adobe", "house"],
+    ["adobe"],
     [
       ...[altar, at("pupitre", 4.4, 1, 180), back("harmonium", 1.2)],
       ...[on(altar, "bougie", [-0.5, 0]), on(altar, "bougie", [0.5, 0])],
