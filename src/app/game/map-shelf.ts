@@ -19,6 +19,19 @@ export interface SavedMap {
   readonly touched: number;
   /** La carte telle qu'à l'ouverture de l'éditeur */
   readonly before: Blueprint | null;
+  /** Reçue d'un autre joueur (game/parcel.ts) ; sans elle, la carte est d'ici */
+  readonly origin?: Origin;
+}
+
+/** D'où vient une carte reçue */
+export interface Origin {
+  /** Son identité chez son auteur */
+  readonly key: string;
+  readonly by: string;
+  /** L'auteur de la carte dont elle venait déjà */
+  readonly after?: string;
+  /** Retouchée ici : elle n'est plus tout à fait la sienne */
+  readonly changed: boolean;
 }
 
 export interface Shelf {
@@ -44,7 +57,7 @@ export interface Store {
 
 /** Une carte sortie du stockage, vérifiée ; une carte abîmée reste dans la liste */
 function readSaved(value: unknown): SavedMap | null {
-  const { id, name, plan, photo, posed, touched, before } = (value ??
+  const { id, name, plan, photo, posed, touched, before, origin } = (value ??
     {}) as Record<keyof SavedMap, unknown>;
   if (typeof id !== "string") {
     return null;
@@ -59,7 +72,23 @@ function readSaved(value: unknown): SavedMap | null {
     ...(isPortrait(photo) && posed === true ? { posed } : {}),
     touched: typeof touched === "number" ? touched : 0,
     before: readBlueprint(before),
+    ...readOrigin(origin),
   };
+}
+
+function readOrigin(value: unknown): Pick<SavedMap, "origin"> {
+  const { key, by, after, changed } = (value ?? {}) as Partial<
+    Record<keyof Origin, unknown>
+  >;
+  return typeof key === "string" && typeof by === "string"
+    ? {
+        origin: {
+          ...{ key, by },
+          ...(typeof after === "string" ? { after } : {}),
+          changed: changed === true,
+        },
+      }
+    : {};
 }
 
 const recordOf = ({ raw, ...map }: SavedMap) => ({
@@ -124,6 +153,7 @@ export class StoredShelf implements Shelf {
       ...{ id: newMapId(), name, plan: { ...from.plan, name } },
       ...{ photo: from.photo, touched: Date.now(), before: null },
       ...(from.posed ? { posed: true } : {}),
+      ...(from.origin ? { origin: from.origin } : {}),
     };
     try {
       await this.store.put(recordOf(copy));

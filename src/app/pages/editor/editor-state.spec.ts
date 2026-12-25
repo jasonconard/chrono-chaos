@@ -262,6 +262,23 @@ describe("l'état de l'éditeur", () => {
     expect((await shelf.find("a"))!.name).toBe("Chez Max");
   });
 
+  it("laisse à son auteur une carte reçue, jusqu'à la première retouche", async () => {
+    const origin = { key: "k9", by: "Max", changed: false };
+    await shelf.put({ ...saved(planOf(hall(4, 4, 6, 6))), origin });
+    const state = TestBed.inject(EditorState);
+    await state.open("a");
+    await state.flush();
+    expect((await shelf.find("a"))!.origin).toEqual(origin);
+    state.photograph("data:image/webp;base64,AA==");
+    await state.flush();
+    expect((await shelf.find("a"))!.origin).toEqual(origin);
+    state.choose({ kind: "hall", at: 0 });
+    state.remove();
+    await state.flush();
+    const changed = { ...origin, changed: true };
+    expect((await shelf.find("a"))!.origin).toEqual(changed);
+  });
+
   it("revient à la version d'ouverture, et peut le défaire", async () => {
     const state = await open(hall(4, 4, 6, 6));
     state.choose({ kind: "hall", at: 0 });

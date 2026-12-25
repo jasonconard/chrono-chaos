@@ -733,9 +733,12 @@ export class EditorState {
     this.dirty = false;
     const plan = this.plan();
     const changed = plan !== map.plan;
+    const { origin } = map;
     this.map = {
       ...{ ...map, plan, name: plan.name, before: this.before },
       touched: changed ? Date.now() : map.touched,
+      // (la carte d'un autre, une fois retouchée, devient « d'après » la sienne)
+      ...(origin && changed ? { origin: { ...origin, changed } } : {}),
     };
     const done = await this.shelf.put(this.map);
     // (un geste fait entre-temps s'enregistrera à son tour)

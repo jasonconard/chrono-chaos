@@ -9,6 +9,7 @@ import {
 import { NgTemplateOutlet } from "@angular/common";
 import { Router, RouterLink } from "@angular/router";
 import { isAdvisedSet } from "../../game/loadout";
+import { myName, rename } from "../../game/my-name";
 import { summary } from "../../game/match-rules";
 import { CODE_LENGTH, cleanCode } from "../../net/code";
 import { SEATS } from "../../net/config";
@@ -21,8 +22,6 @@ import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { share } from "../../shared/share";
 import { CAST } from "../../sim/cast";
 import { MAPS } from "../../sim/maps";
-
-const NAME = "fps-name";
 
 const TROUBLES = {
   taken: "Ce code est déjà pris. Réessayez.",
@@ -52,7 +51,7 @@ const TROUBLES = {
 export class OnlineComponent {
   protected readonly online = inject(OnlineService);
   protected readonly length = CODE_LENGTH;
-  protected readonly name = signal(savedName());
+  protected readonly name = signal(myName());
   protected readonly code = signal("");
   protected readonly trouble = computed(() => {
     const lobby = this.online.lobby();
@@ -118,11 +117,7 @@ export class OnlineComponent {
 
   protected rename(event: Event) {
     this.name.set((event.target as HTMLInputElement).value);
-    try {
-      localStorage.setItem(NAME, this.name());
-    } catch {
-      // (stockage interdit : le nom vaut pour cette fois)
-    }
+    rename(this.name());
   }
 
   protected type(event: Event) {
@@ -158,13 +153,5 @@ export class OnlineComponent {
       void goImmersive();
       void this.online.join(this.code(), this.name());
     }
-  }
-}
-
-function savedName(): string {
-  try {
-    return localStorage.getItem(NAME) ?? "";
-  } catch {
-    return "";
   }
 }

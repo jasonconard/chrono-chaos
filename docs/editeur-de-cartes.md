@@ -49,7 +49,7 @@ Un jouet pour les joueurs : on construit une carte en s'amusant, puis on joue de
 ### Garder et partager
 
 - **Sans limite de nombre**, sur l'appareil.
-- **Partage** en jouant en ligne (les invités reçoivent la carte et peuvent la garder) et par fichier. Rien sur un serveur pour l'instant : le code court et la galerie sont pour bien plus tard.
+- **Partage** en jouant en ligne (les invités reçoivent la carte, et un bouton « Garder cette carte » la range chez eux, dans le salon ou en fin de partie) et par fichier. Rien sur un serveur pour l'instant : le code court et la galerie sont pour bien plus tard.
 - **Copie** d'une carte reçue permise, avec la mention « d'après une carte de… ».
 - **Un sixième bouton sur l'accueil.** Les cartes créées apparaissent aussi dans l'Arcade et en ligne.
 - **Tout est ouvert** dès le début : rien à débloquer.
@@ -94,7 +94,7 @@ Chaque étape se joue sur le téléphone.
 1. **Essai technique et maquettes, en parallèle.** Un petit kit western, une carte assemblée en code, ses lampes calculées, installée sur le téléphone. En même temps, les écrans dans Pencil.
 2. **Construire et jouer.** L'éditeur en western : salles et murs modifiables, objets, armes, départs, contrôle, lumière, essai avec bots, sauvegarde. En trois livraisons : [2A, bâtir et jouer](plans/2026-12-25-editeur-batir-et-jouer.md) ; [2B, meubler et régler le jeu](plans/2026-12-25-editeur-meubler-et-regler.md) ; [2C, visiter et retoucher](plans/2026-12-25-editeur-visiter-et-retoucher.md).
 3. **Dehors**, en deux livraisons ([plan](plans/2026-12-25-editeur-dehors.md)) : 3A, bâtiments de la ville posés tels quels, horizons et bords ; 3B, le terrain ([plan](plans/2026-12-25-editeur-terrain.md)).
-4. **Partager et démarrer vite.** En ligne, par fichier, modèles, carte au hasard.
+4. **Partager et démarrer vite**, en deux livraisons : 4A, en ligne et par fichier ([plan](plans/2026-12-26-editeur-partager.md)) ; 4B, la carte au hasard, dont on choisit la forme (duel, arène, rue, bâtiment, vallée), le sol et la taille. Ces formes remplacent les modèles de la maquette 13.
 5. **Mécanismes et surprises.** Dont l'ordinateur et sa mitrailleuse.
 6. **La tour de bureaux.** Deuxième univers.
 7. **Démontage et envies.** Bâtiments démontables, pancartes, défis, figurants.
