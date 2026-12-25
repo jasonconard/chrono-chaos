@@ -114,6 +114,6 @@ export class MapBox {
 
 ## Tâche 5 : l'ensemble
 
-- [ ] Deux pages de navigateur dans le même salon, sur une carte créée avec relief et eau : choix, réception, partie, scores, « Garder », puis rejouer sans réseau.
-- [ ] Suite complète, lint, build, budget du menu (100 Ko) ; cadrage, `README.md` et `backlog.md` ; APK sur le téléphone.
+- [x] Deux pages de navigateur dans le même salon, sur une carte créée avec relief et eau : choix, réception, partie, scores, « Garder », puis rejouer seul (réseau non coupé).
+- [x] Suite complète, lint, build, budget du menu (100 Ko) ; cadrage, `README.md` et `backlog.md` ; APK sur le téléphone.
 - [ ] À essayer par Jason : entre le téléphone et l'ordinateur, puis par WhatsApp.

@@ -40,9 +40,7 @@
             [disabled]="lobby.players.length < 2"
             (click)="online.start()"
           >
-            <app-icon name="play" />Lancer{{
-              lobby.players.length > 1 ? ", à " + lobby.players.length : ""
-            }}
+            <app-icon name="play" />Lancer
           </button>
         } @else {
           <p class="hold" role="status">
@@ -73,8 +71,8 @@
           <section class="card">
             <h2>Créer une partie</h2>
             <p>
-              Vous recevez un code à donner à vos amis. Jusqu’à 8 joueurs, les
-              places vides sont prises par des bots.
+              Vous recevez un code à donner à vos amis. Jusqu’à 4 joueurs, des
+              bots prennent les autres places.
             </p>
             <button class="button button-main" type="button" (click)="create()">
               <app-icon name="plus" />Créer la partie

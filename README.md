@@ -266,11 +266,12 @@ Les gros fichiers de `design/roster/web/` (page de démonstration) ne sont pas v
 
 ## Jeu en ligne (en cours)
 
-« En ligne » sur l'écran titre : un joueur crée la partie et donne son code de cinq signes, les autres le saisissent. Des bots complètent jusqu'à huit. L'hôte choisit la carte (du jeu, ou l'une des siennes, envoyée aux invités), la troupe, les règles et les armes, que les invités voient dans le salon ; c'est toujours chacun pour soi.
+« En ligne » sur l'écran titre : un joueur crée la partie et donne son code de cinq signes, les autres le saisissent. Quatre joueurs au plus ; des bots complètent jusqu'à huit. L'hôte choisit la carte (du jeu, ou l'une des siennes, envoyée aux invités), la troupe, les règles et les armes, que les invités voient dans le salon ; c'est toujours chacun pour soi.
 
 - **L'hôte** calcule les bots, les dégâts, le score et le temps (`src/app/net/host-play.ts`). S'il part, la partie s'arrête.
 - **Les invités** déplacent leur personnage chez eux, sans attendre, et annoncent leurs tirs tels qu'ils les ont vus ; l'hôte écarte ceux qui sont impossibles (`guest-play.ts`). Un invité qui part est remplacé par un bot.
 - Un **personnage créé** voyage dans le salon et le plan de la partie (`plan.ts`) : ses pièces, ses couleurs et sa voix, vérifiées à l'arrivée. Son portrait, plus lourd, part à part et une seule fois (`face-mail.ts`), et n'est gardé que le temps du salon (`src/app/game/faces.ts`).
+- Une **carte créée** part chez chaque invité dès que l'hôte la choisit, compressée et en morceaux de 16 Ko (`crate.ts`, `map-mail.ts`), avant le lancement, qui attend qu'elle soit relue. Chaque appareil la vérifie, puis la bâtit lui-même. Une carte abîmée fait quitter le salon avec un message, sans gêner les autres.
 - Les autres s'affichent avec un dixième de seconde de retard, pour rester fluides malgré les pertes (`timeline.ts`).
 - Tout passe en direct entre les appareils (WebRTC), ou par le relais Cloudflare si c'est impossible. Le panneau de mesures indique le chemin et l'aller-retour.
 

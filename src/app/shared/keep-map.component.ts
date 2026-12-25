@@ -18,7 +18,7 @@ import { IconComponent } from "./icon.component";
         @if (state === "kept") {
           <app-icon name="check" />Dans vos cartes
         } @else {
-          <app-icon name="install" />Garder cette carte
+          <app-icon name="install" />Garder<span> cette carte</span>
         }
       </button>
       @if (state === "refused") {
@@ -49,7 +49,17 @@ import { IconComponent } from "./icon.component";
       font-weight: 600;
       line-height: 1.2;
     }
-    /* Au bout d'une ligne : sur deux lignes, pour laisser sa place au nom */
+    span {
+      white-space: pre;
+    }
+    /* Au bout d'une ligne : court à l'œil, entier à l'oreille, pour laisser sa place au nom */
+    :host(.tight) span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
     :host(.tight) .button {
       flex: none;
       max-width: 8.6rem;
