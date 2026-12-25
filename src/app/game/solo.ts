@@ -25,8 +25,10 @@ export function soloOf(
   rules: MatchRules | null,
   seed: number,
   creations: readonly Creation[] = [],
+  /** Au plus de bots ; une carte construite a le sien (craft-modes.ts) */
+  most = mostBots(map),
 ): WorldOptions {
-  const count = Math.min(rules?.bots ?? 0, mostBots(map));
+  const count = Math.min(rules?.bots ?? 0, most);
   const horde = rules?.mode === "horde";
   const { me, own } = playerOf({ cast, made }, seed, creations);
   return {

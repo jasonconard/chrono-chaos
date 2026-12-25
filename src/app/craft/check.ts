@@ -16,7 +16,10 @@ import {
   type PointKind,
 } from "./blueprint";
 import { Clutter } from "./clutter";
+import { AREAS, BASES, modesOf } from "./modes";
 import { placeAt, pointsOf } from "./points";
+
+export { modesOf } from "./modes";
 
 /** Ce qui ne va pas sur une carte */
 export type Fault =
@@ -41,28 +44,6 @@ export interface Report {
 
 /** Au-delà, on ne lirait plus */
 const MOST = 8;
-export const AREAS = 3;
-export const BASES = 2;
-
-/** Ce qui se joue partout où il y a un sol */
-const ANYWHERE = [
-  ...(["solo", "teams", "survival", "countdown"] as const),
-  ...(["virus", "horde", "colossus", "escort"] as const),
-];
-
-/** Les modes que cette carte permet, sans calculer de chemin */
-export function modesOf(plan: Blueprint): readonly GameMode[] {
-  const { ground, halls, areas = [], bases = [] } = plan;
-  if (!ground && halls.length === 0) {
-    return [];
-  }
-  return [
-    ...ANYWHERE,
-    ...(areas.some(({ rank }) => rank === 0) ? ["hourglass" as const] : []),
-    ...(areas.length >= AREAS ? ["zones" as const] : []),
-    ...(bases.length >= BASES ? ["heist" as const] : []),
-  ];
-}
 
 /** Cherche ce qui manque, les salles où l'on n'entre pas et les points hors d'atteinte */
 export function inspect(plan: Blueprint): Report {

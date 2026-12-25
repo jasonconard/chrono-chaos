@@ -34,7 +34,8 @@ import { conceals, doorAt } from "../sim/doors";
 import { ALARM, HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
 import { loadCreations } from "./creations";
-import { type Craft, craftRules } from "./craft";
+import type { Craft } from "./craft";
+import { craftRules, crowdOf, eraOf } from "./craft-modes";
 import type { Loadout } from "./loadout";
 import type { MatchRules } from "./match-rules";
 import { gyroGain, Settings, aimGain } from "./settings";
@@ -204,13 +205,17 @@ export class GameRuntime {
     const gpu = await createRenderer(options.canvas, options.forceWebGL);
     try {
       const { party, loadout, visit, trial, craft } = options;
-      const chosen = craft ? craftRules(options.rules) : options.rules;
+      const chosen = craft
+        ? craftRules(options.rules, craft.plan)
+        : options.rules;
       const rules = visit ? null : (trial?.rules ?? chosen);
       // (l'entraînement et ses cibles restent dans la salle)
       const seed = Math.floor(Math.random() * 1e9);
       const map = party
         ? party.plan.map
-        : (visit ?? trial?.map ?? loadout.map ?? drawMap(seed));
+        : craft
+          ? eraOf(craft.plan)
+          : (visit ?? trial?.map ?? loadout.map ?? drawMap(seed));
       const room =
         craft?.room ?? (party || rules || visit ? ARENAS[map] : ROOM);
       const stage = new Stage(room);
@@ -221,7 +226,10 @@ export class GameRuntime {
           ? { ...party.plan, me: party.me, mirror: !party.host }
           : trial
             ? trialOf(trial, loadout, seed, loadCreations())
-            : soloOf(loadout, map, rules, seed, loadCreations()),
+            : soloOf(
+                ...([loadout, map, rules, seed, loadCreations()] as const),
+                craft ? crowdOf(craft.plan) : undefined,
+              ),
       );
       const planned = performance.now();
       const shooting = await Shooting.load(stage, world);

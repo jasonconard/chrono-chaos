@@ -3,8 +3,6 @@ import type { Blueprint } from "../craft/blueprint";
 import { buildRoom } from "../craft/build-room";
 import { SAMPLES, type SampleId } from "../craft/samples";
 import type { Room } from "../sim/room";
-import type { GameMode } from "../sim/world";
-import { FIRST_RULES, type MatchRules } from "./match-rules";
 
 /** Les durées et le poids d'une carte faite de modules, pour les lire sur le téléphone */
 export interface CraftReport {
@@ -44,12 +42,6 @@ export interface Craft {
 
 const opened = new WeakMap<Room, Craft>();
 
-/** Les modes qui ne demandent ni zones, ni bases, ni objets posés sur la carte */
-const PLAYABLE: readonly GameMode[] = [
-  ...(["solo", "teams", "survival"] as const),
-  ...(["countdown", "virus", "colossus"] as const),
-];
-
 export const knownSample = (id: string | undefined): SampleId | null =>
   id !== undefined && Object.hasOwn(SAMPLES, id) ? (id as SampleId) : null;
 
@@ -63,12 +55,6 @@ export function openCraft(id: string, from: Blueprint): Craft {
   opened.set(room, craft);
   return craft;
 }
-
-/** Les règles de l'Arcade ; si une carte construite n'a pas ce que le mode demande, chacun pour soi */
-export const craftRules = (rules: MatchRules | null): MatchRules =>
-  rules && PLAYABLE.includes(rules.mode)
-    ? rules
-    : { ...FIRST_RULES, bots: rules?.bots ?? FIRST_RULES.bots };
 
 /** La carte d'où vient cette arène ; nulle pour une carte officielle */
 export const craftOf = (room: Room): Craft | null => opened.get(room) ?? null;
