@@ -5,7 +5,7 @@ import { type Lattice, crosses, each, inside } from "./lattice";
 const LANDING = 2;
 
 /** Les cases devant un escalier : à son pied, ou en haut */
-function landing(flight: Flight, top: boolean): Rect {
+export function landing(flight: Flight, top: boolean): Rect {
   const { x, z, w, d } = flightRect(flight);
   const { to } = flight;
   const after = (to === "s" || to === "e") === top;

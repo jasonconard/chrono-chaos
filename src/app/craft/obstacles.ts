@@ -1,0 +1,226 @@
+import {
+  CLEAR,
+  type Flight,
+  HALF,
+  OPENINGS,
+  RAIL,
+  type Rect,
+  STOREY,
+  type Thing,
+  flightRect,
+} from "./blueprint";
+import { postsOf } from "./build-room";
+import type { Axis, Lattice } from "./lattice";
+import type { Box } from "./shapes";
+import { landing, stands } from "./stairs";
+import { overlaps, solidsOf } from "./thing-box";
+
+/** Pourquoi un objet ne tient pas là ; `full` : la carte n'en garde pas davantage */
+export type ThingRefusal =
+  "outside" | "wall" | "taken" | "door" | "stairs" | "full";
+
+/** Libre devant une porte ou une arche, de chaque côté (m) */
+export const DOORWAY = 0.9;
+const POST = 0.1;
+/** Un bord posé juste sur une ligne ne touche pas la case d'après (m) */
+const TINY = 0.002;
+
+interface Solid {
+  readonly at: number;
+  readonly boxes: readonly Box[];
+}
+
+/** Ce qui ne change pas tant que la carte est la même */
+interface Ready {
+  readonly solids: readonly Solid[];
+  readonly posts: readonly Box[];
+}
+const known = new WeakMap<Lattice, Ready>();
+
+function readyOf(lattice: Lattice): Ready {
+  let ready = known.get(lattice);
+  if (!ready) {
+    ready = {
+      solids: (lattice.plan.things ?? []).flatMap((thing, at) => {
+        const boxes = solidsOf(thing);
+        return boxes.length > 0 ? [{ at, boxes }] : [];
+      }),
+      posts: postsOf(lattice).map(({ x, y, z }): Box => [
+        ...([x - POST, y, z - POST] as const),
+        ...([x + POST, y + CLEAR, z + POST] as const),
+      ]),
+    };
+    known.set(lattice, ready);
+  }
+  return ready;
+}
+
+/** Les cases que couvre une boîte */
+function cellsOf([x0, , z0, x1, , z1]: Box): Rect {
+  const [x, z] = [Math.floor(x0 + TINY), Math.floor(z0 + TINY)];
+  return {
+    ...{ x, z },
+    w: Math.ceil(x1 - TINY) - x,
+    d: Math.ceil(z1 - TINY) - z,
+  };
+}
+
+const covers = ([x0, , z0, x1, , z1]: Box, { x, z, w, d }: Rect): boolean =>
+  x0 < x + w - TINY && x < x1 - TINY && z0 < z + d - TINY && z < z1 - TINY;
+
+/** Les marches, leur trémie, et les cases où l'on y entre et en sort */
+function onStairs(lattice: Lattice, box: Box, level: number): boolean {
+  const touches = (flight: Flight, top: boolean) =>
+    covers(box, flightRect(flight)) || covers(box, landing(flight, top));
+  return (lattice.plan.flights ?? []).some((flight) => {
+    const from = flight.level ?? 0;
+    return (
+      (from === level && touches(flight, false)) ||
+      (from === level - 1 && touches(flight, true))
+    );
+  });
+}
+
+/** Chaque raccord dont la bande, élargie de `margin`, passe sous cette boîte */
+function someEdge(
+  lattice: Lattice,
+  [x0, , z0, x1, , z1]: Box,
+  level: number,
+  margin: number,
+  test: (
+    kind: ReturnType<Lattice["edge"]>["kind"],
+    part: 0 | 1,
+    band: readonly [from: number, to: number, line: number],
+    range: readonly [number, number, number, number],
+  ) => boolean,
+): boolean {
+  for (const axis of ["x", "z"] as readonly Axis[]) {
+    const range =
+      axis === "x" ? ([x0, x1, z0, z1] as const) : ([z0, z1, x0, x1] as const);
+    const [a0, a1, b0, b1] = range;
+    const wide = HALF + margin;
+    for (let line = Math.ceil(b0 - wide); line <= b1 + wide; line++) {
+      for (let k = Math.floor(a0 - HALF); k <= a1 + HALF; k++) {
+        const { kind, part } =
+          axis === "x"
+            ? lattice.edge(level, "x", k, line)
+            : lattice.edge(level, "z", line, k);
+        if (kind !== "none" && test(kind, part, [k, k + 1, line], range)) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+/** Dans les 90 cm qu'on laisse libres devant une porte */
+const atDoor = (lattice: Lattice, box: Box, level: number): boolean =>
+  someEdge(
+    ...([lattice, box, level, DOORWAY] as const),
+    (kind, part, [from, , line], [a0, a1, b0, b1]) => {
+      if ((kind !== "door" && kind !== "arch") || part === 1) {
+        return false;
+      }
+      const wide = HALF + DOORWAY;
+      return (
+        a0 < from + 2 - HALF - TINY &&
+        a1 > from + HALF + TINY &&
+        b0 < line + wide - TINY &&
+        b1 > line - wide + TINY &&
+        box[1] < level * STOREY + OPENINGS[kind].high
+      );
+    },
+  );
+
+/** Dans un mur, le montant d'une porte, une balustrade ou un poteau */
+const inWall = (lattice: Lattice, box: Box, level: number): boolean =>
+  readyOf(lattice).posts.some((post) => overlaps(post, box)) ||
+  someEdge(
+    ...([lattice, box, level, 0] as const),
+    (kind, part, [from, to, line], [a0, a1, b0, b1]) => {
+      const post = kind === "door" || kind === "arch";
+      const low = post && part === 1 ? to - HALF : from - HALF;
+      const high = post && part === 0 ? from + HALF : to + HALF;
+      const rail = kind === "rail" || kind === "parapet";
+      return (
+        a0 < high - TINY &&
+        a1 > low + TINY &&
+        b0 < line + HALF - TINY &&
+        b1 > line - HALF + TINY &&
+        (!rail || box[1] < level * STOREY + RAIL)
+      );
+    },
+  );
+
+/** Tout ce qu'il ne faut pas toucher ; `skip` : l'objet lui-même, et ce qui le porte */
+export function blockedBy(
+  lattice: Lattice,
+  thing: Thing,
+  skip: ReadonlySet<number>,
+  boxes = solidsOf(thing),
+): Exclude<ThingRefusal, "full"> | null {
+  const { level = 0 } = thing;
+  let [outside, low] = [false, false];
+  for (const box of boxes) {
+    const { x, z, w, d } = cellsOf(box);
+    for (let j = z; j < z + d; j++) {
+      for (let i = x; i < x + w; i++) {
+        outside ||= !lattice.cell(level, i, j)?.floor;
+        for (let up = level; up * STOREY < box[4]; up++) {
+          low ||= lattice.roofed(up, i, j) && box[4] > up * STOREY + CLEAR;
+        }
+      }
+    }
+  }
+  /** À chaque étage que l'objet traverse */
+  const some = (test: (box: Box, up: number) => boolean) =>
+    boxes.some((box) => {
+      for (let up = level; up === level || up * STOREY < box[4]; up++) {
+        if (test(box, up)) {
+          return true;
+        }
+      }
+      return false;
+    });
+  // (la trémie d'un escalier est un trou : on dit pourquoi)
+  if (some((box, up) => onStairs(lattice, box, up))) {
+    return "stairs";
+  }
+  if (outside) {
+    return "outside";
+  }
+  if (some((box, up) => atDoor(lattice, box, up))) {
+    return "door";
+  }
+  if (some((box, up) => inWall(lattice, box, up))) {
+    return "wall";
+  }
+  const clash = readyOf(lattice).solids.some(
+    ({ at, boxes: others }) =>
+      !skip.has(at) &&
+      others.some((other) => boxes.some((box) => overlaps(box, other))),
+  );
+  return low || clash ? "taken" : null;
+}
+
+/** Ce qui se traverse demande seulement un sol, ailleurs que sur les marches */
+export function footless(
+  lattice: Lattice,
+  { x, z, level = 0 }: Thing,
+): "outside" | "stairs" | null {
+  const [i, j] = [Math.floor(x), Math.floor(z)];
+  if (stands(lattice, level, i, j)) {
+    return null;
+  }
+  const spot: Rect = { x: i, z: j, w: 1, d: 1 };
+  const box: Box = [spot.x, 0, spot.z, i + 1, 1, j + 1];
+  const flights = lattice.plan.flights ?? [];
+  return flights.some(
+    (one) =>
+      ((one.level ?? 0) === level || (one.level ?? 0) === level - 1) &&
+      covers(box, flightRect(one)),
+  )
+    ? "stairs"
+    : "outside";
+}
