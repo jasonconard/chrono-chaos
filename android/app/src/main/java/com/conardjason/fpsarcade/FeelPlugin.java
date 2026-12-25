@@ -17,7 +17,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * Le gyroscope et le vibreur, exposés au jeu sous le nom `FpsFeel`. L'appel est
+ * Le gyroscope, le vibreur et les fichiers, exposés au jeu sous le nom `FpsFeel`. L'appel est
  * direct, sans les messages de Capacitor : le jeu lit la rotation à chaque image, au
  * plus près de l'affichage.
  */
@@ -32,6 +32,7 @@ public class FeelPlugin extends Plugin implements SensorEventListener {
     private Sensor gyroscope;
     private Sensor gravity;
     private Vibrator vibrator;
+    private MapFiles files;
     private Handler handler;
     private HandlerThread thread;
     private boolean wanted;
@@ -52,7 +53,14 @@ public class FeelPlugin extends Plugin implements SensorEventListener {
         thread = new HandlerThread("gyroscope");
         thread.start();
         handler = new Handler(thread.getLooper());
+        files = new MapFiles(getActivity(), () -> getBridge().triggerWindowJSEvent("chrono-fichier"));
+        files.look(getActivity().getIntent());
         getBridge().getWebView().addJavascriptInterface(new Api(), "FpsFeel");
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        files.look(intent);
     }
 
     @Override
@@ -147,6 +155,18 @@ public class FeelPlugin extends Plugin implements SensorEventListener {
                 .setType("text/plain")
                 .putExtra(Intent.EXTRA_TEXT, text);
             getActivity().startActivity(Intent.createChooser(send, null));
+        }
+
+        /** Pareil pour une carte en fichier, en base64 */
+        @JavascriptInterface
+        public void shareFile(String name, String base64) {
+            files.send(name, base64);
+        }
+
+        /** Le fichier ouvert depuis une autre app, en base64, une seule fois ; vide : aucun */
+        @JavascriptInterface
+        public String takeFile() {
+            return files.take();
         }
 
         /** Durées (ms) et forces (0 à 255), séparées par des virgules ; vide : arrêt */
