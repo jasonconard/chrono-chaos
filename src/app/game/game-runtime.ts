@@ -34,6 +34,7 @@ import { conceals, doorAt } from "../sim/doors";
 import { ALARM, HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
 import { loadCreations } from "./creations";
+import { type Craft, craftRules } from "./craft";
 import type { Loadout } from "./loadout";
 import type { MatchRules } from "./match-rules";
 import { gyroGain, Settings, aimGain } from "./settings";
@@ -60,6 +61,8 @@ export interface RuntimeOptions {
   trial: Trial | null;
   /** Se balader seul dans cette carte, sans partie ; nulle : jouer */
   visit: MapId | null;
+  /** Une carte d'essai faite de modules, contre les bots ; nulle ailleurs */
+  craft: Craft | null;
   /** Une partie en ligne, prête à commencer */
   party: Party | null;
   /** Deux fois par seconde */
@@ -200,15 +203,18 @@ export class GameRuntime {
   static async start(options: RuntimeOptions): Promise<GameRuntime> {
     const gpu = await createRenderer(options.canvas, options.forceWebGL);
     try {
-      const { party, loadout, visit, trial } = options;
-      const rules = visit ? null : (trial?.rules ?? options.rules);
+      const { party, loadout, visit, trial, craft } = options;
+      const chosen = craft ? craftRules(options.rules) : options.rules;
+      const rules = visit ? null : (trial?.rules ?? chosen);
       // (l'entraînement et ses cibles restent dans la salle)
       const seed = Math.floor(Math.random() * 1e9);
       const map = party
         ? party.plan.map
         : (visit ?? trial?.map ?? loadout.map ?? drawMap(seed));
-      const room = party || rules || visit ? ARENAS[map] : ROOM;
+      const room =
+        craft?.room ?? (party || rules || visit ? ARENAS[map] : ROOM);
       const stage = new Stage(room);
+      const born = performance.now();
       const world = createWorld(
         room,
         party
@@ -217,10 +223,18 @@ export class GameRuntime {
             ? trialOf(trial, loadout, seed, loadCreations())
             : soloOf(loadout, map, rules, seed, loadCreations()),
       );
+      const planned = performance.now();
       const shooting = await Shooting.load(stage, world);
+      const loaded = performance.now();
       // Une première image cachée, éclair de tir compris : pas d'à-coup au premier tir
       gpu.renderer.shadowMap.enabled = true;
       gpu.renderer.render(stage.scene, stage.camera);
+      if (craft) {
+        const { report } = craft;
+        report.paths = planned - born;
+        report.first = performance.now() - loaded;
+        report.total = performance.now() - born + (report.blocks ?? 0);
+      }
       return new GameRuntime(options, gpu, stage, world, shooting);
     } catch (error) {
       gpu.renderer.dispose();

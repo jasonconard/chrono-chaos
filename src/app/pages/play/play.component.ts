@@ -12,6 +12,7 @@ import {
 } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import type { FrameStats } from "../../game/frame-stats";
+import { type Craft, knownSample, openCraft } from "../../game/craft";
 import { GameRuntime } from "../../game/game-runtime";
 import type { HudState } from "../../game/hud-state";
 import { isOpen } from "../../game/ligue";
@@ -19,6 +20,7 @@ import { loadLoadout } from "../../game/loadout";
 import { loadRules } from "../../game/match-rules";
 import { Settings, loadSettings, saveSettings } from "../../game/settings";
 import { findTrial } from "../../game/trials";
+import { CraftPanelComponent } from "../../hud/craft-panel.component";
 import { CrosshairComponent } from "../../hud/crosshair.component";
 import { DebugPanelComponent } from "../../hud/debug-panel.component";
 import { FinaleComponent } from "../../hud/finale.component";
@@ -36,6 +38,7 @@ import { WeaponHudComponent } from "../../hud/weapon-hud.component";
 @Component({
   selector: "app-play",
   imports: [
+    CraftPanelComponent,
     CrosshairComponent,
     DebugPanelComponent,
     FinaleComponent,
@@ -65,6 +68,10 @@ export class PlayComponent {
   /** #/jeu?balade=tower : seul dans cette carte, sans partie */
   readonly balade = input<string>();
   protected readonly visit = computed(() => knownMap(this.balade()));
+
+  /** #/jeu?essai=moyenne : une carte d'essai faite de modules, contre des bots */
+  readonly essai = input<string>();
+  protected readonly craft = signal<Craft | null>(null);
 
   protected readonly state = signal<"loading" | "ready" | "failed">("loading");
   protected readonly stats = signal<FrameStats | null>(null);
@@ -113,7 +120,9 @@ export class PlayComponent {
         return;
       }
       this.host.set(party?.host ?? true);
+      const sample = knownSample(this.essai());
       try {
+        const craft = sample && openCraft(sample);
         const runtime = await GameRuntime.start({
           canvas: this.canvas().nativeElement,
           surface: this.surface().nativeElement,
@@ -123,6 +132,7 @@ export class PlayComponent {
           rules: this.mode() === "cibles" ? null : this.rules,
           trial,
           visit: this.visit(),
+          craft,
           party,
           onStats: (stats, link) => {
             this.stats.set(stats);
@@ -138,6 +148,7 @@ export class PlayComponent {
           return;
         }
         this.runtime = runtime;
+        this.craft.set(craft);
         this.state.set("ready");
       } catch (error) {
         console.error(error);
