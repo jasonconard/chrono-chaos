@@ -1,0 +1,734 @@
+import {
+  FLIGHT,
+  FREE_WALL,
+  HALF,
+  Joint,
+  ROOF,
+  STOREY,
+  type Side,
+  type Sign,
+  type Thing,
+  CLEAR,
+  flightRect,
+  isOpening,
+} from "./blueprint";
+import {
+  around,
+  flightSides,
+  postsOf,
+  ridgeOf,
+  shiftOf,
+  solidEnd,
+} from "./build-room";
+import { type Dress, dressOf } from "./dresses";
+import { LAMPS } from "./lamps";
+import {
+  type Axis,
+  type Built,
+  type Cell,
+  GROUND,
+  Lattice,
+  each,
+} from "./lattice";
+
+/** On garde ce qui est du côté négatif : a·x + b·y + c·z ≤ d, dans le repère de la pièce */
+export type Plane = readonly [a: number, b: number, c: number, d: number];
+
+/** Une pièce du kit, posée ; son repère : la face d'un mur regarde vers +z */
+export interface Placed {
+  readonly piece: string;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  /** Degrés, autour de la verticale */
+  readonly turn: number;
+  readonly scale?: readonly [number, number, number];
+  /** Son habillage ; nul pour un objet, déjà peint */
+  readonly dress: Dress | null;
+  /** Un mètre de décalage dans la matière, en large et en haut : les voisines se suivent */
+  readonly shift?: readonly [number, number];
+  readonly clip?: readonly Plane[];
+  readonly image?: string;
+  /** Pour une lampe, son circuit */
+  readonly circuit?: 0 | 1 | 2;
+  /** En l'air : le socle d'une façade devient un bandeau */
+  readonly raised?: boolean;
+}
+
+const LEFT: Plane = [-1, 0, 0, -HALF];
+const below = (y: number): Plane => [0, 1, 0, y];
+const FACES: Readonly<Record<Side, number>> = {
+  ...{ s: 0, e: 90, n: 180, w: 270 },
+};
+/** Les quarts autour d'un point : vers +x+z, puis +x-z, -x-z et -x+z */
+const QUARTERS = [
+  { turn: 0, dx: 0, dz: 0, arms: [0, 2] },
+  { turn: 90, dx: 0, dz: -1, arms: [0, 3] },
+  { turn: 180, dx: -1, dz: -1, arms: [1, 3] },
+  { turn: 270, dx: -1, dz: 0, arms: [1, 2] },
+] as const;
+const odd = (n: number) => Math.abs(n % 2);
+const walled = (kind: Joint) => kind === "wall" || isOpening(kind);
+
+/**
+ * La liste des pièces à souder pour dessiner une carte, dans le repère du monde. Elle
+ * ne lit que la grille (lattice.ts), comme les blocs : on touche ce qu'on voit.
+ */
+export function placePieces(lattice: Lattice): Placed[] {
+  const placer = new Placer(lattice);
+  placer.run();
+  const [dx, dz] = shiftOf(lattice);
+  return placer.placed.map((one) => ({ ...one, x: one.x + dx, z: one.z + dz }));
+}
+
+/** Une face d'un raccord : son genre, sa largeur, son côté, et ce qu'elle sépare */
+interface Face {
+  readonly kind: Joint;
+  readonly long: number;
+  /** Tournée vers le sud ou l'est */
+  readonly near: boolean;
+  readonly mine: Cell | null;
+  readonly other: Cell | null;
+}
+
+class Placer {
+  readonly placed: Placed[] = [];
+
+  private readonly posts: ReturnType<typeof postsOf>;
+
+  constructor(private readonly lattice: Lattice) {
+    this.posts = postsOf(lattice);
+  }
+
+  run(): void {
+    const { plan, bounds, low, high, halls } = this.lattice;
+    const { x, z, w, d } = bounds;
+    for (let level = low; level <= high; level++) {
+      for (let j = z; j <= z + d; j++) {
+        for (let i = x; i <= x + w; i++) {
+          this.cell(level, i, j);
+          this.edge(level, "x", i, j);
+          this.edge(level, "z", i, j);
+          this.node(level, i, j);
+        }
+      }
+    }
+    halls.forEach((hall) => {
+      this.beams(hall);
+      this.roof(hall);
+      this.front(hall);
+    });
+    for (const { x, y, z } of this.posts) {
+      this.put("poteau", x, y, z, 0, this.near(Math.round(y / STOREY), x, z));
+    }
+    for (const flight of plan.flights ?? []) {
+      this.flight(flight);
+    }
+    for (const thing of plan.things ?? []) {
+      const { piece, x, z, y = 0, level = 0, turn = 0, scale: s = 1 } = thing;
+      this.chain(thing);
+      this.placed.push({
+        ...{ piece, x, z, turn, dress: null, circuit: thing.circuit },
+        ...{ y: level * STOREY + y, scale: [s, s, s] },
+      });
+    }
+    plan.signs?.forEach((sign) => this.sign(sign));
+    if (plan.ground) {
+      this.fence();
+    }
+  }
+
+  /** La chaîne d'une lampe pendue, jusqu'au plafond */
+  private chain({ piece, x, z, y = 0, level = 0, scale = 1 }: Thing): void {
+    const hung = LAMPS[piece]?.hung;
+    if (hung === undefined || y === 0) {
+      return;
+    }
+    const [i, j] = [Math.floor(x), Math.floor(z)];
+    let up = level;
+    while (up <= this.lattice.high && !this.lattice.roofed(up, i, j)) {
+      up++;
+    }
+    const top = up * STOREY + CLEAR;
+    const from = level * STOREY + y + hung * scale;
+    if (up <= this.lattice.high && top - from > 0.03) {
+      const dress = this.near(level, i, j);
+      const long = [1, top - from, 1] as const;
+      this.put("chaine", x, from, z, 0, dress, { scale: long });
+    }
+  }
+
+  private put(
+    piece: string,
+    x: number,
+    y: number,
+    z: number,
+    turn: number,
+    dress: Dress,
+    more: Partial<Placed> = {},
+  ): void {
+    this.placed.push({ piece, x, y, z, turn, dress, ...more });
+  }
+
+  private hallOf(cell: Cell | null): Built | undefined {
+    return cell ? this.lattice.halls[cell.hall] : undefined;
+  }
+
+  /** À l'air libre, ou sous un porche : le mur y montre sa façade */
+  private outdoors(cell: Cell | null): boolean {
+    const hall = this.hallOf(cell);
+    return !hall || !!hall.roof || !!dressOf(hall).outside;
+  }
+
+  /** L'habillage d'une des salles qui touchent ce point */
+  private near(level: number, i: number, j: number): Dress {
+    const cells = QUARTERS.map(({ dx, dz }) =>
+      this.lattice.cell(level, i + dx, j + dz),
+    );
+    const inside = cells.find((cell) => !this.outdoors(cell));
+    const some = inside ?? cells.find((cell) => this.hallOf(cell));
+    const hall = this.hallOf(some ?? null);
+    return hall ? dressOf(hall) : dressOf({ dress: "" });
+  }
+
+  /** Ce mur est arrêté par rien : ni plancher, ni toit, ni mur au-dessus */
+  private free(level: number, axis: Axis, i: number, j: number): boolean {
+    const [pi, pj] = axis === "x" ? [i, j - 1] : [i - 1, j];
+    const { lattice } = this;
+    return (
+      !lattice.roofed(level, i, j) &&
+      !lattice.roofed(level, pi, pj) &&
+      !walled(lattice.edge(level + 1, axis, i, j).kind)
+    );
+  }
+
+  /** Le sol et le plafond d'une case, coupés au nu des murs */
+  private cell(level: number, i: number, j: number): void {
+    const { lattice } = this;
+    const cell = lattice.cell(level, i, j);
+    const hall = this.hallOf(cell);
+    if (!hall) {
+      return;
+    }
+    const shut = ({ kind }: { kind: Joint }) =>
+      kind === "wall" || kind === "window" || kind === "glass";
+    const clip: Plane[] = [];
+    if (shut(lattice.edge(level, "z", i, j))) clip.push([-1, 0, 0, -HALF]);
+    if (shut(lattice.edge(level, "z", i + 1, j)))
+      clip.push([1, 0, 0, 1 - HALF]);
+    if (shut(lattice.edge(level, "x", i, j))) clip.push([0, 0, -1, -HALF]);
+    if (shut(lattice.edge(level, "x", i, j + 1)))
+      clip.push([0, 0, 1, 1 - HALF]);
+    const dress = dressOf(hall);
+    const y = level * STOREY;
+    const shift = [odd(i), odd(j)] as const;
+    if (cell!.floor && !dress.bare) {
+      this.put("sol", i, y, j, 0, dress, { clip, shift });
+    }
+    if (lattice.roofed(level, i, j)) {
+      this.put("plafond", i, y, j, 0, dress, { clip, shift });
+    }
+  }
+
+  /** Les deux faces d'un mètre de raccord, et ce qui borde un vide */
+  private edge(level: number, axis: Axis, i: number, j: number): void {
+    const { lattice } = this;
+    const { kind, part, a, b } = lattice.edge(level, axis, i, j);
+    const [pi, pj] = axis === "x" ? [i, j - 1] : [i - 1, j];
+    const y = level * STOREY;
+    // (le côté sud ou est, puis le côté nord ou ouest)
+    for (const near of [true, false]) {
+      const [mine, other] = near ? [b, a] : [a, b];
+      const [ci, cj] = near ? [i, j] : [pi, pj];
+      const long = isOpening(kind) ? 2 : 1;
+      const turn = axis === "x" ? (near ? 0 : 180) : near ? 90 : 270;
+      const back = axis === "x" ? !near : near;
+      const x = i + (axis === "x" && back ? long : 0);
+      const z = j + (axis === "z" && back ? long : 0);
+      const place = (piece: string, dress: Dress, more?: Partial<Placed>) =>
+        this.put(piece, x, y, z, turn, dress, {
+          shift: [long === 1 ? odd(axis === "x" ? x : z) : 0, 0],
+          ...more,
+        });
+      const roofed = lattice.roofed(level, ci, cj);
+      if (walled(kind) && part === 0 && (mine || level > 0)) {
+        this.face(level, axis, i, j, { kind, long, near, mine, other }, place);
+      }
+      const hall = this.hallOf(mine) ?? this.hallOf(other);
+      if (!hall || walled(kind)) {
+        continue;
+      }
+      const dress = dressOf(hall);
+      const [oi, oj] = near ? [pi, pj] : [i, j];
+      // Le bord d'un plancher : au-dessus de ce raccord, puis à ses pieds
+      if (!roofed && lattice.roofed(level, oi, oj)) {
+        const clip = this.ends(axis, i, j, near, 1, (ti, tj) =>
+          lattice.roofed(level, ti, tj),
+        );
+        place("rive", dress, { clip });
+      }
+      if (!mine?.floor && other?.floor && other.hall !== GROUND) {
+        place("seuil", dress);
+      }
+      const hung = this.lattice.roofed(level, oi, oj);
+      if (!roofed && hung && dressOf(this.hallOf(other) ?? hall).outside) {
+        place("frise", dress);
+      }
+      if (near && kind === "rail") {
+        place("balustrade", dress);
+      }
+      if (near && kind === "parapet") {
+        place("parapet", dress);
+      }
+    }
+    if (walled(kind) && this.free(level, axis, i, j)) {
+      const hall = this.hallOf(a) ?? this.hallOf(b);
+      const [x, z, turn] = axis === "x" ? [i, j, 0] : [i, j + 1, 90];
+      if (hall) {
+        this.put("chaperon", x, y, z, turn, dressOf(hall));
+      }
+    }
+  }
+
+  /** Où un bord de plancher en croise un autre : il s'arrête à son nu */
+  private ends(
+    axis: Axis,
+    i: number,
+    j: number,
+    near: boolean,
+    long: number,
+    full: (i: number, j: number) => boolean,
+  ): Plane[] {
+    const side = (k: number) => {
+      const across = near ? 0 : -1;
+      return axis === "x" ? full(i + k, j + across) : full(i + across, j + k);
+    };
+    const [before, after] = [side(-1), side(long)];
+    // (vu de face, la gauche est vers l'ouest au sud, vers l'est au nord)
+    const [left, right] =
+      (axis === "x") === near ? [before, after] : [after, before];
+    return [
+      ...(left ? [LEFT] : []),
+      ...(right ? [[1, 0, 0, long - HALF] as const] : []),
+    ];
+  }
+
+  /** La face d'un mur, vue d'un côté */
+  private face(
+    level: number,
+    axis: Axis,
+    i: number,
+    j: number,
+    { kind, long, near, mine, other }: Face,
+    place: (piece: string, dress: Dress, more?: Partial<Placed>) => void,
+  ): void {
+    const { lattice } = this;
+    const out = this.outdoors(mine);
+    const owner =
+      out && !this.outdoors(other)
+        ? this.hallOf(other)
+        : (this.hallOf(mine) ?? this.hallOf(other));
+    if (!owner) {
+      return;
+    }
+    // Un mur perpendiculaire, de ce côté : la face s'arrête contre lui
+    const arm = (ti: number, tj: number) => {
+      const [, , south, north] = around(lattice, level, ti, tj);
+      const [east, west] = around(lattice, level, ti, tj);
+      const { edge, start } =
+        axis === "x" ? (near ? south : north) : near ? east : west;
+      return solidEnd(edge, start);
+    };
+    const [first, last] =
+      axis === "x"
+        ? [arm(i, j), arm(i + long, j)]
+        : [arm(i, j), arm(i, j + long)];
+    const [left, right] =
+      (axis === "x") === near ? [first, last] : [last, first];
+    const [ci, cj] = near ? [i, j] : axis === "x" ? [i, j - 1] : [i - 1, j];
+    const roofed = lattice.roofed(level, ci, cj);
+    const free = this.free(level, axis, i, j);
+    const clip: Plane[] = [
+      ...(left ? [LEFT] : []),
+      ...(right ? [[1, 0, 0, long - HALF] as const] : []),
+      ...(free ? [below(FREE_WALL)] : out && roofed ? [below(CLEAR)] : []),
+    ];
+    const names: Partial<Record<Joint, string>> = {
+      ...{ wall: "", door: "-porte", arch: "-arche" },
+      ...{ window: "-fenetre", glass: "-vitre" },
+    };
+    const dress = dressOf(owner);
+    const more = { clip, raised: level > 0 };
+    place((out ? "facade" : "mur") + names[kind], dress, more);
+    if (!out && !roofed && !free) {
+      for (let k = 0; k < long; k++) {
+        place("bande", dress, {
+          clip: clip.map(([a, b, c, d]) => [a, b, c, d - a * k] as const),
+          ...this.along(axis, i, j, near, long, k),
+        });
+      }
+    }
+    const flank = (k: number) => {
+      const [ti, tj] = axis === "x" ? [i + k, j] : [i, j + k];
+      return lattice.edge(level, axis, ti, tj).kind === "wall";
+    };
+    if (kind === "window" && out && flank(-1) && flank(2)) {
+      place("volets", dress, { clip });
+    }
+  }
+
+  /** La k-ième case d'une face large de deux */
+  private along(
+    axis: Axis,
+    i: number,
+    j: number,
+    near: boolean,
+    long: number,
+    k: number,
+  ): { x: number; z: number } {
+    const forward = (axis === "x") === near;
+    const at = forward ? k : long - k;
+    return axis === "x" ? { x: i + at, z: j } : { x: i, z: j + at };
+  }
+
+  /** Les angles sortants des murs, et les poteaux des bords */
+  private node(level: number, i: number, j: number): void {
+    const { lattice } = this;
+    const y = level * STOREY;
+    const ends = around(lattice, level, i, j);
+    const solid = ends.map(({ edge, start }) => solidEnd(edge, start));
+    const roofs = QUARTERS.map(({ dx, dz }) =>
+      lattice.roofed(level, i + dx, j + dz),
+    );
+    if (solid.some(Boolean)) {
+      const free =
+        !roofs.some(Boolean) &&
+        !around(lattice, level + 1, i, j).some(({ edge }) => walled(edge.kind));
+      const dress = this.near(level, i, j);
+      let corner = false;
+      QUARTERS.forEach(({ turn, dx, dz, arms }, k) => {
+        if (solid[arms[0]] || solid[arms[1]]) {
+          return;
+        }
+        corner = true;
+        const cell = lattice.cell(level, i + dx, j + dz);
+        const out = this.outdoors(cell);
+        if (!cell && level <= 0) {
+          return;
+        }
+        const top = free ? FREE_WALL : roofs[k] ? CLEAR : STOREY;
+        const own = this.hallOf(cell);
+        this.put(
+          ...([out ? "angle-facade" : "angle", i, y, j, turn] as const),
+          out || !own ? dress : dressOf(own),
+          { clip: [below(top)] },
+        );
+      });
+      if (free && corner) {
+        this.put("chaperon-angle", i, y, j, 0, dress);
+      }
+      return;
+    }
+    const count = roofs.filter(Boolean).length;
+    if (count === 1) {
+      // (le coin d'un plancher, du côté opposé à sa case)
+      const { turn } = QUARTERS[(roofs.indexOf(true) + 2) % 4]!;
+      this.put("rive-angle", i, y, j, turn, this.near(level, i, j));
+    }
+    if (this.posts.some((p) => p.x === i && p.z === j && p.y === y)) {
+      return;
+    }
+    for (const kind of ["parapet", "rail"] as const) {
+      const [e, w, s, n] = ends.map(({ edge }) => edge.kind === kind);
+      if (!e && !w && !s && !n) {
+        continue;
+      }
+      const straight = (e && w && !s && !n) || (s && n && !e && !w);
+      if (kind === "parapet" ? !straight : !straight || (i + j) % 2 === 0) {
+        const piece = kind === "rail" ? "potelet" : "parapet-angle";
+        this.put(piece, i, y, j, 0, this.near(level, i, j));
+      }
+      return;
+    }
+  }
+
+  /** Les poutres, tous les deux mètres, dans le sens de la petite largeur */
+  private beams(hall: Built): void {
+    const { x, z, w, d } = hall;
+    const level = hall.level + hall.tall - 1;
+    const { lattice } = this;
+    const across = w >= d;
+    const [long, wide] = across ? [w, d] : [d, w];
+    const own = (i: number, j: number) => {
+      const cell = lattice.cell(level, i, j);
+      return (
+        !!cell && this.hallOf(cell) === hall && lattice.roofed(level, i, j)
+      );
+    };
+    for (let k = 2; k < long - 1; k += 2) {
+      for (let n = 0; n < wide; n++) {
+        const [i, j] = across ? [x + k, z + n] : [x + n, z + k];
+        const [pi, pj] = across ? [i - 1, j] : [i, j - 1];
+        if (!own(i, j) || !own(pi, pj)) {
+          continue;
+        }
+        const axis = across ? "x" : "z";
+        const wall = (ti: number, tj: number) =>
+          walled(lattice.edge(level, axis, ti, tj).kind);
+        const [first, last] = across
+          ? [wall(i, j), wall(i, j + 1)]
+          : [wall(i, j), wall(i + 1, j)];
+        const [left, right] = across ? [last, first] : [first, last];
+        const clip: Plane[] = [
+          ...(left ? [LEFT] : []),
+          ...(right ? [[1, 0, 0, 1 - HALF] as const] : []),
+        ];
+        const at = across ? ([i, j + 1, 90] as const) : ([i, j, 0] as const);
+        this.put(
+          ...(["poutre", at[0], level * STOREY, at[1], at[2]] as const),
+          ...([dressOf(hall), { clip, shift: [odd(n), 0] }] as const),
+        );
+      }
+    }
+  }
+
+  /** Un toit à deux pentes, ses débords et ses pignons */
+  private roof(hall: Built): void {
+    const { x, z, w, d } = hall;
+    if (hall.top === "flat") {
+      const { paints, ...dress } = dressOf(hall);
+      const tarred = { ...dress, paints: { ...paints, floor: paints.roof } };
+      const y = (hall.level + hall.tall) * STOREY;
+      each(hall, (i, j) => {
+        this.put("sol", i, y, j, 0, tarred, { shift: [odd(i), odd(j)] });
+      });
+    }
+    if (hall.top !== "gable") {
+      return;
+    }
+    const level = hall.level + hall.tall;
+    const base = level * STOREY;
+    const dress = dressOf(hall);
+    const ridge = ridgeOf(hall);
+    const [long, wide] = ridge === "x" ? [w, d] : [d, w];
+    const taken = (i: number, j: number) => {
+      const near = this.hallOf(this.lattice.cell(level, i, j));
+      return !!near && near !== hall;
+    };
+    // Le repère d'une pente : le long du faîte, puis vers le haut
+    const slopes: readonly Side[] = ridge === "x" ? ["s", "n"] : ["e", "w"];
+    for (const side of slopes) {
+      const turn = FACES[side];
+      const at = (m: number, up: number): readonly [number, number] => {
+        switch (side) {
+          case "s":
+            return [x + m, z + d - up];
+          case "n":
+            return [x + w - m, z + up];
+          case "e":
+            return [x + w - up, z + d - m];
+          default:
+            return [x + up, z + m];
+        }
+      };
+      /** La case voisine, au bas de la pente ou au bout du faîte */
+      const beyond = (m: number, up: number) => {
+        const [px, pz] = at(m + 0.5, up + 0.5);
+        return taken(Math.floor(px), Math.floor(pz));
+      };
+      const add = (
+        piece: string,
+        m: number,
+        up: number,
+        more?: Partial<Placed>,
+      ) => {
+        const [px, pz] = at(m, up);
+        const y = base + up * ROOF.slope;
+        this.put(piece, px, y, pz, turn, dress, more);
+      };
+      const eave = (m: number) => side !== hall.front && !beyond(m, -1);
+      for (let m = 0; m < long; m++) {
+        if (eave(m)) {
+          add("toit-bas", m, 0, { shift: [odd(m), 0] });
+        }
+        for (let n = 0; n < wide; n++) {
+          add("toit", m, n / 2, { shift: [odd(m), 0] });
+        }
+      }
+      for (const last of [false, true]) {
+        const m = last ? long : 0;
+        const name = last ? "e" : "o";
+        const outer = last ? long : -1;
+        const bare = this.gable(hall, side, last) === hall.front;
+        // (contre une façade, le toit s'arrête à son nu)
+        const clip: Plane[] = bare
+          ? [last ? [1, 0, 0, HALF] : [-1, 0, 0, HALF]]
+          : [];
+        for (let n = 0; n < wide; n++) {
+          if (!beyond(outer, n / 2)) {
+            add(`toit-cote-${name}`, m, n / 2, { clip });
+          }
+        }
+        if (eave(last ? long - 1 : 0) && !beyond(outer, 0)) {
+          add(`toit-coin-${name}`, m, 0, { clip });
+        }
+      }
+    }
+    const top = base + (ROOF.slope * wide) / 2;
+    for (let m = -1; m <= long; m++) {
+      const clip: Plane[] = [
+        ...(m < 0 ? [[-1, 0, 0, -0.58] as const] : []),
+        ...(m === long ? [[1, 0, 0, 0.42] as const] : []),
+      ];
+      const [px, pz] =
+        ridge === "x" ? [x + m, z + d / 2] : [x + w / 2, z + m + 1];
+      this.put("faitage", px, top, pz, ridge === "x" ? 0 : 90, dress, { clip });
+    }
+    this.pignons(hall, long, wide, base, taken);
+  }
+
+  /** De quel côté de la salle est ce bout de pente */
+  private gable(hall: Built, slope: Side, last: boolean): Side {
+    const ends = { s: ["w", "e"], n: ["e", "w"], e: ["s", "n"], w: ["n", "s"] };
+    return ends[slope][last ? 1 : 0] as Side;
+  }
+
+  /** Le triangle de mur au bout du toit : des façades coupées en biais */
+  private pignons(
+    hall: Built,
+    long: number,
+    wide: number,
+    base: number,
+    taken: (i: number, j: number) => boolean,
+  ): void {
+    const { x, z, w, d } = hall;
+    const dress = dressOf(hall);
+    const sides: readonly Side[] =
+      ridgeOf(hall) === "x" ? ["w", "e"] : ["n", "s"];
+    const peak = ROOF.eave + (ROOF.slope * wide) / 2;
+    for (const side of sides) {
+      for (let m = 0; m < wide; m++) {
+        const spot = {
+          s: [x + m, z + d, x + m, z + d],
+          n: [x + w - m, z, x + w - m - 1, z - 1],
+          e: [x + w, z + d - m, x + w, z + d - m - 1],
+          w: [x, z + m, x - 1, z + m],
+        }[side] as [number, number, number, number];
+        if (taken(spot[2], spot[3])) {
+          continue;
+        }
+        for (let up = 0; up < peak; up += STOREY) {
+          const { slope, eave } = ROOF;
+          const lift = eave - up;
+          const clip: Plane[] = [
+            [-slope, 1, 0, lift + slope * m],
+            [slope, 1, 0, lift + slope * (wide - m)],
+          ];
+          this.put(
+            ...(["facade", spot[0], base + up, spot[1], FACES[side]] as const),
+            ...([dress, { clip, raised: true, shift: [odd(m), 0] }] as const),
+          );
+        }
+      }
+    }
+  }
+
+  /** La fausse façade d'une rue de western : plus haute au milieu */
+  private front(hall: Built): void {
+    const { front: side, x, z, w, d } = hall;
+    if (!side) {
+      return;
+    }
+    const wide = side === "n" || side === "s" ? w : d;
+    const dress = dressOf(hall);
+    const base = (hall.level + hall.tall) * STOREY;
+    const high = 1.2;
+    const rows = (m: number) =>
+      m < 0 || m >= wide
+        ? 0
+        : m >= Math.floor(wide / 4) && m < Math.ceil((wide * 3) / 4)
+          ? 2
+          : 1;
+    // (devant le nu du pignon, pour ne pas s'y confondre)
+    const out = 0.03;
+    const at = (m: number): readonly [number, number] =>
+      ({
+        s: [x + m, z + d + out] as const,
+        n: [x + w - m, z - out] as const,
+        e: [x + w + out, z + d - m] as const,
+        w: [x - out, z + m] as const,
+      })[side];
+    const turn = FACES[side];
+    for (let m = 0; m < wide; m++) {
+      const [px, pz] = at(m);
+      for (let row = 0; row < rows(m); row++) {
+        const shift = [odd(m), 0] as const;
+        const y = base + row * high;
+        this.put("fronton", px, y, pz, turn, dress, { shift });
+      }
+      this.put("corniche", px, base + rows(m) * high, pz, turn, dress);
+    }
+    for (let m = 0; m <= wide; m++) {
+      const [low, top] = [rows(m - 1), rows(m)];
+      if (low === top) {
+        continue;
+      }
+      const [px, pz] = at(m);
+      for (let row = Math.min(low, top); row < Math.max(low, top); row++) {
+        // (le même bout, à l'endroit à gauche et retourné à droite)
+        const scale = low < top ? undefined : ([-1, 1, 1] as const);
+        const y = base + row * high;
+        this.put("fronton-bout", px, y, pz, turn, dress, { scale });
+      }
+      const y = base + Math.max(low, top) * high;
+      this.put("corniche-bout", px, y, pz, turn, dress);
+    }
+  }
+
+  private flight(flight: NonNullable<Lattice["plan"]["flights"]>[number]) {
+    const { to, level = 0 } = flight;
+    const { x, z } = flightRect(flight);
+    const { wide, long } = FLIGHT;
+    const y = level * STOREY;
+    const [px, pz, turn] = (
+      {
+        n: [x, z, 0],
+        w: [x, z + wide, 90],
+        s: [x + wide, z + long, 180],
+        e: [x + long, z, 270],
+      } as const
+    )[to];
+    const [one, two] = flightSides(this.lattice, flight);
+    const [west, east] = to === "n" || to === "e" ? [one, two] : [two, one];
+    const dress = this.near(level, x + 1, z + 1);
+    this.put("escalier", px, y, pz, turn, dress);
+    if (!west) {
+      this.put("rampe-o", px, y, pz, turn, dress);
+    }
+    if (!east) {
+      this.put("rampe-e", px, y, pz, turn, dress);
+    }
+  }
+
+  private sign({ image, x, z, y, level = 0, to, wide, high }: Sign): void {
+    const dress = this.near(level, Math.round(x), Math.round(z));
+    this.put("panneau", x, level * STOREY + y, z, FACES[to], dress, {
+      ...{ image, scale: [wide, high, 1] },
+    });
+  }
+
+  /** La clôture du terrain, un peu en dehors */
+  private fence(): void {
+    const { x, z, w, d } = this.lattice.plan.ground!;
+    const dress = dressOf({ dress: "yard" });
+    const gap = 0.2;
+    for (let i = 0; i < w; i++) {
+      this.put("cloture", x + i, 0, z - gap, 0, dress);
+      this.put("cloture", x + i, 0, z + d + gap, 0, dress);
+    }
+    for (let j = 0; j < d; j++) {
+      this.put("cloture", x - gap, 0, z + j + 1, 90, dress);
+      this.put("cloture", x + w + gap, 0, z + j + 1, 90, dress);
+    }
+  }
+}

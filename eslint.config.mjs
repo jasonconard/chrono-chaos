@@ -4,20 +4,15 @@ import tseslint from "typescript-eslint";
 import angular from "angular-eslint";
 import prettier from "eslint-plugin-prettier/recommended";
 
-/** La simulation reste pure : ni Angular, ni Three.js, ni rendu, ni navigateur. */
-const simOnly = {
-  files: ["src/app/sim/**/*.ts"],
+const OUTSIDE = ["@angular/*", "rxjs", "rxjs/*", "three", "three/*"];
+
+/** Du calcul pur : ni Angular, ni Three.js, ni rendu, ni navigateur. */
+const pure = (folder, group, message) => ({
+  files: [`src/app/${folder}/**/*.ts`],
   rules: {
     "no-restricted-imports": [
       "error",
-      {
-        patterns: [
-          {
-            group: ["@angular/*", "rxjs", "rxjs/*", "three", "three/*", "../*"],
-            message: "sim/ ne dépend que d'elle-même.",
-          },
-        ],
-      },
+      { patterns: [{ group: [...OUTSIDE, ...group], message }] },
     ],
     "no-restricted-globals": [
       "error",
@@ -30,10 +25,14 @@ const simOnly = {
     "no-restricted-properties": [
       "error",
       { object: "Math", property: "random", message: "Tirage à graine." },
-      { object: "Date", property: "now", message: "Le temps vient du pas fixe." },
+      {
+        object: "Date",
+        property: "now",
+        message: "Le temps vient du pas fixe.",
+      },
     ],
   },
-};
+});
 
 export default defineConfig([
   globalIgnores(["src/assets/**/*", "design/**/*", "dist/**/*"]),
@@ -48,7 +47,9 @@ export default defineConfig([
     processor: angular.processInlineTemplates,
     rules: { "@typescript-eslint/no-explicit-any": "error" },
   },
-  simOnly,
+  pure("sim", ["../*"], "sim/ ne dépend que d'elle-même."),
+  // (les cartes assemblées à partir de modules)
+  pure("craft", ["../*", "!../sim"], "craft/ ne dépend que de sim/."),
   {
     files: ["**/*.html"],
     extends: [

@@ -1,0 +1,376 @@
+import {
+  Blueprint,
+  FLIGHT,
+  Hall,
+  Joint,
+  Rect,
+  Side,
+  Top,
+  Wall,
+  flightRect,
+  isOpening,
+} from "./blueprint";
+
+/** Le terrain, à la place d'une salle */
+export const GROUND = -1;
+
+/** Une case d'un étage ; sans `floor`, un vide : hall de deux étages, trémie */
+export interface Cell {
+  readonly hall: number;
+  readonly floor: boolean;
+}
+
+/** Une salle, et ce que l'appareil a décidé pour elle */
+export interface Built extends Hall {
+  readonly level: number;
+  readonly tall: 1 | 2;
+  readonly top: Top;
+  /** Une terrasse, déduite du toit d'une salle */
+  readonly roof?: true;
+}
+
+/** Un mètre de raccord, entre la case du nord ou de l'ouest et l'autre */
+export interface Edge {
+  readonly kind: Joint;
+  /** La première ou la seconde moitié d'une ouverture */
+  readonly part: 0 | 1;
+  readonly a: Cell | null;
+  readonly b: Cell | null;
+}
+
+/** Une ligne de la grille : `x` va vers l'est, `z` vers le sud */
+export type Axis = "x" | "z";
+
+interface Wish {
+  readonly kind: Joint;
+  readonly part: 0 | 1;
+}
+
+const NONE: Wish = { kind: "none", part: 0 };
+const WALL: Wish = { kind: "wall", part: 0 };
+const AFTER: Readonly<Record<Axis, readonly [Side, Side]>> = {
+  ...{ x: ["s", "n"], z: ["e", "w"] },
+};
+
+/** Ce qu'une salle demande à cette case de ce côté ; nul : comme l'appareil veut */
+function wish(wall: Wall | undefined, at: number, long: number): Wish | null {
+  if (wall === undefined) {
+    return null;
+  }
+  const cuts =
+    typeof wall !== "string"
+      ? wall
+      : isOpening(wall)
+        ? [{ at: Math.floor((long - 2) / 2), kind: wall }]
+        : [{ at: 0, kind: wall, long }];
+  const cut = cuts.find((one) => {
+    const size = isOpening(one.kind) ? 2 : (one.long ?? 1);
+    return at >= one.at && at < one.at + size;
+  });
+  return cut
+    ? {
+        kind: cut.kind,
+        part: isOpening(cut.kind) && at > cut.at ? 1 : 0,
+      }
+    : WALL;
+}
+
+/**
+ * Les salles rangées sur la grille, étage par étage : ce qu'il y a dans chaque case, et
+ * ce que devient chaque mètre de raccord. Les blocs (build-room.ts) et le dessin
+ * (place-pieces.ts) lisent tous les deux ceci, et ne se contredisent donc jamais.
+ */
+export class Lattice {
+  /** Les salles, puis les terrasses */
+  readonly halls: readonly Built[];
+  readonly bounds: Rect;
+  readonly low: number;
+  readonly high: number;
+  private readonly cells = new Map<number, Cell>();
+  private readonly edges = new Map<number, Edge>();
+  /** Les lignes par où l'on sort d'un escalier, en haut */
+  private readonly exits = new Set<number>();
+
+  constructor(readonly plan: Blueprint) {
+    const flights = plan.flights ?? [];
+    const rects = [
+      ...(plan.ground ? [plan.ground] : []),
+      ...plan.halls,
+      ...flights.map(flightRect),
+    ];
+    const x = Math.min(...rects.map((r) => r.x));
+    const z = Math.min(...rects.map((r) => r.z));
+    this.bounds = {
+      ...{ x, z },
+      w: Math.max(...rects.map((r) => r.x + r.w)) - x,
+      d: Math.max(...rects.map((r) => r.z + r.d)) - z,
+    };
+    this.halls = this.settle(plan.halls);
+    this.low = Math.min(0, ...this.halls.map(({ level }) => level));
+    this.high = Math.max(
+      ...this.halls.map(({ level, tall }) => level + tall - 1),
+      0,
+    );
+    for (const flight of flights) {
+      const level = (flight.level ?? 0) + 1;
+      const hole = flightRect(flight);
+      each(hole, (i, j) => {
+        const cell = this.cell(level, i, j);
+        if (cell) {
+          this.cells.set(this.key(level, i, j), { ...cell, floor: false });
+        }
+      });
+      const south = flight.to === "s" ? hole.z + hole.d : hole.z;
+      const east = flight.to === "e" ? hole.x + hole.w : hole.x;
+      const along: Axis = flight.to === "n" || flight.to === "s" ? "x" : "z";
+      for (let k = 0; k < FLIGHT.wide; k++) {
+        const [i, j] = along === "x" ? [hole.x + k, south] : [east, hole.z + k];
+        this.exits.add(this.line(level, along, i, j));
+      }
+    }
+    for (let level = this.low; level <= this.high; level++) {
+      this.join(level, "x");
+      this.join(level, "z");
+    }
+  }
+
+  cell(level: number, i: number, j: number): Cell | null {
+    return this.cells.get(this.key(level, i, j)) ?? null;
+  }
+
+  /** Le raccord d'un mètre qui commence au point (i, j) et suit `axis` */
+  edge(level: number, axis: Axis, i: number, j: number): Edge {
+    return (
+      this.edges.get(this.line(level, axis, i, j)) ?? {
+        ...{ kind: "none", part: 0, a: null, b: null },
+      }
+    );
+  }
+
+  /** Il y a un plafond au-dessus de cette case */
+  roofed(level: number, i: number, j: number): boolean {
+    const cell = this.cell(level, i, j);
+    if (this.cell(level + 1, i, j)?.floor) {
+      return true;
+    }
+    const hall = cell && this.halls[cell.hall];
+    return (
+      !!hall &&
+      (hall.top === "gable" || hall.top === "flat") &&
+      level === hall.level + hall.tall - 1
+    );
+  }
+
+  private key(level: number, i: number, j: number): number {
+    return (level + 2) * 1e6 + (i + 200) * 1e3 + (j + 200);
+  }
+
+  private line(level: number, axis: Axis, i: number, j: number): number {
+    return this.key(level, i, j) * 2 + (axis === "x" ? 0 : 1);
+  }
+
+  /** Range les salles, décide de leur toit, et ajoute les terrasses et le terrain */
+  private settle(plans: readonly Hall[]): Built[] {
+    plans.forEach(({ level = 0, tall = 1, ...hall }, at) =>
+      each(hall, (i, j) => {
+        for (let up = 0; up < tall; up++) {
+          const key = this.key(level + up, i, j);
+          if (this.cells.has(key)) {
+            throw new Error(`Deux salles au même endroit : ${i}, ${j}`);
+          }
+          this.cells.set(key, { hall: at, floor: up === 0 });
+        }
+      }),
+    );
+    const { ground } = this.plan;
+    if (ground) {
+      each(ground, (i, j) => {
+        const key = this.key(0, i, j);
+        if (!this.cells.has(key)) {
+          this.cells.set(key, { hall: GROUND, floor: true });
+        }
+      });
+    }
+    const halls = plans.map((hall): Built => {
+      const { level = 0, tall = 1 } = hall;
+      let covered = level + tall <= 0;
+      each(hall, (i, j) => {
+        covered ||= this.cells.has(this.key(level + tall, i, j));
+      });
+      const top =
+        hall.top === "open" || hall.top === "flat" || !covered
+          ? (hall.top ?? "gable")
+          : "terrace";
+      return { ...hall, level, tall, top };
+    });
+    const roofs: Built[] = [];
+    halls.forEach((hall) => {
+      const level = hall.level + hall.tall;
+      if (hall.top !== "terrace" || level <= 0) {
+        return;
+      }
+      const at = halls.length + roofs.length;
+      let bare = false;
+      each(hall, (i, j) => {
+        const key = this.key(level, i, j);
+        if (!this.cells.has(key)) {
+          this.cells.set(key, { hall: at, floor: true });
+          bare = true;
+        }
+      });
+      if (bare) {
+        const { x, z, w, d, dress, rim } = hall;
+        roofs.push({
+          ...{ x, z, w, d, dress, rim, level },
+          ...{ tall: 1, top: "open", roof: true },
+        });
+      }
+    });
+    return [...halls, ...roofs];
+  }
+
+  /** Ce que cette salle veut de ce côté, à cette case */
+  private asked(
+    level: number,
+    cell: Cell | null,
+    side: Side,
+    i: number,
+    j: number,
+  ): Wish | null {
+    const hall = cell && this.halls[cell.hall];
+    if (!hall) {
+      return null;
+    }
+    const across = side === "n" || side === "s";
+    return wish(
+      (level === hall.level ? hall.walls : hall.upper)?.[side],
+      across ? i - hall.x : j - hall.z,
+      across ? hall.w : hall.d,
+    );
+  }
+
+  /** Décide des raccords de toutes les lignes d'un étage qui suivent `axis` */
+  private join(level: number, axis: Axis): void {
+    const { x, z, w, d } = this.bounds;
+    const [rows, long] = axis === "x" ? [d, w] : [w, d];
+    for (let row = 0; row <= rows; row++) {
+      const at = (k: number): [number, number] =>
+        axis === "x" ? [x + k, z + row] : [x + row, z + k];
+      const line: { a: Cell | null; b: Cell | null; want: Wish | null }[] = [];
+      for (let k = 0; k < long; k++) {
+        const [i, j] = at(k);
+        const [pi, pj] = axis === "x" ? [i, j - 1] : [i - 1, j];
+        const [a, b] = [this.cell(level, pi, pj), this.cell(level, i, j)];
+        const [after, before] = AFTER[axis];
+        const wants = [
+          this.asked(level, a, after, pi, pj),
+          this.asked(level, b, before, i, j),
+        ].filter((one) => one !== null);
+        const same = a?.hall === b?.hall;
+        line.push({
+          ...{ a, b },
+          want: same
+            ? this.within(a, b)
+            : (wants.find(({ kind }) => kind !== "wall") ??
+              wants[0] ??
+              this.usual(a, b)),
+        });
+      }
+      this.meet(line);
+      line.forEach(({ a, b, want }, k) => {
+        const [i, j] = at(k);
+        const out = this.exits.has(this.line(level, axis, i, j));
+        const { kind, part } = allow(want ?? WALL, a, b, out);
+        const next = line[part === 0 ? k + 1 : k - 1]?.want;
+        // (la moitié d'une porte n'est pas une porte)
+        const whole =
+          !isOpening(kind) || (next?.kind === kind && next.part === 1 - part);
+        if (a || b) {
+          this.edges.set(this.line(level, axis, i, j), {
+            ...(whole ? { kind, part } : WALL),
+            ...{ a, b },
+          });
+        }
+      });
+    }
+  }
+
+  /** Dans une même salle : rien, sauf autour d'une trémie */
+  private within(a: Cell | null, b: Cell | null): Wish {
+    return a && b && a.floor !== b.floor ? { kind: "rail", part: 0 } : NONE;
+  }
+
+  /** Sans réglage ; nul quand deux salles se touchent et doivent s'ouvrir */
+  private usual(a: Cell | null, b: Cell | null): Wish | null {
+    const [one, two] = [a, b].map((cell) =>
+      cell ? this.halls[cell.hall] : undefined,
+    );
+    // (au bord du terrain, ou d'une terrasse à l'autre)
+    if ((!one && !two) || (one?.roof && two?.roof)) {
+      return NONE;
+    }
+    if (one && two) {
+      return a!.floor && b!.floor ? null : WALL;
+    }
+    const roof = one?.roof ? one : two?.roof ? two : null;
+    return roof ? { kind: roof.rim ?? "parapet", part: 0 } : WALL;
+  }
+
+  /** Ouvre au milieu chaque suite de cases où deux mêmes salles se touchent */
+  private meet(
+    line: { a: Cell | null; b: Cell | null; want: Wish | null }[],
+  ): void {
+    for (let from = 0; from < line.length; from++) {
+      const { a, b, want } = line[from]!;
+      if (want) {
+        continue;
+      }
+      let to = from;
+      while (
+        line[to] &&
+        !line[to]!.want &&
+        line[to]!.a!.hall === a!.hall &&
+        line[to]!.b!.hall === b!.hall
+      ) {
+        to++;
+      }
+      const long = to - from;
+      const kind = long >= 4 ? "arch" : "door";
+      const first = from + Math.floor((long - 2) / 2);
+      for (let k = from; k < to; k++) {
+        const open = long >= 2 && (k === first || k === first + 1);
+        line[k]!.want = open ? { kind, part: k === first ? 0 : 1 } : WALL;
+      }
+      from = to - 1;
+    }
+  }
+}
+
+/** Mure ce qui ne mène nulle part, et borde ce qui donne sur le vide */
+function allow(want: Wish, a: Cell | null, b: Cell | null, out: boolean): Wish {
+  const passes =
+    want.kind === "door" || want.kind === "arch" || want.kind === "none";
+  if (out && (a || b)) {
+    return passes ? want : NONE;
+  }
+  // (au bord du terrain, c'est la clôture qui arrête)
+  const fenced = (a ?? b)?.hall === GROUND && !(a && b);
+  if (!passes || fenced || (a && b && a.floor === b.floor)) {
+    return want;
+  }
+  return want.kind === "none" && (a?.floor || b?.floor)
+    ? { kind: "rail", part: 0 }
+    : WALL;
+}
+
+/** Toutes les cases d'un rectangle */
+export function each(
+  { x, z, w, d }: Rect,
+  visit: (i: number, j: number) => void,
+): void {
+  for (let j = z; j < z + d; j++) {
+    for (let i = x; i < x + w; i++) {
+      visit(i, j);
+    }
+  }
+}

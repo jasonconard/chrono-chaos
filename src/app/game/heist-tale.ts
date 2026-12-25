@@ -12,6 +12,7 @@ const LOOT: Readonly<Record<Room["id"], string>> = {
   alley: "recette",
   planet: "cristal",
   manor: "argenterie",
+  craft: "sac",
 };
 
 const lootOf = ({ room }: World): string => LOOT[room.id];

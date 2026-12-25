@@ -1,0 +1,673 @@
+import { Masonry } from "../sim/masonry";
+import { Block, Room, facing } from "../sim/room";
+import { BOW, PAIR, SLING, REVOLVER } from "../sim/weapon";
+import {
+  ARCH_TOP,
+  Blueprint,
+  CLEAR,
+  FLIGHT,
+  FREE_WALL,
+  Flight,
+  HALF,
+  OPENINGS,
+  PARAPET,
+  RAIL,
+  ROOF,
+  SLAB,
+  STOREY,
+  Thing,
+  flightRect,
+  isOpening,
+} from "./blueprint";
+import { outsideLook } from "./dresses";
+import { Edge, GROUND, Lattice } from "./lattice";
+import { type Box, SHAPES } from "./shapes";
+
+type Point = readonly [x: number, y: number, z: number];
+type Look = Block["look"];
+
+/** Une bande de la grille vue de profil : ce qui est plein, au-dessus du plancher */
+interface Profile {
+  readonly look: Look;
+  readonly solid: readonly (readonly [low: number, high: number])[];
+  readonly open?: true;
+}
+
+/** Jusqu'où la terre descend sous la cave, et sous une carte sans cave (m) */
+const DEEP = 0.6;
+/** Le sol où retombent les balles perdues, autour de la carte (m) */
+const FAR = 60;
+const FENCE = 0.5;
+/** La main courante d'un escalier : son épaisseur et sa hauteur (m) */
+export const HANDRAIL = { thick: 0.12, high: 0.9 } as const;
+const POST = 0.1;
+
+/** Une ligne de la grille et l'intervalle qui la suit : 0,35 m de mur, 0,65 m de case */
+const bandLow = (k: number) =>
+  k % 2 === 0 ? k / 2 - HALF : (k - 1) / 2 + HALF;
+
+/** Des rectangles de cases pareilles, le moins possible */
+function tile<T>(
+  wide: number,
+  deep: number,
+  at: (a: number, b: number) => T | null,
+): { a: number; b: number; w: number; d: number; what: T }[] {
+  const grid: (T | null)[] = [];
+  for (let b = 0; b < deep; b++) {
+    for (let a = 0; a < wide; a++) {
+      grid.push(at(a, b));
+    }
+  }
+  const found: { a: number; b: number; w: number; d: number; what: T }[] = [];
+  for (let b = 0; b < deep; b++) {
+    for (let a = 0; a < wide; a++) {
+      const what = grid[b * wide + a];
+      if (what === null || what === undefined) {
+        continue;
+      }
+      let w = 1;
+      while (a + w < wide && grid[b * wide + a + w] === what) {
+        w++;
+      }
+      let d = 1;
+      const same = (row: number) => {
+        for (let k = 0; k < w; k++) {
+          if (grid[row * wide + a + k] !== what) {
+            return false;
+          }
+        }
+        return true;
+      };
+      while (b + d < deep && same(b + d)) {
+        d++;
+      }
+      for (let row = b; row < b + d; row++) {
+        grid.fill(null, row * wide + a, row * wide + a + w);
+      }
+      found.push({ a, b, w, d, what });
+    }
+  }
+  return found;
+}
+
+/** Les pièces pleines d'un raccord d'un mètre ; nulles s'il n'y a rien */
+function profileOf({ kind }: Edge, tall: boolean, look: Look): Profile | null {
+  const top = tall ? CLEAR : FREE_WALL;
+  if (isOpening(kind)) {
+    const { low, high } = OPENINGS[kind];
+    const solid = [[high, top] as const];
+    return { look, solid: low > 0 ? [[0, low], ...solid] : solid };
+  }
+  switch (kind) {
+    case "wall":
+      return { look, solid: [[0, top]] };
+    case "parapet":
+      return { look, solid: [[0, PARAPET]] };
+    case "rail":
+      return { look: "plank", solid: [[0, RAIL]], open: true };
+    case "none":
+      return null;
+  }
+}
+
+/** Les quatre raccords autour d'un point de la grille, et par quel bout ils y touchent */
+export function around(lattice: Lattice, level: number, i: number, j: number) {
+  return [
+    { edge: lattice.edge(level, "x", i, j), start: true },
+    { edge: lattice.edge(level, "x", i - 1, j), start: false },
+    { edge: lattice.edge(level, "z", i, j), start: true },
+    { edge: lattice.edge(level, "z", i, j - 1), start: false },
+  ] as const;
+}
+
+/** Ce raccord est plein jusqu'à ce bout : un mur, ou le montant d'une ouverture */
+export const solidEnd = ({ kind, part }: Edge, start: boolean): boolean =>
+  kind === "wall" || (isOpening(kind) && start === (part === 0));
+
+/** Les blocs d'une carte faite de modules, sans jamais deux au même endroit */
+class Builder {
+  private readonly m = new Masonry();
+  private readonly wide: number;
+  private readonly deep: number;
+
+  constructor(private readonly lattice: Lattice) {
+    this.wide = 2 * lattice.bounds.w + 1;
+    this.deep = 2 * lattice.bounds.d + 1;
+  }
+
+  build(): readonly Block[] {
+    const { lattice } = this;
+    const { plan, bounds, low, high } = lattice;
+    // (les murs passent après : ils rognent un objet posé trop près)
+    plan.things?.forEach((thing) => this.thing(thing));
+    const walls: Block[] = [];
+    for (let level = low; level <= high + 1; level++) {
+      walls.push(...this.slabs(level));
+      if (level <= high) {
+        walls.push(...this.storey(level));
+      }
+    }
+    stack(walls).forEach((block) => this.m.put(block));
+    this.posts();
+    this.roofs();
+    plan.flights?.forEach((flight) => this.flight(flight));
+    const { x, z, w, d } = bounds;
+    const [x1, z1] = [x + w, z + d];
+    const bottom = low * STOREY - DEEP;
+    // Sans terrain, une assise d'un mètre autour des salles
+    const rim = plan.ground ? 0 : 1;
+    this.border(x - rim, z - rim, x1 + rim, z1 + rim, bottom, !!plan.ground);
+    return this.m.blocks;
+  }
+
+  /** Tout ce qu'une bande touche, de 1 à 4 cases */
+  private cells(level: number, a: number, b: number) {
+    const { x, z } = this.lattice.bounds;
+    const list = [];
+    for (const i of a % 2 ? [(a - 1) / 2] : [a / 2 - 1, a / 2]) {
+      for (const j of b % 2 ? [(b - 1) / 2] : [b / 2 - 1, b / 2]) {
+        list.push({
+          cell: this.lattice.cell(level, x + i, z + j),
+          under: this.lattice.roofed(level - 1, x + i, z + j),
+        });
+      }
+    }
+    return list;
+  }
+
+  private box(
+    { a, b, w, d }: { a: number; b: number; w: number; d: number },
+    low: number,
+    high: number,
+    look: Look,
+    open?: true,
+  ): Block {
+    const { x, z } = this.lattice.bounds;
+    return {
+      look,
+      min: [x + bandLow(a), low, z + bandLow(b)],
+      max: [x + bandLow(a + w), high, z + bandLow(b + d)],
+      hidden: true,
+      ...(open ? { open } : {}),
+    };
+  }
+
+  private lookOf(hall: number): Look {
+    return hall === GROUND ? "sand" : outsideLook(this.lattice.halls[hall]!);
+  }
+
+  /** Le plancher de cet étage, qui est aussi le plafond du dessous */
+  private slabs(level: number): Block[] {
+    const floor = level * STOREY;
+    const lowest = level === this.lattice.low;
+    const thick = lowest ? DEEP : SLAB;
+    const looks = tile(this.wide, this.deep, (a, b) => {
+      const near = this.cells(level, a, b);
+      const cell = near.find(({ cell }) => cell?.floor && cell.hall !== GROUND);
+      const earth = near.some(({ cell }) => cell?.floor);
+      if (cell) {
+        return level < 0 ? "stone" : "plank";
+      }
+      if (earth) {
+        return "sand";
+      }
+      // (sous un vide : rien, sauf la terre ou le haut d'un mur)
+      const kept = near.some(({ under }) => under) || this.rises(level, a, b);
+      return lowest || kept ? (level <= 0 ? "stone" : "plank") : null;
+    });
+    return looks.map((one) =>
+      this.box(one, floor - thick, floor, one.what as Look),
+    );
+  }
+
+  /** Un mur monte d'un étage à l'autre à cet endroit, sans plancher à côté */
+  private rises(level: number, a: number, b: number): boolean {
+    const wall = (at: number) => {
+      const profile = this.profile(at, a, b);
+      return !!profile && !profile.open && profile.solid[0]?.[0] === 0;
+    };
+    return level > this.lattice.low && wall(level) && this.any(level - 1, a, b);
+  }
+
+  private any(level: number, a: number, b: number): boolean {
+    return this.profile(level, a, b) !== null;
+  }
+
+  /** Les murs d'un étage, avec leurs portes et leurs fenêtres */
+  private storey(level: number): Block[] {
+    const known = new Map<string, Profile>();
+    const parts = tile(this.wide, this.deep, (a, b) => {
+      const profile = this.profile(level, a, b);
+      if (!profile) {
+        return null;
+      }
+      const key = JSON.stringify(profile);
+      known.set(key, profile);
+      return key;
+    });
+    const floor = level * STOREY;
+    return parts.flatMap((one) => {
+      const { look, solid, open } = known.get(one.what)!;
+      return solid.map(([low, high]) =>
+        this.box(one, floor + low, floor + high, look, open),
+      );
+    });
+  }
+
+  /** Ce qu'il y a de plein dans une bande, entre deux planchers */
+  private profile(level: number, a: number, b: number): Profile | null {
+    const { lattice } = this;
+    const { x, z } = lattice.bounds;
+    if (level > lattice.high || level < lattice.low) {
+      return null;
+    }
+    const near = this.cells(level, a, b);
+    const looked = near.find(({ cell }) => cell && cell.hall !== GROUND)?.cell;
+    if (!looked) {
+      // (sous terre, tout est plein)
+      const earth: Profile = { look: "stone", solid: [[0, CLEAR]] };
+      return level < 0 ? earth : null;
+    }
+    if (a % 2 && b % 2) {
+      return null;
+    }
+    const look = level < 0 ? "stone" : this.lookOf(looked.hall);
+    const tall = this.capped(level, a, b);
+    if (a % 2 || b % 2) {
+      const edge = lattice.edge(
+        ...([level, a % 2 ? "x" : "z"] as const),
+        x + Math.floor(a / 2),
+        z + Math.floor(b / 2),
+      );
+      return profileOf(edge, tall, look);
+    }
+    const ends = around(lattice, level, x + a / 2, z + b / 2);
+    if (ends.some(({ edge, start }) => solidEnd(edge, start))) {
+      return { look, solid: [[0, tall ? CLEAR : FREE_WALL]] };
+    }
+    for (const { edge } of ends) {
+      const profile = isOpening(edge.kind) && profileOf(edge, tall, look);
+      if (profile) {
+        // (une arche est un peu plus haute au milieu)
+        const [last, ...rest] = [...profile.solid].reverse();
+        return edge.kind === "arch"
+          ? { ...profile, solid: [...rest, [ARCH_TOP, last![1]]] }
+          : profile;
+      }
+    }
+    for (const kind of ["parapet", "rail"] as const) {
+      const found = ends.find(({ edge }) => edge.kind === kind);
+      if (found) {
+        return profileOf(found.edge, tall, look);
+      }
+    }
+    return null;
+  }
+
+  /** Quelque chose repose sur ce mur : un plancher, un toit ou un autre mur */
+  private capped(level: number, a: number, b: number): boolean {
+    const { x, z } = this.lattice.bounds;
+    if (this.cells(level + 1, a, b).some(({ under }) => under)) {
+      return true;
+    }
+    const above = around(
+      ...([this.lattice, level + 1] as const),
+      ...([x + Math.floor(a / 2), z + Math.floor(b / 2)] as const),
+    );
+    return above.some(({ edge }) => edge.kind === "wall");
+  }
+
+  /** Les poteaux d'un porche : là où le plafond n'a pas de mur pour le porter */
+  private posts(): void {
+    for (const { x, y, z } of postsOf(this.lattice)) {
+      this.m.put({
+        ...{ look: "plank", hidden: true },
+        min: [x - POST, y, z - POST],
+        max: [x + POST, y + CLEAR, z + POST],
+      });
+    }
+  }
+
+  private roofs(): void {
+    for (const hall of this.lattice.halls) {
+      if (hall.top !== "gable") {
+        continue;
+      }
+      const { x, z, w, d } = hall;
+      const base = (hall.level + hall.tall) * STOREY;
+      const along = ridgeOf(hall);
+      const half = (along === "x" ? d : w) / 2;
+      const top = base + ROOF.eave + ROOF.slope * half;
+      const ramp = (min: Point, max: Point, rise: Block["rise"]) =>
+        this.m.put({ look: "plank", hidden: true, min, max, rise });
+      if (along === "x") {
+        ramp([x, base, z], [x + w, top, z + half], "z+");
+        ramp([x, base, z + half], [x + w, top, z + d], "z-");
+      } else {
+        ramp([x, base, z], [x + half, top, z + d], "x+");
+        ramp([x + half, base, z], [x + w, top, z + d], "x-");
+      }
+    }
+  }
+
+  private flight(flight: Flight): void {
+    const { to, level = 0 } = flight;
+    const { x, z, w, d } = flightRect(flight);
+    const [low, high] = [level * STOREY, (level + 1) * STOREY];
+    const north = to === "n" || to === "s";
+    const [one, two] = flightSides(this.lattice, flight);
+    const min: [number, number, number] = [x, low, z];
+    const max: [number, number, number] = [x + w, high, z + d];
+    const k = north ? 0 : 2;
+    min[k] += one ? HALF : 0;
+    max[k] -= two ? HALF : 0;
+    const rise = { n: "z-", s: "z+", w: "x-", e: "x+" } as const;
+    this.m.put({
+      ...{ look: level < 0 ? "stone" : "plank", hidden: true },
+      ...{ min, max, rise: rise[to] },
+    });
+    // La main courante, mètre par mètre : on tire entre ses barreaux
+    for (const [wall, side] of [
+      [one, 0],
+      [two, 1],
+    ] as const) {
+      for (let step = 0; !wall && step < FLIGHT.long; step++) {
+        const from = low + step * FLIGHT.step;
+        const up = to === "s" || to === "e";
+        const run = up ? step : FLIGHT.long - 1 - step;
+        const across = side ? max[k] - HANDRAIL.thick : min[k];
+        const [a, b] = north
+          ? [
+              [across, z + run],
+              [across + HANDRAIL.thick, z + run + 1],
+            ]
+          : [
+              [x + run, across],
+              [x + run + 1, across + HANDRAIL.thick],
+            ];
+        this.rails.push({
+          ...{ look: "plank", hidden: true, open: true },
+          min: [a![0]!, from, a![1]!],
+          max: [b![0]!, from + FLIGHT.step + HANDRAIL.high, b![1]!],
+        });
+      }
+    }
+  }
+
+  readonly rails: Block[] = [];
+  readonly outside: Block[] = [];
+
+  /** Un objet solide, tourné par quarts de tour */
+  private thing(thing: Thing): void {
+    const shape = SHAPES[thing.piece];
+    if (!shape) {
+      return;
+    }
+    const { hull, boxes } = shape;
+    const place = (box: Box): [Point, Point] => settle(box, thing);
+    if (hull) {
+      this.m.hollow(...place(hull), boxes.map(place));
+    } else {
+      for (const box of boxes) {
+        this.m.fill("plank", ...place(box));
+      }
+    }
+  }
+
+  private border(
+    x0: number,
+    z0: number,
+    x1: number,
+    z1: number,
+    bottom: number,
+    fenced: boolean,
+  ): void {
+    const { x, z, w, d } = this.lattice.bounds;
+    const sand = (min: Point, max: Point, edge?: Block["edge"]) => {
+      if (max[0] > min[0] && max[2] > min[2]) {
+        this.outside.push({ look: "sand", hidden: true, min, max, edge });
+      }
+    };
+    if (fenced) {
+      const [a, b] = [x0 - FENCE, z0 - FENCE];
+      const [c, e] = [x1 + FENCE, z1 + FENCE];
+      const [low, high] = [0, 1.25];
+      sand([a, low, b], [c, high, z0], "fence");
+      sand([a, low, z1], [c, high, e], "fence");
+      sand([a, low, z0], [x0, high, z1], "fence");
+      sand([x1, low, z0], [c, high, z1], "fence");
+      sand([a - FAR, bottom, b - FAR], [c + FAR, 0, z0 - HALF], "beyond");
+      sand([a - FAR, bottom, z1 + HALF], [c + FAR, 0, e + FAR], "beyond");
+      sand([a - FAR, bottom, z0 - HALF], [x0 - HALF, 0, z1 + HALF], "beyond");
+      sand([x1 + HALF, bottom, z0 - HALF], [c + FAR, 0, z1 + HALF], "beyond");
+      return;
+    }
+    const [far, near] = [z + d + HALF, z - HALF];
+    sand([x0, bottom, z0], [x1, 0, near]);
+    sand([x0, bottom, far], [x1, 0, z1]);
+    sand([x0, bottom, near], [x - HALF, 0, far]);
+    sand([x + w + HALF, bottom, near], [x1, 0, far]);
+  }
+}
+
+/** Réunit les blocs posés l'un sur l'autre qui ont la même forme et la même matière */
+function stack(blocks: readonly Block[]): Block[] {
+  const columns = new Map<string, Block[]>();
+  for (const block of blocks) {
+    const { min, max, look, open } = block;
+    const key = [min[0], min[2], max[0], max[2], look, open].join();
+    const column = columns.get(key) ?? [];
+    column.push(block);
+    columns.set(key, column);
+  }
+  return [...columns.values()].flatMap((column) => {
+    const done: Block[] = [];
+    for (const block of column.sort((a, b) => a.min[1] - b.min[1])) {
+      const last = done.at(-1);
+      if (last && Math.abs(last.max[1] - block.min[1]) < 1e-6) {
+        const max = [last.max[0], block.max[1], last.max[2]] as const;
+        done[done.length - 1] = { ...last, max };
+      } else {
+        done.push(block);
+      }
+    }
+    return done;
+  });
+}
+
+/** Dans quel sens va le faîte : le long du plus grand côté */
+export const ridgeOf = ({ w, d }: { w: number; d: number }): "x" | "z" =>
+  w >= d ? "x" : "z";
+
+/** Un escalier a-t-il un mur à l'ouest (ou au nord), et à l'est (ou au sud) ? */
+export function flightSides(
+  lattice: Lattice,
+  flight: Flight,
+): readonly [boolean, boolean] {
+  const { x, z } = flightRect(flight);
+  const level = flight.level ?? 0;
+  const north = flight.to === "n" || flight.to === "s";
+  const walled = (line: number) => {
+    for (let k = 0; k < FLIGHT.long; k++) {
+      const { kind } = north
+        ? lattice.edge(level, "z", line, z + k)
+        : lattice.edge(level, "x", x + k, line);
+      if (kind !== "none" && kind !== "rail") {
+        return true;
+      }
+    }
+    return false;
+  };
+  const from = north ? x : z;
+  return [walled(from), walled(from + FLIGHT.wide)];
+}
+
+/** Au plus entre deux poteaux d'un porche (cases) */
+const SPAN = 3;
+
+/** Les pieds des poteaux qui portent un plafond sans mur */
+export function postsOf(
+  lattice: Lattice,
+): { x: number; y: number; z: number }[] {
+  const { x, z, w, d } = lattice.bounds;
+  const found: { x: number; y: number; z: number }[] = [];
+  for (let level = lattice.low; level <= lattice.high; level++) {
+    const held = new Set<string>();
+    const post = (i: number, j: number) => {
+      const key = `${i},${j}`;
+      const solid = around(lattice, level, i, j).some(({ edge, start }) =>
+        solidEnd(edge, start),
+      );
+      if (!held.has(key) && !solid) {
+        found.push({ x: i, y: level * STOREY, z: j });
+      }
+      held.add(key);
+    };
+    for (const axis of ["x", "z"] as const) {
+      const [rows, long] = axis === "x" ? [d, w] : [w, d];
+      for (let row = 0; row <= rows; row++) {
+        const at = (k: number): [number, number] =>
+          axis === "x" ? [x + k, z + row] : [x + row, z + k];
+        // (ouvert, avec un plafond d'un seul côté)
+        const bare = (k: number) => {
+          const [i, j] = at(k);
+          const { kind, a, b } = lattice.edge(level, axis, i, j);
+          if ((kind !== "none" && kind !== "rail") || (!a && !b)) {
+            return false;
+          }
+          const [pi, pj] = axis === "x" ? [i, j - 1] : [i - 1, j];
+          return (
+            lattice.roofed(level, i, j) !== lattice.roofed(level, pi, pj) &&
+            (a?.hall !== b?.hall || kind === "none")
+          );
+        };
+        for (let k = 0; k < long; k++) {
+          if (!bare(k)) {
+            continue;
+          }
+          let end = k;
+          while (end < long && bare(end)) {
+            end++;
+          }
+          const count = Math.max(1, Math.round((end - k) / SPAN));
+          for (let n = 0; n <= count; n++) {
+            post(...at(k + Math.round(((end - k) * n) / count)));
+          }
+          k = end;
+        }
+      }
+    }
+  }
+  return found;
+}
+
+/** Une boîte de l'objet, à sa place : par quarts de tour, elle reste droite */
+export function settle(
+  [x0, y0, z0, x1, y1, z1]: Box,
+  { x, z, y = 0, level = 0, turn = 0, scale = 1 }: Thing,
+): [Point, Point] {
+  const quarter = ((Math.round(turn / 90) % 4) + 4) % 4;
+  const spin = (a: number, b: number): [number, number] =>
+    [
+      [a, b] as [number, number],
+      [b, -a] as [number, number],
+      [-a, -b] as [number, number],
+      [-b, a] as [number, number],
+    ][quarter]!;
+  const [ax, az] = spin(x0, z0);
+  const [bx, bz] = spin(x1, z1);
+  const floor = level * STOREY + y;
+  const at = (v: number, k: number) => k + v * scale;
+  return [
+    [at(Math.min(ax, bx), x), at(y0, floor), at(Math.min(az, bz), z)],
+    [at(Math.max(ax, bx), x), at(y1, floor), at(Math.max(az, bz), z)],
+  ];
+}
+
+const FIRST = [PAIR, BOW, SLING, REVOLVER];
+
+/** Une arène ordinaire, tirée d'une carte faite de modules ; son milieu est à l'origine */
+export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
+  const builder = new Builder(lattice);
+  const [dx, dz] = shiftOf(lattice);
+  const blocks = [...builder.build(), ...builder.rails, ...builder.outside].map(
+    (block): Block => ({
+      ...block,
+      min: [block.min[0] + dx, block.min[1], block.min[2] + dz],
+      max: [block.max[0] + dx, block.max[1], block.max[2] + dz],
+    }),
+  );
+  const at = ({ x, z, level = 0 }: { x: number; z: number; level?: number }) =>
+    ({ x: x + dx, y: level * STOREY, z: z + dz }) as const;
+  const spawns = plan.spawns.map((place) => {
+    const { x, y, z } = at(place);
+    return facing(x, y, z);
+  });
+  const upstairs = lattice.halls.some(
+    ({ level, roof }) => !roof && level !== 0,
+  );
+  return {
+    id: "craft",
+    blocks,
+    spawn: spawns[0] ?? facing(0, 0, 0),
+    spawns,
+    targets: [],
+    pickups: byTurns(plan.arms).map((arm) => ({
+      ...at(arm),
+      gives: FIRST[arm.slot - 2]!,
+    })),
+    kits: plan.kits?.map((kit) => ({ ...at(kit), gives: kit.gives })),
+    props: plan.props?.map((prop) => ({
+      ...prop,
+      x: prop.x + dx,
+      z: prop.z + dz,
+    })),
+    panes: panesOf(lattice).map((pane) => ({
+      ...pane,
+      x: pane.x + dx,
+      z: pane.z + dz,
+    })),
+    ...(upstairs ? { climb: 0.5 } : {}),
+  };
+}
+
+/** De la grille au monde : le milieu de la carte à l'origine, sans quitter les mètres ronds */
+export function shiftOf({ bounds: { x, z, w, d } }: Lattice): [number, number] {
+  return [-Math.round(x + w / 2), -Math.round(z + d / 2)];
+}
+
+/** Le jeu distribue les armes du set à tour de rôle : une de chaque, puis on recommence */
+function byTurns(arms: Blueprint["arms"]): Blueprint["arms"] {
+  const slots = ([2, 3, 4, 5] as const).map((slot) =>
+    arms.filter((arm) => arm.slot === slot),
+  );
+  const rounds = Math.max(0, ...slots.map(({ length }) => length));
+  return Array.from({ length: rounds }, (_, i) =>
+    slots.flatMap((list) => list[i] ?? list[i % list.length] ?? []),
+  ).flat();
+}
+
+/** Un carreau dans chaque fenêtre et chaque vitre */
+function panesOf(lattice: Lattice): NonNullable<Room["panes"]>[number][] {
+  const { x, z, w, d } = lattice.bounds;
+  const panes: NonNullable<Room["panes"]>[number][] = [];
+  for (let level = lattice.low; level <= lattice.high; level++) {
+    for (const along of ["x", "z"] as const) {
+      for (let j = z; j <= z + d; j++) {
+        for (let i = x; i <= x + w; i++) {
+          const { kind, part } = lattice.edge(level, along, i, j);
+          if ((kind !== "window" && kind !== "glass") || part === 1) {
+            continue;
+          }
+          const { low, high } = OPENINGS[kind];
+          panes.push({
+            ...{ along, wide: 2 - 2 * HALF, high: high - low },
+            y: level * STOREY + (low + high) / 2,
+            ...(along === "x" ? { x: i + 1, z: j } : { x: i, z: j + 1 }),
+          });
+        }
+      }
+    }
+  }
+  return panes;
+}

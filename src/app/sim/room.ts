@@ -50,9 +50,10 @@ export interface Spot {
 }
 
 export interface Room {
-  /** Choisit le ciel et la lumière */
+  /** Choisit le ciel et la lumière ; `craft` : une carte faite de modules (craft/) */
   readonly id:
-    "hall" | "town" | "castle" | "tower" | "alley" | "planet" | "manor";
+    | ("hall" | "town" | "castle" | "tower" | "alley" | "planet" | "manor")
+    | "craft";
   readonly blocks: readonly Block[];
   readonly spawn: Spot;
   /** Où réapparaître pendant une partie. Le premier est celui du joueur. */

@@ -1,0 +1,296 @@
+import { CELLS, SHEET, SIGNS, TILE } from "./cells";
+import { shiftOf } from "./build-room";
+import { dressOf } from "./dresses";
+import type { Kit, KitPart } from "./kit";
+import { GROUND, type Lattice, each } from "./lattice";
+import type { Placed, Plane } from "./place-pieces";
+
+/** Un gros maillage : tout ce qui se dessine d'un coup, dans un carré de la carte */
+export interface Zone {
+  readonly count: number;
+  readonly places: Float32Array;
+  /** Sur un octet par axe, le quatrième vide : -127 à 127 */
+  readonly normals: Int8Array;
+  readonly uvs: Uint16Array;
+  /** La teinte, en lumière linéaire ; le quatrième octet est pour le ciel (bake.ts) */
+  readonly colors: Uint8Array;
+  readonly index: Uint32Array;
+  /** 1 : un objet ou une pièce fine, dont la lumière peut être moins fine ; 2, 3, 4 : la flamme d'un circuit */
+  readonly loose: Uint8Array;
+}
+
+/** Le côté d'un maillage (m) : assez grand pour peu d'appels, assez petit pour en cacher */
+export const ZONE = 16;
+/** On rentre un peu dans chaque matière : la voisine ne déborde pas (pixels) */
+const INSET = 0.4;
+
+const linear = (v: number) =>
+  v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92;
+const tones = new Map<string, readonly [number, number, number]>();
+/** « #rrggbb » en lumière linéaire, de 0 à 255 */
+function toneOf(hex: string): readonly [number, number, number] {
+  let tone = tones.get(hex);
+  if (!tone) {
+    const at = (i: number) =>
+      Math.round(255 * linear(parseInt(hex.slice(i, i + 2), 16) / 255));
+    tone = [at(1), at(3), at(5)];
+    tones.set(hex, tone);
+  }
+  return tone;
+}
+
+/** Des pièces fines : leur lumière ne varie presque pas d'un bord à l'autre */
+const SLIM =
+  /^(balustrade|pote|rampe|frise|cloture|cha|corniche|fronton-|volets|poutre)/;
+
+/** Des tableaux qui grandissent, pour un maillage dont on ne sait pas la taille */
+class Pile {
+  count = 0;
+  corners = 0;
+  places = new Float32Array(3 * 4096);
+  normals = new Int8Array(4 * 4096);
+  uvs = new Uint16Array(2 * 4096);
+  colors = new Uint8Array(4 * 4096);
+  loose = new Uint8Array(4096);
+  index = new Uint32Array(8192);
+
+  vertex(): number {
+    if (this.count === this.loose.length) {
+      const grow = <T extends Float32Array | Int8Array | Uint16Array>(
+        from: T,
+        make: new (size: number) => T,
+      ): T => {
+        const to = new make(from.length * 2);
+        to.set(from);
+        return to;
+      };
+      this.places = grow(this.places, Float32Array);
+      this.normals = grow(this.normals, Int8Array);
+      this.uvs = grow(this.uvs, Uint16Array);
+      const [colors, loose] = [this.colors, this.loose];
+      this.colors = new Uint8Array(colors.length * 2);
+      this.colors.set(colors);
+      this.loose = new Uint8Array(loose.length * 2);
+      this.loose.set(loose);
+    }
+    return this.count++;
+  }
+
+  corner(vertex: number): void {
+    if (this.corners === this.index.length) {
+      const index = new Uint32Array(this.index.length * 2);
+      index.set(this.index);
+      this.index = index;
+    }
+    this.index[this.corners++] = vertex;
+  }
+
+  done(): Zone {
+    const { count } = this;
+    return {
+      count,
+      places: this.places.slice(0, 3 * count),
+      normals: this.normals.slice(0, 4 * count),
+      uvs: this.uvs.slice(0, 2 * count),
+      colors: this.colors.slice(0, 4 * count),
+      loose: this.loose.slice(0, count),
+      index: this.index.slice(0, this.corners),
+    };
+  }
+}
+
+/** Un sommet dans le repère de sa pièce : x, y, z, puis u et v en mètres */
+type Corner = readonly number[];
+
+/** Ce qui reste d'un polygone d'un côté d'un plan */
+function cut(shape: readonly Corner[], [a, b, c, d]: Plane): Corner[] {
+  const out: Corner[] = [];
+  const side = (p: Corner) => a * p[0]! + b * p[1]! + c * p[2]! - d;
+  for (let i = 0; i < shape.length; i++) {
+    const [p, q] = [shape[i]!, shape[(i + 1) % shape.length]!];
+    const [sp, sq] = [side(p), side(q)];
+    if (sp <= 1e-6) {
+      out.push(p);
+    }
+    if ((sp < -1e-6 && sq > 1e-6) || (sp > 1e-6 && sq < -1e-6)) {
+      const t = sp / (sp - sq);
+      out.push(p.map((v, k) => v + (q[k]! - v) * t));
+    }
+  }
+  return out;
+}
+
+/** Le terrain nu : un carreau par case, sans matière (elle se répète dans le monde) */
+export function terrain(lattice: Lattice): Zone {
+  const { x, z, w, d } = lattice.bounds;
+  const [dx, dz] = shiftOf(lattice);
+  const pile = new Pile();
+  const known = new Map<number, number>();
+  const at = (i: number, j: number) => {
+    const key = (j - z) * (w + 1) + i - x;
+    let vertex = known.get(key);
+    if (vertex === undefined) {
+      vertex = pile.vertex();
+      pile.places.set([i + dx, 0, j + dz], 3 * vertex);
+      pile.normals.set([0, 127, 0, 0], 4 * vertex);
+      pile.colors.fill(255, 4 * vertex, 4 * vertex + 4);
+      known.set(key, vertex);
+    }
+    return vertex;
+  };
+  each(lattice.bounds, (i, j) => {
+    const cell = lattice.cell(0, i, j);
+    const hall = cell && lattice.halls[cell.hall];
+    const bare = cell && (cell.hall === GROUND || (hall && dressOf(hall).bare));
+    if (bare && cell.floor && j < z + d) {
+      const [a, b] = [at(i, j), at(i + 1, j)];
+      const [c, e] = [at(i, j + 1), at(i + 1, j + 1)];
+      [a, c, b, b, c, e].forEach((vertex) => pile.corner(vertex));
+    }
+  });
+  return pile.done();
+}
+
+/** Soude les pièces posées en quelques maillages, coupées et habillées */
+export function weld(placed: readonly Placed[], kit: Kit, zone = ZONE): Zone[] {
+  const piles = new Map<string, Pile>();
+  for (const one of placed) {
+    const parts = kit.get(one.piece);
+    if (!parts) {
+      throw new Error(`Le kit n'a pas de pièce « ${one.piece} »`);
+    }
+    const key = `${Math.floor(one.x / zone)},${Math.floor(one.z / zone)}`;
+    let pile = piles.get(key);
+    if (!pile) {
+      piles.set(key, (pile = new Pile()));
+    }
+    for (const part of parts) {
+      add(pile, one, part);
+    }
+  }
+  return [...piles.values()].map((pile) => pile.done());
+}
+
+const spin = (turn: number): readonly [cos: number, sin: number] => {
+  const quarter = (((turn / 90) % 4) + 4) % 4;
+  return Number.isInteger(quarter)
+    ? ([
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+        [0, -1],
+      ][quarter] as [number, number])
+    : [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+};
+
+/** Une flamme peinte brille d'elle-même */
+function inFire(px: number, py: number): boolean {
+  const [x, y] = CELLS["fire"]!;
+  return px > x && px < x + TILE && py > y && py < y + TILE;
+}
+
+/** Où tombe un point de la matière sur la planche, en pixels */
+function sheet(
+  one: Placed,
+  { slot, narrow }: KitPart,
+): { map: (u: number, v: number) => [number, number]; tint: string | null } {
+  if (slot === "planche") {
+    return { map: (u, v) => [u * SHEET, v * SHEET], tint: null };
+  }
+  if (slot === "sign") {
+    const [x, y, w, h] = SIGNS[one.image ?? ""] ?? SIGNS["saloon"]!;
+    return { map: (u, v) => [x + u * w, y + v * h], tint: "#ffffff" };
+  }
+  const paints = one.dress!.paints;
+  const paint = paints[slot === "base" && one.raised ? "band" : slot];
+  const [cell, tint] = paint ?? ["wood", "#ffffff"];
+  const [x, y] = CELLS[cell] ?? [0, 0];
+  const [du, dv] = (narrow && one.shift) || [0, 0];
+  const k = (TILE - 2 * INSET) / 2;
+  return {
+    map: (u, v) => [x + INSET + (u + du) * k, y + INSET + (v + dv) * k],
+    tint,
+  };
+}
+
+function add(pile: Pile, one: Placed, part: KitPart): void {
+  const { places, normals, uvs, tints, index, count } = part;
+  const { map, tint } = sheet(one, part);
+  const tone = toneOf(tint ?? "#ffffff");
+  const [cos, sin] = spin(one.turn);
+  const [sx, sy, sz] = one.scale ?? [1, 1, 1];
+  const loose = part.slot === "planche" || SLIM.test(one.piece) ? 1 : 0;
+  const flame = 2 + (one.circuit ?? 0);
+  const emit = (
+    ...[x, y, z, u, v]: [number, number, number, number, number]
+  ): ((from: number) => number) => {
+    return (from) => {
+      const i = pile.vertex();
+      const [lx, lz] = [x * sx, z * sz];
+      pile.places[3 * i] = one.x + lx * cos + lz * sin;
+      pile.places[3 * i + 1] = one.y + y * sy;
+      pile.places[3 * i + 2] = one.z - lx * sin + lz * cos;
+      const nx = normals[3 * from]! * Math.sign(sx);
+      const nz = normals[3 * from + 2]! * Math.sign(sz);
+      pile.normals[4 * i] = Math.round(127 * (nx * cos + nz * sin));
+      pile.normals[4 * i + 1] = Math.round(127 * normals[3 * from + 1]!);
+      pile.normals[4 * i + 2] = Math.round(127 * (nz * cos - nx * sin));
+      const [px, py] = map(u, v);
+      pile.uvs[2 * i] = Math.round((65535 * px) / SHEET);
+      pile.uvs[2 * i + 1] = Math.round((65535 * py) / SHEET);
+      for (let k = 0; k < 3; k++) {
+        pile.colors[4 * i + k] = tints ? tints[3 * from + k]! : tone[k]!;
+      }
+      pile.colors[4 * i + 3] = 255;
+      pile.loose[i] = tint === null && inFire(px, py) ? flame : loose;
+      return i;
+    };
+  };
+  const planes = one.clip ?? [];
+  const known = new Int32Array(count).fill(-1);
+  const whole = (i: number) => {
+    if (known[i] === -1) {
+      const p = 3 * i;
+      known[i] = emit(
+        ...([places[p]!, places[p + 1]!, places[p + 2]!] as const),
+        ...([uvs[2 * i]!, uvs[2 * i + 1]!] as const),
+      )(i);
+    }
+    return known[i]!;
+  };
+  // (retournée comme dans un miroir, une face se lit à l'envers)
+  const order = sx * sz < 0 ? [0, 2, 1] : [0, 1, 2];
+  const out = (i: number) =>
+    planes.some(
+      ([a, b, c, d]) =>
+        a * places[3 * i]! + b * places[3 * i + 1]! + c * places[3 * i + 2]! >
+        d + 1e-6,
+    );
+  const beyond = Array.from({ length: planes.length && count }, (_, i) =>
+    out(i),
+  );
+  for (let t = 0; t < index.length; t += 3) {
+    const corners = order.map((k) => index[t + k]!);
+    if (!corners.some((i) => beyond[i])) {
+      corners.forEach((i) => pile.corner(whole(i)));
+      continue;
+    }
+    let shape: Corner[] = corners.map((i) => [
+      ...places.subarray(3 * i, 3 * i + 3),
+      ...uvs.subarray(2 * i, 2 * i + 2),
+    ]);
+    for (const plane of planes) {
+      shape = cut(shape, plane);
+    }
+    if (shape.length < 3) {
+      continue;
+    }
+    const [first] = corners;
+    const fan = shape.map((p) =>
+      emit(...(p as [number, number, number, number, number]))(first!),
+    );
+    for (let k = 1; k + 1 < fan.length; k++) {
+      [fan[0]!, fan[k]!, fan[k + 1]!].forEach((i) => pile.corner(i));
+    }
+  }
+}
