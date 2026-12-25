@@ -6,12 +6,16 @@ import {
   output,
   signal,
 } from "@angular/core";
+import { NgTemplateOutlet } from "@angular/common";
 import { ERAS, type Mood } from "../../craft/blueprint";
 import { MAPS } from "../../sim/maps";
 import { IconComponent } from "../../shared/icon.component";
+import { EdgesPanelComponent } from "./edges-panel.component";
+import { EdgesState } from "./edges-state";
 import { EditorState } from "./editor-state";
+import { ReelComponent } from "./reel.component";
 
-type Page = "sky" | "sound" | "arms";
+type Page = "sky" | "edges" | "sound" | "arms";
 interface Row {
   readonly key: keyof Mood;
   readonly name: string;
@@ -21,12 +25,13 @@ interface Row {
     readonly name: string;
   }[];
   readonly page: Page;
-  /** Trop de choix pour une seule ligne */
-  readonly grid?: true;
+  /** Trop de choix pour une seule ligne : trois par ligne, ou une ligne qui défile */
+  readonly many?: "grid" | "reel";
 }
 
 const PAGES: readonly { readonly id: Page; readonly name: string }[] = [
   { id: "sky", name: "Ciel" },
+  { id: "edges", name: "Bords" },
   { id: "sound", name: "Son" },
   { id: "arms", name: "Armes" },
 ];
@@ -38,6 +43,21 @@ const ROWS: readonly Row[] = [
       { id: "dusk", name: "Soir" },
       { id: "day", name: "Jour" },
       { id: "night", name: "Nuit" },
+    ],
+  },
+  {
+    ...{ page: "sky", key: "horizon", name: "Horizon", many: "reel" },
+    options: [
+      ...[
+        { id: "town", name: "Désert" },
+        { id: "castle", name: "Montagnes" },
+        { id: "tower", name: "Gratte-ciel" },
+      ],
+      ...[
+        { id: "alley", name: "Avenue" },
+        { id: "planet", name: "Canyons" },
+        { id: "manor", name: "Forêt" },
+      ],
     ],
   },
   {
@@ -56,23 +76,28 @@ const ROWS: readonly Row[] = [
     ],
   },
   {
-    ...{ page: "sound", key: "tune", name: "Musique", grid: true },
+    ...{ page: "sound", key: "tune", name: "Musique", many: "grid" },
     options: [...MAPS_ROW, { id: "none", name: "Aucune" }],
   },
   {
-    ...{ page: "sound", key: "air", name: "Bruits", grid: true },
+    ...{ page: "sound", key: "air", name: "Bruits", many: "grid" },
     options: [...MAPS_ROW, { id: "none", name: "Aucun" }],
   },
   {
-    ...{ page: "arms", key: "arms", name: "Set d’armes", grid: true },
+    ...{ page: "arms", key: "arms", name: "Set d’armes", many: "grid" },
     options: [{ id: "", name: "Au choix" }, ...MAPS_ROW],
   },
 ];
 
-/** Les réglages de toute la carte : le ciel, le son, les armes */
+/** Les réglages de toute la carte : le ciel, les bords, le son, les armes */
 @Component({
   selector: "app-mood-panel",
-  imports: [IconComponent],
+  imports: [
+    EdgesPanelComponent,
+    IconComponent,
+    NgTemplateOutlet,
+    ReelComponent,
+  ],
   template: `
     <h2 class="hidden">Réglages de la carte</h2>
     <header>
@@ -82,6 +107,7 @@ const ROWS: readonly Row[] = [
             class="slant"
             type="button"
             [attr.aria-pressed]="page() === one.id"
+            [class.off]="one.id === 'edges' && edges.off()"
             (click)="page.set(one.id)"
           >
             {{ one.name }}
@@ -101,14 +127,23 @@ const ROWS: readonly Row[] = [
       <div
         class="row"
         role="group"
-        [class.wide]="row.grid"
+        [class.wide]="row.many === 'grid'"
         [attr.aria-label]="row.name"
       >
         <span>{{ row.name }}</span>
-        <div [class]="row.grid ? 'grid' : 'options'">
+        @if (row.many === "reel") {
+          <app-reel>
+            <ng-container [ngTemplateOutlet]="choices" />
+          </app-reel>
+        } @else {
+          <div [class]="row.many ? 'grid' : 'options'">
+            <ng-container [ngTemplateOutlet]="choices" />
+          </div>
+        }
+        <ng-template #choices>
           @for (one of row.options; track one.id) {
             <button
-              [class]="row.grid ? 'cut' : 'slant'"
+              [class]="row.many === 'grid' ? 'cut' : 'slant'"
               type="button"
               [attr.aria-pressed]="row.now === one.id"
               (click)="choose(row, one.id)"
@@ -116,8 +151,11 @@ const ROWS: readonly Row[] = [
               {{ one.name }}
             </button>
           }
-        </div>
+        </ng-template>
       </div>
+    }
+    @if (page() === "edges") {
+      <app-edges-panel />
     }
     @if (page() === "arms") {
       <p>Le set s’applique quand on n’a pas composé le sien.</p>
@@ -127,7 +165,7 @@ const ROWS: readonly Row[] = [
     :host {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
     .hidden {
       position: absolute;
@@ -148,8 +186,12 @@ const ROWS: readonly Row[] = [
       width: 48px;
       padding: 0;
     }
-    .options button {
+    .options button,
+    app-reel button {
       min-height: 48px;
+    }
+    .off:not([aria-pressed="true"]) {
+      color: #a3cadd80;
     }
     .row {
       display: grid;
@@ -187,6 +229,7 @@ const ROWS: readonly Row[] = [
 })
 export class MoodPanelComponent {
   private readonly state = inject(EditorState);
+  protected readonly edges = inject(EdgesState);
   readonly closed = output<void>();
   protected readonly pages = PAGES;
   protected readonly page = signal<Page>("sky");
@@ -199,6 +242,9 @@ export class MoodPanelComponent {
 
   protected choose({ key, options }: Row, id: string) {
     this.state.change((plan) => {
+      if ((plan.mood?.[key] ?? options[0]!.id) === id) {
+        return plan;
+      }
       const mood: Partial<Record<keyof Mood, string>> = { ...plan.mood };
       // (le réglage d'une carte neuve ne s'écrit pas)
       if (id === options[0]!.id) {

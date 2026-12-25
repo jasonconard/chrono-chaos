@@ -44,6 +44,7 @@ import { CheckPanelComponent } from "./check-panel.component";
 import { CheckState, pickOf } from "./check-state";
 import { DecorState } from "./decor-state";
 import { DressPanelComponent } from "./dress-panel.component";
+import { EdgesState } from "./edges-state";
 import { type Order, PadRoam, orderOf } from "./editor-pad";
 import { EditorState, type Tab, type Tool } from "./editor-state";
 import { FootprintsComponent } from "./footprints.component";
@@ -143,7 +144,7 @@ const PATIENCE = 1500;
   styleUrl: "./editor.component.scss",
   providers: [
     ...[EditorState, DecorState, HouseState, HandState],
-    ...[PointsState, CheckState],
+    ...[PointsState, EdgesState, CheckState],
   ],
   host: { "(document:keydown)": "press($event)" },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -158,6 +159,7 @@ export class EditorComponent {
   private readonly houses = inject(HouseState);
   protected readonly points = inject(PointsState);
   protected readonly check = inject(CheckState);
+  private readonly edges = inject(EdgesState);
   protected readonly phase = signal<"loading" | "ready" | "failed">("loading");
   protected readonly wide = signal(false);
   /** Le panneau ouvert à droite : ce qui manque, ou les réglages de la carte */
@@ -319,16 +321,17 @@ export class EditorComponent {
       }
     });
     effect(() => {
-      const [board, hall, tool, side] = [
-        ...([this.board(), this.state.hall()] as const),
-        ...([this.state.tool(), this.state.side()] as const),
+      const [board, hall, edge] = [
+        ...([this.board(), this.state.hall(), this.edges.shown()] as const),
       ];
-      const volume = hall && {
-        ...{ ...hall, level: hall.level ?? 0, tall: hall.tall ?? 1 },
-      };
+      // (en réglant les bords, c'est tout le terrain, et son côté)
+      const rect = edge ? this.state.plan().ground! : hall;
+      const { level = 0, tall = 1 } = hall ?? {};
+      const side =
+        this.state.tool() === "walls" ? this.state.side() : undefined;
       board?.picked(
-        this.state.held() ? null : volume,
-        tool === "walls" ? side : undefined,
+        rect && !this.state.held() ? { ...rect, level, tall } : null,
+        edge ?? side,
       );
     });
     // De loin, les poignées et les bulles se marcheraient dessus
