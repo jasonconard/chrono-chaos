@@ -1,3 +1,4 @@
+import { vigour } from "./colossus-tale";
 import { pullOf } from "../sim/weapon";
 import { emptyActions } from "../input/actions";
 import { Controls } from "../input/controls";
@@ -615,7 +616,7 @@ export class GameRuntime {
     // (éliminé, on suit le chrono de celui qu'on regarde)
     const { clock } = this.spectator?.who ?? me;
     const timed = board.mode === "countdown" && match !== null;
-    const left = Math.ceil(timed ? clock : (match?.left ?? 0));
+    const left = Math.ceil(timed ? clock : (board.left ?? match?.left ?? 0));
     if (timed && me.alive && left <= ALARM && left < (this.hud?.left ?? 0)) {
       this.shooting.tick(left);
     }
@@ -634,9 +635,9 @@ export class GameRuntime {
       shelter: this.shelter && !seat,
       door: useHint(this.world),
       heat: seat && Math.round(heatOf(seat) * 100),
-      health: Math.ceil(me.health),
+      health: vigour(me),
       armor: Math.ceil(me.armor),
-      peril: perilOf(me),
+      peril: perilOf({ alive: me.alive, health: vigour(me) }),
       ammo: me.weapon.ammo,
       spare: me.weapon.spare,
       melee: me.sick || def.melee === true || seat !== null,
@@ -644,12 +645,12 @@ export class GameRuntime {
       magazine: me.weapon.def.magazine,
       reloading: me.weapon.reloading > 0,
       ...board,
+      left,
       zones: steady(this.hud?.zones, board.zones),
       quest: board.quest,
       unit: board.unit,
       score: match ? board.score : downs,
       goal: match ? board.goal : null,
-      left,
       played: Math.floor(match?.played ?? 0),
       mark: this.shooting.mark,
       hurt: this.shooting.hurt,

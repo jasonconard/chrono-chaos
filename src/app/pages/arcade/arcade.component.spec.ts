@@ -257,7 +257,7 @@ describe("les étapes d'une partie", () => {
 
   it("retient le mode, et règle ce qui le concerne", async () => {
     const { page, press, steps } = await show();
-    expect(page.querySelectorAll(".modes button")).toHaveLength(8);
+    expect(page.querySelectorAll(".modes button")).toHaveLength(11);
     await press("Équipes", ".step");
     expect(loadRules()).toEqual(advised("teams"));
     expect(steps()[0]).toContain("Équipes");

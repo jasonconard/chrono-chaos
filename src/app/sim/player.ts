@@ -41,6 +41,11 @@ export interface Player extends Body {
   flung: boolean;
   /** Ce qu'il porte le ralentit, le virus l'accélère (1 : normal) */
   pace: number;
+  /** Chargé : ni glissade ni roulade */
+  laden?: boolean;
+  /** Sa taille du moment, et le plafond de ses yeux (m) : le Colosse (colossus.ts) */
+  grown?: number;
+  lid?: number;
 }
 
 export const MOVE = {
@@ -74,7 +79,11 @@ export const clampPitch = (pitch: number): number =>
   Math.min(MOVE.maxPitch, Math.max(-MOVE.maxPitch, pitch));
 
 export const eyeHeight = (p: Player): number =>
-  p.y + BODY.eye - p.eyeLag - p.stance.drop;
+  p.y +
+  Math.min(
+    (BODY.eye - p.stance.drop) * (p.grown ?? 1) - p.eyeLag,
+    p.lid ?? Infinity,
+  );
 
 /** Les yeux, d'où partent aussi les tirs. Écrits dans `out`. */
 export function eyeOf<T extends { x: number; y: number; z: number }>(

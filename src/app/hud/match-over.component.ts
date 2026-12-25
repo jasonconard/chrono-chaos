@@ -112,7 +112,7 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
                   <th scope="rowgroup" colspan="2">
                     {{ rank.mine ? "Nous" : "Eux" }}
                   </th>
-                  <th>{{ rank.mine ? camps().us : camps().them }}</th>
+                  <th>{{ campScore(rank.mine) }}</th>
                   <th></th>
                 </tr>
               }
@@ -169,8 +169,14 @@ export class MatchOverComponent {
     switch (this.mode()) {
       case "hourglass":
         return ["Sablier", "Victimes"];
+      case "colossus":
+        return ["Règne", "Victimes"];
       case "zones":
         return ["Zones", "Victimes"];
+      case "escort":
+        return ["Victimes", "Chutes"];
+      case "heist":
+        return ["Butins", "Victimes"];
       case "virus":
         return ["Sain", "Contaminés"];
       case "horde":
@@ -233,17 +239,31 @@ export class MatchOverComponent {
     }
     const kills = this.ranks()[at]?.kills ?? 0;
     const sand = this.mode() === "hourglass";
+    const king = this.mode() === "colossus";
     const held = Math.floor(this.ranks()[at]?.points ?? 0);
     const points = sand
       ? `${held} s de sablier`
-      : `${kills} point${kills > 1 ? "s" : ""}`;
+      : king
+        ? `${held} point${held > 1 ? "s" : ""} de règne`
+        : `${kills} point${kills > 1 ? "s" : ""}`;
     const [best, second] = this.ranks();
     if (best?.mine != null) {
       const { us, them } = this.camps();
+      const deeds = this.ranks()[at]?.deeds ?? 0;
+      const s = deeds > 1 ? "s" : "";
       if (this.mode() === "zones") {
-        const deeds = this.ranks()[at]?.deeds ?? 0;
-        const s = deeds > 1 ? "s" : "";
         return `${us} à ${them}, dont ${deeds} zone${s} prise${s} par vous`;
+      }
+      if (this.mode() === "escort") {
+        const [mine, other] = [this.campScore(true), this.campScore(false)];
+        // (les deux ont tenu : la vie qui leur reste les départage)
+        const [a, b] = [us, them].map((n) => Math.round((n % 1) * 1000));
+        const life =
+          mine === other && a && b ? `, ${a} de vie contre ${b}` : "";
+        return `Votre protégé a tenu ${mine}, le leur ${other}${life}`;
+      }
+      if (this.mode() === "heist") {
+        return `${us} à ${them}, dont ${deeds} butin${s} rapporté${s} par vous`;
       }
       return `${us} à ${them}, dont ${points} de vous`;
     }
@@ -283,14 +303,23 @@ export class MatchOverComponent {
       case "hourglass":
         return [clock(points), kills];
       case "zones":
+      case "heist":
         return [deeds, kills];
       case "virus":
         return [clock(points), deeds];
+      case "colossus":
+        return [Math.floor(points), kills];
       case "horde":
         return [points, kills];
       default:
         return [kills, held !== null ? clock(held) : (lives ?? deaths)];
     }
+  }
+
+  protected campScore(mine: boolean): string | number {
+    const { us, them } = this.camps();
+    const total = mine ? us : them;
+    return this.mode() === "escort" ? clock(Math.floor(total)) : total;
   }
 
   protected titles({ feats }: Rank): string {

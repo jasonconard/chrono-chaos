@@ -245,6 +245,10 @@ export const MANOR: Room = {
     { x: -22.7, y: 0, z: 15.1 },
     { x: 20.4, y: L, z: -8.8 },
   ],
+  bases: [
+    { x: -3.75, y: 0, z: -25.25 },
+    { x: 28.25, y: 0, z: 14.25 },
+  ],
   spawns: [
     facing(-29, 0, 23.4),
     facing(24, 0, 6.6),

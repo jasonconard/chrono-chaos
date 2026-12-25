@@ -35,6 +35,9 @@ import { PLASMA, PlasmaView, isPlasma } from "../render/plasma-view";
 import { PickupsView } from "../render/pickups-view";
 import { TurretView } from "../render/turret-view";
 import { TowerView } from "../render/tower-view";
+import { EscortView } from "../render/escort-view";
+import { ColossusView } from "../render/colossus-view";
+import { HeistView } from "../render/heist-view";
 import { DrillView } from "../render/drill-view";
 import { QuestView } from "../render/quest-view";
 import { ManorView } from "../render/manor-view";
@@ -47,6 +50,9 @@ import { createPath, traceArc } from "../sim/arc";
 import { dry } from "../sim/arsenal";
 import { type Fighter, voiceIn } from "../sim/fighter";
 import { TOLL, prize } from "../sim/countdown";
+import type { EscortEvent } from "../sim/escort";
+import type { ColossusEvent } from "../sim/colossus";
+import type { HeistEvent } from "../sim/heist";
 import type { Room } from "../sim/room";
 import { allied, isOut, livesLeft } from "../sim/score";
 import { eyeOf } from "../sim/player";
@@ -59,6 +65,9 @@ import { TRAP, caught } from "../sim/trap";
 import { sticks } from "../sim/quiver";
 import { BOW, SLING, areaOf } from "../sim/weapon";
 import { Finale, SLOW } from "./finale";
+import { colossusNews, vigour } from "./colossus-tale";
+import { escortNews } from "./escort-tale";
+import { heistNews } from "./heist-tale";
 import { perilOf } from "./peril";
 import { REPORT } from "./reports";
 import type { ShotHit, World, WorldEvent } from "../sim/world";
@@ -159,6 +168,12 @@ export class Shooting {
   private readonly beast: BeastView | null;
   /** Le sablier ou les zones ; nul dans les autres modes */
   private readonly quest: QuestView | null;
+  /** Les butins du magot ; nul dans les autres modes */
+  private readonly heist: HeistView | null;
+  /** Le repère du Colosse ; nul dans les autres modes */
+  private readonly giant: ColossusView | null;
+  /** Le casque et le repère du protégé ; nul dans les autres modes */
+  private readonly escort: EscortView | null;
   private readonly drill: DrillView | null;
   /** Nulle dans une arène sans tourelle */
   private readonly turret: TurretView | null;
@@ -224,6 +239,24 @@ export class Shooting {
     this.quest = aims ? new QuestView(world) : null;
     if (this.quest) {
       stage.scene.add(this.quest.root);
+    }
+    this.heist = world.bags.length > 0 ? new HeistView(world) : null;
+    if (this.heist) {
+      stage.scene.add(this.heist.root);
+    }
+    this.giant = world.reign && new ColossusView(world, () => this.stomp());
+    if (this.giant) {
+      stage.scene.add(this.giant.root);
+    }
+    this.escort =
+      world.escort &&
+      new EscortView(world, (id) => {
+        // (il clignote et disparaît avec lui)
+        const view = this.troupe.views.find((v) => v.fighter.id === id);
+        return view?.root.visible ? view.skull : null;
+      });
+    if (this.escort) {
+      stage.scene.add(this.escort.root);
     }
     this.drill = world.drill && new DrillView(world, world.drill);
     if (this.drill) {
@@ -350,6 +383,15 @@ export class Shooting {
         return this.claim(event);
       case "infect":
         return this.infect(event);
+      case "grab":
+      case "spill":
+      case "return":
+      case "bank":
+        return this.loot(event);
+      case "crown":
+        return this.crown(event);
+      case "round":
+        return this.round(event);
       case "wave":
         this.sounds.play("growl");
         return this.say(`Vague ${event.wave} · ${event.line} !`);
@@ -398,12 +440,17 @@ export class Shooting {
     this.notices.update(dt);
     this.turret?.update(this.world.turret, this.world);
     this.quest?.update(dt, this.stage.camera);
+    this.heist?.update(dt, this.stage.camera);
+    this.giant?.update(dt, this.stage.camera);
     this.drill?.update(dt, ahead, this.stage.camera);
     this.props.update(dt);
     this.hazards.update(dt, this.stage.camera);
-    this.sounds.breathe(voiceIn(me), this.world.match?.over ? 0 : perilOf(me));
+    const peril = perilOf({ alive: me.alive, health: vigour(me) });
+    this.sounds.breathe(voiceIn(me), this.world.match?.over ? 0 : peril);
     this.targets.update(ahead);
     this.troupe.update(dt, alpha, this.stage.camera);
+    // (après les corps : le casque suit la tête)
+    this.escort?.update(dt, this.stage.camera);
     this.bonks();
     this.decor?.update(dt, this.world, this.stage.camera);
     this.blow(dt);
@@ -623,6 +670,9 @@ export class Shooting {
     this.pickups.dispose();
     this.kits.dispose();
     this.quest?.dispose();
+    this.heist?.dispose();
+    this.giant?.dispose();
+    this.escort?.dispose();
     this.drill?.dispose();
     this.targets.dispose();
     this.troupe.dispose();
@@ -1075,6 +1125,64 @@ export class Shooting {
     }
     const zone = `Zone ${LETTERS[at]}`;
     this.say(ours ? `${zone} : elle est à nous !` : `${zone} : perdue`);
+  }
+
+  /** Un butin change de mains, tombe, ou rentre */
+  private loot(event: HeistEvent): void {
+    const { me } = this.world;
+    const { type, who } = event;
+    const { text, good } = heistNews(event, this.world);
+    this.say(text);
+    if (who) {
+      const loud = who === me || type === "bank" ? 1 : 0;
+      const { volume, pan } = this.heard(who.body);
+      this.sounds.play("coins", Math.max(loud, volume), loud ? 0 : pan);
+      this.heist?.spray(who.body);
+    }
+    if (who === me) {
+      this.haptics.play("pick");
+    }
+    // (de loin aussi, on doit savoir si c'est bon ou mauvais pour nous)
+    this.sounds.play(
+      type === "bank" ? (good ? "point" : "down") : good ? "armor" : "knock",
+      type === "spill" ? 0.5 : 0.8,
+    );
+  }
+
+  /** Quelqu'un devient immense : on le voit, on l'entend de partout, on sait qui */
+  private crown(event: ColossusEvent): void {
+    const { who } = event;
+    const mine = who === this.world.me;
+    const { volume, pan } = this.heard(who.body);
+    this.sounds.play("rise", mine ? 1 : Math.max(0.45, volume), mine ? 0 : pan);
+    const { x, y, z } = who.body;
+    for (const lift of mine ? [] : [0, 0.9, 1.8]) {
+      this.effects.puff(x, y + lift, z);
+    }
+    if (mine) {
+      this.haptics.play("down");
+    }
+    this.say(colossusNews(event, this.world));
+  }
+
+  /** Une manche se prépare, commence ou finit */
+  private round(event: EscortEvent): void {
+    const { text, good } = escortNews(event, this.world);
+    this.say(text);
+    if (event.step === "ready") {
+      // (les vitres de la première manche sont remises)
+      this.glass?.show();
+    } else {
+      this.sounds.play("referee");
+    }
+    if (event.step === "fell" || event.step === "held") {
+      this.sounds.play(good ? "coins" : "crash", 0.7);
+    }
+  }
+
+  private stomp(): void {
+    const { who } = this.world.reign!;
+    this.from(who!, "stomp", who === this.world.me ? 0.35 : 1);
   }
 
   private infect({ who, by }: Of<"infect">): void {

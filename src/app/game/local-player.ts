@@ -116,9 +116,10 @@ export class LocalPlayer {
     this.remember();
     const { input } = this;
     const { me } = this.world;
-    const { alive } = me;
+    const { alive, body } = me;
     this.advance(input, step, this.feel);
-    if (!alive && me.alive) {
+    // (relevé, ou replacé pour une nouvelle manche)
+    if ((!alive && me.alive) || me.body !== body) {
       this.wake();
     }
     input.jump = input.reload = input.swap = input.use = false;

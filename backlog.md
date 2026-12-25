@@ -58,9 +58,9 @@ Dans l'ordre, après la Planète K et la Villa Sépulcre.
 | 🟠 | Mode Ligue | Trois ligues de six matchs aux règles imposées ([docs/ligue-et-defis.md](docs/ligue-et-defis.md)) : à essayer. Seuils réglés sur des parties simulées, à éprouver au doigt |
 | 🟠 | Défis | Stand de tir, casse-tout, course, contraintes, quatre épreuves chacun : à essayer. Les stands de tir et les deux hordes de la ligue sont les plus incertains |
 | 🟠 | Récompenses | 22 personnages et 12 pièces du créateur à débloquer ; « Tout débloquer » dans la vue debug |
-| 🟡 | Le Magot | Un sac par camp, à voler et à ramener chez soi |
-| 🟡 | Le Colosse | Un géant très solide contre tous ; qui l'abat prend sa place |
-| 🟡 | Protection rapprochée | Chaque camp protège l'un des siens à son tour : le protégé qui tient le plus longtemps gagne |
+| 🟠 | Le Magot | Un butin par camp, à voler et à ramener chez soi : à essayer. Une base gagne plus souvent en ville (61 %) et au château (58 %) ; sur la Planète K, une partie sur cinq seulement va jusqu'aux 3 butins |
+| 🟠 | Le Colosse | Un géant contre tous ; qui l'abat prend sa place : à essayer, et ses pas à écouter |
+| 🟠 | Protection rapprochée | Deux manches, camps inversés : le protégé qui tient le plus longtemps gagne. À essayer |
 
 ## En ligne et publication
 

@@ -98,6 +98,10 @@ type Simple =
   | "thunder"
   | "growl"
   | "winch"
+  | "coins"
+  | "stomp"
+  | "rise"
+  | "referee"
   | Report;
 
 export type SoundName = Simple | `gag-${Zone}` | `fall-${Zone}`;
@@ -649,6 +653,37 @@ export class Sounds {
     this.click(0.09, 2100, 0.6);
     this.tone(784, 780, 0.16, 0.2, 0.05);
     this.tone(1175, 1170, 0.3, 0.2, 0.15);
+  }
+
+  /** Un sac de pièces : cinq tintements en désordre */
+  private coins(): void {
+    [2350, 3140, 2640, 3520, 2790].forEach((note, i) => {
+      const delay = i * 0.055 + Math.random() * 0.02;
+      this.tone(note, note * 0.985, 0.16, 0.11, delay);
+      this.tone(note * 2.76, note * 2.7, 0.07, 0.05, delay);
+    });
+  }
+
+  /** Un pied de géant : un coup sourd, et ce qui tremble autour */
+  private stomp(): void {
+    this.tone(88, 34, 0.26, 0.62);
+    this.noise({ length: 0.13, frequency: 240, volume: 0.45 });
+    this.noise({ length: 0.2, frequency: 2600, volume: 0.05, delay: 0.05 });
+  }
+
+  /** Quelqu'un devient immense : une montée grave, puis le choc de ses pieds */
+  private rise(): void {
+    this.tone(62, 236, 0.8, 0.4);
+    this.tone(93, 354, 0.8, 0.2, 0.04);
+    this.noise({ length: 0.8, frequency: 420, volume: 0.24 });
+    this.tone(70, 30, 0.5, 0.8, 0.8);
+    this.noise({ length: 0.4, frequency: 300, volume: 0.6, delay: 0.8 });
+  }
+
+  /** Le sifflet de l'arbitre : deux notes qui roulent */
+  private referee(): void {
+    this.warble(2350, 2300, 0.16, 0.16, 0, 34, 0.09);
+    this.warble(2350, 2220, 0.42, 0.2, 0.22, 34, 0.09);
   }
 
   /** Un soin : trois notes douces qui montent */

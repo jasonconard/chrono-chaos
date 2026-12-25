@@ -64,7 +64,12 @@ function coverClip(
 
 /** L'animation des jambes, et du corps entier hors rechargement */
 export function legsClip(
-  { mode, cover, hidden }: Pick<Stance, "mode" | "cover" | "hidden">,
+  {
+    mode,
+    cover,
+    hidden,
+    stoop,
+  }: Pick<Stance, "mode" | "cover" | "hidden"> & { stoop?: boolean },
   grounded: boolean,
   moving: boolean,
 ): string {
@@ -77,7 +82,7 @@ export function legsClip(
   if (mode === "slide") {
     return "Slide";
   }
-  if (mode === "crouch") {
+  if (mode === "crouch" || stoop) {
     return moving ? "Sneak" : "Low";
   }
   return moving ? "RunAim" : "Aim";
@@ -136,6 +141,8 @@ export class FighterView {
   private readonly wound = new Vector3();
   private readonly aim = new Vector3();
   private readonly before = { x: 0, y: 0, z: 0 };
+  /** Sa taille ordinaire : le Colosse la multiplie */
+  private readonly size: number;
   /** Écart entre la course et le regard (rad) */
   private stride = 0;
   private kick = 0;
@@ -172,6 +179,7 @@ export class FighterView {
     private readonly blocks: readonly Block[] = [],
   ) {
     this.root = body.root;
+    this.size = body.root.scale.x;
     // (sans les taches : elles suivent les os, que la tête perdue n'a plus)
     const skin = fighter.undead && skinOf(body.root);
     this.stains = new Stains(body.root);
@@ -361,6 +369,7 @@ export class FighterView {
     this.roll(dt);
 
     root.rotation.y = yaw + Math.PI + this.stride;
+    root.scale.setScalar(this.size * (fighter.body.grown ?? 1));
     this.kick *= Math.exp(-14 * dt);
     if (upright) {
       const half = this.turn.setFromAxisAngle(UP, -this.stride / 2);
@@ -428,19 +437,23 @@ export class FighterView {
     });
   }
 
+  get skull(): Object3D {
+    return this.bones.head;
+  }
+
   headAt(out: Vector3): Vector3 {
     return this.bones.head.getWorldPosition(out);
   }
 
   /** Bout du revolver qui vient de tirer */
   muzzleAt(out: Vector3): Vector3 {
-    const { yaw, pitch, stance } = this.fighter.body;
-    const side = !this.pair ? 0 : this.left ? -0.12 : 0.12;
-    const ahead = 0.95;
+    const { yaw, pitch, stance, grown = 1 } = this.fighter.body;
+    const side = (!this.pair ? 0 : this.left ? -0.12 : 0.12) * grown;
+    const ahead = 0.95 * grown;
     const { x, y, z } = this.root.position;
     return out.set(
       x + Math.cos(yaw) * side - Math.sin(yaw) * ahead,
-      y + 1.38 - stance.drop * 0.85 + Math.sin(pitch) * 0.7,
+      y + (1.38 - stance.drop * 0.85 + Math.sin(pitch) * 0.7) * grown,
       z - Math.sin(yaw) * side - Math.cos(yaw) * ahead,
     );
   }

@@ -41,6 +41,23 @@ const DIALS: Readonly<
   ),
   // Un contaminé, et ça gagne ses voisins
   virus: parts(8).map((path, i) => [path, i < 3 ? "ill" : "off"] as const),
+  // Chacun son butin, et le chemin entre les deux
+  heist: [
+    [arc(0.56, 0.94), ""],
+    [arc(0.06, 0.44), "fire"],
+  ],
+  // Un gros contre plein de petits
+  colossus: [
+    [arc(0.32, 0.68), "fire"],
+    ...[0.71, 0.8, 0.89, 0.98, 1.07, 1.16, 1.25].map(
+      (at) => [arc(at, at + 0.05), ""] as const,
+    ),
+  ],
+  // Deux manches, et un repère au milieu
+  escort: [
+    [arc(0.03, 0.47), ""],
+    [arc(0.53, 0.97), "fire"],
+  ],
   // Encerclé
   horde: parts(8).map((path) => [path, "ill"] as const),
 };
@@ -91,6 +108,25 @@ const TICKS = Array.from(
           <path
             class="germ"
             d="M0-12A12 12 0 0 1 0 12 12 12 0 0 1 0-12M0-12V-23M0 12V23M-12 0H-23M12 0H23M-8.500-8.500-16-16M8.500 8.500 16 16M-8.500 8.500-16 16M8.500-8.500 16-16"
+          />
+        }
+        @case ("heist") {
+          <path
+            class="sand"
+            d="M-7-12C-24 0-23 20-12 20H12C23 20 24 0 7-12ZM-7-12-11-22 0-18 11-22 7-12"
+          />
+          <path class="grain" d="M0-4 9 5 0 14-9 5Z" />
+        }
+        @case ("colossus") {
+          <path
+            class="giant"
+            d="M-13 22V4L-20-6-13-14H13L20-6 13 4V22M0 22V9M-6-14V-23H6V-14"
+          />
+        }
+        @case ("escort") {
+          <path
+            class="shield"
+            d="M0-22 18-15 16 5 0 20-16 5-18-15ZM-8 1H8M-6 1C-6-11 6-11 6 1M0-8V-13"
           />
         }
         @case ("horde") {
@@ -146,6 +182,14 @@ const TICKS = Array.from(
       stroke: #8dff3a;
     }
     .germ {
+      stroke-width: 4;
+    }
+    .shield {
+      stroke: #ffd23a;
+      stroke-width: 3.4;
+    }
+    .giant {
+      stroke: #ff8a1a;
       stroke-width: 4;
     }
     .tomb {

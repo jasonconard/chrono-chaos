@@ -99,7 +99,7 @@ Sons d'ambiance : vent, piano du saloon, rafales, portes, bois qui craque, cloch
 | B | Le bout est de la rue |
 | C | Le toit-terrasse de l'épicerie |
 
-Le sablier attend en A.
+Le sablier attend en A. Au magot : un sac, au nord-est de la ville et au sud-est, de part et d'autre de la rue.
 
 ## Le château de Froidecuisse
 
@@ -167,7 +167,7 @@ Sons d'ambiance : vent, rafales, torches de près, chaudron, hibou, loup, cloche
 | B | La cour, au nord |
 | C | Le toit de l'écurie |
 
-Le sablier attend en A.
+Le sablier attend en A. Au magot : un coffre, au nord-est de la cour et au sud-ouest.
 
 ## La tour Kurosaki
 
@@ -250,7 +250,7 @@ L'hélicoptère, les néons malades, les secours rouges, le train du sapin, l'aq
 | B | 61ᵉ, à l'est |
 | C | 62ᵉ, le chantier |
 
-Le sablier attend en A.
+Le sablier attend en A. Au magot : une caisse noire, au 62ᵉ à l'ouest et au 61ᵉ à l'est.
 
 ## Bourbon Alley
 
@@ -311,7 +311,7 @@ Sons d'ambiance : piano et brouhaha au bar, vapeur, gouttières, rafales, métro
 | B | Le toit du bar |
 | C | La rue, tout au nord |
 
-Le sablier attend en A.
+Le sablier attend en A. Au magot : une recette, au nord-ouest du quartier et à l'est.
 
 ## Planète K
 
@@ -381,7 +381,7 @@ Sons d'ambiance : le feu du vaisseau, le ronflement des deux générateurs. La m
 | B | Le poste de pilotage du vaisseau |
 | C | La salle de garde du bunker |
 
-Le sablier attend en A.
+Le sablier attend en A. Au magot : un cristal, à l'ouest de l'arche et à l'est.
 
 ## Villa Sépulcre
 
@@ -478,7 +478,7 @@ Sons d'ambiance : les feux de cheminée et les cuves. La musique, une valse au c
 | B | La serre |
 | C | Le labo |
 
-Le sablier attend en A.
+Le sablier attend en A. Au magot : une argenterie, au nord du parc et à l'est.
 
 ## La salle d'entraînement
 

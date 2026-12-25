@@ -1,3 +1,6 @@
+import { colossusQuest } from "./colossus-tale";
+import { escortQuest } from "./escort-tale";
+import { heistQuest } from "./heist-tale";
 import type { CastId } from "../sim/cast";
 import { Award, tell } from "../sim/feats";
 import { leftOf, timesOf } from "../sim/drill";
@@ -112,6 +115,8 @@ export interface Scoreboard {
   /** Où en est l'objectif, en une phrase */
   readonly quest?: string;
   readonly zones?: readonly ZoneState[];
+  /** Le temps d'une manche (s), quand ce n'est pas celui de la partie */
+  readonly left?: number;
 }
 
 type Side = "us" | "them" | null;
@@ -135,7 +140,7 @@ function zoneOf({ owner, taker, taken }: Area, { camp }: Fighter): ZoneState {
 
 export function scoreboard(world: World): Scoreboard {
   const { rules, fighters, me, sand, siege } = world;
-  const { mode, goal, points } = rules;
+  const { mode, goal, points, bags } = rules;
   if (world.drill) {
     const { plan, score, rings, next } = world.drill;
     const left = leftOf(world);
@@ -155,6 +160,16 @@ export function scoreboard(world: World): Scoreboard {
     const rivalScore = campTotal(world, me.camp === 0 ? 1 : 0);
     const place = score < rivalScore ? 2 : 1;
     const board = { mode, score, place, rival: "Eux", rivalScore };
+    if (world.escort) {
+      return {
+        ...{ ...board, goal: 1, quest: escortQuest(world) },
+        ...{ score: Math.floor(score), rivalScore: Math.floor(rivalScore) },
+        left: world.escort.left,
+      };
+    }
+    if (mode === "heist") {
+      return { ...board, goal: bags, quest: heistQuest(world) };
+    }
     return mode === "zones"
       ? {
           ...{ ...board, goal: points },
@@ -183,6 +198,14 @@ export function scoreboard(world: World): Scoreboard {
     };
   }
   const { place, rival } = placeOf(world);
+  if (world.reign) {
+    return {
+      ...{ mode, place, goal: points, score: Math.floor(me.points) },
+      rival: rival?.name ?? "",
+      rivalScore: Math.floor(rival?.points ?? 0),
+      quest: colossusQuest(world),
+    };
+  }
   if (sand) {
     const { holder } = sand;
     return {

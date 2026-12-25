@@ -198,6 +198,47 @@ describe("la fin de partie", () => {
     expect(heads(page)).toEqual(["Classement", "Zones", "Victimes"]);
   });
 
+  it("compte les points de règne du Colosse", async () => {
+    const ranks = [
+      { ...me, points: 60.4, kills: 6 },
+      { ...rosa, points: 41.9 },
+    ];
+    const { page } = await show({ ranks, mode: "colossus", played: 150 });
+    expect(heads(page)).toEqual(["Classement", "Règne", "Victimes"]);
+    expect(page.textContent).toContain("60 points de règne en 2:30");
+    const cells = [...page.querySelectorAll("tbody .me td")];
+    expect(cells.slice(2).map((td) => td.textContent)).toEqual(["60", "6"]);
+  });
+
+  it.each([
+    [73, 45, "Victoire !", "Votre protégé a tenu 1:13, le leur 0:45"],
+    [
+      ...([120.08, 120.112, "Défaite"] as const),
+      "Votre protégé a tenu 2:00, le leur 2:00, 80 de vie contre 112",
+    ],
+  ])("compare les temps des deux protégés : %s, %s", async (a, b, won, sum) => {
+    const ranks = [
+      { ...me, mine: true, total: a },
+      { ...rosa, mine: false, total: b },
+    ];
+    const { page } = await show({ ranks, mode: "escort", played: 200 });
+    expect(page.textContent).toContain(won);
+    expect(page.querySelector(".sum")!.textContent).toBe(sum);
+  });
+
+  it("compte au magot les butins rapportés", async () => {
+    const ranks = [
+      { ...me, mine: true, total: 3, deeds: 2 },
+      { ...rosa, mine: false, total: 1, deeds: 1 },
+    ];
+    const { page } = await show({ ranks, mode: "heist" });
+    expect(page.querySelector("h1")?.textContent).toBe("Victoire !");
+    expect(page.textContent).toContain(
+      "3 à 1, dont 2 butins rapportés par vous",
+    );
+    expect(heads(page)).toEqual(["Classement", "Butins", "Victimes"]);
+  });
+
   it("fait gagner tous ceux qui ont échappé au virus", async () => {
     const ranks = [
       { ...rosa, points: 180, deeds: 0, won: true },
