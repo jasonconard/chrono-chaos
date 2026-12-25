@@ -22,7 +22,7 @@ import {
 import { outsideLook } from "./dresses";
 import { mainLand } from "./earth";
 import { fenceBlocks } from "./fences";
-import { housed } from "./house-list";
+import { houseRect, housed } from "./house-list";
 import { Edge, GROUND, type Grid, Lattice } from "./lattice";
 import { ashore, rimBlocks, voidsOf } from "./rims";
 import { type Box, SHAPES } from "./shapes";
@@ -551,6 +551,32 @@ export function flightSides(
   return [walled(from), walled(from + FLIGHT.wide)];
 }
 
+/**
+ * Les cases à moins de deux mètres d'une salle, d'un escalier ou d'un bâtiment. Ailleurs,
+ * du terrain nu : ni mur, ni plafond, ni bord, rien à y chercher à chaque geste.
+ */
+export function nearBuilt(
+  { plan, bounds, halls }: Pick<Lattice, "plan" | "bounds" | "halls">,
+  reach = 2,
+): (i: number, j: number) => boolean {
+  const [wide, deep] = [bounds.w + 1, bounds.d + 1];
+  const near = new Uint8Array(wide * deep);
+  const { flights = [], houses = [] } = plan;
+  const all = [...halls, ...flights.map(flightRect), ...houses.map(houseRect)];
+  for (const { x, z, w, d } of all) {
+    const [i, j] = [x - bounds.x - reach, z - bounds.z - reach];
+    const [from, to] = [Math.max(0, i), Math.min(wide, i + w + 2 * reach + 1)];
+    for (
+      let b = Math.max(0, j);
+      b < Math.min(deep, j + d + 2 * reach + 1);
+      b++
+    ) {
+      near.fill(1, b * wide + from, b * wide + Math.max(from, to));
+    }
+  }
+  return (i, j) => near[(j - bounds.z) * wide + i - bounds.x] === 1;
+}
+
 /** Au plus entre deux poteaux d'un porche (cases) */
 const SPAN = 3;
 
@@ -560,6 +586,7 @@ export function postsOf(
 ): { x: number; y: number; z: number }[] {
   const { x, z, w, d } = lattice.bounds;
   const found: { x: number; y: number; z: number }[] = [];
+  const near = nearBuilt(lattice);
   for (let level = lattice.low; level <= lattice.high; level++) {
     const held = new Set<string>();
     const post = (i: number, j: number) => {
@@ -580,6 +607,9 @@ export function postsOf(
         // (ouvert, avec un plafond d'un seul côté)
         const bare = (k: number) => {
           const [i, j] = at(k);
+          if (!near(i, j)) {
+            return false;
+          }
           const { kind, a, b } = lattice.edge(level, axis, i, j);
           if ((kind !== "none" && kind !== "rail") || (!a && !b)) {
             return false;

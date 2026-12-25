@@ -284,8 +284,11 @@ export function work(
         kit = readKit(job.kit);
       }
       const model = modelOf(job.plan, kit!, job.shown);
-      const { zones, ground, rock } = model;
-      const arrays = buffersOf([...zones, ground, rock]);
+      const { zones, ground, rock, glow = [], soils } = model;
+      const arrays = [
+        ...buffersOf([...zones, ground, rock]),
+        ...[...glow, ...(soils ? [soils.cells] : [])],
+      ];
       return [model, arrays.map(({ buffer }) => buffer as ArrayBuffer)];
     }
     case "inspect":
