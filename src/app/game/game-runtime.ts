@@ -237,8 +237,8 @@ export class GameRuntime {
               ),
       );
       if (free) {
-        const { x, y, z, yaw } = free;
-        Object.assign(world.me.body, { x, y, z, yaw });
+        const { x, y, z, yaw, pitch } = free;
+        Object.assign(world.me.body, { x, y, z, yaw, pitch });
       }
       const planned = performance.now();
       const shooting = await Shooting.load(stage, world);

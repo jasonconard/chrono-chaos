@@ -56,8 +56,9 @@ export class LocalPlayer {
     private readonly advance: Advance = (input, step, emit) =>
       stepWorld(world, input, step, emit),
   ) {
+    const { yaw, pitch } = world.me.body;
     this.input = {
-      ...{ moveX: 0, moveY: 0, pitch: 0, yaw: world.me.body.yaw },
+      ...{ moveX: 0, moveY: 0, yaw, pitch },
       ...{ jump: false, fire: false, reload: false, swap: false, use: false },
     };
     this.remember();

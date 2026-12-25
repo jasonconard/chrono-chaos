@@ -20,6 +20,13 @@ describe("LocalPlayer", () => {
     expect(player.view(0)).toMatchObject({ yaw: 0.5, pitch: 0.2 });
   });
 
+  it("commence en regardant où l'on regardait déjà", () => {
+    const world = createWorld(ROOM);
+    Object.assign(world.me.body, { yaw: 1, pitch: -0.4 });
+    const player = new LocalPlayer(world, () => undefined);
+    expect(player.view(0)).toMatchObject({ yaw: 1, pitch: -0.4 });
+  });
+
   it("n'accumule pas le regard au-delà de la verticale", () => {
     const { player, act } = setup();
     act({ pitch: 9 });
