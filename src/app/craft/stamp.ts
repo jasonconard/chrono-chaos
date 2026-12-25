@@ -4,14 +4,16 @@ import {
   type Hall,
   LEVELS,
   type Pick,
+  type Rect,
   SIDES,
-  type Side,
   type Sign,
   type Where,
   flightRect,
 } from "./blueprint";
 import {
   type Loose,
+  bearerOf,
+  homeOf,
   joined,
   levelled,
   mixed,
@@ -19,8 +21,7 @@ import {
   sift,
   sorted,
 } from "./contents";
-import { dressOf } from "./dresses";
-import { type Built, Lattice, crosses, each, inside, sizeOf } from "./lattice";
+import { Lattice, crosses, each, inside, sizeOf } from "./lattice";
 import { fallen, holds, openRoofs, stands } from "./stairs";
 
 /** Des salles et leur contenu, décollés : coin nord-ouest en 0, 0, étage le plus bas à 0 */
@@ -41,49 +42,6 @@ export type Outcome =
 
 /** Un quart de tour dans le sens des aiguilles, vu du dessus */
 const NEXT = { n: "e", e: "s", s: "w", w: "n" } as const;
-const WAY: Readonly<Record<Side, readonly [x: number, z: number]>> = {
-  ...{ n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] },
-};
-/** Une enseigne tient à un mur qui n'est pas plus loin derrière elle (m) */
-const NEAR = 0.5;
-
-/** La salle où est ce point, sa terrasse comprise */
-function homeOf(lattice: Lattice, { x, z, level }: Where): number | null {
-  const cell = lattice.cell(level, Math.floor(x), Math.floor(z));
-  const hall = cell && lattice.halls[cell.hall];
-  if (!hall?.roof) {
-    return hall ? cell.hall : null;
-  }
-  return lattice.halls.findIndex(
-    (one) =>
-      one.x === hall.x &&
-      one.z === hall.z &&
-      one.level + one.tall === hall.level,
-  );
-}
-
-const outdoors = (hall: Built) => !!hall.roof || !!dressOf(hall).outside;
-
-/** La salle d'une enseigne : celle où on la lit ; dehors, celle du mur qui la porte */
-function bearerOf(
-  lattice: Lattice,
-  { x, z, to }: Sign,
-  level: number,
-): number | null {
-  const cell = lattice.cell(level, Math.floor(x), Math.floor(z));
-  const hall = cell && lattice.halls[cell.hall];
-  if (hall && !outdoors(hall)) {
-    return cell.hall;
-  }
-  const [dx, dz] = WAY[to];
-  const wall = { x: x - dx * NEAR, z: z - dz * NEAR };
-  // (une façade monte plus haut que le toit : on regarde aussi l'étage du dessous)
-  return (
-    homeOf(lattice, { ...wall, level }) ??
-    homeOf(lattice, { ...wall, level: level - 1 }) ??
-    homeOf(lattice, { x, z, level })
-  );
-}
 
 /** Décolle une salle avec tout ce qu'elle contient, ou un escalier seul */
 export function lift(
@@ -219,21 +177,10 @@ export function place(plan: Blueprint, stamp: Stamp, at: Where): Outcome {
   const { x, z, level } = at;
   const halls = stamp.halls.map((one) => shifted(one, x, z, level));
   const flights = stamp.flights?.map((one) => shifted(one, x, z, level)) ?? [];
-  const field = plan.ground ?? { x: 0, z: 0, w: FIELD, d: FIELD };
-  const blocks = [
-    ...halls,
-    ...flights.map((one) => ({
-      ...{ ...flightRect(one), level: one.level, tall: 2 },
-    })),
-  ];
-  if (
-    blocks.some(
-      ({ level = 0, tall = 1, ...rect }) =>
-        !inside(rect, field) ||
-        level < LEVELS.low ||
-        level + tall - 1 > LEVELS.high,
-    )
-  ) {
+  const climbs = flights.map((one) => ({
+    ...{ ...flightRect(one), level: one.level, tall: 2 },
+  }));
+  if (![...halls, ...climbs].every((one) => fits(plan, one))) {
     return { refused: "outside" };
   }
   if (halls.some((one) => isTaken(plan.halls, one))) {
@@ -262,10 +209,28 @@ export function place(plan: Blueprint, stamp: Stamp, at: Where): Outcome {
   );
 }
 
+/** Un volume de la grille : une salle, ou un escalier et l'étage où il mène */
+interface Volume extends Rect {
+  readonly level?: number;
+  readonly tall?: number;
+}
+
+/** Tout y est dans le terrain, et entre la cave et le dernier étage */
+export function fits(
+  { ground }: Blueprint,
+  { level = 0, tall = 1, ...rect }: Volume,
+): boolean {
+  return (
+    inside(rect, ground ?? { x: 0, z: 0, w: FIELD, d: FIELD }) &&
+    level >= LEVELS.low &&
+    level + tall - 1 <= LEVELS.high
+  );
+}
+
 /** Une de ces salles occupe déjà une des cases de celle-ci */
 export const isTaken = (
   halls: readonly Hall[],
-  { level = 0, tall = 1, ...rect }: Hall,
+  { level = 0, tall = 1, ...rect }: Volume,
 ): boolean =>
   halls.some((one) => {
     const low = one.level ?? 0;

@@ -1,11 +1,13 @@
 import {
   type Blueprint,
   type Place,
+  type Side,
   type Sign,
   STOREY,
   type Where,
 } from "./blueprint";
-import { type Lattice } from "./lattice";
+import { dressOf } from "./dresses";
+import type { Built, Lattice } from "./lattice";
 import { stands } from "./stairs";
 
 /** Ce qu'on pose dans les salles, ou dehors */
@@ -18,14 +20,61 @@ export type Contents = Pick<
 export type Loose = Contents & Pick<Blueprint, "flights">;
 
 /** Au millimètre : tourner et déplacer ne laissent pas de poussière dans les nombres */
-const round = (v: number) => Math.round(v * 1000) / 1000;
+export const round = (v: number) => Math.round(v * 1000) / 1000;
 
 /** L'étage 0 ne s'écrit pas */
 export const levelled = (level: number) => ({ level: level || undefined });
 
 /** L'étage où se trouve vraiment ce qui est posé à cette hauteur */
-const storey = (level: number, y: number) =>
+export const storey = (level: number, y: number) =>
   level + Math.floor(y / STOREY + 1e-6);
+
+const WAY: Readonly<Record<Side, readonly [x: number, z: number]>> = {
+  ...{ n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] },
+};
+/** Une enseigne tient à un mur qui n'est pas plus loin derrière elle (m) */
+export const NEAR = 0.5;
+
+/** La salle où est ce point, sa terrasse comprise */
+export function homeOf(
+  lattice: Lattice,
+  { x, z, level }: Where,
+): number | null {
+  const cell = lattice.cell(level, Math.floor(x), Math.floor(z));
+  const hall = cell && lattice.halls[cell.hall];
+  if (!hall?.roof) {
+    return hall ? cell.hall : null;
+  }
+  return lattice.halls.findIndex(
+    (one) =>
+      one.x === hall.x &&
+      one.z === hall.z &&
+      one.level + one.tall === hall.level,
+  );
+}
+
+const outdoors = (hall: Built) => !!hall.roof || !!dressOf(hall).outside;
+
+/** La salle d'une enseigne : celle où on la lit ; dehors, celle du mur qui la porte */
+export function bearerOf(
+  lattice: Lattice,
+  { x, z, to }: Sign,
+  level: number,
+): number | null {
+  const cell = lattice.cell(level, Math.floor(x), Math.floor(z));
+  const hall = cell && lattice.halls[cell.hall];
+  if (hall && !outdoors(hall)) {
+    return cell.hall;
+  }
+  const [dx, dz] = WAY[to];
+  const wall = { x: x - dx * NEAR, z: z - dz * NEAR };
+  // (une façade monte plus haut que le toit : on regarde aussi l'étage du dessous)
+  return (
+    homeOf(lattice, { ...wall, level }) ??
+    homeOf(lattice, { ...wall, level: level - 1 }) ??
+    homeOf(lattice, { x, z, level })
+  );
+}
 
 /** Garde ce que `keep` accepte ; une enseigne a sa propre règle */
 export function sift(
@@ -103,12 +152,15 @@ export function sorted(
         (stands(before, level, i, j) && !stands(after, level, i, j)))
     );
   };
+  const falls = (sign: Sign, level: number) =>
+    bearerOf(after, sign, level) === null &&
+    bearerOf(before, sign, level) !== null;
   return [
     sift(
       after.plan,
       (spot) => !floats(spot),
-      () => true,
+      (sign, level) => !falls(sign, level),
     ),
-    sift(after.plan, floats, () => false),
+    sift(after.plan, floats, falls),
   ];
 }

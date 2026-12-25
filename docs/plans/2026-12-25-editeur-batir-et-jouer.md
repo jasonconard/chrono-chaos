@@ -150,7 +150,7 @@ export function setFinish(plan: Blueprint, at: number, part: Part, id: string): 
 
 **Finitions :** murs : damas rouge, rayures vertes, fleurs, lambris, rondins, planches, plâtre, pierre, brique, adobe. Sols : parquet, carrelage, dalles, terre battue. Plafonds : lattes, plâtre, bois sombre. Façades : rouge, crème, sarcelle, grange, prune, rondins, adobe. `dressOf` les ajoute par-dessus l'habillage et garde le résultat en mémoire : il est appelé pour chaque case.
 
-- [ ] Tests :
+- [x] Tests :
 
 ```ts
 const sides = (o: Outcome) => ("plan" in o ? o.plan.halls[0]! : null);
@@ -161,7 +161,7 @@ expect(resize(GUSTAVE, 0, "e", 1)).toEqual({ refused: "occupied" });
 ```
 
   Plus : en dessous de 2 cases, `resize` s'arrête à 2 ; ce qui se retrouve dehors reste sur le terrain, et disparaît s'il n'y a pas de sol ; « deux étages » est refusé (`occupied`) sous une salle ; « ciel ouvert » donne `top: "open"` ; une finition de mur change `paints.high` sans toucher à la façade.
-- [ ] Échec, code, succès. `npx ng test --include='src/app/craft/*.spec.ts'` reste vert. Commit « Éditeur : régler une salle ».
+- [x] Échec, code, succès. `npx ng test --include='src/app/craft/*.spec.ts'` reste vert. Commit « Éditeur : régler une salle ».
 
 ### Tâche 3 : les côtés de mur
 

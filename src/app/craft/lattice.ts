@@ -227,9 +227,11 @@ export class Lattice {
         }
       });
       if (bare) {
-        const { x, z, w, d, dress, rim } = hall;
+        const { x, z, w, d, dress, rim, finish } = hall;
+        const facade = finish?.facade;
         roofs.push({
           ...{ x, z, w, d, dress, rim, level },
+          ...(facade ? { finish: { facade } } : {}),
           ...{ tall: 1, top: "open", roof: true },
         });
       }
