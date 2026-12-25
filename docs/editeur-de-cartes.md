@@ -202,7 +202,22 @@ Deux nouveaux murs : **Battants**, une ouverture à portes de saloon, et **Barre
 
 Dix objets arrêtent maintenant là où on les voit : comptoir, puits, château d'eau, cheval, âne, diligence, table de jeu, table tonneau, lit et niche. Les corrections vivent dans `tools/decor-shapes.mjs` (`BY_HAND`). Restent trois écarts : on traverse les brancards de la charrette, une balle passe entre les rayons des roues de la diligence, et sous le bord du toit des latrines.
 
-Pas encore là : l'horizon et les bords (étape 3), les cartes en ligne et en Ligue (étape 4), les circuits de lampes et leurs interrupteurs (étape 5), les autres univers que le western.
+### L'étape 3A, en bref
+
+Un onglet de plus dans la bande du bas, **« Bâtiments »** : le saloon, l'hôtel, la banque, l'église, la grange, la forge, le bureau du shérif et le barbier de Trou-les-Mouches.
+
+- **Poser** : on choisit, on déplace l'emprise, bleue si la place est libre, rouge avec la raison sinon. Un bâtiment se pose sur le terrain, au rez-de-chaussée, façade au sud ; 24 au plus. Une carte sans terrain n'en accepte pas.
+- **Un bloc, mais meublé** : murs, escaliers et balcons ne se séparent pas. Chaque meuble, lui, se déplace, se remplace ou se supprime dans « Décor » ou pendant la visite. Tourner, déplacer ou copier le bâtiment emporte ce qui est dedans.
+- **Sans point de jeu** : « Réparer » y met des armes de lui-même.
+
+Dans **« Réglages »** :
+
+- **Ciel → Horizon** : Désert, Montagnes, Gratte-ciel, Avenue, Canyons ou Forêt, chacun à toute heure et par tous les temps. Le sol suit : sable, neige, dalles, bitume, sable rouge ou herbe. Avec les gratte-ciel, la carte est le toit d'un immeuble.
+- **Bords** : on touche un côté du petit plan, puis Clôture, Mur, Rochers ou Vide ; « Partout » donne le même aux quatre. Un mur et des rochers arrêtent les balles jusqu'à leur hauteur, et personne ne passe au-dessus. Du vide, on tombe et on meurt ; les bots s'en gardent. Le contrôle signale une porte à moins d'un mètre d'un vide, sans rien y changer.
+
+Pas encore là : le relief, l'eau et la peinture du sol (étape 3B), les cartes en ligne et en Ligue (étape 4), les circuits de lampes et leurs interrupteurs (étape 5), les autres univers que le western.
+
+La carte d'essai `#/jeu?essai=rue` réunit les huit bâtiments.
 
 Outils : `node tools/kit-sizes.mjs` après un changement du kit (`design/kit/western.py`), `node tools/lot-vignettes.mjs` après un changement de lot.
 
