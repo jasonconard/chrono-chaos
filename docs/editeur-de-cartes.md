@@ -216,9 +216,24 @@ Dans **« Réglages »** :
 - **Ciel → Horizon** : Désert, Montagnes, Gratte-ciel, Avenue, Canyons ou Forêt, chacun à toute heure et par tous les temps. Le sol suit : sable, neige, dalles, bitume, sable rouge ou herbe. Avec les gratte-ciel, la carte est le toit d'un immeuble.
 - **Bords** : on touche un côté du petit plan, puis Clôture, Mur, Rochers ou Vide ; « Partout » donne le même aux quatre. Un mur et des rochers arrêtent les balles jusqu'à leur hauteur, et personne ne passe au-dessus. Du vide, on tombe et on meurt ; les bots s'en gardent. Le contrôle signale une porte à moins d'un mètre d'un vide, sans rien y changer.
 
-Pas encore là : le relief, l'eau et la peinture du sol (étape 3B), les cartes en ligne et en Ligue (étape 4), les circuits de lampes et leurs interrupteurs (étape 5), les autres univers que le western.
+Pas encore là : les cartes en ligne et en Ligue (étape 4), les circuits de lampes et leurs interrupteurs (étape 5), les autres univers que le western.
 
 La carte d'essai `#/jeu?essai=rue` réunit les huit bâtiments.
+
+### L'étape 3B, en bref
+
+Un dernier onglet dans la bande du bas, **« Terrain »**, et neuf outils :
+
+- **Plateau** (1, 2, 3 ou 3,8 m), **Creuser** (1, 2 ou 3 m), **Rampe** et **Eau** : on trace un rectangle, ou on touche le sol pour en poser un tout fait. Près du bord d'un plateau ou d'une fosse, la rampe s'y colle d'elle-même, deux fois plus longue que haute.
+- **Clôture** : on tire un trait. On l'enjambe, et les balles passent.
+- **Adoucir, Peindre, Herbes, Aplanir** : des pinceaux, en trois tailles. Adoucir change un bord en pente ; Aplanir remet tout à plat ; les herbes ont une gomme. Les sols sont ceux des six horizons, ou celui de la carte.
+- **Reprendre** : on touche un relief. Il se traîne ; ses poignées bleues l'étirent, la jaune règle sa hauteur.
+- Un trait se défait d'un coup. Deux doigts déplacent toujours la vue, même outil en main, et annulent le trait commencé. Au clavier et à la manette, Entrée ou A commence le trait, et le finit.
+- **Bâtir en hauteur** : un plateau de 3,8 m a la hauteur d'un étage ; salles et bâtiments s'y posent. Sur les autres, seulement des objets, des herbes et des clôtures.
+- **Eau** : on patauge dans la peu profonde, à 70 % de sa vitesse ; on se noie dans la profonde, et les bots l'évitent.
+- Meubles, armes et départs suivent le sol quand il change.
+
+La carte d'essai `#/jeu?essai=vallons` réunit tout cela.
 
 Ce qui se casse est décrit dans `src/app/craft/breakables.ts` ; une carte enregistrée avant y est convertie à la lecture (`read.ts`).
 

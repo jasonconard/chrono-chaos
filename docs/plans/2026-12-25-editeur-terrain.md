@@ -189,15 +189,15 @@ export type Refusal = "edge" | "hall" | "house" | "flight" | "cellar" | "narrow"
 
 ## Tâche 5 : l'onglet « Terrain »
 
-**Fichiers :** créer `pages/editor/terrain-state.ts`, `terrain-band.component.ts`, `terrain-bar.component.ts` ; modifier `board.ts`, `editor.component.*`, `editor-pad.ts`, `labels.ts`.
+**Fichiers :** créer `pages/editor/terrain-state.ts`, `terrain-band.component.ts`, `terrain-bar.component.ts` ; `terrain-handles.component.ts` ; modifier `editor.component.*`, `hand-state.ts`, `gestures.ts`, `labels.ts`.
 
 - Neuf outils : Plateau, Rampe, Creuser, Adoucir, Eau, Peindre, Herbes, Clôture, Aplanir.
 - **Plateau, Creuser, Rampe, Eau** : on trace un rectangle au doigt ; une poignée ↕ règle la hauteur, et l'étiquette la dit (« Plateau, 2 m »). On touche un relief pour le reprendre.
 - **Clôture** : on tire un trait, qui suit la grille.
 - **Adoucir, Peindre, Herbes, Aplanir** : on passe le doigt, en trois tailles ; deux doigts déplacent toujours la vue. Un trait = un seul « défaire ». « Herbes » a une gomme.
 - Le doigt vise le relief, pas le sol à zéro.
-- Clavier et manette : le viseur est au milieu ; Entrée ou A maintenu trace ou peint pendant que la vue bouge.
-- [ ] Tests d'état : tracer, reprendre, annuler, refaire ; un trait de pinceau se défait d'un coup ; changer d'outil en plein trait l'arrête.
+- Clavier et manette : le viseur est au milieu ; Entrée ou A commence le trait, la vue qui bouge le mène, Entrée ou A le finit, comme pour poser une salle.
+- [x] Tests d'état : tracer, reprendre, annuler, refaire ; un trait de pinceau se défait d'un coup ; changer d'outil en plein trait l'arrête.
 - [ ] Captures aux deux tailles. Commit « Éditeur : l'onglet Terrain ».
 
 ## Tâche 6 : les sols peints, les herbes et les clôtures, dessinés

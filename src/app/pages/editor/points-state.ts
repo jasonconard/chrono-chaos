@@ -5,7 +5,9 @@ import {
   type Place,
   POINTS,
   type PointKind,
+  type Where,
 } from "../../craft/blueprint";
+import { soilHigh, storeyOf } from "../../craft/pick";
 import {
   type PointChoice,
   type PointRefusal,
@@ -21,6 +23,8 @@ type Spot = Readonly<{ x: number; z: number }>;
 export interface Marker extends Place {
   readonly pick: Choice;
   readonly look: PointLook;
+  /** La hauteur du sol dessous (m) */
+  readonly y: number;
   /** Rouge : il ne se posera pas là */
   readonly ok: boolean;
 }
@@ -63,18 +67,24 @@ export class PointsState {
   /** Les repères de l'étage regardé */
   readonly markers = computed((): readonly Marker[] => {
     const plan = this.state.plan();
+    const lattice = this.state.lattice();
     const moving = this.moving();
     const outcome = moving && this.outcome(moving);
     return KINDS.flatMap((kind) =>
       (plan[POINTS[kind].list] ?? []).flatMap((place: Place, at: number) => {
         const pick: Choice = { kind, at };
         const moved = moving?.pick.kind === kind && moving.pick.at === at;
-        if ((place.level ?? 0) !== this.state.level()) {
+        const { x, z, level = 0 } = place;
+        const view = this.state.level();
+        // (un plateau en plein air se voit aussi d'en bas)
+        const seen = view === 0 && storeyOf(lattice, place, view) === level;
+        if (level !== view && !seen) {
           return [];
         }
+        const spot = moved ? moving.spot : { x, z };
         return {
           ...{ pick, look: lookIn(plan, pick)! },
-          ...(moved ? moving.spot : { x: place.x, z: place.z }),
+          ...{ x: spot.x, z: spot.z, y: soilHigh(lattice, spot, view) },
           ok: !moved || !!(outcome && "plan" in outcome),
         };
       }),
@@ -109,7 +119,7 @@ export class PointsState {
       return;
     }
     const { state } = this;
-    const at = { x, z, level: state.level() };
+    const at = this.under({ x, z });
     const done = addPoint(state.plan(), state.lattice(), choice, at);
     if ("refused" in done) {
       state.say(REFUSED[done.refused]);
@@ -150,9 +160,15 @@ export class PointsState {
     this.moving.set(null);
   }
 
+  /** Le sol à cet endroit ; en plein air, il peut être à un autre étage */
+  private under({ x, z }: Spot): Where {
+    const { state } = this;
+    return { x, z, level: storeyOf(state.lattice(), { x, z }, state.level()) };
+  }
+
   private outcome({ pick, spot: { x, z } }: Moving) {
     const { state } = this;
-    const at = { x, z, level: state.level() };
+    const at = this.under({ x, z });
     return movePoint(state.plan(), state.lattice(), pick, at);
   }
 }

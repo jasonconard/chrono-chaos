@@ -63,6 +63,50 @@ describe("où l'on arrive dans sa carte", () => {
     expect(deep!.y).toBeCloseTo(-STOREY);
   });
 
+  it("sur le relief : une pente, une fosse, un plateau d'un étage", () => {
+    const from = plan({
+      halls: [],
+      mounds: [
+        { x: 4, z: 4, w: 8, d: 8, high: 3.8 },
+        { x: 16, z: 4, w: 8, d: 8, high: -3 },
+        { x: 4, z: 18, w: 8, d: 8, high: 2 },
+      ],
+      ramps: [{ x: 12, z: 18, w: 6, d: 8, to: "w" }],
+    });
+    // Le plateau se rejoint en regardant le rez-de-chaussée comme l'étage
+    for (const level of [0, 1]) {
+      expect(land(from, 8, 8, level)).toMatchObject({ x: 8, y: STOREY, z: 8 });
+      expect(land(from, 20, 8, level)).toMatchObject({ x: 20, y: -3, z: 8 });
+      const slope = land(from, 15, 22, level)!;
+      expect(slope).toMatchObject({ x: 15, z: 22 });
+      expect(slope.y).toBeCloseTo(1);
+    }
+    // Au pied d'une falaise, à côté
+    const foot = land(from, 12.1, 8)!;
+    expect(foot.y).toBe(0);
+    expect(foot.x).toBeGreaterThan(12.3);
+  });
+
+  it("jamais là où l'on glisse, ni dans l'eau profonde ; dans la basse, oui", () => {
+    const pools = [
+      { x: 4, z: 4, w: 10, d: 10, deep: true as const },
+      { x: 18, z: 4, w: 6, d: 6 },
+    ];
+    const from = plan({ halls: [], pools });
+    const bank = land(from, 9, 5)!;
+    expect(bank.y).toBe(0);
+    expect(bank.z).toBeLessThan(4);
+    expect(land(from, 21, 7)).toMatchObject({ x: 21, z: 7 });
+    const cliff = plan({
+      halls: [],
+      mounds: [{ x: 10, z: 10, w: 8, d: 8, high: 3 }],
+      ramps: [{ x: 18, z: 10, w: 2, d: 8, to: "w" }],
+    });
+    const spot = land(cliff, 19, 14)!;
+    // (à son pied : la rampe commence à 20)
+    expect(spot).toMatchObject({ x: 20, y: 0 });
+  });
+
   it("nulle part dans une carte vide", () => {
     expect(land(plan({ ground: undefined, halls: [] }), 5, 5)).toBeNull();
   });

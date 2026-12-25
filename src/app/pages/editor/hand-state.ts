@@ -4,6 +4,7 @@ import { DRESSES } from "../../craft/dresses";
 import { DecorState } from "./decor-state";
 import { EditorState } from "./editor-state";
 import { HouseState } from "./house-state";
+import { TerrainState } from "./terrain-state";
 
 type Spot = Readonly<{ x: number; z: number }>;
 
@@ -19,12 +20,15 @@ interface Block {
   readonly ok: boolean;
 }
 
+type Owner = EditorState | DecorState | HouseState | TerrainState;
+
 /** Ce qu'on tient ou qu'on a choisi, quoi que ce soit : chaque geste va à qui s'en occupe */
 @Injectable()
 export class HandState {
   private readonly state = inject(EditorState);
   private readonly decor = inject(DecorState);
   private readonly houses = inject(HouseState);
+  private readonly land = inject(TerrainState);
 
   readonly held = computed((): Block | null => {
     const [room, house] = [this.state.held(), this.houses.held()];
@@ -44,11 +48,15 @@ export class HandState {
       }
     );
   });
-  /** On tient quelque chose, un objet ou un lot compris */
-  readonly holding = computed(() => !!this.held() || !!this.decor.carried());
+  /** On tient quelque chose, un objet, un lot ou un trait de pinceau compris */
+  readonly holding = computed(
+    () => !!this.held() || !!this.decor.carried() || this.land.busy(),
+  );
   readonly middle = computed(
     (): Spot | null =>
-      this.decor.carried()?.middle ?? this.held()?.middle ?? null,
+      this.decor.carried()?.middle ??
+      this.held()?.middle ??
+      (this.land.busy() ? this.land.spot() : null),
   );
 
   /** Ce qui est bâti et choisi : son nom, et ce qu'il faut en savoir */
@@ -72,22 +80,30 @@ export class HandState {
   });
 
   /** Ce qu'on tient passe avant ce qui est choisi */
-  private readonly owner = computed(() => {
-    const { state, decor, houses } = this;
-    return decor.carried()
-      ? decor
-      : this.held()
-        ? state.held()
-          ? state
-          : houses
-        : decor.thing()
-          ? decor
-          : houses.house()
-            ? houses
-            : state;
+  private readonly owner = computed((): Owner => {
+    const { state, decor, houses, land } = this;
+    return land.busy() || land.piece()
+      ? land
+      : decor.carried()
+        ? decor
+        : this.held()
+          ? state.held()
+            ? state
+            : houses
+          : decor.thing()
+            ? decor
+            : houses.house()
+              ? houses
+              : state;
   });
   /** Ce qu'il faut savoir de ce qu'on tient, et les points au sol qu'il couvre */
   readonly news = computed(() => {
+    const area = this.land.busy() && this.land.word() ? this.land.area() : null;
+    if (area) {
+      const { x, z, w, d } = area;
+      const spots = [[x, z] as const, [x + w, z + d] as const];
+      return { ok: this.land.ok(), text: this.land.word(), spots, blue: true };
+    }
     const held = this.held();
     const marks = held ? null : this.decor.carried() && this.decor.marks();
     if (!held && !marks) {
@@ -109,9 +125,12 @@ export class HandState {
     () =>
       this.decor.carried()?.base.plan ??
       this.houses.seen() ??
+      this.land.seen() ??
       this.state.seen(),
   );
-  readonly marks = computed(() => this.decor.marks() ?? this.houses.marks());
+  readonly marks = computed(
+    () => this.decor.marks() ?? this.houses.marks() ?? this.land.marks(),
+  );
 
   /** Décolle la salle, l'escalier ou le bâtiment choisi */
   move(): void {
@@ -120,7 +139,12 @@ export class HandState {
 
   /** Amène ce qu'on tient à cet endroit (m) */
   aim(x: number, z: number): void {
-    this.owner().aim(x, z);
+    const { land } = this;
+    if (land.busy()) {
+      land.aim({ x, z });
+    } else {
+      (this.owner() as Exclude<Owner, TerrainState>).aim(x, z);
+    }
   }
 
   turn(): void {
@@ -147,6 +171,7 @@ export class HandState {
 
   /** Le lâche, sans le poser */
   cancel(): void {
+    this.land.cancel();
     this.decor.cancel();
     this.houses.cancel();
     this.state.cancel();

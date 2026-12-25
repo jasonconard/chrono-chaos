@@ -28,6 +28,9 @@
       ></canvas>
       <app-footprints [orbit]="orbit" [sight]="sight()" />
       <app-handles [orbit]="orbit" [sight]="sight()" />
+      @if (state.tab() === "land") {
+        <app-terrain-handles [orbit]="orbit" [sight]="sight()" />
+      }
       @if (state.tab() === "play" && !state.roofs()) {
         <app-markers [orbit]="orbit" [sight]="sight()" />
       }
@@ -295,6 +298,12 @@
           </button>
         </div>
       </section>
+    } @else if (land.piece()) {
+      @if (!land.busy() || wide()) {
+        <section class="dock choice" aria-label="Ce qui est choisi">
+          <app-terrain-bar [wide]="wide()" />
+        </section>
+      }
     } @else if (hand.chosen(); as one) {
       <section class="dock choice" aria-label="Ce qui est choisi">
         @if (wide() || !state.tool()) {
@@ -347,7 +356,7 @@
           </div>
         }
       </section>
-    } @else if (!wide() && !hand.held()) {
+    } @else if (!wide() && !hand.held() && !land.busy()) {
       <section class="dock shop" aria-label="À poser">
         <app-shop
           [wide]="false"
@@ -375,6 +384,10 @@
             @case ("play") {
               Prenez un point dans la liste, puis cliquez où le mettre. Cliquez
               sur un repère pour le déplacer.
+            }
+            @case ("land") {
+              Prenez un outil dans la liste et tracez sur le terrain, ou cliquez
+              sur un relief de la maquette pour le changer.
             }
           }
         </p>

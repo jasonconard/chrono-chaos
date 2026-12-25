@@ -19,7 +19,6 @@ import {
   type Choice,
   LEVELS,
   type Rect,
-  STOREY,
   type Side,
 } from "../../craft/blueprint";
 import type { Report } from "../../craft/check";
@@ -28,7 +27,17 @@ import type { Lot } from "../../craft/lots";
 import type { Shown } from "../../craft/model";
 import type { Module } from "../../craft/modules";
 import type { ObjectSpec } from "../../craft/objects";
-import { floorAt, pickAt, sideAt, touchAt } from "../../craft/pick";
+import {
+  floorAt,
+  groundAt,
+  pickAt,
+  planeAt,
+  sideAt,
+  soilHigh,
+  storeyOf,
+  touchAt,
+} from "../../craft/pick";
+import { landAt } from "../../craft/sculpt";
 import { thingAt } from "../../craft/things";
 import { firstPad } from "../../input/gamepad";
 import { Orbit } from "../../render/orbit";
@@ -61,6 +70,9 @@ import { PointsState } from "./points-state";
 import { RoomActionsComponent } from "./room-actions.component";
 import { RoomSizeComponent } from "./room-size.component";
 import { ShopComponent, TABS } from "./shop.component";
+import { TerrainBarComponent } from "./terrain-bar.component";
+import { TerrainHandlesComponent } from "./terrain-handles.component";
+import { TerrainState } from "./terrain-state";
 import { ThingBarComponent } from "./thing-bar.component";
 import type { Arrival } from "../../game/visit";
 import { VisitComponent } from "./visit.component";
@@ -136,6 +148,8 @@ const PATIENCE = 1500;
     RoomActionsComponent,
     RoomSizeComponent,
     ShopComponent,
+    TerrainBarComponent,
+    TerrainHandlesComponent,
     ThingBarComponent,
     VisitComponent,
     WallsPanelComponent,
@@ -144,7 +158,7 @@ const PATIENCE = 1500;
   styleUrl: "./editor.component.scss",
   providers: [
     ...[EditorState, DecorState, HouseState, HandState],
-    ...[PointsState, EdgesState, CheckState],
+    ...[PointsState, EdgesState, CheckState, TerrainState],
   ],
   host: { "(document:keydown)": "press($event)" },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -158,6 +172,7 @@ export class EditorComponent {
   protected readonly hand = inject(HandState);
   private readonly houses = inject(HouseState);
   protected readonly points = inject(PointsState);
+  protected readonly land = inject(TerrainState);
   protected readonly check = inject(CheckState);
   private readonly edges = inject(EdgesState);
   protected readonly phase = signal<"loading" | "ready" | "failed">("loading");
@@ -212,12 +227,11 @@ export class EditorComponent {
     const { spots, ...more } = news;
     const xs = spots.map(([x]) => x);
     const south = Math.max(...spots.map(([, z]) => z));
+    const below = { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: south };
     const [x, y] = this.orbit.project(
-      ...([
-        (Math.min(...xs) + Math.max(...xs)) / 2,
-        this.state.level() * STOREY,
-        south,
-      ] as const),
+      below.x,
+      soilHigh(this.state.lattice(), below, this.state.level()),
+      south,
     );
     const [width, height] = this.orbit.size;
     const [px, py] = [
@@ -254,8 +268,8 @@ export class EditorComponent {
     tap: (x, y) => this.touch(x, y),
     grab: (x, y) => this.grab(x, y),
     drag: (x, y) => this.drag(x, y),
-    drop: () => this.drop(),
-    hover: () => undefined,
+    drop: (kept) => this.drop(kept),
+    hover: (x, y) => this.hover(x, y),
     pan: (...way) => this.orbit.pan(...way),
     zoom: (...way) => this.orbit.zoom(...way),
     turn: (...way) => this.orbit.turn(...way),
@@ -287,7 +301,10 @@ export class EditorComponent {
     });
 
     effect(() => {
-      const goods = this.state.tab() === "decor" && this.shopping();
+      // (celle du terrain ne bouge pas : la vue glisserait sous un trait)
+      const goods =
+        this.state.tab() === "land" ||
+        (this.state.tab() === "decor" && this.shopping());
       const bottom =
         this.state.tool() === "dress" ? DRESSING : goods ? GOODS : BARS.bottom;
       const beside = this.sheet() ? SHEETS[this.sheet()!] : {};
@@ -362,7 +379,8 @@ export class EditorComponent {
     });
     // À la manette : ce qu'on prend se conduit aussitôt, ce qui s'ouvre prend la main
     effect(() => {
-      const held = this.hand.holding() || !!this.points.brush();
+      const tool = !!this.points.brush() || !!this.land.tool();
+      const held = this.hand.holding() || tool;
       this.state.tool();
       this.state.picked();
       this.sheet();
@@ -507,9 +525,31 @@ export class EditorComponent {
     this.gestures.wheel(event.deltaY);
   }
 
-  /** Le sol de l'étage regardé, sous ce pixel */
+  /** Le sol sous ce pixel : celui de l'étage regardé, ou le relief en plein air */
   private floor(x: number, y: number) {
-    return floorAt(this.orbit.ray(x, y), this.state.level());
+    const [lattice, level] = [this.state.lattice(), this.state.level()];
+    return groundAt(lattice, this.orbit.ray(x, y), level);
+  }
+
+  /** Le relief sous ce pixel, et ce qu'on y reprendrait */
+  private relief(x: number, y: number) {
+    return landAt(this.state.plan(), this.orbit.ray(x, y));
+  }
+
+  /** La hauteur où glisse le doigt pendant qu'il trace : celle d'où il est parti (m) */
+  private plane = 0;
+  /** Où mène ce pixel : un pinceau suit le relief, un tracé reste dans son plan */
+  private sweep(x: number, y: number) {
+    return this.land.brushing()
+      ? (this.relief(x, y)?.spot ?? null)
+      : planeAt(this.orbit.ray(x, y), this.plane);
+  }
+
+  /** La souris montre où passerait le pinceau */
+  private hover(x: number, y: number) {
+    if (this.land.brushing() && !this.land.busy()) {
+      this.land.spot.set(this.relief(x, y)?.spot ?? null);
+    }
   }
 
   /** Où se poserait ce qu'on tient, sous ce pixel : un meuble, sinon le sol */
@@ -532,12 +572,25 @@ export class EditorComponent {
 
   /** L'objet qu'on touche, dans l'onglet « Décor » */
   private object(x: number, y: number): number | null {
-    return this.state.tab() === "decor" && !this.state.roofs()
-      ? thingAt(this.state.plan(), this.orbit.ray(x, y), this.state.level())
-      : null;
+    if (this.state.tab() !== "decor" || this.state.roofs()) {
+      return null;
+    }
+    const [plan, level] = [this.state.plan(), this.state.level()];
+    const ray = this.orbit.ray(x, y);
+    // (sur un plateau d'un étage, en plein air, on le touche aussi d'en bas)
+    const floor = this.floor(x, y);
+    const on = floor ? storeyOf(this.state.lattice(), floor, level) : level;
+    return thingAt(plan, ray, on) ?? thingAt(plan, ray, level);
   }
 
   private touch(x: number, y: number) {
+    if (this.state.tab() === "land") {
+      const at = this.relief(x, y);
+      if (at) {
+        this.land.touch(at.spot, at.pick);
+      }
+      return;
+    }
     if (this.hand.holding()) {
       const floor = this.rest(x, y);
       if (floor) {
@@ -596,6 +649,9 @@ export class EditorComponent {
   }
 
   private grab(x: number, y: number): boolean {
+    if (this.state.tab() === "land") {
+      return this.sculpt(x, y);
+    }
     const floor = this.floor(x, y);
     if (!floor || this.state.tool()) {
       return false;
@@ -633,6 +689,21 @@ export class EditorComponent {
     return true;
   }
 
+  /** Le doigt prend le relief choisi, ou trace avec l'outil ; faux : il déplace la vue */
+  private sculpt(x: number, y: number): boolean {
+    const at = this.relief(x, y);
+    if (!at || this.state.roofs()) {
+      return false;
+    }
+    this.plane = at.y;
+    const [pick, now] = [at.pick, this.state.picked()];
+    if (pick && pick.kind === now?.kind && pick.at === now.at) {
+      this.land.lift(at.spot);
+      return true;
+    }
+    return this.land.begin(at.spot);
+  }
+
   /** Le doigt prend l'objet choisi, ou celui qu'on tient déjà */
   private grabThing(
     x: number,
@@ -664,6 +735,13 @@ export class EditorComponent {
   }
 
   private drag(x: number, y: number) {
+    if (this.land.busy()) {
+      const spot = this.sweep(x, y);
+      if (spot) {
+        this.land.aim(spot);
+      }
+      return;
+    }
     const floor = this.rest(x, y);
     if (floor && this.grasp) {
       this.hand.aim(floor.x + this.grasp.x, floor.z + this.grasp.z);
@@ -672,7 +750,16 @@ export class EditorComponent {
 
   /** (une salle prise au doigt se pose en le levant ; un module attend « Poser ») */
   private dragged = false;
-  private drop() {
+  private drop(kept: boolean) {
+    if (this.land.busy()) {
+      if (kept) {
+        this.land.put();
+      } else {
+        this.land.cancel();
+      }
+      this.land.spot.set(null);
+      return;
+    }
     this.grasp = null;
     if (this.dragged) {
       this.dragged = false;
@@ -907,17 +994,37 @@ export class EditorComponent {
   /** Déplace la vue ; ce qu'on tient avance avec le viseur */
   private walk(dx: number, dy: number) {
     this.gliding = null;
-    const from = this.floor(...this.orbit.middle);
+    if (this.land.busy() || this.land.brushing()) {
+      this.orbit.pan(dx, dy);
+      const spot = this.sweep(...this.orbit.middle);
+      if (spot && this.land.busy()) {
+        this.land.aim(spot);
+      } else {
+        this.land.spot.set(spot);
+      }
+      return;
+    }
+    const plane = () =>
+      floorAt(this.orbit.ray(...this.orbit.middle), this.state.level());
+    const from = plane();
     this.orbit.pan(dx, dy);
-    const to = this.floor(...this.orbit.middle);
+    const to = plane();
     const point = this.points.moving();
-    if (point && to) {
-      this.points.move(point.pick, to);
+    const under = point && this.floor(...this.orbit.middle);
+    if (point && under) {
+      this.points.move(point.pick, under);
     }
     const middle = this.hand.middle();
     if (middle && from && to) {
       const { x, z } = middle;
       this.hand.aim(x + to.x - from.x, z + to.z - from.z);
+    }
+  }
+
+  /** Au viseur : une fois commence un trait ou prend ce qui est choisi, une autre le pose */
+  private shape(x: number, y: number) {
+    if (!this.sculpt(x, y)) {
+      this.touch(x, y);
     }
   }
 
@@ -930,7 +1037,9 @@ export class EditorComponent {
           ? this.points.drop()
           : this.hand.holding()
             ? this.hand.put()
-            : this.touch(...this.orbit.middle),
+            : this.state.tab() === "land"
+              ? this.shape(...this.orbit.middle)
+              : this.touch(...this.orbit.middle),
       back: () => this.retreat(),
       menu: () => {
         this.menu.set(true);
@@ -975,6 +1084,8 @@ export class EditorComponent {
       state.use(null);
     } else if (state.picked()) {
       state.choose(null);
+    } else if (this.land.tool()) {
+      this.land.use(null);
     } else {
       this.quit();
     }
@@ -989,6 +1100,7 @@ export class EditorComponent {
     } else if (this.shopping()) {
       const at = TABS.findIndex(({ id }) => id === this.state.tab());
       this.points.brush.set(null);
+      this.land.use(null);
       this.state.tab.set(TABS[(at + by + TABS.length) % TABS.length]!.id);
       this.focusDock();
     }

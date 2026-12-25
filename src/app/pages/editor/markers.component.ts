@@ -6,8 +6,8 @@ import {
   inject,
   input,
 } from "@angular/core";
-import { type Choice, STOREY } from "../../craft/blueprint";
-import { floorAt } from "../../craft/pick";
+import type { Choice } from "../../craft/blueprint";
+import { groundAt } from "../../craft/pick";
 import type { Orbit } from "../../render/orbit";
 import { IconComponent } from "../../shared/icon.component";
 import { EditorState } from "./editor-state";
@@ -128,9 +128,8 @@ export class MarkersComponent {
 
   protected readonly pins = computed(() => {
     this.sight();
-    const high = this.state.level() * STOREY;
     return this.points.markers().map((one) => {
-      const [x, y] = this.orbit().project(one.x, high, one.z);
+      const [x, y] = this.orbit().project(one.x, one.y, one.z);
       const { kind, at } = one.pick;
       const chosen = this.chosen(one.pick);
       return {
@@ -152,14 +151,13 @@ export class MarkersComponent {
     this.state.choose(pick);
   }
 
-  protected pull(event: PointerEvent, { pick, x, z }: Marker) {
+  protected pull(event: PointerEvent, { pick, x, y, z }: Marker) {
     if (this.pulling) {
       return;
     }
     (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
     const [px, py] = this.at(event);
-    const high = this.state.level() * STOREY;
-    const [tx, ty] = this.orbit().project(x, high, z);
+    const [tx, ty] = this.orbit().project(x, y, z);
     this.pulling = {
       ...{ pointer: event.pointerId, pick, from: [px, py], moved: false },
       gap: [tx - px, ty - py],
@@ -175,7 +173,8 @@ export class MarkersComponent {
     const { from, gap, pick } = pulling;
     pulling.moved ||= Math.hypot(x - from[0], y - from[1]) >= STILL;
     const ray = this.orbit().ray(x + gap[0], y + gap[1]);
-    const floor = pulling.moved && floorAt(ray, this.state.level());
+    const floor =
+      pulling.moved && groundAt(this.state.lattice(), ray, this.state.level());
     if (floor) {
       this.points.move(pick, floor);
     }

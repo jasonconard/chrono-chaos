@@ -14,7 +14,8 @@ import {
 import { type Ray as Beam, castRay } from "../sim/ray";
 import { LOW } from "./caps";
 import { houseVolume, housed } from "./house-list";
-import { type Axis, type Lattice, sidesOf, walled } from "./lattice";
+import { type Axis, GROUND, type Lattice, sidesOf, walled } from "./lattice";
+import { landAt } from "./sculpt";
 import type { Volume } from "./stamp";
 
 /** Un regard : d'où il part, et vers où, dans le repère de la carte (m) */
@@ -39,12 +40,61 @@ const FOOT = 0.05;
 const inside = ({ x, z, w, d }: Rect, at: Spot): boolean =>
   at.x >= x && at.x < x + w && at.z >= z && at.z < z + d;
 
-/** Le point du sol de cet étage que ce regard touche ; nul s'il passe au-dessus */
-export function floorAt({ from, way }: Ray, level: number): Spot | null {
-  const t = (level * STOREY - from[1]) / way[1];
+/** Où ce regard traverse le plan à cette hauteur (m) ; nul s'il passe au-dessus */
+export function planeAt({ from, way }: Ray, y: number): Spot | null {
+  const t = (y - from[1]) / way[1];
   return way[1] < 0 && t > 0
     ? { x: from[0] + t * way[0], z: from[2] + t * way[2] }
     : null;
+}
+
+/** Le point du sol de cet étage que ce regard touche ; nul s'il passe au-dessus */
+export const floorAt = (ray: Ray, level: number): Spot | null =>
+  planeAt(ray, level * STOREY);
+
+/**
+ * L'étage du sol en plein air, à cet endroit d'une carte en relief : un plateau d'un étage
+ * est du sol au premier, même quand on regarde le rez-de-chaussée, et l'inverse.
+ */
+export function storeyOf(lattice: Lattice, at: Spot, level: number): number {
+  const [i, j] = [Math.floor(at.x), Math.floor(at.z)];
+  if (lattice.relief.flat || level < 0 || level > 1) {
+    return level;
+  }
+  const upper = lattice.homeAt(1, i, j);
+  if (level === 0) {
+    return upper === GROUND ? 1 : 0;
+  }
+  return upper === null && lattice.homeAt(0, i, j) === GROUND ? 0 : 1;
+}
+
+/** La hauteur du sol à cet endroit (m) : celle de l'étage, ou du relief en plein air */
+export function soilHigh(lattice: Lattice, at: Spot, level: number): number {
+  const on = storeyOf(lattice, at, level);
+  return on * STOREY + (lattice.stepAt(on, at.x, at.z) ?? 0);
+}
+
+/** Le sol que ce regard touche : le relief en plein air, sinon le plan de cet étage */
+export function groundAt(
+  lattice: Lattice,
+  ray: Ray,
+  level: number,
+): Spot | null {
+  const flat = floorAt(ray, level);
+  if (lattice.relief.flat || level < 0 || level > 1) {
+    return flat;
+  }
+  const home = (spot: Spot, at: number) =>
+    lattice.homeAt(at, Math.floor(spot.x), Math.floor(spot.z));
+  // (dans une salle de cet étage, c'est son sol)
+  const here = flat && home(flat, level);
+  if (here !== null && here !== GROUND) {
+    return flat;
+  }
+  const land = landAt(lattice.plan, ray)?.spot;
+  return land && home(land, storeyOf(lattice, land, level)) === GROUND
+    ? land
+    : flat;
 }
 
 /**

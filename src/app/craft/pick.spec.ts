@@ -1,6 +1,15 @@
 import { type Blueprint, type Hall, STOREY } from "./blueprint";
 import { Lattice } from "./lattice";
-import { type Ray, floorAt, pickAt, sideAt, touchAt } from "./pick";
+import {
+  type Ray,
+  floorAt,
+  groundAt,
+  pickAt,
+  sideAt,
+  soilHigh,
+  storeyOf,
+  touchAt,
+} from "./pick";
 
 const bar: Hall = { x: 0, z: 0, w: 8, d: 6, dress: "saloon" };
 const plan = (halls: Hall[], more: Partial<Blueprint> = {}): Blueprint => ({
@@ -23,6 +32,36 @@ describe("ce qu'on touche dans la maquette", () => {
     expect(floorAt({ from: [0, 5, 0], way: [0, 0.1, -1] }, 0)).toBeNull();
     // (l'étage est au-dessus de la caméra)
     expect(floorAt({ from: [0, 2, 0], way: [0, -1, 0] }, 1)).toBeNull();
+  });
+
+  it("suit le relief en plein air, et garde le sol des salles", () => {
+    const ground = { x: 0, z: 0, w: 40, d: 40 };
+    const mounds = [
+      { x: 20, z: 10, w: 8, d: 8, high: 3.8 },
+      { x: 4, z: 20, w: 8, d: 8, high: 2 },
+    ] as const;
+    const hall = { ...bar, x: 4, z: 4 };
+    const lattice = new Lattice(plan([hall], { ground, mounds }));
+    const at = (x: number, y: number, z: number, level = 0) =>
+      rounded(groundAt(lattice, north(x, y, z), level));
+    expect(at(8, 2, 24)).toEqual([8, 24]);
+    expect(at(24, 3.8, 14)).toEqual([24, 14]);
+    expect(at(24, 3.8, 14, 1)).toEqual([24, 14]);
+    // Dans la salle, son sol ; d'en haut, dehors, le sol d'en bas
+    expect(at(8, 0, 7)).toEqual([8, 7]);
+    expect(at(34, 0, 34, 1)).toEqual([34, 34]);
+    // Un plateau d'un étage est au premier, de partout ; un plus bas, non
+    const on = (x: number, z: number, level: number) =>
+      storeyOf(lattice, spot(x, z), level);
+    expect([on(24, 14, 0), on(24, 14, 1), on(24, 14, 2)]).toEqual([1, 1, 2]);
+    expect([on(8, 24, 0), on(8, 24, 1), on(8, 24, -1)]).toEqual([0, 0, -1]);
+    expect(soilHigh(lattice, spot(24, 14), 0)).toBe(3.8);
+    expect(soilHigh(lattice, spot(8, 24), 0)).toBe(2);
+    expect(soilHigh(lattice, spot(34, 34), 1)).toBe(0);
+    // Sans relief, on reste à l'étage regardé
+    const flat = new Lattice(plan([hall], { ground }));
+    expect(storeyOf(flat, spot(34, 34), 1)).toBe(1);
+    expect(rounded(groundAt(flat, north(8, STOREY, 24), 1))).toEqual([8, 24]);
   });
 
   it("trouve la salle de cet étage", () => {

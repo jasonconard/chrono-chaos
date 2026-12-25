@@ -12,9 +12,12 @@ import {
   type Choice,
   type Hall,
   type Joint,
+  LANDS,
+  type LandKind,
   LEVELS,
   POINTS,
   type Pick,
+  type PointKind,
   type Side,
   type Where,
   flightRect,
@@ -36,6 +39,8 @@ import {
   turned,
 } from "../../craft/stamp";
 import { removeThing } from "../../craft/things";
+import type { Conflict } from "../../craft/conflicts";
+import { dropLand } from "../../craft/sculpt";
 import { resize } from "../../craft/tune";
 import { SHELF, type SavedMap } from "../../game/map-shelf";
 import type { Orbit } from "../../render/orbit";
@@ -53,7 +58,7 @@ type Spot = Readonly<{ x: number; z: number }>;
 export type View = Readonly<Orbit["state"]>;
 export type Tool = "walls" | "dress" | "height";
 /** Ce que la bande propose de poser */
-export type Tab = "rooms" | "houses" | "decor" | "play";
+export type Tab = "rooms" | "houses" | "decor" | "play" | "land";
 
 /** Ce qu'on défait et refait : la carte, et ce qu'on y avait choisi */
 export interface Moment {
@@ -532,6 +537,15 @@ export class EditorState {
     const picked = this.picked();
     if (picked && !this.held()) {
       const plan = this.plan();
+      if (isLand(picked)) {
+        const { plan: rest, refusal } = dropLand(plan, picked);
+        if (refusal) {
+          this.say(RESTING[refusal]);
+          return;
+        }
+        this.commit({ plan: rest, picked: null });
+        return;
+      }
       const rest = isRoom(picked)
         ? lift(plan, picked).rest
         : picked.kind === "house"
@@ -563,6 +577,15 @@ export class EditorState {
       }
     }
     this.now.set(next);
+  }
+
+  /** Un trait de pinceau en cours : chaque morceau s'ajoute, sans étape à défaire */
+  sketch(edit: (plan: Blueprint) => Blueprint): void {
+    const from = (this.grip ??= this.now());
+    const plan = edit(this.plan());
+    if (plan !== this.plan()) {
+      this.now.set({ plan, picked: from.picked });
+    }
   }
 
   /** Le doigt a quitté la poignée */
@@ -646,6 +669,10 @@ export class EditorState {
   }
 
   private isHere(picked: Choice, level: number): boolean {
+    // (le terrain se voit de tous les étages)
+    if (isLand(picked)) {
+      return level >= 0;
+    }
     const plan = this.plan();
     const { kind, at } = picked;
     const low = listOf(plan, picked)[at]?.level ?? 0;
@@ -717,6 +744,18 @@ export class EditorState {
   }
 }
 
+export const isLand = (
+  one: Choice,
+): one is Choice & { readonly kind: LandKind } => one.kind in LANDS;
+
+/** Pourquoi ce morceau de terrain ne s'en va pas */
+const RESTING: Readonly<Record<Conflict, string>> = {
+  hall: "Une salle repose dessus : retirez-la d’abord",
+  house: "Un bâtiment repose dessus : retirez-le d’abord",
+  flight: "Un escalier s’y appuie : retirez-le d’abord",
+  cellar: "Une cave est dessous : retirez-la d’abord",
+};
+
 /** La liste de la carte où est rangé ce qui est choisi */
 const listOf = (
   plan: Blueprint,
@@ -730,7 +769,9 @@ const listOf = (
         ? plan.houses
         : kind === "thing"
           ? plan.things
-          : plan[POINTS[kind].list]) ?? [];
+          : kind in LANDS
+            ? []
+            : plan[POINTS[kind as PointKind].list]) ?? [];
 
 const middleOf = ({ w, d }: Stamp, { x, z }: Where): Spot => ({
   x: x + w / 2,

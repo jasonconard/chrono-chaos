@@ -14,7 +14,8 @@ export interface Moves {
   /** Vrai : ce qui est sous le doigt se laisse traîner */
   grab(x: number, y: number): boolean;
   drag(x: number, y: number): void;
-  drop(): void;
+  /** `kept` faux : un second doigt arrive, ce geste n'a pas eu lieu */
+  drop(kept: boolean): void;
   hover(x: number, y: number): void;
   pan(dx: number, dy: number, x: number, y: number): void;
   zoom(factor: number, x: number, y: number): void;
@@ -102,7 +103,7 @@ export class Gestures {
       return;
     }
     if (this.mode === "drag") {
-      this.moves.drop();
+      this.moves.drop(true);
     } else if (this.mode === "wait" && e.timeStamp - this.since < BRIEF) {
       this.moves.tap(e.offsetX, e.offsetY);
     }
@@ -124,7 +125,7 @@ export class Gestures {
   private release(): void {
     if (this.mode === "drag") {
       this.moves.drag(this.start.x, this.start.y);
-      this.moves.drop();
+      this.moves.drop(false);
     }
   }
 

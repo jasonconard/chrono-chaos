@@ -10,7 +10,7 @@ import {
   liftOf,
   settleThing,
 } from "../../craft/settle-thing";
-import type { Ray } from "../../craft/pick";
+import { type Ray, storeyOf } from "../../craft/pick";
 import { latticeFor } from "../../craft/retouch";
 import { SHAPES } from "../../craft/shapes";
 import {
@@ -108,7 +108,7 @@ export class DecorState {
       return null;
     }
     const { base, what, middle, turn, lift, look, from } = one;
-    const at = { ...middle, level: this.state.level() };
+    const at = { ...middle, level: this.floor() };
     if ("lot" in what) {
       const lot = settleLot(base, what.lot, at, turn);
       return { ...lot, snap: null, guide: null };
@@ -155,9 +155,15 @@ export class DecorState {
     return {
       outlines,
       ok: landed ? !landed.refused : null,
-      guide: guide && { ...guide, level: this.state.level() },
+      guide: guide && { ...guide, level: this.floor() },
     };
   });
+
+  /** L'étage du sol où est ce qu'on tient */
+  private floor(): number {
+    const [one, level] = [this.carried(), this.state.level()];
+    return one ? storeyOf(one.base, one.middle, level) : level;
+  }
 
   /** Prend un objet ou un lot de la bande, ou le met à la place de celui qui est choisi */
   take(what: ObjectSpec | Lot, middle: Spot): void {
@@ -199,9 +205,13 @@ export class DecorState {
   /** Le dessus du meuble sous ce rayon, si ce qu'on tient peut s'y poser */
   over(ray: Ray): Spot | null {
     const one = this.carried();
-    const level = this.state.level();
-    const spot = one && topAt(one.base.plan, ray, level);
-    if (!spot || "lot" in one.what) {
+    // (en plein air, un meuble du plateau se touche aussi d'en bas)
+    const levels = one ? [this.floor(), this.state.level()] : [];
+    const [level = 0, spot] =
+      levels
+        .map((at) => [at, topAt(one!.base.plan, ray, at)] as const)
+        .find(([, top]) => top) ?? [];
+    if (!one || !spot || "lot" in one.what) {
       return null;
     }
     const { snap } = settleThing(

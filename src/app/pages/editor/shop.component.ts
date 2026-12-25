@@ -18,6 +18,8 @@ import { HousesBandComponent } from "./houses-band.component";
 import { PointsBandComponent } from "./points-band.component";
 import { PointsState } from "./points-state";
 import { RoomsBandComponent } from "./rooms-band.component";
+import { TerrainBandComponent } from "./terrain-band.component";
+import { TerrainState } from "./terrain-state";
 
 export const TABS: readonly {
   readonly id: Tab;
@@ -28,6 +30,7 @@ export const TABS: readonly {
   { id: "houses", name: "Bâtiments", icon: "house" },
   { id: "decor", name: "Décor", icon: "chair" },
   { id: "play", name: "Jeu", icon: "swords" },
+  { id: "land", name: "Terrain", icon: "land" },
 ];
 
 /** Tout ce qu'on peut poser, par onglets : en bas au téléphone, à gauche à l'ordinateur */
@@ -39,6 +42,7 @@ export const TABS: readonly {
     IconComponent,
     PointsBandComponent,
     RoomsBandComponent,
+    TerrainBandComponent,
   ],
   template: `
     <div class="tabs">
@@ -48,7 +52,10 @@ export const TABS: readonly {
             class="tab"
             type="button"
             [attr.aria-pressed]="state.tab() === one.id"
-            [class.off]="one.id === 'houses' && houses.off()"
+            [class.off]="
+              (one.id === 'houses' && houses.off()) ||
+              (one.id === 'land' && land.off())
+            "
             (click)="turn(one.id)"
           >
             <app-icon [name]="one.icon" />{{ one.name }}
@@ -83,6 +90,9 @@ export const TABS: readonly {
           }
           @case ("play") {
             <app-points-band />
+          }
+          @case ("land") {
+            <app-terrain-band />
           }
         }
       </div>
@@ -213,13 +223,19 @@ export class ShopComponent {
   readonly thing = output<ObjectSpec | Lot>();
   protected readonly state = inject(EditorState);
   protected readonly houses = inject(HouseState);
+  protected readonly land = inject(TerrainState);
   private readonly points = inject(PointsState);
   protected readonly tabs = TABS;
   readonly folded = signal(false);
 
   protected turn(tab: Tab) {
     this.points.brush.set(null);
+    this.land.use(null);
     this.state.tab.set(tab);
+    // (sous terre, il n'y a rien à sculpter)
+    if (tab === "land" && this.state.level() < 0) {
+      this.state.level.set(0);
+    }
     this.folded.set(false);
   }
 }

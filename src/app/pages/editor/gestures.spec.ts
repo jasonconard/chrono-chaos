@@ -5,8 +5,11 @@ function start(holds = false) {
   const calls: [string, ...number[]][] = [];
   const note =
     (name: string) =>
-    (...args: number[]) =>
-      void calls.push([name, ...args.map((v) => Math.round(v * 100) / 100)]);
+    (...args: (number | boolean | undefined)[]) =>
+      void calls.push([
+        name,
+        ...args.map((v) => Math.round(Number(v) * 100) / 100),
+      ]);
   const moves: Moves = {
     ...{ tap: note("tap"), drag: note("drag"), drop: note("drop") },
     ...{ hover: note("hover"), pan: note("pan"), zoom: note("zoom") },
@@ -92,7 +95,7 @@ describe("les gestes sur la maquette", () => {
       ["grab", 100, 80],
       ["drag", 120, 80],
       ["drag", 150, 90],
-      ["drop"],
+      ["drop", 1],
     ]);
   });
 
@@ -129,7 +132,11 @@ describe("les gestes sur la maquette", () => {
     on.move(150, 80);
     calls.length = 0;
     on.down(300, 80, second);
-    expect(calls).toEqual([["drag", 100, 80], ["drop"]]);
+    // (0 : ce geste n'a pas eu lieu)
+    expect(calls).toEqual([
+      ["drag", 100, 80],
+      ["drop", 0],
+    ]);
     calls.length = 0;
     // Plus rien ne se traîne ni ne se choisit, même quand un doigt se lève
     on.move(320, 80, second);
@@ -169,7 +176,11 @@ describe("les gestes sur la maquette", () => {
     on.move(150, 80);
     calls.length = 0;
     on.cancel();
-    expect(calls).toEqual([["drag", 100, 80], ["drop"]]);
+    // (0 : ce geste n'a pas eu lieu)
+    expect(calls).toEqual([
+      ["drag", 100, 80],
+      ["drop", 0],
+    ]);
     calls.length = 0;
     // Le doigt encore posé ne compte plus ; le suivant, si
     on.move(180, 80);

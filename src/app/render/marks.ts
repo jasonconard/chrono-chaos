@@ -72,6 +72,7 @@ const AROUND = 2;
 
 type Point = readonly [x: number, y: number, z: number];
 type Quad = readonly [Point, Point, Point, Point];
+type Polygon = readonly Point[];
 
 const floorOf = ({ x, z, w, d, level }: Volume, up = 0): Quad => {
   const y = level * STOREY + LIFT + up;
@@ -82,8 +83,8 @@ const floorOf = ({ x, z, w, d, level }: Volume, up = 0): Quad => {
     [x, y, z + d],
   ];
 };
-const loop = (quad: Quad): Point[] =>
-  quad.flatMap((point, k) => [point, quad[(k + 1) % 4]!]);
+const loop = (shape: Polygon): Point[] =>
+  shape.flatMap((point, k) => [point, shape[(k + 1) % shape.length]!]);
 /** Les douze arêtes d'une salle */
 function edgesOf(volume: Volume): Point[] {
   const low = floorOf(volume);
@@ -127,9 +128,9 @@ export class Marks {
     }
     const { outlines, ok, guide } = carried;
     const ink = ok === null ? INK.chosen : ok ? INK.yes : INK.no;
-    const quads = outlines.map(({ floor, low }) => ring(floor, low + LIFT));
+    const floors = outlines.map(({ floor, low }) => ring(floor, low + LIFT));
     this.held.add(
-      fill(quads, ink, 0.25),
+      fill(floors, ink, 0.25),
       lines(outlines.flatMap(boxOf), ink, 2.5),
     );
     if (guide) {
@@ -205,8 +206,8 @@ export class Marks {
   }
 }
 
-const ring = (floor: Outline["floor"], y: number): Quad =>
-  floor.map(([x, z]) => [x, y, z] as const) as unknown as Quad;
+const ring = (floor: Outline["floor"], y: number): Polygon =>
+  floor.map(([x, z]) => [x, y, z] as const);
 
 /** Les douze arêtes de sa boîte */
 function boxOf({ floor, low, high }: Outline): Point[] {
@@ -265,18 +266,25 @@ function grid(points: readonly Point[]): LineSegments {
   return over(new LineSegments(geometry, material), points.length > 0);
 }
 
-function fill(quads: readonly Quad[], color: string, opacity: number): Mesh {
+function fill(
+  shapes: readonly Polygon[],
+  color: string,
+  opacity: number,
+): Mesh {
   const material = new MeshBasicNodeMaterial({
     ...{ color, opacity, side: DoubleSide },
     ...{ transparent: true, depthTest: false, depthWrite: false },
   });
   const geometry = new BufferGeometry();
-  const corners = quads.flatMap(([a, b, c, d]) => [a, b, c, a, c, d]);
+  // (en éventail depuis le premier point : elles sont toutes bombées)
+  const corners = shapes.flatMap((shape) =>
+    shape.slice(2).flatMap((point, k) => [shape[0]!, shape[k + 1]!, point]),
+  );
   geometry.setAttribute(
     "position",
     new Float32BufferAttribute(corners.flat(), 3),
   );
-  return over(new Mesh(geometry, material), quads.length > 0);
+  return over(new Mesh(geometry, material), shapes.length > 0);
 }
 
 /** Dans l'ordre où on l'ajoute, après toute la maquette */
