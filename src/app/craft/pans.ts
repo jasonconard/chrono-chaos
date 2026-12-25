@@ -45,7 +45,7 @@ export function solidAt(kind: Joint, low: number, high: number): boolean {
 export function backs(
   lattice: Lattice,
   level: number,
-  { side, face }: Pan,
+  { side, face }: Pick<Pan, "side" | "face">,
   [from, to]: readonly [number, number],
   [low, high]: readonly [number, number],
 ): boolean {

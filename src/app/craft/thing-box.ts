@@ -11,6 +11,10 @@ export const degrees = (turn: number): number => ((turn % 360) + 360) % 360;
 export const turnTo = (from: Side, to: Side): number =>
   degrees((SPIN.indexOf(to) - SPIN.indexOf(from)) * 90);
 
+/** Où regarde ce côté d'un objet, une fois tourné par quarts de tour */
+export const sideOf = (side: Side, turn: number): Side =>
+  SPIN[(SPIN.indexOf(side) + Math.round(degrees(turn) / 90)) % 4]!;
+
 /** Un décalage tourné comme les objets : 90° envoient le nord à l'ouest */
 export function spin(
   x: number,
