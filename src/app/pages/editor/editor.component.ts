@@ -492,6 +492,11 @@ export class EditorComponent {
     return floorAt(this.orbit.ray(x, y), this.state.level());
   }
 
+  /** Où se poserait ce qu'on tient, sous ce pixel : un meuble, sinon le sol */
+  private rest(x: number, y: number) {
+    return this.decor.over(this.orbit.ray(x, y)) ?? this.floor(x, y);
+  }
+
   /** Ce qu'on touche : une salle ou un escalier, et où */
   private under(x: number, y: number) {
     const [level, lattice] = [this.state.level(), this.state.lattice()];
@@ -522,13 +527,14 @@ export class EditorComponent {
   }
 
   private touch(x: number, y: number) {
-    const floor = this.floor(x, y);
     if (this.holding()) {
+      const floor = this.rest(x, y);
       if (floor) {
         this.aim(floor.x, floor.z);
       }
       return;
     }
+    const floor = this.floor(x, y);
     if (this.state.tab() === "play") {
       if (this.points.brush() && floor) {
         this.points.put(floor);
@@ -637,16 +643,18 @@ export class EditorComponent {
     const gaps = (spots ?? []).map(([a, b]) =>
       Math.hypot(a - middle.x, b - middle.z),
     );
-    const far = Math.hypot(floor.x - middle.x, floor.z - middle.z);
+    // (une bougie se tient sur sa table, pas sur le sol derrière)
+    const spot = this.rest(x, y) ?? floor;
+    const far = Math.hypot(spot.x - middle.x, spot.z - middle.z);
     if (!this.dragged && far > Math.max(1, ...gaps) + 0.5) {
       return false;
     }
-    this.grasp = { x: middle.x - floor.x, z: middle.z - floor.z };
+    this.grasp = { x: middle.x - spot.x, z: middle.z - spot.z };
     return true;
   }
 
   private drag(x: number, y: number) {
-    const floor = this.floor(x, y);
+    const floor = this.rest(x, y);
     if (floor && this.grasp) {
       this.aim(floor.x + this.grasp.x, floor.z + this.grasp.z);
     }

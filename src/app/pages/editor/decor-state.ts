@@ -7,8 +7,10 @@ import { type ObjectSpec, objectOf } from "../../craft/objects";
 import {
   type Snap,
   type ThingRefusal,
+  liftOf,
   settleThing,
 } from "../../craft/settle-thing";
+import type { Ray } from "../../craft/pick";
 import { SHAPES } from "../../craft/shapes";
 import {
   addThing,
@@ -16,6 +18,7 @@ import {
   removeThing,
   ridersOf,
   swapThing,
+  topAt,
 } from "../../craft/things";
 import type { Carried as Marks } from "../../render/marks";
 import { EditorState } from "./editor-state";
@@ -35,6 +38,8 @@ interface Carried {
   readonly middle: Spot;
   /** Degrés pour un objet, quarts de tour pour un lot ; nul : l'aimant choisit */
   readonly turn: number | null;
+  /** De combien on l'avait monté ou descendu (m) */
+  readonly lift: number;
 }
 
 /** Une salle qu'on vient de meubler : un autre appui essaie un autre arrangement */
@@ -99,14 +104,14 @@ export class DecorState {
     if (!one) {
       return null;
     }
-    const { base, what, middle, turn, from } = one;
+    const { base, what, middle, turn, lift, from } = one;
     const at = { ...middle, level: this.state.level() };
     if ("lot" in what) {
       const lot = settleLot(base, what.lot, at, turn);
       return { ...lot, snap: null, guide: null };
     }
     const { thing, refused, snap, guide } = settleThing(base, what.piece, at, {
-      ...{ magnet: this.magnet(), turn, lift: 0 },
+      ...{ magnet: this.magnet(), turn, lift },
       scale: from ? this.state.plan().things?.[from.at]?.scale : undefined,
     });
     return { things: [thing], props: [], refused, snap, guide };
@@ -164,7 +169,7 @@ export class DecorState {
     const base = state.lattice();
     state.choose(null);
     this.carried.set({
-      ...{ name: what.name, from: null, middle, base, turn: null },
+      ...{ name: what.name, from: null, middle, base, turn: null, lift: 0 },
       what: "hold" in what ? { piece: what.id } : { lot: what },
     });
   }
@@ -180,8 +185,24 @@ export class DecorState {
         from: { at: picked.at, level },
         base: new Lattice(removeThing(this.state.plan(), picked.at)),
         ...{ middle: { x, z }, turn },
+        lift: liftOf(this.state.lattice(), thing),
       });
     }
+  }
+
+  /** Le dessus du meuble sous ce rayon, si ce qu'on tient peut s'y poser */
+  over(ray: Ray): Spot | null {
+    const one = this.carried();
+    const level = this.state.level();
+    const spot = one && topAt(one.base.plan, ray, level);
+    if (!spot || "lot" in one.what) {
+      return null;
+    }
+    const { snap } = settleThing(
+      ...([one.base, one.what.piece, { ...spot, level }] as const),
+      { magnet: this.magnet(), turn: one.turn, lift: one.lift },
+    );
+    return snap === "top" ? spot : null;
   }
 
   aim(x: number, z: number): void {
@@ -261,7 +282,8 @@ export class DecorState {
     const { x, z, level = 0, turn = 0, piece } = thing;
     const { wide, deep } = spanOf(spec.box);
     const by = Math.max(wide, deep) + 0.1;
-    const options = { magnet: this.magnet(), turn, lift: 0 };
+    const lift = liftOf(base, thing);
+    const options = { magnet: this.magnet(), turn, lift };
     const beside = [
       ...[
         { x: x + by, z },
@@ -280,7 +302,7 @@ export class DecorState {
     });
     this.state.choose(null);
     this.carried.set({
-      ...{ name: spec.name, what: { piece }, from: null, base, turn },
+      ...{ name: spec.name, what: { piece }, from: null, base, turn, lift },
       middle: free ?? beside[0]!,
     });
   }

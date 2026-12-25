@@ -106,6 +106,40 @@ describe("les objets dans l'éditeur", () => {
     expect(state.plan().things![0]!.y).toBeUndefined();
   });
 
+  it("garde la hauteur réglée à la main, en le déplaçant ou en le copiant", async () => {
+    const { state, decor } = await open();
+    decor.take(spec("cible"), { x: 8, z: 4.4 });
+    expect(decor.put()).toBe(true);
+    state.choose({ kind: "thing", at: 0 });
+    decor.raise(-0.5);
+    const { y } = state.plan().things![0]!;
+    decor.lift();
+    decor.aim(15, 4.4);
+    expect(decor.put()).toBe(true);
+    expect(state.plan().things![0]!.x).toBeCloseTo(15, 0);
+    expect(state.plan().things![0]!.y).toBeCloseTo(y!, 2);
+    decor.copy();
+    expect(decor.drawn()[0]!.y).toBeCloseTo(y!, 2);
+  });
+
+  it("vise le dessus d'un meuble pour ce qui s'y pose, le sol pour le reste", async () => {
+    const { decor } = await open({ things: [table] });
+    // (l'œil au sud, en haut : le même rayon touche le sol bien plus loin)
+    const [from, on] = [[12, 12, 22] as const, [12.2, 0.9, 10.1] as const];
+    const way = on.map((v, k) => v - from[k]!) as [number, number, number];
+    decor.take(spec("bougie"), { x: 8, z: 8 });
+    const spot = decor.over({ from, way })!;
+    expect(spot.x).toBeCloseTo(12.2);
+    expect(spot.z).toBeCloseTo(10.1);
+    decor.aim(spot.x, spot.z);
+    expect(decor.word()).toBe("Posé dessus");
+    decor.cancel();
+    decor.take(spec("tonneau"), { x: 8, z: 8 });
+    expect(decor.over({ from, way })).toBeNull();
+    decor.cancel();
+    expect(decor.over({ from, way })).toBeNull();
+  });
+
   it("copie à côté, sans toucher l'original", async () => {
     const { state, decor } = await open({ things: [table] });
     state.choose({ kind: "thing", at: 0 });
