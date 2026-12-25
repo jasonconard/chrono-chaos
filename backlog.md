@@ -88,5 +88,5 @@ Dans l'ordre, après la Planète K et la Villa Sépulcre.
 | 🔵 | Power-ups à ramasser | Dont un sur le toit de la banque, pour y attirer du monde |
 | 🔵 | D'autres succès de fin de partie | Tes idées à venir |
 | 🔵 | Handicap, profil | Dans les maquettes, absents des menus tant qu'ils ne sont pas codés |
-| 🟡 | Éditeur de cartes | [Cadrage](docs/editeur-de-cartes.md) validé. Étape 1 sur 9 : essai technique sur le téléphone, et maquettes |
+| 🟡 | Éditeur de cartes | [Cadrage](docs/editeur-de-cartes.md) validé. Étape 1 sur 9 réussie : maquettes validées, 144 images par seconde sur le téléphone. Étape 2 à planifier : construire et jouer, en western |
 | 🔵 | Histoire | Gardée en idée |

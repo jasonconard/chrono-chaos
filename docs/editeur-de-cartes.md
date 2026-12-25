@@ -1,6 +1,6 @@
 # L'éditeur de cartes
 
-Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : validé, étape 1 en cours.
+Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : étape 1 réussie, étape 2 à planifier.
 
 ## Le but
 
@@ -111,3 +111,27 @@ Sur le RedMagic, avec une carte de taille moyenne :
 - Une allure qui donne envie : c'est Jason qui juge.
 
 S'il échoue sur la lumière, repli : une ambiance choisie salle par salle.
+
+### Ce que l'essai a donné
+
+**Réussi le 25 décembre**, allure jugée « nickel » par Jason. Mesuré sur le RedMagic, en pleine partie contre des bots :
+
+| | À la Dernière Soif (46 × 36 m) | Concession 13 (80 × 80 m) |
+| --- | --- | --- |
+| Images par seconde | 144 | 144 |
+| Lumière | 0,63 s | 0,96 s |
+| Du plan à la première image | 1,56 s | 2,79 s |
+| Appels de dessin, vue de la capture | 47 | 54 |
+| Triangles, vue de la capture | 229 000 | 285 000 |
+| Pire vue, sur ordinateur | 55 appels, 269 000 triangles | 76 appels, 400 000 triangles |
+| Sol visité par huit bots | 84 % | 71 % |
+
+Ce que l'étape 2 en retient :
+
+- **La jauge** compte les triangles de la carte : 100 % = 200 000. C'est la densité qui limite, pas la surface.
+- **Les bots** ne vont pas là où il n'y a rien à ramasser : le contrôle signale les salles sans arme ni soin, et les accès bouchés par un objet.
+- **Un escalier** demande 2 cases libres au pied et à l'arrivée.
+- **La lumière** se calcule par point, pas par image : pas d'ombre nette sous les lampes, mais on allume et on éteint un circuit sans rien recalculer.
+- **11 % des objets solides** ont une forme de collision trop approximative (cages, garde-corps, puits) : à reprendre à la main.
+
+Pas encore essayés : le relief, les bâtiments à démonter, le mode de secours sans WebGPU.
