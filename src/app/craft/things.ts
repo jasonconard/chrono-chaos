@@ -242,10 +242,15 @@ export function topAt(
   let [best, near]: [Spot | null, number] = [null, Infinity];
   for (const thing of things) {
     const top = topOf(thing);
+    const { level: on = 0 } = thing;
     const t = top ? (top.high - from[1]) / way[1] : -1;
     const spot = { x: from[0] + t * way[0], z: from[2] + t * way[2] };
     const seen = way[1] < 0 && t > 0 && t < near;
-    if (seen && storey(0, top!.high) === level && top!.carries(spot)) {
+    if (
+      seen &&
+      storey(on, top!.high - on * STOREY) === level &&
+      top!.carries(spot)
+    ) {
       [best, near] = [spot, t];
     }
   }

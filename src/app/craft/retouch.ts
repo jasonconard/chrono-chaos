@@ -9,6 +9,8 @@ import { ZONE, type Zone } from "./weld";
 const SHELL = [
   ...(["ground", "edges", "halls", "houses"] as const),
   ...(["flights", "signs", "mood"] as const),
+  ...(["mounds", "ramps", "soft", "pools"] as const),
+  ...(["paint", "grass", "fences"] as const),
 ] as const;
 
 /**

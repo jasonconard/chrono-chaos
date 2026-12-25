@@ -48,6 +48,15 @@ export interface Block {
   readonly corners?: readonly [nw: number, ne: number, sw: number, se: number];
 }
 
+/** Une nappe d'eau, vue de haut ; `y` : sa surface (m) */
+export interface Water {
+  readonly x0: number;
+  readonly z0: number;
+  readonly x1: number;
+  readonly z1: number;
+  readonly y: number;
+}
+
 /** Un endroit où se tenir, et le regard (0 : vers -z) */
 export interface Spot {
   readonly x: number;
@@ -106,6 +115,8 @@ export interface Room {
   };
   /** Sous cette hauteur, on est tombé dans le vide : la chute est mortelle (m) */
   readonly abyss?: number;
+  /** Où l'on patauge, et où l'on se noie (sim/water.ts) */
+  readonly waters?: readonly Water[];
   /** Ce qui retombe, et à quelle vitesse (m/s²) ; sans elle, MOVE.gravity */
   readonly gravity?: number;
   /** Une mitrailleuse fixe où s'installer (turret.ts) */

@@ -36,29 +36,23 @@ const REACH = 1;
 const APART = 0.5;
 
 /** Ce qui arrête un corps ne dépend que de ceci : on ne le recalcule pas à chaque geste */
-interface Solid extends Pick<
-  Blueprint,
-  "ground" | "edges" | "houses" | "flights" | "things"
-> {
+const SOLID = [
+  ...(["ground", "edges", "houses", "flights", "things"] as const),
+  ...(["mounds", "ramps", "soft", "pools", "fences"] as const),
+] as const;
+interface Solid {
+  readonly plan: Blueprint;
   readonly blocks: readonly Block[];
 }
 const solids = new WeakMap<Blueprint["halls"], Solid>();
 
 function blocksOf(plan: Blueprint, lattice: Lattice): readonly Block[] {
-  const { halls, ground, edges, houses, flights, things } = plan;
-  const known = solids.get(halls);
-  if (
-    known?.ground === ground &&
-    known?.edges === edges &&
-    known?.houses === houses &&
-    known?.flights === flights &&
-    known?.things === things &&
-    known
-  ) {
+  const known = solids.get(plan.halls);
+  if (known && SOLID.every((part) => known.plan[part] === plan[part])) {
     return known.blocks;
   }
   const { blocks } = buildRoom(plan, lattice);
-  solids.set(halls, { ground, edges, houses, flights, things, blocks });
+  solids.set(plan.halls, { plan, blocks });
   return blocks;
 }
 

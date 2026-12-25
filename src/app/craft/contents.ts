@@ -26,9 +26,12 @@ export const round = (v: number) => Math.round(v * 1000) / 1000;
 /** L'étage 0 ne s'écrit pas */
 export const levelled = (level: number) => ({ level: level || undefined });
 
-/** L'étage où se trouve vraiment ce qui est posé à cette hauteur */
+/**
+ * L'étage où se trouve vraiment ce qui est posé à cette hauteur. Sous le rez-de-chaussée,
+ * c'est au fond d'une fosse : une cave a son propre étage.
+ */
 export const storey = (level: number, y: number) =>
-  level + Math.floor(y / STOREY + 1e-6);
+  level + Math.max(Math.floor(y / STOREY + 1e-6), level === 0 ? 0 : -Infinity);
 
 const WAY: Readonly<Record<Side, readonly [x: number, z: number]>> = {
   ...{ n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] },

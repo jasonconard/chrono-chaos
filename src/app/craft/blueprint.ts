@@ -12,6 +12,17 @@ export interface Blueprint {
   readonly ground?: Rect;
   /** Ce qui ferme chaque côté du terrain ; sans réglage, une clôture */
   readonly edges?: Readonly<Partial<Record<Side, Rim>>>;
+  /** Plateaux, fosses et sol remis à plat ; le dernier posé gagne (relief.ts) */
+  readonly mounds?: readonly Mound[];
+  readonly ramps?: readonly Ramp[];
+  /** Les cases passées au pinceau, qui relient leurs voisines en pente (mask.ts) */
+  readonly soft?: string;
+  readonly pools?: readonly Pool[];
+  /** Le sol de chaque case : 0, celui de l'horizon ; sinon 1 + son rang dans `ERAS` */
+  readonly paint?: string;
+  /** Où poussent les herbes */
+  readonly grass?: string;
+  readonly fences?: readonly Fence[];
   readonly halls: readonly Hall[];
   /** Les bâtiments connus, posés d'un bloc ; leurs meubles sont dans `things` */
   readonly houses?: readonly House[];
@@ -156,6 +167,27 @@ export interface Hall extends Rect {
 /** Une clôture à claire-voie, un mur, des rochers, ou plus rien : on tombe */
 export const RIMS = ["fence", "wall", "rocks", "void"] as const;
 export type Rim = (typeof RIMS)[number];
+
+/** Ce qu'un plateau peut faire de haut, et une fosse de profond (m) ; 0 : remis à plat */
+export const HIGHS = [-3, -2, -1, 0, 1, 2, 3, 3.8] as const;
+export interface Mound extends Rect {
+  readonly high: (typeof HIGHS)[number];
+}
+/** Une rampe : du sol de son pied à celui de son bout, vers `to` */
+export interface Ramp extends Rect {
+  readonly to: Side;
+}
+/** Un bassin : 30 cm d'eau, ou 2,5 m où l'on se noie */
+export interface Pool extends Rect {
+  readonly deep?: true;
+}
+/** Une clôture sur une ligne de la grille, depuis son bout ouest ou nord */
+export interface Fence {
+  readonly x: number;
+  readonly z: number;
+  readonly along: "x" | "z";
+  readonly long: number;
+}
 
 /** Un bâtiment de la ville (house-list.ts) : le coin nord-ouest de son emprise */
 export interface House extends Place {

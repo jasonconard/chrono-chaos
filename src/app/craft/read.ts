@@ -4,16 +4,21 @@ import {
   type Cut,
   ERAS,
   FIELD,
+  type Fence,
   type Flight,
+  HIGHS,
   type Hall,
   type House,
   type Joint,
   LEVELS,
   type Mood,
+  type Mound,
   POINTS,
+  type Pool,
   RIMS,
   type Rim,
   type Part,
+  type Ramp,
   type Place,
   type Rect,
   SIDES,
@@ -25,8 +30,10 @@ import {
   flightRect,
 } from "./blueprint";
 import { SIGNS } from "./cells";
+import { conflictOf } from "./conflicts";
 import { NEAR } from "./contents";
 import { DRESSES, FINISHES } from "./dresses";
+import { unpacked } from "./mask";
 import { PIECES } from "./pieces";
 import { MOST_HOUSES, houseOf, houseVolume } from "./house-list";
 import { type Volume, fits, isTaken } from "./stamp";
@@ -45,6 +52,7 @@ const MOST = {
     signs: 200,
   },
   ...{ spawns: 60, arms: 60, kits: 60 },
+  ...{ mounds: 300, ramps: 60, pools: 40, fences: 200 },
 } as const;
 /** Rien ne se pose plus haut, ni n'est plus grand (m) */
 const TALL = 20;
@@ -187,6 +195,63 @@ function readEdges(value: unknown): Blueprint["edges"] {
     : undefined;
 }
 
+/** Un morceau de terrain : une case suffit */
+const readPatch = ({ x, z, w, d }: Raw): Rect => ({
+  ...{ x: whole(x, 0, FIELD), z: whole(z, 0, FIELD) },
+  ...{ w: whole(w, 1, FIELD), d: whole(d, 1, FIELD) },
+});
+const readMound = (from: Raw): Mound => ({
+  ...readPatch(from),
+  high: oneOf(HIGHS, from["high"]),
+});
+const readRamp = (from: Raw): Ramp => ({
+  ...readPatch(from),
+  to: readSide(from["to"]),
+});
+const readPool = (from: Raw): Pool => ({
+  ...readPatch(from),
+  ...some(from, "deep", (deep) => oneOf([true] as const, deep)),
+});
+const readFence = ({ x, z, along, long }: Raw): Fence => ({
+  ...{ x: whole(x, 0, FIELD), z: whole(z, 0, FIELD) },
+  along: oneOf(["x", "z"] as const, along),
+  long: whole(long, 1, FIELD),
+});
+
+/** Un masque de cases (mask.ts) ; abîmé ou vide, il s'en va */
+const readMask =
+  (size: number, most: number) =>
+  (value: unknown): string | undefined =>
+    typeof value === "string" &&
+    unpacked(value, size, most).some((cell) => cell > 0)
+      ? value
+      : undefined;
+
+/** Le terrain, sans vérifier qu'il laisse leur place aux salles */
+function readLand(from: Raw, { w, d }: Rect): Partial<Blueprint> {
+  return {
+    ...some(from, "mounds", (all) => listOf(all, MOST.mounds, readMound)),
+    ...some(from, "ramps", (all) => listOf(all, MOST.ramps, readRamp)),
+    ...some(from, "soft", readMask(w * d, 1)),
+    ...some(from, "pools", (all) => listOf(all, MOST.pools, readPool)),
+    ...some(from, "paint", readMask(w * d, ERAS.length)),
+    ...some(from, "grass", readMask(w * d, 1)),
+    ...some(from, "fences", (all) => listOf(all, MOST.fences, readFence)),
+  };
+}
+
+/** Remis à plat s'il traverse une salle ; refusé si un bâtiment y perd son plateau */
+function settled(plan: Blueprint): Blueprint {
+  if (conflictOf(plan) === null) {
+    return plan;
+  }
+  const flat: Blueprint = { ...plan };
+  for (const part of ["mounds", "ramps", "soft", "pools"] as const) {
+    delete (flat as { -readonly [K in keyof Blueprint]: Blueprint[K] })[part];
+  }
+  return conflictOf(flat) === null ? flat : refuse();
+}
+
 /** Un bâtiment qu'on ne connaît pas s'en va */
 function readHouse(from: Raw): House | null {
   const spec = typeof from["id"] === "string" ? houseOf(from["id"]) : undefined;
@@ -194,8 +259,8 @@ function readHouse(from: Raw): House | null {
     ? {
         ...{ id: spec.id, x: whole(from["x"], 0, FIELD) },
         z: whole(from["z"], 0, FIELD),
-        // (tous au rez-de-chaussée pour l'instant)
-        ...some(from, "level", (level) => whole(level, 0, 0)),
+        // (au sol, ou sur un plateau d'un étage)
+        ...some(from, "level", (level) => whole(level, 0, 1)),
         ...some(from, "turn", (turn) => oneOf([1, 2, 3] as const, turn)),
       }
     : null;
@@ -215,7 +280,8 @@ function readFlight(from: Raw): Flight {
 }
 
 function readThing(from: Raw): Thing | null {
-  const piece = PIECES.find((one) => one === from["piece"]);
+  const id = String(from["piece"]);
+  const piece = PIECES.find((one) => one === (RENAMED[id] ?? id));
   return piece === undefined
     ? null
     : {
@@ -238,6 +304,11 @@ function readSign(from: Raw): Sign | null {
       }
     : null;
 }
+
+/** Un meuble qui a changé de nom */
+const RENAMED: Readonly<Record<string, string>> = {
+  pasteques: "etal-primeurs",
+};
 
 /** Avant, ce qui se casse avait sa propre liste */
 function readProp(from: Raw): Thing | null {
@@ -300,10 +371,11 @@ export function readBlueprint(value: unknown): Blueprint | null {
       }
       taken.push(volume);
     }
-    return {
+    return settled({
       ...{ version, name },
       ...site,
       ...some(from, "edges", readEdges),
+      ...(site.ground ? readLand(from, site.ground) : {}),
       halls: rooms,
       ...built,
       ...some(from, "flights", (all) => listOf(all, MOST.flights, readFlight)),
@@ -342,7 +414,7 @@ export function readBlueprint(value: unknown): Blueprint | null {
         listOf(all, POINTS.gate.most, (one) => readPlace(one)),
       ),
       ...some(from, "mood", readMood),
-    };
+    });
   } catch (error) {
     if (error instanceof Unreadable) {
       return null;

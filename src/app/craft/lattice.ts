@@ -6,6 +6,7 @@ import {
   House,
   Joint,
   Rect,
+  STOREY,
   Side,
   Top,
   Wall,
@@ -15,6 +16,7 @@ import {
 } from "./blueprint";
 
 import { houseVolume, stepIn } from "./house-list";
+import { type Relief, isUpper, reliefOf } from "./relief";
 
 /** Le terrain, à la place d'une salle */
 export const GROUND = -1;
@@ -101,6 +103,8 @@ export class Lattice {
   readonly bounds: Rect;
   readonly low: number;
   readonly high: number;
+  /** La hauteur du terrain */
+  readonly relief: Relief;
   private readonly homes = new Map<number, number>();
   private readonly cells = new Map<number, Cell>();
   private readonly edges = new Map<number, Edge>();
@@ -124,6 +128,7 @@ export class Lattice {
       w: Math.max(...rects.map((r) => r.x + r.w)) - x,
       d: Math.max(...rects.map((r) => r.z + r.d)) - z,
     };
+    this.relief = reliefOf(plan);
     this.halls = this.settle(plan.halls);
     this.plant(plan.houses ?? []);
     this.low = Math.min(0, ...this.halls.map(({ level }) => level));
@@ -132,7 +137,7 @@ export class Lattice {
       ...(plan.houses ?? [])
         .map(houseVolume)
         .map(({ level, tall }) => level + tall - 1),
-      0,
+      Math.floor(this.relief.high / STOREY + 1e-6),
     );
     for (const flight of flights) {
       const level = (flight.level ?? 0) + 1;
@@ -178,12 +183,46 @@ export class Lattice {
   }
 
   /**
-   * De combien on marche plus haut que le sol de l'étage : le plancher d'un bâtiment. Nul
-   * s'il n'y en a pas (la trémie de son escalier).
+   * De combien on marche plus haut que le sol de l'étage : le plancher d'un bâtiment, ou le
+   * relief du terrain. Nul s'il n'y en a pas (la trémie d'un escalier de bâtiment).
    */
   stepAt(level: number, x: number, z: number): number | null {
-    const at = this.houseAt(level, Math.floor(x), Math.floor(z));
-    return at === null ? 0 : stepIn(this.plan.houses![at]!, level, x, z);
+    const [i, j] = [Math.floor(x), Math.floor(z)];
+    const at = this.houseAt(level, i, j);
+    if (at !== null) {
+      return stepIn(this.plan.houses![at]!, level, x, z);
+    }
+    const land = level === 0 && !this.relief.flat;
+    return land && this.cell(0, i, j)?.hall === GROUND
+      ? this.relief.heightAt(x, z)
+      : 0;
+  }
+
+  /** L'étage d'un sol à cette hauteur : un plateau de 3 m est encore au rez-de-chaussée */
+  levelAt(x: number, y: number, z: number): number {
+    const step = this.open(x, z) ? this.relief.heightAt(x, z) : Infinity;
+    return Math.abs(y - step) < 0.3 ? 0 : Math.round(y / STOREY);
+  }
+
+  /** À ciel ouvert au rez-de-chaussée, sur un terrain en relief */
+  private open(x: number, z: number): boolean {
+    const [i, j] = [Math.floor(x), Math.floor(z)];
+    return (
+      !this.relief.flat &&
+      this.cell(0, i, j)?.hall === GROUND &&
+      this.houseAt(0, i, j) === null
+    );
+  }
+
+  /** Cette case du terrain n'a pas de salle : ni au sol, ni taillée dans un plateau */
+  earth(i: number, j: number): boolean {
+    const { ground } = this.plan;
+    const home = this.cell(0, i, j);
+    return (
+      !!ground &&
+      inside({ x: i, z: j, w: 1, d: 1 }, ground) &&
+      (home === null || home.hall === GROUND)
+    );
   }
 
   /** Le raccord d'un mètre qui commence au point (i, j) et suit `axis` */
@@ -198,7 +237,9 @@ export class Lattice {
   /** Il y a un plafond au-dessus de cette case */
   roofed(level: number, i: number, j: number): boolean {
     const cell = this.cell(level, i, j);
-    if (this.cell(level + 1, i, j)?.floor) {
+    const above = this.cell(level + 1, i, j);
+    // (le terrain couvre une cave, mais un plateau n'est pas un plafond)
+    if (above?.floor && (above.hall !== GROUND || level < 0)) {
       return true;
     }
     const hall = cell && this.halls[cell.hall];
@@ -250,7 +291,7 @@ export class Lattice {
     const { ground } = this.plan;
     if (ground) {
       each(ground, (i, j) => {
-        const key = this.key(0, i, j);
+        const key = this.key(isUpper(this.relief, i, j) ? 1 : 0, i, j);
         if (!this.cells.has(key)) {
           this.cells.set(key, { hall: GROUND, floor: true });
         }
@@ -443,7 +484,7 @@ export const sidesOf = (axis: Axis, { a, b }: Edge): number => {
 export type Grid = Pick<
   Lattice,
   | ("plan" | "bounds" | "low" | "high" | "halls")
-  | ("cell" | "edge" | "roofed" | "houseAt")
+  | ("cell" | "edge" | "roofed" | "houseAt" | "relief" | "earth")
 >;
 
 /**
@@ -454,6 +495,7 @@ export function cutaway(lattice: Lattice, level: number): Grid {
   const { plan, bounds, halls, low } = lattice;
   return {
     ...{ plan, bounds, halls, low, high: Math.min(level, lattice.high) },
+    ...{ relief: lattice.relief, earth: (i, j) => lattice.earth(i, j) },
     cell: (at, i, j) => (at > level ? null : lattice.cell(at, i, j)),
     edge: (at, axis, i, j) =>
       at > level

@@ -100,6 +100,9 @@ export function stands(
   if (lattice.houseAt(level, i, j) !== null) {
     return lattice.stepAt(level, i + 0.5, j + 0.5) !== null;
   }
+  if (level === 0 && lattice.earth(i, j) && lattice.relief.hostile(i, j)) {
+    return false;
+  }
   return (
     !!lattice.cell(level, i, j)?.floor &&
     !lattice.plan.flights?.some(

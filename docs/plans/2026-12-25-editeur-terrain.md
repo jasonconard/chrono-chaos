@@ -85,12 +85,12 @@ readonly corners?: readonly [nw: number, ne: number, sw: number, se: number];
 ```
 
 - `surfaceAt`, `rayBlock` et `Tracer` connaissent `corners`. `castRay` range les blocs par carreaux de 4 m, comme `nearby`, au-delà de 40 blocs.
-- [ ] Tests : traverser une pente de 40° à 5 m/s ne fait jamais varier la hauteur de plus de 2 cm d'une image à l'autre, hors de la pente elle-même ; on ne monte pas à 60° ; 2 000 tirs au hasard ne passent jamais sous le sol ; `castRay` rangé rend la même chose qu'un parcours complet sur les six cartes ; une mine et une flèche se posent sur la pente ; la lumière d'un point sur une pente n'est pas noire.
-- [ ] `VERSION` augmentée. Commit « Un sol en pente dans la simulation ».
+- [x] Tests : traverser une pente de 40° à 5 m/s ne fait jamais varier la hauteur de plus de 2 cm d'une image à l'autre, hors de la pente elle-même ; on ne monte pas à 60° ; 2 000 tirs au hasard ne passent jamais sous le sol ; `castRay` rangé rend la même chose qu'un parcours complet sur les six cartes ; une mine et une flèche se posent sur la pente ; la lumière d'un point sur une pente n'est pas noire.
+- [x] `VERSION` augmentée. Commit « Un sol en pente dans la simulation ».
 
 ## Tâche 2 : le relief dans une carte
 
-**Fichiers :** créer `craft/relief.ts`, `craft/mask.ts` ; modifier `blueprint.ts`, `read.ts`, `lattice.ts`, `build-room.ts`, `things.ts`.
+**Fichiers :** créer `craft/relief.ts`, `craft/mask.ts`, `craft/reshape.ts`, `craft/conflicts.ts` ; modifier `blueprint.ts`, `read.ts`, `lattice.ts`, `build-room.ts`, `things.ts`.
 
 **Produit :**
 
@@ -117,29 +117,46 @@ export interface Fence { readonly x: number; readonly z: number; readonly along:
 
 // mask.ts : des longueurs, une lettre par valeur ; illisible → tout à zéro
 export const packed: (cells: Uint8Array) => string;
-export const unpacked: (text: string, size: number) => Uint8Array;
+export const unpacked: (text: string | undefined, size: number, most?: number) => Uint8Array;
 
 // relief.ts
 export class Relief {
-  constructor(plan: Pick<Blueprint, "ground" | "mounds" | "ramps" | "soft">);
   /** Nulle part de relief : tout passe par le chemin d'avant */
   readonly flat: boolean;
-  heightAt(x: number, z: number): number;
-  /** Les coins d'une case, no, ne, so, se */
-  cornersOf(i: number, j: number): readonly [number, number, number, number];
-  steep(i: number, j: number): boolean;
-  blocks(bottom: number): readonly Block[];
+  /** Le sol le plus bas et le plus haut (m) */
+  readonly low: number;
+  readonly high: number;
   /** Les nappes d'eau : des rectangles, et la hauteur de leur surface */
   readonly waters: readonly Water[];
+  heightAt(x: number, z: number): number;
+  /** Les coins d'une case : no, ne, so, se ; deux triangles, coupés du ne au so */
+  cornersOf(i: number, j: number): readonly [number, number, number, number];
+  steep(i: number, j: number): boolean;
+  /** Combien d'eau au milieu de cette case (m) */
+  depth(i: number, j: number): number;
+  /** Trop raide, ou l'on s'y noie */
+  hostile(i: number, j: number): boolean;
+  range(x0: number, z0: number, x1: number, z1: number): [low: number, high: number];
+  blocks(bottom: number, base?: (i: number, j: number) => number | null): readonly Block[];
 }
-/** La même carte avec ce nouveau relief : objets et ce qu'ils portent montent ou descendent avec lui */
-export function reshape(plan: Blueprint, next: Pick<Blueprint, "mounds" | "ramps" | "soft">): Blueprint;
+/** Gardé en mémoire tant que terrain, plateaux, rampes, masque et bassins sont les mêmes */
+export function reliefOf(plan: Shape): Relief;
+export const isUpper: (relief: Relief, i: number, j: number) => boolean; // un plateau d'un étage
+
+// reshape.ts : objets, ce qu'ils portent et points de jeu suivent le sol, étage compris
+export function reshape(plan: Blueprint, change: Partial<Omit<Shape, "ground">>, before?: Lattice): Blueprint;
+/** Le sol sous cet objet, au plus bas */
+export function footing(relief: Relief, thing: Thing): number;
+
+// conflicts.ts : ce qui empêche ce relief d'être là ; nul si tout tient
+export type Conflict = "hall" | "house" | "flight" | "cellar";
+export function conflictOf(plan: Blueprint): Conflict | null;
 ```
 
 - Les sommets libres des cases adoucies prennent la moyenne de leurs quatre voisins, jusqu'à l'équilibre ; ceux qui touchent une case nette en ont la hauteur. Les cases d'un même plan se réunissent en un bloc.
-- `Lattice.stepAt` rend la hauteur du relief. Un plateau de 3,8 m est du sol au premier : `cell(1, i, j)` vaut `{ hall: GROUND, floor: true }`, et rien au rez-de-chaussée.
-- [ ] Tests : une carte sans relief donne les mêmes blocs, comparés un à un ; un plateau de 2 m au bord adouci sur 3 m se monte à pied, à l'est comme dans l'angle ; une caisse avec une bouteille dessus suit un plateau qui passe de 1 à 3 m ; une salle du premier contre un plateau de 3,8 m y ouvre sa porte ; un masque coupé en deux se lit à plat.
-- [ ] Commit « Éditeur : le relief d'une carte ».
+- `Lattice.relief`, `Lattice.earth(i, j)` (du terrain sans salle) et `Lattice.levelAt(x, y, z)` servent à tous. `Lattice.stepAt` rend la hauteur du relief. Un plateau de 3,8 m est du sol au premier : `cell(1, i, j)` vaut `{ hall: GROUND, floor: true }`, et rien au rez-de-chaussée.
+- [x] Tests : une carte sans relief donne les mêmes blocs, comparés un à un ; un plateau de 2 m au bord adouci sur 3 m se monte à pied, à l'est comme dans l'angle ; une caisse avec une bouteille dessus suit un plateau qui passe de 1 à 3 m ; une salle du premier contre un plateau de 3,8 m y ouvre sa porte ; un masque coupé en deux se lit à plat.
+- [x] Commit « Éditeur : le relief d'une carte ».
 
 ## Tâche 3 : dessiner le sol
 

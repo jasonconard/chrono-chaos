@@ -157,14 +157,49 @@ class Builder {
     this.posts();
     this.roofs();
     plan.flights?.forEach((flight) => this.flight(flight));
-    this.border(low * STOREY - DEEP);
+    const { relief } = lattice;
+    const bottom = Math.min(low * STOREY, relief.low) - DEEP;
+    this.border(bottom);
     const homes = (plan.houses ?? []).map(housed);
-    const walled = ashore(this.m.blocks, plan);
+    const land = relief.flat
+      ? []
+      : relief.blocks(bottom, (i, j) => this.baseOf(i, j, bottom));
+    const walled = ashore([...this.m.blocks, ...land], plan);
     return {
       walled: [...walled, ...homes.flatMap(({ blocks }) => blocks)],
       around: [...this.rails, ...this.outside],
       panes: [...panesOf(lattice), ...homes.flatMap(({ panes }) => panes)],
     };
+  }
+
+  /** D'où part le terrain ici : du plafond d'une cave, ou de tout en bas */
+  private baseOf(i: number, j: number, bottom: number): number | null {
+    const { lattice } = this;
+    // (la trémie d'un escalier de cave est un trou)
+    if (!lattice.earth(i, j) || lattice.cell(0, i, j)?.floor === false) {
+      return null;
+    }
+    return lattice.cell(-1, i, j) ? -SLAB : bottom;
+  }
+
+  /** Le relief s'occupe de toute cette bande : pas de dalle, et rien dessous sans cave */
+  private landed(level: number, a: number, b: number): boolean {
+    const { lattice } = this;
+    const { x, z } = lattice.bounds;
+    if (lattice.relief.flat || level > 1) {
+      return false;
+    }
+    for (const i of a % 2 ? [(a - 1) / 2] : [a / 2 - 1, a / 2]) {
+      for (const j of b % 2 ? [(b - 1) / 2] : [b / 2 - 1, b / 2]) {
+        const cave = level < 0 && lattice.cell(-1, x + i, z + j);
+        const hall = lattice.cell(1, x + i, z + j)?.hall ?? GROUND;
+        const upper = level === 1 && hall !== GROUND;
+        if (!lattice.earth(x + i, z + j) || cave || upper) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
   /** Tout ce qu'une bande touche, de 1 à 4 cases */
@@ -209,6 +244,9 @@ class Builder {
     const lowest = level === this.lattice.low;
     const thick = lowest ? DEEP : SLAB;
     const looks = tile(this.wide, this.deep, (a, b) => {
+      if (this.landed(level, a, b)) {
+        return null;
+      }
       const near = this.cells(level, a, b);
       const cell = near.find(({ cell }) => cell?.floor && cell.hall !== GROUND);
       const earth = near.some(({ cell }) => cell?.floor);
@@ -265,7 +303,11 @@ class Builder {
   private profile(level: number, a: number, b: number): Profile | null {
     const { lattice } = this;
     const { x, z } = lattice.bounds;
-    if (level > lattice.high || level < lattice.low) {
+    if (
+      level > lattice.high ||
+      level < lattice.low ||
+      (level < 0 && this.landed(level, a, b))
+    ) {
       return null;
     }
     const near = this.cells(level, a, b);
@@ -615,7 +657,10 @@ function shellOf(lattice: Lattice): Shell {
 export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
   const { walled, around, panes } = shellOf(lattice);
   const [dx, dz] = shiftOf(lattice);
-  const blocks = [...thingsIn(plan, walled), ...walled, ...around].map(
+  const { relief } = lattice;
+  // (un objet s'enfonce un peu dans une pente : elle ne le rogne pas)
+  const walls = walled.filter(({ soil }) => !soil);
+  const blocks = [...thingsIn(plan, walls), ...walled, ...around].map(
     (block): Block => ({
       ...block,
       min: [block.min[0] + dx, block.min[1], block.min[2] + dz],
@@ -669,7 +714,14 @@ export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
     ...(upstairs ? { climb: 0.5 } : {}),
     ...(plan.ground && voidsOf(plan).length === 0
       ? {}
-      : { abyss: lattice.low * STOREY - VOID }),
+      : { abyss: Math.min(lattice.low * STOREY, relief.low) - VOID }),
+    ...(relief.waters.length > 0
+      ? {
+          waters: relief.waters.map(({ x0, z0, x1, z1, y }) => ({
+            ...{ x0: x0 + dx, z0: z0 + dz, x1: x1 + dx, z1: z1 + dz, y },
+          })),
+        }
+      : {}),
     // (sans la zone A, le sablier n'a pas de place)
     ...(areas[0]?.rank === 0 ? { areas: areas.map(at) } : {}),
     ...(one && two ? { bases: [at(one), at(two)] as const } : {}),

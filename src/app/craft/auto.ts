@@ -96,8 +96,8 @@ export class Floor {
     this.origin = { x: nav.x(0) - dx, z: nav.z(0) - dz };
     nav.eachCell((at) => {
       const y = nav.height(at);
-      const level = Math.round(y / STOREY);
       const [x, z] = [round(nav.x(at) - dx), round(nav.z(at) - dz)];
+      const level = lattice.levelAt(x, y, z);
       const [i, j] = [Math.floor(x), Math.floor(z)];
       const hall = lattice.homeAt(level, i, j);
       const step =
@@ -237,7 +237,8 @@ export class Floor {
   private walks(from: Spot, to: Spot): boolean {
     const [dx, dz] = this.shift;
     const [a, b] = [from, to].map(({ x, z, level }) => ({
-      ...{ x: x + dx, y: level * STOREY, z: z + dz },
+      ...{ x: x + dx, z: z + dz },
+      y: level * STOREY + (this.lattice.stepAt(level, x, z) ?? 0),
     }));
     return this.nav.path(a!, b!, []);
   }

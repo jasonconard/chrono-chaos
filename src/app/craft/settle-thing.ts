@@ -389,11 +389,12 @@ class Held {
       }
       const { x, z, y = 0, level = 0, turn = 0, scale = 1 } = support;
       const [x0, high, z0, x1, , z1] = table;
-      const top = level * STOREY + y + high * scale;
+      const above = y + high * scale;
+      const top = level * STOREY + above;
       // (dans le repère du meuble, à sa taille)
       const [u, v] = spin((at.x - x) / scale, (at.z - z) / scale, -turn);
       const beside = u < x0 || u > x1 || v < z0 || v > z1;
-      if (beside || top <= highest || storey(0, top) !== at.level) {
+      if (beside || top <= highest || storey(level, above) !== at.level) {
         return;
       }
       const wanted = this.turn ?? degrees(turn);
