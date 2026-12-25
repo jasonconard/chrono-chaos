@@ -361,7 +361,8 @@ const SIZES: readonly { readonly id: Radius; readonly name: string }[] = [
           min-width: 134px;
         }
       }
-      .soils {
+      .how > .soils {
+        flex: 1 1 100%;
         flex-wrap: wrap;
       }
       .tools {

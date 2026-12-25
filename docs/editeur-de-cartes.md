@@ -232,6 +232,7 @@ Un dernier onglet dans la bande du bas, **« Terrain »**, et neuf outils :
 - **Bâtir en hauteur** : un plateau de 3,8 m a la hauteur d'un étage ; salles et bâtiments s'y posent. Sur les autres, seulement des objets, des herbes et des clôtures.
 - **Eau** : on patauge dans la peu profonde, à 70 % de sa vitesse ; on se noie dans la profonde, et les bots l'évitent.
 - Meubles, armes et départs suivent le sol quand il change.
+- **Contrôle** : une fosse dont on ne ressort pas est signalée. « Réparer » y met une rampe, ou adoucit un de ses bords ; s'il n'y a de place ni pour l'un ni pour l'autre, elle reste signalée.
 
 La carte d'essai `#/jeu?essai=vallons` réunit tout cela.
 

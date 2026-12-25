@@ -52,6 +52,8 @@ for (const id of process.argv.slice(2)) {
   }
   let [alive, rooted, kills, spent, steps] = [0, 0, 0, 0, 0];
   const stuck = [];
+  // Ceux qui tombent dans le vide ou se noient sans que personne ne les y ait poussés
+  const alone = [];
   for (let seed = 1; seed <= GAMES; seed++) {
     const world = sim.createWorld(room, { bots: TROUPE, seed });
     world.me.safe = Infinity;
@@ -60,7 +62,12 @@ for (const id of process.argv.slice(2)) {
       const before = world.fighters.map(({ body }) => ({ ...body }));
       const from = performance.now();
       for (let i = 0; i < 60; i++) {
-        sim.stepWorld(world, still, 1 / 60, () => undefined);
+        sim.stepWorld(world, still, 1 / 60, (event) => {
+          if (event.type === "plunge" && !event.by) {
+            const { x, y, z } = event.who.body;
+            alone.push([seed, event.wet ? "noyé" : "tombé", x, y, z]);
+          }
+        });
         if (i % 15 === 0) {
           const start = performance.now();
           for (const { body, alive, brain } of world.fighters) {
@@ -98,9 +105,11 @@ for (const id of process.argv.slice(2)) {
   console.log(
     `${id} : ${room.blocks.length} blocs, ${percent(seen.length, all.length)} des ${all.length} carreaux visités,`,
     `immobiles ${percent(rooted, alive)} du temps, ${stuck.length} coincés plus de 6 s,`,
+    `${alone.length} tombés ou noyés d'eux-mêmes,`,
     `${kills} éliminations, ${(spent / steps).toFixed(3)} ms par pas`,
   );
   stuck.slice(0, 6).forEach((where) => console.log("  coincé", where));
+  alone.slice(0, 6).forEach((where) => console.log("  perdu", where));
   if (plan) {
     // Salle par salle : la part de ses carreaux où un bot est passé
     const lattice = new sim.Lattice(plan);
