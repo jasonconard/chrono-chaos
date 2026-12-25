@@ -1,0 +1,663 @@
+import {
+  DOCUMENT,
+  DestroyRef,
+  Injectable,
+  computed,
+  inject,
+  signal,
+} from "@angular/core";
+import {
+  type Blueprint,
+  type Hall,
+  type Joint,
+  LEVELS,
+  type Pick,
+  type Side,
+  type Where,
+  flightRect,
+} from "../../craft/blueprint";
+import { type Span, baysOf, setSide, setSpan } from "../../craft/bays";
+import { Lattice } from "../../craft/lattice";
+import { type Landed, magnet } from "../../craft/magnet";
+import { FULL, type Shown } from "../../craft/model";
+import { type Module, passagesOf } from "../../craft/modules";
+import {
+  type Outcome,
+  type Refusal,
+  type Stamp,
+  lift,
+  turned,
+} from "../../craft/stamp";
+import { resize } from "../../craft/tune";
+import { SHELF, type SavedMap } from "../../game/map-shelf";
+import type { Orbit } from "../../render/orbit";
+import type { Ghost } from "../../render/marks";
+import {
+  type History,
+  NOTHING,
+  record,
+  redo,
+  settle,
+  undo,
+} from "../../shared/history";
+
+type Spot = Readonly<{ x: number; z: number }>;
+export type View = Readonly<Orbit["state"]>;
+export type Tool = "walls" | "dress" | "height";
+
+/** Ce qu'on défait et refait : la carte, et ce qu'on y avait choisi */
+interface Moment {
+  readonly plan: Blueprint;
+  readonly picked: Pick | null;
+}
+
+/** Ce qu'on tient, pas encore posé */
+export interface Held extends Landed {
+  readonly name: string;
+  /** La carte sans lui */
+  readonly base: Lattice;
+  /** Son milieu, sous le doigt */
+  readonly middle: Spot;
+  /** L'aimant peut encore le tourner : on ne l'a pas fait à la main */
+  readonly spins: boolean;
+  /** D'où il vient, si on le déplace */
+  readonly home: { readonly stamp: Stamp; readonly at: Where } | null;
+  /** L'étage regardé avant de le prendre */
+  readonly from: number;
+}
+
+/** Une séance interrompue par une partie */
+interface Session {
+  readonly id: string;
+  readonly history: History<Moment>;
+  readonly before: Blueprint;
+  readonly level: number;
+  readonly view: View;
+}
+
+/** La séance en cours, gardée le temps d'aller essayer sa carte */
+@Injectable({ providedIn: "root" })
+export class Desk {
+  kept: Session | null = null;
+}
+
+/** On enregistre peu après le dernier geste (ms) */
+const QUIET = 600;
+/** Un message reste affiché (ms) */
+const READ = 3500;
+
+const FULL_MAP = "La carte est pleine : retirez quelque chose pour continuer";
+const REFUSED: Readonly<Record<Refusal, string>> = {
+  outside: "Hors du terrain",
+  occupied: "La place est prise",
+  stairs: "Un escalier serait bouché",
+};
+const CLIMB =
+  "Il faut 2 cases libres au pied et en haut de l’escalier : une salle de 10 m, ou contre un bâtiment";
+
+/**
+ * L'éditeur sans son écran : la carte, ce qu'on y choisit, ce qu'on tient, de quoi défaire,
+ * et l'enregistrement. Les règles sont dans craft/.
+ */
+@Injectable()
+export class EditorState {
+  private readonly shelf = inject(SHELF);
+  private readonly desk = inject(Desk);
+  private readonly page = inject(DOCUMENT);
+
+  private readonly now = signal<Moment>({
+    plan: { version: 1, name: "", halls: [], spawns: [], arms: [] },
+    picked: null,
+  });
+  private readonly history = signal<History<Moment>>(NOTHING);
+  readonly plan = computed(() => this.now().plan);
+  readonly picked = computed(() => this.now().picked);
+  readonly lattice = computed(() => new Lattice(this.plan()));
+  readonly canUndo = computed(
+    () => !!this.held() || this.history().past.length > 0,
+  );
+  readonly canRedo = computed(
+    () => !this.held() && this.history().future.length > 0,
+  );
+
+  readonly level = signal(0);
+  readonly roofs = signal(false);
+  /** La caméra au retour d'une partie ; nulle : toute la carte */
+  readonly view = signal<View | null>(null);
+
+  readonly tool = signal<Tool | null>(null);
+  readonly side = signal<Side>("s");
+  /** Le morceau de mur qu'on change ; nul : tout le côté */
+  readonly span = signal<Span | null>(null);
+
+  readonly held = signal<Held | null>(null);
+  readonly notice = signal("");
+  readonly saved = signal<"yes" | "no" | "refused">("yes");
+
+  /** La salle choisie, si ce n'est pas un escalier */
+  readonly hall = computed((): Hall | null => {
+    const { plan, picked } = this.now();
+    return picked?.kind === "hall" ? (plan.halls[picked.at] ?? null) : null;
+  });
+  readonly bays = computed(() => {
+    const picked = this.picked();
+    return picked?.kind === "hall"
+      ? baysOf(this.plan(), this.lattice(), picked.at, this.side())
+      : [];
+  });
+
+  /** Ce que la maquette montre : ce qu'on tient y est déjà, s'il se pose */
+  readonly seen = computed((): Blueprint => {
+    const held = this.held();
+    return held
+      ? "plan" in held.outcome
+        ? held.outcome.plan
+        : held.base.plan
+      : this.plan();
+  });
+  readonly shown = computed(
+    (): Shown => ({ level: this.level(), roofs: this.roofs() }),
+    { equal: (a, b) => a.level === b.level && a.roofs === b.roofs },
+  );
+  readonly ghost = computed((): Ghost | null => {
+    const held = this.held();
+    if (!held) {
+      return null;
+    }
+    const { stamp, at, outcome, base } = held;
+    const put = <T extends Spot & { readonly level?: number }>(one: T) => ({
+      ...{ x: one.x + at.x, z: one.z + at.z },
+      level: (one.level ?? 0) + at.level,
+    });
+    const rects = [
+      ...stamp.halls.map((hall) => ({
+        ...{ w: hall.w, d: hall.d, tall: hall.tall ?? 1 },
+        ...put(hall),
+      })),
+      ...(stamp.halls.length > 0 ? [] : (stamp.flights ?? [])).map((flight) => {
+        const { w, d } = flightRect(flight);
+        return { w, d, tall: 1, ...put(flight) };
+      }),
+    ];
+    if (!("plan" in outcome)) {
+      return { rects, ok: false, doors: [] };
+    }
+    const { plan } = outcome;
+    const lattice = new Lattice(plan);
+    const doors = stamp.halls.flatMap((_, k) =>
+      passagesOf(plan, base.plan.halls.length + k, lattice),
+    );
+    return { rects, ok: true, doors };
+  });
+  /** Ce que la bulle dit de ce qu'on tient */
+  readonly word = computed((): string => {
+    const [held, ghost] = [this.held(), this.ghost()];
+    if (!held || !ghost) {
+      return "";
+    }
+    if ("refused" in held.outcome) {
+      return whyNot(held.outcome.refused, held.stamp);
+    }
+    if (held.stamp.halls.length === 0) {
+      return "Il mène à l’étage du dessus";
+    }
+    const count = ghost.doors.length;
+    return count === 0
+      ? "Aucun passage : ajoutez une porte ensuite"
+      : count === 1
+        ? "1 passage s’ouvrira ici"
+        : `${count} passages s’ouvriront ici`;
+  });
+
+  /** Les triangles de la carte affichée, puis de celle qui est enregistrée */
+  private readonly weight = signal(0);
+  private readonly load = signal(0);
+  /** La place prise : 1, c'est plein */
+  readonly room = computed(() => this.weight() / FULL);
+  readonly full = computed(() => this.load() >= FULL);
+
+  private map: SavedMap | null = null;
+  private before: Blueprint | null = null;
+  /** L'état d'avant le geste en cours */
+  private grip: Moment | null = null;
+  private dirty = false;
+  private timer = 0;
+  private reading = 0;
+
+  constructor() {
+    const hide = () => {
+      if (this.page.visibilityState === "hidden") {
+        void this.flush();
+      }
+    };
+    this.page.addEventListener("visibilitychange", hide);
+    inject(DestroyRef).onDestroy(() => {
+      this.page.removeEventListener("visibilitychange", hide);
+      window.clearTimeout(this.reading);
+      void this.flush();
+    });
+  }
+
+  /** Faux : cette carte n'existe pas ici, ou ne se lit pas */
+  async open(id: string): Promise<boolean> {
+    const map = await this.shelf.find(id);
+    if (!map?.plan) {
+      return false;
+    }
+    const { kept } = this.desk;
+    const session = kept?.id === id ? kept : null;
+    this.desk.kept = null;
+    this.map = map;
+    this.before = session?.before ?? map.plan;
+    this.now.set({ plan: map.plan, picked: null });
+    this.history.set(session?.history ?? NOTHING);
+    this.level.set(session?.level ?? 0);
+    this.view.set(session?.view ?? null);
+    return true;
+  }
+
+  /** On part jouer : tout s'enregistre, et on retrouvera la séance au retour */
+  async leave(view: View): Promise<void> {
+    this.cancel();
+    if (this.map && this.before) {
+      this.desk.kept = {
+        ...{ id: this.map.id, before: this.before },
+        ...{ history: settle(this.history()), level: this.level() },
+        view: { ...view },
+      };
+    }
+    await this.flush();
+  }
+
+  /** Une nouvelle vignette ; elle part avec le prochain enregistrement */
+  photograph(photo: string): void {
+    if (this.map && photo && photo !== this.map.photo) {
+      this.map = { ...this.map, photo };
+      this.dirty = true;
+    }
+  }
+
+  // Choisir
+
+  choose(picked: Pick | null): void {
+    this.now.update(({ plan }) => ({ plan, picked }));
+    this.span.set(null);
+    if (picked?.kind !== "hall") {
+      this.tool.set(null);
+    }
+  }
+
+  use(tool: Tool | null, side?: Side): void {
+    this.tool.set(tool);
+    this.span.set(null);
+    if (side) {
+      this.side.set(side);
+    }
+  }
+
+  // Tenir, puis poser
+
+  /** Prend un module de la bande ; son milieu va là où l'on regarde */
+  start(module: Module, middle: Spot): void {
+    if (this.isFull()) {
+      return;
+    }
+    const from = this.held()?.from ?? this.level();
+    this.level.set(
+      module.sunk ? Math.max(LEVELS.low, Math.min(from, 0) - 1) : from,
+    );
+    this.tool.set(null);
+    this.hold({
+      ...{ name: module.name, stamp: module.stamp, middle, from },
+      ...{ base: this.lattice(), spins: true, home: null },
+    });
+  }
+
+  /** Décolle ce qui est choisi, pour le mettre ailleurs */
+  move(): void {
+    const picked = this.picked();
+    if (!picked || this.held()) {
+      return;
+    }
+    const { stamp, rest, at } = lift(this.plan(), picked);
+    this.hold({
+      ...{ name: this.nameOf(picked), stamp, middle: middleOf(stamp, at) },
+      ...{ base: new Lattice(rest), spins: false, home: { stamp, at } },
+      from: this.level(),
+    });
+  }
+
+  copy(): void {
+    const picked = this.picked();
+    if (!picked || this.held() || this.isFull()) {
+      return;
+    }
+    const { stamp: whole, at } = lift(this.plan(), picked);
+    const stamp: Stamp = { ...whole, orphans: undefined };
+    const { x, z } = middleOf(stamp, at);
+    const thing = {
+      ...{ name: this.nameOf(picked), stamp, from: this.level() },
+      ...{ base: this.lattice(), spins: false, home: null },
+    };
+    // La première place libre autour, à l'est d'abord
+    const { w, d } = stamp;
+    const beside = [
+      ...[
+        { x: x + w, z },
+        { x, z: z + d },
+      ],
+      ...[
+        { x: x - w, z },
+        { x, z: z - d },
+      ],
+    ];
+    const free = beside.find((middle) => {
+      this.hold({ ...thing, middle });
+      return "plan" in this.held()!.outcome;
+    });
+    this.hold({ ...thing, middle: free ?? beside[0]! });
+  }
+
+  /** Amène le milieu de ce qu'on tient à cet endroit (m) */
+  aim(x: number, z: number): void {
+    const held = this.held();
+    if (held) {
+      this.hold({ ...held, middle: { x, z } });
+    }
+  }
+
+  /** Change d'étage ; ce qu'on tient suit */
+  climb(by: number): void {
+    const level = Math.max(
+      LEVELS.low,
+      Math.min(LEVELS.high, this.level() + by),
+    );
+    this.level.set(level);
+    const held = this.held();
+    if (held) {
+      this.hold({ ...held, from: level });
+    } else if (this.picked() && !this.isHere(this.picked()!, level)) {
+      this.choose(null);
+    }
+  }
+
+  /** Un quart de tour : ce qu'on tient, ou ce qui est choisi */
+  turn(): void {
+    if (!this.held()) {
+      this.move();
+      this.spin();
+      const held = this.held();
+      if (held && "plan" in held.outcome) {
+        this.put();
+      }
+    } else {
+      this.spin();
+    }
+  }
+
+  private spin(): void {
+    const held = this.held();
+    if (held) {
+      this.hold({ ...held, stamp: turned(held.stamp), spins: false });
+    }
+  }
+
+  put(): boolean {
+    const held = this.held();
+    if (!held) {
+      return false;
+    }
+    const { outcome, at, home, stamp } = held;
+    if (!("plan" in outcome)) {
+      this.say(whyNot(outcome.refused, stamp));
+      return false;
+    }
+    if (
+      home?.stamp === stamp &&
+      (["x", "z", "level"] as const).every((key) => home.at[key] === at[key])
+    ) {
+      this.cancel();
+      return true;
+    }
+    this.held.set(null);
+    this.commit(outcome);
+    return true;
+  }
+
+  /** Repose ce qu'on déplaçait là où il était, ou rend le module à la bande */
+  cancel(): void {
+    const held = this.held();
+    if (held) {
+      this.held.set(null);
+      this.level.set(held.from);
+    }
+  }
+
+  private hold(held: Omit<Held, "outcome" | "at">): void {
+    const { stamp, middle, base, spins } = held;
+    const at: Where = {
+      x: Math.round(middle.x - stamp.w / 2),
+      z: Math.round(middle.z - stamp.d / 2),
+      level: this.level(),
+    };
+    this.held.set({ ...held, ...magnet(base, stamp, at, spins) });
+  }
+
+  // Changer
+
+  /** Un changement ; dit pourquoi s'il est refusé. Ceux d'un même geste n'en font qu'un */
+  change(
+    edit: (plan: Blueprint) => Outcome | Blueprint,
+    gesture: string | null = null,
+  ): Refusal | null {
+    const { plan, picked } = this.now();
+    const done = edit(plan);
+    if ("refused" in done) {
+      this.say(REFUSED[done.refused]);
+      return done.refused;
+    }
+    const next = "halls" in done ? { plan: done, picked } : done;
+    if (next.plan !== plan) {
+      this.commit(next, gesture);
+    }
+    return null;
+  }
+
+  /** Change la salle choisie */
+  tune(edit: (plan: Blueprint, at: number) => Outcome | Blueprint): void {
+    const picked = this.picked();
+    if (picked?.kind === "hall") {
+      this.change((plan) => edit(plan, picked.at));
+    }
+  }
+
+  /** Met ceci sur le morceau de mur choisi, ou sur tout le côté */
+  wall(kind: Joint): void {
+    const [side, span, lattice] = [this.side(), this.span(), this.lattice()];
+    this.tune((plan, at) =>
+      span
+        ? setSpan(plan, lattice, at, side, span, kind)
+        : setSide(plan, lattice, at, side, kind),
+    );
+  }
+
+  remove(): void {
+    const picked = this.picked();
+    if (picked && !this.held()) {
+      this.commit({ plan: lift(this.plan(), picked).rest, picked: null });
+      this.tool.set(null);
+    }
+  }
+
+  /** Tire un côté : `by` cases depuis le début du geste, jusqu'au premier obstacle */
+  stretch(side: Side, by: number): void {
+    const from = (this.grip ??= this.now());
+    const { plan, picked } = from;
+    if (picked?.kind !== "hall") {
+      return;
+    }
+    let next: Moment = from;
+    for (let n = by; n !== 0; n -= Math.sign(by)) {
+      const done = resize(plan, picked.at, side, n);
+      if ("plan" in done) {
+        next = done;
+        break;
+      }
+      if (n === by) {
+        this.say(REFUSED[done.refused]);
+      }
+    }
+    this.now.set(next);
+  }
+
+  /** Le doigt a quitté la poignée */
+  settle(): void {
+    const from = this.grip;
+    this.grip = null;
+    if (from && from.plan !== this.plan()) {
+      this.history.update((history) => settle(record(history, from)));
+      this.touch();
+    }
+  }
+
+  /** Le système a repris la main : ce geste n'a pas eu lieu */
+  release(): void {
+    if (this.grip) {
+      this.now.set(this.grip);
+      this.grip = null;
+    }
+  }
+
+  rename(name: string): void {
+    const next = name.trim();
+    if (next && next !== this.plan().name) {
+      this.change((plan) => ({ ...plan, name: next }));
+    }
+  }
+
+  /** La carte telle qu'à l'ouverture ; ça se défait aussi */
+  restore(): void {
+    const { before } = this;
+    if (before && before !== this.plan()) {
+      this.cancel();
+      this.commit({ plan: before, picked: null });
+      this.tool.set(null);
+    }
+  }
+
+  undo(): void {
+    if (this.held()) {
+      this.cancel();
+    } else {
+      this.travel(undo);
+    }
+  }
+
+  redo(): void {
+    if (!this.held()) {
+      this.travel(redo);
+    }
+  }
+
+  private travel(way: typeof undo | typeof redo): void {
+    const moved = way(this.history(), this.now());
+    if (moved) {
+      this.history.set(moved.history);
+      this.now.set(moved.now);
+      this.follow();
+      this.touch();
+    }
+  }
+
+  private commit(next: Moment, gesture: string | null = null): void {
+    const { plan, picked } = next;
+    this.history.update((history) => record(history, this.now(), gesture));
+    this.now.set({ plan, picked });
+    this.follow();
+    this.touch();
+  }
+
+  /** Montre l'étage de ce qui est choisi, et lâche l'outil s'il n'y a plus de salle */
+  private follow(): void {
+    const { plan, picked } = this.now();
+    this.span.set(null);
+    if (picked?.kind !== "hall") {
+      this.tool.set(null);
+    }
+    if (picked && !this.isHere(picked, this.level())) {
+      const list = picked.kind === "hall" ? plan.halls : (plan.flights ?? []);
+      this.level.set(list[picked.at]?.level ?? 0);
+    }
+  }
+
+  private isHere({ kind, at }: Pick, level: number): boolean {
+    const { halls, flights = [] } = this.plan();
+    const one = kind === "hall" ? halls[at] : flights[at];
+    const low = one?.level ?? 0;
+    const tall = kind === "hall" ? (halls[at]?.tall ?? 1) : 2;
+    return level >= low && level < low + tall;
+  }
+
+  private nameOf({ kind }: Pick): string {
+    return kind === "hall" ? "Salle" : "Escalier";
+  }
+
+  // La place, les messages, l'enregistrement
+
+  /** Le poids de cette carte, une fois sa maquette faite */
+  weighed(plan: Blueprint, triangles: number): void {
+    this.weight.set(triangles);
+    if (plan === this.plan()) {
+      this.load.set(triangles);
+    }
+  }
+
+  private isFull(): boolean {
+    if (this.full()) {
+      this.say(FULL_MAP);
+    }
+    return this.full();
+  }
+
+  say(text: string): void {
+    this.notice.set(text);
+    window.clearTimeout(this.reading);
+    this.reading = window.setTimeout(() => this.notice.set(""), READ);
+  }
+
+  private touch(): void {
+    this.dirty = true;
+    this.saved.set("no");
+    window.clearTimeout(this.timer);
+    this.timer = window.setTimeout(() => void this.flush(), QUIET);
+  }
+
+  /** Enregistre maintenant ce qui ne l'est pas encore */
+  async flush(): Promise<void> {
+    window.clearTimeout(this.timer);
+    const { map } = this;
+    if (!map || !this.dirty) {
+      return;
+    }
+    this.dirty = false;
+    const plan = this.plan();
+    const changed = plan !== map.plan;
+    this.map = {
+      ...{ ...map, plan, name: plan.name, before: this.before },
+      touched: changed ? Date.now() : map.touched,
+    };
+    const done = await this.shelf.put(this.map);
+    // (un geste fait entre-temps s'enregistrera à son tour)
+    if (!this.dirty) {
+      this.saved.set(done ? "yes" : "refused");
+    }
+  }
+}
+
+const middleOf = ({ w, d }: Stamp, { x, z }: Where): Spot => ({
+  x: x + w / 2,
+  z: z + d / 2,
+});
+
+const whyNot = (refused: Refusal, stamp: Stamp): string =>
+  refused === "stairs" && stamp.halls.length === 0 ? CLIMB : REFUSED[refused];

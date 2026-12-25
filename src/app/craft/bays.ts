@@ -8,11 +8,14 @@ import {
 } from "./blueprint";
 import { type Cell, type Edge, type Lattice, cutsOf, sizeOf } from "./lattice";
 
-/** Un morceau de côté : une ouverture, ou deux cases de mur où en mettre une */
-export interface Bay {
-  /** Depuis l'ouest ou le nord (cases) */
+/** Des cases d'un côté, comptées depuis l'ouest ou le nord */
+export interface Span {
   readonly at: number;
   readonly long: number;
+}
+
+/** Un morceau de côté : une ouverture, ou deux cases de mur où en mettre une */
+export interface Bay extends Span {
   readonly kind: Joint;
   /** Personne ne l'a choisi : l'appareil a ouvert, ou muré */
   readonly auto: boolean;
@@ -98,16 +101,28 @@ export function setBay(
   bay: number,
   kind: Joint,
 ): Blueprint {
-  const bays = baysOf(plan, lattice, at, side);
-  const one = bays[bay];
-  if (!one || (isOpening(kind) && one.long < 2)) {
+  const one = baysOf(plan, lattice, at, side)[bay];
+  return one ? setSpan(plan, lattice, at, side, one, kind) : plan;
+}
+
+/** Change ces cases-là ; une ouverture en demande deux */
+export function setSpan(
+  plan: Blueprint,
+  lattice: Lattice,
+  at: number,
+  side: Side,
+  one: Span,
+  kind: Joint,
+): Blueprint {
+  if (isOpening(kind) && one.long < 2) {
     return plan;
   }
   const hall = plan.halls[at]!;
   const wall = hall.walls?.[side];
   const long = side === "n" || side === "s" ? hall.w : hall.d;
   // (une porte demandée qui ne mène encore nulle part n'est pas oubliée)
-  const cuts = wall === undefined ? bays : cutsOf(wall, long);
+  const cuts =
+    wall === undefined ? baysOf(plan, lattice, at, side) : cutsOf(wall, long);
   return written(
     plan,
     lattice,
