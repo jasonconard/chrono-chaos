@@ -128,7 +128,7 @@ Fichiers à lui : `design/horizons/`, `src/assets/horizons/`, `src/app/render/{h
 ### Tâche 4 : le contrôle et le vide
 
 - `check.ts` et `repair.ts` : nouvel avertissement quand la porte d'une salle ou d'un bâtiment donne à moins de 1 m d'un vide. Pas de réparation automatique : « Voir » y mène.
-- [ ] Tests : signalé, puis plus signalé quand le bord devient une clôture. Commit.
+- [x] Tests : signalé, puis plus signalé quand le bord devient une clôture. Commit.
 
 ### Tâche 5 : cinq horizons de plus
 

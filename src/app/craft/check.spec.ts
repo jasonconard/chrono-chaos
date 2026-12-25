@@ -1,5 +1,6 @@
 import type { Blueprint, Choice, Hall, Thing } from "./blueprint";
 import { type Fault, type Report, inspect, modesOf } from "./check";
+import { housed } from "./house-list";
 import { MODULES } from "./modules";
 import { repair, repairAll } from "./repair";
 import { SAMPLES } from "./samples";
@@ -360,5 +361,90 @@ describe("les places que « Réparer » choisit", () => {
     const full = repairAll(from);
     expect(inspect(full).faults).toEqual([]);
     expect([...inspect(full).modes].sort()).toEqual(EVERY);
+  });
+});
+
+describe("une porte au bord du vide", () => {
+  /** Une salle à `gap` mètres du bord sud, et sa porte de ce côté-là */
+  const edge = (gap: number, more: Partial<Blueprint> = {}): Blueprint =>
+    plan([room(6, 14 - gap, 6, 6, { walls: { s: "door", n: "door" } })], {
+      edges: { s: "void" },
+      ...more,
+    });
+  const ledges = (from: Blueprint) =>
+    inspect(from).faults.filter(({ kind }) => kind === "ledge");
+
+  it("est signalée, et plus dès que le bord est une clôture", () => {
+    // (la porte est au milieu du côté sud, deux cases de large)
+    expect(ledges(edge(1))).toEqual([
+      {
+        ...{ kind: "ledge", pick: { kind: "hall", at: 0 } },
+        ...{ blocks: [], at: { x: 9, z: 19 } },
+      },
+    ]);
+    for (const rim of ["fence", "wall", "rocks"] as const) {
+      expect(ledges(edge(1, { edges: { s: rim } }))).toEqual([]);
+    }
+    expect(ledges(edge(1, { edges: { n: "void" } }))).toEqual([]);
+    expect(ledges(edge(1, { edges: undefined }))).toEqual([]);
+  });
+
+  it("ne l'est plus à deux mètres, sauf si elle ouvre le long du bord", () => {
+    expect(ledges(edge(2))).toEqual([]);
+    const beside = (at: number) =>
+      edge(6, {
+        halls: [
+          room(0, 4, 6, 6, { walls: { s: [{ at, kind: "arch" }] } }),
+          room(10, 4, 6, 6, { walls: { s: "window", n: "door" } }),
+        ],
+        edges: { w: "void" },
+      });
+    expect(ledges(beside(0))).toMatchObject([{ at: { x: 1, z: 10 } }]);
+    expect(ledges(beside(2))).toEqual([]);
+  });
+
+  it("ne compte pas derrière un porche : au bord, il a toujours sa balustrade", () => {
+    const porch = (s: "none" | "rail") =>
+      edge(0, {
+        halls: [
+          room(6, 13, 6, 6, { walls: { s: "door" } }),
+          room(6, 19, 6, 1, {
+            ...{ dress: "porch", top: "flat" },
+            walls: { s, w: "rail", e: "rail" },
+          }),
+        ],
+      });
+    expect(ledges(porch("none"))).toEqual([]);
+    expect(ledges(porch("rail"))).toEqual([]);
+  });
+
+  it("montre le bâtiment dont la porte donne dans le vide", () => {
+    const forge = (z: number, turn?: 1 | 2 | 3): Blueprint =>
+      plan([], {
+        ground: { x: 0, z: 0, w: 40, d: 40 },
+        houses: [{ id: "sheriff", x: 10, z, ...(turn ? { turn } : {}) }],
+        edges: { n: "void", s: "void" },
+      });
+    const { rect } = housed(forge(0).houses![0]!);
+    const down = 40 - rect.d;
+    // (dans un sens ou dans l'autre, une de ses façades regarde le vide)
+    const found = [forge(0), forge(down)].flatMap(ledges);
+    expect(found.length).toBeGreaterThan(0);
+    for (const one of found) {
+      expect(one).toMatchObject({ pick: { kind: "house", at: 0 } });
+    }
+    expect(ledges(forge(12))).toEqual([]);
+    const fenced = { edges: { n: "fence", s: "fence" } } as const;
+    expect(ledges({ ...forge(0), ...fenced })).toEqual([]);
+    expect(ledges({ ...forge(down), ...fenced })).toEqual([]);
+  });
+
+  it("ne se répare pas toute seule", () => {
+    const from = edge(1);
+    expect(repair(from, ledges(from)[0]!)).toBe(from);
+    const done = repairAll(from);
+    expect(kinds(inspect(done))).toEqual(["ledge"]);
+    expect(done.edges).toEqual(from.edges);
+    expect(done.halls[0]).toEqual(from.halls[0]);
   });
 });

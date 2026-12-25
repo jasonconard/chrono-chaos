@@ -128,5 +128,10 @@ export function faultName(fault: Report["faults"][number]): {
         title: `${THINGS_LOST[fault.pick.kind]} hors d’atteinte`,
         about: "Personne ne peut y aller",
       };
+    case "ledge":
+      return {
+        title: "Porte au bord du vide",
+        about: "On risque de tomber en sortant",
+      };
   }
 }

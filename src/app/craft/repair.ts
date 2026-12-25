@@ -24,8 +24,11 @@ const RESTS = 0.15;
 /** Deux points de la même sorte ne se touchent pas (m) */
 const APART = 1;
 
-/** Corrige ce défaut ; rend la même carte quand rien ne tient */
+/** Corrige ce défaut ; rend la même carte quand rien ne tient, ou que ce peut être voulu */
 export function repair(plan: Blueprint, fault: Fault): Blueprint {
+  if (fault.kind === "ledge") {
+    return plan;
+  }
   const floor = new Floor(plan);
   switch (fault.kind) {
     case "lonely":
