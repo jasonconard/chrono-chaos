@@ -33,6 +33,8 @@ const OVERLAP = 60;
       min-width: 0;
     }
     .options {
+      // (offsetLeft, plus bas, part de la rangée)
+      position: relative;
       flex: 1;
       min-width: 0;
       overflow-x: auto;
