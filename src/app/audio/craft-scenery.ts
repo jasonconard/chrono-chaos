@@ -35,12 +35,14 @@ export const tuneOf = ({ tune = "town" }: Mood = {}): Era | null =>
  * Ce qu'on entend sur une carte faite de modules : de la carte officielle choisie, les
  * bruits de partout seulement ; puis ses objets, là où ils sont. Nul : rien du tout.
  */
-export function craftScenery(plan: Blueprint): Scenery | null {
+export function craftScenery(
+  plan: Blueprint,
+  lattice = new Lattice(plan),
+): Scenery | null {
   const { air = "town", weather } = plan.mood ?? {};
   if (air === "none") {
     return null;
   }
-  const lattice = new Lattice(plan);
   const things = plan.things ?? [];
   const every: readonly Sound[] = SCENERY[air].sounds;
   return {

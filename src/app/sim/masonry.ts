@@ -5,12 +5,14 @@ type Point = readonly [x: number, y: number, z: number];
 const AXES = [0, 1, 2] as const;
 const TINY = 1e-6;
 
-/** Ce qui reste d'un bloc une fois ce volume creusé : six morceaux au plus */
-function minus(block: Block, min: Point, max: Point): Block[] {
-  const apart = AXES.some(
+const apart = (block: Block, min: Point, max: Point): boolean =>
+  AXES.some(
     (k) => max[k] <= block.min[k] + TINY || min[k] >= block.max[k] - TINY,
   );
-  if (apart) {
+
+/** Ce qui reste d'un bloc une fois ce volume creusé : six morceaux au plus */
+function minus(block: Block, min: Point, max: Point): Block[] {
+  if (apart(block, min, max)) {
     return [block];
   }
   if (block.rise) {
@@ -47,6 +49,18 @@ export class Masonry {
   /** Creuse tout ce qui se trouve là */
   carve(min: Point, max: Point): this {
     this.all = this.all.flatMap((block) => minus(block, min, max));
+    return this;
+  }
+
+  /** Rogne ce qui est posé, là où passent ces blocs ; eux ne se posent pas */
+  trim(by: readonly Block[]): this {
+    this.all = this.all.flatMap((block) => {
+      const near = by.filter(({ min, max }) => !apart(block, min, max));
+      return near.reduce(
+        (left, { min, max }) => left.flatMap((one) => minus(one, min, max)),
+        [block],
+      );
+    });
     return this;
   }
 

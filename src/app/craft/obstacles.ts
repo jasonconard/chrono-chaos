@@ -1,4 +1,5 @@
 import {
+  type Blueprint,
   CLEAR,
   type Flight,
   HALF,
@@ -59,15 +60,18 @@ function readyOf(lattice: Lattice): Ready {
   return ready;
 }
 
+/** La même carte avec d'autres objets */
+export const refilled = (lattice: Lattice, things: readonly Thing[]): Lattice =>
+  refitted(lattice, { ...lattice.plan, things });
+
 /**
- * La même carte avec d'autres objets : l'appareil n'en dépend pas, on ne le refait donc pas
- * (8 ms sur une grande carte).
+ * Cette carte a les mêmes salles (`sameShell`, dans retouch.ts) : l'appareil ne dépend pas
+ * du reste, on ne le refait donc pas (8 ms sur une grande carte).
  */
-export function refilled(lattice: Lattice, things: readonly Thing[]): Lattice {
+export function refitted(lattice: Lattice, plan: Blueprint): Lattice {
   const { posts } = readyOf(lattice);
-  const plan = { ...lattice.plan, things };
   const next = Object.create(lattice, { plan: { value: plan } }) as Lattice;
-  known.set(next, { posts, solids: solidsIn(things) });
+  known.set(next, { posts, solids: solidsIn(plan.things ?? []) });
   return next;
 }
 

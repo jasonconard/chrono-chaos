@@ -3,6 +3,9 @@ import type { Block, Room } from "../sim/room";
 import type { Blueprint, Hall } from "./blueprint";
 import { STOREY } from "./blueprint";
 import { buildRoom, settle } from "./build-room";
+import { Lattice } from "./lattice";
+import { refitted } from "./obstacles";
+import { SAMPLES } from "./samples";
 import { SHAPES } from "./shapes";
 
 const room = (
@@ -92,6 +95,21 @@ describe("une arène tirée d'une carte de modules", () => {
 
   it("ne pose jamais deux blocs au même endroit", () => {
     expect(clashes(built)).toEqual([]);
+  });
+
+  it("se refait pareille quand seuls les objets changent", () => {
+    const { moyenne: before } = SAMPLES;
+    const [first, ...rest] = before.things!;
+    const moved = { ...first!, x: first!.x + 1, turn: 90 };
+    const after = { ...before, things: [...rest, moved], name: "Autre" };
+    const lattice = new Lattice(before);
+    buildRoom(before, lattice);
+    const kept = refitted(lattice, after);
+    expect(kept.plan).toBe(after);
+    const { blocks, panes } = buildRoom(after, kept);
+    const fresh = buildRoom(after);
+    expect(blocks).toEqual(fresh.blocks);
+    expect(panes).toEqual(fresh.panes);
   });
 
   it("n'a que des volumes à l'endroit", () => {

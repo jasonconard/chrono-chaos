@@ -143,11 +143,10 @@ class Builder {
     this.deep = 2 * lattice.bounds.d + 1;
   }
 
-  build(): readonly Block[] {
+  /** Tout, sauf les objets */
+  shell(): Shell {
     const { lattice } = this;
     const { plan, bounds, low, high } = lattice;
-    // (les murs passent après : ils rognent un objet posé trop près)
-    plan.things?.forEach((thing) => this.thing(thing));
     const walls: Block[] = [];
     for (let level = low; level <= high + 1; level++) {
       walls.push(...this.slabs(level));
@@ -165,7 +164,11 @@ class Builder {
     // Sans terrain, une assise d'un mètre autour des salles
     const rim = plan.ground ? 0 : 1;
     this.border(x - rim, z - rim, x1 + rim, z1 + rim, bottom, !!plan.ground);
-    return this.m.blocks;
+    const walled = this.m.blocks;
+    return {
+      ...{ walled, around: [...this.rails, ...this.outside] },
+      panes: panesOf(lattice),
+    };
   }
 
   /** Tout ce qu'une bande touche, de 1 à 4 cases */
@@ -404,25 +407,8 @@ class Builder {
     }
   }
 
-  readonly rails: Block[] = [];
-  readonly outside: Block[] = [];
-
-  /** Un objet solide, tourné par quarts de tour */
-  private thing(thing: Thing): void {
-    const shape = SHAPES[thing.piece];
-    if (!shape) {
-      return;
-    }
-    const { hull, boxes } = shape;
-    const place = (box: Box): [Point, Point] => settle(box, thing);
-    if (hull) {
-      this.m.hollow(...place(hull), boxes.map(place));
-    } else {
-      for (const box of boxes) {
-        this.m.fill("plank", ...place(box));
-      }
-    }
-  }
+  private readonly rails: Block[] = [];
+  private readonly outside: Block[] = [];
 
   private border(
     x0: number,
@@ -484,6 +470,31 @@ function stack(blocks: readonly Block[]): Block[] {
     }
     return done;
   });
+}
+
+/** Les blocs des objets solides, tournés par quarts de tour, entre ces murs */
+function thingsIn(
+  { things = [] }: Blueprint,
+  walls: readonly Block[],
+): readonly Block[] {
+  const m = new Masonry();
+  for (const thing of things) {
+    const shape = SHAPES[thing.piece];
+    if (!shape) {
+      continue;
+    }
+    const { hull, boxes } = shape;
+    const place = (box: Box): [Point, Point] => settle(box, thing);
+    if (hull) {
+      m.hollow(...place(hull), boxes.map(place));
+    } else {
+      for (const box of boxes) {
+        m.fill("plank", ...place(box));
+      }
+    }
+  }
+  // (un mur rogne un objet posé trop près)
+  return m.trim(walls).blocks;
 }
 
 /** Dans quel sens va le faîte : le long du plus grand côté */
@@ -597,11 +608,31 @@ export function settle(
 
 const FIRST = [PAIR, BOW, SLING, REVOLVER];
 
+/** L'appareil d'une carte : ce qui ne dépend pas des objets */
+interface Shell {
+  readonly walled: readonly Block[];
+  /** Les rampes d'escalier et le bord du monde */
+  readonly around: readonly Block[];
+  readonly panes: NonNullable<Room["panes"]>;
+}
+
+/** Il se garde : une retouche ne change que les objets (`refitted`, dans obstacles.ts) */
+const shells = new WeakMap<Lattice["halls"], Shell>();
+
+function shellOf(lattice: Lattice): Shell {
+  let shell = shells.get(lattice.halls);
+  if (!shell) {
+    shell = new Builder(lattice).shell();
+    shells.set(lattice.halls, shell);
+  }
+  return shell;
+}
+
 /** Une arène ordinaire, tirée d'une carte faite de modules ; son milieu est à l'origine */
 export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
-  const builder = new Builder(lattice);
+  const { walled, around, panes } = shellOf(lattice);
   const [dx, dz] = shiftOf(lattice);
-  const blocks = [...builder.build(), ...builder.rails, ...builder.outside].map(
+  const blocks = [...thingsIn(plan, walled), ...walled, ...around].map(
     (block): Block => ({
       ...block,
       min: [block.min[0] + dx, block.min[1], block.min[2] + dz],
@@ -643,7 +674,7 @@ export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
       x: prop.x + dx,
       z: prop.z + dz,
     })),
-    panes: panesOf(lattice).map((pane) => ({
+    panes: panes.map((pane) => ({
       ...pane,
       x: pane.x + dx,
       z: pane.z + dz,

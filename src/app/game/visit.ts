@@ -3,6 +3,8 @@ import { shiftOf } from "../craft/build-room";
 import { landing } from "../craft/landing";
 import { Lattice } from "../craft/lattice";
 import type { Spot } from "../craft/pick";
+import { refitted } from "../craft/obstacles";
+import { sameShell } from "../craft/retouch";
 import { Sight } from "../craft/sight";
 import type { Baked } from "../craft/workshop";
 import { Sounds } from "../audio/sounds";
@@ -85,8 +87,10 @@ const GAZE = { holding: 1 / 30, looking: 1 / 15 } as const;
 const coarse = () => window.matchMedia("(pointer: coarse)").matches;
 
 /** De quoi marcher dans une carte ouverte, et y viser */
-function groundOf({ plan, room }: Craft): Ground & { readonly sight: Sight } {
-  const lattice = new Lattice(plan);
+function groundOf(
+  { room }: Craft,
+  lattice: Lattice,
+): Ground & { readonly sight: Sight } {
   const [dx, dz] = shiftOf(lattice);
   const { blocks } = room;
   return {
@@ -132,6 +136,7 @@ export class Visit implements Visitor {
     private readonly gpu: CreatedRenderer,
     private scene: VisitScene,
     private craft: Craft,
+    private lattice: Lattice,
     private ground: ReturnType<typeof groundOf>,
     start: Pose,
     private readonly relight: Relight,
@@ -166,9 +171,10 @@ export class Visit implements Visitor {
   static async start(options: VisitOptions): Promise<Visit | null> {
     const { wish, from, baked, canvas, forceWebGL = false } = options;
     const plan = wish.saved;
-    const craft = showCraft("", plan, baked?.plan === plan ? baked : undefined);
     const lattice = new Lattice(plan);
-    const ground = groundOf(craft);
+    const known = baked?.plan === plan ? baked : undefined;
+    const craft = showCraft("", plan, known, lattice);
+    const ground = groundOf(craft, lattice);
     const start = startOf(from, lattice, craft);
     if (!start) {
       return null;
@@ -182,7 +188,10 @@ export class Visit implements Visitor {
       stage.look(start.x, start.y + 1.6, start.z, start.yaw, start.pitch);
       gpu.renderer.render(stage.scene, stage.camera);
       const relight = new Relight();
-      return new Visit(options, gpu, scene, craft, ground, start, relight);
+      return new Visit(
+        ...([options, gpu, scene, craft, lattice] as const),
+        ...([ground, start, relight] as const),
+      );
     } catch (error) {
       gpu.renderer.dispose();
       throw error;
@@ -192,8 +201,10 @@ export class Visit implements Visitor {
   show(wish: Wish): void {
     this.wish = wish;
     const { seen, held, marks, saved } = wish;
+    const lattice = this.latticeOf(seen);
+    const { id, plan } = this.craft;
     const craft =
-      seen === this.craft.plan ? this.craft : showCraft(this.craft.id, seen);
+      seen === plan ? this.craft : showCraft(id, seen, undefined, lattice);
     if (!this.scene.retouch(craft, held)) {
       void this.reopen(saved);
       return;
@@ -204,7 +215,8 @@ export class Visit implements Visitor {
     }
     if (craft !== this.craft) {
       this.craft = craft;
-      this.ground = groundOf(craft);
+      this.lattice = lattice;
+      this.ground = groundOf(craft, lattice);
       this.walker.settle(this.ground);
     }
     this.scene.mark(marks);
@@ -253,6 +265,17 @@ export class Visit implements Visitor {
     this.gpu.renderer.dispose();
   }
 
+  /** Sa grille : quand les salles n'ont pas bougé, elle ne se refait pas */
+  private latticeOf(plan: Blueprint): Lattice {
+    const { lattice, craft } = this;
+    if (plan === craft.plan) {
+      return lattice;
+    }
+    return sameShell(plan, craft.plan)
+      ? refitted(lattice, plan)
+      : new Lattice(plan);
+  }
+
   /** Refait la lumière de cette carte, puis la montre */
   private async brighten(plan: Blueprint): Promise<Baked | null> {
     try {
@@ -282,9 +305,10 @@ export class Visit implements Visitor {
       if (!baked || over()) {
         return;
       }
-      const craft = showCraft(this.craft.id, plan, baked);
-      const shift = shiftOf(new Lattice(plan));
-      const [ox, oz] = shiftOf(new Lattice(this.craft.plan));
+      const lattice = new Lattice(plan);
+      const craft = showCraft(this.craft.id, plan, baked, lattice);
+      const shift = shiftOf(lattice);
+      const [ox, oz] = shiftOf(this.lattice);
       const scene = await VisitScene.open(craft, shift);
       if (over()) {
         scene.dispose();
@@ -293,7 +317,8 @@ export class Visit implements Visitor {
       this.scene.dispose();
       this.scene = scene;
       this.craft = craft;
-      this.ground = groundOf(craft);
+      this.lattice = lattice;
+      this.ground = groundOf(craft, lattice);
       // (une salle de plus peut décaler toute la carte)
       this.walker.shift(shift[0] - ox, shift[1] - oz);
       this.walker.settle(this.ground);
@@ -312,7 +337,7 @@ export class Visit implements Visitor {
   /** Les alentours de cette carte ; un piano de plus s'entend */
   private listen(): void {
     const { plan, room } = this.craft;
-    const scenery = craftScenery(plan);
+    const scenery = craftScenery(plan, this.lattice);
     const heard = JSON.stringify(scenery);
     if (heard !== this.heard) {
       this.heard = heard;

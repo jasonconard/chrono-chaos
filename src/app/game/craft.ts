@@ -1,6 +1,7 @@
 import { fillPoints } from "../craft/auto";
 import type { Blueprint } from "../craft/blueprint";
 import { buildRoom } from "../craft/build-room";
+import type { Lattice } from "../craft/lattice";
 import { SAMPLES, type SampleId } from "../craft/samples";
 import type { Baked } from "../craft/workshop";
 import type { Room } from "../sim/room";
@@ -53,9 +54,14 @@ export const openCraft = (id: string, from: Blueprint): Craft =>
   showCraft(id, fillPoints(from).plan);
 
 /** L'ouvre telle qu'elle est, pour la visiter : rien ne s'y place tout seul */
-export function showCraft(id: string, plan: Blueprint, baked?: Baked): Craft {
+export function showCraft(
+  id: string,
+  plan: Blueprint,
+  baked?: Baked,
+  lattice?: Lattice,
+): Craft {
   const start = performance.now();
-  const room = buildRoom(plan);
+  const room = buildRoom(plan, lattice);
   const report: CraftReport = { blocks: performance.now() - start };
   const craft: Craft = { id, plan, room, report, power: [1, 1, 1], baked };
   opened.set(room, craft);

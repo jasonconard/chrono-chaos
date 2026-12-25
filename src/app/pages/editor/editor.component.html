@@ -407,6 +407,18 @@
         (played)="play()"
       />
     }
+  } @error {
+    @if (visiting()) {
+      <div class="wait over">
+        <p role="alert">
+          L’écran de visite ne s’est pas chargé. Vérifiez la connexion, puis
+          rouvrez l’éditeur.
+        </p>
+        <button class="button" type="button" (click)="visiting.set(null)">
+          Compris
+        </button>
+      </div>
+    }
   }
   @if (naming()) {
     <app-map-name (closed)="naming.set(false)" />

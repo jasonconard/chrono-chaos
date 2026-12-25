@@ -193,11 +193,15 @@ kbd {
   border-top: 1.5px solid var(--line);
 }
 
+// (au bout de la ligne des familles : la bande cache le moins possible de la carte)
 .head {
+  position: absolute;
+  top: 3px;
+  right: var(--bar-x);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
+  gap: 12px;
+  font-size: 0.95rem;
 }
 
 .notice,
@@ -270,5 +274,11 @@ kbd {
     width: 344px;
     overflow-y: auto;
     border: 1.5px solid var(--line);
+  }
+
+  .head {
+    position: static;
+    justify-content: space-between;
+    margin-bottom: 8px;
   }
 }
