@@ -17,6 +17,13 @@ export interface Cup {
   readonly centre: readonly [number, number, number];
   readonly normale: readonly [number, number, number];
   readonly rayons: readonly [number, number, number];
+  /** Un couvre-nuque : derrière la tête, les cheveux rentrent aussi plus bas */
+  readonly nuque?: {
+    /** La hauteur de son bord */
+    readonly bas: number;
+    /** De côté, et vers l'arrière */
+    readonly rayons: readonly [number, number];
+  };
 }
 
 /** La fiche d'une pièce, écrite par design/roster/parts.py */

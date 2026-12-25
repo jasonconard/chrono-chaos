@@ -12,9 +12,9 @@ Terminée, à essayer (`src/app/sim/planet.ts`, [docs/maps.md](docs/maps.md)).
 | --- | --- | --- |
 | 🟠 | La carte et ses surprises | Parcours, sauts, tempête et tourelle : à essayer sur le téléphone, au doigt et à la manette |
 | 🟠 | Ses deux armes | Fusil cafteur et postillonneur : à essayer sur le téléphone |
-| 🟠 | Son décor et sa musique « Mirage » | Vaisseau, bunker, canyon, bêtes et végétation. Fluidité à mesurer sur le téléphone : 358 000 triangles et 91 appels de dessin au pire |
+| 🟠 | Son décor et sa musique « Mirage » | Vaisseau, bunker, canyon, bêtes et végétation. Fluidité à mesurer sur le téléphone |
 | 🟠 | Sa troupe | Commandant Vrac, Adjudante Grabuge et Broutille, dans « Équipage perdu » ; quatorze pièces de plus dans le créateur, pour les deux corps. Voix à juger |
-| 🔵 | Petits défauts des nouvelles pièces | Chignon et longs cheveux qui traversent le casque du désert, sacoche et plaques qui dépassent à genoux, lacets qui percent l'ourlet |
+| 🔵 | Petits défauts des nouvelles pièces | Sacoche et plaques qui dépassent à genoux ; lacets des bottines et des rangers qui percent l'ourlet (tige à baisser sous un pantalon) |
 | 🔵 | La tourelle en ligne | Hors service : la pose des joueurs ne dit pas qui la tient |
 
 ## À essayer : Villa Sépulcre
@@ -25,12 +25,12 @@ Terminée, à essayer (`src/app/sim/manor.ts`, [docs/maps.md](docs/maps.md)).
 | --- | --- | --- |
 | 🟠 | La carte | Cour, serre, cimetière, manoir sur deux niveaux et labo caché : à essayer sur le téléphone |
 | 🟠 | Ses surprises | Fusil piégé, passages secrets, orage et coupures, fenêtres qui éclatent : à essayer, et les sons à écouter |
-| 🟠 | Son décor et sa musique | Toutes les pièces, la cour, le jardin et les souterrains ; valse au clavecin et à l'orgue. Fluidité à mesurer sur le téléphone : 384 000 triangles et 100 appels de dessin au pire |
+| 🟠 | Son décor et sa musique | Toutes les pièces, la cour, le jardin et les souterrains ; valse au clavecin et à l'orgue. Fluidité à mesurer sur le téléphone |
 | 🟠 | Coupure de courant | La cour a été éclaircie : à juger sur le téléphone |
 | 🟠 | Zombies et mutants | Mademoiselle Suaire, Père Compost, Monsieur Canapé, Berthe Rogaton, Professeur Démesure et Girolle : leur marche, leurs voix râpeuses, la tête qui saute (avec et sans gore) |
 | 🟠 | Créateur : de quoi faire un mort-vivant | 27 pièces pour chaque corps ; un personnage créé avec elles perd la tête lui aussi. À essayer pour chaque corps, puis en partie |
 | ❓ | Morts-vivants créés | Les faire marcher en traînant les pieds, et les laisser entrer dans la horde ? |
-| 🔵 | Petits défauts | Accroupi, une pointe de robe perce le tablier (Robe de service, Robe à pois) ; rubans de la coiffe à travers un chignon bas ; bras de Berthe Rogaton à l'arc |
+| 🔵 | Petits défauts | Accroupi, doublure et tablier se croisent (Robe de service, Robe à pois : jupe à refaire) ; rubans de la coiffe à travers un chignon bas (variante à dessiner) ; bras de Berthe Rogaton à l'arc |
 | 🟠 | Mode Horde | Vagues, répit, points et fin de partie : à essayer, la difficulté surtout. Seulement sur la Villa, et pas en ligne |
 
 ## Programme décidé le 24 décembre 2026
@@ -40,13 +40,13 @@ Dans l'ordre, après la Planète K et la Villa Sépulcre.
 | État | Sujet | Détail |
 | --- | --- | --- |
 | 🟠 | Les six cartes auditées et enrichies | Détails, défauts corrigés : à regarder, avec la fluidité et le chargement sur le téléphone |
-| 🔵 | Marge de performance | Bourbon Alley est à 93 appels de dessin, la Planète K à 95, pour une limite de 100 : alléger avant d'ajouter. Maillage « relief4 » de la Planète K signalé invalide à l'export |
+| 🟠 | Marge de performance | Au pire 63 appels de dessin à 5 bots, 69 à 9 bots, 77 en Zones sur la Planète K (limite 100). Les triangles n'ont pas baissé : jusqu'à 385 000 sur la Planète K à 9 bots. À mesurer sur le téléphone |
 | ❓ | Villa : le labo | Les bots n'y passent que 6 % du temps : un soin à la cave, ou une arme plus forte près des cuves |
 | ❓ | Villa : le tunnel | 20 m tout droit sans abri : une niche, ou une sortie au milieu |
 | ❓ | Tour : les serveurs | Pièce sombre et étroite : une seconde issue, ou une arme de près |
 | 🟠 | Six personnages loufoques | Barbotin, Odile Cabriole, Achille Thermidor, Anatole Piquant, Honoré Ramier et Fulgence Cagouille, avec 20 pièces au créateur : à essayer |
 | 🟠 | Deux autres loufoques | Hortense Croquetout, plante carnivore, et Enguerrand Coprin, champignon chevalier : à essayer |
-| 🔵 | Petits défauts des nouveaux | Nom long coupé dans la barre du haut en match ; mèche sous l'arrière du calot |
+| 🔵 | Petits défauts des nouveaux | Mèche sous l'arrière du calot : calot à élargir ; rentrer les cheveux découvre le crâne |
 | ❓ | Personnages créés très chargés | Certaines combinaisons (chaudière, heaume de coprin, cheveux frisés) atteignent 15 000 triangles, pour un repère de 10 000 : limiter, alléger les pièces, ou accepter ? |
 | ❓ | Ville : une épicerie ouverte | Aujourd'hui pleine ; une boutique à deux portes donnerait un passage à l'ouest, vers la zone C |
 | ❓ | Ville : les revolvers du saloon | Abrités derrière le comptoir ; sur la scène ou à l'étage, il faudrait s'exposer |

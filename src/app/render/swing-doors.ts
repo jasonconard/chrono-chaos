@@ -1,5 +1,6 @@
-import { Group, Object3D } from "three/webgpu";
+import { Group, type Mesh, type Object3D } from "three/webgpu";
 import type { Fighter } from "../sim/fighter";
+import { Racks } from "./racks";
 import { createSwing, stepSwing } from "./swing";
 
 export interface Doorway {
@@ -27,13 +28,22 @@ export class SwingDoors {
 
   /** `half` : la demi-largeur du passage (m) */
   constructor(
-    leaf: Object3D,
+    leaf: Mesh,
     places: readonly Doorway[],
     private readonly half: number,
   ) {
+    const racks = new Racks(() => leaf);
+    const copy = () => {
+      const hook = racks.make(leaf.name);
+      hook.position.copy(leaf.position);
+      hook.quaternion.copy(leaf.quaternion);
+      hook.scale.copy(leaf.scale);
+      return hook;
+    };
+    this.root.add(racks.root);
     this.doors = places.map((at) => {
       const frame = new Group();
-      const [left, right] = [leaf.clone(), leaf.clone()];
+      const [left, right] = [copy(), copy()];
       left.position.x = -half;
       right.position.x = half;
       right.rotation.y = Math.PI;

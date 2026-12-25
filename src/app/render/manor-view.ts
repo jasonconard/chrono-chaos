@@ -1,7 +1,6 @@
 import {
   Group,
   Mesh,
-  MeshBasicMaterial,
   MeshLambertMaterial,
   NearestFilter,
   Object3D,
@@ -30,6 +29,7 @@ import { StormSky } from "./manor-sky";
 import { MOODS } from "./moods";
 import { Bats } from "./night";
 import { blockGeometry } from "./room-view";
+import { shadowOnly } from "./shadow-only";
 
 const PARTS = [
   ...(["shelf", "hearth", "slab", "gate", "wheel", "beast", "wing"] as const),
@@ -219,11 +219,7 @@ const isLoose = (name: string): boolean =>
 function shade(): Mesh {
   const solid = MANOR.blocks.filter(({ open, edge }) => !open && !edge);
   const boxes = solid.map((block) => blockGeometry(block));
-  const mesh = new Mesh(
-    mergeGeometries(boxes),
-    new MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
-  );
+  const mesh = shadowOnly(mergeGeometries(boxes));
   boxes.forEach((box) => box.dispose());
-  mesh.castShadow = true;
   return mesh;
 }

@@ -24,6 +24,18 @@ describe("le haut de l'écran", () => {
     expect(text(".clock")).toBe("2:14");
   });
 
+  it("met un nom long sur deux lignes, un court sur une", async () => {
+    const long = async (rival: string) => {
+      const { page } = await show({ rival });
+      const name = page.querySelector(".rival small")!.classList;
+      // (et la barre s'élargit)
+      const wide = page.querySelector(".top")!.classList.contains("wide");
+      return [name.contains("long"), wide];
+    };
+    expect(await long("Hortense Croquetout")).toEqual([true, true]);
+    expect(await long("Sigrun")).toEqual([false, false]);
+  });
+
   it("montre mon chrono en compte à rebours, et s'alarme sous dix secondes", async () => {
     const calm = await show({ mode: "countdown", goal: 100, left: 11 });
     expect(calm.text(".score")).toBe("3 victimes");

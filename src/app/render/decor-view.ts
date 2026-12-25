@@ -16,6 +16,7 @@ import { createRng } from "../sim/rng";
 import { pixelTexture } from "./pixel-textures";
 import type { Decor } from "./decor";
 import { dome } from "./dome";
+import { oneShadow } from "./shadow-only";
 import { SwingDoors } from "./swing-doors";
 import { type Beasts, TownLife } from "./town-life";
 
@@ -64,13 +65,14 @@ export class DecorView implements Decor {
     decor.forEach((mesh) => (mesh.receiveShadow = true));
     this.weeds = new InstancedMesh(weed.geometry, weed.material, WEEDS.length);
     this.weeds.frustumCulled = false;
-    [...decor, leaf, this.weeds].forEach((mesh) => (mesh.castShadow = true));
+    leaf.castShadow = this.weeds.castShadow = true;
     this.doors = new SwingDoors(leaf, DOORS, HALF);
     this.doors.onPush = (x, z) => this.onNoise?.("doors", x, z);
     this.root.add(this.doors.root);
     this.life = new TownLife(beasts, weed.material as MeshLambertMaterial);
     this.root.add(
       ...decor,
+      oneShadow(decor),
       this.weeds,
       this.life.root,
       far,

@@ -19,6 +19,7 @@ import type { Arsenal } from "./arsenal";
 import { CharacterView } from "./character-view";
 import { disposeTree } from "./dispose";
 import { LostHead } from "./lost-head";
+import { Hook } from "./racks";
 import { type Severed, sever } from "./severed";
 import { Stains } from "./stains";
 
@@ -152,7 +153,7 @@ export class FighterView {
   private left = false;
   /** Ce qu'il tient, dans une main ou dans les deux */
   private held: WeaponDef | null = null;
-  private guns: readonly Mesh[] = [];
+  private guns: readonly Hook[] = [];
   private readonly hands: Readonly<Record<"R" | "L", Object3D>>;
   private swing = 0;
   private drawn = 0;
@@ -421,14 +422,14 @@ export class FighterView {
       return;
     }
     this.held = def;
-    this.guns.forEach((gun) => gun.removeFromParent());
+    this.guns.forEach((gun) => this.arsenal.racks.drop(gun));
     const { hold, id } = def;
     const sides =
       hold === "pair"
         ? (["R", "L"] as const)
         : ([STRUNG[hold] ? "L" : "R"] as const);
     this.guns = sides.map((side) => {
-      const gun = this.arsenal.make(id);
+      const gun = this.arsenal.hang(id);
       gun.quaternion.set(0, Math.SQRT1_2, Math.SQRT1_2, 0);
       gun.castShadow = this.shaded;
       this.hands[side].add(gun);
@@ -462,7 +463,8 @@ export class FighterView {
     if (on !== this.shaded) {
       this.shaded = on;
       this.root.traverse((object) => {
-        object.castShadow = on && object instanceof Mesh;
+        object.castShadow =
+          on && (object instanceof Mesh || object instanceof Hook);
       });
       if (this.severed) {
         this.severed.head.castShadow = on;

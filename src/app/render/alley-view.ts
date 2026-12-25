@@ -7,7 +7,6 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
-  MeshBasicMaterial,
   MeshBasicNodeMaterial,
   MeshLambertMaterial,
   MeshLambertNodeMaterial,
@@ -41,6 +40,7 @@ import { AlleyLife, MOVERS, type Movers } from "./alley-life";
 import { gloss, glimpse } from "./alley-rooms";
 import { night } from "./night";
 import { blockGeometry } from "./room-view";
+import { shadowOnly } from "./shadow-only";
 
 /** La plus forte lumière rangée dans la couleur des sommets (voir alley.py) */
 const BRIGHT = 2.5;
@@ -164,12 +164,8 @@ export class AlleyView implements Decor {
 function shade(): Mesh {
   const solid = ALLEY.blocks.filter(({ open, edge }) => !open && !edge);
   const boxes = solid.map((block) => blockGeometry(block));
-  const mesh = new Mesh(
-    mergeGeometries(boxes),
-    new MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
-  );
+  const mesh = shadowOnly(mergeGeometries(boxes));
   boxes.forEach((box) => box.dispose());
-  mesh.castShadow = true;
   return mesh;
 }
 

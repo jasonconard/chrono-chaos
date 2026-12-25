@@ -277,7 +277,7 @@ export class Shooting {
       this.effects.trail(at),
     );
     stage.scene.add(this.effects.root, targets.root, this.pickups.root);
-    stage.scene.add(this.bombs.root, this.arc.root);
+    stage.scene.add(this.bombs.root, this.arc.root, arsenal.racks.root);
     this.pebbles = new PebblesView(world.arrows);
     this.plasma = new PlasmaView(world.arrows);
     stage.scene.add(this.arrows.mesh, this.pebbles.mesh);

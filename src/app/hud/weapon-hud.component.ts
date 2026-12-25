@@ -25,6 +25,7 @@ const KEYS = {
     <div
       class="top"
       [class.wide]="
+        long() ||
         (limit() ?? 0) >= 50 ||
         hud().mode === 'virus' ||
         horde() ||
@@ -98,7 +99,7 @@ const KEYS = {
             @if (hud().place > 1) {
               <app-icon name="trophy" />
             }
-            <small>{{ hud().rival }}</small>
+            <small [class.long]="long()">{{ hud().rival }}</small>
             {{ escort() ? clock(hud().rivalScore) : hud().rivalScore }}
           </p>
         }
@@ -274,6 +275,11 @@ export class WeaponHudComponent {
   });
   /** Au-delà, un nombre au lieu d'une balle dessinée pour chacune */
   protected readonly MANY = 12;
+  /** Lettres d'un nom qui tiennent sur une ligne, en haut de l'écran */
+  private readonly line = 9;
+  protected readonly long = computed(
+    () => this.hud().mode !== "virus" && this.hud().rival.length > this.line,
+  );
   protected readonly rounds = computed(() => {
     const { ammo, magazine, reloading } = this.hud();
     return Array.from({ length: magazine }, (_, i) => !reloading && i < ammo);
