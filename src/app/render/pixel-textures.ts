@@ -7,15 +7,15 @@ import {
 } from "three/webgpu";
 import type { Block } from "../sim/room";
 
-type Rgb = readonly [number, number, number];
+export type Rgb = readonly [number, number, number];
 const SIZE = 64;
 
 /** Bruit reproductible, 0 à 1 */
-const grain = (x: number, y: number, seed: number) => {
+export const grain = (x: number, y: number, seed: number) => {
   const n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453;
   return n - Math.floor(n);
 };
-const shade = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k];
+export const shade = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k];
 
 /** Couleur de chaque texel : provisoire, en attendant les textures PixelLab */
 type Look = Block["look"];
@@ -83,11 +83,14 @@ const PAINT: Record<Look, (x: number, y: number) => Rgb> = {
 };
 
 /** Une texture de 64 px : texels nets de près, adoucis de loin */
-export function pixelTexture(look: Look): DataTexture {
+export const pixelTexture = (look: Look): DataTexture => painted(PAINT[look]);
+
+/** La même, d'après la couleur de chaque texel */
+export function painted(paint: (x: number, y: number) => Rgb): DataTexture {
   const data = new Uint8Array(SIZE * SIZE * 4);
   for (let y = 0; y < SIZE; y++) {
     for (let x = 0; x < SIZE; x++) {
-      const [r, g, b] = PAINT[look](x, y);
+      const [r, g, b] = paint(x, y);
       data.set(
         [Math.min(255, r), Math.min(255, g), Math.min(255, b), 255],
         (y * SIZE + x) * 4,

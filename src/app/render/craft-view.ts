@@ -35,10 +35,10 @@ import { CraftDoors } from "./craft-doors";
 import { CraftSky } from "./craft-sky";
 import type { Decor } from "./decor";
 import { discard, disposeTree } from "./dispose";
+import { type Horizon, horizonFor } from "./horizon";
 import { KIT } from "./kit-files";
 import { LooseThings, type Missing, litGeometry } from "./loose-things";
 import { LAMPLIGHT } from "./moods";
-import { pixelTexture } from "./pixel-textures";
 import { shadowOnly } from "./shadow-only";
 
 /** Ce qu'il reste du ciel au fond d'une pièce sans fenêtre : on y voit encore */
@@ -97,21 +97,13 @@ export class CraftView implements Decor {
     map: Texture,
     /** Le kit, lu à la première retouche seulement */
     private readonly kit: ArrayBuffer,
+    horizon: Horizon,
   ) {
     this.plan = last.plan;
     this.lattice = new Lattice(craft.plan);
-    const { bounds } = this.lattice;
-    const [dx, dz] = shiftOf({ bounds });
-    const [left, back] = [bounds.x + dx, bounds.z + dz];
-    const edges = {
-      left,
-      back,
-      right: left + bounds.w,
-      front: back + bounds.d,
-    };
-    this.sky = new CraftSky(craft.plan.mood, edges, last.made.blocks);
-    const earth = pixelTexture("sand");
-    this.maps = [map, earth];
+    this.sky = new CraftSky(craft.plan.mood, horizon, last.made.blocks);
+    const earth = horizon.ground;
+    this.maps = [map];
     this.painted = this.material(texture(map, uv()).rgb);
     this.sand = this.material(texture(earth, positionWorld.xz.div(2)).rgb);
     this.stepsTo(last).forEach((step) => step());
@@ -122,9 +114,10 @@ export class CraftView implements Decor {
   static async load(craft: Craft): Promise<CraftView> {
     const { report, plan } = craft;
     const start = performance.now();
-    const [kit, map] = await Promise.all([
+    const [kit, map, horizon] = await Promise.all([
       fetchKit(),
       new TextureLoader().loadAsync(`${KIT}.webp`),
+      horizonFor(plan),
     ]);
     map.magFilter = NearestFilter;
     map.colorSpace = SRGBColorSpace;
@@ -135,7 +128,7 @@ export class CraftView implements Decor {
       craft.baked && sameShell(craft.baked.plan, plan) ? craft.baked : null;
     const baked = ready ?? (await bake(craft, kit));
     const done = performance.now();
-    const view = new CraftView(craft, baked, map, kit);
+    const view = new CraftView(craft, baked, map, kit, horizon);
     await view.hang(baked);
     // (sinon, le kit n'a pas à être lu)
     const { gone, fresh } = changesOf(baked.plan, plan);
@@ -221,6 +214,7 @@ export class CraftView implements Decor {
     this.gone = true;
     this.steps = [];
     this.loose?.dispose();
+    this.sky.dispose();
     disposeTree(this.root);
     [this.painted, this.sand, ...this.maps].forEach((one) => one.dispose());
   }

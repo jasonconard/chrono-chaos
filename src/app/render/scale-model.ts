@@ -13,6 +13,7 @@ import {
   SRGBColorSpace,
   type Texture,
   TextureLoader,
+  Vector3,
   Vector4,
 } from "three/webgpu";
 import {
@@ -30,7 +31,13 @@ import {
   vec3,
 } from "three/tsl";
 import { BRIGHT } from "../craft/bake";
-import { FREE_WALL, type Side, STOREY, type Thing } from "../craft/blueprint";
+import {
+  type Era,
+  FREE_WALL,
+  type Side,
+  STOREY,
+  type Thing,
+} from "../craft/blueprint";
 import { LOW } from "../craft/caps";
 import type { Model } from "../craft/model";
 import type { Ray } from "../craft/pick";
@@ -42,9 +49,9 @@ import { type Carried, type Ghost, Marks, type Volume } from "./marks";
 import { type Hour, MODEL_LIGHTS } from "./moods";
 import { FOV, Orbit } from "./orbit";
 import { pixelRatio } from "./pixel-ratio";
-import { pixelTexture } from "./pixel-textures";
 import { type CreatedRenderer, createRenderer } from "./renderer-factory";
 import { PHOTO, postcard } from "./snapshot";
+import { soilOf } from "./soils";
 
 export type { Carried, Ghost, Volume } from "./marks";
 
@@ -53,7 +60,9 @@ const FALL = 14;
 /** Les étages d'en dessous restent dans l'ombre de celui qu'on regarde */
 const DEEP = 0.5;
 /** Un sable plus soutenu que les planchers : les salles s'en détachent */
-const EARTH = vec3(0.84, 0.65, 0.47);
+const EARTH = new Vector3(0.84, 0.65, 0.47);
+/** Les sols des autres horizons gardent leur couleur, un peu assombrie */
+const SOIL = new Vector3(0.74, 0.76, 0.8);
 /** Les creux tirent vers le bleu du ciel */
 const COOL = vec3(0.86, 0.92, 1.12);
 
@@ -76,6 +85,10 @@ export class ScaleModel {
   private readonly paint: MeshLambertNodeMaterial;
   private readonly sand: MeshLambertNodeMaterial;
   private readonly maps: readonly Texture[];
+  /** La matière du terrain suit l'horizon de la carte (soils.ts) */
+  private horizon: Era = "town";
+  private readonly soil = texture(soilOf("town"), positionWorld.xz.div(2));
+  private readonly tint = uniform(EARTH.clone());
   /** Où en est la coupe, par côté : nord, sud, ouest, est (0 : entier, 1 : coupé) */
   private readonly cut = uniform(new Vector4());
   private readonly floor = uniform(0);
@@ -111,12 +124,9 @@ export class ScaleModel {
     private readonly gpu: CreatedRenderer,
     map: Texture,
   ) {
-    const earth = pixelTexture("sand");
-    this.maps = [map, earth];
+    this.maps = [map];
     this.paint = this.material(texture(map, uv()).rgb);
-    this.sand = this.material(
-      texture(earth, positionWorld.xz.div(2)).rgb.mul(EARTH),
-    );
+    this.sand = this.material(this.soil.rgb.mul(this.tint));
     this.held = new CarriedView(this.paint, geometryOf, () => this.wake());
     this.scene.add(this.sky, this.sun, this.body);
     this.scene.add(this.held.root, this.marks.root);
@@ -130,7 +140,7 @@ export class ScaleModel {
   }
 
   /** Remplace la maquette ; l'ancienne reste à l'écran jusque-là */
-  show({ zones, ground, shift, shown, hour, glow }: Model): void {
+  show({ zones, ground, shift, shown, hour, horizon, glow }: Model): void {
     if (this.gone) {
       return;
     }
@@ -145,6 +155,7 @@ export class ScaleModel {
       body.add(new Mesh(geometryOf(ground, last), this.sand));
     }
     this.light(hour ?? "dusk");
+    this.lay(horizon ?? "town");
     const first = this.body.children.length === 0;
     this.clear();
     this.body = body;
@@ -219,6 +230,7 @@ export class ScaleModel {
     this.clear();
     disposeTree(this.scene);
     [this.paint, this.sand, ...this.maps].forEach((one) => one.dispose());
+    this.soil.value.dispose();
     this.gpu.renderer.dispose();
   }
 
@@ -232,6 +244,16 @@ export class ScaleModel {
     this.sun.intensity = sun[1];
     this.sun.position.set(...from);
     this.lamps.value = lamps;
+  }
+
+  /** Change le sol, si la carte change d'horizon */
+  private lay(horizon: Era): void {
+    if (horizon !== this.horizon) {
+      this.horizon = horizon;
+      this.soil.value.dispose();
+      this.soil.value = soilOf(horizon);
+      this.tint.value.copy(horizon === "town" ? EARTH : SOIL);
+    }
   }
 
   private clear(): void {

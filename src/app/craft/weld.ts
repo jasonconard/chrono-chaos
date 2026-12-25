@@ -4,6 +4,7 @@ import { dressOf } from "./dresses";
 import type { Kit, KitPart } from "./kit";
 import { GROUND, type Lattice, each } from "./lattice";
 import type { Placed, Plane } from "./place-pieces";
+import { partsOf } from "./rim-pieces";
 
 /** Un gros maillage : tout ce qui se dessine d'un coup, dans un carré de la carte */
 export interface Zone {
@@ -48,7 +49,7 @@ function toneOf(hex: string): readonly [number, number, number] {
 
 /** Des pièces fines : leur lumière ne varie presque pas d'un bord à l'autre */
 const SLIM =
-  /^(balustrade|pote|rampe|frise|cloture|cha|corniche|fronton-|volets|poutre)/;
+  /^(balustrade|pote|rampe|frise|cloture|cha|corniche|fronton-|volets|poutre|rive-)/;
 
 /** Des tableaux qui grandissent, pour un maillage dont on ne sait pas la taille */
 class Pile {
@@ -179,7 +180,7 @@ export function terrain(lattice: Lattice): Zone {
 export function weld(placed: readonly Placed[], kit: Kit, zone = ZONE): Zone[] {
   const piles = new Map<string, Pile>();
   for (const one of placed) {
-    const parts = kit.get(one.piece);
+    const parts = partsOf(kit, one.piece);
     if (!parts) {
       throw new Error(`Le kit n'a pas de pièce « ${one.piece} »`);
     }

@@ -123,12 +123,12 @@ Fichiers à lui : `design/horizons/`, `src/assets/horizons/`, `src/app/render/{h
 - `rims.ts` : `rimOf(plan, side): Rim`, et les pièces de chaque bord, écrites en code comme celles de `caps.ts` (le fichier du kit est au bloc A). **Clôture** : comme aujourd'hui, les balles passent. **Mur** : 3 m, les arrête. **Rochers** : irréguliers, de 2,5 à 4 m, les arrêtent. **Vide** : le sol s'arrête net, falaise visible, on tombe et on meurt.
 - Aucun bord ne se franchit, même en grimpant sur un bâtiment ou un meuble voisin (6 m d'arrêt invisible, comme la clôture actuelle), sauf le vide.
 - `build-room.ts` : le sol `beyond` disparaît du côté du vide, `abyss` est posé ; les coins entre deux bords différents se ferment.
-- [ ] Tests, sur les quatre côtés : on ne sort pas par un bord fermé ; une balle passe la clôture, pas le mur ; on tombe du côté du vide et nulle part ailleurs ; les bots n'y tombent pas pendant une partie de deux minutes ; sans `edges`, la carte est identique à avant. Commit.
+- [x] Tests, sur les quatre côtés : on ne sort pas par un bord fermé ; une balle passe la clôture, pas le mur ; on tombe du côté du vide et nulle part ailleurs ; les bots n'y tombent pas pendant une partie de deux minutes ; sans `edges`, la carte est identique à avant. Commit.
 
 ### Tâche 4 : le contrôle et le vide
 
 - `check.ts` et `repair.ts` : nouvel avertissement quand la porte d'une salle ou d'un bâtiment donne à moins de 1 m d'un vide. Pas de réparation automatique : « Voir » y mène.
-- [ ] Tests : signalé, puis plus signalé quand le bord devient une clôture. Commit.
+- [x] Tests : signalé, puis plus signalé quand le bord devient une clôture. Commit.
 
 ### Tâche 5 : cinq horizons de plus
 
@@ -143,7 +143,7 @@ export interface Horizon { readonly root: Group; readonly ground: Texture; dispo
 - `design/horizons/` : un script qui tire le lointain de chaque carte vers `src/assets/horizons/<era>.glb`, 15 000 triangles, 700 Ko et 2 appels de dessin au plus. Ce qui était calé sur la carte d'origine s'écarte pour laisser 80 × 80 m libres, sans se déformer.
 - Du côté d'un vide, le sol du lointain commence en contrebas. Gratte-ciel : la carte est un toit, la ville est dessous de tous les côtés.
 - Moment et météo : les matières du lointain suivent `craftMood`, comme les plateaux du désert aujourd'hui.
-- [ ] Tests : rien du lointain dans les 80 × 80 m ; tout est libéré par `dispose()` ; fichier absent : le désert. Les 54 combinaisons regardées une par une, sur une planche d'images. Commit.
+- [x] Tests : rien du lointain dans les 80 × 80 m ; tout est libéré par `dispose()` ; fichier absent : le désert. Les 54 combinaisons regardées une par une, sur une planche d'images. Commit.
 
 ## Bloc C : l'éditeur (agent 3)
 

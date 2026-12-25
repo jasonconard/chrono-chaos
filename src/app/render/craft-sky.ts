@@ -1,25 +1,21 @@
 import {
-  Color,
   Group,
   type Mesh,
-  type MeshBasicMaterial,
-  MeshBasicNodeMaterial,
-  type MeshLambertMaterial,
   type Node,
   type Object3D,
   Vector3,
 } from "three/webgpu";
-import { attribute, color, mix, uniform } from "three/tsl";
+import { uniform } from "three/tsl";
 import type { Mood as Setting } from "../craft/blueprint";
 import type { Block } from "../sim/room";
 import { stormOf } from "../sim/storm";
 import type { World } from "../sim/world";
-import { type Edges, desert, mesas } from "./desert";
 import { type Stop, dome } from "./dome";
+import type { Horizon } from "./horizon";
 import { StormSky } from "./manor-sky";
 import { type Hour, type Weather, craftMood } from "./moods";
 import { night } from "./night";
-import { Rain, SOAKED } from "./rain";
+import { Rain } from "./rain";
 import { coverOf } from "./rain-cover";
 import { Sandstorm } from "./sandstorm";
 
@@ -99,21 +95,6 @@ const SKIES = {
   },
 } as const satisfies Record<Weather, Record<Hour, readonly Stop[] | undefined>>;
 
-/** Vers quelle couleur les plateaux du lointain s'effacent, et de combien */
-const FAR: Record<Weather, Record<Hour, readonly [string, number] | null>> = {
-  clear: {
-    ...{ day: ["#cfdadb", 0.3], dusk: null, night: ["#222b55", 0.965] },
-  },
-  rain: {
-    day: ["#93a1ab", 0.9],
-    ...{ dusk: ["#8f7485", 0.88], night: ["#1a2136", 0.97] },
-  },
-  sand: {
-    day: ["#dcb983", 0.55],
-    ...{ dusk: ["#d48f55", 0.5], night: ["#403640", 0.95] },
-  },
-};
-
 /** La couleur des gouttes, et celle des grains de sable */
 const DROPS: Record<Hour, string> = {
   ...{ day: "#dfeaf2", dusk: "#f0d8d4", night: "#9fb2dc" },
@@ -124,8 +105,8 @@ const GRAINS: Record<Hour, string> = {
 
 /**
  * Tout ce qui entoure une carte faite de modules, selon son heure et son temps : le ciel,
- * le désert, les plateaux au loin, la pluie ou le sable. Un soir clair est celui des
- * premières cartes, à l'identique.
+ * son horizon, la pluie ou le sable. Un soir clair dans le désert est celui des premières
+ * cartes, à l'identique.
  */
 export class CraftSky {
   readonly root = new Group();
@@ -134,22 +115,25 @@ export class CraftSky {
   /** La force de la tempête de sable : elle avale aussi le lointain */
   private readonly veil = uniform(0);
 
-  constructor(setting: Setting = {}, edges: Edges, blocks: readonly Block[]) {
+  /** Le ciel, quand le lointain va plus loin que lui : il suit l'œil */
+  private readonly above: Object3D | null = null;
+
+  constructor(
+    setting: Setting = {},
+    private readonly horizon: Horizon,
+    blocks: readonly Block[],
+  ) {
     const { hour = "dusk", weather = "clear" } = setting;
     const mood = craftMood(setting);
-    const ground = desert(edges);
-    const far = mesas(0);
-    this.root.add(ground, this.sky(hour, weather, mood.from), far);
-    const fade = FAR[weather][hour];
-    if (fade) {
-      this.fade(far, fade, mood.haze![0]);
+    const sky = this.sky(hour, weather, mood.from);
+    this.root.add(sky, horizon.root);
+    horizon.follow(setting, this.veil);
+    if (horizon.wide) {
+      this.above = behind(sky);
     }
     if (weather === "rain") {
       this.rain = new Rain(coverOf(blocks), DROPS[hour]);
       this.root.add(this.rain.mesh);
-      // (le désert est mouillé comme le terrain, qui le continue)
-      const { material } = ground as Mesh<never, MeshLambertMaterial>;
-      material.color = new Color(...SOAKED);
     }
     if (weather === "sand") {
       this.sand = new Sandstorm(mood.haze![0], GRAINS[hour]);
@@ -163,6 +147,9 @@ export class CraftSky {
   }
 
   update(dt: number, world: World, eye: Object3D): void {
+    if (this.above) {
+      eye.getWorldPosition(this.above.position);
+    }
     this.rain?.update(dt, eye);
     if (this.sand) {
       const { force } = stormOf(world);
@@ -190,20 +177,20 @@ export class CraftSky {
     return night(light, stops);
   }
 
-  /** Repeint les plateaux du lointain : la nuit les noie, une tempête les efface */
-  private fade(
-    far: Mesh,
-    [toward, share]: readonly [string, number],
-    haze: string,
-  ): void {
-    (far.material as MeshBasicMaterial).dispose();
-    const material = new MeshBasicNodeMaterial({ fog: false });
-    const kept = attribute<"vec3">("color", "vec3");
-    material.colorNode = mix(
-      mix(kept, color(toward), share),
-      color(haze),
-      this.veil,
-    );
-    far.material = material;
+  /** Les textures du lointain ne sont pas dans la scène : `disposeTree` ne les voit pas */
+  dispose(): void {
+    this.horizon.dispose();
   }
+}
+
+/** Dessine ce ciel avant tout le reste, sans rien cacher derrière lui */
+function behind(sky: Object3D): Object3D {
+  sky.traverse((one) => {
+    one.renderOrder = -1;
+    const { material } = one as Partial<Mesh>;
+    for (const matter of [material ?? []].flat()) {
+      matter.depthWrite = false;
+    }
+  });
+  return sky;
 }

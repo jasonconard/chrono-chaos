@@ -16,6 +16,7 @@ import {
   type PointKind,
 } from "./blueprint";
 import { Clutter } from "./clutter";
+import { ledgesOf } from "./ledges";
 import { AREAS, BASES, modesOf } from "./modes";
 import { placeAt, pointsOf } from "./points";
 
@@ -31,7 +32,9 @@ export type Fault =
   /** On n'y entre pas, ou plus de la moitié est bouchée */
   | { readonly kind: "lonely" | "cramped"; readonly hall: number }
   /** Un point où l'on n'arrive pas */
-  | { readonly kind: "lost"; readonly pick: Choice };
+  | { readonly kind: "lost"; readonly pick: Choice }
+  /** Sa porte donne à moins d'un mètre d'un vide : à chacun de voir */
+  | { readonly kind: "ledge"; readonly pick: Choice };
 
 export interface Report {
   /** Du plus grave au plus léger ; huit au plus */
@@ -76,6 +79,9 @@ export function inspect(plan: Blueprint): Report {
       ...({ kind: "lost", pick, blocks: [], at } as const),
     })),
     ...lonely.map((hall) => room("lonely", hall)),
+    ...ledgesOf(plan, floor.lattice).map(
+      (ledge) => ({ kind: "ledge", ...ledge, blocks: [] }) as const,
+    ),
     // (sur une petite carte, autant qu'il en tient)
     ...count(
       ...(["spawns", spawns.length] as const),
