@@ -6,11 +6,14 @@
  *
  *     node tools/decor-shapes.mjs
  *
- * écrit design/decors/shapes.json (toutes les pièces, avec leur note) et
- * src/app/craft/shapes.ts (celles du kit seulement, voir PIECES).
+ * écrit design/decors/shapes.json (toutes les pièces, avec leur note), et pour celles du
+ * kit seulement (voir PIECES), src/app/craft/shapes.ts et src/app/craft/sizes.ts : à
+ * relancer après design/kit/western.py.
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { format } from "prettier";
 import { PIECES } from "../design/kit/pieces.mjs";
+import { kitSizes } from "./kit-sizes.mjs";
 
 /** Boîtes par objet, au plus, et ce que chacune doit rapporter (part de l'objet) */
 const MOST = 7;
@@ -345,11 +348,20 @@ writeFileSync(
     .map(([key, one]) => `${JSON.stringify(key)}: ${JSON.stringify(one)}`)
     .join(",\n")}\n}\n`,
 );
-const kit = PIECES.filter((id) => all[`town/${id}`]).map((id) => {
-  const { hull, boxes } = all[`town/${id}`];
-  return `  ${JSON.stringify(id)}: ${JSON.stringify({ hull, boxes })},`;
-});
-writeFileSync(
+const shapes = Object.fromEntries(
+  PIECES.filter((id) => all[`town/${id}`]).map((id) => {
+    const { hull, boxes } = all[`town/${id}`];
+    return [id, { hull, boxes }];
+  }),
+);
+/** Un objet par ligne ; Prettier fait le reste */
+const table = (rows) =>
+  Object.entries(rows)
+    .map(([id, row]) => `  ${JSON.stringify(id)}: ${JSON.stringify(row)},`)
+    .join("\n");
+const write = async (path, text) =>
+  writeFileSync(path, await format(text, { parser: "typescript" }));
+await write(
   "src/app/craft/shapes.ts",
   `// Fichier écrit par tools/decor-shapes.mjs : ne pas le modifier à la main.
 
@@ -364,7 +376,21 @@ export interface Shape {
 
 /** Un objet absent d'ici se traverse */
 export const SHAPES: Readonly<Record<string, Shape>> = {
-${kit.join("\n")}
+${table(shapes)}
+};
+`,
+);
+await write(
+  "src/app/craft/sizes.ts",
+  `// Fichier écrit par tools/decor-shapes.mjs : ne pas le modifier à la main.
+
+import type { Box } from "./shapes";
+
+/** Objet par objet : la boîte qui le contient, autour de son origine (m), et son poids */
+export const SIZES: Readonly<
+  Record<string, readonly [box: Box, triangles: number]>
+> = {
+${table(kitSizes(shapes))}
 };
 `,
 );

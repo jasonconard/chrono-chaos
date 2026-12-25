@@ -7,6 +7,7 @@
 import { build } from "esbuild";
 import { readFileSync } from "node:fs";
 import { PIECES as WANTED } from "../design/kit/pieces.mjs";
+import { kitSizes } from "./kit-sizes.mjs";
 
 const source = `
 export * from "./src/app/craft/samples";
@@ -19,6 +20,8 @@ export * from "./src/app/craft/bake";
 export * from "./src/app/craft/lamps";
 export * from "./src/app/craft/tracer";
 export * from "./src/app/craft/pieces";
+export * from "./src/app/craft/shapes";
+export * from "./src/app/craft/sizes";
 export { Nav } from "./src/app/sim/nav";
 `;
 const { outputFiles } = await build({
@@ -47,6 +50,15 @@ const odd = [
 ];
 if (odd.length) {
   throw new Error(`Pièces en désaccord avec le kit : ${odd.join(", ")}`);
+}
+const sizes = kitSizes(craft.SHAPES);
+const stale = WANTED.filter(
+  (id) => JSON.stringify(sizes[id]) !== JSON.stringify(craft.SIZES[id]),
+);
+if (stale.length) {
+  throw new Error(
+    `Tailles à refaire (node tools/decor-shapes.mjs) : ${stale.join(", ")}`,
+  );
 }
 const over = (a, b) =>
   [0, 1, 2].every(
