@@ -44,6 +44,7 @@ const REFUSED: Readonly<Record<HouseRefusal, string>> = {
   outside: "Hors du terrain",
   occupied: "La place est prise",
   ground: "Un bâtiment se pose au rez-de-chaussée",
+  uneven: "Le sol n’est pas plat ici",
   most: "Il y a déjà trop de bâtiments",
 };
 const GROUNDLESS =

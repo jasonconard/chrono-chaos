@@ -56,6 +56,7 @@ interface Furnished {
 
 const REFUSED: Readonly<Record<ThingRefusal, string>> = {
   outside: "Il faut un sol en dessous",
+  uneven: "Le sol n’est pas plat ici",
   wall: "Il lui faut un mur",
   taken: "La place est prise",
   door: "Il boucherait le passage",

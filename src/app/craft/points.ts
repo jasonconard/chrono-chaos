@@ -13,6 +13,7 @@ import {
 } from "./blueprint";
 import { buildRoom, shiftOf } from "./build-room";
 import { levelled } from "./contents";
+import { atop } from "./earth";
 import type { Lattice } from "./lattice";
 import { stands } from "./stairs";
 
@@ -116,8 +117,9 @@ function settle(
   plan: Blueprint,
   lattice: Lattice,
   others: readonly Place[],
-  at: Where,
+  finger: Where,
 ): Place | PointRefusal {
+  const at = atop(lattice, finger);
   const { level } = at;
   const homeOf = (spot: Place) =>
     lattice.homeAt(level, Math.floor(spot.x), Math.floor(spot.z));

@@ -1,6 +1,7 @@
 import type { Rect, Thing, Where } from "./blueprint";
-import { moved } from "./contents";
-import type { Lattice } from "./lattice";
+import { moved, round } from "./contents";
+import { atop } from "./earth";
+import { GROUND, type Lattice } from "./lattice";
 import type { Lot } from "./lot-list";
 import { objectOf } from "./objects";
 import { type ThingRefusal, blockedBy, footless } from "./obstacles";
@@ -106,7 +107,14 @@ function refusal(
       if (cell.hall !== home) {
         return "wall";
       }
+      if (home === GROUND && lattice.relief.hostile(i, j)) {
+        return "outside";
+      }
     }
+  }
+  const [low, high] = lattice.relief.range(x, z, x + w, z + d);
+  if (home === GROUND && low !== high) {
+    return "uneven";
   }
   for (const thing of things) {
     const why = SHAPES[thing.piece]
@@ -132,7 +140,12 @@ export function lotAt(
   const stamp = spinsOf(lot)[quarters]!;
   const { w, d } = stamp;
   const rect = { x, z, w, d };
-  const { things = [] } = moved(stamp, (i, j) => [i + x, j + z], level);
+  const { things: flat = [] } = moved(stamp, (i, j) => [i + x, j + z], level);
+  // (sur un plateau ou dans une fosse, il en prend la hauteur)
+  const up = level === 0 && home === GROUND ? lattice.relief.heightAt(x, z) : 0;
+  const things = up
+    ? flat.map((one) => ({ ...one, y: round((one.y ?? 0) + up) }))
+    : flat;
   const held = things.filter((one) => !fastened(one) || hangs(lattice, one));
   const refused = refusal(lattice, rect, level, held, home);
   // (refusé, on le montre entier)
@@ -150,7 +163,8 @@ export function settleLot(
   at: Where,
   quarters: number | null,
 ): LotSettled {
-  const { level } = at;
+  // (un plateau d'un étage est le sol du premier)
+  const { level } = atop(lattice, at);
   const home = lattice.cell(level, Math.floor(at.x), Math.floor(at.z))?.hall;
   const sides = quarters === null ? [0, 1, 2, 3] : [((quarters % 4) + 4) % 4];
   const wide = 2 * REACH + 1;

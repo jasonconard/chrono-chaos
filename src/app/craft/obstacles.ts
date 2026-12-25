@@ -13,15 +13,20 @@ import {
 } from "./blueprint";
 import { postsOf } from "./build-room";
 import { houseRect } from "./house-list";
-import { type Axis, type Lattice, crosses } from "./lattice";
+import { type Axis, GROUND, type Lattice, crosses, each } from "./lattice";
+import { objectOf } from "./objects";
+import { groundUnder } from "./earth";
 import type { Box } from "./shapes";
 import { doorsIn, hits, houseOver, onSteps, stairsIn } from "./house-walls";
 import { landing, stands } from "./stairs";
-import { overlaps, solidsOf } from "./thing-box";
+import { overlaps, placed, solidsOf } from "./thing-box";
 
-/** Pourquoi un objet ne tient pas là ; `full` : la carte n'en garde pas davantage */
+/**
+ * Pourquoi un objet ne tient pas là ; `uneven` : le sol est trop penché, ou au bord d'une
+ * falaise ; `full` : la carte n'en garde pas davantage
+ */
 export type ThingRefusal =
-  "outside" | "wall" | "taken" | "door" | "stairs" | "full";
+  "outside" | "uneven" | "wall" | "taken" | "door" | "stairs" | "full";
 
 /** Libre devant une porte ou une arche, de chaque côté (m) */
 export const DOORWAY = 0.9;
@@ -180,13 +185,45 @@ const inWall = (lattice: Lattice, box: Box, level: number): boolean =>
     },
   );
 
+/** Ce qui se tient debout s'enfonce d'autant dans une pente : la moitié de lui, au plus (m) */
+const SINK = { least: 0.25, most: 0.6 } as const;
+
+/** Le terrain ne le porte pas : trop penché, coupé par un bord, ou sous une eau profonde */
+export function tilted(
+  lattice: Lattice,
+  thing: Thing,
+): "uneven" | "outside" | null {
+  const { relief } = lattice;
+  const { box } = objectOf(thing.piece) ?? {};
+  const { x, z, level = 0 } = thing;
+  const home = lattice.homeAt(level, Math.floor(x), Math.floor(z));
+  if (relief.flat || !box || home !== GROUND) {
+    return null;
+  }
+  const around = placed(box, thing);
+  let [wet, steep] = [false, false];
+  each(cellsOf(around), (i, j) => {
+    steep ||= relief.steep(i, j);
+    wet ||= relief.hostile(i, j) && !relief.steep(i, j);
+  });
+  if (wet) {
+    return "outside";
+  }
+  const [low, high] = groundUnder(relief, around);
+  const most = Math.min(
+    SINK.most,
+    Math.max(SINK.least, (around[4] - around[1]) / 2),
+  );
+  return steep || high - low > most ? "uneven" : null;
+}
+
 /** Tout ce qu'il ne faut pas toucher ; `skip` : l'objet lui-même, et ce qui le porte */
 export function blockedBy(
   lattice: Lattice,
   thing: Thing,
   skip: ReadonlySet<number>,
   boxes = solidsOf(thing),
-): Exclude<ThingRefusal, "full"> | null {
+): Exclude<ThingRefusal, "full" | "uneven"> | null {
   const { level = 0 } = thing;
   let [outside, low] = [false, false];
   for (const box of boxes) {

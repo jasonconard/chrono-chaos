@@ -28,6 +28,8 @@ const MARGIN = 1.5;
 /** Le pas de la grille des chemins (m), et jusqu'où on ramasse sans y être tout à fait (m) */
 export const PACE = 0.5;
 const REACH = 0.9;
+/** D'une falaise à son pied, on ne ramasse rien, et on ne tient pas la même zone (m) */
+const RISE = { reach: 1.1, area: 1.8 } as const;
 /** Une zone ou une base : à ces mètres du milieu, une place vaut deux fois moins */
 const CENTRAL = 10;
 /** Hors du rez-de-chaussée, les bots viennent moins : une part de sa valeur, ou des mètres */
@@ -50,6 +52,8 @@ export interface Spot {
   readonly level: number;
   /** Le rang de sa salle dans l'appareil : une salle, une terrasse, ou le terrain */
   readonly hall: number;
+  /** De combien il est plus haut que le sol de son étage (m) */
+  readonly step: number;
   /** La distance de la chose posée la plus proche (m) */
   far: number;
 }
@@ -112,9 +116,14 @@ export class Floor {
       ) {
         return;
       }
-      const spot = { x, z, level, hall, far: Infinity };
+      const spot = { x, z, level, hall, step, far: Infinity };
       this.grid.set(this.key(spot), spot);
       this.size.set(hall, (this.size.get(hall) ?? 0) + 1);
+      // (on ne pose rien au fond de l'eau, ni sur une pente trop raide)
+      const bare = hall === GROUND && level === 0;
+      if (bare && lattice.relief.hostile(i, j)) {
+        return;
+      }
       if (hall !== GROUND || !plan.ground || !fringe(plan.ground, spot)) {
         this.spots.push(spot);
       }
@@ -187,8 +196,12 @@ export class Floor {
   reaches(place: Place): boolean {
     const { x, z, level = 0 } = place;
     const home = this.lattice.homeAt(level, Math.floor(x), Math.floor(z));
+    const step = this.lattice.stepAt(level, x, z) ?? 0;
     return this.around(place, REACH).some(
-      (spot) => spot.hall === home && this.sound(spot),
+      (spot) =>
+        spot.hall === home &&
+        Math.abs(spot.step - step) <= RISE.reach &&
+        this.sound(spot),
     );
   }
 
@@ -196,7 +209,10 @@ export class Floor {
   openness(spot: Spot): number {
     const { radius } = QUEST;
     const whole = (Math.PI * radius ** 2) / PACE ** 2;
-    return Math.min(1, this.around(spot, radius).length / whole / PLENTY);
+    const near = this.around(spot, radius).filter(
+      ({ step }) => Math.abs(step - spot.step) < RISE.area,
+    );
+    return Math.min(1, near.length / whole / PLENTY);
   }
 
   /** La case où l'on marche, à cet endroit précis de la grille */

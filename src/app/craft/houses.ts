@@ -3,11 +3,14 @@ import {
   type Blueprint,
   type House,
   type Rect,
+  STOREY,
   type Thing,
   type Where,
   flightRect,
 } from "./blueprint";
+import { conflictOf } from "./conflicts";
 import { bearerOf, joined, mixed, moved, round, sift } from "./contents";
+import { atop } from "./earth";
 import {
   MOST_HOUSES,
   houseOf,
@@ -19,6 +22,7 @@ import {
 } from "./house-list";
 import { Lattice, houseHome, inside } from "./lattice";
 import { objectOf } from "./objects";
+import { isUpper } from "./relief";
 import { MOST_THINGS } from "./settle-thing";
 import type { Box } from "./shapes";
 import { landing } from "./stairs";
@@ -33,8 +37,12 @@ import {
 import { overlaps, placed, solidsOf } from "./thing-box";
 import { ridersOf } from "./things";
 
-/** Pourquoi un bâtiment ne tient pas là ; `ground` : ni à l'étage, ni sans terrain ; `most` : trop */
-export type HouseRefusal = "outside" | "occupied" | "ground" | "most";
+/**
+ * Pourquoi un bâtiment ne tient pas là ; `ground` : ni à l'étage, ni sans terrain ;
+ * `uneven` : le sol n'est pas plat ; `most` : trop
+ */
+export type HouseRefusal =
+  "outside" | "occupied" | "ground" | "uneven" | "most";
 
 /** Jusqu'où il se décale pour trouver une place libre (cases) */
 const REACH = 2;
@@ -49,25 +57,30 @@ const AROUND = Array.from({ length: (2 * REACH + 1) ** 2 }, (_, k) => [
 
 /**
  * Où ce bâtiment se pose : son milieu sous le doigt, ou à deux cases au plus s'il y a une
- * place libre. S'il ne tient nulle part, il reste sous le doigt, avec la raison. `own` :
+ * place libre. Un plateau d'un étage est du sol au premier. S'il ne tient nulle part, il reste sous le doigt, avec la raison. `own` :
  * son rang, quand il est déjà dans la carte.
  */
 export function settleHouse(
-  { plan }: Lattice,
+  lattice: Lattice,
   id: string,
   at: Where,
   turn: 0 | 1 | 2 | 3,
   own?: number,
 ): { readonly house: House; readonly refused: HouseRefusal | null } {
+  const { plan, relief } = lattice;
+  const { w, d } = houseRect({ id, x: 0, z: 0, ...(turn ? { turn } : {}) });
+  /** Au premier s'il n'est que sur un plateau d'un étage */
   const put = (x: number, z: number): House => ({
     ...{ id, x, z },
     ...(turn ? { turn } : {}),
+    ...(relief.range(x, z, x + w, z + d)[0] === STOREY ? { level: 1 } : {}),
   });
-  const { w, d } = houseRect(put(0, 0));
   const [x, z] = [Math.round(at.x - w / 2), Math.round(at.z - d / 2)];
   const others = (plan.houses ?? []).filter((_, k) => k !== own);
   const refuse = (refused: HouseRefusal) => ({ house: put(x, z), refused });
-  if (!plan.ground || at.level !== 0) {
+  const { level } = atop(lattice, at);
+  const bare = isUpper(relief, Math.floor(at.x), Math.floor(at.z));
+  if (!plan.ground || (level !== 0 && (level !== 1 || !bare))) {
     return refuse("ground");
   }
   // (ses meubles comptent dans la carte)
@@ -80,13 +93,16 @@ export function settleHouse(
   }
   const taken = [...volumesOf({ ...plan, houses: others }), ...stairsOf(plan)];
   const isOn = (one: House) => fits(plan, houseVolume(one));
+  const isEven = (one: House) =>
+    conflictOf({ ...plan, halls: [], flights: [], houses: [one] }) === null;
   for (const [dx, dz] of AROUND) {
     const house = put(x + dx, z + dz);
-    if (isOn(house) && !isTaken(taken, houseSpace(house))) {
+    if (isOn(house) && isEven(house) && !isTaken(taken, houseSpace(house))) {
       return { house, refused: null };
     }
   }
-  return refuse(isOn(put(x, z)) ? "occupied" : "outside");
+  const last = put(x, z);
+  return refuse(!isOn(last) ? "outside" : isEven(last) ? "occupied" : "uneven");
 }
 
 /** Les escaliers de la carte, et les cases où l'on y entre et en sort */
