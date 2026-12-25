@@ -181,6 +181,8 @@ describe("l'écran de visite", () => {
     options.onDevice("keyboard", false);
     await settle();
     expect(page.textContent).toContain("Cliquez pour viser");
+    // (en arrivant, aucun bouton n'est choisi)
+    expect(page.contains(document.activeElement)).toBe(false);
     options.onDevice("keyboard", true);
     await look([12, 1.6, 14], [12, 0.7, 10]);
     expect(page.querySelector(".actions")!.textContent).toContain("Suppr");

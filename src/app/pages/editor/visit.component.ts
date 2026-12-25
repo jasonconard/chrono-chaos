@@ -175,7 +175,7 @@ export class VisitComponent {
     effect(() => {
       const on = this.roaming();
       this.visitor()?.roam(on);
-      if (!on && this.device() !== "touch") {
+      if ((this.menu() || this.visit.shopping()) && this.device() !== "touch") {
         untracked(() => this.focus());
       }
     });
