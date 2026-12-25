@@ -110,7 +110,7 @@ describe("passer le pinceau", () => {
     expect(soft[10 * 40 + 22]).toBe(0);
     expect(soft[10 * 40 + 19]).toBe(1);
     expect(soft[19 * 40 + 12]).toBe(0);
-    const y = reliefOf(next).heightAt(18, 11);
+    const y = reliefOf(next).heightAt(19, 11);
     expect(y).toBeGreaterThan(0.3);
     expect(y).toBeLessThan(1.8);
   });

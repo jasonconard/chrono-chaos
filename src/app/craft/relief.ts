@@ -62,8 +62,11 @@ export class Relief {
     ramps?.forEach((ramp) => this.incline(ramp));
     const filled = (pools ?? []).map((pool) => this.dig(pool));
     const mask = unpacked(soft, count);
-    this.eachIn(rect, (at) => (this.soft[at] = mask[at]!));
-    this.soften();
+    if (mask.some((on) => on > 0)) {
+      const hearts = this.hearts();
+      this.eachIn(rect, (at) => (this.soft[at] = hearts[at] ? 0 : mask[at]!));
+      this.soften();
+    }
     filled.forEach((pool) => this.flood(pool));
     this.waters = this.pour();
     this.low = this.corners.reduce((a, b) => Math.min(a, b), 0);
@@ -273,6 +276,81 @@ export class Relief {
     const floor = round(y - (pool.deep ? POOL.deep : POOL.shallow));
     this.eachIn(pool, (at) => this.corners.fill(floor, 4 * at, 4 * at + 4));
     return { ...pool, y };
+  }
+
+  /**
+   * Le cœur de chaque replat ne s'adoucit pas : passé en entier au pinceau, un plateau
+   * garde son sommet, et un bassin son fond. Ce sont ses cases les plus loin du bord : la
+   * moitié du chemin jusqu'au milieu, et la crête de ses bras plus étroits.
+   */
+  private hearts(): Uint8Array {
+    const { w, d } = this.rect;
+    const { corners } = this;
+    const count = w * d;
+    const y = (at: number) => corners[4 * at]!;
+    const level = (at: number) =>
+      [1, 2, 3].every((k) => corners[4 * at + k] === y(at));
+    const around = [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1];
+    /** Combien de cases jusqu'au bord de son replat ; 0 : en pente */
+    const far = new Uint16Array(count);
+    const inner = (at: number) => {
+      const [i, j] = [at % w, Math.floor(at / w)];
+      return i > 0 && j > 0 && i < w - 1 && j < d - 1;
+    };
+    for (let at = 0; at < count; at++) {
+      if (!level(at)) {
+        continue;
+      }
+      const within =
+        inner(at) &&
+        around.every((by) => level(at + by) && y(at + by) === y(at));
+      far[at] = within ? w + d : 1;
+    }
+    const nearer = (at: number, side: readonly number[]) => {
+      if (far[at]! > 1) {
+        far[at] = Math.min(far[at]!, ...side.map((by) => far[at + by]! + 1));
+      }
+    };
+    for (let at = 0; at < count; at++) {
+      nearer(at, around.slice(0, 4));
+    }
+    for (let at = count - 1; at >= 0; at--) {
+      nearer(at, around.slice(4));
+    }
+    const out = new Uint8Array(count);
+    const seen = new Uint8Array(count);
+    for (let from = 0; from < count; from++) {
+      if (seen[from] || far[from] === 0) {
+        continue;
+      }
+      // Tout ce replat, d'une case à l'autre
+      const all = [from];
+      seen[from] = 1;
+      let most = 0;
+      for (let k = 0; k < all.length; k++) {
+        const at = all[k]!;
+        most = Math.max(most, far[at]!);
+        const i = at % w;
+        const sides = [i > 0 ? at - 1 : -1, i < w - 1 ? at + 1 : -1];
+        for (const near of [...sides, at - w, at + w]) {
+          if (near >= 0 && near < count && !seen[near] && far[near]) {
+            if (y(near) === y(at)) {
+              seen[near] = 1;
+              all.push(near);
+            }
+          }
+        }
+      }
+      for (const at of all) {
+        const ridge =
+          inner(at) &&
+          around.every(
+            (by) => far[at + by]! <= far[at]! || y(at + by) !== y(at),
+          );
+        out[at] = ridge || 2 * far[at]! > most ? 1 : 0;
+      }
+    }
+    return out;
   }
 
   /**

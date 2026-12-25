@@ -96,6 +96,29 @@ describe("le relief d'une carte", () => {
     expect(sloped).toHaveLength(1);
   });
 
+  it("garde le sommet d'un plateau et le fond d'une fosse adoucis en entier", () => {
+    const everywhere = soft(() => true);
+    const hill = reliefOf(map({ mounds: [mound], soft: everywhere }));
+    expect(hill.heightAt(14, 12)).toBe(2);
+    expect(hill.heightAt(10, 12)).toBeGreaterThan(0.2);
+    expect(hill.heightAt(10, 12)).toBeLessThan(1.8);
+    const hole = map({ mounds: [{ ...mound, high: -2 }], soft: everywhere });
+    expect(reliefOf(hole).heightAt(14, 12)).toBe(-2);
+    // Un plateau sur un autre : chacun garde son cœur, et l'on y monte
+    const steps = map({
+      mounds: [
+        { x: 4, z: 4, w: 16, d: 16, high: 1 },
+        { x: 9, z: 9, w: 6, d: 6, high: 2 },
+      ],
+      soft: everywhere,
+    });
+    expect(reliefOf(steps).heightAt(12, 12)).toBe(2);
+    expect(walk(steps, [2, 12], [12, 12])).toBeCloseTo(2, 1);
+    // Une bosse trop étroite ne fond pas non plus
+    const wall = map({ mounds: [{ ...mound, w: 2 }], soft: everywhere });
+    expect(reliefOf(wall).heightAt(11, 12)).toBe(2);
+  });
+
   it("dit où c'est trop raide", () => {
     const tall = map({
       mounds: [{ ...mound, high: 3.8 }],
@@ -183,6 +206,13 @@ describe("l'eau d'un bassin", () => {
     const relief = reliefOf(map({ mounds: [mound], pools: [top] }));
     expect(relief.heightAt(14, 12)).toBeCloseTo(1.65);
     expect(relief.waters[0]!.y).toBeCloseTo(1.95);
+  });
+
+  it("reste là quand on l'adoucit en entier", () => {
+    const pools = [{ x: 8, z: 8, w: 8, d: 6, deep: true as const }];
+    const relief = reliefOf(map({ pools, soft: soft(() => true) }));
+    expect(relief.waters.length).toBeGreaterThan(0);
+    expect(relief.depth(12, 11)).toBeCloseTo(2.5);
   });
 
   it("est évitée par les bots quand elle est profonde", () => {

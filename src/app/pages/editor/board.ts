@@ -2,6 +2,7 @@ import { InjectionToken } from "@angular/core";
 import type { Blueprint } from "../../craft/blueprint";
 import type { Fault, Report } from "../../craft/check";
 import type { Shown } from "../../craft/model";
+import { reliefOf } from "../../craft/relief";
 import { ModelMaker } from "../../render/craft-crew";
 import type { Orbit } from "../../render/orbit";
 import { ScaleModel } from "../../render/scale-model";
@@ -37,7 +38,7 @@ export const BOARDS = new InjectionToken<Boards>("La maquette", {
         show: async (plan, shown) => {
           const made = await maker.ask(plan, shown);
           if (made) {
-            model.show(made);
+            model.show(made, reliefOf(plan));
           }
           return made && made.triangles;
         },
