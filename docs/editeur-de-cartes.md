@@ -1,6 +1,6 @@
 # L'éditeur de cartes
 
-Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : étapes 1 et 2A réussies, étape 2B finie, à essayer sur le téléphone.
+Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : étapes 1 à 3 finies ; le terrain (3B) est essayé sur le téléphone, à 144 images par seconde.
 
 ## Le but
 
@@ -230,7 +230,7 @@ Un dernier onglet dans la bande du bas, **« Terrain »**, et neuf outils :
 - **Reprendre** : on touche un relief. Il se traîne ; ses poignées bleues l'étirent, la jaune règle sa hauteur.
 - Un trait se défait d'un coup. Deux doigts déplacent toujours la vue, même outil en main, et annulent le trait commencé. Au clavier et à la manette, Entrée ou A commence le trait, et le finit.
 - **Bâtir en hauteur** : un plateau de 3,8 m a la hauteur d'un étage ; salles et bâtiments s'y posent. Sur les autres, seulement des objets, des herbes et des clôtures.
-- **Eau** : on patauge dans la peu profonde, à 70 % de sa vitesse ; on se noie dans la profonde, et les bots l'évitent.
+- **Eau** : on patauge dans la peu profonde, à 70 % de sa vitesse ; on se noie dans la profonde, et les bots l'évitent. Ses bruits portent deux fois moins loin que les autres.
 - Meubles, armes et départs suivent le sol quand il change.
 - **Contrôle** : une fosse dont on ne ressort pas est signalée. « Réparer » y met une rampe, ou adoucit un de ses bords ; s'il n'y a de place ni pour l'un ni pour l'autre, elle reste signalée.
 

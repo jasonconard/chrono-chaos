@@ -1,5 +1,5 @@
 import { LETTERS, inside } from "../sim/quests";
-import type { Loudness } from "../audio/mix";
+import { type Loudness, fade } from "../audio/mix";
 import { tumbling, vaulting } from "../sim/stance";
 import { Vector3 } from "three/webgpu";
 import type { Ambience } from "../audio/ambience-player";
@@ -141,6 +141,13 @@ const TUNES: Partial<Record<Room["id"], string>> = {
   manor: "assets/music/manor.mp3",
 };
 const QUIET = 0.45;
+
+/**
+ * Les bruits d'eau : lequel, à quel volume, jusqu'où (m). Les bots pataugent sans cesse :
+ * à la portée des autres bruits, on les entendait de l'autre bout de la carte.
+ */
+const WADE = ["wade", 0.6, 3.5] as const;
+const PLOUF = ["plouf", 1, 5] as const;
 
 /** Traduit la simulation en images, en sons et en vibrations */
 export class Shooting {
@@ -705,8 +712,13 @@ export class Shooting {
     this.arsenal.dispose();
   }
 
-  private at(spot: { x: number; z: number }, name: SoundName, loud = 1): void {
-    const { volume, pan } = this.heard(spot);
+  private at(
+    spot: { x: number; z: number },
+    name: SoundName,
+    loud = 1,
+    reach?: number,
+  ): void {
+    const { volume, pan } = this.heard(spot, reach);
     this.sounds.play(name, Math.min(1, volume * loud), pan);
   }
 
@@ -1014,7 +1026,8 @@ export class Shooting {
     const { x, y, z } = who.body;
     const deep = depthAt(this.world.room, x, y, z);
     this.effects.splash(x, y + deep, z, hard);
-    this.from(who, hard ? "plouf" : "wade", hard ? 1 : 0.6);
+    const [name, loud, reach] = hard ? PLOUF : WADE;
+    this.from(who, name, loud, reach);
   }
 
   /** Ce qui vole tombe dans l'eau : un petit plouf à la surface */
@@ -1037,7 +1050,8 @@ export class Shooting {
 
   private drip(x: number, y: number, z: number, hard = false): void {
     this.effects.splash(x, y, z, hard);
-    this.at({ x, z }, hard ? "plouf" : "wade", 0.6);
+    const [name, , reach] = hard ? PLOUF : WADE;
+    this.at({ x, z }, name, 0.6, reach);
   }
 
   /** Tombé dans le vide, poussé ou non ; ou noyé (`wet`) */
@@ -1521,17 +1535,20 @@ export class Shooting {
   }
 
   /** Un son placé dans l'espace : plus faible au loin, à gauche ou à droite */
-  private from(who: Fighter, name: SoundName, loud = 1): void {
-    const { volume, pan } = this.heard(who.body);
+  private from(who: Fighter, name: SoundName, loud = 1, reach?: number): void {
+    const { volume, pan } = this.heard(who.body, reach);
     this.sounds.play(name, loud * volume, pan);
   }
 
-  private heard(at: { x: number; z: number }): { volume: number; pan: number } {
+  private heard(
+    at: { x: number; z: number },
+    reach?: number,
+  ): { volume: number; pan: number } {
     const { body: ear } = this.troupe.focus;
     const x = at.x - ear.x;
     const z = at.z - ear.z;
     const far = Math.hypot(x, z);
     const right = (x * Math.cos(ear.yaw) - z * Math.sin(ear.yaw)) / (far + 1);
-    return { volume: 1 / (1 + (far / 7) ** 2), pan: right * 0.8 };
+    return { volume: fade(far, reach), pan: right * 0.8 };
   }
 }

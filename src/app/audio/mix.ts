@@ -14,3 +14,7 @@ export const mix = ({ volume, effects, cries, ambience, music }: Loudness) => ({
   // (en fond : sous les sons des menus)
   music: (0.5 * music) / DEFAULTS.music,
 });
+
+/** Ce qu'il reste d'un bruit à cette distance ; à sa portée, la moitié (m) */
+export const fade = (far: number, reach = 7): number =>
+  1 / (1 + (far / reach) ** 2);
