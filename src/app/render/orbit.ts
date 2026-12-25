@@ -6,7 +6,7 @@ type Vec = readonly [number, number, number];
 /** Ouverture verticale (degrés) : longue focale, comme une vraie maquette */
 export const FOV = 25;
 const NEAREST = 8;
-const FARTHEST = 110;
+const FARTHEST = 260;
 /** La vue ne quitte pas la carte de plus (m) */
 const ROAM = 5;
 const DEG = Math.PI / 180;
@@ -34,6 +34,7 @@ export class Orbit {
   private storey = 0;
   private width = 0;
   private height = 0;
+  private margin = { top: 0, right: 0, bottom: 0, left: 0 };
 
   constructor(bounds: Rect) {
     this.rect = bounds;
@@ -61,6 +62,24 @@ export class Orbit {
     this.onMove();
   }
 
+  /** Ce que les barres cachent de chaque côté (pixels) : on vise le milieu du reste */
+  set inset(margin: Readonly<typeof this.margin>) {
+    this.margin = margin;
+    if (this.width > 0) {
+      this.onMove();
+    }
+  }
+
+  get size(): readonly [number, number] {
+    return [this.width, this.height];
+  }
+
+  /** Le milieu de la place libre (pixels) : ce que la caméra vise */
+  get middle(): readonly [number, number] {
+    const { top, right, bottom, left } = this.margin;
+    return [(left + this.width - right) / 2, (top + this.height - bottom) / 2];
+  }
+
   /** La taille de la vue (pixels) ; la première fois, on montre toute la carte */
   resize(width: number, height: number): void {
     const first = this.width === 0;
@@ -82,12 +101,15 @@ export class Orbit {
       [z, z + d].map((j): Vec => [i, y, j]),
     );
     let [near, far] = [NEAREST, FARTHEST];
+    const { top, right, bottom, left } = this.margin;
+    const [cx, cy] = this.middle;
+    const free = [this.width - left - right, this.height - top - bottom];
     for (let k = 0; k < 20; k++) {
       this.state.far = (near + far) / 2;
       const fits = corners.every((corner) => {
         const [px, py] = this.project(...corner);
-        const [u, v] = [(2 * px) / this.width - 1, (2 * py) / this.height - 1];
-        return Math.max(Math.abs(u), Math.abs(v)) < PAD;
+        const [u, v] = [(px - cx) / free[0]!, (py - cy) / free[1]!];
+        return 2 * Math.max(Math.abs(u), Math.abs(v)) < PAD;
       });
       [near, far] = fits ? [near, this.state.far] : [this.state.far, far];
     }
@@ -96,20 +118,20 @@ export class Orbit {
   }
 
   /** Le sol suit le doigt, arrivé en (x, y) ; sans lui, on le suppose au milieu */
-  pan(dx: number, dy: number, x = this.width / 2, y = this.height / 2): void {
+  pan(dx: number, dy: number, x = this.middle[0], y = this.middle[1]): void {
     const before = this.under(x - dx, y - dy);
     this.slide(before, x, y);
   }
 
   /** Plus de 1 : on s'approche de ce qui est en (x, y) */
-  zoom(factor: number, x = this.width / 2, y = this.height / 2): void {
+  zoom(factor: number, x = this.middle[0], y = this.middle[1]): void {
     const before = this.under(x, y);
     this.state.far = clamp(this.state.far / factor, NEAREST, FARTHEST);
     this.slide(before, x, y);
   }
 
   /** La carte tourne à l'écran dans le sens des aiguilles, autour de (x, y) */
-  turn(radians: number, x = this.width / 2, y = this.height / 2): void {
+  turn(radians: number, x = this.middle[0], y = this.middle[1]): void {
     const before = this.under(x, y);
     this.state.yaw += radians;
     this.slide(before, x, y);
@@ -140,8 +162,9 @@ export class Orbit {
   ray(x: number, y: number): Ray {
     const { ahead, right, up } = this.axes();
     const [h, v] = this.lens();
-    const across = ((2 * x) / this.width - 1) * h;
-    const above = (1 - (2 * y) / this.height) * v;
+    const [cx, cy] = this.middle;
+    const across = ((2 * (x - cx)) / this.width) * h;
+    const above = ((2 * (cy - y)) / this.height) * v;
     const way = ahead.map(
       (one, k) => one + across * right[k]! + above * up[k]!,
     ) as [number, number, number];
@@ -159,9 +182,10 @@ export class Orbit {
     const from: Vec = [x - eye[0], y - eye[1], z - eye[2]];
     const deep = Math.max(1e-3, dot(from, ahead));
     const [h, v] = this.lens();
+    const [cx, cy] = this.middle;
     return [
-      ((dot(from, right) / deep / h + 1) / 2) * this.width,
-      ((1 - dot(from, up) / deep / v) / 2) * this.height,
+      cx + (dot(from, right) / deep / h / 2) * this.width,
+      cy - (dot(from, up) / deep / v / 2) * this.height,
     ];
   }
 

@@ -182,7 +182,7 @@ export class ScaleModel {
     view.resize(width, height);
     // (les coins du terrain peuvent sortir : on veut voir les salles)
     view.zoom(1.35);
-    place(camera, view, width / height);
+    place(camera, view);
     this.marks.root.visible = false;
     try {
       const shot = snapshot(
@@ -228,7 +228,7 @@ export class ScaleModel {
     const dt = Math.min(0.05, (time - this.last) / 1000);
     this.last = time;
     const still = this.settle(1 - Math.exp(-FALL * dt));
-    place(this.camera, this.orbit, this.camera.aspect);
+    place(this.camera, this.orbit);
     if (this.moved) {
       this.moved = false;
       this.onView();
@@ -263,7 +263,6 @@ export class ScaleModel {
     const { renderer } = this.gpu;
     renderer.setPixelRatio(pixelRatio(devicePixelRatio, coarse()));
     renderer.setSize(w, h, false);
-    this.camera.aspect = w / h;
     this.orbit.resize(w, h);
     this.wake();
   }
@@ -318,14 +317,16 @@ export class ScaleModel {
   }
 }
 
-function place(camera: PerspectiveCamera, orbit: Orbit, aspect: number): void {
+function place(camera: PerspectiveCamera, orbit: Orbit): void {
   const { eye, aim } = orbit.pose();
   camera.position.set(...eye);
   camera.lookAt(...aim);
-  camera.aspect = aspect;
   camera.near = Math.max(0.5, orbit.state.far * 0.15);
   camera.far = orbit.state.far * 2 + 90;
-  camera.updateProjectionMatrix();
+  // (les barres cachent des bords : on vise le milieu du reste)
+  const [w, h] = orbit.size;
+  const [cx, cy] = orbit.middle;
+  camera.setViewOffset(w, h, w / 2 - cx, h / 2 - cy, w, h);
 }
 
 function geometryOf(zone: Zone): BufferGeometry {

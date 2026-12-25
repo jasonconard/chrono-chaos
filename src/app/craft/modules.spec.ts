@@ -1,6 +1,8 @@
 import type { Block } from "../sim/room";
-import type { Blueprint } from "./blueprint";
+import { fillPoints } from "./auto";
+import { type Blueprint, STOREY } from "./blueprint";
 import { buildRoom } from "./build-room";
+import { lampsOf } from "./lamps";
 import { Lattice } from "./lattice";
 import { MODULES, passagesOf } from "./modules";
 import { GUSTAVE } from "./sample-small";
@@ -35,13 +37,13 @@ describe("les modules", () => {
     ]);
     expect(MODULES.map(({ stamp: { w, d } }) => [w, d])).toEqual([
       [4, 4],
-      [8, 6],
+      [10, 8],
       [6, 2],
       [5, 5],
       [2, 6],
-      [7, 7],
+      [8, 10],
       [7, 6],
-      [5, 4],
+      [8, 4],
     ]);
   });
 
@@ -51,7 +53,7 @@ describe("les modules", () => {
       const climbs = id === "escalier";
       const grande = moduleOf("grande").stamp;
       const base = climbs
-        ? done(place(BARE, grande, { x: 10, z: 4, level: 0 }))
+        ? done(place(BARE, grande, { x: 10, z: 2, level: 0 }))
         : BARE;
       let one = stamp;
       for (let quarter = 0; quarter < (climbs ? 1 : 4); quarter++) {
@@ -71,13 +73,39 @@ describe("les modules", () => {
       place(BARE, moduleOf("grande").stamp, { x: 10, z: 4, level: 0 }),
     );
     const { stamp } = moduleOf("escalier");
-    const at = { x: 11, z: 6, level: 0 };
+    const at = { x: 12, z: 6, level: 0 };
     // Il lui faut dix cases : deux au pied, six de marches, deux en haut
     expect(place(large, stamp, at)).toEqual({ refused: "stairs" });
-    const longer = done(resize(large, 0, "s", 4));
-    const plan = done(place(longer, stamp, at));
+    const plan = done(place(large, turned(stamp), at));
     expect(plan.halls[0]!.top).toBe("terrace");
     expect(clashes(plan)).toEqual([]);
+    const longer = done(resize(large, 0, "s", 2));
+    expect(clashes(done(place(longer, stamp, at)))).toEqual([]);
+  });
+
+  it("chaque salle fermée a sa lampe, et rien ne la gêne", () => {
+    for (const { stamp, sunk } of MODULES.filter(({ id }) => id !== "cour")) {
+      const at = { x: 10, z: 10, level: sunk ? -1 : 0 };
+      const plan = stamp.halls.length ? done(place(BARE, stamp, at)) : BARE;
+      const lattice = new Lattice(plan);
+      const lit = lampsOf(plan, [0, 0]).map(
+        ({ x, y, z }) =>
+          lattice.cell(Math.floor(y / STOREY), Math.floor(x), Math.floor(z))
+            ?.hall,
+      );
+      expect(new Set(lit)).toEqual(new Set(plan.halls.map((_, k) => k)));
+    }
+  });
+
+  it("on entre à pied dans la cave et sur la mezzanine, et on en ressort", () => {
+    const at = { x: 10, z: 10, level: 0 };
+    for (const [id, level] of [
+      ["cave", -1],
+      ["hall", 0],
+    ] as const) {
+      const plan = done(place(BARE, moduleOf(id).stamp, { ...at, level }));
+      expect(fillPoints(plan).lonely).toEqual([]);
+    }
   });
 
   it("l'angle est ouvert entre ses deux bras, et le hall sur sa mezzanine", () => {
@@ -85,10 +113,12 @@ describe("les modules", () => {
     const angle = new Lattice(done(place(BARE, moduleOf("angle").stamp, at)));
     expect(angle.edge(0, "x", 10, 12).kind).toBe("none");
     const hall = new Lattice(done(place(BARE, moduleOf("hall").stamp, at)));
-    expect(hall.edge(0, "x", 12, 12).kind).toBe("none");
-    expect(hall.edge(1, "x", 12, 12).kind).toBe("rail");
-    expect(hall.cell(1, 12, 14)?.floor).toBe(false);
-    expect(hall.cell(1, 12, 11)?.floor).toBe(true);
+    expect(hall.edge(0, "x", 14, 12).kind).toBe("none");
+    expect(hall.edge(1, "x", 14, 12).kind).toBe("rail");
+    // (on arrive en haut de l'escalier)
+    expect(hall.edge(1, "x", 10, 12).kind).toBe("none");
+    expect(hall.cell(1, 14, 14)?.floor).toBe(false);
+    expect(hall.cell(1, 14, 11)?.floor).toBe(true);
   });
 });
 

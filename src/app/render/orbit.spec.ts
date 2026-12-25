@@ -61,12 +61,12 @@ describe("la caméra de la maquette", () => {
     expect(after.z).toBeCloseTo(before.z, 6);
   });
 
-  it("s'arrête à 8 et 110 m", () => {
+  it("s'arrête à 8 et 260 m", () => {
     const orbit = start();
     orbit.zoom(1000);
     expect(orbit.state.far).toBe(8);
     orbit.zoom(1 / 1000);
-    expect(orbit.state.far).toBe(110);
+    expect(orbit.state.far).toBe(260);
   });
 
   it("ne quitte pas la carte de plus de 5 m", () => {
@@ -110,6 +110,31 @@ describe("la caméra de la maquette", () => {
     const [, before] = orbit.project(20, 0, 15);
     orbit.level = 1;
     expect(orbit.project(20, STOREY, 15)[1]).toBeCloseTo(before, 6);
+  });
+
+  it("laisse la place des barres : la carte tient dans ce qui reste libre", () => {
+    const orbit = new Orbit(bounds);
+    orbit.inset = { top: 60, right: 70, bottom: 130, left: 66 };
+    orbit.resize(827, 374);
+    for (const x of [0, 40]) {
+      for (const z of [0, 30]) {
+        const [px, py] = orbit.project(x, 0, z);
+        expect(px).toBeGreaterThan(66);
+        expect(px).toBeLessThan(827 - 70);
+        expect(py).toBeGreaterThan(60);
+        expect(py).toBeLessThan(374 - 130);
+      }
+    }
+    // Le point visé est au milieu de la place libre
+    const [cx, cy] = orbit.project(20, 0, 15);
+    expect(cx).toBeCloseTo((66 + 757) / 2, 6);
+    expect(cy).toBeCloseTo((60 + 244) / 2, 6);
+    expect(orbit.middle).toEqual([(66 + 757) / 2, (60 + 244) / 2]);
+    const { x, z } = under(orbit, 300, 100);
+    expect(orbit.project(x, 0, z)[0]).toBeCloseTo(300, 6);
+    // (zoomer sans doigt : autour de ce milieu)
+    orbit.zoom(2);
+    expect(orbit.state).toMatchObject({ x: 20, z: 15 });
   });
 
   it("prévient quand la vue bouge", () => {
