@@ -112,7 +112,7 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
                   <th scope="rowgroup" colspan="2">
                     {{ rank.mine ? "Nous" : "Eux" }}
                   </th>
-                  <th>{{ rank.mine ? camps().us : camps().them }}</th>
+                  <th>{{ campScore(rank.mine) }}</th>
                   <th></th>
                 </tr>
               }
@@ -173,6 +173,8 @@ export class MatchOverComponent {
         return ["Règne", "Victimes"];
       case "zones":
         return ["Zones", "Victimes"];
+      case "escort":
+        return ["Victimes", "Chutes"];
       case "heist":
         return ["Butins", "Victimes"];
       case "virus":
@@ -252,6 +254,14 @@ export class MatchOverComponent {
       if (this.mode() === "zones") {
         return `${us} à ${them}, dont ${deeds} zone${s} prise${s} par vous`;
       }
+      if (this.mode() === "escort") {
+        const [mine, other] = [this.campScore(true), this.campScore(false)];
+        // (les deux ont tenu : la vie qui leur reste les départage)
+        const [a, b] = [us, them].map((n) => Math.round((n % 1) * 1000));
+        const life =
+          mine === other && a && b ? `, ${a} de vie contre ${b}` : "";
+        return `Votre protégé a tenu ${mine}, le leur ${other}${life}`;
+      }
       if (this.mode() === "heist") {
         return `${us} à ${them}, dont ${deeds} butin${s} rapporté${s} par vous`;
       }
@@ -304,6 +314,12 @@ export class MatchOverComponent {
       default:
         return [kills, held !== null ? clock(held) : (lives ?? deaths)];
     }
+  }
+
+  protected campScore(mine: boolean): string | number {
+    const { us, them } = this.camps();
+    const total = mine ? us : them;
+    return this.mode() === "escort" ? clock(Math.floor(total)) : total;
   }
 
   protected titles({ feats }: Rank): string {

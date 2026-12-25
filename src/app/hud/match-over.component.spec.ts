@@ -210,6 +210,22 @@ describe("la fin de partie", () => {
     expect(cells.slice(2).map((td) => td.textContent)).toEqual(["60", "6"]);
   });
 
+  it.each([
+    [73, 45, "Victoire !", "Votre protégé a tenu 1:13, le leur 0:45"],
+    [
+      ...([120.08, 120.112, "Défaite"] as const),
+      "Votre protégé a tenu 2:00, le leur 2:00, 80 de vie contre 112",
+    ],
+  ])("compare les temps des deux protégés : %s, %s", async (a, b, won, sum) => {
+    const ranks = [
+      { ...me, mine: true, total: a },
+      { ...rosa, mine: false, total: b },
+    ];
+    const { page } = await show({ ranks, mode: "escort", played: 200 });
+    expect(page.textContent).toContain(won);
+    expect(page.querySelector(".sum")!.textContent).toBe(sum);
+  });
+
   it("compte au magot les butins rapportés", async () => {
     const ranks = [
       { ...me, mine: true, total: 3, deeds: 2 },

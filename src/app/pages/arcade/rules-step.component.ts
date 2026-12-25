@@ -14,6 +14,7 @@ import {
   LIVES,
   MatchRules,
   POINTS,
+  ROUNDS,
   TIMES,
   advised,
   isAdvised,
@@ -25,6 +26,7 @@ import type { Settings } from "../../game/settings";
 import { troopView } from "../../game/troops";
 import { IconComponent } from "../../shared/icon.component";
 import { sided, timely } from "../../sim/quests";
+import type { VipRule } from "../../sim/escort";
 import type { Level } from "../../sim/level";
 import { TroopFacesComponent } from "./troop-faces.component";
 
@@ -44,9 +46,15 @@ const LINES: readonly {
   { key: "kits", name: "Soins", options: NO_YES },
 ];
 
+const VIP_NAMES: readonly (readonly [VipRule, string])[] = [
+  ["draw", "Au sort"],
+  ["me", "Moi"],
+  ["bot", "Un bot"],
+];
+
 interface Gauge {
   readonly key:
-    "goal" | "points" | "bags" | "lives" | "time" | "clock" | "bonus";
+    "goal" | "points" | "bags" | "round" | "lives" | "time" | "clock" | "bonus";
   readonly name: string;
   readonly stops: readonly number[];
   /** Le cran choisi, et ce qu'il vaut */
@@ -98,6 +106,23 @@ const LEVELS: readonly (readonly [Level, string])[] = [
             {{ gauge.value }} <small>{{ gauge.unit }}</small>
           </output>
         </label>
+      }
+      @if (rules().mode === "escort") {
+        <div class="row" role="group" aria-label="Votre protégé">
+          Protégé
+          <div class="options">
+            @for (option of vips; track option[0]) {
+              <button
+                class="slant"
+                type="button"
+                [attr.aria-pressed]="rules().vip === option[0]"
+                (click)="change('vip', option[0])"
+              >
+                {{ option[1] }}
+              </button>
+            }
+          </div>
+        </div>
       }
       @for (line of lines; track line.key) {
         <div class="row" role="group" [attr.aria-label]="line.name">
@@ -388,6 +413,7 @@ export class RulesStepComponent {
   );
   protected readonly usual = computed(() => isAdvisedSet(this.loadout().set));
   protected readonly lines = LINES;
+  protected readonly vips = VIP_NAMES;
   /** Des crans de plus en plus écartés, selon ce que compte le mode */
   protected readonly gauges = computed((): readonly Gauge[] => {
     const { mode, goal, lives, time, bonus, points } = this.rules();
@@ -401,6 +427,16 @@ export class RulesStepComponent {
         {
           ...{ key: "bonus", name: "Par victime", stops: BONUSES, unit: "s" },
           ...{ at: BONUSES.findIndex((n) => n === bonus), value: `+${bonus}` },
+        },
+      ];
+    }
+    if (mode === "escort") {
+      const { round } = this.rules();
+      const at = ROUNDS.findIndex((n) => n === round);
+      return [
+        {
+          ...{ key: "round", name: "Manche", stops: ROUNDS, unit: "" },
+          ...{ at, value: clock(round) },
         },
       ];
     }
@@ -460,7 +496,7 @@ export class RulesStepComponent {
     this.change(key, stops[at]!);
   }
 
-  protected change(key: keyof MatchRules, value: number | boolean) {
+  protected change(key: keyof MatchRules, value: MatchRules[keyof MatchRules]) {
     this.ruled.emit({ ...this.rules(), [key]: value });
   }
 

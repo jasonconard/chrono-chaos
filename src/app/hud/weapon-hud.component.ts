@@ -25,7 +25,11 @@ const KEYS = {
     <div
       class="top"
       [class.wide]="
-        (limit() ?? 0) >= 50 || hud().mode === 'virus' || horde() || hud().unit
+        (limit() ?? 0) >= 50 ||
+        hud().mode === 'virus' ||
+        horde() ||
+        escort() ||
+        hud().unit
       "
     >
       @if (!calm()) {
@@ -56,7 +60,7 @@ const KEYS = {
           } @else if (!hud().goal) {
             <span class="disc" aria-hidden="true"></span>
           }
-          {{ hud().score }}
+          {{ escort() ? clock(hud().score) : hud().score }}
           @if (hud().unit; as unit) {
             <small>{{ unit }}</small>
           } @else if (limit(); as goal) {
@@ -94,7 +98,8 @@ const KEYS = {
             @if (hud().place > 1) {
               <app-icon name="trophy" />
             }
-            <small>{{ hud().rival }}</small> {{ hud().rivalScore }}
+            <small>{{ hud().rival }}</small>
+            {{ escort() ? clock(hud().rivalScore) : hud().rivalScore }}
           </p>
         }
       }
@@ -286,12 +291,14 @@ export class WeaponHudComponent {
   protected readonly horde = computed(
     () => this.hud().mode === "horde" && this.hud().goal !== null,
   );
+  /** La protection rapprochée : les scores sont des temps */
+  protected readonly escort = computed(() => this.hud().mode === "escort");
   /** Deux camps, un score commun */
   protected readonly us = computed(() => sided(this.hud().mode));
   protected readonly LETTERS = LETTERS;
   /** Ce qu'il faut atteindre, quand il y a quelque chose à atteindre */
   protected readonly limit = computed(() =>
-    this.timed() || this.horde() || this.hud().mode === "virus"
+    this.timed() || this.horde() || this.escort() || this.hud().mode === "virus"
       ? null
       : this.hud().goal,
   );

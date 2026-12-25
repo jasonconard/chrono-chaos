@@ -1,10 +1,13 @@
 import { type ColossusEvent, GIANT } from "../sim/colossus";
+import { ESCORT } from "../sim/escort";
 import { FIGHT, type Fighter } from "../sim/fighter";
 import type { World } from "../sim/world";
 
 /** Ce qu'il lui reste de vie, en pour cent */
-export const vigour = ({ giant, health }: Fighter): number =>
-  Math.ceil((health / (giant ? GIANT.health : FIGHT.health)) * 100);
+export const vigour = ({ giant, vip, health }: Fighter): number => {
+  const most = giant ? GIANT.health : vip ? ESCORT.health : FIGHT.health;
+  return Math.ceil((health / most) * 100);
+};
 
 export function colossusQuest({ reign, me }: World): string {
   const { who, wait } = reign!;

@@ -86,6 +86,8 @@ export interface Fighter {
   sick: boolean;
   /** Le Colosse : bien plus grand, et seul contre tous */
   giant: boolean;
+  /** Celui qu'on protège : il encaisse plus, et ne revient pas */
+  vip: boolean;
   /** Mort-vivant : un tir à la tête la fait sauter ; nul pour les vivants */
   undead: Undead | null;
   /** Abattu de cette façon : le corps marche encore un peu, sans tête */
@@ -135,7 +137,7 @@ export function createFighter(
     alive: true,
     ...{ start, bag: [] },
     ...{ since: 0, hurtAge: Infinity, safe: 0, kills: 0, deaths: 0 },
-    ...{ points: 0, deeds: 0, sick: false, giant: false },
+    ...{ points: 0, deeds: 0, sick: false, giant: false, vip: false },
     ...{ undead: UNDEAD[cast] ?? null, headless: false },
     ...{ feral: false, clawing: 0 },
     clock: Infinity,

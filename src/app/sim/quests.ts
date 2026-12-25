@@ -62,7 +62,7 @@ type Emit = (event: WorldEvent) => void;
 
 /** Deux camps, un score commun */
 export const sided = (mode: GameMode): boolean =>
-  mode === "teams" || mode === "zones" || mode === "heist";
+  mode === "teams" || mode === "zones" || mode === "heist" || mode === "escort";
 
 /** On ne gagne pas au nombre de victimes : au temps passé, ou aux sacs */
 export const timely = (mode: GameMode): boolean =>
@@ -70,7 +70,8 @@ export const timely = (mode: GameMode): boolean =>
   mode === "zones" ||
   mode === "virus" ||
   mode === "heist" ||
-  mode === "colossus";
+  mode === "colossus" ||
+  mode === "escort";
 
 export const isSick = ({ sick }: Pick<Fighter, "sick">): boolean => sick;
 

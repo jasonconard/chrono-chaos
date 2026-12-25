@@ -1,3 +1,4 @@
+import { momentOf } from "./escort";
 import { gloom } from "./thunder";
 import type { World } from "./world";
 
@@ -44,14 +45,15 @@ export function stormAt(
   };
 }
 
-type Sky = Pick<World, "room" | "match"> & Partial<Pick<World, "twists">>;
+type Sky = Pick<World, "room" | "match"> &
+  Partial<Pick<World, "twists" | "escort">>;
 
 const CALM: Storm = { near: false, force: 0 };
 
 /** Celle de cette partie ; jamais à l'entraînement ni dans les autres cartes */
-export const stormOf = ({ room, match, twists }: Sky): Storm =>
-  room.storms && match
-    ? stormAt(match.played, twists?.stormy ? STORM.eager : STORM)
+export const stormOf = (world: Sky): Storm =>
+  world.room.storms && world.match
+    ? stormAt(momentOf(world), world.twists?.stormy ? STORM.eager : STORM)
     : CALM;
 
 /** Jusqu'où l'on voit (m) ; infini : aussi loin que d'habitude */

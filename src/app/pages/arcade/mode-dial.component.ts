@@ -53,6 +53,11 @@ const DIALS: Readonly<
       (at) => [arc(at, at + 0.05), ""] as const,
     ),
   ],
+  // Deux manches, et un repère au milieu
+  escort: [
+    [arc(0.03, 0.47), ""],
+    [arc(0.53, 0.97), "fire"],
+  ],
   // Encerclé
   horde: parts(8).map((path) => [path, "ill"] as const),
 };
@@ -118,6 +123,12 @@ const TICKS = Array.from(
             d="M-13 22V4L-20-6-13-14H13L20-6 13 4V22M0 22V9M-6-14V-23H6V-14"
           />
         }
+        @case ("escort") {
+          <path
+            class="shield"
+            d="M0-22 18-15 16 5 0 20-16 5-18-15ZM-8 1H8M-6 1C-6-11 6-11 6 1M0-8V-13"
+          />
+        }
         @case ("horde") {
           <path
             class="tomb"
@@ -172,6 +183,10 @@ const TICKS = Array.from(
     }
     .germ {
       stroke-width: 4;
+    }
+    .shield {
+      stroke: #ffd23a;
+      stroke-width: 3.4;
     }
     .giant {
       stroke: #ff8a1a;

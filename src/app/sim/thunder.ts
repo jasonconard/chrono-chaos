@@ -1,3 +1,4 @@
+import { momentOf } from "./escort";
 import type { World } from "./world";
 
 /**
@@ -60,14 +61,16 @@ export function thunderAt(played: number): Thunder {
   return { count, since, flash, dark };
 }
 
+type Sky = Pick<World, "room" | "match"> & Partial<Pick<World, "escort">>;
+
 const CALM: Thunder = { count: 0, since: Infinity, flash: 0, dark: 0 };
 
 /** Celui de cette partie ; jamais à l'entraînement ni dans les autres cartes */
-export const thunderOf = ({ room, match }: Pick<World, "room" | "match">) =>
-  room.thunder && match ? thunderAt(match.played) : CALM;
+export const thunderOf = (world: Sky) =>
+  world.room.thunder && world.match ? thunderAt(momentOf(world)) : CALM;
 
 /** Dans le noir, jusqu'où l'on voit (m) ; un éclair montre tout */
-export function gloom(world: Pick<World, "room" | "match">): number {
+export function gloom(world: Sky): number {
   const { dark, flash } = thunderOf(world);
   return dark > 0.5 && flash < 0.3 ? THUNDER.sight : Infinity;
 }

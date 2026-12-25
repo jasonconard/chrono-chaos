@@ -101,6 +101,7 @@ type Simple =
   | "coins"
   | "stomp"
   | "rise"
+  | "referee"
   | Report;
 
 export type SoundName = Simple | `gag-${Zone}` | `fall-${Zone}`;
@@ -677,6 +678,12 @@ export class Sounds {
     this.noise({ length: 0.8, frequency: 420, volume: 0.24 });
     this.tone(70, 30, 0.5, 0.8, 0.8);
     this.noise({ length: 0.4, frequency: 300, volume: 0.6, delay: 0.8 });
+  }
+
+  /** Le sifflet de l'arbitre : deux notes qui roulent */
+  private referee(): void {
+    this.warble(2350, 2300, 0.16, 0.16, 0, 34, 0.09);
+    this.warble(2350, 2220, 0.42, 0.2, 0.22, 34, 0.09);
   }
 
   /** Un soin : trois notes douces qui montent */

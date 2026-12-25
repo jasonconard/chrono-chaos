@@ -1,4 +1,14 @@
 import {
+  type Escort,
+  type EscortEvent,
+  type VipRule,
+  createEscort,
+  escortSpots,
+  hushed,
+  resetEscort,
+  stepEscort,
+} from "./escort";
+import {
   type ColossusEvent,
   type Reign,
   createReign,
@@ -214,6 +224,8 @@ export interface World {
   readonly bags: readonly Bag[];
   /** Le règne du géant ; nul hors du mode « Le Colosse » */
   readonly reign: Reign | null;
+  /** Les deux manches ; nul hors de la protection rapprochée */
+  readonly escort: Escort | null;
   /** Les vagues ; nul hors du mode « Horde » */
   readonly siege: Siege | null;
   /** Réutilisées sans fin */
@@ -338,6 +350,7 @@ export type WorldEvent =
   | HordeEvent
   | HeistEvent
   | ColossusEvent
+  | EscortEvent
   | DrillEvent
   | { type: "over" };
 
@@ -357,7 +370,9 @@ export type GameMode =
   /** Voler le sac de l'autre camp */
   | "heist"
   /** Un géant contre tous ; qui l'abat prend sa place */
-  | "colossus";
+  | "colossus"
+  /** Deux manches : tenir son protégé en vie plus longtemps que l'autre camp */
+  | "escort";
 
 /** Les règles d'une partie */
 export interface Rules {
@@ -368,6 +383,9 @@ export interface Rules {
   readonly points: number;
   /** Le magot : les sacs à ramener */
   readonly bags: number;
+  /** La protection rapprochée : la durée d'une manche (s), et qui est le protégé */
+  readonly round: number;
+  readonly vip: VipRule;
   /** Durée (s) ; infinie : sans limite. Sans effet en compte à rebours */
   readonly time: number;
   /** Chaque coup au but tue */
@@ -387,7 +405,7 @@ export interface Rules {
 export const RULES: Rules = {
   ...{ mode: "solo", goal: 10, time: 180, lethal: false, kits: true },
   ...{ friendly: false, lives: 3, clock: 90, bonus: 20, points: 60 },
-  bags: 3,
+  ...{ bags: 3, round: 120, vip: "draw" },
 };
 
 /** Qui entre en jeu : son nom, son corps, et son apparence s'il a été créé */
@@ -499,6 +517,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     tally: [0, 0],
     bags: createBags(rules.mode, room),
     reign: createReign(rules.mode),
+    escort: createEscort(rules, fighters),
     siege: createSiege(rules.mode),
     targets: plan
       ? cardsOf(plan, nav, room.blocks)
@@ -518,6 +537,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   }
   resetSiege(world);
   resetReign(world);
+  resetEscort(world);
   return world;
 }
 
@@ -533,7 +553,9 @@ const clockOf = ({ mode, clock }: Rules): number =>
 
 /** La durée de la partie ; les chronos suffisent à finir un compte à rebours */
 const limitOf = ({ mode, time }: Rules): number =>
-  mode === "countdown" || mode === "horde" ? Infinity : time;
+  mode === "countdown" || mode === "horde" || mode === "escort"
+    ? Infinity
+    : time;
 
 /** Où chacun commence. En équipe, chaque camp part de son côté de l'arène. */
 function startOf(
@@ -579,6 +601,7 @@ export function restart(world: World): void {
   resetSiege(world);
   world.bags.forEach(tidy);
   resetReign(world);
+  resetEscort(world);
   resetDrill(world);
   Object.assign(world.strain, createStrain());
   world.pickups.forEach((p) => (p.wait = p.loot ? Infinity : 0));
@@ -643,7 +666,7 @@ export function stepWorld(
     // (la horde, elle, revient quand une vague l'appelle)
     const due =
       !world.mirror && !fighter.feral && fighter.since >= FIGHT.respawn;
-    if (!fighter.alive && due && !isOut(world, fighter)) {
+    if (!fighter.alive && due && !fighter.vip && !isOut(world, fighter)) {
       revive(fighter, spawnFor(world, fighter));
       if (fighter.brain) {
         resetBrain(fighter.brain);
@@ -681,6 +704,7 @@ export function stepWorld(
     stepQuests(world, dt, emit);
     stepHeist(world, dt, emit);
     stepReign(world, dt, emit);
+    stepEscort(world, dt, emit);
   }
   if (!world.mirror) {
     stepSiege(world, dt, emit);
@@ -709,6 +733,7 @@ function collect(world: World, dt: number, emit: Emit): void {
           (f) =>
             !f.sick &&
             !f.feral &&
+            !f.vip &&
             !manning(world, f) &&
             !(f === world.me && world.twists?.only) &&
             // (un bot ne touche pas à l'arme piégée)
@@ -724,7 +749,9 @@ function collect(world: World, dt: number, emit: Emit): void {
     kit.wait = Math.max(0, kit.wait - dt);
     const who = world.mirror
       ? undefined
-      : world.fighters.find((f) => !f.feral && !f.giant && reachesKit(f, kit));
+      : world.fighters.find(
+          (f) => !f.feral && !f.giant && !f.vip && reachesKit(f, kit),
+        );
     if (who) {
       useKit(who, kit);
       emit({ type: "kit", who, at });
@@ -762,7 +789,12 @@ function act(
       order.yaw += Math.sin(fighter.since * 7 + fighter.id) * 2.4 * dt;
     }
   }
-  const wish = input && free ? input : order;
+  // (avant une manche, on regarde autour de soi, c'est tout)
+  const wish = hushed(world)
+    ? { ...command(), yaw: input?.yaw ?? body.yaw, pitch: input?.pitch ?? 0 }
+    : input && free
+      ? input
+      : order;
   // (trop grand pour s'abriter)
   wish.cover &&= !fighter.giant;
   let seat = manning(world, fighter) ? world.turret : null;
@@ -906,7 +938,7 @@ export function hurt(
   emit: Emit,
   cause: Cause = null,
 ): void {
-  const immune = who.safe > 0 || spares(world.rules, by, who);
+  const immune = who.safe > 0 || hushed(world) || spares(world.rules, by, who);
   if (!who.alive || immune || world.match?.over) {
     return;
   }
@@ -915,8 +947,8 @@ export function hurt(
   }
   const frail = who.sick ? QUEST.frail : 1;
   const force = damage * by.strength * frail * ZONES[zone].damage;
-  // (le Colosse, lui, ne tombe jamais d'un seul coup)
-  const lethal = world.rules.lethal && !who.giant;
+  // (ni le Colosse ni le protégé ne tombent d'un seul coup)
+  const lethal = world.rules.lethal && !who.giant && !who.vip;
   const health = lethal ? 0 : who.health - absorb(who, zone, force);
   const crush = cause === "crush";
   const burn = cause === "burn";
@@ -1020,18 +1052,25 @@ function spawnFor(world: World, who: Fighter): Spot {
   }
   // (au magot, on revient de son côté : il y a un sac à défendre)
   const spots =
-    rules.mode === "heist" ? ownSpots(room, who.camp!) : room.spawns;
+    rules.mode === "heist"
+      ? ownSpots(room, who.camp!)
+      : escortSpots(world, who);
   let best = room.spawn;
-  let most = -1;
+  let most = -Infinity;
   for (const spot of spots) {
     let near = Infinity;
+    let taken = 0;
     for (const other of fighters) {
-      if (other !== who && other.alive && !allied(other, who)) {
-        const { x, z } = other.body;
-        near = Math.min(near, Math.hypot(x - spot.x, z - spot.z));
+      if (other === who || !other.alive) {
+        continue;
       }
+      const { x, z } = other.body;
+      const gap = Math.hypot(x - spot.x, z - spot.z);
+      near = allied(other, who) ? near : Math.min(near, gap);
+      // (jamais dans le corps d'un allié : à la même place, rien ne les sépare)
+      taken = gap < FIGHT.gap ? 100 : taken;
     }
-    const score = Math.min(near, 40) + rng() * 2;
+    const score = Math.min(near, 40) + rng() * 2 - taken;
     if (score > most) {
       most = score;
       best = spot;

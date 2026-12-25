@@ -436,6 +436,10 @@ export class FighterView {
     });
   }
 
+  get skull(): Object3D {
+    return this.bones.head;
+  }
+
   headAt(out: Vector3): Vector3 {
     return this.bones.head.getWorldPosition(out);
   }

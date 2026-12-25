@@ -15,6 +15,9 @@ export const TIMES = [
 /** Secondes à tenir le sablier, ou points des zones */
 export const POINTS = [30, 60, 90, 120, 150, 200, 300, 500] as const;
 /** Butins à rapporter */
+/** La protection rapprochée : la durée d'une manche (s), et qui est le protégé */
+export const ROUNDS = [60, 90, 120, 150, 180, 240, 300] as const;
+export const VIPS = ["draw", "me", "bot"] as const;
 export const BAGS = [1, 2, 3, 4, 5, 7, 10] as const;
 export const LIVES = [1, 3, 5, 10, 20, 30, 50, 100] as const;
 /** Compte à rebours : le temps de départ, et le gain par victime (s) */
@@ -36,6 +39,7 @@ export const MODE_NAMES: Readonly<Record<GameMode, string>> = {
   horde: "Horde",
   heist: "Le Magot",
   colossus: "Le Colosse",
+  escort: "Protection rapprochée",
 };
 
 /** Les règles conseillées, et ce qui en change selon le mode */
@@ -52,6 +56,7 @@ const TWEAKS: Readonly<Record<GameMode, Partial<MatchRules>>> = {
   horde: { bots: MAX_BOTS },
   heist: { bags: 3, time: 300 },
   colossus: { points: 60, time: 300 },
+  escort: {},
 };
 /** Les règles sans effet dans un mode ne comptent pas */
 const UNUSED: Readonly<Record<GameMode, readonly (keyof MatchRules)[]>> = {
@@ -65,9 +70,12 @@ const UNUSED: Readonly<Record<GameMode, readonly (keyof MatchRules)[]>> = {
   horde: ["friendly", "goal", "time", "clock", "bonus", "points"],
   heist: ["goal", "lives", "clock", "bonus", "points"],
   colossus: ["friendly", "goal", "lives", "clock", "bonus"],
+  escort: ["goal", "lives", "time", "clock", "bonus", "points"],
 };
 /** Celles d'un seul mode ne comptent que là */
-const OWN: Partial<Record<keyof MatchRules, GameMode>> = { bags: "heist" };
+const OWN: Partial<Record<keyof MatchRules, GameMode>> = {
+  ...{ bags: "heist", round: "escort", vip: "escort" },
+};
 
 export const advised = (mode: GameMode): MatchRules => ({
   ...{ ...FIRST_RULES, ...TWEAKS[mode] },
@@ -104,6 +112,8 @@ export function readRules(value: unknown): MatchRules {
     lives: LIVES.find((lives) => lives === saved.lives) ?? first.lives,
     clock: CLOCKS.find((clock) => clock === saved.clock) ?? first.clock,
     bonus: BONUSES.find((bonus) => bonus === saved.bonus) ?? first.bonus,
+    round: ROUNDS.find((round) => round === saved.round) ?? first.round,
+    vip: VIPS.find((vip) => vip === saved.vip) ?? first.vip,
     ...{ lethal: flag("lethal"), kits: flag("kits") },
     friendly: flag("friendly"),
     bots: fair ? bots! : first.bots,
@@ -152,6 +162,7 @@ export function summary(rules: MatchRules): string {
     horde: `${lives} ${lives > 1 ? "vies" : "vie"}, ${rules.bots} à la fois`,
     heist: `${sidesOf(rules)}, ${rules.bags} butin${rules.bags > 1 ? "s" : ""}`,
     colossus: `${points} points, ${long}`,
+    escort: `${sidesOf(rules)}, 2 × ${clock(rules.round)}`,
   }[mode];
 }
 

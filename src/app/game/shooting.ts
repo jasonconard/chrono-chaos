@@ -35,6 +35,7 @@ import { PLASMA, PlasmaView, isPlasma } from "../render/plasma-view";
 import { PickupsView } from "../render/pickups-view";
 import { TurretView } from "../render/turret-view";
 import { TowerView } from "../render/tower-view";
+import { EscortView } from "../render/escort-view";
 import { ColossusView } from "../render/colossus-view";
 import { HeistView } from "../render/heist-view";
 import { DrillView } from "../render/drill-view";
@@ -49,6 +50,7 @@ import { createPath, traceArc } from "../sim/arc";
 import { dry } from "../sim/arsenal";
 import { type Fighter, voiceIn } from "../sim/fighter";
 import { TOLL, prize } from "../sim/countdown";
+import type { EscortEvent } from "../sim/escort";
 import type { ColossusEvent } from "../sim/colossus";
 import type { HeistEvent } from "../sim/heist";
 import type { Room } from "../sim/room";
@@ -64,6 +66,7 @@ import { sticks } from "../sim/quiver";
 import { BOW, SLING, areaOf } from "../sim/weapon";
 import { Finale, SLOW } from "./finale";
 import { colossusNews, vigour } from "./colossus-tale";
+import { escortNews } from "./escort-tale";
 import { heistNews } from "./heist-tale";
 import { perilOf } from "./peril";
 import { REPORT } from "./reports";
@@ -169,6 +172,8 @@ export class Shooting {
   private readonly heist: HeistView | null;
   /** Le repère du Colosse ; nul dans les autres modes */
   private readonly giant: ColossusView | null;
+  /** Le casque et le repère du protégé ; nul dans les autres modes */
+  private readonly escort: EscortView | null;
   private readonly drill: DrillView | null;
   /** Nulle dans une arène sans tourelle */
   private readonly turret: TurretView | null;
@@ -242,6 +247,16 @@ export class Shooting {
     this.giant = world.reign && new ColossusView(world, () => this.stomp());
     if (this.giant) {
       stage.scene.add(this.giant.root);
+    }
+    this.escort =
+      world.escort &&
+      new EscortView(
+        world,
+        (id) =>
+          this.troupe.views.find((v) => v.fighter.id === id)?.skull ?? null,
+      );
+    if (this.escort) {
+      stage.scene.add(this.escort.root);
     }
     this.drill = world.drill && new DrillView(world, world.drill);
     if (this.drill) {
@@ -375,6 +390,8 @@ export class Shooting {
         return this.loot(event);
       case "crown":
         return this.crown(event);
+      case "round":
+        return this.round(event);
       case "wave":
         this.sounds.play("growl");
         return this.say(`Vague ${event.wave} · ${event.line} !`);
@@ -432,6 +449,8 @@ export class Shooting {
     this.sounds.breathe(voiceIn(me), this.world.match?.over ? 0 : peril);
     this.targets.update(ahead);
     this.troupe.update(dt, alpha, this.stage.camera);
+    // (après les corps : le casque suit la tête)
+    this.escort?.update(dt, this.stage.camera);
     this.bonks();
     this.decor?.update(dt, this.world, this.stage.camera);
     this.blow(dt);
@@ -653,6 +672,7 @@ export class Shooting {
     this.quest?.dispose();
     this.heist?.dispose();
     this.giant?.dispose();
+    this.escort?.dispose();
     this.drill?.dispose();
     this.targets.dispose();
     this.troupe.dispose();
@@ -1143,6 +1163,21 @@ export class Shooting {
       this.haptics.play("down");
     }
     this.say(colossusNews(event, this.world));
+  }
+
+  /** Une manche se prépare, commence ou finit */
+  private round(event: EscortEvent): void {
+    const { text, good } = escortNews(event, this.world);
+    this.say(text);
+    if (event.step === "ready") {
+      // (les vitres de la première manche sont remises)
+      this.glass?.show();
+    } else {
+      this.sounds.play("referee");
+    }
+    if (event.step === "fell" || event.step === "held") {
+      this.sounds.play(good ? "coins" : "crash", 0.7);
+    }
   }
 
   private stomp(): void {

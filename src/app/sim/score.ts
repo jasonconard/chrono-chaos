@@ -1,3 +1,4 @@
+import { type Escort, escortTotal } from "./escort";
 import type { Camp, Fighter } from "./fighter";
 import { sided, timely } from "./quests";
 import type { GameMode, Match, Rules } from "./world";
@@ -9,6 +10,7 @@ interface Game {
   readonly match: Match | null;
   /** Les zones : les points de chaque camp */
   readonly tally?: readonly [number, number];
+  readonly escort?: Escort | null;
 }
 
 /** Du même camp, sans être la même personne */
@@ -20,7 +22,7 @@ export const spares = (
   rules: Pick<Rules, "friendly"> | undefined,
   by: Fighter,
   who: Fighter,
-): boolean => allied(by, who) && !rules?.friendly;
+): boolean => allied(by, who) && (!rules?.friendly || who.vip);
 
 export function campScore(fighters: readonly Fighter[], camp: Camp): number {
   let sum = 0;
@@ -30,14 +32,21 @@ export function campScore(fighters: readonly Fighter[], camp: Camp): number {
   return sum;
 }
 
-/** Les points d'un camp : ses victimes, ses zones, ou les sacs ramenés */
+/** Les points d'un camp : ses victimes, ses zones, les sacs ramenés, ou le temps tenu */
 export const campTotal = (
-  { rules, fighters, tally }: Pick<Game, "rules" | "fighters" | "tally">,
+  {
+    rules,
+    fighters,
+    tally,
+    escort,
+  }: Pick<Game, "rules" | "fighters" | "tally" | "escort">,
   camp: Camp,
 ): number =>
-  rules.mode === "zones" || rules.mode === "heist"
-    ? Math.floor(tally?.[camp] ?? 0)
-    : campScore(fighters, camp);
+  escort
+    ? escortTotal(escort, camp)
+    : rules.mode === "zones" || rules.mode === "heist"
+      ? Math.floor(tally?.[camp] ?? 0)
+      : campScore(fighters, camp);
 
 export const livesLeft = (
   { rules }: Pick<Game, "rules">,
@@ -80,6 +89,8 @@ export function settled(game: Game): boolean {
       return ([0, 1] as const).some(
         (camp) => campTotal(game, camp) >= match.goal,
       );
+    case "escort":
+      return game.escort?.phase === "done";
     case "survival":
     case "countdown":
       return standing({ rules, fighters }) <= 1;

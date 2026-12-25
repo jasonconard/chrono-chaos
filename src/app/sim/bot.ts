@@ -2,6 +2,7 @@ import { dry, wants, owned } from "./arsenal";
 import { Chandelier, LUSTRE } from "./chandelier";
 import { BODY } from "./collide";
 import type { Reign } from "./colossus";
+import type { Escort } from "./escort";
 import { busyHolding, callOf, dutyOf, lureOf, preyOf } from "./bot-quests";
 import type { Fighter } from "./fighter";
 import type { Bag } from "./heist";
@@ -233,6 +234,7 @@ export interface Surroundings {
   readonly areas?: readonly Area[];
   readonly bags?: readonly Bag[];
   readonly reign?: Reign | null;
+  readonly escort?: Escort | null;
   readonly turret?: Turret | null;
   readonly trap?: Trap | null;
   /** Voir Room.climb */
@@ -1014,7 +1016,7 @@ function glimpse(
   around: Pick<Surroundings, "nav" | "pickups" | "trap">,
 ): void {
   const { x, y, z } = bot.body;
-  if (brain.errand || brain.enemy) {
+  if (brain.errand || brain.enemy || bot.vip) {
     return;
   }
   for (const p of around.pickups) {
@@ -1064,7 +1066,7 @@ function remedy(
   rng: Rng,
 ): Kit | null {
   const ill = bot.health < BOT.ail;
-  if (bot.giant) {
+  if (bot.giant || bot.vip) {
     return null;
   }
   if (!ill && (bot.armor > BOT.bare || rng() > BOT.shield)) {
@@ -1149,7 +1151,7 @@ function travel(
     brain.enemy = null;
     // (avec la seule arme du départ, s'équiper d'abord)
     const keen = !call || (!rush && brain.rng() < BOT.arming);
-    const poor = !chase && !cure && keen && bot.bag.length === 0;
+    const poor = !bot.vip && !chase && !cure && keen && bot.bag.length === 0;
     const arm = poor ? temptation(bot, around, brain.rng) : null;
     const quest = call && !arm ? { ...call, wait: 0 } : null;
     const set = chase || cure || arm || quest;
