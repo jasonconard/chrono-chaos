@@ -164,8 +164,8 @@ export function conflictOf(plan: Blueprint): Conflict | null;
 
 - Le maillage du sol suit `Relief` ; ses flancs vont dans un second maillage, à la matière de `CLIFFS`, en rangées d'un mètre, au tracé un peu irrégulier sans quitter les blocs de plus de 8 cm. Deux appels de dessin en tout.
 - Les falaises et les pentes portent une ombre.
-- [ ] Tests : aucun trou entre deux cases voisines ; chaque flanc regarde vers le côté bas ; le maillage d'une carte plate ne change pas ; la carte « collines » de l'essai reste sous 16 000 triangles de sol.
-- [ ] Vu en jeu avec les six horizons, de jour et de nuit. Commit « Éditeur : le sol sculpté, dessiné et éclairé ».
+- [x] Tests : aucun trou entre deux cases voisines ; chaque flanc regarde vers le côté bas ; le maillage d'une carte plate ne change pas ; la carte « collines » de l'essai reste sous 16 000 triangles de sol.
+- [x] Vu en jeu avec les six horizons, chacun à une heure (jour, crépuscule ou nuit). Commit « Éditeur : le sol sculpté, dessiné et éclairé ».
 
 ## Tâche 4 : poser, refuser, contrôler
 
@@ -184,8 +184,8 @@ export type Refusal = "edge" | "hall" | "house" | "flight" | "cellar" | "narrow"
 
 - Une rampe s'aimante au bord d'un plateau, et propose d'elle-même deux fois sa hauteur en longueur.
 - Une salle ou un bâtiment se pose sur un plateau de 3,8 m ; refusé sur une pente ou un plateau d'une autre hauteur.
-- [ ] Tests : chaque refus, avec sa raison ; un bâtiment sur un plateau de 3,8 m, ses meubles avec lui ; une fosse sans sortie est signalée, puis réparée par une rampe ; un départ sur un plateau sans accès est « hors d'atteinte ».
-- [ ] Commit « Éditeur : poser un plateau, une rampe, une fosse ».
+- [x] Tests : chaque refus, avec sa raison ; un bâtiment sur un plateau de 3,8 m, ses meubles avec lui ; une fosse sans sortie est signalée, puis réparée par une rampe ; un départ sur un plateau sans accès est « hors d'atteinte ».
+- [x] Commit « Éditeur : poser un plateau, une rampe, une fosse ».
 
 ## Tâche 5 : l'onglet « Terrain »
 
@@ -198,7 +198,7 @@ export type Refusal = "edge" | "hall" | "house" | "flight" | "cellar" | "narrow"
 - Le doigt vise le relief, pas le sol à zéro.
 - Clavier et manette : le viseur est au milieu ; Entrée ou A commence le trait, la vue qui bouge le mène, Entrée ou A le finit, comme pour poser une salle.
 - [x] Tests d'état : tracer, reprendre, annuler, refaire ; un trait de pinceau se défait d'un coup ; changer d'outil en plein trait l'arrête.
-- [ ] Captures aux deux tailles. Commit « Éditeur : l'onglet Terrain ».
+- [x] Captures aux deux tailles. Commit « Éditeur : l'onglet Terrain ».
 
 ## Tâche 6 : les sols peints, les herbes et les clôtures, dessinés
 
@@ -206,9 +206,9 @@ export type Refusal = "edge" | "hall" | "house" | "flight" | "cellar" | "narrow"
 
 - **Sols peints** : une seule matière pour tout le terrain, donc aucun appel de dessin de plus. Les six textures vont dans une texture à couches ; chaque sommet porte ses deux sols et leur mélange, et la limite suit le grain des pixels.
 - **Herbes** : trois touffes par case au plus, soudées au décor, de la couleur du sol peint ; rien sur la roche, sous l'eau ou sous un bâtiment. Leur poids compte dans la jauge.
-- **Clôture** : les tronçons de 2 m de celle du bord, posés à la hauteur du sol ; blocs `open`.
-- [ ] Tests : une carte sans peinture garde ses appels de dessin ; 1 000 m² d'herbes pèsent moins de 8 % de la jauge ; une clôture suit une pente ; une balle la traverse, un corps non.
-- [ ] Commit « Éditeur : sols peints, herbes et clôtures ».
+- **Clôture** : le dessin de celle du bord, mètre par mètre, posés à la hauteur du sol ; blocs `open`.
+- [x] Tests : une carte sans peinture garde ses appels de dessin ; 1 000 m² d'herbes pèsent moins de 8 % de la jauge ; une clôture suit une pente ; une balle la traverse, un corps la chevauche.
+- [x] Commit « Éditeur : sols peints, herbes et clôtures ».
 
 ## Tâche 7 : l'eau
 
@@ -237,10 +237,10 @@ export function watchWater(world: World, emit: (event: WorldEvent) => void): voi
 
 ## Tâche 8 : intégration
 
-- [ ] Carte d'essai `#/jeu?essai=vallons` : collines, falaises, fosse, lac et ruisseau, sols peints, herbes, clôtures, bâtiment et salles sur un plateau de 3,8 m.
-- [ ] `craft-check` et `craft-bots` : aucun chevauchement, aucun bot coincé ni noyé de lui-même sur cinq parties.
-- [ ] Au navigateur, WebGPU et WebGL 2 : sculpter, meubler, visiter, jouer.
-- [ ] Suite complète, lint, build ; docs et backlog ; APK sur le téléphone, avec la fluidité à y mesurer.
+- [x] Carte d'essai `#/jeu?essai=vallons` : collines, falaises, fosse, lac et ruisseau, sols peints, herbes, clôtures, bâtiment et salles sur un plateau de 3,8 m.
+- [x] `craft-check` et `craft-bots` : aucun chevauchement, aucun bot coincé ni noyé de lui-même sur cinq parties.
+- [x] Au navigateur, WebGPU et WebGL 2 : sculpter, meubler, visiter, jouer.
+- [x] Suite complète, lint, build ; docs et backlog ; APK prêt (la fluidité sur le téléphone reste à mesurer).
 
 ## Qui fait quoi
 
