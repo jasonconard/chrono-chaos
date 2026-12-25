@@ -2,6 +2,7 @@ package com.conardjason.fpsarcade;
 
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.net.Uri;
@@ -51,7 +52,11 @@ final class MapFiles {
                 .putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             send.setClipData(ClipData.newRawUri(name, uri));
-            activity.startActivity(Intent.createChooser(send, null));
+            Intent choice = Intent.createChooser(send, null);
+            // (le jeu sait ouvrir ce fichier, mais il l'a déjà)
+            choice.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS,
+                new ComponentName[] { activity.getComponentName() });
+            activity.startActivity(choice);
         } catch (IOException | IllegalArgumentException error) {
             Log.w("FpsArcade", "Carte non envoyée", error);
         }
