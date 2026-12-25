@@ -83,9 +83,23 @@ const FAILED: Question = {
                   <app-icon name="rooms" />
                 }
               </span>
-              <b>{{ one.name }}</b>
-              @if (credit(); as text) {
-                <small>{{ text }}</small>
+              @if (mine()) {
+                <label>
+                  Une carte de
+                  <input
+                    type="text"
+                    maxlength="14"
+                    autocomplete="off"
+                    placeholder="Votre nom"
+                    [value]="name()"
+                    (input)="sign($event)"
+                  />
+                </label>
+                @if (credit(); as text) {
+                  <small>{{ text }}</small>
+                }
+              } @else {
+                <b>{{ credit() }}</b>
               }
               <small class="modes">{{ modes() || "Encore vide" }}</small>
             </section>
@@ -96,7 +110,7 @@ const FAILED: Question = {
                   <b>Jouer en ligne</b>
                   <small>{{
                     ready()
-                      ? "Vos amis reçoivent la carte en rejoignant"
+                      ? "Vos amis reçoivent la carte"
                       : "Il faut d’abord un sol où marcher"
                   }}</small>
                 </p>
@@ -138,17 +152,6 @@ const FAILED: Question = {
                     {{ parcel()!.by }} »
                   </small>
                 </p>
-                @if (mine()) {
-                  <input
-                    type="text"
-                    maxlength="14"
-                    autocomplete="off"
-                    aria-label="Votre nom"
-                    placeholder="Votre nom"
-                    [value]="name()"
-                    (input)="sign($event)"
-                  />
-                }
               </div>
             </section>
           </div>

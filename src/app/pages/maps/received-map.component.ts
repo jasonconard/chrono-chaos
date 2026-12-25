@@ -60,17 +60,12 @@ import { REFUSED } from "./refused";
             </section>
             <section class="about">
               <b>{{ parcel.plan.name }}</b>
-              <small>
-                Une carte de {{ parcel.by }}
-                @if (parcel.after) {
-                  , d’après une carte de {{ parcel.after }}
-                }
-              </small>
+              <small>{{ credit() }}</small>
               <small class="modes">{{ modes() || "Encore vide" }}</small>
               @if (kept()) {
                 <small role="status">Déjà dans vos cartes</small>
               }
-              <div class="ways">
+              <div class="row">
                 <button
                   class="button button-main"
                   type="button"
@@ -117,6 +112,11 @@ export class ReceivedMapComponent {
   protected readonly kept = computed(() => {
     const parcel = this.inbox.parcel();
     return parcel && keptOf(this.maps(), parcel);
+  });
+  protected readonly credit = computed(() => {
+    const { by, after } = this.inbox.parcel()!;
+    const from = after ? `, d’après une carte de ${after}` : "";
+    return `Une carte de ${by}${from}`;
   });
   protected readonly ready = computed(
     () => !lackOf(this.inbox.parcel()!.plan, "solo"),
