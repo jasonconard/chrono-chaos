@@ -67,7 +67,7 @@ export function findVault(
     if (
       ramp ||
       edge ||
-      rise < VAULT.low ||
+      rise <= 0 ||
       rise > VAULT.high ||
       min[1] > p.y + VAULT.low ||
       max[n] - min[n] > VAULT.thick ||
@@ -87,6 +87,11 @@ export function findVault(
           ? [Math.min(from, to), at - half, Math.max(from, to), at + half, y]
           : [at - half, Math.min(from, to), at + half, Math.max(from, to), y];
       const over = box(front, end, SLIM, max[1] + 0.02);
+      // (un rebord si bas se passe en marchant, sauf si la tête touche : une fenêtre,
+      // du haut d'un coffre)
+      if (rise < VAULT.low && free(over, max[1] + BODY.height, blocks)) {
+        return false;
+      }
       const land = box(end, end, BODY.radius, p.y + BODY.stride);
       return (
         inside &&

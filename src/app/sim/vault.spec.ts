@@ -60,6 +60,20 @@ describe("chevaucher", () => {
     expect(p.z).toBeLessThan(-2.6);
   });
 
+  it("passe la fenêtre debout sur un coffre, le rebord à ses pieds", () => {
+    const chest: Block = {
+      ...{ look: "plank", min: [-0.6, 0, -2], max: [0.6, 0.85, -1.2] },
+    };
+    const from = (top: number) =>
+      leap([ground, chest, ...pane(1, top)], -1.5, {}, 0, 0.85);
+    const { p, vaulted } = from(2.5);
+    expect(vaulted).toBe(true);
+    expect(p.z).toBeLessThan(-2.6);
+    expect(p.y).toBeCloseTo(0);
+    // (s'il y passe debout, il saute comme partout)
+    expect(from(3.9).vaulted).toBe(false);
+  });
+
   it("saute normalement ailleurs", () => {
     // Loin, dos à la rambarde, ou en la longeant
     expect(leap([ground, rail], 1).vaulted).toBe(false);
