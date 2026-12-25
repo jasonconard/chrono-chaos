@@ -6,6 +6,7 @@
  */
 import { build } from "esbuild";
 import { readFileSync } from "node:fs";
+import { PIECES as WANTED } from "../design/kit/pieces.mjs";
 
 const source = `
 export * from "./src/app/craft/samples";
@@ -17,6 +18,7 @@ export * from "./src/app/craft/weld";
 export * from "./src/app/craft/bake";
 export * from "./src/app/craft/lamps";
 export * from "./src/app/craft/tracer";
+export * from "./src/app/craft/pieces";
 export { Nav } from "./src/app/sim/nav";
 `;
 const { outputFiles } = await build({
@@ -39,6 +41,13 @@ const timed = (what) => {
   return [value, Math.round((performance.now() - from) * 10) / 10];
 };
 const [kit, reading] = timed(() => readKit(bytes));
+const odd = [
+  ...WANTED.filter((piece) => !craft.PIECES.includes(piece)),
+  ...craft.PIECES.filter((piece) => !WANTED.includes(piece) || !kit.has(piece)),
+];
+if (odd.length) {
+  throw new Error(`Pièces en désaccord avec le kit : ${odd.join(", ")}`);
+}
 const over = (a, b) =>
   [0, 1, 2].every(
     (k) => a.min[k] < b.max[k] - 1e-6 && b.min[k] < a.max[k] - 1e-6,

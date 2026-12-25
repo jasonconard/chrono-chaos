@@ -38,6 +38,21 @@ export interface Place {
   readonly level?: number;
 }
 
+/** Le coin nord-ouest de ce qu'on pose dans la carte */
+export interface Where extends Place {
+  readonly level: number;
+}
+
+/** Ce qu'on a choisi dans la carte : son rang dans `halls` ou dans `flights` */
+export interface Pick {
+  readonly kind: "hall" | "flight";
+  readonly at: number;
+}
+
+/** Le terrain le plus grand (cases), et les étages du plus bas au plus haut */
+export const FIELD = 80;
+export const LEVELS = { low: -1, high: 3 } as const;
+
 export type Side = "n" | "s" | "w" | "e";
 export const SIDES: readonly Side[] = ["n", "s", "w", "e"];
 

@@ -1,6 +1,6 @@
 # L'éditeur de cartes
 
-Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : étape 1 réussie, plan de l'étape 2A à valider.
+Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : étape 1 réussie, étape 2A en cours.
 
 ## Le but
 

@@ -48,6 +48,14 @@ import { cleanName } from "../../net/code";
 import { OnlineService } from "../../net/online.service";
 import { type Catalog, isHidden } from "../../render/look/catalog";
 import { BackdropComponent } from "../../shared/backdrop.component";
+import {
+  type History,
+  NOTHING,
+  record,
+  redo,
+  settle,
+  undo,
+} from "../../shared/history";
 import { IconComponent } from "../../shared/icon.component";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import type { CastId } from "../../sim/cast";
@@ -65,7 +73,6 @@ import {
 } from "../../sim/look";
 import { AttitudeComponent } from "./attitude.component";
 import { ColorsComponent, type Target } from "./colors.component";
-import { type History, NOTHING, record, redo, settle, undo } from "./history";
 import { IdentityComponent } from "./identity.component";
 import { NameFieldComponent } from "./name-field.component";
 import { PiecesComponent } from "./pieces.component";

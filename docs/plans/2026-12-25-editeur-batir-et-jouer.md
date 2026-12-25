@@ -81,9 +81,9 @@ export const FIELD = 80;
 export const PIECES: readonly string[];
 ```
 
-- [ ] Déplacer `history.ts`, corriger l'import de la création, vérifier que ses tests passent.
-- [ ] Ajouter les types. `PIECES` reprend la liste de `design/kit/pieces.mjs`, qui sert à fabriquer le kit ; `tools/craft-check.mjs` échoue si les deux listes diffèrent, ou si une pièce manque dans `western.glb`.
-- [ ] `node tools/craft-check.mjs` : aucune pièce manquante. Commit « Éditeur : le socle ».
+- [x] Déplacer `history.ts`, corriger l'import de la création, vérifier que ses tests passent.
+- [x] Ajouter les types. `PIECES` reprend la liste de `design/kit/pieces.mjs`, qui sert à fabriquer le kit ; `tools/craft-check.mjs` échoue si les deux listes diffèrent, ou si une pièce manque dans `western.glb`.
+- [x] `node tools/craft-check.mjs` : aucune pièce manquante. Commit « Éditeur : le socle ».
 
 ### Tâche 1 : décoller, tourner, poser
 
