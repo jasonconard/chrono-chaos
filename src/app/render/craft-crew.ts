@@ -1,9 +1,10 @@
-import { STRIDE, cacheOf } from "../craft/bake";
+import { STRIDE } from "../craft/bake";
 import type { Blueprint } from "../craft/blueprint";
 import type { Fault, Report } from "../craft/check";
 import type { Model, Shown } from "../craft/model";
-import type { Assembly, Job } from "../craft/workshop";
+import type { Assembly, Baked, Job } from "../craft/workshop";
 import { KIT } from "./kit-files";
+import { craftMood } from "./moods";
 
 /** Points d'un morceau : assez petits pour que les ouvriers finissent ensemble */
 const SLICE = 3000;
@@ -17,11 +18,14 @@ const hire = () =>
  */
 export class CraftCrew {
   private readonly workers: readonly Worker[];
+  /** Le premier a reçu le kit, et le garde */
+  private stocked = false;
 
-  constructor() {
+  /** Remplacé dans les tests */
+  constructor(make: () => Worker = hire) {
     const cores = navigator.hardwareConcurrency || 4;
     const count = Math.max(1, Math.min(4, cores - 1));
-    this.workers = Array.from({ length: count }, hire);
+    this.workers = Array.from({ length: count }, make);
   }
 
   get size(): number {
@@ -41,12 +45,24 @@ export class CraftCrew {
     await Promise.all(this.workers.map((worker) => this.ask(worker, job)));
   }
 
-  assemble(plan: Blueprint, kit: ArrayBuffer): Promise<Assembly> {
-    return this.ask(this.workers[0]!, { type: "assemble", plan, kit });
+  /** Soude la carte, puis l'éclaire du même soleil que l'ombre en temps réel (stage.ts) */
+  async bake(plan: Blueprint, kit: ArrayBuffer): Promise<Baked> {
+    const made = await this.assemble(plan, kit);
+    const [x, y, z] = craftMood(plan.mood).from;
+    const far = Math.hypot(x, y, z);
+    const light = await this.light(made, [x / far, y / far, z / far]);
+    return { plan, made, light };
+  }
+
+  private assemble(plan: Blueprint, kit: ArrayBuffer): Promise<Assembly> {
+    const job: Job = { type: "assemble", plan };
+    const first = !this.stocked;
+    this.stocked = true;
+    return this.ask(this.workers[0]!, first ? { ...job, kit } : job);
   }
 
   /** La lumière de chaque point : 8 nombres, voir bake.ts */
-  async light(
+  private async light(
     { samples, blocks, lamps }: Assembly,
     sun: readonly [number, number, number],
   ): Promise<Float32Array> {
@@ -54,10 +70,9 @@ export class CraftCrew {
     const first = await this.share(samples.count, (from, to) => ({
       ...{ type: "direct", from, to },
     }));
-    await this.tell({ type: "cache", cache: cacheOf(samples, first) });
+    await this.tell({ type: "cache", first });
     return this.share(samples.count, (from, to) => ({
       ...{ type: "bounce", from, to },
-      first: first.slice(STRIDE * from, STRIDE * to),
     }));
   }
 
@@ -92,7 +107,7 @@ interface Order {
   reject(error: unknown): void;
 }
 
-const fetchKit = async (): Promise<ArrayBuffer> => {
+export const fetchKit = async (): Promise<ArrayBuffer> => {
   const answer = await fetch(`${KIT}.glb`);
   if (!answer.ok) {
     throw new Error(`Le kit ne se charge pas (${answer.status})`);

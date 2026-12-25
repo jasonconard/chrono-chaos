@@ -180,8 +180,6 @@ export function bounce(
   first: Float32Array,
   from: number,
   to: number,
-  /** Où commence `first` : un morceau, ou tout */
-  start = 0,
 ): Float32Array {
   const out = new Float32Array(STRIDE * (to - from));
   const sum = new Float64Array(STRIDE);
@@ -238,7 +236,7 @@ export function bounce(
       }
     }
     const o = STRIDE * (i - from);
-    const p = STRIDE * (i - start);
+    const p = STRIDE * i;
     const back = ALBEDO / rays;
     out[o] = Math.min(1, sky / rays);
     let strongest = 1e-6;
@@ -353,17 +351,31 @@ export function samplesOf(zones: readonly Zone[], tracer: Tracer): Sampling {
 /** La plus forte lumière rangée sur un octet ; au-delà, le mur est saturé */
 export const BRIGHT = 2.5;
 
-/** Range la lumière dans les sommets : le ciel, les trois circuits, et leur couleur */
+/** Ce que chaque sommet donne à la carte graphique */
+export interface Shine {
+  /** La teinte, et la part de ciel */
+  readonly colors: Uint8Array;
+  readonly lamps: Uint8Array;
+  readonly tones: Uint8Array;
+}
+
+/**
+ * Range la lumière dans les sommets : le ciel, les trois circuits, et leur couleur. `of` :
+ * le point de chacun ; nul, le premier pour tous. `out` : où l'écrire, s'il existe déjà
+ */
 export function shine(
   zone: Zone,
-  of: Uint32Array,
+  of: Uint32Array | null,
   light: Float32Array,
-): { colors: Uint8Array; lamps: Uint8Array; tones: Uint8Array } {
-  const colors = zone.colors.slice();
-  const lamps = new Uint8Array(4 * zone.count);
-  const tones = new Uint8Array(4 * zone.count);
+  out: Shine = {
+    colors: zone.colors.slice(),
+    lamps: new Uint8Array(4 * zone.count),
+    tones: new Uint8Array(4 * zone.count),
+  },
+): Shine {
+  const { colors, lamps, tones } = out;
   for (let i = 0; i < zone.count; i++) {
-    const s = STRIDE * of[i]!;
+    const s = of ? STRIDE * of[i]! : 0;
     colors[4 * i + 3] = Math.round(255 * light[s]!);
     for (let k = 0; k < 3; k++) {
       // (la racine garde des nuances dans le sombre)
@@ -377,5 +389,5 @@ export function shine(
       tones.fill(255, 4 * i, 4 * i + 3);
     }
   }
-  return { colors, lamps, tones };
+  return out;
 }

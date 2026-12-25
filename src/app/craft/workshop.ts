@@ -3,11 +3,12 @@ import {
   type Sampling,
   type Samples,
   bounce,
+  cacheOf,
   direct,
   samplesOf,
 } from "./bake";
 import { type Blueprint, STOREY } from "./blueprint";
-import { buildRoom, shiftOf } from "./build-room";
+import { buildRoom, settle, shiftOf } from "./build-room";
 import { type Fault, inspect } from "./check";
 import { dressOf } from "./dresses";
 import { type Kit, readKit } from "./kit";
@@ -16,6 +17,7 @@ import { Lattice } from "./lattice";
 import { type Shown, modelOf } from "./model";
 import { type Placed, placePieces } from "./place-pieces";
 import { repair, repairAll } from "./repair";
+import { SHAPES } from "./shapes";
 import { Tracer } from "./tracer";
 import { type Zone, terrain, weld } from "./weld";
 import type { Block } from "../sim/room";
@@ -44,7 +46,8 @@ export type Job =
   | {
       readonly type: "assemble";
       readonly plan: Blueprint;
-      readonly kit: ArrayBuffer;
+      /** La première fois seulement, comme pour la maquette */
+      readonly kit?: ArrayBuffer;
     }
   | {
       readonly type: "scene";
@@ -54,26 +57,23 @@ export type Job =
       readonly sun: Sun;
     }
   | { readonly type: "direct"; readonly from: number; readonly to: number }
-  | { readonly type: "cache"; readonly cache: Cache }
-  | {
-      readonly type: "bounce";
-      /** Le premier passage, de `from` à `to` seulement */
-      readonly first: Float32Array;
-      readonly from: number;
-      readonly to: number;
-    };
+  /** Tout le premier passage : chaque ouvrier en tire le même résumé, hors du fil principal */
+  | { readonly type: "cache"; readonly first: Float32Array }
+  | { readonly type: "bounce"; readonly from: number; readonly to: number };
 
 export interface Assembly extends Sampling {
   readonly zones: readonly Zone[];
   /** Le terrain, avec sa propre matière ; le dernier de `of` */
   readonly ground: Zone;
-  /** Ce qui fait de l'ombre et que les blocs ne disent pas : objets, débords, barreaux */
-  readonly shade: { places: Float32Array; index: Uint32Array };
+  readonly shade: Shade;
   readonly blocks: readonly Block[];
   readonly lamps: readonly Lamp[];
   /** Durées (ms) */
   readonly times: { readonly read: number; readonly weld: number };
 }
+
+/** Tout ce qui fait de l'ombre, d'un seul dessin : les blocs, et ce qu'ils ne disent pas */
+export type Shade = Pick<Zone, "places" | "index" | "spans">;
 
 /** Une carte soudée et éclairée : ce qu'il faut pour la dessiner, sans rien recalculer */
 export interface Baked {
@@ -90,12 +90,17 @@ const COVERED = new RegExp(
 );
 
 /** Ce qui fait de l'ombre au soleil : tout se redessine à chaque image, on trie */
-function casts(lattice: Lattice, { piece, dress, x, y, z }: Placed): boolean {
+export function casts(
+  lattice: Lattice,
+  { piece, dress, x, y, z }: Placed,
+): boolean {
   if (COVERED.test(piece)) {
     return false;
   }
   const level = Math.floor(y / STOREY + 1e-3);
-  const [i, j] = [Math.floor(x), Math.floor(z)];
+  // (une pièce posée est dans le repère du monde)
+  const [dx, dz] = shiftOf(lattice);
+  const [i, j] = [Math.floor(x - dx), Math.floor(z - dz)];
   const cell = lattice.cell(level, i, j);
   const hall = cell && lattice.halls[cell.hall];
   // (un meuble dans une salle fermée : le soleil n'y entre que par les fenêtres)
@@ -104,32 +109,101 @@ function casts(lattice: Lattice, { piece, dress, x, y, z }: Placed): boolean {
   return !inside;
 }
 
-/** `now` : l'heure (ms), que la partie pure ne connaît pas */
+/** Les huit coins d'une boîte, un bit par axe, et ses faces vues de dehors */
+const FACES = [
+  ...[1, 3, 7, 1, 7, 5, 0, 4, 6, 0, 6, 2],
+  ...[2, 6, 7, 2, 7, 3, 0, 1, 5, 0, 5, 4],
+  ...[4, 5, 7, 4, 7, 6, 0, 2, 3, 0, 3, 1],
+] as const;
+/** Un bloc rogné par un mur dépasse au plus d'autant de l'objet d'où il vient (m) */
+const SNUG = 1e-4;
+
+/** Le rang de l'objet d'où vient chaque bloc ; -1 pour les murs */
+function ownersOf(
+  { things = [] }: Blueprint,
+  [dx, dz]: readonly [number, number],
+  blocks: readonly Block[],
+): number[] {
+  const boxes = things.flatMap((thing, at) =>
+    (SHAPES[thing.piece]?.boxes ?? []).map((box) => {
+      const [min, max] = settle(box, thing);
+      return { at, min, max };
+    }),
+  );
+  return blocks.map(({ min, max }) => {
+    const [x, z] = [min[0] - dx, min[2] - dz];
+    const owner = boxes.find(
+      (box) =>
+        x > box.min[0] - SNUG &&
+        max[0] - dx < box.max[0] + SNUG &&
+        z > box.min[2] - SNUG &&
+        max[2] - dz < box.max[2] + SNUG &&
+        min[1] > box.min[1] - SNUG &&
+        max[1] < box.max[1] + SNUG,
+    );
+    return owner?.at ?? -1;
+  });
+}
+
+/** L'ombre des pièces fines, puis celle des blocs, avec les objets d'où ils viennent */
+function shadeOf(
+  fine: Zone | undefined,
+  blocks: readonly Block[],
+  owners: readonly number[],
+): Shade {
+  const [vertices, corners] = [fine?.count ?? 0, fine?.index.length ?? 0];
+  const places = new Float32Array(3 * (vertices + 8 * blocks.length));
+  const index = new Uint32Array(corners + FACES.length * blocks.length);
+  const spans = [...(fine?.spans ?? [])];
+  places.set(fine?.places ?? []);
+  index.set(fine?.index ?? []);
+  blocks.forEach(({ min, max, rise }, n) => {
+    const from = vertices + 8 * n;
+    for (let c = 0; c < 8; c++) {
+      const high = [c & 1, (c >> 1) & 1, c >> 2];
+      // (le bord bas d'une rampe est au ras du sol)
+      const foot = rise && high[rise[0] === "x" ? 0 : 2] === +(rise[1] === "-");
+      places.set(
+        high.map((up, k) => (up && !(k === 1 && foot) ? max : min)[k]!),
+        3 * (from + c),
+      );
+    }
+    const first = corners + FACES.length * n;
+    index.set(
+      FACES.map((c) => from + c),
+      first,
+    );
+    if (owners[n]! >= 0) {
+      spans.push(owners[n]!, first, FACES.length);
+    }
+  });
+  return { places, index, spans: Uint32Array.from(spans) };
+}
+
+/** `now` : l'heure (ms), que la partie pure ne connaît pas ; `start` : quand on a commencé */
 export function assemble(
   plan: Blueprint,
-  file: ArrayBuffer,
+  kit: Kit,
   now: () => number,
+  start = now(),
 ): Assembly {
-  const start = now();
-  const kit = readKit(file);
   const lattice = new Lattice(plan);
   const read = now();
   const { blocks } = buildRoom(plan, lattice);
   const placed = placePieces(lattice);
   const zones = weld(placed, kit);
   const ground = terrain(lattice);
-  const shade = weld(
+  const [fine] = weld(
     placed.filter((one) => casts(lattice, one)),
     kit,
     Infinity,
-  )[0];
+  );
+  const solid = blocks.filter(({ open, edge }) => !open && !edge);
+  const owners = ownersOf(plan, shiftOf(lattice), solid);
   const sampling = samplesOf([...zones, ground], new Tracer(blocks));
   return {
     ...{ zones, ground, blocks, ...sampling },
-    shade: {
-      places: shade?.places ?? new Float32Array(0),
-      index: shade?.index ?? new Uint32Array(0),
-    },
+    shade: shadeOf(fine, solid, owners),
     lamps: lampsOf(plan, shiftOf(lattice)),
     times: { read: read - start, weld: now() - read },
   };
@@ -142,14 +216,15 @@ interface Scene {
   readonly sun: Sun;
 }
 let scene: Scene | null = null;
-let cache: Cache | null = null;
+let halfway: { readonly first: Float32Array; readonly cache: Cache } | null =
+  null;
 let kit: Kit | null = null;
 
 /** Les tableaux de ces maillages, à donner sans les copier */
 const buffersOf = (zones: readonly Zone[]) =>
   zones.flatMap((zone) => [
     ...[zone.places, zone.normals, zone.uvs, zone.colors],
-    ...[zone.index, zone.loose],
+    ...[zone.index, zone.loose, zone.spans],
   ]);
 
 /** Fait un travail, et dit quels tableaux donner sans les copier */
@@ -176,11 +251,15 @@ export function work(
       return [next === plan ? null : next, []];
     }
     case "assemble": {
-      const made = assemble(job.plan, job.kit, now);
+      const start = now();
+      if (job.kit) {
+        kit = readKit(job.kit);
+      }
+      const made = assemble(job.plan, kit!, now, start);
       const { zones, ground, shade, samples, of } = made;
       const arrays = [
         ...buffersOf([...zones, ground]),
-        ...[shade.places, shade.index, ...of],
+        ...[shade.places, shade.index, shade.spans, ...of],
         ...[samples.places, samples.normals, samples.coarse],
       ];
       return [made, arrays.map(({ buffer }) => buffer as ArrayBuffer)];
@@ -191,7 +270,8 @@ export function work(
       return [null, []];
     }
     case "cache": {
-      ({ cache } = job);
+      const { first } = job;
+      halfway = { first, cache: cacheOf(scene!.samples, first) };
       return [null, []];
     }
     case "direct": {
@@ -202,8 +282,9 @@ export function work(
     }
     case "bounce": {
       const { tracer, samples } = scene!;
-      const { first, from, to } = job;
-      const out = bounce(samples, tracer, cache!, first, from, to, from);
+      const { first, cache } = halfway!;
+      const { from, to } = job;
+      const out = bounce(samples, tracer, cache, first, from, to);
       return [out, [out.buffer as ArrayBuffer]];
     }
   }

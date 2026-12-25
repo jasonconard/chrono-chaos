@@ -7,6 +7,8 @@ import type { Placed, Plane } from "./place-pieces";
 
 /** Un gros maillage : tout ce qui se dessine d'un coup, dans un carré de la carte */
 export interface Zone {
+  /** Lequel : `squareOf` */
+  readonly square: string;
   readonly count: number;
   readonly places: Float32Array;
   /** Sur un octet par axe, -127 à 127 ; le quatrième dit comment couper (caps.ts) */
@@ -17,10 +19,15 @@ export interface Zone {
   readonly index: Uint32Array;
   /** 1 : un objet ou une pièce fine, dont la lumière peut être moins fine ; 2, 3, 4 : la flamme d'un circuit */
   readonly loose: Uint8Array;
+  /** Où sont les coins de chaque objet dans `index` : son rang, le premier, et combien ; trois nombres par morceau */
+  readonly spans: Uint32Array;
 }
 
 /** Le côté d'un maillage (m) : assez grand pour peu d'appels, assez petit pour en cacher */
 export const ZONE = 16;
+/** Le carré où se range ce qui est posé là, dans le repère du monde */
+export const squareOf = (x: number, z: number, zone = ZONE): string =>
+  `${Math.floor(x / zone)},${Math.floor(z / zone)}`;
 /** On rentre un peu dans chaque matière : la voisine ne déborde pas (pixels) */
 const INSET = 0.4;
 
@@ -53,6 +60,9 @@ class Pile {
   colors = new Uint8Array(4 * 4096);
   loose = new Uint8Array(4096);
   index = new Uint32Array(8192);
+  private readonly spans: number[] = [];
+
+  constructor(private readonly square: string) {}
 
   vertex(): number {
     if (this.count === this.loose.length) {
@@ -85,10 +95,24 @@ class Pile {
     this.index[this.corners++] = vertex;
   }
 
+  /** Ces coins, jusqu'au dernier, sont ceux de cet objet */
+  own(thing: number, from: number): void {
+    const { spans, corners } = this;
+    const last = spans.length - 3;
+    if (last >= 0 && spans[last] === thing && spans[last + 2] === from) {
+      spans[last + 2] = corners;
+    } else if (corners > from) {
+      spans.push(thing, from, corners);
+    }
+  }
+
   done(): Zone {
-    const { count } = this;
+    const { count, square, spans } = this;
     return {
-      count,
+      ...{ square, count },
+      spans: Uint32Array.from(spans, (v, k) =>
+        k % 3 === 2 ? v - spans[k - 1]! : v,
+      ),
       places: this.places.slice(0, 3 * count),
       normals: this.normals.slice(0, 4 * count),
       uvs: this.uvs.slice(0, 2 * count),
@@ -124,7 +148,7 @@ function cut(shape: readonly Corner[], [a, b, c, d]: Plane): Corner[] {
 export function terrain(lattice: Lattice): Zone {
   const { x, z, w, d } = lattice.bounds;
   const [dx, dz] = shiftOf(lattice);
-  const pile = new Pile();
+  const pile = new Pile("terrain");
   const known = new Map<number, number>();
   const at = (i: number, j: number) => {
     const key = (j - z) * (w + 1) + i - x;
@@ -159,13 +183,17 @@ export function weld(placed: readonly Placed[], kit: Kit, zone = ZONE): Zone[] {
     if (!parts) {
       throw new Error(`Le kit n'a pas de pièce « ${one.piece} »`);
     }
-    const key = `${Math.floor(one.x / zone)},${Math.floor(one.z / zone)}`;
+    const key = squareOf(one.x, one.z, zone);
     let pile = piles.get(key);
     if (!pile) {
-      piles.set(key, (pile = new Pile()));
+      piles.set(key, (pile = new Pile(key)));
     }
+    const from = pile.corners;
     for (const part of parts) {
       add(pile, one, part);
+    }
+    if (one.thing !== undefined) {
+      pile.own(one.thing, from);
     }
   }
   return [...piles.values()].map((pile) => pile.done());

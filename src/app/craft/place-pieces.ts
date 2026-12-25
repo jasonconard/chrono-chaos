@@ -57,6 +57,8 @@ export interface Placed {
   readonly image?: string;
   /** Pour une lampe, son circuit */
   readonly circuit?: 0 | 1 | 2;
+  /** Le rang de l'objet d'où elle vient, dans `things` */
+  readonly thing?: number;
   /** En l'air : le socle d'une façade devient un bandeau */
   readonly raised?: boolean;
   /** Vue de haut : les côtés où ce mur a une salle, et sa façon d'être coupé (caps.ts) */
@@ -95,8 +97,19 @@ export const placeCut = (lattice: Lattice, level: number): Placed[] =>
 
 function settled(placer: Placer): Placed[] {
   placer.run();
-  const [dx, dz] = shiftOf(placer.lattice);
-  return placer.placed.map((one) => ({ ...one, x: one.x + dx, z: one.z + dz }));
+  return shifted(placer);
+}
+
+function shifted({ lattice, placed }: Placer): Placed[] {
+  const [dx, dz] = shiftOf(lattice);
+  return placed.map((one) => ({ ...one, x: one.x + dx, z: one.z + dz }));
+}
+
+/** Un seul objet, avec sa chaîne s'il pend ; il n'a pas à être dans la carte */
+export function placeThing(lattice: Lattice, thing: Thing): Placed[] {
+  const placer = new Placer(lattice, []);
+  placer.thing(thing, 0);
+  return shifted(placer);
 }
 
 /** Une face d'un raccord : son genre, sa largeur, son côté, et ce qu'elle sépare */
@@ -153,23 +166,26 @@ class Placer {
         this.flight(flight);
       }
     }
-    for (const thing of plan.things ?? []) {
-      const { piece, x, z, turn = 0, scale: s = 1 } = thing;
-      const y = (thing.level ?? 0) * STOREY + (thing.y ?? 0);
-      if (!this.shows(y)) {
-        continue;
-      }
-      this.chain(thing);
-      this.placed.push({
-        ...{ piece, x, y, z, turn, scale: [s, s, s] },
-        ...{ dress: null, circuit: thing.circuit },
-        ...(SHAPES[piece] ? {} : this.hooked(x, y, z)),
-      });
-    }
+    plan.things?.forEach((thing, at) => this.thing(thing, at));
     plan.signs?.forEach((sign) => this.sign(sign));
     if (plan.ground && this.shows(0)) {
       this.fence();
     }
+  }
+
+  /** Un objet, et la chaîne qui le tient */
+  thing(thing: Thing, at: number): void {
+    const { piece, x, z, turn = 0, scale: s = 1 } = thing;
+    const y = (thing.level ?? 0) * STOREY + (thing.y ?? 0);
+    if (!this.shows(y)) {
+      return;
+    }
+    this.chain(thing, at);
+    this.placed.push({
+      ...{ piece, x, y, z, turn, scale: [s, s, s] },
+      ...{ dress: null, circuit: thing.circuit, thing: at },
+      ...(SHAPES[piece] ? {} : this.hooked(x, y, z)),
+    });
   }
 
   /** Vue de haut, ce qui commence au-dessus de l'étage regardé disparaît */
@@ -301,7 +317,10 @@ class Placer {
   }
 
   /** La chaîne d'une lampe pendue, jusqu'au plafond */
-  private chain({ piece, x, z, y = 0, level = 0, scale = 1 }: Thing): void {
+  private chain(
+    { piece, x, z, y = 0, level = 0, scale = 1 }: Thing,
+    at: number,
+  ): void {
     const hung = LAMPS[piece]?.hung;
     if (hung === undefined || y === 0) {
       return;
@@ -316,7 +335,7 @@ class Placer {
     if (up <= this.lattice.high && top - from > 0.03) {
       const dress = this.near(level, i, j);
       const long = [1, top - from, 1] as const;
-      this.put("chaine", x, from, z, 0, dress, { scale: long });
+      this.put("chaine", x, from, z, 0, dress, { scale: long, thing: at });
     }
   }
 

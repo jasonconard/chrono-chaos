@@ -10,7 +10,6 @@ import {
   SRGBColorSpace,
   type Texture,
   TextureLoader,
-  Vector3,
 } from "three/webgpu";
 import {
   attribute,
@@ -21,44 +20,84 @@ import {
   uv,
   vec3,
 } from "three/tsl";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { BRIGHT, shine } from "../craft/bake";
+import type { Blueprint, Thing } from "../craft/blueprint";
 import { shiftOf } from "../craft/build-room";
+import { readKit } from "../craft/kit";
 import { Lattice } from "../craft/lattice";
-import type { Assembly } from "../craft/workshop";
-import type { Zone } from "../craft/weld";
+import { Nearby, Veil, changesOf, orderOf, sameShell } from "../craft/retouch";
+import { squareOf } from "../craft/weld";
+import type { Baked } from "../craft/workshop";
 import type { Craft } from "../game/craft";
-import type { Block } from "../sim/room";
 import type { World } from "../sim/world";
-import { CraftCrew } from "./craft-crew";
-import { KIT } from "./kit-files";
+import { CraftCrew, fetchKit } from "./craft-crew";
 import { CraftSky } from "./craft-sky";
 import type { Decor } from "./decor";
-import { LAMPLIGHT, craftMood } from "./moods";
+import { discard, disposeTree } from "./dispose";
+import { KIT } from "./kit-files";
+import { LooseThings, type Missing, litGeometry } from "./loose-things";
+import { LAMPLIGHT } from "./moods";
 import { pixelTexture } from "./pixel-textures";
-import { blockGeometry } from "./room-view";
 import { shadowOnly } from "./shadow-only";
 
 /** Ce qu'il reste du ciel au fond d'une pièce sans fenêtre : on y voit encore */
 const INDOORS = 0.16;
 
+/** Le nom du maillage d'ombre, à côté de ceux des carrés */
+const SHADE = "ombre";
+
+/** Un maillage soudé : ce qu'on y cache, et la carte d'où il vient */
+interface Piece {
+  readonly mesh: Mesh;
+  readonly veil: Veil;
+  readonly plan: Blueprint;
+}
+
+/** De quoi faire ou refaire un de ces maillages */
+interface Part {
+  readonly zone: ConstructorParameters<typeof Veil>[0];
+  readonly geometry: () => BufferGeometry;
+  readonly mesh: (geometry: BufferGeometry) => Mesh;
+}
+
 /**
  * Une carte faite de modules : soudée et éclairée sur l'appareil par quelques ouvriers
  * (craft/), puis dessinée d'une seule matière, un maillage par carré de 16 m.
+ *
+ * Pendant une visite, `retouch` montre un objet déplacé sans rien ressouder : l'ancien est
+ * caché, le nouveau dessiné à part. `renew` range ensuite tout cela dans la carte refaite.
  */
 export class CraftView implements Decor {
   readonly root = new Group();
   onNoise: Decor["onNoise"] = null;
   private readonly power = [uniform(1), uniform(1), uniform(1)] as const;
   private readonly sky: CraftSky;
+  private readonly lattice: Lattice;
+  private readonly painted: MeshLambertNodeMaterial;
+  private readonly sand: MeshLambertNodeMaterial;
+  private readonly maps: readonly Texture[];
+  private readonly pieces = new Map<string, Piece>();
+  /** Ce qui reste à remplacer, une étape par image ; chacune rend le maillage neuf */
+  private steps: (() => Mesh | null)[] = [];
+  /** Celui de cette image : envoyé tout de suite à la carte graphique, même hors de la vue */
+  private sent: Mesh | null = null;
+  private loose: LooseThings | null = null;
+  /** La carte montrée, ce qui en manque dans les maillages, et ce qu'on tient */
+  private plan: Blueprint;
+  private missing: readonly Missing[] = [];
+  private held: readonly Thing[] = [];
+  private gone = false;
 
   private constructor(
     private readonly craft: Craft,
-    { zones, ground, shade, blocks, of }: Assembly,
-    light: Float32Array,
+    private last: Baked,
     map: Texture,
+    /** Le kit, lu à la première retouche seulement */
+    private readonly kit: ArrayBuffer,
   ) {
-    const { bounds } = new Lattice(craft.plan);
+    this.plan = last.plan;
+    this.lattice = new Lattice(craft.plan);
+    const { bounds } = this.lattice;
     const [dx, dz] = shiftOf({ bounds });
     const [left, back] = [bounds.x + dx, bounds.z + dz];
     const edges = {
@@ -67,57 +106,87 @@ export class CraftView implements Decor {
       right: left + bounds.w,
       front: back + bounds.d,
     };
-    this.sky = new CraftSky(craft.plan.mood, edges, blocks);
-    const material = this.material(texture(map, uv()).rgb);
-    const sand = this.material(
-      texture(pixelTexture("sand"), positionWorld.xz.div(2)).rgb,
-    );
-    const add = (zone: Zone, i: number, matter: MeshLambertNodeMaterial) => {
-      if (zone.count > 0) {
-        const mesh = new Mesh(geometryOf(zone, of[i]!, light), matter);
-        mesh.receiveShadow = true;
-        this.root.add(mesh);
-      }
-    };
-    zones.forEach((zone, i) => add(zone, i, material));
-    add(ground, zones.length, sand);
-    this.root.add(...shadows(shade, blocks), this.sky.root);
+    this.sky = new CraftSky(craft.plan.mood, edges, last.made.blocks);
+    const earth = pixelTexture("sand");
+    this.maps = [map, earth];
+    this.painted = this.material(texture(map, uv()).rgb);
+    this.sand = this.material(texture(earth, positionWorld.xz.div(2)).rgb);
+    this.stepsTo(last).forEach((step) => step());
+    this.root.add(this.sky.root);
   }
 
+  /** `craft.baked` déjà là : ni ouvrier, ni calcul */
   static async load(craft: Craft): Promise<CraftView> {
     const { report, plan } = craft;
     const start = performance.now();
     const [kit, map] = await Promise.all([
-      fetch(`${KIT}.glb`).then((answer) => answer.arrayBuffer()),
+      fetchKit(),
       new TextureLoader().loadAsync(`${KIT}.webp`),
     ]);
     map.magFilter = NearestFilter;
     map.colorSpace = SRGBColorSpace;
     map.flipY = false;
     report.fetch = performance.now() - start;
-    const crew = new CraftCrew();
-    try {
-      const made = await crew.assemble(plan, kit);
-      const lit = performance.now();
-      // (le même soleil que l'ombre en temps réel : stage.ts)
-      const sun = new Vector3(...craftMood(plan.mood).from).normalize();
-      const light = await crew.light(made, [sun.x, sun.y, sun.z]);
-      const done = performance.now();
-      const view = new CraftView(craft, made, light, map);
-      const { zones, ground, samples, lamps, times } = made;
-      Object.assign(report, {
-        ...{ read: times.read, weld: times.weld, light: done - lit },
-        upload: performance.now() - done,
-        ...{ workers: crew.size, points: samples.count, lamps: lamps.length },
-        triangles: [...zones, ground].reduce(
-          (sum, { index }) => sum + index.length / 3,
-          0,
-        ),
-      });
-      return view;
-    } finally {
-      crew.dismiss();
+    // (une carte dont une salle a changé depuis ne peut plus servir)
+    const ready =
+      craft.baked && sameShell(craft.baked.plan, plan) ? craft.baked : null;
+    const baked = ready ?? (await bake(craft, kit));
+    const done = performance.now();
+    const view = new CraftView(craft, baked, map, kit);
+    // (sinon, le kit n'a pas à être lu)
+    const { gone, fresh } = changesOf(baked.plan, plan);
+    if (gone.length + fresh.length > 0) {
+      view.retouch(plan);
     }
+    const { zones, ground, samples, lamps } = baked.made;
+    Object.assign(report, {
+      upload: performance.now() - done,
+      ...{ points: samples.count, lamps: lamps.length },
+      triangles: [...zones, ground].reduce(
+        (sum, { index }) => sum + index.length / 3,
+        0,
+      ),
+    });
+    return view;
+  }
+
+  /** La carte affichée et sa lumière, à garder pour une autre vue : rien ici ne l'abîme */
+  get baked(): Baked {
+    return this.last;
+  }
+
+  /**
+   * Montre cette carte tout de suite, sans refaire sa lumière : ce qui n'y est plus
+   * disparaît, ce qui est neuf se dessine à part, avec `held`, ce qu'on tient. Faux si autre
+   * chose que des objets a changé : rien ne bouge, il faut recharger. La première fois lit
+   * le kit (une douzaine de ms) : à faire en arrivant, sans rien changer.
+   */
+  retouch(plan: Blueprint, held: readonly Thing[] = []): boolean {
+    if (this.gone || !sameShell(plan, this.last.plan)) {
+      return false;
+    }
+    this.loose ??= this.loosen();
+    this.held = held;
+    if (plan === this.plan) {
+      this.loose.show(this.missing, held);
+    } else {
+      this.plan = plan;
+      this.arrange();
+    }
+    return true;
+  }
+
+  /**
+   * Remplace les maillages par ceux-ci, un carré par image, et refait la dernière retouche.
+   * Une carte dont les salles ont changé depuis arrive trop tard : on l'ignore.
+   */
+  renew(baked: Baked): void {
+    if (this.gone || !sameShell(baked.plan, this.last.plan)) {
+      return;
+    }
+    // (les étapes d'un `renew` pas fini n'ont encore rien créé)
+    this.steps = this.stepsTo(baked);
+    this.last = baked;
   }
 
   update(dt: number, world: World, eye: Object3D): void {
@@ -126,6 +195,138 @@ export class CraftView implements Decor {
       const now = this.power[k]!;
       now.value += (on - now.value) * 0.2;
     });
+    if (this.sent) {
+      this.sent.frustumCulled = true;
+    }
+    this.sent = this.steps.shift()?.() ?? null;
+    if (this.sent) {
+      this.sent.frustumCulled = false;
+    }
+  }
+
+  dispose(): void {
+    this.gone = true;
+    this.steps = [];
+    this.loose?.dispose();
+    disposeTree(this.root);
+    [this.painted, this.sand, ...this.maps].forEach((one) => one.dispose());
+  }
+
+  /** Tout ce qu'il faut remplacer pour montrer cette carte, une étape par maillage */
+  private stepsTo({ plan, made, light }: Baked): (() => Mesh | null)[] {
+    const { zones, ground, shade, of, samples } = made;
+    const lit = (matter: MeshLambertNodeMaterial) => (from: BufferGeometry) => {
+      const mesh = new Mesh(from, matter);
+      mesh.receiveShadow = true;
+      return mesh;
+    };
+    const parts = new Map<string, Part>();
+    [...zones, ground].forEach((zone, i) => {
+      if (zone.count > 0) {
+        parts.set(zone.square, {
+          zone,
+          geometry: () =>
+            litGeometry(zone, shine(zone, of[i]!, light), zone.index),
+          mesh: lit(zone === ground ? this.sand : this.painted),
+        });
+      }
+    });
+    if (shade.index.length > 0) {
+      const geometry = () => {
+        const outline = new BufferGeometry();
+        outline.setAttribute("position", new BufferAttribute(shade.places, 3));
+        return outline.setIndex(new BufferAttribute(shade.index, 1));
+      };
+      parts.set(SHADE, { zone: shade, geometry, mesh: shadowOnly });
+    }
+    const { gone, fresh } = changesOf(this.last.plan, plan);
+    const [dx, dz] = shiftOf(this.lattice);
+    const changed = [
+      ...gone.map((at) => this.last.plan.things![at]!),
+      ...fresh,
+    ].map(({ x, z }) => ({ x: x + dx, z: z + dz }));
+    const keys = new Set([...this.pieces.keys(), ...parts.keys()]);
+    return [
+      ...orderOf(keys, changed).map(
+        (key) => () => this.swap(key, parts.get(key), plan),
+      ),
+      // (où les objets neufs prennent leur lumière)
+      () => {
+        if (this.loose) {
+          this.loose.nearby = new Nearby(this.lattice, samples, light);
+          this.loose.show(this.missing, this.held);
+        }
+        return null;
+      },
+    ];
+  }
+
+  /** Remplace un maillage sur place : la carte graphique garde tout ce qu'elle a préparé */
+  private swap(
+    key: string,
+    part: Part | undefined,
+    plan: Blueprint,
+  ): Mesh | null {
+    const old = this.pieces.get(key);
+    let mesh = old?.mesh ?? null;
+    if (!part) {
+      this.pieces.delete(key);
+      discard(mesh!);
+      mesh = null;
+    } else {
+      const geometry = part.geometry();
+      if (mesh) {
+        mesh.geometry.dispose();
+        mesh.geometry = geometry;
+      } else {
+        this.root.add((mesh = part.mesh(geometry)));
+      }
+      this.pieces.set(key, { mesh, plan, veil: new Veil(part.zone) });
+    }
+    this.arrange();
+    return mesh;
+  }
+
+  /** Cache ce qui n'est plus dans la carte montrée, et dessine à part ce qui y manque */
+  private arrange(): void {
+    const { pieces, plan } = this;
+    const [dx, dz] = shiftOf(this.lattice);
+    // (pendant un `renew`, les maillages viennent de deux cartes)
+    const plans = new Set([...pieces.values()].map((piece) => piece.plan));
+    const gone = new Map(
+      [...plans].map((from) => [from, new Set(changesOf(from, plan).gone)]),
+    );
+    const known = new Map(
+      [...plans].map((from) => [from, new Set(from.things)]),
+    );
+    pieces.forEach(({ mesh, veil, plan }) => {
+      const index = mesh.geometry.index!;
+      veil.hide(gone.get(plan)!, (first, count) => {
+        index.addUpdateRange(first, count);
+        index.needsUpdate = true;
+      });
+      index.array = veil.index;
+    });
+    const lacks = (key: string, thing: Thing): boolean => {
+      const from = pieces.get(key)?.plan;
+      return !from || !known.get(from)!.has(thing);
+    };
+    this.missing = (plan.things ?? []).flatMap((thing) => {
+      const body = lacks(squareOf(thing.x + dx, thing.z + dz), thing);
+      const shadow = lacks(SHADE, thing);
+      return body || shadow ? { thing, body, shadow } : [];
+    });
+    this.loose?.show(this.missing, this.held);
+  }
+
+  private loosen(): LooseThings {
+    const { made, light } = this.last;
+    const loose = new LooseThings(
+      ...([readKit(this.kit), this.lattice, this.painted] as const),
+      new Nearby(this.lattice, made.samples, light),
+    );
+    this.root.add(loose.root);
+    return loose;
   }
 
   /**
@@ -153,44 +354,17 @@ export class CraftView implements Decor {
   }
 }
 
-function geometryOf(
-  zone: Zone,
-  of: Uint32Array,
-  light: Float32Array,
-): BufferGeometry {
-  const geometry = new BufferGeometry();
-  const { colors, lamps, tones } = shine(zone, of, light);
-  const add = (
-    name: string,
-    array: Float32Array | Int8Array | Uint8Array | Uint16Array,
-    size: number,
-  ) =>
-    geometry.setAttribute(
-      name,
-      new BufferAttribute(array, size, !(array instanceof Float32Array)),
-    );
-  add("position", zone.places, 3);
-  add("normal", zone.normals, 4);
-  add("uv", zone.uvs, 2);
-  add("color", colors, 4);
-  add("lamp", lamps, 4);
-  add("tone", tones, 4);
-  geometry.setIndex(new BufferAttribute(zone.index, 1));
-  return geometry;
-}
-
-/** L'ombre de toute la carte en deux dessins : les blocs, et ce qu'ils ne disent pas */
-function shadows(
-  { places, index }: Assembly["shade"],
-  blocks: readonly Block[],
-): Mesh[] {
-  const fine = new BufferGeometry();
-  fine.setAttribute("position", new BufferAttribute(places, 3));
-  fine.setIndex(new BufferAttribute(index, 1));
-  const parts = blocks
-    .filter(({ open, edge }) => !open && !edge)
-    .map(blockGeometry);
-  const solid = mergeGeometries(parts);
-  parts.forEach((part) => part.dispose());
-  return [shadowOnly(fine), shadowOnly(solid)];
+/** Soude et éclaire cette carte, pour y jouer tout de suite ; les ouvriers repartent */
+async function bake({ plan, report }: Craft, kit: ArrayBuffer): Promise<Baked> {
+  const crew = new CraftCrew();
+  try {
+    const start = performance.now();
+    const baked = await crew.bake(plan, kit);
+    const { read, weld } = baked.made.times;
+    const light = performance.now() - start - read - weld;
+    Object.assign(report, { read, weld, light, workers: crew.size });
+    return baked;
+  } finally {
+    crew.dismiss();
+  }
 }

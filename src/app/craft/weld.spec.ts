@@ -3,7 +3,7 @@ import { DRESSES } from "./dresses";
 import type { Kit, KitPart } from "./kit";
 import { Lattice } from "./lattice";
 import type { Placed } from "./place-pieces";
-import { terrain, weld } from "./weld";
+import { squareOf, terrain, weld } from "./weld";
 
 /** Un carré d'un mètre, debout, tourné vers le sud */
 const square: KitPart = {
@@ -42,6 +42,25 @@ describe("la soudure des pièces", () => {
     expect(new Set(half!.index).size).toBe(half!.count);
     // (tout est coupé : il ne reste rien, et rien ne casse)
     expect(weld([put(0, { clip: [[1, 0, 0, -1]] })], kit)[0]!.count).toBe(0);
+  });
+
+  it("retient où sont les triangles de chaque objet", () => {
+    const placed = [
+      put(1),
+      put(2, { thing: 4 }),
+      put(3, { thing: 4 }),
+      put(4, { thing: 7, clip: [[1, 0, 0, 0.5]] }),
+      put(5, { thing: 8, clip: [[1, 0, 0, -1]] }),
+      put(20, { thing: 9 }),
+      put(6, { thing: 4 }),
+    ];
+    const [near, far] = weld(placed, kit);
+    // (deux pièces qui se suivent ne font qu'un morceau ; un objet tout coupé, aucun)
+    expect([...near!.spans]).toEqual([4, 6, 12, 7, 18, 9, 4, 27, 6]);
+    expect([...far!.spans]).toEqual([9, 0, 6]);
+    expect([near!.square, far!.square]).toEqual(["0,0", "1,0"]);
+    expect(squareOf(20, 0)).toBe("1,0");
+    expect(squareOf(-0.5, 17)).toBe("-1,1");
   });
 
   it("dit quelle pièce manque au kit", () => {
