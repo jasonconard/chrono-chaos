@@ -692,7 +692,7 @@ export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
       const level = Math.round(y / STOREY);
       const [i, j] = [Math.floor(x - dx), Math.floor(z - dz)];
       const cell = lattice.cell(level, i, j);
-      // (un plateau qui couvre presque tout : c'est lui, le terrain)
+      // (un plateau qui couvre presque toute la carte : c'est lui, le sol)
       if (land !== 0 && Math.abs(y - land) < 0.01 && lattice.earth(i, j)) {
         return true;
       }
