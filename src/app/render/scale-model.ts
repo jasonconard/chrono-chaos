@@ -29,6 +29,7 @@ import {
   varying,
   vec3,
 } from "three/tsl";
+import { BRIGHT } from "../craft/bake";
 import { FREE_WALL, type Side, STOREY } from "../craft/blueprint";
 import { LOW } from "../craft/caps";
 import type { Model } from "../craft/model";
@@ -37,6 +38,7 @@ import type { Zone } from "../craft/weld";
 import { KIT } from "./kit-files";
 import { discard, disposeTree } from "./dispose";
 import { type Ghost, Marks, type Volume } from "./marks";
+import { type Hour, MODEL_LIGHTS } from "./moods";
 import { FOV, Orbit } from "./orbit";
 import { pixelRatio } from "./pixel-ratio";
 import { pixelTexture } from "./pixel-textures";
@@ -78,6 +80,10 @@ export class ScaleModel {
   private readonly cut = uniform(new Vector4());
   private readonly floor = uniform(0);
   private readonly shade = uniform(1);
+  /** Combien les lampes ressortent, selon l'heure */
+  private readonly lamps = uniform(0);
+  private readonly sun = new DirectionalLight();
+  private readonly sky = new HemisphereLight();
   private frame = 0;
   private last = 0;
   private moved = true;
@@ -111,10 +117,8 @@ export class ScaleModel {
     this.sand = this.material(
       texture(earth, positionWorld.xz.div(2)).rgb.mul(EARTH),
     );
-    const sun = new DirectionalLight("#ffcb8c", 3.3);
-    sun.position.set(-7, 9, 6);
-    const sky = new HemisphereLight("#dfe2ff", "#c08a62", 1.9);
-    this.scene.add(sky, sun, this.body, this.marks.root);
+    this.scene.add(this.sky, this.sun, this.body, this.marks.root);
+    this.light("dusk");
     orbit.onMove = () => {
       this.moved = true;
       this.wake();
@@ -124,19 +128,21 @@ export class ScaleModel {
   }
 
   /** Remplace la maquette ; l'ancienne reste à l'écran jusque-là */
-  show({ zones, ground, shift, shown }: Model): void {
+  show({ zones, ground, shift, shown, hour, glow }: Model): void {
     if (this.gone) {
       return;
     }
     const body = new Group();
     // (tout se compte dans le repère de la carte : rien ne saute quand elle grandit)
     body.position.set(-shift[0], 0, -shift[1]);
-    for (const zone of zones) {
-      body.add(new Mesh(geometryOf(zone), this.paint));
-    }
+    zones.forEach((zone, i) =>
+      body.add(new Mesh(geometryOf(zone, glow?.[i]), this.paint)),
+    );
     if (ground) {
-      body.add(new Mesh(geometryOf(ground), this.sand));
+      const last = glow?.[zones.length];
+      body.add(new Mesh(geometryOf(ground, last), this.sand));
     }
+    this.light(hour ?? "dusk");
     const first = this.body.children.length === 0;
     this.clear();
     this.body = body;
@@ -210,6 +216,18 @@ export class ScaleModel {
     disposeTree(this.scene);
     [this.paint, this.sand, ...this.maps].forEach((one) => one.dispose());
     this.gpu.renderer.dispose();
+  }
+
+  /** Le ciel de la maquette suit l'heure de la carte */
+  private light(hour: Hour): void {
+    const { sky, sun, from, lamps } = MODEL_LIGHTS[hour];
+    this.sky.color.set(sky[0]);
+    this.sky.groundColor.set(sky[1]);
+    this.sky.intensity = sky[2];
+    this.sun.color.set(sun[0]);
+    this.sun.intensity = sun[1];
+    this.sun.position.set(...from);
+    this.lamps.value = lamps;
   }
 
   private clear(): void {
@@ -308,11 +326,15 @@ export class ScaleModel {
     ).normalize();
     const deep = step(positionWorld.y, this.floor.sub(0.06));
     const kept = attribute<"vec4">("color", "vec4");
-    material.colorNode = paint
+    const seen = paint
       .mul(kept.rgb)
-      .mul(kept.a)
-      .mul(mix(COOL, vec3(1), kept.a))
       .mul(float(1).sub(deep.mul(float(1).sub(this.shade))));
+    material.colorNode = seen.mul(kept.a).mul(mix(COOL, vec3(1), kept.a));
+    // (rangée en racine : glow.ts)
+    const glow = attribute<"vec3">("glow", "vec3");
+    material.emissiveNode = seen
+      .mul(glow.mul(glow))
+      .mul(this.lamps.mul(BRIGHT));
     return material;
   }
 }
@@ -329,12 +351,17 @@ function place(camera: PerspectiveCamera, orbit: Orbit): void {
   camera.setViewOffset(w, h, w / 2 - cx, h / 2 - cy, w, h);
 }
 
-function geometryOf(zone: Zone): BufferGeometry {
+/** `glow` : la lumière de ses lampes, trois octets par sommet */
+function geometryOf(
+  zone: Zone,
+  glow: Uint8Array = new Uint8Array(3 * zone.count),
+): BufferGeometry {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(zone.places, 3));
   geometry.setAttribute("facing", new BufferAttribute(zone.normals, 4, true));
   geometry.setAttribute("uv", new BufferAttribute(zone.uvs, 2, true));
   geometry.setAttribute("color", new BufferAttribute(zone.colors, 4, true));
+  geometry.setAttribute("glow", new BufferAttribute(glow, 3, true));
   geometry.setIndex(new BufferAttribute(zone.index, 1));
   return geometry;
 }

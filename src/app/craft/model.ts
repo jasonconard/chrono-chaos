@@ -1,7 +1,8 @@
-import { type Blueprint, STOREY } from "./blueprint";
+import { type Blueprint, type Mood, STOREY } from "./blueprint";
 import { shiftOf } from "./build-room";
 import { CAPS } from "./caps";
 import { soften } from "./contact";
+import { glowOf } from "./glow";
 import type { Kit, KitPart } from "./kit";
 import { Lattice } from "./lattice";
 import { type Placed, placeCut, placePieces } from "./place-pieces";
@@ -13,7 +14,7 @@ export interface Shown {
   readonly roofs: boolean;
 }
 
-/** Une carte à dessiner en maquette, sans sa lumière : elle se calcule pour jouer */
+/** Une carte à dessiner en maquette ; sa vraie lumière se calcule pour jouer (bake.ts) */
 export interface Model {
   readonly shown: Shown;
   readonly zones: readonly Zone[];
@@ -22,6 +23,10 @@ export interface Model {
   readonly triangles: number;
   /** De la grille au monde (build-room.ts) */
   readonly shift: readonly [number, number];
+  /** L'heure choisie, qui change le ciel de la maquette ; sans elle, le soir */
+  readonly hour?: Mood["hour"];
+  /** Ses lampes (glow.ts), maillage par maillage, le terrain en dernier ; sans elle, éteintes */
+  readonly glow?: readonly Uint8Array[];
 }
 
 /** Une carte pleine, en triangles : au-delà, un téléphone ne suit plus */
@@ -90,10 +95,12 @@ export function modelOf(plan: Blueprint, kit: Kit, shown: Shown): Model {
   );
   soften([...zones, earth], lattice);
   const buried = !shown.roofs && shown.level < 0;
+  const full = zones.filter(({ count }) => count > 0);
+  const ground = buried || earth.count === 0 ? null : earth;
   return {
-    shown,
-    zones: zones.filter(({ count }) => count > 0),
-    ground: buried || earth.count === 0 ? null : earth,
+    ...{ shown, zones: full, ground },
+    hour: plan.mood?.hour ?? "dusk",
+    glow: glowOf(ground ? [...full, ground] : full, lattice),
     triangles: all.reduce(
       (sum, { piece }) => sum + weigh(kit.get(piece)),
       earth.index.length / 3,

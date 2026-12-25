@@ -1,0 +1,128 @@
+// @ts-expect-error (les types de Node ne sont pas installés)
+import { readFileSync } from "node:fs";
+import { type Blueprint, type Hall, STOREY, type Thing } from "./blueprint";
+import { shiftOf } from "./build-room";
+import { glowOf } from "./glow";
+import { readKit } from "./kit";
+import { Lattice } from "./lattice";
+import { modelOf } from "./model";
+import { placePieces } from "./place-pieces";
+import { SAMPLES } from "./samples";
+import { terrain, weld } from "./weld";
+
+const file = readFileSync("src/assets/kit/western.glb") as Uint8Array;
+const kit = readKit(new Uint8Array(file).buffer);
+const lamp = (x: number, z: number, more: Partial<Thing> = {}): Thing => ({
+  ...{ piece: "lanterne", x, z, y: 2.6 },
+  ...more,
+});
+
+/** La lumière du sol autour d'un point de la carte ; ou, au pied des murs, de ceux qui regardent au sud */
+function lit(plan: Partial<Blueprint> & Pick<Blueprint, "halls">) {
+  const lattice = new Lattice({
+    ...{ version: 1, name: "Essai", spawns: [], arms: [] },
+    ...{ ground: { x: 0, z: 0, w: 30, d: 20 } },
+    ...plan,
+  });
+  const zones = [...weld(placePieces(lattice), kit), terrain(lattice)];
+  const glow = glowOf(zones, lattice);
+  const [dx, dz] = shiftOf(lattice);
+  return (x: number, z: number, level = 0, walls = false): number => {
+    let most = -1;
+    zones.forEach(({ count, places, normals }, at) => {
+      for (let i = 0; i < count; i++) {
+        const up = places[3 * i + 1]! - level * STOREY;
+        const near =
+          Math.abs(places[3 * i]! - dx - x) < 0.6 &&
+          Math.abs(places[3 * i + 2]! - dz - z) < 0.6 &&
+          (walls ? up > 0.1 && up < 1.2 : Math.abs(up) < 0.1);
+        if (near && normals[4 * i + (walls ? 2 : 1)]! > 100) {
+          most = Math.max(most, glow[at]![3 * i]!);
+        }
+      }
+    });
+    expect(most).toBeGreaterThanOrEqual(0);
+    return most;
+  };
+}
+
+const LEFT: Hall = { x: 4, z: 4, w: 6, d: 6, dress: "saloon" };
+const RIGHT: Hall = { ...LEFT, x: 10, walls: { w: "wall" } };
+
+describe("la lumière de la maquette", () => {
+  it("rend trois octets par sommet, tous éteints sans lampe", () => {
+    const lattice = new Lattice({
+      ...{ version: 1, name: "Essai", spawns: [], arms: [], halls: [LEFT] },
+    });
+    const zones = weld(placePieces(lattice), kit);
+    const glow = glowOf(zones, lattice);
+    expect(glow.map(({ length }) => length)).toEqual(
+      zones.map(({ count }) => 3 * count),
+    );
+    expect(glow.every((one) => one.every((v) => v === 0))).toBe(true);
+  });
+
+  it("éclaire la salle de la lampe, pas celle derrière le mur", () => {
+    const at = lit({ halls: [LEFT, RIGHT], things: [lamp(8, 7)] });
+    expect(at(8, 7)).toBeGreaterThan(100);
+    expect(at(5, 7)).toBeGreaterThan(20);
+    // (à 3 m de la lampe, comme le coin d'avant, mais de l'autre côté)
+    expect(at(11.5, 7)).toBe(0);
+    // Dehors, au pied du mur
+    expect(at(8, 3)).toBe(0);
+  });
+
+  it("déborde un peu par une ouverture, sans aller au fond", () => {
+    const door: Hall = { ...RIGHT, walls: { w: [{ at: 2, kind: "arch" }] } };
+    const at = lit({ halls: [LEFT, door], things: [lamp(8, 7)] });
+    expect(at(11, 7)).toBeGreaterThan(15);
+    expect(at(11, 7)).toBeLessThan(at(8, 7) * 0.7);
+    expect(at(14.5, 7)).toBe(0);
+  });
+
+  it("ne traverse pas un plancher, mais remplit un grand hall", () => {
+    const above: Hall = { ...LEFT, level: 1 };
+    const floors = lit({ halls: [LEFT, above], things: [lamp(7, 7)] });
+    expect(floors(7, 7)).toBeGreaterThan(100);
+    expect(floors(7, 7, 1)).toBe(0);
+    const chandelier = lamp(7, 7, { piece: "lustre-roue", y: 4.4 });
+    const hall = lit({ halls: [{ ...LEFT, tall: 2 }], things: [chandelier] });
+    expect(hall(7, 7)).toBeGreaterThan(60);
+  });
+
+  it("éclaire la rue sans entrer dans les murs", () => {
+    const at = lit({ halls: [LEFT], things: [lamp(11, 7, { y: 2 })] });
+    expect(at(12, 7)).toBeGreaterThan(100);
+    expect(at(9, 7)).toBe(0);
+  });
+
+  it("ne contourne pas la terrasse d'un porche pour l'éclairer d'en haut", () => {
+    const porch: Hall = {
+      ...{ x: 4, z: 10, w: 6, d: 3, dress: "porch", top: "terrace" },
+      ...{ rim: "rail", walls: { s: "none", w: "none", e: "none" } },
+    };
+    const halls = [LEFT, { ...LEFT, level: 1 }, porch];
+    const at = lit({ halls, things: [lamp(7, 11.5)] });
+    expect(at(7, 11.5)).toBeGreaterThan(100);
+    // (la rue devant, elle, est éclairée)
+    expect(at(7, 14)).toBeGreaterThan(40);
+    expect(at(5.3, 10.2, 0, true)).toBeGreaterThan(50);
+    expect(at(5.3, 10.2, 1, true)).toBe(0);
+  });
+
+  it("va avec chaque maillage de la maquette, terrain compris", () => {
+    const model = modelOf(SAMPLES.moyenne, kit, { level: 0, roofs: false });
+    const all = [...model.zones, ...(model.ground ? [model.ground] : [])];
+    expect(model.glow!.map(({ length }) => length)).toEqual(
+      all.map(({ count }) => 3 * count),
+    );
+    expect(model.glow!.some((one) => one.some((v) => v > 150))).toBe(true);
+  });
+
+  it("dit l'heure de la carte, et le soir sans réglage", () => {
+    const shown = { level: 0, roofs: false };
+    const night = { ...SAMPLES.petite, mood: { hour: "night" } } as const;
+    expect(modelOf(SAMPLES.petite, kit, shown).hour).toBe("dusk");
+    expect(modelOf(night, kit, shown).hour).toBe("night");
+  });
+});
