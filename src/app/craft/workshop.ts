@@ -8,13 +8,14 @@ import {
 } from "./bake";
 import { type Blueprint, STOREY } from "./blueprint";
 import { buildRoom, shiftOf } from "./build-room";
-import { inspect } from "./check";
+import { type Fault, inspect } from "./check";
 import { dressOf } from "./dresses";
 import { type Kit, readKit } from "./kit";
 import { type Lamp, lampsOf } from "./lamps";
 import { Lattice } from "./lattice";
 import { type Shown, modelOf } from "./model";
 import { type Placed, placePieces } from "./place-pieces";
+import { repair, repairAll } from "./repair";
 import { Tracer } from "./tracer";
 import { type Zone, terrain, weld } from "./weld";
 import type { Block } from "../sim/room";
@@ -33,6 +34,12 @@ export type Job =
   | {
       readonly type: "inspect";
       readonly plan: Blueprint;
+    }
+  | {
+      readonly type: "repair";
+      readonly plan: Blueprint;
+      /** Nul : tout ce qui peut l'être */
+      readonly fault: Fault | null;
     }
   | {
       readonly type: "assemble";
@@ -154,6 +161,12 @@ export function work(
     }
     case "inspect":
       return [inspect(job.plan), []];
+    case "repair": {
+      const { plan, fault } = job;
+      const next = fault ? repair(plan, fault) : repairAll(plan);
+      // (rien à changer : la même carte, recopiée, aurait l'air d'une autre)
+      return [next === plan ? null : next, []];
+    }
     case "assemble": {
       const made = assemble(job.plan, job.kit, now);
       const { zones, ground, shade, samples, of } = made;

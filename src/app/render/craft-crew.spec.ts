@@ -96,6 +96,25 @@ describe("la maquette demandée à un ouvrier", () => {
     ]);
   });
 
+  it("répare avant de contrôler, et ne perd pas la réparation", async () => {
+    const { hand, maker } = start();
+    const asked = [
+      maker.ask(petite, shown),
+      maker.inspect(petite),
+      maker.repair(petite, null),
+    ];
+    for (const answer of ["maquette", "réparée", "contrôle"]) {
+      await settle();
+      hand.answer(answer);
+    }
+    expect(await Promise.all(asked)).toEqual([
+      ...["maquette", "contrôle", "réparée"],
+    ]);
+    expect(hand.jobs.at(1)).toEqual({
+      ...{ type: "repair", plan: petite, fault: null },
+    });
+  });
+
   it("dit l'échec d'une carte impossible, et continue", async () => {
     const { hand, maker } = start();
     const bad = maker.ask(petite, shown);

@@ -42,17 +42,25 @@ export function repair(plan: Blueprint, fault: Fault): Blueprint {
 /** Corrige tout ce qui peut l'être */
 export function repairAll(plan: Blueprint): Blueprint {
   let now = plan;
+  // (chacun une fois : ce qui n'a pas de solution ne revient pas sans fin)
   const given = new Set<string>();
   for (;;) {
-    const fault = inspect(now).faults.find(
+    const left = inspect(now).faults.filter(
       (one) => !given.has(JSON.stringify(one)),
     );
-    if (!fault) {
+    if (left.length === 0) {
       return now;
     }
-    // (chacun une fois : ce qui n'a pas de solution ne revient pas sans fin)
-    given.add(JSON.stringify(fault));
-    now = repair(now, fault);
+    // Les salles et les points perdus d'abord : ce qui manque profite des salles ouvertes
+    const first = left.find((one) => "hall" in one || "pick" in one);
+    const done = first ? [first] : left;
+    done.forEach((one) => given.add(JSON.stringify(one)));
+    now = first
+      ? repair(now, first)
+      : fill(
+          new Floor(now),
+          left.flatMap((one) => ("want" in one ? [one.kind] : [])),
+        );
   }
 }
 

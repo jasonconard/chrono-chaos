@@ -40,6 +40,26 @@ export interface Ghost {
   }[];
 }
 
+/** La boîte d'un objet : ses quatre coins au sol, et sa hauteur (m) */
+export interface Outline {
+  readonly floor: readonly (readonly [x: number, z: number])[];
+  readonly low: number;
+  readonly high: number;
+}
+
+/** Les objets qu'on tient ou qu'on a choisis */
+export interface Carried {
+  readonly outlines: readonly Outline[];
+  /** Vrai : ça se pose ; faux : non ; nul : déjà posé, et choisi */
+  readonly ok: boolean | null;
+  /** Le mur qui l'attire */
+  readonly guide: {
+    readonly from: { readonly x: number; readonly z: number };
+    readonly to: { readonly x: number; readonly z: number };
+    readonly level: number;
+  } | null;
+}
+
 /** Les couleurs des maquettes (design/mobile-arcade-fps.pen, écrans 1 à 3) */
 const INK = {
   ...{ yes: "#5dff9b", no: "#ff5a5a", door: "#ffd42a" },
@@ -94,9 +114,37 @@ export class Marks {
   readonly root = new Group();
   private readonly ghosts = new Group();
   private readonly choice = new Group();
+  private readonly held = new Group();
 
   constructor() {
-    this.root.add(this.choice, this.ghosts);
+    this.root.add(this.choice, this.ghosts, this.held);
+  }
+
+  carried(carried: Carried | null): void {
+    clear(this.held);
+    if (!carried) {
+      return;
+    }
+    const { outlines, ok, guide } = carried;
+    const ink = ok === null ? INK.chosen : ok ? INK.yes : INK.no;
+    const quads = outlines.map(({ floor, low }) => ring(floor, low + LIFT));
+    this.held.add(
+      fill(quads, ink, 0.25),
+      lines(outlines.flatMap(boxOf), ink, 2.5),
+    );
+    if (guide) {
+      const y = guide.level * STOREY + LIFT;
+      const [a, b] = [guide.from, guide.to];
+      this.held.add(
+        lines(
+          [
+            [a.x, y, a.z],
+            [b.x, y, b.z],
+          ],
+          ...([INK.door, 4] as const),
+        ),
+      );
+    }
   }
 
   ghost(ghost: Ghost | null): void {
@@ -153,7 +201,20 @@ export class Marks {
   dispose(): void {
     clear(this.ghosts);
     clear(this.choice);
+    clear(this.held);
   }
+}
+
+const ring = (floor: Outline["floor"], y: number): Quad =>
+  floor.map(([x, z]) => [x, y, z] as const) as unknown as Quad;
+
+/** Les douze arêtes de sa boîte */
+function boxOf({ floor, low, high }: Outline): Point[] {
+  const [under, over] = [ring(floor, low + LIFT), ring(floor, high)];
+  return [
+    ...[...loop(under), ...loop(over)],
+    ...under.flatMap((point, k) => [point, over[k]!]),
+  ];
 }
 
 /** La grille de 1 m autour de la salle à poser */

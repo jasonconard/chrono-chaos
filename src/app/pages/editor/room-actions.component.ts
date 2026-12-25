@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { IconComponent } from "../../shared/icon.component";
+import { DecorState } from "./decor-state";
 import { EditorState } from "./editor-state";
 
 /** Ce qu'on peut faire de ce qui est choisi */
@@ -22,6 +23,14 @@ import { EditorState } from "./editor-state";
       </button>
       <button class="cut tool" type="button" (click)="state.use('height')">
         <app-icon name="tall" />Hauteur
+      </button>
+      <button
+        class="cut"
+        type="button"
+        [disabled]="state.full()"
+        (click)="decor.furnish()"
+      >
+        <app-icon name="chair" />Meubler
       </button>
     }
     <button
@@ -85,4 +94,5 @@ import { EditorState } from "./editor-state";
 })
 export class RoomActionsComponent {
   protected readonly state = inject(EditorState);
+  protected readonly decor = inject(DecorState);
 }

@@ -1,0 +1,145 @@
+import { TestBed } from "@angular/core/testing";
+import type { Blueprint } from "../../craft/blueprint";
+import { objectOf } from "../../craft/objects";
+import { MemoryShelf, SHELF } from "../../game/map-shelf";
+import { DecorState } from "./decor-state";
+import { EditorState } from "./editor-state";
+
+const PLAN: Blueprint = {
+  ...{ version: 1, name: "Le Bar", spawns: [], arms: [] },
+  halls: [{ x: 4, z: 4, w: 16, d: 12, dress: "saloon" }],
+  ground: { x: 0, z: 0, w: 40, d: 40 },
+};
+const table = { piece: "table-jeu", x: 12, z: 10 };
+
+describe("les objets dans l'éditeur", () => {
+  const open = async (more: Partial<Blueprint> = {}) => {
+    const shelf = new MemoryShelf();
+    const plan = { ...PLAN, ...more };
+    await shelf.put({
+      ...{ id: "a", name: "Le Bar", plan, photo: "", touched: 1, before: null },
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        ...[EditorState, DecorState, { provide: SHELF, useValue: shelf }],
+      ],
+    });
+    const state = TestBed.inject(EditorState);
+    await state.open("a");
+    return { state, decor: TestBed.inject(DecorState) };
+  };
+  const spec = (id: string) => objectOf(id)!;
+  const pieces = (state: EditorState) =>
+    (state.plan().things ?? []).map(({ piece }) => piece);
+
+  it("n'écrit rien dans la carte tant qu'on n'a pas posé", async () => {
+    const { state, decor } = await open();
+    decor.take(spec("table-jeu"), { x: 12, z: 10 });
+    expect(decor.drawn()).toMatchObject([{ piece: "table-jeu" }]);
+    expect(decor.marks()).toMatchObject({ ok: true });
+    expect(pieces(state)).toEqual([]);
+    decor.cancel();
+    expect(decor.drawn()).toEqual([]);
+    decor.take(spec("table-jeu"), { x: 12, z: 10 });
+    expect(decor.put()).toBe(true);
+    expect(pieces(state)).toEqual(["table-jeu"]);
+    state.undo();
+    expect(pieces(state)).toEqual([]);
+  });
+
+  it("ne pose rien hors de la carte, et dit pourquoi", async () => {
+    const { state, decor } = await open();
+    decor.take(spec("table-jeu"), { x: -8, z: 10 });
+    expect(decor.word()).toContain("sol");
+    expect(decor.put()).toBe(false);
+    expect(state.notice()).toContain("sol");
+    expect(decor.carried()).not.toBeNull();
+  });
+
+  it("repose à sa place l'objet qu'on déplaçait, son étage avec", async () => {
+    const { state, decor } = await open({ things: [table] });
+    state.choose({ kind: "thing", at: 0 });
+    decor.lift();
+    decor.aim(8, 8);
+    state.climb(1);
+    decor.cancel();
+    expect(state.level()).toBe(0);
+    expect(state.picked()).toEqual({ kind: "thing", at: 0 });
+    expect(state.plan().things).toEqual([table]);
+  });
+
+  it("déplace l'objet choisi, qui le reste", async () => {
+    const { state, decor } = await open({ things: [table] });
+    state.choose({ kind: "thing", at: 0 });
+    decor.lift();
+    decor.aim(8, 8);
+    expect(decor.put()).toBe(true);
+    const [moved] = state.plan().things!;
+    expect(Math.hypot(moved!.x - 8, moved!.z - 8)).toBeLessThan(1);
+    expect(state.picked()).toEqual({ kind: "thing", at: 0 });
+  });
+
+  it("tourne d'un quart un solide, d'un huitième le reste", async () => {
+    const { state, decor } = await open({
+      things: [table, { piece: "crachoir", x: 7, z: 7 }],
+    });
+    state.choose({ kind: "thing", at: 0 });
+    decor.turn();
+    expect(state.plan().things![0]!.turn).toBe(90);
+    state.choose({ kind: "thing", at: 1 });
+    decor.turn();
+    expect(state.plan().things![1]!.turn).toBe(45);
+  });
+
+  it("monte un objet jusqu'au plafond, jamais sous le sol, en un seul pas", async () => {
+    const { state, decor } = await open({ things: [table] });
+    state.choose({ kind: "thing", at: 0 });
+    for (let k = 0; k < 60; k++) {
+      decor.raise(0.1);
+    }
+    const { y = 0 } = state.plan().things![0]!;
+    expect(y + spec("table-jeu").box[4]).toBeCloseTo(3.4, 1);
+    state.undo();
+    expect(state.plan().things).toEqual([table]);
+    state.choose({ kind: "thing", at: 0 });
+    decor.raise(-0.1);
+    expect(state.plan().things![0]!.y).toBeUndefined();
+  });
+
+  it("copie à côté, sans toucher l'original", async () => {
+    const { state, decor } = await open({ things: [table] });
+    state.choose({ kind: "thing", at: 0 });
+    decor.copy();
+    expect(decor.landed()!.refused).toBeNull();
+    decor.put();
+    const [first, second] = state.plan().things!;
+    expect(first).toEqual(table);
+    expect(second!.piece).toBe("table-jeu");
+    const far = Math.hypot(second!.x - table.x, second!.z - table.z);
+    expect(far).toBeGreaterThan(1);
+  });
+
+  it("remplace un objet par un autre, au même endroit", async () => {
+    const { state, decor } = await open({ things: [table] });
+    state.choose({ kind: "thing", at: 0 });
+    decor.swapping.set(true);
+    decor.take(spec("table-tonneau"), { x: 0, z: 0 });
+    const [now] = state.plan().things!;
+    expect(now).toMatchObject({ piece: "table-tonneau" });
+    expect(Math.hypot(now!.x - 12, now!.z - 10)).toBeLessThan(0.6);
+    expect(decor.swapping()).toBe(false);
+  });
+
+  it("essaie un autre arrangement à chaque appui, sans les empiler", async () => {
+    const { state, decor } = await open();
+    state.choose({ kind: "hall", at: 0 });
+    decor.furnish();
+    const first = state.plan().things!;
+    decor.furnish();
+    const second = state.plan().things!;
+    expect(second).not.toEqual(first);
+    expect(second.length).toBeLessThan(first.length * 2 + 1);
+    state.undo();
+    expect(state.plan().things ?? []).toEqual([]);
+  });
+});

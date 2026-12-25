@@ -30,14 +30,15 @@ import {
   vec3,
 } from "three/tsl";
 import { BRIGHT } from "../craft/bake";
-import { FREE_WALL, type Side, STOREY } from "../craft/blueprint";
+import { FREE_WALL, type Side, STOREY, type Thing } from "../craft/blueprint";
 import { LOW } from "../craft/caps";
 import type { Model } from "../craft/model";
 import type { Ray } from "../craft/pick";
 import type { Zone } from "../craft/weld";
+import { CarriedView } from "./carried-view";
 import { KIT } from "./kit-files";
 import { discard, disposeTree } from "./dispose";
-import { type Ghost, Marks, type Volume } from "./marks";
+import { type Carried, type Ghost, Marks, type Volume } from "./marks";
 import { type Hour, MODEL_LIGHTS } from "./moods";
 import { FOV, Orbit } from "./orbit";
 import { pixelRatio } from "./pixel-ratio";
@@ -45,7 +46,7 @@ import { pixelTexture } from "./pixel-textures";
 import { type CreatedRenderer, createRenderer } from "./renderer-factory";
 import { shrunk, snapshot } from "./snapshot";
 
-export type { Ghost, Volume } from "./marks";
+export type { Carried, Ghost, Volume } from "./marks";
 
 /** Un mur descend ou remonte en un quart de seconde */
 const FALL = 14;
@@ -73,6 +74,7 @@ export class ScaleModel {
   private readonly marks = new Marks();
   private readonly resize = new ResizeObserver(() => this.fit());
   private body = new Group();
+  private readonly held: CarriedView;
   private readonly paint: MeshLambertNodeMaterial;
   private readonly sand: MeshLambertNodeMaterial;
   private readonly maps: readonly Texture[];
@@ -117,7 +119,9 @@ export class ScaleModel {
     this.sand = this.material(
       texture(earth, positionWorld.xz.div(2)).rgb.mul(EARTH),
     );
-    this.scene.add(this.sky, this.sun, this.body, this.marks.root);
+    this.held = new CarriedView(this.paint, geometryOf, () => this.wake());
+    this.scene.add(this.sky, this.sun, this.body);
+    this.scene.add(this.held.root, this.marks.root);
     this.light("dusk");
     orbit.onMove = () => {
       this.moved = true;
@@ -160,6 +164,13 @@ export class ScaleModel {
 
   ghost(ghost: Ghost | null): void {
     this.marks.ghost(ghost);
+    this.wake();
+  }
+
+  /** Les objets qu'on tient, là où ils se poseraient ; `marks` : leur contour */
+  carry(things: readonly Thing[], marks: Carried | null): void {
+    this.held.show(things);
+    this.marks.carried(marks);
     this.wake();
   }
 
@@ -212,6 +223,7 @@ export class ScaleModel {
     this.resize.disconnect();
     this.orbit.onMove = () => undefined;
     this.marks.dispose();
+    this.held.dispose();
     this.clear();
     disposeTree(this.scene);
     [this.paint, this.sand, ...this.maps].forEach((one) => one.dispose());

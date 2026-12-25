@@ -25,6 +25,9 @@
       ></canvas>
       <app-footprints [orbit]="orbit" [sight]="sight()" />
       <app-handles [orbit]="orbit" [sight]="sight()" />
+      @if (state.tab() === "play" && !state.roofs()) {
+        <app-markers [orbit]="orbit" [sight]="sight()" />
+      }
       @if (bubble(); as one) {
         <p
           class="bubble"
@@ -70,8 +73,8 @@
         type="button"
         aria-label="Défaire"
         title="Défaire"
-        [attr.aria-disabled]="state.canUndo() ? null : true"
-        (click)="state.undo()"
+        [attr.aria-disabled]="state.canUndo() || holding() ? null : true"
+        (click)="undo()"
       >
         <app-icon name="undo" />
       </button>
@@ -81,7 +84,7 @@
         aria-label="Refaire"
         title="Refaire"
         [attr.aria-disabled]="state.canRedo() ? null : true"
-        (click)="state.redo()"
+        (click)="redo()"
       >
         <app-icon name="redo" />
       </button>
@@ -97,6 +100,33 @@
         <span>Place</span><b>{{ percent() }} %</b>
         <i><i [style.width.%]="percent()"></i></i>
       </div>
+      <button
+        class="button square check"
+        type="button"
+        title="Contrôle"
+        [attr.aria-label]="
+          check.count()
+            ? 'Contrôle : ' + check.count() + ' à revoir'
+            : 'Contrôle'
+        "
+        [attr.aria-pressed]="sheet() === 'check'"
+        (click)="toggle('check')"
+      >
+        <app-icon name="checklist" />
+        @if (check.count(); as count) {
+          <b>{{ count }}</b>
+        }
+      </button>
+      <button
+        class="button square"
+        type="button"
+        aria-label="Réglages de la carte"
+        title="Réglages de la carte"
+        [attr.aria-pressed]="sheet() === 'mood'"
+        (click)="toggle('mood')"
+      >
+        <app-icon name="sliders" />
+      </button>
       <button
         class="button button-main play"
         type="button"
@@ -167,9 +197,12 @@
     </div>
 
     @if (wide()) {
-      <aside class="shop" aria-label="Salles à poser">
-        <h2>Salles</h2>
-        <app-rooms-band (picked)="take($event)" />
+      <aside class="shop" aria-label="À poser">
+        <app-shop
+          [wide]="true"
+          (room)="take($event)"
+          (thing)="takeThing($event)"
+        />
       </aside>
     }
 
@@ -195,7 +228,56 @@
         </button>
       </section>
     }
-    @if (state.picked() && !state.held()) {
+    @if (sheet(); as open) {
+      <section
+        class="dock leaf"
+        [class.choice]="wide()"
+        [class.large]="open === 'mood'"
+      >
+        @if (open === "check") {
+          <app-check-panel (closed)="sheet.set(null)" (shown)="visit($event)" />
+        } @else {
+          <app-mood-panel (closed)="sheet.set(null)" />
+        }
+      </section>
+    } @else if (decor.carried()) {
+      <section
+        class="dock"
+        [class.choice]="wide()"
+        aria-label="Poser cet objet"
+      >
+        <app-thing-bar />
+      </section>
+    } @else if (decor.thing() && (wide() || !decor.swapping())) {
+      <section class="dock choice" aria-label="Ce qui est choisi">
+        <app-thing-bar />
+        @if (decor.swapping()) {
+          <p>Choisissez dans la liste ce qui prend sa place.</p>
+        }
+      </section>
+    } @else if (points.look(); as look) {
+      <section class="dock choice" aria-label="Ce qui est choisi">
+        <div class="pick">
+          <div class="cut what">
+            <b>{{ look.name }}</b>
+            <small>{{ look.about }}</small>
+          </div>
+          <span class="tip">{{
+            points.moving()
+              ? "Validez pour le poser"
+              : padding()
+                ? "Validez encore pour le déplacer"
+                : "Traînez son repère pour le déplacer"
+          }}</span>
+          <button class="button" type="button" (click)="state.remove()">
+            <app-icon class="red" name="trash" />Supprimer
+          </button>
+          <button class="button yes" type="button" (click)="state.choose(null)">
+            <app-icon name="check" />Terminé
+          </button>
+        </div>
+      </section>
+    } @else if (state.built() && !state.held()) {
       <section class="dock choice" aria-label="Ce qui est choisi">
         @if (wide() || !state.tool()) {
           <div class="pick">
@@ -248,28 +330,30 @@
         }
       </section>
     } @else if (!wide() && !state.held()) {
-      <section class="dock shop" aria-label="Salles à poser">
-        <div class="tabs">
-          <span class="cut tab"><app-icon name="rooms" />Salles</span>
-          <button
-            class="button square"
-            type="button"
-            [attr.aria-label]="folded() ? 'Montrer les salles' : 'Replier'"
-            [attr.aria-expanded]="!folded()"
-            (click)="folded.set(!folded())"
-          >
-            <app-icon [name]="folded() ? 'up' : 'down'" />
-          </button>
-        </div>
-        @if (!folded()) {
-          <app-rooms-band (picked)="take($event)" />
-        }
+      <section class="dock shop" aria-label="À poser">
+        <app-shop
+          [wide]="false"
+          (room)="take($event)"
+          (thing)="takeThing($event)"
+        />
       </section>
     } @else if (wide()) {
       <section class="dock choice" aria-label="Ce qui est choisi">
         <p>
-          Posez une salle depuis la liste, ou cliquez sur une salle de la
-          maquette pour la modifier.
+          @switch (state.tab()) {
+            @case ("rooms") {
+              Posez une salle depuis la liste, ou cliquez sur une salle de la
+              maquette pour la modifier.
+            }
+            @case ("decor") {
+              Posez un meuble depuis la liste, ou cliquez sur un objet de la
+              maquette pour le changer.
+            }
+            @case ("play") {
+              Prenez un point dans la liste, puis cliquez où le mettre. Cliquez
+              sur un repère pour le déplacer.
+            }
+          }
         </p>
       </section>
     }

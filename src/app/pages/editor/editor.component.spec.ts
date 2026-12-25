@@ -1,6 +1,8 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import type { Blueprint, Hall } from "../../craft/blueprint";
+import { type Fault, type Report, inspect } from "../../craft/check";
+import { work } from "../../craft/workshop";
 import { FULL } from "../../craft/model";
 import { PAD } from "../../input/gamepad";
 import { MemoryShelf, SHELF } from "../../game/map-shelf";
@@ -19,6 +21,10 @@ class FakeBoard implements Board {
   onView = () => undefined;
   ghost = vi.fn();
   picked = vi.fn();
+  carry = vi.fn();
+  inspect = async (plan: Blueprint): Promise<Report | null> => inspect(plan);
+  repair = async (plan: Blueprint, fault: Fault | null) =>
+    work({ type: "repair", plan, fault }, () => 0)[0] as Blueprint | null;
   photo = vi.fn(async () => "data:image/webp;base64,AAAA");
   dispose = vi.fn();
   async show(plan: Blueprint) {
@@ -338,6 +344,156 @@ describe("l'éditeur de cartes", () => {
     expect(page.textContent).toContain("Pas enregistré");
     await press("Compris");
     expect(page.textContent).not.toContain("Pas enregistré");
+  });
+
+  it("pose des points de jeu à la suite, et déplace leurs repères", async () => {
+    const { page, press, touch, last, settle } = await show(hall(4, 4, 32, 30));
+    await press("Jeu");
+    await press("Arme 3");
+    await touch(12, 14);
+    await touch(20, 14);
+    expect(last().arms).toMatchObject([{ slot: 3 }, { slot: 3 }]);
+    const markers = () => [
+      ...page.querySelectorAll<HTMLElement>("app-markers button"),
+    ];
+    expect(markers()).toHaveLength(2);
+    const send = (type: string, x: number, z: number) => {
+      const [clientX, clientY] = orbit.project(x, 0, z);
+      const event = new Event(type);
+      Object.assign(event, { pointerId: 4, clientX, clientY });
+      markers()
+        .find((one) => one.dataset["key"] === "arm0")!
+        .dispatchEvent(event);
+    };
+    send("pointerdown", 12, 14);
+    send("pointermove", 16, 20);
+    await settle();
+    // (déplacé dans la page, un bouton perdrait le doigt qui le tient)
+    expect(markers().map((one) => one.dataset["key"])).toEqual([
+      ...["arm0", "arm1"],
+    ]);
+    send("pointerup", 16, 20);
+    await settle();
+    expect(last().arms[0]).toMatchObject({ x: 16, z: 20 });
+    // Il est choisi : on peut l'enlever
+    await press("Supprimer");
+    expect(last().arms).toHaveLength(1);
+    // Hors de l'onglet, les repères s'effacent
+    await press("Salles");
+    expect(markers()).toHaveLength(0);
+  });
+
+  it("prend un objet dans la bande, le pose, puis le change", async () => {
+    const { page, press, touch, last } = await show(hall(4, 4, 32, 30));
+    await press("Décor");
+    await press("Meubles");
+    await press("Tonneau");
+    await touch(20, 18);
+    expect(board.carry.mock.lastCall![0]).toMatchObject([{ piece: "tonneau" }]);
+    expect(last().things ?? []).toHaveLength(0);
+    await press("Poser");
+    expect(last().things).toMatchObject([{ piece: "tonneau" }]);
+    // La bande revient : on peut en prendre un autre aussitôt
+    expect(page.textContent).toContain("Aux murs");
+    const { x, z } = last().things![0]!;
+    await touch(x, z);
+    expect(page.textContent).toContain("Remplacer");
+    await press("Remplacer");
+    await press("Comptoir");
+    expect(last().things).toMatchObject([{ piece: "comptoir" }]);
+    await press("Supprimer");
+    expect(last().things).toHaveLength(0);
+    await press("Défaire");
+    expect(last().things).toHaveLength(1);
+  });
+
+  it("choisit, prend et repose un repère ou un objet au clavier", async () => {
+    const { press, key, last, touch } = await show(hall(4, 4, 32, 30));
+    await press("Jeu");
+    await press("Soin");
+    // (le viseur est au milieu de la carte)
+    await key("Enter");
+    await key("Escape");
+    expect(last().kits).toHaveLength(1);
+    const { x, z } = last().kits![0]!;
+    await key("Enter");
+    expect(document.body.textContent).toContain("Rend des points de vie");
+    await key("Enter");
+    await key("ArrowRight");
+    await key("ArrowRight");
+    await key("Enter");
+    expect(last().kits![0]!.x).toBeGreaterThan(x + 1);
+    expect(last().kits![0]!.z).toBeCloseTo(z, 0);
+    await key("Escape");
+    // Un objet, pareil ; « Échap » le rend à sa place
+    await press("Décor");
+    await press("Meubles");
+    await press("Tonneau");
+    await touch(12, 12);
+    await press("Poser");
+    const barrel = last().things![0]!;
+    const look = () => Object.assign(orbit.state, { x: barrel.x, z: barrel.z });
+    look();
+    await key("Enter");
+    await key("Enter");
+    await key("ArrowDown");
+    await key("Escape");
+    expect(last().things).toEqual([barrel]);
+    // (il est resté choisi)
+    look();
+    await key("Enter");
+    await key("ArrowDown");
+    await key("Enter");
+    expect(last().things![0]!.z).toBeGreaterThan(barrel.z + 0.5);
+  });
+
+  it("meuble une salle, et un seul pas rend celle d'avant", async () => {
+    const { press, touch, last } = await show(hall(8, 8, 14, 10));
+    await touch(15, 13);
+    await press("Meubler");
+    const first = last().things!;
+    expect(first.length).toBeGreaterThan(0);
+    await press("Meubler");
+    expect(last().things).not.toEqual(first);
+    await press("Défaire");
+    expect(last().things ?? []).toHaveLength(0);
+  });
+
+  it("montre ce qui manque, et le répare", async () => {
+    const { page, button, press, last } = await show();
+    await new Promise((done) => setTimeout(done, 600));
+    const open = page.querySelector<HTMLElement>(".check")!;
+    const count = Number(open.textContent!.trim());
+    expect(count).toBeGreaterThan(1);
+    await press(open.getAttribute("aria-label")!);
+    await press("Tout réparer");
+    expect(last().bases).toHaveLength(2);
+    await new Promise((done) => setTimeout(done, 600));
+    await press("Fermer");
+    expect(button("Contrôle")).toBeDefined();
+  });
+
+  it("règle l'heure et la musique, sans écrire ce qui est d'origine", async () => {
+    const { press, last } = await show(hall(8, 8, 14, 10));
+    await press("Réglages de la carte");
+    await press("Nuit");
+    expect(last().mood).toEqual({ hour: "night" });
+    await press("Son");
+    await press("Villa Sépulcre");
+    expect(last().mood).toEqual({ hour: "night", tune: "manor" });
+    await press("Ciel");
+    await press("Soir");
+    expect(last().mood).toEqual({ tune: "manor" });
+  });
+
+  it("part jouer en disant d'où il vient", async () => {
+    const { press } = await show(hall(8, 8, 14, 10));
+    const go = vi
+      .spyOn(TestBed.inject(Router), "navigate")
+      .mockResolvedValue(true);
+    await press("Jouer");
+    const queryParams = { carte: "a", retour: "editeur" };
+    expect(go).toHaveBeenCalledWith(["/jeu"], { queryParams });
   });
 
   it("montre tout à la fois sur un grand écran", async () => {

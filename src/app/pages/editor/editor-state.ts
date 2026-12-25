@@ -8,9 +8,11 @@ import {
 } from "@angular/core";
 import {
   type Blueprint,
+  type Choice,
   type Hall,
   type Joint,
   LEVELS,
+  POINTS,
   type Pick,
   type Side,
   type Where,
@@ -21,6 +23,7 @@ import { Lattice } from "../../craft/lattice";
 import { type Landed, magnet } from "../../craft/magnet";
 import { FULL, type Shown } from "../../craft/model";
 import { type Module, passagesOf } from "../../craft/modules";
+import { removePoint } from "../../craft/points";
 import {
   type Outcome,
   type Refusal,
@@ -28,6 +31,7 @@ import {
   lift,
   turned,
 } from "../../craft/stamp";
+import { removeThing } from "../../craft/things";
 import { resize } from "../../craft/tune";
 import { SHELF, type SavedMap } from "../../game/map-shelf";
 import type { Orbit } from "../../render/orbit";
@@ -44,12 +48,18 @@ import {
 type Spot = Readonly<{ x: number; z: number }>;
 export type View = Readonly<Orbit["state"]>;
 export type Tool = "walls" | "dress" | "height";
+/** Ce que la bande propose de poser */
+export type Tab = "rooms" | "decor" | "play";
 
 /** Ce qu'on défait et refait : la carte, et ce qu'on y avait choisi */
-interface Moment {
+export interface Moment {
   readonly plan: Blueprint;
-  readonly picked: Pick | null;
+  readonly picked: Choice | null;
 }
+
+/** Une salle ou un escalier, et pas ce qu'on y a posé */
+const isRoom = (one: Choice | null): one is Pick =>
+  one?.kind === "hall" || one?.kind === "flight";
 
 /** Ce qu'on tient, pas encore posé */
 export interface Held extends Landed {
@@ -114,6 +124,12 @@ export class EditorState {
   private readonly history = signal<History<Moment>>(NOTHING);
   readonly plan = computed(() => this.now().plan);
   readonly picked = computed(() => this.now().picked);
+  /** La salle ou l'escalier choisi */
+  readonly built = computed(() => {
+    const { picked } = this.now();
+    return isRoom(picked) ? picked : null;
+  });
+  readonly tab = signal<Tab>("rooms");
   readonly lattice = computed(() => new Lattice(this.plan()));
   readonly canUndo = computed(
     () => !!this.held() || this.history().past.length > 0,
@@ -221,6 +237,8 @@ export class EditorState {
   /** La place prise : 1, c'est plein */
   readonly room = computed(() => this.weight() / FULL);
   readonly full = computed(() => this.load() >= FULL);
+  /** Les triangles qu'on peut encore ajouter */
+  readonly spare = computed(() => Math.max(0, FULL - this.load()));
 
   private map: SavedMap | null = null;
   private before: Blueprint | null = null;
@@ -285,7 +303,7 @@ export class EditorState {
 
   // Choisir
 
-  choose(picked: Pick | null): void {
+  choose(picked: Choice | null): void {
     this.now.update(({ plan }) => ({ plan, picked }));
     this.span.set(null);
     if (picked?.kind !== "hall") {
@@ -328,7 +346,7 @@ export class EditorState {
 
   /** Décolle ce qui est choisi, pour le mettre ailleurs */
   move(): void {
-    const picked = this.picked();
+    const picked = this.built();
     if (!picked || this.held()) {
       return;
     }
@@ -341,7 +359,7 @@ export class EditorState {
   }
 
   copy(): void {
-    const picked = this.picked();
+    const picked = this.built();
     if (!picked || this.held() || this.isFull()) {
       return;
     }
@@ -501,7 +519,13 @@ export class EditorState {
   remove(): void {
     const picked = this.picked();
     if (picked && !this.held()) {
-      this.commit({ plan: lift(this.plan(), picked).rest, picked: null });
+      const plan = this.plan();
+      const rest = isRoom(picked)
+        ? lift(plan, picked).rest
+        : picked.kind === "thing"
+          ? removeThing(plan, picked.at)
+          : removePoint(plan, picked);
+      this.commit({ plan: rest, picked: null });
       this.tool.set(null);
     }
   }
@@ -586,7 +610,8 @@ export class EditorState {
     }
   }
 
-  private commit(next: Moment, gesture: string | null = null): void {
+  /** Une étape de plus à défaire ; celles d'un même geste n'en font qu'une */
+  commit(next: Moment, gesture: string | null = null): void {
     const { plan, picked } = next;
     this.history.update((history) => record(history, this.now(), gesture));
     this.now.set({ plan, picked });
@@ -602,16 +627,16 @@ export class EditorState {
       this.tool.set(null);
     }
     if (picked && !this.isHere(picked, this.level())) {
-      const list = picked.kind === "hall" ? plan.halls : (plan.flights ?? []);
-      this.level.set(list[picked.at]?.level ?? 0);
+      this.level.set(listOf(plan, picked)[picked.at]?.level ?? 0);
     }
   }
 
-  private isHere({ kind, at }: Pick, level: number): boolean {
-    const { halls, flights = [] } = this.plan();
-    const one = kind === "hall" ? halls[at] : flights[at];
-    const low = one?.level ?? 0;
-    const tall = kind === "hall" ? (halls[at]?.tall ?? 1) : 2;
+  private isHere(picked: Choice, level: number): boolean {
+    const plan = this.plan();
+    const { kind, at } = picked;
+    const low = listOf(plan, picked)[at]?.level ?? 0;
+    const tall =
+      kind === "hall" ? (plan.halls[at]?.tall ?? 1) : kind === "flight" ? 2 : 1;
     return level >= low && level < low + tall;
   }
 
@@ -629,7 +654,8 @@ export class EditorState {
     }
   }
 
-  private isFull(): boolean {
+  /** Dit que la carte est pleine, si elle l'est */
+  isFull(): boolean {
     if (this.full()) {
       this.say(FULL_MAP);
     }
@@ -670,6 +696,19 @@ export class EditorState {
     }
   }
 }
+
+/** La liste de la carte où est rangé ce qui est choisi */
+const listOf = (
+  plan: Blueprint,
+  { kind }: Choice,
+): readonly { readonly level?: number }[] =>
+  (kind === "hall"
+    ? plan.halls
+    : kind === "flight"
+      ? plan.flights
+      : kind === "thing"
+        ? plan.things
+        : plan[POINTS[kind].list]) ?? [];
 
 const middleOf = ({ w, d }: Stamp, { x, z }: Where): Spot => ({
   x: x + w / 2,

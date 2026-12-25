@@ -1,5 +1,6 @@
 import { InjectionToken } from "@angular/core";
 import type { Blueprint } from "../../craft/blueprint";
+import type { Fault, Report } from "../../craft/check";
 import type { Shown } from "../../craft/model";
 import { ModelMaker } from "../../render/craft-crew";
 import type { Orbit } from "../../render/orbit";
@@ -8,12 +9,16 @@ import { ScaleModel } from "../../render/scale-model";
 /** La maquette telle que la page la voit ; la caméra se règle par son `Orbit` */
 export interface Board extends Pick<
   ScaleModel,
-  "ghost" | "picked" | "photo" | "dispose"
+  "ghost" | "picked" | "carry" | "photo" | "dispose"
 > {
   /** La vue a changé : replacer ce qui flotte au-dessus */
   onView: () => void;
   /** Montre cette carte ; rend son poids en triangles, nul si une autre l'a remplacée */
   show(plan: Blueprint, shown: Shown): Promise<number | null>;
+  /** Ce qui manque à cette carte ; nul si une autre demande l'a remplacée */
+  inspect(plan: Blueprint): Promise<Report | null>;
+  /** La carte réparée, de ce défaut ou de tous ; nul si rien n'a pu changer */
+  repair(plan: Blueprint, fault: Fault | null): Promise<Blueprint | null>;
 }
 
 /** Tout ce qui vient de Three.js ; remplacé dans les tests */
@@ -38,6 +43,9 @@ export const BOARDS = new InjectionToken<Boards>("La maquette", {
         },
         ghost: (ghost) => model.ghost(ghost),
         picked: (rect, side) => model.picked(rect, side),
+        carry: (things, marks) => model.carry(things, marks),
+        inspect: (plan) => maker.inspect(plan),
+        repair: (plan, fault) => maker.repair(plan, fault),
         photo: () => model.photo(),
         dispose: () => {
           maker.dismiss();

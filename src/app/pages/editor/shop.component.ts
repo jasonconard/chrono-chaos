@@ -1,0 +1,203 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  input,
+  output,
+  signal,
+} from "@angular/core";
+import type { Lot } from "../../craft/lots";
+import type { Module } from "../../craft/modules";
+import type { ObjectSpec } from "../../craft/objects";
+import { IconComponent, type IconName } from "../../shared/icon.component";
+import { DecorBandComponent } from "./decor-band.component";
+import { EditorState, type Tab } from "./editor-state";
+import { PointsBandComponent } from "./points-band.component";
+import { PointsState } from "./points-state";
+import { RoomsBandComponent } from "./rooms-band.component";
+
+export const TABS: readonly {
+  readonly id: Tab;
+  readonly name: string;
+  readonly icon: IconName;
+}[] = [
+  { id: "rooms", name: "Salles", icon: "rooms" },
+  { id: "decor", name: "Décor", icon: "chair" },
+  { id: "play", name: "Jeu", icon: "swords" },
+];
+
+/** Tout ce qu'on peut poser, par onglets : en bas au téléphone, à gauche à l'ordinateur */
+@Component({
+  selector: "app-shop",
+  imports: [
+    DecorBandComponent,
+    IconComponent,
+    PointsBandComponent,
+    RoomsBandComponent,
+  ],
+  template: `
+    <div class="tabs">
+      <div role="group" aria-label="À poser">
+        @for (one of tabs; track one.id) {
+          <button
+            class="tab"
+            type="button"
+            [attr.aria-pressed]="state.tab() === one.id"
+            (click)="turn(one.id)"
+          >
+            <app-icon [name]="one.icon" />{{ one.name }}
+          </button>
+        }
+      </div>
+      @if (!wide()) {
+        <button
+          class="button fold"
+          type="button"
+          [attr.aria-label]="
+            folded() ? 'Montrer ce qu’on peut poser' : 'Replier'
+          "
+          [attr.aria-expanded]="!folded()"
+          (click)="folded.set(!folded())"
+        >
+          <app-icon [name]="folded() ? 'up' : 'down'" />
+        </button>
+      }
+    </div>
+    @if (wide() || !folded()) {
+      <div class="band">
+        @switch (state.tab()) {
+          @case ("rooms") {
+            <app-rooms-band (picked)="room.emit($event)" />
+          }
+          @case ("decor") {
+            <app-decor-band (taken)="thing.emit($event)" />
+          }
+          @case ("play") {
+            <app-points-band />
+          }
+        }
+      </div>
+    }
+  `,
+  styles: `
+    :host {
+      display: block;
+    }
+    .tabs {
+      position: absolute;
+      inset: auto var(--bar-x) 100%;
+      display: flex;
+      align-items: end;
+      gap: 22px;
+      pointer-events: none;
+
+      > * {
+        pointer-events: auto;
+      }
+    }
+    .tabs > div {
+      display: flex;
+    }
+    // (48 px à toucher, 40 px dessinés)
+    .tab {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 118px;
+      height: 48px;
+      margin-right: -10px;
+      padding: 8px 24px 0 18px;
+      border: 0;
+      background: none;
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: inherit;
+      cursor: pointer;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 8px 0 0;
+        z-index: -1;
+        clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+        background: linear-gradient(#0a2236, #0a2236) 50% / calc(100% - 4px)
+          calc(100% - 3px) no-repeat var(--line);
+      }
+
+      app-icon {
+        color: var(--accent);
+      }
+
+      &[aria-pressed="true"] {
+        color: var(--ink);
+
+        &::before {
+          background: var(--accent);
+        }
+
+        app-icon {
+          color: inherit;
+        }
+      }
+
+      &:focus-visible {
+        outline: none;
+
+        &::before {
+          background: linear-gradient(#0b5a76, #0b5a76) 50% / calc(100% - 6px)
+            calc(100% - 5px) no-repeat #fff;
+        }
+        color: #fff;
+      }
+    }
+    .tabs > div {
+      isolation: isolate;
+    }
+    .fold {
+      --corner: 10px;
+      width: 48px;
+      min-height: 48px;
+      margin-bottom: 6px;
+      padding: 0;
+      font-size: 1.15rem;
+    }
+    @media (min-width: 1100px) and (min-height: 560px) {
+      .tabs {
+        position: static;
+        margin-bottom: 14px;
+
+        > div {
+          flex: 1;
+        }
+      }
+      .tab {
+        flex: 1;
+        min-width: 0;
+        padding-inline: 10px;
+
+        &:last-child {
+          margin-right: 0;
+        }
+      }
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ShopComponent {
+  readonly wide = input.required<boolean>();
+  readonly room = output<Module>();
+  readonly thing = output<ObjectSpec | Lot>();
+  protected readonly state = inject(EditorState);
+  private readonly points = inject(PointsState);
+  protected readonly tabs = TABS;
+  readonly folded = signal(false);
+
+  protected turn(tab: Tab) {
+    this.points.brush.set(null);
+    this.state.tab.set(tab);
+    this.folded.set(false);
+  }
+}

@@ -1,6 +1,6 @@
 import { STRIDE, cacheOf } from "../craft/bake";
 import type { Blueprint } from "../craft/blueprint";
-import type { Report } from "../craft/check";
+import type { Fault, Report } from "../craft/check";
 import type { Model, Shown } from "../craft/model";
 import type { Assembly, Job } from "../craft/workshop";
 import { KIT } from "./kit-files";
@@ -101,8 +101,8 @@ const fetchKit = async (): Promise<ArrayBuffer> => {
 };
 
 /**
- * L'ouvrier de l'éditeur : il refait la maquette à chaque geste, et contrôle la carte
- * quand aucune maquette n'attend. Une seule demande en cours, une seule de chaque sorte
+ * L'ouvrier de l'éditeur : il refait la maquette à chaque geste, puis répare et contrôle
+ * la carte quand aucune maquette n'attend. Une seule demande en cours, une seule de chaque sorte
  * qui attend : une nouvelle prend sa place. On voit donc avancer un long glissé, et la
  * dernière maquette rendue est toujours celle du dernier plan.
  */
@@ -130,6 +130,11 @@ export class ModelMaker {
     return this.order({ type: "inspect", plan });
   }
 
+  /** La carte réparée, de ce défaut ou de tous ; nul : rien n'a pu changer */
+  repair(plan: Blueprint, fault: Fault | null): Promise<Blueprint | null> {
+    return this.order({ type: "repair", plan, fault });
+  }
+
   dismiss(): void {
     this.gone = true;
     this.worker?.terminate();
@@ -151,7 +156,10 @@ export class ModelMaker {
 
   private async toil(): Promise<void> {
     while (!this.now) {
-      const order = this.next.get("model") ?? this.next.get("inspect");
+      const order =
+        this.next.get("model") ??
+        this.next.get("repair") ??
+        this.next.get("inspect");
       if (!order) {
         return;
       }
