@@ -1,6 +1,6 @@
 # L'éditeur de cartes
 
-Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : à valider avant de coder.
+Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : validé, étape 1 en cours.
 
 ## Le but
 
