@@ -197,8 +197,8 @@ export function passagesOf(plan: Blueprint, at: number): readonly { level: numbe
 
 **Les huit modules**, dans l'ordre de l'écran 1 : `petite` 4 × 4, `grande` 8 × 6, `couloir` 6 × 2, `angle` (5 × 2 et 2 × 3, ouverts entre eux), `escalier` (un escalier seul, 2 × 6), `hall` (7 × 5 sur deux étages, prolongé de 7 × 2 en bas et en mezzanine avec sa balustrade), `cour` 7 × 6 à ciel ouvert avec une entrée au sud, `cave` 5 × 4 (`sunk` : un étage sous celui qu'on regarde). Les bâtiments isolés reçoivent une porte au sud et une fenêtre au nord ; le reste s'ouvre tout seul.
 
-- [ ] Tests : chaque module se pose sur un terrain nu de 40 × 40 (la cave à -1, l'escalier dans une `grande`), donne des blocs sans chevauchement et au moins un passage, sauf cave et escalier ; `passagesOf(GUSTAVE, 1)` en compte deux.
-- [ ] Échec, code, succès. Commit « Éditeur : les huit premiers modules ».
+- [x] Tests : chaque module se pose sur un terrain nu de 40 × 40 (la cave à -1, l'escalier dans une `grande`), donne des blocs sans chevauchement et au moins un passage, sauf cave et escalier ; `passagesOf(GUSTAVE, 1)` en compte deux.
+- [x] Échec, code, succès. Commit « Éditeur : les huit premiers modules ».
 
 ### Tâche 5 : vérifier et garder les cartes
 
