@@ -229,9 +229,9 @@ export const SHELF: InjectionToken<Shelf>;  // IndexedDB « chrono-cartes », si
 
 **Limites de `readBlueprint` :** version 1, nom de 1 à 24 caractères, 200 salles, 60 escaliers, 2 000 objets, 60 départs, 60 armes, 60 soins, nombres entiers sur la grille et finis ailleurs, tout dans 80 × 80 m et les niveaux -1 à 3. Habillage inconnu : `saloon`. Objet, finition ou enseigne inconnus : retirés. Deux salles au même endroit : `null`.
 
-- [ ] Tests de lecture : les trois cartes de `SAMPLES` ressortent identiques d'un aller-retour JSON ; `null` pour `null`, `{}`, `[]`, version 2, 201 salles, `x: 1.5`, `x: NaN` et deux salles superposées ; un objet inconnu disparaît sans refuser la carte.
-- [ ] Tests d'étagère, avec `MemoryShelf` et un faux stockage qui refuse : ordre, copie nommée « Le Bar 2 » puis « Le Bar 3 », carte illisible rendue avec `plan: null` et son `raw` intact après un `put` d'une autre carte, `put` refusé qui rend `false` sans exception.
-- [ ] Échec, code, succès. Vérifier IndexedDB à la main dans le navigateur : écrire, recharger, relire. Commit « Éditeur : garder ses cartes sur l'appareil ».
+- [x] Tests de lecture : les trois cartes de `SAMPLES` ressortent identiques d'un aller-retour JSON ; `null` pour `null`, `{}`, `[]`, version 2, 201 salles, `x: 1.5`, `x: NaN` et deux salles superposées ; un objet inconnu disparaît sans refuser la carte.
+- [x] Tests d'étagère, avec `MemoryShelf` et un faux stockage qui refuse : ordre, copie nommée « Le Bar 2 » puis « Le Bar 3 », carte illisible rendue avec `plan: null` et son `raw` intact après un `put` d'une autre carte, `put` refusé qui rend `false` sans exception.
+- [x] Échec, code, succès. Vérifier IndexedDB à la main dans le navigateur : écrire, recharger, relire. Commit « Éditeur : garder ses cartes sur l'appareil ».
 
 ### Tâche 6 : placer les points tout seul, et jouer
 

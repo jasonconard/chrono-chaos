@@ -217,7 +217,7 @@ interface Volume extends Rect {
 
 /** Tout y est dans le terrain, et entre la cave et le dernier étage */
 export function fits(
-  { ground }: Blueprint,
+  { ground }: { readonly ground?: Rect },
   { level = 0, tall = 1, ...rect }: Volume,
 ): boolean {
   return (
