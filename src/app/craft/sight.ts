@@ -36,12 +36,12 @@ export class Sight {
   /** L'objet visé : son rang, et à combien de mètres. Jamais à travers un mur. */
   aim(ray: Ray): { readonly at: number; readonly far: number } | null {
     const wall = castRay(ray, this.blocks, [], FAR)?.t ?? FAR;
-    const { from, way } = this.onGrid(ray);
+    const straight = this.onGrid(ray);
     for (const boxes of [this.fine, this.whole]) {
       let [at, far] = [-1, wall + FLUSH];
       boxes.forEach((some, k) => {
         for (const box of some) {
-          const t = enters({ from, way }, box);
+          const t = enters(straight, box);
           if (t < far) {
             [at, far] = [k, t];
           }
@@ -54,8 +54,11 @@ export class Sight {
     return null;
   }
 
-  /** Où se poserait ce qu'on tient : ce qu'on regarde, à bout de bras, devant les murs */
-  reach(ray: Ray): Where {
+  /**
+   * Où se poserait ce qu'on tient : ce qu'on regarde, à bout de bras, devant les murs.
+   * `far` : jusqu'où rien ne l'arrête (m, à plat).
+   */
+  reach(ray: Ray): Where & { readonly far: number } {
     const hit = castRay(ray, this.blocks, [], 4 * ARM);
     const flat = Math.hypot(ray.dx, ray.dz);
     const floor = !!hit && hit.ny > 0.5;
@@ -67,6 +70,7 @@ export class Sight {
       x: ray.x + ux * far - this.shift[0],
       z: ray.z + uz * far - this.shift[1],
       level: levelOf(floor ? hit.y + 0.1 : ray.y - 1),
+      far,
     };
   }
 

@@ -307,6 +307,15 @@ export class DecorState {
     });
   }
 
+  /** On va choisir par quoi le remplacer, d'abord parmi les siens */
+  replace(): void {
+    const spec = this.spec();
+    if (spec) {
+      this.shelf.set(spec.family);
+      this.swapping.set(true);
+    }
+  }
+
   /** Remplit la salle choisie ; un second appui essaie autre chose */
   furnish(): void {
     const { state } = this;

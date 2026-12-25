@@ -83,7 +83,7 @@ const metres = (long: number): string => long.toFixed(1).replace(".", ",");
         >
           <app-icon name="copy" />Copier
         </button>
-        <button class="cut" type="button" (click)="swap()">
+        <button class="cut" type="button" (click)="decor.replace()">
           <app-icon name="swap" />Remplacer
         </button>
         <button class="cut delete" type="button" (click)="state.remove()">
@@ -222,12 +222,4 @@ export class ThingBarComponent {
     const { y = 0 } = this.decor.thing() ?? {};
     return y ? `${metres(y)} m du sol` : "Au sol";
   });
-
-  protected swap() {
-    const family = this.decor.spec()?.family;
-    if (family) {
-      this.decor.shelf.set(family);
-    }
-    this.decor.swapping.set(true);
-  }
 }
