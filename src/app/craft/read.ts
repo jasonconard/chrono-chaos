@@ -30,8 +30,8 @@ import {
   flightRect,
 } from "./blueprint";
 import { SIGNS } from "./cells";
-import { conflictOf } from "./conflicts";
-import { NEAR } from "./contents";
+import { MOST_LAND, conflictOf } from "./conflicts";
+import { NEAR, TALL } from "./contents";
 import { DRESSES, FINISHES } from "./dresses";
 import { unpacked } from "./mask";
 import { PIECES } from "./pieces";
@@ -52,10 +52,7 @@ const MOST = {
     signs: 200,
   },
   ...{ spawns: 60, arms: 60, kits: 60 },
-  ...{ mounds: 300, ramps: 60, pools: 40, fences: 200 },
 } as const;
-/** Rien ne se pose plus haut, ni n'est plus grand (m) */
-const TALL = 20;
 
 const JOINTS: readonly Joint[] = [
   ...(["wall", "none", "door", "swing", "arch", "window", "glass"] as const),
@@ -230,13 +227,13 @@ const readMask =
 /** Le terrain, sans vérifier qu'il laisse leur place aux salles */
 function readLand(from: Raw, { w, d }: Rect): Partial<Blueprint> {
   return {
-    ...some(from, "mounds", (all) => listOf(all, MOST.mounds, readMound)),
-    ...some(from, "ramps", (all) => listOf(all, MOST.ramps, readRamp)),
+    ...some(from, "mounds", (all) => listOf(all, MOST_LAND.mound, readMound)),
+    ...some(from, "ramps", (all) => listOf(all, MOST_LAND.ramp, readRamp)),
     ...some(from, "soft", readMask(w * d, 1)),
-    ...some(from, "pools", (all) => listOf(all, MOST.pools, readPool)),
+    ...some(from, "pools", (all) => listOf(all, MOST_LAND.pool, readPool)),
     ...some(from, "paint", readMask(w * d, ERAS.length)),
     ...some(from, "grass", readMask(w * d, 1)),
-    ...some(from, "fences", (all) => listOf(all, MOST.fences, readFence)),
+    ...some(from, "fences", (all) => listOf(all, MOST_LAND.fence, readFence)),
   };
 }
 

@@ -36,6 +36,8 @@ export const storey = (level: number, y: number) =>
 const WAY: Readonly<Record<Side, readonly [x: number, z: number]>> = {
   ...{ n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] },
 };
+/** Rien ne se pose plus haut, ni n'est plus grand (m) */
+export const TALL = 20;
 /** Une enseigne tient à un mur qui n'est pas plus loin derrière elle (m) */
 export const NEAR = 0.5;
 

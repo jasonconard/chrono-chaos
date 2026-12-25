@@ -1,10 +1,10 @@
 import { type Blueprint, type Place, STOREY, type Thing } from "./blueprint";
-import { levelled, round } from "./contents";
-import { GROUND, Lattice } from "./lattice";
+import { TALL, levelled, round } from "./contents";
+import { earthIn } from "./earth";
 import { objectOf } from "./objects";
-import type { Relief, Shape } from "./relief";
+import { type Relief, type Shape, isUpper, reliefOf } from "./relief";
 import { placed } from "./thing-box";
-import { ridersOf } from "./things";
+import { rootsOf } from "./things";
 
 /** Le sol sous cet objet, au plus bas : en pente, il s'enfonce un peu au lieu de flotter */
 export function footing(relief: Relief, thing: Thing): number {
@@ -16,50 +16,65 @@ export function footing(relief: Relief, thing: Thing): number {
   return relief.range(x0, z0, x1, z1)[0];
 }
 
+/** Il se tient debout : ce qui s'accroche à un mur ou au plafond ne suit pas le sol */
+const isStanding = ({ piece }: Thing): boolean => {
+  const { hold } = objectOf(piece) ?? {};
+  return hold === "floor" || hold === "top";
+};
+
 /**
  * La même carte avec ce nouveau terrain. En plein air, les objets montent ou descendent
  * avec le sol, et emportent ce qui est posé dessus. Un plateau d'un étage est du sol au
- * premier : ce qui s'y trouve change d'étage.
+ * premier : ce qui s'y trouve change d'étage. Assez rapide pour suivre un doigt.
  */
 export function reshape(
   plan: Blueprint,
   change: Partial<Omit<Shape, "ground">>,
-  before = new Lattice(plan),
 ): Blueprint {
   const next = { ...plan, ...change };
-  const after = new Lattice(next);
-  const cell = ({ x, z }: Place) => [Math.floor(x), Math.floor(z)] as const;
-  const outdoors = (one: Place): boolean =>
-    before.homeAt(one.level ?? 0, ...cell(one)) === GROUND;
-  const floorOf = (one: Place): number =>
-    after.cell(1, ...cell(one))?.hall === GROUND ? 1 : 0;
+  const [before, after] = [reliefOf(plan), reliefOf(next)];
+  if (before === after || (before.flat && after.flat)) {
+    return next;
+  }
+  const earth = earthIn(plan);
+  const outdoors = ({ x, z, level = 0 }: Place): boolean =>
+    earth(Math.floor(x), Math.floor(z)) === level;
+  const floorOf = ({ x, z }: Place): number =>
+    isUpper(after, Math.floor(x), Math.floor(z)) ? 1 : 0;
 
   // De combien monte chaque objet : le sien, ou celui de ce qui le porte
   const { things = [] } = plan;
-  const lifts = new Map<number, number>();
-  things.forEach((thing, at) => {
-    if (outdoors(thing)) {
-      const up = footing(after.relief, thing) - footing(before.relief, thing);
-      lifts.set(at, up);
+  const roots = rootsOf(things);
+  const known = new Map<number, { up: number; floor: number } | null>();
+  const shiftOf = (at: number) => {
+    let shift = known.get(at);
+    if (shift === undefined) {
+      const thing = things[at]!;
+      const up = footing(after, thing) - footing(before, thing);
+      const floor = floorOf(thing);
+      const still = up === 0 && floor === (thing.level ?? 0);
+      shift =
+        still || !isStanding(thing) || !outdoors(thing) ? null : { up, floor };
+      known.set(at, shift);
     }
-  });
-  for (const [at, up] of [...lifts]) {
-    ridersOf(plan, at).forEach((rider) => lifts.set(rider, up));
-  }
+    return shift;
+  };
   const moved = things.map((thing, at): Thing => {
-    const { level = 0, y = 0 } = thing;
-    const up = lifts.get(at);
-    const floor = floorOf(thing);
-    return up === undefined || (up === 0 && floor === level)
-      ? thing
-      : {
-          ...thing,
-          ...levelled(floor),
-          y: round((level - floor) * STOREY + y + up),
-        };
+    const shift = shiftOf(roots[at]!);
+    if (!shift) {
+      return thing;
+    }
+    const { level = 0 } = thing;
+    const y = (level - shift.floor) * STOREY + (thing.y ?? 0) + shift.up;
+    return {
+      ...thing,
+      ...levelled(shift.floor),
+      // (jamais plus haut que ce qu'une carte sait relire)
+      y: round(Math.max(-TALL, Math.min(TALL, y))) || 0,
+    };
   });
   const settled = <T extends Place>(one: T): T =>
-    outdoors(one) && floorOf(one) !== (one.level ?? 0)
+    floorOf(one) !== (one.level ?? 0) && outdoors(one)
       ? { ...one, ...levelled(floorOf(one)) }
       : one;
   return {

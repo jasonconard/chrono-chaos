@@ -107,9 +107,22 @@ export const POINTS = {
   Record<PointKind, { list: keyof Blueprint; most: number }>
 >;
 
-/** Tout ce qu'on peut choisir : salle, escalier, bâtiment, objet, point de jeu */
+/** Un morceau de terrain qu'on reprend, et la liste où il est rangé */
+export const LANDS = {
+  mound: "mounds",
+  ramp: "ramps",
+  pool: "pools",
+  fence: "fences",
+} as const;
+export type LandKind = keyof typeof LANDS;
+
+/** Tout ce qu'on peut choisir : salle, escalier, bâtiment, objet, point de jeu, terrain */
 export type Choice =
-  Pick | { readonly kind: "house" | "thing" | PointKind; readonly at: number };
+  | Pick
+  | {
+      readonly kind: "house" | "thing" | PointKind | LandKind;
+      readonly at: number;
+    };
 
 /** Le terrain le plus grand (cases), et les étages du plus bas au plus haut */
 export const FIELD = 80;

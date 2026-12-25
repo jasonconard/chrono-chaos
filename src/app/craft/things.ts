@@ -62,6 +62,55 @@ export function ridersOf(
   return [...found].sort((a, b) => a - b);
 }
 
+/** Le côté d'un carreau où l'on range les meubles (m) */
+const TILE = 4;
+const roots = new WeakMap<readonly Thing[], Int32Array>();
+
+/**
+ * Le rang de ce qui porte chaque objet, tout en bas de la pile ; le sien s'il n'est posé
+ * sur rien. D'un seul passage : `ridersOf` relit la carte à chaque objet.
+ */
+export function rootsOf(things: readonly Thing[]): Int32Array {
+  const known = roots.get(things);
+  if (known) {
+    return known;
+  }
+  const tops = things.map(topOf);
+  const tiles = new Map<number, number[]>();
+  const tile = (v: number) => Math.floor(v / TILE);
+  things.forEach((thing, at) => {
+    if (tops[at]) {
+      const [x0, , z0, x1, , z1] = placed(objectOf(thing.piece)!.box, thing);
+      for (let i = tile(x0); i <= tile(x1); i++) {
+        for (let j = tile(z0); j <= tile(z1); j++) {
+          const key = i * 4096 + j;
+          tiles.set(key, [...(tiles.get(key) ?? []), at]);
+        }
+      }
+    }
+  });
+  const under = things.map((thing, at) => {
+    const foot = footOf(thing);
+    const near = tiles.get(tile(thing.x) * 4096 + tile(thing.z)) ?? [];
+    return foot === null
+      ? at
+      : (near.find((k) => {
+          const { high, carries } = tops[k]!;
+          return k !== at && Math.abs(foot - high) < RESTS && carries(thing);
+        }) ?? at);
+  });
+  const found = Int32Array.from(under, (_, at) => {
+    let root = at;
+    // (une pile n'est jamais plus haute que ce qu'il y a d'objets)
+    for (let k = 0; k < things.length && under[root] !== root; k++) {
+      root = under[root]!;
+    }
+    return root;
+  });
+  roots.set(things, found);
+  return found;
+}
+
 export function addThing(
   plan: Blueprint,
   thing: Thing,
