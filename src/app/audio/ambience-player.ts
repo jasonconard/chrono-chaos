@@ -12,12 +12,15 @@ const BEDS: Record<LoopName, number> = {
   ...{ fire: 0.16, brew: 0.2 },
 };
 const PASSING = 0.4;
+/** En la quittant, elle s'éteint sans claquer (s) */
+const FADE = 0.15;
 /** La pluie, discrète : on doit entendre les pas */
 const RAIN = 0.15;
 /** Sa boucle (s), et combien de gouttes s'y détachent */
 const [SPELL, PATTER] = [3, 520];
 
 interface Bed {
+  readonly source: AudioBufferSourceNode;
   readonly gain: GainNode;
   readonly side: StereoPannerNode;
   readonly filter: BiquadFilterNode;
@@ -101,8 +104,16 @@ export class Ambience {
     source.start(0, ...AIR[name]);
   }
 
+  /** Tout se tait, même si l'appareil continue de jouer autre chose */
   dispose(): void {
     this.abort.abort();
+    const now = this.context.currentTime;
+    const beds = [...(this.beds?.values() ?? []), this.rain];
+    for (const bed of beds) {
+      bed?.gain.gain.setTargetAtTime(0, now, FADE / 4);
+      bed?.source.stop(now + FADE);
+    }
+    this.beds = this.rain = null;
   }
 
   private async load(): Promise<void> {
@@ -146,7 +157,7 @@ export class Ambience {
     gain.gain.value = 0;
     source.connect(filter).connect(gain).connect(side).connect(this.out);
     source.start(0, at + Math.random() * length);
-    return { gain, side, filter };
+    return { source, gain, side, filter };
   }
 }
 
