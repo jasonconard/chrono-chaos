@@ -65,7 +65,8 @@ describe("mes cartes", () => {
     expect(button("Le Relais").getAttribute("aria-pressed")).toBe("true");
     await press("Jouer");
     expect(go).toHaveBeenLastCalledWith(["/jeu"], {
-      queryParams: { carte: "b" },
+      // (la pause et la fin de partie ramènent à cette carte)
+      queryParams: { carte: "b", retour: "editeur" },
     });
     await press("Le Bar");
     await press("Modifier");

@@ -67,9 +67,15 @@ export class MapsComponent {
       : `Modifiée le ${day}`;
   }
 
-  protected open(page: "/jeu" | "/editeur", name: "carte" | "id") {
-    const queryParams = { [name]: this.chosen()!.id };
-    void this.router.navigate([page], { queryParams });
+  /** (la partie finie, on revient à cette carte) */
+  protected play() {
+    const queryParams = { carte: this.chosen()!.id, retour: "editeur" };
+    void this.router.navigate(["/jeu"], { queryParams });
+  }
+
+  protected edit() {
+    const queryParams = { id: this.chosen()!.id };
+    void this.router.navigate(["/editeur"], { queryParams });
   }
 
   protected async copy() {

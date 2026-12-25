@@ -52,7 +52,7 @@
             class="button button-main"
             type="button"
             [disabled]="!chosen()?.plan"
-            (click)="open('/jeu', 'carte')"
+            (click)="play()"
           >
             <app-icon name="play" />Jouer
           </button>
@@ -60,7 +60,7 @@
             class="button"
             type="button"
             [disabled]="!chosen()?.plan"
-            (click)="open('/editeur', 'id')"
+            (click)="edit()"
           >
             <app-icon name="edit" />Modifier
           </button>
