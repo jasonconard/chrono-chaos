@@ -129,7 +129,8 @@ header {
     color: var(--accent);
     // (deux lignes pour tous : les cadrans restent à la même hauteur)
     min-height: calc(2.2em + 12px);
-    font-size: clamp(1.1rem, 2.2vw, 1.6rem);
+    // (« Rapprochée » tient dans la carte la plus étroite)
+    font-size: clamp(1.1rem, 2.2vw, 1.35rem);
     font-style: italic;
     line-height: 1.1;
     text-transform: uppercase;
