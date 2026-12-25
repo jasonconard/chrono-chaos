@@ -5,9 +5,8 @@ import {
   CylinderGeometry,
   Float32BufferAttribute,
   Group,
-  Mesh,
-  MeshBasicMaterial,
-  MeshStandardMaterial,
+  Matrix4,
+  MeshLambertNodeMaterial,
   type Object3D,
   PerspectiveCamera,
   Quaternion,
@@ -20,11 +19,14 @@ import { eyeHeight } from "../sim/player";
 import type { World } from "../sim/world";
 import { Beacons } from "./beacon";
 import { disposeTree } from "./dispose";
+import { Swarm } from "./swarm";
 
 const OURS = new Color("#35e2ff");
 const THEIRS = new Color("#ff6a2a");
 /** Plus près, on le voit bien assez (m) */
 const PLAIN = 6;
+/** La lampe brille dans le noir */
+const GLOW = 2.5;
 /** Tours du gyrophare par seconde */
 const SPIN = 1.1;
 
@@ -32,8 +34,11 @@ const SPIN = 1.1;
 export class EscortView {
   readonly root = new Group();
   private readonly sign = new Beacons(shield(), 1);
-  private readonly helmet = new Group();
-  private readonly lamp: Mesh;
+  /** Le casque et sa lampe, qui tourne à part, d'un seul dessin */
+  private readonly helmet: Swarm<"hat" | "lamp">;
+  private readonly place = new Matrix4();
+  private readonly spin = new Matrix4();
+  private readonly at = new Vector3();
   private time = 0;
   private readonly turn = new Quaternion();
   private readonly up = new Vector3();
@@ -43,18 +48,12 @@ export class EscortView {
     /** Sa tête, telle qu'on la voit ; nulle pour soi */
     private readonly headOf: (id: number) => Object3D | null,
   ) {
-    const shell = new Mesh(
-      hat(),
-      new MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }),
+    this.helmet = new Swarm(
+      { hat: hat(), lamp: beam() },
+      { hat: 1, lamp: 1 },
+      new MeshLambertNodeMaterial({ vertexColors: true }),
     );
-    this.lamp = new Mesh(
-      beam(),
-      new MeshBasicMaterial({ vertexColors: true, fog: false }),
-    );
-    this.lamp.position.y = 0.235;
-    this.helmet.add(shell, this.lamp);
-    this.helmet.visible = false;
-    this.root.add(this.helmet, this.sign.root);
+    this.root.add(this.helmet.mesh, this.sign.root);
   }
 
   update(dt: number, camera: PerspectiveCamera): void {
@@ -63,15 +62,19 @@ export class EscortView {
     const vip = escort!.vips[escort!.camp];
     const head = vip === me ? null : this.headOf(vip.id);
     this.time += dt;
-    this.helmet.visible = head !== null;
+    this.helmet.mesh.visible = head !== null;
     if (head) {
-      const { position, quaternion } = this.helmet;
-      head.getWorldPosition(position);
-      head.getWorldQuaternion(this.turn);
+      const { at, turn, place, spin } = this;
+      head.getWorldPosition(at);
+      head.getWorldQuaternion(turn);
       // (un peu au-dessus de l'os : le sommet du crâne, chapeau compris)
-      position.add(this.up.set(0, LIFT, 0).applyQuaternion(this.turn));
-      quaternion.copy(this.turn);
-      this.lamp.rotation.y = this.time * SPIN * Math.PI * 2;
+      at.add(this.up.set(0, LIFT, 0).applyQuaternion(turn));
+      place.makeRotationFromQuaternion(turn).setPosition(at);
+      this.helmet.put("hat", 0, place);
+      spin
+        .makeRotationY(this.time * SPIN * Math.PI * 2)
+        .setPosition(0, LAMP, 0);
+      this.helmet.put("lamp", 0, place.multiply(spin));
     }
     if (vip === me || !vip.alive || match?.over) {
       this.sign.set(0, null, OURS);
@@ -91,11 +94,18 @@ export class EscortView {
   }
 }
 
+/** Du bord du casque à la lampe (m) */
+const LAMP = 0.235;
 /** De l'os de la tête au bord du casque (m) */
 const LIFT = 0.2;
 
-const tinted = (geometry: BufferGeometry, color: string): BufferGeometry => {
-  const { r, g, b } = new Color(color);
+/** `glow` : au-delà de 1, la couleur éclaire même à l'ombre */
+const tinted = (
+  geometry: BufferGeometry,
+  color: string,
+  glow = 1,
+): BufferGeometry => {
+  const { r, g, b } = new Color(color).multiplyScalar(glow);
   const plain = geometry.index ? geometry.toNonIndexed() : geometry;
   const { count } = plain.getAttribute("position");
   const colors = Array.from({ length: count }, () => [r, g, b]).flat();
@@ -135,6 +145,7 @@ function beam(): BufferGeometry {
         Math.PI,
       ).translate(...([0, 0.03, 0] as const)),
       color,
+      GLOW,
     );
   return mergeGeometries([half(0, "#ff5a1f"), half(Math.PI, "#ffe9b0")]);
 }

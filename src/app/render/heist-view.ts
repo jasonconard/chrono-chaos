@@ -10,7 +10,7 @@ import {
   InstancedMesh,
   Matrix4,
   MeshBasicMaterial,
-  MeshLambertMaterial,
+  MeshLambertNodeMaterial,
   Object3D,
   OctahedronGeometry,
   PerspectiveCamera,
@@ -25,13 +25,16 @@ import type { Room } from "../sim/room";
 import type { World } from "../sim/world";
 import { Beacons } from "./beacon";
 import { disposeTree } from "./dispose";
+import { Swarm } from "./swarm";
 
 /** Mon camp, l'autre, et là où aller */
 const OURS = new Color("#35e0ff");
 const THEIRS = new Color("#ff8a1a");
 const GOAL = new Color("#ffd42a");
 const HIDDEN = new Matrix4().makeScale(0, 0, 0);
-const COINS = 40;
+const COINS = 30;
+/** Triangles d'une pièce */
+const CYLINDER = 24;
 /** Un porteur sème une pièce tous les tant (m) */
 const STRIDE = 0.9;
 /** Plus près, on voit le sac lui-même (m) */
@@ -51,9 +54,9 @@ interface Coin {
 /** Les deux butins, leurs bases, et les pièces que sème un voleur */
 export class HeistView {
   readonly root = new Group();
-  private readonly bags: InstancedMesh;
+  /** Les sacs et leurs pièces, d'un seul dessin */
+  private readonly loot: Swarm<"bag" | "coin">;
   private readonly pads: InstancedMesh;
-  private readonly coins: InstancedMesh;
   private readonly signs = new Beacons(emblem(), 3);
   private readonly bits: Coin[] = Array.from({ length: COINS }, () => ({
     ...{ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, floor: 0, life: 0 },
@@ -64,14 +67,19 @@ export class HeistView {
     { x: 0, z: 0 },
   ];
   private next = 0;
+  /** Les sacs sont rangés avant les pièces : combien de sommets sans elles */
+  private readonly sacks: number;
   private time = 0;
   private readonly dummy = new Object3D();
 
   constructor(private readonly world: World) {
-    this.bags = many(
-      LOOT[world.room.id]().scale(1.15, 1.15, 1.15),
-      new MeshLambertMaterial({ vertexColors: true, emissive: "#2c2008" }),
-      2,
+    this.loot = new Swarm(
+      {
+        bag: LOOT[world.room.id]().scale(1.15, 1.15, 1.15),
+        coin: paint(new CylinderGeometry(0.075, 0.075, 0.02, 6), "#ffc53a"),
+      },
+      { bag: 2, coin: COINS },
+      new MeshLambertNodeMaterial({ vertexColors: true, emissive: "#2c2008" }),
     );
     this.pads = many(
       pad(),
@@ -81,13 +89,10 @@ export class HeistView {
       }),
       2,
     );
-    this.coins = many(
-      paint(new CylinderGeometry(0.075, 0.075, 0.02, 8), "#ffc53a"),
-      new MeshLambertMaterial({ vertexColors: true, emissive: "#6a4406" }),
-      COINS,
-    );
-    this.coins.visible = false;
-    this.root.add(this.pads, this.bags, this.coins, this.signs.root);
+    const { count } = this.loot.mesh.geometry.getAttribute("position");
+    const coin = CYLINDER * 3;
+    this.sacks = count - COINS * coin;
+    this.root.add(this.pads, this.loot.mesh, this.signs.root);
     world.bags.forEach(({ camp, home }, i) => {
       this.dummy.position.set(home.x, home.y + 0.05, home.z);
       this.dummy.updateMatrix();
@@ -110,7 +115,6 @@ export class HeistView {
         plain: PLAIN,
       });
     });
-    this.bags.instanceMatrix.needsUpdate = true;
     // (le leur est sur mon dos : voilà où le poser)
     const home = bags.find(({ camp }) => camp === me.camp)!.home;
     const go = lit && bags.some(({ holder }) => holder === me);
@@ -167,7 +171,7 @@ export class HeistView {
       dummy.rotation.y = yaw;
       dummy.updateMatrix();
       // (le mien me boucherait la vue ; il est annoncé en haut de l'écran)
-      this.bags.setMatrixAt(i, mine ? HIDDEN : dummy.matrix);
+      this.loot.put("bag", i, mine ? null : dummy.matrix);
       return y + high + 0.75;
     }
     const float = out ? 0.45 : 0.62 + Math.sin(time * 2.2 + i) * 0.06;
@@ -175,7 +179,7 @@ export class HeistView {
     dummy.rotation.y = time * (out ? 0 : 0.9);
     dummy.rotation.z = out ? 0.5 : 0;
     dummy.updateMatrix();
-    this.bags.setMatrixAt(i, dummy.matrix);
+    this.loot.put("bag", i, dummy.matrix);
     return y + 1.75;
   }
 
@@ -213,7 +217,7 @@ export class HeistView {
   }
 
   private fly(dt: number): void {
-    const { dummy, coins } = this;
+    const { dummy } = this;
     let any = false;
     this.bits.forEach((bit, i) => {
       if (bit.life <= 0) {
@@ -242,16 +246,15 @@ export class HeistView {
       );
       dummy.scale.setScalar(Math.max(0, Math.min(1, bit.life * 4)));
       dummy.updateMatrix();
-      coins.setMatrixAt(i, dummy.matrix);
+      this.loot.put("coin", i, dummy.matrix);
     });
-    coins.visible = any;
-    coins.instanceMatrix.needsUpdate = any;
+    this.loot.mesh.geometry.setDrawRange(0, any ? Infinity : this.sacks);
   }
 }
 
 function many(
   shape: BufferGeometry,
-  material: MeshBasicMaterial | MeshLambertMaterial,
+  material: MeshBasicMaterial,
   count: number,
 ): InstancedMesh {
   const mesh = new InstancedMesh(shape, material, count);

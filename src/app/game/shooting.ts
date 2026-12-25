@@ -250,11 +250,11 @@ export class Shooting {
     }
     this.escort =
       world.escort &&
-      new EscortView(
-        world,
-        (id) =>
-          this.troupe.views.find((v) => v.fighter.id === id)?.skull ?? null,
-      );
+      new EscortView(world, (id) => {
+        // (il clignote et disparaît avec lui)
+        const view = this.troupe.views.find((v) => v.fighter.id === id);
+        return view?.root.visible ? view.skull : null;
+      });
     if (this.escort) {
       stage.scene.add(this.escort.root);
     }
