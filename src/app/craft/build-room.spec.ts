@@ -2,7 +2,7 @@ import { Nav } from "../sim/nav";
 import type { Block, Room } from "../sim/room";
 import type { Blueprint, Hall } from "./blueprint";
 import { STOREY } from "./blueprint";
-import { buildRoom, settle } from "./build-room";
+import { buildRoom, nearBuilt, settle } from "./build-room";
 import { Lattice } from "./lattice";
 import { refitted } from "./obstacles";
 import { SAMPLES } from "./samples";
@@ -198,5 +198,32 @@ describe("un objet posé", () => {
         expect([0, 1, 2].every((k) => box[k]! < box[k + 3]!)).toBe(true);
       }
     }
+  });
+});
+
+describe("les alentours de ce qui est construit", () => {
+  const ground = { x: -5, z: 3, w: 40, d: 30 };
+  const bare = { version: 1, name: "", spawns: [], arms: [], ground } as const;
+  const near = (more: Partial<Blueprint>) =>
+    nearBuilt(new Lattice({ ...bare, halls: [], ...more }));
+
+  it("sont vides sur un terrain nu, bords compris", () => {
+    const at = near({});
+    for (let j = 3; j <= 33; j++) {
+      for (let i = -5; i <= 35; i++) {
+        expect(at(i, j)).toBe(false);
+      }
+    }
+  });
+
+  it("entourent salles, escaliers et bâtiments, même au bord", () => {
+    const hall = near({
+      halls: [{ x: 31, z: 3, w: 4, d: 4, dress: "saloon" }],
+    });
+    expect([hall(35, 3), hall(29, 9), hall(28, 9), hall(-5, 4)]).toEqual([
+      ...[true, true, false, false],
+    ]);
+    expect(near({ flights: [{ x: 10, z: 10, to: "s" }] })(9, 15)).toBe(true);
+    expect(near({ houses: [{ id: "saloon", x: 5, z: 12 }] })(4, 12)).toBe(true);
   });
 });

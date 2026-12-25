@@ -59,6 +59,13 @@ describe("les pièces à poser", () => {
     expect(made).toMatchObject({ chaine: 1, "lustre-roue": 1 });
   });
 
+  it("ne laisse pas de bout de plancher aux coins d'un terrain, au-dessus d'une cave", () => {
+    const cellar = { x: -1, z: -1, w: 4, d: 4, level: -1, dress: "saloon" };
+    const made = placePieces(new Lattice(plan([cellar], { ground })));
+    expect(made.some(({ piece }) => piece === "sol")).toBe(true);
+    expect(made.filter(({ piece }) => piece === "rive-angle")).toEqual([]);
+  });
+
   it("entoure le terrain d'une clôture", () => {
     expect(count(plan([], { ground }))["cloture"]).toBe(2 * (14 + 12));
   });

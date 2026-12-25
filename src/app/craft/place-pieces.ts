@@ -17,6 +17,7 @@ import {
 import {
   around,
   flightSides,
+  nearBuilt,
   postsOf,
   ridgeOf,
   shiftOf,
@@ -153,9 +154,13 @@ class Placer {
   run(): void {
     const { plan, bounds, low, high, halls } = this.lattice;
     const { x, z, w, d } = bounds;
+    const near = nearBuilt(this.lattice);
     for (let level = low; level <= high; level++) {
       for (let j = z; j <= z + d; j++) {
         for (let i = x; i <= x + w; i++) {
+          if (!near(i, j)) {
+            continue;
+          }
           this.cell(level, i, j);
           this.edge(level, "x", i, j);
           this.edge(level, "z", i, j);
@@ -708,8 +713,8 @@ class Placer {
       return;
     }
     const count = roofs.filter(Boolean).length;
-    if (count === 1 && (this.cut === null || level >= 0)) {
-      // (le coin d'un plancher, du côté opposé à sa case)
+    if (count === 1 && level >= 0) {
+      // (le coin d'un plancher, du côté opposé à sa case ; sous terre, ce serait celui du terrain)
       const { turn } = QUARTERS[(roofs.indexOf(true) + 2) % 4]!;
       this.put("rive-angle", i, y, j, turn, this.near(level, i, j));
     }

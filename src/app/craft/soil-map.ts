@@ -48,12 +48,13 @@ export function soilMap(plan: Blueprint): SoilMap | null {
       }
       for (let b = 0; b < FINE; b++) {
         const [v, fz] = [j * FINE + b, (b + 0.5) / FINE - 0.5];
+        if (!mixed) {
+          const from = v * SPAN + i * FINE;
+          cells.fill(here, from, from + FINE);
+          continue;
+        }
         for (let a = 0; a < FINE; a++) {
           const [u, fx] = [i * FINE + a, (a + 0.5) / FINE - 0.5];
-          if (!mixed) {
-            cells[v * SPAN + u] = here;
-            continue;
-          }
           // Le poids des quatre cases les plus proches, puis un peu de hasard
           const [di, dj] = [Math.sign(fx), Math.sign(fz)];
           const [px, pz] = [Math.abs(fx), Math.abs(fz)];
