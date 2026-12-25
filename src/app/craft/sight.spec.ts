@@ -1,0 +1,121 @@
+import type { Ray } from "../sim/ray";
+import { type Blueprint, type Hall, STOREY, type Thing } from "./blueprint";
+import { buildRoom, shiftOf } from "./build-room";
+import { Lattice } from "./lattice";
+import { Sight } from "./sight";
+
+const wall = "wall" as const;
+/** Deux salles côte à côte, un mur entre elles */
+const halls: readonly Hall[] = [
+  { ...{ x: 10, z: 10, w: 8, d: 6, dress: "saloon" }, walls: { e: wall } },
+  { ...{ x: 18, z: 10, w: 8, d: 6, dress: "saloon" }, walls: { w: wall } },
+];
+const things: readonly Thing[] = [
+  { piece: "comptoir", x: 14, z: 11 },
+  { piece: "chat", x: 14, z: 11, y: 1.24 },
+  { piece: "table-jeu", x: 21, z: 13 },
+];
+const planOf = (more: Partial<Blueprint> = {}): Blueprint => ({
+  ...{ version: 1, name: "essai", halls, things, spawns: [], arms: [] },
+  ...{ ground: { x: 0, z: 0, w: 36, d: 30 }, ...more },
+});
+/** Un regard, de ce point à celui-là, en mètres sur la grille */
+const look = (
+  plan: Blueprint,
+  from: readonly [number, number, number],
+  to: readonly [number, number, number],
+) => {
+  const lattice = new Lattice(plan);
+  const { blocks } = buildRoom(plan, lattice);
+  const [dx, dz] = shiftOf(lattice);
+  const way = to.map((v, k) => v - from[k]!);
+  const long = Math.hypot(...way);
+  const ray: Ray = {
+    ...{ x: from[0] + dx, y: from[1], z: from[2] + dz },
+    ...{ dx: way[0]! / long, dy: way[1]! / long, dz: way[2]! / long },
+  };
+  return { sight: new Sight(lattice, blocks), ray };
+};
+const eye = (x: number, z: number, level = 0) =>
+  [x, 1.6 + level * STOREY, z] as const;
+
+describe("ce qu'on vise pendant la visite", () => {
+  const aimed = (...way: Parameters<typeof look>) => {
+    const { sight, ray } = look(...way);
+    const found = sight.aim(ray);
+    return found && planOf().things![found.at]!.piece;
+  };
+
+  it("est l'objet le plus proche sous le viseur", () => {
+    const plan = planOf();
+    expect(aimed(plan, eye(14, 14), [14, 0.6, 11])).toBe("comptoir");
+    expect(aimed(plan, eye(14, 14), [14, 1.35, 11])).toBe("chat");
+    expect(aimed(plan, eye(14, 14), [16.8, 0, 15])).toBeNull();
+    const { sight, ray } = look(plan, eye(14, 14), [14, 0.6, 11]);
+    expect(sight.aim(ray)!.far).toBeCloseTo(2.8, 0);
+  });
+
+  it("ne se voit pas à travers un mur, mais bien par une porte", () => {
+    expect(aimed(planOf(), eye(16, 13), [21, 0.8, 13])).toBeNull();
+    const open = halls.map((hall) => ({ ...hall, walls: {} }));
+    const door = [{ at: 2, kind: "door" as const }];
+    const doored = [
+      { ...open[0]!, walls: { e: door } },
+      { ...open[1]!, walls: { w: door } },
+    ];
+    const plan = planOf({ halls: doored });
+    expect(aimed(plan, eye(16, 13), [21, 0.8, 13])).toBe("table-jeu");
+  });
+
+  it("n'est pas trop loin", () => {
+    expect(aimed(planOf(), eye(25, 13), [21, 0.8, 13])).toBe("table-jeu");
+    const far = planOf({ halls: [], things: [{ ...things[2]!, x: 10 }] });
+    expect(look(far, eye(21, 13), [10, 0.8, 13]).sight.aim).toBeDefined();
+    const { sight, ray } = look(far, eye(21, 13), [10, 0.8, 13]);
+    expect(sight.aim(ray)).toBeNull();
+  });
+});
+
+describe("où se poserait ce qu'on tient", () => {
+  const reach = (...way: Parameters<typeof look>) => {
+    const { sight, ray } = look(...way);
+    return sight.reach(ray);
+  };
+
+  it("sur le sol qu'on regarde", () => {
+    const at = reach(planOf(), eye(12, 15), [14.5, 0, 13]);
+    expect(at).toMatchObject({ level: 0 });
+    expect(at.x).toBeCloseTo(14.5);
+    expect(at.z).toBeCloseTo(13);
+  });
+
+  it("devant le mur qu'on regarde, jamais derrière", () => {
+    const at = reach(planOf(), eye(14, 13), [18, 1.8, 13]);
+    expect(at.x).toBeGreaterThan(17);
+    expect(at.x).toBeLessThan(17.83);
+  });
+
+  it("sous le plafond qu'on regarde", () => {
+    const at = reach(planOf(), eye(14, 13), [14, 3.4, 12]);
+    expect(at.z).toBeCloseTo(12, 0);
+    expect(at.level).toBe(0);
+  });
+
+  it("à six mètres au plus, même en regardant le ciel", () => {
+    const sky = reach(planOf(), eye(5, 25), [5, 6, 20]);
+    expect(Math.hypot(sky.x - 5, sky.z - 25)).toBeCloseTo(6);
+    const far = reach(planOf(), eye(5, 25), [30, 0.2, 25]);
+    expect(far.x).toBeCloseTo(11);
+  });
+
+  it("en bas, depuis un balcon", () => {
+    const up: Hall = {
+      ...{ x: 2, z: 20, w: 4, d: 4, level: 1, dress: "saloon" },
+      ...{ walls: { e: "rail" }, top: "open" },
+    };
+    const plan = planOf({ halls: [...halls, up] });
+    const at = reach(plan, eye(5.4, 22, 1), [8.4, 0, 22]);
+    expect(at.level).toBe(0);
+    expect(at.x).toBeCloseTo(8.4, 0);
+  });
+});

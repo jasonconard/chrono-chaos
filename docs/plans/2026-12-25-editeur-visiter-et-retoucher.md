@@ -149,7 +149,7 @@ export function sightOf(plan: Blueprint, blocks: readonly Block[], ray: Ray, shi
 export function reachOf(…): Spot;
 ```
 
-- [ ] Tests : au milieu d'une salle, dans un mur, sur un comptoir, étage sans sol à cet endroit, carte vide ; viser à travers un mur → rien, à travers une porte ou des barreaux → oui ; viser le ciel → l'objet reste à 3 m.
+- [ ] Tests : au milieu d'une salle, dans un mur, sur un comptoir, étage sans sol à cet endroit, carte vide ; viser à travers un mur → rien, à travers une porte ou des barreaux → oui ; viser le ciel → l'objet reste à 6 m.
 
 ### Tâche 6 : la visite en marche
 

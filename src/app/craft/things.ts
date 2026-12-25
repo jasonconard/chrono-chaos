@@ -218,7 +218,7 @@ export function swapThing(
 const [SMALL, ROUND_IT] = [0.6, 0.08];
 
 /** Où ce regard entre dans cette boîte ; infini s'il la manque */
-function enters({ from, way }: Ray, box: Box): number {
+export function enters({ from, way }: Ray, box: Box): number {
   let [near, far] = [0, Infinity];
   for (const k of [0, 1, 2] as const) {
     const along = way[k] || 1e-9;
@@ -231,7 +231,7 @@ function enters({ from, way }: Ray, box: Box): number {
 }
 
 /** Ses morceaux, ou sa boîte entière ; un peu plus large s'il est tout petit */
-function touchable(thing: Thing, whole: boolean): readonly Box[] {
+export function touchable(thing: Thing, whole: boolean): readonly Box[] {
   const spec = objectOf(thing.piece);
   const parts = whole ? [] : shapesOf(thing);
   if (!spec || parts.length > 0) {
