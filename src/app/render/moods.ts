@@ -1,6 +1,7 @@
 import type { Mood as Setting } from "../craft/blueprint";
 import type { Room } from "../sim/room";
 
+export type { Setting };
 export type Hour = NonNullable<Setting["hour"]>;
 export type Weather = NonNullable<Setting["weather"]>;
 
@@ -168,6 +169,20 @@ export function craftMood({
 export const LAMPLIGHT: Readonly<Record<Hour, number>> = {
   ...{ day: 0.75, dusk: 1, night: 1.2 },
 };
+
+/** Les fenêtres du lointain (horizon.ts) : combien elles brillent, et leur vitre le jour */
+export function windowsOf({ hour = "dusk", weather = "clear" }: Setting = {}): {
+  readonly glow: number;
+  readonly glass: readonly [color: string, share: number];
+} {
+  // (par mauvais temps, on allume plus tôt)
+  const early = weather === "clear" ? 0 : 0.3;
+  return {
+    day: { glow: early, glass: ["#5f7f9c", 0.92 - early] as const },
+    dusk: { glow: 0.85 + early, glass: ["#5a5470", 0] as const },
+    night: { glow: 1.25, glass: ["#2c3866", 0] as const },
+  }[hour];
+}
 
 /** La lumière de la maquette de l'éditeur (scale-model.ts) */
 export interface ModelLight extends Pick<Mood, "sky" | "sun" | "from"> {

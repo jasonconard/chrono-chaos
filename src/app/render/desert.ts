@@ -71,8 +71,11 @@ export function desert(
   );
 }
 
-/** Des plateaux rocheux au loin, plus pâles avec la distance, autour de ce point */
-export function mesas(middle: number): Mesh {
+/** Des plateaux rocheux au loin, plus pâles avec la distance ; `ground` : la hauteur de leur sol */
+export function mesas(
+  middle: number,
+  ground: (x: number, z: number) => number = () => 0,
+): Mesh {
   const rng = createRng(12);
   const points: number[] = [];
   const colors: number[] = [];
@@ -91,9 +94,14 @@ export function mesas(middle: number): Mesh {
       [0.74, high],
     ] as const;
     const sides = 7;
+    const foot = ground(cx, cz);
     const at = (k: number, [r, y]: readonly [number, number]) => {
       const a = (k / sides) * Math.PI * 2 + i;
-      return [cx + Math.cos(a) * r * wide, y, cz + Math.sin(a) * r * wide];
+      return [
+        cx + Math.cos(a) * r * wide,
+        foot + y,
+        cz + Math.sin(a) * r * wide,
+      ];
     };
     const face = (shade: number, ...corners: number[][]) => {
       tone.set("#b4583a").multiplyScalar(shade);
