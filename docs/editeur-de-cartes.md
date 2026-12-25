@@ -14,15 +14,15 @@ Un jouet pour les joueurs : on construit une carte en s'amusant, puis on joue de
 - **Grille de 1 m**, étages de 3,8 m, cinq niveaux au plus.
 - **Une salle posée se modifie** : sa taille (on tire un côté), chaque côté de mur (plein, porte, arche, fenêtre, vitre, balustrade, rien), son habillage (univers, murs, sol, plafond), sa hauteur (ciel ouvert, mezzanine, hall sur deux étages).
 - **Toits** automatiques, assortis à l'univers, qu'on peut changer : pentu, terrasse praticable, ou rien.
-- **Terrain** : un sol sur lequel tout se pose, avec plateaux, fosses, eau et rampes. Une carte sans extérieur reste possible.
-- **Horizon et bord au choix** : les six horizons du jeu ; clôture, mur, rochers ou vide mortel.
+- **Terrain** : un sol sur lequel tout se pose, avec plateaux, fosses, eau et rampes, et un pinceau qui adoucit les bords en pente. On construit au sol et sur un plateau d'un étage. L'eau peu profonde ralentit ; la profonde noie. Une carte sans extérieur reste possible.
+- **Horizon et bord au choix** : les six horizons du jeu ; clôture, mur, rochers ou vide mortel, côté par côté.
 - **Objets** : aimantés au mur, au coin, à la table ou à la demi-case, avec un réglage précis. Des lots meublés (coin bar, bureau, cachot) remplissent une salle en un geste.
 
 ### Univers et bâtiments
 
 - **Six univers** : les mêmes formes habillées de six façons, plus deux ou trois modules uniques par univers. On les mélange librement.
 - **Ordre** : western, puis tour de bureaux. Proposé ensuite : château, villa et laboratoire, Bourbon Alley, Planète K.
-- **Bâtiments connus** des quatre ensembles (ville, château, Bourbon Alley, Planète K et Villa) : on pose l'original, et « Démonter » le remplace par sa version en modules, entièrement modifiable.
+- **Bâtiments connus** des quatre ensembles (ville, château, Bourbon Alley, Planète K et Villa) : on pose l'original, meublé (chaque meuble se déplace et se supprime) mais sans armes ni soins, et « Démonter » le remplace par sa version en modules, entièrement modifiable.
 
 ### Jouer
 
@@ -93,7 +93,7 @@ Chaque étape se joue sur le téléphone.
 
 1. **Essai technique et maquettes, en parallèle.** Un petit kit western, une carte assemblée en code, ses lampes calculées, installée sur le téléphone. En même temps, les écrans dans Pencil.
 2. **Construire et jouer.** L'éditeur en western : salles et murs modifiables, objets, armes, départs, contrôle, lumière, essai avec bots, sauvegarde. En trois livraisons : [2A, bâtir et jouer](plans/2026-12-25-editeur-batir-et-jouer.md) ; [2B, meubler et régler le jeu](plans/2026-12-25-editeur-meubler-et-regler.md) ; [2C, visiter et retoucher](plans/2026-12-25-editeur-visiter-et-retoucher.md).
-3. **Dehors.** Terrain, horizons, bords, et bâtiments de la ville posés tels quels.
+3. **Dehors**, en deux livraisons ([plan](plans/2026-12-25-editeur-dehors.md)) : 3A, bâtiments de la ville posés tels quels, horizons et bords ; 3B, le terrain.
 4. **Partager et démarrer vite.** En ligne, par fichier, modèles, carte au hasard.
 5. **Mécanismes et surprises.** Dont l'ordinateur et sa mitrailleuse.
 6. **La tour de bureaux.** Deuxième univers.
