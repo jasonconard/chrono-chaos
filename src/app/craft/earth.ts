@@ -59,18 +59,21 @@ export function atop(lattice: Lattice, at: Where): Where {
     : at;
 }
 
-/** La hauteur du plus grand morceau de terrain : zéro, ou un plateau qui couvre la carte */
+/** La hauteur de plus de la moitié du terrain : zéro, ou un plateau qui couvre la carte */
 export function mainLand({ plan, relief }: Lattice): number {
   const { ground } = plan;
-  const tally = new Map<number, number>();
-  if (ground && !relief.flat) {
-    for (let k = 0; k < ground.w * ground.d; k++) {
-      const [i, j] = [k % ground.w, Math.floor(k / ground.w)];
-      const y = relief.heightAt(ground.x + i + 0.5, ground.z + j + 0.5);
-      tally.set(y, (tally.get(y) ?? 0) + 1);
-    }
+  if (!ground || relief.flat) {
+    return 0;
   }
-  return [...tally].reduce((a, b) => (b[1] > a[1] ? b : a), [0, 0])[0]!;
+  const { x, z, w, d } = ground;
+  const tally = new Map<number, number>();
+  for (let k = 0; k < w * d; k++) {
+    const [i, j] = [x + (k % w) + 0.5, z + Math.floor(k / w) + 0.5];
+    const y = relief.heightAt(i, j);
+    tally.set(y, (tally.get(y) ?? 0) + 1);
+  }
+  const most = [...tally].find(([, count]) => 2 * count > w * d);
+  return most?.[0] ?? 0;
 }
 
 /** Un bord posé juste sur une ligne ne touche pas la case d'après (m) */

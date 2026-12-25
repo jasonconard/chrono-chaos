@@ -220,9 +220,11 @@ interface Side {
   readonly way: Way;
   /** Ses cases du fond, à la suite */
   readonly cells: readonly number[];
+  /** Au-dessus, on va partout */
+  readonly open: boolean;
 }
 
-/** Les bords au-dessus desquels on irait partout */
+/** Tous ses bords, sauf ceux d'une salle, de l'eau et du terrain */
 function sidesOf(terrain: Terrain, pit: Pit): readonly Side[] {
   return WAYS.flatMap((way): Side[] => {
     const along: Way = way[0] === 0 ? [1, 0] : [0, 1];
@@ -243,7 +245,8 @@ function sidesOf(terrain: Terrain, pit: Pit): readonly Side[] {
         ) {
           cells.push(at);
         }
-        return { way, cells };
+        const above = terrain.next(cells[cells.length >> 1]!, way)!;
+        return { way, cells, open: terrain.sound.has(above) };
       });
   });
 }
@@ -267,7 +270,7 @@ export function rampsOut(floor: Floor, pit: Pit): readonly (() => Blueprint)[] {
   const { plan } = floor;
   const terrain = terrainOf(floor);
   const tried = new Map<string, Try>();
-  for (const { way, cells } of sidesOf(terrain, pit)) {
+  for (const { way, cells, open } of sidesOf(terrain, pit)) {
     const wide = Math.min(WIDE, cells.length);
     // (au milieu de ce bord, puis à ses deux bouts)
     const last = cells.length - wide;
@@ -281,6 +284,7 @@ export function rampsOut(floor: Floor, pit: Pit): readonly (() => Blueprint)[] {
         }
         const long = way[0] === 0 ? d : w;
         const worth =
+          (open ? 4 : 0) +
           Math.min(long, 6) / 3 +
           (outer ? 0 : 1) +
           (k === last >> 1 ? 0.5 : 0) -
@@ -321,7 +325,7 @@ export function slopesOut(
 ): readonly (() => Blueprint)[] {
   const terrain = terrainOf(floor);
   return best(
-    sidesOf(terrain, pit).map(({ way: [dx, dz], cells }): Try => {
+    sidesOf(terrain, pit).map(({ way: [dx, dz], cells, open }): Try => {
       const [i, j] = terrain.cell(cells[cells.length >> 1]!);
       const spot = (k: number) => ({
         ...{ x: i + 0.5 + k * dx, z: j + 0.5 + k * dz },
@@ -329,7 +333,10 @@ export function slopesOut(
       const { x, z } = spot(0.5);
       const around = { x: x - 4, z: z - 4, w: 8, d: 8 };
       return {
-        worth: Math.min(cells.length, 8) - cluttered(floor.plan, around),
+        worth:
+          (open ? 8 : 0) +
+          Math.min(cells.length, 8) -
+          cluttered(floor.plan, around),
         plan: () => brushed(floor.plan, "soft", spot(-1.5), spot(2.5), 3, 1),
       };
     }),

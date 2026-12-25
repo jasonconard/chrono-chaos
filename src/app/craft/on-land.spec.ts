@@ -139,7 +139,7 @@ describe("un objet sur le relief", () => {
     const map = plan({ things: [table] });
     const { thing } = put(map, "bougie", { x: 8, z: 36 });
     const both = addThing(map, thing).plan;
-    const next = moveThing(both, 0, { ...table, piece: "tapis" });
+    const next = moveThing(both, 0, { ...table, piece: "cactus" });
     expect(next.things![1]!.y).toBeCloseTo(3, 1);
   });
 
