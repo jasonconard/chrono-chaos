@@ -182,6 +182,18 @@ const ROWS: readonly Row[] = [
         flex: 1;
       }
     }
+    // (panneau étroit : à chaque onglet la largeur de son nom)
+    @media (min-width: 1100px) and (min-height: 560px) {
+      header {
+        gap: 4px;
+
+        button:not(.close) {
+          flex: 1 1 auto;
+          padding: 0 10px;
+          font-size: 0.88rem;
+        }
+      }
+    }
     .close {
       width: 48px;
       padding: 0;
@@ -189,6 +201,11 @@ const ROWS: readonly Row[] = [
     .options button,
     app-reel button {
       min-height: 48px;
+    }
+    // (chacun la largeur de son nom : la ligne défile)
+    app-reel button {
+      flex: 0 0 auto;
+      padding: 0 20px;
     }
     .off:not([aria-pressed="true"]) {
       color: #a3cadd80;

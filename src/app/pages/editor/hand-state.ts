@@ -39,7 +39,7 @@ export class HandState {
     return (
       house && {
         ...{ name: house.name, middle: house.middle, ok: this.houses.ready() },
-        about: "Traînez-le, ou touchez où le mettre",
+        about: "Traînez, ou touchez où poser",
         rect: this.houses.frame()!,
       }
     );
@@ -100,7 +100,8 @@ export class HandState {
         ]
       : marks!.outlines.flatMap(({ floor }) => floor);
     const ok = held ? held.ok : !!marks!.ok;
-    return { ok, text: this.owner().word(), spots };
+    // (le trait d'un bâtiment est bleu, celui du reste est vert)
+    return { ok, text: this.owner().word(), spots, blue: !!this.houses.held() };
   });
 
   /** La carte de la maquette : l'objet qu'on déplace se dessine à part */

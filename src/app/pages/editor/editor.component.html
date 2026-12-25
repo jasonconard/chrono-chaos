@@ -35,6 +35,7 @@
         <p
           class="bubble"
           role="status"
+          [class.blue]="one.blue"
           [class.no]="!one.ok"
           [style.translate]="one.place"
         >
@@ -298,7 +299,7 @@
       <section class="dock choice" aria-label="Ce qui est choisi">
         @if (wide() || !state.tool()) {
           <div class="pick">
-            <div class="cut what">
+            <div class="cut what" [class.long]="!state.hall()">
               <b>{{ one.name }}</b>
               <small>{{ one.about }}</small>
             </div>

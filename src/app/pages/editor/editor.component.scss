@@ -85,6 +85,10 @@ canvas {
   transform: translateX(-50%);
   pointer-events: none;
 
+  &.blue {
+    --tone: var(--accent);
+  }
+
   &.no {
     --tone: #ff8a7a;
   }
@@ -299,6 +303,11 @@ section.shop {
 .pick {
   display: flex;
   gap: 8px;
+
+  // (moins de boutons à côté)
+  .long {
+    flex-basis: 178px;
+  }
 
   app-room-actions {
     flex: 1;

@@ -209,7 +209,7 @@ export class EditorComponent {
     if (!news) {
       return null;
     }
-    const { ok, text, spots } = news;
+    const { spots, ...more } = news;
     const xs = spots.map(([x]) => x);
     const south = Math.max(...spots.map(([, z]) => z));
     const [x, y] = this.orbit.project(
@@ -224,7 +224,7 @@ export class EditorComponent {
       Math.min(width - 150, Math.max(150, x)),
       Math.min(height - 130, Math.max(70, y + 12)),
     ];
-    return { ok, text, place: `${px}px ${py}px` };
+    return { ...more, place: `${px}px ${py}px` };
   });
 
   private readonly seen = computed(() =>

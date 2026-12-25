@@ -8,6 +8,12 @@ import { HOUSES, type HouseSpec } from "../../craft/house-list";
 import { EditorState } from "./editor-state";
 import { HouseState } from "./house-state";
 
+/** Chacun, et sa photo de 160 × 90 px */
+const SPECS = HOUSES.map((spec) => ({
+  ...spec,
+  photo: `url(assets/editor/batiments/${spec.id}.webp)`,
+}));
+
 /** Les bâtiments connus à poser : une bande au téléphone, une grille à l'ordinateur */
 @Component({
   selector: "app-houses-band",
@@ -23,15 +29,7 @@ import { HouseState } from "./house-state";
           [disabled]="state.full()"
           (click)="taken.emit(one)"
         >
-          <i>
-            <img
-              [src]="'assets/editor/batiments/' + one.id + '.webp'"
-              alt=""
-              width="160"
-              height="90"
-              decoding="async"
-            />
-          </i>
+          <i [style.background-image]="one.photo"></i>
           <span>{{ one.name }}</span>
         </button>
       }
@@ -69,13 +67,7 @@ import { HouseState } from "./house-state";
     i {
       height: 45px;
       aspect-ratio: 16 / 9;
-      background: var(--portrait);
-    }
-    img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+      background: var(--portrait) center / cover;
     }
     p {
       align-self: center;
@@ -105,6 +97,6 @@ import { HouseState } from "./house-state";
 export class HousesBandComponent {
   protected readonly state = inject(EditorState);
   protected readonly houses = inject(HouseState);
-  protected readonly specs = HOUSES;
+  protected readonly specs = SPECS;
   readonly taken = output<HouseSpec>();
 }

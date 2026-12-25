@@ -23,7 +23,7 @@ const OVERLAP = 60;
       [attr.aria-label]="ended() ? 'Revenir au début' : 'Voir la suite'"
       (click)="slide()"
     >
-      <app-icon [name]="ended() ? 'back' : 'next'" />
+      <app-icon name="next" [class.back]="ended()" />
     </button>
   `,
   styles: `
@@ -49,6 +49,9 @@ const OVERLAP = 60;
     }
     app-icon {
       color: var(--accent);
+    }
+    .back {
+      rotate: 180deg;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
