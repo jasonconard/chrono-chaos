@@ -37,6 +37,8 @@ interface Carried {
   /** La carte sans lui */
   readonly base: Lattice;
   readonly middle: Spot;
+  /** Pendant la visite, la hauteur qu'on regarde, depuis le sol de l'étage (m) */
+  readonly look?: number;
   /** Degrés pour un objet, quarts de tour pour un lot ; nul : l'aimant choisit */
   readonly turn: number | null;
   /** De combien on l'avait monté ou descendu (m) */
@@ -105,14 +107,14 @@ export class DecorState {
     if (!one) {
       return null;
     }
-    const { base, what, middle, turn, lift, from } = one;
+    const { base, what, middle, turn, lift, look, from } = one;
     const at = { ...middle, level: this.state.level() };
     if ("lot" in what) {
       const lot = settleLot(base, what.lot, at, turn);
       return { ...lot, snap: null, guide: null };
     }
     const { thing, refused, snap, guide } = settleThing(base, what.piece, at, {
-      ...{ magnet: this.magnet(), turn, lift },
+      ...{ magnet: this.magnet(), turn, lift, look },
       scale: from ? this.state.plan().things?.[from.at]?.scale : undefined,
     });
     return { things: [thing], props: [], refused, snap, guide };
@@ -209,8 +211,9 @@ export class DecorState {
     return snap === "top" ? spot : null;
   }
 
-  aim(x: number, z: number): void {
-    this.carried.update((one) => one && { ...one, middle: { x, z } });
+  /** `look` : la hauteur visée, pour ce qui s'accroche au mur (m) */
+  aim(x: number, z: number, look?: number): void {
+    this.carried.update((one) => one && { ...one, middle: { x, z }, look });
   }
 
   /** Vrai : posé. Un objet déplacé reste choisi ; après un neuf, on en prend un autre */

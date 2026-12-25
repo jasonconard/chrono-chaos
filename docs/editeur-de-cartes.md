@@ -179,7 +179,7 @@ Au clavier et à la manette, le viseur est au milieu : Entrée ou A choisit, une
 En haut, **« Visiter »** (V au clavier, Start à la manette) descend à pied dans la carte, là où l'on regardait. « Au plan » remonte à la même vue et au même étage. Ce qu'on y change se voit aussitôt.
 
 - **Viser un objet**, à 8 m au plus, l'encadre et fait apparaître ses actions : **Déplacer**, **Tourner**, **Remplacer**, **Copier**, **Supprimer**. Sinon, seul **« Ajouter »** reste à l'écran, toujours à la même place.
-- **Tenir un objet** : il suit le regard, à 6 m au plus, avec le même aimant que sur la maquette. « Tourner », « Aimant », « Annuler », « Poser ».
+- **Tenir un objet** : il suit le regard, à 6 m au plus, avec le même aimant que sur la maquette. Ce qui s'accroche au mur se met à la hauteur qu'on regarde, par crans de 10 cm ; sa hauteur habituelle l'attire. « Tourner », « Aimant », « Annuler », « Poser ».
 - **Ajouter ou remplacer** ouvre la bande des objets et des lots de l'onglet « Décor ».
 - **La lumière** se refait en arrière-plan : l'ombre et la lueur d'une lampe déplacée arrivent quelques secondes après elle.
 - **Seul ou avec 5 bots** : avec les bots, on garde sa place et son regard, on a une arme, et la partie n'a ni score ni fin. « Seul » ramène là où l'on est.

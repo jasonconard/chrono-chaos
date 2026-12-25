@@ -59,7 +59,7 @@ export class VisitState {
       return;
     }
     const { decor, state } = this;
-    const { far, ...where } = sight.reach(ray);
+    const { far, up, ...where } = sight.reach(ray);
     this.ahead = where;
     if (decor.carried()) {
       state.level.set(where.level);
@@ -67,7 +67,7 @@ export class VisitState {
       const [x, , z] = straight.from;
       const top = decor.over(straight);
       const near = top && Math.hypot(top.x - x, top.z - z) < far + BRIM;
-      this.aim(near ? top : where);
+      this.aim(near ? top : where, up);
       return;
     }
     const found = sight.aim(ray);
@@ -145,10 +145,13 @@ export class VisitState {
     this.state.choose(null);
   }
 
-  private aim({ x, z }: { readonly x: number; readonly z: number }): void {
-    const { middle } = this.decor.carried()!;
-    if (Math.hypot(middle.x - x, middle.z - z) > STILL) {
-      this.decor.aim(x, z);
+  private aim(
+    { x, z }: { readonly x: number; readonly z: number },
+    up: number,
+  ): void {
+    const { middle, look = Infinity } = this.decor.carried()!;
+    if (Math.hypot(middle.x - x, middle.z - z, look - up) > STILL) {
+      this.decor.aim(x, z, up);
     }
   }
 }

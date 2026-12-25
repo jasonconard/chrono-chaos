@@ -56,9 +56,10 @@ export class Sight {
 
   /**
    * Où se poserait ce qu'on tient : ce qu'on regarde, à bout de bras, devant les murs.
-   * `far` : jusqu'où rien ne l'arrête (m, à plat).
+   * `far` : jusqu'où rien ne l'arrête (m, à plat) ; `up` : la hauteur qu'on regarde,
+   * depuis le sol de cet étage (m).
    */
-  reach(ray: Ray): Where & { readonly far: number } {
+  reach(ray: Ray): Where & { readonly far: number; readonly up: number } {
     const hit = castRay(ray, this.blocks, [], 4 * ARM);
     const flat = Math.hypot(ray.dx, ray.dz);
     const floor = !!hit && hit.ny > 0.5;
@@ -66,11 +67,13 @@ export class Sight {
     const far = Math.max(0, Math.min(ARM, gone));
     // (à la verticale, on ne sait plus vers où : sous ses pieds)
     const [ux, uz] = flat > 1e-6 ? [ray.dx / flat, ray.dz / flat] : [0, 0];
+    const level = levelOf(floor ? hit.y + 0.1 : ray.y - 1);
+    // (au-delà du bras : là où passe le regard)
+    const y = hit && gone <= ARM ? hit.y : ray.y + (ray.dy / flat) * far;
     return {
       x: ray.x + ux * far - this.shift[0],
       z: ray.z + uz * far - this.shift[1],
-      level: levelOf(floor ? hit.y + 0.1 : ray.y - 1),
-      far,
+      ...{ level, far, up: y - level * STOREY },
     };
   }
 

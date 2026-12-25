@@ -101,6 +101,17 @@ describe("où se poserait ce qu'on tient", () => {
     expect(at.level).toBe(0);
   });
 
+  it("à la hauteur qu'on regarde, depuis le sol de l'étage", () => {
+    // (le mur est à 17,825)
+    const up = (y: number) => reach(planOf(), eye(14, 13), [17.825, y, 13]).up;
+    expect(up(1.8)).toBeCloseTo(1.8);
+    expect(up(2.8)).toBeCloseTo(2.8);
+    expect(up(0.3)).toBeCloseTo(0.3);
+    // Le sol, puis le vide au bout du bras
+    expect(reach(planOf(), eye(12, 15), [14.5, 0, 13]).up).toBeCloseTo(0);
+    expect(reach(planOf(), eye(5, 25), [5, 2.6, 20]).up).toBeCloseTo(2.8);
+  });
+
   it("à six mètres au plus, même en regardant le ciel", () => {
     const sky = reach(planOf(), eye(5, 25), [5, 6, 20]);
     expect(Math.hypot(sky.x - 5, sky.z - 25)).toBeCloseTo(6);

@@ -200,6 +200,57 @@ describe("ce qui s'accroche", () => {
     expect([y(0.4), y(9), y(-9)]).toEqual([2, 3.11, 0.29]);
   });
 
+  describe("à la hauteur qu'on regarde", () => {
+    const high = (piece: string, look: number, lattice = bare) =>
+      settleThing(lattice, piece, at(12.5, 10.6), { ...free, look }).thing;
+    const middle = (piece: string, look: number) => {
+      const [, low, , , top] = objectOf(piece)!.box;
+      return (high(piece, look).y ?? 0) + (low + top) / 2;
+    };
+
+    it("son milieu y va, par crans de 10 cm", () => {
+      for (const look of [0.9, 1.4, 2.6]) {
+        expect(Math.abs(middle("cible", look) - look)).toBeLessThan(0.051);
+      }
+      expect(high("cible", 1.13).y! * 10).toBeCloseTo(
+        Math.round(high("cible", 1.13).y! * 10),
+      );
+    });
+
+    it("sa hauteur habituelle l'attire ; sans l'aimant, rien ne l'attire", () => {
+      const { up = 0, box } = objectOf("cible")!;
+      const usual = up + (box[1] + box[4]) / 2;
+      expect(high("cible", usual + 0.1).y).toBeCloseTo(up);
+      const loose = { ...precise, look: usual + 0.1 };
+      const { thing } = settleThing(bare, "cible", at(12.5, 10.6), loose);
+      expect(thing.y).toBeCloseTo(up + 0.1);
+    });
+
+    it("sans dépasser le sol ni le haut du mur", () => {
+      const [, low, , , top] = objectOf("cible")!.box;
+      expect((high("cible", 0).y ?? 0) + low).toBeCloseTo(0);
+      expect(high("cible", 9).y! + top).toBeLessThanOrEqual(3.6);
+    });
+
+    it("au-dessus d'une porte, mais jamais devant", () => {
+      const door = at(14, 15.4);
+      const over = { ...free, look: 3 };
+      const above = settleThing(bare, "fers-a-cheval", door, over);
+      expect(above).toMatchObject({ refused: null, thing: { x: 14 } });
+      // (trop haut pour tenir au-dessus : il se range à côté)
+      const beside = settleThing(bare, "roue-fortune", at(13.2, 15.4), over);
+      expect(beside.refused).toBeNull();
+      expect(beside.thing.x).toBeLessThan(13 - 0.6);
+    });
+
+    it("à l'étage du dessus d'un grand hall, qui a ses propres fenêtres", () => {
+      const tall = new Lattice(plan([{ ...room, tall: 2 }]));
+      const { level, y } = high("cible", STOREY + 1.6, tall);
+      expect(level).toBe(1);
+      expect(y).toBeCloseTo(high("cible", 1.6).y!);
+    });
+  });
+
   it("une toile d'araignée va dans l'angle", () => {
     const web = (x: number, z: number) => {
       const { thing, snap } = settleThing(

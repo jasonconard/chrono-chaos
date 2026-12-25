@@ -38,6 +38,8 @@ export interface Settling {
   readonly turn: number | null;
   /** De combien on l'a monté ou descendu, depuis sa hauteur naturelle (m) */
   readonly lift: number;
+  /** La hauteur qu'on regarde, depuis le sol de l'étage : ce qui s'accroche y va (m) */
+  readonly look?: number;
   readonly scale?: number;
 }
 
@@ -52,6 +54,8 @@ const INTO_CORNER = { snap: "corner", most: CORNER } as const;
 const SILL = 1.6;
 /** Ce qui se traverse tourne plus finement (degrés) */
 const FINE = 15;
+/** Un objet au mur : si près de sa hauteur habituelle, il y va ; sinon, de cran en cran (m) */
+const [USUAL, NOTCH] = [0.15, 0.1];
 /** Sur un meuble à peine plus grand que lui, un objet se centre (m) */
 const SNUG = 0.3;
 
@@ -78,11 +82,13 @@ class Held {
   private readonly scale: number;
   /** Le sens demandé, arrondi à ce que cet objet permet */
   private readonly turn: number | null;
+  private readonly at: Where;
+  private readonly look: number | null;
 
   constructor(
     private readonly lattice: Lattice,
     private readonly spec: ObjectSpec,
-    private readonly at: Where,
+    at: Where,
     private readonly options: Settling,
     /** Son rang, s'il est déjà dans la carte ; -1 sinon */
     private readonly own: number,
@@ -91,6 +97,22 @@ class Held {
     this.scale = scale;
     const step = SHAPES[spec.id] ? 90 : FINE;
     this.turn = turn === null ? null : degrees(Math.round(turn / step) * step);
+    // (en haut d'un grand hall, un mur a ses propres fenêtres : celles de son étage)
+    let { level } = at;
+    let look = options.look ?? null;
+    const [i, j] = [Math.floor(at.x), Math.floor(at.z)];
+    const home = lattice.cell(level, i, j)?.hall;
+    while (
+      look !== null &&
+      look > STOREY &&
+      home !== undefined &&
+      lattice.cell(level + 1, i, j)?.hall === home
+    ) {
+      level++;
+      look -= STOREY;
+    }
+    this.look = look;
+    this.at = { ...at, level };
   }
 
   /** Les places possibles, la meilleure d'abord */
@@ -134,9 +156,18 @@ class Held {
     return (this.spec.up ?? 0) * this.scale + Math.max(0, this.options.lift);
   }
 
-  /** La hauteur où il s'accroche */
-  private hanging(): number {
-    return (this.spec.up ?? 0) + this.options.lift;
+  /** La hauteur où il s'accroche : celle qu'on regarde ou, à défaut, la sienne */
+  private hanging(usual = this.spec.up ?? 0): number {
+    const { look, options } = this;
+    if (look === null) {
+      return usual + options.lift;
+    }
+    const [, low, , , high] = this.box(0);
+    const y = look - (low + high) / 2;
+    if (!options.magnet) {
+      return y;
+    }
+    return Math.abs(y - usual) < USUAL ? usual : Math.round(y / NOTCH) * NOTCH;
   }
 
   /** Sous le doigt, ou à la demi-case la plus proche */
@@ -171,7 +202,7 @@ class Held {
   private walls(reach: number, free = false): Offer[] {
     const hung = this.spec.hold !== "floor";
     const [x0, low, z0, x1, high, z1] = this.box(0);
-    const y = this.hanging();
+    let y = Math.max(-low, this.hanging());
     const keep = (kind: Joint) => {
       if (!hung) {
         return kind === "window" || kind === "glass"
@@ -184,7 +215,15 @@ class Held {
     };
     // (un lit a son origine loin de sa tête)
     const depth = Math.max(...[x0, z0, x1, z1].map(Math.abs));
-    return pansNear(this.lattice, this.at, reach + depth, keep)
+    const near = () => pansNear(this.lattice, this.at, reach + depth, keep);
+    let pans = near();
+    const most = Math.min(...pans.map(({ top }) => top)) - high;
+    if (hung && most < y) {
+      // (redescendu sous le haut du mur, il peut arriver devant une porte)
+      y = most;
+      pans = near();
+    }
+    return pans
       .flatMap((pan) => this.along(pan, reach, hung, free))
       .sort((a, b) => a.far - b.far);
   }
@@ -248,10 +287,12 @@ class Held {
 
   /** Dans un angle, à la même distance du haut du mur que sous un plafond */
   private corners(): Offer[] {
+    const { spec } = this;
     const list = cornersNear(this.lattice, this.at, REACH.hung).map(
       ({ x, z, turn, top }): Offer => {
         const [, low, , , high] = this.box(turn);
-        const y = clamp(this.hanging() + top - CLEAR, -low, top - high);
+        const usual = (spec.up ?? 0) + top - CLEAR;
+        const y = clamp(this.hanging(usual), -low, top - high);
         return { thing: this.put(x, z, y, turn), snap: "corner" };
       },
     );

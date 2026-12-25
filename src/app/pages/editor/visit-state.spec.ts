@@ -155,6 +155,20 @@ describe("retoucher pendant la visite", () => {
     expect(things(state)[1]!.y).toBeGreaterThan(0.5);
   });
 
+  it("accroche au mur à la hauteur qu'on regarde", async () => {
+    const { state, visit, gaze } = await open();
+    const hang = (y: number) => {
+      gaze([12, 1.6, 8], [12, y, 4]);
+      visit.take(objectOf("cible")!);
+      gaze([12, 1.6, 8], [12, y, 4]);
+      visit.order("hold");
+      return things(state).at(-1)!.y!;
+    };
+    const [low, high] = [hang(0.8), hang(2.7)];
+    expect(high - low).toBeCloseTo(1.9, 0);
+    expect(things(state)).toHaveLength(2);
+  });
+
   it("travaille à l'étage où l'on marche, et rend celui d'avant en sortant", async () => {
     const up: Hall = { ...room, level: 1 };
     const above = { ...table, level: 1 };
