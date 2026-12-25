@@ -1014,7 +1014,7 @@ export class Shooting {
     const { x, y, z } = who.body;
     const deep = depthAt(this.world.room, x, y, z);
     this.effects.splash(x, y + deep, z, hard);
-    this.from(who, hard ? "plouf" : "wade", hard ? 1 : 0.4);
+    this.from(who, hard ? "plouf" : "wade", hard ? 1 : 0.6);
   }
 
   /** Ce qui vole tombe dans l'eau : un petit plouf à la surface */

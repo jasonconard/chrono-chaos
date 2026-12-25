@@ -18,7 +18,7 @@ const soft = packed(
   }),
 );
 /** Un lac au milieu, qui ne laisse que des bandes étroites autour, et un ruisseau */
-export const LAKE: Blueprint = {
+const LAKE: Blueprint = {
   ...{ version: 1, name: "La mare", halls: [], soft },
   ground: { x: 0, z: 0, w: W, d: D },
   pools: [
@@ -27,7 +27,7 @@ export const LAKE: Blueprint = {
   ],
   things: [
     { piece: "tonneau", x: 8.5, z: 12 },
-    { piece: "caisse", x: 17, z: 5.5 },
+    { piece: "comptoir", x: 17, z: 5.5 },
   ],
   spawns: [
     ...[

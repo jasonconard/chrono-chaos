@@ -196,7 +196,7 @@ export class Effects {
         ...([x + Math.cos(a) * from, y + 0.02] as const),
         ...([z + Math.sin(a) * from, Math.cos(a) * out] as const),
         ...([up, Math.sin(a) * out] as const),
-        (hard ? 0.035 : 0.022) + Math.random() * 0.03,
+        (hard ? 0.05 : 0.028) + Math.random() * 0.035,
         DROPS[i % DROPS.length]!,
         hard ? 0.45 + Math.random() * 0.3 : 0.25 + Math.random() * 0.15,
       );
