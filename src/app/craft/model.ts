@@ -6,6 +6,7 @@ import { glowOf } from "./glow";
 import type { Kit, KitPart } from "./kit";
 import { Lattice } from "./lattice";
 import { type Placed, placeCut, placePieces } from "./place-pieces";
+import { partsOf } from "./rim-pieces";
 import { type Zone, terrain, weld } from "./weld";
 
 /** Ce que l'éditeur montre : un étage vu de haut, ou la carte entière, toits compris */
@@ -71,7 +72,7 @@ export function seenOf(
   const whole = fullKit(kit);
   return placeCut(lattice, level).map((one) => {
     const tall = one.scale?.[1] ?? 1;
-    const parts = whole.get(one.piece);
+    const parts = partsOf(whole, one.piece);
     return parts && one.y + tall * topOf(parts) > limit + 1e-3
       ? {
           ...one,
@@ -102,7 +103,7 @@ export function modelOf(plan: Blueprint, kit: Kit, shown: Shown): Model {
     hour: plan.mood?.hour ?? "dusk",
     glow: glowOf(ground ? [...full, ground] : full, lattice),
     triangles: all.reduce(
-      (sum, { piece }) => sum + weigh(kit.get(piece)),
+      (sum, { piece }) => sum + weigh(partsOf(kit, piece)),
       earth.index.length / 3,
     ),
     shift: shiftOf(lattice),

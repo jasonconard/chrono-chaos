@@ -22,6 +22,7 @@ import {
 import { outsideLook } from "./dresses";
 import { housed } from "./house-list";
 import { Edge, GROUND, type Grid, Lattice } from "./lattice";
+import { ashore, rimBlocks, voidsOf } from "./rims";
 import { type Box, SHAPES } from "./shapes";
 
 type Point = readonly [x: number, y: number, z: number];
@@ -36,12 +37,8 @@ interface Profile {
 
 /** Jusqu'où la terre descend sous la cave, et sous une carte sans cave (m) */
 const DEEP = 0.6;
-/** Le sol où retombent les balles perdues, autour de la carte (m) */
-const FAR = 60;
-/** Sans terrain, on tombe du bord d'un toit dans le vide, d'autant sous le plus bas (m) */
+/** On meurt en tombant dans le vide, d'autant sous le plus bas (m) */
 const VOID = 6;
-/** La clôture : son épaisseur, et jusqu'où elle retient (on saute de haut, m) */
-const FENCE = { thick: 0.5, high: 24 } as const;
 /** Une gravité faible : on saute à trois mètres, et un bot saute d'un étage (m/s², m) */
 const LIGHT = { gravity: 7, leap: 4.2 } as const;
 /** La main courante d'un escalier : son épaisseur et sa hauteur (m) */
@@ -147,7 +144,7 @@ class Builder {
   /** Tout, sauf les objets */
   shell(): Shell {
     const { lattice } = this;
-    const { plan, bounds, low, high } = lattice;
+    const { plan, low, high } = lattice;
     const walls: Block[] = [];
     for (let level = low; level <= high + 1; level++) {
       walls.push(...this.slabs(level));
@@ -159,15 +156,11 @@ class Builder {
     this.posts();
     this.roofs();
     plan.flights?.forEach((flight) => this.flight(flight));
-    const { x, z, w, d } = bounds;
-    const [x1, z1] = [x + w, z + d];
-    const bottom = low * STOREY - DEEP;
-    // Sans terrain, une assise d'un mètre autour des salles
-    const rim = plan.ground ? 0 : 1;
-    this.border(x - rim, z - rim, x1 + rim, z1 + rim, bottom, !!plan.ground);
+    this.border(low * STOREY - DEEP);
     const homes = (plan.houses ?? []).map(housed);
+    const walled = ashore(this.m.blocks, plan);
     return {
-      walled: [...this.m.blocks, ...homes.flatMap(({ blocks }) => blocks)],
+      walled: [...walled, ...homes.flatMap(({ blocks }) => blocks)],
       around: [...this.rails, ...this.outside],
       panes: [...panesOf(lattice), ...homes.flatMap(({ panes }) => panes)],
     };
@@ -412,40 +405,27 @@ class Builder {
   private readonly rails: Block[] = [];
   private readonly outside: Block[] = [];
 
-  private border(
-    x0: number,
-    z0: number,
-    x1: number,
-    z1: number,
-    bottom: number,
-    fenced: boolean,
-  ): void {
-    const { x, z, w, d } = this.lattice.bounds;
-    const sand = (min: Point, max: Point, edge: Block["edge"]) => {
-      if (max[0] > min[0] && max[2] > min[2]) {
-        this.outside.push({ look: "sand", hidden: true, min, max, edge });
-      }
-    };
-    if (fenced) {
-      const [a, b] = [x0 - FENCE.thick, z0 - FENCE.thick];
-      const [c, e] = [x1 + FENCE.thick, z1 + FENCE.thick];
-      const [low, high] = [0, FENCE.high];
-      sand([a, low, b], [c, high, z0], "fence");
-      sand([a, low, z1], [c, high, e], "fence");
-      sand([a, low, z0], [x0, high, z1], "fence");
-      sand([x1, low, z0], [c, high, z1], "fence");
-      sand([a - FAR, bottom, b - FAR], [c + FAR, 0, z0 - HALF], "beyond");
-      sand([a - FAR, bottom, z1 + HALF], [c + FAR, 0, e + FAR], "beyond");
-      sand([a - FAR, bottom, z0 - HALF], [x0 - HALF, 0, z1 + HALF], "beyond");
-      sand([x1 + HALF, bottom, z0 - HALF], [c + FAR, 0, z1 + HALF], "beyond");
+  /** Le bord du monde (rims.ts) ; sans terrain, une assise d'un mètre autour des salles */
+  private border(bottom: number): void {
+    const { plan, bounds } = this.lattice;
+    if (plan.ground) {
+      this.outside.push(...rimBlocks(plan, bottom));
       return;
     }
     // (un rebord au-dessus du vide : personne n'y va)
+    const { x, z, w, d } = bounds;
+    const sand = (min: Point, max: Point) => {
+      if (max[0] > min[0] && max[2] > min[2]) {
+        const edge = "beyond" as const;
+        this.outside.push({ look: "sand", hidden: true, min, max, edge });
+      }
+    };
+    const [x0, z0, x1, z1] = [x - 1, z - 1, x + w + 1, z + d + 1];
     const [far, near] = [z + d + HALF, z - HALF];
-    sand([x0, bottom, z0], [x1, 0, near], "beyond");
-    sand([x0, bottom, far], [x1, 0, z1], "beyond");
-    sand([x0, bottom, near], [x - HALF, 0, far], "beyond");
-    sand([x + w + HALF, bottom, near], [x1, 0, far], "beyond");
+    sand([x0, bottom, z0], [x1, 0, near]);
+    sand([x0, bottom, far], [x1, 0, z1]);
+    sand([x0, bottom, near], [x - HALF, 0, far]);
+    sand([x + w + HALF, bottom, near], [x1, 0, far]);
   }
 }
 
@@ -686,7 +666,9 @@ export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
       z: pane.z + dz,
     })),
     ...(upstairs ? { climb: 0.5 } : {}),
-    ...(plan.ground ? {} : { abyss: lattice.low * STOREY - VOID }),
+    ...(plan.ground && voidsOf(plan).length === 0
+      ? {}
+      : { abyss: lattice.low * STOREY - VOID }),
     // (sans la zone A, le sablier n'a pas de place)
     ...(areas[0]?.rank === 0 ? { areas: areas.map(at) } : {}),
     ...(one && two ? { bases: [at(one), at(two)] as const } : {}),

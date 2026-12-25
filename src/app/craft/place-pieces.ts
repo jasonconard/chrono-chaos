@@ -4,6 +4,7 @@ import {
   HALF,
   Joint,
   ROOF,
+  SIDES,
   STOREY,
   type Side,
   type Sign,
@@ -36,6 +37,8 @@ import {
   sidesOf,
   walled,
 } from "./lattice";
+import { rimPieces } from "./rim-pieces";
+import { rimOf } from "./rims";
 import { SHAPES } from "./shapes";
 
 /** On garde ce qui est du côté négatif : a·x + b·y + c·z ≤ d, dans le repère de la pièce */
@@ -977,18 +980,23 @@ class Placer {
     }
   }
 
-  /** La clôture du terrain, un peu en dehors */
+  /** Le tour du terrain : la clôture, un peu en dehors, ou un autre bord (rim-pieces.ts) */
   private fence(): void {
-    const { x, z, w, d } = this.lattice.plan.ground!;
+    const { plan } = this.lattice;
+    const { x, z, w, d } = plan.ground!;
     const dress = dressOf({ dress: "yard" });
+    const [n, s, west, e] = SIDES.map((side) => rimOf(plan, side) === "fence");
     const gap = 0.2;
+    const post = (px: number, pz: number, turn: number) =>
+      this.put("cloture", px, 0, pz, turn, dress);
     for (let i = 0; i < w; i++) {
-      this.put("cloture", x + i, 0, z - gap, 0, dress);
-      this.put("cloture", x + i, 0, z + d + gap, 0, dress);
+      if (n) post(x + i, z - gap, 0);
+      if (s) post(x + i, z + d + gap, 0);
     }
     for (let j = 0; j < d; j++) {
-      this.put("cloture", x - gap, 0, z + j + 1, 90, dress);
-      this.put("cloture", x + w + gap, 0, z + j + 1, 90, dress);
+      if (west) post(x - gap, z + j + 1, 90);
+      if (e) post(x + w + gap, z + j + 1, 90);
     }
+    this.placed.push(...rimPieces(this.lattice, this.cut === 0));
   }
 }
