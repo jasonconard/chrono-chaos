@@ -1,0 +1,49 @@
+.lost {
+  opacity: 0.6;
+}
+
+footer {
+  display: flex;
+  gap: 8px;
+
+  .button {
+    flex: 1 1 0;
+    justify-content: flex-start;
+    min-height: 56px;
+    font-size: 1.05rem;
+  }
+
+  .button-main {
+    font-size: 1.2rem;
+  }
+
+  .delete app-icon {
+    color: #ff8a7a;
+  }
+}
+
+.empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+
+  app-icon {
+    font-size: 3rem;
+    color: var(--accent);
+  }
+
+  p {
+    max-width: 440px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--dim);
+  }
+
+  b {
+    display: block;
+    font-size: 1.15rem;
+    color: var(--text);
+  }
+}

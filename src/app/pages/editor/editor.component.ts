@@ -61,7 +61,8 @@ const WIDE = "(min-width: 1100px) and (min-height: 560px)";
 const BARS = { top: 62, right: 64, bottom: 118, left: 64 } as const;
 /** Le panneau d'habillage a deux rangées */
 const DRESSING = 154;
-const CLEAR = { top: 0, right: 0, bottom: 0, left: 0 } as const;
+/** À l'ordinateur, seule la barre « Poser » passe devant */
+const CLEAR = { top: 0, right: 0, bottom: 70, left: 0 } as const;
 const TOOLS: readonly { readonly id: Tool; readonly name: string }[] = [
   { id: "walls", name: "Murs" },
   { id: "dress", name: "Habillage" },
@@ -511,11 +512,24 @@ export class EditorComponent {
       this.state.held()?.middle ?? this.floor(...this.orbit.middle);
     if (middle) {
       this.state.start(module, middle);
-      const held = this.state.held()!;
-      if (this.orbit.metre < HANDY.metre) {
-        const { w, d } = held.stamp;
-        this.glide(this.orbit.framed(grown({ ...held.at, w, d }, 6)));
-      }
+      this.follow();
+    }
+  }
+
+  /** La salle qu'on vient de prendre : tout entière sous les yeux, ni trop loin */
+  private follow() {
+    const held = this.state.held();
+    if (!held) {
+      return;
+    }
+    // (une cave fait descendre la vue)
+    this.orbit.level = this.state.level();
+    const { w, d } = held.stamp;
+    const near = this.orbit.framed(grown({ ...held.at, w, d }, 3));
+    const share = Math.min(1, this.orbit.metre / HANDY.metre);
+    const far = Math.max(near.far, this.orbit.state.far * share);
+    if (share < 1 || !this.orbit.shows({ ...held.at, w, d })) {
+      this.glide({ ...near, far });
     }
   }
 
@@ -527,11 +541,14 @@ export class EditorComponent {
     }
     const { metre } = this.orbit;
     const bays = this.state.bays().map(({ long }) => long);
-    const small = walls
-      ? Math.min(...bays) * metre < HANDY.bay
-      : Math.min(hall.w, hall.d) * metre < HANDY.room;
-    if (small) {
-      this.glide(this.orbit.framed(grown(hall, walls ? 1 : 2)));
+    const share = walls
+      ? (Math.min(...bays) * metre) / HANDY.bay
+      : (Math.min(hall.w, hall.d) * metre) / HANDY.room;
+    if (share < 1) {
+      // (juste assez, et sans que la salle déborde)
+      const close = this.orbit.framed(grown(hall, walls ? 1 : 2));
+      const far = Math.max(close.far, this.orbit.state.far * share);
+      this.glide({ ...close, far });
     }
   }
 
@@ -689,13 +706,24 @@ export class EditorComponent {
     }
   }
 
+  /** La manette entre dans les boutons : ce qu'on vient d'ouvrir, sinon les salles */
   private focusDock() {
     afterNextRender(
       () => {
-        const dock = this.page.querySelector<HTMLElement>(
-          ".dock button:not(:disabled), .shop button:not(:disabled)",
-        );
-        dock?.focus({ focusVisible: true } as FocusOptions);
+        const { tool, picked } = this.state;
+        const spots = [
+          ...(tool() ? [".tool"] : []),
+          ...(picked() ? [".choice"] : []),
+          ...["app-rooms-band", ".dock"],
+        ];
+        spots
+          .map((spot) =>
+            this.page.querySelector<HTMLElement>(
+              `${spot} button:not(:disabled)`,
+            ),
+          )
+          .find((button) => button)
+          ?.focus({ focusVisible: true } as FocusOptions);
       },
       { injector: this.injector },
     );

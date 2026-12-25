@@ -132,6 +132,10 @@ export class StoredShelf implements Shelf {
   }
 }
 
+/** Ce nom, ou le premier numéro libre derrière s'il est déjà pris */
+export const unusedName = (name: string, maps: readonly SavedMap[]): string =>
+  maps.some((map) => map.name === name) ? freeName(name, maps) : name;
+
 /** « Le Bar 2 », ou le premier numéro libre */
 function freeName(name: string, maps: readonly SavedMap[]): string {
   const base = name.replace(/ \d+$/, "");

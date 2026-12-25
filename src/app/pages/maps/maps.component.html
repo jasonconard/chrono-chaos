@@ -1,0 +1,94 @@
+<main class="scene" appPadMenu (back)="back()">
+  <app-backdrop />
+  <div class="page" [attr.inert]="asking() ? '' : null">
+    <header>
+      <button
+        class="button square"
+        type="button"
+        aria-label="Accueil"
+        data-cue="back"
+        (click)="back()"
+      >
+        <app-icon name="back" />
+      </button>
+      <h1>
+        Mes cartes
+        @if (maps(); as all) {
+          <small>{{ count(all.length) }}</small>
+        }
+      </h1>
+      <a class="button button-main" routerLink="/cartes/nouvelle">
+        <app-icon name="plus" />Nouvelle
+      </a>
+    </header>
+
+    @if (maps(); as all) {
+      @if (all.length) {
+        <ul>
+          @for (map of all; track map.id) {
+            <li>
+              <button
+                class="cut map"
+                type="button"
+                [class.lost]="!map.plan"
+                [attr.aria-pressed]="map.id === chosen()?.id"
+                (click)="picked.set(map.id)"
+              >
+                <span class="photo">
+                  @if (map.photo) {
+                    <img [src]="map.photo" alt="" width="320" height="200" />
+                  } @else {
+                    <app-icon [name]="map.plan ? 'rooms' : 'warn'" />
+                  }
+                </span>
+                <b>{{ map.name }}</b>
+                <small>{{ map.plan ? when(map) : "Illisible ici" }}</small>
+              </button>
+            </li>
+          }
+        </ul>
+        <footer>
+          <button
+            class="button button-main"
+            type="button"
+            [disabled]="!chosen()?.plan"
+            (click)="open('/jeu', 'carte')"
+          >
+            <app-icon name="play" />Jouer
+          </button>
+          <button
+            class="button"
+            type="button"
+            [disabled]="!chosen()?.plan"
+            (click)="open('/editeur', 'id')"
+          >
+            <app-icon name="edit" />Modifier
+          </button>
+          <button
+            class="button"
+            type="button"
+            [disabled]="!chosen()?.plan"
+            (click)="copy()"
+          >
+            <app-icon name="copy" />Dupliquer
+          </button>
+          <button class="button delete" type="button" (click)="askDrop()">
+            <app-icon name="trash" />Supprimer
+          </button>
+        </footer>
+      } @else {
+        <section class="empty">
+          <app-icon name="compass" />
+          <p>
+            <b>Aucune carte pour l’instant.</b>
+            Touchez « Nouvelle » pour bâtir la première : on pose des salles,
+            elles s’ouvrent l’une sur l’autre, et on y joue.
+          </p>
+        </section>
+      }
+    }
+  </div>
+  @if (asking(); as question) {
+    <app-question [asked]="question" (answered)="answer($event)" />
+  }
+</main>

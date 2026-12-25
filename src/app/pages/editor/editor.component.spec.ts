@@ -2,6 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import type { Blueprint, Hall } from "../../craft/blueprint";
 import { FULL } from "../../craft/model";
+import { PAD } from "../../input/gamepad";
 import { MemoryShelf, SHELF } from "../../game/map-shelf";
 import type { Orbit } from "../../render/orbit";
 import { BOARDS, type Board } from "./board";
@@ -148,13 +149,25 @@ describe("l'éditeur de cartes", () => {
   });
 
   it("s'approche d'une salle trop petite pour les doigts, pas des autres", async () => {
-    const { touch } = await show(hall(4, 4, 6, 5), hall(20, 20, 5, 5));
+    const { touch } = await show(hall(4, 4, 6, 5), hall(20, 20, 8, 8));
     const { far } = orbit.state;
     await touch(7, 6);
     expect(orbit.state.far).toBeLessThan(far / 2);
     const near = orbit.state.far;
     await touch(22, 22);
     expect(orbit.state.far).toBe(near);
+  });
+
+  it("garde sous les yeux la salle qu'on prend, même si l'aimant l'éloigne", async () => {
+    const { press } = await show(hall(4, 4, 32, 14));
+    orbit.zoom(4);
+    await press("Grande");
+    // (le devant de la salle, sous le grand bâtiment)
+    const [x, y] = orbit.project(20, 0, 26);
+    expect(x).toBeGreaterThan(64);
+    expect(x).toBeLessThan(827 - 64);
+    expect(y).toBeGreaterThan(62);
+    expect(y).toBeLessThan(374 - 100);
   });
 
   it("tire un côté avec sa poignée", async () => {
@@ -246,6 +259,50 @@ describe("l'éditeur de cartes", () => {
     expect(page.textContent).toContain("Chez Rosa");
   });
 
+  it("passe de la maquette à la bande avec la manette, et en revient", async () => {
+    const down = new Set<number>();
+    const pad = () => ({
+      ...{ connected: true, mapping: "standard", axes: [0, 0, 0, 0] },
+      buttons: Array.from({ length: 17 }, (_, i) => ({
+        pressed: down.has(i),
+        value: 0,
+      })),
+    });
+    vi.stubGlobal("navigator", { getGamepads: () => [pad()] });
+    const { page, last, settle } = await show(hall(16, 16, 8, 8));
+    const hit = async (button: number) => {
+      for (const pressed of [true, false]) {
+        down[pressed ? "add" : "delete"](button);
+        await new Promise((done) => setTimeout(done, 60));
+      }
+      await settle();
+    };
+    const go = vi
+      .spyOn(TestBed.inject(Router), "navigate")
+      .mockResolvedValue(true);
+    const focused = () => document.activeElement!.textContent!.trim();
+    // (un bouton déjà tenu à la première lecture ne compte pas)
+    await new Promise((done) => setTimeout(done, 60));
+    await hit(PAD.y);
+    expect(focused()).toBe("Petite");
+    await hit(PAD.b);
+    expect(go).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(document.body);
+    // A, sur le viseur au milieu : la salle ; puis Y, « Déplacer », et A
+    await hit(PAD.a);
+    expect(page.textContent).toContain("8 × 8 m");
+    await hit(PAD.y);
+    expect(focused()).toBe("Déplacer");
+    await hit(PAD.a);
+    expect(page.textContent).toContain("Poser");
+    // On conduit de nouveau la maquette : A pose
+    await hit(PAD.x);
+    await hit(PAD.a);
+    expect(last().halls).toHaveLength(1);
+    expect(page.textContent).toContain("Déplacer");
+    expect(go).not.toHaveBeenCalled();
+  });
+
   it("recule pas à pas avec Échap, puis quitte", async () => {
     const { page, touch, press, key } = await show(hall(10, 10, 8, 8));
     const go = vi
@@ -285,11 +342,16 @@ describe("l'éditeur de cartes", () => {
 
   it("montre tout à la fois sur un grand écran", async () => {
     wide = true;
-    const { page, touch, button } = await show(hall(10, 10, 12, 10));
+    const { page, touch, button, settle } = await show(hall(10, 10, 12, 10));
     await touch(16, 15);
     expect(button("Petite")).toBeDefined();
     expect(button("RDC").getAttribute("aria-pressed")).toBe("true");
     expect(button("Longueur : un mètre de plus")).toBeDefined();
     expect(page.textContent).toContain("Clic droit");
+    // (en posant une salle, le panneau de droite reste là)
+    button("Petite").click();
+    await settle();
+    expect(button("Poser")).toBeDefined();
+    expect(page.querySelector(".choice")).not.toBeNull();
   });
 });

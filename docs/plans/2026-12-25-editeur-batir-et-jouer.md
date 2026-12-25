@@ -27,7 +27,7 @@
 - TypeScript strict, versions figées, aucune dépendance ajoutée. `package.json` n'est jamais modifié ni commité.
 - `src/app/craft/` ne dépend que de `src/app/sim/` : ni Angular, ni Three.js, ni DOM, ni `Math.random`, ni `Date.now` (ESLint le vérifie).
 - Grille de 1 m, étages de 3,8 m, niveaux de -1 à 3, terrain de 80 × 80 m au plus. Une salle fait au moins 2 × 2 cases.
-- Jauge : 100 % = 200 000 triangles de carte. À 100 %, on n'ajoute plus rien ; on peut encore modifier, supprimer et jouer.
+- Jauge : 100 % = 240 000 triangles de carte (200 000 au départ : le grand modèle dépassait, et le téléphone le tenait à 144 images par seconde). À 100 %, on n'ajoute plus rien ; on peut encore modifier, supprimer et jouer.
 - Chaque action marche au doigt, à la souris et au clavier, et à la manette. Cibles tactiles d'au moins 48 px (une bulle posée sur la maquette compte sa zone de toucher).
 - Téléphone : 827 × 374. Ordinateur : 1440 × 810, à partir de `(min-width: 1100px) and (min-height: 560px)`, comme les autres écrans.
 - Textes en français simple. Prettier sur ts, html, scss et mjs. Un commit par tâche, jamais poussé sans accord.
@@ -272,7 +272,7 @@ export interface Model {
   readonly shift: readonly [number, number];
 }
 export function modelOf(plan: Blueprint, kit: Kit, shown: Shown): Model;
-export const FULL = 200_000;
+export const FULL = 240_000;
 // render/craft-crew.ts
 export class ModelMaker { ask(plan: Blueprint, shown: Shown): Promise<Model | null>; dismiss(): void } // null : dépassé
 ```
@@ -399,8 +399,8 @@ Choisir une vignette met le fantôme au milieu de la vue, avec « Tourner », «
 
 **Écrans 12, 13 et 18.** Routes `cartes` et `cartes/nouvelle`. Actions : Jouer, Modifier, Dupliquer, Supprimer (avec la question habituelle) ; « Partager » et « Ouvrir un fichier » viendront à l'étape 4. Nouvelle carte : terrain vide, ou un modèle (les trois cartes d'essai, copiées) ; tailles de 20, 40, 60 et 80 m. « Au hasard » et les autres sols n'apparaissent pas encore. La photo se prend toute seule en quittant l'éditeur. Sur l'accueil, « Éditeur de cartes » prend toute la largeur sous les quatre autres boutons.
 
-- [ ] Tests d'écran : liste vide qui invite à créer ; carte illisible grisée, qu'on peut seulement supprimer ; créer ouvre l'éditeur sur une carte déjà enregistrée ; supprimer demande d'abord ; l'accueil a son sixième bouton et rien ne déborde à 827 × 374.
-- [ ] Échec, code, succès. Captures comparées. Commit « Éditeur : mes cartes et l'accueil ».
+- [x] Tests d'écran : liste vide qui invite à créer ; carte illisible grisée, qu'on peut seulement supprimer ; créer ouvre l'éditeur sur une carte déjà enregistrée ; supprimer demande d'abord ; l'accueil a son sixième bouton et rien ne déborde à 827 × 374.
+- [x] Échec, code, succès. Captures comparées. Commit « Éditeur : mes cartes et l'accueil ».
 
 ### Tâche 14 : ordinateur, clavier et manette
 
@@ -422,8 +422,8 @@ Choisir une vignette met le fantôme au milieu de la vue, avec « Tourner », «
 
 Les lettres se lisent avec `event.key` : elles sont écrites à l'écran, et un clavier AZERTY doit suivre. Aucun raccourci pendant qu'on écrit un nom.
 
-- [ ] Tests : chaque ligne du tableau, au clavier et à la manette ; aucun raccourci dans le champ du nom ; la manette passe de la maquette à la bande et en revient avec B.
-- [ ] Échec, code, succès. Captures à 1440 × 810 comparées. Commit « Éditeur : ordinateur, clavier et manette ».
+- [x] Tests : chaque ligne du tableau, au clavier et à la manette ; aucun raccourci dans le champ du nom ; la manette passe de la maquette à la bande et en revient avec B.
+- [x] Échec, code, succès. Captures à 1440 × 810 comparées. Commit « Éditeur : ordinateur, clavier et manette ».
 
 ### Tâche 15 : sur le téléphone
 

@@ -63,9 +63,21 @@ import { EditorState } from "./editor-state";
       color: #ff8a7a;
     }
     @media (min-width: 1100px) and (min-height: 560px) {
-      // (murs, habillage et hauteur sont déjà ouverts en dessous)
+      // (murs, habillage et hauteur ont leurs onglets en dessous)
       .tool {
         display: none;
+      }
+      :host {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      button {
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 8px;
+        height: 48px;
+        padding: 0 10px;
+        font-size: 0.92rem;
       }
     }
   `,

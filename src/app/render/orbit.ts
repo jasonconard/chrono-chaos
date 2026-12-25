@@ -102,26 +102,31 @@ export class Orbit {
     this.onMove();
   }
 
-  /** D'où cet endroit se voit tout entier ; la vue ne bouge pas */
-  framed({ x, z, w, d }: Rect): Orbit["state"] {
-    const before = { ...this.state };
-    this.state.x = x + w / 2;
-    this.state.z = z + d / 2;
+  /** Cet endroit se voit-il tout entier, là où rien ne passe devant ? */
+  shows({ x, z, w, d }: Rect): boolean {
     const y = this.storey * STOREY;
-    const corners = [x, x + w].flatMap((i) =>
-      [z, z + d].map((j): Vec => [i, y, j]),
-    );
-    let [near, far] = [NEAREST, FARTHEST];
     const { top, right, bottom, left } = this.margin;
     const [cx, cy] = this.middle;
     const free = [this.width - left - right, this.height - top - bottom];
-    for (let k = 0; k < 20; k++) {
-      this.state.far = (near + far) / 2;
-      const fits = corners.every((corner) => {
-        const [px, py] = this.project(...corner);
+    return [x, x + w].every((i) =>
+      [z, z + d].every((j) => {
+        const [px, py] = this.project(i, y, j);
         const [u, v] = [(px - cx) / free[0]!, (py - cy) / free[1]!];
         return 2 * Math.max(Math.abs(u), Math.abs(v)) < PAD;
-      });
+      }),
+    );
+  }
+
+  /** D'où cet endroit se voit tout entier ; la vue ne bouge pas */
+  framed(rect: Rect): Orbit["state"] {
+    const { x, z, w, d } = rect;
+    const before = { ...this.state };
+    this.state.x = x + w / 2;
+    this.state.z = z + d / 2;
+    let [near, far] = [NEAREST, FARTHEST];
+    for (let k = 0; k < 20; k++) {
+      this.state.far = (near + far) / 2;
+      const fits = this.shows(rect);
       [near, far] = fits ? [near, this.state.far] : [this.state.far, far];
     }
     const framed = { ...this.state, far };

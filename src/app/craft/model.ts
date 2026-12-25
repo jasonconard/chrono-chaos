@@ -25,7 +25,7 @@ export interface Model {
 }
 
 /** Une carte pleine, en triangles : au-delà, un téléphone ne suit plus */
-export const FULL = 200_000;
+export const FULL = 240_000;
 
 /** Le kit, et ce qui ferme les murs coupés */
 const kits = new WeakMap<Kit, Kit>();

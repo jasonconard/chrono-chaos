@@ -46,6 +46,16 @@ export const routes: Routes = [
     ],
   },
   {
+    path: "cartes",
+    loadComponent: () =>
+      import("./pages/maps/maps.component").then((m) => m.MapsComponent),
+  },
+  {
+    path: "cartes/nouvelle",
+    loadComponent: () =>
+      import("./pages/maps/new-map.component").then((m) => m.NewMapComponent),
+  },
+  {
     // Construire une carte (?id=…) : Three.js aussi
     path: "editeur",
     loadComponent: () =>
