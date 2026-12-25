@@ -6,8 +6,9 @@ import {
   direct,
   samplesOf,
 } from "./bake";
-import type { Blueprint } from "./blueprint";
+import { type Blueprint, STOREY } from "./blueprint";
 import { buildRoom, shiftOf } from "./build-room";
+import { dressOf } from "./dresses";
 import { readKit } from "./kit";
 import { type Lamp, lampsOf } from "./lamps";
 import { Lattice } from "./lattice";
@@ -54,10 +55,26 @@ export interface Assembly extends Sampling {
   readonly times: { readonly read: number; readonly weld: number };
 }
 
-/** Ce que les blocs suffisent à mettre à l'ombre */
-const COVERED =
-  /^(mur|facade|bande|sol|plafond|seuil|rive|poutre|escalier|parapet$|angle)/;
-const casts = ({ piece }: Placed) => !COVERED.test(piece);
+/** Les blocs suffisent à leur ombre, ou bien elle ne se verrait pas */
+const COVERED = new RegExp(
+  "^(mur|facade|bande|sol|plafond|seuil|rive|poutre|escalier|parapet$|angle" +
+    "|corniche|volets|faitage|frise|lanterne|chaine|panneau)",
+);
+
+/** Ce qui fait de l'ombre au soleil : tout se redessine à chaque image, on trie */
+function casts(lattice: Lattice, { piece, dress, x, y, z }: Placed): boolean {
+  if (COVERED.test(piece)) {
+    return false;
+  }
+  const level = Math.floor(y / STOREY + 1e-3);
+  const [i, j] = [Math.floor(x), Math.floor(z)];
+  const cell = lattice.cell(level, i, j);
+  const hall = cell && lattice.halls[cell.hall];
+  // (un meuble dans une salle fermée : le soleil n'y entre que par les fenêtres)
+  const inside =
+    hall && !dressOf(hall).outside && lattice.roofed(level, i, j) && !dress;
+  return !inside;
+}
 
 /** `now` : l'heure (ms), que la partie pure ne connaît pas */
 export function assemble(
@@ -73,7 +90,11 @@ export function assemble(
   const placed = placePieces(lattice);
   const zones = weld(placed, kit);
   const ground = terrain(lattice);
-  const shade = weld(placed.filter(casts), kit, Infinity)[0];
+  const shade = weld(
+    placed.filter((one) => casts(lattice, one)),
+    kit,
+    Infinity,
+  )[0];
   const sampling = samplesOf([...zones, ground], new Tracer(blocks));
   return {
     ...{ zones, ground, blocks, ...sampling },

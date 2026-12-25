@@ -236,11 +236,19 @@ const INSIDE: readonly Thing[] = [
   { piece: "tonneau", x: 21.6, z: 13.3, level: -1, turn: 80 },
   { piece: "tonneau", x: 21.1, z: 12.8, y: 0.96, level: -1 },
   { piece: "fagot", x: 25.4, z: 3.6, level: -1 },
+  { piece: "tonneau", x: 22.3, z: 3.7, level: -1, turn: 25 },
+  { piece: "tonneau", x: 23.2, z: 3.65, level: -1, turn: 70 },
+  { piece: "tonneau", x: 22.7, z: 3.7, y: 0.96, level: -1 },
+  { piece: "table-tonneau", x: 23.4, z: 8.6, level: -1 },
+  { piece: "sac", x: 26.9, z: 3.8, level: -1, turn: 60 },
+  { piece: "seau", x: 24.3, z: 13.3, level: -1 },
+  { piece: "corde", x: 27.2, z: 13.4, level: -1, turn: 30 },
   { piece: "coffre", x: 25, z: 13.4, level: -1, turn: 180 },
   { piece: "crane", x: 23.6, z: 13.5, level: -1, turn: 150 },
   { piece: "echelle", x: 20.25, z: 4.4, level: -1, turn: 90 },
   { piece: "toile-araignee", x: 20.2, z: 3.2, y: 3.35, level: -1 },
-  { piece: "lanterne", x: 24.5, z: 8, y: 2.5, level: -1, circuit: 2 },
+  { piece: "lanterne", x: 24.2, z: 6, y: 2.5, level: -1, circuit: 2 },
+  { piece: "lanterne", x: 24.2, z: 11, y: 2.5, level: -1, circuit: 2 },
   { piece: "table-tonneau", x: 16, z: 8.6, level: -1 },
   { piece: "tonneau", x: 14.7, z: 5.7, level: -1 },
   { piece: "tonneau", x: 15.6, z: 5.6, level: -1, turn: 60 },
@@ -328,7 +336,7 @@ const OUTSIDE: readonly Thing[] = [
 ];
 
 const SIGNS: readonly Sign[] = [
-  { image: "soif", x: 16, z: 22.21, y: 8.85, to: "s", wide: 6.8, high: 1 },
+  { image: "soif", x: 16, z: 22.21, y: 8.8, to: "s", wide: 5.5, high: 0.86 },
   { image: "relais", x: 26, z: 25.2, y: 4.35, to: "s", wide: 5.6, high: 0.82 },
   { image: "bottles", x: 21.82, z: 19.4, y: 1.9, to: "w", wide: 3.6, high: 1 },
   {

@@ -6,8 +6,9 @@
 Grille de 1 m, etages de 3,8 m, murs de 35 cm centres sur les lignes. Un mur est fait de deux moities : chaque piece ne
 montre que son cote (face a z = +0,175, le dos ouvert), pour que deux salles voisines aient chacune son habillage.
 Les materiaux sont des emplacements (« high » : le haut du mur), pas des matieres : l'habillage de la salle les remplit
-(src/app/craft/dresses.ts). Les UV sont en metres, divises par 4. Toutes les pieces sont coupees aux memes hauteurs et
-tous les 50 cm : deux voisines ont les memes sommets sur leur bord, et la lumiere calculee par sommet est assez fine."""
+(src/app/craft/dresses.ts). Les UV sont en metres, divises par 4. Toutes les pieces sont coupees aux memes hauteurs :
+deux voisines ont les memes sommets sur leur bord. Un sol et un plafond sont coupes tous les 50 cm, un mur tous les
+metres : la lumiere calculee par sommet est assez fine."""
 import math,os,re,struct,sys,json
 import bpy
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.join(HERE,'..','..'); sys.path.insert(0,os.path.join(ROOT,'design','town')); OUT=os.path.join(ROOT,'src','assets','kit','western.glb')
@@ -33,12 +34,12 @@ class Kit:
         for a,b in zip(X,X[1:]):
             for c,d in zip(Y,Y[1:]):
                 v=T-d; k=2*math.floor(v/2+1e-6); j=2*math.floor(a/2+1e-6); s.face([(a,c,z),(b,c,z),(b,d,z),(a,d,z)],slot,[(a-j,T-c-k),(b-j,T-c-k),(b-j,v-k),(a-j,v-k)])
-    def box(s,lo,hi,slot,no='',rot=False):
+    def box(s,lo,hi,slot,no='',rot=False,cut=1):
         """no : faces oubliees parmi NSEWTB (nord = -z)"""
         x0,y0,z0=lo; x1,y1,z1=hi
         F=dict(S=((x0,y0,z1),(x1,y0,z1),(x1,y1,z1),(x0,y1,z1)),N=((x1,y0,z0),(x0,y0,z0),(x0,y1,z0),(x1,y1,z0)),E=((x1,y0,z1),(x1,y0,z0),(x1,y1,z0),(x1,y1,z1)),W=((x0,y0,z0),(x0,y0,z1),(x0,y1,z1),(x0,y1,z0)),T=((x0,y1,z1),(x1,y1,z1),(x1,y1,z0),(x0,y1,z0)),B=((x0,y0,z0),(x1,y0,z0),(x1,y0,z1),(x0,y0,z1)))
         for k,q in F.items():
-            if k not in no: s.quad(*q,slot,rot)
+            if k not in no: s.quad(*q,slot,rot,cut=cut)
     def strip(s,x0,x1,y0,y1,out,slot,ends=False):
         """une moulure en saillie sur le mur ; ses bouts sont caches, sauf « ends »"""
         s.box((x0,y0,H-.01),(x1,y1,H+out),slot,'N' if ends else 'NEW')
@@ -47,18 +48,18 @@ def piece(name):
     def go(f): k=Kit(); f(k); P[name]=k; return f
     return go
 # ---- murs : dedans, puis facade
-def skin(k,x0,x1,out,y0=0,y1=9,top=False):
+def skin(k,x0,x1,out,y0=0,y1=9):
     """la peau d'un mur entre deux hauteurs"""
     Z=((0,.18,'base'),(.18,3.42,'siding'),(3.42,STOREY,'band')) if out else ((0,.18,'skirt'),(.18,1,'low'),(1,1.1,'dado'),(1.1,3.24,'high'),(3.24,TALL,'crown'))
     for a,b,slot in Z:
         a,b=max(a,y0),min(b,y1)
         if b-a<1e-6: continue
-        if slot in('siding','low','high'): k.wall(x0,x1,a,b,H,slot,top={'siding':3.75,'low':1,'high':3.75}[slot])
-        else: k.wall(x0,x1,a,b,H+(.035 if out else .025),slot); z=H+(.035 if out else .025); X=[x0]+[q*.5 for q in range(5) if x0<q*.5<x1]+[x1]
+        if slot in('siding','low','high'): k.wall(x0,x1,a,b,H,slot,cut=1,top={'siding':3.75,'low':1,'high':3.75}[slot])
+        else: k.wall(x0,x1,a,b,H+(.035 if out else .025),slot,cut=1); z=H+(.035 if out else .025); X=[x0]+[q for q in range(3) if x0<q<x1]+[x1]
         if slot in('siding','low','high'): continue
         for u,v in zip(X,X[1:]):   # (le dessus et le dessous de la moulure)
-            if b<(STOREY if out else TALL)-1e-6: k.quad((u,b,z),(v,b,z),(v,b,H),(u,b,H),slot)
-            if a>1e-6: k.quad((u,a,H),(v,a,H),(v,a,z),(u,a,z),slot)
+            if b<(STOREY if out else TALL)-1e-6: k.quad((u,b,z),(v,b,z),(v,b,H),(u,b,H),slot,cut=1)
+            if a>1e-6: k.quad((u,a,H),(v,a,H),(v,a,z),(u,a,z),slot,cut=1)
 def frame(k,out,y0,y1,slot):
     """le tour d'une ouverture : chambranle et tableau"""
     e=.05 if out else .04; w=.12; z=H+e
@@ -91,13 +92,13 @@ for out in(False,True):
         r,b=.215,-.05; s='corner' if out else 'trim'; k.box((b,0,b),(r,top,r),s,'NWTB'); k.wall(b,b+.001,0,.001,0,s) if False else None
         k.quad((b,0,H-.01),(b,0,r),(b,top,r),(b,top,H-.01),s); k.quad((r,0,b),(H-.01,0,b),(H-.01,top,b),(r,top,b),s)
 @piece('bande')
-def _(k): k.wall(0,1,TALL,STOREY,H,'high')                                   # le mur devant un plancher coupe : grand hall, tremie
+def _(k): k.wall(0,1,TALL,STOREY,H,'high',cut=1)                                   # le mur devant un plancher coupe : grand hall, tremie
 @piece('chaperon')
 def _(k): k.box((0,2.98,-H-.05),(1,3.1,H+.05),'wood','EW')                    # sur un mur sans toit
 @piece('parapet')
 def _(k):
     for sg in(1,-1):
-        q=Kit(); q.wall(0,1,0,.82,H,'siding'); [k.face(p if sg>0 else [(1-x,y,-z) for x,y,z in p],s,u) for p,s,u in q.f]
+        q=Kit(); q.wall(0,1,0,.82,H,'siding',cut=1); [k.face(p if sg>0 else [(1-x,y,-z) for x,y,z in p],s,u) for p,s,u in q.f]
     k.box((0,.82,-H-.05),(1,.92,H+.05),'corner','EW')
 @piece('parapet-angle')
 def _(k): k.box((-.22,0,-.22),(.22,1.02,.22),'corner','B'); k.box((-.27,1.02,-.27),(.27,1.1,.27),'corner')
@@ -115,9 +116,9 @@ for n in('sol','plafond'):   # (des carreaux de 50 cm dans les deux sens)
 @piece('poutre')
 def _(k): k.box((0,TALL-.2,-.09),(1,TALL+.01,.09),'beam','TEW')
 @piece('seuil')
-def _(k): k.quad((0,-.003,H),(1,-.003,H),(1,-.003,0),(0,-.003,0),'wood')                       # le bord d'un plancher, vu de dessus
+def _(k): k.quad((0,-.003,H),(1,-.003,H),(1,-.003,0),(0,-.003,0),'wood',cut=1)                       # le bord d'un plancher, vu de dessus
 @piece('rive')
-def _(k): k.wall(0,1,TALL,STOREY,H,'band'); k.quad((0,TALL,0),(1,TALL,0),(1,TALL,H),(0,TALL,H),'band')
+def _(k): k.wall(0,1,TALL,STOREY,H,'band',cut=1); k.quad((0,TALL,0),(1,TALL,0),(1,TALL,H),(0,TALL,H),'band',cut=1)
 @piece('rive-angle')
 def _(k): k.box((0,TALL,0),(H,STOREY,H),'band','NW')
 # ---- balustrades, poteaux, frise de porche
@@ -163,23 +164,23 @@ for n,x in(('rampe-o',.06),('rampe-e',1.94)):
 SL,EA,TH,OV=.6,.22,.13,.4; ry=lambda r:EA+SL*r
 @piece('toit')
 def _(k):
-    for i in range(2):
-        a,b=i/2,i/2+.5; k.quad((a,ry(0)+TH,0),(b,ry(0)+TH,0),(b,ry(.5)+TH,-.5),(a,ry(.5)+TH,-.5),'roof')
+    k.quad((0,ry(0)+TH,0),(1,ry(0)+TH,0),(1,ry(.5)+TH,-.5),(0,ry(.5)+TH,-.5),'roof',cut=1)
 @piece('toit-bas')
 def _(k):
-    y=ry(-OV); k.quad((0,y+TH,OV),(1,y+TH,OV),(1,ry(0)+TH,0),(0,ry(0)+TH,0),'roof'); k.box((0,y-.05,OV-.02),(1,y+TH+.01,OV+.02),'corner','EW'); k.quad((0,ry(-H),H),(1,ry(-H),H),(1,y,OV),(0,y,OV),'eave'); k.quad((0,0,H),(1,0,H),(1,ry(-H),H),(0,ry(-H),H),'corner')
+    y=ry(-OV); k.quad((0,y+TH,OV),(1,y+TH,OV),(1,ry(0)+TH,0),(0,ry(0)+TH,0),'roof',cut=1); k.box((0,y-.05,OV-.02),(1,y+TH+.01,OV+.02),'corner','EW'); k.quad((0,ry(-H),H),(1,ry(-H),H),(1,y,OV),(0,y,OV),'eave',cut=1); k.quad((0,0,H),(1,0,H),(1,ry(-H),H),(0,ry(-H),H),'corner',cut=1)
 for n,x0,x1,e in(('toit-cote-o',-OV,0,-OV),('toit-cote-e',0,OV,OV)):   # le debord d'un pignon, 50 cm de pente
     @piece(n)
     def _(k):
-        y0,y1=ry(0),ry(.5); k.quad((x0,y0+TH,0),(x1,y0+TH,0),(x1,y1+TH,-.5),(x0,y1+TH,-.5),'roof'); k.quad((x0,y1,-.5),(x1,y1,-.5),(x1,y0,0),(x0,y0,0),'eave')
-        for f,sg in((e+.02,1),(e-.02,-1)): q=[(f,y0-.06,0),(f,y1-.06,-.5),(f,y1+TH+.01,-.5),(f,y0+TH+.01,0)]; k.quad(*(q if sg>0 else [q[1],q[0],q[3],q[2]]),'corner')
-        k.quad((e-.02,y0+TH+.01,0),(e+.02,y0+TH+.01,0),(e+.02,y1+TH+.01,-.5),(e-.02,y1+TH+.01,-.5),'corner'); k.quad((e-.02,y1-.06,-.5),(e+.02,y1-.06,-.5),(e+.02,y0-.06,0),(e-.02,y0-.06,0),'corner')
+        y0,y1=ry(0),ry(.5); k.quad((x0,y0+TH,0),(x1,y0+TH,0),(x1,y1+TH,-.5),(x0,y1+TH,-.5),'roof',cut=1); k.quad((x0,y1,-.5),(x1,y1,-.5),(x1,y0,0),(x0,y0,0),'eave',cut=1)
+        for f,sg in((e+.02,1),(e-.02,-1)): q=[(f,y0-.06,0),(f,y1-.06,-.5),(f,y1+TH+.01,-.5),(f,y0+TH+.01,0)]; k.quad(*(q if sg>0 else [q[1],q[0],q[3],q[2]]),'corner',cut=1)
+        k.quad((e-.02,y0+TH+.01,0),(e+.02,y0+TH+.01,0),(e+.02,y1+TH+.01,-.5),(e-.02,y1+TH+.01,-.5),'corner',cut=1); k.quad((e-.02,y1-.06,-.5),(e+.02,y1-.06,-.5),(e+.02,y0-.06,0),(e-.02,y0-.06,0),'corner',cut=1)
 for n,x0,x1,e in(('toit-coin-o',-OV,0,-OV),('toit-coin-e',0,OV,OV)):
     @piece(n)
     def _(k):
-        y0,y1=ry(-OV),ry(0); k.quad((x0,y0+TH,OV),(x1,y0+TH,OV),(x1,y1+TH,0),(x0,y1+TH,0),'roof'); k.quad((x0,y1,0),(x1,y1,0),(x1,y0,OV),(x0,y0,OV),'eave'); k.box((x0-(.02 if e<0 else 0),y0-.05,OV-.02),(x1+(.02 if e>0 else 0),y0+TH+.01,OV+.02),'corner','')
-        for f,sg in((e+.02,1),(e-.02,-1)): q=[(f,y0-.06,OV),(f,y1-.06,0),(f,y1+TH+.01,0),(f,y0+TH+.01,OV)]; k.quad(*(q if sg>0 else [q[1],q[0],q[3],q[2]]),'corner')
-        k.quad((e-.02,y0+TH+.01,OV),(e+.02,y0+TH+.01,OV),(e+.02,y1+TH+.01,0),(e-.02,y1+TH+.01,0),'corner')
+        y0,y1=ry(-OV),ry(0); k.quad((x0,y0+TH,OV),(x1,y0+TH,OV),(x1,y1+TH,0),(x0,y1+TH,0),'roof',cut=1); k.quad((x0,y1,0),(x1,y1,0),(x1,y0,OV),(x0,y0,OV),'eave',cut=1); k.box((x0-(.02 if e<0 else 0),y0-.05,OV-.02),(x1+(.02 if e>0 else 0),y0+TH+.01,OV+.02),'corner','')
+        for f,sg in((e+.02,1),(e-.02,-1)): q=[(f,y0-.06,OV),(f,y1-.06,0),(f,y1+TH+.01,0),(f,y0+TH+.01,OV)]; k.quad(*(q if sg>0 else [q[1],q[0],q[3],q[2]]),'corner',cut=1)
+        k.quad((e-.02,y0+TH+.01,OV),(e+.02,y0+TH+.01,OV),(e+.02,y1+TH+.01,0),(e-.02,y1+TH+.01,0),'corner',cut=1)
+        r=.215; f=r if e>0 else -r; g=[(f,0,0),(f,0,r),(f,ry(-r),r),(f,ry(0),0)]; k.quad(*(g if e<0 else [g[1],g[0],g[3],g[2]]),'corner'); a,b=sorted((0,f)); k.quad((a,0,r),(b,0,r),(b,ry(-r),r),(a,ry(-r),r),'corner')   # le haut du poteau d'angle, jusqu'au toit
 @piece('faitage')
 def _(k):
     for sg in(1,-1):
@@ -187,7 +188,7 @@ def _(k):
 # ---- le fronton d'une facade de western, les volets, la cloture, une enseigne
 @piece('fronton')
 def _(k):
-    k.wall(0,1,0,1.2,H,'siding',top=1.2); q=Kit(); q.wall(0,1,0,1.2,.05,'siding',top=1.2); [k.face([(1-x,y,z-.05-.02) for x,y,z in p],s,u) for p,s,u in q.f]
+    k.wall(0,1,0,1.2,H,'siding',cut=1,top=1.2); q=Kit(); q.wall(0,1,0,1.2,.05,'siding',cut=1,top=1.2); [k.face([(1-x,y,z-.05-.02) for x,y,z in p],s,u) for p,s,u in q.f]
 @piece('fronton-bout')
 def _(k): k.quad((0,0,-.02),(0,0,H),(0,1.2,H),(0,1.2,-.02),'corner'); k.box((-.02,0,H-.01),(.14,1.2,H+.04),'corner','NB')
 @piece('corniche')
@@ -201,7 +202,7 @@ def _(k):
     for x in(-.52,1.92): k.box((x+.02,1.0,H-.01),(x+.58,2.52,H+.05),'shutter','N'); [k.box((x,y,H+.04),(x+.6,y+.1,H+.08),'casing','N') for y in(1.1,2.32)]
 @piece('cloture')
 def _(k):
-    k.box((-.07,0,-.07),(.07,1.2,.07),'wood','B')
+    k.box((-.07,0,-.07),(.07,1.2,.07),'wood','B',cut=2)
     for y in(.45,.95): k.box((0,y,-.03),(1,y+.13,.03),'wood','EW')
 @piece('panneau')
 def _(k):   # de -0,5 a 0,5 ; « sign » : toute l'image
