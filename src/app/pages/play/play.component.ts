@@ -13,6 +13,7 @@ import {
 import { Router, RouterLink } from "@angular/router";
 import type { FrameStats } from "../../game/frame-stats";
 import { type Craft, knownSample, openCraft } from "../../game/craft";
+import { SHELF } from "../../game/map-shelf";
 import { GameRuntime } from "../../game/game-runtime";
 import type { HudState } from "../../game/hud-state";
 import { isOpen } from "../../game/ligue";
@@ -20,6 +21,7 @@ import { loadLoadout } from "../../game/loadout";
 import { loadRules } from "../../game/match-rules";
 import { Settings, loadSettings, saveSettings } from "../../game/settings";
 import { findTrial } from "../../game/trials";
+import { SAMPLES } from "../../craft/samples";
 import { CraftPanelComponent } from "../../hud/craft-panel.component";
 import { CrosshairComponent } from "../../hud/crosshair.component";
 import { DebugPanelComponent } from "../../hud/debug-panel.component";
@@ -71,6 +73,9 @@ export class PlayComponent {
 
   /** #/jeu?essai=moyenne : une carte d'essai faite de modules, contre des bots */
   readonly essai = input<string>();
+
+  /** #/jeu?carte=… : une carte enregistrée sur l'appareil, contre des bots */
+  readonly carte = input<string>();
   protected readonly craft = signal<Craft | null>(null);
 
   protected readonly state = signal<"loading" | "ready" | "failed">("loading");
@@ -102,6 +107,7 @@ export class PlayComponent {
   constructor() {
     const online = inject(OnlineService);
     const router = inject(Router);
+    const shelf = inject(SHELF);
     let left = false;
     inject(DestroyRef).onDestroy(() => {
       left = true;
@@ -121,8 +127,20 @@ export class PlayComponent {
       }
       this.host.set(party?.host ?? true);
       const sample = knownSample(this.essai());
+      const id = this.carte();
+      const plan = id === undefined ? null : (await shelf.find(id))?.plan;
+      if (left) {
+        return;
+      }
       try {
-        const craft = sample && openCraft(sample);
+        const craft = plan
+          ? openCraft(id!, plan)
+          : sample && openCraft(sample, SAMPLES[sample]);
+        if (id !== undefined && !craft?.plan.spawns.length) {
+          // (carte inconnue, illisible, ou sans aucun sol)
+          void router.navigate(["/cartes"]);
+          return;
+        }
         const runtime = await GameRuntime.start({
           canvas: this.canvas().nativeElement,
           surface: this.surface().nativeElement,

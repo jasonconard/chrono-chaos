@@ -75,6 +75,9 @@ export type Wall = Joint | readonly Cut[];
 /** Toit pentu, terrasse où l'on marche, toit plat d'un porche, ou ciel ouvert */
 export type Top = "gable" | "terrace" | "flat" | "open";
 
+/** Ce qu'on habille séparément dans une salle */
+export type Part = "walls" | "floor" | "ceiling" | "facade";
+
 /** Une salle, un couloir, un porche, une cour murée */
 export interface Hall extends Rect {
   readonly level?: number;
@@ -82,6 +85,8 @@ export interface Hall extends Rect {
   readonly tall?: 1 | 2;
   /** L'habillage : murs, sol, plafond et façade (dresses.ts) */
   readonly dress: string;
+  /** Ce qui remplace une partie de l'habillage (FINISHES, dresses.ts) */
+  readonly finish?: Readonly<Partial<Record<Part, string>>>;
   readonly walls?: Readonly<Partial<Record<Side, Wall>>>;
   /** Les côtés du second étage d'un grand hall */
   readonly upper?: Readonly<Partial<Record<Side, Wall>>>;

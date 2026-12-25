@@ -1,0 +1,166 @@
+import {
+  type Blueprint,
+  type Place,
+  type Side,
+  type Sign,
+  STOREY,
+  type Where,
+} from "./blueprint";
+import { dressOf } from "./dresses";
+import type { Built, Lattice } from "./lattice";
+import { stands } from "./stairs";
+
+/** Ce qu'on pose dans les salles, ou dehors */
+export type Contents = Pick<
+  Blueprint,
+  "things" | "signs" | "spawns" | "arms" | "kits" | "props"
+>;
+
+/** La même chose, escaliers compris */
+export type Loose = Contents & Pick<Blueprint, "flights">;
+
+/** Au millimètre : tourner et déplacer ne laissent pas de poussière dans les nombres */
+export const round = (v: number) => Math.round(v * 1000) / 1000;
+
+/** L'étage 0 ne s'écrit pas */
+export const levelled = (level: number) => ({ level: level || undefined });
+
+/** L'étage où se trouve vraiment ce qui est posé à cette hauteur */
+export const storey = (level: number, y: number) =>
+  level + Math.floor(y / STOREY + 1e-6);
+
+const WAY: Readonly<Record<Side, readonly [x: number, z: number]>> = {
+  ...{ n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] },
+};
+/** Une enseigne tient à un mur qui n'est pas plus loin derrière elle (m) */
+export const NEAR = 0.5;
+
+/** La salle où est ce point, sa terrasse comprise */
+export function homeOf(
+  lattice: Lattice,
+  { x, z, level }: Where,
+): number | null {
+  const cell = lattice.cell(level, Math.floor(x), Math.floor(z));
+  const hall = cell && lattice.halls[cell.hall];
+  if (!hall?.roof) {
+    return hall ? cell.hall : null;
+  }
+  return lattice.halls.findIndex(
+    (one) =>
+      one.x === hall.x &&
+      one.z === hall.z &&
+      one.level + one.tall === hall.level,
+  );
+}
+
+const outdoors = (hall: Built) => !!hall.roof || !!dressOf(hall).outside;
+
+/** La salle d'une enseigne : celle où on la lit ; dehors, celle du mur qui la porte */
+export function bearerOf(
+  lattice: Lattice,
+  { x, z, to }: Sign,
+  level: number,
+): number | null {
+  const cell = lattice.cell(level, Math.floor(x), Math.floor(z));
+  const hall = cell && lattice.halls[cell.hall];
+  if (hall && !outdoors(hall)) {
+    return cell.hall;
+  }
+  const [dx, dz] = WAY[to];
+  const wall = { x: x - dx * NEAR, z: z - dz * NEAR };
+  // (une façade monte plus haut que le toit : on regarde aussi l'étage du dessous)
+  return (
+    homeOf(lattice, { ...wall, level }) ??
+    homeOf(lattice, { ...wall, level: level - 1 }) ??
+    homeOf(lattice, { x, z, level })
+  );
+}
+
+/** Garde ce que `keep` accepte ; une enseigne a sa propre règle */
+export function sift(
+  { things, signs, spawns, arms, kits, props }: Contents,
+  keep: (spot: Where) => boolean,
+  hangs: (sign: Sign, level: number) => boolean,
+): Contents {
+  const here = (one: Place) => keep({ ...one, level: one.level ?? 0 });
+  return {
+    things: things?.filter(here),
+    signs: signs?.filter((one) => hangs(one, storey(one.level ?? 0, one.y))),
+    spawns: spawns.filter(here),
+    arms: arms.filter(here),
+    kits: kits?.filter(here),
+    props: props?.filter(({ x, y, z }) => keep({ x, z, level: storey(0, y) })),
+  };
+}
+
+/** Les deux ensemble, sans rien mettre deux fois */
+export const mixed = (a: Contents, b: Contents): Contents => ({
+  things: joined(a.things, b.things),
+  signs: joined(a.signs, b.signs),
+  spawns: joined(a.spawns, b.spawns) ?? [],
+  arms: joined(a.arms, b.arms) ?? [],
+  kits: joined(a.kits, b.kits),
+  props: joined(a.props, b.props),
+});
+
+export function joined<T>(
+  a: readonly T[] | undefined,
+  b: readonly T[] | undefined,
+): readonly T[] | undefined {
+  const more = b?.filter((one) => !a?.includes(one));
+  return more?.length ? [...(a ?? []), ...more] : a;
+}
+
+/** Déplace tout : `to` dit où va chaque point, `up` de combien d'étages */
+export function moved(
+  { things, signs, spawns, arms, kits, props }: Contents,
+  to: (x: number, z: number) => readonly [number, number],
+  up: number,
+): Contents {
+  const at = ({ x, z }: { x: number; z: number }) => {
+    const [i, j] = to(x, z);
+    return { x: round(i), z: round(j) };
+  };
+  const move = <T extends Place>(one: T): T => ({
+    ...one,
+    ...at(one),
+    ...levelled((one.level ?? 0) + up),
+  });
+  return {
+    things: things?.map(move),
+    signs: signs?.map(move),
+    spawns: spawns.map(move),
+    arms: arms.map(move),
+    kits: kits?.map(move),
+    props: props?.map((one) => ({
+      ...{ ...one, ...at(one) },
+      y: round(one.y + up * STOREY),
+    })),
+  };
+}
+
+/** Trie ce qui est posé : ce qui garde un sol, puis ce que ce changement laisse en l'air */
+export function sorted(
+  before: Lattice,
+  after: Lattice,
+): readonly [kept: Contents, lost: Contents] {
+  const floats = ({ x, z, level }: Where) => {
+    const [i, j] = [Math.floor(x), Math.floor(z)];
+    return (
+      !!before.cell(level, i, j) &&
+      (!after.cell(level, i, j) ||
+        (stands(before, level, i, j) && !stands(after, level, i, j)))
+    );
+  };
+  const falls = (sign: Sign, level: number) =>
+    bearerOf(after, sign, level) === null &&
+    bearerOf(before, sign, level) !== null;
+  return [
+    sift(
+      after.plan,
+      (spot) => !floats(spot),
+      (sign, level) => !falls(sign, level),
+    ),
+    sift(after.plan, floats, falls),
+  ];
+}

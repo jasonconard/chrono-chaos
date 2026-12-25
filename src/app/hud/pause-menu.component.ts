@@ -110,16 +110,10 @@ const HELP: Readonly<Record<Device, { title: string; lines: Lines }>> = {
           }
           <a
             class="button button-quiet"
-            [routerLink]="visit() ? '/reglages' : trial() ? '/ligue' : '/'"
-            [queryParams]="trial() ? { epreuve: trial()!.id } : null"
+            [routerLink]="way().to"
+            [queryParams]="way().with"
           >
-            <app-icon name="exit" />{{
-              visit()
-                ? "Choisir une autre carte"
-                : trial()
-                  ? "Quitter l’épreuve"
-                  : "Quitter la partie"
-            }}
+            <app-icon name="exit" />{{ way().name }}
           </a>
         </div>
         <section class="card">
@@ -148,6 +142,8 @@ export class PauseMenuComponent {
   readonly visit = input<MapId | null>(null);
   /** L'épreuve de la ligue en cours */
   readonly trial = input<Trial | null>(null);
+  /** La carte construite où l'on joue */
+  readonly built = input<string | null>(null);
   /** Banc d'essai : personnages ajoutés */
   readonly crowd = input(0);
   readonly settings = input.required<Settings>();
@@ -157,6 +153,23 @@ export class PauseMenuComponent {
   /** Les réglages remplacent le menu */
   protected readonly tuning = signal(false);
   protected readonly help = computed(() => HELP[this.hud().device]);
+  /** Où l'on va en quittant */
+  protected readonly way = computed(() => {
+    const [built, trial] = [this.built(), this.trial()];
+    if (built) {
+      return {
+        name: "Revenir à ma carte",
+        to: "/editeur",
+        with: { id: built },
+      };
+    }
+    if (this.visit()) {
+      return { name: "Choisir une autre carte", to: "/reglages", with: null };
+    }
+    return trial
+      ? { name: "Quitter l’épreuve", to: "/ligue", with: { epreuve: trial.id } }
+      : { name: "Quitter la partie", to: "/", with: null };
+  });
   protected readonly summary = computed(() => {
     const visit = this.visit();
     if (visit) {

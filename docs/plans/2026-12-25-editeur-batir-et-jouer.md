@@ -108,7 +108,7 @@ export function place(plan: Blueprint, stamp: Stamp, at: Where): Outcome;
 - Un escalier tient si ses 12 cases sont dans une même salle ou toutes sur le terrain, sans autre escalier, avec 2 cases libres au pied et à l'arrivée. Posé dans une salle sans rien au-dessus, il lui donne `top: "terrace"`. `stairs` : l'escalier posé ne tient pas, ou un autre ne tiendrait plus.
 - `rest` ne garde pas les escaliers qui ne tiennent plus sans la salle enlevée.
 
-- [ ] Tests, sur `GUSTAVE` (`sample-small.ts`), dont la cuisine est la salle 1 (14, 3, 6 × 6). `kindsOf(résultat, axe, ligne)`, écrite dans le test, rend les raccords de cette ligne au rez-de-chaussée :
+- [x] Tests, sur `GUSTAVE` (`sample-small.ts`), dont la cuisine est la salle 1 (14, 3, 6 × 6). `kindsOf(résultat, axe, ligne)`, écrite dans le test, rend les raccords de cette ligne au rez-de-chaussée :
 
 ```ts
 const { stamp, rest, at } = lift(GUSTAVE, { kind: "hall", at: 1 });
@@ -124,7 +124,7 @@ expect(turned(turned(turned(turned(stamp))))).toEqual(stamp);
 ```
 
   Plus, sur de petits plans écrits dans le test : un escalier dans une salle seule lui fait une terrasse ; un escalier à 1 case d'un mur au pied est refusé (`stairs`) ; poser une salle sur l'arrivée d'un escalier est refusé ; enlever la salle du haut enlève l'escalier qui y monte.
-- [ ] Les voir échouer, écrire `stamp.ts`, les voir passer. Commit « Éditeur : décoller, tourner et poser une salle ».
+- [x] Les voir échouer, écrire `stamp.ts`, les voir passer. Commit « Éditeur : décoller, tourner et poser une salle ».
 
 ### Tâche 2 : taille, hauteur, toit, habillage
 
@@ -150,7 +150,7 @@ export function setFinish(plan: Blueprint, at: number, part: Part, id: string): 
 
 **Finitions :** murs : damas rouge, rayures vertes, fleurs, lambris, rondins, planches, plâtre, pierre, brique, adobe. Sols : parquet, carrelage, dalles, terre battue. Plafonds : lattes, plâtre, bois sombre. Façades : rouge, crème, sarcelle, grange, prune, rondins, adobe. `dressOf` les ajoute par-dessus l'habillage et garde le résultat en mémoire : il est appelé pour chaque case.
 
-- [ ] Tests :
+- [x] Tests :
 
 ```ts
 const sides = (o: Outcome) => ("plan" in o ? o.plan.halls[0]! : null);
@@ -161,7 +161,7 @@ expect(resize(GUSTAVE, 0, "e", 1)).toEqual({ refused: "occupied" });
 ```
 
   Plus : en dessous de 2 cases, `resize` s'arrête à 2 ; ce qui se retrouve dehors reste sur le terrain, et disparaît s'il n'y a pas de sol ; « deux étages » est refusé (`occupied`) sous une salle ; « ciel ouvert » donne `top: "open"` ; une finition de mur change `paints.high` sans toucher à la façade.
-- [ ] Échec, code, succès. `npx ng test --include='src/app/craft/*.spec.ts'` reste vert. Commit « Éditeur : régler une salle ».
+- [x] Échec, code, succès. `npx ng test --include='src/app/craft/*.spec.ts'` reste vert. Commit « Éditeur : régler une salle ».
 
 ### Tâche 3 : les côtés de mur
 
@@ -179,8 +179,8 @@ export function setSide(plan: Blueprint, lattice: Lattice, at: number, side: Sid
 
 **Règles :** `baysOf` lit la grille, donc les ouvertures automatiques aussi (`auto`). Les murs se découpent par 2 cases depuis l'ouest ou le nord ; une case seule reste un mur qu'on ne choisit pas. `setBay` écrit le côté en entier dans la salle, et retire l'ouverture que la voisine aurait au même endroit : murer mure vraiment. `setSide` avec une ouverture en met une toutes les 3 cases, centrées ; avec un autre genre, tout le côté.
 
-- [ ] Tests : côté sud du bar de `GUSTAVE` = `wall 1, glass 2, wall 1, door 2, wall 1, glass 2, wall 1` ; côté ouest de la cuisine : une arche automatique en `at: 2` ; `setBay(…, 1, "w", …, "wall")` la mure et le côté est du bar est entièrement `wall` ; même chose quand la porte est demandée par la voisine ; `setSide(…, "s", "window")` sur 10 cases donne trois fenêtres.
-- [ ] Échec, code, succès. Commit « Éditeur : changer un côté de mur ».
+- [x] Tests : côté sud du bar de `GUSTAVE` = `wall 1, glass 2, wall 1, door 2, wall 1, glass 2, wall 1` ; côté ouest de la cuisine : une arche automatique en `at: 2` ; `setBay(…, 1, "w", …, "wall")` la mure et le côté est du bar est entièrement `wall` ; même chose quand la porte est demandée par la voisine ; `setSide(…, "s", "window")` sur 10 cases donne trois fenêtres.
+- [x] Échec, code, succès. Commit « Éditeur : changer un côté de mur ».
 
 ### Tâche 4 : les modules et leurs passages
 
@@ -197,8 +197,8 @@ export function passagesOf(plan: Blueprint, at: number): readonly { level: numbe
 
 **Les huit modules**, dans l'ordre de l'écran 1 : `petite` 4 × 4, `grande` 8 × 6, `couloir` 6 × 2, `angle` (5 × 2 et 2 × 3, ouverts entre eux), `escalier` (un escalier seul, 2 × 6), `hall` (7 × 5 sur deux étages, prolongé de 7 × 2 en bas et en mezzanine avec sa balustrade), `cour` 7 × 6 à ciel ouvert avec une entrée au sud, `cave` 5 × 4 (`sunk` : un étage sous celui qu'on regarde). Les bâtiments isolés reçoivent une porte au sud et une fenêtre au nord ; le reste s'ouvre tout seul.
 
-- [ ] Tests : chaque module se pose sur un terrain nu de 40 × 40 (la cave à -1, l'escalier dans une `grande`), donne des blocs sans chevauchement et au moins un passage, sauf cave et escalier ; `passagesOf(GUSTAVE, 1)` en compte deux.
-- [ ] Échec, code, succès. Commit « Éditeur : les huit premiers modules ».
+- [x] Tests : chaque module se pose sur un terrain nu de 40 × 40 (la cave à -1, l'escalier dans une `grande`), donne des blocs sans chevauchement et au moins un passage, sauf cave et escalier ; `passagesOf(GUSTAVE, 1)` en compte deux.
+- [x] Échec, code, succès. Commit « Éditeur : les huit premiers modules ».
 
 ### Tâche 5 : vérifier et garder les cartes
 
@@ -229,9 +229,9 @@ export const SHELF: InjectionToken<Shelf>;  // IndexedDB « chrono-cartes », si
 
 **Limites de `readBlueprint` :** version 1, nom de 1 à 24 caractères, 200 salles, 60 escaliers, 2 000 objets, 60 départs, 60 armes, 60 soins, nombres entiers sur la grille et finis ailleurs, tout dans 80 × 80 m et les niveaux -1 à 3. Habillage inconnu : `saloon`. Objet, finition ou enseigne inconnus : retirés. Deux salles au même endroit : `null`.
 
-- [ ] Tests de lecture : les trois cartes de `SAMPLES` ressortent identiques d'un aller-retour JSON ; `null` pour `null`, `{}`, `[]`, version 2, 201 salles, `x: 1.5`, `x: NaN` et deux salles superposées ; un objet inconnu disparaît sans refuser la carte.
-- [ ] Tests d'étagère, avec `MemoryShelf` et un faux stockage qui refuse : ordre, copie nommée « Le Bar 2 » puis « Le Bar 3 », carte illisible rendue avec `plan: null` et son `raw` intact après un `put` d'une autre carte, `put` refusé qui rend `false` sans exception.
-- [ ] Échec, code, succès. Vérifier IndexedDB à la main dans le navigateur : écrire, recharger, relire. Commit « Éditeur : garder ses cartes sur l'appareil ».
+- [x] Tests de lecture : les trois cartes de `SAMPLES` ressortent identiques d'un aller-retour JSON ; `null` pour `null`, `{}`, `[]`, version 2, 201 salles, `x: 1.5`, `x: NaN` et deux salles superposées ; un objet inconnu disparaît sans refuser la carte.
+- [x] Tests d'étagère, avec `MemoryShelf` et un faux stockage qui refuse : ordre, copie nommée « Le Bar 2 » puis « Le Bar 3 », carte illisible rendue avec `plan: null` et son `raw` intact après un `put` d'une autre carte, `put` refusé qui rend `false` sans exception.
+- [x] Échec, code, succès. Vérifier IndexedDB à la main dans le navigateur : écrire, recharger, relire. Commit « Éditeur : garder ses cartes sur l'appareil ».
 
 ### Tâche 6 : placer les points tout seul, et jouer
 
@@ -250,8 +250,8 @@ export function openCraft(id: string, plan: Blueprint): Craft;
 
 `#/jeu?carte=<id>` lit l'étagère, complète la carte sans l'enregistrer, et joue avec les règles de l'Arcade si le mode ne demande ni zones ni bases (`solo`, `teams`, `survival`, `countdown`, `virus`, `colossus`), sinon « Chacun pour soi ». Quitter la partie ramène à `#/editeur?id=<id>`.
 
-- [ ] Tests : `GUSTAVE` sans départ, arme ni soin en retrouve au moins 6, 4 et 2, tous reliés aller et retour, départs à 4 m au moins les uns des autres, emplacements 2 à 5 présents ; un terrain nu de 20 × 20 aussi ; une salle fermée est dans `lonely` et ne reçoit rien ; une carte sans terrain faite d'une seule salle fermée y place tout ; les points déjà posés ne bougent pas ; `openCraft` puis 60 s de partie avec 5 bots sans personne sous le sol.
-- [ ] Échec, code, succès, puis une vraie partie dans le navigateur sur une carte enregistrée. Suite de tests entière. Commit « Éditeur : jouer sur sa carte ».
+- [x] Tests : `GUSTAVE` sans départ, arme ni soin en retrouve au moins 6, 4 et 2, tous reliés aller et retour, départs à 4 m au moins les uns des autres, emplacements 2 à 5 présents ; un terrain nu de 20 × 20 aussi ; une salle fermée est dans `lonely` et ne reçoit rien ; une carte sans terrain faite d'une seule salle fermée y place tout ; les points déjà posés ne bougent pas ; `openCraft` puis 60 s de partie avec 5 bots sans personne sous le sol.
+- [x] Échec, code, succès, puis une vraie partie dans le navigateur sur une carte enregistrée. Suite de tests entière. Commit « Éditeur : jouer sur sa carte ».
 
 ---
 

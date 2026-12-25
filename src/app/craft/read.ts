@@ -1,0 +1,244 @@
+import type { PropKind, PropSpot } from "../sim/props";
+import {
+  type Blueprint,
+  type Cut,
+  FIELD,
+  type Flight,
+  type Hall,
+  type Joint,
+  LEVELS,
+  type Part,
+  type Place,
+  type Rect,
+  SIDES,
+  type Side,
+  type Sign,
+  type Thing,
+  type Top,
+  type Wall,
+  flightRect,
+} from "./blueprint";
+import { SIGNS } from "./cells";
+import { NEAR } from "./contents";
+import { DRESSES, FINISHES } from "./dresses";
+import { PIECES } from "./pieces";
+import { fits, isTaken } from "./stamp";
+import { SMALLEST } from "./tune";
+
+/** Le plus long nom d'une carte, et le plus de chaque chose qu'elle contient */
+export const LONGEST_MAP_NAME = 24;
+const MOST = {
+  ...{ halls: 200, flights: 60, things: 2000, signs: 200, props: 500 },
+  ...{ spawns: 60, arms: 60, kits: 60 },
+} as const;
+/** Rien ne se pose plus haut, ni n'est plus grand (m) */
+const TALL = 20;
+
+const JOINTS: readonly Joint[] = [
+  ...(["wall", "none", "door", "arch", "window", "glass"] as const),
+  ...(["rail", "parapet"] as const),
+];
+const TOPS: readonly Top[] = ["gable", "terrace", "flat", "open"];
+const PARTS: readonly Part[] = ["walls", "floor", "ceiling", "facade"];
+const KINDS: Readonly<Record<PropKind, true>> = {
+  ...{ screen: true, neon: true, plant: true, bottle: true, lamp: true },
+  ...{ vase: true, frame: true, bauble: true, jug: true, melon: true },
+};
+
+/** Cette carte est abîmée, ou vient d'une version qu'on ne connaît pas */
+class Unreadable extends Error {}
+const refuse = (): never => {
+  throw new Unreadable();
+};
+
+type Raw = Readonly<Record<string, unknown>>;
+const objectOf = (value: unknown): Raw =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Raw)
+    : refuse();
+const number = (value: unknown, low: number, high: number): number =>
+  typeof value === "number" && value >= low && value <= high ? value : refuse();
+const whole = (value: unknown, low: number, high: number): number =>
+  Number.isInteger(value) ? number(value, low, high) : refuse();
+const oneOf = <T>(known: readonly T[], value: unknown): T =>
+  known.includes(value as T) ? (value as T) : refuse();
+const has = (known: object, id: unknown): id is string =>
+  typeof id === "string" && Object.hasOwn(known, id);
+
+function listOf<T>(
+  value: unknown,
+  most: number,
+  read: (one: Raw) => T | null,
+): T[] {
+  return Array.isArray(value) && value.length <= most
+    ? value.flatMap((one) => read(objectOf(one)) ?? [])
+    : refuse();
+}
+
+/** Ce qui peut manquer : absent, il ne s'écrit pas */
+function some<K extends string, T>(
+  from: Raw,
+  key: K,
+  read: (value: unknown) => T | undefined,
+): { [key in K]?: T } {
+  const value = from[key] === undefined ? undefined : read(from[key]);
+  return (value === undefined ? {} : { [key]: value }) as { [key in K]?: T };
+}
+
+const readLevel = (value: unknown) => whole(value, LEVELS.low, LEVELS.high);
+const readSide = (value: unknown): Side => oneOf(SIDES, value);
+const readRect = ({ x, z, w, d }: Raw): Rect => ({
+  ...{ x: whole(x, 0, FIELD), z: whole(z, 0, FIELD) },
+  ...{ w: whole(w, SMALLEST, FIELD), d: whole(d, SMALLEST, FIELD) },
+});
+
+/** Une place libre, en mètres ; `out` : de combien elle peut dépasser du terrain */
+const readPlace = (from: Raw, out = 0): Place => ({
+  x: number(from["x"], -out, FIELD + out),
+  z: number(from["z"], -out, FIELD + out),
+  ...some(from, "level", readLevel),
+});
+
+const readWall = (value: unknown): Wall =>
+  typeof value === "string"
+    ? oneOf(JOINTS, value)
+    : listOf(value, FIELD, (cut): Cut => ({
+        ...{ at: whole(cut["at"], 0, FIELD), kind: oneOf(JOINTS, cut["kind"]) },
+        ...some(cut, "long", (long) => whole(long, 1, FIELD)),
+      }));
+
+const readWalls = (value: unknown): NonNullable<Hall["walls"]> => {
+  const from = objectOf(value);
+  return Object.assign(
+    {},
+    ...SIDES.map((side) => some(from, side, readWall)),
+  ) as NonNullable<Hall["walls"]>;
+};
+
+/** Les finitions inconnues s'en vont ; sans aucune, il ne reste que l'habillage */
+function readFinish(value: unknown): Hall["finish"] {
+  const from = objectOf(value);
+  const known = PARTS.filter((part) => has(FINISHES[part], from[part]));
+  return known.length > 0
+    ? Object.fromEntries(known.map((part) => [part, from[part]]))
+    : undefined;
+}
+
+function readHall(from: Raw): Hall {
+  const hall: Hall = {
+    ...readRect(from),
+    ...some(from, "level", readLevel),
+    ...some(from, "tall", (tall) => oneOf([1, 2] as const, tall)),
+    dress: has(DRESSES, from["dress"]) ? from["dress"] : "saloon",
+    ...some(from, "finish", readFinish),
+    ...some(from, "walls", readWalls),
+    ...some(from, "upper", readWalls),
+    ...some(from, "top", (top) => oneOf(TOPS, top)),
+    ...some(from, "rim", (rim) => oneOf(["parapet", "rail"] as const, rim)),
+    ...some(from, "front", readSide),
+  };
+  return fits({}, hall) ? hall : refuse();
+}
+
+function readFlight(from: Raw): Flight {
+  const flight: Flight = {
+    x: whole(from["x"], 0, FIELD),
+    z: whole(from["z"], 0, FIELD),
+    ...some(from, "level", readLevel),
+    to: readSide(from["to"]),
+  };
+  const { level } = flight;
+  return fits({}, { ...flightRect(flight), level, tall: 2 })
+    ? flight
+    : refuse();
+}
+
+function readThing(from: Raw): Thing | null {
+  const piece = PIECES.find((one) => one === from["piece"]);
+  return piece === undefined
+    ? null
+    : {
+        ...{ piece, ...readPlace(from) },
+        ...some(from, "y", (y) => number(y, -TALL, TALL)),
+        ...some(from, "turn", (turn) => number(turn, -1e6, 1e6)),
+        ...some(from, "scale", (scale) => number(scale, 0.05, TALL)),
+        ...some(from, "circuit", (id) => oneOf([0, 1, 2] as const, id)),
+      };
+}
+
+function readSign(from: Raw): Sign | null {
+  const { image, y, to, wide, high } = from;
+  return has(SIGNS, image)
+    ? {
+        // (accrochée au mur, elle peut dépasser un peu du terrain)
+        ...{ image, ...readPlace(from, NEAR), to: readSide(to) },
+        y: number(y, -TALL, TALL),
+        ...{ wide: number(wide, 0.05, TALL), high: number(high, 0.05, TALL) },
+      }
+    : null;
+}
+
+function readProp(from: Raw): PropSpot | null {
+  const { kind, x, y, z, size } = from;
+  if (!has(KINDS, kind)) {
+    return null;
+  }
+  const [a, b, c] = Array.isArray(size) ? (size as unknown[]) : [];
+  const long = (value: unknown) => number(value, 0.01, TALL);
+  return {
+    kind: kind as PropKind,
+    ...{ x: number(x, 0, FIELD), y: number(y, -TALL, TALL) },
+    ...{ z: number(z, 0, FIELD), size: [long(a), long(b), long(c)] },
+    ...some(from, "turn", (turn) => number(turn, -1e3, 1e3)),
+  };
+}
+
+/**
+ * Une carte enregistrée ou reçue, vérifiée et recopiée ; nulle si elle est abîmée ou
+ * trop grande. Ce qu'on ne connaît pas s'en va sans la refuser.
+ */
+export function readBlueprint(value: unknown): Blueprint | null {
+  try {
+    const from = objectOf(value);
+    const { version, name, halls, spawns, arms } = from;
+    const named =
+      typeof name === "string" &&
+      name.trim() !== "" &&
+      name.length <= LONGEST_MAP_NAME;
+    if (version !== 1 || !named) {
+      return null;
+    }
+    const rooms = listOf(halls, MOST.halls, readHall);
+    if (rooms.some((hall, k) => isTaken(rooms.slice(0, k), hall))) {
+      return null;
+    }
+    return {
+      ...{ version, name },
+      ...some(from, "ground", (ground) => {
+        const rect = readRect(objectOf(ground));
+        return fits({}, rect) ? rect : refuse();
+      }),
+      halls: rooms,
+      ...some(from, "flights", (all) => listOf(all, MOST.flights, readFlight)),
+      ...some(from, "things", (all) => listOf(all, MOST.things, readThing)),
+      ...some(from, "signs", (all) => listOf(all, MOST.signs, readSign)),
+      spawns: listOf(spawns, MOST.spawns, (one) => readPlace(one)),
+      arms: listOf(arms, MOST.arms, (one) => ({
+        ...readPlace(one),
+        slot: oneOf([2, 3, 4, 5] as const, one["slot"]),
+      })),
+      ...some(from, "kits", (all) =>
+        listOf(all, MOST.kits, (one) => ({
+          ...readPlace(one),
+          gives: oneOf(["health", "armor"] as const, one["gives"]),
+        })),
+      ),
+      ...some(from, "props", (all) => listOf(all, MOST.props, readProp)),
+    };
+  } catch (error) {
+    if (error instanceof Unreadable) {
+      return null;
+    }
+    throw error;
+  }
+}

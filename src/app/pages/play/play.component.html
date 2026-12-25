@@ -26,7 +26,9 @@
   <app-debug-panel [stats]="stats()" [link]="link()" />
 }
 @if (craft(); as c) {
-  <app-craft-panel [craft]="c" [stats]="stats()" />
+  @if (essai() || settings().fps) {
+    <app-craft-panel [craft]="c" [stats]="stats()" />
+  }
 }
 @switch (state()) {
   @case ("loading") {
@@ -57,6 +59,7 @@
         [online]="mode() === 'en-ligne'"
         [host]="host()"
         [lost]="hud()?.online === 'lost'"
+        [built]="carte() ?? null"
         (again)="again()"
       />
     } @else if (hud()?.finale && !hud()?.paused) {
@@ -67,6 +70,7 @@
         [versus]="mode() !== 'cibles' && !visit() && !trial() && host()"
         [visit]="visit()"
         [trial]="trial()"
+        [built]="carte() ?? null"
         [bench]="!mode() && !trial() && settings().fps"
         [crowd]="crowd()"
         [settings]="settings()"

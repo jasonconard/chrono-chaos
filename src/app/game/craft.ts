@@ -1,7 +1,9 @@
+import { fillPoints } from "../craft/auto";
 import type { Blueprint } from "../craft/blueprint";
 import { buildRoom } from "../craft/build-room";
 import { SAMPLES, type SampleId } from "../craft/samples";
 import type { Room } from "../sim/room";
+import type { GameMode } from "../sim/world";
 import { FIRST_RULES, type MatchRules } from "./match-rules";
 
 /** Les durées et le poids d'une carte faite de modules, pour les lire sur le téléphone */
@@ -29,9 +31,10 @@ export interface CraftReport {
   triangles?: number;
 }
 
-/** Une carte d'essai ouverte : son plan, son arène, ses mesures et ses interrupteurs */
+/** Une carte ouverte : son plan, son arène, ses mesures et ses interrupteurs */
 export interface Craft {
-  readonly id: SampleId;
+  /** Une carte d'essai (samples.ts), ou une carte enregistrée (map-shelf.ts) */
+  readonly id: string;
   readonly plan: Blueprint;
   readonly room: Room;
   readonly report: CraftReport;
@@ -41,12 +44,19 @@ export interface Craft {
 
 const opened = new WeakMap<Room, Craft>();
 
-export const knownSample = (id: string | undefined): SampleId | null =>
-  id !== undefined && id in SAMPLES ? (id as SampleId) : null;
+/** Les modes qui ne demandent ni zones, ni bases, ni objets posés sur la carte */
+const PLAYABLE: readonly GameMode[] = [
+  ...(["solo", "teams", "survival"] as const),
+  ...(["countdown", "virus", "colossus"] as const),
+];
 
-export function openCraft(id: SampleId): Craft {
+export const knownSample = (id: string | undefined): SampleId | null =>
+  id !== undefined && Object.hasOwn(SAMPLES, id) ? (id as SampleId) : null;
+
+/** Ouvre une carte pour y jouer : ce qui manque (départs, armes, soins) se place tout seul */
+export function openCraft(id: string, from: Blueprint): Craft {
+  const { plan } = fillPoints(from);
   const start = performance.now();
-  const plan: Blueprint = SAMPLES[id];
   const room = buildRoom(plan);
   const report: CraftReport = { blocks: performance.now() - start };
   const craft: Craft = { id, plan, room, report, power: [1, 1, 1] };
@@ -54,11 +64,11 @@ export function openCraft(id: SampleId): Craft {
   return craft;
 }
 
-/** Une carte d'essai n'a ni zones, ni bases, ni entrées de horde : chacun pour soi */
-export const craftRules = (rules: MatchRules | null): MatchRules => ({
-  ...FIRST_RULES,
-  bots: rules?.bots ?? FIRST_RULES.bots,
-});
+/** Les règles de l'Arcade ; si une carte construite n'a pas ce que le mode demande, chacun pour soi */
+export const craftRules = (rules: MatchRules | null): MatchRules =>
+  rules && PLAYABLE.includes(rules.mode)
+    ? rules
+    : { ...FIRST_RULES, bots: rules?.bots ?? FIRST_RULES.bots };
 
 /** La carte d'où vient cette arène ; nulle pour une carte officielle */
 export const craftOf = (room: Room): Craft | null => opened.get(room) ?? null;

@@ -1,5 +1,6 @@
 import {
   Blueprint,
+  Cut,
   FLIGHT,
   Hall,
   Joint,
@@ -52,21 +53,28 @@ const AFTER: Readonly<Record<Axis, readonly [Side, Side]>> = {
   ...{ x: ["s", "n"], z: ["e", "w"] },
 };
 
+/** Combien de cases prend une ouverture */
+export const sizeOf = ({ kind, long }: Cut): number =>
+  isOpening(kind) ? 2 : (long ?? 1);
+
+/** Un côté de `long` cases, ouverture par ouverture ; le reste est un mur */
+export function cutsOf(wall: Wall, long: number): readonly Cut[] {
+  if (typeof wall !== "string") {
+    return wall;
+  }
+  return isOpening(wall)
+    ? [{ at: Math.floor((long - 2) / 2), kind: wall }]
+    : [{ at: 0, kind: wall, long }];
+}
+
 /** Ce qu'une salle demande à cette case de ce côté ; nul : comme l'appareil veut */
 function wish(wall: Wall | undefined, at: number, long: number): Wish | null {
   if (wall === undefined) {
     return null;
   }
-  const cuts =
-    typeof wall !== "string"
-      ? wall
-      : isOpening(wall)
-        ? [{ at: Math.floor((long - 2) / 2), kind: wall }]
-        : [{ at: 0, kind: wall, long }];
-  const cut = cuts.find((one) => {
-    const size = isOpening(one.kind) ? 2 : (one.long ?? 1);
-    return at >= one.at && at < one.at + size;
-  });
+  const cut = cutsOf(wall, long).find(
+    (one) => at >= one.at && at < one.at + sizeOf(one),
+  );
   return cut
     ? {
         kind: cut.kind,
@@ -98,6 +106,9 @@ export class Lattice {
       ...plan.halls,
       ...flights.map(flightRect),
     ];
+    if (rects.length === 0) {
+      rects.push({ x: 0, z: 0, w: 0, d: 0 });
+    }
     const x = Math.min(...rects.map((r) => r.x));
     const z = Math.min(...rects.map((r) => r.z));
     this.bounds = {
@@ -219,9 +230,11 @@ export class Lattice {
         }
       });
       if (bare) {
-        const { x, z, w, d, dress, rim } = hall;
+        const { x, z, w, d, dress, rim, finish } = hall;
+        const facade = finish?.facade;
         roofs.push({
           ...{ x, z, w, d, dress, rim, level },
+          ...(facade ? { finish: { facade } } : {}),
           ...{ tall: 1, top: "open", roof: true },
         });
       }
@@ -395,6 +408,14 @@ export function cutaway(lattice: Lattice, level: number): Grid {
     roofed: (at, i, j) => at < level && !!lattice.cell(at + 1, i, j)?.floor,
   };
 }
+
+/** Ces deux rectangles ont au moins une case en commun */
+export const crosses = (a: Rect, b: Rect): boolean =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.z < b.z + b.d && b.z < a.z + a.d;
+
+/** Le premier rectangle est tout entier dans le second */
+export const inside = (a: Rect, b: Rect): boolean =>
+  a.x >= b.x && a.z >= b.z && a.x + a.w <= b.x + b.w && a.z + a.d <= b.z + b.d;
 
 /** Toutes les cases d'un rectangle */
 export function each(

@@ -1,0 +1,128 @@
+import type { Block } from "../sim/room";
+import type { Blueprint } from "./blueprint";
+import { buildRoom } from "./build-room";
+import { Lattice } from "./lattice";
+import { MODULES, passagesOf } from "./modules";
+import { GUSTAVE } from "./sample-small";
+import { type Outcome, place, turned } from "./stamp";
+import { resize } from "./tune";
+
+const BARE: Blueprint = {
+  ...{ version: 1, name: "essai", halls: [], spawns: [], arms: [] },
+  ground: { x: 0, z: 0, w: 40, d: 40 },
+};
+const done = (outcome: Outcome): Blueprint => {
+  if ("refused" in outcome) {
+    throw new Error(outcome.refused);
+  }
+  return outcome.plan;
+};
+const moduleOf = (id: string) => MODULES.find((one) => one.id === id)!;
+const over = (a: Block, b: Block) =>
+  [0, 1, 2].every(
+    (k) => a.min[k]! < b.max[k]! - 1e-6 && b.min[k]! < a.max[k]! - 1e-6,
+  );
+const clashes = (plan: Blueprint) => {
+  const solid = buildRoom(plan).blocks.filter(({ open }) => !open);
+  return solid.flatMap((a, i) => solid.slice(i + 1).filter((b) => over(a, b)));
+};
+
+describe("les modules", () => {
+  it("sont huit, dans l'ordre de la bande", () => {
+    expect(MODULES.map(({ id }) => id)).toEqual([
+      ...["petite", "grande", "couloir", "angle"],
+      ...["escalier", "hall", "cour", "cave"],
+    ]);
+    expect(MODULES.map(({ stamp: { w, d } }) => [w, d])).toEqual([
+      [4, 4],
+      [8, 6],
+      [6, 2],
+      [5, 5],
+      [2, 6],
+      [7, 7],
+      [7, 6],
+      [5, 4],
+    ]);
+  });
+
+  for (const { id, stamp, sunk } of MODULES) {
+    it(`${id} : se pose sur un terrain nu, dans les quatre sens`, () => {
+      // (un escalier monte du dehors sur le toit d'une grande salle)
+      const climbs = id === "escalier";
+      const grande = moduleOf("grande").stamp;
+      const base = climbs
+        ? done(place(BARE, grande, { x: 10, z: 4, level: 0 }))
+        : BARE;
+      let one = stamp;
+      for (let quarter = 0; quarter < (climbs ? 1 : 4); quarter++) {
+        const at = { x: 10, z: 10, level: sunk ? -1 : 0 };
+        const plan = done(place(base, one, at));
+        expect(clashes(plan)).toEqual([]);
+        if (!climbs && !sunk) {
+          expect(passagesOf(plan, 0).length).toBeGreaterThan(0);
+        }
+        one = turned(one);
+      }
+    });
+  }
+
+  it("un escalier tient aussi dans une salle assez longue", () => {
+    const large = done(
+      place(BARE, moduleOf("grande").stamp, { x: 10, z: 4, level: 0 }),
+    );
+    const { stamp } = moduleOf("escalier");
+    const at = { x: 11, z: 6, level: 0 };
+    // Il lui faut dix cases : deux au pied, six de marches, deux en haut
+    expect(place(large, stamp, at)).toEqual({ refused: "stairs" });
+    const longer = done(resize(large, 0, "s", 4));
+    const plan = done(place(longer, stamp, at));
+    expect(plan.halls[0]!.top).toBe("terrace");
+    expect(clashes(plan)).toEqual([]);
+  });
+
+  it("l'angle est ouvert entre ses deux bras, et le hall sur sa mezzanine", () => {
+    const at = { x: 10, z: 10, level: 0 };
+    const angle = new Lattice(done(place(BARE, moduleOf("angle").stamp, at)));
+    expect(angle.edge(0, "x", 10, 12).kind).toBe("none");
+    const hall = new Lattice(done(place(BARE, moduleOf("hall").stamp, at)));
+    expect(hall.edge(0, "x", 12, 12).kind).toBe("none");
+    expect(hall.edge(1, "x", 12, 12).kind).toBe("rail");
+    expect(hall.cell(1, 12, 14)?.floor).toBe(false);
+    expect(hall.cell(1, 12, 11)?.floor).toBe(true);
+  });
+});
+
+describe("les passages d'une salle", () => {
+  it("sont ses portes et ses arches, une fois chacune", () => {
+    // La porte de service de la cuisine, et l'arche du bar
+    expect(passagesOf(GUSTAVE, 1)).toEqual([
+      { level: 0, axis: "z", i: 14, j: 5 },
+      { level: 0, axis: "z", i: 20, j: 5 },
+    ]);
+    // (la cuisine, la porte de côté, et celle du porche)
+    expect(passagesOf(GUSTAVE, 0)).toHaveLength(3);
+  });
+
+  it("s'ouvrent sur tous les étages d'un grand hall", () => {
+    const tall: Blueprint = {
+      ...BARE,
+      halls: [
+        { x: 4, z: 4, w: 6, d: 6, tall: 2, dress: "saloon" },
+        {
+          ...{ x: 10, z: 4, w: 4, d: 6, level: 1, dress: "saloon" },
+          walls: { w: "arch" },
+        },
+      ],
+    };
+    // (l'arche donne sur le vide du hall : elle est murée)
+    expect(passagesOf(tall, 0)).toEqual([]);
+    const flat = {
+      ...tall,
+      halls: [
+        { ...tall.halls[0]!, level: 1, tall: 1 as const },
+        tall.halls[1]!,
+      ],
+    };
+    expect(passagesOf(flat, 0)).toEqual([{ level: 1, axis: "z", i: 10, j: 6 }]);
+  });
+});
