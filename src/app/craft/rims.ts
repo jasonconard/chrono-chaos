@@ -20,6 +20,19 @@ export const WALL = { thick: 0.5, high: FREE_WALL } as const;
 export const ROCKS = { thick: 1.5, wide: [1.8, 3.2], high: [2.5, 4] } as const;
 /** Du côté du vide, le sol d'en bas (m) */
 export const CLIFF = 18;
+/**
+ * L'escarpement du lointain, du bord au pied : ce qu'il avance, et sa hauteur (m). La
+ * falaise d'une carte finit sur ce profil là où un côté fermé lui succède.
+ */
+export const SCARP = [
+  ...([
+    [0, 0],
+    [0.65, -4.3],
+    [1.2, -8],
+    [1.7, -12.5],
+    [2.55, -CLIFF],
+  ] as const),
+] as const;
 /** Les bots ne marchent pas si près du vide (m) */
 export const SHORE = 1;
 /** À côté d'un vide, un bord continue d'autant : on ne le contourne pas en sautant (m) */
@@ -113,6 +126,16 @@ export function chance(a: number, b: number): number {
   t = Math.imul(t ^ (t >>> 15), 0x2c1b3c6d);
   t = Math.imul(t ^ (t >>> 12), 0x297a2d39);
   return ((t ^ (t >>> 15)) >>> 0) / 4294967296;
+}
+
+/** Ce qu'avance l'escarpement à cette hauteur (m) */
+export function scarpAt(y: number): number {
+  const next = SCARP.findIndex(([, low]) => low <= y);
+  if (next <= 0) {
+    return next === 0 ? 0 : SCARP.at(-1)![0];
+  }
+  const [[a, top], [b, low]] = [SCARP[next - 1]!, SCARP[next]!];
+  return a + ((b - a) * (y - top)) / (low - top);
 }
 
 const cm = (v: number) => Math.round(v * 100) / 100;

@@ -3,7 +3,7 @@ import type { KitPart } from "./kit";
 import { Lattice } from "./lattice";
 import { type Placed, placePieces } from "./place-pieces";
 import { rimParts } from "./rim-pieces";
-import { CLIFF, WALL, cornerRock, flanksOf, rocksOf } from "./rims";
+import { CLIFF, WALL, cornerRock, flanksOf, rocksOf, scarpAt } from "./rims";
 import { weld } from "./weld";
 
 type Edges = NonNullable<Blueprint["edges"]>;
@@ -170,6 +170,52 @@ describe("les pièces d'un bord", () => {
       return n === 1 && Math.min(...ys) > -CLIFF + 0.01 && Math.max(...ys) > 0;
     });
     expect(open).toEqual([]);
+  });
+
+  it("une falaise finit sur l'escarpement du lointain, contre un côté fermé", () => {
+    for (const other of ["fence", "wall", "rocks"] as const) {
+      for (const flip of [false, true]) {
+        const edges = { s: "void", w: other, e: other } as const;
+        const all = placed(plan(edges, { w: flip ? 21 : 20 }))
+          .filter(({ piece }) => /^rive-falaise.*:(so|os):/.test(piece))
+          .map(({ piece }) => piece);
+        expect(all).toHaveLength(2);
+        for (const piece of all) {
+          const first = /:so:/.test(piece);
+          const points = rimParts(piece)!.flatMap(({ places }) =>
+            Array.from({ length: places.length / 3 }, (_, i) => [
+              ...places.slice(3 * i, 3 * i + 3),
+            ]),
+          ) as [number, number, number][];
+          const xs = points.map(([x]) => x);
+          const end = first ? Math.min(...xs) : Math.max(...xs);
+          const edge = points.filter(
+            ([x, y]) => Math.abs(x - end) < 1e-6 && y < -0.1,
+          );
+          expect(new Set(edge.map(([, y]) => y)).size).toBe(6);
+          for (const [, y, z] of edge) {
+            // (une pièce est posée un centimètre en deçà de la ligne)
+            expect(-z - 0.01, `${piece} ${y}`).toBeCloseTo(scarpAt(y), 3);
+          }
+        }
+      }
+    }
+  });
+
+  it("se voient d'en bas, et du dehors : la falaise tourne le dos à la carte", () => {
+    for (const horizon of ["town", "tower"] as const) {
+      const some = placed(plan({ n: "void" }, { mood: { horizon } }));
+      const steep = some
+        .filter(({ piece }) => /^rive-(falaise|corniche)/.test(piece))
+        .flatMap(({ piece }) => rimParts(piece)!)
+        .flatMap(({ normals }) =>
+          Array.from({ length: normals.length / 3 }, (_, i) => i)
+            .filter((i) => Math.abs(normals[3 * i + 1]!) < 0.7)
+            .map((i) => normals[3 * i + 2]!),
+        );
+      expect(steep.length).toBeGreaterThan(20);
+      expect(Math.max(...steep)).toBeLessThan(0);
+    }
   });
 
   it("ne débordent pas dans une salle posée tout au bord", () => {

@@ -14,6 +14,7 @@ import {
   eraOf,
   flanksOf,
   rocksOf,
+  scarpAt,
 } from "./rims";
 import { houseRect } from "./house-list";
 import { inside } from "./lattice";
@@ -321,15 +322,12 @@ const BANK: readonly Step[] = [
   { y: -12.5, out: 1.1, rough: 1.2, slot: "skirt", wide: true },
   { y: -CLIFF, out: 2.4, rough: 1, slot: "skirt", wide: true },
 ];
-/** Le bord d'un toit d'immeuble : une corniche, puis trois étages de vitres */
+/** Le bord d'un toit d'immeuble : une corniche. Sa façade est au lointain (render/horizon.ts) */
 const CORNICE: readonly Step[] = [
   { y: 0.07, out: 0.3, rough: 0, slot: "corner" },
-  { y: -0.8, out: 0.3, rough: 0, slot: "corner" },
-  { y: -0.8, out: 0, rough: 0, slot: "skirt" },
-  ...[0, 1, 2].flatMap((n): readonly Step[] => [
-    { y: -2.5 - 3.8 * n, out: 0, rough: 0, slot: "siding" },
-    { y: -4.6 - 3.8 * n, out: 0, rough: 0, slot: "skirt" },
-  ]),
+  { y: -0.55, out: 0.3, rough: 0, slot: "corner" },
+  { y: -0.8, out: 0.02, rough: 0, slot: "skirt" },
+  { y: -1.4, out: 0.02, rough: 0, slot: "skirt" },
 ];
 
 /** Comment finit un tronçon de falaise : le bord continue, tourne, ou s'arrête droit */
@@ -358,6 +356,11 @@ function ledge(
     /** Où passe cette arête à cette hauteur ; à un coin, elle suit la diagonale */
     const at = (row: number): Point => {
       const { y, out, rough } = steps[row]!;
+      // (contre un côté fermé, l'escarpement du lointain prend la suite)
+      const stop = (first && start === "stop") || (last && end === "stop");
+      if (stop && !smooth && !(flush[c] && y > -1)) {
+        return [run, y, -scarpAt(y) - SILL];
+      }
       const plain = first || last;
       const far = out + (plain ? rough / 2 : rough * chance(own, 20 + row));
       const turned =
@@ -408,7 +411,7 @@ function ledge(
       const [a, b] = [rows[row + 1]![c]!, rows[row + 1]![next]!];
       const [d, e] = [rows[row]![c]!, rows[row]![next]!];
       const slip = chance(seed + c, 50 + row);
-      mold.quad(steps[row + 1]!.slot, a, b, e, d, slip);
+      mold.quad(steps[row + 1]!.slot, b, a, d, e, slip);
     }
   }
   return mold.done();
@@ -487,9 +490,9 @@ const RIM_DRESSES: Readonly<Record<Era, Dress>> = {
     step: ["rock", "#f4d8bc"],
     roof: ["rock", "#ffe6c4"],
     floor: ["rock", "#ffdcb8"],
-    high: ["rock", "#ffe2c6"],
-    low: ["rock", "#dcb8a0"],
-    skirt: ["rock", "#a88880"],
+    high: ["rock", "#fff0dc"],
+    low: ["rock", "#f6d8c2"],
+    skirt: ["rock", "#dcb8a6"],
   }),
   castle: paints("stone", {
     base: ["field", "#9298a8"],
@@ -500,9 +503,9 @@ const RIM_DRESSES: Readonly<Record<Era, Dress>> = {
     step: ["bone", "#868c9e"],
     roof: ["trim", "#eef4ff"],
     floor: ["trim", "#e2eaf8"],
-    high: ["bone", "#8e94a6"],
-    low: ["bone", "#747a8e"],
-    skirt: ["bone", "#565c72"],
+    high: ["bone", "#a2a8ba"],
+    low: ["bone", "#9097aa"],
+    skirt: ["bone", "#7c8398"],
   }),
   tower: paints("wall", {
     base: ["trim", "#5c626c"],
@@ -526,9 +529,9 @@ const RIM_DRESSES: Readonly<Record<Era, Dress>> = {
     step: ["bone", "#7c7a7e"],
     roof: ["bone", "#94929a"],
     floor: ["stone", "#8e8a90"],
-    high: ["brick", "#b89a90"],
-    low: ["brick", "#94807c"],
-    skirt: ["bone", "#57545c"],
+    high: ["brick", "#c0a298"],
+    low: ["brick", "#b0958c"],
+    skirt: ["brick", "#948280"],
   }),
   planet: paints("rock", {
     base: ["rock", "#a85c50"],
@@ -539,9 +542,9 @@ const RIM_DRESSES: Readonly<Record<Era, Dress>> = {
     step: ["rock", "#e08870"],
     roof: ["rock", "#f8a888"],
     floor: ["rock", "#f0a080"],
-    high: ["rock", "#e89478"],
-    low: ["rock", "#b86c5c"],
-    skirt: ["rock", "#84504c"],
+    high: ["rock", "#f6a486"],
+    low: ["rock", "#e2907a"],
+    skirt: ["rock", "#c47c72"],
   }),
   manor: paints("stone", {
     base: ["field", "#7c8478"],
@@ -552,9 +555,9 @@ const RIM_DRESSES: Readonly<Record<Era, Dress>> = {
     step: ["bone", "#7a8074"],
     roof: ["bone", "#728a4c"],
     floor: ["bone", "#7c8a5c"],
-    high: ["bone", "#868a7a"],
-    low: ["bone", "#6c7066"],
-    skirt: ["bone", "#4e5250"],
+    high: ["bone", "#9a9e8c"],
+    low: ["bone", "#888c80"],
+    skirt: ["bone", "#70746e"],
   }),
 };
 
