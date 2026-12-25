@@ -12,6 +12,10 @@ const BEDS: Record<LoopName, number> = {
   ...{ fire: 0.16, brew: 0.2 },
 };
 const PASSING = 0.4;
+/** La pluie, discrète : on doit entendre les pas */
+const RAIN = 0.15;
+/** Sa boucle (s), et combien de gouttes s'y détachent */
+const [SPELL, PATTER] = [3, 520];
 
 interface Bed {
   readonly gain: GainNode;
@@ -26,6 +30,7 @@ export class Ambience {
   private readonly abort = new AbortController();
   private bank: AudioBuffer | null = null;
   private beds: ReadonlyMap<LoopName, Bed> | null = null;
+  private rain: Bed | null = null;
   private age = 0;
   /** Le vent forcit pendant une tempête (1 : comme d'habitude) */
   swell = 1;
@@ -68,6 +73,11 @@ export class Ambience {
       side.pan.setTargetAtTime(pan, now, 0.05);
       filter.frequency.setTargetAtTime(bright, now, GLIDE);
     }
+    if (this.rain && scape.rain) {
+      const { volume, bright } = scape.rain;
+      this.rain.gain.gain.setTargetAtTime(RAIN * volume, now, GLIDE);
+      this.rain.filter.frequency.setTargetAtTime(bright, now, GLIDE);
+    }
     const cue = this.chance.step(this.age, ear, scape.roof);
     this.age = 0;
     if (cue) {
@@ -107,19 +117,27 @@ export class Ambience {
       return;
     }
     this.bank = bank;
+    if (this.scenery.rain) {
+      this.rain = this.loop(downpour(this.context), 0, SPELL);
+    }
     const names: LoopName[] = ["wind"];
     names.push(...this.scenery.hums.map(({ name }) => name));
-    this.beds = new Map(names.map((name) => [name, this.loop(name)]));
+    this.beds = new Map(
+      names.map((name) => {
+        const [at, length] = AIR[name];
+        return [name, this.loop(bank, at, length)];
+      }),
+    );
   }
 
-  private loop(name: LoopName): Bed {
+  /** Fait tourner sans fin ce bout d'enregistrement, muet pour l'instant */
+  private loop(from: AudioBuffer, at: number, length: number): Bed {
     const { context } = this;
-    const [at, length] = AIR[name];
     const source = context.createBufferSource();
     const filter = context.createBiquadFilter();
     const gain = context.createGain();
     const side = context.createStereoPanner();
-    source.buffer = this.bank;
+    source.buffer = from;
     source.loop = true;
     source.loopStart = at;
     source.loopEnd = at + length;
@@ -130,4 +148,24 @@ export class Ambience {
     source.start(0, at + Math.random() * length);
     return { gain, side, filter };
   }
+}
+
+/** Une averse, fabriquée ici : un souffle, et des gouttes qui claquent */
+function downpour(context: AudioContext): AudioBuffer {
+  const { sampleRate } = context;
+  const buffer = context.createBuffer(1, SPELL * sampleRate, sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    data[i] = (Math.random() * 2 - 1) * 0.3;
+  }
+  for (let k = 0; k < PATTER; k++) {
+    const from = Math.floor(Math.random() * data.length);
+    const loud = 0.15 + Math.random() ** 3 * 0.7;
+    const long = (0.002 + Math.random() * 0.006) * sampleRate;
+    for (let i = 0; i < long; i++) {
+      const at = (from + i) % data.length;
+      data[at]! += (Math.random() * 2 - 1) * loud * (1 - i / long) ** 2;
+    }
+  }
+  return buffer;
 }

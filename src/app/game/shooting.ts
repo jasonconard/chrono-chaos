@@ -291,7 +291,11 @@ export class Shooting {
       stage.scene.add(decor.root);
       const { id, blocks } = world.room;
       const scenery = SCENERY[id === "hall" || id === "craft" ? "town" : id];
-      this.air = this.sounds.live(blocks, scenery);
+      const wet = craftOf(world.room)?.plan.mood?.weather === "rain";
+      this.air = this.sounds.live(
+        blocks,
+        wet ? { ...scenery, rain: true } : scenery,
+      );
       decor.onNoise = (name, x, z) =>
         this.air?.play({ name, ...this.heard({ x, z }) });
     }

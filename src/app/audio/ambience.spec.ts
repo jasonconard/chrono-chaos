@@ -71,6 +71,27 @@ describe("ambiance de la ville", () => {
   });
 });
 
+describe("la pluie", () => {
+  const rainy = { ...SCENERY.town, rain: true } as const;
+
+  it("ne s'entend que s'il pleut, plus sourde sous un toit", () => {
+    expect(scape(STREET, blocks, SCENERY.town).rain).toBeNull();
+    const [out, inside] = [STREET, BAR].map(
+      (ear) => scape(ear, blocks, rainy).rain!,
+    );
+    expect(inside!.volume).toBeLessThan(out!.volume);
+    expect(inside!.bright).toBeLessThan(out!.bright / 3);
+  });
+
+  it("se devine à peine depuis une cave", () => {
+    const roof = [
+      { look: "stone", min: [-5, -0.4, -5], max: [5, 0, 5] },
+    ] as const;
+    const deep = scape(at(0, -2, 0), roof, rainy).rain!;
+    expect(deep.volume).toBeLessThan(scape(BAR, blocks, rainy).rain!.volume);
+  });
+});
+
 describe("les bruits de passage", () => {
   const listen = (ear: Ear, seconds: number, seed = 1) => {
     const chance = new Chance(createRng(seed), SCENERY.town.sounds);

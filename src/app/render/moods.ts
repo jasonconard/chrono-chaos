@@ -1,4 +1,8 @@
+import type { Mood as Setting } from "../craft/blueprint";
 import type { Room } from "../sim/room";
+
+export type Hour = NonNullable<Setting["hour"]>;
+export type Weather = NonNullable<Setting["weather"]>;
 
 /** Le ciel et la lumière d'une arène */
 export interface Mood {
@@ -13,7 +17,12 @@ export interface Mood {
   readonly haze?: readonly [color: string, near: number, far: number];
 }
 
-export const MOODS: Record<Room["id"], Mood> = {
+type Moods = Readonly<Record<Exclude<Room["id"], "craft">, Mood>> & {
+  /** Une carte faite de modules, heure par heure, par temps clair */
+  readonly craft: Readonly<Record<Hour, Mood>>;
+};
+
+export const MOODS: Moods = {
   hall: {
     background: "#1c1420",
     sky: ["#ffe9cf", "#6b5a66", 2],
@@ -68,12 +77,122 @@ export const MOODS: Record<Room["id"], Mood> = {
     from: [8, 13, -11],
     haze: ["#1d2436", 34, 125],
   },
-  // Une carte faite de modules : le soleil se couche, les lampes comptent (craft-view.ts)
   craft: {
-    background: "#e8a06a",
-    sky: ["#d8b8c0", "#8a5a48", 1.5],
-    sun: ["#ffb878", 2.6],
-    from: [-13, 10, 9],
-    haze: ["#e0986a", 40, 150],
+    // Un grand ciel bleu, le soleil presque au-dessus
+    day: {
+      background: "#8fc4ea",
+      sky: ["#dcebff", "#c0987a", 2],
+      sun: ["#fff3dc", 2.8],
+      from: [-7, 15, 6],
+      haze: ["#d6e2e2", 50, 170],
+    },
+    // Le soleil se couche, les lampes comptent
+    dusk: {
+      background: "#e8a06a",
+      sky: ["#d8b8c0", "#8a5a48", 1.5],
+      sun: ["#ffb878", 2.6],
+      from: [-13, 10, 9],
+      haze: ["#e0986a", 40, 150],
+    },
+    // Pleine lune : on y voit encore quelqu'un d'un bout à l'autre de la rue
+    night: {
+      background: "#1b2446",
+      sky: ["#8ea2ec", "#4f4a68", 1.9],
+      sun: ["#a9bfff", 2],
+      from: [9, 12, 10],
+      haze: ["#2c3866", 45, 150],
+    },
+  },
+};
+
+type Change = Omit<Mood, "from">;
+
+/** Ce que le mauvais temps change ; le soleil, lui, reste où il est */
+const WEATHERS: Readonly<
+  Record<Exclude<Weather, "clear">, Readonly<Record<Hour, Change>>>
+> = {
+  // Des nuages bas : presque plus d'ombres, et le lointain s'efface
+  rain: {
+    day: {
+      background: "#9aa8b2",
+      sky: ["#c6d2de", "#8f7c6c", 2.1],
+      sun: ["#dfe6ea", 0.9],
+      haze: ["#9aa8b2", 22, 115],
+    },
+    dusk: {
+      background: "#94798a",
+      sky: ["#b9a9bb", "#75584f", 1.6],
+      sun: ["#e8b48c", 0.8],
+      haze: ["#94798a", 22, 115],
+    },
+    night: {
+      background: "#1c2338",
+      sky: ["#93a3d8", "#585268", 2.3],
+      sun: ["#a9b8e0", 0.9],
+      haze: ["#1f273e", 26, 115],
+    },
+  },
+  // Entre deux tempêtes, la poussière reste en l'air
+  sand: {
+    day: {
+      background: "#dfc08e",
+      sky: ["#f2dfc0", "#b98a5e", 2],
+      sun: ["#ffe6b4", 2.6],
+      haze: ["#dcb983", 34, 135],
+    },
+    dusk: {
+      background: "#d99a5c",
+      sky: ["#e2bca4", "#8f5c44", 1.6],
+      sun: ["#ffb46c", 2.4],
+      haze: ["#d48f55", 34, 135],
+    },
+    night: {
+      background: "#40353c",
+      sky: ["#a8a0c4", "#64504c", 2.1],
+      sun: ["#c8c4e0", 1.8],
+      haze: ["#4a3e44", 34, 130],
+    },
+  },
+};
+
+/** Le ciel et la lumière d'une carte faite de modules ; rien de réglé : un soir clair */
+export function craftMood({
+  hour = "dusk",
+  weather = "clear",
+}: Setting = {}): Mood {
+  const clear = MOODS.craft[hour];
+  return weather === "clear" ? clear : { ...clear, ...WEATHERS[weather][hour] };
+}
+
+/** Combien les lampes d'une carte éclairent : la nuit, l'œil s'y habitue */
+export const LAMPLIGHT: Readonly<Record<Hour, number>> = {
+  ...{ day: 0.75, dusk: 1, night: 1.2 },
+};
+
+/** La lumière de la maquette de l'éditeur (scale-model.ts) */
+export interface ModelLight extends Pick<Mood, "sky" | "sun" | "from"> {
+  /** Combien ses lampes ressortent */
+  readonly lamps: number;
+}
+
+/** La maquette suit l'heure, mais reste un plan de travail : la nuit, on y voit bien */
+export const MODEL_LIGHTS: Readonly<Record<Hour, ModelLight>> = {
+  day: {
+    sky: ["#eef4ff", "#c9a27c", 2.2],
+    sun: ["#fff1d6", 3.4],
+    from: [-5, 11, 5],
+    lamps: 0.35,
+  },
+  dusk: {
+    sky: ["#dfe2ff", "#c08a62", 1.9],
+    sun: ["#ffcb8c", 3.3],
+    from: [-7, 9, 6],
+    lamps: 0.8,
+  },
+  night: {
+    sky: ["#a9b9f2", "#6f6076", 2],
+    sun: ["#b9caff", 1.9],
+    from: [6, 10, 7],
+    lamps: 1.5,
   },
 };

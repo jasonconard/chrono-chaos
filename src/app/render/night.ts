@@ -14,7 +14,7 @@ import {
   Vector3,
 } from "three/webgpu";
 import { createRng } from "../sim/rng";
-import { dome } from "./dome";
+import { type Stop, dome } from "./dome";
 
 const NIGHT = [
   [-1, "#222c55"],
@@ -98,12 +98,12 @@ function stars(): Mesh {
 }
 
 /** Le ciel : dégradé, étoiles, et la lune du côté de la lumière */
-export function night(from: Vector3): Group {
+export function night(from: Vector3, stops: readonly Stop[] = NIGHT): Group {
   const sky = new Group();
   const disc = moon();
   disc.position.copy(from).setLength(138);
   disc.lookAt(0, 0, 0);
-  sky.add(dome(NIGHT), stars(), disc);
+  sky.add(dome(stops), stars(), disc);
   return sky;
 }
 

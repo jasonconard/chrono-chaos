@@ -7,10 +7,11 @@ import {
   PerspectiveCamera,
   Scene,
 } from "three/webgpu";
+import { craftOf } from "../game/craft";
 import type { Room } from "../sim/room";
 import { STORM } from "../sim/storm";
 import { narrow, verticalFov } from "./fov";
-import { MOODS } from "./moods";
+import { MOODS, craftMood } from "./moods";
 import { buildRoom } from "./room-view";
 import { SHADOW_LAYER } from "./shadow-only";
 
@@ -35,7 +36,10 @@ export class Stage {
   private readonly lights: readonly { light: Light; full: number }[];
 
   constructor(room: Room) {
-    const mood = MOODS[room.id];
+    const mood =
+      room.id === "craft"
+        ? craftMood(craftOf(room)?.plan.mood)
+        : MOODS[room.id];
     const edge = (side: "min" | "max", k: 0 | 2) =>
       Math[side](
         ...room.blocks

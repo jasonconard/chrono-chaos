@@ -23,6 +23,8 @@ export interface Soundscape {
   readonly wind: number;
   /** Les boucles de cette arène, sauf le vent */
   readonly beds: Partial<Record<LoopName, Bed>>;
+  /** La pluie ; nulle par temps sec */
+  readonly rain: Pick<Bed, "volume" | "bright"> | null;
   /** À l'abri d'un toit */
   readonly roof: boolean;
 }
@@ -41,7 +43,16 @@ export interface Hum {
 export interface Scenery {
   readonly hums: readonly Hum[];
   readonly sounds: readonly Sound[];
+  /** Il pleut */
+  readonly rain?: true;
 }
+
+/** La pluie dehors, sur le toit au-dessus de soi, et depuis une cave */
+const RAIN = {
+  out: { volume: 1, bright: 5200 },
+  roof: { volume: 0.6, bright: 850 },
+  deep: { volume: 0.15, bright: 400 },
+} as const;
 
 /** Épaisseur où l'on passe du dehors au dedans (m) */
 const SILL = 2;
@@ -73,7 +84,7 @@ function within({ min, max }: Pick<Block, "min" | "max">, ear: Ear): number {
 export function soundscape(
   ear: Ear,
   blocks: readonly Block[],
-  { hums }: Scenery,
+  { hums, rain }: Scenery,
 ): Soundscape {
   const up = { x: ear.x, y: ear.y, z: ear.z, dx: 0, dy: 1, dz: 0 };
   const roof = castRay(up, blocks, [], 9) !== null;
@@ -93,7 +104,10 @@ export function soundscape(
       bright: MUFFLED * (CLEAR / MUFFLED) ** inside,
     };
   }
-  return { wind: roof ? 0.35 : 1, beds, roof };
+  return {
+    ...{ wind: roof ? 0.35 : 1, beds, roof },
+    rain: rain ? RAIN[!roof ? "out" : ear.y < 0 ? "deep" : "roof"] : null,
+  };
 }
 
 /** Un bruit de passage */

@@ -6,6 +6,7 @@ import {
   MeshLambertNodeMaterial,
   NearestFilter,
   type Node,
+  type Object3D,
   SRGBColorSpace,
   type Texture,
   TextureLoader,
@@ -28,29 +29,18 @@ import type { Assembly } from "../craft/workshop";
 import type { Zone } from "../craft/weld";
 import type { Craft } from "../game/craft";
 import type { Block } from "../sim/room";
+import type { World } from "../sim/world";
 import { CraftCrew } from "./craft-crew";
 import { KIT } from "./kit-files";
+import { CraftSky } from "./craft-sky";
 import type { Decor } from "./decor";
-import { desert, mesas } from "./desert";
-import { type Stop, dome } from "./dome";
-import { MOODS } from "./moods";
+import { LAMPLIGHT, craftMood } from "./moods";
 import { pixelTexture } from "./pixel-textures";
 import { blockGeometry } from "./room-view";
 import { shadowOnly } from "./shadow-only";
 
 /** Ce qu'il reste du ciel au fond d'une pièce sans fenêtre : on y voit encore */
 const INDOORS = 0.16;
-/** L'heure où les lampes comptent : le soleil touche l'horizon */
-const DUSK: readonly Stop[] = [
-  ...([
-    [-1, "#c9805a"],
-    [0, "#ffc07a"],
-    [0.12, "#f5a06e"],
-    [0.34, "#c47f8e"],
-    [0.62, "#7f6f9e"],
-  ] as const),
-  [1, "#4c5688"],
-];
 
 /**
  * Une carte faite de modules : soudée et éclairée sur l'appareil par quelques ouvriers
@@ -60,6 +50,7 @@ export class CraftView implements Decor {
   readonly root = new Group();
   onNoise: Decor["onNoise"] = null;
   private readonly power = [uniform(1), uniform(1), uniform(1)] as const;
+  private readonly sky: CraftSky;
 
   private constructor(
     private readonly craft: Craft,
@@ -67,6 +58,16 @@ export class CraftView implements Decor {
     light: Float32Array,
     map: Texture,
   ) {
+    const { bounds } = new Lattice(craft.plan);
+    const [dx, dz] = shiftOf({ bounds });
+    const [left, back] = [bounds.x + dx, bounds.z + dz];
+    const edges = {
+      left,
+      back,
+      right: left + bounds.w,
+      front: back + bounds.d,
+    };
+    this.sky = new CraftSky(craft.plan.mood, edges, blocks);
     const material = this.material(texture(map, uv()).rgb);
     const sand = this.material(
       texture(pixelTexture("sand"), positionWorld.xz.div(2)).rgb,
@@ -80,17 +81,7 @@ export class CraftView implements Decor {
     };
     zones.forEach((zone, i) => add(zone, i, material));
     add(ground, zones.length, sand);
-    this.root.add(...shadows(shade, blocks));
-    const { bounds } = new Lattice(craft.plan);
-    const [dx, dz] = shiftOf(new Lattice(craft.plan));
-    const [left, back] = [bounds.x + dx, bounds.z + dz];
-    const edges = {
-      left,
-      back,
-      right: left + bounds.w,
-      front: back + bounds.d,
-    };
-    this.root.add(desert(edges), dome(DUSK), mesas(0));
+    this.root.add(...shadows(shade, blocks), this.sky.root);
   }
 
   static async load(craft: Craft): Promise<CraftView> {
@@ -108,7 +99,8 @@ export class CraftView implements Decor {
     try {
       const made = await crew.assemble(plan, kit);
       const lit = performance.now();
-      const sun = new Vector3(...MOODS.craft.from).normalize();
+      // (le même soleil que l'ombre en temps réel : stage.ts)
+      const sun = new Vector3(...craftMood(plan.mood).from).normalize();
       const light = await crew.light(made, [sun.x, sun.y, sun.z]);
       const done = performance.now();
       const view = new CraftView(craft, made, light, map);
@@ -128,7 +120,8 @@ export class CraftView implements Decor {
     }
   }
 
-  update(): void {
+  update(dt: number, world: World, eye: Object3D): void {
+    this.sky.update(dt, world, eye);
     this.craft.power.forEach((on, k) => {
       const now = this.power[k]!;
       now.value += (on - now.value) * 0.2;
@@ -145,7 +138,8 @@ export class CraftView implements Decor {
     const kept = attribute<"vec4">("color", "vec4");
     const lamp = attribute<"vec4">("lamp", "vec4");
     const tone = attribute<"vec4">("tone", "vec4");
-    const color = paint.mul(kept.rgb);
+    const color = this.sky.soak(paint.mul(kept.rgb));
+    const lamplight = BRIGHT * LAMPLIGHT[this.craft.plan.mood?.hour ?? "dusk"];
     const [one, two, three] = this.power;
     const glow = lamp.x
       .mul(lamp.x)
@@ -154,7 +148,7 @@ export class CraftView implements Decor {
       .add(lamp.z.mul(lamp.z).mul(three));
     material.colorNode = color;
     material.aoNode = mix(INDOORS, 1, kept.a);
-    material.emissiveNode = color.mul(vec3(tone.rgb)).mul(glow.mul(BRIGHT));
+    material.emissiveNode = color.mul(vec3(tone.rgb)).mul(glow.mul(lamplight));
     return material;
   }
 }

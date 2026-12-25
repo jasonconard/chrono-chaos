@@ -32,7 +32,7 @@ export class Sandstorm {
   private readonly matrix = new Matrix4();
   private time = 0;
 
-  constructor(tint: string) {
+  constructor(tint: string, grain = "#ffe0a6") {
     const rng = createRng(5);
     this.places = Array.from({ length: GRAINS }, () => ({
       ...{ x: rng() * BOX, y: (rng() - 0.4) * HIGH, z: rng() * BOX },
@@ -42,7 +42,7 @@ export class Sandstorm {
     this.grains = new InstancedMesh(
       streak,
       new MeshBasicMaterial({
-        ...{ color: "#ffe0a6", side: 2, transparent: true, opacity: 0.55 },
+        ...{ color: grain, side: 2, transparent: true, opacity: 0.55 },
         depthWrite: false,
       }),
       GRAINS,
