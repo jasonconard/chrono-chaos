@@ -5,6 +5,7 @@ import {
   Joint,
   ROOF,
   SIDES,
+  type House,
   STOREY,
   type Side,
   type Sign,
@@ -25,6 +26,7 @@ import { DROP, GONE, LOW, RAW } from "./caps";
 import { leavesOf } from "./doors";
 import { type Dress, dressOf } from "./dresses";
 import { LAMPS } from "./lamps";
+import { ceilingIn, heldBy, placeHouses, toppedOut } from "./place-houses";
 import {
   type Axis,
   type Built,
@@ -173,6 +175,7 @@ class Placer {
         this.flight(flight);
       }
     }
+    this.placed.push(...placeHouses(plan, this.cut, this.leaves));
     plan.things?.forEach((thing, at) => this.thing(thing, at));
     plan.signs?.forEach((sign) => this.sign(sign));
     if (plan.ground && this.shows(0)) {
@@ -184,7 +187,9 @@ class Placer {
   thing(thing: Thing, at: number): void {
     const { piece, x, z, turn = 0, scale: s = 1 } = thing;
     const y = (thing.level ?? 0) * STOREY + (thing.y ?? 0);
-    if (!this.shows(y)) {
+    const house = this.houseAt(thing.level ?? 0, x, z);
+    const { cut } = this;
+    if (!this.shows(y) || (house && cut !== null && toppedOut(house, y, cut))) {
       return;
     }
     this.chain(thing, at);
@@ -205,10 +210,20 @@ class Placer {
     if (this.cut === null) {
       return {};
     }
-    const wall = this.beside(Math.floor(y / STOREY + 1e-3), x, z).find(
-      ({ kind }) => walled(kind),
-    );
+    const level = Math.floor(y / STOREY + 1e-3);
+    const house = this.houseAt(level, x, z);
+    if (house) {
+      const sides = level === this.cut ? heldBy(house, level, x, z) : 0;
+      return sides ? { sides } : {};
+    }
+    const wall = this.beside(level, x, z).find(({ kind }) => walled(kind));
     return wall ? { sides: wall.sides } : {};
+  }
+
+  /** Le bâtiment qui couvre ce point à cet étage */
+  private houseAt(level: number, x: number, z: number): House | undefined {
+    const at = this.lattice.houseAt(level, Math.floor(x), Math.floor(z));
+    return at === null ? undefined : this.lattice.plan.houses?.[at];
   }
 
   /** Accroché plus haut que le mur, à une fausse façade qu'on ne montre pas */
@@ -337,9 +352,11 @@ class Placer {
     while (up <= this.lattice.high && !this.lattice.roofed(up, i, j)) {
       up++;
     }
-    const top = up * STOREY + CLEAR;
     const from = level * STOREY + y + hung * scale;
-    if (up <= this.lattice.high && top - from > 0.03) {
+    const house = this.houseAt(level, x, z);
+    const roof = up <= this.lattice.high ? up * STOREY + CLEAR : null;
+    const top = house ? ceilingIn(house, x, level * STOREY + y, z) : roof;
+    if (top !== null && top - from > 0.03) {
       const dress = this.near(level, i, j);
       const long = [1, top - from, 1] as const;
       this.put("chaine", x, from, z, 0, dress, { scale: long, thing: at });

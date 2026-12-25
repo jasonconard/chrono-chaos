@@ -1,5 +1,6 @@
 import type { Hall } from "../craft/blueprint";
 import { buildRoom, shiftOf } from "../craft/build-room";
+import { houseRect } from "../craft/house-list";
 import { GROUND, Lattice } from "../craft/lattice";
 import { SAMPLES } from "../craft/samples";
 import type { Block } from "../sim/room";
@@ -56,6 +57,7 @@ describe("ce qui abrite de la pluie", () => {
             ? lattice.halls[cell.hall]
             : undefined;
           const roofed = lattice.roofed(0, i, j) || hall?.tall === 2;
+          const home = lattice.houseAt(0, i, j) !== null;
           for (const [a, b] of [
             ...([
               [0.3, 0.3],
@@ -67,7 +69,7 @@ describe("ce qui abrite de la pluie", () => {
             if (roofed && top < 3) {
               wrong.push([i, j, top]);
             }
-            if (cell?.hall === GROUND && !roofed) {
+            if (cell?.hall === GROUND && !roofed && !home) {
               street.push(top);
             }
           }
@@ -80,4 +82,16 @@ describe("ce qui abrite de la pluie", () => {
       expect(dry.length / street.length).toBeLessThan(0.1);
     });
   }
+
+  it("abrite l'intérieur des bâtiments", () => {
+    const plan = SAMPLES.rue;
+    const lattice = new Lattice(plan);
+    const cover = coverOf(buildRoom(plan, lattice).blocks);
+    const [dx, dz] = shiftOf(lattice);
+    for (const house of plan.houses ?? []) {
+      const { x, z, w, d } = houseRect(house);
+      const top = topAt(cover, x + w / 2 + dx, z + d / 2 + dz);
+      expect(top, house.id).toBeGreaterThan(3);
+    }
+  });
 });

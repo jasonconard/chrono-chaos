@@ -115,7 +115,7 @@ export class CraftView implements Decor {
     const { report, plan } = craft;
     const start = performance.now();
     const [kit, map, horizon] = await Promise.all([
-      fetchKit(),
+      fetchKit(!!plan.houses?.length),
       new TextureLoader().loadAsync(`${KIT}.webp`),
       horizonFor(plan),
     ]);

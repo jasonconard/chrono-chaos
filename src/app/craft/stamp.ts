@@ -21,7 +21,7 @@ import {
   sift,
   sorted,
 } from "./contents";
-import { houseVolume } from "./house-list";
+import { houseSpace } from "./house-list";
 import { Lattice, crosses, each, inside, sizeOf } from "./lattice";
 import { fallen, holds, openRoofs, stands } from "./stairs";
 
@@ -187,7 +187,7 @@ export function place(plan: Blueprint, stamp: Stamp, at: Where): Outcome {
   if (![...halls, ...climbs].every((one) => fits(plan, one))) {
     return { refused: "outside" };
   }
-  const homes = (plan.houses ?? []).map(houseVolume);
+  const homes = (plan.houses ?? []).map(houseSpace);
   if (
     halls.some((one) => isTaken(volumesOf(plan), one)) ||
     climbs.some((one) => isTaken(homes, one))
@@ -235,14 +235,14 @@ export function fits(
   );
 }
 
-/** Tout ce qui prend de la place dans la carte : ses salles et ses bâtiments */
+/** Tout ce qui prend de la place dans la carte : ses salles et ses bâtiments, toit compris */
 export const volumesOf = ({
   halls,
   houses = [],
 }: Partial<Blueprint> & {
   readonly halls: Blueprint["halls"];
 }): readonly Volume[] =>
-  houses.length > 0 ? [...halls, ...houses.map(houseVolume)] : halls;
+  houses.length > 0 ? [...halls, ...houses.map(houseSpace)] : halls;
 
 /** Un de ces volumes occupe déjà une des cases de celui-ci */
 export const isTaken = (

@@ -3,7 +3,7 @@ import type { Blueprint } from "../craft/blueprint";
 import type { Fault, Report } from "../craft/check";
 import type { Model, Shown } from "../craft/model";
 import type { Assembly, Baked, Job } from "../craft/workshop";
-import { KIT } from "./kit-files";
+import { KIT, KIT_HOUSES } from "./kit-files";
 import { craftMood } from "./moods";
 
 /** Points d'un morceau : assez petits pour que les ouvriers finissent ensemble */
@@ -107,13 +107,19 @@ interface Order {
   reject(error: unknown): void;
 }
 
-export const fetchKit = async (): Promise<ArrayBuffer> => {
-  const answer = await fetch(`${KIT}.glb`);
-  if (!answer.ok) {
-    throw new Error(`Le kit ne se charge pas (${answer.status})`);
-  }
-  return answer.arrayBuffer();
-};
+/** Le kit, puis ses bâtiments s'il en faut, bout à bout (readKit, dans kit.ts) */
+export async function fetchKit(houses = true): Promise<ArrayBuffer> {
+  const files = await Promise.all(
+    [KIT, ...(houses ? [KIT_HOUSES] : [])].map(async (name) => {
+      const answer = await fetch(`${name}.glb`);
+      if (!answer.ok) {
+        throw new Error(`Le kit ne se charge pas (${answer.status})`);
+      }
+      return answer.arrayBuffer();
+    }),
+  );
+  return files.length === 1 ? files[0]! : new Blob(files).arrayBuffer();
+}
 
 /**
  * L'ouvrier de l'éditeur : il refait la maquette à chaque geste, puis répare et contrôle

@@ -1,7 +1,7 @@
-// @ts-expect-error (les types de Node ne sont pas installés)
-import { readFileSync } from "node:fs";
 import { STRIDE } from "./bake";
 import { type Blueprint, type Hall, type Thing } from "./blueprint";
+import { shiftOf } from "./build-room";
+import { kitOnDisk } from "./kit-on-disk";
 import { Lattice } from "./lattice";
 import {
   Nearby,
@@ -15,8 +15,7 @@ import { SAMPLES } from "./samples";
 import { addThing, moveThing, removeThing, ridersOf } from "./things";
 import { type Baked, type Job, work } from "./workshop";
 
-const file = readFileSync("src/assets/kit/western.glb") as Uint8Array;
-const kit = new Uint8Array(file).buffer;
+const kit = kitOnDisk();
 /** Combien de triangles de ce morceau se voient encore */
 const seen = (index: Uint32Array) => {
   let found = 0;
@@ -299,5 +298,40 @@ describe("la lumière d'un objet qu'on vient de poser", () => {
     }
     const larger = { ...plan, halls: plan.halls.slice(1) };
     expect(latticeFor(larger, last).halls).not.toBe(first.halls);
+  });
+
+  it("est celle de l'étage d'un bâtiment, et de lui seul", () => {
+    const house = { id: "saloon", x: 2, z: 2 };
+    const ground = { x: 0, z: 0, w: 24, d: 20 };
+    const inn: Blueprint = { ...plan, ...{ halls: [], ground } };
+    const lattice = new Lattice({ ...inn, houses: [house] });
+    const [dx, dz] = shiftOf(lattice);
+    const spot = (x: number, y: number, z: number) => [x + dx, y, z + dz];
+    const light = new Float32Array(3 * STRIDE);
+    light.set([0, 1], 0);
+    light.set([0, 5], STRIDE);
+    light.set([0, 9], 2 * STRIDE);
+    const nearby = new Nearby(
+      lattice,
+      {
+        ...{ count: 3, coarse: new Uint8Array(3) },
+        places: Float32Array.from([
+          ...spot(8, 3.83, 8),
+          ...spot(8, 0.23, 8),
+          ...spot(16, 0.03, 8),
+        ]),
+        normals: Float32Array.from([0, 1, 0, 0, 1, 0, 0, 1, 0]),
+      },
+      light,
+    );
+    const at = (x: number, y: number) => {
+      const out = new Float32Array(STRIDE);
+      nearby.at(...(spot(x, y, 8) as [number, number, number]), out);
+      return out[1];
+    };
+    expect(at(8, 4.4)).toBeGreaterThan(0.9);
+    expect(at(8, 4.4)).toBeLessThan(1.6);
+    expect(at(14, 0.8)).toBeCloseTo(5);
+    expect(at(16, 0.8)).toBeCloseTo(9);
   });
 });

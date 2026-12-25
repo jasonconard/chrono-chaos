@@ -1,7 +1,6 @@
-// @ts-expect-error (les types de Node ne sont pas installés)
-import { readFileSync } from "node:fs";
 import { type Blueprint, type Hall, STOREY } from "./blueprint";
 import { readKit } from "./kit";
+import { kitOnDisk } from "./kit-on-disk";
 import { Lattice } from "./lattice";
 import { DROP, GONE } from "./caps";
 import { modelOf, seenOf } from "./model";
@@ -10,8 +9,7 @@ import { placePieces } from "./place-pieces";
 import { SAMPLES } from "./samples";
 import { type Zone, terrain, weld } from "./weld";
 
-const file = readFileSync("src/assets/kit/western.glb") as Uint8Array;
-const kit = readKit(new Uint8Array(file).buffer);
+const kit = readKit(kitOnDisk());
 const plan = (halls: Hall[], more: Partial<Blueprint> = {}): Blueprint => ({
   ...{ version: 1, name: "Essai", halls, spawns: [], arms: [] },
   ...more,

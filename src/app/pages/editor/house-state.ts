@@ -68,18 +68,13 @@ const middleOf = ({ x, z, w, d }: Rect): Spot => ({
   z: z + d / 2,
 });
 
-/** Le coin d'une emprise dont le milieu est là */
-function cornerOf(
-  { x, z }: Spot,
-  id: string,
-  turn: Turn,
-  level: number,
-): Where {
+/** Le milieu où il se posera, quand il est sous le doigt là : ses coins sont sur la grille */
+function centred({ x, z }: Spot, id: string, turn: Turn, level: number): Where {
   const { w, d } = houseRect({ id, x: 0, z: 0, turn: turn || undefined });
   const by = turn % 2 ? -TINY : TINY;
   return {
-    x: Math.round(x - w / 2 + by),
-    z: Math.round(z - d / 2 + by),
+    x: Math.round(x - w / 2 + by) + w / 2,
+    z: Math.round(z - d / 2 + by) + d / 2,
     level,
   };
 }
@@ -299,7 +294,7 @@ export class HouseState {
 
   private settle({ id, turn, from }: Omit<Held, "middle">, middle: Spot) {
     const { state } = this;
-    const at = cornerOf(middle, id, turn, state.level());
+    const at = centred(middle, id, turn, state.level());
     const own = from && !from.copy ? from.at : undefined;
     return settleHouse(state.lattice(), id, at, turn, own);
   }

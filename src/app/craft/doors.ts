@@ -1,5 +1,6 @@
 import { STRIDE, type Samples } from "./bake";
-import { HALF, STOREY } from "./blueprint";
+import { HALF, type House, STOREY, type Side } from "./blueprint";
+import { housed } from "./house-list";
 import type { Axis, Grid } from "./lattice";
 
 /** Le milieu d'un passage à battants, au sol, dans le repère de la carte (m) */
@@ -9,10 +10,31 @@ export interface Doorway {
   readonly z: number;
   /** L'axe du mur */
   readonly along: Axis;
+  /** La porte d'un bâtiment : plus large et plus haute que celle d'une salle */
+  readonly tall?: true;
 }
 
 /** Du milieu du passage à ses gonds : le tableau du chambranle (design/kit/western.py) */
 export const HINGE = 1 - HALF - 0.004;
+
+/** Les battants d'un bâtiment : du milieu du passage à ses gonds (m), et leur taille */
+export const TALL = { half: 1.2, scale: [1.46, 1.2, 1] } as const;
+/** Son plancher (m) */
+const SILL = 0.2;
+
+/** Les passages à battants d'un bâtiment, au milieu de ses murs, et leur côté */
+export function batwingsOf(house: House): (Doorway & { readonly to: Side })[] {
+  const { spec, doors } = housed(house);
+  const y = (house.level ?? 0) * STOREY + SILL;
+  return (spec.swings ? doors : []).map(({ x, z, to }) => {
+    const inward = to === "n" || to === "w" ? HALF : -HALF;
+    const [along, at] =
+      to === "n" || to === "s"
+        ? (["x", { x, z: z + inward }] as const)
+        : (["z", { x: x + inward, z }] as const);
+    return { ...at, y, along, to, tall: true };
+  });
+}
 
 /** Chaque passage à battants de la carte, étage par étage */
 export function doorsOf(grid: Grid): Doorway[] {
@@ -34,20 +56,25 @@ export function doorsOf(grid: Grid): Doorway[] {
       }
     }
   }
-  return found;
+  return [...found, ...(grid.plan.houses ?? []).flatMap(batwingsOf)];
 }
 
 /** Les deux battants, fermés, du passage qui commence à ce point de la grille */
 export const leavesOf = (along: Axis, i: number, j: number) =>
+  along === "x" ? leavesAt(along, i + 1, j) : leavesAt(along, i, j + 1);
+
+/** Les deux battants, fermés, d'un passage dont on connaît le milieu */
+export const leavesAt = (along: Axis, x: number, z: number, half = HINGE) =>
   along === "x"
     ? ([
-        { x: i + 1 - HINGE, z: j, turn: 0 },
-        { x: i + 1 + HINGE, z: j, turn: 180 },
+        { x: x - half, z, turn: 0 },
+        { x: x + half, z, turn: 180 },
       ] as const)
     : ([
-        { x: i, z: j + 1 + HINGE, turn: 90 },
-        { x: i, z: j + 1 - HINGE, turn: 270 },
+        { x, z: z + half, turn: 90 },
+        { x, z: z - half, turn: 270 },
       ] as const);
+
 /** Autour d'un passage, les points des murs qui l'éclairent : jusqu'où, et entre quelles hauteurs (m) */
 const AROUND = { reach: 1.5, low: 0.3, high: 2.3 } as const;
 

@@ -28,7 +28,7 @@ import { SIGNS } from "./cells";
 import { NEAR } from "./contents";
 import { DRESSES, FINISHES } from "./dresses";
 import { PIECES } from "./pieces";
-import { houseOf, houseVolume } from "./house-list";
+import { MOST_HOUSES, houseOf, houseVolume } from "./house-list";
 import { type Volume, fits, isTaken } from "./stamp";
 import { SMALLEST } from "./tune";
 
@@ -37,7 +37,7 @@ export const LONGEST_MAP_NAME = 24;
 const MOST = {
   ...{
     halls: 200,
-    houses: 24,
+    houses: MOST_HOUSES,
     flights: 60,
     things: 2000,
     signs: 200,

@@ -9,7 +9,13 @@ import {
 import { BRIGHT, STRIDE, type Samples } from "../craft/bake";
 import type { Blueprint } from "../craft/blueprint";
 import { shiftOf } from "../craft/build-room";
-import { type Doorway, HINGE, doorsOf, lightAround } from "../craft/doors";
+import {
+  type Doorway,
+  HINGE,
+  TALL,
+  doorsOf,
+  lightAround,
+} from "../craft/doors";
 import { DRESSES } from "../craft/dresses";
 import { readKit } from "../craft/kit";
 import { Lattice } from "../craft/lattice";
@@ -62,9 +68,13 @@ export class CraftDoors {
     leaf: Zone | null,
     matter: Material,
   ) {
-    const sets = Array.from({ length: Math.ceil(doors.length / SET) }, (_, k) =>
-      doors.slice(SET * k, SET * (k + 1)),
-    );
+    // (ceux des bâtiments sont plus grands : ils se dessinent ensemble)
+    const sets = [false, true].flatMap((tall) => {
+      const same = doors.filter((door) => !!door.tall === tall);
+      return Array.from({ length: Math.ceil(same.length / SET) }, (_, k) =>
+        same.slice(SET * k, SET * (k + 1)),
+      );
+    });
     this.batches = leaf ? sets.map((set) => batchOf(set, leaf, matter)) : [];
     for (const { swing } of this.batches) {
       swing.onPush = (x, z) => this.onPush?.(x, z);
@@ -138,5 +148,10 @@ function batchOf(
   };
   const leaf = new Mesh(geometry, matter);
   leaf.castShadow = leaf.receiveShadow = true;
-  return { doors, swing: new SwingDoors(leaf, doors, HINGE), ...light };
+  const tall = doors[0]!.tall;
+  if (tall) {
+    leaf.scale.fromArray(TALL.scale);
+  }
+  const swing = new SwingDoors(leaf, doors, tall ? TALL.half : HINGE);
+  return { doors, swing, ...light };
 }

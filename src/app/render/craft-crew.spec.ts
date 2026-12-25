@@ -3,7 +3,7 @@ import type { Report } from "../craft/check";
 import { SAMPLES } from "../craft/samples";
 import { type Job, work } from "../craft/workshop";
 import { Nav } from "../sim/nav";
-import { ModelMaker } from "./craft-crew";
+import { ModelMaker, fetchKit } from "./craft-crew";
 
 /** Un ouvrier qui ne répond que quand on le lui dit */
 class Hand {
@@ -163,5 +163,26 @@ describe("la maquette demandée à un ouvrier", () => {
     const [report] = work({ type: "inspect", plan: grande }, () => 0);
     expect((report as Report).modes).toContain("solo");
     expect(best(0) / best(1)).toBeLessThan(5);
+  });
+});
+
+describe("les fichiers du kit", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("se suivent, et les bâtiments ne se chargent que s'il y en a", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (name: string) => {
+      asked.push(name);
+      return new Response(Uint8Array.of(asked.length, 0, 0, 0));
+    });
+    const [kit, houses] = ["western", "western-houses"].map(
+      (name) => `assets/kit/${name}.glb`,
+    );
+    expect(new Uint8Array(await fetchKit())).toEqual(
+      Uint8Array.of(1, 0, 0, 0, 2, 0, 0, 0),
+    );
+    expect(asked).toEqual([kit, houses]);
+    expect((await fetchKit(false)).byteLength).toBe(4);
+    expect(asked).toEqual([kit, houses, kit]);
   });
 });

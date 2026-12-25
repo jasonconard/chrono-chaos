@@ -50,13 +50,28 @@ const SIZES: Readonly<Record<string, number>> = {
 /** Les UV du kit sont en mètres, divisés par 4 pour tenir entre 0 et 1 */
 const METRES = 4;
 
-/** Lit le kit sans Three.js : un Web Worker et Node s'en servent aussi */
-export function readKit(file: ArrayBuffer): Kit {
-  const view = new DataView(file);
-  const long = view.getUint32(12, true);
-  const text = new TextDecoder().decode(new Uint8Array(file, 20, long));
+/**
+ * Lit le kit sans Three.js : un Web Worker et Node s'en servent aussi. Il peut tenir en
+ * plusieurs fichiers, mis bout à bout : les bâtiments ont le leur.
+ */
+export function readKit(files: ArrayBuffer): Kit {
+  const kit = new Map<string, readonly KitPart[]>();
+  const view = new DataView(files);
+  for (let from = 0; from < files.byteLength;) {
+    readFile(view, from).forEach((parts, name) => kit.set(name, parts));
+    from += view.getUint32(from + 8, true);
+  }
+  return kit;
+}
+
+/** Un fichier glTF binaire, à partir de là */
+function readFile(view: DataView, start: number): Kit {
+  const long = view.getUint32(start + 12, true);
+  const text = new TextDecoder().decode(
+    new Uint8Array(view.buffer as ArrayBuffer, start + 20, long),
+  );
   const gltf = JSON.parse(text) as Gltf;
-  const body = 28 + long;
+  const body = start + 28 + long;
 
   const read = (at: number, keep = 4): Float32Array => {
     const { bufferView, byteOffset = 0, ...accessor } = gltf.accessors[at]!;
@@ -71,12 +86,12 @@ export function readKit(file: ArrayBuffer): Kit {
     }[componentType]!;
     const from = gltf.bufferViews[bufferView]!;
     const stride = from.byteStride ?? size * bytes;
-    const start = body + (from.byteOffset ?? 0) + byteOffset;
+    const first = body + (from.byteOffset ?? 0) + byteOffset;
     const wide = Math.min(size, keep);
     const out = new Float32Array(count * wide);
     for (let i = 0; i < count; i++) {
       for (let k = 0; k < wide; k++) {
-        const value = get(start + i * stride + k * bytes);
+        const value = get(first + i * stride + k * bytes);
         out[i * wide + k] = normalized ? value / top : value;
       }
     }

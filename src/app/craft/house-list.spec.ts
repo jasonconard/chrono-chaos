@@ -1,15 +1,24 @@
 import { Nav } from "../sim/nav";
 import type { Block } from "../sim/room";
-import { type Blueprint, HALF, STOREY } from "./blueprint";
+import { TOWN_HOUSES, type TownHouse } from "../sim/town-houses";
+import {
+  type Blueprint,
+  HALF,
+  type House,
+  STOREY,
+  type Thing,
+} from "./blueprint";
 import { buildRoom, shiftOf } from "./build-room";
 import { bearerOf, homeOf } from "./contents";
 import { inspect } from "./check";
-import { HOUSES, housed } from "./house-list";
+import { HOUSES, type HouseId, housed } from "./house-list";
 import { Lattice, houseHome } from "./lattice";
+import { objectOf } from "./objects";
 import { addPoint, standing } from "./points";
 import { readBlueprint } from "./read";
 import { repairAll } from "./repair";
 import { sameShell } from "./retouch";
+import { SHAPES } from "./shapes";
 import { place } from "./stamp";
 
 const MAP: Blueprint = {
@@ -25,6 +34,7 @@ const MAP: Blueprint = {
 };
 const TURNS = [undefined, 1, 2, 3] as const;
 const AXES = [0, 1, 2] as const;
+const OUT = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] } as const;
 const cut = (a: Block, b: Block) =>
   AXES.every((k) => a.min[k] < b.max[k] - 1e-6 && b.min[k] < a.max[k] - 1e-6);
 
@@ -79,6 +89,132 @@ describe("les bâtiments d'une carte", () => {
         const middle = { x: (rect.x + east) / 2, z: (rect.z + south) / 2 };
         const up = { ...middle, y: STOREY };
         expect(spec.levels === 1 || nav.path(from, up, [])).toBe(true);
+      }
+    },
+  );
+
+  /** Le bâtiment seul sur son terrain, avec ses meubles */
+  const furnished = (house: House): Blueprint => ({
+    ...MAP,
+    ground: { x: 0, z: 0, w: 60, d: 60 },
+    ...{ halls: [], houses: [house], things: housed(house).things },
+  });
+
+  it.each(HOUSES)("$name arrive meublé, sans peser trop", (spec) => {
+    const { id, w, d, levels, things, triangles, blocks, walls } = spec;
+    expect(things.length).toBeGreaterThan(5);
+    let furniture = 0;
+    for (const { piece, x, z, level = 0, y = 0 } of things) {
+      furniture += objectOf(piece)!.triangles;
+      expect([x > 0, x < w, z > 0, z < d]).toEqual(Array(4).fill(true));
+      expect(level < levels && y >= 0).toBe(true);
+    }
+    expect(triangles).toBeGreaterThan(furniture + 2000);
+    expect(triangles).toBeLessThanOrEqual(14_000);
+    // (un pan de mur sur chaque côté, sauf la façade ouverte de la forge)
+    const sides = new Set(walls.map(({ side }) => side));
+    const all = id === "forge" ? ["s", "w", "e"] : ["n", "s", "w", "e"];
+    expect(all.every((side) => sides.has(side as "n"))).toBe(true);
+    expect(sides.has("n")).toBe(id !== "forge");
+    expect(walls.every(({ block }) => blocks[block])).toBe(true);
+  });
+
+  /** Où le kit et la ville diffèrent de plus de 10 cm : rond, plus long, ou plein d'un côté seulement */
+  const KNOWN: Partial<Record<HouseId, readonly string[]>> = {
+    saloon: ["table-tonneau"],
+    bank: ["coffre", "grille-guichet", "porte-coffre"],
+    barn: ["ane"],
+    // (le soufflet, à côté du fagot)
+    forge: ["fagot", "tonneau"],
+    barber: ["fauteuil-barbier"],
+  };
+
+  it.each(HOUSES)("$name, meublé, se touche comme dans la ville", (spec) => {
+    const { shell, furniture } = TOWN_HOUSES[spec.id] as TownHouse;
+    const [here, there] = [spec.blocks[0]!.min, shell[0]!.min];
+    const house = { id: spec.id, x: 10, z: 20 };
+    const plan = furnished(house);
+    const [dx, dz] = shiftOf(new Lattice(plan));
+    const back: readonly number[] = [
+      10 + dx + here[0] - there[0],
+      20 + dz + here[2] - there[2],
+    ];
+    const floor = (
+      { min, max }: Block,
+      [x, z]: readonly number[] = [0, 0],
+    ): number[] => [
+      ...[min[0] - x!, min[2] - z!, max[0] - x!, max[2] - z!],
+      Math.floor(min[1] / STOREY + 0.1),
+    ];
+    const { blocks } = buildRoom(plan);
+    const bare = buildRoom({ ...plan, things: [] }).blocks.length;
+    const mine = blocks.slice(0, -bare).map((one) => floor(one, back));
+    const town = furniture.map((one) => floor(one));
+    // Un point pris dans un bloc est, à 10 cm près, dans un bloc de l'autre
+    const alone = (from: readonly number[][], to: readonly number[][]) =>
+      from.filter(([x0, z0, x1, z1, y]) =>
+        [0.05, 0.5, 0.95].some((a) =>
+          [0.05, 0.5, 0.95].some((b) => {
+            const [x, z] = [x0! + (x1! - x0!) * a, z0! + (z1! - z0!) * b];
+            return !to.some(
+              ([a0, b0, a1, b1, low]) =>
+                [x > a0! - 0.1, x < a1! + 0.1].every(Boolean) &&
+                [z > b0! - 0.1, z < b1! + 0.1].every(Boolean) &&
+                low === y,
+            );
+          }),
+        ),
+      );
+    const names = [...alone(town, mine), ...alone(mine, town)].map(
+      ([x0, z0, x1, z1]) => {
+        const [x, z] = [(x0! + x1!) / 2, (z0! + z1!) / 2];
+        const far = (one: Thing) =>
+          Math.hypot(
+            one.x + there[0] - here[0] - x,
+            one.z + there[2] - here[2] - z,
+          );
+        return spec.things
+          .filter(({ piece }) => SHAPES[piece])
+          .sort((a, b) => far(a) - far(b))[0]!.piece;
+      },
+    );
+    expect([...new Set(names)].sort()).toEqual(KNOWN[spec.id] ?? []);
+  });
+
+  it.each(HOUSES)(
+    "$name, meublé, se tourne sans chevauchement, et tout s'y rejoint",
+    (spec) => {
+      for (const turn of TURNS) {
+        const house: House = {
+          ...{ id: spec.id, x: 10, z: 20 },
+          ...(turn ? { turn } : {}),
+        };
+        const { rect, things, doors } = housed(house);
+        for (const { x, z } of things) {
+          expect(x > rect.x && x < rect.x + rect.w).toBe(true);
+          expect(z > rect.z && z < rect.z + rect.d).toBe(true);
+        }
+        const plan = furnished(house);
+        const { blocks, home } = buildRoom(plan);
+        const solid = blocks.filter(({ open, edge }) => !open && !edge);
+        solid.forEach((a, i) =>
+          solid.slice(i + 1).forEach((b) => expect(cut(a, b)).toBe(false)),
+        );
+        const nav = new Nav(blocks, undefined, home);
+        const [dx, dz] = shiftOf(new Lattice(plan));
+        const spots = doors.map(({ x, z, to }) => {
+          const [i, j] = OUT[to];
+          return { x: x + dx + i, y: 0, z: z + dz + j };
+        });
+        const middle = { x: rect.x + rect.w / 2, z: rect.z + rect.d / 2 };
+        if (spec.levels > 1) {
+          spots.push({ x: middle.x + dx, y: STOREY, z: middle.z + dz });
+        }
+        for (const from of spots) {
+          for (const to of spots) {
+            expect(nav.path(from, to, [])).toBe(true);
+          }
+        }
       }
     },
   );

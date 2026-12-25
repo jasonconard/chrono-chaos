@@ -1,9 +1,12 @@
 import { type Blueprint, type Hall, STOREY, type Thing } from "./blueprint";
+import { housed } from "./house-list";
+import { addHouse } from "./houses";
 import { Lattice } from "./lattice";
 import { objectOf } from "./objects";
 import { CONCESSION } from "./sample-large";
 import { GUSTAVE } from "./sample-small";
 import { liftOf, settleThing } from "./settle-thing";
+import { spun } from "./thing-box";
 
 const free = { magnet: true, turn: null, lift: 0 } as const;
 const precise = { ...free, magnet: false } as const;
@@ -347,6 +350,220 @@ describe("reprendre un objet", () => {
     for (let k = 0; k < 200; k++) {
       const piece = pieces[k % pieces.length]!;
       settleThing(lattice, piece, at(3 + ((k * 7) % 74), 4 + (k % 71)), free);
+    }
+  });
+});
+
+describe("poser un objet dans un bâtiment", () => {
+  /** Le saloon seul, sans ses meubles, son coin en (10, 10) */
+  const house = { id: "saloon", x: 10, z: 10 } as const;
+  const saloon = new Lattice(plan([], { houses: [house] }));
+  const put = (
+    piece: string,
+    x: number,
+    z: number,
+    level = 0,
+    options: Parameters<typeof settleThing>[3] = free,
+  ) => settleThing(saloon, piece, at(10 + x, 10 + z, level), options);
+  const { walls, blocks } = housed(house);
+  const face = (level: number, side: "n" | "s" | "w" | "e") => {
+    const wall = walls.find((one) => one.level === level && one.side === side)!;
+    const { min, max } = blocks[wall.block]!;
+    return { n: max[2], s: min[2], w: max[0], e: min[0] }[side];
+  };
+
+  it("le met sur son plancher, dedans comme sous le porche", () => {
+    expect(put("table-jeu", 9.6, 5.1)).toEqual({
+      ...{ thing: { piece: "table-jeu", x: 19.5, z: 15, y: 0.2 } },
+      ...{ snap: "grid", guide: null, refused: null },
+    });
+    expect(put("tonneau", 4.5, 11).thing.y).toBe(0.2);
+    // À côté, par terre ; à cheval sur le bord du porche, il monte dessus
+    expect(put("table-jeu", -3, 5).thing.y).toBeUndefined();
+    const edge = put("cactus", 6.5, 11.7, 0, precise);
+    expect(edge).toMatchObject({ thing: { y: 0.2 }, refused: null });
+    // Monté à la main, il part du plancher ; et on retrouve de combien
+    const { thing } = put("table-jeu", 9.6, 5.1, 0, { ...free, lift: 0.5 });
+    expect(thing.y).toBe(0.7);
+    const map = { ...saloon.plan, things: [thing] };
+    expect(liftOf(new Lattice(map), thing)).toBe(0.5);
+    // À l'étage, son sol est celui de l'étage
+    expect(put("table-jeu", 4, 7, 1)).toMatchObject({
+      ...{ thing: { level: 1 }, refused: null },
+    });
+    expect(put("table-jeu", 4, 7, 1).thing.y).toBeUndefined();
+  });
+
+  it("accroche une cible au mur, et pas devant sa fenêtre", () => {
+    const { thing, snap, guide, refused } = put("cible", 4.6, 8.8);
+    expect([snap, refused]).toEqual(["middle", null]);
+    // Entre la fenêtre et la porte, dos au sud, au nu du mur
+    expect(thing.turn).toBe(180);
+    const [, , , , , back] = spun(objectOf("cible")!.box, 180, 1);
+    expect(thing.z + back).toBeCloseTo(face(0, "s"));
+    expect(guide!.from.x).toBeGreaterThanOrEqual(13.9);
+    expect(guide!.to.x).toBeLessThanOrEqual(15.3);
+    expect(thing.y).toBeCloseTo(1.8);
+    // Devant la fenêtre, il glisse à côté ; sans l'aimant, il est refusé
+    const slid = put("cible", 3.4, 8.8);
+    expect(slid.refused).toBeNull();
+    expect(slid.thing.x).toBeGreaterThan(13.9);
+    expect(put("cible", 2.8, 9, 0, precise).refused).toBe("wall");
+    expect(put("cible", 4.6, 9, 0, precise).refused).toBeNull();
+    // Dehors, sous le porche, il tient à la façade et regarde la rue
+    const out = put("cible", 4.6, 10.2);
+    expect([out.thing.turn, out.refused]).toEqual([undefined, null]);
+    expect(out.thing.z).toBeGreaterThanOrEqual(19.75);
+    // À l'étage aussi, au nord ou à l'est
+    const up = put("cible", 11.8, 8.5, 1);
+    expect([up.refused, up.thing.turn, up.thing.level]).toEqual([null, 270, 1]);
+  });
+
+  it("ne traverse pas une cloison pour trouver un mur", () => {
+    // La chambre de l'étage est derrière la cloison, à 40 cm
+    const wall = walls.find(({ side }) => side === "z")!;
+    const { min, max } = blocks[wall.block]!;
+    for (const [x, turn] of [
+      [min[0] - 0.4, 270],
+      [max[0] + 0.4, 90],
+    ] as const) {
+      const { thing } = settleThing(saloon, "cible", at(x, 18, 1), free);
+      expect(thing.turn).toBe(turn);
+      expect(thing.x).toBeCloseTo(turn === 270 ? min[0] : max[0]);
+    }
+  });
+
+  it("adosse un meuble au mur, dans un coin s'il y est presque", () => {
+    const { thing, refused } = put("armoire", 11.4, 3.2);
+    expect(refused).toBeNull();
+    const [, , z0, x1] = spun(objectOf("armoire")!.box, thing.turn ?? 0, 1);
+    expect(thing.x + x1).toBeCloseTo(face(0, "e"));
+    expect(thing.z + z0).toBeCloseTo(face(0, "n"));
+    // Un tonneau passe sous une fenêtre, une armoire non
+    const low = put("tonneau", 2.8, 8.9);
+    expect(low.refused).toBeNull();
+    expect(["wall", "middle"]).toContain(low.snap);
+    expect(low.thing.x).toBeCloseTo(12.9, 0);
+    // Faute de place sur la grille, il reste sous le doigt
+    expect(put("table-jeu", 2, 8.76)).toMatchObject({
+      ...{ thing: { x: 12, z: 18.76 }, snap: null, refused: null },
+    });
+    // (elle reste où on la met, sans que ce mur l'attire)
+    expect(["wall", "middle", "corner"]).not.toContain(
+      put("armoire", 2.8, 8.6).snap,
+    );
+  });
+
+  it("laisse libres ses portes et ses escaliers", () => {
+    // Devant la porte du porche, des deux côtés ; devant celles des côtés
+    expect(put("table-jeu", 6.5, 8.6, 0, precise).refused).toBe("door");
+    expect(put("table-jeu", 6.5, 10.6, 0, precise).refused).toBe("door");
+    expect(put("table-jeu", 11.4, 6.2, 0, precise).refused).toBe("door");
+    // (du crottin, lui, se traverse)
+    expect(put("crottin", 6.5, 8, 0, precise).refused).toBeNull();
+    const stairs = blocks.filter(
+      ({ rise, min, max }) => rise && max[2] - min[2] > 1,
+    );
+    expect(stairs.length).toBe(3);
+    // (sous les marches du haut, c'est un placard)
+    for (const { min, max } of stairs.filter((one) => one.min[1] < 1)) {
+      const spot = at((min[0] + max[0]) / 2, (min[2] + max[2]) / 2);
+      for (const piece of ["tonneau", "crottin"]) {
+        expect(settleThing(saloon, piece, spot, precise).refused).toBe(
+          "stairs",
+        );
+      }
+    }
+    // En haut, sa trémie est un trou
+    const { min, max } = stairs.find((one) => one.min[1] > 1)!;
+    const hole = at((min[0] + max[0]) / 2, (min[2] + max[2]) / 2, 1);
+    for (const piece of ["tonneau", "crottin"]) {
+      expect(settleThing(saloon, piece, hole, precise).refused).toBe("stairs");
+    }
+  });
+
+  it("n'entre pas dans un mur, un poteau ou un autre meuble", () => {
+    expect(put("tonneau", 0.6, 4, 0, precise).refused).toBe("wall");
+    // Le garde-corps du balcon
+    expect(put("tonneau", 4, 11.4, 1, precise).refused).toBe("wall");
+    const map = addHouse(plan([]), house);
+    const [table] = map.things!.filter(({ piece }) => piece === "piano");
+    const full = new Lattice(map);
+    const spot = at(table!.x, table!.z);
+    expect(settleThing(full, "tonneau", spot, precise).refused).toBe("taken");
+    // Dans le vide, au-delà du balcon
+    expect(put("tonneau", 14, 5, 1, precise).refused).toBe("outside");
+  });
+
+  it("pend un lustre au plafond, et une toile dans un angle", () => {
+    const { thing, snap, refused } = put("lustre-roue", 5, 7);
+    expect([snap, refused]).toEqual(["ceiling", null]);
+    expect(thing.y).toBeCloseTo(2.5);
+    // Son enseigne touche le plafond : à 4 m dans la banque, à 3,2 m chez le barbier
+    for (const [id, x, z, high] of [
+      ["bank", 4, 6, 3.4],
+      ["barber", 4, 4, 3.2],
+    ] as const) {
+      const lattice = new Lattice(plan([], { houses: [{ id, x: 10, z: 10 }] }));
+      const spot = at(10 + x, 10 + z);
+      const { thing } = settleThing(lattice, "enseigne-dent", spot, free);
+      const [, , , , top] = objectOf("enseigne-dent")!.box;
+      expect((thing.y ?? 0) + top).toBeGreaterThan(high - 0.02);
+      expect((thing.y ?? 0) + top).toBeLessThan(high + 0.62);
+    }
+    const web = put("toile-araignee", 1.3, 8.9);
+    expect([web.snap, web.refused]).toEqual(["corner", null]);
+    expect(web.thing.x).toBeCloseTo(face(0, "w"));
+    expect(web.thing.z).toBeCloseTo(face(0, "s"));
+    expect(web.thing.turn).toBe(90);
+  });
+
+  it("tourne avec lui", () => {
+    const { w, d } = housed(house).rect;
+    let [spots, wide] = [
+      [
+        ...[at(4.6, 8.8), at(11.4, 3.2), at(2.8, 8.9), at(4.2, 10.3)],
+        ...[at(5.2, 7.1, 1), at(11.4, 8.7, 1), at(9.4, 5.2)],
+      ],
+      [w, d] as const,
+    ];
+    const pieces = ["cible", "armoire", "commode", "table-jeu", "lustre-roue"];
+    const all = (turn?: 1 | 2 | 3) => {
+      const one = { ...house, ...(turn && { turn }) };
+      const lattice = new Lattice(plan([], { houses: [one] }));
+      return pieces.flatMap((piece) =>
+        spots.map(({ x, z, level }) => {
+          const spot = at(10 + x, 10 + z, level);
+          return settleThing(lattice, piece, spot, { ...free });
+        }),
+      );
+    };
+    const first = all();
+    expect(first.some(({ refused }) => refused === null)).toBe(true);
+    // (posé au milieu, un objet garde son sens : seuls comptent les murs)
+    const kept = first.map(({ snap }) => snap !== null && snap !== "grid");
+    expect(kept.filter(Boolean).length).toBeGreaterThan(12);
+    let mapped = first.map(({ thing, refused }) => ({
+      ...{ x: thing.x - 10, z: thing.z - 10, y: thing.y ?? 0, refused },
+    }));
+    for (const turn of [1, 2, 3] as const) {
+      const [, deep] = wide;
+      spots = spots.map(({ x, z, level }) => at(deep - z, x, level));
+      mapped = mapped.map(({ x, z, ...one }) => ({
+        ...one,
+        x: deep - z,
+        z: x,
+      }));
+      wide = [wide[1], wide[0]];
+      all(turn).forEach(({ thing, refused }, k) => {
+        if (kept[k]) {
+          const { x, z, y, refused: before } = mapped[k]!;
+          expect(refused).toBe(before);
+          expect(thing.x - 10).toBeCloseTo(x);
+          expect(thing.z - 10).toBeCloseTo(z);
+          expect(thing.y ?? 0).toBeCloseTo(y);
+        }
+      });
     }
   });
 });

@@ -1,21 +1,26 @@
-import type { Blueprint } from "./blueprint";
+import type { Blueprint, House } from "./blueprint";
+import { housed } from "./house-list";
 
-/** Les huit bâtiments de la ville le long d'une rue : de quoi les essayer tous à la fois */
+const HOUSES: readonly House[] = [
+  { id: "saloon", x: 5, z: 4 },
+  { id: "bank", x: 20, z: 5 },
+  { id: "church", x: 32, z: 7 },
+  { id: "barber", x: 42, z: 7 },
+  { id: "barn", x: 4, z: 27 },
+  { id: "sheriff", x: 18, z: 27 },
+  { id: "hotel", x: 30, z: 27 },
+  { id: "forge", x: 43, z: 27 },
+];
+
+/** Les huit bâtiments de la ville, meublés, le long d'une rue : de quoi les essayer tous */
 export const RUE_NEUVE: Blueprint = {
   ...{ version: 1, name: "Rue Neuve" },
   ground: { x: 0, z: 0, w: 56, d: 42 },
   halls: [],
-  houses: [
-    { id: "saloon", x: 5, z: 4 },
-    { id: "bank", x: 20, z: 5 },
-    { id: "church", x: 32, z: 7 },
-    { id: "barber", x: 42, z: 7 },
-    { id: "barn", x: 4, z: 27 },
-    { id: "sheriff", x: 18, z: 27 },
-    { id: "hotel", x: 30, z: 27 },
-    { id: "forge", x: 43, z: 27 },
-  ],
+  houses: HOUSES,
+  props: HOUSES.flatMap((house) => housed(house).props),
   things: [
+    ...HOUSES.flatMap((house) => housed(house).things),
     { piece: "diligence", x: 25, z: 21 },
     { piece: "puits", x: 12, z: 21 },
     { piece: "charrette-foin", x: 39, z: 22 },
@@ -36,7 +41,7 @@ export const RUE_NEUVE: Blueprint = {
     { x: 34.25, z: 1.75 },
   ],
   arms: [
-    { x: 11.25, z: 9.75, slot: 2 },
+    { x: 11.25, z: 8.75, slot: 2 },
     { x: 33.75, z: 30.25, level: 1, slot: 3 },
     { x: 24.25, z: 10.75, slot: 4 },
     { x: 22.25, z: 31.75, slot: 5 },

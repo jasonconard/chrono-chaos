@@ -93,8 +93,8 @@ Fichiers à lui : `design/town/buildings.py`, `design/kit/`, `src/assets/kit/`, 
 - `src/assets/kit/western-houses.glb`, au format du kit (emplacement `planche`) : trois pièces par bâtiment, `<id>.0`, `<id>.1` et `<id>.top`, coupées à 3,8 m pour que la vue par étage les cache. Faces de 1 m au plus : la lumière est calculée par sommet.
 - Les meubles présents dans le kit (`design/town/pieces.json`) deviennent des `things`, retirés du maillage. Ce qui n'y est pas (affiches, fanions, trous de balles, corde de la cloche, trou de taupe) reste peint avec le bâtiment.
 - Vignettes de 160 × 90 px dans `src/assets/editor/batiments/`, faites depuis le kit par un outil.
-- [ ] Tests : aucun bloc ne sort de l'emprise, ni ne s'approche à moins de 18 cm de son bord ; un bâtiment meublé redonne les collisions de la ville, à 10 cm près ; ses quatre tours n'ont aucun chevauchement ; `Nav` relie chaque porte à chaque étage ; aucun bâtiment ne dépasse 14 000 triangles, meubles compris.
-- [ ] `craft-check` passe aussi sur une carte de huit bâtiments. Commit.
+- [x] Tests : aucun bloc ne sort de l'emprise, ni ne s'approche à moins de 18 cm de son bord ; un bâtiment meublé redonne les collisions de la ville, à 10 cm près ; ses quatre tours n'ont aucun chevauchement ; `Nav` relie chaque porte à chaque étage ; aucun bâtiment ne dépasse 14 000 triangles, meubles compris.
+- [x] `craft-check` passe aussi sur une carte de huit bâtiments. Commit.
 
 ### Tâche 2 : poser un bâtiment
 
@@ -112,7 +112,7 @@ export function removeHouse(plan: Blueprint, at: number): Blueprint;
 
 - L'aimant colle à la grille, et cherche une place libre à 2 cases autour du doigt.
 - `settle-thing.ts` : dans un bâtiment, un objet se pose sur son plancher (20 cm au rez-de-chaussée), s'aimante à ses murs et refuse ses portes et ses escaliers.
-- [ ] Tests : déplacer, tourner, copier et supprimer emportent les meubles, ceux d'origine et ceux ajoutés ; une salle posée sur un bâtiment est refusée, et l'inverse ; un meuble supprimé ne revient pas au déplacement suivant ; un cadre s'accroche au mur du saloon, et pas devant sa fenêtre. Commit.
+- [x] Tests : déplacer, tourner, copier et supprimer emportent les meubles, ceux d'origine et ceux ajoutés ; une salle posée sur un bâtiment est refusée, et l'inverse ; un meuble supprimé ne revient pas au déplacement suivant ; un cadre s'accroche au mur du saloon, et pas devant sa fenêtre. Commit.
 
 ## Bloc B : horizons et bords (agent 2)
 

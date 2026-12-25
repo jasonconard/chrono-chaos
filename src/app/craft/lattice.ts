@@ -442,7 +442,8 @@ export const sidesOf = (axis: Axis, { a, b }: Edge): number => {
 /** Ce qu'il faut savoir d'une grille pour la dessiner */
 export type Grid = Pick<
   Lattice,
-  "plan" | "bounds" | "low" | "high" | "halls" | "cell" | "edge" | "roofed"
+  | ("plan" | "bounds" | "low" | "high" | "halls")
+  | ("cell" | "edge" | "roofed" | "houseAt")
 >;
 
 /**
@@ -459,6 +460,7 @@ export function cutaway(lattice: Lattice, level: number): Grid {
         ? { kind: "none", part: 0, a: null, b: null }
         : lattice.edge(at, axis, i, j),
     roofed: (at, i, j) => at < level && !!lattice.cell(at + 1, i, j)?.floor,
+    houseAt: (at, i, j) => lattice.houseAt(at, i, j),
   };
 }
 

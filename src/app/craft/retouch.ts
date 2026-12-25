@@ -110,7 +110,7 @@ const SOFT = 0.3;
 
 /**
  * La lumière déjà calculée autour d'un point : une moyenne des points de la même salle qui
- * le regardent. Une salle est un rectangle : rien n'y passe donc à travers un mur.
+ * le regardent. Une salle est un rectangle : rien n'y passe donc à travers un mur. Un bâtiment compte pour une salle.
  */
 export class Nearby {
   private readonly shift: readonly [number, number];
@@ -160,16 +160,16 @@ export class Nearby {
     const { lattice, shift } = this;
     const level = Math.floor(y / STOREY);
     const [i, j] = [Math.floor(x - shift[0]), Math.floor(z - shift[1])];
-    const hall = lattice.cell(level, i, j)?.hall;
+    const home = lattice.homeAt(level, i, j);
     out.fill(0);
     let sum = 0;
     for (const reach of AROUND) {
       // (un hall de deux étages : on regarde en haut et en bas)
       for (let up = level - 1; up <= level + 1; up++) {
-        if (hall !== undefined && lattice.cell(up, i, j)?.hall === hall) {
+        if (home !== null && lattice.homeAt(up, i, j) === home) {
           for (let b = j - reach; b <= j + reach; b++) {
             for (let a = i - reach; a <= i + reach; a++) {
-              if (lattice.cell(up, a, b)?.hall === hall) {
+              if (lattice.homeAt(up, a, b) === home) {
                 sum += this.gather(this.slot(up, a, b), x, y, z, out);
               }
             }

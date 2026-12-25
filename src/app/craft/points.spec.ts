@@ -247,8 +247,8 @@ describe("les points dans l'arène", () => {
   });
 
   it("ne change rien aux cartes sans ces points", () => {
-    for (const sample of Object.values(SAMPLES)) {
-      const { areas, bases, hordes } = buildRoom(sample);
+    for (const id of ["petite", "moyenne", "grande"] as const) {
+      const { areas, bases, hordes } = buildRoom(SAMPLES[id]);
       expect([areas, bases, hordes]).toEqual([undefined, undefined, undefined]);
     }
   });

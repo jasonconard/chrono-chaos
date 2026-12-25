@@ -196,6 +196,8 @@ describe("les bâtiments à l'écran", () => {
     await key("d", { ctrlKey: true });
     await key("ArrowRight");
     await key("ArrowRight");
+    expect(page.textContent).toContain("Hors du terrain");
+    await key("ArrowLeft");
     await key("Enter");
     expect(last().houses).toHaveLength(2);
     await key("Delete");

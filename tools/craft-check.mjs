@@ -1,6 +1,7 @@
 /**
  * Contrôle les cartes d'essai faites de modules (src/app/craft/) sans navigateur :
  * chevauchements, places hors du sol, coins où les bots ne vont pas, poids et durées.
+ * Puis « ville » : les huit bâtiments de Trou-les-Mouches, meublés, sur un grand terrain.
  *
  *     node tools/craft-check.mjs [carte]
  */
@@ -22,6 +23,9 @@ export * from "./src/app/craft/tracer";
 export * from "./src/app/craft/pieces";
 export * from "./src/app/craft/shapes";
 export * from "./src/app/craft/sizes";
+export * from "./src/app/craft/house-list";
+export * from "./src/app/craft/house-things";
+export { repairAll } from "./src/app/craft/repair";
 export { Nav } from "./src/app/sim/nav";
 `;
 const { outputFiles } = await build({
@@ -32,11 +36,10 @@ const code = Buffer.from(outputFiles[0].text).toString("base64");
 const craft = await import(`data:text/javascript;base64,${code}`);
 const { SAMPLES, Lattice, buildRoom, placePieces, readKit, weld, Nav } = craft;
 
-const file = readFileSync("src/assets/kit/western.glb");
-const bytes = file.buffer.slice(
-  file.byteOffset,
-  file.byteOffset + file.byteLength,
+const files = ["western", "western-houses"].map((name) =>
+  readFileSync(`src/assets/kit/${name}.glb`),
 );
+const bytes = new Uint8Array(Buffer.concat(files)).buffer;
 const timed = (what) => {
   if (process.env.TRACE) console.log(String(what).slice(0, 70));
   const from = performance.now();
@@ -60,12 +63,46 @@ if (stale.length) {
     `Tailles à refaire (node tools/decor-shapes.mjs) : ${stale.join(", ")}`,
   );
 }
+for (const { id, pieces } of craft.HOUSES) {
+  const names = [...kit.keys()].filter((name) => name.startsWith(`${id}.`));
+  const weight = names
+    .flatMap((name) => kit.get(name))
+    .reduce((sum, { index }) => sum + index.length / 3, 0);
+  const same =
+    names.sort().join() ===
+    pieces
+      .map((one) => id + one)
+      .sort()
+      .join();
+  if (!same || weight !== craft.HOUSE_THINGS[id].triangles) {
+    throw new Error(`Bâtiment à refaire (node tools/houses.mjs) : ${id}`);
+  }
+}
+
+/** Les huit bâtiments en deux rangées, chacun dans un sens, une rue au milieu */
+function town() {
+  const houses = [];
+  for (const [row, z] of [0, 48].entries()) {
+    let x = 4;
+    craft.HOUSES.slice(4 * row, 4 * row + 4).forEach(({ id }, k) => {
+      const house = { id, x, z: z + 8, ...(k > 0 && { turn: k }) };
+      houses.push(house);
+      x += craft.houseRect(house).w + 6;
+    });
+  }
+  return craft.repairAll({
+    ...{ version: 1, name: "Ville", halls: [], spawns: [], arms: [] },
+    ...{ ground: { x: 0, z: 0, w: 80, d: 80 }, houses },
+    things: houses.flatMap((house) => craft.housed(house).things),
+    props: houses.flatMap((house) => craft.housed(house).props),
+  });
+}
 const over = (a, b) =>
   [0, 1, 2].every(
     (k) => a.min[k] < b.max[k] - 1e-6 && b.min[k] < a.max[k] - 1e-6,
   );
 
-for (const [id, plan] of Object.entries(SAMPLES)) {
+for (const [id, plan] of Object.entries({ ...SAMPLES, ville: town() })) {
   if (process.argv[2] && process.argv[2] !== id) continue;
   const lattice = new Lattice(plan);
   const [room, blocking] = timed(() => buildRoom(plan));
@@ -99,7 +136,10 @@ for (const [id, plan] of Object.entries(SAMPLES)) {
         const cell = lattice.cell(level, i, j);
         const ok = [0.25, 0.75].some((a) =>
           [0.25, 0.75].some((b) =>
-            nav.walkable(i + a + dx, j + b + dz, level * 3.8),
+            nav.walkable(
+              ...[i + a + dx, j + b + dz],
+              level * 3.8 + (lattice.stepAt(level, i + a, j + b) ?? 0),
+            ),
           ),
         );
         if (cell?.floor) {
