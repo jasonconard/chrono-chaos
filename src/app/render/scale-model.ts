@@ -170,7 +170,7 @@ export class ScaleModel {
     land.forEach(({ zone, matter }, i) =>
       body.add(new Mesh(geometryOf(zone, glow?.[zones.length + i]), matter)),
     );
-    const pools = model.ground && relief && poolsOf(relief, [0, 0], this.water);
+    const pools = ground && relief && poolsOf(relief, shift, this.water);
     if (pools) {
       body.add(pools);
     }
