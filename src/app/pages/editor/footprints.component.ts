@@ -6,17 +6,18 @@ import {
   input,
 } from "@angular/core";
 import { type Rect, STOREY } from "../../craft/blueprint";
+import { houseRect } from "../../craft/house-list";
 import type { Orbit } from "../../render/orbit";
 import { EditorState } from "./editor-state";
 
-/** Sous terre, on ne voit rien d'autre : le contour du terrain et des salles du dessus */
+/** Sous terre, on ne voit rien d'autre : le contour du terrain et de ce qu'on a bâti dessus */
 @Component({
   selector: "app-footprints",
   template: `
     @if (outlines(); as shown) {
       <svg>
         <polygon class="ground" [attr.points]="shown.ground" />
-        @for (points of shown.halls; track $index) {
+        @for (points of shown.rooms; track $index) {
           <polygon [attr.points]="points" />
         }
       </svg>
@@ -54,7 +55,7 @@ export class FootprintsComponent {
       return null;
     }
     this.sight();
-    const { ground, halls } = this.state.plan();
+    const { ground, halls, houses = [] } = this.state.plan();
     const outline = ({ x, z, w, d }: Rect) =>
       [
         ...([
@@ -69,7 +70,10 @@ export class FootprintsComponent {
         .join(" ");
     return {
       ground: ground ? outline(ground) : "",
-      halls: halls.filter((hall) => !hall.level).map(outline),
+      rooms: [
+        ...halls.filter((hall) => !hall.level),
+        ...houses.map(houseRect),
+      ].map(outline),
     };
   });
 }

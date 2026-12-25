@@ -2,16 +2,17 @@ import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { IconComponent } from "../../shared/icon.component";
 import { DecorState } from "./decor-state";
 import { EditorState } from "./editor-state";
+import { HandState } from "./hand-state";
 
-/** Ce qu'on peut faire de ce qui est choisi */
+/** Ce qu'on peut faire de ce qui est choisi : une salle, un escalier, un bâtiment */
 @Component({
   selector: "app-room-actions",
   imports: [IconComponent],
   template: `
-    <button class="cut" type="button" (click)="state.move()">
+    <button class="cut" type="button" (click)="hand.move()">
       <app-icon name="drag" />Déplacer
     </button>
-    <button class="cut" type="button" (click)="state.turn()">
+    <button class="cut" type="button" (click)="hand.turn()">
       <app-icon name="turn" />Tourner
     </button>
     @if (state.hall()) {
@@ -37,7 +38,7 @@ import { EditorState } from "./editor-state";
       class="cut"
       type="button"
       [disabled]="state.full()"
-      (click)="state.copy()"
+      (click)="hand.copy()"
     >
       <app-icon name="copy" />Copier
     </button>
@@ -95,4 +96,5 @@ import { EditorState } from "./editor-state";
 export class RoomActionsComponent {
   protected readonly state = inject(EditorState);
   protected readonly decor = inject(DecorState);
+  protected readonly hand = inject(HandState);
 }

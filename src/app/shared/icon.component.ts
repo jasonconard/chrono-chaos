@@ -79,6 +79,7 @@ const ICONS = {
   down: "M5.5 9l6.5 6.5L18.5 9",
   rooms:
     "M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z",
+  house: "M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20",
   chair:
     "M6 11V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5M4 11.5h3V15h10v-3.5h3V18H4zM6.5 18v2.5M17.5 18v2.5",
   flag: "M6 21V4M6 4.5h12l-3 4 3 4H6",

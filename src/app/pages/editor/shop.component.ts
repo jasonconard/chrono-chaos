@@ -6,12 +6,15 @@ import {
   output,
   signal,
 } from "@angular/core";
+import type { HouseSpec } from "../../craft/house-list";
 import type { Lot } from "../../craft/lots";
 import type { Module } from "../../craft/modules";
 import type { ObjectSpec } from "../../craft/objects";
 import { IconComponent, type IconName } from "../../shared/icon.component";
 import { DecorBandComponent } from "./decor-band.component";
 import { EditorState, type Tab } from "./editor-state";
+import { HouseState } from "./house-state";
+import { HousesBandComponent } from "./houses-band.component";
 import { PointsBandComponent } from "./points-band.component";
 import { PointsState } from "./points-state";
 import { RoomsBandComponent } from "./rooms-band.component";
@@ -22,6 +25,7 @@ export const TABS: readonly {
   readonly icon: IconName;
 }[] = [
   { id: "rooms", name: "Salles", icon: "rooms" },
+  { id: "houses", name: "Bâtiments", icon: "house" },
   { id: "decor", name: "Décor", icon: "chair" },
   { id: "play", name: "Jeu", icon: "swords" },
 ];
@@ -31,6 +35,7 @@ export const TABS: readonly {
   selector: "app-shop",
   imports: [
     DecorBandComponent,
+    HousesBandComponent,
     IconComponent,
     PointsBandComponent,
     RoomsBandComponent,
@@ -43,6 +48,7 @@ export const TABS: readonly {
             class="tab"
             type="button"
             [attr.aria-pressed]="state.tab() === one.id"
+            [class.off]="one.id === 'houses' && houses.off()"
             (click)="turn(one.id)"
           >
             <app-icon [name]="one.icon" />{{ one.name }}
@@ -68,6 +74,9 @@ export const TABS: readonly {
         @switch (state.tab()) {
           @case ("rooms") {
             <app-rooms-band (picked)="room.emit($event)" />
+          }
+          @case ("houses") {
+            <app-houses-band (taken)="house.emit($event)" />
           }
           @case ("decor") {
             <app-decor-band (taken)="thing.emit($event)" />
@@ -143,6 +152,14 @@ export const TABS: readonly {
         }
       }
 
+      &.off:not([aria-pressed="true"]) {
+        color: var(--dim);
+
+        app-icon {
+          opacity: 0.4;
+        }
+      }
+
       &:focus-visible {
         outline: none;
 
@@ -171,14 +188,17 @@ export const TABS: readonly {
 
         > div {
           flex: 1;
+          flex-wrap: wrap;
+          row-gap: 6px;
         }
       }
+      // (deux par ligne)
       .tab {
-        flex: 1;
+        flex: 1 0 46%;
         min-width: 0;
         padding-inline: 10px;
 
-        &:last-child {
+        &:nth-child(even) {
           margin-right: 0;
         }
       }
@@ -189,8 +209,10 @@ export const TABS: readonly {
 export class ShopComponent {
   readonly wide = input.required<boolean>();
   readonly room = output<Module>();
+  readonly house = output<HouseSpec>();
   readonly thing = output<ObjectSpec | Lot>();
   protected readonly state = inject(EditorState);
+  protected readonly houses = inject(HouseState);
   private readonly points = inject(PointsState);
   protected readonly tabs = TABS;
   readonly folded = signal(false);
