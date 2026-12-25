@@ -59,6 +59,8 @@ import { RoomActionsComponent } from "./room-actions.component";
 import { RoomSizeComponent } from "./room-size.component";
 import { ShopComponent, TABS } from "./shop.component";
 import { ThingBarComponent } from "./thing-bar.component";
+import type { Arrival } from "../../game/visit";
+import { VisitComponent } from "./visit.component";
 import { WallsPanelComponent } from "./walls-panel.component";
 
 const REFUSED: Question = {
@@ -88,7 +90,7 @@ const TOOLS: readonly { readonly id: Tool; readonly name: string }[] = [
 ];
 const KEYS = [
   ...["Clic droit : tourner la vue", "Molette : zoom", "R : tourner la pièce"],
-  ...["Ctrl + Z : défaire", "Suppr : supprimer"],
+  ...["Ctrl + Z : défaire", "Suppr : supprimer", "V : visiter"],
 ];
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ...{ ArrowLeft: [1, 0], ArrowRight: [-1, 0] },
@@ -128,6 +130,7 @@ const PATIENCE = 1500;
     RoomSizeComponent,
     ShopComponent,
     ThingBarComponent,
+    VisitComponent,
     WallsPanelComponent,
   ],
   templateUrl: "./editor.component.html",
@@ -148,6 +151,8 @@ export class EditorComponent {
   protected readonly wide = signal(false);
   /** Le panneau ouvert à droite : ce qui manque, ou les réglages de la carte */
   protected readonly sheet = signal<"check" | "mood" | null>(null);
+  /** On marche dans la carte : la maquette attend derrière, telle quelle */
+  protected readonly visiting = signal<Arrival | null>(null);
   protected readonly naming = signal(false);
   protected readonly asking = signal<Question | null>(null);
   /** On conduit à la manette ou au clavier : un viseur marque le milieu */
@@ -157,6 +162,7 @@ export class EditorComponent {
   protected readonly roaming = computed(
     () =>
       this.phase() === "ready" &&
+      !this.visiting() &&
       !this.menu() &&
       !this.asking() &&
       !this.naming(),
@@ -233,6 +239,18 @@ export class EditorComponent {
     return { ok, text, place: `${px}px ${py}px` };
   });
 
+  /** La carte de la maquette : l'objet qu'on déplace se dessine à part */
+  private readonly seen = computed(() =>
+    this.visiting()
+      ? this.state.plan()
+      : (this.decor.carried()?.base.plan ?? this.state.seen()),
+  );
+  /** (pendant la visite, l'étage suit le marcheur : la maquette garde le sien) */
+  private readonly shown = computed(
+    () => (this.visiting() ? untracked(this.state.shown) : this.state.shown()),
+    { equal: (a, b) => a.level === b.level && a.roofs === b.roofs },
+  );
+
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
   private readonly page =
@@ -292,21 +310,21 @@ export class EditorComponent {
     });
     effect(() => this.bound());
     effect(() => {
-      const [board, plan, shown] = [
-        this.board(),
-        // (l'objet qu'on déplace se dessine à part)
-        this.decor.carried()?.base.plan ?? this.state.seen(),
-        this.state.shown(),
-      ];
+      const [board, plan, shown] = [this.board(), this.seen(), this.shown()];
       if (board) {
         untracked(() => void this.draw(board, plan, shown));
       }
     });
     effect(() => this.board()?.ghost(this.state.ghost()));
-    effect(() => this.board()?.carry(this.decor.drawn(), this.decor.marks()));
+    effect(() => {
+      const board = this.board();
+      if (!this.visiting()) {
+        board?.carry(this.decor.drawn(), this.decor.marks());
+      }
+    });
     effect(() => {
       const plan = this.state.plan();
-      if (this.board()) {
+      if (this.board() && !this.visiting()) {
         untracked(() => this.check.look(plan));
       }
     });
@@ -336,7 +354,7 @@ export class EditorComponent {
       const picked = this.state.picked();
       const walls = this.state.tool() === "walls";
       this.state.side();
-      if (picked && this.phase() === "ready") {
+      if (picked && this.phase() === "ready" && !untracked(this.visiting)) {
         untracked(() => {
           const thing = this.decor.thing();
           if (!thing) {
@@ -461,7 +479,23 @@ export class EditorComponent {
     }
   }
 
+  /** Descend dans la carte, là où l'on regarde */
+  protected enter() {
+    const at = this.floor(...this.orbit.middle);
+    if (this.phase() !== "ready" || this.empty() || !at) {
+      return;
+    }
+    this.letGo();
+    this.sheet.set(null);
+    this.menu.set(false);
+    this.gliding = null;
+    const { yaw } = this.orbit.state;
+    this.visiting.set({ ...at, level: this.state.level(), yaw });
+  }
+
   protected play() {
+    // (l'étage d'avant la visite revient avant que la séance ne se range)
+    this.visiting.set(null);
     this.playing = true;
     const queryParams = { carte: this.id(), retour: "editeur" };
     void this.router.navigate(["/jeu"], { queryParams });
@@ -837,6 +871,9 @@ export class EditorComponent {
 
   protected press(event: KeyboardEvent) {
     const { target } = event;
+    if (this.visiting()) {
+      return;
+    }
     if (event.key === "Escape" && this.phase() === "ready") {
       event.preventDefault();
       this.retreat();
@@ -932,6 +969,7 @@ export class EditorComponent {
       right: () => this.glide({ yaw: (this.gliding ?? view).yaw + SWING }),
       closer: () => orbit.zoom(1.15),
       farther: () => orbit.zoom(1 / 1.15),
+      visit: () => this.enter(),
     };
     orders[order]();
   }

@@ -6,6 +6,22 @@ import {
 } from "three/webgpu";
 import type { CreatedRenderer } from "./renderer-factory";
 
+/** Une vignette, dessinée `fine` fois plus grande pour rester nette */
+export const PHOTO = { width: 320, height: 200, fine: 4 } as const;
+
+/** La vignette de ce que voit cette caméra (data:image/webp) */
+export async function postcard(
+  gpu: CreatedRenderer,
+  scene: Scene,
+  camera: Camera,
+): Promise<string> {
+  const { width, height, fine } = PHOTO;
+  const [wide, high] = [width * fine, height * fine];
+  const large = await snapshot(gpu, scene, camera, wide, high);
+  const middle = shrunk(large, 2 * width, 2 * height);
+  return shrunk(middle, width, height).toDataURL("image/webp", 0.8);
+}
+
 /** Dessine une scène à part, sur fond transparent ; la largeur, par multiples de 64 */
 export async function snapshot(
   { renderer, api }: CreatedRenderer,

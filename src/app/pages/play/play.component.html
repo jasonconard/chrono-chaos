@@ -18,7 +18,7 @@
 @if (hud(); as h) {
   <app-weapon-hud
     [hud]="h"
-    [calm]="!!visit()"
+    [calm]="!!visit() || !!free()"
     [class.away]="!!h.ranks || !!h.finale"
   />
 }
@@ -72,12 +72,14 @@
         [trial]="trial()"
         [built]="built()"
         [own]="!!carte()"
+        [free]="!!free()"
         [bench]="!mode() && !trial() && settings().fps"
         [crowd]="crowd()"
         [settings]="settings()"
         (changed)="change($event)"
         (resumed)="resume()"
         (crowded)="addCrowd()"
+        (quitted)="quitted.emit()"
       />
     } @else if (hud()?.watching; as name) {
       <app-spectator

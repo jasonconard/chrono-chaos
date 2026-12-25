@@ -1,0 +1,274 @@
+:host {
+  --bar-x: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --bar-y: max(10px, env(safe-area-inset-top));
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: #04101c;
+}
+
+.surface,
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.away {
+  visibility: hidden;
+}
+
+header {
+  position: absolute;
+  inset: var(--bar-y) var(--bar-x) auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+
+  .button {
+    --corner: 10px;
+    min-height: 48px;
+    padding: 0 16px;
+    font-size: 1rem;
+  }
+}
+
+.button.square {
+  --corner: 10px;
+  flex: none;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  font-size: 1.15rem;
+
+  &[aria-disabled] app-icon {
+    opacity: 0.35;
+  }
+}
+
+.who {
+  display: flex;
+  margin: 0 6px;
+
+  .slant {
+    min-width: 104px;
+    min-height: 48px;
+    padding: 0 18px;
+    font-size: 0.95rem;
+  }
+}
+
+header .play {
+  margin-left: auto;
+  padding: 0 20px 0 14px;
+  font-size: 1.15rem;
+}
+
+// Sous le pouce droit : ce qu'on vise, et ce qu'on peut en faire
+.hand {
+  position: absolute;
+  right: var(--bar-x);
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 7px;
+  width: 276px;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.what {
+  --corner: 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 52px;
+  padding: 4px 14px;
+
+  b {
+    color: var(--accent);
+    font-size: 1rem;
+  }
+
+  small {
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--dim);
+  }
+
+  &.no {
+    --edge: #ff8a7a;
+
+    small {
+      color: #ff8a7a;
+    }
+  }
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+
+  button {
+    --corner: 10px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 60px;
+    padding: 0 2px;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  app-icon {
+    font-size: 1.25rem;
+    color: var(--accent);
+  }
+
+  button[aria-pressed="true"] {
+    --edge: var(--accent);
+    --fill: #0b5a76;
+    color: var(--text);
+    filter: none;
+  }
+
+  .red app-icon {
+    color: #ff8a7a;
+  }
+
+  .yes {
+    --edge: #d5f8ff;
+    --fill: var(--accent);
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 10px;
+    font-size: 1rem;
+    color: var(--ink);
+
+    app-icon {
+      color: inherit;
+    }
+  }
+
+  [aria-disabled] {
+    opacity: 0.45;
+  }
+}
+
+// (seul, « Ajouter » reste à la place qu'il a parmi les autres)
+.alone > button {
+  grid-column: 3;
+}
+
+kbd {
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--dim);
+
+  .yes & {
+    color: inherit;
+  }
+}
+
+.band {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 8px var(--bar-x) max(10px, env(safe-area-inset-bottom));
+  background: #061726f5;
+  border-top: 1.5px solid var(--line);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.notice,
+.tip,
+.wait {
+  --corner: 9px;
+  --fill: #04101cf2;
+  position: absolute;
+  left: 50%;
+  max-width: min(520px, 70vw);
+  padding: 9px 18px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-align: center;
+  translate: -50% 0;
+}
+
+.notice {
+  --edge: #ff9a3a;
+  top: calc(var(--bar-y) + 60px);
+  pointer-events: none;
+}
+
+.tip {
+  bottom: 18%;
+  pointer-events: none;
+}
+
+.wait {
+  top: 46%;
+
+  .button {
+    margin-top: 10px;
+  }
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  animation: flash 420ms ease-out;
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.85;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash {
+    animation: none;
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 560px) {
+  :host {
+    --bar-y: 14px;
+  }
+
+  .hand {
+    bottom: 22px;
+    width: 330px;
+  }
+
+  .band {
+    inset: 76px auto 16px var(--bar-x);
+    width: 344px;
+    overflow-y: auto;
+    border: 1.5px solid var(--line);
+  }
+}

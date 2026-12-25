@@ -1,12 +1,15 @@
 <main
   class="scene"
   appPadMenu
-  [padOff]="roaming()"
+  [padOff]="roaming() || !!visiting()"
   (back)="retreat()"
   (turned)="shoulder($event)"
 >
   <app-backdrop />
-  <div class="page" [attr.inert]="asking() || naming() ? '' : null">
+  <div
+    class="page"
+    [attr.inert]="asking() || naming() || visiting() ? '' : null"
+  >
     <h1>Éditeur de cartes</h1>
     <div
       class="board"
@@ -126,6 +129,19 @@
         (click)="toggle('mood')"
       >
         <app-icon name="sliders" />
+      </button>
+      <button
+        class="button visit"
+        type="button"
+        aria-label="Visiter"
+        title="Visiter la carte à pied"
+        [disabled]="phase() !== 'ready' || empty()"
+        (click)="enter()"
+      >
+        <app-icon name="run" />
+        @if (wide()) {
+          Visiter
+        }
       </button>
       <button
         class="button button-main play"
@@ -382,6 +398,16 @@
       }
     }
   </div>
+  @defer (when visiting(); prefetch on idle) {
+    @if (visiting(); as from) {
+      <app-visit
+        [id]="id()!"
+        [from]="from"
+        (left)="visiting.set(null)"
+        (played)="play()"
+      />
+    }
+  }
   @if (naming()) {
     <app-map-name (closed)="naming.set(false)" />
   }

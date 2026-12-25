@@ -79,29 +79,35 @@ export class VisitOrders {
     return orders;
   }
 
-  /** Les touches que le jeu n'a pas */
-  keyOf({
-    code,
-    key,
-    ctrlKey,
-    metaKey,
-    shiftKey,
-  }: KeyboardEvent): VisitOrder | null {
-    if (ctrlKey || metaKey) {
-      const name = key.toLowerCase();
-      return name === "y" || (name === "z" && shiftKey)
-        ? "redo"
-        : name === "z"
-          ? "undo"
-          : null;
-    }
-    return KEYS[code] ?? null;
-  }
-
   /** On revient à la visite */
   reset(): void {
     this.held.clear();
     this.edges.reset();
     this.fresh = true;
   }
+}
+
+type KeyLike = Pick<
+  KeyboardEvent,
+  "code" | "key" | "ctrlKey" | "metaKey" | "shiftKey"
+>;
+
+/** Les touches que le jeu n'a pas */
+export function visitKey({
+  code,
+  key,
+  ctrlKey,
+  metaKey,
+  shiftKey,
+}: KeyLike): VisitOrder | null {
+  if (ctrlKey || metaKey) {
+    // (d'après la lettre : Z et W changent de place d'un clavier à l'autre)
+    const name = key.toLowerCase();
+    return name === "y" || (name === "z" && shiftKey)
+      ? "redo"
+      : name === "z"
+        ? "undo"
+        : null;
+  }
+  return KEYS[code] ?? null;
 }

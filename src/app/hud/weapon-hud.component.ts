@@ -73,7 +73,7 @@ const KEYS = {
           }
         </p>
       }
-      @if (hud().goal) {
+      @if (hud().goal && !calm()) {
         <p
           class="clock"
           [class.gold]="hud().left <= 20"

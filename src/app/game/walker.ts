@@ -102,6 +102,14 @@ export class Walker {
     return out;
   }
 
+  /** Toute la carte s'est décalée d'autant dans le monde : lui avec */
+  shift(x: number, z: number): void {
+    this.body.x += x;
+    this.body.z += z;
+    this.safe = at(this.body);
+    this.remember();
+  }
+
   /** La carte a changé : ce qui vient d'arriver sur lui le pousse à côté */
   settle(ground: Ground): void {
     this.ground = ground;

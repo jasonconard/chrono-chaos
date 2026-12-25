@@ -1,0 +1,131 @@
+import { type Object3D, PerspectiveCamera } from "three/webgpu";
+import type { Blueprint, Thing } from "../craft/blueprint";
+import type { Craft } from "../game/craft";
+import type { Pane } from "../sim/glass";
+import { type World, createWorld } from "../sim/world";
+import { Arsenal } from "./arsenal";
+import { CraftView } from "./craft-view";
+import { disposeTree } from "./dispose";
+import { GlassView } from "./glass-view";
+import { KitsView } from "./kits-view";
+import { type Carried, Marks } from "./marks";
+import { PickupsView } from "./pickups-view";
+import { PropsView } from "./props-view";
+import type { CreatedRenderer } from "./renderer-factory";
+import { PHOTO, postcard } from "./snapshot";
+import { verticalFov } from "./fov";
+import { Stage } from "./stage";
+
+/** Une carte vue du dedans, telle qu'en jeu, et ce qu'on est en train d'y retoucher */
+export class VisitScene {
+  readonly stage: Stage;
+  world: World;
+  private readonly marks = new Marks();
+  private readonly kits: KitsView;
+  private readonly glass: GlassView | null;
+  private readonly pickups: PickupsView | null;
+  private props: PropsView;
+
+  private constructor(
+    { room, plan }: Craft,
+    readonly view: CraftView,
+    private readonly arsenal: Arsenal | null,
+    shift: readonly [number, number],
+  ) {
+    this.stage = new Stage(room);
+    this.world = createWorld(room);
+    const { kits, pickups, panes, props } = this.world;
+    this.kits = new KitsView(kits);
+    this.glass = panes.length > 0 ? new GlassView(panes as Pane[]) : null;
+    this.pickups = arsenal && new PickupsView(pickups, arsenal);
+    this.props = new PropsView(props);
+    this.lots = plan.props;
+    this.marks.root.position.set(shift[0], 0, shift[1]);
+    this.add(this.view, this.kits, this.glass, this.pickups);
+    this.add(this.props, this.marks, arsenal?.racks);
+  }
+
+  /** Les petits objets montrés */
+  private lots: Blueprint["props"];
+
+  static async open(
+    craft: Craft,
+    shift: readonly [number, number],
+  ): Promise<VisitScene> {
+    // (les armes ne se chargent que s'il y en a à montrer)
+    const [view, arsenal] = await Promise.all([
+      CraftView.load(craft),
+      craft.plan.arms.length > 0
+        ? Arsenal.load("assets/weapons/arsenal.glb")
+        : null,
+    ]);
+    return new VisitScene(craft, view, arsenal, shift);
+  }
+
+  /** Faux : la carte a trop changé pour être retouchée, il faut la rouvrir */
+  retouch(craft: Craft, held: readonly Thing[]): boolean {
+    if (!this.view.retouch(craft.plan, held)) {
+      return false;
+    }
+    if (craft.room !== this.world.room) {
+      this.world = createWorld(craft.room);
+    }
+    if (craft.plan.props !== this.lots) {
+      this.lots = craft.plan.props;
+      disposeTree(this.props.root);
+      this.props = new PropsView(this.world.props);
+      this.add(this.props);
+    }
+    return true;
+  }
+
+  /** Ce qu'on vise, ou ce qu'on tient ; nul : rien */
+  mark(marks: Carried | null): void {
+    this.marks.carried(marks);
+  }
+
+  update(dt: number): void {
+    this.view.update(dt, this.world, this.stage.camera);
+    this.kits.update(dt);
+    this.glass?.update(dt);
+    this.pickups?.update(dt);
+    this.props.update(dt);
+  }
+
+  /** Ce qu'on a sous les yeux, sans le cadre de ce qu'on vise */
+  async photo(gpu: CreatedRenderer): Promise<string> {
+    const { scene, camera } = this.stage;
+    const aspect = PHOTO.width / PHOTO.height;
+    const eye = new PerspectiveCamera(verticalFov(aspect), aspect);
+    eye.near = camera.near;
+    eye.far = camera.far;
+    eye.updateProjectionMatrix();
+    camera.matrixWorld.decompose(eye.position, eye.quaternion, eye.scale);
+    this.marks.root.visible = false;
+    try {
+      const shot = postcard(gpu, scene, eye);
+      // (l'image est dessinée tout de suite, puis lue)
+      this.marks.root.visible = true;
+      return await shot;
+    } finally {
+      this.marks.root.visible = true;
+    }
+  }
+
+  dispose(): void {
+    this.view.dispose();
+    this.marks.dispose();
+    this.arsenal?.dispose();
+    this.stage.scene.children.slice().forEach((child) => disposeTree(child));
+  }
+
+  private add(
+    ...views: readonly ({ readonly root: Object3D } | null | undefined)[]
+  ): void {
+    for (const view of views) {
+      if (view) {
+        this.stage.scene.add(view.root);
+      }
+    }
+  }
+}

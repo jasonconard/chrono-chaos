@@ -108,13 +108,23 @@ const HELP: Readonly<Record<Device, { title: string; lines: Lines }>> = {
               }
             </button>
           }
-          <a
-            class="button button-quiet"
-            [routerLink]="way().to"
-            [queryParams]="way().with"
-          >
-            <app-icon name="exit" />{{ way().name }}
-          </a>
+          @if (free()) {
+            <button
+              class="button button-quiet"
+              type="button"
+              (click)="quitted.emit()"
+            >
+              <app-icon name="exit" />Revenir à la visite
+            </button>
+          } @else {
+            <a
+              class="button button-quiet"
+              [routerLink]="way().to"
+              [queryParams]="way().with"
+            >
+              <app-icon name="exit" />{{ way().name }}
+            </a>
+          }
         </div>
         <section class="card">
           <h2>{{ help().title }}</h2>
@@ -144,6 +154,8 @@ export class PauseMenuComponent {
   readonly trial = input<Trial | null>(null);
   /** La carte qu'on essaie depuis l'éditeur : on y revient */
   readonly built = input<string | null>(null);
+  /** Avec des bots, pendant la visite de sa carte : ni score, ni fin */
+  readonly free = input(false);
   /** Sur une de ses cartes, choisie dans l'Arcade */
   readonly own = input(false);
   /** Banc d'essai : personnages ajoutés */
@@ -152,6 +164,7 @@ export class PauseMenuComponent {
   readonly changed = output<Settings>();
   readonly resumed = output<void>();
   readonly crowded = output<void>();
+  readonly quitted = output<void>();
   /** Les réglages remplacent le menu */
   protected readonly tuning = signal(false);
   protected readonly help = computed(() => HELP[this.hud().device]);
@@ -177,6 +190,9 @@ export class PauseMenuComponent {
         };
   });
   protected readonly summary = computed(() => {
+    if (this.free()) {
+      return "Avec des bots, sans score ni fin";
+    }
     const visit = this.visit();
     if (visit) {
       return `Balade : ${MAPS[visit].name}`;

@@ -44,7 +44,7 @@ import { FOV, Orbit } from "./orbit";
 import { pixelRatio } from "./pixel-ratio";
 import { pixelTexture } from "./pixel-textures";
 import { type CreatedRenderer, createRenderer } from "./renderer-factory";
-import { shrunk, snapshot } from "./snapshot";
+import { PHOTO, postcard } from "./snapshot";
 
 export type { Carried, Ghost, Volume } from "./marks";
 
@@ -56,8 +56,6 @@ const DEEP = 0.5;
 const EARTH = vec3(0.84, 0.65, 0.47);
 /** Les creux tirent vers le bleu du ciel */
 const COOL = vec3(0.86, 0.92, 1.12);
-/** La vignette d'une carte, dessinée quatre fois plus grande */
-const PHOTO = { width: 320, height: 200, fine: 4 } as const;
 
 const coarse = () => window.matchMedia("(pointer: coarse)").matches;
 
@@ -191,26 +189,20 @@ export class ScaleModel {
 
   /** Toute la carte telle qu'on la voit, sans ce qu'on est en train d'y faire */
   async photo(): Promise<string> {
-    const { width, height, fine } = PHOTO;
     const camera = this.camera.clone();
     const view = new Orbit(this.orbit.bounds);
     view.state.yaw = this.orbit.state.yaw;
     view.level = this.orbit.level;
-    view.resize(width, height);
+    view.resize(PHOTO.width, PHOTO.height);
     // (les coins du terrain peuvent sortir : on veut voir les salles)
     view.zoom(1.35);
     place(camera, view);
     this.marks.root.visible = false;
     try {
-      const shot = snapshot(
-        ...([this.gpu, this.scene, camera] as const),
-        ...([width * fine, height * fine] as const),
-      );
+      const shot = postcard(this.gpu, this.scene, camera);
       // (l'image est dessinée tout de suite, puis lue : on peut remettre les marques)
       this.marks.root.visible = true;
-      const large = await shot;
-      const middle = shrunk(large, 2 * width, 2 * height);
-      return shrunk(middle, width, height).toDataURL("image/webp", 0.8);
+      return await shot;
     } finally {
       this.marks.root.visible = true;
       this.wake();

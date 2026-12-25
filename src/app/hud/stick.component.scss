@@ -1,0 +1,38 @@
+:host {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 112px;
+  height: 112px;
+  margin: -56px;
+  border: 2px solid #35e0ff88;
+  border-radius: 50%;
+  background: #04101c55;
+  pointer-events: none;
+  // Au repos : là où le pouce se pose
+  translate: calc(var(--safe-x) + 92px) calc(100dvh - var(--safe-y) - 82px);
+  opacity: 0.55;
+
+  // Deux arcs autour, comme ceux du portail
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border: 4px solid #0000;
+    border-block-color: var(--accent);
+    border-radius: 50%;
+    rotate: 45deg;
+  }
+
+  i {
+    position: absolute;
+    inset: 27px;
+    border-radius: 50%;
+    background: var(--text);
+    translate: var(--dx, 0) var(--dy, 0);
+  }
+}
+
+:host(.held) {
+  opacity: 1;
+}

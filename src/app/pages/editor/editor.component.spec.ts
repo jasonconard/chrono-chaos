@@ -6,9 +6,11 @@ import { work } from "../../craft/workshop";
 import { FULL } from "../../craft/model";
 import { PAD } from "../../input/gamepad";
 import { MemoryShelf, SHELF } from "../../game/map-shelf";
+import type { VisitOptions, Visitor } from "../../game/visit";
 import type { Orbit } from "../../render/orbit";
 import { BOARDS, type Board } from "./board";
 import { EditorComponent } from "./editor.component";
+import { VISITS } from "./visits";
 
 const hall = (x: number, z: number, w: number, d: number): Hall => ({
   ...{ x, z, w, d, dress: "saloon" },
@@ -38,7 +40,14 @@ describe("l'éditeur de cartes", () => {
   let board: FakeBoard;
   let wide = false;
   let orbit: Orbit;
+  const visit = vi.fn<(options: VisitOptions) => Visitor>(() => ({
+    ...{ show: vi.fn(), roam: vi.fn(), dispose: vi.fn() },
+    pose: () => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }),
+    photo: async () => "",
+    baked: async () => null,
+  }));
   beforeEach(() => {
+    visit.mockClear();
     wide = false;
     shelf = new MemoryShelf();
     board = new FakeBoard();
@@ -51,6 +60,10 @@ describe("l'éditeur de cartes", () => {
       providers: [
         provideRouter([]),
         { provide: SHELF, useValue: shelf },
+        {
+          provide: VISITS,
+          useValue: { start: async (options: VisitOptions) => visit(options) },
+        },
         {
           provide: BOARDS,
           useValue: {
@@ -509,5 +522,46 @@ describe("l'éditeur de cartes", () => {
     await settle();
     expect(button("Poser")).toBeDefined();
     expect(page.querySelector(".choice")).not.toBeNull();
+  });
+
+  it("descend dans la carte là où l'on regarde, et remonte au même endroit", async () => {
+    const { page, press, settle, last } = await show(hall(4, 4, 12, 12));
+    await press("Étage du dessus");
+    orbit.pan(40, 0);
+    orbit.turn(0.4);
+    await settle();
+    const before = { ...orbit.state };
+    const shown = board.shown.length;
+    await press("Visiter");
+    await settle();
+    expect(visit).toHaveBeenCalledOnce();
+    const { from, wish } = visit.mock.calls[0]![0];
+    expect(from).toMatchObject({ level: 1, yaw: before.yaw });
+    expect(wish.saved).toBe(last());
+    expect(page.querySelector(".page")!.hasAttribute("inert")).toBe(true);
+    // (la maquette attend, sans se redessiner)
+    expect(board.shown).toHaveLength(shown);
+    await press("Au plan");
+    expect(page.querySelector("app-visit")).toBeNull();
+    expect(orbit.state).toEqual(before);
+    expect(page.querySelector(".levels output")!.textContent).toBe("1");
+    expect(visit.mock.results[0]!.value.dispose).toHaveBeenCalled();
+  });
+
+  it("part jouer depuis la visite, et rien ne reste ouvert", async () => {
+    const { page, press, settle } = await show(hall(4, 4, 12, 12));
+    const go = vi
+      .spyOn(TestBed.inject(Router), "navigate")
+      .mockResolvedValue(true);
+    await press("Visiter");
+    await settle();
+    [...page.querySelectorAll<HTMLElement>("app-visit button")]
+      .find((one) => one.textContent!.includes("Jouer"))!
+      .click();
+    await settle();
+    expect(page.querySelector("app-visit")).toBeNull();
+    expect(go).toHaveBeenCalledWith(["/jeu"], {
+      queryParams: { carte: "a", retour: "editeur" },
+    });
   });
 });

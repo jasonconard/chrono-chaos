@@ -7,12 +7,14 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
   viewChild,
 } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import type { FrameStats } from "../../game/frame-stats";
 import { type Craft, knownSample, openCraft } from "../../game/craft";
+import type { Pose } from "../../game/walker";
 import { SHELF } from "../../game/map-shelf";
 import { GameRuntime } from "../../game/game-runtime";
 import type { HudState } from "../../game/hud-state";
@@ -36,6 +38,12 @@ import { knownMap } from "../../sim/maps";
 import { TouchPadComponent } from "../../hud/touch-pad.component";
 import { TrialOverComponent } from "../../hud/trial-over.component";
 import { WeaponHudComponent } from "../../hud/weapon-hud.component";
+
+/** Une carte ouverte, et où l'on s'y tient */
+export interface Free {
+  readonly craft: Craft;
+  readonly pose: Pose;
+}
 
 @Component({
   selector: "app-play",
@@ -81,6 +89,10 @@ export class PlayComponent {
   protected readonly built = computed(() =>
     this.retour() === "editeur" ? (this.carte() ?? null) : null,
   );
+  /** Avec des bots, au milieu de la visite de l'éditeur : ni score, ni fin */
+  readonly free = input<Free | null>(null);
+  /** On revient à la visite */
+  readonly quitted = output<void>();
   protected readonly craft = signal<Craft | null>(null);
 
   protected readonly state = signal<"loading" | "ready" | "failed">("loading");
@@ -138,9 +150,12 @@ export class PlayComponent {
         return;
       }
       try {
-        const craft = plan
-          ? openCraft(id!, plan)
-          : sample && openCraft(sample, SAMPLES[sample]);
+        const free = this.free();
+        const craft =
+          free?.craft ??
+          (plan
+            ? openCraft(id!, plan)
+            : sample && openCraft(sample, SAMPLES[sample]));
         if (id !== undefined && !craft?.plan.spawns.length) {
           // (carte inconnue, illisible, ou sans aucun sol)
           void router.navigate(["/cartes"]);
@@ -156,6 +171,7 @@ export class PlayComponent {
           trial,
           visit: this.visit(),
           craft,
+          free: free?.pose ?? null,
           party,
           onStats: (stats, link) => {
             this.stats.set(stats);
@@ -178,6 +194,11 @@ export class PlayComponent {
         this.state.set("failed");
       }
     });
+  }
+
+  /** Où l'on est dans la partie ; nul tant qu'elle n'a pas commencé */
+  pose(): Pose | null {
+    return this.runtime?.pose() ?? null;
   }
 
   protected resume() {

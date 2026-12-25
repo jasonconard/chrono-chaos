@@ -46,6 +46,12 @@ export const allows = (
 export const crowdOf = (plan: Blueprint): number =>
   floorOf(plan) >= WIDE ? MAX_BOTS : FEWER;
 
+/** Avec des bots pendant la visite : de quoi se battre, sans score ni fin */
+export const FREE_RULES: MatchRules = {
+  ...{ ...FIRST_RULES, bots: 5 },
+  ...{ goal: Infinity, time: Infinity },
+};
+
 /** La carte officielle dont elle prend les armes et la troupe conseillées */
 export const eraOf = ({ mood }: Blueprint): MapId => mood?.arms ?? "town";
 

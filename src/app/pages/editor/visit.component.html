@@ -1,0 +1,153 @@
+<div
+  class="visit"
+  appPadMenu
+  [padOff]="roaming() || crowded()"
+  (back)="retreat()"
+>
+  @if (bots(); as free) {
+    <app-play #game [free]="free" (quitted)="crowd(false)" />
+  } @else {
+    <div #surface class="surface">
+      <canvas #canvas aria-label="Votre carte, vue du dedans"></canvas>
+      <app-stick [class.away]="device() !== 'touch' || !roaming()" />
+    </div>
+    @if (roaming()) {
+      <app-crosshair />
+    }
+  }
+
+  <header>
+    <button class="button" type="button" data-cue="back" (click)="climb()">
+      <app-icon name="map" />Au plan
+    </button>
+    <div class="who" role="group" aria-label="Avec qui">
+      <button
+        class="slant"
+        type="button"
+        [attr.aria-pressed]="!crowded()"
+        (click)="crowd(false)"
+      >
+        Seul
+      </button>
+      <button
+        class="slant"
+        type="button"
+        [attr.aria-pressed]="crowded()"
+        (click)="crowd(true)"
+      >
+        Avec 5 bots
+      </button>
+    </div>
+    @if (!crowded()) {
+      <button
+        class="button square"
+        type="button"
+        aria-label="Défaire"
+        title="Défaire"
+        [attr.aria-disabled]="state.canUndo() || decor.carried() ? null : true"
+        (click)="visit.order('undo')"
+      >
+        <app-icon name="undo" />
+      </button>
+      <button
+        class="button square"
+        type="button"
+        aria-label="Refaire"
+        title="Refaire"
+        [attr.aria-disabled]="state.canRedo() && !decor.carried() ? null : true"
+        (click)="visit.order('redo')"
+      >
+        <app-icon name="redo" />
+      </button>
+      <button
+        class="button square"
+        type="button"
+        aria-label="Photographier"
+        title="Photographier : la vignette de la carte"
+        [disabled]="phase() !== 'ready'"
+        (click)="shoot()"
+      >
+        <app-icon name="camera" />
+      </button>
+      <button class="button button-main play" type="button" (click)="play()">
+        <app-icon name="play" />Jouer
+      </button>
+    }
+  </header>
+
+  @if (!crowded() && phase() === "ready") {
+    @if (visit.shopping()) {
+      <section class="band" aria-label="À poser">
+        <div class="head">
+          <b>{{
+            decor.swapping() ? "Par quoi le remplacer ?" : "Quoi ajouter ?"
+          }}</b>
+          <button
+            class="button square"
+            type="button"
+            aria-label="Fermer"
+            data-cue="back"
+            (click)="retreat()"
+          >
+            <app-icon name="close" />
+          </button>
+        </div>
+        <app-decor-band (taken)="visit.take($event)" />
+      </section>
+    } @else {
+      <section class="hand" aria-label="Ce qu’on peut faire">
+        @if (card(); as one) {
+          <div class="cut what" [class.no]="one.refused">
+            <b>{{ one.name }}</b>
+            <small>{{ one.about }}</small>
+          </div>
+        }
+        <div class="actions" [class.alone]="actions().length === 1">
+          @for (one of actions(); track one.name) {
+            <button
+              class="cut"
+              type="button"
+              [class.yes]="one.look === 'yes'"
+              [class.red]="one.look === 'red'"
+              [attr.aria-pressed]="
+                one.name === 'Aimant' ? decor.magnet() : null
+              "
+              [attr.aria-disabled]="
+                one.look === 'yes' && card()?.refused ? true : null
+              "
+              (click)="visit.order(one.order)"
+            >
+              <app-icon [name]="one.icon" />{{ one.name }}
+              @if (hints()[one.order]; as key) {
+                <kbd>{{ key }}</kbd>
+              }
+            </button>
+          }
+        </div>
+      </section>
+    }
+  }
+
+  @if (state.notice() && !crowded()) {
+    <p class="cut notice" role="alert">{{ state.notice() }}</p>
+  }
+  @if (flash(); as count) {
+    @for (one of [count]; track one) {
+      <i class="flash" aria-hidden="true"></i>
+    }
+  }
+  @if (roaming() && device() === "keyboard" && !locked()) {
+    <p class="cut tip">Cliquez pour viser à la souris</p>
+  }
+  @if (phase() === "loading" || waiting()) {
+    <p class="cut wait" role="status">
+      {{ crowded() ? "Les bots arrivent…" : "On prépare la visite…" }}
+    </p>
+  }
+  @if (phase() === "failed") {
+    <div class="cut wait">
+      <p role="alert">La visite n’a pas pu commencer.</p>
+      <button class="button" type="button" (click)="walk()">Réessayer</button>
+    </div>
+  }
+</div>

@@ -81,6 +81,19 @@ describe("les cartes gardées sur l'appareil", () => {
     expect(await shelf.copy("partie")).toBeNull();
   });
 
+  it("se souviennent que leur vignette a été prise à la main", async () => {
+    const shelf = new MemoryShelf();
+    const photo = "data:image/webp;base64,AAAA";
+    await shelf.put(map("a", { photo, posed: true }));
+    await shelf.put(map("b", { photo }));
+    expect((await shelf.find("a"))!.posed).toBe(true);
+    expect(await shelf.find("b")).not.toHaveProperty("posed");
+    expect((await shelf.copy("a"))!.posed).toBe(true);
+    // (sans image, il n'y a rien à garder)
+    await shelf.put(map("c", { photo: "ailleurs", posed: true }));
+    expect(await shelf.find("c")).not.toHaveProperty("posed");
+  });
+
   it("gardent une carte illisible sans jamais l'abîmer", async () => {
     const store = new FakeStore();
     const later = { version: 2, tours: ["une", "deux"] };

@@ -192,6 +192,12 @@ export class Sounds {
     return this.ambience;
   }
 
+  /** Les alentours ont changé : ceux d'avant se taisent */
+  quit(): void {
+    this.ambience?.dispose();
+    this.ambience = null;
+  }
+
   /** Un tir, un cri puis les portes du saloon, pour juger des volumes */
   async sample(cast: CastId): Promise<void> {
     const air = this.live([]);

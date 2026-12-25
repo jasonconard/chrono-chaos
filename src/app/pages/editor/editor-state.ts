@@ -293,10 +293,14 @@ export class EditorState {
     await this.flush();
   }
 
-  /** Une nouvelle vignette ; elle part avec le prochain enregistrement */
-  photograph(photo: string): void {
-    if (this.map && photo && photo !== this.map.photo) {
-      this.map = { ...this.map, photo };
+  /**
+   * Une nouvelle vignette ; elle part avec le prochain enregistrement. `posed` : prise à
+   * la main, celles de l'éditeur ne la remplacent plus.
+   */
+  photograph(photo: string, posed = false): void {
+    const { map } = this;
+    if (map && photo && photo !== map.photo && (posed || !map.posed)) {
+      this.map = { ...map, photo, ...(posed ? { posed } : {}) };
       this.dirty = true;
     }
   }

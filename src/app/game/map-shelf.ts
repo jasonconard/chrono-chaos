@@ -13,6 +13,8 @@ export interface SavedMap {
   readonly raw?: unknown;
   /** Sa vignette (data:image/webp) ; vide : aucune */
   readonly photo: string;
+  /** Prise à la main pendant une visite : elle ne se refait plus toute seule */
+  readonly posed?: true;
   /** La dernière modification (ms) */
   readonly touched: number;
   /** La carte telle qu'à l'ouverture de l'éditeur */
@@ -42,10 +44,8 @@ export interface Store {
 
 /** Une carte sortie du stockage, vérifiée ; une carte abîmée reste dans la liste */
 function readSaved(value: unknown): SavedMap | null {
-  const { id, name, plan, photo, touched, before } = (value ?? {}) as Record<
-    keyof SavedMap,
-    unknown
-  >;
+  const { id, name, plan, photo, posed, touched, before } = (value ??
+    {}) as Record<keyof SavedMap, unknown>;
   if (typeof id !== "string") {
     return null;
   }
@@ -56,6 +56,7 @@ function readSaved(value: unknown): SavedMap | null {
     name: title.slice(0, LONGEST_MAP_NAME) || "Sans nom",
     ...(read ? { plan: read } : { plan: null, raw: plan }),
     photo: isPortrait(photo) ? photo : "",
+    ...(isPortrait(photo) && posed === true ? { posed } : {}),
     touched: typeof touched === "number" ? touched : 0,
     before: readBlueprint(before),
   };
@@ -122,6 +123,7 @@ export class StoredShelf implements Shelf {
     const copy: SavedMap = {
       ...{ id: newMapId(), name, plan: { ...from.plan, name } },
       ...{ photo: from.photo, touched: Date.now(), before: null },
+      ...(from.posed ? { posed: true } : {}),
     };
     try {
       await this.store.put(recordOf(copy));

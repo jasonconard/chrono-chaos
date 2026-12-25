@@ -60,6 +60,13 @@ describe("la manette dans la maquette", () => {
     ).toEqual(["back", "turn", "menu", "higher", "lower", "undo", "redo"]);
   });
 
+  it("descend dans la carte avec Start", () => {
+    const roam = new PadRoam();
+    roam.update(pad([0, 0, 0, 0]), 0.016);
+    const { orders } = roam.update(pad([0, 0, 0, 0], PAD.start), 0.016);
+    expect(orders).toEqual(["visit"]);
+  });
+
   it("déplace, tourne et zoome avec les sticks", () => {
     const roam = new PadRoam();
     const still = roam.update(pad([0.05, 0, 0, 0.05]), 0.1);

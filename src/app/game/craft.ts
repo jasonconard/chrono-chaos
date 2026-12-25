@@ -49,12 +49,15 @@ export const knownSample = (id: string | undefined): SampleId | null =>
   id !== undefined && Object.hasOwn(SAMPLES, id) ? (id as SampleId) : null;
 
 /** Ouvre une carte pour y jouer : ce qui manque (départs, armes, soins) se place tout seul */
-export function openCraft(id: string, from: Blueprint): Craft {
-  const { plan } = fillPoints(from);
+export const openCraft = (id: string, from: Blueprint): Craft =>
+  showCraft(id, fillPoints(from).plan);
+
+/** L'ouvre telle qu'elle est, pour la visiter : rien ne s'y place tout seul */
+export function showCraft(id: string, plan: Blueprint, baked?: Baked): Craft {
   const start = performance.now();
   const room = buildRoom(plan);
   const report: CraftReport = { blocks: performance.now() - start };
-  const craft: Craft = { id, plan, room, report, power: [1, 1, 1] };
+  const craft: Craft = { id, plan, room, report, power: [1, 1, 1], baked };
   opened.set(room, craft);
   return craft;
 }

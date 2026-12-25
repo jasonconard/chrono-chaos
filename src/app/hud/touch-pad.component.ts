@@ -10,6 +10,7 @@ import {
 import type { HudState } from "../game/hud-state";
 import type { StickView, TouchButton } from "../input/touch";
 import { WEAPON_NAMES } from "../game/weapon-names";
+import { StickComponent } from "./stick.component";
 
 /** Durée de l'éclat après un appui (ms) */
 const AFTERGLOW = 160;
@@ -25,8 +26,9 @@ const USES = {
 /** Le dessin des contrôles tactiles. `TouchSource` lit les `data-touch`. */
 @Component({
   selector: "app-touch-pad",
+  imports: [StickComponent],
   template: `
-    <div #stick class="stick" aria-hidden="true"><i></i></div>
+    <app-stick />
     <button type="button" class="pause" data-touch="pause" aria-label="Pause">
       <i></i>
     </button>
@@ -114,7 +116,7 @@ export class TouchPadComponent {
   );
   protected readonly names = WEAPON_NAMES;
   protected readonly USES = USES;
-  private readonly stick = viewChild.required<ElementRef<HTMLElement>>("stick");
+  private readonly stick = viewChild.required(StickComponent);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly fading = new Map<
@@ -136,12 +138,7 @@ export class TouchPadComponent {
     }
   }
 
-  /** Écrit directement dans le DOM : bouge à chaque image */
   moveStick(view: StickView | null): void {
-    const { style, classList } = this.stick().nativeElement;
-    classList.toggle("held", view !== null);
-    style.translate = view ? `${view.x}px ${view.y}px` : "";
-    style.setProperty("--dx", `${view?.dx ?? 0}px`);
-    style.setProperty("--dy", `${view?.dy ?? 0}px`);
+    this.stick().move(view);
   }
 }

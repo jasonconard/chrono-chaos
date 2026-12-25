@@ -35,7 +35,7 @@ import { ALARM, HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
 import { loadCreations } from "./creations";
 import type { Craft } from "./craft";
-import { craftRules, crowdOf, eraOf } from "./craft-modes";
+import { FREE_RULES, craftRules, crowdOf, eraOf } from "./craft-modes";
 import type { Loadout } from "./loadout";
 import type { MatchRules } from "./match-rules";
 import { gyroGain, Settings, aimGain } from "./settings";
@@ -45,6 +45,7 @@ import { soloOf, trialOf } from "./solo";
 import { type Result, record } from "./ligue";
 import { aimAt, goalOf, outcomeOf } from "./medals";
 import type { Trial } from "./trials";
+import type { Pose } from "./walker";
 import { Spectator } from "./spectator";
 import { Rank, scoreboard, standings } from "./standings";
 
@@ -64,6 +65,8 @@ export interface RuntimeOptions {
   visit: MapId | null;
   /** Une carte d'essai faite de modules, contre les bots ; nulle ailleurs */
   craft: Craft | null;
+  /** Sans score ni fin, depuis cet endroit : la visite de sa carte ; nulle ailleurs */
+  free: Pose | null;
   /** Une partie en ligne, prête à commencer */
   party: Party | null;
   /** Deux fois par seconde */
@@ -204,10 +207,12 @@ export class GameRuntime {
   static async start(options: RuntimeOptions): Promise<GameRuntime> {
     const gpu = await createRenderer(options.canvas, options.forceWebGL);
     try {
-      const { party, loadout, visit, trial, craft } = options;
-      const chosen = craft
-        ? craftRules(options.rules, craft.plan)
-        : options.rules;
+      const { party, loadout, visit, trial, craft, free } = options;
+      const chosen = free
+        ? FREE_RULES
+        : craft
+          ? craftRules(options.rules, craft.plan)
+          : options.rules;
       const rules = visit ? null : (trial?.rules ?? chosen);
       // (l'entraînement et ses cibles restent dans la salle)
       const seed = Math.floor(Math.random() * 1e9);
@@ -231,6 +236,10 @@ export class GameRuntime {
                 craft ? crowdOf(craft.plan) : undefined,
               ),
       );
+      if (free) {
+        const { x, y, z, yaw } = free;
+        Object.assign(world.me.body, { x, y, z, yaw });
+      }
       const planned = performance.now();
       const shooting = await Shooting.load(stage, world);
       const loaded = performance.now();
@@ -248,6 +257,12 @@ export class GameRuntime {
       gpu.renderer.dispose();
       throw error;
     }
+  }
+
+  /** Où l'on est, et ce qu'on regarde ; à terre, là où l'on est tombé */
+  pose(): Pose {
+    const { x, y, z, yaw, pitch } = this.world.me.body;
+    return { x, y, z, yaw, pitch };
   }
 
   apply(settings: Settings): void {

@@ -291,4 +291,23 @@ describe("l'état de l'éditeur", () => {
     await again.open("a");
     expect([again.level(), again.canUndo()]).toEqual([0, false]);
   });
+
+  it("garde la photo prise à la main, et refait les autres", async () => {
+    const [one, two, three] = ["AA", "BB", "CC"].map(
+      (end) => `data:image/webp;base64,${end}`,
+    ) as [string, string, string];
+    const state = await open(hall(4, 4, 12, 12));
+    const photo = async () => {
+      await state.flush();
+      return (await shelf.find("a"))!.photo;
+    };
+    state.photograph(one);
+    expect(await photo()).toBe(one);
+    state.photograph(two, true);
+    expect(await photo()).toBe(two);
+    state.photograph(three);
+    expect(await photo()).toBe(two);
+    state.photograph(three, true);
+    expect(await photo()).toBe(three);
+  });
 });

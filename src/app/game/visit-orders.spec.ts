@@ -1,6 +1,6 @@
 import { type Actions, emptyActions } from "../input/actions";
 import { PAD } from "../input/gamepad";
-import { VisitOrders } from "./visit-orders";
+import { VisitOrders, visitKey } from "./visit-orders";
 
 const act = (some: Partial<Actions> = {}) => ({ ...emptyActions(), ...some });
 const pad = (...down: number[]) => ({
@@ -59,16 +59,15 @@ describe("ce qu'on demande pendant la visite", () => {
   });
 
   it("le clavier a aussi ses touches", () => {
-    const orders = new VisitOrders();
-    expect(orders.keyOf(key("Delete"))).toBe("remove");
-    expect(orders.keyOf(key("Backspace"))).toBe("remove");
-    expect(orders.keyOf(key("KeyO"))).toBe("photo");
+    expect(visitKey(key("Delete"))).toBe("remove");
+    expect(visitKey(key("Backspace"))).toBe("remove");
+    expect(visitKey(key("KeyO"))).toBe("photo");
     // (d'après la lettre : Z et W changent de place d'un clavier à l'autre)
     const ctrl = { ctrlKey: true };
-    expect(orders.keyOf(key("KeyW", { ...ctrl, key: "z" }))).toBe("undo");
-    expect(orders.keyOf(key("KeyY", { ...ctrl, key: "y" }))).toBe("redo");
+    expect(visitKey(key("KeyW", { ...ctrl, key: "z" }))).toBe("undo");
+    expect(visitKey(key("KeyY", { ...ctrl, key: "y" }))).toBe("redo");
     const shift = { ...ctrl, key: "Z", shiftKey: true };
-    expect(orders.keyOf(key("KeyW", shift))).toBe("redo");
-    expect(orders.keyOf(key("KeyW", { key: "z" }))).toBeNull();
+    expect(visitKey(key("KeyW", shift))).toBe("redo");
+    expect(visitKey(key("KeyW", { key: "z" }))).toBeNull();
   });
 });

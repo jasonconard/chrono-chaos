@@ -15,13 +15,14 @@ export type Order =
   | "left"
   | "right"
   | "closer"
-  | "farther";
+  | "farther"
+  | "visit";
 
 type KeyLike = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey">;
 
 /** D'après ce qui est écrit sur la touche : les lettres changent de place d'un clavier à l'autre */
 const KEYS: Readonly<Record<string, Order>> = {
-  ...{ enter: "choose", escape: "back", r: "turn" },
+  ...{ enter: "choose", escape: "back", r: "turn", v: "visit" },
   ...{ pageup: "higher", pagedown: "lower" },
   ...{ delete: "remove", backspace: "remove" },
   ...{ a: "left", e: "right", "+": "closer", "=": "closer", "-": "farther" },
@@ -54,6 +55,7 @@ const BUTTONS: readonly (readonly [button: number, order: Order])[] = [
     [PAD.down, "lower"],
     [PAD.left, "undo"],
     [PAD.right, "redo"],
+    [PAD.start, "visit"],
   ] as const),
 ];
 /** À fond : la vue (pixels/s), sa rotation (rad/s), et de combien elle s'approche en 1 s */
