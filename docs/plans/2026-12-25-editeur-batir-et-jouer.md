@@ -179,8 +179,8 @@ export function setSide(plan: Blueprint, lattice: Lattice, at: number, side: Sid
 
 **Règles :** `baysOf` lit la grille, donc les ouvertures automatiques aussi (`auto`). Les murs se découpent par 2 cases depuis l'ouest ou le nord ; une case seule reste un mur qu'on ne choisit pas. `setBay` écrit le côté en entier dans la salle, et retire l'ouverture que la voisine aurait au même endroit : murer mure vraiment. `setSide` avec une ouverture en met une toutes les 3 cases, centrées ; avec un autre genre, tout le côté.
 
-- [ ] Tests : côté sud du bar de `GUSTAVE` = `wall 1, glass 2, wall 1, door 2, wall 1, glass 2, wall 1` ; côté ouest de la cuisine : une arche automatique en `at: 2` ; `setBay(…, 1, "w", …, "wall")` la mure et le côté est du bar est entièrement `wall` ; même chose quand la porte est demandée par la voisine ; `setSide(…, "s", "window")` sur 10 cases donne trois fenêtres.
-- [ ] Échec, code, succès. Commit « Éditeur : changer un côté de mur ».
+- [x] Tests : côté sud du bar de `GUSTAVE` = `wall 1, glass 2, wall 1, door 2, wall 1, glass 2, wall 1` ; côté ouest de la cuisine : une arche automatique en `at: 2` ; `setBay(…, 1, "w", …, "wall")` la mure et le côté est du bar est entièrement `wall` ; même chose quand la porte est demandée par la voisine ; `setSide(…, "s", "window")` sur 10 cases donne trois fenêtres.
+- [x] Échec, code, succès. Commit « Éditeur : changer un côté de mur ».
 
 ### Tâche 4 : les modules et leurs passages
 
