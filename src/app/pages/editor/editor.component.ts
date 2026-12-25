@@ -522,20 +522,12 @@ export class EditorComponent {
     const [level, lattice] = [this.state.level(), this.state.lattice()];
     const ahead = this.state.roofs() ? 0 : this.orbit.ahead();
     const spot = touchAt(lattice, this.orbit.ray(x, y), level, ahead);
-    const pick: Choice | null =
-      spot && (pickAt(this.state.plan(), spot, level) ?? this.home(spot));
+    const pick: Choice | null = spot && pickAt(this.state.plan(), spot, level);
     const now = this.state.picked();
     return {
       ...{ spot, pick },
       mine: !!pick && pick.kind === now?.kind && pick.at === now.at,
     };
-  }
-
-  /** (provisoire : pickAt le dira lui-même) */
-  private home({ x, z }: { readonly x: number; readonly z: number }) {
-    const [i, j] = [Math.floor(x), Math.floor(z)];
-    const at = this.state.lattice().houseAt(this.state.level(), i, j);
-    return at === null ? null : ({ kind: "house", at } as const);
   }
 
   /** L'objet qu'on touche, dans l'onglet « Décor » */
