@@ -93,7 +93,7 @@ Chaque étape se joue sur le téléphone.
 
 1. **Essai technique et maquettes, en parallèle.** Un petit kit western, une carte assemblée en code, ses lampes calculées, installée sur le téléphone. En même temps, les écrans dans Pencil.
 2. **Construire et jouer.** L'éditeur en western : salles et murs modifiables, objets, armes, départs, contrôle, lumière, essai avec bots, sauvegarde. En trois livraisons : [2A, bâtir et jouer](plans/2026-12-25-editeur-batir-et-jouer.md) ; [2B, meubler et régler le jeu](plans/2026-12-25-editeur-meubler-et-regler.md) ; [2C, visiter et retoucher](plans/2026-12-25-editeur-visiter-et-retoucher.md).
-3. **Dehors**, en deux livraisons ([plan](plans/2026-12-25-editeur-dehors.md)) : 3A, bâtiments de la ville posés tels quels, horizons et bords ; 3B, le terrain.
+3. **Dehors**, en deux livraisons ([plan](plans/2026-12-25-editeur-dehors.md)) : 3A, bâtiments de la ville posés tels quels, horizons et bords ; 3B, le terrain ([plan](plans/2026-12-25-editeur-terrain.md), à valider).
 4. **Partager et démarrer vite.** En ligne, par fichier, modèles, carte au hasard.
 5. **Mécanismes et surprises.** Dont l'ordinateur et sa mitrailleuse.
 6. **La tour de bureaux.** Deuxième univers.
@@ -143,7 +143,7 @@ Ce que l'étape 2 en retient :
 - **La lumière** se calcule par point, pas par image : pas d'ombre nette sous les lampes, mais on allume et on éteint un circuit sans rien recalculer.
 - **11 % des objets solides** avaient une forme de collision trop approximative (cages, garde-corps, puits) : reprise à la main à l'étape 2C.
 
-Pas encore essayés : le relief, les bâtiments à démonter.
+Le relief a été essayé ensuite, sur l'ordinateur : il pèse environ 5 % de la jauge et les bots y circulent partout ([mesures](plans/2026-12-25-editeur-terrain.md)). Pas encore essayés : les bâtiments à démonter.
 
 ### L'étape 2A, en bref
 

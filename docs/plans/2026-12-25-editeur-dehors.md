@@ -167,7 +167,9 @@ Fichiers à lui : `src/app/pages/editor/`. Il part des signatures ci-dessus, et 
 
 ---
 
-# 3B : le terrain (plan détaillé après la 3A)
+# 3B : le terrain
+
+Essai fait, et plan détaillé : [2026-12-25-editeur-terrain.md](2026-12-25-editeur-terrain.md).
 
 Ce qui est déjà décidé, à détailler après un essai technique du relief :
 
