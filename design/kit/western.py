@@ -92,7 +92,9 @@ for out in(False,True):
         r,b=.215,-.05; s='corner' if out else 'trim'; k.box((b,0,b),(r,top,r),s,'NWTB'); k.wall(b,b+.001,0,.001,0,s) if False else None
         k.quad((b,0,H-.01),(b,0,r),(b,top,r),(b,top,H-.01),s); k.quad((r,0,b),(H-.01,0,b),(H-.01,top,b),(r,top,b),s)
 @piece('bande')
-def _(k): k.wall(0,1,TALL,STOREY,H,'high',cut=1)                                   # le mur devant un plancher coupe : grand hall, tremie
+def _(k):   # le mur devant un plancher coupe : grand hall, tremie
+    k.wall(0,1,TALL,STOREY,H,'high',cut=1)
+    k.quad((0,STOREY,H),(1,STOREY,H),(1,STOREY,H+.025),(0,STOREY,H+.025),'skirt',cut=1)   # (le dessous de la plinthe de l'etage : on la voit d'en bas)
 @piece('chaperon')
 def _(k): k.box((0,2.98,-H-.05),(1,3.1,H+.05),'wood','EW')                    # sur un mur sans toit
 @piece('parapet')
