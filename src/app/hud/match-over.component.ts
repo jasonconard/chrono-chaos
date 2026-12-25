@@ -16,6 +16,7 @@ import type { Rank } from "../game/standings";
 import type { GameMode } from "../sim/world";
 import { FaceComponent } from "../shared/face.component";
 import { IconComponent } from "../shared/icon.component";
+import { KeepMapComponent } from "../shared/keep-map.component";
 import { LiveCastComponent } from "../shared/live-cast.component";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
 
@@ -25,6 +26,7 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
   imports: [
     FaceComponent,
     IconComponent,
+    KeepMapComponent,
     LiveCastComponent,
     PadMenuDirective,
     RouterLink,
@@ -48,6 +50,7 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
         } @else {
           <p role="status">L’hôte peut relancer une partie.</p>
         }
+        <app-keep-map />
         @if (honoured()) {
           <button
             class="button"

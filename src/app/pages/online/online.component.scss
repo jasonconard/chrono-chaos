@@ -129,6 +129,11 @@ a.row {
   --edge: var(--line);
 }
 
+// (si l'appareil refuse de garder la carte, il le dit dessous)
+.row:has(app-keep-map) {
+  flex-wrap: wrap;
+}
+
 .me {
   --edge: var(--accent);
   --fill: #0b5f80;

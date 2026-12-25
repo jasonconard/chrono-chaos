@@ -1,6 +1,11 @@
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
+import { SAMPLES } from "../craft/samples";
+import type { Playable } from "../game/craft-modes";
+import { MemoryShelf, SHELF } from "../game/map-shelf";
+import { parcelOf } from "../game/parcel";
 import type { Rank } from "../game/standings";
+import { KeeperService } from "../net/keeper.service";
 import { LIVE } from "../shared/live-cast.component";
 import { MatchOverComponent } from "./match-over.component";
 
@@ -98,6 +103,25 @@ describe("la fin de partie", () => {
   it("laisse l'hôte relancer, sans quitter les autres", async () => {
     const { actions } = await show({ ranks: [me, rosa], online: true });
     expect(actions).toEqual(["Rejouer", "Succès", "Quitter"]);
+  });
+
+  it("propose de garder la carte d'un ami, puis dit qu'elle y est", async () => {
+    const shelf = new MemoryShelf();
+    TestBed.overrideProvider(SHELF, { useValue: shelf });
+    const map = {
+      ...{ id: "carte1", name: "Le Ravin", plan: SAMPLES.petite },
+      ...{ photo: "", touched: 5, before: null },
+    } as Playable;
+    await TestBed.inject(KeeperService).look(parcelOf(map, "Max"));
+    const guest = { ranks: [me, rosa], host: false, online: true };
+    const { page, actions } = await show(guest);
+    expect(actions).toEqual(["Garder cette carte", "Succès", "Quitter"]);
+    page.querySelector<HTMLButtonElement>("app-keep-map button")!.click();
+    await new Promise((done) => setTimeout(done, 20));
+    expect(page.querySelector("app-keep-map")!.textContent).toContain(
+      "Dans vos cartes",
+    );
+    expect(await shelf.all()).toHaveLength(1);
   });
 
   it("montre les succès, puis leur explication d'un appui", async () => {

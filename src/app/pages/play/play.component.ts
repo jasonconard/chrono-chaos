@@ -30,6 +30,7 @@ import { DebugPanelComponent } from "../../hud/debug-panel.component";
 import { FinaleComponent } from "../../hud/finale.component";
 import { MatchOverComponent } from "../../hud/match-over.component";
 import { PauseMenuComponent } from "../../hud/pause-menu.component";
+import { KeeperService } from "../../net/keeper.service";
 import type { LinkInfo } from "../../net/link";
 import { OnlineService } from "../../net/online.service";
 import { SpectatorComponent } from "../../hud/spectator.component";
@@ -125,6 +126,7 @@ export class PlayComponent {
     const online = inject(OnlineService);
     const router = inject(Router);
     const shelf = inject(SHELF);
+    const keeper = inject(KeeperService);
     let left = false;
     inject(DestroyRef).onDestroy(() => {
       left = true;
@@ -143,6 +145,9 @@ export class PlayComponent {
         return;
       }
       this.host.set(party?.host ?? true);
+      const parcel = party?.parcel;
+      // (la carte de l'hôte est déjà dans les siennes)
+      void keeper.look((!party?.host && parcel) || null);
       const sample = knownSample(this.essai());
       const id = this.carte();
       const plan = id === undefined ? null : (await shelf.find(id))?.plan;
@@ -153,9 +158,11 @@ export class PlayComponent {
         const free = this.free();
         const craft =
           free?.craft ??
-          (plan
-            ? openCraft(id!, plan)
-            : sample && openCraft(sample, SAMPLES[sample]));
+          (parcel
+            ? openCraft(parcel.key, parcel.plan)
+            : plan
+              ? openCraft(id!, plan)
+              : sample && openCraft(sample, SAMPLES[sample]));
         if (id !== undefined && !craft?.plan.spawns.length) {
           // (carte inconnue, illisible, ou sans aucun sol)
           void router.navigate(["/cartes"]);

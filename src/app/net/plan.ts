@@ -1,3 +1,4 @@
+import { LONGEST_MAP_NAME } from "../craft/read";
 import { Creation, readCreation } from "../game/creations";
 import { fitSet } from "../game/loadout";
 import { MatchRules, readRules } from "../game/match-rules";
@@ -10,6 +11,7 @@ import { MapId, drawMap, knownMap } from "../sim/maps";
 import type { Persona } from "../sim/world";
 import { cleanName } from "./code";
 import { SEATS } from "./config";
+import { isStamp } from "./map-mail";
 import type { Plan } from "./play";
 
 /** Un personnage créé, tel qu'il voyage : son portrait part à part (net/face-mail.ts) */
@@ -70,10 +72,19 @@ export function readLobby(value: unknown): readonly Seated[] | null {
   }));
 }
 
+/** Une carte créée, telle que le salon la nomme : elle voyage à part (net/map-mail.ts) */
+export interface Crafted {
+  readonly stamp: number;
+  readonly name: string;
+  readonly by: string;
+}
+
 /** Ce que l'hôte a choisi ; carte nulle : au hasard, troupe nulle : la conseillée */
 export interface Setup {
   readonly set: WeaponSet;
+  /** Sous une carte créée : l'officielle dont elle prend les armes et la troupe */
   readonly map: MapId | null;
+  readonly craft: Crafted | null;
   readonly rules: MatchRules;
   readonly troop: string | null;
   /** Ses personnages créés, s'ils sont dans la troupe */
@@ -90,6 +101,8 @@ export const onlineRules = (rules: MatchRules): MatchRules => ({
 export interface Table {
   /** Nulle : au hasard */
   readonly map: MapId | null;
+  /** Celle où l'on joue, à la place de `map` */
+  readonly craft: Crafted | null;
   readonly set: WeaponSet;
   readonly rules: MatchRules;
   /** Le nom de la troupe des bots, et quelques visages */
@@ -97,24 +110,38 @@ export interface Table {
   readonly faces: readonly CastId[];
 }
 
-export function tableOf({ map, set, rules, troop }: Setup): Table {
+export function tableOf({ map, craft, set, rules, troop }: Setup): Table {
   const { name, members } = troopView(troop, map);
   return {
-    ...{ map, set: fitSet(set, map), rules: onlineRules(rules) },
+    ...{ map, craft, set: fitSet(set, map), rules: onlineRules(rules) },
     ...{ troop: name, faces: facesOf(members) },
   };
 }
 
 /** La table reçue : ce qui est inconnu redevient ordinaire */
 export function readTable(value: unknown): Table {
-  const { map, set, rules, troop, faces } = (value ?? {}) as Partial<Table>;
+  const { map, craft, set, rules, troop, faces } = (value ??
+    {}) as Partial<Table>;
   return {
     map: knownMap(map),
+    craft: readCrafted(craft),
     set: readSet(set) ?? DEFAULT_SET,
     rules: onlineRules(readRules(rules)),
     troop: cleanTroop(troop),
     faces: Array.isArray(faces) ? facesOf(faces) : [],
   };
+}
+
+function readCrafted(value: unknown): Crafted | null {
+  const { stamp, name, by } = (value ?? {}) as Record<keyof Crafted, unknown>;
+  const title = typeof name === "string" ? name.trim() : "";
+  return isStamp(stamp)
+    ? {
+        stamp,
+        name: title.slice(0, LONGEST_MAP_NAME).trim() || "Sans nom",
+        by: cleanName(by, "Quelqu’un"),
+      }
+    : null;
 }
 
 const facesOf = (members: readonly unknown[]) =>
@@ -127,7 +154,7 @@ const cleanTroop = (name: unknown) =>
 export function makePlan(
   players: readonly Player[],
   seed: number,
-  { set, map, rules, troop, creations }: Setup,
+  { set, map, craft, rules, troop, creations }: Setup,
 ): Plan {
   const taken = players.flatMap(({ cast }) => cast ?? []);
   // (l'hôte ne sait pas ce que chacun a débloqué : le hasard s'en passe)
@@ -141,6 +168,7 @@ export function makePlan(
     seed,
     set: fitSet(set, where),
     map: where,
+    craft: craft?.stamp ?? null,
     humans,
     rules: onlineRules(rules),
     bots: drawTroop(
@@ -167,14 +195,15 @@ export function readPlan(value: unknown): Plan | null {
   const plan = value as Partial<Plan> | null;
   const set = readSet(plan?.set);
   const map = knownMap(plan?.map);
-  const { seed, humans, bots } = plan ?? {};
+  const { seed, humans, bots, craft } = plan ?? {};
   if (
     typeof seed !== "number" ||
     !Array.isArray(humans) ||
     !Array.isArray(bots) ||
     humans.length + bots.length > SEATS ||
     !set ||
-    !map
+    !map ||
+    !(craft === null || isStamp(craft))
   ) {
     return null;
   }
@@ -185,7 +214,7 @@ export function readPlan(value: unknown): Plan | null {
   return people.every((one) => one !== null) &&
     rivals.every((one) => one !== null)
     ? {
-        ...{ seed, set, map, humans: people, bots: rivals },
+        ...{ seed, set, map, craft, humans: people, bots: rivals },
         rules: onlineRules(readRules(plan?.rules)),
       }
     : null;

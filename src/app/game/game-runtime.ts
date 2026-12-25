@@ -63,7 +63,10 @@ export interface RuntimeOptions {
   trial: Trial | null;
   /** Se balader seul dans cette carte, sans partie ; nulle : jouer */
   visit: MapId | null;
-  /** Une carte d'essai faite de modules, contre les bots ; nulle ailleurs */
+  /**
+   * Une carte faite de modules, contre les bots ou en ligne ; nulle ailleurs. En ligne,
+   * elle ne donne que l'arène : tout le reste vient de l'hôte.
+   */
   craft: Craft | null;
   /** Sans score ni fin, depuis cet endroit : la visite de sa carte ; nulle ailleurs */
   free: Pose | null;

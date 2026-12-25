@@ -90,7 +90,7 @@
                     <app-icon [name]="map.plan ? 'rooms' : 'warn'" />
                   </app-portal>
                   <b>{{ map.name }}</b>
-                  <small>{{ map.lack ?? "Créée par vous" }}</small>
+                  <small>{{ map.lack ?? map.from }}</small>
                 </button>
               }
             </div>

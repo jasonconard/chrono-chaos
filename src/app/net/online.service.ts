@@ -1,16 +1,21 @@
-import { Injectable, signal } from "@angular/core";
+import { Injectable, computed, inject, signal } from "@angular/core";
 import { cleanName, randomCode } from "./code";
+import { allows, eraOf, lackOf } from "../game/craft-modes";
 import { Creation, loadCreations } from "../game/creations";
 import { faceOf, forgetFaces, keepFace } from "../game/faces";
 import { loadLoadout } from "../game/loadout";
+import { SHELF } from "../game/map-shelf";
 import { loadRules } from "../game/match-rules";
+import { myName } from "../game/my-name";
+import type { Parcel } from "../game/parcel";
 import { fitTroop } from "../game/troops";
 import { VERSION } from "./config";
+import { type Crate, crateOf, fits } from "./crate";
 import { Face, FaceMail } from "./face-mail";
 import { GuestPlay } from "./guest-play";
 import { HostPlay } from "./host-play";
-import { iceServers } from "./ice";
 import type { Link } from "./link";
+import { MapBox, MapMail } from "./map-mail";
 import {
   Choice,
   Seated,
@@ -26,10 +31,10 @@ import {
   tableOf,
 } from "./plan";
 import type { Party } from "./play";
-import { RtcLink } from "./rtc-link";
-import { Room, RoomError, RoomRefused } from "./signal";
+import { type RoomError, RoomRefused } from "./signal";
+import { type Call, type Meeting, WIRES } from "./wires";
 
-type Trouble = RoomError | "link" | "version" | "left";
+type Trouble = RoomError | "link" | "version" | "left" | "map";
 
 export type Lobby =
   | { readonly step: "idle"; readonly trouble: Trouble | null }
@@ -47,8 +52,9 @@ export type Lobby =
 
 interface Guest {
   readonly id: string;
-  readonly link: RtcLink;
+  readonly link: Call;
   readonly mail: FaceMail;
+  readonly maps: MapMail;
   name: string | null;
   choice: Choice;
   busy: boolean;
@@ -61,14 +67,28 @@ function myCast(): { choice: Choice; own?: Creation } {
   return { choice: choiceOf(cast, own), own };
 }
 
-/** La partie préparée sur cet appareil, et les portraits de ses bots créés */
-function mySetup(): Setup & { readonly portraits: readonly Creation[] } {
-  const { set, map, troop } = loadLoadout();
+/**
+ * La partie préparée sur cet appareil, et les portraits de ses bots créés ; `crate` : sa
+ * carte à elle, jouée à la place d'une officielle
+ */
+function mySetup(
+  crate: Crate | null,
+): Setup & { readonly portraits: readonly Creation[] } {
+  const { set, map: official, troop } = loadLoadout();
+  const map = crate ? eraOf(crate.parcel.plan) : official;
+  const craft = crate && {
+    ...{ stamp: crate.stamp, name: crate.parcel.plan.name },
+    by: crate.parcel.by,
+  };
   const members = fitTroop(troop, map)?.members ?? [];
   const portraits = loadCreations().filter(({ id }) => members.includes(id));
   const creations = portraits.map(madeOf);
-  return { set, map, troop, rules: loadRules(), creations, portraits };
+  const rules = loadRules();
+  return { set, map, craft, troop, rules, creations, portraits };
 }
+
+/** Une carte créée, relue et prête à être montrée */
+type Arrived = Pick<Crate, "stamp" | "parcel">;
 
 /**
  * Le salon d'une partie en ligne : créer, rejoindre, lancer. Les liaisons vivent
@@ -77,10 +97,26 @@ function mySetup(): Setup & { readonly portraits: readonly Creation[] } {
 @Injectable({ providedIn: "root" })
 export class OnlineService {
   readonly lobby = signal<Lobby>({ step: "idle", trouble: null });
+  private readonly arrived = signal<Arrived | null>(null);
+  /** La carte créée où l'on va jouer ; nulle tant qu'elle n'est pas arrivée */
+  readonly parcel = computed<Parcel | null>(() => {
+    const [lobby, arrived] = [this.lobby(), this.arrived()];
+    const stamp = lobby.step === "lobby" && lobby.table.craft?.stamp;
+    return arrived && arrived.stamp === stamp ? arrived.parcel : null;
+  });
+  private readonly shelf = inject(SHELF);
+  private readonly wires = inject(WIRES);
   private party: Party | null = null;
-  private room: Room | null = null;
+  private room: Meeting | null = null;
   private guests: Guest[] = [];
-  private host: RtcLink | null = null;
+  private host: Call | null = null;
+  /** La carte créée de l'hôte, emballée ; nulle sur une officielle */
+  private crate: Crate | null = null;
+  private crates = 0;
+  /** L'hôte emballe sa carte : le lancement l'attend */
+  private packing: Promise<void> = Promise.resolve();
+  /** Chez un invité, la carte qui arrive */
+  private box = new MapBox();
   /** Les portraits envoyés à l'hôte */
   private mail: FaceMail | null = null;
   private name = "";
@@ -93,18 +129,22 @@ export class OnlineService {
   async create(typed: string): Promise<void> {
     const attempt = this.begin();
     this.name = cleanName(typed, "Joueur 1");
+    const packing = this.prepare();
     try {
-      const servers = await iceServers();
-      let room: Room | null = null;
+      const servers = await this.wires.servers();
+      let room: Meeting | null = null;
       while (!room) {
         this.code = randomCode();
-        room = await Room.open(this.code, "hote").catch((error: unknown) => {
-          if (error instanceof RoomRefused && error.reason === "taken") {
-            return null;
-          }
-          throw error;
-        });
+        room = await this.wires
+          .meet(this.code, "hote")
+          .catch((error: unknown) => {
+            if (error instanceof RoomRefused && error.reason === "taken") {
+              return null;
+            }
+            throw error;
+          });
       }
+      await packing;
       if (attempt !== this.attempt) {
         room.close();
         return;
@@ -125,14 +165,16 @@ export class OnlineService {
     this.name = cleanName(typed, "Joueur");
     this.code = code;
     try {
-      const servers = await iceServers();
-      const room = await Room.open(code, "invite");
+      const servers = await this.wires.servers();
+      const room = await this.wires.meet(code, "invite");
       if (attempt !== this.attempt) {
         room.close();
         return;
       }
       this.room = room;
-      const link = new RtcLink(servers, true, (letter) => room.send(letter));
+      const link = this.wires.call(servers, true, (letter) =>
+        room.send(letter),
+      );
       this.host = link;
       room.onData = (_, data) => link.take(data);
       await link.ready();
@@ -142,7 +184,7 @@ export class OnlineService {
       room.close();
       this.room = null;
       link.listen(
-        (message) => this.hearHost(link, message),
+        (message) => void this.hearHost(link, message),
         () => this.fail("left"),
       );
       const { choice, own } = myCast();
@@ -156,27 +198,38 @@ export class OnlineService {
   }
 
   /** L'hôte lance la partie avec ceux qui sont là */
-  start(): void {
+  async start(): Promise<void> {
+    const { attempt } = this;
+    // (choisie à l'instant, sa carte n'est peut-être pas encore prête)
+    await this.packing;
     const present = this.guests.filter(({ name }) => name !== null);
+    // (salon quitté, ou partie déjà lancée par un premier appui)
+    if (attempt !== this.attempt || !present.length) {
+      return;
+    }
+    const { crate } = this;
     const { choice } = myCast();
     const players = [
       { name: this.name, ...choice },
       ...present.map(({ name, choice }) => ({ name: name!, ...choice })),
     ];
     const seed = Math.floor(Math.random() * 1e9);
-    const plan = makePlan(players, seed, mySetup());
+    const plan = makePlan(players, seed, mySetup(crate));
     this.guests
       .filter((guest) => !present.includes(guest))
       .forEach(({ link }) => link.close());
-    const seats = present.map(({ link }, i) => {
+    const seats = present.map(({ link, maps }, i) => {
       link.listen(null);
+      if (crate) {
+        maps.send(crate.stamp, crate.parts);
+      }
       link.send(true, ["start", plan, i + 1]);
       return { seat: i + 1, link };
     });
     this.closeRoom();
     this.guests = [];
     this.launch({
-      ...{ plan, me: 0, host: true },
+      ...{ plan, me: 0, host: true, parcel: crate?.parcel ?? null },
       join: (world) => new HostPlay(world, seats),
     });
   }
@@ -192,7 +245,15 @@ export class OnlineService {
       this.host.send(true, ["choose", choice.cast, busy, choice.made]);
       this.mail?.send(own ? [own] : []);
     } else {
-      this.show();
+      void this.prepare();
+    }
+  }
+
+  /** La carte de l'hôte a pu changer dans l'éditeur, ou disparaître */
+  refresh(): void {
+    const lobby = this.lobby();
+    if (lobby.step === "lobby" && lobby.host) {
+      void this.prepare();
     }
   }
 
@@ -210,20 +271,56 @@ export class OnlineService {
     return party;
   }
 
+  /** Emballe la carte choisie, puis la montre à tous ; une demande après l'autre */
+  private prepare(): Promise<void> {
+    const { attempt } = this;
+    this.packing = this.packing.then(async () => {
+      const crate = await this.pack();
+      if (attempt === this.attempt) {
+        this.crate = crate;
+        this.arrived.set(crate);
+        if (this.lobby().step === "lobby") {
+          this.show();
+        }
+      }
+    });
+    return this.packing;
+  }
+
+  /** Nulle sur une carte officielle, ou si la sienne n'est plus là */
+  private async pack(): Promise<Crate | null> {
+    const { mine } = loadLoadout();
+    const map = mine === null ? null : await this.shelf.find(mine);
+    if (!allows(map, "solo")) {
+      return null;
+    }
+    const [old, me] = [this.crate, myName()];
+    try {
+      return old && fits(old, map, me)
+        ? old
+        : await crateOf(map, me, ++this.crates);
+    } catch (error) {
+      console.warn(error);
+      return null;
+    }
+  }
+
   private begin(): number {
     this.leave();
     forgetFaces();
+    this.arrived.set(null);
+    this.box = new MapBox();
     this.busy = false;
     this.lobby.set({ step: "connecting" });
     return this.attempt;
   }
 
   private welcome(id: string, servers: RTCIceServer[]): void {
-    const link = new RtcLink(servers, false, (letter) =>
+    const link = this.wires.call(servers, false, (letter) =>
       this.room?.send(letter, id),
     );
     const guest: Guest = {
-      ...{ id, link, mail: new FaceMail(link) },
+      ...{ id, link, mail: new FaceMail(link), maps: new MapMail(link) },
       ...{ name: null, choice: choiceOf(null, null), busy: false },
     };
     this.guests.push(guest);
@@ -265,8 +362,12 @@ export class OnlineService {
     );
   }
 
-  private hearHost(link: Link, message: readonly unknown[]): void {
+  private async hearHost(
+    link: Link,
+    message: readonly unknown[],
+  ): Promise<void> {
     const [type, a, b, c] = message;
+    const { attempt, box } = this;
     const players = type === "lobby" ? readLobby(a) : null;
     if (players && typeof b === "number") {
       const { code } = this;
@@ -274,6 +375,11 @@ export class OnlineService {
       this.lobby.set({ step: "lobby", code, players, ...mine });
     } else if (type === "face") {
       keepFace(a, b);
+    } else if (type === "map") {
+      const parcel = await box.take(message);
+      if (parcel && attempt === this.attempt) {
+        this.arrived.set({ stamp: a as number, parcel });
+      }
     } else if (type === "version") {
       this.fail("version");
     } else if (type === "start" && typeof b === "number") {
@@ -282,10 +388,20 @@ export class OnlineService {
         this.fail("version");
         return;
       }
+      // (la suite attend que la carte soit relue, puis que la partie écoute)
       link.listen(null);
+      const { craft } = plan;
+      const parcel = craft === null ? null : await box.find(craft);
+      if (attempt !== this.attempt) {
+        return;
+      }
+      if (craft !== null && (!parcel || lackOf(parcel.plan, "solo"))) {
+        this.fail("map");
+        return;
+      }
       this.host = null;
       this.launch({
-        ...{ plan, me: b, host: false },
+        ...{ plan, me: b, host: false, parcel },
         join: (world) => new GuestPlay(world, link),
       });
     }
@@ -296,7 +412,8 @@ export class OnlineService {
     const present = this.guests.filter(({ name }) => name !== null);
     const { name, busy } = this;
     const { choice, own } = myCast();
-    const { portraits, ...setup } = mySetup();
+    const { crate } = this;
+    const { portraits, ...setup } = mySetup(crate);
     const table = tableOf(setup);
     const players: Seated[] = [
       { name, busy, ...choice },
@@ -311,9 +428,12 @@ export class OnlineService {
         made ? { id: made.id, portrait: faceOf(made.id) } : [],
       ),
     ];
-    present.forEach(({ link, mail, choice }, i) => {
+    present.forEach(({ link, mail, maps, choice }, i) => {
       link.send(true, ["lobby", players, i + 1, table]);
       mail.send(faces.filter(({ id }) => id !== choice.made?.id));
+      if (crate) {
+        maps.send(crate.stamp, crate.parts);
+      }
     });
     const { code } = this;
     const mine = { host: true, me: 0, table };

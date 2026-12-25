@@ -1,4 +1,5 @@
 import type { MatchRules } from "../game/match-rules";
+import type { Parcel } from "../game/parcel";
 import type { CastId } from "../sim/cast";
 import type { Persona, PlayerInput, World, WorldEvent } from "../sim/world";
 import type { Award } from "../sim/feats";
@@ -42,6 +43,8 @@ export interface Plan {
   readonly set: WeaponSet;
   /** La carte, déjà tirée au sort s'il le fallait */
   readonly map: MapId;
+  /** Le numéro de la carte créée où l'on joue ; `map` n'en donne alors que l'époque */
+  readonly craft: number | null;
 }
 
 /** Ma place dans une partie prête à commencer */
@@ -49,6 +52,8 @@ export interface Party {
   readonly plan: Plan;
   readonly me: number;
   readonly host: boolean;
+  /** La carte créée où l'on joue, la même chez tous ; nulle sur une officielle */
+  readonly parcel: Parcel | null;
   join(world: World): Play;
 }
 

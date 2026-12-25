@@ -88,8 +88,8 @@ export class MapBox {
 - `#/en-ligne?creer=oui` ouvre le salon tout de suite : c'est là que mène « Créer la partie » de l'écran « Partager ».
 - « Garder cette carte » : dans le salon et sur l'écran des scores, pour une carte qu'on n'a pas. Puis « Dans vos cartes ».
 - Un invité qui n'a pas reçu une carte lisible quitte le salon avec un message, pas la partie des autres.
-- [ ] Tests, avec `Airwaves` : morceaux mélangés à d'autres messages ; changement de carte en cours d'envoi ; invité tardif ; lancement aussitôt après le choix ; morceaux faux, trop nombreux ou jamais finis ; une partie entière sur une carte créée, portes et eau comprises.
-- [ ] Commit « En ligne : jouer sur sa carte, et garder celle d'un ami ».
+- [x] Tests, avec `Airwaves` : morceaux mélangés à d'autres messages ; changement de carte en cours d'envoi ; invité tardif ; lancement aussitôt après le choix ; morceaux faux, trop nombreux ou jamais finis ; une partie entière sur une carte créée, portes et eau comprises.
+- [x] Commit « En ligne : jouer sur sa carte, et garder celle d'un ami ».
 
 ## Tâche 3 : « Partager » et « Mes cartes »
 

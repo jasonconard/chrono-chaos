@@ -1,3 +1,4 @@
+import { fillPoints } from "../craft/auto";
 import type { Blueprint } from "../craft/blueprint";
 import { SAMPLES } from "../craft/samples";
 import { MemoryShelf, type SavedMap } from "./map-shelf";
@@ -130,6 +131,21 @@ describe("garder une carte reçue", () => {
     await shelf.put(mapOf());
     expect((await keepParcel(shelf, parcel))?.id).toBe("carte1");
     expect(await shelf.all()).toHaveLength(1);
+  });
+
+  it("reconnaît la même, partie en ligne avec ses départs posés", async () => {
+    const shelf = new MemoryShelf();
+    const bare = { ...parcel, plan: { ...parcel.plan, spawns: [], kits: [] } };
+    await keepParcel(shelf, bare);
+    const { plan } = fillPoints(bare.plan);
+    expect(plan.spawns.length).toBeGreaterThan(0);
+    await keepParcel(shelf, { ...parcel, plan });
+    expect(await shelf.all()).toHaveLength(1);
+    // (un départ déplacé par son auteur, lui, en fait une autre)
+    const [first, ...others] = plan.spawns;
+    const spawns = [{ ...first!, x: first!.x + 1 }, ...others];
+    await keepParcel(shelf, { ...parcel, plan: { ...plan, spawns } });
+    expect(await shelf.all()).toHaveLength(2);
   });
 
   it("met à côté, sous un autre nom, celle qui a changé depuis", async () => {

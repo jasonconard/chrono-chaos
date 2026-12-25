@@ -379,20 +379,58 @@ describe("les étapes d'une partie", () => {
       expect(go).toHaveBeenLastCalledWith(["/jeu"]);
     });
 
-    it("ne les propose pas en ligne", async () => {
-      await put("a", "Chez Zoé", petite);
-      saveLoadout({ ...loadLoadout(), mine: "a" });
-      TestBed.inject(OnlineService).lobby.set({
-        ...{ step: "lobby", code: "ABCDE", host: true, me: 0 },
-        players: [{ name: "Ana", cast: null, made: null, busy: false }],
-        table: {
-          ...{ map: null, set: DEFAULT_SET, rules: FIRST_RULES },
-          ...{ troop: "Toutes époques", faces: [] },
-        },
+    describe("au salon", () => {
+      beforeEach(() => {
+        TestBed.inject(OnlineService).lobby.set({
+          ...{ step: "lobby", code: "ABCDE", host: true, me: 0 },
+          players: [{ name: "Ana", cast: null, made: null, busy: false }],
+          table: {
+            ...{ map: null, craft: null, set: DEFAULT_SET },
+            ...{ rules: FIRST_RULES, troop: "Toutes époques", faces: [] },
+          },
+        });
       });
-      const { maps, steps } = await open("carte", "en-ligne");
-      expect(maps()).toHaveLength(MAP_IDS.length + 1);
-      expect(steps()[0]).toContain("Trou-les-Mouches");
+
+      it("en choisit une et y revient, comme avec une officielle", async () => {
+        await put("a", "Chez Zoé", { ...petite, mood: { arms: "tower" } });
+        const { press, maps, go, steps } = await open("carte", "en-ligne");
+        expect(maps()).toHaveLength(MAP_IDS.length + 2);
+        await press("Chez Zoé", ".maps");
+        expect(loadLoadout()).toMatchObject({ mine: "a", map: "town" });
+        expect(loadLoadout().set).toEqual(fitSet(DEFAULT_SET, "tower"));
+        expect(go).toHaveBeenLastCalledWith(["/en-ligne"]);
+        expect(steps()[0]).toContain("Chez Zoé");
+        await press("Froidecuisse", ".maps");
+        expect(loadLoadout()).toMatchObject({ mine: null, map: "castle" });
+      });
+
+      it("ne grise que celles sans aucun sol, quel que soit le mode du solo", async () => {
+        const nothing = { ground: undefined, halls: [], flights: [] };
+        await put("a", "Sans zone", petite);
+        await put("b", "Toute vide", { ...petite, ...nothing });
+        saveLoadout({ ...loadLoadout(), mine: "a" });
+        saveRules(advised("zones"));
+        const { press, map, go, steps } = await open("carte", "en-ligne");
+        expect(steps()[0]).toContain("Sans zone");
+        expect(map("Sans zone").getAttribute("aria-disabled")).toBeNull();
+        expect(map("Toute vide").getAttribute("aria-disabled")).toBe("true");
+        go.mockClear();
+        await press("Toute vide", ".maps");
+        expect(go).not.toHaveBeenCalled();
+        expect(loadLoadout().mine).toBe("a");
+      });
+    });
+
+    it("dit de qui vient une carte reçue", async () => {
+      await put("a", "Chez Zoé", petite);
+      const kept = (await shelf.find("a"))!;
+      const origin = { key: "k", by: "Max", changed: false };
+      await shelf.put({ ...kept, id: "b", name: "Le Ravin", origin });
+      saveLoadout({ ...loadLoadout(), mine: "b" });
+      const { page, map } = await open("carte");
+      expect(map("Chez Zoé").textContent).toContain("Créée par vous");
+      expect(map("Le Ravin").textContent).toContain("Une carte de Max");
+      expect(page.querySelector(".place")!.textContent).not.toContain("Votre");
     });
   });
 
@@ -566,7 +604,7 @@ describe("les étapes d'une partie", () => {
       ...{ step: "lobby", code: "ABCDE", host: true, me: 0 },
       players: [{ name: "Ana", cast: null, made: null, busy: false }],
       table: {
-        ...{ map: null, set: DEFAULT_SET, rules: FIRST_RULES },
+        ...{ map: null, craft: null, set: DEFAULT_SET, rules: FIRST_RULES },
         ...{ troop: "Toutes époques", faces: [] },
       },
     });
