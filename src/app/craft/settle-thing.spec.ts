@@ -259,7 +259,7 @@ describe("sur un meuble", () => {
     });
     // Au bord, elle ne dépasse pas ; à côté, elle est par terre
     const edge = settleThing(lattice, "bougie", at(14.64, 13), free).thing;
-    expect(edge.x).toBeCloseTo(14.58, 3);
+    expect(edge.x).toBeCloseTo(14.616, 3);
     const beside = settleThing(lattice, "bougie", at(15, 12), free);
     expect([beside.snap, beside.thing.y]).toEqual(["grid", undefined]);
   });
@@ -278,15 +278,15 @@ describe("sur un meuble", () => {
 describe("reprendre un objet", () => {
   it("retrouve de combien on l'avait monté ou descendu", () => {
     const lattice = new Lattice(GUSTAVE);
-    const lift = (piece: string) =>
-      liftOf(
-        lattice,
-        GUSTAVE.things!.find((one) => one.piece === piece)!,
-      );
+    const lift = (piece: string, by = 0) => {
+      const one = GUSTAVE.things!.find((thing) => thing.piece === piece)!;
+      return liftOf(lattice, by === 0 ? one : { ...one, y: one.y! + by });
+    };
     expect(lift("comptoir")).toBe(0);
     expect(lift("lustre-roue")).toBe(0.05);
     expect(lift("crane-boeuf")).toBe(0.1);
-    expect(lift("chat")).toBe(0.08);
+    // (sur le comptoir)
+    expect([lift("chat"), lift("chat", 0.08)]).toEqual([0, 0.08]);
   });
 
   // (200 poses en moins de 800 ms : 4 ms chacune, au pire)

@@ -182,7 +182,7 @@ const INSIDE: readonly Thing[] = [
   { piece: "roue-fortune", x: 18.2, z: 21.8, y: 1.75, turn: 180 },
   { piece: "crane-boeuf", x: 16, z: 21.75, y: 5.1, turn: 180 },
   { piece: "crachoir", x: 18.9, z: 21.3 },
-  { piece: "chat", x: 20.05, z: 17.6, y: 1.24, turn: 200 },
+  { piece: "chat", x: 20.05, z: 17.6, y: 1.16, turn: 200 },
   { piece: "lustre-roue", x: 14.4, z: 17.4, y: 4.2, scale: 1.5 },
   { piece: "lustre-roue", x: 18.4, z: 18.6, y: 4.2, scale: 1.5 },
   // La salle de jeu, sous la galerie

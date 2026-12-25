@@ -52,7 +52,7 @@ export const GUSTAVE: Blueprint = {
     { piece: "crane-boeuf", x: 9, z: 3.3, y: 2 },
     { piece: "porte-chapeaux", x: 5.4, z: 3.2, y: 1.7 },
     { piece: "crachoir", x: 5, z: 4.6 },
-    { piece: "chat", x: 11, z: 4.75, y: 1.24, turn: 30 },
+    { piece: "chat", x: 11, z: 4.75, y: 1.16, turn: 30 },
     { piece: "commode", x: 14.6, z: 4.6 },
     { piece: "tonneau", x: 19.2, z: 3.8 },
     { piece: "sac", x: 18.4, z: 3.7, turn: 40 },

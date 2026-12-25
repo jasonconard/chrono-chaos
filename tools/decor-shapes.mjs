@@ -8,7 +8,8 @@
  *
  * écrit design/decors/shapes.json (toutes les pièces, avec leur note), et pour celles du
  * kit seulement (voir PIECES), src/app/craft/shapes.ts et src/app/craft/sizes.ts : à
- * relancer après design/kit/western.py.
+ * relancer après design/kit/western.py. Ce qui se remarque en jouant se corrige dans
+ * BY_HAND, plus bas : relancer l'outil garde ces corrections.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { format } from "prettier";
@@ -312,6 +313,127 @@ function passable(boxes, low, high) {
   return false;
 }
 
+/**
+ * Un rond vu d'en haut, en tranches le long de z dont les coins suivent le cercle ; `r` :
+ * son rayon le long de x et de z. Les tranches se touchent sans se chevaucher.
+ */
+const disc = ([rx, rz], [low, high], steps) =>
+  Array.from({ length: steps }, (_, i) => {
+    const turn = (k) => ((k + 0.5) * Math.PI) / 2 / steps;
+    const x = 1.03 * rx * Math.cos(turn(i));
+    const [z0, z1] = [i - 1, i].map((k) => 1.03 * rz * Math.sin(turn(k)));
+    return i === 0
+      ? [[-x, low, -z1, x, high, z1]]
+      : [
+          [-x, low, z0, x, high, z1],
+          [-x, low, -z1, x, high, -z0],
+        ];
+  }).flat();
+
+/** Deux pattes, à gauche et à droite, de tant à tant le long de x et de z */
+const legs = ([x0, x1], [z0, z1], high) => [
+  [-x1, 0, z0, -x0, high, z1],
+  [x0, 0, z0, x1, high, z1],
+];
+
+/**
+ * Les formes corrigées à la main, d'après l'objet lui-même (m). `hull` ou `boxes` remplace
+ * ce que l'outil a deviné, l'autre reste ; `hull: null` : les morceaux arrêtent aussi les
+ * corps.
+ */
+const BY_HAND = {
+  // Le dessus finissait 8 cm trop haut : les balles s'arrêtaient au-dessus du zinc
+  "town/comptoir": {
+    hull: [-2.3, 0, -0.38, 2.3, 1.16, 0.4],
+    boxes: [
+      [-2.2, 0, -0.28, 2.2, 1.04, 0.34],
+      [-2.3, 1.04, -0.38, 2.3, 1.16, 0.4],
+    ],
+  },
+  // On se cognait à 45 cm des angles ; les balles traversaient le toit et les poteaux
+  "town/puits": {
+    hull: [-0.8, 0, -0.76, 0.8, 3.03, 0.76],
+    boxes: [
+      ...disc([0.9, 0.86], [0, 1.02], 3),
+      [-0.76, 1.02, -0.06, -0.64, 2.24, 0.06],
+      [0.64, 1.02, -0.06, 0.76, 2.24, 0.06],
+      [-1.05, 2.24, -0.73, 1.05, 2.45, 0.73],
+      [-1.05, 2.45, -0.5, 1.05, 2.65, 0.5],
+      [-1.05, 2.65, -0.29, 1.05, 2.85, 0.29],
+      [-1.05, 2.85, -0.1, 1.05, 3.03, 0.1],
+    ],
+  },
+  // Les balles traversaient la tête et les pattes arrière
+  "town/cheval": {
+    boxes: [
+      ...legs([0.08, 0.22], [-0.56, -0.4], 0.8),
+      ...legs([0.08, 0.22], [0.38, 0.54], 0.8),
+      [-0.25, 0.8, -0.68, 0.27, 1.29, 0.67],
+      [-0.15, 1.29, 0.42, 0.13, 1.66, 0.72],
+      [-0.12, 1.42, 0.72, 0.1, 1.81, 1],
+      [-0.1, 1.35, 1, 0.09, 1.62, 1.31],
+    ],
+  },
+  // Les balles traversaient les quatre pattes
+  "town/ane": {
+    boxes: [
+      ...legs([0.07, 0.19], [-0.48, -0.34], 0.7),
+      ...legs([0.07, 0.19], [0.32, 0.47], 0.7),
+      [-0.22, 0.7, -0.58, 0.23, 1.11, 0.58],
+      [-0.14, 1.11, 0.36, 0.13, 1.42, 0.62],
+      [-0.1, 1.24, 0.62, 0.1, 1.55, 0.88],
+      [-0.09, 1.16, 0.88, 0.08, 1.4, 1.13],
+      [-0.2, 1.55, 0.49, 0.2, 1.66, 0.89],
+    ],
+  },
+  // Cuve carrée pour une cuve ronde (45 cm de vide aux angles), et des pieds sans rien
+  "town/chateau-eau": {
+    boxes: [
+      ...[-1.05, 0.85].flatMap((x) =>
+        [-1.05, 0.85].map((z) => [x, 0, z, x + 0.2, 0.95, z + 0.2]),
+      ),
+      [-0.12, 0, -0.1, 0.12, 0.95, 0.1],
+      ...disc([1.28, 1.28], [0.95, 3.6], 4),
+      [-1, 3.6, -1, 1, 4, 1],
+      [-0.5, 4, -0.5, 0.5, 4.4, 0.5],
+    ],
+  },
+  // On traversait les roues et le siège du cocher ; les balles s'arrêtaient à 20 cm de la caisse
+  "town/diligence": {
+    hull: [-1.85, 0, -0.91, 1.82, 2.46, 0.91],
+    boxes: [
+      [-1.88, 0.44, -0.41, 1.4, 0.66, 0.41],
+      [-1, 0.66, -0.5, 0.8, 0.85, 0.5],
+      [-1.12, 0.85, -0.77, 0.92, 2.1, 0.77],
+      [-1.2, 2.1, -0.86, 1, 2.22, 0.86],
+      [-0.9, 2.22, -0.5, 0.7, 2.46, 0.4],
+      [0.92, 1, -0.55, 1.75, 1.64, 0.5],
+      [-1.8, 1.03, -0.62, -1.12, 1.15, 0.62],
+      [-1.5, 1.15, -0.55, -1.12, 1.95, 0.55],
+    ],
+  },
+  // Un mur invisible à hauteur de la tête de lit interdisait de sauter dessus
+  "town/lit": { hull: null },
+  // Un mur invisible au-dessus de la gamelle, à 26 cm de la niche
+  "town/niche": { hull: [-0.48, 0, -0.53, 0.48, 0.837, 0.53] },
+  // Rondes, elles arrêtaient comme des carrés : 29 et 23 cm de vide aux coins
+  "town/table-jeu": {
+    hull: null,
+    boxes: [
+      ...disc([0.34, 0.34], [0, 0.08], 2),
+      [-0.1, 0.08, -0.08, 0.1, 0.8, 0.08],
+      ...disc([0.7, 0.68], [0.8, 0.905], 3),
+    ],
+  },
+  "town/table-tonneau": {
+    hull: null,
+    boxes: [
+      ...disc([0.33, 0.33], [0, 0.86], 3),
+      ...disc([0.55, 0.52], [0.86, 0.955], 3),
+    ],
+  },
+};
+
 const round = (v) => Math.round(v * 1000) / 1000;
 const all = {};
 const notes = [];
@@ -327,14 +449,18 @@ for (const map of catalogue.cartes.map((one) => one.id ?? one)) {
     const solid = decompose(grid).map((box) =>
       box.map((v, k) => round(low[k % 3] + v * h[k % 3])),
     );
-    const boxes = solid.filter((box) => !lattice(faces, box));
+    const hand = BY_HAND[piece.cle];
+    const boxes =
+      hand?.boxes?.map((box) => box.map(round)) ??
+      solid.filter((box) => !lattice(faces, box));
     const { same, ghost } = agreement(faces, boxes, low, high);
     const bars = boxes.length < solid.length;
     const whole = (bars || boxes.length > 1) && !passable(solid, low, high);
     const top = Math.max(...solid.map((b) => b[4]));
-    const hull = whole
+    const guess = whole
       ? [...low.map(round), ...[high[0], top, high[2]].map(round)]
       : null;
+    const hull = hand?.hull === undefined ? guess : hand.hull;
     all[piece.cle] = {
       ...(hull ? { hull } : {}),
       ...{ boxes, accord: round(same), fantome: round(ghost) },
