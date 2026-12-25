@@ -60,4 +60,22 @@ describe("stepWorld", () => {
       }
     }
   });
+
+  it("ne cherche les chemins des bots que si quelqu'un les demande", () => {
+    let asked = 0;
+    const room: Room = {
+      ...range,
+      get leap() {
+        asked++;
+        return 1;
+      },
+    };
+    const { world, go } = setup(room);
+    go({ moveY: 1 }, 10);
+    expect(asked).toBe(0);
+    const { nav } = world;
+    expect(nav.walkable(0, 0, 0)).toBe(true);
+    expect(world.nav).toBe(nav);
+    expect(asked).toBe(1);
+  });
 });

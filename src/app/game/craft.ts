@@ -2,6 +2,7 @@ import { fillPoints } from "../craft/auto";
 import type { Blueprint } from "../craft/blueprint";
 import { buildRoom } from "../craft/build-room";
 import { SAMPLES, type SampleId } from "../craft/samples";
+import type { Baked } from "../craft/workshop";
 import type { Room } from "../sim/room";
 
 /** Les durées et le poids d'une carte faite de modules, pour les lire sur le téléphone */
@@ -38,6 +39,8 @@ export interface Craft {
   readonly report: CraftReport;
   /** Le courant de chaque circuit de lampes, de 0 à 1 */
   readonly power: [number, number, number];
+  /** Déjà soudée et éclairée, pendant une visite : le jeu ne recalcule rien */
+  baked?: Baked;
 }
 
 const opened = new WeakMap<Room, Craft>();

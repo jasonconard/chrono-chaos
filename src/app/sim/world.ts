@@ -235,6 +235,7 @@ export interface World {
   /** Nulle à l'entraînement */
   readonly match: Match | null;
   readonly rules: Rules;
+  /** Les chemins des bots, cherchés à la première demande */
   readonly nav: Nav;
   /** Où les bots peuvent se couvrir */
   readonly hideouts: readonly Hideout[];
@@ -482,7 +483,9 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     });
   }
   fighters.forEach((fighter) => (fighter.clock = clockOf(rules)));
-  const nav = new Nav(room.blocks, room.leap, room.home);
+  // (le plus long à préparer, et inutile à qui se promène seul)
+  let paths: Nav | null = null;
+  const nav = () => (paths ??= new Nav(room.blocks, room.leap, room.home));
   const props = createProps([
     ...(room.props ?? []),
     ...extrasOf(plan, room.blocks),
@@ -490,7 +493,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
   const world: World = {
     ...{ room, me, rng, rules, fighters, mirror, downs: 0 },
     ...{ twists, strain: createStrain() },
-    drill: plan && createDrill(plan, props, nav),
+    drill: plan && createDrill(plan, props, nav()),
     pickups: [
       // (un défi se joue avec l'arme donnée)
       ...(plan ? [] : room.pickups).map((spot, i) => ({
@@ -520,7 +523,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     escort: createEscort(rules, fighters),
     siege: createSiege(rules.mode),
     targets: plan
-      ? cardsOf(plan, nav, room.blocks)
+      ? cardsOf(plan, nav(), room.blocks)
       : versus
         ? []
         : room.targets.map(createTarget),
@@ -528,8 +531,10 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
       versus || plan
         ? { goal: goalOf(rules), left: limitOf(rules), played: 0, over: false }
         : null,
-    nav,
-    hideouts: versus ? findHideouts(nav, room.blocks) : [],
+    get nav() {
+      return nav();
+    },
+    hideouts: versus ? findHideouts(nav(), room.blocks) : [],
     level: "normal",
   };
   if (timely(rules.mode)) {

@@ -75,6 +75,14 @@ export interface Assembly extends Sampling {
   readonly times: { readonly read: number; readonly weld: number };
 }
 
+/** Une carte soudée et éclairée : ce qu'il faut pour la dessiner, sans rien recalculer */
+export interface Baked {
+  readonly plan: Blueprint;
+  readonly made: Assembly;
+  /** La lumière de chaque point (bake.ts) */
+  readonly light: Float32Array;
+}
+
 /** Les blocs suffisent à leur ombre, ou bien elle ne se verrait pas */
 const COVERED = new RegExp(
   "^(mur|facade|bande|sol|plafond|seuil|rive|poutre|escalier|parapet$|angle" +
