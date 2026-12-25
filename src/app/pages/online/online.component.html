@@ -139,16 +139,15 @@
                     [ngTemplateOutlet]="setting"
                     [ngTemplateOutletContext]="{ $implicit: row }"
                   />
+                  @if (row.step === "carte") {
+                    <app-keep-map class="tight" />
+                  }
                 </div>
               }
             }
             <ng-template #setting let-row>
-              @if (row.step === "carte" && lobby.table.map) {
-                <img
-                  class="round"
-                  [src]="'assets/menu/maps/' + lobby.table.map + '.webp'"
-                  alt=""
-                />
+              @if (row.step === "carte" && view()) {
+                <img class="round" [src]="view()" alt="" />
               } @else {
                 <app-icon [name]="row.icon" />
               }

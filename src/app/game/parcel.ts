@@ -1,3 +1,4 @@
+import { fillPoints } from "../craft/auto";
 import type { Blueprint } from "../craft/blueprint";
 import { readBlueprint } from "../craft/read";
 import { cleanName } from "../net/code";
@@ -129,11 +130,18 @@ export async function unpack(bytes: Uint8Array): Promise<Parcel | null> {
 }
 
 /** Le même plan, à son nom près */
-const same = (a: Blueprint | null, b: Blueprint): boolean => {
-  const bare = (plan: Blueprint | null) =>
-    JSON.stringify(plan && readBlueprint({ ...plan, name: "-" }));
-  return bare(a) === bare(b);
-};
+function same(a: Blueprint | null, b: Blueprint): boolean {
+  const bare = (plan: Blueprint) =>
+    JSON.stringify(readBlueprint({ ...plan, name: "-" }));
+  const empty = { spawns: [], arms: [], kits: [] };
+  return (
+    !!a &&
+    (bare(a) === bare(b) ||
+      // (en ligne, elle voyage avec ses départs, ses armes et ses soins déjà posés)
+      (bare({ ...a, ...empty }) === bare({ ...b, ...empty }) &&
+        bare(fillPoints(a).plan) === bare(fillPoints(b).plan)))
+  );
+}
 
 /** Celle qu'on a déjà : la sienne revenue d'un ami, ou une carte gardée et jamais touchée */
 export const keptOf = (

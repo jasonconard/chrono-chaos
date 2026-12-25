@@ -25,6 +25,9 @@ app-live-cast {
 }
 
 section {
+  // (un classement plus haut que l'écran n'entraîne pas « Quitter » sous le bord)
+  position: sticky;
+  bottom: var(--safe-y);
   display: grid;
   gap: 10px;
 

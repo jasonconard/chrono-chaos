@@ -24,6 +24,7 @@ import {
   saveRules,
   summary,
 } from "../../game/match-rules";
+import { creditOf } from "../../game/parcel";
 import { Settings, loadSettings, saveSettings } from "../../game/settings";
 import { OnlineService } from "../../net/online.service";
 import { BackdropComponent } from "../../shared/backdrop.component";
@@ -123,17 +124,18 @@ export class ArcadeComponent {
 
   /** Les cartes de l'appareil ; nulles tant qu'on ne les a pas lues */
   private readonly shelf = signal<readonly SavedMap[] | null>(null);
-  /** Et pourquoi certaines ne se jouent pas. En ligne, il n'y en a pas encore. */
+  /** Et pourquoi certaines ne se jouent pas */
   protected readonly created = computed(() =>
-    (this.online() ? [] : (this.shelf() ?? [])).map((map) => ({
+    (this.shelf() ?? []).map((map) => ({
       ...map,
-      lack: map.plan ? lackOf(map.plan, this.rules().mode) : "Illisible ici",
+      lack: map.plan ? lackOf(map.plan, this.mode()) : "Illisible ici",
+      from: creditOf(map) || "Créée par vous",
     })),
   );
   /** Celle où l'on jouera ; supprimée ou sans ce mode, c'est la carte officielle */
   protected readonly mine = computed(() => {
     const map = this.created().find(({ id }) => id === this.loadout().mine);
-    return allows(map, this.rules().mode) ? map : null;
+    return allows(map, this.mode()) ? map : null;
   });
   /** La carte officielle dont on prend les armes et la troupe conseillées */
   private readonly era = computed(() => {
@@ -153,21 +155,25 @@ export class ArcadeComponent {
   /** Venu d'une épreuve : on n'y choisit que son personnage */
   protected readonly league = computed(() => this.retour() === "ligue");
   /** (en ligne, le mode est toujours le même) */
-  private readonly horde = computed(
-    () => this.rules().mode === "horde" && !this.online(),
+  private readonly mode = computed((): GameMode =>
+    this.online() ? "solo" : this.rules().mode,
   );
+  private readonly horde = computed(() => this.mode() === "horde");
   protected readonly creations = signal(loadCreations());
   /** Le nom de la carte ; vide, le temps de retrouver la sienne */
   private readonly place = computed(() => {
     const { map, mine } = this.loadout();
-    return mine && !this.shelf() && !this.online()
+    return mine && !this.shelf()
       ? "…"
       : (this.mine()?.name ?? (map ? MAPS[map].name : "Au hasard"));
   });
   protected readonly about = computed(() => {
     const { map } = this.loadout();
-    return this.mine()
-      ? "Votre carte, faite dans l’éditeur."
+    const mine = this.mine();
+    return mine
+      ? mine.origin
+        ? `${creditOf(mine)}, gardée sur cet appareil.`
+        : "Votre carte, faite dans l’éditeur."
       : map
         ? MAPS[map].about
         : "Une carte tirée au sort à chaque partie.";
@@ -291,12 +297,17 @@ export class ArcadeComponent {
   protected pickMine(mine: string) {
     this.save({ ...this.loadout(), mine });
     this.settle();
-    this.open("regles");
+    this.goOn();
   }
 
   protected pickMap(map: MapId | null) {
     this.save({ ...this.loadout(), map, mine: null });
     this.settle();
+    this.goOn();
+  }
+
+  /** La carte choisie : le salon attend, ou les règles */
+  private goOn() {
     if (this.online()) {
       this.leave();
     } else {

@@ -1,3 +1,4 @@
+import { fitSet } from "../game/loadout";
 import { FIRST_RULES } from "../game/match-rules";
 import { ANYONE, fitTroop, putTroop } from "../game/troops";
 import { DEFAULT_SET } from "../sim/armory";
@@ -28,7 +29,7 @@ const ZOE: Made = {
 };
 const setup = (more: Partial<Setup> = {}): Setup => ({
   ...{ set: DEFAULT_SET, map: null, rules: FIRST_RULES },
-  ...{ troop: ANYONE, creations: [] },
+  ...{ troop: ANYONE, creations: [], craft: null },
   ...more,
 });
 const travel = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
@@ -152,6 +153,18 @@ describe("plan de partie", () => {
     expect(makePlan([bob], 7, teams).rules.mode).toBe("solo");
   });
 
+  it("dit sur quelle carte créée on joue, avec les armes de son époque", () => {
+    const craft = { stamp: 3, name: "Le Bar du Ravin", by: "Max" };
+    const plan = makePlan([ana, bob], 7, setup({ craft, map: "tower" }));
+    expect(plan).toMatchObject({ craft: 3, map: "tower" });
+    expect(plan.set).toEqual(fitSet(DEFAULT_SET, "tower"));
+    expect(readPlan(travel(plan))).toEqual(plan);
+    expect(makePlan([ana], 7, setup()).craft).toBeNull();
+    // (mieux vaut ne pas jouer que se croiser dans deux arènes)
+    expect(readPlan({ ...plan, craft: "3" })).toBeNull();
+    expect(readPlan({ ...plan, craft: -1 })).toBeNull();
+  });
+
   it("refuse un plan abîmé", () => {
     const plan = makePlan([ana], 7, setup());
     expect(readPlan(null)).toBeNull();
@@ -173,11 +186,25 @@ describe("la table du salon", () => {
     expect(readTable(travel(table))).toEqual(table);
   });
 
+  it("nomme la carte créée de l'hôte, et son auteur", () => {
+    const craft = { stamp: 3, name: "Le Bar du Ravin", by: "Max" };
+    const table = tableOf(setup({ craft, map: "tower", troop: null }));
+    expect(table).toMatchObject({ craft, map: "tower" });
+    expect(readTable(travel(table))).toEqual(table);
+    const odd = { stamp: 3, name: 4, by: "<b>Max</b> le grand bâtisseur" };
+    expect(readTable({ ...table, craft: odd }).craft).toEqual({
+      ...{ stamp: 3, name: "Sans nom", by: "bMaxb le grand" },
+    });
+    const long = { ...craft, name: "Le Bar du Ravin et de tout ce qui suit" };
+    expect(readTable({ ...table, craft: long }).craft!.name).toHaveLength(24);
+    expect(readTable({ ...table, craft: { name: "x" } }).craft).toBeNull();
+  });
+
   it("ne garde que les visages du jeu, et se passe de ce qui est abîmé", () => {
     putTroop({ id: "t", name: "Amis", members: ["zoe1", "rosa"] });
     expect(tableOf(setup({ troop: "t" })).faces).toEqual(["rosa"]);
     expect(readTable({ map: "lune", troop: 4, faces: ["x"] })).toEqual({
-      ...{ map: null, troop: "Toutes époques", faces: [] },
+      ...{ map: null, craft: null, troop: "Toutes époques", faces: [] },
       ...{ set: DEFAULT_SET, rules: FIRST_RULES },
     });
   });

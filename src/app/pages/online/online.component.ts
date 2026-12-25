@@ -4,7 +4,9 @@ import {
   computed,
   effect,
   inject,
+  input,
   signal,
+  untracked,
 } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
 import { Router, RouterLink } from "@angular/router";
@@ -13,11 +15,13 @@ import { myName, rename } from "../../game/my-name";
 import { summary } from "../../game/match-rules";
 import { CODE_LENGTH, cleanCode } from "../../net/code";
 import { SEATS } from "../../net/config";
+import { KeeperService } from "../../net/keeper.service";
 import { OnlineService } from "../../net/online.service";
 import { BackdropComponent } from "../../shared/backdrop.component";
 import { FaceComponent } from "../../shared/face.component";
 import { IconComponent, IconName } from "../../shared/icon.component";
 import { goImmersive } from "../../shared/immersive";
+import { KeepMapComponent } from "../../shared/keep-map.component";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { share } from "../../shared/share";
 import { CAST } from "../../sim/cast";
@@ -31,6 +35,7 @@ const TROUBLES = {
   link: "Impossible de joindre l'autre joueur. Réessayez.",
   version: "Vous n'avez pas la même version du jeu. Mettez-le à jour.",
   left: "L'hôte a fermé la partie.",
+  map: "La carte de l’hôte est arrivée abîmée : la partie est partie sans vous.",
 } as const;
 
 /** Créer ou rejoindre une partie en ligne */
@@ -40,6 +45,7 @@ const TROUBLES = {
     BackdropComponent,
     FaceComponent,
     IconComponent,
+    KeepMapComponent,
     NgTemplateOutlet,
     PadMenuDirective,
     RouterLink,
@@ -49,6 +55,9 @@ const TROUBLES = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OnlineComponent {
+  /** #/en-ligne?creer=oui : le salon s'ouvre sans rien demander */
+  readonly creer = input<string>();
+
   protected readonly online = inject(OnlineService);
   protected readonly length = CODE_LENGTH;
   protected readonly name = signal(myName());
@@ -70,7 +79,7 @@ export class OnlineComponent {
     if (lobby.step !== "lobby") {
       return [];
     }
-    const { map, troop, rules, set } = lobby.table;
+    const { map, craft, troop, rules, set } = lobby.table;
     const row = (
       step: string,
       icon: IconName,
@@ -80,7 +89,9 @@ export class OnlineComponent {
       ...{ step, icon, name, value },
     });
     return [
-      row("carte", "map", "Carte", map ? MAPS[map].name : "Au hasard"),
+      craft
+        ? row("carte", "rooms", `Carte de ${craft.by}`, craft.name)
+        : row("carte", "map", "Carte", map ? MAPS[map].name : "Au hasard"),
       row("troupe", "group", "Troupe des bots", troop),
       row("regles", "sliders", "Règles", summary(rules)),
       row(
@@ -88,6 +99,15 @@ export class OnlineComponent {
         isAdvisedSet(set) ? "Conseillées" : "À la carte",
       ),
     ];
+  });
+  /** L'image de la carte ; vide : une icône à la place */
+  protected readonly view = computed(() => {
+    const lobby = this.online.lobby();
+    const { map = null, craft = null } =
+      lobby.step === "lobby" ? lobby.table : {};
+    return craft
+      ? (this.online.parcel()?.photo ?? "")
+      : map && `assets/menu/maps/${map}.webp`;
   });
   protected readonly free = computed(() => {
     const lobby = this.online.lobby();
@@ -106,13 +126,37 @@ export class OnlineComponent {
   private readonly router = inject(Router);
 
   constructor() {
+    const { online, router } = this;
+    const keeper = inject(KeeperService);
     effect(() => {
-      if (this.online.lobby().step === "ready") {
-        void this.router.navigate(["/jeu"], {
-          queryParams: { mode: "en-ligne" },
-        });
+      if (online.lobby().step === "ready") {
+        void router.navigate(["/jeu"], { queryParams: { mode: "en-ligne" } });
       }
     });
+    effect(() => {
+      const lobby = online.lobby();
+      const guest = lobby.step === "lobby" && !lobby.host;
+      const parcel = guest ? online.parcel() : null;
+      untracked(() => void keeper.look(parcel));
+    });
+    effect(() => {
+      if (this.creer() === "oui") {
+        // (l'adresse l'oublie aussitôt : ni un retour ni un rechargement n'en recrée un)
+        void router.navigate(["/en-ligne"], { replaceUrl: true });
+        untracked(() => this.open());
+      }
+    });
+    // (de retour ici, l'hôte a pu retoucher sa carte)
+    online.refresh();
+  }
+
+  /** Le salon qu'on tient déjà sert encore */
+  private open() {
+    const lobby = this.online.lobby();
+    const mine = lobby.step === "lobby" && lobby.host;
+    if (!mine && lobby.step !== "connecting") {
+      this.create();
+    }
   }
 
   protected rename(event: Event) {
