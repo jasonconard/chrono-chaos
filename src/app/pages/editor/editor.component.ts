@@ -23,7 +23,7 @@ import {
   type Side,
 } from "../../craft/blueprint";
 import type { Report } from "../../craft/check";
-import { DRESSES } from "../../craft/dresses";
+import type { HouseSpec } from "../../craft/house-list";
 import type { Lot } from "../../craft/lots";
 import type { Shown } from "../../craft/model";
 import type { Module } from "../../craft/modules";
@@ -44,12 +44,15 @@ import { CheckPanelComponent } from "./check-panel.component";
 import { CheckState, pickOf } from "./check-state";
 import { DecorState } from "./decor-state";
 import { DressPanelComponent } from "./dress-panel.component";
+import { EdgesState } from "./edges-state";
 import { type Order, PadRoam, orderOf } from "./editor-pad";
-import { EditorState, type Tool } from "./editor-state";
+import { EditorState, type Tab, type Tool } from "./editor-state";
 import { FootprintsComponent } from "./footprints.component";
 import { Gestures } from "./gestures";
+import { HandState } from "./hand-state";
 import { HandlesComponent } from "./handles.component";
 import { HeightPanelComponent } from "./height-panel.component";
+import { HouseState } from "./house-state";
 import { levelName } from "./labels";
 import { MapNameComponent } from "./map-name.component";
 import { MarkersComponent } from "./markers.component";
@@ -92,6 +95,10 @@ const KEYS = [
   ...["Clic droit : tourner la vue", "Molette : zoom", "R : tourner la pièce"],
   ...["Ctrl + Z : défaire", "Suppr : supprimer", "V : visiter"],
 ];
+/** Où l'on retrouve ce que le contrôle montre ; le reste est dans « Jeu » */
+const TAB_OF: Readonly<Partial<Record<Choice["kind"], Tab>>> = {
+  ...{ hall: "rooms", flight: "rooms", house: "houses", thing: "decor" },
+};
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ...{ ArrowLeft: [1, 0], ArrowRight: [-1, 0] },
   ...{ ArrowUp: [0, 1], ArrowDown: [0, -1] },
@@ -135,7 +142,10 @@ const PATIENCE = 1500;
   ],
   templateUrl: "./editor.component.html",
   styleUrl: "./editor.component.scss",
-  providers: [EditorState, DecorState, PointsState, CheckState],
+  providers: [
+    ...[EditorState, DecorState, HouseState, HandState],
+    ...[PointsState, EdgesState, CheckState],
+  ],
   host: { "(document:keydown)": "press($event)" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -145,8 +155,11 @@ export class EditorComponent {
 
   protected readonly state = inject(EditorState);
   protected readonly decor = inject(DecorState);
+  protected readonly hand = inject(HandState);
+  private readonly houses = inject(HouseState);
   protected readonly points = inject(PointsState);
   protected readonly check = inject(CheckState);
+  private readonly edges = inject(EdgesState);
   protected readonly phase = signal<"loading" | "ready" | "failed">("loading");
   protected readonly wide = signal(false);
   /** Le panneau ouvert à droite : ce qui manque, ou les réglages de la carte */
@@ -184,66 +197,38 @@ export class EditorComponent {
     const { ground, halls } = this.state.plan();
     return !ground && halls.length === 0;
   });
-  protected readonly title = computed(() => {
-    const hall = this.state.hall();
-    return hall ? (DRESSES[hall.dress]?.name ?? "Salle") : "Escalier";
-  });
-  protected readonly size = computed(() => {
-    const hall = this.state.hall();
-    return hall
-      ? `${hall.w} × ${hall.d} m${hall.tall === 2 ? ", deux étages" : ""}`
-      : "Monte d’un étage";
-  });
   protected readonly aimed = computed(() => {
     this.sight();
     const [x, y] = this.orbit.middle;
     return `${x}px ${y}px`;
   });
-  /** Une salle, un escalier, un objet ou un lot : on tient quelque chose */
-  protected readonly holding = computed(
-    () => !!this.state.held() || !!this.decor.carried(),
-  );
   /** Ce qu'il faut savoir de ce qu'on tient, juste en dessous */
   protected readonly bubble = computed(() => {
-    const ghost = this.state.ghost();
-    const carried = this.decor.carried() && this.decor.marks();
+    const news = this.hand.news();
     this.sight();
-    if (!ghost && !carried) {
+    if (!news) {
       return null;
     }
-    const spots = ghost
-      ? ghost.rects.flatMap(({ x, z, w, d }) => [
-          ...[
-            [x, z],
-            [x + w, z + d],
-          ],
-        ])
-      : carried!.outlines.flatMap(({ floor }) => floor);
-    const xs = spots.map(([x]) => x!);
-    const south = Math.max(...spots.map(([, z]) => z!));
-    const level = ghost?.rects[0]!.level ?? this.state.level();
+    const { spots, ...more } = news;
+    const xs = spots.map(([x]) => x);
+    const south = Math.max(...spots.map(([, z]) => z));
     const [x, y] = this.orbit.project(
       ...([
         (Math.min(...xs) + Math.max(...xs)) / 2,
-        level * STOREY,
+        this.state.level() * STOREY,
         south,
       ] as const),
     );
-    const ok = ghost ? ghost.ok : !!carried!.ok;
     const [width, height] = this.orbit.size;
     const [px, py] = [
       Math.min(width - 150, Math.max(150, x)),
       Math.min(height - 130, Math.max(70, y + 12)),
     ];
-    const text = ghost ? this.state.word() : this.decor.word();
-    return { ok, text, place: `${px}px ${py}px` };
+    return { ...more, place: `${px}px ${py}px` };
   });
 
-  /** La carte de la maquette : l'objet qu'on déplace se dessine à part */
   private readonly seen = computed(() =>
-    this.visiting()
-      ? this.state.plan()
-      : (this.decor.carried()?.base.plan ?? this.state.seen()),
+    this.visiting() ? this.state.plan() : this.hand.seen(),
   );
   /** (pendant la visite, l'étage suit le marcheur : la maquette garde le sien) */
   private readonly shown = computed(
@@ -319,7 +304,7 @@ export class EditorComponent {
     effect(() => {
       const board = this.board();
       if (!this.visiting()) {
-        board?.carry(this.decor.drawn(), this.decor.marks());
+        board?.carry(this.decor.drawn(), this.hand.marks());
       }
     });
     effect(() => {
@@ -336,16 +321,17 @@ export class EditorComponent {
       }
     });
     effect(() => {
-      const [board, hall, tool, side] = [
-        ...([this.board(), this.state.hall()] as const),
-        ...([this.state.tool(), this.state.side()] as const),
+      const [board, hall, edge] = [
+        ...([this.board(), this.state.hall(), this.edges.shown()] as const),
       ];
-      const volume = hall && {
-        ...{ ...hall, level: hall.level ?? 0, tall: hall.tall ?? 1 },
-      };
+      // (en réglant les bords, c'est tout le terrain, et son côté)
+      const rect = edge ? this.state.plan().ground! : hall;
+      const { level = 0, tall = 1 } = hall ?? {};
+      const side =
+        this.state.tool() === "walls" ? this.state.side() : undefined;
       board?.picked(
-        this.state.held() ? null : volume,
-        tool === "walls" ? side : undefined,
+        rect && !this.state.held() ? { ...rect, level, tall } : null,
+        edge ?? side,
       );
     });
     // De loin, les poignées et les bulles se marcheraient dessus
@@ -376,7 +362,7 @@ export class EditorComponent {
     });
     // À la manette : ce qu'on prend se conduit aussitôt, ce qui s'ouvre prend la main
     effect(() => {
-      const held = this.holding() || !!this.points.brush();
+      const held = this.hand.holding() || !!this.points.brush();
       this.state.tool();
       this.state.picked();
       this.sheet();
@@ -531,17 +517,25 @@ export class EditorComponent {
     return this.decor.over(this.orbit.ray(x, y)) ?? this.floor(x, y);
   }
 
-  /** Ce qu'on touche : une salle ou un escalier, et où */
+  /** Ce qu'on touche : une salle, un escalier ou un bâtiment, et où */
   private under(x: number, y: number) {
     const [level, lattice] = [this.state.level(), this.state.lattice()];
     const ahead = this.state.roofs() ? 0 : this.orbit.ahead();
     const spot = touchAt(lattice, this.orbit.ray(x, y), level, ahead);
-    const pick = spot && pickAt(this.state.plan(), spot, level);
+    const pick: Choice | null =
+      spot && (pickAt(this.state.plan(), spot, level) ?? this.home(spot));
     const now = this.state.picked();
     return {
       ...{ spot, pick },
       mine: !!pick && pick.kind === now?.kind && pick.at === now.at,
     };
+  }
+
+  /** (provisoire : pickAt le dira lui-même) */
+  private home({ x, z }: { readonly x: number; readonly z: number }) {
+    const [i, j] = [Math.floor(x), Math.floor(z)];
+    const at = this.state.lattice().houseAt(this.state.level(), i, j);
+    return at === null ? null : ({ kind: "house", at } as const);
   }
 
   /** L'objet qu'on touche, dans l'onglet « Décor » */
@@ -551,20 +545,11 @@ export class EditorComponent {
       : null;
   }
 
-  /** Amène ce qu'on tient à cet endroit */
-  private aim(x: number, z: number) {
-    if (this.decor.carried()) {
-      this.decor.aim(x, z);
-    } else {
-      this.state.aim(x, z);
-    }
-  }
-
   private touch(x: number, y: number) {
-    if (this.holding()) {
+    if (this.hand.holding()) {
       const floor = this.rest(x, y);
       if (floor) {
-        this.aim(floor.x, floor.z);
+        this.hand.aim(floor.x, floor.z);
       }
       return;
     }
@@ -623,36 +608,35 @@ export class EditorComponent {
     if (!floor || this.state.tool()) {
       return false;
     }
-    if (this.decor.carried() || !this.state.held()) {
+    if (this.decor.carried() || !this.hand.held()) {
       const grabbed = this.grabThing(x, y, floor);
-      if (grabbed || this.decor.carried() || this.state.tab() !== "rooms") {
+      const builds = ["rooms", "houses"].includes(this.state.tab());
+      if (grabbed || this.decor.carried() || !builds) {
         return grabbed;
       }
     }
-    let held = this.state.held();
-    if (held) {
-      const { at, stamp } = held;
-      const near = 1;
-      if (
-        floor.x < at.x - near ||
-        floor.x > at.x + stamp.w + near ||
-        floor.z < at.z - near ||
-        floor.z > at.z + stamp.d + near
-      ) {
-        return false;
-      }
-    } else {
+    if (!this.hand.held()) {
       if (!this.under(x, y).mine) {
         return false;
       }
-      this.state.move();
-      held = this.state.held()!;
+      this.hand.move();
+      // (pris depuis son étage, un bâtiment fait descendre la vue)
+      this.orbit.level = this.state.level();
       this.dragged = true;
     }
-    const { at, stamp } = held;
+    const { rect } = this.hand.held()!;
+    const near = grown(rect, 1);
+    const inside =
+      floor.x >= near.x &&
+      floor.x <= near.x + near.w &&
+      floor.z >= near.z &&
+      floor.z <= near.z + near.d;
+    if (!inside && !this.dragged) {
+      return false;
+    }
     this.grasp = {
-      x: at.x + stamp.w / 2 - floor.x,
-      z: at.z + stamp.d / 2 - floor.z,
+      x: rect.x + rect.w / 2 - floor.x,
+      z: rect.z + rect.d / 2 - floor.z,
     };
     return true;
   }
@@ -690,7 +674,7 @@ export class EditorComponent {
   private drag(x: number, y: number) {
     const floor = this.rest(x, y);
     if (floor && this.grasp) {
-      this.aim(floor.x + this.grasp.x, floor.z + this.grasp.z);
+      this.hand.aim(floor.x + this.grasp.x, floor.z + this.grasp.z);
     }
   }
 
@@ -700,32 +684,36 @@ export class EditorComponent {
     this.grasp = null;
     if (this.dragged) {
       this.dragged = false;
-      if (!this.settle()) {
+      if (!this.hand.put()) {
         this.letGo();
       }
     }
   }
 
-  /** Pose ce qu'on tient */
-  private settle(): boolean {
-    return this.decor.carried() ? this.decor.put() : this.state.put();
-  }
-
   /** Lâche ce qu'on tient, sans le poser */
   protected letGo() {
-    this.decor.cancel();
-    this.state.cancel();
+    this.hand.cancel();
     this.points.cancel();
     this.points.brush.set(null);
   }
 
   protected take(module: Module) {
-    const middle =
-      this.state.held()?.middle ?? this.floor(...this.orbit.middle);
+    const middle = this.hand.held()?.middle ?? this.floor(...this.orbit.middle);
+    if (middle) {
+      this.sheet.set(null);
+      this.hand.cancel();
+      this.state.start(module, middle);
+      this.follow();
+    }
+  }
+
+  protected takeHouse(house: HouseSpec) {
+    const middle = this.hand.held()?.middle ?? this.floor(...this.orbit.middle);
     if (middle) {
       this.sheet.set(null);
       this.decor.cancel();
-      this.state.start(module, middle);
+      this.state.cancel();
+      this.houses.take(house, middle);
       this.follow();
     }
   }
@@ -736,21 +724,22 @@ export class EditorComponent {
     if (middle) {
       this.sheet.set(null);
       this.state.cancel();
+      this.houses.cancel();
       this.decor.take(what, middle);
       this.lean(middle);
     }
   }
 
   protected undo() {
-    if (this.decor.carried()) {
-      this.decor.cancel();
+    if (this.hand.holding()) {
+      this.hand.cancel();
     } else {
       this.state.undo();
     }
   }
 
   protected redo() {
-    if (!this.decor.carried()) {
+    if (!this.hand.holding()) {
       this.state.redo();
     }
   }
@@ -768,9 +757,7 @@ export class EditorComponent {
       this.sheet.set(null);
     }
     if (pick) {
-      const { kind } = pick;
-      const room = kind === "hall" || kind === "flight";
-      this.state.tab.set(room ? "rooms" : kind === "thing" ? "decor" : "play");
+      this.state.tab.set(TAB_OF[pick.kind] ?? "play");
       this.state.roofs.set(false);
     } else {
       this.state.tab.set("play");
@@ -786,22 +773,22 @@ export class EditorComponent {
 
   /** La bande est ouverte : rien d'autre ne prend sa place */
   protected readonly shopping = computed(
-    () => !this.holding() && (!this.state.picked() || this.decor.swapping()),
+    () =>
+      !this.hand.holding() && (!this.state.picked() || this.decor.swapping()),
   );
 
-  /** La salle qu'on vient de prendre : tout entière sous les yeux, ni trop loin */
+  /** Ce qu'on vient de prendre : tout entier sous les yeux, ni trop loin */
   private follow() {
-    const held = this.state.held();
-    if (!held) {
+    const rect = this.hand.held()?.rect;
+    if (!rect) {
       return;
     }
     // (une cave fait descendre la vue)
     this.orbit.level = this.state.level();
-    const { w, d } = held.stamp;
-    const near = this.orbit.framed(grown({ ...held.at, w, d }, 3));
+    const near = this.orbit.framed(grown(rect, 3));
     const share = Math.min(1, this.orbit.metre / HANDY.metre);
     const far = Math.max(near.far, this.orbit.state.far * share);
-    if (share < 1 || !this.orbit.shows({ ...held.at, w, d })) {
+    if (share < 1 || !this.orbit.shows(rect)) {
       this.glide({ ...near, far });
     }
   }
@@ -935,36 +922,35 @@ export class EditorComponent {
     if (point && to) {
       this.points.move(point.pick, to);
     }
-    const held = this.decor.carried() ?? this.state.held();
-    if (held && from && to) {
-      const { x, z } = held.middle;
-      this.aim(x + to.x - from.x, z + to.z - from.z);
+    const middle = this.hand.middle();
+    if (middle && from && to) {
+      const { x, z } = middle;
+      this.hand.aim(x + to.x - from.x, z + to.z - from.z);
     }
   }
 
   private obey(order: Order) {
-    const { state, orbit, decor } = this;
+    const { state, orbit, hand } = this;
     const view = orbit.state;
-    const object = !!decor.carried() || !!decor.thing();
     const orders: Readonly<Record<Order, () => void>> = {
       choose: () =>
         this.points.moving()
           ? this.points.drop()
-          : this.holding()
-            ? this.settle()
+          : this.hand.holding()
+            ? this.hand.put()
             : this.touch(...this.orbit.middle),
       back: () => this.retreat(),
       menu: () => {
         this.menu.set(true);
         this.focusDock();
       },
-      turn: () => (object ? decor.turn() : state.turn()),
+      turn: () => hand.turn(),
       higher: () => state.climb(1),
       lower: () => state.climb(-1),
       undo: () => this.undo(),
       redo: () => this.redo(),
-      copy: () => (decor.thing() ? decor.copy() : state.copy()),
-      remove: () => (decor.carried() ? undefined : state.remove()),
+      copy: () => hand.copy(),
+      remove: () => hand.remove(),
       left: () => this.glide({ yaw: (this.gliding ?? view).yaw - SWING }),
       right: () => this.glide({ yaw: (this.gliding ?? view).yaw + SWING }),
       closer: () => orbit.zoom(1.15),
@@ -988,7 +974,7 @@ export class EditorComponent {
       this.sheet.set(null);
     } else if (this.points.moving()) {
       this.points.cancel();
-    } else if (this.holding() || this.points.brush()) {
+    } else if (this.hand.holding() || this.points.brush()) {
       this.letGo();
     } else if (this.decor.swapping() || this.decor.raising()) {
       this.decor.swapping.set(false);
@@ -1004,7 +990,7 @@ export class EditorComponent {
 
   /** L1 et R1 : le réglage d'à côté */
   protected shoulder(by: 1 | -1) {
-    if (this.state.hall() && !this.holding()) {
+    if (this.state.hall() && !this.hand.holding()) {
       const at = TOOLS.findIndex(({ id }) => id === this.state.tool());
       const next = at < 0 ? 0 : (at + by + TOOLS.length) % TOOLS.length;
       this.state.use(TOOLS[next]!.id);

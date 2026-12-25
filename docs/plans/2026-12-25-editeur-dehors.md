@@ -155,7 +155,7 @@ Fichiers à lui : `src/app/pages/editor/`. Il part des signatures ci-dessus, et 
 - **Bâtiment choisi** (maquette 15) : nom et « De Trou-les-Mouches », Déplacer, Tourner, Copier, Supprimer. Dans « Décor », on touche ses meubles ; ailleurs, le bâtiment.
 - **Réglages** (maquette 11) : ligne « Horizon » dans Ciel, défilant sur six choix ; nouvel onglet « Bords », avec un plan de la carte dont on touche les côtés, les quatre bords, et « Partout ». Grisé sans terrain, avec la raison.
 - Balade : viser un meuble d'un bâtiment, le déplacer, le supprimer, et en ajouter un.
-- [ ] Tests d'état : poser, annuler, refaire ; changer un bord ou l'horizon s'annule aussi. Captures à 827 × 374 et 1440 × 810. Commit.
+- [x] Tests d'état : poser, annuler, refaire ; changer un bord ou l'horizon s'annule aussi. Captures à 827 × 374 et 1440 × 810. Commit.
 
 ## Tâche 7 : intégration et vérifications (moi)
 

@@ -1,4 +1,4 @@
-import type { Choice, Joint, Side } from "../../craft/blueprint";
+import type { Choice, Joint, Rim, Side } from "../../craft/blueprint";
 import type { Report } from "../../craft/check";
 import type { PointChoice } from "../../craft/points";
 import { MODE_NAMES } from "../../game/match-rules";
@@ -28,6 +28,18 @@ export const jointOf = (kind: Joint) =>
 export const SIDE_NAMES: Readonly<Record<Side, string>> = {
   ...{ n: "Côté nord", s: "Côté sud", w: "Côté ouest", e: "Côté est" },
 };
+
+/** Ce qui ferme un côté du terrain, dans l'ordre du panneau */
+export const RIM_KINDS: readonly {
+  readonly kind: Rim;
+  readonly name: string;
+  readonly icon: IconName;
+}[] = [
+  { kind: "fence", name: "Clôture", icon: "rail" },
+  { kind: "wall", name: "Mur", icon: "wall" },
+  { kind: "rocks", name: "Rochers", icon: "rocks" },
+  { kind: "void", name: "Vide", icon: "cliff" },
+];
 
 export const levelName = (level: number): string =>
   level === 0 ? "RDC" : `${level}`;

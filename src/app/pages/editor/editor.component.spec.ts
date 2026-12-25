@@ -499,6 +499,24 @@ describe("l'éditeur de cartes", () => {
     expect(last().mood).toEqual({ tune: "manor" });
   });
 
+  it("montre sur la maquette le bord qu'on règle, et change celui-là", async () => {
+    const { press, last } = await show(hall(8, 8, 14, 10));
+    await press("Réglages de la carte");
+    await press("Bords");
+    await press("Côté est : clôture");
+    const [shown, side] = board.picked.mock.lastCall!;
+    expect([shown, side]).toEqual([
+      { x: 0, z: 0, w: 40, d: 40, level: 0, tall: 1 },
+      "e",
+    ]);
+    await press("Vide");
+    expect(last().edges).toEqual({ e: "void" });
+    await press("Défaire");
+    expect(last().edges).toBeUndefined();
+    await press("Fermer");
+    expect(board.picked.mock.lastCall![0]).toBeNull();
+  });
+
   it("part jouer en disant d'où il vient", async () => {
     const { press } = await show(hall(8, 8, 14, 10));
     const go = vi
