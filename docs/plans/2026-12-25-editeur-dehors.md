@@ -159,11 +159,11 @@ Fichiers à lui : `src/app/pages/editor/`. Il part des signatures ci-dessus, et 
 
 ## Tâche 7 : intégration et vérifications (moi)
 
-- [ ] Fusion, puis une carte d'essai de huit bâtiments sur 80 × 80 m : jauge, temps de lumière, appels de dessin.
-- [ ] Dix parties simulées à 5 bots : aucun bot coincé, chaque bâtiment visité, les deux étages aussi.
-- [ ] Au navigateur, WebGPU et WebGL 2 : poser, meubler, changer les bords et l'horizon, visiter, jouer. Au doigt simulé, clavier et manette simulée.
-- [ ] Suite complète, lint, build, `decors --check`, `craft-check`.
-- [ ] `docs/editeur-de-cartes.md`, `README.md`, `backlog.md`. APK installé sur le téléphone.
+- [x] Fusion, puis une carte d'essai de huit bâtiments sur 80 × 80 m : jauge, temps de lumière, appels de dessin.
+- [x] Cinq parties simulées de 3 minutes à 8 bots : aucun bot coincé, chaque bâtiment visité, les deux étages aussi.
+- [x] Au navigateur, WebGPU et WebGL 2 : poser, meubler, changer les bords et l'horizon, visiter, jouer. Au doigt simulé, clavier et manette simulée.
+- [x] Suite complète, lint, build, `decors --check`, `craft-check`.
+- [x] `docs/editeur-de-cartes.md`, `README.md`, `backlog.md`. APK installé sur le téléphone.
 
 ---
 
