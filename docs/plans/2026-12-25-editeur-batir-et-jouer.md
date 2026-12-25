@@ -108,7 +108,7 @@ export function place(plan: Blueprint, stamp: Stamp, at: Where): Outcome;
 - Un escalier tient si ses 12 cases sont dans une même salle ou toutes sur le terrain, sans autre escalier, avec 2 cases libres au pied et à l'arrivée. Posé dans une salle sans rien au-dessus, il lui donne `top: "terrace"`. `stairs` : l'escalier posé ne tient pas, ou un autre ne tiendrait plus.
 - `rest` ne garde pas les escaliers qui ne tiennent plus sans la salle enlevée.
 
-- [ ] Tests, sur `GUSTAVE` (`sample-small.ts`), dont la cuisine est la salle 1 (14, 3, 6 × 6). `kindsOf(résultat, axe, ligne)`, écrite dans le test, rend les raccords de cette ligne au rez-de-chaussée :
+- [x] Tests, sur `GUSTAVE` (`sample-small.ts`), dont la cuisine est la salle 1 (14, 3, 6 × 6). `kindsOf(résultat, axe, ligne)`, écrite dans le test, rend les raccords de cette ligne au rez-de-chaussée :
 
 ```ts
 const { stamp, rest, at } = lift(GUSTAVE, { kind: "hall", at: 1 });
@@ -124,7 +124,7 @@ expect(turned(turned(turned(turned(stamp))))).toEqual(stamp);
 ```
 
   Plus, sur de petits plans écrits dans le test : un escalier dans une salle seule lui fait une terrasse ; un escalier à 1 case d'un mur au pied est refusé (`stairs`) ; poser une salle sur l'arrivée d'un escalier est refusé ; enlever la salle du haut enlève l'escalier qui y monte.
-- [ ] Les voir échouer, écrire `stamp.ts`, les voir passer. Commit « Éditeur : décoller, tourner et poser une salle ».
+- [x] Les voir échouer, écrire `stamp.ts`, les voir passer. Commit « Éditeur : décoller, tourner et poser une salle ».
 
 ### Tâche 2 : taille, hauteur, toit, habillage
 
