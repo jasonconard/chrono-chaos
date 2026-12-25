@@ -1,4 +1,5 @@
 import {
+  CLEAR,
   FLIGHT,
   FREE_WALL,
   type Blueprint,
@@ -10,8 +11,11 @@ import {
   STOREY,
   flightRect,
 } from "./blueprint";
+import { type Ray as Beam, castRay } from "../sim/ray";
 import { LOW } from "./caps";
+import { houseVolume, housed } from "./house-list";
 import { type Axis, type Lattice, sidesOf, walled } from "./lattice";
+import type { Volume } from "./stamp";
 
 /** Un regard : d'où il part, et vers où, dans le repère de la carte (m) */
 export interface Ray {
@@ -66,6 +70,7 @@ export function touchAt(
   const steps = lattice.plan.flights?.filter(
     (flight) => (flight.level ?? 0) === level,
   );
+  const home = homeUnder(lattice, ray, level);
   let before = at(STOREY);
   for (let high = STOREY - STEP; high > 0; high -= STEP) {
     const now = at(high);
@@ -76,9 +81,40 @@ export function touchAt(
     if (foot && high <= (foot.sides & ahead ? LOW : FREE_WALL)) {
       return foot.spot;
     }
+    if (home && high <= home.high) {
+      return home.spot;
+    }
     before = now;
   }
-  return floor;
+  return home?.spot ?? floor;
+}
+
+/** Un mur de bâtiment, un plancher ou une marche : ce que le regard y touche d'abord */
+function homeUnder({ plan }: Lattice, { from, way }: Ray, level: number) {
+  const [low, high] = [level * STOREY, level * STOREY + CLEAR];
+  const long = Math.hypot(...way);
+  const [dx, dy, dz] = way.map((v) => v / long);
+  // (il part de sous le plafond : l'étage du dessus ne se voit pas)
+  const start = Math.max(0, (high - from[1]) / dy!);
+  const beam: Beam = {
+    x: from[0] + start * dx!,
+    y: from[1] + start * dy!,
+    z: from[2] + start * dz!,
+    ...{ dx: dx!, dy: dy!, dz: dz! },
+  };
+  let best: { readonly spot: Spot; readonly high: number } | null = null;
+  for (const house of plan.houses ?? []) {
+    const blocks = housed(house).blocks.filter(
+      ({ min, max }) => min[1] < high && max[1] > low - 0.01,
+    );
+    const hit = castRay(beam, blocks, [], (high - low + 1) / -dy!);
+    if (hit && (!best || hit.y - low > best.high)) {
+      // (juste derrière la face touchée : dans l'emprise, même au ras du mur)
+      const spot = { x: hit.x + FOOT * dx!, z: hit.z + FOOT * dz! };
+      best = { spot, high: hit.y - low };
+    }
+  }
+  return best;
 }
 
 /** La hauteur de la marche qui est là ; -1 à côté de l'escalier */
@@ -124,12 +160,15 @@ function crossed(lattice: Lattice, level: number, from: Spot, to: Spot) {
 const across = (axis: Axis, { x, z }: Spot): number =>
   Math.floor(axis === "x" ? z : x);
 
-/** Ce qu'il y a à cet endroit : l'escalier avant la salle, celui qui part d'ici d'abord */
+/**
+ * Ce qu'il y a à cet endroit : l'escalier avant la salle, celui qui part d'ici d'abord,
+ * puis le bâtiment
+ */
 export function pickAt(
-  { halls, flights = [] }: Blueprint,
+  { halls, flights = [], houses = [] }: Blueprint,
   spot: Spot,
   level: number,
-): Pick | null {
+): Pick | { readonly kind: "house"; readonly at: number } | null {
   for (const from of [level, level - 1]) {
     const at = flights.findIndex(
       (flight) =>
@@ -139,10 +178,14 @@ export function pickAt(
       return { kind: "flight", at };
     }
   }
-  const at = halls.findIndex(({ level: low = 0, tall = 1, ...rect }) => {
-    return level >= low && level < low + tall && inside(rect, spot);
-  });
-  return at >= 0 ? { kind: "hall", at } : null;
+  const here = ({ level: low = 0, tall = 1, ...rect }: Volume) =>
+    level >= low && level < low + tall && inside(rect, spot);
+  const at = halls.findIndex(here);
+  if (at >= 0) {
+    return { kind: "hall", at };
+  }
+  const home = houses.findIndex((house) => here(houseVolume(house)));
+  return home >= 0 ? { kind: "house", at: home } : null;
 }
 
 /** Le côté de cette salle qu'on touche ; nul au milieu, ou trop loin */

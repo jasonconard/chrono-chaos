@@ -10,6 +10,7 @@ const { outputFiles } = await build({
   stdin: {
     contents: `
 export { SAMPLES } from "./src/app/craft/samples";
+export { houseVolume } from "./src/app/craft/house-list";
 export { Lattice } from "./src/app/craft/lattice";
 export { buildRoom, shiftOf } from "./src/app/craft/build-room";
 export { ARENAS } from "./src/app/sim/arenas";
@@ -104,7 +105,14 @@ for (const id of process.argv.slice(2)) {
     // Salle par salle : la part de ses carreaux où un bot est passé
     const lattice = new sim.Lattice(plan);
     const [dx, dz] = sim.shiftOf(lattice);
-    const shy = plan.halls.flatMap(({ x, z, w, d, level = 0, dress }) => {
+    const homes = (plan.houses ?? []).flatMap((house) => {
+      const { tall, ...home } = sim.houseVolume(house);
+      return Array.from({ length: tall }, (_, level) => ({
+        ...{ ...home, level, dress: house.id },
+      }));
+    });
+    const rooms = [...plan.halls, ...homes];
+    const shy = rooms.flatMap(({ x, z, w, d, level = 0, dress }) => {
       const own = all.filter(
         (spot) =>
           Math.abs(spot.y - level * 3.8) < 0.5 &&

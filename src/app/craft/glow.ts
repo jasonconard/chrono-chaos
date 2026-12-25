@@ -1,6 +1,7 @@
 import { BRIGHT } from "./bake";
 import { STOREY, isOpening } from "./blueprint";
 import { shiftOf } from "./build-room";
+import { HOLE, OPEN, SHUT, seamAt } from "./house-light";
 import { lampsOf } from "./lamps";
 import type { Lattice } from "./lattice";
 import type { Zone } from "./weld";
@@ -11,9 +12,6 @@ const SPILL = [0.75, 0.5, 0.25] as const;
 const AHEAD = 0.3;
 /** Une face qui tourne le dos à la lampe reçoit encore la lumière des murs */
 const AROUND = 0.2;
-
-/** Ce qu'il y a entre deux cases : rien, de quoi laisser passer un peu, ou un mur */
-const [OPEN, HOLE, SHUT] = [1, 2, 3];
 
 /**
  * Les cases qu'une lampe atteint, de l'une à l'autre, en s'éloignant toujours d'elle : sa
@@ -173,7 +171,7 @@ class Reach {
     const i = a - 1 + lattice.bounds.x;
     const j = b - 1 + lattice.bounds.z;
     const level = up + lattice.low;
-    let kind = SHUT;
+    let kind: number = SHUT;
     if (side === 2) {
       const shut =
         lattice.roofed(level, i, j) || lattice.cell(level + 1, i, j)?.floor;
@@ -185,6 +183,10 @@ class Reach {
       );
       const buried = level < 0 && !(edge.a && edge.b);
       kind = buried || joint === "wall" ? SHUT : isOpening(joint) ? HOLE : OPEN;
+    }
+    const { houses } = lattice.plan;
+    if (houses && kind !== SHUT) {
+      kind = Math.max(kind, seamAt(houses, side as 0 | 1 | 2, i, j, level));
     }
     return (this.sides[3 * cell + side] = kind);
   }

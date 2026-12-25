@@ -125,4 +125,18 @@ describe("la lumière de la maquette", () => {
     expect(modelOf(SAMPLES.petite, kit, shown).hour).toBe("dusk");
     expect(modelOf(night, kit, shown).hour).toBe("night");
   });
+
+  it("reste dans un bâtiment, sauf par ses portes", () => {
+    const houses = [{ id: "saloon", x: 8, z: 4 }] as const;
+    const down = lit({ halls: [], houses, things: [lamp(14, 9)] });
+    expect(down(14, 9)).toBeGreaterThan(100);
+    expect(down(11, 9)).toBeGreaterThan(10);
+    // Derrière le mur du fond ; devant la porte de la rue, un peu
+    expect(down(12, 5)).toBe(0);
+    expect(down(14.5, 14)).toBeGreaterThan(0);
+    expect(down(14.5, 14)).toBeLessThan(down(14, 9) / 2);
+    // Une lampe de l'étage n'éclaire pas la salle du bas
+    const up = lit({ halls: [], houses, things: [lamp(18, 11, { level: 1 })] });
+    expect(up(18, 11)).toBe(0);
+  });
 });

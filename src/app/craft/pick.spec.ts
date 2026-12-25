@@ -104,6 +104,32 @@ describe("ce qu'on touche dans la maquette", () => {
     expect(pickAt(lattice.plan, far, 0)).toEqual({ kind: "hall", at: 1 });
   });
 
+  it("choisit un bâtiment, de ses deux étages, et ses murs avant le sol", () => {
+    const homes: Partial<Blueprint> = {
+      ground: { x: 0, z: -20, w: 40, d: 40 },
+      houses: [
+        { id: "saloon", x: 10, z: 0 },
+        { id: "forge", x: 30, z: 0 },
+      ],
+    };
+    const lattice = new Lattice(plan([bar], homes));
+    const at = (x: number, z: number, level: number) =>
+      pickAt(lattice.plan, spot(x, z), level);
+    expect(at(12, 3, 0)).toEqual({ kind: "house", at: 0 });
+    expect(at(12, 3, 1)).toEqual({ kind: "house", at: 0 });
+    expect([at(12, 3, 2), at(32, 3, 1)]).toEqual([null, null]);
+    expect(at(32, 3, 0)).toEqual({ kind: "house", at: 1 });
+    expect(at(1, 1, 0)).toEqual({ kind: "hall", at: 0 });
+    // Le mur du fond (z = 1,75) à 2 m de haut : le sol touché serait dehors, au nord
+    const back = touchAt(lattice, north(12, 2, 1.75), 0, 1)!;
+    expect(rounded(floorAt(north(12, 2, 1.75), 0))![1]).toBeLessThan(0);
+    expect(pickAt(lattice.plan, back, 0)).toEqual({ kind: "house", at: 0 });
+    expect(rounded(back)).toEqual([12, 2.1]);
+    // À l'étage, on ne touche pas les murs d'en bas
+    const up = touchAt(lattice, north(20, STOREY, 6), 1, 1)!;
+    expect(rounded(up)).toEqual([20, 6]);
+  });
+
   it("touche les marches d'un escalier, pas le sol derrière", () => {
     const flights = [{ x: 2, z: 0, to: "e" as const }];
     const lattice = new Lattice(plan([bar], { flights }));

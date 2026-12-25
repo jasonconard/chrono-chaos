@@ -129,6 +129,9 @@ export class Lattice {
     this.low = Math.min(0, ...this.halls.map(({ level }) => level));
     this.high = Math.max(
       ...this.halls.map(({ level, tall }) => level + tall - 1),
+      ...(plan.houses ?? [])
+        .map(houseVolume)
+        .map(({ level, tall }) => level + tall - 1),
       0,
     );
     for (const flight of flights) {
