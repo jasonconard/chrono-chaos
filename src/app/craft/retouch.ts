@@ -114,15 +114,16 @@ export class Nearby {
     const { bounds, low, high } = lattice;
     const cells = bounds.w * bounds.d * (high - low + 1);
     const [dx, dz] = this.shift;
-    const cellOf = (s: number) =>
-      this.slot(
+    // (cent mille points, entre deux images : une seule passe les range par case)
+    const cellOf = new Int32Array(count);
+    this.start = new Int32Array(cells + 1);
+    for (let s = 0; s < count; s++) {
+      const cell = this.slot(
         Math.floor(places[3 * s + 1]! / STOREY),
         Math.floor(places[3 * s]! - dx),
         Math.floor(places[3 * s + 2]! - dz),
       );
-    this.start = new Int32Array(cells + 1);
-    for (let s = 0; s < count; s++) {
-      const cell = cellOf(s);
+      cellOf[s] = cell;
       if (cell >= 0) {
         this.start[cell + 1]!++;
       }
@@ -133,7 +134,7 @@ export class Nearby {
     const fill = this.start.slice();
     this.items = new Int32Array(this.start[cells]!);
     for (let s = 0; s < count; s++) {
-      const cell = cellOf(s);
+      const cell = cellOf[s]!;
       if (cell >= 0) {
         this.items[fill[cell]!++] = s;
       }
@@ -217,9 +218,9 @@ export class Nearby {
   /** Le rang d'une case ; -1 hors de la carte */
   private slot(level: number, i: number, j: number): number {
     const { bounds, low, high } = this.lattice;
-    const [a, b, c] = [i - bounds.x, j - bounds.z, level - low];
+    const { x, z, w, d } = bounds;
     const off =
-      a < 0 || b < 0 || c < 0 || a >= bounds.w || b >= bounds.d || level > high;
-    return off ? -1 : (c * bounds.d + b) * bounds.w + a;
+      i < x || j < z || i >= x + w || j >= z + d || level < low || level > high;
+    return off ? -1 : ((level - low) * d + j - z) * w + i - x;
   }
 }
