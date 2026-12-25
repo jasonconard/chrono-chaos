@@ -332,7 +332,7 @@ export class VisitComponent {
 
   /** Le premier bouton de ce qui vient de s'ouvrir */
   private focus() {
-    const where = this.visit.shopping() ? ".band button" : "header button";
+    const where = this.visit.shopping() ? ".goods button" : "header button";
     setTimeout(() =>
       this.page
         .querySelector<HTMLElement>(where)

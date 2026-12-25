@@ -195,6 +195,11 @@ describe("l'écran de visite", () => {
     expect(things()).toEqual([]);
     options.onOrder("undo");
     expect(things()).toHaveLength(1);
+    // Dans la bande, on arrive sur un objet, pas sur la croix
+    options.onOrder("add");
+    await settle();
+    expect(document.activeElement!.closest(".goods")).not.toBeNull();
+    await key("Escape");
     // Les boutons du haut prennent la main, puis la rendent
     options.onOrder("menu");
     await settle();
