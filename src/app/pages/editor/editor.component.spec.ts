@@ -27,6 +27,7 @@ class FakeBoard implements Board {
   inspect = async (plan: Blueprint): Promise<Report | null> => inspect(plan);
   repair = async (plan: Blueprint, fault: Fault | null) =>
     work({ type: "repair", plan, fault }, () => 0)[0] as Blueprint | null;
+  invent = async () => null;
   photo = vi.fn(async () => "data:image/webp;base64,AAAA");
   dispose = vi.fn();
   async show(plan: Blueprint) {

@@ -1,5 +1,6 @@
 import { buildRoom } from "../craft/build-room";
 import type { Report } from "../craft/check";
+import { type Wish, invent } from "../craft/invent";
 import { SAMPLES } from "../craft/samples";
 import { type Job, work } from "../craft/workshop";
 import { Nav } from "../sim/nav";
@@ -32,6 +33,7 @@ const start = () => {
 };
 const { petite, moyenne, grande } = SAMPLES;
 const shown = { level: 0, roofs: false };
+const wish: Wish = { shape: "street", soil: "castle", extent: 40 };
 const settle = () => new Promise((done) => setTimeout(done));
 
 describe("la maquette demandée à un ouvrier", () => {
@@ -142,6 +144,72 @@ describe("la maquette demandée à un ouvrier", () => {
     expect(hand.gone).toBe(true);
     expect(await maker.ask(grande, shown)).toBeNull();
     expect(await maker.inspect(grande)).toBeNull();
+  });
+
+  it("invente une carte avant tout le reste, sans attendre le kit", async () => {
+    const { hand, maker } = start();
+    const asked = [
+      maker.inspect(petite),
+      maker.repair(petite, null),
+      maker.invent(wish, 7),
+    ];
+    for (const answer of ["contrôle", "carte", "réparée"]) {
+      await settle();
+      hand.answer(answer);
+    }
+    expect(await Promise.all(asked)).toEqual(["contrôle", "réparée", "carte"]);
+    expect(hand.jobs.at(1)).toEqual({ type: "invent", wish, seed: 7 });
+  });
+
+  it("ne rend que la dernière carte inventée, même relancé dix fois", async () => {
+    const { hand, maker } = start();
+    const seeds = Array.from({ length: 10 }, (_, seed) => seed);
+    const asked = seeds.map((seed) => maker.invent(wish, seed));
+    await settle();
+    hand.answer("carte 0");
+    await settle();
+    hand.answer("carte 9");
+    const made = await Promise.all(asked);
+    expect(made).toEqual([...seeds.slice(1).map(() => null), "carte 9"]);
+    expect(hand.jobs).toHaveLength(2);
+  });
+
+  it("ne montre plus la maquette d'une carte qu'on relance", async () => {
+    const { hand, maker } = start();
+    const old = [maker.ask(petite, shown), maker.ask(moyenne, shown)];
+    await settle();
+    const next = maker.invent(wish, 1);
+    expect(await Promise.all(old)).toEqual([null, null]);
+    hand.answer("petite");
+    await settle();
+    hand.answer("carte 1");
+    expect(await next).toBe("carte 1");
+    // (sa maquette à elle suit)
+    const mine = maker.ask(grande, shown);
+    await settle();
+    hand.answer("grande");
+    expect(await mine).toBe("grande");
+  });
+
+  it("tait l'échec d'une carte déjà remplacée, et dit celui de la dernière", async () => {
+    const { hand, maker } = start();
+    const [old, last] = [maker.invent(wish, 1), maker.invent(wish, 2)];
+    await settle();
+    hand.onerror?.({ message: "Aucune place" });
+    expect(await old).toBeNull();
+    await settle();
+    hand.onerror?.({ message: "Aucune place non plus" });
+    await expect(last).rejects.toThrow("non plus");
+    const again = maker.invent(wish, 3);
+    await settle();
+    hand.answer("carte 3");
+    expect(await again).toBe("carte 3");
+  });
+
+  it("invente dans l'ouvrier la même carte pour la même graine", () => {
+    const [plan, given] = work({ type: "invent", wish, seed: 5 }, () => 0);
+    expect(plan).toEqual(invent(wish, 5));
+    expect(given).toEqual([]);
   });
 
   it("contrôle vite, même la plus grande carte", () => {

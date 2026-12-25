@@ -67,7 +67,7 @@
           <div class="where">
             <div class="maps">
               @for (id of places(); track id) {
-                @let on = !mine() && loadout().map === id;
+                @let on = !mine() && !invented() && loadout().map === id;
                 <button
                   type="button"
                   [attr.aria-pressed]="on"
@@ -76,6 +76,19 @@
                   <app-portal [map]="id" [awake]="on" />
                   <b>{{ id ? maps[id].name : "Au hasard" }}</b>
                   <small>{{ id ? maps[id].era : "N’importe où" }}</small>
+                </button>
+              }
+              @if (!online()) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="invented()"
+                  (click)="pickInvented()"
+                >
+                  <app-portal [map]="null" [awake]="invented()">
+                    <app-icon name="dice" />
+                  </app-portal>
+                  <b>Carte inventée</b>
+                  <small>Neuve à chaque fois</small>
                 </button>
               }
               @for (map of created(); track map.id) {
@@ -96,13 +109,7 @@
             </div>
             <p class="cut place">
               {{ about() }}
-              <small>
-                @if (places().length + created().length === 1) {
-                  La seule carte de la horde, pour l’instant
-                } @else {
-                  Jusqu’à {{ most() + 1 }} combattants
-                }
-              </small>
+              <small> Jusqu’à {{ most() + 1 }} combattants </small>
             </p>
           </div>
         }

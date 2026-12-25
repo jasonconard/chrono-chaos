@@ -215,7 +215,8 @@ export class ShareMapComponent {
   }
 
   protected host() {
-    saveLoadout({ ...loadLoadout(), mine: this.map()!.id });
+    const mine = this.map()!.id;
+    saveLoadout({ ...loadLoadout(), mine, invented: false });
     const queryParams = { creer: "oui" };
     void this.router.navigate(["/en-ligne"], { queryParams });
   }

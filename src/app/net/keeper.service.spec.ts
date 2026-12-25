@@ -3,7 +3,7 @@ import { fillPoints } from "../craft/auto";
 import { SAMPLES } from "../craft/samples";
 import type { Playable } from "../game/craft-modes";
 import { SHELF, StoredShelf, type Store } from "../game/map-shelf";
-import { parcelOf } from "../game/parcel";
+import { creditOf, parcelOf } from "../game/parcel";
 import { KeeperService } from "./keeper.service";
 
 const mapOf = (id: string, plan = SAMPLES.petite as Playable["plan"]) =>
@@ -84,6 +84,25 @@ describe("garder la carte d'un ami", () => {
     await keeper.keep();
     expect(keeper.state()).toBe("kept");
     expect(await shelf.all()).toHaveLength(1);
+  });
+
+  it("range une carte inventée ici comme une des siennes", async () => {
+    await shelf.put(mapOf("autre"));
+    const { plan } = parcel;
+    const mine = { key: "neuve", by: "", plan, photo: "" };
+    await keeper.look(mine);
+    expect(keeper.state()).toBe("free");
+    await Promise.all([keeper.keep(), keeper.keep()]);
+    expect(keeper.state()).toBe("kept");
+    const maps = await shelf.all();
+    expect(maps).toHaveLength(2);
+    const [kept] = maps;
+    expect(kept).toMatchObject({ id: "neuve", name: `${plan.name} 2` });
+    expect(kept!.origin).toBeUndefined();
+    expect(creditOf(kept!)).toBe("");
+    // (la suivante, elle, est encore à prendre)
+    await keeper.look({ ...mine, key: "suivante" });
+    expect(keeper.state()).toBe("free");
   });
 
   it("oublie une carte remplacée pendant qu'on la cherchait", async () => {

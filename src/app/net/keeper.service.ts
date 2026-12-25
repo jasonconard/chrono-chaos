@@ -16,7 +16,7 @@ export class KeeperService {
   /** Celles que l'appareil a refusées : là jusqu'à la fermeture de la page, pas gardées */
   private readonly refused = new Set<string>();
 
-  /** La carte d'un ami qu'on a sous les yeux ; nulle : aucune */
+  /** La carte d'un ami qu'on a sous les yeux, ou une carte inventée ; nulle : aucune */
   async look(parcel: Parcel | null): Promise<void> {
     if (parcel !== this.parcel) {
       this.parcel = parcel;

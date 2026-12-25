@@ -74,6 +74,11 @@ export class TitleComponent {
 
   protected async play() {
     void goImmersive();
+    if (this.loadout.invented) {
+      const queryParams = { inventee: "oui" };
+      void this.router.navigate(["/jeu"], { queryParams });
+      return;
+    }
     const mine = this.mine && (await this.mine);
     if (mine) {
       const queryParams = { carte: mine.id };
@@ -88,7 +93,7 @@ export class TitleComponent {
     const map = this.shown();
     const loadout = loadLoadout();
     const set = fitSet(loadout.set, map);
-    saveLoadout({ ...loadout, ...{ map, set, mine: null } });
+    saveLoadout({ ...loadout, ...{ map, set, mine: null, invented: false } });
     const saved = loadRules();
     // (la horde n'est pas partout)
     const lost = saved.mode === "horde" && !HORDE_MAPS.includes(map);
@@ -102,8 +107,8 @@ export class TitleComponent {
   }
 
   private official() {
-    const { map } = this.loadout;
-    return map ? MAPS[map].name : "au hasard";
+    const { map, invented } = this.loadout;
+    return invented ? "carte inventée" : map ? MAPS[map].name : "au hasard";
   }
 
   private async findMine(id: string) {

@@ -22,6 +22,7 @@ class FakeBoard implements Board {
   carry = vi.fn<Board["carry"]>();
   inspect = async () => null;
   repair = async () => null;
+  invent = async () => null;
   photo = async () => "";
   dispose = vi.fn();
   /** (comme la vraie, elle met la vue à l'étage montré) */

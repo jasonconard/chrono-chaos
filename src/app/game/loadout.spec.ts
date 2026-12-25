@@ -15,7 +15,7 @@ import {
 describe("personnage et armes choisis", () => {
   beforeEach(() => localStorage.clear());
 
-  const usual = { made: null, troop: null, mine: null };
+  const usual = { made: null, troop: null, mine: null, invented: false };
 
   it("part du cow-boy et des armes d'origine", () => {
     expect(loadLoadout()).toEqual({
@@ -36,12 +36,14 @@ describe("personnage et armes choisis", () => {
     const own = { ...hana, made: "a", troop: "piste", mine: "b" };
     saveLoadout(own);
     expect(loadLoadout()).toEqual(own);
+    saveLoadout({ ...hana, invented: true });
+    expect(loadLoadout()).toEqual({ ...hana, invented: true });
   });
 
   it("écarte ce qui est abîmé", () => {
     localStorage.setItem(
       "fps-loadout",
-      '{"cast":"intrus","set":["canon"],"made":3,"troop":4,"mine":5}',
+      '{"cast":"intrus","set":["canon"],"made":3,"troop":4,"mine":5,"invented":"oui"}',
     );
     expect(loadLoadout()).toEqual({
       ...usual,

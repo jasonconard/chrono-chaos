@@ -1,6 +1,7 @@
 import { InjectionToken } from "@angular/core";
 import type { Blueprint } from "../../craft/blueprint";
 import type { Fault, Report } from "../../craft/check";
+import type { Wish } from "../../craft/invent";
 import type { Shown } from "../../craft/model";
 import { reliefOf } from "../../craft/relief";
 import { ModelMaker } from "../../render/craft-crew";
@@ -20,6 +21,8 @@ export interface Board extends Pick<
   inspect(plan: Blueprint): Promise<Report | null>;
   /** La carte réparée, de ce défaut ou de tous ; nul si rien n'a pu changer */
   repair(plan: Blueprint, fault: Fault | null): Promise<Blueprint | null>;
+  /** Une carte neuve, pas encore montrée ; nulle si une autre l'a remplacée */
+  invent(wish: Wish, seed: number): Promise<Blueprint | null>;
 }
 
 /** Tout ce qui vient de Three.js ; remplacé dans les tests */
@@ -47,6 +50,7 @@ export const BOARDS = new InjectionToken<Boards>("La maquette", {
         carry: (things, marks) => model.carry(things, marks),
         inspect: (plan) => maker.inspect(plan),
         repair: (plan, fault) => maker.repair(plan, fault),
+        invent: (wish, seed) => maker.invent(wish, seed),
         photo: () => model.photo(),
         dispose: () => {
           maker.dismiss();

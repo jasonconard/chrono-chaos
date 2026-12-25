@@ -1,5 +1,7 @@
 <div #surface class="surface">
-  <canvas #canvas aria-label="Le jeu, en 3D"></canvas>
+  @for (one of [round()]; track one) {
+    <canvas #canvas aria-label="Le jeu, en 3D"></canvas>
+  }
   <app-touch-pad
     [shelter]="hud()?.shelter ?? false"
     [other]="hud()?.other ?? null"
@@ -32,7 +34,9 @@
 }
 @switch (state()) {
   @case ("loading") {
-    <p class="notice" role="status">Chargement…</p>
+    <p class="notice" role="status">
+      {{ invented() ? "Une carte neuve se prépare…" : "Chargement…" }}
+    </p>
   }
   @case ("failed") {
     <div class="notice" role="alert">
@@ -71,7 +75,7 @@
         [visit]="visit()"
         [trial]="trial()"
         [built]="built()"
-        [own]="!!carte()"
+        [own]="!!carte() || invented()"
         [free]="!!free()"
         [bench]="!mode() && !trial() && settings().fps"
         [crowd]="crowd()"

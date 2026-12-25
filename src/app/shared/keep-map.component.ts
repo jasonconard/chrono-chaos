@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { KeeperService } from "../net/keeper.service";
 import { IconComponent } from "./icon.component";
 
-/** Garder la carte d'un ami ; rien quand il n'y en a pas */
+/** Garder la carte d'un ami, ou une carte inventée ; rien quand il n'y en a pas */
 @Component({
   selector: "app-keep-map",
   imports: [IconComponent],
