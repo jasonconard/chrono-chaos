@@ -4,6 +4,7 @@ import { shiftOf } from "./build-room";
 import { HOLE, OPEN, SHUT, seamAt } from "./house-light";
 import { lampsOf } from "./lamps";
 import type { Lattice } from "./lattice";
+import { storeyAt } from "./storeys";
 import type { Zone } from "./weld";
 
 /** Jusqu'où la lumière déborde par une porte ou une fenêtre, case après case */
@@ -47,10 +48,12 @@ class Reach {
 
   /** La case d'un point, en mètres sur la grille ; -1 : loin de tout */
   at(x: number, y: number, z: number): number {
-    const { bounds, low } = this.lattice;
+    const { bounds, low, relief } = this.lattice;
     const i = Math.floor(x - bounds.x) + 1;
     const j = Math.floor(z - bounds.z) + 1;
-    const level = Math.floor(y / STOREY) - low;
+    const level =
+      (relief.flat ? Math.floor(y / STOREY) : storeyAt(this.lattice, x, y, z)) -
+      low;
     const { wide, deep, tall } = this;
     return i < 0 ||
       j < 0 ||

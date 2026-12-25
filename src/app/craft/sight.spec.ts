@@ -55,6 +55,27 @@ describe("ce qu'on vise pendant la visite", () => {
     expect(sight.aim(ray)!.far).toBeCloseTo(2.8, 0);
   });
 
+  it("a l'étage du sol sculpté : une fosse n'est pas une cave, ni une butte un premier", () => {
+    const plan = planOf({
+      mounds: [
+        { x: 26, z: 18, w: 6, d: 6, high: -3 },
+        { x: 2, z: 18, w: 6, d: 6, high: 3 },
+        { x: 12, z: 20, w: 6, d: 6, high: STOREY },
+      ],
+    });
+    const levelAt = (x: number, z: number, high: number) => {
+      const { sight, ray } = look(plan, [x, high + 1.6, z], [x + 1, high, z]);
+      return sight.reach(ray).level;
+    };
+    expect(levelAt(28, 21, -3)).toBe(0);
+    expect(levelAt(4, 21, 3)).toBe(0);
+    expect(levelAt(14, 23, STOREY)).toBe(1);
+    expect(levelAt(21, 27, 0)).toBe(0);
+    // En regardant le ciel du haut d'une butte
+    const { sight, ray } = look(plan, [4, 5.4, 21], [5, 7, 21]);
+    expect(sight.reach(ray).level).toBe(0);
+  });
+
   it("ne se voit pas à travers un mur, mais bien par une porte", () => {
     expect(aimed(planOf(), eye(16, 13), [21, 0.8, 13])).toBeNull();
     const open = halls.map((hall) => ({ ...hall, walls: {} }));

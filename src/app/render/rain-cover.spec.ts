@@ -26,6 +26,18 @@ describe("ce qui abrite de la pluie", () => {
     expect(topAt(cover, 60, -45)).toBe(0);
   });
 
+  it("descend au fond d'une fosse, mais pas dans une cave", () => {
+    const ground = box([-10, -4, -10], [0, 0, 10], { soil: true });
+    const cover = coverOf([
+      ground,
+      box([0, -4, -10], [4, -3, 10], { soil: true }),
+      box([-8, -3.4, -8], [-4, -3, -4]),
+    ]);
+    expect(topAt(cover, 2, 1)).toBeCloseTo(-3);
+    expect(topAt(cover, -6, -6)).toBe(0);
+    expect(topAt(cover, 40, 0)).toBe(0);
+  });
+
   it("suit la pente d'un toit", () => {
     const cover = coverOf([box([0, 3, 0], [4, 5, 4], { rise: "x+" })]);
     expect(topAt(cover, 1, 2)).toBeCloseTo(3.5);
@@ -70,7 +82,8 @@ describe("ce qui abrite de la pluie", () => {
               wrong.push([i, j, top]);
             }
             if (cell?.hall === GROUND && !roofed && !home) {
-              street.push(top);
+              // (sur un terrain sculpté, le sol monte et descend)
+              street.push(top - lattice.relief.heightAt(i + 0.5, j + 0.5));
             }
           }
         }
@@ -78,7 +91,7 @@ describe("ce qui abrite de la pluie", () => {
       expect(wrong).toEqual([]);
       // (dans la rue, seuls les objets arrêtent l'eau)
       expect(Math.max(...street)).toBeLessThan(3.5);
-      const dry = street.filter((top) => top > 0);
+      const dry = street.filter((top) => top > 0.05);
       expect(dry.length / street.length).toBeLessThan(0.1);
     });
   }

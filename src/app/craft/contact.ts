@@ -1,7 +1,7 @@
 import { STOREY, isOpening } from "./blueprint";
 import { shiftOf } from "./build-room";
 import type { Grid } from "./lattice";
-import type { Zone } from "./weld";
+import { EARTH, ROCK, type Zone } from "./weld";
 
 /** Jusqu'où un mur assombrit le sol, et jusqu'à quelle hauteur il s'assombrit (m) */
 const REACH = 1.8;
@@ -19,9 +19,14 @@ const ease = (far: number) => {
 /**
  * La lumière simple de la maquette : une ombre douce au pied des murs et des objets,
  * pour lire les volumes sans calculer la vraie. Elle se range dans le quatrième octet de
- * la teinte, celui du ciel dans une carte jouée (bake.ts).
+ * la teinte, celui du ciel dans une carte jouée (bake.ts). `shown` : l'étage regardé ;
+ * les murs cachés n'assombrissent pas le plateau où ils sont posés.
  */
-export function soften(zones: readonly Zone[], grid: Grid): void {
+export function soften(
+  zones: readonly Zone[],
+  grid: Grid,
+  shown = Infinity,
+): void {
   const { x, z, w, d } = grid.bounds;
   const [dx, dz] = shiftOf(grid);
   const [wide, deep] = [2 * w + 1, 2 * d + 1];
@@ -61,22 +66,93 @@ export function soften(zones: readonly Zone[], grid: Grid): void {
       }
     }
   };
-  for (const { places, normals, colors, count } of zones) {
+  /** Le sol de cet étage, à l'ombre de ses murs ; en mètres sur la grille */
+  const floored = (level: number, px: number, pz: number): number => {
+    const u = Math.round(2 * (px - x));
+    const v = Math.round(2 * (pz - z));
+    const inside = u >= 0 && v >= 0 && u < wide && v < deep;
+    const field = inside ? fieldOf(level)[v * wide + u]! : 1;
+    return FLOOR + (1 - FLOOR) * field;
+  };
+  const land = grid.relief.flat ? null : new Hollows(grid);
+  for (const { places, normals, colors, count, square } of zones) {
+    const earth = land && (square === EARTH || square === ROCK);
     for (let i = 0; i < count; i++) {
       const y = places[3 * i + 1]!;
-      const level = Math.floor(y / STOREY + 0.005);
-      const up = y - level * STOREY;
+      const [px, pz] = [places[3 * i]! - dx, places[3 * i + 2]! - dz];
       let light: number;
-      if (normals[4 * i + 1]! > 120 && up < 0.02) {
-        const u = Math.round(2 * (places[3 * i]! - dx - x));
-        const v = Math.round(2 * (places[3 * i + 2]! - dz - z));
-        const inside = u >= 0 && v >= 0 && u < wide && v < deep;
-        const field = inside ? fieldOf(level)[v * wide + u]! : 1;
-        light = FLOOR + (1 - FLOOR) * field;
+      if (earth) {
+        // (un peu devant la roche : là d'où on la voit)
+        const [ax, az] = [normals[4 * i]!, normals[4 * i + 2]!].map(
+          (n) => (square === ROCK ? 0.35 * n : 0) / 127,
+        ) as [number, number];
+        const level = y > STOREY - 0.01 ? 1 : 0;
+        const near = square === EARTH && level <= shown;
+        const walls = near ? floored(level, px, pz) : 1;
+        light = Math.min(walls, land.at(px + ax, y, pz + az));
       } else {
-        light = Math.min(1, BASE + ((1 - BASE) * up) / FOOT);
+        const level = Math.floor(y / STOREY + 0.005);
+        const up = y - (land?.under(px, y, pz) ?? level * STOREY);
+        light =
+          normals[4 * i + 1]! > 120 && up < 0.02
+            ? floored(level, px, pz)
+            : Math.min(1, BASE + ((1 - BASE) * up) / FOOT);
       }
       colors[4 * i + 3] = Math.round(255 * light);
     }
+  }
+}
+
+/** Autour d'un point, où l'on regarde si le sol monte : 8 directions, à deux distances (m) */
+const LOOKS = Array.from({ length: 16 }, (_, k) => {
+  const far = k < 8 ? 0.7 : 1.7;
+  const turn = ((k + (k < 8 ? 0 : 0.5)) / 8) * 2 * Math.PI;
+  return [Math.cos(turn) * far, Math.sin(turn) * far, far] as const;
+});
+
+/** Les creux d'un terrain sculpté : plus le sol monte autour, moins le ciel y éclaire */
+class Hollows {
+  /** Le milieu de chaque case, et si elle est dehors */
+  private readonly tops: Float32Array;
+  private readonly out: Uint8Array;
+
+  constructor(private readonly grid: Grid) {
+    const { x, z, w, d } = grid.bounds;
+    this.tops = new Float32Array(w * d);
+    this.out = new Uint8Array(w * d);
+    for (let c = 0; c < w * d; c++) {
+      const [i, j] = [x + (c % w), z + Math.floor(c / w)];
+      this.tops[c] = grid.relief.heightAt(i + 0.5, j + 0.5);
+      this.out[c] = grid.soilAt(i, j) === null ? 0 : 1;
+    }
+  }
+
+  private cell(px: number, pz: number): number {
+    const { x, z, w, d } = this.grid.bounds;
+    const [i, j] = [Math.floor(px - x), Math.floor(pz - z)];
+    return i < 0 || j < 0 || i >= w || j >= d ? -1 : j * w + i;
+  }
+
+  /** La lumière d'un point du terrain, de `FLOOR` au fond d'un trou étroit à 1 */
+  at(px: number, y: number, pz: number): number {
+    let shut = 0;
+    for (const [ax, az, far] of LOOKS) {
+      const c = this.cell(px + ax, pz + az);
+      const over = c < 0 ? 0 : this.tops[c]! - y;
+      if (over > 0.05) {
+        shut += Math.atan(over / far);
+      }
+    }
+    return Math.max(FLOOR, 1 - (1.35 * shut) / (LOOKS.length * (Math.PI / 2)));
+  }
+
+  /** Le sol sous ce point, s'il est dehors et au-dessus */
+  under(px: number, y: number, pz: number): number | null {
+    const c = this.cell(px, pz);
+    if (c < 0 || !this.out[c]) {
+      return null;
+    }
+    const high = this.grid.relief.heightAt(px, pz);
+    return y > high - 0.3 ? high : null;
   }
 }

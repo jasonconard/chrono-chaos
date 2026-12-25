@@ -4,6 +4,7 @@ import { STOREY, type Where } from "./blueprint";
 import { shiftOf } from "./build-room";
 import type { Lattice } from "./lattice";
 import type { Box } from "./shapes";
+import { storeyAt } from "./storeys";
 import { enters, touchable } from "./things";
 
 /** On retouche ce qui est à portée de voix, et on tient à bout de bras (m) */
@@ -24,7 +25,7 @@ export class Sight {
   private readonly whole: readonly (readonly Box[])[];
 
   constructor(
-    lattice: Lattice,
+    private readonly lattice: Lattice,
     private readonly blocks: readonly Block[],
   ) {
     const { things = [] } = lattice.plan;
@@ -67,7 +68,9 @@ export class Sight {
     const far = Math.max(0, Math.min(ARM, gone));
     // (à la verticale, on ne sait plus vers où : sous ses pieds)
     const [ux, uz] = flat > 1e-6 ? [ray.dx / flat, ray.dz / flat] : [0, 0];
-    const level = levelOf(floor ? hit.y + 0.1 : ray.y - 1);
+    const level = floor
+      ? this.level(hit.x, hit.y + 0.1, hit.z)
+      : this.level(ray.x, ray.y - 1, ray.z);
     // (au-delà du bras : là où passe le regard)
     const y = hit && gone <= ARM ? hit.y : ray.y + (ray.dy / flat) * far;
     return {
@@ -75,6 +78,15 @@ export class Sight {
       z: ray.z + uz * far - this.shift[1],
       ...{ level, far, up: y - level * STOREY },
     };
+  }
+
+  /** L'étage de ce point du monde ; dehors, celui du terrain dessous */
+  private level(x: number, y: number, z: number): number {
+    const { lattice, shift } = this;
+    const [gx, gz] = [x - shift[0], z - shift[1]];
+    return lattice.soilAt(Math.floor(gx), Math.floor(gz)) === null
+      ? levelOf(y)
+      : storeyAt(lattice, gx, y, gz);
   }
 
   /** Ce regard, dans le repère de la carte */

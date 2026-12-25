@@ -42,6 +42,7 @@ import {
 import { rimPieces } from "./rim-pieces";
 import { rimOf } from "./rims";
 import { SHAPES } from "./shapes";
+import { storeyAt } from "./storeys";
 import { breaks } from "./breakables";
 
 /** On garde ce qui est du côté négatif : a·x + b·y + c·z ≤ d, dans le repère de la pièce */
@@ -70,6 +71,8 @@ export interface Placed {
   readonly raised?: boolean;
   /** Vue de haut : les côtés où ce mur a une salle, et sa façon d'être coupé (caps.ts) */
   readonly sides?: number;
+  /** Dehors, sur un terrain sculpté : vu de haut, rien ne la coupe */
+  readonly outside?: true;
 }
 
 const LEFT: Plane = [-1, 0, 0, -HALF];
@@ -195,15 +198,32 @@ class Placer {
     const y = (thing.level ?? 0) * STOREY + (thing.y ?? 0);
     const house = this.houseAt(thing.level ?? 0, x, z);
     const { cut } = this;
-    if (!this.shows(y) || (house && cut !== null && toppedOut(house, y, cut))) {
+    const lift = this.lift(x, z);
+    // (dehors, la hauteur se compte depuis le sol ; vue d'une cave, une fosse ne se voit pas)
+    const buried = cut !== null && cut < 0 && lift !== null && lift < 0;
+    if (
+      buried ||
+      !this.shows(y - (lift ?? 0)) ||
+      (house && cut !== null && toppedOut(house, y, cut))
+    ) {
       return;
     }
     this.chain(thing, at);
     this.placed.push({
       ...{ piece, x, y, z, turn, scale: [s, s, s] },
       ...{ dress: null, circuit: thing.circuit, thing: at },
-      ...(SHAPES[piece] ? {} : this.hooked(x, y, z)),
+      ...(SHAPES[piece]
+        ? {}
+        : this.hooked(storeyAt(this.lattice, x, y, z), x, z)),
+      ...(lift === null ? {} : { outside: true }),
     });
+  }
+
+  /** Vue de haut, la hauteur du terrain sculpté, dehors ; nul ailleurs */
+  private lift(x: number, z: number): number | null {
+    const { lattice, cut } = this;
+    const soil = lattice.soilAt(Math.floor(x), Math.floor(z));
+    return cut === null || soil === null ? null : lattice.relief.heightAt(x, z);
   }
 
   /** Vue de haut, ce qui commence au-dessus de l'étage regardé disparaît */
@@ -212,11 +232,10 @@ class Placer {
   }
 
   /** Accroché à un mur : il est coupé avec lui */
-  private hooked(x: number, y: number, z: number): Partial<Placed> {
+  private hooked(level: number, x: number, z: number): Partial<Placed> {
     if (this.cut === null) {
       return {};
     }
-    const level = Math.floor(y / STOREY + 1e-3);
     const house = this.houseAt(level, x, z);
     if (house) {
       const sides = level === this.cut ? heldBy(house, level, x, z) : 0;
@@ -605,7 +624,8 @@ class Placer {
       ...{ window: "-fenetre", glass: "-vitre" },
     };
     const dress = dressOf(owner);
-    const more = { clip, raised: level > 0 };
+    // (posée sur un plateau, une salle du premier touche le sol)
+    const more = { clip, raised: level > 0 && mine?.hall !== GROUND };
     place((out ? "facade" : "mur") + names[kind], dress, more);
     if (!out && !roofed && !free) {
       for (let k = 0; k < long; k++) {
@@ -998,7 +1018,7 @@ class Placer {
     if (this.shows(at) && !this.bare(x, at, z)) {
       this.put("panneau", x, at, z, FACES[to], dress, {
         ...{ image, scale: [wide, high, 1] },
-        ...this.hooked(x, at, z),
+        ...this.hooked(Math.floor(at / STOREY + 1e-3), x, z),
       });
     }
   }

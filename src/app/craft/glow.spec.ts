@@ -1,5 +1,6 @@
 import { type Blueprint, type Hall, STOREY, type Thing } from "./blueprint";
 import { shiftOf } from "./build-room";
+import { landOf } from "./cliffs";
 import { glowOf } from "./glow";
 import { readKit } from "./kit";
 import { kitOnDisk } from "./kit-on-disk";
@@ -7,7 +8,7 @@ import { Lattice } from "./lattice";
 import { modelOf } from "./model";
 import { placePieces } from "./place-pieces";
 import { SAMPLES } from "./samples";
-import { terrain, weld } from "./weld";
+import { weld } from "./weld";
 
 const kit = readKit(kitOnDisk());
 const lamp = (x: number, z: number, more: Partial<Thing> = {}): Thing => ({
@@ -22,7 +23,9 @@ function lit(plan: Partial<Blueprint> & Pick<Blueprint, "halls">) {
     ...{ ground: { x: 0, z: 0, w: 30, d: 20 } },
     ...plan,
   });
-  const zones = [...weld(placePieces(lattice), kit), terrain(lattice)];
+  const { ground, rock } = landOf(lattice);
+  const land = rock ? [ground, rock] : [ground];
+  const zones = [...weld(placePieces(lattice), kit), ...land];
   const glow = glowOf(zones, lattice);
   const [dx, dz] = shiftOf(lattice);
   return (x: number, z: number, level = 0, walls = false): number => {
@@ -48,6 +51,19 @@ const LEFT: Hall = { x: 4, z: 4, w: 6, d: 6, dress: "saloon" };
 const RIGHT: Hall = { ...LEFT, x: 10, walls: { w: "wall" } };
 
 describe("la lumière de la maquette", () => {
+  it("éclaire le fond d'une fosse et le dessus d'une butte", () => {
+    const light = lit({
+      halls: [LEFT],
+      mounds: [
+        { x: 14, z: 4, w: 6, d: 6, high: -3 },
+        { x: 22, z: 4, w: 6, d: 6, high: 3 },
+      ],
+      things: [lamp(17, 7, { y: -1 }), lamp(25, 7, { y: 5 })],
+    });
+    expect(light(17, 7, -3 / STOREY)).toBeGreaterThan(60);
+    expect(light(25, 7, 3 / STOREY)).toBeGreaterThan(60);
+  });
+
   it("rend trois octets par sommet, tous éteints sans lampe", () => {
     const lattice = new Lattice({
       ...{ version: 1, name: "Essai", spawns: [], arms: [], halls: [LEFT] },

@@ -9,7 +9,9 @@ const still = {
   ...{ moveX: 0, moveY: 0, yaw: 0, pitch: 0 },
   ...{ jump: false, fire: false, reload: false },
 };
+/** (sauf dans la terre d'un relief : un mur s'y enfonce, et un objet posé en pente aussi) */
 const over = (a: Block, b: Block) =>
+  a.soil === b.soil &&
   [0, 1, 2].every(
     (k) => a.min[k]! < b.max[k]! - 1e-6 && b.min[k]! < a.max[k]! - 1e-6,
   );

@@ -25,7 +25,9 @@ export function coverOf(all: readonly Block[]): Cover {
     return [first * CELL, Math.ceil(high / CELL) + 2 - first];
   };
   const [[x0, wide], [z0, deep]] = [reach(0), reach(2)];
-  const tops = new Float32Array(wide * deep);
+  // (la fosse d'un terrain sculpté est plus basse que le tour)
+  const least = blocks.some(({ soil }) => soil) ? -Infinity : 0;
+  const tops = new Float32Array(wide * deep).fill(-Infinity);
   for (const block of blocks) {
     const { min, max } = block;
     const span = (low: number, high: number, from: number) => [
@@ -42,6 +44,9 @@ export function coverOf(all: readonly Block[]): Cover {
       }
     }
   }
+  tops.forEach((top, at) => {
+    tops[at] = top === -Infinity ? 0 : Math.max(least, top);
+  });
   return { low: [x0, z0], wide, deep, tops };
 }
 

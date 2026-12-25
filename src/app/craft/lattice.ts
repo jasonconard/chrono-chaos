@@ -206,12 +206,22 @@ export class Lattice {
 
   /** À ciel ouvert au rez-de-chaussée, sur un terrain en relief */
   private open(x: number, z: number): boolean {
-    const [i, j] = [Math.floor(x), Math.floor(z)];
-    return (
-      !this.relief.flat &&
-      this.cell(0, i, j)?.hall === GROUND &&
-      this.houseAt(0, i, j) === null
-    );
+    return this.soilAt(Math.floor(x), Math.floor(z)) === 0;
+  }
+
+  /**
+   * L'étage du terrain sculpté, dehors : 1 sur un plateau d'un étage, 0 ailleurs. Nul dans
+   * une salle, un bâtiment, hors du terrain, ou sur une carte plate.
+   */
+  soilAt(i: number, j: number): 0 | 1 | null {
+    if (this.relief.flat) {
+      return null;
+    }
+    const level = isUpper(this.relief, i, j) ? 1 : 0;
+    const out =
+      this.cell(level, i, j)?.hall === GROUND &&
+      this.houseAt(level, i, j) === null;
+    return out ? level : null;
   }
 
   /** Cette case du terrain n'a pas de salle : ni au sol, ni taillée dans un plateau */
@@ -238,6 +248,9 @@ export class Lattice {
   roofed(level: number, i: number, j: number): boolean {
     const cell = this.cell(level, i, j);
     const above = this.cell(level + 1, i, j);
+    if (level <= 0 && isUpper(this.relief, i, j)) {
+      return level < 0;
+    }
     // (le terrain couvre une cave, mais un plateau n'est pas un plafond)
     if (above?.floor && (above.hall !== GROUND || level < 0)) {
       return true;
@@ -484,7 +497,7 @@ export const sidesOf = (axis: Axis, { a, b }: Edge): number => {
 export type Grid = Pick<
   Lattice,
   | ("plan" | "bounds" | "low" | "high" | "halls")
-  | ("cell" | "edge" | "roofed" | "houseAt" | "relief" | "earth")
+  | ("cell" | "edge" | "roofed" | "houseAt" | "relief" | "earth" | "soilAt")
 >;
 
 /**
@@ -492,16 +505,22 @@ export type Grid = Pick<
  * que rien ne couvre s'arrêtent alors d'eux-mêmes à la hauteur d'un mur libre.
  */
 export function cutaway(lattice: Lattice, level: number): Grid {
-  const { plan, bounds, halls, low } = lattice;
+  const { plan, bounds, halls, low, relief } = lattice;
   return {
     ...{ plan, bounds, halls, low, high: Math.min(level, lattice.high) },
-    ...{ relief: lattice.relief, earth: (i, j) => lattice.earth(i, j) },
+    ...{ relief, earth: (i, j) => lattice.earth(i, j) },
+    soilAt: (i, j) => lattice.soilAt(i, j),
     cell: (at, i, j) => (at > level ? null : lattice.cell(at, i, j)),
     edge: (at, axis, i, j) =>
       at > level
         ? { kind: "none", part: 0, a: null, b: null }
         : lattice.edge(at, axis, i, j),
-    roofed: (at, i, j) => at < level && !!lattice.cell(at + 1, i, j)?.floor,
+    roofed: (at, i, j) =>
+      at < level &&
+      // (sous un plateau d'un étage, il n'y a que de la terre, puis la cave)
+      (at <= 0 && isUpper(relief, i, j)
+        ? at < 0
+        : !!lattice.cell(at + 1, i, j)?.floor),
     houseAt: (at, i, j) => lattice.houseAt(at, i, j),
   };
 }
