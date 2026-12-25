@@ -20,6 +20,7 @@ import {
   isOpening,
 } from "./blueprint";
 import { outsideLook } from "./dresses";
+import { mainLand } from "./earth";
 import { housed } from "./house-list";
 import { Edge, GROUND, type Grid, Lattice } from "./lattice";
 import { ashore, rimBlocks, voidsOf } from "./rims";
@@ -683,12 +684,18 @@ export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
   const areas = [...(plan.areas ?? [])].sort((a, b) => a.rank - b.rank);
   const [one, two] = [...(plan.bases ?? [])].sort((a, b) => a.camp - b.camp);
   const { gates = [], mood } = plan;
+  const land = mainLand(lattice);
   return {
     id: "craft",
     blocks,
     home: (x, y, z) => {
       const level = Math.round(y / STOREY);
-      const cell = lattice.cell(level, Math.floor(x - dx), Math.floor(z - dz));
+      const [i, j] = [Math.floor(x - dx), Math.floor(z - dz)];
+      const cell = lattice.cell(level, i, j);
+      // (un plateau qui couvre presque tout : c'est lui, le terrain)
+      if (land !== 0 && Math.abs(y - land) < 0.01 && lattice.earth(i, j)) {
+        return true;
+      }
       // (sur un terrain, on ne commence pas enfermé dans une grande cave)
       const starts = level === 0 || !plan.ground;
       return starts && !!cell?.floor && Math.abs(y - level * STOREY) < 0.01;

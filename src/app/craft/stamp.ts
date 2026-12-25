@@ -10,6 +10,7 @@ import {
   type Where,
   flightRect,
 } from "./blueprint";
+import { conflictOf } from "./conflicts";
 import {
   type Loose,
   bearerOf,
@@ -39,7 +40,8 @@ export interface Stamp extends Omit<
   readonly orphans?: Loose;
 }
 
-export type Refusal = "outside" | "occupied" | "stairs";
+/** `uneven` : le terrain n'est pas plat dessous, ou une fosse est trop près */
+export type Refusal = "outside" | "occupied" | "stairs" | "uneven";
 export type Outcome =
   | { readonly plan: Blueprint; readonly picked: Pick }
   | { readonly refused: Refusal };
@@ -187,6 +189,9 @@ export function place(plan: Blueprint, stamp: Stamp, at: Where): Outcome {
   ) {
     return { refused: "occupied" };
   }
+  if (sinks(plan, { halls, flights })) {
+    return { refused: "uneven" };
+  }
   let next: Blueprint = {
     ...plan,
     ...mixed(
@@ -209,6 +214,19 @@ export function place(plan: Blueprint, stamp: Stamp, at: Where): Outcome {
       : { kind: "flight", at: plan.flights?.length ?? 0 },
   );
 }
+
+/** Le terrain n'est pas à la hauteur de ces salles ou de ces escaliers */
+export const sinks = (
+  { ground, mounds, ramps, soft, pools }: Blueprint,
+  {
+    halls,
+    flights,
+  }: Partial<Blueprint> & { readonly halls: Blueprint["halls"] },
+): boolean =>
+  conflictOf({
+    ...{ version: 1, name: "", spawns: [], arms: [] },
+    ...{ ground, mounds, ramps, soft, pools, halls, flights },
+  }) !== null;
 
 /** Un volume de la grille : une salle, ou un escalier et l'étage où il mène */
 export interface Volume extends Rect {
@@ -276,6 +294,12 @@ export function settled(
   after: Blueprint,
   picked: Pick,
 ): Outcome {
+  // (une salle qu'on agrandit peut aller contre un plateau)
+  const { halls } = after;
+  const fresh = halls.filter((one) => !before.halls.includes(one));
+  if (sinks(after, { halls: fresh })) {
+    return { refused: "uneven" };
+  }
   const [old, now] = [new Lattice(before), new Lattice(after)];
   return fallen(old, now).length > 0
     ? { refused: "stairs" }

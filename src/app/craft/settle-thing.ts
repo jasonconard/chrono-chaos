@@ -8,10 +8,11 @@ import {
   isOpening,
 } from "./blueprint";
 import { round, storey } from "./contents";
+import { atop, footing, groundUnder, landIn } from "./earth";
 import { LAMPS } from "./lamps";
-import type { Lattice } from "./lattice";
+import { GROUND, type Lattice } from "./lattice";
 import { type ObjectSpec, objectOf, tableOf } from "./objects";
-import { type ThingRefusal, blockedBy, footless } from "./obstacles";
+import { type ThingRefusal, blockedBy, footless, tilted } from "./obstacles";
 import {
   backsIn,
   cornersIn,
@@ -67,6 +68,8 @@ const [LOW, UNDER] = [0.5, 0.9];
 const FINE = 15;
 /** Un objet au mur : si près de sa hauteur habituelle, il y va ; sinon, de cran en cran (m) */
 const [USUAL, NOTCH] = [0.15, 0.1];
+/** Une marche du terrain : on se range d'un côté ou de l'autre (m) */
+const LEDGE = 0.3;
 /** Sur un meuble à peine plus grand que lui, un objet se centre (m) */
 const SNUG = 0.3;
 
@@ -150,6 +153,7 @@ class Held {
         return [
           ...(options.magnet && spec.leans ? this.walls(REACH.leans) : []),
           this.floor(),
+          ...(options.magnet ? this.beside() : []),
           // (les murs d'un bâtiment ne sont pas sur la grille)
           ...(options.magnet && this.house ? [this.floor(false)] : []),
         ];
@@ -174,7 +178,15 @@ class Held {
   /** Debout : à ses pieds, ou plus haut si on l'a monté */
   private standing(x: number, z: number, turn: number): number {
     const { lattice, at, spec, scale, options } = this;
-    const step = stepUnder(lattice, { x, z, level: at.level }, this.box(turn));
+    const { level } = at;
+    const bare =
+      !lattice.relief.flat &&
+      level === 0 &&
+      lattice.homeAt(0, Math.floor(x), Math.floor(z)) === GROUND;
+    // (en pente, il s'enfonce un peu au lieu de flotter)
+    const step = bare
+      ? footing(lattice.relief, { piece: spec.id, x, z, turn, scale })
+      : stepUnder(lattice, { x, z, level }, this.box(turn));
     return step + (spec.up ?? 0) * scale + Math.max(0, options.lift);
   }
 
@@ -204,6 +216,34 @@ class Held {
       thing: this.put(...spot, this.standing(...spot, turn), turn),
       snap: magnet ? "grid" : null,
     };
+  }
+
+  /** Au bord d'une falaise : tout entier d'un côté ou de l'autre, au plus près */
+  private beside(): Offer[] {
+    const { relief } = this.lattice;
+    const [[x, z], turn] = [this.spot(), this.turn ?? 0];
+    const [x0, , z0, x1, , z1] = this.box(turn);
+    const [low, high] = relief.flat
+      ? [0, 0]
+      : groundUnder(relief, [x + x0, 0, z + z0, x + x1, 0, z + z1]);
+    if (high - low < LEDGE) {
+      return [];
+    }
+    /** Ses deux bords, chacun sur la ligne de la grille qu'il dépasse */
+    const steps = (from: number, to: number) => [
+      ...[0, Math.ceil(from) - from, Math.floor(to) - to],
+    ];
+    return steps(x + x0, x + x1)
+      .flatMap((dx) => steps(z + z0, z + z1).map((dz) => [dx, dz] as const))
+      .filter(([dx, dz]) => dx !== 0 || dz !== 0)
+      .sort((a, b) => Math.hypot(...a) - Math.hypot(...b))
+      .map(([dx, dz]) => ({
+        thing: this.put(
+          ...([x + dx, z + dz] as const),
+          ...([this.standing(x + dx, z + dz, turn), turn] as const),
+        ),
+        snap: "grid",
+      }));
   }
 
   /** Il lui faudrait un mur, un angle ou un plafond : on le montre là, refusé */
@@ -379,6 +419,7 @@ class Held {
   /** Sur le meuble qui est sous le doigt, le plus haut s'il y en a deux */
   private top(): Offer | null {
     const { lattice, at, options, own } = this;
+    const land = landIn(lattice.plan);
     let best: Offer | null = null;
     let highest = -Infinity;
     (lattice.plan.things ?? []).forEach((support, on) => {
@@ -394,7 +435,8 @@ class Held {
       // (dans le repère du meuble, à sa taille)
       const [u, v] = spin((at.x - x) / scale, (at.z - z) / scale, -turn);
       const beside = u < x0 || u > x1 || v < z0 || v > z1;
-      if (beside || top <= highest || storey(level, above) !== at.level) {
+      const here = storey(level, above - land(support)) === at.level;
+      if (beside || top <= highest || !here) {
         return;
       }
       const wanted = this.turn ?? degrees(turn);
@@ -427,10 +469,14 @@ function refusal(
   if (loose) {
     return "wall";
   }
+  const stands = on === undefined && (hold === "floor" || hold === "top");
+  const tilt = stands ? tilted(lattice, thing) : null;
+  if (tilt) {
+    return tilt;
+  }
   if (SHAPES[thing.piece]) {
     return blockedBy(lattice, thing, new Set([own, on ?? -1]));
   }
-  const stands = on === undefined && (hold === "floor" || hold === "top");
   return stands ? footless(lattice, thing) : null;
 }
 
@@ -457,7 +503,8 @@ export function settleOwn(
     throw new Error(`Objet inconnu : ${piece}`);
   }
   let first: Settled | null = null;
-  for (const offer of new Held(lattice, spec, at, options, own).offers()) {
+  const held = new Held(lattice, spec, atop(lattice, at), options, own);
+  for (const offer of held.offers()) {
     const refused = refusal(lattice, offer, spec, own);
     const { thing, snap, pan } = offer;
     const settled = { thing, snap, guide: pan ? guideOf(pan) : null, refused };

@@ -5,14 +5,16 @@ import {
   type Choice,
   FLIGHT,
   type Flight,
+  type Place,
   SIDES,
   STOREY,
   type Side,
   flightRect,
 } from "./blueprint";
-import { type Fault, inspect, isCramped } from "./check";
+import { type Fault, inspect, isCramped, lostIn } from "./check";
 import { Clutter, hullOf, hullsIn } from "./clutter";
 import { type Lattice, crosses, each } from "./lattice";
+import { pitsOf, rampsOut, slopesOut } from "./pits";
 import { isPoint, placeAt, pointsOf, shifted } from "./points";
 import { emerges, landing, stands } from "./stairs";
 import { place } from "./stamp";
@@ -37,6 +39,8 @@ export function repair(plan: Blueprint, fault: Fault): Blueprint {
       return widened(floor, fault.hall) ?? plan;
     case "lost":
       return moved(floor, fault.pick);
+    case "pit":
+      return climbed(floor, fault.at) ?? plan;
     default:
       return fill(floor, [fault.kind]);
   }
@@ -54,8 +58,10 @@ export function repairAll(plan: Blueprint): Blueprint {
     if (left.length === 0) {
       return now;
     }
-    // Les salles et les points perdus d'abord : ce qui manque profite des salles ouvertes
-    const first = left.find((one) => "hall" in one || "pick" in one);
+    // Les fosses, les salles et les points perdus d'abord : ce qui manque en profite
+    const first =
+      left.find(({ kind }) => kind === "pit") ??
+      left.find((one) => "hall" in one || "pick" in one);
     const done = first ? [first] : left;
     done.forEach((one) => given.add(JSON.stringify(one)));
     now = first
@@ -65,6 +71,27 @@ export function repairAll(plan: Blueprint): Blueprint {
           left.flatMap((one) => ("want" in one ? [one.kind] : [])),
         );
   }
+}
+
+/** Fait ressortir de cette fosse : par une rampe, ou, faute de place, par un bord adouci */
+function climbed(floor: Floor, at: Place): Blueprint | null {
+  const pits = pitsOf(floor);
+  const pit = pits.find((one) => one.at.x === at.x && one.at.z === at.z);
+  if (!pit) {
+    return null;
+  }
+  const lost = lostIn(floor).length;
+  const suits = (after: Floor) =>
+    pitsOf(after).length < pits.length && lostIn(after).length <= lost;
+  const tried = function* (all: readonly (() => Blueprint)[]) {
+    for (const make of all) {
+      yield make();
+    }
+  };
+  return (
+    firstOf(floor, tried(rampsOut(floor, pit)), suits) ??
+    firstOf(floor, tried(slopesOut(floor, pit)), suits)
+  );
 }
 
 /** Met ce point à l'endroit le plus proche où l'on arrive */

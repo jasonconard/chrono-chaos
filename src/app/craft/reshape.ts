@@ -1,20 +1,9 @@
 import { type Blueprint, type Place, STOREY, type Thing } from "./blueprint";
 import { TALL, levelled, round } from "./contents";
-import { earthIn } from "./earth";
+import { earthIn, footing } from "./earth";
 import { objectOf } from "./objects";
-import { type Relief, type Shape, isUpper, reliefOf } from "./relief";
-import { placed } from "./thing-box";
+import { type Shape, isUpper, reliefOf } from "./relief";
 import { rootsOf } from "./things";
-
-/** Le sol sous cet objet, au plus bas : en pente, il s'enfonce un peu au lieu de flotter */
-export function footing(relief: Relief, thing: Thing): number {
-  const spec = objectOf(thing.piece);
-  if (relief.flat || !spec) {
-    return 0;
-  }
-  const [x0, , z0, x1, , z1] = placed(spec.box, thing);
-  return relief.range(x0, z0, x1, z1)[0];
-}
 
 /** Il se tient debout : ce qui s'accroche à un mur ou au plafond ne suit pas le sol */
 const isStanding = ({ piece }: Thing): boolean => {

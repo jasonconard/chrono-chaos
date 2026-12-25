@@ -18,6 +18,7 @@ import {
 import { Clutter } from "./clutter";
 import { ledgesOf } from "./ledges";
 import { AREAS, BASES, modesOf } from "./modes";
+import { pitsOf } from "./pits";
 import { placeAt, pointsOf } from "./points";
 
 export { modesOf } from "./modes";
@@ -31,6 +32,8 @@ export type Fault =
     }
   /** On n'y entre pas, ou plus de la moitié est bouchée */
   | { readonly kind: "lonely" | "cramped"; readonly hall: number }
+  /** On y tombe, et on n'en ressort pas */
+  | { readonly kind: "pit"; readonly at: Place }
   /** Un point où l'on n'arrive pas */
   | { readonly kind: "lost"; readonly pick: Choice }
   /** Sa porte donne à moins d'un mètre d'un vide : à chacun de voir */
@@ -75,6 +78,10 @@ export function inspect(plan: Blueprint): Report {
       (["hourglass", "zones"] as const).filter((one) => !modes.includes(one)),
     ),
     ...count("bases", bases.length, BASES, ["heist"]),
+    // (en sortir rend aussi les points qui sont au fond)
+    ...pitsOf(floor).map(
+      ({ at }) => ({ kind: "pit", at, blocks: [] }) as const,
+    ),
     ...lostIn(floor).map(({ pick, at }) => ({
       ...({ kind: "lost", pick, blocks: [], at } as const),
     })),
@@ -102,13 +109,21 @@ export function inspect(plan: Blueprint): Report {
 }
 
 /** Les points où l'on n'arrive pas ; un combattant doit aussi pouvoir s'y tenir debout */
-function lostIn(floor: Floor): { pick: Choice; at: Place }[] {
+export function lostIn(floor: Floor): { pick: Choice; at: Place }[] {
+  const { lattice } = floor;
+  /** Au fond de l'eau, ou sur une pente trop raide */
+  const slips = ({ x, z, level = 0 }: Place) => {
+    const [i, j] = [Math.floor(x), Math.floor(z)];
+    return level === 0 && lattice.earth(i, j) && lattice.relief.hostile(i, j);
+  };
   return (Object.keys(POINTS) as PointKind[]).flatMap((kind) =>
     pointsOf(floor.plan, kind).flatMap((place, at) => {
       const { x, z, level = 0 } = place;
       const born = kind === "spawn" || kind === "gate";
       const fine =
-        floor.reaches(place) && (!born || floor.stands({ x, z, level }));
+        floor.reaches(place) &&
+        !slips(place) &&
+        (!born || floor.stands({ x, z, level }));
       return fine ? [] : [{ pick: { kind, at }, at: placeAt({ x, z, level }) }];
     }),
   );

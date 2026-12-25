@@ -112,6 +112,7 @@ const REFUSED: Readonly<Record<Refusal, string>> = {
   outside: "Hors du terrain",
   occupied: "La place est prise",
   stairs: "Un escalier serait bouché",
+  uneven: "Le sol n’est pas plat ici",
 };
 const CLIMB =
   "Il faut 2 cases libres au pied et en haut de l’escalier : une salle de 10 m, ou contre un bâtiment";

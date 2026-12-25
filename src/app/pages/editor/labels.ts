@@ -136,6 +136,11 @@ export function faultName(fault: Report["faults"][number]): {
       return { title: "Salle isolée", about: "Personne ne peut y entrer" };
     case "cramped":
       return { title: "Salle encombrée", about: "On y circule mal" };
+    case "pit":
+      return {
+        title: "Fosse sans issue",
+        about: "On y tombe, et on n’en ressort pas",
+      };
     case "lost":
       return {
         title: `${THINGS_LOST[fault.pick.kind]} hors d’atteinte`,

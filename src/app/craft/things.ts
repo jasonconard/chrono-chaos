@@ -1,5 +1,6 @@
 import { type Blueprint, type Choice, STOREY, type Thing } from "./blueprint";
 import { round, storey } from "./contents";
+import { landIn } from "./earth";
 import type { Lattice } from "./lattice";
 import { objectOf, tableOf } from "./objects";
 import type { Ray, Spot } from "./pick";
@@ -160,10 +161,14 @@ export function moveThing(plan: Blueprint, at: number, to: Thing): Blueprint {
     const [dx, dz] = spin((x - from.x) * size, (z - from.z) * size, turn);
     return { x: round(next.x + dx), z: round(next.z + dz) };
   };
+  const land = landIn(plan);
   const down = fallen(plan, riders, (one) => same || !!now?.carries(spot(one)));
-  /** De combien monte ce qui avait ses pieds à cette hauteur */
-  const lifted = (foot: number, falls: boolean) =>
-    falls ? (next.level ?? 0) * STOREY - foot : rise;
+  /** De combien monte ce qui était posé dessus */
+  const lifted = (one: Thing, falls: boolean) => {
+    const { level = 0 } = next;
+    const floor = level * STOREY + land({ ...spot(one), level });
+    return falls ? floor - footOf(one)! : rise;
+  };
   return {
     ...plan,
     things: things.map((one, k): Thing => {
@@ -173,7 +178,7 @@ export function moveThing(plan: Blueprint, at: number, to: Thing): Blueprint {
       if (!riders.includes(k)) {
         return one;
       }
-      const up = lifted(footOf(one)!, down.includes(k));
+      const up = lifted(one, down.includes(k));
       return {
         ...{ ...one, ...spot(one) },
         level: (one.level ?? 0) + floors || undefined,
@@ -252,12 +257,14 @@ export function touchable(thing: Thing, whole: boolean): readonly Box[] {
 
 /** L'objet touché par ce regard, à cet étage ; le plus proche */
 export function thingAt(
-  { things = [] }: Blueprint,
+  plan: Blueprint,
   ray: Ray,
   level: number,
 ): number | null {
+  const { things = [] } = plan;
+  const land = landIn(plan);
   const here = things.flatMap((thing, at) =>
-    storey(thing.level ?? 0, (thing.y ?? 0) + 0.05) === level
+    storey(thing.level ?? 0, (thing.y ?? 0) - land(thing) + 0.05) === level
       ? [{ thing, at }]
       : [],
   );
@@ -284,10 +291,12 @@ export function thingAt(
  * `settleThing` à la place du point du sol, pour y poser quelque chose.
  */
 export function topAt(
-  { things = [] }: Blueprint,
+  plan: Blueprint,
   { from, way }: Ray,
   level: number,
 ): Spot | null {
+  const { things = [] } = plan;
+  const land = landIn(plan);
   let [best, near]: [Spot | null, number] = [null, Infinity];
   for (const thing of things) {
     const top = topOf(thing);
@@ -297,7 +306,7 @@ export function topAt(
     const seen = way[1] < 0 && t > 0 && t < near;
     if (
       seen &&
-      storey(on, top!.high - on * STOREY) === level &&
+      storey(on, top!.high - on * STOREY - land(thing)) === level &&
       top!.carries(spot)
     ) {
       [best, near] = [spot, t];

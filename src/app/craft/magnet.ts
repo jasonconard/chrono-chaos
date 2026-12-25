@@ -7,12 +7,14 @@ import {
   flightRect,
 } from "./blueprint";
 import { type Lattice, crosses, each } from "./lattice";
+import { isUpper } from "./relief";
 import { emerges } from "./stairs";
 import {
   type Outcome,
   type Stamp,
   fits,
   isTaken,
+  sinks,
   volumesOf,
   place,
   turned,
@@ -57,7 +59,7 @@ export function magnet(
   spins = false,
   reach = REACH,
 ): Landed {
-  const { plan } = lattice;
+  const { plan, relief } = lattice;
   const field = plan.ground ?? { x: 0, z: 0, w: FIELD, d: FIELD };
   const held = (one: Stamp): Where => ({
     x: clamp(wanted.x, field.x, field.x + field.w - one.w),
@@ -83,15 +85,20 @@ export function magnet(
       // (le milieu reste sous le doigt)
       const [x, z] = [(stamp.w - one.w) / 2, (stamp.d - one.d) / 2];
       const from = held(one);
-      return around(reach).map(([dx, dz]) => ({
-        stamp: one,
-        at: {
-          x: Math.round(from.x + x + dx),
-          z: Math.round(from.z + z + dz),
-          level: from.level,
-        },
-        far: Math.hypot(dx, dz) + turn * 0.4,
-      }));
+      return around(reach).map(([dx, dz]) => {
+        const [i, j] = [
+          Math.round(from.x + x + dx),
+          Math.round(from.z + z + dz),
+        ];
+        // (un plateau d'un étage est le sol du premier)
+        const up =
+          from.level === 0 &&
+          isUpper(relief, i + Math.floor(one.w / 2), j + Math.floor(one.d / 2));
+        return {
+          ...{ stamp: one, at: { x: i, z: j, level: up ? 1 : from.level } },
+          far: Math.hypot(dx, dz) + turn * 0.4,
+        };
+      });
     })
     .filter((one) => seemsFree(lattice, one.stamp, one.at))
     .map((one) =>
@@ -118,7 +125,8 @@ function seemsFree(lattice: Lattice, stamp: Stamp, at: Where): boolean {
   const { plan } = lattice;
   const halls = stamp.halls.map((one) => put(one, at));
   const taken = volumesOf(plan);
-  if (halls.some((one) => !fits(plan, one) || isTaken(taken, one))) {
+  const free = halls.every((one) => fits(plan, one) && !isTaken(taken, one));
+  if (!free || sinks(plan, { halls })) {
     return false;
   }
   return (stamp.flights ?? []).every((one) => {
