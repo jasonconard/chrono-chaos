@@ -274,6 +274,26 @@ describe("le terrain à l'écran", () => {
     expect(last().spawns[0]!.x).toBeCloseTo(23, 0);
   });
 
+  it("pose un bâtiment et une salle sur un plateau d'un étage, vus d'en bas", async () => {
+    const { press, finger, last } = await show({
+      mounds: [{ x: 4, z: 4, w: 40, d: 40, high: 3.8 }],
+    });
+    await press("Bâtiments");
+    await press("Barbier");
+    await finger([14, 24]);
+    const marks = board.carry.mock.lastCall![1];
+    expect(marks).toMatchObject({ ok: null, outlines: [{ low: 3.8 }] });
+    await press("Poser");
+    expect(last().houses).toMatchObject([{ level: 1 }]);
+    // (toucher à côté le lâche)
+    await finger([56, 56]);
+    await press("Salles");
+    await press("Petite");
+    await finger([34, 34]);
+    await press("Poser");
+    expect(last().halls).toMatchObject([{ level: 1 }]);
+  });
+
   it("dit pourquoi il n'y a rien à sculpter sans terrain", async () => {
     const { page, press } = await show({
       ...{ ground: undefined },

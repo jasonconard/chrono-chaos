@@ -111,7 +111,7 @@ export class HouseState {
         a === b ||
         (!!a &&
           a.refused === b?.refused &&
-          (["id", "x", "z", "turn"] as const).every(
+          (["id", "x", "z", "turn", "level"] as const).every(
             (key) => a.house[key] === b.house[key],
           )),
     },
@@ -152,7 +152,8 @@ export class HouseState {
       return null;
     }
     const { x, z, w, d, level, tall } = houseVolume(house);
-    const low = (landed ? this.state.level() : level) * STOREY;
+    // (sur un plateau d'un étage, même en regardant le rez-de-chaussée)
+    const low = level * STOREY;
     const floor = [
       ...[
         [x, z],
