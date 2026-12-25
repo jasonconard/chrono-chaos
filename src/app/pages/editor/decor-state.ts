@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
 import { type Blueprint, STOREY, type Thing } from "../../craft/blueprint";
 import { furnish } from "../../craft/furnish";
-import { Lattice } from "../../craft/lattice";
+import type { Lattice } from "../../craft/lattice";
 import { type Lot, settleLot } from "../../craft/lots";
 import { type ObjectSpec, objectOf } from "../../craft/objects";
 import {
@@ -11,6 +11,7 @@ import {
   settleThing,
 } from "../../craft/settle-thing";
 import type { Ray } from "../../craft/pick";
+import { latticeFor } from "../../craft/retouch";
 import { SHAPES } from "../../craft/shapes";
 import {
   addThing,
@@ -183,7 +184,10 @@ export class DecorState {
       this.carried.set({
         ...{ name: this.spec()?.name ?? "Objet", what: { piece } },
         from: { at: picked.at, level },
-        base: new Lattice(removeThing(this.state.plan(), picked.at)),
+        base: latticeFor(
+          removeThing(this.state.plan(), picked.at),
+          this.state.lattice(),
+        ),
         ...{ middle: { x, z }, turn },
         lift: liftOf(this.state.lattice(), thing),
       });

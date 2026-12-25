@@ -1,7 +1,8 @@
 import { STRIDE, type Samples } from "./bake";
 import { type Blueprint, STOREY, type Thing } from "./blueprint";
 import { shiftOf } from "./build-room";
-import type { Lattice } from "./lattice";
+import { Lattice } from "./lattice";
+import { refitted } from "./obstacles";
 import { ZONE, type Zone } from "./weld";
 
 /** Ce qui se soude et ne se retouche pas pendant une visite */
@@ -13,6 +14,16 @@ const SHELL = ["ground", "halls", "flights", "signs", "mood"] as const;
  */
 export const sameShell = (a: Blueprint, b: Blueprint): boolean =>
   SHELL.every((part) => a[part] === b[part]);
+
+/** La grille de cette carte : celle d'avant, si les salles n'ont pas bougé */
+export function latticeFor(plan: Blueprint, last: Lattice | null): Lattice {
+  if (last?.plan === plan) {
+    return last;
+  }
+  return last && sameShell(plan, last.plan)
+    ? refitted(last, plan)
+    : new Lattice(plan);
+}
 
 /** Ce qui disparaît (rangs dans `from.things`), et ce qui est neuf (objets de `to`) */
 export function changesOf(

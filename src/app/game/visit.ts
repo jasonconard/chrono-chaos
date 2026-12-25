@@ -3,8 +3,7 @@ import { shiftOf } from "../craft/build-room";
 import { landing } from "../craft/landing";
 import { Lattice } from "../craft/lattice";
 import type { Spot } from "../craft/pick";
-import { refitted } from "../craft/obstacles";
-import { sameShell } from "../craft/retouch";
+import { latticeFor } from "../craft/retouch";
 import { Sight } from "../craft/sight";
 import type { Baked } from "../craft/workshop";
 import { Sounds } from "../audio/sounds";
@@ -201,7 +200,7 @@ export class Visit implements Visitor {
   show(wish: Wish): void {
     this.wish = wish;
     const { seen, held, marks, saved } = wish;
-    const lattice = this.latticeOf(seen);
+    const lattice = latticeFor(seen, this.lattice);
     const { id, plan } = this.craft;
     const craft =
       seen === plan ? this.craft : showCraft(id, seen, undefined, lattice);
@@ -263,17 +262,6 @@ export class Visit implements Visitor {
     void this.gpu.renderer.setAnimationLoop(null);
     this.scene.dispose();
     this.gpu.renderer.dispose();
-  }
-
-  /** Sa grille : quand les salles n'ont pas bougé, elle ne se refait pas */
-  private latticeOf(plan: Blueprint): Lattice {
-    const { lattice, craft } = this;
-    if (plan === craft.plan) {
-      return lattice;
-    }
-    return sameShell(plan, craft.plan)
-      ? refitted(lattice, plan)
-      : new Lattice(plan);
   }
 
   /** Refait la lumière de cette carte, puis la montre */

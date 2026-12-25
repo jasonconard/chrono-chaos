@@ -4,6 +4,7 @@ import {
   Injectable,
   computed,
   inject,
+  linkedSignal,
   signal,
 } from "@angular/core";
 import {
@@ -20,6 +21,7 @@ import {
 } from "../../craft/blueprint";
 import { type Span, baysOf, setSide, setSpan } from "../../craft/bays";
 import { Lattice } from "../../craft/lattice";
+import { latticeFor } from "../../craft/retouch";
 import { type Landed, magnet } from "../../craft/magnet";
 import { FULL, type Shown } from "../../craft/model";
 import { type Module, passagesOf } from "../../craft/modules";
@@ -130,7 +132,11 @@ export class EditorState {
     return isRoom(picked) ? picked : null;
   });
   readonly tab = signal<Tab>("rooms");
-  readonly lattice = computed(() => new Lattice(this.plan()));
+  /** (un objet de plus ou de moins ne la refait pas) */
+  readonly lattice = linkedSignal<Blueprint, Lattice>({
+    source: () => this.plan(),
+    computation: (plan, last) => latticeFor(plan, last?.value ?? null),
+  }).asReadonly();
   readonly canUndo = computed(
     () => !!this.held() || this.history().past.length > 0,
   );

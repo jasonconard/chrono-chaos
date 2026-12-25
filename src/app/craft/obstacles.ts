@@ -34,6 +34,8 @@ interface Solid {
 
 /** Ce qui ne change pas tant que la carte est la même */
 interface Ready {
+  /** La grille calculée, dont celle-ci reprend l'appareil */
+  readonly root: Lattice;
   readonly solids: readonly Solid[];
   readonly posts: readonly Box[];
 }
@@ -49,6 +51,7 @@ function readyOf(lattice: Lattice): Ready {
   let ready = known.get(lattice);
   if (!ready) {
     ready = {
+      root: lattice,
       solids: solidsIn(lattice.plan.things ?? []),
       posts: postsOf(lattice).map(({ x, y, z }): Box => [
         ...([x - POST, y, z - POST] as const),
@@ -69,9 +72,9 @@ export const refilled = (lattice: Lattice, things: readonly Thing[]): Lattice =>
  * du reste, on ne le refait donc pas (8 ms sur une grande carte).
  */
 export function refitted(lattice: Lattice, plan: Blueprint): Lattice {
-  const { posts } = readyOf(lattice);
-  const next = Object.create(lattice, { plan: { value: plan } }) as Lattice;
-  known.set(next, { posts, solids: solidsIn(plan.things ?? []) });
+  const { root, posts } = readyOf(lattice);
+  const next = Object.create(root, { plan: { value: plan } }) as Lattice;
+  known.set(next, { root, posts, solids: solidsIn(plan.things ?? []) });
   return next;
 }
 

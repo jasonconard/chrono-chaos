@@ -3,7 +3,14 @@ import { readFileSync } from "node:fs";
 import { STRIDE } from "./bake";
 import { type Blueprint, type Hall, type Thing } from "./blueprint";
 import { Lattice } from "./lattice";
-import { Nearby, Veil, changesOf, orderOf, sameShell } from "./retouch";
+import {
+  Nearby,
+  Veil,
+  changesOf,
+  latticeFor,
+  orderOf,
+  sameShell,
+} from "./retouch";
 import { SAMPLES } from "./samples";
 import { addThing, moveThing, removeThing, ridersOf } from "./things";
 import { type Baked, type Job, work } from "./workshop";
@@ -275,5 +282,22 @@ describe("la lumière d'un objet qu'on vient de poser", () => {
     const out = new Float32Array(STRIDE).fill(7);
     nearby.at(90, 1, 90, out);
     expect([...out]).toEqual([1, 0, 0, 0, 1, 1, 1, 0]);
+  });
+
+  it("gardent la même grille tant que les salles ne changent pas", () => {
+    const { moyenne: plan } = SAMPLES;
+    const first = latticeFor(plan, null);
+    expect(latticeFor(plan, first)).toBe(first);
+    let last = first;
+    for (let i = 0; i < 3; i++) {
+      const next = { ...plan, things: plan.things!.slice(i + 1) };
+      last = latticeFor(next, last);
+      expect(last.plan).toBe(next);
+      expect(last.halls).toBe(first.halls);
+      // (elles ne s'enfilent pas l'une sur l'autre)
+      expect(Object.getPrototypeOf(last)).toBe(first);
+    }
+    const larger = { ...plan, halls: plan.halls.slice(1) };
+    expect(latticeFor(larger, last).halls).not.toBe(first.halls);
   });
 });
