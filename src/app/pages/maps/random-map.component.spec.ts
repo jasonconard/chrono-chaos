@@ -11,6 +11,10 @@ import type { Orbit } from "../../render/orbit";
 import { BOARDS, type Board } from "../editor/board";
 import { RandomMapComponent } from "./random-map.component";
 
+/** Toujours une petite carte : l'écran ne regarde que le vœu */
+const small = (wish: Wish, seed: number) =>
+  invent({ ...wish, extent: 20 }, seed);
+
 /** Un ouvrier qui attend qu'on lui dise de répondre, ou d'échouer */
 class Hand {
   onmessage: ((event: { data: unknown }) => void) | null = null;
@@ -25,7 +29,7 @@ class Hand {
     const job = this.jobs.at(-1)!;
     this.onmessage?.({
       data:
-        job.type === "invent" ? invent(job.wish, job.seed) : { triangles: 9 },
+        job.type === "invent" ? small(job.wish, job.seed) : { triangles: 9 },
     });
   }
 }
@@ -214,7 +218,7 @@ describe("une carte au hasard", () => {
     const [first, last] = invents() as Extract<Job, { type: "invent" }>[];
     expect(invents()).toHaveLength(2);
     expect(last!.seed).not.toBe(first!.seed);
-    expect(board.shown[0]!.plan).toEqual(invent(last!.wish, last!.seed));
+    expect(board.shown[0]!.plan).toEqual(small(last!.wish, last!.seed));
     // (relancé pendant que la maquette se fait : elle ne se montre pas)
     await press("Relancer");
     board.hand.toil();

@@ -333,7 +333,11 @@ export function withEnd(
 }
 
 /** Chaque bout d'un téléporteur regarde là où il y a de la place */
-function turnedOut(plan: Blueprint, lattice: Lattice, gadget: Gadget): Gadget {
+export function turnedOut(
+  plan: Blueprint,
+  lattice: Lattice,
+  gadget: Gadget,
+): Gadget {
   return {
     ...gadget,
     to: gadget.to ?? openWay(plan, lattice, gadget),

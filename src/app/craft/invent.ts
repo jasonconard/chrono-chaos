@@ -13,6 +13,7 @@ import { painted } from "./invent/soils";
 import { street } from "./invent/street";
 import { valley } from "./invent/valley";
 import { weightOf } from "./invent/weight";
+import { rigged } from "./invent/works";
 import { FULL } from "./model";
 import { LONGEST_MAP_NAME } from "./read";
 import { repairAll } from "./repair";
@@ -60,7 +61,7 @@ export function invent(wish: Wish, seed: number): Blueprint {
     const plan = minor ? repairAll(first) : first;
     const { length: faults } = inspect(plan).faults;
     if (faults === 0) {
-      return plan;
+      return rigged(plan, new Dice(seed * 15_485_863 + k));
     }
     if (!best || faults < best.faults) {
       best = { plan, faults };
