@@ -4,6 +4,7 @@ import { SAMPLES } from "../../craft/samples";
 import { loadLoadout } from "../../game/loadout";
 import { MemoryShelf, SHELF } from "../../game/map-shelf";
 import { UiFeel } from "../../shared/ui-feel";
+import { VERSION_NAME } from "../../shared/release-notes";
 import { TitleComponent } from "./title.component";
 
 describe("l'écran titre", () => {
@@ -233,6 +234,13 @@ describe("l'écran titre", () => {
       page.querySelector<HTMLButtonElement>("button.plate")!.click();
       expect(loadLoadout()).toMatchObject({ map: "castle", mine: null });
     });
+  });
+
+  it("dit sa version, tout petit", async () => {
+    const { page } = await show();
+    expect(page.querySelector(".version")?.textContent).toBe(
+      `v${VERSION_NAME}`,
+    );
   });
 
   it("lance le jeu", async () => {

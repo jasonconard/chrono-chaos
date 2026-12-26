@@ -1,4 +1,5 @@
 import { Injectable, computed, signal } from "@angular/core";
+import { isIos } from "./ios";
 
 /** L'offre d'installation du navigateur (Chrome, Edge, Android) */
 interface InstallPromptEvent extends Event {
@@ -16,9 +17,7 @@ export class PwaInstallService {
   );
   readonly installed = signal(standalone());
   /** Pas d'offre sur iOS : l'ajout se fait par le menu Partager */
-  readonly ios =
-    /iphone|ipad|ipod/i.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  readonly ios = isIos();
   readonly canPrompt = computed(
     () => !this.installed() && this.prompt() !== null,
   );

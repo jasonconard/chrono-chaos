@@ -165,7 +165,7 @@ Dans la ville, une ruelle passe derrière chaque rangée. `sim/town.spec.ts` vé
 
 ## Gyroscope et vibrations
 
-Le gyroscope et les vibrations se règlent dans les réglages, depuis le menu ou la pause. Le gyroscope a une jauge à 16 crans : à « ×1 » le regard tourne autant que le téléphone, à « ×4 » quatre fois plus, et le premier cran l'éteint. L'app démarre sur « ×2 », un navigateur sur « Non » (il doit d'abord demander l'accès). L'app Android lit le capteur 200 fois par seconde et dose la force des vibrations ; un navigateur mobile fait les deux plus simplement, et l'iPad ne vibre pas.
+Le gyroscope et les vibrations se règlent dans les réglages, depuis le menu ou la pause. Le gyroscope a une jauge à 16 crans : à « ×1 » le regard tourne autant que le téléphone, à « ×4 » quatre fois plus, et le premier cran l'éteint. L’app démarre sur « ×2 », un navigateur sur « Non » (il doit d’abord demander l’accès). L’app Android lit le capteur 200 fois par seconde et dose la force des vibrations. Un navigateur ne donne qu’une soixantaine de mesures : `src/app/input/web-motion.ts` répartit la rotation sur chaque image et stabilise la verticale. L’iPad ne vibre pas.
 
 Les menus aussi répondent, par un son et une vibration (`src/app/shared/ui-feel.ts`) : le service écoute toute la page et reconnaît le bouton touché, donc un nouveau bouton n'a rien à ajouter. `data-cue` impose un autre retour. Les sons suivent « Volume » et « Tirs et bruits ».
 

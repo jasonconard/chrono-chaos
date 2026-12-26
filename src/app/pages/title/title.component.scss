@@ -141,6 +141,15 @@ main > .gear {
   font-size: 1.3rem;
 }
 
+main > .version {
+  position: absolute;
+  right: 10px;
+  bottom: 2px;
+  font-size: 0.65rem;
+  line-height: 1.1;
+  opacity: 0.55;
+}
+
 main > .install {
   position: absolute;
   right: max(var(--safe-x), 2.4vw);

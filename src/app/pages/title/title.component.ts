@@ -21,6 +21,7 @@ import { goImmersive } from "../../shared/immersive";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { PortalComponent, SHIFT_MS } from "../../shared/portal.component";
 import { PwaInstallService } from "../../shared/pwa-install.service";
+import { VERSION_NAME } from "../../shared/release-notes";
 import { UiFeel } from "../../shared/ui-feel";
 import { CASTS } from "../../sim/cast";
 import { HORDE_MAPS, MAPS, MAP_IDS, MapId, mostBots } from "../../sim/maps";
@@ -53,6 +54,7 @@ export class TitleComponent {
   /** (sans nom, le temps de la retrouver) */
   protected readonly map = signal(this.mine ? "…" : this.official());
   protected readonly count = CASTS.length;
+  protected readonly version = VERSION_NAME;
   protected readonly maps = MAPS;
   protected readonly ids = MAP_IDS;
   /** La carte dans l'horloge, et celle qui la remplace pendant le parasite */
