@@ -234,7 +234,7 @@ Les vitres, cloisons intérieures comprises, et plus de deux cents petits objets
 | --- | --- | --- |
 | <img src="images/tour-atrium.webp" width="260" alt="Atrium"> | **Atrium** | Le sapin monte sur trois étages, un petit train tourne autour. Des coursives, on voit tout, et tout le monde vous voit. |
 | <img src="images/tour-bureaux.webp" width="260" alt="Open space"> | **Open space** | Cloisons basses pour s'abriter, un trou au plafond, une piste de course pour chaises de bureau. |
-| <img src="images/tour-serveurs.webp" width="260" alt="Serveurs"> | **Serveurs** | Sombre et étroit. Ne pas débrancher. |
+| <img src="images/tour-serveurs.webp" width="260" alt="Serveurs"> | **Serveurs** | Sombre et étroit. Deux portes sur l'atrium, une à chaque bout de la baie, et une vers chaque pièce voisine : on n'y est jamais coincé. Ne pas débrancher. |
 | <img src="images/tour-patron.webp" width="260" alt="Bureau du patron"> | **Bureau du patron** | Deux portraits de lui, son buste en or, sa maquette, son coffre ouvert. |
 | <img src="images/tour-chantier.webp" width="260" alt="Chantier"> | **Chantier** | Bâches, échafaudages, un crochet qui se balance, et le vide au bout. |
 

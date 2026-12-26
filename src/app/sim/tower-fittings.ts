@@ -722,7 +722,8 @@ for (const [x, y, z, face] of [
   [5.2, LOW, -6.47, "S"],
   [12.2, LOW, -6.47, "S"],
   [14.6, LOW, -6.47, "S"],
-  [-9.6, MID, -6.47, "S"],
+  // (entre la porte de la cuisine et celle des serveurs)
+  [-10.15, MID, -6.47, "S"],
   [-2.2, MID, -6.47, "S"],
   [4.6, MID, -6.47, "S"],
   [-10.13, MID, -8, "W"],

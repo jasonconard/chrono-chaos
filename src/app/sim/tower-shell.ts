@@ -327,7 +327,9 @@ wall(
   [-19.65, 19.65],
   [
     ...[door(-19.2, -17.6), glass(-16.6, -13.4), door(-12.4, -10.8)],
-    ...[door(-1.2, 0.4), glass(-7.6, -3.4), door(6, 7.6)],
+    // (les serveurs : une porte à chaque bout de leur baie)
+    ...[door(-9.5, -7.9), glass(-7.6, -3.4), door(-1.2, 0.4)],
+    door(6, 7.6),
     ...[glass(9.9, 14.9), door(16.4, 18)],
   ],
 );

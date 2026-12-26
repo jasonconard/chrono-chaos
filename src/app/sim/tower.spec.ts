@@ -283,6 +283,7 @@ describe("la tour", () => {
       [7.2, LOW, -6.7, ROOMS.caterer],
       [-18.4, MID, -6.7, ROOMS.kitchen],
       [-0.4, MID, -6.7, ROOMS.servers],
+      [-8.7, MID, -6.7, ROOMS.servers],
       [6.8, MID, -6.7, ROOMS.copier],
       [17.2, MID, -6.7, ROOMS.corner],
       [-18.4, MID, 6.7, ROOMS.glassWest],
@@ -300,6 +301,34 @@ describe("la tour", () => {
       expect([x, y, z, ...open]).toEqual([x, y, z, true, true]);
     }
   }, 20_000);
+
+  it("ouvre deux portes de l'atrium à la salle des serveurs, une à chaque bout", () => {
+    const plug = (min: Block["min"], max: Block["max"]): Block => ({
+      ...{ look: "crate", min, max },
+    });
+    // (sa baie sur l'atrium, brisée, s'enjambe aussi)
+    const bay = plug([-7.65, MID, -7.4], [-3.35, MID + 2.8, -6]);
+    /** Ses quatre portes : les deux de l'atrium, la cuisine, les photocopies */
+    const doors = {
+      west: plug([-9.7, MID, -7.4], [-7.7, MID + 2.4, -5.6]),
+      south: plug([-1.4, MID, -7.4], [0.6, MID + 2.4, -5.6]),
+      kitchen: plug([-11.6, MID, -13.8], [-9.6, MID + 2.4, -11.8]),
+      copies: plug([4, MID, -10.6], [5.8, MID + 2.4, -8.6]),
+    };
+    for (const only of ["west", "south"] as const) {
+      const shut = Object.entries(doors)
+        .filter(([name]) => name !== only)
+        .map(([, block]) => block);
+      const other = new Nav([...TOWER.blocks, bay, ...shut], TOWER.leap);
+      expect([
+        ...[only, reach(ROOMS.atrium, ROOMS.servers, other)],
+        reach(ROOMS.servers, ROOMS.atrium, other),
+      ]).toEqual([only, true, true]);
+    }
+    const sealed = [...TOWER.blocks, bay, ...Object.values(doors)];
+    const none = new Nav(sealed, TOWER.leap);
+    expect(reach(ROOMS.servers, ROOMS.atrium, none)).toBe(false);
+  });
 
   it("laisse descendre par chaque trou du plancher, d'un étage à la fois", () => {
     for (const [x0, z0, x1, z1, y] of Object.values(HOLES)) {
