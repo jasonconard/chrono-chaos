@@ -6,4 +6,5 @@ export const COPIES: Readonly<
   Partial<Record<MapId, () => Promise<Blueprint>>>
 > = {
   town: () => import("./town").then((one) => one.TROU_LES_MOUCHES),
+  castle: () => import("./castle").then((one) => one.FROIDECUISSE_BIS),
 };

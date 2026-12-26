@@ -3,6 +3,7 @@
  * ce que coûte un pas de simulation. Une carte officielle se mesure de la même façon.
  *
  *     node tools/craft-bots.mjs moyenne town     (5 parties de 3 min chacune)
+ *     node tools/craft-bots.mjs copie-town       (une carte du jeu, refaite en modules)
  *     node tools/craft-bots.mjs valley-40-3      (forme, taille, graine : 2 parties)
  */
 import { build } from "esbuild";
@@ -11,6 +12,7 @@ const { outputFiles } = await build({
   stdin: {
     contents: `
 export { SAMPLES } from "./src/app/craft/samples";
+export { COPIES } from "./src/app/craft/copies";
 export { SHAPES, invent } from "./src/app/craft/invent";
 export { houseVolume } from "./src/app/craft/house-list";
 export { Lattice } from "./src/app/craft/lattice";
@@ -41,7 +43,9 @@ for (const id of process.argv.slice(2)) {
   const drawn = sim.SHAPES.includes(shape);
   const plan = drawn
     ? sim.invent({ shape, extent: +extent, soil }, +seed)
-    : sim.SAMPLES[id];
+    : shape === "copie"
+      ? await sim.COPIES[extent]()
+      : sim.SAMPLES[id];
   const games = drawn ? 2 : 5;
   const room = plan ? sim.buildRoom(plan) : sim.ARENAS[id];
   const nav = sim.navIn(room);
