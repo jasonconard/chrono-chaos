@@ -18,6 +18,35 @@ const box = (piece: string) =>
   [Math.min, Math.max].flatMap((far) =>
     [0, 1, 2].map((k) => far(...points(piece).map((p) => p[k]!))),
   );
+/** Ce qui remplit une ouverture : l'aire de ce qui regarde la salle, et de son dos (m²) */
+function filling(piece: string, top: number): { front: number; back: number } {
+  const area = { front: 0, back: 0 };
+  for (const { places, index } of partsOf(kit, piece)!) {
+    for (let i = 0; i < index.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => [
+        ...places.subarray(3 * index[i + k]!, 3 * index[i + k]! + 3),
+      ]) as [number[], number[], number[]];
+      const all = [a, b, c];
+      const flat = all.every((p) => Math.abs(p[2]! - a[2]!) < 1e-4);
+      const within = all.every(
+        ([x, y]) => x! > 0.17 && x! < 1.83 && y! >= 2 - 1e-4 && y! < top + 1e-3,
+      );
+      if (!flat || !within) {
+        continue;
+      }
+      const turn =
+        ((b[0]! - a[0]!) * (c[1]! - a[1]!) -
+          (b[1]! - a[1]!) * (c[0]! - a[0]!)) /
+        2;
+      if (turn < 0 && a[2]! < 0.02) {
+        area.back -= turn;
+      } else if (turn > 0 && Math.abs(a[2]! - HALF) < 1e-3) {
+        area.front += turn;
+      }
+    }
+  }
+  return area;
+}
 const sides = (name: string) => [`mur-${name}`, `facade-${name}`];
 /** Un raccord, et le bas de son arc (m) */
 const ARCHED = [
@@ -85,15 +114,25 @@ describe("le kit du château", () => {
     }
   });
 
-  it("une arche contre celle du western : la sienne est toujours dessous, et fermée derrière", () => {
+  it("ce qui remplit le haut d'un arc a son dos, qu'on voit de la salle d'à côté", () => {
+    for (const [name, { high }] of ARCHED) {
+      for (const piece of sides(name)) {
+        const { front, back } = filling(`castle/${piece}`, high);
+        expect([piece, front > 0.05]).toEqual([piece, true]);
+        expect([piece, back]).toEqual([piece, expect.closeTo(front, 3)]);
+      }
+    }
+  });
+
+  it("son arche reste sous celle du western : rien à voir entre les deux", () => {
     const curve = (x: number) =>
       2.45 + 0.4 * Math.sin((Math.PI * (x - HALF)) / (2 - 2 * HALF));
-    const back = points("castle/mur-arche").filter(
-      ([x, , z]) => x! > HALF && x! < 2 - HALF && z! > 0.001 && z! < 0.02,
+    const inside = points("castle/mur-arche").filter(
+      ([x, y, z]) => x! > 0.2 && x! < 1.8 && y! > 2 && z! === 0,
     );
-    expect(back.length).toBeGreaterThan(0);
-    for (const x of new Set(back.map((p) => p[0]!))) {
-      const under = back.filter((p) => p[0] === x).map((p) => p[1]!);
+    expect(inside.length).toBeGreaterThan(0);
+    for (const x of new Set(inside.map((p) => p[0]!))) {
+      const under = inside.filter((p) => p[0] === x).map((p) => p[1]!);
       expect(Math.min(...under)).toBeLessThan(curve(x) + 0.02);
     }
   });

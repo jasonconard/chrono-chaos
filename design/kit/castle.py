@@ -23,9 +23,10 @@ def pan(k,x0,x1,y0,y1,z,slot,top=T):
     cut=lambda a,b:[a]+[q for q in range(-1,5) if a+1e-6<q<b-1e-6]+[b]; X,Y=cut(x0,x1),cut(y0,y1)
     for a,b in zip(X,X[1:]):
         for c,d in zip(Y,Y[1:]): uv=level(d,top); j=2*math.floor(a/2+1e-6); k.face([(a,c,z),(b,c,z),(b,d,z),(a,d,z)],slot,[uv(x-j,y) for x,y in((a,c),(b,c),(b,d),(a,d))])
-def ramp(k,x0,x1,y0,z0,y1,z1,slot):
-    """un biseau, d'un metre en un metre : du bord bas au bord haut"""
-    X=[x0]+[q for q in(1,) if x0+1e-6<q<x1-1e-6]+[x1]; [k.quad((a,y0,z0),(b,y0,z0),(b,y1,z1),(a,y1,z1),slot,cut=1) for a,b in zip(X,X[1:])]
+def ramp(k,x0,x1,y0,z0,y1,z1,slot,top):
+    """un biseau, d'un metre en un metre : du bord bas au bord haut ; sa matiere continue celle du mur"""
+    X=[x0]+[q for q in(1,) if x0+1e-6<q<x1-1e-6]+[x1]; uv=level(max(y0,y1),top)
+    for a,b in zip(X,X[1:]): k.face([(a,y0,z0),(b,y0,z0),(b,y1,z1),(a,y1,z1)],slot,[uv(a,y0),uv(b,y0),uv(b,y1),uv(a,y1)])
 def turned(k,f,go):
     """les faces que pose f, deplacees par go : un point -> un point"""
     q=Kit(); f(q); [k.face([go(*p) for p in pts],s,u) for pts,s,u in q.f]
@@ -35,13 +36,13 @@ FOOT,BASE,BAND,CROWN,E=.3,.45,3.6,3.24,.035   # soubassement dedans, dehors ; ba
 def skin(k,x0,x1,out,y0=0,y1=9):
     """la peau d'un mur entre deux hauteurs"""
     foot,slot=(BASE,'base') if out else (FOOT,'skirt'); z=H+E
-    if y0<foot-.05: pan(k,x0,x1,0,foot-.05,z,slot,foot); ramp(k,x0,x1,foot-.05,z,foot,H,slot)
+    if y0<foot-.05: pan(k,x0,x1,0,foot-.05,z,slot,foot); ramp(k,x0,x1,foot-.05,z,foot,H,slot,foot)
     for a,b,s in((BASE,BAND,'siding'),) if out else ((FOOT,1,'low'),(1,CROWN,'high')):
         a,b=max(a,y0),min(b,y1)
         if b-a>1e-6: pan(k,x0,x1,a,b,H,s)
     if y1>4:
-        if out: ramp(k,x0,x1,BAND,H,BAND,z,'band'); pan(k,x0,x1,BAND,STOREY,z,'band',STOREY)
-        else: ramp(k,x0,x1,CROWN,H,CROWN+.07,z,'crown'); pan(k,x0,x1,CROWN+.07,TALL,z,'crown')
+        if out: ramp(k,x0,x1,BAND,H,BAND,z,'band',STOREY); pan(k,x0,x1,BAND,STOREY,z,'band',STOREY)
+        else: ramp(k,x0,x1,CROWN,H,CROWN+.07,z,'crown',T); pan(k,x0,x1,CROWN+.07,TALL,z,'crown')
 # ---- ouvertures : un arc brise dans le rectangle du western, qui arrete toujours corps et balles comme lui
 MID=1; HALFW=MID-W0; BOW=((0,0),(.12,.37),(.45,.73),(1,1))   # la moitie d'un arc : de la naissance (cote du mur) a la pointe
 def bow(spring,top): return [(W0+HALFW*s,spring+(top-spring)*t) for s,t in BOW]
@@ -53,26 +54,27 @@ def outer(p,w):
 def mirror(k,f):
     """f pose la moitie gauche ; la droite en est le reflet"""
     q=Kit(); f(q); [(k.face(pts,s,u),k.face([(2-x,y,z) for x,y,z in pts][::-1],s,u[::-1])) for pts,s,u in q.f]
-def arched(k,out,y0,spring,top,w=.1):
+def arched(k,out,y0,spring,top,pane=False,w=.1):
     """le mur autour d'une ouverture : piedroits harpes, arc, clef ; le dos du remplissage se voit d'une salle d'un autre univers"""
-    s,m=('casing','siding') if out else ('trim','high'); z=H+(.055 if out else .045); L=bow(spring,top); O=outer(L,w); uv=level(top)
+    s,m=('casing','siding') if out else ('trim','high'); z=H+(.055 if out else .045); L=bow(spring,top); O=outer(L,w); uv=level(top); d=.012 if pane else 0   # (devant la vitre, qui est au milieu du mur)
     skin(k,0,W0,out); skin(k,W1,2,out); skin(k,W0,W1,out,top)
     if y0: skin(k,W0,W1,out,0,y0)
     def half(q):
         for i,((a,ya),(b,yb)) in enumerate(zip(L,L[1:])):
-            F=[(a,ya),(b,yb),(b,top),(a,top)][:4 if yb<top-1e-6 else 3]
-            if yb>top-1e-6: F=[(a,ya),(b,yb),(a,top)]
-            q.face([(x,y,H) for x,y in F],m,[uv(x,y) for x,y in F]); q.face([(x,y,.012) for x,y in F][::-1],m,[uv(x,y) for x,y in F][::-1])
-            (c,yc),(d,yd)=O[i],O[i+1]; q.quad((a,ya,z),(b,yb,z),(d,yd,z),(c,yc,z),s); q.quad((c,yc,z),(d,yd,z),(d,yd,H),(c,yc,H),s); q.quad((b,yb,z),(a,ya,z),(a,ya,0),(b,yb,0),s)
+            F=[(a,ya),(b,yb),(b,top),(a,top)] if yb<top-1e-6 else [(a,ya),(b,yb),(a,top)]
+            q.face([(x,y,H) for x,y in F],m,[uv(x,y) for x,y in F]); q.face([(x,y,d) for x,y in F][::-1],m,[uv(x,y) for x,y in F][::-1])
+            (c,yc),(e,ye)=O[i],O[i+1]; q.quad((a,ya,z),(b,yb,z),(e,ye,z),(c,yc,z),s); q.quad((c,yc,z),(e,ye,z),(e,ye,H),(c,yc,H),s); q.quad((b,yb,z),(a,ya,z),(a,ya,0),(b,yb,0),s)
         q.box((W0-w,y0,H-.01),(W0,spring,z),s,'NETB'); q.quad((W0,y0,z),(W0,y0,0),(W0,spring,0),(W0,spring,z),s,cut=1)
         for n in range(9):   # les pierres longues, une sur deux
             b=spring-n-.5; a=max(b-.5,y0)
-            if b-a>.1: q.box((W0-.155,a,H-.01),(W0-w,b,z),s,'NE'+('B' if a<.01 else ''))
+            if b-a>.1: q.box((.001,a,H-.01),(W0-w,b,z),s,'NE'+('B' if a<.01 else ''))
+        if pane: q.quad((W0,spring,d),(W0,spring,0),(W0,top,0),(W0,top,d),s); q.quad((MID,top,d),(W0,top,d),(W0,top,0),(MID,top,0),s)
     mirror(k,half)
+    if pane and not y0: k.box((W0,0,0),(W1,.03,z),s,'NEWB',cut=2)   # (le sol s'arrete au nu du mur : un seuil)
     if y0: k.box((W0-.17,y0-.09,0),(W1+.17,y0,z+.05),s,'N',cut=2)
     f=[(MID-.07,top-.02),(MID+.07,top-.02),(MID+.1,top+w+.07),(MID-.1,top+w+.07)]; g=z+.02; k.face([(x,y,g) for x,y in f],s,[(x-.9,top+.2-y) for x,y in f])   # la clef
     for a,b in zip(f,f[1:]+f[:1]): k.quad((*b,g),(*a,g),(*a,H-.01),(*b,H-.01),s)
-SPANS=dict(porte=(0,2,2.5),fenetre=(1,2,2.5),vitre=(BASE,2.2,2.75),arche=(0,2.05,2.85),baie=(0,2.3,3.1))   # pied, naissance de l'arc, pointe ; plomb et vitrail sont a la vitre (src/app/render/glass-view.ts)
+SPANS=dict(porte=(0,2,2.5),fenetre=(1,2,2.5,True),vitre=(BASE,2.2,2.75,True),arche=(0,2.05,2.85),baie=(0,2.3,3.1,True))   # pied, naissance de l'arc, pointe, vitre ; plomb et vitrail sont a la vitre (src/app/render/glass-view.ts)
 for out in(False,True):
     pre='facade' if out else 'mur'
     piece(pre)(lambda k:skin(k,0,1,out))
