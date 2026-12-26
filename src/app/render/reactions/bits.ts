@@ -39,6 +39,8 @@ export interface Recipe {
   /** Il se balance, d'autant (m/s) */
   readonly sway: number;
   readonly lives: number;
+  /** Puis l'objet ne répond plus, d'autant en plus (s) */
+  readonly sulks?: number;
   /** Il tourne sur lui-même */
   readonly spins?: true;
 }
@@ -94,6 +96,30 @@ const quaver = (): BufferGeometry =>
     ]),
   );
 
+/** Une arête de poisson : sa tête, son épine, et trois côtes */
+const bones = (): BufferGeometry =>
+  plain(
+    mergeGeometries([
+      new CylinderGeometry(0.012, 0.06, 0.09, 3)
+        .rotateZ(Math.PI / 2)
+        .translate(-0.15, 0, 0),
+      new BoxGeometry(0.26, 0.016, 0.016),
+      ...[-0.05, 0.01, 0.07].map((x, i) =>
+        new BoxGeometry(0.014, 0.13 - i * 0.03, 0.014).translate(x, 0, 0),
+      ),
+      new BoxGeometry(0.03, 0.09, 0.012).translate(0.14, 0, 0),
+    ]),
+  );
+
+/** Le savon : du canard de la villa à la cuve de la blanchisserie */
+const SOAP: Recipe = {
+  shape: () => plain(new IcosahedronGeometry(0.075, 1)),
+  tones: ["#ffffff", "#cfeeff", "#f4d8ff"],
+  clear: 0.6,
+  ...{ count: 14, every: 0.05, from: "top", out: 0, side: 0.5, up: 0.6 },
+  ...{ pull: -0.4, most: 0.9, sway: 0.4, lives: 2.4 },
+};
+
 export const RECIPES = {
   /** Une armure : des boulons et des écrous */
   clang: {
@@ -139,18 +165,49 @@ export const RECIPES = {
     ...{ pull: -0.4, most: 1.2, sway: 0.5, lives: 2.4 },
   },
   /** Un canard de bain : des bulles de savon */
-  quack: {
-    shape: () => plain(new IcosahedronGeometry(0.075, 1)),
-    tones: ["#ffffff", "#cfeeff", "#f4d8ff"],
-    clear: 0.6,
-    ...{ count: 14, every: 0.05, from: "top", out: 0, side: 0.5, up: 0.6 },
-    ...{ pull: -0.4, most: 0.9, sway: 0.4, lives: 2.4 },
-  },
+  quack: SOAP,
+  /** Une cuve, une baignoire : plus de mousse, moins vexée */
+  suds: { ...SOAP, count: 18, side: 0.55 },
   /** Une plante : des feuilles, vexées */
   leaves: {
     shape: () => plain(new BoxGeometry(0.075, 0.17, 0.012)),
     tones: ["#5f9e45", "#85bd5a", "#3f7a3c"],
     ...{ count: 14, every: 0.01, from: "hit", out: 1.2, side: 1.5, up: 2.3 },
+    ...{ pull: 6, most: 0.7, sway: 0.5, lives: 4, spins: true },
+  },
+  /** Un bandit manchot : le gros lot, une pièce après l'autre */
+  coins: {
+    shape: () => plain(new CylinderGeometry(0.05, 0.05, 0.014, 8)),
+    tones: ["#f2c53d", "#ffe08a", "#d99a2b"],
+    ...{ count: 18, every: 0.045, from: "hit", out: 1.5, side: 0.8, up: 2.2 },
+    ...{ pull: 9, most: 9, sway: 0, lives: 3.6, spins: true },
+  },
+  /** Une batterie : ba-dam, tss, et trois croches */
+  drum: {
+    shape: quaver,
+    tones: ["#ffd98a", "#d8454f", "#2c2438"],
+    ...{ count: 3, every: 0.18, from: "top", out: 0, side: 0.4, up: 0.8 },
+    ...{ pull: -0.4, most: 1.2, sway: 0.4, lives: 2 },
+  },
+  /** Une poubelle, une caisse de poisson : des arêtes */
+  trash: {
+    shape: bones,
+    tones: ["#f6f1e2", "#e6dcc4"],
+    ...{ count: 5, every: 0.03, from: "top", out: 0.9, side: 0.7, up: 3 },
+    ...{ pull: 9, most: 9, sway: 0, lives: 3.4, spins: true },
+  },
+  /** Un chat : une touffe de poils, puis il boude */
+  meow: {
+    shape: () => plain(new BoxGeometry(0.02, 0.09, 0.02)),
+    tones: ["#26232e", "#3a3644", "#17151d"],
+    ...{ count: 12, every: 0.01, from: "hit", out: 0.9, side: 1.1, up: 1.8 },
+    ...{ pull: 5, most: 0.6, sway: 0.4, lives: 3, sulks: 4, spins: true },
+  },
+  /** Un pigeon : des plumes grises */
+  coo: {
+    shape: () => plain(new BoxGeometry(0.055, 0.14, 0.012)),
+    tones: ["#9aa3b8", "#c6ccda", "#5f8f78"],
+    ...{ count: 10, every: 0.012, from: "hit", out: 1, side: 1.2, up: 2.2 },
     ...{ pull: 6, most: 0.7, sway: 0.5, lives: 4, spins: true },
   },
 } as const satisfies Record<string, Recipe>;
@@ -206,9 +263,9 @@ export class Bits implements Reaction {
     if (this.busy[at]! > 0) {
       return false;
     }
-    const { count, every, lives, from, side, out, up } = this.recipe;
+    const { count, every, lives, from, side, out, up, sulks } = this.recipe;
     // (un fantôme revient quand l'autre est parti ; le reste, un peu avant)
-    this.busy[at] = count * every + (count === 1 ? lives : 0.5);
+    this.busy[at] = count * every + (count === 1 ? lives : 0.5) + (sulks ?? 0);
     const one = this.all[at]!;
     // (accroché au mur ou posé sur une table, tout tombe jusqu'au plancher de l'étage)
     const floor = Math.floor((one.y + 0.05) / STOREY) * STOREY + 0.03;

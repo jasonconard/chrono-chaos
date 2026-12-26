@@ -35,6 +35,14 @@ const HUMS: Readonly<Record<string, Voice>> = {
   "manor/fontaine": { name: "brew", reach: 5, up: 0.8 },
   "manor/machine": { name: "fans", reach: 3.5, up: 1 },
   "manor/ordinateur": { name: "fans", reach: 2.5, up: 1 },
+  // La ruelle : sa radio, son bar, et la vapeur des égouts
+  "alley/buffet-tsf": { name: "piano", reach: 4.5, up: 1.2 },
+  "alley/gramophone": { name: "piano", reach: 6, up: 0.6 },
+  "alley/comptoir-bar": { name: "crowd", reach: 5, up: 1.2 },
+  "alley/cuisiniere": { name: "fire", reach: 1.8, up: 0.6 },
+  "alley/alambic": { name: "brew", reach: 3, up: 0.8 },
+  "alley/cuve-lessive": { name: "brew", reach: 2, up: 0.8 },
+  "alley/plaque-egout": { name: "brew", reach: 1.4, up: 0.1 },
 };
 
 /** Les bêtes, et ce qui goutte, sonne ou grince de temps en temps ; la poule emprunte la voix de l'oie du château */
@@ -58,6 +66,17 @@ const BEASTS: Readonly<Record<string, Omit<Sound, "place">>> = {
   "manor/puits": { name: "drip", reach: 5, loud: 0.6, every: [6, 15] },
   "manor/evier": { name: "drip", reach: 4, loud: 0.5, every: [5, 13] },
   "manor/baignoire": { name: "drip", reach: 4, loud: 0.5, every: [6, 16] },
+  // La ruelle : l'eau de la pluie, l'horloge de la rue, le fer qui grince
+  "alley/flaque": { name: "drip", reach: 4.5, loud: 0.7, every: [5, 13] },
+  "alley/baignoire": { name: "drip", reach: 4, loud: 0.5, every: [6, 16] },
+  "alley/chateau-eau": { name: "drip", reach: 5, loud: 0.6, every: [6, 15] },
+  "alley/horloge": { name: "bell", reach: 18, loud: 0.5, every: [60, 110] },
+  "alley/horloge-parquet": {
+    ...{ name: "bell", reach: 9, loud: 0.3, every: [70, 130] },
+  },
+  "alley/girouette-chat": {
+    ...{ name: "sign", reach: 8, loud: 0.4, every: [25, 50] },
+  },
 };
 
 /** La musique d'une carte faite de modules ; nulle : le silence */

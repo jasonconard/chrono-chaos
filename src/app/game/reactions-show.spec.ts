@@ -80,6 +80,24 @@ describe("les objets touchés pendant une partie", () => {
     expect(names()).toEqual(["chime", "chord", "quack", "leaves"]);
   });
 
+  it("dans la ruelle aussi", () => {
+    const kinds = ["coins", "suds", "drum", "trash", "meow", "coo"] as const;
+    const { names, shoot } = setup(kinds.map((kind, i) => one(kind, i * 2)));
+    kinds.forEach((_, i) => shoot(i * 2));
+    expect(names()).toEqual([...kinds]);
+  });
+
+  it("un chat boude : plus rien pendant quelques secondes", () => {
+    const { names, shoot, run } = setup([one("meow", 0)]);
+    shoot(0);
+    run(2);
+    shoot(0);
+    expect(names()).toEqual(["meow"]);
+    run(4);
+    shoot(0);
+    expect(names()).toEqual(["meow", "meow"]);
+  });
+
   it("un tir à côté ne fait rien, ni un écran déjà cassé", () => {
     const { names, shoot } = setup();
     shoot(10);

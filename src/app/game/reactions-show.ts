@@ -24,6 +24,15 @@ interface Stagehands {
   readonly ear: () => Ear;
 }
 
+type Loose = keyof typeof RECIPES;
+/** Tout ce qui s'éparpille : une sorte d'objets, une recette */
+const bitsOf = (all: readonly Reactive[]) =>
+  Object.fromEntries(
+    (Object.keys(RECIPES) as Loose[]).map((kind) => [
+      ...[kind, new Bits(all, RECIPES[kind])],
+    ]),
+  ) as Record<Loose, Bits>;
+
 const SPARKS = ["#9fe0ff", "#dff3f7", "#ffd98a"] as const;
 
 /**
@@ -49,14 +58,7 @@ export class ReactionsShow {
       leak: new Leaks(all, (at, force) => this.play(at, "leak", force * 0.8)),
       sheets: new FlyingSheets(all),
       ring: new Rings(all, (at) => this.play(at, "ring", 0.9)),
-      ...{ clang: new Bits(all, RECIPES.clang) },
-      ...{ cluck: new Bits(all, RECIPES.cluck) },
-      ...{ brew: new Bits(all, RECIPES.brew) },
-      ...{ ghost: new Bits(all, RECIPES.ghost) },
-      ...{ chime: new Bits(all, RECIPES.chime) },
-      ...{ chord: new Bits(all, RECIPES.chord) },
-      ...{ quack: new Bits(all, RECIPES.quack) },
-      ...{ leaves: new Bits(all, RECIPES.leaves) },
+      ...bitsOf(all),
     };
     this.list = Object.values(this.views);
     for (const { root } of this.list) {
@@ -111,16 +113,10 @@ export class ReactionsShow {
       case "clang":
         effects.splat(spot, SPARKS[2]);
         return this.play(at, "clang", 1);
-      case "cluck":
-      case "brew":
-      case "ghost":
-      case "chime":
-      case "chord":
-      case "quack":
-      case "leaves":
-        return this.play(at, kind, 0.9);
       case "ring":
         return;
+      default:
+        return this.play(at, kind, 0.9);
     }
   }
 

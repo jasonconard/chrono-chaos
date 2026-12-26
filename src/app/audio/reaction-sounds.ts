@@ -122,6 +122,65 @@ export const REACTION_SOUNDS = {
     note(240, 120, 0.06, 0.4, 0.3),
     wobble([130, 88], 0.4, 0.42, [27, 0.18], 0.44),
   ],
+  /** Le gros lot : le bras, une clochette, et les pièces dans le bac */
+  coins: [
+    click(0, 700, 0.8),
+    note(180, 90, 0.1, 0.5),
+    ...row(3, [0.08, 0.32], (delay) => note(1320, 1310, 0.16, 0.2, delay)),
+    ...row(12, [0.22, 1.05], (delay, i) =>
+      note(1180 + ((i * 5) % 7) * 55, 1160, 0.06, 0.2, delay),
+    ),
+    ...row(12, [0.22, 1.05], (delay, i) =>
+      note(2500 + ((i * 5) % 7) * 90, 2480, 0.05, 0.05, delay),
+    ),
+    ...row(9, [0.26, 1.1], (delay) => hiss(2300, 0.04, 0.2, delay, 1.6)),
+  ],
+  /** De la mousse qui déborde : beaucoup de petites bulles */
+  suds: [
+    hiss(1700, 0.9, 0.12, 0, 0.8),
+    ...row(12, [0, 0.85], (delay, i) =>
+      note(
+        420 + ((i * 5) % 7) * 70,
+        760 + ((i * 3) % 7) * 80,
+        0.05,
+        0.22,
+        delay,
+      ),
+    ),
+  ],
+  /** Ba-dam, tss : comme après une mauvaise blague */
+  drum: [
+    note(210, 120, 0.14, 0.8),
+    click(0, 1100, 0.4),
+    note(150, 76, 0.2, 0.9, 0.17),
+    click(0.17, 800, 0.4),
+    hiss(2400, 0.6, 0.5, 0.42, 0.6),
+    note(3100, 3050, 0.4, 0.04, 0.42),
+  ],
+  /** Un couvercle de fer-blanc qui tourne sur lui-même avant de se coucher */
+  trash: [
+    hiss(1500, 0.06, 0.7, 0, 1),
+    ...[311, 466, 698].map((tone, i) =>
+      note(tone, tone * 0.98, 0.4 - i * 0.08, 0.34 - i * 0.08),
+    ),
+    ...[0.3, 0.48, 0.62, 0.73, 0.81, 0.87, 0.92].flatMap((delay, i) => [
+      note(440 + (i % 2) * 40, 420, 0.07, 0.3 - i * 0.03, delay),
+      click(delay, 1500, 0.3 - i * 0.03),
+    ]),
+  ],
+  /** Mi-aou, d'un chat qu'on dérange */
+  meow: [
+    wobble([560, 940], 0.2, 0.34, [7, 0.03]),
+    wobble([960, 420], 0.5, 0.38, [9, 0.05], 0.18),
+    wobble([1900, 860], 0.45, 0.06, [9, 0.05], 0.18),
+    hiss(1900, 0.2, 0.12, 0.62, 1),
+  ],
+  /** Rou-rou, et des ailes */
+  coo: [
+    wobble([330, 390], 0.24, 0.36, [24, 0.07]),
+    wobble([400, 320], 0.34, 0.36, [24, 0.08], 0.27),
+    ...row(6, [0.5, 0.9], (delay) => hiss(900, 0.05, 0.3, delay, 0.8)),
+  ],
 } as const satisfies Record<string, readonly Part[]>;
 
 export type ReactionSound = keyof typeof REACTION_SOUNDS;

@@ -14,7 +14,9 @@ export type ReactionKind =
   /** Au château : des boulons, des plumes, des bulles, et un fantôme qui s'envole */
   | ("clang" | "cluck" | "brew" | "ghost")
   /** À la villa : des rouages, des notes de musique, des bulles de savon, des feuilles */
-  | ("chime" | "chord" | "quack" | "leaves");
+  | ("chime" | "chord" | "quack" | "leaves")
+  /** Dans la ruelle : des pièces, des bulles, un roulement, des arêtes, un chat, un pigeon */
+  | ("coins" | "suds" | "drum" | "trash" | "meow" | "coo");
 
 interface Trait {
   readonly kind: ReactionKind;
@@ -74,6 +76,28 @@ export const REACTIONS: Traits = {
   "manor/cuves": [{ kind: "brew" }],
   "manor/plante-carnivore": [{ kind: "leaves" }],
   "manor/plante-geante": [{ kind: "leaves" }],
+  "alley/bouche-incendie": [{ kind: "leak" }],
+  "alley/chateau-eau": [{ kind: "leak" }],
+  "alley/cabine": [{ kind: "ring" }],
+  "alley/machine-sous": [{ kind: "coins" }],
+  "alley/classeurs": [{ kind: "sheets" }],
+  "alley/kiosque": [{ kind: "sheets" }],
+  "alley/boites-lettres": [
+    { kind: "sheets", box: [-0.88, 1.1, 0, 0.88, 1.5, 0.302] },
+  ],
+  "alley/cuve-lessive": [{ kind: "suds" }],
+  "alley/baignoire": [{ kind: "suds" }],
+  "alley/piano": [{ kind: "chord" }],
+  "alley/contrebasse": [{ kind: "chord" }],
+  "alley/batterie": [{ kind: "drum" }],
+  "alley/poubelles": [{ kind: "trash" }],
+  "alley/caisse-poisson": [{ kind: "trash" }],
+  "alley/chat": [{ kind: "meow" }],
+  "alley/pigeon": [
+    { kind: "coo", box: [-0.092, 0, -0.2, 0.092, 0.226, 0.187] },
+  ],
+  "alley/horloge-parquet": [{ kind: "chime" }],
+  "alley/horloge": [{ kind: "chime" }],
 };
 
 type Point = { readonly x: number; readonly y: number; readonly z: number };

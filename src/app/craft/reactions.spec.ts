@@ -179,6 +179,35 @@ describe("les objets qui réagissent aux balles", () => {
     expect(kinds("plante-geante", 0, 0.4)).toBe("leaves");
   });
 
+  it("dans la ruelle, une balle suffit à réveiller le décor", () => {
+    const kinds = (piece: string, high = 1, x = 5) => {
+      const plan = planOf({ piece: `alley/${piece}`, x: 5, z: 4 });
+      const all = reactiveIn(plan, NO_SHIFT);
+      const hit = touched(
+        ...([all, { x, y: high, z: 7 }, { x, y: high, z: 1 }] as const),
+      );
+      return hit && all[hit.at]!.kind;
+    };
+    expect(kinds("bouche-incendie", 0.5)).toBe("leak");
+    expect(kinds("chateau-eau", 2)).toBe("leak");
+    expect(kinds("cabine")).toBe("ring");
+    expect(kinds("machine-sous", 1.1, 5.3)).toBe("coins");
+    expect(kinds("classeurs")).toBe("sheets");
+    expect(kinds("kiosque", 0.8)).toBe("sheets");
+    expect(kinds("boites-lettres", 1.3)).toBe("sheets");
+    expect(kinds("cuve-lessive", 0.4)).toBe("suds");
+    expect(kinds("baignoire", 0.4)).toBe("suds");
+    expect(kinds("piano", 0.9)).toBe("chord");
+    expect(kinds("contrebasse", 0.5)).toBe("chord");
+    expect(kinds("batterie", 0.5)).toBe("drum");
+    expect(kinds("poubelles", 0.5, 4.7)).toBe("trash");
+    expect(kinds("caisse-poisson", 0.2)).toBe("trash");
+    expect(kinds("chat", 0.3)).toBe("meow");
+    expect(kinds("pigeon", 0.1)).toBe("coo");
+    expect(kinds("horloge-parquet")).toBe("chime");
+    expect(kinds("horloge", 2)).toBe("chime");
+  });
+
   it("chaque endroit est bien là où l'objet du kit a sa forme", () => {
     const kit = readKit(kitOnDisk());
     for (const [piece, traits] of Object.entries(REACTIONS)) {
