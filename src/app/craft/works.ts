@@ -20,6 +20,7 @@ import {
 import { shiftOf } from "./build-room";
 import type { Lattice } from "./lattice";
 import { eraOf } from "./rims";
+import { wallTint } from "./wall-tint";
 
 /** À quelle hauteur s'accroche ce qui va au mur (m) */
 export const HUNG = {
@@ -89,6 +90,8 @@ export function worksOf(
       const [i, j] = along === "x" ? [a, b] : [b, a];
       movers.push({
         ...{ kind, style, along, way: [0, 0, 0], by: wired(one) },
+        yaw: YAW[to],
+        ...(kind === "secret" ? { wall: wallTint(lattice, one, to) } : {}),
         min: [x - i, y, z - j],
         max: [x + i, y + LEAF.high, z + j],
       });

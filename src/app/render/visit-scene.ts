@@ -16,6 +16,7 @@ import type { CreatedRenderer } from "./renderer-factory";
 import { PHOTO, postcard } from "./snapshot";
 import { verticalFov } from "./fov";
 import { Stage } from "./stage";
+import { WorksView } from "./works-view";
 
 const fragileIn = ({ things = [] }: Blueprint): readonly Thing[] =>
   things.filter(breaks);
@@ -29,6 +30,8 @@ export class VisitScene {
   private readonly glass: GlassView | null;
   private readonly pickups: PickupsView | null;
   private props: PropsView;
+  /** Ses boutons, ses portes…, au repos ; nuls si elle n'en a pas */
+  private works: WorksView | null = null;
 
   private constructor(
     { room, plan }: Craft,
@@ -47,6 +50,10 @@ export class VisitScene {
     this.marks.root.position.set(shift[0], 0, shift[1]);
     this.add(this.view, this.kits, this.glass, this.pickups);
     this.add(this.props, this.marks, arsenal?.racks);
+    this.rig();
+    if (this.works) {
+      view.onLight = (nearby) => this.works?.soak(nearby);
+    }
   }
 
   /** Ce qui se casse, tel que montré */
@@ -72,7 +79,12 @@ export class VisitScene {
       return false;
     }
     if (craft.room !== this.world.room) {
+      const before = JSON.stringify(this.world.room.works);
       this.world = createWorld(craft.room);
+      // (les fils peuvent changer sans que rien d'autre ne bouge)
+      if (JSON.stringify(craft.room.works) !== before) {
+        this.rig();
+      }
     }
     const fragile = fragileIn(craft.plan);
     const same = fragile.every((one, k) => one === this.fragile[k]);
@@ -96,6 +108,7 @@ export class VisitScene {
     this.glass?.update(dt);
     this.pickups?.update(dt);
     this.props.update(dt);
+    this.works?.update(dt, null);
   }
 
   /** Ce qu'on a sous les yeux, sans le cadre de ce qu'on vise */
@@ -123,6 +136,15 @@ export class VisitScene {
     this.marks.dispose();
     this.arsenal?.dispose();
     this.stage.scene.children.slice().forEach((child) => disposeTree(child));
+  }
+
+  private rig(): void {
+    const { works } = this.world.room;
+    if (this.works) {
+      disposeTree(this.works.root);
+    }
+    this.works = works ? new WorksView(works, { glow: this.view.glow }) : null;
+    this.add(this.works);
   }
 
   private add(

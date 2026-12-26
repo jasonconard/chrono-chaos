@@ -48,6 +48,7 @@ import { PaintedSoils } from "./painted-soils";
 import { poolsOf } from "./pools-view";
 import { shadowOnly } from "./shadow-only";
 import { cliffOf } from "./soils";
+import type { Glow } from "./works/matter";
 
 /** Ce qu'il reste du ciel au fond d'une pièce sans fenêtre : on y voit encore */
 const INDOORS = 0.16;
@@ -79,6 +80,8 @@ interface Part {
 export class CraftView implements Decor {
   readonly root = new Group();
   onNoise: Decor["onNoise"] = null;
+  /** Sa lumière vient d'être refaite, pour ce qui n'y est pas soudé */
+  onLight: ((nearby: Nearby) => void) | null = null;
   private readonly power = [
     ...([uniform(1), uniform(1), uniform(1), uniform(1)] as const),
   ] as const;
@@ -176,6 +179,20 @@ export class CraftView implements Decor {
   /** La carte affichée et sa lumière, à garder pour une autre vue : rien ici ne l'abîme */
   get baked(): Baked {
     return this.last;
+  }
+
+  /** Sa lumière, pour ce qui y bouge sans être soudé (works-view.ts) */
+  get glow(): Glow {
+    const { made, light } = this.last;
+    return {
+      nearby: new Nearby(this.lattice, made.samples, light),
+      power: this.power,
+      bright: this.lamplight,
+    };
+  }
+
+  private get lamplight(): number {
+    return BRIGHT * LAMPLIGHT[this.craft.plan.mood?.hour ?? "dusk"];
   }
 
   /**
@@ -292,9 +309,13 @@ export class CraftView implements Decor {
       ),
       // (où les objets neufs prennent leur lumière)
       () => {
-        if (this.loose) {
-          this.loose.nearby = new Nearby(this.lattice, samples, light);
-          this.loose.show(this.missing, this.held);
+        if (this.loose || this.onLight) {
+          const nearby = new Nearby(this.lattice, samples, light);
+          this.onLight?.(nearby);
+          if (this.loose) {
+            this.loose.nearby = nearby;
+            this.loose.show(this.missing, this.held);
+          }
         }
         this.doors?.shine(samples, light);
         return null;
@@ -385,7 +406,6 @@ export class CraftView implements Decor {
     const lamp = attribute<"vec4">("lamp", "vec4");
     const tone = attribute<"vec4">("tone", "vec4");
     const color = this.sky.soak(paint.mul(kept.rgb));
-    const lamplight = BRIGHT * LAMPLIGHT[this.craft.plan.mood?.hour ?? "dusk"];
     const [one, two, three, four] = this.power;
     const glow = lamp.x
       .mul(lamp.x)
@@ -395,7 +415,9 @@ export class CraftView implements Decor {
       .add(lamp.w.mul(lamp.w).mul(four));
     material.colorNode = color;
     material.aoNode = mix(INDOORS, 1, kept.a);
-    material.emissiveNode = color.mul(vec3(tone.rgb)).mul(glow.mul(lamplight));
+    material.emissiveNode = color
+      .mul(vec3(tone.rgb))
+      .mul(glow.mul(this.lamplight));
     return material;
   }
 }

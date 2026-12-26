@@ -33,6 +33,10 @@ export interface MoverSpot {
   readonly way: readonly [x: number, y: number, z: number];
   /** Pour une porte : l'axe du mur. Elle monte dans son linteau */
   readonly along?: "x" | "z";
+  /** Pour une porte : vers où elle regarde, le dos à sa salle (rad) */
+  readonly yaw?: number;
+  /** Pour un passage secret : le mur de ce côté, ses planches couchées ou debout */
+  readonly wall?: { readonly tint: string; readonly lying: boolean };
   readonly by: Wired;
 }
 

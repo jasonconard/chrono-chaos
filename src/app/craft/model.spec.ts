@@ -7,8 +7,10 @@ import { landOf } from "./cliffs";
 import { modelOf, seenOf } from "./model";
 import type { Placed } from "./place-pieces";
 import { placePieces } from "./place-pieces";
+import { RESSORTS } from "./sample-works";
 import { SAMPLES } from "./samples";
 import { type Zone, weld } from "./weld";
+import { worksOf } from "./works";
 
 const kit = readKit(kitOnDisk());
 const plan = (halls: Hall[], more: Partial<Blueprint> = {}): Blueprint => ({
@@ -268,6 +270,14 @@ describe("la maquette", () => {
     // (sans terrain non plus, on ne voit pas à travers les murs)
     const names = cut(plan([room])).map(({ piece }) => piece);
     expect(names.filter((name) => name === "facade")).toHaveLength(16);
+  });
+
+  it("donne ses mécanismes, là où ils sont dans une partie", () => {
+    const model = modelOf(RESSORTS, kit, { level: 0, roofs: false });
+    expect(model.works).toEqual(worksOf(RESSORTS, new Lattice(RESSORTS)));
+    expect(model.works!.movers.length).toBeGreaterThan(0);
+    const plain = modelOf(SAMPLES.petite, kit, { level: 0, roofs: false });
+    expect(plain.works).toBeUndefined();
   });
 
   it("dit quel horizon entoure la carte, qui change la matière du terrain", () => {

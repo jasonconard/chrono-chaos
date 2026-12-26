@@ -110,7 +110,7 @@ export class GameRuntime {
   private readonly player: LocalPlayer;
   private readonly meter = new FrameMeter();
   private readonly loop = new FixedLoop((step) => {
-    this.shooting.troupe.remember();
+    this.shooting.remember();
     this.player.tick(step);
     this.tally?.step(step);
     this.tell();
