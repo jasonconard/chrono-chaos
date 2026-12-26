@@ -22,6 +22,7 @@ import type { Blueprint, Era, Thing } from "../craft/blueprint";
 import { breaks } from "../craft/breakables";
 import { shiftOf } from "../craft/build-room";
 import { CRAG } from "../craft/cliffs";
+import { isExtra } from "../craft/extras";
 import { readKit } from "../craft/kit";
 import { Lattice } from "../craft/lattice";
 import { Nearby, Veil, changesOf, orderOf, sameShell } from "../craft/retouch";
@@ -398,8 +399,8 @@ export class CraftView implements Decor {
       return !from || !known.get(from)!.has(thing);
     };
     this.missing = (plan.things ?? []).flatMap((thing) => {
-      // (ce qui se casse n'est jamais soudé : props-view.ts)
-      if (breaks(thing)) {
+      // (ce qui se casse ou qui vit n'est jamais soudé : props-view.ts, extras/)
+      if (breaks(thing) || isExtra(thing)) {
         return [];
       }
       const body = lacks(squareOf(thing.x + dx, thing.z + dz), thing);

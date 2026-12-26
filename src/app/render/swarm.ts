@@ -53,13 +53,18 @@ export class Swarm<Name extends string> {
     this.mesh.frustumCulled = false;
   }
 
+  /** Le rang de cette copie parmi toutes : son `who` */
+  rank(name: Name, i: number): number {
+    return this.first.get(name)! + i;
+  }
+
   /** Où est cette copie ; nul : on ne la voit pas */
   put(name: Name, i: number, matrix: Matrix4 | null): void {
-    this.places[this.first.get(name)! + i]!.copy(matrix ?? NOWHERE);
+    this.places[this.rank(name, i)]!.copy(matrix ?? NOWHERE);
   }
 
   /** Où est rangée cette copie, pour les tests */
   at(name: Name, i: number): Matrix4 {
-    return this.places[this.first.get(name)! + i]!;
+    return this.places[this.rank(name, i)]!;
   }
 }

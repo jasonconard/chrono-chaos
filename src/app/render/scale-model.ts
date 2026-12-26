@@ -37,6 +37,7 @@ import {
 } from "../craft/blueprint";
 import { LOW } from "../craft/caps";
 import { CRAG } from "../craft/cliffs";
+import { type Extra, extrasIn } from "../craft/extras-at";
 import type { Model } from "../craft/model";
 import type { Ray } from "../craft/pick";
 import type { Relief } from "../craft/relief";
@@ -45,6 +46,8 @@ import type { Zone } from "../craft/weld";
 import { CarriedView } from "./carried-view";
 import { Coats } from "./coats";
 import { discard, disposeTree } from "./dispose";
+import { ExtrasView } from "./extras/extras-view";
+import { Wardrobe } from "./extras/wardrobe";
 import { fetchSheet } from "./kit-sheet";
 import { type Carried, type Ghost, Marks, type Volume } from "./marks";
 import { type Hour, MODEL_LIGHTS } from "./moods";
@@ -110,6 +113,11 @@ export class ScaleModel {
     null;
   /** Leurs matières, à partir du premier */
   private fittings: Matters | null = null;
+  /** Ses bêtes et ses gens, immobiles, avec ceux qu'on tient ; nuls jusqu'au premier */
+  private extras: ExtrasView | null = null;
+  private settled: readonly Extra[] = [];
+  private lifted: readonly Thing[] = [];
+  private shift: readonly [number, number] = [0, 0];
   /** Rien d'eux au-dessus de l'étage regardé (m) */
   private readonly top = uniform(0);
   /** La matière du terrain suit l'horizon de la carte (soils.ts) */
@@ -210,6 +218,9 @@ export class ScaleModel {
     // (juste sous le plancher suivant : un téléporteur peut y être posé)
     this.top.value = shown.roofs ? 999 : (shown.level + 1) * STOREY - 0.02;
     this.equip(model);
+    this.settled = model.extras ?? [];
+    this.shift = shift;
+    this.populate();
     if (this.orbit.level !== shown.level) {
       this.orbit.level = shown.level;
     }
@@ -227,6 +238,8 @@ export class ScaleModel {
   /** Les objets qu'on tient, là où ils se poseraient ; `marks` : leur contour */
   carry(things: readonly Thing[], marks: Carried | null): void {
     this.held.show(things);
+    this.lifted = things;
+    this.populate();
     this.marks.carried(marks);
     this.wake();
   }
@@ -275,6 +288,7 @@ export class ScaleModel {
     this.orbit.onMove = () => undefined;
     this.marks.dispose();
     this.held.dispose();
+    this.extras?.dispose();
     this.clear();
     disposeTree(this.scene);
     this.fittings?.solid.dispose();
@@ -345,6 +359,20 @@ export class ScaleModel {
     }
     this.works?.view.root.position.set(-shift[0], 0, -shift[1]);
     this.works?.view.under(this.top.value);
+  }
+
+  /** Montre les figurants de la carte, et ceux qu'on tient, là où ils se poseraient */
+  private populate(): void {
+    const { settled, lifted, shift, top, deep, shade } = this;
+    const all = [...settled, ...extrasIn(lifted, shift)];
+    if (!this.extras && all.length > 0) {
+      const wake = () => this.wake();
+      this.extras = new ExtrasView(new Wardrobe(), { wake });
+      this.scene.add(this.extras.root);
+    }
+    this.extras?.root.position.set(-shift[0], 0, -shift[1]);
+    this.extras?.show(all);
+    this.extras?.under(top.value, shade.value < 1 ? deep.value : -Infinity);
   }
 
   private clear(): void {

@@ -1,6 +1,7 @@
 import { Injectable, inject, linkedSignal, untracked } from "@angular/core";
 import type { Era, Hall } from "../../craft/blueprint";
 import { DRESSES, type Paint } from "../../craft/dresses";
+import { isExtra } from "../../craft/extras";
 import { KITS, eraIn } from "../../craft/sheets";
 import { EditorState } from "./editor-state";
 
@@ -44,7 +45,7 @@ export class EraState {
     },
   });
 
-  /** Ce qui vient de cet univers, dans une liste de pièces */
+  /** Ce qui vient de cet univers, dans une liste de pièces ; les figurants vont partout */
   readonly mine = ({ id }: { readonly id: string }): boolean =>
-    eraIn(id) === this.era();
+    isExtra({ piece: id }) || eraIn(id) === this.era();
 }

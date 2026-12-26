@@ -15,6 +15,11 @@ import {
 export function discard(mesh: Mesh): void {
   mesh.removeFromParent();
   mesh.geometry.dispose();
+  forget(mesh);
+}
+
+/** Prévient three que cet objet ne servira plus ; sa géométrie et sa matière restent */
+export function forget(mesh: Mesh): void {
   const object: EventDispatcher<{ dispose: object }> = mesh as never;
   object.dispatchEvent({ type: "dispose" });
 }

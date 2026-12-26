@@ -87,6 +87,7 @@ import { Notices } from "./notices";
 import { Troupe } from "./troupe";
 import { WEAPON_NAMES } from "./weapon-names";
 import { whizOf } from "./whiz";
+import { ExtrasShow, extrasFor } from "./extras-show";
 import { ReactionsShow } from "./reactions-show";
 import { WorksShow } from "./works-show";
 
@@ -208,6 +209,8 @@ export class Shooting {
   private readonly works: WorksShow | null;
   /** Les écrans, téléphones et fontaines de la carte ; nul s'il n'y en a pas */
   private readonly reactions: ReactionsShow | null;
+  /** Les bêtes et les gens de la carte ; nul s'il n'y en a pas */
+  private readonly extras: ExtrasShow | null;
   private readonly props: PropsView;
   private readonly hazards: HazardsView;
   private readonly spot = new Vector3();
@@ -235,6 +238,7 @@ export class Shooting {
     private readonly targets: TargetsView,
     private readonly decor: Decor | null,
     readonly troupe: Troupe,
+    extras: Awaited<ReturnType<typeof extrasFor>>,
   ) {
     const craft = craftOf(world.room);
     const tune = TUNES[(craft && tuneOf(craft.plan.mood)) ?? world.room.id];
@@ -303,7 +307,7 @@ export class Shooting {
     const ear = () => troupe.focus.body;
     const fixtures = craft && fixturesIn(craft);
     const reactive = craft ? reactionsOf(craft.plan) : [];
-    const lit = (world.works && fixtures) || reactive.length > 0;
+    const lit = (world.works && fixtures) || reactive.length > 0 || extras;
     const glow = lit && decor instanceof CraftView ? decor.glow : undefined;
     this.works =
       world.works && fixtures
@@ -322,6 +326,10 @@ export class Shooting {
         : null;
     if (this.reactions) {
       stage.scene.add(this.reactions.root);
+    }
+    this.extras = extras && new ExtrasShow(extras, glow, world.room.blocks);
+    if (this.extras) {
+      stage.scene.add(this.extras.root);
     }
     this.props = new PropsView(world.props);
     stage.scene.add(this.props.root);
@@ -356,7 +364,7 @@ export class Shooting {
 
   static async load(stage: Stage, world: World): Promise<Shooting> {
     const arsenal = await Arsenal.load("assets/weapons/arsenal.glb");
-    const [hands, targets, decor, troupe] = await Promise.all([
+    const [hands, targets, decor, troupe, extras] = await Promise.all([
       HandsView.load("assets/weapons", arsenal),
       TargetsView.load(
         "assets/props/target.glb",
@@ -364,8 +372,12 @@ export class Shooting {
       ),
       dress(world),
       Troupe.load(stage, world, arsenal),
+      extrasFor(craftOf(world.room)?.plan),
     ]);
-    return new Shooting(stage, world, hands, arsenal, targets, decor, troupe);
+    return new Shooting(
+      ...([stage, world, hands, arsenal] as const),
+      ...([targets, decor, troupe, extras] as const),
+    );
   }
 
   /** Avant chaque pas de simulation : l'image tombe entre deux */
@@ -524,6 +536,7 @@ export class Shooting {
     this.drill?.update(dt, ahead, this.stage.camera);
     this.works?.update(dt, alpha);
     this.reactions?.update(dt);
+    this.extras?.update(dt, this.stage.camera);
     this.props.update(dt);
     this.hazards.update(dt, this.stage.camera);
     const peril = perilOf({ alive: me.alive, health: vigour(me) });
@@ -730,6 +743,7 @@ export class Shooting {
     this.arrows.clean();
     this.works?.reset();
     this.reactions?.reset();
+    this.extras?.reset();
     this.hands.play("Draw", this.world.me.weapon);
   }
 
@@ -761,6 +775,7 @@ export class Shooting {
     this.escort?.dispose();
     this.drill?.dispose();
     this.reactions?.dispose();
+    this.extras?.dispose();
     this.targets.dispose();
     this.troupe.dispose();
     this.hazards.dispose();
@@ -780,6 +795,7 @@ export class Shooting {
   private boom({ x, y, z }: { x: number; y: number; z: number }): void {
     this.effects.blast(x, y, z);
     this.at({ x, z }, "blast", 1.6);
+    this.extras?.blast({ x, y, z });
     const deep = depthAt(this.world.room, x, y, z);
     if (deep > 0) {
       this.drip(x, y + deep, z, true);
@@ -830,6 +846,11 @@ export class Shooting {
       this.haptics.play(down ? "down" : good ? "hit" : "shot");
     }
     const { linger, range } = by.weapon.def;
+    if (!melee && !trap) {
+      // (un tir perdu dans le ciel les frôle aussi)
+      const from = lens ?? eyeOf(by.body, { x: 0, y: 0, z: 0 });
+      this.extras?.shot(from, hit ?? this.beyond(by, SKY));
+    }
     if (linger) {
       // (dans le ciel aussi : il dénonce même un tir perdu)
       const { x, y, z } = hit ?? this.beyond(by, range);
@@ -1012,6 +1033,11 @@ export class Shooting {
     }
     this.land(hit, down, mine);
     this.reactions?.hit(null, hit);
+    if (blast) {
+      this.extras?.blast(hit);
+    } else {
+      this.extras?.shot(null, hit);
+    }
     if (mine && hit.target) {
       this.haptics.play("strike");
     }

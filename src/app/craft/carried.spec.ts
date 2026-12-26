@@ -133,6 +133,22 @@ describe("copier une salle équipée", () => {
     expect(troubles(next)).toEqual([]);
   });
 
+  it("n'emporte pas plus de figurants que la carte n'en accepte", () => {
+    const crowd: Blueprint = {
+      ...WIDE,
+      things: [
+        ...Array.from({ length: 6 }, (_, i) => ({
+          ...{ piece: "vie/lucienne", x: 4.5 + i, z: 9 },
+        })),
+        { piece: "vie/poule", x: 6, z: 8 },
+      ],
+    };
+    const { things } = copied(crowd);
+    expect(things!.map(({ piece }) => piece)).toEqual([
+      ...["vie/lucienne", "vie/lucienne", "vie/poule"],
+    ]);
+  });
+
   it("laisse ses lampes allumées quand les trois circuits sont pris", () => {
     const full: Blueprint = {
       ...WIDE,

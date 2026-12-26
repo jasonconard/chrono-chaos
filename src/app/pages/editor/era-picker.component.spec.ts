@@ -89,6 +89,21 @@ describe("le choix de l'univers", () => {
     expect(names()).not.toContain("Piano");
   });
 
+  it("propose les figurants dans tous les univers", async () => {
+    await open("saloon");
+    const decor = TestBed.inject(DecorState);
+    decor.shelf.set("extras");
+    TestBed.inject(EraState).era.set("tower");
+    const { names, fixture } = await show(DecorBandComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    const on = root.querySelector(".slant[aria-pressed='true']");
+    expect(on!.textContent!.trim()).toBe("Figurants");
+    expect(names()).toContain("Poule blanche");
+    expect(names()).toContain("Lucienne");
+    // (l'univers, puis six bêtes et trente-sept personnes)
+    expect(names()).toHaveLength(1 + 6 + 37);
+  });
+
   it("montre les habillages de la salle choisie, puis ceux d'un autre univers", async () => {
     await open("saloon", "tower/office");
     state.choose({ kind: "hall", at: 1 });
