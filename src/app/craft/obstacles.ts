@@ -4,12 +4,14 @@ import {
   type Flight,
   HALF,
   OPENINGS,
+  MERLON,
   RAIL,
   type Rect,
   STOREY,
   type Thing,
   flightRect,
   isDoorway,
+  isLow,
 } from "./blueprint";
 import { postsOf } from "./build-room";
 import { houseRect } from "./house-list";
@@ -181,13 +183,13 @@ export const inWall = (lattice: Lattice, box: Box, level: number): boolean =>
       const post = isDoorway(kind);
       const low = post && part === 1 ? to - HALF : from - HALF;
       const high = post && part === 0 ? from + HALF : to + HALF;
-      const rail = kind === "rail" || kind === "parapet";
       return (
         a0 < high - TINY &&
         a1 > low + TINY &&
         b0 < line + HALF - TINY &&
         b1 > line - HALF + TINY &&
-        (!rail || box[1] < level * STOREY + RAIL)
+        (!isLow(kind) ||
+          box[1] < level * STOREY + (kind === "battlement" ? MERLON : RAIL))
       );
     },
   );

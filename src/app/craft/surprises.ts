@@ -14,6 +14,7 @@ import {
   type Side,
   flightRect,
   isDoorway,
+  isLow,
 } from "./blueprint";
 import type { Lattice } from "./lattice";
 import { DESK, HUNG, LEAF, YAW } from "./works";
@@ -69,7 +70,7 @@ export function chamberAt(
       for (let k = 0; k < long; k++) {
         const [a, b] = along === "x" ? [hall.x + k, row] : [row, hall.z + k];
         const { kind, part } = lattice.edge(level, along, a, b);
-        if (kind === "none" || kind === "rail" || kind === "parapet") {
+        if (kind === "none" || isLow(kind)) {
           return null;
         }
         if (isDoorway(kind) && part === 0) {

@@ -16,6 +16,7 @@ import {
   isOpening,
 } from "./blueprint";
 import {
+  LOWER,
   around,
   flightSides,
   nearBuilt,
@@ -578,6 +579,9 @@ class Placer {
       if (near && kind === "parapet") {
         place("parapet", dress);
       }
+      if (near && kind === "battlement") {
+        place(part ? "merlon" : "creneau", dress);
+      }
       if (near && bars) {
         place("cloture-fer", dress, {
           clip: this.free(level, axis, i, j) ? [below(FREE_WALL)] : [],
@@ -759,7 +763,7 @@ class Placer {
     if (this.posts.some((p) => p.x === i && p.z === j && p.y === y)) {
       return;
     }
-    for (const kind of ["bars", "parapet", "rail"] as const) {
+    for (const kind of LOWER) {
       const [e, w, s, n] = ends.map(({ edge }) => edge.kind === kind);
       if (!e && !w && !s && !n) {
         continue;
@@ -769,6 +773,14 @@ class Placer {
         if (!straight) {
           this.ironPost(level, i, j, count > 0);
         }
+        return;
+      }
+      if (kind === "battlement") {
+        const full = ends.some(
+          ({ edge }) => edge.kind === kind && edge.part === 1,
+        );
+        const piece = full ? "merlon-angle" : "creneau-angle";
+        this.put(piece, i, y, j, 0, this.near(level, i, j));
         return;
       }
       if (kind === "parapet" ? !straight : !straight || (i + j) % 2 === 0) {
