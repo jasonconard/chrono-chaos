@@ -50,7 +50,7 @@ export const FALL = {
   /** Durée de l'animation « Stumble » (design/roster/morts.py) */
   length: 2.1,
   /** Au sol de là à là (s), et de combien il est alors plus bas (m) */
-  ...{ down: 0.45, up: 1.6, drop: 0.95 },
+  ...{ down: 0.45, up: 1.6, drop: 0.85 },
 } as const;
 
 /** Un crachat en vol */

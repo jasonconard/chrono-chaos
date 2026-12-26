@@ -56,9 +56,9 @@ Dans l'ordre, après la Planète K et la Villa Sépulcre.
 
 | État | Sujet | Détail |
 | --- | --- | --- |
-| 🔵 | Zombies : de vrais sons | On les entend grommeler quand ils s'approchent. Aujourd'hui, seulement une voix râpeuse sur leurs cris |
-| 🔵 | Zombies : leur démarche | Ils titubent, et trébuchent parfois. À voir avec la question des morts-vivants créés, plus haut |
-| 🔵 | Zombies : des atouts | Selon la sorte : jet d'acide, force augmentée… À doser avec la difficulté de la Horde |
+| 🟡 | Zombies : de vrais sons | Trente essais synthétiques à écouter (`node tools/listen.mjs morts`) ; ceux qui plaisent iront dans le jeu |
+| 🟠 | Zombies : leurs faux pas | Ils trébuchent, et tombent quand on vise les jambes : à essayer en Horde |
+| 🟠 | Zombies : leurs atouts | Ruée, hurlement, acide et revers, à partir de la vague 3 ([plan](docs/plans/2026-12-26-zombies.md)) : à essayer, la difficulté surtout |
 | 🔵 | Radar | En haut à gauche de l'écran ; se désactive dans les règles de l'Arcade |
 | 🔵 | Bourbon Alley : les chats | Si on leur tire dessus, ils nous sautent au visage, et peuvent nous tuer |
 

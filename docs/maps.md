@@ -425,6 +425,19 @@ Les corps sont ceux de la troupe inscrits dans `UNDEAD` (`src/app/sim/cast.ts`) 
 
 Abattu d'un tir à la tête, un mort-vivant la perd (événement `behead`) : elle saute, rebondit, roule et disparaît (`src/app/render/severed.ts`, `lost-head.ts`), et le corps la cherche encore 1,3 s. Cela vaut dans tous les modes, pour ces six-là comme pour un personnage créé avec des pièces de mort-vivant ; du sang en mode gore seulement.
 
+**Les atouts** (`src/app/sim/perks.ts`). Chaque mort-vivant a le sien ; deux peuvent partager le même. Un message l'annonce à la vague où il arrive.
+
+| Atout | Qui | Vague | Effet |
+| --- | --- | --- | --- |
+| Ruée | Mademoiselle Suaire | 3 | Se ramasse, puis fonce tout droit |
+| Hurlement | Berthe Rogaton | 4 | Presse les autres à 12 m à la ronde, pendant 5 s |
+| Acide | Père Compost, Girolle | 5 | Crache en cloche là où l'on se trouve |
+| Revers | Monsieur Canapé, Professeur Démesure | 6 | Ses griffes projettent en arrière |
+
+En Facile, ils arrivent une vague plus tard et servent moins souvent ; en Difficile, plus souvent. Un coup qui fait réagir un zombie annule son geste.
+
+**Les faux pas.** Un zombie touché à la jambe ou au pied tombe à coup sûr, et reste 2 secondes sans pouvoir griffer. Il trébuche aussi de lui-même, de temps en temps. Les mutants, eux, encaissent.
+
 ### Où sont les armes
 
 | N° | Endroit | Arme | Avec le set conseillé |

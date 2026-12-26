@@ -202,7 +202,7 @@ describe("les faux pas", () => {
     const shot = (y: number) =>
       trace(world, me, { x, y, z: z + 4, dx: 0, dy: 0, dz: -1 }, 10);
     expect(shot(1.55)?.fighter).toBeUndefined();
-    expect(shot(0.7)?.fighter).toBe(foe);
+    expect(shot(0.75)?.fighter).toBe(foe);
   });
 
   it("il trébuche parfois tout seul, jamais un mutant", () => {

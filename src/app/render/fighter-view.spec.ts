@@ -5,6 +5,7 @@ import {
   gagClip,
   legsClip,
   shuffleClip,
+  stuntClip,
 } from "./fighter-view";
 
 describe("gagClip", () => {
@@ -108,5 +109,18 @@ describe("feralClip", () => {
 
   it("ne change rien en l'air", () => {
     expect(feralClip("Air", "mutant")).toBe("Air");
+  });
+
+  it("dans la horde, il joue le geste de son atout, et ses faux pas", () => {
+    const stunt = (perk: "rush" | "acid" | "howl", since: number | null) =>
+      stuntClip({ stunt: { perk, since, wait: 0, done: false } });
+    expect(stunt("acid", 0.2)).toBe("Spit");
+    expect(stunt("howl", 0.2)).toBe("Howl");
+    // (elle se ramasse, puis court)
+    expect(stunt("rush", 0.2)).toBe("Howl");
+    expect(stunt("rush", 1)).toBeNull();
+    expect(stunt("acid", null)).toBeNull();
+    expect(gagClip({ zone: "leg", side: "R", fall: true })).toBe("Stumble");
+    expect(gagClip({ zone: "leg", side: "R" })).toBe("HitLegR");
   });
 });

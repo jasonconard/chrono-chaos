@@ -174,7 +174,7 @@ export class Effects {
   }
 
   /** Une bille de plasma s'écrase : des gouttes de lumière qui jaillissent du mur */
-  splat({ x, y, z }: ShotHit | Vector3, color: string): void {
+  splat({ x, y, z }: Pick<Vector3, "x" | "y" | "z">, color: string): void {
     for (let i = 0; i < 8; i++) {
       const drift = () => (Math.random() - 0.5) * 3.4;
       const tone = i % 3 === 0 ? "#fff0c8" : color;

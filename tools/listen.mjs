@@ -1,6 +1,7 @@
 /**
  * Fabrique design/sounds/ecoute.html : une page autonome pour écouter les sons de
  * design/sounds/ et choisir.   node tools/listen.mjs
+ * Les voix des morts-vivants, à part (ecoute-morts.html) : node tools/listen.mjs morts
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -50,11 +51,36 @@ const CARDS = [
     data: readFileSync(`${dir}${id}.mp3`).toString("base64"),
   }));
 
+/** Une voix par mort-vivant, faite par tools/make-groans.mjs */
+const DEAD = [
+  ["suaire", "Mademoiselle Suaire", "Plaintive et distinguée", "Hoquet"],
+  ["compost", "Père Compost", "Grave, un peu mouillée", "Rot"],
+  ["canape", "Monsieur Canapé", "Traînante", "Bâillement"],
+  ["rogaton", "Berthe Rogaton", "Éraillée", "Gargarisme"],
+  ["demesure", "Professeur Démesure", "Très grave", "Ricanement"],
+  ["girolle", "Girolle", "Pleine de bulles", "Bulles"],
+].map(([id, name, note, gag]) => ({
+  ...{ name, note },
+  takes: [
+    ...[1, 2, 3].map((i) => [`Râle ${i}`, `rale-${i}`]),
+    ...[
+      [gag, "gag"],
+      ["Attaque", "cri"],
+    ],
+  ].map(([title, take]) => ({
+    title,
+    data: readFileSync(`${dir}morts/${id}-${take}.mp3`).toString("base64"),
+  })),
+}));
+const dead = process.argv[2] === "morts";
+const title = dead ? "Voix des morts-vivants" : "Écoute des sons";
+const file = `${dir}ecoute${dead ? "-morts" : ""}.html`;
+
 const page = `<!doctype html>
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Écoute des sons</title>
+<title>${title}</title>
 <style>
   * { box-sizing: border-box; margin: 0; }
   body { padding: 24px 16px 96px; color: #fff1d6; background: #2a1016; font: 17px/1.4 "Barlow Semi Condensed", "Avenir Next", system-ui, sans-serif; }
@@ -78,13 +104,13 @@ const page = `<!doctype html>
 </style>
 <main>
   <header>
-    <h1>Écoute des sons</h1>
+    <h1>${title}</h1>
     <p class="note">Touchez « garder » sur ce qui vous plaît, puis copiez vos choix en bas et collez-les dans la conversation.</p>
   </header>
 </main>
 <footer><div class="row"><button id="copy">Copier mes choix</button><span id="done" role="status"></span></div></footer>
 <script>
-const CARDS = ${JSON.stringify(CARDS)};
+const CARDS = ${JSON.stringify(dead ? DEAD : CARDS)};
 const kept = new Set();
 const context = new AudioContext();
 let playing = null;
@@ -124,7 +150,9 @@ for (const card of CARDS) {
   add(section, "h2", card.name);
   if (card.note) add(section, "p", card.note, "note");
   const fresh = add(section, "div", "", "row");
-  if (card.cry) {
+  if (card.takes) {
+    card.takes.forEach((take) => clip(fresh, take.title, card.name + " " + take.title.toLowerCase(), take));
+  } else if (card.cry) {
     const all = add(fresh, "button", "Tout");
     all.onclick = () => play(all, card);
     card.parts.forEach(([from, to], i) => clip(fresh, "Cri " + (i + 1), card.name + " cri " + (i + 1), card, from, to));
@@ -140,5 +168,5 @@ document.querySelector("#copy").onclick = async () => {
 };
 </script>
 </html>`;
-writeFileSync(`${dir}ecoute.html`, page);
-console.log(`${dir}ecoute.html`);
+writeFileSync(file, page);
+console.log(file);

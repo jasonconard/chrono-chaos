@@ -9,6 +9,7 @@ import {
 import type { Undead } from "../sim/cast";
 import { FIGHT, Fighter, Gag } from "../sim/fighter";
 import { HORDE, groping } from "../sim/horde";
+import { dashOf } from "../sim/perks";
 import type { Hit } from "../sim/ray";
 import type { Block } from "../sim/room";
 import { POSTURE } from "../sim/cover";
@@ -48,8 +49,14 @@ const TITLE: Record<Zone, string> = {
 };
 
 /** Le nom de l'animation de réaction (design/roster/gags.py) */
-export const gagClip = ({ zone, side }: Pick<Gag, "zone" | "side">): string =>
-  `Hit${TITLE[zone]}${zone === "head" || zone === "torso" ? "" : side}`;
+export const gagClip = ({
+  zone,
+  side,
+  fall,
+}: Pick<Gag, "zone" | "side" | "fall">): string =>
+  fall
+    ? "Stumble"
+    : `Hit${TITLE[zone]}${zone === "head" || zone === "torso" ? "" : side}`;
 
 /** À couvert : la posture de la simulation, pour qu'on touche ce qu'on voit */
 function coverClip(
@@ -87,6 +94,15 @@ export function legsClip(
   }
   return moving ? "RunAim" : "Aim";
 }
+
+/** Le geste de son atout (design/roster/morts.py) ; elle se ramasse avant sa ruée */
+export const stuntClip = (who: Pick<Fighter, "stunt">): string | null => {
+  const { stunt } = who;
+  if (!stunt || stunt.since === null || dashOf(who) === "go") {
+    return null;
+  }
+  return stunt.perk === "acid" ? "Spit" : "Howl";
+};
 
 /** Dans la horde, debout, un mort-vivant marche et attend à sa façon */
 export const feralClip = (legs: string, undead: Undead): string =>
@@ -488,6 +504,9 @@ export class FighterView {
     this.body.dispose();
   }
 
+  /** Il en est à ce geste-là */
+  private stunt = false;
+
   /** Vrai si le buste suit le regard */
   private choose(dt: number, winner: boolean | null): boolean {
     const { fighter, body } = this;
@@ -525,6 +544,7 @@ export class FighterView {
     this.rising = false;
     if (gag) {
       this.rolling = false;
+      this.stunt = false;
       if (gag !== this.gag) {
         this.gag = gag;
         body.act(gagClip(gag));
@@ -533,6 +553,16 @@ export class FighterView {
       return false;
     }
     this.gag = null;
+    const stunt = this.clawed && winner === null ? stuntClip(fighter) : null;
+    if (stunt && body.has(stunt)) {
+      if (!this.stunt) {
+        body.act(stunt);
+      }
+      this.stunt = true;
+      this.stride *= Math.exp(-20 * dt);
+      return false;
+    }
+    this.stunt = false;
     if (winner !== null) {
       this.stride = 0;
       body.play(winner ? "Dance" : "Idle");

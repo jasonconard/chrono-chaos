@@ -37,6 +37,8 @@ import { HazardsView } from "../render/hazards-view";
 import { HandsView } from "../render/hands-view";
 import { BeamsView } from "../render/beams-view";
 import { PebblesView } from "../render/pebbles-view";
+import { waveLine } from "./horde-news";
+import { ACID, AcidView } from "../render/acid-view";
 import { PLASMA, PlasmaView, isPlasma } from "../render/plasma-view";
 import { Murk } from "../render/pools-view";
 import { PickupsView } from "../render/pickups-view";
@@ -160,6 +162,7 @@ const WADE = ["wade", 0.6, 3.5] as const;
 const PLOUF = ["plouf", 1, 5] as const;
 
 /** Traduit la simulation en images, en sons et en vibrations */
+
 export class Shooting {
   readonly haptics = new Haptics();
   mark: HitMark | null = null;
@@ -181,6 +184,7 @@ export class Shooting {
   private readonly murk: Murk | null;
   private readonly pebbles: PebblesView;
   private readonly plasma: PlasmaView;
+  private readonly acid: AcidView | null;
   private readonly beams = new BeamsView();
   private readonly bombs: BombsView;
   private readonly arc = new ArcView();
@@ -344,12 +348,16 @@ export class Shooting {
     stage.scene.add(this.bombs.root, this.arc.root, arsenal.racks.root);
     this.pebbles = new PebblesView(world.arrows);
     this.plasma = new PlasmaView(world.arrows);
+    this.acid = world.siege && new AcidView(world.siege.spits);
     stage.scene.add(this.arrows.mesh, this.pebbles.mesh);
     this.murk = world.room.waters ? new Murk(world.room) : null;
     if (this.murk) {
       stage.scene.add(this.murk.mesh);
     }
     stage.scene.add(this.plasma.mesh, this.beams.mesh);
+    if (this.acid) {
+      stage.scene.add(this.acid.mesh);
+    }
     if (decor) {
       stage.scene.add(decor.root);
       const { id, blocks } = world.room;
@@ -483,7 +491,19 @@ export class Shooting {
         return this.round(event);
       case "wave":
         this.sounds.play("growl");
-        return this.say(`Vague ${event.wave} · ${event.line} !`);
+        return this.say(waveLine(event));
+      case "stunt":
+        return this.from(event.by, "growl", 0.7);
+      case "howl":
+        return this.from(event.by, "growl", 1.4, 30);
+      case "spit":
+        return this.from(event.by, "spit", 1.2);
+      case "splat":
+        this.effects.splat(event, ACID);
+        this.effects.splat(event, ACID);
+        return this.at(event, "fizz", 0.8);
+      case "stumble":
+        return this.from(event.who, "gag-leg", 0.7);
       case "calm":
         this.sounds.play("armor");
         return this.say("Vague finie : soignez-vous, faites le plein");
@@ -702,6 +722,7 @@ export class Shooting {
     this.arrows.update(alpha);
     this.pebbles.update(alpha);
     this.plasma.update(alpha);
+    this.acid?.update(alpha);
     this.bombs.update(alpha);
   }
 
