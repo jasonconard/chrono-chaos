@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.2",
+    "date": "2026-12-26",
+    "notes": [
+      "Sept façons de mourir, selon le coup reçu.",
+      "Plus de freeze quand on meurt ou qu’on revient en jeu.",
+      "L’app installée passe en plein écran dès le premier toucher.",
+      "Le bas des menus n’est plus coupé quand la barre d’état reste affichée."
+    ]
+  },
+  {
     "version": "0.1.1",
     "date": "2026-12-26",
     "notes": [
