@@ -16,7 +16,7 @@ import {
   isDoorway,
 } from "./blueprint";
 import type { Lattice } from "./lattice";
-import { HUNG, LEAF, YAW } from "./works";
+import { DESK, HUNG, LEAF, YAW } from "./works";
 
 /** Le lustre qui tombe : son bas au-dessus du sol, sa chaîne, et ce qu'il écrase (m) */
 export const WHEEL = {
@@ -120,6 +120,27 @@ export function mountOf({ x, z, to = "n" }: Place & { readonly to?: Side }) {
   };
 }
 
+/** Le bureau d'un ordinateur, contre son mur : un vrai meuble */
+function deskOf(
+  { x, z, level = 0, to = "n" }: Gadget,
+  dx: number,
+  dz: number,
+): Block {
+  const [ux, uz] = [-Math.sin(YAW[to]), -Math.cos(YAW[to])].map(Math.round) as [
+    ...[number, number],
+  ];
+  const { wide, deep, high } = DESK;
+  const y = level * STOREY;
+  // (il part du mur, et s'étale le long)
+  const [mx, mz] = [x + dx + (ux * deep) / 2, z + dz + (uz * deep) / 2];
+  const [a, b] = ux === 0 ? [wide / 2, deep / 2] : [deep / 2, wide / 2];
+  return {
+    ...{ look: "crate", hidden: true },
+    min: [mx - a, y, mz - b],
+    max: [mx + a, y + high, mz + b],
+  };
+}
+
 type Surprises = Pick<Room, "turret" | "chandelier" | "trap">;
 
 /** La tourelle, le lustre et le plafond piégé d'une carte, à leur place dans l'arène */
@@ -151,6 +172,9 @@ export function surprisesOf(
       min: [gx - half, y, gz - half],
       max: [gx + half, y + MOUNT.foot, gz + half],
     });
+  }
+  for (const one of gadgets.filter(({ kind }) => kind === "computer")) {
+    feet.push(deskOf(one, dx, dz));
   }
   const hook = wheel && hookAt(lattice, wheel);
   if (wheel && hook) {

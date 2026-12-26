@@ -2,6 +2,7 @@ import { type Blueprint, CLEAR, HALF, type Hall } from "./blueprint";
 import { buildRoom, shiftOf } from "./build-room";
 import { Lattice } from "./lattice";
 import { chamberAt } from "./surprises";
+import { DESK, HUNG } from "./works";
 
 /** Une pièce de 6 × 5 m, une porte au sud et une fenêtre à l'est, au milieu d'un champ */
 const cell: Hall = {
@@ -110,5 +111,52 @@ describe("les surprises posées dans une carte", () => {
     );
     expect(foot.some(({ max }) => max[1] > 0.6 && max[1] < gun[1])).toBe(true);
     expect(room.works!.turret).toEqual([0]);
+  });
+});
+
+describe("l'ordinateur et ses caméras dans une carte", () => {
+  const desk = { id: 1, kind: "computer", ...pulley } as const;
+  const cams = [
+    { id: 2, kind: "camera", x: 4 + HALF, z: 6, to: "e" },
+    { id: 3, kind: "camera", x: 8, z: 4 - HALF, to: "n" },
+  ] as const;
+
+  it("la place est devant le bureau, tournée vers le mur", () => {
+    const { room, dx, dz } = local(mapOf({ gadgets: [desk, ...cams] }));
+    const { screens, cameras } = room.works!;
+    const [screen] = screens!;
+    expect(screen!.x - dx).toBeCloseTo(6.5);
+    expect(screen!.z - dz).toBeCloseTo(4 + HALF + DESK.seat);
+    // (vers le nord)
+    expect(Math.cos(screen!.yaw)).toBeCloseTo(1);
+    expect(screen!.cams).toEqual([]);
+    expect(cameras).toHaveLength(2);
+    expect(cameras![1]).toMatchObject({ x: 8 + dx, y: HUNG.camera, yaw: 0 });
+    // Le bureau est un vrai meuble : on s'y cogne, et la place reste libre
+    const solid = (z: number) =>
+      room.blocks.some(
+        ({ min, max }) =>
+          min[0] < 6.5 + dx &&
+          max[0] > 6.5 + dx &&
+          min[2] < z + dz &&
+          max[2] > z + dz &&
+          max[1] > 0.5 &&
+          min[1] < 0.5,
+      );
+    expect(solid(4.5)).toBe(true);
+    expect(solid(4 + HALF + DESK.seat)).toBe(false);
+  });
+
+  it("ses fils choisissent ses caméras, et leur ordre", () => {
+    const { room } = local(
+      mapOf({
+        gadgets: [desk, ...cams],
+        wires: [
+          { from: 1, to: 3 },
+          { from: 1, to: 2 },
+        ],
+      }),
+    );
+    expect(room.works!.screens![0]!.cams).toEqual([1, 0]);
   });
 });

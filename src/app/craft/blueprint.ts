@@ -245,7 +245,10 @@ export const MACHINES = [
   // Une mitrailleuse, un lustre qui tombe, un plafond qui descend : un de chaque au plus
   ...(["turret", "lustre", "ceiling"] as const),
 ] as const;
-export type GadgetKind = (typeof SWITCHES)[number] | (typeof MACHINES)[number];
+/** Un ordinateur, et les caméras armées qu'il montre : ses fils ne vont que vers elles */
+export const EYES = ["computer", "camera"] as const;
+export type GadgetKind =
+  (typeof SWITCHES)[number] | (typeof MACHINES)[number] | (typeof EYES)[number];
 
 /**
  * Un mécanisme. `x` et `z` : le milieu de la dalle, de la plateforme ou du passage qu'une
