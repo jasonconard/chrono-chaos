@@ -8,7 +8,9 @@ import {
   type Wall,
   isOpening,
 } from "./blueprint";
+import { ownerOf, parted } from "./carried";
 import { NEAR, bearerOf, round, storey } from "./contents";
+import { isHung, isLeaf } from "./gadget-kinds";
 import { Lattice, sizeOf } from "./lattice";
 import { type Outcome, fits, isTaken, settled, volumesOf } from "./stamp";
 
@@ -82,8 +84,19 @@ export function resize(
       ? { ...sign, [axis]: round(sign[axis] + (first ? -grow : grow)) }
       : sign;
   });
+  // (ce qui est accroché à ce mur, et ce qui ferme ses portes, le suit aussi)
+  const { gadgets: own = [] } = parted(plan, ownerOf(before, at)).own;
+  const gadgets = plan.gadgets?.map((one) => {
+    const { kind, to = "n" } = one;
+    return own.includes(one) &&
+      (isHung(kind) || isLeaf(kind)) &&
+      (to === "w" || to === "e") === across &&
+      Math.abs(one[axis] - line) <= NEAR
+      ? { ...one, [axis]: round(one[axis] + (first ? -grow : grow)) }
+      : one;
+  });
   return reshaped(
-    plan,
+    { ...plan, ...(gadgets ? { gadgets } : {}) },
     at,
     {
       ...hall,

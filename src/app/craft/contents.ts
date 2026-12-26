@@ -65,10 +65,13 @@ export function homeOf(
 
 const outdoors = (hall: Built) => !!hall.roof || !!dressOf(hall).outside;
 
+/** Ce qui s'accroche : où, et vers où ça regarde */
+export type Hanging = Pick<Sign, "x" | "z" | "to">;
+
 /** La salle d'une enseigne : celle où on la lit ; dehors, celle du mur qui la porte */
 export function bearerOf(
   lattice: Lattice,
-  { x, z, to }: Sign,
+  { x, z, to }: Hanging,
   level: number,
 ): number | null {
   const cell = lattice.cell(level, Math.floor(x), Math.floor(z));

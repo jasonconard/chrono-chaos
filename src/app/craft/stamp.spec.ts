@@ -82,6 +82,7 @@ describe("décoller et reposer une salle", () => {
         expect(sort(things)).toEqual(sort(sample.things));
         expect(sort(signs)).toEqual(sort(sample.signs));
         expect(sort(kits)).toEqual(sort(sample.kits));
+        expect(sort(back.gadgets)).toEqual(sort(sample.gadgets));
         expect(halls).toHaveLength(sample.halls.length);
         expect(spawns).toHaveLength(sample.spawns.length);
         expect(arms).toHaveLength(sample.arms.length);

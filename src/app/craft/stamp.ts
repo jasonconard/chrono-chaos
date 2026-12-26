@@ -6,15 +6,20 @@ import {
   type Pick,
   type Rect,
   SIDES,
-  type Sign,
   type Where,
   flightRect,
 } from "./blueprint";
+import {
+  type Carried,
+  NEXT,
+  carriedTo,
+  dropped,
+  ownerOf,
+  parted,
+} from "./carried";
 import { conflictOf } from "./conflicts";
 import {
   type Loose,
-  bearerOf,
-  homeOf,
   joined,
   levelled,
   mixed,
@@ -27,10 +32,10 @@ import { Lattice, crosses, each, inside, sizeOf } from "./lattice";
 import { fallen, holds, openRoofs, stands } from "./stairs";
 
 /** Des salles et leur contenu, décollés : coin nord-ouest en 0, 0, étage le plus bas à 0 */
-export interface Stamp extends Omit<
-  Blueprint,
-  "version" | "name" | "ground" | "edges" | "houses"
-> {
+export interface Stamp
+  extends
+    Omit<Blueprint, "version" | "name" | "ground" | "edges" | "houses">,
+    Carried {
   readonly w: number;
   readonly d: number;
   /**
@@ -45,9 +50,6 @@ export type Refusal = "outside" | "occupied" | "stairs" | "uneven";
 export type Outcome =
   | { readonly plan: Blueprint; readonly picked: Pick }
   | { readonly refused: Refusal };
-
-/** Un quart de tour dans le sens des aiguilles, vu du dessus */
-const NEXT = { n: "e", e: "s", s: "w", w: "n" } as const;
 
 /** Décolle une salle avec tout ce qu'elle contient, ou un escalier seul */
 export function lift(
@@ -69,8 +71,8 @@ export function lift(
   }
   const before = new Lattice(plan);
   const { x, z, w, d, level } = before.halls[at]!;
-  const mine = (spot: Where) => homeOf(before, spot) === at;
-  const hangs = (sign: Sign, up: number) => bearerOf(before, sign, up) === at;
+  const owner = ownerOf(before, at);
+  const { mine, hangs } = owner;
   const [flights, others] = split(plan.flights, (flight) => {
     let all = true;
     each(flightRect(flight), (i, j) => {
@@ -78,8 +80,9 @@ export function lift(
     });
     return all;
   });
+  const works = parted(plan, owner);
   const bare: Blueprint = {
-    ...plan,
+    ...{ ...plan, ...works.rest },
     ...sift(
       plan,
       (spot) => !mine(spot),
@@ -94,6 +97,7 @@ export function lift(
   return {
     stamp: {
       ...moved(sift(plan, mine, hangs), (i, j) => [i - x, j - z], -level),
+      ...carriedTo(works.own, (i, j) => [i - x, j - z], -level),
       halls: [{ ...plan.halls[at]!, x: 0, z: 0, ...levelled(0) }],
       flights: flights?.map((one) => shifted(one, -x, -z, -level)),
       ...{ w, d },
@@ -151,6 +155,7 @@ export function turned(stamp: Stamp): Stamp {
   const { things, signs, ...more } = moved(stamp, (x, z) => [d - z, x], 0);
   return {
     ...{ ...stamp, ...more, w: d, d: w },
+    ...carriedTo(stamp, (x, z) => [d - z, x], 0, true),
     halls: halls.map((hall) => ({
       ...{ ...hall, x: d - hall.z - hall.d, z: hall.x, w: hall.d, d: hall.w },
       walls: spun(hall.walls, hall.d),
@@ -198,6 +203,10 @@ export function place(plan: Blueprint, stamp: Stamp, at: Where): Outcome {
       plan,
       moved(stamp, (i, j) => [i + x, j + z], level),
     ),
+    ...dropped(plan, {
+      ...carriedTo(stamp, (i, j) => [i + x, j + z], level),
+      wires: stamp.wires,
+    }),
     halls: [...plan.halls, ...halls],
     flights: joined(plan.flights, flights),
   };

@@ -8,8 +8,18 @@ import {
   type Where,
   flightRect,
 } from "./blueprint";
+import { type Carried, carriedTo, doubled, dropped, parted } from "./carried";
 import { conflictOf } from "./conflicts";
-import { bearerOf, joined, mixed, moved, round, sift } from "./contents";
+import {
+  type Contents,
+  type Hanging,
+  bearerOf,
+  joined,
+  mixed,
+  moved,
+  round,
+  sift,
+} from "./contents";
 import { atop } from "./earth";
 import {
   MOST_HOUSES,
@@ -135,17 +145,19 @@ export function moveHouse(plan: Blueprint, at: number, to: House): Blueprint {
 
 /** Un autre, avec les mêmes meubles aux mêmes places ; les points de jeu ne se copient pas */
 export function copyHouse(plan: Blueprint, at: number, to: House): Blueprint {
+  const from = plan.houses![at]!;
+  const { x, z } = houseRect(from);
   const { things, signs, ...stamp } = lifted(plan, at).stamp;
-  const { w, d, halls } = stamp;
-  return received(
+  const { w, d, halls, gadgets, away } = stamp;
+  const twin = doubled(
     plan,
-    to,
-    brought(
-      { ...{ things, signs }, ...{ w, d, halls, spawns: [], arms: [] } },
-      plan.houses![at]!,
-      to,
-    ),
+    {
+      ...{ things, signs, gadgets, away },
+      ...{ w, d, halls, spawns: [], arms: [] },
+    },
+    { x, z, level: from.level ?? 0 },
   );
+  return received(plan, to, brought(twin, from, to));
 }
 
 /** Le retire, avec tout ce qu'il contient */
@@ -163,16 +175,18 @@ function lifted(
   // (ce qui est sur son toit est à lui)
   const mine = (spot: Where) =>
     spot.level >= level && spot.level < level + tall && covers(rect, spot);
-  const hangs = (sign: Parameters<typeof bearerOf>[1], up: number) =>
+  const hangs = (sign: Hanging, up: number) =>
     bearerOf(lattice, sign, up) === houseHome(at);
+  const works = parted(plan, { mine, hangs });
   const { x, z, w, d } = rect;
   return {
     stamp: {
       ...moved(sift(plan, mine, hangs), (i, j) => [i - x, j - z], -level),
+      ...carriedTo(works.own, (i, j) => [i - x, j - z], -level),
       ...{ halls: [], w, d },
     },
     rest: {
-      ...plan,
+      ...{ ...plan, ...works.rest },
       ...sift(
         plan,
         (spot) => !mine(spot),
@@ -187,12 +201,21 @@ const covers = (rect: Rect, { x, z }: Pick<Where, "x" | "z">): boolean =>
   inside({ x: Math.floor(x), z: Math.floor(z), w: 1, d: 1 }, rect);
 
 /** Ce contenu, tourné et posé comme son bâtiment */
-function brought(stamp: Stamp, from: House, to: House) {
+function brought(
+  stamp: Stamp,
+  from: House,
+  to: House,
+): Contents & Carried & Pick<Blueprint, "wires"> {
   let now = stamp;
   for (let k = from.turn ?? 0; k % 4 !== (to.turn ?? 0); k++) {
     now = turned(now);
   }
-  return moved(now, (x, z) => [x + to.x, z + to.z], to.level ?? 0);
+  const way = (x: number, z: number) => [x + to.x, z + to.z] as const;
+  return {
+    ...moved(now, way, to.level ?? 0),
+    ...carriedTo(now, way, to.level ?? 0),
+    wires: now.wires,
+  };
 }
 
 /** La carte avec ce bâtiment et ce contenu ; ce qui était là lui laisse la place */
@@ -205,6 +228,7 @@ function received(
   return {
     ...cleared,
     ...mixed(cleared, contents),
+    ...dropped(cleared, contents),
     houses: joined(plan.houses, [house]),
   };
 }

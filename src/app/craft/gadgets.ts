@@ -12,14 +12,16 @@ import {
   type Side,
   type Where,
 } from "./blueprint";
+import { NEXT } from "./carried";
 import { flightClear, rideClear } from "./clearance";
 import { atop } from "./earth";
+import { isHung, isLeaf, isSent } from "./gadget-kinds";
 import { type Hung, hangsIn, hung } from "./hanging";
 import { Lattice } from "./lattice";
 import { type Passage, isPassage, passageNear } from "./passages";
 import { placeAt, solidOf, standing } from "./points";
 import { stands } from "./stairs";
-import { swept } from "./wires";
+import { freshId, swept } from "./wires";
 import { PAD } from "./works";
 
 /** Le mécanisme lui-même, ou son arrivée */
@@ -66,19 +68,6 @@ const WAYS: readonly (readonly [Side, x: number, z: number])[] = [
   ...[["n", 0, -1] as const, ["e", 1, 0] as const],
   ...[["s", 0, 1] as const, ["w", -1, 0] as const],
 ];
-const NEXT: Readonly<Record<Side, Side>> = { n: "e", e: "s", s: "w", w: "n" };
-
-/** Ce qui se ferme en travers d'un passage */
-export const isLeaf = (kind: GadgetKind): kind is "door" | "gate" | "secret" =>
-  kind === "door" || kind === "gate" || kind === "secret";
-/** Ce qui s'accroche à un mur */
-export const isHung = (kind: GadgetKind): kind is "button" | "target" =>
-  kind === "button" || kind === "target";
-/** Ce qui a une arrivée */
-export const isSent = (
-  kind: GadgetKind,
-): kind is "platform" | "portal" | "spring" =>
-  kind === "platform" || kind === "portal" || kind === "spring";
 
 /** La moitié de la place qu'il prend au sol (m) */
 const halfOf = (kind: GadgetKind): number =>
@@ -343,16 +332,6 @@ function openWay(plan: Blueprint, lattice: Lattice, at: Place): Side {
   };
   return WAYS.reduce((a, b) => (room(b) > room(a) ? b : a))[0];
 }
-
-const freshId = ({ gadgets = [], wires = [] }: Blueprint): number =>
-  1 +
-  Math.max(
-    0,
-    ...gadgets.map(({ id }) => id),
-    ...wires.flatMap((wire) =>
-      "to" in wire ? [wire.from, wire.to] : wire.from,
-    ),
-  );
 
 /** Pose un mécanisme au plus près du doigt, avec son arrivée, et le choisit */
 export function addGadget(

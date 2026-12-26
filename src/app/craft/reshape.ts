@@ -75,5 +75,13 @@ export function reshape(
     ...(plan.areas ? { areas: plan.areas.map(settled) } : {}),
     ...(plan.bases ? { bases: plan.bases.map(settled) } : {}),
     ...(plan.gates ? { gates: plan.gates.map(settled) } : {}),
+    ...(plan.gadgets
+      ? {
+          gadgets: plan.gadgets.map((one) => ({
+            ...settled(one),
+            ...(one.end ? { end: settled(one.end) } : {}),
+          })),
+        }
+      : {}),
   };
 }

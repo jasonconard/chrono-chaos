@@ -255,3 +255,14 @@ function welcomed(
         ),
       };
 }
+
+/** Un numéro que personne n'a eu : ni un mécanisme, ni un fil */
+export const freshId = ({ gadgets = [], wires = [] }: Blueprint): number =>
+  1 +
+  Math.max(
+    0,
+    ...gadgets.map(({ id }) => id),
+    ...wires.flatMap((wire) =>
+      "to" in wire ? [wire.from, wire.to] : wire.from,
+    ),
+  );
