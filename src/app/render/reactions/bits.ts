@@ -1,0 +1,268 @@
+import {
+  BoxGeometry,
+  type BufferGeometry,
+  Color,
+  Float32BufferAttribute,
+  Group,
+  IcosahedronGeometry,
+  LatheGeometry,
+  MeshBasicMaterial,
+  Vector2,
+  Vector3,
+} from "three/webgpu";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { STOREY } from "../../craft/blueprint";
+import { type Reactive, outOf } from "../../craft/reactions";
+import { Pool } from "./pool";
+import type { Hurt, Reaction } from "./reaction";
+
+/** Ce qui s'échappe d'un objet : combien, à quoi cela ressemble, et comment cela bouge */
+export interface Recipe {
+  readonly shape: () => BufferGeometry;
+  readonly tones: readonly string[];
+  /** On voit à travers, d'autant (0 à 1) */
+  readonly clear?: number;
+  /** Combien à la fois, une toutes les (s) */
+  readonly count: number;
+  readonly every: number;
+  /** Du point touché, ou du haut de l'objet */
+  readonly from: "hit" | "top" | "middle";
+  /** L'élan : loin du mur, sur les côtés, et vers le haut (m/s) */
+  readonly out: number;
+  readonly side: number;
+  readonly up: number;
+  /** Ce qui le tire vers le bas ; négatif, il monte (m/s²) */
+  readonly pull: number;
+  /** Ce qu'il tombe ou monte au plus vite (m/s) */
+  readonly most: number;
+  /** Il se balance, d'autant (m/s) */
+  readonly sway: number;
+  readonly lives: number;
+  /** Il tourne sur lui-même */
+  readonly spins?: true;
+}
+
+/** Autant de fournées à la fois dans toute la carte */
+const BATCHES = 3;
+const random = () => Math.random();
+
+/** Un drap blanc et ses deux yeux, qui regarde le sud */
+function ghost(): BufferGeometry {
+  const profile = [
+    ...([
+      [0.3, -0.62],
+      [0.25, -0.3],
+      [0.2, 0.2],
+      [0.15, 0.45],
+      [0.02, 0.58],
+    ] as const),
+  ].map(([r, y]) => new Vector2(r, y));
+  const paint = (geometry: BufferGeometry, hex: string) => {
+    const { r, g, b } = new Color(hex);
+    const { count } = geometry.getAttribute("position");
+    const list = Array.from({ length: count }, () => [r, g, b]).flat();
+    geometry.setAttribute("color", new Float32BufferAttribute(list, 3));
+    return geometry;
+  };
+  const eye = (x: number) =>
+    new BoxGeometry(0.05, 0.08, 0.02).translate(x, 0.3, 0.19);
+  return mergeGeometries([
+    paint(new LatheGeometry(profile, 9), "#ffffff"),
+    ...[-0.07, 0.07].map((x) => paint(eye(x), "#20202c")),
+  ]);
+}
+
+/** Le blanc de chaque sommet : `vertexColors` sert aux yeux du fantôme */
+function plain(geometry: BufferGeometry): BufferGeometry {
+  const { count } = geometry.getAttribute("position");
+  const list = new Array<number>(count * 3).fill(1);
+  return geometry.setAttribute("color", new Float32BufferAttribute(list, 3));
+}
+
+export const RECIPES = {
+  /** Une armure : des boulons et des écrous */
+  clang: {
+    shape: () => plain(new BoxGeometry(0.045, 0.045, 0.07)),
+    tones: ["#c8ceda", "#8b93a6", "#e0b04a"],
+    ...{ count: 7, every: 0, from: "hit", out: 1.5, side: 1.4, up: 2 },
+    ...{ pull: 9, most: 9, sway: 0, lives: 3, spins: true },
+  },
+  /** Une volaille, même empaillée : des plumes */
+  cluck: {
+    shape: () => plain(new BoxGeometry(0.085, 0.2, 0.014)),
+    tones: ["#ffffff", "#f4ead6", "#e9d6bc"],
+    ...{ count: 16, every: 0.012, from: "hit", out: 1.3, side: 1.5, up: 2.2 },
+    ...{ pull: 6, most: 0.7, sway: 0.5, lives: 4.5, spins: true },
+  },
+  /** Une potion : des bulles, une par une */
+  brew: {
+    shape: () => plain(new IcosahedronGeometry(0.085, 0)),
+    tones: ["#8df25e", "#c8ff7a", "#5fd048"],
+    clear: 0.75,
+    ...{ count: 16, every: 0.13, from: "top", out: 0, side: 0.32, up: 0.5 },
+    ...{ pull: -0.7, most: 1.1, sway: 0.35, lives: 1.7 },
+  },
+  /** Un fantôme s'en va par le plafond */
+  ghost: {
+    shape: ghost,
+    ...{ tones: ["#ffffff"], clear: 0.72 },
+    ...{ count: 1, every: 0, from: "middle", out: 0.35, side: 0, up: 0.5 },
+    ...{ pull: -0.35, most: 1.3, sway: 0.4, lives: 3 },
+  },
+} as const satisfies Record<string, Recipe>;
+
+interface Bit {
+  readonly at: Vector3;
+  readonly speed: Vector3;
+  readonly light: Color;
+  /** Avant de partir ; depuis son départ (s) ; négatif : il n'est pas là */
+  wait: number;
+  age: number;
+  floor: number;
+  phase: number;
+  turn: number;
+}
+
+/** De petites choses qui s'échappent des objets d'une sorte, puis s'effacent */
+export class Bits implements Reaction {
+  readonly root = new Group();
+  private readonly pool: Pool;
+  private readonly bits: readonly Bit[];
+  /** Ce qu'il reste à chaque objet avant de pouvoir recommencer (s) */
+  private readonly busy: Float32Array;
+  private readonly color = new Color();
+  private readonly tones: readonly Color[];
+  private batch = 0;
+
+  constructor(
+    private readonly all: readonly Reactive[],
+    private readonly recipe: Recipe,
+  ) {
+    const { shape, count, clear, tones } = recipe;
+    this.pool = new Pool(
+      shape(),
+      new MeshBasicMaterial({
+        vertexColors: true,
+        ...(clear
+          ? { transparent: true, opacity: clear, depthWrite: false }
+          : {}),
+      }),
+      count * BATCHES,
+    );
+    this.tones = tones.map((hex) => new Color(hex));
+    this.busy = new Float32Array(all.length);
+    this.bits = Array.from({ length: count * BATCHES }, () => ({
+      ...{ at: new Vector3(), speed: new Vector3(), light: new Color() },
+      ...{ wait: 0, age: -1, floor: 0, phase: 0, turn: 0 },
+    }));
+    this.root.add(this.pool.mesh);
+  }
+
+  start(at: number, hurt: Hurt): boolean {
+    if (this.busy[at]! > 0) {
+      return false;
+    }
+    const { count, every, lives, from, side, out, up } = this.recipe;
+    // (un fantôme revient quand l'autre est parti ; le reste, un peu avant)
+    this.busy[at] = count * every + (count === 1 ? lives : 0.5);
+    const one = this.all[at]!;
+    // (accroché au mur ou posé sur une table, tout tombe jusqu'au plancher de l'étage)
+    const floor = Math.floor((one.y + 0.05) / STOREY) * STOREY + 0.03;
+    const first = this.batch * count;
+    this.batch = (this.batch + 1) % BATCHES;
+    for (let i = 0; i < count; i++) {
+      const bit = this.bits[first + i]!;
+      const { x, y, z } = from === "hit" ? hurt : this.source(one);
+      const any = () => (random() - 0.5) * 2 * side;
+      bit.at.set(x + hurt.nx * 0.05, y, z + hurt.nz * 0.05);
+      if (from === "top") {
+        bit.at.x += any();
+        bit.at.z += any();
+      }
+      bit.speed.set(
+        ...([hurt.nx * out + any(), up * (0.7 + random() * 0.6)] as const),
+        hurt.nz * out + any(),
+      );
+      bit.light.copy(hurt.light);
+      bit.floor = floor;
+      Object.assign(bit, { wait: i * every, age: 0, phase: random() * 6 });
+      bit.turn = count === 1 ? (one.turn * Math.PI) / 180 : random() * 6;
+      this.pool.hide(first + i);
+    }
+    return true;
+  }
+
+  update(dt: number): void {
+    for (let at = 0; at < this.busy.length; at++) {
+      this.busy[at] = Math.max(0, this.busy[at]! - dt);
+    }
+    let some = false;
+    for (let i = 0; i < this.bits.length; i++) {
+      const bit = this.bits[i]!;
+      if (bit.age >= 0) {
+        some = this.move(bit, i, dt) || some;
+      }
+    }
+    this.pool.show(some);
+  }
+
+  clear(): void {
+    this.busy.fill(0);
+    this.bits.forEach((bit, i) => {
+      bit.age = -1;
+      this.pool.hide(i);
+    });
+  }
+
+  /** Le dessus, ou le milieu de l'objet */
+  private source(one: Reactive) {
+    const { boxes } = one;
+    const [low, high] = [
+      Math.min(...boxes.map((box) => box[1])),
+      Math.max(...boxes.map((box) => box[4])),
+    ];
+    const [x0, , z0, x1, , z1] = boxes[boxes.length - 1]!;
+    const y = this.recipe.from === "top" ? high : (low + high) / 2;
+    return outOf(one, [(x0 + x1) / 2, y, (z0 + z1) / 2]);
+  }
+
+  private move(bit: Bit, i: number, dt: number): boolean {
+    if (bit.wait > 0) {
+      bit.wait -= dt;
+      return true;
+    }
+    const { pull, most, sway, lives, spins } = this.recipe;
+    const { at, speed } = bit;
+    bit.age += dt;
+    if (bit.age > lives) {
+      bit.age = -1;
+      this.pool.hide(i);
+      return false;
+    }
+    const down = pull > 0 && at.y <= bit.floor;
+    if (down) {
+      at.y = bit.floor;
+    } else {
+      bit.phase += dt * 4;
+      bit.turn += spins ? dt * 5 : 0;
+      speed.y = Math.min(most, Math.max(-most, speed.y - pull * dt));
+      const drag = Math.exp(-(sway ? 1.4 : 0.3) * dt);
+      speed.x *= drag;
+      speed.z *= drag;
+      at.x += (speed.x + sway * Math.cos(bit.phase)) * dt;
+      at.y += speed.y * dt;
+      at.z += (speed.z + sway * Math.sin(bit.phase * 0.7)) * dt;
+    }
+    const { pose } = this.pool;
+    const roll = spins && !down ? bit.phase * 1.7 : 0;
+    pose.position.copy(at);
+    pose.rotation.set(down ? Math.PI / 2 : roll, bit.turn, roll * 0.6);
+    // (il grandit en sortant, et rapetisse avant de disparaître)
+    const grown = Math.min(1, bit.age * 8, (lives - bit.age) * 3);
+    pose.scale.setScalar(Math.max(0.001, grown));
+    this.pool.put(i);
+    const tone = this.tones[i % this.tones.length]!;
+    this.pool.tint(i, this.color.copy(tone).multiply(bit.light));
+    return true;
+  }
+}

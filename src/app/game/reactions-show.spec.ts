@@ -61,6 +61,17 @@ describe("les objets touchés pendant une partie", () => {
     expect(names().filter((name) => name === "ring")).toHaveLength(3);
   });
 
+  it("au château aussi : chacun son bruit", () => {
+    const { names, shoot } = setup([
+      ...[one("clang", 0), one("cluck", 2), one("brew", 4), one("ghost", 6)],
+    ]);
+    [0, 2, 4, 6].forEach((x) => shoot(x));
+    expect(names()).toEqual(["clang", "cluck", "brew", "ghost"]);
+    // (le fantôme est déjà parti)
+    shoot(6);
+    expect(names()).toHaveLength(4);
+  });
+
   it("un tir à côté ne fait rien, ni un écran déjà cassé", () => {
     const { names, shoot } = setup();
     shoot(10);

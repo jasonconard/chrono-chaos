@@ -47,6 +47,45 @@ export const REACTION_SOUNDS = {
       note(i % 2 ? 2092 : 1660, i % 2 ? 2088 : 1656, 0.04, 0.05, delay),
     ),
   ],
+  /** Une armure vide : un coup de gong, et ses boulons qui roulent */
+  clang: [
+    hiss(2200, 0.05, 0.6, 0, 1.2),
+    ...[392, 587, 911, 1240].map((tone, i) =>
+      note(tone, tone * 0.985, 0.85 - i * 0.14, 0.36 - i * 0.07),
+    ),
+    wobble([196, 190], 0.9, 0.3, [11, 0.03]),
+    ...row(6, [0.3, 0.95], (delay, i) => click(delay, 1900, 0.34 - i * 0.05)),
+  ],
+  /** Une poule vexée : trois petits, un grand */
+  cluck: [
+    ...row(3, [0, 0.34], (delay, i) =>
+      note(520 + i * 40, 380, 0.07, 0.42, delay),
+    ),
+    ...row(3, [0, 0.34], (delay) => hiss(1300, 0.05, 0.22, delay, 1.6)),
+    note(460, 860, 0.12, 0.44, 0.52),
+    wobble([860, 540], 0.3, 0.36, [26, 0.08], 0.63),
+    hiss(1700, 0.26, 0.14, 0.62, 1.2),
+  ],
+  /** Une potion qui bout : de grosses bulles, de plus en plus petites */
+  brew: [
+    hiss(420, 1, 0.24, 0, 0.8),
+    ...row(9, [0, 0.95], (delay, i) =>
+      note(
+        140 + ((i * 5) % 7) * 34,
+        300 + ((i * 3) % 7) * 60,
+        0.09,
+        0.4,
+        delay,
+      ),
+    ),
+  ],
+  /** Hou, hou */
+  ghost: [
+    wobble([300, 520], 0.5, 0.34, [6, 0.04]),
+    wobble([520, 280], 0.7, 0.34, [6, 0.05], 0.48),
+    wobble([600, 1040], 0.5, 0.05, [6, 0.04]),
+    hiss(800, 1.1, 0.14, 0.05, 0.9),
+  ],
 } as const satisfies Record<string, readonly Part[]>;
 
 export type ReactionSound = keyof typeof REACTION_SOUNDS;

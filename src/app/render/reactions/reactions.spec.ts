@@ -7,6 +7,7 @@ import {
   Quaternion,
   Vector3,
 } from "three/webgpu";
+import { STOREY } from "../../craft/blueprint";
 import type { Reactive } from "../../craft/reactions";
 import { disposeTree } from "../dispose";
 import { DeadScreens } from "./dead-screens";
@@ -14,6 +15,7 @@ import { FlyingSheets, SHEETS } from "./flying-sheets";
 import { LEAK, Leaks } from "./leaks";
 import type { Hurt } from "./reaction";
 import { RINGS, Rings } from "./rings";
+import { Bits, RECIPES, type Recipe } from "./bits";
 
 const DT = 1 / 60;
 const one = (more: Partial<Reactive> = {}): Reactive => ({
@@ -193,6 +195,82 @@ describe("un téléphone qu'on touche", () => {
     run(phones, 5);
     // (la première des trois seulement : on recommence une partie)
     expect(heard).toHaveLength(RINGS + 1);
+  });
+});
+
+describe("ce qui s'échappe d'un objet du château", () => {
+  const start = (recipe: Recipe) => {
+    const bits = new Bits([one()], recipe);
+    const [mesh] = pools(bits.root) as [InstancedMesh];
+    return { bits, mesh, ok: () => bits.start(0, HURT) };
+  };
+
+  it("des boulons giclent, tombent par terre, puis disparaissent", () => {
+    const { bits, mesh, ok } = start(RECIPES.clang);
+    run(bits, 0.1);
+    expect(mesh.visible).toBe(false);
+    expect(ok()).toBe(true);
+    run(bits, 0.15);
+    const flying = seen(mesh);
+    expect(flying.length).toBeGreaterThanOrEqual(4);
+    expect(Math.max(...flying.map(({ at }) => at.y))).toBeGreaterThan(0.3);
+    run(bits, 1.6);
+    for (const { at } of seen(mesh)) {
+      expect(at.y).toBeLessThan(0.1);
+      expect(at.y).toBeGreaterThanOrEqual(0);
+    }
+    run(bits, 3);
+    expect(mesh.visible).toBe(false);
+    expect(seen(mesh)).toHaveLength(0);
+  });
+
+  it("des plumes tombent moins vite que des boulons", () => {
+    const low = (recipe: Recipe) => {
+      const { bits, mesh, ok } = start(recipe);
+      ok();
+      run(bits, 0.75);
+      return Math.min(...seen(mesh).map(({ at }) => at.y));
+    };
+    expect(low(RECIPES.cluck)).toBeGreaterThan(low(RECIPES.clang) + 0.15);
+  });
+
+  it("d'un objet accroché au mur, elles tombent jusqu'au plancher de son étage", () => {
+    for (const floor of [-STOREY, 0, STOREY]) {
+      const bits = new Bits([one({ y: floor + 1.9 })], RECIPES.cluck);
+      const [mesh] = pools(bits.root) as [InstancedMesh];
+      bits.start(0, { ...HURT, y: floor + 2 });
+      run(bits, 4);
+      const landed = seen(mesh).map(({ at }) => at.y - floor);
+      expect(landed.length).toBeGreaterThan(5);
+      expect(Math.max(...landed)).toBeLessThan(0.1);
+      expect(Math.min(...landed)).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("des bulles montent du haut du chaudron, une après l'autre", () => {
+    const { bits, mesh, ok } = start(RECIPES.brew);
+    ok();
+    run(bits, 0.3);
+    const some = seen(mesh).length;
+    run(bits, 0.6);
+    expect(seen(mesh).length).toBeGreaterThan(some);
+    expect(Math.min(...seen(mesh).map(({ at }) => at.y))).toBeGreaterThan(0.9);
+  });
+
+  it("un seul fantôme, qui monte plus haut qu'une tête et s'efface", () => {
+    const { bits, mesh, ok } = start(RECIPES.ghost);
+    ok();
+    run(bits, 1.5);
+    const [ghost, ...others] = seen(mesh);
+    expect(others).toHaveLength(0);
+    expect(ghost!.at.y).toBeGreaterThan(1.4);
+    // (il ne repart pas tant qu'il est là)
+    expect(ok()).toBe(false);
+    run(bits, 3);
+    expect(seen(mesh)).toHaveLength(0);
+    expect(ok()).toBe(true);
+    bits.clear();
+    expect(seen(mesh)).toHaveLength(0);
   });
 });
 
