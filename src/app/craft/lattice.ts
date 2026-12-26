@@ -14,10 +14,12 @@ import {
   Wall,
   flightRect,
   isDoorway,
+  isLow,
   isOpening,
 } from "./blueprint";
 
-import { topOf } from "./dresses";
+import { isMerlon } from "./battlement";
+import { brinkOf, topOf } from "./dresses";
 import { houseVolume, stepIn } from "./house-list";
 import { type Relief, isUpper, reliefOf } from "./relief";
 
@@ -45,7 +47,7 @@ export interface Built extends Hall {
 /** Un mètre de raccord, entre la case du nord ou de l'ouest et l'autre */
 export interface Edge {
   readonly kind: Joint;
-  /** La première ou la seconde moitié d'une ouverture */
+  /** La première ou la seconde moitié d'une ouverture ; d'un créneau, 1 : le plein */
   readonly part: 0 | 1;
   readonly a: Cell | null;
   readonly b: Cell | null;
@@ -170,6 +172,8 @@ export class Lattice {
     for (let level = this.low; level <= this.high; level++) {
       this.join(level, "x");
       this.join(level, "z");
+      this.crenelate(level, "x");
+      this.crenelate(level, "z");
     }
   }
 
@@ -444,9 +448,45 @@ export class Lattice {
     }
   }
 
+  /** Les pleins et les creux de chaque bord crénelé, d'un coin au suivant */
+  private crenelate(level: number, axis: Axis): void {
+    const { x, z, w, d } = this.bounds;
+    const [rows, long] = axis === "x" ? [d, w] : [w, d];
+    const other = axis === "x" ? "z" : "x";
+    for (let row = 0; row <= rows; row++) {
+      const at = (k: number): [number, number] =>
+        axis === "x" ? [x + k, z + row] : [x + row, z + k];
+      const has = (k: number) =>
+        k < long && this.edge(level, axis, ...at(k)).kind === "battlement";
+      // (un autre raccord qui arrive là fait un coin)
+      const turns = (k: number) => {
+        const [i, j] = at(k);
+        const [pi, pj] = axis === "x" ? [i, j - 1] : [i - 1, j];
+        return [
+          this.edge(level, other, i, j),
+          this.edge(level, other, pi, pj),
+        ].some(({ kind }) => kind !== "none");
+      };
+      for (let from = 0; from < long; from++) {
+        if (!has(from)) {
+          continue;
+        }
+        let to = from + 1;
+        while (has(to) && !turns(to)) {
+          to++;
+        }
+        for (let k = from; k < to; k++) {
+          const line = this.line(level, axis, ...at(k));
+          const part = isMerlon(k - from, to - from) ? 1 : 0;
+          this.edges.set(line, { ...this.edges.get(line)!, part });
+        }
+        from = to - 1;
+      }
+    }
+  }
+
   private docked(want: Wish, line: number): Wish {
-    const low = want.kind === "rail" || want.kind === "parapet";
-    return low && this.docks.has(line) ? NONE : want;
+    return isLow(want.kind) && this.docks.has(line) ? NONE : want;
   }
 
   /** Dans une même salle : rien, sauf autour d'une trémie */
@@ -467,7 +507,7 @@ export class Lattice {
       return a!.floor && b!.floor ? null : WALL;
     }
     const roof = one?.roof ? one : two?.roof ? two : null;
-    return roof ? { kind: roof.rim ?? "parapet", part: 0 } : WALL;
+    return roof ? { kind: brinkOf(roof), part: 0 } : WALL;
   }
 
   /** Ouvre au milieu chaque suite de cases où deux mêmes salles se touchent */

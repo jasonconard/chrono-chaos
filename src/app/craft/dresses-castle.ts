@@ -50,8 +50,13 @@ const dress = (
   look: Block["look"],
   ...paints: Paints[]
 ): Dress => ({
-  ...{ name, look, era: "castle" },
-  paints: Object.assign({}, PLAIN, ...paints) as Paints,
+  ...{ name, look, era: "castle", brink: "battlement" },
+  // (sans les emplacements vidés : qui lit les matières n'a pas à s'en soucier)
+  paints: Object.fromEntries(
+    Object.entries(Object.assign({}, PLAIN, ...paints) as Paints).filter(
+      ([, paint]) => paint,
+    ),
+  ),
 });
 /** Dehors, entre ses créneaux : pas de toit, sauf réglage */
 const outside = (name: string, floor: Paint): Dress => ({

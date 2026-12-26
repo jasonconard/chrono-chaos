@@ -227,11 +227,11 @@ describe("l'habillage", () => {
   it("n'emploie que des matières de la planche", () => {
     const counts = Object.fromEntries(
       Object.entries(FINISHES).map(([part, all]) => [
-        ...[part, Object.keys(all).length],
+        ...[part, Object.keys(all).filter((id) => !id.includes("/")).length],
       ]),
     );
-    // (celles de la tour s'ajoutent au bout : dresses-tower.spec.ts)
-    expect(counts).toEqual({ walls: 19, floor: 15, ceiling: 6, facade: 12 });
+    // (celles des autres univers : dresses-tower.spec.ts, dresses-castle.spec.ts)
+    expect(counts).toEqual({ walls: 10, floor: 4, ceiling: 3, facade: 7 });
     for (const part of Object.keys(FINISHES) as Part[]) {
       for (const [id, { name, paints }] of Object.entries(FINISHES[part])) {
         expect(name).not.toBe("");
