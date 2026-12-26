@@ -127,11 +127,11 @@ export const DOUZE_BIS: Blueprint = {
     }),
     room([14, 14, 5, 4], "cave", { ...on(-1), walls: { e: "none" } }),
 
-    room([19, 14, 14, 13], "cave", {
+    room([19, 14, 14, 11], "cave", {
       ...{ ...on(-1), walls: { s: [run("none", 0, 5)] } },
     }),
     room([33, 19, 9, 6], "cave", { ...on(-1), walls: { w: "none" } }),
-    room([19, 27, 5, 6], "cave", on(-1)),
+    room([19, 25, 5, 8], "cave", on(-1)),
   ],
   flights: [
     // Le toit du bunker, par dedans et par dehors ; puis les deux du vaisseau
@@ -188,11 +188,12 @@ export const DOUZE_BIS: Blueprint = {
     ...lamps(-1, [6, 19.4], [10.6, 19], [6.4, 24], [10.4, 23.8]),
     ...lamps(-1, [16.4, 16]),
     ...strewn("cristaux", -1, [20.2, 15.2], [26, 20.4], [31.8, 15.2, 90]),
-    ...strewn("cristaux", -1, [31.9, 25.8], [24.4, 26], [20.2, 21], [41, 20.2]),
+    ...strewn("cristaux", -1, [31.9, 23.8], [23, 30.4], [20.2, 21], [41, 20.2]),
+    // (les deux bouts sont loin des cristaux : trois glandes y pendent)
+    ...glands(-1, [36, 21], [22.9, 26.2], [23, 31.6]),
     ...strewn("tuyaux", -1, [23.4, 17.4], [29, 24, 90]),
     ...strewn("oeuf", -1, [25.4, 14.8], [26.2, 15.4, 90]),
-    ...strewn("cairn", -1, [28.6, 15.4]),
-    ...strewn("petit-parasol", -1, [27.8, 21.6], [22.6, 24.4]),
+    ...strewn("petit-parasol", -1, [27.8, 21.6]),
     ...strewn("vertebre", -1, [29.6, 18.4], [23, 21.6]),
     // La tranchée
     ...strewn("caisse-munitions", 0, [23.8, 24.2], [26.4, 19.9]),

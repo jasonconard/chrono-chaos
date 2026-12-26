@@ -189,8 +189,8 @@ const PLANET: Readonly<Record<string, string>> = {
   cave: "cristaux eclats caillou cairn vertebre petit-parasol tuyaux langues oeuf",
   desert:
     "parasol petit-parasol langues tuyaux touffe cairn caillou crane cote vertebre eclats dard debris-coque panneau",
-  slab: "sacs herisson barbeles ventilation mat fut caisse-munitions bidon panneau",
-  deck: "debris-coque oeil-mort dard cocon caisse-alien eclats oeuf",
+  slab: "sacs barbeles ventilation mat bidon panneau touffe caillou",
+  deck: "debris-coque oeil-mort dard eclats oeuf langues petit-parasol",
 };
 const ALONE: Readonly<Record<string, string>> = {
   ...TOWN,
