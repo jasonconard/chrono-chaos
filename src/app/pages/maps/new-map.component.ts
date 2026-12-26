@@ -36,6 +36,8 @@ const ABOUT = {
   epoques: "Trois siècles empilés",
   villa: "Manoir, serre et labo",
   ruelle: "Banque, bar caché et toits",
+  planete: "Bunker, vaisseau et grotte",
+  univers: "Un rond-point, six univers",
 } as const satisfies Partial<Record<SampleId, string>>;
 type ModelId = keyof typeof ABOUT;
 const MODELS = (Object.keys(ABOUT) as ModelId[]).map((id) => ({
