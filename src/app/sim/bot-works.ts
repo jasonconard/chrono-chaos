@@ -1,0 +1,314 @@
+import type { Brain } from "./bot";
+import type { Fighter } from "./fighter";
+import { SHUT } from "./movers";
+import type { Nav } from "./nav";
+import { padOf } from "./pads";
+import { SWITCH } from "./switches";
+import type { Link } from "./ways";
+import { flightOf } from "./weapon";
+import type { Mover, Point, Works } from "./works";
+import type { PlayerInput } from "./world";
+
+export const TINKER = {
+  /** Rien à faire : chance d'aller voir ce que fait un bouton (0 à 1) */
+  curious: 0.35,
+  /** Dérangé en route, combien de fois il y retourne */
+  stubborn: 3,
+  /** Le temps d'y arriver, une fois devant (s) */
+  patience: 3,
+  /** D'où il tire sur une cible (m), de la meilleure place à la moins bonne */
+  range: [5, 6, 4, 3],
+  /** Plus loin d'un bouton ou d'une dalle, il a été dérangé en route (m) */
+  near: 2,
+  /** Une plateforme : où il l'attend, et le temps qu'il lui faut pour y monter */
+  quay: 2.4,
+  board: 0.8,
+  tired: 25,
+} as const;
+
+interface Around {
+  readonly nav: Nav;
+  readonly works?: Works | null;
+}
+
+/** Ce que commande ce déclencheur : où aller voir, une fois qu'il a servi */
+function beyond(works: Works, at: number, { x, z }: Point): Point[] {
+  const { portals, springs } = works.spec;
+  const doors = works.movers.flatMap(({ spot }) => {
+    const { min, max, along, by } = spot;
+    if (!along || !by.includes(at)) {
+      return [];
+    }
+    const [mx, mz] = [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2];
+    // (de l'autre côté)
+    const [dx, dz] =
+      along === "x" ? [0, z > mz ? -1.8 : 1.8] : [x > mx ? -1.8 : 1.8, 0];
+    return [{ x: mx + dx, y: min[1], z: mz + dz }];
+  });
+  return [
+    ...doors,
+    ...portals.flatMap(({ by, ends }) => (by.includes(at) ? [ends[1]] : [])),
+    ...springs.flatMap(({ by, to }) => (by.includes(at) ? [to] : [])),
+  ];
+}
+
+const commands = ({ spec }: Works, at: number): boolean =>
+  [
+    ...[...spec.movers, ...spec.portals, ...spec.springs].map(({ by }) => by),
+    ...spec.lamps,
+  ].some((by) => by.includes(at));
+
+/** Une arme dont le coup part tout droit, assez loin */
+const straight = ({ weapon: { def } }: Fighter): boolean =>
+  !def.melee && !def.trap && !flightOf(def, 1);
+
+/** D'où se servir de ce déclencheur ; nul : il ne peut pas */
+function postOf(
+  bot: Fighter,
+  { switches }: Works,
+  at: number,
+  nav: Nav,
+): Point | null {
+  const { spot, on } = switches[at]!;
+  const { kind, x, y, z, yaw } = spot;
+  if (kind === "plate") {
+    return on ? null : { x, y, z };
+  }
+  if (kind === "target" && !straight(bot)) {
+    return null;
+  }
+  const floor = y - (kind === "button" ? 1.25 : 2.1);
+  const from = kind === "button" ? [0.8] : TINKER.range;
+  const [dx, dz] = [-Math.sin(yaw), -Math.cos(yaw)];
+  const far = from.find((d) => nav.walkable(x + dx * d, z + dz * d, floor));
+  return far === undefined
+    ? null
+    : { x: x + dx * far, y: floor, z: z + dz * far };
+}
+
+/** Un déclencheur l'intrigue : où aller pour s'en servir ; nul : il a mieux à faire */
+export function curiosity(
+  bot: Fighter,
+  brain: Brain,
+  { works = null, nav }: Around,
+): Point | null {
+  if (!works?.switches.length) {
+    return null;
+  }
+  // (dérangé en route, il y retourne)
+  let at = brain.whim;
+  if (at < 0 || ++brain.tries > TINKER.stubborn) {
+    const { rng } = brain;
+    const pick = Math.floor(rng() * works.switches.length);
+    at = rng() < TINKER.curious && commands(works, pick) ? pick : -1;
+    brain.tries = 0;
+  }
+  const post = at < 0 ? null : postOf(bot, works, at, nav);
+  brain.whim = post ? at : -1;
+  return post;
+}
+
+/** Devant un déclencheur : il s'en sert ; faux quand c'est fait, ou qu'il y renonce */
+export function tinker(
+  { body }: Fighter,
+  brain: Brain,
+  works: Works,
+  dt: number,
+  out: PlayerInput,
+): boolean {
+  const { spot, on, left } = works.switches[brain.whim]!;
+  const [x, z] = [spot.x - body.x, spot.z - body.z];
+  const far = Math.hypot(x, z);
+  if (far > (spot.kind === "target" ? TINKER.range[1] + 1 : TINKER.near)) {
+    return false;
+  }
+  brain.fiddle += dt;
+  const done =
+    spot.kind === "plate" ? on : spot.kind === "target" ? left > 0 : false;
+  if (done || brain.fiddle > TINKER.patience) {
+    settle(brain, works, body, done);
+    return false;
+  }
+  if (spot.kind === "plate") {
+    steer(body, x, z, 0.35, out);
+    return true;
+  }
+  const goal = Math.atan2(-x, -z);
+  const turn = wrap(goal - body.yaw);
+  const pace = Math.min(1, 12 * dt);
+  const pitch = Math.atan2(spot.y - body.y - 1.6, far);
+  out.yaw = body.yaw + turn * pace;
+  out.pitch = body.pitch + (pitch - body.pitch) * pace;
+  if (spot.kind === "target") {
+    const steady = Math.abs(turn) < 0.03 && Math.abs(pitch - body.pitch) < 0.03;
+    out.fire = steady && brain.fiddle % 0.5 < 0.1;
+    return true;
+  }
+  if (far > SWITCH.reach - 0.3) {
+    steer(body, x, z, 0.35, out);
+  } else if (Math.abs(turn) < 0.3) {
+    out.use = true;
+    settle(brain, works, body, true);
+  }
+  return true;
+}
+
+/** Il a fini : il ira voir ce que ça a changé */
+function settle(brain: Brain, works: Works, body: Point, done: boolean): void {
+  const seen = done ? beyond(works, brain.whim, body) : [];
+  brain.next = seen[Math.floor(brain.rng() * seen.length)] ?? null;
+  brain.whim = -1;
+  brain.fiddle = 0;
+}
+
+/** Vers ce point, sans tourner la tête */
+function steer(
+  { yaw }: { readonly yaw: number },
+  x: number,
+  z: number,
+  pace: number,
+  out: PlayerInput,
+): void {
+  const far = Math.hypot(x, z) || 1;
+  const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
+  out.moveX = ((x * cos - z * sin) / far) * pace;
+  out.moveY = ((-x * sin - z * cos) / far) * pace;
+}
+
+/** Il avance vers une porte sans fil, fermée, tout près */
+export const facesLeaf = (
+  works: Works | null | undefined,
+  body: Point,
+  { x, z }: { readonly x: number; readonly z: number },
+): boolean =>
+  (works?.movers ?? []).some(({ spot, want }) => {
+    const { min, max, along, by } = spot;
+    if (!along || by.length > 0 || want === 1) {
+      return false;
+    }
+    const dx = body.x - (min[0] + max[0]) / 2;
+    const dz = body.z - (min[2] + max[2]) / 2;
+    const [side, out, pace] = along === "x" ? [dx, dz, z] : [dz, dx, x];
+    const half = (along === "x" ? max[0] - min[0] : max[2] - min[2]) / 2;
+    return (
+      Math.abs(body.y - min[1]) < 1 &&
+      Math.abs(out) < SHUT.close &&
+      Math.abs(side) < half + 0.2 &&
+      pace * Math.sign(out) < -0.1
+    );
+  });
+
+/** Le prochain mécanisme de son chemin : on y entre par la case `at` */
+export function linkAhead(
+  { path, at }: Brain,
+  nav: Nav,
+): { readonly at: number; readonly link: Link } | null {
+  for (let i = at; i < Math.min(path.length - 1, at + 12); i++) {
+    const link = nav.linkAt(path[i]!, path[i + 1]!);
+    if (link) {
+      return { at: i, link };
+    }
+  }
+  return null;
+}
+
+/** Il laisse faire le mécanisme, ou l'attend ; faux s'il doit marcher */
+export function crossing(
+  { body }: Fighter,
+  brain: Brain,
+  { nav, works = null }: Around,
+  dt: number,
+  out: PlayerInput,
+): boolean {
+  const { path } = brain;
+  const hold = () => {
+    // (il ne se croit pas coincé)
+    brain.markFor = 1;
+    brain.markX = brain.markZ = Infinity;
+    return true;
+  };
+  if (body.thrown) {
+    brain.flown = true;
+    return hold();
+  }
+  const next = linkAhead(brain, nav);
+  const away = (i: number) =>
+    Math.hypot(nav.x(path[i]!) - body.x, nav.z(path[i]!) - body.z);
+  if (brain.flown) {
+    brain.flown = false;
+    if (next?.link.kind === "fling" && away(next.at + 1) < 2) {
+      brain.at = next.at + 1;
+      return false;
+    }
+    path.length = 0;
+    return hold();
+  }
+  if (body.pad !== brain.pad) {
+    brain.pad = body.pad;
+    if (body.pad >= 0) {
+      // (il sort d'un téléporteur ; sans l'avoir voulu, il cherche un autre chemin)
+      const { kind, at = -1, end } = next?.link ?? {};
+      if (next && kind === "warp" && body.pad === padOf(at, end ? 0 : 1)) {
+        brain.at = next.at + 1;
+        return false;
+      }
+      path.length = 0;
+      return hold();
+    }
+  }
+  return next?.link.kind === "ride" && works
+    ? rides(body, brain, works.movers[next.link.at]!, next, dt, out, hold)
+    : false;
+}
+
+/** Attend la plateforme à côté, y monte quand elle est à quai, et descend à l'arrivée */
+function rides(
+  body: Fighter["body"],
+  brain: Brain,
+  { block, k, goal, rest }: Mover,
+  { at, link: { from, end } }: { readonly at: number; readonly link: Link },
+  dt: number,
+  out: PlayerInput,
+  hold: () => boolean,
+): boolean {
+  const { min, max } = block;
+  const [mx, mz] = [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2];
+  const half = (max[0] - min[0]) / 2;
+  const aside = Math.max(Math.abs(body.x - mx), Math.abs(body.z - mz));
+  const aboard = aside < half && Math.abs(body.y - max[1]) < 0.1;
+  if (aboard && k === (end ? 0 : 1)) {
+    brain.at = at + 1;
+    brain.wait = 0;
+    return false;
+  }
+  const [x, z] = [mx - body.x, mz - body.z];
+  if (aboard) {
+    if (Math.hypot(x, z) > 0.35) {
+      steer(body, x, z, 0.3, out);
+    }
+    return hold();
+  }
+  const far = Math.hypot(from.x - body.x, from.z - body.z);
+  if (far > TINKER.quay) {
+    return false;
+  }
+  if (k === end && goal === end && rest > TINKER.board) {
+    steer(body, x, z, 0.6, out);
+    return hold();
+  }
+  brain.wait += dt;
+  if (brain.wait > TINKER.tired) {
+    brain.wait = 0;
+    brain.path.length = 0;
+  } else if (
+    Math.max(Math.abs(from.x - body.x), Math.abs(from.z - body.z)) <
+    half + 0.5
+  ) {
+    // (pas dessous : elle va s'y poser)
+    steer(body, body.x - from.x || 1, body.z - from.z, 0.35, out);
+  }
+  return hold();
+}
+
+const wrap = (angle: number) =>
+  angle - Math.PI * 2 * Math.round(angle / (Math.PI * 2));
