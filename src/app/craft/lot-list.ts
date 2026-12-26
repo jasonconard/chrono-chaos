@@ -4,6 +4,7 @@ import { type Lot, at, back, glass, make, on, outside } from "./lot-parts";
 import { ALLEY_LOTS } from "./lots-alley";
 import { CASTLE_LOTS } from "./lots-castle";
 import { VILLA_LOTS } from "./lots-manor";
+import { PLANET_LOTS } from "./lots-planet";
 import { TOWER_LOTS } from "./lots-tower";
 
 export type { Lot } from "./lot-parts";
@@ -344,6 +345,7 @@ export const LOTS: readonly Lot[] = [
   ...CASTLE_LOTS,
   ...VILLA_LOTS,
   ...ALLEY_LOTS,
+  ...PLANET_LOTS,
 ];
 
 const known = new Map(LOTS.map((lot) => [lot.id, lot]));

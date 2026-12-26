@@ -12,9 +12,10 @@ export const PLANET_ROWS: Rows = {
     ["tabouret", "Tabouret rond"],
     ["armoires", "Vestiaires", "floor", against("n")],
     ["etagere", "Conserves", "floor", against("n")],
-    ["ratelier", "Mur de caisses"],
+    // (leurs tablettes et leurs cadrans regardent l'ouest)
+    ["ratelier", "Mur de caisses", "floor", against("e")],
     ["radio", "Poste radio", "floor", against("n")],
-    ["generateur", "Générateur"],
+    ["generateur", "Générateur", "floor", against("e")],
     ["velo-dynamo", "Vélo dynamo"],
     ["distributeur", "Sable frais", "floor", against("n")],
     ["citerne", "Citerne"],
