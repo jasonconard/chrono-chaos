@@ -45,6 +45,11 @@
                   } @else {
                     <app-icon [name]="map.plan ? 'rooms' : 'warn'" />
                   }
+                  @if (tryable(map)) {
+                    <span class="quest">
+                      <app-icon name="trophy" />{{ target(map) || "Défi" }}
+                    </span>
+                  }
                 </span>
                 <b>{{ map.name }}</b>
                 <small>{{
@@ -63,6 +68,11 @@
           >
             <app-icon name="play" />Jouer
           </button>
+          @if (tryable(chosen())) {
+            <button class="button try" type="button" (click)="play(true)">
+              <app-icon name="trophy" />Défi
+            </button>
+          }
           <button
             class="button"
             type="button"

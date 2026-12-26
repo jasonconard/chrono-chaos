@@ -7,6 +7,8 @@ import {
 } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import { Inbox } from "../../game/inbox";
+import { hasQuest } from "../../craft/quests";
+import { sayTarget } from "../../game/map-scores";
 import { SHELF, type SavedMap } from "../../game/map-shelf";
 import { MOST_PACKED, creditOf } from "../../game/parcel";
 import { BackdropComponent } from "../../shared/backdrop.component";
@@ -67,9 +69,23 @@ export class MapsComponent {
       : `Modifiée le ${day}`;
   }
 
-  /** (la partie finie, on revient à cette carte) */
-  protected play() {
-    const queryParams = { carte: this.chosen()!.id, retour: "editeur" };
+  /** Elle a un défi, prêt à tenter */
+  protected tryable(map: SavedMap | null): boolean {
+    return !!map?.plan && hasQuest(map.plan);
+  }
+
+  /** Le score à battre, seul : la place manque pour dire à qui */
+  protected target(map: SavedMap): string {
+    return sayTarget(map).split(" : ").at(-1)!;
+  }
+
+  /** Contre des bots, puis on revient à cette carte ; ou son défi */
+  protected play(quest = false) {
+    const { id } = this.chosen()!;
+    const queryParams = {
+      carte: id,
+      ...(quest ? { defi: "oui" } : { retour: "editeur" }),
+    };
     void this.router.navigate(["/jeu"], { queryParams });
   }
 

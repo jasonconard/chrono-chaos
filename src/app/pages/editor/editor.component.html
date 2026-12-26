@@ -31,7 +31,7 @@
       @if (state.tab() === "land") {
         <app-terrain-handles [orbit]="orbit" [sight]="sight()" />
       }
-      @if (state.tab() === "play" && !state.roofs()) {
+      @if (points.shown()) {
         <app-markers [orbit]="orbit" [sight]="sight()" />
       }
       @if (state.tab() === "works" && !state.roofs()) {
@@ -226,6 +226,7 @@
           (room)="take($event)"
           (house)="takeHouse($event)"
           (thing)="takeThing($event)"
+          (tried)="play(true)"
         />
       </aside>
     }
@@ -370,6 +371,7 @@
           (room)="take($event)"
           (house)="takeHouse($event)"
           (thing)="takeThing($event)"
+          (tried)="play(true)"
         />
       </section>
     } @else if (wide()) {
@@ -391,6 +393,10 @@
             @case ("play") {
               Prenez un point dans la liste, puis cliquez où le mettre. Cliquez
               sur un repère pour le déplacer.
+            }
+            @case ("quest") {
+              Choisissez un défi dans la liste, puis cliquez où poser ses
+              anneaux ou ses cartons.
             }
             @case ("works") {
               Prenez une pièce dans la liste, puis cliquez où la mettre. Pour

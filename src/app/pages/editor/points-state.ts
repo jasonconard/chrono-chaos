@@ -15,7 +15,7 @@ import {
   movePoint,
 } from "../../craft/points";
 import { EditorState } from "./editor-state";
-import { type PointLook, lookOf } from "./labels";
+import { type PointLook, lookOf, markLook } from "./labels";
 
 type Spot = Readonly<{ x: number; z: number }>;
 
@@ -44,10 +44,15 @@ const REFUSED: Readonly<Record<PointRefusal, string>> = {
 const REACH = 1;
 const KINDS = Object.keys(POINTS) as PointKind[];
 
-/** Départs, armes, soins, zones, bases et entrées : les poser, les déplacer */
+/** Départs, armes, soins, zones, bases, entrées, et les marques d'un défi : les poser, les déplacer */
 @Injectable()
 export class PointsState {
   private readonly state = inject(EditorState);
+
+  /** Leur onglet est ouvert, celui du jeu ou celui du défi */
+  readonly open = computed(() => ["play", "quest"].includes(this.state.tab()));
+  /** (sous les toits, on ne les verrait pas) */
+  readonly shown = computed(() => this.open() && !this.state.roofs());
 
   /** Ce que pose le prochain toucher */
   readonly brush = signal<PointChoice | null>(null);
@@ -70,9 +75,13 @@ export class PointsState {
     const lattice = this.state.lattice();
     const moving = this.moving();
     const outcome = moving && this.outcome(moving);
+    const quest = this.state.tab() === "quest";
     return KINDS.flatMap((kind) =>
       (plan[POINTS[kind].list] ?? []).flatMap((place: Place, at: number) => {
         const pick: Choice = { kind, at };
+        if (quest ? !serves(plan, pick) : kind === "mark") {
+          return [];
+        }
         const moved = moving?.pick.kind === kind && moving.pick.at === at;
         const { x, z, level = 0 } = place;
         const view = this.state.level();
@@ -173,6 +182,12 @@ export class PointsState {
   }
 }
 
+/** Ce qui compte pour le défi : où l'on commence, ses marques, et d'où vient la horde */
+const serves = ({ quest }: Blueprint, { kind, at }: Choice): boolean =>
+  kind === "mark" ||
+  (kind === "spawn" && at === 0) ||
+  (kind === "gate" && quest?.kind === "siege");
+
 /** Son allure : une arme montre son numéro, une zone sa lettre, une base son camp */
 function lookIn(plan: Blueprint, { kind, at }: Choice): PointLook | null {
   switch (kind) {
@@ -190,6 +205,8 @@ function lookIn(plan: Blueprint, { kind, at }: Choice): PointLook | null {
     }
     case "spawn":
       return { ...lookOf({ kind }), name: at ? "Départ" : "Votre départ" };
+    case "mark":
+      return markLook(plan, at);
     case "gate":
       return lookOf({ kind });
     default:

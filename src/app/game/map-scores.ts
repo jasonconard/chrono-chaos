@@ -84,13 +84,14 @@ export function targetOf(map: Scored): Score | null {
       : { by: "", value: mine };
 }
 
-/** « Battez Max : 0:42,0 », ou son propre record ; vide s'il n'y a rien à battre */
-export function sayTarget(map: Scored): string {
-  const target = targetOf(map);
-  return target
-    ? `${target.by ? `Battez ${target.by}` : "Votre record"} : ${sayScore(measureOf(map.plan)!, target.value)}`
-    : "";
+/** « Battez Max : 0:42,0 », ou son propre record ; vide sans score */
+export function sayRival(plan: Blueprint, score: Score | null): string {
+  const whose = score?.by ? `Battez ${score.by}` : "Votre record";
+  return score ? `${whose} : ${sayScore(measureOf(plan)!, score.value)}` : "";
 }
+
+export const sayTarget = (map: Scored): string =>
+  map.plan ? sayRival(map.plan, targetOf(map)) : "";
 
 const withScores = <T extends Scored>(
   map: T,

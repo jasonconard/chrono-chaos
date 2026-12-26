@@ -19,6 +19,7 @@ import { HouseState } from "./house-state";
 import { HousesBandComponent } from "./houses-band.component";
 import { PointsBandComponent } from "./points-band.component";
 import { PointsState } from "./points-state";
+import { QuestBandComponent } from "./quest-band.component";
 import { RoomsBandComponent } from "./rooms-band.component";
 import { TerrainBandComponent } from "./terrain-band.component";
 import { TerrainState } from "./terrain-state";
@@ -32,6 +33,7 @@ export const TABS: readonly {
   { id: "houses", name: "Bâtiments", icon: "house" },
   { id: "decor", name: "Décor", icon: "chair" },
   { id: "play", name: "Jeu", icon: "swords" },
+  { id: "quest", name: "Défi", icon: "trophy" },
   { id: "works", name: "Mécanismes", icon: "gear" },
   { id: "land", name: "Terrain", icon: "land" },
 ];
@@ -45,6 +47,7 @@ export const TABS: readonly {
     HousesBandComponent,
     IconComponent,
     PointsBandComponent,
+    QuestBandComponent,
     RoomsBandComponent,
     TerrainBandComponent,
   ],
@@ -94,6 +97,9 @@ export const TABS: readonly {
           }
           @case ("play") {
             <app-points-band />
+          }
+          @case ("quest") {
+            <app-quest-band (tried)="tried.emit()" />
           }
           @case ("works") {
             <app-gadgets-band />
@@ -228,6 +234,8 @@ export class ShopComponent {
   readonly room = output<Module>();
   readonly house = output<HouseSpec>();
   readonly thing = output<ObjectSpec | Lot>();
+  /** On va tenter le défi de la carte */
+  readonly tried = output<void>();
   protected readonly state = inject(EditorState);
   protected readonly houses = inject(HouseState);
   protected readonly land = inject(TerrainState);

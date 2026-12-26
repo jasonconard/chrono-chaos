@@ -65,6 +65,7 @@ ul {
   text-align: left;
 
   .photo {
+    position: relative;
     display: grid;
     place-items: center;
     aspect-ratio: 16 / 10;

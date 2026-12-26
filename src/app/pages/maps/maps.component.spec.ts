@@ -2,6 +2,8 @@ import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import type { Blueprint } from "../../craft/blueprint";
 import { Inbox } from "../../game/inbox";
+import { SAMPLES } from "../../craft/samples";
+import { challenged, noted } from "../../game/map-scores";
 import { MemoryShelf, SHELF, type SavedMap } from "../../game/map-shelf";
 import { pack } from "../../game/parcel";
 import { MapsComponent } from "./maps.component";
@@ -13,6 +15,17 @@ const plan = (name: string): Blueprint => ({
 const saved = (id: string, name: string, touched: number): SavedMap => ({
   ...{ id, name, plan: plan(name), photo: "", touched, before: null },
 });
+
+/** Une course prête à courir */
+const RACE: Blueprint = {
+  ...SAMPLES.petite,
+  quest: { kind: "race" },
+  marks: [
+    { x: 5, z: 5 },
+    { x: 9, z: 5 },
+  ],
+};
+const MAX = { by: "Max", value: 42 };
 
 describe("mes cartes", () => {
   let shelf: MemoryShelf;
@@ -75,6 +88,24 @@ describe("mes cartes", () => {
     expect(go).toHaveBeenLastCalledWith(["/editeur"], {
       queryParams: { id: "a" },
     });
+  });
+
+  it("mène au défi des cartes qui en ont un, avec le score à battre", async () => {
+    const race = challenged({ ...saved("b", "Rue", 2), plan: RACE }, MAX);
+    const { page, button, press, go } = await show(saved("a", "Bar", 1), race);
+    expect(page.querySelector(".quest")!.textContent).toContain("0:42,0");
+    await press("Défi");
+    expect(go).toHaveBeenCalledWith(["/jeu"], {
+      queryParams: { carte: "b", defi: "oui" },
+    });
+    await press("Bar");
+    expect(button("Défi")).toBeUndefined();
+  });
+
+  it("montre son propre record quand il est meilleur", async () => {
+    const race = challenged({ ...saved("b", "Rue", 2), plan: RACE }, MAX);
+    const { page } = await show(noted(race, 38).map);
+    expect(page.querySelector(".quest")!.textContent).toContain("0:38,0");
   });
 
   it("duplique sous un autre nom", async () => {

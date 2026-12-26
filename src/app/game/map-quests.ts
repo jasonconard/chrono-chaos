@@ -1,6 +1,6 @@
 import type { QuestKind } from "../craft/blueprint";
 import { Lattice } from "../craft/lattice";
-import { RANGE_TIME, SMASH_TIME, drillOf, lackIn } from "../craft/quests";
+import { RANGE_TIME, SMASH_TIME, drillOf, hasQuest } from "../craft/quests";
 import type { WeaponSet } from "../sim/armory";
 import type { DrillPlan } from "../sim/drill";
 import { troopsOf } from "../sim/horde";
@@ -69,7 +69,7 @@ export function questOf(
   rival: Score | null,
 ): MapQuest | null {
   const { quest } = plan;
-  if (!quest || lackIn(plan)) {
+  if (!quest || !hasQuest(plan)) {
     return null;
   }
   const { kind } = quest;

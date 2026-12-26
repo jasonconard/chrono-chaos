@@ -105,6 +105,10 @@ export function lackIn(plan: Blueprint): "marks" | "props" | null {
       : null;
 }
 
+/** Elle a un défi, et on peut le tenter */
+export const hasQuest = (plan: Blueprint): boolean =>
+  !!plan.quest && plan.spawns.length > 0 && !lackIn(plan);
+
 /** Les cartons qu'on ne voit pas du premier départ, ou trop loin : leur rang */
 export function unseenIn(plan: Blueprint, lattice: Lattice): readonly number[] {
   const [first] = plan.spawns;

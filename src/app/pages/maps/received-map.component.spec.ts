@@ -1,7 +1,9 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
+import type { Blueprint } from "../../craft/blueprint";
 import { SAMPLES } from "../../craft/samples";
 import { Inbox } from "../../game/inbox";
+import { targetOf } from "../../game/map-scores";
 import { MemoryShelf, SHELF } from "../../game/map-shelf";
 import { type Parcel, keepParcel, pack } from "../../game/parcel";
 import { ReceivedMapComponent } from "./received-map.component";
@@ -10,6 +12,17 @@ const PARCEL: Parcel = {
   ...{ key: "k1", by: "Max", after: "Lou" },
   ...{ plan: SAMPLES.petite, photo: "" },
 };
+
+/** Une course prête à courir */
+const RACE: Blueprint = {
+  ...SAMPLES.petite,
+  quest: { kind: "race" },
+  marks: [
+    { x: 5, z: 5 },
+    { x: 9, z: 5 },
+  ],
+};
+const MAX = { by: "Max", value: 42 };
 
 describe("une carte reçue", () => {
   let shelf: MemoryShelf;
@@ -64,6 +77,34 @@ describe("une carte reçue", () => {
       queryParams: { carte: kept!.id, retour: "editeur" },
       replaceUrl: true,
     });
+  });
+
+  it("lance le défi de Max, son score avec", async () => {
+    const { page, press, go } = await show(
+      await pack({ ...PARCEL, plan: RACE, score: MAX }),
+    );
+    expect(page.textContent).toContain("Course");
+    expect(page.textContent).toContain("Battez Max : 0:42,0");
+    await press("Relever le défi");
+    const [kept] = await shelf.all();
+    expect(targetOf(kept!)).toEqual(MAX);
+    expect(go).toHaveBeenLastCalledWith(["/jeu"], {
+      queryParams: { carte: kept!.id, defi: "oui" },
+      replaceUrl: true,
+    });
+  });
+
+  it("propose un défi que personne n'a encore tenté, et pas un défi inachevé", async () => {
+    const { page } = await show(await pack({ ...PARCEL, plan: RACE }));
+    expect(page.textContent).toContain("Relever le défi");
+    expect(page.textContent).not.toContain("Battez");
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: SHELF, useValue: shelf }],
+    });
+    const plan = { ...RACE, marks: [] };
+    const other = await show(await pack({ ...PARCEL, plan }));
+    expect(other.page.textContent).not.toContain("défi");
   });
 
   it("dit qu'on l'a déjà", async () => {

@@ -138,12 +138,12 @@ describe("l'onglet « Mécanismes »", () => {
     return { page, button, press, touch, mark, middleOf, pull, key, last };
   };
 
-  it("est entre « Jeu » et « Terrain », et chaque pièce est expliquée", async () => {
+  it("est entre « Défi » et « Terrain », et chaque pièce est expliquée", async () => {
     const { page, press } = await show();
     const tabs = [...page.querySelectorAll(".tab")].map((one) =>
       one.textContent!.trim(),
     );
-    expect(tabs.slice(-3)).toEqual(["Jeu", "Mécanismes", "Terrain"]);
+    expect(tabs.slice(-3)).toEqual(["Défi", "Mécanismes", "Terrain"]);
     await press("Mécanismes");
     const band = [
       ...page.querySelectorAll<HTMLElement>("app-gadgets-band button"),

@@ -1,7 +1,9 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
+import type { Blueprint } from "../../craft/blueprint";
 import { SAMPLES } from "../../craft/samples";
 import { loadLoadout } from "../../game/loadout";
+import { challenged, noted } from "../../game/map-scores";
 import { MemoryShelf, SHELF, type SavedMap } from "../../game/map-shelf";
 import { myName, rename } from "../../game/my-name";
 import { unpack } from "../../game/parcel";
@@ -12,6 +14,17 @@ const map = (more: Partial<SavedMap> = {}): SavedMap => ({
   ...{ touched: 1, before: null },
   ...more,
 });
+
+/** Une course prête à courir */
+const RACE: Blueprint = {
+  ...SAMPLES.petite,
+  quest: { kind: "race" },
+  marks: [
+    { x: 5, z: 5 },
+    { x: 9, z: 5 },
+  ],
+};
+const MAX = { by: "Max", value: 42 };
 
 describe("partager une carte", () => {
   const sent: { name: string; bytes: string }[] = [];
@@ -85,6 +98,39 @@ describe("partager une carte", () => {
     const { page } = await show(map({ origin }));
     expect(page.querySelector("input")).toBeNull();
     expect(page.textContent).toContain("Une carte de Lou");
+  });
+
+  it("dit quel score part avec, et le signe", async () => {
+    rename("Zoé");
+    const { page } = await show(noted(map({ plan: RACE }), 50).map);
+    expect(page.querySelector(".quest")!.textContent).toContain(
+      "Votre record : 0:50,0",
+    );
+  });
+
+  it("demande son nom pour un record fait sur la carte d'un autre", async () => {
+    const origin = { key: "k9", by: "Lou", changed: false };
+    const lou = challenged(map({ origin, plan: RACE }), {
+      ...{ by: "Lou", value: 42 },
+    });
+    const { page, press, settle } = await show(noted(lou, 38).map);
+    expect(page.textContent).toContain("Une carte de Lou");
+    const input = page.querySelector("input")!;
+    input.value = "Max";
+    input.dispatchEvent(new Event("input"));
+    await settle();
+    await press("Envoyer");
+    const bytes = Uint8Array.from(atob(sent[0]!.bytes), (c) => c.charCodeAt(0));
+    expect(await unpack(bytes)).toMatchObject({
+      ...{ key: "k9", by: "Lou", score: { by: "Max", value: 38 } },
+    });
+  });
+
+  it("dit que le défi n'a pas encore de score", async () => {
+    const { page } = await show(map({ plan: RACE }));
+    expect(page.querySelector(".quest")!.textContent).toContain(
+      "faites-y un score",
+    );
   });
 
   it("ouvre un salon sur cette carte", async () => {

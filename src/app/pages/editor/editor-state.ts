@@ -61,7 +61,8 @@ type Spot = Readonly<{ x: number; z: number }>;
 export type View = Readonly<Orbit["state"]>;
 export type Tool = "walls" | "dress" | "height";
 /** Ce que la bande propose de poser */
-export type Tab = "rooms" | "houses" | "decor" | "play" | "works" | "land";
+export type Tab =
+  ("rooms" | "houses" | "decor") | ("play" | "quest" | "works" | "land");
 
 /** Ce qu'on défait et refait : la carte, et ce qu'on y avait choisi */
 export interface Moment {
@@ -95,6 +96,7 @@ interface Session {
   readonly before: Blueprint;
   readonly level: number;
   readonly view: View;
+  readonly tab: Tab;
 }
 
 /** La séance en cours, gardée le temps d'aller essayer sa carte */
@@ -296,6 +298,7 @@ export class EditorState {
     this.history.set(session?.history ?? NOTHING);
     this.level.set(session?.level ?? 0);
     this.view.set(session?.view ?? null);
+    this.tab.set(session?.tab ?? this.tab());
     this.opened.update((count) => count + 1);
     return true;
   }
@@ -307,7 +310,7 @@ export class EditorState {
       this.desk.kept = {
         ...{ id: this.map.id, before: this.before },
         ...{ history: settle(this.history()), level: this.level() },
-        view: { ...view },
+        ...{ view: { ...view }, tab: this.tab() },
       };
     }
     await this.flush();

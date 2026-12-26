@@ -12,6 +12,9 @@ import { Router } from "@angular/router";
 import { modesOf } from "../../craft/modes";
 import { type Playable, allows } from "../../game/craft-modes";
 import { loadLoadout, saveLoadout } from "../../game/loadout";
+import { hasQuest } from "../../craft/quests";
+import { QUEST_NAMES } from "../../game/map-quests";
+import { sayTarget, targetOf } from "../../game/map-scores";
 import { SHELF } from "../../game/map-shelf";
 import { MODE_NAMES } from "../../game/match-rules";
 import { myName, rename } from "../../game/my-name";
@@ -83,9 +86,12 @@ const FAILED: Question = {
                   <app-icon name="rooms" />
                 }
               </span>
-              @if (mine()) {
+              @if (!mine()) {
+                <b>{{ credit() }}</b>
+              }
+              @if (mine() || signs()) {
                 <label>
-                  Une carte de
+                  {{ mine() ? "Une carte de" : "Votre nom" }}
                   <input
                     type="text"
                     maxlength="14"
@@ -95,11 +101,14 @@ const FAILED: Question = {
                     (input)="sign($event)"
                   />
                 </label>
-                @if (credit(); as text) {
-                  <small>{{ text }}</small>
-                }
-              } @else {
-                <b>{{ credit() }}</b>
+              }
+              @if (mine() && credit(); as text) {
+                <small>{{ text }}</small>
+              }
+              @if (quest(); as text) {
+                <small class="quest"
+                  ><app-icon name="trophy" />{{ text }}</small
+                >
               }
               <small class="modes">{{ modes() || "Encore vide" }}</small>
             </section>
@@ -176,6 +185,15 @@ export class ShareMapComponent {
     const map = this.map();
     return map && creditOf(map);
   });
+  /** Son défi, et le score qui part avec */
+  protected readonly quest = computed(() => {
+    const { plan } = this.map()!;
+    return hasQuest(plan)
+      ? `${QUEST_NAMES[plan.quest!.kind]}. ${sayTarget(this.map()!) || "Pas de score à battre : faites-y un score d’abord"}`
+      : "";
+  });
+  /** Le score à battre est le sien : il part à son nom */
+  protected readonly signs = computed(() => targetOf(this.map()!)?.by === "");
   protected readonly ready = computed(() => allows(this.map(), "solo"));
   protected readonly modes = computed(() =>
     modesOf(this.map()!.plan)

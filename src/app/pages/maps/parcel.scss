@@ -51,6 +51,18 @@
     color: #6ee7a0;
   }
 
+  .quest {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    color: #ffd42a;
+
+    app-icon {
+      flex: none;
+      font-size: 1.1rem;
+    }
+  }
+
   label {
     display: flex;
     align-items: center;

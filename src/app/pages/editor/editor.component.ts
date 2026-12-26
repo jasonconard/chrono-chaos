@@ -80,6 +80,7 @@ import { TerrainHandlesComponent } from "./terrain-handles.component";
 import { TerrainState } from "./terrain-state";
 import { ThingBarComponent } from "./thing-bar.component";
 import type { Arrival } from "../../game/visit";
+import { QuestState } from "./quest-state";
 import { VisitComponent } from "./visit.component";
 import { WallsPanelComponent } from "./walls-panel.component";
 
@@ -114,7 +115,7 @@ const KEYS = [
 /** Où l'on retrouve ce que le contrôle montre ; le reste est dans « Jeu » */
 const TAB_OF: Readonly<Partial<Record<Choice["kind"], Tab>>> = {
   ...{ hall: "rooms", flight: "rooms", house: "houses", thing: "decor" },
-  gadget: "works",
+  ...{ gadget: "works", mark: "quest" },
 };
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ...{ ArrowLeft: [1, 0], ArrowRight: [-1, 0] },
@@ -164,7 +165,7 @@ const PATIENCE = 1500;
   providers: [
     ...[EditorState, DecorState, HouseState, HandState],
     ...[PointsState, EdgesState, CheckState, TerrainState, GadgetsState],
-    EraState,
+    ...[EraState, QuestState],
   ],
   host: { "(document:keydown)": "press($event)" },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -524,11 +525,15 @@ export class EditorComponent {
     this.visiting.set({ ...at, level: this.state.level(), yaw });
   }
 
-  protected play() {
+  /** Contre des bots, ou le défi de la carte */
+  protected play(quest = false) {
     // (l'étage d'avant la visite revient avant que la séance ne se range)
     this.visiting.set(null);
     this.playing = true;
-    const queryParams = { carte: this.id(), retour: "editeur" };
+    const queryParams = {
+      ...{ carte: this.id(), retour: "editeur" },
+      ...(quest ? { defi: "oui" } : {}),
+    };
     void this.router.navigate(["/jeu"], { queryParams });
   }
 
@@ -639,7 +644,7 @@ export class EditorComponent {
       return;
     }
     const floor = this.floor(x, y);
-    if (this.state.tab() === "play") {
+    if (this.points.open()) {
       if (this.points.brush() && floor) {
         this.points.put(floor);
       } else {
@@ -926,7 +931,8 @@ export class EditorComponent {
       this.state.tab.set(TAB_OF[pick.kind] ?? "play");
       this.state.roofs.set(false);
     } else {
-      this.state.tab.set("play");
+      const quest = fault.kind === "marks" || fault.kind === "props";
+      this.state.tab.set(quest ? "quest" : "play");
     }
     if (fault.at) {
       const { x, z, level = 0 } = fault.at;

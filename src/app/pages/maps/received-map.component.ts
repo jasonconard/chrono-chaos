@@ -9,7 +9,10 @@ import {
 import { Router } from "@angular/router";
 import { modesOf } from "../../craft/modes";
 import { lackOf } from "../../game/craft-modes";
+import { hasQuest } from "../../craft/quests";
 import { Inbox } from "../../game/inbox";
+import { QUEST_NAMES } from "../../game/map-quests";
+import { sayRival } from "../../game/map-scores";
 import { SHELF, type SavedMap } from "../../game/map-shelf";
 import { MODE_NAMES } from "../../game/match-rules";
 import { keepParcel, keptOf } from "../../game/parcel";
@@ -62,13 +65,28 @@ import { REFUSED } from "./refused";
               <b>{{ parcel.plan.name }}</b>
               <small>{{ credit() }}</small>
               <small class="modes">{{ modes() || "Encore vide" }}</small>
+              @if (quest(); as text) {
+                <small class="quest"
+                  ><app-icon name="trophy" />{{ text }}</small
+                >
+              }
               @if (kept()) {
                 <small role="status">Déjà dans vos cartes</small>
               }
               <div class="row">
+                @if (quest()) {
+                  <button
+                    class="button button-main"
+                    type="button"
+                    (click)="play(true)"
+                  >
+                    <app-icon name="trophy" />Relever le défi
+                  </button>
+                }
                 <button
-                  class="button button-main"
+                  class="button"
                   type="button"
+                  [class.button-main]="!quest()"
                   [disabled]="!ready()"
                   (click)="play()"
                 >
@@ -118,6 +136,13 @@ export class ReceivedMapComponent {
     const from = after ? `, d’après une carte de ${after}` : "";
     return `Une carte de ${by}${from}`;
   });
+  /** Son défi, et qui l'on doit y battre */
+  protected readonly quest = computed(() => {
+    const { plan, score } = this.inbox.parcel()!;
+    const name = hasQuest(plan) ? QUEST_NAMES[plan.quest!.kind] : "";
+    const rival = name && sayRival(plan, score ?? null);
+    return rival ? `${name}. ${rival}` : name;
+  });
   protected readonly ready = computed(
     () => !lackOf(this.inbox.parcel()!.plan, "solo"),
   );
@@ -139,10 +164,13 @@ export class ReceivedMapComponent {
     void this.shelf.all().then((maps) => this.maps.set(maps));
   }
 
-  protected async play() {
+  protected async play(quest = false) {
     const map = await this.store();
     if (map) {
-      const queryParams = { carte: map.id, retour: "editeur" };
+      const queryParams = {
+        carte: map.id,
+        ...(quest ? { defi: "oui" } : { retour: "editeur" }),
+      };
       void this.router.navigate(["/jeu"], { queryParams, replaceUrl: true });
     }
   }

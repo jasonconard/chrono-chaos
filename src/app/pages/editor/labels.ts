@@ -132,6 +132,18 @@ export const lookOf = (choice: PointChoice): PointLook =>
     ({ choice: one }) => JSON.stringify(one) === JSON.stringify(choice),
   )!;
 
+/** Un anneau à franchir, à son rang, ou un carton à toucher */
+export const markLook = ({ quest }: Blueprint, at: number): PointLook =>
+  quest?.kind === "range"
+    ? {
+        ...{ name: "Carton", tone: "#ffd42a", icon: "target", text: "" },
+        about: "À toucher depuis « Votre départ »",
+      }
+    : {
+        ...{ name: `Anneau ${at + 1}`, tone: "#ffd42a", icon: null },
+        ...{ text: `${at + 1}`, about: "On les passe dans l’ordre" },
+      };
+
 const THINGS_LOST: Readonly<Record<Choice["kind"], string>> = {
   ...{ hall: "Salle", flight: "Escalier", house: "Bâtiment", thing: "Objet" },
   ...{ spawn: "Départ", arm: "Arme", kit: "Soin", area: "Zone" },
