@@ -34,6 +34,9 @@
       @if (state.tab() === "play" && !state.roofs()) {
         <app-markers [orbit]="orbit" [sight]="sight()" />
       }
+      @if (state.tab() === "works" && !state.roofs()) {
+        <app-gadget-marks [orbit]="orbit" [sight]="sight()" />
+      }
       @if (bubble(); as one) {
         <p
           class="bubble"
@@ -276,6 +279,10 @@
           <p>Choisissez dans la liste ce qui prend sa place.</p>
         }
       </section>
+    } @else if (works.chosen()) {
+      <section class="dock choice" aria-label="Ce qui est choisi">
+        <app-gadget-bar />
+      </section>
     } @else if (points.look(); as look) {
       <section class="dock choice" aria-label="Ce qui est choisi">
         <div class="pick">
@@ -384,6 +391,11 @@
             @case ("play") {
               Prenez un point dans la liste, puis cliquez où le mettre. Cliquez
               sur un repère pour le déplacer.
+            }
+            @case ("works") {
+              Prenez une pièce dans la liste, puis cliquez où la mettre. Pour
+              relier un bouton, choisissez-le et tirez un fil vers ce qui doit
+              lui obéir.
             }
             @case ("land") {
               Prenez un outil dans la liste et tracez sur le terrain, ou cliquez

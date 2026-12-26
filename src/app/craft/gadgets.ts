@@ -13,7 +13,7 @@ import {
   type Where,
 } from "./blueprint";
 import { NEXT } from "./carried";
-import { flightClear, rideClear } from "./clearance";
+import { arcOf, flightClear, rideClear } from "./clearance";
 import { atop } from "./earth";
 import { isHung, isLeaf, isSent } from "./gadget-kinds";
 import { type Hung, hangsIn, hung } from "./hanging";
@@ -223,6 +223,27 @@ export function pointOf(lattice: Lattice, kind: GadgetKind, at: Place): Point {
     y: level * STOREY + step - (down ? DECK.thick : 0),
     z: z - bounds.z - bounds.d / 2,
   };
+}
+
+/** Par où l'on passe, dans le repère de la carte (m) : un vol, un trajet, ou d'un bout à l'autre */
+export function trackOf(
+  plan: Blueprint,
+  lattice: Lattice,
+  { kind, end, ...start }: Gadget,
+): readonly Point[] | null {
+  if (!end) {
+    return null;
+  }
+  const { x, z, w, d } = lattice.bounds;
+  const [from, to] = [start, end].map((one) => pointOf(lattice, kind, one));
+  const points =
+    kind === "spring"
+      ? arcOf(from!, to!, solidOf(plan, lattice).gravity)
+      : [from!, to!];
+  const up = kind === "platform" ? DECK.thick : 0;
+  return points.map((one) => ({
+    ...{ x: one.x + x + w / 2, y: one.y + up, z: one.z + z + d / 2 },
+  }));
 }
 
 /** Ce qui gêne ce vol ou ce trajet, dans la carte où il est posé */

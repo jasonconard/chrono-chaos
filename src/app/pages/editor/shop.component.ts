@@ -13,6 +13,8 @@ import type { ObjectSpec } from "../../craft/objects";
 import { IconComponent, type IconName } from "../../shared/icon.component";
 import { DecorBandComponent } from "./decor-band.component";
 import { EditorState, type Tab } from "./editor-state";
+import { GadgetsBandComponent } from "./gadgets-band.component";
+import { GadgetsState } from "./gadgets-state";
 import { HouseState } from "./house-state";
 import { HousesBandComponent } from "./houses-band.component";
 import { PointsBandComponent } from "./points-band.component";
@@ -30,6 +32,7 @@ export const TABS: readonly {
   { id: "houses", name: "Bâtiments", icon: "house" },
   { id: "decor", name: "Décor", icon: "chair" },
   { id: "play", name: "Jeu", icon: "swords" },
+  { id: "works", name: "Mécanismes", icon: "gear" },
   { id: "land", name: "Terrain", icon: "land" },
 ];
 
@@ -38,6 +41,7 @@ export const TABS: readonly {
   selector: "app-shop",
   imports: [
     DecorBandComponent,
+    GadgetsBandComponent,
     HousesBandComponent,
     IconComponent,
     PointsBandComponent,
@@ -90,6 +94,9 @@ export const TABS: readonly {
           }
           @case ("play") {
             <app-points-band />
+          }
+          @case ("works") {
+            <app-gadgets-band />
           }
           @case ("land") {
             <app-terrain-band />
@@ -225,11 +232,16 @@ export class ShopComponent {
   protected readonly houses = inject(HouseState);
   protected readonly land = inject(TerrainState);
   private readonly points = inject(PointsState);
+  private readonly works = inject(GadgetsState);
   protected readonly tabs = TABS;
   readonly folded = signal(false);
 
   protected turn(tab: Tab) {
     this.points.brush.set(null);
+    this.works.brush.set(null);
+    if (tab !== "works" && this.works.chosen()) {
+      this.state.choose(null);
+    }
     this.land.use(null);
     this.state.tab.set(tab);
     // (sous terre, il n'y a rien à sculpter)

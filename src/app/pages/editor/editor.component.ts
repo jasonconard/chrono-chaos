@@ -57,6 +57,9 @@ import { EdgesState } from "./edges-state";
 import { type Order, PadRoam, SWING, orderOf } from "./editor-pad";
 import { EditorState, type Tab, type Tool } from "./editor-state";
 import { FootprintsComponent } from "./footprints.component";
+import { GadgetBarComponent } from "./gadget-bar.component";
+import { GadgetMarksComponent } from "./gadget-marks.component";
+import { GadgetsState, type Mark } from "./gadgets-state";
 import { Gestures } from "./gestures";
 import { Glide } from "./glide";
 import { HandState } from "./hand-state";
@@ -110,6 +113,7 @@ const KEYS = [
 /** Où l'on retrouve ce que le contrôle montre ; le reste est dans « Jeu » */
 const TAB_OF: Readonly<Partial<Record<Choice["kind"], Tab>>> = {
   ...{ hall: "rooms", flight: "rooms", house: "houses", thing: "decor" },
+  gadget: "works",
 };
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ...{ ArrowLeft: [1, 0], ArrowRight: [-1, 0] },
@@ -135,6 +139,8 @@ const PATIENCE = 1500;
     CheckPanelComponent,
     DressPanelComponent,
     FootprintsComponent,
+    GadgetBarComponent,
+    GadgetMarksComponent,
     HandlesComponent,
     HeightPanelComponent,
     IconComponent,
@@ -156,7 +162,7 @@ const PATIENCE = 1500;
   styleUrl: "./editor.component.scss",
   providers: [
     ...[EditorState, DecorState, HouseState, HandState],
-    ...[PointsState, EdgesState, CheckState, TerrainState],
+    ...[PointsState, EdgesState, CheckState, TerrainState, GadgetsState],
   ],
   host: { "(document:keydown)": "press($event)" },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -172,6 +178,7 @@ export class EditorComponent {
   protected readonly hand = inject(HandState);
   private readonly houses = inject(HouseState);
   protected readonly points = inject(PointsState);
+  protected readonly works = inject(GadgetsState);
   protected readonly land = inject(TerrainState);
   protected readonly check = inject(CheckState);
   private readonly edges = inject(EdgesState);
@@ -371,6 +378,13 @@ export class EditorComponent {
       }
       seen = picked?.kind === "thing" ? picked.at : null;
     });
+    // « Relier » montre une cible après l'autre, où qu'elle soit
+    effect(() => {
+      const mark = this.works.aimed();
+      if (mark) {
+        untracked(() => this.face(mark));
+      }
+    });
     // L'appareil refuse d'enregistrer : on le dit une fois
     let told = false;
     effect(() => {
@@ -381,7 +395,11 @@ export class EditorComponent {
     });
     // À la manette : ce qu'on prend se conduit aussitôt, ce qui s'ouvre prend la main
     effect(() => {
-      const tool = !!this.points.brush() || !!this.land.tool();
+      const tool =
+        !!this.points.brush() ||
+        !!this.works.brush() ||
+        this.works.held() ||
+        !!this.land.tool();
       const held = this.hand.holding() || tool;
       this.state.tool();
       this.state.picked();
@@ -608,6 +626,10 @@ export class EditorComponent {
       }
       return;
     }
+    if (this.state.tab() === "works") {
+      this.wire(x, y);
+      return;
+    }
     const floor = this.floor(x, y);
     if (this.state.tab() === "play") {
       if (this.points.brush() && floor) {
@@ -633,6 +655,49 @@ export class EditorComponent {
       if (this.state.tool() === "walls") {
         this.state.use("walls", this.facing());
       }
+    }
+  }
+
+  /** Où se poserait un mécanisme : ce qui s'accroche vise le pied du mur qu'on touche */
+  private foot(x: number, y: number) {
+    return (
+      (this.works.hangs() ? this.under(x, y).spot : null) ?? this.floor(x, y)
+    );
+  }
+
+  /** Dans l'onglet « Mécanismes » : pose, relie ou choisit */
+  private wire(x: number, y: number) {
+    const spot = this.foot(x, y);
+    if (!spot || this.state.roofs()) {
+      return;
+    }
+    if (this.works.held()) {
+      this.works.aim(spot);
+    } else if (this.works.brush()) {
+      this.works.put(spot);
+    } else {
+      const mark = this.works.near(spot);
+      const own =
+        mark?.tip === this.works.tip() &&
+        this.state.picked()?.kind === "gadget" &&
+        this.state.picked()?.at === mark.at &&
+        mark.kind !== "lamp";
+      if (!mark) {
+        this.state.choose(null);
+      } else if (own && this.padding()) {
+        this.works.lift();
+      } else {
+        this.works.tap(mark);
+      }
+    }
+  }
+
+  /** La vue va à ce médaillon, à son étage */
+  private face({ x, z, level }: Mark) {
+    this.state.level.set(level);
+    this.orbit.level = level;
+    if (!this.orbit.shows({ x, z, w: 0, d: 0 })) {
+      this.glide.to({ x, z });
     }
   }
 
@@ -784,6 +849,8 @@ export class EditorComponent {
     this.hand.cancel();
     this.points.cancel();
     this.points.brush.set(null);
+    this.works.cancel();
+    this.works.brush.set(null);
   }
 
   protected take(module: Module) {
@@ -822,6 +889,8 @@ export class EditorComponent {
   protected undo() {
     if (this.hand.holding()) {
       this.hand.cancel();
+    } else if (this.works.moving()) {
+      this.works.cancel();
     } else {
       this.state.undo();
     }
@@ -930,6 +999,11 @@ export class EditorComponent {
       return;
     }
     const arrow = ARROWS[event.key];
+    if (arrow && this.works.linking()) {
+      event.preventDefault();
+      this.works.next(arrow[0] + arrow[1] < 0 ? 1 : -1);
+      return;
+    }
     if (arrow) {
       event.preventDefault();
       this.padding.set(true);
@@ -995,6 +1069,10 @@ export class EditorComponent {
     if (point && under) {
       this.points.move(point.pick, under);
     }
+    const foot = this.works.held() && this.foot(...this.orbit.middle);
+    if (foot) {
+      this.works.aim(foot);
+    }
     const middle = this.hand.middle();
     if (middle && from && to) {
       const { x, z } = middle;
@@ -1015,17 +1093,21 @@ export class EditorComponent {
       choose: () =>
         this.points.moving()
           ? this.points.drop()
-          : this.hand.holding()
-            ? this.hand.put()
-            : this.state.tab() === "land"
-              ? this.shape(...this.orbit.middle)
-              : this.touch(...this.orbit.middle),
+          : this.works.held()
+            ? this.works.drop()
+            : this.works.linking()
+              ? this.works.toggle()
+              : this.hand.holding()
+                ? this.hand.put()
+                : this.state.tab() === "land"
+                  ? this.shape(...this.orbit.middle)
+                  : this.touch(...this.orbit.middle),
       back: () => this.retreat(),
       menu: () => {
         this.menu.set(true);
         this.focusDock();
       },
-      turn: () => hand.turn(),
+      turn: () => (this.works.chosen() ? this.works.turn() : hand.turn()),
       higher: () => state.climb(1),
       lower: () => state.climb(-1),
       undo: () => this.undo(),
@@ -1055,7 +1137,15 @@ export class EditorComponent {
       this.sheet.set(null);
     } else if (this.points.moving()) {
       this.points.cancel();
-    } else if (this.hand.holding() || this.points.brush()) {
+    } else if (this.works.moving()) {
+      this.works.cancel();
+    } else if (this.works.linking()) {
+      this.works.linking.set(false);
+    } else if (
+      this.hand.holding() ||
+      this.points.brush() ||
+      this.works.brush()
+    ) {
       this.letGo();
     } else if (this.decor.swapping() || this.decor.raising()) {
       this.decor.swapping.set(false);
@@ -1073,13 +1163,16 @@ export class EditorComponent {
 
   /** L1 et R1 : le réglage d'à côté */
   protected shoulder(by: 1 | -1) {
-    if (this.state.hall() && !this.hand.holding()) {
+    if (this.works.linking()) {
+      this.works.next(by);
+    } else if (this.state.hall() && !this.hand.holding()) {
       const at = TOOLS.findIndex(({ id }) => id === this.state.tool());
       const next = at < 0 ? 0 : (at + by + TOOLS.length) % TOOLS.length;
       this.state.use(TOOLS[next]!.id);
     } else if (this.shopping()) {
       const at = TABS.findIndex(({ id }) => id === this.state.tab());
       this.points.brush.set(null);
+      this.works.brush.set(null);
       this.land.use(null);
       this.state.tab.set(TABS[(at + by + TABS.length) % TABS.length]!.id);
       this.focusDock();

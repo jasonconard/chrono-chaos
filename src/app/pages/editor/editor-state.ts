@@ -22,7 +22,9 @@ import {
   type Where,
   flightRect,
 } from "../../craft/blueprint";
+import { doubled } from "../../craft/carried";
 import { type Span, baysOf, setSide, setSpan } from "../../craft/bays";
+import { removeGadget } from "../../craft/gadgets";
 import { houseVolume } from "../../craft/house-list";
 import { removeHouse } from "../../craft/houses";
 import { Lattice } from "../../craft/lattice";
@@ -42,6 +44,7 @@ import { removeThing } from "../../craft/things";
 import type { Conflict } from "../../craft/conflicts";
 import { dropLand } from "../../craft/sculpt";
 import { resize } from "../../craft/tune";
+import { tidied } from "../../craft/wires";
 import { SHELF, type SavedMap } from "../../game/map-shelf";
 import type { Orbit } from "../../render/orbit";
 import type { Ghost } from "../../render/marks";
@@ -58,7 +61,7 @@ type Spot = Readonly<{ x: number; z: number }>;
 export type View = Readonly<Orbit["state"]>;
 export type Tool = "walls" | "dress" | "height";
 /** Ce que la bande propose de poser */
-export type Tab = "rooms" | "houses" | "decor" | "play" | "land";
+export type Tab = "rooms" | "houses" | "decor" | "play" | "works" | "land";
 
 /** Ce qu'on défait et refait : la carte, et ce qu'on y avait choisi */
 export interface Moment {
@@ -384,7 +387,7 @@ export class EditorState {
     const { stamp: whole, at } = lift(this.plan(), picked);
     // (il n'y a qu'une zone A, et une base par camp)
     const stamp: Stamp = {
-      ...whole,
+      ...doubled(this.plan(), whole, at),
       ...{ orphans: undefined, areas: undefined, bases: undefined },
     };
     const { x, z } = middleOf(stamp, at);
@@ -429,7 +432,12 @@ export class EditorState {
     const held = this.held();
     if (held) {
       this.hold({ ...held, from: level });
-    } else if (this.picked() && !this.isHere(this.picked()!, level)) {
+    } else if (
+      this.picked() &&
+      // (un mécanisme se relie, et son arrivée se pose, d'un étage à l'autre)
+      this.picked()!.kind !== "gadget" &&
+      !this.isHere(this.picked()!, level)
+    ) {
       this.choose(null);
     }
   }
@@ -553,7 +561,9 @@ export class EditorState {
           ? removeHouse(plan, picked.at)
           : picked.kind === "thing"
             ? removeThing(plan, picked.at)
-            : removePoint(plan, picked);
+            : picked.kind === "gadget"
+              ? removeGadget(plan, picked.at)
+              : removePoint(plan, picked);
       this.commit({ plan: rest, picked: null });
       this.tool.set(null);
     }
@@ -650,10 +660,18 @@ export class EditorState {
 
   /** Une étape de plus à défaire ; celles d'un même geste n'en font qu'une */
   commit(next: Moment, gesture: string | null = null): void {
-    const { plan, picked } = next;
+    const { picked } = next;
+    const { plan: before, picked: last } = this.now();
+    const plan = tidied(before, next.plan, () =>
+      latticeFor(next.plan, this.lattice()),
+    );
     this.history.update((history) => record(history, this.now(), gesture));
     this.now.set({ plan, picked });
-    this.follow();
+    // (un fil tiré vers l'étage du dessus n'en fait pas redescendre)
+    const same = last?.kind === picked?.kind && last?.at === picked?.at;
+    if (picked?.kind !== "gadget" || !same) {
+      this.follow();
+    }
     this.touch();
   }
 
@@ -676,6 +694,10 @@ export class EditorState {
     }
     const plan = this.plan();
     const { kind, at } = picked;
+    if (kind === "gadget") {
+      const { level: from = 0, end } = plan.gadgets?.[at] ?? {};
+      return level === from || (!!end && level === (end.level ?? 0));
+    }
     const low = listOf(plan, picked)[at]?.level ?? 0;
     const tall =
       kind === "hall"
@@ -773,9 +795,11 @@ const listOf = (
         ? plan.houses
         : kind === "thing"
           ? plan.things
-          : kind in LANDS
-            ? []
-            : plan[POINTS[kind as PointKind].list]) ?? [];
+          : kind === "gadget"
+            ? plan.gadgets
+            : kind in LANDS
+              ? []
+              : plan[POINTS[kind as PointKind].list]) ?? [];
 
 const middleOf = ({ w, d }: Stamp, { x, z }: Where): Spot => ({
   x: x + w / 2,

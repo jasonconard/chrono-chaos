@@ -150,8 +150,8 @@ export class CheckPanelComponent {
   protected readonly rows = computed(() =>
     (this.check.report()?.faults ?? []).map((fault) => ({
       ...{ fault, ...faultName(fault) },
-      // (une porte au bord du vide peut être voulue)
-      fixable: fault.kind !== "ledge",
+      // (une porte au bord du vide peut être voulue, et un fil se tire à la main)
+      fixable: fault.kind !== "ledge" && fault.kind !== "idle",
     })),
   );
   protected readonly fixable = computed(

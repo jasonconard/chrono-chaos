@@ -1,6 +1,8 @@
 import {
+  type Blueprint,
   type Choice,
   type Era,
+  type Gadget,
   type GadgetKind,
   type Joint,
   MOST_WORKS,
@@ -8,9 +10,10 @@ import {
   type Side,
 } from "../../craft/blueprint";
 import type { Report } from "../../craft/check";
-import type { GadgetRefusal } from "../../craft/gadgets";
+import type { GadgetRefusal, Trouble } from "../../craft/gadgets";
 import type { PointChoice } from "../../craft/points";
-import type { WireRefusal } from "../../craft/wires";
+import { type WireRefusal, servedBy } from "../../craft/wires";
+import { isSwitch } from "../../craft/works";
 import { MODE_NAMES } from "../../game/match-rules";
 import type { IconName } from "../../shared/icon.component";
 
@@ -180,6 +183,66 @@ export const GADGET_KINDS: readonly GadgetLook[] = [
 
 export const gadgetLook = (kind: GadgetKind): GadgetLook =>
   GADGET_KINDS.find((one) => one.kind === kind)!;
+
+/** Ce que commande un déclencheur : le verbe, puis une chose, puis plusieurs */
+const ORDERS: readonly (readonly [
+  ...[kind: GadgetKind | "lamp", verb: string, one: string, many: string],
+])[] = [
+  ["door", "ouvre", "porte", "portes"],
+  ["gate", "lève", "herse", "herses"],
+  ["secret", "ouvre", "passage secret", "passages secrets"],
+  ["platform", "envoie", "plateforme", "plateformes"],
+  ["portal", "allume", "téléporteur", "téléporteurs"],
+  ["spring", "arme", "tremplin", "tremplins"],
+  ["lamp", "éteint", "lampe", "lampes"],
+];
+/** Sans fil, il marche tout seul */
+const ALONE: Partial<Record<GadgetKind, string>> = {
+  ...{
+    door: "Sans fil : s’ouvre à la main",
+    gate: "Sans fil : s’ouvre à la main",
+  },
+  ...{ secret: "Sans fil : s’ouvre à la main" },
+  platform: "Sans fil : va et vient",
+  ...{
+    portal: "Sans fil : toujours allumé",
+    spring: "Sans fil : toujours prêt",
+  },
+};
+const FEMININE: readonly GadgetKind[] = ["door", "gate", "platform"];
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Ce que fait ce mécanisme dans cette carte, en une phrase */
+export function workOf(
+  plan: Blueprint,
+  { id, kind }: Gadget,
+  trouble: Trouble | null,
+): string {
+  if (trouble) {
+    return trouble in BLOCKED
+      ? BLOCKED[trouble as keyof typeof BLOCKED].about
+      : capital(BROKEN[trouble as keyof typeof BROKEN]);
+  }
+  if (isSwitch(kind)) {
+    const { gadgets, lamps } = servedBy(plan, id);
+    const orders = ORDERS.flatMap(([sort, verb, one, many]) => {
+      const count =
+        sort === "lamp"
+          ? lamps
+          : gadgets.filter((gadget) => gadget.kind === sort).length;
+      return count ? `${verb} ${count} ${count > 1 ? many : one}` : [];
+    });
+    return orders.length > 0
+      ? capital(orders.join(", "))
+      : "Ne commande rien encore";
+  }
+  const { length } = (plan.wires ?? []).filter(
+    (wire) => "to" in wire && wire.to === id,
+  );
+  return length > 0
+    ? `Commandé${FEMININE.includes(kind) ? "e" : ""} par ${length} déclencheur${length > 1 ? "s" : ""}`
+    : ALONE[kind]!;
+}
 
 /** Pourquoi un mécanisme, ou un fil, ne va pas là */
 export const GADGET_REFUSED: Readonly<
