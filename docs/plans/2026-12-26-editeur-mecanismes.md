@@ -112,8 +112,8 @@ export function worksOf(plan: Blueprint, lattice: Lattice): WorksSpec | undefine
 
 `craft/gadgets.ts` (poser, déplacer, retirer, relier), `craft/read.ts`, `craft/contents.ts`, `craft/stamp.ts`, `craft/check.ts`, `craft/repair.ts`, `pages/editor/` (l'onglet « Mécanismes », les repères, les fils, le point d'arrivée).
 
-- [ ] « Tirez un fil vers… », au doigt, à la souris, au clavier et à la manette.
-- [ ] Contrôle : un déclencheur sans fil, un arc ou un trajet qui touche un mur, un mécanisme qui a perdu son mur ou sa porte.
+- [x] « Tirez un fil vers… », au doigt, à la souris, au clavier et à la manette.
+- [x] Contrôle : un déclencheur sans fil, un arc ou un trajet qui touche un mur, un mécanisme qui a perdu son mur ou sa porte.
 
 ## Tâche 8 : les surprises déjà codées
 
