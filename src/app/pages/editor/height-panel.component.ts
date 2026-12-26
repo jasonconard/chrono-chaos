@@ -5,6 +5,7 @@ import {
   inject,
 } from "@angular/core";
 import type { Top } from "../../craft/blueprint";
+import { topOf } from "../../craft/dresses";
 import { type Height, setHeight, setTop } from "../../craft/tune";
 import { EditorState } from "./editor-state";
 import { RoomSizeComponent } from "./room-size.component";
@@ -104,7 +105,11 @@ export class HeightPanelComponent {
   protected readonly tops = TOPS;
   protected readonly height = computed((): Height => {
     const hall = this.state.hall();
-    return hall?.top === "open" ? "open" : hall?.tall === 2 ? "two" : "one";
+    return hall && topOf(hall) === "open"
+      ? "open"
+      : hall?.tall === 2
+        ? "two"
+        : "one";
   });
   protected readonly top = computed(() => this.state.hall()?.top ?? null);
 

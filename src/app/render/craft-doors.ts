@@ -34,14 +34,16 @@ const leafDress = (era: Era): Dress =>
   DRESSES["saloon"]!;
 
 const known = new Map<string, Promise<Zone>>();
-/** Le battant d'un univers, qu'on ne va chercher qu'une fois, et seulement s'il sert */
-function leafZone(era: Era, layout: Layout): Promise<Zone> {
-  const key = [era, ...layout.eras].join();
+/** Un battant de cet univers, qu'on ne va chercher qu'une fois, et seulement s'il sert */
+function leafZone({ era = "town", leaf: paint }: Doorway, layout: Layout) {
+  const key = [era, ...(paint ?? []), ...layout.eras].join();
   let leaf = known.get(key);
   if (!leaf) {
     leaf = fetchKit(kitFiles([era], false)).then((file) => {
       const place = { x: 0, y: 0, z: 0, turn: 0 };
-      const one = { piece: "battant", ...place, dress: leafDress(era) };
+      const base = leafDress(era);
+      const paints = { ...base.paints, ...(paint && { leaf: paint }) };
+      const one = { piece: "battant", ...place, dress: { ...base, paints } };
       return weld([one], readKit(file), Infinity, layout)[0]!;
     });
     known.set(key, leaf);
@@ -50,7 +52,9 @@ function leafZone(era: Era, layout: Layout): Promise<Zone> {
   return leaf;
 }
 
-const eraOfDoor = ({ era }: Doorway): Era => era ?? "town";
+/** Ceux qui se dessinent ensemble : même forme, même matière */
+const kindOf = ({ era = "town", leaf = [] as never }: Doorway): string =>
+  [era, ...leaf].join();
 
 /** Des battants pareils, et la lumière de chacun : elle va avec la copie, pas avec la forme */
 interface Batch {
@@ -73,14 +77,14 @@ export class CraftDoors {
 
   private constructor(
     doors: readonly Doorway[],
-    leaves: ReadonlyMap<Era, Zone>,
+    leaves: ReadonlyMap<string, Zone>,
     matter: Material,
   ) {
     // (ceux des bâtiments sont plus grands : ils se dessinent ensemble)
-    this.batches = [...leaves].flatMap(([era, leaf]) =>
+    this.batches = [...leaves].flatMap(([kind, leaf]) =>
       [false, true].flatMap((tall) => {
         const same = doors.filter(
-          (door) => !!door.tall === tall && eraOfDoor(door) === era,
+          (door) => !!door.tall === tall && kindOf(door) === kind,
         );
         return Array.from({ length: Math.ceil(same.length / SET) }, (_, k) =>
           batchOf(same.slice(SET * k, SET * (k + 1)), leaf, matter),
@@ -107,9 +111,11 @@ export class CraftDoors {
       ...door,
       ...{ x: door.x + dx, z: door.z + dz },
     }));
-    const eras = [...new Set(doors.map(eraOfDoor))];
+    const kinds = new Map(doors.map((door) => [kindOf(door), door]));
     const leaves = await Promise.all(
-      eras.map(async (era) => [era, await leafZone(era, layout)] as const),
+      [...kinds].map(
+        async ([kind, door]) => [kind, await leafZone(door, layout)] as const,
+      ),
     );
     const made = new CraftDoors(doors, new Map(leaves), matter);
     made.shine(samples, light);

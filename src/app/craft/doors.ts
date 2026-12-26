@@ -1,6 +1,6 @@
 import { STRIDE, type Samples } from "./bake";
 import { type Era, HALF, type House, STOREY, type Side } from "./blueprint";
-import { dressOf } from "./dresses";
+import { dressOf, type Paint } from "./dresses";
 import { housed } from "./house-list";
 import type { Axis, Grid } from "./lattice";
 
@@ -15,6 +15,8 @@ export interface Doorway {
   readonly tall?: true;
   /** Une salle d'un autre univers à côté : ses battants ont la forme des siens */
   readonly era?: Era;
+  /** Et leur matière, celle de cette salle */
+  readonly leaf?: Paint;
 }
 
 /** Du milieu du passage à ses gonds : le tableau du chambranle (design/kit/western.py) */
@@ -50,15 +52,16 @@ export function doorsOf(grid: Grid): Doorway[] {
         for (let i = x; i <= x + w; i++) {
           const { kind, part, a, b } = grid.edge(level, along, i, j);
           if (kind === "swing" && part === 0) {
-            const eras = [a, b].map((cell) => {
-              const hall = cell && grid.halls[cell.hall];
-              return hall ? dressOf(hall).era : undefined;
-            });
-            const era = eras[0] ?? eras[1];
+            // (celui d'une salle d'un autre univers, s'il y en a une à côté)
+            const { era, paints } =
+              [a, b]
+                .map((cell) => cell && grid.halls[cell.hall])
+                .map((hall) => (hall ? dressOf(hall) : null))
+                .find((dress) => dress?.era) ?? {};
             found.push({
               ...(along === "x" ? { x: i + 1, z: j } : { x: i, z: j + 1 }),
               ...{ y: level * STOREY, along },
-              ...(era ? { era } : {}),
+              ...(era ? { era, leaf: paints!.leaf } : {}),
             });
           }
         }

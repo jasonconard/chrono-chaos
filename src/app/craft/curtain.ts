@@ -21,7 +21,13 @@ function bay(out: boolean): readonly KitPart[] {
   // Au-dessus : le linteau, puis la façade ou le mur jusqu'à l'étage suivant
   const lintel = high + 0.12;
   mold.box("casing", [0, high, 0], [2, lintel, front], "n");
-  mold.box(out ? "siding" : "high", [0, lintel, 0], [2, STOREY, HALF], "nwebt");
+  if (out) {
+    const band = 3.42;
+    mold.box("siding", [0, lintel, 0], [2, band, HALF], "nwebt");
+    mold.box("band", [0, band, 0], [2, STOREY, HALF + 0.035], "nwe");
+  } else {
+    mold.box("high", [0, lintel, 0], [2, STOREY, HALF], "nwebt");
+  }
   // Le seuil, puis le cadre qui tient la vitre
   mold.box("casing", [left, 0, 0], [right, 0.03, front], "nwe");
   const { wide, deep } = FRAME;

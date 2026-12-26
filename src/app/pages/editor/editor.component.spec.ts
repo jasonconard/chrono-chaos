@@ -255,6 +255,15 @@ describe("l'éditeur de cartes", () => {
     expect(last().halls[0]).toMatchObject({ tall: 2, w: 9 });
   });
 
+  it("sait qu'une terrasse de bureau est déjà à ciel ouvert", async () => {
+    const roof = { ...hall(10, 10, 8, 8), dress: "tower/roof" };
+    const { touch, press, button } = await show(roof);
+    await touch(14, 14);
+    await press("Hauteur");
+    const open = button("Ciel ouvert");
+    expect(open.getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("n'offre plus de salles quand la carte est pleine", async () => {
     board.weight = FULL;
     const { page, button } = await show(hall(4, 4, 6, 6));

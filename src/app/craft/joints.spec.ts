@@ -10,6 +10,7 @@ import { CLEAR, FREE_WALL, HALF, STOREY } from "./blueprint";
 import { buildRoom, shiftOf } from "./build-room";
 import { inspect } from "./check";
 import { doorsOf } from "./doors";
+import { DRESSES } from "./dresses";
 import { entriesOf } from "./lanes";
 import { Lattice } from "./lattice";
 import { passagesOf } from "./modules";
@@ -142,6 +143,21 @@ describe("des battants de saloon", () => {
       { x: 5, y: 0, z: 10, along: "x" },
       { x: 5, y: STOREY, z: 7, along: "z" },
     ]);
+  });
+
+  it("prennent la forme et la matière de la salle de bureau à côté", () => {
+    const leaf = (dress: string) => {
+      const from = [room(4, 4, 6, 4), room(4, 8, 6, 4, { dress })];
+      const [first, second] = from;
+      const met = plan([{ ...first!, walls: { s: SWING } }, second!]);
+      return doorsOf(new Lattice(met))[0]!;
+    };
+    expect(leaf("saloon")).not.toHaveProperty("era");
+    expect(leaf("tower/office")).toMatchObject({
+      ...{ era: "tower", leaf: DRESSES["tower/office"]!.paints.leaf },
+    });
+    // (une salle de réunion a des portes en bois)
+    expect(leaf("tower/meeting").leaf![0]).toBe("tower/wood");
   });
 
   it("suivent la salle qu'on tourne ou qu'on déplace", () => {
@@ -338,7 +354,7 @@ describe("une baie vitrée", () => {
         for (let k = 0; k < places.length; k += 3) {
           const [x, y, z] = [...places.subarray(k, k + 3)] as Triple;
           expect(z).toBeGreaterThanOrEqual(-1e-6);
-          expect(z).toBeLessThanOrEqual(HALF + 0.03);
+          expect(z).toBeLessThanOrEqual(HALF + 0.036);
           // (rien au milieu du passage, sauf le seuil et le linteau)
           const open = x > 0.3 && x < 1.7 && y > 0.06 && y < 3;
           expect(open).toBe(false);
