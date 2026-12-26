@@ -5,6 +5,7 @@
   <app-touch-pad
     [shelter]="hud()?.shelter ?? false"
     [other]="hud()?.other ?? null"
+    [camera]="hud()?.camera ?? null"
     [door]="hud()?.door ?? null"
     [stance]="hud()?.stance ?? 'stand'"
     [melee]="hud()?.melee ?? false"
@@ -18,6 +19,12 @@
   />
 </div>
 @if (hud(); as h) {
+  @if (h.camera; as look) {
+    <app-camera-view
+      [look]="look"
+      [class.away]="!!h.ranks || !!h.finale || h.paused"
+    />
+  }
   <app-weapon-hud
     [hud]="h"
     [calm]="!!visit() || !!free()"

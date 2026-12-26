@@ -25,12 +25,14 @@ import { World, WorldEvent, createWorld, restart } from "../sim/world";
 import { Award, Tally } from "../sim/feats";
 import { nextWeapon } from "../sim/arsenal";
 import { allied, isOut } from "../sim/score";
+import { screenOf } from "../sim/screens";
 import { heatOf, manning } from "../sim/turret";
 import { sightIn } from "../sim/storm";
 import { aimSlowdown } from "../sim/aim";
 import { Blow, BlowWatch, Finale } from "./finale";
 import { FrameMeter, FrameStats } from "./frame-stats";
 import { conceals } from "../sim/doors";
+import { cameraLook } from "./camera-look";
 import { useHint } from "./use-hint";
 import { ALARM, HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
@@ -653,7 +655,10 @@ export class GameRuntime {
     const { drawn, def } = me.weapon;
     const { id } = def;
     const pull = pullOf(def);
-    const seat = manning(this.world, me) ? this.world.turret : null;
+    // (la tourelle, ou l'ordinateur et ses caméras : ce canon-là chauffe)
+    const seat = manning(this.world, me)
+      ? this.world.turret
+      : screenOf(this.world, me);
     // (éliminé, on suit le chrono de celui qu'on regarde)
     const { clock } = this.spectator?.who ?? me;
     const timed = board.mode === "countdown" && match !== null;
@@ -676,6 +681,7 @@ export class GameRuntime {
       shelter: this.shelter && !seat,
       door: useHint(this.world),
       heat: seat && Math.round(heatOf(seat) * 100),
+      camera: steady(this.hud?.camera, cameraLook(this.world, me)),
       health: vigour(me),
       armor: Math.ceil(me.armor),
       peril: perilOf({ alive: me.alive, health: vigour(me) }),

@@ -39,6 +39,16 @@ describe("les boutons tactiles", () => {
     expect(gun.button("use")!.textContent).toContain("Tourelle");
   });
 
+  it("derrière une caméra, le bouton d'arme passe à la suivante", async () => {
+    expect((await show()).button("swap")).toBeNull();
+    const next = (await show({ camera: { at: 1, of: 2 } })).button("swap")!;
+    expect(next.textContent!.trim()).toBe("Suivante");
+    expect(next.getAttribute("aria-label")).toBe("Caméra suivante");
+    // (il n'y en a pas d'autre)
+    const alone = await show({ camera: { at: 1, of: 1 } });
+    expect(alone.button("swap")).toBeNull();
+  });
+
   it("n'a pas de rechargement avec une arme blanche", async () => {
     expect((await show()).button("reload")).not.toBeNull();
     expect((await show({ melee: true })).button("reload")).toBeNull();

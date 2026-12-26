@@ -34,6 +34,12 @@ export interface Notice {
 type Hint =
   "Ouvrir" | "Fermer" | "Appuyer" | "Tourelle" | "Caméras" | "Quitter";
 
+/** Derrière un ordinateur : le rang de la caméra, parmi celles qui marchent encore */
+export interface CameraLook {
+  readonly at: number;
+  readonly of: number;
+}
+
 /** Ce que le HUD sait du jeu. Envoyé seulement quand une valeur change. */
 export interface HudState {
   readonly paused: boolean;
@@ -55,8 +61,10 @@ export interface HudState {
   readonly shelter: boolean;
   /** Ce que ferait un appui sur ce qui est devant soi ; nul s'il n'y a rien */
   readonly door: Hint | null;
-  /** À la tourelle : sa chaleur, de 0 à 100 ; bloquée à 100. Sinon, rien */
+  /** À la tourelle ou derrière une caméra : sa chaleur, de 0 à 100 ; bloquée à 100 */
   readonly heat?: number | null;
+  /** Le même objet tant qu'on regarde par la même caméra ; nul : par ses yeux */
+  readonly camera?: CameraLook | null;
   /** 0 à 100 */
   readonly health: number;
   /** 0 : pas d'armure */
