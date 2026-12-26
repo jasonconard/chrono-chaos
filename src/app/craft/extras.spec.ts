@@ -345,3 +345,31 @@ describe("le poids des figurants", () => {
     }
   });
 });
+
+describe("une bête sur une clôture", () => {
+  const plan: Blueprint = {
+    ...YARD,
+    fences: [{ x: 4, z: 8, along: "x", long: 6 }],
+  };
+  const put = (piece: string, z: number, magnet = true) =>
+    settleThing(
+      new Lattice(plan),
+      piece,
+      { x: 6.3, z, level: 0 },
+      {
+        ...{ ...settling, magnet },
+      },
+    );
+
+  it("l'aimant la pose sur la lisse, si le doigt en est tout près", () => {
+    const { thing, snap, refused } = put("vie/corbeau", 8.2);
+    expect({ snap, refused }).toEqual({ snap: "top", refused: null });
+    expect(thing).toMatchObject({ x: 6.3, z: 8, y: 1.05 });
+    expect(put("vie/corbeau", 8.6).thing.y).toBeUndefined();
+  });
+
+  it("sans l'aimant, ou pour autre chose qu'une bête, on reste au sol", () => {
+    expect(put("vie/corbeau", 8.2, false).thing.y).toBeUndefined();
+    expect(put("bougie", 8.2).thing.y).toBeUndefined();
+  });
+});

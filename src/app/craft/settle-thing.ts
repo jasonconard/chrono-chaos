@@ -10,6 +10,7 @@ import {
 import { round, storey } from "./contents";
 import { atop, footing, groundUnder, landIn } from "./earth";
 import { crowded, extraIn } from "./extras";
+import { perchOn } from "./fences";
 import { LAMPS } from "./lamps";
 import { GROUND, type Lattice } from "./lattice";
 import { type ObjectSpec, objectOf, tableOf } from "./objects";
@@ -57,7 +58,7 @@ export interface Settling {
 /** Le plus d'objets dans une carte : read.ts refuse au-delà */
 export const MOST_THINGS = 2500;
 /** De combien un mur attire ce qui s'y accroche, et ce qui s'y adosse (m) */
-const REACH = { hung: 1.5, leans: 0.8 } as const;
+const REACH = { hung: 1.5, leans: 0.8, perch: 0.35 } as const;
 /** À moins de cela du milieu d'un pan, on s'y met ; d'un coin, on s'y range (m) */
 const [MIDDLE, CORNER] = [0.3, 0.5];
 const INTO_CORNER = { snap: "corner", most: CORNER } as const;
@@ -152,7 +153,7 @@ class Held {
         return under ? [under] : spec.back ? this.hung() : [this.lost()];
       }
       case "top":
-        return [this.top() ?? this.floor()];
+        return [this.top() ?? this.perch() ?? this.floor()];
       case "floor":
         return [
           ...(options.magnet && spec.leans ? this.walls(REACH.leans) : []),
@@ -458,12 +459,25 @@ class Held {
     });
     return best;
   }
+
+  /** Une bête, sur la clôture qui passe sous le doigt */
+  private perch(): Offer | null {
+    const { lattice, at, spec, options } = this;
+    const able = options.magnet && extraIn(spec.id)?.kind === "beast";
+    const perch = able ? perchOn(lattice, at, REACH.perch) : null;
+    if (!perch || storey(0, perch.y) !== at.level) {
+      return null;
+    }
+    const y = perch.y - at.level * STOREY + Math.max(0, options.lift);
+    const thing = this.put(perch.x, perch.z, y, this.turn ?? 0);
+    return { thing, snap: "top" };
+  }
 }
 
 /** Pourquoi cette place ne va pas ; nul si elle va */
 function refusal(
   lattice: Lattice,
-  { thing, loose, on }: Offer,
+  { thing, loose, on, snap }: Offer,
   { hold }: ObjectSpec,
   own: number,
 ): ThingRefusal | null {
@@ -476,7 +490,7 @@ function refusal(
   if (loose) {
     return "wall";
   }
-  const stands = on === undefined && (hold === "floor" || hold === "top");
+  const stands = snap !== "top" && (hold === "floor" || hold === "top");
   const tilt = stands ? tilted(lattice, thing) : null;
   if (tilt) {
     return tilt;

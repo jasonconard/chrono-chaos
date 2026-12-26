@@ -88,6 +88,28 @@ function groundOf(
   return ground;
 }
 
+/** Sur la lisse la plus proche, à moins de `reach` : de quoi s'y percher ; `y` : dans la carte */
+export function perchOn(
+  lattice: Pick<Grid, GridUse>,
+  { x, z }: { readonly x: number; readonly z: number },
+  reach: number,
+): { readonly x: number; readonly y: number; readonly z: number } | null {
+  let best: { x: number; y: number; z: number } | null = null;
+  let far = reach;
+  for (const { along, from, to, ...end } of metresOf(lattice)) {
+    const at = along === "x" ? x - end.x : z - end.z;
+    const t = Math.min(1, Math.max(0, at));
+    const spot =
+      along === "x" ? { ...end, x: end.x + t } : { ...end, z: end.z + t };
+    const gap = Math.hypot(spot.x - x, spot.z - z);
+    if (gap < far) {
+      far = gap;
+      best = { ...spot, y: from + (to - from) * t + TOP };
+    }
+  }
+  return best;
+}
+
 /**
  * Ce qui arrête un corps, jamais une balle. En pente, un bloc par marche de 30 cm : de
  * partout, on trouve de quoi la chevaucher (sim/vault.ts).
