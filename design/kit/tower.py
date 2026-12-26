@@ -24,7 +24,7 @@ def turned(k,f,go):
 def back(k,f,x1): turned(k,f,lambda x,y,z:(x1-x,y,-z))   # la meme chose, vue de l'autre cote
 # ---- murs : lisses, une plinthe fine ; dehors, des panneaux entre un socle et un bandeau
 INSIDE=((0,.1,'skirt',.012),(.1,1,'low',0),(1,TALL,'high',0))
-OUTSIDE=((0,.18,'base',.012),(.18,3.42,'siding',0),(3.42,STOREY,'band',.04))
+OUTSIDE=((0,.18,'base',.012),(.18,3.42,'siding',0),(3.42,STOREY,'band',.035))
 def skin(k,x0,x1,out,y0=0,y1=9):
     """la peau d'un mur entre deux hauteurs"""
     top=STOREY if out else TALL
@@ -67,7 +67,8 @@ for out in(False,True):
             r=H+e; u=.4   # (loin du bord de la matiere : pas de joint colle a l'arete)
             side=lambda q:q.wall(u,u+r,a,b,r,slot,cut=1,top=0 if e or b==STOREY else T)
             turned(k,side,lambda x,y,z:(x-u,y,z)); turned(k,side,lambda x,y,z:(z,y,r+u-x))
-            if e: k.quad((0,b,r),(r,b,r),(r,b,H),(0,b,H),slot); k.quad((H,b,H),(r,b,H),(r,b,0),(H,b,0),slot)
+            if e and b==STOREY: k.quad((0,b,r),(r,b,r),(r,b,0),(0,b,0),slot)   # (au bord d'un toit, on voit le dessus de l'angle)
+            elif e: k.quad((0,b,r),(r,b,r),(r,b,H),(0,b,H),slot); k.quad((H,b,H),(r,b,H),(r,b,0),(H,b,0),slot)
             if e and a>1e-6: k.quad((0,a,H),(r,a,H),(r,a,r),(0,a,r),slot); k.quad((H,a,0),(r,a,0),(r,a,H),(H,a,H),slot)
 @piece('bande')
 def _(k): k.wall(0,1,TALL,STOREY,H,'high',cut=1); k.quad((0,STOREY,H),(1,STOREY,H),(1,STOREY,H+.012),(0,STOREY,H+.012),'skirt',cut=1)
@@ -111,7 +112,7 @@ def _(k):   # accroche en x = 0, ferme le long de x
         for i in range(8): (a,b),(c,d)=O[i],O[(i+1)%8]; g=lambda p,s:(cx+(p[0]-cx)*s,cy+(p[1]-cy)*s,z+.008); q.quad(g((c,d),1),g((a,b),1),g((a,b),1.22),g((c,d),1.22),'iron')
         q.quad((.03,.04,z+.004),(w-.03,.04,z+.004),(w-.03,.32,z+.004),(.03,.32,z+.004),'iron'); q.quad((w-.13,1,z+.004),(w-.04,1,z+.004),(w-.04,1.3,z+.004),(w-.13,1.3,z+.004),'iron')
     side(k); back(k,side,w)
-    for i in range(8): (a,b),(c,d)=O[i],O[(i+1)%8]; k.quad((a,b,z),(c,d,z),(c,d,-z),(a,b,-z),'iron')                      # l'epaisseur du hublot
+    for i in range(8): (a,b),(c,d)=O[i],O[(i+1)%8]; k.quad((a,b,z+.008),(c,d,z+.008),(c,d,-z-.008),(a,b,-z-.008),'iron')   # l'epaisseur du hublot
     for x,sg in((0,-1),(w,1)): q=[(x,y0,z),(x,y0,-z),(x,y1,-z),(x,y1,z)]; k.quad(*(q if sg>0 else [q[1],q[0],q[3],q[2]]),'iron')
     k.quad((0,y1,z),(w,y1,z),(w,y1,-z),(0,y1,-z),'leaf'); k.quad((0,y0,-z),(w,y0,-z),(w,y0,z),(0,y0,z),'leaf')
 # ---- escalier de beton : 2 x 6 m, monte vers le nord (-z), d'un etage ; un nez de marche en metal
@@ -158,7 +159,14 @@ def straight(sc):
     """la guirlande traverse la piece en biais : elle devient droite, d'est en ouest, son milieu a l'origine"""
     from mathutils import Matrix
     o=bpy.data.objects[PRE+'guirlande']; o.data.transform(o.matrix_world); o.matrix_world=Matrix(); a,b=(min(o.data.vertices,key=lambda v:v.co.x).co.copy(),max(o.data.vertices,key=lambda v:v.co.x).co.copy()); o.data.transform(Matrix.Rotation(-math.atan2(b.y-a.y,b.x-a.x),4,'Z')@Matrix.Translation((-(a.x+b.x)/2,-(a.y+b.y)/2,0)))
-def more(sc): neon(sc); straight(sc)
+def water(sc):
+    """la fontaine est vide dans la bibliotheque (la carte a sa propre eau) : une surface dans chaque vasque"""
+    o=bpy.data.objects[PRE+'fontaine']; X,Y=sheet().cell('water'); me=bpy.data.meshes.new('eau'); V=[];G=[];U=[]
+    for r,y in((1.17,.6),(.72,1.755)):
+        a=len(V); P=[(r*math.cos(math.pi*k/6),r*math.sin(math.pi*k/6)) for k in range(12)]; V+=[(x,z,y) for x,z in P]; G.append(tuple(range(a,a+12))); U+=[c for x,z in P for c in((X+33+x*25)/1024,1-(Y+33-z*25)/sheet().HIGH)]
+    me.from_pydata(V,[],G); me.uv_layers.new(name=o.data.uv_layers[0].name).data.foreach_set('uv',U); t=o.data.color_attributes[0]; c=me.color_attributes.new(t.name,t.data_type,t.domain); c.data.foreach_set('color',[1.0]*4*len(c.data)); me.materials.append(o.data.materials[0]); e=bpy.data.objects.new('eau',me); sc.collection.objects.link(e)
+    bpy.ops.object.select_all(action='DESELECT'); e.select_set(True); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.join()
+def more(sc): neon(sc); straight(sc); water(sc)
 def vignettes(sc):
     """celles de docs/images/decors/tower, en 128 px ; et la meme vue pour les objets faits ici"""
     from mathutils import Vector as V
@@ -168,9 +176,10 @@ def vignettes(sc):
     img=bpy.data.images.load(os.path.join(ROOT,'design','tower','atlas.png')); mt=bpy.data.materials.new('vue'); mt.use_nodes=True; nt=mt.node_tree; tx=nt.nodes.new('ShaderNodeTexImage'); tx.image=img; tx.interpolation='Closest'; nt.links.new(tx.outputs[0],nt.nodes['Principled BSDF'].inputs['Base Color'])
     w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.86,.88,.95,1); w.node_tree.nodes['Background'].inputs[1].default_value=.75; l=bpy.data.objects.new('l',bpy.data.lights.new('l','SUN')); l.data.energy=3; l.rotation_euler=(.75,.15,.55); sc.collection.objects.link(l)
     cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera=cam; cam.data.type='ORTHO'; r=sc.render; r.engine='BLENDER_EEVEE'; r.film_transparent=True; r.resolution_x=r.resolution_y=256; r.image_settings.file_format='PNG'; r.image_settings.color_mode='RGBA'; sc.view_settings.view_transform='Standard'
-    for n in OWN:
+    for n,up in(('neon',-.62),('fontaine',.52)):   # (un plafonnier se regarde d'en bas)
         for o in sc.objects: o.hide_render=o.type=='MESH' and o.name!=PRE+n
-        o=bpy.data.objects[PRE+n]; o.data.materials.clear(); o.data.materials.append(mt); d=V((.62,-1,-.62)).normalized(); cam.rotation_euler=d.to_track_quat('Z','Y').to_euler(); cam.location=d*20; cam.data.ortho_scale=1.7   # (un plafonnier se regarde d'en bas)
+        o=bpy.data.objects[PRE+n]; o.data.materials.clear(); o.data.materials.append(mt); d=V((.62,-1,up)).normalized(); q=d.to_track_quat('Z','Y'); X,Y=q@V((1,0,0)),q@V((0,1,0)); P=[v.co for v in o.data.vertices]; u=[p.dot(X) for p in P]; v=[p.dot(Y) for p in P]
+        cam.rotation_euler=q.to_euler(); cam.location=X*(max(u)+min(u))/2+Y*(max(v)+min(v))/2+d*60; cam.data.ortho_scale=1.08*max(max(u)-min(u),max(v)-min(v))
         with tempfile.TemporaryDirectory() as t: r.filepath=os.path.join(t,'a.png'); bpy.ops.render.render(write_still=True); small(r.filepath,os.path.join(out,n+'.webp'))
     print('VIGNETTES',len(os.listdir(out)))
 ALL=listed('tower-pieces.mjs'); OWN=['neon']; L=[n for n in ALL if n not in OWN]
