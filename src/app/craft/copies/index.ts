@@ -6,7 +6,7 @@ export const COPIES = {
   town: () => import("./town").then((one) => one.TROU_LES_MOUCHES),
   castle: () => import("./castle").then((one) => one.FROIDECUISSE_BIS),
   alley: () => import("./alley").then((one) => one.BOURBON_ALLEY),
+  planet: () => import("./planet").then((one) => one.PLANETE_K),
   tower: () => import("./tower").then((one) => one.TOUR_KUROSAKI),
   manor: () => import("./manor").then((one) => one.VILLA_SEPULCRE),
-} satisfies Partial<Record<MapId, () => Promise<Blueprint>>>;
-export type CopyId = keyof typeof COPIES;
+} satisfies Record<MapId, () => Promise<Blueprint>>;

@@ -8,7 +8,7 @@ import {
 } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import { type Blueprint, ERAS, type Era } from "../../craft/blueprint";
-import { COPIES, type CopyId } from "../../craft/copies";
+import { COPIES } from "../../craft/copies";
 import { SAMPLES, type SampleId } from "../../craft/samples";
 import {
   SHELF,
@@ -23,7 +23,7 @@ import {
   type Question,
   QuestionComponent,
 } from "../../shared/question.component";
-import { MAPS, type MapId } from "../../sim/maps";
+import { MAPS, MAP_IDS, knownMap } from "../../sim/maps";
 import { SOILS } from "../editor/labels";
 import { ChoiceRowComponent } from "./choice-row.component";
 import { REFUSED, UNREACHED } from "./refused";
@@ -45,9 +45,8 @@ type ModelId = keyof typeof ABOUT;
 const MODELS = (Object.keys(ABOUT) as ModelId[]).map((id) => ({
   ...{ id, name: SAMPLES[id].name },
 }));
-const isCopy = (id: string): id is CopyId => Object.hasOwn(COPIES, id);
 /** Celles du jeu, dans leur ordre */
-const OFFICIAL = (Object.keys(MAPS) as MapId[]).filter(isCopy).map((id) => ({
+const OFFICIAL = MAP_IDS.map((id) => ({
   ...{ id, name: MAPS[id].name, photo: `assets/menu/maps/${id}.webp` },
 }));
 /** Le côté du terrain (m) */
@@ -141,10 +140,11 @@ export class NewMapComponent {
   /** (elle garde son auteur, si elle vient d'un autre joueur) */
   private async copy(): Promise<string | Question> {
     const { id, name } = this.chosen();
-    if (!isCopy(id)) {
+    const official = knownMap(id);
+    if (!official) {
       return (await this.shelf.copy(id))?.id ?? REFUSED;
     }
-    const plan = await COPIES[id]().catch(() => null);
+    const plan = await COPIES[official]().catch(() => null);
     return plan ? this.keep(plan, `${name} bis`) : UNREACHED;
   }
 

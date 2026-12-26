@@ -1,6 +1,6 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
-import { COPIES, type CopyId } from "../../craft/copies";
+import { COPIES } from "../../craft/copies";
 import { GUSTAVE } from "../../craft/sample-small";
 import { SAMPLES } from "../../craft/samples";
 import { MemoryShelf, SHELF, type SavedMap } from "../../game/map-shelf";
@@ -187,9 +187,7 @@ describe("une nouvelle carte", () => {
       one.textContent!.trim(),
     );
     // (celles du jeu d'abord, dans leur ordre)
-    const official = (Object.keys(COPIES) as CopyId[]).map(
-      (id) => MAPS[id].name,
-    );
+    const official = Object.values(MAPS).map(({ name }) => name);
     expect(names).toEqual([...official, "Le Bar"]);
     expect(page.querySelector("[aria-pressed=true] img")).toHaveProperty(
       "src",

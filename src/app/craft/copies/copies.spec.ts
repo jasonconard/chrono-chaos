@@ -1,15 +1,13 @@
-import { MAPS } from "../../sim/maps";
+import { MAPS, MAP_IDS, type MapId } from "../../sim/maps";
 import type { Blueprint } from "../blueprint";
 import { inspect } from "../check";
 import { readBlueprint } from "../read";
-import { COPIES, type CopyId } from ".";
-
-const ids = Object.keys(COPIES) as CopyId[];
+import { COPIES } from ".";
 
 describe("les cartes du jeu refaites en modules", () => {
-  const plans = new Map<CopyId, Blueprint>();
+  const plans = new Map<MapId, Blueprint>();
   beforeAll(async () => {
-    for (const id of ids) {
+    for (const id of MAP_IDS) {
       plans.set(id, await COPIES[id]());
     }
   });
