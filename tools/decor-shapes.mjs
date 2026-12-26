@@ -780,8 +780,8 @@ const CASTLE = {
       [1, 0.28, -0.2, 1.14, 0.5, 0.2],
       [0.55, 0.5, -0.4, 0.67, 0.65, 0.4],
       ...[-1, 1].flatMap((s) => [
-        ...slant([0.42, 0.1, s * 0.3], [0.53, -0.3, s * 0.6], 0.09, 2),
-        ...slant([-0.46, 0.1, s * 0.3], [-0.54, -0.3, s * 0.6], 0.09, 2),
+        ...slant([0.42, 0.08, s * 0.42], [0.53, -0.3, s * 0.6], 0.09, 2),
+        ...slant([-0.46, 0.08, s * 0.42], [-0.54, -0.3, s * 0.6], 0.09, 2),
       ]),
     ],
   },
@@ -791,8 +791,8 @@ const CASTLE = {
       ...disc([0.36, 0.36], [0.28, 0.78], 2),
       [-0.24, 0.17, -0.24, 0.24, 0.28, 0.24],
       [-0.2, 0, -0.18, 0.2, 0.14, 0.18],
-      ...[-0.34, 0.23].map((x) => [x, 0, 0.11, x + 0.11, 0.41, 0.21]),
-      [-0.04, 0, -0.39, 0.04, 0.4, -0.27],
+      ...[-0.34, 0.23].map((x) => [x, 0, 0.11, x + 0.11, 0.28, 0.21]),
+      [-0.04, 0, -0.39, 0.04, 0.28, -0.27],
     ],
   },
   "castle/epouvantail": {
@@ -853,6 +853,37 @@ const MADE =
   );
 
 const round = (v) => Math.round(v * 1000) / 1000;
+/** Ce qui reste d'une boîte sans ce qu'une autre couvre : 1 cm au moins, en six morceaux au plus */
+function without(box, other) {
+  const from = [0, 1, 2].map((k) => Math.max(box[k], other[k]));
+  const to = [3, 4, 5].map((k) => Math.min(box[k], other[k]));
+  if ([0, 1, 2].some((k) => from[k] >= to[k])) return [box];
+  const [rest, left] = [[...box], []];
+  for (const k of [0, 2, 1]) {
+    if (from[k] - rest[k] > 0.01) left.push(rest.with(k + 3, from[k]));
+    if (rest[k + 3] - to[k] > 0.01) left.push(rest.with(k, to[k]));
+    [rest[k], rest[k + 3]] = [from[k], to[k]];
+  }
+  return left;
+}
+/** Des boîtes qui se touchent sans se chevaucher : la plus grosse reste entière */
+function apart(boxes) {
+  const size = (b) => (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]);
+  return [...boxes]
+    .sort((a, b) => size(b) - size(a))
+    .reduce(
+      (all, box) => [
+        ...all,
+        ...all.reduce(
+          (parts, one) => parts.flatMap((part) => without(part, one)),
+          [box],
+        ),
+      ],
+      [],
+    )
+    .map((box) => box.map(round));
+}
+for (const one of Object.values(CASTLE)) one.boxes = apart(one.boxes);
 const all = {};
 const notes = [];
 for (const map of catalogue.cartes.map((one) => one.id ?? one)) {

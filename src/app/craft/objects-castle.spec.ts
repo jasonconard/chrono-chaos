@@ -31,9 +31,23 @@ describe("les objets du château", () => {
     }
   });
 
+  it("les morceaux d'un même objet se touchent, sans jamais se chevaucher", () => {
+    const over = (a: Box, b: Box) =>
+      [0, 1, 2].every(
+        (k) => a[k]! < b[k + 3]! - 1e-6 && b[k]! < a[k + 3]! - 1e-6,
+      );
+    const bad = CASTLE.flatMap(({ id }) => {
+      const { boxes = [] } = SHAPES[id] ?? {};
+      return boxes.flatMap((a, i) =>
+        boxes.slice(i + 1).some((b) => over(a, b)) ? [`${id} ${i}`] : [],
+      );
+    });
+    expect(bad).toEqual([]);
+  });
+
   it("une perche, une patte, un rouage arrêtent les balles", () => {
     for (const [id, ...at] of [
-      ["armure-calecon", -0.35, 1.2, 0.17],
+      ["armure-calecon", -0.35, 1.2, 0.18],
       ["epouvantail", 0.5, 0.6, 0.08],
       ["epouvantail", 0.4, 1.22, 0],
       ["bonhomme", 0.52, 1.4, 0.18],
