@@ -148,7 +148,7 @@ const ALLEY: Readonly<Record<string, string>> = {
     "piano contrebasse batterie micro machine-sous table-nappe tabouret-bar coin-trompette futs-couches flechettes gramophone",
   bank: "banc-marbre buste-fondateur casiers file-attente chariot-lingots etagere-lingots globe horloge-parquet classeurs",
   office:
-    "classeurs casiers bureau-enquete porte-manteau globe fauteuil horloge-parquet billets-perdus flechettes",
+    "classeurs casiers bureau-enquete porte-manteau globe fauteuil horloge-parquet billets-perdus flechettes livres",
   kitchen:
     "cuisiniere garde-manger batterie-cuisine caisse-poisson panier-linge table-bois bidons compteurs",
   laundry:
@@ -160,9 +160,9 @@ const ALLEY: Readonly<Record<string, string>> = {
   store:
     "caisses tonneaux futs-couches pneus bidons panier-linge caisse-poisson velo",
   cellar:
-    "alambic futs-couches tonneaux caisses tuyaux compteurs rat soupirail bidons poubelles",
+    "alambic futs-couches tonneaux caisses tuyaux compteurs rat soupirail bidons poubelles cercueil",
   street:
-    "berline camion cabine kiosque horloge bouche-incendie reverbere benne poubelles plaque-egout flaque pompe-essence",
+    "berline camion cabine kiosque horloge bouche-incendie benne poubelles plaque-egout flaque pompe-essence herbes",
   lane: "benne poubelles caisses tonneaux bidons chat gamelles flaque plaque-egout herbes grille-aeration bouche-incendie",
   roof: "chateau-eau pigeonnier verriere lanterneau mitrons tourelle aeration antenne girouette-chat potager bal-chats table-echecs transat parasol lit-camp caisse-assise pigeon panneau-toit",
 };
@@ -195,6 +195,9 @@ const OWN_LIGHTS: Readonly<Record<string, readonly [string, string]>> = {
   "alley/bank": ["alley/lustre", "alley/suspension"],
   "alley/hotel": ["alley/lustre", "alley/suspension"],
   "alley/cinema": ["alley/lustre", "alley/suspension"],
+  // (petits, l'applique au-dessus de la porte suffit)
+  "alley/cellar": ["alley/suspension", "alley/applique"],
+  "alley/store": ["alley/suspension", "alley/applique"],
   "alley/street": ["alley/reverbere", "alley/reverbere"],
   "alley/lane": ["alley/reverbere", "alley/reverbere"],
   "alley/roof": ["alley/reverbere", "alley/reverbere"],
@@ -242,6 +245,9 @@ const PLAIN = new Set([
   "castle/stable",
   ...DIM,
 ]);
+
+/** Les univers où un tapis ne passe pas sous un mur : ceux d'avant gardent leurs salles */
+const NEAT: ReadonlySet<Era> = new Set(["manor", "alley"]);
 
 /** Une salle qu'on meuble, et tout ce qui y est déjà */
 class Room {
@@ -597,11 +603,10 @@ class Room {
           thing.x > x && thing.x < x + w && thing.z > z && thing.z < z + d,
       );
       const inLot = under && spec.hold === "floor";
-      // (on marche sur un tapis : rien d'autre ne l'arrête au mur ; les univers d'avant
-      // gardent ce qu'ils donnaient)
+      // (on marche sur un tapis : rien d'autre ne l'arrête au mur)
       const cut =
         spec.hold === "floor" &&
-        eraIn(this.dress) === "manor" &&
+        NEAT.has(eraIn(this.dress)) &&
         inWall(this.lattice, boxOf(thing), this.hall.level);
       if (refused || lost || inLot || cut) {
         continue;

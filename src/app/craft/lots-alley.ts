@@ -41,13 +41,13 @@ function jazz(): Lot {
 }
 
 function bar(): Lot {
-  const counter = at("comptoir-bar", 3.4, 2.4);
+  const counter = at("comptoir-bar", 3.2, 2.4);
   return make(
     ["comptoir", "Comptoir de bar", 7, 4],
     "speakeasy",
     [
-      ...[back("mur-bouteilles", 3.4), counter, back("flechettes", 6.5)],
-      ...[1.3, 2.6, 4, 5.4].map((x) => at("tabouret-bar", x, 3.2)),
+      ...[back("mur-bouteilles", 3.2), counter, back("flechettes", 6.33)],
+      ...[1.1, 2.4, 3.8, 5.2].map((x) => at("tabouret-bar", x, 3.2)),
     ],
     [
       ...glass("bouteille", counter, [-2.1, 0], [-1.8, 0.1], [0.5, 0]),
@@ -69,7 +69,7 @@ function supper(): Lot {
           at("tabouret-bar", 0.65, 1.5),
           at("tabouret-bar", 2.85, 1.5),
         ],
-        at("billets-perdus", 1.9, 2.1, 30),
+        at("billets-perdus", 2, 1.5),
       ],
       glass("bouteille", table, [-0.25, 0.2], [0.3, -0.25]),
     ),
@@ -80,7 +80,7 @@ function bandits(): Lot {
   return make(["machines", "Machines à sous", 5, 3], "speakeasy hotel", [
     ...[1, 2.5, 4].map((x) => back("machine-sous", x)),
     ...[1, 4].map((x) => at("tabouret-bar", x, 1.2)),
-    ...[at("billets-perdus", 2.5, 1.2), at("billets-perdus", 3.7, 1.9, 100)],
+    ...[at("billets-perdus", 2.5, 1.32), at("billets-perdus", 3.5, 1.55, 100)],
   ]);
 }
 
@@ -97,8 +97,8 @@ function counter(): Lot {
 function vault(): Lot {
   return make(["coffre", "Coffre et lingots", 5, 4], "bank", [
     ...[0.8, 2.5, 4.2].map((x) => back("etagere-lingots", x)),
-    ...[at("chariot-lingots", 2.4, 2.4), at("billets-perdus", 4, 2.6, 40)],
-    at("billets-perdus", 0.9, 1.7, 200),
+    ...[at("chariot-lingots", 2.4, 2.4), at("billets-perdus", 3.5, 2.25, 40)],
+    at("billets-perdus", 1.26, 2, 200),
   ]);
 }
 
@@ -157,7 +157,7 @@ function laundry(): Lot {
   return make(["buanderie", "Buanderie", 6, 4], "laundry", [
     ...[at("cuve-lessive", 1.4, 1), back("lessive", 2.8), back("lessive", 3.8)],
     ...[at("panier-linge", 2.2, 2.7), at("tringle-chemises", 4.2, 2.3)],
-    ...[at("billets-perdus", 4.4, 2.9, 60), back("compteurs", 5.3)],
+    ...[at("billets-perdus", 4.1, 2.3, 60), back("compteurs", 5.3)],
   ]);
 }
 
@@ -182,7 +182,7 @@ function dumpster(): Lot {
       ...[at("caisses", 5, 2.4, 90), at("caisse-poisson", 1.2, 2.5, 25)],
       ...[at("gamelles", 2.4, 2.1), at("rat", 3.3, 2.8, 250)],
       ...[
-        at("flaque", 2.2, 3.2),
+        at("flaque", 2.2, 3.08),
         at("herbes", 4.6, 0.5),
         at("pigeon", 5, 0.5, 30),
       ],
@@ -224,7 +224,7 @@ function roof(): Lot {
       ],
       ...[at("parasol", 1.9, 3.1), at("caisse-assise", 1.95, 4.1)],
       ...[at("table-echecs", 5.1, 2.3), at("caisse-assise", 5.1, 3.2)],
-      ...[at("pigeon", 1, 1, 200), at("antenne", 5.4, 4.4)],
+      ...[at("pigeon", 1, 1, 200), at("antenne", 5.25, 4.4)],
     ]),
   );
 }
