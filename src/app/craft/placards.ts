@@ -54,8 +54,12 @@ export function withText(
   if (!thing || !isPlacard(thing) || text === (thing.text ?? "")) {
     return plan;
   }
-  const { text: _, ...bare } = thing;
-  const next: Thing = text ? { ...bare, text } : bare;
+  const next: { -readonly [key in keyof Thing]: Thing[key] } = { ...thing };
+  if (text) {
+    next.text = text;
+  } else {
+    delete next.text;
+  }
   return {
     ...plan,
     things: plan.things!.map((one, k) => (k === at ? next : one)),

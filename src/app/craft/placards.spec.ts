@@ -26,6 +26,10 @@ const sign = (more: Partial<Thing> = {}): Thing => ({
   ...{ piece: "pancarte", x: 5, z: 6, text: "Bar" },
   ...more,
 });
+const blank = (more: Partial<Thing>): Thing => ({
+  ...{ piece: "pancarte", x: 5, z: 6 },
+  ...more,
+});
 const read = (thing: unknown): Thing | undefined =>
   readBlueprint({ ...PLAN, things: [thing] })!.things?.[0];
 
@@ -135,14 +139,14 @@ describe("les pancartes d'une carte", () => {
 describe("une pancarte qu'on déplace", () => {
   const plan = { ...PLAN, things: [sign()] };
   it("garde son texte", () => {
-    const { text: _, ...bare } = sign({ x: 9 });
+    const bare = blank({ x: 9 });
     expect(moveThing(plan, 0, bare).things).toEqual([sign({ x: 9 })]);
     const other = { ...bare, piece: "tower/pancarte" };
     expect(moveThing(plan, 0, other).things![0]!.text).toBe("Bar");
   });
 
   it("le perd en devenant autre chose", () => {
-    const { text: _, ...bare } = sign({ piece: "tonneau" });
+    const bare = blank({ piece: "tonneau" });
     expect(moveThing(plan, 0, bare).things).toEqual([bare]);
   });
 });
