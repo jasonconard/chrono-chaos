@@ -9,6 +9,7 @@ import { KeyboardMouseSource } from "../input/keyboard-mouse";
 import { StickView, TouchButton, TouchSource } from "../input/touch";
 import type { LinkInfo } from "../net/link";
 import type { Party, Play } from "../net/play";
+import { Vector3 } from "three/webgpu";
 import { CharacterView } from "../render/character-view";
 import { disposeTree } from "../render/dispose";
 import { pixelRatio } from "../render/pixel-ratio";
@@ -19,7 +20,7 @@ import { findCover } from "../sim/cover";
 import { FixedLoop, STEP } from "../sim/fixed-loop";
 import { ROOM } from "../sim/room";
 import { ARENAS } from "../sim/arenas";
-import { MapId, drawMap } from "../sim/maps";
+import { MAPS, MapId, drawMap, knownMap } from "../sim/maps";
 import type { Fighter } from "../sim/fighter";
 import { World, WorldEvent, createWorld, restart } from "../sim/world";
 import { Award, Tally } from "../sim/feats";
@@ -55,12 +56,12 @@ import { Spectator } from "./spectator";
 import {
   type DeathScene,
   DeathShow,
+  type Foe,
   castDeath,
   fateOf,
   showsBody,
   skyAbove,
 } from "./death-show";
-import { Trail } from "./trail";
 import { bloodOf } from "../render/blood";
 import { Rank, scoreboard, standings } from "./standings";
 
@@ -171,7 +172,9 @@ export class GameRuntime {
   /** Sa propre mort, le temps qu'il revienne */
   private dying: DeathShow | null = null;
   private lastDeath: DeathScene | null = null;
-  private readonly trail = new Trail();
+  /** Le dernier sol qu'il a eu sous les pieds */
+  private readonly ground = { x: 0, y: 0, z: 0 };
+  private readonly actors = { face: new Vector3(), foe: new Vector3() };
   private gore = false;
   private rivals: readonly Fighter[] | null = null;
   private ranks: readonly Rank[] | null = null;
@@ -462,6 +465,7 @@ export class GameRuntime {
         ...fate,
         gore: this.gore,
         body: troupe.ready,
+        foe: this.foe() !== null,
         sky: skyAbove(this.world, me.body),
         calm: calm(),
       },
@@ -469,17 +473,33 @@ export class GameRuntime {
       Math.random,
     );
     this.lastDeath = scene;
-    const death = { scene, blood: bloodOf(me).drop };
-    const from = this.player.view(1);
-    const { world, trail } = this;
-    this.dying = new DeathShow(world, death, trail, from, fate.fell);
+    const { world } = this;
+    const map = knownMap(world.room.id);
+    const place = this.options.craft?.plan.name ?? (map && MAPS[map].name);
+    const by =
+      me.killer && me.killer !== me ? `eu par ${me.killer.name}` : null;
+    const caption = [place, by].filter(Boolean).join(", ");
+    const death = { scene, blood: bloodOf(me).drop, caption };
+    const ledge = fate.fell ? { ...this.ground } : null;
+    this.dying = new DeathShow(world, death, this.player.view(1), ledge);
     if (showsBody(scene)) {
       troupe.fall(scene === "head");
     }
   }
 
+  /** Celui qui l'a eu, s'il est encore debout quelque part */
+  private foe(): Foe | null {
+    const { me } = this.world;
+    const { killer } = me;
+    const view = killer && killer !== me && this.shooting.troupe.of(killer);
+    if (!view || !killer.alive) {
+      return null;
+    }
+    const { yaw, grown: size = 1 } = killer.body;
+    return { at: view.headAt(this.actors.foe), yaw, size };
+  }
+
   private revive(): void {
-    this.trail.clear();
     if (this.dying) {
       this.dying = null;
       this.shooting.troupe.hideMine();
@@ -490,13 +510,16 @@ export class GameRuntime {
   private mourn(dying: DeathShow, dt: number): void {
     const { stage, world } = this;
     const { fallen } = this.shooting.troupe;
-    const at = fallen?.root.position ?? world.me.body;
-    dying.step(dt, at, fallen?.lostAt ?? null);
-    const { eye, aim, roll, camera } = dying;
-    if (camera === "watch") {
-      stage.watch(eye, aim, roll);
-    } else if (camera === "look") {
-      stage.look(eye.x, eye.y, eye.z, eye.yaw, eye.pitch);
+    if (!dying.frozen) {
+      dying.step(dt, {
+        body: fallen?.root.position ?? world.me.body,
+        face: fallen?.headAt(this.actors.face) ?? null,
+        lost: fallen?.lostAt ?? null,
+        foe: dying.scene === "foe" ? this.foe() : null,
+      });
+    }
+    if (dying.camera === "watch") {
+      stage.watch(dying.eye, dying.aim, dying.roll);
     }
   }
 
@@ -672,7 +695,10 @@ export class GameRuntime {
     if (this.dying) {
       this.mourn(this.dying, animated);
     } else if (this.world.me.alive) {
-      this.trail.add(this.player.view(alpha), animated);
+      const { grounded, x, y, z } = player;
+      if (grounded) {
+        Object.assign(this.ground, { x, y, z });
+      }
     }
     if (this.spectator) {
       const { spectator, stage } = this;
@@ -764,7 +790,7 @@ export class GameRuntime {
   }
 
   private draw(): void {
-    // (le rembobinage commence par une image arrêtée)
+    // (la photo de sa chute est prise)
     if (this.dying?.frozen) {
       return;
     }
@@ -824,6 +850,7 @@ export class GameRuntime {
       mark: this.shooting.mark,
       hurt: this.shooting.hurt,
       notice: this.shooting.notice,
+      feed: this.shooting.feed.lines,
       aim: this.aim(),
       result: this.result,
       tried: this.tried,

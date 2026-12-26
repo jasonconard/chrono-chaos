@@ -30,9 +30,6 @@ const pour = (count: number, thick: number, wait: number): Drip[] =>
 /** De fins filets d'abord, puis de larges nappes qui se rejoignent */
 const DRIPS: readonly Drip[] = [...pour(17, 0.55, 0.2), ...pour(9, 1.5, 0.85)];
 
-/** Les minutes du cadran qui tourne à l'envers */
-const TICKS = Array.from({ length: 12 }, (_, i) => i * 30);
-
 /** Ce que sa propre mort ajoute à l'image, par-dessus le jeu */
 @Component({
   selector: "app-death-view",
@@ -65,16 +62,12 @@ const TICKS = Array.from({ length: 12 }, (_, i) => i * 30);
         <span class="beam"></span>
         <span class="dot"></span>
       }
-      @case ("rewind") {
-        <span class="lines"></span>
-        <svg class="clock" viewBox="-50 -50 100 100">
-          <circle r="44" />
-          @for (turn of ticks; track turn) {
-            <path d="M0 -40V-35" [attr.transform]="'rotate(' + turn + ')'" />
-          }
-          <path class="hour" d="M0 4V-20" />
-          <path class="minute" d="M0 6V-31" />
-        </svg>
+      @case ("iris") {
+        <span class="iris"></span>
+      }
+      @case ("photo") {
+        <span class="flash"></span>
+        <p class="caption">{{ death().caption }}</p>
       }
       @case ("soul") {
         <span class="light"></span>
@@ -95,9 +88,8 @@ const TICKS = Array.from({ length: 12 }, (_, i) => i * 30);
 export class DeathViewComponent {
   readonly death = input.required<Death>();
   protected readonly drips = DRIPS;
-  protected readonly ticks = TICKS;
   /** La caméra est sortie du corps : un fondu avant de revenir */
   protected readonly outside = computed(() =>
-    ["third", "head", "soul"].includes(this.death().scene),
+    ["third", "head", "soul", "foe"].includes(this.death().scene),
   );
 }

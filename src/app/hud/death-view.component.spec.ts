@@ -2,9 +2,9 @@ import { TestBed } from "@angular/core/testing";
 import type { DeathScene } from "../game/death-show";
 import { DeathViewComponent } from "./death-view.component";
 
-const show = async (scene: DeathScene, blood = "#b3121a") => {
+const show = async (scene: DeathScene, blood = "#b3121a", caption = "") => {
   const fixture = TestBed.createComponent(DeathViewComponent);
-  fixture.componentRef.setInput("death", { scene, blood });
+  fixture.componentRef.setInput("death", { scene, blood, caption });
   await fixture.whenStable();
   return fixture.nativeElement as HTMLElement;
 };
@@ -29,11 +29,17 @@ describe("l'image de sa mort", () => {
     expect(Math.max(...drips.map(({ to }) => to))).toBeGreaterThan(98);
   });
 
+  it("écrit au bas de la photo où il est tombé, et sous les coups de qui", async () => {
+    const caption = "Trou-les-Mouches, eu par Barnabé";
+    const page = await show("photo", "", caption);
+    expect(page.querySelector(".caption")!.textContent).toBe(caption);
+  });
+
   it("habille chaque scène, et finit en fondu hors du corps", async () => {
     expect((await show("tv")).querySelector(".beam")).not.toBeNull();
-    expect((await show("rewind")).querySelector(".clock")).not.toBeNull();
+    expect((await show("iris")).querySelector(".iris")).not.toBeNull();
     expect((await show("soul")).querySelector(".halo")).not.toBeNull();
-    for (const scene of ["third", "head", "soul"] as const) {
+    for (const scene of ["third", "head", "soul", "foe"] as const) {
       expect((await show(scene)).querySelector(".out")).not.toBeNull();
     }
     expect((await show("eyes")).querySelector(".out")).toBeNull();

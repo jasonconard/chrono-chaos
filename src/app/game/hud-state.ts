@@ -22,9 +22,23 @@ export interface Hurt {
   readonly angle: number;
 }
 
+/** Un bout de phrase ; en équipe, un nom porte la couleur de son camp */
+export interface Part {
+  readonly text: string;
+  readonly side?: "us" | "them" | null;
+}
+
+/** Une petite ligne sous le score : qui a eu qui */
+export interface Line {
+  readonly id: number;
+  readonly parts: readonly Part[];
+}
+
 export interface Notice {
   readonly id: number;
   readonly text: string;
+  /** Le même texte, quand des noms y sont en couleur */
+  readonly parts?: readonly Part[];
   /** Compte à rebours : les secondes gagnées, ou perdues */
   readonly gain?: number;
   /** Une alerte : elle reste entière tant que le danger dure */
@@ -101,6 +115,8 @@ export interface HudState {
   readonly mark: HitMark | null;
   readonly hurt: Hurt | null;
   readonly notice: Notice | null;
+  /** Les derniers coups des autres ; le même tableau tant que rien ne change */
+  readonly feed?: readonly Line[];
   /** Éliminé : le nom de celui qu'on regarde jouer */
   readonly watching: string | null;
   /** Le classement, une fois la partie finie */

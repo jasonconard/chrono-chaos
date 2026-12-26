@@ -187,69 +187,73 @@ span {
   }
 }
 
-// Le rembobinage : des lignes qui défilent, et une horloge à l'envers
-.lines {
-  inset: -30% 0;
-  background:
-    linear-gradient(#0000 46%, #eafcff59 49% 51%, #0000 54%),
-    repeating-linear-gradient(#04101c33 0 1px, #0000 1px 4px);
-  animation: tape 700ms 550ms linear infinite both;
+// Fin de dessin animé : le rond se referme, s'arrête sur sa tête, puis plus rien
+@property --hole {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 200vmax;
 }
 
-@keyframes tape {
+.iris {
+  --hole: 0px;
+  background: radial-gradient(
+    circle at 50% 50%,
+    #0000 var(--hole),
+    #0b0910 calc(var(--hole) + 1.5px)
+  );
+  animation: iris 2.3s 450ms linear both;
+}
+
+@keyframes iris {
   from {
-    translate: 0 24%;
+    --hole: 62vmax;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
   }
 
+  42% {
+    --hole: 15vmin;
+    animation-timing-function: ease-in-out;
+  }
+
+  // (il s'ouvre un rien, comme s'il hésitait)
+  78% {
+    --hole: 18vmin;
+    animation-timing-function: ease-in;
+  }
+
+  90%,
   to {
-    translate: 0 -24%;
+    --hole: 0px;
   }
 }
 
-.clock {
+// La photo souvenir : un éclair, puis l'image rétrécit dans son cadre (voir le canvas)
+.flash {
+  background: #fff;
+  opacity: 0;
+  animation: flash 500ms 780ms ease-out both;
+}
+
+@keyframes flash {
+  8% {
+    opacity: 1;
+  }
+}
+
+.caption {
   position: absolute;
-  inset: 50% auto auto 50%;
-  width: calc(46 * var(--dvh));
-  height: calc(46 * var(--dvh));
-  margin: calc(-23 * var(--dvh)) 0 0 calc(-23 * var(--dvh));
-  fill: none;
-  stroke: #eafcff;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  animation: show 300ms 200ms ease-out both;
-
-  circle {
-    fill: #04101c59;
-    stroke: var(--cyan, #35e0ff);
-  }
-
-  .hour,
-  .minute {
-    stroke-width: 4;
-    animation: back 2.5s 550ms cubic-bezier(0.5, 0, 0.4, 1) both;
-  }
-
-  .minute {
-    stroke: #ff8a1f;
-    stroke-width: 3;
-    animation-name: back-fast;
-  }
-}
-
-@keyframes back {
-  from {
-    rotate: 60deg;
-  }
-
-  to {
-    rotate: -90deg;
-  }
-}
-
-@keyframes back-fast {
-  to {
-    rotate: -1800deg;
-  }
+  top: calc(50% + 37 * var(--dvh));
+  right: 0;
+  left: 0;
+  margin: 0;
+  color: #2a2430;
+  font-size: calc(5.4 * var(--dvh));
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  rotate: -4deg;
+  animation: show 250ms 1.15s ease-out both;
 }
 
 // L'âme : une lumière douce, et son auréole

@@ -4,7 +4,7 @@ import {
   computed,
   input,
 } from "@angular/core";
-import { ALARM, HudState, clock } from "../game/hud-state";
+import { ALARM, HudState, Notice, Part, clock } from "../game/hud-state";
 import type { ZoneState } from "../game/standings";
 import { WEAPON_NAMES } from "../game/weapon-names";
 import { KIT } from "../sim/kits";
@@ -18,6 +18,9 @@ const KEYS = {
 };
 
 /** Santé, balles, score et temps */
+/** Au-delà, un message en grand passerait sur le radar (caractères) */
+const LONG = 50;
+
 @Component({
   selector: "app-weapon-hud",
   imports: [IconComponent, MedalComponent],
@@ -135,13 +138,31 @@ const KEYS = {
     }
     @if (hud().notice; as notice) {
       @for (n of [notice]; track n.id) {
-        <p class="notice" [class.held]="n.held" role="status">
-          {{ n.text }}
+        <p
+          class="notice"
+          [class.long]="n.text.length > LONG"
+          [class.held]="n.held"
+          role="status"
+        >
+          @for (part of partsOf(n); track $index) {
+            <span [class]="part.side ?? ''">{{ part.text }}</span>
+          }
           @if (n.gain; as gain) {
-            <b [class.loss]="gain < 0">{{ signed(gain) }} s</b>
+            {{ " " }}<b [class.loss]="gain < 0">{{ signed(gain) }} s</b>
           }
         </p>
       }
+    }
+    @if (feed().length) {
+      <ul class="feed">
+        @for (line of feed(); track line.id) {
+          <li>
+            @for (part of line.parts; track $index) {
+              <span [class]="part.side ?? ''">{{ part.text }}</span>
+            }
+          </li>
+        }
+      </ul>
     }
     @if (hud().peril) {
       <span class="peril" [style.opacity]="hud().peril"><i></i></span>
@@ -325,5 +346,13 @@ export class WeaponHudComponent {
     return `Zone ${LETTERS[at]} : ${whose}${going}`;
   }
   protected readonly endless = computed(() => this.hud().left === Infinity);
+  /** Sous un objectif, une seule ligne : la deuxième toucherait le viseur */
+  protected readonly feed = computed(() => {
+    const { feed = [], zones, quest, aim } = this.hud();
+    return zones || quest || aim ? feed.slice(-1) : feed;
+  });
+  protected readonly LONG = LONG;
+  protected readonly partsOf = ({ text, parts }: Notice): readonly Part[] =>
+    parts ?? [{ text }];
   protected readonly clock = clock;
 }

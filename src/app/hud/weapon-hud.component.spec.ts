@@ -24,6 +24,49 @@ describe("le haut de l'écran", () => {
     expect(text(".clock")).toBe("2:14");
   });
 
+  it("raconte les coups, les prénoms à la couleur de leur camp", async () => {
+    const parts = [
+      { text: "Rosa", side: "them" },
+      { text: " a transformé " },
+      { text: "Goro", side: "us" },
+      { text: " en gruyère" },
+    ] as const;
+    const line = "Rosa a transformé Goro en gruyère";
+    const { page, text } = await show({
+      feed: [{ id: 1, parts }],
+      notice: { id: 2, text: line, parts },
+    });
+    for (const at of [".feed li", ".notice"]) {
+      expect(text(at)).toBe(line);
+      expect(text(`${at} .us`)).toBe("Goro");
+      expect(text(`${at} .them`)).toBe("Rosa");
+    }
+    expect(page.querySelectorAll(".feed li")).toHaveLength(1);
+    expect(page.querySelector(".notice.long")).toBeNull();
+    const long = {
+      id: 3,
+      text: "Vous avez réduit Hortense Croquetout en cendres !",
+    };
+    const wide = await show({
+      notice: { ...long, text: `${long.text} Hors jeu` },
+    });
+    expect(wide.page.querySelector(".notice.long")).not.toBeNull();
+    expect((await show({ feed: [] })).page.querySelector(".feed")).toBeNull();
+  });
+
+  it("ne garde que le dernier coup sous un objectif", async () => {
+    const line = (id: number) => ({ id, parts: [{ text: `Coup ${id}` }] });
+    const feed = [line(1), line(2)];
+    const free = await show({ feed });
+    expect(free.page.querySelectorAll(".feed li")).toHaveLength(2);
+    const { page, text } = await show({
+      feed,
+      quest: "Le sablier est à terre",
+    });
+    expect(page.querySelectorAll(".feed li")).toHaveLength(1);
+    expect(text(".feed li")).toBe("Coup 2");
+  });
+
   it("met un nom long sur deux lignes, un court sur une", async () => {
     const long = async (rival: string) => {
       const { page } = await show({ rival });

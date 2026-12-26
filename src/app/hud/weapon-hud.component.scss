@@ -518,17 +518,18 @@ i {
 }
 
 .notice {
-  position: absolute;
   top: calc(var(--safe-y) + 52px);
-  right: 0;
-  left: 0;
   font-size: 1.35rem;
   font-weight: 700;
-  text-align: center;
   text-shadow:
     0 1px 2px #04101c,
     0 0 9px #04101ccc;
   animation: fade 2.4s ease-in both;
+
+  &.long {
+    font-size: 0.95rem;
+    line-height: 1.8rem;
+  }
 
   // Une alerte ne s'efface pas avant la fin du danger
   &.held {
@@ -544,6 +545,57 @@ i {
 
   .loss {
     color: #ff8a70;
+  }
+}
+
+// Qui a eu qui : en petit, sous le score, et sous le grand message quand il y en a un
+.feed {
+  --top: 54px;
+  top: calc(var(--safe-y) + var(--top));
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #d5e9f2;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-shadow: 0 1px 3px #04101c;
+
+  li {
+    animation: fade 4s ease-in both;
+  }
+
+  .aim ~ & {
+    --top: 88px;
+  }
+
+  .medal ~ & {
+    --top: 82px;
+  }
+
+  .aim ~ .medal ~ & {
+    --top: 118px;
+  }
+
+  .notice ~ & {
+    translate: 0 32px;
+  }
+}
+
+.notice,
+.feed {
+  position: absolute;
+  inset-inline: 0;
+  text-align: center;
+  // (les espaces autour des noms comptent)
+  white-space: pre-wrap;
+
+  .us {
+    color: var(--accent);
+  }
+
+  .them {
+    color: #ff9d52;
   }
 }
 

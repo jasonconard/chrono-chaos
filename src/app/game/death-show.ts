@@ -2,20 +2,51 @@ import type { Fighter } from "../sim/fighter";
 import type { Block } from "../sim/room";
 import type { World, WorldEvent } from "../sim/world";
 import { type Spot, holdOut } from "./camera-arm";
-import type { Sight, Trail } from "./trail";
 
 /**
  * Les façons de montrer sa propre mort. Les yeux qui se ferment, la coulée de sang et la
  * vieille télé gardent la chute vue par ses yeux ; les autres déplacent la caméra.
  */
 export type DeathScene =
-  "eyes" | "blood" | "third" | "head" | "rewind" | "soul" | "tv";
+  | "eyes"
+  | "blood"
+  | "tv"
+  | "third"
+  | "head"
+  | "soul"
+  | "iris"
+  | "photo"
+  | "foe";
+
+export interface Sight extends Spot {
+  yaw: number;
+  pitch: number;
+}
+
+/** Le vainqueur à l'image : sa tête, son regard, sa taille */
+export interface Foe {
+  readonly at: Readonly<Spot>;
+  readonly yaw: number;
+  readonly size: number;
+}
+
+/** Ceux que la caméra peut suivre, là où l'image les montre */
+export interface Actors {
+  /** Ses pieds */
+  readonly body: Readonly<Spot>;
+  readonly face: Readonly<Spot> | null;
+  /** Sa tête perdue */
+  readonly lost: Readonly<Spot> | null;
+  readonly foe: Foe | null;
+}
 
 /** Sa mort, telle que l'écran la montre. Un nouvel objet à chaque fois. */
 export interface Death {
   readonly scene: DeathScene;
   /** La couleur de ce qui coule de lui */
   readonly blood: string;
+  /** Au bas de la photo : la carte, et celui qui l'a eu */
+  readonly caption?: string;
 }
 
 /** Ce qui l'a tué, et ce qu'on peut montrer */
@@ -30,6 +61,8 @@ export interface Fate {
   /** Son chrono est à zéro */
   readonly spent: boolean;
   readonly gore: boolean;
+  /** Quelqu'un d'autre l'a eu, et se tient encore debout */
+  readonly foe: boolean;
   /** Son corps est prêt à être montré */
   readonly body: boolean;
   /** Assez de place au-dessus de lui pour s'envoler */
@@ -45,11 +78,12 @@ export function castDeath(
   random: () => number,
 ): DeathScene {
   const { headless, fell, wet, blown, spent, gore, body, sky, calm } = fate;
+  const { foe } = fate;
   if (calm) {
     return "eyes";
   }
   if (spent) {
-    return "rewind";
+    return body ? "iris" : "tv";
   }
   if (body && headless) {
     return "head";
@@ -57,11 +91,12 @@ export function castDeath(
   if (body && (fell || blown)) {
     return "third";
   }
-  const all: DeathScene[] = ["eyes", "rewind", "tv"];
+  const all: DeathScene[] = ["eyes", "tv"];
   if (!fell && !wet) {
     all.push(
       ...(gore ? (["blood"] as const) : []),
-      ...(body ? (["third"] as const) : []),
+      ...(body ? (["third", "iris", "photo"] as const) : []),
+      ...(foe ? (["foe"] as const) : []),
       ...(body && sky ? (["soul"] as const) : []),
     );
   }
@@ -104,15 +139,17 @@ export const DEATH = {
   climb: 3,
   /** Il faut au moins cette place au-dessus de la tête (m) */
   headroom: 2.6,
-  /** L'image s'arrête, puis recule de `past` secondes en `rewind` secondes */
-  freeze: 0.55,
-  rewind: 2.3,
-  past: 4,
+  /** La photo est prise à ce moment de la chute (s) */
+  snap: 0.8,
+  /** Le vol jusqu'au vainqueur : départ et durée (s), puis à cette distance de lui (m) */
+  leave: 0.3,
+  flight: 0.75,
+  face: 1.9,
 } as const;
 
 /** Les scènes où l'on voit son propre corps */
 export const showsBody = (scene: DeathScene): boolean =>
-  scene === "third" || scene === "head" || scene === "soul";
+  ["third", "head", "soul", "iris", "photo"].includes(scene);
 
 const smooth = (t: number): number => {
   const k = Math.min(1, Math.max(0, t));
@@ -149,6 +186,12 @@ function around({ room }: World, at: Readonly<Spot>): Block[] {
     });
 }
 
+/** Du côté du vide : à l'opposé d'où il vient, loin des murs qu'il longe */
+function outward({ x, z, yaw }: Readonly<Sight>, from: Readonly<Spot>): number {
+  const far = Math.hypot(x - from.x, z - from.z);
+  return far > 0.1 ? Math.atan2(x - from.x, z - from.z) : yaw;
+}
+
 /** Filme la mort du joueur, le temps qu'il revienne */
 export class DeathShow {
   readonly eye: Sight = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
@@ -164,21 +207,21 @@ export class DeathShow {
   private readonly around: readonly Block[];
 
   constructor(
-    world: World,
+    private readonly world: World,
     readonly death: Death,
-    private readonly trail: Trail,
     from: Readonly<Sight>,
-    /** Tombé dans le vide : la caméra le suit, et se laisse distancer */
-    private readonly fell = false,
+    /**
+     * Tombé dans le vide, depuis ce bord : la caméra le suit, et se laisse distancer
+     */
+    private readonly fell: Readonly<Spot> | null = null,
   ) {
     const { x, y, z, yaw, pitch } = from;
     Object.assign(this.start, { x, y, z, yaw, pitch });
     Object.assign(this.eye, this.start);
     this.around = around(world, world.me.body);
-    if (death.scene === "third") {
-      this.side = fell
-        ? this.outward(world.me.body)
-        : this.clearest(world.me.body);
+    if (showsBody(death.scene)) {
+      const { body } = world.me;
+      this.side = fell ? outward(body, fell) : this.clearest(body);
     }
   }
 
@@ -186,36 +229,63 @@ export class DeathShow {
     return this.death.scene;
   }
 
-  /** Comment tenir la caméra : comme d'habitude, tournée vers `aim`, ou comme `eye` */
-  get camera(): "player" | "watch" | "look" {
-    const { scene } = this;
-    return showsBody(scene) ? "watch" : scene === "rewind" ? "look" : "player";
+  /** Tournée vers `aim`, ou la chute vue par ses yeux, comme d'habitude */
+  get camera(): "player" | "watch" {
+    return showsBody(this.scene) || this.scene === "foe" ? "watch" : "player";
   }
 
-  /** L'image s'est arrêtée : inutile d'en dessiner une autre */
+  /** La photo est prise : inutile de dessiner une autre image */
   get frozen(): boolean {
-    return this.scene === "rewind" && this.time < DEATH.freeze;
+    return this.scene === "photo" && this.time > DEATH.snap;
   }
 
-  /** `body` : ses pieds à l'image ; `head` : sa tête perdue */
-  step(dt: number, body: Readonly<Spot>, head: Readonly<Spot> | null): void {
+  step(dt: number, { body, face, lost, foe }: Actors): void {
     this.time += dt;
     const { scene } = this;
-    if (scene === "third") {
+    if (scene === "third" || scene === "photo") {
       this.watchFall(body);
+    } else if (scene === "iris") {
+      this.watchFall(body, face);
     } else if (scene === "soul") {
       this.fly(body);
-    } else if (scene === "head" && head) {
-      this.tumble(dt, body, head);
-    } else if (scene === "rewind") {
-      const { freeze, rewind, past } = DEATH;
-      const far = Math.min(past, this.trail.length);
-      const k = (this.time - freeze) / rewind;
-      this.trail.at(far * smooth(k), this.eye);
+    } else if (scene === "head" && lost) {
+      this.tumble(dt, body, lost);
+    } else if (scene === "foe" && foe) {
+      this.visit(dt, foe);
     }
   }
 
-  private watchFall({ x, y, z }: Readonly<Spot>): void {
+  /** Le vainqueur, de face */
+  private visit(dt: number, { at, yaw, size }: Foe): void {
+    const { aim, eye, start, goal, out, time } = this;
+    if (time <= dt) {
+      this.side = yaw;
+    }
+    const turn = yaw - this.side;
+    const left = turn - Math.PI * 2 * Math.round(turn / (Math.PI * 2));
+    this.side += left * (1 - Math.exp(-5 * dt));
+    out.x = -Math.sin(this.side) * 0.98;
+    out.y = 0.2;
+    out.z = -Math.cos(this.side) * 0.98;
+    holdOut(this.world.room.blocks, at, out, DEATH.face * size, goal);
+    const k = smooth((time - DEATH.leave) / DEATH.flight);
+    eye.x = start.x + (goal.x - start.x) * k;
+    eye.y = start.y + (goal.y - start.y) * k;
+    eye.z = start.z + (goal.z - start.z) * k;
+    // (il regarde d'abord où il regardait, puis se tourne vers lui)
+    const look = smooth(time / DEATH.leave / 1.6);
+    const ahead = { x: start.x - Math.sin(start.yaw) * 6, y: start.y };
+    aim.x = ahead.x + (at.x - ahead.x) * look;
+    aim.y = ahead.y + (at.y - ahead.y) * look;
+    const z = start.z - Math.cos(start.yaw) * 6;
+    aim.z = z + (at.z - z) * look;
+  }
+
+  /** `face` : fini par viser sa tête */
+  private watchFall(
+    { x, y, z }: Readonly<Spot>,
+    face: Readonly<Spot> | null = null,
+  ): void {
     const { aim, eye, start, goal, time } = this;
     const k = smooth(time / DEATH.out);
     if (this.fell) {
@@ -230,6 +300,12 @@ export class DeathShow {
     aim.x = x;
     aim.y = y + 1.25 - 0.8 * smooth(time / 0.9);
     aim.z = z;
+    if (face) {
+      const near = smooth(time / 0.7);
+      aim.x += (face.x - aim.x) * near;
+      aim.y += (face.y - aim.y) * near;
+      aim.z += (face.z - aim.z) * near;
+    }
     this.toward(this.side + DEATH.drift * time);
     holdOut(this.around, aim, this.out, DEATH.far, goal);
     eye.x = start.x + (goal.x - start.x) * k;
@@ -280,15 +356,6 @@ export class DeathShow {
     this.out.x = Math.sin(angle) * flat;
     this.out.y = up;
     this.out.z = Math.cos(angle) * flat;
-  }
-
-  /** Du côté du vide : à l'opposé d'où il vient, loin des murs qu'il longe */
-  private outward({ x, z, yaw }: Readonly<Sight>): number {
-    const { goal } = this;
-    const from = { ...goal, yaw: 0, pitch: 0 };
-    this.trail.at(this.trail.length, from);
-    const far = Math.hypot(x - from.x, z - from.z);
-    return far > 0.1 ? Math.atan2(x - from.x, z - from.z) : yaw;
   }
 
   /** De trois quarts face à lui, du côté où la vue est la plus dégagée */

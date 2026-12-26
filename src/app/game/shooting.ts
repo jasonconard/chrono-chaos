@@ -85,7 +85,8 @@ import { perilOf } from "./peril";
 import { crushedBy, springNews, trapAlert } from "./surprise-tale";
 import { REPORT } from "./reports";
 import type { ShotHit, World, WorldEvent } from "../sim/world";
-import type { HitMark, Hurt, Notice } from "./hud-state";
+import type { HitMark, Hurt, Notice, Part } from "./hud-state";
+import { KillFeed, plain } from "./kill-feed";
 import { Notices } from "./notices";
 import { Troupe } from "./troupe";
 import { WEAPON_NAMES } from "./weapon-names";
@@ -172,6 +173,8 @@ export class Shooting {
   mark: HitMark | null = null;
   hurt: Hurt | null = null;
   private readonly notices = new Notices();
+  /** Qui a eu qui, en petit sous le score */
+  readonly feed: KillFeed;
   private count = 0;
   private readonly sounds = new Sounds();
   private readonly music: Music | null;
@@ -253,6 +256,7 @@ export class Shooting {
     const tune = TUNES[(craft && tuneOf(craft.plan.mood)) ?? world.room.id];
     this.music = tune ? new Music(tune, QUIET) : null;
     stage.camera.add(hands.root);
+    this.feed = new KillFeed(world);
     this.arrows = new ArrowsView(world.arrows, world.stuck);
     this.pickups = new PickupsView(world.pickups, arsenal);
     this.kits = new KitsView(world.kits);
@@ -401,6 +405,7 @@ export class Shooting {
 
   /** Appelé pendant un pas de simulation */
   on(event: WorldEvent): void {
+    this.feed.hear(event);
     switch (event.type) {
       case "shot":
         return this.shot(event);
@@ -566,6 +571,7 @@ export class Shooting {
     this.wind(dt);
     this.thunder(dt);
     this.notices.update(dt);
+    this.feed.update(dt);
     this.turret?.update(this.world.turret, this.world);
     this.quest?.update(dt, this.stage.camera);
     this.heist?.update(dt, this.stage.camera);
@@ -777,6 +783,7 @@ export class Shooting {
     this.glass?.show();
     this.mark = this.hurt = null;
     this.notices.clear();
+    this.feed.clear();
     this.troupe.views.forEach((view) => view.clean());
     this.eject = 0;
     this.arrows.clean();
@@ -1233,7 +1240,8 @@ export class Shooting {
   }
 
   /** Tombé dans le vide, poussé ou non ; ou noyé (`wet`) */
-  private plunge({ who, by, wet }: Of<"plunge">): void {
+  private plunge(event: Of<"plunge">): void {
+    const { who, by, wet } = event;
     const { me } = this.world;
     const mine = who === me;
     const { volume, pan } = this.heard(who.body);
@@ -1246,17 +1254,12 @@ export class Shooting {
     if (mine) {
       this.sounds.play("die");
       this.haptics.play("die");
-      const text = by
-        ? `${by.name} vous a ${wet ? "fait boire la tasse" : "poussé dans le vide"}`
-        : wet
-          ? "Vous avez bu la tasse !"
-          : "Quelle chute !";
-      this.notices.show({ id: ++this.count, text: text + this.farewell() });
+      this.announce(this.feed.joke(event), this.farewell());
     } else if (by === me) {
       this.mark = { id: ++this.count, bull: false, down: true };
       this.sounds.play("point");
       this.haptics.play("down");
-      this.say(`${who.name} a ${wet ? "bu la tasse" : "pris l'air"} !`);
+      this.announce(this.feed.joke(event), " !");
     }
   }
 
@@ -1328,25 +1331,19 @@ export class Shooting {
       this.haptics.play(dead ? "die" : "hurt");
       if (dead) {
         const fell = crushedBy(this.world, me);
-        const mine = crush
-          ? fell === "le plafond"
-            ? "Le plafond a eu le dernier mot !"
-            : "Vous avez pris votre lustre sur la tête !"
+        const flat =
+          by === me
+            ? fell === "le plafond"
+              ? "Le plafond a eu le dernier mot !"
+              : "Vous avez pris votre lustre sur la tête !"
+            : `Écrasé par ${fell} de ${by.name}`;
+        const parts = crush
+          ? [{ text: flat }]
           : cat
-            ? "Un chat a eu votre peau !"
-            : burn
-              ? "Vous avez joué avec le feu !"
-              : "Vous vous êtes fait sauter !";
-        const theirs = crush
-          ? `Écrasé par ${fell} de ${by.name}`
-          : `Coup fatal de ${by.name}${allied(by, me) ? ", votre allié" : ""}`;
-        const text = by === me ? mine : theirs;
+            ? [{ text: "Un chat a eu votre peau !" }]
+            : this.feed.joke(event);
         const gain = this.timed ? -TOLL : undefined;
-        this.notices.show({
-          id: this.count,
-          text: text + this.farewell(),
-          gain,
-        });
+        this.announce(parts, this.farewell(), gain);
       }
       return;
     }
@@ -1364,18 +1361,18 @@ export class Shooting {
       this.sounds.play(dead && !ally ? "point" : "tick");
       this.haptics.play(dead ? "down" : "hit");
       if (dead) {
-        const text = crush
-          ? `${who.name} : aplati par ${crushedBy(this.world, who)} !`
+        const parts = crush
+          ? [{ text: `${who.name} : aplati par ${crushedBy(this.world, who)}` }]
           : ally
-            ? `Aïe ! ${who.name} était avec vous`
-            : `Vous avez eu ${who.name} !`;
+            ? [{ text: `Aïe ! ${who.name} était avec vous` }]
+            : this.feed.joke(event);
         const lost = this.timed ? " Hors jeu" : " Plus de vies";
         const gone = isOut(this.world, who) ? lost : "";
         const gain =
           this.timed && !isOut(this.world, me)
             ? prize(this.world.rules, zone, crush)
             : undefined;
-        this.notices.show({ id: this.count, text: text + gone, gain });
+        this.announce(parts, ` !${gone}`, gain);
       }
     } else if (dead && isOut(this.world, who)) {
       this.say(
@@ -1522,6 +1519,13 @@ export class Shooting {
     const { volume, pan } = this.heard(who.body);
     this.sounds.cry(who.id, throatIn(who), dead, volume, pan);
     this.say(`${who.name} n'a plus de temps`);
+  }
+
+  /** Un coup qui le concerne, en grand */
+  private announce(parts: readonly Part[], end: string, gain?: number): void {
+    const all = [...parts, { text: end }];
+    const notice = { id: ++this.count, text: plain(all), parts: all };
+    this.notices.show(gain === undefined ? notice : { ...notice, gain });
   }
 
   /** Quand on peut être éliminé, ce qu'il reste après une chute */

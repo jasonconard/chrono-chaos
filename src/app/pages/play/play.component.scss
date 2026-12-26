@@ -16,8 +16,26 @@ canvas {
   animation: collapse 1s 850ms cubic-bezier(0.7, 0, 0.3, 1) both;
 }
 
-.rewind {
-  filter: grayscale(0.8) brightness(1.12);
+// Sa mort en photo souvenir : l'image arrêtée rétrécit dans un cadre blanc, de travers
+.photo {
+  animation: print 380ms 800ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+@keyframes print {
+  from {
+    box-shadow:
+      0 0 0 0 #f7f2e6,
+      0 0 0 0 #f7f2e6;
+  }
+
+  to {
+    scale: 0.54;
+    rotate: -4deg;
+    translate: 0 calc(7 * var(--dvh));
+    box-shadow:
+      0 0 0 calc(3.4 * var(--dvh)) #f7f2e6,
+      0 calc(15 * var(--dvh)) 0 calc(3.4 * var(--dvh)) #f7f2e6;
+  }
 }
 
 .still {

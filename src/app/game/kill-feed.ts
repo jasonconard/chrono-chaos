@@ -1,0 +1,158 @@
+import type { Fighter } from "../sim/fighter";
+import { sided } from "../sim/quests";
+import { allied } from "../sim/score";
+import { seated } from "../sim/screens";
+import type { World, WorldEvent } from "../sim/world";
+import type { Line, Part } from "./hud-state";
+import { ALONE, type Alone, HITS, KINDS, type Kind } from "./jokes";
+
+/** Le temps d'une ligne (s) : celui de son fondu (weapon-hud.component.scss) */
+export const TOLD = 4;
+/** Au-delà, la plus vieille s'en va */
+const ROWS = 2;
+
+/** Qui y est passé, et de quelle façon */
+type Tale =
+  | { who: Fighter; by: Fighter; kind: Kind }
+  | { who: Fighter; by: null; kind: Alone };
+
+type Hurt = Extract<WorldEvent, { type: "hurt" }>;
+
+/** Raconte qui a eu qui, avec un peu d'humour */
+export class KillFeed {
+  /** Un nouveau tableau dès qu'une ligne arrive ou s'en va */
+  lines: readonly Line[] = [];
+  private ages: number[] = [];
+  private count = 0;
+  private last = "";
+  /** Ce qui vient d'exploser, le temps d'en compter les victimes */
+  private boom: Extract<WorldEvent, { type: "boom" }> | null = null;
+
+  constructor(
+    private readonly world: World,
+    private readonly random: () => number = Math.random,
+  ) {}
+
+  hear(event: WorldEvent): void {
+    if (event.type === "boom") {
+      this.boom = event;
+    }
+    const tale = this.taleOf(event);
+    if (!tale) {
+      return;
+    }
+    const { me } = this.world;
+    const { who, by } = tale;
+    // (ce qui le concerne s'écrit en grand ; et une horde remplirait l'écran)
+    if (who !== me && by !== me && !who.feral) {
+      const line = { id: ++this.count, parts: this.tell(tale) };
+      this.lines = [...this.lines, line].slice(-ROWS);
+      this.ages = [...this.ages, 0].slice(-ROWS);
+    }
+  }
+
+  /** La phrase d'un coup qui concerne le joueur */
+  joke(event: WorldEvent): readonly Part[] {
+    const tale = this.taleOf(event);
+    return tale ? this.tell(tale) : [];
+  }
+
+  update(dt: number): void {
+    this.boom = null;
+    for (let i = 0; i < this.ages.length; i++) {
+      this.ages[i]! += dt;
+    }
+    while (this.ages[0]! >= TOLD) {
+      this.ages = this.ages.slice(1);
+      this.lines = this.lines.slice(1);
+    }
+  }
+
+  clear(): void {
+    this.lines = [];
+    this.ages = [];
+  }
+
+  private taleOf(event: WorldEvent): Tale | null {
+    if (event.type === "plunge") {
+      const { who, by, wet } = event;
+      return by && by !== who
+        ? { who, by, kind: wet ? "dunk" : "push" }
+        : { who, by: null, kind: wet ? "water" : "void" };
+    }
+    return event.type === "hurt" && event.dead ? this.strike(event) : null;
+  }
+
+  private strike(event: Hurt): Tale {
+    const { who, by, zone, crush, burn, cat } = event;
+    if (cat) {
+      return { who, by: null, kind: "cat" };
+    }
+    const boom = this.boom?.by === by ? this.boom.def : null;
+    if (by === who) {
+      const kind = burn ? "flames" : boom ? "bomb" : "self";
+      return { who, by: null, kind };
+    }
+    const kind = allied(by, who)
+      ? "ally"
+      : crush
+        ? "crush"
+        : burn
+          ? "fire"
+          : boom
+            ? KINDS[boom.id]
+            : by.feral || by.sick
+              ? "claw"
+              : seated(this.world, by)
+                ? "turret"
+                : KINDS[by.weapon.def.id];
+    // (une balle en pleine tête se remarque)
+    const neat = kind === "gun" || kind === "auto" || kind === "sniper";
+    const head = zone === "head" && neat && this.random() < 0.5;
+    return { who, by, kind: head ? "head" : kind };
+  }
+
+  private tell({ who, by, kind }: Tale): readonly Part[] {
+    const { me } = this.world;
+    if (!by) {
+      const how = this.pick(ALONE[kind], (one) => one);
+      return who === me
+        ? [{ text: `Vous avez ${how}` }]
+        : [this.name(who), { text: ` a ${how}` }];
+    }
+    const [past, rest] = this.pick(HITS[kind], (one) => one.join());
+    if (who === me) {
+      return [this.name(by), { text: ` vous a ${past}${rest}` }];
+    }
+    const lead = by === me ? [] : [this.name(by)];
+    const verb = by === me ? "Vous avez" : " a";
+    return [
+      ...lead,
+      { text: `${verb} ${past} ` },
+      this.name(who),
+      { text: rest },
+    ];
+  }
+
+  /** En équipe, un nom porte la couleur de son camp */
+  private name(who: Fighter): Part {
+    const { me, rules } = this.world;
+    const side = who === me || allied(who, me) ? "us" : "them";
+    return sided(rules.mode)
+      ? { text: who.name, side }
+      : { text: who.name, side: null };
+  }
+
+  /** Au hasard, mais jamais deux fois la même phrase de suite */
+  private pick<T>(all: readonly T[], key: (one: T) => string): T {
+    const left = all.filter((one) => key(one) !== this.last);
+    const from = left.length > 0 ? left : all;
+    const at = Math.floor(this.random() * from.length);
+    const one = from[Math.min(from.length - 1, at)]!;
+    this.last = key(one);
+    return one;
+  }
+}
+
+export const plain = (parts: readonly Part[]): string =>
+  parts.map(({ text }) => text).join("");
