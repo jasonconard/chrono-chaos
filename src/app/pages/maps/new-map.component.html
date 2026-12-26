@@ -110,7 +110,12 @@
           }
         }
         @case ("model") {
-          <app-choice-row name="Modèle" [options]="models" [(picked)]="model" />
+          <app-choice-row
+            name="Modèle"
+            [options]="models"
+            [grid]="true"
+            [(picked)]="model"
+          />
         }
         @case ("mine") {
           <div class="shelf">

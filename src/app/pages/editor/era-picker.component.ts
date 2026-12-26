@@ -97,7 +97,8 @@ import { SwatchComponent } from "./swatch.component";
         }
       }
       .now {
-        position: static;
+        // (son cadre se place par rapport à lui)
+        position: relative;
         grid-column: 1 / -1;
         flex-direction: row;
         justify-content: start;

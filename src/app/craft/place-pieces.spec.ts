@@ -66,6 +66,17 @@ describe("les pièces à poser", () => {
     expect(made.filter(({ piece }) => piece === "rive-angle")).toEqual([]);
   });
 
+  it("ne monte pas de fausse façade devant un étage, ni devant une terrasse", () => {
+    const shown = { ...room, front: "s" } as const;
+    const fronts = (...halls: Hall[]) =>
+      count(plan(halls, { ground }), 4 * STOREY)["fronton"] ?? 0;
+    expect(fronts(shown)).toBeGreaterThan(0);
+    expect(fronts(shown, { ...room, z: -4 })).toBe(fronts(shown));
+    expect(fronts(shown, { ...room, x: 2, w: 2, level: 1 })).toBe(0);
+    // (un balcon juste devant : on ne verrait que son dos)
+    expect(fronts(shown, { ...room, z: 4, level: 1 })).toBe(0);
+  });
+
   it("entoure le terrain d'une clôture", () => {
     expect(count(plan([], { ground }))["cloture"]).toBe(2 * (14 + 12));
   });

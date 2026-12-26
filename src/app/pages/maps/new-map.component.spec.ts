@@ -1,6 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import { GUSTAVE } from "../../craft/sample-small";
+import { SAMPLES } from "../../craft/samples";
 import { MemoryShelf, SHELF, type SavedMap } from "../../game/map-shelf";
 import { NewMapComponent } from "./new-map.component";
 
@@ -96,6 +97,27 @@ describe("une nouvelle carte", () => {
     ]);
     expect(maps[0]!.plan!.name).toBe(maps[0]!.name);
     expect(maps[0]!.plan!.halls).toEqual(GUSTAVE.halls);
+  });
+
+  it("propose cinq modèles, dont une tour et un mélange de deux univers", async () => {
+    const { shelf, page, press } = await show();
+    await press("Un modèle");
+    const picture = () => page.querySelector("img")!.getAttribute("src");
+    for (const id of [
+      "petite",
+      "moyenne",
+      "grande",
+      "tour",
+      "mixte",
+    ] as const) {
+      await press(SAMPLES[id].name);
+      expect(picture()).toBe(`assets/editor/${id}-carte.webp`);
+    }
+    expect(page.textContent).toContain("Un saloon sous des bureaux");
+    await press("Créer");
+    const [{ plan }] = (await shelf.all()) as [SavedMap];
+    const dresses = plan!.halls.map(({ dress }) => dress);
+    expect(dresses).toEqual(expect.arrayContaining(["saloon", "tower/open"]));
   });
 
   it("propose quatre départs, et mène au hasard", async () => {

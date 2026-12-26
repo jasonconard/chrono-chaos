@@ -1,9 +1,11 @@
 import type { Blueprint } from "./blueprint";
 import { CONCESSION } from "./sample-large";
 import { RUE_NEUVE } from "./sample-houses";
+import { SALOON_CIE } from "./sample-mix";
 import { RELAIS } from "./sample-medium";
 import { VALLONS } from "./sample-relief";
 import { GUSTAVE } from "./sample-small";
+import { OPEN_SPACE } from "./sample-tower";
 import { RESSORTS } from "./sample-works";
 
 /** Les cartes d'essai, écrites en code ; l'éditeur les remplacera */
@@ -14,6 +16,8 @@ export const SAMPLES = {
   rue: RUE_NEUVE,
   vallons: VALLONS,
   ressorts: RESSORTS,
+  tour: OPEN_SPACE,
+  mixte: SALOON_CIE,
 } as const satisfies Record<string, Blueprint>;
 
 export type SampleId = keyof typeof SAMPLES;

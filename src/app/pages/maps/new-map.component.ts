@@ -26,13 +26,15 @@ import { SOILS } from "../editor/labels";
 import { ChoiceRowComponent } from "./choice-row.component";
 import { REFUSED } from "./refused";
 
-type ModelId = Extract<SampleId, "petite" | "moyenne" | "grande">;
-const ABOUT: Readonly<Record<ModelId, string>> = {
+const ABOUT = {
   petite: "Un bar et une grange",
   moyenne: "Un relais, étage et cave",
   grande: "Une ville et sa mine",
-};
-const MODELS = (["petite", "moyenne", "grande"] as const).map((id) => ({
+  tour: "Bureaux et ascenseur",
+  mixte: "Un saloon sous des bureaux",
+} as const satisfies Partial<Record<SampleId, string>>;
+type ModelId = keyof typeof ABOUT;
+const MODELS = (Object.keys(ABOUT) as ModelId[]).map((id) => ({
   ...{ id, name: SAMPLES[id].name },
 }));
 /** Le côté du terrain (m) */

@@ -998,6 +998,20 @@ class Placer {
         e: [x + w + out, z + d - m] as const,
         w: [x - out, z + m] as const,
       })[side];
+    // (elle cache un toit ; devant un étage, elle en boucherait les fenêtres)
+    const above = hall.level + hall.tall;
+    const taken = Array.from({ length: wide }, (_, m) => at(m + 0.5)).some(
+      ([px, pz]) =>
+        [-0.5, 0.5].some((off) => {
+          const [dx, dz] = side === "n" || side === "s" ? [0, off] : [off, 0];
+          return this.lattice.cell(
+            ...([above, Math.floor(px + dx), Math.floor(pz + dz)] as const),
+          );
+        }),
+    );
+    if (taken) {
+      return;
+    }
     const turn = FACES[side];
     for (let m = 0; m < wide; m++) {
       const [px, pz] = at(m);
