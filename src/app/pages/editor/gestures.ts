@@ -34,7 +34,7 @@ const BRIEF = 300;
 /** Sous cet angle, deux doigts ne font que pincer (rad) */
 const TWIST = 0.1;
 /** Le clic droit tourne la vue (rad par pixel), la molette zoome */
-const SPIN = 0.008;
+export const SPIN = 0.008;
 const WHEEL = 0.0015;
 
 /**

@@ -58,6 +58,8 @@ const BUTTONS: readonly (readonly [button: number, order: Order])[] = [
     [PAD.start, "visit"],
   ] as const),
 ];
+/** Un appui sur A ou E tourne la vue d'autant (rad) */
+export const SWING = Math.PI / 12;
 /** À fond : la vue (pixels/s), sa rotation (rad/s), et de combien elle s'approche en 1 s */
 const SPEED = { pan: 520, turn: 1.9, zoom: 2.4 } as const;
 

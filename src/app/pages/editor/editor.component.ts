@@ -54,10 +54,11 @@ import { CheckState, pickOf } from "./check-state";
 import { DecorState } from "./decor-state";
 import { DressPanelComponent } from "./dress-panel.component";
 import { EdgesState } from "./edges-state";
-import { type Order, PadRoam, orderOf } from "./editor-pad";
+import { type Order, PadRoam, SWING, orderOf } from "./editor-pad";
 import { EditorState, type Tab, type Tool } from "./editor-state";
 import { FootprintsComponent } from "./footprints.component";
 import { Gestures } from "./gestures";
+import { Glide } from "./glide";
 import { HandState } from "./hand-state";
 import { HandlesComponent } from "./handles.component";
 import { HeightPanelComponent } from "./height-panel.component";
@@ -83,7 +84,6 @@ const REFUSED: Question = {
   text: "Cet appareil a refusé l’enregistrement : son stockage est plein ou bloqué. Vous pouvez continuer, rien n’est perdu tant que cette page reste ouverte.",
   yes: "Compris",
 };
-const CALM = "(prefers-reduced-motion: reduce)";
 /** Le grand écran de l'ordinateur, comme dans les feuilles de style */
 const WIDE = "(min-width: 1100px) and (min-height: 560px)";
 /** Ce que les barres du téléphone cachent de la maquette (pixels) */
@@ -115,10 +115,8 @@ const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ...{ ArrowLeft: [1, 0], ArrowRight: [-1, 0] },
   ...{ ArrowUp: [0, 1], ArrowDown: [0, -1] },
 };
-/** Un appui sur une flèche (pixels), sur A ou E (rad), et ce que dure un mouvement de la vue (ms) */
+/** Un appui sur une flèche (pixels) */
 const NUDGE = 48;
-const SWING = Math.PI / 12;
-const GLIDE = 280;
 /** Plus petite que ça à l'écran, une salle fait s'approcher la vue (pixels) */
 const HANDY = { room: 120, bay: 40, metre: 9, thing: 24 } as const;
 const grown = ({ x, z, w, d }: Rect, by: number): Rect => ({
@@ -199,6 +197,7 @@ export class EditorComponent {
   );
   protected readonly sight = signal(0);
   protected readonly orbit = new Orbit({ x: 0, z: 0, w: 40, d: 40 });
+  private readonly glide = new Glide(this.orbit);
 
   protected readonly storeys = Array.from(
     { length: LEVELS.high - LEVELS.low + 1 },
@@ -285,6 +284,7 @@ export class EditorComponent {
     let frame = 0;
     inject(DestroyRef).onDestroy(() => {
       this.left = true;
+      this.glide.stop();
       media.removeEventListener("change", widen);
       cancelAnimationFrame(frame);
       this.check.stop();
@@ -498,7 +498,7 @@ export class EditorComponent {
     this.letGo();
     this.sheet.set(null);
     this.menu.set(false);
-    this.gliding = null;
+    this.glide.stop();
     const { yaw } = this.orbit.state;
     this.visiting.set({ ...at, level: this.state.level(), yaw });
   }
@@ -523,7 +523,7 @@ export class EditorComponent {
 
   protected down(event: PointerEvent) {
     this.canvas().nativeElement.setPointerCapture?.(event.pointerId);
-    this.gliding = null;
+    this.glide.stop();
     this.padding.set(false);
     this.menu.set(false);
     this.gestures.down(event);
@@ -531,7 +531,7 @@ export class EditorComponent {
 
   protected wheel(event: WheelEvent) {
     event.preventDefault();
-    this.gliding = null;
+    this.glide.stop();
     this.gestures.wheel(event.deltaY);
   }
 
@@ -855,7 +855,7 @@ export class EditorComponent {
       const { x, z, level = 0 } = fault.at;
       this.state.level.set(level);
       this.orbit.level = level;
-      this.glide({ x, z, far: Math.min(this.orbit.state.far, CLOSE) });
+      this.glide.to({ x, z, far: Math.min(this.orbit.state.far, CLOSE) });
     }
     this.state.choose(pick);
   }
@@ -878,7 +878,7 @@ export class EditorComponent {
     const share = Math.min(1, this.orbit.metre / HANDY.metre);
     const far = Math.max(near.far, this.orbit.state.far * share);
     if (share < 1 || !this.orbit.shows(rect)) {
-      this.glide({ ...near, far });
+      this.glide.to({ ...near, far });
     }
   }
 
@@ -897,7 +897,7 @@ export class EditorComponent {
       // (juste assez, et sans que la salle déborde)
       const close = this.orbit.framed(grown(hall, walls ? 1 : 2));
       const far = Math.max(close.far, this.orbit.state.far * share);
-      this.glide({ ...close, far });
+      this.glide.to({ ...close, far });
     }
   }
 
@@ -905,42 +905,13 @@ export class EditorComponent {
   private lean({ x, z }: { readonly x: number; readonly z: number }) {
     const share = this.orbit.metre / HANDY.thing;
     if (share < 1) {
-      this.glide({ x, z, far: this.orbit.state.far * share });
+      this.glide.to({ x, z, far: this.orbit.state.far * share });
     }
   }
 
   /** La vue tourne d'un quart de tour */
   protected swing() {
-    const { yaw } = this.gliding ?? this.orbit.state;
-    this.glide({ yaw: yaw + Math.PI / 2 });
-  }
-
-  /** Là où la vue va d'elle-même ; un geste l'arrête */
-  private gliding: Orbit["state"] | null = null;
-  private glide(way: Partial<Orbit["state"]>) {
-    const { state } = this.orbit;
-    const from = { ...state };
-    const to = { ...(this.gliding ?? state), ...way };
-    const since = performance.now();
-    this.gliding = to;
-    const calm = window.matchMedia(CALM).matches;
-    const step = (now: number) => {
-      if (this.gliding !== to || this.left) {
-        return;
-      }
-      const share = calm ? 1 : Math.min(1, Math.max(0, now - since) / GLIDE);
-      const eased = 1 - (1 - share) ** 3;
-      for (const key of ["x", "z", "far", "yaw"] as const) {
-        state[key] = from[key] + (to[key] - from[key]) * eased;
-      }
-      this.orbit.onMove();
-      if (share < 1) {
-        requestAnimationFrame(step);
-      } else {
-        this.gliding = null;
-      }
-    };
-    step(since);
+    this.glide.to({ yaw: this.glide.end.yaw + Math.PI / 2 });
   }
 
   // Le clavier et la manette
@@ -991,7 +962,7 @@ export class EditorComponent {
       this.walk(...pan);
     }
     if (turn || Math.abs(zoom - 1) > 1e-6) {
-      this.gliding = null;
+      this.glide.stop();
       this.orbit.turn(turn);
       this.orbit.zoom(zoom);
     }
@@ -1003,7 +974,7 @@ export class EditorComponent {
 
   /** Déplace la vue ; ce qu'on tient avance avec le viseur */
   private walk(dx: number, dy: number) {
-    this.gliding = null;
+    this.glide.stop();
     if (this.land.busy() || this.land.brushing()) {
       this.orbit.pan(dx, dy);
       const spot = this.sweep(...this.orbit.middle);
@@ -1040,7 +1011,6 @@ export class EditorComponent {
 
   private obey(order: Order) {
     const { state, orbit, hand } = this;
-    const view = orbit.state;
     const orders: Readonly<Record<Order, () => void>> = {
       choose: () =>
         this.points.moving()
@@ -1062,8 +1032,8 @@ export class EditorComponent {
       redo: () => this.redo(),
       copy: () => hand.copy(),
       remove: () => hand.remove(),
-      left: () => this.glide({ yaw: (this.gliding ?? view).yaw - SWING }),
-      right: () => this.glide({ yaw: (this.gliding ?? view).yaw + SWING }),
+      left: () => this.glide.to({ yaw: this.glide.end.yaw - SWING }),
+      right: () => this.glide.to({ yaw: this.glide.end.yaw + SWING }),
       closer: () => orbit.zoom(1.15),
       farther: () => orbit.zoom(1 / 1.15),
       visit: () => this.enter(),

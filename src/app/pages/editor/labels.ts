@@ -1,4 +1,4 @@
-import type { Choice, Joint, Rim, Side } from "../../craft/blueprint";
+import type { Choice, Era, Joint, Rim, Side } from "../../craft/blueprint";
 import type { Report } from "../../craft/check";
 import type { PointChoice } from "../../craft/points";
 import { MODE_NAMES } from "../../game/match-rules";
@@ -40,6 +40,21 @@ export const RIM_KINDS: readonly {
   { kind: "rocks", name: "Rochers", icon: "rocks" },
   { kind: "void", name: "Vide", icon: "cliff" },
 ];
+
+/** Un sol, et ses deux tons (soils.ts) */
+export interface Soil {
+  readonly name: string;
+  readonly tones: readonly [string, string];
+}
+
+export const SOILS: Readonly<Record<Era, Soil>> = {
+  town: { name: "Sable", tones: ["#d9a86a", "#c08f55"] },
+  castle: { name: "Neige", tones: ["#dfe6f2", "#c3cfe3"] },
+  tower: { name: "Béton", tones: ["#a2a6ae", "#7e828b"] },
+  alley: { name: "Bitume", tones: ["#5a5d69", "#454752"] },
+  planet: { name: "Terre rouge", tones: ["#ce7850", "#aa5a40"] },
+  manor: { name: "Mousse", tones: ["#6a7e44", "#4f6337"] },
+};
 
 export const levelName = (level: number): string =>
   level === 0 ? "RDC" : `${level}`;

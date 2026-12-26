@@ -1,12 +1,20 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import { GUSTAVE } from "../../craft/sample-small";
-import { MemoryShelf, SHELF } from "../../game/map-shelf";
+import { MemoryShelf, SHELF, type SavedMap } from "../../game/map-shelf";
 import { NewMapComponent } from "./new-map.component";
 
+const saved = (id: string, name: string, more: Partial<SavedMap> = {}) => ({
+  ...{ id, name, plan: { ...GUSTAVE, name }, photo: "", before: null },
+  ...{ touched: id.charCodeAt(0), ...more },
+});
+
 describe("une nouvelle carte", () => {
-  const show = async () => {
+  const show = async (...maps: SavedMap[]) => {
     const shelf = new MemoryShelf();
+    for (const map of maps) {
+      await shelf.put(map);
+    }
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: SHELF, useValue: shelf }],
     });
@@ -15,13 +23,19 @@ describe("une nouvelle carte", () => {
       .mockResolvedValue(true);
     const fixture = TestBed.createComponent(NewMapComponent);
     await fixture.whenStable();
-    const page = fixture.nativeElement as HTMLElement;
-    const press = async (name: string) => {
-      [...page.querySelectorAll("button")]
-        .find((one) => one.textContent!.includes(name))!
-        .click();
+    const settle = async () => {
       await new Promise((done) => setTimeout(done));
       await fixture.whenStable();
+    };
+    await settle();
+    const page = fixture.nativeElement as HTMLElement;
+    const button = (name: string) =>
+      [...page.querySelectorAll<HTMLButtonElement>("button, a")].find((one) =>
+        one.textContent!.includes(name),
+      )!;
+    const press = async (name: string) => {
+      button(name).click();
+      await settle();
     };
     /** Règle une jauge, comme le doigt */
     const slide = async (name: string, to: number) => {
@@ -33,7 +47,7 @@ describe("une nouvelle carte", () => {
       await fixture.whenStable();
       return gauge;
     };
-    return { shelf, go, page, press, slide };
+    return { shelf, go, page, button, press, slide };
   };
 
   it("part d'un terrain vide à la taille choisie, déjà enregistré", async () => {
@@ -70,6 +84,7 @@ describe("une nouvelle carte", () => {
 
   it("copie un modèle sous un nom libre", async () => {
     const { shelf, page, press } = await show();
+    await press("Un modèle");
     await press(GUSTAVE.name);
     // (la taille est celle du modèle)
     expect(page.querySelector("input")).toBeNull();
@@ -81,5 +96,71 @@ describe("une nouvelle carte", () => {
     ]);
     expect(maps[0]!.plan!.name).toBe(maps[0]!.name);
     expect(maps[0]!.plan!.halls).toEqual(GUSTAVE.halls);
+  });
+
+  it("propose quatre départs, et mène au hasard", async () => {
+    const { page, button } = await show();
+    const tiles = [...page.querySelectorAll(".map b")];
+    expect(tiles.map((one) => one.textContent)).toEqual([
+      ...["Terrain vide", "Un modèle", "Au hasard", "Copier une carte"],
+    ]);
+    expect(button("Au hasard").getAttribute("href")).toBe("/cartes/hasard");
+  });
+
+  it("donne au terrain vide le sol choisi", async () => {
+    const { shelf, press } = await show();
+    await press("Créer");
+    await press("Neige");
+    await press("Créer");
+    const plans = (await shelf.all()).map(({ plan }) => plan!);
+    // (celui d'une carte neuve ne s'écrit pas)
+    expect(plans.map(({ mood }) => mood?.horizon).sort()).toEqual([
+      ...["castle", undefined],
+    ]);
+  });
+
+  it("copie une des siennes, la dernière touchée d'abord", async () => {
+    const origin = { key: "k", by: "Max", changed: false };
+    const { shelf, go, page, press } = await show(
+      saved("a", "Le Bar"),
+      saved("b", "Le Ravin", { origin, photo: "data:image/webp;base64,AA" }),
+      saved("c", "Abîmée", { plan: null }),
+    );
+    await press("Copier une carte");
+    const names = () =>
+      [...page.querySelectorAll(".mine button")].map((one) =>
+        one.textContent!.trim(),
+      );
+    expect(names()).toEqual(["Le Ravin", "Le Bar"]);
+    expect(page.querySelector("[aria-pressed=true] img")).not.toBeNull();
+    await press("Créer");
+    const copy = (await shelf.all()).find(({ name }) => name === "Le Ravin 2")!;
+    // (elle reste de son auteur)
+    expect(copy.origin).toEqual(origin);
+    expect(go).toHaveBeenLastCalledWith(["/editeur"], {
+      ...{ queryParams: { id: copy.id }, replaceUrl: true },
+    });
+    await press("Le Bar");
+    await press("Créer");
+    expect((await shelf.all()).map(({ name }) => name)).toContain("Le Bar 2");
+  });
+
+  it("grise la copie quand on n'a aucune carte", async () => {
+    const { button } = await show();
+    expect(button("Copier une carte").disabled).toBe(true);
+    expect(button("Copier une carte").textContent).toContain("Aucune");
+  });
+
+  it("dit que l'appareil refuse la copie, et reste là", async () => {
+    const { shelf, go, page, press } = await show(saved("a", "Le Bar"));
+    vi.spyOn(shelf, "copy").mockResolvedValue(null);
+    await press("Copier une carte");
+    await press("Créer");
+    expect(page.querySelector("[role=alertdialog]")!.textContent).toContain(
+      "Pas enregistré",
+    );
+    expect(go).not.toHaveBeenCalled();
+    await press("Compris");
+    expect(page.querySelector("[role=alertdialog]")).toBeNull();
   });
 });

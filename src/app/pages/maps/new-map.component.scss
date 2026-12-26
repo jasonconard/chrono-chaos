@@ -1,0 +1,129 @@
+// Quatre départs en haut, leurs réglages dessous
+.page {
+  // (trois rangées toujours réservées : rien ne saute d'un départ à l'autre)
+  grid-template-rows: auto minmax(0, 1fr) 148px;
+  gap: 10px;
+}
+
+ul {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-content: stretch;
+}
+
+li {
+  min-height: 0;
+}
+
+.map {
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  height: 100%;
+  padding-bottom: 8px;
+
+  .photo {
+    aspect-ratio: auto;
+    min-height: 0;
+    margin-bottom: 3px;
+  }
+}
+
+footer {
+  --label: 5.4rem;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  font-weight: 600;
+}
+
+label {
+  display: grid;
+  grid-template-columns: var(--label) 1fr 46px;
+  align-items: center;
+  gap: 0;
+}
+
+input {
+  height: 48px;
+}
+
+output {
+  color: var(--accent);
+  font-weight: 700;
+  text-align: right;
+}
+
+// Un carré du plus grand terrain possible, et le nôtre au milieu
+.plot {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(#0a2436 0 25%, #04101c 0 50%) 0 0 / 25%
+    25%;
+}
+
+.field {
+  border: 2px solid var(--accent);
+  background: #0b5a76;
+}
+
+.shelf {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr);
+
+  span {
+    line-height: 48px;
+  }
+}
+
+.mine {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px 6px;
+  align-content: start;
+  // (la lueur de celle qu'on choisit ne se coupe pas)
+  max-height: 160px;
+  margin: -6px;
+  padding: 6px;
+  overflow-y: auto;
+  scrollbar-width: none;
+
+  button {
+    min-height: 48px;
+    padding: 0 12px;
+    overflow: hidden;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 560px) {
+  .page {
+    grid-template-rows: auto auto 220px;
+    align-content: center;
+    gap: 26px;
+  }
+
+  .map {
+    height: auto;
+
+    .photo {
+      aspect-ratio: 16 / 10;
+    }
+  }
+
+  .plot {
+    height: 86%;
+  }
+
+  footer {
+    --label: 6rem;
+    gap: 12px;
+  }
+
+  .mine {
+    max-height: 232px;
+    gap: 8px;
+  }
+}

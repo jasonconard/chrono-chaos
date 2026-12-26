@@ -1,0 +1,107 @@
+<main class="scene" appPadMenu (back)="back()" (turned)="table.swing($event)">
+  <app-backdrop />
+  <div class="page" [attr.inert]="asking() ? '' : null">
+    <section class="view" [class.old]="phase() !== 'ready'">
+      <app-turntable
+        #table
+        [label]="plan() ? 'Maquette de ' + plan()!.name : 'La maquette'"
+      />
+      <header>
+        <button
+          class="button square"
+          type="button"
+          aria-label="Nouvelle carte"
+          data-cue="back"
+          (click)="back()"
+        >
+          <app-icon name="back" />
+        </button>
+        <h1>
+          Au hasard
+          @if (plan(); as one) {
+            <small>{{ one.name }}</small>
+          }
+        </h1>
+      </header>
+      <div class="sights">
+        <button
+          class="button square"
+          type="button"
+          aria-label="Tourner la vue"
+          title="Tourner la vue"
+          (click)="table.swing()"
+        >
+          <app-icon name="orbit" />
+        </button>
+        <button
+          class="button square"
+          type="button"
+          aria-label="Montrer les toits"
+          title="Montrer les toits"
+          [attr.aria-pressed]="roofs()"
+          [disabled]="!ready()"
+          (click)="flip()"
+        >
+          <app-icon name="cutaway" />
+        </button>
+      </div>
+      @switch (phase()) {
+        @case ("waiting") {
+          <p class="news" role="status">
+            <app-icon name="wait" />Une carte se prépare…
+          </p>
+        }
+        @case ("failed") {
+          <p class="news bad" role="alert">
+            <app-icon name="warn" />Cette carte n’a pas pu se faire. Relancez !
+          </p>
+        }
+      }
+    </section>
+    <section class="wish">
+      <app-choice-row
+        name="Forme"
+        [options]="shapes"
+        [picked]="wish().shape"
+        (pickedChange)="choose({ shape: $event })"
+      />
+      <app-choice-row
+        name="Sol"
+        [grid]="true"
+        [options]="soils"
+        [picked]="wish().soil"
+        (pickedChange)="choose({ soil: $event })"
+      />
+      <app-choice-row
+        name="Taille"
+        [options]="extents"
+        [picked]="wish().extent"
+        (pickedChange)="choose({ extent: $event })"
+      />
+      <div class="ways">
+        <button class="button" type="button" (click)="draw()">
+          <app-icon name="dice" />Relancer
+        </button>
+        <button
+          class="button"
+          type="button"
+          [disabled]="!ready()"
+          (click)="leave('editor')"
+        >
+          <app-icon name="edit" />Modifier
+        </button>
+        <button
+          class="button button-main"
+          type="button"
+          [disabled]="!ready()"
+          (click)="leave('game')"
+        >
+          <app-icon name="play" />Jouer
+        </button>
+      </div>
+    </section>
+  </div>
+  @if (asking(); as question) {
+    <app-question [asked]="question" (answered)="answer()" />
+  }
+</main>
