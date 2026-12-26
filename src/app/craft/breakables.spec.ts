@@ -125,7 +125,7 @@ describe("les objets qui se cassent", () => {
     // (cartes, jetons et feuilles sont à plat ; un miroir ou un oreiller, c'est le meuble)
     const backed = new Set([
       ...["chalit", "commode", "grille-guichet"],
-      ...["lit", "miroir-barbier", "toilette"],
+      ...["lit", "miroir-barbier", "toilette", "tower/bureau-poste"],
     ]);
     for (const spec of OBJECTS.filter(({ table }) => table !== undefined)) {
       if (!backed.has(spec.id) && spec.id !== "meuble-bar") {

@@ -1,5 +1,6 @@
 import { type Blueprint, ERAS, type Era } from "./blueprint";
 import { CELLS, SHEET, SIGNS, TILE } from "./cells";
+import { CELLS_TOWER, HIGH_TOWER, SIGNS_TOWER } from "./cells-tower";
 import { dressOf } from "./dresses";
 
 /** La planche d'un univers : toutes ont la même largeur (SHEET), et des matières de TILE pixels */
@@ -19,6 +20,11 @@ export type Sheets = Readonly<Partial<Record<Era, Sheet>>>;
 /** Les univers dont le kit est prêt */
 export const KITS: Sheets = {
   town: { high: SHEET, cells: CELLS, signs: SIGNS, lit: ["fire"] },
+  tower: {
+    ...{ high: HIGH_TOWER, cells: CELLS_TOWER, signs: SIGNS_TOWER },
+    // Tubes, voyants, baies de serveurs et écrans
+    lit: ["lamp", "ledred", "ledblue", "leds", "rack", "screen"],
+  },
 };
 
 /** Le plus grand côté qu'un téléphone accepte partout (pixels) */
@@ -58,6 +64,10 @@ export function eraIn(name: string): Era {
   return ERAS.includes(era) ? era : "town";
 }
 const own = (name: string) => name.slice(name.indexOf("/") + 1);
+
+/** Cette enseigne est sur une des planches */
+export const hasSign = (image: string): boolean =>
+  Object.hasOwn(KITS[eraIn(image)]?.signs ?? {}, own(image));
 
 /** Où est une matière dans l'image réunie (pixels) ; à défaut, le bois du western */
 export function cellAt(

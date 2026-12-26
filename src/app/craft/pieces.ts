@@ -1,8 +1,10 @@
+import { TOWER_PIECES } from "./pieces-tower";
+
 /**
  * Les objets de décor que contient le kit western. La même liste que
  * design/kit/pieces.mjs, qui sert à le fabriquer : tools/craft-check.mjs les compare.
  */
-export const PIECES: readonly string[] = [
+export const TOWN_PIECES: readonly string[] = [
   // Solides
   ...["comptoir", "piano", "table-tonneau", "table-jeu", "tonneau", "commode"],
   ...["armoire", "lit", "canape", "roue-fortune", "coffre", "bureau-sherif"],
@@ -31,3 +33,6 @@ export const PIECES: readonly string[] = [
   // Ce qui se casse (breakables.ts)
   ...["bouteille", "cruche", "vase", "lampe", "pasteque"],
 ];
+
+/** Les objets de tous les univers dont le kit est prêt */
+export const PIECES: readonly string[] = [...TOWN_PIECES, ...TOWER_PIECES];

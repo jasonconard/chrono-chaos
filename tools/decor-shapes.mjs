@@ -6,15 +6,14 @@
  *
  *     node tools/decor-shapes.mjs
  *
- * écrit design/decors/shapes.json (toutes les pièces, avec leur note), et pour celles du
- * kit seulement (voir PIECES), src/app/craft/shapes.ts et src/app/craft/sizes.ts : à
- * relancer après design/kit/western.py. Ce qui se remarque en jouant se corrige dans
+ * écrit design/decors/shapes.json (toutes les pièces, avec leur note), et pour celles des
+ * kits seulement (KITS, kit-sizes.mjs), src/app/craft/shapes.ts et sizes.ts : à relancer
+ * après design/kit/western.py ou tower.py. Ce qui se remarque en jouant se corrige dans
  * BY_HAND, plus bas : relancer l'outil garde ces corrections.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { format } from "prettier";
-import { PIECES } from "../design/kit/pieces.mjs";
-import { kitSizes } from "./kit-sizes.mjs";
+import { KITS, kitSizes } from "./kit-sizes.mjs";
 
 /** Boîtes par objet, au plus, et ce que chacune doit rapporter (part de l'objet) */
 const MOST = 7;
@@ -475,10 +474,14 @@ writeFileSync(
     .join(",\n")}\n}\n`,
 );
 const shapes = Object.fromEntries(
-  PIECES.filter((id) => all[`town/${id}`]).map((id) => {
-    const { hull, boxes } = all[`town/${id}`];
-    return [id, { hull, boxes }];
-  }),
+  KITS.flatMap(({ map, pre, pieces }) =>
+    pieces
+      .filter((id) => all[`${map}/${id}`])
+      .map((id) => {
+        const { hull, boxes } = all[`${map}/${id}`];
+        return [pre + id, { hull, boxes }];
+      }),
+  ),
 );
 /** Un objet par ligne ; Prettier fait le reste */
 const table = (rows) =>

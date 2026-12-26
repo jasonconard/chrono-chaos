@@ -17,6 +17,7 @@ import {
   isOpening,
 } from "./blueprint";
 
+import { topOf } from "./dresses";
 import { houseVolume, stepIn } from "./house-list";
 import { type Relief, isUpper, reliefOf } from "./relief";
 
@@ -342,7 +343,7 @@ export class Lattice {
       });
       const top =
         hall.top === "open" || hall.top === "flat" || !covered
-          ? (hall.top ?? "gable")
+          ? topOf(hall)
           : "terrace";
       return { ...hall, level, tall, top };
     });
