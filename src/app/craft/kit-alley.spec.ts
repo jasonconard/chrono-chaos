@@ -315,6 +315,47 @@ describe("le kit de Bourbon Alley", () => {
     }
   });
 
+  it("sa dernière marche est au ras de l'étage : la vue de haut ne la coupe pas, et le bandeau de la façade passe dessous", () => {
+    for (const form of ["", "fer/"]) {
+      // (le limon, lui, monte plus haut : elle le coupe)
+      const { places } = kit
+        .get(`alley/${form}escalier`)!
+        .find(({ slot }) => slot === "step")!;
+      const top = Math.max(...places.filter((_, k) => k % 3 === 1));
+      expect(top).toBeCloseTo(STOREY, 5);
+    }
+    for (const piece of FRONT.flatMap((one) => [one, `haut/${one}`])) {
+      const lip = pointsOf(`alley/${piece}`).filter(
+        ([, , z]) => z > HALF + 0.001,
+      );
+      const top = Math.max(...lip.map(([, y]) => y));
+      expect([piece, top < STOREY - 0.002]).toEqual([piece, true]);
+    }
+  });
+
+  it("la couvertine d'un mur bas finit dans la chaîne d'angle de la maison qu'il touche, sans montrer son bout", () => {
+    const coping = pointsOf("alley/chaperon");
+    const out = Math.max(...coping.map(([, , z]) => z));
+    const low = Math.min(...coping.map(([, y]) => y));
+    const top = Math.max(...coping.map(([, y]) => y));
+    // Vue de chaque façade du coin : une seule pierre la couvre, de la ligne du mur au nu du coin
+    for (const [along, deep] of [
+      [0, 2],
+      [2, 0],
+    ] as const) {
+      const over = trianglesOf("alley/angle-facade")
+        .filter((three) => three.every((at) => at[deep]! > out + 0.002))
+        .filter((three) => {
+          const high = three.map(([, y]) => y);
+          return Math.min(...high) < low && Math.max(...high) > top;
+        });
+      expect(Math.min(...over.flat().map((at) => at[along]!))).toBeLessThan(0);
+      expect(Math.max(...over.flat().map((at) => at[along]!))).toBeGreaterThan(
+        out,
+      );
+    }
+  });
+
   it("dehors, un escalier de secours ; dedans, un escalier de bois", () => {
     for (const piece of ["escalier", "rampe-o", "rampe-e"]) {
       for (const dress of ["alley/street", "alley/lane", "alley/roof"]) {

@@ -23,11 +23,11 @@ def piece(name):
     return go
 # ---- murs : dedans, plinthe, lambris, cimaise, papier (deux metres juste) et moulure ; dehors, soubassement, brique et bandeau
 SKIRT=((0,E),(.13,E),(.165,0)); DADO=((.95,0),(.975,E),(1.035,E),(1.07,0)); FRIEZE=((3.07,0),(3.07,.02),(3.2,.02)); COVE=((3.2,.02),(3.31,.065),(TALL,.065)); FIELD=3.07
-BASE=((0,E),(.4,E),(.44,0)); FOOT=((0,E),(.08,E),(.11,0)); BAND=((3.65,0),(3.68,E),(STOREY,E),(STOREY,0)); TOP=3.65
+BASE=((0,E),(.4,E),(.44,0)); LIP=STOREY-.004; FOOT=((-.004,E),(.08,E),(.11,0)); BAND=((3.65,0),(3.68,E),(LIP,E),(LIP,0),(STOREY,0)); TOP=3.65   # (le bandeau s'arrete 4 mm plus bas : le dessus d'un escalier qui arrive la ne se confond pas avec lui)
 def skin(k,x0,x1,out,y0=0,y1=9):
     """la peau d'un mur entre deux hauteurs ; « out » : dehors, et « haut » a l'etage, ou le bandeau du dessous finit en moulure"""
     part=lambda a,b,slot,top:min(b,y1)-max(a,y0)>1e-6 and pan(k,x0,x1,max(a,y0),min(b,y1),H,slot,top)
-    if out: foot=FOOT if out=='haut' else BASE; mold(k,x0,x1,foot,'base',.16 if out=='haut' else .49,y0,y1); part(foot[-1][0],TOP,'siding',TOP); mold(k,x0,x1,BAND,'band',.25,y0,y1); return
+    if out: foot=FOOT if out=='haut' else BASE; mold(k,x0,x1,foot,'base',.16 if out=='haut' else .49,y0 or -1,y1); part(foot[-1][0],TOP,'siding',TOP); mold(k,x0,x1,BAND,'band',.25,y0,y1); return
     mold(k,x0,x1,SKIRT,'skirt',.23,y0,y1); part(.165,.95,'low',1.05); mold(k,x0,x1,DADO,'dado',.22,y0,y1); part(1.07,FIELD,'high',FIELD); mold(k,x0,x1,FRIEZE,'crown',.22,y0,y1); mold(k,x0,x1,COVE,'crown',.49,y0,y1)
 def panel(k,x):
     """le champ d'un panneau du lambris, en relief entre ses moulures peintes"""
@@ -77,7 +77,7 @@ def sash(k,slot):
 def shop(k,out):
     y,s=OPEN_BAY,'leaf'; skin(k,0,2,out,y+.32)
     for a in(0,W1):   # deux pilastres, leur socle et leur chapiteau
-        b=a+W0; block(k,(a,0,H),(b,.5,H+.068),s,'B'); block(k,(a,.5,H),(b,2.95,H+.045),s,'TB'); block(k,(a+.05,.62,H+.045),(b-.05,2.83,H+.057),s); block(k,(a,2.95,H),(b,y,H+.072),s)
+        b=a+W0; block(k,(a,0,H),(b,.5,H+.068),s,'B'); block(k,(a,.5,H),(b,3.01,H+.045),s,'TB'); block(k,(a+.05,.62,H+.045),(b-.05,2.89,H+.057),s); block(k,(a,3.01,H),(b,y,H+.072),s)   # (le chapiteau au-dessus de 3 m, ou la vue de haut coupe les murs)
     block(k,(0,y,H),(2,y+.26,H+.055),s,'T'); L=((y+.26,.055),(y+.285,.08),(y+.32,.08),(y+.32,0))   # le bandeau d'enseigne, sans un mot, et sa corniche
     for (ya,a),(yb,b) in zip(L,L[1:]): coat(k,(0,ya,H+a),(2,ya,H+a),(2,yb,H+b),(0,yb,H+b),s)
     for x,sg in((0,-1),(2,1)): F=[(q,p) for p,q in L]+[(0,y+.26)]; F=[(x,q,H+p) for p,q in F]; k.face(F if sg<0 else F[::-1],s,[(.3+p[2]-H,.3+y+.32-p[1]) for p in(F if sg<0 else F[::-1])])
@@ -110,7 +110,7 @@ def _(k):
     around(k,BOARD,'skirt',.2); side=lambda q:[pan(q,0,H,a,b,H,s,3) for a,b,s in((.145,1,'low'),(1,STOREY,'high'))]; side(k); across(k,side)
 @piece('angle-facade')
 def _(k):   # une chaine de pierres, longues d'un cote et courtes de l'autre ; au pied et en haut, longues des deux
-    r=H+.045; n=7; Y=[0]+[.44+3.21*i/n for i in range(n+1)]+[STOREY]; reach=lambda i,side:-.055 if i in(0,n+1) or(i+side)%2 else .06
+    r=H+.045; n=7; Y=[0]+[.44+3.21*i/n for i in range(n+1)]+[STOREY]; reach=lambda i,side:-.055 if i in(0,n+1) or(i+side)%2 else -.002 if i==n-1 else .06   # (n-1 : a hauteur de la couvertine d'un mur bas, qui finit dedans)
     def side(q,f):
         for i,(a,b) in enumerate(zip(Y,Y[1:])):
             x=reach(i,f); q.quad((x,a,r),(r,a,r),(r,b,r),(x,b,r),'corner',u0=.05,v0=.02,cut=2); q.quad((x,a,H-.01),(x,a,r),(x,b,r),(x,b,H-.01),'corner',u0=.05,v0=.02,cut=2)
@@ -137,7 +137,7 @@ def _(k):
 @piece('corniche-toit-bout')
 def _(k): F=[(0,y,H+e) for y,e in CROWN]+[(0,CROWN[-1][0],H)]; k.face(F,'corner',[(.1+z-H,4-y) for _,y,z in F])
 # ---- couvertines, parapet de brique, fers
-piece('chaperon')(lambda k:coping(k,2.93,3.02,3.12,'corner')); piece('chaperon-angle')(lambda k:pyramid(k,H+.08,2.92,3.05,3.2,'corner'))
+piece('chaperon')(lambda k:coping(k,2.93,3.02,3.12,'corner',.04)); piece('chaperon-angle')(lambda k:pyramid(k,H+.08,2.92,3.05,3.2,'corner'))
 @piece('parapet')
 def _(k): side=lambda q:pan(q,0,1,0,.8,H,'siding',.8); side(k); back(k,side,1); coping(k,.78,.85,.92,'corner')
 @piece('parapet-angle')
@@ -182,8 +182,8 @@ def flight(k,riser,lip,l):
     """les marches (leur nez se ferme en biais dessous) et le dos"""
     r,t,o=STOREY/N,6/N,.025
     for i in range(N):
-        z=6-i*t; y=i*r
-        for a in(0,1): b=a+1; k.quad((a,y,z),(b,y,z),(b,y+r-l,z),(a,y+r-l,z),riser,v0=.05,cut=2); k.quad((a,y+r-l,z),(b,y+r-l,z),(b,y+r,z+o),(a,y+r,z+o),lip,v0=.05,cut=2); k.quad((a,y+r,z+o),(b,y+r,z+o),(b,y+r,z-t),(a,y+r,z-t),'step',v0=.02,cut=2)
+        z=6-i*t; y=i*r; h=y+r
+        for a in(0,1): b=a+1; k.quad((a,y,z),(b,y,z),(b,h-l,z),(a,h-l,z),riser,v0=.05,cut=2); k.quad((a,h-l,z),(b,h-l,z),(b,h,z+o),(a,h,z+o),lip,v0=.05,cut=2); k.quad((a,h,z+o),(b,h,z+o),(b,h,z-t),(a,h,z-t),'step',v0=.02,cut=2)
     pan(q:=Kit(),0,2,0,STOREY-.01,0,'low',2); [k.face([(2-x,y,0) for x,y,_ in pts],s,u) for pts,s,u in q.f]   # le dos, sous le palier
 def flanks(k,lo,hi,e,d,more=None):
     """les flancs, et un limon qui cache le bout des marches : « lo », « hi » autour de leur nez, de « e » dehors a « d » dedans"""
@@ -191,7 +191,7 @@ def flanks(k,lo,hi,e,d,more=None):
         for m in range(6):
             a,b=m*UP+.02,(m+1)*UP+.02; c=m+(2-a)/(b-a)
             for L in([(m,0),(m+1,0),(m+1,b),(m,a)],) if b<=2 else([(m,0),(m+1,0),(m+1,2),(c,2),(m,a)],[(c,2),(m+1,2),(m+1,b)]) if a<2 else([(m,0),(m+1,0),(m+1,2),(m,2)],[(m,2),(m+1,2),(m+1,b),(m,a)]): high=max(y for _,y in L)>2.001; k.face([(u,y,0) for u,y in L],'low',[(u-m//2*2,(4 if high else 2)-y) for u,y in L])
-        f=lambda u,h:max(0,NOSE(max(.3,6-u))+h); S=[-.01,1.5,3,4.5,5.7,6.01]   # (il finit a plat, au bord du palier)
+        f=lambda u,h:max(0,NOSE(max(.3,6-u))+h); S=[-.03,1.5,3,4.5,5.7,6.01]   # (il part juste devant le premier nez, et finit a plat au bord du palier)
         for a,b in zip(S,S[1:]):
             n=math.hypot(b-a,(b-a)*UP); V=lambda h,v:[(0,v),(n,v),(n,v-h),(0,v-h)]; g=hi-lo
             k.face([(a,f(a,lo),e),(b,f(b,lo),e),(b,f(b,hi),e),(a,f(a,hi),e)],'wood',V(g*.84,.5)); k.face([(a,f(a,hi),e),(b,f(b,hi),e),(b,f(b,hi),d),(a,f(a,hi),d)],'wood',V(e-d,.2))
@@ -206,7 +206,7 @@ def _(k):   # des marches de caillebotis, noir dessous ; un grillage tendu sur d
     def posts(k):
         for u in(2,4,5.97): h=NOSE(6-u)-.1; k.box((u-.03,0,0),(u+.03,min(h,STOREY-.02),.02),'rail','NTB',cut=2)
         k.box((.6,0,0),(6,.05,.02),'rail','NEB',cut=2)
-    flight(k,'trim','rail',.045); flanks(k,-.17,.05,.03,-.035,posts)
+    flight(k,'trim','rail',.045); flanks(k,-.2,.045,.03,-.035,posts)
 def bar(k,x,h,w,g,slot,S=(5.9,4.5,3,1.5,0)):
     """une barre qui suit la pente, a « h » au-dessus des marches"""
     y=lambda z,h:NOSE(z)-STOREY/N+h; B=((-w,h-g),(w,h-g),(w,h),(-w,h))

@@ -59,26 +59,28 @@ describe("les pièces à poser", () => {
     }
   });
 
-  it("ferme une façade au-dessus d'un mur sans toit, qui s'arrête plus bas qu'elle", () => {
-    /** Ce qui ne commence qu'au-dessus de ce mur */
-    const above = (...halls: Hall[]) =>
-      placePieces(new Lattice(plan(halls, { ground })))
-        .filter(({ clip = [] }) => clip.some(([, up]) => up < 0))
-        .map(({ piece }) => piece)
-        .sort();
+  it("ferme une maison au-dessus d'un mur sans toit, qui s'arrête plus bas qu'elle", () => {
+    /** Ses coins, et ce qui ne commence qu'au-dessus de ce mur */
+    const seen = (...halls: Hall[]) => {
+      const made = placePieces(new Lattice(plan(halls, { ground })));
+      const above = made.filter(({ clip = [] }) => clip.some(([, y]) => y < 0));
+      return [
+        made.filter(({ piece, y }) => piece === "angle-facade" && y === 0)
+          .length,
+        ...above.map(({ piece }) => piece).sort(),
+      ];
+    };
     const house = { ...room, top: "terrace" } as const;
-    // Dans le prolongement de deux façades : leur coin, et le bout de la troisième
-    const yard = { ...room, x: 4, dress: "alley/lane" };
-    expect(above(house, yard)).toEqual([
-      ...["angle-facade", "angle-facade", "facade", "facade"],
-    ]);
+    const lane = { ...room, x: 4, dress: "alley/lane" };
+    // Dans le prolongement de deux façades : les coins de la maison, et le bout de la troisième
+    expect(seen(house, lane)).toEqual([4 + 2, "facade", "facade"]);
     // Au milieu d'une façade : ce que ses deux murs en cachaient, de part et d'autre (et entre eux, la porte)
-    expect(above(house, { ...yard, z: 1, d: 2 })).toEqual([
-      ...["facade", "facade", "facade-porte", "facade-porte"],
+    expect(seen(house, { ...lane, z: 1, d: 2 })).toEqual([
+      ...[4 + 2, "facade", "facade", "facade-porte", "facade-porte"],
     ]);
     // (entre deux cours, rien ne dépasse ; entre deux maisons non plus)
-    expect(above({ ...yard, x: 0 }, yard)).toEqual([]);
-    expect(above(house, { ...house, x: 4 })).toEqual([]);
+    expect(seen({ ...lane, x: 0 }, lane)).toEqual([4]);
+    expect(seen(house, { ...house, x: 4 })).toEqual([4]);
   });
 
   it("arrête le faîtage d'un toit au mur d'une salle plus haute, sans y entrer", () => {

@@ -777,7 +777,7 @@ class Placer {
         );
       });
       if (!free) {
-        this.over(level, i, j, sides);
+        this.abut(level, i, j, sides);
       }
       if (free && this.cut !== null) {
         this.lids(level, i, j);
@@ -827,8 +827,8 @@ class Placer {
     }
   }
 
-  /** Le coin d'une façade, au-dessus d'un mur sans toit qui la prolonge */
-  private over(level: number, i: number, j: number, sides?: number): void {
+  /** Le coin d'une maison dont un mur sans toit prolonge la façade : il bute contre lui */
+  private abut(level: number, i: number, j: number, sides?: number): void {
     const { lattice } = this;
     const at = armsAt(i, j);
     const ends = around(lattice, level, i, j).map(({ edge, start }, k) =>
@@ -857,7 +857,7 @@ class Placer {
         this.put(
           ...(["angle-facade", i, level * STOREY, j, turn] as const),
           owner ? dressOf(owner) : this.near(level, i, j),
-          { clip: [above(FREE_WALL)], sides },
+          { clip: [below(STOREY)], sides },
         );
       }
     });
