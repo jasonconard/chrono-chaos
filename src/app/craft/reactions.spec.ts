@@ -211,6 +211,31 @@ describe("les objets qui réagissent aux balles", () => {
     expect(kinds("horloge", 2)).toBe("chime");
   });
 
+  it("sur la Planète K, une balle suffit à réveiller le décor", () => {
+    const kinds = (piece: string, high = 1, y = 0, x = 5) => {
+      const plan = planOf({ piece: `planet/${piece}`, x: 5, z: 4, y });
+      const all = reactiveIn(plan, NO_SHIFT);
+      const hit = touched(
+        ...([all, { x, y: high, z: 7 }, { x, y: high, z: 1 }] as const),
+      );
+      return hit && all[hit.at]!.kind;
+    };
+    expect(kinds("distributeur")).toBe("sand");
+    expect(kinds("chateaux", 0.8)).toBe("sand");
+    expect(kinds("carte-sable", 0.86)).toBe("sand");
+    expect(kinds("citerne")).toBe("leak");
+    expect(kinds("ecran-alien", 1.5, 1)).toBe("goo");
+    expect(kinds("reacteur")).toBe("goo");
+    expect(kinds("console-alien", 1.05)).toBe("goo");
+    expect(kinds("oeuf", 0.1)).toBe("gloop");
+    expect(kinds("cocon", 0.6)).toBe("gloop");
+    expect(kinds("parasol", 3.5)).toBe("spores");
+    expect(kinds("petit-parasol", 0.2)).toBe("spores");
+    expect(kinds("radio", 0.6)).toBe("static");
+    expect(kinds("generateur", 0.6)).toBe("clang");
+    expect(kinds("fut", 0.6)).toBe("clang");
+  });
+
   it("chaque endroit est bien là où l'objet du kit a sa forme", () => {
     const kit = readKit(kitOnDisk());
     for (const [piece, traits] of Object.entries(REACTIONS)) {

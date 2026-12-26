@@ -181,6 +181,45 @@ export const REACTION_SOUNDS = {
     wobble([400, 320], 0.34, 0.36, [24, 0.08], 0.27),
     ...row(6, [0.5, 0.9], (delay) => hiss(900, 0.05, 0.3, delay, 0.8)),
   ],
+  /** Du sable qui coule, et ce qui restait debout s'affaisse */
+  sand: [
+    hiss(700, 0.1, 0.5),
+    hiss(1800, 1.05, 0.34, 0.04, 0.6),
+    hiss(1100, 0.8, 0.2, 0.15, 0.7),
+    note(130, 62, 0.22, 0.4, 0.2),
+  ],
+  /** Le vaisseau n'aime pas : une plainte ronde, et des gouttes */
+  goo: [
+    wobble([220, 460], 0.4, 0.36, [8, 0.1]),
+    wobble([460, 170], 0.55, 0.34, [11, 0.12], 0.3),
+    wobble([900, 1500], 0.6, 0.05, [14, 0.1], 0.1),
+    ...row(5, [0.35, 1], (delay, i) =>
+      note(620 - i * 60, 980 - i * 70, 0.07, 0.2, delay),
+    ),
+  ],
+  /** Un gros œuf qui se retourne */
+  gloop: [
+    note(150, 320, 0.16, 0.6),
+    note(260, 120, 0.2, 0.5, 0.14),
+    wobble([340, 520], 0.24, 0.26, [18, 0.12], 0.38),
+    hiss(500, 0.3, 0.2, 0.05, 0.9),
+  ],
+  /** Pouf : un nuage de spores, et un petit éternuement */
+  spores: [
+    hiss(420, 0.34, 0.6, 0, 0.7),
+    hiss(1300, 0.7, 0.16, 0.08, 0.6),
+    note(180, 90, 0.18, 0.4),
+    note(560, 820, 0.09, 0.2, 0.62),
+    hiss(1900, 0.12, 0.3, 0.72, 1),
+  ],
+  /** Une radio qui perd sa station : du souffle, un sifflet qui glisse, une voix de nez */
+  static: [
+    click(0, 1200, 0.7),
+    hiss(1700, 1, 0.3, 0, 0.5),
+    ...row(7, [0.05, 0.95], (delay, i) => click(delay, 900 + i * 90, 0.36)),
+    wobble([1300, 480], 0.5, 0.1, [5, 0.04], 0.08),
+    wobble([260, 310], 0.4, 0.24, [21, 0.16], 0.55),
+  ],
 } as const satisfies Record<string, readonly Part[]>;
 
 export type ReactionSound = keyof typeof REACTION_SOUNDS;

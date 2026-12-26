@@ -87,6 +87,13 @@ describe("les objets touchés pendant une partie", () => {
     expect(names()).toEqual([...kinds]);
   });
 
+  it("sur la Planète K aussi", () => {
+    const kinds = ["sand", "goo", "gloop", "spores", "static"] as const;
+    const { names, shoot } = setup(kinds.map((kind, i) => one(kind, i * 2)));
+    kinds.forEach((_, i) => shoot(i * 2));
+    expect(names()).toEqual([...kinds]);
+  });
+
   it("un chat boude : plus rien pendant quelques secondes", () => {
     const { names, shoot, run } = setup([one("meow", 0)]);
     shoot(0);

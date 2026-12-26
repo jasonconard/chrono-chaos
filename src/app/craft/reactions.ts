@@ -16,7 +16,9 @@ export type ReactionKind =
   /** À la villa : des rouages, des notes de musique, des bulles de savon, des feuilles */
   | ("chime" | "chord" | "quack" | "leaves")
   /** Dans la ruelle : des pièces, des bulles, un roulement, des arêtes, un chat, un pigeon */
-  | ("coins" | "suds" | "drum" | "trash" | "meow" | "coo");
+  | ("coins" | "suds" | "drum" | "trash" | "meow" | "coo")
+  /** Sur la planète : du sable, du plasma, des œufs, des spores, une radio qui grésille */
+  | ("sand" | "goo" | "gloop" | "spores" | "static");
 
 interface Trait {
   readonly kind: ReactionKind;
@@ -102,6 +104,24 @@ export const REACTIONS: Traits = {
   ],
   "alley/horloge-parquet": [{ kind: "chime" }],
   "alley/horloge": [{ kind: "chime" }],
+  "planet/distributeur": [{ kind: "sand" }],
+  "planet/chateaux": [{ kind: "sand" }],
+  "planet/carte-sable": [{ kind: "sand" }],
+  "planet/citerne": [{ kind: "leak" }],
+  "planet/ecran-alien": [
+    { kind: "goo", box: [-1.165, -0.12, -0.02, 1.165, 1.57, 0.08] },
+  ],
+  "planet/reacteur": [{ kind: "goo" }],
+  "planet/console-alien": [{ kind: "goo" }],
+  "planet/oeuf": [{ kind: "gloop" }],
+  "planet/cocon": [{ kind: "gloop" }],
+  "planet/parasol": [{ kind: "spores" }],
+  "planet/petit-parasol": [
+    { kind: "spores", box: [-0.3, -0.04, -0.39, 0.28, 0.34, 0.34] },
+  ],
+  "planet/radio": [{ kind: "static" }],
+  "planet/generateur": [{ kind: "clang" }],
+  "planet/fut": [{ kind: "clang" }],
 };
 
 type Point = { readonly x: number; readonly y: number; readonly z: number };

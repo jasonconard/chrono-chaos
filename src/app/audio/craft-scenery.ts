@@ -43,6 +43,11 @@ const HUMS: Readonly<Record<string, Voice>> = {
   "alley/alambic": { name: "brew", reach: 3, up: 0.8 },
   "alley/cuve-lessive": { name: "brew", reach: 2, up: 0.8 },
   "alley/plaque-egout": { name: "brew", reach: 1.4, up: 0.1 },
+  // La planète : ce qui tourne encore, et ce qui n'a pas fini de brûler
+  "planet/generateur": { name: "fans", reach: 4, up: 0.9 },
+  "planet/ventilo": { name: "fans", reach: 2, up: -0.2 },
+  "planet/reacteur": { name: "brew", reach: 3.5, up: 1.6 },
+  "planet/console-brulee": { name: "fire", reach: 3, up: 0.8 },
 };
 
 /** Les bêtes, et ce qui goutte, sonne ou grince de temps en temps ; la poule emprunte la voix de l'oie du château */
@@ -74,6 +79,9 @@ const BEASTS: Readonly<Record<string, Omit<Sound, "place">>> = {
   "alley/horloge-parquet": {
     ...{ name: "bell", reach: 9, loud: 0.3, every: [70, 130] },
   },
+  "planet/citerne": { name: "drip", reach: 4, loud: 0.5, every: [6, 15] },
+  "planet/panneau": { name: "sign", reach: 8, loud: 0.4, every: [25, 50] },
+  "planet/mat": { name: "sign", reach: 8, loud: 0.35, every: [30, 60] },
   "alley/girouette-chat": {
     ...{ name: "sign", reach: 8, loud: 0.4, every: [25, 50] },
   },

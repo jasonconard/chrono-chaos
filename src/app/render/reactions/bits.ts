@@ -210,6 +210,43 @@ export const RECIPES = {
     ...{ count: 10, every: 0.012, from: "hit", out: 1, side: 1.2, up: 2.2 },
     ...{ pull: 6, most: 0.7, sway: 0.5, lives: 4, spins: true },
   },
+  /** Un château de sable, un distributeur de sable : il se vide */
+  sand: {
+    shape: () => plain(new BoxGeometry(0.03, 0.03, 0.03)),
+    tones: ["#d9a35a", "#f0c880", "#b98440"],
+    ...{ count: 40, every: 0.018, from: "hit", out: 0.7, side: 0.3, up: 0.7 },
+    ...{ pull: 9, most: 9, sway: 0, lives: 3.2, spins: true },
+  },
+  /** Le vaisseau : des gouttes de plasma, qui montent */
+  goo: {
+    shape: () => plain(new IcosahedronGeometry(0.055, 0)),
+    tones: ["#4fe0b0", "#c8fff0", "#7a4ad0"],
+    clear: 0.85,
+    ...{ count: 16, every: 0.02, from: "hit", out: 1, side: 0.9, up: 1.2 },
+    ...{ pull: -0.6, most: 1, sway: 0.4, lives: 2.4 },
+  },
+  /** Des œufs, un cocon : des bulles de nacre, de mauvaise humeur */
+  gloop: {
+    shape: () => plain(new IcosahedronGeometry(0.1, 0)),
+    tones: ["#ffe6f4", "#d8f4ff", "#c79ad8"],
+    clear: 0.7,
+    ...{ count: 7, every: 0.09, from: "top", out: 0, side: 0.25, up: 0.6 },
+    ...{ pull: -0.5, most: 0.9, sway: 0.3, lives: 2 },
+  },
+  /** Un parasol géant : ses spores planent longtemps */
+  spores: {
+    shape: () => plain(new BoxGeometry(0.035, 0.035, 0.035)),
+    tones: ["#ff9a5a", "#ffe0b0", "#e85a48"],
+    ...{ count: 28, every: 0.012, from: "hit", out: 0.5, side: 1.1, up: 0.9 },
+    ...{ pull: 1.2, most: 0.35, sway: 0.7, lives: 5, spins: true },
+  },
+  /** Une radio : des étincelles */
+  static: {
+    shape: () => plain(new BoxGeometry(0.02, 0.02, 0.09)),
+    tones: ["#ffe08a", "#ffffff", "#ff9a4a"],
+    ...{ count: 14, every: 0.05, from: "hit", out: 1.6, side: 1.4, up: 1.9 },
+    ...{ pull: 7, most: 9, sway: 0, lives: 0.8, spins: true },
+  },
 } as const satisfies Record<string, Recipe>;
 
 interface Bit {

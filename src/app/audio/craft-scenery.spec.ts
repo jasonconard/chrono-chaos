@@ -29,6 +29,17 @@ describe("la musique d'une carte faite de modules", () => {
 });
 
 describe("les bruits d'une carte faite de modules", () => {
+  it("la planète : un générateur, un réacteur, un panneau qui grince", () => {
+    const things = [
+      { piece: "planet/generateur", x: 5, z: 5 },
+      { piece: "planet/reacteur", x: 8, z: 8 },
+      { piece: "planet/panneau", x: 30, z: 25 },
+    ];
+    const { hums, sounds } = craftScenery(plan({ things }))!;
+    expect(hums.map(({ name }) => name)).toEqual(["fans", "brew"]);
+    expect(sounds.at(-1)).toMatchObject({ name: "sign", place: { x: 10 } });
+  });
+
   it("la ruelle : une radio, un alambic, de l'eau qui goutte", () => {
     const things = [
       { piece: "alley/buffet-tsf", x: 5, z: 5 },
