@@ -41,7 +41,7 @@ function start(holds = false) {
       up: (x: number, y: number, more?: Partial<PointerLike>) =>
         one.up(event(x, y, more)),
       cancel: () => one.cancel(),
-      wheel: (delta: number) => one.wheel(delta),
+      wheel: (delta: number, x?: number, y?: number) => one.wheel(delta, x, y),
       wait: (ms: number) => (time += ms),
     };
   }
@@ -199,6 +199,10 @@ describe("les gestes sur la maquette", () => {
       ["hover", 50, 60],
       ["zoom", 1.16, 50, 60],
     ]);
+    calls.length = 0;
+    // (sur un médaillon, la maquette n'a pas vu passer la souris)
+    on.wheel(-100, 80, 90);
+    expect(calls).toEqual([["zoom", 1.16, 80, 90]]);
     calls.length = 0;
     on.down(50, 60, { ...mouse, button: 2 });
     on.move(150, 60, mouse);

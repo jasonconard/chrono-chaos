@@ -259,7 +259,7 @@ describe("les mécanismes dans l'éditeur", () => {
     works.hovered.set(mark("ceiling").key);
     expect(works.zones()).toHaveLength(1);
     put("ceiling", 8, 4.6);
-    expect(state.notice()).toBe("Un seul par carte");
+    expect(state.notice()).toBe("Un seul exemplaire par carte");
   });
 
   it("dit vers où tire la tourelle, et la tourne", async () => {

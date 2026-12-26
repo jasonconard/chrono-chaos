@@ -17,16 +17,17 @@ import { GadgetsState } from "./gadgets-state";
           }}</small>
         }
       </div>
+      <!-- (le premier : c'est là qu'arrive la manette) -->
+      <button class="cut wire" type="button" (click)="works.toggle()">
+        <app-icon name="wire" />{{
+          works.aimed()?.linked ? "Détacher" : "Relier"
+        }}
+      </button>
       <button class="cut" type="button" (click)="works.next(-1)">
         <app-icon name="back" />Précédent
       </button>
       <button class="cut" type="button" (click)="works.next(1)">
         <app-icon name="next" />Suivant
-      </button>
-      <button class="cut wire" type="button" (click)="works.toggle()">
-        <app-icon name="wire" />{{
-          works.aimed()?.linked ? "Détacher" : "Relier"
-        }}
       </button>
       <button class="cut yes" type="button" (click)="works.linking.set(false)">
         <app-icon name="check" />Terminé
@@ -34,7 +35,7 @@ import { GadgetsState } from "./gadgets-state";
     } @else {
       <div class="cut what" aria-live="polite">
         <b>{{ works.name() }}</b>
-        <small>{{
+        <small [title]="works.text()">{{
           works.held() ? works.word() || "Touchez où le mettre" : works.text()
         }}</small>
       </div>
@@ -106,6 +107,11 @@ import { GadgetsState } from "./gadgets-state";
         font-weight: 600;
         line-height: 1.15;
         color: var(--dim);
+        // (un bouton qui commande tout en dirait trop : la suite est au survol)
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
       }
     }
     button {
