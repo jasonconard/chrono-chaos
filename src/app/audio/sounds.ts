@@ -9,6 +9,7 @@ import { SCENERY } from "./scenery";
 import { CryPace } from "./cry-pace";
 import { BREATHS, Clip, EFFECTS, RELOAD, WHIZZES } from "./bank";
 import { voiceOf } from "./voices";
+import { type Part, WORKS_SOUNDS, type WorksSound } from "./works-sounds";
 
 /** Un numéro au hasard sous `count`, différent du dernier */
 export function other(
@@ -107,7 +108,7 @@ type Simple =
   | "referee"
   | Report;
 
-export type SoundName = Simple | `gag-${Zone}` | `fall-${Zone}`;
+export type SoundName = Simple | WorksSound | `gag-${Zone}` | `fall-${Zone}`;
 
 /** Une gorge de mort-vivant : tout sature, et inégalement */
 const GRIT = Float32Array.from({ length: 257 }, (_, i) => {
@@ -126,6 +127,20 @@ interface Panting {
   readonly source: AudioBufferSourceNode;
   readonly gain: GainNode;
 }
+
+/** Le bourdonnement d'un téléporteur, tant qu'on en est tout près */
+interface Humming {
+  readonly notes: readonly OscillatorNode[];
+  readonly gain: GainNode;
+  readonly side: StereoPannerNode;
+  level: number;
+  pan: number;
+}
+
+/** Une quinte un peu fausse, qui bat doucement (Hz) */
+const HUM = [146, 219.6, 293.2] as const;
+/** Très discret, même dessus */
+const HUM_LOUD = 0.05;
 
 interface Noise {
   length: number;
@@ -158,6 +173,7 @@ export class Sounds {
   /** Le souffle court du joueur, et sa force (0 à 1) */
   private panting: Panting | null = null;
   private effort = 0;
+  private humming: Humming | null = null;
   private lastWhiz = -1;
   private lastWade = -1;
   private quiet = false;
@@ -239,6 +255,8 @@ export class Sounds {
       this.gag(zone);
     } else if (kind === "fall" && zone) {
       this.fall(zone);
+    } else if (name in WORKS_SOUNDS) {
+      WORKS_SOUNDS[name as WorksSound].forEach((part) => this.make(part));
     } else {
       this[name as Simple]();
     }
@@ -307,10 +325,46 @@ export class Sounds {
     }
   }
 
+  /** Un téléporteur allumé, tout près. `level` : de 0, rien, à 1 */
+  hum(level: number, pan: number): void {
+    const { context, humming } = this;
+    const known = humming ?? { level: 0, pan };
+    const same = level === known.level && pan === known.pan;
+    if (same || context.state !== "running") {
+      return;
+    }
+    const now = context.currentTime;
+    const { notes, gain, side } = (this.humming ??= this.drone());
+    gain.gain.setTargetAtTime(level * HUM_LOUD, now, 0.15);
+    side.pan.setTargetAtTime(pan, now, 0.1);
+    Object.assign(this.humming, { level, pan });
+    if (level === 0) {
+      notes.forEach((note) => note.stop(now + 1));
+      this.humming = null;
+    }
+  }
+
   dispose(): void {
     this.abort.abort();
     this.ambience?.dispose();
     void this.context.close();
+  }
+
+  private drone(): Humming {
+    const { context } = this;
+    const gain = context.createGain();
+    const side = context.createStereoPanner();
+    gain.gain.value = 0;
+    gain.connect(side).connect(this.effects);
+    const notes = HUM.map((frequency) => {
+      const note = context.createOscillator();
+      note.type = "triangle";
+      note.frequency.value = frequency;
+      note.connect(gain);
+      note.start();
+      return note;
+    });
+    return { notes, gain, side, level: 0, pan: 0 };
   }
 
   private async load(): Promise<void> {
@@ -946,6 +1000,22 @@ export class Sounds {
       this.tone(note, note, i === 3 ? 0.7 : 0.16, 0.22, i * 0.14);
       this.tone(note / 2, note / 2, i === 3 ? 0.7 : 0.16, 0.14, i * 0.14);
     });
+  }
+
+  /** Un des bruits dont un son de mécanisme est fait (works-sounds.ts) */
+  private make(part: Part): void {
+    if (part.kind === "noise") {
+      const { q, frequency, length, volume, delay } = part;
+      const band = q ? ({ type: "bandpass", q } as const) : {};
+      this.noise({ frequency, length, volume, delay, ...band });
+      return;
+    }
+    const { from, to, length, volume, delay = 0, rate, depth = 0 } = part;
+    if (rate) {
+      this.warble(from, to, length, volume, delay, rate, depth);
+    } else {
+      this.tone(from, to, length, volume, delay);
+    }
   }
 
   /** Bruitages de dessin animé, calés sur design/roster/gags.py */

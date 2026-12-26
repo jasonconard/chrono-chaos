@@ -1,5 +1,6 @@
 import { LETTERS, inside } from "../sim/quests";
-import { type Loudness, fade } from "../audio/mix";
+import { heardFrom } from "../audio/heard";
+import type { Loudness } from "../audio/mix";
 import { tumbling, vaulting } from "../sim/stance";
 import { Vector3 } from "three/webgpu";
 import type { Ambience } from "../audio/ambience-player";
@@ -38,7 +39,6 @@ import { PLASMA, PlasmaView, isPlasma } from "../render/plasma-view";
 import { Murk } from "../render/pools-view";
 import { PickupsView } from "../render/pickups-view";
 import { TurretView } from "../render/turret-view";
-import { WorksView } from "../render/works-view";
 import { TowerView } from "../render/tower-view";
 import { EscortView } from "../render/escort-view";
 import { ColossusView } from "../render/colossus-view";
@@ -83,6 +83,7 @@ import { Notices } from "./notices";
 import { Troupe } from "./troupe";
 import { WEAPON_NAMES } from "./weapon-names";
 import { whizOf } from "./whiz";
+import { WorksShow } from "./works-show";
 
 /** Moment du rechargement où les douilles tombent (s) */
 const EJECT = 0.42;
@@ -197,7 +198,7 @@ export class Shooting {
   /** Nulle dans une arène sans tourelle */
   private readonly turret: TurretView | null;
   /** Boutons, portes, plateformes… ; nuls dans une arène sans mécanisme */
-  private readonly works: WorksView | null;
+  private readonly works: WorksShow | null;
   private readonly props: PropsView;
   private readonly hazards: HazardsView;
   private readonly spot = new Vector3();
@@ -289,13 +290,17 @@ export class Shooting {
     if (this.turret) {
       stage.scene.add(this.turret.root);
     }
+    const { sounds, haptics, effects } = this;
+    const ear = () => troupe.focus.body;
     this.works =
       world.works &&
-      new WorksView(world.works.spec, {
-        glow: decor instanceof CraftView ? decor.glow : undefined,
-      });
+      new WorksShow(
+        ...([world, world.works] as const),
+        { sounds, haptics, effects, ear },
+        { glow: decor instanceof CraftView ? decor.glow : undefined },
+      );
     if (this.works) {
-      stage.scene.add(this.works.root);
+      stage.scene.add(this.works.view.root, this.works.flash.mesh);
     }
     this.props = new PropsView(world.props);
     stage.scene.add(this.props.root);
@@ -342,6 +347,12 @@ export class Shooting {
     return new Shooting(stage, world, hands, arsenal, targets, decor, troupe);
   }
 
+  /** Avant chaque pas de simulation : l'image tombe entre deux */
+  remember(): void {
+    this.troupe.remember();
+    this.works?.remember();
+  }
+
   /** Appelé pendant un pas de simulation */
   on(event: WorldEvent): void {
     switch (event.type) {
@@ -381,6 +392,11 @@ export class Shooting {
         return this.expire(event);
       case "door":
         return this.door(event);
+      case "switch":
+      case "move":
+      case "warp":
+      case "fling":
+        return this.works?.on(event);
       case "shatter":
         return this.shatter(event);
       case "smash":
@@ -483,7 +499,7 @@ export class Shooting {
     this.heist?.update(dt, this.stage.camera);
     this.giant?.update(dt, this.stage.camera);
     this.drill?.update(dt, ahead, this.stage.camera);
-    this.works?.update(dt, this.world.works, alpha);
+    this.works?.update(dt, alpha);
     this.props.update(dt);
     this.hazards.update(dt, this.stage.camera);
     const peril = perilOf({ alive: me.alive, health: vigour(me) });
@@ -1556,11 +1572,8 @@ export class Shooting {
     at: { x: number; z: number },
     reach?: number,
   ): { volume: number; pan: number } {
-    const { body: ear } = this.troupe.focus;
-    const x = at.x - ear.x;
-    const z = at.z - ear.z;
-    const far = Math.hypot(x, z);
-    const right = (x * Math.cos(ear.yaw) - z * Math.sin(ear.yaw)) / (far + 1);
-    return { volume: fade(far, reach), pan: right * 0.8 };
+    // (sans compter les étages : `at` est parfois un corps entier)
+    const { x, z } = at;
+    return heardFrom(this.troupe.focus.body, { x, z }, reach);
   }
 }
