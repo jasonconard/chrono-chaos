@@ -119,7 +119,7 @@ describe("une nouvelle carte", () => {
       await press(SAMPLES[id].name);
       expect(picture()).toBe(`assets/editor/${id}-carte.webp`);
     }
-    expect(page.textContent).toContain("Un rond-point, six univers");
+    expect(page.textContent).toContain("Les six univers réunis");
     await press(SAMPLES.epoques.name);
     expect(page.textContent).toContain("Trois siècles empilés");
     await press("Créer");
