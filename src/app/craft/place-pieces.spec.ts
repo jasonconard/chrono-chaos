@@ -93,6 +93,19 @@ describe("les pièces à poser", () => {
     );
   });
 
+  it("entoure une descente de cave comme la cave, en plein terrain", () => {
+    const cave = { ...room, w: 6, d: 9, level: -1, dress: "planet/cave" };
+    const flights = [{ x: 2, z: 1, to: "s", level: -1 }] as const;
+    const made = placePieces(new Lattice(plan([cave], { ground, flights })));
+    const rail = made.filter(
+      ({ piece, y }) => y === 0 && /^(balustrade|potelet)/.test(piece),
+    );
+    expect(new Set(rail.map(({ piece }) => piece)).size).toBe(2);
+    expect(new Set(rail.map(({ dress }) => dress))).toEqual(
+      new Set([DRESSES["planet/cave"]]),
+    );
+  });
+
   it("ferme une maison au-dessus d'un mur sans toit, qui s'arrête plus bas qu'elle", () => {
     /** Ses coins, et ce qui ne commence qu'au-dessus de ce mur */
     const seen = (...halls: Hall[]) => {

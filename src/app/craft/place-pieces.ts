@@ -478,9 +478,10 @@ class Placer {
     return this.hallOf(some ?? null);
   }
 
-  /** L'habillage d'une des salles qui touchent ce point */
+  /** L'habillage d'une des salles qui touchent ce point ; à défaut, celui de la cave dessous */
   private near(level: number, i: number, j: number): Dress {
-    return dressOf(this.around(level, i, j) ?? { dress: "" });
+    const hall = this.around(level, i, j) ?? this.around(level - 1, i, j);
+    return dressOf(hall ?? { dress: "" });
   }
 
   /** Celui d'un poteau : sans salle à son pied, celle qu'il porte */
@@ -573,7 +574,11 @@ class Placer {
           place,
         );
       }
-      const hall = this.hallOf(mine) ?? this.hallOf(other);
+      // (autour d'une descente en plein terrain, il n'y a de salle qu'en dessous)
+      const hall =
+        this.hallOf(mine) ??
+        this.hallOf(other) ??
+        (kind === "rail" ? this.around(level - 1, i, j) : undefined);
       if (this.leaves && hall && near && kind === "swing" && part === 0) {
         const both = [mine, other].flatMap((cell) => this.hallOf(cell) ?? []);
         const dress = hatchOf(both.map(dressOf)) ?? dressOf(hall);
