@@ -8,14 +8,16 @@
 
 ```ts
 // craft/blueprint.ts
-interface Blueprint { readonly quest?: Quest }
+interface Blueprint {
+  readonly quest?: Quest;
+  /** Les anneaux dans l'ordre, ou les cartons ; rien pour les autres */
+  readonly marks?: readonly Place[];
+}
 /** Course, stand de tir, casse-tout, survie */
 const QUESTS = ["race", "range", "smash", "siege"] as const;
 interface Quest {
   readonly kind: (typeof QUESTS)[number];
-  /** Les anneaux dans l'ordre, ou les cartons ; rien pour les autres */
-  readonly marks?: readonly Place[];
-  /** Le temps du casse-tout et du stand (s) */
+  /** Le temps du casse-tout (s) */
   readonly time?: number;
 }
 interface Thing { readonly text?: string } // ce qui est écrit sur une pancarte
@@ -38,7 +40,8 @@ interface Thing { readonly text?: string } // ce qui est écrit sur une pancarte
 - Tout est imposé sauf le personnage : les armes conseillées par la carte, des bots de niveau normal. Un score vaut le même pour tous.
 - Moteur : celui de la Ligue (`sim/drill.ts`), sans rien y changer d'autre que ses points.
 - **Le score** est gardé à côté de la carte, avec l'empreinte du plan : modifier la carte l'efface. Le fichier l'emporte : « Battez Max : 0:42 ». En ligne, il voyage mais ne se joue pas.
-- **Médailles**, d'après le score reçu : bronze en finissant, argent à moins de 25 %, or en le battant. Sur sa propre carte, pas de médaille : on fait le score.
+- La course et la survie n'ont pas de temps limite : le chrono monte.
+- **Médailles**, d'après le score reçu : or en le battant, argent à moins de 25 %, bronze en finissant la course ou à la moitié du score ailleurs. Sur sa propre carte, pas de médaille : on fait le score.
 - **Où** : un septième onglet, « Défi » ; un bouton « Défi » dans « Mes cartes », « Carte reçue » et l'éditeur ; le score à battre dans « Partager ».
 - **Contrôle** : anneau hors d'atteinte, cartons qu'on ne voit pas, rien à casser.
 
@@ -78,9 +81,9 @@ interface Thing { readonly text?: string } // ce qui est écrit sur une pancarte
 
 ## Tâches
 
-- [ ] **1. Le format et les défis, sans écran** : `blueprint.ts`, `read.ts`, `craft/quests.ts` (`questOf(plan) → DrillPlan | null`, défauts), `game/map-quests.ts` (règles, buts, médailles, score gardé), `parcel.ts`, `map-shelf.ts`.
-- [ ] **2. Les défis à l'écran** : onglet, repères numérotés, contrôle, partie, fin de partie, « Mes cartes », « Partager », « Carte reçue ».
+- [x] **1. Le format et les défis, sans écran** : `blueprint.ts`, `read.ts`, `craft/quests.ts` (`questOf(plan) → DrillPlan | null`, défauts), `game/map-quests.ts` (règles, buts, médailles, score gardé), `parcel.ts`, `map-shelf.ts`.
+- [x] **2. Les défis à l'écran** : onglet, repères numérotés, contrôle, partie, fin de partie, « Mes cartes », « Partager », « Carte reçue ».
 - [ ] **3. Démonter.**
-- [ ] **4. Pancartes.**
+- [x] **4. Pancartes** : `craft/placards.ts`, `render/signs-view.ts`, `design/kit/pancartes.py`.
 - [ ] **5. Figurants.**
 - [ ] **6. Ensemble** : carte d'essai `defi`, suite complète, lint, build, docs, APK.

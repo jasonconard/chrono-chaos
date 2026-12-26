@@ -317,3 +317,21 @@ Un deuxième univers, les **bureaux des années 90**, à mélanger librement ave
 - **Au hasard** : sur du béton ou du bitume, la carte est faite de bureaux. Le béton est le toit d'une tour, le bitume une avenue.
 
 Les planches de matières des univers d'une carte sont réunies en une image au chargement (`src/app/craft/sheets.ts`) : une carte mêlée ne coûte pas un appel de dessin de plus, et une carte western ne charge rien de plus qu'avant. Pour un univers de plus : un kit (`design/kit/tower.py` sert de modèle), ses habillages, ses objets, ses modules, et un décor pour le hasard (`src/app/craft/invent/offices.ts`).
+
+### L'étape 7, en bref
+
+**Un défi par carte**, dans l'onglet « Défi » : on le règle, on le réussit, et ceux à qui on envoie la carte ont **ce score à battre** (« Battez Max : 0:42 »).
+
+| Défi | Ce qu'on pose | Ce qu'on compte |
+| --- | --- | --- |
+| Course | 2 à 30 anneaux, dans l'ordre | Le temps |
+| Tir aux cibles | 6 à 24 cartons, vus du départ | Les points en une minute |
+| Casse-tout | Rien : tout ce qui se casse sur la carte, 3 objets au moins | Les points, en 1 à 5 minutes |
+| Survie | Rien : la horde, une seule vie | Le temps tenu |
+
+- On part de « Votre départ », avec les armes conseillées de la carte et des robots de niveau normal : le score vaut le même pour tous.
+- **Médailles** : or si on bat le score, argent à moins de 25 %. Sur sa propre carte, il n'y en a pas : on fait le record.
+- Modifier la carte efface ses scores. En ligne, le défi ne se joue pas, mais le score voyage avec la carte.
+- « Défi » se lance depuis « Mes cartes », « Carte reçue » et l'éditeur.
+
+**Pancartes** : une plantée, qui se lit des deux côtés, et une au mur, dans chaque univers. On y écrit 40 caractères, sur trois lignes au plus ; le texte prend la plus grande taille possible. 24 par carte. Tout ce qui est écrit tient dans une image (`src/app/render/signs-view.ts`) : un appel de dessin de plus, et aucun sans pancarte.
