@@ -1,0 +1,41 @@
+import type { Blueprint, Hall } from "../blueprint";
+import { houseOf } from "../house-list";
+import { crosses } from "../lattice";
+import { SIZES } from "../sizes";
+
+/** Ce que pèsent un m² de sol, un de toit, un mètre de mur et un de clôture (triangles) */
+const EACH = { floor: 45, roof: 28, wall: 35, rim: 50 } as const;
+
+const furniture = (things: Blueprint["things"] = []): number =>
+  things.reduce((sum, { piece }) => sum + (SIZES[piece]?.[1] ?? 0), 0);
+
+/** Un toit pentu, que rien ne recouvre */
+const pitched = (hall: Hall, halls: readonly Hall[]): boolean => {
+  const { level = 0, tall = 1, top = "gable" } = hall;
+  const above = level + tall;
+  return (
+    top === "gable" &&
+    above > 0 &&
+    !halls.some((one) => one.level === above && crosses(one, hall))
+  );
+};
+
+/** Le poids d'une carte, sans la bâtir : à un dixième près (triangles) */
+export function weightOf({
+  ground,
+  halls,
+  houses = [],
+  things,
+}: Pick<Blueprint, "ground" | "halls" | "houses" | "things">): number {
+  const built = halls.reduce((sum, hall) => {
+    const { w, d, tall = 1 } = hall;
+    const roof = pitched(hall, halls) ? EACH.roof * w * d : 0;
+    return sum + EACH.floor * w * d + roof + 2 * (w + d) * tall * EACH.wall;
+  }, 0);
+  const known = houses
+    .map(({ id }) => houseOf(id)!)
+    // (leurs meubles sont déjà dans la carte)
+    .reduce((sum, one) => sum + one.triangles - furniture(one.things), 0);
+  const rim = ground ? 2 * (ground.w + ground.d) : 0;
+  return built + EACH.rim * rim + known + furniture(things);
+}

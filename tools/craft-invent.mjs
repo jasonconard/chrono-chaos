@@ -1,0 +1,160 @@
+/**
+ * Tire des cartes au hasard sans navigateur, et dit ce qui ne va pas : défauts du premier
+ * tirage et défauts qui restent, poids, durées. Avec une graine, montre la carte.
+ *
+ *     node tools/craft-invent.mjs [forme] [taille] [combien]     (20 cartes de chaque sorte)
+ *     node tools/craft-invent.mjs rue 40 finies     (après les retirages : aucun défaut)
+ *     node tools/craft-invent.mjs rue 40 graine=12
+ */
+import { build } from "esbuild";
+import { readFileSync } from "node:fs";
+
+const { outputFiles } = await build({
+  stdin: {
+    contents: `
+export * from "./src/app/craft/invent";
+export { Dice } from "./src/app/craft/invent/dice";
+export { weightOf } from "./src/app/craft/invent/weight";
+export { inspect } from "./src/app/craft/check";
+export { conflictOf } from "./src/app/craft/conflicts";
+export { Lattice } from "./src/app/craft/lattice";
+export { placePieces } from "./src/app/craft/place-pieces";
+export { buildRoom } from "./src/app/craft/build-room";
+export { readKit } from "./src/app/craft/kit";
+export { weld } from "./src/app/craft/weld";
+`,
+    ...{ resolveDir: process.cwd(), loader: "ts" },
+  },
+  ...{ bundle: true, write: false, format: "esm", platform: "node" },
+});
+const code = Buffer.from(outputFiles[0].text).toString("base64");
+const craft = await import(`data:text/javascript;base64,${code}`);
+
+const NAMES = {
+  ...{ duel: "duel", arène: "arena", rue: "street", bâtiment: "building" },
+  vallée: "valley",
+};
+const words = process.argv.slice(2);
+const seed = Number(
+  words.find((one) => one.startsWith("graine="))?.slice(7) ?? NaN,
+);
+const shape = words
+  .map((one) => NAMES[one] ?? one)
+  .find((one) => craft.SHAPES.includes(one));
+const sizes = words.filter((one) => /^\d+$/.test(one)).map(Number);
+const extent = sizes.find((one) => craft.EXTENTS.includes(one));
+const count = sizes.find((one) => one !== extent) ?? 20;
+
+const files = ["western", "western-houses"].map((name) =>
+  readFileSync(`src/assets/kit/${name}.glb`),
+);
+const kit = craft.readKit(new Uint8Array(Buffer.concat(files)).buffer);
+const trianglesOf = (plan) =>
+  craft
+    .weld(craft.placePieces(new craft.Lattice(plan)), kit)
+    .reduce((sum, { index }) => sum + index.length / 3, 0);
+
+/** La carte vue de dessus, étage par étage */
+function show(plan) {
+  const lattice = new craft.Lattice(plan);
+  const { x, z, w, d } = lattice.bounds;
+  const letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  for (let level = lattice.low; level <= lattice.high; level++) {
+    console.log(`étage ${level}`);
+    for (let j = z; j < z + d; j++) {
+      let row = "";
+      for (let i = x; i < x + w; i++) {
+        const home = lattice.homeAt(level, i, j);
+        const cell = lattice.cell(level, i, j);
+        const spot = (list = []) =>
+          list.some(
+            (one) =>
+              (one.level ?? 0) === level &&
+              Math.floor(one.x) === i &&
+              Math.floor(one.z) === j,
+          );
+        row += spot(plan.spawns)
+          ? "@"
+          : spot(plan.arms)
+            ? "!"
+            : home === null
+              ? " "
+              : home === -1
+                ? lattice.relief.depth(i, j) > 0
+                  ? "~"
+                  : lattice.relief.heightAt(i + 0.5, j + 0.5) !== 0
+                    ? "^"
+                    : spot(plan.things)
+                      ? ","
+                      : "."
+                : home < -1
+                  ? "#"
+                  : cell?.floor
+                    ? letters[home % 52]
+                    : "/";
+      }
+      console.log(row);
+    }
+  }
+}
+
+if (!Number.isNaN(seed)) {
+  const plan = craft.drawn(
+    { shape, extent, soil: "town" },
+    new craft.Dice(seed),
+  );
+  show(plan);
+  console.log(
+    plan.name,
+    `${plan.halls.length} salles, ${plan.things.length} objets`,
+    craft.inspect(plan).faults,
+  );
+  process.exit();
+}
+
+for (const one of shape ? [shape] : craft.SHAPES) {
+  for (const size of extent ? [extent] : craft.EXTENTS) {
+    const kinds = new Map();
+    let [sound, drawing, checking] = [0, 0, 0];
+    const [weights, guesses, bad] = [[], [], []];
+    for (let k = 1; k <= count; k++) {
+      const from = performance.now();
+      let plan;
+      try {
+        const wish = { shape: one, extent: size, soil: "town" };
+        plan = words.includes("finies")
+          ? craft.invent(wish, k)
+          : craft.drawn(wish, new craft.Dice(k));
+      } catch (error) {
+        kinds.set(error.message, (kinds.get(error.message) ?? 0) + 1);
+        bad.push(k);
+        continue;
+      }
+      drawing += performance.now() - from;
+      const then = performance.now();
+      const { faults } = craft.inspect(plan);
+      checking += performance.now() - then;
+      const clash = craft.conflictOf(plan);
+      const all = [
+        ...faults.map(({ kind }) => kind),
+        ...(clash ? [clash] : []),
+      ];
+      all.forEach((kind) => kinds.set(kind, (kinds.get(kind) ?? 0) + 1));
+      if (all.length === 0) sound++;
+      else bad.push(k);
+      if (k % 4 === 1) {
+        weights.push(trianglesOf(plan));
+        guesses.push(craft.weightOf(plan));
+      }
+    }
+    const thousands = (list) =>
+      `${Math.round(Math.min(...list) / 1000)} à ${Math.round(Math.max(...list) / 1000)} k`;
+    console.log(
+      `${one} ${size} : ${sound}/${count} sans défaut,`,
+      `${Math.round(drawing / count)} + ${Math.round(checking / count)} ms,`,
+      `${thousands(weights)} triangles (estimés ${thousands(guesses)})`,
+      [...kinds].map(([kind, n]) => `${kind} ${n}`).join(", "),
+      bad.length ? `— graines ${bad.slice(0, 12).join(" ")}` : "",
+    );
+  }
+}

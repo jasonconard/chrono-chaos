@@ -1,6 +1,21 @@
-import { createRng } from "../sim/rng";
-import { type Blueprint, ERAS, type Era } from "./blueprint";
-import { fillPoints } from "./auto";
+import { Floor, fill } from "./auto";
+import { type Blueprint, ERAS, type Era, type Mood } from "./blueprint";
+import { type Fault, inspect } from "./check";
+import { furnish } from "./furnish";
+import { arena } from "./invent/arena";
+import { building } from "./invent/building";
+import { Dice } from "./invent/dice";
+import { duel } from "./invent/duel";
+import { nameOf } from "./invent/names";
+import { Outdoors } from "./invent/outdoors";
+import type { Sketch } from "./invent/sketch";
+import { painted } from "./invent/soils";
+import { street } from "./invent/street";
+import { valley } from "./invent/valley";
+import { weightOf } from "./invent/weight";
+import { FULL } from "./model";
+import { LONGEST_MAP_NAME } from "./read";
+import { repairAll } from "./repair";
 
 export const SHAPES = [
   "duel",
@@ -21,27 +36,72 @@ export interface Wish {
   readonly extent: (typeof EXTENTS)[number];
 }
 
+const DRAWN: Readonly<Record<Shape, (dice: Dice, extent: number) => Sketch>> = {
+  ...{ duel, arena, street, building, valley },
+};
+
+/** On en refait une tant qu'elle a un défaut, mais pas sans fin */
+const TRIES = 12;
+/** Ce qu'on remplit d'une carte pleine : les salles meublées, puis le dehors aussi */
+const ROOM = { indoors: 0.7, whole: 0.82 } as const;
+/** Les meubles d'une salle, en triangles par m², au plus */
+const RICH = 45;
+
+/** Un meuble gêne : on le retire, ou l'on déplace le point */
+const MINOR: ReadonlySet<Fault["kind"]> = new Set(["lost", "cramped"]);
+
 /** Une carte neuve, meublée, prête à jouer dans tous les modes ; même graine, même carte */
-export function invent({ soil, extent }: Wish, seed: number): Blueprint {
-  // (en attendant le vrai générateur : un terrain, et une maison quelque part)
-  const rng = createRng(seed);
-  const at = () => 2 + Math.floor(rng() * (extent - 12));
-  return fillPoints({
-    ...{ version: 1, name: "Au hasard", spawns: [], arms: [] },
-    ground: { x: 0, z: 0, w: extent, d: extent },
-    halls: [
-      { x: at(), z: at(), w: 8, d: 7, dress: "saloon", walls: { s: "door" } },
-    ],
-    mood: { horizon: soil },
-  }).plan;
+export function invent(wish: Wish, seed: number): Blueprint {
+  let best: { plan: Blueprint; faults: number } | null = null;
+  for (let k = 0; k < TRIES; k++) {
+    // (deux graines voisines ne se rattrapent pas)
+    const first = drawn(wish, new Dice(seed * 7919 + k * 104_729));
+    const minor = inspect(first).faults.every(({ kind }) => MINOR.has(kind));
+    const plan = minor ? repairAll(first) : first;
+    const { length: faults } = inspect(plan).faults;
+    if (faults === 0) {
+      return plan;
+    }
+    if (!best || faults < best.faults) {
+      best = { plan, faults };
+    }
+  }
+  return best!.plan;
+}
+
+/** Une carte, avec les défauts qu'elle peut avoir */
+export function drawn({ shape, soil, extent }: Wish, dice: Dice): Blueprint {
+  const sketch = DRAWN[shape](dice, extent);
+  const name = nameOf(dice, shape, LONGEST_MAP_NAME);
+  painted(sketch, soil);
+  const bare = sketch.plan(name, { mood: moodOf(dice, soil) });
+  // Les points d'abord : les meubles les laissent libres, et les chemins aussi
+  const floor = new Floor(bare);
+  let plan = fill(floor, ["spawns", "arms", "kits", "areas", "bases"]);
+  const spare = ROOM.indoors * FULL - weightOf(plan);
+  plan.halls.forEach(({ w, d }, at) => {
+    const budget = Math.min(RICH * w * d + 1500, spare / plan.halls.length);
+    plan = furnish(plan, at, dice.int(1, 1e6), budget);
+  });
+  const left = ROOM.whole * FULL - weightOf(plan);
+  return new Outdoors(sketch, plan, soil, left).dress();
+}
+
+/** Le soir le plus souvent, et parfois un drôle de temps */
+function moodOf(dice: Dice, soil: Era): Mood {
+  const hour = dice.pick(["dusk", "dusk", "day", "day", "night"] as const);
+  const dry = soil === "town" || soil === "planet";
+  return {
+    ...{ horizon: soil, hour },
+    ...(dice.chance(0.12) ? { weather: dry ? "sand" : "rain" } : {}),
+  };
 }
 
 /** Un vœu au hasard, à la taille d'une partie d'Arcade */
 export function anyWish(seed: number): Wish {
-  const rng = createRng(seed);
-  const one = <T>(all: readonly T[]): T => all[Math.floor(rng() * all.length)]!;
+  const dice = new Dice(seed);
   return {
-    ...{ shape: one(SHAPES), soil: one(ERAS) },
-    extent: one([40, 40, 60] as const),
+    ...{ shape: dice.pick(SHAPES), soil: dice.pick(ERAS) },
+    extent: dice.pick([40, 40, 60] as const),
   };
 }
