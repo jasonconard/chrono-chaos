@@ -60,9 +60,9 @@ describe("noms", () => {
 });
 
 describe("plan de partie", () => {
-  const ana = { name: "Ana", cast: null, made: null };
-  const bob = { name: "Bob", cast: "hana", made: null } as const;
-  const cleo = { name: "Cléo", cast: "victoria", made: ZOE } as const;
+  const ana = { name: "Ana", cast: null, made: null, camp: 0 } as const;
+  const bob = { name: "Bob", cast: "hana", made: null, camp: 1 } as const;
+  const cleo = { name: "Cléo", cast: "victoria", made: ZOE, camp: 0 } as const;
 
   it("respecte le personnage choisi, sans double chez les bots", () => {
     for (let seed = 0; seed < 30; seed++) {
@@ -148,9 +148,20 @@ describe("plan de partie", () => {
     expect(plan.bots.every((id) => members.includes(id as string))).toBe(true);
     expect(readPlan(travel(plan))?.rules).toEqual(plan.rules);
     expect(plan.rules).toMatchObject({ goal: 30, time: Infinity });
-    // (les autres modes ne se jouent pas encore à plusieurs)
-    const teams = setup({ rules: { ...rules, mode: "teams" } });
-    expect(makePlan([bob], 7, teams).rules.mode).toBe("solo");
+    // (la horde ne se joue pas encore à plusieurs)
+    const horde = setup({ rules: { ...rules, mode: "horde" } });
+    expect(makePlan([bob], 7, horde).rules.mode).toBe("solo");
+  });
+
+  it("emmène le mode, et le camp choisi par chacun", () => {
+    const rules = { ...FIRST_RULES, mode: "teams", bots: 3 } as const;
+    const plan = makePlan([ana, bob, cleo], 7, setup({ rules }));
+    expect(plan.camps).toEqual([0, 1, 0]);
+    // (toutes les places sont prises, quel que soit le réglage en solo)
+    expect(plan.rules).toMatchObject({ mode: "teams", bots: SEATS - 1 });
+    expect(readPlan(travel(plan))).toEqual(plan);
+    expect(readPlan({ ...plan, camps: [0] })).toBeNull();
+    expect(readPlan({ ...plan, camps: [0, "x", 7] })!.camps).toEqual([0, 0, 0]);
   });
 
   it("dit sur quelle carte créée on joue, avec les armes de son époque", () => {
@@ -211,19 +222,25 @@ describe("la table du salon", () => {
 });
 
 describe("liste du salon", () => {
-  const ana = { name: "Ana", cast: "rosa", made: null, busy: true };
+  const ana = { name: "Ana", cast: "rosa", made: null, busy: true, camp: 1 };
 
   it("garde les personnages connus et nettoie les noms", () => {
     const list = [ana, { name: "<b>", cast: "intrus" }, { cast: null }];
     expect(readLobby(list)).toEqual([
       ana,
-      { name: "b", cast: null, made: null, busy: false },
-      { name: "Joueur 3", cast: null, made: null, busy: false },
+      { name: "b", cast: null, made: null, busy: false, camp: 0 },
+      { name: "Joueur 3", cast: null, made: null, busy: false, camp: 0 },
     ]);
   });
 
   it("montre un personnage créé, sur le corps qui lui correspond", () => {
-    const seat = { name: "Cléo", cast: "goro", made: ZOE, busy: false };
+    const seat = {
+      name: "Cléo",
+      cast: "goro",
+      made: ZOE,
+      busy: false,
+      camp: 1,
+    };
     expect(readLobby(travel([seat]))).toEqual([{ ...seat, cast: "victoria" }]);
     const odd = { ...seat, made: { ...ZOE, id: "<img>" } };
     expect(readLobby([odd])![0]!.made).toBeNull();

@@ -48,7 +48,7 @@
       @switch (step()) {
         @case ("mode") {
           <div class="modes">
-            @for (mode of modes; track mode.id) {
+            @for (mode of modes(); track mode.id) {
               <button
                 class="cut"
                 type="button"

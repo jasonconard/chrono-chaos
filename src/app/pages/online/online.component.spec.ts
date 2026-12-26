@@ -4,7 +4,7 @@ import { Router, provideRouter } from "@angular/router";
 import { SAMPLES } from "../../craft/samples";
 import type { Playable } from "../../game/craft-modes";
 import { MemoryShelf, SHELF } from "../../game/map-shelf";
-import { FIRST_RULES } from "../../game/match-rules";
+import { FIRST_RULES, advised } from "../../game/match-rules";
 import { type Parcel, parcelOf } from "../../game/parcel";
 import { type Lobby, OnlineService } from "../../net/online.service";
 import { DEFAULT_SET } from "../../sim/armory";
@@ -16,7 +16,13 @@ const map = {
   ...{ photo: PHOTO, touched: 5, before: null },
 } as Playable;
 const parcel = parcelOf(map, "Max");
-const seat = (name: string) => ({ name, cast: null, made: null, busy: false });
+const seat = (name: string, camp: 0 | 1 = 0) => ({
+  name,
+  cast: null,
+  made: null,
+  busy: false,
+  camp,
+});
 const salon = (host: boolean): Lobby => ({
   ...{ step: "lobby", code: "ABCDE", host, me: host ? 0 : 1 },
   players: [seat("Max"), seat("Zoé")],
@@ -33,7 +39,7 @@ describe("l'écran du salon", () => {
   const arrived = signal<Parcel | null>(null);
   const online = {
     ...{ lobby, parcel: arrived },
-    ...{ create: vi.fn(), refresh: vi.fn(), leave: vi.fn() },
+    ...{ create: vi.fn(), refresh: vi.fn(), leave: vi.fn(), side: vi.fn() },
   };
   let shelf: MemoryShelf;
 
@@ -104,6 +110,28 @@ describe("l'écran du salon", () => {
     expect(row()!.textContent).toMatch(/Carte de Max\s+Le Bar du Ravin/);
     expect(row()!.querySelector("img")!.src).toBe(PHOTO);
     expect(button("Garder")).toBeUndefined();
+  });
+
+  it("laisse chacun choisir son camp, dans les modes à deux camps", async () => {
+    const room = salon(false) as Extract<Lobby, { step: "lobby" }>;
+    lobby.set(room);
+    const { page, button, settle } = await show();
+    expect(button("Camp")).toBeUndefined();
+    expect(page.textContent).not.toContain("Camp 1");
+    lobby.set({
+      ...room,
+      players: [seat("Max"), seat("Zoé", 1)],
+      table: { ...room.table, rules: advised("teams") },
+    });
+    await settle();
+    expect(page.textContent).toContain("Équipes : 20 victimes");
+    const rows = [...page.querySelectorAll("li")];
+    expect(rows.map((row) => row.classList.contains("rival"))).toEqual([
+      ...[true, false],
+    ]);
+    expect(rows[0]!.textContent).toContain("Camp 1");
+    button("Camp 2")!.click();
+    expect(online.side).toHaveBeenCalledWith(0);
   });
 
   it("crée le salon tout de suite si on l'a demandé, et l'oublie", async () => {

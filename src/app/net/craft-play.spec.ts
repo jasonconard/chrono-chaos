@@ -53,8 +53,8 @@ async function play(rules: Partial<Plan["rules"]> = {}) {
   } as Playable;
   const crate = (await crateOf(map, "Max", 1))!;
   const players = [
-    { name: "Max", cast: "rosa", made: null },
-    { name: "Zoé", cast: "hana", made: null },
+    { name: "Max", cast: "rosa", made: null, camp: 0 },
+    { name: "Zoé", cast: "hana", made: null, camp: 0 },
   ] as const;
   const plan = makePlan(players, 7, {
     ...{ set: DEFAULT_SET, map: eraOf(crate.parcel.plan), troop: ANYONE },

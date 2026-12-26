@@ -92,6 +92,7 @@ import {
 } from "./hazards";
 import { Mine, createMines, shootMines, stepMines } from "./mines";
 import {
+  type Camp,
   CAST,
   CastId,
   FIGHT,
@@ -154,7 +155,8 @@ import {
   Strain,
   Twists,
   createStrain,
-  sideOf,
+  type Seat,
+  seatsOf,
   stepTwists,
   unload,
 } from "./twists";
@@ -217,6 +219,8 @@ export interface Match {
 export interface World {
   readonly room: Room;
   readonly fighters: readonly Fighter[];
+  /** Le camp et la place de chacun, s'il y a des camps */
+  readonly seats: readonly Seat[];
   /** Le joueur de cet écran */
   readonly me: Fighter;
   /** Vides pendant une partie */
@@ -473,6 +477,8 @@ export interface WorldOptions {
   /** Les armes de la carte ; sans lui, celles prévues par l'arène */
   readonly set?: WeaponSet | null;
   readonly rules?: Partial<Rules>;
+  /** Le camp choisi par chaque joueur ; sans lui, un sur deux. Les bots équilibrent. */
+  readonly camps?: readonly Camp[];
   /** Sans effet à plusieurs */
   readonly twists?: Twists;
   /** Un défi, seul : stand de tir, casse-tout ou course */
@@ -506,8 +512,11 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
   const twists = (!mirror && humans.length === 1 && options.twists) || null;
   const plan =
     (!mirror && humans.length + bots.length === 1 && options.drill) || null;
-  const place = (i: number) =>
-    plan?.start ?? startOf(room, rules, i, twists?.allies);
+  const seats = seatsOf(
+    ...([humans.length + bots.length, twists?.allies] as const),
+    options.camps,
+  );
+  const place = (i: number) => plan?.start ?? startOf(room, rules, seats[i]!);
   const own = twists?.only ? ARMS[twists.only] : first;
   const players = humans.map(({ name, cast, made = null }, i) =>
     dress(createFighter(i, name, cast, place(i), null, own), made),
@@ -531,7 +540,7 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
   const versus = fighters.length > 1;
   if (sided(rules.mode)) {
     fighters.forEach((fighter, i) => {
-      [fighter.camp] = sideOf(i, twists?.allies);
+      [fighter.camp] = seats[i]!;
     });
   }
   fighters.forEach((fighter) => (fighter.clock = clockOf(rules)));
@@ -543,7 +552,7 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
     ...extrasOf(plan, room.blocks),
   ]);
   const world: World = {
-    ...{ room, me, rng, rules, fighters, mirror, downs: 0 },
+    ...{ room, me, rng, rules, fighters, seats, mirror, downs: 0 },
     ...{ twists, strain: createStrain() },
     drill: plan && createDrill(plan, props, nav()),
     pickups: [
@@ -611,24 +620,18 @@ const clockOf = ({ mode, clock }: Rules): number =>
   mode === "countdown" ? clock : Infinity;
 
 /** La durée de la partie ; les chronos suffisent à finir un compte à rebours */
-const limitOf = ({ mode, time }: Rules): number =>
+export const limitOf = ({ mode, time }: Rules): number =>
   mode === "countdown" || mode === "horde" || mode === "escort"
     ? Infinity
     : time;
 
 /** Où chacun commence. En équipe, chaque camp part de son côté de l'arène. */
-function startOf(
-  room: Room,
-  { mode }: Rules,
-  place: number,
-  allies?: number,
-): Spot {
+function startOf(room: Room, { mode }: Rules, [camp, seat, place]: Seat): Spot {
   const { spawns } = room;
   const [first] = spawns;
   if (!sided(mode) || !first) {
     return spawns[place % spawns.length] ?? room.spawn;
   }
-  const [camp, seat] = sideOf(place, allies);
   if (mode === "heist") {
     const own = homeSpots(room, camp);
     return own[seat % Math.ceil(own.length / 2)]!;
@@ -646,7 +649,7 @@ export function restart(world: World): void {
   fighters.forEach((fighter, i) => {
     revive(
       fighter,
-      world.drill?.plan.start ?? startOf(room, rules, i, world.twists?.allies),
+      world.drill?.plan.start ?? startOf(room, rules, world.seats[i]!),
     );
     fighter.kills = fighter.deaths = 0;
     fighter.clock = clockOf(rules);
@@ -1099,13 +1102,17 @@ export function leave(world: World, who: Fighter, emit: Emit): void {
 
 /** Son chrono est à zéro : il s'effondre, sans que personne n'y gagne */
 function expire(world: World, who: Fighter, emit: Emit): void {
+  collapse(who);
+  emit({ type: "expire", who });
+  leave(world, who, emit);
+}
+
+export function collapse(who: Fighter): void {
   lower(who.weapon);
   standUp(who.body.stance);
   Object.assign(who, { health: 0, alive: false, since: 0 });
   Object.assign(who, { gag: null, killer: null, fatal: "leg" });
   who.deaths++;
-  emit({ type: "expire", who });
-  leave(world, who, emit);
 }
 
 /** Un mutant ou le Colosse encaisse sans broncher */

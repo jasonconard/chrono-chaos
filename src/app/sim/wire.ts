@@ -1,3 +1,4 @@
+import { settle } from "./countdown";
 import { severs } from "./horde";
 import { WEAPONS } from "./armory";
 import { LAST, equip, give } from "./arsenal";
@@ -21,6 +22,7 @@ import {
   ShotHit,
   World,
   WorldEvent,
+  collapse,
   gush,
   hurt,
   sightOf,
@@ -370,6 +372,7 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "lunge":
       return ["lunge", event.at];
     case "expire":
+      return ["expire", event.who.id];
     case "take":
     case "lose":
     case "home":
@@ -391,7 +394,7 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "stumble":
     case "hiss":
     case "pounce":
-      // (en ligne, c'est toujours chacun pour soi)
+      // (ces modes-là ne se jouent pas encore en ligne)
       return null;
     case "crash":
     case "slam":
@@ -541,6 +544,9 @@ export function applyEvent(
       const burn = g === 2;
       const dead = wound(who, by, zone, side, e, !burn);
       const cause = burn ? "burn" : g === 1 ? "crush" : null;
+      if (dead) {
+        settle(world, who, by, zone, g === 1);
+      }
       who.headless = dead && severs(who, zone, cause);
       if (who.headless) {
         tell({ type: "behead", who, by });
@@ -581,6 +587,13 @@ export function applyEvent(
             c === 1,
           )
         : null;
+    case "expire":
+      if (!who.alive) {
+        return null;
+      }
+      who.clock = 0;
+      collapse(who);
+      return { type, who };
     case "respawn": {
       if (isNumber(b) && isNumber(c) && isNumber(d) && isNumber(e)) {
         revive(who, { x: b, y: c, z: d, yaw: e });
@@ -628,5 +641,5 @@ export const concerns = (wire: WireEvent, id: number): boolean =>
   wire[0] === "spring" ||
   wire[0] === "free" ||
   (wire[0] === "hurt" && (wire[1] === id || wire[2] === id)) ||
-  (["respawn", "plunge", "pick", "kit", "fetch"].includes(wire[0]) &&
+  (["respawn", "plunge", "pick", "kit", "fetch", "expire"].includes(wire[0]) &&
     wire[1] === id);

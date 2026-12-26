@@ -166,6 +166,17 @@ export function summary(rules: MatchRules): string {
   }[mode];
 }
 
+/** Les modes qui se jouent à plusieurs */
+export const ONLINE_MODES: readonly GameMode[] = [
+  ...(["solo", "teams", "survival", "countdown"] as const),
+];
+
+/** Les règles d'une partie en ligne : un mode qui s'y joue, et toutes les places prises */
+export const onlineRules = (rules: MatchRules): MatchRules => ({
+  ...(ONLINE_MODES.includes(rules.mode) ? rules : inMode(rules, "solo")),
+  bots: USUAL,
+});
+
 /** Change de mode : les règles conseillées le restent, les siennes aussi */
 export const inMode = (rules: MatchRules, mode: GameMode): MatchRules =>
   isAdvised(rules) ? advised(mode) : { ...rules, mode };

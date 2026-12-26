@@ -1,6 +1,7 @@
 import type { MatchRules } from "../game/match-rules";
 import type { Parcel } from "../game/parcel";
 import type { CastId } from "../sim/cast";
+import type { Camp } from "../sim/fighter";
 import type { Persona, PlayerInput, World, WorldEvent } from "../sim/world";
 import type { Award } from "../sim/feats";
 import type { MapId } from "../sim/maps";
@@ -36,6 +37,8 @@ export interface Play {
 export interface Plan {
   readonly seed: number;
   readonly humans: readonly Persona[];
+  /** Le camp de chaque joueur, dans les modes à deux camps */
+  readonly camps: readonly Camp[];
   /** De la troupe, ou créés par l'hôte */
   readonly bots: readonly (CastId | Persona)[];
   readonly rules: MatchRules;

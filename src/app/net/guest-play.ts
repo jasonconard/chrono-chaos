@@ -11,7 +11,8 @@ import {
 } from "../sim/wire";
 import { readAwards } from "../sim/feats";
 import { WEAPONS } from "../sim/armory";
-import { PlayerInput, World, restart, stepWorld } from "../sim/world";
+import { applyState } from "../sim/wire-modes";
+import { PlayerInput, World, limitOf, restart, stepWorld } from "../sim/world";
 import type { Link, LinkInfo } from "./link";
 import { EVERY, Emit, Play, PlayState } from "./play";
 import { Timeline } from "./timeline";
@@ -38,6 +39,8 @@ export class GuestPlay implements Play {
   private started = false;
   private gone = false;
   private hostAway = false;
+  /** L'heure du dernier état reçu, chez l'hôte (s) */
+  private latest = -1;
   private silent = 0;
   private time = 0;
   private count = 0;
@@ -150,7 +153,7 @@ export class GuestPlay implements Play {
 
   private hear(message: readonly unknown[]): void {
     const { world } = this;
-    const [type, a, b, c] = message;
+    const [type, a, b, c, d] = message;
     this.silent = 0;
     switch (type) {
       case "s":
@@ -158,10 +161,15 @@ export class GuestPlay implements Play {
           this.started = true;
           this.hostAway = false;
           this.states.push(a, c);
+          // (un état en retard ne ramène pas en arrière)
+          if (a > this.latest) {
+            this.latest = a;
+            applyState(world, d);
+          }
           if (world.match) {
             // (sans limite, il reste toujours l'infini)
             world.match.played = b;
-            world.match.left = Math.max(0, world.rules.time - b);
+            world.match.left = Math.max(0, limitOf(world.rules) - b);
           }
         }
         break;

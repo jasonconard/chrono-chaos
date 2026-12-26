@@ -139,6 +139,19 @@ a.row {
   --fill: #0b5f80;
 }
 
+// L'autre camp, de la couleur qu'il aura en partie
+.rival {
+  --edge: #ffa14a;
+
+  em {
+    color: #ffa14a;
+  }
+}
+
+.brief span {
+  display: none;
+}
+
 .square {
   width: 52px;
   padding: 0;

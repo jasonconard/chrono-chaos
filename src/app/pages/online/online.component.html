@@ -169,11 +169,17 @@
               <h2>{{ count() }}</h2>
               @if (lobby.host && lobby.players.length < 2) {
                 <small>On attend au moins un ami</small>
+              } @else if (camp() !== null) {
+                <small>{{ sides() }}</small>
               }
             </header>
             <ul [class.many]="lobby.players.length > 4">
               @for (player of lobby.players; track $index) {
-                <li class="cut row" [class.me]="$index === lobby.me">
+                <li
+                  class="cut row"
+                  [class.me]="$index === lobby.me"
+                  [class.rival]="camp() !== null && player.camp !== camp()"
+                >
                   @if (player.cast; as cast) {
                     <app-face [cast]="cast" [made]="player.made?.id ?? null" />
                   } @else {
@@ -187,8 +193,21 @@
                     }}</small>
                   </span>
                   @if ($index === lobby.me) {
+                    @if (camp() !== null) {
+                      <button
+                        class="button"
+                        type="button"
+                        [attr.aria-label]="
+                          'Camp ' + (player.camp + 1) + ', changer de camp'
+                        "
+                        (click)="online.side(player.camp === 0 ? 1 : 0)"
+                      >
+                        <app-icon name="swap" />Camp {{ player.camp + 1 }}
+                      </button>
+                    }
                     <a
                       class="button"
+                      [class.brief]="camp() !== null"
                       routerLink="/arcade"
                       aria-label="Changer de personnage"
                       [queryParams]="{ retour: 'en-ligne', etape: 'perso' }"
@@ -197,6 +216,8 @@
                     </a>
                   } @else if (player.busy) {
                     <em class="busy">choisit…</em>
+                  } @else if (camp() !== null) {
+                    <em>Camp {{ player.camp + 1 }}</em>
                   } @else if ($index === 0) {
                     <em>hôte</em>
                   }

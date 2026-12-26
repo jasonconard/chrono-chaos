@@ -12,7 +12,7 @@ import { NgTemplateOutlet } from "@angular/common";
 import { Router, RouterLink } from "@angular/router";
 import { isAdvisedSet } from "../../game/loadout";
 import { myName, rename } from "../../game/my-name";
-import { summary } from "../../game/match-rules";
+import { MODE_NAMES, sidesOf, summary } from "../../game/match-rules";
 import { CODE_LENGTH, cleanCode } from "../../net/code";
 import { SEATS } from "../../net/config";
 import { KeeperService } from "../../net/keeper.service";
@@ -26,6 +26,7 @@ import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { share } from "../../shared/share";
 import { CAST } from "../../sim/cast";
 import { MAPS } from "../../sim/maps";
+import { sided } from "../../sim/quests";
 
 const TROUBLES = {
   taken: "Ce code est déjà pris. Réessayez.",
@@ -93,7 +94,11 @@ export class OnlineComponent {
         ? row("carte", "rooms", `Carte de ${craft.by}`, craft.name)
         : row("carte", "map", "Carte", map ? MAPS[map].name : "Au hasard"),
       row("troupe", "group", "Troupe des bots", troop),
-      row("regles", "sliders", "Règles", summary(rules)),
+      row(
+        ...(["mode", "sliders", "Mode et règles"] as const),
+        // (le nombre de chaque camp est dit au-dessus des joueurs)
+        `${MODE_NAMES[rules.mode]} : ${summary(rules).replace(`${sidesOf(rules)}, `, "")}`,
+      ),
       row(
         ...(["armes", "swords", "Armes"] as const),
         isAdvisedSet(set) ? "Conseillées" : "À la carte",
@@ -108,6 +113,17 @@ export class OnlineComponent {
     return craft
       ? (this.online.parcel()?.photo ?? "")
       : map && `assets/menu/maps/${map}.webp`;
+  });
+  /** Mon camp ; nul dans les modes sans camps */
+  protected readonly camp = computed(() => {
+    const lobby = this.online.lobby();
+    return lobby.step === "lobby" && sided(lobby.table.rules.mode)
+      ? lobby.players[lobby.me]!.camp
+      : null;
+  });
+  protected readonly sides = computed(() => {
+    const lobby = this.online.lobby();
+    return lobby.step === "lobby" ? sidesOf(lobby.table.rules) : "";
   });
   protected readonly free = computed(() => {
     const lobby = this.online.lobby();

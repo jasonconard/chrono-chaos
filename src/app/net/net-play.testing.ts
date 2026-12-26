@@ -34,11 +34,12 @@ export const setup = (
   guests = 1,
   rules: Partial<Plan["rules"]> = {},
   room = HALL,
+  camps?: Plan["camps"],
 ) => {
   const air = new Airwaves(weather, createRng(5));
   const names = ["Ana", "Bob", "Cléo", "Dan"].slice(0, guests + 1);
   const humans = names.map((name) => ({ name, cast: "rosa" as const }));
-  const options = { seed: 3, humans, bots, rules };
+  const options = { seed: 3, humans, bots, rules, camps };
   const world = createWorld(room, { ...options, me: 0 });
   const pairs = Array.from({ length: guests }, () => MemoryLink.pair(air));
   const host = new HostPlay(

@@ -57,6 +57,33 @@ export const sideOf = (
       ? [0, place]
       : [1, place - allies];
 
+/** Son camp, sa place dans ce camp, et sa place parmi tous */
+export type Seat = readonly [camp: Camp, rank: number, place: number];
+
+/** Les joueurs où ils veulent (`camps`), puis chaque bot dans le camp le moins nombreux */
+export function seatsOf(
+  count: number,
+  allies: number | undefined,
+  camps?: readonly Camp[],
+): readonly Seat[] {
+  if (!camps) {
+    return Array.from({ length: count }, (_, i) => [...sideOf(i, allies), i]);
+  }
+  const filled: [number, number] = [0, 0];
+  for (const camp of camps) {
+    filled[camp]++;
+  }
+  const ranks: [number, number] = [0, 0];
+  return Array.from({ length: count }, (_, i) => {
+    let camp = camps[i];
+    if (camp === undefined) {
+      camp = filled[1] < filled[0] ? 1 : 0;
+      filled[camp]++;
+    }
+    return [camp, ranks[camp]++, i];
+  });
+}
+
 type Emit = (event: WorldEvent) => void;
 
 /** Avant que chacun n'agisse */

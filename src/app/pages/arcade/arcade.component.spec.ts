@@ -144,6 +144,31 @@ describe("les étapes d'une partie", () => {
     });
   });
 
+  it("propose au salon les modes qui s'y jouent, sans toucher au nombre de bots", async () => {
+    saveRules({ ...advised("horde"), bots: 4 });
+    TestBed.inject(OnlineService).lobby.set({
+      ...{ step: "lobby", code: "ABCDE", host: true, me: 0 },
+      players: [{ name: "Ana", cast: null, made: null, busy: false, camp: 0 }],
+      table: {
+        ...{ map: null, craft: null, set: DEFAULT_SET },
+        ...{ rules: FIRST_RULES, troop: "Toutes époques", faces: [] },
+      },
+    });
+    const { page, press, go } = await show("mode", "en-ligne");
+    const names = [...page.querySelectorAll(".modes b")];
+    expect(names.map((b) => b.textContent)).toEqual([
+      ...["Chacun pour soi", "Équipes", "Survie", "Compte à rebours"],
+    ]);
+    await press("Équipes", ".modes");
+    expect(loadRules()).toMatchObject({ mode: "teams", bots: 4 });
+    expect(go).toHaveBeenLastCalledWith(
+      ["/arcade"],
+      expect.objectContaining({
+        queryParams: { etape: "regles", troupe: null },
+      }),
+    );
+  });
+
   it("saute d'une époque à l'autre", async () => {
     const { page, press } = await show("perso");
     const eras = page.querySelectorAll(".eras button");
@@ -317,7 +342,9 @@ describe("les étapes d'une partie", () => {
       saveLoadout({ ...loadLoadout(), invented: true, map: "castle" });
       TestBed.inject(OnlineService).lobby.set({
         ...{ step: "lobby", code: "ABCDE", host: true, me: 0 },
-        players: [{ name: "Ana", cast: null, made: null, busy: false }],
+        players: [
+          { name: "Ana", cast: null, made: null, busy: false, camp: 0 },
+        ],
         table: {
           ...{ map: null, craft: null, set: DEFAULT_SET },
           ...{ rules: FIRST_RULES, troop: "Toutes époques", faces: [] },
@@ -325,7 +352,7 @@ describe("les étapes d'une partie", () => {
       });
       const { page, steps } = await show("carte", "en-ligne");
       expect(tile(page)).toBeUndefined();
-      expect(steps()[0]).toContain("Froidecuisse");
+      expect(steps()[1]).toContain("Froidecuisse");
     });
   });
 
@@ -462,7 +489,9 @@ describe("les étapes d'une partie", () => {
       beforeEach(() => {
         TestBed.inject(OnlineService).lobby.set({
           ...{ step: "lobby", code: "ABCDE", host: true, me: 0 },
-          players: [{ name: "Ana", cast: null, made: null, busy: false }],
+          players: [
+            { name: "Ana", cast: null, made: null, busy: false, camp: 0 },
+          ],
           table: {
             ...{ map: null, craft: null, set: DEFAULT_SET },
             ...{ rules: FIRST_RULES, troop: "Toutes époques", faces: [] },
@@ -478,7 +507,7 @@ describe("les étapes d'une partie", () => {
         expect(loadLoadout()).toMatchObject({ mine: "a", map: "town" });
         expect(loadLoadout().set).toEqual(fitSet(DEFAULT_SET, "tower"));
         expect(go).toHaveBeenLastCalledWith(["/en-ligne"]);
-        expect(steps()[0]).toContain("Chez Zoé");
+        expect(steps()[1]).toContain("Chez Zoé");
         await press("Froidecuisse", ".maps");
         expect(loadLoadout()).toMatchObject({ mine: null, map: "castle" });
       });
@@ -490,7 +519,7 @@ describe("les étapes d'une partie", () => {
         saveLoadout({ ...loadLoadout(), mine: "a" });
         saveRules(advised("zones"));
         const { press, map, go, steps } = await open("carte", "en-ligne");
-        expect(steps()[0]).toContain("Sans zone");
+        expect(steps()[1]).toContain("Sans zone");
         expect(map("Sans zone").getAttribute("aria-disabled")).toBeNull();
         expect(map("Toute vide").getAttribute("aria-disabled")).toBe("true");
         go.mockClear();
@@ -678,17 +707,17 @@ describe("les étapes d'une partie", () => {
     expect(go).toHaveBeenLastCalledWith(["/en-ligne"]);
   });
 
-  it("laisse l'hôte du salon régler la partie, sauf le mode et le nombre", async () => {
+  it("laisse l'hôte du salon régler la partie, sauf le nombre de bots", async () => {
     TestBed.inject(OnlineService).lobby.set({
       ...{ step: "lobby", code: "ABCDE", host: true, me: 0 },
-      players: [{ name: "Ana", cast: null, made: null, busy: false }],
+      players: [{ name: "Ana", cast: null, made: null, busy: false, camp: 0 }],
       table: {
         ...{ map: null, craft: null, set: DEFAULT_SET, rules: FIRST_RULES },
         ...{ troop: "Toutes époques", faces: [] },
       },
     });
     const { page, steps } = await show("regles", "en-ligne");
-    expect(steps()).toHaveLength(3);
+    expect(steps()).toHaveLength(4);
     expect(page.textContent).toContain("Victimes");
     expect(page.textContent).not.toContain("Nombre");
     const { press, go } = await show("carte", "en-ligne");

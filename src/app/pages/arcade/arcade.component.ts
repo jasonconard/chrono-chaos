@@ -19,9 +19,11 @@ import {
   MAX_BOTS,
   MODE_NAMES,
   MatchRules,
+  ONLINE_MODES,
   inMode,
   isAdvised,
   loadRules,
+  onlineRules,
   saveRules,
   summary,
 } from "../../game/match-rules";
@@ -115,9 +117,15 @@ export class ArcadeComponent {
 
   private readonly salon = inject(OnlineService);
   protected readonly loadout = signal(loadLoadout());
-  protected readonly rules = signal(loadRules());
+  private readonly saved = signal(loadRules());
+  /** En ligne, un mode qui s'y joue, et toutes les places prises */
+  protected readonly rules = computed(() =>
+    this.online() ? onlineRules(this.saved()) : this.saved(),
+  );
   protected readonly settings = signal(loadSettings());
-  protected readonly modes = MODES;
+  protected readonly modes = computed(() =>
+    MODES.filter(({ id }) => !this.online() || ONLINE_MODES.includes(id)),
+  );
   protected readonly names = MODE_NAMES;
   protected readonly maps = MAPS;
   /** Les cartes, puis le hasard ; la horde n'est pas partout */
@@ -169,10 +177,7 @@ export class ArcadeComponent {
   protected readonly online = computed(() => this.retour() === "en-ligne");
   /** Venu d'une épreuve : on n'y choisit que son personnage */
   protected readonly league = computed(() => this.retour() === "ligue");
-  /** (en ligne, le mode est toujours le même) */
-  private readonly mode = computed((): GameMode =>
-    this.online() ? "solo" : this.rules().mode,
-  );
+  private readonly mode = computed((): GameMode => this.rules().mode);
   private readonly horde = computed(() => this.mode() === "horde");
   protected readonly creations = signal(loadCreations());
   /** Le nom de la carte ; vide, le temps de retrouver la sienne */
@@ -236,8 +241,7 @@ export class ArcadeComponent {
       value: MODE_NAMES[this.rules().mode],
     };
     return [
-      // (à plusieurs, un seul mode pour l'instant)
-      ...(this.online() ? [] : [mode]),
+      mode,
       {
         ...{ id: "carte", name: "Carte", icon: "map" },
         value: this.place(),
@@ -312,7 +316,8 @@ export class ArcadeComponent {
       this.save({ ...this.loadout(), map: HORDE_MAPS[0]! });
     }
     this.settle();
-    this.open("carte");
+    // (au salon, la carte est déjà choisie)
+    this.open(this.online() ? "regles" : "carte");
   }
 
   protected pickMine(mine: string) {
@@ -390,8 +395,10 @@ export class ArcadeComponent {
   }
 
   protected rule(rules: MatchRules) {
-    this.rules.set(rules);
-    saveRules(rules);
+    // (le nombre de bots n'est réglé que pour jouer seul)
+    const { bots } = this.online() ? this.saved() : rules;
+    this.saved.set({ ...rules, bots });
+    saveRules(this.saved());
   }
 
   protected tune(settings: Settings) {

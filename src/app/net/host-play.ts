@@ -16,6 +16,7 @@ import {
   packEvent,
   packPose,
 } from "../sim/wire";
+import { packState } from "../sim/wire-modes";
 import {
   PlayerInput,
   World,
@@ -137,6 +138,7 @@ export class HostPlay implements Play {
         stamp(this.time),
         stamp(match?.played ?? 0),
         poses,
+        packState(this.world),
       ]);
     }
   }

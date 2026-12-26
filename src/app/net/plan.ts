@@ -1,10 +1,10 @@
 import { LONGEST_MAP_NAME } from "../craft/read";
 import { Creation, readCreation } from "../game/creations";
 import { fitSet } from "../game/loadout";
-import { MatchRules, readRules } from "../game/match-rules";
+import { MatchRules, onlineRules, readRules } from "../game/match-rules";
 import { drawTroop, fitTroop, troopView } from "../game/troops";
 import { DEFAULT_SET, WeaponSet, readSet } from "../sim/armory";
-import { CASTS, CastId, drawCast } from "../sim/fighter";
+import { CASTS, Camp, CastId, drawCast } from "../sim/fighter";
 import { PRIZES } from "../game/ligue";
 import { BODIES } from "../sim/look";
 import { MapId, drawMap, knownMap } from "../sim/maps";
@@ -26,6 +26,8 @@ export interface Choice {
 
 export interface Player extends Choice {
   readonly name: string;
+  /** Dans les modes à deux camps ; les autres l'ignorent */
+  readonly camp: Camp;
 }
 
 /** Un joueur du salon */
@@ -33,6 +35,9 @@ export interface Seated extends Player {
   /** Sur l'écran de choix */
   readonly busy: boolean;
 }
+
+/** Le camp demandé ; à défaut, le premier : tous ensemble */
+export const readCamp = (value: unknown): Camp => (value === 1 ? 1 : 0);
 
 export const madeOf = ({ id, name, voice, look }: Made): Made => ({
   ...{ id, name, voice, look },
@@ -68,6 +73,7 @@ export function readLobby(value: unknown): readonly Seated[] | null {
   return value.map((player: Partial<Seated> | null, i) => ({
     name: cleanName(player?.name, `Joueur ${i + 1}`),
     ...readChoice(player?.cast, player?.made),
+    camp: readCamp(player?.camp),
     busy: player?.busy === true,
   }));
 }
@@ -90,12 +96,6 @@ export interface Setup {
   /** Ses personnages créés, s'ils sont dans la troupe */
   readonly creations: readonly Made[];
 }
-
-/** À plusieurs, un seul mode pour l'instant */
-export const onlineRules = (rules: MatchRules): MatchRules => ({
-  ...rules,
-  mode: "solo",
-});
 
 /** La partie que l'hôte prépare, telle que le salon la montre */
 export interface Table {
@@ -170,6 +170,7 @@ export function makePlan(
     map: where,
     craft: craft?.stamp ?? null,
     humans,
+    camps: players.map(({ camp }) => camp),
     rules: onlineRules(rules),
     bots: drawTroop(
       fitTroop(troop, where),
@@ -195,11 +196,13 @@ export function readPlan(value: unknown): Plan | null {
   const plan = value as Partial<Plan> | null;
   const set = readSet(plan?.set);
   const map = knownMap(plan?.map);
-  const { seed, humans, bots, craft } = plan ?? {};
+  const { seed, humans, bots, craft, camps } = plan ?? {};
   if (
     typeof seed !== "number" ||
     !Array.isArray(humans) ||
     !Array.isArray(bots) ||
+    !Array.isArray(camps) ||
+    camps.length !== humans.length ||
     humans.length + bots.length > SEATS ||
     !set ||
     !map ||
@@ -215,6 +218,7 @@ export function readPlan(value: unknown): Plan | null {
     rivals.every((one) => one !== null)
     ? {
         ...{ seed, set, map, craft, humans: people, bots: rivals },
+        camps: camps.map(readCamp),
         rules: onlineRules(readRules(plan?.rules)),
       }
     : null;

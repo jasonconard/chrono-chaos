@@ -5,10 +5,11 @@ import { Creation, loadCreations } from "../game/creations";
 import { faceOf, forgetFaces, keepFace } from "../game/faces";
 import { loadLoadout } from "../game/loadout";
 import { SHELF } from "../game/map-shelf";
-import { loadRules } from "../game/match-rules";
+import { loadRules, onlineRules } from "../game/match-rules";
 import { myName } from "../game/my-name";
 import type { Parcel } from "../game/parcel";
 import { fitTroop } from "../game/troops";
+import type { Camp } from "../sim/fighter";
 import { VERSION } from "./config";
 import { type Crate, crateOf, fits } from "./crate";
 import { Face, FaceMail } from "./face-mail";
@@ -24,6 +25,7 @@ import {
   choiceOf,
   madeOf,
   makePlan,
+  readCamp,
   readChoice,
   readLobby,
   readPlan,
@@ -58,6 +60,7 @@ interface Guest {
   name: string | null;
   choice: Choice;
   busy: boolean;
+  camp: Camp;
 }
 
 /** Le personnage que ce joueur apporte */
@@ -123,6 +126,7 @@ export class OnlineService {
   private code = "";
   /** Sur l'écran de choix : les autres le voient */
   private busy = false;
+  private camp: Camp = 0;
   /** Change à chaque essai : les réponses d'un essai abandonné ne comptent plus */
   private attempt = 0;
 
@@ -210,8 +214,10 @@ export class OnlineService {
     const { crate } = this;
     const { choice } = myCast();
     const players = [
-      { name: this.name, ...choice },
-      ...present.map(({ name, choice }) => ({ name: name!, ...choice })),
+      { name: this.name, camp: this.camp, ...choice },
+      ...present.map(({ name, camp, choice }) => ({
+        ...{ name: name!, camp, ...choice },
+      })),
     ];
     const seed = Math.floor(Math.random() * 1e9);
     const plan = makePlan(players, seed, mySetup(crate));
@@ -246,6 +252,19 @@ export class OnlineService {
       this.mail?.send(own ? [own] : []);
     } else {
       void this.prepare();
+    }
+  }
+
+  /** Le joueur change de camp */
+  side(camp: Camp): void {
+    if (this.lobby().step !== "lobby") {
+      return;
+    }
+    this.camp = camp;
+    if (this.host) {
+      this.host.send(true, ["side", camp]);
+    } else {
+      this.show();
     }
   }
 
@@ -291,7 +310,7 @@ export class OnlineService {
   private async pack(): Promise<Crate | null> {
     const { mine } = loadLoadout();
     const map = mine === null ? null : await this.shelf.find(mine);
-    if (!allows(map, "solo")) {
+    if (!allows(map, onlineRules(loadRules()).mode)) {
       return null;
     }
     const [old, me] = [this.crate, myName()];
@@ -311,6 +330,7 @@ export class OnlineService {
     this.arrived.set(null);
     this.box = new MapBox();
     this.busy = false;
+    this.camp = 0;
     this.lobby.set({ step: "connecting" });
     return this.attempt;
   }
@@ -322,6 +342,7 @@ export class OnlineService {
     const guest: Guest = {
       ...{ id, link, mail: new FaceMail(link), maps: new MapMail(link) },
       ...{ name: null, choice: choiceOf(null, null), busy: false },
+      camp: 0,
     };
     this.guests.push(guest);
     link.ready().catch(() => undefined);
@@ -332,6 +353,11 @@ export class OnlineService {
           const [, body, busy, look] = message;
           guest.choice = readChoice(body, look);
           guest.busy = busy === true;
+          this.show();
+          return;
+        }
+        if (type === "side" && guest.name !== null) {
+          guest.camp = readCamp(version);
           this.show();
           return;
         }
@@ -395,7 +421,7 @@ export class OnlineService {
       if (attempt !== this.attempt) {
         return;
       }
-      if (craft !== null && (!parcel || lackOf(parcel.plan, "solo"))) {
+      if (craft !== null && (!parcel || lackOf(parcel.plan, plan.rules.mode))) {
         this.fail("map");
         return;
       }
@@ -410,15 +436,15 @@ export class OnlineService {
   /** Montre qui est là, ici et chez les invités */
   private show(): void {
     const present = this.guests.filter(({ name }) => name !== null);
-    const { name, busy } = this;
+    const { name, busy, camp } = this;
     const { choice, own } = myCast();
     const { crate } = this;
     const { portraits, ...setup } = mySetup(crate);
     const table = tableOf(setup);
     const players: Seated[] = [
-      { name, busy, ...choice },
-      ...present.map(({ name, busy, choice }) => ({
-        ...{ name: name!, busy, ...choice },
+      { name, busy, camp, ...choice },
+      ...present.map(({ name, busy, camp, choice }) => ({
+        ...{ name: name!, busy, camp, ...choice },
       })),
     ];
     const faces: Face[] = [
