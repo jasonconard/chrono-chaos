@@ -6,6 +6,7 @@ import {
   goSound,
   stopSound,
   switchSound,
+  watchSound,
 } from "../audio/works-sounds";
 import type { Haptics } from "../haptics/haptics";
 import type { Effects } from "../render/effects";
@@ -13,6 +14,8 @@ import { WarpFlash } from "../render/works/warp-flash";
 import type { Setting } from "../render/works/matter";
 import { WorksView } from "../render/works-view";
 import type { Fixtures } from "../craft/fixtures";
+import type { Fighter } from "../sim/fighter";
+import { SCREEN } from "../sim/screens";
 import type { Works } from "../sim/works";
 import type { World, WorldEvent } from "../sim/world";
 import { PortalHum } from "./portal-hum";
@@ -20,8 +23,14 @@ import { PortalHum } from "./portal-hum";
 type Of<T extends WorldEvent["type"]> = Extract<WorldEvent, { type: T }>;
 type Point = { readonly x: number; readonly y: number; readonly z: number };
 
+export type WorksEvent = Of<
+  "switch" | "move" | "warp" | "fling" | "watch" | "blind"
+>;
+
 /** Les gouttes de lumière qui jaillissent d'un téléporteur */
 const SPARK = "#28dfff";
+/** Une caméra cassée lâche une volute toutes les (s) */
+const PUFF = 0.28;
 
 /** Ce que les mécanismes partagent avec le reste de l'arène */
 interface Stagehands {
@@ -38,6 +47,9 @@ export class WorksShow {
   readonly flash = new WarpFlash();
   private readonly hum = new PortalHum();
   private readonly spot = new Vector3();
+  /** Ceux qui regardent par une caméra */
+  private readonly seated = new Set<Fighter>();
+  private puff = 0;
 
   constructor(
     private readonly world: World,
@@ -61,9 +73,15 @@ export class WorksShow {
     this.flash.update(dt);
     hum.listen(works, hands.ear());
     hands.sounds.hum(hum.level, hum.pan);
+    this.fume(dt);
   }
 
-  on(event: Of<"switch" | "move" | "warp" | "fling">): void {
+  /** Une nouvelle partie commence */
+  reset(): void {
+    this.seated.clear();
+  }
+
+  on(event: WorksEvent): void {
     switch (event.type) {
       case "switch":
         return this.toggle(event);
@@ -73,6 +91,10 @@ export class WorksShow {
         return this.warp(event);
       case "fling":
         return this.fling(event);
+      case "watch":
+        return this.watch(event);
+      case "blind":
+        return this.blind(event);
     }
   }
 
@@ -123,6 +145,57 @@ export class WorksShow {
     if (who === this.world.me) {
       this.hands.haptics.play("loose");
     }
+  }
+
+  /** Il s'assoit devant un ordinateur, change de caméra, ou se lève */
+  private watch({ who, at }: Of<"watch">): void {
+    const { seated } = this;
+    const name = watchSound(at, seated.has(who));
+    if (at < 0) {
+      seated.delete(who);
+    } else {
+      seated.add(who);
+    }
+    if (who === this.world.me) {
+      this.hands.sounds.play(name);
+      this.hands.haptics.play("swap");
+    } else {
+      this.play(who.body, name, 0.7);
+    }
+  }
+
+  private blind({ at, by }: Of<"blind">): void {
+    const { effects, haptics } = this.hands;
+    const eye = this.eyeOf(at);
+    effects.splat(eye, SPARK);
+    effects.splat(eye, "#dff3f7");
+    effects.smoke(eye);
+    this.play(eye, "blind", 1.3, 12);
+    if (by === this.world.me) {
+      haptics.play("hit");
+    }
+  }
+
+  /** Les caméras cassées fument, tant qu'elles ne sont pas revenues */
+  private fume(dt: number): void {
+    this.puff += dt;
+    if (this.puff < PUFF) {
+      return;
+    }
+    this.puff = 0;
+    const { cameras } = this.works;
+    for (let k = 0; k < cameras.length; k++) {
+      if (cameras[k]!.left > 0) {
+        this.hands.effects.smoke(this.eyeOf(k));
+      }
+    }
+  }
+
+  /** Le milieu de la tête d'une caméra */
+  private eyeOf(at: number): Vector3 {
+    const { x, y, z, yaw } = this.works.cameras[at]!.spot;
+    const out = SCREEN.out / 2;
+    return this.spot.set(x - Math.sin(yaw) * out, y, z - Math.cos(yaw) * out);
   }
 
   private play(at: Point, name: WorksSound, loud = 1, reach?: number): void {

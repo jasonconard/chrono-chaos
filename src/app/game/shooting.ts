@@ -65,7 +65,8 @@ import { allied, isOut, livesLeft } from "../sim/score";
 import { eyeOf } from "../sim/player";
 import type { Mode } from "../sim/stance";
 import { KIT } from "../sim/kits";
-import { manning } from "../sim/turret";
+import { lensOf, screenOf, seated } from "../sim/screens";
+import type { Ray } from "../sim/ray";
 import { stormOf } from "../sim/storm";
 import { THUNDER, thunderOf } from "../sim/thunder";
 import { TRAP, caught } from "../sim/trap";
@@ -77,6 +78,7 @@ import { colossusNews, vigour } from "./colossus-tale";
 import { escortNews } from "./escort-tale";
 import { heistNews } from "./heist-tale";
 import { perilOf } from "./peril";
+import { crushedBy, springNews, trapAlert } from "./surprise-tale";
 import { REPORT } from "./reports";
 import type { ShotHit, World, WorldEvent } from "../sim/world";
 import type { HitMark, Hurt, Notice } from "./hud-state";
@@ -97,6 +99,8 @@ const SKY = 60;
  * que, parti du vrai canon, il se réduirait à un point au milieu du viseur
  */
 const RAY_FROM = new Vector3(0.42, -0.46, -1.8);
+/** Et d'une caméra par laquelle il regarde */
+const UNDER_LENS = new Vector3(0.05, -0.16, -0.35);
 /** Un coup armé au moins autant s'entend comme un coup fort */
 const HEAVY = 0.6;
 
@@ -399,6 +403,8 @@ export class Shooting {
       case "move":
       case "warp":
       case "fling":
+      case "watch":
+      case "blind":
         return this.works?.on(event);
       case "shatter":
         return this.shatter(event);
@@ -478,7 +484,7 @@ export class Shooting {
     keep: number,
   ): void {
     const { me } = this.world;
-    this.hands.root.visible = me.alive && !me.sick;
+    this.hands.root.visible = me.alive && !me.sick && !screenOf(this.world, me);
     this.hands.update(dt, by, me.weapon, keep);
     // (une main sur l'obstacle : l'arme se baisse)
     this.hands.root.position.y = -0.16 * vaulting(me.body.stance);
@@ -613,14 +619,14 @@ export class Shooting {
     this.at(trap!.spot.pulley, "chain", 1.6);
     if (caught(trap, me)) {
       this.haptics.play("land");
-      const text = "Un piège ! Tirez sur la poulie, ou fuyez par la cheminée";
+      const text = trapAlert(trap!.spot);
       // (il ne s'efface qu'une fois dehors, ou le plafond arrêté)
       this.notices.show(
         { id: ++this.count, text },
         () => this.world.me.alive && caught(this.world.trap, this.world.me),
       );
     } else if (by !== me) {
-      this.say(`${by.name} a déclenché le piège du fusil`);
+      this.say(springNews(trap!.spot, by.name));
     }
   }
 
@@ -707,6 +713,7 @@ export class Shooting {
     this.troupe.views.forEach((view) => view.clean());
     this.eject = 0;
     this.arrows.clean();
+    this.works?.reset();
     this.hands.play("Draw", this.world.me.weapon);
   }
 
@@ -782,7 +789,10 @@ export class Shooting {
     const heavy = melee && by.weapon.power > HEAVY;
     const { sound: usual, flash } = REPORT[by.weapon.def.id];
     const sound = heavy ? "swoop" : usual;
-    if (mine) {
+    const lens = lensOf(this.world, by);
+    if (lens) {
+      this.snipe(lens, mine, sound, hit);
+    } else if (mine) {
       this.hands.fire(me.weapon, flash);
       this.sounds.play(sound);
       this.hands.muzzleAt(this.spot);
@@ -794,7 +804,7 @@ export class Shooting {
         this.effects.flash(this.spot);
       }
       if (!melee && hit?.fighter !== me) {
-        this.graze(by, hit);
+        this.graze(hit ?? this.beyond(by, SKY));
       }
     }
     const good = !!hit?.target || (!!hit?.fighter && hit.fighter.safe <= 0);
@@ -839,6 +849,27 @@ export class Shooting {
     }
   }
 
+  /** Un tir d'une caméra : l'éclair et le bruit sont à elle, pas à celui qui est assis */
+  private snipe(
+    { x, y, z, dx, dy, dz }: Ray,
+    mine: boolean,
+    sound: SoundName,
+    hit: ShotHit | null,
+  ): void {
+    if (mine) {
+      // (le tracé part de sous l'œil : dans l'axe, on ne le verrait pas)
+      this.sounds.play(sound);
+      this.stage.camera.localToWorld(this.spot.copy(UNDER_LENS));
+      return;
+    }
+    this.at({ x, z }, sound, 0.8);
+    this.effects.flash(this.spot.set(x, y, z));
+    if (hit?.fighter !== this.world.me) {
+      const end = { x: x + dx * SKY, y: y + dy * SKY, z: z + dz * SKY };
+      this.graze(hit ?? end);
+    }
+  }
+
   /** Le bout d'un tir parti dans le ciel, depuis `spot` */
   private beyond({ body: { yaw, pitch } }: Fighter, far: number) {
     const { x, y, z } = this.spot;
@@ -851,12 +882,11 @@ export class Shooting {
   }
 
   /** Un tir manqué de peu siffle à l'oreille, du côté où il passe */
-  private graze(by: Fighter, hit: ShotHit | null): void {
+  private graze(to: { x: number; y: number; z: number }): void {
     const { me } = this.world;
     if (!me.alive || this.whizRest > 0) {
       return;
     }
-    const to = hit ?? this.beyond(by, SKY);
     const ear = eyeOf(me.body, { x: 0, y: 0, z: 0 });
     const near = whizOf(this.spot, to, ear);
     if (near.volume > 0) {
@@ -1175,9 +1205,9 @@ export class Shooting {
       this.sounds.cry(me.id, voiceIn(me), { dead, mine: true }, 0.8);
       this.haptics.play(dead ? "die" : "hurt");
       if (dead) {
-        const fell = this.world.trap ? "le plafond" : "le lustre";
+        const fell = crushedBy(this.world, me);
         const mine = crush
-          ? this.world.trap
+          ? fell === "le plafond"
             ? "Le plafond a eu le dernier mot !"
             : "Vous avez pris votre lustre sur la tête !"
           : burn
@@ -1209,7 +1239,7 @@ export class Shooting {
       this.haptics.play(dead ? "down" : "hit");
       if (dead) {
         const text = crush
-          ? `${who.name} : aplati par ${this.world.trap ? "le plafond" : "le lustre"} !`
+          ? `${who.name} : aplati par ${crushedBy(this.world, who)} !`
           : ally
             ? `Aïe ! ${who.name} était avec vous`
             : `Vous avez eu ${who.name} !`;
@@ -1384,9 +1414,14 @@ export class Shooting {
   private reload(by: Fighter): void {
     const mine = by === this.world.me;
     const { charge, trap, hold } = by.weapon.def;
-    if (manning(this.world, by)) {
-      // (elle n'a rien à recharger : elle s'est bloquée)
-      this.from(by, "fizz");
+    if (seated(this.world, by)) {
+      // (il n'y a rien à recharger : elle s'est bloquée)
+      const lens = mine ? null : lensOf(this.world, by);
+      if (lens) {
+        this.at(lens, "fizz");
+      } else {
+        this.from(by, "fizz");
+      }
       if (mine) {
         this.haptics.play("reload");
         this.say("Surchauffe !");
