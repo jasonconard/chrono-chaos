@@ -1,3 +1,4 @@
+import { CASTLE_PIECES } from "./pieces-castle";
 import { TOWER_PIECES } from "./pieces-tower";
 
 /**
@@ -37,4 +38,8 @@ export const TOWN_PIECES: readonly string[] = [
 ];
 
 /** Les objets de tous les univers dont le kit est prêt */
-export const PIECES: readonly string[] = [...TOWN_PIECES, ...TOWER_PIECES];
+export const PIECES: readonly string[] = [
+  ...TOWN_PIECES,
+  ...TOWER_PIECES,
+  ...CASTLE_PIECES,
+];

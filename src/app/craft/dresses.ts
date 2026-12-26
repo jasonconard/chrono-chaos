@@ -1,5 +1,6 @@
 import type { Block } from "../sim/room";
 import type { Era, Hall, Part, Top } from "./blueprint";
+import { CASTLE_DRESSES, CASTLE_FINISHES } from "./dresses-castle";
 import { TOWER_DRESSES, TOWER_FINISHES } from "./dresses-tower";
 
 /**
@@ -219,6 +220,7 @@ const TOWN_DRESSES: Readonly<Record<string, Dress>> = {
 export const DRESSES: Readonly<Record<string, Dress>> = {
   ...TOWN_DRESSES,
   ...TOWER_DRESSES,
+  ...CASTLE_DRESSES,
 };
 
 /** Ce qui remplace une partie d'un habillage, sans toucher au reste */
@@ -344,10 +346,26 @@ const TOWN_FINISHES: Readonly<Record<Part, Readonly<Record<string, Finish>>>> =
 export const FINISHES: Readonly<
   Record<Part, Readonly<Record<string, Finish>>>
 > = {
-  walls: { ...TOWN_FINISHES.walls, ...TOWER_FINISHES.walls },
-  floor: { ...TOWN_FINISHES.floor, ...TOWER_FINISHES.floor },
-  ceiling: { ...TOWN_FINISHES.ceiling, ...TOWER_FINISHES.ceiling },
-  facade: { ...TOWN_FINISHES.facade, ...TOWER_FINISHES.facade },
+  walls: {
+    ...TOWN_FINISHES.walls,
+    ...TOWER_FINISHES.walls,
+    ...CASTLE_FINISHES.walls,
+  },
+  floor: {
+    ...TOWN_FINISHES.floor,
+    ...TOWER_FINISHES.floor,
+    ...CASTLE_FINISHES.floor,
+  },
+  ceiling: {
+    ...TOWN_FINISHES.ceiling,
+    ...TOWER_FINISHES.ceiling,
+    ...CASTLE_FINISHES.ceiling,
+  },
+  facade: {
+    ...TOWN_FINISHES.facade,
+    ...TOWER_FINISHES.facade,
+    ...CASTLE_FINISHES.facade,
+  },
 };
 
 /** Du dehors vers le dedans : sur la matière du mur, l'intérieur a le dernier mot */

@@ -2,7 +2,7 @@ import type { Era } from "../craft/blueprint";
 
 /** Le nom des fichiers de chaque univers : ses pièces (.glb) et sa planche (.webp) */
 const NAMES: Readonly<Partial<Record<Era, string>>> = {
-  ...{ town: "western", tower: "tower" },
+  ...{ town: "western", tower: "tower", castle: "castle" },
 };
 const at = (name: string) => `assets/kit/${name}`;
 /** Les murs des bâtiments western, peints sur la même planche */

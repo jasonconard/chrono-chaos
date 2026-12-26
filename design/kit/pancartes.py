@@ -35,4 +35,10 @@ def tower_post(box,image):
 def tower_wall(box,image):
     """une plaque de service : blanche, un bandeau, quatre entretoises"""
     box((-.6,-.27,.02),(.6,.27,.04),'white'); box((-.6,.27,.018),(.6,.34,.044),'blue'); [box((x-.02,y-.02,0),(x+.02,y+.02,.05),'chrome','N') for x in(-.55,.55) for y in(-.23,.305)]
-SIGNS=dict(western=dict(pancarte=western_post,plaque=western_wall),tower=dict(pancarte=tower_post,plaque=tower_wall))
+def castle_post(box,image):
+    """un poteau de bois, un panneau de parchemin sous un petit toit"""
+    box((-.05,0,-.05),(.05,1.66,.05),'dark','B'); box((-.56,1,-.06),(.56,1.54,.06),'parchment'); [box((-.6,y,-.07),(.6,y+.05,.07),'wood') for y in(.96,1.53)]; box((-.66,1.6,-.13),(.66,1.66,.13),'slate')
+def castle_wall(box,image):
+    """un parchemin cloue sur une planche de fer"""
+    box((-.64,-.31,0),(.64,.31,.03),'dark','N'); box((-.6,-.27,.03),(.6,.27,.045),'parchment','N'); [box((x-.03,y-.03,.03),(x+.03,y+.03,.06),'iron','N') for x in(-.58,.58) for y in(-.25,.25)]
+SIGNS=dict(castle=dict(pancarte=castle_post,plaque=castle_wall),western=dict(pancarte=western_post,plaque=western_wall),tower=dict(pancarte=tower_post,plaque=tower_wall))

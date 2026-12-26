@@ -557,6 +557,105 @@ const BY_HAND = {
   ...TOWER,
 };
 
+/** Une table : son plateau, de tant à tant, et ses quatre pieds */
+const table4 = ([x, z], [low, high], [fx, fz], size = 0.1) => [
+  ...feet(fx, fz, size, low),
+  [-x, low, -z, x, high, z],
+];
+/** Les objets du château : pieds de table perdus, ronds arrêtés au carré, ou oubliés */
+const CASTLE = {
+  "castle/trone": {
+    hull: [-0.73, 0, -0.37, 0.73, 1.95, 0.35],
+    boxes: [
+      [-0.7, 0, -0.35, 0.7, 0.58, 0.35],
+      [-0.7, 0.58, -0.35, 0.7, 1.95, -0.2],
+      ...[-0.7, 0.6].map((x) => [x, 0.58, -0.2, x + 0.1, 0.85, 0.35]),
+      ...[-0.73, 0.51].map((x) => [x, 1.95, -0.35, x + 0.22, 2.25, -0.18]),
+    ],
+  },
+  "castle/table-banquet": {
+    hull: [-0.52, 0, -1.42, 0.52, 0.96, 1.42],
+    boxes: table4([0.52, 1.42], [0.7, 0.96], [0.44, 1.32]),
+  },
+  "castle/table-cuisine": {
+    hull: [-1.1, 0, -0.55, 1.1, 0.95, 0.55],
+    boxes: table4([1.1, 0.55], [0.85, 0.95], [1.04, 0.49]),
+  },
+  "castle/table-mage": {
+    hull: [-0.6, 0, -0.4, 0.6, 0.95, 0.4],
+    boxes: table4([0.6, 0.4], [0.85, 0.95], [0.54, 0.32]),
+  },
+  "castle/benitier": {
+    boxes: [
+      [-0.2, 0, -0.2, 0.2, 0.75, 0.2],
+      ...disc([0.27, 0.27], [0.75, 1], 2),
+    ],
+  },
+  "castle/baratte": { boxes: disc([0.18, 0.18], [0, 0.7], 2) },
+  "castle/globe": {
+    boxes: [
+      [-0.18, 0, -0.19, 0.2, 0.45, 0.19],
+      ...disc([0.25, 0.25], [0.45, 1.01], 2),
+    ],
+  },
+  "castle/cierges": {
+    hull: [-0.45, 0, -0.14, 0.45, 1.05, 0.1],
+    boxes: [
+      ...[-0.38, 0.34].map((x) => [x, 0, -0.03, x + 0.04, 0.7, 0.03]),
+      [-0.45, 0.7, -0.12, 0.45, 1, 0.1],
+    ],
+  },
+  "castle/fontaine": {
+    hull: null,
+    boxes: [
+      ...disc([1.33, 1.33], [0, 0.82], 3),
+      [-0.3, 0.82, -0.3, 0.3, 1.7, 0.3],
+      ...disc([0.63, 0.63], [1.7, 1.96], 2),
+      [-0.16, 1.96, -0.26, 0.34, 2.79, 0.26],
+    ],
+  },
+  // (sa corde, qui partait vers la herse, est retirée : design/kit/castle.py)
+  "castle/treuil": {
+    hull: [-0.93, 0, -0.44, 0.93, 0.95, 0.44],
+    boxes: [
+      ...[-0.86, 0.74].map((x) => [x, 0, -0.4, x + 0.12, 0.95, 0.4]),
+      [-0.74, 0.32, -0.28, 0.74, 0.9, 0.28],
+    ],
+  },
+  "castle/pilori": {
+    hull: [-0.65, 0, -0.06, 0.65, 1.86, 0.74],
+    boxes: [
+      ...[-0.4, 0.24].map((x) => [x, 0, -0.06, x + 0.16, 1.98, 0.06]),
+      [-0.5, 1.35, -0.06, 0.5, 1.85, 0.06],
+      [-0.15, 0.3, 0.15, 0.15, 1.3, 0.27],
+      [-0.12, 1.3, 0.08, 0.12, 1.75, 0.36],
+      [-0.65, 0.03, 0.69, 0.65, 0.57, 0.74],
+    ],
+  },
+  "castle/etal": {
+    hull: [-1.3, 0, -0.5, 1.3, 1.09, 0.5],
+    boxes: [
+      ...feet(1.24, 0.42, 0.1, 0.95),
+      [-1.28, 0.5, -0.48, 1.28, 0.95, -0.44],
+      [-1.3, 0.95, -0.5, 1.3, 1.07, 0.5],
+      ...[-1.28, 1.22].map((x) => [x, 1.07, -0.48, x + 0.06, 2.5, -0.42]),
+      ...[-1.28, 1.22].map((x) => [x, 1.07, 0.42, x + 0.06, 2.5, 0.48]),
+      [-1.4, 2.45, -0.8, 1.4, 2.6, -0.1],
+      [-1.4, 2.55, -0.1, 1.4, 2.75, 0.65],
+    ],
+  },
+  "castle/pancarte": {
+    hull: [-0.6, 0, -0.085, 0.6, 1.66, 0.085],
+    boxes: [
+      [-0.05, 0, -0.05, 0.05, 0.96, 0.05],
+      [-0.6, 0.96, -0.085, 0.6, 1.58, 0.085],
+      [-0.66, 1.58, -0.13, 0.66, 1.66, 0.13],
+    ],
+  },
+};
+/** Ceux que la bibliothèque laisse traverser, ou n'a pas : arrêtés quand même */
+const MADE = "benitier baratte globe cierges pancarte".split(" ");
+
 const round = (v) => Math.round(v * 1000) / 1000;
 const all = {};
 const notes = [];
@@ -572,7 +671,7 @@ for (const map of catalogue.cartes.map((one) => one.id ?? one)) {
     const solid = decompose(grid).map((box) =>
       box.map((v, k) => round(low[k % 3] + v * h[k % 3])),
     );
-    const hand = BY_HAND[piece.cle];
+    const hand = BY_HAND[piece.cle] ?? CASTLE[piece.cle];
     const boxes =
       hand?.boxes?.map((box) => box.map(round)) ??
       solid.filter((box) => !lattice(faces, box));
@@ -616,7 +715,18 @@ const TOTEM = {
     [-0.56, 1, -0.05, 0.56, 1.62, 0.05],
   ],
 };
-const known = { ...all, "town/pancarte": POST, "tower/pancarte": TOTEM };
+const known = {
+  ...{ ...all, "town/pancarte": POST, "tower/pancarte": TOTEM },
+  ...Object.fromEntries(
+    MADE.map((id) => [
+      `castle/${id}`,
+      {
+        ...CASTLE[`castle/${id}`],
+        boxes: CASTLE[`castle/${id}`].boxes.map((box) => box.map(round)),
+      },
+    ]),
+  ),
+};
 const shapes = Object.fromEntries(
   KITS.flatMap(({ map, pre, pieces }) =>
     pieces

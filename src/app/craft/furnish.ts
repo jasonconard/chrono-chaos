@@ -81,25 +81,51 @@ const TOWER: Readonly<Record<string, string>> = {
   site: "gravats sacs-ciment pots-peinture touret cone brouette caisse-bois poutrelles bache bidons",
   roof: "jardiniere pigeon caisse-bois touret telescope cone bidons",
 };
+/** Et pour le château, sans les « castle/ » */
+const CASTLE: Readonly<Record<string, string>> = {
+  keep: "armure-calecon tonneau-lances ecu banniere ratelier-lances tonneau caisse banc tenture",
+  hall: "armure-calecon ecu banniere tenture trophee-poule buffet cierges banc portrait",
+  chamber: "portrait tenture valises globe buffet tabouret cierges ecu livres",
+  chapel: "benitier cierges rosace banniere banc-chapelle corde-cloche",
+  kitchen:
+    "tonneau legumes sac seau baratte jambon-pendu casseroles etagere-murale buffet tabouret",
+  library: "bibliotheque globe parchemins cierges portrait longue-vue tabouret",
+  mage: "chaudron parchemins globe longue-vue bibliotheque crocodile etagere-murale balai",
+  armory:
+    "ratelier-lances tonneau-lances armure-calecon ecu boulets caisse selle banniere",
+  jail: "squelette boulet-prisonnier chaines-murales plumeaux seau fantome tabouret cage chaine",
+  cellar: "tonneau foudre sac caisse seau corde-murale balai legumes echelle",
+  stable: "fagot selle seau fumier pelle corde-murale sac legumes oie",
+  court:
+    "oie fagot etal fontaine tonneau boulets epouvantail pilori fumier vache-blason bonhomme caisse",
+  rampart:
+    "boulets chaudron-siege epouvantail tonneau-lances bonhomme caisse charrue-echelle flaque corde",
+};
+const prefixed = (era: Era, lists: Readonly<Record<string, string>>) =>
+  Object.fromEntries(
+    Object.entries(lists).map(([dress, list]) => [
+      `${era}/${dress}`,
+      list.replace(/\S+/g, `${era}/$&`),
+    ]),
+  );
 const ALONE: Readonly<Record<string, string>> = {
   ...TOWN,
-  ...Object.fromEntries(
-    Object.entries(TOWER).map(([dress, list]) => [
-      `tower/${dress}`,
-      list.replace(/\S+/g, "tower/$&"),
-    ]),
-  ),
+  ...prefixed("tower", TOWER),
+  ...prefixed("castle", CASTLE),
 };
 /** De quoi éclairer : une grande salle, puis les autres */
 const LIGHTS: Readonly<Partial<Record<Era, readonly [string, string]>>> = {
   town: ["lustre-roue", "lanterne"],
   tower: ["tower/plafonnier", "tower/neon"],
+  castle: ["castle/lustre", "castle/torche"],
 };
 /** Il peut y en avoir plusieurs ; du reste, un seul suffit à une salle */
 const MANY: ReadonlySet<string> = new Set(
   (
     "tonneau sac cactus touffe-seche pierre poule tower/bureau-poste tower/cone " +
-    "tower/wc tower/jardiniere tower/pigeon tower/serveurs tower/cartons"
+    "tower/wc tower/jardiniere tower/pigeon tower/serveurs tower/cartons " +
+    "castle/tonneau castle/sac castle/caisse castle/oie castle/banc " +
+    "castle/bonhomme castle/bibliotheque"
   ).split(" "),
 );
 const SEVERAL = 3;

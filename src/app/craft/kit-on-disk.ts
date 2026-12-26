@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 /** Pour les tests : les kits et leurs bâtiments, bout à bout, comme le jeu les charge */
 export function kitOnDisk(): ArrayBuffer {
-  const files = ["western", "western-houses", "tower"].map(
+  const files = ["western", "western-houses", "tower", "castle"].map(
     (name) => readFileSync(`src/assets/kit/${name}.glb`) as Uint8Array,
   );
   const whole = new Uint8Array(
