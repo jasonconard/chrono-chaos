@@ -173,7 +173,7 @@ const atDoor = (lattice: Lattice, box: Box, level: number): boolean =>
   );
 
 /** Dans un mur, le montant d'une porte, une balustrade ou un poteau */
-const inWall = (lattice: Lattice, box: Box, level: number): boolean =>
+export const inWall = (lattice: Lattice, box: Box, level: number): boolean =>
   readyOf(lattice).posts.some((post) => overlaps(post, box)) ||
   someEdge(
     ...([lattice, box, level, 0] as const),

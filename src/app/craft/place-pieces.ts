@@ -95,6 +95,8 @@ const QUARTERS = [
 const odd = (n: number) => Math.abs(n % 2);
 /** Jusqu'où un objet est accroché à un mur, depuis la ligne de la grille (m) */
 const HOOK = 0.5;
+/** Sous un mur, le bord d'un plancher avance comme son soubassement, de 21 cm */
+const PROUD = [1, 1, 1.2] as const;
 
 /**
  * La liste des pièces à souder pour dessiner une carte, dans le repère du monde. Elle
@@ -557,7 +559,10 @@ class Placer {
         const clip = this.ends(axis, i, j, near, 1, (ti, tj) =>
           lattice.roofed(level, ti, tj),
         );
-        place("rive", dress, { clip });
+        const above = lattice.edge(level + 1, axis, i, j);
+        place("rive", dress, {
+          ...{ clip, scale: walled(above.kind) ? PROUD : undefined },
+        });
       }
       if (!mine?.floor && other?.floor && other.hall !== GROUND) {
         place("seuil", dress);
@@ -745,7 +750,11 @@ class Placer {
     if (count === 1 && level >= 0) {
       // (le coin d'un plancher, du côté opposé à sa case ; sous terre, ce serait celui du terrain)
       const { turn } = QUARTERS[(roofs.indexOf(true) + 2) % 4]!;
-      this.put("rive-angle", i, y, j, turn, this.near(level, i, j));
+      const above = around(lattice, level + 1, i, j);
+      const under = above.some(({ edge }) => walled(edge.kind));
+      this.put("rive-angle", i, y, j, turn, this.near(level, i, j), {
+        scale: under ? [PROUD[2], 1, PROUD[2]] : undefined,
+      });
     }
     if (this.posts.some((p) => p.x === i && p.z === j && p.y === y)) {
       return;

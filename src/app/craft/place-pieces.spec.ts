@@ -1,4 +1,4 @@
-import { type Blueprint, type Hall, STOREY } from "./blueprint";
+import { type Blueprint, HALF, type Hall, STOREY } from "./blueprint";
 import { Lattice } from "./lattice";
 import { placePieces } from "./place-pieces";
 
@@ -57,6 +57,22 @@ describe("les pièces à poser", () => {
     );
     expect(made["balustrade"]).toBe(4);
     expect(made).toMatchObject({ chaine: 1, "lustre-roue": 1 });
+  });
+
+  it("avance le bord d'un porche jusqu'au pied du mur posé dessus", () => {
+    const porch = { ...room, dress: "porch", walls: { s: "none" } } as const;
+    const out = (halls: Hall[]) => {
+      const placed = placePieces(new Lattice(plan(halls, { ground })));
+      const south = placed.filter(
+        ({ piece, turn, y }) => piece === "rive" && turn === 0 && y === 0,
+      );
+      expect(south.length).toBe(4);
+      return new Set(south.map(({ scale }) => scale?.[2] ?? 1));
+    };
+    expect(out([porch])).toEqual(new Set([1]));
+    // (son soubassement sort de 21 cm : on verrait dedans par-dessous)
+    const [reach] = out([porch, { ...room, level: 1 }]);
+    expect(HALF * reach!).toBeCloseTo(0.21);
   });
 
   it("ne laisse pas de bout de plancher aux coins d'un terrain, au-dessus d'une cave", () => {
