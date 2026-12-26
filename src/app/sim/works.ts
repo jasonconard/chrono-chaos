@@ -57,6 +57,10 @@ export interface WorksSpec {
   readonly springs: readonly SpringSpot[];
   /** Ce qui éteint les circuits de lampes 1, 2 et 3 */
   readonly lamps: readonly [Wired, Wired, Wired];
+  /** Ce qui allume la tourelle, décroche le lustre et lâche le plafond piégé */
+  readonly turret?: Wired;
+  readonly lustre?: Wired;
+  readonly trap?: Wired;
 }
 
 /** Un déclencheur pendant une partie */

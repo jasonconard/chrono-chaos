@@ -242,6 +242,8 @@ export const SWITCHES = ["button", "target", "plate"] as const;
 export const MACHINES = [
   ...(["door", "gate", "secret"] as const),
   ...(["platform", "portal", "spring"] as const),
+  // Une mitrailleuse, un lustre qui tombe, un plafond qui descend : un de chaque au plus
+  ...(["turret", "lustre", "ceiling"] as const),
 ] as const;
 export type GadgetKind = (typeof SWITCHES)[number] | (typeof MACHINES)[number];
 

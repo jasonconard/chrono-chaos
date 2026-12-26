@@ -22,14 +22,16 @@ import type { Lattice } from "./lattice";
 import { eraOf } from "./rims";
 
 /** À quelle hauteur s'accroche ce qui va au mur (m) */
-export const HUNG = { button: 1.25, target: 2.1 } as const;
+export const HUNG = { button: 1.25, target: 2.1, ceiling: 1.5 } as const;
 /** Une porte dans son passage : largeur, hauteur et épaisseur (m) */
 export const LEAF = { wide: 2 - 2 * HALF, high: 2.5, thick: 0.14 } as const;
 /** Le côté d'une dalle, d'un téléporteur, d'un tremplin (m) */
-export const PAD = { plate: 1, portal: 1.2, spring: 1.1 } as const;
+export const PAD = {
+  ...{ plate: 1, portal: 1.2, spring: 1.1, turret: 1.8 },
+} as const;
 
 /** Où regarde ce côté (rad) : 0 au nord, vers -z */
-const YAW: Readonly<Record<Side, number>> = {
+export const YAW: Readonly<Record<Side, number>> = {
   ...{ n: 0, w: Math.PI / 2, s: Math.PI, e: -Math.PI / 2 },
 };
 
@@ -100,6 +102,11 @@ export function worksOf(
       springs.push({ ...at(one), style, to: at(end), by: wired(one) });
     }
   }
+  /** Ce qui commande l'unique mécanisme de cette sorte */
+  const only = (kind: GadgetKind) => {
+    const one = gadgets.find((gadget) => gadget.kind === kind);
+    return one ? wired(one) : [];
+  };
   const lamps = (circuit: 1 | 2 | 3) =>
     by((one) => "lamps" in one && one.lamps === circuit);
   return {
@@ -109,5 +116,7 @@ export function worksOf(
     }),
     ...{ movers, portals, springs },
     lamps: [lamps(1), lamps(2), lamps(3)],
+    ...{ turret: only("turret"), lustre: only("lustre") },
+    trap: only("ceiling"),
   };
 }

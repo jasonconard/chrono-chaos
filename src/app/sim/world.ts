@@ -165,7 +165,7 @@ import type { ShotHit } from "./trace";
 import { createWorks, leafAt, resetWorks, setLeaf, stepMovers } from "./movers";
 import { stepPads } from "./pads";
 import { buttonAt, setSwitch, shootSwitches, stepSwitches } from "./switches";
-import type { Works } from "./works";
+import { type Works, isLive } from "./works";
 import {
   WeaponDef,
   damageAt,
@@ -690,6 +690,10 @@ export function stepWorld(
   }
   stepTwists(world, dt, emit);
   stepSwitches(world, dt, emit);
+  if (world.turret && world.works) {
+    const { spec } = world.works;
+    world.turret.live = isLive(world.works, spec.turret ?? []);
+  }
   stepMovers(world, dt, emit);
   for (const fighter of fighters) {
     stepFighter(fighter, dt);
@@ -831,7 +835,7 @@ function act(
   // (trop grand pour s'abriter)
   wish.cover &&= !fighter.giant;
   let seat = manning(world, fighter) ? world.turret : null;
-  if (seat && (fighter.sick || wish.use || wish.jump)) {
+  if (seat && (fighter.sick || !seat.live || wish.use || wish.jump)) {
     dismount(seat);
     seat = null;
     wish.use = false;

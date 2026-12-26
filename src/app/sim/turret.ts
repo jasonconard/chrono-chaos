@@ -16,6 +16,8 @@ export interface TurretSpot {
 
 /** Une mitrailleuse fixe. Une seule place, et un canon qui chauffe. */
 export interface Turret extends TurretSpot {
+  /** Allumée : sans fil, ou quand son déclencheur la commande */
+  live: boolean;
   by: Fighter | null;
   /** Ses balles comptent ce qu'elle peut encore tirer avant de surchauffer */
   readonly weapon: Weapon;
@@ -55,7 +57,7 @@ export const createTurret = (
 ): Turret | null =>
   spot && !online
     ? {
-        ...{ ...spot, by: null, own: null, rest: 0, cooled: 0 },
+        ...{ ...spot, by: null, own: null, rest: 0, cooled: 0, live: true },
         weapon: createWeapon(TURRET_GUN),
       }
     : null;
@@ -68,6 +70,7 @@ export const manning = ({ turret }: Post, who: Fighter): boolean =>
 /** Il peut s'y installer d'ici */
 export const turretNear = ({ turret }: Post, who: Fighter): boolean =>
   turret !== null &&
+  turret.live &&
   turret.by === null &&
   who.alive &&
   !who.sick &&

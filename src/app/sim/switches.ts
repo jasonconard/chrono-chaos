@@ -1,5 +1,6 @@
 import type { Fighter } from "./fighter";
 import type { Ray } from "./ray";
+import { rouse } from "./surprises";
 import type { Switch } from "./works";
 import type { World, WorldEvent } from "./world";
 
@@ -21,18 +22,19 @@ export const SWITCH = {
 
 /** Bascule un déclencheur ; faux s'il l'est déjà */
 export function setSwitch(
-  { works }: World,
+  world: World,
   at: number,
   on: boolean,
   by: Fighter,
   emit: Emit,
 ): boolean {
-  const one = works?.switches[at];
+  const one = world.works?.switches[at];
   if (!one || one.on === on) {
     return false;
   }
   one.on = on;
   emit({ type: "switch", by, at, on });
+  rouse(world, at, by, emit);
   return true;
 }
 

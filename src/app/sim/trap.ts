@@ -22,8 +22,8 @@ export interface TrapSpot {
   readonly gates: readonly DoorSpot[];
   /** La poulie au mur : un tir la bloque */
   readonly pulley: Point;
-  /** Où fuit un bot pris dedans */
-  readonly out: Point;
+  /** Où fuit un bot pris dedans ; sans issue, il tire sur la poulie */
+  readonly out?: Point;
 }
 
 export const TRAP = {

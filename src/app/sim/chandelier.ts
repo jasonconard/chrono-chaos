@@ -23,6 +23,8 @@ export interface Chandelier {
   readonly floor: number;
   readonly hung: number;
   readonly radius: number;
+  readonly chain?: number;
+  readonly top?: number;
   mode: "hung" | "fall" | "down" | "rise";
   /** Hauteur du bas (m), et vitesse de chute */
   y: number;
@@ -64,8 +66,8 @@ function touches(one: Chandelier, ray: Ray, far: number): boolean {
     t > 0 &&
     t <= far &&
     gap <= LUSTRE.ease &&
-    y > one.y + LUSTRE.chain &&
-    y < LUSTRE.top
+    y > one.y + (one.chain ?? LUSTRE.chain) &&
+    y < (one.top ?? LUSTRE.top)
   );
 }
 
