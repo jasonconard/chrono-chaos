@@ -36,6 +36,8 @@ const SINGLES = { each: 9, least: 2, most: 9 } as const;
 const LIGHT = { wheel: 8, lantern: 5, roomy: 30, narrow: 4 } as const;
 /** Une torche au mur tous les tant de mètres ; là où il fait sombre ; et ce qu'elle se décale */
 const TORCH = { each: 5, dim: 6, slide: 0.5, off: 0.5 } as const;
+/** Un lampadaire tous les tant de mètres, à tant du mur ; au-delà, des deux côtés */
+const POST = { each: 6, off: 0.7, wide: 14 } as const;
 /** Combien de places on essaie pour un lot, et pour un objet seul */
 const TRIES = { lots: 60, good: 8, singles: 12 } as const;
 /** Libre autour d'une arme, d'un départ ou d'un soin (m) */
@@ -107,28 +109,28 @@ const CASTLE: Readonly<Record<string, string>> = {
 };
 /** Et pour la villa, sans les « manor/ » */
 const VILLA: Readonly<Record<string, string>> = {
-  hall: "armure buste statue console porte-manteau horloge-parquet portrait miroir plante-geante harpe",
+  hall: "armure buste statue console porte-manteau horloge-parquet portrait miroir plante-geante bete-empaillee",
   salon:
-    "fauteuil meridienne gramophone tapis-rond rocking-chair pendule portrait trophee plante-geante globe",
+    "fauteuil meridienne gramophone tapis-rond rocking-chair pendule portrait trophee plante-geante journaux",
   library:
-    "globe planetaire lutrin fauteuil livres-tas telescope portrait buste pendule cadre",
+    "globe planetaire lutrin fauteuil livres-tas telescope secretaire coffre-fort buste pendule cadre",
   bedroom:
     "coiffeuse malle paravent miroir pantoufles cheval-bascule maison-poupee armoire papillons coucou",
   sixties:
-    "television fauteuil tapis-rond gramophone radiateur porte-manteau miroir coucou",
+    "lit-rond television fauteuil tapis-rond gramophone radiateur porte-manteau miroir coucou pantoufles",
   kitchen:
-    "frigo evier vaisselier fourneau panier-suspendu etagere-murale seau coucou",
-  bath: "baignoire douche toilettes canard miroir radiateur seau",
+    "frigo evier vaisselier fourneau panier-suspendu etagere-murale seau coucou caisses-vin",
+  bath: "baignoire douche toilettes canard miroir radiateur seau journaux",
   attic:
-    "malle cheval-bascule maison-poupee livres-tas fauteuil-roulant paravent journaux mobile lit-enfant trou-souris",
-  lab: "classeur paillasse cuves ordinateur table-operation chauffe-eau seau",
-  crypt: "sarcophage niche-crypte statue lutrin seau mobile",
+    "malle cheval-bascule maison-poupee livres-tas fauteuil-roulant paravent journaux mobile lit-enfant trou-souris sablier-geant",
+  lab: "classeur paillasse cuves ordinateur machine cage-hamster chauffe-eau seau",
+  crypt: "sarcophage niche-crypte statue lutrin seau mobile malle",
   mine: "wagonnet malle caisses-vin seau champignons",
   glasshouse:
     "grand-pot plante-geante plante-carnivore table-botanique panier-suspendu champignons seau",
   garden:
-    "haie tombe terre-tombe arbre-mort champignons touffe-herbe niche gargouille grand-pot puits",
-  yard: "voiture fontaine haie niche lampadaire caisses-vin feuilles-mortes gargouille champignons grand-pot",
+    "haie tombe terre-tombe arbre-mort champignons touffe-herbe niche gargouille grand-pot puits feuilles-mortes",
+  yard: "voiture fontaine haie niche puits caisses-vin feuilles-mortes gargouille champignons grand-pot",
 };
 const prefixed = (era: Era, lists: Readonly<Record<string, string>>) =>
   Object.fromEntries(
@@ -149,6 +151,18 @@ const LIGHTS: Readonly<Partial<Record<Era, readonly [string, string]>>> = {
   tower: ["tower/plafonnier", "tower/neon"],
   castle: ["castle/lustre", "castle/torche"],
   manor: ["manor/lustre", "manor/applique"],
+};
+/** Là, pas celles de l'univers : une grande salle, puis les autres */
+const OWN_LIGHTS: Readonly<Record<string, readonly [string, string]>> = {
+  "manor/lab": ["manor/neon", "manor/neon"],
+  "manor/crypt": ["manor/lampe-cave", "manor/chandelle-murale"],
+  "manor/mine": ["manor/lampe-cave", "manor/lampe-cave"],
+  "manor/attic": ["manor/lampe-cave", "manor/lampe-cave"],
+  "manor/glasshouse": ["manor/lampe-cave", "manor/lampe-cave"],
+  "manor/sixties": ["manor/suspension", "manor/suspension"],
+  "manor/kitchen": ["manor/suspension", "manor/suspension"],
+  "manor/yard": ["manor/lampadaire", "manor/lampadaire"],
+  "manor/garden": ["manor/lampadaire", "manor/lampadaire"],
 };
 /** Celles qui éclairent loin */
 const WHEELS = new Set(["lustre-roue", "castle/lustre", "manor/lustre"]);
@@ -251,8 +265,13 @@ class Room {
     const roomy = this.area >= LIGHT.roomy && Math.min(w, d) >= LIGHT.narrow;
     const gloomy = GLOOMY.has(this.dress);
     const wheel = roomy && !gloomy && !PLAIN.has(this.dress);
-    const all = LIGHTS[eraIn(this.dress)] ?? LIGHTS.town!;
+    const all =
+      OWN_LIGHTS[this.dress] ?? LIGHTS[eraIn(this.dress)] ?? LIGHTS.town!;
     const lamps = wheel ? all : all.slice(1);
+    if (objectOf(lamps[0]!)!.hold === "floor") {
+      this.posts(lamps[0]!);
+      return;
+    }
     if (objectOf(lamps[0]!)!.hold === "wall") {
       this.sconces(lamps[0]!, all[0]);
       return;
@@ -311,6 +330,52 @@ class Room {
     }
   }
 
+  /** Des lampadaires le long des deux grands côtés, l'un après l'autre, hors du chemin */
+  private posts(piece: string): void {
+    const { x, z, w, d } = this.hall;
+    const flat = w >= d;
+    const [long, wide] = flat ? [w, d] : [d, w];
+    const count = Math.max(1, Math.round(long / POST.each));
+    for (let k = 0; k < count; k++) {
+      for (const far of [k % 2 === 1, k % 2 === 0]) {
+        const across = far ? wide - POST.off : POST.off;
+        const lit = this.slid(((k + 0.5) * long) / count, long / count, (at) =>
+          this.stand(piece, flat ? [x + at, z + across] : [x + across, z + at]),
+        );
+        if (lit && wide < POST.wide) {
+          break;
+        }
+      }
+    }
+  }
+
+  /** Là, ou un peu à côté, jusqu'à ce que ça tienne */
+  private slid(
+    along: number,
+    reach: number,
+    put: (at: number) => boolean,
+  ): boolean {
+    for (let k = 0; k * TORCH.slide <= reach; k++) {
+      if (put(along + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * TORCH.slide)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Debout exactement là, si la place est libre */
+  private stand(piece: string, [x, z]: readonly [number, number]): boolean {
+    const { thing, refused } = settleThing(
+      ...([this.lattice, piece, this.inside({ x, z })] as const),
+      { ...FREE, magnet: false, turn: 0 },
+    );
+    if (refused || !this.fits([thing])) {
+      return false;
+    }
+    this.add([thing]);
+    return true;
+  }
+
   /** Une torche sur ce mur, à tant de son bout, ou un peu à côté s'il y a une porte */
   private sconce(
     piece: string,
@@ -320,14 +385,13 @@ class Room {
   ): boolean {
     const { x, z, w, d } = this.hall;
     const { back = "n" } = objectOf(piece)!;
-    for (let k = 0; k * TORCH.slide <= room; k++) {
-      const off = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * TORCH.slide;
+    return this.slid(along, room, (on) => {
       const at = this.inside(
         {
-          n: { x: x + along + off, z: z + TORCH.off },
-          s: { x: x + along + off, z: z + d - TORCH.off },
-          w: { x: x + TORCH.off, z: z + along + off },
-          e: { x: x + w - TORCH.off, z: z + along + off },
+          n: { x: x + on, z: z + TORCH.off },
+          s: { x: x + on, z: z + d - TORCH.off },
+          w: { x: x + TORCH.off, z: z + on },
+          e: { x: x + w - TORCH.off, z: z + on },
         }[side],
       );
       const { thing, refused } = settleThing(
@@ -335,12 +399,12 @@ class Room {
       );
       // (l'aimant a pu lui trouver un autre mur)
       const here = sideOf(back, thing.turn ?? 0) === side;
-      if (!refused && here && this.fits([thing])) {
-        this.add([thing]);
-        return true;
+      if (refused || !here || !this.fits([thing])) {
+        return false;
       }
-    }
-    return false;
+      this.add([thing]);
+      return true;
+    });
   }
 
   /** Une lampe sous le plafond, là ou tout près */
