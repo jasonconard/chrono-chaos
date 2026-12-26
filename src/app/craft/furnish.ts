@@ -1,12 +1,14 @@
 import { createRng } from "../sim/rng";
 import {
   type Blueprint,
+  type Era,
   type Rect,
   STOREY,
   type Thing,
   type Where,
 } from "./blueprint";
 import { homeOf } from "./contents";
+import { DRESSES } from "./dresses";
 import { LAMPS } from "./lamps";
 import { Lanes } from "./lanes";
 import { type Built, Lattice, crosses } from "./lattice";
@@ -15,6 +17,7 @@ import { type ObjectSpec, objectOf } from "./objects";
 import { refilled } from "./obstacles";
 import { MOST_THINGS, settleThing } from "./settle-thing";
 import { type Box, SHAPES } from "./shapes";
+import { eraIn } from "./sheets";
 import { overlaps, placed, solidsOf } from "./thing-box";
 import { breaks } from "./breakables";
 
@@ -38,7 +41,7 @@ const CHAIN = 8;
 const SILL = 1.6;
 
 /** Ce qui se pose seul, d'après l'habillage : `x` pour ce qui est à l'écart d'un mur */
-const ALONE: Readonly<Record<string, string>> = {
+const TOWN: Readonly<Record<string, string>> = {
   saloon:
     "tonneau crachoir crane-boeuf porte-chapeaux cible roue-fortune banjo balai table-tonneau",
   suite: "valises pot toilette porte-chapeaux armoire crachoir banjo",
@@ -57,9 +60,46 @@ const ALONE: Readonly<Record<string, string>> = {
   porch: "poule fagot touffe-seche tonneau sac crachoir fers-a-cheval",
   yard: "cactus touffe-seche pierre crane poule abreuvoir charrette-foin poteau-directions latrines niche linge-long etal-primeurs fagot crottin",
 };
+/** Pareil pour la tour, sans les « tower/ » */
+const TOWER: Readonly<Record<string, string>> = {
+  office:
+    "bureau-poste classeurs poubelle-bureau cartons ramettes affiche bibliotheque extincteur parapluies",
+  open: "bureau-poste photocopieuse poubelle-bureau ramettes affiche fontaine-eau pointeuse cartons ballon",
+  meeting:
+    "bibliotheque affiche globe-bar maquette-tour poubelle-bureau cartons fontaine-eau",
+  boss: "bibliotheque buste-dore globe-bar trophee-truite telescope maquette-tour putting parapluies affiche",
+  lobby:
+    "jardiniere canape-hall affiche buste-dore parapluies extincteur aquarium panneau-mouille maquette-tour",
+  servers: "serveurs extincteur ramettes cartons pupitre cone",
+  restroom:
+    "wc seau-serpillere panneau-mouille poubelle-bureau cireuse extincteur",
+  cafeteria:
+    "distributeur poubelle-bureau affiche seau-serpillere table-cafeteria fontaine-eau couronne",
+  stairwell: "extincteur cartons seau-serpillere casiers panneau-mouille",
+  parking: "cone poubelle-bureau bidons extincteur caisse-bois touret cartons",
+  site: "gravats sacs-ciment pots-peinture touret cone brouette caisse-bois poutrelles bache bidons",
+  roof: "jardiniere pigeon caisse-bois touret telescope cone bidons",
+};
+const ALONE: Readonly<Record<string, string>> = {
+  ...TOWN,
+  ...Object.fromEntries(
+    Object.entries(TOWER).map(([dress, list]) => [
+      `tower/${dress}`,
+      list.replace(/\S+/g, "tower/$&"),
+    ]),
+  ),
+};
+/** De quoi éclairer : une grande salle, puis les autres */
+const LIGHTS: Readonly<Partial<Record<Era, readonly [string, string]>>> = {
+  town: ["lustre-roue", "lanterne"],
+  tower: ["tower/plafonnier", "tower/neon"],
+};
 /** Il peut y en avoir plusieurs ; du reste, un seul suffit à une salle */
 const MANY: ReadonlySet<string> = new Set(
-  "tonneau sac cactus touffe-seche pierre poule".split(" "),
+  (
+    "tonneau sac cactus touffe-seche pierre poule tower/bureau-poste tower/cone " +
+    "tower/wc tower/jardiniere tower/pigeon tower/serveurs tower/cartons"
+  ).split(" "),
 );
 const SEVERAL = 3;
 /** Là, une lanterne suffit */
@@ -70,6 +110,9 @@ const PLAIN = new Set([
   "kitchen",
   "cabin",
   "porch",
+  "tower/stairwell",
+  "tower/parking",
+  "tower/site",
 ]);
 
 /** Une salle qu'on meuble, et tout ce qui y est déjà */
@@ -78,6 +121,7 @@ class Room {
   private readonly lanes: Lanes;
   private readonly rng: () => number;
   private readonly dress: string;
+  private readonly outside: boolean;
   private readonly area: number;
   /** Les cases des lots posés */
   private readonly taken: Rect[] = [];
@@ -103,6 +147,7 @@ class Room {
     this.rng = createRng(seed);
     this.area = hall.w * hall.d;
     this.dress = ALONE[hall.dress] ? hall.dress : "saloon";
+    this.outside = !!DRESSES[this.dress]?.outside;
     const mine = (plan.things ?? []).filter(
       (one) => homeOf(lattice, { ...one, level: one.level ?? 0 }) === at,
     );
@@ -131,8 +176,9 @@ class Room {
     const { x, z, w, d } = this.hall;
     const roomy = this.area >= LIGHT.roomy && Math.min(w, d) >= LIGHT.narrow;
     const wheel = roomy && !PLAIN.has(this.dress);
-    const lamps = wheel ? ["lustre-roue", "lanterne"] : ["lanterne"];
-    const each = wheel ? LIGHT.wheel : LIGHT.lantern;
+    const all = LIGHTS[eraIn(this.dress)] ?? LIGHTS.town!;
+    const lamps = wheel ? all : all.slice(1);
+    const each = lamps[0] === "lustre-roue" ? LIGHT.wheel : LIGHT.lantern;
     const [across, deep] = [w, d].map((v) => Math.max(1, Math.round(v / each)));
     for (let j = 0; j < deep!; j++) {
       for (let i = 0; i < across!; i++) {
@@ -276,8 +322,7 @@ class Room {
   }
 
   private readonly odd = (piece: string): boolean =>
-    (this.dress === "yard" || this.dress === "porch") &&
-    objectOf(piece)!.family !== "outside";
+    this.outside && objectOf(piece)!.family !== "outside";
 
   private single(spec: ObjectSpec): boolean {
     const wall = !!spec.leans || spec.hold === "wall" || spec.hold === "corner";

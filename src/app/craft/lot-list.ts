@@ -1,72 +1,9 @@
-import { HALF, type Thing } from "./blueprint";
+import type { Thing } from "./blueprint";
 import { round } from "./contents";
-import { objectOf } from "./objects";
-import { spun, turnTo } from "./thing-box";
+import { type Lot, at, back, glass, make, on, outside } from "./lot-parts";
+import { TOWER_LOTS } from "./lots-tower";
 
-/** Des meubles qui vont ensemble, posés d'un coup ; le dos au nord */
-export interface Lot {
-  readonly id: string;
-  readonly name: string;
-  /** Les cases qu'il prend */
-  readonly w: number;
-  readonly d: number;
-  readonly things: readonly Thing[];
-  /** Les habillages où « Meubler » le choisit */
-  readonly suits: readonly string[];
-  /** Il va dehors : il n'a pas besoin d'un mur derrière lui */
-  readonly outside?: true;
-}
-
-const at = (piece: string, x: number, z: number, turn = 0): Thing => ({
-  ...{ piece, x, z },
-  ...(objectOf(piece)!.up ? { y: objectOf(piece)!.up } : {}),
-  ...(turn ? { turn } : {}),
-});
-
-/** Le dos contre le mur du nord, à sa hauteur */
-function back(piece: string, x: number, lift = 0): Thing {
-  const { box, back: side = "n", up = 0 } = objectOf(piece)!;
-  const turn = turnTo(side, "n");
-  const y = round(up + lift);
-  return {
-    ...{ piece, x, z: round(HALF - spun(box, turn, 1)[2]) },
-    ...(y ? { y } : {}),
-    ...(turn ? { turn } : {}),
-  };
-}
-
-const topOf = ({ piece, y = 0 }: Thing): number =>
-  round(y + objectOf(piece)!.table!);
-
-/** Posé sur ce meuble, à tant de son milieu (m) */
-const on = (
-  support: Thing,
-  piece: string,
-  [dx, dz]: readonly [number, number] = [0, 0],
-  turn = 0,
-): Thing => ({
-  ...{ piece, x: round(support.x + dx), z: round(support.z + dz) },
-  y: topOf(support),
-  ...(turn ? { turn } : {}),
-});
-
-/** De quoi casser, sur un meuble : à tant de son milieu (m) */
-const glass = (
-  piece: string,
-  support: Thing,
-  ...spots: readonly (readonly [dx: number, dz: number])[]
-): Thing[] => spots.map((spot, k) => on(support, piece, spot, k * 50));
-
-const make = (
-  [id, name, w, d]: readonly [string, string, number, number],
-  suits: readonly string[],
-  things: readonly Thing[],
-  fragile: readonly Thing[] = [],
-): Lot => ({
-  ...{ id, name, w, d, suits },
-  things: [...things, ...fragile],
-});
-const outside = (lot: Lot): Lot => ({ ...lot, outside: true });
+export type { Lot } from "./lot-parts";
 
 function bar(): Lot {
   const counter = at("comptoir", 2.6, 2.2);
@@ -400,6 +337,7 @@ export const LOTS: readonly Lot[] = [
   ...[sheriff(), cell(), counter(), hotel(), pantry(), kitchen()],
   ...[shop(), barber(), stable(), forge(), chapel()],
   ...[porch(), camp(), graves(), well(), halt()],
+  ...TOWER_LOTS,
 ];
 
 const known = new Map(LOTS.map((lot) => [lot.id, lot]));

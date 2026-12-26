@@ -183,9 +183,7 @@ describe("meubler", () => {
     }
   });
 
-  // (ceux de la tour arrivent avec ses lots)
-  const town = Object.keys(DRESSES).filter((one) => !DRESSES[one]!.era);
-  it.each(town)("%s : ses meubles, dans ses murs", (dress) => {
+  it.each(Object.keys(DRESSES))("%s : ses meubles, dans ses murs", (dress) => {
     for (const seed of [1, 2, 3, 4, 5]) {
       const outdoors = !!DRESSES[dress]!.outside;
       const plan = room({ dress, ...(dress === "yard" && { top: "open" }) });

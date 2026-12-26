@@ -27,7 +27,8 @@ const REACH = 2;
 const [BARE, LEFT] = [4, 0.5];
 
 /** Un de ses meubles se met dos au mur : au milieu d'une salle, on verrait son dos */
-export const leans = ({ things }: Lot): boolean =>
+export const leans = ({ things, island }: Lot): boolean =>
+  !island &&
   things.some(
     (thing) =>
       fastened(thing) ||
