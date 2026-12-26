@@ -140,7 +140,7 @@ Chaque étape se joue sur le téléphone.
 6. **La tour de bureaux.** Deuxième univers.
 7. **Démontage et envies.** Bâtiments démontables, pancartes, défis, figurants.
 8. **Les quatre autres univers**, un par livraison : 8A, le château ([plan](plans/2026-12-26-editeur-chateau.md)) ; 8B, la villa et son laboratoire ([plan](plans/2026-12-26-editeur-villa.md)) ; 8C, Bourbon Alley ([plan](plans/2026-12-26-editeur-ruelle.md)) ; 8D, la Planète K ([plan](plans/2026-12-26-editeur-planete.md)).
-9. **Copie des cartes du jeu.** En dernier : il faut que tout existe en modules, et les reliefs de la Planète K seront simplifiés.
+9. **Copie des cartes du jeu** ([plan](plans/2026-12-26-editeur-cartes-du-jeu.md)). En dernier : il faut que tout existe en modules, et les reliefs de la Planète K seront simplifiés.
 
 ### Les maquettes
 
