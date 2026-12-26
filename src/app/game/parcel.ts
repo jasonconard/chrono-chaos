@@ -4,6 +4,13 @@ import { readBlueprint } from "../craft/read";
 import { cleanName } from "../net/code";
 import type { Playable } from "./craft-modes";
 import { isPortrait } from "./faces";
+import {
+  type Score,
+  UNSIGNED,
+  challenged,
+  readScore,
+  scoreOf,
+} from "./map-scores";
 import { type SavedMap, type Shelf, newMapId, unusedName } from "./map-shelf";
 
 /** Une carte telle qu'elle voyage, en ligne ou en fichier */
@@ -16,6 +23,8 @@ export interface Parcel {
   readonly after?: string;
   readonly plan: Blueprint;
   readonly photo: string;
+  /** Le score à battre à son défi */
+  readonly score?: Score;
 }
 
 /** Ce que contient un fichier ; `format` augmente si une vieille version ne sait plus le lire */
@@ -25,11 +34,10 @@ export const MOST_PACKED = 512 * 1024;
 const MOST_OPEN = 4 * 1024 * 1024;
 /** (12 Ko d'ordinaire ; Safari ne sait pas écrire le WebP, et son PNG pèse bien plus) */
 const MOST_PHOTO = 256 * 1024;
-const UNSIGNED = "Quelqu’un";
 
 /** (une carte reçue et jamais touchée reste celle de son auteur) */
 export function parcelOf(
-  { id, plan, photo, origin }: Playable,
+  { id, plan, photo, origin, scores }: Playable,
   me: string,
 ): Parcel {
   const signed =
@@ -37,12 +45,16 @@ export function parcelOf(
       ? { key: origin.key, by: origin.by, after: origin.after }
       : { key: id, by: me || UNSIGNED, after: origin?.by };
   const { after, ...rest } = signed;
-  return { ...rest, ...(after ? { after } : {}), plan, photo };
+  const score = scoreOf({ plan, scores }, me);
+  return {
+    ...{ ...rest, ...(after ? { after } : {}), plan, photo },
+    ...(score ? { score } : {}),
+  };
 }
 
 /** Un colis reçu, vérifié et recopié ; nul s'il est abîmé */
 export function readParcel(value: unknown): Parcel | null {
-  const { key, by, after, plan, photo } = (value ?? {}) as Partial<
+  const { key, by, after, plan, photo, score } = (value ?? {}) as Partial<
     Record<keyof Parcel, unknown>
   >;
   const read = readBlueprint(plan);
@@ -50,10 +62,12 @@ export function readParcel(value: unknown): Parcel | null {
     return null;
   }
   const from = cleanName(after, "");
+  const best = readScore(score, read);
   return {
     ...{ key, by: cleanName(by, UNSIGNED), plan: read },
     ...(from ? { after: from } : {}),
     photo: isPortrait(photo) && photo.length <= MOST_PHOTO ? photo : "",
+    ...(best ? { score: best } : {}),
   };
 }
 
@@ -163,17 +177,20 @@ export async function keepParcel(
   const maps = await shelf.all();
   const kept = keptOf(maps, parcel);
   if (kept) {
-    return kept;
+    // (elle revient peut-être avec un score à battre)
+    const next = challenged(kept, parcel.score ?? null);
+    return next === kept || (await shelf.put(next)) ? next : kept;
   }
   const { key, by, after, plan, photo } = parcel;
   const name = unusedName(plan.name, maps);
-  const map: SavedMap = {
+  const fresh: SavedMap = {
     ...{ id: by ? newMapId() : key, name, plan: { ...plan, name }, photo },
     ...{ touched: Date.now(), before: null },
     ...(by
       ? { origin: { key, by, ...(after ? { after } : {}), changed: false } }
       : {}),
   };
+  const map = challenged(fresh, parcel.score ?? null);
   return (await shelf.put(map)) ? map : null;
 }
 

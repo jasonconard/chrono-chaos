@@ -11,12 +11,12 @@ import {
   type Side,
   flightRect,
 } from "./blueprint";
-import { type Fault, inspect, isCramped, lostIn } from "./check";
+import { type Fault, inspect, isByHand, isCramped, lostIn } from "./check";
 import { Clutter, hullOf, hullsIn } from "./clutter";
 import { moveGadget, removeGadget, withEnd, withGadget } from "./gadgets";
 import { Lattice, crosses, each } from "./lattice";
 import { pitsOf, rampsOut, slopesOut } from "./pits";
-import { isPoint, placeAt, pointsOf, shifted } from "./points";
+import { isPoint, placeAt, pointsOf, removePoint, shifted } from "./points";
 import { emerges, landing, stands } from "./stairs";
 import { place } from "./stamp";
 
@@ -31,11 +31,14 @@ const APART = 1;
 
 /** Corrige ce défaut ; rend la même carte quand rien ne tient, ou que ce peut être voulu */
 export function repair(plan: Blueprint, fault: Fault): Blueprint {
-  if (fault.kind === "ledge" || fault.kind === "idle") {
+  if (isByHand(fault)) {
     return plan;
   }
   if (fault.kind === "broken") {
     return removeGadget(plan, fault.pick.at);
+  }
+  if (fault.kind === "unseen") {
+    return removePoint(plan, fault.pick);
   }
   if (fault.kind === "blocked") {
     return rerouted(plan, fault.pick.at) ?? removeGadget(plan, fault.pick.at);
@@ -62,7 +65,7 @@ export function repairAll(plan: Blueprint): Blueprint {
   const given = new Set<string>();
   for (;;) {
     const left = inspect(now).faults.filter(
-      (one) => !given.has(JSON.stringify(one)),
+      (one) => !isByHand(one) && !given.has(JSON.stringify(one)),
     );
     if (left.length === 0) {
       return now;
@@ -77,7 +80,9 @@ export function repairAll(plan: Blueprint): Blueprint {
       ? repair(now, first)
       : fill(
           new Floor(now),
-          left.flatMap((one) => ("want" in one ? [one.kind] : [])),
+          left.flatMap((one) =>
+            "want" in one && !isByHand(one) ? [one.kind] : [],
+          ),
         );
   }
 }

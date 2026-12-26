@@ -21,6 +21,8 @@ import {
   type Mound,
   POINTS,
   type Pool,
+  QUESTS,
+  type Quest,
   RIMS,
   type Rim,
   type Part,
@@ -43,6 +45,7 @@ import { NEAR, TALL } from "./contents";
 import { DRESSES, FINISHES } from "./dresses";
 import { unpacked } from "./mask";
 import { PIECES } from "./pieces";
+import { SMASH_TIMES, isMarked } from "./quests";
 import { MOST_HOUSES, houseOf, houseVolume } from "./house-list";
 import { type Volume, fits, isTaken } from "./stamp";
 import { SMALLEST } from "./tune";
@@ -143,6 +146,16 @@ function readMood(value: unknown): Mood | undefined {
   return known.length > 0
     ? Object.fromEntries(known.map(([key]) => [key, from[key]]))
     : undefined;
+}
+
+/** Un défi inconnu s'en va ; un temps qu'on ne propose pas redevient celui d'office */
+function readQuest(value: unknown): Quest | undefined {
+  const { kind: named, time: asked } = (value ?? {}) as Raw;
+  const kind = QUESTS.find((one) => one === named);
+  const time = SMASH_TIMES.find((one) => one === asked);
+  return (
+    kind && { kind, ...(kind === "smash" && time !== undefined && { time }) }
+  );
 }
 
 /** Une place libre, en mètres ; `out` : de combien elle peut dépasser du terrain */
@@ -316,6 +329,20 @@ const GADGETS: readonly GadgetKind[] = [...SWITCHES, ...MACHINES, ...EYES];
 /** Un numéro de mécanisme : il ne sert qu'une fois, et un jour il y en a de grands */
 const readId = (value: unknown) => whole(value, 0, 1e9);
 
+/** Le défi et ses marques : elles ne servent à rien sans lui */
+function readTry(from: Raw): Pick<Blueprint, "quest" | "marks"> {
+  const { quest } = some(from, "quest", readQuest);
+  return quest
+    ? {
+        quest,
+        ...(isMarked(quest.kind) &&
+          some(from, "marks", (all) =>
+            listOf(all, POINTS.mark.most, (one) => readPlace(one)),
+          )),
+      }
+    : {};
+}
+
 /** Un mécanisme d'une sorte inconnue s'en va, et ses fils avec */
 function readGadget(from: Raw): Gadget | null {
   const kind = GADGETS.find((one) => one === from["kind"]);
@@ -469,6 +496,7 @@ export function readBlueprint(value: unknown): Blueprint | null {
       ...some(from, "gates", (all) =>
         listOf(all, POINTS.gate.most, (one) => readPlace(one)),
       ),
+      ...readTry(from),
       ...readWorks(from, things),
       ...some(from, "mood", readMood),
     });

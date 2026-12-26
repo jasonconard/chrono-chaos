@@ -3,6 +3,7 @@ import type { Blueprint } from "../craft/blueprint";
 import { LONGEST_MAP_NAME, readBlueprint } from "../craft/read";
 import { isPortrait } from "./faces";
 import { newCreationId } from "./creations";
+import { type Scores, readScores } from "./map-scores";
 
 /** Une carte gardée sur l'appareil */
 export interface SavedMap {
@@ -19,6 +20,8 @@ export interface SavedMap {
   readonly touched: number;
   /** La carte telle qu'à l'ouverture de l'éditeur */
   readonly before: Blueprint | null;
+  /** Les scores de son défi (game/map-scores.ts) */
+  readonly scores?: Scores;
   /** Reçue d'un autre joueur (game/parcel.ts) ; sans elle, la carte est d'ici */
   readonly origin?: Origin;
 }
@@ -57,12 +60,13 @@ export interface Store {
 
 /** Une carte sortie du stockage, vérifiée ; une carte abîmée reste dans la liste */
 function readSaved(value: unknown): SavedMap | null {
-  const { id, name, plan, photo, posed, touched, before, origin } = (value ??
-    {}) as Record<keyof SavedMap, unknown>;
+  const from = (value ?? {}) as Record<keyof SavedMap, unknown>;
+  const { id, name, plan, photo, posed, touched, before, origin } = from;
   if (typeof id !== "string") {
     return null;
   }
   const read = readBlueprint(plan);
+  const scores = readScores(from.scores, read);
   const title = typeof name === "string" ? name.trim() : "";
   return {
     id,
@@ -72,6 +76,7 @@ function readSaved(value: unknown): SavedMap | null {
     ...(isPortrait(photo) && posed === true ? { posed } : {}),
     touched: typeof touched === "number" ? touched : 0,
     before: readBlueprint(before),
+    ...(scores ? { scores } : {}),
     ...readOrigin(origin),
   };
 }
@@ -154,6 +159,7 @@ export class StoredShelf implements Shelf {
       ...{ photo: from.photo, touched: Date.now(), before: null },
       ...(from.posed ? { posed: true } : {}),
       ...(from.origin ? { origin: from.origin } : {}),
+      ...(from.scores ? { scores: from.scores } : {}),
     };
     try {
       await this.store.put(recordOf(copy));

@@ -6,6 +6,7 @@ import {
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   input,
   output,
@@ -17,12 +18,15 @@ import type { FrameStats } from "../../game/frame-stats";
 import { type Craft, knownSample, openCraft } from "../../game/craft";
 import type { Pose } from "../../game/walker";
 import { INVENTOR } from "../../game/inventor";
+import { type MapQuest, isDone, questOf } from "../../game/map-quests";
+import { type Score, noted, scoresOf } from "../../game/map-scores";
 import { SHELF, newMapId } from "../../game/map-shelf";
 import { GameRuntime } from "../../game/game-runtime";
 import type { HudState } from "../../game/hud-state";
 import { isOpen } from "../../game/ligue";
 import { loadLoadout } from "../../game/loadout";
 import { loadRules } from "../../game/match-rules";
+import type { Outcome } from "../../game/medals";
 import { Settings, loadSettings, saveSettings } from "../../game/settings";
 import { findTrial } from "../../game/trials";
 import { SAMPLES } from "../../craft/samples";
@@ -37,12 +41,21 @@ import { KeeperService } from "../../net/keeper.service";
 import type { LinkInfo } from "../../net/link";
 import { OnlineService } from "../../net/online.service";
 import type { Party } from "../../net/play";
+import { QuestOverComponent } from "../../hud/quest-over.component";
 import { SpectatorComponent } from "../../hud/spectator.component";
 import { ARMS } from "../../sim/armory";
 import { knownMap } from "../../sim/maps";
 import { TouchPadComponent } from "../../hud/touch-pad.component";
 import { TrialOverComponent } from "../../hud/trial-over.component";
 import { WeaponHudComponent } from "../../hud/weapon-hud.component";
+
+/** Le score d'un défi, gardé avec la carte */
+interface Noted {
+  readonly outcome: Outcome;
+  readonly record: boolean;
+  readonly best: number | null;
+  readonly kept: boolean;
+}
 
 /** Une carte ouverte, et où l'on s'y tient */
 export interface Free {
@@ -60,6 +73,7 @@ export interface Free {
     FinaleComponent,
     MatchOverComponent,
     PauseMenuComponent,
+    QuestOverComponent,
     RouterLink,
     SpectatorComponent,
     TouchPadComponent,
@@ -95,6 +109,14 @@ export class PlayComponent {
   protected readonly built = computed(() =>
     this.retour() === "editeur" ? (this.carte() ?? null) : null,
   );
+
+  /** #/jeu?carte=…&defi=oui : le défi de cette carte */
+  readonly defi = input<string>();
+  protected readonly quest = signal<MapQuest | null>(null);
+  /** Le défi est fini : ce qu'on y a fait */
+  private readonly tried = computed(() => this.hud()?.tried ?? null);
+  /** Son score, une fois comparé aux siens */
+  protected readonly noted = signal<Noted | null>(null);
 
   /** #/jeu?inventee=oui : une carte neuve à chaque partie, contre des bots */
   readonly inventee = input<string>();
@@ -135,14 +157,21 @@ export class PlayComponent {
   private runtime: GameRuntime | null = null;
   private left = false;
   private readonly keeper = inject(KeeperService);
+  private readonly shelf = inject(SHELF);
   private readonly inventor = inject(INVENTOR);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
 
   constructor() {
     const online = inject(OnlineService);
-    const shelf = inject(SHELF);
-    const { keeper, router } = this;
+    const { keeper, router, shelf } = this;
+    effect(() => {
+      const outcome = this.tried();
+      this.noted.set(null);
+      if (outcome) {
+        void this.note(outcome);
+      }
+    });
     inject(DestroyRef).onDestroy(() => {
       this.left = true;
       this.runtime?.dispose();
@@ -169,7 +198,8 @@ export class PlayComponent {
       }
       const sample = knownSample(this.essai());
       const id = this.carte();
-      const plan = id === undefined ? null : (await shelf.find(id))?.plan;
+      const map = id === undefined ? null : await shelf.find(id);
+      const plan = map?.plan;
       await this.start(
         () =>
           this.free()?.craft ??
@@ -179,8 +209,28 @@ export class PlayComponent {
               ? openCraft(id!, plan)
               : sample && openCraft(sample, SAMPLES[sample])),
         party,
+        map && !parcel && this.defi() === "oui"
+          ? (scoresOf(map)?.rival ?? null)
+          : undefined,
       );
     });
+  }
+
+  /** Garde ce score avec la carte, s'il est le meilleur qu'on y ait fait */
+  private async note(outcome: Outcome) {
+    const id = this.carte()!;
+    const quest = this.quest()!;
+    // (relue : elle a pu changer dans un autre onglet)
+    const map = await this.shelf.find(id);
+    const { map: next, record } =
+      map && isDone(quest, outcome)
+        ? noted(map, outcome.score)
+        : { map, record: false };
+    const kept = !record || (await this.shelf.put(next!));
+    if (outcome === this.tried()) {
+      const best = (next && scoresOf(next)?.mine) ?? null;
+      this.noted.set({ outcome, record, best, kept });
+    }
   }
 
   /** Une carte neuve, qu'on pourra garder à la fin : elle est à soi */
@@ -194,10 +244,14 @@ export class PlayComponent {
     return openCraft(key, plan);
   }
 
-  /** Ouvre la carte, nulle pour une officielle, et y commence la partie */
+  /**
+   * Ouvre la carte, nulle pour une officielle, et y commence la partie ; ou son défi,
+   * contre ce score (nul : personne à battre)
+   */
   private async start(
     open: () => Craft | null | Promise<Craft>,
     party: Party | null = null,
+    rival?: Score | null,
   ) {
     if (this.left) {
       return;
@@ -212,6 +266,13 @@ export class PlayComponent {
         void this.router.navigate(["/cartes"]);
         return;
       }
+      const quest = craft && rival !== undefined ? questOf(craft, rival) : null;
+      if (rival !== undefined && !quest) {
+        // (défi retiré, ou pas encore prêt)
+        void this.router.navigate(["/cartes"]);
+        return;
+      }
+      this.quest.set(quest);
       const runtime = await GameRuntime.start({
         canvas: this.canvas().nativeElement,
         surface: this.surface().nativeElement,
@@ -220,6 +281,7 @@ export class PlayComponent {
         loadout: loadLoadout(),
         rules: this.mode() === "cibles" ? null : this.rules,
         trial: this.trial(),
+        quest,
         visit: this.visit(),
         craft,
         free: this.free()?.pose ?? null,

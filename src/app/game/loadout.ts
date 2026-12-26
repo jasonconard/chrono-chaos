@@ -38,6 +38,8 @@ const SETS: Readonly<Record<MapId, WeaponSet>> = {
   manor: ["revolver", "pump", "crossbow", "axe", "molotov"],
 };
 
+export const setOf = (map: MapId): WeaponSet => SETS[map];
+
 export const isAdvisedSet = (set: WeaponSet): boolean =>
   Object.values(SETS).some((one) => one.every((id, i) => id === set[i]));
 

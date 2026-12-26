@@ -152,6 +152,8 @@ export class PauseMenuComponent {
   readonly visit = input<MapId | null>(null);
   /** L'épreuve de la ligue en cours */
   readonly trial = input<Trial | null>(null);
+  /** Le défi d'une carte construite est en cours */
+  readonly quest = input(false);
   /** La carte qu'on essaie depuis l'éditeur : on y revient */
   readonly built = input<string | null>(null);
   /** Avec des bots, pendant la visite de sa carte : ni score, ni fin */
@@ -177,6 +179,9 @@ export class PauseMenuComponent {
         to: "/editeur",
         with: { id: built },
       };
+    }
+    if (this.quest()) {
+      return { name: "Quitter le défi", to: "/cartes", with: null };
     }
     if (this.visit()) {
       return { name: "Choisir une autre carte", to: "/reglages", with: null };

@@ -24,6 +24,14 @@ import { ledgesOf } from "./ledges";
 import { AREAS, BASES, modesOf } from "./modes";
 import { pitsOf } from "./pits";
 import { placeAt, pointsOf } from "./points";
+import {
+  BOUNDS,
+  FRAGILE,
+  fragileIn,
+  isMarked,
+  lackIn,
+  unseenIn,
+} from "./quests";
 import { chamberAt } from "./surprises";
 import { seenBy } from "./wires";
 import { isSwitch } from "./works";
@@ -37,12 +45,20 @@ export type Fault =
       readonly have: number;
       readonly want: number;
     }
+  /** Le défi : il lui faut des anneaux, des cartons, ou de quoi casser */
+  | {
+      readonly kind: "marks" | "props";
+      readonly have: number;
+      readonly want: number;
+    }
   /** On n'y entre pas, ou plus de la moitié est bouchée */
   | { readonly kind: "lonely" | "cramped"; readonly hall: number }
   /** On y tombe, et on n'en ressort pas */
   | { readonly kind: "pit"; readonly at: Place }
   /** Un point où l'on n'arrive pas */
   | { readonly kind: "lost"; readonly pick: Choice }
+  /** Un carton qu'on ne voit pas depuis son poste */
+  | { readonly kind: "unseen"; readonly pick: Choice }
   /** Sa porte donne à moins d'un mètre d'un vide : à chacun de voir */
   | { readonly kind: "ledge"; readonly pick: Choice }
   /** Un déclencheur qui ne commande rien, ou une pièce que rien ne sert : à chacun de voir */
@@ -70,6 +86,14 @@ export interface Report {
   })[];
   readonly modes: readonly GameMode[];
 }
+
+/** Ce défaut-là se laisse au joueur : un choix, un fil, ou un défi qu'il est seul à voir */
+const BY_HAND = ["ledge", "idle", "marks", "props"] as const;
+type ByHand = (typeof BY_HAND)[number];
+export const isByHand = <T extends Fault>(
+  fault: T,
+): fault is Extract<T, { kind: ByHand }> =>
+  (BY_HAND as readonly string[]).includes(fault.kind);
 
 /** Au-delà, on ne lirait plus */
 const MOST = 8;
@@ -101,6 +125,7 @@ export function inspect(plan: Blueprint): Report {
       (["hourglass", "zones"] as const).filter((one) => !modes.includes(one)),
     ),
     ...count("bases", bases.length, BASES, ["heist"]),
+    ...questIn(plan, floor.lattice),
     // (en sortir rend aussi les points qui sont au fond)
     ...pitsOf(floor).map(
       ({ at }) => ({ kind: "pit", at, blocks: [] }) as const,
@@ -134,6 +159,27 @@ export function inspect(plan: Blueprint): Report {
 }
 
 const placeOf = ({ x, z, level = 0 }: Place) => placeAt({ x, z, level });
+
+/** Ce qui empêche de tenter le défi, et les cartons qui ne serviront pas */
+function questIn(plan: Blueprint, lattice: Lattice): Report["faults"] {
+  const { quest, marks = [] } = plan;
+  const kind = lackIn(plan);
+  const lack =
+    kind === "marks" && quest && isMarked(quest.kind)
+      ? [marks.length, BOUNDS[quest.kind].least]
+      : kind === "props"
+        ? [fragileIn(plan), FRAGILE]
+        : null;
+  return [
+    ...(kind && lack
+      ? [{ kind, have: lack[0]!, want: lack[1]!, blocks: [], at: null }]
+      : []),
+    ...unseenIn(plan, lattice).map((at) => ({
+      ...{ kind: "unseen" as const, pick: { kind: "mark" as const, at } },
+      ...{ blocks: [], at: placeOf(marks[at]!) },
+    })),
+  ];
+}
 
 /** Les mécanismes qui ne marcheront pas : sans mur, sans porte, sans sol, ou bouchés */
 function stuckIn(plan: Blueprint, lattice: Lattice): Report["faults"] {
@@ -216,10 +262,13 @@ export function lostIn(floor: Floor): { pick: Choice; at: Place }[] {
     pointsOf(floor.plan, kind).flatMap((place, at) => {
       const { x, z, level = 0 } = place;
       const born = kind === "spawn" || kind === "gate";
+      // (un carton se regarde, on n'y va pas)
+      const card = kind === "mark" && floor.plan.quest?.kind === "range";
       const fine =
-        floor.reaches(place) &&
-        !slips(place) &&
-        (!born || floor.stands({ x, z, level }));
+        card ||
+        (floor.reaches(place) &&
+          !slips(place) &&
+          (!born || floor.stands({ x, z, level })));
       return fine ? [] : [{ pick: { kind, at }, at: placeAt({ x, z, level }) }];
     }),
   );

@@ -4,7 +4,7 @@ import type { Mode } from "../sim/stance";
 import type { WeaponDef } from "../sim/weapon";
 import type { GameMode } from "../sim/world";
 import type { Result } from "./ligue";
-import type { Medal } from "./medals";
+import type { Medal, Outcome } from "./medals";
 import type { Rank, ZoneState } from "./standings";
 
 /** Le dernier tir au but. Un nouvel objet à chaque fois. */
@@ -108,6 +108,8 @@ export interface HudState {
   readonly aim?: { readonly medal: Medal; readonly line: string } | null;
   /** Une épreuve finie, jugée */
   readonly result?: Result | null;
+  /** Le défi d'une carte construite est fini : ce qu'on y a fait */
+  readonly tried?: Outcome | null;
   /** Le ralenti du dernier coup : ce qu'il raconte */
   readonly finale: string | null;
 }

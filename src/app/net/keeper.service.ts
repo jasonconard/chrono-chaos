@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from "@angular/core";
 import { SHELF, type SavedMap } from "../game/map-shelf";
+import { challenged } from "../game/map-scores";
 import { type Parcel, keepParcel, keptOf } from "../game/parcel";
 
 /** `free` : à prendre ; `refused` : l'appareil n'en a pas voulu */
@@ -38,7 +39,9 @@ export class KeeperService {
     this.busy = true;
     // (refusée une première fois, elle attend en mémoire : on la réécrit)
     const here = await this.find(parcel);
-    const done = here ? await shelf.put(here) : await keepParcel(shelf, parcel);
+    const done = here
+      ? await shelf.put(challenged(here, parcel.score ?? null))
+      : await keepParcel(shelf, parcel);
     const kept = await this.find(parcel);
     if (kept) {
       refused[done ? "delete" : "add"](kept.id);

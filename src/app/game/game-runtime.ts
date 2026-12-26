@@ -44,9 +44,10 @@ import type { MatchRules } from "./match-rules";
 import { gyroGain, Settings, aimGain } from "./settings";
 import { perilOf } from "./peril";
 import { Shooting } from "./shooting";
+import { type MapQuest, questWorld } from "./map-quests";
 import { soloOf, trialOf } from "./solo";
 import { type Result, record } from "./ligue";
-import { aimAt, goalOf, outcomeOf } from "./medals";
+import { type Outcome, aimAt, goalOf, outcomeOf } from "./medals";
 import type { Trial } from "./trials";
 import type { Pose } from "./walker";
 import { Spectator } from "./spectator";
@@ -64,6 +65,8 @@ export interface RuntimeOptions {
   rules: MatchRules | null;
   /** Une épreuve de la ligue : ses règles remplacent `rules` ; nulle ailleurs */
   trial: Trial | null;
+  /** Le défi d'une carte construite, au lieu d'une partie contre des bots */
+  quest: MapQuest | null;
   /** Se balader seul dans cette carte, sans partie ; nulle : jouer */
   visit: MapId | null;
   /**
@@ -150,6 +153,7 @@ export class GameRuntime {
   private rivals: readonly Fighter[] | null = null;
   private ranks: readonly Rank[] | null = null;
   private result: Result | null = null;
+  private tried: Outcome | null = null;
   /** Une épreuve jouée d'avance : depuis quand (s) */
   private doomed = 0;
 
@@ -213,13 +217,13 @@ export class GameRuntime {
   static async start(options: RuntimeOptions): Promise<GameRuntime> {
     const gpu = await createRenderer(options.canvas, options.forceWebGL);
     try {
-      const { party, loadout, visit, trial, craft, free } = options;
+      const { party, loadout, visit, trial, craft, free, quest } = options;
       const chosen = free
         ? FREE_RULES
         : craft
           ? craftRules(options.rules, craft.plan)
           : options.rules;
-      const rules = visit ? null : (trial?.rules ?? chosen);
+      const rules = visit ? null : ((trial ?? quest)?.rules ?? chosen);
       // (l'entraînement et ses cibles restent dans la salle)
       const seed = Math.floor(Math.random() * 1e9);
       const map = party
@@ -237,10 +241,12 @@ export class GameRuntime {
           ? { ...party.plan, me: party.me, mirror: !party.host }
           : trial
             ? trialOf(trial, loadout, seed, loadCreations())
-            : soloOf(
-                ...([loadout, map, rules, seed, loadCreations()] as const),
-                craft ? crowdOf(craft.plan) : undefined,
-              ),
+            : quest
+              ? questWorld(quest, loadout, seed, loadCreations())
+              : soloOf(
+                  ...([loadout, map, rules, seed, loadCreations()] as const),
+                  craft ? crowdOf(craft.plan) : undefined,
+                ),
       );
       if (free) {
         const { x, y, z, yaw, pitch } = free;
@@ -273,7 +279,8 @@ export class GameRuntime {
 
   apply(settings: Settings): void {
     const { gyro, haptics, level, aim, gore } = settings;
-    this.world.level = this.options.trial?.level ?? level;
+    const { trial, quest } = this.options;
+    this.world.level = (trial ?? quest)?.level ?? level;
     this.controls.aim = aimGain(aim);
     this.shooting.level(settings);
     this.gyro.setGain(gyroGain(gyro));
@@ -321,7 +328,7 @@ export class GameRuntime {
 
   private renew(): void {
     this.spectator = null;
-    this.result = null;
+    this.result = this.tried = null;
     this.doomed = 0;
     this.paused = false;
     this.shooting.pause(false);
@@ -448,9 +455,11 @@ export class GameRuntime {
   /** La partie est finie : le classement, et les commandes rendues aux menus */
   private finish(): void {
     this.ranks = standings(this.world, this.awards);
-    const { trial } = this.options;
+    const { trial, quest } = this.options;
     if (trial) {
       this.result = record(trial, outcomeOf(this.world, trial.measure));
+    } else if (quest) {
+      this.tried = outcomeOf(this.world, quest.measure);
     }
     this.firing = false;
     this.controls.enable(false);
@@ -535,7 +544,7 @@ export class GameRuntime {
       this.pause();
       return;
     }
-    if (this.options.trial) {
+    if (this.options.trial ?? this.options.quest) {
       this.giveUp(elapsed);
     } else {
       this.watchOthers(actions.fire, actions.jump);
@@ -704,6 +713,7 @@ export class GameRuntime {
       notice: this.shooting.notice,
       aim: this.aim(),
       result: this.result,
+      tried: this.tried,
       watching: this.spectator?.who.name ?? null,
       ranks: this.ranks,
       finale: this.finale && tale(this.finale.blow, me),
@@ -716,16 +726,17 @@ export class GameRuntime {
 
   /** La médaille à viser ; le même objet tant qu'elle ne change pas */
   private aim(): HudState["aim"] {
-    const { trial } = this.options;
-    if (!trial || this.world.match?.over) {
+    const { trial, quest } = this.options;
+    const goals = trial ?? (quest?.rival ? quest : null);
+    if (!goals || this.world.match?.over) {
       return null;
     }
-    const { score } = outcomeOf(this.world, trial.measure);
-    const medal = aimAt(trial, score);
+    const { score } = outcomeOf(this.world, goals.measure);
+    const medal = aimAt(goals, score);
     const old = this.hud?.aim;
     return medal === old?.medal
       ? old
-      : medal && { medal, line: goalOf(trial, medal) };
+      : medal && { medal, line: goalOf(goals, medal) };
   }
 
   private fit(): void {

@@ -21,7 +21,7 @@ import { surprisesOf } from "./surprises";
 
 /** Ce qu'on choisit dans la bande des points de jeu, prêt à poser */
 export type PointChoice =
-  | { readonly kind: "spawn" | "area" | "base" | "gate" }
+  | { readonly kind: "spawn" | "area" | "base" | "gate" | "mark" }
   | { readonly kind: "arm"; readonly slot: 2 | 3 | 4 | 5 }
   | { readonly kind: "kit"; readonly gives: KitKind };
 
@@ -237,12 +237,14 @@ export function withPoint(
   choice: PointChoice,
   place: Place,
 ): Blueprint {
-  const { areas = [], bases = [], kits = [], gates = [] } = plan;
+  const { areas = [], bases = [], kits = [], gates = [], marks = [] } = plan;
   switch (choice.kind) {
     case "spawn":
       return { ...plan, spawns: [...plan.spawns, place] };
     case "gate":
       return { ...plan, gates: [...gates, place] };
+    case "mark":
+      return { ...plan, marks: [...marks, place] };
     case "arm": {
       const { slot } = choice;
       return { ...plan, arms: [...plan.arms, { ...place, slot }] };

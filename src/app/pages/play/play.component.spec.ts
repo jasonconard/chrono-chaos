@@ -1,5 +1,7 @@
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
-import { provideRouter } from "@angular/router";
+import { Router, provideRouter } from "@angular/router";
+import type { Blueprint } from "../../craft/blueprint";
+import { challenged, scoresOf } from "../../game/map-scores";
 import { INVENTOR } from "../../game/inventor";
 import { GameRuntime, type RuntimeOptions } from "../../game/game-runtime";
 import type { HudState } from "../../game/hud-state";
@@ -115,6 +117,81 @@ describe("une partie sur une carte inventée", () => {
     // (celle-ci n'est pas encore gardée)
     expect(button("Garder")).toBeDefined();
     expect(await shelf.all()).toHaveLength(1);
+  });
+
+  describe("le défi d'une carte", () => {
+    const PLAN: Blueprint = {
+      ...{ version: 1, name: "Le Ravin", halls: [], arms: [] },
+      ...{ ground: { x: 0, z: 0, w: 20, d: 20 }, spawns: [{ x: 3, z: 3 }] },
+      quest: { kind: "race" },
+      marks: [
+        { x: 5, z: 5 },
+        { x: 9, z: 5 },
+      ],
+    };
+    const keep = (plan: Blueprint) =>
+      shelf.put(
+        challenged(
+          {
+            ...{ id: "carte1", name: plan.name, plan, photo: "" },
+            ...{ touched: 1, before: null },
+          },
+          { by: "Max", value: 42 },
+        ),
+      );
+    const finish = async (
+      fixture: ComponentFixture<unknown>,
+      won: boolean,
+      score: number,
+    ) => {
+      games.at(-1)!.options.onHud({
+        ...{ ranks: [me], paused: false, mode: "solo", played: score },
+        ...{ goal: 10, score: 3, place: 1, rival: "Rosa", rivalScore: 2 },
+        ...{ left: 134, alive: true, peril: 0, ammo: 6, magazine: 6 },
+        ...{ device: "touch", weapon: "revolver", stance: "stand" },
+        tried: { won, score },
+      } as unknown as HudState);
+      await settle(fixture);
+    };
+
+    it("se joue contre le score reçu, et garde le sien", async () => {
+      await keep(PLAN);
+      const { fixture, page } = await show({ carte: "carte1", defi: "oui" });
+      expect(games[0]!.options.quest).toMatchObject({
+        ...{ kind: "race", rival: { by: "Max", value: 42 } },
+      });
+      await finish(fixture, true, 38);
+      expect(page.querySelector("app-match-over")).toBeNull();
+      expect(page.querySelector("app-quest-over h1")!.textContent).toBe("Or");
+      const [map] = await shelf.all();
+      expect(scoresOf(map!)?.mine).toBe(38);
+      expect(map!.touched).toBe(1);
+    });
+
+    it("n'enregistre pas une course inachevée", async () => {
+      await keep(PLAN);
+      const { fixture, page } = await show({ carte: "carte1", defi: "oui" });
+      await finish(fixture, false, 600);
+      expect(page.querySelector("app-quest-over h1")!.textContent) //
+        .toBe("Temps écoulé");
+      expect(scoresOf((await shelf.all())[0]!)).not.toHaveProperty("mine");
+    });
+
+    it("n'est pas là quand on joue la carte autrement", async () => {
+      await keep(PLAN);
+      await show({ carte: "carte1" });
+      expect(games[0]!.options.quest).toBeNull();
+    });
+
+    it("renvoie à ses cartes quand il n'est pas prêt", async () => {
+      await keep({ ...PLAN, marks: [] });
+      const go = vi
+        .spyOn(TestBed.inject(Router), "navigate")
+        .mockResolvedValue(true);
+      await show({ carte: "carte1", defi: "oui" });
+      expect(games).toHaveLength(0);
+      expect(go).toHaveBeenCalledWith(["/cartes"]);
+    });
   });
 
   it("dit que la carte n'a pas pu se faire", async () => {

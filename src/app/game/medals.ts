@@ -100,6 +100,12 @@ export const MEASURES = {
     goal: (n) => `${thousands(n)} points`,
     task: ["Tout casser à temps", "Tout casser, avec"],
   },
+  /** La survie d'une carte construite : combien de temps on a tenu, au dixième près */
+  held: {
+    of: ({ match }) => Math.round((match?.played ?? 0) * 10) / 10,
+    say: lap,
+    goal: (n) => `Tenir ${clock(n)}`,
+  },
   /** La course : arrivé, au dixième près */
   time: {
     less: true,

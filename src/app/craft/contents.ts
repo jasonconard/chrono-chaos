@@ -16,7 +16,7 @@ import { stands } from "./stairs";
 export type Contents = Pick<
   Blueprint,
   | ("things" | "signs")
-  | ("spawns" | "arms" | "kits" | "areas" | "bases" | "gates")
+  | ("spawns" | "arms" | "kits" | "areas" | "bases" | "gates" | "marks")
 >;
 
 /** La même chose, escaliers compris */
@@ -93,7 +93,7 @@ export function bearerOf(
 
 /** Garde ce que `keep` accepte ; une enseigne a sa propre règle */
 export function sift(
-  { things, signs, spawns, arms, kits, areas, bases, gates }: Contents,
+  { things, signs, spawns, arms, kits, areas, bases, gates, marks }: Contents,
   keep: (spot: Where, one: Place) => boolean,
   hangs: (sign: Sign, level: number) => boolean,
 ): Contents {
@@ -107,6 +107,7 @@ export function sift(
     areas: areas?.filter(here),
     bases: bases?.filter(here),
     gates: gates?.filter(here),
+    marks: marks?.filter(here),
   };
 }
 
@@ -120,6 +121,7 @@ export const mixed = (a: Contents, b: Contents): Contents => ({
   areas: joined(a.areas, b.areas),
   bases: joined(a.bases, b.bases),
   gates: joined(a.gates, b.gates),
+  marks: joined(a.marks, b.marks),
 });
 
 export function joined<T>(
@@ -132,7 +134,7 @@ export function joined<T>(
 
 /** Déplace tout : `to` dit où va chaque point, `up` de combien d'étages */
 export function moved(
-  { things, signs, spawns, arms, kits, areas, bases, gates }: Contents,
+  { things, signs, spawns, arms, kits, areas, bases, gates, marks }: Contents,
   to: (x: number, z: number) => readonly [number, number],
   up: number,
 ): Contents {
@@ -154,6 +156,7 @@ export function moved(
     areas: areas?.map(move),
     bases: bases?.map(move),
     gates: gates?.map(move),
+    marks: marks?.map(move),
   };
 }
 

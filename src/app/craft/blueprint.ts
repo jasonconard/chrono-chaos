@@ -40,10 +40,23 @@ export interface Blueprint {
   readonly bases?: readonly (Place & { readonly camp: 0 | 1 })[];
   /** Par où arrive la horde ; sans elles, par les départs */
   readonly gates?: readonly Place[];
+  /** Ce qu'on tente seul sur cette carte (quests.ts) */
+  readonly quest?: Quest;
+  /** Les anneaux de la course dans leur ordre, ou les cartons du stand de tir */
+  readonly marks?: readonly Place[];
   /** Les mécanismes, et les fils qui les relient (works.ts) */
   readonly gadgets?: readonly Gadget[];
   readonly wires?: readonly Wire[];
   readonly mood?: Mood;
+}
+
+/** Une course, un stand de tir, tout casser, ou tenir contre la horde */
+export const QUESTS = ["race", "range", "smash", "siege"] as const;
+export type QuestKind = (typeof QUESTS)[number];
+export interface Quest {
+  readonly kind: QuestKind;
+  /** Le temps du casse-tout (s) ; celui d'office s'il manque */
+  readonly time?: number;
 }
 
 /** Les cartes officielles, dont une carte peut reprendre la musique, les bruits et les armes */
@@ -100,7 +113,8 @@ export interface Pick {
 }
 
 /** Une sorte de point de jeu */
-export type PointKind = "spawn" | "arm" | "kit" | "area" | "base" | "gate";
+export type PointKind =
+  "spawn" | "arm" | "kit" | "area" | "base" | "gate" | "mark";
 
 /** Où chacune se range, et combien on peut en poser */
 export const POINTS = {
@@ -110,6 +124,7 @@ export const POINTS = {
   area: { list: "areas", most: 3 },
   base: { list: "bases", most: 2 },
   gate: { list: "gates", most: 8 },
+  mark: { list: "marks", most: 30 },
 } as const satisfies Readonly<
   Record<PointKind, { list: keyof Blueprint; most: number }>
 >;

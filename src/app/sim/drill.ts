@@ -152,6 +152,19 @@ const ground = ({ x, y, z }: Place, nav: Nav): Place => {
   return cell < 0 ? { x, y, z } : { x, z, y: nav.height(cell) };
 };
 
+/** Un carton posé là se voit de ce poste, pas trop loin */
+export function inSight(
+  start: Place,
+  { x, y, z }: Place,
+  blocks: readonly Block[],
+): boolean {
+  const eye = { x: start.x, y: start.y + 1.6, z: start.z };
+  const [dx, dy, dz] = [x - eye.x, y + TARGET.center - eye.y, z - eye.z];
+  const far = Math.hypot(dx, dy, dz);
+  const ray = { ...eye, dx: dx / far, dy: dy / far, dz: dz / far };
+  return far <= RANGE.far && !castRay(ray, blocks, [], far);
+}
+
 /** Les cartons du stand : seulement ceux qu'on voit de son poste */
 export function cardsOf(
   plan: DrillPlan | null,
@@ -162,15 +175,9 @@ export function cardsOf(
     return [];
   }
   const { start, spots } = plan;
-  const eye = { x: start.x, y: start.y + 1.6, z: start.z };
   return spots
     .map((spot) => ground(spot, nav))
-    .filter(({ x, y, z }) => {
-      const [dx, dy, dz] = [x - eye.x, y + TARGET.center - eye.y, z - eye.z];
-      const far = Math.hypot(dx, dy, dz);
-      const ray = { ...eye, dx: dx / far, dy: dy / far, dz: dz / far };
-      return far <= RANGE.far && !castRay(ray, blocks, [], far);
-    })
+    .filter((spot) => inSight(start, spot, blocks))
     .map(({ x, y, z }) => {
       const yaw = Math.atan2(start.x - x, start.z - z);
       const card = { friend: false, look: 0, stay: 0 };

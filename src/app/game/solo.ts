@@ -46,7 +46,7 @@ export function soloOf(
 }
 
 /** Le joueur : son personnage, un des siens, ou un au hasard parmi ceux qu'il a */
-function playerOf(
+export function playerOf(
   { cast, made }: Pick<Loadout, "cast" | "made">,
   seed: number,
   creations: readonly Creation[],

@@ -5,7 +5,7 @@ import {
   inject,
   output,
 } from "@angular/core";
-import type { Report } from "../../craft/check";
+import { type Report, isByHand } from "../../craft/check";
 import { MODE_NAMES } from "../../game/match-rules";
 import { IconComponent } from "../../shared/icon.component";
 import { CheckState } from "./check-state";
@@ -151,7 +151,7 @@ export class CheckPanelComponent {
     (this.check.report()?.faults ?? []).map((fault) => ({
       ...{ fault, ...faultName(fault) },
       // (une porte au bord du vide peut être voulue, et un fil se tire à la main)
-      fixable: fault.kind !== "ledge" && fault.kind !== "idle",
+      fixable: !isByHand(fault),
     })),
   );
   protected readonly fixable = computed(

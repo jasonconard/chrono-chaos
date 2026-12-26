@@ -2,6 +2,7 @@ import { fillPoints } from "../craft/auto";
 import type { Blueprint } from "../craft/blueprint";
 import { SAMPLES } from "../craft/samples";
 import { MemoryShelf, type SavedMap } from "./map-shelf";
+import { noted, targetOf } from "./map-scores";
 import type { Playable } from "./craft-modes";
 import {
   type Parcel,
@@ -40,6 +41,42 @@ describe("une carte qui voyage", () => {
     const bytes = await pack(parcel);
     expect(bytes.length).toBeLessThan(32 * 1024);
     expect(await unpack(bytes)).toEqual(parcel);
+  });
+
+  it("emporte le meilleur score de son défi", async () => {
+    const plan: Blueprint = {
+      ...SAMPLES.vallons,
+      quest: { kind: "race" },
+      marks: [
+        { x: 5, z: 5 },
+        { x: 9, z: 5 },
+      ],
+    };
+    const { map } = noted(mapOf({ plan }), 42);
+    const parcel = parcelOf(map, "Max");
+    expect(parcel.score).toEqual({ by: "Max", value: 42 });
+    const back = (await unpack(await pack(parcel)))!;
+    expect(back).toEqual(parcel);
+
+    const shelf = new MemoryShelf();
+    const kept = (await keepParcel(shelf, back))!;
+    expect(targetOf(kept)).toEqual({ by: "Max", value: 42 });
+    // (Lou la bat, et la renvoie à Max, qui a toujours la sienne)
+    const lou = parcelOf(noted(kept, 38).map as Playable, "Lou");
+    expect(lou).toMatchObject({
+      ...{ key: "carte1", by: "Max", score: { by: "Lou", value: 38 } },
+    });
+    const home = new MemoryShelf();
+    await home.put(map);
+    const again = (await keepParcel(home, readParcel(lou)!))!;
+    expect(again.id).toBe("carte1");
+    expect(targetOf((await home.find("carte1"))!)).toEqual({
+      ...{ by: "Lou", value: 38 },
+    });
+    // (un score impossible s'en va, la carte reste)
+    const odd = readParcel({ ...parcel, score: { by: "Max", value: -1 } });
+    expect(odd).not.toBeNull();
+    expect(odd).not.toHaveProperty("score");
   });
 
   it("se lit aussi sans compression", async () => {

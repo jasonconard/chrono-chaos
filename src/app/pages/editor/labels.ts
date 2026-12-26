@@ -137,6 +137,7 @@ const THINGS_LOST: Readonly<Record<Choice["kind"], string>> = {
   ...{ spawn: "Départ", arm: "Arme", kit: "Soin", area: "Zone" },
   ...{ base: "Base", gate: "Entrée", mound: "Plateau", ramp: "Rampe" },
   ...{ pool: "Bassin", fence: "Clôture", gadget: "Mécanisme" },
+  mark: "Anneau",
 };
 
 /** Ce qui se pose dans l'onglet « Mécanismes » */
@@ -402,6 +403,21 @@ export function faultName(fault: Report["faults"][number]): {
       return {
         title: `${THINGS_LOST[fault.pick.kind]} hors d’atteinte`,
         about: "Personne ne peut y aller",
+      };
+    case "unseen":
+      return {
+        title: "Carton invisible",
+        about: "On ne le voit pas depuis « Votre départ »",
+      };
+    case "marks":
+      return {
+        title: `Défi : ${fault.have} sur ${fault.want}`,
+        about: "Posez-en d’autres dans l’onglet « Défi »",
+      };
+    case "props":
+      return {
+        title: "Défi : trop peu à casser",
+        about: `${fault.want} objets au moins, dans « Décor », « À casser »`,
       };
     case "ledge":
       return {

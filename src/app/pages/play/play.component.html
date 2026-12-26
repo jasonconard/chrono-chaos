@@ -63,6 +63,20 @@
       </div>
     } @else if (hud()?.result; as result) {
       <app-trial-over [trial]="trial()!" [result]="result" (again)="again()" />
+    } @else if (hud()?.tried) {
+      @if (noted(); as end) {
+        <app-quest-over
+          [quest]="quest()!"
+          [map]="carte()!"
+          [name]="craft()!.plan.name"
+          [outcome]="end.outcome"
+          [best]="end.best"
+          [record]="end.record"
+          [kept]="end.kept"
+          [built]="!!built()"
+          (again)="again()"
+        />
+      }
     } @else if (hud()?.ranks; as ranks) {
       <app-match-over
         [ranks]="ranks"
@@ -79,13 +93,16 @@
     } @else if (pausedHud(); as h) {
       <app-pause-menu
         [hud]="h"
-        [versus]="mode() !== 'cibles' && !visit() && !trial() && host()"
+        [versus]="
+          mode() !== 'cibles' && !visit() && !trial() && !quest() && host()
+        "
         [visit]="visit()"
         [trial]="trial()"
+        [quest]="!!quest()"
         [built]="built()"
         [own]="!!carte() || invented()"
         [free]="!!free()"
-        [bench]="!mode() && !trial() && settings().fps"
+        [bench]="!mode() && !trial() && !quest() && settings().fps"
         [crowd]="crowd()"
         [settings]="settings()"
         (changed)="change($event)"
