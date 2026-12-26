@@ -23,6 +23,7 @@ import { breaks } from "../craft/breakables";
 import { shiftOf } from "../craft/build-room";
 import { CRAG } from "../craft/cliffs";
 import { readKit } from "../craft/kit";
+import { placardsIn } from "../craft/placards";
 import { Lattice } from "../craft/lattice";
 import { Nearby, Veil, changesOf, orderOf, sameShell } from "../craft/retouch";
 import { eraOf } from "../craft/rims";
@@ -47,6 +48,7 @@ import { blinking } from "./blink";
 import { PaintedSoils } from "./painted-soils";
 import { poolsOf } from "./pools-view";
 import { shadowOnly } from "./shadow-only";
+import { SignsView } from "./signs-view";
 import { cliffOf } from "./soils";
 import type { Glow } from "./works/matter";
 
@@ -104,6 +106,8 @@ export class CraftView implements Decor {
   private missing: readonly Missing[] = [];
   private held: readonly Thing[] = [];
   private gone = false;
+  /** Ce qui est écrit sur ses pancartes */
+  private readonly signs = new SignsView();
   /** Les battants de saloon : ils bougent, et se dessinent à part */
   private doors: CraftDoors | null = null;
 
@@ -138,7 +142,8 @@ export class CraftView implements Decor {
     }
     this.stepsTo(last).forEach((step) => step());
     const pools = poolsOf(this.lattice.relief, shiftOf(this.lattice));
-    this.root.add(this.sky.root, ...(pools ? [pools] : []));
+    this.root.add(this.sky.root, this.signs.root, ...(pools ? [pools] : []));
+    this.label();
   }
 
   /**
@@ -229,6 +234,7 @@ export class CraftView implements Decor {
       this.plan = plan;
       this.arrange();
     }
+    this.label();
     return true;
   }
 
@@ -283,6 +289,7 @@ export class CraftView implements Decor {
     this.steps = [];
     this.loose?.dispose();
     this.sky.dispose();
+    this.signs.dispose();
     disposeTree(this.root);
     const { painted, sand, crag, soils, maps } = this;
     [painted, sand, crag, soils, ...maps].forEach((one) => one?.dispose());
@@ -407,6 +414,12 @@ export class CraftView implements Decor {
       return body || shadow ? { thing, body, shadow } : [];
     });
     this.loose?.show(this.missing, this.held);
+  }
+
+  /** Le texte des pancartes, et de celle qu'on tient */
+  private label(): void {
+    const things = [...this.held, ...(this.plan.things ?? [])];
+    this.signs.show(placardsIn(things, shiftOf(this.lattice)));
   }
 
   private loosen(): LooseThings {

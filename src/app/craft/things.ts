@@ -4,6 +4,7 @@ import { landIn } from "./earth";
 import type { Lattice } from "./lattice";
 import { objectOf, tableOf } from "./objects";
 import type { Ray, Spot } from "./pick";
+import { isPlacard } from "./placards";
 import { type Settled, settleOwn } from "./settle-thing";
 import type { Box } from "./shapes";
 import { degrees, placed, shapesOf, sideOf, spin, turnTo } from "./thing-box";
@@ -141,10 +142,11 @@ const fallen = (
 export function moveThing(plan: Blueprint, at: number, to: Thing): Blueprint {
   const { things = [] } = plan;
   const from = things[at]!;
-  const { circuit } = from;
+  const { circuit, text } = from;
   const next = {
     ...to,
     ...(to.circuit === undefined && circuit !== undefined ? { circuit } : {}),
+    ...(to.text === undefined && text && isPlacard(to) ? { text } : {}),
   };
   const same = next.piece === from.piece;
   const [old, now] = [topOf(from), topOf(next)];

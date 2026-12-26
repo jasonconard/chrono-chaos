@@ -1,7 +1,8 @@
 """Le kit western : les modules d'une carte faite sur l'appareil (src/app/craft/), et quelques objets de Trou-les-Mouches.
 
     python3 design/kit/enseignes.py                                        (la planche de la ville, plus les enseignes du kit)
-    Blender -b --factory-startup -P design/kit/western.py [-- controle]    -> src/assets/kit/western.glb
+    Blender -b --factory-startup -P design/kit/western.py                  -> src/assets/kit/western.glb
+    Blender -b --factory-startup -P design/kit/western.py -- vignettes     -> celles des pancartes, dans src/assets/editor/objets/ aussi
 
 Grille de 1 m, etages de 3,8 m, murs de 35 cm centres sur les lignes. Un mur est fait de deux moities : chaque piece ne
 montre que son cote (face a z = +0,175, le dos ouvert), pour que deux salles voisines aient chacune son habillage.
@@ -256,4 +257,7 @@ def bake(P,L,lib,out,pre='',more=None):
 def listed(name):
     """les objets d'une liste de design/kit/, lue par Node aussi"""
     return re.findall(r'"([a-z-]+)"',re.sub(r'//.*|/\*[\s\S]*?\*/','',open(os.path.join(HERE,name)).read()))
-if __name__=='__main__': bake(P,listed('pieces.mjs'),'town',OUT)
+if __name__=='__main__':
+    sys.modules['western']=sys.modules['__main__']; import atlas,pancartes; OWN=pancartes.SIGNS['western']
+    bake(P,[n for n in listed('pieces.mjs') if n not in OWN],'town',OUT,more=lambda sc:[pancartes.made(sc,n,f,atlas) for n,f in OWN.items()])
+    if 'vignettes' in sys.argv: import vignettes; vignettes.shoot(bpy.context.scene,[(n,.52) for n in OWN],os.path.join(ROOT,'design','town','atlas.png'),os.path.join(ROOT,'src','assets','editor','objets'))

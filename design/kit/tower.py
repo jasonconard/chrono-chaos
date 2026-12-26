@@ -8,7 +8,7 @@ Memes regles, memes reperes et memes coupes que western.py : un mur de la tour s
 que les pieces dont la forme change ; pour les autres (sol, plafond, rives, barreaux, toit pentu), celles du western
 servent, habillees par la tour (shapeOf, src/app/craft/rim-pieces.ts). « glass » : le chant d'une vitre. Rien n'est
 transparent : une vitre de garde-corps se dessine par son contour et ses reflets, et les balles y passent."""
-import importlib.util,math,os,subprocess,sys,tempfile
+import importlib.util,math,os,sys
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 import bpy
 import western
@@ -150,18 +150,6 @@ def own(n):
     """un objet fait ici : des boites, chacune d'une matiere, ou d'une image pour sa face sud (« =screen1 »)"""
     def go(f): OWN.append((n,f)); return f
     return go
-def made(sc,name,f):
-    A=sheet(); V=[];G=[];U=[]
-    def put(q,mat):
-        X,Y=A.cell(mat); w,h=math.dist(q[0],q[1]),math.dist(q[0],q[3]); u,v=min(62,w*32),min(62,h*32); C=[(X+1+a,Y+1+b) for a,b in((0,v),(u,v),(u,0),(0,0))]
-        show(q,C)
-    def show(q,C):
-        V.extend((x,-z,y) for x,y,z in q); G.append(tuple(range(len(V)-4,len(V)))); U.extend(c for a,b in C for c in(a/1024,1-b/A.HIGH))
-    def box(lo,hi,mat,no=''): k=Kit(); k.box(lo,hi,'',no,cut=9); [put(q,mat) for q,_,_ in k.f]
-    def image(x0,y0,x1,y1,z,sign): X,Y,w,h=A.SIGNS[sign]; show([(x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z)],[(X+.5,Y+h-.5),(X+w-.5,Y+h-.5),(X+w-.5,Y+.5),(X+.5,Y+.5)])
-    f(box,image)
-    me=bpy.data.meshes.new(PRE+name); me.from_pydata(V,[],G); me.uv_layers.new(name='UVMap').data.foreach_set('uv',U); c=me.color_attributes.new('Color','BYTE_COLOR','CORNER'); c.data.foreach_set('color',[1.0]*4*len(V)); me.color_attributes.active_color=c
-    me.materials.append(next(m for m in bpy.data.materials if m.name=='planche')); me.update(); sc.collection.objects.link(bpy.data.objects.new(PRE+name,me))
 @own('neon')
 def _(box,image):
     """un plafonnier de bureau : un caisson et deux tubes ; son dessus est au plafond"""
@@ -191,23 +179,16 @@ def water(sc):
         a=len(V); P=[(r*math.cos(math.pi*k/6),r*math.sin(math.pi*k/6)) for k in range(12)]; V+=[(x,z,y) for x,z in P]; G.append(tuple(range(a,a+12))); U+=[c for x,z in P for c in((X+33+x*25)/1024,1-(Y+33-z*25)/sheet().HIGH)]
     me.from_pydata(V,[],G); me.uv_layers.new(name=o.data.uv_layers[0].name).data.foreach_set('uv',U); t=o.data.color_attributes[0]; c=me.color_attributes.new(t.name,t.data_type,t.domain); c.data.foreach_set('color',[1.0]*4*len(c.data)); me.materials.append(o.data.materials[0]); e=bpy.data.objects.new('eau',me); sc.collection.objects.link(e)
     bpy.ops.object.select_all(action='DESELECT'); e.select_set(True); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.join()
-def more(sc): [made(sc,n,f) for n,f in OWN]; straight(sc); water(sc)
-def vignettes(sc):
+import pancartes
+OWN+=pancartes.SIGNS['tower'].items()
+def more(sc): [pancartes.made(sc,PRE+n,f,sheet()) for n,f in OWN]; straight(sc); water(sc)
+def pictures(sc):
     """celles de docs/images/decors/tower, en 128 px ; et la meme vue pour les objets faits ici"""
-    from mathutils import Vector as V
-    out=os.path.join(ROOT,'src','assets','editor','objets','tower'); os.makedirs(out,exist_ok=True); docs=os.path.join(ROOT,'docs','images','decors','tower'); [os.remove(os.path.join(out,f)) for f in os.listdir(out)]
-    small=lambda a,b:subprocess.run(['/opt/homebrew/bin/cwebp','-quiet','-q','82','-alpha_q','70','-resize','128','128',a,'-o',b],check=True)
-    for n in L: small(os.path.join(docs,n+'.webp'),os.path.join(out,n+'.webp'))
-    img=bpy.data.images.load(os.path.join(ROOT,'design','tower','atlas.png')); mt=bpy.data.materials.new('vue'); mt.use_nodes=True; nt=mt.node_tree; tx=nt.nodes.new('ShaderNodeTexImage'); tx.image=img; tx.interpolation='Closest'; nt.links.new(tx.outputs[0],nt.nodes['Principled BSDF'].inputs['Base Color'])
-    w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.86,.88,.95,1); w.node_tree.nodes['Background'].inputs[1].default_value=.75; l=bpy.data.objects.new('l',bpy.data.lights.new('l','SUN')); l.data.energy=3; l.rotation_euler=(.75,.15,.55); sc.collection.objects.link(l)
-    cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera=cam; cam.data.type='ORTHO'; r=sc.render; r.engine='BLENDER_EEVEE'; r.film_transparent=True; r.resolution_x=r.resolution_y=256; r.image_settings.file_format='PNG'; r.image_settings.color_mode='RGBA'; sc.view_settings.view_transform='Standard'
-    for n,up in[('fontaine',.52),*((n,-.62 if n=='neon' else .52) for n,_ in OWN)]:   # (un plafonnier se regarde d'en bas)
-        for o in sc.objects: o.hide_render=o.type=='MESH' and o.name!=PRE+n
-        o=bpy.data.objects[PRE+n]; o.data.materials.clear(); o.data.materials.append(mt); d=V((.62,-1,up)).normalized(); q=d.to_track_quat('Z','Y'); X,Y=q@V((1,0,0)),q@V((0,1,0)); P=[v.co for v in o.data.vertices]; u=[p.dot(X) for p in P]; v=[p.dot(Y) for p in P]
-        cam.rotation_euler=q.to_euler(); cam.location=X*(max(u)+min(u))/2+Y*(max(v)+min(v))/2+d*60; cam.data.ortho_scale=1.08*max(max(u)-min(u),max(v)-min(v))
-        with tempfile.TemporaryDirectory() as t: r.filepath=os.path.join(t,'a.png'); bpy.ops.render.render(write_still=True); small(r.filepath,os.path.join(out,n+'.webp'))
-    print('VIGNETTES',len(os.listdir(out)))
+    import vignettes
+    out=os.path.join(ROOT,'src','assets','editor','objets','tower'); docs=os.path.join(ROOT,'docs','images','decors','tower'); os.makedirs(out,exist_ok=True); [os.remove(os.path.join(out,f)) for f in os.listdir(out)]
+    for n in L: vignettes.small(os.path.join(docs,n+'.webp'),os.path.join(out,n+'.webp'))
+    vignettes.shoot(sc,[('fontaine',.52),*((n,-.62 if n=='neon' else .52) for n,_ in OWN)],os.path.join(ROOT,'design','tower','atlas.png'),out,PRE)
 ALL=listed('tower-pieces.mjs'); L=[n for n in ALL if n not in dict(OWN)]
 if __name__=='__main__':
     bake(P,L,'tower',OUT,PRE,more)
-    if 'vignettes' in sys.argv: vignettes(bpy.context.scene)
+    if 'vignettes' in sys.argv: pictures(bpy.context.scene)

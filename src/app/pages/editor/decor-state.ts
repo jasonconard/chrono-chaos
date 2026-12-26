@@ -12,6 +12,7 @@ import {
 } from "../../craft/settle-thing";
 import { type Ray, storeyOf } from "../../craft/pick";
 import { latticeFor } from "../../craft/retouch";
+import { MOST_PLACARDS, isPlacard, withText } from "../../craft/placards";
 import { SHAPES } from "../../craft/shapes";
 import {
   addThing,
@@ -43,6 +44,8 @@ interface Carried {
   readonly turn: number | null;
   /** De combien on l'avait monté ou descendu (m) */
   readonly lift: number;
+  /** Ce qui est écrit dessus : une copie le garde */
+  readonly text?: string;
 }
 
 /** Une salle qu'on vient de meubler : un autre appui essaie un autre arrangement */
@@ -88,6 +91,15 @@ export class DecorState {
   readonly raising = signal(false);
   readonly magnet = signal(true);
   readonly carried = signal<Carried | null>(null);
+  /** La pancarte dont on change le texte : son rang */
+  private readonly inked = signal<number | null>(null);
+  readonly writing = computed(() => this.board() !== null);
+  /** Cette pancarte */
+  readonly board = computed((): Thing | null => {
+    const at = this.inked();
+    const thing = at === null ? null : this.state.plan().things?.[at];
+    return thing && isPlacard(thing) ? thing : null;
+  });
   private furnished: Furnished | null = null;
 
   /** L'objet choisi dans la carte */
@@ -108,7 +120,7 @@ export class DecorState {
     if (!one) {
       return null;
     }
-    const { base, what, middle, turn, lift, look, from } = one;
+    const { base, what, middle, turn, lift, look, from, text } = one;
     const at = { ...middle, level: this.floor() };
     if ("lot" in what) {
       const lot = settleLot(base, what.lot, at, turn);
@@ -118,7 +130,8 @@ export class DecorState {
       ...{ magnet: this.magnet(), turn, lift, look },
       scale: from ? this.state.plan().things?.[from.at]?.scale : undefined,
     });
-    return { things: [thing], refused, snap, guide };
+    const written = text ? { ...thing, text } : thing;
+    return { things: [written], refused, snap, guide };
   });
   /** Ce que la bulle en dit */
   readonly word = computed((): string => {
@@ -188,7 +201,7 @@ export class DecorState {
   lift(): void {
     const [thing, picked] = [this.thing(), this.state.picked()];
     if (thing && picked) {
-      const { x, z, level = 0, turn = 0, piece } = thing;
+      const { x, z, level = 0, turn = 0, piece, text } = thing;
       this.raising.set(false);
       this.carried.set({
         ...{ name: this.spec()?.name ?? "Objet", what: { piece } },
@@ -197,7 +210,7 @@ export class DecorState {
           removeThing(this.state.plan(), picked.at),
           this.state.lattice(),
         ),
-        ...{ middle: { x, z }, turn },
+        ...{ middle: { x, z }, turn, text },
         lift: liftOf(this.state.lattice(), thing),
       });
     }
@@ -248,7 +261,12 @@ export class DecorState {
       }
     }
     this.carried.set(null);
-    state.commit({ plan, picked: from && { kind: "thing", at: from.at } });
+    // (une pancarte neuve n'a encore rien à dire)
+    const [thing] = landed.things;
+    const blank = !from && !!thing && isPlacard(thing) && !thing.text;
+    const at = from?.at ?? (blank ? plan.things!.length - 1 : null);
+    state.commit({ plan, picked: at === null ? null : { kind: "thing", at } });
+    this.inked.set(blank ? at : null);
     return true;
   }
 
@@ -294,7 +312,7 @@ export class DecorState {
     if (!thing || !spec || this.state.isFull()) {
       return;
     }
-    const { x, z, level = 0, turn = 0, piece } = thing;
+    const { x, z, level = 0, turn = 0, piece, text } = thing;
     const { wide, deep } = spanOf(spec.box);
     const by = Math.max(wide, deep) + 0.1;
     const lift = liftOf(base, thing);
@@ -318,8 +336,38 @@ export class DecorState {
     this.state.choose(null);
     this.carried.set({
       ...{ name: spec.name, what: { piece }, from: null, base, turn, lift },
+      text,
       middle: free ?? beside[0]!,
     });
+  }
+
+  /** On va écrire sur la pancarte choisie */
+  compose(): void {
+    const picked = this.state.picked();
+    this.inked.set(picked?.kind === "thing" ? picked.at : null);
+  }
+
+  /** Referme la fenêtre, le texte reste comme il était */
+  closeText(): void {
+    this.inked.set(null);
+  }
+
+  /** Écrit ce texte sur elle ; vide, elle redevient vierge */
+  write(typed: string): void {
+    const at = this.inked();
+    this.inked.set(null);
+    if (at === null) {
+      return;
+    }
+    const { state } = this;
+    const before = state.plan();
+    const plan = withText(before, at, typed);
+    const others = before.things?.filter(({ text }, k) => text && k !== at);
+    if (plan.things?.[at]?.text && others!.length >= MOST_PLACARDS) {
+      state.say(`${MOST_PLACARDS} pancartes écrites au plus`);
+    } else if (plan !== before) {
+      state.commit({ plan, picked: { kind: "thing", at } });
+    }
   }
 
   /** On va choisir par quoi le remplacer, d'abord parmi les siens */

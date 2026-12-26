@@ -597,12 +597,32 @@ writeFileSync(
     .map(([key, one]) => `${JSON.stringify(key)}: ${JSON.stringify(one)}`)
     .join(",\n")}\n}\n`,
 );
+/**
+ * Ce qui n'est dans aucune bibliothèque : fait dans design/kit/. Une pancarte plantée arrête
+ * les corps sur toute sa largeur, et les balles où il y a quelque chose
+ */
+const POST = {
+  hull: [-0.6, 0, -0.085, 0.6, 1.7, 0.085],
+  boxes: [
+    [-0.05, 0, -0.05, 0.05, 0.96, 0.05],
+    [-0.6, 0.96, -0.085, 0.6, 1.58, 0.085],
+  ],
+};
+const TOTEM = {
+  hull: [-0.56, 0, -0.16, 0.56, 1.62, 0.16],
+  boxes: [
+    [-0.42, 0, -0.03, -0.38, 1, 0.03],
+    [0.38, 0, -0.03, 0.42, 1, 0.03],
+    [-0.56, 1, -0.05, 0.56, 1.62, 0.05],
+  ],
+};
+const known = { ...all, "town/pancarte": POST, "tower/pancarte": TOTEM };
 const shapes = Object.fromEntries(
   KITS.flatMap(({ map, pre, pieces }) =>
     pieces
-      .filter((id) => all[`${map}/${id}`])
+      .filter((id) => known[`${map}/${id}`])
       .map((id) => {
-        const { hull, boxes } = all[`${map}/${id}`];
+        const { hull, boxes } = known[`${map}/${id}`];
         return [pre + id, { hull, boxes }];
       }),
   ),

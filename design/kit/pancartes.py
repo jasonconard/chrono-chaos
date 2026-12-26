@@ -1,0 +1,38 @@
+"""Les pancartes ou l'on ecrit soi-meme : plantee, qui se lit des deux cotes, et au mur ; une paire par univers.
+
+Ce sont des objets du kit comme les autres, mais vierges : le jeu ecrit le texte par-dessus (src/app/render/signs-view.ts),
+aux mesures de src/app/craft/signs.ts. La face a ecrire est claire, unie, et regarde le sud (z > 0) ; une plaque a le dos a z = 0."""
+import math
+import bpy
+from western import Kit
+
+def made(sc,name,f,sheet):
+    """un objet fait ici : des boites, chacune d'une matiere, ou d'une image pour sa face sud ; « sheet » : sa planche (cell, SIGNS, HIGH)"""
+    V=[];G=[];U=[]; high=getattr(sheet,'HIGH',1024)
+    def put(q,mat):
+        X,Y=sheet.cell(mat); w,h=math.dist(q[0],q[1]),math.dist(q[0],q[3]); u,v=min(62,w*32),min(62,h*32); C=[(X+1+a,Y+1+b) for a,b in((0,v),(u,v),(u,0),(0,0))]
+        show(q,C)
+    def show(q,C):
+        V.extend((x,-z,y) for x,y,z in q); G.append(tuple(range(len(V)-4,len(V)))); U.extend(c for a,b in C for c in(a/1024,1-b/high))
+    def box(lo,hi,mat,no=''): k=Kit(); k.box(lo,hi,'',no,cut=9); [put(q,mat) for q,_,_ in k.f]
+    def image(x0,y0,x1,y1,z,sign): X,Y,w,h=sheet.SIGNS[sign]; show([(x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z)],[(X+.5,Y+h-.5),(X+w-.5,Y+h-.5),(X+w-.5,Y+.5),(X+.5,Y+.5)])
+    f(box,image)
+    me=bpy.data.meshes.new(name); me.from_pydata(V,[],G); me.uv_layers.new(name='UVMap').data.foreach_set('uv',U); c=me.color_attributes.new('Color','BYTE_COLOR','CORNER'); c.data.foreach_set('color',[1.0]*4*len(V)); me.color_attributes.active_color=c
+    me.materials.append(next(m for m in bpy.data.materials if m.name=='planche')); me.update(); sc.collection.objects.link(bpy.data.objects.new(name,me))
+
+def western_post(box,image):
+    """un poteau, une planche claire tenue par deux tasseaux"""
+    box((-.05,0,-.05),(.05,1.66,.05),'dark','B'); box((-.07,1.66,-.07),(.07,1.7,.07),'wood')
+    box((-.56,1,-.075),(.56,1.54,.075),'white'); [box((-.6,y,-.085),(.6,y+.06,.085),'wood') for y in(.96,1.52)]
+def western_wall(box,image):
+    """la meme planche, a plat contre le mur, un clou a chaque coin"""
+    box((-.6,-.27,0),(.6,.27,.045),'white','N'); [box((-.64,y,0),(.64,y+.06,.06),'wood','N') for y in(-.31,.25)]
+    [box((x-.015,y-.015,.06),(x+.015,y+.015,.07),'iron','N') for x in(-.58,.58) for y in(-.28,.28)]
+def tower_post(box,image):
+    """un totem de hall : deux tubes, un panneau blanc sous un bandeau de couleur, un socle"""
+    box((-.45,0,-.16),(.45,.03,.16),'metaldark','B'); [box((x-.02,.03,-.02),(x+.02,1.62,.02),'chrome','B') for x in(-.4,.4)]
+    box((-.56,1,-.045),(.56,1.54,.045),'white'); box((-.56,1.54,-.05),(.56,1.62,.05),'blue')
+def tower_wall(box,image):
+    """une plaque de service : blanche, un bandeau, quatre entretoises"""
+    box((-.6,-.27,.02),(.6,.27,.04),'white'); box((-.6,.27,.018),(.6,.34,.044),'blue'); [box((x-.02,y-.02,0),(x+.02,y+.02,.05),'chrome','N') for x in(-.55,.55) for y in(-.23,.305)]
+SIGNS=dict(western=dict(pancarte=western_post,plaque=western_wall),tower=dict(pancarte=tower_post,plaque=tower_wall))

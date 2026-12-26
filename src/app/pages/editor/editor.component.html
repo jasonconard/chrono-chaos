@@ -8,7 +8,9 @@
   <app-backdrop />
   <div
     class="page"
-    [attr.inert]="asking() || naming() || visiting() ? '' : null"
+    [attr.inert]="
+      asking() || naming() || decor.writing() || visiting() ? '' : null
+    "
   >
     <h1>Éditeur de cartes</h1>
     <div
@@ -457,6 +459,9 @@
         </button>
       </div>
     }
+  }
+  @if (decor.writing() && !visiting()) {
+    <app-sign-text />
   }
   @if (naming()) {
     <app-map-name (closed)="naming.set(false)" />

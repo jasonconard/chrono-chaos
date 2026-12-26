@@ -17,6 +17,7 @@ import {
 import type { Baked } from "../../craft/workshop";
 import { openCraft } from "../../game/craft";
 import { loadSettings } from "../../game/settings";
+import { isPlacard } from "../../craft/placards";
 import type { Arrival, Visitor, Wish } from "../../game/visit";
 import { type VisitOrder, visitKey } from "../../game/visit-orders";
 import { CrosshairComponent } from "../../hud/crosshair.component";
@@ -29,6 +30,7 @@ import { type Free, PlayComponent } from "../play/play.component";
 import { DecorBandComponent } from "./decor-band.component";
 import { DecorState } from "./decor-state";
 import { EditorState } from "./editor-state";
+import { SignTextComponent } from "./sign-text.component";
 import { VisitState } from "./visit-state";
 import { VISITS } from "./visits";
 
@@ -49,6 +51,10 @@ const AIMED: readonly Action[] = [
   { order: "remove", name: "Supprimer", icon: "trash", look: "red" },
   ADD,
 ];
+/** On écrit sur une pancarte, au lieu de la remplacer */
+const SIGNED: readonly Action[] = AIMED.map((one) =>
+  one.order === "swap" ? { ...one, name: "Texte", icon: "pencil" } : one,
+);
 const HOLDING: readonly Action[] = [
   { order: "turn", name: "Tourner", icon: "turn" },
   { order: "add", name: "Aimant", icon: "magnet" },
@@ -83,6 +89,7 @@ const coarse = () => window.matchMedia("(pointer: coarse)").matches;
     IconComponent,
     PadMenuDirective,
     PlayComponent,
+    SignTextComponent,
     StickComponent,
   ],
   templateUrl: "./visit.component.html",
@@ -124,11 +131,16 @@ export class VisitComponent {
       this.phase() === "ready" &&
       !this.crowded() &&
       !this.menu() &&
+      !this.decor.writing() &&
       !this.visit.shopping(),
   );
-  protected readonly actions = computed((): readonly Action[] =>
-    this.decor.carried() ? HOLDING : this.decor.thing() ? AIMED : [ADD],
-  );
+  protected readonly actions = computed((): readonly Action[] => {
+    const thing = this.decor.thing();
+    if (this.decor.carried() || !thing) {
+      return this.decor.carried() ? HOLDING : [ADD];
+    }
+    return isPlacard(thing) ? SIGNED : AIMED;
+  });
   protected readonly hints = computed(() => HINTS[this.device()]);
   /** Ce qu'on vise ou ce qu'on tient, et ce qu'il faut en savoir */
   protected readonly card = computed(() => {
@@ -308,6 +320,7 @@ export class VisitComponent {
 
   /** La main revient à la marche */
   protected retreat() {
+    this.decor.closeText();
     this.visit.close();
     this.menu.set(false);
   }

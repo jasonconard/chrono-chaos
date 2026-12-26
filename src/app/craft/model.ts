@@ -4,6 +4,7 @@ import { CAPS } from "./caps";
 import { landOf } from "./cliffs";
 import { soften } from "./contact";
 import { type Fixtures, fixturesOf } from "./fixtures";
+import { type Placard, placardsIn } from "./placards";
 import { glowOf } from "./glow";
 import type { Kit, KitPart } from "./kit";
 import { Lattice } from "./lattice";
@@ -45,6 +46,8 @@ export interface Model {
   readonly glow?: readonly Uint8Array[];
   /** Ses boutons, ses portes…, dans le repère du monde comme en jeu ; sans elle, aucun */
   readonly fixtures?: Fixtures;
+  /** Ce qui est écrit sur ses pancartes, à cet étage, dans le repère de la carte */
+  readonly placards: readonly Placard[];
 }
 
 /** Une carte pleine, en triangles : au-delà, un téléphone ne suit plus */
@@ -109,10 +112,8 @@ export function modelOf(plan: Blueprint, kit: Kit, shown: Shown): Model {
   const top = shown.roofs ? Infinity : shown.level;
   const { ground: earth, rock: cliffs } = landOf(lattice, top);
   const layout = layoutOf(erasOf(plan));
-  const zones = weld(
-    shown.roofs ? all : seenOf(lattice, kit, shown),
-    ...([fullKit(kit), ZONE, layout] as const),
-  );
+  const seen = shown.roofs ? all : seenOf(lattice, kit, shown);
+  const zones = weld(seen, ...([fullKit(kit), ZONE, layout] as const));
   soften([...zones, earth, ...(cliffs ? [cliffs] : [])], lattice, top);
   const buried = !shown.roofs && shown.level < 0;
   const full = zones.filter(({ count }) => count > 0);
@@ -130,5 +131,14 @@ export function modelOf(plan: Blueprint, kit: Kit, shown: Shown): Model {
     ),
     shift: shiftOf(lattice),
     fixtures: fixturesOf(plan, lattice),
+    placards: placardsIn(
+      plan.things ?? [],
+      [0, 0],
+      new Map(
+        seen.flatMap(({ thing, sides = 0 }) =>
+          thing === undefined ? [] : [[plan.things![thing]!, sides] as const],
+        ),
+      ),
+    ),
   };
 }

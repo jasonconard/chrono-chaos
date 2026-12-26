@@ -45,6 +45,7 @@ import { NEAR, TALL } from "./contents";
 import { DRESSES, FINISHES } from "./dresses";
 import { unpacked } from "./mask";
 import { PIECES } from "./pieces";
+import { cleanText, isPlacard } from "./placards";
 import { SMASH_TIMES, isMarked } from "./quests";
 import { MOST_HOUSES, houseOf, houseVolume } from "./house-list";
 import { type Volume, fits, isTaken } from "./stamp";
@@ -310,6 +311,8 @@ function readThing(from: Raw): Thing | null {
         ...some(from, "turn", (turn) => number(turn, -1e6, 1e6)),
         ...some(from, "scale", (scale) => number(scale, 0.05, TALL)),
         ...some(from, "circuit", (id) => oneOf([0, 1, 2, 3] as const, id)),
+        ...(isPlacard({ piece }) &&
+          some(from, "text", (text) => cleanText(text) || undefined)),
       };
 }
 

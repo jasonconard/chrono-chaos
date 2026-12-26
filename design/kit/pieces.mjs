@@ -18,6 +18,8 @@ export const PIECES = [
   ...["miroir-barbier", "enseigne-barbier", "enseigne-dent", "tronc"],
   ...["corde-murale", "fers-a-cheval", "collier", "poule", "oiseau-noir"],
   ...["fleurs-tombe", "linge-long", "panneau-gare", "crottin"],
+  // À écrire soi-même (design/kit/pancartes.py)
+  ...["pancarte", "plaque"],
   // Ce qui se casse (src/app/craft/breakables.ts)
   ...["bouteille", "cruche", "vase", "lampe", "pasteque"],
 ];

@@ -30,6 +30,8 @@ export const TOWN_PIECES: readonly string[] = [
   ...["miroir-barbier", "enseigne-barbier", "enseigne-dent", "tronc"],
   ...["corde-murale", "fers-a-cheval", "collier", "poule", "oiseau-noir"],
   ...["fleurs-tombe", "linge-long", "panneau-gare", "crottin"],
+  // À écrire soi-même (placards.ts)
+  ...["pancarte", "plaque"],
   // Ce qui se casse (breakables.ts)
   ...["bouteille", "cruche", "vase", "lampe", "pasteque"],
 ];

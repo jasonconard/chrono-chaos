@@ -176,4 +176,73 @@ describe("les objets dans l'éditeur", () => {
     state.undo();
     expect(state.plan().things ?? []).toEqual([]);
   });
+
+  const post = { piece: "pancarte", x: 12, z: 10, text: "Bar" };
+  const texts = (state: EditorState) =>
+    (state.plan().things ?? []).map(({ text }) => text);
+
+  it("demande quoi écrire sur une pancarte qu'on vient de poser", async () => {
+    const { state, decor } = await open();
+    decor.take(spec("pancarte"), { x: 12, z: 10 });
+    expect(decor.writing()).toBe(false);
+    expect(decor.put()).toBe(true);
+    expect(decor.writing()).toBe(true);
+    expect(decor.thing()).toMatchObject({ piece: "pancarte" });
+    decor.write("  Chez\nMax ");
+    expect(decor.writing()).toBe(false);
+    expect(texts(state)).toEqual(["Chez Max"]);
+    // (on revient à la pancarte vierge, puis à la carte sans elle)
+    state.undo();
+    expect(texts(state)).toEqual([undefined]);
+    state.undo();
+    expect(texts(state)).toEqual([]);
+  });
+
+  it("ne demande rien pour un autre objet, ni pour une pancarte déplacée", async () => {
+    const { state, decor } = await open({ things: [post] });
+    decor.take(spec("table-jeu"), { x: 8, z: 10 });
+    expect(decor.put()).toBe(true);
+    expect(decor.writing()).toBe(false);
+    state.choose({ kind: "thing", at: 0 });
+    decor.lift();
+    decor.aim(14, 12);
+    // (le texte se voit pendant qu'on la tient)
+    expect(decor.drawn()).toMatchObject([{ text: "Bar" }]);
+    expect(decor.put()).toBe(true);
+    expect(decor.writing()).toBe(false);
+    expect(texts(state)[0]).toBe("Bar");
+  });
+
+  it("copie une pancarte avec son texte, et laisse le changer", async () => {
+    const { state, decor } = await open({ things: [post] });
+    state.choose({ kind: "thing", at: 0 });
+    decor.copy();
+    expect(decor.drawn()).toMatchObject([{ text: "Bar" }]);
+    expect(decor.put()).toBe(true);
+    expect(texts(state)).toEqual(["Bar", "Bar"]);
+    expect(decor.writing()).toBe(false);
+    state.choose({ kind: "thing", at: 1 });
+    decor.compose();
+    expect(decor.writing()).toBe(true);
+    decor.write("Hôtel");
+    expect(texts(state)).toEqual(["Bar", "Hôtel"]);
+    // (fermer sans rien changer n'ajoute rien à défaire)
+    decor.compose();
+    decor.write("Hôtel");
+    state.undo();
+    expect(texts(state)).toEqual(["Bar", "Bar"]);
+  });
+
+  it("prévient quand la carte a déjà toutes les pancartes écrites qu'elle peut montrer", async () => {
+    const many = Array.from({ length: 24 }, (_, k) => ({
+      ...{ ...post, x: 6 + (k % 12), z: 6 + 3 * Math.floor(k / 12) },
+    }));
+    const blank = { piece: "pancarte", x: 12, z: 14 };
+    const { state, decor } = await open({ things: [...many, blank] });
+    state.choose({ kind: "thing", at: 24 });
+    decor.compose();
+    decor.write("De trop");
+    expect(state.notice()).toContain("24");
+    expect(texts(state)[24]).toBeUndefined();
+  });
 });

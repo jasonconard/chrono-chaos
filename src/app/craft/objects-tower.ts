@@ -78,6 +78,7 @@ export const TOWER_ROWS: Rows = {
   fragile: [],
   walls: [
     ["affiche", "Fresque", "wall", hung(1.9)],
+    ["plaque", "Plaque blanche", "wall", hung(1.8)],
     ["pointeuse", "Pointeuse", "wall", hung(1.3)],
     ["extincteur", "Extincteur", "wall", hung(0.9)],
     ["trophee-truite", "Truite", "wall", hung(1.8)],
@@ -117,5 +118,6 @@ export const TOWER_ROWS: Rows = {
     ["fontaine", "Fontaine"],
     ["jardiniere", "Jardinière", "floor", against("w")],
     ["pigeon", "Pigeon"],
+    ["pancarte", "Totem"],
   ],
 };

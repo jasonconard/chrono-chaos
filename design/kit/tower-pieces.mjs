@@ -28,7 +28,10 @@ export const DECORS = [
   ...["touret", "brouette", "bidons", "caisse-bois", "cone", "crochet"],
   ...["fontaine", "jardiniere", "pigeon"],
 ];
-/** Faits par design/kit/tower.py */
-export const OWN = ["neon", "ordinateur", "ordinateur-panne", "telephone"];
+/** Faits par design/kit/tower.py, et pancartes.py */
+export const OWN = [
+  ...["neon", "ordinateur", "ordinateur-panne", "telephone"],
+  ...["pancarte", "plaque"],
+];
 /** Tout le kit de la tour, comme src/app/craft/pieces-tower.ts */
 export const PIECES = [...DECORS, ...OWN];

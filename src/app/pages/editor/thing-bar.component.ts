@@ -4,6 +4,7 @@ import {
   computed,
   inject,
 } from "@angular/core";
+import { isPlacard } from "../../craft/placards";
 import { SHAPES } from "../../craft/shapes";
 import { IconComponent } from "../../shared/icon.component";
 import { DecorState } from "./decor-state";
@@ -83,9 +84,15 @@ const metres = (long: number): string => long.toFixed(1).replace(".", ",");
         >
           <app-icon name="copy" />Copier
         </button>
-        <button class="cut" type="button" (click)="decor.replace()">
-          <app-icon name="swap" />Remplacer
-        </button>
+        @if (sign()) {
+          <button class="cut" type="button" (click)="decor.compose()">
+            <app-icon name="pencil" />Texte
+          </button>
+        } @else {
+          <button class="cut" type="button" (click)="decor.replace()">
+            <app-icon name="swap" />Remplacer
+          </button>
+        }
         <button class="cut delete" type="button" (click)="state.remove()">
           <app-icon name="trash" />Supprimer
         </button>
@@ -119,6 +126,10 @@ const metres = (long: number): string => long.toFixed(1).replace(".", ",");
         font-weight: 600;
         line-height: 1.15;
         color: var(--dim);
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
       }
     }
     button {
@@ -205,6 +216,11 @@ export class ThingBarComponent {
   protected readonly name = computed(
     () => this.decor.carried()?.name ?? this.decor.spec()?.name ?? "Objet",
   );
+  /** Une pancarte : on y écrit, au lieu de la remplacer */
+  protected readonly sign = computed(() => {
+    const thing = this.decor.thing();
+    return !!thing && isPlacard(thing);
+  });
   protected readonly about = computed(() => {
     const held = this.decor.carried();
     const spec = this.decor.spec();
@@ -213,6 +229,10 @@ export class ThingBarComponent {
     }
     if (!spec) {
       return "";
+    }
+    if (this.sign()) {
+      const { text } = this.decor.thing()!;
+      return text ? `« ${text} »` : "Rien d’écrit";
     }
     const { wide, deep } = spanOf(spec.box);
     const solid = SHAPES[spec.id] ? "Solide" : "Se traverse";

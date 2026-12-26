@@ -75,6 +75,7 @@ import { PointsState } from "./points-state";
 import { RoomActionsComponent } from "./room-actions.component";
 import { RoomSizeComponent } from "./room-size.component";
 import { ShopComponent, TABS } from "./shop.component";
+import { SignTextComponent } from "./sign-text.component";
 import { TerrainBarComponent } from "./terrain-bar.component";
 import { TerrainHandlesComponent } from "./terrain-handles.component";
 import { TerrainState } from "./terrain-state";
@@ -154,6 +155,7 @@ const PATIENCE = 1500;
     RoomActionsComponent,
     RoomSizeComponent,
     ShopComponent,
+    SignTextComponent,
     TerrainBarComponent,
     TerrainHandlesComponent,
     ThingBarComponent,
@@ -203,6 +205,7 @@ export class EditorComponent {
       !this.visiting() &&
       !this.menu() &&
       !this.asking() &&
+      !this.decor.writing() &&
       !this.naming(),
   );
   protected readonly sight = signal(0);
@@ -1144,6 +1147,8 @@ export class EditorComponent {
       this.asking.set(null);
     } else if (this.naming()) {
       this.naming.set(false);
+    } else if (this.decor.writing()) {
+      this.decor.closeText();
     } else if (this.menu()) {
       this.menu.set(false);
       (document.activeElement as HTMLElement | null)?.blur();

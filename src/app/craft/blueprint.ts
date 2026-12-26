@@ -252,6 +252,8 @@ export interface Thing extends Place {
   readonly scale?: number;
   /** Pour une lampe : le circuit qui la commande, 0 sinon */
   readonly circuit?: Circuit;
+  /** Ce qu'on y a écrit, pour une pancarte (placards.ts) */
+  readonly text?: string;
 }
 
 /** Un groupe de lampes ; celles du 0 restent toujours allumées */

@@ -39,6 +39,7 @@ import { LOW } from "../craft/caps";
 import { CRAG } from "../craft/cliffs";
 import type { Model } from "../craft/model";
 import type { Ray } from "../craft/pick";
+import { MOST_PLACARDS, type Placard, placardsIn } from "../craft/placards";
 import type { Relief } from "../craft/relief";
 import { layoutOf } from "../craft/sheets";
 import type { Zone } from "../craft/weld";
@@ -54,6 +55,7 @@ import { pixelRatio } from "./pixel-ratio";
 import { poolMatter, poolsOf } from "./pools-view";
 import { type CreatedRenderer, createRenderer } from "./renderer-factory";
 import { PHOTO, postcard } from "./snapshot";
+import { SignsView } from "./signs-view";
 import { cliffOf, soilOf } from "./soils";
 import { StillWorks } from "./still-works";
 import { type Matters, mattersOf } from "./works-view";
@@ -108,6 +110,13 @@ export class ScaleModel {
   /** Ses mécanismes, au repos ; `key` : ceux pour qui ils sont faits */
   private works: { readonly view: StillWorks; readonly key: string } | null =
     null;
+  /** Ce qui est écrit sur ses pancartes, et sur celle qu'on tient */
+  private readonly signs = new SignsView(
+    (sheet) => this.material(sheet.rgb),
+    () => this.wake(),
+  );
+  private written: readonly Placard[] = [];
+  private lent: readonly Placard[] = [];
   /** Leurs matières, à partir du premier */
   private fittings: Matters | null = null;
   /** Rien d'eux au-dessus de l'étage regardé (m) */
@@ -155,7 +164,7 @@ export class ScaleModel {
     this.crag = this.material(this.cliff.rgb.mul(CLIFF));
     this.held = new CarriedView(this.coats, geometryOf, () => this.wake());
     this.scene.add(this.sky, this.sun, this.body);
-    this.scene.add(this.held.root, this.marks.root);
+    this.scene.add(this.held.root, this.marks.root, this.signs.root);
     this.light("dusk");
     orbit.onMove = () => {
       this.moved = true;
@@ -210,6 +219,8 @@ export class ScaleModel {
     // (juste sous le plancher suivant : un téléporteur peut y être posé)
     this.top.value = shown.roofs ? 999 : (shown.level + 1) * STOREY - 0.02;
     this.equip(model);
+    this.written = model.placards;
+    this.label();
     if (this.orbit.level !== shown.level) {
       this.orbit.level = shown.level;
     }
@@ -227,6 +238,8 @@ export class ScaleModel {
   /** Les objets qu'on tient, là où ils se poseraient ; `marks` : leur contour */
   carry(things: readonly Thing[], marks: Carried | null): void {
     this.held.show(things);
+    this.lent = placardsIn(things, [0, 0]);
+    this.label();
     this.marks.carried(marks);
     this.wake();
   }
@@ -275,6 +288,7 @@ export class ScaleModel {
     this.orbit.onMove = () => undefined;
     this.marks.dispose();
     this.held.dispose();
+    this.signs.dispose();
     this.clear();
     disposeTree(this.scene);
     this.fittings?.solid.dispose();
@@ -345,6 +359,10 @@ export class ScaleModel {
     }
     this.works?.view.root.position.set(-shift[0], 0, -shift[1]);
     this.works?.view.under(this.top.value);
+  }
+
+  private label(): void {
+    this.signs.show([...this.lent, ...this.written].slice(0, MOST_PLACARDS));
   }
 
   private clear(): void {

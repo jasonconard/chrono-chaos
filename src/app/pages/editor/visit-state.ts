@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
 import type { Lot } from "../../craft/lots";
 import type { ObjectSpec } from "../../craft/objects";
+import { isPlacard } from "../../craft/placards";
 import type { Sight } from "../../craft/sight";
 import type { VisitOrder } from "../../game/visit-orders";
 import type { Ray } from "../../sim/ray";
@@ -110,8 +111,10 @@ export class VisitState {
         return decor.lift();
       case "turn":
         return decor.turn();
-      case "swap":
-        return decor.replace();
+      case "swap": {
+        const thing = decor.thing();
+        return thing && isPlacard(thing) ? decor.compose() : decor.replace();
+      }
       case "copy":
         return decor.copy();
       case "remove":
