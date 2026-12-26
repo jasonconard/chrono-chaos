@@ -36,6 +36,15 @@ Ce qui est terminé et validé, sorti du [backlog](../backlog.md). Le détail es
 - Contrôles automatiques : dos des escaliers, faces qui tremblent, blocs invisibles, décor traversable
 - Musiques composées en code : Néon, Cow-boy, Gothique, Kurosaki, Bourbon
 
+## Éditeur de cartes
+
+Neuf étapes, essayées et validées le 26 décembre 2026 ([cadrage](editeur-de-cartes.md)).
+
+- Bâtir, meubler, régler et visiter ; bâtiments, terrain, eau et relief
+- Les six univers, à mélanger ; onze modèles ; cartes au hasard ; copies des six cartes du jeu
+- Mécanismes, défis, pancartes, figurants ; partage en ligne et par fichier
+- Retouches des cartes du jeu et des personnages créés, d'après l'audit
+
 ## Personnages
 
 - Monica Gothica, Sam Mallone, Dahlia Swing, Don Gelato, Jack Dalton, Victoria Stern, Kévin Octet
