@@ -12,7 +12,7 @@
 
 **La planche** garde sa taille, 1 024 pixels : elle est vide au tiers. Les matières du kit vont dans ce tiers : le sable, la roche en strates, le béton coffré, la peau et le sol du vaisseau.
 
-**Deux familles dans un seul univers.** Le bunker (béton, acier, bois, toile) et le vaisseau (coque, os, membrane) n'ont ni les mêmes murs ni les mêmes portes. Une pièce du kit appartient à un univers, pas à un habillage : la forme est donc commune, épaisse et arrondie, et ce sont les matières qui en font du béton ou de la peau.
+**Deux familles dans un seul univers.** Le bunker (béton, acier, bois, toile) et le vaisseau (coque, os, membrane) n'ont ni les mêmes murs ni les mêmes portes. Le bunker est la forme de l'univers ; le vaisseau a la sienne (`form: "vaisseau"` dans son habillage, dossier `planet/vaisseau/` du kit), et garde son sas des deux côtés d'une porte (`hatch`). La soute et la grotte ont des murs intérieurs nus (`form: "nu"`).
 
 ## Habillages
 
@@ -79,8 +79,8 @@ Celles de l'étape 8A, mot pour mot, `VERSION` augmentée comprise.
 
 ## Tâches
 
-- [ ] **1. Le socle** : planche, habillages, objets, formes, vignettes, raccords.
-- [ ] **2. Les pièces 3D** des murs, portes, fenêtres et toits.
+- [x] **1. Le socle** : planche, habillages, objets, formes, vignettes, raccords.
+- [x] **2. Les pièces 3D** des murs, portes, fenêtres et toits.
 - [ ] **3. L'éditeur** : modules, ensembles, « Meubler », lampes, bruits, réactions.
 - [ ] **4. Le hasard** : `invent/planete.ts`, sur le sable.
 - [ ] **5. Ensemble** : carte d'essai `planete`, et une à six univers, regardées en WebGPU et WebGL 2, parties de robots, suite complète, lint, build, docs, APK.
