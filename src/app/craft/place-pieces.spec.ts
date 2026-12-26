@@ -82,6 +82,17 @@ describe("les pièces à poser", () => {
     expect(dressed(house, landing)).toEqual([iron, bank, bank]);
   });
 
+  it("habille un poteau comme la salle qu'il porte", () => {
+    const deck = { ...room, level: 1, dress: "alley/roof" };
+    const posts = placePieces(new Lattice(plan([deck], { ground }))).filter(
+      ({ piece, y }) => piece === "poteau" && y === 0,
+    );
+    expect(posts.length).toBeGreaterThan(0);
+    expect(new Set(posts.map(({ dress }) => dress))).toEqual(
+      new Set([DRESSES["alley/roof"]]),
+    );
+  });
+
   it("ferme une maison au-dessus d'un mur sans toit, qui s'arrête plus bas qu'elle", () => {
     /** Ses coins, et ce qui ne commence qu'au-dessus de ce mur */
     const seen = (...halls: Hall[]) => {

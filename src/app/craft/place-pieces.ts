@@ -4,6 +4,7 @@ import {
   FREE_WALL,
   HALF,
   Joint,
+  LEVELS,
   ROOF,
   SIDES,
   type House,
@@ -202,7 +203,7 @@ class Placer {
     for (const { x, y, z } of this.posts) {
       const level = Math.round(y / STOREY);
       if (this.shows(y)) {
-        const dress = this.near(level, x, z);
+        const dress = this.porter(level, x, z);
         this.put("poteau", x, y, z, 0, dress, this.stump(level, x, z));
       }
     }
@@ -480,6 +481,15 @@ class Placer {
   /** L'habillage d'une des salles qui touchent ce point */
   private near(level: number, i: number, j: number): Dress {
     return dressOf(this.around(level, i, j) ?? { dress: "" });
+  }
+
+  /** Celui d'un poteau : sans salle à son pied, celle qu'il porte */
+  private porter(level: number, i: number, j: number): Dress {
+    let hall = this.around(level, i, j);
+    for (let up = level + 1; !hall && up <= LEVELS.high; up++) {
+      hall = this.around(up, i, j);
+    }
+    return dressOf(hall ?? { dress: "" });
   }
 
   /** Rien n'arrête ce mur : ni plancher, ni toit, ni quoi que ce soit au-dessus */
