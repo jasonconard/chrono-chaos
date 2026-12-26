@@ -53,6 +53,25 @@ describe("l'écran titre", () => {
     ]);
   });
 
+  it("rejoue sur une carte inventée, si l'on en a pris une dans l'Arcade", async () => {
+    localStorage.setItem("fps-loadout", '{"map":"castle","invented":true}');
+    const go = vi.spyOn(TestBed.inject(Router), "navigate");
+    go.mockResolvedValue(true);
+    const { page } = await show();
+    const quick = button(page, "Partie rapide")!;
+    expect(quick.textContent).toContain("carte inventée");
+    expect(quick.textContent).not.toContain("Froidecuisse");
+    quick.click();
+    await new Promise((done) => setTimeout(done));
+    expect(go).toHaveBeenLastCalledWith(["/jeu"], {
+      queryParams: { inventee: "oui" },
+    });
+    // (choisir une autre carte y met fin)
+    page.querySelector<HTMLButtonElement>("button.plate")!.click();
+    expect(loadLoadout().invented).toBe(false);
+    localStorage.clear();
+  });
+
   describe("l'horloge", () => {
     beforeEach(() =>
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }),

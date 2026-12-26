@@ -4,6 +4,7 @@ import {
   ElementRef,
   afterNextRender,
   computed,
+  inject,
   input,
   output,
   signal,
@@ -13,6 +14,7 @@ import { RouterLink } from "@angular/router";
 import { portraitOf } from "../game/creations";
 import { clock } from "../game/hud-state";
 import type { Rank } from "../game/standings";
+import { KeeperService } from "../net/keeper.service";
 import type { GameMode } from "../sim/world";
 import { FaceComponent } from "../shared/face.component";
 import { IconComponent } from "../shared/icon.component";
@@ -33,7 +35,7 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
   ],
   template: `
     <div class="panel" appPadMenu>
-      <section>
+      <section [class.crowded]="crowded()">
         <h1>{{ title() }}</h1>
         <p class="sum">{{ sum() }}</p>
         @if (lost()) {
@@ -170,6 +172,11 @@ export class MatchOverComponent {
   readonly built = input<string | null>(null);
   readonly again = output<void>();
   protected readonly step = { etape: "perso" };
+  private readonly keeper = inject(KeeperService);
+  /** Une carte à garder, et tous les autres boutons */
+  protected readonly crowded = computed(
+    () => !!this.keeper.state() && !this.online() && !this.built(),
+  );
   /** En survie : la partie se compte en vies */
   protected readonly alive = computed(() => this.ranks()[0]?.lives != null);
   /** En compte à rebours : elle se compte en temps tenu */

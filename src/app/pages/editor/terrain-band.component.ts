@@ -4,19 +4,15 @@ import {
   computed,
   inject,
 } from "@angular/core";
-import { ERAS, type Era } from "../../craft/blueprint";
+import { ERAS } from "../../craft/blueprint";
 import { IconComponent, type IconName } from "../../shared/icon.component";
+import { SOILS, type Soil } from "./labels";
 import {
   type LandTool,
   type Radius,
   TerrainState,
   metres,
 } from "./terrain-state";
-
-interface Soil {
-  readonly name: string;
-  readonly tones: readonly [string, string];
-}
 
 /** Les outils, dans l'ordre de la bande (écran 17) */
 const TOOLS: readonly {
@@ -63,19 +59,10 @@ const TOOLS: readonly {
     about: "Passez dessus : tout revient à plat",
   },
 ];
-/** Le nom de chaque sol, et ses deux tons (soils.ts) */
-const NAMED: Readonly<Record<Era, Soil>> = {
-  town: { name: "Sable", tones: ["#d9a86a", "#c08f55"] },
-  castle: { name: "Neige", tones: ["#dfe6f2", "#c3cfe3"] },
-  tower: { name: "Béton", tones: ["#a2a6ae", "#7e828b"] },
-  alley: { name: "Bitume", tones: ["#5a5d69", "#454752"] },
-  planet: { name: "Terre rouge", tones: ["#ce7850", "#aa5a40"] },
-  manor: { name: "Mousse", tones: ["#6a7e44", "#4f6337"] },
-};
 /** Celui de l'horizon d'abord, puis dans l'ordre où la carte les enregistre */
-const SOILS: readonly Soil[] = [
+const TINS: readonly Soil[] = [
   { name: "D’origine", tones: ["#0a2236", "#35e0ff"] },
-  ...ERAS.map((era) => NAMED[era]),
+  ...ERAS.map((era) => SOILS[era]),
 ];
 const SIZES: readonly { readonly id: Radius; readonly name: string }[] = [
   { id: 1, name: "Fin" },
@@ -383,7 +370,7 @@ export class TerrainBandComponent {
   protected readonly land = inject(TerrainState);
   protected readonly metres = metres;
   protected readonly tools = TOOLS;
-  protected readonly soils = SOILS;
+  protected readonly soils = TINS;
   protected readonly sizes = SIZES;
   protected readonly highs = [1, 2, 3, 3.8] as const;
   protected readonly lows = [1, 2, 3] as const;

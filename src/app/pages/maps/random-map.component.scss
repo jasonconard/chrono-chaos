@@ -1,0 +1,153 @@
+// La maquette à gauche, ce qu'on demande à droite
+.scene {
+  overflow: hidden;
+  padding: 0;
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 456px;
+}
+
+.view {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+
+  // (celle d'avant s'efface un peu, le temps d'en tirer une autre)
+  app-turntable {
+    transition: opacity 200ms;
+  }
+
+  &.old app-turntable {
+    opacity: 0.35;
+  }
+}
+
+header {
+  position: absolute;
+  inset: var(--safe-y) 12px auto var(--safe-x);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  // (on tourne la maquette à travers le titre)
+  pointer-events: none;
+
+  > button {
+    pointer-events: auto;
+  }
+}
+
+.square {
+  flex: none;
+  width: 48px;
+  padding: 0;
+}
+
+h1 {
+  min-width: 0;
+  font-size: 1.7rem;
+  font-style: italic;
+  line-height: 1;
+  text-transform: uppercase;
+  text-shadow: 0 0 8px #04101c;
+
+  small {
+    display: block;
+    overflow: hidden;
+    margin-top: 4px;
+    font-size: 0.85rem;
+    font-style: normal;
+    font-weight: 600;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    text-transform: none;
+    white-space: nowrap;
+    color: var(--accent);
+  }
+}
+
+.sights {
+  position: absolute;
+  bottom: var(--safe-y);
+  left: var(--safe-x);
+  display: flex;
+  gap: 8px;
+}
+
+.news {
+  position: absolute;
+  inset: 50% 12px auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  translate: 0 -50%;
+  font-weight: 700;
+  line-height: 1.25;
+  pointer-events: none;
+
+  app-icon {
+    color: var(--accent);
+  }
+
+  &.bad app-icon {
+    color: #ff9a3a;
+  }
+}
+
+.wish {
+  --label: 3.6rem;
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  overflow-y: auto;
+  padding: var(--safe-y) var(--safe-x) var(--safe-y) 14px;
+  border-left: 1.5px solid var(--line);
+  background: #04101ce6;
+  scrollbar-width: none;
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.1fr;
+  gap: 8px;
+  margin-top: 6px;
+
+  .button {
+    gap: 8px;
+    min-height: 56px;
+    padding: 0 10px;
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 560px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr) 520px;
+  }
+
+  header,
+  .sights {
+    margin: 12px;
+  }
+
+  h1 {
+    font-size: 2.3rem;
+
+    small {
+      font-size: 1.1rem;
+    }
+  }
+
+  .wish {
+    --label: 4.4rem;
+    gap: 26px;
+    padding-inline: 28px;
+  }
+
+  .ways {
+    margin-top: 14px;
+  }
+}

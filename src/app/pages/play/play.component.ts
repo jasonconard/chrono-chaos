@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   afterNextRender,
   computed,
   inject,
@@ -15,7 +16,8 @@ import { Router, RouterLink } from "@angular/router";
 import type { FrameStats } from "../../game/frame-stats";
 import { type Craft, knownSample, openCraft } from "../../game/craft";
 import type { Pose } from "../../game/walker";
-import { SHELF } from "../../game/map-shelf";
+import { INVENTOR } from "../../game/inventor";
+import { SHELF, newMapId } from "../../game/map-shelf";
 import { GameRuntime } from "../../game/game-runtime";
 import type { HudState } from "../../game/hud-state";
 import { isOpen } from "../../game/ligue";
@@ -33,6 +35,7 @@ import { PauseMenuComponent } from "../../hud/pause-menu.component";
 import { KeeperService } from "../../net/keeper.service";
 import type { LinkInfo } from "../../net/link";
 import { OnlineService } from "../../net/online.service";
+import type { Party } from "../../net/play";
 import { SpectatorComponent } from "../../hud/spectator.component";
 import { ARMS } from "../../sim/armory";
 import { knownMap } from "../../sim/maps";
@@ -90,6 +93,13 @@ export class PlayComponent {
   protected readonly built = computed(() =>
     this.retour() === "editeur" ? (this.carte() ?? null) : null,
   );
+
+  /** #/jeu?inventee=oui : une carte neuve à chaque partie, contre des bots */
+  readonly inventee = input<string>();
+  protected readonly invented = computed(() => this.inventee() === "oui");
+  /** Chaque carte inventée a sa toile : on ne redonne pas celle d'un moteur arrêté */
+  protected readonly round = signal(0);
+
   /** Avec des bots, au milieu de la visite de l'éditeur : ni score, ni fin */
   readonly free = input<Free | null>(null);
   /** On revient à la visite */
@@ -121,15 +131,18 @@ export class PlayComponent {
     viewChild.required<ElementRef<HTMLElement>>("surface");
   private readonly touchPad = viewChild.required(TouchPadComponent);
   private runtime: GameRuntime | null = null;
+  private left = false;
+  private readonly keeper = inject(KeeperService);
+  private readonly inventor = inject(INVENTOR);
+  private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
 
   constructor() {
     const online = inject(OnlineService);
-    const router = inject(Router);
     const shelf = inject(SHELF);
-    const keeper = inject(KeeperService);
-    let left = false;
+    const { keeper, router } = this;
     inject(DestroyRef).onDestroy(() => {
-      left = true;
+      this.left = true;
       this.runtime?.dispose();
     });
     afterNextRender(async () => {
@@ -148,59 +161,87 @@ export class PlayComponent {
       const parcel = party?.parcel;
       // (la carte de l'hôte est déjà dans les siennes)
       void keeper.look((!party?.host && parcel) || null);
+      if (this.invented()) {
+        await this.start(() => this.invent());
+        return;
+      }
       const sample = knownSample(this.essai());
       const id = this.carte();
       const plan = id === undefined ? null : (await shelf.find(id))?.plan;
-      if (left) {
-        return;
-      }
-      try {
-        const free = this.free();
-        const craft =
-          free?.craft ??
+      await this.start(
+        () =>
+          this.free()?.craft ??
           (parcel
             ? openCraft(parcel.key, parcel.plan)
             : plan
               ? openCraft(id!, plan)
-              : sample && openCraft(sample, SAMPLES[sample]));
-        if (id !== undefined && !craft?.plan.spawns.length) {
-          // (carte inconnue, illisible, ou sans aucun sol)
-          void router.navigate(["/cartes"]);
-          return;
-        }
-        const runtime = await GameRuntime.start({
-          canvas: this.canvas().nativeElement,
-          surface: this.surface().nativeElement,
-          forceWebGL: this.rendu() === "webgl2",
-          settings: this.settings(),
-          loadout: loadLoadout(),
-          rules: this.mode() === "cibles" ? null : this.rules,
-          trial,
-          visit: this.visit(),
-          craft,
-          free: free?.pose ?? null,
-          party,
-          onStats: (stats, link) => {
-            this.stats.set(stats);
-            this.link.set(link);
-          },
-          onHud: (hud) => this.hud.set(hud),
-          onStick: (view) => this.touchPad().moveStick(view),
-          onPress: (button, on) => this.touchPad().press(button, on),
-        });
-        // (la page a pu être quittée pendant le chargement)
-        if (left) {
-          runtime.dispose();
-          return;
-        }
-        this.runtime = runtime;
-        this.craft.set(craft);
-        this.state.set("ready");
-      } catch (error) {
-        console.error(error);
-        this.state.set("failed");
-      }
+              : sample && openCraft(sample, SAMPLES[sample])),
+        party,
+      );
     });
+  }
+
+  /** Une carte neuve, qu'on pourra garder à la fin : elle est à soi */
+  private async invent(): Promise<Craft> {
+    // (le hasard s'arrête ici : la carte ne dépend que de sa graine)
+    const plan = await this.inventor(Math.floor(Math.random() * 1e9));
+    const key = newMapId();
+    if (!this.left) {
+      void this.keeper.look({ key, by: "", plan, photo: "" });
+    }
+    return openCraft(key, plan);
+  }
+
+  /** Ouvre la carte, nulle pour une officielle, et y commence la partie */
+  private async start(
+    open: () => Craft | null | Promise<Craft>,
+    party: Party | null = null,
+  ) {
+    if (this.left) {
+      return;
+    }
+    try {
+      const craft = await open();
+      if (this.left) {
+        return;
+      }
+      if (this.carte() !== undefined && !craft?.plan.spawns.length) {
+        // (carte inconnue, illisible, ou sans aucun sol)
+        void this.router.navigate(["/cartes"]);
+        return;
+      }
+      const runtime = await GameRuntime.start({
+        canvas: this.canvas().nativeElement,
+        surface: this.surface().nativeElement,
+        forceWebGL: this.rendu() === "webgl2",
+        settings: this.settings(),
+        loadout: loadLoadout(),
+        rules: this.mode() === "cibles" ? null : this.rules,
+        trial: this.trial(),
+        visit: this.visit(),
+        craft,
+        free: this.free()?.pose ?? null,
+        party,
+        onStats: (stats, link) => {
+          this.stats.set(stats);
+          this.link.set(link);
+        },
+        onHud: (hud) => this.hud.set(hud),
+        onStick: (view) => this.touchPad().moveStick(view),
+        onPress: (button, on) => this.touchPad().press(button, on),
+      });
+      // (la page a pu être quittée pendant le chargement)
+      if (this.left) {
+        runtime.dispose();
+        return;
+      }
+      this.runtime = runtime;
+      this.craft.set(craft);
+      this.state.set("ready");
+    } catch (error) {
+      console.error(error);
+      this.state.set("failed");
+    }
   }
 
   /** Où l'on est dans la partie ; nul tant qu'elle n'a pas commencé */
@@ -231,7 +272,19 @@ export class PlayComponent {
   }
 
   protected again() {
-    this.runtime?.restart();
+    if (!this.invented()) {
+      this.runtime?.restart();
+      return;
+    }
+    this.runtime?.dispose();
+    this.runtime = null;
+    this.hud.set(null);
+    this.craft.set(null);
+    this.state.set("loading");
+    this.round.update((count) => count + 1);
+    afterNextRender(() => void this.start(() => this.invent()), {
+      injector: this.injector,
+    });
   }
 
   protected addCrowd() {

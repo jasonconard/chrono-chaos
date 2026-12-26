@@ -12,6 +12,7 @@ import { buildRoom, settle, shiftOf } from "./build-room";
 import { type Fault, inspect } from "./check";
 import { landOf } from "./cliffs";
 import { dressOf } from "./dresses";
+import { type Wish, invent } from "./invent";
 import { type Kit, readKit } from "./kit";
 import { type Lamp, lampsOf } from "./lamps";
 import { Lattice } from "./lattice";
@@ -26,7 +27,10 @@ import type { Block } from "../sim/room";
 
 type Sun = readonly [number, number, number];
 
-/** Ce qu'on demande à un ouvrier : souder la carte, éclairer un bout de ses points, ou la maquette de l'éditeur et son contrôle */
+/**
+ * Ce qu'on demande à un ouvrier : souder la carte, éclairer un bout de ses points, la
+ * maquette de l'éditeur et son contrôle, ou une carte neuve
+ */
 export type Job =
   | {
       readonly type: "model";
@@ -45,6 +49,7 @@ export type Job =
       /** Nul : tout ce qui peut l'être */
       readonly fault: Fault | null;
     }
+  | { readonly type: "invent"; readonly wish: Wish; readonly seed: number }
   | {
       readonly type: "assemble";
       readonly plan: Blueprint;
@@ -299,6 +304,8 @@ export function work(
       // (rien à changer : la même carte, recopiée, aurait l'air d'une autre)
       return [next === plan ? null : next, []];
     }
+    case "invent":
+      return [invent(job.wish, job.seed), []];
     case "assemble": {
       const start = now();
       if (job.kit) {

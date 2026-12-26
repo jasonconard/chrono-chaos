@@ -13,7 +13,7 @@ import { FAMILIES, TRIALS, isLeague, trialsOf } from "./trials";
 
 const loadout: Loadout = {
   ...{ cast: "rosa", set: DEFAULT_SET, map: "town" },
-  ...{ made: null, troop: null, mine: null },
+  ...{ made: null, troop: null, mine: null, invented: false },
 };
 
 describe("la liste des épreuves", () => {

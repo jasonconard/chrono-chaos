@@ -23,6 +23,8 @@ export interface Loadout {
   readonly map: MapId | null;
   /** Une carte de l'appareil (game/map-shelf.ts), jouée à la place de `map` */
   readonly mine: string | null;
+  /** Une carte neuve à chaque partie, jouée à la place de `map` ; hors ligne seulement */
+  readonly invented: boolean;
 }
 
 /** Le set conseillé de chaque carte */
@@ -47,7 +49,7 @@ export function fitSet(set: WeaponSet, map: MapId | null): WeaponSet {
 const KEY = "fps-loadout";
 const FIRST: Loadout = {
   ...{ cast: "cowboy", set: DEFAULT_SET, map: "town" },
-  ...{ made: null, troop: null, mine: null },
+  ...{ made: null, troop: null, mine: null, invented: false },
 };
 
 export function loadLoadout(): Loadout {
@@ -65,6 +67,7 @@ export function loadLoadout(): Loadout {
       set: readSet(saved.set) ?? FIRST.set,
       map: saved.map === null ? null : (knownMap(saved.map) ?? FIRST.map),
       mine: typeof saved.mine === "string" ? saved.mine : null,
+      invented: saved.invented === true,
     };
   } catch {
     return FIRST;

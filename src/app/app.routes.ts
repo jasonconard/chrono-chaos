@@ -56,6 +56,14 @@ export const routes: Routes = [
       import("./pages/maps/new-map.component").then((m) => m.NewMapComponent),
   },
   {
+    // Three.js aussi : la maquette
+    path: "cartes/hasard",
+    loadComponent: () =>
+      import("./pages/maps/random-map.component").then(
+        (m) => m.RandomMapComponent,
+      ),
+  },
+  {
     path: "cartes/partager",
     loadComponent: () =>
       import("./pages/maps/share-map.component").then(

@@ -6,6 +6,7 @@ import { fitSet, loadLoadout, saveLoadout } from "../../game/loadout";
 import { MemoryShelf, SHELF, type SavedMap } from "../../game/map-shelf";
 import {
   FIRST_RULES,
+  MODE_NAMES,
   advised,
   loadRules,
   saveRules,
@@ -237,8 +238,9 @@ describe("les étapes d'une partie", () => {
       queryParams: { etape: "carte" },
     });
     const { page, press, go } = await show("carte");
+    // (toutes, puis le hasard et la carte inventée)
     expect(page.querySelectorAll(".maps button")).toHaveLength(
-      MAP_IDS.length + 1,
+      MAP_IDS.length + 2,
     );
     await press("Froidecuisse", ".step");
     expect(loadLoadout().map).toBe("castle");
@@ -247,6 +249,84 @@ describe("les étapes d'une partie", () => {
     });
     await press("Au hasard", ".step");
     expect(loadLoadout().map).toBeNull();
+  });
+
+  describe("sur une carte inventée", () => {
+    const tile = (page: HTMLElement) =>
+      [...page.querySelectorAll<HTMLElement>(".maps button")].find((one) =>
+        one.textContent!.includes("Carte inventée"),
+      );
+
+    it("en promet une neuve à chaque partie", async () => {
+      saveLoadout({ ...loadLoadout(), mine: "a", map: "castle" });
+      const { page, press, go, steps } = await show("carte");
+      expect(tile(page)!.getAttribute("aria-pressed")).toBe("false");
+      await press("Carte inventée", ".step");
+      expect(loadLoadout()).toMatchObject({
+        ...{ invented: true, mine: null, map: "castle" },
+      });
+      expect(go.mock.lastCall![1]).toMatchObject({
+        queryParams: { etape: "regles" },
+      });
+      expect(steps()[1]).toContain("Carte inventée");
+      expect(tile(page)!.getAttribute("aria-pressed")).toBe("true");
+      expect(page.querySelectorAll(".maps [aria-pressed=true]")).toHaveLength(
+        1,
+      );
+      expect(page.querySelector(".place")!.textContent).toContain(
+        "10 combattants",
+      );
+      await press("Jouer", "header");
+      expect(go).toHaveBeenLastCalledWith(["/jeu"], {
+        queryParams: { inventee: "oui" },
+      });
+      // (une autre carte y met fin)
+      await press("Froidecuisse", ".step");
+      expect(loadLoadout().invented).toBe(false);
+      await press("Jouer", "header");
+      expect(go).toHaveBeenLastCalledWith(["/jeu"]);
+    });
+
+    it("se joue dans tous les modes, la horde comprise", async () => {
+      saveLoadout({ ...loadLoadout(), invented: true });
+      const modes = Object.values(MODE_NAMES);
+      const { page } = await show();
+      expect(page.querySelectorAll(".modes button")).toHaveLength(modes.length);
+      for (const name of modes) {
+        const { press, steps } = await show();
+        await press(name, ".step");
+        expect(steps()[1], name).toContain("Carte inventée");
+        const where = await show("carte");
+        expect(tile(where.page)!.getAttribute("aria-disabled")).toBeNull();
+      }
+      expect(loadLoadout().invented).toBe(true);
+    });
+
+    it("prend les armes et la troupe conseillées de l'Ouest", async () => {
+      const set = fitSet(DEFAULT_SET, "tower");
+      saveLoadout({ ...loadLoadout(), map: "tower", set });
+      const { press } = await show("carte");
+      await press("Carte inventée", ".step");
+      expect(loadLoadout().set).toEqual(DEFAULT_SET);
+      const { page } = await show("troupe");
+      const here = fitTroop(null, "town", [])!;
+      expect(page.querySelector(".troops")!.textContent).toContain(here.name);
+    });
+
+    it("ne se propose pas en ligne : on y joue sur la carte officielle", async () => {
+      saveLoadout({ ...loadLoadout(), invented: true, map: "castle" });
+      TestBed.inject(OnlineService).lobby.set({
+        ...{ step: "lobby", code: "ABCDE", host: true, me: 0 },
+        players: [{ name: "Ana", cast: null, made: null, busy: false }],
+        table: {
+          ...{ map: null, craft: null, set: DEFAULT_SET },
+          ...{ rules: FIRST_RULES, troop: "Toutes époques", faces: [] },
+        },
+      });
+      const { page, steps } = await show("carte", "en-ligne");
+      expect(tile(page)).toBeUndefined();
+      expect(steps()[0]).toContain("Froidecuisse");
+    });
   });
 
   describe("avec les cartes de l'appareil", () => {
@@ -281,7 +361,7 @@ describe("les étapes d'une partie", () => {
     it("les montre après les autres, et joue à celle qu'on choisit", async () => {
       await put("a", "Chez Zoé", { ...grande, mood: { arms: "tower" } });
       const { page, press, maps, map, go, steps } = await open("carte");
-      expect(maps()).toHaveLength(MAP_IDS.length + 2);
+      expect(maps()).toHaveLength(MAP_IDS.length + 3);
       expect(maps().at(-1)).toBe(map("Chez Zoé"));
       expect(map("Chez Zoé").querySelector("img")!.src).toMatch(/^data:image/);
       await press("Chez Zoé", ".maps");
@@ -366,8 +446,7 @@ describe("les étapes d'une partie", () => {
       expect(steps()[1]).toContain("Chez Zoé");
       expect(loadRules()).toMatchObject({ mode: "horde", bots: 7 });
       const { page, maps } = await open("carte");
-      expect(maps()).toHaveLength(2);
-      expect(page.textContent).not.toContain("La seule carte");
+      expect(maps()).toHaveLength(3);
       expect(page.textContent).toContain("8 combattants");
     });
 
@@ -478,13 +557,13 @@ describe("les étapes d'une partie", () => {
     expect(last.steps()[2]).toContain("À la carte");
   });
 
-  it("mène la horde à la villa, la seule carte qui l'attend", async () => {
+  it("mène la horde à la villa, la seule carte officielle qui l'attend", async () => {
     const { press } = await show();
     await press("Horde", ".step");
     expect(loadRules()).toEqual(advised("horde"));
     expect(loadLoadout().map).toBe("manor");
     const where = await show("carte");
-    expect(where.page.querySelectorAll(".maps button")).toHaveLength(1);
+    expect(where.page.querySelectorAll(".maps button")).toHaveLength(2);
     const rules = await show("regles");
     expect(rules.page.textContent).toContain("À la fois");
     expect(rules.page.textContent).not.toContain("Troupe");

@@ -16,6 +16,7 @@ import { loadCreations, portraitOf } from "../../game/creations";
 import { Loadout, fitSet, loadLoadout, saveLoadout } from "../../game/loadout";
 import { SHELF, type SavedMap } from "../../game/map-shelf";
 import {
+  MAX_BOTS,
   MODE_NAMES,
   MatchRules,
   inMode,
@@ -45,6 +46,8 @@ import { WhoStepComponent } from "./who-step.component";
 
 type StepId =
   "mode" | "carte" | "regles" | "troupe" | "composer" | "armes" | "perso";
+/** Une carte inventée est de l'Ouest : ses armes et sa troupe conseillées */
+const WEST: MapId = "town";
 /** Ouverts depuis les règles */
 const INSIDE: readonly StepId[] = ["troupe", "composer", "armes"];
 
@@ -132,6 +135,10 @@ export class ArcadeComponent {
       from: creditOf(map) || "Créée par vous",
     })),
   );
+  /** Une carte neuve à chaque partie ; en ligne, c'est la carte officielle */
+  protected readonly invented = computed(
+    () => this.loadout().invented && !this.online(),
+  );
   /** Celle où l'on jouera ; supprimée ou sans ce mode, c'est la carte officielle */
   protected readonly mine = computed(() => {
     const map = this.created().find(({ id }) => id === this.loadout().mine);
@@ -140,7 +147,11 @@ export class ArcadeComponent {
   /** La carte officielle dont on prend les armes et la troupe conseillées */
   private readonly era = computed(() => {
     const mine = this.mine();
-    return mine ? eraOf(mine.plan) : this.loadout().map;
+    return mine
+      ? eraOf(mine.plan)
+      : this.invented()
+        ? WEST
+        : this.loadout().map;
   });
   protected readonly there = computed((): Loadout => ({
     ...this.loadout(),
@@ -149,7 +160,11 @@ export class ArcadeComponent {
 
   protected readonly most = computed(() => {
     const mine = this.mine();
-    return mine ? crowdOf(mine.plan) : mostBots(this.loadout().map);
+    return mine
+      ? crowdOf(mine.plan)
+      : this.invented()
+        ? MAX_BOTS
+        : mostBots(this.loadout().map);
   });
   protected readonly online = computed(() => this.retour() === "en-ligne");
   /** Venu d'une épreuve : on n'y choisit que son personnage */
@@ -163,6 +178,9 @@ export class ArcadeComponent {
   /** Le nom de la carte ; vide, le temps de retrouver la sienne */
   private readonly place = computed(() => {
     const { map, mine } = this.loadout();
+    if (this.invented()) {
+      return "Carte inventée";
+    }
     return mine && !this.shelf()
       ? "…"
       : (this.mine()?.name ?? (map ? MAPS[map].name : "Au hasard"));
@@ -170,6 +188,9 @@ export class ArcadeComponent {
   protected readonly about = computed(() => {
     const { map } = this.loadout();
     const mine = this.mine();
+    if (this.invented()) {
+      return "Jamais deux fois la même. À la fin, vous pourrez la garder.";
+    }
     return mine
       ? mine.origin
         ? `${creditOf(mine)}, gardée sur cet appareil.`
@@ -295,13 +316,20 @@ export class ArcadeComponent {
   }
 
   protected pickMine(mine: string) {
-    this.save({ ...this.loadout(), mine });
+    this.save({ ...this.loadout(), mine, invented: false });
+    this.settle();
+    this.goOn();
+  }
+
+  /** Une carte neuve à chaque partie ; `map` attend, pour le jeu en ligne */
+  protected pickInvented() {
+    this.save({ ...this.loadout(), mine: null, invented: true });
     this.settle();
     this.goOn();
   }
 
   protected pickMap(map: MapId | null) {
-    this.save({ ...this.loadout(), map, mine: null });
+    this.save({ ...this.loadout(), map, mine: null, invented: false });
     this.settle();
     this.goOn();
   }
@@ -377,8 +405,8 @@ export class ArcadeComponent {
       await this.reading;
     }
     const mine = this.mine();
-    if (mine) {
-      const queryParams = { carte: mine.id };
+    if (mine || this.invented()) {
+      const queryParams = mine ? { carte: mine.id } : { inventee: "oui" };
       void this.router.navigate(["/jeu"], { queryParams });
     } else {
       void this.router.navigate(["/jeu"]);

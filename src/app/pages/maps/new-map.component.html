@@ -1,0 +1,138 @@
+<main class="scene" appPadMenu (back)="back()">
+  <app-backdrop />
+  <div class="page" [attr.inert]="asking() ? '' : null">
+    <header>
+      <button
+        class="button square"
+        type="button"
+        aria-label="Mes cartes"
+        data-cue="back"
+        (click)="back()"
+      >
+        <app-icon name="back" />
+      </button>
+      <h1>Nouvelle carte <small>Tout pourra changer ensuite</small></h1>
+      <button class="button button-main" type="button" (click)="create()">
+        <app-icon name="check" />Créer
+      </button>
+    </header>
+    <ul>
+      <li>
+        <button
+          class="cut map"
+          type="button"
+          [attr.aria-pressed]="from() === 'blank'"
+          (click)="from.set('blank')"
+        >
+          <span class="photo">
+            <span class="plot">
+              <span
+                class="field"
+                [style.width.%]="(100 * wide()) / limit"
+                [style.height.%]="(100 * long()) / limit"
+              ></span>
+            </span>
+          </span>
+          <b>Terrain vide</b>
+          <small>On part de zéro</small>
+        </button>
+      </li>
+      <li>
+        <button
+          class="cut map"
+          type="button"
+          [attr.aria-pressed]="from() === 'model'"
+          (click)="from.set('model')"
+        >
+          <span class="photo">
+            <img
+              [src]="'assets/editor/' + model() + '-carte.webp'"
+              alt=""
+              width="320"
+              height="200"
+            />
+          </span>
+          <b>Un modèle</b>
+          <small>{{ about() }}</small>
+        </button>
+      </li>
+      <li>
+        <a class="cut map" routerLink="/cartes/hasard">
+          <span class="photo"><app-icon name="dice" /></span>
+          <b>Au hasard</b>
+          <small>Une carte prête à jouer</small>
+        </a>
+      </li>
+      <li>
+        <button
+          class="cut map"
+          type="button"
+          [disabled]="!chosen()"
+          [attr.aria-pressed]="from() === 'mine'"
+          (click)="from.set('mine')"
+        >
+          <span class="photo">
+            @if (chosen()?.photo; as photo) {
+              <img [src]="photo" alt="" width="320" height="200" />
+            } @else {
+              <app-icon name="copy" />
+            }
+          </span>
+          <b>Copier une carte</b>
+          <small>{{
+            mine()?.length === 0 ? "Aucune pour l’instant" : "Une des vôtres"
+          }}</small>
+        </button>
+      </li>
+    </ul>
+    <footer>
+      @switch (from()) {
+        @case ("blank") {
+          <app-choice-row name="Sol" [options]="soils" [(picked)]="soil" />
+          @for (gauge of gauges; track gauge.name) {
+            <label>
+              {{ gauge.name }}
+              <input
+                type="range"
+                step="1"
+                [min]="least"
+                [max]="limit"
+                [value]="gauge.at()"
+                [style.--at]="
+                  ((gauge.at() - least) / (limit - least)) * 100 + '%'
+                "
+                [attr.aria-label]="gauge.name"
+                [attr.aria-valuetext]="gauge.at() + ' m'"
+                (input)="slide(gauge.at, $event)"
+              />
+              <output>{{ gauge.at() }} m</output>
+            </label>
+          }
+        }
+        @case ("model") {
+          <app-choice-row name="Modèle" [options]="models" [(picked)]="model" />
+        }
+        @case ("mine") {
+          <div class="shelf">
+            <span>Carte</span>
+            <div class="mine" role="group" aria-label="Carte à copier">
+              @for (map of mine(); track map.id) {
+                <button
+                  class="cut"
+                  type="button"
+                  [attr.aria-pressed]="map.id === chosen()?.id"
+                  (click)="pick(map.id)"
+                >
+                  {{ map.name }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+      }
+    </footer>
+  </div>
+  @if (asking(); as question) {
+    <app-question [asked]="question" (answered)="asking.set(null)" />
+  }
+</main>

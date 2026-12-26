@@ -156,7 +156,7 @@ export class PauseMenuComponent {
   readonly built = input<string | null>(null);
   /** Avec des bots, pendant la visite de sa carte : ni score, ni fin */
   readonly free = input(false);
-  /** Sur une de ses cartes, choisie dans l'Arcade */
+  /** Sur une de ses cartes, ou une carte inventée : choisie dans l'Arcade */
   readonly own = input(false);
   /** Banc d'essai : personnages ajoutés */
   readonly crowd = input(0);

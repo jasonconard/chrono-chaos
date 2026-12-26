@@ -10,6 +10,7 @@ import { type SavedMap, type Shelf, newMapId, unusedName } from "./map-shelf";
 export interface Parcel {
   /** Son identité chez son auteur : reconnaît une carte déjà gardée */
   readonly key: string;
+  /** Vide : inventée ici, elle est à soi */
   readonly by: string;
   /** L'auteur de la carte dont elle vient */
   readonly after?: string;
@@ -167,9 +168,11 @@ export async function keepParcel(
   const { key, by, after, plan, photo } = parcel;
   const name = unusedName(plan.name, maps);
   const map: SavedMap = {
-    ...{ id: newMapId(), name, plan: { ...plan, name }, photo },
+    ...{ id: by ? newMapId() : key, name, plan: { ...plan, name }, photo },
     ...{ touched: Date.now(), before: null },
-    origin: { key, by, ...(after ? { after } : {}), changed: false },
+    ...(by
+      ? { origin: { key, by, ...(after ? { after } : {}), changed: false } }
+      : {}),
   };
   return (await shelf.put(map)) ? map : null;
 }

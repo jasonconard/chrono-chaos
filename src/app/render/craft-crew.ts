@@ -1,6 +1,7 @@
 import { STRIDE } from "../craft/bake";
 import type { Blueprint } from "../craft/blueprint";
 import type { Fault, Report } from "../craft/check";
+import type { Wish } from "../craft/invent";
 import type { Model, Shown } from "../craft/model";
 import type { Assembly, Baked, Job } from "../craft/workshop";
 import { KIT, KIT_HOUSES } from "./kit-files";
@@ -123,7 +124,7 @@ export async function fetchKit(houses = true): Promise<ArrayBuffer> {
 
 /**
  * L'ouvrier de l'éditeur : il refait la maquette à chaque geste, puis répare et contrôle
- * la carte quand aucune maquette n'attend. Une seule demande en cours, une seule de chaque sorte
+ * la carte quand aucune maquette n'attend ; il en invente aussi. Une seule demande en cours, une seule de chaque sorte
  * qui attend : une nouvelle prend sa place. On voit donc avancer un long glissé, et la
  * dernière maquette rendue est toujours celle du dernier plan.
  */
@@ -156,6 +157,19 @@ export class ModelMaker {
     return this.order({ type: "repair", plan, fault });
   }
 
+  /**
+   * Une carte neuve ; nulle si une autre demande l'a remplacée, même commencée. Les
+   * maquettes demandées avant elle ne se montrent plus.
+   */
+  invent(wish: Wish, seed: number): Promise<Blueprint | null> {
+    this.next.get("model")?.resolve(null);
+    this.next.delete("model");
+    if (this.now && ["model", "invent"].includes(this.now.job.type)) {
+      this.now.resolve(null);
+    }
+    return this.order({ type: "invent", wish, seed });
+  }
+
   dismiss(): void {
     this.gone = true;
     this.worker?.terminate();
@@ -178,6 +192,7 @@ export class ModelMaker {
   private async toil(): Promise<void> {
     while (!this.now) {
       const order =
+        this.next.get("invent") ??
         this.next.get("model") ??
         this.next.get("repair") ??
         this.next.get("inspect");
