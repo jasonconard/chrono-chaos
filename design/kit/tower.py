@@ -32,7 +32,7 @@ def skin(k,x0,x1,out,y0=0,y1=9):
         a,b=max(a,y0),min(b,y1)
         if b-a<1e-6: continue
         k.wall(x0,x1,a,b,H+e,slot,cut=1,top=0 if e else T)
-        if e and b<top-1e-6: k.quad((x0,b,H+e),(x1,b,H+e),(x1,b,H),(x0,b,H),slot,cut=1)
+        if e and(b<top-1e-6 or out): k.quad((x0,b,H+e),(x1,b,H+e),(x1,b,H),(x0,b,H),slot,cut=1)
         if e and a>1e-6: k.quad((x0,a,H),(x1,a,H),(x1,a,H+e),(x0,a,H+e),slot,cut=1)
 def frame(k,out,y0,y1):
     """un cadre de metal, fin ; le tableau va jusqu'au milieu du mur, comme celui du western"""
@@ -63,11 +63,11 @@ for out in(False,True):
         k.quad((W0,0,z),(W0,0,0),(W0,2.45,0),(W0,2.45,z),s); k.quad((W1,0,0),(W1,0,z),(W1,2.45,z),(W1,2.45,0),s)
     @piece('angle'+('-facade' if out else ''))
     def _(k):   # un angle sortant (quart x > 0, z > 0) : le mur tourne, sans poteau
-        for a,b,slot,e in OUTSIDE if out else INSIDE:
-            r=H+e; b=STOREY if slot=='high' else b
-            side=lambda q:q.wall(0,r,a,b,r,slot,cut=1,top=0 if e or slot=='high' else T)
-            side(k); turned(k,side,lambda x,y,z:(z,y,r-x))
-            if e and b<STOREY-1e-6: k.quad((0,b,r),(r,b,r),(r,b,H),(0,b,H),slot); k.quad((H,b,H),(r,b,H),(r,b,0),(H,b,0),slot)
+        for a,b,slot,e in OUTSIDE if out else INSIDE+((TALL,STOREY,'high',0),):
+            r=H+e; u=.4   # (loin du bord de la matiere : pas de joint colle a l'arete)
+            side=lambda q:q.wall(u,u+r,a,b,r,slot,cut=1,top=0 if e or b==STOREY else T)
+            turned(k,side,lambda x,y,z:(x-u,y,z)); turned(k,side,lambda x,y,z:(z,y,r+u-x))
+            if e: k.quad((0,b,r),(r,b,r),(r,b,H),(0,b,H),slot); k.quad((H,b,H),(r,b,H),(r,b,0),(H,b,0),slot)
             if e and a>1e-6: k.quad((0,a,H),(r,a,H),(r,a,r),(0,a,r),slot); k.quad((H,a,0),(r,a,0),(r,a,H),(H,a,H),slot)
 @piece('bande')
 def _(k): k.wall(0,1,TALL,STOREY,H,'high',cut=1); k.quad((0,STOREY,H),(1,STOREY,H),(1,STOREY,H+.012),(0,STOREY,H+.012),'skirt',cut=1)
@@ -104,7 +104,7 @@ def _(k): k.box((0,3.2,-.05),(1,TALL,.05),'band','TEW')                       # 
 def _(k):   # accroche en x = 0, ferme le long de x
     w,y0,y1,z=.8,.02,2.46,.02; cx,cy,r=.4,1.55,.15; O=[(cx+r*math.cos(math.pi*(2*i+1)/8)/math.cos(math.pi/8),cy+r*math.sin(math.pi*(2*i+1)/8)/math.cos(math.pi/8)) for i in range(8)]; V=2.55
     def side(q):
-        f=lambda A,s='leaf':q.face([(x,y,z) for x,y in A],s,[(x,V-y) for x,y in A])
+        f=lambda A,s='leaf':(lambda v:q.face([(x,y,z) for x,y in A],s,[(x,v-y) for x,y in A]))(.55 if max(y for _,y in A)<.56 else V)   # (au pied, la matiere recommence)
         for a,b in((y0,.55),(.55,cy-r),(cy+r,y1)): f([(0,a),(w,a),(w,b),(0,b)])
         for a,b in((0,cx-r),(cx+r,w)): f([(a,cy-r),(b,cy-r),(b,cy+r),(a,cy+r)])
         for i,(sx,sy) in((0,(1,1)),(2,(-1,1)),(4,(-1,-1)),(6,(1,-1))): f([(cx+sx*r,cy+sy*r),O[i+1],O[i]])
@@ -138,6 +138,8 @@ for n,x in(('rampe-o',.06),('rampe-e',1.94)):
             for lo,hi,w in((.86,.92,.03),(.6,.63,.012),(.34,.37,.012)):
                 a=[(x-w,y1+lo,z1),(x+w,y1+lo,z1),(x+w,y1+hi,z1),(x-w,y1+hi,z1)]; b=[(p[0],p[1]+up,z2) for p in a]
                 for i,j in((0,1),(1,2),(2,3),(3,0)): k.quad(a[j],a[i],b[i],b[j],'rail')
+                if m==0: k.quad(*a,'rail')
+                if m==5: k.quad(b[1],b[0],b[3],b[2],'rail')
             z=z1-.5; y=y1+.5*up; k.box((x-.022,y,z-.022),(x+.022,y+.87,z+.022),'rail','TB')
 # ---- les objets : ce que la bibliotheque n'a pas, ou pas dans le bon sens
 def sheet():

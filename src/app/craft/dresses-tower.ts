@@ -71,13 +71,14 @@ export const TOWER_DRESSES: Readonly<Record<string, Dress>> = {
     "siding",
     walls(of("wood", "#e8d8c8"), of("plaster", "#e8dcc4")),
     { floor: of("carpetgrey", "#b8a0a8"), trim: of("wood", "#c8a888") },
+    { leaf: of("wood", "#e0c8b0") },
   ),
   "tower/boss": dress(
     "Direction",
     "siding",
     walls(of("walnut"), of("walnut"), of("brass")),
     { floor: of("parquet"), ceiling: of("walnut", "#d8c8b8") },
-    { trim: of("brass"), rail: of("brass") },
+    { trim: of("brass"), rail: of("brass"), leaf: of("walnut", "#fff0e0") },
   ),
   "tower/lobby": dress(
     "Hall de marbre",

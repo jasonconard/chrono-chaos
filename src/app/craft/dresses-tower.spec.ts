@@ -156,6 +156,18 @@ describe("le kit de la tour", () => {
     expect(PIECES.filter((one) => !kit.has(one))).toEqual([]);
   });
 
+  it("ne déborde jamais d'une matière, qui fait deux mètres de côté", () => {
+    const over = new Set<string>();
+    for (const piece of PIECES) {
+      for (const { slot, uvs } of kit.get(`tower/${piece}`)!) {
+        if (uvs.some((v) => v < -0.001 || v > 2.001)) {
+          over.add(`${piece} ${slot}`);
+        }
+      }
+    }
+    expect([...over]).toEqual([]);
+  });
+
   it("ferme ses murs à la même place et à la même hauteur", () => {
     const box = (piece: string) => {
       const out = [9, 9, 9, -9, -9, -9];
