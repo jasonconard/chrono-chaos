@@ -38,8 +38,6 @@ export interface MapQuest extends Goals {
   readonly drill: DrillPlan | null;
 }
 
-/** Une course perdue d'avance s'arrête là (s) */
-const LONGEST = 600;
 /** L'argent : à moins de 25 % du score à battre */
 const CLOSE = 1.25;
 /** Le bronze, quand il n'y a rien à finir : la moitié du score */
@@ -75,7 +73,9 @@ export function questOf(
   const { kind } = quest;
   const measure = MEASURED[kind];
   const alone = { bots: 0, kits: false };
-  const time = { race: LONGEST, range: RANGE_TIME, smash: SMASH_TIME };
+  // (la course et la survie n'ont pas de limite : le chrono monte)
+  const alive = { lives: 1, time: Infinity };
+  const time = { race: Infinity, range: RANGE_TIME, smash: SMASH_TIME };
   const say = rival && sayScore(measure, rival.value);
   return {
     ...{ kind, rival, measure, level: "normal" },
@@ -86,7 +86,7 @@ export function questOf(
     set: setOf(eraOf(plan)),
     rules:
       kind === "siege"
-        ? { ...advised("horde"), bots: crowdOf(plan), lives: 1 }
+        ? { ...advised("horde"), bots: crowdOf(plan), ...alive }
         : { ...advised("solo"), ...alone, time: quest.time ?? time[kind] },
     drill: drillOf(plan, new Lattice(plan), room.spawn),
   };

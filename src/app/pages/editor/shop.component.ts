@@ -120,7 +120,7 @@ export const TABS: readonly {
       inset: auto var(--bar-x) 100%;
       display: flex;
       align-items: end;
-      gap: 22px;
+      gap: 18px;
       pointer-events: none;
 
       > * {
@@ -136,15 +136,15 @@ export const TABS: readonly {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      min-width: 118px;
+      gap: 7px;
+      min-width: 92px;
       height: 48px;
       margin-right: -10px;
-      padding: 8px 24px 0 18px;
+      padding: 8px 19px 0 14px;
       border: 0;
       background: none;
       font: inherit;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 700;
       color: inherit;
       cursor: pointer;

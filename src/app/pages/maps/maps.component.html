@@ -59,7 +59,7 @@
             </li>
           }
         </ul>
-        <footer>
+        <footer [class.tight]="tryable(chosen())">
           <button
             class="button button-main"
             type="button"
@@ -98,7 +98,7 @@
             <app-icon name="copy" />Dupliquer
           </button>
           <button class="button delete" type="button" (click)="askDrop()">
-            <app-icon name="trash" />Supprimer
+            <app-icon name="trash" /><span>Supprimer</span>
           </button>
         </footer>
       } @else {

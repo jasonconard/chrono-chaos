@@ -106,7 +106,7 @@ import { UiFeel } from "../shared/ui-feel";
   styleUrl: "./trial-over.component.scss",
   styles: `
     .cup {
-      color: var(--accent);
+      color: #ffd42a;
       font-size: 0.8em;
     }
   `,

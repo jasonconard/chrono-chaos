@@ -42,6 +42,31 @@ footer {
   }
 }
 
+// (six boutons au téléphone : la corbeille se passe de mot)
+@media (max-width: 1099px) {
+  .tight {
+    .button {
+      flex: 1 1 auto;
+      padding-inline: 14px;
+    }
+
+    .delete {
+      flex: none;
+      justify-content: center;
+      width: 56px;
+      padding: 0;
+
+      span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    }
+  }
+}
+
 .empty {
   display: grid;
   place-content: center;

@@ -84,6 +84,8 @@ describe("la partie", () => {
     const { world, quest } = play(RACE);
     expect(world.drill?.rings).toHaveLength(2);
     expect(world.fighters).toHaveLength(1);
+    // (le chrono monte : on ne court contre aucune limite)
+    expect(world.match!.left).toBe(Infinity);
     const ahead = { ...command(), yaw: world.me.body.yaw, moveY: 1 };
     for (let k = 0; k < 60 * 12 && !world.match!.over; k++) {
       stepWorld(world, ahead, 1 / 60, () => undefined);
@@ -98,6 +100,7 @@ describe("la partie", () => {
   it("se survit avec une seule vie, contre la horde", () => {
     const { world, quest } = play(withQuest(FIELD, "siege"));
     expect(world.siege).not.toBeNull();
+    expect(world.match!.left).toBe(Infinity);
     expect(world.drill).toBeNull();
     let steps = 0;
     while (!world.match!.over && steps++ < 60 * 240) {
