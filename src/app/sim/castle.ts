@@ -52,6 +52,12 @@ m.fill("plank", [-5.9, D, -8.3], [-2.4, D + 1.1, -7.3])
   .fill("crate", [2.7, D, 6.3], [3.9, D + 1.2, 7.5])
   // (le squelette assis)
   .bars([1.1, D, -8.4], [2.15, D + 1, -7.75]);
+// Deux râteliers de tonnelets, bas, en quinconce : on tire par-dessus, on s'abrite derrière
+m.fill("plank", [-4.4, D, -5.3], [-2, D + 1.05, -4.7]).fill(
+  "plank",
+  [2, D, -3.9],
+  [4.4, D + 1.05, -3.3],
+);
 
 // ---- les remparts et leur chemin de ronde
 m.fill("stone", [-22, 0, -17], [-19.4, U, 17])
@@ -151,6 +157,8 @@ m.fill("plank", [-19.4, 0, 5], [-12.4, 3.2, 5.35])
   .fill("plank", [-19.4, 0, 10.65], [-12.4, 3.2, 11])
   .carve([-16.2, 0, 10.65], [-14, DOOR, 11])
   .carve([-16.8, 1.15, 5], [-14.8, 2.35, 5.35])
+  // (la petite porte de la stalle du nord : l'arme n'est plus dans un cul-de-sac)
+  .carve([-19.05, 0, 5], [-17.45, 2.6, 5.35])
   .fill("hay", [-19.4, 3.2, 5], [-12.2, 3.6, 11])
   .fill("plank", [-19.4, 0, 7.8], [-16.4, 1.3, 8.05])
   .fill("hay", [-19.3, 0, 9.5], [-17.9, 1.1, 10.65])
@@ -456,6 +464,8 @@ export const CASTLE: Room = {
     { x: 13.6, y: 0, z: 6.4, gives: "health" },
     { x: 1.4, y: D, z: 5.6, gives: "health" },
     { x: 7.2, y: U, z: -14, gives: "health" },
+    // Au bout du couloir du sud-est, devant le passage muré
+    { x: 18.2, y: 0, z: 13.2, gives: "health" },
     { x: -11.8, y: D, z: 0.4, gives: "armor" },
     { x: 0, y: 0, z: 12.8, gives: "armor" },
     { x: 15.9, y: RIDGE - 0.08, z: -3, gives: "armor" },

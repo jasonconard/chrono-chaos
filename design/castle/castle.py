@@ -28,6 +28,7 @@ OWN={(-.7,.35,-14),(-4.6,0,-11.6),(-1.3,0,2.2),(-.45,.8,3.05),(-8.6,0,3),(-8.4,1
 OWN|={(sg,0,round(z-.18,2)) for z in(-14,-10.8,-7.6) for sg in(-5.95,5.6)}
 # (ce que dessine things.py)
 OWN|={(-7.85,0,-16.6),(6.15,0,-16.6),(-19.15,0,-10.25),(-16.8,0,-14.4),(-19.1,0,12.95),(18.63,0,-10.97),(-18.55,0,8.42),(12.55,0,10.6),(-21.5,U,15.8),(20.9,U,-16.35),(20.9,U,15.9)}
+OWN|={(-4.4,D,-5.3),(2,D,-3.9)}   # les rateliers de la cave
 missing=OWN-{at(b) for b in BLOCKS if not b.get('edge')}; assert not missing,missing
 own=lambda b:at(b) in OWN or b['look']=='crate'
 skin.cover(g,BLOCKS,own,((-22,22),(-4.1,99),(-17,17)))
@@ -60,6 +61,10 @@ def frame(ax,c,a,b,h,y=0,sides=(-1,1),mat='limestone',deep=.35):
 frame('z',-5.2,-1.6,1.6,3.0 if 0 else 3.2,sides=(1,)); frame('z',-5.2,-1.6,1.6,3.0,sides=(-1,)); frame('x',-8.8,-7.9,-6,2.8); frame('x',8.8,-7.9,-6,2.8); frame('x',-8.8,-16.4,-14.6,2.4,U); frame('x',8.8,-16.4,-14.6,2.4,U); frame('z',-5.2,-1.1,1.1,2.4,U)
 frame('x',-11.675,-5.7,-3.5,2.8,mat='limestone'); frame('z',-8.825,-15.2,-13,2.8); frame('x',12.575,-6,-3.8,2.8); frame('z',-.175,14.6,16.8,2.8); frame('z',-9.825,13.4,15.6,2.8)
 frame('x',12.175,7.4,9.6,2.8); frame('z',5.175,16.4,18.6,2.8); frame('x',19.225,6,7.9,2.4,U,sides=(1,)); frame('z',11,-2,2,3.0,sides=(-1,),deep=0); frame('x',-3.8,14.7,16.5,2.4,U); frame('x',3.8,14.7,16.5,2.4,U)
+def timber(ax,c,a,b,h,y=0,deep=.35,w=.16):   # la petite porte de l'ecurie : deux montants et un linteau de bois, dehors comme dedans
+    for sg in(-1,1):
+        n0,n1=sorted((c+sg*(deep/2-.02),c+sg*(deep/2+.07))); [g.box(*(((n0,y0,p),(n1,y1,q)) if ax=='x' else ((p,y0,n0),(q,y1,n1))),'dark') for p,q,y0,y1 in((a-w,a,y,y+h),(b,b+w,y,y+h),(a-w-.1,b+w+.1,y+h,y+h+.2))]
+timber('z',5.175,-19.05,-17.45,2.6); g.box((-19.05,0,4.98),(-17.45,.025,5.37),'dark','B')   # (son seuil)
 def slit(ax,c,a,b,y0,y1,sides=(-1,1),deep=.35):   # appui de fenetre
     for sg in sides:
         n0,n1=sorted((c+sg*(deep/2-.02),c+sg*(deep/2+.1))); [g.box(*(((n0,p,a-.12),(n1,q,b+.12)) if ax=='x' else ((a-.12,p,n0),(b+.12,q,n1))),'limestone') for p,q in((y0-.12,y0),(y1,y1+.14))]

@@ -95,6 +95,17 @@ def irons(g):
 def ball_chain(g): g.ball((0,.16,0),.16,'coal',8,6); g.chain([(.14,.18,.02),(.3,.05,.08),(.45,.03,.0),(.6,.03,.1)],.02,'iron',4); g.lathe((.68,.0,.1),[(.08,0),(.08,.05)],'iron',7,caps=(0,0))
 @piece('ecuelle','Écuelle et cuillère','cachots')
 def bowl(g): g.lathe((0,0,0),[(.07,0),(.13,.07)],'wood',8,cap='slime'); g.bar((.03,.06,.0),(.2,.12,.08),.01,'wood')
+@piece('ratelier-tonnelets','Râtelier bas de tonnelets','cachots',True)
+def cask_rack(g,w=2.4,h=1.05,d=.6):
+    """bas et plein : on tire par-dessus, on s'abrite derriere ; deux rangs de tonnelets couches, vus des deux cotes"""
+    t=.07; g.box((-w/2+t,.02,-.03),(w/2-t,h-t,.03),'black','TB'); [g.box((x,0,-d/2),(x+t,h-t,d/2),'dark','T') for x in(-w/2,w/2-t)]; g.box((-w/2-.03,h-t,-d/2-.03),(w/2+.03,h,d/2+.03),'wood')
+    n=round((w-2*t)/.45); q=(w-2*t)/n; r=q/2-.012; H=(h-t)/2
+    for j in range(2):
+        y=j*H; [g.box((-w/2+t,y,s*(d/2-.12)-.04),(w/2-t,y+.07,s*(d/2-.12)+.04),'dark','EW') for s in(-1,1)]
+        for i in range(n):
+            x,c=-w/2+t+q*(i+.5),y+.045+r; g.lathe((x,c,-d/2+.04),[(r*.84,0),(r,.16),(r,d-.24),(r*.84,d-.08)],'barrel',9,'z',cap='wood'); [g.lathe((x,c,z),[(r*.96,0),(r*.99,.05)][::1 if z<0 else -1] if 0 else [(r*.975,0),(r*.975,.045)],'iron',9,'z',caps=(0,0)) for z in(-d/2+.10,d/2-.145)]
+            for s in(-1,1):
+                if (i*3+j*2+(s>0))%4==0: g.bar((x,c-r*.45,s*(d/2-.05)),(x,c-r*.45,s*(d/2+.02)),.022,'gold',5)
 @piece('casier-vin','Casier à bouteilles','cachots')
 def wine(g,w=1.7,h=1.6):
     g.box((-w/2,0,0),(w/2,h,.04),'black'); n,m=int(w/.21),int(h/.22)
@@ -147,7 +158,7 @@ def furnish(g):
     # ---- chapelle
     P('cierges',13.0,0,-8.7,90); P('cierges',18.8,0,-6.75,-90,w=.9); [W('exvoto','x',19.03,-1,z,y,.42,None,t) for z,y,t in((-5.6,2.55,2),(-4.95,2.75,-3),(-4.3,2.5,4))]; P('benitier',14.0,0,-.7); P('corde-cloche',16.2,5.15,-9.45,l=3.2); E('ecu1','z',-.37,-1,13.6,2.3,h=.7); W('por9','z',-.37,-1,17.9,2.2,.9,'gold'); P('toile-araignee',12.77,5.18,-9.63,k=1.4); P('seau',18.75,0,-.75,mat='iron',fill='water'); P('balai',18.9,0,-1.2,-90)
     # ---- ecurie
-    P('cheval',-17.9,0,8.7,90,.88,coat='hide',mane='mane',head=False,saddle=True); W('course','z',8.06,1,-17.1,.98,.30,'dark'); P('fourche',-16.9,0,10.35,190,1,-6); P('pelle',-16.55,0,10.4,190,1,-5); P('corde-murale',-18.3,2.0,5.37); P('fers-a-cheval',-17.4,2.3,5.37); P('fers-a-cheval',-13.4,2.2,10.63,180); P('seau',-19.0,0,8.3,fill='water'); P('selle',-18.6,1.47,7.93,0,.9); W('cible','x',-19.37,1,6.6,1.9,.62); P('outils',-19.38,.1,8.95,90,w=1.1); P('toile-araignee',-19.38,2.98,5.37); P('chat',-13.4,1.1,5.8,30,1,mat='coal')
+    P('cheval',-17.9,0,8.7,90,.88,coat='hide',mane='mane',head=False,saddle=True); W('course','z',8.06,1,-17.1,.98,.30,'dark'); P('fourche',-16.9,0,10.35,190,1,-6); P('pelle',-16.55,0,10.4,190,1,-5); P('corde-murale',-14.1,1.95,5.37); P('fers-a-cheval',-18.25,2.96,5.37); P('fers-a-cheval',-13.4,2.2,10.63,180); P('seau',-19.0,0,8.3,fill='water'); P('selle',-18.6,1.47,7.93,0,.9); W('cible','x',-19.37,1,6.6,1.9,.62); P('outils',-19.38,.1,8.95,90,w=1.1); P('toile-araignee',-19.38,2.98,5.37); P('chat',-13.4,1.1,5.8,30,1,mat='coal')
     # ---- la tour : bibliotheque et laboratoire
     W('chut','z',5.37,1,13.1,2.0,.36,'dark'); W('retard','x',12.37,1,10.65,2.62,.5); P('globe',12.85,0,10.9); P('parchemins',13.0,0,5.75); P('livres',17.75,.95,7.75,20,n=4); P('livres',16.75,0,8.75,60,n=6,seed=3); P('livres',14.3,0,6.6,10,n=5,seed=1); P('livres',14.8,2.46,7.2,80,n=4,seed=2); P('echelle',15.6,0,5.75,0,h=2.7,lean=.3); P('toile-araignee',12.37,3.38,5.37); lit('bougie',17.1,.95,8.2); P('chat',14.8,2.46,8.05,200,.9,mat='coal')
     W('labo','z',5.37,1,17.4,5.45,.8,'dark'); P('alambic',12.8,U+2.0,5.85,0,1.0); P('parchemins',18.75,U,5.75); P('livres',16.55,U,5.75,30,n=7,seed=5); P('crane',16.75,U,6.0,-30); P('seau',14.7,U,8.4,mat='iron',fill='slime'); W('dragon','x',19.03,-1,10.6,5.5,1.0); P('toile-araignee',19.03,6.98,5.37,-90)
@@ -163,7 +174,7 @@ def furnish(g):
     P('chaudron-siege',-21.15,U,16.15); W('huile','z',16.58,-1,-19.95,U+.42,.40,'dark'); P('boulets',-21.2,U,-16.2); P('epouvantail',21.15,U,-16.1,-35); P('tonneau-lances',21.2,U,16.2); W('mer','x',21.58,-1,3.2,U+.42,.38,'dark'); [E(n,'x',s*21.58,-s,z,U+.42,swords=False,h=.62) for n,s,z in(('ecu1',-1,-9.5),('ecu2',-1,1.5),('ecu3',-1,12.0),('ecu1',1,-9.0),('ecu3',1,9.6))]; P('corde',-19.75,U,-15.0); P('oiseau-noir',-21.8,5.54,4.6,100,.9,ruff='coal',skin='coal'); P('oiseau-noir',14.3,5.54,16.8,190,.9,ruff='coal',skin='coal'); P('tabouret',12.2,U,16.2); P('ecuelle',12.2,U+.42,16.2)
     # ---- les cachots
     W('sortie','z',-1.18,1,-9.4,-1.45,.36,'dark'); W('avis','z',1.18,-1,3.4+.6,-1.75,.8); P('chaines-murales',-11.75,D,1.18,180); P('chaines-murales',2.0+.1,D,-1.18,0); W('baton','x',-12.98,1,.5,-2.0,.62); P('ecuelle',-12.6,D,.85); P('boulet-prisonnier',6.9,D,-.85,200); P('crane',5.6,D,.95,150); P('toile-araignee',-12.98,-.42,-1.98); W('rat','z',-1.18,1,7.2,-1.9,.44,'dark'); P('seau',7.6,D,.8)
-    P('casier-vin',-1.2,D,-8.38); W('cuvee','z',-8.38,1,-4.1,-1.35,.36,'dark'); P('casier-vin',5.98,D,-2.75,-90,w=1.5); P('tabouret',-2.0,D,-7.9); P('toile-araignee',5.98,-.42,-8.38,-90); P('chaines-murales',-1.6,D,-1.62,180); W('baton','z',-1.62,-1,.6,-2.0,.6); P('rat',4.2,D,-8.0,130)
+    P('ratelier-tonnelets',-3.2,D,-5.0); P('ratelier-tonnelets',3.2,D,-3.6); P('casier-vin',-1.2,D,-8.38); W('cuvee','z',-8.38,1,-4.1,-1.35,.36,'dark'); P('casier-vin',5.98,D,-2.75,-90,w=1.5); P('tabouret',-2.0,D,-7.9); P('toile-araignee',5.98,-.42,-8.38,-90); P('chaines-murales',-1.6,D,-1.62,180); W('baton','z',-1.62,-1,.6,-2.0,.6); P('rat',4.2,D,-8.0,130)
     P('plumeaux',.8,D,7.2); P('chaines-murales',-5.98,D,2.4,90); P('chaines-murales',1.9,D,7.58,180); W('avis','x',3.98,-1,5.8,-1.75,.8); P('tabouret',-2.7,D,3.2); P('chaine',-3.7,-.42,5.6,l=1.3); P('chaine',2.4,-.42,3.4,l=1.0); P('toile-araignee',-5.98,-.42,7.58,90); P('crane',-4.4,D+1.02,7.0,160)
 def moving():
     """nom du maillage, piece, reglages : dessines par src/app/render/castle-life.ts"""

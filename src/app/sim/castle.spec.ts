@@ -1,3 +1,5 @@
+import { moveBody } from "./collide";
+import { findCover } from "./cover";
 import { FIGHT } from "./fighter";
 import { Nav } from "./nav";
 import { castRay } from "./ray";
@@ -151,6 +153,87 @@ describe("le château", () => {
     expect(y).toBeGreaterThan(6);
     walk(1, {});
     expect([body.x, body.y, body.z]).toEqual([x, y, z]);
+  });
+
+  it("offre un soin au bout du couloir du sud-est", () => {
+    // (entre la tour du sorcier et le rempart, un cul-de-sac)
+    expect(
+      kits.filter(
+        ({ x, y, z, gives }) =>
+          gives === "health" && y === LEVELS.yard && x > 17 && z > 12 && z < 14,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("garnit la cave de râteliers bas : on tire par-dessus, on s'y cache accroupi", () => {
+    const D = LEVELS.deep;
+    const shot = (x: number, y: number, z: number, dz: number, far: number) =>
+      castRay({ x, y: D + y, z, dx: 0, dy: 0, dz }, CASTLE.blocks, [], far);
+    // Le milieu de chacun, entre une porte du sud et le mur du fond
+    for (const [x, z] of [
+      [-3.2, -5],
+      [3.2, -3.6],
+    ] as const) {
+      expect([x, shot(x, 1.36, z + 1.2, -1, 2.4)]).toEqual([x, null]);
+      expect([x, shot(x, 1.36, z - 1.2, 1, 2.4)]).toEqual([x, null]);
+      expect(shot(x, 0.55, z + 1.2, -1, 2.4)?.z).toBeCloseTo(z + 0.3);
+      expect(shot(x, 0.95, z - 1.2, 1, 2.4)?.z).toBeCloseTo(z - 0.3);
+      for (const side of [1, -1]) {
+        const yaw = side > 0 ? 0 : Math.PI;
+        const at = { x, y: D, z: z + side * 0.75, yaw };
+        expect([x, side, findCover(at, CASTLE.blocks)]).toEqual([
+          ...[x, side],
+          expect.objectContaining({ hide: 0.55, peek: 1.36, leanX: 0 }),
+        ]);
+      }
+      // (et l'on passe de chaque côté)
+      for (const beside of [-2, 2]) {
+        expect([x, beside, nav.heightAt(x + beside, z, D)]).toEqual([
+          ...[x, beside],
+          expect.closeTo(D, 1),
+        ]);
+      }
+    }
+  });
+
+  it("donne deux sorties à la stalle de l'arme, à l'écurie", () => {
+    const stall = CASTLE.pickups.find(({ x, z }) => x < -17 && z > 5)!;
+    const north = { x: -18.25, y: 0, z: 3.6 };
+    const yard = { x: 3, y: 0, z: -2 };
+    const cork = (x: number, z: number): Block => ({
+      look: "crate",
+      min: [x - 0.9, 0, z - 1.2],
+      max: [x + 0.9, 2.5, z + 1.2],
+    });
+    // (l'une vers la cour, l'autre vers le nord : bouchées tour à tour)
+    for (const [x, z] of [
+      [-15.4, 6.6],
+      [-18.25, 5.2],
+    ] as const) {
+      const other = new Nav([...CASTLE.blocks, cork(x, z)]);
+      expect([x, other.path(yard, stall, [])]).toEqual([x, true]);
+      expect([x, other.path(stall, yard, [])]).toEqual([x, true]);
+    }
+    const out: number[] = [];
+    expect(nav.path(stall, north, out)).toBe(true);
+    expect(out.length).toBeLessThan(12);
+    // (à pied : la fenêtre d'à côté, elle, se chevauche)
+    expect(out.some((cell, i) => i > 0 && nav.leaps(out[i - 1]!, cell))).toBe(
+      false,
+    );
+    // On y passe debout, et la petite porte n'est ni étroite ni basse
+    const body = { ...{ x: -18.25, y: 0, z: 6.4, vy: 0 }, grounded: true };
+    for (let i = 0; i < 60; i++) {
+      moveBody(Object.assign(body, { vx: 0, vz: -3 }), CASTLE.blocks, DT);
+    }
+    expect(body.z).toBeLessThan(4);
+    const across = (x: number, y: number) =>
+      castRay(
+        { x, y, z: 6, dx: 0, dy: 0, dz: -1 },
+        ...[CASTLE.blocks, [], 1.5],
+      );
+    expect([across(-18.95, 1), across(-17.55, 2.5)]).toEqual([null, null]);
+    expect(across(-18.25, 2.75)?.z).toBeCloseTo(5.35);
   });
 
   it("fait partir les cinq premiers joueurs hors de vue les uns des autres", () => {
