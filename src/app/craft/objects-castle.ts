@@ -68,7 +68,7 @@ export const CASTLE_ROWS: Rows = {
     ["chaines-murales", "Fers au mur", "wall", hung(0)],
     ["passage-mure", "Passage muré", "wall", hung(0)],
     ["plaque", "Plaque gravée", "wall", hung(1.8)],
-    ["chaine", "Chaîne", "ceiling", { up: HIGH }],
+    ["chaine-pendue", "Chaîne", "ceiling", { up: HIGH }],
     ["jambon-pendu", "Jambon", "ceiling", { up: HIGH }],
     ["corde-cloche", "Corde cloche", "ceiling", { up: HIGH }],
     ["crocodile", "Crocodile", "ceiling", { up: HIGH - 0.8 }],

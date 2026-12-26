@@ -15,7 +15,7 @@ export const DECORS = [
   // Aux murs, au plafond
   ...["ecu", "trophee-poule", "ratelier-lances", "fantome", "etagere-murale"],
   ...["casseroles", "corde-murale", "chaines-murales", "passage-mure"],
-  ...["torche", "chaine", "jambon-pendu", "corde-cloche", "crocodile"],
+  ...["torche", "chaine-pendue", "jambon-pendu", "corde-cloche", "crocodile"],
   // La cour et les remparts
   ...["catapulte", "vache-blason", "boulets", "chaudron-siege", "epouvantail"],
   ...["charrue-echelle", "treuil", "etal", "fontaine", "pilori", "cheval"],

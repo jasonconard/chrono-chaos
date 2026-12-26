@@ -22,12 +22,21 @@ const HUMS: Readonly<Record<string, Voice>> = {
   "tower/serveurs": { name: "fans", reach: 5, up: 1 },
   "tower/fontaine": { name: "brew", reach: 5, up: 0.8 },
   "tower/aquarium": { name: "brew", reach: 2, up: 1 },
+  "castle/chaudron": { name: "brew", reach: 2.6, up: 0.9 },
+  "castle/chaudron-siege": { name: "brew", reach: 2.6, up: 0.9 },
+  "castle/fontaine": { name: "brew", reach: 5, up: 0.8 },
+  // (elle est posée en hauteur ; on l'entend en passant devant)
+  "castle/torche": { name: "fire", reach: 1.6, up: 0.2 },
 };
 
-/** Les bêtes, de temps en temps ; la poule emprunte la voix de l'oie du château */
+/** Les bêtes, et une flaque sous une fuite, de temps en temps ; la poule emprunte la voix de l'oie du château */
 const BEASTS: Readonly<Record<string, Omit<Sound, "place">>> = {
   cheval: { name: "horse", reach: 16, loud: 0.6, every: [50, 95] },
   poule: { name: "goose", reach: 6, loud: 0.35, every: [30, 65] },
+  "castle/oie": { name: "goose", reach: 7, loud: 0.45, every: [25, 60] },
+  "castle/cheval": { name: "horse", reach: 16, loud: 0.6, every: [50, 95] },
+  "castle/vache-blason": { name: "cow", reach: 11, loud: 0.6, every: [35, 75] },
+  "castle/flaque": { name: "drip", reach: 4.5, loud: 0.7, every: [5, 13] },
 };
 
 /** La musique d'une carte faite de modules ; nulle : le silence */

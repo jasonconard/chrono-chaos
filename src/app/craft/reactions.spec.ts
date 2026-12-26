@@ -134,6 +134,23 @@ describe("les objets qui réagissent aux balles", () => {
     expect(all[2]!.kind).toBe("ring");
   });
 
+  it("au château, une balle suffit à réveiller le décor", () => {
+    const kinds = (piece: string, y = 0, high = 1.2) => {
+      const plan = planOf({ piece: `castle/${piece}`, x: 5, z: 4, y });
+      const all = reactiveIn(plan, NO_SHIFT);
+      const hit = touched(
+        ...([all, { x: 5, y: high, z: 7 }, { x: 5, y: high, z: 1 }] as const),
+      );
+      return hit && all[hit.at]!.kind;
+    };
+    expect(kinds("armure-calecon")).toBe("clang");
+    expect(kinds("trophee-poule", 1.9, 1.9)).toBe("cluck");
+    expect(kinds("oie", 0, 0.35)).toBe("cluck");
+    expect(kinds("fantome")).toBe("ghost");
+    expect(kinds("chaudron", 0, 0.5)).toBe("brew");
+    expect(kinds("chaudron", 0, 2)).toBeNull();
+  });
+
   it("chaque endroit est bien là où l'objet du kit a sa forme", () => {
     const kit = readKit(kitOnDisk());
     for (const [piece, traits] of Object.entries(REACTIONS)) {

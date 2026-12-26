@@ -22,6 +22,9 @@ export interface SwitchSpot extends Spot {
 /** Les rangs, dans `switches`, de ce qui commande quelque chose ; vide : il marche seul */
 export type Wired = readonly number[];
 
+/** Comment un mur est fait : planches couchées ou debout, pierres, ou tout lisse */
+export type Laid = "lying" | "standing" | "blocks" | "smooth";
+
 /** Une porte, une herse, un passage secret ou une plateforme : un bloc qui se déplace */
 export interface MoverSpot {
   readonly kind: "door" | "gate" | "secret" | "platform";
@@ -38,7 +41,7 @@ export interface MoverSpot {
   /** Pour une porte : vers où elle regarde, le dos à sa salle (rad) */
   readonly yaw?: number;
   /** Pour un passage secret : le mur de ce côté, ses planches couchées ou debout */
-  readonly wall?: { readonly tint: string; readonly lying: boolean };
+  readonly wall?: { readonly tint: string; readonly laid: Laid };
   readonly by: Wired;
 }
 

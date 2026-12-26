@@ -17,6 +17,8 @@ export interface Palette {
   readonly cream: Paint;
   readonly red: Paint;
   readonly stone: readonly [Paint, Paint];
+  /** Ses portes sont en arc : rien ne se cloue sur le mur, tout rentre dans la pierre */
+  readonly arched?: true;
 }
 
 const COMMON = {
@@ -51,9 +53,12 @@ const PALETTES: Readonly<Record<Style, Palette>> = {
   planet: timber(["#c29a6c", "#b28c60", "#cfa97c"], "#866546", [
     ...(["#c08a5e", "#a97650"] as const),
   ]),
-  castle: timber(["#8c6644", "#7c5739", "#99734e"], "#573a26", [
-    ...(["#9096a2", "#7d838f"] as const),
-  ]),
+  castle: {
+    ...timber(["#8c6644", "#7c5739", "#99734e"], "#573a26", [
+      ...(["#9096a2", "#7d838f"] as const),
+    ]),
+    arched: true,
+  },
   manor: timber(["#824d34", "#73422c", "#8f593c"], "#4a2c20", [
     ...(["#8a8494", "#777182"] as const),
   ]),

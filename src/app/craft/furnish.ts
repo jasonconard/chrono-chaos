@@ -97,7 +97,7 @@ const CASTLE: Readonly<Record<string, string>> = {
   mage: "chaudron parchemins globe longue-vue bibliotheque crocodile etagere-murale balai",
   armory:
     "ratelier-lances tonneau-lances armure-calecon ecu boulets caisse selle banniere",
-  jail: "boulet-prisonnier chaines-murales plumeaux seau fantome tabouret cage chaine",
+  jail: "squelette boulet-prisonnier chaines-murales plumeaux seau fantome tabouret cage chaine-pendue",
   cellar: "tonneau foudre sac caisse seau corde-murale balai legumes echelle",
   stable: "fagot selle seau fumier pelle corde-murale sac legumes oie",
   court:

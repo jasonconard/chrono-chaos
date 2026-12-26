@@ -41,6 +41,13 @@ def paint(px):
         if a in(5,) and 5<=b<=26 or b==26 and 5<=a<=12: return mul(h('#8a6246'),k)
         return mul(h('#6e4c38'),k)
     put('wainscot',wainscot)
+    # deux pierres de l'atlas ont des rangs de 12 px : il en restait un de 4 px tous les 2 m. Cinq rangs pleins, le dernier decale pour ne pas aligner ses joints sur le premier
+    for n in('keep','tower'):
+        X,Y=cell(n); old=[[px[X+x,Y+y] for x in range(64)] for y in range(64)]; tops=[0,13,26,39,52,64]
+        for r,(a,b) in enumerate(zip(tops,tops[1:])):
+            for y in range(a,b):
+                o=y-a; src=old[r*12+(o if o<6 else o-(b-a-12))]
+                for x in range(64): px[X+x,Y+y]=src[(x+(12 if r==4 else 0))%64]
 if __name__=='__main__':
     from PIL import Image
     im=Image.open(os.path.join(CASTLE,'atlas.png')).convert('RGB'); assert im.size==(1024,1024); paint(im.load())

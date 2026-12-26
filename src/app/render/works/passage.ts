@@ -11,9 +11,9 @@ const ARCH = 2.86;
 
 /** Le caisson, ses deux glissières, et une lampe de chaque côté du mur */
 export function passage(palette: Palette): Form {
-  const { steel, beam, boards, iron, edge, trim, dark } = palette;
+  const { steel, beam, boards, iron, edge, trim, dark, arched } = palette;
   const { half, high, wall } = GAP;
-  const deep = wall + 0.045;
+  const deep = wall + (arched ? -0.025 : 0.045);
   const sides = ([-1, 1] as const).flatMap((s) => {
     const x = [s * (half - 0.045), s * half].sort((a, b) => a - b);
     const inner = s > 0 ? "-x" : "+x";
@@ -40,7 +40,7 @@ export function passage(palette: Palette): Form {
       box([x[0]!, x[1]!], [0, CASE.low], [-0.1, 0.1], edge, [
         ...(["-y", "+y", inner === "-x" ? "+x" : "-x"] as const),
       ]),
-      ...front,
+      ...(arched ? [] : front),
     ];
   });
   const lamps = (["-z", "+z"] as const).map((toward) => {
