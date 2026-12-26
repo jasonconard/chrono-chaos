@@ -7,6 +7,7 @@ import type { TargetSpot } from "./targets";
 import type { TrapSpot } from "./trap";
 import type { TurretSpot } from "./turret";
 import { BOW, PAIR, SLING, WeaponDef } from "./weapon";
+import type { WorksSpec } from "./works";
 
 /** Un bloc plein, aligné sur les axes. Mètres, y vers le haut. */
 export interface Block {
@@ -46,6 +47,11 @@ export interface Block {
    * sud-est. Deux triangles, coupés du nord-est au sud-ouest.
    */
   readonly corners?: readonly [nw: number, ne: number, sw: number, se: number];
+  /**
+   * Il bouge (movers.ts) : tout l'espace qu'il parcourt. Les rangements par carreaux s'y
+   * fient, `min` et `max` disent où il est maintenant.
+   */
+  readonly sweep?: Pick<Block, "min" | "max">;
 }
 
 /** Une nappe d'eau, vue de haut ; `y` : sa surface (m) */
@@ -137,6 +143,8 @@ export interface Room {
   readonly panes?: readonly PaneSpot[];
   /** Les portes qu'on ouvre et qu'on ferme */
   readonly doors?: readonly DoorSpot[];
+  /** Boutons, portes, plateformes, téléporteurs, tremplins (works.ts) */
+  readonly works?: WorksSpec;
   /** Un lustre qu'un tir fait tomber : sa place, le sol dessous et sa taille */
   readonly chandelier?: {
     readonly x: number;

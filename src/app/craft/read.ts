@@ -286,7 +286,7 @@ function readThing(from: Raw): Thing | null {
         ...some(from, "y", (y) => number(y, -TALL, TALL)),
         ...some(from, "turn", (turn) => number(turn, -1e6, 1e6)),
         ...some(from, "scale", (scale) => number(scale, 0.05, TALL)),
-        ...some(from, "circuit", (id) => oneOf([0, 1, 2] as const, id)),
+        ...some(from, "circuit", (id) => oneOf([0, 1, 2, 3] as const, id)),
       };
 }
 

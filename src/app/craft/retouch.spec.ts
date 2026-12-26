@@ -280,7 +280,7 @@ describe("la lumière d'un objet qu'on vient de poser", () => {
   it("est celle du plein air, hors de la carte", () => {
     const out = new Float32Array(STRIDE).fill(7);
     nearby.at(90, 1, 90, out);
-    expect([...out]).toEqual([1, 0, 0, 0, 1, 1, 1, 0]);
+    expect([...out]).toEqual([1, 0, 0, 0, 0, 1, 1, 1, 0]);
   });
 
   it("gardent la même grille tant que les salles ne changent pas", () => {

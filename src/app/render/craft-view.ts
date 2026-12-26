@@ -33,6 +33,7 @@ import { soilMap } from "../craft/soil-map";
 import { type Zone, squareOf } from "../craft/weld";
 import type { Baked } from "../craft/workshop";
 import type { Craft } from "../game/craft";
+import { isLit } from "../sim/works";
 import type { World } from "../sim/world";
 import { CraftCrew, fetchKit } from "./craft-crew";
 import { CraftDoors } from "./craft-doors";
@@ -78,7 +79,9 @@ interface Part {
 export class CraftView implements Decor {
   readonly root = new Group();
   onNoise: Decor["onNoise"] = null;
-  private readonly power = [uniform(1), uniform(1), uniform(1)] as const;
+  private readonly power = [
+    ...([uniform(1), uniform(1), uniform(1), uniform(1)] as const),
+  ] as const;
   private readonly sky: CraftSky;
   private readonly lattice: Lattice;
   private readonly painted: MeshLambertNodeMaterial;
@@ -221,8 +224,9 @@ export class CraftView implements Decor {
     this.doors?.update(dt, world.fighters);
     this.sky.update(dt, world, eye);
     this.craft.power.forEach((on, k) => {
+      const lit = k === 0 || isLit(world.works, k as 1 | 2 | 3) ? on : 0;
       const now = this.power[k]!;
-      now.value += (on - now.value) * 0.2;
+      now.value += (lit - now.value) * 0.2;
     });
     if (this.sent) {
       this.sent.frustumCulled = true;
@@ -382,12 +386,13 @@ export class CraftView implements Decor {
     const tone = attribute<"vec4">("tone", "vec4");
     const color = this.sky.soak(paint.mul(kept.rgb));
     const lamplight = BRIGHT * LAMPLIGHT[this.craft.plan.mood?.hour ?? "dusk"];
-    const [one, two, three] = this.power;
+    const [one, two, three, four] = this.power;
     const glow = lamp.x
       .mul(lamp.x)
       .mul(one)
       .add(lamp.y.mul(lamp.y).mul(two))
-      .add(lamp.z.mul(lamp.z).mul(three));
+      .add(lamp.z.mul(lamp.z).mul(three))
+      .add(lamp.w.mul(lamp.w).mul(four));
     material.colorNode = color;
     material.aoNode = mix(INDOORS, 1, kept.a);
     material.emissiveNode = color.mul(vec3(tone.rgb)).mul(glow.mul(lamplight));

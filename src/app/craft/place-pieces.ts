@@ -1,4 +1,5 @@
 import {
+  type Circuit,
   FLIGHT,
   FREE_WALL,
   HALF,
@@ -67,7 +68,7 @@ export interface Placed {
   readonly clip?: readonly Plane[];
   readonly image?: string;
   /** Pour une lampe, son circuit */
-  readonly circuit?: 0 | 1 | 2;
+  readonly circuit?: Circuit;
   /** Le rang de l'objet d'où elle vient, dans `things` */
   readonly thing?: number;
   /** En l'air : le socle d'une façade devient un bandeau */

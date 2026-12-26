@@ -6,7 +6,7 @@ import {
   type Material,
   Mesh,
 } from "three/webgpu";
-import { BRIGHT, STRIDE, type Samples } from "../craft/bake";
+import { BRIGHT, STRIDE, type Samples, TONE } from "../craft/bake";
 import type { Blueprint } from "../craft/blueprint";
 import { shiftOf } from "../craft/build-room";
 import {
@@ -109,11 +109,11 @@ export class CraftDoors {
         const s = STRIDE * (leaf >> 1);
         // (rangée comme celle des sommets : shine, dans bake.ts)
         color.setXYZW(leaf, 1, 1, 1, around[s]!);
-        const [one, two, three] = [1, 2, 3].map((k) =>
+        const lit = [1, 2, 3, 4].map((k) =>
           Math.sqrt(Math.min(1, around[s + k]! / BRIGHT)),
-        );
-        lamp.setXYZW(leaf, one!, two!, three!, 0);
-        const [red, green, blue] = around.subarray(s + 4, s + 7);
+        ) as [number, number, number, number];
+        lamp.setXYZW(leaf, ...lit);
+        const [red, green, blue] = around.subarray(s + TONE);
         tone.setXYZW(leaf, red!, green!, blue!, 0);
       }
       color.needsUpdate = lamp.needsUpdate = tone.needsUpdate = true;

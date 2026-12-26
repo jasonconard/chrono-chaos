@@ -1,5 +1,5 @@
 import { STOREY } from "./blueprint";
-import type { Blueprint, Thing } from "./blueprint";
+import type { Blueprint, Circuit, Thing } from "./blueprint";
 
 /** Une source de lumière : sa place, sa couleur, sa force et jusqu'où elle porte */
 export interface Lamp {
@@ -10,7 +10,7 @@ export interface Lamp {
   readonly power: number;
   readonly reach: number;
   /** Le circuit qui la commande */
-  readonly circuit: 0 | 1 | 2;
+  readonly circuit: Circuit;
 }
 
 interface LampSpec {

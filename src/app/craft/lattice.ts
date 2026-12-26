@@ -1,10 +1,12 @@
 import {
   Blueprint,
   Cut,
+  DECK,
   FLIGHT,
   Hall,
   House,
   Joint,
+  type Place,
   Rect,
   STOREY,
   Side,
@@ -110,6 +112,8 @@ export class Lattice {
   private readonly edges = new Map<number, Edge>();
   /** Les lignes par où l'on sort d'un escalier, en haut */
   private readonly exits = new Set<number>();
+  /** Le tour des plateformes, à quai et à l'arrivée : ni balustrade ni muret */
+  private readonly docks = new Set<number>();
 
   constructor(readonly plan: Blueprint) {
     const flights = plan.flights ?? [];
@@ -154,6 +158,12 @@ export class Lattice {
       for (let k = 0; k < FLIGHT.wide; k++) {
         const [i, j] = along === "x" ? [hole.x + k, south] : [east, hole.z + k];
         this.exits.add(this.line(level, along, i, j));
+      }
+    }
+    for (const { kind, end, ...place } of plan.gadgets ?? []) {
+      if (kind === "platform" && end) {
+        this.dock(place);
+        this.dock(end);
       }
     }
     for (let level = this.low; level <= this.high; level++) {
@@ -269,6 +279,20 @@ export class Lattice {
 
   private line(level: number, axis: Axis, i: number, j: number): number {
     return this.key(level, i, j) * 2 + (axis === "x" ? 0 : 1);
+  }
+
+  /** Ouvre le tour de cette plateforme : on y monte et on en descend de partout */
+  private dock({ x, z, level = 0 }: Place): void {
+    const { wide } = DECK;
+    const [i, j] = [x, z].map((v) => Math.round(v - wide / 2)) as [
+      ...[number, number],
+    ];
+    for (let k = 0; k < wide; k++) {
+      this.docks.add(this.line(level, "x", i + k, j));
+      this.docks.add(this.line(level, "x", i + k, j + wide));
+      this.docks.add(this.line(level, "z", i, j + k));
+      this.docks.add(this.line(level, "z", i + wide, j + k));
+    }
   }
 
   /** Range les bâtiments, qui ne partagent leurs cases avec personne */
@@ -401,7 +425,10 @@ export class Lattice {
       line.forEach(({ a, b, want }, k) => {
         const [i, j] = at(k);
         const out = this.exits.has(this.line(level, axis, i, j));
-        const { kind, part } = allow(want ?? WALL, a, b, out);
+        const { kind, part } = this.docked(
+          allow(want ?? WALL, a, b, out),
+          this.line(level, axis, i, j),
+        );
         const next = line[part === 0 ? k + 1 : k - 1]?.want;
         // (la moitié d'une porte n'est pas une porte)
         const whole =
@@ -414,6 +441,11 @@ export class Lattice {
         }
       });
     }
+  }
+
+  private docked(want: Wish, line: number): Wish {
+    const low = want.kind === "rail" || want.kind === "parapet";
+    return low && this.docks.has(line) ? NONE : want;
   }
 
   /** Dans une même salle : rien, sauf autour d'une trémie */

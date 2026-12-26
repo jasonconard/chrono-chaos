@@ -40,6 +40,9 @@ export interface Blueprint {
   readonly bases?: readonly (Place & { readonly camp: 0 | 1 })[];
   /** Par où arrive la horde ; sans elles, par les départs */
   readonly gates?: readonly Place[];
+  /** Les mécanismes, et les fils qui les relient (works.ts) */
+  readonly gadgets?: readonly Gadget[];
+  readonly wires?: readonly Wire[];
   readonly mood?: Mood;
 }
 
@@ -120,7 +123,7 @@ export type LandKind = keyof typeof LANDS;
 export type Choice =
   | Pick
   | {
-      readonly kind: "house" | "thing" | PointKind | LandKind;
+      readonly kind: "house" | "thing" | "gadget" | PointKind | LandKind;
       readonly at: number;
     };
 
@@ -227,8 +230,45 @@ export interface Thing extends Place {
   readonly turn?: number;
   readonly scale?: number;
   /** Pour une lampe : le circuit qui la commande, 0 sinon */
-  readonly circuit?: 0 | 1 | 2;
+  readonly circuit?: Circuit;
 }
+
+/** Un groupe de lampes ; celles du 0 restent toujours allumées */
+export type Circuit = 0 | 1 | 2 | 3;
+
+/** Ce qui se déclenche : un bouton, une cible où tirer, une dalle au sol */
+export const SWITCHES = ["button", "target", "plate"] as const;
+/** Ce qui se commande, ou marche tout seul sans fil */
+export const MACHINES = [
+  ...(["door", "gate", "secret"] as const),
+  ...(["platform", "portal", "spring"] as const),
+] as const;
+export type GadgetKind = (typeof SWITCHES)[number] | (typeof MACHINES)[number];
+
+/**
+ * Un mécanisme. `x` et `z` : le milieu de la dalle, de la plateforme ou du passage qu'une
+ * porte ferme ; pour un bouton ou une cible, le point du mur où il est accroché.
+ */
+export interface Gadget extends Place {
+  /** Ce que citent les fils : il ne change jamais, et n'est jamais redonné */
+  readonly id: number;
+  readonly kind: GadgetKind;
+  /** Vers où il regarde ; pour une porte, en travers du mur. Au nord, sans réglage */
+  readonly to?: Side;
+  /** L'arrivée d'une plateforme ou d'un tremplin, l'autre bout d'un téléporteur */
+  readonly end?: Place & { readonly to?: Side };
+}
+
+/** D'un déclencheur à ce qu'il commande : un mécanisme, ou un groupe de lampes */
+export type Wire =
+  | { readonly from: number; readonly to: number }
+  | { readonly from: number; readonly lamps: Exclude<Circuit, 0> };
+
+/** Une plateforme : son côté (cases) et son épaisseur (m) */
+export const DECK = { wide: 2, thick: 0.18 } as const;
+
+/** Le plus de mécanismes et de fils qu'une carte contient */
+export const MOST_WORKS = { gadgets: 40, wires: 80 } as const;
 
 /** Une enseigne à plat sur un mur : son milieu, en mètres, et où elle regarde */
 export interface Sign extends Place {

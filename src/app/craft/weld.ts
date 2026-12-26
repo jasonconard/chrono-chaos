@@ -18,14 +18,14 @@ export interface Zone {
   /** La teinte, en lumière linéaire ; le quatrième octet est pour le ciel (bake.ts) */
   readonly colors: Uint8Array;
   readonly index: Uint32Array;
-  /** 1 : un objet ou une pièce fine, dont la lumière peut être moins fine ; 2, 3, 4 : la flamme d'un circuit ; 5 : un brin d'herbe */
+  /** 1 : un objet ou une pièce fine, dont la lumière peut être moins fine ; 2 à 5 : la flamme d'un circuit ; 6 : un brin d'herbe */
   readonly loose: Uint8Array;
   /** Où sont les coins de chaque objet dans `index` : son rang, le premier, et combien ; trois nombres par morceau */
   readonly spans: Uint32Array;
 }
 
 /** Dans `loose` : la première flamme, et l'herbe */
-export const [FIRE, TUFT] = [2, 5] as const;
+export const [FIRE, TUFT] = [2, 6] as const;
 /** Une flamme : le rang de son circuit ; nul pour le reste */
 export const fireOf = (loose: number): number | null =>
   loose >= FIRE && loose < TUFT ? loose - FIRE : null;

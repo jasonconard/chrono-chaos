@@ -1,5 +1,6 @@
 // @ts-expect-error (les types de Node ne sont pas installés)
 import { readFileSync } from "node:fs";
+import { STRIDE } from "../craft/bake";
 import type { Blueprint } from "../craft/blueprint";
 import { SAMPLES } from "../craft/samples";
 import { type Baked, type Job, work } from "../craft/workshop";
@@ -128,7 +129,7 @@ describe("l'équipe qui soude et éclaire", () => {
     const plan = SAMPLES.petite;
     const { made, light, plan: same } = await crew.bake(plan, kit);
     expect(same).toBe(plan);
-    expect(light).toHaveLength(8 * made.samples.count);
+    expect(light).toHaveLength(STRIDE * made.samples.count);
     expect(light.some((v) => v > 0)).toBe(true);
     const again = await crew.bake({ ...plan }, kit);
     expect(again.light).toEqual(light);

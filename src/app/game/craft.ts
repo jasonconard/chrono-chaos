@@ -40,12 +40,13 @@ export interface Craft {
   readonly room: Room;
   readonly report: CraftReport;
   /** Le courant de chaque circuit de lampes, de 0 à 1 */
-  readonly power: [number, number, number];
+  readonly power: [number, number, number, number];
   /** Déjà soudée et éclairée, pendant une visite : le jeu ne recalcule rien */
   baked?: Baked;
 }
 
-const opened = new WeakMap<Room, Craft>();
+/** (rangées par leurs départs : une partie recopie l'arène, pas eux) */
+const opened = new WeakMap<Room["spawns"], Craft>();
 
 export const knownSample = (id: string | undefined): SampleId | null =>
   id !== undefined && Object.hasOwn(SAMPLES, id) ? (id as SampleId) : null;
@@ -67,10 +68,11 @@ export function showCraft(
   const spawns = bare.spawns.map((spot) => outlook(spot, bare.blocks));
   const room: Room = { ...bare, spawns, spawn: spawns[0] ?? bare.spawn };
   const report: CraftReport = { blocks: performance.now() - start };
-  const craft: Craft = { id, plan, room, report, power: [1, 1, 1], baked };
-  opened.set(room, craft);
+  const craft: Craft = { id, plan, room, report, power: [1, 1, 1, 1], baked };
+  opened.set(room.spawns, craft);
   return craft;
 }
 
 /** La carte d'où vient cette arène ; nulle pour une carte officielle */
-export const craftOf = (room: Room): Craft | null => opened.get(room) ?? null;
+export const craftOf = (room: Room): Craft | null =>
+  opened.get(room.spawns) ?? null;

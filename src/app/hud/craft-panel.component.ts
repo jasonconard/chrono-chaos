@@ -54,7 +54,7 @@ export class CraftPanelComponent {
   readonly craft = input.required<Craft>();
   readonly stats = input<FrameStats | null>(null);
   protected readonly open = signal(true);
-  protected readonly power = signal<readonly number[]>([1, 1, 1]);
+  protected readonly power = signal<readonly number[]>([1, 1, 1, 1]);
 
   protected readonly lines = computed(() => {
     const { report } = this.craft();

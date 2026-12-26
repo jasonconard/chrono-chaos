@@ -31,13 +31,16 @@ export function nearby(
   if (!cell) {
     const [left, back] = [i * CELL - MARGIN, k * CELL - MARGIN];
     const size = CELL + 2 * MARGIN;
-    cell = blocks.filter(
-      ({ min, max }) =>
+    cell = blocks.filter((block) => {
+      // (ce qui bouge compte partout où il passe)
+      const { min, max } = block.sweep ?? block;
+      return (
         max[0] > left &&
         min[0] < left + size &&
         max[2] > back &&
-        min[2] < back + size,
-    );
+        min[2] < back + size
+      );
+    });
     grid.set(key, cell);
   }
   return cell;

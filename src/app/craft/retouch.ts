@@ -1,4 +1,4 @@
-import { STRIDE, type Samples } from "./bake";
+import { STRIDE, type Samples, TONE } from "./bake";
 import { type Blueprint, STOREY, type Thing } from "./blueprint";
 import { shiftOf } from "./build-room";
 import { Lattice } from "./lattice";
@@ -11,7 +11,8 @@ const SHELL = [
   ...(["ground", "edges", "halls", "houses"] as const),
   ...(["flights", "signs", "mood"] as const),
   ...(["mounds", "ramps", "soft", "pools"] as const),
-  ...(["paint", "grass", "fences"] as const),
+  // (une plateforme ouvre les balustrades où elle s'arrête)
+  ...(["paint", "grass", "fences", "gadgets"] as const),
 ] as const;
 
 /**
@@ -184,12 +185,12 @@ export class Nearby {
     if (sum === 0) {
       // Rien autour : le plein air
       out[0] = 1;
-      out.fill(1, 4, 7);
+      out.fill(1, TONE, TONE + 3);
       return;
     }
-    const strongest = Math.max(1e-6, out[4]!, out[5]!, out[6]!);
+    const strongest = Math.max(1e-6, ...out.subarray(TONE, TONE + 3));
     for (let k = 0; k < STRIDE; k++) {
-      out[k]! /= k > 3 ? strongest : sum;
+      out[k]! /= k >= TONE ? strongest : sum;
     }
   }
 
@@ -218,12 +219,12 @@ export class Nearby {
       const s = STRIDE * items[n]!;
       sum += weight;
       let lamps = 0;
-      for (let k = 0; k < 4; k++) {
+      for (let k = 0; k < TONE; k++) {
         out[k]! += weight * light[s + k]!;
         lamps += k > 0 ? light[s + k]! : 0;
       }
       // (la couleur est celle du plus éclairé)
-      for (let k = 4; k < 7; k++) {
+      for (let k = TONE; k < TONE + 3; k++) {
         out[k]! += weight * lamps * light[s + k]!;
       }
     }

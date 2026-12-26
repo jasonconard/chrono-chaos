@@ -417,6 +417,16 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
       return ["shatter", event.at, round(event.dx), round(event.dz)];
     case "door":
       return ["door", event.by.id, event.at, event.open ? 1 : 0];
+    case "switch":
+      return ["switch", event.by.id, event.at, event.on ? 1 : 0];
+    case "move": {
+      const { k } = world.works!.movers[event.at]!;
+      return ["move", event.at, event.goal, round(k)];
+    }
+    case "warp":
+      return ["warp", event.who.id, event.at, event.from];
+    case "fling":
+      return ["fling", event.who.id, event.at];
     case "over":
       return ["over"];
   }

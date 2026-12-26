@@ -39,7 +39,7 @@ const APART = 0.5;
 /** Ce qui arrête un corps ne dépend que de ceci : on ne le recalcule pas à chaque geste */
 const SOLID = [
   ...(["ground", "edges", "houses", "flights", "things"] as const),
-  ...(["mounds", "ramps", "soft", "pools", "fences"] as const),
+  ...(["mounds", "ramps", "soft", "pools", "fences", "gadgets"] as const),
 ] as const;
 interface Solid {
   readonly plan: Blueprint;

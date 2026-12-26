@@ -24,7 +24,9 @@ function tilesOf(blocks: readonly Block[]): Tiles {
   if (!tiles) {
     // (un cheveu de plus : aucun bloc ne finit pile au bord)
     let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const { min, max } of blocks) {
+    // (ce qui bouge compte partout où il passe)
+    const whole = blocks.map((block) => block.sweep ?? block);
+    for (const { min, max } of whole) {
       [x0, z0] = [Math.min(x0, min[0]), Math.min(z0, min[2])];
       [x1, z1] = [Math.max(x1, max[0]), Math.max(z1, max[2])];
     }
@@ -32,7 +34,7 @@ function tilesOf(blocks: readonly Block[]): Tiles {
     const w = Math.floor((x1 - x0) / SIDE) + 1;
     const d = Math.floor((z1 - z0) / SIDE) + 1;
     const lists = Array.from({ length: w * d }, (): number[] => []);
-    blocks.forEach(({ min, max }, at) => {
+    whole.forEach(({ min, max }, at) => {
       const [i0, i1] = [min[0], max[0]].map((v) => Math.floor((v - x0) / SIDE));
       const [j0, j1] = [min[2], max[2]].map((v) => Math.floor((v - z0) / SIDE));
       for (let j = j0!; j <= j1!; j++) {

@@ -1,4 +1,4 @@
-import { STRIDE, direct } from "./bake";
+import { ABOVE, STRIDE, SUN, direct } from "./bake";
 import type { Blueprint } from "./blueprint";
 import { shiftOf } from "./build-room";
 import { readKit } from "./kit";
@@ -80,7 +80,7 @@ describe("une carte sculptée, prête à dessiner", () => {
           Math.abs(samples.places[3 * i + 1]! - y) < 0.3 &&
           Math.abs(samples.places[3 * i + 2]! - dz - z) < 0.3;
         if (near && samples.normals[3 * i + side]! > 0.9) {
-          found.push([first[STRIDE * i + 3]!, first[STRIDE * i + 7]!]);
+          found.push([first[STRIDE * i + SUN]!, first[STRIDE * i + ABOVE]!]);
         }
       }
       expect(found.length).toBeGreaterThan(0);

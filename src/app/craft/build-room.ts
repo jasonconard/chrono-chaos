@@ -27,6 +27,7 @@ import { Edge, GROUND, type Grid, Lattice } from "./lattice";
 import { ashore, rimBlocks, voidsOf } from "./rims";
 import { type Box, SHAPES } from "./shapes";
 import { propsIn } from "./breakables";
+import { worksOf } from "./works";
 
 type Point = readonly [x: number, y: number, z: number];
 type Look = Block["look"];
@@ -768,6 +769,7 @@ export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
       : {}),
     ...(mood?.gravity === "low" ? LIGHT : {}),
     ...(mood?.weather === "sand" ? { storms: true as const } : {}),
+    ...(plan.gadgets?.length ? { works: worksOf(plan, lattice) } : {}),
   };
 }
 

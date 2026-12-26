@@ -1,5 +1,5 @@
 import type { Block } from "../sim/room";
-import { type Samples, bounce, cacheOf, direct } from "./bake";
+import { STRIDE, type Samples, bounce, cacheOf, direct } from "./bake";
 import type { Lamp } from "./lamps";
 import { Tracer } from "./tracer";
 
@@ -36,9 +36,9 @@ function light(samples: Samples, lamps: readonly Lamp[], blocks = ROOMS) {
   const cache = cacheOf(samples, first);
   const last = bounce(samples, tracer, cache, first, 0, samples.count);
   return (i: number) => ({
-    sky: last[8 * i]!,
-    circuits: [...last.subarray(8 * i + 1, 8 * i + 4)],
-    tone: [...last.subarray(8 * i + 4, 8 * i + 7)],
+    sky: last[STRIDE * i]!,
+    circuits: [...last.subarray(STRIDE * i + 1, STRIDE * i + 5)],
+    tone: [...last.subarray(STRIDE * i + 5, STRIDE * i + 8)],
   });
 }
 
@@ -59,15 +59,16 @@ describe("la lumière calculée sur l'appareil", () => {
     expect(at(0).circuits[0]).toBeGreaterThan(0);
   });
 
-  it("garde les trois circuits séparés, pour les éteindre un par un", () => {
+  it("garde les circuits séparés, pour les éteindre un par un", () => {
     const at = light(floor([2.5, 2.5], [7.5, 2.5]), [
       lamp({ circuit: 1 }),
-      lamp({ x: 7.5, circuit: 2 }),
+      lamp({ x: 7.5, circuit: 3 }),
     ]);
-    expect(at(0).circuits[0]).toBe(0);
-    expect(at(0).circuits[1]).toBeGreaterThan(0.5);
-    expect(at(0).circuits[2]).toBe(0);
-    expect(at(1).circuits[2]).toBeCloseTo(at(0).circuits[1]!, 1);
+    const [lit] = at(0).circuits.slice(1);
+    expect(lit).toBeGreaterThan(0.5);
+    expect(at(0).circuits).toEqual([0, lit, 0, 0]);
+    expect(at(1).circuits.slice(0, 3)).toEqual([0, 0, 0]);
+    expect(at(1).circuits[3]).toBeCloseTo(lit!, 1);
   });
 
   it("voit tout le ciel dehors, et rien au fond d'une pièce fermée", () => {

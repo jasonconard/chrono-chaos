@@ -161,6 +161,8 @@ import {
 import { clearShot, pullTrigger, standUp, tumbling } from "./stance";
 import { TARGET, Target, createTarget, hitTarget, stepTarget } from "./targets";
 import type { ShotHit } from "./trace";
+import { createWorks } from "./movers";
+import type { Works } from "./works";
 import {
   WeaponDef,
   damageAt,
@@ -209,6 +211,8 @@ export interface World {
   readonly turret: Turret | null;
   /** La pièce piégée ; nulle ailleurs */
   readonly trap: Trap | null;
+  /** Boutons, portes, plateformes… (works.ts) ; nuls dans les cartes qui n'en ont pas */
+  readonly works: Works | null;
   /** Les fenêtres qui éclatent au passage (haunt.ts) */
   readonly dread: Dread;
   readonly fires: readonly Fire[];
@@ -334,6 +338,12 @@ export type WorldEvent =
   | { type: "shatter"; at: number; dx: number; dz: number }
   /** Une porte s'ouvre ou se ferme */
   | { type: "door"; by: Fighter; at: number; open: boolean }
+  /** Un déclencheur bascule ; une porte ou une plateforme se met en route */
+  | { type: "switch"; by: Fighter; at: number; on: boolean }
+  | { type: "move"; at: number; goal: 0 | 1 }
+  /** Téléporté, entré par le bout `from` ; lancé par un tremplin */
+  | { type: "warp"; who: Fighter; at: number; from: 0 | 1 }
+  | { type: "fling"; who: Fighter; at: number }
   /** Un petit objet se casse */
   | { type: "smash"; at: number; dx: number; dz: number }
   /** Tombé dans le vide, ou noyé (`wet`) ; `by` : celui qui l'a touché juste avant */
@@ -446,7 +456,12 @@ function dress(fighter: Fighter, made: Custom | null): Fighter {
 
 const ALONE: readonly Persona[] = [{ name: "Vous", cast: "cowboy" }];
 
-export function createWorld(room: Room, options: WorldOptions = {}): World {
+export function createWorld(from: Room, options: WorldOptions = {}): World {
+  const works = createWorks(from.works);
+  // (ce qui bouge n'appartient qu'à cette partie)
+  const room = works
+    ? { ...from, blocks: [...from.blocks, ...works.movers.map((m) => m.block)] }
+    : from;
   const { bots = [], seed = 1, humans = ALONE, mirror = false } = options;
   const { set = null } = options;
   const rules = { ...RULES, ...options.rules };
@@ -512,6 +527,7 @@ export function createWorld(room: Room, options: WorldOptions = {}): World {
     props,
     turret: createTurret(room.turret, mirror || players.length > 1),
     trap: plan ? null : createTrap(room),
+    works,
     dread: { rest: 0 },
     fires: createFires(),
     clouds: createClouds(),

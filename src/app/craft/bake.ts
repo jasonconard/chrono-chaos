@@ -12,11 +12,13 @@ export interface Samples {
 }
 
 /**
- * Ce qu'on range par point, sur 8 nombres. Premier passage : les trois circuits de
- * lampes, le soleil, la couleur des lampes, et si le ciel est juste au-dessus. Second
- * passage : la part de ciel visible, les trois circuits, et la couleur des lampes.
+ * Ce qu'on range par point, sur 9 nombres. Premier passage : les quatre circuits de
+ * lampes, leur couleur, puis à `SUN` le soleil, et à `ABOVE` si le ciel est juste
+ * au-dessus. Second passage : la part de ciel visible, les circuits, et à `TONE` leur
+ * couleur.
  */
-export const STRIDE = 8;
+export const STRIDE = 9;
+export const [CIRCUITS, SUN, ABOVE, TONE] = [4, 7, 8, 5] as const;
 /** Rayons lancés autour d'un point, pour le ciel et la lumière renvoyée */
 const RAYS = { fine: 48, coarse: 20 } as const;
 /** On ne regarde pas plus loin (m) */
@@ -101,14 +103,14 @@ export function direct(
       const power =
         (lamp.power * facing * fade * fade * 4 * seen) / (spread * (d2 + 1.6));
       out[o + lamp.circuit]! += power;
-      lamp.color.forEach((c, k) => (out[o + 4 + k]! += power * c));
+      lamp.color.forEach((c, k) => (out[o + CIRCUITS + k]! += power * c));
     }
     const sun = nx * sx + ny * sy + nz * sz;
     if (sun > 0 && !tracer.blocked(x, y, z, sx, sy, sz, 90)) {
-      out[o + 3] = sun;
+      out[o + SUN] = sun;
     }
     if (!tracer.blocked(x, y, z, 0.02, 1, 0.03, 40)) {
-      out[o + 7] = 1;
+      out[o + ABOVE] = 1;
     }
   }
   return out;
@@ -118,7 +120,7 @@ export function direct(
 export interface Cache {
   readonly low: readonly [number, number, number];
   readonly size: readonly [number, number, number];
-  /** Pour chaque case et chaque face : 8 nombres, comme le premier passage */
+  /** Pour chaque case et chaque face : `STRIDE` nombres, comme le premier passage */
   readonly slots: Int32Array;
   readonly values: Float32Array;
 }
@@ -231,8 +233,8 @@ export function bounce(
       const slot = slots[((c * size[1] + b) * size[0] + a) * 6 + tracer.side]!;
       if (slot >= 0) {
         const s = STRIDE * slot;
-        sky += values[s + 7]! * SHADE + values[s + 3]! * SUNLIT;
-        for (let k = 0; k < 7; k++) {
+        sky += values[s + ABOVE]! * SHADE + values[s + SUN]! * SUNLIT;
+        for (let k = 0; k < SUN; k++) {
           sum[k]! += values[s + k]!;
         }
       }
@@ -242,13 +244,12 @@ export function bounce(
     const back = ALBEDO / rays;
     out[o] = Math.min(1, sky / rays);
     let strongest = 1e-6;
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < SUN; k++) {
       out[o + 1 + k] = first[p + k]! + sum[k]! * back;
-      out[o + 4 + k] = first[p + 4 + k]! + sum[4 + k]! * back;
-      strongest = Math.max(strongest, out[o + 4 + k]!);
+      strongest = Math.max(strongest, k < CIRCUITS ? 0 : out[o + 1 + k]!);
     }
-    for (let k = 0; k < 3; k++) {
-      out[o + 4 + k]! /= strongest;
+    for (let k = CIRCUITS; k < SUN; k++) {
+      out[o + 1 + k]! /= strongest;
     }
   }
   return out;
@@ -363,7 +364,7 @@ export interface Shine {
 }
 
 /**
- * Range la lumière dans les sommets : le ciel, les trois circuits, et leur couleur. `of` :
+ * Range la lumière dans les sommets : le ciel, les circuits, et leur couleur. `of` :
  * le point de chacun ; nul, le premier pour tous. `out` : où l'écrire, s'il existe déjà
  */
 export function shine(
@@ -380,11 +381,13 @@ export function shine(
   for (let i = 0; i < zone.count; i++) {
     const s = of ? STRIDE * of[i]! : 0;
     colors[4 * i + 3] = Math.round(255 * light[s]!);
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < CIRCUITS; k++) {
       // (la racine garde des nuances dans le sombre)
       const part = Math.min(1, light[s + 1 + k]! / BRIGHT);
       lamps[4 * i + k] = Math.round(255 * Math.sqrt(part));
-      tones[4 * i + k] = Math.round(255 * light[s + 4 + k]!);
+    }
+    for (let k = 0; k < 3; k++) {
+      tones[4 * i + k] = Math.round(255 * light[s + TONE + k]!);
     }
     const fire = fireOf(zone.loose[i]!);
     if (fire !== null) {

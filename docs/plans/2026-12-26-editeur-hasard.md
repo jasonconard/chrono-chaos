@@ -79,4 +79,4 @@ export function anyWish(seed: number): Wish;
 - Un départ regarde maintenant vers une vue dégagée (`craft/outlook.ts`), sur toutes les cartes de l'éditeur : avant, il regardait le centre, parfois le nez contre un mur.
 - Autour d'une grande bâtisse, sur 60 et 80 m : ses dépendances et des sentiers.
 
-Mesures sur l'ordinateur : 172 tirages finis, aucun défaut ; 0,1 s à 20 m, 1 à 2,4 s à 80 m ; 5 000 à 202 000 triangles. 23 cartes jouées par des bots seuls (2 parties de 3 min chacune) : aucun ne tombe ni ne se noie, 2 restent coincés plus de 6 s.
+Mesures sur l'ordinateur : plus de 160 tirages finis, aucun défaut ; 0,1 s à 20 m, 1 à 2,4 s à 80 m ; 5 000 à 202 000 triangles. 22 cartes jouées par des bots seuls (2 parties de 3 min chacune) : aucun ne tombe ni ne se noie, 2 restent coincés plus de 6 s.
