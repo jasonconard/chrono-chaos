@@ -5,6 +5,7 @@ import {
   DynamicDrawUsage,
   Mesh,
   MeshBasicNodeMaterial,
+  type UniformNode,
 } from "three/webgpu";
 import {
   atan,
@@ -104,8 +105,58 @@ export function portal(style: Style, pair: number): Piece {
   return { limbs: [join(...blocks)] };
 }
 
+/** La matière des nappes, et où en est leur tour (rad) */
+export interface SheetMatter {
+  readonly material: MeshBasicNodeMaterial;
+  readonly spin: UniformNode<"float", number>;
+}
+
+/** La matière des nappes : elle ne se fait qu'une fois, même si la carte change */
+export function sheetMatter(cut?: Cutaway): SheetMatter {
+  const spin = uniform(0);
+  const material = new MeshBasicNodeMaterial({
+    ...{ transparent: true, depthWrite: false, side: DoubleSide },
+    forceSinglePass: true,
+  });
+  const spot = attribute<"vec3">("spot", "vec3");
+  const hue = attribute<"vec4">("hue", "vec4");
+  const live = attribute<"float">("live", "float");
+  const lit = live.clamp(0, 1);
+  const flash = live.sub(1).max(0);
+  // ---- la nappe : des bras qui tournent, en carrés gros comme ceux du décor
+  const p = spot.xy.mul(16).floor().add(0.5).div(16);
+  const far = p.length();
+  const wave = atan(p.y, p.x)
+    .mul(hue.w)
+    .add(far.mul(6.5))
+    .sub(spin.mul(hue.w))
+    .sin();
+  const arm = smoothstep(-0.1, 0.75, wave);
+  const core = smoothstep(0.42, 0.05, far);
+  const bright = mix(CYAN.mul(0.22), CYAN, arm)
+    .add(hue.rgb.mul(smoothstep(0.8, 1, wave)).mul(0.55))
+    .add(vec3(0.75, 1, 1).mul(core.mul(0.8).add(flash)));
+  const pond = mix(vec3(0.035, 0.05, 0.058), vec3(0.06, 0.085, 0.092), arm);
+  // ---- le voile : dense au ras de la nappe, effacé en haut
+  const high = spot.y;
+  const ribs = spot.x.mul(hue.w).add(spin.mul(hue.w)).sin();
+  const haze = high
+    .oneMinus()
+    .pow(2)
+    .mul(ribs.mul(0.12).add(0.34).add(flash.mul(0.4)))
+    .mul(lit);
+  const veil = spot.z;
+  const color = mix(mix(pond, bright, lit), CYAN.add(flash.mul(0.4)), veil);
+  material.colorNode = cut ? color.mul(shadeIn(cut)) : color;
+  material.opacityNode = mix(float(0.96), haze, veil);
+  if (cut) {
+    material.maskNode = positionWorld.y.lessThan(cut.top);
+  }
+  return { material, spin };
+}
+
 /** Deux nombres par sommet : où l'on est dans le disque, ou, sur le voile, son tour et sa hauteur */
-interface Sheet {
+interface Shape {
   readonly places: number[];
   readonly spots: number[];
   readonly hues: number[];
@@ -119,16 +170,18 @@ interface Sheet {
 export class Pools {
   readonly mesh: Mesh<BufferGeometry, MeshBasicNodeMaterial>;
   private readonly live: BufferAttribute;
-  private readonly spin = uniform(0);
   /** Les sommets d'un bout de paire */
   private readonly each: number;
 
-  constructor(portals: readonly PortalSpot[], cut?: Cutaway) {
-    const sheet: Sheet = { places: [], spots: [], hues: [], index: [] };
+  constructor(
+    portals: readonly PortalSpot[],
+    private readonly sheet: SheetMatter,
+  ) {
+    const shape: Shape = { places: [], spots: [], hues: [], index: [] };
     portals.forEach(({ ends }, pair) =>
-      ends.forEach(({ x, y, z }) => pool(sheet, [x, y, z], pair)),
+      ends.forEach(({ x, y, z }) => pool(shape, [x, y, z], pair)),
     );
-    const count = sheet.places.length / 3;
+    const count = shape.places.length / 3;
     this.each = count / Math.max(1, 2 * portals.length);
     this.live = new BufferAttribute(new Float32Array(count), 1);
     this.live.setUsage(DynamicDrawUsage);
@@ -138,12 +191,12 @@ export class Pools {
         name,
         new BufferAttribute(new Float32Array(list), size),
       );
-    add("position", sheet.places, 3);
-    add("spot", sheet.spots, 3);
-    add("hue", sheet.hues, 4);
+    add("position", shape.places, 3);
+    add("spot", shape.spots, 3);
+    add("hue", shape.hues, 4);
     geometry.setAttribute("live", this.live);
-    geometry.setIndex(sheet.index);
-    this.mesh = new Mesh(geometry, this.material(cut));
+    geometry.setIndex(shape.index);
+    this.mesh = new Mesh(geometry, sheet.material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 1;
     this.mesh.visible = portals.length > 0;
@@ -151,8 +204,8 @@ export class Pools {
 
   /** Celles qui sont allumées tournent */
   turn(dt: number): void {
-    this.spin.value =
-      (this.spin.value + dt * SPIN * 2 * Math.PI) % (Math.PI * 2);
+    const { spin } = this.sheet;
+    spin.value = (spin.value + dt * SPIN * 2 * Math.PI) % (Math.PI * 2);
   }
 
   /** Les deux bouts d'une paire ; au-delà de 1, quelqu'un vient de passer */
@@ -165,53 +218,11 @@ export class Pools {
     (live.array as Float32Array).fill(share, from, from + 2 * each);
     live.needsUpdate = true;
   }
-
-  private material(cut?: Cutaway): MeshBasicNodeMaterial {
-    const material = new MeshBasicNodeMaterial({
-      ...{ transparent: true, depthWrite: false, side: DoubleSide },
-      forceSinglePass: true,
-    });
-    const spot = attribute<"vec3">("spot", "vec3");
-    const hue = attribute<"vec4">("hue", "vec4");
-    const live = attribute<"float">("live", "float");
-    const lit = live.clamp(0, 1);
-    const flash = live.sub(1).max(0);
-    // ---- la nappe : des bras qui tournent, en carrés gros comme ceux du décor
-    const p = spot.xy.mul(16).floor().add(0.5).div(16);
-    const far = p.length();
-    const wave = atan(p.y, p.x)
-      .mul(hue.w)
-      .add(far.mul(6.5))
-      .sub(this.spin.mul(hue.w))
-      .sin();
-    const arm = smoothstep(-0.1, 0.75, wave);
-    const core = smoothstep(0.42, 0.05, far);
-    const bright = mix(CYAN.mul(0.22), CYAN, arm)
-      .add(hue.rgb.mul(smoothstep(0.8, 1, wave)).mul(0.55))
-      .add(vec3(0.75, 1, 1).mul(core.mul(0.8).add(flash)));
-    const pond = mix(vec3(0.035, 0.05, 0.058), vec3(0.06, 0.085, 0.092), arm);
-    // ---- le voile : dense au ras de la nappe, effacé en haut
-    const high = spot.y;
-    const ribs = spot.x.mul(hue.w).add(this.spin.mul(hue.w)).sin();
-    const haze = high
-      .oneMinus()
-      .pow(2)
-      .mul(ribs.mul(0.12).add(0.34).add(flash.mul(0.4)))
-      .mul(lit);
-    const veil = spot.z;
-    const color = mix(mix(pond, bright, lit), CYAN.add(flash.mul(0.4)), veil);
-    material.colorNode = cut ? color.mul(shadeIn(cut)) : color;
-    material.opacityNode = mix(float(0.96), haze, veil);
-    if (cut) {
-      material.maskNode = positionWorld.y.lessThan(cut.top);
-    }
-    return material;
-  }
 }
 
 /** Un disque, puis un voile à huit pans */
 function pool(
-  { places, spots, hues, index }: Sheet,
+  { places, spots, hues, index }: Shape,
   [x, y, z]: readonly [number, number, number],
   pair: number,
 ): void {

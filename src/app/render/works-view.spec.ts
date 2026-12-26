@@ -4,6 +4,8 @@ import {
   Mesh,
   type Object3D,
 } from "three/webgpu";
+import { uniform } from "three/tsl";
+import { BRIGHT } from "../craft/bake";
 import type { Blueprint } from "../craft/blueprint";
 import { Lattice } from "../craft/lattice";
 import { RESSORTS } from "../craft/sample-works";
@@ -262,6 +264,36 @@ describe("WorksView", () => {
     expect(pool()).toBeGreaterThan(1.3);
     run(view, works);
     expect(pool()).toBe(1);
+  });
+
+  it("prend la lumière de la pièce où elle est, de chaque côté d'un mur", () => {
+    const at = spec.movers.findIndex(({ kind }) => kind === "secret");
+    const only: WorksSpec = {
+      ...{ switches: [], portals: [], springs: [], lamps: [[], [], []] },
+      movers: [spec.movers[at]!],
+    };
+    const [x] = [(only.movers[0]!.min[0] + only.movers[0]!.max[0]) / 2];
+    // Dehors, à l'ouest, plein ciel ; dedans, une lampe rouge et pas de ciel
+    const nearby = {
+      at: (px: number, _y: number, _z: number, out: Float32Array) => {
+        out.fill(0);
+        out.set(px < x ? [1] : [0, BRIGHT, 0, 0, 0, 1, 0, 0]);
+      },
+    };
+    const power = [uniform(1), uniform(1), uniform(1), uniform(1)] as const;
+    const view = new WorksView(only, { glow: { nearby, power, bright: 2 } });
+    const mesh = solid(view);
+    const [position, tone, lamp] = ["position", "tone", "lamp"].map((name) =>
+      attribute(mesh, name),
+    ) as [BufferAttribute, BufferAttribute, BufferAttribute];
+    for (let k = 0; k < position.count; k++) {
+      const side = position.getX(k) - x;
+      if (Math.abs(side) > 0.05) {
+        expect(tone.getW(k)).toBe(side < 0 ? 1 : 0);
+        expect(lamp.getX(k)).toBe(side < 0 ? 0 : 1);
+        expect(tone.getX(k)).toBe(side < 0 ? 0 : 1);
+      }
+    }
   });
 
   it("habille chaque univers", () => {

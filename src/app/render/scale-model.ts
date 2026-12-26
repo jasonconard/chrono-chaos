@@ -56,6 +56,7 @@ import { poolMatter, poolsOf } from "./pools-view";
 import { type CreatedRenderer, createRenderer } from "./renderer-factory";
 import { PHOTO, postcard } from "./snapshot";
 import { cliffOf, soilOf } from "./soils";
+import { type Matters, WorksView, mattersOf } from "./works-view";
 
 export type { Carried, Ghost, Volume } from "./marks";
 
@@ -97,6 +98,13 @@ export class ScaleModel {
     readonly soils: PaintedSoils;
     readonly matter: MeshLambertNodeMaterial;
   } | null = null;
+  /** Ses mécanismes, au repos ; `key` : ceux pour qui ils sont faits */
+  private works: { readonly view: WorksView; readonly key: string } | null =
+    null;
+  /** Leurs matières, à partir du premier */
+  private fittings: Matters | null = null;
+  /** Rien d'eux au-dessus de l'étage regardé (m) */
+  private readonly top = uniform(0);
   private readonly maps: readonly Texture[];
   /** La matière du terrain suit l'horizon de la carte (soils.ts) */
   private horizon: Era = "town";
@@ -190,6 +198,9 @@ export class ScaleModel {
     this.deep.value =
       (shown.level === 0 ? model.low : shown.level * STOREY) - 0.06;
     this.shade.value = shown.roofs ? 1 : DEEP;
+    // (juste sous le plancher suivant : un téléporteur peut y être posé)
+    this.top.value = shown.roofs ? 999 : (shown.level + 1) * STOREY - 0.02;
+    this.equip(model);
     if (this.orbit.level !== shown.level) {
       this.orbit.level = shown.level;
     }
@@ -257,6 +268,8 @@ export class ScaleModel {
     this.held.dispose();
     this.clear();
     disposeTree(this.scene);
+    this.fittings?.solid.dispose();
+    this.fittings?.sheet.material.dispose();
     this.patches?.soils.dispose();
     this.patches?.matter.dispose();
     const { paint, sand, crag, water, soil, cliff, maps } = this;
@@ -305,6 +318,24 @@ export class ScaleModel {
       this.cliff.value = cliffOf(horizon);
       this.tint.value.copy(horizon === "town" ? EARTH : SOIL);
     }
+  }
+
+  /** Ne refait les mécanismes que s'ils ont changé */
+  private equip({ works, shift }: Model): void {
+    const key = works ? JSON.stringify(works) : "";
+    if (key !== (this.works?.key ?? "")) {
+      const old = this.works?.view.root;
+      ([...(old?.children ?? [])] as Mesh[]).forEach(discard);
+      old?.removeFromParent();
+      this.works = null;
+      if (works) {
+        const { top, deep, shade } = this;
+        this.fittings ??= mattersOf({ cut: { top, deep, shade } });
+        this.works = { view: new WorksView(works, {}, this.fittings), key };
+        this.scene.add(this.works.view.root);
+      }
+    }
+    this.works?.view.root.position.set(-shift[0], 0, -shift[1]);
   }
 
   private clear(): void {

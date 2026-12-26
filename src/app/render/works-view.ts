@@ -1,4 +1,5 @@
-import { Group, Matrix4, Object3D } from "three/webgpu";
+import { Group, type Material, Matrix4, Object3D, Vector3 } from "three/webgpu";
+import { STRIDE } from "../craft/bake";
 import {
   type MoverSpot,
   type SpringSpot,
@@ -11,12 +12,12 @@ import {
 import { button } from "./works/button";
 import { door } from "./works/door";
 import { gate } from "./works/gate";
-import { type Cutaway, worksMatter } from "./works/matter";
+import { type Glow, type Setting, worksMatter } from "./works/matter";
 import { CASE } from "./works/passage";
 import type { Piece } from "./works/piece";
 import { plate } from "./works/plate";
 import { platform } from "./works/platform";
-import { Pools, portal } from "./works/portal";
+import { Pools, type SheetMatter, portal, sheetMatter } from "./works/portal";
 import { Rig } from "./works/rig";
 import { secret } from "./works/secret";
 import { READY, spring } from "./works/spring";
@@ -30,7 +31,10 @@ const FLASH = 0.45;
 /** Le coup de reins d'un tremplin (par seconde) */
 const KICK = 27;
 /** L'indice d'un passage secret luit toujours un peu, et franchement une fois ouvert */
-const HINT = 0.4;
+const HINT = 0.12;
+
+/** Où l'on prend la lumière d'un mur, devant lui (m) */
+const FRONT = 0.55;
 
 /** Une pièce en place, et où elle en est */
 interface Actor {
@@ -81,6 +85,17 @@ const facingOf = ({
 const aimOf = ({ x, z, to }: SpringSpot): number =>
   Math.atan2(x - to.x, z - to.z);
 
+/** Les deux matières d'une vue ; la maquette, refaite à chaque geste, garde les siennes */
+export interface Matters {
+  readonly solid: Material;
+  readonly sheet: SheetMatter;
+}
+
+export const mattersOf = (setting: Setting): Matters => ({
+  solid: worksMatter(setting),
+  sheet: sheetMatter(setting.cut),
+});
+
 /**
  * Les mécanismes d'une carte : tout ce qui est solide en un seul maillage (works/rig.ts), et
  * les nappes des téléporteurs en un second. Une partie donne leur état ; sans elle, ils sont
@@ -101,10 +116,11 @@ export class WorksView {
   private readonly pose = new Object3D();
   private readonly matrix = new Matrix4();
 
-  /** `cut` : dans la maquette, l'étage qu'on regarde */
+  /** `glow` : en jeu, la lumière de la carte */
   constructor(
     private readonly spec: WorksSpec,
-    cut?: Cutaway,
+    { glow }: Pick<Setting, "glow"> = {},
+    { solid, sheet }: Matters = mattersOf({ glow }),
   ) {
     const pieces: Piece[] = [];
     let from = 0;
@@ -150,11 +166,49 @@ export class WorksView {
     this.flashes = portals.map(() => 0);
     this.rig = new Rig(
       pieces.flatMap(({ limbs }) => limbs),
-      worksMatter(cut),
+      solid,
     );
-    this.pools = new Pools(portals, cut);
+    this.pools = new Pools(portals, sheet);
     this.root.add(this.rig.mesh, this.pools.mesh);
     this.settle();
+    if (glow) {
+      this.soak(glow.nearby);
+    }
+  }
+
+  /** La lumière de la carte, à cette place, sur chaque pièce ; à redonner quand elle change */
+  soak(nearby: Glow["nearby"]): void {
+    const [front, back] = [new Float32Array(STRIDE), new Float32Array(STRIDE)];
+    const spot = new Vector3();
+    const read = (
+      { frame }: Actor,
+      y: number,
+      z: number,
+      out: Float32Array,
+    ) => {
+      spot.set(0, y, z).applyMatrix4(frame);
+      nearby.at(spot.x, spot.y, spot.z, out);
+    };
+    const { switches, movers, rims, springs } = this;
+    const paint = (actor: Actor, one: Float32Array, two: Float32Array) =>
+      actor.piece.limbs.forEach((_, k) =>
+        this.rig.soak(actor.from + k, one, two),
+      );
+    for (const { spot: door, actor } of movers) {
+      const wall = door.kind !== "platform";
+      read(actor, wall ? 1.2 : 0.5, wall ? -FRONT : 0, front);
+      read(actor, wall ? 1.2 : 0.5, wall ? FRONT : 0, back);
+      paint(actor, front, back);
+    }
+    switches.forEach((actor, i) => {
+      const hung = this.spec.switches[i]!.kind !== "plate";
+      read(actor, hung ? 0 : 0.5, hung ? -FRONT : 0, front);
+      paint(actor, front, front);
+    });
+    for (const actor of [...rims.flat(), ...springs]) {
+      read(actor, 0.5, 0, front);
+      paint(actor, front, front);
+    }
   }
 
   /** Avant chaque pas de la simulation : l'image tombe entre deux pas */

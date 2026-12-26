@@ -289,7 +289,11 @@ export class Shooting {
     if (this.turret) {
       stage.scene.add(this.turret.root);
     }
-    this.works = world.works && new WorksView(world.works.spec);
+    this.works =
+      world.works &&
+      new WorksView(world.works.spec, {
+        glow: decor instanceof CraftView ? decor.glow : undefined,
+      });
     if (this.works) {
       stage.scene.add(this.works.root);
     }

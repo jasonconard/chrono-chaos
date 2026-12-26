@@ -6,6 +6,7 @@ import {
   type Matrix4,
   Mesh,
 } from "three/webgpu";
+import { BRIGHT, TONE } from "../../craft/bake";
 import { type Form, join } from "./form";
 
 /** Où sont les sommets d'un morceau dans le maillage commun, pour n'envoyer que ceux-là */
@@ -74,6 +75,37 @@ export class Rig {
     }
     position.updateRanges.push(places);
     position.needsUpdate = true;
+  }
+
+  /**
+   * La lumière de la pièce où est ce morceau, rangée comme dans `craft/bake.ts` ; `back` :
+   * celle de l'autre côté du mur, pour ce qui y a son dos (z positif).
+   */
+  soak(at: number, front: Float32Array, back = front): void {
+    const { places } = this.limbs[at]!;
+    const [lamp, tone] = [this.own("lamp"), this.own("tone")];
+    for (let k = places.start / 3; k < (places.start + places.count) / 3; k++) {
+      const light = this.rest[3 * k + 2]! > 0 ? back : front;
+      const [one, two, three, four] = [1, 2, 3, 4].map((c) =>
+        Math.sqrt(Math.min(1, light[c]! / BRIGHT)),
+      ) as [number, number, number, number];
+      lamp.setXYZW(k, one, two, three, four);
+      const [r, g, b] = [0, 1, 2].map((c) => Math.min(1, light[TONE + c]!));
+      tone.setXYZW(k, r!, g!, b!, Math.min(1, light[0]!));
+    }
+    lamp.needsUpdate = tone.needsUpdate = true;
+  }
+
+  /** Quatre octets par sommet, faits à la première lumière */
+  private own(name: "lamp" | "tone"): BufferAttribute {
+    const { geometry } = this.mesh;
+    let made = geometry.getAttribute(name) as BufferAttribute | undefined;
+    if (!made) {
+      const bytes = new Uint8Array(4 * this.position.count);
+      made = new BufferAttribute(bytes, 4, true);
+      geometry.setAttribute(name, made);
+    }
+    return made;
   }
 
   /** Allume ce morceau, de 0 à 1 */
