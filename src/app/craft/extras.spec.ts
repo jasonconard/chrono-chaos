@@ -112,7 +112,7 @@ describe("la liste des figurants", () => {
   it("le poids et la boîte des bêtes sont ceux de leur fichier", () => {
     const parts = inFile("src/assets/kit/vie.glb");
     for (const id of BEASTS) {
-      const own = parts.filter(({ name }) => name.startsWith(`${id}/`));
+      const own = parts.filter(({ name }) => name.startsWith(`${id}_`));
       const { box, triangles } = objectOf(`vie/${id}`)!;
       expect([id, triangles]).toEqual([
         id,

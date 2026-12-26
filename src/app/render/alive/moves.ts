@@ -284,6 +284,9 @@ export const STANCES: Record<PoseId, (t: number) => Posture> = {
   }),
 };
 
+/** La boucle de `cower` (s) */
+export const COWER = 2.64;
+
 /** Il respire, quoi qu'il fasse */
 export function breathe(posture: Posture, t: number): Posture {
   const breath = wave(t, 3.6);
@@ -298,6 +301,35 @@ export function breathe(posture: Posture, t: number): Posture {
       shrugL: body.shrugL + 1.4 * breath,
       shrugR: body.shrugR + 1.4 * breath,
     },
+  };
+}
+
+/**
+ * Il se tapit, les mains sur les oreilles, et tremble : pour les figurants d'une carte, quand
+ * un tir passe (extras/). `robed` : en jupe ou en robe, on se penche sans plier les genoux,
+ * et le tissu tombe droit.
+ */
+export function cower(t: number, robed = false): Posture {
+  const breath = wave(t, COWER / 2);
+  const ears = free(
+    "head",
+    [0.125, 1.66, -0.01],
+    [-0.1, 0.75, -0.65],
+    [-1, 0, 0.1],
+    [0.7, -0.6, 0.75],
+  );
+  const low = robed
+    ? { y: -0.02, z: -0.12, lean: 14, bend: 62, nod: 50 }
+    : { y: -0.4, z: -0.1, lean: 24, bend: 36, nod: 30 };
+  return {
+    body: body({
+      ...low,
+      ...{ x: 0.004 * wave(t, COWER / 8), y: low.y + 0.006 * breath },
+      ...{ bend: low.bend - 1.5 * breath, shrugL: 12, shrugR: 12 },
+      ...{ hunchL: 8, hunchR: 8, outL: -0.02, outR: -0.02, foreR: 0.05 },
+    }),
+    armL: ears,
+    armR: ears,
   };
 }
 

@@ -3,7 +3,7 @@
     Blender -b --factory-startup -P design/kit/vie.py                       -> src/assets/kit/vie.glb
     Blender -b --factory-startup -P design/kit/vie.py -- images dossier     -> aussi dossier/<bete>.png, pour les vignettes
 
-Un maillage par morceau : « chat/corps », « chat/tete », « chat/queue »… Son origine est le point ou il pivote, et sa
+Un maillage par morceau : « chat_corps », « chat_tete », « chat_queue »… Son origine est le point ou il pivote, et sa
 place celle qu'il a sur la bete debout, au repos. Une seule matiere : les carres de 64 pixels dont elles se servent,
 pris dans les planches de leurs villes et ranges dans une petite image, dans le fichier.
 Le jeu a y vers le haut et z devant la bete ; Blender a z vers le haut, et la bete regarde vers -y."""
@@ -101,12 +101,12 @@ for name,b in BEASTS.items():
             one.transform(Matrix.Translation(V(at))); heap.setdefault(limb,[]).append(one)
         twin.free(); bm.free()
     for limb,all in heap.items():
-        me=bpy.data.meshes.new(name+'/'+limb); full=bmesh.new(); full.faces.layers.int.new('carre')
+        me=bpy.data.meshes.new(name+'_'+limb); full=bmesh.new(); full.faces.layers.int.new('carre')
         for one in all:
             tmp=bpy.data.meshes.new('t'); one.to_mesh(tmp); full.from_mesh(tmp); bpy.data.meshes.remove(tmp); one.free()
         pivot=limbs[limb][0] if limb in limbs else V((0,0,0))
         full.transform(Matrix.Scale(b['k'],4)@Matrix.Translation(-pivot)); full.to_mesh(me); full.free()
-        o=bpy.data.objects.new(name+'/'+limb,me); o.location=pivot*b['k']; o['bete']=name; sc.collection.objects.link(o); made.append(o)
+        o=bpy.data.objects.new(name+'_'+limb,me); o.location=pivot*b['k']; o['bete']=name; sc.collection.objects.link(o); made.append(o)
 for o in SRC.values(): bpy.data.objects.remove(o,do_unlink=True)
 
 # la petite image, et les uv
@@ -128,7 +128,6 @@ for o in made:
             # (un demi-pixel a l'interieur : le carre d'a cote ne bave pas)
             u,v=min(max(u,.5),CELL-.5),min(max(v,.5),CELL-.5); uv[l].uv=((k%WIDE*CELL+u)/w,1-(k//WIDE*CELL+v)/h)
     me.attributes.remove(me.attributes['carre']); me.materials.clear(); me.materials.append(mat); me.color_attributes.active_color_index=me.color_attributes.render_color_index=0
-print('TEINTES',{(a.name,a.domain,a.data_type) for o in made for a in o.data.color_attributes})
 print('ECARTES',apart(made))
 print('CARRES',len(cells),cells)
 
@@ -148,10 +147,10 @@ if ARGS[:1]==['images']:
     for o in made: o.hide_render=False
 for o in made:
     if 'bete' in o: del o['bete']
-# (la teinte des sommets part a part, une seule fois)
+# (la teinte des sommets, blanche partout, ne part pas)
 nt.nodes.remove(mix); nt.nodes.remove(tint); nt.links.new(tex.outputs[0],b.inputs['Base Color']); mat.use_backface_culling=True
 os.makedirs(os.path.dirname(OUT),exist_ok=True); bpy.ops.object.select_all(action='DESELECT')
 for o in made: o.select_set(True)
-bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',use_selection=True,export_image_format='WEBP',export_image_quality=90,export_animations=False,export_vertex_color='ACTIVE',export_yup=True); pack(OUT)
-for name in BEASTS: print('BETE',name,sum(len(o.data.loop_triangles) or (o.data.calc_loop_triangles() or len(o.data.loop_triangles)) for o in made if o.name.startswith(name+'/')),'triangles',[o.name.split('/')[1] for o in made if o.name.startswith(name+'/')])
+bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',use_selection=True,export_image_format='WEBP',export_image_quality=90,export_animations=False,export_vertex_color='NONE',export_yup=True); pack(OUT)
+for name in BEASTS: print('BETE',name,sum(len(o.data.loop_triangles) or (o.data.calc_loop_triangles() or len(o.data.loop_triangles)) for o in made if o.name.startswith(name+'_')),'triangles',[o.name.split('_')[1] for o in made if o.name.startswith(name+'_')])
 print('VIE',os.path.getsize(OUT)//1024,'Ko')
