@@ -10,6 +10,7 @@ import {
 } from "./blueprint";
 import { ownerOf, parted } from "./carried";
 import { NEAR, bearerOf, round, storey } from "./contents";
+import { topOf } from "./dresses";
 import { isHung, isLeaf } from "./gadget-kinds";
 import { Lattice, sizeOf } from "./lattice";
 import { type Outcome, fits, isTaken, settled, volumesOf } from "./stamp";
@@ -145,11 +146,13 @@ export function setHeight(
   height: Height,
 ): Outcome {
   const hall = plan.halls[at]!;
+  const usual = hall.top === "open" ? undefined : hall.top;
+  // (une terrasse n'a pas de toit d'elle-même : il faut le demander)
+  const shut = topOf({ ...hall, top: usual }) === "open" ? "terrace" : usual;
   return reshaped(plan, at, {
     ...hall,
     tall: height === "two" ? 2 : undefined,
-    top:
-      height === "open" ? "open" : hall.top === "open" ? undefined : hall.top,
+    top: height === "open" ? "open" : shut,
   });
 }
 

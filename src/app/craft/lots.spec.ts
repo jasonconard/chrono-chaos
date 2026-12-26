@@ -84,7 +84,9 @@ describe("les lots", () => {
     }
     // Chaque habillage en a au moins un
     const used = new Set(LOTS.flatMap(({ suits }) => suits));
-    expect(Object.keys(DRESSES).filter((one) => !used.has(one))).toEqual([]);
+    // (ceux de la tour arrivent avec ses lots)
+    const town = Object.keys(DRESSES).filter((one) => !DRESSES[one]!.era);
+    expect(town.filter((one) => !used.has(one))).toEqual([]);
   });
 
   it.each(LOTS.map((lot) => [lot.id, lot] as const))(

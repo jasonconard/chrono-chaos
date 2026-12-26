@@ -2,6 +2,7 @@
 import { readdirSync } from "node:fs";
 import { LAMPS } from "./lamps";
 import { OBJECTS, objectOf } from "./objects";
+import { ERAS } from "./blueprint";
 import { PIECES } from "./pieces";
 import { SHAPES } from "./shapes";
 
@@ -16,8 +17,23 @@ describe("les objets à poser", () => {
   });
 
   it("chacun a sa vignette, et aucune n'est en trop", () => {
-    const files = readdirSync("src/assets/editor/objets") as string[];
+    const root = "src/assets/editor/objets";
+    const files = (readdirSync(root, { recursive: true }) as string[]).filter(
+      (file) => file.endsWith(".webp"),
+    );
     expect(files.sort()).toEqual(ids.map((id) => `${id}.webp`).sort());
+  });
+
+  it("dit son univers, comme son nom", () => {
+    for (const { id, era } of OBJECTS) {
+      const [first, rest] = id.split("/");
+      expect([id, era]).toEqual([id, rest ? first : undefined]);
+      expect(!era || ERAS.includes(era)).toBe(true);
+    }
+    const tower = OBJECTS.filter(({ era }) => era === "tower");
+    expect(tower.length).toBeGreaterThanOrEqual(70);
+    expect(objectOf("tower/photocopieuse")?.name).toBe("Photocopieuse");
+    expect(tower.filter(({ triangles }) => triangles > 1500)).toEqual([]);
   });
 
   it("des noms courts, tous différents", () => {

@@ -234,17 +234,24 @@ def _(k): k.box((-.018,0,-.018),(.018,1,.018),'eave','TB')                    # 
 @piece('chaperon-angle')
 def _(k): k.box((-.27,2.94,-.27),(.27,3.16,.27),'wood')
 
-if __name__=='__main__':
+def bake(P,L,lib,out,pre='',more=None):
+    """ecrit le .glb : les pieces P, puis les objets L de design/decors/<lib>.glb ; « pre » : devant tous les noms ; « more » : les retouches avant d'ecrire"""
     bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; M={}
     for name,k in P.items():
         V=[];F=[];U=[];S=[]; slots=sorted({s for _,s,_ in k.f})
         for pts,slot,uv in k.f:
             V+=[(x,-z,y) for x,y,z in pts]; F.append(tuple(range(len(V)-len(pts),len(V)))); U+=[c for u,v in uv for c in(u/4,1-v/4)]; S.append(slots.index(slot)); assert all(-1e-3<=c<=4 for q in uv for c in q),(name,slot,uv)
-        me=bpy.data.meshes.new(name); me.from_pydata(V,[],F); me.uv_layers.new(name='UVMap').data.foreach_set('uv',U); [me.materials.append(M.setdefault(s,bpy.data.materials.get(s) or bpy.data.materials.new(s))) for s in slots]; me.polygons.foreach_set('material_index',S); me.update(); sc.collection.objects.link(bpy.data.objects.new(name,me))
-    # les objets choisis de la bibliotheque de la ville (design/kit/pieces.mjs) ; la planche est a part (enseignes.py)
-    L=re.findall(r'"([a-z-]+)"',re.sub(r'//.*|/\*[\s\S]*?\*/','',open(os.path.join(HERE,'pieces.mjs')).read())); own=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT,'design','decors','town.glb'))
+        me=bpy.data.meshes.new(pre+name); me.from_pydata(V,[],F); me.uv_layers.new(name='UVMap').data.foreach_set('uv',U); [me.materials.append(M.setdefault(s,bpy.data.materials.get(s) or bpy.data.materials.new(s))) for s in slots]; me.polygons.foreach_set('material_index',S); me.update(); sc.collection.objects.link(bpy.data.objects.new(pre+name,me))
+    # les objets choisis de la bibliotheque ; la planche est a part (enseignes.py, planche-tour.py)
+    own=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT,'design','decors',lib+'.glb'))
     for o in set(bpy.data.objects)-own:
         if o.name not in L: bpy.data.objects.remove(o)
-    print('ABSENTS',[n for n in L if n not in bpy.data.objects])
-    os.makedirs(os.path.dirname(OUT),exist_ok=True); bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',use_selection=True,export_image_format='NONE',export_animations=False,export_vertex_color='ACTIVE',export_yup=True); pack(OUT)
-    print('KIT',len(P),'pieces',sum(len(k.f) for k in P.values()),'faces,',len(L),'objets,',os.path.getsize(OUT)//1024,'Ko')
+        elif pre: o.name=pre+o.name
+    if more: more(sc)
+    print('ABSENTS',[n for n in L if pre+n not in bpy.data.objects])
+    os.makedirs(os.path.dirname(out),exist_ok=True); bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',use_selection=True,export_image_format='NONE',export_animations=False,export_vertex_color='ACTIVE',export_yup=True); pack(out)
+    print('KIT',len(P),'pieces',sum(len(k.f) for k in P.values()),'faces,',len(L),'objets,',os.path.getsize(out)//1024,'Ko')
+def listed(name):
+    """les objets d'une liste de design/kit/, lue par Node aussi"""
+    return re.findall(r'"([a-z-]+)"',re.sub(r'//.*|/\*[\s\S]*?\*/','',open(os.path.join(HERE,name)).read()))
+if __name__=='__main__': bake(P,listed('pieces.mjs'),'town',OUT)

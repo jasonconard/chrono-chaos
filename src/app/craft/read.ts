@@ -36,7 +36,7 @@ import {
   type Wire,
   flightRect,
 } from "./blueprint";
-import { SIGNS } from "./cells";
+import { hasSign } from "./sheets";
 import { MOST_LAND, conflictOf } from "./conflicts";
 import { NEAR, TALL } from "./contents";
 import { DRESSES, FINISHES } from "./dresses";
@@ -301,7 +301,7 @@ function readThing(from: Raw): Thing | null {
 
 function readSign(from: Raw): Sign | null {
   const { image, y, to, wide, high } = from;
-  return has(SIGNS, image)
+  return typeof image === "string" && hasSign(image)
     ? {
         // (accrochée au mur, elle peut dépasser un peu du terrain)
         ...{ image, ...readPlace(from, NEAR), to: readSide(to) },

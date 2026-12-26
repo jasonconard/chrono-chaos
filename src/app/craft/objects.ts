@@ -1,4 +1,6 @@
-import type { Side } from "./blueprint";
+import type { Era, Side } from "./blueprint";
+import { type Row, type Rows, against, hung, top } from "./object-rows";
+import { TOWER_ROWS } from "./objects-tower";
 import { type Box, SHAPES } from "./shapes";
 import { SIZES } from "./sizes";
 
@@ -10,8 +12,10 @@ export type Hold = "floor" | "wall" | "corner" | "ceiling" | "top";
 
 /** Un objet à poser. Sans autre précision, son origine est à ses pieds. */
 export interface ObjectSpec {
-  /** La pièce du kit */
+  /** La pièce du kit ; « tower/… » pour celles d'un autre univers */
   readonly id: string;
+  /** Son univers ; sans lui, le western */
+  readonly era?: Era;
   /** En français, court : 14 lettres au plus */
   readonly name: string;
   readonly family: Family;
@@ -29,23 +33,11 @@ export interface ObjectSpec {
   readonly triangles: number;
 }
 
-type More = Pick<ObjectSpec, "leans" | "back" | "up" | "table">;
-
-/** Au sol, le dos à un mur s'il y en a un tout près */
-const against = (back: Side, more: More = {}): More => ({
-  ...{ leans: true, back },
-  ...more,
-});
-const top = (table: number): More => ({ table });
-const hung = (up: number, back: Side = "n"): More => ({ up, back });
-
-type Row = readonly [id: string, name: string, hold?: Hold, more?: More];
-
 /**
  * Le dos et les hauteurs se règlent à la main, en regardant l'objet ; sa boîte et son
  * poids viennent du kit (sizes.ts).
  */
-const ROWS: Readonly<Record<Family, readonly Row[]>> = {
+const ROWS: Rows = {
   furniture: [
     ["comptoir", "Comptoir", "floor", against("n", { table: 1.16 })],
     ["meuble-bar", "Meuble de bar", "floor", against("n", { table: 1.5 })],
@@ -155,15 +147,22 @@ const ROWS: Readonly<Record<Family, readonly Row[]>> = {
   ],
 };
 
-/** Tout ce qu'on peut poser, famille par famille, dans l'ordre où on le montre */
-export const OBJECTS: readonly ObjectSpec[] = (
-  Object.entries(ROWS) as [Family, readonly Row[]][]
-).flatMap(([family, rows]) =>
-  rows.map(([id, name, hold = "floor", more]): ObjectSpec => {
-    const [box, triangles] = SIZES[id]!;
-    return { ...{ id, name, family, hold, box, triangles }, ...more };
-  }),
-);
+const specsOf = (rows: Rows, era?: Era): ObjectSpec[] =>
+  (Object.entries(rows) as [Family, readonly Row[]][]).flatMap(
+    ([family, all]) =>
+      all.map(([name, title, hold = "floor", more]): ObjectSpec => {
+        const id = era ? `${era}/${name}` : name;
+        const [box, triangles] = SIZES[id]!;
+        const spec = { id, name: title, family, hold, box, triangles };
+        return { ...spec, ...(era ? { era } : {}), ...more };
+      }),
+  );
+
+/** Tout ce qu'on peut poser, univers par univers, puis famille par famille, dans l'ordre où on le montre */
+export const OBJECTS: readonly ObjectSpec[] = [
+  ...specsOf(ROWS),
+  ...specsOf(TOWER_ROWS, "tower"),
+];
 
 const known = new Map(OBJECTS.map((one) => [one.id, one]));
 

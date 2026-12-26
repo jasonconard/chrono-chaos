@@ -1,25 +1,41 @@
 /**
- * La taille et le poids de chaque objet, lus dans le kit (src/assets/kit/western.glb) :
+ * La taille et le poids de chaque objet, lus dans les kits (src/assets/kit/) :
  * tools/decor-shapes.mjs les écrit dans src/app/craft/sizes.ts, et tools/craft-check.mjs
  * vérifie qu'ils sont à jour.
  */
 import { readFileSync } from "node:fs";
-import { PIECES } from "../design/kit/pieces.mjs";
+import { PIECES as TOWN } from "../design/kit/pieces.mjs";
+import { PIECES as TOWER } from "../design/kit/tower-pieces.mjs";
 
-const KIT = "src/assets/kit/western.glb";
+/** Un kit par univers : son fichier, ses objets, et ce qui précède leur nom */
+export const KITS = [
+  { file: "src/assets/kit/western.glb", map: "town", pre: "", pieces: TOWN },
+  {
+    ...{ file: "src/assets/kit/tower.glb", map: "tower", pre: "tower/" },
+    pieces: TOWER,
+  },
+];
+/** Tous les objets, sous le nom que la carte leur donne */
+export const WANTED = KITS.flatMap(({ pre, pieces }) =>
+  pieces.map((id) => pre + id),
+);
 const LOW = [0, 1, 2];
 const HIGH = [3, 4, 5];
 
 /** Par objet : sa boîte, au millimètre et formes de collision comprises, et ses triangles */
-export function kitSizes(shapes) {
-  const file = readFileSync(KIT);
+export const kitSizes = (shapes) =>
+  Object.assign({}, ...KITS.map((kit) => sizesIn(kit, shapes)));
+
+function sizesIn({ file: path, pre, pieces }, shapes) {
+  const file = readFileSync(path);
   const long = file.readUInt32LE(12);
   const { nodes, meshes, accessors } = JSON.parse(file.subarray(20, 20 + long));
   return Object.fromEntries(
-    PIECES.map((id) => {
-      const node = nodes.find(({ name }) => name === id);
+    pieces.map((name) => {
+      const id = pre + name;
+      const node = nodes.find((one) => one.name === id);
       if (!node) {
-        throw new Error(`${id} manque dans ${KIT}`);
+        throw new Error(`${id} manque dans ${path}`);
       }
       const parts = meshes[node.mesh].primitives;
       const bounds = parts.map(({ attributes }) => {

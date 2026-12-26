@@ -24,6 +24,8 @@ interface LampSpec {
 }
 
 const FLAME = [1, 0.66, 0.34] as const;
+/** Un tube fluorescent */
+const COLD = [0.84, 0.93, 1] as const;
 
 /** Les objets qui éclairent */
 export const LAMPS: Readonly<Record<string, LampSpec>> = {
@@ -34,6 +36,21 @@ export const LAMPS: Readonly<Record<string, LampSpec>> = {
   },
   bougie: { up: 0.3, color: [1, 0.58, 0.26], power: 0.8, reach: 4.5 },
   lampe: { up: 0.34, color: [1, 0.78, 0.48], power: 0.9, reach: 5 },
+  // La tour : au ras du plafond, ou au bout d'une chaîne
+  "tower/neon": { up: -0.16, color: COLD, power: 2.2, reach: 9, hung: 0 },
+  "tower/plafonnier": {
+    ...{ up: -0.14, color: [0.92, 0.96, 1], power: 1.9, reach: 8 },
+    hung: 0.08,
+  },
+  "tower/projecteur-chantier": {
+    ...{ up: -0.86, color: [1, 0.92, 0.76], power: 3, reach: 12, hung: 0 },
+  },
+  "tower/guirlande": {
+    ...{ up: -0.6, color: [1, 0.72, 0.5], power: 0.9, reach: 6, hung: 0.05 },
+  },
+  "tower/boule-facettes": {
+    ...{ up: -0.3, color: [0.86, 0.72, 1], power: 1.3, reach: 7, hung: 0.44 },
+  },
 };
 
 const flameOf = (thing: Thing): Lamp | null => {

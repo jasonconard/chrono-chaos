@@ -26,7 +26,7 @@ import {
 } from "./build-room";
 import { DROP, GONE, LOW, RAW } from "./caps";
 import { leavesOf } from "./doors";
-import { type Dress, dressOf } from "./dresses";
+import { type Dress, dressOf, onRoof } from "./dresses";
 import { LAMPS } from "./lamps";
 import { ceilingIn, heldBy, placeHouses, toppedOut } from "./place-houses";
 import {
@@ -464,7 +464,8 @@ class Placer {
     if (shut(lattice.edge(level, "x", i, j))) clip.push([0, 0, -1, -HALF]);
     if (shut(lattice.edge(level, "x", i, j + 1)))
       clip.push([0, 0, 1, 1 - HALF]);
-    const dress = dressOf(hall);
+    const own = dressOf(hall);
+    const dress = hall.roof && own.flat ? onRoof(own) : own;
     const y = level * STOREY;
     const shift = [odd(i), odd(j)] as const;
     if (cell!.floor && !dress.bare) {
@@ -648,7 +649,8 @@ class Placer {
       const [ti, tj] = axis === "x" ? [i + k, j] : [i, j + k];
       return lattice.edge(level, axis, ti, tj).kind === "wall";
     };
-    if (kind === "window" && out && flank(-1) && flank(2)) {
+    const { shutter } = dress.paints;
+    if (kind === "window" && out && shutter && flank(-1) && flank(2)) {
       // (coupés, il n'en resterait qu'un doigt)
       const shut = this.cut === null ? {} : { sides: sides! | GONE };
       place("volets", dress, { clip, ...shut });
@@ -768,6 +770,10 @@ class Placer {
     const { x, z, w, d } = hall;
     const level = hall.level + hall.tall - 1;
     const { lattice } = this;
+    // (un plafond lisse, un faux plafond : rien ne dépasse)
+    if (!dressOf(hall).paints.beam) {
+      return;
+    }
     const across = w >= d;
     const [long, wide] = across ? [w, d] : [d, w];
     const own = (i: number, j: number) => {
@@ -807,8 +813,7 @@ class Placer {
   private roof(hall: Built): void {
     const { x, z, w, d } = hall;
     if (hall.top === "flat") {
-      const { paints, ...dress } = dressOf(hall);
-      const tarred = { ...dress, paints: { ...paints, floor: paints.roof } };
+      const tarred = onRoof(dressOf(hall));
       const y = (hall.level + hall.tall) * STOREY;
       each(hall, (i, j) => {
         this.put("sol", i, y, j, 0, tarred, { shift: [odd(i), odd(j)] });

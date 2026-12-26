@@ -1,9 +1,9 @@
 // @ts-expect-error (les types de Node ne sont pas installés)
 import { readFileSync } from "node:fs";
 
-/** Pour les tests : le kit et ses bâtiments, bout à bout, comme le jeu les charge */
+/** Pour les tests : les kits et leurs bâtiments, bout à bout, comme le jeu les charge */
 export function kitOnDisk(): ArrayBuffer {
-  const files = ["western", "western-houses"].map(
+  const files = ["western", "western-houses", "tower"].map(
     (name) => readFileSync(`src/assets/kit/${name}.glb`) as Uint8Array,
   );
   const whole = new Uint8Array(

@@ -1,5 +1,6 @@
 import type { Block } from "../sim/room";
-import type { Era, Hall, Part } from "./blueprint";
+import type { Era, Hall, Part, Top } from "./blueprint";
+import { TOWER_DRESSES, TOWER_FINISHES } from "./dresses-tower";
 
 /**
  * Les emplacements des pièces du kit : une pièce dit seulement « ici, le haut du mur » ;
@@ -13,13 +14,15 @@ export type Slot =
   // Dehors
   | ("base" | "siding" | "band" | "corner" | "casing" | "shutter")
   | ("roof" | "eave" | "wood" | "rail" | "step")
-  // Partout pareil : les barreaux et les gonds, les battants de saloon
-  | ("iron" | "leaf");
+  // Partout pareil : les barreaux et les gonds, les battants d'une porte
+  | ("iron" | "leaf")
+  // Le chant d'une vitre, dans les garde-corps de la tour
+  | "glass";
 
 /** Une matière de la planche, et sa teinte ; « tower/… » : celle d'un autre univers (sheets.ts) */
 export type Paint = readonly [cell: string, tint: string];
 
-type Paints = Readonly<Partial<Record<Slot, Paint>>>;
+export type Paints = Readonly<Partial<Record<Slot, Paint>>>;
 
 export interface Dress {
   readonly name: string;
@@ -32,6 +35,8 @@ export interface Dress {
   readonly outside?: true;
   /** Un sol de terre battue : le terrain continue */
   readonly bare?: true;
+  /** Sans réglage, un toit plat bordé d'un acrotère : ce qu'on y a sous les pieds */
+  readonly flat?: Paint;
 }
 
 const PLAIN: Paints = {
@@ -95,7 +100,7 @@ const dress = (
 });
 
 /** Les habillages de l'univers western */
-export const DRESSES: Readonly<Record<string, Dress>> = {
+const TOWN_DRESSES: Readonly<Record<string, Dress>> = {
   saloon: dress("Saloon", "siding", RED, {
     low: ["barrel", "#c89a6a"],
     high: ["paperr", "#f0c0b0"],
@@ -210,9 +215,16 @@ export const DRESSES: Readonly<Record<string, Dress>> = {
   },
 };
 
+/** Tous les habillages, univers par univers : ceux de la tour s'appellent « tower/… » */
+export const DRESSES: Readonly<Record<string, Dress>> = {
+  ...TOWN_DRESSES,
+  ...TOWER_DRESSES,
+};
+
 /** Ce qui remplace une partie d'un habillage, sans toucher au reste */
 export interface Finish {
   readonly name: string;
+  /** Un emplacement vidé (`undefined`) : rien ne s'y pose plus, ni volet ni poutre */
   readonly paints: Paints;
   /** Ce que les murs répondent alors aux balles */
   readonly look?: Block["look"];
@@ -237,96 +249,105 @@ const front = (
 ): Finish => ({ name, look, paints: { ...paints, base } });
 
 /** Les finitions de l'univers western, partie par partie */
+const TOWN_FINISHES: Readonly<Record<Part, Readonly<Record<string, Finish>>>> =
+  {
+    walls: {
+      damask: wall(
+        "Damas rouge",
+        "siding",
+        ["barrel", "#c89a6a"],
+        ["paperr", "#f0c0b0"],
+      ),
+      stripes: wall(
+        "Rayures vertes",
+        "siding",
+        ["barrel", "#b08a62"],
+        ["paperg", "#d8ecd0"],
+      ),
+      flowers: wall(
+        "Fleurs",
+        "siding",
+        ["batten", "#ead9b8"],
+        ["paperp", "#f0e8f4"],
+        ["trim", "#e6d0a0"],
+      ),
+      panel: wall(
+        "Lambris",
+        "siding",
+        ["batten", "#a87c54"],
+        ["batten", "#c89a6a"],
+      ),
+      log: wall("Rondins", "plank", ["log", "#e8d4b8"], ["log", "#e8d4b8"]),
+      plank: wall(
+        "Planches",
+        "plank",
+        ["dirtwood", "#e0c8a4"],
+        ["wood", "#d8c0a0"],
+      ),
+      plaster: wall(
+        "Plâtre",
+        "wall",
+        ["plaster", "#d8c4a0"],
+        ["plaster", "#f2e4c8"],
+        ["trim", "#a87c54"],
+      ),
+      stone: wall(
+        "Pierre",
+        "stone",
+        ["field", "#d0c0b0"],
+        ["field", "#d8c8b8"],
+        ["stone", "#b8a898"],
+      ),
+      brick: wall(
+        "Brique",
+        "stone",
+        ["brick", "#d8b0a0"],
+        ["brick", "#ecc8b8"],
+        ["stone", "#d8c8b8"],
+      ),
+      adobe: wall(
+        "Adobe",
+        "wall",
+        ["adobe", "#ecd8bc"],
+        ["adobe", "#f4e4cc"],
+        ["adobe", "#c8a888"],
+      ),
+    },
+    floor: {
+      wood: { name: "Parquet", paints: { floor: ["wood", "#dcc0a0"] } },
+      tile: { name: "Carrelage", paints: { floor: ["tile", "#ffffff"] } },
+      slab: { name: "Dalles", paints: { floor: ["stone", "#c8b8a4"] } },
+      earth: { name: "Terre battue", paints: { floor: ["sack", "#c0a07c"] } },
+    },
+    ceiling: {
+      batten: { name: "Lattes", paints: { ceiling: ["batten", "#d8c4a0"] } },
+      plaster: { name: "Plâtre", paints: { ceiling: ["plaster", "#e8dcc4"] } },
+      dark: { name: "Bois sombre", paints: { ceiling: ["dark", "#e8dcd0"] } },
+    },
+    facade: {
+      red: front("Rouge", "siding", RED),
+      cream: front("Crème", "siding", CREAM),
+      teal: front("Sarcelle", "siding", TEAL),
+      barn: front("Grange", "plank", BARN),
+      plum: front("Prune", "siding", PLUM),
+      log: front("Rondins", "plank", facade(["log", "#e8d4b8"], "#7a4a2a")),
+      adobe: front(
+        "Adobe",
+        "wall",
+        facade(["adobe", "#f0dcc0"], "#7a4a2a", "#4a8a8a"),
+        ["adobe", "#d8b898"],
+      ),
+    },
+  };
+
+/** Toutes les finitions : on habille une salle d'un univers avec les matières d'un autre */
 export const FINISHES: Readonly<
   Record<Part, Readonly<Record<string, Finish>>>
 > = {
-  walls: {
-    damask: wall(
-      "Damas rouge",
-      "siding",
-      ["barrel", "#c89a6a"],
-      ["paperr", "#f0c0b0"],
-    ),
-    stripes: wall(
-      "Rayures vertes",
-      "siding",
-      ["barrel", "#b08a62"],
-      ["paperg", "#d8ecd0"],
-    ),
-    flowers: wall(
-      "Fleurs",
-      "siding",
-      ["batten", "#ead9b8"],
-      ["paperp", "#f0e8f4"],
-      ["trim", "#e6d0a0"],
-    ),
-    panel: wall(
-      "Lambris",
-      "siding",
-      ["batten", "#a87c54"],
-      ["batten", "#c89a6a"],
-    ),
-    log: wall("Rondins", "plank", ["log", "#e8d4b8"], ["log", "#e8d4b8"]),
-    plank: wall(
-      "Planches",
-      "plank",
-      ["dirtwood", "#e0c8a4"],
-      ["wood", "#d8c0a0"],
-    ),
-    plaster: wall(
-      "Plâtre",
-      "wall",
-      ["plaster", "#d8c4a0"],
-      ["plaster", "#f2e4c8"],
-      ["trim", "#a87c54"],
-    ),
-    stone: wall(
-      "Pierre",
-      "stone",
-      ["field", "#d0c0b0"],
-      ["field", "#d8c8b8"],
-      ["stone", "#b8a898"],
-    ),
-    brick: wall(
-      "Brique",
-      "stone",
-      ["brick", "#d8b0a0"],
-      ["brick", "#ecc8b8"],
-      ["stone", "#d8c8b8"],
-    ),
-    adobe: wall(
-      "Adobe",
-      "wall",
-      ["adobe", "#ecd8bc"],
-      ["adobe", "#f4e4cc"],
-      ["adobe", "#c8a888"],
-    ),
-  },
-  floor: {
-    wood: { name: "Parquet", paints: { floor: ["wood", "#dcc0a0"] } },
-    tile: { name: "Carrelage", paints: { floor: ["tile", "#ffffff"] } },
-    slab: { name: "Dalles", paints: { floor: ["stone", "#c8b8a4"] } },
-    earth: { name: "Terre battue", paints: { floor: ["sack", "#c0a07c"] } },
-  },
-  ceiling: {
-    batten: { name: "Lattes", paints: { ceiling: ["batten", "#d8c4a0"] } },
-    plaster: { name: "Plâtre", paints: { ceiling: ["plaster", "#e8dcc4"] } },
-    dark: { name: "Bois sombre", paints: { ceiling: ["dark", "#e8dcd0"] } },
-  },
-  facade: {
-    red: front("Rouge", "siding", RED),
-    cream: front("Crème", "siding", CREAM),
-    teal: front("Sarcelle", "siding", TEAL),
-    barn: front("Grange", "plank", BARN),
-    plum: front("Prune", "siding", PLUM),
-    log: front("Rondins", "plank", facade(["log", "#e8d4b8"], "#7a4a2a")),
-    adobe: front(
-      "Adobe",
-      "wall",
-      facade(["adobe", "#f0dcc0"], "#7a4a2a", "#4a8a8a"),
-      ["adobe", "#d8b898"],
-    ),
-  },
+  walls: { ...TOWN_FINISHES.walls, ...TOWER_FINISHES.walls },
+  floor: { ...TOWN_FINISHES.floor, ...TOWER_FINISHES.floor },
+  ceiling: { ...TOWN_FINISHES.ceiling, ...TOWER_FINISHES.ceiling },
+  facade: { ...TOWN_FINISHES.facade, ...TOWER_FINISHES.facade },
 };
 
 /** Du dehors vers le dedans : sur la matière du mur, l'intérieur a le dernier mot */
@@ -346,12 +367,15 @@ export function dressOf({
   let made = worn.get(key);
   if (!made) {
     const parts = PARTS.map((part) => FINISHES[part][finish[part] ?? ""]);
+    const paints = Object.assign(
+      ...([{}, base.paints] as const),
+      ...parts.map((one) => one?.paints),
+    ) as Paints;
     made = {
       ...base,
-      paints: Object.assign(
-        {},
-        base.paints,
-        ...parts.map((one) => one?.paints),
+      // (sans les emplacements vidés : qui lit les matières n'a pas à s'en soucier)
+      paints: Object.fromEntries(
+        Object.entries(paints).filter(([, paint]) => paint),
       ),
       look: parts.reduce((look, one) => one?.look ?? look, base.look),
       // (un sol choisi recouvre la terre battue)
@@ -366,3 +390,24 @@ export function dressOf({
 export const outsideLook = (
   hall: Pick<Hall, "dress" | "finish">,
 ): Block["look"] => dressOf(hall).look;
+
+/** Le toit d'une salle : le sien ou, sans réglage, celui de son univers */
+export function topOf({
+  top,
+  ...hall
+}: Omit<Hall, "x" | "z" | "w" | "d">): Top {
+  const { flat, outside } = dressOf(hall);
+  return top ?? (!flat ? "gable" : outside ? "open" : "terrace");
+}
+
+const tarred = new WeakMap<Dress, Dress>();
+/** Le même habillage, pour marcher sur son toit plat : la matière du toit, pas celle du plancher */
+export function onRoof(dress: Dress): Dress {
+  const floor = dress.flat ?? dress.paints.roof;
+  let made = tarred.get(dress);
+  if (!made) {
+    made = { ...dress, paints: { ...dress.paints, ...(floor && { floor }) } };
+    tarred.set(dress, made);
+  }
+  return made;
+}

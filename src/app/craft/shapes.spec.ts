@@ -1,14 +1,12 @@
-// @ts-expect-error (les types de Node ne sont pas installés)
-import { readFileSync } from "node:fs";
 import { BODY, type Body, moveBody } from "../sim/collide";
 import { castRay } from "../sim/ray";
 import type { Block } from "../sim/room";
 import { buildRoom } from "./build-room";
 import { readKit } from "./kit";
+import { kitOnDisk } from "./kit-on-disk";
 import { SHAPES } from "./shapes";
 
-const file = readFileSync("src/assets/kit/western.glb") as Uint8Array;
-const kit = readKit(new Uint8Array(file).buffer);
+const kit = readKit(kitOnDisk());
 
 type Six = readonly [number, number, number, number, number, number];
 /** La boîte de ce qu'on voit, autour de l'origine de l'objet */

@@ -230,16 +230,19 @@ describe("l'habillage", () => {
         ...[part, Object.keys(all).length],
       ]),
     );
-    expect(counts).toEqual({ walls: 10, floor: 4, ceiling: 3, facade: 7 });
+    // (celles de la tour s'ajoutent au bout : dresses-tower.spec.ts)
+    expect(counts).toEqual({ walls: 19, floor: 15, ceiling: 6, facade: 12 });
     for (const part of Object.keys(FINISHES) as Part[]) {
-      for (const { name, paints } of Object.values(FINISHES[part])) {
+      for (const [id, { name, paints }] of Object.entries(FINISHES[part])) {
         expect(name).not.toBe("");
+        if (id.includes("/")) continue;
         for (const [cell] of Object.values(paints)) {
           expect(CELLS).toHaveProperty(cell);
         }
       }
     }
-    for (const { paints } of Object.values(DRESSES)) {
+    for (const { paints, era } of Object.values(DRESSES)) {
+      if (era) continue;
       for (const [cell] of Object.values(paints)) {
         expect(CELLS).toHaveProperty(cell);
       }

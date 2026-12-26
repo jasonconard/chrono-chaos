@@ -1,4 +1,5 @@
 import type { Blueprint, Hall } from "../blueprint";
+import { topOf } from "../dresses";
 import { houseOf } from "../house-list";
 import { crosses } from "../lattice";
 import { SIZES } from "../sizes";
@@ -11,10 +12,10 @@ const furniture = (things: Blueprint["things"] = []): number =>
 
 /** Un toit pentu, que rien ne recouvre */
 const pitched = (hall: Hall, halls: readonly Hall[]): boolean => {
-  const { level = 0, tall = 1, top = "gable" } = hall;
+  const { level = 0, tall = 1 } = hall;
   const above = level + tall;
   return (
-    top === "gable" &&
+    topOf(hall) === "gable" &&
     above > 0 &&
     !halls.some((one) => one.level === above && crosses(one, hall))
   );
