@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.1",
+    "date": "2026-12-26",
+    "notes": [
+      "Dans le navigateur, le gyroscope vise du bon côté.",
+      "Le gyroscope du navigateur est plus fluide et plus stable.",
+      "Le numéro de version s’affiche sur l’écran titre."
+    ]
+  },
+  {
     "version": "0.1.0",
     "date": "2026-12-26",
     "notes": [
