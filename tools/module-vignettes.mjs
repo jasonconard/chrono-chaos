@@ -55,7 +55,7 @@ const FLOORS = {
 };
 
 /** Celles qu'on reconnaît à leur terrasse : on la montre, avec ses créneaux */
-const TOPS = ["castle/guet", "castle/porche", "castle/rempart"];
+const TOPS = ["castle/guet", "castle/porche", "castle/rempart", "alley/ruelle"];
 
 const work = kept ?? mkdtempSync(join(tmpdir(), "salles-"));
 mkdirSync(work, { recursive: true });
@@ -75,7 +75,7 @@ const jobs = wanted.map(({ id, stamp }) => {
     mood: { horizon: "tower" },
     ...{ halls: stamp.halls.length ? stamp.halls : [pad] },
     ...{ flights: stamp.flights, things: stamp.things },
-    ...{ gadgets: stamp.gadgets, wires: stamp.wires },
+    ...{ gadgets: stamp.gadgets, wires: stamp.wires, signs: stamp.signs },
   };
   const level = Math.max(0, ...stamp.halls.map((one) => one.level ?? 0));
   const { zones, layout, fixtures, shift } = craft.modelOf(plan, kit, {
