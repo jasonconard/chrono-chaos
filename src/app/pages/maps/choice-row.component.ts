@@ -51,13 +51,15 @@ export interface Option<T> {
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 6px;
 
+      // (un nom long y tient sur deux lignes)
       button {
         --corner: 9px;
         font-size: 0.95rem;
         font-weight: 600;
+        line-height: 1.1;
 
         &:not([aria-pressed="true"]) {
           --edge: #23627c;
@@ -72,6 +74,6 @@ export class ChoiceRowComponent<T extends string | number> {
   readonly name = input.required<string>();
   readonly options = input.required<readonly Option<T>[]>();
   readonly picked = model.required<T>();
-  /** Trop de réponses pour une ligne : trois par rangée */
+  /** Trop de réponses pour une ligne : quatre par rangée */
   readonly grid = input(false);
 }
