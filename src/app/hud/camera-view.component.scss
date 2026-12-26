@@ -1,0 +1,107 @@
+:host {
+  --mark: #c9f6ffcc;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  // Des lignes fines, et les bords plus sombres : on reste dehors, à regarder un écran
+  background:
+    repeating-linear-gradient(#04101c2b 0 1px, #0000 1px 4px),
+    radial-gradient(ellipse 78% 82%, #0000 62%, #04101c8c 100%), #0a4a5c14;
+}
+
+// Les quatre coins, au ras de l'écran : les boutons du pouce sont en dedans
+i {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: solid var(--mark);
+  border-width: 0;
+
+  &:nth-of-type(1) {
+    top: 9px;
+    left: 9px;
+    border-top-width: 2px;
+    border-left-width: 2px;
+  }
+
+  &:nth-of-type(2) {
+    top: 9px;
+    right: 9px;
+    border-top-width: 2px;
+    border-right-width: 2px;
+  }
+
+  &:nth-of-type(3) {
+    right: 9px;
+    bottom: 9px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+  }
+
+  &:nth-of-type(4) {
+    bottom: 9px;
+    left: 9px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+  }
+}
+
+p {
+  position: absolute;
+  top: calc(var(--safe-y) + 6px);
+  left: calc(var(--safe-x) + 6px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-shadow:
+    0 1px 2px #04101c,
+    0 0 9px #04101c;
+}
+
+// La même diode que sur la caméra
+b {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ff4a36;
+  box-shadow: 0 0 8px #ff4a36;
+  animation: blink 1.4s steps(1) infinite;
+}
+
+.snow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: repeating-linear-gradient(
+    #c9f6ff59 0 2px,
+    #35e0ff33 2px 5px,
+    #04101c66 5px 9px
+  );
+  animation: tune 220ms ease-out;
+}
+
+@keyframes tune {
+  from {
+    opacity: 1;
+    translate: 0 -14px;
+  }
+}
+
+@keyframes blink {
+  60% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  b,
+  .snow {
+    animation: none;
+  }
+}

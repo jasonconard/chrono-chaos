@@ -243,10 +243,10 @@ const KEYS = {
               </span>
             }
           </p>
-          @if (hud().other; as id) {
+          @if (swap(); as next) {
             @if (key(); as k) {
               <p class="plate other">
-                {{ names[id] }} <b>{{ k.swap }}</b>
+                {{ next }} <b>{{ k.swap }}</b>
               </p>
             }
           }
@@ -261,17 +261,25 @@ export class WeaponHudComponent {
   readonly hud = input.required<HudState>();
   /** En balade : rien à compter */
   readonly calm = input(false);
-  protected readonly names = WEAPON_NAMES;
   protected readonly ARMOR = KIT.armor;
   protected readonly heat = computed(() => this.hud().heat ?? null);
   /** Ce qu'il a en main */
   protected readonly held = computed(() => {
-    const { sick, weapon } = this.hud();
+    const { sick, weapon, camera } = this.hud();
     return sick
       ? "Mains nues"
-      : this.heat() !== null
-        ? "Tourelle"
-        : WEAPON_NAMES[weapon];
+      : camera
+        ? "Caméra"
+        : this.heat() !== null
+          ? "Tourelle"
+          : WEAPON_NAMES[weapon];
+  });
+  /** Ce que donnerait la touche d'arme : l'autre, ou la caméra suivante */
+  protected readonly swap = computed(() => {
+    const { other, camera } = this.hud();
+    return (camera?.of ?? 0) > 1
+      ? "Caméra suivante"
+      : other && WEAPON_NAMES[other];
   });
   /** Au-delà, un nombre au lieu d'une balle dessinée pour chacune */
   protected readonly MANY = 12;

@@ -211,6 +211,14 @@ export class Effects {
     this.chip(x, y, z, drift(), 2.6 + drift(), drift(), size, tone, 0.5);
   }
 
+  /** Une volute de fumée, d'une machine cassée */
+  smoke({ x, y, z }: Vector3): void {
+    const drift = () => (Math.random() - 0.5) * 0.25;
+    const tone = Math.random() < 0.5 ? "#4a4744" : "#6d6864";
+    const size = 0.07 + Math.random() * 0.06;
+    this.chip(x, y, z, drift(), 0.75, drift(), size, tone, 0.9);
+  }
+
   /** Les six douilles tombent du barillet */
   casings(from: Vector3): void {
     for (let i = 0; i < 6; i++) {

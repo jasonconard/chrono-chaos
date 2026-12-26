@@ -6,6 +6,7 @@ import {
   goSound,
   stopSound,
   switchSound,
+  watchSound,
 } from "./works-sounds";
 
 const all = Object.entries(WORKS_SOUNDS) as [string, readonly Part[]][];
@@ -41,6 +42,14 @@ describe("les sons des mécanismes", () => {
     const kinds: MoverSpot["kind"][] = ["door", "gate", "secret", "platform"];
     expect(new Set(kinds.map(goSound)).size).toBe(4);
     expect(new Set(kinds.map(stopSound)).size).toBe(4);
+  });
+
+  it("regarder par une caméra : elle s'allume, change, puis s'éteint", () => {
+    expect(watchSound(-1, false)).toBe("dark");
+    expect(watchSound(0, false)).toBe("screen");
+    expect(watchSound(2, true)).toBe("channel");
+    // (on en change souvent)
+    expect(lasts(WORKS_SOUNDS.channel)).toBeLessThan(0.3);
   });
 
   it("un levier claque, un bouton d'acier clique, une dalle s'enfonce puis remonte", () => {

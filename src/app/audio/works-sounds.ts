@@ -175,6 +175,38 @@ export const WORKS_SOUNDS = {
     wobble([210, 430], 0.5, 0.42, [24, 0.2], 0.02),
     hiss(820, 0.34, 0.4, 0.05, 1.3),
   ],
+  /** Un tube qui chauffe : le contact, puis un petit chant qui monte */
+  screen: [
+    click(0, 900, 0.7),
+    note(120, 190, 0.3, 0.3, 0.02),
+    note(392, 588, 0.22, 0.2, 0.06),
+    note(784, 784, 0.18, 0.1, 0.24),
+    hiss(1700, 0.22, 0.14, 0.03, 0.9),
+  ],
+  /** Un cran, et de la neige à l'écran */
+  channel: [
+    click(0, 1100, 0.7),
+    hiss(1800, 0.09, 0.24, 0.02, 0.8),
+    note(520, 660, 0.09, 0.2, 0.07),
+  ],
+  /** L'image se referme en un point */
+  dark: [
+    click(0, 800, 0.65),
+    note(560, 130, 0.24, 0.26, 0.02),
+    note(110, 70, 0.2, 0.3, 0.02),
+  ],
+  /** Une lentille éclate, et ce qui l'éclairait grésille */
+  blind: [
+    hiss(2300, 0.07, 0.75, 0, 0.8),
+    note(150, 60, 0.14, 0.55),
+    ...row(5, [0.03, 0.28], (delay, i) =>
+      note(1380 - i * 90, 1300 - i * 90, 0.09, 0.15 - i * 0.02, delay),
+    ),
+    wobble([240, 90], 0.42, 0.3, [31, 0.35], 0.09),
+    ...row(4, [0.16, 0.5], (delay, i) =>
+      click(delay, 1500 - i * 140, 0.4 - i * 0.07),
+    ),
+  ],
 } as const satisfies Record<string, readonly Part[]>;
 
 export type WorksSound = keyof typeof WORKS_SOUNDS;
@@ -195,6 +227,10 @@ export function switchSound(
       return on ? "sink" : "lift";
   }
 }
+
+/** `at` : la caméra qu'il regarde, -1 s'il se lève ; `already` : il était assis */
+export const watchSound = (at: number, already: boolean): WorksSound =>
+  at < 0 ? "dark" : already ? "channel" : "screen";
 
 const MOVES = {
   door: ["hoist", "thud"],

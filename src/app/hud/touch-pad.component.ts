@@ -85,6 +85,19 @@ const USES = {
         {{ names[id] }}
       </button>
     }
+    @if ((camera()?.of ?? 0) > 1) {
+      <button
+        type="button"
+        class="swap"
+        data-touch="swap"
+        aria-label="Caméra suivante"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="USES['Caméras']" />
+        </svg>
+        Suivante
+      </button>
+    }
     @if (door(); as action) {
       <button type="button" class="use" data-touch="use">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -109,6 +122,8 @@ export class TouchPadComponent {
   readonly shelter = input(false);
   /** L'autre arme portée : le bouton la montre, et n'existe que s'il y en a une */
   readonly other = input<HudState["other"]>(null);
+  /** Derrière une caméra : le même bouton passe à la suivante */
+  readonly camera = input<HudState["camera"]>(null);
   /** Une porte ou une tourelle est à portée */
   readonly door = input<HudState["door"]>(null);
   readonly stance = input<HudState["stance"]>("stand");

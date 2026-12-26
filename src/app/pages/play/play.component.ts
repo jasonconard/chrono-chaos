@@ -26,6 +26,7 @@ import { loadRules } from "../../game/match-rules";
 import { Settings, loadSettings, saveSettings } from "../../game/settings";
 import { findTrial } from "../../game/trials";
 import { SAMPLES } from "../../craft/samples";
+import { CameraViewComponent } from "../../hud/camera-view.component";
 import { CraftPanelComponent } from "../../hud/craft-panel.component";
 import { CrosshairComponent } from "../../hud/crosshair.component";
 import { DebugPanelComponent } from "../../hud/debug-panel.component";
@@ -52,6 +53,7 @@ export interface Free {
 @Component({
   selector: "app-play",
   imports: [
+    CameraViewComponent,
     CraftPanelComponent,
     CrosshairComponent,
     DebugPanelComponent,

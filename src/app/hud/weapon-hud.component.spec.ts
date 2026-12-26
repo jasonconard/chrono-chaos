@@ -77,6 +77,21 @@ describe("le haut de l'écran", () => {
     expect(free.page.querySelector(".heat")).toBeNull();
   });
 
+  it("derrière une caméra : sa chaleur, et la touche pour la suivante", async () => {
+    const watching: Partial<HudState> = {
+      ...({ alive: true, melee: true, door: "Quitter", heat: 30 } as const),
+      ...({ device: "keyboard", camera: { at: 1, of: 2 } } as const),
+    };
+    const { page, text } = await show(watching);
+    expect(text(".ammo .name")).toBe("Caméra");
+    expect(page.querySelector(".heat")).not.toBeNull();
+    expect(text(".other")).toBe("Caméra suivante molette");
+    const alone = await show({ ...watching, camera: { at: 1, of: 1 } });
+    expect(alone.page.querySelector(".other")).toBeNull();
+    const touch = await show({ ...watching, device: "touch" });
+    expect(touch.page.querySelector(".other")).toBeNull();
+  });
+
   it("affiche les secondes gagnées ou perdues avec l'annonce", async () => {
     const won = await show({ notice: { id: 1, text: "Touché !", gain: 25 } });
     expect(won.text(".notice")).toBe("Touché ! +25 s");
