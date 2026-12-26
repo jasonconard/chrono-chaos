@@ -1,4 +1,4 @@
-import type { MoverSpot } from "../sim/works";
+import type { Laid, MoverSpot } from "../sim/works";
 import type { Place, Side } from "./blueprint";
 import { type Paint, dressOf } from "./dresses";
 import { type Built, type Cell, GROUND, type Lattice } from "./lattice";
@@ -10,9 +10,38 @@ const MEANS: Readonly<Record<string, string>> = {
   ...{ brick: "#a06554", stone: "#a79f94", rock: "#bf7046", wood: "#a07047" },
   ...{ paperr: "#812e31", paperg: "#54715b", paperp: "#937ca2" },
   ...{ barrel: "#8d5d33", dark: "#674229", dirtwood: "#736251" },
+  // La tour
+  ...{ "tower/plaster": "#d5d2c9", "tower/plasterboard": "#c3c5be" },
+  ...{ "tower/panel": "#dbd9d1", "tower/ribbon": "#475769" },
+  ...{ "tower/marble": "#d1cabd", "tower/concrete": "#989896" },
+  ...{ "tower/tilewhite": "#dfe3e1", "tower/metaldark": "#464c53" },
+  ...{ "tower/walnut": "#563220", "tower/wood": "#a5774c" },
+  // Le château
+  ...{ "castle/ashlar": "#8f94a9", "castle/keep": "#a39db0" },
+  ...{ "castle/field": "#8a7d84", "castle/dungeon": "#6b6a7e" },
+  ...{ "castle/limestone": "#c5bab2", "castle/tower": "#8b80a8" },
+  ...{ "castle/mossy": "#838f97", "castle/stucco": "#e2d4b7" },
+  ...{ "castle/timber": "#bfb096", "castle/books": "#725a51" },
+  ...{ "castle/velvet": "#88303d", "castle/wood": "#9d714b" },
 };
-/** Celles dont les planches ou les rangs sont couchés */
-const LYING: readonly string[] = ["clap", "log", "brick", "slate"];
+/** Comment elles sont posées ; le reste, en planches debout */
+const LAID: Readonly<Record<Exclude<Laid, "standing">, readonly string[]>> = {
+  lying: ["clap", "log", "brick", "slate"],
+  blocks: "ashlar keep field dungeon limestone tower mossy"
+    .split(" ")
+    .map((cell) => `castle/${cell}`),
+  smooth: [
+    ...["plaster", "plasterboard", "panel", "ribbon", "marble", "concrete"].map(
+      (cell) => `tower/${cell}`,
+    ),
+    ...["tower/tilewhite", "tower/metaldark"],
+    ...["castle/stucco", "castle/velvet", "castle/timber"],
+  ],
+};
+const laidOf = (cell: string): Laid =>
+  (["lying", "blocks", "smooth"] as const).find((laid) =>
+    LAID[laid].includes(cell),
+  ) ?? "standing";
 
 const STEP: Readonly<Record<Side, readonly [number, number]>> = {
   ...{ n: [0, -0.5], s: [0, 0.5], w: [-0.5, 0], e: [0.5, 0] },
@@ -53,5 +82,5 @@ export function wallTint(
   const out = outdoors(mine);
   const owner = out && !outdoors(other) ? other : (mine ?? other);
   const paint = owner && dressOf(owner).paints[out ? "siding" : "high"];
-  return paint && { tint: tintOf(paint), lying: LYING.includes(paint[0]) };
+  return paint && { tint: tintOf(paint), laid: laidOf(paint[0]) };
 }
