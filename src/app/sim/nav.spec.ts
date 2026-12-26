@@ -148,6 +148,29 @@ describe("Nav, dans une maison à étage", () => {
     }
   });
 
+  it("ne croit pas retomber à la cave en sautant un meuble dont l'arrivée est prise", () => {
+    // (un globe, un fauteuil juste derrière, et une cave sous tout le plancher)
+    const cellar = new Nav([
+      box([-6, -4, -6], [6, -3.8, 6]),
+      box([-6, -0.4, -6], [4, 0, 6]),
+      box([4, -3.8, -3], [6, 0, 3], "z+"),
+      box([-0.4, 0, -0.4], [0.4, 0.9, 0.4]),
+      box([-1.2, 0, 0.6], [1.2, 1.6, 1.8]),
+    ]);
+    const floors = new Set<number>();
+    cellar.eachCell((cell) => {
+      floors.add(Math.round(cellar.height(cell)));
+      cellar.eachCell((next) => {
+        if (cellar.leaps(cell, next)) {
+          const fall = cellar.height(cell) - cellar.height(next);
+          expect(fall, `${cellar.x(cell)}, ${cellar.z(cell)}`).toBeLessThan(2);
+        }
+      });
+    });
+    expect(floors).toContain(0);
+    expect(floors).toContain(-4);
+  });
+
   it("propose les deux étages au hasard", () => {
     let pick = 0;
     const heights = Array.from({ length: 200 }, () =>
