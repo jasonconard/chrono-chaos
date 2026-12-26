@@ -48,6 +48,12 @@ const VIP_NAMES: readonly (readonly [VipRule, string])[] = [
   ["me", "Moi"],
   ["bot", "Un bot"],
 ];
+/** À plusieurs, « moi » voudrait dire quelqu'un d'autre sur chaque appareil */
+const VIPS_ONLINE: typeof VIP_NAMES = [
+  ["draw", "Au sort"],
+  ["me", "Joueur"],
+  ["bot", "Bot"],
+];
 
 interface Gauge {
   readonly key:
@@ -105,10 +111,10 @@ const LEVELS: readonly (readonly [Level, string])[] = [
         </label>
       }
       @if (rules().mode === "escort") {
-        <div class="row" role="group" aria-label="Votre protégé">
+        <div class="row" role="group" aria-label="Protégé">
           Protégé
           <div class="options">
-            @for (option of vips; track option[0]) {
+            @for (option of vips(); track option[0]) {
               <button
                 class="slant"
                 type="button"
@@ -423,7 +429,9 @@ export class RulesStepComponent {
   );
   protected readonly usual = computed(() => isAdvisedSet(this.loadout().set));
   protected readonly extras = EXTRAS;
-  protected readonly vips = VIP_NAMES;
+  protected readonly vips = computed(() =>
+    this.online() ? VIPS_ONLINE : VIP_NAMES,
+  );
   /** Des crans de plus en plus écartés, selon ce que compte le mode */
   protected readonly gauges = computed((): readonly Gauge[] => {
     const { mode, goal, lives, time, bonus, points } = this.rules();

@@ -3,6 +3,7 @@ import {
   type EscortEvent,
   type VipRule,
   createEscort,
+  echoEscort,
   escortSpots,
   hushed,
   resetEscort,
@@ -12,6 +13,7 @@ import {
   type ColossusEvent,
   type Reign,
   createReign,
+  echoReign,
   resetReign,
   stepReign,
   stretch,
@@ -37,6 +39,7 @@ import {
   homeSpots,
   ownSpots,
   loaded,
+  echoHeist,
   stepHeist,
   tidy,
 } from "./heist";
@@ -789,6 +792,9 @@ export function stepWorld(
   }
   if (world.mirror) {
     echoSiege(world, dt, emit);
+    echoHeist(world);
+    echoReign(world);
+    echoEscort(world);
   } else {
     stepSiege(world, dt, emit);
   }

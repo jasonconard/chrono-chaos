@@ -19,7 +19,6 @@ import {
   MAX_BOTS,
   MODE_NAMES,
   MatchRules,
-  ONLINE_MODES,
   inMode,
   isAdvised,
   loadRules,
@@ -123,9 +122,7 @@ export class ArcadeComponent {
     this.online() ? onlineRules(this.saved()) : this.saved(),
   );
   protected readonly settings = signal(loadSettings());
-  protected readonly modes = computed(() =>
-    MODES.filter(({ id }) => !this.online() || ONLINE_MODES.includes(id)),
-  );
+  protected readonly modes = MODES;
   protected readonly names = MODE_NAMES;
   protected readonly maps = MAPS;
   /** Les cartes, puis le hasard ; la horde n'est pas partout */

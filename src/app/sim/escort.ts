@@ -95,19 +95,23 @@ export const escortTotal = (
 
 /** Une partie commence : on tire au sort les protégés, le premier camp et le terrain */
 export function resetEscort(world: World): void {
-  const { escort, fighters, me, rules, rng } = world;
+  const { escort, fighters, rules, rng } = world;
   if (!escort) {
     return;
   }
   const draw = (camp: Camp): Fighter => {
+    // (le même tirage sur chaque appareil : rien n'y dépend de qui regarde)
     const team = fighters.filter((f) => f.camp === camp);
-    const others = team.filter((f) => f !== me);
+    const people = team.filter((f) => f.human);
+    const others = team.filter((f) => !f.human);
     const mine =
       rules.vip === "me" ||
       (rules.vip === "draw" && Math.floor(rng() * ESCORT.odds) === 0);
-    return team.includes(me) && (mine || others.length === 0)
-      ? me
-      : others[Math.floor(rng() * others.length)]!;
+    const from =
+      (mine && people.length > 0) || others.length === 0 ? people : others;
+    return from.length === 1 && from === people
+      ? from[0]!
+      : from[Math.floor(rng() * from.length)]!;
   };
   escort.vips[0] = draw(0);
   escort.vips[1] = draw(1);
@@ -138,14 +142,40 @@ function line(world: World, escort: Escort): void {
     dismount(turret, who);
     standFrom(world, who, () => undefined);
     revive(who, spots.at(who.camp === escort.camp ? rank : -1 - rank)!);
-    who.vip = who === vip;
-    if (who.vip) {
-      who.health = ESCORT.health;
-      who.weapon = createWeapon(REVOLVER);
-    }
     if (who.brain) {
       resetBrain(who.brain);
     }
+  }
+  dress(world, vip);
+}
+
+/** Un seul protégé, plus solide, avec un simple revolver */
+function dress({ fighters }: World, vip: Fighter): void {
+  fighters.forEach((who) => (who.vip = who === vip));
+  vip.health = ESCORT.health;
+  vip.weapon = createWeapon(REVOLVER);
+}
+
+/** Il ne manque jamais de munitions */
+function supply({ weapon }: Fighter): void {
+  weapon.spare = Math.max(weapon.spare, weapon.def.spare);
+}
+
+/** Chez un invité : une manche se prépare, telle que l'hôte la raconte */
+export function lineUp(
+  world: World,
+  escort: Escort,
+  told: Pick<Escort, "half" | "camp" | "vips">,
+): void {
+  sweep(world);
+  Object.assign(escort, told, { phase: "ready", wait: ESCORT.ready });
+  dress(world, escort.vips[escort.camp]);
+}
+
+/** Chez un invité : il ne lui manque que ses balles, s'il est le protégé */
+export function echoEscort({ escort }: World): void {
+  if (escort) {
+    supply(escort.vips[escort.camp]);
   }
 }
 
@@ -171,8 +201,7 @@ export function stepEscort(world: World, dt: number, emit: Emit): void {
   }
   held[camp] += dt;
   escort.left = Math.max(0, escort.left - dt);
-  const { weapon } = vip;
-  weapon.spare = Math.max(weapon.spare, weapon.def.spare);
+  supply(vip);
   settle(world, escort, dt);
   const target = held[camp === 0 ? 1 : 0];
   const rival = spared[camp === 0 ? 1 : 0];
@@ -193,6 +222,16 @@ export function stepEscort(world: World, dt: number, emit: Emit): void {
 function swap(world: World, escort: Escort, emit: Emit): void {
   escort.half = 1;
   escort.camp = escort.camp === 0 ? 1 : 0;
+  sweep(world);
+  line(world, escort);
+  for (const who of world.fighters) {
+    emit({ type: "respawn", who });
+  }
+  emit({ type: "round", step: "ready", who: escort.vips[escort.camp] });
+}
+
+/** Le terrain comme au premier jour */
+function sweep(world: World): void {
   world.arrows.forEach((arrow) => (arrow.live = false));
   world.mines.forEach((mine) => (mine.live = false));
   world.fires.forEach((fire) => (fire.left = 0));
@@ -203,11 +242,6 @@ function swap(world: World, escort: Escort, emit: Emit): void {
   mendProps(world.props);
   mendPanes(world.panes);
   resetDoors(world.doors);
-  line(world, escort);
-  for (const who of world.fighters) {
-    emit({ type: "respawn", who });
-  }
-  emit({ type: "round", step: "ready", who: escort.vips[escort.camp] });
 }
 
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) =>

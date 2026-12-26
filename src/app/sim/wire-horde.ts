@@ -49,7 +49,8 @@ const isNumber = (v: unknown): v is number =>
 export function applyHorde(world: World, wire: WireEvent): HordeEvent | null {
   const { siege, fighters, room } = world;
   const [type, a, b, c, d] = wire;
-  if (!siege || !isNumber(a)) {
+  // (le Colosse aussi donne des coups)
+  if (!isNumber(a) || (!siege && type !== "claw")) {
     return null;
   }
   if (type === "wave") {

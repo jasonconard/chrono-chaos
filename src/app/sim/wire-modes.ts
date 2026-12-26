@@ -101,9 +101,65 @@ const VIRUS: Codec = {
     }),
 };
 
+/** Les deux scores, les deux sacs, puis les prises de chacun */
+const LOOT: Codec = {
+  pack: ({ tally, bags, fighters }) => [
+    ...tally,
+    ...bags.flatMap(({ holder, out, x, y, z }) => [
+      ...[holder ? holder.id + 1 : 0, out ? 1 : 0, x, y, z],
+    ]),
+    ...fighters.map(({ deeds }) => deeds),
+  ],
+  length: ({ bags, fighters }) => 2 + bags.length * 5 + fighters.length,
+  apply: ({ tally, bags, fighters }, [us, them, ...rest]) => {
+    [tally[0], tally[1]] = [us!, them!];
+    bags.forEach((bag, i) => {
+      const [holder, out, x, y, z] = rest.slice(i * 5);
+      bag.holder = fighters[holder! - 1] ?? null;
+      bag.out = out === 1;
+      if (!bag.holder) {
+        Object.assign(bag, { x, y, z });
+      }
+    });
+    const from = bags.length * 5;
+    fighters.forEach((fighter, i) => (fighter.deeds = rest[from + i]!));
+  },
+};
+
+/** L'attente, puis les points ; qui règne vient avec sa couronne (wire-rivals.ts) */
+const REIGN: Codec = {
+  pack: ({ reign, fighters }) => [
+    ...[reign!.wait, ...fighters.map(({ points }) => points)],
+  ],
+  length: ({ fighters }) => 1 + fighters.length,
+  apply: ({ reign, fighters }, [wait, ...points]) => {
+    reign!.wait = wait!;
+    fighters.forEach((fighter, i) => (fighter.points = points[i]!));
+  },
+};
+
+/** Les temps des deux camps ; les rôles et les manches sont des nouvelles */
+const ROUNDS: Codec = {
+  pack: ({ escort }) => {
+    const { wait, left, held, spared } = escort!;
+    // (jamais arrondi au-dessus : une seconde de trop changerait le score)
+    const full = held.map((time) => Math.floor(time * 100 + 1e-4) / 100);
+    return [wait, left, ...full, ...spared];
+  },
+  length: () => 6,
+  apply: ({ escort }, [wait, left, ...rest]) => {
+    const { held, spared } = escort!;
+    Object.assign(escort!, { wait, left });
+    [held[0], held[1], spared[0], spared[1]] = rest as [
+      ...[number, number, number, number],
+    ];
+  },
+};
+
 const CODECS: Partial<Record<GameMode, Codec>> = {
   ...{ countdown: CLOCKS, horde: SIEGE },
   ...{ hourglass: SAND, zones: AREAS, virus: VIRUS },
+  ...{ heist: LOOT, colossus: REIGN, escort: ROUNDS },
 };
 
 const people = ({ fighters }: World) => fighters.filter((f) => !f.feral);

@@ -3,9 +3,18 @@ import { campTotal, isOut } from "../sim/score";
 import { packHit, packPose } from "../sim/wire";
 import { HORDE, remaining, troopsOf } from "../sim/horde";
 import { ARENAS } from "../sim/arenas";
+import { GIANT } from "../sim/colossus";
+import { ESCORT } from "../sim/escort";
+import type { Bag } from "../sim/heist";
 import { MANOR } from "../sim/manor";
 import { QUEST, mark } from "../sim/quests";
-import { type ShotHit, type World, type WorldEvent, hurt } from "../sim/world";
+import {
+  type ShotHit,
+  type World,
+  type WorldEvent,
+  createWorld,
+  hurt,
+} from "../sim/world";
 import { HALL, MOBILE, gap, setup } from "./net-play.testing";
 
 /** Les modes à plusieurs : l'invité voit la même partie que l'hôte */
@@ -446,6 +455,262 @@ describe("les modes en ligne", () => {
       // (pas soixante fois par seconde)
       expect(sent.filter(Boolean).length).toBeLessThan(4);
       expect(world.fighters[0]!.sick).toBe(true);
+    });
+  });
+
+  describe("au magot", () => {
+    const start = () => {
+      const play = setup(
+        ...([MOBILE, [], 2, { mode: "heist", bags: 2 }] as const),
+        ...([ARENAS.town, [0, 1, 1]] as const),
+      );
+      play.go(0.5);
+      return play;
+    };
+    const send = (
+      play: ReturnType<typeof setup>,
+      id: number,
+      { x, y, z }: { x: number; y: number; z: number },
+    ) =>
+      everywhere(play, id).forEach((f) =>
+        Object.assign(f.body, { x, y, z, vx: 0, vz: 0 }),
+      );
+
+    it("laisse un invité voler, rapporter et gagner, vu par tous", () => {
+      const play = start();
+      const [ours, theirs] = play.world.bags as [Bag, Bag];
+      for (let i = 1; i <= 2; i++) {
+        send(play, 1, ours.home);
+        play.go(0.5);
+        for (const { world } of play.others) {
+          expect(world.bags[0]!.holder).toBe(world.fighters[1]);
+          const { x, z } = world.fighters[1]!.body;
+          expect(world.bags[0]).toMatchObject({ x, z, out: true });
+        }
+        expect(play.guest.world.me.body.laden).toBe(true);
+        send(play, 1, theirs.home);
+        play.go(0.6);
+        for (const { world } of play.others) {
+          expect(campTotal(world, 1)).toBe(i);
+          expect(world.fighters[1]!.deeds).toBe(i);
+          expect(world.bags[0]!.out).toBe(false);
+          expect(world.match!.over).toBe(i === 2);
+        }
+      }
+      for (const type of ["grab", "bank"]) {
+        const heard = play.log.filter(({ event }) => event.type === type);
+        expect(heard.map(({ at }) => at).sort()).toEqual(
+          [0, 0, 1, 1, "host", "host"].sort(),
+        );
+      }
+    });
+
+    it("laisse le sac par terre là où tombe son porteur", () => {
+      const play = start();
+      send(play, 1, play.world.bags[0]!.home);
+      play.go(0.5);
+      const { spawn } = play.world.room;
+      send(play, 1, spawn);
+      play.go(0.4);
+      strike(play, 1, 0);
+      play.go(0.5);
+      for (const { world } of play.others) {
+        const [bag] = world.bags;
+        expect(bag).toMatchObject({ holder: null, out: true });
+        expect(gap(bag!, play.world.bags[0]!)).toBeLessThan(0.1);
+      }
+    });
+  });
+
+  describe("au colosse", () => {
+    const start = () => {
+      const play = setup(MOBILE, [], 2, { mode: "colossus", points: 60 });
+      play.go(0.5);
+      [-9, 5.5, 9].forEach((x, i) =>
+        everywhere(play, i).forEach((f) => place(f, x, 0)),
+      );
+      play.go(GIANT.wait + 1.5);
+      return play;
+    };
+    const kings = (play: ReturnType<typeof setup>) =>
+      [play.world, ...play.others.map((o) => o.world)].map((w) =>
+        w.fighters.map(({ giant }) => giant).indexOf(true),
+      );
+
+    it("montre à tous le même géant, à sa taille, avec sa vie", () => {
+      const play = start();
+      const [king] = kings(play);
+      expect(king).toBeGreaterThanOrEqual(0);
+      expect(kings(play)).toEqual([king, king, king]);
+      for (const { world } of play.others) {
+        const who = world.fighters[king!]!;
+        expect(world.reign!.who).toBe(who);
+        expect(who).toMatchObject({ camp: 1, health: GIANT.health });
+        expect(who.body.grown).toBeGreaterThan(1.3);
+        expect(who.points).toBeCloseTo(play.world.fighters[king!]!.points, 0);
+      }
+    });
+
+    it("donne la couronne à l'invité qui l'abat", () => {
+      const play = start();
+      // (elle passe de l'un à l'autre : au bout, c'est toujours l'invité)
+      for (const next of [0, 1]) {
+        const king = kings(play)[0]!;
+        if (king !== next) {
+          strike(play, king, next);
+          play.go(0.6);
+        }
+      }
+      expect(kings(play)).toEqual([1, 1, 1]);
+      const { me } = play.guest.world;
+      expect(me).toMatchObject({ health: GIANT.health, camp: 1, alive: true });
+      play.go(1);
+      expect(me.body.pace).toBe(GIANT.pace);
+      expect(me.points).toBeGreaterThan(1);
+      expect(
+        play.log.some(({ at, event }) => at === 0 && event.type === "crown"),
+      ).toBe(true);
+    });
+
+    it("bouscule qui l'approche, et le géant invité le voit", () => {
+      const play = start();
+      const king = kings(play)[0]!;
+      if (king !== 1) {
+        strike(play, king, 1);
+      }
+      play.go(4);
+      const { x, z } = play.guest.world.me.body;
+      everywhere(play, 2).forEach((f) => {
+        place(f, x + 1, z);
+      });
+      play.world.fighters[2]!.safe = 0;
+      play.go(1.5);
+      expect(play.world.fighters[2]!.health).toBeLessThan(100);
+      const claws = play.log.filter(({ event }) => event.type === "claw");
+      expect(new Set(claws.map(({ at }) => at))).toEqual(
+        new Set(["host", 0, 1]),
+      );
+    });
+
+    it("n'a plus de géant quand il tombe tout seul, puis un autre", () => {
+      const play = start();
+      const king = kings(play)[0]!;
+      strike(play, king, king);
+      play.go(0.5);
+      expect(kings(play)).toEqual([-1, -1, -1]);
+      play.go(GIANT.heir + 0.5);
+      const [next] = kings(play);
+      expect(next).toBeGreaterThanOrEqual(0);
+      expect(kings(play)).toEqual([next, next, next]);
+    });
+  });
+
+  describe("en protection rapprochée", () => {
+    const start = (rules = {}, bots: ("hana" | "goro")[] = []) =>
+      setup(
+        ...([MOBILE, bots, 3] as const),
+        ...([{ mode: "escort", round: 60, ...rules }, ARENAS.town] as const),
+        [0, 0, 1, 1],
+      );
+    const all = (play: ReturnType<typeof setup>) => [
+      play.world,
+      ...play.others.map(({ world }) => world),
+    ];
+    /** Tous voient les mêmes protégés, aux mêmes places */
+    const agree = (play: ReturnType<typeof setup>) => {
+      const { escort, fighters } = play.world;
+      for (const w of all(play)) {
+        const { half, camp, phase, vips } = w.escort!;
+        expect({ half, camp, phase }).toEqual({
+          ...{ half: escort!.half, camp: escort!.camp, phase: escort!.phase },
+        });
+        expect(vips.map(({ id }) => id)).toEqual(
+          escort!.vips.map(({ id }) => id),
+        );
+        w.fighters.forEach((f, i) => {
+          expect(f.vip).toBe(fighters[i]!.vip);
+          expect(f.health).toBe(fighters[i]!.health);
+          expect(gap(f.body, fighters[i]!.body)).toBeLessThan(0.3);
+        });
+      }
+    };
+
+    it("tire les mêmes protégés chez tous, figés au départ", () => {
+      const play = start();
+      play.go(1, {}, { moveY: 1 });
+      expect(play.world.escort!.phase).toBe("ready");
+      agree(play);
+      play.go(ESCORT.ready);
+      agree(play);
+      expect(play.world.escort!.phase).toBe("play");
+      for (const w of all(play)) {
+        expect(w.escort!.left).toBeCloseTo(play.world.escort!.left, 0);
+      }
+    });
+
+    it("échange les rôles, puis finit au même score chez tous", () => {
+      const play = start();
+      play.go(ESCORT.ready + 3);
+      const { escort } = play.world;
+      const vip = () => escort!.vips[escort!.camp];
+      const foe = () => play.world.fighters.find((f) => f.camp !== vip().camp)!;
+      const first = vip();
+      play.world.pickups[0]!.wait = 9;
+      strike(play, first.id, foe().id);
+      play.go(0.5);
+      for (const w of all(play)) {
+        expect(w.escort!.phase).toBe("rest");
+        expect(w.fighters[first.id]!.alive).toBe(false);
+      }
+      play.go(ESCORT.rest);
+      expect(vip()).not.toBe(first);
+      agree(play);
+      for (const w of all(play)) {
+        expect(w.fighters.every(({ alive }) => alive)).toBe(true);
+        expect(w.fighters[vip().id]!.weapon.def.id).toBe("revolver");
+      }
+      play.go(ESCORT.ready + 1);
+      strike(play, vip().id, foe().id);
+      play.go(0.5);
+      for (const w of all(play)) {
+        expect(w.match!.over).toBe(true);
+        for (const camp of [0, 1] as const) {
+          expect(campTotal(w, camp)).toBe(campTotal(play.world, camp));
+        }
+      }
+      const steps = play.log.flatMap(({ at, event }) =>
+        at === 0 && event.type === "round" ? [event.step] : [],
+      );
+      expect(steps).toEqual(["go", "fell", "ready", "go", "fell"]);
+    });
+
+    it("repart avec un nouveau tirage, le même pour tous", () => {
+      const play = start();
+      for (let i = 0; i < 4; i++) {
+        play.go(ESCORT.ready + 1);
+        play.host.again();
+        play.go(0.6);
+        agree(play);
+      }
+      const steps = play.log.filter(
+        ({ event }) => event.type === "round" && event.step === "ready",
+      );
+      expect(steps).toEqual([]);
+    });
+
+    it("protège un joueur ou un bot, au choix de l'hôte", () => {
+      for (const seed of [1, 2, 3, 4, 5, 6]) {
+        const vips = (vip: "me" | "bot") =>
+          createWorld(ARENAS.town, {
+            humans: ["Ana", "Bob", "Cléo"].map((name) => ({
+              ...{ name, cast: "rosa" as const },
+            })),
+            ...{ bots: ["hana", "goro", "ada"], camps: [0, 0, 1], seed },
+            rules: { mode: "escort", vip },
+          }).escort!.vips.map(({ human }) => human);
+        expect(vips("me")).toEqual([true, true]);
+        expect(vips("bot")).toEqual([false, false]);
+      }
     });
   });
 

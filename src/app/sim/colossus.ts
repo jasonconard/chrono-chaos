@@ -65,13 +65,11 @@ function humble(who: Fighter): void {
   who.camp = 0;
 }
 
-function crown(
-  world: World,
-  reign: Reign,
-  who: Fighter,
-  from: Fighter | null,
-  emit: Emit,
-): void {
+/** Il grandit, et prend la place de l'autre */
+export function enthrone(reign: Reign, who: Fighter): void {
+  if (reign.who) {
+    humble(reign.who);
+  }
   Object.assign(reign, { who, kills: who.kills });
   who.giant = true;
   who.camp = 1;
@@ -79,7 +77,24 @@ function crown(
   who.safe = GIANT.safe;
   who.clawing = GIANT.beat;
   who.gag = null;
+}
+
+function crown(
+  reign: Reign,
+  who: Fighter,
+  from: Fighter | null,
+  emit: Emit,
+): void {
+  enthrone(reign, who);
   emit({ type: "crown", who, from });
+}
+
+/** Chez un invité : tombé, il redevient petit ; l'hôte dira qui règne ensuite */
+export function echoReign({ reign }: World): void {
+  if (reign?.who && !reign.who.alive) {
+    humble(reign.who);
+    reign.who = null;
+  }
 }
 
 export function stepReign(world: World, dt: number, emit: Emit): void {
@@ -101,7 +116,7 @@ export function stepReign(world: World, dt: number, emit: Emit): void {
     Object.assign(reign, { who: null, wait: GIANT.heir });
     const { killer } = who;
     if (killer && killer !== who && killer.alive) {
-      crown(world, reign, killer, who, emit);
+      crown(reign, killer, who, emit);
     }
     return;
   }
@@ -109,7 +124,7 @@ export function stepReign(world: World, dt: number, emit: Emit): void {
   const ready = fighters.filter(({ alive }) => alive);
   if (reign.wait <= 0 && ready.length > 0) {
     const next = ready[Math.floor(rng() * ready.length)]!;
-    crown(world, reign, next, null, emit);
+    crown(reign, next, null, emit);
   }
 }
 

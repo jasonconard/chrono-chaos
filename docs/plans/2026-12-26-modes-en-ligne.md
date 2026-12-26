@@ -11,16 +11,16 @@ Décidé le 26 décembre 2026 :
 L'hôte calcule tout, comme avant. Un invité reçoit deux choses :
 
 - **l'état du mode**, joint à chaque état de la partie : une liste de nombres, relue par `src/app/sim/wire-modes.ts`. Perdu, le suivant le remplace. Un mode de plus : un `Codec` ;
-- **les nouvelles** (`wire.ts`, `wire-horde.ts`), sûres et dans l'ordre, pour les annonces, les sons et les gestes.
+- **les nouvelles** (`wire.ts`, `wire-horde.ts`, `wire-quests.ts`, `wire-rivals.ts`), sûres et dans l'ordre, pour les annonces, les sons et les gestes.
 
-Un mode s'ouvre en ligne en l'ajoutant à `ONLINE_MODES` (`src/app/game/match-rules.ts`). Changer un message : augmenter `VERSION`.
+Tous les modes sont ouverts en ligne (`onlineRules`, `src/app/game/match-rules.ts`). Changer un message : augmenter `VERSION`.
 
 ## Les étapes
 
 - [x] **1. Équipes, Survie, Compte à rebours** : camps du salon, chronos, éliminés qui regardent.
 - [x] **2. Horde** : vagues, atouts, acide, retour à la vague suivante, plus de monde à plusieurs.
 - [x] **3. Zones, Sablier, Virus** : qui tient quoi, qui porte le sablier, qui est contaminé. Au virus, un invité voit les autres en retard : il annonce lui-même qui il touche (`touch`), l'hôte vérifie.
-- [ ] **4. Magot, Colosse, Protection rapprochée** : sacs, règne du géant, manches et protégés.
+- [x] **4. Magot, Colosse, Protection rapprochée** : sacs, règne du géant, manches et protégés. Le tirage des protégés ne dépend plus de qui regarde ; en repartant, l'hôte redit les places et les rôles à tous.
 
 ## À vérifier sur de vrais appareils
 

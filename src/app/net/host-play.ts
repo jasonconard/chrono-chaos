@@ -150,6 +150,13 @@ export class HostPlay implements Play {
       this.renew(guest);
     }
     this.send(true, ["again"]);
+    const { escort, fighters } = this.world;
+    if (escort) {
+      // (le sort a changé les rôles et les places : chaque appareil a tiré les siens)
+      fighters.forEach((who) => this.tell({ type: "respawn", who }));
+      const who = escort.vips[escort.camp];
+      this.tell({ type: "round", step: "ready", who });
+    }
     this.onAgain();
   }
 
@@ -313,7 +320,7 @@ export class HostPlay implements Play {
     // (et une porte finit comme l'hôte l'a laissée, même poussée à deux)
     const told = [
       ...["hurt", "snap", "mine", "boom", "plunge", "door"],
-      ...["spring", "free", "switch", "infect"],
+      ...["spring", "free", "switch", "infect", "claw"],
     ];
     const mine = "by" in event && !told.includes(event.type);
     for (const guest of this.guests) {

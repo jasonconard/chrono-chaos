@@ -267,10 +267,11 @@ Les gros fichiers de `design/roster/web/` (page de démonstration) ne sont pas v
 
 ## Jeu en ligne (en cours)
 
-« En ligne » sur l'écran titre : un joueur crée la partie et donne son code de cinq signes, les autres le saisissent. Quatre joueurs au plus ; des bots complètent jusqu'à huit. L'hôte choisit la carte (du jeu, ou l'une des siennes, envoyée aux invités), la troupe, les règles et les armes, que les invités voient dans le salon. Huit modes : chacun pour soi, Équipes, Survie, Compte à rebours, Sablier, Zones, Virus et Horde.
+« En ligne » sur l'écran titre : un joueur crée la partie et donne son code de cinq signes, les autres le saisissent. Quatre joueurs au plus ; des bots complètent jusqu'à huit. L'hôte choisit la carte (du jeu, ou l'une des siennes, envoyée aux invités), la troupe, les règles et les armes, que les invités voient dans le salon. Tous les modes s'y jouent.
 
-- **Équipes et Zones** : chacun choisit son camp dans le salon, les bots équilibrent à quatre contre quatre. On peut donc jouer tous ensemble contre eux, ou les uns contre les autres.
+- **Équipes, Zones, Magot et Protection rapprochée** : chacun choisit son camp dans le salon, les bots équilibrent à quatre contre quatre. On peut donc jouer tous ensemble contre eux, ou les uns contre les autres.
 - **Horde** : tous du même côté. Chaque joueur en plus amène moitié plus de morts-vivants. Celui qui n'a plus de vies regarde ses amis, puis revient avec une vie à la vague suivante ; la partie finit quand tout le monde est à terre en même temps.
+- **Protection rapprochée** : le protégé est tiré au sort chez l'hôte, le même pour tous ; on peut aussi imposer un joueur ou un bot.
 - **Virus** : le contaminé décide sur son écran qui il a touché ; l'hôte vérifie, à deux mètres près.
 - **Éliminé**, on regarde les autres jusqu'à la fin.
 
@@ -280,7 +281,7 @@ Comment ça marche :
 - **Les invités** déplacent leur personnage chez eux, sans attendre, et annoncent leurs tirs tels qu'ils les ont vus ; l'hôte écarte ceux qui sont impossibles (`guest-play.ts`). Un invité qui part est remplacé par un bot.
 - Un **personnage créé** voyage dans le salon et le plan de la partie (`plan.ts`) : ses pièces, ses couleurs et sa voix, vérifiées à l'arrivée. Son portrait, plus lourd, part à part et une seule fois (`face-mail.ts`), et n'est gardé que le temps du salon (`src/app/game/faces.ts`).
 - Une **carte créée** part chez chaque invité dès que l'hôte la choisit, compressée et en morceaux de 16 Ko (`crate.ts`, `map-mail.ts`), avant le lancement, qui attend qu'elle soit relue. Chaque appareil la vérifie, puis la bâtit lui-même. Une carte abîmée fait quitter le salon avec un message, sans gêner les autres.
-- Ce qu'un mode a de particulier (chronos, vague en cours, points) voyage avec chaque état de la partie, trente fois par seconde (`src/app/sim/wire-modes.ts`) ; les annonces et les gestes de la horde, une par une (`wire-horde.ts`).
+- Ce qu'un mode a de particulier (chronos, vague en cours, points) voyage avec chaque état de la partie, trente fois par seconde (`src/app/sim/wire-modes.ts`) ; les annonces, les gestes de la horde, la couronne du Colosse et les manches, une par une (`wire-horde.ts`, `wire-quests.ts`, `wire-rivals.ts`).
 - Les autres s'affichent avec un dixième de seconde de retard, pour rester fluides malgré les pertes (`timeline.ts`).
 - Tout passe en direct entre les appareils (WebRTC), ou par le relais Cloudflare si c'est impossible. Le panneau de mesures indique le chemin et l'aller-retour.
 

@@ -1,6 +1,7 @@
+import type { GameMode } from "../sim/world";
 import { UNDEAD } from "../sim/cast";
 import { fitSet } from "../game/loadout";
-import { FIRST_RULES, advised } from "../game/match-rules";
+import { FIRST_RULES, MODE_NAMES, advised } from "../game/match-rules";
 import { ANYONE, fitTroop, putTroop } from "../game/troops";
 import { DEFAULT_SET } from "../sim/armory";
 import { CASTS } from "../sim/fighter";
@@ -149,9 +150,10 @@ describe("plan de partie", () => {
     expect(plan.bots.every((id) => members.includes(id as string))).toBe(true);
     expect(readPlan(travel(plan))?.rules).toEqual(plan.rules);
     expect(plan.rules).toMatchObject({ goal: 30, time: Infinity });
-    // (le magot ne se joue pas encore à plusieurs)
-    const heist = setup({ rules: { ...rules, mode: "heist" } });
-    expect(makePlan([bob], 7, heist).rules.mode).toBe("solo");
+    for (const id of Object.keys(MODE_NAMES) as GameMode[]) {
+      const own = setup({ rules: { ...rules, mode: id } });
+      expect(makePlan([bob], 7, own).rules.mode).toBe(id);
+    }
   });
 
   it("amène la horde en plus des joueurs, là où elle peut venir", () => {

@@ -70,8 +70,7 @@ Dans l'ordre, après la Planète K et la Villa Sépulcre.
 | 🟠 | Règles, troupe et armes choisies par l'hôte | Les invités les voient dans le salon : à essayer aussi à deux |
 | 🟠 | Cartes créées en ligne et en fichier | Essayé entre deux pages du même ordinateur, et dans un émulateur Android. À essayer entre le téléphone et l'ordinateur, puis par WhatsApp |
 | 🔵 | Plus de quatre joueurs | Le Worker accepte trois invités (`GUESTS`, `tools/worker/worker.js`) ; l'écran en promettait huit, corrigé. Aller plus loin demande de mesurer la connexion de l'hôte |
-| 🟠 | En ligne : Équipes, Survie, Compte à rebours, Sablier, Zones, Virus, Horde | Camp au choix dans le salon ; en Horde, on revient à la vague suivante ([plan](docs/plans/2026-12-26-modes-en-ligne.md)) : à essayer entre deux vrais appareils, à la même version |
-| 🔵 | En ligne : les trois derniers modes | Magot, Colosse et Protection rapprochée |
+| 🟠 | En ligne : tous les modes | Camp au choix dans le salon ; en Horde, on revient à la vague suivante ([plan](docs/plans/2026-12-26-modes-en-ligne.md)) : à essayer entre deux vrais appareils, à la même version |
 | 🔵 | Essais | À 3 ou 4 joueurs, en 4G ou 5G, sur l'iPad |
 | 🔵 | Mise en ligne sur GitHub Pages | Un tag `vX.Y.Z` publie ; choisir « GitHub Actions » dans Settings > Pages avant |
 

@@ -158,7 +158,8 @@ describe("les étapes d'une partie", () => {
     const names = [...page.querySelectorAll(".modes b")];
     expect(names.map((b) => b.textContent)).toEqual([
       ...["Chacun pour soi", "Équipes", "Survie", "Compte à rebours"],
-      ...["Le sablier", "Zones", "Virus", "Horde"],
+      ...["Le sablier", "Zones", "Virus", "Le Magot", "Le Colosse"],
+      ...["Protection rapprochée", "Horde"],
     ]);
     await press("Équipes", ".modes");
     expect(loadRules()).toMatchObject({ mode: "teams", bots: 4 });
@@ -513,13 +514,12 @@ describe("les étapes d'une partie", () => {
         expect(loadLoadout()).toMatchObject({ mine: null, map: "castle" });
       });
 
-      it("ne grise que celles sans aucun sol, quel que soit le mode du solo", async () => {
+      it("grise celles où le mode ne se joue pas, comme en solo", async () => {
         const nothing = { ground: undefined, halls: [], flights: [] };
         await put("a", "Sans zone", petite);
         await put("b", "Toute vide", { ...petite, ...nothing });
         saveLoadout({ ...loadLoadout(), mine: "a" });
-        // (le magot ne se joue pas encore en ligne)
-        saveRules(advised("heist"));
+        saveRules(advised("escort"));
         const { press, map, go, steps } = await open("carte", "en-ligne");
         expect(steps()[1]).toContain("Sans zone");
         expect(map("Sans zone").getAttribute("aria-disabled")).toBeNull();

@@ -124,7 +124,7 @@ describe("l'écran du salon", () => {
       table: { ...room.table, rules: advised("teams") },
     });
     await settle();
-    expect(page.textContent).toContain("Équipes : 20 victimes");
+    expect(page.textContent).toMatch(/Mode : Équipes\s*20 victimes/);
     const rows = [...page.querySelectorAll("li")];
     expect(rows.map((row) => row.classList.contains("rival"))).toEqual([
       ...[true, false],
@@ -139,7 +139,7 @@ describe("l'écran du salon", () => {
     const table = { ...room.table, rules: advised("horde") };
     lobby.set({ ...room, table });
     const { page } = await show();
-    expect(page.textContent).toContain("Horde : 3 vies, 9 à la fois");
+    expect(page.textContent).toMatch(/Mode : Horde\s*3 vies, 9 à la fois/);
     expect(page.textContent).not.toMatch(/bots|libres|Camp/);
   });
 

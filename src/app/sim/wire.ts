@@ -31,6 +31,8 @@ import {
 import { shootSwitches } from "./switches";
 import { applyHorde, isHordeNews, packHorde } from "./wire-horde";
 import { applyQuest, isQuestNews, packQuest } from "./wire-quests";
+import { applyState, packState } from "./wire-modes";
+import { applyRival, isRivalNews, packRival } from "./wire-rivals";
 import { applyWork } from "./wire-works";
 import type { Zone } from "./zones";
 
@@ -382,9 +384,10 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "bank":
     case "crown":
     case "round":
+      return packRival(world, event);
     case "hiss":
     case "pounce":
-      // (ces modes-là ne se jouent pas encore en ligne)
+      // (les chats ne sortent pas en ligne)
       return null;
     case "take":
     case "lose":
@@ -452,7 +455,8 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "fling":
       return ["fling", event.who.id, event.at];
     case "over":
-      return ["over"];
+      // (les scores de la fin : un état peut se perdre)
+      return ["over", packState(world)];
   }
 }
 
@@ -470,6 +474,7 @@ export function applyEvent(
   const [type, a, b, c, d, e, f, g] = wire;
   const who = isNumber(a) ? world.fighters[a] : undefined;
   if (type === "over" && world.match) {
+    applyState(world, a);
     world.match.over = true;
     return { type };
   }
@@ -499,6 +504,9 @@ export function applyEvent(
   }
   if (isQuestNews(type)) {
     return applyQuest(world, wire);
+  }
+  if (isRivalNews(type)) {
+    return applyRival(world, wire);
   }
   if (WORKS.has(type)) {
     return applyWork(world, wire);
@@ -666,5 +674,9 @@ export const concerns = (wire: WireEvent, id: number): boolean =>
     "expire",
     "take",
     "infect",
+    "grab",
+    "return",
+    "bank",
+    "crown",
   ].includes(wire[0]) &&
     wire[1] === id);

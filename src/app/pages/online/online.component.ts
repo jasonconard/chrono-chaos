@@ -98,9 +98,11 @@ export class OnlineComponent {
         ? []
         : [row("troupe", "group", "Troupe des bots", troop)]),
       row(
-        ...(["mode", "sliders", "Mode et règles"] as const),
+        ...(["mode", "sliders"] as const),
+        // (sur une seule ligne, les plus longs seraient coupés sur un téléphone)
+        `Mode : ${MODE_NAMES[rules.mode]}`,
         // (le nombre de chaque camp est dit au-dessus des joueurs)
-        `${MODE_NAMES[rules.mode]} : ${summary(rules).replace(`${sidesOf(rules)}, `, "")}`,
+        summary(rules).replace(`${sidesOf(rules)}, `, ""),
       ),
       row(
         ...(["armes", "swords", "Armes"] as const),

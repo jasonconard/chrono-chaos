@@ -94,6 +94,16 @@ export const homeSpots = (room: Room, camp: Camp): readonly Spot[] =>
 export const ownSpots = (room: Room, camp: Camp): readonly Spot[] =>
   homeSpots(room, camp).slice(0, Math.ceil(room.spawns.length / 2));
 
+/** Chez un invité : le sac suit celui qui le porte, là où on le voit */
+export function echoHeist({ bags }: World): void {
+  for (const bag of bags) {
+    if (bag.holder) {
+      const { x, y, z } = bag.holder.body;
+      Object.assign(bag, { x, y, z });
+    }
+  }
+}
+
 export function stepHeist(world: World, dt: number, emit: Emit): void {
   for (const bag of world.bags) {
     haul(world, bag, dt, emit);
