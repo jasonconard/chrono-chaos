@@ -1,5 +1,6 @@
 import { CAST, Fighter } from "./fighter";
 import { sizeOf } from "./look";
+import { sunk } from "./perks";
 import { Hit, Ray, castRay } from "./ray";
 import type { Block } from "./room";
 import { spares } from "./score";
@@ -45,7 +46,12 @@ export function trace(
     const { grown = 1 } = other.body;
     // (contre un géant : le même corps, vu par un tireur plus petit d'autant)
     const seen = grown === 1 ? ray : shrink(ray, other.body, grown);
-    const near = rayZones(seen, other.body, CAST[other.cast], touch, size);
+    const low = sunk(other);
+    const pose =
+      low > 0
+        ? { ...other.body, stance: { ...other.body.stance, drop: low } }
+        : other.body;
+    const near = rayZones(seen, pose, CAST[other.cast], touch, size);
     if (near && touch.t * grown < (hit?.t ?? range)) {
       const { zone, side, nx, ny, nz } = touch;
       const t = touch.t * grown;

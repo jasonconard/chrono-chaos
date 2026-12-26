@@ -95,6 +95,7 @@ import {
 import { type Custom, undeadOf } from "./look";
 import { Kit, absorb, createKits, reachesKit, useKit } from "./kits";
 import type { Level } from "./level";
+import { dashOf, topple, topples } from "./perks";
 import type { Nav } from "./nav";
 import { navIn } from "./nav-in";
 import { MOVE, MoveInput, Player, eyeOf, heftIn, stepPlayer } from "./player";
@@ -833,7 +834,12 @@ function act(
       const weight = heftIn(world.room);
       const sight = sightIn(world);
       const around = { ...world, blocks, climb, waters, weight, sight };
+      const { yaw } = body;
       driveBot(fighter, brain, around, dt, order);
+      if (dashOf(fighter) === "go") {
+        // (lancée, elle ne tourne plus)
+        Object.assign(order, { moveX: 0, moveY: 1, yaw });
+      }
     } else if (gag) {
       recoil(order, gag, body.yaw);
     } else if (groping(fighter)) {
@@ -1118,14 +1124,19 @@ export function wound(
     who.deaths++;
     // (se faire sauter soi-même ne rapporte rien, abattre un allié non plus)
     by.kills += by === who || allied(by, who) ? 0 : 1;
-  } else if (shaken && !who.human && !unshaken(who)) {
+  } else if (shaken && !who.human && !unshaken(who) && !who.gag?.fall) {
     const x = who.body.x - by.body.x;
     const z = who.body.z - by.body.z;
     const gap = Math.hypot(x, z) || 1;
-    who.gag = {
-      ...{ zone, side, since: 0, length: ZONES[zone].gag },
-      ...{ awayX: x / gap, awayZ: z / gap },
-    };
+    // (déjà étalé, il finit de se relever)
+    if (topples(who, zone)) {
+      topple(who);
+    } else {
+      who.gag = {
+        ...{ zone, side, since: 0, length: ZONES[zone].gag },
+        ...{ awayX: x / gap, awayZ: z / gap },
+      };
+    }
   }
   return dead;
 }

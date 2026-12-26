@@ -2,6 +2,19 @@ import { CAST, CASTS, type CastId, UNDEAD, type Undead } from "./cast";
 import { Fighter, revive } from "./fighter";
 import type { Level } from "./level";
 import { undeadOf } from "./look";
+import {
+  type Perk,
+  type PerkEvent,
+  type Spit,
+  buffet,
+  createSpits,
+  debutsAt,
+  spur,
+  stepSpits,
+  stepStunt,
+  stuntOf,
+  trip,
+} from "./perks";
 import type { Room } from "./room";
 import { Persona, World, WorldEvent, hurt } from "./world";
 import type { Zone } from "./zones";
@@ -65,11 +78,14 @@ export interface Siege {
   /** Ceux qui ne sont pas encore arrivés */
   zombies: number;
   mutants: number;
+  /** L'acide en vol */
+  readonly spits: readonly Spit[];
 }
 
 export type HordeEvent =
-  /** Une vague commence, ou vient de finir */
-  | { type: "wave"; wave: number; line: string }
+  | PerkEvent
+  /** Une vague commence, ou vient de finir ; `perks` : les atouts qui s'y ajoutent */
+  | { type: "wave"; wave: number; line: string; perks: readonly Perk[] }
   | { type: "calm"; wave: number }
   /** Un coup de griffes porté, avant sa blessure */
   | { type: "claw"; by: Fighter; who: Fighter }
@@ -120,7 +136,10 @@ export const arrivals = ({ hordes, spawns }: Room): readonly HordeGate[] =>
 
 export const createSiege = (mode: string): Siege | null =>
   mode === "horde"
-    ? { wave: 0, resting: true, wait: HORDE.first, zombies: 0, mutants: 0 }
+    ? {
+        ...{ wave: 0, resting: true, wait: HORDE.first },
+        ...{ zombies: 0, mutants: 0, spits: createSpits() },
+      }
     : null;
 
 /** La horde attend sous terre, le joueur repart de zéro */
@@ -136,6 +155,7 @@ export function resetSiege(world: World): void {
     who.camp = who.feral ? 1 : 0;
     if (who.feral) {
       who.undead ??= "zombie";
+      who.stunt = stuntOf(who);
       who.alive = false;
       who.since = Infinity;
     }
@@ -161,7 +181,8 @@ export function strideOf({ siege }: Pick<World, "siege">, who: Fighter) {
   }
   const hurry = 1 + HORDE.hurry * ((siege?.wave ?? 1) - 1);
   const own = 0.92 + (who.id % 5) * 0.04;
-  return HORDE.pace[who.undead ?? "zombie"] * own * Math.min(HORDE.rush, hurry);
+  const pace = HORDE.pace[who.undead ?? "zombie"] * own;
+  return spur(who, pace * Math.min(HORDE.rush, hurry));
 }
 
 export function stepSiege(world: World, dt: number, emit: Emit): void {
@@ -169,6 +190,7 @@ export function stepSiege(world: World, dt: number, emit: Emit): void {
   if (!siege) {
     return;
   }
+  stepSpits(world, dt, emit);
   siege.wait -= dt;
   if (siege.resting) {
     if (siege.wait <= 0) {
@@ -183,6 +205,13 @@ export function stepSiege(world: World, dt: number, emit: Emit): void {
     if (who.feral && who.alive) {
       stray(world, who);
       claw(world, who, dt, emit);
+      const prey = who.since < HORDE.rise ? null : hunted(world, who.body);
+      stepStunt(world, who, prey, dt, emit);
+      if (prey) {
+        const { x, z } = prey.body;
+        const gap = Math.hypot(x - who.body.x, z - who.body.z);
+        trip(world, who, gap, dt, emit);
+      }
     }
   }
   if (remaining(world) === 0) {
@@ -198,7 +227,8 @@ function open(world: World, siege: Siege, emit: Emit): void {
   siege.mutants = strong ? mutantsOf(wave) : 0;
   siege.zombies = sizeOf(wave) - siege.mutants;
   const news = arrivals(world.room).find(({ from }) => from === wave);
-  emit({ type: "wave", wave, line: news?.line ?? "Ils reviennent" });
+  const perks = debutsAt(world, wave);
+  emit({ type: "wave", wave, line: news?.line ?? "Ils reviennent", perks });
 }
 
 /** La vague est finie : soins et armes reviennent, on souffle */
@@ -253,6 +283,7 @@ function rise(world: World, who: Fighter): void {
   revive(who, { ...spot, yaw });
   who.safe = 0;
   who.health = HORDE.health[who.undead ?? "zombie"];
+  who.stunt = stuntOf(who);
   who.brain?.path.splice(0);
 }
 
@@ -322,6 +353,7 @@ function claw(world: World, by: Fighter, dt: number, emit: Emit): void {
   emit({ type: "claw", by, who });
   const force = HORDE.damage[by.undead ?? "zombie"] * FORCE[world.level];
   hurt(world, who, by, "torso", "R", force / by.strength, emit);
+  buffet(world, by, who);
 }
 
 /** Ce que rapporte un mort-vivant abattu */

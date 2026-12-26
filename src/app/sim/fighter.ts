@@ -1,3 +1,4 @@
+import type { Stunt } from "./perks";
 import type { Brain } from "./bot";
 import { CASTS, CastId, UNDEAD, Undead } from "./cast";
 import type { Custom } from "./look";
@@ -47,6 +48,8 @@ export interface Gag {
   /** Direction du recul, vers l'opposé du tireur */
   readonly awayX: number;
   readonly awayZ: number;
+  /** Il s'étale de tout son long, puis se relève (perks.ts) */
+  readonly fall?: boolean;
 }
 
 /** Un des deux camps, en équipe */
@@ -96,6 +99,10 @@ export interface Fighter {
   feral: boolean;
   /** Avant son prochain coup de griffes (s) */
   clawing: number;
+  /** Son atout dans la horde, et où en est son geste */
+  stunt: Stunt | null;
+  /** Pressé par un hurlement, encore ce temps (s) */
+  hasty: number;
   /** Compte à rebours : ce qu'il lui reste à vivre (s) ; infini dans les autres modes */
   clock: number;
   gag: Gag | null;
@@ -139,7 +146,7 @@ export function createFighter(
     ...{ since: 0, hurtAge: Infinity, safe: 0, kills: 0, deaths: 0 },
     ...{ points: 0, deeds: 0, sick: false, giant: false, vip: false },
     ...{ undead: UNDEAD[cast] ?? null, headless: false },
-    ...{ feral: false, clawing: 0 },
+    ...{ feral: false, clawing: 0, stunt: null, hasty: 0 },
     clock: Infinity,
     ...{ gag: null, fatal: "torso", killer: null, foe: null },
     ...{ human: brain === null, remote: false },
@@ -157,6 +164,7 @@ export function revive(fighter: Fighter, spot: Spot): void {
   fighter.alive = true;
   fighter.headless = false;
   fighter.clawing = 0;
+  fighter.hasty = 0;
   fighter.since = 0;
   fighter.hurtAge = Infinity;
   fighter.safe = FIGHT.safe;
