@@ -48,6 +48,7 @@ import { tuftsOf } from "./grass";
 import { SHAPES } from "./shapes";
 import { storeyAt } from "./storeys";
 import { breaks } from "./breakables";
+import { isExtra } from "./extras";
 
 /** On garde ce qui est du côté négatif : a·x + b·y + c·z ≤ d, dans le repère de la pièce */
 export type Plane = readonly [a: number, b: number, c: number, d: number];
@@ -190,7 +191,8 @@ class Placer {
     }
     this.placed.push(...placeHouses(plan, this.cut, this.leaves));
     plan.things?.forEach((thing, at) => {
-      if (this.leaves || !breaks(thing)) {
+      // (les figurants bougent : render/extras/)
+      if (!isExtra(thing) && (this.leaves || !breaks(thing))) {
         this.thing(thing, at);
       }
     });

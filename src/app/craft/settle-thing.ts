@@ -9,6 +9,7 @@ import {
 } from "./blueprint";
 import { round, storey } from "./contents";
 import { atop, footing, groundUnder, landIn } from "./earth";
+import { crowded, extraIn } from "./extras";
 import { LAMPS } from "./lamps";
 import { GROUND, type Lattice } from "./lattice";
 import { type ObjectSpec, objectOf, tableOf } from "./objects";
@@ -66,6 +67,9 @@ const SILL = 1.6;
 const [LOW, UNDER] = [0.5, 0.9];
 /** Ce qui se traverse tourne plus finement (degrés) */
 const FINE = 15;
+/** Il ne tourne que par quarts de tour, comme ses blocs ; une personne est aussi large de partout */
+export const isSquare = (piece: string): boolean =>
+  !!SHAPES[piece] && !extraIn(piece);
 /** Un objet au mur : si près de sa hauteur habituelle, il y va ; sinon, de cran en cran (m) */
 const [USUAL, NOTCH] = [0.15, 0.1];
 /** Une marche du terrain : on se range d'un côté ou de l'autre (m) */
@@ -113,7 +117,7 @@ class Held {
   ) {
     const { scale = 1, turn } = options;
     this.scale = scale;
-    const step = SHAPES[spec.id] ? 90 : FINE;
+    const step = isSquare(spec.id) ? 90 : FINE;
     this.turn = turn === null ? null : degrees(Math.round(turn / step) * step);
     // (en haut d'un grand hall, un mur a ses propres fenêtres : celles de son étage)
     let { level } = at;
@@ -465,6 +469,9 @@ function refusal(
 ): ThingRefusal | null {
   if (own < 0 && (lattice.plan.things?.length ?? 0) >= MOST_THINGS) {
     return "full";
+  }
+  if (crowded(lattice.plan.things ?? [], thing.piece, own)) {
+    return "crowd";
   }
   if (loose) {
     return "wall";

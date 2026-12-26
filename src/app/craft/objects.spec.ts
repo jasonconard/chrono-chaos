@@ -3,6 +3,7 @@ import { readdirSync } from "node:fs";
 import { LAMPS } from "./lamps";
 import { OBJECTS, objectOf } from "./objects";
 import { ERAS } from "./blueprint";
+import { EXTRAS } from "./extras";
 import { PIECES } from "./pieces";
 import { SHAPES } from "./shapes";
 
@@ -10,7 +11,8 @@ const ids = OBJECTS.map(({ id }) => id);
 
 describe("les objets à poser", () => {
   it("chaque objet du kit a sa fiche, et une seule", () => {
-    expect([...ids].sort()).toEqual([...PIECES].sort());
+    const extras = EXTRAS.map(({ id }) => id);
+    expect([...ids].sort()).toEqual([...PIECES, ...extras].sort());
     expect(new Set(ids).size).toBe(ids.length);
     expect(objectOf("comptoir")?.name).toBe("Comptoir");
     expect(objectOf("licorne")).toBeUndefined();
@@ -25,7 +27,9 @@ describe("les objets à poser", () => {
   });
 
   it("dit son univers, comme son nom", () => {
-    for (const { id, era } of OBJECTS) {
+    // (les figurants sont de tous les univers)
+    const all = OBJECTS.filter(({ family }) => family !== "extras");
+    for (const { id, era } of all) {
       const [first, rest] = id.split("/");
       expect([id, era]).toEqual([id, rest ? first : undefined]);
       expect(!era || ERAS.includes(era)).toBe(true);

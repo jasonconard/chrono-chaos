@@ -5,7 +5,8 @@ type More = Pick<ObjectSpec, "leans" | "back" | "up" | "table">;
 
 /** La fiche d'un objet, réglée à la main en le regardant ; le reste vient du kit (sizes.ts) */
 export type Row = readonly [id: string, name: string, hold?: Hold, more?: More];
-export type Rows = Readonly<Record<Family, readonly Row[]>>;
+/** (les figurants ne viennent d'aucun kit : extras.ts) */
+export type Rows = Readonly<Record<Exclude<Family, "extras">, readonly Row[]>>;
 
 /** Au sol, le dos à un mur s'il y en a un tout près */
 export const against = (back: Side, more: More = {}): More => ({

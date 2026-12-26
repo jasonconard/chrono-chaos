@@ -7,12 +7,12 @@ import { type ObjectSpec, objectOf } from "../../craft/objects";
 import {
   type Snap,
   type ThingRefusal,
+  isSquare,
   liftOf,
   settleThing,
 } from "../../craft/settle-thing";
 import { type Ray, storeyOf } from "../../craft/pick";
 import { latticeFor } from "../../craft/retouch";
-import { SHAPES } from "../../craft/shapes";
 import {
   addThing,
   moveThing,
@@ -62,6 +62,7 @@ const REFUSED: Readonly<Record<ThingRefusal, string>> = {
   door: "Il boucherait le passage",
   stairs: "Il boucherait l’escalier",
   full: "La carte est pleine",
+  crowd: "Il n’en faut pas plus",
 };
 const SNAPPED: Readonly<Record<Exclude<Snap, null>, string>> = {
   middle: "Centré sur le mur",
@@ -71,7 +72,7 @@ const SNAPPED: Readonly<Record<Exclude<Snap, null>, string>> = {
   top: "Posé dessus",
   grid: "Posé au sol",
 };
-/** Un appui sur « Tourner » : un quart pour un solide, un huitième pour le reste (degrés) */
+/** Un appui sur « Tourner » : un quart pour un meuble, un huitième pour le reste (degrés) */
 const EIGHTH = 45;
 /** Sous le plafond (m) */
 const SLAB = 0.4;
@@ -383,4 +384,4 @@ export class DecorState {
 }
 
 const spun = ({ piece, turn = 0 }: Thing): number =>
-  (turn + (SHAPES[piece] ? 90 : EIGHTH)) % 360;
+  (turn + (isSquare(piece) ? 90 : EIGHTH)) % 360;

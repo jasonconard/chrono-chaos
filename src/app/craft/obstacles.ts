@@ -23,10 +23,17 @@ import { overlaps, placed, solidsOf } from "./thing-box";
 
 /**
  * Pourquoi un objet ne tient pas là ; `uneven` : le sol est trop penché, ou au bord d'une
- * falaise ; `full` : la carte n'en garde pas davantage
+ * falaise ; `full` : la carte n'en garde pas davantage ; `crowd` : elle a assez de figurants
  */
 export type ThingRefusal =
-  "outside" | "uneven" | "wall" | "taken" | "door" | "stairs" | "full";
+  | "outside"
+  | "uneven"
+  | "wall"
+  | "taken"
+  | "door"
+  | "stairs"
+  | "full"
+  | "crowd";
 
 /** Libre devant une porte ou une arche, de chaque côté (m) */
 export const DOORWAY = 0.9;
