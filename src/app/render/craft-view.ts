@@ -4,12 +4,9 @@ import {
   Group,
   Mesh,
   MeshLambertNodeMaterial,
-  NearestFilter,
   type Node,
   type Object3D,
-  SRGBColorSpace,
   type Texture,
-  TextureLoader,
 } from "three/webgpu";
 import {
   attribute,
@@ -21,7 +18,7 @@ import {
   vec3,
 } from "three/tsl";
 import { BRIGHT, shine } from "../craft/bake";
-import type { Blueprint, Thing } from "../craft/blueprint";
+import type { Blueprint, Era, Thing } from "../craft/blueprint";
 import { breaks } from "../craft/breakables";
 import { shiftOf } from "../craft/build-room";
 import { CRAG } from "../craft/cliffs";
@@ -29,19 +26,21 @@ import { readKit } from "../craft/kit";
 import { Lattice } from "../craft/lattice";
 import { Nearby, Veil, changesOf, orderOf, sameShell } from "../craft/retouch";
 import { eraOf } from "../craft/rims";
+import { covers, erasOf, layoutOf } from "../craft/sheets";
 import { soilMap } from "../craft/soil-map";
 import { type Zone, squareOf } from "../craft/weld";
 import type { Baked } from "../craft/workshop";
 import type { Craft } from "../game/craft";
 import { isLit } from "../sim/works";
 import type { World } from "../sim/world";
-import { CraftCrew, fetchKit } from "./craft-crew";
+import { CraftCrew } from "./craft-crew";
 import { CraftDoors } from "./craft-doors";
 import { CraftSky } from "./craft-sky";
 import type { Decor } from "./decor";
 import { discard, disposeTree } from "./dispose";
 import { type Horizon, horizonFor } from "./horizon";
-import { KIT } from "./kit-files";
+import { fetchKit, kitFiles } from "./kit-files";
+import { fetchSheet } from "./kit-sheet";
 import { LooseThings, type Missing, litGeometry } from "./loose-things";
 import { LAMPLIGHT } from "./moods";
 import { PaintedSoils } from "./painted-soils";
@@ -139,23 +138,31 @@ export class CraftView implements Decor {
     this.root.add(this.sky.root, ...(pools ? [pools] : []));
   }
 
-  /** `craft.baked` déjà là : ni ouvrier, ni calcul */
-  static async load(craft: Craft): Promise<CraftView> {
+  /**
+   * `craft.baked` déjà là : ni ouvrier, ni calcul ; `eras` : des univers en plus de ceux de
+   * la carte, pour y poser autre chose ensuite
+   */
+  static async load(
+    craft: Craft,
+    eras: readonly Era[] = [],
+  ): Promise<CraftView> {
     const { report, plan } = craft;
     const start = performance.now();
+    // (une carte dont une salle a changé depuis ne peut plus servir)
+    const known = craft.baked;
+    const all = [...erasOf(plan), ...eras];
+    const ready =
+      known && sameShell(known.plan, plan) && covers(known.made.layout, all)
+        ? known
+        : null;
+    const layout = ready?.made.layout ?? layoutOf(all);
     const [kit, map, horizon] = await Promise.all([
-      fetchKit(!!plan.houses?.length),
-      new TextureLoader().loadAsync(`${KIT}.webp`),
+      fetchKit(kitFiles(layout.eras, !!plan.houses?.length)),
+      fetchSheet(layout),
       horizonFor(plan),
     ]);
-    map.magFilter = NearestFilter;
-    map.colorSpace = SRGBColorSpace;
-    map.flipY = false;
     report.fetch = performance.now() - start;
-    // (une carte dont une salle a changé depuis ne peut plus servir)
-    const ready =
-      craft.baked && sameShell(craft.baked.plan, plan) ? craft.baked : null;
-    const baked = ready ?? (await bake(craft, kit));
+    const baked = ready ?? (await bake(craft, kit, layout.eras));
     const done = performance.now();
     const view = new CraftView(craft, baked, map, kit, horizon);
     await view.hang(baked);
@@ -198,11 +205,17 @@ export class CraftView implements Decor {
   /**
    * Montre cette carte tout de suite, sans refaire sa lumière : ce qui n'y est plus
    * disparaît, ce qui est neuf se dessine à part, avec `held`, ce qu'on tient. Faux si autre
-   * chose que des objets a changé : rien ne bouge, il faut recharger. La première fois lit
+   * chose que des objets a changé, ou s'il faut un univers de plus : rien ne bouge, il faut
+   * recharger. La première fois lit
    * le kit (une douzaine de ms) : à faire en arrivant, sans rien changer.
    */
   retouch(plan: Blueprint, held: readonly Thing[] = []): boolean {
-    if (this.gone || !sameShell(plan, this.last.plan)) {
+    const things = [...(plan.things ?? []), ...held];
+    if (
+      this.gone ||
+      !sameShell(plan, this.last.plan) ||
+      !covers(this.last.made.layout, erasOf({ things }))
+    ) {
       return false;
     }
     this.loose ??= this.loosen();
@@ -218,10 +231,16 @@ export class CraftView implements Decor {
 
   /**
    * Remplace les maillages par ceux-ci, un carré par image, et refait la dernière retouche.
-   * Une carte dont les salles ont changé depuis arrive trop tard : on l'ignore.
+   * Une carte dont les salles ont changé depuis arrive trop tard : on l'ignore, comme celle
+   * qui attend une autre image.
    */
   renew(baked: Baked): void {
-    if (this.gone || !sameShell(baked.plan, this.last.plan)) {
+    const [now, next] = [this.last, baked].map(({ made }) => made.layout);
+    if (
+      this.gone ||
+      !sameShell(baked.plan, this.last.plan) ||
+      now!.eras.join() !== next!.eras.join()
+    ) {
       return;
     }
     // (les étapes d'un `renew` pas fini n'ont encore rien créé)
@@ -231,7 +250,9 @@ export class CraftView implements Decor {
 
   private async hang({ plan, made, light }: Baked): Promise<void> {
     const { samples } = made;
-    const doors = await CraftDoors.load(plan, samples, light, this.painted);
+    const doors = await CraftDoors.load(
+      ...([plan, samples, light, this.painted, made.layout] as const),
+    );
     doors.onPush = (x, z) => this.onNoise?.("doors", x, z);
     this.root.add(doors.root);
     this.doors = doors;
@@ -390,6 +411,7 @@ export class CraftView implements Decor {
     const loose = new LooseThings(
       ...([readKit(this.kit), this.lattice, this.painted] as const),
       new Nearby(this.lattice, made.samples, light),
+      made.layout,
     );
     this.root.add(loose.root);
     return loose;
@@ -423,11 +445,15 @@ export class CraftView implements Decor {
 }
 
 /** Soude et éclaire cette carte, pour y jouer tout de suite ; les ouvriers repartent */
-async function bake({ plan, report }: Craft, kit: ArrayBuffer): Promise<Baked> {
+async function bake(
+  { plan, report }: Craft,
+  kit: ArrayBuffer,
+  eras: readonly Era[],
+): Promise<Baked> {
   const crew = new CraftCrew();
   try {
     const start = performance.now();
-    const baked = await crew.bake(plan, kit);
+    const baked = await crew.bake(plan, kit, eras);
     const { read, weld } = baked.made.times;
     const light = performance.now() - start - read - weld;
     Object.assign(report, { read, weld, light, workers: crew.size });

@@ -14,11 +14,13 @@ const settle = () => new Promise((done) => setTimeout(done));
 /** Une équipe qui ne finit que quand on le lui dit */
 class Team {
   readonly plans: Blueprint[] = [];
+  readonly eras: (readonly string[])[] = [];
   gone = false;
   finish: (error?: string) => void = () => undefined;
-  bake(plan: Blueprint): Promise<Baked> {
+  bake(plan: Blueprint, _: ArrayBuffer, eras: readonly string[]) {
     this.plans.push(plan);
-    return new Promise((resolve, reject) => {
+    this.eras.push(eras);
+    return new Promise<Baked>((resolve, reject) => {
       this.finish = (error) =>
         error
           ? reject(new Error(error))
@@ -32,18 +34,18 @@ class Team {
 
 const start = () => {
   const teams: Team[] = [];
-  let loads = 0;
+  const loads: (readonly string[])[] = [];
   const relight = new Relight(
     () => {
       teams.push(new Team());
       return teams.at(-1) as unknown as CraftCrew;
     },
-    async () => {
-      loads++;
+    async (files) => {
+      loads.push(files);
       return kit;
     },
   );
-  return { teams, relight, loads: () => loads };
+  return { teams, relight, loads };
 };
 const plans = Array.from({ length: 10 }, (_, k) => ({
   ...{ ...SAMPLES.petite, name: `Essai ${k}` },
@@ -65,8 +67,23 @@ describe("la lumière refaite pendant la visite", () => {
     ]);
     expect(teams).toHaveLength(1);
     expect(teams[0]!.plans).toEqual([plans[0], plans[9]]);
-    expect(loads()).toBe(1);
+    expect(loads).toHaveLength(1);
     expect(teams[0]!.gone).toBe(false);
+  });
+
+  it("garde les univers de la visite, même s'ils ne sont plus sur la carte", async () => {
+    const { teams, relight, loads } = start();
+    for (const eras of [["town"], ["town", "tower"], ["tower"]] as const) {
+      const asked = relight.ask(plans[0]!, eras);
+      await settle();
+      teams[0]!.finish();
+      await asked;
+    }
+    expect(teams[0]!.eras).toEqual([["town"], ["town", "tower"], ["tower"]]);
+    const [western, tower] = ["western", "tower"].map(
+      (name) => `assets/kit/${name}.glb`,
+    );
+    expect(loads).toEqual([[western], [western, tower]]);
   });
 
   it("s'arrête au milieu, sans laisser d'ouvrier", async () => {

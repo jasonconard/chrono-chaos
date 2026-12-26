@@ -6,13 +6,10 @@ import {
   HemisphereLight,
   Mesh,
   MeshLambertNodeMaterial,
-  NearestFilter,
   type Node,
   PerspectiveCamera,
   Scene,
-  SRGBColorSpace,
   type Texture,
-  TextureLoader,
   Vector3,
   Vector4,
 } from "three/webgpu";
@@ -43,10 +40,12 @@ import { CRAG } from "../craft/cliffs";
 import type { Model } from "../craft/model";
 import type { Ray } from "../craft/pick";
 import type { Relief } from "../craft/relief";
+import { layoutOf } from "../craft/sheets";
 import type { Zone } from "../craft/weld";
 import { CarriedView } from "./carried-view";
-import { KIT } from "./kit-files";
+import { Coats } from "./coats";
 import { discard, disposeTree } from "./dispose";
+import { fetchSheet } from "./kit-sheet";
 import { type Carried, type Ghost, Marks, type Volume } from "./marks";
 import { type Hour, MODEL_LIGHTS } from "./moods";
 import { FOV, Orbit } from "./orbit";
@@ -71,6 +70,8 @@ const EARTH = new Vector3(0.84, 0.65, 0.47);
 const SOIL = new Vector3(0.74, 0.76, 0.8);
 /** Et leur roche aussi */
 const CLIFF = vec3(0.86, 0.86, 0.9);
+/** Une carte western : la planche qu'il faut presque toujours */
+const PLAIN = layoutOf(["town"]);
 /** Les creux tirent vers le bleu du ciel */
 const COOL = vec3(0.86, 0.92, 1.12);
 
@@ -90,7 +91,12 @@ export class ScaleModel {
   private readonly resize = new ResizeObserver(() => this.fit());
   private body = new Group();
   private readonly held: CarriedView;
-  private readonly paint: MeshLambertNodeMaterial;
+  /** Les matières de ses murs et de ses objets, selon les univers mélangés */
+  private readonly coats = new Coats((map) =>
+    this.material(texture(map, uv()).rgb),
+  );
+  /** La dernière maquette demandée : une autre a pu arriver pendant qu'une image se chargeait */
+  private turn = 0;
   private readonly sand: MeshLambertNodeMaterial;
   private readonly water = poolMatter(true);
   private readonly crag: MeshLambertNodeMaterial;
@@ -106,7 +112,6 @@ export class ScaleModel {
   private fittings: Matters | null = null;
   /** Rien d'eux au-dessus de l'étage regardé (m) */
   private readonly top = uniform(0);
-  private readonly maps: readonly Texture[];
   /** La matière du terrain suit l'horizon de la carte (soils.ts) */
   private horizon: Era = "town";
   private readonly soil = texture(soilOf("town"), positionWorld.xz.div(2));
@@ -134,12 +139,8 @@ export class ScaleModel {
     forceWebGL = false,
   ): Promise<ScaleModel> {
     const [gpu, map] = await Promise.all([
-      createRenderer(canvas, forceWebGL),
-      new TextureLoader().loadAsync(`${KIT}.webp`),
+      ...([createRenderer(canvas, forceWebGL), fetchSheet(PLAIN)] as const),
     ]);
-    map.magFilter = NearestFilter;
-    map.colorSpace = SRGBColorSpace;
-    map.flipY = false;
     return new ScaleModel(canvas, orbit, gpu, map);
   }
 
@@ -149,11 +150,10 @@ export class ScaleModel {
     private readonly gpu: CreatedRenderer,
     map: Texture,
   ) {
-    this.maps = [map];
-    this.paint = this.material(texture(map, uv()).rgb);
+    this.coats.put(PLAIN, map);
     this.sand = this.material(this.soil.rgb.mul(this.tint));
     this.crag = this.material(this.cliff.rgb.mul(CLIFF));
-    this.held = new CarriedView(this.paint, geometryOf, () => this.wake());
+    this.held = new CarriedView(this.coats, geometryOf, () => this.wake());
     this.scene.add(this.sky, this.sun, this.body);
     this.scene.add(this.held.root, this.marks.root);
     this.light("dusk");
@@ -165,9 +165,15 @@ export class ScaleModel {
     this.fit();
   }
 
-  /** Remplace la maquette ; l'ancienne reste à l'écran jusque-là. `relief` : pour ses eaux */
-  show(model: Model, relief?: Relief): void {
-    if (this.gone) {
+  /**
+   * Remplace la maquette ; l'ancienne reste à l'écran jusque-là. `relief` : pour ses eaux.
+   * Tout de suite, sauf s'il faut l'image d'un univers de plus.
+   */
+  async show(model: Model, relief?: Relief): Promise<void> {
+    const turn = ++this.turn;
+    const { layout } = model;
+    const coat = this.coats.get(layout) ?? (await this.coats.fetch(layout));
+    if (this.gone || turn !== this.turn) {
       return;
     }
     const { zones, ground, rock, shift, shown, hour, horizon, glow } = model;
@@ -175,7 +181,7 @@ export class ScaleModel {
     // (tout se compte dans le repère de la carte : rien ne saute quand elle grandit)
     body.position.set(-shift[0], 0, -shift[1]);
     zones.forEach((zone, i) =>
-      body.add(new Mesh(geometryOf(zone, glow?.[i]), this.paint)),
+      body.add(new Mesh(geometryOf(zone, glow?.[i]), coat.matter)),
     );
     // (dans l'ordre de `glow` : les carrés, le terrain, puis sa roche)
     const land = [
@@ -195,6 +201,8 @@ export class ScaleModel {
     this.clear();
     this.body = body;
     this.scene.add(body);
+    this.held.base = layout;
+    this.coats.keep([layout, ...this.held.worn]);
     this.floor.value = shown.level * STOREY;
     this.deep.value =
       (shown.level === 0 ? model.low : shown.level * STOREY) - 0.06;
@@ -273,9 +281,10 @@ export class ScaleModel {
     this.fittings?.sheet.material.dispose();
     this.patches?.soils.dispose();
     this.patches?.matter.dispose();
-    const { paint, sand, crag, water, soil, cliff, maps } = this;
-    [paint, sand, crag, water, soil.value, cliff.value, ...maps].forEach(
-      (one) => one.dispose(),
+    this.coats.dispose();
+    const { sand, crag, water, soil, cliff } = this;
+    [sand, crag, water, soil.value, cliff.value].forEach((one) =>
+      one.dispose(),
     );
     this.gpu.renderer.dispose();
   }

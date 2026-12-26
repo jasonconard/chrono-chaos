@@ -1,11 +1,14 @@
 import { STRIDE } from "../craft/bake";
-import type { Blueprint } from "../craft/blueprint";
+import type { Blueprint, Era } from "../craft/blueprint";
 import type { Fault, Report } from "../craft/check";
 import type { Wish } from "../craft/invent";
 import type { Model, Shown } from "../craft/model";
+import { erasOf } from "../craft/sheets";
 import type { Assembly, Baked, Job } from "../craft/workshop";
-import { KIT, KIT_HOUSES } from "./kit-files";
+import { fetchKit, kitFiles } from "./kit-files";
 import { craftMood } from "./moods";
+
+type Assemble = Extract<Job, { readonly type: "assemble" }>;
 
 /** Points d'un morceau : assez petits pour que les ouvriers finissent ensemble */
 const SLICE = 3000;
@@ -19,8 +22,8 @@ const hire = () =>
  */
 export class CraftCrew {
   private readonly workers: readonly Worker[];
-  /** Le premier a reçu le kit, et le garde */
-  private stocked = false;
+  /** Le kit que le premier a reçu, et garde */
+  private given: ArrayBuffer | null = null;
 
   /** Remplacé dans les tests */
   constructor(make: () => Worker = hire) {
@@ -46,20 +49,26 @@ export class CraftCrew {
     await Promise.all(this.workers.map((worker) => this.ask(worker, job)));
   }
 
-  /** Soude la carte, puis l'éclaire du même soleil que l'ombre en temps réel (stage.ts) */
-  async bake(plan: Blueprint, kit: ArrayBuffer): Promise<Baked> {
-    const made = await this.assemble(plan, kit);
+  /**
+   * Soude la carte, puis l'éclaire du même soleil que l'ombre en temps réel (stage.ts) ;
+   * `eras` : des univers en plus des siens, pour y poser autre chose ensuite
+   */
+  async bake(
+    plan: Blueprint,
+    kit: ArrayBuffer,
+    eras: readonly Era[] = [],
+  ): Promise<Baked> {
+    const made = await this.assemble({ type: "assemble", plan, eras }, kit);
     const [x, y, z] = craftMood(plan.mood).from;
     const far = Math.hypot(x, y, z);
     const light = await this.light(made, [x / far, y / far, z / far]);
     return { plan, made, light };
   }
 
-  private assemble(plan: Blueprint, kit: ArrayBuffer): Promise<Assembly> {
-    const job: Job = { type: "assemble", plan };
-    const first = !this.stocked;
-    this.stocked = true;
-    return this.ask(this.workers[0]!, first ? { ...job, kit } : job);
+  private assemble(job: Assemble, kit: ArrayBuffer): Promise<Assembly> {
+    const known = this.given === kit;
+    this.given = kit;
+    return this.ask(this.workers[0]!, known ? job : { ...job, kit });
   }
 
   /** La lumière de chaque point : 8 nombres, voir bake.ts */
@@ -108,20 +117,6 @@ interface Order {
   reject(error: unknown): void;
 }
 
-/** Le kit, puis ses bâtiments s'il en faut, bout à bout (readKit, dans kit.ts) */
-export async function fetchKit(houses = true): Promise<ArrayBuffer> {
-  const files = await Promise.all(
-    [KIT, ...(houses ? [KIT_HOUSES] : [])].map(async (name) => {
-      const answer = await fetch(`${name}.glb`);
-      if (!answer.ok) {
-        throw new Error(`Le kit ne se charge pas (${answer.status})`);
-      }
-      return answer.arrayBuffer();
-    }),
-  );
-  return files.length === 1 ? files[0]! : new Blob(files).arrayBuffer();
-}
-
 /**
  * L'ouvrier de l'éditeur : il refait la maquette à chaque geste, puis répare et contrôle
  * la carte quand aucune maquette n'attend ; il en invente aussi. Une seule demande en cours, une seule de chaque sorte
@@ -130,8 +125,8 @@ export async function fetchKit(houses = true): Promise<ArrayBuffer> {
  */
 export class ModelMaker {
   private worker: Worker | null = null;
-  /** Il a reçu le kit, et le garde */
-  private stocked = false;
+  /** Les fichiers du kit qu'il a reçus, et garde */
+  private stocked: readonly string[] = [];
   private now: Order | null = null;
   private readonly next = new Map<Job["type"], Order>();
   private gone = false;
@@ -139,7 +134,7 @@ export class ModelMaker {
   /** Remplacés dans les tests */
   constructor(
     private readonly make: () => Worker = hire,
-    private readonly load: () => Promise<ArrayBuffer> = fetchKit,
+    private readonly load: typeof fetchKit = fetchKit,
   ) {}
 
   /** Nul : une demande plus récente l'a remplacée avant qu'elle commence */
@@ -207,7 +202,7 @@ export class ModelMaker {
         // (un ouvrier qui a échoué est remplacé : on ne sait pas ce qu'il sait encore)
         this.worker?.terminate();
         this.worker = null;
-        this.stocked = false;
+        this.stocked = [];
         order.reject(error);
       }
       this.now = null;
@@ -215,13 +210,19 @@ export class ModelMaker {
   }
 
   private async build(job: Job): Promise<unknown> {
+    const files = new Set(this.stocked);
+    if (job.type === "model") {
+      // (on peut y poser un bâtiment à tout moment)
+      kitFiles(erasOf(job.plan), true).forEach((name) => files.add(name));
+    }
+    const names = [...files];
     const kit =
-      job.type === "model" && !this.stocked ? await this.load() : undefined;
+      names.length > this.stocked.length ? await this.load(names) : undefined;
     if (this.gone) {
       return null;
     }
     const worker = (this.worker ??= this.make());
-    this.stocked ||= !!kit;
+    this.stocked = names;
     return new Promise((resolve, reject) => {
       worker.onmessage = ({ data }: MessageEvent<unknown>) => resolve(data);
       worker.onerror = (event) => reject(new Error(event.message));

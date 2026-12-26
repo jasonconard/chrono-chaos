@@ -1,9 +1,12 @@
-import type { Blueprint } from "../craft/blueprint";
+import type { Blueprint, Era } from "../craft/blueprint";
+import { erasOf } from "../craft/sheets";
 import type { Baked } from "../craft/workshop";
-import { CraftCrew, fetchKit } from "./craft-crew";
+import { CraftCrew } from "./craft-crew";
+import { fetchKit, kitFiles } from "./kit-files";
 
 interface Order {
   readonly plan: Blueprint;
+  readonly eras: readonly Era[];
   resolve(baked: Baked | null): void;
   reject(error: unknown): void;
 }
@@ -14,7 +17,9 @@ interface Order {
  */
 export class Relight {
   private crew: CraftCrew | null = null;
+  /** Le kit, et les fichiers qui le font : il en vient d'autres avec un univers de plus */
   private kit: ArrayBuffer | null = null;
+  private files: readonly string[] = [];
   private now: Order | null = null;
   private next: Order | null = null;
   private gone = false;
@@ -22,20 +27,20 @@ export class Relight {
   /** Remplacés dans les tests */
   constructor(
     private readonly make: () => CraftCrew = () => new CraftCrew(),
-    private readonly load: (houses: boolean) => Promise<ArrayBuffer> = fetchKit,
+    private readonly load: typeof fetchKit = fetchKit,
   ) {}
 
   /**
    * Nul : une demande plus récente l'a remplacée, ou on a tout arrêté. Une carte impossible
-   * échoue, et n'empêche pas la suivante.
+   * échoue, et n'empêche pas la suivante. `eras` : les univers de la visite, en plus.
    */
-  ask(plan: Blueprint): Promise<Baked | null> {
+  ask(plan: Blueprint, eras: readonly Era[] = []): Promise<Baked | null> {
     if (this.gone) {
       return Promise.resolve(null);
     }
     return new Promise((resolve, reject) => {
       this.next?.resolve(null);
-      this.next = { plan, resolve, reject };
+      this.next = { plan, eras, resolve, reject };
       void this.toil();
     });
   }
@@ -54,15 +59,13 @@ export class Relight {
       const order = this.next;
       [this.now, this.next] = [order, null];
       try {
-        const kit = (this.kit ??= await this.load(
-          // (une visite ne pose pas de bâtiment)
-          !!order.plan.houses?.length,
-        ));
+        const { plan, eras } = order;
+        const kit = await this.stock(plan, eras);
         if (this.gone) {
           return;
         }
         this.crew ??= this.make();
-        order.resolve(await this.crew.bake(order.plan, kit));
+        order.resolve(await this.crew.bake(plan, kit, eras));
       } catch (error) {
         // (on ne sait pas où en sont les autres ouvriers : on les remplace tous)
         this.crew?.dismiss();
@@ -71,5 +74,22 @@ export class Relight {
       }
       this.now = null;
     }
+  }
+
+  /** Le kit de cette carte ; le même tant qu'il suffit */
+  private async stock(
+    plan: Blueprint,
+    eras: readonly Era[],
+  ): Promise<ArrayBuffer> {
+    const files = new Set(this.files);
+    kitFiles([...erasOf(plan), ...eras], !!plan.houses?.length).forEach(
+      (name) => files.add(name),
+    );
+    if (!this.kit || files.size > this.files.length) {
+      const names = [...files];
+      this.kit = await this.load(names);
+      this.files = names;
+    }
+    return this.kit;
   }
 }

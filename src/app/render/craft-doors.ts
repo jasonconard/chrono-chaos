@@ -7,7 +7,7 @@ import {
   Mesh,
 } from "three/webgpu";
 import { BRIGHT, STRIDE, type Samples, TONE } from "../craft/bake";
-import type { Blueprint } from "../craft/blueprint";
+import type { Blueprint, Era } from "../craft/blueprint";
 import { shiftOf } from "../craft/build-room";
 import {
   type Doorway,
@@ -16,33 +16,41 @@ import {
   doorsOf,
   lightAround,
 } from "../craft/doors";
-import { DRESSES } from "../craft/dresses";
+import { type Dress, DRESSES } from "../craft/dresses";
 import { readKit } from "../craft/kit";
 import { Lattice } from "../craft/lattice";
+import type { Layout } from "../craft/sheets";
 import { type Zone, weld } from "../craft/weld";
 import type { Fighter } from "../sim/fighter";
-import { KIT } from "./kit-files";
+import { fetchKit, kitFiles } from "./kit-files";
 import { SwingDoors } from "./swing-doors";
 
 /** Passages dessinés d'un coup : deux battants chacun, 64 copies au plus (racks.ts) */
 const SET = 32;
 
-let known: Promise<Zone> | null = null;
-/** Le battant du kit, qu'on ne va chercher qu'une fois, et seulement s'il sert */
-function leafZone(): Promise<Zone> {
-  known ??= fetch(`${KIT}.glb`)
-    .then((answer) => answer.arrayBuffer())
-    .then((file) => {
-      const dress = DRESSES["saloon"]!;
+/** L'habillage dont un battant prend les couleurs, dans chaque univers */
+const leafDress = (era: Era): Dress =>
+  Object.values(DRESSES).find((dress) => dress.era === era) ??
+  DRESSES["saloon"]!;
+
+const known = new Map<string, Promise<Zone>>();
+/** Le battant d'un univers, qu'on ne va chercher qu'une fois, et seulement s'il sert */
+function leafZone(era: Era, layout: Layout): Promise<Zone> {
+  const key = [era, ...layout.eras].join();
+  let leaf = known.get(key);
+  if (!leaf) {
+    leaf = fetchKit(kitFiles([era], false)).then((file) => {
       const place = { x: 0, y: 0, z: 0, turn: 0 };
-      return weld([{ piece: "battant", ...place, dress }], readKit(file))[0]!;
-    })
-    .catch((error: unknown) => {
-      known = null;
-      throw error;
+      const one = { piece: "battant", ...place, dress: leafDress(era) };
+      return weld([one], readKit(file), Infinity, layout)[0]!;
     });
-  return known;
+    known.set(key, leaf);
+    leaf.catch(() => known.delete(key));
+  }
+  return leaf;
 }
+
+const eraOfDoor = ({ era }: Doorway): Era => era ?? "town";
 
 /** Des battants pareils, et la lumière de chacun : elle va avec la copie, pas avec la forme */
 interface Batch {
@@ -65,29 +73,33 @@ export class CraftDoors {
 
   private constructor(
     doors: readonly Doorway[],
-    leaf: Zone | null,
+    leaves: ReadonlyMap<Era, Zone>,
     matter: Material,
   ) {
     // (ceux des bâtiments sont plus grands : ils se dessinent ensemble)
-    const sets = [false, true].flatMap((tall) => {
-      const same = doors.filter((door) => !!door.tall === tall);
-      return Array.from({ length: Math.ceil(same.length / SET) }, (_, k) =>
-        same.slice(SET * k, SET * (k + 1)),
-      );
-    });
-    this.batches = leaf ? sets.map((set) => batchOf(set, leaf, matter)) : [];
+    this.batches = [...leaves].flatMap(([era, leaf]) =>
+      [false, true].flatMap((tall) => {
+        const same = doors.filter(
+          (door) => !!door.tall === tall && eraOfDoor(door) === era,
+        );
+        return Array.from({ length: Math.ceil(same.length / SET) }, (_, k) =>
+          batchOf(same.slice(SET * k, SET * (k + 1)), leaf, matter),
+        );
+      }),
+    );
     for (const { swing } of this.batches) {
       swing.onPush = (x, z) => this.onPush?.(x, z);
       this.root.add(swing.root);
     }
   }
 
-  /** `matter` : la matière de la carte (craft-view.ts) */
+  /** `matter` : la matière de la carte (craft-view.ts), et `layout` l'image dont elle vient */
   static async load(
     plan: Blueprint,
     samples: Samples,
     light: Float32Array,
     matter: Material,
+    layout: Layout,
   ): Promise<CraftDoors> {
     const lattice = new Lattice(plan);
     const [dx, dz] = shiftOf(lattice);
@@ -95,8 +107,11 @@ export class CraftDoors {
       ...door,
       ...{ x: door.x + dx, z: door.z + dz },
     }));
-    const leaf = doors.length > 0 ? await leafZone() : null;
-    const made = new CraftDoors(doors, leaf, matter);
+    const eras = [...new Set(doors.map(eraOfDoor))];
+    const leaves = await Promise.all(
+      eras.map(async (era) => [era, await leafZone(era, layout)] as const),
+    );
+    const made = new CraftDoors(doors, new Map(leaves), matter);
     made.shine(samples, light);
     return made;
   }

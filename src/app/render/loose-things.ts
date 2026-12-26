@@ -14,6 +14,7 @@ import type { Lattice } from "../craft/lattice";
 import { type Placed, placeThing } from "../craft/place-pieces";
 import type { Nearby } from "../craft/retouch";
 import { SHAPES } from "../craft/shapes";
+import type { Layout } from "../craft/sheets";
 import { type Zone, weld } from "../craft/weld";
 import { casts } from "../craft/workshop";
 import { discard } from "./dispose";
@@ -63,6 +64,8 @@ export class LooseThings {
     private readonly matter: Material,
     /** La lumière de la carte, à changer quand elle est refaite */
     public nearby: Nearby,
+    /** Où est chaque planche dans l'image de `matter` */
+    private readonly layout: Layout,
   ) {}
 
   /** Montre ceux-ci, et seulement ceux-ci ; un maillage qui convient déjà ressert */
@@ -117,7 +120,10 @@ export class LooseThings {
     let form = forms.find((one) => fits(one, placed));
     if (!form) {
       const origin = { x: 0, y: 0, z: 0, turn: 0 };
-      const [zone] = weld([{ ...placed, ...origin }], this.kit, Infinity);
+      const [zone] = weld(
+        ...([[{ ...placed, ...origin }], this.kit] as const),
+        ...([Infinity, this.layout] as const),
+      );
       forms.push((form = { ...placed, zone: zone! }));
     }
     const { zone } = form;

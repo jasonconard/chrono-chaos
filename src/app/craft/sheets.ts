@@ -102,12 +102,16 @@ export function isLitAt(px: number, py: number, layout: Layout): boolean {
   );
 }
 
+/** Cette image a-t-elle tout ce qu'il faut pour ces univers ? */
+export const covers = ({ at }: Layout, eras: readonly Era[]): boolean =>
+  eras.every((era) => at[era] || !KITS[era]);
+
 /** Les univers dont une carte a besoin ; le western d'abord, toujours là */
 export function erasOf({
-  halls,
+  halls = [],
   things = [],
   signs = [],
-}: Pick<Blueprint, "halls" | "things" | "signs">): readonly Era[] {
+}: Partial<Pick<Blueprint, "halls" | "things" | "signs">>): readonly Era[] {
   const found = new Set<Era>(["town"]);
   for (const hall of halls) {
     const { era, paints } = dressOf(hall);

@@ -41,7 +41,7 @@ export const BOARDS = new InjectionToken<Boards>("La maquette", {
         show: async (plan, shown) => {
           const made = await maker.ask(plan, shown);
           if (made) {
-            model.show(made, reliefOf(plan));
+            await model.show(made, reliefOf(plan));
           }
           return made && made.triangles;
         },

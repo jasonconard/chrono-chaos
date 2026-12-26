@@ -7,7 +7,7 @@ import {
   direct,
   samplesOf,
 } from "./bake";
-import { type Blueprint, SLAB, STOREY } from "./blueprint";
+import { type Blueprint, type Era, SLAB, STOREY } from "./blueprint";
 import { buildRoom, settle, shiftOf } from "./build-room";
 import { type Fault, inspect } from "./check";
 import { landOf } from "./cliffs";
@@ -22,7 +22,8 @@ import { type Placed, placePieces } from "./place-pieces";
 import { repair, repairAll } from "./repair";
 import { SHAPES } from "./shapes";
 import { Tracer } from "./tracer";
-import { type Zone, weld } from "./weld";
+import { type Layout, erasOf, layoutOf } from "./sheets";
+import { ZONE, type Zone, weld } from "./weld";
 import type { Block } from "../sim/room";
 
 type Sun = readonly [number, number, number];
@@ -36,7 +37,7 @@ export type Job =
       readonly type: "model";
       readonly plan: Blueprint;
       readonly shown: Shown;
-      /** La première fois seulement : l'ouvrier le garde */
+      /** Quand il change seulement : l'ouvrier le garde */
       readonly kit?: ArrayBuffer;
     }
   | {
@@ -53,8 +54,10 @@ export type Job =
   | {
       readonly type: "assemble";
       readonly plan: Blueprint;
-      /** La première fois seulement, comme pour la maquette */
+      /** Quand il change seulement, comme pour la maquette */
       readonly kit?: ArrayBuffer;
+      /** Des univers en plus de ceux de la carte, pour y poser autre chose */
+      readonly eras?: readonly Era[];
     }
   | {
       readonly type: "scene";
@@ -70,6 +73,8 @@ export type Job =
 
 export interface Assembly extends Sampling {
   readonly zones: readonly Zone[];
+  /** Où est chaque planche dans l'image que ces maillages attendent (sheets.ts) */
+  readonly layout: Layout;
   /** Le terrain, avec sa propre matière ; dans `of`, il suit les zones */
   readonly ground: Zone;
   /** La roche de ses flancs, s'il est sculpté : la dernière de `of` */
@@ -226,18 +231,23 @@ function shadeOf(
   return { places, index, spans: Uint32Array.from(spans) };
 }
 
-/** `now` : l'heure (ms), que la partie pure ne connaît pas ; `start` : quand on a commencé */
+/**
+ * `now` : l'heure (ms), que la partie pure ne connaît pas ; `start` : quand on a commencé ;
+ * `eras` : des univers en plus de ceux de la carte
+ */
 export function assemble(
   plan: Blueprint,
   kit: Kit,
   now: () => number,
   start = now(),
+  eras: readonly Era[] = [],
 ): Assembly {
+  const layout = layoutOf([...erasOf(plan), ...eras]);
   const lattice = new Lattice(plan);
   const read = now();
   const { blocks } = buildRoom(plan, lattice);
   const placed = placePieces(lattice);
-  const zones = weld(placed, kit);
+  const zones = weld(placed, kit, ZONE, layout);
   const { ground, rock } = landOf(lattice);
   const [fine] = weld(
     placed.filter((one) => casts(lattice, one)),
@@ -249,7 +259,7 @@ export function assemble(
   const land = rock ? [ground, rock] : [ground];
   const sampling = samplesOf([...zones, ...land], new Tracer(blocks));
   return {
-    ...{ zones, ground, rock, blocks, ...sampling },
+    ...{ zones, layout, ground, rock, blocks, ...sampling },
     shade: shadeOf(fine, solid, owners, rock),
     lamps: lampsOf(plan, shiftOf(lattice)),
     times: { read: read - start, weld: now() - read },
@@ -311,7 +321,7 @@ export function work(
       if (job.kit) {
         kit = readKit(job.kit);
       }
-      const made = assemble(job.plan, kit!, now, start);
+      const made = assemble(job.plan, kit!, now, start, job.eras);
       const { zones, ground, rock, shade, samples, of } = made;
       const arrays = [
         ...buffersOf([...zones, ground, rock]),

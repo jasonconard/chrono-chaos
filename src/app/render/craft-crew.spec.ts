@@ -4,7 +4,7 @@ import { type Wish, invent } from "../craft/invent";
 import { SAMPLES } from "../craft/samples";
 import { type Job, work } from "../craft/workshop";
 import { Nav } from "../sim/nav";
-import { ModelMaker, fetchKit } from "./craft-crew";
+import { ModelMaker } from "./craft-crew";
 
 /** Un ouvrier qui ne répond que quand on le lui dit */
 class Hand {
@@ -25,11 +25,15 @@ class Hand {
 
 const start = () => {
   const hand = new Hand();
+  const loads: (readonly string[])[] = [];
   const maker = new ModelMaker(
     () => hand as unknown as Worker,
-    async () => new ArrayBuffer(4),
+    async (files) => {
+      loads.push(files);
+      return new ArrayBuffer(4);
+    },
   );
-  return { hand, maker };
+  return { hand, maker, loads };
 };
 const { petite, moyenne, grande } = SAMPLES;
 const shown = { level: 0, roofs: false };
@@ -55,6 +59,27 @@ describe("la maquette demandée à un ouvrier", () => {
     expect(order.at(-1)).toBe("grande");
     const models = hand.jobs.filter((job) => job.type === "model");
     expect(models.map(({ plan }) => plan)).toEqual([petite, grande]);
+  });
+
+  it("redonne le kit quand un univers de plus arrive, une seule fois", async () => {
+    const { hand, maker, loads } = start();
+    const things = [{ piece: "tower/fontaine-eau", x: 2, z: 2 }];
+    const mixed = { ...petite, things };
+    for (const plan of [petite, mixed, petite, mixed]) {
+      const asked = maker.ask(plan, shown);
+      await settle();
+      hand.answer("fait");
+      await asked;
+    }
+    const [western, houses, tower] = ["western", "western-houses", "tower"].map(
+      (name) => `assets/kit/${name}.glb`,
+    );
+    expect(loads).toEqual([
+      [western, houses],
+      [western, houses, tower],
+    ]);
+    const kits = hand.jobs.map((job) => job.type === "model" && !!job.kit);
+    expect(kits).toEqual([true, true, false, false]);
   });
 
   it("ne donne le kit qu'une fois", async () => {
@@ -231,26 +256,5 @@ describe("la maquette demandée à un ouvrier", () => {
     const [report] = work({ type: "inspect", plan: grande }, () => 0);
     expect((report as Report).modes).toContain("solo");
     expect(best(0) / best(1)).toBeLessThan(5);
-  });
-});
-
-describe("les fichiers du kit", () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it("se suivent, et les bâtiments ne se chargent que s'il y en a", async () => {
-    const asked: string[] = [];
-    vi.stubGlobal("fetch", async (name: string) => {
-      asked.push(name);
-      return new Response(Uint8Array.of(asked.length, 0, 0, 0));
-    });
-    const [kit, houses] = ["western", "western-houses"].map(
-      (name) => `assets/kit/${name}.glb`,
-    );
-    expect(new Uint8Array(await fetchKit())).toEqual(
-      Uint8Array.of(1, 0, 0, 0, 2, 0, 0, 0),
-    );
-    expect(asked).toEqual([kit, houses]);
-    expect((await fetchKit(false)).byteLength).toBe(4);
-    expect(asked).toEqual([kit, houses, kit]);
   });
 });

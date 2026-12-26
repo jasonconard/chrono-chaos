@@ -8,10 +8,11 @@ import { glowOf } from "./glow";
 import type { Kit, KitPart } from "./kit";
 import { Lattice } from "./lattice";
 import { type Placed, placeCut, placePieces } from "./place-pieces";
-import { partsOf } from "./rim-pieces";
+import { shapeOf } from "./rim-pieces";
+import { type Layout, erasOf, layoutOf } from "./sheets";
 import { eraOf } from "./rims";
 import { type SoilMap, soilMap } from "./soil-map";
-import { type Zone, weld } from "./weld";
+import { ZONE, type Zone, weld } from "./weld";
 
 /** Ce que l'éditeur montre : un étage vu de haut, ou la carte entière, toits compris */
 export interface Shown {
@@ -23,6 +24,8 @@ export interface Shown {
 export interface Model {
   readonly shown: Shown;
   readonly zones: readonly Zone[];
+  /** Où est chaque planche dans l'image que ces maillages attendent (sheets.ts) */
+  readonly layout: Layout;
   readonly ground: Zone | null;
   /** La roche de ses flancs, s'il est sculpté */
   readonly rock: Zone | null;
@@ -86,7 +89,7 @@ export function seenOf(
   const whole = fullKit(kit);
   return placeCut(lattice, level).map((one) => {
     const tall = one.scale?.[1] ?? 1;
-    const parts = partsOf(whole, one.piece);
+    const parts = shapeOf(whole, one);
     return parts && !one.outside && one.y + tall * topOf(parts) > limit + 1e-3
       ? {
           ...one,
@@ -105,9 +108,10 @@ export function modelOf(plan: Blueprint, kit: Kit, shown: Shown): Model {
   const all = placePieces(lattice, true);
   const top = shown.roofs ? Infinity : shown.level;
   const { ground: earth, rock: cliffs } = landOf(lattice, top);
+  const layout = layoutOf(erasOf(plan));
   const zones = weld(
     shown.roofs ? all : seenOf(lattice, kit, shown),
-    fullKit(kit),
+    ...([fullKit(kit), ZONE, layout] as const),
   );
   soften([...zones, earth, ...(cliffs ? [cliffs] : [])], lattice, top);
   const buried = !shown.roofs && shown.level < 0;
@@ -116,12 +120,12 @@ export function modelOf(plan: Blueprint, kit: Kit, shown: Shown): Model {
   const rock = buried || !cliffs?.count ? null : cliffs;
   const land = [ground, rock].filter((zone) => zone !== null);
   return {
-    ...{ shown, zones: full, ground, rock, low: lattice.relief.low },
+    ...{ shown, zones: full, layout, ground, rock, low: lattice.relief.low },
     hour: plan.mood?.hour ?? "dusk",
     ...{ horizon: eraOf(plan), soils: soilMap(plan) },
     glow: glowOf([...full, ...land], lattice, top),
     triangles: all.reduce(
-      (sum, { piece }) => sum + weigh(partsOf(kit, piece)),
+      (sum, one) => sum + weigh(shapeOf(kit, one)),
       (earth.index.length + (cliffs?.index.length ?? 0)) / 3,
     ),
     shift: shiftOf(lattice),
