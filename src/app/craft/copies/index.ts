@@ -1,0 +1,9 @@
+import type { MapId } from "../../sim/maps";
+import type { Blueprint } from "../blueprint";
+
+/** Les cartes du jeu refaites en modules (l'étape 9) ; chacune ne se charge que si on la demande */
+export const COPIES: Readonly<
+  Partial<Record<MapId, () => Promise<Blueprint>>>
+> = {
+  town: () => import("./town").then((one) => one.TROU_LES_MOUCHES),
+};

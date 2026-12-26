@@ -4,6 +4,7 @@
  * Puis « ville » : les huit bâtiments de Trou-les-Mouches, meublés, sur un grand terrain.
  *
  *     node tools/craft-check.mjs [carte]
+ *     node tools/craft-check.mjs copie-town     (une carte du jeu, refaite en modules)
  */
 import { build } from "esbuild";
 import { readFileSync } from "node:fs";
@@ -12,6 +13,7 @@ import { KIT_NAMES } from "./kit-names.mjs";
 
 const source = `
 export * from "./src/app/craft/samples";
+export { COPIES } from "./src/app/craft/copies";
 export * from "./src/app/craft/lattice";
 export * from "./src/app/craft/build-room";
 export * from "./src/app/craft/place-pieces";
@@ -104,7 +106,12 @@ const over = (a, b) =>
     (k) => a.min[k] < b.max[k] - 1e-6 && b.min[k] < a.max[k] - 1e-6,
   );
 
-for (const [id, plan] of Object.entries({ ...SAMPLES, ville: town() })) {
+const copies = {};
+for (const [id, read] of Object.entries(craft.COPIES)) {
+  copies[`copie-${id}`] = await read();
+}
+const all = { ...SAMPLES, ...copies, ville: town() };
+for (const [id, plan] of Object.entries(all)) {
   if (process.argv[2] && process.argv[2] !== id) continue;
   const lattice = new Lattice(plan);
   const [room, blocking] = timed(() => buildRoom(plan));
