@@ -36,8 +36,8 @@ const craft = await import(`data:text/javascript;base64,${code}`);
 const { SAMPLES, Lattice, buildRoom, placePieces, readKit, weld, navIn } =
   craft;
 
-const files = ["western", "western-houses", "tower", "castle"].map((name) =>
-  readFileSync(`src/assets/kit/${name}.glb`),
+const files = ["western", "western-houses", "tower", "castle", "manor"].map(
+  (name) => readFileSync(`src/assets/kit/${name}.glb`),
 );
 const bytes = new Uint8Array(Buffer.concat(files)).buffer;
 const timed = (what) => {

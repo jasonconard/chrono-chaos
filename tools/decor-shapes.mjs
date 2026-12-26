@@ -14,6 +14,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { format } from "prettier";
 import { KITS, kitSizes } from "./kit-sizes.mjs";
+import { VILLA_MADE, villaShapes } from "./villa-shapes.mjs";
 
 /** Boîtes par objet, au plus, et ce que chacune doit rapporter (part de l'objet) */
 const MOST = 7;
@@ -883,7 +884,8 @@ function apart(boxes) {
     )
     .map((box) => box.map(round));
 }
-for (const one of Object.values(CASTLE)) one.boxes = apart(one.boxes);
+const HAND = { ...CASTLE, ...villaShapes({ disc, feet, slant }) };
+for (const one of Object.values(HAND)) one.boxes = apart(one.boxes);
 const all = {};
 const notes = [];
 for (const map of catalogue.cartes.map((one) => one.id ?? one)) {
@@ -898,7 +900,7 @@ for (const map of catalogue.cartes.map((one) => one.id ?? one)) {
     const solid = decompose(grid).map((box) =>
       box.map((v, k) => round(low[k % 3] + v * h[k % 3])),
     );
-    const hand = BY_HAND[piece.cle] ?? CASTLE[piece.cle];
+    const hand = BY_HAND[piece.cle] ?? HAND[piece.cle];
     const boxes =
       hand?.boxes?.map((box) => box.map(round)) ??
       solid.filter((box) => !lattice(faces, box));
@@ -945,12 +947,12 @@ const TOTEM = {
 const known = {
   ...{ ...all, "town/pancarte": POST, "tower/pancarte": TOTEM },
   ...Object.fromEntries(
-    MADE.map((id) => [
-      `castle/${id}`,
-      {
-        ...CASTLE[`castle/${id}`],
-        boxes: CASTLE[`castle/${id}`].boxes.map((box) => box.map(round)),
-      },
+    [
+      ...MADE.map((id) => `castle/${id}`),
+      ...VILLA_MADE.map((id) => `manor/${id}`),
+    ].map((id) => [
+      id,
+      { ...HAND[id], boxes: HAND[id].boxes.map((b) => b.map(round)) },
     ]),
   ),
 };

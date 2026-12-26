@@ -24,6 +24,10 @@ interface LampSpec {
 }
 
 const FLAME = [1, 0.66, 0.34] as const;
+/** Une vieille ampoule */
+const WARM = [1, 0.76, 0.46] as const;
+/** Un tube de laboratoire */
+const GREENISH = [0.84, 1, 0.9] as const;
 /** Un tube fluorescent */
 const COLD = [0.84, 0.93, 1] as const;
 
@@ -59,6 +63,21 @@ export const LAMPS: Readonly<Record<string, LampSpec>> = {
   "castle/chaudron": {
     ...{ up: 1, color: [0.5, 1, 0.42], power: 0.9, reach: 4.5 },
   },
+  // La villa : des ampoules jaunes, et le froid du laboratoire
+  "manor/lustre": { up: -0.45, color: WARM, power: 2.7, reach: 10.5, hung: 0 },
+  "manor/applique": { up: 0.08, color: WARM, power: 1.4, reach: 7 },
+  "manor/chandelle-murale": { up: 0.24, color: FLAME, power: 1, reach: 5.5 },
+  "manor/suspension": {
+    ...{ up: -0.62, color: [1, 0.72, 0.42], power: 1.7, reach: 8, hung: 0 },
+  },
+  "manor/lampe-cave": {
+    ...{ up: -0.16, color: [1, 0.78, 0.5], power: 1.4, reach: 7, hung: 0 },
+  },
+  "manor/neon": { up: -0.12, color: GREENISH, power: 2.1, reach: 9, hung: 0 },
+  "manor/scialytique": {
+    ...{ up: -1, color: [0.94, 1, 0.96], power: 1.9, reach: 7, hung: 0 },
+  },
+  "manor/lampadaire": { up: 2.9, color: WARM, power: 2, reach: 9.5 },
 };
 
 const flameOf = (thing: Thing): Lamp | null => {

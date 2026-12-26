@@ -52,8 +52,8 @@ const sizes = words.filter((one) => /^\d+$/.test(one)).map(Number);
 const extent = sizes.find((one) => craft.EXTENTS.includes(one));
 const count = sizes.find((one) => one !== extent) ?? 20;
 
-const files = ["western", "western-houses", "tower", "castle"].map((name) =>
-  readFileSync(`src/assets/kit/${name}.glb`),
+const files = ["western", "western-houses", "tower", "castle", "manor"].map(
+  (name) => readFileSync(`src/assets/kit/${name}.glb`),
 );
 const kit = craft.readKit(new Uint8Array(Buffer.concat(files)).buffer);
 const trianglesOf = (plan) =>

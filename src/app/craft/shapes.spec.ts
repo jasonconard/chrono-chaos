@@ -94,6 +94,17 @@ const HOLLOW: Readonly<Record<string, number>> = {
     "castle/catapulte": 0.5,
     "castle/fumier": 0.15,
   },
+  ...{ "manor/cheminee": 1.2, "manor/console": 0.8, "manor/harpe": 1.3 },
+  ...{ "manor/tabouret-piano": 0.4, "manor/bureau": 0.9, "manor/puits": 0.6 },
+  ...{ "manor/table-lecture": 0.75, "manor/table-botanique": 0.8 },
+  ...{ "manor/lit-baldaquin": 0.5, "manor/lit": 0.5, "manor/toilettes": 0.4 },
+  ...{
+    "manor/lit-cercueil": 0.7,
+    "manor/coiffeuse": 0.7,
+    "manor/alambic": 0.2,
+  },
+  ...{ "manor/fauteuil-roulant": 0.54, "manor/vaisselier": 0.9 },
+  ...{ "manor/fourneau": 0.8, "manor/pancarte": 1.3 },
 };
 
 describe("les formes des objets solides", () => {

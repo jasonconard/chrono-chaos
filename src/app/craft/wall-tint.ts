@@ -23,19 +23,37 @@ const MEANS: Readonly<Record<string, string>> = {
   ...{ "castle/mossy": "#838f97", "castle/stucco": "#e2d4b7" },
   ...{ "castle/timber": "#bfb096", "castle/books": "#725a51" },
   ...{ "castle/velvet": "#88303d", "castle/wood": "#9d714b" },
+  // La villa
+  ...{ "manor/brick": "#654654", "manor/brickd": "#553f4f" },
+  ...{ "manor/lime": "#a39b91", "manor/limed": "#84807d" },
+  ...{ "manor/concr": "#a19d97", "manor/panelo": "#b56039" },
+  ...{ "manor/damask": "#662232", "manor/stripes": "#72535f" },
+  ...{ "manor/books": "#65513b", "manor/roses": "#8d3a49" },
+  ...{ "manor/circles": "#ac784b", "manor/plaster": "#b6ab8e" },
+  ...{ "manor/lilac": "#725d83", "manor/tilew": "#dad6cb" },
+  ...{ "manor/plankd": "#664738", "manor/labw": "#c8cebd" },
+  ...{ "manor/dungeon": "#5b5660", "manor/soil": "#4a382e" },
+  ...{ "manor/leafy": "#5b7a56", "manor/batsb": "#4a5a86" },
+  ...{ "manor/tartan": "#694233", "manor/kids": "#93a4b4" },
 };
 /** Comment elles sont posées ; le reste, en planches debout */
 const LAID: Readonly<Record<Exclude<Laid, "standing">, readonly string[]>> = {
-  lying: ["clap", "log", "brick", "slate"],
-  blocks: "ashlar keep field dungeon limestone tower mossy"
-    .split(" ")
-    .map((cell) => `castle/${cell}`),
+  lying: ["clap", "log", "brick", "slate", "manor/brick", "manor/brickd"],
+  blocks: [
+    ..."ashlar keep field dungeon limestone tower mossy"
+      .split(" ")
+      .map((cell) => `castle/${cell}`),
+    ...["manor/lime", "manor/limed", "manor/dungeon"],
+  ],
   smooth: [
     ...["plaster", "plasterboard", "panel", "ribbon", "marble", "concrete"].map(
       (cell) => `tower/${cell}`,
     ),
     ...["tower/tilewhite", "tower/metaldark"],
     ...["castle/stucco", "castle/velvet", "castle/timber"],
+    ..."concr damask stripes roses circles plaster lilac tilew labw soil leafy batsb tartan kids"
+      .split(" ")
+      .map((cell) => `manor/${cell}`),
   ],
 };
 const laidOf = (cell: string): Laid =>

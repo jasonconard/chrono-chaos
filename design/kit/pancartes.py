@@ -41,4 +41,11 @@ def castle_post(box,image):
 def castle_wall(box,image):
     """un parchemin cloue sur une planche de fer"""
     box((-.64,-.31,0),(.64,.31,.03),'dark','N'); box((-.6,-.27,.03),(.6,.27,.045),'parchment','N'); [box((x-.03,y-.03,.03),(x+.03,y+.03,.06),'iron','N') for x in(-.58,.58) for y in(-.25,.25)]
-SIGNS=dict(castle=dict(pancarte=castle_post,plaque=castle_wall),western=dict(pancarte=western_post,plaque=western_wall),tower=dict(pancarte=tower_post,plaque=tower_wall))
+def manor_post(box,image):
+    """un ecriteau noir de jardin : deux piquets de fer a boule, un ovale trop serieux"""
+    [box((x-.03,0,-.03),(x+.03,1.62,.03),'iron','B') for x in(-.62,.62)]; [box((x-.05,1.62,-.05),(x+.05,1.72,.05),'brass') for x in(-.62,.62)]
+    box((-.59,.97,-.03),(.59,1.57,.03),'woodd'); box((-.56,1,-.045),(.56,1.54,.045),'cream')
+def manor_wall(box,image):
+    """une plaque de cuivre sur du bois sombre, quatre vis"""
+    box((-.64,-.31,0),(.64,.31,.025),'woodd','N'); box((-.6,-.27,.025),(.6,.27,.045),'cream','N'); [box((x-.02,y-.02,.025),(x+.02,y+.02,.055),'brass','N') for x in(-.62,.62) for y in(-.29,.29)]
+SIGNS=dict(manor=dict(pancarte=manor_post,plaque=manor_wall),castle=dict(pancarte=castle_post,plaque=castle_wall),western=dict(pancarte=western_post,plaque=western_wall),tower=dict(pancarte=tower_post,plaque=tower_wall))

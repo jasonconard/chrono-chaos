@@ -105,6 +105,31 @@ const CASTLE: Readonly<Record<string, string>> = {
   rampart:
     "boulets chaudron-siege epouvantail tonneau-lances bonhomme caisse charrue-echelle flaque corde",
 };
+/** Et pour la villa, sans les « manor/ » */
+const VILLA: Readonly<Record<string, string>> = {
+  hall: "armure buste statue console porte-manteau horloge-parquet portrait miroir plante-geante harpe",
+  salon:
+    "fauteuil meridienne gramophone tapis-rond rocking-chair pendule portrait trophee plante-geante globe",
+  library:
+    "globe planetaire lutrin fauteuil livres-tas telescope portrait buste pendule cadre",
+  bedroom:
+    "coiffeuse malle paravent miroir pantoufles cheval-bascule maison-poupee armoire papillons coucou",
+  sixties:
+    "television fauteuil tapis-rond gramophone radiateur porte-manteau miroir coucou",
+  kitchen:
+    "frigo evier vaisselier fourneau panier-suspendu etagere-murale seau coucou",
+  bath: "baignoire douche toilettes canard miroir radiateur seau",
+  attic:
+    "malle cheval-bascule maison-poupee livres-tas fauteuil-roulant paravent journaux mobile lit-enfant trou-souris",
+  lab: "classeur paillasse cuves ordinateur table-operation chauffe-eau seau",
+  crypt: "sarcophage niche-crypte statue lutrin seau mobile",
+  mine: "wagonnet malle caisses-vin seau champignons",
+  glasshouse:
+    "grand-pot plante-geante plante-carnivore table-botanique panier-suspendu champignons seau",
+  garden:
+    "haie tombe terre-tombe arbre-mort champignons touffe-herbe niche gargouille grand-pot puits",
+  yard: "voiture fontaine haie niche lampadaire caisses-vin feuilles-mortes gargouille champignons grand-pot",
+};
 const prefixed = (era: Era, lists: Readonly<Record<string, string>>) =>
   Object.fromEntries(
     Object.entries(lists).map(([dress, list]) => [
@@ -116,22 +141,26 @@ const ALONE: Readonly<Record<string, string>> = {
   ...TOWN,
   ...prefixed("tower", TOWER),
   ...prefixed("castle", CASTLE),
+  ...prefixed("manor", VILLA),
 };
 /** De quoi éclairer : une grande salle, puis les autres */
 const LIGHTS: Readonly<Partial<Record<Era, readonly [string, string]>>> = {
   town: ["lustre-roue", "lanterne"],
   tower: ["tower/plafonnier", "tower/neon"],
   castle: ["castle/lustre", "castle/torche"],
+  manor: ["manor/lustre", "manor/applique"],
 };
 /** Celles qui éclairent loin */
-const WHEELS = new Set(["lustre-roue", "castle/lustre"]);
+const WHEELS = new Set(["lustre-roue", "castle/lustre", "manor/lustre"]);
 /** Il peut y en avoir plusieurs ; du reste, un seul suffit à une salle */
 const MANY: ReadonlySet<string> = new Set(
   (
     "tonneau sac cactus touffe-seche pierre poule tower/bureau-poste tower/cone " +
     "tower/wc tower/jardiniere tower/pigeon tower/serveurs tower/cartons " +
     "castle/tonneau castle/sac castle/caisse castle/oie castle/banc " +
-    "castle/bonhomme castle/bibliotheque"
+    "castle/bonhomme castle/bibliotheque " +
+    "manor/fauteuil manor/tombe manor/haie manor/champignons manor/touffe-herbe " +
+    "manor/grand-pot manor/plante-geante manor/livres-tas manor/niche-crypte"
   ).split(" "),
 );
 const SEVERAL = 3;

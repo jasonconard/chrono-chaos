@@ -36,8 +36,8 @@ const { outputFiles } = await build({
 });
 const code = Buffer.from(outputFiles[0].text).toString("base64");
 const craft = await import(`data:text/javascript;base64,${code}`);
-const glbs = ["western", "western-houses", "tower", "castle"].map((name) =>
-  readFileSync(`src/assets/kit/${name}.glb`),
+const glbs = ["western", "western-houses", "tower", "castle", "manor"].map(
+  (name) => readFileSync(`src/assets/kit/${name}.glb`),
 );
 const kit = craft.readKit(new Uint8Array(Buffer.concat(glbs)).buffer);
 /** Les fichiers des planches, univers par univers */
@@ -45,7 +45,12 @@ const SHEETS = { town: "western" };
 /** Ce qu'on voit autour d'une salle (m) */
 const EDGE = 1.05;
 /** Où montrer un escalier */
-const FLOORS = { "": "saloon", tower: "tower/office", castle: "castle/keep" };
+const FLOORS = {
+  "": "saloon",
+  tower: "tower/office",
+  castle: "castle/keep",
+  manor: "manor/hall",
+};
 
 /** Celles qu'on reconnaît à leur terrasse : on la montre, avec ses créneaux */
 const TOPS = ["castle/guet", "castle/porche", "castle/rempart"];

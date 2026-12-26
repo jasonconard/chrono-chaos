@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { PIECES as TOWN } from "../design/kit/pieces.mjs";
 import { PIECES as CASTLE } from "../design/kit/castle-pieces.mjs";
+import { PIECES as VILLA } from "../design/kit/manor-pieces.mjs";
 import { PIECES as TOWER } from "../design/kit/tower-pieces.mjs";
 
 /** Un kit par univers : son fichier, ses objets, et ce qui précède leur nom */
@@ -18,6 +19,10 @@ export const KITS = [
   {
     ...{ file: "src/assets/kit/castle.glb", map: "castle", pre: "castle/" },
     pieces: CASTLE,
+  },
+  {
+    ...{ file: "src/assets/kit/manor.glb", map: "manor", pre: "manor/" },
+    pieces: VILLA,
   },
 ];
 /** Tous les objets, sous le nom que la carte leur donne */

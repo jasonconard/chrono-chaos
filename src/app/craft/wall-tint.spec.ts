@@ -50,6 +50,12 @@ describe("la teinte d'un mur, pour s'y cacher", () => {
     expect(office.laid).toBe("smooth");
     expect(Math.min(...rgb(office.tint))).toBeGreaterThan(0xb0);
     expect(inside("castle/hall").laid).toBe("smooth");
+    // La villa : de la pierre de crypte, un papier peint rouge sombre
+    expect(inside("manor/crypt").laid).toBe("blocks");
+    const damask = inside("manor/hall");
+    expect(damask.laid).toBe("smooth");
+    const [red, green, blue] = rgb(damask.tint);
+    expect(red).toBeGreaterThan(2 * Math.max(green, blue));
   });
 
   it("n'invente rien là où il n'y a pas de salle", () => {

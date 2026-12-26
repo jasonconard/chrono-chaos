@@ -2,6 +2,7 @@ import type { Era, Side } from "./blueprint";
 import { EXTRAS } from "./extras";
 import { type Row, type Rows, against, hung, top } from "./object-rows";
 import { CASTLE_ROWS } from "./objects-castle";
+import { VILLA_ROWS } from "./objects-manor";
 import { TOWER_ROWS } from "./objects-tower";
 import { type Box, SHAPES } from "./shapes";
 import { SIZES } from "./sizes";
@@ -171,6 +172,7 @@ export const OBJECTS: readonly ObjectSpec[] = [
   ...specsOf(ROWS),
   ...specsOf(TOWER_ROWS, "tower"),
   ...specsOf(CASTLE_ROWS, "castle"),
+  ...specsOf(VILLA_ROWS, "manor"),
   ...EXTRAS,
 ];
 

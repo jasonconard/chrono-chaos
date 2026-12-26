@@ -31,8 +31,8 @@ const { outputFiles } = await build({
 });
 const code = Buffer.from(outputFiles[0].text).toString("base64");
 const craft = await import(`data:text/javascript;base64,${code}`);
-const glbs = ["western", "western-houses", "tower", "castle"].map((name) =>
-  readFileSync(`src/assets/kit/${name}.glb`),
+const glbs = ["western", "western-houses", "tower", "castle", "manor"].map(
+  (name) => readFileSync(`src/assets/kit/${name}.glb`),
 );
 const kit = craft.readKit(new Uint8Array(Buffer.concat(glbs)).buffer);
 const RAYS = Number(process.argv[3] ?? 24);
