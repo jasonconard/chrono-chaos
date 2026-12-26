@@ -82,7 +82,7 @@ const RUELLE: typeof TOWN = {
     ...["Bourbon-Tiède", "Faux-Billets", "Vinaigre-Fort", "Chat-Trempé"],
     ...["Trois-Sourds", "Petites-Coupures", "Coffre-Ouvert", "Lait-Caillé"],
     ...["Chapeau-Mou", "Témoin-Muet", "Belle-Averse", "Double-Fond"],
-    ...["Brique-Froide", "Néon-Rose", "Pneu-Crevé", "Alibi-Percé"],
+    ...["Brique-Froide", "Néon-Rose", "Pneu-Crevé", "Faux-Alibi"],
     ...["Cave-à-Jazz", "Bouche-Cousue", "Dernier-Tram", "Six-Gouttières"],
     ...["Main-Leste", "Pigeon-Dodu", "Taupe-Bavarde", "Mauvais-Compte"],
   ],

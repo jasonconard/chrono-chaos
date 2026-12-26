@@ -217,7 +217,7 @@ export const CHAT_TREMPE: Blueprint = {
     ...[leant("lit", "w", 26, 20, 1), leant("armoire", "e", 34, 21.2, 1)],
     thing("tapis", 30, 20.4, on(1)),
     ...lamps(1, [22.4, 15.2], [28.6, 15], [32.6, 17], [23, 11.6]),
-    ...lamps(1, [28.4, 11], [22.4, 20], [30, 20]),
+    ...lamps(1, [28.4, 11], [31, 11], [22.4, 20], [30, 20]),
     // La banque
     ...[thing("file-attente", 27.4, 35.4), thing("tapis", 27, 33.4)],
     ...[

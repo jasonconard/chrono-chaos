@@ -16,6 +16,7 @@ import { objectOf } from "../objects";
 import { eraIn } from "../sheets";
 import { Dice } from "./dice";
 import type { Home } from "./homes";
+import { nameOf } from "./names";
 import { RUELLE, bank, block, hideout, linked, walkup } from "./ruelle";
 import { Sketch, facing } from "./sketch";
 
@@ -273,4 +274,11 @@ describe("une carte au hasard sur le bitume", () => {
     },
     60_000,
   );
+
+  it("ses noms se passent d'élision : jamais « de » devant une voyelle", () => {
+    const names = Array.from({ length: 400 }, (_, seed) =>
+      nameOf(new Dice(seed + 1), "street", 40, "alley"),
+    );
+    expect(names.filter((one) => / de [aeiouyéèêh]/i.test(one))).toEqual([]);
+  });
 });

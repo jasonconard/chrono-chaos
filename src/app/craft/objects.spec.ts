@@ -26,6 +26,11 @@ describe("les objets à poser", () => {
     expect(files.sort()).toEqual(ids.map((id) => `${id}.webp`).sort());
   });
 
+  it("rien ne se confond avec le sol : un tapis ou une flaque dépasse un peu", () => {
+    const flat = OBJECTS.filter(({ box }) => box[1] >= 0 && box[4] < 0.005);
+    expect(flat.map(({ id }) => id)).toEqual([]);
+  });
+
   it("dit son univers, comme son nom", () => {
     // (les figurants sont de tous les univers)
     const all = OBJECTS.filter(({ family }) => family !== "extras");

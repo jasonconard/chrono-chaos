@@ -35,6 +35,7 @@ const ABOUT = {
   chateau: "Herse, donjon et cachots",
   epoques: "Trois siècles empilés",
   villa: "Manoir, serre et labo",
+  ruelle: "Banque, bar caché et toits",
 } as const satisfies Partial<Record<SampleId, string>>;
 type ModelId = keyof typeof ABOUT;
 const MODELS = (Object.keys(ABOUT) as ModelId[]).map((id) => ({

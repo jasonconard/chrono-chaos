@@ -274,7 +274,11 @@ def bulbs(sc):
         for u in me.uv_layers[0].data: u.uv=((X+32)/1024,1-(Y+32)/a.HIGH)
         c=me.color_attributes.new(o.data.color_attributes[0].name,'BYTE_COLOR','CORNER'); c.data.foreach_set('color',[1.0]*4*len(me.loops)); me.materials.append(mt)
         bpy.ops.object.select_all(action='DESELECT'); b.select_set(True); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.join()
-def more(sc): shorter(); joined(); hung(); bulbs(sc); [pancartes.made(sc,PRE+n,f,sheet()) for n,f in OWN]
+def lifted():
+    """sur la carte officielle, ces deux-la sont poses un peu au-dessus du sol : ici, c'est l'objet qui l'est"""
+    for n in('tapis','flaque'):
+        for v in bpy.data.objects[PRE+n].data.vertices: v.co.z+=.012
+def more(sc): shorter(); joined(); hung(); lifted(); bulbs(sc); [pancartes.made(sc,PRE+n,f,sheet()) for n,f in OWN]
 def pictures(sc):
     """celles de docs/images/decors/alley, en 128 px ; et la meme vue pour ce qui est fait ici"""
     import vignettes

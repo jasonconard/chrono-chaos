@@ -99,7 +99,7 @@ describe("une nouvelle carte", () => {
     expect(maps[0]!.plan!.halls).toEqual(GUSTAVE.halls);
   });
 
-  it("propose huit modèles, dont une tour, un château, une villa et des mélanges d'univers", async () => {
+  it("propose neuf modèles, dont une tour, un château, une villa, une ruelle et des mélanges", async () => {
     const { shelf, page, press } = await show();
     await press("Un modèle");
     const picture = () => page.querySelector("img")!.getAttribute("src");
@@ -112,11 +112,12 @@ describe("une nouvelle carte", () => {
       "chateau",
       "epoques",
       "villa",
+      "ruelle",
     ] as const) {
       await press(SAMPLES[id].name);
       expect(picture()).toBe(`assets/editor/${id}-carte.webp`);
     }
-    expect(page.textContent).toContain("Manoir, serre et labo");
+    expect(page.textContent).toContain("Banque, bar caché et toits");
     await press(SAMPLES.epoques.name);
     expect(page.textContent).toContain("Trois siècles empilés");
     await press("Créer");
