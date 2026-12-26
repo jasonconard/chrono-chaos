@@ -125,7 +125,7 @@ describe("succès de fin de partie", () => {
 
   it("compte aussi le toit de l'épicerie comme un perchoir", () => {
     const { tally, me, place, wait } = setup();
-    place(me, -19.6, -10.6, 2.4);
+    place(me, -19.6, -10.6, 3.2);
     wait(30);
     const perched = tally.leaders().find(({ feat }) => feat === "perched");
     expect(perched?.who).toBe(me.id);

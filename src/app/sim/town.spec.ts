@@ -2,10 +2,12 @@ import { moveBody } from "./collide";
 import { findCover } from "./cover";
 import { FIGHT } from "./fighter";
 import { Nav } from "./nav";
+import { inside } from "./quests";
 import { castRay } from "./ray";
 import { Block, Spot } from "./room";
 import { TOWN } from "./town";
 import { createPlayer, stepPlayer } from "./player";
+import { PAIR } from "./weapon";
 import { PlayerInput, WorldEvent, createWorld, stepWorld } from "./world";
 
 const DT = 1 / 60;
@@ -65,8 +67,9 @@ describe("la ville de western", () => {
     }
   });
 
-  it("laisse entrer dans les huit bâtiments", () => {
+  it("laisse entrer dans les neuf bâtiments", () => {
     for (const [x, z] of [
+      [-19, -12],
       [-7.6, -9.5],
       [5.6, -8],
       [16.3, -9],
@@ -77,6 +80,8 @@ describe("la ville de western", () => {
       [27, -8],
     ] as const) {
       expect(nav.walkable(x, z)).toBe(true);
+      // (dedans, pas sur le toit)
+      expect([x, z, nav.heightAt(x, z, 0.2) < 0.3]).toEqual([x, z, true]);
       expect(reach({ x: 0, y: 0, z: 3 }, { x, y: 0.2, z })).toBe(true);
     }
   });
@@ -458,4 +463,169 @@ describe("la planche, du saloon au toit de la banque", () => {
     },
     LONG,
   );
+});
+
+describe("l'épicerie, ouverte des deux côtés", () => {
+  const FLOOR = 0.2;
+  const ROOF = 3.2;
+  const shop = { x: -19, y: FLOOR, z: -12 };
+  /** Devant chaque porte, dehors : la ruelle du saloon, puis celle du nord */
+  const EAST = { x: -15.5, y: 0, z: -12 };
+  const NORTH = { x: -22, y: 0, z: -16.4 };
+  const shot = (from: Place, to: Place, up = 1.5) => {
+    const [dx, dy, dz] = [to.x - from.x, to.y - from.y, to.z - from.z];
+    const far = Math.hypot(dx, dy, dz);
+    return castRay(
+      {
+        ...{ x: from.x, y: from.y + up, z: from.z },
+        ...{ dx: dx / far, dy: dy / far, dz: dz / far },
+      },
+      TOWN.blocks,
+      [],
+      far,
+    );
+  };
+
+  it("garde une porte quand l'autre est bouchée", () => {
+    for (const [x, z] of [
+      [-17.2, -12],
+      [-22, -14.8],
+    ] as const) {
+      const cork: Block = {
+        look: "crate",
+        min: [x - 1, 0.2, z - 1],
+        max: [x + 1, 2.7, z + 1],
+      };
+      const other = new Nav([...TOWN.blocks, cork]);
+      expect(other.heightAt(shop.x, -10.4, FLOOR)).toBeCloseTo(FLOOR);
+      for (const way of [EAST, NORTH]) {
+        expect([x, z, other.path(way, { ...shop, z: -10.4 }, [])]).toEqual([
+          ...[x, z],
+          true,
+        ]);
+      }
+    }
+  });
+
+  it("a des portes de 1,8 m sur 2,6 m, qu'on passe debout en courant", () => {
+    for (const [from, dx, dz] of [
+      [EAST, -1, 0],
+      [NORTH, 0, 1],
+    ] as const) {
+      const { x, z } = from;
+      const yaw = Math.atan2(-dx, -dz);
+      const p = createPlayer({ ...from, yaw });
+      for (let i = 0; i < 50; i++) {
+        stepPlayer(p, { ...still, yaw, moveY: 1 }, TOWN.blocks, DT);
+      }
+      const gone = (p.x - x) * dx + (p.z - z) * dz;
+      expect([x, z, gone > 2.4, p.y]).toEqual([
+        ...[x, z, true],
+        expect.closeTo(FLOOR, 1),
+      ]);
+    }
+    // Les montants et le linteau : rien ne passe au-delà
+    const gap = (x: number, y: number, z: number, dx: number, dz: number) =>
+      castRay({ x, y, z, dx, dy: 0, dz }, TOWN.blocks, [], 1);
+    for (const [side, open] of [
+      [-0.85, true],
+      [0.85, true],
+      [-0.95, false],
+      [0.95, false],
+    ] as const) {
+      expect([side, !gap(-16.6, 1.5, -12 + side, -1, 0)]).toEqual([side, open]);
+      expect([side, !gap(-22 + side, 1.5, -15.4, 0, 1)]).toEqual([side, open]);
+    }
+    for (const [y, open] of [
+      [2.75, true],
+      [2.85, false],
+    ] as const) {
+      expect([y, !gap(-16.6, y, -12, -1, 0)]).toEqual([y, open]);
+      expect([y, !gap(-22, y, -15.4, 0, 1)]).toEqual([y, open]);
+    }
+  });
+
+  it("tient un soin, qu'on voit des deux portes et de la rue", () => {
+    const kit = kits.find(({ x, z }) => x < -17 && x > -24 && z < -7);
+    expect(kit).toMatchObject({ y: FLOOR, gives: "health" });
+    for (const from of [EAST, NORTH, { x: -15.4, y: 0, z: -8.6 }]) {
+      expect(shot(from, { ...kit!, y: from.y })).toBeNull();
+      expect(reach(from, kit!)).toBe(true);
+    }
+  });
+
+  it("a un comptoir où s'accroupir, par-dessus lequel on tire", () => {
+    const [behind, ahead] = [-21.6, -19.9];
+    for (const [x, other] of [
+      [behind, ahead],
+      [ahead, behind],
+    ] as const) {
+      const from = { x, y: FLOOR, z: -10 };
+      expect(nav.heightAt(x, -10, FLOOR)).toBeCloseTo(FLOOR);
+      expect(shot(from, { ...from, x: other })).toBeNull();
+      expect(shot(from, { ...from, x: other }, 0.8)).not.toBeNull();
+      expect(findCover({ ...from, yaw: 0 }, TOWN.blocks)).not.toBeNull();
+    }
+  });
+
+  it("garde son toit-terrasse, plus haut, et sa rampe", () => {
+    const street = { x: 0, y: 0, z: 3 };
+    for (const [x, z] of [
+      [-19.6, -10.6],
+      [-23, -13.6],
+      [-17.8, -8.3],
+    ] as const) {
+      expect([x, z, nav.heightAt(x, z, ROOF)]).toEqual([
+        ...[x, z],
+        expect.closeTo(ROOF, 1),
+      ]);
+      expect(reach(street, { x, y: ROOF, z })).toBe(true);
+      expect(reach({ x, y: ROOF, z }, street)).toBe(true);
+    }
+    // (la boutique a un vrai plafond : on ne tire pas à travers)
+    expect(shot(shop, { ...shop, y: ROOF }, 1)?.y).toBeCloseTo(2.95);
+  });
+
+  it("ne tient pas la zone du toit depuis la boutique", () => {
+    const { me } = createWorld(TOWN, { bots: ["rosa"] });
+    const area = { ...TOWN.areas![2]!, owner: null, taker: null, taken: 0 };
+    Object.assign(me.body, { x: area.x, z: area.z, y: ROOF });
+    expect(area.y).toBe(ROOF);
+    expect(inside(me, area)).toBe(true);
+    me.body.y = FLOOR;
+    expect(inside(me, area)).toBe(false);
+  });
+});
+
+describe("la petite scène du saloon", () => {
+  const guns = TOWN.pickups[0]!;
+
+  it("porte les revolvers, là où tout le monde les voit", () => {
+    expect(guns.gives).toBe(PAIR);
+    expect(guns.y).toBeGreaterThan(0.45);
+    const eye = { ...guns, yaw: 0 };
+    // L'entrée, la porte de l'est, le comptoir, et la rue par la fenêtre
+    for (const [x, z, y] of [
+      [-7.6, -6.8, 0.2],
+      [-2.6, -9.5, 0.2],
+      [-9.2, -9.2, 0.2],
+      [-11.3, -3.2, 0],
+    ] as const) {
+      expect([x, z, sees({ x, y, z, yaw: 0 }, eye)]).toEqual([x, z, true]);
+    }
+  });
+
+  it("se monte d'un pas, sans gêner la porte de l'ouest", () => {
+    const p = createPlayer({ x: -13.4, y: 0.2, z: -8.9, yaw: -Math.PI / 2 });
+    for (let i = 0; i < 40; i++) {
+      const yaw = -Math.PI / 2;
+      stepPlayer(p, { ...still, yaw, moveY: 1 }, TOWN.blocks, DT);
+    }
+    expect(p.x).toBeGreaterThan(-11.6);
+    const q = createPlayer({ x: guns.x, y: 0.2, z: -9, yaw: Math.PI });
+    for (let i = 0; i < 30; i++) {
+      stepPlayer(q, { ...still, yaw: Math.PI, moveY: 1 }, TOWN.blocks, DT);
+    }
+    expect(q.y).toBeCloseTo(guns.y);
+  });
 });

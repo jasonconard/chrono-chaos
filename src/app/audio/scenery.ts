@@ -18,7 +18,7 @@ const TOWN: readonly Sound[] = [
   },
   // L'enseigne de l'épicerie : à peine, et seulement à côté
   {
-    ...{ name: "sign", place: at(-17, 3, -6.5), reach: 9 },
+    ...{ name: "sign", place: at(-17, 3.8, -6.5), reach: 9 },
     ...{ loud: 0.38, every: [40, 80], when: "out" },
   },
   // La ferme, au-delà du portique

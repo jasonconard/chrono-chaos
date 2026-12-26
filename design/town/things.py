@@ -128,6 +128,35 @@ def backbar(g,w=3.8,h=2.46,d=.34):
     for i in range(4): x=-w/2+.16+i*.88; g.box((x,.12,z1-.04),(x+.84,.86,z1-.015),'wood','N'); g.lathe((x+(.76 if i%2==0 else .08),.52,z1-.015),[(.022,0),(.022,.025)],'gold',6,'z')
     g.box((-w/2-.03,.98,z0),(w/2+.03,1.03,z1),'wood'); g.box((-w/2+.1,1.45,z0+.05),(w/2-.1,1.5,z1-.02),'wood'); [g.box((x,1.03,z0),(x+.1,h-.16,z1-.02),'wood','BT',rot=True) for x in(-w/2,w/2-.1)]; g.box((-w/2-.08,h-.16,z0),(w/2+.08,h,z1+.03),'wood')
     for i in range(11): g.lathe((-1.6+i*.32,1.17,z0+.06),[(.115,0),(.14,.11),(.115,.22)],'barrel',7,'z',cap='wood')
+# ---- epicerie
+@piece('rayonnage-epicerie','Rayonnage d’épicerie','épicerie',True)
+def goods(g,w=1.66,h=2.15,d=.44,seed=0):
+    """dos au nord : quatre planches de conserves, de boites, de bocaux et de rouleaux de tissu"""
+    r=random.Random(seed); z0,z1=-d/2,d/2; g.box((-w/2,0,z0),(w/2,h-.1,z0+.04),'dark','B'); [g.box((x,0,z0),(x+.06,h-.1,z1-.02),'wood','B',rot=True) for x in(-w/2,w/2-.06)]; g.box((-w/2-.03,h-.1,z0),(w/2+.03,h,z1),'wood'); g.box((-w/2+.06,0,z0),(w/2-.06,.1,z1-.05),'wood','BNEW')
+    for y in(.1,.56,1.0,1.44):
+        if y>.1: g.box((-w/2+.06,y-.04,z0+.04),(w/2-.06,y,z1-.03),'wood','NEW')
+        x=-w/2+.13
+        while x<w/2-.21:
+            room=w/2-.07-x; what,c=r.choice(('tin','tin',*(['box'] if room>.29 else []),*(['jar'] if room>.19 else []),*(['cloth'] if room>.32 else []))),r.choice(('red','yellow','green','blue','canvas','purple')); z=z0+.2+.05*r.random()
+            if what=='tin':
+                for k in range(r.choice((1,2,2))): g.lathe((x+.07,y+k*.15,z),[(.065,0),(.065,.15)],c,6,caps=(0,1),cap='iron')
+                x+=.17
+            if what=='box': k=.18+.1*r.random(); g.box((x,y,z-.1),(x+k,y+.16+.12*r.random(),z+.1),c,'BN'); x+=k+.04
+            if what=='jar': g.lathe((x+.09,y,z),[(.08,0),(.09,.16),(.06,.22)],c,7,caps=(0,0)); g.lathe((x+.09,y+.22,z),[(.07,0),(.07,.04)],'wood',7,caps=(0,1)); x+=.22
+            if what=='cloth': [g.lathe((x+.08+.15*k-(.225*(k//2)),y+.08+.13*(k//2),z0+.06),[(.075,0),(.075,.3)],c,7,'z',caps=(0,1),cap='canvas') for k in range(3)]; x+=.35
+@piece('comptoir-epicerie','Comptoir d’épicier','épicerie',True)
+def shopdesk(g,w=2.1,h=1.05,d=.7):
+    g.box((-w/2+.05,.08,-d/2+.06),(w/2-.05,h-.07,d/2-.04),'wood','BT'); g.box((-w/2+.09,0,-d/2+.1),(w/2-.09,.08,d/2-.1),'dark','BT'); g.box((-w/2,h-.07,-d/2),(w/2,h,d/2),'dark'); [g.box((x,.08,z),(x+.09,h-.07,z+.03),'dark','BT',rot=True) for x in(-w/2+.05,w/2-.14) for z in(-d/2+.03,d/2-.04)]
+    [g.box((x,.62,-d/2+.035),(x+.55,.84,-d/2+.06),'dark','S') for x in(-.85,.28)]
+@piece('balance-epicier','Balance d’épicier','épicerie')
+def scales(g,l=.17,tip=.03):
+    g.lathe((0,0,0),[(.11,0),(.10,.03),(.02,.06),(.018,.30),(.03,.33)],'gold',7); g.bar((-l,.29+tip,0),(l,.29-tip,0),.012,'gold')
+    for sg in(-1,1): x,y=sg*l,.29-sg*tip; [g.bar((x,y,0),(x+a,y-.17,b),.004,'iron',3) for a,b in((.06,.04),(-.06,.04),(0,-.07))]; g.lathe((x,y-.2,0),[(.04,0),(.085,.035)],'gold',8,cap='iron')
+    g.lathe((l,.09-tip,0),[(.05,0),(.055,.06),(.02,.1)],'sack',6)
+@piece('bocaux-bonbons','Bocaux de bonbons','épicerie')
+def sweets(g,n=3):
+    for i in range(n):
+        m=('red','yellow','purple','cactus','skin')[i%5]; x=(i-(n-1)/2)*.2; g.lathe((x,0,0),[(.075,0),(.085,.05),(.085,.17),(.06,.21)],m,8,caps=(0,0)); g.lathe((x,.21,0),[(.065,0),(.065,.035),(.02,.05),(.025,.07)],'white',8,caps=(0,1))
 # ---- ce qui se casse : le jeu le dessine lui-meme (render/props-view.ts), a ces tailles ; ici, pour l'index et l'editeur de cartes
 @piece('bouteille','Bouteille','à casser')
 def bottle(g): g.lathe((0,0,0),[(.05,0),(.05,.204),(.018,.258),(.016,.34)],'cactus',8); g.lathe((0,.06,0),[(.0515,0),(.0515,.09)],'white',8,caps=(0,0))
@@ -161,10 +190,14 @@ def furnish(g):
     [P('poule',x,0,z,t,.95,mat=m,tail=q) for x,z,t,m,q in((-19.6,6.3,40,'feather','rust'),)]
     P('ecriteau',-20.1,0,6.72,8,sign='poules',h=.62,k=.24); W('greve','z',.752,1,.4,1.18,.24)
     # ---- epicerie
-    W('sirop','z',-5.2,1,-22.0,.95,1.12); W('presque','x',-17,1,-12.25,1.55,.72,'dark'); W('prix','x',-17,1,-7.75,1.5,.5); P('etal-primeurs',-16.55,0,-14.35,90)
-    P('balai',-16.8,0,-13.05,90)
+    W('sirop','z',-5.2,1,-22.0,.95,1.12); W('prix','x',-17,1,-10.65,1.62,.42); P('etal-primeurs',-16.55,0,-14.35,90)
+    # dedans : le comptoir et ce qu'on y pose, le rayonnage derriere, les tonneaux du coin et une etagere
+    P('comptoir-epicerie',-20.85,.2,-10.05,90); W('presque','x',-20.53,1,-10.05,.7,.62); P('balance-epicier',-20.85,1.25,-10.65,80); P('bocaux-bonbons',-20.95,1.25,-10.05,90)
+    [P('rayonnage-epicerie',-23.42,.2,z,90,seed=i) for i,z in enumerate((-11.85,-10.15,-8.45))]; [P('tonneau',x,.2,z,t,.92) for x,z,t in((-17.75,-14.3,0),(-18.5,-14.3,40),(-17.75,-13.6,75))]
+    P('etagere-murale',-19.4,1.62,-7.35,180,w=1.5); P('bocaux-bonbons',-19.75,1.62,-7.49,180,n=4); W('journal','z',-7.35,-1,-21.6,1.7,.62); [P('sac',x,y,z,t,k) for x,y,z,t,k in((-18.0,.2,-7.72,10,.95),(-18.6,.2,-7.7,60,.85),(-18.3,.62,-7.68,30,.7))]
+    P('balai',-20.5,.2,-14.5,0); P('seau',-21.45,.2,-7.7); P('lanterne',-19.0,2.77,-10.95); P('lanterne',-22.1,2.77,-10.05); P('toile-araignee',-23.63,2.93,-14.63,0)
     # ---- saloon : la salle, puis l'etage
-    W('haricots','z',-6.7,-1,-9.5,1.95,.86,'dark'); W('crachat','z',-6.7,-1,-5.65,1.9,.8); P('roue-fortune',-1.97,2.25,-11.05,-90) ; W('borgne','x',-1.98,-1,-7.35,2.15,1.0,'gold'); W('bataille','x',-13.23,1,-11.3,2.1,.72,'gold',3); W('desert','x',-13.23,1,-7.1,2.1,.7,'gold',-2)
+    W('haricots','z',-6.7,-1,-9.5,1.95,.86,'dark'); W('crachat','z',-6.7,-1,-5.65,1.9,.8); P('roue-fortune',-1.97,2.25,-11.05,-90) ; W('borgne','x',-1.98,-1,-7.35,2.15,1.0,'gold'); W('bataille','x',-13.23,1,-11.3,2.1,.72,'gold',3); W('desert','x',-13.23,1,-7.0,1.85,.58,'gold',-2)
     P('crachoir',-11.65,.2,-10.0); P('crachoir',-6.75,.2,-9.95); P('banjo',-2.15,.2,-11.35,-70,1,0,0); P('chat',-2.2,1.5,-12.9,20,.8,mat='rust'); P('trous-de-balles',-13.24,1.4,-10.9,90,n=4,r=.25,seed=2)
     P('fers-a-cheval',-7.6,3.08,-6.72,180); P('toile-araignee',-13.24,3.38,-13.63,0); P('seau',-11.1,.2,-10.48)
     W('dolly','x',-5.95,-1,-7.6,5.4,.95); P('cible',-5.96,5.35,-8.55,-90); P('porte-chapeaux',-5.5,5.6,-8.2,90); W('fondateur','x',-5.51,1,-7.15,5.5,1.05,'gold'); W('cadre','z',-6.7,-1,-6.2,5.3,.8); W('desert','z',-13.63,1,-10.45,5.45,.7,'gold',2); W('pepe','z',-13.63,1,-7.75,5.3,.85); P('valises',-2.22,3.8,-10.15,90); P('toile-araignee',-2.0,6.78,-13.62,-90); W('minou','z',-13.63,1,-4.5,5.3,.85)
@@ -190,7 +223,7 @@ def furnish(g):
     # ---- gare, chateau d'eau, ruelles
     P('panneau-gare',-23.98,0,11.95,90); P('valises',-23.72,0,13.95,85); W('eau','x',26.19,-1,12.2,1.1,1.0,'dark'); P('oiseau-noir',30.2,6.72,13.7,-70); W('gate','x',29.38,-1,13.7,4.55,.38,'dark')
     P('latrines',8.15,0,-17.45); P('linge-long',11.6,0,-17.86,0,l=4.6,mats=('red','web','yellow','pink','web')); P('linge-long',-1.6,0,17.86,180,l=5.2,kinds=('drap','chaussette','chaussette','caleçon','chemise'),mats=('web','red','yellow','jean','web')); P('fagot',5.45,0,13.2,180,w=2.0,h=.9,d=.5); P('niche',19.9,0,17.5,180)
-    P('corde',-3.6,1.2,-17.4); W('pepe','x',-13.62,-1,-11.6,1.9,.95); W('dolly','z',12.97,1,7.6,1.8,.95); P('oiseau-noir',-18.0,3.35,-7.2,-20); P('oiseau-noir',18.9,5.0,-6.2,10)
+    P('corde',-3.6,1.2,-17.4); W('pepe','x',-13.62,-1,-11.6,1.9,.95); W('dolly','z',12.97,1,7.6,1.8,.95); P('oiseau-noir',-18.0,4.15,-7.2,-20); P('oiseau-noir',18.9,5.0,-6.2,10)
     P('trous-de-balles',-9.6,2.75,-5.98,0,n=5,r=.3,seed=3); P('trous-de-balles',4.3,3.0,-5.98,0,n=4,r=.25,seed=4)
 
 @piece('vautour-vol','Vautour en vol (mobile)','animaux')

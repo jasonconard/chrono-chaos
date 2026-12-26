@@ -241,31 +241,23 @@ def upstairs(k,L,h,ext,inn,y1,yin,tint,head):
 def build(g,plank=True):
     """plank : la planche des voleurs entre le saloon et la banque ; sans elle (design/kit/houses.py), sa porte est une fenetre"""
     k=Kit(g); PANE=lambda u,a,b:H(u,a,b,1.15,2.35); DOOR=lambda u,a,b,t=2.8:H(u,a,b,None,t); UP=3.8; DOOR2=lambda u,a,b:H(u,a,b,None,6.1); PANE2=lambda u,a,b:H(u,a,b,4.8,6.0)
-    # =============== EPICERIE : adobe, poutres rondes apparentes, auvent de toile
-    b=(-24,-17,-15,-7); g.tint='ffffff'
+    # =============== EPICERIE : adobe, poutres rondes apparentes, auvent de toile ; une boutique qu'on traverse, sous un toit-terrasse
+    b=(-24,-17,-15,-7); TOP,SKY=3.2,2.95; VE='5f8f6a'; g.tint='ffffff'; holes={'E':lambda u:[DOOR(u,-12.9,-11.1),PANE(u,-10.2,-8.1)],'N':lambda u:[DOOR(u,-22.9,-21.1),PANE(u,-19.9,-18.5)]}
     for sd in'SENW':
-        L,u=k.front(b,sd)
-        if sd in'NW' : k.rect(0,L,0,2.4,0,'adobe'); continue
-        k.rect(0,L,0,2.4,0,'adobe'); g.box((-.05,0,-.01),(L+.05,.38,.07),'field','NB'); 
-        if sd=='E':
-            for i in range(9): g.lathe((.5+i*.875,2.12,-.05),[(.085,0),(.085,.42)],'log',6,'z',caps=(0,1),cap='wood')
-            k.sign('store',u(-8.5),u(-12.9),1.38,2.30,.36,'dark',None,.06) if 0 else None
-            # vitrine garnie et porte close, vert d'eau
-            k.window(u(-8.35),.75,1.9,1.05,'hood','glass','trim','5f8f6a',(3,1)); g.box((u(-8.35)+.05,.76,.02),(u(-8.35)+1.85,.95,.06),'straw','N'); [g.lathe((u(-8.35)+.25+i*.32,.95,.05),[(.05,0),(.055,.14),(.03,.17)],m,6) for i,m in enumerate(('red','yellow','cactus','rust','bone'))]
-            x=u(-11.4); k.ink('5f8f6a'); g.box((x,.05,0),(x+1.1,1.98,.05),'batten','N'); k.ink('f2ead8'); [g.box((a,.05,0),(a+.1,2.05,.09),'trim','N',rot=True) for a in(x-.1,x+1.1)]; k.ink(None); g.box((x+.9,1.0,.05),(x+.98,1.1,.10),'gold')
-            k.window(u(-13.2),.85,1.2,.95,'flat','glass','trim','5f8f6a',(2,2))
-    k.home(); k.floor(-24,-17,-15,-7,2.4,'dirtwood')
+        L,u=k.front(b,sd); h=holes.get(sd,lambda u:[])(u); k.wall(0,L,.2,TOP,h,[(TOP,'adobe',None)],[(1.05,'batten','7d9c76'),(1.13,'dark',None),(SKY,'plaster','f3e0bd')],yin=SKY); k.plinth(L,0,.38,h,'field',None,.07); [k.casing(q,'trim',VE) for q in h]
+    L,u=k.front(b,'E')
+    for i in range(9): g.lathe((.5+i*.875,3.06,-.05),[(.085,0),(.085,.42)],'log',6,'z',caps=(0,1),cap='wood')
+    k.home(); k.floor(-24,-17,-15,-7,TOP,'dirtwood'); k.floor(-23.65,-17.35,-14.65,-7.35,SKY,'wood',True); [g.lathe((-23.65,SKY-.04,-7.5-i*.875),[(.085,0),(.085,6.3)],'dark',6,'x',caps=(0,0)) for i in range(9)]
     # auvent raye au-dessus de la vitrine
-    L,u=k.front(b,'E'); x0,x1=u(-8.1),u(-13.0); n=14
+    L,u=k.front(b,'E'); x0,x1=u(-7.75),u(-10.55); n=8
     for i in range(n):
-        a,c=x0+(x1-x0)*i/n,x0+(x1-x0)*(i+1)/n; k.ink('c8483a' if i%2 else 'fff6e2'); k.ramp((a,2.42,1.15),(c,2.42,1.15),(c,2.98,.0),(a,2.98,.0),'canvas'); k.ramp((c,2.40,1.15),(a,2.40,1.15),(a,2.96,0),(c,2.96,0),'canvas'); k.flat([(a,2.22),(c,2.22),(c,2.42),(a,2.42)],1.15,'canvas'); k.flat([(a,2.22),(c,2.22),(c,2.42),(a,2.42)],1.14,'canvas',True)
-    k.ink(None); [g.bar((x,2.0,.03),(x,2.42,1.13),.022,'iron') for x in(x0+.05,x1-.05)]
+        a,c=x0+(x1-x0)*i/n,x0+(x1-x0)*(i+1)/n; k.ink('c8483a' if i%2 else 'fff6e2'); k.ramp((a,2.44,1.15),(c,2.44,1.15),(c,2.92,.0),(a,2.92,.0),'canvas'); k.ramp((c,2.42,1.15),(a,2.42,1.15),(a,2.90,0),(c,2.90,0),'canvas'); k.flat([(a,2.24),(c,2.24),(c,2.44),(a,2.44)],1.15,'canvas'); k.flat([(a,2.24),(c,2.24),(c,2.44),(a,2.44)],1.14,'canvas',True)
+    k.ink(None); [g.bar((x,2.0,.03),(x,2.44,1.13),.022,'iron') for x in(x0+.05,x1-.05)]
     # parapets arrondis, enseigne plantee sur le toit
-    k.front(b,'S'); g.home
     for a,c in((-22,-20.2),(-18.8,-17)):
-        L,u=k.front(b,'S'); a,c=u(a),u(c); g.box((a,2.4,-.4),(c,3.18,0),'adobe','B'); P=[(a,3.18),(c,3.18),(c-.12,3.34),(c-.4,3.42),(a+.4,3.42),(a+.12,3.34)]; k.prism(P,-.4,0,'adobe'); k.flat(P,-.4,'adobe',True)
-    L,u=k.front(b,'E'); k.sign('store',u(-8.6),u(-12.5),3.12,4.02,-.22,'dark'); g.box((u(-8.6)-.09,3.03,-.26),(u(-12.5)+.09,4.11,-.22),'dirtwood'); [g.box((x,2.4,-.40),(x+.12,3.9,-.26),'dirtwood',rot=True) for x in(u(-8.9),u(-12.2))]; k.home()
-    k.pipe(-23.4,-14.3,2.4,3.6); [g.box((-24,2.4,z),(-23.75,2.75,z+.9),'adobe') for z in(-14.6,-12.2,-9.8)]
+        L,u=k.front(b,'S'); a,c=u(a),u(c); g.box((a,TOP,-.4),(c,TOP+.78,0),'adobe','B'); P=[(a,TOP+.78),(c,TOP+.78),(c-.12,TOP+.94),(c-.4,TOP+1.02),(a+.4,TOP+1.02),(a+.12,TOP+.94)]; k.prism(P,-.4,0,'adobe'); k.flat(P,-.4,'adobe',True)
+    L,u=k.front(b,'E'); k.sign('store',u(-8.6),u(-12.5),TOP+.72,TOP+1.62,-.22,'dark'); g.box((u(-8.6)-.09,TOP+.63,-.26),(u(-12.5)+.09,TOP+1.71,-.22),'dirtwood'); [g.box((x,TOP,-.40),(x+.12,TOP+1.5,-.26),'dirtwood',rot=True) for x in(u(-8.9),u(-12.2))]; k.home()
+    k.pipe(-23.4,-14.3,TOP,TOP+1.2); [g.box((-24,TOP,z),(-23.75,TOP+.35,z+.9),'adobe') for z in(-14.6,-12.2,-9.8)]
     # =============== SALOON : deux etages, balcon tourne, fronton a volutes
     b=(-13.6,-1.6,-14,-6); R,C,GO='c4513f','ffe9c4','e8b452'; holes={'S':lambda u:[PANE(u,-12.4,-10.2),DOOR(u,-8.8,-6.4),PANE(u,-5,-2.8)],'N':lambda u:[DOOR(u,-5.4,-3)],'W':lambda u:[DOOR(u,-10,-7.8)],'E':lambda u:[DOOR(u,-10.6,-8.4)]}; up={'S':lambda u:[PANE2(u,-11.7,-10.3),DOOR2(u,-8.6,-6.6),PANE2(u,-4.9,-3.5)]+glazed(u,'saloonFront'),'N':lambda u:[DOOR2(u,-6.9,-5.1)]+glazed(u,'saloonBack'),'E':lambda u:([DOOR2(u,-13,-11.2)] if plank else glazed(u,'saloonPlank'))+glazed(u,'saloonEast'),'W':lambda u:glazed(u,'saloonSides')}
     for sd in'SNEW':
@@ -296,6 +288,11 @@ def build(g,plank=True):
     k.slab((-1.5,6.95,-14.25),(-13.7,6.95,-14.25),(-13.7,7.5,-6.32),(-1.5,7.5,-6.32),'tin',.06); [k.ink('c4513f') or k.flat(p,0,'clap') for _ in(0,) for p in()]
     for sd in'EW': L,u=k.front(b,sd); q=[(u(-14),6.95),(u(-6.32),6.95),(u(-6.32),7.5)] if sd=='W' else [(u(-6.32),6.95),(u(-14),6.95),(u(-6.32),7.5)]; k.ink(R); k.flat(q,-.02,'clap'); k.ink(None)
     k.home(); k.ceiling(-13.25,-1.95,-12.15,-6.35,3.39,'wood','dark',1.45,'z'); k.floor(-7.6,-1.95,-13.65,-12.15,3.39,'wood',True); k.floor(-13.25,-11,-13.65,-12.15,3.39,'wood',True); k.ceiling(-13.25,-1.95,-13.65,-6.35,6.8,'white','dark',1.9,'z',(.08,.14)); k.pipe(-12.4,-13,7,8.6)
+    # la petite scene, sous la fenetre du sud : rebord rouge, rampe de lampes, rideau ouvert (son estrade est un bloc de la ville ; le saloon de l'editeur ne l'a pas)
+    if plank:
+        g.box((-13.25,.43,-7.8),(-11.0,.565,-7.72),'red','W'); g.box((-11.08,.43,-7.72),(-11.0,.565,-6.35),'red','NS')
+        [(g.lathe((x,.565,z),[(.055,0),(.07,.05)],'gold',7,caps=(0,0)),g.lathe((x,.565,z),[(.045,0),(.05,.05),(.01,.13)],'fire',5,caps=(0,0))) for x,z in((-12.8,-7.76),(-12.1,-7.76),(-11.4,-7.76),(-11.04,-7.2),(-11.04,-6.7))]
+        [g.box((-13.25,.55,a),(-13.17,2.8,a+.2),'curtain','WTB') for a in(-7.65,-6.55)]; g.box((-13.25,2.72,-7.65),(-13.12,3.08,-6.35),'curtain','WS'); g.box((-13.25,3.08,-7.65),(-13.09,3.15,-6.35),'gold','WS'); put(g,'banjo',-13.1,.55,-6.72,90,1,-9)
     # lustre a roue
     k.chandelier(-7.6,2.75,-9.2,3.4); k.chandelier(-9.2,5.9,-9.2,6.8)
     # escalier de la salle, meuble du bar devant

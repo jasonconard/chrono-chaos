@@ -108,7 +108,7 @@ def _(g):
 put(g,'wagon',-22.2,0,0.8)
 # ---- epicerie
 for i,z in enumerate((-9.1,-10.0,-13.6)): barrel(-16.72,0,z,.75,i*20)
-sack(-16.75,0,-10.8,10,.9); sack(-16.75,0,-11.35,60,.8); sack(-16.75,.42,-11.05,30,.7)
+sack(-16.75,0,-7.55,10,.9); sack(-16.75,0,-8.1,60,.8); sack(-16.75,.42,-7.82,30,.7)
 # ---- saloon [-13.6,-1.6] x [-14,-6]
 [lantern(x,3.05,-4.3) for x in(-11.4,-3.8)]; [barrel(x,.2,-5.65,.85) for x in(-13.15,-9.3,-2.1)]
 @piece('comptoir','Comptoir de saloon','saloon',True)

@@ -25,7 +25,7 @@ Les numéros sont ceux du plan. « 2ᵉ du set » : la deuxième des cinq armes 
 
 | N° | Endroit | Arme | Avec le set de départ |
 | --- | --- | --- | --- |
-| 1 | Saloon, derrière le comptoir | 2ᵉ du set | Revolvers |
+| 1 | Saloon, sur la petite scène, à découvert | 2ᵉ du set | Revolvers |
 | 2 | Plateforme du château d'eau | 3ᵉ | Arc |
 | 3 | Barbier | 4ᵉ | Lance-pierre |
 | 4 | Toit de l'épicerie | 5ᵉ | Canon scié |
@@ -39,15 +39,15 @@ Sur le plan : croix vertes et carrés bleus. Chacun revient 20 s après avoir é
 
 | Kit | Effet | Endroits |
 | --- | --- | --- |
-| Soin | +50 de santé | Milieu de la rue, grange, église, hôtel (en bas), ruelle au nord-est |
+| Soin | +50 de santé | Milieu de la rue, grange, église, hôtel (en bas), ruelle au nord-est, épicerie |
 | Armure | Encaisse 50 points, sauf à la tête ; perdue en mourant | Forge, ruelle entre le saloon et la banque, bout de la rue à l'est |
 
 ### Côté nord
 
 | | Bâtiment | À savoir |
 | --- | --- | --- |
-| <img src="images/epicerie.webp" width="260" alt="Épicerie"> | **Épicerie** | En adobe, et pleine : on n'y entre pas. Une rampe mène au toit-terrasse, d'où l'on voit la rue. |
-| <img src="images/saloon.webp" width="260" alt="Saloon"> | **Saloon « Au Cactus Borgne »** | Le cœur de la ville. Quatre entrées et deux fenêtres en bas ; salle de jeu, chambre et balcon en haut. On monte par la salle ou par la ruelle. À l'étage, côté est, une porte donne sur la planche des voleurs. |
+| <img src="images/epicerie.webp" width="260" alt="Épicerie"> | **Épicerie** | En adobe. Deux portes : l'une face au saloon, l'autre sur la ruelle du nord. Dedans, un comptoir pour s'accroupir et un soin, en vue des deux portes et de la vitrine. Une rampe mène au toit-terrasse, à 3,2 m, d'où l'on voit la rue. |
+| <img src="images/saloon.webp" width="260" alt="Saloon"> | **Saloon « Au Cactus Borgne »** | Le cœur de la ville. Quatre entrées, deux fenêtres et une petite scène en bas ; salle de jeu, chambre et balcon en haut. On monte par la salle ou par la ruelle. À l'étage, côté est, une porte donne sur la planche des voleurs. |
 | <img src="images/banque.webp" width="260" alt="Banque"> | **Banque** | Trois portes, un guichet pour s'abriter, la chambre forte au fond. Sur le toit, on tourne autour du dôme. |
 | <img src="images/eglise.webp" width="260" alt="Église"> | **Église** | Une allée entre les bancs, trois portes. À côté, le cimetière et ses tombes pour s'accroupir. |
 | <img src="images/barbier.webp" width="260" alt="Barbier"> | **Barbier** | « Dents arrachées sans supplément ». Petit, trois portes. |
@@ -73,7 +73,7 @@ Des planches mal assorties et un volet cloué par-dessus, posés au-dessus de la
 
 ### Les vitres
 
-35 fenêtres ont une vraie vitre : on voit à travers, une balle ou une flèche la traverse sans être arrêtée ni affaiblie, et elle éclate au premier tir, à une explosion proche, ou quand quelqu'un saute par la fenêtre. Elles reviennent à la partie suivante. La grange et la forge restent ouvertes, le shérif garde ses barreaux (les balles passent, pas les joueurs). Les fenêtres de l'épicerie, des lucarnes et de la tourelle sont peintes : il n'y a pas de pièce derrière.
+37 fenêtres ont une vraie vitre : on voit à travers, une balle ou une flèche la traverse sans être arrêtée ni affaiblie, et elle éclate au premier tir, à une explosion proche, ou quand quelqu'un saute par la fenêtre. Elles reviennent à la partie suivante. La grange et la forge restent ouvertes, le shérif garde ses barreaux (les balles passent, pas les joueurs). Les fenêtres des lucarnes et de la tourelle sont peintes : il n'y a pas de pièce derrière.
 
 ### Dans la rue
 

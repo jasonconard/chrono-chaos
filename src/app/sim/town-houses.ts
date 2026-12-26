@@ -554,7 +554,10 @@ const plankWindow = apart(
   PLANK_DOOR,
 );
 
-/** Les huit bâtiments où l'on entre ; l'éditeur de cartes les pose ailleurs */
+/**
+ * Les bâtiments où l'on entre ; l'éditeur de cartes les pose ailleurs. L'épicerie, adossée
+ * à la clôture et à sa rampe, reste à la ville (town.ts).
+ */
 export const TOWN_HOUSES = {
   saloon: {
     ...plankWindow,

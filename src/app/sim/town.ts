@@ -18,10 +18,14 @@ import {
   FLOOR,
   type Point,
   box,
+  door,
+  glaze,
   model,
+  pane,
   pieces,
   posts,
   raised,
+  wall,
 } from "./town-parts";
 import { BOW, PAIR, SLING } from "./weapon";
 
@@ -95,17 +99,52 @@ const wagon: Block[] = [
 /** Le panneau de la gare, contre la clôture */
 const station = raised([-24, 0, 10.4], [-23.78, 2.8, 13.5], 0.7);
 
-/** L'épicerie : pleine, avec un toit-terrasse au-dessus de la rue */
+/** Le toit-terrasse de l'épicerie, et le plafond de la boutique (m) */
+const DECK = 3.2;
+const CEILING = 2.95;
+/** Ses deux vitrines : sur la ruelle du saloon, et sur celle du nord */
+const STORE_FRONT = pane(-10.2, -8.1);
+const STORE_BACK = pane(-19.9, -18.5);
+
+/**
+ * L'épicerie, à l'ouest : une boutique qu'on traverse du saloon à la ruelle du nord,
+ * sous un toit-terrasse d'où l'on voit la rue.
+ */
 const store: Block[] = [
-  model("rock", [-24, 0, -15], [-17, 2.4, -7]),
-  box("plank", [-24, 0, -7], [-22, 2.4, -5.2]),
-  box("plank", [-22, 0, -7], [-16.6, 2.4, -5.2], { rise: "x-" }),
-  model("rock", [-22, 2.4, -7.4], [-20.2, 3.35, -7]),
-  model("rock", [-18.8, 2.4, -7.4], [-17, 3.35, -7]),
-  box("crate", [-20, 2.4, -14], [-19, 3.4, -13]),
+  box("plank", [-24, 0, -15], [-17, 0.2, -7]),
+  ...wall("z", [-14.65, -7.35], -17.35, [0.2, CEILING], "rock", [
+    door(-12.9, -11.1),
+    STORE_FRONT,
+  ]),
+  ...wall("x", [-24, -17], -15, [0.2, CEILING], "rock", [
+    door(-22.9, -21.1),
+    STORE_BACK,
+  ]),
+  ...wall("x", [-24, -17], -7.35, [0.2, CEILING], "rock"),
+  ...wall("z", [-14.65, -7.35], -24, [0.2, CEILING], "rock"),
+  model("plank", [-24, CEILING, -15], [-17, DECK, -7]),
+  // Le comptoir, le rayonnage derrière lui, et trois tonneaux dans le coin
+  model("plank", [-21.2, 0.2, -11.1], [-20.5, 1.25, -9]),
+  model("plank", [-23.65, 0.2, -12.7], [-23.2, 2.35, -7.6]),
+  ...[-17.75, -18.5].map((x) =>
+    model("plank", [x - 0.3, 0.2, -14.6], [x + 0.3, 1.1, -14]),
+  ),
+  model("plank", [-18.05, 0.2, -13.9], [-17.45, 1.1, -13.3]),
+  // La rampe et son palier, puis les parapets et une caisse sur le toit
+  box("plank", [-24, 0, -7], [-22, DECK, -5.2]),
+  box("plank", [-22, 0, -7], [-16.6, DECK, -5.2], { rise: "x-" }),
+  model("rock", [-22, DECK, -7.4], [-20.2, DECK + 0.95, -7]),
+  model("rock", [-18.8, DECK, -7.4], [-17, DECK + 0.95, -7]),
+  box("crate", [-20, DECK, -14], [-19, DECK + 1, -13]),
   // L'étal, contre le mur
   ...raised([-17, 0, -14.95], [-16.15, 0.62, -13.75], 0.3),
 ];
+
+/**
+ * La petite scène du saloon, sous la fenêtre du sud. Ici et non avec le saloon : dans
+ * l'éditeur de cartes, il garde sa salle d'avant.
+ */
+const stage = box("plank", [-13.25, 0.2, -7.75], [-11.05, 0.55, -6.35]);
 
 /**
  * La planche des voleurs : de l'étage du saloon au toit de la banque, par-dessus la
@@ -243,14 +282,20 @@ const props: PropSpot[] = [
     [21.85, -1.65],
   ]),
   // L'épicerie, l'église, le barbier et le shérif
-  ...set("melon", MELON, 3.4, [
+  ...set("melon", MELON, DECK + 1, [
     [-19.7, -13.6],
     [-19.3, -13.3],
   ]),
-  ...set("jug", JUG, 3.35, [
+  ...set("jug", JUG, DECK + 0.95, [
     [-21.2, -7.2],
     [-17.6, -7.2],
   ]),
+  // (dans la boutique : le bout du comptoir et un tonneau)
+  ...set("bottle", BOTTLE, 1.25, [
+    [-20.95, -9.2],
+    [-20.7, -9.3],
+  ]),
+  ...set("melon", MELON, 1.1, [[-17.75, -13.6]]),
   ...set("vase", VASE, 1.15, [
     [16.1, -13.4],
     [16.5, -13.4],
@@ -284,7 +329,7 @@ const props: PropSpot[] = [
 ];
 
 /**
- * L'arène des parties : une large rue de western, huit bâtiments qu'on traverse et
+ * L'arène des parties : une large rue de western, neuf bâtiments qu'on traverse et
  * des ruelles pour contourner.
  */
 export const TOWN: Room = {
@@ -294,7 +339,7 @@ export const TOWN: Room = {
   areas: [
     { x: 3.3, y: 0, z: 2.8 },
     { x: 27.8, y: 0, z: -2.3 },
-    { x: -20.8, y: 2.4, z: -11.3 },
+    { x: -20.8, y: DECK, z: -11.3 },
   ],
   bases: [
     { x: 9.75, y: 0, z: -15.75 },
@@ -313,13 +358,13 @@ export const TOWN: Room = {
     facing(-22.4, 0, 16),
   ],
   pickups: [
-    // Derrière le comptoir du saloon, sur la plateforme du château d'eau et
+    // Sur la scène du saloon, à la vue de tous ; sur la plateforme du château d'eau et
     // chez le barbier
-    { x: -9.4, y: 0.2, z: -11.1, gives: PAIR },
+    { x: -12.1, y: 0.55, z: -7.05, gives: PAIR },
     { x: 28.2, y: 2, z: 11.8, gives: PAIR },
     { x: 30.6, y: 0.2, z: -8, gives: PAIR },
     // Sur le toit de l'épicerie, d'où l'on voit toute la rue ; et dans la banque
-    { x: -19.6, y: 2.4, z: -10.6, gives: BOW },
+    { x: -19.6, y: DECK, z: -10.6, gives: BOW },
     { x: 8.4, y: 0.2, z: -12.6, gives: SLING },
     { x: -5.6, y: 0.2, z: 12.2, gives: SLING },
     // Dans une chambre de l'hôtel, près du balcon
@@ -332,13 +377,20 @@ export const TOWN: Room = {
     { x: 16.5, y: 0.2, z: -11.5, gives: "health" },
     { x: 17.5, y: 0.2, z: 8, gives: "health" },
     { x: 29.5, y: 0, z: -15.5, gives: "health" },
+    // Dans l'épicerie, entre ses deux portes et en vue de sa vitrine
+    { x: -20.6, y: 0.2, z: -12.4, gives: "health" },
     // Forge, ruelle entre le saloon et la banque, bout de la rue à l'est
     { x: 9.5, y: 0, z: 9.5, gives: "armor" },
     { x: -0.5, y: 0, z: -9.5, gives: "armor" },
     { x: 29.5, y: 0, z: 0.5, gives: "armor" },
   ],
   targets: [],
-  panes: PANES,
+  // (l'épicerie à la fin : les vitres se suivent par leur rang, en ligne aussi)
+  panes: [
+    ...PANES,
+    ...glaze("z", -17.35, [STORE_FRONT]),
+    ...glaze("x", -15, [STORE_BACK]),
+  ],
   props,
   blocks: [
     ...[
@@ -348,6 +400,7 @@ export const TOWN: Room = {
       station,
       store,
       saloon,
+      stage,
       bank,
       plank,
       church,

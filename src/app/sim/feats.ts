@@ -204,7 +204,7 @@ export interface Award {
 
 /** Au plus par personne */
 const MOST = 2;
-/** Le toit de l'épicerie (2,4 m) compte, la plateforme du château d'eau (2 m) non */
+/** Le toit de l'épicerie (3,2 m) compte, la plateforme du château d'eau (2 m) non */
 const HIGH = 2.3;
 const STUNTS = new Set<Mode>(["roll", "slide", "vault"]);
 const within = ({ x, y, z }: Fighter["body"], { bar }: Room) =>
