@@ -16,7 +16,7 @@ const WILD = {
   corbeau: ["Corbeau", [-0.09, 0, -0.14, 0.09, 0.34, 0.14], 248],
   pigeon: ["Pigeon gris", [-0.11, -0.01, -0.23, 0.11, 0.32, 0.22], 208],
   chat: ["Chat", [-0.17, -0.01, -0.43, 0.17, 0.58, 0.18], 420],
-  chien: ["Chien", [-0.28, 0, -0.27, 0.37, 0.24, 0.34], 194],
+  chien: ["Chien couché", [-0.28, 0, -0.27, 0.37, 0.24, 0.34], 194],
   rat: ["Rat", [-0.06, 0, -0.31, 0.06, 0.13, 0.15], 90],
 } as const satisfies Record<string, readonly [string, Box, number]>;
 export type BeastId = keyof typeof WILD;

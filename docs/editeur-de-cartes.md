@@ -1,6 +1,6 @@
 # L'éditeur de cartes
 
-Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : étapes 1 à 4 finies ; le terrain (3B) est essayé sur le téléphone, à 144 images par seconde.
+Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : étapes 1 à 7 finies ; seul le terrain (3B) est essayé sur le téléphone, à 144 images par seconde.
 
 ## Le but
 

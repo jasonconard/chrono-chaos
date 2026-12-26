@@ -86,5 +86,5 @@ interface Thing { readonly text?: string } // ce qui est écrit sur une pancarte
 - [x] **2. Les défis à l'écran** : onglet, repères numérotés, contrôle, partie, fin de partie, « Mes cartes », « Partager », « Carte reçue ».
 - [ ] **3. Démonter.**
 - [x] **4. Pancartes** : `craft/placards.ts`, `render/signs-view.ts`, `design/kit/pancartes.py`.
-- [ ] **5. Figurants.**
+- [x] **5. Figurants.**
 - [ ] **6. Ensemble** : carte d'essai `defi`, suite complète, lint, build, docs, APK.
