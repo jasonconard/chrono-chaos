@@ -117,8 +117,9 @@ export class Gestures {
     this.mode = "idle";
   }
 
-  wheel(delta: number): void {
-    this.moves.zoom(Math.exp(-delta * WHEEL), this.last.x, this.last.y);
+  /** La souris peut être sur un médaillon : la maquette ne l'a pas vue y arriver */
+  wheel(delta: number, x = this.last.x, y = this.last.y): void {
+    this.moves.zoom(Math.exp(-delta * WHEEL), x, y);
   }
 
   /** Remet ce qu'on traînait là où on l'avait pris */

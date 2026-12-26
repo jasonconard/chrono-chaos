@@ -423,6 +423,8 @@ export class GadgetsState {
       state.say(GADGET_REFUSED[done.refused]);
     } else {
       this.brush.set(null);
+      // (le refus d'avant n'a plus lieu d'être)
+      state.say("");
       state.commit(done);
     }
   }

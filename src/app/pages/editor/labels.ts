@@ -317,7 +317,7 @@ export const GADGET_REFUSED: Readonly<
   hook: "Il faut un plafond, à 1 m des murs",
   chamber: "Il faut une pièce fermée, couverte, d’un seul étage, sans escalier",
   seat: "Il faut 1,30 m de mur libre, et de la place devant",
-  only: "Un seul par carte",
+  only: "Un seul exemplaire par carte",
   eyes: "Trois caméras au plus par ordinateur",
   sort: "Ces deux-là ne se relient pas",
   circuits: "Trois groupes de lampes au plus",

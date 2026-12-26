@@ -262,4 +262,68 @@ describe("l'onglet « Mécanismes »", () => {
     await press("Mécanismes");
     expect(page.textContent).toContain("tirez un fil");
   });
+
+  it("se conduit aussi à la manette : le menu, Relier, puis RB et A", async () => {
+    const { page, press, touch, last } = await show();
+    await press("Mécanismes");
+    await press("Porte");
+    await touch(16, 18);
+    await press("Terminé");
+    await press("Tremplin");
+    await touch(4, 26);
+    await press("Terminé");
+    await press("Dalle");
+    await touch(26, 26);
+    const pressed = new Set<number>();
+    const pad = () => ({
+      ...{ connected: true, mapping: "standard", axes: [0, 0, 0, 0] },
+      buttons: Array.from({ length: 17 }, (_, k) => ({
+        ...{ pressed: pressed.has(k), touched: false },
+        value: pressed.has(k) ? 1 : 0,
+      })),
+    });
+    vi.stubGlobal("navigator", { getGamepads: () => [pad()] });
+    const frames = () => new Promise((done) => setTimeout(done, 60));
+    const push = async (button: number) => {
+      pressed.add(button);
+      await frames();
+      pressed.clear();
+      await frames();
+    };
+    const [a, b, y, rb] = [0, 1, 3, 5];
+    const shown = () =>
+      page.querySelector("app-gadget-bar .what")!.textContent!.trim();
+    // (un bouton déjà tenu à la première lecture ne compte pas)
+    await frames();
+    await push(y!);
+    expect(document.activeElement!.textContent!.trim()).toBe("Relier");
+    await push(a!);
+    const first = shown();
+    expect(first).toContain("Pas encore relié");
+    expect(document.activeElement!.textContent!.trim()).toBe("Relier");
+    await push(rb!);
+    expect(shown()).not.toBe(first);
+    await push(a!);
+    expect(last().wires).toHaveLength(1);
+    expect(shown()).toContain("Relié d’un fil");
+    // (B ferme le menu, puis « Relier »)
+    await push(b!);
+    await push(b!);
+    expect(page.querySelector("app-gadget-bar")!.textContent).toContain(
+      "Déplacer",
+    );
+  });
+
+  it("un médaillon s'enfonce comme un bouton", async () => {
+    const { press, touch, mark, last } = await show();
+    await press("Mécanismes");
+    await press("Porte");
+    await touch(16, 18);
+    await press("Terminé");
+    await press("Dalle");
+    await touch(26, 26);
+    mark("1start").click();
+    await new Promise((done) => setTimeout(done));
+    expect(last().wires).toEqual([{ from: 2, to: 1 }]);
+  });
 });
