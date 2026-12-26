@@ -33,6 +33,7 @@ import { SAMPLES } from "../../craft/samples";
 import { CameraViewComponent } from "../../hud/camera-view.component";
 import { CraftPanelComponent } from "../../hud/craft-panel.component";
 import { CrosshairComponent } from "../../hud/crosshair.component";
+import { DeathViewComponent } from "../../hud/death-view.component";
 import { DebugPanelComponent } from "../../hud/debug-panel.component";
 import { FinaleComponent } from "../../hud/finale.component";
 import { MatchOverComponent } from "../../hud/match-over.component";
@@ -68,6 +69,7 @@ export interface Free {
   selector: "app-play",
   imports: [
     CameraViewComponent,
+    DeathViewComponent,
     CraftPanelComponent,
     CrosshairComponent,
     DebugPanelComponent,
@@ -136,6 +138,11 @@ export class PlayComponent {
   protected readonly stats = signal<FrameStats | null>(null);
   protected readonly link = signal<LinkInfo | null>(null);
   protected readonly hud = signal<HudState | null>(null);
+  /** Sa mort en cours, seule ou rien */
+  protected readonly deaths = computed(() => {
+    const death = this.hud()?.death;
+    return death ? [death] : [];
+  });
   protected readonly pausedHud = computed(() => {
     const hud = this.hud();
     return hud?.paused ? hud : null;

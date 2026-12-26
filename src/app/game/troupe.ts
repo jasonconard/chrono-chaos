@@ -15,13 +15,19 @@ import type { World } from "../sim/world";
 /** Ombres des adversaires : jusqu'à cette distance (m) */
 const SHADE = 20;
 
+const WARM = 5;
+
 /** Les adversaires à l'écran */
 const rivals = ({ fighters, me }: World) => fighters.filter((f) => f !== me);
 
 export class Troupe {
   readonly views: readonly FighterView[];
-  /** Le joueur de cet écran : on ne le voit que dans le dernier ralenti */
+  /** Le joueur de cet écran : on ne le voit que dans le ralenti, ou en mourant */
   private mine: FighterView | null = null;
+  /** Il tombe sous nos yeux ; `inside` : la caméra est dans sa tête perdue */
+  private falling: "no" | "seen" | "inside" = "no";
+  /** Images où le montrer, minuscule : sa première chute ne fera pas saccader */
+  private warm = 0;
   private gone = false;
   private readonly stars: DizzyStars;
   /** Les alliés, ou les contaminés ; nul dans les autres modes */
@@ -80,6 +86,7 @@ export class Troupe {
     this.mine = new FighterView(body, me, arsenal, this.world.room.blocks);
     this.mine.hide();
     stage.scene.add(this.mine.root, ...[this.mine.head ?? []].flat());
+    this.warm = WARM;
   }
 
   /** Comme `of`, mais montre aussi le joueur de cet écran */
@@ -87,8 +94,48 @@ export class Troupe {
     return fighter === this.world.me ? this.mine : this.of(fighter);
   }
 
+  /** Son corps est prêt à être montré */
+  get ready(): boolean {
+    return this.mine !== null && this.warm === 0;
+  }
+
+  /** Le joueur qui tombe sous nos yeux */
+  get fallen(): FighterView | null {
+    return this.falling === "no" ? null : this.mine;
+  }
+
+  /** Il meurt : son corps prend la place de ses yeux. À appeler avant que sa tête saute. */
+  fall(inside: boolean): void {
+    if (this.mine) {
+      this.mine.remember();
+      this.mine.clean();
+      this.mine.stand();
+      this.falling = inside ? "inside" : "seen";
+    }
+  }
+
   hideMine(): void {
+    this.falling = "no";
     this.mine?.hide();
+  }
+
+  /** `camera` : devant elle, minuscule, pour que ses matières soient prêtes */
+  private showMine(dt: number, alpha: number, camera: Object3D): void {
+    const { mine } = this;
+    if (mine && this.warm > 0 && this.falling === "no") {
+      this.warm--;
+      mine.perform(true, dt);
+      mine.root.scale.setScalar(1e-3);
+      camera.localToWorld(mine.root.position.set(0, 0, -1));
+      if (this.warm === 0) {
+        mine.hide();
+      }
+    } else if (mine && this.falling !== "no") {
+      mine.update(dt, alpha, null);
+      if (mine.head && this.falling === "inside") {
+        mine.head.visible = false;
+      }
+    }
   }
 
   of(fighter: Fighter): FighterView | null {
@@ -100,6 +147,7 @@ export class Troupe {
     for (const view of this.views) {
       view.remember();
     }
+    this.fallen?.remember();
   }
 
   /** Le ralenti ne les montre pas */
@@ -110,6 +158,7 @@ export class Troupe {
   update(dt: number, alpha: number, camera: Object3D): void {
     const { match, me } = this.world;
     this.stars.tick(dt);
+    this.showMine(dt, alpha, camera);
     this.views.forEach((view, i) => {
       const { fighter } = view;
       const winner = match?.over ? wins(this.world, fighter) : null;

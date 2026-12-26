@@ -1,0 +1,320 @@
+// Sa propre mort. On revient après 3,2 s : tout est joué avant.
+:host {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+:host(.still) * {
+  animation-play-state: paused;
+}
+
+span {
+  position: absolute;
+  inset: 0;
+}
+
+// Les paupières : lourdes, elles luttent un instant, puis se ferment
+.lid {
+  position: absolute;
+  inset: -2% -4% auto;
+  width: 108%;
+  height: 80%;
+  fill: #0b0205;
+  translate: 0 -101%;
+  animation: shut 2.1s 300ms linear both;
+
+  &.low {
+    inset: auto -4% -2%;
+    translate: 0 101%;
+    animation-name: shut-low;
+  }
+}
+
+@keyframes shut {
+  from {
+    translate: 0 -101%;
+    animation-timing-function: ease-in;
+  }
+
+  26% {
+    translate: 0 -38%;
+    animation-timing-function: ease-out;
+  }
+
+  48% {
+    translate: 0 -72%;
+    animation-timing-function: ease-in-out;
+  }
+
+  70% {
+    translate: 0 -26%;
+    animation-timing-function: ease-out;
+  }
+
+  80% {
+    translate: 0 -36%;
+    animation-timing-function: ease-in;
+  }
+
+  to {
+    translate: 0 0;
+  }
+}
+
+@keyframes shut-low {
+  from {
+    translate: 0 101%;
+    animation-timing-function: ease-in;
+  }
+
+  26% {
+    translate: 0 58%;
+    animation-timing-function: ease-out;
+  }
+
+  48% {
+    translate: 0 80%;
+    animation-timing-function: ease-in-out;
+  }
+
+  70% {
+    translate: 0 44%;
+    animation-timing-function: ease-out;
+  }
+
+  80% {
+    translate: 0 52%;
+    animation-timing-function: ease-in;
+  }
+
+  to {
+    translate: 0 0;
+  }
+}
+
+// La coulée : des filets inégaux d'abord, puis tout l'écran
+.blood {
+  position: absolute;
+  inset: 0;
+  opacity: 0.86;
+
+  i {
+    position: absolute;
+    top: 0;
+    height: 116%;
+    border-radius: 0 0 50vw 50vw;
+    background: var(--blood);
+    // (un reflet au bout de chaque goutte)
+    box-shadow: inset 0 -9px 9px -7px #ffffff40;
+    translate: 0 -101%;
+    animation: pour both cubic-bezier(0.45, 0.05, 0.7, 0.9);
+    will-change: translate;
+  }
+}
+
+@keyframes pour {
+  to {
+    translate: 0 0;
+  }
+}
+
+// La vieille télé : l'image s'écrase (voir le canvas), il reste une ligne, puis un point
+.dark {
+  background: #000;
+  opacity: 0;
+  animation: show 60ms 1.85s linear both;
+}
+
+.beam {
+  inset: 50% 0 auto;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 4px;
+  background: #f4fdff;
+  box-shadow: 0 0 18px 5px #a8ecffb3;
+  animation: beam 800ms 950ms linear both;
+}
+
+@keyframes beam {
+  0% {
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 1;
+    scale: 1 1;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.2, 1);
+  }
+
+  92% {
+    opacity: 1;
+    scale: 0.01 1;
+  }
+
+  100% {
+    opacity: 0;
+    scale: 0.01 1;
+  }
+}
+
+.dot {
+  inset: 50% auto auto 50%;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px;
+  border-radius: 50%;
+  background: #f4fdff;
+  box-shadow: 0 0 16px 6px #a8ecffb3;
+  animation: dot 1s 1.62s ease-in both;
+}
+
+@keyframes dot {
+  0% {
+    opacity: 0;
+  }
+
+  10%,
+  60% {
+    opacity: 1;
+    scale: 1;
+  }
+
+  100% {
+    opacity: 0;
+    scale: 0.2;
+  }
+}
+
+// Le rembobinage : des lignes qui défilent, et une horloge à l'envers
+.lines {
+  inset: -30% 0;
+  background:
+    linear-gradient(#0000 46%, #eafcff59 49% 51%, #0000 54%),
+    repeating-linear-gradient(#04101c33 0 1px, #0000 1px 4px);
+  animation: tape 700ms 550ms linear infinite both;
+}
+
+@keyframes tape {
+  from {
+    translate: 0 24%;
+  }
+
+  to {
+    translate: 0 -24%;
+  }
+}
+
+.clock {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: calc(46 * var(--dvh));
+  height: calc(46 * var(--dvh));
+  margin: calc(-23 * var(--dvh)) 0 0 calc(-23 * var(--dvh));
+  fill: none;
+  stroke: #eafcff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  animation: show 300ms 200ms ease-out both;
+
+  circle {
+    fill: #04101c59;
+    stroke: var(--cyan, #35e0ff);
+  }
+
+  .hour,
+  .minute {
+    stroke-width: 4;
+    animation: back 2.5s 550ms cubic-bezier(0.5, 0, 0.4, 1) both;
+  }
+
+  .minute {
+    stroke: #ff8a1f;
+    stroke-width: 3;
+    animation-name: back-fast;
+  }
+}
+
+@keyframes back {
+  from {
+    rotate: 60deg;
+  }
+
+  to {
+    rotate: -90deg;
+  }
+}
+
+@keyframes back-fast {
+  to {
+    rotate: -1800deg;
+  }
+}
+
+// L'âme : une lumière douce, et son auréole
+.light {
+  background: radial-gradient(
+    ellipse 70% 75% at 50% 55%,
+    #fff0 45%,
+    #fff8dc99 100%
+  );
+  animation: show 1.2s 200ms ease-out both;
+}
+
+.halo {
+  position: absolute;
+  top: calc(var(--safe-y) + 25 * var(--dvh));
+  left: 50%;
+  width: calc(44 * var(--dvh));
+  margin-left: calc(-22 * var(--dvh));
+  overflow: visible;
+  fill: none;
+  stroke: #ffd54a80;
+  stroke-width: 11;
+  animation:
+    show 500ms 600ms ease-out both,
+    bob 1.3s 600ms ease-in-out infinite alternate;
+
+  .core {
+    stroke: #fff6cf;
+    stroke-width: 4;
+  }
+}
+
+@keyframes bob {
+  from {
+    translate: 0 6px;
+    rotate: -3deg;
+  }
+
+  to {
+    translate: 0 -6px;
+    rotate: 3deg;
+  }
+}
+
+.out {
+  background: #05080d;
+  opacity: 0;
+  animation: show 300ms 2.75s ease-in both;
+}
+
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+// Moins de mouvement : l'image s'éteint, sans battement
+@media (prefers-reduced-motion: reduce) {
+  .lid,
+  .lid.low {
+    translate: 0 0;
+    animation: show 1.6s 600ms ease-in both;
+  }
+}

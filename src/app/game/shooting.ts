@@ -1288,6 +1288,10 @@ export class Shooting {
   }
 
   private bonks(): void {
+    const { fallen } = this.troupe;
+    if (fallen && fallen.knock > 0) {
+      this.bonk(fallen, fallen.knock);
+    }
     for (const view of this.troupe.views) {
       if (view.knock > 0) {
         this.bonk(view, view.knock);

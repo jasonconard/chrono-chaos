@@ -1,7 +1,7 @@
 import type { Fighter } from "../sim/fighter";
-import { castRay } from "../sim/ray";
 import { isOut } from "../sim/score";
 import type { World } from "../sim/world";
+import { type Spot, holdOut } from "./camera-arm";
 
 /** Où se tient la caméra : derrière, et au-dessus de la tête (m) */
 const BACK = 3;
@@ -9,12 +9,6 @@ const UP = 0.6;
 const HEAD = 1.5;
 /** Le temps de le voir tomber avant d'en suivre un autre (s) */
 const MOURN = 2.4;
-
-interface Spot {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-}
 
 /** Plus de vies : la caméra suit ceux qui jouent encore */
 export class Spectator {
@@ -54,7 +48,7 @@ export class Spectator {
   }
 
   /** `at` : sa place à l'image, qui avance entre deux pas de simulation */
-  step(dt: number, at?: Spot): void {
+  step(dt: number, at?: Readonly<Spot>): void {
     if (isOut(this.world, this.who) && this.who.since > MOURN) {
       this.next();
       at = undefined;
@@ -72,20 +66,15 @@ export class Spectator {
     this.place(who.body);
   }
 
-  private place({ x, y, z }: Spot): void {
+  private place({ x, y, z }: Readonly<Spot>): void {
     const { aim, eye, yaw } = this;
     Object.assign(aim, { x, y: y + HEAD, z });
     const far = Math.hypot(BACK, UP);
-    const ray = {
-      ...aim,
-      dx: (Math.sin(yaw) * BACK) / far,
-      dy: UP / far,
-      dz: (Math.cos(yaw) * BACK) / far,
+    const out = {
+      x: (Math.sin(yaw) * BACK) / far,
+      y: UP / far,
+      z: (Math.cos(yaw) * BACK) / far,
     };
-    const wall = castRay(ray, this.world.room.blocks, [], far + 0.25);
-    const k = wall ? Math.max(0.3, wall.t - 0.25) : far;
-    eye.x = aim.x + ray.dx * k;
-    eye.y = aim.y + ray.dy * k;
-    eye.z = aim.z + ray.dz * k;
+    holdOut(this.world.room.blocks, aim, out, far, eye);
   }
 }

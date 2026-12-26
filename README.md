@@ -108,6 +108,8 @@ Les armes à fort impact (revolvers, silex, mousquet, fusil à vapeur, parapluie
 
 Le **mode gore** (réglages, désactivé au départ) remplace les étoiles par des giclées et des taches au sol et aux murs : rouge, vert pour Xzirr, boulons et étincelles pour les robots (`src/app/render/blood.ts`). C'est un réglage de chaque joueur, même en ligne.
 
+Sa propre mort a **sept mises en scène** (`src/app/game/death-show.ts`, `src/app/hud/death-view.component.ts`), tirées au hasard sans jamais deux fois la même de suite : les yeux qui se ferment, la vieille télé qu'on éteint, le rembobinage (l'image se fige, puis on remonte ses quatre dernières secondes), l'âme qui s'envole, la chute vue à la troisième personne, et une coulée de sang en mode gore seulement. Certaines vont avec le coup : la troisième personne pour une explosion ou une chute dans le vide, et la tête qui roule quand un mort-vivant perd la sienne. Si l'appareil demande moins de mouvement, seul un fondu reste.
+
 Quand un coup donne la victoire, il se rejoue au **ralenti** avant le classement : la caméra suit la balle, la flèche ou la dynamite jusqu'à sa cible, ou tourne autour d'un coup au corps à corps. Tirer, sauter ou « Passer » l'abrège. Une partie finie au temps n'en a pas. Le film (`src/app/game/finale.ts`) est calculé par chaque appareil, même en ligne.
 
 À la fin, chacun reçoit un ou deux **succès** selon sa façon de jouer (« Peureux — 58 s planqué derrière un abri »). La liste est dans `src/app/sim/feats.ts` : une entrée de `FEATS` donne le nom, ce qui compte, le minimum et la phrase. En ligne, l'hôte les décide pour tous.

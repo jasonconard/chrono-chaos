@@ -11,7 +11,38 @@ canvas {
   touch-action: none;
 }
 
+// Sa mort façon vieille télé : l'image s'écrase en une ligne, puis en un point
+.tv {
+  animation: collapse 1s 850ms cubic-bezier(0.7, 0, 0.3, 1) both;
+}
+
+.rewind {
+  filter: grayscale(0.8) brightness(1.12);
+}
+
+.still {
+  animation-play-state: paused;
+}
+
+@keyframes collapse {
+  30% {
+    scale: 1.02 0.006;
+    filter: brightness(2.2);
+  }
+
+  60% {
+    scale: 1.02 0.006;
+    filter: brightness(3);
+  }
+
+  to {
+    scale: 0 0.004;
+    filter: brightness(3);
+  }
+}
+
 .surface {
+  background: #000;
   position: absolute;
   inset: 0;
   touch-action: none;

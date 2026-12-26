@@ -3,6 +3,7 @@ import type { PlayState } from "../net/play";
 import type { Mode } from "../sim/stance";
 import type { WeaponDef } from "../sim/weapon";
 import type { GameMode } from "../sim/world";
+import type { Death } from "./death-show";
 import type { Result } from "./ligue";
 import type { Medal, Outcome } from "./medals";
 import type { Rank, ZoneState } from "./standings";
@@ -112,6 +113,8 @@ export interface HudState {
   readonly tried?: Outcome | null;
   /** Le radar est dans les règles de cette partie */
   readonly radar?: boolean;
+  /** Mort : la scène à montrer, un nouvel objet à chaque fois */
+  readonly death?: Death | null;
   /** Le ralenti du dernier coup : ce qu'il raconte */
   readonly finale: string | null;
 }

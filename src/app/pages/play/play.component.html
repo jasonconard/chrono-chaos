@@ -1,6 +1,16 @@
 <div #surface class="surface">
   @for (one of [round()]; track one) {
-    <canvas #canvas aria-label="Le jeu, en 3D"></canvas>
+    <canvas
+      #canvas
+      aria-label="Le jeu, en 3D"
+      [class.tv]="hud()?.death?.scene === 'tv'"
+      [class.rewind]="hud()?.death?.scene === 'rewind'"
+      [class.still]="hud()?.paused"
+    ></canvas>
+  }
+  <!-- (un élément neuf à chaque mort : tout repart de zéro) -->
+  @for (death of deaths(); track death) {
+    <app-death-view [death]="death" [class.still]="hud()?.paused" />
   }
   <!-- (sous les boutons du pouce : ses lignes ne les rayent pas) -->
   @if (hud()?.camera; as look) {

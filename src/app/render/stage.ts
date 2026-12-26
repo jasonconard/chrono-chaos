@@ -109,10 +109,13 @@ export class Stage {
     this.camera.rotation.set(pitch, yaw, roll);
   }
 
-  /** Filme `aim` depuis `eye` */
-  watch(eye: Point, aim: Point): void {
+  /** Filme `aim` depuis `eye`, l'image penchée de `roll` */
+  watch(eye: Point, aim: Point, roll = 0): void {
     this.camera.position.set(eye.x, eye.y, eye.z);
     this.camera.lookAt(aim.x, aim.y, aim.z);
+    if (roll) {
+      this.camera.rotateZ(roll);
+    }
   }
 
   /** `keep` : part de l'image gardée, pour viser (1 : tout) */

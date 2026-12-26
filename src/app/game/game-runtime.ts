@@ -52,6 +52,16 @@ import { type Outcome, aimAt, goalOf, outcomeOf } from "./medals";
 import type { Trial } from "./trials";
 import type { Pose } from "./walker";
 import { Spectator } from "./spectator";
+import {
+  type DeathScene,
+  DeathShow,
+  castDeath,
+  fateOf,
+  showsBody,
+  skyAbove,
+} from "./death-show";
+import { Trail } from "./trail";
+import { bloodOf } from "../render/blood";
 import { Rank, scoreboard, standings } from "./standings";
 
 export interface RuntimeOptions {
@@ -108,6 +118,8 @@ const tale = ({ by, who }: Blow, me: Fighter): string =>
       ? `Coup fatal de ${by.name}`
       : `${by.name} élimine ${who.name}`;
 
+const calm = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const coarse = () => window.matchMedia("(pointer: coarse)").matches;
 
 /**
@@ -156,6 +168,11 @@ export class GameRuntime {
   private link: LinkInfo | null = null;
   /** Éliminé en survie : la caméra suit les autres */
   private spectator: Spectator | null = null;
+  /** Sa propre mort, le temps qu'il revienne */
+  private dying: DeathShow | null = null;
+  private lastDeath: DeathScene | null = null;
+  private readonly trail = new Trail();
+  private gore = false;
   private rivals: readonly Fighter[] | null = null;
   private ranks: readonly Rank[] | null = null;
   private result: Result | null = null;
@@ -295,6 +312,7 @@ export class GameRuntime {
     this.gyro.setGain(gyroGain(gyro));
     this.shooting.haptics.on = haptics;
     this.shooting.bleed(gore);
+    this.gore = gore;
   }
 
   pause(): void {
@@ -337,6 +355,8 @@ export class GameRuntime {
 
   private renew(): void {
     this.spectator = null;
+    this.revive();
+    this.lastDeath = null;
     this.result = this.tried = null;
     this.doomed = 0;
     this.paused = false;
@@ -404,6 +424,11 @@ export class GameRuntime {
       this.net?.honour(this.awards);
     }
     const blow = ended ? this.watch.winner(this.world) : null;
+    if (ended) {
+      this.revive();
+    } else {
+      this.die(news);
+    }
     for (const event of news) {
       const part =
         (event.type === "hurt" && event.who === blow?.who) ||
@@ -418,6 +443,60 @@ export class GameRuntime {
       this.firing = false;
       this.shooting.open(this.finale);
       this.stage.zoom(FILM);
+    }
+  }
+
+  /** Sa propre mort, ou son retour (avant les effets : sa tête va peut-être sauter) */
+  private die(news: readonly WorldEvent[]): void {
+    const { me } = this.world;
+    if (news.some((event) => event.type === "respawn" && event.who === me)) {
+      this.revive();
+    }
+    const fate = this.world.match && fateOf(news, me);
+    if (!fate) {
+      return;
+    }
+    const { troupe } = this.shooting;
+    const scene = castDeath(
+      {
+        ...fate,
+        gore: this.gore,
+        body: troupe.ready,
+        sky: skyAbove(this.world, me.body),
+        calm: calm(),
+      },
+      this.lastDeath,
+      Math.random,
+    );
+    this.lastDeath = scene;
+    const death = { scene, blood: bloodOf(me).drop };
+    const from = this.player.view(1);
+    const { world, trail } = this;
+    this.dying = new DeathShow(world, death, trail, from, fate.fell);
+    if (showsBody(scene)) {
+      troupe.fall(scene === "head");
+    }
+  }
+
+  private revive(): void {
+    this.trail.clear();
+    if (this.dying) {
+      this.dying = null;
+      this.shooting.troupe.hideMine();
+    }
+  }
+
+  /** Place la caméra pour sa mort */
+  private mourn(dying: DeathShow, dt: number): void {
+    const { stage, world } = this;
+    const { fallen } = this.shooting.troupe;
+    const at = fallen?.root.position ?? world.me.body;
+    dying.step(dt, at, fallen?.lostAt ?? null);
+    const { eye, aim, roll, camera } = dying;
+    if (camera === "watch") {
+      stage.watch(eye, aim, roll);
+    } else if (camera === "look") {
+      stage.look(eye.x, eye.y, eye.z, eye.yaw, eye.pitch);
     }
   }
 
@@ -590,6 +669,11 @@ export class GameRuntime {
       ...([animated, alpha * STEP, alpha, this.carrier] as const),
       1 - this.zoom,
     );
+    if (this.dying) {
+      this.mourn(this.dying, animated);
+    } else if (this.world.me.alive) {
+      this.trail.add(this.player.view(alpha), animated);
+    }
     if (this.spectator) {
       const { spectator, stage } = this;
       const { troupe } = this.shooting;
@@ -631,6 +715,7 @@ export class GameRuntime {
     const { me, match } = world;
     if (!spectator) {
       if (match && !match.over && isOut(world, me) && me.since > FALL) {
+        this.revive();
         this.spectator = new Spectator(world);
         this.pressed = true;
       }
@@ -679,6 +764,10 @@ export class GameRuntime {
   }
 
   private draw(): void {
+    // (le rembobinage commence par une image arrêtée)
+    if (this.dying?.frozen) {
+      return;
+    }
     this.gpu.renderer.render(this.stage.scene, this.stage.camera);
   }
 
@@ -741,6 +830,7 @@ export class GameRuntime {
       watching: this.spectator?.who.name ?? null,
       ranks: this.ranks,
       radar: this.radar !== null,
+      death: this.dying?.death ?? null,
       finale: this.finale && tale(this.finale.blow, me),
     };
     if (!this.hud || !sameHud(this.hud, next)) {
