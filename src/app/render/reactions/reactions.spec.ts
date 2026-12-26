@@ -1,5 +1,6 @@
 import {
   Color,
+  DataTexture,
   InstancedMesh,
   Matrix4,
   Mesh,
@@ -7,6 +8,7 @@ import {
   Vector3,
 } from "three/webgpu";
 import type { Reactive } from "../../craft/reactions";
+import { disposeTree } from "../dispose";
 import { DeadScreens } from "./dead-screens";
 import { FlyingSheets, SHEETS } from "./flying-sheets";
 import { LEAK, Leaks } from "./leaks";
@@ -69,6 +71,13 @@ describe("un écran qui éclate", () => {
     expect(mesh.visible).toBe(false);
     expect(dead.start(1, HURT)).toBe(true);
   });
+});
+
+it("l'image des fissures part avec le reste", () => {
+  const freed = vi.spyOn(DataTexture.prototype, "dispose");
+  disposeTree(new DeadScreens([one()]).root);
+  expect(freed).toHaveBeenCalledTimes(1);
+  freed.mockRestore();
 });
 
 describe("une fontaine qui fuit", () => {

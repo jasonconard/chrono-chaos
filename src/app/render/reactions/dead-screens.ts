@@ -37,7 +37,10 @@ export class DeadScreens implements Reaction {
     });
     const shot = varying(attribute<"vec4">("shot", "vec4"));
     const from = uv().mul(shot.zw).sub(shot.xy).div(CRACK).add(0.5);
-    material.colorNode = texture(crackTexture(), from);
+    const cracks = crackTexture();
+    material.colorNode = texture(cracks, from);
+    // (`disposeTree` ne voit pas une image rangée dans un nœud)
+    material.addEventListener("dispose", () => cracks.dispose());
     this.pool = new Pool(geometry, material, count);
     this.root.add(this.pool.mesh);
   }
