@@ -4,6 +4,7 @@ import {
   type Era,
   type Rect,
   STOREY,
+  type Side,
   type Thing,
   type Where,
 } from "./blueprint";
@@ -19,7 +20,7 @@ import { refilled } from "./obstacles";
 import { MOST_THINGS, settleThing } from "./settle-thing";
 import { type Box, SHAPES } from "./shapes";
 import { eraIn } from "./sheets";
-import { overlaps, placed, solidsOf } from "./thing-box";
+import { overlaps, placed, sideOf, solidsOf } from "./thing-box";
 import { breaks } from "./breakables";
 
 /** Un lot principal prend au plus cette part de la salle ; tous ensemble, celle-là */
@@ -32,6 +33,8 @@ const MOST = { least: 6, each: 0.35 } as const;
 const SINGLES = { each: 9, least: 2, most: 9 } as const;
 /** Un lustre pour une salle assez grande, une lanterne ailleurs : tous les tant de mètres */
 const LIGHT = { wheel: 8, lantern: 5, roomy: 30, narrow: 4 } as const;
+/** Une torche au mur tous les tant de mètres ; là où il fait sombre ; et ce qu'elle se décale */
+const TORCH = { each: 5, dim: 6, slide: 0.5, off: 0.5 } as const;
 /** Combien de places on essaie pour un lot, et pour un objet seul */
 const TRIES = { lots: 60, good: 8, singles: 12 } as const;
 /** Libre autour d'une arme, d'un départ ou d'un soin (m) */
@@ -93,7 +96,7 @@ const CASTLE: Readonly<Record<string, string>> = {
   mage: "chaudron parchemins globe longue-vue bibliotheque crocodile etagere-murale balai",
   armory:
     "ratelier-lances tonneau-lances armure-calecon ecu boulets caisse selle banniere",
-  jail: "squelette boulet-prisonnier chaines-murales plumeaux seau fantome tabouret cage chaine",
+  jail: "boulet-prisonnier chaines-murales plumeaux seau fantome tabouret cage chaine",
   cellar: "tonneau foudre sac caisse seau corde-murale balai legumes echelle",
   stable: "fagot selle seau fumier pelle corde-murale sac legumes oie",
   court:
@@ -119,6 +122,8 @@ const LIGHTS: Readonly<Partial<Record<Era, readonly [string, string]>>> = {
   tower: ["tower/plafonnier", "tower/neon"],
   castle: ["castle/lustre", "castle/torche"],
 };
+/** Celles qui éclairent loin */
+const WHEELS = new Set(["lustre-roue", "castle/lustre"]);
 /** Il peut y en avoir plusieurs ; du reste, un seul suffit à une salle */
 const MANY: ReadonlySet<string> = new Set(
   (
@@ -133,6 +138,8 @@ const SEVERAL = 3;
 const CRASHED = 0.25;
 /** Une seule lampe au milieu : le reste est à la lueur des voyants */
 const GLOOMY = new Set(["tower/servers"]);
+/** Une torche ici, une autre plus loin en face : on y voit juste assez */
+const DIM = new Set(["castle/jail", "castle/cellar"]);
 /** Là, une lanterne suffit */
 const PLAIN = new Set([
   "cellar",
@@ -144,6 +151,9 @@ const PLAIN = new Set([
   "tower/stairwell",
   "tower/parking",
   "tower/site",
+  "castle/kitchen",
+  "castle/stable",
+  ...DIM,
 ]);
 
 /** Une salle qu'on meuble, et tout ce qui y est déjà */
@@ -210,7 +220,11 @@ class Room {
     const wheel = roomy && !gloomy && !PLAIN.has(this.dress);
     const all = LIGHTS[eraIn(this.dress)] ?? LIGHTS.town!;
     const lamps = wheel ? all : all.slice(1);
-    const each = lamps[0] === "lustre-roue" ? LIGHT.wheel : LIGHT.lantern;
+    if (objectOf(lamps[0]!)!.hold === "wall") {
+      this.sconces(lamps[0]!, all[0]);
+      return;
+    }
+    const each = WHEELS.has(lamps[0]!) ? LIGHT.wheel : LIGHT.lantern;
     const [across, deep] = [w, d].map((v) =>
       gloomy ? 1 : Math.max(1, Math.round(v / each)),
     );
@@ -223,6 +237,77 @@ class Room {
         this.hang(lamps, cx, cz);
       }
     }
+  }
+
+  /**
+   * Des torches sur les deux murs les plus longs, face à face et à pas égaux ; dans un
+   * couloir ou un cachot, une fois d'un côté, une fois de l'autre. Sans mur, un lustre.
+   */
+  private sconces(piece: string, wheel: string): void {
+    const { x, z, w, d } = this.hall;
+    const [flat, dim] = [w >= d, DIM.has(this.dress)];
+    const [long, wide] = flat ? [w, d] : [d, w];
+    const zigzag = dim || wide < LIGHT.narrow;
+    const count = Math.max(1, Math.round(long / TORCH[dim ? "dim" : "each"]));
+    const [main, others]: readonly Side[][] = flat
+      ? [
+          ["n", "s"],
+          ["w", "e"],
+        ]
+      : [
+          ["w", "e"],
+          ["n", "s"],
+        ];
+    let made = 0;
+    for (let k = 0; k < count; k++) {
+      main!.forEach((side, n) => {
+        if (!zigzag || (k + n) % 2 === 0) {
+          const along = ((k + 0.5) * long) / count;
+          made += this.sconce(piece, side, along, long / count) ? 1 : 0;
+        }
+      });
+    }
+    if (made === 0) {
+      const lit = [...main!, ...others!].some((side) => {
+        const all = side === "n" || side === "s" ? w : d;
+        return this.sconce(piece, side, all / 2, all);
+      });
+      if (!lit) {
+        this.hang([wheel], x + w / 2, z + d / 2);
+      }
+    }
+  }
+
+  /** Une torche sur ce mur, à tant de son bout, ou un peu à côté s'il y a une porte */
+  private sconce(
+    piece: string,
+    side: Side,
+    along: number,
+    room: number,
+  ): boolean {
+    const { x, z, w, d } = this.hall;
+    const { back = "n" } = objectOf(piece)!;
+    for (let k = 0; k * TORCH.slide <= room; k++) {
+      const off = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * TORCH.slide;
+      const at = this.inside(
+        {
+          n: { x: x + along + off, z: z + TORCH.off },
+          s: { x: x + along + off, z: z + d - TORCH.off },
+          w: { x: x + TORCH.off, z: z + along + off },
+          e: { x: x + w - TORCH.off, z: z + along + off },
+        }[side],
+      );
+      const { thing, refused } = settleThing(
+        ...([this.lattice, piece, at, FREE] as const),
+      );
+      // (l'aimant a pu lui trouver un autre mur)
+      const here = sideOf(back, thing.turn ?? 0) === side;
+      if (!refused && here && this.fits([thing])) {
+        this.add([thing]);
+        return true;
+      }
+    }
+    return false;
   }
 
   /** Une lampe sous le plafond, là ou tout près */

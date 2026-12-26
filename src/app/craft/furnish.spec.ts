@@ -6,6 +6,7 @@ import { DRESSES } from "./dresses";
 import { furnish } from "./furnish";
 import { LAMPS } from "./lamps";
 import { Lattice } from "./lattice";
+import { hangs } from "./lots";
 import { MODULES, passagesOf } from "./modules";
 import { objectOf } from "./objects";
 import { blockedBy } from "./obstacles";
@@ -191,6 +192,68 @@ describe("meubler", () => {
       }
     }
     expect(desks).toBeGreaterThan(6);
+  });
+
+  it("au château, des torches au mur dans une petite salle, face à face et à pas égaux", () => {
+    // (rien que des murs au nord et au sud)
+    const long = room({
+      ...{ w: 15, d: 4, dress: "castle/kitchen" },
+      walls: { n: "wall", s: "wall", e: "door", w: "door" },
+    });
+    for (const seed of [1, 2, 3]) {
+      const { things = [] } = furnish(long, 0, seed, PLENTY);
+      const torches = things.filter(({ piece }) => piece === "castle/torche");
+      const [north, south] = [0, 180].map((side) =>
+        torches
+          .filter(({ turn = 0 }) => turn === side)
+          .map(({ x }) => x)
+          .sort((a, b) => a - b),
+      );
+      expect(north).toHaveLength(3);
+      expect(south).toEqual(north);
+      expect(north![1]! - north![0]!).toBeCloseTo(north![2]! - north![1]!, 1);
+      expect(things.some(({ piece }) => piece === "castle/lustre")).toBe(false);
+    }
+  });
+
+  it("au château, des lustres de fer dans une grande salle", () => {
+    const { things = [] } = furnish(
+      ...([room({ w: 14, d: 8, dress: "castle/hall" }), 0, 1, PLENTY] as const),
+    );
+    const count = (piece: string) =>
+      things.filter((one) => one.piece === piece).length;
+    expect(count("castle/lustre")).toBe(2);
+    expect(count("castle/torche")).toBe(0);
+  });
+
+  it("les cachots et le cellier restent sombres : une torche tous les six mètres", () => {
+    for (const dress of ["castle/jail", "castle/cellar"]) {
+      const dark = room({ w: 12, d: 8, dress });
+      const { things = [] } = furnish(dark, 0, 2, PLENTY);
+      const lamps = things.filter(({ piece }) => piece === "castle/torche");
+      expect(lamps).toHaveLength(2);
+      // (d'un mur à l'autre)
+      expect(new Set(lamps.map(({ turn = 0 }) => turn))).toEqual(
+        new Set([0, 180]),
+      );
+    }
+  });
+
+  it("une torche évite les portes et les fenêtres ; sans un seul mur, un lustre", () => {
+    const pierced = room({
+      ...{ w: 4, d: 4, dress: "castle/keep" },
+      walls: { n: "window", s: "door", e: "door", w: "window" },
+    });
+    const torch = furnish(pierced, 0, 1, PLENTY).things!.find(
+      ({ piece }) => piece === "castle/torche",
+    )!;
+    expect(hangs(new Lattice(pierced), torch)).toBe(true);
+    const open = room({
+      ...{ w: 6, d: 4, dress: "castle/keep" },
+      walls: { n: "none", s: "none", e: "none", w: "none" },
+    });
+    const { things = [] } = furnish(open, 0, 1, PLENTY);
+    expect(things.some(({ piece }) => piece === "castle/lustre")).toBe(true);
   });
 
   it("mêmes entrées, même résultat ; une autre graine, un autre", () => {
