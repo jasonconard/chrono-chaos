@@ -320,16 +320,25 @@ export const partsOf = (
 
 /**
  * La même, dans la forme de son habillage s'il a la sienne, ou dans celle de son univers ;
- * à l'étage, une façade peut en avoir une autre (`alley/haut/facade`, sans soubassement)
+ * à l'étage, une façade peut en avoir une autre (`alley/haut/facade`, sans soubassement ;
+ * `planet/vaisseau/haut/facade` : celle de l'étage, dans la forme de l'habillage)
  */
 export const shapeOf = (
   kit: Kit,
   { piece, dress, raised }: Pick<Placed, "piece" | "dress" | "raised">,
-): readonly KitPart[] | undefined =>
-  (raised && dress?.era && kit.get(`${dress.era}/haut/${piece}`)) ||
-  (dress?.form && kit.get(`${dress.era}/${dress.form}/${piece}`)) ||
-  (dress?.era && kit.get(`${dress.era}/${piece}`)) ||
-  partsOf(kit, piece);
+): readonly KitPart[] | undefined => {
+  const { era, form } = dress ?? {};
+  for (const home of era ? [...(form ? [`${era}/${form}`] : []), era] : []) {
+    const own =
+      (raised && kit.get(`${home}/haut/${piece}`)) ||
+      kit.get(`${home}/${piece}`);
+    // (`planet/panneau` est un objet, pas le cadre d'une enseigne)
+    if (own && own[0]?.slot !== "planche") {
+      return own;
+    }
+  }
+  return partsOf(kit, piece);
+};
 
 const paints = (
   look: Dress["look"],

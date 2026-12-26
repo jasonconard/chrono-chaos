@@ -50,6 +50,8 @@ const PLAIN: Paints = {
   iron: of("iron"),
   leaf: of("olive2"),
   glass: of("glass"),
+  drift: SAND,
+  bag: of("sandbag"),
 };
 /** Le vaisseau : des côtes d'os, une peau tendue */
 const SHIP: Paints = {
@@ -79,14 +81,27 @@ const dress = (
     ),
   ),
 });
-/** Un bunker, dont on peut fouler le toit */
+/** Un bunker, dont on peut fouler le toit ; une dalle le borde */
 const bunker = (name: string, ...paints: Paints[]): Dress => ({
   ...dress(name, "stone", ...paints),
-  flat: FORMD,
+  ...{ flat: FORMD, cornice: true },
 });
+/** Un habillage qui a des pièces à lui (`planet/vaisseau/mur`, `planet/nu/mur`) */
+const shaped = (form: string, one: Dress): Dress => ({ ...one, form });
+/** Une salle du vaisseau */
+const ship = (name: string, ...paints: Paints[]): Dress =>
+  shaped("vaisseau", {
+    ...dress(name, "stone", SHIP, ...paints),
+    ...{ deck: of("deckf"), cornice: true, hatch: true },
+  });
 /** Dehors : pas de toit, sauf réglage */
-const outside = (name: string, floor: Paint, look: Block["look"]): Dress => ({
-  ...dress(name, look, { floor }),
+const outside = (
+  name: string,
+  floor: Paint,
+  look: Block["look"],
+  ...paints: Paints[]
+): Dress => ({
+  ...dress(name, look, ...paints, { floor }),
   ...{ outside: true, flat: floor },
 });
 
@@ -102,47 +117,41 @@ export const PLANET_DRESSES: Readonly<Record<string, Dress>> = {
     walls(of("tarpw"), FORM, of("wood"), of("wood")),
     { floor: of("blanket"), trim: of("wood") },
   ),
-  "planet/store": bunker(
-    "Soute",
-    walls(of("rust"), of("vaultw"), STEEL, STEEL),
-    { floor: of("gangway"), ceiling: of("vaultw") },
-    facade(of("vaultw"), of("rust"), of("rust")),
+  "planet/store": shaped(
+    "nu",
+    bunker(
+      "Soute",
+      walls(of("rust"), of("vaultw"), STEEL, STEEL),
+      { floor: of("gangway"), ceiling: of("vaultw") },
+      facade(of("vaultw"), of("rust"), of("rust")),
+    ),
   ),
   "planet/command": bunker(
     "Commandement",
     walls(of("iron"), FORMD, of("hazard"), of("iron")),
     { floor: of("gangway"), ceiling: of("iron") },
   ),
-  "planet/hull": {
-    ...dress("Vaisseau", "stone", SHIP),
-    deck: of("deckf"),
-  },
-  "planet/nest": {
-    ...dress(
-      ...(["Couveuse", "stone"] as const),
-      SHIP,
-      walls(of("comb"), of("flesh"), BONE, BONE),
-      { floor: of("mossy"), ceiling: of("membrane") },
-    ),
-    deck: of("deckf"),
-  },
-  "planet/bridge": {
-    ...dress(
-      ...(["Passerelle", "stone"] as const),
-      SHIP,
-      walls(of("cable"), of("ribsd"), of("plasma"), BONE),
-      { ceiling: of("cable") },
-    ),
-    deck: of("deckf"),
-  },
-  "planet/cave": {
+  "planet/hull": ship("Vaisseau"),
+  "planet/nest": ship("Couveuse", walls(of("comb"), of("flesh"), BONE, BONE), {
+    floor: of("mossy"),
+    ceiling: of("membrane"),
+  }),
+  "planet/bridge": ship(
+    "Passerelle",
+    walls(of("cable"), of("ribsd"), of("plasma"), BONE),
+    { ceiling: of("cable") },
+  ),
+  "planet/cave": shaped("nu", {
     ...dress("Grotte", "rock", ROCK, { floor: SAND }),
     flat: SAND,
-  },
+  }),
   /** Dehors, autour */
   "planet/desert": outside("Désert", of("sandrip"), "rock"),
   "planet/slab": outside("Dalle ensablée", of("floorc"), "stone"),
-  "planet/deck": outside("Pont du vaisseau", of("deckf"), "stone"),
+  "planet/deck": shaped(
+    "vaisseau",
+    outside("Pont du vaisseau", of("deckf"), "stone", SHIP),
+  ),
 };
 
 const wall = (name: string, look: Block["look"], paints: Paints): Finish => ({

@@ -7,16 +7,16 @@ import {
   Mesh,
 } from "three/webgpu";
 import { BRIGHT, STRIDE, type Samples, TONE } from "../craft/bake";
-import type { Blueprint, Era } from "../craft/blueprint";
+import type { Blueprint } from "../craft/blueprint";
 import { shiftOf } from "../craft/build-room";
 import {
   type Doorway,
   HINGE,
   TALL,
   doorsOf,
+  leafDress,
   lightAround,
 } from "../craft/doors";
-import { type Dress, DRESSES } from "../craft/dresses";
 import { readKit } from "../craft/kit";
 import { Lattice } from "../craft/lattice";
 import type { Layout } from "../craft/sheets";
@@ -28,11 +28,6 @@ import { SwingDoors } from "./swing-doors";
 /** Passages dessinés d'un coup : deux battants chacun, 64 copies au plus (racks.ts) */
 const SET = 32;
 
-/** L'habillage dont un battant prend les couleurs, dans chaque univers */
-const leafDress = (era: Era): Dress =>
-  Object.values(DRESSES).find((dress) => dress.era === era) ??
-  DRESSES["saloon"]!;
-
 const known = new Map<string, Promise<Zone>>();
 /** Un battant de cet univers, qu'on ne va chercher qu'une fois, et seulement s'il sert */
 function leafZone(door: Doorway, layout: Layout) {
@@ -42,7 +37,7 @@ function leafZone(door: Doorway, layout: Layout) {
   if (!leaf) {
     leaf = fetchKit(kitFiles([era], false)).then((file) => {
       const place = { x: 0, y: 0, z: 0, turn: 0 };
-      const base = leafDress(era);
+      const base = leafDress(era, form);
       const paints = { ...base.paints, ...(paint && { leaf: paint }) };
       const one = {
         piece: "battant",

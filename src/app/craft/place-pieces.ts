@@ -27,7 +27,7 @@ import {
   solidEnd,
 } from "./build-room";
 import { DROP, GONE, LOW, rawOf } from "./caps";
-import { leavesOf } from "./doors";
+import { hatchOf, leavesOf } from "./doors";
 import { type Dress, dressOf, onRoof } from "./dresses";
 import { LAMPS } from "./lamps";
 import { ceilingIn, heldBy, placeHouses, toppedOut } from "./place-houses";
@@ -575,8 +575,9 @@ class Placer {
       }
       const hall = this.hallOf(mine) ?? this.hallOf(other);
       if (this.leaves && hall && near && kind === "swing" && part === 0) {
+        const both = [mine, other].flatMap((cell) => this.hallOf(cell) ?? []);
+        const dress = hatchOf(both.map(dressOf)) ?? dressOf(hall);
         for (const leaf of leavesOf(axis, i, j)) {
-          const dress = dressOf(hall);
           this.put("battant", leaf.x, y, leaf.z, leaf.turn, dress, { sides });
         }
       }

@@ -4,18 +4,17 @@
     Blender -b --factory-startup -P design/kit/planete.py               -> src/assets/kit/planet.glb
     Blender -b --factory-startup -P design/kit/planete.py -- vignettes  -> src/assets/editor/objets/planet/ aussi
 
-Memes regles, memes reperes et memes coupes que western.py, tower.py, castle.py, villa.py et ruelle.py. Il n'y a ici que les pieces dont la
-forme change ; pour les autres (sol, plafond, barreaux…), celles du western servent, habillees par la Planete K."""
+Memes regles, memes reperes et memes coupes que western.py, tower.py, castle.py, villa.py et ruelle.py. Seules les pieces dont la forme change
+sont refaites ; pour les autres (sol, plafond, barreaux…), celles du western servent, habillees par la Planete K. Le bunker est la
+forme de l'univers (pieces_bunker.py), et « nu/… » celle de sa soute et de la grotte ; le vaisseau a la sienne, « vaisseau/… »
+(pieces_vaisseau.py). Une facade d'etage, sans sable a son pied : « haut/… » (shapeOf, src/app/craft/rim-pieces.ts)."""
 import importlib.util,os,sys
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE); sys.path.insert(0,os.path.join(HERE,'..','decors'))
 import bpy
-from western import Kit,ROOT,bake,listed
-import pancartes
+from western import ROOT,bake,listed
+import pancartes,pieces_bunker,pieces_vaisseau
 OUT=os.path.join(ROOT,'src','assets','kit','planet.glb'); PRE='planet/'
-P={}
-def piece(name):
-    def go(f): k=Kit(); f(k); P[name]=k; return f
-    return go
+P={**pieces_bunker.P,**pieces_vaisseau.P}
 # ---- les objets : ceux de la planete, et les deux pancartes
 def sheet():
     s=importlib.util.spec_from_file_location('planche_planete',os.path.join(HERE,'planche-planete.py')); a=importlib.util.module_from_spec(s); s.loader.exec_module(a); return a

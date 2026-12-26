@@ -20,6 +20,7 @@ import {
   Thing,
   flightRect,
   isOpening,
+  type Era,
   type Joint,
 } from "./blueprint";
 import { DRESSES, outsideLook } from "./dresses";
@@ -805,12 +806,19 @@ const GLAZED: Readonly<Partial<Record<Joint, Partial<PaneSpot>>>> = {
   ...{ window: {}, glass: {}, curtain: { firm: true, bare: true } },
 };
 
-/** Les univers dont les vitres ont un aspect à elles ; le premier l'emporte */
-const GLAZIERS = [
+/** Les univers dont les vitres ont un aspect à elles, ou une de leurs formes ; le premier l'emporte */
+const GLAZIERS: readonly {
+  readonly era: Era;
+  readonly form?: string;
+  readonly window: PaneSpot["look"];
+  readonly bay: PaneSpot["look"];
+}[] = [
   { era: "castle", window: "lead", bay: "stain" },
   { era: "manor", window: "sash", bay: "iron" },
   { era: "alley", window: "hung", bay: "shop" },
-] as const;
+  { era: "planet", form: "vaisseau", window: "eye", bay: "ribs" },
+  { era: "planet", window: "slit", bay: "truss" },
+];
 
 /** Une salle d'un de ces univers d'un côté de ce raccord : ses vitres sont à elle */
 const lookOf = (
@@ -818,11 +826,13 @@ const lookOf = (
   curtain: boolean,
   cells: readonly (Cell | null)[],
 ): Pick<PaneSpot, "look"> => {
-  const eras = cells.map((cell) => {
+  const dresses = cells.map((cell) => {
     const hall = cell && lattice.halls[cell.hall];
-    return hall && DRESSES[hall.dress]?.era;
+    return hall && DRESSES[hall.dress];
   });
-  const found = GLAZIERS.find(({ era }) => eras.includes(era));
+  const found = GLAZIERS.find(({ era, form }) =>
+    dresses.some((one) => one?.era === era && (!form || one?.form === form)),
+  );
   return found ? { look: curtain ? found.bay : found.window } : {};
 };
 

@@ -139,6 +139,37 @@ describe("les vitres à l'écran", () => {
     }
   });
 
+  it("à la Planète K, de l'acier au bunker et des os au vaisseau, coins coupés, et des verrières à côtes", () => {
+    const view = new GlassView([
+      ...[pane(0, { look: "slit" }), pane(2, { bare: true, look: "truss" })],
+      ...[pane(4, { look: "eye" }), pane(6, { bare: true, look: "ribs" })],
+    ]);
+    const sheets = sheetsOf(view) as InstancedMesh[];
+    expect(sheets).toHaveLength(4);
+    const [slit, truss, eye, ribs] = sheets as [
+      ...[InstancedMesh, InstancedMesh, InstancedMesh, InstancedMesh],
+    ];
+    // Les coins sont pris dans le cadre : on y voit moins large qu'au milieu
+    for (const one of [slit, eye]) {
+      expect(hidden(one, 0.06)).toBeGreaterThan(hidden(one, 0.35) + 0.08);
+      expect(hidden(one, 0.94)).toBeGreaterThan(hidden(one, 0.35) + 0.08);
+      expect(hidden(one, 0.35)).toBeLessThan(0.2);
+    }
+    // (un hublot est plus rond qu'une meurtrière)
+    expect(hidden(eye, 0.1)).toBeGreaterThan(hidden(slit, 0.1));
+    // Une verrière : des côtes, et l'on voit entre elles
+    for (const one of [truss, ribs]) {
+      expect(hidden(one, 0.06)).toBe(1);
+      expect(hidden(one, 0.4)).toBeGreaterThan(0.08);
+      expect(hidden(one, 0.4)).toBeLessThan(0.35);
+    }
+    for (const { geometry } of sheets) {
+      const count = geometry.index?.count ?? 0;
+      expect(count / 3).toBeGreaterThan(20);
+      expect(count / 3).toBeLessThanOrEqual(150);
+    }
+  });
+
   it("retire celle qui casse, et ses éclats n'ont pas de bois si elle n'en a pas", () => {
     const panes = [pane(0), pane(2, { bare: true })];
     const view = new GlassView(panes);

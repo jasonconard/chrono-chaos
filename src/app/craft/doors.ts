@@ -1,6 +1,6 @@
 import { STRIDE, type Samples } from "./bake";
 import { type Era, HALF, type House, STOREY, type Side } from "./blueprint";
-import { dressOf, type Paint } from "./dresses";
+import { type Dress, DRESSES, type Paint, dressOf } from "./dresses";
 import { housed } from "./house-list";
 import type { Axis, Grid } from "./lattice";
 
@@ -43,6 +43,18 @@ export function batwingsOf(house: House): (Doorway & { readonly to: Side })[] {
   });
 }
 
+/** Des deux salles d'une porte, celle qui y met la sienne (`Dress.hatch`) */
+export const hatchOf = (sides: readonly Dress[]): Dress | undefined =>
+  sides.find(({ hatch }) => hatch);
+
+/** L'habillage dont un battant prend les couleurs : celui de son univers, et de sa forme */
+export const leafDress = (era: Era, form?: string): Dress => {
+  const all = Object.values(DRESSES).filter((dress) => dress.era === era);
+  return (
+    all.find((dress) => dress.form === form) ?? all[0] ?? DRESSES["saloon"]!
+  );
+};
+
 /** Chaque passage à battants de la carte, étage par étage */
 export function doorsOf(grid: Grid): Doorway[] {
   const { low, high } = grid;
@@ -55,11 +67,12 @@ export function doorsOf(grid: Grid): Doorway[] {
           const { kind, part, a, b } = grid.edge(level, along, i, j);
           if (kind === "swing" && part === 0) {
             // (celui d'une salle d'un autre univers, s'il y en a une à côté)
+            const sides = [a, b].flatMap((cell) => {
+              const hall = cell && grid.halls[cell.hall];
+              return hall ? [dressOf(hall)] : [];
+            });
             const { era, form, paints } =
-              [a, b]
-                .map((cell) => cell && grid.halls[cell.hall])
-                .map((hall) => (hall ? dressOf(hall) : null))
-                .find((dress) => dress?.era) ?? {};
+              hatchOf(sides) ?? sides.find((dress) => dress.era) ?? {};
             found.push({
               ...(along === "x" ? { x: i + 1, z: j } : { x: i, z: j + 1 }),
               ...{ y: level * STOREY, along },

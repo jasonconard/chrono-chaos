@@ -16,6 +16,15 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Pane } from "../sim/glass";
 import { BRASS, LACQUER, hungSheet, shopSheet } from "./alley-glass";
 import { COPPER, GREENISH, ironSheet, sashSheet, tinted } from "./manor-glass";
+import {
+  BONE,
+  CRYSTAL,
+  STEEL,
+  eyeSheet,
+  ribsSheet,
+  slitSheet,
+  trussSheet,
+} from "./planet-glass";
 import { STAINS, leadedSheet, stainedSheet } from "./stained-glass";
 
 /** Éclats par vitre, et combien peuvent voler en même temps */
@@ -27,13 +36,15 @@ const GLASS = new Color("#e4f4f4");
 const WOOD = new Color("#f0dfbd");
 const DARK = new Color("#2c2c34");
 
-/** Une fenêtre à petits bois, une grande baie, et celles du château, de la villa et de la ruelle */
+/** Une fenêtre à petits bois, une grande baie, et celles du château, de la villa, de la ruelle et de la planète */
 const KINDS = [
   ...(["window", "bay", "lead", "stain", "sash", "iron", "hung"] as const),
-  "shop",
+  ...(["shop", "slit", "truss", "eye", "ribs"] as const),
 ] as const;
 type Kind = (typeof KINDS)[number];
 const FIVE = Array.from({ length: 5 }, () => GLASS);
+/** Le cristal d'un vaisseau, et un peu d'os */
+const ORGANIC = [BONE, CRYSTAL, CRYSTAL, CRYSTAL].map((hex) => new Color(hex));
 /** Les éclats de chacune : un sur six est du bois, ou du plomb ; un sur trois, du cuivre */
 const SHARD_TONES: Readonly<Record<Kind, readonly Color[]>> = {
   ...{ window: [WOOD, ...FIVE], bay: [GLASS], lead: [DARK, ...FIVE] },
@@ -42,6 +53,8 @@ const SHARD_TONES: Readonly<Record<Kind, readonly Color[]>> = {
   iron: [COPPER, GREENISH, GREENISH].map((hex) => new Color(hex)),
   hung: [WOOD, ...FIVE],
   shop: [new Color(LACQUER), new Color(BRASS), ...FIVE],
+  ...{ slit: [new Color(STEEL), ...FIVE], truss: [new Color(STEEL), ...FIVE] },
+  ...{ eye: ORGANIC, ribs: ORGANIC },
 };
 
 interface Shard {
@@ -181,6 +194,7 @@ const SHEETS: Readonly<Record<Kind, () => BufferGeometry>> = {
   ...{ lead: leadedSheet, stain: stainedSheet },
   ...{ sash: sashSheet, iron: ironSheet },
   ...{ hung: hungSheet, shop: shopSheet },
+  ...{ slit: slitSheet, truss: trussSheet, eye: eyeSheet, ribs: ribsSheet },
 };
 
 function batch(kind: Kind, count: number): InstancedMesh {

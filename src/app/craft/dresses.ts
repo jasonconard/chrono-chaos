@@ -21,7 +21,9 @@ export type Slot =
   // Partout pareil : les barreaux et les gonds, les battants d'une porte
   | ("iron" | "leaf")
   // Le chant d'une vitre, dans les garde-corps de la tour
-  | "glass";
+  | "glass"
+  // À la Planète K : le sable contre un socle, les sacs d'un parapet
+  | ("drift" | "bag");
 
 /** Une matière de la planche, et sa teinte ; « tower/… » : celle d'un autre univers (sheets.ts) */
 export type Paint = readonly [cell: string, tint: string];
@@ -49,6 +51,8 @@ export interface Dress {
   readonly brink?: Brink;
   /** Une corniche fait le tour de ses toits (cornices.ts) */
   readonly cornice?: true;
+  /** Ses portes sont à lui, même vers une salle qui en a d'autres : le sas d'un vaisseau (doors.ts) */
+  readonly hatch?: true;
 }
 
 const PLAIN: Paints = {

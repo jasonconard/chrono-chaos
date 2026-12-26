@@ -1,4 +1,5 @@
 import { type Blueprint, type Hall, STOREY } from "./blueprint";
+import { buildRoom } from "./build-room";
 import { CELLS_PLANET } from "./cells-planet";
 import { DRESSES, FINISHES, type Slot, topOf } from "./dresses";
 import { PLANET_DRESSES, PLANET_FINISHES } from "./dresses-planet";
@@ -91,6 +92,27 @@ describe("les habillages de la Planète K", () => {
       new Set(["planet/deckf"]),
     );
     expect(floors("planet/mess", 0)).toContain("planet/wood");
+  });
+
+  it("ses vitres ont leur aspect : de l'acier au bunker, des os au vaisseau", () => {
+    const looks = (...dresses: readonly string[]) =>
+      new Set(
+        buildRoom({
+          ...{ version: 1, name: "essai", spawns: [], arms: [] },
+          ground: { x: 0, z: 0, w: 30, d: 24 },
+          halls: dresses.map((dress, k) => ({
+            ...{ x: 6 + 8 * k, z: 6, w: 8, d: 8, dress },
+            walls: { n: [{ at: 4, kind: "window" }], e: "curtain" },
+          })),
+        }).panes!.map(({ look }) => look),
+      );
+    expect(looks("planet/mess")).toEqual(new Set(["slit", "truss"]));
+    expect(looks("planet/nest")).toEqual(new Set(["eye", "ribs"]));
+    // (entre les deux, celles du vaisseau ; une autre salle ne change pas)
+    expect(looks("planet/bunker", "planet/hull")).toEqual(
+      new Set(["slit", "eye", "ribs"]),
+    );
+    expect(looks("saloon")).toEqual(new Set([undefined]));
   });
 
   it("un toit plat au bunker, une voûte au vaisseau, rien dehors", () => {
