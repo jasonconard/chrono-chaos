@@ -75,10 +75,12 @@ Aucun effet sur le jeu, rien en ligne : chaque appareil le joue pour lui quand u
 
 | Objet | Réaction |
 | --- | --- |
-| Écrans (`bureau-poste`, `ecran-karaoke`) | Éclate, étincelles, puis reste noir |
+| Écran (`ecran-karaoke`) | Éclate, étincelles, puis reste noir |
 | Fontaine à eau | Fuit par le trou pendant 6 s |
 | Photocopieuse | Crache une dizaine de feuilles |
-| Téléphone (sur `bureau-poste`) | Sonne trois fois, puis se tait |
+| Téléphone (sur `bureau-patron`) | Sonne trois fois, puis se tait |
+
+`bureau-poste` n'a ni écran ni téléphone dans son modèle : il ne réagit pas.
 
 ## Contraintes
 
@@ -131,8 +133,8 @@ Produit : `Sheet`, `Layout`, `layoutOf`, `erasOf`, `Dress.era`, `readKit(files, 
 
 ## Tâche 5 : ce qui réagit
 
-- [ ] Les quatre réactions du tableau, sur un tir local comme sur celui d'un autre ; objets réutilisés, rien d'alloué par image.
-- [ ] Commit « Les bureaux réagissent aux balles ».
+- [x] Les quatre réactions du tableau, sur un tir local comme sur celui d'un autre ; objets réutilisés, rien d'alloué par image.
+- [x] Commit « Les bureaux réagissent aux balles ».
 
 ## Tâche 6 : le hasard et l'ensemble
 

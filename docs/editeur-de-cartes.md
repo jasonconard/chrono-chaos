@@ -84,7 +84,7 @@ Réponses de Jason, dans la nuit du 25 au 26 décembre.
 
 - Les étages au-dessus du vide, et aussi le hall, le parking et l'immeuble au bord d'une avenue.
 - Modules uniques : cage d'ascenseur (de vraies cabines à bouton), open space à cloisons, façade vitrée avec sa nacelle, salle des serveurs.
-- Des objets qui réagissent, sans effet sur le jeu : écrans, fontaine à eau, photocopieuse, téléphone.
+- Des objets qui réagissent quand une balle les touche, sans effet sur le jeu (fait) : l'écran de karaoké éclate et reste noir jusqu'à la partie suivante, la fontaine à eau fuit 6 secondes par le trou, la photocopieuse crache dix feuilles, le téléphone du bureau du patron sonne trois fois. Pour en ajouter un : une ligne dans `REACTIONS` (`src/app/craft/reactions.ts`).
 
 **Démontage et envies (7)**
 

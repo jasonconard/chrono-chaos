@@ -25,7 +25,7 @@ interface Hiss {
 /** Un son est fait de quelques bruits, joués par `Sounds` */
 export type Part = Note | Hiss;
 
-const note = (
+export const note = (
   from: number,
   to: number,
   length: number,
@@ -33,7 +33,7 @@ const note = (
   delay = 0,
 ): Part => ({ kind: "note", from, to, length, volume, delay });
 
-const wobble = (
+export const wobble = (
   [from, to]: readonly [number, number],
   length: number,
   volume: number,
@@ -44,7 +44,7 @@ const wobble = (
   ...{ rate, depth },
 });
 
-const hiss = (
+export const hiss = (
   frequency: number,
   length: number,
   volume: number,
@@ -55,11 +55,11 @@ const hiss = (
   ...(q ? { q } : {}),
 });
 
-const click = (delay: number, frequency: number, volume: number): Part =>
+export const click = (delay: number, frequency: number, volume: number): Part =>
   hiss(frequency, 0.035, volume, delay, 2.5);
 
 /** `count` fois le même petit bruit, de `from` à `to` (s) */
-const row = (
+export const row = (
   count: number,
   [from, to]: readonly [number, number],
   make: (delay: number, i: number) => Part,
