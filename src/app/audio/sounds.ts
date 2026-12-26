@@ -9,6 +9,7 @@ import { SCENERY } from "./scenery";
 import { CryPace } from "./cry-pace";
 import { BREATHS, Clip, EFFECTS, RELOAD, WHIZZES } from "./bank";
 import { voiceOf } from "./voices";
+import { REACTION_SOUNDS, type ReactionSound } from "./reaction-sounds";
 import { type Part, WORKS_SOUNDS, type WorksSound } from "./works-sounds";
 
 /** Un numéro au hasard sous `count`, différent du dernier */
@@ -108,7 +109,14 @@ type Simple =
   | "referee"
   | Report;
 
-export type SoundName = Simple | WorksSound | `gag-${Zone}` | `fall-${Zone}`;
+type Made = WorksSound | ReactionSound;
+/** Les sons faits de quelques bruits, sans fichier */
+const MADE: Readonly<Record<Made, readonly Part[]>> = {
+  ...WORKS_SOUNDS,
+  ...REACTION_SOUNDS,
+};
+
+export type SoundName = Simple | Made | `gag-${Zone}` | `fall-${Zone}`;
 
 /** Une gorge de mort-vivant : tout sature, et inégalement */
 const GRIT = Float32Array.from({ length: 257 }, (_, i) => {
@@ -255,8 +263,8 @@ export class Sounds {
       this.gag(zone);
     } else if (kind === "fall" && zone) {
       this.fall(zone);
-    } else if (name in WORKS_SOUNDS) {
-      WORKS_SOUNDS[name as WorksSound].forEach((part) => this.make(part));
+    } else if (name in MADE) {
+      MADE[name as Made].forEach((part) => this.make(part));
     } else {
       this[name as Simple]();
     }

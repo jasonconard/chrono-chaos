@@ -19,6 +19,7 @@ import { SCENERY } from "../audio/scenery";
 import { CraftView } from "../render/craft-view";
 import { DecorView } from "../render/decor-view";
 import { fixturesIn } from "../craft/fixtures";
+import { reactionsOf } from "../craft/reactions";
 import { craftOf } from "./craft";
 import { disposeTree } from "../render/dispose";
 import { Effects } from "../render/effects";
@@ -86,6 +87,7 @@ import { Notices } from "./notices";
 import { Troupe } from "./troupe";
 import { WEAPON_NAMES } from "./weapon-names";
 import { whizOf } from "./whiz";
+import { ReactionsShow } from "./reactions-show";
 import { WorksShow } from "./works-show";
 
 /** Moment du rechargement où les douilles tombent (s) */
@@ -204,6 +206,8 @@ export class Shooting {
   private readonly turret: TurretView | null;
   /** Boutons, portes, plateformes… ; nuls dans une arène sans mécanisme */
   private readonly works: WorksShow | null;
+  /** Les écrans, téléphones et fontaines de la carte ; nul s'il n'y en a pas */
+  private readonly reactions: ReactionsShow | null;
   private readonly props: PropsView;
   private readonly hazards: HazardsView;
   private readonly spot = new Vector3();
@@ -298,16 +302,26 @@ export class Shooting {
     const { sounds, haptics, effects } = this;
     const ear = () => troupe.focus.body;
     const fixtures = craft && fixturesIn(craft);
+    const reactive = craft ? reactionsOf(craft.plan) : [];
+    const lit = (world.works && fixtures) || reactive.length > 0;
+    const glow = lit && decor instanceof CraftView ? decor.glow : undefined;
     this.works =
       world.works && fixtures
         ? new WorksShow(
             ...([world, world.works, fixtures] as const),
             { sounds, haptics, effects, ear },
-            { glow: decor instanceof CraftView ? decor.glow : undefined },
+            { glow },
           )
         : null;
     if (this.works) {
       stage.scene.add(this.works.view.root, this.works.flash.mesh);
+    }
+    this.reactions =
+      reactive.length > 0
+        ? new ReactionsShow(reactive, { sounds, effects, ear }, glow)
+        : null;
+    if (this.reactions) {
+      stage.scene.add(this.reactions.root);
     }
     this.props = new PropsView(world.props);
     stage.scene.add(this.props.root);
@@ -509,6 +523,7 @@ export class Shooting {
     this.giant?.update(dt, this.stage.camera);
     this.drill?.update(dt, ahead, this.stage.camera);
     this.works?.update(dt, alpha);
+    this.reactions?.update(dt);
     this.props.update(dt);
     this.hazards.update(dt, this.stage.camera);
     const peril = perilOf({ alive: me.alive, health: vigour(me) });
@@ -714,6 +729,7 @@ export class Shooting {
     this.eject = 0;
     this.arrows.clean();
     this.works?.reset();
+    this.reactions?.reset();
     this.hands.play("Draw", this.world.me.weapon);
   }
 
@@ -744,6 +760,7 @@ export class Shooting {
     this.giant?.dispose();
     this.escort?.dispose();
     this.drill?.dispose();
+    this.reactions?.dispose();
     this.targets.dispose();
     this.troupe.dispose();
     this.hazards.dispose();
@@ -844,6 +861,7 @@ export class Shooting {
       this.pierce(hit);
     }
     this.land(hit, down, mine, !melee && !sticks(by.weapon.def));
+    this.reactions?.hit(lens ?? eyeOf(by.body, { x: 0, y: 0, z: 0 }), hit);
     if (!hit.target && mine && hit.fighter && !good) {
       this.haptics.play("shot");
     }
@@ -993,6 +1011,7 @@ export class Shooting {
       this.drip(hit.x, hit.y + deep, hit.z, !!blast);
     }
     this.land(hit, down, mine);
+    this.reactions?.hit(null, hit);
     if (mine && hit.target) {
       this.haptics.play("strike");
     }

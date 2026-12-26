@@ -1,0 +1,142 @@
+import { type Blueprint, STOREY, type Thing } from "./blueprint";
+import { shiftOf } from "./build-room";
+import { Lattice } from "./lattice";
+import { type Box, SHAPES } from "./shapes";
+import { spin } from "./thing-box";
+
+/**
+ * Ce qu'une balle déclenche dans un objet : un écran éclate et reste noir, une fontaine
+ * fuit, une photocopieuse crache ses feuilles, un téléphone sonne. Rien n'en change le jeu,
+ * et rien ne passe par le réseau : chaque appareil le joue pour lui.
+ */
+export type ReactionKind = "screen" | "leak" | "sheets" | "ring";
+
+interface Trait {
+  readonly kind: ReactionKind;
+  /** L'endroit qui réagit, dans le repère de l'objet ; sans lui, tout ce qui arrête les balles */
+  readonly box?: Box;
+}
+export type Traits = Readonly<Record<string, readonly Trait[]>>;
+
+/** Les objets qui réagissent ; les endroits sont ceux de leur modèle (reactions.spec.ts) */
+export const REACTIONS: Traits = {
+  "tower/ecran-karaoke": [
+    { kind: "screen", box: [-0.85, 0, 0, 0.85, 0.97, 0.128] },
+  ],
+  "tower/bureau-patron": [
+    { kind: "ring", box: [0.7, 0.85, 0.1, 1.05, 0.9, 0.35] },
+  ],
+  "tower/fontaine-eau": [{ kind: "leak" }],
+  "tower/photocopieuse": [{ kind: "sheets" }],
+};
+
+type Point = { readonly x: number; readonly y: number; readonly z: number };
+
+/** Un endroit qui réagit, à sa place dans l'arène */
+export interface Reactive extends Point {
+  readonly kind: ReactionKind;
+  /** Degrés, dans le sens de `Thing.turn` */
+  readonly turn: number;
+  readonly scale: number;
+  /** Dans le repère de l'objet */
+  readonly boxes: readonly Box[];
+}
+
+/** Où une balle entre dans l'un d'eux : son rang, et le point */
+export interface Touch extends Point {
+  readonly at: number;
+}
+
+/** Tous ceux d'un plan ; `shift` : de la grille à l'arène (shiftOf, build-room.ts) */
+export function reactiveIn(
+  { things = [] }: Blueprint,
+  [dx, dz]: readonly [number, number],
+  traits: Traits = REACTIONS,
+): Reactive[] {
+  const place = (thing: Thing, { kind, box }: Trait): Reactive => {
+    const { x, z, y = 0, level = 0, turn = 0, scale = 1 } = thing;
+    return {
+      ...{ kind, x: x + dx, y: level * STOREY + y, z: z + dz, turn, scale },
+      boxes: box ? [box] : (SHAPES[thing.piece]?.boxes ?? []),
+    };
+  };
+  return things.flatMap((thing) =>
+    (traits[thing.piece] ?? []).map((trait) => place(thing, trait)),
+  );
+}
+
+/** Ceux d'une carte ouverte pour y jouer, à leur place */
+export const reactionsOf = (plan: Blueprint): Reactive[] =>
+  plan.things?.some(({ piece }) => REACTIONS[piece])
+    ? reactiveIn(plan, shiftOf(new Lattice(plan)))
+    : [];
+
+/** Ce point de l'arène, vu de l'objet */
+export function within(one: Reactive, { x, y, z }: Point) {
+  const [ax, az] = spin(x - one.x, z - one.z, -one.turn);
+  return [ax / one.scale, (y - one.y) / one.scale, az / one.scale] as const;
+}
+
+/** Un point de l'objet, dans l'arène */
+export function outOf(
+  { x, y, z, turn, scale }: Reactive,
+  [ax, ay, az]: readonly [number, number, number],
+): Point {
+  const [dx, dz] = spin(ax * scale, az * scale, turn);
+  return { x: x + dx, y: y + ay * scale, z: z + dz };
+}
+
+/** Un impact à la surface compte, même d'un cheveu dehors (m) */
+const SKIN = 0.03;
+
+type Spot = readonly [number, number, number];
+
+/** À quelle part du trajet il entre dans cette boîte, de 0 à 1 ; `Infinity` : jamais */
+function entry(from: Spot, to: Spot, box: Box): number {
+  let [start, end] = [0, 1];
+  for (let k = 0; k < 3; k++) {
+    const [low, high] = [box[k]! - SKIN, box[k + 3]! + SKIN];
+    const way = to[k]! - from[k]!;
+    if (Math.abs(way) < 1e-9) {
+      if (from[k]! < low || from[k]! > high) {
+        return Infinity;
+      }
+      continue;
+    }
+    const [a, b] = [(low - from[k]!) / way, (high - from[k]!) / way];
+    start = Math.max(start, Math.min(a, b));
+    end = Math.min(end, Math.max(a, b));
+  }
+  return start <= end ? start : Infinity;
+}
+
+/**
+ * Le premier endroit qu'un tir rencontre, de `from` à l'impact `to` ; nul s'il n'y en a pas.
+ * Un écran au mur se traverse : l'impact est derrière lui. Sans `from` (une flèche), seul
+ * compte l'impact.
+ */
+export function touched(
+  all: readonly Reactive[],
+  from: Point | null,
+  to: Point,
+): Touch | null {
+  const start = from ?? to;
+  let [at, soon] = [-1, Infinity];
+  all.forEach((one, i) => {
+    const [a, b] = [within(one, start), within(one, to)];
+    for (const box of one.boxes) {
+      const t = entry(a, b, box);
+      if (t < soon) {
+        [at, soon] = [i, t];
+      }
+    }
+  });
+  if (at < 0) {
+    return null;
+  }
+  const mix = (a: number, b: number) => a + (b - a) * soon;
+  return {
+    ...{ at, x: mix(start.x, to.x) },
+    ...{ y: mix(start.y, to.y), z: mix(start.z, to.z) },
+  };
+}
