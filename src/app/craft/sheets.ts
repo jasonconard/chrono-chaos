@@ -1,6 +1,7 @@
 import { type Blueprint, ERAS, type Era } from "./blueprint";
 import { CELLS, SHEET, SIGNS, TILE } from "./cells";
 import { CELLS_CASTLE, SIGNS_CASTLE } from "./cells-castle";
+import { CELLS_ALLEY, HIGH_ALLEY, SIGNS_ALLEY } from "./cells-alley";
 import { CELLS_MANOR, HIGH_MANOR, SIGNS_MANOR } from "./cells-manor";
 import { CELLS_TOWER, HIGH_TOWER, SIGNS_TOWER } from "./cells-tower";
 import { dressOf } from "./dresses";
@@ -31,6 +32,11 @@ export const KITS: Sheets = {
     ...{ high: SHEET, cells: CELLS_CASTLE, signs: SIGNS_CASTLE },
     // Flammes, braises, potion, et fenêtres éclairées
     lit: ["fire", "ember", "brew", "lit"],
+  },
+  alley: {
+    ...{ high: HIGH_ALLEY, cells: CELLS_ALLEY, signs: SIGNS_ALLEY },
+    // Fenêtres éclairées, néons, ampoules et braises
+    lit: ["lit", "neonr", "neonb", "neonp", "neong", "bulb", "ember"],
   },
   manor: {
     ...{ high: HIGH_MANOR, cells: CELLS_MANOR, signs: SIGNS_MANOR },

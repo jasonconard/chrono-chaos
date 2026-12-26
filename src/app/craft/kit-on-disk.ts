@@ -3,9 +3,14 @@ import { readFileSync } from "node:fs";
 
 /** Pour les tests : les kits et leurs bâtiments, bout à bout, comme le jeu les charge */
 export function kitOnDisk(): ArrayBuffer {
-  const files = ["western", "western-houses", "tower", "castle", "manor"].map(
-    (name) => readFileSync(`src/assets/kit/${name}.glb`) as Uint8Array,
-  );
+  const files = [
+    "western",
+    "western-houses",
+    "tower",
+    "castle",
+    "manor",
+    "alley",
+  ].map((name) => readFileSync(`src/assets/kit/${name}.glb`) as Uint8Array);
   const whole = new Uint8Array(
     files.reduce((sum, { length }) => sum + length, 0),
   );

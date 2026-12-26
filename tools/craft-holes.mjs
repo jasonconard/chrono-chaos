@@ -9,6 +9,7 @@
  */
 import { build } from "esbuild";
 import { readFileSync } from "node:fs";
+import { KIT_NAMES } from "./kit-names.mjs";
 
 const files = [
   "samples",
@@ -31,8 +32,8 @@ const { outputFiles } = await build({
 });
 const code = Buffer.from(outputFiles[0].text).toString("base64");
 const craft = await import(`data:text/javascript;base64,${code}`);
-const glbs = ["western", "western-houses", "tower", "castle", "manor"].map(
-  (name) => readFileSync(`src/assets/kit/${name}.glb`),
+const glbs = KIT_NAMES.map((name) =>
+  readFileSync(`src/assets/kit/${name}.glb`),
 );
 const kit = craft.readKit(new Uint8Array(Buffer.concat(glbs)).buffer);
 const RAYS = Number(process.argv[3] ?? 24);

@@ -35,15 +35,31 @@ const MEANS: Readonly<Record<string, string>> = {
   ...{ "manor/dungeon": "#5b5660", "manor/soil": "#4a382e" },
   ...{ "manor/leafy": "#5b7a56", "manor/batsb": "#4a5a86" },
   ...{ "manor/tartan": "#694233", "manor/kids": "#93a4b4" },
+  // Bourbon Alley
+  ...{ "alley/brick": "#81403a", "alley/brick2": "#6d4f41" },
+  ...{ "alley/brick3": "#53505e", "alley/brickp": "#c7b697" },
+  ...{ "alley/brickc": "#b7a489", "alley/limestone": "#b7aea3" },
+  ...{ "alley/marble": "#d0cac1", "alley/plaster": "#b19979" },
+  ...{ "alley/mould": "#838971", "alley/stripes": "#7c896c" },
+  ...{ "alley/damask": "#772534", "alley/flowers": "#b19973" },
+  ...{ "alley/deco": "#665947", "alley/velvet": "#711e32" },
+  ...{ "alley/satin": "#c3b5c3", "alley/subway": "#ccd8ce" },
+  ...{ "alley/tilew": "#bdc3c1", "alley/greenp": "#2c5743" },
+  ...{ "alley/redp": "#73272d" },
 };
 /** Comment elles sont posées ; le reste, en planches debout */
 const LAID: Readonly<Record<Exclude<Laid, "standing">, readonly string[]>> = {
-  lying: ["clap", "log", "brick", "slate", "manor/brick", "manor/brickd"],
+  lying: [
+    ...["clap", "log", "brick", "slate", "manor/brick", "manor/brickd"],
+    ..."brick brick2 brick3 brickp brickc subway"
+      .split(" ")
+      .map((cell) => `alley/${cell}`),
+  ],
   blocks: [
     ..."ashlar keep field dungeon limestone tower mossy"
       .split(" ")
       .map((cell) => `castle/${cell}`),
-    ...["manor/lime", "manor/limed", "manor/dungeon"],
+    ...["manor/lime", "manor/limed", "manor/dungeon", "alley/limestone"],
   ],
   smooth: [
     ...["plaster", "plasterboard", "panel", "ribbon", "marble", "concrete"].map(
@@ -54,6 +70,9 @@ const LAID: Readonly<Record<Exclude<Laid, "standing">, readonly string[]>> = {
     ..."concr damask stripes roses circles plaster lilac tilew labw soil leafy batsb tartan kids"
       .split(" ")
       .map((cell) => `manor/${cell}`),
+    ..."marble plaster mould stripes damask flowers deco velvet satin tilew"
+      .split(" ")
+      .map((cell) => `alley/${cell}`),
   ],
 };
 const laidOf = (cell: string): Laid =>

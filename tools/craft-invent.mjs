@@ -11,6 +11,7 @@
  */
 import { build } from "esbuild";
 import { readFileSync, writeFileSync } from "node:fs";
+import { KIT_NAMES } from "./kit-names.mjs";
 
 const { outputFiles } = await build({
   stdin: {
@@ -57,8 +58,8 @@ const sizes = words.filter((one) => /^\d+$/.test(one)).map(Number);
 const extent = sizes.find((one) => craft.EXTENTS.includes(one));
 const count = sizes.find((one) => one !== extent) ?? 20;
 
-const files = ["western", "western-houses", "tower", "castle", "manor"].map(
-  (name) => readFileSync(`src/assets/kit/${name}.glb`),
+const files = KIT_NAMES.map((name) =>
+  readFileSync(`src/assets/kit/${name}.glb`),
 );
 const kit = craft.readKit(new Uint8Array(Buffer.concat(files)).buffer);
 const trianglesOf = (plan) =>

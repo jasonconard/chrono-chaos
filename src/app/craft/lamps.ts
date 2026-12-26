@@ -77,6 +77,13 @@ export const LAMPS: Readonly<Record<string, LampSpec>> = {
   "manor/scialytique": {
     ...{ up: -1, color: [0.94, 1, 0.96], power: 1.9, reach: 7, hung: 0 },
   },
+  // Bourbon Alley : la même ampoule partout, sous un abat-jour, au mur ou dans la rue
+  "alley/lustre": { up: -0.6, color: WARM, power: 2.7, reach: 10.5, hung: 0 },
+  "alley/suspension": {
+    ...{ up: -0.98, color: WARM, power: 2, reach: 8.5, hung: 0 },
+  },
+  "alley/applique": { up: 0, color: WARM, power: 2, reach: 8.5 },
+  "alley/reverbere": { up: 4.35, color: WARM, power: 2.4, reach: 10.5 },
   "manor/lampadaire": { up: 2.9, color: WARM, power: 2, reach: 9.5 },
 };
 

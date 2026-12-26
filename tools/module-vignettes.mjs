@@ -18,6 +18,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { KIT_NAMES } from "./kit-names.mjs";
 
 const BLENDER =
   process.env.BLENDER ?? "/Applications/Blender.app/Contents/MacOS/Blender";
@@ -36,8 +37,8 @@ const { outputFiles } = await build({
 });
 const code = Buffer.from(outputFiles[0].text).toString("base64");
 const craft = await import(`data:text/javascript;base64,${code}`);
-const glbs = ["western", "western-houses", "tower", "castle", "manor"].map(
-  (name) => readFileSync(`src/assets/kit/${name}.glb`),
+const glbs = KIT_NAMES.map((name) =>
+  readFileSync(`src/assets/kit/${name}.glb`),
 );
 const kit = craft.readKit(new Uint8Array(Buffer.concat(glbs)).buffer);
 /** Les fichiers des planches, univers par univers */
@@ -50,6 +51,7 @@ const FLOORS = {
   tower: "tower/office",
   castle: "castle/keep",
   manor: "manor/hall",
+  alley: "alley/flat",
 };
 
 /** Celles qu'on reconnaît à leur terrasse : on la montre, avec ses créneaux */

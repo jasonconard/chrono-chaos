@@ -8,6 +8,7 @@
 import { build } from "esbuild";
 import { readFileSync } from "node:fs";
 import { WANTED, kitSizes } from "./kit-sizes.mjs";
+import { KIT_NAMES } from "./kit-names.mjs";
 
 const source = `
 export * from "./src/app/craft/samples";
@@ -36,8 +37,8 @@ const craft = await import(`data:text/javascript;base64,${code}`);
 const { SAMPLES, Lattice, buildRoom, placePieces, readKit, weld, navIn } =
   craft;
 
-const files = ["western", "western-houses", "tower", "castle", "manor"].map(
-  (name) => readFileSync(`src/assets/kit/${name}.glb`),
+const files = KIT_NAMES.map((name) =>
+  readFileSync(`src/assets/kit/${name}.glb`),
 );
 const bytes = new Uint8Array(Buffer.concat(files)).buffer;
 const timed = (what) => {

@@ -105,13 +105,26 @@ const HOLLOW: Readonly<Record<string, number>> = {
   },
   ...{ "manor/fauteuil-roulant": 0.54, "manor/vaisselier": 0.9 },
   ...{ "manor/fourneau": 0.8, "manor/pancarte": 1.3 },
+  ...{ "alley/bureau-employe": 0.76, "alley/bureau-enquete": 0.76 },
+  ...{ "alley/etagere-lingots": 0.05, "alley/chariot-lingots": 0.77 },
+  ...{ "alley/banc-marbre": 0.45, "alley/table-bois": 0.85 },
+  ...{ "alley/cuisiniere": 0.6, "alley/etabli": 1, "alley/potager": 0.4 },
+  ...{ "alley/lanterneau": 0.4, "alley/table-echecs": 0.7 },
+  ...{ "alley/transat": 0.21, "alley/lit-camp": 0.54, "alley/pancarte": 1.3 },
 };
+/** Pas au milieu de sa boîte : où viser, et par où passer (m) */
+const AIM: Readonly<Record<string, readonly [x: number, z: number]>> = {
+  ...{ "alley/antenne": [0, 0], "alley/girouette-chat": [0, 0] },
+  "alley/bidons": [0.2, 0.24],
+};
+const middle = (piece: string, [x0, , z0, x1, , z1]: Six) =>
+  AIM[piece] ?? ([(x0 + x1) / 2, (z0 + z1) / 2] as const);
 
 describe("les formes des objets solides", () => {
   it("arrêtent un corps de chaque côté, ou le font monter dessus", () => {
     for (const [piece] of SOLID) {
       const [x0, , z0, x1, , z1] = seen(piece);
-      const [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2];
+      const [mx, mz] = middle(piece, seen(piece));
       for (const way of WAYS) {
         const [dx, dz] = way;
         const x = dx === 0 ? mx : dx > 0 ? x0 - 1 : x1 + 1;
@@ -126,8 +139,9 @@ describe("les formes des objets solides", () => {
 
   it("arrêtent un tir en leur milieu", () => {
     for (const [piece] of SOLID) {
-      const [x0, y0, z0, x1, y1, z1] = seen(piece);
-      const [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2];
+      const box = seen(piece);
+      const [y0, y1] = [box[1], box[4]];
+      const [mx, mz] = middle(piece, box);
       const y = HOLLOW[piece] ?? (y1 - y0) / 2;
       const hits = WAYS.filter((way) => shoot(piece, mx, y, mz, way) !== null);
       expect([piece, hits.length]).toEqual([piece, 4]);

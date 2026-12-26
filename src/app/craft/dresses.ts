@@ -1,6 +1,7 @@
 import type { Block } from "../sim/room";
 import type { Brink, Era, Hall, Part, Top } from "./blueprint";
 import { CASTLE_DRESSES, CASTLE_FINISHES } from "./dresses-castle";
+import { ALLEY_DRESSES, ALLEY_FINISHES } from "./dresses-alley";
 import { VILLA_DRESSES, VILLA_FINISHES } from "./dresses-manor";
 import { TOWER_DRESSES, TOWER_FINISHES } from "./dresses-tower";
 
@@ -229,6 +230,7 @@ export const DRESSES: Readonly<Record<string, Dress>> = {
   ...TOWER_DRESSES,
   ...CASTLE_DRESSES,
   ...VILLA_DRESSES,
+  ...ALLEY_DRESSES,
 };
 
 /** Ce qui remplace une partie d'un habillage, sans toucher au reste */
@@ -359,24 +361,28 @@ export const FINISHES: Readonly<
     ...TOWER_FINISHES.walls,
     ...CASTLE_FINISHES.walls,
     ...VILLA_FINISHES.walls,
+    ...ALLEY_FINISHES.walls,
   },
   floor: {
     ...TOWN_FINISHES.floor,
     ...TOWER_FINISHES.floor,
     ...CASTLE_FINISHES.floor,
     ...VILLA_FINISHES.floor,
+    ...ALLEY_FINISHES.floor,
   },
   ceiling: {
     ...TOWN_FINISHES.ceiling,
     ...TOWER_FINISHES.ceiling,
     ...CASTLE_FINISHES.ceiling,
     ...VILLA_FINISHES.ceiling,
+    ...ALLEY_FINISHES.ceiling,
   },
   facade: {
     ...TOWN_FINISHES.facade,
     ...TOWER_FINISHES.facade,
     ...CASTLE_FINISHES.facade,
     ...VILLA_FINISHES.facade,
+    ...ALLEY_FINISHES.facade,
   },
 };
 

@@ -139,11 +139,39 @@ const prefixed = (era: Era, lists: Readonly<Record<string, string>>) =>
       list.replace(/\S+/g, `${era}/$&`),
     ]),
   );
+/** Et pour Bourbon Alley, sans les « alley/ » */
+const ALLEY: Readonly<Record<string, string>> = {
+  flat: "buffet-tsf canape cuisiniere garde-manger table-bois horloge-parquet globe porte-manteau batterie-cuisine bagages gramophone",
+  hotel:
+    "armoire commode table-toilette bagages horloge-parquet porte-manteau baignoire canape boites-lettres",
+  speakeasy:
+    "piano contrebasse batterie micro machine-sous table-nappe tabouret-bar coin-trompette futs-couches flechettes gramophone",
+  bank: "banc-marbre buste-fondateur casiers file-attente chariot-lingots etagere-lingots globe horloge-parquet classeurs",
+  office:
+    "classeurs casiers bureau-enquete porte-manteau globe fauteuil horloge-parquet billets-perdus flechettes",
+  kitchen:
+    "cuisiniere garde-manger batterie-cuisine caisse-poisson panier-linge table-bois bidons compteurs",
+  laundry:
+    "cuve-lessive lessive panier-linge tringle-chemises fil-chaussettes baignoire tuyaux compteurs",
+  garage:
+    "etabli banquette-auto pneus fut-petrole enseigne-pneu velo bureau-garage bidons caisses compteurs",
+  cinema:
+    "scene fauteuil canape banc-marbre file-attente micro piano buste-fondateur",
+  store:
+    "caisses tonneaux futs-couches pneus bidons panier-linge caisse-poisson velo",
+  cellar:
+    "alambic futs-couches tonneaux caisses tuyaux compteurs rat soupirail bidons poubelles",
+  street:
+    "berline camion cabine kiosque horloge bouche-incendie reverbere benne poubelles plaque-egout flaque pompe-essence",
+  lane: "benne poubelles caisses tonneaux bidons chat gamelles flaque plaque-egout herbes grille-aeration bouche-incendie",
+  roof: "chateau-eau pigeonnier verriere lanterneau mitrons tourelle aeration antenne girouette-chat potager bal-chats table-echecs transat parasol lit-camp caisse-assise pigeon panneau-toit",
+};
 const ALONE: Readonly<Record<string, string>> = {
   ...TOWN,
   ...prefixed("tower", TOWER),
   ...prefixed("castle", CASTLE),
   ...prefixed("manor", VILLA),
+  ...prefixed("alley", ALLEY),
 };
 /** De quoi éclairer : une grande salle, puis les autres */
 const LIGHTS: Readonly<Partial<Record<Era, readonly [string, string]>>> = {
@@ -151,6 +179,7 @@ const LIGHTS: Readonly<Partial<Record<Era, readonly [string, string]>>> = {
   tower: ["tower/plafonnier", "tower/neon"],
   castle: ["castle/lustre", "castle/torche"],
   manor: ["manor/lustre", "manor/applique"],
+  alley: ["alley/suspension", "alley/suspension"],
 };
 /** Là, pas celles de l'univers : une grande salle, puis les autres */
 const OWN_LIGHTS: Readonly<Record<string, readonly [string, string]>> = {
@@ -163,9 +192,20 @@ const OWN_LIGHTS: Readonly<Record<string, readonly [string, string]>> = {
   "manor/kitchen": ["manor/suspension", "manor/suspension"],
   "manor/yard": ["manor/lampadaire", "manor/lampadaire"],
   "manor/garden": ["manor/lampadaire", "manor/lampadaire"],
+  "alley/bank": ["alley/lustre", "alley/suspension"],
+  "alley/hotel": ["alley/lustre", "alley/suspension"],
+  "alley/cinema": ["alley/lustre", "alley/suspension"],
+  "alley/street": ["alley/reverbere", "alley/reverbere"],
+  "alley/lane": ["alley/reverbere", "alley/reverbere"],
+  "alley/roof": ["alley/reverbere", "alley/reverbere"],
 };
 /** Celles qui éclairent loin */
-const WHEELS = new Set(["lustre-roue", "castle/lustre", "manor/lustre"]);
+const WHEELS = new Set([
+  "lustre-roue",
+  "castle/lustre",
+  "manor/lustre",
+  "alley/lustre",
+]);
 /** Il peut y en avoir plusieurs ; du reste, un seul suffit à une salle */
 const MANY: ReadonlySet<string> = new Set(
   (
@@ -174,7 +214,10 @@ const MANY: ReadonlySet<string> = new Set(
     "castle/tonneau castle/sac castle/caisse castle/oie castle/banc " +
     "castle/bonhomme castle/bibliotheque " +
     "manor/fauteuil manor/tombe manor/haie manor/champignons manor/touffe-herbe " +
-    "manor/grand-pot manor/plante-geante manor/livres-tas manor/niche-crypte"
+    "manor/grand-pot manor/plante-geante manor/livres-tas manor/niche-crypte " +
+    "alley/table-nappe alley/tabouret-bar alley/fauteuil alley/pneus alley/caisses " +
+    "alley/tonneaux alley/bidons alley/poubelles alley/flaque alley/herbes " +
+    "alley/mitrons alley/aeration alley/pigeon alley/transat"
   ).split(" "),
 );
 const SEVERAL = 3;

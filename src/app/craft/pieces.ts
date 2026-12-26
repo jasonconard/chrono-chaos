@@ -1,4 +1,5 @@
 import { CASTLE_PIECES } from "./pieces-castle";
+import { ALLEY_PIECES } from "./pieces-alley";
 import { VILLA_PIECES } from "./pieces-manor";
 import { TOWER_PIECES } from "./pieces-tower";
 
@@ -44,4 +45,5 @@ export const PIECES: readonly string[] = [
   ...TOWER_PIECES,
   ...CASTLE_PIECES,
   ...VILLA_PIECES,
+  ...ALLEY_PIECES,
 ];

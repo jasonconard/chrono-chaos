@@ -4,6 +4,7 @@ import type { Era } from "../craft/blueprint";
 const NAMES: Readonly<Partial<Record<Era, string>>> = {
   ...{ town: "western", tower: "tower", castle: "castle" },
   manor: "manor",
+  alley: "alley",
 };
 const at = (name: string) => `assets/kit/${name}`;
 /** Les murs des bâtiments western, peints sur la même planche */
