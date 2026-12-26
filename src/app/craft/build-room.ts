@@ -1,4 +1,5 @@
 import { Masonry } from "../sim/masonry";
+import type { PaneSpot } from "../sim/glass";
 import { Block, Room, facing } from "../sim/room";
 import { BOW, PAIR, SLING, REVOLVER } from "../sim/weapon";
 import {
@@ -18,6 +19,7 @@ import {
   Thing,
   flightRect,
   isOpening,
+  type Joint,
 } from "./blueprint";
 import { outsideLook } from "./dresses";
 import { mainLand } from "./earth";
@@ -795,7 +797,12 @@ function byTurns(arms: Blueprint["arms"]): Blueprint["arms"] {
   ).flat();
 }
 
-/** Un carreau dans chaque fenêtre et chaque vitre */
+/** Ce qui porte une vitre ; celle d'une baie tient tant qu'on ne tire pas dessus */
+const GLAZED: Readonly<Partial<Record<Joint, Partial<PaneSpot>>>> = {
+  ...{ window: {}, glass: {}, curtain: { firm: true, bare: true } },
+};
+
+/** Un carreau dans chaque fenêtre, chaque vitre et chaque baie */
 function panesOf(lattice: Lattice): NonNullable<Room["panes"]>[number][] {
   const { x, z, w, d } = lattice.bounds;
   const panes: NonNullable<Room["panes"]>[number][] = [];
@@ -804,13 +811,15 @@ function panesOf(lattice: Lattice): NonNullable<Room["panes"]>[number][] {
       for (let j = z; j <= z + d; j++) {
         for (let i = x; i <= x + w; i++) {
           const { kind, part } = lattice.edge(level, along, i, j);
-          if ((kind !== "window" && kind !== "glass") || part === 1) {
+          const glazed = GLAZED[kind];
+          if (!glazed || !isOpening(kind) || part === 1) {
             continue;
           }
           const { low, high } = OPENINGS[kind];
           panes.push({
             ...{ along, wide: 2 - 2 * HALF, high: high - low },
             y: level * STOREY + (low + high) / 2,
+            ...glazed,
             ...(along === "x" ? { x: i + 1, z: j } : { x: i, z: j + 1 }),
           });
         }

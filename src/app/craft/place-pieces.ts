@@ -456,7 +456,7 @@ class Placer {
       return;
     }
     const shut = ({ kind }: { kind: Joint }) =>
-      kind === "wall" || kind === "window" || kind === "glass";
+      ["wall", "window", "glass", "curtain"].includes(kind);
     const clip: Plane[] = [];
     if (shut(lattice.edge(level, "z", i, j))) clip.push([-1, 0, 0, -HALF]);
     if (shut(lattice.edge(level, "z", i + 1, j)))
@@ -630,7 +630,7 @@ class Placer {
     ];
     const names: Partial<Record<Joint, string>> = {
       ...{ wall: "", door: "-porte", swing: "-porte", arch: "-arche" },
-      ...{ window: "-fenetre", glass: "-vitre" },
+      ...{ window: "-fenetre", glass: "-vitre", curtain: "-baie" },
     };
     const dress = dressOf(owner);
     // (posée sur un plateau, une salle du premier touche le sol)

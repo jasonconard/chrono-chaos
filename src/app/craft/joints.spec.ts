@@ -1,8 +1,10 @@
 import { type Body, moveBody } from "../sim/collide";
+import { createPanes, holdBack } from "../sim/glass";
 import { Nav } from "../sim/nav";
+import { navIn } from "../sim/nav-in";
 import { castRay } from "../sim/ray";
 import type { Block, Room } from "../sim/room";
-import { setSpan } from "./bays";
+import { setSide, setSpan } from "./bays";
 import type { Blueprint, Cut, Hall } from "./blueprint";
 import { CLEAR, FREE_WALL, HALF, STOREY } from "./blueprint";
 import { buildRoom, shiftOf } from "./build-room";
@@ -15,9 +17,11 @@ import { blockedBy } from "./obstacles";
 import { placePieces } from "./place-pieces";
 import { readBlueprint } from "./read";
 import { repair } from "./repair";
+import { partsOf } from "./rim-pieces";
 import { type Outcome, lift, place, turned } from "./stamp";
 import { resize } from "./tune";
 
+type Triple = [number, number, number];
 const room = (
   x: number,
   z: number,
@@ -274,5 +278,86 @@ describe("les cartes d'avant", () => {
       ...pair([]),
       things: [],
     });
+  });
+});
+
+describe("une baie vitrée", () => {
+  const two = pair([{ at: 2, kind: "curtain" }]);
+  const { x: px, z: pz } = worldly(two)(8, 7);
+
+  it("n'a pas un bloc en travers, du sol au linteau, mais une vitre qui tient", () => {
+    const room = buildRoom(two);
+    expect(across(room.blocks, two)).toEqual([]);
+    expect(shootEast(two, 5, 7, 0.2)).toBeGreaterThan(8);
+    expect(shootEast(two, 5, 7, 3)).toBeGreaterThan(8);
+    expect(shootEast(two, 5, 7, 3.3)).toBeLessThan(3);
+    expect(room.panes).toHaveLength(1);
+    const [pane] = room.panes!;
+    expect(pane).toMatchObject({ x: px, z: pz, along: "z" });
+    expect(pane).toMatchObject({ firm: true, bare: true });
+    expect(pane!.y - pane!.high / 2).toBeCloseTo(0);
+  });
+
+  it("arrête celui qui s'y appuie, jusqu'à ce qu'un tir la casse", () => {
+    const { panes } = buildRoom(two);
+    const glass = createPanes(panes);
+    const body = { x: px - 0.2, y: 0, z: pz, vx: 4, vz: 0 };
+    holdBack(glass, body);
+    expect(body).toMatchObject({ vx: 0 });
+    expect(px - body.x).toBeCloseTo(0.4);
+    glass[0]!.broken = true;
+    body.vx = 4;
+    holdBack(glass, body);
+    expect(body.vx).toBe(4);
+    expect(walkEast(two, 5, 7)).toBeGreaterThan(12);
+  });
+
+  it("n'est pas un chemin pour les robots, même au-dessus du vide", () => {
+    const at = worldly(two);
+    // (la deuxième salle n'a pas d'autre entrée)
+    const nav = navIn(buildRoom(two));
+    expect(nav.path(at(4, 7), at(12, 7), [])).toBe(false);
+    expect(passagesOf(two, 1)).toEqual([]);
+    const high = plan([
+      room(2, 4, 6, 6),
+      room(2, 4, 6, 6, { level: 1, walls: { e: "curtain" } }),
+    ]);
+    expect(new Lattice(high).edge(1, "z", 8, 6).kind).toBe("curtain");
+    expect(buildRoom(high).panes).toHaveLength(1);
+  });
+
+  it("se dessine des deux côtés, d'aplomb, sans rien devant la vitre", () => {
+    const placed = placePieces(new Lattice(two));
+    const names = placed.map(({ piece }) => piece);
+    expect(names.filter((one) => one === "mur-baie")).toHaveLength(2);
+    const outside = pair(SWING, { s: "curtain" });
+    const seen = placePieces(new Lattice(outside)).map(({ piece }) => piece);
+    expect(seen).toContain("facade-baie");
+    for (const piece of ["mur-baie", "facade-baie"]) {
+      for (const { places, normals } of partsOf(new Map(), piece)!) {
+        for (let k = 0; k < places.length; k += 3) {
+          const [x, y, z] = [...places.subarray(k, k + 3)] as Triple;
+          expect(z).toBeGreaterThanOrEqual(-1e-6);
+          expect(z).toBeLessThanOrEqual(HALF + 0.03);
+          // (rien au milieu du passage, sauf le seuil et le linteau)
+          const open = x > 0.3 && x < 1.7 && y > 0.06 && y < 3;
+          expect(open).toBe(false);
+          const long = Math.hypot(...normals.subarray(k, k + 3));
+          expect(long).toBeCloseTo(1);
+        }
+      }
+    }
+  });
+
+  it("se relit, se tourne et se partage comme une porte", () => {
+    expect(readBlueprint(JSON.parse(JSON.stringify(two)))).toEqual(two);
+  });
+
+  it("couvre tout un côté sans laisser de mur entre deux", () => {
+    const all = setSide(two, new Lattice(two), 0, "n", "curtain");
+    expect(all.halls[0]!.walls!.n).toEqual(
+      [0, 2, 4].map((at) => ({ at, kind: "curtain" })),
+    );
+    expect(buildRoom(all).panes).toHaveLength(4);
   });
 });

@@ -1,11 +1,27 @@
 import { createWorks } from "./movers";
 import { Nav } from "./nav";
-import type { Room } from "./room";
+import type { PaneSpot } from "./glass";
+import type { Block, Room } from "./room";
 import { waysOf } from "./ways";
 import type { Works } from "./works";
 
+/** Une vitre qui tient est un mur pour un robot : il tire au travers, il n'y fonce pas */
+const barred = (panes: readonly PaneSpot[]): Block[] =>
+  panes
+    .filter(({ firm }) => firm)
+    .map(({ x, y, z, along, wide, high }) => {
+      const [dx, dz] = along === "x" ? [wide / 2, EDGE] : [EDGE, wide / 2];
+      return {
+        look: "wall",
+        min: [x - dx, y - high / 2, z - dz],
+        max: [x + dx, y + high / 2, z + dz],
+      };
+    });
+/** La moitié de son épaisseur (m) */
+const EDGE = 0.05;
+
 /** Les chemins de cette arène, mécanismes compris ; `works` : ceux de la partie en cours */
 export const navIn = (
-  { blocks, leap, home, works: spec }: Room,
+  { blocks, leap, home, panes = [], works: spec }: Room,
   works: Works | null = createWorks(spec),
-): Nav => new Nav(blocks, leap, home, waysOf(works));
+): Nav => new Nav([...blocks, ...barred(panes)], leap, home, waysOf(works));

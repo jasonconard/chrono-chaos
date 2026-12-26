@@ -152,12 +152,15 @@ export function setSide(
       to++;
     }
     const long = to - from;
-    const count = isOpening(kind) ? Math.floor((long + 1) / STEP) : 1;
-    const first = from + Math.floor((long - (count * STEP - 1)) / 2);
+    // (des baies se touchent : c'est toute une façade)
+    const gap = kind === "curtain" ? 0 : STEP - 2;
+    const step = 2 + gap;
+    const count = isOpening(kind) ? Math.floor((long + gap) / step) : 1;
+    const first = from + Math.floor((long - (count * step - gap)) / 2);
     for (let n = 0; n < count; n++) {
       cuts.push(
         isOpening(kind)
-          ? { at: first + n * STEP, kind }
+          ? { at: first + n * step, kind }
           : cutOf(from, kind, long),
       );
     }

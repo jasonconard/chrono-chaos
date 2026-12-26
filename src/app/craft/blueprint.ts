@@ -141,6 +141,8 @@ export const SIDES: readonly Side[] = ["n", "s", "w", "e"];
  */
 export type Joint =
   | ("wall" | "none" | "door" | "swing" | "arch" | "window" | "glass")
+  /** Une baie vitrée, du sol au linteau : fermée tant qu'un tir ne l'a pas cassée */
+  | "curtain"
   | ("rail" | "bars" | "parapet");
 
 /** Une ouverture : où elle commence sur ce côté, depuis l'ouest ou le nord (cases) */
@@ -301,6 +303,7 @@ export const OPENINGS = {
   arch: { low: 0, high: 2.45 },
   window: { low: 1, high: 2.5 },
   glass: { low: 0.45, high: 2.75 },
+  curtain: { low: 0, high: 3.1 },
 } as const;
 export type Opening = keyof typeof OPENINGS;
 export const isOpening = (kind: Joint): kind is Opening => kind in OPENINGS;

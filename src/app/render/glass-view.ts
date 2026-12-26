@@ -21,6 +21,8 @@ const BURST = 34;
 const SHARDS = BURST * 4;
 const LIFE = 1.1;
 const GRAVITY = 9;
+const GLASS = new Color("#e4f4f4");
+const WOOD = new Color("#f0dfbd");
 
 interface Shard {
   readonly at: Vector3;
@@ -30,13 +32,19 @@ interface Shard {
   life: number;
 }
 
+/** Des vitres pareilles, et leur rang parmi toutes */
+interface Batch {
+  readonly mesh: InstancedMesh;
+  readonly ranks: readonly number[];
+}
+
 /**
- * Les vitres et leurs petits bois : un seul maillage pour toutes. Un second pour les
- * éclats, dessiné seulement quand il en vole.
+ * Les vitres : un maillage pour celles à petits bois, un pour les grandes baies. Un autre
+ * pour les éclats, dessiné seulement quand il en vole.
  */
 export class GlassView {
   readonly root = new Group();
-  private readonly sheets: InstancedMesh;
+  private readonly sheets: readonly Batch[];
   private readonly bits: InstancedMesh;
   private readonly shards: readonly Shard[];
   private readonly pose = new Object3D();
@@ -44,20 +52,17 @@ export class GlassView {
   /** (dessinés un instant au départ : le premier bris ne fait pas saccader) */
   private flying = 0.3;
 
-  /** `bare` : de grands carreaux de bureau, sans petits bois */
+  /** `bare` : aucune n'a de petits bois */
   constructor(
     private readonly panes: readonly Pane[],
-    bare = false,
+    private readonly bare = false,
   ) {
-    this.sheets = new InstancedMesh(
-      sheet(bare),
-      new MeshLambertMaterial({
-        ...{ vertexColors: true, transparent: true, depthWrite: false },
-        ...{ side: DoubleSide, forceSinglePass: true },
-      }),
-      Math.max(1, panes.length),
-    );
-    this.sheets.count = panes.length;
+    this.sheets = [false, true].flatMap((plain) => {
+      const ranks = [...panes.keys()].filter((at) => this.plain(at) === plain);
+      return ranks.length > 0
+        ? { mesh: batch(plain, ranks.length), ranks }
+        : [];
+    });
     this.bits = new InstancedMesh(
       // (des triangles, plus longs que larges)
       new CircleGeometry(0.6, 3).scale(1.5, 0.8, 1),
@@ -67,15 +72,14 @@ export class GlassView {
       }),
       SHARDS,
     );
-    const [glass, wood] = [new Color("#e4f4f4"), new Color("#f0dfbd")];
     this.shards = Array.from({ length: SHARDS }, (_, i) => {
-      this.bits.setColorAt(i, i % 6 === 0 && !bare ? wood : glass);
+      this.bits.setColorAt(i, GLASS);
       return {
         ...{ at: new Vector3(), speed: new Vector3(), spin: new Vector3() },
         ...{ size: 0, life: 0 },
       };
     });
-    for (const mesh of [this.sheets, this.bits]) {
+    for (const mesh of [...this.sheets.map((one) => one.mesh), this.bits]) {
       // (dispersées dans toute l'arène)
       mesh.frustumCulled = false;
       this.root.add(mesh);
@@ -85,25 +89,34 @@ export class GlassView {
 
   /** Remet à l'image les vitres entières, et retire les autres */
   show(): void {
-    const { pose, sheets } = this;
-    this.panes.forEach(({ x, y, z, along, wide, high, broken }, i) => {
-      pose.position.set(x, y, z);
-      pose.rotation.set(0, along === "x" ? 0 : Math.PI / 2, 0);
-      pose.scale.set(wide, high, 1).multiplyScalar(broken ? 0 : 1);
-      pose.updateMatrix();
-      sheets.setMatrixAt(i, pose.matrix);
-    });
-    sheets.instanceMatrix.needsUpdate = true;
-    sheets.visible = this.panes.some(({ broken }) => !broken);
+    const { pose, panes } = this;
+    for (const { mesh, ranks } of this.sheets) {
+      ranks.forEach((at, i) => {
+        const { x, y, z, along, wide, high, broken } = panes[at]!;
+        pose.position.set(x, y, z);
+        pose.rotation.set(0, along === "x" ? 0 : Math.PI / 2, 0);
+        pose.scale.set(wide, high, 1).multiplyScalar(broken ? 0 : 1);
+        pose.updateMatrix();
+        mesh.setMatrixAt(i, pose.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.visible = ranks.some((at) => !panes[at]!.broken);
+    }
+  }
+
+  private plain(at: number): boolean {
+    return this.bare || !!this.panes[at]!.bare;
   }
 
   /** `dx`, `dz` : le sens du coup */
   burst(at: number, dx: number, dz: number): void {
     this.show();
     const { x, y, z, along, wide, high } = this.panes[at]!;
+    const plain = this.plain(at);
     const any = (size: number) => (Math.random() - 0.5) * size;
     for (let i = 0; i < BURST; i++) {
       const shard = this.shards[this.next]!;
+      this.bits.setColorAt(this.next, i % 6 === 0 && !plain ? WOOD : GLASS);
       this.next = (this.next + 1) % SHARDS;
       const side = any(wide);
       shard.at.set(
@@ -117,6 +130,7 @@ export class GlassView {
       shard.size = 0.04 + Math.random() * 0.11;
       shard.life = LIFE * (0.7 + Math.random() * 0.3);
     }
+    this.bits.instanceColor!.needsUpdate = true;
     this.flying = LIFE;
     this.bits.visible = true;
   }
@@ -142,6 +156,16 @@ export class GlassView {
     bits.instanceMatrix.needsUpdate = true;
   }
 }
+
+const batch = (bare: boolean, count: number): InstancedMesh =>
+  new InstancedMesh(
+    sheet(bare),
+    new MeshLambertMaterial({
+      ...{ vertexColors: true, transparent: true, depthWrite: false },
+      ...{ side: DoubleSide, forceSinglePass: true },
+    }),
+    count,
+  );
 
 /** Un carreau de 1 m : le verre, deux reflets en biais, et la croix de bois */
 function sheet(bare: boolean): BufferGeometry {

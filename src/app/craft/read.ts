@@ -65,7 +65,7 @@ const MOST = {
 
 const JOINTS: readonly Joint[] = [
   ...(["wall", "none", "door", "swing", "arch", "window", "glass"] as const),
-  ...(["rail", "bars", "parapet"] as const),
+  ...(["curtain", "rail", "bars", "parapet"] as const),
 ];
 const TOPS: readonly Top[] = ["gable", "terrace", "flat", "open"];
 const PARTS: readonly Part[] = ["walls", "floor", "ceiling", "facade"];

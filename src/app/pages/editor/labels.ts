@@ -35,6 +35,7 @@ export const JOINTS: readonly {
   { kind: "arch", name: "Arche", icon: "arch" },
   { kind: "window", name: "Fenêtre", icon: "window" },
   { kind: "glass", name: "Vitre", icon: "glass" },
+  { kind: "curtain", name: "Baie", icon: "curtain" },
   { kind: "rail", name: "Balustrade", icon: "rail" },
   { kind: "bars", name: "Barreaux", icon: "bars" },
   { kind: "none", name: "Rien", icon: "gap" },
