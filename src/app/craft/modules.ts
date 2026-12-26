@@ -9,6 +9,7 @@ import { type Axis, Lattice } from "./lattice";
 import { ALLEY_MODULES } from "./modules-alley";
 import { CASTLE_MODULES } from "./modules-castle";
 import { VILLA_MODULES } from "./modules-manor";
+import { PLANET_MODULES } from "./modules-planet";
 import { TOWER_MODULES } from "./modules-tower";
 import type { Stamp } from "./stamp";
 
@@ -139,6 +140,7 @@ export const MODULES: readonly Module[] = [
   ...CASTLE_MODULES,
   ...VILLA_MODULES,
   ...ALLEY_MODULES,
+  ...PLANET_MODULES,
 ];
 
 /** Où commence un passage : un raccord de la grille */

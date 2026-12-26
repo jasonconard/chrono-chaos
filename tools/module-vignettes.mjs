@@ -52,10 +52,14 @@ const FLOORS = {
   castle: "castle/keep",
   manor: "manor/hall",
   alley: "alley/flat",
+  planet: "planet/bunker",
 };
 
 /** Celles qu'on reconnaît à leur terrasse : on la montre, avec ses créneaux */
-const TOPS = ["castle/guet", "castle/porche", "castle/rempart", "alley/ruelle"];
+const TOPS = [
+  ...["castle/guet", "castle/porche", "castle/rempart", "alley/ruelle"],
+  "planet/tranchee",
+];
 
 const work = kept ?? mkdtempSync(join(tmpdir(), "salles-"));
 mkdirSync(work, { recursive: true });
