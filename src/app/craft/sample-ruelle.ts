@@ -59,14 +59,14 @@ export const CHAT_TREMPE: Blueprint = {
     }),
     // La ruelle, qui n'est pas une impasse : on ressort par la réserve
     // (haute de deux étages sous la planche du haut, qui a ainsi un dessous)
-    room([14, 10, 6, 6], "lane", {
+    room([14, 10, 6, 8], "lane", {
       ...{ tall: 2, top: "open", walls: { s: "none", w: "wall", e: "wall" } },
       upper: {
         ...{ w: "parapet", e: "wall", s: "none" },
         n: [none(0, 2), rail(2, 4)],
       },
     }),
-    room([14, 16, 6, 6], "lane", {
+    room([14, 18, 6, 4], "lane", {
       ...{ top: "open", walls: { s: "none", w: "wall", e: "wall" } },
     }),
     room([14, 7, 6, 3], "store", {
@@ -92,9 +92,9 @@ export const CHAT_TREMPE: Blueprint = {
       },
     }),
     // Au-dessus, le palier, les chambres, et l'escalier du toit
-    chamber([20, 14, 14, 4], "stripes", { w: cuts("door", 2), e: "wall" }),
-    chamber([30, 8, 4, 6], "stripes", {
-      ...{ s: "none", n: "wall", w: "wall", e: cuts("window", 2) },
+    chamber([20, 14, 10, 4], "stripes", { w: cuts("window", 1) }),
+    chamber([30, 8, 4, 10], "stripes", {
+      ...{ n: "wall", w: [none(6, 4)], e: cuts("window", 2) },
     }),
     chamber([20, 8, 6, 6], "damask", {
       ...{ w: cuts("door", 0), n: cuts("window", 2), s: cuts("door", 0) },
@@ -105,7 +105,7 @@ export const CHAT_TREMPE: Blueprint = {
       walls: { n: cuts("window", 1), s: cuts("door", 2), w: "wall" },
     }),
     chamber([20, 18, 6, 4], "flowers", {
-      ...{ n: cuts("door", 0), w: cuts("window", 1), e: "wall" },
+      ...{ n: cuts("door", 0), w: cuts("door", 0), e: "wall" },
       s: cuts("window", 2),
     }),
     chamber([26, 18, 8, 4], "damask", {
@@ -148,7 +148,7 @@ export const CHAT_TREMPE: Blueprint = {
       },
     }),
     // De la ruelle à l'hôtel, puis à son toit ; et de l'appartement au toit de la banque
-    ...[plank(14, 16, 6, 1), plank(14, 12, 6, 2), plank(13, 35, 4, 1)],
+    ...[plank(14, 18, 6, 1), plank(14, 12, 6, 2), plank(13, 35, 4, 1)],
     // En haut de leurs escaliers de secours
     room([2, 38, 5, 2], "roof", {
       ...{ ...on(1), top: "open", finish: { floor: "alley/plank" } },
@@ -162,8 +162,18 @@ export const CHAT_TREMPE: Blueprint = {
     room([13, 31, 4, 7], "lane", {
       ...{ top: "open", walls: { n: "none", s: "none", e: [none(0, 2)] } },
     }),
-    room([2, 38, 11, 2], "lane", { top: "open", walls: BARE }),
-    room([22, 41, 10, 2], "lane", { top: "open", walls: BARE }),
+    room([2, 38, 13, 2], "lane", {
+      ...{
+        top: "open",
+        walls: { ...BARE, n: [...cuts("door", 1), none(11, 2)] },
+      },
+    }),
+    room([22, 41, 12, 2], "lane", {
+      ...{
+        top: "open",
+        walls: { ...BARE, n: [...cuts("door", 1), none(10, 2)] },
+      },
+    }),
     // Dessous : la cave, le tunnel, et le dessous du coffre
     room([19, 10, 7, 8], "cellar", on(-1)),
     room([19, 18, 3, 13], "cellar", { ...on(-1), walls: { n: "none" } }),

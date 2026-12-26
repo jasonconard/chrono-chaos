@@ -95,18 +95,19 @@ describe("contrôler une carte", () => {
     expect(kinds(report)).toContain("bases");
   });
 
-  it("ne trouve rien à redire aux trois modèles", () => {
-    for (const [id, sample] of Object.entries(SAMPLES)) {
-      expect(built(sample), id).toEqual([]);
+  it.each(Object.entries<Blueprint>(SAMPLES))(
+    "ne trouve rien à redire à la carte d'essai « %s »",
+    (_id, sample) => {
+      expect(built(sample)).toEqual([]);
       const full = repairAll(sample);
-      expect(inspect(full).faults, id).toEqual([]);
-      expect([...modesOf(full)].sort(), id).toEqual(EVERY);
+      expect(inspect(full).faults).toEqual([]);
+      expect([...modesOf(full)].sort()).toEqual(EVERY);
       // (rien de ce qui était posé n'a bougé)
       expect(full.halls).toEqual(sample.halls);
       expect(full.things).toEqual(sample.things);
       expect(full.spawns.slice(0, sample.spawns.length)).toEqual(sample.spawns);
-    }
-  });
+    },
+  );
 });
 
 describe("une salle où l'on n'entre pas", () => {

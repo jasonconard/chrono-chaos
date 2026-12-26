@@ -81,8 +81,10 @@ Celles de l'étape 8A, mot pour mot, `VERSION` augmentée comprise.
 
 ## Tâches
 
-- [ ] **1. Le socle** : planche, habillages, objets, formes, vignettes, raccords.
-- [ ] **2. Les pièces 3D** des murs, portes, fenêtres et toits.
-- [ ] **3. L'éditeur** : modules, ensembles, « Meubler », lampes, bruits, réactions.
-- [ ] **4. Le hasard** : `invent/ruelle.ts`, sur le bitume.
-- [ ] **5. Ensemble** : carte d'essai `ruelle`, regardée en WebGPU et WebGL 2, parties de robots, suite complète, lint, build, docs, APK.
+Finies le 26 décembre 2026. Changé en route : le bar caché du modèle est derrière un mur de caisses, et l'escalier de fer s'habille comme le palier où il mène, dans tous les univers.
+
+- [x] **1. Le socle** : planche, habillages, objets, formes, vignettes, raccords.
+- [x] **2. Les pièces 3D** des murs, portes, fenêtres et toits.
+- [x] **3. L'éditeur** : modules, ensembles, « Meubler », lampes, bruits, réactions.
+- [x] **4. Le hasard** : `invent/ruelle.ts`, sur le bitume.
+- [x] **5. Ensemble** : carte d'essai `ruelle`, regardée en WebGPU et WebGL 2, parties de robots, suite complète, lint, build, docs, APK.

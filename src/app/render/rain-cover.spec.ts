@@ -68,7 +68,8 @@ describe("ce qui abrite de la pluie", () => {
           const hall: Hall | undefined = cell
             ? lattice.halls[cell.hall]
             : undefined;
-          const roofed = lattice.roofed(0, i, j) || hall?.tall === 2;
+          const high = hall?.tall === 2 && hall.top !== "open";
+          const roofed = lattice.roofed(0, i, j) || high;
           const home = lattice.houseAt(0, i, j) !== null;
           for (const [a, b] of [
             ...([
@@ -89,8 +90,8 @@ describe("ce qui abrite de la pluie", () => {
         }
       }
       expect(wrong).toEqual([]);
-      // (dans la rue, seuls les objets arrêtent l'eau)
-      expect(Math.max(...street)).toBeLessThan(3.5);
+      // (dans la rue, seuls les objets arrêtent l'eau : le plus haut est un bec de gaz)
+      expect(Math.max(...street)).toBeLessThan(4.8);
       const dry = street.filter((top) => top > 0.05);
       expect(dry.length / street.length).toBeLessThan(0.1);
     });

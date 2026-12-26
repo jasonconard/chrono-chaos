@@ -369,3 +369,15 @@ Un quatrième univers, la **Villa Sépulcre** et son laboratoire.
 - **Ce qui réagit aux balles** : les horloges sonnent, le piano et la harpe jouent des notes, le canard de bain couine, les cuves bouillonnent, les plantes perdent leurs feuilles.
 - **Un modèle de plus** : « Villa Sépulcre » (`#/jeu?essai=villa`).
 - **Au hasard** : sur la mousse, la carte est un manoir et son parc (`src/app/craft/invent/villa.ts`).
+
+### L'étape 8C, en bref
+
+Un cinquième univers, les années trente de **Bourbon Alley**.
+
+- **Construire** : 14 habillages et leurs finitions, 112 objets, 15 salles et 16 ensembles. Soubassement de pierre, brique et corniche, fenêtres à guillotine, portes à imposte, toits de goudron où l'on se bat.
+- **Salles uniques** : le bar caché, la banque et son coffre ouvert, l'hôtel, le garage et sa mezzanine, le cinéma, la ruelle, le toit.
+- **La devanture** : la baie de Bourbon Alley, une vitre sur des panneaux peints, qui se brise.
+- **L'escalier de secours** : de fer dehors, de bois dedans. Dans tous les univers, un escalier dehors s'habille maintenant comme le palier où il mène, et un poteau comme ce qu'il porte.
+- **Ce qui réagit aux balles** : la bouche d'incendie, la cabine, les bandits manchots, les classeurs, le kiosque, le piano et la contrebasse, les poubelles, le pigeon, le chat.
+- **Un modèle de plus** : « Rue du Chat-Trempé » (`#/jeu?essai=ruelle`).
+- **Au hasard** : sur le bitume, la carte est un pâté de maisons (`src/app/craft/invent/ruelle.ts`).
