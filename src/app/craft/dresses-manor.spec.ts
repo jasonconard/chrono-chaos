@@ -1,4 +1,5 @@
 import { type Blueprint, type Hall, STOREY } from "./blueprint";
+import { buildRoom } from "./build-room";
 import { CELLS_MANOR } from "./cells-manor";
 import { DRESSES, FINISHES, type Slot, topOf } from "./dresses";
 import { VILLA_DRESSES, VILLA_FINISHES } from "./dresses-manor";
@@ -88,6 +89,28 @@ describe("les habillages de la villa", () => {
       expect(new Set(floors(dress, 1))).toEqual(new Set(["manor/stonef"]));
     }
     expect(floors("manor/bedroom", 0)).toContain("manor/carpetb");
+  });
+
+  it("des guillotines aux fenêtres, une verrière dans chaque baie", () => {
+    const looks = (dress: string, more: Partial<Hall> = {}, next?: string) => {
+      const walls: Hall["walls"] = {
+        ...{ n: [{ at: 1, kind: "window" }], s: [{ at: 1, kind: "curtain" }] },
+      };
+      const beside = next ? [{ x: 4, z: 8, w: 4, d: 4, dress: next }] : [];
+      const { panes = [] } = buildRoom({
+        ...{ version: 1, name: "essai", spawns: [], arms: [] },
+        ground: { x: 0, z: 0, w: 14, d: 14 },
+        halls: [{ x: 4, z: 4, w: 4, d: 4, dress, walls, ...more }, ...beside],
+      });
+      return panes.map(({ look }) => look ?? "").sort();
+    };
+    expect(looks("manor/hall")).toEqual(["iron", "sash"]);
+    expect(looks("manor/lab")).toEqual(["iron", "sash"]);
+    expect(looks("saloon", { finish: { facade: "manor/hall" } })).toEqual([
+      ...["", ""],
+    ]);
+    // Contre un château, le vitrail l'emporte
+    expect(looks("manor/hall", {}, "castle/chapel")).toEqual(["sash", "stain"]);
   });
 
   it("un toit pentu, sauf dehors", () => {

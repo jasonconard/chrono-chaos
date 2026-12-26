@@ -40,7 +40,8 @@ const PLAIN: Paints = {
   floor: of("parquet"),
   ceiling: of("ceil", "#fff4ea"),
   beam: of("beam"),
-  eave: of("limed"),
+  // (gouttières, rives et faîtage ; la villa met du bois sous ses toits)
+  eave: of("copper"),
   wood: DARK,
   rail: DARK,
   step: of("woodd", "#e8d4c4"),
@@ -69,6 +70,12 @@ const outside = (name: string, floor: Paint, look: Block["look"]): Dress => ({
   ...dress(name, look, { floor }),
   ...{ outside: true, flat: floor },
 });
+
+/** Un habillage qui a des pièces à lui (`manor/labo/mur`, `manor/nu/mur`) */
+const shaped = (form: string, one: Dress): Dress => ({ ...one, form });
+/** Des murs sans panneaux : des carreaux, des planches ou des pierres jusqu'en bas */
+const flat = (...parts: Parameters<typeof dress>): Dress =>
+  shaped("nu", dress(...parts));
 
 const LAB: Paints = {
   ...plain(of("labw"), of("teal")),
@@ -106,39 +113,43 @@ export const VILLA_DRESSES: Readonly<Record<string, Dress>> = {
     { floor: of("carpeto"), trim: of("cream"), leaf: of("panelo") },
     facade(of("panelo"), of("cream"), of("concr"), of("copper")),
   ),
-  "manor/kitchen": dress(
+  "manor/kitchen": flat(
     ...(["Cuisine avocat", "siding"] as const),
     walls(of("tileav"), of("plaster"), of("cream")),
     { floor: of("checkr"), trim: of("cream"), leaf: of("panelt") },
   ),
-  "manor/bath": dress(
+  "manor/bath": flat(
     ...(["Salle de bains", "stone"] as const),
     walls(of("tilew"), of("lilac"), of("teal")),
     { floor: of("tileav"), trim: of("cream") },
   ),
-  "manor/attic": dress(
+  "manor/attic": flat(
     ...(["Grenier", "siding"] as const),
     plain(of("plankd"), of("beam")),
     { floor: of("plankd", "#ffe8d0"), ceiling: of("beam") },
   ),
-  "manor/lab": dress(
-    ...(["Laboratoire", "stone"] as const),
-    LAB,
-    { floor: of("labf"), ceiling: of("concr"), beam: undefined },
-    facade(of("concr"), of("tin"), of("concr", "#c8c8c8"), of("copper")),
+  // (des murs nus, des tuyaux, une porte à hublot)
+  "manor/lab": shaped(
+    "labo",
+    dress(
+      ...(["Laboratoire", "stone"] as const),
+      LAB,
+      { floor: of("labf"), ceiling: of("concr"), beam: undefined },
+      facade(of("concr"), of("tin"), of("concr", "#c8c8c8"), of("copper")),
+    ),
   ),
-  "manor/crypt": dress(
+  "manor/crypt": flat(
     ...(["Crypte", "stone"] as const),
     STONE,
     { floor: of("stonef"), ceiling: of("dungeon"), beam: undefined },
     facade(of("limed"), of("tomb"), of("stonef")),
   ),
-  "manor/mine": dress(
+  "manor/mine": flat(
     ...(["Galerie de mine", "siding"] as const),
     plain(of("soil", "#e8d8cc"), of("beam")),
     { floor: of("gravel", "#c8b8ac"), ceiling: of("soil"), trim: of("wood") },
   ),
-  "manor/glasshouse": dress(
+  "manor/glasshouse": flat(
     ...(["Serre", "stone"] as const),
     plain(BRICK, of("copper")),
     { floor: of("terra"), ceiling: of("glassg"), beam: of("copper") },

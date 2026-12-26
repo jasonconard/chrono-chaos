@@ -1,10 +1,9 @@
 import {
   BoxGeometry,
-  BufferGeometry,
+  type BufferGeometry,
   CircleGeometry,
   Color,
   DoubleSide,
-  Float32BufferAttribute,
   Group,
   InstancedMesh,
   MeshBasicMaterial,
@@ -15,6 +14,7 @@ import {
 } from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Pane } from "../sim/glass";
+import { COPPER, GREENISH, ironSheet, sashSheet, tinted } from "./manor-glass";
 import { STAINS, leadedSheet, stainedSheet } from "./stained-glass";
 
 /** Éclats par vitre, et combien peuvent voler en même temps */
@@ -26,14 +26,16 @@ const GLASS = new Color("#e4f4f4");
 const WOOD = new Color("#f0dfbd");
 const DARK = new Color("#2c2c34");
 
-/** Une fenêtre à petits bois, une grande baie, et celles du château (stained-glass.ts) */
-const KINDS = ["window", "bay", "lead", "stain"] as const;
+/** Une fenêtre à petits bois, une grande baie, et celles du château et de la villa */
+const KINDS = ["window", "bay", "lead", "stain", "sash", "iron"] as const;
 type Kind = (typeof KINDS)[number];
 const FIVE = Array.from({ length: 5 }, () => GLASS);
-/** Les éclats de chacune : un sur six est du bois, ou du plomb */
+/** Les éclats de chacune : un sur six est du bois, ou du plomb ; un sur trois, du cuivre */
 const SHARD_TONES: Readonly<Record<Kind, readonly Color[]>> = {
   ...{ window: [WOOD, ...FIVE], bay: [GLASS], lead: [DARK, ...FIVE] },
   stain: STAINS.map((hex) => new Color(hex)),
+  sash: [WOOD, ...FIVE],
+  iron: [COPPER, GREENISH, GREENISH].map((hex) => new Color(hex)),
 };
 
 interface Shard {
@@ -171,6 +173,7 @@ export class GlassView {
 const SHEETS: Readonly<Record<Kind, () => BufferGeometry>> = {
   ...{ window: () => sheet(false), bay: () => sheet(true) },
   ...{ lead: leadedSheet, stain: stainedSheet },
+  ...{ sash: sashSheet, iron: ironSheet },
 };
 
 function batch(kind: Kind, count: number): InstancedMesh {
@@ -188,18 +191,6 @@ function batch(kind: Kind, count: number): InstancedMesh {
 
 /** Un carreau de 1 m : le verre, deux reflets en biais, et la croix de bois */
 function sheet(bare: boolean): BufferGeometry {
-  const paint = (
-    geometry: BufferGeometry,
-    hex: string,
-    alpha: number,
-  ): BufferGeometry => {
-    const { r, g, b } = new Color(hex);
-    const { count } = geometry.getAttribute("position");
-    const color = Array.from({ length: count }, () => [r, g, b, alpha]).flat();
-    geometry.setAttribute("color", new Float32BufferAttribute(color, 4));
-    geometry.deleteAttribute("uv");
-    return geometry;
-  };
   const streak = (from: number, wide: number) => {
     const geometry = new PlaneGeometry(1, 1);
     // (du bas à gauche vers le haut à droite, sans sortir du carreau)
@@ -209,17 +200,17 @@ function sheet(bare: boolean): BufferGeometry {
     for (let i = 0; i < 4; i++) {
       position.setXYZ(i, corners[i * 2]!, corners[i * 2 + 1]!, 0.002);
     }
-    return paint(geometry, "#ffffff", bare ? 0.09 : 0.2);
+    return tinted(geometry, "#ffffff", bare ? 0.09 : 0.2);
   };
   return mergeGeometries([
-    paint(new PlaneGeometry(1, 1), "#bfe0e6", bare ? 0.09 : 0.16),
+    tinted(new PlaneGeometry(1, 1), "#bfe0e6", bare ? 0.09 : 0.16),
     streak(-0.42, 0.12),
     streak(-0.22, 0.05),
     ...(bare
       ? []
       : [
-          paint(new BoxGeometry(0.045, 1, 0.04), "#fff0d2", 1),
-          paint(new BoxGeometry(1, 0.035, 0.04), "#fff0d2", 1),
+          tinted(new BoxGeometry(0.045, 1, 0.04), "#fff0d2", 1),
+          tinted(new BoxGeometry(1, 0.035, 0.04), "#fff0d2", 1),
         ]),
   ]);
 }
