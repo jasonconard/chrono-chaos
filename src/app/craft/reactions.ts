@@ -81,7 +81,11 @@ export const REACTIONS: Traits = {
   "alley/cabine": [{ kind: "ring" }],
   "alley/machine-sous": [{ kind: "coins" }],
   "alley/classeurs": [{ kind: "sheets" }],
-  "alley/kiosque": [{ kind: "sheets" }],
+  // Son comptoir, puis ses revues
+  "alley/kiosque": [
+    { kind: "sheets", box: [-1.16, 0, -0.75, 1.16, 1.1, 0.62] },
+    { kind: "sheets", box: [-1, 0.95, -0.2, 1, 2.17, -0.12] },
+  ],
   "alley/boites-lettres": [
     { kind: "sheets", box: [-0.88, 1.1, 0, 0.88, 1.5, 0.302] },
   ],

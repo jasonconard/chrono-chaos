@@ -194,6 +194,9 @@ describe("les objets qui réagissent aux balles", () => {
     expect(kinds("machine-sous", 1.1, 5.3)).toBe("coins");
     expect(kinds("classeurs")).toBe("sheets");
     expect(kinds("kiosque", 0.8)).toBe("sheets");
+    expect(kinds("kiosque", 1.6)).toBe("sheets");
+    // (mais pas son toit)
+    expect(kinds("kiosque", 2.4)).toBeNull();
     expect(kinds("boites-lettres", 1.3)).toBe("sheets");
     expect(kinds("cuve-lessive", 0.4)).toBe("suds");
     expect(kinds("baignoire", 0.4)).toBe("suds");
