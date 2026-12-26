@@ -938,7 +938,18 @@ class Placer {
       }
     }
     const top = base + (ROOF.slope * wide) / 2;
+    /** Au bout du faîte, de part et d'autre : une salle plus haute, où il n'entre pas */
+    const stopped = (m: number) =>
+      [0, -1].some((off) => {
+        const across = Math.floor((wide + off) / 2);
+        return ridge === "x"
+          ? taken(x + m, z + across)
+          : taken(x + across, z + m);
+      });
     for (let m = -1; m <= long; m++) {
+      if ((m < 0 || m === long) && stopped(m)) {
+        continue;
+      }
       const clip: Plane[] = [
         ...(m < 0 ? [[-1, 0, 0, -0.58] as const] : []),
         ...(m === long ? [[1, 0, 0, 0.42] as const] : []),

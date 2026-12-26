@@ -43,6 +43,23 @@ describe("les pièces à poser", () => {
     expect(made["facade"]).toBe(24);
   });
 
+  it("arrête le faîtage d'un toit au mur d'une salle plus haute, sans y entrer", () => {
+    const wide = { ...ground, x: -6, w: 20 };
+    const ridge = (...halls: Hall[]) =>
+      placePieces(new Lattice(plan(halls, { ground: wide })))
+        .filter(({ piece }) => piece === "faitage")
+        // (du repère de l'arène à celui de la grille)
+        .map(({ x }) => x + wide.x + wide.w / 2)
+        .sort((a, b) => a - b);
+    const low = { ...room, w: 6, top: "gable" } as const;
+    // (seul, il déborde des deux bouts)
+    expect(ridge(low)).toEqual([-1, 0, 1, 2, 3, 4, 5, 6]);
+    const tower = { ...room, x: 6, tall: 2, top: "terrace" } as const;
+    expect(ridge(low, tower)).toEqual([-1, 0, 1, 2, 3, 4, 5]);
+    const west = { ...tower, x: -4 };
+    expect(ridge(low, west)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+
   it("met une balustrade au bord du vide, et une chaîne à un lustre", () => {
     const made = count(
       plan(
