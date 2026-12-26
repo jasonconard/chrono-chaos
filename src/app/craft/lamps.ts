@@ -91,11 +91,12 @@ export const LAMPS: Readonly<Record<string, LampSpec>> = {
   "planet/lampe-alien": {
     ...{ up: -0.24, color: [0.55, 1, 0.86], power: 2, reach: 8.5, hung: 0 },
   },
+  // (juste au-dessus d'eux : dedans, leurs propres blocs arrêteraient leur lumière)
   "planet/projecteur": {
-    ...{ up: 0.6, color: [1, 0.94, 0.8], power: 2.4, reach: 10.5 },
+    ...{ up: 0.95, color: [1, 0.94, 0.8], power: 2.4, reach: 10.5 },
   },
   "planet/cristaux": {
-    ...{ up: 0.8, color: [0.76, 0.56, 1], power: 1.5, reach: 7 },
+    ...{ up: 1.45, color: [0.76, 0.56, 1], power: 2, reach: 8 },
   },
   "manor/lampadaire": { up: 2.9, color: WARM, power: 2, reach: 9.5 },
 };

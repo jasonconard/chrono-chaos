@@ -49,7 +49,7 @@ function bunks(): Lot {
     ["dortoir", "Dortoir à étages", 7, 4],
     "dorm bunker",
     [
-      ...[back("lits", 1.25), back("lits", 3.45), back("armoires", 5.75)],
+      ...[back("lits", 1.2), back("lits", 3.3), back("armoires", 5.6)],
       ...[at("tapis", 2.3, 2.3), at("tabouret", 4.3, 2.6), crate],
     ],
     glass("bouteille", crate, [-0.4, 0.1], [0.45, -0.2]),
@@ -60,7 +60,7 @@ function bunks(): Lot {
 function escape(): Lot {
   return make(["evasion", "Évasion en cours", 5, 3], "dorm store", [
     ...[back("trou", 1), back("lits", 3.4), at("tapis", 1.6, 1.9)],
-    ...[at("bidon", 1.9, 0.6, 20), at("caillou", 0.4, 0.8)],
+    ...[at("bidon", 1.9, 0.6, 20), at("caillou", 4.3, 2.3)],
     at("tabouret", 3.4, 1.9),
   ]);
 }
@@ -84,7 +84,7 @@ function radio(): Lot {
 
 function rations(): Lot {
   return make(["rations", "Réserve de rations", 6, 4], "store mess", [
-    ...[back("etagere", 2.1), at("citerne", 4.95, 1.15)],
+    ...[back("etagere", 1.95), at("citerne", 4.78, 1.15)],
     ...[at("caisse-munitions", 1.3, 2.7), at("fut", 2.8, 2.5)],
     ...[at("fut", 3.6, 2.7), at("bidon", 2.4, 3.3, 30)],
   ]);
@@ -143,7 +143,7 @@ function pilot(): Lot {
 function hammocks(): Lot {
   return make(["hamac", "Hamac et cocons", 6, 4], "hull nest", [
     ...[at("cocon", 0.95, 1, 90), at("cocon", 3.55, 1, 90)],
-    ...[at("hamac-alien", 2.25, 1), at("caisse-alien", 5.2, 1.25)],
+    ...[at("hamac-alien", 2.25, 1), at("caisse-alien", 5.1, 1.25)],
     ...[at("oeuf", 1.6, 2.6), at("eclats", 4, 2.5, 30), back("glyphes", 5)],
   ]);
 }

@@ -38,6 +38,13 @@ const LIGHT = { wheel: 8, lantern: 5, roomy: 30, narrow: 4 } as const;
 const TORCH = { each: 5, dim: 6, slide: 0.5, off: 0.5 } as const;
 /** Un lampadaire tous les tant de mètres, à tant du mur ; au-delà, des deux côtés */
 const POST = { each: 6, off: 0.7, wide: 14 } as const;
+/** Sur la Planète K, elles se serrent : une glande éclaire peu, et un cristal luit bas (m) */
+const CLOSE: Readonly<Record<string, number>> = {
+  ...{ "planet/lampe-cage": 4.5, "planet/lampe-alien": 4.5 },
+  "planet/cristaux": 4.5,
+};
+/** Des cristaux des deux côtés, dès qu'une grotte est large de tant (m) */
+const CAVE = 7;
 /** Combien de places on essaie pour un lot, et pour un objet seul */
 const TRIES = { lots: 60, good: 8, singles: 12 } as const;
 /** Libre autour d'une arme, d'un départ ou d'un soin (m) */
@@ -169,15 +176,16 @@ const ALLEY: Readonly<Record<string, string>> = {
 /** Et pour la Planète K, sans les « planet/ » */
 const PLANET: Readonly<Record<string, string>> = {
   bunker:
-    "armoires caisse-munitions fut bidon radio generateur citerne ratelier etagere tabouret",
-  mess: "table tabouret etagere distributeur citerne caisse-munitions bidon chateaux",
-  dorm: "lits armoires tabouret tapis caisse-munitions radio velo-dynamo trou",
+    "armoires caisse-munitions fut bidon radio generateur citerne ratelier etagere tabouret cables",
+  mess: "table tabouret etagere distributeur citerne caisse-munitions bidon chateaux ventilo",
+  dorm: "lits armoires tabouret tapis caisse-munitions radio velo-dynamo trou ventilo",
   store:
-    "ratelier etagere fut caisse-munitions bidon generateur citerne armoires",
+    "ratelier etagere fut caisse-munitions bidon generateur citerne armoires cables",
   command:
-    "radio carte-sable console-brulee armoires generateur tabouret distributeur caisse-munitions",
+    "radio carte-sable console-brulee armoires generateur tabouret distributeur caisse-munitions ventilo cables",
   hull: "console-alien siege-alien caisse-alien cocon oeuf ecran-alien hublot glyphes moteur",
-  nest: "cocon oeuf reacteur caisse-alien hamac-alien glyphes siege-alien",
+  // (pas le hamac : seul, il ne tiendrait à rien)
+  nest: "cocon oeuf reacteur caisse-alien glyphes siege-alien petit-parasol",
   bridge:
     "console-alien console-brulee siege-alien ecran-alien caisse-alien hublot glyphes",
   cave: "cristaux eclats caillou cairn vertebre petit-parasol tuyaux langues oeuf",
@@ -279,7 +287,7 @@ const PLAIN = new Set([
 ]);
 
 /** Les univers où un tapis ne passe pas sous un mur : ceux d'avant gardent leurs salles */
-const NEAT: ReadonlySet<Era> = new Set(["manor", "alley"]);
+const NEAT: ReadonlySet<Era> = new Set(["manor", "alley", "planet"]);
 
 /** Une salle qu'on meuble, et tout ce qui y est déjà */
 class Room {
@@ -357,7 +365,8 @@ class Room {
       this.sconces(lamps[0]!, all[0]);
       return;
     }
-    const each = WHEELS.has(lamps[0]!) ? LIGHT.wheel : LIGHT.lantern;
+    const each =
+      CLOSE[lamps[0]!] ?? (WHEELS.has(lamps[0]!) ? LIGHT.wheel : LIGHT.lantern);
     const [across, deep] = [w, d].map((v) =>
       gloomy ? 1 : Math.max(1, Math.round(v / each)),
     );
@@ -416,17 +425,26 @@ class Room {
     const { x, z, w, d } = this.hall;
     const flat = w >= d;
     const [long, wide] = flat ? [w, d] : [d, w];
-    const count = Math.max(1, Math.round(long / POST.each));
+    const near = CLOSE[piece];
+    const count = Math.max(1, Math.round(long / (near ?? POST.each)));
+    // (un gros tas de cristaux s'écarte un peu plus du mur)
+    const [x0, , z0, x1, , z1] = objectOf(piece)!.box;
+    const off = Math.max(POST.off, Math.max(-x0, -z0, x1, z1) + 0.2);
+    let made = 0;
     for (let k = 0; k < count; k++) {
       for (const far of [k % 2 === 1, k % 2 === 0]) {
-        const across = far ? wide - POST.off : POST.off;
+        const across = far ? wide - off : off;
         const lit = this.slid(((k + 0.5) * long) / count, long / count, (at) =>
           this.stand(piece, flat ? [x + at, z + across] : [x + across, z + at]),
         );
-        if (lit && wide < POST.wide) {
+        made += lit ? 1 : 0;
+        if (lit && wide < (near ? CAVE : POST.wide)) {
           break;
         }
       }
+    }
+    if (made === 0 && !this.outside) {
+      this.hang(LIGHTS[eraIn(this.dress)]!, x + w / 2, z + d / 2);
     }
   }
 
