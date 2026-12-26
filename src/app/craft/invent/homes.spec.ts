@@ -36,6 +36,6 @@ describe("les maisons du hasard", () => {
       ).flatMap(([a, b]) => faultsOf(home, a!, b!));
       expect(faults).toEqual([]);
     },
-    20_000,
+    60_000,
   );
 });

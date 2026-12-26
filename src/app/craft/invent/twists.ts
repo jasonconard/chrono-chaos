@@ -30,6 +30,34 @@ export function spotsFor(
   return found;
 }
 
+/** Pose ces salles à l'écart de tout, et un sentier jusqu'à `goal` ; faux sans la place */
+export function lone(
+  sketch: Sketch,
+  stamp: Stamp,
+  gap: number,
+  goal: Place | null = null,
+): boolean {
+  const { dice } = sketch;
+  for (const side of dice.shuffled(SIDES)) {
+    const home = facing(stamp, side);
+    const { w, d } = home;
+    const spots = spotsFor(sketch, w, d, gap).filter((at) =>
+      sketch.empty(before({ ...at, w, d }, side)),
+    );
+    if (spots.length > 0) {
+      const { x, z } = dice.pick(spots);
+      sketch.stamp(home, x, z);
+      const front = before({ x, z, w, d }, side);
+      if (goal) {
+        const door = { x: front.x + front.w / 2, z: front.z + front.d / 2 };
+        sketch.trails.push([door, goal]);
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Deux maisons à terrasse, et une passerelle au-dessus de leur ruelle */
 export function bridged(dice: Dice, deep: number): Stamp {
   const d = Math.min(deep, dice.int(10, 12));

@@ -1,11 +1,4 @@
-import {
-  type Mound,
-  type Place,
-  type Rect,
-  type Side,
-  SIDES,
-} from "../blueprint";
-import type { Stamp } from "../stamp";
+import { type Mound, type Place, type Rect, type Side } from "../blueprint";
 import type { Dice } from "./dice";
 import {
   type Home,
@@ -19,8 +12,8 @@ import {
   ruin,
   shop,
 } from "./homes";
-import { Sketch, before, facing, grown } from "./sketch";
-import { graveyard, holdUp, mine, speakeasy, spotsFor } from "./twists";
+import { Sketch, facing, grown } from "./sketch";
+import { graveyard, holdUp, lone, mine, speakeasy, spotsFor } from "./twists";
 
 const VILLAGE = [inn, dance, shop, perch, barn, cabin, cabin];
 
@@ -51,7 +44,7 @@ export function valley(dice: Dice, extent: number): Sketch {
   for (let k = 0; k < count; k++) {
     // (la place manque : une plus petite)
     if (!lone(sketch, homeIn(dice, homes, wide, long)!, 3, ford)) {
-      lone(sketch, homeIn(dice, [cabin], 7, 7)!, 2, ford);
+      lone(sketch, homeIn(dice, [cabin], 7, 7)!, small ? 1 : 2, ford);
     }
   }
   if (!small) {
@@ -63,34 +56,6 @@ export function valley(dice: Dice, extent: number): Sketch {
   }
   pastures(sketch);
   return sketch;
-}
-
-/** Pose ces salles à l'écart de tout, et un sentier jusqu'au gué ; faux sans la place */
-function lone(
-  sketch: Sketch,
-  stamp: Stamp,
-  gap: number,
-  ford: Place | null,
-): boolean {
-  const { dice } = sketch;
-  for (const side of dice.shuffled(SIDES)) {
-    const home = facing(stamp, side);
-    const { w, d } = home;
-    const spots = spotsFor(sketch, w, d, gap).filter((at) =>
-      sketch.empty(before({ ...at, w, d }, side)),
-    );
-    if (spots.length > 0) {
-      const { x, z } = dice.pick(spots);
-      sketch.stamp(home, x, z);
-      const front = before({ x, z, w, d }, side);
-      if (ford) {
-        const door = { x: front.x + front.w / 2, z: front.z + front.d / 2 };
-        sketch.trails.push([door, ford]);
-      }
-      return true;
-    }
-  }
-  return false;
 }
 
 const ruined = (sketch: Sketch): boolean =>

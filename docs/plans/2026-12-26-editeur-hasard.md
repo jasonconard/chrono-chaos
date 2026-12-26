@@ -56,18 +56,27 @@ export function anyWish(seed: number): Wish;
 
 `src/app/craft/invent.ts`, `src/app/craft/invent/` (l'esquisse, une forme par fichier, les surprises, le décor du dehors, les noms), `tools/craft-invent.mjs` (tire des centaines de cartes : défauts, poids, durée, parties de bots).
 
-- [ ] Tests : déterminisme, chaque forme à chaque taille sans défaut, tous les modes, relue par `readBlueprint` à l'identique, noms de 24 lettres au plus.
-- [ ] Commit « Une carte western au hasard ».
+- [x] Tests : déterminisme, chaque forme à chaque taille sans défaut, tous les modes, relue par `readBlueprint` à l'identique, noms de 24 lettres au plus.
+- [x] Commit « Une carte western au hasard ».
 
 ## Tâche 2 : les écrans
 
 - `Job` gagne `{ type: "invent"; wish; seed }` (`craft/workshop.ts`), `Board` et l'équipe du jeu savent le demander.
 - « Nouvelle carte » : une tuile « Au hasard » mène à `#/cartes/hasard`. À gauche la maquette, qu'on fait tourner ; à droite Forme, Sol, Taille, « Relancer », « Modifier », « Jouer ». Rien n'est rangé tant qu'on n'a pas choisi l'un des deux.
 - Arcade : une tuile « Carte inventée », hors ligne. Une carte neuve à chaque partie, « Rejouer » compris, tirée pendant le chargement ; « Garder cette carte » à la fin.
-- [ ] Tests des deux écrans, et de « Garder ».
-- [ ] Commit « Tirer une carte au hasard, dans l'éditeur et dans l'Arcade ».
+- [x] Tests des deux écrans, et de « Garder ».
+- [x] Commit « Tirer une carte au hasard, dans l'éditeur et dans l'Arcade ».
 
 ## Tâche 3 : l'ensemble
 
-- [ ] 40 cartes regardées à l'écran, de chaque forme ; des parties de bots sur 20 d'entre elles.
-- [ ] Suite complète, lint, build, docs, APK.
+- [x] 40 cartes regardées à l'écran, de chaque forme ; des parties de bots sur 20 d'entre elles.
+- [x] Suite complète, lint, build, docs, APK.
+
+## Ce qui a changé en route
+
+- Une carte dont le seul défaut est un meuble qui gêne ou un point mal placé est réparée (`repairAll`) au lieu d'être refaite.
+- Le poids est estimé avant de meubler (`invent/weight.ts`) : les salles vont jusqu'à 70 % de la jauge, le dehors jusqu'à 82 %.
+- Un départ regarde maintenant vers une vue dégagée (`craft/outlook.ts`), sur toutes les cartes de l'éditeur : avant, il regardait le centre, parfois le nez contre un mur.
+- Autour d'une grande bâtisse, sur 60 et 80 m : ses dépendances et des sentiers.
+
+Mesures sur l'ordinateur : 172 tirages finis, aucun défaut ; 0,1 s à 20 m, 1 à 2,4 s à 80 m ; 5 000 à 202 000 triangles. 23 cartes jouées par des bots seuls (2 parties de 3 min chacune) : aucun ne tombe ni ne se noie, 2 restent coincés plus de 6 s.

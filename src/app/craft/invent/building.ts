@@ -1,8 +1,16 @@
-import { type Hall, type Rect, SIDES, type Side } from "../blueprint";
+import {
+  type Hall,
+  type Place,
+  type Rect,
+  SIDES,
+  type Side,
+} from "../blueprint";
+import { FULL } from "../model";
 import type { Dice } from "./dice";
+import { barn, cabin, corral, homeIn, ruin, shop } from "./homes";
 import { across, Pierced, seamOf } from "./seams";
 import { Sketch } from "./sketch";
-import { holdUp } from "./twists";
+import { holdUp, lone } from "./twists";
 
 /** Un escalier par étage dans cette pièce-là, l'un contre un mur, le suivant contre l'autre */
 const CORE = { w: 6, d: 10 } as const;
@@ -108,7 +116,8 @@ export function building(dice: Dice, extent: number): Sketch {
   const deep = Math.max(16, Math.round(extent * (0.7 + 0.2 * dice.next())));
   const sketch = new Sketch(dice, extent, deep);
   const margin = extent <= 20 ? 2 : extent <= 40 ? 4 : dice.int(5, 7);
-  const most = { w: 42, d: 30 };
+  // (sur un grand terrain, il en reste pour les dépendances)
+  const most = extent >= 60 ? { w: 35, d: 28 } : { w: 42, d: 30 };
   const [w, d] = [
     Math.min(most.w, extent - 2 * margin),
     Math.min(most.d, deep - 2 * margin),
@@ -198,7 +207,23 @@ export function building(dice: Dice, extent: number): Sketch {
   } else if (!vault(sketch, cores)) {
     holdUp(sketch);
   }
+  if (extent >= 60) {
+    outbuildings(sketch, extent, { x: x + w / 2, z: z + d + 2 });
+  }
   return sketch;
+}
+
+/** Autour d'une grande bâtisse : ses dépendances, et un sentier jusqu'à elle */
+function outbuildings(sketch: Sketch, extent: number, gate: Place): void {
+  const { dice } = sketch;
+  const homes = dice.shuffled([barn, corral, cabin, ruin, cabin, shop, cabin]);
+  for (const home of homes.slice(0, extent / 14)) {
+    const [w, d] = extent >= 80 ? [13, 12] : [8, 8];
+    const stamp = homeIn(dice, [home], w, d) ?? homeIn(dice, [cabin], w, d);
+    if (stamp && sketch.weight < 0.6 * FULL) {
+      lone(sketch, stamp, 2, gate);
+    }
+  }
 }
 
 /** Ce qu'on trouve sous une bâtisse */

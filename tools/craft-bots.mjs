@@ -3,6 +3,7 @@
  * ce que coûte un pas de simulation. Une carte officielle se mesure de la même façon.
  *
  *     node tools/craft-bots.mjs moyenne town     (5 parties de 3 min chacune)
+ *     node tools/craft-bots.mjs valley-40-3      (forme, taille, graine : 2 parties)
  */
 import { build } from "esbuild";
 
@@ -10,6 +11,7 @@ const { outputFiles } = await build({
   stdin: {
     contents: `
 export { SAMPLES } from "./src/app/craft/samples";
+export { SHAPES, invent } from "./src/app/craft/invent";
 export { houseVolume } from "./src/app/craft/house-list";
 export { Lattice } from "./src/app/craft/lattice";
 export { buildRoom, shiftOf } from "./src/app/craft/build-room";
@@ -31,13 +33,18 @@ const still = {
 const TROUPE = [
   ...["cowboy", "rosa", "rascasse", "noel", "alba", "juno", "cowboy", "rosa"],
 ];
-const [GAMES, SECONDS, NEAR] = [5, 180, 1.5];
+const [SECONDS, NEAR] = [180, 1.5];
 const percent = (part, all) => `${Math.round((1000 * part) / all) / 10} %`;
 
 for (const id of process.argv.slice(2)) {
-  const plan = sim.SAMPLES[id];
+  const [shape, extent, seed] = id.split("-");
+  const drawn = sim.SHAPES.includes(shape);
+  const plan = drawn
+    ? sim.invent({ shape, extent: +extent, soil: "town" }, +seed)
+    : sim.SAMPLES[id];
+  const games = drawn ? 2 : 5;
   const room = plan ? sim.buildRoom(plan) : sim.ARENAS[id];
-  const nav = new sim.Nav(room.blocks, room.leap);
+  const nav = new sim.Nav(room.blocks, room.leap, room.home);
   // Un carreau d'un mètre par endroit où l'on marche
   const spots = new Map();
   nav.eachCell((cell) => {
@@ -54,7 +61,7 @@ for (const id of process.argv.slice(2)) {
   const stuck = [];
   // Ceux qui tombent dans le vide ou se noient sans que personne ne les y ait poussés
   const alone = [];
-  for (let seed = 1; seed <= GAMES; seed++) {
+  for (let seed = 1; seed <= games; seed++) {
     const world = sim.createWorld(room, { bots: TROUPE, seed });
     world.me.safe = Infinity;
     const idle = world.fighters.map(() => 0);

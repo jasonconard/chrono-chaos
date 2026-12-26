@@ -2,6 +2,7 @@ import { fillPoints } from "../craft/auto";
 import type { Blueprint } from "../craft/blueprint";
 import { buildRoom } from "../craft/build-room";
 import type { Lattice } from "../craft/lattice";
+import { outlook } from "../craft/outlook";
 import { SAMPLES, type SampleId } from "../craft/samples";
 import type { Baked } from "../craft/workshop";
 import type { Room } from "../sim/room";
@@ -61,7 +62,10 @@ export function showCraft(
   lattice?: Lattice,
 ): Craft {
   const start = performance.now();
-  const room = buildRoom(plan, lattice);
+  const bare = buildRoom(plan, lattice);
+  // (personne ne commence le nez contre un mur)
+  const spawns = bare.spawns.map((spot) => outlook(spot, bare.blocks));
+  const room: Room = { ...bare, spawns, spawn: spawns[0] ?? bare.spawn };
   const report: CraftReport = { blocks: performance.now() - start };
   const craft: Craft = { id, plan, room, report, power: [1, 1, 1], baked };
   opened.set(room, craft);

@@ -1,6 +1,6 @@
 # L'éditeur de cartes
 
-Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : étapes 1 à 4A finies ; le terrain (3B) est essayé sur le téléphone, à 144 images par seconde.
+Cadrage du 25 décembre 2026, d'après les réponses de Jason. État : étapes 1 à 4 finies ; le terrain (3B) est essayé sur le téléphone, à 144 images par seconde.
 
 ## Le but
 
@@ -130,7 +130,7 @@ Chaque étape se joue sur le téléphone.
 1. **Essai technique et maquettes, en parallèle.** Un petit kit western, une carte assemblée en code, ses lampes calculées, installée sur le téléphone. En même temps, les écrans dans Pencil.
 2. **Construire et jouer.** L'éditeur en western : salles et murs modifiables, objets, armes, départs, contrôle, lumière, essai avec bots, sauvegarde. En trois livraisons : [2A, bâtir et jouer](plans/2026-12-25-editeur-batir-et-jouer.md) ; [2B, meubler et régler le jeu](plans/2026-12-25-editeur-meubler-et-regler.md) ; [2C, visiter et retoucher](plans/2026-12-25-editeur-visiter-et-retoucher.md).
 3. **Dehors**, en deux livraisons ([plan](plans/2026-12-25-editeur-dehors.md)) : 3A, bâtiments de la ville posés tels quels, horizons et bords ; 3B, le terrain ([plan](plans/2026-12-25-editeur-terrain.md)).
-4. **Partager et démarrer vite**, en deux livraisons : 4A, en ligne et par fichier ([plan](plans/2026-12-26-editeur-partager.md)) ; 4B, la carte au hasard, dont on choisit la forme (duel, arène, rue, bâtiment, vallée), le sol et la taille. Ces formes remplacent les modèles de la maquette 13.
+4. **Partager et démarrer vite**, en deux livraisons : 4A, en ligne et par fichier ([plan](plans/2026-12-26-editeur-partager.md)) ; 4B, la carte au hasard ([plan](plans/2026-12-26-editeur-hasard.md)), dont on choisit la forme (duel, arène, rue, bâtiment, vallée), le sol et la taille. Ces formes remplacent les modèles de la maquette 13.
 5. **Mécanismes et surprises.** Dont l'ordinateur et sa mitrailleuse.
 6. **La tour de bureaux.** Deuxième univers.
 7. **Démontage et envies.** Bâtiments démontables, pancartes, défis, figurants.
