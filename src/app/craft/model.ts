@@ -1,4 +1,4 @@
-import { type Blueprint, type Era, type Mood, STOREY } from "./blueprint";
+import { type Blueprint, type Horizon, type Mood, STOREY } from "./blueprint";
 import { shiftOf } from "./build-room";
 import { CAPS } from "./caps";
 import { landOf } from "./cliffs";
@@ -9,7 +9,7 @@ import type { Kit, KitPart } from "./kit";
 import { Lattice } from "./lattice";
 import { type Placed, placeCut, placePieces } from "./place-pieces";
 import { partsOf } from "./rim-pieces";
-import { eraOf } from "./rims";
+import { horizonOf } from "./rims";
 import { type SoilMap, soilMap } from "./soil-map";
 import { type Zone, weld } from "./weld";
 
@@ -37,7 +37,7 @@ export interface Model {
   /** L'heure choisie, qui change le ciel de la maquette ; sans elle, le soir */
   readonly hour?: Mood["hour"];
   /** Ce qui l'entoure, et change la matière du terrain ; sans lui, le désert */
-  readonly horizon?: Era;
+  readonly horizon?: Horizon;
   /** Ses lampes (glow.ts), maillage par maillage, puis le terrain et sa roche ; sans elle, éteintes */
   readonly glow?: readonly Uint8Array[];
   /** Ses boutons, ses portes…, dans le repère du monde comme en jeu ; sans elle, aucun */
@@ -118,7 +118,7 @@ export function modelOf(plan: Blueprint, kit: Kit, shown: Shown): Model {
   return {
     ...{ shown, zones: full, ground, rock, low: lattice.relief.low },
     hour: plan.mood?.hour ?? "dusk",
-    ...{ horizon: eraOf(plan), soils: soilMap(plan) },
+    ...{ horizon: horizonOf(plan), soils: soilMap(plan) },
     glow: glowOf([...full, ...land], lattice, top),
     triangles: all.reduce(
       (sum, { piece }) => sum + weigh(partsOf(kit, piece)),

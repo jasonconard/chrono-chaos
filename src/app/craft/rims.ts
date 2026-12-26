@@ -4,6 +4,7 @@ import {
   type Era,
   FREE_WALL,
   HALF,
+  type Horizon,
   type Rect,
   type Rim,
   SIDES,
@@ -49,8 +50,24 @@ export const voidsOf = (
   plan.ground ? SIDES.filter((side) => rimOf(plan, side) === "void") : [];
 
 /** L'horizon choisi ; le désert, sans réglage */
-export const eraOf = ({ mood }: Pick<Blueprint, "mood">): Era =>
+export const horizonOf = ({ mood }: Pick<Blueprint, "mood">): Horizon =>
   mood?.horizon ?? "town";
+
+/** L'univers de ses matières (bords, falaises, mécanismes) : une avenue est au pied de la tour */
+export const eraOf = (plan: Pick<Blueprint, "mood">): Era => {
+  const horizon = horizonOf(plan);
+  return horizon === "avenue" ? "tower" : horizon;
+};
+
+/** L'univers de son sol : une avenue est en bitume */
+export const soilEraOf = (plan: Pick<Blueprint, "mood">): Era => {
+  const horizon = horizonOf(plan);
+  return horizon === "avenue" ? "alley" : horizon;
+};
+
+/** En ville, un vide a des parois droites, et c'est le lointain qui les dessine */
+export const sheer = (horizon: Horizon): boolean =>
+  horizon === "tower" || horizon === "avenue";
 
 /** Où commence un bord, au-delà de la ligne du terrain : au nu des murs d'une salle */
 const frontOf = (rim: Rim): number => (rim === "fence" ? 0 : HALF);
@@ -268,7 +285,7 @@ function beyond(
   ) => void,
 ): void {
   // (la tour : un toit, dont rien ne continue le sol)
-  const perched = eraOf(plan) === "tower";
+  const perched = horizonOf(plan) === "tower";
   const far = FAR + FENCE.thick;
   const edge = { edge: "beyond" } as const;
   for (const flank of flanks) {

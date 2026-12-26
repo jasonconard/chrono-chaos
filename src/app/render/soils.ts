@@ -1,5 +1,5 @@
 import type { DataTexture } from "three/webgpu";
-import type { Era } from "../craft/blueprint";
+import type { Era, Horizon } from "../craft/blueprint";
 import {
   type Rgb,
   grain,
@@ -69,8 +69,13 @@ const CLIFFS: Readonly<Record<Exclude<Era, "town">, Paint>> = {
   manor: strata([126, 124, 102], 65),
 };
 
-export const soilOf = (era: Era): DataTexture =>
-  era === "town" ? pixelTexture("sand") : painted(SOILS[era]);
+// (une avenue : le bitume de la ruelle, entre des murs de béton)
+export const soilOf = (horizon: Horizon): DataTexture =>
+  horizon === "town"
+    ? pixelTexture("sand")
+    : painted(SOILS[horizon === "avenue" ? "alley" : horizon]);
 
-export const cliffOf = (era: Era): DataTexture =>
-  era === "town" ? pixelTexture("rock") : painted(CLIFFS[era]);
+export const cliffOf = (horizon: Horizon): DataTexture =>
+  horizon === "town"
+    ? pixelTexture("rock")
+    : painted(CLIFFS[horizon === "avenue" ? "tower" : horizon]);

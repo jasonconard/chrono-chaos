@@ -15,8 +15,10 @@ import {
   cornerRock,
   eraOf,
   flanksOf,
+  horizonOf,
   rocksOf,
   scarpAt,
+  sheer,
 } from "./rims";
 import { houseRect } from "./house-list";
 import { inside } from "./lattice";
@@ -584,8 +586,8 @@ export function rimPieces(
 ) {
   const { plan } = lattice;
   const { x, z, w, d } = plan.ground!;
-  const era = eraOf(plan);
-  const dress = RIM_DRESSES[era];
+  const dress = RIM_DRESSES[eraOf(plan)];
+  const steep = sheer(horizonOf(plan));
   const homes = (plan.houses ?? []).map(houseRect);
   const placed: Placed[] = [];
   const put = (
@@ -659,7 +661,7 @@ export function rimPieces(
       }
     } else if (rim === "void") {
       const long = side === "n" || side === "s" ? w : d;
-      const kind = era === "tower" ? "rive-corniche" : "rive-falaise";
+      const kind = steep ? "rive-corniche" : "rive-falaise";
       const flat = Array.from({ length: long }, (_, k) => built(flank, k));
       for (let k = 0; k < long; k += 2) {
         const last = k + 2 >= long;

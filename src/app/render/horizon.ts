@@ -31,10 +31,12 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
-import type { Blueprint, Era, Side } from "../craft/blueprint";
+import type { Blueprint, Horizon as Around, Side } from "../craft/blueprint";
 import { shiftOf } from "../craft/build-room";
 import { Lattice } from "../craft/lattice";
-import { CLIFF, eraOf, voidsOf } from "../craft/rims";
+import { CLIFF, horizonOf as aroundOf, sheer, voidsOf } from "../craft/rims";
+import { groundOf } from "./avenue/ground";
+import { inSight } from "./avenue/sight";
 import { type Edges, desert, mesas } from "./desert";
 import { disposeTree } from "./dispose";
 import { type FarFile, type Model, readFar } from "./horizon-file";
@@ -64,11 +66,12 @@ export interface Horizon {
   dispose(): void;
 }
 
-/** Où sont ces fichiers ; rien pour le désert, dessiné ici */
-export const farFile = (era: Era): string => `assets/horizons/${era}.glb`;
+/** Où sont ces fichiers ; rien pour le désert, dessiné ici. Une avenue a ceux de la tour */
+export const farFile = (era: Around): string =>
+  `assets/horizons/${era === "avenue" ? "tower" : era}.glb`;
 
 /** Reçoit un lointain ; remplacé dans les tests */
-export type FetchFar = (era: Era) => Promise<ArrayBuffer>;
+export type FetchFar = (era: Around) => Promise<ArrayBuffer>;
 const fetchFar: FetchFar = async (era) => {
   const answer = await fetch(farFile(era));
   if (!answer.ok) {
@@ -80,16 +83,16 @@ const fetchFar: FetchFar = async (era) => {
 /** Le plus clair d'une teinte (design/horizons/horizons.py) */
 const BRIGHT = 1.4;
 /** La brume prend le lointain un peu plus tard que le reste ; une ville sous un toit, bien plus tard */
-const CLEAR: Readonly<Record<Era, number>> = {
+const CLEAR: Readonly<Record<Around, number>> = {
   ...{ town: 1, castle: 1.25, tower: 1.75, alley: 1.35 },
-  ...{ planet: 1.2, manor: 1.15 },
+  ...{ planet: 1.2, manor: 1.15, avenue: 1.45 },
 };
 /** La façade de la tour, sous la carte : une matière tous les 14 m */
 const FLOORS = 14;
 
 /** Le lointain d'une carte, et la matière de son sol ; le désert si le fichier manque */
 export async function horizonOf(
-  era: Era | undefined,
+  era: Around | undefined,
   edges: Edges,
   open: readonly Side[],
   load: FetchFar = fetchFar,
@@ -102,8 +105,8 @@ export async function horizonOf(
     return new Faraway(new Site(era, edges, open), file, await imageOf(file));
   } catch (error) {
     console.warn(error);
-    // (sous un toit, rien n'a dessiné la falaise de la carte)
-    return new Desert(edges, open, era === "tower");
+    // (en ville, rien n'a dessiné la falaise de la carte)
+    return new Desert(edges, open, sheer(era));
   }
 }
 
@@ -113,7 +116,7 @@ export function horizonFor(plan: Blueprint): Promise<Horizon> {
   const [dx, dz] = shiftOf({ bounds });
   const [left, back] = [bounds.x + dx, bounds.z + dz];
   const edges = { left, back, right: left + bounds.w, front: back + bounds.d };
-  return horizonOf(eraOf(plan), edges, voidsOf(plan));
+  return horizonOf(aroundOf(plan), edges, voidsOf(plan));
 }
 
 /** La planche, telle quelle : la moindre conversion abîmerait son alpha */
@@ -246,7 +249,7 @@ class Faraway implements Horizon {
   private readonly cliff: DataTexture;
   private readonly earth: Mesh;
   private readonly things: Mesh;
-  private readonly era: Era;
+  private readonly era: Around;
 
   constructor(
     site: Site,
@@ -258,15 +261,20 @@ class Faraway implements Horizon {
     this.ground = soilOf(era);
     this.cliff = cliffOf(era);
     const roof = era === "tower" ? roofOf(site) : null;
-    this.earth = earthMesh(
-      ...([roof?.earth ?? earthOf(site), this.ground, this.cliff] as const),
-    );
+    const street = era === "avenue" ? groundOf(site, file.models) : null;
+    const earth = roof?.earth ?? street?.roads ?? earthOf(site);
+    this.earth = earthMesh(earth, this.ground, this.cliff);
     const props = new Map(
       [...file.models].map(([name, model]) => [name, propOf(model)]),
     );
-    const parts = layOut(site, props).map((spot) =>
-      placed(file.models.get(spot.name)!, spot),
-    );
+    const parts = layOut(site, props).map((spot) => {
+      const part = placed(file.models.get(spot.name)!, spot);
+      // (de la rue, on ne voit ni le dos ni le toit des immeubles)
+      return street ? inSight(part, site.edges, spot.y === -CLIFF) : part;
+    });
+    if (street) {
+      parts.push(inSight(street.tiles, site.edges, true));
+    }
     if (roof) {
       parts.push(facade(file.models.get("facade")!, roof.edges));
     }

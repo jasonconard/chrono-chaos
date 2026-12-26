@@ -1,5 +1,6 @@
-import type { Era } from "../craft/blueprint";
+import type { Horizon } from "../craft/blueprint";
 import { type Rng, createRng } from "../sim/rng";
+import { avenue } from "./avenue/plan";
 import type { Edges } from "./desert";
 import { FAR, LEDGE, type Site, STREET } from "./horizon-site";
 
@@ -66,7 +67,7 @@ const apart = (one: Plot, two: Plot): boolean =>
   });
 
 /** Range les objets d'un lointain autour d'une carte, sans jamais en étirer un */
-class Planter {
+export class Planter {
   readonly spots: Spot[] = [];
   readonly rng: Rng;
   private weight = EARTH;
@@ -250,8 +251,10 @@ class Planter {
 }
 
 const PLANS: Readonly<
-  Record<Exclude<Era, "town">, (planter: Planter) => void>
+  Record<Exclude<Horizon, "town">, (planter: Planter) => void>
 > = {
+  avenue,
+
   /** Des sapins, un village et son église, un moulin, et deux rangs de sommets */
   castle: (p) => {
     p.ring("mont", 20, 106);

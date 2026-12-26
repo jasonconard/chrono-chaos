@@ -15,7 +15,7 @@ Un jouet pour les joueurs : on construit une carte en s'amusant, puis on joue de
 - **Une salle posée se modifie** : sa taille (on tire un côté), chaque côté de mur (plein, porte, arche, fenêtre, vitre, balustrade, rien), son habillage (univers, murs, sol, plafond), sa hauteur (ciel ouvert, mezzanine, hall sur deux étages).
 - **Toits** automatiques, assortis à l'univers, qu'on peut changer : pentu, terrasse praticable, ou rien.
 - **Terrain** : un sol sur lequel tout se pose, avec plateaux, fosses, eau et rampes, et un pinceau qui adoucit les bords en pente. On construit au sol et sur un plateau d'un étage. L'eau peu profonde ralentit ; la profonde noie. Une carte sans extérieur reste possible.
-- **Horizon et bord au choix** : les six horizons du jeu ; clôture, mur, rochers ou vide mortel, côté par côté.
+- **Horizon et bord au choix** : les six horizons du jeu, et l'avenue au pied des tours ; clôture, mur, rochers ou vide mortel, côté par côté.
 - **Objets** : aimantés au mur, au coin, à la table ou à la demi-case, avec un réglage précis. Des lots meublés (coin bar, bureau, cachot) remplissent une salle en un geste.
 
 ### Univers et bâtiments
@@ -249,7 +249,7 @@ Un onglet de plus dans la bande du bas, **« Bâtiments »** : le saloon, l'hôt
 
 Dans **« Réglages »** :
 
-- **Ciel → Horizon** : Désert, Montagnes, Gratte-ciel, Avenue, Canyons ou Forêt, chacun à toute heure et par tous les temps. Le sol suit : sable, neige, dalles, bitume, sable rouge ou herbe. Avec les gratte-ciel, la carte est le toit d'un immeuble.
+- **Ciel → Horizon** : Désert, Montagnes, Gratte-ciel, Avenue, Vieux quartier (celui de Bourbon Alley), Canyons ou Forêt, chacun à toute heure et par tous les temps. Le sol suit : sable, neige, dalles, bitume, sable rouge ou herbe. Avec les gratte-ciel, la carte est le toit d'un immeuble ; avec l'avenue, elle est au pied des mêmes immeubles : quatre voies au sud, des rues sur les autres côtés, et le reste (bords, matières) comme une tour. Là, un côté « Vide » donne sur une fosse de chantier de 26 m de large.
 - **Bords** : on touche un côté du petit plan, puis Clôture, Mur, Rochers ou Vide ; « Partout » donne le même aux quatre. Un mur et des rochers arrêtent les balles jusqu'à leur hauteur, et personne ne passe au-dessus. Du vide, on tombe et on meurt ; les bots s'en gardent. Le contrôle signale une porte à moins d'un mètre d'un vide, sans rien y changer.
 
 Pas encore là : les cartes en Ligue, les autres univers que le western.

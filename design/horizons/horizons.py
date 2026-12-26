@@ -123,7 +123,50 @@ def tower(sheet,R):
     g=new('grue'); [g.limb((a,60,b),(a,98,b),.16,.16,'yellow') for a,b in((-.7,-.7),(.7,-.7),(0,.8))]; [g.limb((-.7,60+k*4.2,-.7),(.7,64.2+k*4.2,-.7),.09,.09,'yellow') for k in range(9)]; g.box((-7,97.2,-.45),(22,98,.45),'yellow','',9); g.box((-7,94.8,-.8),(-4.6,97.2,.8),'steel',''); g.limb((0,98,0),(0,103,0),.4,.1,'yellow'); g.limb((0,102.6,0),(18,98,0),.07,.07,'metal'); g.limb((0,102.6,0),(-6,98,0),.07,.07,'metal'); g.limb((15,97.2,0),(15,84,0),.05,.05,'metal'); g.tint=(.9,.9,1); g.box((-8,0,-7),(8,60,7),'windark','BT',14); g.quad((-8,60,7),(8,60,7),(8,60,-7),(-8,60,-7),'roof')
     g=new('rue'); g.quad((-14,0,14),(14,0,14),(14,0,-14),(-14,0,-14),'street')
     g=new('facade'); [g.quad((-1,0,0),(1,0,0),(1,1,0),(-1,1,0),m) for m in('wincool',)]   # la tour elle-meme : le jeu l'etire d'un etage a l'autre
-    return G
+    street(sheet,s,new); return G
+# ================ la meme ville, vue d'en bas : l'avenue (src/app/render/avenue/). y=0 est le trottoir, la chaussee est 15 cm plus bas
+def street(sheet,s,new):
+    C=s.cell; flat=lambda c,h=64,w=64:np.concatenate([np.full((h,w,3),c,float),np.full((h,w,1),255.)],2); tile=lambda n,m:new(n).quad((-1,0,0),(1,0,0),(1,1,0),(-1,1,0),m)
+    # les carreaux : le jeu en couvre les trottoirs, les rez-de-chaussee et la fosse. En bas de l'image : le cote de la rue
+    a=tone(C('concrete'),(.98,.98,1.0))[:32]; a=np.concatenate([a,a[:,::-1]],1); j=a[4,4,:3]*.72; [rect(a,x,0,x+1,29,j) for x in range(0,128,16)]; rect(a,0,14,128,15,j); rect(a,0,29,128,32,(196,196,198)); rect(a,0,28,128,29,(120,122,130)); sheet.add('trottoir',a)
+    a=tone(C('rawfloor'),(.86,.87,.92)); [rect(a,x,0,x+2,64,(92,94,102)) for x in(0,32)]; [rect(a,x-2,y-2,x+3,y+3,(70,72,80)) or rect(a,x-1,y-1,x+2,y+2,(168,150,120)) for x in(16,48) for y in(14,44)]; rect(a,0,30,64,31,(104,106,114)); sheet.add('paroi',a)
+    a=tone(C('soil'),(1.7,1.55,1.3)); m=grain(64,64,31,4)>.72; a[m,:3]=a[m,:3]*.82; m=grain(64,64,32,2)>.93; a[m,:3]=(164,150,128); sheet.add('terre',a); sheet.add('tas',a[20:36,8:24])   # (un tas n'a que trois metres : le meme grain, moins de matiere)
+    a=flat((214,216,220),16); [rect(a,x,0,x+1,16,(150,154,164)) for x in range(0,64,4)]; rect(a,0,0,64,2,(120,124,134)); rect(a,0,5,64,9,(196,62,54)); rect(a,0,14,64,16,(92,94,102)); sheet.add('palissade',a)
+    a=flat((82,85,97),16,32); [rect(a,x,1,x+4,15,(206,208,212)) for x in range(2,32,8)]; sheet.add('passage',a)
+    sheet.add('blanc',flat((206,208,212),8,8)); sheet.add('peinture',flat((232,232,236),8,8)); sheet.add('pneu',flat((34,35,42),8,8)); sheet.add('glace',tone(C('glassdark'),(1.1,1.15,1.2))[:32,:32]); sheet.add('ampoule',lit(flat((255,238,204),8,8),np.ones((8,8),bool))); sheet.add('feu',lit(flat((255,84,62),8,8),np.ones((8,8),bool)))
+    def shop(band,on,kind):   # un rez-de-chaussee de 4,5 m : un bandeau, puis une vitrine, une porte ou un rideau de fer
+        a=tone(C('metaldark'),(.9,.92,1.0)); frame=(150,154,164); rect(a,0,0,64,3,(60,62,72)); rect(a,0,3,64,14,band,.55 if on and kind!='fer' else 0); rect(a,0,14,64,16,(44,46,56)); rect(a,0,60,64,64,(96,98,108))
+        warm,cold=(255,222,160),(38,50,72)
+        if kind=='vitrine': rect(a,3,18,44,56,frame); rect(a,4,19,43,55,warm if on else cold,.9*on); [rect(a,x,36,x+6,55,c) for x,c in((8,(168,92,74)),(18,(78,104,140)),(30,(120,132,92)))] if on else rect(a,7,22,11,48,(70,86,112)); rect(a,23,19,24,55,frame); rect(a,48,18,61,60,frame); rect(a,49,19,60,59,warm if on else cold,.8*on)
+        if kind=='hall': [rect(a,x,17,x+14,60,frame) or rect(a,x+1,18,x+13,59,(214,232,238) if on else cold,.75*on) for x in(2,18,33,48)]; rect(a,2,30,62,31,frame)
+        if kind=='fer': rect(a,3,17,61,60,(122,126,136)); [rect(a,3,y,61,y+1,(88,92,102)) for y in range(19,60,3)]; rect(a,29,56,35,58,(60,62,70))
+        return a
+    red,blue,lobby,iron,amber,green=((186,52,60),1,'vitrine'),((52,96,160),0,'vitrine'),((60,64,78),1,'hall'),((72,76,88),0,'fer'),((232,176,64),1,'vitrine'),((48,128,96),1,'hall')
+    for i,(a,b) in enumerate(((red,iron),(lobby,lobby),(blue,amber),(green,red),(iron,blue))): sheet.add(f'rez{i}',np.concatenate([shop(*a),shop(*b)],1)); tile(f'rez{i}',f'rez{i}')   # deux travees par carreau
+    for n in('trottoir','paroi','terre','palissade'): tile(n,n)
+    tile('bordure','blanc'); tile('terrasse','roof'); tile('passage','passage'); tile('ligne','blanc')
+    a=s.sign('noentry')[::2,::2]; sheet.add('chantier',a); g=new('chantier'); g.quad((-3.1,0,.06),(3.1,0,.06),(3.1,4,.06),(-3.1,4,.06),'chantier')   # la pancarte de la fosse
+    for i,(t,k) in enumerate((((.62,.12,.12),0),((.30,.42,.62),0),((.86,.86,.88),0),((.24,.26,.30),0),((1.0,.74,.16),1),((.80,.80,.76),2))):   # des autos carrees, un taxi, une camionnette
+        g=new(f'auto{i}'); van=k==2; L=2.45 if van else 2.2; W=.95 if van else .86; H=2.25 if van else 1.42; B=.95 if van else .86; g.tint=t
+        g.box((-L,.32,-W),(L,B,W),'peinture','B')
+        lo,hi=((-L,L-.35),(-L,L-1.15)) if van else ((-1.75,1.05),(-1.15,.45)); w=W-.08; m='peinture' if van else 'glace'; P=[(lo[0],B,w),(lo[1],B,w),(lo[1],B,-w),(lo[0],B,-w)]; Q=[(hi[0],H,w*.86),(hi[1],H,w*.86),(hi[1],H,-w*.86),(hi[0],H,-w*.86)]
+        if not van: g.tint=(1,1,1)
+        for j in range(4): n=(j+1)%4; g.tint=(1,1,1) if j==1 or not van else t; g.quad(P[j],P[n],Q[n],Q[j],'glace' if j==1 else m)
+        g.tint=t; g.quad(Q[0],Q[1],Q[2],Q[3],'peinture'); g.tint=(1,1,1)
+        for x in(-1.35,1.35):
+            for z in(W+.01,-W-.01): a,b=(x-.34,x+.34) if z>0 else (x+.34,x-.34); g.quad((a,-.02,z),(b,-.02,z),(b,.64,z),(a,.64,z),'pneu')
+        for z in(-.6,.6): e=L+.01; g.tint=(1,1,1); g.quad((e,.55,z+.2),(e,.55,z-.2),(e,.74,z-.2),(e,.74,z+.2),'blanc'); g.tint=(.62,.10,.10); g.quad((-e,.55,z-.2),(-e,.55,z+.2),(-e,.74,z+.2),(-e,.74,z-.2),'peinture')
+        g.tint=(1,1,1)
+        if k==1: g.box((-.55,H,-.3),(-.2,H+.22,.3),'ampoule','B')
+    g=new('lampadaire'); g.tint=(1.1,1.1,1.15); g.limb((0,-.1,0),(0,7.2,.1),.11,.07,'metal'); g.limb((0,7.1,.05),(0,7.7,2.1),.07,.05,'metal'); g.tint=(1,1,1); g.box((-.17,7.52,1.7),(.17,7.72,2.6),'ampoule','T')
+    g=new('signal'); g.tint=(1.1,1.1,1.15); g.limb((0,-.1,0),(0,3.6,0),.09,.07,'metal'); g.box((-.2,2.7,-.2),(.2,3.7,.2),'pneu','B'); g.tint=(1,1,1); g.quad((-.12,3.35,.21),(.12,3.35,.21),(.12,3.59,.21),(-.12,3.59,.21),'feu')   # un feu, au rouge
+    for i,(n,w,h) in enumerate((('ad1',1.5,4.5),('ad5',1.5,3.75),('ad7',1.4,3.75))): g=new(f'neon{i}'); z=.35; [g.quad(*q,n) for q in(((.05,0,z+w),(.05,0,z),(.05,h,z),(.05,h,z+w)),((-.05,0,z),(-.05,0,z+w),(-.05,h,z+w),(-.05,h,z)))]; g.tint=(.6,.6,.7); g.box((-.05,h*.5,0),(.05,h*.5+.12,z),'metal','NS')   # accroches a une facade, en travers du trottoir
+    # la fosse : une grue a tour posee au fond, une pelleteuse, des tas de terre
+    g=new('potence'); r=.75; top=46; [g.limb((a,0,b),(a,top,b),.14,.14,'yellow') for a,b in((-r,-r),(r,-r),(0,r))]
+    for k in range(9): y=k*top/9; q=top/9; a=r if k%2 else -r; [g.quad(*P,'yellow') for P in(((-a,y,-r),(-a,y+.3,-r),(a,y+q+.3,-r),(a,y+q,-r)),((a,y+q,-r),(a,y+q+.3,-r),(-a,y+.3,-r),(-a,y,-r)))]
+    g.box((-1.1,0,-1.1),(1.1,.7,1.1),'steel','B'); g.box((-9,top,-.45),(25,top+.85,.45),'yellow','',12); g.box((-9,top-2.2,-.8),(-6.4,top,.8),'steel',''); g.box((.8,top-2,-.7),(2.3,top,.7),'glace','T'); g.limb((0,top,0),(0,top+5.2,0),.4,.1,'yellow'); [g.limb((0,top+5,0),(x,top+.8,0),.06,.06,'metal') for x in(-8,19)]; g.limb((16,top,0),(16,top-19,0),.05,.05,'metal'); g.tint=(.8,.8,.85); g.box((14.6,top-20,-.5),(17.4,top-19,.5),'steel','')
+    g=new('pelleteuse'); [g.box((-1.9,0,z-.3),(1.9,.85,z+.3),'pneu','B') for z in(-1.1,1.1)]; g.box((-2,.85,-1.2),(1.2,2,1.2),'yellow','B'); g.box((-.1,2,-1.15),(1.2,3.1,-.1),'glace','B'); g.limb((1,1.6,.5),(3.9,4.5,.5),.32,.24,'yellow',4); g.limb((3.9,4.5,.5),(5.2,1.5,.5),.24,.16,'yellow',4); g.box((4.6,.5,-.1),(5.6,1.5,1.1),'steel','')
+    for i,(w,h) in enumerate(((4.2,2.6),(2.8,1.7))): new(f'tas{i}').cone((0,-.1,0),[(w,0),(w*.55,h*.7),(0,h)],['tas','tas'],7)
 # ================ le bois du manoir
 def manor(sheet,R):
     s=Source('manor'); C=s.cell; sheet.add('bark',tone(C('bark'),(1.05,1.02,1.0))); sheet.add('hedge',C('hedge')); a=tone(C('hedge'),(1.35,1.25,.8)); sheet.add('moss',a); a=tone(C('hedge'),(.75,.92,.86)); sheet.add('fir',a); sheet.add('stone',C('limed')); sheet.add('slate',C('slateg')); w=C('lime'); sheet.add('window',bay(C('limed'),(70,66,70),(40,52,66),1,16,34,y=14)); G={}; new=lambda n:G.setdefault(n,Shape(sheet))
