@@ -6,7 +6,7 @@
  *     node tools/craft-invent.mjs rue 40 finies     (après les retirages : aucun défaut)
  *     node tools/craft-invent.mjs rue 40 graine=12
  *     node tools/craft-invent.mjs rue 40 sol=béton     (terre, neige, herbe, sable, bitume…) ; sur la neige, un château
- *     node tools/craft-invent.mjs rue 40 30 herbe     (pareil, sans « sol= » : sur l'herbe, une villa)
+ *     node tools/craft-invent.mjs rue 40 30 herbe     (pareil, sans « sol= » : sur l’herbe, une villa ; sur le bitume, Bourbon Alley)
  *     node tools/craft-invent.mjs rue 40 graine=12 vers=/tmp/carte.json     (finie, enregistrée)
  */
 import { build } from "esbuild";

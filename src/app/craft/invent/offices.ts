@@ -172,7 +172,7 @@ export const OFFICES: Skin = {
   offering: null,
   // (entre deux dalles, là où personne ne passe)
   grass: { some: 1.9, wild: 1.3 },
-  plants: { ...TOWN.plants, tower: GROUND, alley: GROUND },
+  plants: { ...TOWN.plants, tower: GROUND },
   covers: tower(
     "jardiniere jardiniere caisse-bois touret bidons betonniere echafaudage",
   ),

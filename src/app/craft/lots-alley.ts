@@ -109,8 +109,8 @@ function bedroom(): Lot {
     "hotel flat",
     [
       ...[back("lit", 1.3), chest, back("armoire", 5.2)],
-      ...[at("tapis", 1.3, 3), at("bagages", 3.6, 2.3, 340)],
-      ...[at("fauteuil", 5.2, 2.7, 300), back("fil-chaussettes", 1.3)],
+      ...[at("tapis", 1.3, 3), at("bagages", 3.6, 2.5)],
+      ...[at("fauteuil", 5.3, 2.9, 270), back("fil-chaussettes", 1.3)],
     ],
     glass("lampe", chest, [0.3, 0]),
   );

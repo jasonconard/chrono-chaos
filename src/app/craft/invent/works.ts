@@ -291,15 +291,21 @@ const light: Maker = (floor, dice) => {
 const range = (count: number): number[] =>
   Array.from({ length: Math.max(0, count) }, (_, k) => k);
 
-/** Ce qu'une villa a toujours : un mur qui pivote, un plafond qui descend */
-const HAUNTED = { secret: pivot, ceiling: trap } as const;
-/** Celles qui manquent encore à cette villa ; rien ailleurs */
+/**
+ * Ce qu'une villa a toujours : un mur qui pivote, un plafond qui descend ; et la ville, une
+ * pièce derrière un mur.
+ */
+const ALWAYS = {
+  "manor/": { secret: pivot, ceiling: trap },
+  "alley/": { secret: pivot },
+} as const;
+/** Ceux qui manquent encore à cette carte ; rien dans les autres univers */
 const missing = ({ halls, gadgets = [] }: Blueprint): readonly Maker[] =>
-  halls.some(({ dress }) => dress.startsWith("manor/"))
-    ? (["secret", "ceiling"] as const)
-        .filter((kind) => !gadgets.some((one) => one.kind === kind))
-        .map((kind) => HAUNTED[kind])
-    : [];
+  Object.entries(ALWAYS)
+    .filter(([era]) => halls.some(({ dress }) => dress.startsWith(era)))
+    .flatMap(([, makers]) => Object.entries(makers))
+    .filter(([kind]) => !gadgets.some((one) => one.kind === kind))
+    .map(([, make]) => make);
 
 /** Un ou deux mécanismes utiles dans une carte finie ; elle reste sans défaut */
 export function rigged(plan: Blueprint, dice: Dice): Blueprint {

@@ -141,26 +141,26 @@ const prefixed = (era: Era, lists: Readonly<Record<string, string>>) =>
   );
 /** Et pour Bourbon Alley, sans les « alley/ » */
 const ALLEY: Readonly<Record<string, string>> = {
-  flat: "buffet-tsf canape cuisiniere garde-manger table-bois horloge-parquet globe porte-manteau batterie-cuisine bagages gramophone",
+  flat: "buffet-tsf canape garde-manger table-bois horloge-parquet porte-manteau batterie-cuisine gramophone tapis livres ventilateur fil-chaussettes",
   hotel:
-    "armoire commode table-toilette bagages horloge-parquet porte-manteau baignoire canape boites-lettres",
+    "commode table-toilette porte-manteau armoire boites-lettres tapis ventilateur fil-chaussettes horloge-parquet",
   speakeasy:
-    "piano contrebasse batterie micro machine-sous table-nappe tabouret-bar coin-trompette futs-couches flechettes gramophone",
-  bank: "banc-marbre buste-fondateur casiers file-attente chariot-lingots etagere-lingots globe horloge-parquet classeurs",
+    "piano contrebasse micro machine-sous tabouret-bar coin-trompette futs-couches flechettes gramophone ventilateur billets-perdus",
+  bank: "banc-marbre buste-fondateur casiers etagere-lingots globe horloge-parquet classeurs billets-perdus ventilateur",
   office:
-    "classeurs casiers bureau-enquete porte-manteau globe fauteuil horloge-parquet billets-perdus flechettes livres",
+    "classeurs casiers bureau-enquete porte-manteau globe fauteuil horloge-parquet billets-perdus flechettes livres ventilateur",
   kitchen:
-    "cuisiniere garde-manger batterie-cuisine caisse-poisson panier-linge table-bois bidons compteurs",
+    "cuisiniere garde-manger batterie-cuisine caisse-poisson bidons compteurs gamelles tuyaux",
   laundry:
-    "cuve-lessive lessive panier-linge tringle-chemises fil-chaussettes baignoire tuyaux compteurs",
+    "cuve-lessive lessive panier-linge tringle-chemises fil-chaussettes tuyaux compteurs billets-perdus",
   garage:
     "etabli banquette-auto pneus fut-petrole enseigne-pneu velo bureau-garage bidons caisses compteurs",
   cinema:
-    "scene fauteuil canape banc-marbre file-attente micro piano buste-fondateur",
+    "scene fauteuil canape banc-marbre file-attente micro piano buste-fondateur ventilateur",
   store:
-    "caisses tonneaux futs-couches pneus bidons panier-linge caisse-poisson velo",
+    "caisses tonneaux futs-couches pneus bidons caisse-poisson velo compteurs tuyaux rat",
   cellar:
-    "alambic futs-couches tonneaux caisses tuyaux compteurs rat soupirail bidons poubelles cercueil",
+    "futs-couches tonneaux caisses tuyaux compteurs rat soupirail bidons poubelles cercueil billets-perdus",
   street:
     "berline camion cabine kiosque horloge bouche-incendie benne poubelles plaque-egout flaque pompe-essence herbes",
   lane: "benne poubelles caisses tonneaux bidons chat gamelles flaque plaque-egout herbes grille-aeration bouche-incendie",
@@ -218,7 +218,7 @@ const MANY: ReadonlySet<string> = new Set(
     "castle/bonhomme castle/bibliotheque " +
     "manor/fauteuil manor/tombe manor/haie manor/champignons manor/touffe-herbe " +
     "manor/grand-pot manor/plante-geante manor/livres-tas manor/niche-crypte " +
-    "alley/table-nappe alley/tabouret-bar alley/fauteuil alley/pneus alley/caisses " +
+    "alley/table-nappe alley/tabouret-bar alley/pneus alley/caisses " +
     "alley/tonneaux alley/bidons alley/poubelles alley/flaque alley/herbes " +
     "alley/mitrons alley/aeration alley/pigeon alley/transat"
   ).split(" "),

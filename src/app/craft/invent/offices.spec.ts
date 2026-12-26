@@ -22,16 +22,14 @@ const namesIn = ({ halls, things = [], signs = [] }: Blueprint) => [
   ...signs.map(({ image }) => image),
 ];
 
-describe("une carte au hasard sur du béton ou du bitume", () => {
+describe("une carte au hasard sur du béton", () => {
   it.each(SHAPES)("n'est faite que de bureaux : %s", (shape) => {
-    for (const soil of ["tower", "alley"] as const) {
-      for (const seed of [1, 2]) {
-        const plan = map(shape, soil, seed);
-        const others = namesIn(plan).filter((one) => eraIn(one) !== "tower");
-        expect(others).toEqual([]);
-        expect(plan.halls.length).toBeGreaterThan(0);
-        expect(plan.houses).toBeUndefined();
-      }
+    for (const seed of [1, 2, 3, 4]) {
+      const plan = map(shape, "tower", seed);
+      const others = namesIn(plan).filter((one) => eraIn(one) !== "tower");
+      expect(others).toEqual([]);
+      expect(plan.halls.length).toBeGreaterThan(0);
+      expect(plan.houses).toBeUndefined();
     }
   });
 
@@ -49,15 +47,16 @@ describe("une carte au hasard sur du béton ou du bitume", () => {
     expect(new Set(halls.map(({ dress }) => dress)).size).toBeGreaterThan(7);
   });
 
-  it("le béton est en haut d'une tour, le bitume au pied des immeubles", () => {
+  it("le béton est en haut d'une tour, le bitume dans son vieux quartier", () => {
     expect(map("street", "tower", 1).mood?.horizon).toBe("tower");
-    expect(map("street", "alley", 1).mood?.horizon).toBe("avenue");
+    expect(map("street", "alley", 1).mood?.horizon).toBe("alley");
+    // (l'avenue, au pied des immeubles, se choisit encore dans l'éditeur)
     expect(HORIZONS).toContain("avenue");
   });
 
   it("une enseigne est contre un mur ou le garde-corps d'un toit, jamais en l'air", () => {
     for (const seed of [1, 2, 3]) {
-      const { halls, signs = [] } = map("street", "alley", seed);
+      const { halls, signs = [] } = map("street", "tower", seed);
       for (const { x, z, y, high, to } of signs) {
         const [dx, dz] = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }[to];
         const [i, j] = [Math.floor(x + dx!), Math.floor(z + dz!)];
@@ -82,7 +81,7 @@ describe("une carte au hasard sur du béton ou du bitume", () => {
 
   it("chaque enseigne garde ses proportions", () => {
     const signs = SHAPES.flatMap((shape) =>
-      [1, 2].flatMap((seed) => map(shape, "alley", seed).signs ?? []),
+      [1, 2].flatMap((seed) => map(shape, "tower", seed).signs ?? []),
     );
     expect(signs.length).toBeGreaterThan(3);
     for (const { wide, high } of signs) {
@@ -93,7 +92,7 @@ describe("une carte au hasard sur du béton ou du bitume", () => {
 });
 
 describe("une carte au hasard sur un autre sol", () => {
-  it.each(["town", "castle", "planet", "manor"] as const)(
+  it.each(["town", "castle", "planet", "manor", "alley"] as const)(
     "ne vient pas des bureaux : %s",
     (soil) => {
       const names = namesIn(map("street", soil, 1));

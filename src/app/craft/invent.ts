@@ -16,6 +16,7 @@ import { duel } from "./invent/duel";
 import { nameOf } from "./invent/names";
 import { OFFICES } from "./invent/offices";
 import { Outdoors } from "./invent/outdoors";
+import { RUELLE } from "./invent/ruelle";
 import type { Sketch } from "./invent/sketch";
 import { type Skin, TOWN } from "./invent/skin";
 import { painted } from "./invent/soils";
@@ -52,14 +53,15 @@ const DRAWN: Readonly<Record<Shape, Draw>> = {
   ...{ duel, arena, street, building, valley },
 };
 const SKINS = {
-  ...{ town: TOWN, tower: OFFICES, castle: CASTLE, manor: VILLA },
+  ...{ town: TOWN, tower: OFFICES, castle: CASTLE, alley: RUELLE },
+  manor: VILLA,
 } as const;
 /**
- * Sur du béton ou du bitume, on bâtit des bureaux ; sur la neige, un château ; dans
- * l'herbe, une villa ; ailleurs, le western.
+ * Sur du béton, on bâtit des bureaux ; sur le bitume, un quartier de briques ; sur la
+ * neige, un château ; dans l'herbe, une villa ; ailleurs, le western.
  */
 const WORLDS: Readonly<Partial<Record<Era, keyof typeof SKINS>>> = {
-  ...{ tower: "tower", alley: "tower", castle: "castle", manor: "manor" },
+  ...{ tower: "tower", alley: "alley", castle: "castle", manor: "manor" },
 };
 const worldOf = (soil: Era) => WORLDS[soil] ?? "town";
 
@@ -128,14 +130,19 @@ function baited(plan: Blueprint, baits: Blueprint["arms"]): Blueprint {
   return baits.length > 0 ? { ...plan, arms: [...arms, ...baits] } : plan;
 }
 
-/** Le soir le plus souvent, et parfois un drôle de temps */
+/** Le soir le plus souvent, et parfois un drôle de temps ; sur le bitume, il pleut souvent */
 function moodOf(dice: Dice, soil: Era): Mood {
-  const hour = dice.pick(["dusk", "dusk", "day", "day", "night"] as const);
+  const city = soil === "alley";
+  const hour = dice.pick([
+    ...(["dusk", "dusk", "day"] as const),
+    ...([city ? "night" : "day", "night"] as const),
+  ]);
   const dry = soil === "town" || soil === "planet";
   return {
-    // (le bitume est celui d'une avenue, au pied des immeubles)
-    ...{ horizon: soil === "alley" ? "avenue" : soil, hour },
-    ...(dice.chance(0.12) ? { weather: dry ? "sand" : "rain" } : {}),
+    ...{ horizon: soil, hour },
+    ...(dice.chance(city ? 0.5 : 0.12)
+      ? { weather: dry ? "sand" : "rain" }
+      : {}),
   };
 }
 

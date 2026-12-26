@@ -70,8 +70,26 @@ const VILLA: typeof TOWN = {
     ...["Feu-Grand-Père", "Six-Cercueils", "Tapis-Mité", "Froid-Fauteuil"],
   ],
 };
+const RUELLE: typeof TOWN = {
+  starts: {
+    duel: ["Règlement à", "Minuit à", "Duel à", "Querelle à", "Rendez-vous à"],
+    arena: ["La place de", "Le square de", "Bagarre à", "Rafle à"],
+    street: ["La rue de", "La ruelle de", "Halte à", "Tumulte à"],
+    building: ["L’hôtel de", "La banque de", "Le garage de", "Une nuit à"],
+    valley: ["Les toits de", "Le faubourg de", "Le quai de", "Détour par"],
+  },
+  places: [
+    ...["Bourbon-Tiède", "Faux-Billets", "Vinaigre-Fort", "Chat-Trempé"],
+    ...["Trois-Sourds", "Petites-Coupures", "Coffre-Ouvert", "Lait-Caillé"],
+    ...["Chapeau-Mou", "Témoin-Muet", "Belle-Averse", "Double-Fond"],
+    ...["Brique-Froide", "Néon-Rose", "Pneu-Crevé", "Alibi-Percé"],
+    ...["Cave-à-Jazz", "Bouche-Cousue", "Dernier-Tram", "Six-Gouttières"],
+    ...["Main-Leste", "Pigeon-Dodu", "Taupe-Bavarde", "Mauvais-Compte"],
+  ],
+};
 const NAMES = {
   ...{ town: TOWN, tower: OFFICES, castle: CASTLE, manor: VILLA },
+  alley: RUELLE,
 } as const;
 
 export function nameOf(
