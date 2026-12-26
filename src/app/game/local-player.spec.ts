@@ -4,6 +4,7 @@ import { ROOM } from "../sim/room";
 import { createWorld, hurt, stepWorld } from "../sim/world";
 import { ARMS } from "../sim/armory";
 import { BOW, REVOLVER, WeaponDef, createWeapon } from "../sim/weapon";
+import { roomOf } from "../sim/works.testing";
 import { LocalPlayer } from "./local-player";
 
 const STEP = 1 / 60;
@@ -32,6 +33,24 @@ describe("LocalPlayer", () => {
     act({ pitch: 9 });
     act({ pitch: -0.5 });
     expect(player.view(0).pitch).toBeCloseTo(1, 6);
+  });
+
+  it("regarde vers la sortie d'un téléporteur, et la vue ne glisse pas jusque-là", () => {
+    const ends = [
+      { x: 0, y: 0, z: 0, yaw: 0 },
+      { x: 8, y: 0, z: -8, yaw: 2 },
+    ] as const;
+    const world = createWorld(
+      roomOf({ portals: [{ style: "town", ends, by: [] }] }),
+    );
+    Object.assign(world.me.body, { x: 0, y: 0, z: 0, yaw: 0.4 });
+    const player = new LocalPlayer(world, () => undefined);
+    player.look(emptyActions());
+    player.tick(STEP);
+    expect(player.view(0)).toMatchObject({ x: 8, z: -8, yaw: 2 });
+    player.look({ ...emptyActions(), yaw: 0.5 });
+    player.tick(STEP);
+    expect(world.me.body.yaw).toBeCloseTo(2.5);
   });
 
   it("garde un saut demandé entre deux pas", () => {

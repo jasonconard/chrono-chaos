@@ -26,6 +26,8 @@ import {
   sightOf,
   wound,
 } from "./world";
+import { shootSwitches } from "./switches";
+import { applyWork } from "./wire-works";
 import type { Zone } from "./zones";
 
 /**
@@ -197,12 +199,14 @@ export function claimShot(
     const way = { dx: x / length, dy: y / length, dz: z / length };
     tryChain(world, by, { ...eye, ...way }, length, emit);
     tryPulley(world, by, { ...eye, ...way }, length, emit);
+    shootSwitches(world, by, { ...eye, ...way }, length, emit);
     shootGlass(world, { ...eye, ...way }, length, emit);
     shootProps(world, { ...eye, ...way }, length, emit);
     shootMines(world, { ...eye, ...way }, length, emit);
   } else {
     tryChain(world, by, eye, def.range, emit);
     tryPulley(world, by, eye, def.range, emit);
+    shootSwitches(world, by, eye, def.range, emit);
     shootGlass(world, eye, def.range, emit);
     shootProps(world, eye, def.range, emit);
     shootMines(world, eye, def.range, emit);
@@ -432,6 +436,8 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
   }
 }
 
+const WORKS = new Set(["switch", "move", "warp", "fling"]);
+
 /**
  * Applique ce que l'hôte raconte, et le rend pour l'image et le son. `tell` reçoit ce
  * qui en découle ici : vitres, objets cassés, feu.
@@ -467,6 +473,9 @@ export function applyEvent(
     }
     lay(slot, def, c, d, e);
     return { type, at: a as number };
+  }
+  if (WORKS.has(type)) {
+    return applyWork(world, wire);
   }
   if (!who) {
     return null;
@@ -603,6 +612,8 @@ export const concerns = (wire: WireEvent, id: number): boolean =>
   wire[0] === "mine" ||
   wire[0] === "boom" ||
   wire[0] === "door" ||
+  wire[0] === "switch" ||
+  wire[0] === "move" ||
   wire[0] === "spring" ||
   wire[0] === "free" ||
   (wire[0] === "hurt" && (wire[1] === id || wire[2] === id)) ||

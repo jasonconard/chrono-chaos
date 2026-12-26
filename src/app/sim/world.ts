@@ -95,7 +95,8 @@ import {
 import { type Custom, undeadOf } from "./look";
 import { Kit, absorb, createKits, reachesKit, useKit } from "./kits";
 import type { Level } from "./level";
-import { Nav } from "./nav";
+import type { Nav } from "./nav";
+import { navIn } from "./nav-in";
 import { MOVE, MoveInput, Player, eyeOf, heftIn, stepPlayer } from "./player";
 import { Pickup, createLoot, drop, reaches, stepPickup, take } from "./pickups";
 import {
@@ -161,7 +162,9 @@ import {
 import { clearShot, pullTrigger, standUp, tumbling } from "./stance";
 import { TARGET, Target, createTarget, hitTarget, stepTarget } from "./targets";
 import type { ShotHit } from "./trace";
-import { createWorks } from "./movers";
+import { createWorks, leafAt, resetWorks, setLeaf, stepMovers } from "./movers";
+import { stepPads } from "./pads";
+import { buttonAt, setSwitch, shootSwitches, stepSwitches } from "./switches";
 import type { Works } from "./works";
 import {
   WeaponDef,
@@ -503,7 +506,7 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
   fighters.forEach((fighter) => (fighter.clock = clockOf(rules)));
   // (le plus long à préparer, et inutile à qui se promène seul)
   let paths: Nav | null = null;
-  const nav = () => (paths ??= new Nav(room.blocks, room.leap, room.home));
+  const nav = () => (paths ??= navIn(room, works));
   const props = createProps([
     ...(room.props ?? []),
     ...extrasOf(plan, room.blocks),
@@ -634,6 +637,7 @@ export function restart(world: World): void {
   mendPanes(world.panes);
   resetDoors(world.doors);
   resetTrap(world.trap);
+  resetWorks(world.works);
   world.dread.rest = 0;
   mendProps(world.props);
   world.fires.forEach((fire) => (fire.left = 0));
@@ -685,6 +689,8 @@ export function stepWorld(
     stepTarget(target, dt);
   }
   stepTwists(world, dt, emit);
+  stepSwitches(world, dt, emit);
+  stepMovers(world, dt, emit);
   for (const fighter of fighters) {
     stepFighter(fighter, dt);
     // (la horde, elle, revient quand une vague l'appelle)
@@ -711,6 +717,7 @@ export function stepWorld(
       act(world, fighter, fighter === me ? input : null, dt, emit);
     }
   }
+  stepPads(world, dt, emit);
   stepArrows(world, dt, emit);
   stepMines(world, dt, emit);
   stepHazards(world, dt, emit);
@@ -842,11 +849,7 @@ function act(
   if (!free) {
     return;
   }
-  const near = wish.use ? doorAt(world.doors, body) : -1;
-  if (near >= 0) {
-    setDoor(world, near, !world.doors[near]!.open, fighter, emit);
-  }
-  if (near < 0 && wish.use && turretNear(world, fighter)) {
+  if (wish.use && !handle(world, fighter, emit) && turretNear(world, fighter)) {
     seat = world.turret!;
     mount(seat, fighter);
     emit({ type: "swap", who: fighter });
@@ -893,6 +896,28 @@ function act(
   }
 }
 
+/** Ouvre ou ferme la porte, ou appuie sur le bouton, devant soi ; faux s'il n'y en a pas */
+function handle(world: World, fighter: Fighter, emit: Emit): boolean {
+  const { doors, works } = world;
+  const door = doorAt(doors, fighter.body);
+  if (door >= 0) {
+    setDoor(world, door, !doors[door]!.open, fighter, emit);
+    return true;
+  }
+  const button = buttonAt(world, fighter);
+  if (button >= 0) {
+    return setSwitch(
+      ...([world, button, !works!.switches[button]!.on] as const),
+      ...([fighter, emit] as const),
+    );
+  }
+  const leaf = leafAt(world, fighter);
+  if (leaf >= 0) {
+    setLeaf(world, leaf, works!.movers[leaf]!.want === 0, emit);
+  }
+  return leaf >= 0;
+}
+
 /** Un tir dans le ventre repousse, pendant que l'animation le plie en deux */
 function recoil(
   out: PlayerInput,
@@ -930,6 +955,7 @@ function shoot(world: World, by: Fighter, emit: Emit): void {
   emit({ type: "shot", by, hit, down });
   tryChain(world, by, sight, hit?.t ?? def.range, emit);
   tryPulley(world, by, sight, hit?.t ?? def.range, emit);
+  shootSwitches(world, by, sight, hit?.t ?? def.range, emit);
   shootGlass(world, sight, hit?.t ?? def.range, emit);
   shootProps(world, sight, hit?.t ?? def.range, emit);
   shootMines(world, sight, hit?.t ?? def.range, emit);

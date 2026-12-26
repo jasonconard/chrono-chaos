@@ -186,6 +186,11 @@ export class LocalPlayer {
         this.kick.yaw.push(this.rng() < 0.5 ? -JOLT.side : JOLT.side);
       }
     }
+    if (event.type === "warp" && event.who === me) {
+      // (il regarde vers la sortie, et la vue y est d'un coup)
+      this.input.yaw = me.body.yaw;
+      this.remember();
+    }
     this.emit(event);
   };
 

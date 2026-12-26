@@ -84,9 +84,10 @@ export interface Mover {
   readonly block: Moving;
   /** Où elle en est : 0, fermée ou à quai ; 1, ouverte ou arrivée */
   k: number;
-  /** Où elle va */
+  /** Où elle va ; et ce qu'on lui demande, qu'elle fera dès que personne ne gêne */
   goal: 0 | 1;
-  /** Le temps avant de repartir (s) */
+  want: 0 | 1;
+  /** Le temps avant de repartir, ou de se refermer (s) */
   rest: number;
 }
 

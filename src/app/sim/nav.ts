@@ -1,6 +1,7 @@
 import { BODY, surfaceAt } from "./collide";
 import type { Block } from "./room";
 import { findVault } from "./vault";
+import { type Guard, type Link, NO_WAYS, type Ways } from "./ways";
 
 /** Côté d'une case (m) */
 const CELL = 0.5;
@@ -18,6 +19,8 @@ const WAYS = [
 ];
 /** Ce qu'on garde entre soi et une eau profonde (m) */
 const SHY = 0.4;
+/** Marcher sur un téléporteur ou un tremplin sans le vouloir : autant de détour (m) */
+const SHUN = 6;
 /** Côté d'un carreau où l'on range les blocs, et de combien il déborde (m) */
 const TILE = 4;
 const AROUND = 3;
@@ -50,6 +53,10 @@ export class Nav {
   private readonly cells: readonly number[];
   /** Les passages par une fenêtre ou une rambarde : d'une case à une autre */
   private readonly vaults = new Map<number, number[]>();
+  /** Les mécanismes : passages, portes en travers, et endroits à éviter, par case */
+  private readonly links = new Map<number, { to: number; link: Link }[]>();
+  private readonly guards = new Map<number, Guard>();
+  private readonly pads = new Map<number, number>();
   // Réutilisés à chaque recherche
   private readonly cost: Float32Array;
   private readonly from: Int32Array;
@@ -61,8 +68,10 @@ export class Nav {
     private readonly leap = DROP,
     /** Les sols d'où l'on part ; sans lui, tous ceux du niveau le plus bas */
     private readonly home?: (x: number, y: number, z: number) => boolean,
+    ways: Ways = NO_WAYS,
   ) {
-    const blocks = all.filter(({ edge }) => edge !== "beyond");
+    // (ce qui bouge n'est ni un sol ni un mur : ce sont des passages)
+    const blocks = all.filter(({ edge, sweep }) => edge !== "beyond" && !sweep);
     const min = (k: 0 | 2) => Math.min(...blocks.map((b) => b.min[k]));
     const max = (k: 0 | 2) => Math.max(...blocks.map((b) => b.max[k]));
     this.x0 = min(0);
@@ -89,6 +98,7 @@ export class Nav {
     this.cost = new Float32Array(count);
     this.rank = new Float32Array(count);
     this.from = new Int32Array(count);
+    this.join(ways);
     this.cells = this.keepReachable(blocks);
     this.linkVaults(around);
   }
@@ -125,6 +135,11 @@ export class Nav {
     return this.vaults.get(from)?.includes(to) ?? false;
   }
 
+  /** Pour aller de l'une à l'autre, il faut prendre ce mécanisme ; nul sinon */
+  linkAt(from: number, to: number): Link | null {
+    return this.links.get(from)?.find((one) => one.to === to)?.link ?? null;
+  }
+
   /** Une case libre au hasard ; `pick` : de 0 à 1 */
   anywhere(pick: () => number): number {
     return this.cells[Math.floor(pick() * this.cells.length)] ?? 0;
@@ -138,7 +153,8 @@ export class Nav {
     if (start < 0 || goal < 0) {
       return false;
     }
-    const { cost, from, rank, heap } = this;
+    const { cost, from, rank, heap, links, pads } = this;
+    const guess = this.guessTo(goal);
     cost.fill(Infinity);
     heap.length = 0;
     cost[start] = 0;
@@ -159,15 +175,21 @@ export class Nav {
         if (total < cost[next]! - 1e-6) {
           cost[next] = total;
           from[next] = cell;
-          const left = Math.hypot(
-            this.x(next) - this.x(goal),
-            this.z(next) - this.z(goal),
-          );
-          rank[next] = total + left;
+          rank[next] = total + guess(next);
           this.push(next);
         }
       };
-      this.eachNext(cell, visit);
+      this.eachNext(cell, (next, length) => {
+        if (!this.barred(next)) {
+          const stray = pads.has(next) && next !== goal;
+          visit(next, length + (stray ? SHUN : 0));
+        }
+      });
+      for (const { to, link } of links.get(cell) ?? []) {
+        if (link.open()) {
+          visit(to, link.cost);
+        }
+      }
       this.vaults
         .get(cell)
         ?.forEach((next) => visit(next, this.gap(cell, next) + EFFORT));
@@ -175,23 +197,100 @@ export class Nav {
     return false;
   }
 
-  /** Depuis (ax, ay, az), on peut marcher tout droit, sans mur, marche haute ni vide */
+  /**
+   * Depuis (ax, ay, az), on peut marcher tout droit, sans mur, marche haute ni vide, ni
+   * passer sur un téléporteur
+   */
   straight(ax: number, ay: number, az: number, bx: number, bz: number) {
     const steps = Math.ceil(Math.hypot(bx - ax, bz - az) / (CELL / 2));
     let before = this.heightAt(ax, az, ay);
+    const [start, end] = [this.padAt(ax, az, ay), this.padAt(bx, bz, ay)];
     for (let i = 1; i <= steps; i++) {
       const k = i / steps;
-      const next = this.heightAt(
-        ax + (bx - ax) * k,
-        az + (bz - az) * k,
-        before,
-      );
-      if (!(Math.abs(next - before) <= BODY.stride)) {
+      const [x, z] = [ax + (bx - ax) * k, az + (bz - az) * k];
+      const cell = this.under(this.column(x, z), before);
+      const next = cell < 0 ? NaN : this.heights[cell]!;
+      if (!(Math.abs(next - before) <= BODY.stride) || this.barred(cell)) {
+        return false;
+      }
+      const pad = this.pads.get(cell);
+      if (pad !== undefined && pad !== start && pad !== end) {
         return false;
       }
       before = next;
     }
     return !Number.isNaN(before);
+  }
+
+  private padAt(x: number, z: number, y: number): number | undefined {
+    return this.pads.get(this.under(this.column(x, z), y));
+  }
+
+  /** Une porte qu'on n'ouvre pas soi-même est fermée ici */
+  private barred(cell: number): boolean {
+    return this.guards.get(cell)?.shut() ?? false;
+  }
+
+  /** Ce qui reste jusqu'au but, au moins : tout droit, ou par un mécanisme */
+  private guessTo(goal: number): (cell: number) => number {
+    const [gx, gz] = [this.x(goal), this.z(goal)];
+    const ways = [...this.links].flatMap(([cell, list]) =>
+      list
+        .filter(({ link }) => link.open())
+        .map(({ to, link }) => ({
+          ...{ x: this.x(cell), z: this.z(cell) },
+          more: link.cost + Math.hypot(this.x(to) - gx, this.z(to) - gz),
+        })),
+    );
+    return (cell) => {
+      const [x, z] = [this.x(cell), this.z(cell)];
+      let least = Math.hypot(x - gx, z - gz);
+      for (const way of ways) {
+        least = Math.min(least, Math.hypot(x - way.x, z - way.z) + way.more);
+      }
+      return least;
+    };
+  }
+
+  /** Range les mécanismes par case */
+  private join({ links, guards, pads }: Ways): void {
+    for (const link of links) {
+      const [from, to] = [link.from, link.to].map(({ x, y, z }) =>
+        this.near(x, y, z),
+      ) as [number, number];
+      if (from >= 0 && to >= 0 && from !== to) {
+        this.links.set(from, [...(this.links.get(from) ?? []), { to, link }]);
+      }
+    }
+    if (guards.length + pads.length === 0) {
+      return;
+    }
+    const half = CELL / 2;
+    this.heights.forEach((y, cell) => {
+      if (Number.isNaN(y)) {
+        return;
+      }
+      const [x, z] = [this.x(cell), this.z(cell)];
+      const guard = guards.find(
+        ({ min, max }) =>
+          x >= min[0] - half &&
+          x < max[0] + half &&
+          z >= min[2] - half &&
+          z < max[2] + half &&
+          Math.abs(y - min[1]) < BODY.stride,
+      );
+      if (guard) {
+        this.guards.set(cell, guard);
+      }
+      const pad = pads.findIndex(
+        (one) =>
+          Math.hypot(x - one.x, z - one.z) < one.wide + half &&
+          Math.abs(y - one.y) < BODY.stride,
+      );
+      if (pad >= 0) {
+        this.pads.set(cell, pad);
+      }
+    });
   }
 
   private column(x: number, z: number): number {
@@ -344,12 +443,14 @@ export class Nav {
       const zone = [cell];
       seen[cell] = 1;
       for (let n = 0; n < zone.length; n++) {
-        this.eachNext(zone[n]!, (next) => {
+        const reach = (next: number) => {
           if (!seen[next]) {
             seen[next] = 1;
             zone.push(next);
           }
-        });
+        };
+        this.eachNext(zone[n]!, reach);
+        this.links.get(zone[n]!)?.forEach(({ to }) => reach(to));
       }
       if (zone.length > queue.length) {
         queue.splice(0, queue.length, ...zone);
