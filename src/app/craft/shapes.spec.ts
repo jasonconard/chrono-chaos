@@ -110,19 +110,28 @@ const HOLLOW: Readonly<Record<string, number>> = {
   ...{ "alley/banc-marbre": 0.45, "alley/table-bois": 0.85 },
   ...{ "alley/cuisiniere": 0.6, "alley/etabli": 1, "alley/potager": 0.4 },
   ...{ "alley/lanterneau": 0.4, "alley/table-echecs": 0.7 },
+  ...{ "planet/table": 0.76, "planet/etagere": 1.4 },
+  ...{ "planet/carte-sable": 0.88, "planet/console-alien": 1.14 },
+  ...{ "planet/siege-alien": 0.3, "planet/velo-dynamo": 0.06 },
+  ...{ "planet/panneau": 2.2, "planet/cote": 2.5, "planet/pancarte": 1.3 },
   ...{ "alley/transat": 0.21, "alley/lit-camp": 0.54, "alley/pancarte": 1.3 },
 };
 /** Pas au milieu de sa boîte : où viser, et par où passer (m) */
 const AIM: Readonly<Record<string, readonly [x: number, z: number]>> = {
   ...{ "alley/antenne": [0, 0], "alley/girouette-chat": [0, 0] },
   "alley/bidons": [0.2, 0.24],
+  ...{ "planet/mat": [0, 0], "planet/dard": [0, 0] },
 };
+/** On passe dessous, ou on entre dedans : seuls ses bords arrêtent */
+const ARCHES: ReadonlySet<string> = new Set([
+  ...["planet/cote", "planet/debris-coque"],
+]);
 const middle = (piece: string, [x0, , z0, x1, , z1]: Six) =>
   AIM[piece] ?? ([(x0 + x1) / 2, (z0 + z1) / 2] as const);
 
 describe("les formes des objets solides", () => {
   it("arrêtent un corps de chaque côté, ou le font monter dessus", () => {
-    for (const [piece] of SOLID) {
+    for (const [piece] of SOLID.filter(([one]) => !ARCHES.has(one))) {
       const [x0, , z0, x1, , z1] = seen(piece);
       const [mx, mz] = middle(piece, seen(piece));
       for (const way of WAYS) {

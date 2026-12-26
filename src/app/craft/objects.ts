@@ -3,6 +3,7 @@ import { EXTRAS } from "./extras";
 import { type Row, type Rows, against, hung, top } from "./object-rows";
 import { CASTLE_ROWS } from "./objects-castle";
 import { ALLEY_ROWS } from "./objects-alley";
+import { PLANET_ROWS } from "./objects-planet";
 import { VILLA_ROWS } from "./objects-manor";
 import { TOWER_ROWS } from "./objects-tower";
 import { type Box, SHAPES } from "./shapes";
@@ -175,6 +176,7 @@ export const OBJECTS: readonly ObjectSpec[] = [
   ...specsOf(CASTLE_ROWS, "castle"),
   ...specsOf(VILLA_ROWS, "manor"),
   ...specsOf(ALLEY_ROWS, "alley"),
+  ...specsOf(PLANET_ROWS, "planet"),
   ...EXTRAS,
 ];
 

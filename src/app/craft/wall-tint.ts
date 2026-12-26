@@ -35,6 +35,12 @@ const MEANS: Readonly<Record<string, string>> = {
   ...{ "manor/dungeon": "#5b5660", "manor/soil": "#4a382e" },
   ...{ "manor/leafy": "#5b7a56", "manor/batsb": "#4a5a86" },
   ...{ "manor/tartan": "#694233", "manor/kids": "#93a4b4" },
+  // La Planète K
+  ...{ "planet/form": "#aba495", "planet/formd": "#6e6a68" },
+  ...{ "planet/concrete": "#a29682", "planet/vaultw": "#7f878b" },
+  ...{ "planet/tarpw": "#868152", "planet/hull": "#618d93" },
+  ...{ "planet/ribs": "#748585", "planet/ribsd": "#5a4b55" },
+  ...{ "planet/flesh": "#714966", "planet/strata": "#c46942" },
   // Bourbon Alley
   ...{ "alley/brick": "#81403a", "alley/brick2": "#6d4f41" },
   ...{ "alley/brick3": "#53505e", "alley/brickp": "#c7b697" },
@@ -54,6 +60,7 @@ const LAID: Readonly<Record<Exclude<Laid, "standing">, readonly string[]>> = {
     ..."brick brick2 brick3 brickp brickc subway"
       .split(" ")
       .map((cell) => `alley/${cell}`),
+    ...["planet/form", "planet/formd", "planet/vaultw", "planet/strata"],
   ],
   blocks: [
     ..."ashlar keep field dungeon limestone tower mossy"
@@ -73,6 +80,9 @@ const LAID: Readonly<Record<Exclude<Laid, "standing">, readonly string[]>> = {
     ..."marble plaster mould stripes damask flowers deco velvet satin tilew"
       .split(" ")
       .map((cell) => `alley/${cell}`),
+    ..."concrete tarpw hull ribs ribsd flesh"
+      .split(" ")
+      .map((cell) => `planet/${cell}`),
   ],
 };
 const laidOf = (cell: string): Laid =>

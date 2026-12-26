@@ -166,12 +166,33 @@ const ALLEY: Readonly<Record<string, string>> = {
   lane: "benne poubelles caisses tonneaux bidons chat gamelles flaque plaque-egout herbes grille-aeration bouche-incendie",
   roof: "chateau-eau pigeonnier verriere lanterneau mitrons tourelle aeration antenne girouette-chat potager bal-chats table-echecs transat parasol lit-camp caisse-assise pigeon panneau-toit",
 };
+/** Et pour la Planète K, sans les « planet/ » */
+const PLANET: Readonly<Record<string, string>> = {
+  bunker:
+    "armoires caisse-munitions fut bidon radio generateur citerne ratelier etagere tabouret",
+  mess: "table tabouret etagere distributeur citerne caisse-munitions bidon chateaux",
+  dorm: "lits armoires tabouret tapis caisse-munitions radio velo-dynamo trou",
+  store:
+    "ratelier etagere fut caisse-munitions bidon generateur citerne armoires",
+  command:
+    "radio carte-sable console-brulee armoires generateur tabouret distributeur caisse-munitions",
+  hull: "console-alien siege-alien caisse-alien cocon oeuf ecran-alien hublot glyphes moteur",
+  nest: "cocon oeuf reacteur caisse-alien hamac-alien glyphes siege-alien",
+  bridge:
+    "console-alien console-brulee siege-alien ecran-alien caisse-alien hublot glyphes",
+  cave: "cristaux eclats caillou cairn vertebre petit-parasol tuyaux langues oeuf",
+  desert:
+    "parasol petit-parasol langues tuyaux touffe cairn caillou crane cote vertebre eclats dard debris-coque panneau",
+  slab: "sacs herisson barbeles ventilation mat fut caisse-munitions bidon panneau",
+  deck: "debris-coque oeil-mort dard cocon caisse-alien eclats oeuf",
+};
 const ALONE: Readonly<Record<string, string>> = {
   ...TOWN,
   ...prefixed("tower", TOWER),
   ...prefixed("castle", CASTLE),
   ...prefixed("manor", VILLA),
   ...prefixed("alley", ALLEY),
+  ...prefixed("planet", PLANET),
 };
 /** De quoi éclairer : une grande salle, puis les autres */
 const LIGHTS: Readonly<Partial<Record<Era, readonly [string, string]>>> = {
@@ -180,6 +201,7 @@ const LIGHTS: Readonly<Partial<Record<Era, readonly [string, string]>>> = {
   castle: ["castle/lustre", "castle/torche"],
   manor: ["manor/lustre", "manor/applique"],
   alley: ["alley/suspension", "alley/suspension"],
+  planet: ["planet/lampe-cage", "planet/lampe-cage"],
 };
 /** Là, pas celles de l'univers : une grande salle, puis les autres */
 const OWN_LIGHTS: Readonly<Record<string, readonly [string, string]>> = {
@@ -201,6 +223,13 @@ const OWN_LIGHTS: Readonly<Record<string, readonly [string, string]>> = {
   "alley/street": ["alley/reverbere", "alley/reverbere"],
   "alley/lane": ["alley/reverbere", "alley/reverbere"],
   "alley/roof": ["alley/reverbere", "alley/reverbere"],
+  "planet/hull": ["planet/lampe-alien", "planet/lampe-alien"],
+  "planet/nest": ["planet/lampe-alien", "planet/lampe-alien"],
+  "planet/bridge": ["planet/lampe-alien", "planet/lampe-alien"],
+  "planet/cave": ["planet/cristaux", "planet/cristaux"],
+  "planet/desert": ["planet/projecteur", "planet/projecteur"],
+  "planet/slab": ["planet/projecteur", "planet/projecteur"],
+  "planet/deck": ["planet/cristaux", "planet/cristaux"],
 };
 /** Celles qui éclairent loin */
 const WHEELS = new Set([
@@ -220,7 +249,10 @@ const MANY: ReadonlySet<string> = new Set(
     "manor/grand-pot manor/plante-geante manor/livres-tas manor/niche-crypte " +
     "alley/table-nappe alley/tabouret-bar alley/pneus alley/caisses " +
     "alley/tonneaux alley/bidons alley/poubelles alley/flaque alley/herbes " +
-    "alley/mitrons alley/aeration alley/pigeon alley/transat"
+    "alley/mitrons alley/aeration alley/pigeon alley/transat " +
+    "planet/sacs planet/fut planet/bidon planet/caisse-munitions planet/tabouret " +
+    "planet/cocon planet/oeuf planet/petit-parasol planet/langues planet/touffe " +
+    "planet/caillou planet/eclats planet/cristaux planet/herisson planet/tuyaux"
   ).split(" "),
 );
 const SEVERAL = 3;

@@ -12,8 +12,9 @@ describe("les fichiers du kit", () => {
     expect(kitFiles(["tower", "tower"], true)).toEqual([
       ...[kit, houses, "assets/kit/tower.glb"],
     ]);
-    // (un univers dont le kit n'est pas prêt)
-    expect(kitFiles(["planet"], false)).toEqual([kit]);
+    expect(kitFiles(["planet"], false)).toEqual([
+      ...[kit, "assets/kit/planet.glb"],
+    ]);
     expect(sheetFile("town")).toBe("assets/kit/western.webp");
     expect(sheetFile("tower")).toBe("assets/kit/tower.webp");
   });

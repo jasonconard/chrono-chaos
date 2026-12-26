@@ -15,6 +15,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { format } from "prettier";
 import { KITS, kitSizes } from "./kit-sizes.mjs";
 import { ALLEY_MADE, alleyShapes } from "./alley-shapes.mjs";
+import { PLANET_MADE, planetShapes } from "./planet-shapes.mjs";
 import { VILLA_MADE, villaShapes } from "./villa-shapes.mjs";
 
 /** Boîtes par objet, au plus, et ce que chacune doit rapporter (part de l'objet) */
@@ -889,6 +890,7 @@ const HAND = {
   ...CASTLE,
   ...villaShapes({ disc, feet, slant }),
   ...alleyShapes({ disc, feet }),
+  ...planetShapes({ disc }),
 };
 for (const one of Object.values(HAND)) one.boxes = apart(one.boxes);
 const all = {};
@@ -956,6 +958,7 @@ const known = {
       ...MADE.map((id) => `castle/${id}`),
       ...VILLA_MADE.map((id) => `manor/${id}`),
       ...ALLEY_MADE.map((id) => `alley/${id}`),
+      ...PLANET_MADE.map((id) => `planet/${id}`),
     ].map((id) => [
       id,
       { ...HAND[id], boxes: HAND[id].boxes.map((b) => b.map(round)) },

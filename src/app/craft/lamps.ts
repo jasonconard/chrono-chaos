@@ -84,6 +84,19 @@ export const LAMPS: Readonly<Record<string, LampSpec>> = {
   },
   "alley/applique": { up: 0, color: WARM, power: 2, reach: 8.5 },
   "alley/reverbere": { up: 4.35, color: WARM, power: 2.4, reach: 10.5 },
+  // La Planète K : les ampoules du bunker, la glande du vaisseau, les cristaux du désert
+  "planet/lampe-cage": {
+    ...{ up: -0.2, color: WARM, power: 2, reach: 8.5, hung: 0 },
+  },
+  "planet/lampe-alien": {
+    ...{ up: -0.24, color: [0.55, 1, 0.86], power: 2, reach: 8.5, hung: 0 },
+  },
+  "planet/projecteur": {
+    ...{ up: 0.6, color: [1, 0.94, 0.8], power: 2.4, reach: 10.5 },
+  },
+  "planet/cristaux": {
+    ...{ up: 0.8, color: [0.76, 0.56, 1], power: 1.5, reach: 7 },
+  },
   "manor/lampadaire": { up: 2.9, color: WARM, power: 2, reach: 9.5 },
 };
 

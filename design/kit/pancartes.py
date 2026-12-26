@@ -54,4 +54,11 @@ def alley_post(box,image):
 def alley_wall(box,image):
     """la meme plaque emaillee, au mur, quatre vis"""
     box((-.63,-.3,0),(.63,.3,.03),'blue','N'); box((-.58,-.25,.03),(.58,.25,.042),'white','N'); [box((x-.02,y-.02,.03),(x+.02,y+.02,.05),'chrome','N') for x in(-.605,.605) for y in(-.275,.275)]
-SIGNS=dict(alley=dict(pancarte=alley_post,plaque=alley_wall),manor=dict(pancarte=manor_post,plaque=manor_wall),castle=dict(pancarte=castle_post,plaque=castle_wall),western=dict(pancarte=western_post,plaque=western_wall),tower=dict(pancarte=tower_post,plaque=tower_wall))
+def planet_post(box,image):
+    """une tole claire boulonnee sur deux piquets rouilles"""
+    [box((x-.035,0,-.035),(x+.035,1.7,.035),'rust','B') for x in(-.48,.48)]; box((-.62,.96,-.03),(.62,1.6,.03),'steel'); box((-.57,1.01,-.045),(.57,1.55,.045),'white')
+    [box((x-.02,y-.02,-.06),(x+.02,y+.02,.06),'rust') for x in(-.595,.595) for y in(.99,1.57)]
+def planet_wall(box,image):
+    """la meme tole, au mur, bordee de rouille"""
+    box((-.64,-.31,0),(.64,.31,.03),'rust','N'); box((-.59,-.26,.03),(.59,.26,.045),'white','N'); [box((x-.02,y-.02,.03),(x+.02,y+.02,.055),'steel','N') for x in(-.615,.615) for y in(-.285,.285)]
+SIGNS=dict(planet=dict(pancarte=planet_post,plaque=planet_wall),alley=dict(pancarte=alley_post,plaque=alley_wall),manor=dict(pancarte=manor_post,plaque=manor_wall),castle=dict(pancarte=castle_post,plaque=castle_wall),western=dict(pancarte=western_post,plaque=western_wall),tower=dict(pancarte=tower_post,plaque=tower_wall))
