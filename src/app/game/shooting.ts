@@ -547,7 +547,7 @@ export class Shooting {
     keep: number,
   ): void {
     const { me } = this.world;
-    this.hands.root.visible = me.alive && !me.sick && !screenOf(this.world, me);
+    this.hands.show(me.alive && !me.sick && !screenOf(this.world, me));
     this.hands.update(dt, by, me.weapon, keep);
     // (une main sur l'obstacle : l'arme se baisse)
     this.hands.root.position.y = -0.16 * vaulting(me.body.stance);
@@ -1651,7 +1651,7 @@ export class Shooting {
     const { by, who, def } = blow;
     this.troupe.hideAllies();
     this.haptics.stop();
-    this.hands.root.visible = false;
+    this.hands.show(false);
     this.arc.root.visible = false;
     for (const one of [by, who]) {
       const actor = this.troupe.actor(one);

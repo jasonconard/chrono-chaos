@@ -19,7 +19,7 @@ import { disposeTree } from "./dispose";
 import { Carrier, WeaponMotion } from "./weapon-motion";
 
 /** Place de la poignée devant l'œil (m), comme dans design/viewmodels */
-const HOLD = { x: 0.128, y: -0.178, z: -0.35 } as const;
+export const HOLD = { x: 0.128, y: -0.178, z: -0.35 } as const;
 /**
  * L'arme est dessinée réduite et plus près de l'œil : même image, mais elle reste
  * dans le corps du joueur et ne traverse donc jamais un mur.
@@ -38,7 +38,11 @@ export class WeaponView {
   private readonly mixer: AnimationMixer;
   private readonly actions = new Map<string, AnimationAction>();
   private readonly flash = muzzleFlash();
-  private readonly light = new PointLight("#ffb45a", 0, 9, 1.6);
+  /**
+   * L'éclair d'un tir. Une seule pour les deux mains, et à part de l'arme : une lumière
+   * qu'on cache fait refaire toutes les matières de la scène, et le jeu se fige.
+   */
+  readonly light = new PointLight("#ffb45a", 0, 9, 1.6);
   private readonly muzzle: Object3D;
   private lit = 0;
 
@@ -58,11 +62,6 @@ export class WeaponView {
     this.muzzle = model.getObjectByName("muzzle") ?? model;
     this.muzzle.add(this.flash);
     this.root.add(model);
-    // (une seule lumière pour les deux mains)
-    if (side > 0) {
-      this.root.add(this.light);
-    }
-    this.light.position.set(0, 0.3, -1.2);
     this.mixer = new AnimationMixer(model);
     for (const clip of clips) {
       const action = this.mixer.clipAction(clip);
@@ -119,7 +118,7 @@ export class WeaponView {
     this.light.intensity = this.lit > 0 ? 14 : 0;
   }
 
-  /** Cache l'arme mais garde sa lumière : la retirer ferait refaire les matériaux */
+  /** Cache l'arme seule */
   show(on: boolean): void {
     this.model.visible = on;
   }

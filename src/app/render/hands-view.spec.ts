@@ -1,5 +1,6 @@
+import { Group, Light, PointLight } from "three/webgpu";
 import { PAIR, REVOLVER, createWeapon, handOf } from "../sim/weapon";
-import { dipOf } from "./hands-view";
+import { HandsView, dipOf } from "./hands-view";
 
 describe("mains", () => {
   it("tirent tour à tour avec la paire, la droite d'abord", () => {
@@ -18,5 +19,26 @@ describe("mains", () => {
     expect(at(0.01)).toBeLessThan(0.01);
     expect(at(0)).toBe(0);
     expect(dipOf({ ...createWeapon(REVOLVER), reloading: 0.7 })).toBe(0);
+  });
+
+  it("gardent leur lumière en disparaissant : la scène en compte toujours autant", () => {
+    const view = () => ({ root: new Group(), light: new PointLight() });
+    const [right, left] = [view(), view()];
+    const hands = Reflect.construct(HandsView, [
+      ...[right, left, view(), view(), view(), view()],
+    ]) as HandsView;
+    const lights = () => {
+      let count = 0;
+      hands.root.traverseVisible(
+        (one) => (count += one instanceof Light ? 1 : 0),
+      );
+      return count;
+    };
+    expect(lights()).toBe(1);
+    right.light.intensity = 14;
+    hands.show(false);
+    expect(lights()).toBe(1);
+    expect(right.light.intensity).toBe(0);
+    expect(right.root.parent!.visible).toBe(false);
   });
 });

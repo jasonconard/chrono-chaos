@@ -12,7 +12,7 @@ import type { Arsenal } from "./arsenal";
 import { BowView } from "./bow-view";
 import { GunView } from "./gun-view";
 import type { Carrier } from "./weapon-motion";
-import { WeaponClip, WeaponView } from "./weapon-view";
+import { HOLD, SHRINK, WeaponClip, WeaponView } from "./weapon-view";
 
 /** Temps pour sortir les deux armes de l'écran, et pour les y ramener (s) */
 const DIP = 0.35;
@@ -38,6 +38,8 @@ export class HandsView {
   private last: WeaponView;
   /** Celui des deux pistolets qui vient de tirer */
   private shot: GunView;
+  /** Tout ce qui se voit ; `root` et sa lumière, eux, restent toujours affichés */
+  private readonly arms = new Group();
   private readonly mirror = new Group();
   private held: Weapon["def"] | null = null;
 
@@ -54,8 +56,11 @@ export class HandsView {
     this.shot = gun;
     this.mirror.scale.x = -1;
     this.mirror.add(twin.root);
-    this.root.add(right.root, left.root, bow.root, sling.root, gun.root);
-    this.root.add(this.mirror);
+    this.arms.add(right.root, left.root, bow.root, sling.root, gun.root);
+    this.arms.add(this.mirror);
+    right.light.position.set(HOLD.x, HOLD.y + 0.3, HOLD.z - 1.2);
+    right.light.position.multiplyScalar(SHRINK);
+    this.root.add(this.arms, right.light);
   }
 
   static async load(folder: string, arsenal: Arsenal): Promise<HandsView> {
@@ -113,6 +118,14 @@ export class HandsView {
     }
     this.last = handOf(weapon) === "R" ? this.right : this.left;
     this.last.fire();
+  }
+
+  /** Mort, contaminé, devant un écran : plus de mains, mais toujours autant de lumières */
+  show(on: boolean): void {
+    this.arms.visible = on;
+    if (!on) {
+      this.right.light.intensity = 0;
+    }
   }
 
   /** `keep` : part de l'image gardée par le zoom ; l'arme, elle, ne grossit pas */
