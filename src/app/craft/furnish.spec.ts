@@ -162,6 +162,15 @@ describe("meubler", () => {
     30_000,
   );
 
+  it("ne laisse qu'une lampe entre les serveurs : les allées sont sombres", () => {
+    for (const seed of [1, 2, 3]) {
+      const big = room({ w: 12, d: 10, dress: "tower/servers" });
+      const { things = [] } = furnish(big, 0, seed, PLENTY);
+      const lamps = things.filter(({ piece }) => LAMPS[piece]);
+      expect(lamps).toHaveLength(1);
+    }
+  });
+
   it("mêmes entrées, même résultat ; une autre graine, un autre", () => {
     const plan = room();
     expect(furnish(plan, 0, 3, PLENTY)).toEqual(furnish(plan, 0, 3, PLENTY));

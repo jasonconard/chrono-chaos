@@ -45,12 +45,12 @@ export function berths(lattice: Lattice, spot: Place): boolean {
   return empty && landings(lattice, spot);
 }
 
-/** On descend d'au moins un côté : un sol, et pas de mur entre les deux */
+/** On descend d'au moins un côté : un sol, et rien entre les deux, ou une vitre à briser */
 function landings(lattice: Lattice, { x, z, level = 0 }: Place): boolean {
   const passes = (axis: "x" | "z", i: number, j: number) => {
     const { kind } = lattice.edge(level, axis, i, j);
     const low = kind === "none" || kind === "rail" || kind === "parapet";
-    return low || isDoorway(kind);
+    return low || kind === "curtain" || isDoorway(kind);
   };
   return [-1, 0].some(
     (k) =>

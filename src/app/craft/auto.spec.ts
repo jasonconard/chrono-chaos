@@ -148,7 +148,8 @@ describe("placer les points tout seul", () => {
       ...{ angle: [12, 12], escalier: [10, 3], hall: [20, 2] },
       ...{ cour: [30, 12], cave: [30, 2] },
     };
-    for (const { id, stamp, sunk } of MODULES) {
+    const town = MODULES.filter(({ id }) => id in spots);
+    for (const { id, stamp, sunk } of town) {
       const [x, z] = spots[id]!;
       const level = sunk ? -1 : 0;
       // (dans la longueur : deux cases libres à chaque bout de l'escalier)

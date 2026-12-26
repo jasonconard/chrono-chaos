@@ -1,8 +1,11 @@
 import type { Block } from "../sim/room";
+import type { Blueprint, Horizon } from "./blueprint";
+import { type Dress, dressOf } from "./dresses";
 import type { Kit, KitPart } from "./kit";
 import { GROUND, type Grid, type Lattice } from "./lattice";
 import type { Placed } from "./place-pieces";
 import { isUpper } from "./relief";
+import { horizonOf } from "./rims";
 import { outdoors } from "./storeys";
 
 /** Le haut de la lisse du dessus, et l'épaisseur du bloc (m) : on la chevauche */
@@ -125,16 +128,34 @@ export function fenceBlocks(lattice: Lattice): Block[] {
   }));
 }
 
+const URBAN: ReadonlySet<Horizon> = new Set<Horizon>([
+  "tower",
+  "avenue",
+  "alley",
+]);
+const YARD = dressOf({ dress: "yard" });
+const RAILED: Dress = {
+  ...YARD,
+  paints: { ...YARD.paints, iron: ["iron", "#59616c"] },
+};
+
+/** Du bois au ranch, une grille de fer en ville (railing.ts) */
+export const fenceKind = (plan: Pick<Blueprint, "mood">) =>
+  URBAN.has(horizonOf(plan)) ? "grille" : "cloture";
+export const fenceDress = (plan: Pick<Blueprint, "mood">): Dress =>
+  URBAN.has(horizonOf(plan)) ? RAILED : YARD;
+
 /** Où se posent ses morceaux : des lisses à chaque mètre, un poteau à chaque bout */
 export function fencePieces(
   lattice: Pick<Grid, GridUse>,
 ): Pick<Placed, "piece" | "x" | "y" | "z" | "turn">[] {
   const rails: Pick<Placed, "piece" | "x" | "y" | "z" | "turn">[] = [];
+  const kind = fenceKind(lattice.plan);
   const posts = new Map<string, (typeof rails)[number]>();
   const post = (x: number, y: number, z: number) => {
     const key = `${x},${z},${Math.round(y / SAME)}`;
     if (!posts.has(key)) {
-      posts.set(key, { piece: "cloture-poteau", x, y, z, turn: 0 });
+      posts.set(key, { piece: `${kind}-poteau`, x, y, z, turn: 0 });
     }
   };
   for (const { x, z, along, from, to } of metresOf(lattice)) {
@@ -144,7 +165,7 @@ export function fencePieces(
     const rise = Math.round(100 * (end - y));
     const [far, deep] = along === "x" ? [x + 1, z] : [x, z + 1];
     rails.push({
-      ...{ piece: `cloture-lisses:${rise}`, x, y, turn },
+      ...{ piece: `${kind}-lisses:${rise}`, x, y, turn },
       z: along === "x" ? z : deep,
     });
     post(x, from, z);

@@ -168,7 +168,8 @@ export const SCENERY = {
       { name: "piano", from: [at(-17.4, 1.5, 11.4)], reach: 7 },
       { name: "crowd", from: [at(13, 1.2, 10.5)], reach: 4 },
       // La fontaine, et la salle des serveurs qui ronronne
-      { name: "brew", from: [at(-1, 5, -10), at(2.7, 0.8, 0)], reach: 2.4 },
+      { name: "brew", from: [at(-1, 5, -10)], reach: 2.4 },
+      { name: "fans", from: [at(2.7, 0.8, 0)], reach: 3 },
     ],
     sounds: FLOORS,
   },

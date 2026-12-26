@@ -112,6 +112,16 @@ export function isLitAt(px: number, py: number, layout: Layout): boolean {
   );
 }
 
+/** Où sont, dans l'image, les voyants qui clignotent ; nul : cette carte n'en a pas */
+export function blinksIn(
+  layout: Layout,
+): readonly [x: number, y: number, w: number, h: number] | null {
+  // (deux dessins de baies de serveurs, côte à côte : cells-tower.ts)
+  return layout.at.tower
+    ? [...cellAt("tower/rack", layout), 2 * TILE, TILE]
+    : null;
+}
+
 /** Cette image a-t-elle tout ce qu'il faut pour ces univers ? */
 export const covers = ({ at }: Layout, eras: readonly Era[]): boolean =>
   eras.every((era) => at[era] || !KITS[era]);

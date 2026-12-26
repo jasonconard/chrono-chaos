@@ -109,8 +109,8 @@ function front(): Stamp {
       flights: [{ x: 2, z: 0, to: "e" }],
       gadgets: [
         {
-          ...{ id: 1, kind: "platform", x: 1, z: 6.2, level: 1 },
-          end: { x: 9, z: 6.2, level: 1 },
+          ...{ id: 1, kind: "platform", x: 1, z: 6, level: 1 },
+          end: { x: 9, z: 6, level: 1 },
         },
       ],
     },
@@ -207,7 +207,7 @@ export const TOWER_MODULES: readonly Module[] = [
     ),
   },
   { ...{ id: "tower/ascenseur", name: "Ascenseur" }, stamp: lift() },
-  { ...{ id: "tower/facade", name: "Façade vitrée" }, stamp: front() },
+  { ...{ id: "tower/facade", name: "Façade" }, stamp: front() },
   {
     ...{ id: "tower/serveurs", name: "Serveurs" },
     // (une seule lampe : les allées restent sombres)

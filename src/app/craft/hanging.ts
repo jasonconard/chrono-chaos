@@ -1,6 +1,6 @@
 import { BODY } from "../sim/collide";
 import type { Block } from "../sim/room";
-import { type Place, STOREY, type Side, type Where } from "./blueprint";
+import { DECK, type Place, STOREY, type Side, type Where } from "./blueprint";
 import { shiftOf } from "./build-room";
 import type { Lattice } from "./lattice";
 import type { HungKind } from "./gadget-kinds";
@@ -47,6 +47,21 @@ const holds = ({ min, max }: Block, x: number, y: number, z: number) =>
   z > min[2] &&
   z < max[2];
 
+/** On s'y tient : sur un sol, ou sur une plateforme qui s'y arrête */
+const reached = (lattice: Lattice, level: number, i: number, j: number) =>
+  stands(lattice, level, i, j) ||
+  !!lattice.plan.gadgets?.some(
+    ({ kind, end, ...start }) =>
+      kind === "platform" &&
+      [start, end].some(
+        (stop) =>
+          stop &&
+          (stop.level ?? 0) === level &&
+          Math.abs(i + 0.5 - stop.x) < DECK.wide / 2 &&
+          Math.abs(j + 0.5 - stop.z) < DECK.wide / 2,
+      ),
+  );
+
 /** Dit si ce mur tient encore ce qu'on y a accroché, et si on l'atteint */
 export function hangsIn(
   blocks: readonly Block[],
@@ -88,7 +103,7 @@ export function hangsIn(
     return (
       backed &&
       clear &&
-      (kind === "target" || kind === "camera" || stands(lattice, level, i, j))
+      (kind === "target" || kind === "camera" || reached(lattice, level, i, j))
     );
   };
 }

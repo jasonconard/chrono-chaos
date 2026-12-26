@@ -417,6 +417,38 @@ function fire() {
   return loop(out, 7.8);
 }
 const brew = () => loop(real("chaudron-591151", 2, 9)(), 6.4);
+/** Une salle de serveurs : le souffle des ventilateurs, le bourdon du courant, un disque */
+function fans() {
+  const [seconds, extra] = [7, 1];
+  const parts = [
+    [150, 0.9, 0.9],
+    [430, 2.2, 0.5],
+    [1150, 1.6, 0.2],
+  ].map(([frequency, q, gain]) => ({ run: filter(), frequency, q, gain }));
+  const out = make(seconds + extra, (t) => {
+    const noise = hiss();
+    const air = parts.reduce(
+      (sum, { run, frequency, q, gain }) =>
+        sum + run(noise, frequency, q).band * gain,
+      0,
+    );
+    // (deux ventilateurs qui ne tournent pas tout à fait pareil : ils battent lentement)
+    const whirr = Math.sin(TAU * 196 * t) + Math.sin(TAU * 196.5 * t);
+    const mains = Math.sin(TAU * 100 * t) + 0.4 * Math.sin(TAU * 200 * t);
+    return air + 0.05 * whirr + 0.07 * mains;
+  });
+  for (let at = 0.4; at < seconds; at += between(0.5, 1.6)) {
+    const run = filter();
+    const tick = make(0.05, (t) => {
+      const crackle = run(hiss(), 1900, 3).band;
+      return crackle * swell(t, 0.05, 0.004, 0.04);
+    });
+    for (let k = 0; k < 4; k++) {
+      add(out, tick, at + k * between(0.05, 0.09), 0.18);
+    }
+  }
+  return loop(out, seconds);
+}
 const owl = real("hibou-465697", 0.15, 4.2, "highpass=f=200,lowpass=f=3000");
 /** Très loin : sans aigus, avec l'écho de la vallée */
 const wolf = () =>
@@ -431,7 +463,7 @@ const cow = real("vache-59245", 0, 1.71, "lowpass=f=2600");
 const goose = real("oie-805297", 0.02, 0.6, "lowpass=f=5000");
 const portcullis = real("herse-336888", 5.53, 8.2, "lowpass=f=3200");
 
-const LOOPS = { wind, piano, crowd, fire, brew };
+const LOOPS = { wind, piano, crowd, fire, brew, fans };
 const PASSING = {
   ...{ gust, doors, wood, bell, train, horse, crow, sign },
   ...{ owl, wolf, drip, cow, goose, portcullis },

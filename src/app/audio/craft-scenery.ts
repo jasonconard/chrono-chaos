@@ -19,6 +19,9 @@ const HUMS: Readonly<Record<string, Voice>> = {
   comptoir: { name: "crowd", reach: 5, up: 1.2 },
   soufflet: { name: "fire", reach: 3, up: 0.8 },
   enclume: { name: "fire", reach: 3, up: 0.8 },
+  "tower/serveurs": { name: "fans", reach: 5, up: 1 },
+  "tower/fontaine": { name: "brew", reach: 5, up: 0.8 },
+  "tower/aquarium": { name: "brew", reach: 2, up: 1 },
 };
 
 /** Les bêtes, de temps en temps ; la poule emprunte la voix de l'oie du château */
