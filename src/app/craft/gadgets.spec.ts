@@ -271,9 +271,9 @@ describe("les mécanismes d'une carte", () => {
     };
     expect(add(many, "plate", at(20, 20))).toEqual({ refused: "most" });
     const ids = added(RESSORTS, "plate", at(28, 15)).one.id;
-    expect(ids).toBe(14);
+    expect(ids).toBe(21);
     const less = removeGadget(RESSORTS, 0);
-    expect(less.gadgets).toHaveLength(12);
+    expect(less.gadgets).toHaveLength(19);
     expect(less.wires!.some((wire) => "to" in wire && wire.to === 1)).toBe(
       false,
     );

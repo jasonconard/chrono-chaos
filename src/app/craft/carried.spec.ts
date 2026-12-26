@@ -44,10 +44,13 @@ describe("déplacer une salle équipée", () => {
   const { stamp, rest, at } = lift(WIDE, hallAt(0));
 
   it("emporte ses mécanismes, et laisse ceux du dehors", () => {
-    // (les trois portes, le bouton du dehors, celui du dedans et celui du lustre)
-    expect(stamp.gadgets!.map(({ id }) => id)).toEqual([1, 2, 3, 4, 7, 8]);
+    // (les trois portes, le bouton du dehors, celui du dedans et celui du lustre ; puis le
+    // lustre qui tombe, l'ordinateur, et la caméra de la façade)
+    expect(stamp.gadgets!.map(({ id }) => id)).toEqual([
+      ...[1, 2, 3, 4, 7, 8, 16, 18, 19],
+    ]);
     expect(rest.gadgets!.map(({ id }) => id)).toEqual([
-      ...[5, 6, 9, 10, 11, 12, 13],
+      ...[5, 6, 9, 10, 11, 12, 13, 14, 15, 17, 20],
     ]);
     // (les fils attendent : rien n'est encore posé)
     expect(rest.wires).toEqual(WIDE.wires);
@@ -110,18 +113,21 @@ describe("copier une salle équipée", () => {
     const { stamp, at } = lift(WIDE, hallAt(0));
     const twin = doubled(WIDE, stamp, at);
     expect(twin.gadgets!.map(({ id }) => id)).toEqual([
-      ...[14, 15, 16, 17, 18, 19],
+      ...[21, 22, 23, 24, 25, 26, 27, 28],
     ]);
-    // (la cible et la dalle de la herse sont dehors)
+    // (pas de second lustre)
+    expect(twin.gadgets!.some(({ kind }) => kind === "lustre")).toBe(false);
+    // (la cible et la dalle de la herse sont dehors, comme la caméra de la grange)
     expect(twin.wires).toEqual([
-      { from: 15, to: 14 },
-      { from: 16, to: 14 },
-      { from: 19, lamps: 2 },
+      { from: 22, to: 21 },
+      { from: 23, to: 21 },
+      { from: 26, lamps: 2 },
+      { from: 27, to: 28 },
     ]);
     const next = done(place(WIDE, twin, { x: 30, z: 30, level: 0 }));
-    expect(next.gadgets).toHaveLength(19);
-    expect(next.wires).toHaveLength(9);
-    expect(listed(next).slice(0, 13)).toEqual(listed(WIDE));
+    expect(next.gadgets).toHaveLength(28);
+    expect(next.wires).toHaveLength(13);
+    expect(listed(next).slice(0, 20)).toEqual(listed(WIDE));
     const lamps = next.things!.filter(({ piece }) => piece === "lustre-roue");
     expect(lamps.map(({ circuit }) => circuit)).toEqual([1, 2]);
     expect(troubles(next)).toEqual([]);
@@ -138,7 +144,8 @@ describe("copier une salle équipée", () => {
       wires: [...WIDE.wires!, { from: 13, lamps: 2 }, { from: 13, lamps: 3 }],
     };
     const twin = copied(full);
-    expect(twin.wires).toHaveLength(2);
+    expect(twin.wires).toHaveLength(3);
+    expect(twin.wires!.some((wire) => "lamps" in wire)).toBe(false);
     expect(twin.things!.every(({ circuit }) => !circuit)).toBe(true);
   });
 
