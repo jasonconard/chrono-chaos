@@ -41,9 +41,10 @@ describe("other", () => {
 describe("voix", () => {
   it("donne à chacun celle de son type, sans trop la déformer", () => {
     for (const cast of CASTS) {
-      const { hit, fall, pitch } = voiceOf(cast);
+      const { hit, fall, pitch, groans } = voiceOf(cast);
       expect(hit.length).toBeGreaterThan(1);
-      expect(fall.length).toBe(2);
+      // (un mort-vivant n'a qu'un râle)
+      expect(fall.length).toBe(groans ? 1 : 2);
       expect(pitch).toBeGreaterThan(0.75);
       expect(pitch).toBeLessThan(1.4);
     }

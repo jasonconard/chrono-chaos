@@ -124,12 +124,6 @@ const GROAN: Readonly<Record<GroanKind, number>> = {
 
 export type SoundName = Simple | Made | `gag-${Zone}` | `fall-${Zone}`;
 
-/** Une gorge de mort-vivant : tout sature, et inégalement */
-const GRIT = Float32Array.from({ length: 257 }, (_, i) => {
-  const x = i / 128 - 1;
-  return Math.tanh(x * 9) * (0.75 + 0.25 * Math.sin(x * 46));
-});
-
 /** Trois pas dans l'eau : leur hauteur, et le retard des gouttes (s) */
 const WADES = [
   [1, 0.05],
@@ -244,8 +238,8 @@ export class Sounds {
     const air = this.live([]);
     await Promise.all([this.loading, air.loading]);
     this.play("shot");
-    const { hit, pitch, rasp } = voiceOf(cast);
-    setTimeout(() => this.say(hit[0]!, pitch, false, rasp), 450);
+    const { hit, pitch, groans } = voiceOf(cast);
+    setTimeout(() => this.say(hit[0]!, pitch, false, groans), 450);
     setTimeout(() => air.play({ name: "doors", volume: 1, pan: 0 }), 1300);
   }
 
@@ -300,15 +294,15 @@ export class Sounds {
     last?.source?.stop();
     const index = other(clips.length, last?.index ?? -1, Math.random);
     const [at, length] = clips[index]!;
-    const source = this.utter([at, length], voice.pitch, dead, voice.rasp);
+    const source = this.utter([at, length], voice.pitch, dead, voice.groans);
     this.shouts.set(who, { index, source });
   }
 
   /** Ce cri-là, tout de suite, comme en partie ; il coupe le précédent */
-  say(clip: Clip, pitch: number, dead: boolean, rasp = false): void {
+  say(clip: Clip, pitch: number, dead: boolean, groans = false): void {
     if (this.route(1, 0, this.cries)) {
       this.shouts.get(0)?.source?.stop();
-      const source = this.utter(clip, pitch, dead, rasp);
+      const source = this.utter(clip, pitch, dead, groans);
       this.shouts.set(0, { index: 0, source });
     }
   }
@@ -401,32 +395,15 @@ export class Sounds {
 
   private utter(
     [at, length]: Clip,
-    ...[pitch, dead, rasp]: [pitch: number, dead: boolean, rasp: boolean]
+    ...[pitch, dead, groans]: [pitch: number, dead: boolean, groans: boolean]
   ) {
-    const short: Clip = [at, Math.min(length, dead ? 1.1 : 0.55)];
-    const source = this.clip(short, dead ? 0.42 : 0.32, 0, pitch);
-    if (source && rasp) {
-      this.grate(source, short[1] / pitch);
+    if (groans) {
+      // (il s'éteint : plus grave, donc plus lent)
+      const rate = pitch * (dead ? 0.85 : 1);
+      return this.clip([at, length], dead ? 0.28 : 0.2, 0, rate);
     }
-    return source;
-  }
-
-  /** Éraille une voix : une copie saturée et hachée, par-dessus l'originale */
-  private grate(source: AudioBufferSourceNode, length: number): void {
-    const { context } = this;
-    const throat = context.createWaveShaper();
-    const chop = context.createGain();
-    const beat = context.createOscillator();
-    const depth = context.createGain();
-    throat.curve = GRIT;
-    beat.type = "sawtooth";
-    beat.frequency.value = 34;
-    chop.gain.value = 0.09;
-    depth.gain.value = 0.08;
-    beat.connect(depth).connect(chop.gain);
-    source.connect(throat).connect(chop).connect(this.bus);
-    beat.start();
-    beat.stop(context.currentTime + length);
+    const short: Clip = [at, Math.min(length, dead ? 1.1 : 0.55)];
+    return this.clip(short, dead ? 0.42 : 0.32, 0, pitch);
   }
 
   private clip(

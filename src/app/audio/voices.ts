@@ -1,5 +1,6 @@
-import { type CastId, UNDEAD } from "../sim/cast";
-import { BREATHS, CRIES, Clip } from "./bank";
+import type { CastId } from "../sim/cast";
+import { BREATHS, CRIES, Clip, GROANS } from "./bank";
+import type { Throat } from "./groans";
 
 /** Les types de voix : hommes, puis femmes */
 type Kind = "young" | "tough" | "old" | "girl" | "strong" | "lady";
@@ -21,7 +22,7 @@ const BREATH: Readonly<Record<Kind, keyof typeof BREATHS>> = {
 type Tone = readonly [kind: Kind, pitch: number, take?: number];
 
 /** Le type de chacun, sa hauteur (1 : telle quelle), et quelle prise du type */
-const TONES: Readonly<Record<Exclude<CastId, Take>, Tone>> = {
+const TONES: Readonly<Record<Exclude<CastId, Take | Throat>, Tone>> = {
   ...{ grok: ["tough", 0.84, 1], dorian: ["young", 0.94, 1] },
   ...{ tibere: ["tough", 0.94], goro: ["tough", 0.92, 1] },
   ...{ gontran: ["old", 1.08, 1], malo: ["young", 1.05] },
@@ -48,10 +49,12 @@ const TONES: Readonly<Record<Exclude<CastId, Take>, Tone>> = {
   ...{ hortense: ["lady", 1.15], coprin: ["old", 1.18, 1] },
   ...{ firmin: ["young", 1.12, 1], toner: ["strong", 0.78] },
   ...{ soupape: ["old", 0.86], planton: ["tough", 0.81] },
-  // (les morts-vivants : plus graves que les vivants, et râpeux)
-  ...{ suaire: ["lady", 0.8], rogaton: ["strong", 0.76] },
-  ...{ compost: ["old", 0.78], canape: ["young", 0.8, 1] },
-  ...{ demesure: ["old", 0.8, 1], girolle: ["tough", 0.76, 1] },
+};
+
+/** Les morts-vivants râlent (groans.ts) ; à bout, ils soufflent comme un vivant */
+const DEAD: Readonly<Record<Throat, Kind>> = {
+  ...{ suaire: "lady", rogaton: "strong", compost: "old" },
+  ...{ canape: "young", demesure: "old", girolle: "tough" },
 };
 
 const NAMES: Readonly<Record<Kind, string>> = {
@@ -66,10 +69,11 @@ export interface Voice {
   readonly fall: readonly Clip[];
   readonly pitch: number;
   readonly breath: keyof typeof BREATHS;
-  /** Une gorge de mort-vivant : le cri est éraillé (sounds.ts) */
-  readonly rasp: boolean;
+  /** Un mort-vivant : des râles entiers, moins forts qu'un cri (sounds.ts) */
+  readonly groans: boolean;
 }
 
+const undead = (cast: CastId): cast is Throat => cast in GROANS;
 const recorded = (cast: CastId): cast is CastId & Take => cast in CRIES;
 
 export function voiceOf(cast: CastId): Voice {
@@ -77,12 +81,21 @@ export function voiceOf(cast: CastId): Voice {
     const kinds = Object.keys(TAKES) as Kind[];
     const kind = kinds.find((one) => TAKES[one].includes(cast)) ?? "tough";
     const breath = BREATH[kind];
-    const own = { pitch: 1, kind: "Voix propre", breath, rasp: false };
+    const own = { pitch: 1, kind: "Voix propre", breath, groans: false };
     return { ...CRIES[cast], ...own };
+  }
+  if (undead(cast)) {
+    const { rale, gag } = GROANS[cast];
+    const own = { pitch: 1, kind: "Mort-vivant", groans: true };
+    return {
+      hit: [rale, gag],
+      fall: [rale],
+      breath: BREATH[DEAD[cast]],
+      ...own,
+    };
   }
   const [kind, pitch, take = 0] = TONES[cast];
   const clips = CRIES[TAKES[kind][take] ?? TAKES[kind][0]];
-  const rasp = UNDEAD[cast] !== undefined;
-  const name = rasp ? "Mort-vivant" : NAMES[kind];
-  return { ...clips, pitch, kind: name, breath: BREATH[kind], rasp };
+  const breath = BREATH[kind];
+  return { ...clips, pitch, kind: NAMES[kind], breath, groans: false };
 }

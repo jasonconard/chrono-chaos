@@ -404,8 +404,8 @@ export class CreationComponent {
 
   protected speak(voice: CastId) {
     this.change({ voice });
-    const { hit, pitch, rasp } = voiceOf(voice);
-    this.sounds?.say(hit[0]!, pitch, false, rasp);
+    const { hit, pitch, groans } = voiceOf(voice);
+    this.sounds?.say(hit[0]!, pitch, false, groans);
   }
 
   /** L1 et R1, ou Page précédente et Page suivante : la rubrique d'à côté */

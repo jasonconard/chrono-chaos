@@ -96,8 +96,8 @@ export class TroupeComponent {
   }
 
   protected say(clip: Clip, dead: boolean) {
-    const { pitch, rasp } = this.voice();
-    this.sounds?.say(clip, pitch + this.shift(), dead, rasp);
+    const { pitch, groans } = this.voice();
+    this.sounds?.say(clip, pitch + this.shift(), dead, groans);
     this.viewer?.act(dead ? "DieTorso" : "HitTorso");
   }
 

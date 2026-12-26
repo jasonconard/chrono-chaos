@@ -11,7 +11,7 @@ Voir aussi : [armes](armes.md) · [maps](maps.md) · [succès](succes.md)
 - **Arme fétiche.** Elle raconte le personnage, sans rien changer au jeu.
 - **Voix.** Sept ont leur voix propre. Les autres partagent des voix par type, à une hauteur différente (× 1 : telle quelle).
 - **Mode gore.** Rouge pour tous, sauf Xzirr (vert), le Commandant Vrac (bleu), Broutille (ambre), Achille Thermidor et Fulgence Cagouille (bleu), Anatole Piquant et Hortense Croquetout (sève), Enguerrand Coprin (encre) et les morts-vivants (brun). Un robot perd des pièces et des étincelles, et ne tache rien (`scraps`, `src/app/render/blood.ts`).
-- **Morts-vivants.** Les six de la Villa Sépulcre sont dans `UNDEAD` (`src/app/sim/cast.ts`), et forment la horde ([maps](maps.md)). Abattus à la tête, ils la perdent, dans tous les modes. Leur voix est grave et râpeuse (`rasp`, `src/app/audio/voices.ts`).
+- **Morts-vivants.** Les six de la Villa Sépulcre sont dans `UNDEAD` (`src/app/sim/cast.ts`), et forment la horde ([maps](maps.md)). Abattus à la tête, ils la perdent, dans tous les modes. Ils ne crient jamais : touchés ou abattus, ils râlent, dans tous les modes ([sons](sons.md)).
 - **Loufoques.** Huit animaux, plantes et champignon, au dernier arrêt de la frise et dans la troupe « Basse-cour et Cie ». Cornes, antennes, coquille et bouée ne comptent pas comme touchées. Leurs formes communes (becs, pinces, coquille, accessoires) sont dans `design/roster/menagerie.py`.
 - **Robots.** Cinq, dans la troupe « Pièces et main-d'œuvre », avec trois mécaniciennes ; sur la frise, chacun est à son époque. Leurs formes communes (caissons, tuyaux, cadrans, rotules, rouille) sont dans `design/roster/machines.py`.
 

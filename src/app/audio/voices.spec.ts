@@ -1,4 +1,5 @@
 import { CASTS, UNDEAD } from "../sim/cast";
+import { CRIES, GROANS } from "./bank";
 import { voiceOf } from "./voices";
 
 describe("souffle", () => {
@@ -36,16 +37,18 @@ describe("souffle", () => {
     expect(new Set(news.map(heard)).size).toBe(news.length);
   });
 
-  it("donne aux morts-vivants une voix râpeuse, plus grave, et à eux seuls", () => {
+  it("ne fait jamais crier un mort-vivant : il râle, de sa voix à lui", () => {
+    const cries = Object.values(CRIES).flatMap((c) => [...c.hit, ...c.fall]);
     for (const cast of CASTS) {
-      expect(voiceOf(cast).rasp).toBe(cast in UNDEAD);
+      const { groans, hit, fall } = voiceOf(cast);
+      expect(groans).toBe(cast in UNDEAD);
+      const human = [...hit, ...fall].some((clip) =>
+        cries.some(([at]) => at === clip[0]),
+      );
+      expect(human).toBe(!groans);
     }
-    const dead = CASTS.filter((cast) => cast in UNDEAD);
-    expect(dead.every((cast) => voiceOf(cast).pitch < 0.9)).toBe(true);
-    const heard = dead.map((cast) => {
-      const { hit, pitch } = voiceOf(cast);
-      return `${hit[0]![0]} à ${pitch}`;
-    });
-    expect(new Set(heard).size).toBe(dead.length);
+    expect(voiceOf("compost").fall).toEqual([GROANS.compost.rale]);
+    // (le cri d'attaque ne sert qu'à l'attaque)
+    expect(voiceOf("compost").hit).not.toContainEqual(GROANS.compost.cri);
   });
 });
