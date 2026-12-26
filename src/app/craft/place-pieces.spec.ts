@@ -59,6 +59,28 @@ describe("les pièces à poser", () => {
     }
   });
 
+  it("ferme une façade au-dessus d'un mur sans toit, qui s'arrête plus bas qu'elle", () => {
+    /** Ce qui ne commence qu'au-dessus de ce mur */
+    const above = (...halls: Hall[]) =>
+      placePieces(new Lattice(plan(halls, { ground })))
+        .filter(({ clip = [] }) => clip.some(([, up]) => up < 0))
+        .map(({ piece }) => piece)
+        .sort();
+    const house = { ...room, top: "terrace" } as const;
+    // Dans le prolongement de deux façades : leur coin, et le bout de la troisième
+    const yard = { ...room, x: 4, dress: "alley/lane" };
+    expect(above(house, yard)).toEqual([
+      ...["angle-facade", "angle-facade", "facade", "facade"],
+    ]);
+    // Au milieu d'une façade : ce que ses deux murs en cachaient, de part et d'autre (et entre eux, la porte)
+    expect(above(house, { ...yard, z: 1, d: 2 })).toEqual([
+      ...["facade", "facade", "facade-porte", "facade-porte"],
+    ]);
+    // (entre deux cours, rien ne dépasse ; entre deux maisons non plus)
+    expect(above({ ...yard, x: 0 }, yard)).toEqual([]);
+    expect(above(house, { ...house, x: 4 })).toEqual([]);
+  });
+
   it("arrête le faîtage d'un toit au mur d'une salle plus haute, sans y entrer", () => {
     const wide = { ...ground, x: -6, w: 20 };
     const ridge = (...halls: Hall[]) =>

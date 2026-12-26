@@ -84,6 +84,7 @@ export interface Placed {
 
 const LEFT: Plane = [-1, 0, 0, -HALF];
 const below = (y: number): Plane => [0, 1, 0, y];
+const above = (y: number): Plane => [0, -1, 0, -y];
 const FACES: Readonly<Record<Side, number>> = {
   ...{ s: 0, e: 90, n: 180, w: 270 },
 };
@@ -94,6 +95,16 @@ const QUARTERS = [
   { turn: 180, dx: -1, dz: -1, arms: [1, 3] },
   { turn: 270, dx: -1, dz: 0, arms: [1, 2] },
 ] as const;
+/** Les raccords autour d'un point, dans l'ordre d'`around` */
+const armsAt = (
+  i: number,
+  j: number,
+): readonly (readonly [Axis, number, number])[] => [
+  ["x", i, j],
+  ["x", i - 1, j],
+  ["z", i, j],
+  ["z", i, j - 1],
+];
 const odd = (n: number) => Math.abs(n % 2);
 /** À combien de l'égout est le toit d'une salle, à cet endroit de sa largeur (vu à plat) */
 const rise = (hall: Built, at: number): number => {
@@ -650,12 +661,13 @@ class Placer {
       return;
     }
     // Un mur perpendiculaire, de ce côté : la face s'arrête contre lui
+    const k = axis === "x" ? (near ? 2 : 3) : near ? 0 : 1;
     const arm = (ti: number, tj: number) => {
-      const [, , south, north] = around(lattice, level, ti, tj);
-      const [east, west] = around(lattice, level, ti, tj);
-      const { edge, start } =
-        axis === "x" ? (near ? south : north) : near ? east : west;
-      return solidEnd(edge, start);
+      const { edge, start } = around(lattice, level, ti, tj)[k];
+      return (
+        solidEnd(edge, start) &&
+        (this.free(level, ...armsAt(ti, tj)[k]!) ? "low" : "tall")
+      );
     };
     const [first, last] =
       axis === "x"
@@ -679,6 +691,18 @@ class Placer {
     // (posée sur un plateau, une salle du premier touche le sol)
     const more = { clip, raised: level > 0 && mine?.hall !== GROUND };
     place((out ? "facade" : "mur") + names[kind], dress, more);
+    // (contre un mur sans toit, elle reprend au-dessus de lui)
+    if (out && !roofed && !free) {
+      const strips: Plane[] = [
+        ...(left === "low" ? [[1, 0, 0, HALF] as const] : []),
+        ...(right === "low" ? [[-1, 0, 0, HALF - long] as const] : []),
+      ];
+      for (const strip of strips) {
+        place("facade" + names[kind], dress, {
+          ...{ ...more, clip: [strip, above(FREE_WALL)] },
+        });
+      }
+    }
     if (!out && !roofed && !free) {
       for (let k = 0; k < long; k++) {
         place("bande", dress, {
@@ -752,6 +776,9 @@ class Placer {
           { clip: [below(top)], sides },
         );
       });
+      if (!free) {
+        this.over(level, i, j, sides);
+      }
       if (free && this.cut !== null) {
         this.lids(level, i, j);
       } else if (free && corner) {
@@ -798,6 +825,42 @@ class Placer {
       }
       return;
     }
+  }
+
+  /** Le coin d'une façade, au-dessus d'un mur sans toit qui la prolonge */
+  private over(level: number, i: number, j: number, sides?: number): void {
+    const { lattice } = this;
+    const at = armsAt(i, j);
+    const ends = around(lattice, level, i, j).map(({ edge, start }, k) =>
+      solidEnd(edge, start)
+        ? this.free(level, ...at[k]!)
+          ? "low"
+          : "tall"
+        : null,
+    );
+    const cells = QUARTERS.map(({ dx, dz }) =>
+      lattice.cell(level, i + dx, j + dz),
+    );
+    const roofs = QUARTERS.map(({ dx, dz }) =>
+      lattice.roofed(level, i + dx, j + dz),
+    );
+    const owner = this.hallOf(cells[roofs.indexOf(true)] ?? null);
+    QUARTERS.forEach(({ turn, arms: [one, two] }, k) => {
+      const both = [ends[one], ends[two]];
+      if (
+        ends.includes("tall") &&
+        both.includes("low") &&
+        !both.includes("tall") &&
+        !roofs[k] &&
+        this.outdoors(cells[k]!)
+      ) {
+        this.put(
+          ...(["angle-facade", i, level * STOREY, j, turn] as const),
+          owner ? dressOf(owner) : this.near(level, i, j),
+          { clip: [above(FREE_WALL)], sides },
+        );
+      }
+    });
   }
 
   /** Le montant au bout d'une cloison de barreaux, ou là où elle tourne */
