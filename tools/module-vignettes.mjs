@@ -45,7 +45,10 @@ const SHEETS = { town: "western" };
 /** Ce qu'on voit autour d'une salle (m) */
 const EDGE = 1.05;
 /** Où montrer un escalier */
-const FLOORS = { "": "saloon", tower: "tower/office" };
+const FLOORS = { "": "saloon", tower: "tower/office", castle: "castle/keep" };
+
+/** Celles qu'on reconnaît à leur terrasse : on la montre, avec ses créneaux */
+const TOPS = ["castle/guet", "castle/porche", "castle/rempart"];
 
 const work = kept ?? mkdtempSync(join(tmpdir(), "salles-"));
 mkdirSync(work, { recursive: true });
@@ -69,7 +72,7 @@ const jobs = wanted.map(({ id, stamp }) => {
   };
   const level = Math.max(0, ...stamp.halls.map((one) => one.level ?? 0));
   const { zones, layout, fixtures, shift } = craft.modelOf(plan, kit, {
-    ...{ level, roofs: false },
+    ...{ level, roofs: TOPS.includes(id) },
   });
   const [places, uvs, colors, index] = [[], [], [], []];
   for (const zone of zones) {

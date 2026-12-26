@@ -6,10 +6,15 @@ import { inspect } from "./check";
 import { lampsOf } from "./lamps";
 import { DRESSES } from "./dresses";
 import { Lattice } from "./lattice";
+import { hangs } from "./lots";
 import { MODULES, passagesOf } from "./modules";
+import { objectOf } from "./objects";
+import { blockedBy } from "./obstacles";
 import { GUSTAVE } from "./sample-small";
+import { SHAPES } from "./shapes";
 import { eraIn } from "./sheets";
 import { type Outcome, place, turned } from "./stamp";
+import { ridersOf } from "./things";
 import { resize } from "./tune";
 
 const BARE: Blueprint = {
@@ -103,7 +108,7 @@ describe("les modules", () => {
 
   it("chaque salle fermée a sa lampe, et rien ne la gêne", () => {
     for (const { stamp, sunk } of MODULES.filter(
-      ({ id }) => id !== "cour" && id !== "tower/toit",
+      ({ id }) => !id.endsWith("cour") && id !== "tower/toit",
     )) {
       const at = { x: 10, z: 10, level: sunk ? -1 : 0 };
       const plan = stamp.halls.length ? done(place(BARE, stamp, at)) : BARE;
@@ -127,6 +132,13 @@ describe("les modules", () => {
       ["tower/parking", -1],
       // (par la cabine, qu'un robot sait appeler)
       ["tower/ascenseur", 0],
+      ["castle/guet", 0],
+      ["castle/porche", 0],
+      ["castle/trone", 0],
+      ["castle/bibliotheque", 0],
+      ["castle/rempart", 0],
+      ["castle/cachots", -1],
+      ["castle/cave", -1],
     ] as const) {
       const plan = done(place(BARE, moduleOf(id).stamp, { ...at, level }));
       expect(fillPoints(plan).lonely).toEqual([]);
@@ -148,6 +160,81 @@ describe("les modules", () => {
     );
     expect(front.works!.movers[0]!.hung).toBeGreaterThan(3);
     expect(front.panes!.filter(({ firm }) => firm)).toHaveLength(9);
+  });
+
+  it("le château a les siennes, et leurs meubles ne se touchent pas", () => {
+    const own = MODULES.filter(({ id }) => eraIn(id) === "castle");
+    expect(own.map(({ id }) => id.slice("castle/".length))).toEqual([
+      ...["petite", "grande", "couloir", "angle", "escalier"],
+      ...["guet", "porche", "rempart", "cour", "trone", "chapelle"],
+      ...["bibliotheque", "cachots", "cave"],
+    ]);
+    for (const { id, stamp, sunk } of own) {
+      if (stamp.halls.length === 0) {
+        continue;
+      }
+      const at = { x: 10, z: 10, level: sunk ? -1 : 0 };
+      const plan = done(place(BARE, stamp, at));
+      const lattice = new Lattice(plan);
+      const { things = [] } = plan;
+      things.forEach((thing, k) => {
+        const name = `${id} ${thing.piece} ${thing.x - 10} ${thing.z - 10}`;
+        // (ce qui est au mur a bien un mur derrière lui)
+        const { hold } = objectOf(thing.piece)!;
+        expect(hold !== "wall" || hangs(lattice, thing), name).toBe(true);
+        if (SHAPES[thing.piece]) {
+          const under = things.findIndex((_, i) =>
+            ridersOf(plan, i).includes(k),
+          );
+          const mine = new Set([k, under, ...ridersOf(plan, k)]);
+          expect(blockedBy(lattice, thing, mine), name).toBeNull();
+        }
+      });
+    }
+  });
+
+  it("la tour de guet a sa terrasse, et une porte vers le rempart d'à côté", () => {
+    const at = { x: 10, z: 10, level: 0 };
+    const tower = done(place(BARE, moduleOf("castle/guet").stamp, at));
+    // (sans voisin, sa porte de l'étage est murée)
+    expect(new Lattice(tower).edge(1, "z", 16, 18).kind).toBe("wall");
+    const { stamp } = moduleOf("castle/rempart");
+    const both = done(place(tower, stamp, { x: 16, z: 17, level: 0 }));
+    const lattice = new Lattice(both);
+    expect(lattice.edge(1, "z", 16, 18).kind).toBe("door");
+    const roofs = lattice.halls.filter(({ roof }) => roof);
+    expect(roofs.map(({ level }) => level).sort()).toEqual([1, 1, 2]);
+    expect(lattice.edge(2, "x", 12, 10).kind).toBe("battlement");
+    expect(clashes(both)).toEqual([]);
+    expect(fillPoints(both).lonely).toEqual([]);
+  });
+
+  it("la salle du trône a sa tribune et deux escaliers, la chapelle ses vitraux", () => {
+    const at = { x: 10, z: 10, level: 0 };
+    const throne = moduleOf("castle/trone").stamp;
+    expect(throne.flights).toHaveLength(2);
+    const hall = new Lattice(done(place(BARE, throne, at)));
+    expect(hall.edge(1, "x", 17, 13).kind).toBe("rail");
+    // (on arrive en haut de l'escalier)
+    expect(hall.edge(1, "x", 10, 13).kind).toBe("none");
+    const chapel = buildRoom(
+      done(place(BARE, moduleOf("castle/chapelle").stamp, at)),
+    );
+    expect(chapel.panes!.length).toBeGreaterThan(5);
+  });
+
+  it("le porche a sa herse et trois boutons, la bibliothèque son passage secret", () => {
+    const at = { x: 10, z: 10, level: 0 };
+    const works = (id: string) =>
+      buildRoom(done(place(BARE, moduleOf(id).stamp, at))).works!;
+    const gate = works("castle/porche");
+    expect(gate.switches).toHaveLength(3);
+    expect(gate.movers).toHaveLength(1);
+    expect(gate.movers[0]!).toMatchObject({
+      ...{ kind: "gate", style: "castle", by: [0, 1, 2] },
+    });
+    const secret = works("castle/bibliotheque");
+    expect(secret.movers.map(({ kind }) => kind)).toEqual(["secret"]);
   });
 
   it("l'angle est ouvert entre ses deux bras, et le hall sur sa mezzanine", () => {
