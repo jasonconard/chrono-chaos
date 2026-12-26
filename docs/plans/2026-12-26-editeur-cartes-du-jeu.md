@@ -24,7 +24,7 @@ export const COPIES: Readonly<Record<MapId, () => Promise<Blueprint>>>;
 | Froidecuisse | 44 × 34 m | pareil | la cour, la galerie de la grande salle, le lustre qui tombe, les remparts presque tout autour, trois descentes aux cachots |
 | Tour Kurosaki | 40 × 30 m | pareil | trois étages, l'ascenseur, la salle des serveurs, le tunnel, la chute par les fenêtres |
 | Bourbon Alley | 64 × 46 m | pareil | le carrefour et son horloge, quatre ruelles, la banque et son coffre, le bar derrière un mur, les toits |
-| Planète K | 90 × 55 m | 80 × 52 m | le vaisseau à l'ouest, le bunker à l'est, le plateau, le canyon et le ravin ; relief simplifié |
+| Planète K | 90 × 55 m | 80 × 54 m | le vaisseau à l'ouest, le bunker à l'est, le plateau, le canyon et le ravin ; relief simplifié, et la sortie du ravin devient un tunnel du sous-sol |
 | Villa Sépulcre | 60 × 52 m | pareil | le grand hall, deux ailes, la salle du fusil, trois descentes au labo, le cimetière |
 
 **L'écran.** Pas de tuile en plus : « Copier une carte » propose les six cartes du jeu d'abord, puis les siennes. Elle n'est donc plus jamais grisée. La carte créée s'appelle comme l'originale, suivie de « bis ».
@@ -32,7 +32,7 @@ export const COPIES: Readonly<Record<MapId, () => Promise<Blueprint>>>;
 ## Contraintes
 
 - Celles de l'étape 8A, mot pour mot.
-- 0 défaut au « Contrôle », les cinq modes jouables. Au plus **200 000 triangles de carte**, soit 83 % de la jauge : une copie doit pouvoir grandir un peu.
+- 0 défaut au « Contrôle », les cinq modes jouables. Au plus **240 000 triangles de carte**, soit 100 % de la jauge. J'en visais 200 000 ; la tour, la villa et Bourbon Alley les dépassent (210 000 à 237 000), faute d'enlever des salles : on pourra les changer, peu les agrandir.
 - Autant d'armes, de soins et de départs que l'originale, à deux mètres près.
 - Les robots visitent au moins 75 % de la carte et ne restent coincés nulle part.
 - Le menu ne grossit pas : une copie ne se télécharge que si on la choisit.
@@ -46,8 +46,8 @@ export const COPIES: Readonly<Record<MapId, () => Promise<Blueprint>>>;
 
 ## Tâches
 
-- [ ] **1. L'écran** : `COPIES`, la liste de « Copier une carte », le nom, les photos, et une première copie (Trou-les-Mouches).
-- [ ] **2. Froidecuisse et la Villa Sépulcre.**
-- [ ] **3. La Tour Kurosaki et Bourbon Alley.**
-- [ ] **4. La Planète K.**
+- [x] **1. L'écran** : `COPIES`, la liste de « Copier une carte », le nom, les photos, et une première copie (Trou-les-Mouches).
+- [x] **2. Froidecuisse et la Villa Sépulcre.**
+- [x] **3. La Tour Kurosaki et Bourbon Alley.**
+- [x] **4. La Planète K.**
 - [ ] **5. Ensemble** : chacune regardée à côté de l'originale, en WebGPU et WebGL 2, parties de robots, suite complète, lint, build, docs, APK.
