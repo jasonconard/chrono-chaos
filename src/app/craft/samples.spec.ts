@@ -2,7 +2,7 @@ import { navIn } from "../sim/nav-in";
 import type { Block } from "../sim/room";
 import { createWorld, stepWorld } from "../sim/world";
 import { Floor, lonelyIn } from "./auto";
-import { type Blueprint, STOREY } from "./blueprint";
+import { type Blueprint, ERAS, STOREY } from "./blueprint";
 import { buildRoom, shiftOf } from "./build-room";
 import { inspect } from "./check";
 import { Lattice } from "./lattice";
@@ -201,6 +201,84 @@ describe("les cartes d'essai", () => {
     expect(along("z", 17, 31, 33)).toEqual(["none", "none"]);
     expect(along("x", 38, 13, 17)).toEqual(Array(4).fill("none"));
     expect(along("x", 41, 32, 36)).toEqual(Array(4).fill("none"));
+  });
+
+  it("planete : un bunker et un vaisseau pour huit, de la grotte aux toits, avec sa tourelle", () => {
+    const plan: Blueprint = SAMPLES.planete;
+    expect(plan.spawns.length).toBe(8);
+    expect(new Set(plan.arms.map(({ level = 0 }) => level))).toEqual(
+      new Set([-1, 0, 1]),
+    );
+    expect(new Set(plan.arms.map(({ slot }) => slot)).size).toBe(4);
+    expect(plan.areas).toHaveLength(3);
+    expect(plan.bases).toHaveLength(2);
+    expect(plan.gadgets?.map(({ kind }) => kind)).toEqual(["turret"]);
+    expect(erasOf(plan)).toContain("planet");
+    expect(inspect(plan).faults).toEqual([]);
+  });
+
+  it("planete : il suffit d'un escalier pour aller partout, et la grotte en a trois", () => {
+    const { flights = [], halls, ...plan }: Blueprint = SAMPLES.planete;
+    const lonely = (...gone: readonly number[]) =>
+      lonelyIn(
+        new Floor({
+          ...{ ...plan, halls },
+          flights: flights.filter((_, k) => !gone.includes(k)),
+        }),
+      ).map((k) => halls[k]!.dress);
+    // (le palier du dehors s'en va avec son escalier)
+    flights.forEach((_, k) => {
+      expect(lonely(k), `sans l'escalier ${k}`).toEqual(
+        k === 1 ? ["planet/slab"] : [],
+      );
+    });
+    const low = flights.flatMap(({ level }, k) => (level === -1 ? [k] : []));
+    expect(low).toHaveLength(3);
+    // (un seul des trois suffit encore pour toute la cave)
+    for (const kept of low) {
+      expect(lonely(...low.filter((k) => k !== kept))).toEqual([]);
+    }
+    expect(lonely(...low)).toContain("planet/cave");
+  });
+
+  it("planete : du bunker au vaisseau par la tranchée, ou par-dessous sans remonter", () => {
+    const plan: Blueprint = SAMPLES.planete;
+    const nav = navIn(buildRoom(plan));
+    const [dx, dz] = shiftOf(new Lattice(plan));
+    const path: number[] = [];
+    const spot = (x: number, z: number, level = 0) => ({
+      ...{ x: x + dx, y: level * STOREY, z: z + dz },
+    });
+    expect(nav.path(spot(8, 24.6, -1), spot(40, 21, -1), path)).toBe(true);
+    expect(Math.max(...path.map((at) => nav.height(at)))).toBeLessThan(-3);
+    // (tout droit : du sas au trou de la coque, à deux coudes près)
+    expect(nav.path(spot(15.5, 23), spot(36, 20.4), path)).toBe(true);
+    const long = path
+      .slice(1)
+      .reduce(
+        (sum, at, k) =>
+          sum +
+          Math.hypot(nav.x(at) - nav.x(path[k]!), nav.z(at) - nav.z(path[k]!)),
+        0,
+      );
+    expect(long).toBeLessThan(27);
+  });
+
+  it("univers : les six univers, chacun chez soi, dans une seule image de 4 096 px", () => {
+    const plan: Blueprint = SAMPLES.univers;
+    const eras = erasOf(plan);
+    expect([...eras].sort()).toEqual([...ERAS].sort());
+    const { wide, high } = layoutOf(eras);
+    expect(wide).toBeLessThanOrEqual(4096);
+    expect(high).toBeLessThanOrEqual(4096);
+    const homes = plan.halls.map(({ dress }) =>
+      dress.includes("/") ? dress.split("/")[0] : "town",
+    );
+    expect(new Set(homes)).toEqual(new Set(ERAS));
+    expect(new Set(plan.halls.map(({ level = 0 }) => level))).toEqual(
+      new Set([-1, 0, 1]),
+    );
+    expect(inspect(plan).faults).toEqual([]);
   });
 
   it("les bots vont partout dans la moyenne, sans rester coincés", () => {

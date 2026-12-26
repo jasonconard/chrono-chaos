@@ -18,6 +18,22 @@ type Four = readonly [x: number, z: number, w: number, d: number];
 
 const levelled = (level: number) => (level ? { level } : {});
 
+/** Les meubles d'un ensemble, son coin nord-ouest là, après des quarts de tour */
+export function laid(
+  lots: readonly Lot[],
+  id: string,
+  [x, z]: readonly [number, number],
+  quarters = 0,
+  level = 0,
+): readonly Thing[] {
+  const { w, d, things } = lots.find((one) => one.id === id)!;
+  let one: Stamp = { ...{ w, d, things }, halls: [], spawns: [], arms: [] };
+  for (let k = 0; k < quarters; k++) {
+    one = turned(one);
+  }
+  return moved(one, (i, j) => [i + x, j + z], level).things!;
+}
+
 /** De quoi écrire salles et cartes d'un univers sans répéter son nom devant chaque pièce */
 export function partsOf(era: Era, lots: readonly Lot[]) {
   const room = (
@@ -78,21 +94,14 @@ export function partsOf(era: Era, lots: readonly Lot[]) {
     };
   };
 
-  /** Les meubles d'un ensemble, son coin nord-ouest là, après des quarts de tour */
+  /** Un ensemble d'ici, son coin nord-ouest là, après des quarts de tour */
   const lot = (
     id: string,
     x: number,
     z: number,
     quarters = 0,
     level = 0,
-  ): readonly Thing[] => {
-    const { w, d, things } = lots.find((one) => one.id === `${era}/${id}`)!;
-    let one: Stamp = { ...{ w, d, things }, halls: [], spawns: [], arms: [] };
-    for (let k = 0; k < quarters; k++) {
-      one = turned(one);
-    }
-    return moved(one, (i, j) => [i + x, j + z], level).things!;
-  };
+  ): readonly Thing[] => laid(lots, `${era}/${id}`, [x, z], quarters, level);
   return { room, thing, leant, pendant, board, lot };
 }
 

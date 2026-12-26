@@ -6,10 +6,12 @@ import { RUE_NEUVE } from "./sample-houses";
 import { RELAIS_ANIME } from "./sample-life";
 import { SALOON_CIE } from "./sample-mix";
 import { RELAIS } from "./sample-medium";
+import { DOUZE_BIS } from "./sample-planete";
 import { VALLONS } from "./sample-relief";
 import { CHAT_TREMPE } from "./sample-ruelle";
 import { GUSTAVE } from "./sample-small";
 import { OPEN_SPACE } from "./sample-tower";
+import { ROND_POINT } from "./sample-univers";
 import { SEPULCRE } from "./sample-villa";
 import { RESSORTS } from "./sample-works";
 
@@ -28,6 +30,8 @@ export const SAMPLES = {
   epoques: EMBOUTEILLAGE,
   villa: SEPULCRE,
   ruelle: CHAT_TREMPE,
+  planete: DOUZE_BIS,
+  univers: ROND_POINT,
 } as const satisfies Record<string, Blueprint>;
 
 export type SampleId = keyof typeof SAMPLES;
