@@ -38,8 +38,8 @@ export const RESSORTS: Blueprint = {
   gadgets: [
     // L'entrée du sud : un bouton dehors, un dedans, en va-et-vient
     { id: 1, kind: "door", x: 8, z: 11, to: "s" },
-    { id: 2, kind: "button", x: 5.5, z: 11.175, to: "s" },
-    { id: 3, kind: "button", x: 11.5, z: 10.825, to: "n" },
+    { id: 2, kind: "button", x: 6.5, z: 11.175, to: "s" },
+    { id: 3, kind: "button", x: 9.5, z: 10.825, to: "n" },
     // À l'est, une herse : on tire sur la cible de la grange, ou on marche sur la dalle
     { id: 4, kind: "gate", x: 13, z: 7, to: "e" },
     { id: 5, kind: "target", x: 21.825, z: 6.5, to: "w" },

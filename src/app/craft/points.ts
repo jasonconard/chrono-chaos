@@ -1,7 +1,7 @@
 import { BODY, surfaceAt } from "../sim/collide";
 import type { KitKind } from "../sim/kits";
 import { nearby } from "../sim/nearby";
-import type { Block } from "../sim/room";
+import type { Block, Room } from "../sim/room";
 import {
   type Blueprint,
   type Choice,
@@ -39,22 +39,45 @@ const APART = 0.5;
 /** Ce qui arrête un corps ne dépend que de ceci : on ne le recalcule pas à chaque geste */
 const SOLID = [
   ...(["ground", "edges", "houses", "flights", "things"] as const),
-  ...(["mounds", "ramps", "soft", "pools", "fences", "gadgets"] as const),
+  ...(["mounds", "ramps", "soft", "pools", "fences"] as const),
 ] as const;
-interface Solid {
+type Solid = Pick<Room, "blocks" | "gravity">;
+interface Known {
   readonly plan: Blueprint;
-  readonly blocks: readonly Block[];
+  readonly docks: string;
+  readonly solid: Solid;
 }
-const solids = new WeakMap<Blueprint["halls"], Solid>();
+const solids = new WeakMap<Blueprint["halls"], readonly Known[]>();
+/** La carte, et ce qu'on essaie dessus : on en garde quelques-unes à la fois */
+const KEPT = 3;
 
-function blocksOf(plan: Blueprint, lattice: Lattice): readonly Block[] {
-  const known = solids.get(plan.halls);
-  if (known && SOLID.every((part) => known.plan[part] === plan[part])) {
-    return known.blocks;
+/** Des mécanismes, seules les plateformes changent les blocs : elles ouvrent les rebords */
+const docksOf = ({ gadgets = [] }: Blueprint): string =>
+  JSON.stringify(
+    gadgets.flatMap(({ kind, x, z, level = 0, end }) =>
+      kind === "platform" && end
+        ? [x, z, level, end.x, end.z, end.level ?? 0]
+        : [],
+    ),
+  );
+
+/** Les blocs de cette carte, et ce qui y retombe */
+export function solidOf(plan: Blueprint, lattice: Lattice): Solid {
+  const all = solids.get(plan.halls) ?? [];
+  const docks = docksOf(plan);
+  const known = all.find(
+    (one) =>
+      one.docks === docks &&
+      one.plan.mood?.gravity === plan.mood?.gravity &&
+      SOLID.every((part) => one.plan[part] === plan[part]),
+  );
+  if (known) {
+    return known.solid;
   }
-  const { blocks } = buildRoom(plan, lattice);
-  solids.set(plan.halls, { plan, blocks });
-  return blocks;
+  const { blocks, gravity } = buildRoom(plan, lattice);
+  const solid: Solid = { blocks, ...(gravity ? { gravity } : {}) };
+  solids.set(plan.halls, [{ plan, docks, solid }, ...all].slice(0, KEPT));
+  return solid;
 }
 
 /** Dit si un corps large de `radius` tient debout là : ni mur, ni meuble, ni plafond bas */
@@ -63,7 +86,7 @@ export const standing = (
   lattice: Lattice,
   radius?: number,
 ): ((at: Where) => boolean) =>
-  standingIn(blocksOf(plan, lattice), lattice, radius);
+  standingIn(solidOf(plan, lattice).blocks, lattice, radius);
 
 /** Pareil, quand on a déjà les blocs de cette carte */
 export function standingIn(
