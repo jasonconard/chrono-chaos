@@ -7,7 +7,7 @@ import { SWITCH } from "./switches";
 import type { Trap } from "./trap";
 import type { Link } from "./ways";
 import { flightOf } from "./weapon";
-import type { Mover, Point, Works } from "./works";
+import { type Point, type Works, isCalled } from "./works";
 import type { PlayerInput } from "./world";
 
 export const TINKER = {
@@ -291,7 +291,7 @@ export function crossing(
     }
   }
   return next?.link.kind === "ride" && works
-    ? rides(body, brain, works.movers[next.link.at]!, next, dt, out, hold)
+    ? rides(body, brain, works, next, dt, out, hold)
     : false;
 }
 
@@ -299,12 +299,14 @@ export function crossing(
 function rides(
   body: Fighter["body"],
   brain: Brain,
-  { block, k, goal, rest }: Mover,
-  { at, link: { from, end } }: { readonly at: number; readonly link: Link },
+  works: Works,
+  { at, link }: { readonly at: number; readonly link: Link },
   dt: number,
   out: PlayerInput,
   hold: () => boolean,
 ): boolean {
+  const { from, end } = link;
+  const { spot, block, k, goal, rest } = works.movers[link.at]!;
   const { min, max } = block;
   const [mx, mz] = [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2];
   const half = (max[0] - min[0]) / 2;
@@ -316,8 +318,11 @@ function rides(
     return false;
   }
   const [x, z] = [mx - body.x, mz - body.z];
+  const called = isCalled(works, spot.by) ? 1 : 0;
   if (aboard) {
-    if (Math.hypot(x, z) > 0.35) {
+    if (spot.by.length > 0 && k === end && called === end) {
+      press(body, works, spot.by, dt, out);
+    } else if (Math.hypot(x, z) > 0.35) {
       steer(body, x, z, 0.3, out);
     }
     return hold();
@@ -326,11 +331,19 @@ function rides(
   if (far > TINKER.quay) {
     return false;
   }
-  if (k === end && goal === end && rest > TINKER.board) {
+  // (à boutons, elle l'attend tant que personne ne l'appelle ailleurs)
+  const stays = spot.by.length > 0 ? called === end : rest > TINKER.board;
+  if (k === end && goal === end && stays) {
     steer(body, x, z, 0.6, out);
     return hold();
   }
   brain.wait += dt;
+  if (spot.by.length > 0 && called !== end) {
+    // (elle est à l'autre bout, et n'en vient pas)
+    if (press(body, works, spot.by, dt, out)) {
+      return hold();
+    }
+  }
   if (brain.wait > TINKER.tired) {
     brain.wait = 0;
     brain.path.length = 0;
@@ -342,6 +355,37 @@ function rides(
     steer(body, body.x - from.x || 1, body.z - from.z, 0.35, out);
   }
   return hold();
+}
+
+/** Appuie sur le plus proche des boutons qu'il a en face ; faux s'il n'y en a pas */
+function press(
+  body: Fighter["body"],
+  { switches }: Works,
+  by: readonly number[],
+  dt: number,
+  out: PlayerInput,
+): boolean {
+  let [best, near]: [Point | null, number] = [null, 3];
+  for (const at of by) {
+    const { spot } = switches[at]!;
+    const [x, z] = [spot.x - body.x, spot.z - body.z];
+    const front = x * Math.sin(spot.yaw) + z * Math.cos(spot.yaw);
+    const far = Math.hypot(x, z);
+    const level = Math.abs(spot.y - body.y - 1.6) < SWITCH.tall;
+    if (spot.kind === "button" && level && front > 0.05 && far < near) {
+      [best, near] = [spot, far];
+    }
+  }
+  if (!best) {
+    return false;
+  }
+  const off = face(body, best, dt, out);
+  if (near > SWITCH.reach - 0.15) {
+    steer(body, best.x - body.x, best.z - body.z, 0.3, out);
+  } else if (off < 0.3) {
+    out.use = true;
+  }
+  return true;
 }
 
 const wrap = (angle: number) =>

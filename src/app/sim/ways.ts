@@ -2,7 +2,7 @@ import type { Block } from "./room";
 import { LIFT } from "./movers";
 import { PAD } from "./pads";
 import { flightTo } from "./leaps";
-import { type Point, type Works, isLive } from "./works";
+import { type Point, type SwitchSpot, type Works, isLive } from "./works";
 
 /** Un passage qui ne se marche pas ; `at` : le rang du mécanisme dans sa liste */
 export interface Link {
@@ -35,6 +35,17 @@ export const NO_WAYS: Ways = { links: [], guards: [], pads: [] };
 /** Ce qu'un robot fait de chemin en une seconde (m) */
 const PACE = 3.5;
 
+/** Un bouton que l'on a sous la main sur cette plateforme, quand elle est là */
+export const nearBy = (
+  { kind, x, y, z }: Pick<SwitchSpot, "kind" | "x" | "y" | "z">,
+  end: Point,
+): boolean =>
+  kind === "button" &&
+  Math.hypot(x - end.x, z - end.z) < ABOARD &&
+  y > end.y + 0.5 &&
+  y < end.y + 2;
+const ABOARD = 2.1;
+
 /** Les passages d'une arène ; leur état est lu à chaque recherche de chemin */
 export function waysOf(works: Works | null): Ways {
   if (!works) {
@@ -57,13 +68,18 @@ export function waysOf(works: Works | null): Ways {
   });
   movers.forEach(({ spot }, at) => {
     const { kind, min, max, way, by } = spot;
-    // (une plateforme commandée part quand un autre le décide : ils n'y montent pas)
-    if (kind !== "platform" || by.length > 0) {
+    if (kind !== "platform") {
       return;
     }
     const [x, z] = [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2];
     const here = { x, y: max[1], z };
     const there = { x: x + way[0], y: max[1] + way[1], z: z + way[2] };
+    // (commandée, ils n'y montent que s'ils peuvent la faire partir des deux bouts)
+    const called = (end: Point) =>
+      by.some((one) => nearBy(spec.switches[one]!, end));
+    if (by.length > 0 && !(called(here) && called(there))) {
+      return;
+    }
     const time = Math.hypot(...way) / LIFT.speed;
     // (la traversée, et la moitié d'un aller-retour à l'attendre)
     const cost = (2 * time + 2 * LIFT.pause) * PACE;

@@ -1,4 +1,5 @@
 import type { Fighter } from "./fighter";
+import { resetWorks } from "./movers";
 import type { Block } from "./room";
 import type { WorksSpec } from "./works";
 import {
@@ -94,6 +95,38 @@ describe("les chemins des robots", () => {
       { x: 7, y: 3.8, z: -8 },
     );
     expect(send({ x: -4, y: 0, z: 5 }, 25)).toBe(true);
+  });
+
+  describe("dans un ascenseur à boutons", () => {
+    const lift = (buttons: number) => ({
+      switches: [
+        button({ x: 6.1, z: -3, yaw: Math.PI / 2 }),
+        button({ x: 6.1, y: 3.8 + 1.25, z: -4.3, yaw: Math.PI / 2 }),
+      ].slice(0, buttons),
+      movers: [
+        deck({
+          ...{ min: [4, 0, -4], max: [6, 0.18, -2], way: [0, 3.62, 0] },
+          by: [0, 1].slice(0, buttons),
+        }),
+      ],
+    });
+    const up = { x: 7, y: 3.8, z: -7 };
+
+    it("appuient pour monter, puis pour l'appeler et redescendre", () => {
+      const { send, works, put, bot } = lonely(lift(2), [shelf], {
+        ...{ x: -3, z: 5 },
+      });
+      expect(send(up, 25)).toBe(true);
+      // Repartie en bas sans lui : il l'appelle
+      resetWorks(works);
+      put({ x: 7, y: 3.8, z: -8 }, bot);
+      expect(send({ x: -4, y: 0, z: 5 }, 30)).toBe(true);
+    });
+
+    it("ne s'y risquent pas sans un bouton à chaque étage", () => {
+      const { send } = lonely(lift(1), [shelf], { x: -3, z: 5 });
+      expect(send(up, 5)).toBe(false);
+    });
   });
 
   it("ouvrent une porte sans fil", () => {
