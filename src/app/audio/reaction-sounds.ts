@@ -86,6 +86,42 @@ export const REACTION_SOUNDS = {
     wobble([600, 1040], 0.5, 0.05, [6, 0.04]),
     hiss(800, 1.1, 0.14, 0.05, 0.9),
   ],
+  /** Une horloge vexée : quatre coups de travers, et un ressort qui lâche */
+  chime: [
+    ...[659, 523, 587, 392].flatMap((tone, i) => [
+      note(tone, tone * 0.992, 0.5, 0.36, i * 0.17),
+      note(tone * 2, tone * 1.985, 0.3, 0.09, i * 0.17),
+    ]),
+    wobble([260, 620], 0.42, 0.24, [30, 0.12], 0.74),
+    ...row(4, [0.8, 1.1], (delay, i) => click(delay, 1700, 0.26 - i * 0.05)),
+  ],
+  /** Un accord de travers, tout le poids du coude sur le clavier */
+  chord: [
+    hiss(300, 0.06, 0.5),
+    ...[131, 185, 262, 277, 370, 494].map((tone, i) =>
+      note(tone, tone * 0.995, 1.05 - i * 0.1, 0.3 - i * 0.025, i * 0.012),
+    ),
+    ...[523, 740, 988].map((tone, i) =>
+      note(tone, tone * 0.996, 0.5, 0.08, 0.02 + i * 0.015),
+    ),
+  ],
+  /** Un canard de bain qu'on écrase, et qui reprend son souffle */
+  quack: [
+    wobble([620, 980], 0.16, 0.42, [38, 0.05]),
+    hiss(1500, 0.14, 0.16, 0, 1.4),
+    wobble([1000, 540], 0.3, 0.38, [32, 0.07], 0.17),
+    hiss(1100, 0.3, 0.12, 0.17, 1.2),
+    note(480, 720, 0.12, 0.2, 0.56),
+  ],
+  /** Des feuilles froissées, un claquement de mâchoire, un rot */
+  leaves: [
+    ...row(5, [0, 0.24], (delay, i) =>
+      hiss(1500 + ((i * 3) % 4) * 240, 0.08, 0.34, delay, 0.9),
+    ),
+    click(0.3, 900, 0.7),
+    note(240, 120, 0.06, 0.4, 0.3),
+    wobble([130, 88], 0.4, 0.42, [27, 0.18], 0.44),
+  ],
 } as const satisfies Record<string, readonly Part[]>;
 
 export type ReactionSound = keyof typeof REACTION_SOUNDS;

@@ -2,6 +2,7 @@ import {
   BoxGeometry,
   type BufferGeometry,
   Color,
+  CylinderGeometry,
   Float32BufferAttribute,
   Group,
   IcosahedronGeometry,
@@ -79,6 +80,20 @@ function plain(geometry: BufferGeometry): BufferGeometry {
   return geometry.setAttribute("color", new Float32BufferAttribute(list, 3));
 }
 
+/** Une croche : sa tête, sa hampe et son crochet */
+const quaver = (): BufferGeometry =>
+  plain(
+    mergeGeometries([
+      new IcosahedronGeometry(0.06, 0).toNonIndexed(),
+      new BoxGeometry(0.022, 0.24, 0.022)
+        .translate(0.048, 0.12, 0)
+        .toNonIndexed(),
+      new BoxGeometry(0.09, 0.05, 0.022)
+        .translate(0.09, 0.215, 0)
+        .toNonIndexed(),
+    ]),
+  );
+
 export const RECIPES = {
   /** Une armure : des boulons et des écrous */
   clang: {
@@ -108,6 +123,35 @@ export const RECIPES = {
     ...{ tones: ["#ffffff"], clear: 0.72 },
     ...{ count: 1, every: 0, from: "middle", out: 0.35, side: 0, up: 0.5 },
     ...{ pull: -0.35, most: 1.3, sway: 0.4, lives: 3 },
+  },
+  /** Une horloge : ses rouages de laiton */
+  chime: {
+    shape: () => plain(new CylinderGeometry(0.055, 0.055, 0.018, 7)),
+    tones: ["#e8b84c", "#c98a35", "#f4d98a"],
+    ...{ count: 9, every: 0, from: "hit", out: 1.4, side: 1.5, up: 2.1 },
+    ...{ pull: 9, most: 9, sway: 0, lives: 3, spins: true },
+  },
+  /** Un piano, une harpe : des croches s'envolent, une par une */
+  chord: {
+    shape: quaver,
+    tones: ["#2c2438", "#ffd98a", "#8fd8f0"],
+    ...{ count: 7, every: 0.09, from: "top", out: 0, side: 0.45, up: 0.7 },
+    ...{ pull: -0.4, most: 1.2, sway: 0.5, lives: 2.4 },
+  },
+  /** Un canard de bain : des bulles de savon */
+  quack: {
+    shape: () => plain(new IcosahedronGeometry(0.075, 1)),
+    tones: ["#ffffff", "#cfeeff", "#f4d8ff"],
+    clear: 0.6,
+    ...{ count: 14, every: 0.05, from: "top", out: 0, side: 0.5, up: 0.6 },
+    ...{ pull: -0.4, most: 0.9, sway: 0.4, lives: 2.4 },
+  },
+  /** Une plante : des feuilles, vexées */
+  leaves: {
+    shape: () => plain(new BoxGeometry(0.075, 0.17, 0.012)),
+    tones: ["#5f9e45", "#85bd5a", "#3f7a3c"],
+    ...{ count: 14, every: 0.01, from: "hit", out: 1.2, side: 1.5, up: 2.3 },
+    ...{ pull: 6, most: 0.7, sway: 0.5, lives: 4, spins: true },
   },
 } as const satisfies Record<string, Recipe>;
 

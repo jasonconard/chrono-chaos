@@ -257,6 +257,22 @@ describe("ce qui s'échappe d'un objet du château", () => {
     expect(Math.min(...seen(mesh).map(({ at }) => at.y))).toBeGreaterThan(0.9);
   });
 
+  it("à la villa : des rouages tombent, des notes de musique s'envolent", () => {
+    const heights = (recipe: Recipe, after = 1.5) => {
+      const { bits, mesh, ok } = start(recipe);
+      ok();
+      run(bits, after);
+      return seen(mesh).map(({ at }) => at.y);
+    };
+    expect(Math.max(...heights(RECIPES.chime))).toBeLessThan(0.1);
+    expect(Math.min(...heights(RECIPES.chord))).toBeGreaterThan(1);
+    expect(Math.min(...heights(RECIPES.quack))).toBeGreaterThan(1);
+    // (une feuille descend en se balançant, comme une plume)
+    const leaves = heights(RECIPES.leaves, 0.75);
+    expect(Math.max(...leaves)).toBeGreaterThan(0.1);
+    expect(leaves.length).toBeGreaterThan(8);
+  });
+
   it("un seul fantôme, qui monte plus haut qu'une tête et s'efface", () => {
     const { bits, mesh, ok } = start(RECIPES.ghost);
     ok();

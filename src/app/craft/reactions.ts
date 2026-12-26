@@ -12,7 +12,9 @@ import { spin } from "./thing-box";
 export type ReactionKind =
   | ("screen" | "leak" | "sheets" | "ring")
   /** Au château : des boulons, des plumes, des bulles, et un fantôme qui s'envole */
-  | ("clang" | "cluck" | "brew" | "ghost");
+  | ("clang" | "cluck" | "brew" | "ghost")
+  /** À la villa : des rouages, des notes de musique, des bulles de savon, des feuilles */
+  | ("chime" | "chord" | "quack" | "leaves");
 
 interface Trait {
   readonly kind: ReactionKind;
@@ -51,6 +53,27 @@ export const REACTIONS: Traits = {
     { kind: "ghost", box: [-0.32, 0.23, -0.004, 0.32, 1.78, 0.25] },
   ],
   "castle/chaudron": [{ kind: "brew" }],
+  "manor/television": [
+    { kind: "screen", box: [-0.4, 0.47, 0.343, 0.19, 0.92, 0.343] },
+  ],
+  // Son petit écran, et tout le reste qui crache ses fiches
+  "manor/ordinateur": [
+    { kind: "screen", box: [-0.173, 1.68, 0.298, 0.173, 1.94, 0.298] },
+    { kind: "sheets", box: [-1.44, 0, -0.301, 1.44, 2.1, 0.28] },
+  ],
+  "manor/horloge-parquet": [{ kind: "chime" }],
+  "manor/grande-horloge": [{ kind: "chime" }],
+  "manor/pendule": [
+    { kind: "chime", box: [-0.855, -0.834, 0, 0.855, 0.834, 0.056] },
+  ],
+  "manor/coucou": [{ kind: "chime", box: [-0.24, -0.85, 0, 0.24, 0.3, 0.271] }],
+  "manor/piano": [{ kind: "chord" }],
+  "manor/harpe": [{ kind: "chord" }],
+  "manor/canard": [{ kind: "quack" }],
+  "manor/armure": [{ kind: "clang" }],
+  "manor/cuves": [{ kind: "brew" }],
+  "manor/plante-carnivore": [{ kind: "leaves" }],
+  "manor/plante-geante": [{ kind: "leaves" }],
 };
 
 type Point = { readonly x: number; readonly y: number; readonly z: number };

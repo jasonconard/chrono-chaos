@@ -72,6 +72,14 @@ describe("les objets touchés pendant une partie", () => {
     expect(names()).toHaveLength(4);
   });
 
+  it("à la villa aussi", () => {
+    const { names, shoot } = setup([
+      ...[one("chime", 0), one("chord", 2), one("quack", 4), one("leaves", 6)],
+    ]);
+    [0, 2, 4, 6].forEach((x) => shoot(x));
+    expect(names()).toEqual(["chime", "chord", "quack", "leaves"]);
+  });
+
   it("un tir à côté ne fait rien, ni un écran déjà cassé", () => {
     const { names, shoot } = setup();
     shoot(10);

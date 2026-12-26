@@ -151,6 +151,34 @@ describe("les objets qui réagissent aux balles", () => {
     expect(kinds("chaudron", 0, 2)).toBeNull();
   });
 
+  it("à la villa, une balle suffit à réveiller le décor", () => {
+    const kinds = (piece: string, y = 0, high = 1.2) => {
+      const plan = planOf({ piece: `manor/${piece}`, x: 5, z: 4, y });
+      const all = reactiveIn(plan, NO_SHIFT);
+      const hit = touched(
+        ...([all, { x: 5, y: high, z: 7 }, { x: 5, y: high, z: 1 }] as const),
+      );
+      return hit && all[hit.at]!.kind;
+    };
+    expect(kinds("television", 0, 0.7)).toBe("screen");
+    // (à côté de l'image, rien : le meuble n'éclate pas)
+    expect(kinds("television", 0, 0.3)).toBeNull();
+    // Son petit écran éclate ; le reste crache des cartes perforées
+    expect(kinds("ordinateur", 0, 1.8)).toBe("screen");
+    expect(kinds("ordinateur", 0, 1)).toBe("sheets");
+    expect(kinds("horloge-parquet")).toBe("chime");
+    expect(kinds("grande-horloge")).toBe("chime");
+    expect(kinds("pendule", 2, 2)).toBe("chime");
+    expect(kinds("coucou", 2, 1.9)).toBe("chime");
+    expect(kinds("piano", 0, 0.9)).toBe("chord");
+    expect(kinds("harpe", 0, 1.3)).toBe("chord");
+    expect(kinds("canard", 0, 0.6)).toBe("quack");
+    expect(kinds("armure")).toBe("clang");
+    expect(kinds("cuves")).toBe("brew");
+    expect(kinds("plante-carnivore", 0, 0.4)).toBe("leaves");
+    expect(kinds("plante-geante", 0, 0.4)).toBe("leaves");
+  });
+
   it("chaque endroit est bien là où l'objet du kit a sa forme", () => {
     const kit = readKit(kitOnDisk());
     for (const [piece, traits] of Object.entries(REACTIONS)) {

@@ -27,9 +27,17 @@ const HUMS: Readonly<Record<string, Voice>> = {
   "castle/fontaine": { name: "brew", reach: 5, up: 0.8 },
   // (elle est posée en hauteur ; on l'entend en passant devant)
   "castle/torche": { name: "fire", reach: 1.6, up: 0.2 },
+  "manor/cheminee": { name: "fire", reach: 3.5, up: 0.5 },
+  "manor/fourneau": { name: "fire", reach: 1.8, up: 0.6 },
+  // (son disque ; le piano, lui, attend qu'on lui tire dessus)
+  "manor/gramophone": { name: "piano", reach: 6, up: 1.2 },
+  "manor/cuves": { name: "brew", reach: 3.5, up: 1.4 },
+  "manor/fontaine": { name: "brew", reach: 5, up: 0.8 },
+  "manor/machine": { name: "fans", reach: 3.5, up: 1 },
+  "manor/ordinateur": { name: "fans", reach: 2.5, up: 1 },
 };
 
-/** Les bêtes, et une flaque sous une fuite, de temps en temps ; la poule emprunte la voix de l'oie du château */
+/** Les bêtes, et ce qui goutte, sonne ou grince de temps en temps ; la poule emprunte la voix de l'oie du château */
 const BEASTS: Readonly<Record<string, Omit<Sound, "place">>> = {
   cheval: { name: "horse", reach: 16, loud: 0.6, every: [50, 95] },
   poule: { name: "goose", reach: 6, loud: 0.35, every: [30, 65] },
@@ -37,6 +45,19 @@ const BEASTS: Readonly<Record<string, Omit<Sound, "place">>> = {
   "castle/cheval": { name: "horse", reach: 16, loud: 0.6, every: [50, 95] },
   "castle/vache-blason": { name: "cow", reach: 11, loud: 0.6, every: [35, 75] },
   "castle/flaque": { name: "drip", reach: 4.5, loud: 0.7, every: [5, 13] },
+  // La villa : ses horloges, sa grille, et tout ce qui goutte
+  "manor/grande-horloge": {
+    ...{ name: "bell", reach: 18, loud: 0.55, every: [60, 110] },
+  },
+  "manor/horloge-parquet": {
+    ...{ name: "bell", reach: 9, loud: 0.3, every: [70, 130] },
+  },
+  "manor/grille-portail": {
+    ...{ name: "sign", reach: 10, loud: 0.4, every: [25, 50] },
+  },
+  "manor/puits": { name: "drip", reach: 5, loud: 0.6, every: [6, 15] },
+  "manor/evier": { name: "drip", reach: 4, loud: 0.5, every: [5, 13] },
+  "manor/baignoire": { name: "drip", reach: 4, loud: 0.5, every: [6, 16] },
 };
 
 /** La musique d'une carte faite de modules ; nulle : le silence */

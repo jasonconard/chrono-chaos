@@ -53,6 +53,10 @@ export class ReactionsShow {
       ...{ cluck: new Bits(all, RECIPES.cluck) },
       ...{ brew: new Bits(all, RECIPES.brew) },
       ...{ ghost: new Bits(all, RECIPES.ghost) },
+      ...{ chime: new Bits(all, RECIPES.chime) },
+      ...{ chord: new Bits(all, RECIPES.chord) },
+      ...{ quack: new Bits(all, RECIPES.quack) },
+      ...{ leaves: new Bits(all, RECIPES.leaves) },
     };
     this.list = Object.values(this.views);
     for (const { root } of this.list) {
@@ -110,6 +114,10 @@ export class ReactionsShow {
       case "cluck":
       case "brew":
       case "ghost":
+      case "chime":
+      case "chord":
+      case "quack":
+      case "leaves":
         return this.play(at, kind, 0.9);
       case "ring":
         return;

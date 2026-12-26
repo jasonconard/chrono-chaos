@@ -90,6 +90,29 @@ describe("les bruits d'une carte faite de modules", () => {
     expect(names("trone")).toEqual([]);
   });
 
+  it("à la villa, le feu crépite, les horloges sonnent, la grille grince", () => {
+    const names = (piece: string) => {
+      const things = [{ piece: `manor/${piece}`, x: 5, z: 6 }];
+      const { hums: found, sounds } = craftScenery(plan({ things }))!;
+      const placed = sounds.filter(({ place }) => place);
+      return [...found, ...placed].map(({ name }) => name);
+    };
+    expect(names("cheminee")).toEqual(["fire"]);
+    expect(names("fourneau")).toEqual(["fire"]);
+    expect(names("gramophone")).toEqual(["piano"]);
+    expect(names("cuves")).toEqual(["brew"]);
+    expect(names("fontaine")).toEqual(["brew"]);
+    expect(names("machine")).toEqual(["fans"]);
+    expect(names("ordinateur")).toEqual(["fans"]);
+    expect(names("grande-horloge")).toEqual(["bell"]);
+    expect(names("horloge-parquet")).toEqual(["bell"]);
+    expect(names("grille-portail")).toEqual(["sign"]);
+    expect(names("puits")).toEqual(["drip"]);
+    expect(names("evier")).toEqual(["drip"]);
+    // (le piano attend qu'on lui tire dessus)
+    expect(names("piano")).toEqual([]);
+  });
+
   it("étouffe un piano derrière les murs de sa salle, pas sous un porche", () => {
     const [inside, outside] = [6, 16].map((x) =>
       hums({ things: [{ piece: "harmonium", x, z: 6 }] }),
