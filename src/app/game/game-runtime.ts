@@ -25,12 +25,13 @@ import { World, WorldEvent, createWorld, restart } from "../sim/world";
 import { Award, Tally } from "../sim/feats";
 import { nextWeapon } from "../sim/arsenal";
 import { allied, isOut } from "../sim/score";
-import { heatOf, manning, turretNear } from "../sim/turret";
+import { heatOf, manning } from "../sim/turret";
 import { sightIn } from "../sim/storm";
 import { aimSlowdown } from "../sim/aim";
 import { Blow, BlowWatch, Finale } from "./finale";
 import { FrameMeter, FrameStats } from "./frame-stats";
-import { conceals, doorAt } from "../sim/doors";
+import { conceals } from "../sim/doors";
+import { useHint } from "./use-hint";
 import { ALARM, HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
 import { loadCreations } from "./creations";
@@ -736,15 +737,3 @@ export class GameRuntime {
 /** Le même tableau tant que rien n'y change : le HUD ne se redessine pas */
 const steady = <T>(old: T, next: T): T =>
   JSON.stringify(old) === JSON.stringify(next) ? old : next;
-
-function useHint(world: World): HudState["door"] {
-  const { doors, me } = world;
-  if (manning(world, me)) {
-    return "Quitter";
-  }
-  if (turretNear(world, me)) {
-    return "Tourelle";
-  }
-  const at = me.alive ? doorAt(doors, me.body) : -1;
-  return at < 0 ? null : doors[at]!.open ? "Fermer" : "Ouvrir";
-}
