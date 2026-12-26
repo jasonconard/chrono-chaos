@@ -104,7 +104,7 @@ const tipped = (form: Form, y: number, z: number, angle: number): Form =>
 
 /** Un pupitre de télégraphe : son manipulateur, ses bobines, et un écran dans son coffre */
 function telegraph(palette: Palette): Form {
-  const { boards, beam, iron, trim, dark, cream, red } = palette;
+  const { boards, beam, iron, trim, cream, red } = palette;
   const [wide, tall] = [0.27, 0.175];
   const cabinet = join(
     box(
