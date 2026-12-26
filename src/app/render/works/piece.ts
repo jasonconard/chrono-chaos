@@ -1,11 +1,14 @@
-import type { Object3D } from "three/webgpu";
+import { Matrix4, type Object3D, Quaternion, Vector3 } from "three/webgpu";
 import {
   type Face,
   type Form,
   type Paint,
   type Span,
+  type Vec,
   flat,
   join,
+  moved,
+  tube,
 } from "./form";
 
 /**
@@ -83,4 +86,25 @@ export function chevron(
       paint,
     );
   return join(side(1), side(-1));
+}
+
+/** Une tige ou un câble, d'un point à l'autre */
+export function rod(
+  from: Vec,
+  to: Vec,
+  radius: number,
+  paint: Paint,
+  sides = 3,
+): Form {
+  const [a, b] = [new Vector3(...from), new Vector3(...to)];
+  const way = b.clone().sub(a);
+  const long = way.length();
+  const shape = { axis: "y", at: [0, 0], along: [0, long], sides } as const;
+  const turn = new Quaternion().setFromUnitVectors(
+    ...([new Vector3(0, 1, 0), way.normalize()] as const),
+  );
+  return moved(
+    tube({ ...shape, radius, caps: "none" }, paint),
+    new Matrix4().compose(a, turn, new Vector3(1, 1, 1)),
+  );
 }

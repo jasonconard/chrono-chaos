@@ -1,6 +1,7 @@
 import { type Object3D, PerspectiveCamera } from "three/webgpu";
 import type { Blueprint, Thing } from "../craft/blueprint";
 import { breaks } from "../craft/breakables";
+import { fixturesIn } from "../craft/fixtures";
 import type { Craft } from "../game/craft";
 import type { Pane } from "../sim/glass";
 import { type World, createWorld } from "../sim/world";
@@ -16,7 +17,7 @@ import type { CreatedRenderer } from "./renderer-factory";
 import { PHOTO, postcard } from "./snapshot";
 import { verticalFov } from "./fov";
 import { Stage } from "./stage";
-import { WorksView } from "./works-view";
+import { StillWorks } from "./still-works";
 
 const fragileIn = ({ things = [] }: Blueprint): readonly Thing[] =>
   things.filter(breaks);
@@ -31,14 +32,15 @@ export class VisitScene {
   private readonly pickups: PickupsView | null;
   private props: PropsView;
   /** Ses boutons, ses portes…, au repos ; nuls si elle n'en a pas */
-  private works: WorksView | null = null;
+  private works: StillWorks | null = null;
 
   private constructor(
-    { room, plan }: Craft,
+    private craft: Craft,
     readonly view: CraftView,
     private readonly arsenal: Arsenal | null,
     shift: readonly [number, number],
   ) {
+    const { room, plan } = craft;
     this.stage = new Stage(room);
     this.world = createWorld(room);
     const { kits, pickups, panes, props } = this.world;
@@ -79,10 +81,11 @@ export class VisitScene {
       return false;
     }
     if (craft.room !== this.world.room) {
-      const before = JSON.stringify(this.world.room.works);
+      const before = JSON.stringify(fixturesIn(this.craft));
       this.world = createWorld(craft.room);
+      this.craft = craft;
       // (les fils peuvent changer sans que rien d'autre ne bouge)
-      if (JSON.stringify(craft.room.works) !== before) {
+      if (JSON.stringify(fixturesIn(craft)) !== before) {
         this.rig();
       }
     }
@@ -108,7 +111,7 @@ export class VisitScene {
     this.glass?.update(dt);
     this.pickups?.update(dt);
     this.props.update(dt);
-    this.works?.update(dt, null);
+    this.works?.update(dt);
   }
 
   /** Ce qu'on a sous les yeux, sans le cadre de ce qu'on vise */
@@ -139,11 +142,11 @@ export class VisitScene {
   }
 
   private rig(): void {
-    const { works } = this.world.room;
-    if (this.works) {
-      disposeTree(this.works.root);
-    }
-    this.works = works ? new WorksView(works, { glow: this.view.glow }) : null;
+    const fixtures = fixturesIn(this.craft);
+    this.works?.dispose();
+    this.works = fixtures
+      ? new StillWorks(fixtures, { glow: this.view.glow })
+      : null;
     this.add(this.works);
   }
 

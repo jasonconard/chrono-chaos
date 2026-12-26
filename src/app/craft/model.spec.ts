@@ -1,6 +1,7 @@
 import { type Blueprint, type Hall, type Mound, STOREY } from "./blueprint";
 import { readKit } from "./kit";
 import { kitOnDisk } from "./kit-on-disk";
+import { fixturesOf } from "./fixtures";
 import { Lattice } from "./lattice";
 import { DROP, GONE } from "./caps";
 import { landOf } from "./cliffs";
@@ -10,7 +11,6 @@ import { placePieces } from "./place-pieces";
 import { RESSORTS } from "./sample-works";
 import { SAMPLES } from "./samples";
 import { type Zone, weld } from "./weld";
-import { worksOf } from "./works";
 
 const kit = readKit(kitOnDisk());
 const plan = (halls: Hall[], more: Partial<Blueprint> = {}): Blueprint => ({
@@ -274,10 +274,10 @@ describe("la maquette", () => {
 
   it("donne ses mécanismes, là où ils sont dans une partie", () => {
     const model = modelOf(RESSORTS, kit, { level: 0, roofs: false });
-    expect(model.works).toEqual(worksOf(RESSORTS, new Lattice(RESSORTS)));
-    expect(model.works!.movers.length).toBeGreaterThan(0);
+    expect(model.fixtures).toEqual(fixturesOf(RESSORTS, new Lattice(RESSORTS)));
+    expect(model.fixtures!.works.movers.length).toBeGreaterThan(0);
     const plain = modelOf(SAMPLES.petite, kit, { level: 0, roofs: false });
-    expect(plain.works).toBeUndefined();
+    expect(plain.fixtures).toBeUndefined();
   });
 
   it("dit quel horizon entoure la carte, qui change la matière du terrain", () => {
