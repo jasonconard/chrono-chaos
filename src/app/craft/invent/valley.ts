@@ -13,14 +13,15 @@ import {
   shop,
 } from "./homes";
 import { Sketch, facing, grown } from "./sketch";
+import type { Skin } from "./skin";
 import { graveyard, holdUp, lone, mine, speakeasy, spotsFor } from "./twists";
 
 const VILLAGE = [inn, dance, shop, perch, barn, cabin, cabin];
 
 /** Du relief : un plateau, une rivière, des collines, et quelques maisons isolées */
-export function valley(dice: Dice, extent: number): Sketch {
+export function valley(dice: Dice, extent: number, skin?: Skin): Sketch {
   const deep = Math.max(18, Math.round(extent * 0.85));
-  const sketch = new Sketch(dice, extent, deep);
+  const sketch = new Sketch(dice, extent, deep, skin);
   sketch.wild = true;
   const small = extent <= 20;
   const ford = stream(sketch, small ? 2 : 3, extent >= 60);

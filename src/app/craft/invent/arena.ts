@@ -1,15 +1,16 @@
 import type { Rect } from "../blueprint";
 import type { Dice } from "./dice";
-import { cabin, HOMES } from "./homes";
+import { cabin } from "./homes";
 import { layRow } from "./row";
 import { Sketch, grown } from "./sketch";
+import type { Skin } from "./skin";
 import { bridged, heart, holdUp, mine, speakeasy } from "./twists";
 
 const TOWN = ["bank", "barber", "sheriff", "forge", "church"];
 
 /** Une place, et tout autour des maisons entre lesquelles on entre de partout */
-export function arena(dice: Dice, extent: number): Sketch {
-  const sketch = new Sketch(dice, extent, extent);
+export function arena(dice: Dice, extent: number, skin?: Skin): Sketch {
+  const sketch = new Sketch(dice, extent, extent, skin);
   const small = extent <= 20;
   const behind = extent >= 60 ? 4 : 1;
   const ring = small ? 5 : extent <= 40 ? 11 : 14;
@@ -22,7 +23,7 @@ export function arena(dice: Dice, extent: number): Sketch {
   const twist = dice.pick(
     small ? ["hold-up"] : ["pit", "mesa", "bridge", "mine", "cellar"],
   );
-  const homes = small ? [cabin] : HOMES;
+  const homes = small ? [cabin] : sketch.skin.homes;
   const pair = twist === "bridge" ? [bridged(dice, ring)] : [];
   const town = dice.shuffled(TOWN);
   const [low, high] = [middle - half, middle + half];

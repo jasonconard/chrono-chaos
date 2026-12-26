@@ -1,4 +1,4 @@
-import type { Blueprint, Cut, Hall, Thing, Wall } from "./blueprint";
+import type { Blueprint, Hall, Thing, Wall } from "./blueprint";
 import { computerOn } from "./desks";
 import type { Module } from "./modules";
 import type { Stamp } from "./stamp";

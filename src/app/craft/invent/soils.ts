@@ -8,12 +8,10 @@ const TRACKS: Readonly<Record<Era, Era>> = {
 };
 /** Un bord sur deux déborde ou s'efface : un chemin n'a pas de bord droit */
 const FRAYED = 0.5;
-/** L'herbe : au-dessus de ce seuil, trois vagues font une tache */
-const PATCH = { some: 0.8, wild: 0.2 } as const;
 
 /** Peint les chemins, et fait pousser l'herbe par taches */
 export function painted(sketch: Sketch, soil: Era): void {
-  const { dice, ground, roads, trails, paint, grass, landmark } = sketch;
+  const { dice, ground, roads, trails, paint, grass, landmark, skin } = sketch;
   const track = 1 + ERAS.indexOf(TRACKS[soil]);
   const dab = (x: number, z: number) => {
     const cell = { x, z, w: 1, d: 1 };
@@ -25,7 +23,7 @@ export function painted(sketch: Sketch, soil: Era): void {
   roads.forEach((road) => pave(sketch, road, dab));
   trails.forEach(([from, to]) => tread(sketch, from, to, dab));
   const [a, b, c] = [dice.next(), dice.next(), dice.next()].map((v) => 6 * v);
-  const least = sketch.wild ? PATCH.wild : PATCH.some;
+  const least = sketch.wild ? skin.grass.wild : skin.grass.some;
   for (let j = 1; j < ground.d - 1; j++) {
     for (let i = 1; i < ground.w - 1; i++) {
       const wave =

@@ -20,6 +20,7 @@ import { packed } from "../mask";
 import { landing } from "../stairs";
 import { type Stamp, turned } from "../stamp";
 import type { Dice } from "./dice";
+import { type Skin, TOWN } from "./skin";
 import { weightOf } from "./weight";
 
 /** Tout reste à un mètre du bord du terrain (cases) */
@@ -117,6 +118,7 @@ export class Sketch {
     readonly dice: Dice,
     w: number,
     d: number,
+    readonly skin: Skin = TOWN,
   ) {
     const ground = (this.ground = { x: 0, z: 0, w, d });
     [this.paint, this.grass, this.soft, this.busy, this.dug] = [
@@ -154,7 +156,8 @@ export class Sketch {
   }
 
   /** Pose ces salles, leur coin nord-ouest ici, sans rien vérifier */
-  stamp(stamp: Stamp, x: number, z: number, up = 0): void {
+  stamp(bare: Stamp, x: number, z: number, up = 0): void {
+    const stamp = this.skin.wear(this.dice, bare);
     const lifted = (level = 0) =>
       level + up === 0 ? {} : { level: level + up };
     for (const { level, ...hall } of stamp.halls) {

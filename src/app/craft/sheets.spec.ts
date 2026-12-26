@@ -96,9 +96,12 @@ describe("les planches de plusieurs univers, réunies en une image", () => {
   });
 
   it("ne demande à une carte western que sa planche", () => {
-    for (const plan of Object.values(SAMPLES)) {
+    const { tour, mixte, ...western } = SAMPLES;
+    for (const plan of Object.values(western)) {
       expect(erasOf(plan)).toEqual(["town"]);
     }
+    expect(erasOf(tour!)).toEqual(["town", "tower"]);
+    expect(erasOf(mixte!)).toEqual(["town", "tower"]);
   });
 
   it("trouve les univers des salles, des finitions, des objets et des enseignes", () => {

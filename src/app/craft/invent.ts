@@ -7,8 +7,10 @@ import { building } from "./invent/building";
 import { Dice } from "./invent/dice";
 import { duel } from "./invent/duel";
 import { nameOf } from "./invent/names";
+import { OFFICES } from "./invent/offices";
 import { Outdoors } from "./invent/outdoors";
 import type { Sketch } from "./invent/sketch";
+import { type Skin, TOWN } from "./invent/skin";
 import { painted } from "./invent/soils";
 import { street } from "./invent/street";
 import { valley } from "./invent/valley";
@@ -37,9 +39,12 @@ export interface Wish {
   readonly extent: (typeof EXTENTS)[number];
 }
 
-const DRAWN: Readonly<Record<Shape, (dice: Dice, extent: number) => Sketch>> = {
+type Draw = (dice: Dice, extent: number, skin?: Skin) => Sketch;
+const DRAWN: Readonly<Record<Shape, Draw>> = {
   ...{ duel, arena, street, building, valley },
 };
+/** Sur du béton ou du bitume, on bâtit des bureaux */
+const isOffice = (soil: Era): boolean => soil === "tower" || soil === "alley";
 
 /** On en refait une tant qu'elle a un défaut, mais pas sans fin */
 const TRIES = 12;
@@ -72,8 +77,9 @@ export function invent(wish: Wish, seed: number): Blueprint {
 
 /** Une carte, avec les défauts qu'elle peut avoir */
 export function drawn({ shape, soil, extent }: Wish, dice: Dice): Blueprint {
-  const sketch = DRAWN[shape](dice, extent);
-  const name = nameOf(dice, shape, LONGEST_MAP_NAME);
+  const office = isOffice(soil);
+  const sketch = DRAWN[shape](dice, extent, office ? OFFICES : TOWN);
+  const name = nameOf(dice, shape, LONGEST_MAP_NAME, office);
   painted(sketch, soil);
   const bare = sketch.plan(name, { mood: moodOf(dice, soil) });
   // Les points d'abord : les meubles les laissent libres, et les chemins aussi
@@ -93,7 +99,8 @@ function moodOf(dice: Dice, soil: Era): Mood {
   const hour = dice.pick(["dusk", "dusk", "day", "day", "night"] as const);
   const dry = soil === "town" || soil === "planet";
   return {
-    ...{ horizon: soil, hour },
+    // (le bitume est celui d'une avenue, au pied des immeubles)
+    ...{ horizon: soil === "alley" ? "avenue" : soil, hour },
     ...(dice.chance(0.12) ? { weather: dry ? "sand" : "rain" } : {}),
   };
 }

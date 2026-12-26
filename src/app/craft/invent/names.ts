@@ -1,31 +1,50 @@
 import type { Dice } from "./dice";
 
 /** De quoi nommer une carte : un début d'après sa forme, et une fin au hasard */
-const STARTS = {
-  duel: ["Face-à-face à", "Règlement à", "Midi à", "Duel à", "Querelle à"],
-  arena: ["La place de", "Le rond de", "Bagarre à", "Foire à", "L’arène de"],
-  street: ["La rue de", "Grand-rue de", "Samedi à", "Tumulte à", "Halte à"],
-  building: ["L’hôtel de", "La bâtisse de", "Le relais de", "Le gîte de"],
-  valley: ["Le val de", "La combe de", "Les hauts de", "Détour par"],
-} as const;
-
-/** Des lieux sans article : « de » et « à » leur vont à tous */
-const PLACES = [
-  ...["Vieille-Mule", "Dent-Creuse", "Bout-du-Rail", "Clou-Rouillé"],
-  ...["Trois-Cactus", "Sec-Ruisseau", "Pic-Vautour", "Deux-Bosses"],
-  ...["Bas-de-Laine", "Mille-Mouches", "Fond-Perdu", "Belle-Poussière"],
-  ...["Botte-Percée", "Grand-Soif", "Six-Coups", "Triste-Mine"],
-  ...["Casse-Selle", "Poêle-à-Frire", "Crotale", "Basse-Cour"],
-  ...["Quatre-Vents", "Sabot-Fendu", "Gros-Sel", "Mauvaise-Pioche"],
-] as const;
+const TOWN = {
+  starts: {
+    duel: ["Face-à-face à", "Règlement à", "Midi à", "Duel à", "Querelle à"],
+    arena: ["La place de", "Le rond de", "Bagarre à", "Foire à", "L’arène de"],
+    street: ["La rue de", "Grand-rue de", "Samedi à", "Tumulte à", "Halte à"],
+    building: ["L’hôtel de", "La bâtisse de", "Le relais de", "Le gîte de"],
+    valley: ["Le val de", "La combe de", "Les hauts de", "Détour par"],
+  },
+  /** Des lieux sans article : « de » et « à » leur vont à tous */
+  places: [
+    ...["Vieille-Mule", "Dent-Creuse", "Bout-du-Rail", "Clou-Rouillé"],
+    ...["Trois-Cactus", "Sec-Ruisseau", "Pic-Vautour", "Deux-Bosses"],
+    ...["Bas-de-Laine", "Mille-Mouches", "Fond-Perdu", "Belle-Poussière"],
+    ...["Botte-Percée", "Grand-Soif", "Six-Coups", "Triste-Mine"],
+    ...["Casse-Selle", "Poêle-à-Frire", "Crotale", "Basse-Cour"],
+    ...["Quatre-Vents", "Sabot-Fendu", "Gros-Sel", "Mauvaise-Pioche"],
+  ],
+};
+const OFFICES: typeof TOWN = {
+  starts: {
+    duel: ["Face-à-face à", "Réunion à", "Lundi à", "Duel à", "Arbitrage à"],
+    arena: ["Le parvis de", "La dalle de", "Pause à", "Bagarre à"],
+    street: ["L’avenue de", "La rue de", "Bouchon à", "Tumulte à"],
+    building: ["La tour de", "Le siège de", "Les bureaux de", "La banque de"],
+    valley: ["Le chantier de", "Le parc de", "Les hauts de", "Détour par"],
+  },
+  places: [
+    ...["Pause-Café", "Lundi-Matin", "Faux-Plafond", "Néon-Triste"],
+    ...["Badge-Perdu", "Gobelet-Plein", "Heure-Sup", "Note-de-Frais"],
+    ...["Moquette-Grise", "Cravate-Bleue", "Dernier-Étage", "Grand-Patron"],
+    ...["Bout-de-Couloir", "Fax-en-Panne", "Mur-Provisoire", "Bas-de-Page"],
+    ...["Dossier-Urgent", "Petit-Budget", "Double-Vitrage", "Mille-Agrafes"],
+  ],
+};
 
 export function nameOf(
   dice: Dice,
-  shape: keyof typeof STARTS,
+  shape: keyof typeof TOWN.starts,
   longest: number,
+  office = false,
 ): string {
-  const names = STARTS[shape]
-    .flatMap((start) => PLACES.map((place) => `${start} ${place}`))
+  const { starts, places } = office ? OFFICES : TOWN;
+  const names = starts[shape]
+    .flatMap((start) => places.map((place) => `${start} ${place}`))
     .filter((name) => name.length <= longest);
   return dice.pick(names);
 }

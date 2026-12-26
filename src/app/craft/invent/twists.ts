@@ -10,6 +10,7 @@ import type { Dice } from "./dice";
 import { perch, spread, stampOf } from "./homes";
 import { opened } from "./seams";
 import { type Sketch, before, facing, grown } from "./sketch";
+import type { Piece } from "./skin";
 
 /** Tous les coins où ce rectangle tient encore, `gap` cases libres autour */
 export function spotsFor(
@@ -238,12 +239,7 @@ const touches = (a: Rect, b: Rect): boolean =>
 function cluster(
   sketch: Sketch,
   { x, z }: { readonly x: number; readonly z: number },
-  list: readonly (readonly [
-    piece: string,
-    dx: number,
-    dz: number,
-    turn: number,
-  ])[],
+  list: readonly Piece[],
 ): void {
   sketch.things.push(
     ...list.map(([piece, dx, dz, turn]): Thing => ({
@@ -253,7 +249,7 @@ function cluster(
   );
 }
 
-/** Une diligence dévalisée en travers du chemin, son or par terre */
+/** Au milieu du chemin, une scène : une diligence dévalisée, une fontaine, un chantier */
 export function holdUp(sketch: Sketch): void {
   const { dice, roads, ground } = sketch;
   const road = roads[0] ?? grown(ground, -2);
@@ -261,29 +257,15 @@ export function holdUp(sketch: Sketch): void {
     Math.round(road.x + road.w * (0.3 + 0.4 * dice.next())),
     road.z + road.d / 2,
   ];
-  cluster(sketch, { x, z }, [
-    ...([["diligence", 0, 0, dice.pick([0, 90])]] as const),
-    ...([["coffre", 2.6, 1.2, 0]] as const),
-    ...([
-      ["valises", -2.4, 1.3, 40],
-      ["sac", -2.7, -1.1, 70],
-    ] as const),
-    ...([
-      ["lingots", 2.7, 0.2, 20],
-      ["pieces-or", 3.3, 0.8, 0],
-    ] as const),
-    ...([
-      ["pieces-or", 2.1, 2, 50],
-      ["crane", -3.2, 0.2, 200],
-    ] as const),
-  ]);
+  cluster(sketch, { x, z }, sketch.skin.heap(dice));
   sketch.claim({ x: x - 4, z: Math.floor(z) - 2, w: 8, d: 4 });
   sketch.landmark = { x, z };
 }
 
-/** Un cimetière clôturé, dans le plus grand coin libre */
+/** Un cimetière clôturé, ou un dépôt de chantier, dans le plus grand coin libre */
 export function graveyard(sketch: Sketch): boolean {
-  const { dice } = sketch;
+  const { dice, skin } = sketch;
+  const { plots, offering } = skin;
   const size = [
     [12, 10],
     [10, 8],
@@ -308,9 +290,9 @@ export function graveyard(sketch: Sketch): boolean {
       if (dice.chance(0.8)) {
         const [x, z] = [at.x + 1.6 + 2.5 * i, at.z + 2.6 + 3 * j];
         cluster(sketch, { x, z }, [
-          [dice.pick(["tombe", "tombe", "croix-pierre"]), 0, 0, 0],
-          ...(dice.chance(0.4)
-            ? ([["fleurs-tombe", 0.1, 0.5, 0]] as const)
+          [dice.pick(plots), 0, 0, 0],
+          ...(dice.chance(0.4) && offering
+            ? ([[offering, 0.1, 0.5, 0]] as const)
             : []),
         ]);
       }

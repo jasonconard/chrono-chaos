@@ -1,9 +1,10 @@
 import type { Hall, Side } from "../blueprint";
 import type { Stamp } from "../stamp";
 import type { Dice } from "./dice";
-import { HOMES, type Home, barn, cabin, homeIn, perch } from "./homes";
+import { type Home, barn, cabin, homeIn, perch } from "./homes";
 import { across } from "./seams";
 import { Sketch, facing } from "./sketch";
+import type { Skin } from "./skin";
 import { heart, holdUp, mine, speakeasy } from "./twists";
 
 /** Les couleurs des deux camps */
@@ -33,12 +34,12 @@ const worn = (stamp: Stamp, facade: string, swap: boolean): Stamp => ({
 });
 
 /** Deux camps face à face, la même place pour chacun, et de quoi se cacher entre les deux */
-export function duel(dice: Dice, extent: number): Sketch {
+export function duel(dice: Dice, extent: number, skin?: Skin): Sketch {
   const deep = Math.max(
     16,
     2 * Math.round(extent * (0.33 + 0.06 * dice.next())),
   );
-  const sketch = new Sketch(dice, extent, deep);
+  const sketch = new Sketch(dice, extent, deep, skin);
   const [ours, theirs] = dice.shuffled(dice.pick(CAMPS));
   /** Cette maison ici, et sa jumelle de l'autre côté, tournée d'un demi-tour */
   const both = (stamp: Stamp, side: Side, x: number, z: number): boolean => {
@@ -58,7 +59,7 @@ export function duel(dice: Dice, extent: number): Sketch {
   const most = Math.min(16, Math.floor(extent / 2) - 5);
   let base = 0;
   for (let z = 2; deep - 2 - z >= 5;) {
-    const homes: readonly Home[] = extent <= 20 ? [cabin] : HOMES;
+    const homes: readonly Home[] = extent <= 20 ? [cabin] : sketch.skin.homes;
     const stamp = homeIn(dice, homes, deep - 2 - z, most);
     if (!stamp) {
       break;

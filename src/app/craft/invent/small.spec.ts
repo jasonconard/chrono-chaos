@@ -3,4 +3,6 @@ import { expectReady } from "./ready.testing";
 describe("une petite carte au hasard", () => {
   expectReady(20, [1, 2]);
   expectReady(40, [1]);
+  expectReady(20, [1], "tower");
+  expectReady(40, [2], "alley");
 });

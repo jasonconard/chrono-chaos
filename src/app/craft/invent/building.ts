@@ -10,6 +10,7 @@ import type { Dice } from "./dice";
 import { barn, cabin, corral, homeIn, ruin, shop } from "./homes";
 import { across, Pierced, seamOf } from "./seams";
 import { Sketch } from "./sketch";
+import type { Skin, Theme } from "./skin";
 import { holdUp, lone } from "./twists";
 
 /** Un escalier par étage dans cette pièce-là, l'un contre un mur, le suivant contre l'autre */
@@ -54,39 +55,6 @@ function rooms(dice: Dice, rect: Rect): Rect[] {
       ];
 }
 
-/** Ce qu'il y a dans chaque sorte de bâtisse, du bas vers le haut */
-const THEMES: readonly {
-  readonly core: string;
-  readonly low: readonly string[];
-  readonly high: readonly string[];
-  readonly facade: string;
-}[] = [
-  {
-    // Un hôtel
-    ...{ core: "lobby", facade: "cream" },
-    low: ["saloon", "kitchen", "parlor", "office", "store", "saloon"],
-    high: ["suite", "house", "suite", "parlor", "house"],
-  },
-  {
-    // Un ranch
-    ...{ core: "cabin", facade: "barn" },
-    low: ["barn", "kitchen", "cabin", "store", "parlor", "barn"],
-    high: ["house", "cabin", "suite", "office"],
-  },
-  {
-    // Une mission
-    ...{ core: "adobe", facade: "adobe" },
-    low: ["adobe", "adobe", "kitchen", "cellar", "store", "saloon"],
-    high: ["adobe", "house", "office", "adobe"],
-  },
-  {
-    // Un tripot
-    ...{ core: "saloon", facade: "plum" },
-    low: ["saloon", "parlor", "saloon", "kitchen", "lobby", "store"],
-    high: ["parlor", "suite", "lobby", "suite"],
-  },
-];
-
 /** Où se met la cage d'escalier dans ce rectangle, et les ailes autour d'elle */
 function split(dice: Dice, rect: Rect): { core: Rect; wings: Rect[] } {
   const { x, z, w, d } = rect;
@@ -112,9 +80,9 @@ function split(dice: Dice, rect: Rect): { core: Rect; wings: Rect[] } {
 }
 
 /** Une grande bâtisse et presque pas de dehors : dix à trente pièces, un à trois étages */
-export function building(dice: Dice, extent: number): Sketch {
+export function building(dice: Dice, extent: number, skin?: Skin): Sketch {
   const deep = Math.max(16, Math.round(extent * (0.7 + 0.2 * dice.next())));
-  const sketch = new Sketch(dice, extent, deep);
+  const sketch = new Sketch(dice, extent, deep, skin);
   const margin = extent <= 20 ? 2 : extent <= 40 ? 4 : dice.int(5, 7);
   // (sur un grand terrain, il en reste pour les dépendances)
   const most = extent >= 60 ? { w: 35, d: 28 } : { w: 42, d: 30 };
@@ -123,7 +91,7 @@ export function building(dice: Dice, extent: number): Sketch {
     Math.min(most.d, deep - 2 * margin),
   ];
   const [x, z] = [Math.floor((extent - w) / 2), Math.floor((deep - d) / 2)];
-  const theme = dice.pick(THEMES);
+  const theme = dice.pick(sketch.skin.themes);
   const court = w >= 30 && d >= 26;
   const wings: Wing[] = [];
   const cores: Rect[] = [];
@@ -305,11 +273,7 @@ function reached(leaves: readonly Leaf[]): readonly Leaf[] {
 }
 
 /** Relie toutes les pièces, et ouvre la bâtisse sur le dehors */
-function join(
-  dice: Dice,
-  leaves: readonly Leaf[],
-  theme: (typeof THEMES)[number],
-): Hall[] {
+function join(dice: Dice, leaves: readonly Leaf[], theme: Theme): Hall[] {
   const facades = [theme.facade, dice.pick(["red", "teal", theme.facade])];
   const roofed = (leaf: Leaf): boolean =>
     leaves.some(

@@ -1,17 +1,18 @@
-import { corral, HOMES, OUTBUILDINGS, perch } from "./homes";
+import { corral, OUTBUILDINGS, perch } from "./homes";
 import { layRow } from "./row";
 import type { Dice } from "./dice";
 import { Sketch } from "./sketch";
+import type { Skin } from "./skin";
 import { bridged, graveyard, holdUp, mine, speakeasy } from "./twists";
 
 /** Les bâtiments de la ville qui vont dans une rue */
 const TOWN = ["saloon", "bank", "barber", "sheriff", "hotel", "forge"];
 
 /** Une rue bordée de maisons, des ruelles entre elles, et les arrière-cours */
-export function street(dice: Dice, extent: number): Sketch {
+export function street(dice: Dice, extent: number, skin?: Skin): Sketch {
   const wide = extent <= 20 ? 6 : dice.int(8, 10);
   const deep = extent <= 20 ? extent : Math.round(extent * 0.8);
-  const sketch = new Sketch(dice, extent, deep);
+  const sketch = new Sketch(dice, extent, deep, skin);
   const north = Math.floor((deep - wide) / 2) + dice.int(-1, 1);
   const south = north + wide;
   sketch.roads.push({ x: 1, z: north, w: extent - 2, d: wide });
@@ -31,7 +32,13 @@ export function street(dice: Dice, extent: number): Sketch {
   ];
   rows.forEach((row, k) =>
     layRow(sketch, {
-      ...{ ...row, from: 2, to: extent - 2, deep: room, homes: HOMES },
+      ...{
+        ...row,
+        from: 2,
+        to: extent - 2,
+        deep: room,
+        homes: sketch.skin.homes,
+      },
       first: [...town.slice(k * known, (k + 1) * known), ...(k ? [] : pair)],
     }),
   );

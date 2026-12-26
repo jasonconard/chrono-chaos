@@ -14,28 +14,6 @@ import { type Box, SHAPES } from "../shapes";
 import { placed } from "../thing-box";
 import { plain, type Sketch } from "./sketch";
 
-/** Ce qui pousse ou traîne sur chaque sol */
-const PLANTS: Readonly<Record<Era, readonly string[]>> = {
-  town: ["cactus", "cactus", "pierre", "touffe-seche"],
-  castle: ["pierre", "pierre", "fagot", "touffe-seche"],
-  tower: ["pierre", "touffe-seche", "fagot"],
-  alley: ["pierre", "touffe-seche", "fagot"],
-  planet: ["cactus", "pierre", "pierre", "crane"],
-  manor: ["pierre", "touffe-seche", "fagot", "cactus"],
-};
-/** De quoi se cacher au milieu d'une rue */
-const COVERS = [
-  ...["charrette-foin", "charrette-foin", "etal-primeurs", "abreuvoir"],
-  ...["diligence", "puits"],
-];
-const YARDS = ["puits", "halte", "campement", "halte"];
-const LARGE = [
-  ...["latrines", "poteau-directions", "linge-long", "niche"],
-  ...["charrette-foin", "chateau-eau", "abreuvoir", "latrines"],
-];
-const SMALL = ["touffe-seche", "crane", "poule", "touffe-seche", "crottin"];
-const LEANING = ["tonneau", "tonneau", "fagot", "sac", "seau", "fourche"];
-
 /** Libre autour d'un point de jeu, et entre deux gros obstacles (m) */
 const CLEAR = { point: 1.2, cover: 5 } as const;
 
@@ -61,21 +39,21 @@ export class Outdoors {
     const { w, d } = sketch.ground;
     const area = w * d;
     this.covers();
-    const { dice } = sketch;
+    const { dice, skin } = sketch;
     for (let k = 0; k < Math.min(6, area / 600); k++) {
-      this.lot(dice.pick(YARDS));
+      this.lot(dice.pick(skin.yards));
     }
-    for (const piece of dice.shuffled(LARGE).slice(0, 1 + area / 500)) {
+    for (const piece of dice.shuffled(skin.large).slice(0, 1 + area / 500)) {
       this.scatter(piece, 1.4);
     }
     const wild = sketch.wild ? 2 : 1;
     for (let k = 0; k < wild * Math.min(26, area / 110); k++) {
-      const piece = dice.pick(PLANTS[this.soil]);
+      const piece = dice.pick(skin.plants[this.soil]);
       const scale = piece === "pierre" ? dice.int(2, 4) : undefined;
       this.scatter(piece, 1.2, scale);
     }
     for (let k = 0; k < Math.min(36, area / 80); k++) {
-      this.scatter(dice.pick(SMALL), 0.4);
+      this.scatter(dice.pick(skin.small), 0.4);
     }
     this.lean();
     return this.plan;
@@ -83,7 +61,7 @@ export class Outdoors {
 
   /** Dans une rue, un obstacle tous les quelques mètres ; il reste toujours un passage */
   private covers(): void {
-    const { dice, roads } = this.sketch;
+    const { dice, roads, skin } = this.sketch;
     const seen = new Set<string>();
     for (const { x, z, w, d } of roads) {
       const spots: Place[] = [];
@@ -92,8 +70,8 @@ export class Outdoors {
           x: x + 1.5 + dice.next() * (w - 3),
           z: z + 1.5 + dice.next() * (d - 3),
         };
-        const piece = dice.pick(COVERS);
-        const lone = piece === "diligence" || piece === "puits";
+        const piece = dice.pick(skin.covers);
+        const lone = skin.lone.includes(piece);
         const close = spots.some(
           (one) => Math.hypot(one.x - at.x, one.z - at.z) < CLEAR.cover,
         );
@@ -150,7 +128,7 @@ export class Outdoors {
 
   /** Des tonneaux et des bûches contre les murs, là où l'on passe encore à côté */
   private lean(): void {
-    const { dice, ground, halls, houses } = this.sketch;
+    const { dice, ground, halls, houses, skin } = this.sketch;
     const wanted = Math.min(24, 2 * (halls.length + houses.length));
     let made = 0;
     for (let k = 0; k < wanted * 8 && made < wanted; k++) {
@@ -175,7 +153,7 @@ export class Outdoors {
       }
       const { thing, snap, refused } = settleThing(
         this.lattice,
-        dice.pick(LEANING),
+        dice.pick(skin.leaning),
         { x: i + 0.5 + a * 0.3, z: j + 0.5 + b * 0.3, level: 0 },
         { magnet: true, turn: null, lift: 0 },
       );

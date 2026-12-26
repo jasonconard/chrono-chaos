@@ -4,10 +4,12 @@ import {
   type Side,
   type Sign,
   STOREY,
+  type Thing,
   type Where,
 } from "./blueprint";
 import { dressOf } from "./dresses";
 import type { Built, Lattice } from "./lattice";
+import { objectOf } from "./objects";
 import { stands } from "./stairs";
 
 /** Ce qu'on pose dans les salles, ou dehors */
@@ -92,10 +94,10 @@ export function bearerOf(
 /** Garde ce que `keep` accepte ; une enseigne a sa propre règle */
 export function sift(
   { things, signs, spawns, arms, kits, areas, bases, gates }: Contents,
-  keep: (spot: Where) => boolean,
+  keep: (spot: Where, one: Place) => boolean,
   hangs: (sign: Sign, level: number) => boolean,
 ): Contents {
-  const here = (one: Place) => keep({ ...one, level: one.level ?? 0 });
+  const here = (one: Place) => keep({ ...one, level: one.level ?? 0 }, one);
   return {
     things: things?.filter(here),
     signs: signs?.filter((one) => hangs(one, storey(one.level ?? 0, one.y))),
@@ -155,18 +157,31 @@ export function moved(
   };
 }
 
-/** Trie ce qui est posé : ce qui garde un sol, puis ce que ce changement laisse en l'air */
+/** Au mur ou au plafond : peu importe ce qu'il y a dessous */
+const isHeld = (one: Place): boolean => {
+  const { piece = "", y = 0 } = one as Partial<Thing>;
+  const hold = objectOf(piece)?.hold;
+  // (« wall » se dit aussi d'une armoire contre un mur, qui a les pieds par terre)
+  return y > 0 && (hold === "wall" || hold === "ceiling");
+};
+
+/**
+ * Trie ce qui est posé : ce qui garde un sol, puis ce que ce changement laisse en l'air. Une
+ * affiche ou une lampe au-dessus d'un escalier reste là.
+ */
 export function sorted(
   before: Lattice,
   after: Lattice,
 ): readonly [kept: Contents, lost: Contents] {
-  const floats = ({ x, z, level }: Where) => {
+  const floats = ({ x, z, level }: Where, one: Place) => {
     const [i, j] = [Math.floor(x), Math.floor(z)];
     const held = (lattice: Lattice) => lattice.homeAt(level, i, j) !== null;
     return (
       held(before) &&
       (!held(after) ||
-        (stands(before, level, i, j) && !stands(after, level, i, j)))
+        (!isHeld(one) &&
+          stands(before, level, i, j) &&
+          !stands(after, level, i, j)))
     );
   };
   const falls = (sign: Sign, level: number) =>
@@ -175,7 +190,7 @@ export function sorted(
   return [
     sift(
       after.plan,
-      (spot) => !floats(spot),
+      (spot, one) => !floats(spot, one),
       (sign, level) => !falls(sign, level),
     ),
     sift(after.plan, floats, falls),

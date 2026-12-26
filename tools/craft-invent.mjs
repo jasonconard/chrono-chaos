@@ -5,9 +5,11 @@
  *     node tools/craft-invent.mjs [forme] [taille] [combien]     (20 cartes de chaque sorte)
  *     node tools/craft-invent.mjs rue 40 finies     (après les retirages : aucun défaut)
  *     node tools/craft-invent.mjs rue 40 graine=12
+ *     node tools/craft-invent.mjs rue 40 sol=béton     (terre, neige, sable, bitume…)
+ *     node tools/craft-invent.mjs rue 40 graine=12 vers=/tmp/carte.json     (finie, enregistrée)
  */
 import { build } from "esbuild";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 const { outputFiles } = await build({
   stdin: {
@@ -34,10 +36,15 @@ const NAMES = {
   ...{ duel: "duel", arène: "arena", rue: "street", bâtiment: "building" },
   vallée: "valley",
 };
+const SOILS = {
+  ...{ terre: "town", neige: "castle", béton: "tower", bitume: "alley" },
+  ...{ sable: "planet", mousse: "manor" },
+};
 const words = process.argv.slice(2);
-const seed = Number(
-  words.find((one) => one.startsWith("graine="))?.slice(7) ?? NaN,
-);
+const after = (key) =>
+  words.find((one) => one.startsWith(`${key}=`))?.slice(key.length + 1);
+const soil = SOILS[after("sol") ?? "terre"];
+const seed = Number(after("graine") ?? NaN);
 const shape = words
   .map((one) => NAMES[one] ?? one)
   .find((one) => craft.SHAPES.includes(one));
@@ -45,7 +52,7 @@ const sizes = words.filter((one) => /^\d+$/.test(one)).map(Number);
 const extent = sizes.find((one) => craft.EXTENTS.includes(one));
 const count = sizes.find((one) => one !== extent) ?? 20;
 
-const files = ["western", "western-houses"].map((name) =>
+const files = ["western", "western-houses", "tower"].map((name) =>
   readFileSync(`src/assets/kit/${name}.glb`),
 );
 const kit = craft.readKit(new Uint8Array(Buffer.concat(files)).buffer);
@@ -99,10 +106,12 @@ function show(plan) {
 }
 
 if (!Number.isNaN(seed)) {
-  const plan = craft.drawn(
-    { shape, extent, soil: "town" },
-    new craft.Dice(seed),
-  );
+  const file = after("vers");
+  const wish = { shape, extent, soil };
+  const plan = file
+    ? craft.invent(wish, seed)
+    : craft.drawn(wish, new craft.Dice(seed));
+  if (file) writeFileSync(file, JSON.stringify(plan));
   show(plan);
   console.log(
     plan.name,
@@ -121,7 +130,7 @@ for (const one of shape ? [shape] : craft.SHAPES) {
       const from = performance.now();
       let plan;
       try {
-        const wish = { shape: one, extent: size, soil: "town" };
+        const wish = { shape: one, extent: size, soil };
         plan = words.includes("finies")
           ? craft.invent(wish, k)
           : craft.drawn(wish, new craft.Dice(k));

@@ -62,7 +62,9 @@ const weigh = (lots: readonly (Stamp | string)[]): number =>
 export function layRow(sketch: Sketch, row: Row): readonly Rect[] {
   const { dice } = sketch;
   const { side, from, to, deep, homes, first = [], gap = [2, 4] } = row;
-  const lots: (Stamp | string)[] = [...first];
+  const lots = first.filter(
+    (one) => typeof one !== "string" || sketch.skin.known,
+  );
   const gaps: number[] = [];
   const used = () =>
     lots.reduce((sum, one) => sum + sizeOf(one)[0], 0) +

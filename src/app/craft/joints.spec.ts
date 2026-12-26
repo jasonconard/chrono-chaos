@@ -365,6 +365,30 @@ describe("une baie vitrée", () => {
     }
   });
 
+  it("ne touche ni le mur d'à côté, ni la bande qui finit le mur ; on n'y voit rien par-dessous", () => {
+    const corners = partsOf(new Map(), "mur-baie")!.flatMap(
+      ({ places, normals, slot }) =>
+        Array.from({ length: places.length / 3 }, (_, k) => ({
+          slot,
+          at: [...places.subarray(3 * k, 3 * k + 3)] as Triple,
+          to: [...normals.subarray(3 * k, 3 * k + 3)] as Triple,
+        })),
+    );
+    // (dans un angle, la face du mur voisin est juste là : pas dans le même plan)
+    const jambs = corners.filter(({ to, at }) => to[0] === 1 && at[0] < 1);
+    expect(jambs.length).toBeGreaterThan(0);
+    for (const { at } of jambs) {
+      expect(at[0]).toBeGreaterThan(HALF + 0.002);
+    }
+    // (de 3,40 m à l'étage, c'est une autre pièce)
+    const top = Math.max(...corners.map(({ at }) => at[1]));
+    expect(top).toBeCloseTo(CLEAR);
+    // (en haut d'un grand hall, on voit d'en bas ce qui dépasse du mur)
+    const below = corners.filter(({ to, at }) => to[1] === -1 && at[1] === 0);
+    expect(Math.min(...below.map(({ at }) => at[0]))).toBe(0);
+    expect(Math.max(...below.map(({ at }) => at[0]))).toBe(2);
+  });
+
   it("se relit, se tourne et se partage comme une porte", () => {
     expect(readBlueprint(JSON.parse(JSON.stringify(two)))).toEqual(two);
   });
