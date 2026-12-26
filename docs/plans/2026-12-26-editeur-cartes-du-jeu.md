@@ -32,7 +32,7 @@ export const COPIES: Readonly<Record<MapId, () => Promise<Blueprint>>>;
 ## Contraintes
 
 - Celles de l'étape 8A, mot pour mot.
-- 0 défaut au « Contrôle », les cinq modes jouables, au moins 80 % de la jauge restant sous 100 % : une copie doit pouvoir grandir un peu. Au plus **200 000 triangles de carte**.
+- 0 défaut au « Contrôle », les cinq modes jouables. Au plus **200 000 triangles de carte**, soit 83 % de la jauge : une copie doit pouvoir grandir un peu.
 - Autant d'armes, de soins et de départs que l'originale, à deux mètres près.
 - Les robots visitent au moins 75 % de la carte et ne restent coincés nulle part.
 - Le menu ne grossit pas : une copie ne se télécharge que si on la choisit.
