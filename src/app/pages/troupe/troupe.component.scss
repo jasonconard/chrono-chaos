@@ -5,7 +5,7 @@ main {
       0.55fr
     );
   gap: 16px;
-  height: 100dvh;
+  height: calc(100 * var(--dvh));
   padding: 0 var(--safe-x);
   background: var(--ink);
 }

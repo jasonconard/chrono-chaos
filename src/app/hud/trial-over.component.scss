@@ -22,7 +22,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  font-size: min(9.5rem, 38dvh, 20vw);
+  font-size: min(9.5rem, calc(38 * var(--dvh)), 20vw);
 
   app-medal {
     position: relative;

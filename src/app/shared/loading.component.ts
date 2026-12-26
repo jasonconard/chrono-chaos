@@ -135,7 +135,7 @@ const TEXTS = {
     }
     svg {
       display: block;
-      width: min(100%, 64dvh);
+      width: min(100%, calc(64 * var(--dvh)));
       margin: 0 auto 8px;
     }
     circle {
@@ -232,7 +232,7 @@ const TEXTS = {
     }
     .card {
       min-height: 0;
-      max-height: 40dvh;
+      max-height: calc(40 * var(--dvh));
       padding: 10px 4px 10px 16px;
       display: grid;
     }
@@ -314,7 +314,7 @@ const TEXTS = {
         grid-template: auto minmax(0, 1fr) / 1fr;
       }
       svg {
-        width: 34dvh;
+        width: calc(34 * var(--dvh));
       }
       ol {
         grid-template-columns: repeat(2, auto);

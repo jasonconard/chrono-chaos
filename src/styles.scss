@@ -1,4 +1,6 @@
 :root {
+  /* Un centième de la hauteur, mesuré ensuite pour de vrai (shared/screen-fit.ts) */
+  --dvh: 1dvh;
   /* Le fond, les panneaux, le texte ; le cyan pour ce qui est choisi, le feu pour jouer */
   --ink: #04101c;
   --panel: #0a2236;
@@ -199,7 +201,7 @@ a.cut,
 /** Le fond des menus. Son quadrillage et ses circuits : `app-backdrop`. */
 .scene {
   position: relative;
-  height: 100dvh;
+  height: calc(100 * var(--dvh));
   overflow: auto;
   padding: var(--safe-y) max(var(--safe-x), 4.8vw);
   background: radial-gradient(

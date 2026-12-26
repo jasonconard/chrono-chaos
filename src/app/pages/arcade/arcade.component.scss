@@ -264,7 +264,7 @@ app-mode-dial {
 
   // (le nom et sa ligne restent dessous, même sur un écran très bas)
   app-portal {
-    width: min(100%, 44dvh);
+    width: min(100%, calc(44 * var(--dvh)));
   }
 
   app-icon {

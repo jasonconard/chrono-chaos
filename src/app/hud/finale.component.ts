@@ -24,7 +24,7 @@ import {
       gap: 20px;
       padding: 0 var(--safe-x);
       animation: bars 350ms ease-out both;
-      --bar: max(56px, 13vh);
+      --bar: max(56px, calc(13 * var(--dvh)));
       box-shadow:
         inset 0 var(--bar) #000,
         inset 0 calc(var(--bar) * -1) #000;

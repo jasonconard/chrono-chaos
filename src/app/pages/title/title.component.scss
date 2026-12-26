@@ -20,7 +20,7 @@ h1 {
     display: block;
     width: 108%;
     height: auto;
-    max-height: calc(100dvh - 2 * var(--safe-y) - 236px);
+    max-height: calc(calc(100 * var(--dvh)) - 2 * var(--safe-y) - 236px);
     margin-left: -4%;
     object-fit: contain;
     object-position: 0 50%;
@@ -89,7 +89,7 @@ small {
 
 // L'horloge ouverte sur une carte, et la plaque qui dit laquelle
 main > .clock {
-  --size: min(84dvh, 42vw);
+  --size: min(calc(84 * var(--dvh)), 42vw);
   position: absolute;
   top: calc(42% - var(--size) / 2);
   left: calc(71% - var(--size) / 2);
@@ -177,7 +177,7 @@ p.install {
   }
 
   main > .clock {
-    --size: min(80dvh, 46vw);
+    --size: min(calc(80 * var(--dvh)), 46vw);
     top: calc(44.5% - var(--size) / 2);
     left: calc(70% - var(--size) / 2);
 
@@ -227,7 +227,7 @@ p.install {
   }
 
   h1 img {
-    max-height: calc(100dvh - 2 * var(--safe-y) - 440px);
+    max-height: calc(calc(100 * var(--dvh)) - 2 * var(--safe-y) - 440px);
   }
 }
 

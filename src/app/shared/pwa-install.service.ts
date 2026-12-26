@@ -1,4 +1,5 @@
 import { Injectable, computed, signal } from "@angular/core";
+import { isInstalled } from "./installed";
 import { isIos } from "./ios";
 
 /** L'offre d'installation du navigateur (Chrome, Edge, Android) */
@@ -15,7 +16,7 @@ export class PwaInstallService {
   private readonly prompt = signal<InstallPromptEvent | null>(
     (window as InstallWindow).__installPrompt ?? null,
   );
-  readonly installed = signal(standalone());
+  readonly installed = signal(isInstalled());
   /** Pas d'offre sur iOS : l'ajout se fait par le menu Partager */
   readonly ios = isIos();
   readonly canPrompt = computed(
@@ -42,12 +43,4 @@ export class PwaInstallService {
       this.installed.set(true);
     }
   }
-}
-
-function standalone(): boolean {
-  return (
-    !!window.matchMedia?.("(display-mode: standalone)").matches ||
-    !!window.matchMedia?.("(display-mode: fullscreen)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
 }

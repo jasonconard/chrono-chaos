@@ -10,7 +10,8 @@
   background: #04101c55;
   pointer-events: none;
   // Au repos : là où le pouce se pose
-  translate: calc(var(--safe-x) + 92px) calc(100dvh - var(--safe-y) - 82px);
+  translate: calc(var(--safe-x) + 92px)
+    calc(calc(100 * var(--dvh)) - var(--safe-y) - 82px);
   opacity: 0.55;
 
   // Deux arcs autour, comme ceux du portail

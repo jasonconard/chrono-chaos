@@ -8,10 +8,10 @@
 
 // La lunette : un disque clair, une croix fine, et du noir tout autour
 .scope {
-  --hole: min(44vh, 40vw);
+  --hole: min(calc(44 * var(--dvh)), 40vw);
   position: absolute;
   width: 100vw;
-  height: 100vh;
+  height: calc(100 * var(--dvh));
   translate: -50% -50%;
   background:
     linear-gradient(#04101c, #04101c) 50% 50% / 1px calc(2 * var(--hole))

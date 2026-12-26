@@ -21,7 +21,7 @@
 // (en pied, il remplit la hauteur sans agrandir la page)
 app-live-cast {
   align-self: stretch;
-  min-height: min(300px, 70dvh);
+  min-height: min(300px, calc(70 * var(--dvh)));
 }
 
 section {
@@ -128,7 +128,7 @@ small {
 .stories {
   align-self: stretch;
   overflow: auto;
-  max-height: calc(100dvh - 2 * var(--safe-y));
+  max-height: calc(calc(100 * var(--dvh)) - 2 * var(--safe-y));
   padding: 8px 12px 12px;
   border: 1.5px solid var(--line);
   background: var(--panel);
