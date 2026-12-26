@@ -1,6 +1,7 @@
 import { Nav } from "../sim/nav";
 import { type Blueprint, type Hall, STOREY, type Thing } from "./blueprint";
 import { buildRoom, shiftOf } from "./build-room";
+import { inspect } from "./check";
 import { homeOf } from "./contents";
 import { DRESSES } from "./dresses";
 import { furnish } from "./furnish";
@@ -380,5 +381,32 @@ describe("meubler", () => {
     const sizes = plan.halls.map(({ w, d }) => w * d);
     const made = furnish(plan, sizes.indexOf(Math.max(...sizes)), 1, PLENTY);
     expect(made.things!.length).toBeGreaterThan(5);
+  });
+
+  it("ne se met ni devant un bouton, ni sur une dalle ou une plateforme", () => {
+    const plan = room(
+      { dress: "castle/armory" },
+      {
+        gadgets: [
+          { id: 1, kind: "door", x: 9, z: 12, to: "s" },
+          { id: 2, kind: "button", x: 7.5, z: 11.825, to: "n" },
+          { id: 3, kind: "button", x: 4.175, z: 8, to: "e" },
+          { id: 4, kind: "plate", x: 6.5, z: 6.5 },
+          { id: 5, kind: "target", x: 9, z: 4.175, to: "s" },
+          {
+            ...{ id: 6, kind: "platform", x: 12, z: 6 },
+            end: { x: 12, z: 6, level: 1 },
+          },
+        ],
+        wires: [2, 3, 4, 5].map((from) => ({ from, to: 1 })),
+      },
+    );
+    const kinds = (one: Blueprint) => inspect(one).faults.map((f) => f.kind);
+    const before = kinds(plan).filter((one) => one === "blocked").length;
+    for (let seed = 1; seed <= 25; seed++) {
+      const after = kinds(furnish(plan, 0, seed, PLENTY));
+      expect(after, `graine ${seed}`).not.toContain("broken");
+      expect(after.filter((one) => one === "blocked").length).toBe(before);
+    }
   });
 });

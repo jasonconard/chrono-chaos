@@ -2,6 +2,7 @@ import {
   type Blueprint,
   type Fence,
   type Flight,
+  type Gadget,
   type Hall,
   type House,
   type Mound,
@@ -12,7 +13,9 @@ import {
   type Side,
   type Sign,
   type Thing,
+  type Wire,
 } from "../blueprint";
+import { carriedTo } from "../carried";
 import { moved } from "../contents";
 import { NEXT, houseOf, houseRect, houseSpace, housed } from "../house-list";
 import { crosses, each, inside } from "../lattice";
@@ -98,6 +101,8 @@ export class Sketch {
   readonly pools: Pool[] = [];
   readonly fences: Fence[] = [];
   things: Thing[] = [];
+  readonly gadgets: Gadget[] = [];
+  readonly wires: Wire[] = [];
   /** Où l'on a peint, où pousse l'herbe, où le sol est adouci */
   readonly paint: Layer;
   readonly grass: Layer;
@@ -180,6 +185,21 @@ export class Sketch {
     );
     this.things.push(...things.map(plain));
     this.signs.push(...signs.map(plain));
+    this.rig(stamp, x, z, up);
+  }
+
+  /** Ses mécanismes et ses fils, avec des numéros que la carte n'a pas encore */
+  private rig(stamp: Stamp, x: number, z: number, up: number): void {
+    const first = Math.max(0, ...this.gadgets.map(({ id }) => id));
+    const { gadgets = [] } = carriedTo(stamp, (i, j) => [i + x, j + z], up);
+    this.gadgets.push(
+      ...gadgets.map((one) => plain({ ...one, id: one.id + first })),
+    );
+    for (const wire of stamp.wires ?? []) {
+      if ("to" in wire) {
+        this.wires.push({ from: wire.from + first, to: wire.to + first });
+      }
+    }
   }
 
   /** Pose un bâtiment de la ville, sa façade vers ce côté ; faux s'il ne tient pas */
@@ -210,6 +230,7 @@ export class Sketch {
       ...{ mounds: this.mounds, ramps: this.ramps, pools: this.pools },
       ...{ fences: this.fences, houses: this.houses, flights: this.flights },
       ...{ things: this.things, signs: this.signs },
+      ...{ gadgets: this.gadgets, wires: this.wires },
     };
     const layers = {
       ...{ soft: this.soft.packed, paint: this.paint.packed },

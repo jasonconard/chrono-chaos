@@ -11,6 +11,7 @@ import {
 import { homeOf } from "./contents";
 import { DESK, computerOn } from "./desks";
 import { DRESSES } from "./dresses";
+import { roomOf } from "./gadget-room";
 import { LAMPS } from "./lamps";
 import { Lanes } from "./lanes";
 import { type Built, Lattice, crosses } from "./lattice";
@@ -168,6 +169,8 @@ class Room {
   private readonly taken: Rect[] = [];
   /** Ce qu'on voit de chaque objet de la salle, et combien il y en a de chaque */
   private readonly boxes: Box[];
+  /** Devant un bouton, sur une dalle : la place des mécanismes */
+  private readonly kept: readonly Box[];
   private readonly pieces = new Map<string, number>();
   private readonly points: readonly {
     readonly x: number;
@@ -195,6 +198,7 @@ class Room {
     this.count = mine.length;
     this.lit = mine.some(({ piece }) => LAMPS[piece]);
     this.boxes = mine.map(boxOf);
+    this.kept = (plan.gadgets ?? []).flatMap(roomOf);
     this.tally(mine);
     const { spawns, arms, kits = [], areas = [], bases = [] } = plan;
     this.points = [...spawns, ...arms, ...kits, ...areas, ...bases].filter(
@@ -516,7 +520,8 @@ class Room {
       return false;
     }
     const seen = things.map(boxOf);
-    if (seen.some((a) => this.boxes.some((b) => overlaps(a, b)))) {
+    const held = [...this.boxes, ...this.kept];
+    if (seen.some((a) => held.some((b) => overlaps(a, b)))) {
       return false;
     }
     const solids = things.flatMap(solidsOf);

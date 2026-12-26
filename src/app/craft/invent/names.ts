@@ -36,13 +36,32 @@ const OFFICES: typeof TOWN = {
   ],
 };
 
+const CASTLE: typeof TOWN = {
+  starts: {
+    duel: ["Duel à", "Tournoi à", "Siège à", "Querelle à", "Joute à"],
+    arena: ["La cour de", "Le marché de", "Assaut à", "Banquet à"],
+    street: ["Le bourg de", "La ruelle de", "Foire à", "Tumulte à"],
+    building: ["Le donjon de", "Le palais de", "L’abbaye de", "Le fort de"],
+    valley: ["Le val de", "Les tours de", "Les hauts de", "Détour par"],
+  },
+  places: [
+    ...["Froidecuisse", "Oie-Fâchée", "Basse-Fosse", "Pont-Gelé"],
+    ...["Vieille-Soupe", "Cuisse-d’Or", "Haut-Créneau", "Heaume-Fendu"],
+    ...["Triste-Sire", "Vache-Volante", "Pied-Gelé", "Trois-Tours"],
+    ...["Sang-Tiède", "Herse-Coincée", "Preux-Fatigué", "Mauvais-Mage"],
+    ...["Écu-Percé", "Cotte-Rouillée", "Six-Reines", "Dragon-Perdu"],
+    ...["Barbe-Givrée", "Mille-Marches", "Bas-Donjon", "Gros-Boulet"],
+  ],
+};
+const NAMES = { town: TOWN, tower: OFFICES, castle: CASTLE } as const;
+
 export function nameOf(
   dice: Dice,
   shape: keyof typeof TOWN.starts,
   longest: number,
-  office = false,
+  world: keyof typeof NAMES = "town",
 ): string {
-  const { starts, places } = office ? OFFICES : TOWN;
+  const { starts, places } = NAMES[world];
   const names = starts[shape]
     .flatMap((start) => places.map((place) => `${start} ${place}`))
     .filter((name) => name.length <= longest);

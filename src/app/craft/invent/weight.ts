@@ -1,11 +1,11 @@
 import type { Blueprint, Hall } from "../blueprint";
-import { topOf } from "../dresses";
+import { brinkOf, topOf } from "../dresses";
 import { houseOf } from "../house-list";
 import { crosses } from "../lattice";
 import { SIZES } from "../sizes";
 
-/** Ce que pèsent un m² de sol, un de toit, un mètre de mur et un de clôture (triangles) */
-const EACH = { floor: 45, roof: 28, wall: 35, rim: 50 } as const;
+/** Ce que pèsent un m² de sol, un de toit, un mètre de mur, un de clôture et un de créneaux (triangles) */
+const EACH = { floor: 45, roof: 28, wall: 35, rim: 50, merlon: 45 } as const;
 
 const furniture = (things: Blueprint["things"] = []): number =>
   things.reduce((sum, { piece }) => sum + (SIZES[piece]?.[1] ?? 0), 0);
@@ -31,7 +31,9 @@ export function weightOf({
   const built = halls.reduce((sum, hall) => {
     const { w, d, tall = 1 } = hall;
     const roof = pitched(hall, halls) ? EACH.roof * w * d : 0;
-    return sum + EACH.floor * w * d + roof + 2 * (w + d) * tall * EACH.wall;
+    const fort = topOf(hall) === "terrace" && brinkOf(hall) === "battlement";
+    const around = tall * EACH.wall + (fort ? EACH.merlon : 0);
+    return sum + EACH.floor * w * d + roof + 2 * (w + d) * around;
   }, 0);
   const known = houses
     .map(({ id }) => houseOf(id)!)

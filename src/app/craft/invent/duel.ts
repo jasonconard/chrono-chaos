@@ -2,6 +2,7 @@ import type { Hall, Side } from "../blueprint";
 import type { Stamp } from "../stamp";
 import type { Dice } from "./dice";
 import { type Home, barn, cabin, homeIn, perch } from "./homes";
+import { gateIn } from "./row";
 import { across } from "./seams";
 import { Sketch, facing } from "./sketch";
 import type { Skin } from "./skin";
@@ -60,7 +61,8 @@ export function duel(dice: Dice, extent: number, skin?: Skin): Sketch {
   let base = 0;
   for (let z = 2; deep - 2 - z >= 5;) {
     const homes: readonly Home[] = extent <= 20 ? [cabin] : sketch.skin.homes;
-    const stamp = homeIn(dice, homes, deep - 2 - z, most);
+    const [gate] = z === 2 ? gateIn(sketch, deep - 2 - z, most) : [];
+    const stamp = gate ?? homeIn(dice, homes, deep - 2 - z, most);
     if (!stamp) {
       break;
     }

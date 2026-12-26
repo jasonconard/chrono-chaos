@@ -4,6 +4,7 @@ import { type Fault, inspect } from "./check";
 import { furnish } from "./furnish";
 import { arena } from "./invent/arena";
 import { building } from "./invent/building";
+import { CASTLE } from "./invent/castle";
 import { Dice } from "./invent/dice";
 import { duel } from "./invent/duel";
 import { nameOf } from "./invent/names";
@@ -43,8 +44,14 @@ type Draw = (dice: Dice, extent: number, skin?: Skin) => Sketch;
 const DRAWN: Readonly<Record<Shape, Draw>> = {
   ...{ duel, arena, street, building, valley },
 };
-/** Sur du béton ou du bitume, on bâtit des bureaux */
-const isOffice = (soil: Era): boolean => soil === "tower" || soil === "alley";
+const SKINS = { town: TOWN, tower: OFFICES, castle: CASTLE } as const;
+/** Sur du béton ou du bitume, on bâtit des bureaux ; sur la neige, un château */
+const worldOf = (soil: Era): keyof typeof SKINS =>
+  soil === "tower" || soil === "alley"
+    ? "tower"
+    : soil === "castle"
+      ? "castle"
+      : "town";
 
 /** On en refait une tant qu'elle a un défaut, mais pas sans fin */
 const TRIES = 12;
@@ -77,9 +84,9 @@ export function invent(wish: Wish, seed: number): Blueprint {
 
 /** Une carte, avec les défauts qu'elle peut avoir */
 export function drawn({ shape, soil, extent }: Wish, dice: Dice): Blueprint {
-  const office = isOffice(soil);
-  const sketch = DRAWN[shape](dice, extent, office ? OFFICES : TOWN);
-  const name = nameOf(dice, shape, LONGEST_MAP_NAME, office);
+  const world = worldOf(soil);
+  const sketch = DRAWN[shape](dice, extent, SKINS[world]);
+  const name = nameOf(dice, shape, LONGEST_MAP_NAME, world);
   painted(sketch, soil);
   const bare = sketch.plan(name, { mood: moodOf(dice, soil) });
   // Les points d'abord : les meubles les laissent libres, et les chemins aussi
