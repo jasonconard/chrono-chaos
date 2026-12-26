@@ -53,6 +53,7 @@ import { SMALLEST } from "./tune";
 import { isSent, isUnique } from "./gadget-kinds";
 import { soundWires } from "./wires";
 import { thingFrom } from "./breakables";
+import { extraIn, thinned } from "./extras";
 import { MOST_THINGS } from "./settle-thing";
 
 /** Le plus long nom d'une carte, et le plus de chaque chose qu'elle contient */
@@ -302,7 +303,9 @@ function readFlight(from: Raw): Flight {
 
 function readThing(from: Raw): Thing | null {
   const id = String(from["piece"]);
-  const piece = PIECES.find((one) => one === (RENAMED[id] ?? id));
+  const piece = extraIn(id)
+    ? id
+    : PIECES.find((one) => one === (RENAMED[id] ?? id));
   return piece === undefined
     ? null
     : {
@@ -412,14 +415,14 @@ function readProp(from: Raw): Thing | null {
   });
 }
 
-/** Ses objets, ceux qui se cassent compris */
+/** Ses objets, ceux qui se cassent compris ; pas plus de figurants qu'il n'en faut */
 function thingsOf({ things, props }: Raw): readonly Thing[] | undefined {
   return things === undefined && props === undefined
     ? undefined
-    : [
+    : thinned([
         ...listOf(things ?? [], MOST.things, readThing),
         ...listOf(props ?? [], MOST.things, readProp),
-      ].slice(0, MOST.things);
+      ]).slice(0, MOST.things);
 }
 
 /**

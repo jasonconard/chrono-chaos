@@ -164,6 +164,38 @@ describe("les objets dans l'éditeur", () => {
     expect(decor.swapping()).toBe(false);
   });
 
+  it("refuse une personne de trop, mais la laisse en remplacer une autre", async () => {
+    const things = Array.from({ length: 8 }, (_, i) => ({
+      ...{ piece: "vie/lucienne", x: 22 + 2 * i, z: 30 },
+    }));
+    const { state, decor } = await open({ things });
+    decor.take(spec("vie/johnny"), { x: 30, z: 35 });
+    expect(decor.word()).toBe("Il n’en faut pas plus");
+    expect(decor.put()).toBe(false);
+    decor.cancel();
+    decor.take(spec("vie/poule"), { x: 30, z: 35 });
+    expect(decor.put()).toBe(true);
+    state.choose({ kind: "thing", at: 0 });
+    decor.swapping.set(true);
+    decor.take(spec("vie/johnny"), { x: 0, z: 0 });
+    expect(pieces(state)[0]).toBe("vie/johnny");
+    expect(pieces(state)).toHaveLength(9);
+  });
+
+  it("meuble une salle sans y mettre ni en ôter de figurant", async () => {
+    const things = [
+      { piece: "vie/lucienne", x: 8, z: 8 },
+      { piece: "vie/chat", x: 14, z: 8 },
+    ];
+    const { state, decor } = await open({ things });
+    state.choose({ kind: "hall", at: 0 });
+    for (let i = 0; i < 4; i++) {
+      decor.furnish();
+      const alive = pieces(state).filter((piece) => piece.startsWith("vie/"));
+      expect(alive).toEqual(["vie/lucienne", "vie/chat"]);
+    }
+  });
+
   it("essaie un autre arrangement à chaque appui, sans les empiler", async () => {
     const { state, decor } = await open();
     state.choose({ kind: "hall", at: 0 });

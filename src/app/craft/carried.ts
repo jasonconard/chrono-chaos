@@ -8,6 +8,7 @@ import {
   type Wire,
 } from "./blueprint";
 import { type Hanging, bearerOf, homeOf, levelled, round } from "./contents";
+import { thinned } from "./extras";
 import { isHung, isLeaf, isUnique } from "./gadget-kinds";
 import type { Lattice } from "./lattice";
 import { freeCircuits, freshId, isLamp } from "./wires";
@@ -143,8 +144,10 @@ export function doubled<T extends Carried & Partial<Blueprint>>(
   stamp: T,
   at: Where,
 ): T {
-  const { things } = stamp;
-  const { gadgets: old = [], wires: known = [] } = plan;
+  const { gadgets: old = [], wires: known = [], things: there = [] } = plan;
+  // (les figurants de trop restent sur place)
+  const things =
+    stamp.things && thinned([...there, ...stamp.things]).slice(there.length);
   // (une seule tourelle, un seul lustre, un seul plafond piégé par carte)
   const all = (stamp.gadgets ?? []).filter(
     ({ kind }) => !isUnique(kind) || !old.some((one) => one.kind === kind),

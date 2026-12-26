@@ -1,6 +1,7 @@
 import type { Blueprint } from "./blueprint";
 import { CONCESSION } from "./sample-large";
 import { RUE_NEUVE } from "./sample-houses";
+import { RELAIS_ANIME } from "./sample-life";
 import { SALOON_CIE } from "./sample-mix";
 import { RELAIS } from "./sample-medium";
 import { VALLONS } from "./sample-relief";
@@ -18,6 +19,7 @@ export const SAMPLES = {
   ressorts: RESSORTS,
   tour: OPEN_SPACE,
   mixte: SALOON_CIE,
+  vie: RELAIS_ANIME,
 } as const satisfies Record<string, Blueprint>;
 
 export type SampleId = keyof typeof SAMPLES;

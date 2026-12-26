@@ -37,6 +37,7 @@ import {
 } from "../craft/blueprint";
 import { LOW } from "../craft/caps";
 import { CRAG } from "../craft/cliffs";
+import { type Extra, extrasIn } from "../craft/extras-at";
 import type { Model } from "../craft/model";
 import type { Ray } from "../craft/pick";
 import { MOST_PLACARDS, type Placard, placardsIn } from "../craft/placards";
@@ -46,6 +47,8 @@ import type { Zone } from "../craft/weld";
 import { CarriedView } from "./carried-view";
 import { Coats } from "./coats";
 import { discard, disposeTree } from "./dispose";
+import { ExtrasView } from "./extras/extras-view";
+import { Wardrobe } from "./extras/wardrobe";
 import { fetchSheet } from "./kit-sheet";
 import { type Carried, type Ghost, Marks, type Volume } from "./marks";
 import { type Hour, MODEL_LIGHTS } from "./moods";
@@ -119,6 +122,11 @@ export class ScaleModel {
   private lent: readonly Placard[] = [];
   /** Leurs matières, à partir du premier */
   private fittings: Matters | null = null;
+  /** Ses bêtes et ses gens, immobiles, avec ceux qu'on tient ; nuls jusqu'au premier */
+  private extras: ExtrasView | null = null;
+  private settled: readonly Extra[] = [];
+  private lifted: readonly Thing[] = [];
+  private shift: readonly [number, number] = [0, 0];
   /** Rien d'eux au-dessus de l'étage regardé (m) */
   private readonly top = uniform(0);
   /** La matière du terrain suit l'horizon de la carte (soils.ts) */
@@ -221,6 +229,9 @@ export class ScaleModel {
     this.equip(model);
     this.written = model.placards;
     this.label();
+    this.settled = model.extras ?? [];
+    this.shift = shift;
+    this.populate();
     if (this.orbit.level !== shown.level) {
       this.orbit.level = shown.level;
     }
@@ -240,6 +251,8 @@ export class ScaleModel {
     this.held.show(things);
     this.lent = placardsIn(things, [0, 0]);
     this.label();
+    this.lifted = things;
+    this.populate();
     this.marks.carried(marks);
     this.wake();
   }
@@ -289,6 +302,7 @@ export class ScaleModel {
     this.marks.dispose();
     this.held.dispose();
     this.signs.dispose();
+    this.extras?.dispose();
     this.clear();
     disposeTree(this.scene);
     this.fittings?.solid.dispose();
@@ -363,6 +377,20 @@ export class ScaleModel {
 
   private label(): void {
     this.signs.show([...this.lent, ...this.written].slice(0, MOST_PLACARDS));
+  }
+
+  /** Montre les figurants de la carte, et ceux qu'on tient, là où ils se poseraient */
+  private populate(): void {
+    const { settled, lifted, shift, top, deep, shade } = this;
+    const all = [...settled, ...extrasIn(lifted, shift)];
+    if (!this.extras && all.length > 0) {
+      const wake = () => this.wake();
+      this.extras = new ExtrasView(new Wardrobe(), { wake });
+      this.scene.add(this.extras.root);
+    }
+    this.extras?.root.position.set(-shift[0], 0, -shift[1]);
+    this.extras?.show(all);
+    this.extras?.under(top.value, shade.value < 1 ? deep.value : -Infinity);
   }
 
   private clear(): void {

@@ -235,7 +235,11 @@ export class ThingBarComponent {
       return text ? `« ${text} »` : "Rien d’écrit";
     }
     const { wide, deep } = spanOf(spec.box);
-    const solid = SHAPES[spec.id] ? "Solide" : "Se traverse";
+    const solid = !SHAPES[spec.id]
+      ? "Se traverse"
+      : spec.family === "extras"
+        ? "On en fait le tour"
+        : "Solide";
     return `${solid}, ${metres(wide)} × ${metres(deep)} m`;
   });
   protected readonly high = computed(() => {

@@ -1,6 +1,7 @@
 import { type Object3D, PerspectiveCamera } from "three/webgpu";
 import type { Blueprint, Era, Thing } from "../craft/blueprint";
 import { breaks } from "../craft/breakables";
+import { extrasIn } from "../craft/extras-at";
 import { fixturesIn } from "../craft/fixtures";
 import type { Craft } from "../game/craft";
 import type { Pane } from "../sim/glass";
@@ -8,6 +9,8 @@ import { type World, createWorld } from "../sim/world";
 import { Arsenal } from "./arsenal";
 import { CraftView } from "./craft-view";
 import { disposeTree } from "./dispose";
+import { ExtrasView } from "./extras/extras-view";
+import { Wardrobe } from "./extras/wardrobe";
 import { GlassView } from "./glass-view";
 import { KitsView } from "./kits-view";
 import { type Carried, Marks } from "./marks";
@@ -33,12 +36,15 @@ export class VisitScene {
   private props: PropsView;
   /** Ses boutons, ses portes…, au repos ; nuls si elle n'en a pas */
   private works: StillWorks | null = null;
+  /** Ses bêtes et ses gens, avec celui qu'on tient ; nuls jusqu'au premier */
+  private extras: ExtrasView | null = null;
 
   private constructor(
     private craft: Craft,
     readonly view: CraftView,
     private readonly arsenal: Arsenal | null,
-    shift: readonly [number, number],
+    private readonly wardrobe: Wardrobe,
+    private readonly shift: readonly [number, number],
   ) {
     const { room, plan } = craft;
     this.stage = new Stage(room);
@@ -53,9 +59,7 @@ export class VisitScene {
     this.add(this.view, this.kits, this.glass, this.pickups);
     this.add(this.props, this.marks, arsenal?.racks);
     this.rig();
-    if (this.works) {
-      view.onLight = (nearby) => this.works?.soak(nearby);
-    }
+    this.people(plan, []);
   }
 
   /** Ce qui se casse, tel que montré */
@@ -67,14 +71,16 @@ export class VisitScene {
     /** Des univers en plus des siens, pour y poser autre chose */
     eras: readonly Era[] = [],
   ): Promise<VisitScene> {
-    // (les armes ne se chargent que s'il y en a à montrer)
+    const wardrobe = new Wardrobe();
+    // (les armes et les figurants ne se chargent que s'il y en a à montrer)
     const [view, arsenal] = await Promise.all([
       CraftView.load(craft, eras),
       craft.plan.arms.length > 0
         ? Arsenal.load("assets/weapons/arsenal.glb")
         : null,
+      wardrobe.bring(extrasIn(craft.plan.things ?? [], shift)),
     ]);
-    return new VisitScene(craft, view, arsenal, shift);
+    return new VisitScene(craft, view, arsenal, wardrobe, shift);
   }
 
   /** Faux : la carte a trop changé pour être retouchée, il faut la rouvrir */
@@ -91,6 +97,7 @@ export class VisitScene {
         this.rig();
       }
     }
+    this.people(craft.plan, held);
     const fragile = fragileIn(craft.plan);
     const same = fragile.every((one, k) => one === this.fragile[k]);
     if (!same || fragile.length !== this.fragile.length) {
@@ -114,6 +121,7 @@ export class VisitScene {
     this.pickups?.update(dt);
     this.props.update(dt);
     this.works?.update(dt);
+    this.extras?.update(dt, this.stage.camera);
   }
 
   /** Ce qu'on a sous les yeux, sans le cadre de ce qu'on vise */
@@ -139,6 +147,7 @@ export class VisitScene {
   dispose(): void {
     this.view.dispose();
     this.marks.dispose();
+    this.extras?.dispose();
     this.arsenal?.dispose();
     this.stage.scene.children.slice().forEach((child) => disposeTree(child));
   }
@@ -150,6 +159,29 @@ export class VisitScene {
       ? new StillWorks(fixtures, { glow: this.view.glow })
       : null;
     this.add(this.works);
+    this.listen();
+  }
+
+  /** Les figurants de la carte, et ceux qu'on tient */
+  private people({ things = [] }: Blueprint, held: readonly Thing[]): void {
+    const all = extrasIn([...things, ...held], this.shift);
+    if (!this.extras && all.length > 0) {
+      const { glow } = this.view;
+      this.extras = new ExtrasView(this.wardrobe, { glow });
+      this.add(this.extras);
+      this.listen();
+    }
+    this.extras?.show(all);
+  }
+
+  /** La lumière refaite va aussi à ce qui n'est pas soudé à la carte */
+  private listen(): void {
+    if (this.works || this.extras) {
+      this.view.onLight = (nearby) => {
+        this.works?.soak(nearby);
+        this.extras?.soak(nearby);
+      };
+    }
   }
 
   private add(

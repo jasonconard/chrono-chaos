@@ -20,6 +20,7 @@ const SHELVES: readonly { readonly id: Shelf; readonly name: string }[] = [
   { id: "walls", name: "Aux murs" },
   { id: "lights", name: "Lumières" },
   { id: "outside", name: "Dehors" },
+  { id: "extras", name: "Figurants" },
 ];
 
 /** Les objets à poser, rangés par familles ; un lot en pose plusieurs d'un coup */

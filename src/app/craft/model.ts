@@ -3,6 +3,8 @@ import { shiftOf } from "./build-room";
 import { CAPS } from "./caps";
 import { landOf } from "./cliffs";
 import { soften } from "./contact";
+import { weightOf } from "./extras";
+import { type Extra, extrasIn } from "./extras-at";
 import { type Fixtures, fixturesOf } from "./fixtures";
 import { type Placard, placardsIn } from "./placards";
 import { glowOf } from "./glow";
@@ -48,6 +50,8 @@ export interface Model {
   readonly fixtures?: Fixtures;
   /** Ce qui est écrit sur ses pancartes, à cet étage, dans le repère de la carte */
   readonly placards: readonly Placard[];
+  /** Ses figurants, dans le même repère ; sans elle, aucun */
+  readonly extras?: readonly Extra[];
 }
 
 /** Une carte pleine, en triangles : au-delà, un téléphone ne suit plus */
@@ -120,6 +124,8 @@ export function modelOf(plan: Blueprint, kit: Kit, shown: Shown): Model {
   const ground = buried || earth.count === 0 ? null : earth;
   const rock = buried || !cliffs?.count ? null : cliffs;
   const land = [ground, rock].filter((zone) => zone !== null);
+  const shift = shiftOf(lattice);
+  const extras = extrasIn(plan.things ?? [], shift);
   return {
     ...{ shown, zones: full, layout, ground, rock, low: lattice.relief.low },
     hour: plan.mood?.hour ?? "dusk",
@@ -127,9 +133,9 @@ export function modelOf(plan: Blueprint, kit: Kit, shown: Shown): Model {
     glow: glowOf([...full, ...land], lattice, top),
     triangles: all.reduce(
       (sum, one) => sum + weigh(shapeOf(kit, one)),
-      (earth.index.length + (cliffs?.index.length ?? 0)) / 3,
+      (earth.index.length + (cliffs?.index.length ?? 0)) / 3 + weightOf(plan),
     ),
-    shift: shiftOf(lattice),
+    shift,
     fixtures: fixturesOf(plan, lattice),
     placards: placardsIn(
       plan.things ?? [],
@@ -140,5 +146,6 @@ export function modelOf(plan: Blueprint, kit: Kit, shown: Shown): Model {
         ),
       ),
     ),
+    ...(extras.length > 0 && { extras }),
   };
 }

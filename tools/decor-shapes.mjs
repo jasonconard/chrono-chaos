@@ -638,6 +638,8 @@ await write(
   "src/app/craft/shapes.ts",
   `// Fichier écrit par tools/decor-shapes.mjs : ne pas le modifier à la main.
 
+import { BODIES } from "./extras";
+
 /** De x0, y0, z0 à x1, y1, z1, autour de l'origine de l'objet (m) */
 export type Box = readonly [number, number, number, number, number, number];
 
@@ -650,6 +652,7 @@ export interface Shape {
 /** Un objet absent d'ici se traverse */
 export const SHAPES: Readonly<Record<string, Shape>> = {
 ${table(shapes)}
+  ...BODIES,
 };
 `,
 );

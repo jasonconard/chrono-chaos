@@ -1,11 +1,13 @@
 import type { Era, Side } from "./blueprint";
+import { EXTRAS } from "./extras";
 import { type Row, type Rows, against, hung, top } from "./object-rows";
 import { TOWER_ROWS } from "./objects-tower";
 import { type Box, SHAPES } from "./shapes";
 import { SIZES } from "./sizes";
 
-/** Meubles, À casser, Aux murs, Lumières, Dehors */
-export type Family = "furniture" | "fragile" | "walls" | "lights" | "outside";
+/** Meubles, À casser, Aux murs, Lumières, Dehors, Figurants */
+export type Family =
+  "furniture" | "fragile" | "walls" | "lights" | "outside" | "extras";
 
 /** Où il tient : au sol, contre ou sur un mur, dans un coin, au plafond, sur un meuble */
 export type Hold = "floor" | "wall" | "corner" | "ceiling" | "top";
@@ -160,10 +162,14 @@ const specsOf = (rows: Rows, era?: Era): ObjectSpec[] =>
       }),
   );
 
-/** Tout ce qu'on peut poser, univers par univers, puis famille par famille, dans l'ordre où on le montre */
+/**
+ * Tout ce qu'on peut poser, univers par univers, puis famille par famille, dans l'ordre où
+ * on le montre ; les figurants, de tous les univers, à la fin
+ */
 export const OBJECTS: readonly ObjectSpec[] = [
   ...specsOf(ROWS),
   ...specsOf(TOWER_ROWS, "tower"),
+  ...EXTRAS,
 ];
 
 const known = new Map(OBJECTS.map((one) => [one.id, one]));
