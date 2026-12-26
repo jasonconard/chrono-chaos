@@ -94,6 +94,12 @@ const QUARTERS = [
   { turn: 270, dx: -1, dz: 0, arms: [1, 2] },
 ] as const;
 const odd = (n: number) => Math.abs(n % 2);
+/** À combien de l'égout est le toit d'une salle, à cet endroit de sa largeur (vu à plat) */
+const rise = (hall: Built, at: number): number => {
+  const [from, wide] =
+    ridgeOf(hall) === "x" ? [hall.z, hall.d] : [hall.x, hall.w];
+  return Math.min(at - from, from + wide - at);
+};
 /** Jusqu'où un objet est accroché à un mur, depuis la ligne de la grille (m) */
 const HOOK = 0.5;
 /** Sous un mur, le bord d'un plancher avance comme son soubassement, de 21 cm */
@@ -881,6 +887,7 @@ class Placer {
     };
     // Le repère d'une pente : le long du faîte, puis vers le haut
     const slopes: readonly Side[] = ridge === "x" ? ["s", "n"] : ["e", "w"];
+    const side2 = ridge === "x" ? 1 : 0;
     for (const side of slopes) {
       const turn = FACES[side];
       const at = (m: number, up: number): readonly [number, number] => {
@@ -923,29 +930,37 @@ class Placer {
         const m = last ? long : 0;
         const name = last ? "e" : "o";
         const outer = last ? long : -1;
-        const bare = this.gable(hall, side, last) === hall.front;
+        const end = this.gable(hall, side, last);
+        const bare = end === hall.front;
+        const met = (up: number) => {
+          const across = [0, 0.5].map((more) => at(m, up + more)[side2]);
+          const [px, pz] = at(outer + 0.5, up + 0.25);
+          return this.met(hall, end, Math.floor(px), Math.floor(pz), across);
+        };
         // (contre une façade, le toit s'arrête à son nu)
         const clip: Plane[] = bare
           ? [last ? [1, 0, 0, HALF] : [-1, 0, 0, HALF]]
           : [];
         for (let n = 0; n < wide; n++) {
-          if (!beyond(outer, n / 2)) {
+          if (!beyond(outer, n / 2) && !met(n / 2)) {
             add(`toit-cote-${name}`, m, n / 2, { clip });
           }
         }
-        if (eave(last ? long - 1 : 0) && !beyond(outer, 0)) {
+        if (eave(last ? long - 1 : 0) && !beyond(outer, 0) && !met(0)) {
           add(`toit-coin-${name}`, m, 0, { clip });
         }
       }
     }
     const top = base + (ROOF.slope * wide) / 2;
-    /** Au bout du faîte, de part et d'autre : une salle plus haute, où il n'entre pas */
+    /** Au bout du faîte, de part et d'autre : une salle plus haute, où il n'entre pas, ou un toit aussi haut */
     const stopped = (m: number) =>
       [0, -1].some((off) => {
         const across = Math.floor((wide + off) / 2);
-        return ridge === "x"
-          ? taken(x + m, z + across)
-          : taken(x + across, z + m);
+        const [i, j] =
+          ridge === "x" ? [x + m, z + across] : [x + across, z + m];
+        const end = (ridge === "x" ? ["w", "e"] : ["n", "s"])[+(m >= 0)];
+        const crest = (ridge === "x" ? z : x) + wide / 2;
+        return taken(i, j) || this.met(hall, end as Side, i, j, [crest]);
       });
     for (let m = -1; m <= long; m++) {
       if ((m < 0 || m === long) && stopped(m)) {
@@ -962,6 +977,29 @@ class Placer {
       this.put("faitage", px, top, pz, ridge === "x" ? 0 : 90, dress, { clip });
     }
     this.pignons(hall, long, wide, base, taken);
+  }
+
+  /**
+   * Au bout du faîte (la case `i`, `j`) : un toit de même sens monte-t-il là au
+   * moins aussi haut, à chaque point `across` de la largeur ? Le nôtre s'arrête
+   * alors au bord commun : deux débords au même endroit scintilleraient.
+   */
+  private met(
+    hall: Built,
+    end: Side,
+    i: number,
+    j: number,
+    across: readonly number[],
+  ): boolean {
+    const top = hall.level + hall.tall;
+    const near = this.hallOf(this.lattice.cell(top - 1, i, j));
+    return (
+      near?.top === "gable" &&
+      near.level + near.tall === top &&
+      ridgeOf(near) === ridgeOf(hall) &&
+      end !== hall.front &&
+      across.every((at) => rise(near, at) > rise(hall, at) - 0.01)
+    );
   }
 
   /** De quel côté de la salle est ce bout de pente */
@@ -991,7 +1029,13 @@ class Placer {
           e: [x + w, z + d - m, x + w, z + d - m - 1],
           w: [x, z + m, x - 1, z + m],
         }[side] as [number, number, number, number];
-        if (taken(spot[2], spot[3])) {
+        const from = side === "e" || side === "n" ? wide - m - 1 : m;
+        const start = (ridgeOf(hall) === "x" ? z : x) + from;
+        const across = [0, 0.5, 1].map((more) => start + more);
+        if (
+          taken(spot[2], spot[3]) ||
+          this.met(hall, side, spot[2], spot[3], across)
+        ) {
           continue;
         }
         for (let up = 0; up < peak; up += STOREY) {

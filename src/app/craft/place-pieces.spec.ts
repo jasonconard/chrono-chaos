@@ -105,6 +105,59 @@ describe("les pièces à poser", () => {
     expect(south).toBeCloseTo(6.42);
   });
 
+  describe("deux toits bout à bout", () => {
+    const low = { ...room, w: 6, top: "gable" } as const;
+    /** Ce qui déborde ou se dresse au bout d'un toit : son habillage, sa pièce, sa place le long du faîte */
+    const ends = (...halls: Hall[]) => {
+      const wide = { ...ground, x: -6, w: 26 };
+      return placePieces(new Lattice(plan(halls, { ground: wide })))
+        .filter(
+          ({ piece, y }) =>
+            y >= STOREY &&
+            /^(toit-c|faitage|facade$)/.test(piece) &&
+            piece !== "toit",
+        )
+        .map(({ piece, x, dress }) => ({
+          ...{ piece, dress: dress?.name, x: x + wide.x + wide.w / 2 },
+        }));
+    };
+    const near = { ...low, x: 6, dress: "barn" } as const;
+
+    it("ne se chevauchent pas quand ils sont de même hauteur", () => {
+      const all = ends(low, near);
+      // (rien au milieu : ni rive, ni coin, ni pignon ; le faîtage passe d'un toit à l'autre)
+      const middle = all.filter(({ x }) => x > 4.5 && x < 7.5);
+      expect(middle.filter(({ piece }) => piece !== "faitage")).toEqual([]);
+      expect(middle.map(({ x }) => x).sort()).toEqual([5, 6, 7]);
+      // (les deux autres bouts gardent tout)
+      const alone = ends(low).filter(({ x }) => x < 1);
+      expect(all.filter(({ x }) => x < 1)).toEqual(alone);
+      expect(alone.some(({ piece }) => piece === "facade")).toBe(true);
+    });
+
+    it("laissent déborder le plus haut sur le plus bas", () => {
+      const all = ends(low, { ...near, z: -2, d: 8, w: 8 });
+      const middle = all.filter(({ x }) => x > 4.5 && x < 7.5);
+      expect(new Set(middle.map(({ dress }) => dress))).toEqual(
+        new Set(["Saloon", "Écurie"]),
+      );
+      const rims = middle.filter(({ piece }) => piece.startsWith("toit-c"));
+      expect(rims.length).toBeGreaterThan(0);
+      expect(rims.every(({ dress }) => dress === "Écurie")).toBe(true);
+      // (le faîtage du plus bas s'arrête au pignon de l'autre)
+      const ridge = middle.filter(({ piece }) => piece === "faitage");
+      expect(
+        ridge.filter(({ dress }) => dress === "Saloon").map(({ x }) => x),
+      ).toEqual([5]);
+    });
+
+    it("gardent leurs bouts quand leurs faîtes se croisent", () => {
+      const across = { ...near, w: 4, d: 6 } as const;
+      const all = ends(low, across).filter(({ dress }) => dress === "Saloon");
+      expect(all).toEqual(ends(low));
+    });
+  });
+
   it("met une balustrade au bord du vide, et une chaîne à un lustre", () => {
     const made = count(
       plan(
