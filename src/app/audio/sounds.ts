@@ -400,7 +400,7 @@ export class Sounds {
     if (groans) {
       // (il s'éteint : plus grave, donc plus lent)
       const rate = pitch * (dead ? 0.85 : 1);
-      return this.clip([at, length], dead ? 0.65 : 0.5, 0, rate);
+      return this.clip([at, length], dead ? 0.45 : 0.5, 0, rate);
     }
     const short: Clip = [at, Math.min(length, dead ? 1.1 : 0.55)];
     return this.clip(short, dead ? 0.42 : 0.32, 0, pitch);
