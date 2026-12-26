@@ -2,7 +2,7 @@ import type { Blueprint } from "./blueprint";
 
 /**
  * Carte d'essai des mécanismes : un saloon à toit-terrasse, dont chaque entrée se ferme, et
- * une grange. On monte sur le toit par la plateforme, le tremplin ou le téléporteur.
+ * une grange piégée. On monte sur le toit par la plateforme, le tremplin ou le téléporteur.
  */
 export const RESSORTS: Blueprint = {
   ...{ version: 1, name: "Les Ressorts" },
@@ -67,6 +67,16 @@ export const RESSORTS: Blueprint = {
       end: { x: 28, z: 22 },
     },
     { id: 13, kind: "plate", x: 17.5, z: 22.5 },
+    // La grange se referme et son plafond descend, dès qu'on marche dehors sur la dalle
+    { id: 14, kind: "ceiling", x: 24, z: 3.175, to: "s" },
+    { id: 15, kind: "plate", x: 28.5, z: 11.5 },
+    // Un lustre dont on tire la chaîne, une tourelle face au saloon
+    { id: 16, kind: "lustre", x: 10.5, z: 8.5 },
+    { id: 17, kind: "turret", x: 21, z: 14, to: "w" },
+    // L'ordinateur du saloon montre d'abord la caméra de la grange
+    { id: 18, kind: "computer", x: 8, z: 3.175, to: "s" },
+    { id: 19, kind: "camera", x: 9.5, z: 11.175, to: "s" },
+    { id: 20, kind: "camera", x: 21.825, z: 4.5, to: "w" },
   ],
   wires: [
     { from: 2, to: 1 },
@@ -75,6 +85,9 @@ export const RESSORTS: Blueprint = {
     { from: 6, to: 4 },
     { from: 8, lamps: 1 },
     { from: 13, to: 12 },
+    { from: 15, to: 14 },
+    { from: 18, to: 20 },
+    { from: 18, to: 19 },
   ],
   spawns: [
     { x: 13, z: 22 },

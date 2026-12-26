@@ -194,8 +194,8 @@ describe("les mécanismes dans l'éditeur", () => {
     state.aim(8, 15);
     // (le tremplin et la dalle restent dehors : la salle les couvrirait, c'est permis)
     state.put();
-    expect(state.plan().gadgets).toHaveLength(13);
-    expect(state.plan().wires).toHaveLength(6);
+    expect(state.plan().gadgets).toHaveLength(20);
+    expect(state.plan().wires).toHaveLength(9);
     state.undo();
     expect(state.plan()).toBe(before);
   });
@@ -204,7 +204,7 @@ describe("les mécanismes dans l'éditeur", () => {
     const { state, works, put, mark } = await open();
     put("button", 6, 5);
     works.tap(mark("lamp"));
-    const { plan } = { plan: state.plan() };
+    const plan = state.plan();
     state.commit({
       plan: {
         ...plan,
@@ -215,5 +215,64 @@ describe("les mécanismes dans l'éditeur", () => {
     expect(state.plan().things!.map(({ circuit }) => circuit)).toEqual([
       ...[1, 1, 1],
     ]);
+  });
+
+  it("relie un ordinateur à ses caméras seulement, et le dit", async () => {
+    const { works, put, mark, state } = await open();
+    put("computer", 8, 4.6);
+    expect(works.source()?.kind).toBe("computer");
+    expect(works.text()).toBe("Aucune caméra sur la carte");
+    put("camera", 4.5, 9);
+    put("plate", 20, 20);
+    state.choose({ kind: "gadget", at: 0 });
+    expect(works.text()).toBe("Sans fil : montre 1 caméra");
+    // (ni la dalle, ni les lampes de la salle)
+    expect(works.targets().map(({ kind }) => kind)).toEqual(["camera"]);
+    expect(mark("lamp")).toBeUndefined();
+    works.tap(mark("camera"));
+    expect(state.plan().wires).toEqual([{ from: 1, to: 2 }]);
+    expect(works.text()).toBe("Montre 1 caméra");
+    state.choose({ kind: "gadget", at: 1 });
+    expect(works.text()).toBe("Visible sur 1 ordinateur");
+    // Une dalle ne commande pas une caméra
+    state.choose({ kind: "gadget", at: 2 });
+    expect(mark("camera").linked).toBeNull();
+    expect(mark("lamp").linked).toBe(false);
+  });
+
+  it("montre la pièce d'un plafond piégé, choisi ou survolé", async () => {
+    const { works, put, mark, state } = await open();
+    put("ceiling", 8, 4.6);
+    expect(state.notice()).toBe("");
+    expect(works.zones()[0]!.corners).toEqual([
+      ...[
+        { x: 4, y: 0, z: 4 },
+        { x: 14, y: 0, z: 4 },
+      ],
+      ...[
+        { x: 14, y: 0, z: 12 },
+        { x: 4, y: 0, z: 12 },
+      ],
+    ]);
+    state.choose(null);
+    expect(works.zones()).toEqual([]);
+    works.hovered.set(mark("ceiling").key);
+    expect(works.zones()).toHaveLength(1);
+    put("ceiling", 8, 4.6);
+    expect(state.notice()).toBe("Un seul par carte");
+  });
+
+  it("dit vers où tire la tourelle, et la tourne", async () => {
+    const { works, put, state } = await open();
+    put("turret", 24, 24);
+    const way = () => {
+      const [from, to] = works.way()!;
+      return [to.x - from.x, to.z - from.z].map(Math.round);
+    };
+    expect(state.plan().gadgets![0]!.to).toBe("n");
+    expect(way()).toEqual([0, -2]);
+    works.turn();
+    expect(state.plan().gadgets![0]!.to).toBe("e");
+    expect(way()[0]).toBeGreaterThan(1);
   });
 });

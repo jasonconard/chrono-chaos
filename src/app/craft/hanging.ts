@@ -3,12 +3,13 @@ import type { Block } from "../sim/room";
 import { type Place, STOREY, type Side, type Where } from "./blueprint";
 import { shiftOf } from "./build-room";
 import type { Lattice } from "./lattice";
+import type { HungKind } from "./gadget-kinds";
+import { standingIn } from "./points";
 import { stands } from "./stairs";
-import { HUNG } from "./works";
+import { DESK, HUNG } from "./works";
 
 /** Ce qui s'accroche au mur, et vers où il regarde */
 export type Hung = Place & { readonly to: Side };
-type HungKind = keyof typeof HUNG;
 
 /** On cherche un mur jusque-là (m) */
 const REACH = 1.5;
@@ -24,6 +25,10 @@ const HALF = 0.12;
 const FRONT = 0.3;
 /** Celui qui appuie se tient à cette distance (m) */
 const ARM = 0.6;
+/** Derrière un ordinateur : le mur monte jusqu'en haut de l'écran (m) */
+const SCREEN = { from: 0.2, to: 1.3 } as const;
+/** Un bureau tient sur un sol plat, à cela près (m) */
+const FLAT = 0.03;
 
 const WAYS: Readonly<Record<Side, readonly [x: number, z: number]>> = {
   ...{ n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] },
@@ -48,6 +53,9 @@ export function hangsIn(
   lattice: Lattice,
   kind: HungKind,
 ): (at: Hung) => boolean {
+  if (kind === "computer") {
+    return seatedIn(blocks, lattice);
+  }
   const [dx, dz] = shiftOf(lattice);
   return ({ x, z, level = 0, to }) => {
     const [out, over] = WAYS[to];
@@ -78,8 +86,57 @@ export function hangsIn(
       ...[number, number],
     ];
     return (
-      backed && clear && (kind === "target" || stands(lattice, level, i, j))
+      backed &&
+      clear &&
+      (kind === "target" || kind === "camera" || stands(lattice, level, i, j))
     );
+  };
+}
+
+/** Pour un bureau : un mur derrière lui, rien dans ses pieds, et quelqu'un debout devant */
+function seatedIn(
+  blocks: readonly Block[],
+  lattice: Lattice,
+): (at: Hung) => boolean {
+  const [dx, dz] = shiftOf(lattice);
+  const free = standingIn(blocks, lattice);
+  return ({ x, z, level = 0, to }) => {
+    const [out, over] = WAYS[to];
+    const y = level * STOREY;
+    if (Math.abs(lattice.stepAt(level, x, z) ?? 1) > FLAT) {
+      return false;
+    }
+    /** Un point à `far` du mur, à `side` du milieu, à cette hauteur */
+    const spot = (far: number, side: number, up: number) =>
+      [
+        ...[x + dx + out * far - over * side, y + up],
+        z + dz + over * far + out * side,
+      ] as [number, number, number];
+    const { wide, deep, seat } = DESK;
+    const [one, two] = [spot(0.02, -wide / 2, 0), spot(deep, wide / 2, 0)];
+    const [low, high] = [0, 2].map((axis) => [
+      Math.min(one[axis]!, two[axis]!),
+      Math.max(one[axis]!, two[axis]!),
+    ]) as [[number, number], [number, number]];
+    const empty = blocks.every(
+      ({ min, max }) =>
+        max[0] <= low[0] ||
+        min[0] >= low[1] ||
+        max[2] <= high[0] ||
+        min[2] >= high[1] ||
+        max[1] <= y + FLAT ||
+        min[1] >= y + SCREEN.to,
+    );
+    const backed = () =>
+      [-0.45, 0, 0.45].every((side) =>
+        [SCREEN.from, SCREEN.to].every((up) =>
+          blocks.some(
+            (block) => bears(block) && holds(block, ...spot(-0.04, side, up)),
+          ),
+        ),
+      );
+    const place = { x: x + out * seat, z: z + over * seat, level };
+    return empty && free(place) && backed();
   };
 }
 
@@ -89,6 +146,7 @@ export function hung(
   lattice: Lattice,
   kind: HungKind,
   at: Where,
+  suits: (spot: Hung) => boolean = () => true,
 ): Hung | null {
   const [dx, dz] = shiftOf(lattice);
   const { level } = at;
@@ -115,20 +173,32 @@ export function hung(
       if (away < low - high || Math.abs(away) > REACH || end - from < NARROW) {
         continue;
       }
-      const along = spotOn(from - shift, end - shift, beside);
-      const far = Math.hypot(away, along - beside);
       const foot = nudged(face - off, out + over);
-      const [x, z] = across === 0 ? [foot, along] : [along, foot];
-      if (far <= REACH) {
-        found.push({ spot: { x, z, ...(level ? { level } : {}), to }, far });
+      const nearest = spotOn(from - shift, end - shift, beside);
+      // (un bureau est large : on essaie aussi à côté)
+      const all =
+        kind === "computer" ? [nearest, ...around(nearest)] : [nearest];
+      for (const along of all) {
+        const far = Math.hypot(away, along - beside);
+        const [x, z] = across === 0 ? [foot, along] : [along, foot];
+        if (far <= REACH && along > from - shift && along < end - shift) {
+          found.push({ spot: { x, z, ...(level ? { level } : {}), to }, far });
+        }
       }
     }
   }
   return (
-    found.sort((a, b) => a.far - b.far).find(({ spot }) => fits(spot))?.spot ??
-    null
+    found
+      .sort((a, b) => a.far - b.far)
+      .find(({ spot }) => suits(spot) && fits(spot))?.spot ?? null
   );
 }
+
+/** Tous les quarts de case autour de celui-ci */
+const around = (along: number): readonly number[] =>
+  Array.from({ length: (2 * REACH) / STEP + 1 }, (_, k) =>
+    tidy(Math.round(along / STEP) * STEP - REACH + k * STEP),
+  );
 
 /** Le long d'un mur : au quart de case, ou au plus près de son bout */
 function spotOn(from: number, to: number, finger: number): number {

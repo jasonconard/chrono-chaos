@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
-import { isSwitch } from "../../craft/works";
+import { isSource } from "../../craft/gadget-kinds";
 import { IconComponent } from "../../shared/icon.component";
 import { GadgetsState } from "./gadgets-state";
 import { GADGET_KINDS } from "./labels";
@@ -113,6 +113,6 @@ export class GadgetsBandComponent {
   protected readonly works = inject(GadgetsState);
   protected readonly kinds = GADGET_KINDS.map((one) => ({
     ...one,
-    trigger: isSwitch(one.kind),
+    trigger: isSource(one.kind),
   }));
 }

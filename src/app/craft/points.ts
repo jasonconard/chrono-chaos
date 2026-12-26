@@ -14,8 +14,10 @@ import {
 import { buildRoom, shiftOf } from "./build-room";
 import { levelled } from "./contents";
 import { atop } from "./earth";
+import { isFurniture } from "./gadget-kinds";
 import type { Lattice } from "./lattice";
 import { stands } from "./stairs";
+import { surprisesOf } from "./surprises";
 
 /** Ce qu'on choisit dans la bande des points de jeu, prêt à poser */
 export type PointChoice =
@@ -46,12 +48,14 @@ interface Known {
   readonly plan: Blueprint;
   readonly docks: string;
   readonly solid: Solid;
+  /** Les mêmes blocs, avec les bureaux et le pied de la tourelle */
+  readonly stocked: Map<string, Solid>;
 }
 const solids = new WeakMap<Blueprint["halls"], readonly Known[]>();
 /** La carte, et ce qu'on essaie dessus : on en garde quelques-unes à la fois */
 const KEPT = 3;
 
-/** Des mécanismes, seules les plateformes changent les blocs : elles ouvrent les rebords */
+/** Des mécanismes, seules les plateformes changent les murs : elles ouvrent les rebords */
 const docksOf = ({ gadgets = [] }: Blueprint): string =>
   JSON.stringify(
     gadgets.flatMap(({ kind, x, z, level = 0, end }) =>
@@ -63,6 +67,31 @@ const docksOf = ({ gadgets = [] }: Blueprint): string =>
 
 /** Les blocs de cette carte, et ce qui y retombe */
 export function solidOf(plan: Blueprint, lattice: Lattice): Solid {
+  const { solid, stocked } = knownOf(plan, lattice);
+  const furniture = plan.gadgets?.filter(isFurniture) ?? [];
+  if (furniture.length === 0) {
+    return solid;
+  }
+  const key = JSON.stringify(
+    furniture.map(({ kind, x, z, level, to }) => [kind, x, z, level, to]),
+  );
+  let full = stocked.get(key);
+  if (!full) {
+    const shift = shiftOf(lattice);
+    const { feet } = surprisesOf(
+      ...([{ ...plan, gadgets: furniture }, lattice, shift, []] as const),
+    );
+    full = { ...solid, blocks: [...solid.blocks, ...feet] };
+    if (stocked.size >= KEPT) {
+      stocked.delete(stocked.keys().next().value!);
+    }
+    stocked.set(key, full);
+  }
+  return full;
+}
+
+/** Sans ses bureaux ni sa tourelle, une carte change bien moins souvent */
+function knownOf(plan: Blueprint, lattice: Lattice): Known {
   const all = solids.get(plan.halls) ?? [];
   const docks = docksOf(plan);
   const known = all.find(
@@ -72,12 +101,14 @@ export function solidOf(plan: Blueprint, lattice: Lattice): Solid {
       SOLID.every((part) => one.plan[part] === plan[part]),
   );
   if (known) {
-    return known.solid;
+    return known;
   }
-  const { blocks, gravity } = buildRoom(plan, lattice);
+  const gadgets = plan.gadgets?.filter((one) => !isFurniture(one));
+  const { blocks, gravity } = buildRoom({ ...plan, gadgets }, lattice);
   const solid: Solid = { blocks, ...(gravity ? { gravity } : {}) };
-  solids.set(plan.halls, [{ plan, docks, solid }, ...all].slice(0, KEPT));
-  return solid;
+  const fresh: Known = { plan, docks, solid, stocked: new Map() };
+  solids.set(plan.halls, [fresh, ...all].slice(0, KEPT));
+  return fresh;
 }
 
 /** Dit si un corps large de `radius` tient debout là : ni mur, ni meuble, ni plafond bas */
