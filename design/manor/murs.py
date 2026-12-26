@@ -17,7 +17,9 @@ ROOMS=dict(
  cave=(-25.8,-13.9,-19.8,-7.2,'s','dungeon','dungeon','stonef','dungeon'),tunnel=(-13.9,5.5,-11.8,-8.8,'s','dungeon','dungeon','grate','dungeon'),cuves=(5.5,15.6,-17.2,-4.6,'s','labw','labw','labf','concr'),labo=(15.6,25.8,-17.2,-4.6,'s','labw','labw','labf','concr'),montee=(23.2,25.8,-4.8,1.6,'s','dungeon','dungeon','stonef','dungeon'),galerie=(19,22,-4.8,19.8,'s','stonef','stonef','grate','dungeon'),
  serre=(-28.25,-17.15,9.55,20.45,'c','glassg','brickd','cobble','glassg'),crypte=(19,26.2,12.8,23.2,'c','stonef','stonef','stonef','limed'))
 SPAN=dict(g=(-.05,3.6),h=(3.6,7.4),s=(-3.6,-.05),c=(-.05,3.1)); SPAN['g+']=(-.05,7.4)
+NICHES=((-10.4,-8.4,-13.2,-11.6),(0,2,-9,-7.4))   # (dans le tunnel, une de chaque cote)
 def room(x,y,z):
+    if y<-.05 and any(x0-.2<x<x1+.2 and z0-.2<z<z1+.2 for x0,x1,z0,z1 in NICHES): return 'tunnel'
     for n,(x0,x1,z0,z1,e,*_) in ROOMS.items():
         lo,hi=SPAN[e]
         if x0<x<x1 and z0<z<z1 and (lo<y<hi or n in('cave','montee','galerie') and lo<y<.0): return n

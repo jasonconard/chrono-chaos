@@ -432,9 +432,9 @@ Abattu d'un tir à la tête, un mort-vivant la perd (événement `behead`) : ell
 | 1 | Salle du fusil (piégée) | 2ᵉ du set | Fusil à pompe |
 | 2 | Salle à manger | 3ᵉ | Arbalète |
 | 3 | Bibliothèque | 4ᵉ | Hache viking |
-| 4 | Chambre bleue, à l'étage | 5ᵉ | Cocktails Molotov |
-| 5 | Lingerie, à l'étage | 2ᵉ | Fusil à pompe |
-| 6 | Salle des cuves | 3ᵉ | Arbalète |
+| 4 | Salle des cuves, au sous-sol | 5ᵉ | Cocktails Molotov |
+| 5 | Chambre bleue, à l'étage | 2ᵉ | Fusil à pompe |
+| 6 | Labo, au fond | 3ᵉ | Arbalète |
 | 7 | Crypte | 4ᵉ | Hache viking |
 | 8 | Serre | 5ᵉ | Cocktails Molotov |
 | 9 | Cour, près de la grille | 2ᵉ | Fusil à pompe |
@@ -443,7 +443,7 @@ Abattu d'un tir à la tête, un mort-vivant la perd (événement `behead`) : ell
 
 | Kit | Endroits |
 | --- | --- |
-| Soin | Cuisine, chambre verte, cour, jardin du nord, couloir du nord |
+| Soin | Cuisine, entrée des cuves, labo, cour, jardin du nord, couloir du nord |
 | Armure | Salle de bains, labo |
 
 ### Les lieux
@@ -461,7 +461,7 @@ Abattu d'un tir à la tête, un mort-vivant la perd (événement `behead`) : ell
 | <img src="images/villa-labo.webp" width="260" alt="Labo"> | **Le labo** | Carreaux blancs, cuves qui bouillonnent, grosse machine. Sans courant, c'est l'endroit le plus sombre. |
 | <img src="images/villa-serre.webp" width="260" alt="Serre"> | **La serre** | Des plantes qu'on n'arrose pas de trop près. Les grands pots arrêtent les balles, pas leur feuillage. |
 | <img src="images/villa-bains.webp" width="260" alt="Salle de bains"> | **La salle de bains** | À l'étage. Le canard de garde et le paravent servent d'abris. |
-| <img src="images/villa-tunnel.webp" width="260" alt="Tunnel"> | **Le tunnel** | De la cave au labo. On passe à côté du wagonnet et des caisses. |
+| <img src="images/villa-tunnel.webp" width="260" alt="Tunnel"> | **Le tunnel** | De la cave au labo, vingt mètres en ligne droite. On passe à côté du wagonnet et des caisses ; deux niches, une de chaque côté, cachent un joueur debout. |
 | <img src="images/villa-cimetiere.webp" width="260" alt="Cimetière"> | **Le cimetière et la crypte** | Les tombes couvrent un joueur accroupi. L'escalier de la crypte descend au labo. |
 
 ### Ce qui bouge, ce qui s'entend

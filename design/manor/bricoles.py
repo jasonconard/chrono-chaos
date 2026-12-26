@@ -3,6 +3,7 @@ Rien ici n'arrete une balle ; tout est la pour qu'aucune piece n'ait l'air vide.
 from outils import *
 from outils import bx as b
 from chambres import frond,pot
+from murs import casing
 U,L=3.8,-3.4
 def ring(g,r0,r1,y,m,n=20): [g.quad((r1*cos(a),y,-r1*sin(a)),(r1*cos(c),y,-r1*sin(c)),(r0*cos(c),y,-r0*sin(c)),(r0*cos(a),y,-r0*sin(a)),m) for a,c in [(2*pi*i/n,2*pi*(i+1)/n) for i in range(n)]] if r0>0 else g.fan([(r1*cos(2*pi*i/n),y,-r1*sin(2*pi*i/n)) for i in range(n)],m)
 @piece('tapis-rond','Tapis rond','manoir')
@@ -207,9 +208,11 @@ def scatter(g):
     wall('cadre','z',-21.6,1,16.7,1.25,sign='map',h=.9); wall('affiche','z',-21.6,1,18.6,1.5,sign='heritage',h=.42); wall('applique','z',-21.6,1,17.75,2.05,k=.6); P('tapis',17.3,0,-20.75,0,w=2.9,d=1.2,m='rug1')
     [wall('portrait','x',18.6,1,z,y,sign=s_,h=h) for z,y,s_,h in((-14.0,1.45,'p_aunt',1.0),(-15.2,1.35,'p_general',.95),(-16.35,1.15,'p_cat',.8))]; wall('applique','x',18.6,1,-13.35,2.05,k=.6); wall('affiche','x',18.6,1,-17.3,.95,sign='late',h=.28); P('journaux',19.4,0,-12.0,0,n=14)
     # ---- le tunnel
-    P('rails',-1.4,L,-11.12,0,l=9); [wall('barreaux','z',-11.6,1,x,L+1.35,n=n) for x,n in((-9.2,1),(1.6,0))]; wall('barreaux','z',-9,-1,-3.4,L+1.35,n=1); [wall('caniveau','z',-9,-1,x,L+.42,l=l,n=n) for x,l,n in((-12.0,3.0,0),(1.2,6.0,1))]
-    [wall('affiche','z',z,s,x,L+y,sign=s_,h=h) for z,s,x,y,s_,h in((-11.6,1,-12.6,1.4,'demitour',.44),(-9,-1,-9.0,1.5,'courir',.40),(-11.6,1,-6.6,1.45,'rats',.40),(-9,-1,-.6,1.55,'echo',.42),(-11.6,1,4.6,1.4,'courir',.36))]
-    [wall('chandelle-murale','z',z,s,x,L+1.75,n=int(abs(x))) for z,s,x in((-11.6,1,-4.8),(-9,-1,3.4),(-9,-1,-6.0))]; [P('toile',x,-.4,z,t) for x,z,t in((-14,-9,90),(5.6,-11.6,270))]; P('osselets',2.4,L,-9.6,0,n=4); P('seau',-10.6,L,-11.1); P('livres-tas',.6,L,-11.0,30,n=5)
+    P('rails',-1.4,L,-11.12,0,l=9); [wall('barreaux','z',-11.6,1,x,L+1.35,n=n) for x,n in((-11.5,1),(1.6,0))]; wall('barreaux','z',-9,-1,-3.4,L+1.35,n=1); [wall('caniveau','z',-9,-1,x,L+.42,l=l,n=n) for x,l,n in((-12.0,3.0,0),(3.9,3.0,1))]
+    [wall('affiche','z',z,s,x,L+y,sign=s_,h=h) for z,s,x,y,s_,h in((-11.6,1,-12.6,1.4,'demitour',.44),(-9,-1,-9.0,1.5,'courir',.40),(-11.6,1,-6.6,1.45,'rats',.40),(-9,-1,-1.3,1.55,'echo',.42),(-11.6,1,4.6,1.4,'courir',.36))]
+    [wall('chandelle-murale','z',z,s,x,L+1.75,n=int(abs(x))) for z,s,x in((-11.6,1,-4.8),(-9,-1,3.4),(-9,-1,-6.0))]; [P('toile',x,-.4,z,t) for x,z,t in((-14,-9,90),(5.6,-11.6,270))]; P('osselets',2.4,L,-9.6,0,n=4); P('seau',-10.1,L,-12.92); P('livres-tas',.6,L,-11.0,30,n=5)
+    # ses deux niches : un tour de pierre, une bougie au fond, et ce qu'on y a laisse
+    casing(g,'z',(-11.9,-11.6),-10.4,-8.4,L,L+2.5,'limed',w=.1,sides=(1,)); casing(g,'z',(-9,-8.7),0,2,L,L+2.5,'limed',w=.1,sides=(0,)); wall('chandelle-murale','z',-13.2,1,-9.4,L+1.75,n=2); wall('chandelle-murale','z',-7.4,-1,1,L+1.75,n=1); P('toile',-8.4,L+2.5,-13.2,270); P('toile',0,L+2.5,-7.4,90); P('osselets',1.68,L,-7.72,0,n=6)
     # ---- sous terre
     [P('osselets',x,L,z,0,n=int(abs(x))) for x,z in((-19.4,-9.8),(-9.0,-9.4),(20.0,6.6))]; [wall('trou-souris','z',z,s,x,L,n=0) for x,z,s in((-5.0,-11.6,1),)]; P('journaux',14.4,L,-14.6,0,n=12); P('seau',-16.4,L,-8.6); P('seau',21.4,L,-6.4)
     # ---- la serre

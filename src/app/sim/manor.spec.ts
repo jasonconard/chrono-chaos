@@ -32,6 +32,16 @@ const sees = (a: Spot, b: Spot) => {
   return !castRay(ray, MANOR.blocks, [], far);
 };
 
+const hit = (a: Point, b: Point) => {
+  const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const far = Math.hypot(dx, dy, dz);
+  const ray = {
+    ...{ x: a[0], y: a[1], z: a[2] },
+    ...{ dx: dx / far, dy: dy / far, dz: dz / far },
+  };
+  return castRay(ray, MANOR.blocks, [], far) !== null;
+};
+
 /** Chaque lieu, et le sol où l'on s'y tient */
 const PLACES = {
   "le grand hall": [0, 0, 2],
@@ -49,6 +59,8 @@ const PLACES = {
   "le balcon de l'ouest": [-12, U, 5],
   "le balcon de l'est": [12, U, 5],
   "la cave": [-20, L, -9],
+  "la niche du nord, dans le tunnel": [-9.4, L, -12.5],
+  "la niche du sud, dans le tunnel": [1, L, -8.2],
   "le labo": [22, L, -8],
   "la salle des cuves": [7, L, -15],
   "la galerie de la crypte": [20.5, L, 5],
@@ -163,6 +175,83 @@ describe("la Villa Sépulcre", () => {
     }
   });
 
+  it("creuse deux niches dans le tunnel : on s'y tient hors de vue des deux bouts", () => {
+    // Où l'on se tient, et de quel côté du tunnel
+    const niches: [x: number, z: number, side: 1 | -1][] = [
+      [-9.4, -12.55, -1],
+      [1, -8.05, 1],
+    ];
+    for (const [x, z, side] of niches) {
+      expect([x, nav.heightAt(x, z, L)]).toEqual([x, expect.closeTo(L, 1)]);
+      expect([x, reach({ x, y: L, z }, { x, y: L, z: -10.3 })]).toEqual([
+        ...[x, true],
+      ]);
+      // On y entre et on s'y tourne sans se cogner
+      expect(hit([x - 0.95, L + 1, z], [x + 0.95, L + 1, z])).toBe(false);
+      expect(hit([x, L + 0.1, z], [x, L + 2.4, z])).toBe(false);
+      expect(hit([x, L + 1, z], [x, L + 1, -10.3])).toBe(false);
+      // Tout le corps est caché de qui tire d'un bout, au ras de l'autre mur
+      const across = side > 0 ? -11.3 : -9.3;
+      for (const from of [-13.8, 5.4]) {
+        for (const [dx, high] of [
+          [0, 1.6],
+          [-0.35, 1],
+          [0.35, 1],
+        ] as const) {
+          expect([
+            ...[x, from, dx],
+            hit([from, L + 1.5, across], [x + dx, L + high, z]),
+          ]).toEqual([x, from, dx, true]);
+        }
+      }
+    }
+    // Un abri à main gauche ou à main droite, tous les cinq mètres au plus
+    const covers = [
+      -14,
+      -9.4,
+      ...MANOR.blocks
+        .filter(
+          ({ look, min, max }) =>
+            look === "plank" &&
+            min[1] === L &&
+            max[1] > L + 0.9 &&
+            min[0] > -14 &&
+            max[0] < 5.6 &&
+            min[2] > -11.7 &&
+            max[2] < -8.9,
+        )
+        .map(({ min, max }) => (min[0] + max[0]) / 2),
+      ...[1, 5.6],
+    ].sort((a, b) => a - b);
+    covers.slice(1).forEach((x, i) => {
+      expect(x - covers[i]!).toBeLessThan(5);
+    });
+  });
+
+  it("donne de quoi descendre au labo : un soin, et l'arme rare du set", () => {
+    const world = createWorld(MANOR, {
+      set: ["revolver", "pump", "crossbow", "axe", "molotov"],
+    });
+    const rare = world.pickups.filter(
+      ({ gives, loot }) => !loot && gives.id === "molotov",
+    );
+    // (près des cuves ; l'autre est à la serre)
+    expect(rare.map(({ x, y }) => [y, x > 5.6])).toEqual([
+      ...[
+        [L, true],
+        [0, false],
+      ],
+    ]);
+    // Le fusil piégé reste celui du mur
+    expect(world.pickups[MANOR.trap!.pickup]).toMatchObject({
+      ...{ x: 6.2, z: -16 },
+      gives: { id: "pump" },
+    });
+    // Un soin dans le labo même, en plus de celui de l'entrée des cuves
+    const cures = kits.filter(({ y, gives }) => y === L && gives === "health");
+    expect(cures.map(({ x }) => x > 15.8).sort()).toEqual([false, true]);
+  });
+
   it("n'envoie jamais un bot hors du domaine ni sur le toit", () => {
     nav.eachCell((cell) => {
       expect(Math.abs(nav.x(cell))).toBeLessThan(30);
@@ -219,16 +308,6 @@ describe("la Villa Sépulcre", () => {
       expect([x, y, z, blocking.map(({ min }) => min)]).toEqual([x, y, z, []]);
     }
   });
-  const hit = (a: Point, b: Point) => {
-    const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-    const far = Math.hypot(dx, dy, dz);
-    const ray = {
-      ...{ x: a[0], y: a[1], z: a[2] },
-      ...{ dx: dx / far, dy: dy / far, dz: dz / far },
-    };
-    return castRay(ray, MANOR.blocks, [], far) !== null;
-  };
-
   it("laisse passer les balles autour de ce qui est élancé", () => {
     const free: Record<string, readonly [Point, Point]> = {
       "sous une chaise du public": [

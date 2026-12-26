@@ -30,6 +30,9 @@ m.fill("sand", [-30, -4.4, -27], [30, 0, 25]);
 // ---- le sous-sol : la cave de la cuisine, le tunnel, le labo et la galerie de la crypte
 m.carve([-25.6, L, -13.4], [-14, -0.4, -7.4])
   .carve([-14, L, -11.6], [5.6, -0.4, -9])
+  // (deux niches dans ce long tunnel droit, une de chaque côté : voir design/manor/murs.py)
+  .carve([-10.4, L, -13.2], [-8.4, L + 2.5, -11.6])
+  .carve([0, L, -9], [2, L + 2.5, -7.4])
   .carve([5.6, L, -17], [25.6, -0.4, -4.8])
   .carve([19.2, L, -4.8], [21.8, -0.4, 13])
   .fill("wall", [15.4, L, -17], [15.8, -0.4, -4.8])
@@ -266,12 +269,13 @@ export const MANOR: Room = {
   pickups: [
     // Le fusil au mur, à l'écart du passage : on ne le décroche pas par mégarde
     { x: 6.2, y: 0, z: -16, gives: PAIR },
-    // La salle à manger, la bibliothèque, une chambre
+    // La salle à manger, la bibliothèque
     { x: -16, y: 0, z: 1.4, gives: BOW },
     { x: 12, y: 0, z: -2.2, gives: SLING },
-    { x: -23.6, y: U, z: -4, gives: PAIR },
-    // Le labo, la crypte, la serre, la cour
-    { x: 13.6, y: L, z: -7, gives: BOW },
+    // (la quatrième donne l'arme rare du set : près des cuves, elle fait descendre au labo)
+    { x: 13.6, y: L, z: -7, gives: PAIR },
+    // Une chambre, le labo, la crypte, la serre, la cour
+    { x: -23.6, y: U, z: -4, gives: BOW },
     { x: 23.6, y: L, z: -13.4, gives: PAIR },
     { x: 24.6, y: 0, z: 21.4, gives: SLING },
     { x: -26, y: 0, z: 12.2, gives: PAIR },
@@ -280,6 +284,8 @@ export const MANOR: Room = {
   kits: [
     { x: -19.4, y: 0, z: -12.4, gives: "health" },
     { x: 7, y: L, z: -10, gives: "health" },
+    // (au labo, entre l'escalier de la bibliothèque et la galerie de la crypte)
+    { x: 22.6, y: L, z: -6.6, gives: "health" },
     { x: -12, y: U, z: -20, gives: "armor" },
     { x: 24, y: L, z: -15.6, gives: "armor" },
     { x: 0, y: 0, z: 8.4, gives: "health" },
