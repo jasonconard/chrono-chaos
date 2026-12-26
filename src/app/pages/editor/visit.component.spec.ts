@@ -174,7 +174,7 @@ describe("l'écran de visite", () => {
     expect(visitors[0]!.roam).toHaveBeenLastCalledWith(true);
     await press("Ajouter");
     await press("Meubles");
-    page.querySelector<HTMLElement>(".goods button")!.click();
+    page.querySelector<HTMLElement>(".goods button:not(.now)")!.click();
     await settle();
     expect(page.querySelector(".band")).toBeNull();
     await press("Poser");

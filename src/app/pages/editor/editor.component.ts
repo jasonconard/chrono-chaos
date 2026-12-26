@@ -1201,7 +1201,8 @@ export class EditorComponent {
         spots
           .map((spot) =>
             this.page.querySelector<HTMLElement>(
-              `${spot} button:not(:disabled)`,
+              // (« Univers » est toujours en tête : on arrive juste après)
+              `${spot} button:not(:disabled, .now)`,
             ),
           )
           .find((button) => button)

@@ -50,6 +50,19 @@ export const isSwitch = (kind: GadgetKind): kind is SwitchSpot["kind"] =>
 /** L'allure de ce qui n'est dans aucune salle : celle de la carte */
 export const styleOf = (plan: Blueprint): Style => eraOf(plan);
 
+/** Là, puis tout autour d'un plateau de deux mètres (cases) */
+const BESIDE = [
+  [0, 0],
+  ...[-1, 0].flatMap((k) => [
+    ...([
+      [k, 1],
+      [k, -2],
+      [1, k],
+      [-2, k],
+    ] as const),
+  ]),
+] as const;
+
 /** L'allure d'un mécanisme : celle de la salle où il est ; une porte lui tourne le dos */
 export function styleAt(
   lattice: Lattice,
@@ -61,7 +74,12 @@ export function styleAt(
     Math.floor(x + step * Math.sin(yaw)),
     Math.floor(z + step * Math.cos(yaw)),
   ];
-  const hall = lattice.halls[lattice.cell(level, i, j)?.hall ?? -1];
+  // (une plateforme dehors est à la salle qu'elle longe)
+  const around = kind === "platform" ? BESIDE : [[0, 0] as const];
+  const hall = around
+    .map(([a, b]) => lattice.cell(level, i + a, j + b)?.hall ?? -1)
+    .map((at) => lattice.halls[at])
+    .find((one) => one !== undefined);
   return hall ? (dressOf(hall).era ?? "town") : styleOf(lattice.plan);
 }
 
@@ -88,8 +106,9 @@ function hungAt(lattice: Lattice, from: Gadget, to: Place): number | undefined {
       }
     }
   }
-  for (const hall of lattice.halls) {
-    top = Math.max(top, hall.level + hall.tall);
+  // (une terrasse est comptée comme une salle au-dessus de la sienne)
+  for (const { roof, level: low, tall } of lattice.halls) {
+    top = roof ? top : Math.max(top, low + tall);
   }
   return (top - level) * STOREY + DAVIT;
 }
