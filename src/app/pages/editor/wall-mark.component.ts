@@ -18,6 +18,11 @@ const HOLES: Readonly<Partial<Record<Joint, string>>> = {
 };
 const RAILS = "M5 28H47M9 28V48M17 28V48M26 28V48M35 28V48M43 28V48";
 const BARS = "M5 14H47M5 31H47M9 9V48M17.5 9V48M26 9V48M34.5 9V48M43 9V48";
+const MERLONS = "M7 48V20H17V33H21V20H31V33H35V20H45V48M7 40H45";
+const RAILINGS: Readonly<Partial<Record<Joint, string>>> = {
+  bars: BARS,
+  battlement: MERLONS,
+};
 
 /** Un morceau de mur, comme sur un plan : le mur en cyan, l'ouverture en jaune */
 @Component({
@@ -66,7 +71,5 @@ const BARS = "M5 14H47M5 31H47M9 9V48M17.5 9V48M26 9V48M34.5 9V48M43 9V48";
 export class WallMarkComponent {
   readonly kind = input.required<Joint>();
   protected readonly hole = computed(() => HOLES[this.kind()]);
-  protected readonly rails = computed(() =>
-    this.kind() === "bars" ? BARS : RAILS,
-  );
+  protected readonly rails = computed(() => RAILINGS[this.kind()] ?? RAILS);
 }
