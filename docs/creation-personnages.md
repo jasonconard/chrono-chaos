@@ -52,7 +52,7 @@ La garde-robe des robots, d'Hortense Croquetout et d'Enguerrand Coprin compte di
 
 Avant de nommer une pièce, vérifier que ce nom est libre **sur les deux corps** : la fabrication écrase sans prévenir.
 
-**Un personnage créé mort-vivant.** Ses pièces le disent, jamais sa couleur de peau : la liste `GRAVE` (`sim/look.ts`) donne, pour chacune, « zombie » ou « mutant ». Un visage recousu, des yeux vides ou dépareillés, une mâchoire de travers, une bouche cousue ou des lambeaux font un zombie ; le bras énorme ou le dos de champignons, un mutant. Il perd alors la tête comme les six, et garde l'allure d'un vivant hors du mode Horde. Le tirage au sort ne donne pas ces pièces. Une nouvelle pièce de mort-vivant s'ajoute à `GRAVE`.
+**Un personnage créé mort-vivant.** Ses pièces le disent, jamais sa couleur de peau : la liste `GRAVE` (`sim/look.ts`) donne, pour chacune, « zombie » ou « mutant ». Un visage recousu, des yeux vides ou dépareillés, une mâchoire de travers, une bouche cousue ou des lambeaux font un zombie ; le bras énorme ou le dos de champignons, un mutant. Il perd alors la tête comme les six, et entre dans la horde de l'Arcade : une seule fois chacun, sur la moitié des places au plus. Dans les autres modes, il se bat comme un vivant, en traînant les pieds. Le tirage au sort ne donne pas ces pièces. Une nouvelle pièce de mort-vivant s'ajoute à `GRAVE`.
 
 `allures.py` greffe la marche traînante, les griffes et le tâtonnement sur les deux corps ; à relancer si `mains` est refait, qui repart sans elles.
 

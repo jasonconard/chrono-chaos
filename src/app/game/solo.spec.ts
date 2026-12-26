@@ -53,6 +53,19 @@ describe("les personnages créés en partie", () => {
     expect(voiceIn(me)).toBe("ada");
   });
 
+  it("morts-vivants, ils entrent dans la horde ; vivants, non", () => {
+    const pieces = { ...look.pieces, visage: "visage-recousu" };
+    const dead = { ...own("d"), look: { ...look, pieces } };
+    const horde = { ...rules, mode: "horde", bots: 8 } as const;
+    const names = (made: string | null) =>
+      soloOf({ ...loadout, made }, "manor", horde, 4, [...list, dead])
+        .bots!.map((one) => (typeof one === "string" ? one : one.name))
+        .filter((name) => name.startsWith("Perso"));
+    expect(names(null)).toEqual(["Perso d"]);
+    // (pas celui qu'on joue)
+    expect(names("d")).toEqual([]);
+  });
+
   it("remplacent des bots, sous leur nom, sans changer leur nombre", () => {
     troop("a", "c", "parti");
     const { fighters } = play({ troop: "t" });

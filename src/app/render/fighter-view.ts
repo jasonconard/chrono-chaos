@@ -92,6 +92,10 @@ export function legsClip(
 export const feralClip = (legs: string, undead: Undead): string =>
   legs === "RunAim" ? GAIT[undead] : legs === "Aim" ? "Loom" : legs;
 
+/** Hors de la horde, armé comme un vivant, il ne traîne que les pieds */
+export const shuffleClip = (legs: string, undead: Undead | null): string =>
+  undead && legs === "RunAim" ? GAIT[undead] : legs;
+
 /** Les animations où il vise : le haut du corps change selon ce qu'il tient */
 const AIMING = new Set(["Aim", "RunAim", "Crouch", "Low", "Sneak", "Slide"]);
 
@@ -336,10 +340,15 @@ export class FighterView {
     }
   }
 
+  /** Ce mort-vivant, s'il a les animations qu'il faut */
+  private get undead(): Undead | null {
+    const { undead } = this.fighter;
+    return undead && this.body.has(GAIT[undead]) ? undead : null;
+  }
+
   /** Dans la horde, avec les animations qu'il faut */
   private get clawed(): boolean {
-    const { feral, undead } = this.fighter;
-    return feral && undead !== null && this.body.has(GAIT[undead]);
+    return this.fighter.feral && this.undead !== null;
   }
 
   private get pair(): boolean {
@@ -543,8 +552,12 @@ export class FighterView {
     const moving = speed > 0.4;
     const { clawed } = this;
     const stood = legsClip(stance, grounded, moving);
-    const legs = clawed ? feralClip(stood, fighter.undead!) : stood;
-    this.pull = AIMING.has(legs) ? legs : "Aim";
+    // (seuls les créés : les six de la villa ont leur allure de toujours)
+    const dead = fighter.made ? this.undead : null;
+    const legs = clawed
+      ? feralClip(stood, fighter.undead!)
+      : shuffleClip(stood, dead);
+    this.pull = AIMING.has(stood) && !clawed ? stood : "Aim";
     const stride = PACE[legs];
     let goal = 0;
     let pace = 1;
@@ -570,7 +583,7 @@ export class FighterView {
       const name = length ? `Reload${GRIP[hold]}` : "Reload";
       body.gesture(name, legs, (length ?? RELOAD) / weapon.def.reload, pace);
     } else {
-      const arms = armsClip(legs, hidden, weapon.def);
+      const arms = armsClip(stood, hidden, weapon.def);
       body.play(legs, arms, pace, hidden ? 1 : pace);
     }
     return !hidden;

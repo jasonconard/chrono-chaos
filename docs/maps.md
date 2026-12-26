@@ -421,7 +421,7 @@ Seul contre des vagues de morts-vivants, contre les bots seulement, et sur cette
 | **Points** | Zombie 10, mutant 50, tête 5 de plus, vague finie 25 fois son numéro. |
 | **Fin** | Quand le joueur n'a plus de vies (3 conseillées). L'écran dit la vague atteinte et les points. |
 
-Les corps sont ceux de la troupe inscrits dans `UNDEAD` (`src/app/sim/cast.ts`) : Mademoiselle Suaire, Père Compost, Monsieur Canapé et Berthe Rogaton pour les zombies, Professeur Démesure et Girolle pour les mutants. Ils ont leurs propres animations (`design/roster/morts.py`) : sortie de terre, démarche traînante, course du mutant, griffes, marche à tâtons.
+Les corps sont ceux de la troupe inscrits dans `UNDEAD` (`src/app/sim/cast.ts`) : Mademoiselle Suaire, Père Compost, Monsieur Canapé et Berthe Rogaton pour les zombies, Professeur Démesure et Girolle pour les mutants. Les morts-vivants créés par le joueur s'y mêlent, dans l'Arcade. Ils ont leurs propres animations (`design/roster/morts.py`) : sortie de terre, démarche traînante, course du mutant, griffes, marche à tâtons.
 
 Abattu d'un tir à la tête, un mort-vivant la perd (événement `behead`) : elle saute, rebondit, roule et disparaît (`src/app/render/severed.ts`, `lost-head.ts`), et le corps la cherche encore 1,3 s. Cela vaut dans tous les modes, pour ces six-là comme pour un personnage créé avec des pièces de mort-vivant ; du sang en mode gore seulement.
 

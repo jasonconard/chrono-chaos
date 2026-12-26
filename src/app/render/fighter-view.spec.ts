@@ -1,5 +1,11 @@
 import { createStance } from "../sim/stance";
-import { armsClip, feralClip, gagClip, legsClip } from "./fighter-view";
+import {
+  armsClip,
+  feralClip,
+  gagClip,
+  legsClip,
+  shuffleClip,
+} from "./fighter-view";
 
 describe("gagClip", () => {
   it("distingue le côté pour les bras, les jambes et les pieds", () => {
@@ -53,6 +59,17 @@ describe("legsClip", () => {
     expect(legsClip({ ...stance, hidden: true }, true, false)).toBe("Duck");
     const wall = { ...stance, cover: { ...box, hide: 1.6, peek: 1.6 } };
     expect(legsClip(wall, true, false)).toBe("Aim");
+  });
+});
+
+describe("shuffleClip", () => {
+  it("un mort-vivant armé ne traîne que ses pieds, et seulement debout", () => {
+    expect(shuffleClip("RunAim", "zombie")).toBe("Shamble");
+    expect(shuffleClip("RunAim", "mutant")).toBe("Lurch");
+    for (const other of ["Aim", "Sneak", "Slide", "Air", "Duck"]) {
+      expect(shuffleClip(other, "zombie")).toBe(other);
+    }
+    expect(shuffleClip("RunAim", null)).toBe("RunAim");
   });
 });
 

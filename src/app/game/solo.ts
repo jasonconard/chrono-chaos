@@ -31,16 +31,17 @@ export function soloOf(
   const count = Math.min(rules?.bots ?? 0, most);
   const horde = rules?.mode === "horde";
   const { me, own } = playerOf({ cast, made }, seed, creations);
+  const others = creations.filter((one) => one !== own);
   return {
     rules: rules ?? undefined,
     seed,
     set: fitSet(set, map),
     humans: [me],
     bots: horde
-      ? troopsOf(count)
+      ? troopsOf(count, others.map(personaOf))
       : drawTroop(
           ...([fitTroop(troop, map), count, seed, [me.cast]] as const),
-          creations.filter((one) => one !== own),
+          others,
         ).map((one) => (typeof one === "string" ? one : personaOf(one))),
   };
 }

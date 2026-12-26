@@ -1,6 +1,7 @@
 import { CAST, CASTS, type CastId, UNDEAD, type Undead } from "./cast";
 import { Fighter, revive } from "./fighter";
 import type { Level } from "./level";
+import { undeadOf } from "./look";
 import type { Room } from "./room";
 import { Persona, World, WorldEvent, hurt } from "./world";
 import type { Zone } from "./zones";
@@ -84,15 +85,27 @@ const bodiesOf = (kind: Undead): readonly CastId[] =>
 /** Sur `count` corps à l'écran, combien sont des mutants */
 export const mutantsIn = (count: number): number => Math.floor(count / 4);
 
-/** Les corps de la horde ; les mutants à la fin */
-export const troopsOf = (count: number): readonly Persona[] =>
-  Array.from({ length: count }, (_, i) => {
-    const first = count - mutantsIn(count);
-    const undead = i < first ? "zombie" : "mutant";
+/**
+ * Les corps de la horde ; les mutants à la fin. Les morts-vivants parmi `own`, des
+ * personnages créés, passent d'abord : une seule fois, sur la moitié des places au plus
+ */
+export function troopsOf(
+  count: number,
+  own: readonly Persona[] = [],
+): readonly Persona[] {
+  const troop = (undead: Undead, places: number): Persona[] => {
+    const guests = own
+      .filter(({ made }) => made && undeadOf(made.look) === undead)
+      .slice(0, Math.floor(places / 2));
     const bodies = bodiesOf(undead);
-    const cast = bodies[(i < first ? i : i - first) % bodies.length]!;
-    return { name: CAST[cast].name, cast, undead };
-  });
+    return Array.from({ length: places }, (_, i) => {
+      const cast = bodies[(i - guests.length) % bodies.length]!;
+      return { ...(guests[i] ?? { name: CAST[cast].name, cast }), undead };
+    });
+  };
+  const mutants = mutantsIn(count);
+  return [...troop("zombie", count - mutants), ...troop("mutant", mutants)];
+}
 
 /** Combien une vague en compte */
 const sizeOf = (wave: number): number =>

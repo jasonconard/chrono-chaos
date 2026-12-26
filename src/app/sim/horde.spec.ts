@@ -1,11 +1,13 @@
 import { CAST, CASTS, UNDEAD } from "./cast";
 import type { Fighter } from "./fighter";
 import { HORDE, arrivals, mutantsIn, remaining, troopsOf } from "./horde";
+import { type Look } from "./look";
 import { MANOR } from "./manor";
 import { Nav } from "./nav";
 import { allied, isOut, livesLeft, settled } from "./score";
 import { TOWN } from "./town";
 import {
+  Persona,
   PlayerInput,
   Rules,
   WorldEvent,
@@ -325,6 +327,36 @@ describe("les morts-vivants du manoir", () => {
       expect(name).toBe(CAST[cast].name);
     }
     expect(new Set(troops.map(({ cast }) => cast))).toEqual(new Set(dead));
+  });
+
+  it("accueillent les morts-vivants créés, qui passent d'abord, une seule fois", () => {
+    const bare: Omit<Look, "pieces"> = {
+      ...{ body: "femme", fabrics: {} },
+      colors: {
+        ...{ peau: "#f6d6c2", cheveux: "#8a3a1c", iris: "#4f9a5a" },
+        ...{ levres: "#b8443f", paupieres: "#8a6a9a" },
+      },
+    };
+    const own = (name: string, pieces: Look["pieces"]): Persona => ({
+      ...{ name, cast: "victoria" },
+      made: { id: name, voice: "ada", look: { ...bare, pieces } },
+    });
+    const zombie = own("Gertrude", { visage: "visage-recousu" });
+    const mutant = own("Hector", { haut: "haut-bras-mutant" });
+    const troops = troopsOf(8, [own("Jeanne", {}), zombie, mutant]);
+    const names = troops.map(({ name }) => name);
+    expect(troops).toHaveLength(8);
+    expect(names.filter((name) => name === "Gertrude")).toHaveLength(1);
+    expect(troops[0]).toEqual({ ...zombie, undead: "zombie" });
+    expect(troops[6]).toEqual({ ...mutant, undead: "mutant" });
+    expect(names).not.toContain("Jeanne");
+    expect(names).toContain(CAST.suaire.name);
+    // (ils ne prennent jamais plus de la moitié des places)
+    const crowd = Array.from({ length: 9 }, (_, i) =>
+      own(`Zombie ${i}`, { visage: "visage-recousu" }),
+    );
+    const made = troopsOf(8, crowd).filter((one) => one.made);
+    expect(made).toHaveLength(3);
   });
 
   it("perdent la tête dans les autres modes aussi", () => {
