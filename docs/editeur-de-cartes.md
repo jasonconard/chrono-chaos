@@ -368,4 +368,4 @@ Un quatrième univers, la **Villa Sépulcre** et son laboratoire.
 - **La verrière** : la baie de la villa, en cuivre et en verre, qui se brise tout entière.
 - **Ce qui réagit aux balles** : les horloges sonnent, le piano et la harpe jouent des notes, le canard de bain couine, les cuves bouillonnent, les plantes perdent leurs feuilles.
 - **Un modèle de plus** : « Villa Sépulcre » (`#/jeu?essai=villa`).
-- **Au hasard** : sur l'herbe, la carte est un manoir et son parc (`src/app/craft/invent/villa.ts`).
+- **Au hasard** : sur la mousse, la carte est un manoir et son parc (`src/app/craft/invent/villa.ts`).

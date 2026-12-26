@@ -65,13 +65,13 @@ export const LAMPS: Readonly<Record<string, LampSpec>> = {
   },
   // La villa : des ampoules jaunes, et le froid du laboratoire
   "manor/lustre": { up: -0.45, color: WARM, power: 2.7, reach: 10.5, hung: 0 },
-  "manor/applique": { up: 0.08, color: WARM, power: 1.4, reach: 7 },
+  "manor/applique": { up: 0.08, color: WARM, power: 2, reach: 8.5 },
   "manor/chandelle-murale": { up: 0.24, color: FLAME, power: 1, reach: 5.5 },
   "manor/suspension": {
     ...{ up: -0.62, color: [1, 0.72, 0.42], power: 1.7, reach: 8, hung: 0 },
   },
   "manor/lampe-cave": {
-    ...{ up: -0.16, color: [1, 0.78, 0.5], power: 1.4, reach: 7, hung: 0 },
+    ...{ up: -0.16, color: [1, 0.78, 0.5], power: 1.8, reach: 8, hung: 0 },
   },
   "manor/neon": { up: -0.12, color: GREENISH, power: 2.1, reach: 9, hung: 0 },
   "manor/scialytique": {

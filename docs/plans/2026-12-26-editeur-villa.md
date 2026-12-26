@@ -93,8 +93,8 @@ Celles de l'étape 8A, mot pour mot, `VERSION` augmentée comprise.
 
 ## Tâches
 
-- [ ] **1. Le socle** : planche, habillages, objets, formes, vignettes, raccords.
-- [ ] **2. Les pièces 3D** des murs, portes, fenêtres et toits.
-- [ ] **3. L'éditeur** : modules, ensembles, « Meubler », lampes, bruits, réactions.
-- [ ] **4. Le hasard** : `invent/villa.ts`, sur l'herbe.
-- [ ] **5. Ensemble** : cartes d'essai `villa` et `epoques` à quatre univers, regardées en WebGPU et WebGL 2, parties de robots, suite complète, lint, build, docs, APK.
+- [x] **1. Le socle** : planche, habillages, objets, formes, vignettes, raccords.
+- [x] **2. Les pièces 3D** des murs, portes, fenêtres et toits.
+- [x] **3. L'éditeur** : modules, ensembles, « Meubler », lampes, bruits, réactions.
+- [x] **4. Le hasard** : `invent/villa.ts`, sur l'herbe.
+- [x] **5. Ensemble** : cartes d'essai `villa` et `epoques` à quatre univers, regardées en WebGPU et WebGL 2, parties de robots, suite complète, lint, build, docs, APK.

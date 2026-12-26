@@ -67,13 +67,14 @@ describe("décoller et reposer une salle", () => {
     );
   });
 
-  it("se décolle et se repose dans toutes les cartes d'essai, sans rien perdre", () => {
-    // (l'étage 0 s'écrit ou non)
-    const sort = (list: readonly { level?: number }[] = []) =>
-      list
-        .map((one) => JSON.stringify({ ...one, level: one.level || undefined }))
-        .sort();
-    for (const sample of Object.values<Blueprint>(SAMPLES)) {
+  // (l'étage 0 s'écrit ou non)
+  const sort = (list: readonly { level?: number }[] = []) =>
+    list
+      .map((one) => JSON.stringify({ ...one, level: one.level || undefined }))
+      .sort();
+  it.each(Object.entries<Blueprint>(SAMPLES))(
+    "se décolle et se repose sans rien perdre, dans la carte d'essai « %s »",
+    (_id, sample) => {
       sample.halls.forEach((_, k) => {
         const { stamp, rest, at } = lift(sample, hallAt(k));
         const back = done(place(rest, stamp, at));
@@ -87,8 +88,8 @@ describe("décoller et reposer une salle", () => {
         expect(spawns).toHaveLength(sample.spawns.length);
         expect(arms).toHaveLength(sample.arms.length);
       });
-    }
-  });
+    },
+  );
 
   it("refuse une place prise, ou hors de la carte", () => {
     expect(place(rest, stamp, { ...at, x: 13 })).toEqual({
