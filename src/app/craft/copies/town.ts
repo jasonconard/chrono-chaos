@@ -28,11 +28,16 @@ export const TROU_LES_MOUCHES: Blueprint = {
     { x: 0, z: 22, w: 3, d: 3, to: "n" },
   ],
   halls: [
-    // L'épicerie, ouverte : deux portes, et son toit-terrasse au-dessus de la rue
+    // L'épicerie : une porte face au saloon, une sur la ruelle du nord, et son toit-terrasse
     {
       ...{ x: 1, z: 3, w: 7, d: 8, dress: "kitchen" },
       ...{ top: "terrace", rim: "parapet" },
-      walls: { n: "wall", w: "wall", s: "wall", e: cuts("door", 1, 5) },
+      walls: {
+        n: [...cuts("door", 1), ...cuts("window", 4)],
+        w: "wall",
+        s: "wall",
+        e: [...cuts("door", 2), ...cuts("window", 5)],
+      },
     },
     {
       ...{ x: 1, z: 11, w: 2, d: 2, dress: "porch" },
@@ -109,13 +114,14 @@ export const TROU_LES_MOUCHES: Blueprint = {
     ...many("fagot", [15.2, 35.4, 0, 180], [47, 1]),
     ...many("touffe-seche", [20, 14.6], [40, 18.4], [7, 19.4], [27.4, 21]),
     // L'épicerie
-    ...many("meuble-bar", [3.4, 3.4]),
-    ...many("comptoir", [3.6, 5.2]),
+    ...many("meuble-bar", [1.4, 7.6, 0, 90]),
+    ...many("comptoir", [4.1, 7.8, 0, 90]),
+    ...many("tonneau", [7.3, 3.7], [6.5, 3.7], [7.3, 4.4]),
     ...many("sac", [1.6, 9.6], [1.6, 10.3, 0, 40], [2.4, 10.4, 0, 20]),
     ...many("lanterne", [4.4, 7.6, 2.9]),
-    ...many("cafetiere", [4.8, 5.2, 1.16]),
-    ...many("bouteille", [2.4, 3.4, 1.5], [2.8, 3.4, 1.5], [4, 3.4, 1.5]),
-    ...many("cruche", [2.2, 5.2, 1.16], [17.4, 20.6, 0.96], [33, 17.6, 0.96]),
+    ...many("cafetiere", [4.1, 7, 1.16]),
+    ...many("bouteille", [1.4, 7, 1.5], [1.4, 7.4, 1.5], [1.4, 8.4, 1.5]),
+    ...many("cruche", [4.1, 8.8, 1.16], [17.4, 20.6, 0.96], [33, 17.6, 0.96]),
     ...many("pasteque", [8.6, 3.7, 0.6], [8.6, 4.1, 0.6], [9, 4, 0.6]),
     ...many("pasteque", [44.8, 16, 0.96], [20, 1, 0.96]),
     ...many("bouteille", [48.3, 25, 0.96], [26, 33, 0.96]),
@@ -135,7 +141,7 @@ export const TROU_LES_MOUCHES: Blueprint = {
   ],
   arms: [
     // Le saloon, la plateforme, le barbier, le toit de l'épicerie, la banque, le shérif, l'hôtel
-    { x: 14.75, z: 6.75, slot: 2 },
+    { x: 12.75, z: 10.25, slot: 2 },
     { x: 51.25, z: 29.25, slot: 2 },
     { x: 54.25, z: 9.75, slot: 3 },
     { x: 5.25, z: 7.25, level: 1, slot: 4 },
@@ -149,6 +155,7 @@ export const TROU_LES_MOUCHES: Blueprint = {
     { x: 40.25, z: 6.25, gives: "health" },
     { x: 41.25, z: 26.25, gives: "health" },
     { x: 53.25, z: 2.25, gives: "health" },
+    { x: 5.25, z: 5.25, gives: "health" },
     { x: 33.25, z: 27.25, gives: "armor" },
     { x: 23.75, z: 8.75, gives: "armor" },
     { x: 54.25, z: 18.25, gives: "armor" },
