@@ -5,3 +5,9 @@ export const REFUSED: Question = {
   text: "Cet appareil a refusé l’enregistrement : son stockage est plein ou bloqué.",
   yes: "Compris",
 };
+
+export const UNREACHED: Question = {
+  title: "Pas chargée",
+  text: "Cette carte n’a pas pu se télécharger. Vérifiez la connexion, puis réessayez.",
+  yes: "Compris",
+};

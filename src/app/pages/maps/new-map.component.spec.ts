@@ -1,8 +1,10 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
+import { COPIES, type CopyId } from "../../craft/copies";
 import { GUSTAVE } from "../../craft/sample-small";
 import { SAMPLES } from "../../craft/samples";
 import { MemoryShelf, SHELF, type SavedMap } from "../../game/map-shelf";
+import { MAPS } from "../../sim/maps";
 import { NewMapComponent } from "./new-map.component";
 
 const saved = (id: string, name: string, more: Partial<SavedMap> = {}) => ({
@@ -163,7 +165,8 @@ describe("une nouvelle carte", () => {
       [...page.querySelectorAll(".mine button")].map((one) =>
         one.textContent!.trim(),
       );
-    expect(names()).toEqual(["Le Ravin", "Le Bar"]);
+    expect(names().slice(-2)).toEqual(["Le Ravin", "Le Bar"]);
+    await press("Le Ravin");
     expect(page.querySelector("[aria-pressed=true] img")).not.toBeNull();
     await press("Créer");
     const copy = (await shelf.all()).find(({ name }) => name === "Le Ravin 2")!;
@@ -177,16 +180,55 @@ describe("une nouvelle carte", () => {
     expect((await shelf.all()).map(({ name }) => name)).toContain("Le Bar 2");
   });
 
-  it("grise la copie quand on n'a aucune carte", async () => {
-    const { button } = await show();
-    expect(button("Copier une carte").disabled).toBe(true);
-    expect(button("Copier une carte").textContent).toContain("Aucune");
+  it("copie une carte du jeu, même sans avoir rien créé", async () => {
+    const { shelf, go, page, press } = await show(saved("a", "Le Bar"));
+    await press("Copier une carte");
+    const names = [...page.querySelectorAll(".mine button")].map((one) =>
+      one.textContent!.trim(),
+    );
+    // (celles du jeu d'abord, dans leur ordre)
+    const official = (Object.keys(COPIES) as CopyId[]).map(
+      (id) => MAPS[id].name,
+    );
+    expect(names).toEqual([...official, "Le Bar"]);
+    expect(page.querySelector("[aria-pressed=true] img")).toHaveProperty(
+      "src",
+      expect.stringContaining("assets/menu/maps/town.webp"),
+    );
+    await press("Créer");
+    const copy = (await shelf.all()).find(
+      ({ name }) => name === "Trou-les-Mouches bis",
+    )!;
+    expect(copy.plan!.name).toBe(copy.name);
+    expect(copy.plan!.halls).toEqual((await COPIES.town()).halls);
+    expect(copy.origin).toBeUndefined();
+    expect(go).toHaveBeenLastCalledWith(["/editeur"], {
+      ...{ queryParams: { id: copy.id }, replaceUrl: true },
+    });
+    await press("Créer");
+    expect((await shelf.all()).map(({ name }) => name)).toContain(
+      "Trou-les-Mouches bis 2",
+    );
+  });
+
+  it("dit qu'une carte du jeu n'a pas pu se charger", async () => {
+    vi.spyOn(COPIES, "castle").mockRejectedValue(new Error("hors ligne"));
+    const { shelf, go, page, press } = await show();
+    await press("Copier une carte");
+    await press(MAPS.castle.name);
+    await press("Créer");
+    expect(page.querySelector("[role=alertdialog]")!.textContent).toContain(
+      "Pas chargée",
+    );
+    expect(await shelf.all()).toEqual([]);
+    expect(go).not.toHaveBeenCalled();
   });
 
   it("dit que l'appareil refuse la copie, et reste là", async () => {
     const { shelf, go, page, press } = await show(saved("a", "Le Bar"));
     vi.spyOn(shelf, "copy").mockResolvedValue(null);
     await press("Copier une carte");
+    await press("Le Bar");
     await press("Créer");
     expect(page.querySelector("[role=alertdialog]")!.textContent).toContain(
       "Pas enregistré",

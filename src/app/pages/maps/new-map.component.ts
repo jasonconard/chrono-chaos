@@ -8,6 +8,7 @@ import {
 } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import { type Blueprint, ERAS, type Era } from "../../craft/blueprint";
+import { COPIES, type CopyId } from "../../craft/copies";
 import { SAMPLES, type SampleId } from "../../craft/samples";
 import {
   SHELF,
@@ -22,9 +23,10 @@ import {
   type Question,
   QuestionComponent,
 } from "../../shared/question.component";
+import { MAPS, type MapId } from "../../sim/maps";
 import { SOILS } from "../editor/labels";
 import { ChoiceRowComponent } from "./choice-row.component";
-import { REFUSED } from "./refused";
+import { REFUSED, UNREACHED } from "./refused";
 
 const ABOUT = {
   petite: "Un bar et une grange",
@@ -43,10 +45,15 @@ type ModelId = keyof typeof ABOUT;
 const MODELS = (Object.keys(ABOUT) as ModelId[]).map((id) => ({
   ...{ id, name: SAMPLES[id].name },
 }));
+const isCopy = (id: string): id is CopyId => Object.hasOwn(COPIES, id);
+/** Celles du jeu, dans leur ordre */
+const OFFICIAL = (Object.keys(MAPS) as MapId[]).filter(isCopy).map((id) => ({
+  ...{ id, name: MAPS[id].name, photo: `assets/menu/maps/${id}.webp` },
+}));
 /** Le côté du terrain (m) */
 const [LEAST, MOST] = [20, 80];
 
-/** D'où part une nouvelle carte : un terrain vide, un modèle, le hasard, ou une des siennes */
+/** D'où part une nouvelle carte : un terrain vide, un modèle, le hasard, une carte du jeu ou une des siennes */
 @Component({
   selector: "app-new-map",
   imports: [
@@ -66,7 +73,7 @@ const [LEAST, MOST] = [20, 80];
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NewMapComponent {
-  protected readonly from = signal<"blank" | "model" | "mine">("blank");
+  protected readonly from = signal<"blank" | "model" | "copy">("blank");
   protected readonly models = MODELS;
   protected readonly model = signal<ModelId>("petite");
   protected readonly about = computed(() => ABOUT[this.model()]);
@@ -80,16 +87,18 @@ export class NewMapComponent {
     { name: "Largeur", at: this.wide },
     { name: "Longueur", at: this.long },
   ];
-  /** Celles de l'appareil qu'on sait relire ; nulles tant qu'on ne les a pas lues */
-  protected readonly mine = signal<readonly SavedMap[] | null>(null);
-  private readonly picked = signal<string | null>(null);
-  protected readonly chosen = computed(() => {
-    const mine = this.mine() ?? [];
-    return mine.find(({ id }) => id === this.picked()) ?? mine[0] ?? null;
-  });
+  /** Celles de l'appareil qu'on sait relire */
+  private readonly mine = signal<readonly SavedMap[]>([]);
+  /** Ce qui se copie : celles du jeu, puis celles de l'appareil */
+  protected readonly sources = computed(() => [...OFFICIAL, ...this.mine()]);
+  private readonly picked = signal<string>(OFFICIAL[0]!.id);
+  protected readonly chosen = computed(() =>
+    this.sources().find(({ id }) => id === this.picked())!,
+  );
   protected readonly asking = signal<Question | null>(null);
   private readonly shelf = inject(SHELF);
   private readonly router = inject(Router);
+  private making = false;
 
   constructor() {
     void this.shelf
@@ -106,12 +115,18 @@ export class NewMapComponent {
   }
 
   protected async create() {
-    const id = await (this.from() === "mine" ? this.copy() : this.start());
-    if (id === null) {
-      this.asking.set(REFUSED);
+    // (une carte du jeu prend le temps de se télécharger)
+    if (this.making) {
       return;
     }
-    const queryParams = { id };
+    this.making = true;
+    const made = await (this.from() === "copy" ? this.copy() : this.start());
+    this.making = false;
+    if (typeof made !== "string") {
+      this.asking.set(made);
+      return;
+    }
+    const queryParams = { id: made };
     void this.router.navigate(["/editeur"], { queryParams, replaceUrl: true });
   }
 
@@ -124,22 +139,38 @@ export class NewMapComponent {
   }
 
   /** (elle garde son auteur, si elle vient d'un autre joueur) */
-  private async copy(): Promise<string | null> {
-    return (await this.shelf.copy(this.chosen()!.id))?.id ?? null;
+  private async copy(): Promise<string | Question> {
+    const { id, name } = this.chosen();
+    if (!isCopy(id)) {
+      return (await this.shelf.copy(id))?.id ?? REFUSED;
+    }
+    const plan = await COPIES[id]().catch(() => null);
+    return plan ? this.keep(plan, `${name} bis`) : UNREACHED;
   }
 
-  private async start(): Promise<string> {
+  private start(): Promise<string> {
+    if (this.from() === "model") {
+      const plan = SAMPLES[this.model()];
+      return this.keep(plan, plan.name);
+    }
     const soil = this.soil();
-    const from: Omit<Blueprint, "name"> & { name?: string } =
-      this.from() === "model"
-        ? SAMPLES[this.model()]
-        : {
-            ...{ version: 1, halls: [], spawns: [], arms: [] },
-            ground: { x: 0, z: 0, w: this.wide(), d: this.long() },
-            // (celui d'une carte neuve ne s'écrit pas)
-            ...(soil === "town" ? {} : { mood: { horizon: soil } }),
-          };
-    const name = unusedName(from.name ?? "Ma carte", await this.shelf.all());
+    return this.keep(
+      {
+        ...{ version: 1, halls: [], spawns: [], arms: [] },
+        ground: { x: 0, z: 0, w: this.wide(), d: this.long() },
+        // (celui d'une carte neuve ne s'écrit pas)
+        ...(soil === "town" ? {} : { mood: { horizon: soil } }),
+      },
+      "Ma carte",
+    );
+  }
+
+  /** L'enregistre sous ce nom, ou le premier numéro libre derrière */
+  private async keep(
+    from: Omit<Blueprint, "name">,
+    wanted: string,
+  ): Promise<string> {
+    const name = unusedName(wanted, await this.shelf.all());
     const id = newMapId();
     // (si l'appareil refuse, la carte dure le temps de la page : l'éditeur le dira)
     await this.shelf.put({

@@ -67,21 +67,18 @@
         <button
           class="cut map"
           type="button"
-          [disabled]="!chosen()"
-          [attr.aria-pressed]="from() === 'mine'"
-          (click)="from.set('mine')"
+          [attr.aria-pressed]="from() === 'copy'"
+          (click)="from.set('copy')"
         >
           <span class="photo">
-            @if (chosen()?.photo; as photo) {
+            @if (chosen().photo; as photo) {
               <img [src]="photo" alt="" width="320" height="200" />
             } @else {
               <app-icon name="copy" />
             }
           </span>
           <b>Copier une carte</b>
-          <small>{{
-            mine()?.length === 0 ? "Aucune pour l’instant" : "Une des vôtres"
-          }}</small>
+          <small>Du jeu ou des vôtres</small>
         </button>
       </li>
     </ul>
@@ -117,15 +114,15 @@
             [(picked)]="model"
           />
         }
-        @case ("mine") {
+        @case ("copy") {
           <div class="shelf">
             <span>Carte</span>
             <div class="mine" role="group" aria-label="Carte à copier">
-              @for (map of mine(); track map.id) {
+              @for (map of sources(); track map.id) {
                 <button
                   class="cut"
                   type="button"
-                  [attr.aria-pressed]="map.id === chosen()?.id"
+                  [attr.aria-pressed]="map.id === chosen().id"
                   (click)="pick(map.id)"
                 >
                   {{ map.name }}

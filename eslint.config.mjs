@@ -50,11 +50,9 @@ export default defineConfig([
   pure("sim", ["../*"], "sim/ ne dépend que d'elle-même."),
   // (les cartes assemblées à partir de modules)
   pure("craft", ["../*", "!../sim"], "craft/ ne dépend que de sim/."),
-  // (le hasard range ses morceaux dans un sous-dossier)
-  pure(
-    "craft/invent",
-    ["../../*", "!../../sim"],
-    "craft/ ne dépend que de sim/.",
+  // (le hasard, et les cartes du jeu refaites, ont chacun leur sous-dossier)
+  ...["craft/invent", "craft/copies"].map((folder) =>
+    pure(folder, ["../../*", "!../../sim"], "craft/ ne dépend que de sim/."),
   ),
   {
     files: ["**/*.html"],
