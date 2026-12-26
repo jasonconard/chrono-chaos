@@ -106,6 +106,14 @@ export class GuestPlay implements Play {
         link.send(true, ["strike", event.arrow.id, packHit(world, event.hit)]);
       } else if (event.type === "door") {
         link.send(true, ["door", event.at, event.open]);
+      } else if (event.type === "switch") {
+        link.send(true, ["switch", event.at, event.on]);
+      } else if (event.type === "move") {
+        link.send(true, ["leaf", event.at, event.goal]);
+      } else if (event.type === "warp") {
+        link.send(true, ["warp", event.at, event.from]);
+      } else if (event.type === "fling") {
+        link.send(true, ["fling", event.at]);
       } else if (event.type === "reload") {
         link.send(true, ["reload"]);
       }

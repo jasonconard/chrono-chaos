@@ -4,6 +4,7 @@ import { setDoor } from "../sim/doors";
 import { Award, packAwards } from "../sim/feats";
 import { FIGHT, Fighter } from "../sim/fighter";
 import { createRng } from "../sim/rng";
+import { claimWork } from "../sim/wire-works";
 import {
   Pose,
   applyPose,
@@ -35,7 +36,11 @@ const QUIVER = 8;
 /** D'où un invité peut manœuvrer une porte, retard compris (m) */
 const REACH = 3;
 /** Ce qu'un invité annonce */
-const CLAIMS = new Set<unknown>(["shot", "reload", "loose", "strike", "door"]);
+const WORKS = new Set<unknown>(["switch", "leaf", "warp", "fling"]);
+const CLAIMS = new Set<unknown>([
+  ...["shot", "reload", "loose", "strike", "door"],
+  ...WORKS,
+]);
 
 export interface GuestSeat {
   readonly seat: number;
@@ -196,6 +201,12 @@ export class HostPlay implements Play {
         emit({ type: "reload", by: fighter });
       } else if (claim[0] === "door") {
         this.door(guest, claim, emit);
+      } else if (WORKS.has(claim[0])) {
+        const event = claimWork(this.world, fighter, claim, emit);
+        if (event) {
+          const wire = packEvent(this.world, event);
+          guest.link.send(true, ["e", stamp(this.time), wire]);
+        }
       } else if (claim[0] === "strike") {
         this.strike(guest, claim, emit);
       } else if (claim[0] === "loose") {
@@ -297,15 +308,19 @@ export class HostPlay implements Play {
     // (et une porte finit comme l'hôte l'a laissée, même poussée à deux)
     const told = [
       ...["hurt", "snap", "mine", "boom", "plunge", "door"],
-      ...["spring", "free"],
+      ...["spring", "free", "switch"],
     ];
     const mine = "by" in event && !told.includes(event.type);
     for (const guest of this.guests) {
       if (event.type === "respawn" && event.who === guest.fighter) {
         this.renew(guest);
       }
+      // (il s'est déjà téléporté de lui-même)
+      const own =
+        (event.type === "warp" || event.type === "fling") &&
+        event.who === guest.fighter;
       // (il a déjà vu et entendu ses propres tirs)
-      if (!mine || ("by" in event && event.by !== guest.fighter)) {
+      if (!own && (!mine || ("by" in event && event.by !== guest.fighter))) {
         guest.link.send(true, ["e", stamp(this.time), wire]);
       }
     }

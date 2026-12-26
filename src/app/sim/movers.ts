@@ -31,6 +31,8 @@ export const SHUT = {
 
 /** Une plateforme : sa vitesse (m/s) et son arrêt à chaque bout (s) */
 export const LIFT = { speed: 2, pause: 1.5 } as const;
+/** Ce dont elle s'éloigne d'un joueur distant, le temps que sa position arrive (m) */
+const LAG = 0.9;
 
 /** Ce que parcourt une porte ou une plateforme, d'un bout à l'autre */
 const sweepOf = ({ min, max, way }: MoverSpot): Moving["sweep"] => {
@@ -227,6 +229,7 @@ function stepLift(world: World, at: number, dt: number, emit: Emit): void {
     }
     return;
   }
+  fighters.forEach((fighter) => settle(mover, fighter));
   const { way } = spot;
   const part = Math.min(
     (LIFT.speed * dt) / Math.max(0.01, Math.hypot(...way)),
@@ -241,6 +244,16 @@ function stepLift(world: World, at: number, dt: number, emit: Emit): void {
   if (advance(world, mover, part, emit)) {
     mover.rest = LIFT.pause;
   }
+  carry(mover, riders, step[0]!, step[2]!);
+}
+
+/** Déplace ceux qui sont dessus d'autant ; chaque appareil déplace les siens */
+function carry(
+  { block }: Mover,
+  riders: readonly Fighter[],
+  dx: number,
+  dz: number,
+): void {
   for (const { body } of riders) {
     if (body.stance.mode === "vault") {
       continue;
@@ -249,9 +262,41 @@ function stepLift(world: World, at: number, dt: number, emit: Emit): void {
       // (son abri ne le suit pas)
       standUp(body.stance);
     }
-    body.x += step[0]!;
+    body.x += dx;
     body.y = block.max[1];
-    body.z += step[2]!;
+    body.z += dz;
+  }
+}
+
+/** L'hôte l'a dit : elle va là, et elle en est à ce point de son parcours */
+export function guide(
+  { works, fighters }: World,
+  at: number,
+  goal: 0 | 1,
+  k: number,
+): void {
+  const mover = works!.movers[at]!;
+  const riders = fighters.filter((f) => !f.remote && rides(mover, f));
+  const [x, , z] = mover.block.min;
+  place(mover, k);
+  mover.goal = mover.want = goal;
+  carry(mover, riders, mover.block.min[0] - x, mover.block.min[2] - z);
+}
+
+/**
+ * La position d'un autre joueur arrive en retard : il semble s'enfoncer dans la plateforme
+ * qui le porte, ou flotter au-dessus. On l'y repose.
+ */
+function settle({ block }: Mover, { remote, alive, body }: Fighter): void {
+  const lag = Math.abs(body.y - block.max[1]);
+  if (
+    remote &&
+    alive &&
+    body.grounded &&
+    lag < LAG &&
+    gapTo(block, body) === 0
+  ) {
+    body.y = block.max[1];
   }
 }
 
