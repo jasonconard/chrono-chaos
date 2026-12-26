@@ -81,6 +81,7 @@ const page = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
+<meta name="claude:search" content="Page d'écoute de sons pour un jeu vidéo : on touche un bouton pour entendre un son, on garde ceux qui plaisent, puis on copie la liste. Fond bordeaux, gros boutons.">
 <style>
   * { box-sizing: border-box; margin: 0; }
   body { padding: 24px 16px 96px; color: #fff1d6; background: #2a1016; font: 17px/1.4 "Barlow Semi Condensed", "Avenir Next", system-ui, sans-serif; }
