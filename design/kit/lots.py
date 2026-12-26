@@ -10,7 +10,7 @@ HERE=os.path.dirname(os.path.abspath(__file__)); ARGS=sys.argv[sys.argv.index('-
 LOTS=json.load(open(ARGS[0])); OUT=ARGS[1]; SIZE=int(ARGS[2]) if len(ARGS)>2 else 256
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene
 KIT={}
-for era,pre in(('town',''),('tower','tower/'),('castle','castle/')):   # (les deux bibliotheques ont des objets du meme nom)
+for era,pre in(('town',''),('tower','tower/'),('castle','castle/'),('manor','manor/')):   # (les deux bibliotheques ont des objets du meme nom)
     had=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(HERE,'..','decors',era+'.glb')); new=[o for o in bpy.data.objects if o not in had and o.type=='MESH']
     for o in new: KIT[pre+o.name]=o
     for o in new: o.name=era+':'+o.name
@@ -21,6 +21,9 @@ for o in [o for o in bpy.data.objects if o not in had and o.type=='MESH']:
 had=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(HERE,'..','..','src','assets','kit','castle.glb')); sheet=KIT['castle/trone'].data.materials[0]
 for o in [o for o in bpy.data.objects if o not in had and o.type=='MESH']:
     if o.name.startswith('castle/') and o.name not in KIT: KIT[o.name]=o; o.data.materials.clear(); o.data.materials.append(sheet)
+had=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(HERE,'..','..','src','assets','kit','manor.glb')); sheet=KIT['manor/canape'].data.materials[0]
+for o in [o for o in bpy.data.objects if o not in had and o.type=='MESH']:
+    if o.name.startswith('manor/'): KIT[o.name]=o; o.data.materials.clear(); o.data.materials.append(sheet)   # (toutes : une haie du kit fait 2 m, celle de la carte 8)
 for o in bpy.data.objects: o.hide_render=True
 w=bpy.data.worlds.new('ciel'); sc.world=w; w.use_nodes=True; sky=w.node_tree.nodes['Background'].inputs; sky[0].default_value=(.9,.88,.92,1); sky[1].default_value=.8
 for force,sens in((3.2,(.65,.1,.5)),(.8,(1.0,0,-2.0))): l=bpy.data.objects.new('l',bpy.data.lights.new('l','SUN')); l.data.energy=force; l.data.angle=.2; l.rotation_euler=sens; sc.collection.objects.link(l)
@@ -29,6 +32,11 @@ r=sc.render; r.engine='BLENDER_EEVEE'; r.film_transparent=True; r.resolution_x=r
 def paint(name,rgb):
     m=bpy.data.materials.new(name); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(*rgb,1); b.inputs['Roughness'].default_value=.6; return m
 FLOOR=dict(dedans=paint('plancher',(.42,.25,.14)),dehors=paint('terre',(.62,.42,.25)),moquette=paint('moquette',(.16,.22,.34)),gravier=paint('gravier',(.42,.43,.45)),dalles=paint('dalles',(.5,.46,.47)),paves=paint('paves',(.46,.45,.5))); WALL,PLASTER=paint('mur',(.72,.6,.45)),paint('platre',(.8,.8,.76)); ASHLAR=paint('pierre',(.66,.62,.6))
+# (la villa : le sol et le mur de l'habillage ou va d'abord ce lot)
+PARQUET,DAMAS=paint('parquet',(.24,.12,.07)),paint('damas',(.27,.09,.13)); VILLA=dict(library=(paint('tapis-vert',(.07,.17,.12)),paint('livres',(.24,.12,.08))),bedroom=(paint('tapis-bleu',(.1,.13,.27)),paint('roses',(.42,.24,.35))),sixties=(paint('tapis-orange',(.5,.17,.05)),paint('ronds',(.6,.38,.12))),
+    kitchen=(paint('creme',(.55,.48,.34)),paint('avocat',(.27,.32,.1))),bath=(paint('avocat-sol',(.27,.32,.12)),paint('lilas',(.4,.33,.5))),lab=(paint('labo',(.27,.32,.33)),paint('carreaux',(.45,.55,.53))),crypt=(paint('crypte',(.17,.15,.2)),paint('crypte-mur',(.25,.22,.29))),mine=(paint('terreau',(.17,.11,.09)),paint('poutres',(.2,.12,.08))),
+    glasshouse=(paint('terre-cuite',(.42,.17,.1)),DAMAS),garden=(paint('herbe',(.13,.2,.06)),DAMAS),yard=(paint('gravillons',(.27,.24,.23)),DAMAS))
+def ground(lot): return VILLA.get(lot['suits'][0][6:],(PARQUET,DAMAS))
 def box(lo,hi,m):
     bpy.ops.mesh.primitive_cube_add(size=1); o=bpy.context.object; o.scale=[b-a for a,b in zip(lo,hi)]; o.location=[(a+b)/2 for a,b in zip(lo,hi)]; o.data.materials.append(m); return o
 def look(points,way,name):
@@ -36,8 +44,8 @@ def look(points,way,name):
     cam.rotation_euler=q.to_euler(); cam.data.ortho_scale=max(max(u)-min(u),max(v)-min(v))*1.04
     cam.location=X*(min(u)+max(u))/2+Y*(min(v)+max(v))/2+way.normalized()*60; r.filepath=os.path.join(OUT,name+'.png'); bpy.ops.render.render(write_still=True)
 for lot in LOTS:
-    w,d=lot['w'],lot['d']; out=lot.get('outside'); made=[box((.02,-d+.02,-.12),(w-.02,-.02,0),FLOOR[('paves' if out else 'dalles') if lot['id'].startswith('castle/') else ('gravier' if out else 'moquette') if lot['id'].startswith('tower/') else 'dehors' if out else 'dedans'])]
-    if not(out or lot.get('island')): made.append(box((.02,-.175,-.12),(w-.02,.06,2.45),PLASTER if lot['id'].startswith('tower/') else ASHLAR if lot['id'].startswith('castle/') else WALL))
+    w,d=lot['w'],lot['d']; out=lot.get('outside'); villa=lot['id'].startswith('manor/'); made=[box((.02,-d+.02,-.12),(w-.02,-.02,0),ground(lot)[0] if villa else FLOOR[('paves' if out else 'dalles') if lot['id'].startswith('castle/') else ('gravier' if out else 'moquette') if lot['id'].startswith('tower/') else 'dehors' if out else 'dedans'])]
+    if not(out or lot.get('island')): made.append(box((.02,-.175,-.12),(w-.02,.06,3.45 if villa and any(t.get('y',0)>1.6 for t in lot['things']) else 2.45),ground(lot)[1] if villa else PLASTER if lot['id'].startswith('tower/') else ASHLAR if lot['id'].startswith('castle/') else WALL))
     for t in lot['things']:
         src=KIT[t['piece']]; o=src.copy(); sc.collection.objects.link(o); o.hide_render=False; o.parent=None
         base=src.matrix_world.to_3x3().to_4x4(); o.matrix_world=Matrix.Translation((t['x'],-t['z'],t.get('y',0)))@Matrix.Rotation(math.radians(t.get('turn',0)),4,'Z')@Matrix.Scale(t.get('scale',1),4)@base; made.append(o)

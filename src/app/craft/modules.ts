@@ -7,6 +7,7 @@ import {
 } from "./blueprint";
 import { type Axis, Lattice } from "./lattice";
 import { CASTLE_MODULES } from "./modules-castle";
+import { VILLA_MODULES } from "./modules-manor";
 import { TOWER_MODULES } from "./modules-tower";
 import type { Stamp } from "./stamp";
 
@@ -135,6 +136,7 @@ export const MODULES: readonly Module[] = [
   ...TOWN_MODULES,
   ...TOWER_MODULES,
   ...CASTLE_MODULES,
+  ...VILLA_MODULES,
 ];
 
 /** Où commence un passage : un raccord de la grille */

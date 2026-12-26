@@ -26,7 +26,7 @@ export const VILLA_ROWS: Rows = {
     ["television", "Télé 1960", "floor", against("n")],
     ["bete-empaillee", "Yéti empaillé"],
     // Étude, horloges
-    ["bureau", "Bureau notaire", "floor", top(0.8)],
+    ["bureau", "Bureau notaire", "floor", top(0.95)],
     ["secretaire", "Secrétaire", "floor", against("n")],
     ["table-lecture", "Table verte", "floor", top(0.8)],
     ["planetaire", "Planétaire"],

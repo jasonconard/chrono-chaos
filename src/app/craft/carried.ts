@@ -116,6 +116,38 @@ export function carriedTo(
   };
 }
 
+/**
+ * Une salle de la bande, prête pour cette carte : des numéros neufs si les siens y sont déjà
+ * pris, et ni second lustre ni second piège.
+ */
+export function numbered<T extends Carried & Pick<Blueprint, "wires">>(
+  plan: Blueprint,
+  stamp: T,
+): T {
+  const { gadgets: all = [], wires = [] } = stamp;
+  const { gadgets: old = [] } = plan;
+  const used = new Set(old.map(({ id }) => id));
+  const gadgets = all.filter(
+    ({ kind }) => !isUnique(kind) || !old.some((one) => one.kind === kind),
+  );
+  if (gadgets.length === all.length && !all.some(({ id }) => used.has(id))) {
+    return stamp;
+  }
+  const first = freshId(plan);
+  const ids = new Map(gadgets.map(({ id }, k) => [id, first + k]));
+  return {
+    ...stamp,
+    gadgets: gadgets.map((one) => ({ ...one, id: ids.get(one.id)! })),
+    wires: wires.flatMap((wire): Wire[] => {
+      const from = ids.get(wire.from);
+      const to = "to" in wire ? ids.get(wire.to) : 0;
+      return from === undefined || to === undefined
+        ? []
+        : ["to" in wire ? { from, to } : { ...wire, from }];
+    }),
+  };
+}
+
 /** Repose dans la carte ce que cette salle emportait */
 export function dropped(
   plan: Blueprint,
