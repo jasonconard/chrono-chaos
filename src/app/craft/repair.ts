@@ -13,7 +13,8 @@ import {
 } from "./blueprint";
 import { type Fault, inspect, isCramped, lostIn } from "./check";
 import { Clutter, hullOf, hullsIn } from "./clutter";
-import { type Lattice, crosses, each } from "./lattice";
+import { moveGadget, removeGadget, withEnd, withGadget } from "./gadgets";
+import { Lattice, crosses, each } from "./lattice";
 import { pitsOf, rampsOut, slopesOut } from "./pits";
 import { isPoint, placeAt, pointsOf, shifted } from "./points";
 import { emerges, landing, stands } from "./stairs";
@@ -23,13 +24,21 @@ import { place } from "./stamp";
 const TRIES = 6;
 /** Ce qui est posé sur un objet le suit : à cette hauteur près (m) */
 const RESTS = 0.15;
+/** Une arrivée bouchée se cherche une place jusque-là (cases) */
+const AROUND = 4;
 /** Deux points de la même sorte ne se touchent pas (m) */
 const APART = 1;
 
 /** Corrige ce défaut ; rend la même carte quand rien ne tient, ou que ce peut être voulu */
 export function repair(plan: Blueprint, fault: Fault): Blueprint {
-  if (fault.kind === "ledge") {
+  if (fault.kind === "ledge" || fault.kind === "idle") {
     return plan;
+  }
+  if (fault.kind === "broken") {
+    return removeGadget(plan, fault.pick.at);
+  }
+  if (fault.kind === "blocked") {
+    return rerouted(plan, fault.pick.at) ?? removeGadget(plan, fault.pick.at);
   }
   const floor = new Floor(plan);
   switch (fault.kind) {
@@ -92,6 +101,31 @@ function climbed(floor: Floor, at: Place): Blueprint | null {
     firstOf(floor, tried(rampsOut(floor, pit)), suits) ??
     firstOf(floor, tried(slopesOut(floor, pit)), suits)
   );
+}
+
+/** Lui trouve une arrivée libre : autour de la sienne, sinon tout près de lui */
+function rerouted(plan: Blueprint, at: number): Blueprint | null {
+  const lattice = new Lattice(plan);
+  const gadget = plan.gadgets?.[at];
+  if (!gadget?.end) {
+    return null;
+  }
+  const { x, z, level = 0 } = gadget.end;
+  const wide = 2 * AROUND + 1;
+  const around = Array.from({ length: wide ** 2 }, (_, k) => ({
+    x: x + (k % wide) - AROUND,
+    z: z + Math.floor(k / wide) - AROUND,
+  })).sort(
+    (a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z),
+  );
+  for (const spot of around) {
+    const outcome = moveGadget(plan, lattice, at, "end", { ...spot, level });
+    if ("plan" in outcome) {
+      return outcome.plan;
+    }
+  }
+  const next = withEnd(plan, lattice, gadget);
+  return typeof next === "string" ? null : withGadget(plan, at, next);
 }
 
 /** Met ce point à l'endroit le plus proche où l'on arrive */

@@ -94,11 +94,20 @@ describe("tirer un fil", () => {
     expect(link(map, lattice, 4, { lamp: 6 })).toEqual({ refused: "circuits" });
     // (celles d'une salle déjà commandée, si)
     expect(link(map, lattice, 4, { lamp: 0 })).toHaveProperty("plan");
+    // (neuf boutons, dix portes, et tous les fils des huit premiers)
     const full: Blueprint = {
       ...MAP,
-      wires: Array<Wire>(80).fill({ from: 2, to: 6 }),
+      gadgets: [
+        ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(button),
+        ...Array.from({ length: 10 }, (_, k): Gadget => ({
+          ...{ id: 11 + k, kind: "door", x: 5, z: 8, to: "s" },
+        })),
+      ],
+      wires: Array.from({ length: 80 }, (_, k): Wire => ({
+        ...{ from: 1 + Math.floor(k / 10), to: 11 + (k % 10) },
+      })),
     };
-    expect(link(full, new Lattice(full), 1, { gadget: 6 })).toEqual({
+    expect(link(full, new Lattice(full), 9, { gadget: 11 })).toEqual({
       refused: "wires",
     });
   });

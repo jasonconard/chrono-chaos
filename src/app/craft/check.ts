@@ -11,15 +11,19 @@ import {
 import {
   type Blueprint,
   type Choice,
+  type GadgetKind,
   POINTS,
   type Place,
   type PointKind,
 } from "./blueprint";
 import { Clutter } from "./clutter";
+import { troubleOf } from "./gadgets";
+import type { Lattice } from "./lattice";
 import { ledgesOf } from "./ledges";
 import { AREAS, BASES, modesOf } from "./modes";
 import { pitsOf } from "./pits";
 import { placeAt, pointsOf } from "./points";
+import { isSwitch } from "./works";
 
 export { modesOf } from "./modes";
 
@@ -37,7 +41,23 @@ export type Fault =
   /** Un point où l'on n'arrive pas */
   | { readonly kind: "lost"; readonly pick: Choice }
   /** Sa porte donne à moins d'un mètre d'un vide : à chacun de voir */
-  | { readonly kind: "ledge"; readonly pick: Choice };
+  | { readonly kind: "ledge"; readonly pick: Choice }
+  /** Un déclencheur qui ne commande rien : à chacun de voir */
+  | { readonly kind: "idle"; readonly pick: Choice; readonly what: GadgetKind }
+  /** Un mécanisme qui a perdu son mur, sa porte ou son sol */
+  | {
+      readonly kind: "broken";
+      readonly pick: Choice;
+      readonly what: GadgetKind;
+      readonly why: "wall" | "doorway" | "floor";
+    }
+  /** Quelque chose gêne son vol ou son trajet, ou son arrivée a perdu son sol */
+  | {
+      readonly kind: "blocked";
+      readonly pick: Choice;
+      readonly what: GadgetKind;
+      readonly why: "flight" | "ride" | "end";
+    };
 
 export interface Report {
   /** Du plus grave au plus léger ; huit au plus */
@@ -85,10 +105,12 @@ export function inspect(plan: Blueprint): Report {
     ...lostIn(floor).map(({ pick, at }) => ({
       ...({ kind: "lost", pick, blocks: [], at } as const),
     })),
+    ...stuckIn(plan, floor.lattice),
     ...lonely.map((hall) => room("lonely", hall)),
     ...ledgesOf(plan, floor.lattice).map(
       (ledge) => ({ kind: "ledge", ...ledge, blocks: [] }) as const,
     ),
+    ...idleIn(plan),
     // (sur une petite carte, autant qu'il en tient)
     ...count(
       ...(["spawns", spawns.length] as const),
@@ -107,6 +129,45 @@ export function inspect(plan: Blueprint): Report {
   ];
   return { faults: faults.slice(0, MOST), modes };
 }
+
+const placeOf = ({ x, z, level = 0 }: Place) => placeAt({ x, z, level });
+
+/** Les mécanismes qui ne marcheront pas : sans mur, sans porte, sans sol, ou bouchés */
+function stuckIn(plan: Blueprint, lattice: Lattice): Report["faults"] {
+  return (plan.gadgets ?? []).flatMap((gadget, at): Report["faults"] => {
+    const why = troubleOf(plan, lattice, gadget);
+    const { kind: what, end } = gadget;
+    const own = { pick: { kind: "gadget", at }, what, blocks: [] } as const;
+    switch (why) {
+      case null:
+        return [];
+      case "flight":
+      case "ride":
+      case "end":
+        return [
+          {
+            ...{ kind: "blocked", ...own, why },
+            at: placeOf(why === "end" && end ? end : gadget),
+          },
+        ];
+      default:
+        return [{ kind: "broken", ...own, why, at: placeOf(gadget) }];
+    }
+  });
+}
+
+/** Les boutons, les cibles et les dalles sans fil */
+const idleIn = ({ gadgets = [], wires = [] }: Blueprint): Report["faults"] =>
+  gadgets.flatMap((gadget, at): Report["faults"] =>
+    isSwitch(gadget.kind) && !wires.some(({ from }) => from === gadget.id)
+      ? [
+          {
+            ...{ kind: "idle", pick: { kind: "gadget", at }, blocks: [] },
+            ...{ what: gadget.kind, at: placeOf(gadget) },
+          },
+        ]
+      : [],
+  );
 
 /** Les points où l'on n'arrive pas ; un combattant doit aussi pouvoir s'y tenir debout */
 export function lostIn(floor: Floor): { pick: Choice; at: Place }[] {

@@ -6,11 +6,15 @@ import {
   FIELD,
   type Fence,
   type Flight,
+  type Gadget,
+  type GadgetKind,
   HIGHS,
   type Hall,
   type House,
   type Joint,
   LEVELS,
+  MACHINES,
+  MOST_WORKS,
   type Mood,
   type Mound,
   POINTS,
@@ -22,11 +26,13 @@ import {
   type Place,
   type Rect,
   SIDES,
+  SWITCHES,
   type Side,
   type Sign,
   type Thing,
   type Top,
   type Wall,
+  type Wire,
   flightRect,
 } from "./blueprint";
 import { SIGNS } from "./cells";
@@ -38,6 +44,8 @@ import { PIECES } from "./pieces";
 import { MOST_HOUSES, houseOf, houseVolume } from "./house-list";
 import { type Volume, fits, isTaken } from "./stamp";
 import { SMALLEST } from "./tune";
+import { isSent } from "./gadget-kinds";
+import { soundWires } from "./wires";
 import { thingFrom } from "./breakables";
 import { MOST_THINGS } from "./settle-thing";
 
@@ -302,6 +310,51 @@ function readSign(from: Raw): Sign | null {
     : null;
 }
 
+const GADGETS: readonly GadgetKind[] = [...SWITCHES, ...MACHINES];
+/** Un numéro de mécanisme : il ne sert qu'une fois, et un jour il y en a de grands */
+const readId = (value: unknown) => whole(value, 0, 1e9);
+
+/** Un mécanisme d'une sorte inconnue s'en va, et ses fils avec */
+function readGadget(from: Raw): Gadget | null {
+  const kind = GADGETS.find((one) => one === from["kind"]);
+  if (!kind) {
+    return null;
+  }
+  const spot = (one: Raw) => ({
+    ...readPlace(one),
+    ...some(one, "to", readSide),
+  });
+  return {
+    ...{ id: readId(from["id"]), kind, ...spot(from) },
+    // (sans arrivée, il ne mènerait nulle part)
+    ...(isSent(kind) ? { end: spot(objectOf(from["end"])) } : {}),
+  };
+}
+
+const readWire = ({ from, to, lamps }: Raw): Wire | null =>
+  to !== undefined
+    ? { from: readId(from), to: readId(to) }
+    : lamps === 1 || lamps === 2 || lamps === 3
+      ? { from: readId(from), lamps }
+      : null;
+
+/** Ses mécanismes et leurs fils ; un fil dont il manque un bout s'en va */
+function readWorks(
+  from: Raw,
+  things: readonly Thing[] | undefined,
+): Pick<Blueprint, "gadgets" | "wires"> {
+  const { gadgets } = some(from, "gadgets", (all) =>
+    apart(listOf(all, MOST_WORKS.gadgets, readGadget), ({ id }) => id),
+  );
+  const { wires } = some(from, "wires", (all) =>
+    listOf(all, MOST_WORKS.wires, readWire),
+  );
+  return {
+    ...(gadgets && { gadgets }),
+    ...(wires && { wires: soundWires({ gadgets, things, wires }) }),
+  };
+}
+
 /** Un meuble qui a changé de nom */
 const RENAMED: Readonly<Record<string, string>> = {
   pasteques: "etal-primeurs",
@@ -410,6 +463,7 @@ export function readBlueprint(value: unknown): Blueprint | null {
       ...some(from, "gates", (all) =>
         listOf(all, POINTS.gate.most, (one) => readPlace(one)),
       ),
+      ...readWorks(from, things),
       ...some(from, "mood", readMood),
     });
   } catch (error) {

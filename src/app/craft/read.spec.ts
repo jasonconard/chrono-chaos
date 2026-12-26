@@ -52,6 +52,73 @@ describe("lire une carte enregistrée", () => {
     expect(readBlueprint({ ...PLAN, mood: "nuit" })).toEqual(PLAN);
   });
 
+  it("garde les mécanismes et leurs fils, à 40 et 80 près", () => {
+    const plate = { kind: "plate", x: 9, z: 9 };
+    const door = { kind: "door", x: 4, z: 6, to: "s" };
+    const full = {
+      ...PLAN,
+      things: [{ piece: "lanterne", x: 3, z: 3, y: 2, circuit: 3 }],
+      gadgets: [
+        { ...plate, id: 4 },
+        { ...door, id: 2 },
+        {
+          ...{ id: 9, kind: "portal", x: 9, z: 12, level: 1, to: "e" },
+          end: { x: 12, z: 12, to: "w" },
+        },
+      ],
+      wires: [
+        { from: 4, to: 2 },
+        { from: 4, lamps: 3 },
+      ],
+    };
+    expect(readBlueprint(again(full))).toEqual(full);
+    const many = (count: number) =>
+      Array.from({ length: count }, (_, k) => ({ ...plate, id: k + 1 }));
+    expect(readBlueprint({ ...PLAN, gadgets: many(40) })).not.toBeNull();
+    for (const more of [
+      { gadgets: many(41) },
+      { gadgets: [{ ...plate, id: 1.5 }] },
+      { gadgets: [{ ...plate, id: -1 }] },
+      { gadgets: [plate] },
+      { gadgets: [1, 1].map((id) => ({ ...plate, id })) },
+      { gadgets: [{ ...plate, id: 1, x: "9" }] },
+      { gadgets: [{ ...door, id: 1, to: "haut" }] },
+      { gadgets: [{ ...plate, id: 1, kind: "spring" }] },
+      { ...full, wires: Array(81).fill(full.wires[0]) },
+      { ...full, wires: [{ from: "4", to: 2 }] },
+      { gadgets: {} },
+    ]) {
+      expect(readBlueprint({ ...PLAN, ...more })).toBeNull();
+    }
+  });
+
+  it("écarte un mécanisme inconnu et les fils qui ne mènent à rien", () => {
+    const plate = { id: 1, kind: "plate", x: 9, z: 9 };
+    const door = { id: 2, kind: "door", x: 4, z: 6, to: "s" };
+    const read = readBlueprint({
+      ...PLAN,
+      gadgets: [plate, door, { ...plate, id: 3, kind: "catapulte" }],
+      wires: [
+        { from: 1, to: 2 },
+        // (vers rien, d'un inconnu, à l'envers, en double, vers des lampes absentes)
+        ...[
+          { from: 1, to: 8 },
+          { from: 3, to: 2 },
+          { from: 2, to: 1 },
+          { from: 1, to: 1 },
+        ],
+        ...[
+          { from: 1, to: 2 },
+          { from: 1, lamps: 2 },
+          { from: 1, lamps: 7 },
+          { from: 1, sound: "cloche" },
+        ],
+      ],
+    });
+    expect(read!.gadgets).toEqual([plate, door]);
+    expect(read!.wires).toEqual([{ from: 1, to: 2 }]);
+  });
+
   it("refuse deux zones de même lettre, ou deux bases du même camp", () => {
     const spot = { x: 3, z: 3 };
     for (const more of [

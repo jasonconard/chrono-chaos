@@ -92,11 +92,13 @@ export function isLinked(
 
 /** Tire un fil d'un déclencheur vers ce qu'il commandera ; le même fil, il le retire */
 export function link(
-  plan: Blueprint,
+  map: Blueprint,
   lattice: Lattice,
   from: number,
   target: Target,
 ): { readonly plan: Blueprint } | { readonly refused: WireRefusal } {
+  // (un circuit que rien ne commande est libre)
+  const plan = swept(map);
   const { wires = [], things = [] } = plan;
   if (isLinked(plan, lattice, from, target)) {
     const gone = wireOf(plan, lattice, from, target)!;
@@ -161,9 +163,12 @@ export function servedBy(
   };
 }
 
-/** Sans les fils qui ne mènent à rien ; une lampe que rien ne commande reste allumée */
-export function swept(plan: Blueprint): Blueprint {
-  const { gadgets = [], things = [], wires = [] } = plan;
+/** Les fils qui vont d'un déclencheur à quelque chose qui existe, une fois chacun */
+export function soundWires({
+  gadgets = [],
+  things = [],
+  wires = [],
+}: Pick<Blueprint, "gadgets" | "things" | "wires">): readonly Wire[] {
   const switches = new Set<number>();
   const machines = new Set<number>();
   for (const { id, kind } of gadgets) {
@@ -172,12 +177,18 @@ export function swept(plan: Blueprint): Blueprint {
   const lit = new Set(
     things.flatMap((one) => (isLamp(one) ? (one.circuit ?? 0) : [])),
   );
-  const kept = wires.filter(
+  return wires.filter(
     (wire, at) =>
       switches.has(wire.from) &&
       ("to" in wire ? machines.has(wire.to) : lit.has(wire.lamps)) &&
       wires.findIndex((one) => sameWire(one, wire)) === at,
   );
+}
+
+/** Sans les fils qui ne mènent à rien ; une lampe que rien ne commande reste allumée */
+export function swept(plan: Blueprint): Blueprint {
+  const { things = [], wires = [] } = plan;
+  const kept = soundWires(plan);
   const led = new Set(
     kept.flatMap((wire) => ("lamps" in wire ? wire.lamps : [])),
   );

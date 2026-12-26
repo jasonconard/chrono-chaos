@@ -1,6 +1,16 @@
-import type { Choice, Era, Joint, Rim, Side } from "../../craft/blueprint";
+import {
+  type Choice,
+  type Era,
+  type GadgetKind,
+  type Joint,
+  MOST_WORKS,
+  type Rim,
+  type Side,
+} from "../../craft/blueprint";
 import type { Report } from "../../craft/check";
+import type { GadgetRefusal } from "../../craft/gadgets";
 import type { PointChoice } from "../../craft/points";
+import type { WireRefusal } from "../../craft/wires";
 import { MODE_NAMES } from "../../game/match-rules";
 import type { IconName } from "../../shared/icon.component";
 
@@ -119,6 +129,90 @@ const THINGS_LOST: Readonly<Record<Choice["kind"], string>> = {
   ...{ pool: "Bassin", fence: "Clôture", gadget: "Mécanisme" },
 };
 
+/** Ce qui se pose dans l'onglet « Mécanismes » */
+export interface GadgetLook {
+  readonly kind: GadgetKind;
+  readonly name: string;
+  readonly icon: IconName;
+  /** Ce qu'il fait, en une phrase */
+  readonly about: string;
+}
+
+/** Les mécanismes, dans l'ordre de la bande : ce qui déclenche, puis ce qui obéit */
+export const GADGET_KINDS: readonly GadgetLook[] = [
+  {
+    ...{ kind: "button", name: "Bouton", icon: "button" },
+    about: "On appuie dessus, puis encore pour revenir en arrière",
+  },
+  {
+    ...{ kind: "target", name: "Cible", icon: "target" },
+    about: "On tire dessus, même de loin",
+  },
+  {
+    ...{ kind: "plate", name: "Dalle", icon: "plate" },
+    about: "On marche dessus : ça marche tant qu’on y reste",
+  },
+  {
+    ...{ kind: "door", name: "Porte", icon: "leaves" },
+    about: "Ferme un passage. Sans fil, elle s’ouvre à la main",
+  },
+  {
+    ...{ kind: "gate", name: "Herse", icon: "portcullis" },
+    about: "Ferme un passage, mais on voit et on tire au travers",
+  },
+  {
+    ...{ kind: "secret", name: "Passage secret", icon: "bookcase" },
+    about: "Une bibliothèque qui cache un passage",
+  },
+  {
+    ...{ kind: "platform", name: "Plateforme", icon: "platform" },
+    about: "Porte les joueurs d’un endroit à l’autre, ou d’un étage à l’autre",
+  },
+  {
+    ...{ kind: "portal", name: "Téléporteur", icon: "portal" },
+    about: "Deux bouts : on entre par l’un, on sort par l’autre",
+  },
+  {
+    ...{ kind: "spring", name: "Tremplin", icon: "spring" },
+    about: "Propulse jusqu’à son arrivée, même à l’étage",
+  },
+];
+
+export const gadgetLook = (kind: GadgetKind): GadgetLook =>
+  GADGET_KINDS.find((one) => one.kind === kind)!;
+
+/** Pourquoi un mécanisme, ou un fil, ne va pas là */
+export const GADGET_REFUSED: Readonly<
+  Record<GadgetRefusal | WireRefusal, string>
+> = {
+  wall: "Il faut un mur",
+  doorway: "Il faut une porte ou une arche",
+  closed: "Ce passage est déjà fermé",
+  outside: "Il faut un sol où tenir debout",
+  taken: "La place est prise",
+  most: `${MOST_WORKS.gadgets} mécanismes au plus`,
+  edge: "Il faut un sol plat, ou le bord d’un sol",
+  flight: "Quelque chose gêne le vol",
+  ride: "Quelque chose gêne la plateforme",
+  circuits: "Trois groupes de lampes au plus",
+  wires: `${MOST_WORKS.wires} fils au plus`,
+};
+
+const IDLE: Partial<Record<GadgetKind, string>> = {
+  ...{ button: "Ce bouton", target: "Cette cible", plate: "Cette dalle" },
+};
+/** Ce qu'un mécanisme en panne a perdu */
+const BROKEN = {
+  wall: "n’a plus de mur",
+  doorway: "n’a plus de passage à fermer",
+  floor: "n’a plus de sol",
+} as const;
+const BLOCKED = {
+  flight: { title: "Vol gêné", about: GADGET_REFUSED.flight },
+  ride: { title: "Trajet gêné", about: GADGET_REFUSED.ride },
+  end: { title: "Arrivée sans sol", about: "Il ne mène plus nulle part" },
+} as const;
+
 /** Une ligne du contrôle : ce qui cloche, et pour quoi c'est gênant */
 export function faultName(fault: Report["faults"][number]): {
   readonly title: string;
@@ -166,5 +260,19 @@ export function faultName(fault: Report["faults"][number]): {
         title: "Porte au bord du vide",
         about: "On risque de tomber en sortant",
       };
+    case "idle":
+      return {
+        title: `${IDLE[fault.what]} ne commande rien`,
+        about: "Tirez un fil vers ce qui doit obéir",
+      };
+    case "broken":
+      return {
+        title: `${gadgetLook(fault.what).name} à retirer`,
+        about: `Ce mécanisme ${BROKEN[fault.why]}`,
+      };
+    case "blocked": {
+      const { title, about } = BLOCKED[fault.why];
+      return { title: `${gadgetLook(fault.what).name} : ${title}`, about };
+    }
   }
 }

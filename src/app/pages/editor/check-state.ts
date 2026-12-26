@@ -73,8 +73,8 @@ function warn(error: unknown): null {
 
 /** Ce qu'une ligne du contrôle a à montrer, s'il y a quelque chose à choisir */
 export const pickOf = (fault: Fault): Choice | null =>
-  fault.kind === "lost" || fault.kind === "ledge"
+  "pick" in fault
     ? fault.pick
-    : fault.kind === "lonely" || fault.kind === "cramped"
+    : "hall" in fault
       ? { kind: "hall", at: fault.hall }
       : null;
