@@ -38,6 +38,7 @@ import { PLASMA, PlasmaView, isPlasma } from "../render/plasma-view";
 import { Murk } from "../render/pools-view";
 import { PickupsView } from "../render/pickups-view";
 import { TurretView } from "../render/turret-view";
+import { WorksView } from "../render/works-view";
 import { TowerView } from "../render/tower-view";
 import { EscortView } from "../render/escort-view";
 import { ColossusView } from "../render/colossus-view";
@@ -195,6 +196,8 @@ export class Shooting {
   private readonly drill: DrillView | null;
   /** Nulle dans une arène sans tourelle */
   private readonly turret: TurretView | null;
+  /** Boutons, portes, plateformes… ; nuls dans une arène sans mécanisme */
+  private readonly works: WorksView | null;
   private readonly props: PropsView;
   private readonly hazards: HazardsView;
   private readonly spot = new Vector3();
@@ -285,6 +288,10 @@ export class Shooting {
     this.turret = turret ? new TurretView(turret) : null;
     if (this.turret) {
       stage.scene.add(this.turret.root);
+    }
+    this.works = world.works && new WorksView(world.works.spec);
+    if (this.works) {
+      stage.scene.add(this.works.root);
     }
     this.props = new PropsView(world.props);
     stage.scene.add(this.props.root);
@@ -472,6 +479,7 @@ export class Shooting {
     this.heist?.update(dt, this.stage.camera);
     this.giant?.update(dt, this.stage.camera);
     this.drill?.update(dt, ahead, this.stage.camera);
+    this.works?.update(dt, this.world.works, alpha);
     this.props.update(dt);
     this.hazards.update(dt, this.stage.camera);
     const peril = perilOf({ alive: me.alive, health: vigour(me) });
