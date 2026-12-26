@@ -5,6 +5,7 @@ import { SAMPLES } from "./samples";
 import {
   MOST,
   type Sheet,
+  blinksIn,
   cellAt,
   eraIn,
   erasOf,
@@ -68,6 +69,16 @@ describe("les planches de plusieurs univers, réunies en une image", () => {
     // (une matière inconnue, ou d'un univers absent : le bois du western)
     expect(cellAt("castle/rien", layout, SIX)).toEqual([0, 0]);
     expect(cellAt("tower/bois", layout, SIX)).toEqual([0, 0]);
+  });
+
+  it("dit où clignotent les voyants des serveurs, s'il y en a", () => {
+    expect(blinksIn(layoutOf(["town"]))).toBeNull();
+    const both = layoutOf(["town", "tower"]);
+    const [x, y, w, h] = blinksIn(both)!;
+    expect([x, y]).toEqual(cellAt("tower/rack", both));
+    // (les deux dessins de voyants se touchent)
+    expect(cellAt("tower/leds", both)).toEqual([x + w / 2, y]);
+    expect([w, h]).toEqual([128, 64]);
   });
 
   it("en ajoute, sans jamais en retirer ni changer pour rien", () => {

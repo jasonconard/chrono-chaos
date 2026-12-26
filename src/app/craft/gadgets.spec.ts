@@ -92,6 +92,21 @@ describe("accrocher un bouton ou une cible", () => {
     expect(out.gadget.to === "n" && out.refused === null).toBe(false);
   });
 
+  it("tient dans une cage d'ascenseur, là où la cabine s'arrête", () => {
+    const shaft = room(4, 4, 2, 2, {
+      ...{ tall: 2, walls: { s: "arch" }, upper: { s: "none" } },
+    });
+    const bare = plan({ halls: [shaft, room(4, 6, 4, 4, { level: 1 })] });
+    const button = { id: 2, kind: "button", x: 5.825, z: 5, level: 1, to: "w" };
+    expect(trouble(bare, button as Gadget)).toBe("wall");
+    const cabin = { id: 1, kind: "platform", x: 5, z: 5 } as const;
+    const end = { x: 5, z: 5, level: 1 };
+    const lift = { ...bare, gadgets: [{ ...cabin, end }] };
+    expect(trouble(lift, button as Gadget)).toBeNull();
+    const low = { ...bare, gadgets: [{ ...cabin, end: { x: 5, z: 7 } }] };
+    expect(trouble(low, button as Gadget)).toBe("wall");
+  });
+
   it("tient aussi à un bâtiment, à un plateau, à un meuble assez haut", () => {
     const town = plan({ houses: [{ id: "saloon", x: 6, z: 6 }] });
     const { one, plan: next } = added(town, "button", at(5.6, 12));

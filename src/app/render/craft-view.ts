@@ -43,6 +43,7 @@ import { fetchKit, kitFiles } from "./kit-files";
 import { fetchSheet } from "./kit-sheet";
 import { LooseThings, type Missing, litGeometry } from "./loose-things";
 import { LAMPLIGHT } from "./moods";
+import { blinking } from "./blink";
 import { PaintedSoils } from "./painted-soils";
 import { poolsOf } from "./pools-view";
 import { shadowOnly } from "./shadow-only";
@@ -120,7 +121,9 @@ export class CraftView implements Decor {
     const earth = horizon.ground;
     const cliff = last.made.rock && cliffOf(eraOf(last.plan));
     this.maps = cliff ? [map, cliff] : [map];
-    this.painted = this.material(texture(map, uv()).rgb);
+    this.painted = this.material(
+      blinking(texture(map, uv()).rgb, last.made.layout),
+    );
     // (sans sol peint, la matière d'une carte ne change pas)
     const soils = soilMap(craft.plan);
     if (soils) {

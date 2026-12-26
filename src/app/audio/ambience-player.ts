@@ -9,7 +9,7 @@ const BEAT = 0.1;
 /** Force de chaque boucle, bien en dessous des pas et des tirs */
 const BEDS: Record<LoopName, number> = {
   ...{ wind: 0.17, piano: 0.42, crowd: 0.19 },
-  ...{ fire: 0.16, brew: 0.2 },
+  ...{ fire: 0.16, brew: 0.2, fans: 0.09 },
 };
 const PASSING = 0.4;
 /** En la quittant, elle s'éteint sans claquer (s) */

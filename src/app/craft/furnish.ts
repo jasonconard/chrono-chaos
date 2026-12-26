@@ -102,6 +102,8 @@ const MANY: ReadonlySet<string> = new Set(
   ).split(" "),
 );
 const SEVERAL = 3;
+/** Une seule lampe au milieu : le reste est à la lueur des voyants */
+const GLOOMY = new Set(["tower/servers"]);
 /** Là, une lanterne suffit */
 const PLAIN = new Set([
   "cellar",
@@ -175,11 +177,14 @@ class Room {
   private light(): void {
     const { x, z, w, d } = this.hall;
     const roomy = this.area >= LIGHT.roomy && Math.min(w, d) >= LIGHT.narrow;
-    const wheel = roomy && !PLAIN.has(this.dress);
+    const gloomy = GLOOMY.has(this.dress);
+    const wheel = roomy && !gloomy && !PLAIN.has(this.dress);
     const all = LIGHTS[eraIn(this.dress)] ?? LIGHTS.town!;
     const lamps = wheel ? all : all.slice(1);
     const each = lamps[0] === "lustre-roue" ? LIGHT.wheel : LIGHT.lantern;
-    const [across, deep] = [w, d].map((v) => Math.max(1, Math.round(v / each)));
+    const [across, deep] = [w, d].map((v) =>
+      gloomy ? 1 : Math.max(1, Math.round(v / each)),
+    );
     for (let j = 0; j < deep!; j++) {
       for (let i = 0; i < across!; i++) {
         const [cx, cz] = [

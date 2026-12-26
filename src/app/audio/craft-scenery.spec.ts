@@ -62,6 +62,17 @@ describe("les bruits d'une carte faite de modules", () => {
     expect(fire).toMatchObject({ name: "fire", from: [{ x: 10, z: 5 }] });
   });
 
+  it("fait ronronner les serveurs, et couler la fontaine", () => {
+    const [fans, water] = hums({
+      things: [
+        { piece: "tower/serveurs", x: 5, z: 6 },
+        { piece: "tower/fontaine", x: 30, z: 25 },
+      ],
+    });
+    expect(fans).toMatchObject({ name: "fans", from: [{ x: -15, z: -14 }] });
+    expect(water).toMatchObject({ name: "brew" });
+  });
+
   it("étouffe un piano derrière les murs de sa salle, pas sous un porche", () => {
     const [inside, outside] = [6, 16].map((x) =>
       hums({ things: [{ piece: "harmonium", x, z: 6 }] }),

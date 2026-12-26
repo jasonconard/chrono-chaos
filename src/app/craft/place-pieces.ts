@@ -43,7 +43,7 @@ import {
 } from "./lattice";
 import { rimPieces } from "./rim-pieces";
 import { rimOf } from "./rims";
-import { fencePieces } from "./fences";
+import { fenceDress, fenceKind, fencePieces } from "./fences";
 import { tuftsOf } from "./grass";
 import { SHAPES } from "./shapes";
 import { storeyAt } from "./storeys";
@@ -1064,7 +1064,7 @@ class Placer {
   /** Les clôtures posées dans la carte, et ses herbes : dehors, rien ne les coupe */
   private meadow(): void {
     const { lattice, placed } = this;
-    const dress = dressOf({ dress: "yard" });
+    const dress = fenceDress(lattice.plan);
     for (const one of fencePieces(lattice)) {
       placed.push({ ...one, dress, outside: true });
     }
@@ -1081,11 +1081,11 @@ class Placer {
   private fence(): void {
     const { plan } = this.lattice;
     const { x, z, w, d } = plan.ground!;
-    const dress = dressOf({ dress: "yard" });
+    const [kind, dress] = [fenceKind(plan), fenceDress(plan)];
     const [n, s, west, e] = SIDES.map((side) => rimOf(plan, side) === "fence");
     const gap = 0.2;
     const post = (px: number, pz: number, turn: number) =>
-      this.put("cloture", px, 0, pz, turn, dress);
+      this.put(kind, px, 0, pz, turn, dress);
     for (let i = 0; i < w; i++) {
       if (n) post(x + i, z - gap, 0);
       if (s) post(x + i, z + d + gap, 0);

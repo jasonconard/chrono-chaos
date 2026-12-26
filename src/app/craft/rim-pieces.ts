@@ -3,6 +3,7 @@ import { DROP, RAW } from "./caps";
 import { DRESSES, type Dress, type Paint, type Slot } from "./dresses";
 import { bayParts } from "./curtain";
 import { fenceParts } from "./fences";
+import { railingParts } from "./railing";
 import { grassParts } from "./grass";
 import type { Kit, KitPart } from "./kit";
 import type { Lattice } from "./lattice";
@@ -311,6 +312,7 @@ export const partsOf = (
   kit.get(piece) ??
   grassParts(piece) ??
   fenceParts(kit, piece) ??
+  railingParts(piece) ??
   bayParts(piece) ??
   rimParts(piece);
 

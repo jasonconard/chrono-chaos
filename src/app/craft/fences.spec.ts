@@ -9,6 +9,7 @@ import { kitOnDisk } from "./kit-on-disk";
 import { Lattice } from "./lattice";
 import { placeCut, placePieces } from "./place-pieces";
 import { reliefOf } from "./relief";
+import { partsOf } from "./rim-pieces";
 import { weld } from "./weld";
 
 const kit = readKit(kitOnDisk());
@@ -28,6 +29,38 @@ const named = (plan: Blueprint) =>
   placePieces(new Lattice(plan)).filter(({ piece }) =>
     piece.startsWith("cloture-"),
   );
+
+describe("en ville, une grille de fer", () => {
+  const city = { mood: { horizon: "avenue" } } as const;
+  const names = (from: Blueprint) => [
+    ...new Set(placePieces(new Lattice(from)).map(({ piece }) => piece)),
+  ];
+
+  it("remplace la clôture de ranch, au bord comme dans la carte", () => {
+    const seen = names(plan([across], city));
+    expect(seen).toContain("grille");
+    expect(seen).toContain("grille-poteau");
+    expect(seen).toContain("grille-lisses:0");
+    expect(seen.filter((one) => one.startsWith("cloture"))).toEqual([]);
+    expect(names(plan([across]))).toContain("cloture");
+  });
+
+  it("tient dans son mètre, ne pèse pas plus, et suit la pente", () => {
+    const [whole] = partsOf(kit, "grille")!;
+    const wood = kit.get("cloture")![0]!;
+    expect(whole!.slot).toBe("iron");
+    expect(whole!.index.length).toBeLessThanOrEqual(1.5 * wood.index.length);
+    const reach = (name: string, axis: number) => {
+      const { places } = partsOf(kit, name)![0]!;
+      const all = [...places].filter((_, k) => k % 3 === axis);
+      return [Math.min(...all), Math.max(...all)] as const;
+    };
+    expect(reach("grille", 0)[1]).toBeCloseTo(1);
+    expect(reach("grille", 1)[1]).toBeLessThan(1.3);
+    expect(reach("grille-lisses:100", 1)[1]).toBeGreaterThan(1.9);
+    expect(reach("grille-poteau", 0)[1]).toBeLessThan(0.1);
+  });
+});
 
 describe("une clôture posée", () => {
   it("fait un poteau par mètre, et un seul là où deux se rejoignent", () => {

@@ -2,6 +2,7 @@ import type { Block } from "../sim/room";
 import { fillPoints } from "./auto";
 import { type Blueprint, STOREY } from "./blueprint";
 import { buildRoom } from "./build-room";
+import { inspect } from "./check";
 import { lampsOf } from "./lamps";
 import { DRESSES } from "./dresses";
 import { Lattice } from "./lattice";
@@ -72,6 +73,11 @@ describe("les modules", () => {
         const at = { x: 10, z: 10, level: sunk ? -1 : 0 };
         const plan = done(place(base, one, at));
         expect(clashes(plan)).toEqual([]);
+        // (aucun mécanisme cassé, et des boutons qu'on atteint)
+        const kinds = inspect(plan).faults.map(({ kind }) => kind);
+        for (const bad of ["broken", "blocked", "idle", "pit"] as const) {
+          expect(kinds).not.toContain(bad);
+        }
         if (!climbs && !sunk) {
           expect(passagesOf(plan, 0).length).toBeGreaterThan(0);
         }
