@@ -24,7 +24,6 @@ const RACE: Blueprint = {
     { x: 9, z: 5 },
   ],
 };
-const MAX = { by: "Max", value: 42 };
 
 describe("partager une carte", () => {
   const sent: { name: string; bytes: string }[] = [];

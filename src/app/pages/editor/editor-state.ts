@@ -258,6 +258,8 @@ export class EditorState {
   /** La place prise : 1, c'est plein */
   readonly room = computed(() => this.weight() / FULL);
   readonly full = computed(() => this.load() >= FULL);
+  /** La dernière carte pesée : celle que la maquette montre */
+  private readonly scaled = signal<Blueprint | null>(null);
   /** Les triangles qu'on peut encore ajouter */
   readonly spare = computed(() => Math.max(0, FULL - this.load()));
 
@@ -725,9 +727,15 @@ export class EditorState {
   /** Le poids de cette carte, une fois sa maquette faite */
   weighed(plan: Blueprint, triangles: number): void {
     this.weight.set(triangles);
+    this.scaled.set(plan);
     if (plan === this.plan()) {
       this.load.set(triangles);
     }
+  }
+
+  /** La place que prendrait cette carte ; nul tant que la maquette ne l'a pas faite */
+  shareOf(plan: Blueprint): number | null {
+    return this.scaled() === plan ? this.room() : null;
   }
 
   /** Dit que la carte est pleine, si elle l'est */

@@ -74,7 +74,7 @@ const HOLLOW: Readonly<Record<string, number>> = {
   ...{ "tower/table-reunion": 0.76, "tower/table-basse": 0.4 },
   ...{ "tower/telescope": 1.1, "tower/lavabos": 0.8, "tower/cireuse": 0.14 },
   ...{ "tower/renne-carton": 0.8, "tower/echafaudage": 1.33 },
-  ...{ "tower/etabli": 0.81 },
+  ...{ "tower/etabli": 0.81, "tower/pancarte": 1.3 },
 };
 
 describe("les formes des objets solides", () => {

@@ -48,6 +48,7 @@ import {
   type Question,
   QuestionComponent,
 } from "../../shared/question.component";
+import { ApartBarComponent } from "./apart-bar.component";
 import { BOARDS, type Board } from "./board";
 import { CheckPanelComponent } from "./check-panel.component";
 import { CheckState, pickOf } from "./check-state";
@@ -138,6 +139,7 @@ const PATIENCE = 1500;
 @Component({
   selector: "app-editor",
   imports: [
+    ApartBarComponent,
     BackdropComponent,
     CheckPanelComponent,
     DressPanelComponent,
@@ -181,7 +183,7 @@ export class EditorComponent {
   protected readonly state = inject(EditorState);
   protected readonly decor = inject(DecorState);
   protected readonly hand = inject(HandState);
-  private readonly houses = inject(HouseState);
+  protected readonly houses = inject(HouseState);
   protected readonly points = inject(PointsState);
   protected readonly works = inject(GadgetsState);
   protected readonly land = inject(TerrainState);
@@ -744,7 +746,8 @@ export class EditorComponent {
       return this.sculpt(x, y);
     }
     const floor = this.floor(x, y);
-    if (!floor || this.state.tool()) {
+    // (un bâtiment démonté pour voir ne se traîne pas : le doigt déplace la vue)
+    if (!floor || this.state.tool() || this.houses.apart()) {
       return false;
     }
     if (this.decor.carried() || !this.hand.held()) {

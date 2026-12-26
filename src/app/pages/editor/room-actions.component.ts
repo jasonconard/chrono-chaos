@@ -3,6 +3,7 @@ import { IconComponent } from "../../shared/icon.component";
 import { DecorState } from "./decor-state";
 import { EditorState } from "./editor-state";
 import { HandState } from "./hand-state";
+import { HouseState } from "./house-state";
 
 /** Ce qu'on peut faire de ce qui est choisi : une salle, un escalier, un bâtiment */
 @Component({
@@ -15,6 +16,11 @@ import { HandState } from "./hand-state";
     <button class="cut" type="button" (click)="hand.turn()">
       <app-icon name="turn" />Tourner
     </button>
+    @if (houses.house()) {
+      <button class="cut" type="button" (click)="houses.dismantle()">
+        <app-icon class="hammers" name="hammers" />Démonter
+      </button>
+    }
     @if (state.hall()) {
       <button class="cut tool" type="button" (click)="state.use('walls')">
         <app-icon name="door" />Murs
@@ -69,6 +75,9 @@ import { HandState } from "./hand-state";
       font-size: 1.25rem;
       color: var(--accent);
     }
+    .hammers {
+      color: #ffb02a;
+    }
     .delete app-icon {
       color: #ff8a7a;
     }
@@ -97,4 +106,5 @@ export class RoomActionsComponent {
   protected readonly state = inject(EditorState);
   protected readonly decor = inject(DecorState);
   protected readonly hand = inject(HandState);
+  protected readonly houses = inject(HouseState);
 }

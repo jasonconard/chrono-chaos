@@ -48,9 +48,16 @@ export class HandState {
       }
     );
   });
-  /** On tient quelque chose, un objet, un lot ou un trait de pinceau compris */
+  /**
+   * On tient quelque chose, un objet, un lot ou un trait de pinceau compris ; un bâtiment
+   * démonté pour voir attend de même qu'on valide ou qu'on renonce
+   */
   readonly holding = computed(
-    () => !!this.held() || !!this.decor.carried() || this.land.busy(),
+    () =>
+      !!this.held() ||
+      !!this.houses.apart() ||
+      !!this.decor.carried() ||
+      this.land.busy(),
   );
   readonly middle = computed(
     (): Spot | null =>

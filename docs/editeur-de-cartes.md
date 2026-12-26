@@ -184,7 +184,7 @@ Ce que l'étape 2 en retient :
 - **La lumière** se calcule par point, pas par image : pas d'ombre nette sous les lampes, mais on allume et on éteint un circuit sans rien recalculer.
 - **11 % des objets solides** avaient une forme de collision trop approximative (cages, garde-corps, puits) : reprise à la main à l'étape 2C.
 
-Le relief a été essayé ensuite, sur l'ordinateur : il pèse environ 5 % de la jauge et les bots y circulent partout ([mesures](plans/2026-12-25-editeur-terrain.md)). Pas encore essayés : les bâtiments à démonter.
+Le relief a été essayé ensuite, sur l'ordinateur : il pèse environ 5 % de la jauge et les bots y circulent partout ([mesures](plans/2026-12-25-editeur-terrain.md)). Les bâtiments démontés ont été mesurés sur l'ordinateur : de 6 000 à 26 000 triangles, soit 3 à 11 % de la jauge.
 
 ### L'étape 2A, en bref
 
@@ -249,8 +249,9 @@ Dix objets arrêtent maintenant là où on les voit : comptoir, puits, château 
 Un onglet de plus dans la bande du bas, **« Bâtiments »** : le saloon, l'hôtel, la banque, l'église, la grange, la forge, le bureau du shérif et le barbier de Trou-les-Mouches.
 
 - **Poser** : on choisit, on déplace l'emprise, bleue si la place est libre, rouge avec la raison sinon. Un bâtiment se pose sur le terrain, au rez-de-chaussée, façade au sud ; 24 au plus. Une carte sans terrain n'en accepte pas.
-- **Un bloc, mais meublé** : murs, escaliers et balcons ne se séparent pas. Chaque meuble, lui, se déplace, se remplace ou se supprime dans « Décor » ou pendant la visite. Tourner, déplacer ou copier le bâtiment emporte ce qui est dedans.
+- **Un bloc, mais meublé** : murs, escaliers et balcons ne se séparent pas, sauf en le démontant. Chaque meuble, lui, se déplace, se remplace ou se supprime dans « Décor » ou pendant la visite. Tourner, déplacer ou copier le bâtiment emporte ce qui est dedans.
 - **Sans point de jeu** : « Réparer » y met des armes de lui-même.
+- **Démonter** (étape 7) : le bâtiment devient des salles, des escaliers, une enseigne et des objets ordinaires, avec les mêmes portes à une case près. On voit d'abord le résultat, avec ce qui change (« La tourelle disparaît ») et le nombre d'objets sans place ; puis « Démonter » ou « Annuler ». « Défaire » ramène le bâtiment d'un coup. Refusé, avec la raison, si la carte dépassait 100 % ou si une salle voisine gêne. Les huit plans sont dans `craft/house-plans.ts` ; les meubles suivent les règles de `craft/refurnish.ts`.
 
 Dans **« Réglages »** :
 
