@@ -14,6 +14,10 @@ for era,pre in(('town',''),('tower','tower/')):   # (les deux bibliotheques ont 
     had=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(HERE,'..','decors',era+'.glb')); new=[o for o in bpy.data.objects if o not in had and o.type=='MESH']
     for o in new: KIT[pre+o.name]=o
     for o in new: o.name=era+':'+o.name
+# (ceux que tower.py fait lui-meme ne sont que dans le kit, sans image : celle de la bibliotheque leur va)
+had=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(HERE,'..','..','src','assets','kit','tower.glb')); sheet=KIT['tower/bureau-poste'].data.materials[0]
+for o in [o for o in bpy.data.objects if o not in had and o.type=='MESH']:
+    if o.name.startswith('tower/') and o.name not in KIT: KIT[o.name]=o; o.data.materials.clear(); o.data.materials.append(sheet)
 for o in bpy.data.objects: o.hide_render=True
 w=bpy.data.worlds.new('ciel'); sc.world=w; w.use_nodes=True; sky=w.node_tree.nodes['Background'].inputs; sky[0].default_value=(.9,.88,.92,1); sky[1].default_value=.8
 for force,sens in((3.2,(.65,.1,.5)),(.8,(1.0,0,-2.0))): l=bpy.data.objects.new('l',bpy.data.lights.new('l','SUN')); l.data.energy=force; l.data.angle=.2; l.rotation_euler=sens; sc.collection.objects.link(l)

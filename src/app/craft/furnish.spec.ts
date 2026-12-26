@@ -171,6 +171,28 @@ describe("meubler", () => {
     }
   });
 
+  it("un bureau posé seul a son ordinateur, derrière le clavier", () => {
+    let desks = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const big = room({ w: 12, d: 10, dress: "tower/office" });
+      const { things = [] } = furnish(big, 0, seed, PLENTY);
+      const every = things.filter(
+        ({ piece }) => piece === "tower/bureau-poste",
+      );
+      desks += every.length;
+      for (const desk of every) {
+        const screens = things.filter(
+          ({ piece, x, z, turn = 0 }) =>
+            piece.startsWith("tower/ordinateur") &&
+            turn === (desk.turn ?? 0) &&
+            Math.hypot(x - desk.x, z - desk.z) < 0.3,
+        );
+        expect(screens, JSON.stringify(desk)).toHaveLength(1);
+      }
+    }
+    expect(desks).toBeGreaterThan(6);
+  });
+
   it("mêmes entrées, même résultat ; une autre graine, un autre", () => {
     const plan = room();
     expect(furnish(plan, 0, 3, PLENTY)).toEqual(furnish(plan, 0, 3, PLENTY));

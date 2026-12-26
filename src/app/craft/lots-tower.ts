@@ -1,4 +1,5 @@
 import type { Thing } from "./blueprint";
+import { computerOn, phoneOn } from "./desks";
 import * as kit from "./lot-parts";
 import { type Lot, glass, island, on, outside } from "./lot-parts";
 
@@ -32,7 +33,8 @@ function desk(): Lot {
   const table = back("bureau-poste", 1.2);
   return make(["poste", "Poste de travail", 3, 2], "office open", [
     ...[table, at("chaise-reunion", 1.2, 1.35, NORTH + 12)],
-    ...[at("poubelle-bureau", 2.6, 0.65), over(table, "cactus", [-0.6, 0.1])],
+    ...[...computerOn(table), ...phoneOn(table)],
+    ...[at("poubelle-bureau", 2.6, 0.65), over(table, "cactus", [0.65, 0])],
   ]);
 }
 
@@ -48,8 +50,10 @@ function cubicles(): Lot {
       ...[at("chaise-reunion", 1.9, 0.5, 8), at("chaise-reunion", 4, 0.45)],
       at("chaise-reunion", 1.8, 3.55, NORTH),
       at("chaise-reunion", 4.1, 3.5, NORTH - 14),
-      over(desks[1]!, "agrafeuse-gelee", [0.55, 0.12], 20),
-      over(desks[2]!, "canard-bain", [0.55, 0], 200),
+      ...desks.flatMap((desk, k) => computerOn(desk, k === 2)),
+      ...phoneOn(desks[3]!),
+      over(desks[1]!, "agrafeuse-gelee", [0.65, 0], 20),
+      over(desks[2]!, "canard-bain", [-0.65, 0], 200),
     ]),
   );
 }

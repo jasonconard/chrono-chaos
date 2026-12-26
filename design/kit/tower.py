@@ -145,16 +145,41 @@ for n,x in(('rampe-o',.06),('rampe-e',1.94)):
 # ---- les objets : ce que la bibliotheque n'a pas, ou pas dans le bon sens
 def sheet():
     s=importlib.util.spec_from_file_location('tower_atlas',os.path.join(ROOT,'design','tower','atlas.py')); a=importlib.util.module_from_spec(s); s.loader.exec_module(a); return a
-def neon(sc):
+OWN=[]
+def own(n):
+    """un objet fait ici : des boites, chacune d'une matiere, ou d'une image pour sa face sud (« =screen1 »)"""
+    def go(f): OWN.append((n,f)); return f
+    return go
+def made(sc,name,f):
+    A=sheet(); V=[];G=[];U=[]
+    def put(q,mat):
+        X,Y=A.cell(mat); w,h=math.dist(q[0],q[1]),math.dist(q[0],q[3]); u,v=min(62,w*32),min(62,h*32); C=[(X+1+a,Y+1+b) for a,b in((0,v),(u,v),(u,0),(0,0))]
+        show(q,C)
+    def show(q,C):
+        V.extend((x,-z,y) for x,y,z in q); G.append(tuple(range(len(V)-4,len(V)))); U.extend(c for a,b in C for c in(a/1024,1-b/A.HIGH))
+    def box(lo,hi,mat,no=''): k=Kit(); k.box(lo,hi,'',no,cut=9); [put(q,mat) for q,_,_ in k.f]
+    def image(x0,y0,x1,y1,z,sign): X,Y,w,h=A.SIGNS[sign]; show([(x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z)],[(X+.5,Y+h-.5),(X+w-.5,Y+h-.5),(X+w-.5,Y+.5),(X+.5,Y+.5)])
+    f(box,image)
+    me=bpy.data.meshes.new(PRE+name); me.from_pydata(V,[],G); me.uv_layers.new(name='UVMap').data.foreach_set('uv',U); c=me.color_attributes.new('Color','BYTE_COLOR','CORNER'); c.data.foreach_set('color',[1.0]*4*len(V)); me.color_attributes.active_color=c
+    me.materials.append(next(m for m in bpy.data.materials if m.name=='planche')); me.update(); sc.collection.objects.link(bpy.data.objects.new(PRE+name,me))
+@own('neon')
+def _(box,image):
     """un plafonnier de bureau : un caisson et deux tubes ; son dessus est au plafond"""
-    A=sheet(); F=[]; lamp=lambda lo,hi,mat,no:F.extend((q,mat) for q in boxes(lo,hi,no))
-    def boxes(lo,hi,no): k=Kit(); k.box(lo,hi,'',no,cut=9); return [q for q,_,_ in k.f]
-    lamp((-.75,-.05,-.2),(.75,0,.2),'white','T'); [lamp((-.75,-.075,s*.2-.02),(.75,0,s*.2+.02),'metal','T') for s in(-1,1)]; [lamp((s*.75-.02,-.075,-.22),(s*.75+.02,0,.22),'metal','T') for s in(-1,1)]; [lamp((-.69,-.085,s*.085-.025),(.69,-.045,s*.085+.025),'lamp','T') for s in(-1,1)]
-    V=[];G=[];U=[]
-    for q,mat in F:
-        X,Y=A.cell(mat); w,h=math.dist(q[0],q[1]),math.dist(q[0],q[3]); u,v=min(62,w*32),min(62,h*32); V+=[(x,-z,y) for x,y,z in q]; G.append(tuple(range(len(V)-4,len(V)))); U+=[c for a,b in((0,v),(u,v),(u,0),(0,0)) for c in((X+1+a)/1024,1-(Y+1+b)/A.HIGH)]
-    me=bpy.data.meshes.new(PRE+'neon'); me.from_pydata(V,[],G); me.uv_layers.new(name='UVMap').data.foreach_set('uv',U); c=me.color_attributes.new('Color','BYTE_COLOR','CORNER'); c.data.foreach_set('color',[1.0]*4*len(V)); me.color_attributes.active_color=c
-    me.materials.append(next(m for m in bpy.data.materials if m.name=='planche')); me.update(); sc.collection.objects.link(bpy.data.objects.new(PRE+'neon',me))
+    box((-.75,-.05,-.2),(.75,0,.2),'white','T'); [box((-.75,-.075,s*.2-.02),(.75,0,s*.2+.02),'metal','T') for s in(-1,1)]; [box((s*.75-.02,-.075,-.22),(s*.75+.02,0,.22),'metal','T') for s in(-1,1)]; [box((-.69,-.085,s*.085-.025),(.69,-.045,s*.085+.025),'lamp','T') for s in(-1,1)]
+def computer(sign):
+    """un ordinateur de 1990, sans clavier (« bureau-poste » a le sien) : un boitier couche, un gros ecran dessus ; l'image est dans REACTIONS (src/app/craft/reactions.ts)"""
+    def go(box,image):
+        box((-.22,0,-.2),(.22,.1,.18),'beige','B'); box((.04,.055,.18),(.18,.07,.184),'black','N'); box((.04,.025,.18),(.18,.04,.184),'black','N'); box((-.18,.03,.18),(-.14,.05,.186),'lime','N')
+        box((-.1,.1,-.12),(.1,.13,.1),'black','TB'); box((-.2,.13,-.02),(.2,.47,.16),'beige'); box((-.15,.17,-.2),(.15,.43,-.02),'beige','S')   # le pied, la facade, le tube
+        [box(lo,hi,'beige','N') for lo,hi in(((-.2,.13,.16),(.2,.17,.175)),((-.2,.44,.16),(.2,.47,.175)),((-.2,.17,.16),(-.16,.44,.175)),((.16,.17,.16),(.2,.44,.175)))]   # le cadre, en saillie
+        image(-.16,.17,.16,.44,.163,sign)
+    return go
+own('ordinateur')(computer('screen1')); own('ordinateur-panne')(computer('screen2'))
+@own('telephone')
+def _(box,image):
+    """un poste a touches, le combine en travers"""
+    box((-.11,0,-.11),(.11,.05,.11),'beige','B'); box((-.05,.05,-.02),(.09,.056,.09),'white','B'); [box((-.035+i*.04,.056,-.005+j*.03),(-.01+i*.04,.064,.015+j*.03),'black','B') for i in range(3) for j in range(3)]
+    box((-.12,.075,-.1),(.12,.1,-.045),'black'); [box((s*.09-.03,.05,-.105),(s*.09+.03,.075,-.04),'black','TB') for s in(-1,1)]
 def straight(sc):
     """la guirlande traverse la piece en biais : elle devient droite, d'est en ouest, son milieu a l'origine"""
     from mathutils import Matrix
@@ -166,7 +191,7 @@ def water(sc):
         a=len(V); P=[(r*math.cos(math.pi*k/6),r*math.sin(math.pi*k/6)) for k in range(12)]; V+=[(x,z,y) for x,z in P]; G.append(tuple(range(a,a+12))); U+=[c for x,z in P for c in((X+33+x*25)/1024,1-(Y+33-z*25)/sheet().HIGH)]
     me.from_pydata(V,[],G); me.uv_layers.new(name=o.data.uv_layers[0].name).data.foreach_set('uv',U); t=o.data.color_attributes[0]; c=me.color_attributes.new(t.name,t.data_type,t.domain); c.data.foreach_set('color',[1.0]*4*len(c.data)); me.materials.append(o.data.materials[0]); e=bpy.data.objects.new('eau',me); sc.collection.objects.link(e)
     bpy.ops.object.select_all(action='DESELECT'); e.select_set(True); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.join()
-def more(sc): neon(sc); straight(sc); water(sc)
+def more(sc): [made(sc,n,f) for n,f in OWN]; straight(sc); water(sc)
 def vignettes(sc):
     """celles de docs/images/decors/tower, en 128 px ; et la meme vue pour les objets faits ici"""
     from mathutils import Vector as V
@@ -176,13 +201,13 @@ def vignettes(sc):
     img=bpy.data.images.load(os.path.join(ROOT,'design','tower','atlas.png')); mt=bpy.data.materials.new('vue'); mt.use_nodes=True; nt=mt.node_tree; tx=nt.nodes.new('ShaderNodeTexImage'); tx.image=img; tx.interpolation='Closest'; nt.links.new(tx.outputs[0],nt.nodes['Principled BSDF'].inputs['Base Color'])
     w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.86,.88,.95,1); w.node_tree.nodes['Background'].inputs[1].default_value=.75; l=bpy.data.objects.new('l',bpy.data.lights.new('l','SUN')); l.data.energy=3; l.rotation_euler=(.75,.15,.55); sc.collection.objects.link(l)
     cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera=cam; cam.data.type='ORTHO'; r=sc.render; r.engine='BLENDER_EEVEE'; r.film_transparent=True; r.resolution_x=r.resolution_y=256; r.image_settings.file_format='PNG'; r.image_settings.color_mode='RGBA'; sc.view_settings.view_transform='Standard'
-    for n,up in(('neon',-.62),('fontaine',.52)):   # (un plafonnier se regarde d'en bas)
+    for n,up in[('fontaine',.52),*((n,-.62 if n=='neon' else .52) for n,_ in OWN)]:   # (un plafonnier se regarde d'en bas)
         for o in sc.objects: o.hide_render=o.type=='MESH' and o.name!=PRE+n
         o=bpy.data.objects[PRE+n]; o.data.materials.clear(); o.data.materials.append(mt); d=V((.62,-1,up)).normalized(); q=d.to_track_quat('Z','Y'); X,Y=q@V((1,0,0)),q@V((0,1,0)); P=[v.co for v in o.data.vertices]; u=[p.dot(X) for p in P]; v=[p.dot(Y) for p in P]
         cam.rotation_euler=q.to_euler(); cam.location=X*(max(u)+min(u))/2+Y*(max(v)+min(v))/2+d*60; cam.data.ortho_scale=1.08*max(max(u)-min(u),max(v)-min(v))
         with tempfile.TemporaryDirectory() as t: r.filepath=os.path.join(t,'a.png'); bpy.ops.render.render(write_still=True); small(r.filepath,os.path.join(out,n+'.webp'))
     print('VIGNETTES',len(os.listdir(out)))
-ALL=listed('tower-pieces.mjs'); OWN=['neon']; L=[n for n in ALL if n not in OWN]
+ALL=listed('tower-pieces.mjs'); L=[n for n in ALL if n not in dict(OWN)]
 if __name__=='__main__':
     bake(P,L,'tower',OUT,PRE,more)
     if 'vignettes' in sys.argv: vignettes(bpy.context.scene)

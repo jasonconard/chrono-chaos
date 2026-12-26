@@ -1,4 +1,5 @@
-import type { Blueprint, Cut, Hall, Joint, Thing, Wall } from "./blueprint";
+import type { Blueprint, Cut, Hall, Thing, Wall } from "./blueprint";
+import { computerOn } from "./desks";
 import type { Module } from "./modules";
 import type { Stamp } from "./stamp";
 
@@ -25,9 +26,6 @@ const neon = (x: number, z: number, level = 0, turn = 0): Thing =>
 const tile = (x: number, z: number, level = 0): Thing =>
   thing("plafonnier", x, z, { y: 3.32, ...(level ? { level } : {}) });
 
-/** Des ouvertures pareilles, à ces cases */
-const holes = (kind: Joint, ...at: readonly number[]): Cut[] =>
-  at.map((one) => ({ at: one, kind }));
 /** Une façade vitrée d'un bout à l'autre, avec une porte s'il en faut une */
 const glazed = (long: number, door?: number): Wall =>
   Array.from({ length: Math.floor(long / 2) }, (_, k) => ({
@@ -44,12 +42,16 @@ const stamp = (
 /** On entre par le sud, et le jour vient du nord ; contre une autre salle, tout s'ouvre seul */
 const LONE = { s: "door", n: "window" } as const;
 
+const equipped = (desk: Thing, crashed = false): Thing[] => [
+  ...[desk, ...computerOn(desk, crashed)],
+];
+
 /** Quatre postes de part et d'autre d'une cloison, comme le lot du même nom */
 const island = (x: number, z: number): Thing[] => [
   thing("cloison", x, z),
   ...[-1.1, 1.1].flatMap((dx) => [
-    thing("bureau-poste", x + dx, z - 0.6, { turn: 180 }),
-    thing("bureau-poste", x + dx, z + 0.6),
+    ...equipped(thing("bureau-poste", x + dx, z - 0.6, { turn: 180 })),
+    ...equipped(thing("bureau-poste", x + dx, z + 0.6), dx > 0),
     thing("chaise-reunion", x + dx, z - 1.5),
     thing("chaise-reunion", x + dx, z + 1.5, { turn: 180 }),
   ]),
@@ -102,7 +104,7 @@ function front(): Stamp {
     [floor(0), floor(1)],
     [
       ...[2.5, 7.5].flatMap((x) => [neon(x, 3.3), neon(x, 3.3, 1)]),
-      ...[thing("bureau-poste", 1.2, 4, { turn: 180, level: 1 })],
+      ...equipped(thing("bureau-poste", 1.2, 4, { turn: 180, level: 1 })),
       ...[thing("jardiniere", 9.6, 3.5, { turn: 180 })],
     ],
     {

@@ -18,10 +18,21 @@ interface Trait {
 }
 export type Traits = Readonly<Record<string, readonly Trait[]>>;
 
+/** Un ordinateur : l'image et le tube derrière, qu'on le touche de face ou de dos */
+const TUBE: Trait = {
+  kind: "screen",
+  box: [-0.16, 0.17, -0.2, 0.16, 0.44, 0.163],
+};
+
 /** Les objets qui réagissent ; les endroits sont ceux de leur modèle (reactions.spec.ts) */
 export const REACTIONS: Traits = {
   "tower/ecran-karaoke": [
     { kind: "screen", box: [-0.85, 0, 0, 0.85, 0.97, 0.128] },
+  ],
+  "tower/ordinateur": [TUBE],
+  "tower/ordinateur-panne": [TUBE],
+  "tower/telephone": [
+    { kind: "ring", box: [-0.12, 0, -0.11, 0.12, 0.1, 0.11] },
   ],
   "tower/bureau-patron": [
     { kind: "ring", box: [0.7, 0.85, 0.1, 1.05, 0.9, 0.35] },

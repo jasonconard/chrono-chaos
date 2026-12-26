@@ -58,6 +58,9 @@ export const TOWER_ROWS: Rows = {
     // (son origine est au milieu du ballon)
     ["ballon", "Ballon", "floor", { up: 1.2 }],
     // À poser sur un meuble
+    ["ordinateur", "Ordinateur", "top"],
+    ["ordinateur-panne", "PC en panne", "top"],
+    ["telephone", "Téléphone", "top"],
     ["machine-a-ecrire", "Dactylo", "top"],
     ["retroprojecteur", "Rétro-projo", "top"],
     ["micro-ondes", "Micro-ondes", "top"],

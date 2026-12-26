@@ -112,6 +112,28 @@ describe("les objets qui réagissent aux balles", () => {
     expect([x, y, z]).toEqual([-2, 1, -2]);
   });
 
+  it("un ordinateur éclate de face comme de dos, son téléphone sonne", () => {
+    const at = (piece: string, x: number): Thing => ({
+      ...{ piece: `tower/${piece}`, x, z: 4, y: 0.75 },
+    });
+    const plan = planOf(
+      ...[at("ordinateur", 3), at("ordinateur-panne", 5), at("telephone", 7)],
+    );
+    const all = reactiveIn(plan, NO_SHIFT);
+    const kindAt = (x: number, from: number, to: number) => {
+      const hit = touched(
+        ...([all, { x, y: 1, z: from }, { x, y: 1, z: to }] as const),
+      );
+      return hit && all[hit.at]!.kind;
+    };
+    expect(kindAt(3, 7, 1)).toBe("screen");
+    expect(kindAt(5, 1, 7)).toBe("screen");
+    expect(kindAt(4, 7, 1)).toBeNull();
+    const low = { x: 7, y: 0.8, z: 7 };
+    expect(touched(all, low, { ...low, z: 1 })?.at).toBe(2);
+    expect(all[2]!.kind).toBe("ring");
+  });
+
   it("chaque endroit est bien là où l'objet du kit a sa forme", () => {
     const kit = readKit(kitOnDisk());
     for (const [piece, traits] of Object.entries(REACTIONS)) {

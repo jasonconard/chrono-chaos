@@ -8,6 +8,7 @@ import {
   type Where,
 } from "./blueprint";
 import { homeOf } from "./contents";
+import { DESK, computerOn } from "./desks";
 import { DRESSES } from "./dresses";
 import { LAMPS } from "./lamps";
 import { Lanes } from "./lanes";
@@ -102,6 +103,8 @@ const MANY: ReadonlySet<string> = new Set(
   ).split(" "),
 );
 const SEVERAL = 3;
+/** Un ordinateur sur quatre est en panne */
+const CRASHED = 0.25;
 /** Une seule lampe au milieu : le reste est à la lueur des voyants */
 const GLOOMY = new Set(["tower/servers"]);
 /** Là, une lanterne suffit */
@@ -343,8 +346,14 @@ class Room {
           thing.x > x && thing.x < x + w && thing.z > z && thing.z < z + d,
       );
       const inLot = under && spec.hold === "floor";
-      if (!refused && !lost && !inLot && this.fits([thing])) {
-        this.add([thing]);
+      if (refused || lost || inLot) {
+        continue;
+      }
+      // (un bureau vient avec son ordinateur : ils se poussent ensemble)
+      const crashed = spec.id === DESK && this.rng() < CRASHED;
+      const both = [thing, ...computerOn(thing, crashed)];
+      if (this.fits(both)) {
+        this.add(both);
         return true;
       }
     }
