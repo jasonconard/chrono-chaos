@@ -11,7 +11,7 @@ export const TOWER_ROWS: Rows = {
   furniture: [
     // Bureaux
     ["bureau-poste", "Bureau équipé", "floor", against("n", { table: 0.75 })],
-    ["bureau-patron", "Grand bureau", "floor", top(0.78)],
+    ["bureau-patron", "Grand bureau", "floor", top(0.85)],
     ["cloison", "Cloison"],
     ["chaise-reunion", "Chaise", "floor", against("n")],
     ["chaise-course", "Chaise course"],
