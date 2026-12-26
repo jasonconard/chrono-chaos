@@ -87,4 +87,4 @@ interface Thing { readonly text?: string } // ce qui est écrit sur une pancarte
 - [x] **3. Démonter** : `craft/dismantle.ts`, `craft/house-plans.ts`, `craft/refurnish.ts`.
 - [x] **4. Pancartes** : `craft/placards.ts`, `render/signs-view.ts`, `design/kit/pancartes.py`.
 - [x] **5. Figurants.**
-- [ ] **6. Ensemble** : carte d'essai `defi`, suite complète, lint, build, docs, APK.
+- [x] **6. Ensemble** : carte d'essai `vie`, suite complète, lint, build, docs, APK. Les cartes à défi d'essai ne sont pas dans le jeu.

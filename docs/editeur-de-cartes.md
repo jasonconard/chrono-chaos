@@ -341,3 +341,7 @@ Les planches de matières des univers d'une carte sont réunies en une image au 
 - « Défi » se lance depuis « Mes cartes », « Carte reçue » et l'éditeur.
 
 **Pancartes** : une plantée, qui se lit des deux côtés, et une au mur, dans chaque univers. On y écrit 40 caractères, sur trois lignes au plus ; le texte prend la plus grande taille possible. 24 par carte. Tout ce qui est écrit tient dans une image (`src/app/render/signs-view.ts`) : un appel de dessin de plus, et aucun sans pancarte.
+
+**Démonter un bâtiment** : il devient des salles, des escaliers et des objets ordinaires. On voit d'abord le résultat et ce qui change, puis on valide ; « Défaire » ramène le bâtiment.
+
+**Figurants** : 37 personnes et six bêtes à poser, avec leurs gestes. Un tir tout près, et les gens se baissent, les poules sautent, les oiseaux s'envolent.
