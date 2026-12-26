@@ -71,6 +71,19 @@ const GROANS = {
   girolle: { rale: "rale-2", gag: "gag", cri: "cri" },
 };
 
+/**
+ * Un téléphone ne rend presque rien sous 500 Hz, et ces gorges sont très graves : on
+ * renforce ce qu'il sait jouer, et on serre l'écart entre faible et fort
+ */
+const THROAT = [
+  "highpass=f=130",
+  "equalizer=f=750:t=o:w=1.4:g=7",
+  "equalizer=f=1700:t=o:w=1.6:g=11",
+  "equalizer=f=3000:t=o:w=1.2:g=8",
+  "acompressor=threshold=0.12:ratio=5:attack=4:release=90:makeup=3",
+  "alimiter=limit=0.9:level=true",
+].join(",");
+
 /** De quoi amener la crête à 0,85 */
 const leveled = (data) =>
   0.85 / data.reduce((most, v) => Math.max(most, Math.abs(v)), 0);
@@ -89,12 +102,15 @@ const breathing = (data) => {
 
 const pcm = [];
 let at = 0;
-function add(name, [from, to], level = leveled) {
+function add(name, [from, to], level = leveled, effect = "") {
   const { stdout } = spawnSync(
     "ffmpeg",
     [
       ...["-v", "error", "-i", `${root}design/sounds/${name}.mp3`],
-      ...["-af", `atrim=${from}:${to},asetpts=PTS-STARTPTS`],
+      ...[
+        "-af",
+        `atrim=${from}:${to},asetpts=PTS-STARTPTS${effect && `,${effect}`}`,
+      ],
       ...["-ac", "1", "-ar", `${RATE}`, "-f", "f32le", "-"],
     ],
     { maxBuffer: 1 << 28 },
@@ -153,7 +169,7 @@ const groans = Object.fromEntries(
     Object.fromEntries(
       Object.entries(takes).map(([kind, take]) => [
         kind,
-        add(`morts/${who}-${take}`, [0, 3]),
+        add(`morts/${who}-${take}`, [0, 3], leveled, THROAT),
       ]),
     ),
   ]),

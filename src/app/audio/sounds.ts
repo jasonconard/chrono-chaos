@@ -117,9 +117,9 @@ const MADE: Readonly<Record<Made, readonly Part[]>> = {
   ...REACTION_SOUNDS,
 };
 
-/** Force de chaque voix de mort-vivant, sous les cris des vivants */
+/** Force de chaque voix de mort-vivant : on doit les entendre venir sous les tirs */
 const GROAN: Readonly<Record<GroanKind, number>> = {
-  ...{ rale: 0.2, gag: 0.22, cri: 0.28 },
+  ...{ rale: 0.5, gag: 0.5, cri: 0.65 },
 };
 
 export type SoundName = Simple | Made | `gag-${Zone}` | `fall-${Zone}`;
@@ -400,7 +400,7 @@ export class Sounds {
     if (groans) {
       // (il s'éteint : plus grave, donc plus lent)
       const rate = pitch * (dead ? 0.85 : 1);
-      return this.clip([at, length], dead ? 0.28 : 0.2, 0, rate);
+      return this.clip([at, length], dead ? 0.65 : 0.5, 0, rate);
     }
     const short: Clip = [at, Math.min(length, dead ? 1.1 : 0.55)];
     return this.clip(short, dead ? 0.42 : 0.32, 0, pitch);

@@ -856,7 +856,7 @@ export class Shooting {
     if (!who.undead) {
       return;
     }
-    const { volume, pan } = this.heard(who.body, kind === "cri" ? 14 : 8);
+    const { volume, pan } = this.heard(who.body, kind === "cri" ? 18 : 13);
     const throat = throatOf(voiceIn(who), who.undead, who.id);
     this.sounds.groan(who.id, throat, kind, volume, pan);
     if (kind === "cri") {
@@ -1351,7 +1351,9 @@ export class Shooting {
     const mine = by === me;
     // (le sien s'entend toujours, même de loin)
     this.sounds.play("splash", mine ? Math.max(0.7, volume) : volume, pan);
-    this.sounds.cry(who.id, throatIn(who), { dead, mine }, volume, pan);
+    // (le râle de celui qu'on abat s'entend toujours)
+    const near = mine && who.undead ? Math.max(0.6, volume) : volume;
+    this.sounds.cry(who.id, throatIn(who), { dead, mine }, near, pan);
     if (by === me) {
       this.mark = { id: ++this.count, bull: zone === "head", down: dead };
       const ally = allied(who, me);

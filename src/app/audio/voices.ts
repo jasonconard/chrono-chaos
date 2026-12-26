@@ -69,7 +69,7 @@ export interface Voice {
   readonly fall: readonly Clip[];
   readonly pitch: number;
   readonly breath: keyof typeof BREATHS;
-  /** Un mort-vivant : des râles entiers, moins forts qu'un cri (sounds.ts) */
+  /** Un mort-vivant : des râles entiers (sounds.ts) */
   readonly groans: boolean;
 }
 

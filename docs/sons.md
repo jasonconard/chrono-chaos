@@ -68,4 +68,5 @@ Pour chaque son de Freesound gardé, ajouter une ligne : fichier, titre, auteur,
 - Dans la Horde, un seul râle à la fois, surtout le plus proche ; un sur quatre est un gag, et tomber aussi (`src/app/audio/groans.ts`). Le cri accompagne le geste d'un atout. Leur volume suit le réglage des cris.
 - Touché, il râle ou lâche son gag ; abattu, son râle s'éteint, plus grave. Jamais un cri de vivant.
 - Un mort-vivant créé emprunte la voix d'un des six de son espèce.
+- Pour le jeu, `make-bank.mjs` renforce leurs médiums (`THROAT`) : un téléphone ne rend presque rien sous 500 Hz.
 - Les refaire : `node tools/make-groans.mjs`, puis `node tools/listen.mjs morts` pour écouter, et `node tools/make-bank.mjs` pour les mettre dans le jeu.
