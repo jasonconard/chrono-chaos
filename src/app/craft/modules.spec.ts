@@ -56,6 +56,11 @@ describe("les modules", () => {
     ]);
   });
 
+  it("ont un nom qui tient sur une ligne de sa vignette", () => {
+    const long = MODULES.filter(({ name }) => name.length > 12);
+    expect(long.map(({ name }) => name)).toEqual([]);
+  });
+
   it("un univers a les siens, habillés à sa façon", () => {
     for (const { id, name, stamp } of MODULES) {
       const eras = stamp.halls.map(({ dress }) => DRESSES[dress]!.era);

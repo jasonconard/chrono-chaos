@@ -139,7 +139,7 @@ Chaque étape se joue sur le téléphone.
 5. **Mécanismes et surprises.** Dont l'ordinateur et sa mitrailleuse.
 6. **La tour de bureaux.** Deuxième univers.
 7. **Démontage et envies.** Bâtiments démontables, pancartes, défis, figurants.
-8. **Les quatre autres univers**, avec leurs bâtiments.
+8. **Les quatre autres univers**, un par livraison : 8A, le château ([plan](plans/2026-12-26-editeur-chateau.md)) ; 8B, la villa et son laboratoire ([plan](plans/2026-12-26-editeur-villa.md)) ; puis Bourbon Alley et la Planète K.
 9. **Copie des cartes du jeu.** En dernier : il faut que tout existe en modules, et les reliefs de la Planète K seront simplifiés.
 
 ### Les maquettes
@@ -345,3 +345,16 @@ Les planches de matières des univers d'une carte sont réunies en une image au 
 **Démonter un bâtiment** : il devient des salles, des escaliers et des objets ordinaires. On voit d'abord le résultat et ce qui change, puis on valide ; « Défaire » ramène le bâtiment.
 
 **Figurants** : 37 personnes et six bêtes à poser, avec leurs gestes. Un tir tout près, et les gens se baissent, les poules sautent, les oiseaux s'envolent.
+
+### L'étape 8A, en bref
+
+Un troisième univers, le **château** de Froidecuisse, à mélanger avec les deux autres.
+
+- **Construire** : 14 salles, 13 habillages et leurs finitions, 80 objets et 15 ensembles. Murs à gros blocs, portes et arches en ogive, vitraux qui se brisent, toits d'ardoise, escaliers de pierre.
+- **Créneaux** : un bord de toit de plus, d'office au château et possible partout. Le plein (1,60 m) cache un joueur debout, à la tête près ; on tire par le creux.
+- **Salles uniques** : la tour, le porche et sa herse à boutons, les remparts, le trône et sa tribune, la chapelle, la bibliothèque et son passage secret, les cachots.
+- **Ce qui réagit aux balles** : l'armure en caleçon, le trophée poule, l'oie, le fantôme, le chaudron du mage. Torches, chaudron et fontaine s'entendent de près.
+- **Deux modèles de plus** : « Froidecuisse » (`#/jeu?essai=chateau`) et « Embouteillage temporel » (`#/jeu?essai=epoques`), trois siècles empilés.
+- **Au hasard** : sur la neige, la carte est un château (`src/app/craft/invent/castle.ts`).
+
+La marche à suivre pour un univers de plus est dans le [plan de l'étape 8B](plans/2026-12-26-editeur-villa.md), « La recette ».

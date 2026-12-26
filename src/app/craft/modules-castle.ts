@@ -359,7 +359,7 @@ export const CASTLE_MODULES: readonly Module[] = [
     ...{ id: "castle/escalier", name: "Escalier" },
     stamp: stamp([2, 6], [], [], { flights: [{ x: 0, z: 0, to: "n" }] }),
   },
-  { ...{ id: "castle/guet", name: "Tour de guet" }, stamp: watch() },
+  { ...{ id: "castle/guet", name: "Tour" }, stamp: watch() },
   { ...{ id: "castle/porche", name: "Porche" }, stamp: porch() },
   { ...{ id: "castle/rempart", name: "Remparts" }, stamp: walk() },
   {
@@ -374,7 +374,7 @@ export const CASTLE_MODULES: readonly Module[] = [
       ],
     ),
   },
-  { ...{ id: "castle/trone", name: "Salle du trône" }, stamp: throne() },
+  { ...{ id: "castle/trone", name: "Trône" }, stamp: throne() },
   { ...{ id: "castle/chapelle", name: "Chapelle" }, stamp: chapel() },
   { ...{ id: "castle/bibliotheque", name: "Bibliothèque" }, stamp: books() },
   {

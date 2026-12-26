@@ -79,8 +79,8 @@ Celles de l'étape 6, mot pour mot : pur et déterministe, 100 appels de dessin,
 
 ## Tâches
 
-- [ ] **1. Le kit (Blender)** : `design/kit/castle.py`, `castle-pieces.mjs`, `src/assets/kit/castle.glb` et `.webp`, `cells-castle.ts`, habillages, objets, formes et vignettes.
-- [ ] **2. L'éditeur** : modules, lots, « Meubler », lampes, créneaux dans les blocs, univers « Château » dans le choix.
-- [ ] **3. Le hasard** : `invent/castle.ts`, sur la neige.
-- [ ] **4. Ce qui réagit.**
-- [ ] **5. Ensemble** : cartes d'essai `chateau` et `mixte` à trois univers, regardées en WebGPU et WebGL 2, parties de robots, suite complète, lint, build, docs, APK.
+- [x] **1. Le kit (Blender)** : `design/kit/castle.py`, `castle-pieces.mjs`, `src/assets/kit/castle.glb` et `.webp`, `cells-castle.ts`, habillages, objets, formes et vignettes.
+- [x] **2. L'éditeur** : modules, lots, « Meubler », lampes, créneaux dans les blocs, univers « Château » dans le choix.
+- [x] **3. Le hasard** : `invent/castle.ts`, sur la neige.
+- [x] **4. Ce qui réagit.**
+- [x] **5. Ensemble** : cartes d'essai `chateau` et `epoques` (trois univers), regardées en WebGPU et WebGL 2, parties de robots, suite complète, lint, build, docs, APK.

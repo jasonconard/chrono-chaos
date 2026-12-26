@@ -36,7 +36,6 @@ export const EMBOUTEILLAGE: Blueprint = {
       ...{ x: 15, z: 7, w: 12, d: 10, level: 1, dress: "castle/hall" },
       top: "terrace",
       rim: "battlement",
-      finish: { facade: "castle/keep" },
       walls: {
         s: cuts("curtain", 1, 5, 9),
         n: cuts("curtain", 3, 7),

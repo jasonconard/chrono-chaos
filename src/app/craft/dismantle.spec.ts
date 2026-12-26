@@ -206,8 +206,8 @@ describe("démonter un bâtiment", () => {
     expect(done(map)).toEqual(done(map));
   });
 
-  it("sans toucher à la salle d'à côté", () => {
-    for (const { id } of HOUSES) {
+  for (const { id } of HOUSES) {
+    it(`${id} : sans toucher à la salle d'à côté`, () => {
       for (const turn of TURNS) {
         const own = house(id, turn);
         const { x, z, w, d } = houseRect(own);
@@ -241,8 +241,8 @@ describe("démonter un bâtiment", () => {
           expect(lonelyIn(new Floor(after))).toEqual(lonelyIn(new Floor(map)));
         }
       }
-    }
-  });
+    });
+  }
 
   it("sur un plateau d'un étage", () => {
     const mounds = [{ x: 6, z: 4, w: 26, d: 24, high: 3.8 as const }];
