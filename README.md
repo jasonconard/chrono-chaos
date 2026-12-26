@@ -267,10 +267,11 @@ Les gros fichiers de `design/roster/web/` (page de démonstration) ne sont pas v
 
 ## Jeu en ligne (en cours)
 
-« En ligne » sur l'écran titre : un joueur crée la partie et donne son code de cinq signes, les autres le saisissent. Quatre joueurs au plus ; des bots complètent jusqu'à huit. L'hôte choisit la carte (du jeu, ou l'une des siennes, envoyée aux invités), la troupe, les règles et les armes, que les invités voient dans le salon. Cinq modes : chacun pour soi, Équipes, Survie, Compte à rebours et Horde.
+« En ligne » sur l'écran titre : un joueur crée la partie et donne son code de cinq signes, les autres le saisissent. Quatre joueurs au plus ; des bots complètent jusqu'à huit. L'hôte choisit la carte (du jeu, ou l'une des siennes, envoyée aux invités), la troupe, les règles et les armes, que les invités voient dans le salon. Huit modes : chacun pour soi, Équipes, Survie, Compte à rebours, Sablier, Zones, Virus et Horde.
 
-- **Équipes** : chacun choisit son camp dans le salon, les bots équilibrent à quatre contre quatre. On peut donc jouer tous ensemble contre eux, ou les uns contre les autres.
+- **Équipes et Zones** : chacun choisit son camp dans le salon, les bots équilibrent à quatre contre quatre. On peut donc jouer tous ensemble contre eux, ou les uns contre les autres.
 - **Horde** : tous du même côté. Chaque joueur en plus amène moitié plus de morts-vivants. Celui qui n'a plus de vies regarde ses amis, puis revient avec une vie à la vague suivante ; la partie finit quand tout le monde est à terre en même temps.
+- **Virus** : le contaminé décide sur son écran qui il a touché ; l'hôte vérifie, à deux mètres près.
 - **Éliminé**, on regarde les autres jusqu'à la fin.
 
 Comment ça marche :

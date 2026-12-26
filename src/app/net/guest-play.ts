@@ -12,6 +12,7 @@ import {
 import { readAwards } from "../sim/feats";
 import { WEAPONS } from "../sim/armory";
 import { groping } from "../sim/horde";
+import { touched } from "../sim/quests";
 import { applyState } from "../sim/wire-modes";
 import { PlayerInput, World, limitOf, restart, stepWorld } from "../sim/world";
 import type { Link, LinkInfo } from "./link";
@@ -25,6 +26,8 @@ const GIVE_UP = 15;
 const GIVE_UP_AWAY = 60;
 /** Une nouvelle plus vieille que cela s'applique sans bruit (s) */
 const STALE = 1;
+/** Entre deux annonces d'une touche au virus (s) */
+const AGAIN = 0.2;
 
 /**
  * Un invité : il bouge et tire chez lui sans attendre, et rejoue ce que raconte
@@ -42,6 +45,8 @@ export class GuestPlay implements Play {
   private hostAway = false;
   /** L'heure du dernier état reçu, chez l'hôte (s) */
   private latest = -1;
+  /** Avant de pouvoir annoncer une autre touche (s) */
+  private rest = 0;
   private silent = 0;
   private time = 0;
   private count = 0;
@@ -124,9 +129,20 @@ export class GuestPlay implements Play {
         link.send(true, ["reload"]);
       }
     });
+    this.reach(dt);
     if (++this.count % EVERY === 0) {
       const at = Math.round(this.time * 1000) / 1000;
       link.send(false, ["p", at, this.life, packPose(world.me)]);
+    }
+  }
+
+  /** Au virus, il voit les autres en retard : c'est lui qui sait qui il a touché */
+  private reach(dt: number): void {
+    this.rest -= dt;
+    const who = this.rest <= 0 ? touched(this.world) : undefined;
+    if (who) {
+      this.rest = AGAIN;
+      this.link.send(true, ["touch", who.id]);
     }
   }
 

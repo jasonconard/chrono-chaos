@@ -1,4 +1,6 @@
-import type { World } from "./world";
+import type { Camp } from "./fighter";
+import { mark } from "./quests";
+import type { GameMode, World } from "./world";
 
 /**
  * L'état du mode, joint à chaque état de la partie : l'hôte seul le calcule. Une liste de
@@ -20,7 +22,7 @@ const CLOCKS: Codec = {
   pack: ({ fighters }) => fighters.map(({ clock }) => clock),
   length: ({ fighters }) => fighters.length,
   apply: ({ fighters }, list) =>
-    fighters.forEach((fighter, i) => (fighter.clock = list[i]!)),
+    fighters.forEach((fighter, i) => (fighter.clock = Math.max(0, list[i]!))),
 };
 
 /** Cinq nombres pour la vague, puis les points et les vies rendues de chaque joueur */
@@ -43,11 +45,70 @@ const SIEGE: Codec = {
   },
 };
 
+/** Le porteur (0 : personne) et l'endroit, puis les points de chacun */
+const SAND: Codec = {
+  pack: ({ sand, fighters }) => {
+    const { holder, x, y, z } = sand!;
+    const points = fighters.map((f) => f.points);
+    return [holder ? holder.id + 1 : 0, x, y, z, ...points];
+  },
+  length: ({ fighters }) => 4 + fighters.length,
+  apply: ({ sand, fighters }, [holder, x, y, z, ...points]) => {
+    Object.assign(sand!, { holder: fighters[holder! - 1] ?? null, x, y, z });
+    fighters.forEach((fighter, i) => (fighter.points = points[i]!));
+  },
+};
+
+/** Un camp, ou personne, en un nombre */
+const toCamp = (v: number | undefined): Camp | null =>
+  v === 1 ? 0 : v === 2 ? 1 : null;
+const ofCamp = (camp: Camp | null): number => (camp === null ? 0 : camp + 1);
+
+/** Les deux scores, chaque zone, puis les prises de chacun */
+const AREAS: Codec = {
+  pack: ({ tally, areas, fighters }) => [
+    ...tally,
+    ...areas.flatMap(({ owner, taker, taken }) => [
+      ...[ofCamp(owner), ofCamp(taker), taken],
+    ]),
+    ...fighters.map(({ deeds }) => deeds),
+  ],
+  length: ({ areas, fighters }) => 2 + areas.length * 3 + fighters.length,
+  apply: ({ tally, areas, fighters }, [us, them, ...rest]) => {
+    [tally[0], tally[1]] = [us!, them!];
+    areas.forEach((area, i) => {
+      const [owner, taker, taken] = rest.slice(i * 3);
+      Object.assign(area, { owner: toCamp(owner), taker: toCamp(taker) });
+      area.taken = taken!;
+    });
+    const from = areas.length * 3;
+    fighters.forEach((fighter, i) => (fighter.deeds = rest[from + i]!));
+  },
+};
+
+/** Pour chacun : contaminé ou non, son temps sain, et ses victimes */
+const VIRUS: Codec = {
+  pack: ({ fighters }) =>
+    fighters.flatMap(({ sick, points, deeds }) => [
+      ...[sick ? 1 : 0, points, deeds],
+    ]),
+  length: ({ fighters }) => fighters.length * 3,
+  apply: ({ fighters }, list) =>
+    fighters.forEach((fighter, i) => {
+      mark(fighter, list[i * 3] === 1);
+      fighter.points = list[i * 3 + 1]!;
+      fighter.deeds = list[i * 3 + 2]!;
+    }),
+};
+
+const CODECS: Partial<Record<GameMode, Codec>> = {
+  ...{ countdown: CLOCKS, horde: SIEGE },
+  ...{ hourglass: SAND, zones: AREAS, virus: VIRUS },
+};
+
 const people = ({ fighters }: World) => fighters.filter((f) => !f.feral);
 
-function codecOf({ rules, siege }: World): Codec | null {
-  return siege ? SIEGE : rules.mode === "countdown" ? CLOCKS : null;
-}
+const codecOf = ({ rules }: World) => CODECS[rules.mode];
 
 export const packState = (world: World): WireState =>
   codecOf(world)?.pack(world).map(round) ?? [];
@@ -59,7 +120,7 @@ export function applyState(world: World, value: unknown): void {
     codec &&
     Array.isArray(value) &&
     value.length === codec.length(world) &&
-    value.every((v) => typeof v === "number" && Number.isFinite(v) && v >= 0);
+    value.every((v) => typeof v === "number" && Number.isFinite(v));
   if (good) {
     codec.apply(world, value as WireState);
   }

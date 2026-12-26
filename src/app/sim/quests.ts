@@ -76,7 +76,7 @@ export const timely = (mode: GameMode): boolean =>
 export const isSick = ({ sick }: Pick<Fighter, "sick">): boolean => sick;
 
 /** Sains d'un côté, contaminés de l'autre : on ne se blesse pas entre soi */
-function mark(who: Fighter, sick: boolean): void {
+export function mark(who: Fighter, sick: boolean): void {
   who.sick = sick;
   who.camp = sick ? 1 : 0;
 }
@@ -244,28 +244,58 @@ function hold(world: World, at: number, dt: number, emit: Emit): void {
 }
 
 function spread(world: World, dt: number, emit: Emit): void {
-  const { fighters, match } = world;
+  const { fighters } = world;
   for (const who of fighters) {
     who.points += isSick(who) ? 0 : dt;
   }
-  if (!match || match.played < QUEST.grace) {
+  if (!spreads(world)) {
     return;
   }
-  const sick = fighters.filter((f) => f.alive && f.safe <= 0 && isSick(f));
-  for (const by of sick) {
+  for (const by of fighters) {
     for (const who of fighters) {
-      if (
-        who.alive &&
-        who.safe <= 0 &&
-        !isSick(who) &&
-        gapTo(who, by.body) < QUEST.touch &&
-        Math.abs(who.body.y - by.body.y) < QUEST.tall
-      ) {
-        mark(who, true);
-        who.safe = QUEST.brood;
-        by.deeds++;
-        emit({ type: "infect", who, by });
+      if (catches(by, who)) {
+        infect(who, by, emit);
       }
     }
   }
 }
+
+/** Assez près pour lui passer le virus ; `far` : ce qu'on accorde en plus (m) */
+const catches = (by: Fighter, who: Fighter, far = 0): boolean =>
+  isSick(by) &&
+  !isSick(who) &&
+  [by, who].every(({ alive, safe }) => alive && safe <= 0) &&
+  gapTo(who, by.body) < QUEST.touch + far &&
+  Math.abs(who.body.y - by.body.y) < QUEST.tall + far;
+
+function infect(who: Fighter, by: Fighter, emit: Emit): void {
+  mark(who, true);
+  who.safe = QUEST.brood;
+  by.deeds++;
+  emit({ type: "infect", who, by });
+}
+
+const spreads = ({ rules, match }: World): boolean =>
+  rules.mode === "virus" && !!match && match.played >= QUEST.grace;
+
+/** Chez un invité contaminé : qui il touche, à annoncer à l'hôte */
+export const touched = (world: World): Fighter | undefined =>
+  spreads(world)
+    ? world.fighters.find((who) => catches(world.me, who))
+    : undefined;
+
+/** Un invité annonce ce qu'il a touché chez lui ; l'hôte a vu bouger tout le monde depuis */
+export function claimTouch(
+  world: World,
+  by: Fighter,
+  at: unknown,
+  emit: Emit,
+): void {
+  const who = typeof at === "number" ? world.fighters[at] : undefined;
+  if (who && !world.match?.over && spreads(world) && catches(by, who, SLACK)) {
+    infect(who, by, emit);
+  }
+}
+
+/** Le retard d'une bonne liaison, à la course (m) */
+const SLACK = 2;

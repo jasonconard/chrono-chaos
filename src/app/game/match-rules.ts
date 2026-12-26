@@ -169,6 +169,7 @@ export function summary(rules: MatchRules): string {
 /** Les modes qui se jouent à plusieurs */
 export const ONLINE_MODES: readonly GameMode[] = [
   ...(["solo", "teams", "survival", "countdown", "horde"] as const),
+  ...(["hourglass", "zones", "virus"] as const),
 ];
 
 /** Les règles d'une partie en ligne : un mode qui s'y joue, et toutes les places prises */

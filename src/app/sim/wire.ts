@@ -30,6 +30,7 @@ import {
 } from "./world";
 import { shootSwitches } from "./switches";
 import { applyHorde, isHordeNews, packHorde } from "./wire-horde";
+import { applyQuest, isQuestNews, packQuest } from "./wire-quests";
 import { applyWork } from "./wire-works";
 import type { Zone } from "./zones";
 
@@ -185,7 +186,8 @@ export function claimShot(
   power: unknown,
   emit: (event: WorldEvent) => void,
 ): void {
-  if (!by.alive || world.match?.over) {
+  // (contaminé, il n'a plus que ses mains)
+  if (!by.alive || by.sick || world.match?.over) {
     return;
   }
   const hit = readHit(world, value);
@@ -374,11 +376,6 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
       return ["lunge", event.at];
     case "expire":
       return ["expire", event.who.id];
-    case "take":
-    case "lose":
-    case "home":
-    case "claim":
-    case "infect":
     case "grab":
     case "spill":
     case "return":
@@ -389,6 +386,12 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "pounce":
       // (ces modes-là ne se jouent pas encore en ligne)
       return null;
+    case "take":
+    case "lose":
+    case "home":
+    case "claim":
+    case "infect":
+      return packQuest(event);
     case "wave":
     case "calm":
     case "claw":
@@ -493,6 +496,9 @@ export function applyEvent(
   }
   if (isHordeNews(type)) {
     return applyHorde(world, wire);
+  }
+  if (isQuestNews(type)) {
+    return applyQuest(world, wire);
   }
   if (WORKS.has(type)) {
     return applyWork(world, wire);
@@ -651,5 +657,14 @@ export const concerns = (wire: WireEvent, id: number): boolean =>
   wire[0] === "free" ||
   (wire[0] === "hurt" && (wire[1] === id || wire[2] === id)) ||
   (wire[0] === "buffet" && wire[2] === id) ||
-  (["respawn", "plunge", "pick", "kit", "fetch", "expire"].includes(wire[0]) &&
+  ([
+    "respawn",
+    "plunge",
+    "pick",
+    "kit",
+    "fetch",
+    "expire",
+    "take",
+    "infect",
+  ].includes(wire[0]) &&
     wire[1] === id);

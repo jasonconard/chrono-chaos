@@ -715,7 +715,8 @@ export function stepWorld(
         tell(event);
         hearDrill(world, event, tell);
       };
-  const quest = timely(world.rules.mode) && !world.mirror;
+  const slowed = timely(world.rules.mode);
+  const quest = slowed && !world.mirror;
   if (match?.over) {
     return;
   }
@@ -750,7 +751,7 @@ export function stepWorld(
     }
     fighter.body.pace = fighter.feral
       ? strideOf(world, fighter)
-      : quest
+      : slowed
         ? paceOf(world, fighter)
         : 1;
     fighter.body.laden = fighter.giant || loaded(world, fighter);

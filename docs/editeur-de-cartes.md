@@ -116,7 +116,7 @@ Dans tous les cas, l'éditeur produit une `Room` ordinaire (`src/app/sim/room.ts
 - Une photo de la carte sert de vignette.
 - Les figurants ne se battent pas et n'arrêtent pas les balles.
 - Une carte reçue est vérifiée avant d'être ouverte : taille, nombre de pièces, noms inconnus.
-- En ligne, une carte créée se joue comme les autres : chacun pour soi seulement, tant que les autres modes n'y sont pas. La tourelle et l'ordinateur y restent hors service.
+- En ligne, une carte créée se joue comme les autres : dans les modes qu'elle permet, sauf Magot, Colosse et Protection rapprochée, pas encore en ligne. La tourelle et l'ordinateur y restent hors service.
 
 ## Ce qui est prêt, ce qui manque
 

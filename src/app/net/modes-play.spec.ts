@@ -2,7 +2,9 @@ import type { Fighter } from "../sim/fighter";
 import { campTotal, isOut } from "../sim/score";
 import { packHit, packPose } from "../sim/wire";
 import { HORDE, remaining, troopsOf } from "../sim/horde";
+import { ARENAS } from "../sim/arenas";
 import { MANOR } from "../sim/manor";
+import { QUEST, mark } from "../sim/quests";
 import { type ShotHit, type World, type WorldEvent, hurt } from "../sim/world";
 import { HALL, MOBILE, gap, setup } from "./net-play.testing";
 
@@ -263,6 +265,187 @@ describe("les modes en ligne", () => {
       host.again();
       go(0.5);
       expect(world.fighters[1]).toMatchObject({ feral: false, alive: true });
+    });
+  });
+
+  const place = (who: Fighter, x: number, z: number) =>
+    Object.assign(who.body, { x, y: 0, z, vx: 0, vz: 0 });
+  /** Un combattant, tel que chaque appareil le voit */
+  const everywhere = (play: ReturnType<typeof setup>, id: number) =>
+    [play.world, ...play.others.map((o) => o.world)].map(
+      (w) => w.fighters[id]!,
+    );
+
+  describe("au sablier", () => {
+    it("montre à tous qui le porte, ses points, et où il tombe", () => {
+      const rules = { mode: "hourglass", points: 60 } as const;
+      const play = setup(MOBILE, [], 2, rules);
+      const home = { ...play.world.sand! };
+      everywhere(play, 0).forEach((f) => place(f, -9, 0));
+      everywhere(play, 2).forEach((f) => place(f, 9, 3));
+      everywhere(play, 1).forEach((f) => place(f, 3, 3));
+      play.go(0.5);
+      // (l'hôte est né dessus)
+      Object.assign(play.world.sand!, { ...home, holder: null });
+      everywhere(play, 1).forEach((f) => place(f, home.x, home.z));
+      play.go(2.5);
+      for (const { world } of play.others) {
+        expect(world.sand!.holder).toBe(world.fighters[1]);
+        expect(world.fighters[1]!.points).toBeCloseTo(
+          play.world.fighters[1]!.points,
+          0,
+        );
+      }
+      const { me } = play.guest.world;
+      expect(me.points).toBeGreaterThan(1.5);
+      // (sa charge ralentit aussi l'invité, chez lui)
+      expect(me.body.pace).toBe(QUEST.burden);
+      const heard = play.log.filter(
+        ({ event }) => event.type === "take" && event.who.id === 1,
+      );
+      expect(heard.map(({ at }) => at)).toEqual(["host", 0, 1]);
+      everywhere(play, 1).forEach((f) => place(f, 3, 3));
+      play.go(0.4);
+      strike(play, 1, 0);
+      play.go(0.5);
+      for (const { world } of play.others) {
+        const { holder, x, z } = world.sand!;
+        expect(holder).toBeNull();
+        expect(Math.hypot(x - 3, z - 3)).toBeLessThan(1);
+      }
+    });
+  });
+
+  describe("aux zones", () => {
+    const start = () => {
+      const play = setup(
+        ...([MOBILE, [], 2, { mode: "zones", points: 200 }] as const),
+        ...([ARENAS.town, [0, 1, 1]] as const),
+      );
+      play.go(0.5);
+      return play;
+    };
+
+    it("fait prendre une zone à un invité, vue par tous", () => {
+      const play = start();
+      const { x, y, z } = play.world.areas[1]!;
+      everywhere(play, 1).forEach((f) => Object.assign(f.body, { x, y, z }));
+      play.go(1.5);
+      for (const { world } of play.others) {
+        expect(world.areas[1]).toMatchObject({ owner: null, taker: 1 });
+        expect(world.areas[1]!.taken).toBeGreaterThan(0.2);
+      }
+      play.go(4);
+      for (const { world } of play.others) {
+        expect(world.areas[1]).toMatchObject({ owner: 1, taker: null });
+        expect(campTotal(world, 1)).toBe(campTotal(play.world, 1));
+        expect(world.fighters[1]!.deeds).toBe(1);
+      }
+      expect(campTotal(play.world, 1)).toBeGreaterThan(1);
+      const heard = play.log.filter(({ event }) => event.type === "claim");
+      expect(heard.map(({ event }) => event)).toEqual(
+        Array(3).fill({ type: "claim", at: 1, camp: 1 }),
+      );
+    });
+  });
+
+  describe("au virus", () => {
+    const start = (first: number) => {
+      const play = setup(MOBILE, [], 2, { mode: "virus", time: 180 });
+      play.go(0.5);
+      play.world.fighters.forEach((f, i) => mark(f, i === first));
+      [-9, 0, 9].forEach((x, i) =>
+        everywhere(play, i).forEach((f) => place(f, x, 0)),
+      );
+      play.go(QUEST.grace);
+      return play;
+    };
+
+    it("montre à tous le même contaminé, à mains nues et plus rapide", () => {
+      const play = start(1);
+      for (const { world } of play.others) {
+        expect(world.fighters.map(({ sick }) => sick)).toEqual([
+          ...[false, true, false],
+        ]);
+        expect(world.fighters.map(({ camp }) => camp)).toEqual([0, 1, 0]);
+        expect(world.fighters[0]!.points).toBeGreaterThan(6);
+      }
+      const { me } = play.guest.world;
+      expect(me.body.pace).toBe(QUEST.haste);
+      play.go(0.5, {}, { fire: true });
+      const shots = play.log.flatMap(({ event }) =>
+        event.type === "shot" ? [event.by.id] : [],
+      );
+      // (l'autre invité, sain, tire toujours)
+      expect(new Set(shots)).toEqual(new Set([2]));
+    });
+
+    it("laisse l'invité contaminer celui qu'il touche chez lui", () => {
+      const play = start(1);
+      const { world, guest } = play;
+      // Chez l'hôte, sa proie a déjà un mètre et demi d'avance
+      place(guest.world.me, 7.1, 0);
+      place(world.fighters[1]!, 7.1, 0);
+      const prey = play.others[1]!.world.fighters[2]!;
+      [prey, world.fighters[2]!].forEach((f) => place(f, 8.8, 0));
+      play.go(0.5);
+      expect(world.fighters[2]!.sick).toBe(false);
+      guest.link.send(true, ["touch", 2]);
+      play.go(1);
+      expect(everywhere(play, 2).every(({ sick }) => sick)).toBe(true);
+      expect(world.fighters[1]!.deeds).toBe(1);
+      const heard = play.log.filter(({ event }) => event.type === "infect");
+      expect(heard).toHaveLength(3);
+    });
+
+    it("rattrape sa proie à la course, malgré le retard", () => {
+      const play = start(1);
+      const { guest, world } = play;
+      // (passé le muret du milieu)
+      everywhere(play, 1).forEach((f) => place(f, 5.5, 0));
+      play.go(0.5);
+      expect(world.fighters[2]!.sick).toBe(false);
+      const chase = () => {
+        const { me, fighters } = guest.world;
+        const { x, z } = fighters[2]!.body;
+        return Math.atan2(-(x - me.body.x), -(z - me.body.z));
+      };
+      for (let i = 0; i < 60 * 8 && !world.fighters[2]!.sick; i++) {
+        play.go(1 / 60, {}, { moveY: 1, yaw: chase() });
+      }
+      expect(world.fighters[2]!.sick).toBe(true);
+    });
+
+    it("refuse une touche impossible, ou d'un joueur sain", () => {
+      const play = start(1);
+      const [near, far] = [play.others[1]!, play.guest];
+      near.link.send(true, ["touch", 0]);
+      far.link.send(true, ["touch", 0]);
+      far.link.send(true, ["touch", 77]);
+      far.link.send(true, ["touch", "x"]);
+      play.go(0.4);
+      expect(play.world.fighters.map(({ sick }) => sick)).toEqual([
+        ...[false, true, false],
+      ]);
+    });
+
+    it("annonce de lui-même ce que touche un invité", () => {
+      const play = start(1);
+      const { guest, world } = play;
+      const { me } = guest.world;
+      const sent: unknown[] = [];
+      const send = guest.link.send.bind(guest.link);
+      guest.link.send = (sure, message) => {
+        sent.push(message[0] === "touch" ? message : null);
+        send(sure, message);
+      };
+      const { x } = guest.world.fighters[0]!.body;
+      place(me, x + 0.8, 0);
+      play.go(0.4);
+      expect(sent.filter(Boolean)[0]).toEqual(["touch", 0]);
+      // (pas soixante fois par seconde)
+      expect(sent.filter(Boolean).length).toBeLessThan(4);
+      expect(world.fighters[0]!.sick).toBe(true);
     });
   });
 

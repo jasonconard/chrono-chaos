@@ -3,6 +3,7 @@ import { createBrain } from "../sim/bot";
 import { setDoor } from "../sim/doors";
 import { Award, packAwards } from "../sim/feats";
 import { FIGHT, Fighter } from "../sim/fighter";
+import { claimTouch } from "../sim/quests";
 import { createRng } from "../sim/rng";
 import { claimWork } from "../sim/wire-works";
 import {
@@ -39,7 +40,7 @@ const REACH = 3;
 /** Ce qu'un invité annonce */
 const WORKS = new Set<unknown>(["switch", "leaf", "warp", "fling"]);
 const CLAIMS = new Set<unknown>([
-  ...["shot", "reload", "loose", "strike", "door"],
+  ...["shot", "reload", "loose", "strike", "door", "touch"],
   ...WORKS,
 ]);
 
@@ -209,6 +210,8 @@ export class HostPlay implements Play {
           const wire = packEvent(this.world, event);
           guest.link.send(true, ["e", stamp(this.time), wire]);
         }
+      } else if (claim[0] === "touch") {
+        claimTouch(this.world, fighter, claim[1], emit);
       } else if (claim[0] === "strike") {
         this.strike(guest, claim, emit);
       } else if (claim[0] === "loose") {
@@ -310,7 +313,7 @@ export class HostPlay implements Play {
     // (et une porte finit comme l'hôte l'a laissée, même poussée à deux)
     const told = [
       ...["hurt", "snap", "mine", "boom", "plunge", "door"],
-      ...["spring", "free", "switch"],
+      ...["spring", "free", "switch", "infect"],
     ];
     const mine = "by" in event && !told.includes(event.type);
     for (const guest of this.guests) {

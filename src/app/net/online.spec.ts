@@ -149,9 +149,9 @@ describe("plan de partie", () => {
     expect(plan.bots.every((id) => members.includes(id as string))).toBe(true);
     expect(readPlan(travel(plan))?.rules).toEqual(plan.rules);
     expect(plan.rules).toMatchObject({ goal: 30, time: Infinity });
-    // (le virus ne se joue pas encore à plusieurs)
-    const virus = setup({ rules: { ...rules, mode: "virus" } });
-    expect(makePlan([bob], 7, virus).rules.mode).toBe("solo");
+    // (le magot ne se joue pas encore à plusieurs)
+    const heist = setup({ rules: { ...rules, mode: "heist" } });
+    expect(makePlan([bob], 7, heist).rules.mode).toBe("solo");
   });
 
   it("amène la horde en plus des joueurs, là où elle peut venir", () => {

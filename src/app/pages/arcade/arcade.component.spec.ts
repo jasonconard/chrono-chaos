@@ -157,7 +157,8 @@ describe("les étapes d'une partie", () => {
     const { page, press, go } = await show("mode", "en-ligne");
     const names = [...page.querySelectorAll(".modes b")];
     expect(names.map((b) => b.textContent)).toEqual([
-      ...["Chacun pour soi", "Équipes", "Survie", "Compte à rebours", "Horde"],
+      ...["Chacun pour soi", "Équipes", "Survie", "Compte à rebours"],
+      ...["Le sablier", "Zones", "Virus", "Horde"],
     ]);
     await press("Équipes", ".modes");
     expect(loadRules()).toMatchObject({ mode: "teams", bots: 4 });
@@ -517,7 +518,8 @@ describe("les étapes d'une partie", () => {
         await put("a", "Sans zone", petite);
         await put("b", "Toute vide", { ...petite, ...nothing });
         saveLoadout({ ...loadLoadout(), mine: "a" });
-        saveRules(advised("zones"));
+        // (le magot ne se joue pas encore en ligne)
+        saveRules(advised("heist"));
         const { press, map, go, steps } = await open("carte", "en-ligne");
         expect(steps()[1]).toContain("Sans zone");
         expect(map("Sans zone").getAttribute("aria-disabled")).toBeNull();

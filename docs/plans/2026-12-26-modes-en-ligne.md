@@ -19,7 +19,7 @@ Un mode s'ouvre en ligne en l'ajoutant à `ONLINE_MODES` (`src/app/game/match-ru
 
 - [x] **1. Équipes, Survie, Compte à rebours** : camps du salon, chronos, éliminés qui regardent.
 - [x] **2. Horde** : vagues, atouts, acide, retour à la vague suivante, plus de monde à plusieurs.
-- [ ] **3. Zones, Sablier, Virus** : qui tient quoi, qui porte le sablier, qui est contaminé.
+- [x] **3. Zones, Sablier, Virus** : qui tient quoi, qui porte le sablier, qui est contaminé. Au virus, un invité voit les autres en retard : il annonce lui-même qui il touche (`touch`), l'hôte vérifie.
 - [ ] **4. Magot, Colosse, Protection rapprochée** : sacs, règne du géant, manches et protégés.
 
 ## À vérifier sur de vrais appareils
