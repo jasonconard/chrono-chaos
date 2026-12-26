@@ -18,7 +18,16 @@ import {
   vec3,
 } from "three/tsl";
 import type { PortalSpot, Style } from "../../sim/works";
-import { type Form, disc, flat, join, metal, turned } from "./form";
+import {
+  type Form,
+  type Paint,
+  box,
+  disc,
+  flat,
+  join,
+  metal,
+  turned,
+} from "./form";
 import { CYAN, type Cutaway, shadeIn } from "./matter";
 import { GLASS, PAIRS, paletteOf } from "./palette";
 import type { Piece } from "./piece";
@@ -26,6 +35,8 @@ import type { Piece } from "./piece";
 const SIDES = 8;
 /** La margelle : dehors, dedans, et sa hauteur (m) */
 const RIM = { out: 0.6, in: 0.47, high: 0.11 } as const;
+/** Une borne, tout contre la margelle : à quelle distance du milieu, et sa hauteur (m) */
+const POST = { out: 0.565, high: 0.42 } as const;
 /** Un voile de lumière monte de la nappe : on le voit de loin (m) */
 const VEIL = 1.15;
 /** Tours par seconde */
@@ -102,7 +113,28 @@ export function portal(style: Style, pair: number): Piece {
     const stone1 = join(outer, top, lit, mark, plaque);
     return turned(stone1, "y", (k * 2 * Math.PI) / SIDES);
   });
-  return { limbs: [join(...blocks)] };
+  return { limbs: [join(...blocks, ...(steel ? posts(style, hue) : []))] };
+}
+
+/** Une cabine basse : quatre bornes de chantier autour, à la couleur de sa paire */
+function posts(style: Style, hue: Paint): Form[] {
+  const { beam, trim, dark } = paletteOf(style);
+  const half = 0.045;
+  const part = (from: number, to: number, paint: Paint, more = 0) => {
+    const wide = [-half - more, half + more] as const;
+    return box([POST.out, POST.out + 2 * half], [from, to], wide, paint, [
+      ...(["-y"] as const),
+    ]);
+  };
+  const post = join(
+    part(0, 0.1, beam, 0.012),
+    ...[0, 1, 2, 3].map((k) =>
+      part(0.1 + 0.05 * k, 0.15 + 0.05 * k, k % 2 ? dark : trim),
+    ),
+    part(0.3, 0.36, hue),
+    part(0.36, POST.high, GLASS, -0.008),
+  );
+  return [1, 3, 5, 7].map((k) => turned(post, "y", (k * Math.PI) / 4));
 }
 
 /** La matière des nappes, et où en est leur tour (rad) */

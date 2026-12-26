@@ -21,7 +21,7 @@ const SKEW = 0.6;
 
 /** Une roue de chariot à plat, huit bougies sur sa jante, quatre chaînes */
 function cartwheel(palette: Palette, radius: number, lift: number): Form {
-  const { boards, beam, iron, trim, cream } = palette;
+  const { boards, beam, iron, edge, trim, cream } = palette;
   const [sides, out] = [14, radius - 0.03];
   const within = out - 0.14;
   const half = out * Math.tan(Math.PI / sides);
@@ -85,14 +85,14 @@ function cartwheel(palette: Palette, radius: number, lift: number): Form {
     ...Array.from({ length: 8 }, (_, k) => candle(k)),
     tube({ ...hub, radius: 0.17, along: [0.02, 0.16] }, beam),
     tube({ ...hub, radius: 0.1, along: [0, 0.19] }, trim),
-    ...slings(0.7 * out, 0.12, lift, iron),
+    ...slings(0.7 * out, 0.12, lift, edge),
     tube({ ...hub, radius: 0.05, along: [lift - 0.05, lift + 0.02] }, trim),
   );
 }
 
 /** Un cadre d'acier, trois néons sous leurs réflecteurs, quatre câbles */
 function neons(palette: Palette, radius: number, lift: number): Form {
-  const { beam, boards, iron, trim, dark, cream } = palette;
+  const { beam, boards, edge, trim, dark, cream } = palette;
   const out = radius * Math.SQRT1_2;
   const inner = out - 0.1;
   const span = (s: number): Span => (s > 0 ? [inner, out] : [-out, -inner]);
@@ -133,7 +133,7 @@ function neons(palette: Palette, radius: number, lift: number): Form {
   return join(
     ...frame,
     ...tubes,
-    ...slings(inner * Math.SQRT2, 0.2, lift, iron),
+    ...slings(inner * Math.SQRT2, 0.2, lift, edge),
     box([-0.07, 0.07], [lift - 0.07, lift + 0.02], [-0.07, 0.07], beam),
   );
 }
@@ -143,12 +143,12 @@ const slings = (
   radius: number,
   from: number,
   lift: number,
-  paint: Palette["iron"],
+  paint: Palette["edge"],
 ): Form[] =>
   [0, 1, 2, 3].map((k) => {
     const a = Math.PI / 4 + (k * Math.PI) / 2;
     const foot = [radius * Math.cos(a), from, radius * Math.sin(a)] as const;
-    return rod(foot, [0, lift, 0], 0.013, paint);
+    return rod(foot, [0, lift, 0], 0.018, paint);
   });
 
 /** Des maillons plats, un sur deux de travers */

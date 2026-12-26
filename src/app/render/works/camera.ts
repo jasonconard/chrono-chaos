@@ -2,7 +2,7 @@ import { SCREEN } from "../../sim/screens";
 import type { CameraSpot, Style } from "../../sim/works";
 import type { Act, Play } from "./act";
 import type { Actor, Cast } from "./cast";
-import { beacon, box, disc, flat, join, tube } from "./form";
+import { beacon, box, disc, flat, join, tube, turned } from "./form";
 import { GLASS, paletteOf } from "./palette";
 import { type Piece, hazard } from "./piece";
 import { Sway } from "./sway";
@@ -57,14 +57,18 @@ export function camera(style: Style): Piece {
         // Sa casquette
         box([-0.068, 0.068], [0.055, 0.07], [-0.185, 0.13], beam),
         ...[-1, 1].map((s) =>
-          hazard(
-            s > 0 ? "+x" : "-x",
-            s * 0.057,
-
-            [-0.02, 0.1],
-            [-0.04, 0.0],
-            [trim, dark],
-            4,
+          // (faite de face, puis tournée sur son flanc)
+          turned(
+            hazard(
+              "+z",
+              0.057,
+              s > 0 ? [-0.1, 0.02] : [-0.02, 0.1],
+              [-0.04, -0.004],
+              [trim, dark],
+              4,
+            ),
+            "y",
+            (s * Math.PI) / 2,
           ),
         ),
         eye(0.042, -0.12),

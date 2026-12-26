@@ -2,6 +2,13 @@
   @for (one of [round()]; track one) {
     <canvas #canvas aria-label="Le jeu, en 3D"></canvas>
   }
+  <!-- (sous les boutons du pouce : ses lignes ne les rayent pas) -->
+  @if (hud()?.camera; as look) {
+    <app-camera-view
+      [look]="look"
+      [class.away]="!!hud()?.ranks || !!hud()?.finale || hud()?.paused === true"
+    />
+  }
   <app-touch-pad
     [shelter]="hud()?.shelter ?? false"
     [other]="hud()?.other ?? null"
@@ -19,12 +26,6 @@
   />
 </div>
 @if (hud(); as h) {
-  @if (h.camera; as look) {
-    <app-camera-view
-      [look]="look"
-      [class.away]="!!h.ranks || !!h.finale || h.paused"
-    />
-  }
   <app-weapon-hud
     [hud]="h"
     [calm]="!!visit() || !!free()"

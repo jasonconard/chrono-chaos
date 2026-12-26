@@ -14,13 +14,16 @@ import {
   tube,
   turned,
 } from "./form";
-import { GLASS, INLAY, type Palette, paletteOf } from "./palette";
+import { GLASS, type Palette, paletteOf } from "./palette";
 import { type Piece, hazard } from "./piece";
 
 /** Le bureau, vu de sa place : on regarde vers -z, le mur est au fond */
 const [HALF, HIGH] = [DESK.wide / 2, DESK.high];
 const [BACK, FRONT] = [-DESK.seat, DESK.deep - DESK.seat];
 const [LEFT, RIGHT] = [-HALF, HALF];
+
+/** Des touches à peine éclairées : c'est l'écran qu'on regarde */
+const KEYS = lamp("#5a6a6c", 0.4);
 
 /** Un écran de `2w` × `2h` m, qui montre une salle vue de haut, dans quatre coins */
 function picture(w: number, h: number): Form {
@@ -192,7 +195,7 @@ function telegraph(palette: Palette): Form {
     box([-0.56, 0.56], [0.11, 0.14], [-0.72, -0.68], beam, ["-x", "+x"]),
     tipped(cabinet, HIGH + 0.25, -0.72, -0.12),
     // Le manipulateur, sur son socle
-    box([0.36, 0.52], [HIGH, HIGH + 0.025], [-0.62, -0.44], dark, ["-y"]),
+    box([0.36, 0.52], [HIGH, HIGH + 0.025], [-0.62, -0.44], beam, ["-y"]),
     box([0.43, 0.45], [HIGH + 0.04, HIGH + 0.055], [-0.6, -0.47], trim),
     box([0.415, 0.465], [HIGH + 0.025, HIGH + 0.06], [-0.56, -0.54], iron),
     ball([0.44, HIGH + 0.065, -0.475], 0.022, red, 5),
@@ -239,7 +242,7 @@ function station(palette: Palette): Form {
       [-0.19, 0.19],
       [HIGH + 0.018, HIGH + 0.027],
       [-0.585 + 0.042 * row, -0.555 + 0.042 * row],
-      INLAY,
+      KEYS,
       ["-y"],
     ),
   );
