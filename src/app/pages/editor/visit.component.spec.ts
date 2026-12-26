@@ -10,6 +10,7 @@ import type { Pose } from "../../game/walker";
 import { type Free, PlayComponent } from "../play/play.component";
 import { DecorState } from "./decor-state";
 import { EditorState } from "./editor-state";
+import { EraState } from "./era-state";
 import { VisitComponent } from "./visit.component";
 import { VISITS } from "./visits";
 
@@ -77,7 +78,12 @@ describe("l'écran de visite", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: touch }));
     TestBed.configureTestingModule({
       providers: [
-        ...[EditorState, DecorState, { provide: SHELF, useValue: shelf }],
+        ...[
+          EditorState,
+          EraState,
+          DecorState,
+          { provide: SHELF, useValue: shelf },
+        ],
         {
           provide: VISITS,
           useValue: {

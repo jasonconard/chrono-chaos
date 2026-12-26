@@ -1,17 +1,23 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   output,
+  signal,
 } from "@angular/core";
 import { MODULES, type Module } from "../../craft/modules";
 import { EditorState } from "./editor-state";
+import { EraPickerComponent } from "./era-picker.component";
+import { EraState } from "./era-state";
 
 /** Les salles à poser : une bande au téléphone, une grille à l'ordinateur */
 @Component({
   selector: "app-rooms-band",
+  imports: [EraPickerComponent],
   template: `
-    @for (one of modules; track one.id) {
+    <app-era-picker [(era)]="shop.era" [(open)]="choosing" />
+    @for (one of modules(); track one.id) {
       <button
         class="cut"
         type="button"
@@ -86,6 +92,10 @@ import { EditorState } from "./editor-state";
 })
 export class RoomsBandComponent {
   protected readonly state = inject(EditorState);
-  protected readonly modules = MODULES;
+  protected readonly shop = inject(EraState);
+  protected readonly choosing = signal(false);
+  protected readonly modules = computed(() =>
+    this.choosing() ? [] : MODULES.filter(this.shop.mine),
+  );
   readonly picked = output<Module>();
 }

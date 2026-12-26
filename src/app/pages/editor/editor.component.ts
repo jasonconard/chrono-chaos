@@ -56,6 +56,7 @@ import { DressPanelComponent } from "./dress-panel.component";
 import { EdgesState } from "./edges-state";
 import { type Order, PadRoam, SWING, orderOf } from "./editor-pad";
 import { EditorState, type Tab, type Tool } from "./editor-state";
+import { EraState } from "./era-state";
 import { FootprintsComponent } from "./footprints.component";
 import { GadgetBarComponent } from "./gadget-bar.component";
 import { GadgetMarksComponent } from "./gadget-marks.component";
@@ -163,6 +164,7 @@ const PATIENCE = 1500;
   providers: [
     ...[EditorState, DecorState, HouseState, HandState],
     ...[PointsState, EdgesState, CheckState, TerrainState, GadgetsState],
+    EraState,
   ],
   host: { "(document:keydown)": "press($event)" },
   changeDetection: ChangeDetectionStrategy.OnPush,

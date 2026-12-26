@@ -12,12 +12,14 @@ import {
   type Gadget,
   type GadgetKind,
   HALF,
+  LEVELS,
   type Place,
   type Side,
   STOREY,
   SWITCHES,
 } from "./blueprint";
 import { shiftOf } from "./build-room";
+import { dressOf } from "./dresses";
 import type { Lattice } from "./lattice";
 import { eraOf } from "./rims";
 import { wallTint } from "./wall-tint";
@@ -45,8 +47,62 @@ export const YAW: Readonly<Record<Side, number>> = {
 export const isSwitch = (kind: GadgetKind): kind is SwitchSpot["kind"] =>
   (SWITCHES as readonly GadgetKind[]).includes(kind);
 
-/** L'allure d'un mécanisme : celle de la carte, tant qu'il n'y a qu'un kit de salles */
+/** L'allure de ce qui n'est dans aucune salle : celle de la carte */
 export const styleOf = (plan: Blueprint): Style => eraOf(plan);
+
+/** L'allure d'un mécanisme : celle de la salle où il est ; une porte lui tourne le dos */
+export function styleAt(
+  lattice: Lattice,
+  { kind, x, z, level = 0, to = "n" }: Pick<Gadget, "kind" | "to"> & Place,
+): Style {
+  const back = kind === "door" || kind === "gate" || kind === "secret";
+  const [yaw, step] = [YAW[to], back ? 0.5 : 0];
+  const [i, j] = [
+    Math.floor(x + step * Math.sin(yaw)),
+    Math.floor(z + step * Math.cos(yaw)),
+  ];
+  const hall = lattice.halls[lattice.cell(level, i, j)?.hall ?? -1];
+  return hall ? (dressOf(hall).era ?? "town") : styleOf(lattice.plan);
+}
+
+/**
+ * De combien montent les câbles d'une plateforme de la tour : elle file d'un étage à
+ * l'autre bout sans rien au-dessus d'elle. Sinon, elle roule sur des rails.
+ */
+function hungAt(lattice: Lattice, from: Gadget, to: Place): number | undefined {
+  const { level = 0 } = from;
+  const far = Math.hypot(to.x - from.x, to.z - from.z);
+  if (level < 1 || far < 1 || styleAt(lattice, from) !== "tower") {
+    return undefined;
+  }
+  let top = level;
+  for (let t = 0; t <= Math.ceil(far); t++) {
+    const part = t / Math.ceil(far);
+    for (const [a, b] of CORNERS) {
+      const i = Math.floor(from.x + (to.x - from.x) * part + a);
+      const j = Math.floor(from.z + (to.z - from.z) * part + b);
+      for (let one = level; one <= LEVELS.high; one++) {
+        if (lattice.roofed(one, i, j)) {
+          return undefined;
+        }
+      }
+    }
+  }
+  for (const hall of lattice.halls) {
+    top = Math.max(top, hall.level + hall.tall);
+  }
+  return (top - level) * STOREY + DAVIT;
+}
+const CORNERS = [
+  ...([
+    [-0.9, -0.9],
+    [0.9, -0.9],
+    [-0.9, 0.9],
+    [0.9, 0.9],
+  ] as const),
+] as const;
+/** Les câbles dépassent un peu du dernier toit (m) */
+const DAVIT = 1.2;
 
 /** Les mécanismes d'une carte, à leur place dans l'arène ; aucun : rien du tout */
 export function worksOf(
@@ -58,7 +114,7 @@ export function worksOf(
     return undefined;
   }
   const [dx, dz] = shiftOf(lattice);
-  const style = styleOf(plan);
+  const look = (one: Gadget) => styleAt(lattice, one);
   const at = ({ x, z, level = 0 }: Place, up = 0) => ({
     ...{ x: x + dx, z: z + dz },
     y: level * STOREY + (lattice.stepAt(level, x, z) ?? 0) + up,
@@ -89,7 +145,8 @@ export function worksOf(
       const [a, b] = [LEAF.wide / 2, LEAF.thick / 2];
       const [i, j] = along === "x" ? [a, b] : [b, a];
       movers.push({
-        ...{ kind, style, along, way: [0, 0, 0], by: wired(one) },
+        ...{ kind, along, way: [0, 0, 0], by: wired(one) },
+        style: look(one),
         yaw: YAW[to],
         ...(kind === "secret" ? { wall: wallTint(lattice, one, to) } : {}),
         min: [x - i, y, z - j],
@@ -98,16 +155,19 @@ export function worksOf(
     } else if (kind === "platform" && end) {
       const [{ x, y, z }, there] = [berth(one), berth(end)];
       const half = DECK.wide / 2;
+      const hung = hungAt(lattice, one, end);
       movers.push({
-        ...{ kind, style, by: wired(one) },
+        ...{ kind, style: look(one), by: wired(one) },
+        ...(hung === undefined ? {} : { hung }),
         min: [x - half, y, z - half],
         max: [x + half, y + DECK.thick, z + half],
         way: [there.x - x, there.y - y, there.z - z],
       });
     } else if (kind === "portal" && end) {
       const ends = [spot(one), spot(end)] as const;
-      portals.push({ style, ends, by: wired(one) });
+      portals.push({ style: look(one), ends, by: wired(one) });
     } else if (kind === "spring" && end) {
+      const style = look(one);
       springs.push({ ...at(one), style, to: at(end), by: wired(one) });
     }
   }
@@ -116,14 +176,17 @@ export function worksOf(
     const cameras = gadgets.filter(({ kind }) => kind === "camera");
     const cams = new Map(cameras.map(({ id }, k) => [id, k]));
     return {
-      cameras: cameras.map((one) => ({ ...spot(one, HUNG.camera), style })),
+      cameras: cameras.map((one) => ({
+        ...spot(one, HUNG.camera),
+        style: look(one),
+      })),
       screens: gadgets
         .filter(({ kind }) => kind === "computer")
         .map((one) => {
           const yaw = YAW[one.to ?? "n"];
           const { x, y, z } = at(one);
           return {
-            ...{ style, y, yaw: yaw + Math.PI },
+            ...{ style: look(one), y, yaw: yaw + Math.PI },
             x: x - Math.sin(yaw) * DESK.seat,
             z: z - Math.cos(yaw) * DESK.seat,
             cams: wires.flatMap((wire) =>
@@ -145,7 +208,8 @@ export function worksOf(
   return {
     switches: triggers.map((one): SwitchSpot => {
       const kind = one.kind as SwitchSpot["kind"];
-      return { ...spot(one, kind === "plate" ? 0 : HUNG[kind]), kind, style };
+      const up = kind === "plate" ? 0 : HUNG[kind];
+      return { ...spot(one, up), kind, style: look(one) };
     }),
     ...{ movers, portals, springs },
     lamps: [lamps(1), lamps(2), lamps(3)],

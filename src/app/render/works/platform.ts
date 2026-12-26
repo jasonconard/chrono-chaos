@@ -1,5 +1,14 @@
 import type { MoverSpot } from "../../sim/works";
-import { type Face, type Form, box, flat, join, tube, turned } from "./form";
+import {
+  type Face,
+  type Form,
+  beacon,
+  box,
+  flat,
+  join,
+  tube,
+  turned,
+} from "./form";
 import { GLASS, INLAY, type Palette, paletteOf } from "./palette";
 import { type Piece, chevron, hazard } from "./piece";
 
@@ -100,8 +109,12 @@ function deck(palette: Palette, lifts: boolean): Form {
 }
 
 /** Quatre mâts, leur chapeau, et la corde qui passe sur chacun */
-function masts({ steel, beam, iron, trim, cream }: Palette, up: number): Form {
-  const [low, high] = [Math.min(0, up), Math.max(0, up) + ABOVE];
+function masts(
+  { steel, beam, iron, trim, cream }: Palette,
+  up: number,
+  above: number,
+): Form {
+  const [low, high] = [Math.min(0, up), Math.max(0, up) + above];
   const one = (x: number, z: number) => {
     const [mx, mz] = [x * MAST, z * MAST];
     const half = 0.045;
@@ -182,25 +195,111 @@ function rails(palette: Palette, far: number, climb: number): Form {
   return turned(join(...track, ...ties, ...stops), "x", angle);
 }
 
+/** Un tube allumé en permanence */
+const NEON = beacon("#dff4ff", 0.95);
+/** De haut d'une cabine d'ascenseur à son plafond (m) */
+const CABIN = 2.42;
+
+/** Une cabine d'ascenseur : son plafond et ses deux néons glissent le long des mâts */
+function cabin({ iron, edge, cream }: Palette): Form {
+  const half = 0.97;
+  const rim = 0.12;
+  const bars = [-1, 1].flatMap((s) => {
+    const span = [s * (half - rim), s * half].sort((a, b) => a - b);
+    const side = [span[0]!, span[1]!] as const;
+    const high = [CABIN, CABIN + 0.1] as const;
+    return [
+      box(side, high, [-half, half], edge),
+      box([rim - half, half - rim], high, side, edge, ["-x", "+x"]),
+      // (le néon, sous le plafond)
+      box(
+        ...([
+          [s * 0.45 - 0.07, s * 0.45 + 0.07],
+          [CABIN + 0.012, CABIN + 0.05],
+        ] as const),
+        ...([[-0.62, 0.62], NEON, ["+y"]] as const),
+      ),
+      // Les glissières, contre les mâts
+      ...[-1, 1].map((z) =>
+        box(
+          [s * MAST - 0.075, s * MAST + 0.075],
+          [CABIN - 0.16, CABIN + 0.02],
+          [z * MAST - 0.075, z * MAST + 0.075],
+          iron,
+        ),
+      ),
+    ];
+  });
+  const lid = box(
+    ...([
+      [rim - half, half - rim],
+      [CABIN + 0.05, CABIN + 0.09],
+      [rim - half, half - rim],
+    ] as const),
+    ...([cream, ["-x", "+x", "-z", "+z"]] as const),
+  );
+  return join(...bars, lid);
+}
+
+/** Une nacelle de laveur de vitres : un câble à chaque coin, dans un étrier */
+function cables({ iron, edge, trim }: Palette, up: number): Form {
+  const corners = [-1, 1].flatMap((x) =>
+    [-1, 1].flatMap((z) => {
+      const at = [x * 0.94, z * 0.94] as const;
+      return [
+        tube(
+          {
+            ...{ axis: "y", at, radius: 0.016, sides: 4, caps: "none" },
+            along: [HIGH, up],
+          },
+          iron,
+        ),
+        tube(
+          {
+            ...{ axis: "y", at, radius: 0.045, tip: 0.025, sides: 6 },
+            ...{ along: [HIGH, HIGH + 0.3], caps: "to" },
+          },
+          edge,
+        ),
+      ];
+    }),
+  );
+  // Un rebord de chaque côté, qu'on enjambe
+  const lips = [-1, 1].map((s) =>
+    box(
+      ...([
+        [s * 0.97 - 0.02, s * 0.97 + 0.02],
+        [HIGH, HIGH + 0.09],
+      ] as const),
+      ...([[-0.9, 0.9], trim, ["-y"]] as const),
+    ),
+  );
+  return join(...corners, ...lips);
+}
+
 /** Vers où elle part, à plat (rad) ; zéro si elle ne fait que monter */
 export const headingOf = ({ way }: Pick<MoverSpot, "way">): number =>
   Math.hypot(way[0], way[2]) < UPRIGHT ? 0 : Math.atan2(-way[0], -way[2]);
 
 /**
- * Une plateforme et ce qui la guide : un monte-charge entre quatre mâts, ou un chariot sur
- * ses rails. Elle part vers -z ; son bloc, lui, reste d'équerre avec la grille.
+ * Une plateforme et ce qui la guide : un monte-charge entre quatre mâts (dans la tour, une
+ * cabine d'ascenseur), un chariot sur ses rails, ou une nacelle au bout de ses câbles. Elle part vers -z ; son bloc, lui, reste d'équerre avec la grille.
  */
-export function platform({ style, way }: MoverSpot): Piece {
+export function platform({ style, way, hung }: MoverSpot): Piece {
   const palette = paletteOf(style);
   const far = Math.hypot(way[0], way[2]);
   const lifts = far < UPRIGHT;
   const heading = headingOf({ way });
   // (son bloc ne tourne pas : seuls le plateau d'un quart de tour, et ses rails, le font)
   const quarter = Math.round(heading / (Math.PI / 2)) * (Math.PI / 2);
+  const boxed = lifts && style === "tower";
   const guide = lifts
-    ? masts(palette, way[1])
-    : turned(rails(palette, far, way[1]), "y", heading);
+    ? masts(palette, way[1], boxed ? CABIN + 0.15 : ABOVE)
+    : hung === undefined
+      ? turned(rails(palette, far, way[1]), "y", heading)
+      : join();
+  const more = boxed ? [cabin(palette)] : hung ? [cables(palette, hung)] : [];
   return {
-    limbs: [guide, turned(deck(palette, lifts), "y", quarter)],
+    limbs: [guide, turned(join(deck(palette, lifts), ...more), "y", quarter)],
   };
 }

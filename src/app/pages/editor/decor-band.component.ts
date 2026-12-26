@@ -4,11 +4,14 @@ import {
   computed,
   inject,
   output,
+  signal,
 } from "@angular/core";
 import { LOTS, type Lot } from "../../craft/lots";
 import { OBJECTS, type ObjectSpec } from "../../craft/objects";
 import { DecorState, type Shelf } from "./decor-state";
 import { EditorState } from "./editor-state";
+import { EraPickerComponent } from "./era-picker.component";
+import { EraState } from "./era-state";
 
 const SHELVES: readonly { readonly id: Shelf; readonly name: string }[] = [
   { id: "lots", name: "Lots" },
@@ -22,6 +25,7 @@ const SHELVES: readonly { readonly id: Shelf; readonly name: string }[] = [
 /** Les objets à poser, rangés par familles ; un lot en pose plusieurs d'un coup */
 @Component({
   selector: "app-decor-band",
+  imports: [EraPickerComponent],
   template: `
     <div class="shelves" role="group" aria-label="Familles">
       @for (one of shelves(); track one.id) {
@@ -36,6 +40,7 @@ const SHELVES: readonly { readonly id: Shelf; readonly name: string }[] = [
       }
     </div>
     <div class="goods">
+      <app-era-picker [(era)]="shop.era" [(open)]="choosing" />
       @for (one of goods(); track one.id) {
         <button
           class="cut"
@@ -123,6 +128,8 @@ const SHELVES: readonly { readonly id: Shelf; readonly name: string }[] = [
 export class DecorBandComponent {
   protected readonly state = inject(EditorState);
   protected readonly decor = inject(DecorState);
+  protected readonly shop = inject(EraState);
+  protected readonly choosing = signal(false);
   readonly taken = output<ObjectSpec | Lot>();
 
   /** (un objet ne se remplace pas par un lot) */
@@ -130,10 +137,12 @@ export class DecorBandComponent {
     this.decor.swapping() ? SHELVES.slice(1) : SHELVES,
   );
   protected readonly goods = computed((): readonly (ObjectSpec | Lot)[] => {
-    const shelf = this.decor.shelf();
-    return shelf === "lots"
-      ? LOTS
-      : OBJECTS.filter(({ family }) => family === shelf);
+    const [shelf, { mine }] = [this.decor.shelf(), this.shop];
+    return this.choosing()
+      ? []
+      : shelf === "lots"
+        ? LOTS.filter(mine)
+        : OBJECTS.filter((one) => one.family === shelf && mine(one));
   });
   protected readonly folder = computed(() =>
     this.decor.shelf() === "lots" ? "lots" : "objets",

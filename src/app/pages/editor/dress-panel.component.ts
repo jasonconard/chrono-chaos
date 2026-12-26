@@ -3,12 +3,17 @@ import {
   Component,
   computed,
   inject,
+  linkedSignal,
   signal,
+  untracked,
 } from "@angular/core";
-import type { Part } from "../../craft/blueprint";
+import type { Era, Part } from "../../craft/blueprint";
 import { DRESSES, FINISHES, type Paint } from "../../craft/dresses";
+import { eraIn } from "../../craft/sheets";
 import { setDress, setFinish } from "../../craft/tune";
 import { EditorState } from "./editor-state";
+import { EraPickerComponent } from "./era-picker.component";
+import { eraOf } from "./era-state";
 import { SwatchComponent } from "./swatch.component";
 
 type Tab = "mood" | Part;
@@ -31,7 +36,7 @@ const BANDS = {
 /** Les matières d'une salle : une ambiance toute faite, ou partie par partie */
 @Component({
   selector: "app-dress-panel",
-  imports: [SwatchComponent],
+  imports: [EraPickerComponent, SwatchComponent],
   template: `
     <div class="options" role="group" aria-label="Ce qu’on habille">
       @for (one of tabs; track one.id) {
@@ -46,6 +51,7 @@ const BANDS = {
       }
     </div>
     <div class="tiles">
+      <app-era-picker [(era)]="era" [(open)]="choosing" />
       @for (one of choices(); track one.id) {
         <button
           class="cut"
@@ -66,19 +72,31 @@ export class DressPanelComponent {
   private readonly state = inject(EditorState);
   protected readonly tabs = TABS;
   protected readonly tab = signal<Tab>("mood");
+  /** Celui de la salle choisie ; une finition peut venir d'un autre */
+  protected readonly era = linkedSignal<number | undefined, Era>({
+    source: () => this.state.built()?.at,
+    computation: () => {
+      const hall = untracked(this.state.hall);
+      return hall ? eraOf(hall) : "town";
+    },
+  });
+  protected readonly choosing = signal(false);
   protected readonly choices = computed(() => {
-    const tab = this.tab();
+    const [tab, era] = [this.tab(), this.era()];
+    if (this.choosing()) {
+      return [];
+    }
     const bands: readonly (keyof (typeof DRESSES)[string]["paints"])[] =
       BANDS[tab];
-    return Object.entries(tab === "mood" ? DRESSES : FINISHES[tab]).map(
-      ([id, { name, paints }]) => ({
+    return Object.entries(tab === "mood" ? DRESSES : FINISHES[tab])
+      .filter(([id]) => eraIn(id) === era)
+      .map(([id, { name, paints }]) => ({
         ...{ id, name },
         paints: bands.flatMap((band): Paint[] => {
           const paint = paints[band];
           return paint ? [paint] : [];
         }),
-      }),
-    );
+      }));
   });
   /** Ce que porte la salle ; rien de coché si une partie a été changée depuis */
   protected readonly worn = computed(() => {

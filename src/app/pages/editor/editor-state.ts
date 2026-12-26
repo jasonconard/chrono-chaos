@@ -248,6 +248,8 @@ export class EditorState {
         : `${count} passages s’ouvriront ici`;
   });
 
+  /** Change à chaque carte ouverte */
+  readonly opened = signal(0);
   /** Les triangles de la carte affichée, puis de celle qui est enregistrée */
   private readonly weight = signal(0);
   private readonly load = signal(0);
@@ -294,6 +296,7 @@ export class EditorState {
     this.history.set(session?.history ?? NOTHING);
     this.level.set(session?.level ?? 0);
     this.view.set(session?.view ?? null);
+    this.opened.update((count) => count + 1);
     return true;
   }
 

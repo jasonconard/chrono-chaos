@@ -31,6 +31,8 @@ export interface MoverSpot {
   readonly max: Block["max"];
   /** Pour une plateforme : de combien elle se déplace, jusqu'à son arrivée (m) */
   readonly way: readonly [x: number, y: number, z: number];
+  /** Pour une nacelle : de combien montent ses câbles ; sans eux, des rails ou des mâts (m) */
+  readonly hung?: number;
   /** Pour une porte : l'axe du mur. Elle monte dans son linteau */
   readonly along?: "x" | "z";
   /** Pour une porte : vers où elle regarde, le dos à sa salle (rad) */
