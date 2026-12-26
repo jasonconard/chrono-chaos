@@ -58,6 +58,7 @@ interface Thing { readonly text?: string } // ce qui est écrit sur une pancarte
 - Sur place, sans se battre. Un tir proche les fait réagir : on s'envole, on se baisse.
 - Les balles les traversent. On ne marche pas à travers les gens.
 - 8 personnes et 24 bêtes au plus ; la jauge les compte.
+- Fait : `craft/extras.ts`, `craft/startle.ts`, `craft/flyway.ts`, `render/extras/`, `game/extras-show.ts`, `design/kit/vie.py` ; carte d'essai `vie`.
 - Pas dans les cartes au hasard.
 
 ## Contraintes

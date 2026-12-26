@@ -9,6 +9,7 @@ import {
   Texture,
   Vector3,
 } from "three/webgpu";
+import { uniform } from "three/tsl";
 import { BEASTS } from "../../craft/extras";
 import type { Extra } from "../../craft/extras-at";
 import { Nerves } from "../../craft/startle";
@@ -174,6 +175,24 @@ describe("les figurants d'une carte", () => {
     expect(bodies(view)).toHaveLength(2);
     // (celui d'en dessous est dans l'ombre)
     expect(low!.material).not.toBe(bodies(view)[1]!.material);
+  });
+
+  it("les bêtes prennent la lumière de la carte, puis celle qu'on a refaite", async () => {
+    const { load } = files();
+    const power = [uniform(1), uniform(1), uniform(1), uniform(1)] as const;
+    const old = { at: vi.fn() };
+    const view = new ExtrasView(new Wardrobe(load), {
+      glow: { nearby: old, power, bright: 1 },
+    });
+    view.show([beast("chat", { x: 3 })]);
+    await settled();
+    expect(old.at).toHaveBeenCalledWith(3, 0.25, 0, expect.anything());
+    old.at.mockClear();
+    const fresh = { at: vi.fn() };
+    view.soak(fresh);
+    view.show([beast("chat", { x: 5 })]);
+    expect(fresh.at).toHaveBeenLastCalledWith(5, 0.25, 0, expect.anything());
+    expect(old.at).not.toHaveBeenCalled();
   });
 
   it("libère tout, même ce qui arrive trop tard", async () => {

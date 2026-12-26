@@ -1,6 +1,7 @@
 import { type Blueprint, type Hall, type Mound, STOREY } from "./blueprint";
 import { readKit } from "./kit";
 import { kitOnDisk } from "./kit-on-disk";
+import { weightOf } from "./extras";
 import { fixturesOf } from "./fixtures";
 import { Lattice } from "./lattice";
 import { DROP, GONE } from "./caps";
@@ -256,7 +257,12 @@ describe("la maquette", () => {
       const all = weld(placePieces(lattice, true), kit);
       const { ground, rock } = landOf(lattice);
       const zones = [...all, ground, ...(rock ? [rock] : [])];
-      const real = zones.reduce((sum, { index }) => sum + index.length / 3, 0);
+      const welded = zones.reduce(
+        (sum, { index }) => sum + index.length / 3,
+        0,
+      );
+      // (les figurants ne sont pas soudés, mais ils pèsent)
+      const real = welded + weightOf(sample);
       const { triangles } = modelOf(sample, kit, { level: 0, roofs: false });
       expect(Math.abs(triangles / real - 1)).toBeLessThan(0.05);
     }
