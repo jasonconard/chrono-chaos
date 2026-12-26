@@ -345,10 +345,10 @@ export class Lattice {
       each(hall, (i, j) => {
         covered ||= this.cells.has(this.key(level + tall, i, j));
       });
+      // (une cour garde son ciel : ce qui la surplombe n'y fait pas un plafond entier)
+      const own = topOf(hall);
       const top =
-        hall.top === "open" || hall.top === "flat" || !covered
-          ? topOf(hall)
-          : "terrace";
+        own === "open" || hall.top === "flat" || !covered ? own : "terrace";
       return { ...hall, level, tall, top };
     });
     const roofs: Built[] = [];

@@ -181,6 +181,8 @@ describe("une nouvelle carte", () => {
   });
 
   it("copie une carte du jeu, même sans avoir rien créé", async () => {
+    // (déjà chargée : le premier téléchargement d'une copie peut prendre son temps)
+    const town = await COPIES.town();
     const { shelf, go, page, press } = await show(saved("a", "Le Bar"));
     await press("Copier une carte");
     const names = [...page.querySelectorAll(".mine button")].map((one) =>
@@ -198,7 +200,7 @@ describe("une nouvelle carte", () => {
       ({ name }) => name === "Trou-les-Mouches bis",
     )!;
     expect(copy.plan!.name).toBe(copy.name);
-    expect(copy.plan!.halls).toEqual((await COPIES.town()).halls);
+    expect(copy.plan!.halls).toEqual(town.halls);
     expect(copy.origin).toBeUndefined();
     expect(go).toHaveBeenLastCalledWith(["/editeur"], {
       ...{ queryParams: { id: copy.id }, replaceUrl: true },

@@ -106,6 +106,17 @@ describe("les étages", () => {
     expect(lattice.roofed(1, 3, 4)).toBe(true);
   });
 
+  it("laisse une cour à ciel ouvert là où le balcon ne passe pas", () => {
+    const yard = room(2, 2, 8, 6, { dress: "castle/court" });
+    const lattice = plan([yard, room(2, 2, 3, 6, { level: 1 })]);
+    expect(lattice.roofed(0, 3, 4)).toBe(true);
+    expect(lattice.roofed(0, 7, 4)).toBe(false);
+    expect(lattice.cell(1, 7, 4)).toBeNull();
+    // (celle qu'on veut en terrasse le reste)
+    const deck = plan([{ ...yard, top: "terrace" }]);
+    expect(deck.roofed(0, 7, 4)).toBe(true);
+  });
+
   it("laisse un grand hall ouvert sur deux étages, sans plancher au milieu", () => {
     const lattice = plan([
       room(2, 2, 8, 6, { tall: 2 }),
