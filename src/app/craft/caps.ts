@@ -1,5 +1,5 @@
 import { FREE_WALL, HALF } from "./blueprint";
-import { DRESSES } from "./dresses";
+import { DRESSES, type Dress } from "./dresses";
 import type { Kit, KitPart } from "./kit";
 
 /**
@@ -17,6 +17,14 @@ export const LOW = 1.1;
 
 /** Un mur coupé montre du bois sombre, quel que soit l'habillage */
 export const RAW = DRESSES["saloon"]!;
+/** Dans la tour, du béton gris */
+const GREY: Dress = {
+  ...DRESSES["tower/stairwell"]!,
+  paints: { beam: ["tower/concrete", "#77828f"] },
+};
+/** Ce que montre un mur entre ces deux salles, une fois coupé */
+export const rawOf = (...dresses: readonly (Dress | null)[]): Dress =>
+  dresses.some((one) => one?.era === "tower") ? GREY : RAW;
 
 type Point = readonly [x: number, y: number, z: number];
 

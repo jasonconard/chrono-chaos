@@ -24,7 +24,7 @@ import {
   shiftOf,
   solidEnd,
 } from "./build-room";
-import { DROP, GONE, LOW, RAW } from "./caps";
+import { DROP, GONE, LOW, rawOf } from "./caps";
 import { leavesOf } from "./doors";
 import { type Dress, dressOf, onRoof } from "./dresses";
 import { LAMPS } from "./lamps";
@@ -297,10 +297,32 @@ class Placer {
     if (this.cut === null || held) {
       return {};
     }
-    this.put("coupe-coin", i, level * STOREY + LOW, j, 0, RAW, {
-      scale: [0.57, 1, 0.57],
-    });
+    this.put(
+      "coupe-coin",
+      i,
+      level * STOREY + LOW,
+      j,
+      0,
+      this.raw(level, i, j),
+      {
+        scale: [0.57, 1, 0.57],
+      },
+    );
     return { clip: [below(LOW)] };
+  }
+
+  private dressIn(cell: Cell | null): Dress | null {
+    const hall = cell && this.lattice.halls[cell.hall];
+    return hall ? dressOf(hall) : null;
+  }
+
+  /** Ce que montre un mur coupé à ce point */
+  private raw(level: number, i: number, j: number): Dress {
+    return rawOf(
+      ...QUARTERS.map(({ dx, dz }) =>
+        this.dressIn(this.lattice.cell(level, i + dx, j + dz)),
+      ),
+    );
   }
 
   /** Les murs qui arrivent à ce point */
@@ -329,6 +351,7 @@ class Placer {
   /** Le dessus d'un mètre de mur, ou d'une ouverture : celui-ci part avec son linteau */
   private lid(level: number, axis: Axis, i: number, j: number): void {
     const { kind, ...edge } = this.lattice.edge(level, axis, i, j);
+    const raw = rawOf(...[edge.a, edge.b].map((one) => this.dressIn(one)));
     const flag = kind === "wall" ? DROP : GONE;
     const sides =
       level === this.cut ? sidesOf(axis, { kind, ...edge }) | flag : 0;
@@ -337,7 +360,7 @@ class Placer {
       ([ti, tj]) => this.corner(level, ti!, tj!),
     );
     const [left, right] = axis === "x" ? ends : ends.reverse();
-    this.put("coupe", x, level * STOREY + FREE_WALL, z, turn, RAW, {
+    this.put("coupe", x, level * STOREY + FREE_WALL, z, turn, raw, {
       sides,
       clip: [
         ...(left ? [LEFT] : []),
@@ -362,12 +385,13 @@ class Placer {
     const kinds = new Set(this.arms(level, i, j).map(({ sides }) => sides));
     const shown = level === this.cut;
     const y = level * STOREY;
+    const raw = this.raw(level, i, j);
     for (const sides of kinds) {
-      this.put("coupe-coin", i, y + FREE_WALL, j, 0, RAW, {
+      this.put("coupe-coin", i, y + FREE_WALL, j, 0, raw, {
         sides: shown ? sides | DROP : 0,
       });
       if (shown && kinds.size > 1) {
-        this.put("coupe-bout", i, y, j, 0, RAW, { sides });
+        this.put("coupe-bout", i, y, j, 0, raw, { sides });
       }
     }
   }
