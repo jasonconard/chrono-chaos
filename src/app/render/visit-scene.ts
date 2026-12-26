@@ -1,5 +1,5 @@
 import { type Object3D, PerspectiveCamera } from "three/webgpu";
-import type { Blueprint, Thing } from "../craft/blueprint";
+import type { Blueprint, Era, Thing } from "../craft/blueprint";
 import { breaks } from "../craft/breakables";
 import { fixturesIn } from "../craft/fixtures";
 import type { Craft } from "../game/craft";
@@ -64,10 +64,12 @@ export class VisitScene {
   static async open(
     craft: Craft,
     shift: readonly [number, number],
+    /** Des univers en plus des siens, pour y poser autre chose */
+    eras: readonly Era[] = [],
   ): Promise<VisitScene> {
     // (les armes ne se chargent que s'il y en a à montrer)
     const [view, arsenal] = await Promise.all([
-      CraftView.load(craft),
+      CraftView.load(craft, eras),
       craft.plan.arms.length > 0
         ? Arsenal.load("assets/weapons/arsenal.glb")
         : null,

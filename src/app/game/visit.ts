@@ -1,9 +1,10 @@
-import type { Blueprint, Thing } from "../craft/blueprint";
+import type { Blueprint, Era, Thing } from "../craft/blueprint";
 import { shiftOf } from "../craft/build-room";
 import { landing } from "../craft/landing";
 import { Lattice } from "../craft/lattice";
 import type { Spot } from "../craft/pick";
 import { latticeFor } from "../craft/retouch";
+import { erasOf, joined } from "../craft/sheets";
 import { Sight } from "../craft/sight";
 import type { Baked } from "../craft/workshop";
 import { Sounds } from "../audio/sounds";
@@ -120,8 +121,13 @@ export class Visit implements Visitor {
   /** La carte dont la lumière est là, ou en cours de calcul */
   private lit: Blueprint;
   private lighting: Promise<Baked | null> = Promise.resolve(null);
-  /** La carte qu'on rouvre tout entière */
-  private reopening: Blueprint | null = null;
+  /** La carte qu'on rouvre tout entière, et ses univers */
+  private reopening: {
+    readonly plan: Blueprint;
+    readonly eras: readonly Era[];
+  } | null = null;
+  /** Les univers prêts à servir : il s'en ajoute, mais aucun ne part avant la fin */
+  private eras: readonly Era[];
   private roaming = true;
   private last: number | null = null;
   private since = 0;
@@ -143,6 +149,7 @@ export class Visit implements Visitor {
     const { surface, canvas, settings, onStick, wish } = options;
     this.wish = wish;
     this.lit = craft.plan;
+    this.eras = scene.view.baked.made.layout.eras;
     this.walker = new Walker(ground, start);
     this.mouse = new KeyboardMouseSource(surface, () => this.tell());
     this.controls = new Controls(
@@ -200,6 +207,8 @@ export class Visit implements Visitor {
   show(wish: Wish): void {
     this.wish = wish;
     const { seen, held, marks, saved } = wish;
+    const things = [...(seen.things ?? []), ...held];
+    this.eras = joined(this.eras, [...erasOf(saved), ...erasOf({ things })]);
     const lattice = latticeFor(seen, this.lattice);
     const { id, plan } = this.craft;
     const craft =
@@ -267,7 +276,7 @@ export class Visit implements Visitor {
   /** Refait la lumière de cette carte, puis la montre */
   private async brighten(plan: Blueprint): Promise<Baked | null> {
     try {
-      const baked = await this.relight.ask(plan);
+      const baked = await this.relight.ask(plan, this.eras);
       if (baked && !this.gone && this.lit === plan) {
         this.scene.view.renew(baked);
       }
@@ -279,17 +288,21 @@ export class Visit implements Visitor {
     }
   }
 
-  /** Une salle est revenue ou partie : toute la carte se rouvre, et l'on reste où l'on est */
+  /**
+   * Une salle est revenue ou partie, ou un objet vient d'un autre univers : toute la carte se
+   * rouvre, et l'on reste où l'on est
+   */
   private async reopen(plan: Blueprint): Promise<void> {
-    if (this.reopening === plan) {
+    const { eras } = this;
+    if (this.reopening?.plan === plan && this.reopening.eras === eras) {
       return;
     }
-    this.reopening = plan;
+    const mine = (this.reopening = { plan, eras });
     this.lit = plan;
     this.options.onWait(true);
-    const over = () => this.gone || this.reopening !== plan;
+    const over = () => this.gone || this.reopening !== mine;
     try {
-      const baked = await this.relight.ask(plan);
+      const baked = await this.relight.ask(plan, eras);
       if (!baked || over()) {
         return;
       }
@@ -297,7 +310,7 @@ export class Visit implements Visitor {
       const craft = showCraft(this.craft.id, plan, baked, lattice);
       const shift = shiftOf(lattice);
       const [ox, oz] = shiftOf(this.lattice);
-      const scene = await VisitScene.open(craft, shift);
+      const scene = await VisitScene.open(craft, shift, eras);
       if (over()) {
         scene.dispose();
         return;

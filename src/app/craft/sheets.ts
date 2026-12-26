@@ -106,6 +106,15 @@ export function isLitAt(px: number, py: number, layout: Layout): boolean {
 export const covers = ({ at }: Layout, eras: readonly Era[]): boolean =>
   eras.every((era) => at[era] || !KITS[era]);
 
+/** Ces univers et ceux-là, toujours dans le même ordre ; le même tableau si rien ne s'ajoute */
+export function joined(
+  eras: readonly Era[],
+  more: readonly Era[],
+): readonly Era[] {
+  const all = new Set([...eras, ...more]);
+  return all.size > eras.length ? ERAS.filter((era) => all.has(era)) : eras;
+}
+
 /** Les univers dont une carte a besoin ; le western d'abord, toujours là */
 export function erasOf({
   halls = [],

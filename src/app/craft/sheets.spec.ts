@@ -2,7 +2,15 @@ import type { Blueprint, Era } from "./blueprint";
 import { ERAS } from "./blueprint";
 import { SHEET } from "./cells";
 import { SAMPLES } from "./samples";
-import { MOST, type Sheet, cellAt, eraIn, erasOf, layoutOf } from "./sheets";
+import {
+  MOST,
+  type Sheet,
+  cellAt,
+  eraIn,
+  erasOf,
+  joined,
+  layoutOf,
+} from "./sheets";
 
 const sheet = (high: number): Sheet => ({
   high,
@@ -60,6 +68,13 @@ describe("les planches de plusieurs univers, réunies en une image", () => {
     // (une matière inconnue, ou d'un univers absent : le bois du western)
     expect(cellAt("castle/rien", layout, SIX)).toEqual([0, 0]);
     expect(cellAt("tower/bois", layout, SIX)).toEqual([0, 0]);
+  });
+
+  it("en ajoute, sans jamais en retirer ni changer pour rien", () => {
+    const two = joined(["town"], ["tower", "town"]);
+    expect(two).toEqual(["town", "tower"]);
+    expect(joined(two, ["town"])).toBe(two);
+    expect(joined(two, ["castle"])).toEqual(["town", "castle", "tower"]);
   });
 
   it("lit l'univers d'une pièce dans son nom", () => {
