@@ -1,4 +1,5 @@
 import { type Blueprint, HALF, type Hall, STOREY } from "./blueprint";
+import { DRESSES } from "./dresses";
 import { Lattice } from "./lattice";
 import { placePieces } from "./place-pieces";
 import { spin } from "./thing-box";
@@ -57,6 +58,28 @@ describe("les pièces à poser", () => {
       const caps = made.filter(({ piece }) => piece.startsWith("chaperon"));
       expect(caps, rim).toEqual([]);
     }
+  });
+
+  it("habille un escalier comme sa salle ; en plein terrain, comme son palier", () => {
+    const landing = { x: 8, z: 2, w: 2, d: 2, level: 1, dress: "alley/roof" };
+    const dressed = (...halls: Hall[]) => {
+      // (du nord et de l'ouest vers le palier, et un dernier qui ne mène nulle part)
+      const flights = [
+        { x: 8, z: 4, to: "n" },
+        { x: 2, z: 2, to: "e" },
+        { x: 0, z: 4, to: "s" },
+      ] as const;
+      const made = placePieces(new Lattice(plan(halls, { ground, flights })));
+      return made
+        .filter(({ piece }) => piece === "escalier")
+        .map(({ dress }) => dress);
+    };
+    const [saloon, iron, bank] = [
+      ...[DRESSES["saloon"], DRESSES["alley/roof"], DRESSES["alley/bank"]],
+    ];
+    expect(dressed(landing)).toEqual([iron, iron, saloon]);
+    const house = { ...room, w: 6, d: 8, dress: "alley/bank" };
+    expect(dressed(house, landing)).toEqual([iron, bank, bank]);
   });
 
   it("ferme une maison au-dessus d'un mur sans toit, qui s'arrête plus bas qu'elle", () => {

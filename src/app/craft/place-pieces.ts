@@ -467,15 +467,19 @@ class Placer {
     return !hall || !!hall.roof || !!dressOf(hall).outside;
   }
 
-  /** L'habillage d'une des salles qui touchent ce point */
-  private near(level: number, i: number, j: number): Dress {
+  /** Une des salles qui touchent ce point */
+  private around(level: number, i: number, j: number): Built | undefined {
     const cells = QUARTERS.map(({ dx, dz }) =>
       this.lattice.cell(level, i + dx, j + dz),
     );
     const inside = cells.find((cell) => !this.outdoors(cell));
     const some = inside ?? cells.find((cell) => this.hallOf(cell));
-    const hall = this.hallOf(some ?? null);
-    return hall ? dressOf(hall) : dressOf({ dress: "" });
+    return this.hallOf(some ?? null);
+  }
+
+  /** L'habillage d'une des salles qui touchent ce point */
+  private near(level: number, i: number, j: number): Dress {
+    return dressOf(this.around(level, i, j) ?? { dress: "" });
   }
 
   /** Rien n'arrête ce mur : ni plancher, ni toit, ni quoi que ce soit au-dessus */
@@ -1187,7 +1191,7 @@ class Placer {
 
   private flight(flight: NonNullable<Lattice["plan"]["flights"]>[number]) {
     const { to, level = 0 } = flight;
-    const { x, z } = flightRect(flight);
+    const { x, z, w, d } = flightRect(flight);
     const { wide, long } = FLIGHT;
     const y = level * STOREY;
     const [px, pz, turn] = (
@@ -1200,7 +1204,16 @@ class Placer {
     )[to];
     const [one, two] = flightSides(this.lattice, flight);
     const [west, east] = to === "n" || to === "e" ? [one, two] : [two, one];
-    const dress = this.near(level, x + 1, z + 1);
+    // Comme la salle où il est ; en plein terrain, comme le palier où il arrive
+    const [i, j] = {
+      n: [x + 1, z] as const,
+      s: [x + 1, z + d] as const,
+      w: [x, z + 1] as const,
+      e: [x + w, z + 1] as const,
+    }[to];
+    const hall =
+      this.around(level, x + 1, z + 1) ?? this.around(level + 1, i, j);
+    const dress = dressOf(hall ?? { dress: "" });
     this.put("escalier", px, y, pz, turn, dress);
     if (!west) {
       this.put("rampe-o", px, y, pz, turn, dress);
