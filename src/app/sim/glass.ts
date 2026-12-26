@@ -13,6 +13,8 @@ export interface PaneSpot {
   readonly firm?: true;
   /** Un grand carreau, sans petits bois */
   readonly bare?: true;
+  /** Au château : des losanges de plomb, ou un vitrail de couleur */
+  readonly look?: "lead" | "stain";
   /** Éclate au passage d'un joueur (haunt.ts) : vers où la bête bondit, en travers */
   readonly haunt?: -1 | 1;
 }

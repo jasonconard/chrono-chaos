@@ -15,6 +15,7 @@ import {
 } from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Pane } from "../sim/glass";
+import { STAINS, leadedSheet, stainedSheet } from "./stained-glass";
 
 /** Éclats par vitre, et combien peuvent voler en même temps */
 const BURST = 34;
@@ -23,6 +24,17 @@ const LIFE = 1.1;
 const GRAVITY = 9;
 const GLASS = new Color("#e4f4f4");
 const WOOD = new Color("#f0dfbd");
+const DARK = new Color("#2c2c34");
+
+/** Une fenêtre à petits bois, une grande baie, et celles du château (stained-glass.ts) */
+const KINDS = ["window", "bay", "lead", "stain"] as const;
+type Kind = (typeof KINDS)[number];
+const FIVE = Array.from({ length: 5 }, () => GLASS);
+/** Les éclats de chacune : un sur six est du bois, ou du plomb */
+const SHARD_TONES: Readonly<Record<Kind, readonly Color[]>> = {
+  ...{ window: [WOOD, ...FIVE], bay: [GLASS], lead: [DARK, ...FIVE] },
+  stain: STAINS.map((hex) => new Color(hex)),
+};
 
 interface Shard {
   readonly at: Vector3;
@@ -39,7 +51,7 @@ interface Batch {
 }
 
 /**
- * Les vitres : un maillage pour celles à petits bois, un pour les grandes baies. Un autre
+ * Les vitres : un maillage par sorte, les fenêtres à petits bois, les grandes baies… Un autre
  * pour les éclats, dessiné seulement quand il en vole.
  */
 export class GlassView {
@@ -57,11 +69,9 @@ export class GlassView {
     private readonly panes: readonly Pane[],
     private readonly bare = false,
   ) {
-    this.sheets = [false, true].flatMap((plain) => {
-      const ranks = [...panes.keys()].filter((at) => this.plain(at) === plain);
-      return ranks.length > 0
-        ? { mesh: batch(plain, ranks.length), ranks }
-        : [];
+    this.sheets = KINDS.flatMap((kind) => {
+      const ranks = [...panes.keys()].filter((at) => this.kindOf(at) === kind);
+      return ranks.length > 0 ? { mesh: batch(kind, ranks.length), ranks } : [];
     });
     this.bits = new InstancedMesh(
       // (des triangles, plus longs que larges)
@@ -104,19 +114,20 @@ export class GlassView {
     }
   }
 
-  private plain(at: number): boolean {
-    return this.bare || !!this.panes[at]!.bare;
+  private kindOf(at: number): Kind {
+    const { look, bare } = this.panes[at]!;
+    return look ?? (this.bare || bare ? "bay" : "window");
   }
 
   /** `dx`, `dz` : le sens du coup */
   burst(at: number, dx: number, dz: number): void {
     this.show();
     const { x, y, z, along, wide, high } = this.panes[at]!;
-    const plain = this.plain(at);
+    const tones = SHARD_TONES[this.kindOf(at)];
     const any = (size: number) => (Math.random() - 0.5) * size;
     for (let i = 0; i < BURST; i++) {
       const shard = this.shards[this.next]!;
-      this.bits.setColorAt(this.next, i % 6 === 0 && !plain ? WOOD : GLASS);
+      this.bits.setColorAt(this.next, tones[i % tones.length]!);
       this.next = (this.next + 1) % SHARDS;
       const side = any(wide);
       shard.at.set(
@@ -157,15 +168,23 @@ export class GlassView {
   }
 }
 
-const batch = (bare: boolean, count: number): InstancedMesh =>
-  new InstancedMesh(
-    sheet(bare),
-    new MeshLambertMaterial({
-      ...{ vertexColors: true, transparent: true, depthWrite: false },
-      ...{ side: DoubleSide, forceSinglePass: true },
-    }),
-    count,
-  );
+const SHEETS: Readonly<Record<Kind, () => BufferGeometry>> = {
+  ...{ window: () => sheet(false), bay: () => sheet(true) },
+  ...{ lead: leadedSheet, stain: stainedSheet },
+};
+
+function batch(kind: Kind, count: number): InstancedMesh {
+  const look = {
+    ...{ vertexColors: true, transparent: true, depthWrite: false },
+    ...{ side: DoubleSide, forceSinglePass: true },
+  };
+  // (un vitrail luit de lui-même : dedans, on n'en verrait que le côté à l'ombre)
+  const material =
+    kind === "stain"
+      ? new MeshBasicMaterial(look)
+      : new MeshLambertMaterial(look);
+  return new InstancedMesh(SHEETS[kind](), material, count);
+}
 
 /** Un carreau de 1 m : le verre, deux reflets en biais, et la croix de bois */
 function sheet(bare: boolean): BufferGeometry {

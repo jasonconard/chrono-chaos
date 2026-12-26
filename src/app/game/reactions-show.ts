@@ -5,6 +5,7 @@ import type { Sounds } from "../audio/sounds";
 import { type Reactive, type ReactionKind, touched } from "../craft/reactions";
 import { disposeTree } from "../render/dispose";
 import type { Effects } from "../render/effects";
+import { Bits, RECIPES } from "../render/reactions/bits";
 import { DeadScreens } from "../render/reactions/dead-screens";
 import { FlyingSheets } from "../render/reactions/flying-sheets";
 import { Leaks } from "../render/reactions/leaks";
@@ -33,6 +34,7 @@ const SPARKS = ["#9fe0ff", "#dff3f7", "#ffd98a"] as const;
 export class ReactionsShow {
   readonly root = new Group();
   private readonly views: Readonly<Record<ReactionKind, Reaction>>;
+  private readonly list: readonly Reaction[];
   private readonly light = new Color();
   private readonly spot = new Vector3();
 
@@ -47,8 +49,13 @@ export class ReactionsShow {
       leak: new Leaks(all, (at, force) => this.play(at, "leak", force * 0.8)),
       sheets: new FlyingSheets(all),
       ring: new Rings(all, (at) => this.play(at, "ring", 0.9)),
+      ...{ clang: new Bits(all, RECIPES.clang) },
+      ...{ cluck: new Bits(all, RECIPES.cluck) },
+      ...{ brew: new Bits(all, RECIPES.brew) },
+      ...{ ghost: new Bits(all, RECIPES.ghost) },
     };
-    for (const { root } of Object.values(this.views)) {
+    this.list = Object.values(this.views);
+    for (const { root } of this.list) {
       this.root.add(root);
     }
   }
@@ -71,16 +78,14 @@ export class ReactionsShow {
   }
 
   update(dt: number): void {
-    const { screen, leak, sheets, ring } = this.views;
-    screen.update(dt);
-    leak.update(dt);
-    sheets.update(dt);
-    ring.update(dt);
+    for (const view of this.list) {
+      view.update(dt);
+    }
   }
 
   /** Une nouvelle partie : les écrans se rallument, tout le reste s'arrête */
   reset(): void {
-    Object.values(this.views).forEach((view) => view.clear());
+    this.list.forEach((view) => view.clear());
   }
 
   dispose(): void {
@@ -99,6 +104,13 @@ export class ReactionsShow {
         return effects.splash(spot.x, spot.y, spot.z, false);
       case "sheets":
         return this.play(at, "copies", 0.9);
+      case "clang":
+        effects.splat(spot, SPARKS[2]);
+        return this.play(at, "clang", 1);
+      case "cluck":
+      case "brew":
+      case "ghost":
+        return this.play(at, kind, 0.9);
       case "ring":
         return;
     }

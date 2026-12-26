@@ -33,6 +33,37 @@ describe("les vitres à l'écran", () => {
     expect(sheetsOf(new GlassView([pane(0), pane(2)], true))).toHaveLength(1);
   });
 
+  it("un vitrail a ses couleurs, et une fenêtre du château ses plombs", () => {
+    const view = new GlassView([
+      ...[pane(0), pane(2, { look: "lead" })],
+      ...[pane(4, { bare: true, look: "stain" }), pane(6, { look: "lead" })],
+    ]);
+    const sheets = sheetsOf(view);
+    expect(sheets.map(({ count }) => count)).toEqual([1, 2, 1]);
+    const hues = sheets.map(({ geometry }) => {
+      const color = geometry.getAttribute("color");
+      return new Set(
+        Array.from({ length: color.count }, (_, i) =>
+          [color.getX(i), color.getY(i), color.getZ(i)]
+            .map((v) => v.toFixed(2))
+            .join(),
+        ),
+      ).size;
+    });
+    expect(hues[2]).toBeGreaterThanOrEqual(6);
+    expect(hues[2]).toBeGreaterThan(hues[1]!);
+    // Ses éclats sont de toutes les couleurs
+    view.burst(2, 0, 1);
+    const bits = view.root.children.at(-1) as InstancedMesh;
+    const seen = new Set<string>();
+    for (let i = 0; i < 34; i++) {
+      const color = new Color();
+      bits.getColorAt(i, color);
+      seen.add(color.getHexString());
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(5);
+  });
+
   it("retire celle qui casse, et ses éclats n'ont pas de bois si elle n'en a pas", () => {
     const panes = [pane(0), pane(2, { bare: true })];
     const view = new GlassView(panes);

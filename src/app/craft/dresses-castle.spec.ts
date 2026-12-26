@@ -1,4 +1,5 @@
 import type { Blueprint, Hall } from "./blueprint";
+import { buildRoom } from "./build-room";
 import { CELLS_CASTLE } from "./cells-castle";
 import { DRESSES, FINISHES, type Slot, topOf } from "./dresses";
 import { CASTLE_DRESSES, CASTLE_FINISHES } from "./dresses-castle";
@@ -77,6 +78,26 @@ describe("les habillages du château", () => {
       }
     }
     expect([...bare]).toEqual([]);
+  });
+
+  it("des plombs aux fenêtres, et un vitrail dans chaque baie", () => {
+    const looks = (dress: string, facade?: string) => {
+      const walls: Hall["walls"] = {
+        ...{ n: [{ at: 1, kind: "window" }], s: [{ at: 1, kind: "curtain" }] },
+      };
+      const finish = facade ? { finish: { facade } } : {};
+      const { panes = [] } = buildRoom({
+        ...{ version: 1, name: "essai", spawns: [], arms: [] },
+        ground: { x: 0, z: 0, w: 14, d: 14 },
+        halls: [{ x: 4, z: 4, w: 4, d: 4, dress, walls, ...finish }],
+      });
+      return panes.map(({ look }) => look).sort();
+    };
+    expect(looks("castle/chapel")).toEqual(["lead", "stain"]);
+    expect(looks("saloon")).toEqual([undefined, undefined]);
+    expect(looks("tower/office", "castle/ashlar")).toEqual([
+      ...[undefined, undefined],
+    ]);
   });
 
   it("un toit pentu, sauf dehors ; et sa terrasse a des créneaux", () => {

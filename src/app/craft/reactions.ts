@@ -6,10 +6,13 @@ import { spin } from "./thing-box";
 
 /**
  * Ce qu'une balle déclenche dans un objet : un écran éclate et reste noir, une fontaine
- * fuit, une photocopieuse crache ses feuilles, un téléphone sonne. Rien n'en change le jeu,
+ * fuit, une photocopieuse crache ses feuilles, une armure perd ses boulons. Rien n'en change le jeu,
  * et rien ne passe par le réseau : chaque appareil le joue pour lui.
  */
-export type ReactionKind = "screen" | "leak" | "sheets" | "ring";
+export type ReactionKind =
+  | ("screen" | "leak" | "sheets" | "ring")
+  /** Au château : des boulons, des plumes, des bulles, et un fantôme qui s'envole */
+  | ("clang" | "cluck" | "brew" | "ghost");
 
 interface Trait {
   readonly kind: ReactionKind;
@@ -39,6 +42,15 @@ export const REACTIONS: Traits = {
   ],
   "tower/fontaine-eau": [{ kind: "leak" }],
   "tower/photocopieuse": [{ kind: "sheets" }],
+  "castle/armure-calecon": [{ kind: "clang" }],
+  "castle/trophee-poule": [
+    { kind: "cluck", box: [-0.34, -0.4, 0, 0.34, 0.4, 0.52] },
+  ],
+  "castle/oie": [{ kind: "cluck", box: [-0.3, 0, -0.23, 0.565, 1.04, 0.23] }],
+  "castle/fantome": [
+    { kind: "ghost", box: [-0.32, 0.23, 0, 0.32, 1.78, 0.25] },
+  ],
+  "castle/chaudron": [{ kind: "brew" }],
 };
 
 type Point = { readonly x: number; readonly y: number; readonly z: number };
