@@ -1,5 +1,12 @@
-import { button, jambs, leaf, playIn, roomOf } from "../sim/works.testing";
+import { DT, button, jambs, leaf, playIn, roomOf } from "../sim/works.testing";
 import { useHint } from "./use-hint";
+
+/** Un ordinateur en (0, 0) et sa caméra au loin */
+const at = { style: "tower", y: 0 } as const;
+const office = {
+  screens: [{ ...at, x: 0, z: 0, yaw: 0, cams: [] }],
+  cameras: [{ ...at, x: 6, y: 2.7, z: -6, yaw: 3 }],
+};
 
 describe("ce que dit le bouton d'action", () => {
   it("devant un bouton, une porte, et rien", () => {
@@ -24,5 +31,13 @@ describe("ce que dit le bouton d'action", () => {
     put({ x: 5, z: 1.2 });
     world.me.alive = false;
     expect(useHint(world)).toBeNull();
+  });
+
+  it("devant un ordinateur, puis assis", () => {
+    const { world, run, put } = playIn(roomOf(office));
+    put({ x: 0, z: 0.5 });
+    expect(useHint(world)).toBe("Caméras");
+    run(DT, { use: true });
+    expect(useHint(world)).toBe("Quitter");
   });
 });

@@ -3,6 +3,7 @@ import { clampPitch, eyeOf } from "../sim/player";
 import { vaulting } from "../sim/stance";
 import { createRng } from "../sim/rng";
 import { PlayerInput, World, WorldEvent, stepWorld } from "../sim/world";
+import { SCREEN, lensOf, screenOf } from "../sim/screens";
 import { holdAim } from "../sim/turret";
 import { FIGHT } from "../sim/fighter";
 import { AimKick } from "./aim-kick";
@@ -95,6 +96,11 @@ export class LocalPlayer {
     if (turret?.by === this.world.me) {
       holdAim(turret, input);
     }
+    const screen = screenOf(this.world, this.world.me);
+    if (screen) {
+      const { cameras } = this.world.works!;
+      holdAim(cameras[screen.cam]!.spot, input, SCREEN);
+    }
     // (retenus jusqu'au prochain pas de simulation)
     for (const key of HOLDS) {
       this.held[key] = actions[key];
@@ -134,7 +140,7 @@ export class LocalPlayer {
   view(alpha: number): Readonly<View> {
     const { before, out, input } = this;
     const { body } = this.world.me;
-    const eye = eyeOf(body, this.eye);
+    const eye = lensOf(this.world, this.world.me) ?? eyeOf(body, this.eye);
     out.x = before.x + (eye.x - before.x) * alpha;
     out.y = before.y + (eye.y - before.y) * alpha;
     out.z = before.z + (eye.z - before.z) * alpha;
@@ -186,6 +192,14 @@ export class LocalPlayer {
         this.kick.yaw.push(this.rng() < 0.5 ? -JOLT.side : JOLT.side);
       }
     }
+    if (event.type === "watch" && event.who === me) {
+      // (à l'écran d'une caméra, ou de retour devant l'ordinateur)
+      const screen = screenOf(this.world, me);
+      this.input.yaw = screen?.yaw ?? me.body.yaw;
+      this.input.pitch = screen?.pitch ?? 0;
+      this.kick.clear();
+      this.remember();
+    }
     if (event.type === "warp" && event.who === me) {
       // (il regarde vers la sortie, et la vue y est d'un coup)
       this.input.yaw = me.body.yaw;
@@ -195,6 +209,8 @@ export class LocalPlayer {
   };
 
   private remember(): void {
-    eyeOf(this.world.me.body, this.before);
+    const { me } = this.world;
+    const { x, y, z } = lensOf(this.world, me) ?? eyeOf(me.body, this.before);
+    Object.assign(this.before, { x, y, z });
   }
 }

@@ -1,14 +1,15 @@
 import { doorAt } from "../sim/doors";
 import { leafAt } from "../sim/movers";
 import { buttonAt } from "../sim/switches";
-import { manning, turretNear } from "../sim/turret";
+import { canWatch, seated } from "../sim/screens";
+import { turretNear } from "../sim/turret";
 import type { World } from "../sim/world";
 import type { HudState } from "./hud-state";
 
 /** Ce que ferait le bouton d'action, ici et maintenant, dans l'ordre de `act` (world.ts) */
 export function useHint(world: World): HudState["door"] {
   const { doors, me, works } = world;
-  if (manning(world, me)) {
+  if (seated(world, me)) {
     return "Quitter";
   }
   if (!me.alive) {
@@ -25,5 +26,8 @@ export function useHint(world: World): HudState["door"] {
   if (leaf >= 0) {
     return works!.movers[leaf]!.want ? "Fermer" : "Ouvrir";
   }
-  return turretNear(world, me) ? "Tourelle" : null;
+  if (turretNear(world, me)) {
+    return "Tourelle";
+  }
+  return canWatch(world, me) ? "Caméras" : null;
 }

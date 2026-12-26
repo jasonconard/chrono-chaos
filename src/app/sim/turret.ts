@@ -15,9 +15,13 @@ export interface TurretSpot {
 }
 
 /** Une mitrailleuse fixe. Une seule place, et un canon qui chauffe. */
-export interface Turret extends TurretSpot {
+export interface Turret extends TurretSpot, Gun {
   /** Allumée : sans fil, ou quand son déclencheur la commande */
   live: boolean;
+}
+
+/** L'arme d'un poste où l'on s'assoit : une tourelle, ou les caméras d'un ordinateur */
+export interface Gun {
   by: Fighter | null;
   /** Ses balles comptent ce qu'elle peut encore tirer avant de surchauffer */
   readonly weapon: Weapon;
@@ -78,14 +82,27 @@ export const turretNear = ({ turret }: Post, who: Fighter): boolean =>
   Math.abs(who.body.y - turret.y) < 0.6 &&
   Math.hypot(who.body.x - turret.x, who.body.z - turret.z) < TURRET.reach;
 
-export function mount(turret: Turret, who: Fighter): void {
-  turret.by = who;
-  turret.own = who.weapon;
+/** Il passe son arme pour celle du poste */
+export function take(gun: Gun, who: Fighter): void {
+  gun.by = who;
+  gun.own = who.weapon;
   // (l'arme rangée se détend)
   who.weapon.drawn = who.weapon.reloading = 0;
-  turret.weapon.wait = Math.max(turret.weapon.wait, 0.35);
-  who.weapon = turret.weapon;
+  gun.weapon.wait = Math.max(gun.weapon.wait, 0.35);
+  who.weapon = gun.weapon;
   standUp(who.body.stance);
+}
+
+/** Rend son arme à celui qui tenait ce poste */
+export function release(gun: Gun): void {
+  if (gun.by?.weapon === gun.weapon && gun.own) {
+    gun.by.weapon = gun.own;
+  }
+  gun.by = gun.own = null;
+}
+
+export function mount(turret: Turret, who: Fighter): void {
+  take(turret, who);
   sit(turret, who.body);
 }
 
@@ -94,10 +111,7 @@ export function dismount(turret: Turret | null, who?: Fighter): boolean {
   if (!turret?.by || (who && turret.by !== who)) {
     return false;
   }
-  if (turret.by.weapon === turret.weapon && turret.own) {
-    turret.by.weapon = turret.own;
-  }
-  turret.by = turret.own = null;
+  release(turret);
   return true;
 }
 
@@ -105,10 +119,10 @@ export function dismount(turret: Turret | null, who?: Fighter): boolean {
 export function holdAim(
   { yaw }: Pick<Turret, "yaw">,
   input: Pick<MoveInput, "yaw" | "pitch">,
+  { arc, up, down }: Record<"arc" | "up" | "down", number> = TURRET,
 ): void {
   const off = input.yaw - yaw;
   const turned = off - Math.PI * 2 * Math.round(off / (Math.PI * 2));
-  const { arc, up, down } = TURRET;
   input.yaw -= turned - Math.min(arc, Math.max(-arc, turned));
   input.pitch = Math.min(up, Math.max(-down, input.pitch));
 }
@@ -121,13 +135,16 @@ export function pinInput(turret: Turret, input: MoveInput): void {
   holdAim(turret, input);
 }
 
-export function sit({ x, y, z }: Turret, body: Player): void {
+export function sit(
+  { x, y, z }: Pick<TurretSpot, "x" | "y" | "z">,
+  body: Player,
+): void {
   Object.assign(body, { x, y, z, vx: 0, vy: 0, vz: 0 });
   body.grounded = true;
   body.flung = false;
 }
 
-export function stepTurret(turret: Turret | null, dt: number): void {
+export function stepTurret(turret: Gun | null, dt: number): void {
   if (!turret) {
     return;
   }
@@ -151,5 +168,5 @@ export function stepTurret(turret: Turret | null, dt: number): void {
 }
 
 /** De 0, froide, à 1 : elle se bloque */
-export const heatOf = ({ weapon: { ammo, def, reloading } }: Turret): number =>
+export const heatOf = ({ weapon: { ammo, def, reloading } }: Gun): number =>
   reloading > 0 ? 1 : 1 - ammo / def.magazine;

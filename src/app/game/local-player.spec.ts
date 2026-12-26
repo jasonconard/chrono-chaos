@@ -1,4 +1,4 @@
-import { emptyActions } from "../input/actions";
+import { type Actions, emptyActions } from "../input/actions";
 import { give } from "../sim/arsenal";
 import { ROOM } from "../sim/room";
 import { createWorld, hurt, stepWorld } from "../sim/world";
@@ -51,6 +51,33 @@ describe("LocalPlayer", () => {
     player.look({ ...emptyActions(), yaw: 0.5 });
     player.tick(STEP);
     expect(world.me.body.yaw).toBeCloseTo(2.5);
+  });
+
+  it("à l'ordinateur, il voit par la caméra ; il se relève où il était", () => {
+    const at = { style: "tower", y: 0 } as const;
+    const world = createWorld(
+      roomOf({
+        screens: [{ ...at, x: 0, z: 0, yaw: 1, cams: [] }],
+        cameras: [{ ...at, x: 6, y: 2.7, z: -6, yaw: 3 }],
+      }),
+    );
+    Object.assign(world.me.body, { x: 0, y: 0, z: 0, yaw: 0.4 });
+    const player = new LocalPlayer(world, () => undefined);
+    const act = (more: Partial<Actions>) => {
+      player.look({ ...emptyActions(), ...more });
+      player.tick(STEP);
+    };
+    act({ use: true });
+    // (tout de suite, sans traverser la salle)
+    expect(player.view(0)).toMatchObject({ y: 2.7, yaw: 3 });
+    expect(player.view(0).x).toBeCloseTo(6, 0);
+    act({ yaw: 0.5 });
+    expect(player.view(0).yaw).toBeCloseTo(3.5);
+    // (elle a ses butées)
+    act({ yaw: 2 });
+    expect(player.view(0).yaw).toBeCloseTo(3 + 1.25);
+    act({ use: true });
+    expect(player.view(0)).toMatchObject({ x: 0, z: 0, yaw: 1 });
   });
 
   it("garde un saut demandé entre deux pas", () => {
