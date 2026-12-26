@@ -22,11 +22,11 @@ import {
   isOpening,
   type Joint,
 } from "./blueprint";
-import { outsideLook } from "./dresses";
+import { DRESSES, outsideLook } from "./dresses";
 import { mainLand } from "./earth";
 import { fenceBlocks } from "./fences";
 import { houseRect, housed } from "./house-list";
-import { Edge, GROUND, type Grid, Lattice } from "./lattice";
+import { type Cell, Edge, GROUND, type Grid, Lattice } from "./lattice";
 import { ashore, rimBlocks, voidsOf } from "./rims";
 import { type Box, SHAPES } from "./shapes";
 import { propsIn } from "./breakables";
@@ -810,6 +810,13 @@ const GLAZED: Readonly<Partial<Record<Joint, Partial<PaneSpot>>>> = {
   ...{ window: {}, glass: {}, curtain: { firm: true, bare: true } },
 };
 
+/** Une salle du château d'un côté de ce raccord : ses vitres sont à elle */
+const castled = (lattice: Lattice, ...cells: readonly (Cell | null)[]) =>
+  cells.some((cell) => {
+    const hall = cell && lattice.halls[cell.hall];
+    return !!hall && DRESSES[hall.dress]?.era === "castle";
+  });
+
 /** Un carreau dans chaque fenêtre, chaque vitre et chaque baie */
 function panesOf(lattice: Lattice): NonNullable<Room["panes"]>[number][] {
   const { x, z, w, d } = lattice.bounds;
@@ -818,7 +825,7 @@ function panesOf(lattice: Lattice): NonNullable<Room["panes"]>[number][] {
     for (const along of ["x", "z"] as const) {
       for (let j = z; j <= z + d; j++) {
         for (let i = x; i <= x + w; i++) {
-          const { kind, part } = lattice.edge(level, along, i, j);
+          const { kind, part, a, b } = lattice.edge(level, along, i, j);
           const glazed = GLAZED[kind];
           if (!glazed || !isOpening(kind) || part === 1) {
             continue;
@@ -828,6 +835,9 @@ function panesOf(lattice: Lattice): NonNullable<Room["panes"]>[number][] {
             ...{ along, wide: 2 - 2 * HALF, high: high - low },
             y: level * STOREY + (low + high) / 2,
             ...glazed,
+            ...(castled(lattice, a, b)
+              ? { look: kind === "curtain" ? "stain" : "lead" }
+              : {}),
             ...(along === "x" ? { x: i + 1, z: j } : { x: i, z: j + 1 }),
           });
         }
