@@ -1,0 +1,120 @@
+import { type Blueprint, ERAS, type Era } from "./blueprint";
+import { CELLS, SHEET, SIGNS, TILE } from "./cells";
+import { dressOf } from "./dresses";
+
+/** La planche d'un univers : toutes ont la même largeur (SHEET), et des matières de TILE pixels */
+export interface Sheet {
+  readonly high: number;
+  /** Le coin haut gauche de chaque matière */
+  readonly cells: Readonly<Record<string, readonly [number, number]>>;
+  /** Où sont ses enseignes : x, y, largeur, hauteur */
+  readonly signs: Readonly<
+    Record<string, readonly [number, number, number, number]>
+  >;
+  /** Les matières qui brillent d'elles-mêmes */
+  readonly lit: readonly string[];
+}
+export type Sheets = Readonly<Partial<Record<Era, Sheet>>>;
+
+/** Les univers dont le kit est prêt */
+export const KITS: Sheets = {
+  town: { high: SHEET, cells: CELLS, signs: SIGNS, lit: ["fire"] },
+};
+
+/** Le plus grand côté qu'un téléphone accepte partout (pixels) */
+export const MOST = 4096;
+
+/** Les planches d'une carte, réunies en une image : une seule matière, quels que soient ses univers */
+export interface Layout {
+  readonly eras: readonly Era[];
+  readonly wide: number;
+  readonly high: number;
+  /** Le coin haut gauche de chaque planche (pixels) */
+  readonly at: Readonly<Partial<Record<Era, readonly [number, number]>>>;
+}
+
+/** Toujours les mêmes places pour les mêmes univers ; le western, qui fait aussi les bords, y est toujours */
+export function layoutOf(eras: Iterable<Era>, sheets: Sheets = KITS): Layout {
+  const wanted = new Set<Era>(["town", ...eras]);
+  const all = ERAS.filter((era) => wanted.has(era) && sheets[era]);
+  const at: Partial<Record<Era, readonly [number, number]>> = {};
+  // Des colonnes : chacune se range dans la première où elle tient
+  const columns: number[] = [];
+  for (const era of all) {
+    const { high } = sheets[era]!;
+    const free = columns.findIndex((used) => used + high <= MOST);
+    const k = free < 0 ? columns.length : free;
+    at[era] = [k * SHEET, columns[k] ?? 0];
+    columns[k] = (columns[k] ?? 0) + high;
+  }
+  const size = { wide: columns.length * SHEET, high: Math.max(...columns) };
+  return { eras: all, ...size, at };
+}
+
+/** L'univers d'une pièce, d'une matière ou d'une enseigne : « tower/… » ; le western n'en dit rien */
+export function eraIn(name: string): Era {
+  const cut = name.indexOf("/");
+  const era = cut < 0 ? "town" : (name.slice(0, cut) as Era);
+  return ERAS.includes(era) ? era : "town";
+}
+const own = (name: string) => name.slice(name.indexOf("/") + 1);
+
+/** Où est une matière dans l'image réunie (pixels) ; à défaut, le bois du western */
+export function cellAt(
+  name: string,
+  { at }: Layout,
+  sheets: Sheets = KITS,
+): readonly [number, number] {
+  const era = eraIn(name);
+  const [corner, cell] = [at[era], sheets[era]?.cells[own(name)]];
+  return corner && cell ? [corner[0] + cell[0], corner[1] + cell[1]] : [0, 0];
+}
+
+/** Pareil pour une enseigne ; à défaut, celle du saloon */
+export function signAt(
+  name: string,
+  { at }: Layout,
+  sheets: Sheets = KITS,
+): readonly [number, number, number, number] {
+  const era = eraIn(name);
+  const [corner, sign] = [at[era], sheets[era]?.signs[own(name)]];
+  if (!corner || !sign) {
+    return SIGNS["saloon"]!;
+  }
+  const [x, y, w, h] = sign;
+  return [corner[0] + x, corner[1] + y, w, h];
+}
+
+const glows = new WeakMap<Layout, readonly (readonly [number, number])[]>();
+/** Ce point de l'image brille-t-il de lui-même ? */
+export function isLitAt(px: number, py: number, layout: Layout): boolean {
+  let cells = glows.get(layout);
+  if (!cells) {
+    cells = layout.eras.flatMap((era) =>
+      KITS[era]!.lit.map((name) =>
+        cellAt(era === "town" ? name : `${era}/${name}`, layout),
+      ),
+    );
+    glows.set(layout, cells);
+  }
+  return cells.some(
+    ([x, y]) => px > x && px < x + TILE && py > y && py < y + TILE,
+  );
+}
+
+/** Les univers dont une carte a besoin ; le western d'abord, toujours là */
+export function erasOf({
+  halls,
+  things = [],
+  signs = [],
+}: Pick<Blueprint, "halls" | "things" | "signs">): readonly Era[] {
+  const found = new Set<Era>(["town"]);
+  for (const hall of halls) {
+    const { era, paints } = dressOf(hall);
+    found.add(era ?? "town");
+    Object.values(paints).forEach((paint) => found.add(eraIn(paint[0])));
+  }
+  things.forEach(({ piece }) => found.add(eraIn(piece)));
+  signs.forEach(({ image }) => found.add(eraIn(image)));
+  return ERAS.filter((era) => found.has(era));
+}

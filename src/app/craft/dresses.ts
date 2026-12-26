@@ -1,5 +1,5 @@
 import type { Block } from "../sim/room";
-import type { Hall, Part } from "./blueprint";
+import type { Era, Hall, Part } from "./blueprint";
 
 /**
  * Les emplacements des pièces du kit : une pièce dit seulement « ici, le haut du mur » ;
@@ -16,7 +16,7 @@ export type Slot =
   // Partout pareil : les barreaux et les gonds, les battants de saloon
   | ("iron" | "leaf");
 
-/** Une matière de la planche (design/town/atlas.py), et sa teinte */
+/** Une matière de la planche, et sa teinte ; « tower/… » : celle d'un autre univers (sheets.ts) */
 export type Paint = readonly [cell: string, tint: string];
 
 type Paints = Readonly<Partial<Record<Slot, Paint>>>;
@@ -26,6 +26,8 @@ export interface Dress {
   readonly paints: Paints;
   /** Ce que la matière des murs répond aux balles */
   readonly look: Block["look"];
+  /** L'univers dont il prend la forme des pièces ; sans lui, le western */
+  readonly era?: Era;
   /** Dehors, même sous un toit : les murs y montrent leur façade */
   readonly outside?: true;
   /** Un sol de terre battue : le terrain continue */

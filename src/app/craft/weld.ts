@@ -1,10 +1,19 @@
-import { CELLS, SHEET, SIGNS, TILE } from "./cells";
+import { SHEET, TILE } from "./cells";
 import { shiftOf } from "./build-room";
 import { dressOf } from "./dresses";
 import type { Kit, KitPart } from "./kit";
 import { GROUND, type Lattice, each } from "./lattice";
 import type { Placed, Plane } from "./place-pieces";
-import { partsOf } from "./rim-pieces";
+import { shapeOf } from "./rim-pieces";
+import {
+  KITS,
+  type Layout,
+  cellAt,
+  eraIn,
+  isLitAt,
+  layoutOf,
+  signAt,
+} from "./sheets";
 
 /** Un gros maillage : tout ce qui se dessine d'un coup, dans un carré de la carte */
 export interface Zone {
@@ -185,11 +194,22 @@ export function terrain(lattice: Lattice): Zone {
   return pile.done();
 }
 
-/** Soude les pièces posées en quelques maillages, coupées et habillées */
-export function weld(placed: readonly Placed[], kit: Kit, zone = ZONE): Zone[] {
+/** Une carte western : sa planche, telle quelle */
+const PLAIN = layoutOf(["town"]);
+
+/**
+ * Soude les pièces posées en quelques maillages, coupées et habillées ; `layout` : où est la
+ * planche de chaque univers dans l'image qui les réunit (sheets.ts)
+ */
+export function weld(
+  placed: readonly Placed[],
+  kit: Kit,
+  zone = ZONE,
+  layout: Layout = PLAIN,
+): Zone[] {
   const piles = new Map<string, Pile>();
   for (const one of placed) {
-    const parts = partsOf(kit, one.piece);
+    const parts = shapeOf(kit, one);
     if (!parts) {
       throw new Error(`Le kit n'a pas de pièce « ${one.piece} »`);
     }
@@ -200,7 +220,7 @@ export function weld(placed: readonly Placed[], kit: Kit, zone = ZONE): Zone[] {
     }
     const from = pile.corners;
     for (const part of parts) {
-      add(pile, one, part);
+      add(pile, one, part, layout);
     }
     if (one.thing !== undefined) {
       pile.own(one.thing, from);
@@ -221,28 +241,26 @@ const spin = (turn: number): readonly [cos: number, sin: number] => {
     : [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
 };
 
-/** Une flamme peinte brille d'elle-même */
-function inFire(px: number, py: number): boolean {
-  const [x, y] = CELLS["fire"]!;
-  return px > x && px < x + TILE && py > y && py < y + TILE;
-}
-
-/** Où tombe un point de la matière sur la planche, en pixels */
+/** Où tombe un point de la matière sur l'image, en pixels */
 function sheet(
   one: Placed,
   { slot, narrow }: KitPart,
+  layout: Layout,
 ): { map: (u: number, v: number) => [number, number]; tint: string | null } {
   if (slot === "planche") {
-    return { map: (u, v) => [u * SHEET, v * SHEET], tint: null };
+    const era = eraIn(one.piece);
+    const [x, y] = layout.at[era] ?? [0, 0];
+    const { high } = KITS[era] ?? { high: SHEET };
+    return { map: (u, v) => [x + u * SHEET, y + v * high], tint: null };
   }
   if (slot === "sign") {
-    const [x, y, w, h] = SIGNS[one.image ?? ""] ?? SIGNS["saloon"]!;
+    const [x, y, w, h] = signAt(one.image ?? "", layout);
     return { map: (u, v) => [x + u * w, y + v * h], tint: "#ffffff" };
   }
   const paints = one.dress!.paints;
   const paint = paints[slot === "base" && one.raised ? "band" : slot];
   const [cell, tint] = paint ?? ["wood", "#ffffff"];
-  const [x, y] = CELLS[cell] ?? [0, 0];
+  const [x, y] = cellAt(cell, layout);
   const [du, dv] = (narrow && one.shift) || [0, 0];
   const k = (TILE - 2 * INSET) / 2;
   return {
@@ -251,9 +269,9 @@ function sheet(
   };
 }
 
-function add(pile: Pile, one: Placed, part: KitPart): void {
+function add(pile: Pile, one: Placed, part: KitPart, layout: Layout): void {
   const { places, normals, uvs, tints, index, count } = part;
-  const { map, tint } = sheet(one, part);
+  const { map, tint } = sheet(one, part, layout);
   const tone = toneOf(tint ?? "#ffffff");
   const [cos, sin] = spin(one.turn);
   const [sx, sy, sz] = one.scale ?? [1, 1, 1];
@@ -278,13 +296,13 @@ function add(pile: Pile, one: Placed, part: KitPart): void {
       pile.normals[4 * i + 2] = Math.round(127 * (nz * cos - nx * sin));
       pile.normals[4 * i + 3] = one.sides ?? 0;
       const [px, py] = map(u, v);
-      pile.uvs[2 * i] = Math.round((65535 * px) / SHEET);
-      pile.uvs[2 * i + 1] = Math.round((65535 * py) / SHEET);
+      pile.uvs[2 * i] = Math.round((65535 * px) / layout.wide);
+      pile.uvs[2 * i + 1] = Math.round((65535 * py) / layout.high);
       for (let k = 0; k < 3; k++) {
         pile.colors[4 * i + k] = tints ? tints[3 * from + k]! : tone[k]!;
       }
       pile.colors[4 * i + 3] = 255;
-      pile.loose[i] = tint === null && inFire(px, py) ? flame : loose;
+      pile.loose[i] = tint === null && isLitAt(px, py, layout) ? flame : loose;
       return i;
     };
   };
