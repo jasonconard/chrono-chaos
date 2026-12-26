@@ -63,7 +63,7 @@ Le **distributeur** crache du sable, l'**écran ovale** et la **radio** éclaten
 
 ## Au hasard
 
-Sol « Sable » (`planet`, horizon de canyons) : un bunker, un vaisseau, le désert et ses rochers entre les deux. Gravité faible une fois sur cinq, annoncée dans le nom.
+Sol « Terre rouge » (`planet`, horizon de canyons) : un bunker, un vaisseau, le désert et ses rochers entre les deux. Gravité faible une fois sur cinq, annoncée dans le nom.
 
 ## Contraintes
 
@@ -82,5 +82,5 @@ Celles de l'étape 8A, mot pour mot, `VERSION` augmentée comprise.
 - [x] **1. Le socle** : planche, habillages, objets, formes, vignettes, raccords.
 - [x] **2. Les pièces 3D** des murs, portes, fenêtres et toits.
 - [ ] **3. L'éditeur** : modules, ensembles, « Meubler », lampes, bruits, réactions.
-- [ ] **4. Le hasard** : `invent/planete.ts`, sur le sable.
+- [ ] **4. Le hasard** : `invent/planete.ts`, sur la terre rouge.
 - [ ] **5. Ensemble** : carte d'essai `planete`, et une à six univers, regardées en WebGPU et WebGL 2, parties de robots, suite complète, lint, build, docs, APK.

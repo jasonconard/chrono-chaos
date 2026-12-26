@@ -320,7 +320,7 @@ Un deuxième univers, les **bureaux des années 90**, à mélanger librement ave
 - **Horizon « Avenue »** : au pied des tours, pour la rue. « Gratte-ciel » reste celui des étages. Celui de Bourbon Alley s'appelle maintenant « Vieux quartier ».
 - **Ce qui réagit aux balles**, sans rien changer au jeu : écrans d'ordinateur et de karaoké, fontaine à eau, photocopieuse, téléphones.
 - **Deux modèles de plus** dans « Nouvelle carte » : « Bureaux et ascenseur » (`#/jeu?essai=tour`) et « Un saloon sous des bureaux » (`#/jeu?essai=mixte`).
-- **Au hasard** : sur du béton ou du bitume, la carte est faite de bureaux. Le béton est le toit d'une tour, le bitume une avenue.
+- **Au hasard** : sur du béton, le toit d'une tour, la carte est faite de bureaux.
 
 Les planches de matières des univers d'une carte sont réunies en une image au chargement (`src/app/craft/sheets.ts`) : une carte mêlée ne coûte pas un appel de dessin de plus, et une carte western ne charge rien de plus qu'avant. Pour un univers de plus : un kit (`design/kit/tower.py` sert de modèle), ses habillages, ses objets, ses modules, et un décor pour le hasard (`src/app/craft/invent/offices.ts`).
 
@@ -381,3 +381,15 @@ Un cinquième univers, les années trente de **Bourbon Alley**.
 - **Ce qui réagit aux balles** : la bouche d'incendie, la cabine, les bandits manchots, les classeurs, le kiosque, le piano et la contrebasse, les poubelles, le pigeon, le chat.
 - **Un modèle de plus** : « Rue du Chat-Trempé » (`#/jeu?essai=ruelle`).
 - **Au hasard** : sur le bitume, la carte est un pâté de maisons (`src/app/craft/invent/ruelle.ts`).
+
+### L'étape 8D, en bref
+
+Le sixième et dernier univers, la **Planète K** : un bunker oublié dans le sable, un vaisseau vivant échoué, et le désert entre les deux.
+
+- **Construire** : 12 habillages et leurs finitions, 61 objets, 15 salles et 16 ensembles.
+- **Deux familles** : le bunker (béton coffré, meurtrières, parapets de sacs de sable) et le vaisseau (peau, côtes d'os, sas, hublots). Le vaisseau garde sa porte des deux côtés, quelle que soit la salle voisine.
+- **Salles uniques** : le bunker, la tourelle, les quartiers, le vaisseau, la couveuse, la tranchée, le cratère, la grotte aux cristaux.
+- **La verrière** : la baie de la Planète K, à côtes d'acier ou d'os, qui se brise.
+- **Ce qui réagit aux balles** : le distributeur de sable, la radio, l'écran ovale, la citerne, les œufs, le réacteur, les parasols, les châteaux de sable.
+- **Deux modèles de plus** : @@
+- **Au hasard** : sur la terre rouge (`src/app/craft/invent/planete.ts`). Une fois sur cinq, la gravité est faible, et le nom de la carte le dit.
