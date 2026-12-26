@@ -5,4 +5,6 @@ describe("une petite carte au hasard", () => {
   expectReady(40, [1]);
   expectReady(20, [1], "tower");
   expectReady(40, [2], "alley");
+  expectReady(20, [1], "castle");
+  expectReady(40, [3], "castle");
 });

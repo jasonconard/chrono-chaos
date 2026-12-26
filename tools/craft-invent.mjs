@@ -5,7 +5,7 @@
  *     node tools/craft-invent.mjs [forme] [taille] [combien]     (20 cartes de chaque sorte)
  *     node tools/craft-invent.mjs rue 40 finies     (après les retirages : aucun défaut)
  *     node tools/craft-invent.mjs rue 40 graine=12
- *     node tools/craft-invent.mjs rue 40 sol=béton     (terre, neige, sable, bitume…)
+ *     node tools/craft-invent.mjs rue 40 sol=béton     (terre, neige, sable, bitume…) ; sur la neige, un château
  *     node tools/craft-invent.mjs rue 40 graine=12 vers=/tmp/carte.json     (finie, enregistrée)
  */
 import { build } from "esbuild";

@@ -6,6 +6,7 @@ import {
   isDoorway,
 } from "./blueprint";
 import { type Axis, Lattice } from "./lattice";
+import { CASTLE_MODULES } from "./modules-castle";
 import { TOWER_MODULES } from "./modules-tower";
 import type { Stamp } from "./stamp";
 
@@ -130,7 +131,11 @@ const TOWN_MODULES: readonly Module[] = [
 ];
 
 /** Les salles à poser, univers après univers (« tower/… ») */
-export const MODULES: readonly Module[] = [...TOWN_MODULES, ...TOWER_MODULES];
+export const MODULES: readonly Module[] = [
+  ...TOWN_MODULES,
+  ...TOWER_MODULES,
+  ...CASTLE_MODULES,
+];
 
 /** Où commence un passage : un raccord de la grille */
 export interface Passage {

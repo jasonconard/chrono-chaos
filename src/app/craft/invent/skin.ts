@@ -27,6 +27,10 @@ export interface Skin {
   readonly known: boolean;
   /** Les maisons d'une rue ; une sorte citée deux fois vient deux fois plus */
   readonly homes: readonly Home[];
+  /** Celles d'une vallée, à l'écart ; sans elles, un village du western */
+  readonly village?: readonly Home[];
+  /** Une grande bâtisse qui passe avant les autres, là où elle tient */
+  readonly gate?: Home;
   readonly themes: readonly Theme[];
   /** Au milieu du chemin, ce qui attire l'œil (dans 8 × 4 cases) */
   heap(dice: Dice): readonly Piece[];

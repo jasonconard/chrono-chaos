@@ -1,12 +1,11 @@
-import type { Cut, Hall, Sign, Thing, Wall } from "../blueprint";
-import { KITS } from "../sheets";
+import type { Hall, Thing } from "../blueprint";
 import type { Stamp } from "../stamp";
 import type { Dice } from "./dice";
 import { barn, cabin, dance, inn, perch, shop } from "./homes";
 import { type Skin, TOWN } from "./skin";
+import { type Signs, chooser, named, reglazed, signed } from "./wardrobe";
 
-const tower = (names: string): readonly string[] =>
-  names.split(" ").map((one) => `tower/${one}`);
+const tower = (names: string): readonly string[] => named("tower", names);
 
 /** Ce que devient chaque pièce du western ; une au hasard, la même pour tout le bâtiment */
 const ROOMS: Readonly<Record<string, readonly string[]>> = {
@@ -37,63 +36,27 @@ const PAINTS: Readonly<Record<string, string>> = {
   ...{ plum: "tower/smoked", barn: "tower/concrete" },
 };
 /** L'enseigne d'un service, d'un immeuble, d'un chantier ou d'un sous-sol */
-const SIGNS: Readonly<Record<string, readonly string[]>> = {
-  ...{ hotel: tower("ad2 logob grandprix"), ecurie: tower("works mur") },
-  mine: tower("coffre server"),
+const SIGNS: Signs = {
+  era: "tower",
+  own: {
+    ...{ hotel: tower("ad2 logob grandprix"), ecurie: tower("works mur") },
+    mine: tower("coffre server"),
+  },
+  shops: tower("compta sav ventes logob"),
+  ...{ tallest: { high: 1.1, low: 0.75 }, raised: 4.35 },
 };
-const SHOPS = tower("compta sav ventes logob");
+/** Une vitrine devient une baie, et des portes battantes une porte */
+const PANES = { glass: "curtain", swing: "door" } as const;
 /** Ce qui remplace les bêtes d'un enclos : c'est un chantier */
 const GOODS: Readonly<Record<string, readonly string[]>> = {
   cheval: tower("touret bidons betonniere caisse-bois"),
   abreuvoir: tower("etabli"),
 };
 
-/** Sa hauteur au plus : au-dessus d'un étage, ou serrée au bord du toit (m) */
-const TALLEST = { high: 1.1, low: 0.75 } as const;
-/** Une fausse façade montait plus haut que ce garde-corps : son enseigne descend (m) */
-const RAISED = { from: 5, to: 4.35 } as const;
-
-/** Une enseigne garde ses proportions, sans dépasser la largeur de celle qu'elle remplace */
-function signed({ image, ...rest }: Sign, dice: Dice): Sign {
-  const name = dice.pick(SIGNS[image] ?? SHOPS);
-  const [, , w, h] = KITS.tower!.signs[name.slice("tower/".length)]!;
-  const most = rest.y > RAISED.from ? TALLEST.high : TALLEST.low;
-  const wide = Math.min(rest.wide, (most * w) / h);
-  return {
-    ...{ ...rest, image: name, wide: Math.round(100 * wide) / 100 },
-    y: rest.y === RAISED.from ? RAISED.to : rest.y,
-    high: Math.round((100 * wide * h) / w) / 100,
-  };
-}
-
-/** Une vitrine devient une baie, et des portes battantes une porte */
-const paned = (wall: Wall | undefined): Wall | undefined =>
-  typeof wall === "string" || wall === undefined
-    ? wall
-    : wall.map((cut): Cut => ({
-        ...cut,
-        kind:
-          cut.kind === "glass"
-            ? "curtain"
-            : cut.kind === "swing"
-              ? "door"
-              : cut.kind,
-      }));
-const glazed = (walls: Hall["walls"]): Hall["walls"] =>
-  walls &&
-  Object.fromEntries(
-    Object.entries(walls).map(([side, wall]) => [side, paned(wall)]),
-  );
-
 /** Un bâtiment du western, rhabillé en bureaux : les mêmes murs, les mêmes passages */
 function wear(dice: Dice, stamp: Stamp): Stamp {
   const { halls, flights = [], things, signs } = stamp;
-  const chosen = new Map<string, string>();
-  const once = (key: string, all: readonly string[]): string => {
-    const one = chosen.get(key) ?? dice.pick(all);
-    chosen.set(key, one);
-    return one;
-  };
+  const once = chooser(dice);
   const facade = dice.pick(FACADES);
   // (presque toute la salle est un escalier qui descend)
   const hut = flights.some(({ level }) => level === -1) && halls.length === 2;
@@ -132,8 +95,8 @@ function wear(dice: Dice, stamp: Stamp): Stamp {
         // (au lieu d'une fausse façade, de quoi porter l'enseigne)
         ...(front ? ({ top: "terrace", rim: "parapet" } as const) : {}),
         ...(Object.keys(own).length > 0 ? { finish: own } : {}),
-        ...(hall.walls ? { walls: glazed(hall.walls) } : {}),
-        ...(hall.upper ? { upper: glazed(hall.upper) } : {}),
+        ...(hall.walls ? { walls: reglazed(hall.walls, PANES) } : {}),
+        ...(hall.upper ? { upper: reglazed(hall.upper, PANES) } : {}),
       };
     }),
     ...(things
@@ -146,7 +109,7 @@ function wear(dice: Dice, stamp: Stamp): Stamp {
           }),
         }
       : {}),
-    ...(signs ? { signs: signs.map((one) => signed(one, dice)) } : {}),
+    ...(signs ? { signs: signs.map((one) => signed(one, dice, SIGNS)) } : {}),
   };
 }
 

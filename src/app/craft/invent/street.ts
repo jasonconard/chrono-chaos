@@ -1,5 +1,5 @@
 import { corral, OUTBUILDINGS, perch } from "./homes";
-import { layRow } from "./row";
+import { gateIn, layRow } from "./row";
 import type { Dice } from "./dice";
 import { Sketch } from "./sketch";
 import type { Skin } from "./skin";
@@ -39,7 +39,12 @@ export function street(dice: Dice, extent: number, skin?: Skin): Sketch {
         deep: room,
         homes: sketch.skin.homes,
       },
-      first: [...town.slice(k * known, (k + 1) * known), ...(k ? [] : pair)],
+      first: [
+        // (elle a le droit de toucher le fond)
+        ...(k ? gateIn(sketch, extent - 4, deep - south - 1) : []),
+        ...town.slice(k * known, (k + 1) * known),
+        ...(k ? [] : pair),
+      ],
     }),
   );
   // Derrière, ce qui n'a pas besoin de vitrine

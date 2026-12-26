@@ -43,6 +43,31 @@ describe("les cartes d'essai", () => {
     });
   }
 
+  it("chateau : une place forte pour huit, des cachots au chemin de ronde", () => {
+    const plan: Blueprint | undefined = plans.find(
+      ([id]) => id === "chateau",
+    )?.[1];
+    expect(plan?.spawns.length).toBe(8);
+    expect(new Set(plan?.arms.map(({ level = 0 }) => level))).toEqual(
+      new Set([-1, 0, 1]),
+    );
+    expect(plan?.gadgets?.some(({ kind }) => kind === "gate")).toBe(true);
+    expect(new Set(plan?.kits?.map(({ gives }) => gives))).toEqual(
+      new Set(["health", "armor"]),
+    );
+  });
+
+  it("chateau : le tunnel du prisonnier va des cachots au cellier sans remonter", () => {
+    const nav = navIn(buildRoom(SAMPLES.chateau));
+    const path: number[] = [];
+    const [cell, cellar] = [
+      { x: -7.5, y: -3.8, z: 2.3 },
+      { x: 10.25, y: -3.8, z: -8.75 },
+    ];
+    expect(nav.path(cell, cellar, path)).toBe(true);
+    expect(Math.max(...path.map((at) => nav.height(at)))).toBeLessThan(-3);
+  });
+
   it("les bots vont partout dans la moyenne, sans rester coincés", () => {
     const room = buildRoom(SAMPLES.moyenne);
     const nav = navIn(room);

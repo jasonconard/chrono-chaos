@@ -39,7 +39,8 @@ export function valley(dice: Dice, extent: number, skin?: Skin): Sketch {
   if (!twists.some((one) => one(sketch))) {
     holdUp(sketch);
   }
-  const homes: readonly Home[] = small ? [cabin] : VILLAGE;
+  const { village = VILLAGE } = sketch.skin;
+  const homes: readonly Home[] = small ? [cabin] : village;
   const count = small ? 1 : Math.round(extent / 14);
   const [wide, long] = small ? [6, 6] : extent <= 40 ? [11, 12] : [14, 15];
   for (let k = 0; k < count; k++) {

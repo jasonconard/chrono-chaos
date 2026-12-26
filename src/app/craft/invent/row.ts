@@ -51,6 +51,16 @@ const sizeOf = (one: Stamp | string): readonly [number, number] => {
   return [w, d];
 };
 
+/** La grande bâtisse de cet univers, si elle en a une et qu'elle tient là */
+export function gateIn(
+  { dice, skin }: Sketch,
+  w: number,
+  d: number,
+): readonly Stamp[] {
+  const one = skin.gate ? homeIn(dice, [skin.gate], w, d) : null;
+  return one ? [one] : [];
+}
+
 /** Les murs seuls, au plus : il reste de quoi meubler (triangles) */
 const FULLEST = 0.5 * FULL;
 const weigh = (lots: readonly (Stamp | string)[]): number =>
