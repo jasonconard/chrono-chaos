@@ -950,9 +950,11 @@ class Placer {
       if ((m < 0 || m === long) && stopped(m)) {
         continue;
       }
+      // (vers le nord, une pièce va à l'envers : ses deux bouts s'échangent)
+      const [start, end] = ridge === "x" ? [-1, long] : [long, -1];
       const clip: Plane[] = [
-        ...(m < 0 ? [[-1, 0, 0, -0.58] as const] : []),
-        ...(m === long ? [[1, 0, 0, 0.42] as const] : []),
+        ...(m === start ? [[-1, 0, 0, -0.58] as const] : []),
+        ...(m === end ? [[1, 0, 0, 0.42] as const] : []),
       ];
       const [px, pz] =
         ridge === "x" ? [x + m, z + d / 2] : [x + w / 2, z + m + 1];

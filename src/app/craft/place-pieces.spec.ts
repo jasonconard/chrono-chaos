@@ -1,6 +1,7 @@
 import { type Blueprint, HALF, type Hall, STOREY } from "./blueprint";
 import { Lattice } from "./lattice";
 import { placePieces } from "./place-pieces";
+import { spin } from "./thing-box";
 
 const plan = (halls: Hall[], more: Partial<Blueprint> = {}): Blueprint => ({
   ...{ version: 1, name: "Essai", halls, spawns: [], arms: [] },
@@ -58,6 +59,35 @@ describe("les pièces à poser", () => {
     expect(ridge(low, tower)).toEqual([-1, 0, 1, 2, 3, 4, 5]);
     const west = { ...tower, x: -4 };
     expect(ridge(low, west)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+
+  it("fait déborder le faîtage d'autant aux deux bouts, dans les deux sens", () => {
+    /** D'où à où va le faîtage, coupes comprises (de la grille) */
+    const reach = (hall: Hall) => {
+      const wide = { ...ground, x: -2, z: -2, w: 14, d: 14 };
+      const along = hall.w >= hall.d ? 0 : 1;
+      const ends = placePieces(new Lattice(plan([hall], { ground: wide })))
+        .filter(({ piece }) => piece === "faitage")
+        .flatMap(({ x, z, turn, clip = [] }) => {
+          // (une pièce va de 0 à 1 ; ses coupes sont dans son repère)
+          const from = Math.max(
+            ...[0, ...clip.filter(([a]) => a < 0).map(([, , , b]) => -b)],
+          );
+          const to = Math.min(
+            ...[1, ...clip.filter(([a]) => a > 0).map(([, , , b]) => b)],
+          );
+          return [from, to].map(
+            (at) => [x, z][along]! + 5 + spin(at, 0, turn)[along],
+          );
+        });
+      return [Math.min(...ends), Math.max(...ends)];
+    };
+    const [west, east] = reach({ ...room, w: 6, top: "gable" });
+    expect(west).toBeCloseTo(-0.42);
+    expect(east).toBeCloseTo(6.42);
+    const [north, south] = reach({ ...room, d: 6, top: "gable" });
+    expect(north).toBeCloseTo(-0.42);
+    expect(south).toBeCloseTo(6.42);
   });
 
   it("met une balustrade au bord du vide, et une chaîne à un lustre", () => {

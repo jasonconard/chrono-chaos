@@ -183,9 +183,9 @@ def lead(n):
 for n in('toit-bas','toit-cote-o','toit-cote-e','toit-coin-o','toit-coin-e','faitage'): P[n]=lead(n)
 def _(k):
     from western import ry
-    z=.35; x0,x1=.43,.57; L=[(H,-.2),(H+.07,-.2),(z,-.08),(z,ry(-z)),(H,ry(-H))]; F=[(a-H,.4-b) for a,b in L]
+    z=.35; x0,x1=.43,.57; L=[(H,-.23),(H+.07,-.23),(z,-.08),(z,ry(-z)),(H,ry(-H))]; F=[(a-H,.4-b) for a,b in L]
     for (a,b),(c,d) in zip(L[1:4],L[2:4]): k.quad((x0,b,a),(x1,b,a),(x1,d,c),(x0,d,c),'corner')
-    k.quad((x0,-.2,H),(x1,-.2,H),(x1,-.2,H+.07),(x0,-.2,H+.07),'corner'); k.face([(x1,b,a) for a,b in L][::-1],'corner',F[::-1]); k.face([(x0,b,a) for a,b in L],'corner',F)
+    k.quad((x0,-.23,H),(x1,-.23,H),(x1,-.23,H+.07),(x0,-.23,H+.07),'corner'); k.face([(x1,b,a) for a,b in L][::-1],'corner',F[::-1]); k.face([(x0,b,a) for a,b in L],'corner',F)
 _(P['toit-bas'])
 # ---- le cadre d'une enseigne et la chaine d'un lustre
 def swap(n,a,b): k=Kit(); [k.face(p,b if s==a else s,u) for p,s,u in western.P[n].f]; P[n]=k
