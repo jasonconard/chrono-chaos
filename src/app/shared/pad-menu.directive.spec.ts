@@ -206,6 +206,13 @@ describe("PadMenuDirective", () => {
     expect(document.activeElement?.textContent).toBe("1");
   });
 
+  it("dort sous un écran posé par-dessus", async () => {
+    const { pad, log } = await start();
+    document.body.lastElementChild!.setAttribute("inert", "");
+    pad(0);
+    expect(log).toEqual([]);
+  });
+
   it("laisse les flèches de côté à un champ de texte", async () => {
     await start();
     const page = document.body.lastElementChild!.querySelector("div")!;

@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { IncomingFiles } from "./shared/incoming";
+import { LoaderService } from "./shared/loader.service";
+import { LoadingComponent } from "./shared/loading.component";
 import { MenuMusic } from "./shared/menu-music";
 import { RotateHintComponent } from "./shared/rotate-hint.component";
 import { StaticComponent } from "./shared/static.component";
@@ -8,15 +10,34 @@ import { UiFeel } from "./shared/ui-feel";
 
 @Component({
   selector: "app-root",
-  imports: [RouterOutlet, RotateHintComponent, StaticComponent],
-  template: `<router-outlet /><app-static /><app-rotate-hint />`,
+  imports: [
+    LoadingComponent,
+    RouterOutlet,
+    RotateHintComponent,
+    StaticComponent,
+  ],
+  template: `
+    <!-- (derrière le chargement, rien ne se choisit) -->
+    <div [attr.inert]="loader.phase() === 'none' ? null : ''">
+      <router-outlet />
+    </div>
+    <app-static /><app-loading /><app-rotate-hint />
+  `,
+  styles: `
+    div {
+      display: contents;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppComponent {
+  protected readonly loader = inject(LoaderService);
+
   constructor() {
     // (écoute tous les menus dès le démarrage)
     inject(UiFeel);
     inject(MenuMusic);
     inject(IncomingFiles);
+    void this.loader.start();
   }
 }

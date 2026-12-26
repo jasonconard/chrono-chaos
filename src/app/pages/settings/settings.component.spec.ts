@@ -2,6 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { DEFAULTS, loadSettings, saveSettings } from "../../game/settings";
 import { MAPS, MAP_IDS } from "../../sim/maps";
+import { VERSION_NAME } from "../../shared/release-notes";
 import { SettingsComponent } from "./settings.component";
 
 describe("la page des réglages", () => {
@@ -14,6 +15,14 @@ describe("la page des réglages", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     localStorage.clear();
+  });
+
+  it("dit la version et ses nouveautés", async () => {
+    const fixture = TestBed.createComponent(SettingsComponent);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const text = page.querySelector("[aria-label=Nouveautés]")!.textContent;
+    expect(text).toContain(`Version ${VERSION_NAME}`);
   });
 
   it("propose de se balader seul dans chaque carte", async () => {

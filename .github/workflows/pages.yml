@@ -20,6 +20,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # Le tag porte le numéro des notes de version (src/notes.json) et du hors-ligne
+      - if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          notes=$(node -p "require('./src/notes.json')[0].version")
+          app=$(node -p "require('./ngsw-config.json').appData.version")
+          if [ "v$notes" != "$GITHUB_REF_NAME" ] || [ "$app" != "$notes" ]; then
+            echo "Tag $GITHUB_REF_NAME, notes $notes, ngsw-config.json $app"
+            exit 1
+          fi
       - run: npm ci
       - run: npm run lint
       - run: npm run test:once

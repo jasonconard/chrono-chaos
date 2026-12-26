@@ -60,7 +60,7 @@ export class PadMenuDirective {
 
   update(pad: PadLike, now = performance.now()): void {
     const pressed = this.edges.update(pad);
-    if (this.padOff()) {
+    if (this.asleep()) {
       this.holding = null;
       return;
     }
@@ -94,12 +94,17 @@ export class PadMenuDirective {
     }
   }
 
+  /** La page lit la manette elle-même, ou un écran est posé par-dessus */
+  private asleep(): boolean {
+    return this.padOff() || !!this.host.closest("[inert]");
+  }
+
   protected keyDown(event: KeyboardEvent): void {
     // (à l'ouverture d'un écran, rien n'est choisi : la touche arrive à la page)
     const ours =
       event.target === document.body ||
       this.host.contains(event.target as Node | null);
-    if (this.padOff() || !ours || !this.items().length) {
+    if (this.asleep() || !ours || !this.items().length) {
       return;
     }
     const [, way] = /^Arrow(Down|Right|Up|Left)$/.exec(event.code) ?? [];

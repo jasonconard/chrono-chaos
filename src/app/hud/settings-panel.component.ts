@@ -24,6 +24,7 @@ import { allowGyro, hasGyro } from "../input/motion-sensors";
 import { IconComponent } from "../shared/icon.component";
 import { MAPS, MAP_IDS } from "../sim/maps";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
+import { RELEASE_NOTES, dayOf } from "../shared/release-notes";
 
 interface Choice {
   readonly key: "haptics" | "level" | "gore" | "fps" | "unlock";
@@ -139,6 +140,12 @@ const YES_NO = [
         </section>
       </div>
       @if (lab()) {
+        <section class="card visit" aria-label="Nouveautés">
+          <h2>Version {{ news.version }}, {{ day(news) }}</h2>
+          @for (line of news.notes; track line) {
+            <p>{{ line }}</p>
+          }
+        </section>
         <section class="card visit">
           <h2>Debug : se balader seul dans une carte</h2>
           <nav aria-label="Balade">
@@ -179,6 +186,9 @@ export class SettingsPanelComponent {
   readonly lab = input(false, { transform: booleanAttribute });
   readonly changed = output<Settings>();
   readonly closed = output<void>();
+  /** La version qui tourne, et ce qu'elle apporte */
+  protected readonly news = RELEASE_NOTES[0]!;
+  protected readonly day = dayOf;
   protected readonly places = MAP_IDS;
   protected readonly maps = MAPS;
   protected readonly samples = Object.entries(SAMPLES).map(

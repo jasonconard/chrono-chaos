@@ -1,5 +1,7 @@
 # Chrono Chaos
 
+**[Jouer dans le navigateur](https://jasonconard.github.io/chrono-chaos/)** (la première visite télécharge environ 80 Mo : mieux vaut être en Wi-Fi)
+
 Un FPS arcade en PWA : parties courtes, bots, armes de toutes les époques. L'idée et les jalons sont dans [`brief-fps-arcade.md`](brief-fps-arcade.md), les règles de travail dans [`.claude/skills/fps-regles/SKILL.md`](.claude/skills/fps-regles/SKILL.md).
 
 Le contenu du jeu est décrit dans `docs/` : [armes](docs/armes.md), [personnages](docs/personnages.md), [maps](docs/maps.md), [succès](docs/succes.md), [ligue et défis](docs/ligue-et-defis.md), [sons](docs/sons.md). Ce qui reste à faire est dans le [backlog](backlog.md), ce qui est terminé dans l'[historique](docs/historique.md).
@@ -178,6 +180,14 @@ Tendre l'arc se sent dans la main : des impulsions de plus en plus fortes, un d�
 3. L'ouvrir sur le téléphone et accepter l'avertissement : le certificat est fabriqué par l'ordinateur.
 
 WebGPU exige le HTTPS. Avec ce certificat, l'installation et le hors-ligne ne marchent pas : ils se vérifient sur GitHub Pages.
+
+## Chargement, mises à jour et versions
+
+Le jeu marche sans réseau une fois ses fichiers gardés (`ngsw-config.json`). Le service worker d'Angular les prend un par un : à la première visite, `src/app/shared/loader.service.ts` les demande lui-même, douze à la fois, et `loading.component.ts` montre la jauge, étape par étape (`downloads.ts`). « Jouer sans attendre » laisse le reste arriver derrière. Les personnages (108 Mo) ne viennent qu'à la demande.
+
+À une mise à jour, chaque fichier est comparé par son empreinte : les inchangés sont recopiés, seuls les autres sont téléchargés, avec la même jauge, puis le jeu redémarre. Loin de l'accueil, elle se fait sans rien montrer et sert au lancement suivant.
+
+Les nouveautés affichées pendant ce temps, et dans les réglages, sont dans `src/notes.json`. Le skill [`release`](.claude/skills/release/SKILL.md) les rédige à chaque version ; un tag `vX.Y.Z` met le site en ligne.
 
 ## L'app Android
 

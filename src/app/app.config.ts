@@ -16,7 +16,8 @@ export const appConfig: ApplicationConfig = {
     provideServiceWorker("ngsw-worker.js", {
       // (l'app contient déjà tous ses fichiers)
       enabled: !isDevMode() && !isNativeApp(),
-      registrationStrategy: "registerWhenStable:10000",
+      // (la jauge du départ l'attend)
+      registrationStrategy: "registerImmediately",
     }),
   ],
 };

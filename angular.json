@@ -27,7 +27,8 @@
             "assets": [
               { "glob": "**/*", "input": "src/assets", "output": "assets" },
               "src/favicon.svg",
-              "src/manifest.webmanifest"
+              "src/manifest.webmanifest",
+              "src/notes.json"
             ],
             "styles": ["src/styles.scss"]
           },
