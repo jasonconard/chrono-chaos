@@ -7,6 +7,7 @@ import { kitOnDisk } from "./kit-on-disk";
 import { Lattice } from "./lattice";
 import { placePieces } from "./place-pieces";
 import { shapeOf } from "./rim-pieces";
+import { erasOf } from "./sheets";
 
 const kit: Kit = readKit(kitOnDisk());
 const placed = (dress: string, more: Partial<Hall> = {}) =>
@@ -50,6 +51,15 @@ describe("les habillages du château", () => {
     }
     for (const part of ["walls", "floor", "ceiling", "facade"] as const) {
       expect(FINISHES[part]).toMatchObject(CASTLE_FINISHES[part]);
+    }
+  });
+
+  it("n'ont aucun emplacement vide : une salle seule trouve sa planche", () => {
+    for (const dress of Object.keys(CASTLE_DRESSES)) {
+      const halls = [{ x: 0, z: 0, w: 4, d: 4, dress }];
+      expect([dress, erasOf({ halls })]).toEqual([
+        ...[dress, ["town", "castle"]],
+      ]);
     }
   });
 
