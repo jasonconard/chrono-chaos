@@ -2,6 +2,7 @@ import type { Thing } from "./blueprint";
 import { round } from "./contents";
 import { type Lot, at, back, glass, make, on, outside } from "./lot-parts";
 import { CASTLE_LOTS } from "./lots-castle";
+import { VILLA_LOTS } from "./lots-manor";
 import { TOWER_LOTS } from "./lots-tower";
 
 export type { Lot } from "./lot-parts";
@@ -340,6 +341,7 @@ export const LOTS: readonly Lot[] = [
   ...[porch(), camp(), graves(), well(), halt()],
   ...TOWER_LOTS,
   ...CASTLE_LOTS,
+  ...VILLA_LOTS,
 ];
 
 const known = new Map(LOTS.map((lot) => [lot.id, lot]));

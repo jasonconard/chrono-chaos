@@ -349,7 +349,7 @@ export class Nav {
     cell: number,
     visit: (next: number, length: number) => void,
   ): void {
-    const { w, h, heights, roofs, size } = this;
+    const { w, h, heights, size } = this;
     const column = cell % size;
     const i = column % w;
     const j = Math.floor(column / w);
@@ -360,10 +360,7 @@ export class Nav {
       if (next < 0 || heights[next]! < y - this.leap) {
         return -1;
       }
-      // (pour sauter en bas, il faut que le corps passe : au pied d'un mur, la case
-      // du dessous est sous le plancher)
-      const drops = heights[next]! < y - BODY.stride - 1e-3;
-      return drops && roofs[next]! < y + BODY.height - 0.01 ? -1 : next;
+      return this.falls(next, y) ? next : -1;
     };
     for (let dj = -1; dj <= 1; dj++) {
       for (let di = -1; di <= 1; di++) {
@@ -385,13 +382,22 @@ export class Nav {
     return Math.hypot(this.x(a) - this.x(b), this.z(a) - this.z(b));
   }
 
+  /**
+   * De la hauteur `y`, le corps passe jusqu'à cette case : au pied d'un mur, ou là où un
+   * meuble est posé, celle du dessous est sous le plancher
+   */
+  private falls(cell: number, y: number): boolean {
+    const drops = this.heights[cell]! < y - BODY.stride - 1e-3;
+    return !drops || this.roofs[cell]! >= y + BODY.height - 0.01;
+  }
+
   /** La case la plus proche en retombant là, depuis la hauteur `y` ; -1 sinon */
   private landing(x: number, y: number, z: number): number {
     let best = -1;
     let least = 0.7;
     for (const [di, dj] of [[0, 0] as const, ...WAYS]) {
       const cell = this.under(this.column(x + di * CELL, z + dj * CELL), y);
-      if (cell >= 0) {
+      if (cell >= 0 && this.falls(cell, y)) {
         const gap = Math.hypot(this.x(cell) - x, this.z(cell) - z);
         if (gap < least) {
           least = gap;

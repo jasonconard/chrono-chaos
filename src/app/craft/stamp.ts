@@ -14,6 +14,7 @@ import {
   NEXT,
   carriedTo,
   dropped,
+  numbered,
   ownerOf,
   parted,
 } from "./carried";
@@ -177,7 +178,8 @@ export function turned(stamp: Stamp): Stamp {
 }
 
 /** Pose des salles, ou un escalier, dans la carte */
-export function place(plan: Blueprint, stamp: Stamp, at: Where): Outcome {
+export function place(plan: Blueprint, own: Stamp, at: Where): Outcome {
+  const stamp = numbered(plan, own);
   const { x, z, level } = at;
   const halls = stamp.halls.map((one) => shifted(one, x, z, level));
   const flights = stamp.flights?.map((one) => shifted(one, x, z, level)) ?? [];

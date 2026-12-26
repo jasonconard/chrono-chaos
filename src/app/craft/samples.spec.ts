@@ -1,8 +1,11 @@
 import { navIn } from "../sim/nav-in";
 import type { Block } from "../sim/room";
 import { createWorld, stepWorld } from "../sim/world";
-import type { Blueprint } from "./blueprint";
-import { buildRoom } from "./build-room";
+import { Floor, lonelyIn } from "./auto";
+import { type Blueprint, STOREY } from "./blueprint";
+import { buildRoom, shiftOf } from "./build-room";
+import { inspect } from "./check";
+import { Lattice } from "./lattice";
 import { SAMPLES } from "./samples";
 import { erasOf, layoutOf } from "./sheets";
 
@@ -76,6 +79,52 @@ describe("les cartes d'essai", () => {
       { x: 10.25, y: -3.8, z: -8.75 },
     ];
     expect(nav.path(cell, cellar, path)).toBe(true);
+    expect(Math.max(...path.map((at) => nav.height(at)))).toBeLessThan(-3);
+  });
+
+  it("villa : un manoir pour huit, du labo aux chambres, avec ses trois pièges", () => {
+    const plan: Blueprint = SAMPLES.villa;
+    expect(plan.spawns.length).toBe(8);
+    expect(new Set(plan.arms.map(({ level = 0 }) => level))).toEqual(
+      new Set([-1, 0, 1]),
+    );
+    expect(new Set(plan.arms.map(({ slot }) => slot)).size).toBe(4);
+    expect(plan.areas).toHaveLength(3);
+    expect(plan.bases).toHaveLength(2);
+    const kinds = plan.gadgets?.map(({ kind }) => kind);
+    expect(kinds).toEqual(
+      expect.arrayContaining(["secret", "ceiling", "lustre"]),
+    );
+    expect(inspect(plan).faults).toEqual([]);
+  });
+
+  it("villa : il suffit d'un escalier pour monter, et d'un pour descendre", () => {
+    const { flights = [], ...plan }: Blueprint = SAMPLES.villa;
+    const lonely = (...gone: readonly number[]) =>
+      lonelyIn(
+        new Floor({
+          ...{ ...plan, gadgets: [] },
+          flights: flights.filter((_, k) => !gone.includes(k)),
+        }),
+      ).map((k) => plan.halls[k]!.dress);
+    // (deux dans le hall et un dehors ; puis le labo, la cuisine et le cimetière)
+    for (const gone of [[0, 1], [2], [3, 4], [3, 5], [4, 5]]) {
+      expect(lonely(...gone), `sans ${gone.join(" ni ")}`).toEqual([]);
+    }
+    // (sans aucun de ceux de la cave, on n'y descend plus)
+    const cellars = plan.halls.filter(({ level }) => level === -1);
+    expect(lonely(3, 4, 5)).toEqual(cellars.map(({ dress }) => dress));
+  });
+
+  it("villa : le labo rejoint la crypte par la galerie, sans remonter", () => {
+    const nav = navIn(buildRoom(SAMPLES.villa));
+    const [dx, dz] = shiftOf(new Lattice(SAMPLES.villa));
+    const path: number[] = [];
+    const [lab, crypt] = [
+      { x: 12 + dx, y: -STOREY, z: 13.5 + dz },
+      { x: 38 + dx, y: -STOREY, z: 36 + dz },
+    ];
+    expect(nav.path(lab, crypt, path)).toBe(true);
     expect(Math.max(...path.map((at) => nav.height(at)))).toBeLessThan(-3);
   });
 

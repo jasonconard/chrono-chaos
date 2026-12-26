@@ -5,7 +5,8 @@
  *     node tools/craft-invent.mjs [forme] [taille] [combien]     (20 cartes de chaque sorte)
  *     node tools/craft-invent.mjs rue 40 finies     (après les retirages : aucun défaut)
  *     node tools/craft-invent.mjs rue 40 graine=12
- *     node tools/craft-invent.mjs rue 40 sol=béton     (terre, neige, sable, bitume…) ; sur la neige, un château
+ *     node tools/craft-invent.mjs rue 40 sol=béton     (terre, neige, herbe, sable, bitume…) ; sur la neige, un château
+ *     node tools/craft-invent.mjs rue 40 30 herbe     (pareil, sans « sol= » : sur l'herbe, une villa)
  *     node tools/craft-invent.mjs rue 40 graine=12 vers=/tmp/carte.json     (finie, enregistrée)
  */
 import { build } from "esbuild";
@@ -38,12 +39,16 @@ const NAMES = {
 };
 const SOILS = {
   ...{ terre: "town", neige: "castle", béton: "tower", bitume: "alley" },
-  ...{ sable: "planet", mousse: "manor" },
+  ...{ sable: "planet", mousse: "manor", herbe: "manor" },
 };
 const words = process.argv.slice(2);
 const after = (key) =>
   words.find((one) => one.startsWith(`${key}=`))?.slice(key.length + 1);
-const soil = SOILS[after("sol") ?? "terre"];
+/** `sol=herbe`, `herbe` tout court, ou le nom de l'univers */
+const ground = [after("sol"), ...words].find(
+  (one) => SOILS[one] || Object.values(SOILS).includes(one),
+);
+const soil = SOILS[ground] ?? ground ?? "town";
 const seed = Number(after("graine") ?? NaN);
 const shape = words
   .map((one) => NAMES[one] ?? one)
