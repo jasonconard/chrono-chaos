@@ -17,7 +17,7 @@ import { Lanes } from "./lanes";
 import { type Built, Lattice, crosses } from "./lattice";
 import { LOTS, type Lot, type LotSettled, hangs, leans, lotAt } from "./lots";
 import { type ObjectSpec, objectOf } from "./objects";
-import { refilled } from "./obstacles";
+import { inWall, refilled } from "./obstacles";
 import { MOST_THINGS, settleThing } from "./settle-thing";
 import { type Box, SHAPES } from "./shapes";
 import { eraIn } from "./sheets";
@@ -554,7 +554,13 @@ class Room {
           thing.x > x && thing.x < x + w && thing.z > z && thing.z < z + d,
       );
       const inLot = under && spec.hold === "floor";
-      if (refused || lost || inLot) {
+      // (on marche sur un tapis : rien d'autre ne l'arrête au mur ; les univers d'avant
+      // gardent ce qu'ils donnaient)
+      const cut =
+        spec.hold === "floor" &&
+        eraIn(this.dress) === "manor" &&
+        inWall(this.lattice, boxOf(thing), this.hall.level);
+      if (refused || lost || inLot || cut) {
         continue;
       }
       // (un bureau vient avec son ordinateur : ils se poussent ensemble)

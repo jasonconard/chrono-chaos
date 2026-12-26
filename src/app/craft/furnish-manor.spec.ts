@@ -4,6 +4,7 @@ import { LAMPS } from "./lamps";
 import { Lattice } from "./lattice";
 import { hangs } from "./lots";
 import { objectOf } from "./objects";
+import { placed } from "./thing-box";
 
 const PLENTY = 200_000;
 /** Une salle nue, une porte au sud et une à l'est */
@@ -108,6 +109,26 @@ describe("meubler la villa", () => {
       }
       expect(new Set(posts.map(({ z }) => z < 10)).size).toBe(2);
     }
+  });
+
+  it("un tapis reste dans sa salle", () => {
+    let seen = 0;
+    for (const dress of ["salon", "sixties"]) {
+      for (let seed = 1; seed <= 20; seed++) {
+        for (const thing of filled(room(dress), seed)) {
+          if (thing.piece !== "manor/tapis-rond") {
+            continue;
+          }
+          const box = placed(objectOf(thing.piece)!.box, thing);
+          const name = `${dress}, graine ${seed}`;
+          expect(Math.min(box[0], box[2]), name).toBeGreaterThan(4);
+          expect(box[3], name).toBeLessThan(14);
+          expect(box[5], name).toBeLessThan(12);
+          seen++;
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(5);
   });
 
   it("une bougie ne pend jamais dans le vide d'une porte", () => {
