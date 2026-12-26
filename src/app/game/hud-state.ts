@@ -110,6 +110,8 @@ export interface HudState {
   readonly result?: Result | null;
   /** Le défi d'une carte construite est fini : ce qu'on y a fait */
   readonly tried?: Outcome | null;
+  /** Le radar est dans les règles de cette partie */
+  readonly radar?: boolean;
   /** Le ralenti du dernier coup : ce qu'il raconte */
   readonly finale: string | null;
 }

@@ -124,7 +124,7 @@ export class AlleyView implements Decor {
 
   update(dt: number, world: World, eye: Object3D): void {
     this.time += dt;
-    this.life.update(dt, eye, world.fighters);
+    this.life.update(dt, eye, world);
     // (la carte est longue : fixe, le ciel dépasserait la portée de la vue)
     this.sky.position.copy(eye.position);
     this.flicker(dt);

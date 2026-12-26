@@ -1,4 +1,5 @@
 import type { Dart } from "./arrows";
+import { startle } from "./cats";
 import type { Fighter } from "./fighter";
 import { blastGlass } from "./glass";
 import { ignite } from "./hazards";
@@ -54,6 +55,7 @@ export function blastAt(
   }
   blastGlass(world, at, blast, emit);
   blastProps(world, at, blast, emit);
+  startle(world, by, at, blast, emit);
   const x = at.x + at.nx * 0.15;
   const y = at.y + at.ny * 0.15 + 0.1;
   const z = at.z + at.nz * 0.15;

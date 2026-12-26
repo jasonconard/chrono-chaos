@@ -301,6 +301,8 @@ Deux rues se croisent sous une horloge ; quatre ruelles et deux passages contour
 
 Le néon de l'hôtel grésille, les plaques d'égout fument, un métro aérien passe au bout de la rue et deux projecteurs cherchent dans le ciel, un dirigeable y fait sa réclame : pour le décor seulement. Des chats vous suivent des yeux, des rats longent les murs, des pigeons s'envolent. Les vitres et les petits objets se brisent.
 
+**Ne pas déranger les chats** (`src/app/sim/cats.ts`). Une balle, une flèche ou une explosion trop près d'un chat, à moins de 24 m de lui, et il se ramasse, puis bondit au visage du tireur. Il s'accroche presque deux secondes et griffe trois fois : environ la moitié de la santé. On l'évite en se cachant pendant qu'il se ramasse ; on le décroche en glissant ou en roulant. Il boude ensuite dix secondes. Les bots y ont droit aussi. En ligne, les chats restent assis.
+
 Sons d'ambiance : piano et brouhaha au bar, vapeur, gouttières, rafales, métro, horloge du carrefour, bois, enseigne de l'hôtel.
 
 ### Les zones
@@ -436,7 +438,7 @@ Abattu d'un tir à la tête, un mort-vivant la perd (événement `behead`) : ell
 
 En Facile, ils arrivent une vague plus tard et servent moins souvent ; en Difficile, plus souvent. Un coup qui fait réagir un zombie annule son geste.
 
-**Les faux pas.** Un zombie touché à la jambe ou au pied tombe à coup sûr, et reste 2 secondes sans pouvoir griffer. Il trébuche aussi de lui-même, de temps en temps. Les mutants, eux, encaissent.
+**Les faux pas.** Un zombie touché à la jambe ou au pied tombe à coup sûr, et reste 2 secondes sans pouvoir griffer. Il trébuche aussi de lui-même, en moyenne toutes les 12 secondes de marche. Les mutants, eux, encaissent.
 
 ### Où sont les armes
 

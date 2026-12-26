@@ -216,8 +216,8 @@ describe("les faux pas", () => {
       });
       return count("stumble");
     };
-    expect(falls("canape")).toBeGreaterThan(3);
-    expect(falls("canape")).toBeLessThan(25);
+    expect(falls("canape")).toBeGreaterThan(10);
+    expect(falls("canape")).toBeLessThan(35);
     expect(falls("demesure")).toBe(0);
   });
 

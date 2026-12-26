@@ -389,6 +389,8 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "spit":
     case "splat":
     case "stumble":
+    case "hiss":
+    case "pounce":
       // (en ligne, c'est toujours chacun pour soi)
       return null;
     case "crash":

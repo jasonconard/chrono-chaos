@@ -42,6 +42,7 @@ import type { LinkInfo } from "../../net/link";
 import { OnlineService } from "../../net/online.service";
 import type { Party } from "../../net/play";
 import { QuestOverComponent } from "../../hud/quest-over.component";
+import { RadarComponent } from "../../hud/radar.component";
 import { SpectatorComponent } from "../../hud/spectator.component";
 import { ARMS } from "../../sim/armory";
 import { knownMap } from "../../sim/maps";
@@ -74,6 +75,7 @@ export interface Free {
     MatchOverComponent,
     PauseMenuComponent,
     QuestOverComponent,
+    RadarComponent,
     RouterLink,
     SpectatorComponent,
     TouchPadComponent,
@@ -154,6 +156,7 @@ export class PlayComponent {
   private readonly surface =
     viewChild.required<ElementRef<HTMLElement>>("surface");
   private readonly touchPad = viewChild.required(TouchPadComponent);
+  private readonly radar = viewChild(RadarComponent);
   private runtime: GameRuntime | null = null;
   private left = false;
   private readonly keeper = inject(KeeperService);
@@ -292,6 +295,7 @@ export class PlayComponent {
         },
         onHud: (hud) => this.hud.set(hud),
         onStick: (view) => this.touchPad().moveStick(view),
+        onRadar: (blips) => this.radar()?.draw(blips),
         onPress: (button, on) => this.touchPad().press(button, on),
       });
       // (la page a pu être quittée pendant le chargement)

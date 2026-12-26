@@ -43,6 +43,7 @@ import type { Loadout } from "./loadout";
 import type { MatchRules } from "./match-rules";
 import { gyroGain, Settings, aimGain } from "./settings";
 import { perilOf } from "./peril";
+import { type Blip, Radar } from "./radar";
 import { Shooting } from "./shooting";
 import { type MapQuest, questWorld } from "./map-quests";
 import { soloOf, trialOf } from "./solo";
@@ -84,6 +85,8 @@ export interface RuntimeOptions {
   onHud: (state: HudState) => void;
   /** À chaque mouvement du joystick : à écrire dans le DOM, pas dans un signal */
   onStick: (view: StickView | null) => void;
+  /** Trente fois par seconde, quand il est dans les règles : à dessiner tout de suite */
+  onRadar: (blips: readonly Blip[]) => void;
   /** Un bouton tactile s'enfonce ou se relâche */
   onPress: (button: TouchButton, on: boolean) => void;
 }
@@ -123,6 +126,9 @@ export class GameRuntime {
   /** Ce qui vient d'arriver dans ce pas */
   private news: WorldEvent[] = [];
   private readonly watch = new BlowWatch();
+  /** Nul sans partie, dans une épreuve, ou si les règles s'en passent */
+  private readonly radar: Radar | null;
+  private radarAge = 0;
   /** Compte les exploits, sauf chez un invité : l'hôte les lui donne */
   private tally: Tally | null = null;
   private awards: readonly Award[] = [];
@@ -166,6 +172,9 @@ export class GameRuntime {
   ) {
     const net = options.party?.join(world) ?? null;
     this.net = net;
+    const { trial, quest, free } = options;
+    const wanted = world.match && world.rules.radar;
+    this.radar = wanted && !(trial ?? quest ?? free) ? new Radar() : null;
     this.tally = world.match && net?.host !== false ? new Tally(world) : null;
     this.player = new LocalPlayer(
       world,
@@ -336,6 +345,7 @@ export class GameRuntime {
     this.cutFinale();
     this.news = [];
     this.watch.clear();
+    this.radar?.clear();
     this.tally?.clear();
     this.awards = [];
     this.shooting.reset();
@@ -384,6 +394,7 @@ export class GameRuntime {
     news.forEach((event) => {
       this.watch.hear(event);
       this.tally?.hear(event);
+      this.radar?.hear(event);
     });
     const { match, room } = this.world;
     const ended = match && news.some(({ type }) => type === "over");
@@ -585,6 +596,12 @@ export class GameRuntime {
       troupe.focus = spectator.who;
       stage.watch(spectator.eye, spectator.aim);
     }
+    this.radarAge += animated;
+    if (this.radar && this.radarAge > 1 / 31) {
+      const who = this.spectator?.who ?? this.world.me;
+      this.options.onRadar(this.radar.step(this.world, who, this.radarAge));
+      this.radarAge = 0;
+    }
     // (dix fois par seconde suffisent pour allumer un bouton)
     this.shelterAge += animated;
     if (this.shelterAge > 0.1) {
@@ -716,6 +733,7 @@ export class GameRuntime {
       tried: this.tried,
       watching: this.spectator?.who.name ?? null,
       ranks: this.ranks,
+      radar: this.radar !== null,
       finale: this.finale && tale(this.finale.blow, me),
     };
     if (!this.hud || !sameHud(this.hud, next)) {

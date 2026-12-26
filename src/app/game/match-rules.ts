@@ -97,7 +97,7 @@ export function readRules(value: unknown): MatchRules {
   const saved = (value ?? {}) as Partial<MatchRules>;
   const known = Object.keys(MODE_NAMES) as GameMode[];
   const first = advised(known.find((id) => id === saved.mode) ?? "solo");
-  const flag = (key: "lethal" | "kits" | "friendly") =>
+  const flag = (key: "lethal" | "kits" | "friendly" | "radar") =>
     typeof saved[key] === "boolean" ? saved[key] : first[key];
   const endless = saved.time === null ? Infinity : undefined;
   const { bots } = saved;
@@ -115,7 +115,7 @@ export function readRules(value: unknown): MatchRules {
     round: ROUNDS.find((round) => round === saved.round) ?? first.round,
     vip: VIPS.find((vip) => vip === saved.vip) ?? first.vip,
     ...{ lethal: flag("lethal"), kits: flag("kits") },
-    friendly: flag("friendly"),
+    ...{ friendly: flag("friendly"), radar: flag("radar") },
     bots: fair ? bots! : first.bots,
   };
 }

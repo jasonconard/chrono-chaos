@@ -37,13 +37,10 @@ const NO_YES: Options = [
   [true, "Oui"],
 ];
 
-const LINES: readonly {
-  key: "lethal" | "kits";
-  name: string;
-  options: Options;
-}[] = [
-  { key: "lethal", name: "Un tir tue", options: NO_YES },
-  { key: "kits", name: "Soins", options: NO_YES },
+/** Ce qu'on met dans la partie, ou pas : chaque bouton s'allume seul */
+const EXTRAS: readonly (readonly [key: "kits" | "radar", name: string])[] = [
+  ["kits", "Soins"],
+  ["radar", "Radar"],
 ];
 
 const VIP_NAMES: readonly (readonly [VipRule, string])[] = [
@@ -124,23 +121,36 @@ const LEVELS: readonly (readonly [Level, string])[] = [
           </div>
         </div>
       }
-      @for (line of lines; track line.key) {
-        <div class="row" role="group" [attr.aria-label]="line.name">
-          {{ line.name }}
-          <div class="options">
-            @for (option of line.options; track option[0]) {
-              <button
-                class="slant"
-                type="button"
-                [attr.aria-pressed]="rules()[line.key] === option[0]"
-                (click)="change(line.key, option[0])"
-              >
-                {{ option[1] }}
-              </button>
-            }
-          </div>
+      <div class="row" role="group" aria-label="Un tir tue">
+        Un tir tue
+        <div class="options">
+          @for (option of choice; track option[0]) {
+            <button
+              class="slant"
+              type="button"
+              [attr.aria-pressed]="rules().lethal === option[0]"
+              (click)="change('lethal', option[0])"
+            >
+              {{ option[1] }}
+            </button>
+          }
         </div>
-      }
+      </div>
+      <div class="row" role="group" aria-label="Avec">
+        Avec
+        <div class="options">
+          @for (extra of extras; track extra[0]) {
+            <button
+              class="slant"
+              type="button"
+              [attr.aria-pressed]="rules()[extra[0]]"
+              (click)="change(extra[0], !rules()[extra[0]])"
+            >
+              {{ extra[1] }}
+            </button>
+          }
+        </div>
+      </div>
     </section>
     <section class="card">
       <header>
@@ -193,7 +203,7 @@ const LEVELS: readonly (readonly [Level, string])[] = [
         <div class="row" role="group" aria-label="Tir allié">
           Tir allié
           <div class="options">
-            @for (option of friendly; track option[0]) {
+            @for (option of choice; track option[0]) {
               <button
                 class="slant"
                 type="button"
@@ -412,7 +422,7 @@ export class RulesStepComponent {
     troopView(this.loadout().troop, this.loadout().map),
   );
   protected readonly usual = computed(() => isAdvisedSet(this.loadout().set));
-  protected readonly lines = LINES;
+  protected readonly extras = EXTRAS;
   protected readonly vips = VIP_NAMES;
   /** Des crans de plus en plus écartés, selon ce que compte le mode */
   protected readonly gauges = computed((): readonly Gauge[] => {
@@ -480,7 +490,7 @@ export class RulesStepComponent {
       },
     ];
   });
-  protected readonly friendly = NO_YES;
+  protected readonly choice = NO_YES;
   protected readonly horde = computed(() => this.rules().mode === "horde");
   protected readonly camps = computed(() => sided(this.rules().mode));
   protected readonly sides = computed(() => sidesOf(this.rules()));

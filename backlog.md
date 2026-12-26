@@ -59,8 +59,8 @@ Dans l'ordre, après la Planète K et la Villa Sépulcre.
 | 🟠 | Zombies : leurs voix | Un râle, un gag et un cri pour chacun ([sons](docs/sons.md)) : à essayer en Horde, le volume surtout |
 | 🟠 | Zombies : leurs faux pas | Ils trébuchent, et tombent quand on vise les jambes : à essayer en Horde |
 | 🟠 | Zombies : leurs atouts | Ruée, hurlement, acide et revers, à partir de la vague 3 ([plan](docs/plans/2026-12-26-zombies.md)) : à essayer, la difficulté surtout |
-| 🔵 | Radar | En haut à gauche de l'écran ; se désactive dans les règles de l'Arcade |
-| 🔵 | Bourbon Alley : les chats | Si on leur tire dessus, ils nous sautent au visage, et peuvent nous tuer |
+| 🟠 | Radar | Montre qui fait du bruit, en haut à gauche ; s'éteint dans les règles de l'Arcade : à essayer, la portée surtout |
+| 🟠 | Bourbon Alley : les chats | Dérangés d'un tir, ils sautent au visage et griffent ([carte](docs/maps.md)) : à essayer. Reste : en ligne, ils ne bougent pas |
 
 ## En ligne et publication
 

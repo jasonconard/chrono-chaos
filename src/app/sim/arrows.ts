@@ -12,6 +12,7 @@ import { shootCameras } from "./screens";
 import { shootSwitches } from "./switches";
 import { tryPulley } from "./trap";
 import { shootGlass } from "./glass";
+import { provoke } from "./cats";
 import { shootProps } from "./props";
 import { plant } from "./quiver";
 import { World, WorldEvent, hurt } from "./world";
@@ -190,6 +191,7 @@ export function stepArrows(world: World, dt: number, emit: Emit): void {
     shootCameras(world, by, ray, hit?.t ?? speed * dt, emit);
     shootGlass(world, ray, hit?.t ?? speed * dt, emit);
     shootProps(world, ray, hit?.t ?? speed * dt, emit);
+    provoke(world, by, ray, hit?.t ?? speed * dt, emit);
     shootMines(world, ray, hit?.t ?? speed * dt, emit);
     arrow.x += arrow.vx * dt;
     arrow.y += arrow.vy * dt;

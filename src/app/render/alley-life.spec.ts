@@ -1,5 +1,5 @@
-import { ALLEY } from "../sim/alley";
-import { CATS, PERCHES, dash, glance } from "./alley-life";
+import { ALLEY, CATS } from "../sim/alley";
+import { PERCHES, dash, glance } from "./alley-life";
 
 /** À combien de mètres sous ce point se trouve le dessus d'un bloc */
 const drop = (x: number, y: number, z: number): number =>

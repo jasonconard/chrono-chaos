@@ -28,6 +28,16 @@ app-debug-panel {
   pointer-events: none;
 }
 
+// (en développement : sous le radar)
+app-radar ~ app-debug-panel,
+app-radar ~ app-craft-panel {
+  top: calc(var(--safe-y) + 116px);
+
+  @media (min-height: 560px) {
+    top: calc(var(--safe-y) + 164px);
+  }
+}
+
 .notice {
   position: absolute;
   // (au-dessus de la barre de vie, même sur un écran bas)

@@ -500,6 +500,17 @@ export class Shooting {
         return this.from(event.by, "growl", 0.7, 30);
       case "spit":
         return this.from(event.by, "spit", 1.2);
+      case "hiss": {
+        const { x, z } = this.world.cats[event.at]!;
+        return this.at({ x, z }, "spat", 1.6);
+      }
+      case "pounce":
+        this.from(event.who, "yowl", 1.2);
+        if (event.who === this.world.me) {
+          this.haptics.play("land");
+          this.say("Un chat furieux ! Glissez pour le décrocher");
+        }
+        return;
       case "splat":
         this.effects.splat(event, ACID);
         this.effects.splat(event, ACID);
@@ -1287,7 +1298,8 @@ export class Shooting {
     this.gore?.dab(lostAt, bloodOf(fighter));
   }
 
-  private wound({ who, by, zone, dead, crush, burn }: Of<"hurt">): void {
+  private wound(event: Of<"hurt">): void {
+    const { who, by, zone, dead, crush, burn, cat } = event;
     const { me } = this.world;
     if (burn && !dead && who !== me) {
       // (brûler se voit déjà bien assez)
@@ -1313,9 +1325,11 @@ export class Shooting {
           ? fell === "le plafond"
             ? "Le plafond a eu le dernier mot !"
             : "Vous avez pris votre lustre sur la tête !"
-          : burn
-            ? "Vous avez joué avec le feu !"
-            : "Vous vous êtes fait sauter !";
+          : cat
+            ? "Un chat a eu votre peau !"
+            : burn
+              ? "Vous avez joué avec le feu !"
+              : "Vous vous êtes fait sauter !";
         const theirs = crush
           ? `Écrasé par ${fell} de ${by.name}`
           : `Coup fatal de ${by.name}${allied(by, me) ? ", votre allié" : ""}`;

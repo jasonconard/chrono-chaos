@@ -46,7 +46,7 @@ const TEMPER: Readonly<Record<Level, { rest: number; later: number }>> = {
 
 /** Un faux pas : en moyenne une fois toutes les `every` secondes de marche */
 export const FALL = {
-  every: 22,
+  every: 12,
   /** Durée de l'animation « Stumble » (design/roster/morts.py) */
   length: 2.1,
   /** Au sol de là à là (s), et de combien il est alors plus bas (m) */

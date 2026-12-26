@@ -16,7 +16,7 @@ import {
   trip,
 } from "./perks";
 import type { Room } from "./room";
-import { Persona, World, WorldEvent, hurt } from "./world";
+import { Cause, Persona, World, WorldEvent, hurt } from "./world";
 import type { Zone } from "./zones";
 
 /** Le mode Horde : des morts-vivants par vagues, jusqu'à ce que le joueur cède */
@@ -374,7 +374,7 @@ export function bounty(
 export const severs = (
   { undead }: Pick<Fighter, "undead">,
   zone: Zone,
-  cause: "crush" | "burn" | null,
+  cause: Cause,
 ): boolean => undead !== null && zone === "head" && cause === null;
 
 /** Sans tête, il avance encore un peu, au jugé */

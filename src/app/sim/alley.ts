@@ -1,3 +1,4 @@
+import type { Perch } from "./cats";
 import { Masonry } from "./masonry";
 import type { PaneSpot } from "./glass";
 import type { PropSpot } from "./props";
@@ -810,6 +811,19 @@ const BOTTLE = [0.1, 0.34, 0.1] as const;
 const LAMP = [0.26, 0.4, 0.26] as const;
 const VASE = [0.24, 0.42, 0.24] as const;
 const EAST = -Math.PI / 2;
+/** Les chats du quartier, assis là d'où l'on voit tout (cats.ts) */
+export const CATS: readonly Perch[] = [
+  [-18.5, 1.1, -8.1, 1.4],
+  [-20.5, 1.1, 22.1, 2.6],
+  [-26.9, 4.65, -5.2, 0.2],
+  [-2.7, 1.68, 2, 0.6],
+  [-9.2, 8.45, 5.2, 3.1],
+  [20.4, 1.1, -20.5, 0.4],
+  [27.5, 1.1, 16.6, -1.6],
+  [16.4, 4.65, 5.2, 3.1],
+  [-24.7, 1.3, 10.3, 0.8],
+  [-12, 4.39, 17.5, 2.2],
+];
 const props: PropSpot[] = [
   // Le bar : trois rangées au mur, et celles qui traînent sur le comptoir
   ...row("bottle", BOTTLE, [16.9, 1.37, 18], 0.34, 13),
@@ -890,6 +904,7 @@ export const ALLEY: Room = {
     { x: -21.75, y: 0, z: -20.75 },
     { x: 24.75, y: 0, z: -9.75 },
   ],
+  cats: CATS,
   spawns: [
     facing(-29.6, 0, -4),
     facing(22.4, 0, 22),

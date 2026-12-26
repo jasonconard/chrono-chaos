@@ -73,6 +73,14 @@ import {
 } from "./doors";
 import { Prop, createProps, mendProps, shootProps } from "./props";
 import { watchVoid } from "./abyss";
+import {
+  Cat,
+  CatEvent,
+  createCats,
+  provoke,
+  resetCats,
+  stepCats,
+} from "./cats";
 import { hamper, watchWater } from "./water";
 import {
   Cloud,
@@ -220,6 +228,8 @@ export interface World {
   readonly panes: readonly Pane[];
   readonly doors: readonly Door[];
   readonly props: readonly Prop[];
+  /** Les chats de Bourbon Alley ; vide ailleurs, et en ligne */
+  readonly cats: readonly Cat[];
   /** Nulle dans les cartes sans tourelle, et en ligne */
   readonly turret: Turret | null;
   /** La pièce piégée ; nulle ailleurs */
@@ -296,6 +306,8 @@ export type WorldEvent =
       crush?: boolean;
       /** Brûlé : aucun geste, aucun coup à montrer */
       burn?: boolean;
+      /** Un coup de griffe d'un chat dérangé (cats.ts) */
+      cat?: boolean;
     }
   /** Une grenade rebondit, puis explose toute seule */
   | {
@@ -378,6 +390,7 @@ export type WorldEvent =
   /** Compte à rebours : son temps est écoulé, il tombe pour de bon */
   | { type: "expire"; who: Fighter }
   | QuestEvent
+  | CatEvent
   | HordeEvent
   | HeistEvent
   | ColossusEvent
@@ -425,6 +438,8 @@ export interface Rules {
   readonly kits: boolean;
   /** En équipe : on peut blesser les siens */
   readonly friendly: boolean;
+  /** Le radar : ce qu'on entend autour de soi (game/radar.ts) */
+  readonly radar: boolean;
   /** En survie et en horde : combien de fois on peut tomber */
   readonly lives: number;
   /** En compte à rebours : le temps de départ, et le gain par victime (s) */
@@ -436,7 +451,7 @@ export interface Rules {
 export const RULES: Rules = {
   ...{ mode: "solo", goal: 10, time: 180, lethal: false, kits: true },
   ...{ friendly: false, lives: 3, clock: 90, bonus: 20, points: 60 },
-  ...{ bags: 3, round: 120, vip: "draw" },
+  ...{ bags: 3, round: 120, vip: "draw", radar: true },
 };
 
 /** Qui entre en jeu : son nom, son corps, et son apparence s'il a été créé */
@@ -544,6 +559,7 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
     panes: createPanes(room.panes),
     doors: createDoors(room.doors),
     props,
+    cats: online ? [] : createCats(room),
     turret: createTurret(room.turret, online),
     trap: plan ? null : createTrap(room),
     works,
@@ -656,6 +672,7 @@ export function restart(world: World): void {
   resetWorks(world.works);
   world.dread.rest = 0;
   mendProps(world.props);
+  resetCats(world.cats);
   world.fires.forEach((fire) => (fire.left = 0));
   world.clouds.forEach((cloud) => (cloud.left = 0));
   world.mines.forEach((mine) => (mine.live = false));
@@ -749,6 +766,7 @@ export function stepWorld(
   stepScreens(world, dt, stepTurret);
   crossGlass(world, emit);
   stepHaunts(world, dt, emit);
+  stepCats(world, dt, emit);
   watchVoid(world, emit);
   watchWater(world, emit);
   keepApart(fighters, targets);
@@ -1000,6 +1018,7 @@ function shoot(world: World, by: Fighter, emit: Emit): void {
   shootCameras(world, by, sight, hit?.t ?? def.range, emit);
   shootGlass(world, sight, hit?.t ?? def.range, emit);
   shootProps(world, sight, hit?.t ?? def.range, emit);
+  provoke(world, by, sight, hit?.t ?? def.range, emit);
   shootMines(world, sight, hit?.t ?? def.range, emit);
   gush(world, by, emit);
   plant(world, def, sight, hit);
@@ -1019,7 +1038,7 @@ export function gush(world: World, by: Fighter, emit: Emit): void {
 }
 
 /** Ce qui blesse sans être une arme en main */
-type Cause = "crush" | "burn" | null;
+export type Cause = "crush" | "burn" | "cat" | null;
 
 /** Blesse quelqu'un. Un bot touché joue sa réaction, un joueur garde la main. */
 export function hurt(
@@ -1042,7 +1061,8 @@ export function hurt(
   const frail = who.sick ? QUEST.frail : 1;
   const force = damage * by.strength * frail * ZONES[zone].damage;
   // (ni le Colosse ni le protégé ne tombent d'un seul coup)
-  const lethal = world.rules.lethal && !who.giant && !who.vip;
+  const lethal =
+    world.rules.lethal && !who.giant && !who.vip && cause !== "cat";
   const health = lethal ? 0 : who.health - absorb(who, zone, force);
   const crush = cause === "crush";
   const burn = cause === "burn";
@@ -1053,7 +1073,8 @@ export function hurt(
     who.headless = severs(who, zone, cause);
     world.strain.strip ||= !!world.twists?.disarm && by === world.me;
   }
-  emit({ type: "hurt", who, by, zone, side, dead, crush, burn });
+  const cat = cause === "cat" ? { cat: true } : {};
+  emit({ type: "hurt", who, by, zone, side, dead, crush, burn, ...cat });
   if (who.headless) {
     emit({ type: "behead", who, by });
   }

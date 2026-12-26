@@ -175,6 +175,19 @@ export const REACTION_SOUNDS = {
     wobble([1900, 860], 0.45, 0.06, [9, 0.05], 0.18),
     hiss(1900, 0.2, 0.12, 0.62, 1),
   ],
+  /** Un chat dérangé : il crache, les oreilles en arrière */
+  spat: [
+    hiss(2300, 0.34, 0.6, 0, 0.6),
+    hiss(1500, 0.26, 0.3, 0.02, 0.8),
+    wobble([210, 150], 0.4, 0.22, [38, 0.2], 0.04),
+  ],
+  /** Il vous tient : un miaulement de bagarre, de plus en plus haut */
+  yowl: [
+    wobble([430, 1080], 0.45, 0.4, [19, 0.09]),
+    wobble([1100, 620], 0.6, 0.42, [27, 0.14], 0.4),
+    wobble([1550, 930], 0.6, 0.1, [27, 0.14], 0.4),
+    hiss(2300, 0.5, 0.3, 0.45, 0.7),
+  ],
   /** Rou-rou, et des ailes */
   coo: [
     wobble([330, 390], 0.24, 0.36, [24, 0.07]),

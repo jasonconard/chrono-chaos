@@ -32,6 +32,11 @@
     [class.away]="!!h.ranks || !!h.finale"
   />
 }
+@if (hud(); as h) {
+  @if (h.radar && !h.camera) {
+    <app-radar [class.away]="h.paused || !!h.ranks || !!h.finale" />
+  }
+}
 @if (settings().fps) {
   <app-debug-panel [stats]="stats()" [link]="link()" />
 }

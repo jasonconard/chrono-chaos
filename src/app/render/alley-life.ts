@@ -5,7 +5,10 @@ import {
   type NodeMaterial,
   Object3D,
 } from "three/webgpu";
+import { CATS } from "../sim/alley";
+import type { Cat, Perch } from "../sim/cats";
 import type { Fighter } from "../sim/fighter";
+import type { World } from "../sim/world";
 import { SCARE, flight } from "./scare";
 import { Swarm } from "./swarm";
 
@@ -18,19 +21,9 @@ export const MOVERS = [
 export type Movers = Record<(typeof MOVERS)[number], Mesh>;
 
 type Spot = readonly [x: number, y: number, z: number, turn: number];
-/** Les chats du quartier, assis là d'où l'on voit tout ; ils vous suivent des yeux */
-export const CATS: readonly Spot[] = [
-  [-18.5, 1.1, -8.1, 1.4],
-  [-20.5, 1.1, 22.1, 2.6],
-  [-26.9, 4.65, -5.2, 0.2],
-  [-2.7, 1.68, 2, 0.6],
-  [-9.2, 8.45, 5.2, 3.1],
-  [20.4, 1.1, -20.5, 0.4],
-  [27.5, 1.1, 16.6, -1.6],
-  [16.4, 4.65, 5.2, 3.1],
-  [-24.7, 1.3, 10.3, 0.8],
-  [-12, 4.39, 17.5, 2.2],
-] as const;
+/** À quelle distance des yeux un chat s'accroche (m) */
+const CLING = 0.5;
+
 /** Une course de rat, de trou en trou : d'où, vers où */
 const RUNS = [
   [-18.7, -16.8, -18.7, -10.2],
@@ -124,6 +117,9 @@ export class AlleyLife {
   /** Où regarde chaque chat (rad) */
   private readonly gaze = CATS.map(() => 0);
   private time = 0;
+  /** Le chat qui bouge : couché vers l'avant (rad), et tassé (1 : pas du tout) */
+  private tilt = 0;
+  private squat = 1;
 
   constructor(movers: Movers, material: NodeMaterial) {
     for (const name of MOVERS) {
@@ -135,14 +131,13 @@ export class AlleyLife {
     ) as Record<keyof Movers, BufferGeometry>;
     this.swarm = new Swarm(models, COUNTS, material);
     this.root = this.swarm.mesh;
-    CATS.forEach(([x, y, z, turn], i) => {
-      this.pose.position.set(x, y, z);
-      this.pose.rotation.set(0, turn, 0);
-      this.place("cat", i);
-    });
   }
 
-  update(dt: number, eye: Object3D, fighters: readonly Fighter[]): void {
+  update(
+    dt: number,
+    eye: Object3D,
+    { fighters, cats }: Pick<World, "fighters" | "cats">,
+  ): void {
     this.time += dt;
     const { pose, time } = this;
     const { x, y, z } = eye.position;
@@ -156,7 +151,7 @@ export class AlleyLife {
     this.show("pendulum", hotel);
     this.show("engine", within(2, 24, -23, 5));
     this.show("bulb", z > -6);
-    this.cats(x, z, dt);
+    this.cats(x, z, dt, cats);
     this.rats();
     this.spin();
     this.blow();
@@ -195,33 +190,84 @@ export class AlleyLife {
   }
 
   private place(name: keyof Movers, i: number, scale = 1): void {
+    this.pose.scale.setScalar(scale);
+    this.stamp(name, i);
+  }
+
+  /** Pose cet objet là où en est `pose`, taille comprise */
+  private stamp(name: keyof Movers, i: number): void {
     if (this.hidden.has(name)) {
       return;
     }
-    this.pose.scale.setScalar(scale);
     this.pose.updateMatrix();
     this.swarm.put(name, i, this.pose.matrix.multiply(this.boxes[name]!));
   }
 
-  private cats(ex: number, ez: number, dt: number): void {
+  private cats(ex: number, ez: number, dt: number, moved: readonly Cat[]) {
     const { pose, time, gaze } = this;
-    CATS.forEach(([x, y, z, turn], i) => {
+    CATS.forEach((perch, i) => {
+      const cat = moved[i];
+      const busy = cat !== undefined && cat.mode !== "sit";
+      const [x, y, z, turn] = busy ? this.act(cat, perch) : perch;
       // (il ne s'intéresse qu'à ce qui passe à portée de moustache)
       const near = Math.hypot(ex - x, ez - z) < 14;
       const idle = Math.sin(Math.floor(time * 0.4 + i) * 7.3) * 0.7;
-      const goal = near ? glance(ex - x, ez - z, turn) : idle;
-      gaze[i]! += (goal - gaze[i]!) * Math.min(1, dt * 5);
-      pose.position.set(x, y, z);
-      pose.rotation.set(0, turn, 0);
-      pose.translateY(0.37).translateZ(0.06);
+      const goal = busy ? 0 : near ? glance(ex - x, ez - z, turn) : idle;
+      gaze[i]! += (goal - gaze[i]!) * Math.min(1, dt * (busy ? 20 : 5));
+      const tilt = busy ? this.tilt : 0;
+      const squat = busy ? this.squat : 1;
+      const set = () => {
+        pose.position.set(x, y, z);
+        pose.rotation.set(tilt, turn, 0, "YXZ");
+      };
+      set();
+      pose.scale.set(1, squat, 1);
+      this.stamp("cat", i);
+      set();
+      pose.translateY(0.37 * squat).translateZ(0.06);
       pose.rotation.y += gaze[i]!;
       this.place("head", i);
-      pose.position.set(x, y, z);
-      pose.rotation.set(0, turn, 0);
+      set();
       pose.translateY(0.05).translateZ(-0.2);
-      pose.rotation.y += Math.sin(time * 1.3 + i * 2) * 0.45;
+      // (fâché, elle fouette)
+      pose.rotation.y += busy
+        ? Math.sin(time * 14 + i) * 0.7
+        : Math.sin(time * 1.3 + i * 2) * 0.45;
       this.place("tail", i);
     });
+    pose.rotation.order = "XYZ";
+  }
+
+  /** Ramassé, en l'air, ou accroché à un visage : où il est, et vers où il regarde */
+  private act(cat: Cat, [, , , home]: Perch): Perch {
+    const { mode, since, prey, x, y, z } = cat;
+    [this.tilt, this.squat] = [0, 1];
+    if (!prey) {
+      return [x, y, z, home];
+    }
+    const { body } = prey;
+    const facing = Math.atan2(body.x - x, body.z - z);
+    if (mode === "crouch") {
+      this.squat = 0.72 + Math.sin(this.time * 40) * 0.02;
+      return [x, y, z, facing];
+    }
+    if (mode === "leap") {
+      this.tilt = -0.7 + 0.9 * Math.min(1, since / cat.time);
+      return [x, y, z, facing];
+    }
+    if (mode === "home") {
+      return [x, y, z, facing + Math.PI];
+    }
+    // (devant les yeux, tourné vers eux ; il se débat)
+    const wild = Math.sin(this.time * 23);
+    const [sin, cos] = [Math.sin(body.yaw), Math.cos(body.yaw)];
+    this.tilt = 0.12 + wild * 0.1;
+    return [
+      x - sin * CLING + cos * wild * 0.04,
+      y - 0.38 + Math.abs(Math.sin(this.time * 17)) * 0.05,
+      z - cos * CLING - sin * wild * 0.04,
+      body.yaw + wild * 0.18,
+    ];
   }
 
   private rats(): void {

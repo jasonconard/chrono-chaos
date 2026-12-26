@@ -1,3 +1,4 @@
+import type { Perch } from "./cats";
 import type { HordeGate } from "./horde";
 import type { DoorSpot } from "./doors";
 import type { PaneSpot } from "./glass";
@@ -125,6 +126,8 @@ export interface Room {
   readonly waters?: readonly Water[];
   /** Ce qui retombe, et à quelle vitesse (m/s²) ; sans elle, MOVE.gravity */
   readonly gravity?: number;
+  /** Des chats à ne pas déranger (cats.ts) */
+  readonly cats?: readonly Perch[];
   /** Une mitrailleuse fixe où s'installer (turret.ts) */
   readonly turret?: TurretSpot;
   /** Des tempêtes de sable s'y lèvent (storm.ts) */
