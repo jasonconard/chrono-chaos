@@ -48,4 +48,35 @@ describe("le panneau des réglages", () => {
     expect(strong[0]!.textContent!.trim()).toBe("Oui");
     expect(strong[0]!.closest("[aria-label=Vibrations]")).not.toBeNull();
   });
+
+  const pick = (page: HTMLElement, row: string, option: string) =>
+    [...page.querySelectorAll<HTMLElement>(`[aria-label="${row}"] button`)]
+      .find((button) => button.textContent!.trim() === option)!
+      .click();
+
+  it("ne montre les réglages d'essai qu'avec « Debug »", async () => {
+    const plain = await show();
+    expect(plain.page.textContent).not.toContain("Afficher les FPS");
+    pick(plain.page, "Debug", "Oui");
+    expect(plain.saved.at(-1)!.debug).toBe(true);
+    const all = { ...DEFAULTS, debug: true, fps: true, unlock: true };
+    const { page, saved } = await show(all);
+    expect(page.textContent).toContain("Afficher les FPS");
+    pick(page, "Debug", "Non");
+    // (rien d'invisible ne reste allumé)
+    expect(saved.at(-1)).toEqual(DEFAULTS);
+  });
+
+  it("laisse sortir du plein écran, là où il existe", async () => {
+    expect((await show()).page.textContent).not.toContain("Plein écran");
+    const leave = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    vi.stubGlobal("FpsFeel", undefined);
+    Object.assign(document.documentElement, { requestFullscreen: vi.fn() });
+    Object.assign(document, { exitFullscreen: leave });
+    const { page, saved } = await show();
+    pick(page, "Plein écran", "Non");
+    expect(saved.at(-1)!.fullscreen).toBe(false);
+    expect(leave).toHaveBeenCalled();
+  });
 });

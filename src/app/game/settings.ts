@@ -28,6 +28,10 @@ export interface Settings {
   readonly music: number;
   /** Vitesse de visée, de -10 à 10 */
   readonly aim: number;
+  /** Tout l'écran, sans la barre d'état ni celle du navigateur */
+  readonly fullscreen: boolean;
+  /** Montre les réglages d'essai ; sans eux, `fps` et `unlock` sont éteints */
+  readonly debug: boolean;
   /** Montre les mesures du jeu */
   readonly fps: boolean;
   /** Pour les essais : toutes les épreuves et leurs récompenses (game/ligue.ts) */
@@ -40,7 +44,7 @@ export interface Settings {
 export const DEFAULTS: Settings = {
   gyro: nativeFeel()?.hasGyro() ? 8 : 0,
   ...{ haptics: true, level: "normal", fps: false, gore: false },
-  unlock: false,
+  ...{ unlock: false, debug: false, fullscreen: true },
   ...{ volume: 80, effects: 90, cries: 50, ambience: 60 },
   ...{ music: 60, aim: 0 },
 };
@@ -62,8 +66,12 @@ export function loadSettings(): Settings {
     const saved = JSON.parse(
       localStorage.getItem(KEY) ?? "{}",
     ) as Partial<Settings>;
-    const flag = (key: "haptics" | "fps" | "gore" | "unlock") =>
-      typeof saved[key] === "boolean" ? saved[key] : DEFAULTS[key];
+    const flag = (
+      key: "haptics" | "fps" | "gore" | "unlock" | "debug" | "fullscreen",
+    ) => (typeof saved[key] === "boolean" ? saved[key] : DEFAULTS[key]);
+    // (réglés avant que « Debug » existe : ils restent, et on peut les éteindre)
+    const tried = saved.fps === true || saved.unlock === true;
+    const debug = typeof saved.debug === "boolean" ? saved.debug : tried;
     const level = (
       key: "volume" | "effects" | "cries" | "ambience" | "music" | "aim",
       min = 0,
@@ -77,8 +85,9 @@ export function loadSettings(): Settings {
     return {
       gyro: notch(saved.gyro),
       level: GRADES.find((grade) => grade === saved.level) ?? DEFAULTS.level,
-      ...{ haptics: flag("haptics"), fps: flag("fps"), gore: flag("gore") },
-      unlock: flag("unlock"),
+      ...{ haptics: flag("haptics"), gore: flag("gore") },
+      ...{ fullscreen: flag("fullscreen"), debug },
+      ...{ fps: debug && flag("fps"), unlock: debug && flag("unlock") },
       ...{ volume: level("volume"), effects: level("effects") },
       ...{ cries: level("cries"), ambience: level("ambience") },
       ...{ music: level("music"), aim: level("aim", -10) },

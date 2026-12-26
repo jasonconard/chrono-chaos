@@ -24,6 +24,14 @@ label {
   grid-template-columns: minmax(7.4rem, 34%) 1fr 2.4rem;
 }
 
+small {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
 output {
   color: var(--accent);
   font-variant-numeric: tabular-nums;

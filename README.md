@@ -167,7 +167,7 @@ Dans la ville, une ruelle passe derrière chaque rangée. `sim/town.spec.ts` vé
 
 ## Gyroscope et vibrations
 
-Le gyroscope et les vibrations se règlent dans les réglages, depuis le menu ou la pause. Le gyroscope a une jauge à 16 crans : à « ×1 » le regard tourne autant que le téléphone, à « ×4 » quatre fois plus, et le premier cran l'éteint. L’app démarre sur « ×2 », un navigateur sur « Non » (il doit d’abord demander l’accès). L’app Android lit le capteur 200 fois par seconde et dose la force des vibrations. Un navigateur ne donne qu’une soixantaine de mesures : `src/app/input/web-motion.ts` répartit la rotation sur chaque image et stabilise la verticale. L’iPad ne vibre pas.
+Le gyroscope, les vibrations et le plein écran se règlent dans les réglages, depuis le menu ou la pause. Dans un navigateur, Chrome ne vibre jamais quand le téléphone est en silencieux, et n'en dit rien au jeu ; l'app Android, elle, vibre par ses propres moyens. Le gyroscope a une jauge à 16 crans : à « ×1 » le regard tourne autant que le téléphone, à « ×4 » quatre fois plus, et le premier cran l'éteint. L’app démarre sur « ×2 », un navigateur sur « Non » (il doit d’abord demander l’accès). L’app Android lit le capteur 200 fois par seconde et dose la force des vibrations. Un navigateur ne donne qu’une soixantaine de mesures : `src/app/input/web-motion.ts` répartit la rotation sur chaque image et stabilise la verticale. L’iPad ne vibre pas.
 
 Les menus aussi répondent, par un son et une vibration (`src/app/shared/ui-feel.ts`) : le service écoute toute la page et reconnaît le bouton touché, donc un nouveau bouton n'a rien à ajouter. `data-cue` impose un autre retour. Les sons suivent « Volume » et « Tirs et bruits ».
 
@@ -202,7 +202,7 @@ L'APK est signé avec la clé de test de l'ordinateur : il ne sert qu'aux essais
 
 ## Mesurer
 
-Le panneau de mesures se montre avec « Afficher les FPS », dans les réglages. Le bouton « 10 cow-boys » du menu Pause (partie en solo, mesures affichées) charge la scène. Dans le panneau, « Calcul » est le temps du processeur pour préparer une image : il dit la marge restante même quand les FPS sont bloqués par l'écran.
+« Debug », dans les réglages, montre ceux des essais : mesures, tout débloquer, personnages et voix, balades et cartes d'essai. Le panneau de mesures se montre avec « Afficher les FPS ». Le bouton « 10 cow-boys » du menu Pause (partie en solo, mesures affichées) charge la scène. Dans le panneau, « Calcul » est le temps du processeur pour préparer une image : il dit la marge restante même quand les FPS sont bloqués par l'écran.
 
 `#/jeu?rendu=webgl2` force le rendu de secours.
 
@@ -241,7 +241,7 @@ cp design/viewmodels/revolver.glb src/assets/weapons/                           
 
 « Se balader seul dans une carte », en bas des réglages (`#/jeu?balade=tower`), ouvre une carte sans adversaire ni limite de temps, avec les armes de la carte et des munitions sans fin.
 
-« Personnages et voix », dans les réglages quand les mesures sont affichées (`#/troupe`), montre chaque personnage en 3D et joue chacun de ses cris, à la hauteur voulue.
+« Personnages et voix », dans les réglages quand « Debug » est à « Oui » (`#/troupe`), montre chaque personnage en 3D et joue chacun de ses cris, à la hauteur voulue.
 
 Les personnages du jeu se refont avec `design/roster/game.py` ; leurs réactions sont dans `gags.py`. Leur nom et leur corpulence sont dans `src/app/sim/cast.ts`. Sept ont leurs propres cris (`tools/make-sounds.mjs`), les autres ont celle de leur type (homme jeune, viril ou âgé ; femme jeune, forte ou mûre), plus ou moins grave : `src/app/audio/voices.ts`. Avec `sheet` et des noms d'animation, il dessine une planche de contrôle dans `design/roster/renders/` :
 

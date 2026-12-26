@@ -2,6 +2,7 @@ import { Haptics, PATTERNS, Step, effort, toWeb } from "./haptics";
 import { SHIFT_MS } from "../shared/portal.component";
 
 describe("vibrations", () => {
+  // (sous 20 ms, le moteur ne démarre pas : un navigateur ne peut pas forcer le coup)
   it("alterne vibration et silence pour le navigateur", () => {
     const steps = [
       [30, 1],
@@ -9,7 +10,7 @@ describe("vibrations", () => {
       [40, 0],
       [10, 1],
     ] as const;
-    expect(toWeb(steps)).toEqual([50, 40, 10]);
+    expect(toWeb(steps)).toEqual([50, 40, 20]);
   });
 
   it("commence par un temps nul quand le motif débute par un silence", () => {
@@ -18,7 +19,7 @@ describe("vibrations", () => {
         [160, 0],
         [12, 1],
       ]),
-    ).toEqual([0, 160, 12]);
+    ).toEqual([0, 160, 20]);
   });
 
   it("se font sentir dans les menus : ni trop brèves, ni trop faibles", () => {

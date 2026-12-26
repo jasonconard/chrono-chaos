@@ -24,6 +24,8 @@ describe("réglages", () => {
         fps: true,
         gore: true,
         unlock: true,
+        debug: true,
+        fullscreen: false,
       },
       ...{ volume: 0, effects: 35, cries: 100, ambience: 15 },
       ...{ music: 5, aim: -10 },
@@ -54,6 +56,13 @@ describe("réglages", () => {
     });
     localStorage.setItem("fps-settings", '{"gyro":"fast"}');
     expect(gyroGain(loadSettings().gyro)).toBe(3);
+  });
+
+  it("éteint les essais avec « Debug », sauf ceux d'avant ce réglage", () => {
+    localStorage.setItem("fps-settings", '{"debug":false,"fps":true}');
+    expect(loadSettings()).toEqual(DEFAULTS);
+    localStorage.setItem("fps-settings", '{"fps":true}');
+    expect(loadSettings()).toMatchObject({ debug: true, fps: true });
   });
 
   it("va de la moitié au double pour la visée", () => {

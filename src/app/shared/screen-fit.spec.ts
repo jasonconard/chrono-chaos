@@ -15,6 +15,7 @@ describe("la place à l'écran", () => {
   const touch = () => document.dispatchEvent(new Event("pointerup"));
 
   beforeEach(() => {
+    localStorage.clear();
     ask.mockClear();
     full = null;
     Object.assign(document.documentElement, { requestFullscreen: ask });
@@ -45,6 +46,13 @@ describe("la place à l'écran", () => {
     full = null;
     touch();
     expect(ask).toHaveBeenCalledTimes(2);
+  });
+
+  it("ne demande rien si le réglage est éteint", () => {
+    localStorage.setItem("fps-settings", '{"fullscreen":false}');
+    start(true);
+    touch();
+    expect(ask).not.toHaveBeenCalled();
   });
 
   it("laisse un onglet ordinaire tranquille dans les menus", () => {

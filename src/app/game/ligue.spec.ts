@@ -96,7 +96,7 @@ describe("la ligue", () => {
   });
 
   it("ouvre tout pour les essais, sans toucher aux médailles", () => {
-    saveSettings({ ...DEFAULTS, unlock: true });
+    saveSettings({ ...DEFAULTS, debug: true, unlock: true });
     expect(lockedCasts()).toEqual([]);
     expect(isOpen(trialsOf("elite")[0]!)).toBe(true);
     expect(loadProgress()).toEqual({});

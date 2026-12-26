@@ -25,7 +25,8 @@ describe("la page des réglages", () => {
     expect(text).toContain(`Version ${VERSION_NAME}`);
   });
 
-  it("propose de se balader seul dans chaque carte", async () => {
+  it("propose de se balader seul dans chaque carte, avec « Debug »", async () => {
+    saveSettings({ ...DEFAULTS, debug: true });
     const fixture = TestBed.createComponent(SettingsComponent);
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
@@ -38,7 +39,7 @@ describe("la page des réglages", () => {
     expect(links.at(-1)!.getAttribute("href")).toBe("/jeu?balade=manor");
   });
 
-  it("ne propose de tout débloquer qu'avec les mesures", async () => {
+  it("ne propose de tout débloquer qu'avec « Debug »", async () => {
     const switches = async () => {
       const fixture = TestBed.createComponent(SettingsComponent);
       await fixture.whenStable();
@@ -46,13 +47,13 @@ describe("la page des réglages", () => {
       return page.querySelectorAll("[aria-label='Tout débloquer'] button");
     };
     expect(await switches()).toHaveLength(0);
-    saveSettings({ ...DEFAULTS, fps: true });
+    saveSettings({ ...DEFAULTS, debug: true });
     const [, yes] = await switches();
     (yes as HTMLElement).click();
     expect(loadSettings().unlock).toBe(true);
   });
 
-  it("retient les choix, et ouvre la page de test avec les mesures", async () => {
+  it("retient les choix, et ouvre la page de test avec « Debug »", async () => {
     const fixture = TestBed.createComponent(SettingsComponent);
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
@@ -72,6 +73,8 @@ describe("la page des réglages", () => {
     yes("Mode gore");
     await fixture.whenStable();
     expect(loadSettings()).toMatchObject({ fps: false, gore: true });
+    yes("Debug");
+    await fixture.whenStable();
     yes("Afficher les FPS");
     await fixture.whenStable();
     await press("Facile");
@@ -79,7 +82,7 @@ describe("la page des réglages", () => {
     expect(page.textContent).toContain("Personnages et voix");
     await press("Par défaut");
     expect(loadSettings()).toMatchObject({
-      ...{ fps: false, gore: false, level: "normal" },
+      ...{ debug: false, fps: false, gore: false, level: "normal" },
     });
   });
 });

@@ -114,7 +114,7 @@ describe("l'écran « Ligue et défis »", () => {
   });
 
   it("ouvre tout quand on l'a demandé", async () => {
-    saveSettings({ ...DEFAULTS, unlock: true });
+    saveSettings({ ...DEFAULTS, debug: true, unlock: true });
     const { button } = await show({ famille: "elite" });
     expect(button("Jouer")).toBeDefined();
   });

@@ -23,12 +23,17 @@ import { hasHaptics } from "../haptics/haptics";
 import { allowGyro, hasGyro } from "../input/motion-sensors";
 import { IconComponent } from "../shared/icon.component";
 import { MAPS, MAP_IDS } from "../sim/maps";
+import { canImmerse, goImmersive, leaveImmersive } from "../shared/immersive";
+import { nativeFeel } from "../shared/native-feel";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
 import { RELEASE_NOTES, dayOf } from "../shared/release-notes";
 
 interface Choice {
-  readonly key: "haptics" | "level" | "gore" | "fps" | "unlock";
+  readonly key:
+    "haptics" | "level" | "gore" | "fullscreen" | "debug" | "fps" | "unlock";
   readonly label: string;
+  /** Une petite ligne d'aide */
+  readonly hint?: string;
   readonly options: readonly (readonly [
     value: string | boolean,
     label: string,
@@ -76,7 +81,7 @@ const YES_NO = [
           <button class="button" type="button" (click)="listen()">
             <app-icon name="sound" />Écouter
           </button>
-          @if (lab() && settings().fps) {
+          @if (lab() && settings().debug) {
             <a class="button button-quiet" routerLink="/troupe">
               <app-icon name="person" />Personnages et voix
             </a>
@@ -119,7 +124,12 @@ const YES_NO = [
           }
           @for (choice of choices(); track choice.key) {
             <div class="row" role="group" [attr.aria-label]="choice.label">
-              {{ choice.label }}
+              <span>
+                {{ choice.label }}
+                @if (choice.hint) {
+                  <small>{{ choice.hint }}</small>
+                }
+              </span>
               <div class="options">
                 @for (option of choice.options; track option[0]) {
                   <button
@@ -146,6 +156,8 @@ const YES_NO = [
             <p>{{ line }}</p>
           }
         </section>
+      }
+      @if (lab() && settings().debug) {
         <section class="card visit">
           <h2>Debug : se balader seul dans une carte</h2>
           <nav aria-label="Balade">
@@ -219,6 +231,11 @@ export class SettingsPanelComponent {
     const list: (Choice | false)[] = [
       hasHaptics() && {
         ...{ key: "haptics", label: "Vibrations", options: YES_NO },
+        // (Chrome ne vibre pas en silencieux, et n'en dit rien)
+        ...(nativeFeel() ? {} : { hint: "Coupées en silencieux" }),
+      },
+      canImmerse() && {
+        ...{ key: "fullscreen", label: "Plein écran", options: YES_NO },
       },
       this.versus() && {
         ...{ key: "level", label: "Bots" },
@@ -231,10 +248,13 @@ export class SettingsPanelComponent {
         ],
       },
       { key: "gore", label: "Mode gore", options: YES_NO },
-      { key: "fps", label: "Afficher les FPS", options: YES_NO },
-      // (pour les essais, avec les mesures : épreuves et récompenses)
+      { key: "debug", label: "Debug", options: YES_NO },
+      this.settings().debug && {
+        ...{ key: "fps", label: "Afficher les FPS", options: YES_NO },
+      },
+      // (pour les essais : épreuves et récompenses)
       this.lab() &&
-        this.settings().fps && {
+        this.settings().debug && {
           ...{ key: "unlock", label: "Tout débloquer", options: YES_NO },
         },
     ];
@@ -254,7 +274,12 @@ export class SettingsPanelComponent {
   }
 
   protected pick(key: Choice["key"], value: string | boolean) {
-    this.save({ [key]: value });
+    // (sans « Debug », rien d'invisible ne reste allumé)
+    const off = key === "debug" && !value ? { fps: false, unlock: false } : {};
+    this.save({ [key]: value, ...off });
+    if (key === "fullscreen") {
+      void (value ? goImmersive() : leaveImmersive());
+    }
   }
 
   /** Un navigateur demande la permission, une fois le doigt levé */

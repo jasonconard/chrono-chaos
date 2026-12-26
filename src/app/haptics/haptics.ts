@@ -197,6 +197,9 @@ export class Haptics {
 export const hasHaptics = (): boolean =>
   nativeFeel()?.hasVibrator() ?? ("vibrate" in navigator && isTouchScreen());
 
+/** Un navigateur n'a pas la main sur la force : plus court, on ne sent rien (ms) */
+const FELT = 20;
+
 /** Le navigateur ne connaît que marche et arrêt, en commençant par marche */
 export function toWeb(steps: readonly Step[]): number[] {
   const out = [0];
@@ -208,7 +211,8 @@ export function toWeb(steps: readonly Step[]): number[] {
     }
     out[out.length - 1]! += ms;
   }
-  return out;
+  // (les rangs pairs vibrent ; une marche de 0 ne sert qu'à commencer par un silence)
+  return out.map((ms, i) => (i % 2 || ms === 0 ? ms : Math.max(FELT, ms)));
 }
 
 function createBuzz(): Buzz {
