@@ -29,7 +29,7 @@ import {
 } from "three/tsl";
 import { BRIGHT } from "../craft/bake";
 import {
-  type Era,
+  type Horizon,
   FREE_WALL,
   type Side,
   STOREY,
@@ -113,7 +113,7 @@ export class ScaleModel {
   /** Rien d'eux au-dessus de l'étage regardé (m) */
   private readonly top = uniform(0);
   /** La matière du terrain suit l'horizon de la carte (soils.ts) */
-  private horizon: Era = "town";
+  private horizon: Horizon = "town";
   private readonly soil = texture(soilOf("town"), positionWorld.xz.div(2));
   private readonly cliff = texture(cliffOf("town"), uv().mul(CRAG / 2));
   private readonly tint = uniform(EARTH.clone());
@@ -319,7 +319,7 @@ export class ScaleModel {
   }
 
   /** Change le sol, si la carte change d'horizon */
-  private lay(horizon: Era): void {
+  private lay(horizon: Horizon): void {
     if (horizon !== this.horizon) {
       this.horizon = horizon;
       this.soil.value.dispose();

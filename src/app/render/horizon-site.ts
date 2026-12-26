@@ -1,4 +1,4 @@
-import type { Era, Side } from "../craft/blueprint";
+import type { Horizon, Side } from "../craft/blueprint";
 import { CLIFF, chance } from "../craft/rims";
 import type { Edges } from "./desert";
 
@@ -10,10 +10,11 @@ export const LEDGE = 2.5;
 export const FAR = 112;
 
 /** De combien le sol ondule au loin (m), et sur quelle largeur (m) */
-const WAVES: Readonly<Record<Era, readonly [high: number, wide: number]>> = {
-  ...{ town: [3.2, 14], castle: [5, 24], tower: [0, 1] },
-  ...{ alley: [0, 1], planet: [5, 20], manor: [6, 26] },
-};
+const WAVES: Readonly<Record<Horizon, readonly [high: number, wide: number]>> =
+  {
+    ...{ town: [3.2, 14], castle: [5, 24], tower: [0, 1] },
+    ...{ alley: [0, 1], planet: [5, 20], manor: [6, 26], avenue: [0, 1] },
+  };
 
 /** De -1 à 1, sans à-coup d'un point à l'autre */
 function noise(x: number, z: number, seed: number): number {
@@ -42,7 +43,7 @@ export class Site {
   readonly middle: readonly [x: number, z: number];
 
   constructor(
-    readonly era: Era,
+    readonly era: Horizon,
     readonly edges: Edges,
     /** Les côtés d'où l'on tombe */
     readonly open: readonly Side[],

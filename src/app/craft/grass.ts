@@ -3,7 +3,7 @@ import { CELLS, SHEET } from "./cells";
 import type { KitPart } from "./kit";
 import type { Grid } from "./lattice";
 import { unpacked } from "./mask";
-import { chance, eraOf } from "./rims";
+import { chance, soilEraOf } from "./rims";
 import type { Box } from "./shapes";
 import { outdoors } from "./storeys";
 import { solidsOf } from "./thing-box";
@@ -40,7 +40,7 @@ export function tuftsOf(
   const { x, z, w, d } = ground;
   const mask = unpacked(grass, w * d);
   const soils = unpacked(paint, w * d, ERAS.length);
-  const own = eraOf(plan);
+  const own = soilEraOf(plan);
   // (un objet ne se traverse pas : rien ne pousse dedans)
   const taken = new Map<string, Box[]>();
   for (const box of things.flatMap(solidsOf)) {

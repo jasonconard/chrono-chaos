@@ -1,6 +1,6 @@
 import { type Blueprint, ERAS, FIELD } from "./blueprint";
 import { unpacked } from "./mask";
-import { chance, eraOf } from "./rims";
+import { chance, soilEraOf } from "./rims";
 
 /** Carreaux par mètre, et sur tout un côté : la plus grande carte y tient */
 export const FINE = 4;
@@ -30,7 +30,7 @@ export function soilMap(plan: Blueprint): SoilMap | null {
   if (mask.every((one) => one === 0)) {
     return null;
   }
-  const own = ERAS.indexOf(eraOf(plan));
+  const own = ERAS.indexOf(soilEraOf(plan));
   const soils = mask.map((one) => (one ? one - 1 : own));
   const cells = new Uint8Array(SPAN * SPAN).fill(own);
   const weights = new Float32Array(ERAS.length);

@@ -53,8 +53,8 @@ describe("les réglages de la carte", () => {
     expect(
       [...row.querySelectorAll(".slant")].map((one) => one.textContent!.trim()),
     ).toEqual([
-      ...["Désert", "Montagnes", "Gratte-ciel"],
-      ...["Avenue", "Canyons", "Forêt"],
+      ...["Désert", "Montagnes", "Gratte-ciel", "Avenue"],
+      ...["Vieux quartier", "Canyons", "Forêt"],
     ]);
     expect(pressed(button("Désert"))).toBe("true");
     await press("Forêt");
@@ -66,6 +66,16 @@ describe("les réglages de la carte", () => {
     state.redo();
     await press("Désert");
     expect(state.plan().mood).toBeUndefined();
+  });
+
+  it("met la carte au bord d'une avenue, au pied des tours", async () => {
+    const { state, button, press } = await open();
+    await press("Avenue");
+    expect(state.plan().mood).toEqual({ horizon: "avenue" });
+    expect(pressed(button("Avenue"))).toBe("true");
+    // (celle de Bourbon Alley a changé de nom, pas de valeur)
+    await press("Vieux quartier");
+    expect(state.plan().mood).toEqual({ horizon: "alley" });
   });
 
   it("ne compte pas comme un changement le choix déjà fait", async () => {

@@ -53,6 +53,10 @@ export const ERAS = [
 ] as const;
 export type Era = (typeof ERAS)[number];
 
+/** Ce qui peut entourer une carte : un des six univers, ou la rue au pied des tours */
+export const HORIZONS = [...ERAS, "avenue"] as const;
+export type Horizon = (typeof HORIZONS)[number];
+
 /** L'ambiance ; ce qui manque garde le réglage d'origine, écrit ici à côté */
 export interface Mood {
   /** Le soir */
@@ -65,7 +69,7 @@ export interface Mood {
   readonly tune?: Era | "none";
   readonly air?: Era | "none";
   /** Ce qu'on voit au loin, et la matière du sol : le désert de la ville */
-  readonly horizon?: Era;
+  readonly horizon?: Horizon;
   /** Le set conseillé ; sans lui, celui du joueur */
   readonly arms?: Era;
 }

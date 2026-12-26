@@ -119,7 +119,7 @@ Produit : `Sheet`, `Layout`, `layoutOf`, `erasOf`, `Dress.era`, `readKit(files, 
 
 - [ ] Un bouton « Univers » en tête des onglets Salles et Décor, et dans l'habillage : il montre celui où l'on est, et ouvre la liste. Il ne filtre que ce qu'on propose.
 - [ ] Modules de la tour, « Meubler » pour chacun de ses habillages, objets rangés dans les cinq familles.
-- [ ] Horizon « Avenue » dans l'ambiance.
+- [x] Horizon « Avenue » dans l'ambiance (`render/avenue/`) : les immeubles de l'horizon « Tour » vus de la rue, pas plus de triangles ni d'appels de dessin que lui. Un vide y est une fosse de chantier.
 - [ ] Tests au doigt, au clavier et à la manette. Commit « La tour de bureaux dans l'éditeur ».
 
 ## Tâche 4 : baies, ascenseur, nacelle, serveurs

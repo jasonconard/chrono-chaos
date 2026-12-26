@@ -8,16 +8,16 @@ import {
   type Mesh,
   Texture,
 } from "three/webgpu";
-import { ERAS, type Era, SIDES, type Side } from "../craft/blueprint";
-import { CLIFF, scarpAt } from "../craft/rims";
+import { HORIZONS, type Horizon, SIDES, type Side } from "../craft/blueprint";
+import { CLIFF, scarpAt, sheer } from "../craft/rims";
 import { type Edges, desert, mesas } from "./desert";
-import { type Horizon, farFile, horizonOf, propOf } from "./horizon";
+import { type Horizon as View, farFile, horizonOf, propOf } from "./horizon";
 import { readFar } from "./horizon-file";
 import { type Props, LIMIT, layOut } from "./horizon-layout";
 import { STREET, Site } from "./horizon-site";
 
-const FARS = ERAS.filter((era) => era !== "town");
-const load = async (era: Era): Promise<ArrayBuffer> =>
+const FARS = HORIZONS.filter((era) => era !== "town");
+const load = async (era: Horizon): Promise<ArrayBuffer> =>
   new Uint8Array(readFileSync(`src/${farFile(era)}`) as Uint8Array).buffer;
 
 /** Une carte de cette taille, son milieu au milieu du monde */
@@ -30,7 +30,7 @@ const CASES = SIZES.flatMap((size) =>
   OPENS.map((open) => [size, open] as const),
 );
 
-const meshes = ({ root }: Horizon) => root.children as Mesh<BufferGeometry>[];
+const meshes = ({ root }: View) => root.children as Mesh<BufferGeometry>[];
 /** Les sommets, trois par triangle */
 function corners({ geometry }: Mesh<BufferGeometry>): Float32Array {
   const flat = geometry.index ? geometry.toNonIndexed() : geometry;
@@ -82,7 +82,7 @@ describe("le lointain d'une carte", () => {
   });
 
   it("tient en deux appels de dessin et 15 000 triangles, au plus grand", async () => {
-    for (const era of ERAS) {
+    for (const era of HORIZONS) {
       for (const [size, open] of CASES) {
         const all = meshes(await horizonOf(era, size, open, load));
         expect(all.length).toBeLessThanOrEqual(2);
@@ -90,6 +90,26 @@ describe("le lointain d'une carte", () => {
         expect(total, `${era} ${open}`).toBeLessThanOrEqual(15_000);
         // (assez pour un lointain, même le plus maigre)
         expect(total).toBeGreaterThan(500);
+      }
+    }
+  });
+
+  it("ne coûte pas plus de triangles au pied des tours que sur leur toit", async () => {
+    const weigh = async (era: Horizon, size: Edges, open: readonly Side[]) =>
+      meshes(await horizonOf(era, size, open, load)).reduce(
+        (sum, mesh) => sum + triangles(mesh),
+        0,
+      );
+    for (const wide of [12, 26, 40, 50, 60, 70, 80]) {
+      for (const deep of [20, 50, 80]) {
+        for (const open of [[], ["s"], ["n", "e"], SIDES] as const) {
+          const [right, front] = [wide / 2, deep / 2];
+          const size = { left: -right, right, back: -front, front };
+          expect(
+            await weigh("avenue", size, open),
+            `${wide} × ${deep} ${open}`,
+          ).toBeLessThanOrEqual(await weigh("tower", size, open));
+        }
       }
     }
   });
@@ -139,7 +159,7 @@ describe("le lointain d'une carte", () => {
   });
 
   it("commence en contrebas du côté d'un vide, et à niveau ailleurs", async () => {
-    for (const era of ERAS.filter((one) => one !== "tower")) {
+    for (const era of HORIZONS.filter((one) => !sheer(one))) {
       const [earth] = meshes(await horizonOf(era, edges(40), ["s"], load));
       const [low, level]: [number[], number[]] = [[], []];
       const places = corners(earth!);
@@ -201,7 +221,7 @@ describe("le lointain d'une carte", () => {
 
   it("éclaire chaque facette d'une seule normale, écrite dans le maillage", async () => {
     // (calculée pixel par pixel, elle sème des pointillés sur les arêtes)
-    for (const era of ERAS) {
+    for (const era of HORIZONS) {
       const [earth, things] = meshes(
         await horizonOf(era, edges(30), ["s"], load),
       );
@@ -222,7 +242,7 @@ describe("le lointain d'une carte", () => {
 });
 
 describe("la place des objets du lointain", () => {
-  const propsOf = async (era: Era) => {
+  const propsOf = async (era: Horizon) => {
     const { models } = readFar(await load(era));
     return new Map([...models].map(([name, one]) => [name, propOf(one)]));
   };
@@ -240,7 +260,7 @@ describe("la place des objets du lointain", () => {
     );
 
   it("écarte de la carte même des objets très larges", async () => {
-    for (const era of FARS.filter((one) => one !== "tower")) {
+    for (const era of FARS.filter((one) => !sheer(one))) {
       const props = more(await propsOf(era), 4, 1);
       for (const [size, open] of CASES) {
         const site = new Site(era, size, open);
@@ -275,7 +295,7 @@ describe("la place des objets du lointain", () => {
       castle: /^(maison|eglise|moulin)/,
       tower: /^(bas|mi|haut|enseigne)/,
     };
-    for (const [era, kind] of Object.entries(kinds) as [Era, RegExp][]) {
+    for (const [era, kind] of Object.entries(kinds) as [Horizon, RegExp][]) {
       const { models } = readFar(await load(era));
       const props = await propsOf(era);
       /** Son emprise, sans le trottoir ni les marches */
@@ -387,7 +407,7 @@ describe("ce qu'un lointain garde sur la puce graphique", () => {
   it("est tout libéré", async () => {
     vi.stubGlobal("createImageBitmap", async () => ({ close: vi.fn() }));
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    for (const era of ERAS) {
+    for (const era of HORIZONS) {
       for (const open of [[], ["s"]] as const) {
         const horizon = await horizonOf(era, edges(40), open, load);
         const left = new Set<string>();

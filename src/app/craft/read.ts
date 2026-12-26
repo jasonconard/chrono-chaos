@@ -9,6 +9,7 @@ import {
   type Gadget,
   type GadgetKind,
   HIGHS,
+  HORIZONS,
   type Hall,
   type House,
   type Joint,
@@ -130,7 +131,7 @@ const MOODS = {
   hour: ["day", "dusk", "night"],
   weather: ["clear", "rain", "sand"],
   gravity: ["low", "normal"],
-  horizon: ERAS,
+  horizon: HORIZONS,
   ...{ tune: [...ERAS, "none"], air: [...ERAS, "none"], arms: ERAS },
 } as const satisfies { [K in keyof Mood]-?: readonly Mood[K][] };
 

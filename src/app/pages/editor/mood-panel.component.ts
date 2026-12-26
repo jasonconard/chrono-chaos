@@ -52,9 +52,11 @@ const ROWS: readonly Row[] = [
         { id: "town", name: "Désert" },
         { id: "castle", name: "Montagnes" },
         { id: "tower", name: "Gratte-ciel" },
+        // (la même ville, vue de la rue)
+        { id: "avenue", name: "Avenue" },
       ],
       ...[
-        { id: "alley", name: "Avenue" },
+        { id: "alley", name: "Vieux quartier" },
         { id: "planet", name: "Canyons" },
         { id: "manor", name: "Forêt" },
       ],
