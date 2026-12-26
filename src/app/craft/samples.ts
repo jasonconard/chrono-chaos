@@ -9,6 +9,7 @@ import { RELAIS } from "./sample-medium";
 import { VALLONS } from "./sample-relief";
 import { GUSTAVE } from "./sample-small";
 import { OPEN_SPACE } from "./sample-tower";
+import { SEPULCRE } from "./sample-villa";
 import { RESSORTS } from "./sample-works";
 
 /** Les cartes d'essai, écrites en code ; l'éditeur les remplacera */
@@ -24,6 +25,7 @@ export const SAMPLES = {
   vie: RELAIS_ANIME,
   chateau: FROIDECUISSE,
   epoques: EMBOUTEILLAGE,
+  villa: SEPULCRE,
 } as const satisfies Record<string, Blueprint>;
 
 export type SampleId = keyof typeof SAMPLES;
