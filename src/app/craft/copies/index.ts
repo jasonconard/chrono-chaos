@@ -8,4 +8,5 @@ export const COPIES: Readonly<
   town: () => import("./town").then((one) => one.TROU_LES_MOUCHES),
   castle: () => import("./castle").then((one) => one.FROIDECUISSE_BIS),
   tower: () => import("./tower").then((one) => one.TOUR_KUROSAKI),
+  manor: () => import("./manor").then((one) => one.VILLA_SEPULCRE),
 };
