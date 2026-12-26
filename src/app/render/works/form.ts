@@ -5,7 +5,10 @@ export type Span = readonly [from: number, to: number];
 export type Axis = "x" | "y" | "z";
 export type Face = `${"-" | "+"}${Axis}`;
 
-/** Des faces peintes, avant d'être soudées ; le quatrième octet d'une couleur : ce qui s'allume */
+/**
+ * Des faces peintes, avant d'être soudées. Le quatrième octet d'une couleur : ce qui
+ * s'allume, en cyan jusqu'à la moitié, de sa propre couleur au-delà.
+ */
 export interface Form {
   readonly places: number[];
   /** Où l'on est dans le grain de la matière (texels) */
@@ -29,6 +32,8 @@ export interface Paint {
   readonly matter: keyof typeof MATTERS;
   /** De 0 à 1 : combien cette face s'allume avec son mécanisme */
   readonly glow: number;
+  /** De sa propre couleur, plutôt qu'en cyan */
+  readonly own?: true;
 }
 
 export const wood = (hex: string): Paint => ({ hex, matter: "wood", glow: 0 });
@@ -39,6 +44,14 @@ export const metal = (hex: string): Paint => ({
 export const lamp = (hex: string, glow = 1): Paint => ({
   ...{ hex, matter: "plain", glow },
 });
+
+/** Allumée, elle garde sa couleur, en vive : une flamme, un néon, une diode */
+export const beacon = (hex: string, glow = 1): Paint => ({
+  ...{ hex, matter: "plain", glow, own: true },
+});
+
+const powerOf = ({ glow, own }: Paint): number =>
+  Math.floor(127 * glow) + (own ? 128 : 0);
 
 const AXES: readonly Axis[] = ["x", "y", "z"];
 const ALL: readonly Face[] = ["-x", "+x", "-y", "+y", "-z", "+z"];
@@ -88,7 +101,7 @@ function face(form: Form, corners: readonly Vec[], paint: Paint): void {
   for (const corner of corners) {
     form.places.push(...corner);
     form.grains.push(dot(corner, along) * u + du, dot(corner, across) * v + dv);
-    form.paints.push(r!, g!, b!, Math.round(255 * paint.glow));
+    form.paints.push(r!, g!, b!, powerOf(paint));
   }
   for (let k = 1; k + 1 < corners.length; k++) {
     form.index.push(first, first + k, first + k + 1);

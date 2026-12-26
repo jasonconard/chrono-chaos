@@ -13,10 +13,13 @@ import { worksOf } from "../craft/works";
 import { createWorks } from "../sim/movers";
 import type { Works, WorksSpec } from "../sim/works";
 import { WorksView } from "./works-view";
+import type { Setting } from "./works/matter";
 
 const specOf = (plan: Blueprint): WorksSpec =>
   worksOf(plan, new Lattice(plan))!;
 const spec = specOf(RESSORTS);
+const viewOf = (works: WorksSpec, setting?: Pick<Setting, "glow">) =>
+  new WorksView({ works, style: "town" }, setting);
 const frame = 1 / 60;
 
 const meshes = (root: Object3D): Mesh[] => {
@@ -37,7 +40,7 @@ const placesOf = (view: WorksView) =>
   Float32Array.from(attribute(solid(view), "position").array);
 const run = (view: WorksView, works: Works | null, time = 2) => {
   for (let t = 0; t < time; t += frame) {
-    view.update(frame, works);
+    view.update(frame, works && { works });
   }
 };
 /** Les sommets qui ne sont plus où ils étaient : leur boîte */
@@ -68,7 +71,7 @@ function shift({ block, spot }: Works["movers"][number], by: number[]): void {
 
 describe("WorksView", () => {
   it("dessine toute la carte d'essai dans son budget", () => {
-    const { root } = new WorksView(spec);
+    const { root } = viewOf(spec);
     const all = meshes(root);
     const calls = all.reduce((sum, one) => sum + (one.castShadow ? 2 : 1), 0);
     const triangles = all.reduce(
@@ -84,7 +87,7 @@ describe("WorksView", () => {
   });
 
   it("montre la même chose sans partie qu'au début d'une partie", () => {
-    const [alone, playing] = [new WorksView(spec), new WorksView(spec)];
+    const [alone, playing] = [viewOf(spec), viewOf(spec)];
     run(alone, null);
     run(playing, createWorks(spec));
     expect(placesOf(alone)).toEqual(placesOf(playing));
@@ -93,7 +96,7 @@ describe("WorksView", () => {
   });
 
   it("n'écrit plus rien tant que rien ne bouge", () => {
-    const view = new WorksView(spec);
+    const view = viewOf(spec);
     const works = createWorks(spec)!;
     run(view, works);
     const versions = () =>
@@ -106,13 +109,13 @@ describe("WorksView", () => {
     run(view, works);
     expect(versions()).toEqual(before);
     works.switches[0]!.on = true;
-    view.update(frame, works);
+    view.update(frame, works && { works });
     expect(versions()).not.toEqual(before);
   });
 
   it("bascule un bouton, une cible et une dalle, chacun à sa place", () => {
     for (const [at, { spot }] of createWorks(spec)!.switches.entries()) {
-      const view = new WorksView(spec);
+      const view = viewOf(spec);
       const works = createWorks(spec)!;
       const before = placesOf(view);
       works.switches[at]!.on = true;
@@ -131,7 +134,7 @@ describe("WorksView", () => {
   });
 
   it("allume ce qui marche, et éteint le reste", () => {
-    const view = new WorksView(spec);
+    const view = viewOf(spec);
     const works = createWorks(spec)!;
     const lit = () =>
       Array.from(attribute(solid(view), "live").array).reduce(
@@ -150,12 +153,12 @@ describe("WorksView", () => {
     expect(doors).toHaveLength(3);
     for (const door of doors) {
       const at = spec.movers.indexOf(door);
-      const view = new WorksView(spec);
+      const view = viewOf(spec);
       const works = createWorks(spec)!;
       const before = placesOf(view);
       for (const k of [0.2, 0.5, 0.9, 1]) {
         shift(works.movers[at]!, [0, 2.5 * k, 0]);
-        view.update(frame, works);
+        view.update(frame, works && { works });
         const { min, max } = changed(before, placesOf(view));
         expect(max[1]).toBeLessThanOrEqual(door.max[1]);
         expect(min[1]).toBeCloseTo(Math.min(2.42, 2.5 * k), 1);
@@ -165,7 +168,7 @@ describe("WorksView", () => {
 
   it("suit une plateforme, entre deux pas de la simulation aussi", () => {
     const at = spec.movers.findIndex(({ way }) => way[0] > 1);
-    const view = new WorksView(spec);
+    const view = viewOf(spec);
     const works = createWorks(spec)!;
     const [x0, x1] = [spec.movers[at]!.min[0], spec.movers[at]!.max[0]];
     const before = placesOf(view);
@@ -174,16 +177,16 @@ describe("WorksView", () => {
       return [min[0]! - x0, max[0]! - x1];
     };
     shift(works.movers[at]!, [3, 0, 0]);
-    view.update(frame, works);
+    view.update(frame, works && { works });
     seen().forEach((v) => expect(v).toBeCloseTo(3, 1));
-    view.remember(works);
+    view.remember({ works });
     shift(works.movers[at]!, [4, 0, 0]);
-    view.update(frame, works, 0.5);
+    view.update(frame, { works }, 0.5);
     seen().forEach((v) => expect(v).toBeCloseTo(3.5, 1));
   });
 
   it("dit quand une porte ou une plateforme s'arrête, une seule fois", () => {
-    const view = new WorksView(spec);
+    const view = viewOf(spec);
     const works = createWorks(spec)!;
     const stops: number[] = [];
     view.onStop = (at) => stops.push(at);
@@ -199,14 +202,14 @@ describe("WorksView", () => {
   });
 
   it("détend un tremplin, qui se remet en place", () => {
-    const view = new WorksView(spec);
+    const view = viewOf(spec);
     const works = createWorks(spec)!;
     run(view, works);
     const before = placesOf(view);
     view.fling(0);
     let top = 0;
     for (let k = 0; k < 20; k++) {
-      view.update(frame, works);
+      view.update(frame, works && { works });
       top = Math.max(top, changed(before, placesOf(view)).max[1]!);
     }
     expect(top - spec.springs[0]!.y).toBeGreaterThan(0.6);
@@ -227,7 +230,7 @@ describe("WorksView", () => {
       [-10, 0],
       [0, -10],
     ] as const) {
-      const places = placesOf(new WorksView(plan({ x, z })));
+      const places = placesOf(viewOf(plan({ x, z })));
       let high = 0;
       for (let k = 0; k < places.length; k += 3) {
         high = places[k + 1]! > places[high + 1]! ? k : high;
@@ -244,7 +247,7 @@ describe("WorksView", () => {
     };
     expect(gadgets.some(({ id }) => id === 11)).toBe(true);
     const wired = specOf(plan);
-    const view = new WorksView(wired);
+    const view = viewOf(wired);
     const works = createWorks(wired)!;
     const pool = () =>
       attribute(
@@ -260,7 +263,7 @@ describe("WorksView", () => {
     expect(placesOf(view)).not.toEqual(folded);
     // Quelqu'un passe : un éclat, puis tout redevient comme avant
     view.warp(0);
-    view.update(frame, works);
+    view.update(frame, works && { works });
     expect(pool()).toBeGreaterThan(1.3);
     run(view, works);
     expect(pool()).toBe(1);
@@ -281,7 +284,7 @@ describe("WorksView", () => {
       },
     };
     const power = [uniform(1), uniform(1), uniform(1), uniform(1)] as const;
-    const view = new WorksView(only, { glow: { nearby, power, bright: 2 } });
+    const view = viewOf(only, { glow: { nearby, power, bright: 2 } });
     const mesh = solid(view);
     const [position, tone, lamp] = ["position", "tone", "lamp"].map((name) =>
       attribute(mesh, name),
@@ -302,7 +305,7 @@ describe("WorksView", () => {
       ...(["alley", "planet", "manor"] as const),
     ]) {
       const plan = { ...RESSORTS, mood: { horizon } };
-      const { root } = new WorksView(specOf(plan));
+      const { root } = viewOf(specOf(plan));
       const paints = attribute(meshes(root)[0]!, "paint").array;
       expect(paints.length).toBeGreaterThan(1000);
       // (rien de vide, ni de coordonnée folle)

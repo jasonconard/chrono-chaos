@@ -18,6 +18,7 @@ import { craftScenery, tuneOf } from "../audio/craft-scenery";
 import { SCENERY } from "../audio/scenery";
 import { CraftView } from "../render/craft-view";
 import { DecorView } from "../render/decor-view";
+import { fixturesIn } from "../craft/fixtures";
 import { craftOf } from "./craft";
 import { disposeTree } from "../render/dispose";
 import { Effects } from "../render/effects";
@@ -292,13 +293,15 @@ export class Shooting {
     }
     const { sounds, haptics, effects } = this;
     const ear = () => troupe.focus.body;
+    const fixtures = craft && fixturesIn(craft);
     this.works =
-      world.works &&
-      new WorksShow(
-        ...([world, world.works] as const),
-        { sounds, haptics, effects, ear },
-        { glow: decor instanceof CraftView ? decor.glow : undefined },
-      );
+      world.works && fixtures
+        ? new WorksShow(
+            ...([world, world.works, fixtures] as const),
+            { sounds, haptics, effects, ear },
+            { glow: decor instanceof CraftView ? decor.glow : undefined },
+          )
+        : null;
     if (this.works) {
       stage.scene.add(this.works.view.root, this.works.flash.mesh);
     }

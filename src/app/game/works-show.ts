@@ -12,6 +12,7 @@ import type { Effects } from "../render/effects";
 import { WarpFlash } from "../render/works/warp-flash";
 import type { Setting } from "../render/works/matter";
 import { WorksView } from "../render/works-view";
+import type { Fixtures } from "../craft/fixtures";
 import type { Works } from "../sim/works";
 import type { World, WorldEvent } from "../sim/world";
 import { PortalHum } from "./portal-hum";
@@ -41,21 +42,22 @@ export class WorksShow {
   constructor(
     private readonly world: World,
     private readonly works: Works,
+    fixtures: Fixtures,
     private readonly hands: Stagehands,
     setting: Pick<Setting, "glow">,
   ) {
-    this.view = new WorksView(works.spec, setting);
+    this.view = new WorksView(fixtures, setting);
     this.view.onStop = (at) => this.move(at, stopSound, 0.9);
   }
 
   /** Avant chaque pas de la simulation */
   remember(): void {
-    this.view.remember(this.works);
+    this.view.remember(this.world);
   }
 
   update(dt: number, alpha: number): void {
     const { hum, hands, works } = this;
-    this.view.update(dt, works, alpha);
+    this.view.update(dt, this.world, alpha);
     this.flash.update(dt);
     hum.listen(works, hands.ear());
     hands.sounds.hum(hum.level, hum.pan);

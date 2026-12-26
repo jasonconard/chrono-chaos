@@ -57,7 +57,12 @@ export function worksMatter({ cut, glow }: Setting): MeshLambertNodeMaterial {
   const material = new MeshLambertNodeMaterial();
   material.flatShading = true;
   const paint = attribute<"vec4">("paint", "vec4");
-  const on = paint.w.mul(attribute<"float">("live", "float"));
+  // (form.ts : en cyan jusqu'à la moitié, de sa propre couleur au-delà)
+  const power = paint.w.mul(2);
+  const own = step(1, power);
+  const live = attribute<"float">("live", "float");
+  const on = power.mul(own.oneMinus()).mul(live);
+  const fire = power.sub(1).mul(own).mul(live);
   const grain = attribute<"vec2">("grain", "vec2");
   const cell = grain.floor();
   const blur = fwidth(grain);
@@ -65,10 +70,12 @@ export function worksMatter({ cut, glow }: Setting): MeshLambertNodeMaterial {
   const speck = hash(cell.x.add(cell.y.mul(1031))).sub(0.5);
   const dull = paint.rgb.mul(speck.mul(near).mul(0.3).add(1));
   const kept = cut ? shadeIn(cut) : float(1);
-  const seen = mix(dull, CYAN.mul(0.3), on).mul(kept);
+  // (éteinte, une lampe de couleur est terne)
+  const pale = mix(dull, dull.mul(0.45), own.mul(live.oneMinus().max(0)));
+  const seen = mix(pale, CYAN.mul(0.3), on).mul(kept);
   material.colorNode = seen;
-  const own = CYAN.mul(on).mul(kept);
-  material.emissiveNode = own;
+  const light = CYAN.mul(on).add(paint.rgb.mul(fire)).mul(kept);
+  material.emissiveNode = light;
   if (glow) {
     // (rangée comme celle des murs : les lampes en racine, le ciel à part)
     const lamp = attribute<"vec4">("lamp", "vec4");
@@ -82,7 +89,7 @@ export function worksMatter({ cut, glow }: Setting): MeshLambertNodeMaterial {
     material.emissiveNode = seen
       .mul(tone.rgb)
       .mul(force.mul(glow.bright))
-      .add(own);
+      .add(light);
   }
   if (cut) {
     material.maskNode = positionWorld.y.lessThan(cut.top);

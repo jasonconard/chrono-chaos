@@ -6,6 +6,7 @@ import {
   disc,
   flat,
   join,
+  beacon,
   lamp,
   metal,
   slid,
@@ -100,9 +101,12 @@ describe("les formes des mécanismes", () => {
     const { paints } = join(
       flat([[0, 0], [1, 0], [1, 1]], "+y", 0, metal("#ffffff")), // prettier-ignore
       flat([[0, 0], [1, 0], [1, 1]], "+y", 0, lamp("#000000")), // prettier-ignore
+      flat([[0, 0], [1, 0], [1, 1]], "+y", 0, beacon("#ff0000")), // prettier-ignore
     );
     expect(paints.slice(0, 4)).toEqual([255, 255, 255, 0]);
-    expect(paints.slice(12, 16)).toEqual([0, 0, 0, 255]);
+    // (jusqu'à la moitié : en cyan ; au-delà : de sa propre couleur)
+    expect(paints.slice(12, 16)).toEqual([0, 0, 0, 127]);
+    expect(paints.slice(24, 28)).toEqual([255, 0, 0, 255]);
   });
 
   it("n'a jamais de grain négatif : la carte graphique le lirait mal", () => {

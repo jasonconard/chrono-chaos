@@ -56,7 +56,8 @@ import { poolMatter, poolsOf } from "./pools-view";
 import { type CreatedRenderer, createRenderer } from "./renderer-factory";
 import { PHOTO, postcard } from "./snapshot";
 import { cliffOf, soilOf } from "./soils";
-import { type Matters, WorksView, mattersOf } from "./works-view";
+import { StillWorks } from "./still-works";
+import { type Matters, mattersOf } from "./works-view";
 
 export type { Carried, Ghost, Volume } from "./marks";
 
@@ -99,7 +100,7 @@ export class ScaleModel {
     readonly matter: MeshLambertNodeMaterial;
   } | null = null;
   /** Ses mécanismes, au repos ; `key` : ceux pour qui ils sont faits */
-  private works: { readonly view: WorksView; readonly key: string } | null =
+  private works: { readonly view: StillWorks; readonly key: string } | null =
     null;
   /** Leurs matières, à partir du premier */
   private fittings: Matters | null = null;
@@ -321,21 +322,20 @@ export class ScaleModel {
   }
 
   /** Ne refait les mécanismes que s'ils ont changé */
-  private equip({ works, shift }: Model): void {
-    const key = works ? JSON.stringify(works) : "";
+  private equip({ fixtures, shift }: Model): void {
+    const key = fixtures ? JSON.stringify(fixtures) : "";
     if (key !== (this.works?.key ?? "")) {
-      const old = this.works?.view.root;
-      ([...(old?.children ?? [])] as Mesh[]).forEach(discard);
-      old?.removeFromParent();
+      this.works?.view.dispose();
       this.works = null;
-      if (works) {
+      if (fixtures) {
         const { top, deep, shade } = this;
         this.fittings ??= mattersOf({ cut: { top, deep, shade } });
-        this.works = { view: new WorksView(works, {}, this.fittings), key };
+        this.works = { view: new StillWorks(fixtures, {}, this.fittings), key };
         this.scene.add(this.works.view.root);
       }
     }
     this.works?.view.root.position.set(-shift[0], 0, -shift[1]);
+    this.works?.view.under(this.top.value);
   }
 
   private clear(): void {

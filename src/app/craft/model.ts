@@ -1,9 +1,9 @@
-import type { WorksSpec } from "../sim/works";
 import { type Blueprint, type Era, type Mood, STOREY } from "./blueprint";
 import { shiftOf } from "./build-room";
 import { CAPS } from "./caps";
 import { landOf } from "./cliffs";
 import { soften } from "./contact";
+import { type Fixtures, fixturesOf } from "./fixtures";
 import { glowOf } from "./glow";
 import type { Kit, KitPart } from "./kit";
 import { Lattice } from "./lattice";
@@ -12,7 +12,6 @@ import { partsOf } from "./rim-pieces";
 import { eraOf } from "./rims";
 import { type SoilMap, soilMap } from "./soil-map";
 import { type Zone, weld } from "./weld";
-import { worksOf } from "./works";
 
 /** Ce que l'éditeur montre : un étage vu de haut, ou la carte entière, toits compris */
 export interface Shown {
@@ -42,7 +41,7 @@ export interface Model {
   /** Ses lampes (glow.ts), maillage par maillage, puis le terrain et sa roche ; sans elle, éteintes */
   readonly glow?: readonly Uint8Array[];
   /** Ses boutons, ses portes…, dans le repère du monde comme en jeu ; sans elle, aucun */
-  readonly works?: WorksSpec;
+  readonly fixtures?: Fixtures;
 }
 
 /** Une carte pleine, en triangles : au-delà, un téléphone ne suit plus */
@@ -126,6 +125,6 @@ export function modelOf(plan: Blueprint, kit: Kit, shown: Shown): Model {
       (earth.index.length + (cliffs?.index.length ?? 0)) / 3,
     ),
     shift: shiftOf(lattice),
-    works: worksOf(plan, lattice),
+    fixtures: fixturesOf(plan, lattice),
   };
 }
