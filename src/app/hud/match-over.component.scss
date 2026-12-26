@@ -229,6 +229,36 @@ tr.me td {
   section {
     gap: 6px;
   }
+
+  // (cinq boutons, pour une carte inventée : les deux derniers côte à côte)
+  .crowded {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    > * {
+      grid-column: 1 / -1;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+    }
+
+    .sum {
+      font-size: 0.95rem;
+      line-height: 1.15;
+    }
+
+    .button-main {
+      min-height: 50px;
+    }
+
+    a.button {
+      grid-column: auto;
+      gap: 8px;
+      padding: 0 10px;
+      font-size: 0.95rem;
+      line-height: 1.1;
+    }
+  }
 }
 
 @media (max-width: 560px) {

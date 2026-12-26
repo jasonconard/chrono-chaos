@@ -189,7 +189,7 @@ export class ArcadeComponent {
     const { map } = this.loadout();
     const mine = this.mine();
     if (this.invented()) {
-      return "Jamais vue, et une autre à chaque partie. À la fin, gardez-la si elle vous plaît.";
+      return "Jamais deux fois la même. À la fin, vous pourrez la garder.";
     }
     return mine
       ? mine.origin
