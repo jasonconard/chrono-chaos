@@ -175,14 +175,12 @@ const ALLEY: Readonly<Record<string, string>> = {
 };
 /** Et pour la Planète K, sans les « planet/ » */
 const PLANET: Readonly<Record<string, string>> = {
-  bunker:
-    "armoires caisse-munitions fut bidon radio generateur citerne ratelier etagere tabouret cables",
-  mess: "table tabouret etagere distributeur citerne caisse-munitions bidon chateaux ventilo",
-  dorm: "lits armoires tabouret tapis caisse-munitions radio velo-dynamo trou ventilo",
-  store:
-    "ratelier etagere fut caisse-munitions bidon generateur citerne armoires cables",
-  command:
-    "radio carte-sable console-brulee armoires generateur tabouret distributeur caisse-munitions ventilo cables",
+  // (le plus gros vient par ensembles : seul au milieu, il barrerait la salle)
+  bunker: "armoires bidon radio velo-dynamo ratelier etagere tabouret cables",
+  mess: "table tabouret etagere distributeur bidon chateaux ventilo",
+  dorm: "lits armoires tabouret tapis radio velo-dynamo trou ventilo",
+  store: "ratelier etagere fut bidon generateur armoires cables",
+  command: "radio console-brulee armoires tabouret distributeur ventilo cables",
   hull: "console-alien siege-alien caisse-alien cocon oeuf ecran-alien hublot glyphes moteur",
   // (pas le hamac : seul, il ne tiendrait à rien)
   nest: "cocon oeuf reacteur caisse-alien glyphes siege-alien petit-parasol",
@@ -340,12 +338,22 @@ class Room {
   }
 
   furnish(): Blueprint {
+    if (this.bridge()) {
+      return this.plan;
+    }
     if (!this.lit) {
       this.light();
     }
     this.lots();
     this.singles();
     return this.plan;
+  }
+
+  /** Une passerelle de la Planète K : deux mètres de large, et l'on y court */
+  private bridge(): boolean {
+    const { w, d, level } = this.hall;
+    const high = level > 0 && this.outside;
+    return high && Math.min(w, d) <= 2 && eraIn(this.dress) === "planet";
   }
 
   /** De quoi éclairer : au milieu, ou à distance égale s'il en faut plusieurs */

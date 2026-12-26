@@ -1,7 +1,7 @@
 import type { Rect } from "../blueprint";
 import type { Dice } from "./dice";
 import { cabin } from "./homes";
-import { gateIn, layRow } from "./row";
+import { gateIn, layRow, mustIn } from "./row";
 import { Sketch, grown } from "./sketch";
 import type { Skin } from "./skin";
 import { bridged, heart, holdUp, mine, speakeasy } from "./twists";
@@ -34,9 +34,11 @@ export function arena(dice: Dice, extent: number, skin?: Skin): Sketch {
     { side: "w", line: high, from: low + 2, to: high - 2 } as const,
   ];
   rows.forEach((row, k) => {
+    const long = row.to - row.from;
+    const gate = k === 1 ? gateIn(sketch, long, ring) : [];
     const first = [
       ...(k === 0 ? pair : []),
-      ...(k === 1 ? gateIn(sketch, row.to - row.from, ring) : []),
+      ...(gate.length > 0 ? gate : mustIn(sketch, k, long, ring)),
       ...(small || k > 1 ? [] : [town[k]!]),
     ];
     layRow(sketch, {

@@ -61,6 +61,18 @@ export function gateIn(
   return one ? [one] : [];
 }
 
+/** Ce que cet univers montre toujours, une sorte par rangée ; rien ailleurs */
+export function mustIn(
+  { dice, skin }: Sketch,
+  k: number,
+  w: number,
+  d: number,
+): readonly Stamp[] {
+  const home = skin.must?.[k];
+  const one = home ? homeIn(dice, [home], w, d) : null;
+  return one ? [one] : [];
+}
+
 /** Les murs seuls, au plus : il reste de quoi meubler (triangles) */
 const FULLEST = 0.5 * FULL;
 const weigh = (lots: readonly (Stamp | string)[]): number =>

@@ -39,13 +39,15 @@ export function valley(dice: Dice, extent: number, skin?: Skin): Sketch {
   if (!twists.some((one) => one(sketch))) {
     holdUp(sketch);
   }
-  const { village = VILLAGE } = sketch.skin;
+  const { village = VILLAGE, must = [] } = sketch.skin;
   const homes: readonly Home[] = small ? [cabin] : village;
   const count = small ? 1 : Math.round(extent / 14);
   const [wide, long] = small ? [6, 6] : extent <= 40 ? [11, 12] : [14, 15];
   for (let k = 0; k < count; k++) {
     // (la place manque : une plus petite)
-    if (!lone(sketch, homeIn(dice, homes, wide, long)!, 3, ford)) {
+    const [one] = small ? [] : must.slice(k, k + 1);
+    const all = one && one.least[0] <= wide ? [one] : homes;
+    if (!lone(sketch, homeIn(dice, all, wide, long)!, 3, ford)) {
       lone(sketch, homeIn(dice, [cabin], 7, 7)!, small ? 1 : 2, ford);
     }
   }

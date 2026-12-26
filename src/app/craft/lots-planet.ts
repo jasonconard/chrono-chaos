@@ -78,7 +78,7 @@ function radio(): Lot {
   return make(["ecoute", "Poste d’écoute", 6, 3], "command bunker", [
     ...[back("radio", 1.4), at("tabouret", 1.4, 1.6)],
     ...[back("generateur", 4.3), at("cables", 2.8, 0.6)],
-    ...[at("bidon", 5.4, 2, 60), at("bidon", 5, 2.2, 10)],
+    ...[at("bidon", 2.7, 0.45, 80), at("bidon", 2.7, 1, 100)],
   ]);
 }
 

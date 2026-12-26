@@ -250,14 +250,15 @@ function cluster(
 }
 
 /** Au milieu du chemin, une scène : une diligence dévalisée, une fontaine, un chantier */
-export function holdUp(sketch: Sketch): void {
-  const { dice, roads, ground } = sketch;
+export function holdUp(sketch: Sketch, indoors = false): void {
+  const { dice, roads, ground, skin } = sketch;
   const road = roads[0] ?? grown(ground, -2);
   const [x, z] = [
     Math.round(road.x + road.w * (0.3 + 0.4 * dice.next())),
     road.z + road.d / 2,
   ];
-  cluster(sketch, { x, z }, sketch.skin.heap(dice));
+  const list = (indoors && skin.indoors?.(dice)) || skin.heap(dice);
+  cluster(sketch, { x, z }, list);
   sketch.claim({ x: x - 4, z: Math.floor(z) - 2, w: 8, d: 4 });
   sketch.landmark = { x, z };
 }

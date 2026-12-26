@@ -292,12 +292,13 @@ const range = (count: number): number[] =>
   Array.from({ length: Math.max(0, count) }, (_, k) => k);
 
 /**
- * Ce qu'une villa a toujours : un mur qui pivote, un plafond qui descend ; et la ville, une
- * pièce derrière un mur.
+ * Ce qu'une villa a toujours : un mur qui pivote, un plafond qui descend ; la ville et le
+ * bunker, une pièce derrière un mur.
  */
 const ALWAYS = {
   "manor/": { secret: pivot, ceiling: trap },
   "alley/": { secret: pivot },
+  "planet/": { secret: pivot },
 } as const;
 /** Ceux qui manquent encore à cette carte ; rien dans les autres univers */
 const missing = ({ halls, gadgets = [] }: Blueprint): readonly Maker[] =>

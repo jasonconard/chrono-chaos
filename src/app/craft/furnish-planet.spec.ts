@@ -218,4 +218,14 @@ describe("meubler la Planète K", () => {
       expect(lampsIn(filled(narrow, seed)).length).toBeGreaterThan(0);
     }
   });
+
+  it("une passerelle entre deux toits reste nue : on y court", () => {
+    const high = { ...{ w: 8, d: 2, level: 1 }, top: "open" } as const;
+    for (const dress of ["slab", "deck"]) {
+      for (const seed of [1, 2, 3]) {
+        expect(filled(room(dress, high), seed)).toEqual([]);
+        expect(filled(room(dress, { w: 8, d: 4 }), seed)).not.toEqual([]);
+      }
+    }
+  });
 });

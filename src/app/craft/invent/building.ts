@@ -173,7 +173,7 @@ export function building(dice: Dice, extent: number, skin?: Skin): Sketch {
     sketch.pools.push({ x: yard.x + 2, z: yard.z + 2, w: cw, d: cd });
     sketch.claim(yard);
   } else if (!vault(sketch, cores)) {
-    holdUp(sketch);
+    holdUp(sketch, true);
   }
   if (extent >= 60) {
     outbuildings(sketch, extent, { x: x + w / 2, z: z + d + 2 });

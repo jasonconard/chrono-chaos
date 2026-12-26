@@ -16,6 +16,7 @@ import { duel } from "./invent/duel";
 import { nameOf } from "./invent/names";
 import { OFFICES } from "./invent/offices";
 import { Outdoors } from "./invent/outdoors";
+import { PLANETE } from "./invent/planete";
 import { RUELLE } from "./invent/ruelle";
 import type { Sketch } from "./invent/sketch";
 import { type Skin, TOWN } from "./invent/skin";
@@ -54,14 +55,16 @@ const DRAWN: Readonly<Record<Shape, Draw>> = {
 };
 const SKINS = {
   ...{ town: TOWN, tower: OFFICES, castle: CASTLE, alley: RUELLE },
-  manor: VILLA,
+  ...{ manor: VILLA, planet: PLANETE },
 } as const;
 /**
  * Sur du béton, on bâtit des bureaux ; sur le bitume, un quartier de briques ; sur la
- * neige, un château ; dans l'herbe, une villa ; ailleurs, le western.
+ * neige, un château ; dans l'herbe, une villa ; dans le sable de la Planète K, un bunker et
+ * un vaisseau ; ailleurs, le western.
  */
 const WORLDS: Readonly<Partial<Record<Era, keyof typeof SKINS>>> = {
   ...{ tower: "tower", alley: "alley", castle: "castle", manor: "manor" },
+  planet: "planet",
 };
 const worldOf = (soil: Era) => WORLDS[soil] ?? "town";
 
@@ -71,6 +74,9 @@ const TRIES = 12;
 const ROOM = { indoors: 0.7, whole: 0.82 } as const;
 /** Les meubles d'une salle, en triangles par m², au plus */
 const RICH = 45;
+
+/** Sur la Planète K, on saute parfois bien plus haut ; le nom de la carte prévient */
+const LIGHT = 0.2;
 
 /** D'une arme à celle d'un râtelier (m) */
 const BAIT = 4;
@@ -101,9 +107,14 @@ export function invent(wish: Wish, seed: number): Blueprint {
 export function drawn({ shape, soil, extent }: Wish, dice: Dice): Blueprint {
   const world = worldOf(soil);
   const sketch = DRAWN[shape](dice, extent, SKINS[world]);
-  const name = nameOf(dice, shape, LONGEST_MAP_NAME, world);
+  const low = world === "planet" && dice.chance(LIGHT);
+  const name = nameOf(dice, low ? "low" : shape, LONGEST_MAP_NAME, world);
   painted(sketch, soil);
-  const bare = sketch.plan(name, { mood: moodOf(dice, soil) });
+  const mood: Mood = {
+    ...moodOf(dice, soil),
+    ...(low ? { gravity: "low" } : {}),
+  };
+  const bare = sketch.plan(name, { mood });
   // Les points d'abord : les meubles les laissent libres, et les chemins aussi
   const floor = new Floor(bare);
   let plan = baited(

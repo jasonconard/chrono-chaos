@@ -23,6 +23,10 @@ const OTHER: Readonly<Record<string, string>> = {
 
 const worn = (stamp: Stamp, facade: string, swap: boolean): Stamp => ({
   ...stamp,
+  // (une seule tourelle par carte : ce serait celle d'un seul camp)
+  ...(stamp.gadgets
+    ? { gadgets: stamp.gadgets.filter(({ kind }) => kind !== "turret") }
+    : {}),
   halls: stamp.halls.map((hall): Hall => {
     const { dress } = hall;
     const own = dress === "porch" || dress === "yard" || dress === "adobe";

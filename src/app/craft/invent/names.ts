@@ -87,19 +87,40 @@ const RUELLE: typeof TOWN = {
     ...["Main-Leste", "Pigeon-Dodu", "Taupe-Bavarde", "Mauvais-Compte"],
   ],
 };
+/** On y enterre des châteaux de sable, et Roger manque à l'appel */
+const PLANETE = {
+  starts: {
+    duel: ["Duel à", "Assaut à", "Querelle à", "Fausse alerte à", "Voisins à"],
+    arena: ["Le cratère de", "La plage de", "Panique à", "Mêlée à"],
+    street: ["La tranchée de", "Le front de", "La piste de", "Halte à"],
+    building: ["Le bunker de", "Le fortin de", "La base de", "Une nuit à"],
+    valley: ["Les dunes de", "Le canyon de", "Le désert de", "Détour par"],
+    /** Quand on y pèse six fois moins lourd : cela se dit */
+    low: ["Apesanteur à", "Gravité faible à", "Poids plume à"],
+  },
+  places: [
+    ...["Dune-Douze", "Bunker-Perdu", "Sable-Tiède", "Botte-Pleine"],
+    ...["Mer-en-Retard", "Cap-Sec", "Dune-K", "Trois-Lunes"],
+    ...["Voisin-Tombé", "Casque-Percé", "Ration-Froide", "Parasol-Géant"],
+    ...["Cocon-Vide", "Radio-Muette", "Gourde-Vide", "Boussole-Folle"],
+    ...["Crâne-Creux", "Plein-Soleil", "Faux-Signal", "Roger-Perdu"],
+    ...["Marée-Basse", "Sieste-Martiale", "Château-de-Sable", "Six-Soleils"],
+    ...["Pelle-Tordue", "Quatre-Grains", "Moteur-Froid", "Grand-Coup-de-Vent"],
+  ],
+};
 const NAMES = {
   ...{ town: TOWN, tower: OFFICES, castle: CASTLE, manor: VILLA },
-  alley: RUELLE,
+  ...{ alley: RUELLE, planet: PLANETE },
 } as const;
 
 export function nameOf(
   dice: Dice,
-  shape: keyof typeof TOWN.starts,
+  shape: keyof typeof TOWN.starts | "low",
   longest: number,
   world: keyof typeof NAMES = "town",
 ): string {
   const { starts, places } = NAMES[world];
-  const names = starts[shape]
+  const names = (shape === "low" ? PLANETE.starts.low : starts[shape])
     .flatMap((start) => places.map((place) => `${start} ${place}`))
     .filter((name) => name.length <= longest);
   return dice.pick(names);

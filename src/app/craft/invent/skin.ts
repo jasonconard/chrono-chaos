@@ -31,9 +31,13 @@ export interface Skin {
   readonly village?: readonly Home[];
   /** Une grande bâtisse qui passe avant les autres, là où elle tient */
   readonly gate?: Home;
+  /** Ce qu'une carte de cet univers montre toujours, une sorte par rangée ou par maison */
+  readonly must?: readonly Home[];
   readonly themes: readonly Theme[];
   /** Au milieu du chemin, ce qui attire l'œil (dans 8 × 4 cases) */
   heap(dice: Dice): readonly Piece[];
+  /** Celle d'une grande bâtisse, où elle tombe dans une salle ; sans elle, la même */
+  indoors?(dice: Dice): readonly Piece[];
   /** Dans un enclos, rangée par rangée ; et ce qui traîne parfois devant */
   readonly plots: readonly string[];
   readonly offering: string | null;

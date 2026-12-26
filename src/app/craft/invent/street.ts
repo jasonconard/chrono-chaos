@@ -1,5 +1,5 @@
 import { corral, OUTBUILDINGS, perch } from "./homes";
-import { gateIn, layRow } from "./row";
+import { gateIn, layRow, mustIn } from "./row";
 import type { Dice } from "./dice";
 import { Sketch } from "./sketch";
 import type { Skin } from "./skin";
@@ -30,7 +30,9 @@ export function street(dice: Dice, extent: number, skin?: Skin): Sketch {
     { side: "s", line: north } as const,
     { side: "n", line: south } as const,
   ];
-  rows.forEach((row, k) =>
+  rows.forEach((row, k) => {
+    // (elle a le droit de toucher le fond)
+    const gate = k ? gateIn(sketch, extent - 4, deep - south - 1) : [];
     layRow(sketch, {
       ...{
         ...row,
@@ -40,13 +42,12 @@ export function street(dice: Dice, extent: number, skin?: Skin): Sketch {
         homes: sketch.skin.homes,
       },
       first: [
-        // (elle a le droit de toucher le fond)
-        ...(k ? gateIn(sketch, extent - 4, deep - south - 1) : []),
+        ...(gate.length > 0 ? gate : mustIn(sketch, k, extent - 4, room)),
         ...town.slice(k * known, (k + 1) * known),
         ...(k ? [] : pair),
       ],
-    }),
-  );
+    });
+  });
   // Derrière, ce qui n'a pas besoin de vitrine
   if (north - room - 3 >= 8) {
     const back = {
