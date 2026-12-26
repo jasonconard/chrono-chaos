@@ -252,7 +252,7 @@ Dans **« Réglages »** :
 - **Ciel → Horizon** : Désert, Montagnes, Gratte-ciel, Avenue, Vieux quartier (celui de Bourbon Alley), Canyons ou Forêt, chacun à toute heure et par tous les temps. Le sol suit : sable, neige, dalles, bitume, sable rouge ou herbe. Avec les gratte-ciel, la carte est le toit d'un immeuble ; avec l'avenue, elle est au pied des mêmes immeubles : quatre voies au sud, des rues sur les autres côtés, et le reste (bords, matières) comme une tour. Là, un côté « Vide » donne sur une fosse de chantier de 26 m de large.
 - **Bords** : on touche un côté du petit plan, puis Clôture, Mur, Rochers ou Vide ; « Partout » donne le même aux quatre. Un mur et des rochers arrêtent les balles jusqu'à leur hauteur, et personne ne passe au-dessus. Du vide, on tombe et on meurt ; les bots s'en gardent. Le contrôle signale une porte à moins d'un mètre d'un vide, sans rien y changer.
 
-Pas encore là : les cartes en Ligue, les autres univers que le western.
+Pas encore là : les cartes en Ligue.
 
 La carte d'essai `#/jeu?essai=rue` réunit les huit bâtiments.
 
@@ -303,3 +303,17 @@ Un onglet **Mécanismes** : quatorze pièces à poser, et des **fils** qu'on tir
 Une seule tourelle, un seul lustre et un seul plafond piégé par carte. Le **contrôle** signale un bouton qui ne commande rien, un trajet qui touche un mur ou une pièce qui a perdu son mur. Déplacer, copier ou supprimer une salle emporte ses mécanismes et ses fils.
 
 Les robots se servent de tout, sauf de l'ordinateur. **En ligne**, tout marche aussi, sauf la tourelle, l'ordinateur et ses caméras. Une carte au hasard en contient un ou deux.
+
+### L'étape 6, en bref
+
+Un deuxième univers, les **bureaux des années 90**, à mélanger librement avec le western.
+
+- **« Univers »**, en tête des onglets Salles et Décor et dans l'habillage, change ce qu'on propose : treize salles, douze habillages et leurs finitions, 93 objets et 21 lots. Rien de ce qui est posé ne bouge.
+- **« Baie »** : un mur de verre, du sol au plafond, dans tous les univers. Un tir le brise ; on passe ensuite au travers, et on peut en tomber.
+- **Salles uniques** : l'ascenseur et ses boutons à chaque étage, l'open space à cloisons, la façade vitrée et sa nacelle, la salle des serveurs, le hall sur deux étages.
+- **Horizon « Avenue »** : au pied des tours, pour la rue. « Gratte-ciel » reste celui des étages. Celui de Bourbon Alley s'appelle maintenant « Vieux quartier ».
+- **Ce qui réagit aux balles**, sans rien changer au jeu : écrans d'ordinateur et de karaoké, fontaine à eau, photocopieuse, téléphones.
+- **Deux modèles de plus** dans « Nouvelle carte » : « Bureaux et ascenseur » (`#/jeu?essai=tour`) et « Un saloon sous des bureaux » (`#/jeu?essai=mixte`).
+- **Au hasard** : sur du béton ou du bitume, la carte est faite de bureaux. Le béton est le toit d'une tour, le bitume une avenue.
+
+Les planches de matières des univers d'une carte sont réunies en une image au chargement (`src/app/craft/sheets.ts`) : une carte mêlée ne coûte pas un appel de dessin de plus, et une carte western ne charge rien de plus qu'avant. Pour un univers de plus : un kit (`design/kit/tower.py` sert de modèle), ses habillages, ses objets, ses modules, et un décor pour le hasard (`src/app/craft/invent/offices.ts`).

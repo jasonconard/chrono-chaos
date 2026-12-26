@@ -80,7 +80,7 @@ Aucun effet sur le jeu, rien en ligne : chaque appareil le joue pour lui quand u
 | Photocopieuse | Crache une dizaine de feuilles |
 | Téléphone (sur `bureau-patron`) | Sonne trois fois, puis se tait |
 
-`bureau-poste` n'a ni écran ni téléphone dans son modèle : il ne réagit pas.
+`bureau-poste` n'a ni écran ni téléphone dans son modèle. Trois petits objets les remplacent, à poser dessus : `ordinateur` et `ordinateur-panne`, dont l'écran éclate, et `telephone`, qui sonne. « Meubler » et les lots en équipent les bureaux.
 
 ## Contraintes
 
@@ -105,31 +105,31 @@ Aucun effet sur le jeu, rien en ligne : chaque appareil le joue pour lui quand u
 
 Produit : `Sheet`, `Layout`, `layoutOf`, `erasOf`, `Dress.era`, `readKit(files, era?)`, `fetchKit(eras, houses)`, `fetchSheet(eras): Promise<Texture>`, `weld(placed, kit, layout, zone?)`.
 
-- [ ] Tests : une carte western donne les mêmes maillages qu'avant, octet pour octet ; `layoutOf` ne fait se chevaucher aucune planche et reste sous 4096 ; une pièce absente du kit de la tour prend celle du western ; l'ouvrier reçoit un univers de plus sans relire les autres.
-- [ ] Commit « Plusieurs univers dans une même carte ».
+- [x] Tests : une carte western donne les mêmes maillages qu'avant, octet pour octet ; `layoutOf` ne fait se chevaucher aucune planche et reste sous 4096 ; une pièce absente du kit de la tour prend celle du western ; l'ouvrier reçoit un univers de plus sans relire les autres.
+- [x] Commit « Plusieurs univers dans une même carte ».
 
 ## Tâche 2 : le kit de la tour (Blender)
 
 `design/kit/tower.py` (réutilise la classe `Kit` de `western.py`), `design/kit/tower-pieces.mjs`, `src/assets/kit/tower.glb` et `.webp`, cases et mesures écrites par les outils, vignettes `src/assets/editor/objets/tower/`.
 
-- [ ] 70 à 90 objets des 126, sans ceux de plus de 1 500 triangles ; boîtes de collision, dos, hauteurs et tables réglés à l'œil.
-- [ ] Habillages : bureau, open space, réunion, hall, serveurs, sanitaires, cafétéria, cage d'escalier, parking, chantier, terrasse. Finitions des quatre parties.
-- [ ] Lampes : plafonnier (blanc froid), projecteur de chantier, guirlande.
-- [ ] `node tools/craft-check.mjs` passe. Commit « Le kit de la tour de bureaux ».
+- [x] 70 à 90 objets des 126, sans ceux de plus de 1 500 triangles ; boîtes de collision, dos, hauteurs et tables réglés à l'œil.
+- [x] Habillages : bureau, open space, réunion, hall, serveurs, sanitaires, cafétéria, cage d'escalier, parking, chantier, terrasse. Finitions des quatre parties.
+- [x] Lampes : plafonnier (blanc froid), projecteur de chantier, guirlande.
+- [x] `node tools/craft-check.mjs` passe. Commit « Le kit de la tour de bureaux ».
 
 ## Tâche 3 : l'éditeur
 
-- [ ] Un bouton « Univers » en tête des onglets Salles et Décor, et dans l'habillage : il montre celui où l'on est, et ouvre la liste. Il ne filtre que ce qu'on propose.
-- [ ] Modules de la tour, « Meubler » pour chacun de ses habillages, objets rangés dans les cinq familles.
+- [x] Un bouton « Univers » en tête des onglets Salles et Décor, et dans l'habillage : il montre celui où l'on est, et ouvre la liste. Il ne filtre que ce qu'on propose.
+- [x] Modules de la tour, « Meubler » pour chacun de ses habillages, objets rangés dans les cinq familles.
 - [x] Horizon « Avenue » dans l'ambiance (`render/avenue/`) : les immeubles de l'horizon « Tour » vus de la rue, pas plus de triangles ni d'appels de dessin que lui. Un vide y est une fosse de chantier.
-- [ ] Tests au doigt, au clavier et à la manette. Commit « La tour de bureaux dans l'éditeur ».
+- [x] Tests au doigt, au clavier et à la manette. Commit « La tour de bureaux dans l'éditeur ».
 
 ## Tâche 4 : baies, ascenseur, nacelle, serveurs
 
-- [ ] `curtain` : blocs, vitre qui se casse, dessin, contrôle, chemins des robots.
-- [ ] La plateforme prend l'allure d'une cabine dans une cage, d'une nacelle dehors contre un mur.
-- [ ] Diodes qui clignotent, écrans qui éclairent, bourdonnement qui s'arrête avec l'objet.
-- [ ] Commit « Ascenseurs, baies vitrées et serveurs ».
+- [x] `curtain` : blocs, vitre qui se casse, dessin, contrôle, chemins des robots.
+- [x] La plateforme prend l'allure d'une cabine dans une cage, d'une nacelle dehors contre un mur.
+- [x] Diodes qui clignotent, écrans qui éclairent, bourdonnement qui s'arrête avec l'objet.
+- [x] Commit « Ascenseurs, baies vitrées et serveurs ».
 
 ## Tâche 5 : ce qui réagit
 
@@ -138,7 +138,7 @@ Produit : `Sheet`, `Layout`, `layoutOf`, `erasOf`, `Dress.era`, `readKit(files, 
 
 ## Tâche 6 : le hasard et l'ensemble
 
-- [ ] Sol « Béton » ou « Bitume » : la carte au hasard se compose avec la tour. Sans défaut, aux quatre tailles.
-- [ ] Une carte d'essai `tour` (étages et rue), et une qui mélange les deux univers.
-- [ ] Regardées à l'écran, en WebGPU et en WebGL 2 ; parties de robots.
-- [ ] Suite complète, lint, build, docs, APK.
+- [x] Sol « Béton » ou « Bitume » : la carte au hasard se compose avec la tour. Sans défaut, aux quatre tailles.
+- [x] Une carte d'essai `tour` (étages et rue), et une qui mélange les deux univers.
+- [x] Regardées à l'écran, en WebGPU et en WebGL 2 ; parties de robots.
+- [x] Suite complète, lint, build, docs, APK.

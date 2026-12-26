@@ -37,10 +37,10 @@ const [SECONDS, NEAR] = [180, 1.5];
 const percent = (part, all) => `${Math.round((1000 * part) / all) / 10} %`;
 
 for (const id of process.argv.slice(2)) {
-  const [shape, extent, seed] = id.split("-");
+  const [shape, extent, seed, soil = "town"] = id.split("-");
   const drawn = sim.SHAPES.includes(shape);
   const plan = drawn
-    ? sim.invent({ shape, extent: +extent, soil: "town" }, +seed)
+    ? sim.invent({ shape, extent: +extent, soil }, +seed)
     : sim.SAMPLES[id];
   const games = drawn ? 2 : 5;
   const room = plan ? sim.buildRoom(plan) : sim.ARENAS[id];
