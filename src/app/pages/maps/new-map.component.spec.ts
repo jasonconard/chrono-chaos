@@ -99,7 +99,7 @@ describe("une nouvelle carte", () => {
     expect(maps[0]!.plan!.halls).toEqual(GUSTAVE.halls);
   });
 
-  it("propose cinq modèles, dont une tour et un mélange de deux univers", async () => {
+  it("propose sept modèles, dont une tour, un château et des mélanges d'univers", async () => {
     const { shelf, page, press } = await show();
     await press("Un modèle");
     const picture = () => page.querySelector("img")!.getAttribute("src");
@@ -109,15 +109,19 @@ describe("une nouvelle carte", () => {
       "grande",
       "tour",
       "mixte",
+      "chateau",
+      "epoques",
     ] as const) {
       await press(SAMPLES[id].name);
       expect(picture()).toBe(`assets/editor/${id}-carte.webp`);
     }
-    expect(page.textContent).toContain("Un saloon sous des bureaux");
+    expect(page.textContent).toContain("Trois siècles empilés");
     await press("Créer");
     const [{ plan }] = (await shelf.all()) as [SavedMap];
     const dresses = plan!.halls.map(({ dress }) => dress);
-    expect(dresses).toEqual(expect.arrayContaining(["saloon", "tower/open"]));
+    expect(dresses).toEqual(
+      expect.arrayContaining(["saloon", "tower/lobby", "castle/hall"]),
+    );
   });
 
   it("propose quatre départs, et mène au hasard", async () => {

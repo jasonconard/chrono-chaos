@@ -4,6 +4,7 @@ import { createWorld, stepWorld } from "../sim/world";
 import type { Blueprint } from "./blueprint";
 import { buildRoom } from "./build-room";
 import { SAMPLES } from "./samples";
+import { erasOf, layoutOf } from "./sheets";
 
 const still = {
   ...{ moveX: 0, moveY: 0, yaw: 0, pitch: 0 },
@@ -42,6 +43,16 @@ describe("les cartes d'essai", () => {
       expect(lost).toEqual([]);
     });
   }
+
+  it("epoques : trois siècles empilés, chacun avec ses armes, dans une seule image", () => {
+    const { halls, spawns, arms } = SAMPLES.epoques;
+    expect(spawns.length).toBe(8);
+    expect(new Set(arms.map(({ level = 0 }) => level)).size).toBeGreaterThan(2);
+    const ages = halls.map(({ dress }) => dress.split("/")[0]);
+    expect(ages).toEqual(expect.arrayContaining(["castle", "tower", "saloon"]));
+    const { wide, high } = layoutOf(erasOf(SAMPLES.epoques));
+    expect(Math.max(wide, high)).toBeLessThanOrEqual(4096);
+  });
 
   it("chateau : une place forte pour huit, des cachots au chemin de ronde", () => {
     const plan: Blueprint | undefined = plans.find(

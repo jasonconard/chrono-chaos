@@ -32,6 +32,8 @@ const ABOUT = {
   grande: "Une ville et sa mine",
   tour: "Bureaux et ascenseur",
   mixte: "Un saloon sous des bureaux",
+  chateau: "Herse, donjon et cachots",
+  epoques: "Trois siècles empilés",
 } as const satisfies Partial<Record<SampleId, string>>;
 type ModelId = keyof typeof ABOUT;
 const MODELS = (Object.keys(ABOUT) as ModelId[]).map((id) => ({
