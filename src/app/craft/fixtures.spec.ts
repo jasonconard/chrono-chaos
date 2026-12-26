@@ -1,4 +1,4 @@
-import { MANEGE } from "../render/works.testing";
+import { RESSORTS } from "./sample-works";
 import { SAMPLES } from "./samples";
 import { buildRoom } from "./build-room";
 import { fixturesOf } from "./fixtures";
@@ -6,8 +6,11 @@ import { Lattice } from "./lattice";
 
 describe("ce qui marche dans une carte, pour le dessiner", () => {
   it("est à la même place que dans l'arène", () => {
-    const { works, style, ...rest } = fixturesOf(MANEGE, new Lattice(MANEGE))!;
-    const room = buildRoom(MANEGE);
+    const { works, style, ...rest } = fixturesOf(
+      RESSORTS,
+      new Lattice(RESSORTS),
+    )!;
+    const room = buildRoom(RESSORTS);
     expect(works).toEqual(room.works);
     expect(style).toBe("town");
     expect(rest.turret).toEqual(room.turret);

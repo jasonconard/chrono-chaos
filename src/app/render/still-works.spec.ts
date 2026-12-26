@@ -3,9 +3,9 @@ import { fixturesOf } from "../craft/fixtures";
 import { Lattice } from "../craft/lattice";
 import { StillWorks } from "./still-works";
 import { mattersOf } from "./works-view";
-import { MANEGE } from "./works.testing";
+import { RESSORTS } from "../craft/sample-works";
 
-const fixtures = fixturesOf(MANEGE, new Lattice(MANEGE))!;
+const fixtures = fixturesOf(RESSORTS, new Lattice(RESSORTS))!;
 const names = ({ root }: StillWorks) => {
   const seen: Mesh[] = [];
   root.traverseVisible((one) => {

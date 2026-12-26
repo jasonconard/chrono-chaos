@@ -4,9 +4,9 @@ import { SCREEN } from "../sim/screens";
 import type { Room } from "../sim/room";
 import { type World, createWorld } from "../sim/world";
 import { WorksView } from "./works-view";
-import { MANEGE } from "./works.testing";
+import { RESSORTS } from "../craft/sample-works";
 
-const room = buildRoom(MANEGE) as Room & Required<Pick<Room, "works">>;
+const room = buildRoom(RESSORTS) as Room & Required<Pick<Room, "works">>;
 const fixtures = { ...room, style: "town" } as const;
 const frame = 1 / 60;
 
