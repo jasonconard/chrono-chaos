@@ -88,16 +88,41 @@ def image(a,W,H,f,q):
     i=bpy.data.images.new('i',W,H,alpha=False); i.pixels.foreach_set(np.concatenate([np.clip(a,0,1),np.ones((len(a),1))],1).astype(np.float32).ravel()); s=bpy.context.scene.render.image_settings; s.file_format='WEBP'; s.color_mode='RGB'; s.quality=q
     i.filepath_raw=f; i.file_format='WEBP'; i.save(quality=q); return os.path.getsize(f)
 TUILES=dict(visage=(0,0,512,512),haut=(512,0,512,512),bas=(512,512,512,512),tenue=(512,0,512,1024),coiffure=(0,512,512,256),chapeau=(0,768,256,256),chaussures=(256,768,256,160),mains=(256,928,256,96),jambes=(1024,0,512,512))   # dans la texture de 1536 x 1024 ; une tenue prend la place du haut et du bas
-def fabriquer(nom):
-    t0=time.time(); P=PIECES[nom]; reset(); b=Body(K); P['build'](b); W,H=TUILES[P['famille']][2:]; mats=P['mats']; o=maillage(b,nom); me=o.data
-    for k,v in (('pid',[float(p) for p in b.p]),('oreille',[float(b.pids[p]=='oreille') for p in b.p])): me.attributes.new(k,'FLOAT','FACE').data.foreach_set('value',v)
-    bpy.context.view_layer.objects.active=o; o.select_set(True); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(48))
-    for m in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
-    me=o.data; n=[V(c.vector) for c in me.corner_normals]; k=0
+# Ce qu'une piece pese au plus (triangles) : au-dela, simplifier() l'allege. Le melange le plus lourd reste ainsi vers 11 000
+PLAFOND={**dict(haut=3000,tenue=4000,coiffure=1300,chapeau=1100,bas=1400,chaussures=900),'haut-chaudiere':4600,'chapeau-coprin':1802}
+INTACTES={'haut-chaudiere':('cadran',),'tenue-chevalier':('tabard','jupe')}   # ces matieres gardent toutes leurs faces, et ce qui les borde a moins de 9 cm
+def simplifier(o,plafond,garde=()):
+    """moins de triangles, meme texture ; ni les anneaux, ni les bords, ni leurs voisins ne bougent, ni les petits morceaux (un cadran, une grille) tant que les grands suffisent"""
+    n=tris(o); me=o.data
+    if n<=1.05*plafond: return
+    faces={}; [faces.__setitem__(e,faces.get(e,0)+1) for p in me.polygons for e in p.edge_keys]; fixe={v.index for v in me.vertices if normale_anneau(v.co)}|{i for e,k in faces.items() if k==1 for i in e}; fixe|={i for e in me.edges if fixe&set(e.vertices) for i in e.vertices}
+    pid=me.attributes['pid'].data; pres=[me.vertices[i].co for i in {i for p in me.polygons if round(pid[p.index].value) in garde for i in p.vertices}]; fixe|={v.index for v in me.vertices if any((v.co-q).length<.09 for q in pres)}
+    chef=list(range(len(me.vertices)))
+    def tete_de(i):
+        while chef[i]!=i: chef[i]=chef[chef[i]]; i=chef[i]
+        return i
+    for e in me.edges: chef[tete_de(e.vertices[0])]=tete_de(e.vertices[1])
+    poids={}
+    for p in me.polygons: q=tete_de(p.vertices[0]); poids[q]=poids.get(q,0)+len(p.vertices)-2
+    reste=n; petits=set()
+    for q,k in sorted(poids.items(),key=lambda x:x[1]):   # du plus leger au plus lourd, tant que le reste peut maigrir assez
+        if (reste-k)*.5<n-plafond: break
+        reste-=k; petits.add(q)
+    fixe|={i for i in range(len(chef)) if tete_de(i) in petits}
+    o.vertex_groups.new(name='libre').add([v.index for v in me.vertices if v.index not in fixe],1,'REPLACE'); m=o.modifiers.new('leger','DECIMATE'); m.ratio=plafond/n; m.vertex_group='libre'; m.vertex_group_factor=1
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_move_to_index(modifier='leger',index=0); bpy.ops.object.modifier_apply(modifier='leger'); o.vertex_groups.remove(o.vertex_groups['libre'])
+    lisser(o); print('ALLEGE',o.name,n,'->',tris(o),'morceaux',len(poids),'dont intacts',len(petits),flush=True)
+def lisser(o):
+    """des aretes vives au-dela de 48 degres, et les memes normales des deux cotes d'un anneau"""
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(48)); me=o.data; n=[V(c.vector) for c in me.corner_normals]; k=0
     for l in me.loops:
         q=normale_anneau(me.vertices[l.vertex_index].co)
         if q: n[l.index]=q; k+=1
-    me.normals_split_custom_set([tuple(q) for q in n])
+    me.normals_split_custom_set([tuple(q) for q in n]); return k
+def fabriquer(nom):
+    t0=time.time(); P=PIECES[nom]; reset(); b=Body(K); P['build'](b); W,H=TUILES[P['famille']][2:]; mats=P['mats']; o=maillage(b,nom); me=o.data
+    for k,v in (('pid',[float(p) for p in b.p]),('oreille',[float(b.pids[p]=='oreille') for p in b.p])): me.attributes.new(k,'FLOAT','FACE').data.foreach_set('value',v)
+    bpy.context.view_layer.objects.active=o; o.select_set(True); k=lisser(o); me=o.data
     # depliage : les petits details gagnent de la place (uvk) ; un cadre deux fois plus large que haut se deplie etire, pour des texels carres
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(P.get("angle",60)),island_margin=.002,scale_to_bounds=False); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT'); uv=me.uv_layers.active.data
     for p in me.polygons:
@@ -112,7 +137,7 @@ def fabriquer(nom):
     # export : le squelette de reference et la piece seule ; les oreilles a part, une coiffure peut les couvrir
     for q in list(bpy.data.objects):
         if q is not o: bpy.data.objects.remove(q)
-    rig=make_rig('corps',K); skin(o,rig,b.w); o.data.materials.clear(); O=[o]
+    rig=make_rig('corps',K); skin(o,rig,b.w); o.data.materials.clear(); simplifier(o,PLAFOND.get(nom,PLAFOND.get(P['famille'],math.inf)),{b.pids.index(m) for m in INTACTES.get(nom,()) if m in b.pids}); O=[o]
     if 'oreille' in b.pids:
         bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; q=b.pids.index('oreille'); w=[b.p[p.index]==q for p in o.data.polygons]
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT'); o.data.polygons.foreach_set('select',w); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')

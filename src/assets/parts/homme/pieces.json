@@ -291,8 +291,8 @@
     "#26232c",
     "#e6e0d6"
    ],
-   "triangles": 4474,
-   "octets": 269164
+   "triangles": 4000,
+   "octets": 255628
   },
   "tenue-ecole-marin": {
    "famille": "tenue",
@@ -364,8 +364,8 @@
     "#0f7a5c",
     "#e4bc5c"
    ],
-   "triangles": 4474,
-   "octets": 254574,
+   "triangles": 4000,
+   "octets": 242226,
    "jambes": true
   },
   "tenue-saloon": {
@@ -382,8 +382,8 @@
     "#a02338",
     "#e8b84c"
    ],
-   "triangles": 4492,
-   "octets": 298990,
+   "triangles": 4000,
+   "octets": 286102,
    "jambes": true
   },
   "tenue-princesse": {
@@ -400,8 +400,8 @@
     "#3a5ab0",
     "#f0e4c8"
    ],
-   "triangles": 4284,
-   "octets": 286398,
+   "triangles": 4000,
+   "octets": 279006,
    "jambes": true
   },
   "tenue-annees60": {
@@ -436,8 +436,8 @@
     "#3a5ab0",
     "#f0e6cc"
    ],
-   "triangles": 4456,
-   "octets": 357530,
+   "triangles": 4388,
+   "octets": 355466,
    "couvre": [
     "chaussures"
    ]
@@ -473,8 +473,8 @@
     "#eef0f4",
     "#f08a28"
    ],
-   "triangles": 4490,
-   "octets": 338372,
+   "triangles": 4000,
+   "octets": 322112,
    "couvre": [
     "chaussures"
    ]
@@ -623,8 +623,8 @@
     "cheveux",
     "fixe"
    ],
-   "triangles": 2100,
-   "octets": 147954,
+   "triangles": 1300,
+   "octets": 116438,
    "oreilles": false
   },
   "coiffure-degarnie": {
@@ -1561,8 +1561,8 @@
     "cheveux",
     "fixe"
    ],
-   "triangles": 2280,
-   "octets": 161314,
+   "triangles": 1298,
+   "octets": 126902,
    "oreilles": false
   },
   "coiffure-frange": {
@@ -3723,8 +3723,8 @@
     "#d6b47c",
     "#b04e24"
    ],
-   "triangles": 1564,
-   "octets": 130906
+   "triangles": 1400,
+   "octets": 125674
   },
   "bas-atelier": {
    "famille": "bas",
@@ -3824,8 +3824,8 @@
     "#d6b47c",
     "#b04e24"
    ],
-   "triangles": 5272,
-   "octets": 405518,
+   "triangles": 4000,
+   "octets": 362714,
    "couvre": [
     "chaussures"
    ]
@@ -4087,8 +4087,8 @@
     "#a4d3c0",
     "#f3dd9a"
    ],
-   "triangles": 3155,
-   "octets": 233564
+   "triangles": 2999,
+   "octets": 228704
   },
   "haut-sauveteur": {
    "famille": "haut",
@@ -4189,8 +4189,8 @@
     "#8fd0bc",
     "#c9b8a0"
    ],
-   "triangles": 3978,
-   "octets": 260736
+   "triangles": 3000,
+   "octets": 229088
   },
   "haut-photocopieuse": {
    "famille": "haut",
@@ -4206,8 +4206,8 @@
     "#ded6c4",
     "#8a9098"
    ],
-   "triangles": 4652,
-   "octets": 300606
+   "triangles": 2990,
+   "octets": 241458
   },
   "haut-chaudiere": {
    "famille": "haut",
@@ -4223,8 +4223,8 @@
     "#2f6b50",
     "#5a3422"
    ],
-   "triangles": 5476,
-   "octets": 357472
+   "triangles": 4600,
+   "octets": 331372
   },
   "haut-gardien": {
    "famille": "haut",
@@ -4240,8 +4240,8 @@
     "#b3aa8c",
     "#4a3a30"
    ],
-   "triangles": 3544,
-   "octets": 286256
+   "triangles": 3000,
+   "octets": 269996
   },
   "haut-depareille": {
    "famille": "haut",
@@ -4257,8 +4257,8 @@
     "#6f8a46",
     "#5a3a24"
    ],
-   "triangles": 3269,
-   "octets": 239474
+   "triangles": 2999,
+   "octets": 231482
   },
   "coiffure-bigoudis": {
    "famille": "coiffure",
@@ -4335,8 +4335,8 @@
     "#d9b45e",
     "#7a3a2c"
    ],
-   "triangles": 1290,
-   "octets": 93366,
+   "triangles": 1100,
+   "octets": 84738,
    "tasse": {
     "centre": [
      0,
@@ -4761,8 +4761,8 @@
     "#3a3d48",
     "#8a2a34"
    ],
-   "triangles": 1256,
-   "octets": 78842,
+   "triangles": 1100,
+   "octets": 72650,
    "tasse": {
     "centre": [
      0,
@@ -5067,8 +5067,8 @@
     "#8fd0bc",
     "#c9b8a0"
    ],
-   "triangles": 1952,
-   "octets": 100316
+   "triangles": 1400,
+   "octets": 83324
   },
   "bas-tole": {
    "famille": "bas",
@@ -5083,8 +5083,8 @@
     "#2f6b50",
     "#5a3422"
    ],
-   "triangles": 1736,
-   "octets": 116846
+   "triangles": 1400,
+   "octets": 106262
   },
   "bas-depareille": {
    "famille": "bas",
@@ -5195,8 +5195,8 @@
     "#ded6c4",
     "#8a9098"
    ],
-   "triangles": 1196,
-   "octets": 69436
+   "triangles": 900,
+   "octets": 60728
   },
   "chaussures-depareillees": {
    "famille": "chaussures",

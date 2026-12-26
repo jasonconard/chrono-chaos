@@ -11,6 +11,7 @@ def chez_lui():
             if m: sys.modules[k]=m
             else: sys.modules.pop(k,None)
     H.PIECES.update(M.PIECES); return M
+P.PLAFOND['haut-chaudiere']=P.math.inf   # sur elle, le plastron simplifie traverserait le cadran
 M=chez_lui(); PIECES={}
 for n,q in M.PIECES.items():
     PIECES[n]={**q,**P.porter(n,q['famille'],(.960,P.BASQUE) if q['famille']=='haut' else None)}

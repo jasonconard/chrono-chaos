@@ -426,8 +426,8 @@
     "#3a5ab0",
     "#efe4c8"
    ],
-   "triangles": 4476,
-   "octets": 327992,
+   "triangles": 4218,
+   "octets": 319712,
    "couvre": [
     "chaussures"
    ]
@@ -625,8 +625,8 @@
     "cheveux",
     "fixe"
    ],
-   "triangles": 2280,
-   "octets": 163594,
+   "triangles": 1298,
+   "octets": 129110,
    "oreilles": false
   },
   "chapeau-beret": {
@@ -1580,8 +1580,8 @@
     "cheveux",
     "fixe"
    ],
-   "triangles": 2100,
-   "octets": 147610,
+   "triangles": 1300,
+   "octets": 115914,
    "oreilles": false
   },
   "coiffure-frange": {
@@ -3496,8 +3496,8 @@
     "#d6b47c",
     "#b04e24"
    ],
-   "triangles": 1564,
-   "octets": 132788
+   "triangles": 1400,
+   "octets": 127844
   },
   "bas-atelier": {
    "famille": "bas",
@@ -3597,8 +3597,8 @@
     "#d6b47c",
     "#b04e24"
    ],
-   "triangles": 5272,
-   "octets": 411144,
+   "triangles": 4000,
+   "octets": 366864,
    "couvre": [
     "chaussures"
    ]
@@ -3860,8 +3860,8 @@
     "#a4d3c0",
     "#f3dd9a"
    ],
-   "triangles": 3155,
-   "octets": 223132
+   "triangles": 2999,
+   "octets": 218452
   },
   "haut-sauveteur": {
    "famille": "haut",
@@ -3962,8 +3962,8 @@
     "#8fd0bc",
     "#c9b8a0"
    ],
-   "triangles": 3978,
-   "octets": 259894
+   "triangles": 3000,
+   "octets": 230770
   },
   "haut-photocopieuse": {
    "famille": "haut",
@@ -3979,8 +3979,8 @@
     "#ded6c4",
     "#8a9098"
    ],
-   "triangles": 4652,
-   "octets": 299822
+   "triangles": 2998,
+   "octets": 243242
   },
   "haut-chaudiere": {
    "famille": "haut",
@@ -4013,8 +4013,8 @@
     "#b3aa8c",
     "#4a3a30"
    ],
-   "triangles": 3544,
-   "octets": 288170
+   "triangles": 3000,
+   "octets": 271654
   },
   "haut-depareille": {
    "famille": "haut",
@@ -4030,8 +4030,8 @@
     "#6f8a46",
     "#5a3a24"
    ],
-   "triangles": 3269,
-   "octets": 236934
+   "triangles": 2999,
+   "octets": 228438
   },
   "visage-recousu": {
    "famille": "visage",
@@ -4232,8 +4232,8 @@
     "#d9b45e",
     "#7a3a2c"
    ],
-   "triangles": 1290,
-   "octets": 93438,
+   "triangles": 1100,
+   "octets": 84810,
    "tasse": {
     "centre": [
      0,
@@ -4658,8 +4658,8 @@
     "#3a3d48",
     "#8a2a34"
    ],
-   "triangles": 1256,
-   "octets": 79000,
+   "triangles": 1100,
+   "octets": 72808,
    "tasse": {
     "centre": [
      0,
@@ -4840,8 +4840,8 @@
     "#8fd0bc",
     "#c9b8a0"
    ],
-   "triangles": 1952,
-   "octets": 98068
+   "triangles": 1400,
+   "octets": 81144
   },
   "bas-tole": {
    "famille": "bas",
@@ -4856,8 +4856,8 @@
     "#2f6b50",
     "#5a3422"
    ],
-   "triangles": 1736,
-   "octets": 114934
+   "triangles": 1400,
+   "octets": 104422
   },
   "bas-depareille": {
    "famille": "bas",
@@ -4968,8 +4968,8 @@
     "#ded6c4",
     "#8a9098"
    ],
-   "triangles": 1196,
-   "octets": 69032
+   "triangles": 900,
+   "octets": 60252
   },
   "chaussures-depareillees": {
    "famille": "chaussures",
