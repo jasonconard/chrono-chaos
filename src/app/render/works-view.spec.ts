@@ -17,7 +17,11 @@ import type { Setting } from "./works/matter";
 
 const specOf = (plan: Blueprint): WorksSpec =>
   worksOf(plan, new Lattice(plan))!;
-const spec = specOf(RESSORTS);
+/** Sans ses caméras, qui balaient sans cesse : elles ont leurs tests (surprises-view.spec.ts) */
+const spec: WorksSpec = {
+  ...specOf(RESSORTS),
+  ...{ cameras: undefined, screens: undefined },
+};
 const viewOf = (works: WorksSpec, setting?: Pick<Setting, "glow">) =>
   new WorksView({ works, style: "town" }, setting);
 const frame = 1 / 60;
