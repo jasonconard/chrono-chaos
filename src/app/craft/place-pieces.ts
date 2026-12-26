@@ -459,7 +459,7 @@ class Placer {
     return hall ? dressOf(hall) : dressOf({ dress: "" });
   }
 
-  /** Ce mur est arrêté par rien : ni plancher, ni toit, ni mur ou barreaux au-dessus */
+  /** Rien n'arrête ce mur : ni plancher, ni toit, ni quoi que ce soit au-dessus */
   private free(level: number, axis: Axis, i: number, j: number): boolean {
     const [pi, pj] = axis === "x" ? [i, j - 1] : [i - 1, j];
     const { lattice } = this;
@@ -470,10 +470,9 @@ class Placer {
     );
   }
 
-  /** Un mur ou des barreaux reposent sur ce raccord */
+  /** Un mur, des barreaux ou un garde-corps reposent sur ce raccord */
   private borne(level: number, axis: Axis, i: number, j: number): boolean {
-    const { kind } = this.lattice.edge(level + 1, axis, i, j);
-    return walled(kind) || kind === "bars";
+    return this.lattice.edge(level + 1, axis, i, j).kind !== "none";
   }
 
   /** Le sol et le plafond d'une case, coupés au nu des murs */
@@ -494,7 +493,7 @@ class Placer {
     if (shut(lattice.edge(level, "x", i, j + 1)))
       clip.push([0, 0, 1, 1 - HALF]);
     const own = dressOf(hall);
-    const dress = hall.roof && own.flat ? onRoof(own) : own;
+    const dress = hall.roof && (own.flat ?? own.deck) ? onRoof(own) : own;
     const y = level * STOREY;
     const shift = [odd(i), odd(j)] as const;
     if (cell!.floor && !dress.bare) {
@@ -718,7 +717,9 @@ class Placer {
     if (solid.some(Boolean)) {
       const free =
         !roofs.some(Boolean) &&
-        !around(lattice, level + 1, i, j).some(({ edge }) => walled(edge.kind));
+        around(lattice, level + 1, i, j).every(
+          ({ edge }) => edge.kind === "none",
+        );
       const dress = this.near(level, i, j);
       const sides =
         this.cut === null

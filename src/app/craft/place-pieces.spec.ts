@@ -44,6 +44,21 @@ describe("les pièces à poser", () => {
     expect(made["facade"]).toBe(24);
   });
 
+  it("monte le mur jusqu'à ce qui borde le toit, même le long d'un escalier", () => {
+    const tower = { ...room, w: 6, d: 8, top: "terrace" } as const;
+    const flights = [{ x: 0, z: 1, to: "s" }] as const;
+    for (const rim of ["parapet", "rail", "battlement"] as const) {
+      const made = placePieces(
+        new Lattice(plan([{ ...tower, rim }], { ground, flights })),
+      ).filter(({ y }) => y < STOREY);
+      // (sur deux côtés de la trémie, l'épaisseur du plancher se voit du dedans)
+      const seen = made.filter(({ piece }) => piece === "bande");
+      expect(seen.length, rim).toBeGreaterThanOrEqual(6);
+      const caps = made.filter(({ piece }) => piece.startsWith("chaperon"));
+      expect(caps, rim).toEqual([]);
+    }
+  });
+
   it("arrête le faîtage d'un toit au mur d'une salle plus haute, sans y entrer", () => {
     const wide = { ...ground, x: -6, w: 20 };
     const ridge = (...halls: Hall[]) =>

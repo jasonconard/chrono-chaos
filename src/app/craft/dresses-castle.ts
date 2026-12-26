@@ -50,7 +50,7 @@ const dress = (
   look: Block["look"],
   ...paints: Paints[]
 ): Dress => ({
-  ...{ name, look, era: "castle", brink: "battlement" },
+  ...{ name, look, era: "castle", brink: "battlement", deck: of("flags") },
   // (sans les emplacements vidés : qui lit les matières n'a pas à s'en soucier)
   paints: Object.fromEntries(
     Object.entries(Object.assign({}, PLAIN, ...paints) as Paints).filter(

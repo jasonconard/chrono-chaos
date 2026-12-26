@@ -278,13 +278,10 @@ class Builder {
     );
   }
 
-  /** Un mur monte d'un étage à l'autre à cet endroit, sans plancher à côté */
+  /** Un mur monte jusqu'à ce qui repose dessus, garde-corps compris, sans plancher à côté */
   private rises(level: number, a: number, b: number): boolean {
-    const wall = (at: number) => {
-      const profile = this.profile(at, a, b);
-      return !!profile && !profile.open && profile.solid[0]?.[0] === 0;
-    };
-    return level > this.lattice.low && wall(level) && this.any(level - 1, a, b);
+    const { low } = this.lattice;
+    return level > low && this.any(level, a, b) && this.any(level - 1, a, b);
   }
 
   private any(level: number, a: number, b: number): boolean {
@@ -377,9 +374,7 @@ class Builder {
       ...([this.lattice, level + 1] as const),
       ...([x + Math.floor(a / 2), z + Math.floor(b / 2)] as const),
     );
-    return above.some(
-      ({ edge: { kind } }) => kind === "wall" || kind === "bars",
-    );
+    return above.some(({ edge }) => edge.kind !== "none");
   }
 
   /** Les poteaux d'un porche : là où le plafond n'a pas de mur pour le porter */

@@ -401,3 +401,19 @@ describe("une baie vitrée", () => {
     expect(buildRoom(all).panes).toHaveLength(4);
   });
 });
+
+describe("le haut d'un mur qui borde un toit", () => {
+  it("se ferme jusqu'au garde-corps, même le long d'un escalier", () => {
+    for (const rim of ["parapet", "rail", "battlement"] as const) {
+      const from = plan([room(4, 4, 6, 8, { top: "terrace", rim })], {
+        flights: [{ x: 4, z: 5, to: "s" }],
+      });
+      // (juste sous le garde-corps, dans l'épaisseur du plancher)
+      for (const y of [3.1, 3.5, 3.7]) {
+        const ray = { ...worldly(from)(4.5, 8.5, y), dx: -1, dy: 0, dz: 0 };
+        const hit = castRay(ray, buildRoom(from).blocks, [], 3);
+        expect(hit?.t, `${rim} à ${y} m`).toBeCloseTo(0.5 - HALF, 2);
+      }
+    }
+  });
+});

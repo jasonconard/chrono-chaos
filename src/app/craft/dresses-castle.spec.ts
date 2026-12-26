@@ -1,4 +1,4 @@
-import type { Blueprint, Hall } from "./blueprint";
+import { type Blueprint, type Hall, STOREY } from "./blueprint";
 import { buildRoom } from "./build-room";
 import { CELLS_CASTLE } from "./cells-castle";
 import { DRESSES, FINISHES, type Slot, topOf } from "./dresses";
@@ -98,6 +98,17 @@ describe("les habillages du château", () => {
     expect(looks("tower/office", "castle/ashlar")).toEqual([
       ...[undefined, undefined],
     ]);
+  });
+
+  it("sur une terrasse, on marche sur des dalles : ni paille, ni damier", () => {
+    const floors = (dress: string, level: number) =>
+      placed(dress, { top: "terrace" })
+        .filter(({ piece, y }) => piece === "sol" && y === level * STOREY)
+        .map((one) => one.dress!.paints.floor![0]);
+    for (const dress of ["castle/stable", "castle/hall", "castle/keep"]) {
+      expect(new Set(floors(dress, 1))).toEqual(new Set(["castle/flags"]));
+    }
+    expect(floors("castle/stable", 0)).toContain("castle/straw");
   });
 
   it("un toit pentu, sauf dehors ; et sa terrasse a des créneaux", () => {

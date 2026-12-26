@@ -38,6 +38,8 @@ export interface Dress {
   readonly bare?: true;
   /** Sans réglage, un toit plat bordé d'un acrotère : ce qu'on y a sous les pieds */
   readonly flat?: Paint;
+  /** Le sol de ses terrasses et de son toit plat, sans en changer le toit d'office */
+  readonly deck?: Paint;
   /** Ce qui borde ses terrasses, si ce n'est pas un muret */
   readonly brink?: Brink;
 }
@@ -427,7 +429,7 @@ export const brinkOf = ({ rim, dress }: Pick<Hall, "rim" | "dress">): Brink =>
 const tarred = new WeakMap<Dress, Dress>();
 /** Le même habillage, pour marcher sur son toit plat : la matière du toit, pas celle du plancher */
 export function onRoof(dress: Dress): Dress {
-  const floor = dress.flat ?? dress.paints.roof;
+  const floor = dress.flat ?? dress.deck ?? dress.paints.roof;
   let made = tarred.get(dress);
   if (!made) {
     made = { ...dress, paints: { ...dress.paints, ...(floor && { floor }) } };
