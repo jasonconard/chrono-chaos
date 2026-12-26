@@ -5,6 +5,7 @@ import { type Camp, type Fighter, revive } from "./fighter";
 import { mendPanes } from "./glass";
 import { mendProps } from "./props";
 import type { Spot } from "./room";
+import { standFrom } from "./screens";
 import { dismount } from "./turret";
 import { REVOLVER, createWeapon } from "./weapon";
 import type { World, WorldEvent } from "./world";
@@ -135,6 +136,7 @@ function line(world: World, escort: Escort): void {
   for (const who of [vip, ...fighters.filter((f) => f !== vip)]) {
     const rank = seats[who.camp!]++ % spots.length;
     dismount(turret, who);
+    standFrom(world, who, () => undefined);
     revive(who, spots.at(who.camp === escort.camp ? rank : -1 - rank)!);
     who.vip = who === vip;
     if (who.vip) {

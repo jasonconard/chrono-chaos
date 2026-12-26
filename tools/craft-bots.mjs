@@ -17,7 +17,7 @@ export { Lattice } from "./src/app/craft/lattice";
 export { buildRoom, shiftOf } from "./src/app/craft/build-room";
 export { ARENAS } from "./src/app/sim/arenas";
 export { createWorld, stepWorld } from "./src/app/sim/world";
-export { Nav } from "./src/app/sim/nav";
+export { navIn } from "./src/app/sim/nav-in";
 `,
     ...{ resolveDir: process.cwd(), loader: "ts" },
   },
@@ -44,7 +44,7 @@ for (const id of process.argv.slice(2)) {
     : sim.SAMPLES[id];
   const games = drawn ? 2 : 5;
   const room = plan ? sim.buildRoom(plan) : sim.ARENAS[id];
-  const nav = new sim.Nav(room.blocks, room.leap, room.home);
+  const nav = sim.navIn(room);
   // Un carreau d'un mètre par endroit où l'on marche
   const spots = new Map();
   nav.eachCell((cell) => {
@@ -61,15 +61,22 @@ for (const id of process.argv.slice(2)) {
   const stuck = [];
   // Ceux qui tombent dans le vide ou se noient sans que personne ne les y ait poussés
   const alone = [];
+  // Ce qu'ils font des mécanismes
+  const used = {};
   for (let seed = 1; seed <= games; seed++) {
     const world = sim.createWorld(room, { bots: TROUPE, seed });
     world.me.safe = Infinity;
     const idle = world.fighters.map(() => 0);
-    for (let s = 0; s < SECONDS; s++) {
+    // (dix éliminations : la partie est finie, plus personne ne bouge)
+    for (let s = 0; s < SECONDS && !world.match?.over; s++) {
       const before = world.fighters.map(({ body }) => ({ ...body }));
       const from = performance.now();
       for (let i = 0; i < 60; i++) {
         sim.stepWorld(world, still, 1 / 60, (event) => {
+          if (["switch", "move", "warp", "fling"].includes(event.type)) {
+            const name = `${event.type} ${event.at}`;
+            used[name] = (used[name] ?? 0) + 1;
+          }
           if (event.type === "plunge" && !event.by) {
             const { x, y, z } = event.who.body;
             alone.push([seed, event.wet ? "noyé" : "tombé", x, y, z]);
@@ -115,6 +122,8 @@ for (const id of process.argv.slice(2)) {
     `${alone.length} tombés ou noyés d'eux-mêmes,`,
     `${kills} éliminations, ${(spent / steps).toFixed(3)} ms par pas`,
   );
+  const list = Object.entries(used).map(([name, n]) => `${name} : ${n}`);
+  if (list.length) console.log("  mécanismes :", list.sort().join(", "));
   stuck.slice(0, 6).forEach((where) => console.log("  coincé", where));
   alone.slice(0, 6).forEach((where) => console.log("  perdu", where));
   if (plan) {

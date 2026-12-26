@@ -28,7 +28,9 @@ export function findHideouts(nav: Nav, blocks: readonly Block[]): Hideout[] {
     const p = { x: nav.x(cell), y: nav.height(cell), z: nav.z(cell) };
     // (un abri ne dépend que des blocs voisins)
     const near = blocks.filter(
-      ({ min, max }) =>
+      // (on ne s'abrite pas derrière une porte qui va s'ouvrir)
+      ({ min, max, sweep }) =>
+        !sweep &&
         p.x > min[0] - 3 &&
         p.x < max[0] + 3 &&
         p.z > min[2] - 3 &&

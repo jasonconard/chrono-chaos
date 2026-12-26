@@ -39,6 +39,10 @@ export interface Player extends Body {
   readonly stance: Stance;
   /** Emporté par une explosion, jusqu'au sol (shove.ts) */
   flung: boolean;
+  /** Lancé par un tremplin : il suit son vol, sans se diriger (pads.ts) */
+  thrown: boolean;
+  /** Le bout de téléporteur où il se tient : il faut en sortir pour repartir ; -1 : aucun */
+  pad: number;
   /** Ce qu'il porte le ralentit, le virus l'accélère (1 : normal) */
   pace: number;
   /** Chargé : ni glissade ni roulade */
@@ -76,7 +80,7 @@ export const heftIn = ({ gravity }: { readonly gravity?: number }): number =>
 export const createPlayer = ({ x, y, z, yaw }: Spot): Player => ({
   ...{ x, y, z, yaw, vx: 0, vy: 0, vz: 0, pitch: 0 },
   ...{ grounded: true, eyeLag: 0, airTime: 0, jumpAge: Infinity },
-  flung: false,
+  ...{ flung: false, thrown: false, pad: -1 },
   pace: 1,
   ...{ wet: false, aloft: false, wakeX: 0, wakeZ: 0 },
   stance: createStance(),
@@ -119,7 +123,9 @@ export function stepPlayer(
   }
   duck(p, blocks);
   stepStance(p, input, blocks, dt);
-  steer(p, input, dt);
+  if (!p.thrown) {
+    steer(p, input, dt);
+  }
 
   // (dans une gaine, on ne saute pas)
   p.jumpAge = input.jump && !p.stance.pinned ? 0 : p.jumpAge + dt;
@@ -139,13 +145,26 @@ export function stepPlayer(
   }
 
   p.flung &&= !p.grounded;
+  const speed = Math.hypot(p.vx, p.vz);
   const climbed = moveBody(p, blocks, dt);
+  if (p.thrown) {
+    land(p, speed);
+  }
   // (une rampe monte peu à chaque pas : les yeux la suivent sans retard)
   if (Math.abs(climbed) > 0.1) {
     p.eyeLag += climbed;
   }
   // (un obstacle haut se franchit d'un mouvement plus lent qu'une marche)
   p.eyeLag *= Math.exp(-(Math.abs(p.eyeLag) > 0.25 ? 9 : 14) * dt);
+}
+
+/** Un vol finit pile à l'arrivée, ou contre un mur : il reprend alors la main */
+function land(p: Player, speed: number): void {
+  if (p.grounded) {
+    p.vx = p.vz = 0;
+  }
+  const bumped = Math.hypot(p.vx, p.vz) < speed - 0.01;
+  p.thrown = !p.grounded && !bumped;
 }
 
 /** Accroupi, il passe sous un plafond bas, et ne s'y relève pas */

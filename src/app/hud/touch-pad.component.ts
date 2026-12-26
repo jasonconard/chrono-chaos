@@ -16,10 +16,13 @@ import { StickComponent } from "./stick.component";
 const AFTERGLOW = 160;
 
 const DOOR = "M6 21V3h9v18M3 21h18M12 12h.01";
-/** Le dessin du bouton d'action : une porte, un canon sur pied, une sortie */
+/** Le dessin du bouton d'action : une porte, un bouton, un canon sur pied, un écran,
+ * une sortie */
 const USES = {
   ...{ Ouvrir: DOOR, Fermer: DOOR },
+  Appuyer: "M4 21h16M7 21v-4h10v4M12 3v9M8 9l4 4 4-4",
   Tourelle: "M3 8h11M14 5h6v6h-6zM17 11v4M11 21l6-6 6 6",
+  Caméras: "M3 5h18v12H3zM8 21h8M12 17v4M8 9l3 2-3 2",
   Quitter: "M10 4H5v16h5M10 12h10M16 8l4 4-4 4",
 } as const;
 

@@ -22,14 +22,22 @@ import type { Lattice } from "./lattice";
 import { eraOf } from "./rims";
 
 /** À quelle hauteur s'accroche ce qui va au mur (m) */
-export const HUNG = { button: 1.25, target: 2.1 } as const;
+export const HUNG = {
+  ...{ button: 1.25, target: 2.1, ceiling: 1.5 },
+  ...{ camera: 2.7, computer: 0 },
+} as const;
 /** Une porte dans son passage : largeur, hauteur et épaisseur (m) */
 export const LEAF = { wide: 2 - 2 * HALF, high: 2.5, thick: 0.14 } as const;
 /** Le côté d'une dalle, d'un téléporteur, d'un tremplin (m) */
-export const PAD = { plate: 1, portal: 1.2, spring: 1.1 } as const;
+export const PAD = {
+  ...{ plate: 1, portal: 1.2, spring: 1.1, turret: 1.8 },
+} as const;
+
+/** Un bureau contre son mur : largeur, profondeur, hauteur, et sa place du mur (m) */
+export const DESK = { wide: 1.3, deep: 0.6, high: 0.78, seat: 1 } as const;
 
 /** Où regarde ce côté (rad) : 0 au nord, vers -z */
-const YAW: Readonly<Record<Side, number>> = {
+export const YAW: Readonly<Record<Side, number>> = {
   ...{ n: 0, w: Math.PI / 2, s: Math.PI, e: -Math.PI / 2 },
 };
 
@@ -100,6 +108,35 @@ export function worksOf(
       springs.push({ ...at(one), style, to: at(end), by: wired(one) });
     }
   }
+  /** Les ordinateurs, et les caméras que leurs fils choisissent */
+  const watching = (): Pick<WorksSpec, "screens" | "cameras"> => {
+    const cameras = gadgets.filter(({ kind }) => kind === "camera");
+    const cams = new Map(cameras.map(({ id }, k) => [id, k]));
+    return {
+      cameras: cameras.map((one) => ({ ...spot(one, HUNG.camera), style })),
+      screens: gadgets
+        .filter(({ kind }) => kind === "computer")
+        .map((one) => {
+          const yaw = YAW[one.to ?? "n"];
+          const { x, y, z } = at(one);
+          return {
+            ...{ style, y, yaw: yaw + Math.PI },
+            x: x - Math.sin(yaw) * DESK.seat,
+            z: z - Math.cos(yaw) * DESK.seat,
+            cams: wires.flatMap((wire) =>
+              wire.from === one.id && "to" in wire
+                ? (cams.get(wire.to) ?? [])
+                : [],
+            ),
+          };
+        }),
+    };
+  };
+  /** Ce qui commande l'unique mécanisme de cette sorte */
+  const only = (kind: GadgetKind) => {
+    const one = gadgets.find((gadget) => gadget.kind === kind);
+    return one ? wired(one) : [];
+  };
   const lamps = (circuit: 1 | 2 | 3) =>
     by((one) => "lamps" in one && one.lamps === circuit);
   return {
@@ -109,5 +146,8 @@ export function worksOf(
     }),
     ...{ movers, portals, springs },
     lamps: [lamps(1), lamps(2), lamps(3)],
+    ...{ turret: only("turret"), lustre: only("lustre") },
+    trap: only("ceiling"),
+    ...watching(),
   };
 }

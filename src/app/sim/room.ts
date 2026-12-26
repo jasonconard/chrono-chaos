@@ -152,6 +152,9 @@ export interface Room {
     readonly floor: number;
     readonly hung: number;
     readonly radius: number;
+    /** Sa chaîne : où elle commence au-dessus de `hung`, et sa hauteur en haut (m) */
+    readonly chain?: number;
+    readonly top?: number;
   };
 }
 

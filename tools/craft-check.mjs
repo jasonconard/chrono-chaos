@@ -26,7 +26,7 @@ export * from "./src/app/craft/sizes";
 export * from "./src/app/craft/house-list";
 export * from "./src/app/craft/house-things";
 export { repairAll } from "./src/app/craft/repair";
-export { Nav } from "./src/app/sim/nav";
+export { navIn } from "./src/app/sim/nav-in";
 `;
 const { outputFiles } = await build({
   stdin: { contents: source, resolveDir: process.cwd(), loader: "ts" },
@@ -34,7 +34,8 @@ const { outputFiles } = await build({
 });
 const code = Buffer.from(outputFiles[0].text).toString("base64");
 const craft = await import(`data:text/javascript;base64,${code}`);
-const { SAMPLES, Lattice, buildRoom, placePieces, readKit, weld, Nav } = craft;
+const { SAMPLES, Lattice, buildRoom, placePieces, readKit, weld, navIn } =
+  craft;
 
 const files = ["western", "western-houses"].map((name) =>
   readFileSync(`src/assets/kit/${name}.glb`),
@@ -116,7 +117,7 @@ for (const [id, plan] of Object.entries({ ...SAMPLES, ville: town() })) {
       }
     }),
   );
-  const [nav, paths] = timed(() => new Nav(room.blocks, room.leap));
+  const [nav, paths] = timed(() => navIn(room));
   const spot = room.spawns[0];
   const [dx, dz] = craft.shiftOf(lattice);
   for (const goal of [...room.spawns, ...room.pickups, ...(room.kits ?? [])]) {

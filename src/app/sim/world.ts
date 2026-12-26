@@ -95,7 +95,8 @@ import {
 import { type Custom, undeadOf } from "./look";
 import { Kit, absorb, createKits, reachesKit, useKit } from "./kits";
 import type { Level } from "./level";
-import { Nav } from "./nav";
+import type { Nav } from "./nav";
+import { navIn } from "./nav-in";
 import { MOVE, MoveInput, Player, eyeOf, heftIn, stepPlayer } from "./player";
 import { Pickup, createLoot, drop, reaches, stepPickup, take } from "./pickups";
 import {
@@ -161,8 +162,19 @@ import {
 import { clearShot, pullTrigger, standUp, tumbling } from "./stance";
 import { TARGET, Target, createTarget, hitTarget, stepTarget } from "./targets";
 import type { ShotHit } from "./trace";
-import { createWorks } from "./movers";
-import type { Works } from "./works";
+import { createWorks, leafAt, resetWorks, setLeaf, stepMovers } from "./movers";
+import { stepPads } from "./pads";
+import { buttonAt, setSwitch, shootSwitches, stepSwitches } from "./switches";
+import {
+  attend,
+  lensOf,
+  screenOf,
+  shootCameras,
+  sitDown,
+  standFrom,
+  stepScreens,
+} from "./screens";
+import { type Works, isLive } from "./works";
 import {
   WeaponDef,
   damageAt,
@@ -317,6 +329,10 @@ export type WorldEvent =
     }
   /** La chaîne du lustre cède, puis il s'écrase */
   | { type: "snap"; by: Fighter }
+  /** Assis à un ordinateur, il regarde par cette caméra ; -1 : il se lève */
+  | { type: "watch"; who: Fighter; at: number }
+  /** Un tir casse une caméra */
+  | { type: "blind"; at: number; by: Fighter }
   | { type: "crash" }
   /** Un piège se referme, est bloqué d'un tir, ou écrase */
   | { type: "spring"; by: Fighter }
@@ -457,7 +473,9 @@ function dress(fighter: Fighter, made: Custom | null): Fighter {
 const ALONE: readonly Persona[] = [{ name: "Vous", cast: "cowboy" }];
 
 export function createWorld(from: Room, options: WorldOptions = {}): World {
-  const works = createWorks(from.works);
+  const { humans: people = ALONE } = options;
+  const online = options.mirror === true || people.length > 1;
+  const works = createWorks(from.works, online);
   // (ce qui bouge n'appartient qu'à cette partie)
   const room = works
     ? { ...from, blocks: [...from.blocks, ...works.movers.map((m) => m.block)] }
@@ -503,7 +521,7 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
   fighters.forEach((fighter) => (fighter.clock = clockOf(rules)));
   // (le plus long à préparer, et inutile à qui se promène seul)
   let paths: Nav | null = null;
-  const nav = () => (paths ??= new Nav(room.blocks, room.leap, room.home));
+  const nav = () => (paths ??= navIn(room, works));
   const props = createProps([
     ...(room.props ?? []),
     ...extrasOf(plan, room.blocks),
@@ -525,7 +543,7 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
     panes: createPanes(room.panes),
     doors: createDoors(room.doors),
     props,
-    turret: createTurret(room.turret, mirror || players.length > 1),
+    turret: createTurret(room.turret, online),
     trap: plan ? null : createTrap(room),
     works,
     dread: { rest: 0 },
@@ -634,6 +652,7 @@ export function restart(world: World): void {
   mendPanes(world.panes);
   resetDoors(world.doors);
   resetTrap(world.trap);
+  resetWorks(world.works);
   world.dread.rest = 0;
   mendProps(world.props);
   world.fires.forEach((fire) => (fire.left = 0));
@@ -685,6 +704,12 @@ export function stepWorld(
     stepTarget(target, dt);
   }
   stepTwists(world, dt, emit);
+  stepSwitches(world, dt, emit);
+  if (world.turret && world.works) {
+    const { spec } = world.works;
+    world.turret.live = isLive(world.works, spec.turret ?? []);
+  }
+  stepMovers(world, dt, emit);
   for (const fighter of fighters) {
     stepFighter(fighter, dt);
     // (la horde, elle, revient quand une vague l'appelle)
@@ -711,6 +736,7 @@ export function stepWorld(
       act(world, fighter, fighter === me ? input : null, dt, emit);
     }
   }
+  stepPads(world, dt, emit);
   stepArrows(world, dt, emit);
   stepMines(world, dt, emit);
   stepHazards(world, dt, emit);
@@ -719,6 +745,7 @@ export function stepWorld(
   hideSecrets(world, dt, emit);
   stepTrap(world, dt, emit);
   stepTurret(world.turret, dt);
+  stepScreens(world, dt, stepTurret);
   crossGlass(world, emit);
   stepHaunts(world, dt, emit);
   watchVoid(world, emit);
@@ -824,7 +851,7 @@ function act(
   // (trop grand pour s'abriter)
   wish.cover &&= !fighter.giant;
   let seat = manning(world, fighter) ? world.turret : null;
-  if (seat && (fighter.sick || wish.use || wish.jump)) {
+  if (seat && (fighter.sick || !seat.live || wish.use || wish.jump)) {
     dismount(seat);
     seat = null;
     wish.use = false;
@@ -832,31 +859,41 @@ function act(
   } else if (seat) {
     pinInput(seat, wish);
   }
-  stepPlayer(body, wish, world.room.blocks, dt, world.room.gravity);
+  const watched = screenOf(world, fighter);
+  const screen = watched && attend(world, watched, wish, emit) ? watched : null;
+  const move = screen
+    ? { ...command(), yaw: screen.spot.yaw, pitch: -0.1 }
+    : wish;
+  stepPlayer(body, move, world.room.blocks, dt, world.room.gravity);
   holdBack(world.panes, body);
   block(world.doors, body);
   pen(world.trap, body);
-  if (seat) {
-    sit(seat, body);
+  if (seat || screen) {
+    sit(seat ?? screen!.spot, body);
   }
   if (!free) {
     return;
   }
-  const near = wish.use ? doorAt(world.doors, body) : -1;
-  if (near >= 0) {
-    setDoor(world, near, !world.doors[near]!.open, fighter, emit);
-  }
-  if (near < 0 && wish.use && turretNear(world, fighter)) {
-    seat = world.turret!;
-    mount(seat, fighter);
-    emit({ type: "swap", who: fighter });
+  if (wish.use && !handle(world, fighter, emit)) {
+    if (turretNear(world, fighter)) {
+      seat = world.turret!;
+      mount(seat, fighter);
+      emit({ type: "swap", who: fighter });
+    } else if (sitDown(world, fighter, emit)) {
+      return;
+    }
   }
   if (fighter.sick || fighter.feral) {
     // (les mains nues : il ne fait plus que toucher)
     lower(fighter.weapon);
     return;
   }
-  if (wish.swap && !seat && equip(fighter, nextWeapon(fighter)?.def)) {
+  if (
+    wish.swap &&
+    !seat &&
+    !screen &&
+    equip(fighter, nextWeapon(fighter)?.def)
+  ) {
     emit({ type: "swap", who: fighter });
   }
   const { weapon } = fighter;
@@ -882,7 +919,8 @@ function act(
     ? (wish.fire && !tumbling(body.stance)) ||
       (weapon.drawn > 0 && !clearShot(body.stance))
     : pullTrigger(body.stance, wish.fire);
-  const reload = wish.reload && !seat && !(single && weapon.ammo > 0);
+  const reload =
+    wish.reload && !seat && !screen && !(single && weapon.ammo > 0);
   const event = stepWeapon(weapon, fire, reload, dt);
   if (event === "shot" && flightOf(weapon.def, 1)) {
     loose(world, fighter, sightOf(fighter), weapon.power, emit);
@@ -891,6 +929,28 @@ function act(
   } else if (event) {
     emit({ type: event, by: fighter });
   }
+}
+
+/** Ouvre ou ferme la porte, ou appuie sur le bouton, devant soi ; faux s'il n'y en a pas */
+function handle(world: World, fighter: Fighter, emit: Emit): boolean {
+  const { doors, works } = world;
+  const door = doorAt(doors, fighter.body);
+  if (door >= 0) {
+    setDoor(world, door, !doors[door]!.open, fighter, emit);
+    return true;
+  }
+  const button = buttonAt(world, fighter);
+  if (button >= 0) {
+    return setSwitch(
+      ...([world, button, !works!.switches[button]!.on] as const),
+      ...([fighter, emit] as const),
+    );
+  }
+  const leaf = leafAt(world, fighter);
+  if (leaf >= 0) {
+    setLeaf(world, leaf, works!.movers[leaf]!.want === 0, emit);
+  }
+  return leaf >= 0;
 }
 
 /** Un tir dans le ventre repousse, pendant que l'animation le plie en deux */
@@ -922,7 +982,7 @@ export function sightOf({ body }: Fighter) {
 
 function shoot(world: World, by: Fighter, emit: Emit): void {
   const { def, power } = by.weapon;
-  const sight = sightOf(by);
+  const sight = lensOf(world, by) ?? sightOf(by);
   const hit = aimed(world, by, sight, def);
   const damage = damageAt(def, hit?.t ?? 0) * heft(def, power);
   const down = hit?.target != null && hitTarget(hit.target, damage, hit.bull);
@@ -930,6 +990,8 @@ function shoot(world: World, by: Fighter, emit: Emit): void {
   emit({ type: "shot", by, hit, down });
   tryChain(world, by, sight, hit?.t ?? def.range, emit);
   tryPulley(world, by, sight, hit?.t ?? def.range, emit);
+  shootSwitches(world, by, sight, hit?.t ?? def.range, emit);
+  shootCameras(world, by, sight, hit?.t ?? def.range, emit);
   shootGlass(world, sight, hit?.t ?? def.range, emit);
   shootProps(world, sight, hit?.t ?? def.range, emit);
   shootMines(world, sight, hit?.t ?? def.range, emit);
@@ -995,12 +1057,10 @@ export function hurt(
 }
 
 /** L'arme d'un vaincu reste à terre */
-export function leave(
-  { pickups, room, turret }: World,
-  who: Fighter,
-  emit: Emit,
-): void {
+export function leave(world: World, who: Fighter, emit: Emit): void {
+  const { pickups, room, turret } = world;
   dismount(turret, who);
+  standFrom(world, who, emit);
   if (who.feral) {
     return;
   }

@@ -1,5 +1,6 @@
 import type { KitKind } from "../sim/kits";
-import { Nav } from "../sim/nav";
+import type { Nav } from "../sim/nav";
+import { navIn } from "../sim/nav-in";
 import { QUEST } from "../sim/quests";
 import {
   type Blueprint,
@@ -93,10 +94,10 @@ export class Floor {
     readonly plan: Blueprint,
     readonly lattice: Lattice = new Lattice(plan),
   ) {
-    const { blocks, leap, home } = buildRoom(plan, lattice);
+    const room = buildRoom(plan, lattice);
     const [dx, dz] = (this.shift = shiftOf(lattice));
-    this.stands = standingIn(blocks, lattice);
-    const nav = (this.nav = new Nav(blocks, leap, home));
+    this.stands = standingIn(room.blocks, lattice);
+    const nav = (this.nav = navIn(room));
     this.origin = { x: nav.x(0) - dx, z: nav.z(0) - dz };
     nav.eachCell((at) => {
       const y = nav.height(at);

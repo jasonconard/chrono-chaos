@@ -1,4 +1,4 @@
-import { Nav } from "../sim/nav";
+import { navIn } from "../sim/nav-in";
 import type { Block } from "../sim/room";
 import { createWorld, stepWorld } from "../sim/world";
 import type { Blueprint } from "./blueprint";
@@ -30,7 +30,7 @@ describe("les cartes d'essai", () => {
     });
 
     it(`${id} : tout s'atteint à pied, aller et retour`, () => {
-      const nav = new Nav(room.blocks, room.leap);
+      const nav = navIn(room);
       const [first, ...rest] = [
         ...room.spawns,
         ...room.pickups,
@@ -45,7 +45,7 @@ describe("les cartes d'essai", () => {
 
   it("les bots vont partout dans la moyenne, sans rester coincés", () => {
     const room = buildRoom(SAMPLES.moyenne);
-    const nav = new Nav(room.blocks, room.leap);
+    const nav = navIn(room);
     // Des carreaux de 2 m, étage par étage
     const key = (x: number, y: number, z: number) =>
       `${Math.floor(x / 2)},${Math.round(y / 1.9)},${Math.floor(z / 2)}`;
