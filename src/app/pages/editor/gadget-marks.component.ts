@@ -21,6 +21,10 @@ type Pixel = readonly [x: number, y: number];
 
 /** Un doigt qui bouge de moins que ça touche ; au-delà, il traîne (pixels) */
 const STILL = 8;
+/** Le rond d'un médaillon (pixels) : de loin, il rétrécit pour ne pas cacher ses voisins */
+const ROUND = { least: 24, most: 36, perMetre: 1.8 } as const;
+/** La moitié de la place où on l'attrape (pixels) */
+const HOLD = 24;
 /** Un fil lâché à cette distance d'un médaillon s'y accroche (pixels) */
 const SNAP = 40;
 /** Un fil fait une bosse vers le haut : toujours, puis par pixel */
@@ -97,6 +101,7 @@ function curve(from: Pixel, to: Pixel): string {
         [style.translate]="one.place"
         [style.z-index]="one.layer"
         [class]="one.look"
+        [class.through]="works.brush() || works.held()"
         [attr.data-key]="one.key"
         [attr.aria-label]="one.label"
         [attr.aria-pressed]="one.chosen"
@@ -109,10 +114,9 @@ function curve(from: Pixel, to: Pixel): string {
         (mouseleave)="works.hovered.set(null)"
         (focus)="works.hovered.set(one.key)"
         (blur)="works.hovered.set(null)"
-        (keydown.enter)="works.tap(one)"
-        (keydown.space)="works.tap(one)"
+        (click)="press($event, one)"
       >
-        <i><app-icon [name]="one.icon" /></i>
+        <i [style.--size]="size() + 'px'"><app-icon [name]="one.icon" /></i>
       </button>
     }
     @if (hint(); as one) {
@@ -202,14 +206,14 @@ function curve(from: Pixel, to: Pixel): string {
     i {
       display: grid;
       place-items: center;
-      width: 36px;
-      height: 36px;
+      width: var(--size);
+      height: var(--size);
       border: 2.5px solid #04101c;
       border-radius: 50%;
       background: var(--tone);
       box-shadow: 0 1px 5px #000a;
       color: var(--ink);
-      font-size: 1rem;
+      font-size: calc(var(--size) * 0.46);
       font-style: normal;
     }
     .trigger {
@@ -217,14 +221,18 @@ function curve(from: Pixel, to: Pixel): string {
     }
     // Une arrivée : le même rond, à l'envers
     .end i {
-      width: 32px;
-      height: 32px;
+      width: calc(var(--size) - 4px);
+      height: calc(var(--size) - 4px);
       border-color: var(--tone);
       background: #04101ce6;
       color: var(--tone);
     }
     .no {
       --tone: #ff5a5a;
+    }
+    // Une pièce en main : le toucher la pose, même à côté d'une autre
+    .through {
+      pointer-events: none;
     }
     .away {
       opacity: 0.55;
@@ -242,12 +250,12 @@ function curve(from: Pixel, to: Pixel): string {
     .aimed i,
     button[aria-pressed="true"] i,
     button:focus-visible i {
-      width: 42px;
-      height: 42px;
+      width: calc(var(--size) + 6px);
+      height: calc(var(--size) + 6px);
       box-shadow:
         0 0 0 3px #fff,
         0 0 14px 4px #0009;
-      font-size: 1.15rem;
+      font-size: calc(var(--size) * 0.5);
     }
     button:focus-visible {
       outline: none;
@@ -315,6 +323,13 @@ export class GadgetMarksComponent {
     this.sight();
     return this.orbit().project(x, y, z);
   }
+
+  protected readonly size = computed(() => {
+    this.sight();
+    const { least, most, perMetre } = ROUND;
+    const size = 6 + perMetre * this.orbit().metre;
+    return Math.round(Math.min(most, Math.max(least, size)));
+  });
 
   protected readonly pins = computed(() => {
     const [source, aimed] = [this.works.source(), this.works.aimed()];
@@ -430,12 +445,21 @@ export class GadgetMarksComponent {
     return `${id}${this.works.moving()?.tip ?? this.works.tip()}`;
   }
 
-  protected pull(event: PointerEvent, mark: Mark) {
+  /** Au clavier ou à la manette ; un doigt et une souris passent par `drop` */
+  protected press({ detail }: MouseEvent, mark: Mark) {
+    if (detail === 0) {
+      this.works.tap(mark);
+    }
+  }
+
+  protected pull(event: PointerEvent, touched: Mark) {
     if (this.pulling) {
       return;
     }
     (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
     const from = this.at(event);
+    // (serrés les uns contre les autres, c'est le plus près du doigt qu'on veut)
+    const mark = this.closest(from, HOLD, () => true) ?? touched;
     const { x, soil, z } = mark;
     const [fx, fy] = this.orbit().project(x, soil, z);
     const source = this.works.source();
@@ -521,14 +545,23 @@ export class GadgetMarksComponent {
 
   /** Ce que le fil peut commander, sous ce pixel */
   private over(at: Pixel): Mark | null {
+    return this.closest(at, SNAP, ({ linked }) => linked !== null);
+  }
+
+  /** Le médaillon le plus près de ce pixel, parmi ceux qui conviennent */
+  private closest(
+    at: Pixel,
+    reach: number,
+    suits: (mark: Mark) => boolean,
+  ): Mark | null {
     const [first] = this.works
       .marks()
-      .filter(({ linked }) => linked !== null)
+      .filter(suits)
       .map((one) => {
         const [x, y] = this.spot(one);
         return { one, far: Math.hypot(x - at[0], y - at[1]) };
       })
-      .filter(({ far }) => far < SNAP)
+      .filter(({ far }) => far < reach)
       .sort((a, b) => a.far - b.far);
     return first?.one ?? null;
   }

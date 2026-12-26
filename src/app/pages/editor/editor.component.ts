@@ -405,6 +405,7 @@ export class EditorComponent {
       this.state.picked();
       this.sheet();
       this.decor.swapping();
+      this.works.linking();
       if (held) {
         this.menu.set(false);
       } else if (untracked(this.menu)) {
@@ -550,7 +551,12 @@ export class EditorComponent {
   protected wheel(event: WheelEvent) {
     event.preventDefault();
     this.glide.stop();
-    this.gestures.wheel(event.deltaY);
+    const { left, top } = this.canvas().nativeElement.getBoundingClientRect();
+    this.gestures.wheel(
+      event.deltaY,
+      event.clientX - left,
+      event.clientY - top,
+    );
   }
 
   /** Le sol sous ce pixel : celui de l'étage regardé, ou le relief en plein air */

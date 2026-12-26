@@ -473,6 +473,13 @@ export const partsOf = (
   fenceParts(kit, piece) ??
   rimParts(piece);
 
+/** La même, dans la forme de l'univers de son habillage s'il a la sienne */
+export const shapeOf = (
+  kit: Kit,
+  { piece, dress }: Pick<Placed, "piece" | "dress">,
+): readonly KitPart[] | undefined =>
+  (dress?.era && kit.get(`${dress.era}/${piece}`)) || partsOf(kit, piece);
+
 const paints = (
   look: Dress["look"],
   own: Readonly<Partial<Record<Slot, Paint>>>,

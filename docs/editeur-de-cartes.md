@@ -252,7 +252,7 @@ Dans **« Réglages »** :
 - **Ciel → Horizon** : Désert, Montagnes, Gratte-ciel, Avenue, Canyons ou Forêt, chacun à toute heure et par tous les temps. Le sol suit : sable, neige, dalles, bitume, sable rouge ou herbe. Avec les gratte-ciel, la carte est le toit d'un immeuble.
 - **Bords** : on touche un côté du petit plan, puis Clôture, Mur, Rochers ou Vide ; « Partout » donne le même aux quatre. Un mur et des rochers arrêtent les balles jusqu'à leur hauteur, et personne ne passe au-dessus. Du vide, on tombe et on meurt ; les bots s'en gardent. Le contrôle signale une porte à moins d'un mètre d'un vide, sans rien y changer.
 
-Pas encore là : les cartes en Ligue, les circuits de lampes et leurs interrupteurs (étape 5), les autres univers que le western.
+Pas encore là : les cartes en Ligue, les autres univers que le western.
 
 La carte d'essai `#/jeu?essai=rue` réunit les huit bâtiments.
 
@@ -290,3 +290,16 @@ Dans « Mes cartes », deux nouveaux boutons :
 **L'auteur suit la carte.** Reçue et jamais touchée, elle reste « Une carte de Max », même repartagée. À la première retouche, elle devient « D'après une carte de Max », et repart à mon nom avec cette mention. Reçue deux fois, elle n'est rangée qu'une fois ; si son auteur l'a changée depuis, la nouvelle se range à côté.
 
 Un fichier d'une autre app, abîmé, trop gros (plus de 512 Ko) ou d'une version plus récente du jeu est refusé avec un message, sans rien enregistrer. Le format est dans `src/app/game/parcel.ts`.
+
+### L'étape 5, en bref
+
+Un onglet **Mécanismes** : quatorze pièces à poser, et des **fils** qu'on tire de l'une à l'autre. Ce qui déclenche est jaune, ce qui obéit est cyan ; aucun réglage.
+
+- **Déclencheurs** : un bouton et une cible basculent à chaque fois ; une dalle marche tant qu'on est dessus, et 3 secondes de plus.
+- **Ce qui obéit** : porte, herse, passage secret, plateforme, téléporteur, tremplin, tourelle, lustre qui tombe, plafond piégé, et les lampes, en trois groupes au plus.
+- **Sans fil, une pièce marche toute seule** : une porte s'ouvre à la main, une plateforme va et vient, un téléporteur est allumé. Avec un fil, elle attend.
+- **L'ordinateur** se relie à une, deux ou trois **caméras armées**. Assis, on regarde et on tire par la caméra, et « Changer d'arme » passe à la suivante. Le corps reste assis, sans défense. Une caméra se casse d'un tir et revient après 30 secondes.
+
+Une seule tourelle, un seul lustre et un seul plafond piégé par carte. Le **contrôle** signale un bouton qui ne commande rien, un trajet qui touche un mur ou une pièce qui a perdu son mur. Déplacer, copier ou supprimer une salle emporte ses mécanismes et ses fils.
+
+Les robots se servent de tout, sauf de l'ordinateur. **En ligne**, tout marche aussi, sauf la tourelle, l'ordinateur et ses caméras. Une carte au hasard en contient un ou deux.
