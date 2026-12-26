@@ -318,11 +318,15 @@ export const partsOf = (
   battlementParts(piece) ??
   rimParts(piece);
 
-/** La même, dans la forme de son habillage s'il a la sienne, ou dans celle de son univers */
+/**
+ * La même, dans la forme de son habillage s'il a la sienne, ou dans celle de son univers ;
+ * à l'étage, une façade peut en avoir une autre (`alley/haut/facade`, sans soubassement)
+ */
 export const shapeOf = (
   kit: Kit,
-  { piece, dress }: Pick<Placed, "piece" | "dress">,
+  { piece, dress, raised }: Pick<Placed, "piece" | "dress" | "raised">,
 ): readonly KitPart[] | undefined =>
+  (raised && dress?.era && kit.get(`${dress.era}/haut/${piece}`)) ||
   (dress?.form && kit.get(`${dress.era}/${dress.form}/${piece}`)) ||
   (dress?.era && kit.get(`${dress.era}/${piece}`)) ||
   partsOf(kit, piece);

@@ -50,12 +50,18 @@ const PLAIN: Paints = {
   glass: of("glass"),
 };
 
+/** L'escalier de secours : des grilles pour marches, un limon rouillé, du noir derrière */
+const IRON: Paints = {
+  ...{ step: of("grid", "#ffffff"), low: of("grid"), trim: of("black") },
+  ...{ wood: of("rust"), rail: of("iron") },
+};
+
 const dress = (
   name: string,
   look: Block["look"],
   ...paints: Paints[]
 ): Dress => ({
-  ...{ name, look, era: "alley" },
+  ...{ name, look, era: "alley", cornice: true },
   // (le dessus d'une terrasse, et de presque tous les toits du quartier : du goudron)
   ...{ flat: TAR },
   // (sans les emplacements vidés : qui lit les matières n'a pas à s'en soucier)
@@ -65,11 +71,19 @@ const dress = (
     ),
   ),
 });
-/** Dehors : pas de toit, sauf réglage */
+/** Dehors : pas de toit, sauf réglage ; l'escalier est de secours, tout en fer */
 const outside = (name: string, floor: Paint, look: Block["look"]): Dress => ({
-  ...dress(name, look, { floor }),
-  ...{ outside: true, flat: floor },
+  ...dress(name, look, { floor }, IRON),
+  ...{ outside: true, flat: floor, form: "fer" },
 });
+/** Un habillage qui a des pièces à lui (`alley/brut/mur`, `alley/nu/mur`) */
+const shaped = (form: string, one: Dress): Dress => ({ ...one, form });
+/** Des carreaux jusqu'à la cimaise : pas de panneaux */
+const tiled = (...parts: Parameters<typeof dress>): Dress =>
+  shaped("nu", dress(...parts));
+/** Des murs nus : ni lambris, ni cimaise, ni moulure au plafond */
+const bare = (...parts: Parameters<typeof dress>): Dress =>
+  shaped("brut", dress(...parts));
 
 /** Les habillages de Bourbon Alley */
 export const ALLEY_DRESSES: Readonly<Record<string, Dress>> = {
@@ -97,19 +111,19 @@ export const ALLEY_DRESSES: Readonly<Record<string, Dress>> = {
     { trim: SASH, leaf: PANEL },
     facade(of("brick2")),
   ),
-  "alley/kitchen": dress(
+  "alley/kitchen": tiled(
     ...(["Arrière-cuisine", "stone"] as const),
     walls(of("subway"), of("plaster"), of("tilesg")),
     { floor: of("lino"), trim: SASH },
     facade(of("brick2")),
   ),
-  "alley/laundry": dress(
+  "alley/laundry": tiled(
     ...(["Blanchisserie", "stone"] as const),
     walls(of("tilew"), of("plaster", "#dce8e0"), of("tilesg")),
     { floor: of("hexa"), trim: SASH },
     facade(of("brickp"), of("greenp"), COPING),
   ),
-  "alley/garage": dress(
+  "alley/garage": bare(
     ...(["Garage", "stone"] as const),
     walls(of("brick3"), of("brickp"), of("steel"), of("steel")),
     { floor: of("concrete"), ceiling: of("tin"), beam: of("steel") },
@@ -122,13 +136,13 @@ export const ALLEY_DRESSES: Readonly<Record<string, Dress>> = {
     { floor: of("carpet"), ceiling: of("deco"), leaf: of("redp") },
     facade(of("redp"), of("gold"), of("marble")),
   ),
-  "alley/store": dress(
+  "alley/store": bare(
     ...(["Entrepôt", "siding"] as const),
     plain(of("brick2"), DARK),
     { floor: of("plank"), ceiling: of("beam"), beam: DARK, leaf: DARK },
     facade(of("brick2"), of("brick3")),
   ),
-  "alley/cellar": dress(
+  "alley/cellar": bare(
     ...(["Sous-sol", "stone"] as const),
     plain(of("mould"), of("stone")),
     { floor: of("concrete"), ceiling: of("concrete"), beam: undefined },
@@ -141,9 +155,13 @@ export const ALLEY_DRESSES: Readonly<Record<string, Dress>> = {
   "alley/roof": outside("Toit goudronné", TAR, "stone"),
 };
 
-const wall = (name: string, look: Block["look"], paints: Paints): Finish => ({
-  ...{ name, look, paints },
-});
+/** `form` : celle que ces murs demandent, sans quoi le lambris de l'univers */
+const wall = (
+  name: string,
+  look: Block["look"],
+  paints: Paints,
+  form: string | null = null,
+): Finish => ({ name, look, paints, form });
 const paper = (name: string, cell: string, low = PANEL, dado = DARK): Finish =>
   wall(name, "siding", walls(low, of(cell), dado));
 const floor = (name: string, cell: string): Finish => ({
@@ -173,12 +191,20 @@ export const ALLEY_FINISHES: Readonly<
       ...(["Marbre et cuivre", "stone"] as const),
       walls(of("marble"), LIME, of("copper"), COPING),
     ),
-    "alley/subway": wall("Carreaux métro", "stone", plain(of("subway"))),
-    "alley/brickp": wall("Brique peinte", "stone", plain(of("brickc"), DARK)),
-    "alley/brick": wall("Brique nue", "stone", plain(of("brick2"), DARK)),
+    "alley/subway": wall(
+      ...(["Carreaux métro", "stone", plain(of("subway")), "nu"] as const),
+    ),
+    "alley/brickp": wall(
+      ...(["Brique peinte", "stone"] as const),
+      ...([plain(of("brickc"), DARK), "brut"] as const),
+    ),
+    "alley/brick": wall(
+      ...(["Brique nue", "stone"] as const),
+      ...([plain(of("brick2"), DARK), "brut"] as const),
+    ),
     "alley/wainsc": wall(
       ...(["Lambris crème", "siding"] as const),
-      walls(of("wainsc"), of("plaster"), SASH),
+      ...([walls(of("wainsc"), of("plaster"), SASH), "nu"] as const),
     ),
   },
   floor: {

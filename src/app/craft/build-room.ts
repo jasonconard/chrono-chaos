@@ -809,6 +809,7 @@ const GLAZED: Readonly<Partial<Record<Joint, Partial<PaneSpot>>>> = {
 const GLAZIERS = [
   { era: "castle", window: "lead", bay: "stain" },
   { era: "manor", window: "sash", bay: "iron" },
+  { era: "alley", window: "hung", bay: "shop" },
 ] as const;
 
 /** Une salle d'un de ces univers d'un côté de ce raccord : ses vitres sont à elle */

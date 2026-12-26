@@ -30,20 +30,35 @@ export function tinted(
   return geometry;
 }
 
-type Span = readonly [from: number, to: number];
+export type Span = readonly [from: number, to: number];
 
 /** Des morceaux dans un carreau de 1 m, posé sur l'origine ; `deep` : leur épaisseur (m) */
-const box = ([a, b]: Span, [c, d]: Span, deep: number, hex: string, z = 0) =>
+export const box = (
+  [a, b]: Span,
+  [c, d]: Span,
+  deep: number,
+  hex: string,
+  z = 0,
+) =>
   tinted(
     new BoxGeometry(b - a, d - c, deep).translate((a + b) / 2, (c + d) / 2, z),
     ...([hex, 1] as const),
   );
-const flat = ([a, b]: Span, [c, d]: Span, hex: string, alpha = 1, z = 0) =>
+export const flat = (
+  [a, b]: Span,
+  [c, d]: Span,
+  hex: string,
+  alpha = 1,
+  z = 0,
+) =>
   tinted(
     new PlaneGeometry(b - a, d - c).translate((a + b) / 2, (c + d) / 2, z),
     ...([hex, alpha] as const),
   );
-const around = (at: number, half: number): Span => [at - half, at + half];
+export const around = (at: number, half: number): Span => [
+  at - half,
+  at + half,
+];
 
 /** Une fenêtre à guillotine : deux châssis, l'un devant l'autre, à petits carreaux */
 export function sashSheet(): BufferGeometry {

@@ -42,6 +42,7 @@ import {
   sidesOf,
   walled,
 } from "./lattice";
+import { cornicePieces } from "./cornices";
 import { rimPieces } from "./rim-pieces";
 import { rimOf } from "./rims";
 import { fenceDress, fenceKind, fencePieces } from "./fences";
@@ -179,6 +180,7 @@ class Placer {
         }
       }
     }
+    this.placed.push(...cornicePieces(this.lattice, this.cut !== null));
     halls.forEach((hall) => {
       if (this.cut === null) {
         this.beams(hall);

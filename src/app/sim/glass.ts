@@ -13,8 +13,11 @@ export interface PaneSpot {
   readonly firm?: true;
   /** Un grand carreau, sans petits bois */
   readonly bare?: true;
-  /** Au château, des plombs ou un vitrail ; à la villa, une guillotine ou une verrière de cuivre */
-  readonly look?: "lead" | "stain" | "sash" | "iron";
+  /**
+   * Au château, des plombs ou un vitrail ; à la villa, une guillotine ou une verrière de
+   * cuivre ; à Bourbon Alley, deux guillotines jumelles ou une devanture
+   */
+  readonly look?: "lead" | "stain" | "sash" | "iron" | "hung" | "shop";
   /** Éclate au passage d'un joueur (haunt.ts) : vers où la bête bondit, en travers */
   readonly haunt?: -1 | 1;
 }

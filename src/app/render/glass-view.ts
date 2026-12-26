@@ -14,6 +14,7 @@ import {
 } from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Pane } from "../sim/glass";
+import { BRASS, LACQUER, hungSheet, shopSheet } from "./alley-glass";
 import { COPPER, GREENISH, ironSheet, sashSheet, tinted } from "./manor-glass";
 import { STAINS, leadedSheet, stainedSheet } from "./stained-glass";
 
@@ -26,8 +27,11 @@ const GLASS = new Color("#e4f4f4");
 const WOOD = new Color("#f0dfbd");
 const DARK = new Color("#2c2c34");
 
-/** Une fenêtre à petits bois, une grande baie, et celles du château et de la villa */
-const KINDS = ["window", "bay", "lead", "stain", "sash", "iron"] as const;
+/** Une fenêtre à petits bois, une grande baie, et celles du château, de la villa et de la ruelle */
+const KINDS = [
+  ...(["window", "bay", "lead", "stain", "sash", "iron", "hung"] as const),
+  "shop",
+] as const;
 type Kind = (typeof KINDS)[number];
 const FIVE = Array.from({ length: 5 }, () => GLASS);
 /** Les éclats de chacune : un sur six est du bois, ou du plomb ; un sur trois, du cuivre */
@@ -36,6 +40,8 @@ const SHARD_TONES: Readonly<Record<Kind, readonly Color[]>> = {
   stain: STAINS.map((hex) => new Color(hex)),
   sash: [WOOD, ...FIVE],
   iron: [COPPER, GREENISH, GREENISH].map((hex) => new Color(hex)),
+  hung: [WOOD, ...FIVE],
+  shop: [new Color(LACQUER), new Color(BRASS), ...FIVE],
 };
 
 interface Shard {
@@ -174,6 +180,7 @@ const SHEETS: Readonly<Record<Kind, () => BufferGeometry>> = {
   ...{ window: () => sheet(false), bay: () => sheet(true) },
   ...{ lead: leadedSheet, stain: stainedSheet },
   ...{ sash: sashSheet, iron: ironSheet },
+  ...{ hung: hungSheet, shop: shopSheet },
 };
 
 function batch(kind: Kind, count: number): InstancedMesh {

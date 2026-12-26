@@ -16,6 +16,38 @@ const wideAt = (mesh: InstancedMesh, at: number) => {
   return scale.x;
 };
 
+/** Ce que cache une vitre d'un rang (de 0, en bas, à 1) : la part de largeur opaque */
+const hidden = ({ geometry }: InstancedMesh, high: number) => {
+  const [at, color] = [
+    geometry.getAttribute("position"),
+    geometry.getAttribute("color"),
+  ];
+  const index = geometry.index?.array ?? [...Array(at.count).keys()];
+  const y = high - 0.5;
+  const seen = Array.from({ length: 200 }, (_, k) => (k + 0.5) / 200 - 0.5);
+  return (
+    seen.filter((x) => {
+      for (let t = 0; t < index.length; t += 3) {
+        const three = [index[t]!, index[t + 1]!, index[t + 2]!];
+        const sides = three.map((i, k) => {
+          const j = three[(k + 1) % 3]!;
+          return (
+            (at.getX(j) - at.getX(i)) * (y - at.getY(i)) -
+            (at.getY(j) - at.getY(i)) * (x - at.getX(i))
+          );
+        });
+        if (
+          color.getW(three[0]!) > 0.9 &&
+          (sides.every((s) => s > 0) || sides.every((s) => s < 0))
+        ) {
+          return true;
+        }
+      }
+      return false;
+    }).length / seen.length
+  );
+};
+
 describe("les vitres à l'écran", () => {
   it("un seul maillage quand elles se ressemblent, deux pour les grandes baies", () => {
     expect(sheetsOf(new GlassView([pane(0), pane(2)]))).toHaveLength(1);
@@ -70,37 +102,6 @@ describe("les vitres à l'écran", () => {
     ]);
     const sheets = sheetsOf(view);
     expect(sheets).toHaveLength(2);
-    /** Ce qu'elle cache d'un rang (de 0, en bas, à 1) : la part de largeur opaque */
-    const hidden = ({ geometry }: InstancedMesh, high: number) => {
-      const [at, color] = [
-        geometry.getAttribute("position"),
-        geometry.getAttribute("color"),
-      ];
-      const index = geometry.index?.array ?? [...Array(at.count).keys()];
-      const y = high - 0.5;
-      const seen = Array.from({ length: 200 }, (_, k) => (k + 0.5) / 200 - 0.5);
-      return (
-        seen.filter((x) => {
-          for (let t = 0; t < index.length; t += 3) {
-            const three = [index[t]!, index[t + 1]!, index[t + 2]!];
-            const sides = three.map((i, k) => {
-              const j = three[(k + 1) % 3]!;
-              return (
-                (at.getX(j) - at.getX(i)) * (y - at.getY(i)) -
-                (at.getY(j) - at.getY(i)) * (x - at.getX(i))
-              );
-            });
-            if (
-              color.getW(three[0]!) > 0.9 &&
-              (sides.every((s) => s > 0) || sides.every((s) => s < 0))
-            ) {
-              return true;
-            }
-          }
-          return false;
-        }).length / seen.length
-      );
-    };
     const [sash, iron] = sheets as [InstancedMesh, InstancedMesh];
     // (la traverse où les deux châssis se rejoignent, et les petits bois)
     expect(hidden(sash, 0.5)).toBe(1);
@@ -109,6 +110,28 @@ describe("les vitres à l'écran", () => {
     expect(hidden(iron, 0.07)).toBe(1);
     expect(hidden(iron, 0.4)).toBeLessThan(0.25);
     // Une grande carte en a des dizaines
+    for (const { geometry } of sheets) {
+      const count = geometry.index?.count ?? 0;
+      expect(count / 3).toBeGreaterThan(20);
+      expect(count / 3).toBeLessThanOrEqual(150);
+    }
+  });
+
+  it("à Bourbon Alley, deux guillotines côte à côte, et une devanture sur ses panneaux", () => {
+    const view = new GlassView([
+      ...[pane(0, { look: "hung" }), pane(2, { bare: true, look: "shop" })],
+    ]);
+    const sheets = sheetsOf(view);
+    expect(sheets).toHaveLength(2);
+    const [hung, shop] = sheets as [InstancedMesh, InstancedMesh];
+    // (la traverse, où les châssis se rejoignent ; dessous, pas de petits bois)
+    expect(hidden(hung, 0.5)).toBe(1);
+    expect(hidden(hung, 0.25)).toBeLessThan(hidden(hung, 0.75));
+    expect(hidden(hung, 0.75)).toBeLessThan(0.3);
+    // Une devanture : un soubassement plein, une grande vitre nue, une imposte
+    expect(hidden(shop, 0.07)).toBe(1);
+    expect(hidden(shop, 0.45)).toBeLessThan(0.05);
+    expect(hidden(shop, 0.88)).toBeGreaterThan(0.05);
     for (const { geometry } of sheets) {
       const count = geometry.index?.count ?? 0;
       expect(count / 3).toBeGreaterThan(20);

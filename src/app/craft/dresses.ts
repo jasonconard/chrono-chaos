@@ -46,6 +46,8 @@ export interface Dress {
   readonly deck?: Paint;
   /** Ce qui borde ses terrasses, si ce n'est pas un muret */
   readonly brink?: Brink;
+  /** Une corniche fait le tour de ses toits (cornices.ts) */
+  readonly cornice?: true;
 }
 
 const PLAIN: Paints = {
@@ -240,6 +242,8 @@ export interface Finish {
   readonly paints: Paints;
   /** Ce que les murs répondent alors aux balles */
   readonly look?: Block["look"];
+  /** Pour des murs : la forme qui leur va (`Dress.form`) ; nulle, celle de l'univers */
+  readonly form?: string | null;
 }
 
 const wall = (
@@ -407,6 +411,7 @@ export function dressOf({
       ...([{}, base.paints] as const),
       ...parts.map((one) => one?.paints),
     ) as Paints;
+    const own = FINISHES.walls[finish.walls ?? ""]?.form;
     made = {
       ...base,
       // (sans les emplacements vidés : qui lit les matières n'a pas à s'en soucier)
@@ -414,6 +419,8 @@ export function dressOf({
         Object.entries(paints).filter(([, paint]) => paint),
       ),
       look: parts.reduce((look, one) => one?.look ?? look, base.look),
+      // (de la brique n'a pas de panneaux ; dehors, la forme n'est pas celle des murs)
+      form: base.outside || own === undefined ? base.form : (own ?? undefined),
       // (un sol choisi recouvre la terre battue)
       bare: FINISHES.floor[finish.floor ?? ""] ? undefined : base.bare,
     };

@@ -1,6 +1,7 @@
 import { type Blueprint, type Hall, STOREY } from "./blueprint";
+import { buildRoom } from "./build-room";
 import { CELLS_ALLEY } from "./cells-alley";
-import { DRESSES, FINISHES, type Slot, topOf } from "./dresses";
+import { DRESSES, FINISHES, type Slot, dressOf, topOf } from "./dresses";
 import { ALLEY_DRESSES, ALLEY_FINISHES } from "./dresses-alley";
 import { type Kit, readKit } from "./kit";
 import { kitOnDisk } from "./kit-on-disk";
@@ -88,6 +89,39 @@ describe("les habillages de Bourbon Alley", () => {
       expect(new Set(floors(dress, 1))).toEqual(new Set(["alley/tar"]));
       expect(floors(dress, 0)).not.toContain("alley/tar");
     }
+  });
+
+  it("ses vitres ont leur aspect : une guillotine, et une devanture", () => {
+    const looks = (dress: string) => {
+      const plan: Blueprint = {
+        ...{ version: 1, name: "essai", spawns: [], arms: [] },
+        ground: { x: 0, z: 0, w: 24, d: 24 },
+        halls: [
+          {
+            ...{ x: 6, z: 6, w: 10, d: 8, dress },
+            walls: { s: [{ at: 4, kind: "window" }], e: "curtain" },
+          },
+        ],
+      };
+      return new Set(buildRoom(plan).panes!.map(({ look }) => look));
+    };
+    expect(looks("alley/flat")).toEqual(new Set(["hung", "shop"]));
+    expect(looks("saloon")).toEqual(new Set([undefined]));
+  });
+
+  it("une finition de murs a la forme de ce qu'elle montre", () => {
+    const form = (dress: string, walls?: string) =>
+      dressOf({ dress, ...(walls && { finish: { walls } }) }).form;
+    // (de la brique n'a pas de panneaux ; un papier retrouve le lambris)
+    expect(form("alley/flat")).toBeUndefined();
+    expect(form("alley/flat", "alley/brick")).toBe("brut");
+    expect(form("alley/flat", "alley/subway")).toBe("nu");
+    expect(form("alley/garage")).toBe("brut");
+    expect(form("alley/garage", "alley/damask")).toBeUndefined();
+    // (celle d'un autre univers n'en dit rien, et dehors il n'y a pas de murs)
+    expect(form("alley/garage", "damask")).toBe("brut");
+    expect(form("manor/lab", "manor/roses")).toBe("labo");
+    expect(form("alley/street", "alley/brick")).toBe("fer");
   });
 
   it("toit plat à parapet, sauf dehors", () => {
