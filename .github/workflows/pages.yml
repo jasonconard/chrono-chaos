@@ -1,10 +1,10 @@
-# Vérifie chaque envoi. Met le jeu en ligne sur GitHub Pages pour un tag vX.Y.Z, ou à
-# la demande (réglage du dépôt : Pages, source « GitHub Actions »).
+# Vérifie le jeu puis le met en ligne sur GitHub Pages, pour un tag vX.Y.Z ou à la
+# demande (réglage du dépôt : Pages, source « GitHub Actions »). Rien sur `main` : une
+# version y arrive avec son tag, tout tournerait deux fois.
 name: Jeu
 
 on:
   push:
-    branches: [main]
     tags: ["v*.*.*"]
   workflow_dispatch:
 
@@ -34,13 +34,11 @@ jobs:
       - run: npm run test:once
       - run: npx ng build --base-href "/${{ github.event.repository.name }}/"
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
         with:
           path: dist/mobile-arcade-fps
 
   deploy:
     needs: check
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
       pages: write
