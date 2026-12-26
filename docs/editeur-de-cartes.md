@@ -139,7 +139,7 @@ Chaque étape se joue sur le téléphone.
 5. **Mécanismes et surprises.** Dont l'ordinateur et sa mitrailleuse.
 6. **La tour de bureaux.** Deuxième univers.
 7. **Démontage et envies.** Bâtiments démontables, pancartes, défis, figurants.
-8. **Les quatre autres univers**, un par livraison : 8A, le château ([plan](plans/2026-12-26-editeur-chateau.md)) ; 8B, la villa et son laboratoire ([plan](plans/2026-12-26-editeur-villa.md)) ; puis Bourbon Alley et la Planète K.
+8. **Les quatre autres univers**, un par livraison : 8A, le château ([plan](plans/2026-12-26-editeur-chateau.md)) ; 8B, la villa et son laboratoire ([plan](plans/2026-12-26-editeur-villa.md)) ; 8C, Bourbon Alley ([plan](plans/2026-12-26-editeur-ruelle.md)) ; 8D, la Planète K ([plan](plans/2026-12-26-editeur-planete.md)).
 9. **Copie des cartes du jeu.** En dernier : il faut que tout existe en modules, et les reliefs de la Planète K seront simplifiés.
 
 ### Les maquettes
@@ -358,3 +358,14 @@ Un troisième univers, le **château** de Froidecuisse, à mélanger avec les de
 - **Au hasard** : sur la neige, la carte est un château (`src/app/craft/invent/castle.ts`).
 
 La marche à suivre pour un univers de plus est dans le [plan de l'étape 8B](plans/2026-12-26-editeur-villa.md), « La recette ».
+
+### L'étape 8B, en bref
+
+Un quatrième univers, la **Villa Sépulcre** et son laboratoire.
+
+- **Construire** : 14 habillages et leurs finitions, 111 objets et 16 ensembles. Lambris à panneaux, papiers peints, portes à imposte, fenêtres à guillotine, toits d'ardoise à dentelle de cuivre.
+- **Deux formes dans un univers** : le laboratoire a ses propres murs, ses tuyaux et sa porte à hublot (`Dress.form`, dans `src/app/craft/dresses.ts`). Un univers à venir peut s'en servir.
+- **La verrière** : la baie de la villa, en cuivre et en verre, qui se brise tout entière.
+- **Ce qui réagit aux balles** : les horloges sonnent, le piano et la harpe jouent des notes, le canard de bain couine, les cuves bouillonnent, les plantes perdent leurs feuilles.
+- **Un modèle de plus** : « Villa Sépulcre » (`#/jeu?essai=villa`).
+- **Au hasard** : sur l'herbe, la carte est un manoir et son parc (`src/app/craft/invent/villa.ts`).
