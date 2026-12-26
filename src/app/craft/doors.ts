@@ -15,6 +15,8 @@ export interface Doorway {
   readonly tall?: true;
   /** Une salle d'un autre univers à côté : ses battants ont la forme des siens */
   readonly era?: Era;
+  /** Et celle de son habillage, s'il en a une à lui (`Dress.form`) */
+  readonly form?: string;
   /** Et leur matière, celle de cette salle */
   readonly leaf?: Paint;
 }
@@ -53,7 +55,7 @@ export function doorsOf(grid: Grid): Doorway[] {
           const { kind, part, a, b } = grid.edge(level, along, i, j);
           if (kind === "swing" && part === 0) {
             // (celui d'une salle d'un autre univers, s'il y en a une à côté)
-            const { era, paints } =
+            const { era, form, paints } =
               [a, b]
                 .map((cell) => cell && grid.halls[cell.hall])
                 .map((hall) => (hall ? dressOf(hall) : null))
@@ -62,6 +64,7 @@ export function doorsOf(grid: Grid): Doorway[] {
               ...(along === "x" ? { x: i + 1, z: j } : { x: i, z: j + 1 }),
               ...{ y: level * STOREY, along },
               ...(era ? { era, leaf: paints!.leaf } : {}),
+              ...(form ? { form } : {}),
             });
           }
         }

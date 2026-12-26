@@ -35,15 +35,20 @@ const leafDress = (era: Era): Dress =>
 
 const known = new Map<string, Promise<Zone>>();
 /** Un battant de cet univers, qu'on ne va chercher qu'une fois, et seulement s'il sert */
-function leafZone({ era = "town", leaf: paint }: Doorway, layout: Layout) {
-  const key = [era, ...(paint ?? []), ...layout.eras].join();
+function leafZone(door: Doorway, layout: Layout) {
+  const { era = "town", form, leaf: paint } = door;
+  const key = [kindOf(door), ...layout.eras].join();
   let leaf = known.get(key);
   if (!leaf) {
     leaf = fetchKit(kitFiles([era], false)).then((file) => {
       const place = { x: 0, y: 0, z: 0, turn: 0 };
       const base = leafDress(era);
       const paints = { ...base.paints, ...(paint && { leaf: paint }) };
-      const one = { piece: "battant", ...place, dress: { ...base, paints } };
+      const one = {
+        piece: "battant",
+        ...place,
+        dress: { ...base, form, paints },
+      };
       return weld([one], readKit(file), Infinity, layout)[0]!;
     });
     known.set(key, leaf);
@@ -53,8 +58,8 @@ function leafZone({ era = "town", leaf: paint }: Doorway, layout: Layout) {
 }
 
 /** Ceux qui se dessinent ensemble : même forme, même matière */
-const kindOf = ({ era = "town", leaf = [] as never }: Doorway): string =>
-  [era, ...leaf].join();
+const kindOf = ({ era = "town", form, leaf = [] as never }: Doorway): string =>
+  [era, form, ...leaf].join();
 
 /** Des battants pareils, et la lumière de chacun : elle va avec la copie, pas avec la forme */
 interface Batch {

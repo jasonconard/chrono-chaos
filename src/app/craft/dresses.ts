@@ -33,6 +33,8 @@ export interface Dress {
   readonly look: Block["look"];
   /** L'univers dont il prend la forme des pièces ; sans lui, le western */
   readonly era?: Era;
+  /** Les pièces qu'il a à lui dans le kit de son univers (« labo » : `manor/labo/mur`) ; les autres sont celles de l'univers */
+  readonly form?: string;
   /** Dehors, même sous un toit : les murs y montrent leur façade */
   readonly outside?: true;
   /** Un sol de terre battue : le terrain continue */
