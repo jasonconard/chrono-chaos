@@ -11,8 +11,9 @@ deux voisines ont les memes sommets sur leur bord. Un sol et un plafond sont cou
 metres : la lumiere calculee par sommet est assez fine."""
 import math,os,re,struct,sys,json
 import bpy
-HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.join(HERE,'..','..'); sys.path.insert(0,os.path.join(ROOT,'design','town')); OUT=os.path.join(ROOT,'src','assets','kit','western.glb')
+HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.join(HERE,'..','..'); sys.path[:0]=[HERE,os.path.join(ROOT,'design','town')]; OUT=os.path.join(ROOT,'src','assets','kit','western.glb')
 from part import pack
+from apart import apart
 H=.175; TALL=3.4; STOREY=3.8; W0,W1=H+.004,2-H-.004   # demi-mur ; hauteur sous plafond ; etage ; une ouverture de 2 cases
 YS=(0,.18,.55,1,1.1,1.75,2.45,2.5,2.75,2.85,3.24,3.4,3.8)   # les coupes communes
 OPEN=dict(porte=(0,2.5),fenetre=(1,2.5),vitre=(.45,2.75))
@@ -248,6 +249,7 @@ def bake(P,L,lib,out,pre='',more=None):
         if o.name not in L: bpy.data.objects.remove(o)
         elif pre: o.name=pre+o.name
     if more: more(sc)
+    print('ECARTES',apart([o for o in sc.objects if o.type=='MESH' and o.name.removeprefix(pre) not in P]))
     print('ABSENTS',[n for n in L if pre+n not in bpy.data.objects])
     os.makedirs(os.path.dirname(out),exist_ok=True); bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',use_selection=True,export_image_format='NONE',export_animations=False,export_vertex_color='ACTIVE',export_yup=True); pack(out)
     print('KIT',len(P),'pieces',sum(len(k.f) for k in P.values()),'faces,',len(L),'objets,',os.path.getsize(out)//1024,'Ko')
