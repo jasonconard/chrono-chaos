@@ -81,6 +81,6 @@ Celles de l'étape 8A, mot pour mot, `VERSION` augmentée comprise.
 
 - [x] **1. Le socle** : planche, habillages, objets, formes, vignettes, raccords.
 - [x] **2. Les pièces 3D** des murs, portes, fenêtres et toits.
-- [ ] **3. L'éditeur** : modules, ensembles, « Meubler », lampes, bruits, réactions.
-- [ ] **4. Le hasard** : `invent/planete.ts`, sur la terre rouge.
-- [ ] **5. Ensemble** : carte d'essai `planete`, et une à six univers, regardées en WebGPU et WebGL 2, parties de robots, suite complète, lint, build, docs, APK.
+- [x] **3. L'éditeur** : modules, ensembles, « Meubler », lampes, bruits, réactions.
+- [x] **4. Le hasard** : `invent/planete.ts`, sur la terre rouge.
+- [x] **5. Ensemble** : carte d'essai `planete`, et une à six univers, regardées en WebGPU et WebGL 2, parties de robots, suite complète, lint, build, docs, APK.

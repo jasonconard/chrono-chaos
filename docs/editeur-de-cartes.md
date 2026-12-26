@@ -391,5 +391,5 @@ Le sixième et dernier univers, la **Planète K** : un bunker oublié dans le sa
 - **Salles uniques** : le bunker, la tourelle, les quartiers, le vaisseau, la couveuse, la tranchée, le cratère, la grotte aux cristaux.
 - **La verrière** : la baie de la Planète K, à côtes d'acier ou d'os, qui se brise.
 - **Ce qui réagit aux balles** : le distributeur de sable, la radio, l'écran ovale, la citerne, les œufs, le réacteur, les parasols, les châteaux de sable.
-- **Deux modèles de plus** : @@
+- **Deux modèles de plus** : « Bunker 12 bis » (`#/jeu?essai=planete`) et « Rond-point des Siècles » (`#/jeu?essai=univers`), les six univers sur une même place.
 - **Au hasard** : sur la terre rouge (`src/app/craft/invent/planete.ts`). Une fois sur cinq, la gravité est faible, et le nom de la carte le dit.
