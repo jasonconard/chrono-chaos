@@ -805,12 +805,25 @@ const GLAZED: Readonly<Partial<Record<Joint, Partial<PaneSpot>>>> = {
   ...{ window: {}, glass: {}, curtain: { firm: true, bare: true } },
 };
 
-/** Une salle du château d'un côté de ce raccord : ses vitres sont à elle */
-const castled = (lattice: Lattice, ...cells: readonly (Cell | null)[]) =>
-  cells.some((cell) => {
+/** Les univers dont les vitres ont un aspect à elles ; le premier l'emporte */
+const GLAZIERS = [
+  { era: "castle", window: "lead", bay: "stain" },
+  { era: "manor", window: "sash", bay: "iron" },
+] as const;
+
+/** Une salle d'un de ces univers d'un côté de ce raccord : ses vitres sont à elle */
+const lookOf = (
+  lattice: Lattice,
+  curtain: boolean,
+  cells: readonly (Cell | null)[],
+): Pick<PaneSpot, "look"> => {
+  const eras = cells.map((cell) => {
     const hall = cell && lattice.halls[cell.hall];
-    return !!hall && DRESSES[hall.dress]?.era === "castle";
+    return hall && DRESSES[hall.dress]?.era;
   });
+  const found = GLAZIERS.find(({ era }) => eras.includes(era));
+  return found ? { look: curtain ? found.bay : found.window } : {};
+};
 
 /** Un carreau dans chaque fenêtre, chaque vitre et chaque baie */
 function panesOf(lattice: Lattice): NonNullable<Room["panes"]>[number][] {
@@ -830,9 +843,7 @@ function panesOf(lattice: Lattice): NonNullable<Room["panes"]>[number][] {
             ...{ along, wide: 2 - 2 * HALF, high: high - low },
             y: level * STOREY + (low + high) / 2,
             ...glazed,
-            ...(castled(lattice, a, b)
-              ? { look: kind === "curtain" ? "stain" : "lead" }
-              : {}),
+            ...lookOf(lattice, kind === "curtain", [a, b]),
             ...(along === "x" ? { x: i + 1, z: j } : { x: i, z: j + 1 }),
           });
         }
