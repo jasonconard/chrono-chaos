@@ -93,35 +93,51 @@ function shelf({ steel, boards, beam, trim, cream }: Palette): Form {
   return join(...frame, ...rows);
 }
 
+/** Des planches couchées tous les 25 cm, ou debout, un couvre-joint tous les 50 : comme le bardage */
+function planksOf(lying: boolean): readonly (readonly [number, number])[] {
+  const [across, pitch] = lying ? [GAP.high, 0.25] : [2 * HALF, 0.5];
+  const cuts = lying
+    ? [[0.035, 0.25]]
+    : [
+        [0.02, 0.38],
+        [0.4, 0.5],
+      ];
+  return Array.from({ length: Math.ceil(across / pitch) }, (_, k) =>
+    cuts.map(([from, to]) => [k * pitch + from!, k * pitch + to!] as const),
+  )
+    .flat()
+    .filter(([from]) => from < across)
+    .map(([from, to]) => [from, Math.min(across, to)] as const);
+}
+
 /** De l'autre côté, le même mur qu'autour ; un nœud du bois ne trompe pas tout à fait */
 function facing({ boards, dark }: Palette, wall: MoverSpot["wall"]): Form {
   const own =
     wall && ([1, 0.94, 1.05] as const).map((v) => shaded(wall.tint, v));
   const paints = own ?? boards;
   const lying = wall?.lying ?? false;
-  const [across, up] = lying ? [GAP.high, 2 * HALF] : [2 * HALF, GAP.high];
-  const count = Math.round(across / 0.25);
-  const planks = Array.from({ length: count }, (_, k) => {
-    const from = (k * across) / count + 0.006;
-    const to = ((k + 1) * across) / count - 0.006;
-    const shape = [
-      [from, 0],
-      [to, 0],
-      [to, up],
-      [from, up],
-    ] as const;
-    return flat(
-      shape.map(([a, b]) =>
+  const up = lying ? 2 * HALF : GAP.high;
+  const planks = planksOf(lying).map(([from, to], k) =>
+    flat(
+      (
+        [
+          [from, 0],
+          [to, 0],
+          [to, up],
+          [from, up],
+        ] as const
+      ).map(([a, b]) =>
         lying ? ([b - HALF, a] as const) : ([a - HALF, b] as const),
       ),
       ...(["+z", DEEP, paints[k % 3]!] as const),
-    );
-  });
+    ),
+  );
+  const joint = wall ? shaded(wall.tint, 0.55) : dark;
   return join(
-    box([-HALF, HALF], [0, GAP.high], [0, DEEP - 0.012], dark, ["-z", "+y"]),
+    box([-HALF, HALF], [0, GAP.high], [0, DEEP - 0.012], joint, ["-z", "+y"]),
     ...planks,
-    disc("+z", DEEP + 0.004, [0.42, 1.46], 0.035, dark, { sides: 7 }),
-    disc("+z", DEEP + 0.007, [0.42, 1.46], 0.019, lamp("#2a2422", 0.55), {
+    disc("+z", DEEP + 0.004, [0.42, 1.4], 0.035, dark, { sides: 7 }),
+    disc("+z", DEEP + 0.007, [0.42, 1.4], 0.019, lamp("#2a2422", 0.55), {
       sides: 6,
     }),
   );

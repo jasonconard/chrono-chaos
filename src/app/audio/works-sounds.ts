@@ -100,10 +100,11 @@ export const WORKS_SOUNDS = {
   lift: [note(92, 138, 0.11, 0.3), click(0.05, 1200, 0.3)],
   /** Une porte monte : un contrepoids descend, sa chaîne passe sur la poulie */
   hoist: [
-    hiss(300, 0.42, 0.55),
-    note(78, 116, 0.42, 0.4),
+    hiss(560, 0.42, 0.6, 0, 0.8),
+    note(78, 116, 0.42, 0.3),
+    note(196, 262, 0.4, 0.12),
     ...row(5, [0, 0.38], (delay, i) =>
-      click(delay, 700 + (i % 2) * 160, 0.42 - i * 0.03),
+      click(delay, 700 + (i % 2) * 160, 0.85 - i * 0.06),
     ),
   ],
   /** Et tape en haut, ou en bas : du bois contre du bois */
@@ -114,12 +115,12 @@ export const WORKS_SOUNDS = {
   ],
   /** Des barreaux dans leurs rails */
   bars: [
-    hiss(360, 0.6, 0.4),
+    hiss(480, 0.6, 0.45, 0, 0.8),
     ...row(8, [0, 0.62], (delay, i) =>
-      click(delay, 980 + ((i * 5) % 3) * 210, 0.45 - (i % 2) * 0.14),
+      click(delay, 980 + ((i * 5) % 3) * 210, 0.9 - (i % 2) * 0.25),
     ),
     ...row(4, [0.02, 0.5], (delay, i) =>
-      note(430 + (i % 2) * 70, 410, 0.07, 0.1, delay),
+      note(430 + (i % 2) * 70, 410, 0.08, 0.18, delay),
     ),
   ],
   clank: [
@@ -131,9 +132,9 @@ export const WORKS_SOUNDS = {
   /** Une étagère pleine glisse, et ses bocaux tintent */
   shelf: [
     ...row(4, [0, 0.55], (delay, i) =>
-      hiss(330 + (i % 2) * 60, 0.34, 0.5 - i * 0.05, delay, 0.8),
+      hiss(520 + (i % 2) * 90, 0.34, 0.85 - i * 0.08, delay, 0.8),
     ),
-    note(66, 84, 0.85, 0.3),
+    note(66, 84, 0.85, 0.2),
     ...row(5, [0.08, 0.72], (delay, i) =>
       note(1240 + ((i * 3) % 5) * 60, 1230, 0.07, 0.05, delay),
     ),
@@ -147,10 +148,11 @@ export const WORKS_SOUNDS = {
   /** Un monte-charge qu'on lâche : le frein, puis les cordes qui se tendent */
   depart: [
     click(0, 760, 0.7),
-    note(72, 124, 0.42, 0.5, 0.05),
-    hiss(260, 0.5, 0.5, 0.05),
-    click(0.16, 900, 0.3),
-    click(0.29, 940, 0.24),
+    note(72, 124, 0.42, 0.35, 0.05),
+    note(174, 262, 0.4, 0.14, 0.05),
+    hiss(420, 0.5, 0.6, 0.05, 0.8),
+    click(0.16, 900, 0.7),
+    click(0.29, 940, 0.55),
   ],
   arrive: [
     note(128, 58, 0.24, 0.65),

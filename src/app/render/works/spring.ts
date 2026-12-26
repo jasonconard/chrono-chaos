@@ -1,5 +1,5 @@
 import type { Style } from "../../sim/works";
-import { type Form, box, flat, join, tube } from "./form";
+import { type Form, box, flat, join, metal, tube } from "./form";
 import { INLAY, type Palette, paletteOf } from "./palette";
 import { type Piece, chevron, hazard } from "./piece";
 
@@ -8,37 +8,40 @@ const HALF = 0.55;
 /** La charnière de la planche, du côté de l'arrivée (m) */
 const HINGE = { y: 0.085, z: -0.46 } as const;
 /** Le ressort, sous la planche, depuis la charnière (m) */
-const COIL = { z: 0.66, turns: 3, sides: 7 } as const;
+const COIL = { z: 0.64, radius: 0.17, turns: 3, sides: 8 } as const;
+const BRIGHT = metal("#a3a9b4");
 /** Lancée à fond (rad) ; prête, elle n'est que levée d'une part */
 const FLUNG = 1.02;
+/** Le pied du ressort (m) */
+const FOOT = 0.012;
 /** Prête à partir : cette part de la course */
 export const READY = 0.16;
 
-/** Un ressort haut d'un mètre, à écraser */
-function coil({ edge }: Palette): Form {
+/** Un ressort haut d'un mètre, à écraser : un fil carré, ses faces de dehors, de dedans et du dessus */
+function coil(): Form {
   const count = COIL.turns * COIL.sides;
-  const at = (k: number) => {
+  const wire = (k: number, radius: number, up: number): Corner => {
     const a = (2 * Math.PI * k) / COIL.sides;
-    return [0.13 * Math.cos(a), k / count, 0.13 * Math.sin(a)] as const;
+    return [radius * Math.cos(a), k / count + up, radius * Math.sin(a)];
   };
-  const wire = (k: number, r: number, up: number) => {
-    const [x, y, z] = at(k);
-    return [x * (1 + r), y + up, z * (1 + r)] as const;
-  };
-  const shapes = Array.from({ length: count }, (_, k) => {
-    // (un ruban plat, vu de dehors et de dedans)
-    const [a, b] = [k, k + 1];
-    const out = [
-      ...[wire(b, 0.12, -0.035), wire(a, 0.12, -0.035)],
-      ...[wire(a, 0.12, 0.035), wire(b, 0.12, 0.035)],
-    ];
-    return out;
-  });
+  const [out, within, half] = [COIL.radius, COIL.radius - 0.035, 0.032];
   return join(
-    ...shapes.flatMap((quad) => [
-      sheet(quad, edge),
-      sheet(quad.slice().reverse(), edge),
-    ]),
+    ...Array.from({ length: count }, (_, k) => [
+      [
+        ...[wire(k + 1, out, -half), wire(k, out, -half)],
+        ...[wire(k, out, half), wire(k + 1, out, half)],
+      ],
+      [
+        ...[wire(k, within, -half), wire(k + 1, within, -half)],
+        ...[wire(k + 1, within, half), wire(k, within, half)],
+      ],
+      [
+        ...[wire(k + 1, out, half), wire(k, out, half)],
+        ...[wire(k, within, half), wire(k + 1, within, half)],
+      ],
+    ])
+      .flat()
+      .map((corners) => sheet(corners, BRIGHT)),
   );
 }
 
@@ -159,7 +162,7 @@ function board({ steel, boards, iron, trim, dark }: Palette): Form {
 export function spring(style: Style): Piece {
   const palette = paletteOf(style);
   return {
-    limbs: [base(palette), board(palette), coil(palette)],
+    limbs: [base(palette), board(palette), coil()],
     sway: [260, 13],
     pose: (limb, x, at) => {
       const angle = FLUNG * Math.max(0, x);
@@ -167,8 +170,12 @@ export function spring(style: Style): Piece {
         at.position.set(0, HINGE.y, HINGE.z);
         at.rotation.x = -angle;
       } else {
-        at.position.set(0, 0.012, HINGE.z + COIL.z * Math.cos(angle));
-        at.scale.y = HINGE.y - 0.012 + COIL.z * Math.sin(angle);
+        // (son pied ne bouge pas : il penche vers la charnière, avec la planche)
+        const back = COIL.z * (1 - Math.cos(angle));
+        const high = HINGE.y - FOOT + COIL.z * Math.sin(angle);
+        at.position.set(0, FOOT, HINGE.z + COIL.z);
+        at.rotation.x = -Math.atan2(back, high);
+        at.scale.y = Math.hypot(back, high);
       }
     },
   };

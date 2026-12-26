@@ -31,7 +31,7 @@ const FLASH = 0.45;
 /** Le coup de reins d'un tremplin (par seconde) */
 const KICK = 27;
 /** L'indice d'un passage secret luit toujours un peu, et franchement une fois ouvert */
-const HINT = 0.12;
+const HINT = 0.2;
 
 /** Où l'on prend la lumière d'un mur, devant lui (m) */
 const FRONT = 0.55;

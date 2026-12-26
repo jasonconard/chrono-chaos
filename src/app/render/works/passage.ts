@@ -25,7 +25,7 @@ export function passage(palette: Palette): Form {
         box(
           ...([
             [at - 0.05, at + 0.05],
-            [CASE.low - 0.012, high + 0.012],
+            [CASE.low + 0.01, high + 0.012],
           ] as const),
           out > 0 ? [deep, deep + 0.012] : [-deep - 0.012, -deep],
           iron,
