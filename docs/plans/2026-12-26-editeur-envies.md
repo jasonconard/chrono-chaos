@@ -80,7 +80,7 @@ interface Thing { readonly text?: string } // ce qui est écrit sur une pancarte
 
 - [ ] **1. Le format et les défis, sans écran** : `blueprint.ts`, `read.ts`, `craft/quests.ts` (`questOf(plan) → DrillPlan | null`, défauts), `game/map-quests.ts` (règles, buts, médailles, score gardé), `parcel.ts`, `map-shelf.ts`.
 - [ ] **2. Les défis à l'écran** : onglet, repères numérotés, contrôle, partie, fin de partie, « Mes cartes », « Partager », « Carte reçue ».
-- [ ] **3. Démonter.**
+- [x] **3. Démonter.** Reste à essayer à l'écran et sur le téléphone.
 - [ ] **4. Pancartes.**
 - [ ] **5. Figurants.**
 - [ ] **6. Ensemble** : carte d'essai `defi`, suite complète, lint, build, docs, APK.

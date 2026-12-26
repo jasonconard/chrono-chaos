@@ -2,6 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { type Blueprint, type House, STOREY } from "../../craft/blueprint";
 import { FULL, type Shown } from "../../craft/model";
+import { PAD } from "../../input/gamepad";
 import { MemoryShelf, SHELF } from "../../game/map-shelf";
 import type { Orbit } from "../../render/orbit";
 import { BOARDS, type Board } from "./board";
@@ -255,5 +256,156 @@ describe("les bâtiments à l'écran", () => {
     expect(page.querySelector(".hold")!.textContent).toContain("Petite");
     await press("Poser");
     expect(board.shown.at(-1)!.houses ?? []).toHaveLength(0);
+  });
+
+  describe("se démontent", () => {
+    it("on voit d'abord ce qu'ils deviendraient, puis on décide", async () => {
+      const { page, button, press, finger, last } = await show({
+        houses: [saloon],
+      });
+      await finger([20, 20]);
+      const names = [...page.querySelectorAll("app-room-actions button")];
+      expect(names.map((one) => one.textContent!.trim())).toEqual([
+        ...["Déplacer", "Tourner", "Démonter", "Copier", "Supprimer"],
+      ]);
+      await press("Démonter");
+      const panel = page.querySelector(".apart")!;
+      expect(panel.textContent).toContain(
+        "Démonté, il devient des salles à modifier",
+      );
+      expect(panel.textContent).toContain("Le fronton devient un muret");
+      expect(panel.textContent).not.toContain("faute de place");
+      expect(last().halls.length).toBeGreaterThan(1);
+      expect(page.querySelector("app-room-actions")).toBeNull();
+      await press("Annuler");
+      expect(last().houses).toEqual([saloon]);
+      expect(page.querySelector(".apart")).toBeNull();
+      expect(button("Copier")).toBeDefined();
+      await press("Démonter");
+      await press("Démonter");
+      expect(last().houses ?? []).toHaveLength(0);
+      expect(button("Murs")).toBeDefined();
+      await press("Défaire");
+      expect(last()).toMatchObject({ houses: [saloon], halls: [] });
+      expect(button("Démonter")).toBeDefined();
+    });
+
+    it("comptent les objets qui s'en vont", async () => {
+      const crow = { piece: "oiseau-noir", x: 20.1, z: 22.1, y: 5 };
+      const { page, press, finger } = await show({
+        houses: [{ id: "church", x: 14, z: 14 }],
+        things: [crow],
+      });
+      await finger([17, 18]);
+      await press("Démonter");
+      expect(page.querySelector(".apart")!.textContent).toContain(
+        "1 objet s’en va, faute de place",
+      );
+    });
+
+    it("se valident et se laissent à la manette", async () => {
+      const down = new Set<number>();
+      const pad = () => ({
+        ...{ connected: true, mapping: "standard", axes: [0, 0, 0, 0] },
+        buttons: Array.from({ length: 17 }, (_, i) => ({
+          pressed: down.has(i),
+          value: 0,
+        })),
+      });
+      vi.stubGlobal("navigator", { getGamepads: () => [pad()] });
+      const { page, finger, last, settle } = await show({ houses: [saloon] });
+      const hit = async (button: number) => {
+        for (const pressed of [true, false]) {
+          down[pressed ? "add" : "delete"](button);
+          await new Promise((done) => setTimeout(done, 60));
+        }
+        await settle();
+      };
+      await new Promise((done) => setTimeout(done, 60));
+      await finger([20, 20]);
+      /** Y entre dans la barre ; sur « Démonter », A l'enfonce */
+      const dismantle = async () => {
+        await hit(PAD.y);
+        [...page.querySelectorAll<HTMLElement>("app-room-actions button")]
+          .find((one) => one.textContent!.trim() === "Démonter")!
+          .focus();
+        await hit(PAD.a);
+      };
+      await dismantle();
+      expect(page.querySelector(".apart")).not.toBeNull();
+      await hit(PAD.b);
+      expect(page.querySelector(".apart")).toBeNull();
+      expect(last().houses).toEqual([saloon]);
+      expect(page.textContent).toContain("De Trou-les-Mouches");
+      await dismantle();
+      await hit(PAD.a);
+      expect(page.querySelector(".apart")).toBeNull();
+      expect(last().halls.length).toBeGreaterThan(1);
+    });
+
+    it("se laissent d'un Échap ou de « Défaire »", async () => {
+      const { page, press, finger, key, last } = await show({
+        houses: [saloon],
+      });
+      await finger([20, 20]);
+      for (const leave of [() => key("Escape"), () => press("Défaire")]) {
+        await press("Démonter");
+        expect(page.querySelector(".apart")).not.toBeNull();
+        await leave();
+        expect(page.querySelector(".apart")).toBeNull();
+        expect(last().houses).toEqual([saloon]);
+        // (il reste choisi)
+        expect(page.textContent).toContain("De Trou-les-Mouches");
+      }
+      // Entrée valide, comme pour poser ; un seul pas en arrière ramène tout
+      await press("Démonter");
+      await key("Enter");
+      expect(last().houses ?? []).toHaveLength(0);
+      await key("z", { ctrlKey: true });
+      expect(last().houses).toEqual([saloon]);
+    });
+
+    it("ne se traînent plus du doigt une fois démontés à l'essai", async () => {
+      const { page, press, finger, key, last } = await show({
+        houses: [saloon],
+      });
+      await finger([20, 20]);
+      await press("Démonter");
+      const seen = last();
+      await finger([20, 20], [22, 22], [30, 30]);
+      await finger([2, 2]);
+      await key("r");
+      expect(last()).toBe(seen);
+      expect(page.querySelector(".apart")).not.toBeNull();
+      expect(page.querySelector(".hold")).toBeNull();
+    });
+
+    it("disent que la carte serait trop pleine, et ne font rien", async () => {
+      const { page, button, press, finger, last } = await show({
+        houses: [saloon],
+      });
+      await finger([20, 20]);
+      board.weight = 1.12 * FULL;
+      await press("Démonter");
+      const panel = page.querySelector(".apart")!;
+      expect(panel.textContent).toContain("112 %");
+      expect(button("Démonter").getAttribute("aria-disabled")).toBe("true");
+      await press("Démonter");
+      expect(page.querySelector(".notice")!.textContent).toContain("112 %");
+      expect(page.querySelector(".apart")).not.toBeNull();
+      await press("Annuler");
+      expect(last().houses).toEqual([saloon]);
+    });
+
+    it("de même à l'ordinateur, dans le panneau de droite", async () => {
+      wide = true;
+      const { page, press, finger, last } = await show({ houses: [saloon] });
+      await finger([20, 20]);
+      await press("Démonter");
+      expect(page.querySelectorAll(".choice")).toHaveLength(1);
+      expect(page.querySelector(".choice .apart")).not.toBeNull();
+      await press("Démonter");
+      expect(last().halls.length).toBeGreaterThan(1);
+    });
   });
 });

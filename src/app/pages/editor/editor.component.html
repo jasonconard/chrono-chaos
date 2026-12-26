@@ -311,6 +311,10 @@
           <app-terrain-bar [wide]="wide()" />
         </section>
       }
+    } @else if (houses.apart(); as one) {
+      <section class="dock choice" aria-label="Démonter">
+        <app-apart-bar [apart]="one" />
+      </section>
     } @else if (hand.chosen(); as one) {
       <section class="dock choice" aria-label="Ce qui est choisi">
         @if (wide() || !state.tool()) {

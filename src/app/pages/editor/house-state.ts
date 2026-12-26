@@ -1,12 +1,18 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
 import {
   type Blueprint,
+  type Choice,
   type House,
   type Rect,
   STOREY,
   type Side,
   type Where,
 } from "../../craft/blueprint";
+import {
+  type DismantleRefusal,
+  type Dismantled,
+  dismantle,
+} from "../../craft/dismantle";
 import {
   type HouseSpec,
   houseOf,
@@ -46,6 +52,14 @@ const REFUSED: Readonly<Record<HouseRefusal, string>> = {
   ground: "Un bâtiment se pose au rez-de-chaussée",
   uneven: "Le sol n’est pas plat ici",
   most: "Il y a déjà trop de bâtiments",
+};
+/** Pourquoi il ne se démonte pas */
+const WHOLE: Readonly<Record<DismantleRefusal, string>> = {
+  outside: "Ses salles sortiraient du terrain",
+  occupied: "Une salle voisine gêne : écartez-la d’abord",
+  stairs: "Un escalier serait bouché : dégagez ses abords d’abord",
+  uneven: "Le sol n’est pas plat ici",
+  most: "La carte aurait trop de salles ou d’objets",
 };
 const GROUNDLESS =
   "Cette carte n’a pas de terrain : aucun bâtiment ne peut s’y poser";
@@ -96,6 +110,32 @@ export class HouseState {
       ? (this.state.plan().houses?.[picked.at] ?? null)
       : null;
   });
+  /** Le bâtiment choisi, démonté pour voir : dans quelle carte, et ce qu'elle deviendrait */
+  private readonly trial = signal<{
+    readonly plan: Blueprint;
+    readonly picked: Choice;
+    readonly done: Dismantled;
+  } | null>(null);
+  /** Nul dès qu'on choisit autre chose, ou que la carte change */
+  readonly apart = computed((): Dismantled | null => {
+    const [trial, { state }] = [this.trial(), this];
+    return trial?.plan === state.plan() && trial.picked === state.picked()
+      ? trial.done
+      : null;
+  });
+  /** Une fois démonté, la place que prendrait la carte ; nulle : on ne sait pas encore */
+  private readonly share = computed(() => {
+    const apart = this.apart();
+    return apart && this.state.shareOf(apart.plan);
+  });
+  /** Pourquoi on ne peut pas le démonter pour de bon ; vide : rien ne l'empêche */
+  readonly why = computed((): string => {
+    const share = this.share() ?? 0;
+    return share > 1
+      ? `Il n’y a plus assez de place : la carte en prendrait ${Math.max(101, Math.round(100 * share))} %`
+      : "";
+  });
+  readonly fits = computed(() => this.share() !== null && !this.why());
   readonly name = computed(
     () => this.held()?.name ?? houseOf(this.house()?.id ?? "")?.name ?? "",
   );
@@ -124,6 +164,10 @@ export class HouseState {
   });
   /** Ce que la maquette montre : ce qu'on tient y est déjà, s'il se pose */
   readonly seen = computed((): Blueprint | null => {
+    const apart = this.apart();
+    if (apart) {
+      return apart.plan;
+    }
     const [landed, from] = [this.landed(), this.held()?.from];
     if (!landed) {
       return null;
@@ -231,8 +275,40 @@ export class HouseState {
     }
   }
 
-  /** Vrai : posé */
+  /** Montre les salles qu'il deviendrait ; dit pourquoi si ce n'est pas possible */
+  dismantle(): void {
+    const [picked, { state }] = [this.state.picked(), this];
+    if (!this.house() || !picked || this.held()) {
+      return;
+    }
+    const plan = state.plan();
+    const done = dismantle(plan, picked.at);
+    if ("refused" in done) {
+      state.say(WHOLE[done.refused]);
+    } else {
+      this.trial.set({ plan, picked, done });
+    }
+  }
+
+  /** Le démonte pour de bon : une seule étape, qui se défait d'un coup */
+  private split({ plan, picked }: Dismantled): boolean {
+    if (this.why()) {
+      this.state.say(this.why());
+    }
+    if (!this.fits()) {
+      return false;
+    }
+    this.trial.set(null);
+    this.state.commit({ plan, picked });
+    return true;
+  }
+
+  /** Vrai : posé, ou démonté */
   put(): boolean {
+    const apart = this.apart();
+    if (apart) {
+      return this.split(apart);
+    }
     const [one, landed, { state }] = [this.held(), this.landed(), this];
     if (!one || !landed) {
       return false;
@@ -259,8 +335,9 @@ export class HouseState {
     return true;
   }
 
-  /** Le repose où il était, ou le rend à la bande */
+  /** Le repose où il était, ou le rend à la bande ; démonté pour voir, il se remonte */
   cancel(): void {
+    this.trial.set(null);
     const one = this.held();
     this.held.set(null);
     if (one) {
@@ -275,7 +352,7 @@ export class HouseState {
     const [house, picked, { state }] = [
       ...([this.house(), this.state.picked(), this] as const),
     ];
-    if (house && picked && !this.held()) {
+    if (house && picked && !this.held() && !this.apart()) {
       const { id, turn = 0 } = house;
       const from = { at: picked.at, ...(copy ? { copy } : {}) };
       this.hold(

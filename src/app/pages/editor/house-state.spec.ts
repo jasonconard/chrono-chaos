@@ -190,4 +190,107 @@ describe("les bâtiments dans l'éditeur", () => {
     const { houses: none } = await open({ ground: undefined });
     expect(none.off()).toContain("terrain");
   });
+
+  describe("se démontent", () => {
+    const chosen = async (more: Partial<Blueprint> = {}) => {
+      const got = await open({ houses: [saloon], ...more });
+      got.state.choose({ kind: "house", at: 0 });
+      return got;
+    };
+    /** La maquette a dessiné ce qu'on regarde */
+    const drawn = (
+      { state, houses }: Awaited<ReturnType<typeof open>>,
+      weight = 1000,
+    ) => state.weighed(houses.seen()!, weight);
+
+    it("d'abord pour voir, puis pour de bon, en une étape", async () => {
+      const got = await chosen({ things: [{ piece: "chaise", x: 24, z: 26 }] });
+      const { state, houses } = got;
+      const first = state.plan();
+      houses.dismantle();
+      // (la maquette le montre déjà, mais la carte n'a pas changé)
+      expect(houses.seen()!.houses ?? []).toHaveLength(0);
+      expect(houses.seen()!.halls.length).toBeGreaterThan(1);
+      expect(houses.apart()).toMatchObject({ lost: 0 });
+      expect(houses.apart()!.changes.length).toBeGreaterThan(0);
+      expect(state.plan()).toBe(first);
+      expect(state.canUndo()).toBe(false);
+      drawn(got);
+      expect(houses.put()).toBe(true);
+      expect(houses.apart()).toBeNull();
+      expect(houses.seen()).toBeNull();
+      expect(state.plan().halls.length).toBeGreaterThan(1);
+      expect(state.picked()?.kind).toBe("hall");
+      state.undo();
+      expect(state.plan()).toBe(first);
+      expect(state.picked()).toEqual({ kind: "house", at: 0 });
+      expect(state.canUndo()).toBe(false);
+      state.redo();
+      expect(state.plan().halls.length).toBeGreaterThan(1);
+    });
+
+    it("se laissent entiers si l'on renonce, ou si l'on choisit autre chose", async () => {
+      const { state, houses } = await chosen();
+      const first = state.plan();
+      houses.dismantle();
+      houses.cancel();
+      expect(houses.apart()).toBeNull();
+      expect(state.plan()).toBe(first);
+      expect(state.picked()).toEqual({ kind: "house", at: 0 });
+      houses.dismantle();
+      state.choose(null);
+      expect(houses.apart()).toBeNull();
+      expect(houses.seen()).toBeNull();
+      expect(houses.put()).toBe(false);
+      // (et cela ne revient pas en le choisissant encore)
+      state.choose({ kind: "house", at: 0 });
+      expect(houses.apart()).toBeNull();
+    });
+
+    it("ne tournent ni ne se déplacent pendant ce temps", async () => {
+      const { state, houses } = await chosen();
+      const first = state.plan();
+      houses.dismantle();
+      houses.turn();
+      houses.move();
+      houses.copy();
+      expect(houses.held()).toBeNull();
+      expect(state.plan()).toBe(first);
+      expect(houses.apart()).not.toBeNull();
+    });
+
+    it("attendent d'être pesés, et disent s'ils ne tiennent pas dans la jauge", async () => {
+      const got = await chosen();
+      const { state, houses } = got;
+      const first = state.plan();
+      houses.dismantle();
+      expect(houses.fits()).toBe(false);
+      expect(houses.put()).toBe(false);
+      drawn(got, 1.12 * FULL);
+      expect(houses.fits()).toBe(false);
+      expect(houses.why()).toContain("112 %");
+      expect(houses.put()).toBe(false);
+      expect(state.notice()).toContain("112 %");
+      expect(state.plan()).toBe(first);
+      expect(houses.apart()).not.toBeNull();
+      // (à ras bord, cela passe encore)
+      drawn(got, FULL);
+      expect(houses.why()).toBe("");
+      expect(houses.put()).toBe(true);
+    });
+
+    it("disent pourquoi ils ne peuvent pas, et ne font rien", async () => {
+      const halls = Array.from({ length: 198 }, (_, k) => ({
+        ...{ x: 4 * (k % 20), z: 36 + 4 * Math.floor(k / 20) },
+        ...{ w: 4, d: 4, dress: "saloon" },
+      }));
+      const { state, houses } = await chosen({
+        ...{ halls, ground: { x: 0, z: 0, w: 80, d: 80 } },
+      });
+      houses.dismantle();
+      expect(houses.apart()).toBeNull();
+      expect(houses.seen()).toBeNull();
+      expect(state.notice()).toContain("trop de salles");
+    });
+  });
 });
