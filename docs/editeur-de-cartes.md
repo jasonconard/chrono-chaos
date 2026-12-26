@@ -393,3 +393,13 @@ Le sixième et dernier univers, la **Planète K** : un bunker oublié dans le sa
 - **Ce qui réagit aux balles** : le distributeur de sable, la radio, l'écran ovale, la citerne, les œufs, le réacteur, les parasols, les châteaux de sable.
 - **Deux modèles de plus** : « Bunker 12 bis » (`#/jeu?essai=planete`) et « Rond-point des Siècles » (`#/jeu?essai=univers`), les six univers sur une même place.
 - **Au hasard** : sur la terre rouge (`src/app/craft/invent/planete.ts`). Une fois sur cinq, la gravité est faible, et le nom de la carte le dit.
+
+### L'étape 9, en bref
+
+« Nouvelle carte », « Copier une carte » propose d'abord les **six cartes du jeu**, puis les siennes.
+
+- **Refaites avec les outils de l'éditeur** (`src/app/craft/copies/`) : les mêmes lieux, les mêmes chemins, les mêmes armes aux mêmes endroits, la même ambiance. Pas les façades au détail près, ni les escaliers en colimaçon.
+- **Des cartes comme les autres** : on casse un mur, on ajoute un étage, on change l'heure. La copie s'appelle « Froidecuisse bis », et s'envoie comme une carte créée.
+- **La Planète K** perd un peu de désert (80 m de long au lieu de 90), et sa sortie par le ravin devient un tunnel. Le cinéma de Bourbon Alley, fermé dans la vraie carte, est ouvert dans la copie.
+- **La Ligue et les défis** ne comptent que sur les vraies cartes.
+- Une carte du jeu qui change doit être changée aussi dans sa copie : rien ne le fait tout seul.

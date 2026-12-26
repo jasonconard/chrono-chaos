@@ -50,4 +50,4 @@ export const COPIES: Readonly<Record<MapId, () => Promise<Blueprint>>>;
 - [x] **2. Froidecuisse et la Villa Sépulcre.**
 - [x] **3. La Tour Kurosaki et Bourbon Alley.**
 - [x] **4. La Planète K.**
-- [ ] **5. Ensemble** : chacune regardée à côté de l'originale, en WebGPU et WebGL 2, parties de robots, suite complète, lint, build, docs, APK.
+- [x] **5. Ensemble** : chacune regardée à côté de l'originale, en WebGPU et WebGL 2, parties de robots, suite complète, lint, build, docs, APK.
