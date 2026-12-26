@@ -156,13 +156,13 @@ export const SIDES: readonly Side[] = ["n", "s", "w", "e"];
 /**
  * Ce qu'un raccord peut être. `swing` : une porte et ses battants de saloon, qui
  * n'arrêtent rien ; `bars` : des barreaux, du sol au plafond ; `parapet` : un muret, au
- * bord d'un toit
+ * bord d'un toit ; `battlement` : des créneaux
  */
 export type Joint =
   | ("wall" | "none" | "door" | "swing" | "arch" | "window" | "glass")
   /** Une baie vitrée, du sol au linteau : fermée tant qu'un tir ne l'a pas cassée */
   | "curtain"
-  | ("rail" | "bars" | "parapet");
+  | ("rail" | "bars" | "parapet" | "battlement");
 
 /** Une ouverture : où elle commence sur ce côté, depuis l'ouest ou le nord (cases) */
 export interface Cut {
@@ -181,6 +181,10 @@ export type Top = "gable" | "terrace" | "flat" | "open";
 /** Ce qu'on habille séparément dans une salle */
 export type Part = "walls" | "floor" | "ceiling" | "facade";
 
+/** Ce qui borde une terrasse : un muret, une balustrade, des créneaux */
+export const BRINKS = ["parapet", "rail", "battlement"] as const;
+export type Brink = (typeof BRINKS)[number];
+
 /** Une salle, un couloir, un porche, une cour murée */
 export interface Hall extends Rect {
   readonly level?: number;
@@ -195,8 +199,8 @@ export interface Hall extends Rect {
   readonly upper?: Readonly<Partial<Record<Side, Wall>>>;
   /** Sans réglage : un toit pentu, ou une terrasse s'il reste un étage à côté */
   readonly top?: Top;
-  /** Le bord de la terrasse : un muret, ou une balustrade */
-  readonly rim?: "parapet" | "rail";
+  /** Le bord de la terrasse ; sans réglage, celui de son univers */
+  readonly rim?: Brink;
   /** Une fausse façade de western au-dessus de ce côté */
   readonly front?: Side;
 }
@@ -335,6 +339,11 @@ export const isDoorway = (kind: Joint): kind is "door" | "swing" | "arch" =>
 export const ARCH_TOP = 2.85;
 export const RAIL = 0.95;
 export const PARAPET = 0.9;
+/** Le plein d'un créneau : on s'y cache debout, à la tête près */
+export const MERLON = 1.6;
+/** On voit et on tire par-dessus */
+export const isLow = (kind: Joint): kind is Brink =>
+  kind === "rail" || kind === "parapet" || kind === "battlement";
 /** Un mur sans rien au-dessus s'arrête là */
 export const FREE_WALL = 3;
 

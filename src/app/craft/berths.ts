@@ -1,4 +1,4 @@
-import { DECK, type Place, isDoorway } from "./blueprint";
+import { DECK, type Place, isDoorway, isLow } from "./blueprint";
 import type { Lattice } from "./lattice";
 import { stands } from "./stairs";
 
@@ -49,7 +49,7 @@ export function berths(lattice: Lattice, spot: Place): boolean {
 function landings(lattice: Lattice, { x, z, level = 0 }: Place): boolean {
   const passes = (axis: "x" | "z", i: number, j: number) => {
     const { kind } = lattice.edge(level, axis, i, j);
-    const low = kind === "none" || kind === "rail" || kind === "parapet";
+    const low = kind === "none" || isLow(kind);
     return low || kind === "curtain" || isDoorway(kind);
   };
   return [-1, 0].some(

@@ -50,7 +50,7 @@ const dress = (
   look: Block["look"],
   ...paints: Paints[]
 ): Dress => ({
-  ...{ name, look, era: "castle" },
+  ...{ name, look, era: "castle", brink: "battlement" },
   paints: Object.assign({}, PLAIN, ...paints) as Paints,
 });
 /** Dehors, entre ses créneaux : pas de toit, sauf réglage */

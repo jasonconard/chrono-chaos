@@ -1,5 +1,5 @@
 import type { Block } from "../sim/room";
-import type { Era, Hall, Part, Top } from "./blueprint";
+import type { Brink, Era, Hall, Part, Top } from "./blueprint";
 import { CASTLE_DRESSES, CASTLE_FINISHES } from "./dresses-castle";
 import { TOWER_DRESSES, TOWER_FINISHES } from "./dresses-tower";
 
@@ -38,6 +38,8 @@ export interface Dress {
   readonly bare?: true;
   /** Sans réglage, un toit plat bordé d'un acrotère : ce qu'on y a sous les pieds */
   readonly flat?: Paint;
+  /** Ce qui borde ses terrasses, si ce n'est pas un muret */
+  readonly brink?: Brink;
 }
 
 const PLAIN: Paints = {
@@ -417,6 +419,10 @@ export function topOf({
   const { flat, outside } = dressOf(hall);
   return top ?? (!flat ? "gable" : outside ? "open" : "terrace");
 }
+
+/** Ce qui borde la terrasse d'une salle : son réglage, ou l'usage de son univers */
+export const brinkOf = ({ rim, dress }: Pick<Hall, "rim" | "dress">): Brink =>
+  rim ?? DRESSES[dress]?.brink ?? "parapet";
 
 const tarred = new WeakMap<Dress, Dress>();
 /** Le même habillage, pour marcher sur son toit plat : la matière du toit, pas celle du plancher */

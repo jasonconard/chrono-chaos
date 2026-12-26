@@ -11,6 +11,7 @@ import {
   Flight,
   HALF,
   OPENINGS,
+  MERLON,
   PARAPET,
   RAIL,
   ROOF,
@@ -102,7 +103,8 @@ function tile<T>(
 }
 
 /** Les pièces pleines d'un raccord d'un mètre ; nulles s'il n'y a rien */
-function profileOf({ kind }: Edge, tall: boolean, look: Look): Profile | null {
+function profileOf(edge: Edge, tall: boolean, look: Look): Profile | null {
+  const { kind, part } = edge;
   const top = tall ? CLEAR : FREE_WALL;
   if (isOpening(kind)) {
     const { low, high } = OPENINGS[kind];
@@ -114,6 +116,8 @@ function profileOf({ kind }: Edge, tall: boolean, look: Look): Profile | null {
       return { look, solid: [[0, top]] };
     case "parapet":
       return { look, solid: [[0, PARAPET]] };
+    case "battlement":
+      return { look, solid: [[0, part ? MERLON : PARAPET]] };
     case "rail":
       return { look: "plank", solid: [[0, RAIL]], open: true };
     case "bars":
@@ -132,6 +136,9 @@ export function around(lattice: Grid, level: number, i: number, j: number) {
     { edge: lattice.edge(level, "z", i, j - 1), start: false },
   ] as const;
 }
+
+/** Sans mur à cet endroit, ce qui l'emporte sur le reste, du plus haut au plus bas */
+export const LOWER = ["bars", "battlement", "parapet", "rail"] as const;
 
 /** Ce raccord est plein jusqu'à ce bout : un mur, ou le montant d'une ouverture */
 export const solidEnd = ({ kind, part }: Edge, start: boolean): boolean =>
@@ -350,8 +357,9 @@ class Builder {
           : profile;
       }
     }
-    for (const kind of ["bars", "parapet", "rail"] as const) {
-      const found = ends.find(({ edge }) => edge.kind === kind);
+    for (const kind of LOWER) {
+      const same = ends.filter(({ edge }) => edge.kind === kind);
+      const found = same.find(({ edge }) => edge.part === 1) ?? same[0];
       if (found) {
         return profileOf(found.edge, tall, look);
       }

@@ -1,6 +1,7 @@
 import { type Era, HALF, type Side } from "./blueprint";
 import { DROP, RAW } from "./caps";
 import { DRESSES, type Dress, type Paint, type Slot } from "./dresses";
+import { battlementParts } from "./battlement";
 import { bayParts } from "./curtain";
 import { fenceParts } from "./fences";
 import { railingParts } from "./railing";
@@ -314,6 +315,7 @@ export const partsOf = (
   fenceParts(kit, piece) ??
   railingParts(piece) ??
   bayParts(piece) ??
+  battlementParts(piece) ??
   rimParts(piece);
 
 /** La même, dans la forme de l'univers de son habillage s'il a la sienne */

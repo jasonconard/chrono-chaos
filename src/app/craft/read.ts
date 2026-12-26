@@ -1,5 +1,6 @@
 import type { PropKind } from "../sim/props";
 import {
+  BRINKS,
   type Blueprint,
   type Cut,
   ERAS,
@@ -71,7 +72,7 @@ const MOST = {
 
 const JOINTS: readonly Joint[] = [
   ...(["wall", "none", "door", "swing", "arch", "window", "glass"] as const),
-  ...(["curtain", "rail", "bars", "parapet"] as const),
+  ...(["curtain", "rail", "bars", "parapet", "battlement"] as const),
 ];
 const TOPS: readonly Top[] = ["gable", "terrace", "flat", "open"];
 const PARTS: readonly Part[] = ["walls", "floor", "ceiling", "facade"];
@@ -202,7 +203,7 @@ function readHall(from: Raw): Hall {
     ...some(from, "walls", readWalls),
     ...some(from, "upper", readWalls),
     ...some(from, "top", (top) => oneOf(TOPS, top)),
-    ...some(from, "rim", (rim) => oneOf(["parapet", "rail"] as const, rim)),
+    ...some(from, "rim", (rim) => oneOf(BRINKS, rim)),
     ...some(from, "front", readSide),
   };
   return fits({}, hall) ? hall : refuse();
