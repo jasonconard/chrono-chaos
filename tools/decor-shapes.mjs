@@ -857,9 +857,9 @@ const round = (v) => Math.round(v * 1000) / 1000;
 function without(box, other) {
   const from = [0, 1, 2].map((k) => Math.max(box[k], other[k]));
   const to = [3, 4, 5].map((k) => Math.min(box[k], other[k]));
-  if ([0, 1, 2].some((k) => from[k] >= to[k])) return [box];
+  if ([0, 1, 2].some((k) => from[k] > to[k] - 0.001)) return [box];
   const [rest, left] = [[...box], []];
-  for (const k of [0, 2, 1]) {
+  for (const k of [1, 0, 2]) {
     if (from[k] - rest[k] > 0.01) left.push(rest.with(k + 3, from[k]));
     if (rest[k + 3] - to[k] > 0.01) left.push(rest.with(k, to[k]));
     [rest[k], rest[k + 3]] = [from[k], to[k]];
