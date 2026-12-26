@@ -82,7 +82,13 @@ const HOLLOW: Readonly<Record<string, number>> = {
     "castle/etal": 1,
     "castle/pilori": 1.5,
   },
-  ...{ "castle/cierges": 0.78, "castle/tonneau-lances": 0.4 },
+  ...{
+    "castle/banc": 0.43,
+    "castle/squelette": 0.06,
+    "castle/oie": 0.3,
+    "castle/cierges": 0.78,
+    "castle/tonneau-lances": 0.4,
+  },
   ...{
     "castle/longue-vue": 0.95,
     "castle/catapulte": 0.5,

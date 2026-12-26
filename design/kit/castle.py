@@ -220,18 +220,22 @@ def _(box,image):
     for x,z in((-.6,-.6),(0,-.6),(.6,-.6),(-.6,0),(.6,0),(-.6,.6),(0,.6),(.6,.6)): box((x-.06,-.6,z-.06),(x+.06,-.58,z+.06),'iron','B'); box((x-.03,-.58,z-.03),(x+.03,-.44,z+.03),'wax','B'); box((x-.014,-.44,z-.014),(x+.014,-.37,z+.014),'fire','B')
 import pancartes
 OWN+=pancartes.SIGNS['castle'].items()
-ALL=listed('castle-pieces.mjs'); L=[n for n in ALL if n not in dict(OWN) and n!='chandelle']+['bougie']
+AS={'chandelle':'bougie','chaine-pendue':'chaine'}   # le western a deja sa bougie ; et « chaine » est une piece, celle d'un lustre
+ALL=listed('castle-pieces.mjs'); L=[AS.get(n,n) for n in ALL if n not in dict(OWN)]
 def more(sc):
     import bmesh; me=bpy.data.objects[PRE+'treuil'].data; b=bmesh.new(); b.from_mesh(me); bmesh.ops.delete(b,geom=[f for f in b.faces if max(v.co.z for v in f.verts)>1 or min(v.co.y for v in f.verts)<-.6],context='FACES'); b.to_mesh(me); b.free()   # (sa corde montait vers la herse)
     for v in bpy.data.objects[PRE+'pilori'].data.vertices:   # (il etait pose sur une estrade : ses poteaux descendent au sol)
         if abs(v.co.z-.6)<.01 and .2<abs(v.co.x)<.45 and abs(v.co.y)<.07: v.co.z=0
-    [pancartes.made(sc,PRE+n,f,sheet()) for n,f in OWN]; bpy.data.objects[PRE+'bougie'].name=PRE+'chandelle'   # (le western a deja sa bougie)
+    for v in bpy.data.objects[PRE+'squelette'].data.vertices:   # (il pendait les jambes, assis au bord : ses tibias s'allongent au sol)
+        if v.co.z<.03 and v.co.y<-.31: v.co.y,v.co.z=-.3-(.04-v.co.z),max(0,-v.co.y-.32)
+    [pancartes.made(sc,PRE+n,f,sheet()) for n,f in OWN]
+    for new,old in AS.items(): (bpy.data.objects.get(PRE+old+'.001') or bpy.data.objects[PRE+old]).name=PRE+new
 def pictures(sc):
     """celles de docs/images/decors/castle, en 128 px ; et la meme vue pour les objets faits ici"""
     import vignettes
     out=os.path.join(ROOT,'src','assets','editor','objets','castle'); docs=os.path.join(ROOT,'docs','images','decors','castle'); os.makedirs(out,exist_ok=True); [os.remove(os.path.join(out,f)) for f in os.listdir(out)]
-    for n in L: vignettes.small(os.path.join(docs,n+'.webp'),os.path.join(out,('chandelle' if n=='bougie' else n)+'.webp'))
-    vignettes.shoot(sc,[(n,-.62 if n=='lustre' else .52) for n,_ in OWN],os.path.join(ROOT,'design','castle','atlas.png'),out,PRE)
+    for n in L: vignettes.small(os.path.join(docs,n+'.webp'),os.path.join(out,{v:k for k,v in AS.items()}.get(n,n)+'.webp'))
+    vignettes.shoot(sc,[(n,-.62 if n=='lustre' else .52) for n in[n for n,_ in OWN]+['squelette']],os.path.join(ROOT,'design','castle','atlas.png'),out,PRE)
 if __name__=='__main__':
     bake(P,L,'castle',OUT,PRE,more)
     if 'vignettes' in sys.argv: pictures(bpy.context.scene)

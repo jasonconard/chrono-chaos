@@ -3,6 +3,7 @@ import { ARCH_TOP, HALF, OPENINGS } from "./blueprint";
 import { type Kit, readKit } from "./kit";
 import { kitOnDisk } from "./kit-on-disk";
 import { Lattice } from "./lattice";
+import { OBJECTS } from "./objects";
 import { placePieces } from "./place-pieces";
 import { partsOf, shapeOf } from "./rim-pieces";
 
@@ -64,13 +65,23 @@ const PIECES = [
   ...["parapet-angle", "chaperon", "chaperon-angle", "poutre", "poteau"],
   ...["balustrade", "potelet", "frise", "battant", "escalier", "rampe-o"],
   ...["rampe-e", "toit-bas", "toit-cote-o", "toit-cote-e", "toit-coin-o"],
-  ...["toit-coin-e", "faitage"],
+  ...["toit-coin-e", "faitage", "panneau", "chaine"],
 ];
 
 describe("le kit du château", () => {
   it("a ses pièces à lui, à la place de celles du western", () => {
     expect(PIECES.filter((one) => !kit.has(`castle/${one}`))).toEqual([]);
     expect(PIECES.filter((one) => !partsOf(kit, one))).toEqual([]);
+  });
+
+  it("aucun objet ne porte le nom d'une pièce : l'un effacerait l'autre", () => {
+    const objects = OBJECTS.filter(({ era }) => era === "castle");
+    expect(objects.length).toBeGreaterThan(70);
+    for (const { id } of objects) {
+      const slots = new Set(partsOf(kit, id)!.map(({ slot }) => slot));
+      expect([id, [...slots]]).toEqual([id, ["planche"]]);
+      expect(PIECES).not.toContain(id.slice("castle/".length));
+    }
   });
 
   it("ne déborde jamais d'une matière, qui fait deux mètres de côté", () => {
