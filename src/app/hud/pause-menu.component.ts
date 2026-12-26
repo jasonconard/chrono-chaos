@@ -203,9 +203,13 @@ export class PauseMenuComponent {
       return `Balade : ${MAPS[visit].name}`;
     }
     const { goal, score, left, played, mode, rivalScore } = this.hud();
+    const { unit, rival } = this.hud();
     const time =
       left === Infinity ? `depuis ${clock(played)}` : `encore ${clock(left)}`;
     const s = score > 1 ? "s" : "";
+    if (unit) {
+      return `${score} ${unit}, ${rival ? `${rivalScore} ${rival}, ` : ""}${time}`;
+    }
     if (goal && sided(mode)) {
       return `${score} à ${rivalScore}, objectif ${goal}, ${time}`;
     }

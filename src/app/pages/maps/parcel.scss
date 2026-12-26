@@ -105,6 +105,13 @@
   .button {
     flex: 1 1 200px;
     min-height: 56px;
+    white-space: nowrap;
+  }
+
+  // (« Relever le défi » tient sur une ligne)
+  .button-main {
+    flex: 1.7 1 260px;
+    font-size: 1.15rem;
   }
 }
 

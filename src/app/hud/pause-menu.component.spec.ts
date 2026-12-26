@@ -63,6 +63,24 @@ describe("la pause", () => {
     ]);
   });
 
+  it("rappelle ce que compte un défi, pas un nombre de points à atteindre", async () => {
+    const seen = async (state: Partial<HudState>) =>
+      (await show({ goal: 1, left: Infinity, played: 12, rival: "", ...state }))
+        .page.textContent;
+    expect(await seen({ score: 3, unit: "/ 8 anneaux" })).toContain(
+      "3 / 8 anneaux, depuis 0:12",
+    );
+    const smash = {
+      score: 5,
+      unit: "points",
+      rival: "restants",
+      rivalScore: 7,
+    };
+    expect(await seen({ ...smash, left: 80 })).toContain(
+      "5 points, 7 restants, encore 1:20",
+    );
+  });
+
   it("rappelle la partie et les commandes du périphérique utilisé", async () => {
     const touch = await show({});
     expect(touch.page.textContent).toContain("3 points sur 10, encore 2:14");
