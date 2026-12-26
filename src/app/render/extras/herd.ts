@@ -80,7 +80,8 @@ export class Herd {
   private readonly motion = still();
   private readonly mood = { ...CALM };
   private time = 0;
-  /** La lumière sur chaque morceau : ses quatre lampes, puis leur teinte et le ciel */
+  /** La lumière sur chaque morceau : ses quatre lampes, puis leur teinte et le ciel ; `nearby` : où la lire */
+  private nearby: Glow["nearby"] | null;
   private lamps: Vector4[] = [];
   private tones: Vector4[] = [];
   private readonly body = new Matrix4();
@@ -95,7 +96,9 @@ export class Herd {
   constructor(
     private readonly glow?: Glow,
     private readonly blocks: readonly Block[] | null = null,
-  ) {}
+  ) {
+    this.nearby = glow?.nearby ?? null;
+  }
 
   /** Les bêtes de cette liste ; aucune tant que leurs modèles ne sont pas là */
   show(all: readonly Extra[], menagerie: Menagerie | null): void {
@@ -117,8 +120,8 @@ export class Herd {
       this.gather(menagerie!, counts);
     }
     this.hide(counts);
-    if (this.glow) {
-      this.soak(this.glow.nearby);
+    if (this.nearby) {
+      this.soak(this.nearby);
     }
     if (this.swarm) {
       this.swarm.mesh.visible = this.critters.length > 0;
@@ -128,6 +131,7 @@ export class Herd {
 
   /** La lumière de la carte, à la place de chacune ; à redonner quand elle change */
   soak(nearby: Glow["nearby"]): void {
+    this.nearby = nearby;
     const found = new Float32Array(STRIDE);
     for (const { beast, slot } of this.critters) {
       const { id, x, y, z, scale } = beast;

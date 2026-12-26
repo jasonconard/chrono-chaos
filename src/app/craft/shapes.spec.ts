@@ -2,11 +2,14 @@ import { BODY, type Body, moveBody } from "../sim/collide";
 import { castRay } from "../sim/ray";
 import type { Block } from "../sim/room";
 import { buildRoom } from "./build-room";
+import { BODIES } from "./extras";
 import { readKit } from "./kit";
 import { kitOnDisk } from "./kit-on-disk";
 import { SHAPES } from "./shapes";
 
 const kit = readKit(kitOnDisk());
+/** Tout ce qui est solide, sauf les gens, qui ne sont pas dans le kit (extras.spec.ts) */
+const SOLID = Object.entries(SHAPES).filter(([piece]) => !BODIES[piece]);
 
 type Six = readonly [number, number, number, number, number, number];
 /** La boîte de ce qu'on voit, autour de l'origine de l'objet */
@@ -76,7 +79,7 @@ const HOLLOW: Readonly<Record<string, number>> = {
 
 describe("les formes des objets solides", () => {
   it("arrêtent un corps de chaque côté, ou le font monter dessus", () => {
-    for (const piece of Object.keys(SHAPES)) {
+    for (const [piece] of SOLID) {
       const [x0, , z0, x1, , z1] = seen(piece);
       const [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2];
       for (const way of WAYS) {
@@ -92,7 +95,7 @@ describe("les formes des objets solides", () => {
   });
 
   it("arrêtent un tir en leur milieu", () => {
-    for (const piece of Object.keys(SHAPES)) {
+    for (const [piece] of SOLID) {
       const [x0, y0, z0, x1, y1, z1] = seen(piece);
       const [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2];
       const y = HOLLOW[piece] ?? (y1 - y0) / 2;
@@ -102,7 +105,7 @@ describe("les formes des objets solides", () => {
   });
 
   it("ne dépassent pas de l'objet de plus de 5 cm", () => {
-    for (const [piece, { hull, boxes }] of Object.entries(SHAPES)) {
+    for (const [piece, { hull, boxes }] of SOLID) {
       const box = seen(piece);
       for (const part of [...(hull ? [hull] : []), ...boxes]) {
         const out = [0, 1, 2].filter(
