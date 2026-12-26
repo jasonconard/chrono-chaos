@@ -3,9 +3,11 @@ import { fillPoints } from "./auto";
 import { type Blueprint, STOREY } from "./blueprint";
 import { buildRoom } from "./build-room";
 import { lampsOf } from "./lamps";
+import { DRESSES } from "./dresses";
 import { Lattice } from "./lattice";
 import { MODULES, passagesOf } from "./modules";
 import { GUSTAVE } from "./sample-small";
+import { eraIn } from "./sheets";
 import { type Outcome, place, turned } from "./stamp";
 import { resize } from "./tune";
 
@@ -31,11 +33,12 @@ const clashes = (plan: Blueprint) => {
 
 describe("les modules", () => {
   it("sont huit, dans l'ordre de la bande", () => {
-    expect(MODULES.map(({ id }) => id)).toEqual([
+    const town = MODULES.filter(({ id }) => eraIn(id) === "town");
+    expect(town.map(({ id }) => id)).toEqual([
       ...["petite", "grande", "couloir", "angle"],
       ...["escalier", "hall", "cour", "cave"],
     ]);
-    expect(MODULES.map(({ stamp: { w, d } }) => [w, d])).toEqual([
+    expect(town.map(({ stamp: { w, d } }) => [w, d])).toEqual([
       [4, 4],
       [10, 8],
       [6, 2],
@@ -47,10 +50,19 @@ describe("les modules", () => {
     ]);
   });
 
+  it("un univers a les siens, habillés à sa façon", () => {
+    for (const { id, name, stamp } of MODULES) {
+      const eras = stamp.halls.map(({ dress }) => DRESSES[dress]!.era);
+      const own = eraIn(id) === "town" ? undefined : eraIn(id);
+      expect(eras.filter((one) => one !== own)).toEqual([]);
+      expect(name.length, name).toBeLessThanOrEqual(14);
+    }
+  });
+
   for (const { id, stamp, sunk } of MODULES) {
     it(`${id} : se pose sur un terrain nu, dans les quatre sens`, () => {
       // (un escalier monte du dehors sur le toit d'une grande salle)
-      const climbs = id === "escalier";
+      const climbs = id.endsWith("escalier");
       const grande = moduleOf("grande").stamp;
       const base = climbs
         ? done(place(BARE, grande, { x: 10, z: 2, level: 0 }))
@@ -84,7 +96,9 @@ describe("les modules", () => {
   });
 
   it("chaque salle fermée a sa lampe, et rien ne la gêne", () => {
-    for (const { stamp, sunk } of MODULES.filter(({ id }) => id !== "cour")) {
+    for (const { stamp, sunk } of MODULES.filter(
+      ({ id }) => id !== "cour" && id !== "tower/toit",
+    )) {
       const at = { x: 10, z: 10, level: sunk ? -1 : 0 };
       const plan = stamp.halls.length ? done(place(BARE, stamp, at)) : BARE;
       const lattice = new Lattice(plan);
@@ -102,10 +116,32 @@ describe("les modules", () => {
     for (const [id, level] of [
       ["cave", -1],
       ["hall", 0],
+      ["tower/hall", 0],
+      ["tower/facade", 0],
+      ["tower/parking", -1],
+      // (par la cabine, qu'un robot sait appeler)
+      ["tower/ascenseur", 0],
     ] as const) {
       const plan = done(place(BARE, moduleOf(id).stamp, { ...at, level }));
       expect(fillPoints(plan).lonely).toEqual([]);
     }
+  });
+
+  it("l'ascenseur a sa cabine et quatre boutons, la façade sa nacelle", () => {
+    const at = { x: 10, z: 10, level: 0 };
+    const lift = buildRoom(
+      done(place(BARE, moduleOf("tower/ascenseur").stamp, at)),
+    ).works!;
+    expect(lift.switches).toHaveLength(4);
+    expect(lift.movers).toHaveLength(1);
+    expect(lift.movers[0]!).toMatchObject({
+      ...{ kind: "platform", style: "tower", by: [0, 1, 2, 3] },
+    });
+    const front = buildRoom(
+      done(place(BARE, moduleOf("tower/facade").stamp, at)),
+    );
+    expect(front.works!.movers[0]!.hung).toBeGreaterThan(3);
+    expect(front.panes!.filter(({ firm }) => firm)).toHaveLength(9);
   });
 
   it("l'angle est ouvert entre ses deux bras, et le hall sur sa mezzanine", () => {

@@ -6,6 +6,7 @@ import {
   isDoorway,
 } from "./blueprint";
 import { type Axis, Lattice } from "./lattice";
+import { TOWER_MODULES } from "./modules-tower";
 import type { Stamp } from "./stamp";
 
 /** Ce qu'on choisit dans la bande des salles, prêt à poser */
@@ -41,7 +42,7 @@ const wheel = (x: number, z: number, y: number, scale: number): Thing => ({
   ...{ piece: "lustre-roue", x, z, y, scale },
 });
 
-export const MODULES: readonly Module[] = [
+const TOWN_MODULES: readonly Module[] = [
   {
     ...{ id: "petite", name: "Petite" },
     stamp: stamp(...([4, 4, [room([0, 0, 4, 4], { walls: LONE })]] as const), [
@@ -127,6 +128,9 @@ export const MODULES: readonly Module[] = [
     ),
   },
 ];
+
+/** Les salles à poser, univers après univers (« tower/… ») */
+export const MODULES: readonly Module[] = [...TOWN_MODULES, ...TOWER_MODULES];
 
 /** Où commence un passage : un raccord de la grille */
 export interface Passage {
