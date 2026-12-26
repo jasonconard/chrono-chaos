@@ -73,6 +73,23 @@ describe("les bruits d'une carte faite de modules", () => {
     expect(water).toMatchObject({ name: "brew" });
   });
 
+  it("au château, le chaudron bout, la torche crépite, l'oie garde", () => {
+    const names = (piece: string) => {
+      const things = [{ piece: `castle/${piece}`, x: 5, z: 6 }];
+      const { hums: found, sounds } = craftScenery(plan({ things }))!;
+      const placed = sounds.filter(({ place }) => place);
+      return [...found, ...placed].map(({ name }) => name);
+    };
+    expect(names("chaudron")).toEqual(["brew"]);
+    expect(names("fontaine")).toEqual(["brew"]);
+    expect(names("torche")).toEqual(["fire"]);
+    expect(names("oie")).toEqual(["goose"]);
+    expect(names("cheval")).toEqual(["horse"]);
+    expect(names("vache-blason")).toEqual(["cow"]);
+    expect(names("flaque")).toEqual(["drip"]);
+    expect(names("trone")).toEqual([]);
+  });
+
   it("étouffe un piano derrière les murs de sa salle, pas sous un porche", () => {
     const [inside, outside] = [6, 16].map((x) =>
       hums({ things: [{ piece: "harmonium", x, z: 6 }] }),
