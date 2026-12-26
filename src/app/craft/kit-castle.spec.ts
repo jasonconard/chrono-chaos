@@ -109,6 +109,30 @@ describe("le kit du château", () => {
     }
   });
 
+  it("au-dessus d'un arc, la matière du mur continue sans se retourner", () => {
+    const off = new Set<string>();
+    for (const [name, { high }] of ARCHED) {
+      for (const [piece, slot] of [
+        [`mur-${name}`, "high"],
+        [`facade-${name}`, "siding"],
+      ] as const) {
+        const { places, uvs } = kit
+          .get(`castle/${piece}`)!
+          .find((part) => part.slot === slot)!;
+        for (let i = 0; i < places.length / 3; i++) {
+          const [x, y, z] = places.subarray(3 * i, 3 * i + 3);
+          // (en mètres : la matière avance avec le mur, et se répète tous les deux mètres)
+          const shift = (uvs[2 * i]! - x! + 4) % 2;
+          const front = Math.abs(z! - HALF) < 1e-3 && y! <= high + 1e-3;
+          if (front && Math.min(shift, 2 - shift) > 0.01) {
+            off.add(piece);
+          }
+        }
+      }
+    }
+    expect([...off]).toEqual([]);
+  });
+
   it("ses arcs laissent libre tout ce que l'ouverture laisse passer sous 2 m", () => {
     const [left, right] = [HALF + 0.005, 2 - HALF - 0.005];
     for (const [name, { low, high }] of ARCHED) {

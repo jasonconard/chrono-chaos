@@ -51,9 +51,9 @@ def outer(p,w):
     q=[(p[0][0]-w,p[0][1])]
     for a,b,c in zip(p,p[1:],p[2:]): n=(a[1]-c[1],c[0]-a[0]); l=math.hypot(*n); q.append((b[0]+n[0]/l*w,b[1]+n[1]/l*w))
     return q+[(p[-1][0],p[-1][1]+w*1.05)]
-def mirror(k,f):
-    """f pose la moitie gauche ; la droite en est le reflet"""
-    q=Kit(); f(q); [(k.face(pts,s,u),k.face([(2-x,y,z) for x,y,z in pts][::-1],s,u[::-1])) for pts,s,u in q.f]
+def mirror(k,f,wall):
+    """f pose la moitie gauche ; la droite en est le reflet, sauf la matiere du mur, qui continue"""
+    q=Kit(); f(q); [(k.face(pts,s,u),k.face([(2-x,y,z) for x,y,z in pts][::-1],s,[(2-a,b) if s==wall else(a,b) for a,b in u[::-1]])) for pts,s,u in q.f]
 def arched(k,out,y0,spring,top,pane=False,w=.1):
     """le mur autour d'une ouverture : piedroits harpes, arc, clef ; le dos du remplissage se voit d'une salle d'un autre univers"""
     s,m=('casing','siding') if out else ('trim','high'); z=H+(.055 if out else .045); L=bow(spring,top); O=outer(L,w); uv=level(top); d=.012 if pane else 0   # (devant la vitre, qui est au milieu du mur)
@@ -69,9 +69,9 @@ def arched(k,out,y0,spring,top,pane=False,w=.1):
             b=spring-n-.5; a=max(b-.5,y0)
             if b-a>.1: q.box((.001,a,H-.01),(W0-w,b,z),s,'NE'+('B' if a<.01 else ''))
         if pane: q.quad((W0,spring,d),(W0,spring,0),(W0,top,0),(W0,top,d),s); q.quad((MID,top,d),(W0,top,d),(W0,top,0),(MID,top,0),s)
-    mirror(k,half)
+    mirror(k,half,m)
     if pane and not y0: k.box((W0,0,0),(W1,.03,z),s,'NEWB',cut=2)   # (le sol s'arrete au nu du mur : un seuil)
-    if y0: k.box((W0-.17,y0-.09,0),(W1+.17,y0,z+.05),s,'N',cut=2)
+    if y0: k.box((W0-.17,y0-.09 if out or y0>.6 else FOOT-.02,0),(W1+.17,y0,z+.05),s,'N',cut=2)   # (dedans, l'appui d'une grande fenetre rejoint la plinthe)
     f=[(MID-.07,top-.02),(MID+.07,top-.02),(MID+.1,top+w+.07),(MID-.1,top+w+.07)]; g=z+.02; k.face([(x,y,g) for x,y in f],s,[(x-.9,top+.2-y) for x,y in f])   # la clef
     for a,b in zip(f,f[1:]+f[:1]): k.quad((*b,g),(*a,g),(*a,H-.01),(*b,H-.01),s)
 SPANS=dict(porte=(0,2,2.5),fenetre=(1,2,2.5,True),vitre=(BASE,2.2,2.75,True),arche=(0,2.05,2.85),baie=(0,2.3,3.1,True))   # pied, naissance de l'arc, pointe, vitre ; plomb et vitrail sont a la vitre (src/app/render/glass-view.ts)
@@ -235,7 +235,7 @@ def pictures(sc):
     import vignettes
     out=os.path.join(ROOT,'src','assets','editor','objets','castle'); docs=os.path.join(ROOT,'docs','images','decors','castle'); os.makedirs(out,exist_ok=True); [os.remove(os.path.join(out,f)) for f in os.listdir(out)]
     for n in L: vignettes.small(os.path.join(docs,n+'.webp'),os.path.join(out,{v:k for k,v in AS.items()}.get(n,n)+'.webp'))
-    vignettes.shoot(sc,[(n,-.62 if n=='lustre' else .52) for n in[n for n,_ in OWN]+['squelette']],os.path.join(ROOT,'design','castle','atlas.png'),out,PRE)
+    vignettes.shoot(sc,[(n,-.62 if n=='lustre' else .52) for n in[n for n,_ in OWN]+['squelette','treuil','pilori']],os.path.join(ROOT,'design','castle','atlas.png'),out,PRE)
 if __name__=='__main__':
     bake(P,L,'castle',OUT,PRE,more)
     if 'vignettes' in sys.argv: pictures(bpy.context.scene)
