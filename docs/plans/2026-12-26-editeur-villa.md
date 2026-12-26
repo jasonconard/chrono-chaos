@@ -8,7 +8,7 @@
 
 ## Comment
 
-Comme le château ([étape 8A](2026-12-26-editeur-chateau.md)). Tout s'écrit `villa/…`. La planche est celle de `design/manor/atlas.png` ; les objets viennent de `design/decors/manor.glb`.
+Comme le château ([étape 8A](2026-12-26-editeur-chateau.md)). Tout s'écrit `manor/…`. La planche est celle de `design/manor/atlas.png` ; les objets viennent de `design/decors/manor.glb`.
 
 ### La recette d'un univers de plus
 
