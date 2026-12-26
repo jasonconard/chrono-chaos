@@ -68,6 +68,10 @@ function shoot(piece: string, x: number, y: number, z: number, [dx, dz]: Way) {
 const HOLLOW: Readonly<Record<string, number>> = {
   ...{ "grille-guichet": 0.08, puits: 0.6, toilette: 0.77, coffre: 0.2 },
   "etal-primeurs": 0.55,
+  ...{ "tower/table-reunion": 0.76, "tower/table-basse": 0.4 },
+  ...{ "tower/telescope": 1.1, "tower/lavabos": 0.8, "tower/cireuse": 0.14 },
+  ...{ "tower/renne-carton": 0.8, "tower/echafaudage": 1.33 },
+  ...{ "tower/etabli": 0.81 },
 };
 
 describe("les formes des objets solides", () => {
