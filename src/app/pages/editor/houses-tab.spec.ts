@@ -120,7 +120,7 @@ describe("les bâtiments à l'écran", () => {
     const { page, button, press, finger, last } = await show();
     const tabs = [...page.querySelectorAll(".tab")];
     expect(tabs.map((one) => one.textContent!.trim())).toEqual([
-      ...["Salles", "Bâtiments", "Décor", "Jeu", "Terrain"],
+      ...["Salles", "Bâtiments", "Décor", "Jeu", "Mécanismes", "Terrain"],
     ]);
     await press("Bâtiments");
     expect(page.querySelectorAll("app-houses-band button")).toHaveLength(8);
