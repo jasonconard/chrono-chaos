@@ -15,15 +15,15 @@ function bay(out: boolean): readonly KitPart[] {
   const mold = new Mold();
   const { high } = OPENINGS.curtain;
   const [left, right, front] = [HALF, 2 - HALF, HALF + PROUD];
-  // Les deux montants : leur face, et l'épaisseur du mur dans le passage
-  mold.box("casing", [0, 0, 0], [left, high, front], "nwbt");
-  mold.box("casing", [right, 0, 0], [2, high, front], "nebt");
+  // Les deux montants : leur face, l'épaisseur du mur dans le passage, et ce qui dépasse
+  mold.box("casing", [0, 0, 0], [left, high, front], "nbt");
+  mold.box("casing", [right, 0, 0], [2, high, front], "nbt");
   // Au-dessus : le linteau, puis la façade ou le mur jusqu'à l'étage suivant
   const lintel = high + 0.12;
-  mold.box("casing", [0, high, 0], [2, lintel, front], "nwe");
+  mold.box("casing", [0, high, 0], [2, lintel, front], "n");
   mold.box(out ? "siding" : "high", [0, lintel, 0], [2, STOREY, HALF], "nwebt");
   // Le seuil, puis le cadre qui tient la vitre
-  mold.box("casing", [left, 0, 0], [right, 0.03, front], "nbwe");
+  mold.box("casing", [left, 0, 0], [right, 0.03, front], "nwe");
   const { wide, deep } = FRAME;
   const iron = (x0: number, y0: number, x1: number, y1: number, no: string) =>
     mold.box("iron", [x0, y0, 0], [x1, y1, deep], `n${no}`);

@@ -5,6 +5,7 @@
  * les deux faces scintillent).
  *
  *     node tools/craft-holes.mjs moyenne
+ *     node tools/craft-holes.mjs carte.json
  */
 import { build } from "esbuild";
 import { readFileSync } from "node:fs";
@@ -37,7 +38,13 @@ const kit = craft.readKit(new Uint8Array(Buffer.concat(glbs)).buffer);
 const RAYS = Number(process.argv[3] ?? 24);
 const CELL = 1;
 
-for (const [id, plan] of Object.entries(craft.SAMPLES)) {
+/** Une carte d'essai, toutes, ou celle d'un fichier .json */
+const wanted = process.argv[2] ?? "";
+const plans = wanted.endsWith(".json")
+  ? { [wanted]: JSON.parse(readFileSync(wanted, "utf8")) }
+  : craft.SAMPLES;
+
+for (const [id, plan] of Object.entries(plans)) {
   if (process.argv[2] && process.argv[2] !== id) continue;
   const lattice = new craft.Lattice(plan);
   const room = craft.buildRoom(plan, lattice);
