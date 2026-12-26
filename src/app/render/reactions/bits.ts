@@ -7,11 +7,11 @@ import {
   IcosahedronGeometry,
   LatheGeometry,
   MeshBasicMaterial,
-  PlaneGeometry,
   Vector2,
   Vector3,
 } from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { STOREY } from "../../craft/blueprint";
 import { type Reactive, outOf } from "../../craft/reactions";
 import { Pool } from "./pool";
 import type { Hurt, Reaction } from "./reaction";
@@ -89,9 +89,9 @@ export const RECIPES = {
   },
   /** Une volaille, même empaillée : des plumes */
   cluck: {
-    shape: () => plain(new PlaneGeometry(0.06, 0.17)),
+    shape: () => plain(new BoxGeometry(0.085, 0.2, 0.014)),
     tones: ["#ffffff", "#f4ead6", "#e9d6bc"],
-    ...{ count: 12, every: 0.015, from: "hit", out: 0.9, side: 1.3, up: 1.9 },
+    ...{ count: 16, every: 0.012, from: "hit", out: 1.3, side: 1.5, up: 2.2 },
     ...{ pull: 6, most: 0.7, sway: 0.5, lives: 4.5, spins: true },
   },
   /** Une potion : des bulles, une par une */
@@ -166,6 +166,8 @@ export class Bits implements Reaction {
     // (un fantôme revient quand l'autre est parti ; le reste, un peu avant)
     this.busy[at] = count * every + (count === 1 ? lives : 0.5);
     const one = this.all[at]!;
+    // (accroché au mur ou posé sur une table, tout tombe jusqu'au plancher de l'étage)
+    const floor = Math.floor((one.y + 0.05) / STOREY) * STOREY + 0.03;
     const first = this.batch * count;
     this.batch = (this.batch + 1) % BATCHES;
     for (let i = 0; i < count; i++) {
@@ -182,7 +184,7 @@ export class Bits implements Reaction {
         hurt.nz * out + any(),
       );
       bit.light.copy(hurt.light);
-      bit.floor = one.y + 0.03;
+      bit.floor = floor;
       Object.assign(bit, { wait: i * every, age: 0, phase: random() * 6 });
       bit.turn = count === 1 ? (one.turn * Math.PI) / 180 : random() * 6;
       this.pool.hide(first + i);

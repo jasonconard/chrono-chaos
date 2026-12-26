@@ -48,7 +48,7 @@ export const REACTIONS: Traits = {
   ],
   "castle/oie": [{ kind: "cluck", box: [-0.3, 0, -0.23, 0.565, 1.04, 0.23] }],
   "castle/fantome": [
-    { kind: "ghost", box: [-0.32, 0.23, 0, 0.32, 1.78, 0.25] },
+    { kind: "ghost", box: [-0.32, 0.23, -0.004, 0.32, 1.78, 0.25] },
   ],
   "castle/chaudron": [{ kind: "brew" }],
 };

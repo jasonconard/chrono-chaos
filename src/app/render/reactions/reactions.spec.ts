@@ -7,6 +7,7 @@ import {
   Quaternion,
   Vector3,
 } from "three/webgpu";
+import { STOREY } from "../../craft/blueprint";
 import type { Reactive } from "../../craft/reactions";
 import { disposeTree } from "../dispose";
 import { DeadScreens } from "./dead-screens";
@@ -231,6 +232,19 @@ describe("ce qui s'échappe d'un objet du château", () => {
       return Math.min(...seen(mesh).map(({ at }) => at.y));
     };
     expect(low(RECIPES.cluck)).toBeGreaterThan(low(RECIPES.clang) + 0.15);
+  });
+
+  it("d'un objet accroché au mur, elles tombent jusqu'au plancher de son étage", () => {
+    for (const floor of [-STOREY, 0, STOREY]) {
+      const bits = new Bits([one({ y: floor + 1.9 })], RECIPES.cluck);
+      const [mesh] = pools(bits.root) as [InstancedMesh];
+      bits.start(0, { ...HURT, y: floor + 2 });
+      run(bits, 4);
+      const landed = seen(mesh).map(({ at }) => at.y - floor);
+      expect(landed.length).toBeGreaterThan(5);
+      expect(Math.max(...landed)).toBeLessThan(0.1);
+      expect(Math.min(...landed)).toBeGreaterThanOrEqual(0);
+    }
   });
 
   it("des bulles montent du haut du chaudron, une après l'autre", () => {
