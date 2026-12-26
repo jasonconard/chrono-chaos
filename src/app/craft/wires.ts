@@ -2,19 +2,31 @@ import {
   type Blueprint,
   type Circuit,
   type Gadget,
+  type GadgetKind,
   MOST_WORKS,
   type Thing,
   type Wire,
 } from "./blueprint";
 import { LAMPS } from "./lamps";
 import { GROUND, type Lattice } from "./lattice";
+import { isSource } from "./gadget-kinds";
 import { isSwitch } from "./works";
 
 /** Ce qu'un fil peut commander : un mécanisme (`id`), ou une lampe (rang dans `things`) */
 export type Target = { readonly gadget: number } | { readonly lamp: number };
-export type WireRefusal = "circuits" | "wires";
+/** Trop de groupes de lampes, trop de fils, trop de caméras ; ou ces deux-là n'ont rien à se dire */
+export type WireRefusal = "circuits" | "wires" | "eyes" | "sort";
 /** Un circuit de lampes ; le 0 n'en est pas un : elles restent allumées */
 type Group = Exclude<Circuit, 0>;
+
+/** Un ordinateur montre autant de caméras (SCREEN.most, sim/screens.ts) */
+export const SEEN = 3;
+
+/** Un déclencheur commande une machine ; un ordinateur, seulement des caméras */
+export const suits = (from: GadgetKind, to: GadgetKind): boolean =>
+  from === "computer"
+    ? to === "camera"
+    : isSwitch(from) && !isSource(to) && to !== "camera";
 
 const GROUPS: readonly Group[] = [1, 2, 3];
 
@@ -109,6 +121,21 @@ export function link(
       }),
     };
   }
+  const kindOf = (id: number) =>
+    plan.gadgets?.find((one) => one.id === id)?.kind;
+  const [source, aim] = [
+    kindOf(from),
+    "gadget" in target ? kindOf(target.gadget) : null,
+  ];
+  if (!source || (aim ? !suits(source, aim) : !isSwitch(source))) {
+    return { refused: "sort" };
+  }
+  if (
+    source === "computer" &&
+    wires.filter((wire) => wire.from === from).length >= SEEN
+  ) {
+    return { refused: "eyes" };
+  }
   if (wires.length >= MOST_WORKS.wires) {
     return { refused: "wires" };
   }
@@ -163,26 +190,55 @@ export function servedBy(
   };
 }
 
-/** Les fils qui vont d'un déclencheur à quelque chose qui existe, une fois chacun */
+/** Les caméras que montre cet ordinateur : celles de ses fils, sinon les premières */
+export function camerasOf(
+  { gadgets = [], wires = [] }: Blueprint,
+  { id }: Gadget,
+): readonly Gadget[] {
+  const all = gadgets.filter(({ kind }) => kind === "camera");
+  const own = wires.flatMap((wire) =>
+    wire.from === id && "to" in wire
+      ? (all.find((one) => one.id === wire.to) ?? [])
+      : [],
+  );
+  return own.length > 0 ? own : all.slice(0, SEEN);
+}
+
+/** Les ordinateurs qui montrent cette caméra */
+export const seenBy = (plan: Blueprint, { id }: Gadget): readonly Gadget[] =>
+  (plan.gadgets ?? []).filter(
+    (one) =>
+      one.kind === "computer" &&
+      camerasOf(plan, one).some((camera) => camera.id === id),
+  );
+
+/** Les fils qui vont de l'un à l'autre de ceux qui se relient, une fois chacun */
 export function soundWires({
   gadgets = [],
   things = [],
   wires = [],
 }: Pick<Blueprint, "gadgets" | "things" | "wires">): readonly Wire[] {
-  const switches = new Set<number>();
-  const machines = new Set<number>();
-  for (const { id, kind } of gadgets) {
-    (isSwitch(kind) ? switches : machines).add(id);
-  }
+  const kinds = new Map(gadgets.map(({ id, kind }) => [id, kind]));
   const lit = new Set(
     things.flatMap((one) => (isLamp(one) ? (one.circuit ?? 0) : [])),
   );
-  return wires.filter(
-    (wire, at) =>
-      switches.has(wire.from) &&
-      ("to" in wire ? machines.has(wire.to) : lit.has(wire.lamps)) &&
-      wires.findIndex((one) => sameWire(one, wire)) === at,
-  );
+  const shown = new Map<number, number>();
+  return wires.filter((wire, at) => {
+    const source = kinds.get(wire.from);
+    const aim = "to" in wire ? kinds.get(wire.to) : null;
+    const sound =
+      !!source &&
+      ("to" in wire
+        ? !!aim && suits(source, aim)
+        : isSwitch(source) && lit.has(wire.lamps)) &&
+      wires.findIndex((one) => sameWire(one, wire)) === at;
+    if (!sound || source !== "computer") {
+      return sound;
+    }
+    const count = (shown.get(wire.from) ?? 0) + 1;
+    shown.set(wire.from, count);
+    return count <= SEEN;
+  });
 }
 
 /** Sans les fils qui ne mènent à rien ; une lampe que rien ne commande reste allumée */

@@ -12,7 +12,13 @@ import {
 import type { Report } from "../../craft/check";
 import type { GadgetRefusal, Trouble } from "../../craft/gadgets";
 import type { PointChoice } from "../../craft/points";
-import { type WireRefusal, servedBy } from "../../craft/wires";
+import {
+  SEEN,
+  type WireRefusal,
+  camerasOf,
+  seenBy,
+  servedBy,
+} from "../../craft/wires";
 import { isSwitch } from "../../craft/works";
 import { MODE_NAMES } from "../../game/match-rules";
 import type { IconName } from "../../shared/icon.component";
@@ -179,6 +185,26 @@ export const GADGET_KINDS: readonly GadgetLook[] = [
     ...{ kind: "spring", name: "Tremplin", icon: "spring" },
     about: "Propulse jusqu’à son arrivée, même à l’étage",
   },
+  {
+    ...{ kind: "turret", name: "Tourelle", icon: "turret" },
+    about: "Une mitrailleuse où l’on s’installe. Une seule par carte",
+  },
+  {
+    ...{ kind: "lustre", name: "Lustre qui tombe", icon: "chandelier" },
+    about: "On tire sur sa chaîne : il écrase qui est dessous",
+  },
+  {
+    ...{ kind: "ceiling", name: "Plafond piégé", icon: "crusher" },
+    about: "Ferme une pièce, puis descend. Il s’accroche par sa poulie",
+  },
+  {
+    ...{ kind: "computer", name: "Ordinateur", icon: "computer" },
+    about: "On y voit et on y tire par les caméras armées, trois au plus",
+  },
+  {
+    ...{ kind: "camera", name: "Caméra armée", icon: "cctv" },
+    about: "Au mur, en hauteur : elle tire depuis un ordinateur",
+  },
 ];
 
 export const gadgetLook = (kind: GadgetKind): GadgetLook =>
@@ -194,6 +220,9 @@ const ORDERS: readonly (readonly [
   ["platform", "envoie", "plateforme", "plateformes"],
   ["portal", "allume", "téléporteur", "téléporteurs"],
   ["spring", "arme", "tremplin", "tremplins"],
+  ["turret", "allume", "tourelle", "tourelles"],
+  ["lustre", "décroche", "lustre", "lustres"],
+  ["ceiling", "lâche", "plafond piégé", "plafonds piégés"],
   ["lamp", "éteint", "lampe", "lampes"],
 ];
 /** Sans fil, il marche tout seul */
@@ -208,16 +237,21 @@ const ALONE: Partial<Record<GadgetKind, string>> = {
     portal: "Sans fil : toujours allumé",
     spring: "Sans fil : toujours prêt",
   },
+  turret: "Sans fil : toujours allumée",
+  lustre: "Sans fil : tombe si l’on tire sur sa chaîne",
 };
-const FEMININE: readonly GadgetKind[] = ["door", "gate", "platform"];
+const FEMININE: readonly GadgetKind[] = [
+  ...(["door", "gate", "platform", "turret"] as const),
+];
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Ce que fait ce mécanisme dans cette carte, en une phrase */
 export function workOf(
   plan: Blueprint,
-  { id, kind }: Gadget,
+  gadget: Gadget,
   trouble: Trouble | null,
 ): string {
+  const { id, kind } = gadget;
   if (trouble) {
     return trouble in BLOCKED
       ? BLOCKED[trouble as keyof typeof BLOCKED].about
@@ -236,12 +270,35 @@ export function workOf(
       ? capital(orders.join(", "))
       : "Ne commande rien encore";
   }
+  if (kind === "computer") {
+    return watching(plan, gadget);
+  }
+  if (kind === "camera") {
+    const { length } = seenBy(plan, gadget);
+    return length > 0
+      ? `Visible sur ${length} ordinateur${length > 1 ? "s" : ""}`
+      : IDLE.camera!.about;
+  }
   const { length } = (plan.wires ?? []).filter(
     (wire) => "to" in wire && wire.to === id,
   );
   return length > 0
     ? `Commandé${FEMININE.includes(kind) ? "e" : ""} par ${length} déclencheur${length > 1 ? "s" : ""}`
-    : ALONE[kind]!;
+    : kind === "ceiling"
+      ? "Sans fil : l’arme posée dans la pièce le déclenche"
+      : ALONE[kind]!;
+}
+
+/** Ce que montre un ordinateur */
+function watching(plan: Blueprint, gadget: Gadget): string {
+  const { length } = camerasOf(plan, gadget);
+  const wired = plan.wires?.some(({ from }) => from === gadget.id);
+  const cameras = `${length} caméra${length > 1 ? "s" : ""}`;
+  return length === 0
+    ? "Aucune caméra sur la carte"
+    : wired
+      ? `Montre ${cameras}`
+      : `Sans fil : montre ${length < SEEN ? cameras : `les ${SEEN} premières caméras`}`;
 }
 
 /** Pourquoi un mécanisme, ou un fil, ne va pas là */
@@ -257,18 +314,45 @@ export const GADGET_REFUSED: Readonly<
   edge: "Il faut un sol plat, ou le bord d’un sol",
   flight: "Quelque chose gêne le vol",
   ride: "Quelque chose gêne la plateforme",
+  hook: "Il faut un plafond, à 1 m des murs",
+  chamber: "Il faut une pièce fermée, couverte, d’un seul étage, sans escalier",
+  seat: "Il faut 1,30 m de mur libre, et de la place devant",
+  only: "Un seul par carte",
+  eyes: "Trois caméras au plus par ordinateur",
+  sort: "Ces deux-là ne se relient pas",
   circuits: "Trois groupes de lampes au plus",
   wires: `${MOST_WORKS.wires} fils au plus`,
 };
 
-const IDLE: Partial<Record<GadgetKind, string>> = {
-  ...{ button: "Ce bouton", target: "Cette cible", plate: "Cette dalle" },
+/** Ce qui ne sert à rien, et ce qu'il lui manque */
+const ORDERLESS = "Tirez un fil vers ce qui doit obéir";
+const IDLE: Partial<
+  Record<GadgetKind, { readonly title: string; readonly about: string }>
+> = {
+  button: { title: "Ce bouton ne commande rien", about: ORDERLESS },
+  target: { title: "Cette cible ne commande rien", about: ORDERLESS },
+  plate: { title: "Cette dalle ne commande rien", about: ORDERLESS },
+  ceiling: {
+    title: "Ce plafond ne sert à rien",
+    about: "Reliez-le à un bouton, ou posez une arme dans sa pièce",
+  },
+  computer: {
+    title: "Ordinateur sans caméra",
+    about: "Posez une caméra armée quelque part sur la carte",
+  },
+  camera: {
+    title: "Caméra que personne ne voit",
+    about: "Aucun ordinateur ne la montre",
+  },
 };
 /** Ce qu'un mécanisme en panne a perdu */
 const BROKEN = {
   wall: "n’a plus de mur",
   doorway: "n’a plus de passage à fermer",
-  floor: "n’a plus de sol",
+  floor: "n’a plus de place au sol",
+  hook: "n’a plus de plafond où pendre",
+  chamber: "n’a plus de pièce fermée",
+  seat: "n’a plus de place pour son bureau",
 } as const;
 const BLOCKED = {
   flight: { title: "Vol gêné", about: GADGET_REFUSED.flight },
@@ -324,10 +408,7 @@ export function faultName(fault: Report["faults"][number]): {
         about: "On risque de tomber en sortant",
       };
     case "idle":
-      return {
-        title: `${IDLE[fault.what]} ne commande rien`,
-        about: "Tirez un fil vers ce qui doit obéir",
-      };
+      return IDLE[fault.what]!;
     case "broken":
       return {
         title: `${gadgetLook(fault.what).name} à retirer`,

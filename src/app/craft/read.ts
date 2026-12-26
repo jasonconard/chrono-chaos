@@ -13,6 +13,7 @@ import {
   type House,
   type Joint,
   LEVELS,
+  EYES,
   MACHINES,
   MOST_WORKS,
   type Mood,
@@ -44,7 +45,7 @@ import { PIECES } from "./pieces";
 import { MOST_HOUSES, houseOf, houseVolume } from "./house-list";
 import { type Volume, fits, isTaken } from "./stamp";
 import { SMALLEST } from "./tune";
-import { isSent } from "./gadget-kinds";
+import { isSent, isUnique } from "./gadget-kinds";
 import { soundWires } from "./wires";
 import { thingFrom } from "./breakables";
 import { MOST_THINGS } from "./settle-thing";
@@ -310,7 +311,7 @@ function readSign(from: Raw): Sign | null {
     : null;
 }
 
-const GADGETS: readonly GadgetKind[] = [...SWITCHES, ...MACHINES];
+const GADGETS: readonly GadgetKind[] = [...SWITCHES, ...MACHINES, ...EYES];
 /** Un numéro de mécanisme : il ne sert qu'une fois, et un jour il y en a de grands */
 const readId = (value: unknown) => whole(value, 0, 1e9);
 
@@ -344,7 +345,11 @@ function readWorks(
   things: readonly Thing[] | undefined,
 ): Pick<Blueprint, "gadgets" | "wires"> {
   const { gadgets } = some(from, "gadgets", (all) =>
-    apart(listOf(all, MOST_WORKS.gadgets, readGadget), ({ id }) => id),
+    apart(listOf(all, MOST_WORKS.gadgets, readGadget), ({ id }) => id).filter(
+      // (une seule tourelle, un seul lustre et un seul plafond piégé : les premiers)
+      ({ kind }, at, read) =>
+        !isUnique(kind) || read.findIndex((one) => one.kind === kind) === at,
+    ),
   );
   const { wires } = some(from, "wires", (all) =>
     listOf(all, MOST_WORKS.wires, readWire),

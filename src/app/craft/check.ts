@@ -11,18 +11,21 @@ import {
 import {
   type Blueprint,
   type Choice,
+  type Gadget,
   type GadgetKind,
   POINTS,
   type Place,
   type PointKind,
 } from "./blueprint";
 import { Clutter } from "./clutter";
-import { troubleOf } from "./gadgets";
+import { type Trouble, troubleOf } from "./gadgets";
 import type { Lattice } from "./lattice";
 import { ledgesOf } from "./ledges";
 import { AREAS, BASES, modesOf } from "./modes";
 import { pitsOf } from "./pits";
 import { placeAt, pointsOf } from "./points";
+import { chamberAt } from "./surprises";
+import { seenBy } from "./wires";
 import { isSwitch } from "./works";
 
 export { modesOf } from "./modes";
@@ -42,14 +45,14 @@ export type Fault =
   | { readonly kind: "lost"; readonly pick: Choice }
   /** Sa porte donne à moins d'un mètre d'un vide : à chacun de voir */
   | { readonly kind: "ledge"; readonly pick: Choice }
-  /** Un déclencheur qui ne commande rien : à chacun de voir */
+  /** Un déclencheur qui ne commande rien, ou une pièce que rien ne sert : à chacun de voir */
   | { readonly kind: "idle"; readonly pick: Choice; readonly what: GadgetKind }
-  /** Un mécanisme qui a perdu son mur, sa porte ou son sol */
+  /** Un mécanisme qui a perdu ce qui le porte : son mur, sa porte, son sol, son plafond… */
   | {
       readonly kind: "broken";
       readonly pick: Choice;
       readonly what: GadgetKind;
-      readonly why: "wall" | "doorway" | "floor";
+      readonly why: Exclude<Trouble, "flight" | "ride" | "end">;
     }
   /** Quelque chose gêne son vol ou son trajet, ou son arrivée a perdu son sol */
   | {
@@ -110,7 +113,7 @@ export function inspect(plan: Blueprint): Report {
     ...ledgesOf(plan, floor.lattice).map(
       (ledge) => ({ kind: "ledge", ...ledge, blocks: [] }) as const,
     ),
-    ...idleIn(plan),
+    ...idleIn(plan, floor.lattice),
     // (sur une petite carte, autant qu'il en tient)
     ...count(
       ...(["spawns", spawns.length] as const),
@@ -156,18 +159,50 @@ function stuckIn(plan: Blueprint, lattice: Lattice): Report["faults"] {
   });
 }
 
-/** Les boutons, les cibles et les dalles sans fil */
-const idleIn = ({ gadgets = [], wires = [] }: Blueprint): Report["faults"] =>
-  gadgets.flatMap((gadget, at): Report["faults"] =>
-    isSwitch(gadget.kind) && !wires.some(({ from }) => from === gadget.id)
-      ? [
+/** Ce qui ne sert à rien : un bouton sans fil, un ordinateur sans caméra… */
+const idleIn = (plan: Blueprint, lattice: Lattice): Report["faults"] =>
+  (plan.gadgets ?? []).flatMap((gadget, at): Report["faults"] =>
+    serves(plan, lattice, gadget)
+      ? []
+      : [
           {
             ...{ kind: "idle", pick: { kind: "gadget", at }, blocks: [] },
             ...{ what: gadget.kind, at: placeOf(gadget) },
           },
-        ]
-      : [],
+        ],
   );
+
+/** Sert-il à quelque chose dans cette carte ? */
+function serves(plan: Blueprint, lattice: Lattice, gadget: Gadget): boolean {
+  const { arms, gadgets = [], wires = [] } = plan;
+  const { id, kind } = gadget;
+  if (isSwitch(kind)) {
+    return wires.some(({ from }) => from === id);
+  }
+  switch (kind) {
+    case "ceiling": {
+      const room = chamberAt(lattice, gadget);
+      const inside = ({ x, z, level = 0 }: Place) =>
+        level === room?.level &&
+        Math.floor(x) >= room.x &&
+        Math.floor(x) < room.x + room.w &&
+        Math.floor(z) >= room.z &&
+        Math.floor(z) < room.z + room.d;
+      // (sans fil, l'arme de la pièce le déclenche ; sans pièce, c'est un autre défaut)
+      return (
+        !room ||
+        arms.some(inside) ||
+        wires.some((wire) => "to" in wire && wire.to === id)
+      );
+    }
+    case "computer":
+      return gadgets.some((one) => one.kind === "camera");
+    case "camera":
+      return seenBy(plan, gadget).length > 0;
+    default:
+      return true;
+  }
+}
 
 /** Les points où l'on n'arrive pas ; un combattant doit aussi pouvoir s'y tenir debout */
 export function lostIn(floor: Floor): { pick: Choice; at: Place }[] {

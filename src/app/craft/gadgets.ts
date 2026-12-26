@@ -13,30 +13,43 @@ import {
   type Where,
 } from "./blueprint";
 import { NEXT } from "./carried";
+import { pendsIn } from "./ceilings";
 import { arcOf, flightClear, rideClear } from "./clearance";
 import { atop } from "./earth";
-import { isHung, isLeaf, isSent } from "./gadget-kinds";
+import {
+  type HungKind,
+  isFurniture,
+  isHung,
+  isLeaf,
+  isSent,
+  isUnique,
+} from "./gadget-kinds";
 import { type Hung, hangsIn, hung } from "./hanging";
 import { Lattice } from "./lattice";
 import { type Passage, isPassage, passageNear } from "./passages";
 import { placeAt, solidOf, standing } from "./points";
 import { stands } from "./stairs";
+import { chamberAt, mountOf } from "./surprises";
 import { freshId, swept } from "./wires";
-import { PAD } from "./works";
+import { DESK, PAD } from "./works";
 
 /** Le mécanisme lui-même, ou son arrivée */
 export type Tip = "start" | "end";
 
 /**
  * Pourquoi il ne se pose pas là : pas de mur, pas de passage, un passage déjà fermé, pas de
- * sol, plus de place, trop de mécanismes, ni sol plat ni bord ; ou son vol ou son trajet
- * que quelque chose gêne.
+ * sol, plus de place, trop de mécanismes, ni sol plat ni bord ; pas de plafond pour un
+ * lustre, une pièce ouverte pour un plafond piégé, un bureau à l'étroit, un seul par carte ;
+ * ou son vol ou son trajet que quelque chose gêne.
  */
 export type GadgetRefusal =
   | ("wall" | "doorway" | "closed" | "outside" | "taken" | "most" | "edge")
+  | ("hook" | "chamber" | "seat" | "only")
   | ("flight" | "ride");
 /** Ce qui cloche une fois posé */
-export type Trouble = "wall" | "doorway" | "floor" | "end" | "flight" | "ride";
+export type Trouble =
+  | ("wall" | "doorway" | "floor" | "end" | "flight" | "ride")
+  | ("hook" | "chamber" | "seat");
 
 export type GadgetOutcome =
   | {
@@ -56,8 +69,18 @@ type Spot = Place & { readonly to?: Side };
 /** Au sol, à la demi-case ; si c'est pris, on cherche jusque-là (m) */
 const STEP = 0.5;
 const REACH = 2;
-/** Entre deux pièces accrochées au même mur (m) */
-const APART = 0.45;
+/** L'épaisseur d'un mur, à peu près (m) */
+const THICK = 0.4;
+/** Ce que chacune prend d'un mur, de part et d'autre d'elle, puis de bas en haut (m) */
+const TAKES: Readonly<
+  Record<HungKind, readonly [half: number, low: number, high: number]>
+> = {
+  button: [0.225, 0.9, 1.6],
+  target: [0.225, 0.9, 2.5],
+  ceiling: [0.225, 0.9, 2],
+  camera: [0.225, 2.3, 3.1],
+  computer: [DESK.wide / 2, 0, 1.4],
+};
 /** À quelle distance l'arrivée se pose d'elle-même : la première qui va (m) */
 const AWAY = {
   platform: [4, 3, 5, 6, 2],
@@ -73,8 +96,8 @@ const WAYS: readonly (readonly [Side, x: number, z: number])[] = [
 const halfOf = (kind: GadgetKind): number =>
   kind === "platform"
     ? DECK.wide / 2
-    : kind === "plate" || kind === "portal" || kind === "spring"
-      ? PAD[kind] / 2
+    : Object.hasOwn(PAD, kind)
+      ? PAD[kind as keyof typeof PAD] / 2
       : 0;
 
 const levelOf = ({ level = 0 }: Place) => level;
@@ -99,6 +122,23 @@ const footprints = (gadgets: readonly Gadget[]): [Place, half: number][] =>
         : [[one, wide]];
   });
 
+/** Les places à la demi-case autour d'ici, dans la même salle, la plus proche d'abord */
+function around(lattice: Lattice, at: Where): readonly Where[] {
+  const { level } = at;
+  const home = lattice.homeAt(level, ...cellOf(at));
+  const [x, z] = [half(at.x), half(at.z)];
+  const count = (2 * REACH) / STEP + 1;
+  return Array.from({ length: count ** 2 }, (_, k) => ({
+    x: x - REACH + (k % count) * STEP,
+    z: z - REACH + Math.floor(k / count) * STEP,
+  }))
+    .map((one) => ({ ...one, far: Math.hypot(one.x - at.x, one.z - at.z) }))
+    .filter(({ far }) => far <= REACH)
+    .sort((a, b) => a.far - b.far)
+    .map((one) => ({ x: one.x, z: one.z, level }))
+    .filter((one) => lattice.homeAt(level, ...cellOf(one)) === home);
+}
+
 /** Au plus près d'ici, une place libre et assez large pour qu'on y tienne debout */
 function onFloor(
   plan: Blueprint,
@@ -113,28 +153,69 @@ function onFloor(
     return "outside";
   }
   const free = standing(plan, lattice, Math.max(wide, BODY.radius));
-  const home = lattice.homeAt(level, ...cellOf(at));
-  const [x, z] = [half(at.x), half(at.z)];
-  const count = (2 * REACH) / STEP + 1;
-  const [spot] = Array.from({ length: count ** 2 }, (_, k) => ({
-    x: x - REACH + (k % count) * STEP,
-    z: z - REACH + Math.floor(k / count) * STEP,
-  }))
-    .map((one) => ({ ...one, far: Math.hypot(one.x - at.x, one.z - at.z) }))
-    .filter(({ far }) => far <= REACH)
-    .sort((a, b) => a.far - b.far)
-    .filter(
-      (one) =>
-        lattice.homeAt(level, ...cellOf(one)) === home &&
-        !taken.some(
-          ([other, size]) =>
-            levelOf(other) === level &&
-            Math.abs(other.x - one.x) < size + wide &&
-            Math.abs(other.z - one.z) < size + wide,
-        ) &&
-        free({ ...one, level }),
+  const spot = around(lattice, at).find(
+    (one) =>
+      !taken.some(
+        ([other, size]) =>
+          levelOf(other) === level &&
+          Math.abs(other.x - one.x) < size + wide &&
+          Math.abs(other.z - one.z) < size + wide,
+      ) && free(one),
+  );
+  return spot ? placeAt(spot) : "taken";
+}
+
+/** Où s'accrocherait cette pièce ; `others` : les autres mécanismes de la carte */
+function onWall(
+  { blocks }: ReturnType<typeof solidOf>,
+  lattice: Lattice,
+  kind: HungKind,
+  others: readonly Gadget[],
+  at: Where,
+): Hung | GadgetRefusal {
+  const pads = footprints(others);
+  const near = (as: HungKind, suits?: (spot: Hung) => boolean) =>
+    hung(blocks, lattice, as, at, suits);
+  const spot = near(
+    kind,
+    kind === "ceiling"
+      ? (one) => !!chamberAt(lattice, one)
+      : kind === "computer"
+        ? (one) =>
+            // (du côté du mur où est le doigt : on ne le passe pas à travers)
+            before(one, at) > -THICK && !pads.some((pad) => covers(one, pad))
+        : undefined,
+  );
+  if (spot) {
+    const crowded = others.some(
+      (one) => isHung(one.kind) && crowds(one, one.kind, spot, kind),
     );
-  return spot ? placeAt({ ...spot, level }) : "taken";
+    return crowded ? "taken" : spot;
+  }
+  return kind === "ceiling" && near(kind)
+    ? "chamber"
+    : kind === "computer" && near("button")
+      ? "seat"
+      : "wall";
+}
+
+/** À combien devant ce mur est le doigt (m) */
+function before({ x, z, to }: Hung, at: Where): number {
+  const [, dx, dz] = WAYS.find(([side]) => side === to)!;
+  return (at.x - x) * dx + (at.z - z) * dz;
+}
+
+/** Ce bureau empiète-t-il sur cette place au sol ? */
+function covers({ x, z, level = 0, to }: Hung, [pad, size]: [Place, number]) {
+  const [, dx, dz] = WAYS.find(([side]) => side === to)!;
+  const { wide, deep } = DESK;
+  const [mx, mz] = [x + (dx * deep) / 2, z + (dz * deep) / 2];
+  const [a, b] = dx === 0 ? [wide / 2, deep / 2] : [deep / 2, wide / 2];
+  return (
+    levelOf(pad) === level &&
+    Math.abs(pad.x - mx) < size + a &&
+    Math.abs(pad.z - mz) < size + b
+  );
 }
 
 /** Où se poserait ce bout-là, sans regarder encore ce qui gêne le vol ou le trajet */
@@ -146,14 +227,19 @@ function settle(
   at: Where,
 ): Spot | GadgetRefusal {
   const { kind } = gadget;
-  const others = (plan.gadgets ?? []).filter(({ id }) => id !== gadget.id);
+  // (un bureau ou un pied de tourelle ne se gêne pas lui-même)
+  const rest = without(plan, gadget);
+  const { gadgets: others = [] } = rest;
+  if (isUnique(kind) && others.some((one) => one.kind === kind)) {
+    return "only";
+  }
   if (isHung(kind)) {
-    const spot = hung(solidOf(plan, lattice).blocks, lattice, kind, at);
-    return !spot
-      ? "wall"
-      : others.some((one) => isHung(one.kind) && crowds(one, spot))
-        ? "taken"
-        : spot;
+    return onWall(solidOf(rest, lattice), lattice, kind, others, at);
+  }
+  if (kind === "lustre") {
+    const pends = pendsIn(solidOf(rest, lattice).blocks, lattice);
+    const spot = around(lattice, atop(lattice, at)).find(pends);
+    return spot ? placeAt(spot) : "hook";
   }
   if (isLeaf(kind)) {
     const spot = passageNear(lattice, atop(lattice, at));
@@ -180,16 +266,28 @@ function settle(
       : [];
   const known = tip === "end" || !!gadget.end;
   return onFloor(
-    ...([plan, lattice, at] as const),
+    ...([rest, lattice, at] as const),
     landing ? BODY.radius : halfOf(kind),
     landing ? [] : [...footprints(others), ...(known ? own : [])],
   );
 }
 
-const crowds = (a: Gadget, b: Hung) =>
-  a.to === b.to &&
-  levelOf(a) === levelOf(b) &&
-  Math.hypot(a.x - b.x, a.z - b.z) < APART;
+/** Sans celui-là : c'est la même carte s'il n'y est pas encore */
+const without = (plan: Blueprint, { id }: Gadget): Blueprint =>
+  plan.gadgets?.some((one) => one.id === id)
+    ? { ...plan, gadgets: plan.gadgets.filter((one) => one.id !== id) }
+    : plan;
+
+function crowds(a: Gadget, one: HungKind, b: Hung, two: HungKind): boolean {
+  const [[wide, low, high], [other, from, to]] = [TAKES[one], TAKES[two]];
+  return (
+    a.to === b.to &&
+    levelOf(a) === levelOf(b) &&
+    low < to &&
+    from < high &&
+    Math.hypot(a.x - b.x, a.z - b.z) < wide + other
+  );
+}
 const meets = (a: Place, b: Place | Passage) =>
   a.x === b.x && a.z === b.z && levelOf(a) === levelOf(b);
 
@@ -367,7 +465,11 @@ export function addGadget(
   }
   const bare: Gadget = { id: freshId(plan), kind, x: at.x, z: at.z };
   const { gadget, refused } = tryGadget(plan, lattice, bare, "start", at);
-  const done = refused ?? withEnd(plan, lattice, gadget);
+  const done =
+    refused ??
+    (kind === "turret"
+      ? { ...gadget, to: openWay(plan, lattice, gadget) }
+      : withEnd(plan, lattice, gadget));
   return typeof done === "string"
     ? { refused: done }
     : {
@@ -410,7 +512,7 @@ export const withGadget = (
 export const removeGadget = (plan: Blueprint, rank: number): Blueprint =>
   swept({ ...plan, gadgets: plan.gadgets?.filter((_, k) => k !== rank) });
 
-/** Un quart de tour : par où l'on sort de ce bout d'un téléporteur */
+/** Un quart de tour : par où l'on sort de ce bout d'un téléporteur, où tire la tourelle */
 export function turnGadget(plan: Blueprint, rank: number, tip: Tip): Blueprint {
   const gadget = plan.gadgets![rank]!;
   const { end, to = "n" } = gadget;
@@ -430,16 +532,34 @@ export function troubleOf(
   gadget: Gadget,
 ): Trouble | null {
   const { kind, end, to = "n" } = gadget;
+  const alone = isFurniture(gadget) ? without(plan, gadget) : plan;
   if (isHung(kind)) {
+    const { blocks } = solidOf(alone, lattice);
+    const hangs = (as: HungKind) =>
+      hangsIn(blocks, lattice, as)({ ...gadget, to });
+    return !hangs(kind)
+      ? kind === "computer" && hangs("button")
+        ? "seat"
+        : "wall"
+      : kind === "ceiling" && !chamberAt(lattice, gadget)
+        ? "chamber"
+        : null;
+  }
+  if (kind === "lustre") {
     const { blocks } = solidOf(plan, lattice);
-    return hangsIn(blocks, lattice, kind)({ ...gadget, to }) ? null : "wall";
+    return pendsIn(blocks, lattice)(gadget) ? null : "hook";
   }
   if (isLeaf(kind)) {
     return isPassage(lattice, gadget) ? null : "doorway";
   }
-  const free = standing(plan, lattice);
+  const free = standing(alone, lattice);
   const sound = (at: Place) =>
-    kind === "platform" ? berths(lattice, at) : free(whereOf(at));
+    kind === "platform"
+      ? berths(lattice, at)
+      : free(whereOf(at)) &&
+        // (derrière la tourelle, il faut la place d'un tireur)
+        (kind !== "turret" ||
+          free(whereOf({ ...at, ...mountOf(gadget).seat })));
   return !sound(gadget)
     ? "floor"
     : isSent(kind) && (!end || !sound(end))

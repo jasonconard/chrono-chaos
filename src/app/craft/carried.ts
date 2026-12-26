@@ -8,7 +8,7 @@ import {
   type Wire,
 } from "./blueprint";
 import { type Hanging, bearerOf, homeOf, levelled, round } from "./contents";
-import { isHung, isLeaf } from "./gadget-kinds";
+import { isHung, isLeaf, isUnique } from "./gadget-kinds";
 import type { Lattice } from "./lattice";
 import { freeCircuits, freshId, isLamp } from "./wires";
 
@@ -143,8 +143,12 @@ export function doubled<T extends Carried & Partial<Blueprint>>(
   stamp: T,
   at: Where,
 ): T {
-  const { gadgets: all = [], things } = stamp;
+  const { things } = stamp;
   const { gadgets: old = [], wires: known = [] } = plan;
+  // (une seule tourelle, un seul lustre, un seul plafond piégé par carte)
+  const all = (stamp.gadgets ?? []).filter(
+    ({ kind }) => !isUnique(kind) || !old.some((one) => one.kind === kind),
+  );
   const fits = old.length + all.length <= MOST_WORKS.gadgets;
   const gadgets = fits ? all : [];
   const first = freshId(plan);
