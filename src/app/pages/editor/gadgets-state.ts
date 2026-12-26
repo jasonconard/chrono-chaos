@@ -22,16 +22,18 @@ import {
   turnGadget,
   withGadget,
 } from "../../craft/gadgets";
-import { isHung } from "../../craft/gadget-kinds";
+import { isHung, isLeaf, isSource } from "../../craft/gadget-kinds";
 import { storeyOf } from "../../craft/pick";
+import { WHEEL, chamberAt, hookAt } from "../../craft/surprises";
 import {
   type Target,
   circuitOf,
   isLinked,
   lampGroups,
   link,
+  suits,
 } from "../../craft/wires";
-import { HUNG, isSwitch } from "../../craft/works";
+import { HUNG, YAW, isSwitch } from "../../craft/works";
 import type { IconName } from "../../shared/icon.component";
 import { EditorState } from "./editor-state";
 import { GADGET_REFUSED, gadgetLook, workOf } from "./labels";
@@ -78,6 +80,15 @@ export interface Track {
   readonly deck: boolean;
 }
 
+/** La pièce où descend un plafond piégé : ses quatre coins, au sol */
+export interface Zone {
+  readonly key: string;
+  readonly corners: readonly Point[];
+}
+
+/** Vers où regarde ce qui est choisi : un trait qui part de lui */
+type Way = readonly [from: Point, to: Point];
+
 /** Celui qu'on déplace, et le bout qu'on tient */
 interface Moving {
   readonly at: number;
@@ -93,12 +104,11 @@ const DOORS = 1.5;
 /** Un mécanisme s'attrape jusque-là (m) */
 const REACH = 1.2;
 
+/** Un trait dit vers où il tire, ou par où l'on en sort (m) */
+const AHEAD = 2.5;
+
 const highOf = (kind: GadgetKind): number =>
-  kind === "button" || kind === "target"
-    ? HUNG[kind]
-    : kind === "door" || kind === "gate" || kind === "secret"
-      ? DOORS
-      : FLOATS;
+  isHung(kind) ? HUNG[kind] || FLOATS : isLeaf(kind) ? DOORS : FLOATS;
 
 /** Boutons, portes, plateformes : les poser, les déplacer, et tirer leurs fils */
 @Injectable()
@@ -108,6 +118,8 @@ export class GadgetsState {
   /** Ce que pose le prochain toucher */
   readonly brush = signal<GadgetKind | null>(null);
   readonly moving = signal<Moving | null>(null);
+  /** Le médaillon sous la souris */
+  readonly hovered = signal<string | null>(null);
 
   /** Le rang du mécanisme choisi */
   private readonly rank = computed(() => {
@@ -118,10 +130,10 @@ export class GadgetsState {
     const rank = this.rank();
     return rank === null ? null : (this.all()[rank] ?? null);
   });
-  /** Le déclencheur choisi : ce qu'on touche ensuite se relie à lui */
+  /** Le déclencheur ou l'ordinateur choisi : ce qu'on touche ensuite se relie à lui */
   readonly source = computed(() => {
     const one = this.chosen();
-    return one && isSwitch(one.kind) ? one : null;
+    return one && isSource(one.kind) ? one : null;
   });
   /** Le bout choisi */
   readonly tip = linkedSignal<number | null, Tip>({
@@ -193,15 +205,18 @@ export class GadgetsState {
       const { kind, id, end } = gadget;
       const { name, icon } = gadgetLook(kind);
       const linked =
-        source && !isSwitch(kind) ? this.hasWire({ gadget: id }) : null;
+        source && suits(source.kind, kind)
+          ? this.hasWire({ gadget: id })
+          : null;
       const mark = (tip: Tip, place: Place): Mark => ({
         ...{ key: `${id}${tip}`, kind, tip, icon, at, ok, linked },
-        ...this.stand(place, highOf(kind)),
+        ...this.stand(place, this.highAt(kind, place)),
         name: tip === "end" ? `Arrivée : ${name.toLowerCase()}` : name,
       });
       return [mark("start", gadget), ...(end ? [mark("end", end)] : [])];
     });
-    const lamps = this.lamps().filter(({ circuit }) => source || circuit);
+    const lights = !!source && isSwitch(source.kind);
+    const lamps = this.lamps().filter(({ circuit }) => lights || circuit);
     return [
       ...all,
       ...lamps.map(({ at, count, spot }): Mark => ({
@@ -209,7 +224,7 @@ export class GadgetsState {
         name: count > 1 ? `${count} lampes` : "Lampe",
         ...this.stand(spot, spot.y ?? 0),
         ok: true,
-        linked: source ? this.hasWire({ lamp: at }) : null,
+        linked: lights ? this.hasWire({ lamp: at }) : null,
       })),
     ];
   });
@@ -274,6 +289,59 @@ export class GadgetsState {
     });
   });
 
+  /** La pièce du plafond piégé qu'on a choisi, qu'on tient ou que la souris survole */
+  readonly zones = computed((): readonly Zone[] => {
+    const [rank, hovered] = [this.rank(), this.hovered()];
+    return this.shown().flatMap(({ gadget }, at): Zone[] => {
+      const key = `${gadget.id}start`;
+      const wanted = at === rank || key === hovered;
+      const room =
+        gadget.kind === "ceiling" && wanted
+          ? chamberAt(this.state.lattice(), gadget)
+          : null;
+      if (!room) {
+        return [];
+      }
+      const { x, z, w, d, level } = room;
+      const y = level * STOREY;
+      return [
+        {
+          key,
+          corners: [
+            ...[
+              { x, y, z },
+              { x: x + w, y, z },
+            ],
+            ...[
+              { x: x + w, y, z: z + d },
+              { x, y, z: z + d },
+            ],
+          ],
+        },
+      ];
+    });
+  });
+
+  /** Vers où tire la tourelle ou la caméra choisie, par où l'on sort du téléporteur */
+  readonly way = computed((): Way | null => {
+    const rank = this.rank();
+    const gadget = rank === null ? null : this.shown()[rank]?.gadget;
+    const { kind, to = "n", end } = gadget ?? {};
+    if (kind !== "turret" && kind !== "camera" && kind !== "portal") {
+      return null;
+    }
+    const tip = this.moving()?.tip ?? this.tip();
+    const [place, side] =
+      tip === "end" && end ? [end, end.to ?? "n"] : [gadget!, to];
+    const { x, y, z } = this.stand(place, highOf(kind));
+    const yaw = YAW[side];
+    const far = { x: x - Math.sin(yaw) * AHEAD, z: z - Math.cos(yaw) * AHEAD };
+    return [
+      { x, y, z },
+      { ...far, y },
+    ];
+  });
+
   /** Ce qui gêne celui qu'on déplace */
   readonly word = computed((): string => {
     const refused = this.trial()?.refused;
@@ -294,7 +362,10 @@ export class GadgetsState {
   });
   /** On l'a pris avec « Déplacer » */
   readonly held = computed(() => !!this.moving()?.held);
-  readonly turns = computed(() => this.chosen()?.kind === "portal");
+  readonly turns = computed(() => {
+    const kind = this.chosen()?.kind;
+    return kind === "portal" || kind === "turret";
+  });
 
   /** Ce qu'on tient, ou ce qu'on pose, s'accroche à un mur : le doigt en vise le pied */
   readonly hangs = computed((): boolean => {
@@ -463,6 +534,15 @@ export class GadgetsState {
   private under({ x, z }: Spot): Where {
     const { state } = this;
     return { x, z, level: storeyOf(state.lattice(), { x, z }, state.level()) };
+  }
+
+  /** Un lustre a son médaillon à sa hauteur, plus haut dans un grand hall */
+  private highAt(kind: GadgetKind, place: Place): number {
+    return kind !== "lustre"
+      ? highOf(kind)
+      : hookAt(this.state.lattice(), place)?.tall === 2
+        ? WHEEL.high
+        : WHEEL.low;
   }
 
   /** Où flotte un médaillon, et s'il est à l'étage regardé */

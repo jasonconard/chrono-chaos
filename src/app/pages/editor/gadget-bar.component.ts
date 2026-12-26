@@ -63,7 +63,11 @@ import { GadgetsState } from "./gadgets-state";
           <button
             class="cut"
             type="button"
-            title="Par où l’on sort de ce bout"
+            [title]="
+              works.chosen()?.kind === 'turret'
+                ? 'Vers où elle tire'
+                : 'Par où l’on sort de ce bout'
+            "
             (click)="works.turn()"
           >
             <app-icon name="turn" />Tourner
@@ -169,7 +173,11 @@ export class GadgetBarComponent {
     if (this.works.targets().length > 0) {
       this.works.linking.set(true);
     } else {
-      this.state.say("Posez d’abord ce qu’il doit commander");
+      this.state.say(
+        this.works.source()?.kind === "computer"
+          ? "Posez d’abord une caméra armée"
+          : "Posez d’abord ce qu’il doit commander",
+      );
     }
   }
 }

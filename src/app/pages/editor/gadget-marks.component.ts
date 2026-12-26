@@ -10,8 +10,8 @@ import {
   untracked,
 } from "@angular/core";
 import { DECK } from "../../craft/blueprint";
+import { isHung, isSource } from "../../craft/gadget-kinds";
 import { groundAt, touchAt } from "../../craft/pick";
-import { isSwitch } from "../../craft/works";
 import type { Orbit } from "../../render/orbit";
 import { IconComponent } from "../../shared/icon.component";
 import { EditorState } from "./editor-state";
@@ -58,6 +58,15 @@ function curve(from: Pixel, to: Pixel): string {
   imports: [IconComponent],
   template: `
     <svg aria-hidden="true">
+      <marker id="tip" viewBox="0 0 8 8" refX="4" refY="4" orient="auto">
+        <path d="M1 1l5 3-5 3" />
+      </marker>
+      @for (one of zones(); track one.key) {
+        <polygon [attr.points]="one.corners" />
+      }
+      @if (way(); as points) {
+        <polyline marker-end="url(#tip)" [attr.points]="points" />
+      }
       @for (one of tracks(); track one.key) {
         @for (deck of one.decks; track $index) {
           <polygon [class.no]="!one.ok" [attr.points]="deck" />
@@ -96,6 +105,10 @@ function curve(from: Pixel, to: Pixel): string {
         (pointerup)="drop($event)"
         (pointercancel)="cancel($event)"
         (lostpointercapture)="cancel($event)"
+        (mouseenter)="works.hovered.set(one.key)"
+        (mouseleave)="works.hovered.set(null)"
+        (focus)="works.hovered.set(one.key)"
+        (blur)="works.hovered.set(null)"
         (keydown.enter)="works.tap(one)"
         (keydown.space)="works.tap(one)"
       >
@@ -137,6 +150,10 @@ function curve(from: Pixel, to: Pixel): string {
     }
     polygon {
       fill: #35e0ff26;
+      stroke-width: 1.5;
+    }
+    marker path {
+      stroke: var(--accent);
       stroke-width: 1.5;
     }
     .link {
@@ -307,7 +324,7 @@ export class GadgetMarksComponent {
       const [x, y] = this.spot(one);
       const own = !!chosen && one.key === `${chosen.id}${tip}`;
       const bright = one.key === aimed?.key || one.key === over;
-      const trigger = one.kind !== "lamp" && isSwitch(one.kind);
+      const trigger = one.kind !== "lamp" && isSource(one.kind);
       // (l'arrivée d'un mécanisme se relie comme lui)
       const ready = !!source && one.linked !== null;
       return {
@@ -363,6 +380,20 @@ export class GadgetMarksComponent {
       };
     }),
   );
+
+  private line(points: readonly { x: number; y: number; z: number }[]) {
+    return points.map((at) => written(this.spot(at))).join(" ");
+  }
+
+  protected readonly zones = computed(() =>
+    this.works.zones().map(({ key, corners }) => ({
+      ...{ key, corners: this.line(corners) },
+    })),
+  );
+  protected readonly way = computed(() => {
+    const way = this.works.way();
+    return way && this.line(way);
+  });
 
   protected readonly rubber = computed(() => {
     const loose = this.loose();
@@ -480,7 +511,7 @@ export class GadgetMarksComponent {
     const ray = this.orbit().ray(at[0] + gap[0], at[1] + gap[1]);
     const [lattice, level] = [this.state.lattice(), this.state.level()];
     const spot =
-      mark.kind === "button" || mark.kind === "target"
+      mark.kind !== "lamp" && isHung(mark.kind)
         ? touchAt(lattice, ray, level, this.orbit().ahead())
         : groundAt(lattice, ray, level);
     if (spot) {
