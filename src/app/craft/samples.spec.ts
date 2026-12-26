@@ -128,6 +128,81 @@ describe("les cartes d'essai", () => {
     expect(Math.max(...path.map((at) => nav.height(at)))).toBeLessThan(-3);
   });
 
+  it("ruelle : un quartier pour huit, de la cave aux toits, avec son bar caché", () => {
+    const plan: Blueprint = SAMPLES.ruelle;
+    expect(plan.spawns.length).toBe(8);
+    expect(new Set(plan.arms.map(({ level = 0 }) => level))).toEqual(
+      new Set([-1, 0, 1, 2]),
+    );
+    expect(new Set(plan.arms.map(({ slot }) => slot)).size).toBe(4);
+    expect(plan.areas).toHaveLength(3);
+    expect(plan.bases).toHaveLength(2);
+    expect(plan.gadgets?.map(({ kind }) => kind)).toContain("secret");
+    expect(inspect(plan).faults).toEqual([]);
+  });
+
+  it("ruelle : il suffit d'un escalier pour aller partout, et le coffre a deux entrées", () => {
+    const { flights = [], halls, ...plan }: Blueprint = SAMPLES.ruelle;
+    const lonely = (...gone: readonly number[]) =>
+      lonelyIn(
+        new Floor({
+          ...{ ...plan, halls, gadgets: [] },
+          flights: flights.filter((_, k) => !gone.includes(k)),
+        }),
+      ).map((k) => halls[k]!.dress);
+    flights.forEach((_, k) => {
+      expect(lonely(k), `sans l'escalier ${k}`).toEqual([]);
+    });
+    // Les toits du haut et la planche qui les relie : sans leurs deux escaliers, personne
+    const [first, second] = flights.flatMap(({ level }, k) =>
+      level === 1 ? [k] : [],
+    );
+    expect(lonely(first!, second!)).toContain("alley/roof");
+    expect(flights.filter(({ level }) => level === -1)).toHaveLength(2);
+  });
+
+  it("ruelle : du bar au coffre par le tunnel, et du garage au toit de l'hôtel par une planche", () => {
+    const plan: Blueprint = SAMPLES.ruelle;
+    const nav = navIn(buildRoom(plan));
+    const [dx, dz] = shiftOf(new Lattice(plan));
+    const heights = (
+      [x, z, level]: readonly [number, number, number],
+      [i, j, up]: readonly [number, number, number],
+    ) => {
+      const path: number[] = [];
+      const [from, to] = [
+        { x: x + dx, y: level * STOREY, z: z + dz },
+        { x: i + dx, y: up * STOREY, z: j + dz },
+      ];
+      expect(nav.path(from, to, path)).toBe(true);
+      return path.map((at) => nav.height(at));
+    };
+    expect(Math.max(...heights([23, 16, -1], [19, 38, -1]))).toBeLessThan(-3);
+    // (sans redescendre : d'un toit à l'autre)
+    const roofs = heights([5, 14, 1], [27, 15, 2]);
+    expect(Math.min(...roofs)).toBeGreaterThan(3);
+    const south = heights([10, 35, 1], [25, 34, 1]);
+    expect(Math.min(...south)).toBeGreaterThan(3);
+  });
+
+  it("ruelle : le pavé d'à côté n'efface aucun mur, et n'en dresse aucun", () => {
+    const lattice = new Lattice(SAMPLES.ruelle);
+    const along = (axis: "x" | "z", line: number, from: number, to: number) =>
+      Array.from({ length: to - from }, (_, k) =>
+        axis === "z"
+          ? lattice.edge(0, "z", line, from + k).kind
+          : lattice.edge(0, "x", from + k, line).kind,
+      );
+    // La laverie, le coffre, puis l'arrière de la banque et du passage
+    expect(along("z", 13, 31, 38)).toEqual([
+      ...["wall", "window", "window", "wall", "wall", "wall", "wall"],
+    ]);
+    expect(along("z", 17, 33, 42)).toEqual(Array(9).fill("wall"));
+    expect(along("z", 17, 31, 33)).toEqual(["none", "none"]);
+    expect(along("x", 38, 13, 17)).toEqual(Array(4).fill("none"));
+    expect(along("x", 41, 32, 36)).toEqual(Array(4).fill("none"));
+  });
+
   it("les bots vont partout dans la moyenne, sans rester coincés", () => {
     const room = buildRoom(SAMPLES.moyenne);
     const nav = navIn(room);

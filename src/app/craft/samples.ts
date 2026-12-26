@@ -7,6 +7,7 @@ import { RELAIS_ANIME } from "./sample-life";
 import { SALOON_CIE } from "./sample-mix";
 import { RELAIS } from "./sample-medium";
 import { VALLONS } from "./sample-relief";
+import { CHAT_TREMPE } from "./sample-ruelle";
 import { GUSTAVE } from "./sample-small";
 import { OPEN_SPACE } from "./sample-tower";
 import { SEPULCRE } from "./sample-villa";
@@ -26,6 +27,7 @@ export const SAMPLES = {
   chateau: FROIDECUISSE,
   epoques: EMBOUTEILLAGE,
   villa: SEPULCRE,
+  ruelle: CHAT_TREMPE,
 } as const satisfies Record<string, Blueprint>;
 
 export type SampleId = keyof typeof SAMPLES;

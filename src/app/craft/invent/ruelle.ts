@@ -365,8 +365,9 @@ export const block: Home = {
             s: [{ at: 3, kind: "door" }],
           },
         }),
+        // (sans toit, même sous la planche)
         room([BANK, 3, LANE, d - 3], "lane", {
-          walls: { ...{ w: "wall", e: "wall" }, s: "none" },
+          ...{ top: "open", walls: { w: "wall", e: "wall", s: "none" } },
         }),
         room([BANK, d - 2, LANE, 2], "roof", {
           ...{ level: 1, top: "open", finish: { floor: "alley/plank" } },

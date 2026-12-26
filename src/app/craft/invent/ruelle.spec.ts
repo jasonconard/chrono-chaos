@@ -110,6 +110,10 @@ describe("les bâtisses de Bourbon Alley", () => {
     expect(lattice.edge(1, "z", x, z).kind).toBe("none");
     expect(lattice.edge(1, "z", x + long, z).kind).toBe("none");
     expect(lattice.edge(1, "x", x + 1, z).kind).toBe("rail");
+    // Dessous, la ruelle reste à ciel ouvert
+    const lane = plan.halls.find(({ dress }) => dress === "alley/lane")!;
+    expect(lattice.roofed(0, lane.x + 3, lane.z + 2)).toBe(false);
+    expect(lattice.cell(1, lane.x + 3, lane.z + 2)).toBeNull();
     // Deux escaliers : celui de la banque, et celui de secours
     expect(plan.flights).toHaveLength(2);
     const pieces = plan.things!.map(({ piece }) => piece);

@@ -318,8 +318,9 @@ function lane(): Stamp {
   return stamp(
     [6, 14],
     [
+      // (sans toit, même si l'on y jette une planche)
       room([0, 3, 6, 11], "lane", {
-        walls: { s: "arch", w: "wall", e: "wall" },
+        ...{ top: "open", walls: { s: "arch", w: "wall", e: "wall" } },
       }),
       room([0, 0, 6, 3], "store", {
         ...{ top: "terrace" as const, rim: "parapet" as const },
