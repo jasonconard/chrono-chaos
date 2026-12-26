@@ -155,7 +155,7 @@ const LEVELS: readonly (readonly [Level, string])[] = [
     <section class="card">
       <header>
         <h2>{{ horde() ? "À la fois" : "Les bots" }}</h2>
-        @if (!online()) {
+        @if (!online() || horde()) {
           <div class="count" role="group" aria-label="Nombre">
             <button
               class="button"

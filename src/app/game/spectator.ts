@@ -27,20 +27,26 @@ export class Spectator {
     const { me } = world;
     this.who = me;
     this.yaw = me.body.yaw;
-    if (me.killer && me.killer !== me && !isOut(world, me.killer)) {
+    if (me.killer && this.plays(me.killer)) {
       this.follow(me.killer);
     } else {
       this.next();
     }
   }
 
+  /** Encore en jeu, et pas de la horde */
+  private plays(who: Fighter): boolean {
+    const { world } = this;
+    return who !== world.me && !who.feral && !isOut(world, who);
+  }
+
   /** Suit le survivant suivant */
   next(): void {
-    const { fighters, me } = this.world;
+    const { fighters } = this.world;
     const from = fighters.indexOf(this.who);
     for (let i = 1; i <= fighters.length; i++) {
       const other = fighters[(from + i) % fighters.length]!;
-      if (other !== me && !isOut(this.world, other)) {
+      if (this.plays(other)) {
         this.follow(other);
         return;
       }

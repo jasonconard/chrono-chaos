@@ -370,7 +370,8 @@ export class GameRuntime {
 
   /** Éliminé : le résultat tout de suite, sans attendre les autres */
   concede(): void {
-    if (this.spectator) {
+    // (en ligne, les autres n'ont pas fini)
+    if (this.spectator && !this.net) {
       this.stop();
     }
   }
@@ -633,6 +634,12 @@ export class GameRuntime {
         this.spectator = new Spectator(world);
         this.pressed = true;
       }
+      return;
+    }
+    if (me.alive) {
+      // (relevé par la fin d'une vague)
+      this.spectator = null;
+      this.shooting.troupe.focus = me;
       return;
     }
     if (!this.pressed && fire) {

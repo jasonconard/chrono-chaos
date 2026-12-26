@@ -168,14 +168,16 @@ export function summary(rules: MatchRules): string {
 
 /** Les modes qui se jouent à plusieurs */
 export const ONLINE_MODES: readonly GameMode[] = [
-  ...(["solo", "teams", "survival", "countdown"] as const),
+  ...(["solo", "teams", "survival", "countdown", "horde"] as const),
 ];
 
 /** Les règles d'une partie en ligne : un mode qui s'y joue, et toutes les places prises */
-export const onlineRules = (rules: MatchRules): MatchRules => ({
-  ...(ONLINE_MODES.includes(rules.mode) ? rules : inMode(rules, "solo")),
-  bots: USUAL,
-});
+export function onlineRules(rules: MatchRules): MatchRules {
+  const good = ONLINE_MODES.includes(rules.mode);
+  const own = good ? rules : inMode(rules, "solo");
+  // (la horde vient en plus des joueurs : son nombre se choisit)
+  return own.mode === "horde" ? own : { ...own, bots: USUAL };
+}
 
 /** Change de mode : les règles conseillées le restent, les siennes aussi */
 export const inMode = (rules: MatchRules, mode: GameMode): MatchRules =>

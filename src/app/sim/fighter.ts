@@ -83,6 +83,8 @@ export interface Fighter {
   deaths: number;
   /** Secondes à tenir le sablier, ou à échapper au virus */
   points: number;
+  /** Vies rendues : en horde à plusieurs, une vague finie relève ceux qui n'en ont plus */
+  extra: number;
   /** Zones prises, ou combattants contaminés */
   deeds: number;
   /** Il a le virus : mains nues, mais plus rapide */
@@ -144,7 +146,7 @@ export function createFighter(
     alive: true,
     ...{ start, bag: [] },
     ...{ since: 0, hurtAge: Infinity, safe: 0, kills: 0, deaths: 0 },
-    ...{ points: 0, deeds: 0, sick: false, giant: false, vip: false },
+    ...{ points: 0, extra: 0, deeds: 0, sick: false, giant: false, vip: false },
     ...{ undead: UNDEAD[cast] ?? null, headless: false },
     ...{ feral: false, clawing: 0, stunt: null, hasty: 0 },
     clock: Infinity,

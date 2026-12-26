@@ -50,10 +50,10 @@ export const campTotal = (
 
 export const livesLeft = (
   { rules }: Pick<Game, "rules">,
-  { deaths, feral }: Fighter,
+  { deaths, extra, feral }: Fighter,
 ): number =>
   rules.mode === "survival" || (rules.mode === "horde" && !feral)
-    ? Math.max(0, rules.lives - deaths)
+    ? Math.max(0, rules.lives + extra - deaths)
     : Infinity;
 
 /** Plus de vies, ou plus de temps : il ne revient pas */

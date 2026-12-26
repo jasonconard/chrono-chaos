@@ -9,6 +9,7 @@ import {
   buffet,
   createSpits,
   debutsAt,
+  echoStunt,
   spur,
   stepSpits,
   stepStunt,
@@ -16,6 +17,7 @@ import {
   trip,
 } from "./perks";
 import type { Room } from "./room";
+import { isOut } from "./score";
 import { Cause, Persona, World, WorldEvent, hurt } from "./world";
 import type { Zone } from "./zones";
 
@@ -30,6 +32,8 @@ export const HORDE = {
   most: 40,
   /** Entre deux arrivées (s) */
   every: 0.9,
+  /** Par joueur en plus : autant de monde en plus, et autant de hâte */
+  each: 0.5,
   /** Le premier mutant : à cette vague */
   mutants: 3,
   health: { zombie: 100, mutant: 320 },
@@ -150,8 +154,7 @@ export function resetSiege(world: World): void {
   }
   Object.assign(siege, createSiege("horde"));
   for (const who of fighters) {
-    who.points = 0;
-    who.feral = !who.human;
+    who.points = who.extra = 0;
     who.camp = who.feral ? 1 : 0;
     if (who.feral) {
       who.undead ??= "zombie";
@@ -183,6 +186,21 @@ export function strideOf({ siege }: Pick<World, "siege">, who: Fighter) {
   const own = 0.92 + (who.id % 5) * 0.04;
   const pace = HORDE.pace[who.undead ?? "zombie"] * own;
   return spur(who, pace * Math.min(HORDE.rush, hurry));
+}
+
+/** Combien se défendent, tombés compris */
+const crowd = ({ fighters }: Pick<World, "fighters">): number =>
+  fighters.filter((f) => !f.feral).length;
+
+/** Chez un invité : seulement ce qui se voit ; l'hôte raconte le reste */
+export function echoSiege(world: World, dt: number, emit: Emit): void {
+  const { siege, fighters } = world;
+  if (!siege) {
+    return;
+  }
+  siege.wait = Math.max(0, siege.wait - dt);
+  stepSpits(world, dt, emit);
+  fighters.forEach((who) => echoStunt(who, dt));
 }
 
 export function stepSiege(world: World, dt: number, emit: Emit): void {
@@ -219,16 +237,20 @@ export function stepSiege(world: World, dt: number, emit: Emit): void {
   }
 }
 
+/** Par où vient cette vague */
+export const lineOf = (room: Room, wave: number): string =>
+  arrivals(room).find(({ from }) => from === wave)?.line ?? "Ils reviennent";
+
 function open(world: World, siege: Siege, emit: Emit): void {
   const wave = ++siege.wave;
   siege.resting = false;
   siege.wait = 0;
   const strong = world.fighters.some((f) => f.undead === "mutant" && f.feral);
-  siege.mutants = strong ? mutantsOf(wave) : 0;
-  siege.zombies = sizeOf(wave) - siege.mutants;
-  const news = arrivals(world.room).find(({ from }) => from === wave);
+  const more = 1 + HORDE.each * (crowd(world) - 1);
+  siege.mutants = strong ? Math.round(mutantsOf(wave) * more) : 0;
+  siege.zombies = Math.round(sizeOf(wave) * more) - siege.mutants;
   const perks = debutsAt(world, wave);
-  emit({ type: "wave", wave, line: news?.line ?? "Ils reviennent", perks });
+  emit({ type: "wave", wave, line: lineOf(world.room, wave), perks });
 }
 
 /** La vague est finie : soins et armes reviennent, on souffle */
@@ -237,10 +259,19 @@ function close(world: World, siege: Siege, emit: Emit): void {
   siege.wait = HORDE.rest;
   for (const who of world.fighters) {
     who.points += who.feral ? 0 : HORDE.points.wave * siege.wave;
+    if (!who.feral && isOut(world, who)) {
+      // (ses amis ont tenu : une vie, et il revient)
+      who.extra = who.deaths + 1 - world.rules.lives;
+    }
   }
-  world.kits.forEach((kit) => (kit.wait = 0));
-  world.pickups.forEach((p) => (p.wait = p.loot ? p.wait : 0));
+  restock(world);
   emit({ type: "calm", wave: siege.wave });
+}
+
+/** Soins et armes de nouveau à leur place */
+export function restock({ kits, pickups }: World): void {
+  kits.forEach((kit) => (kit.wait = 0));
+  pickups.forEach((p) => (p.wait = p.loot ? p.wait : 0));
 }
 
 /** Le suivant sort, s'il reste un corps libre */
@@ -260,7 +291,7 @@ function arrive(world: World, siege: Siege, emit: Emit): void {
     if (who) {
       siege[kind === "mutant" ? "mutants" : "zombies"]--;
       rise(world, who);
-      siege.wait = HORDE.every;
+      siege.wait = HORDE.every / (1 + HORDE.each * (crowd(world) - 1));
       emit({ type: "respawn", who });
       return;
     }
@@ -269,6 +300,13 @@ function arrive(world: World, siege: Siege, emit: Emit): void {
 
 /** Son corps a disparu : il peut resservir */
 const done = ({ since }: Fighter): boolean => since > 3.2;
+
+/** Tout juste sorti de terre : sa santé, et son atout */
+export function rouse(who: Fighter): void {
+  who.safe = 0;
+  who.health = HORDE.health[who.undead ?? "zombie"];
+  who.stunt = stuntOf(who);
+}
 
 function rise(world: World, who: Fighter): void {
   const { room, rng } = world;
@@ -281,9 +319,7 @@ function rise(world: World, who: Fighter): void {
   const { body } = hunted(world, spot) ?? { body: spot };
   const yaw = Math.atan2(spot.x - body.x, spot.z - body.z);
   revive(who, { ...spot, yaw });
-  who.safe = 0;
-  who.health = HORDE.health[who.undead ?? "zombie"];
-  who.stunt = stuntOf(who);
+  rouse(who);
   who.brain?.path.splice(0);
 }
 
@@ -353,7 +389,7 @@ function claw(world: World, by: Fighter, dt: number, emit: Emit): void {
   emit({ type: "claw", by, who });
   const force = HORDE.damage[by.undead ?? "zombie"] * FORCE[world.level];
   hurt(world, who, by, "torso", "R", force / by.strength, emit);
-  buffet(world, by, who);
+  buffet(world, by, who, emit);
 }
 
 /** Ce que rapporte un mort-vivant abattu */

@@ -119,6 +119,8 @@
       <app-spectator
         [name]="name"
         [device]="hud()!.device"
+        [online]="mode() === 'en-ligne'"
+        [back]="hud()!.mode === 'horde'"
         (nexted)="watchNext()"
         (finished)="concede()"
       />

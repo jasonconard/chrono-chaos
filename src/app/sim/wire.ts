@@ -1,5 +1,5 @@
 import { settle } from "./countdown";
-import { severs } from "./horde";
+import { rouse, severs } from "./horde";
 import { WEAPONS } from "./armory";
 import { LAST, equip, give } from "./arsenal";
 import { explode } from "./blast";
@@ -29,6 +29,7 @@ import {
   wound,
 } from "./world";
 import { shootSwitches } from "./switches";
+import { applyHorde, isHordeNews, packHorde } from "./wire-horde";
 import { applyWork } from "./wire-works";
 import type { Zone } from "./zones";
 
@@ -384,6 +385,10 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "bank":
     case "crown":
     case "round":
+    case "hiss":
+    case "pounce":
+      // (ces modes-là ne se jouent pas encore en ligne)
+      return null;
     case "wave":
     case "calm":
     case "claw":
@@ -392,10 +397,8 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "spit":
     case "splat":
     case "stumble":
-    case "hiss":
-    case "pounce":
-      // (ces modes-là ne se jouent pas encore en ligne)
-      return null;
+    case "buffet":
+      return packHorde(event);
     case "crash":
     case "slam":
     case "behead":
@@ -487,6 +490,9 @@ export function applyEvent(
     }
     lay(slot, def, c, d, e);
     return { type, at: a as number };
+  }
+  if (isHordeNews(type)) {
+    return applyHorde(world, wire);
   }
   if (WORKS.has(type)) {
     return applyWork(world, wire);
@@ -597,6 +603,9 @@ export function applyEvent(
     case "respawn": {
       if (isNumber(b) && isNumber(c) && isNumber(d) && isNumber(e)) {
         revive(who, { x: b, y: c, z: d, yaw: e });
+        if (who.feral) {
+          rouse(who);
+        }
         return { type, who };
       }
       return null;
@@ -641,5 +650,6 @@ export const concerns = (wire: WireEvent, id: number): boolean =>
   wire[0] === "spring" ||
   wire[0] === "free" ||
   (wire[0] === "hurt" && (wire[1] === id || wire[2] === id)) ||
+  (wire[0] === "buffet" && wire[2] === id) ||
   (["respawn", "plunge", "pick", "kit", "fetch", "expire"].includes(wire[0]) &&
     wire[1] === id);

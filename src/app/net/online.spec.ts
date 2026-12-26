@@ -1,5 +1,6 @@
+import { UNDEAD } from "../sim/cast";
 import { fitSet } from "../game/loadout";
-import { FIRST_RULES } from "../game/match-rules";
+import { FIRST_RULES, advised } from "../game/match-rules";
 import { ANYONE, fitTroop, putTroop } from "../game/troops";
 import { DEFAULT_SET } from "../sim/armory";
 import { CASTS } from "../sim/fighter";
@@ -148,9 +149,23 @@ describe("plan de partie", () => {
     expect(plan.bots.every((id) => members.includes(id as string))).toBe(true);
     expect(readPlan(travel(plan))?.rules).toEqual(plan.rules);
     expect(plan.rules).toMatchObject({ goal: 30, time: Infinity });
-    // (la horde ne se joue pas encore à plusieurs)
-    const horde = setup({ rules: { ...rules, mode: "horde" } });
-    expect(makePlan([bob], 7, horde).rules.mode).toBe("solo");
+    // (le virus ne se joue pas encore à plusieurs)
+    const virus = setup({ rules: { ...rules, mode: "virus" } });
+    expect(makePlan([bob], 7, virus).rules.mode).toBe("solo");
+  });
+
+  it("amène la horde en plus des joueurs, là où elle peut venir", () => {
+    const rules = { ...advised("horde"), bots: 9 };
+    const own = setup({ rules, map: "castle", troop: "t" });
+    const plan = makePlan([ana, bob, cleo], 7, own);
+    expect(plan).toMatchObject({ map: "manor", rules: { bots: 9 } });
+    expect(plan.bots).toHaveLength(9);
+    expect(plan.bots.every((one) => (one as string) in UNDEAD)).toBe(true);
+    expect(readPlan(travel(plan))).toEqual(plan);
+    expect(tableOf(own).map).toBe("manor");
+    // (dans les autres modes, huit en tout)
+    const solo = { ...plan, rules: FIRST_RULES };
+    expect(readPlan(solo)).toBeNull();
   });
 
   it("emmène le mode, et le camp choisi par chacun", () => {

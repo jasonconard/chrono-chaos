@@ -87,7 +87,9 @@ export type PerkEvent =
   /** Le cri part */
   | { type: "howl"; by: Fighter }
   /** L'acide part, puis s'écrase */
-  | { type: "spit"; by: Fighter }
+  | { type: "spit"; by: Fighter; spit: Spit }
+  /** Ses griffes emportent `who` par là */
+  | { type: "buffet"; by: Fighter; who: Fighter; dx: number; dz: number }
   | { type: "splat"; x: number; y: number; z: number }
   /** Il trébuche */
   | { type: "stumble"; who: Fighter };
@@ -203,6 +205,16 @@ export function trip(
   }
 }
 
+/** Chez un invité : le geste annoncé par l'hôte se déroule, sans rien faire d'autre */
+export function echoStunt({ stunt, gag }: Fighter, dt: number): void {
+  if (stunt && stunt.since !== null) {
+    stunt.since += dt;
+    if (gag || stunt.since >= PERKS[stunt.perk].length) {
+      stunt.since = null;
+    }
+  }
+}
+
 /** Son geste avance, ou commence ; `prey` : le vivant le plus proche */
 export function stepStunt(
   world: World,
@@ -247,8 +259,10 @@ export function stepStunt(
     rouse(world, who);
     emit({ type: "howl", by: who });
   } else if (prey) {
-    spit(world, who, prey);
-    emit({ type: "spit", by: who });
+    const one = spit(world, who, prey);
+    if (one) {
+      emit({ type: "spit", by: who, spit: one });
+    }
   }
 }
 
@@ -279,18 +293,22 @@ function rouse({ fighters }: World, by: Fighter): void {
 }
 
 /** En cloche, vers la poitrine du joueur là où il est maintenant */
-function spit({ siege, level }: World, by: Fighter, prey: Fighter): void {
+function spit(
+  { siege, level }: World,
+  by: Fighter,
+  prey: Fighter,
+): Spit | null {
   const spits = siege?.spits ?? [];
   const one = spits.find(({ live }) => !live);
   if (!one) {
-    return;
+    return null;
   }
   const from = eyeOf(by.body, { x: 0, y: 0, z: 0 });
   const [dx, dz] = [prey.body.x - from.x, prey.body.z - from.z];
   const gap = Math.hypot(dx, dz) || 1;
   const time = gap / SPIT.speed;
   const rise = prey.body.y + 1.1 - from.y;
-  Object.assign(one, {
+  return Object.assign(one, {
     ...{ ...from, live: true, by, age: 0 },
     ...{ vx: dx / time, vz: dz / time },
     vy: rise / time + (SPIT.fall * time) / 2,
@@ -323,7 +341,8 @@ export function stepSpits(world: World, dt: number, emit: Emit): void {
       one.live = false;
       const at = wall ?? one;
       emit({ type: "splat", x: at.x, y: at.y, z: at.z });
-      if (who) {
+      // (l'hôte seul blesse)
+      if (who && !world.mirror) {
         hurt(world, who, one.by!, "torso", "R", one.force, emit, "burn");
       }
     }
@@ -339,7 +358,12 @@ const soaks = ({ alive, feral, body }: Fighter, { x, y, z }: Spit): boolean =>
   y < eyeOf(body, { x: 0, y: 0, z: 0 }).y + 0.25;
 
 /** Ses griffes viennent de porter : un costaud projette, s'il a repris son souffle */
-export function buffet(world: World, by: Fighter, who: Fighter): void {
+export function buffet(
+  world: World,
+  by: Fighter,
+  who: Fighter,
+  emit: Emit,
+): void {
   const { stunt } = by;
   const { brute } = PERKS;
   const wave = world.siege?.wave ?? 0;
@@ -353,5 +377,9 @@ export function buffet(world: World, by: Fighter, who: Fighter): void {
   stunt.wait = brute.rest * TEMPER[world.level].rest;
   const [dx, dz] = [who.body.x - by.body.x, who.body.z - by.body.z];
   const gap = Math.hypot(dx, dz) || 1;
-  shove(who, brute.push, dx / gap, 0, dz / gap);
+  emit({ type: "buffet", by, who, dx: dx / gap, dz: dz / gap });
+  knock(who, dx / gap, dz / gap);
 }
+
+export const knock = (who: Fighter, dx: number, dz: number): void =>
+  shove(who, PERKS.brute.push, dx, 0, dz);

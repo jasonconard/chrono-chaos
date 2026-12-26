@@ -134,6 +134,15 @@ describe("l'écran du salon", () => {
     expect(online.side).toHaveBeenCalledWith(0);
   });
 
+  it("ne parle pas de bots en horde", async () => {
+    const room = salon(true) as Extract<Lobby, { step: "lobby" }>;
+    const table = { ...room.table, rules: advised("horde") };
+    lobby.set({ ...room, table });
+    const { page } = await show();
+    expect(page.textContent).toContain("Horde : 3 vies, 9 à la fois");
+    expect(page.textContent).not.toMatch(/bots|libres|Camp/);
+  });
+
   it("crée le salon tout de suite si on l'a demandé, et l'oublie", async () => {
     const { go } = await show("oui");
     expect(online.create).toHaveBeenCalledOnce();

@@ -157,7 +157,7 @@ describe("les étapes d'une partie", () => {
     const { page, press, go } = await show("mode", "en-ligne");
     const names = [...page.querySelectorAll(".modes b")];
     expect(names.map((b) => b.textContent)).toEqual([
-      ...["Chacun pour soi", "Équipes", "Survie", "Compte à rebours"],
+      ...["Chacun pour soi", "Équipes", "Survie", "Compte à rebours", "Horde"],
     ]);
     await press("Équipes", ".modes");
     expect(loadRules()).toMatchObject({ mode: "teams", bots: 4 });

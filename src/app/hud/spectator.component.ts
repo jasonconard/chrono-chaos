@@ -19,7 +19,11 @@ const KEYS = {
   imports: [IconComponent],
   template: `
     <p role="status">
-      <b>Éliminé</b> Vous suivez <strong>{{ name() }}</strong>
+      <b>{{ back() ? "À terre" : "Éliminé" }}</b> Vous suivez
+      <strong>{{ name() }}</strong>
+      @if (back()) {
+        <small>De retour à la prochaine vague</small>
+      }
     </p>
     <button class="button" type="button" (click)="nexted.emit()">
       <app-icon name="next" />Suivant
@@ -27,12 +31,14 @@ const KEYS = {
         <kbd>{{ k.next }}</kbd>
       }
     </button>
-    <button class="button" type="button" (click)="finished.emit()">
-      <app-icon name="trophy" />Résultat
-      @if (keys(); as k) {
-        <kbd>{{ k.end }}</kbd>
-      }
-    </button>
+    @if (!online()) {
+      <button class="button" type="button" (click)="finished.emit()">
+        <app-icon name="trophy" />Résultat
+        @if (keys(); as k) {
+          <kbd>{{ k.end }}</kbd>
+        }
+      </button>
+    }
   `,
   styles: `
     :host {
@@ -59,6 +65,10 @@ const KEYS = {
       color: var(--accent);
       text-transform: uppercase;
     }
+    small {
+      display: block;
+      font-size: 0.9rem;
+    }
     kbd {
       padding: 1px 8px;
       color: var(--ink);
@@ -73,6 +83,10 @@ const KEYS = {
 export class SpectatorComponent {
   readonly name = input.required<string>();
   readonly device = input.required<Device>();
+  /** Les autres jouent encore : pas de résultat avant la fin */
+  readonly online = input(false);
+  /** Il reviendra : en horde, à la vague suivante */
+  readonly back = input(false);
   readonly nexted = output<void>();
   readonly finished = output<void>();
   protected readonly keys = computed(() => {

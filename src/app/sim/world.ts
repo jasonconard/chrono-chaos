@@ -46,6 +46,7 @@ import {
   Siege,
   bounty,
   createSiege,
+  echoSiege,
   groping,
   resetSiege,
   severs,
@@ -506,7 +507,7 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
   const { set = null } = options;
   const rules = { ...RULES, ...options.rules };
   // (ni les sains, ni ceux que le Colosse poursuit, ne sont là pour se tirer dessus)
-  rules.friendly &&= rules.mode !== "virus" && rules.mode !== "colossus";
+  rules.friendly &&= sided(rules.mode);
   const [first, ...others] = (set ?? []).map((id) => ARMS[id]);
   const rng = createRng(seed);
   const twists = (!mirror && humans.length === 1 && options.twists) || null;
@@ -602,6 +603,10 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
   };
   if (timely(rules.mode)) {
     resetQuests(world);
+  }
+  if (world.siege) {
+    // (une fois pour toutes : un joueur parti ne passe pas à l'ennemi)
+    fighters.forEach((fighter) => (fighter.feral = !fighter.human));
   }
   resetSiege(world);
   resetReign(world);
@@ -781,7 +786,9 @@ export function stepWorld(
     stepReign(world, dt, emit);
     stepEscort(world, dt, emit);
   }
-  if (!world.mirror) {
+  if (world.mirror) {
+    echoSiege(world, dt, emit);
+  } else {
     stepSiege(world, dt, emit);
   }
   stepDrill(world, dt, emit);

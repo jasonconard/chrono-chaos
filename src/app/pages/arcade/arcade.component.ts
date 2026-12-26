@@ -396,7 +396,8 @@ export class ArcadeComponent {
 
   protected rule(rules: MatchRules) {
     // (le nombre de bots n'est réglé que pour jouer seul)
-    const { bots } = this.online() ? this.saved() : rules;
+    const own = !this.online() || rules.mode === "horde";
+    const { bots } = own ? rules : this.saved();
     this.saved.set({ ...rules, bots });
     saveRules(this.saved());
   }

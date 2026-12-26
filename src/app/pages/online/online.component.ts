@@ -93,7 +93,10 @@ export class OnlineComponent {
       craft
         ? row("carte", "rooms", `Carte de ${craft.by}`, craft.name)
         : row("carte", "map", "Carte", map ? MAPS[map].name : "Au hasard"),
-      row("troupe", "group", "Troupe des bots", troop),
+      // (la horde a la sienne)
+      ...(this.horde()
+        ? []
+        : [row("troupe", "group", "Troupe des bots", troop)]),
       row(
         ...(["mode", "sliders", "Mode et règles"] as const),
         // (le nombre de chaque camp est dit au-dessus des joueurs)
@@ -114,6 +117,10 @@ export class OnlineComponent {
       ? (this.online.parcel()?.photo ?? "")
       : map && `assets/menu/maps/${map}.webp`;
   });
+  private readonly horde = computed(() => {
+    const lobby = this.online.lobby();
+    return lobby.step === "lobby" && lobby.table.rules.mode === "horde";
+  });
   /** Mon camp ; nul dans les modes sans camps */
   protected readonly camp = computed(() => {
     const lobby = this.online.lobby();
@@ -127,14 +134,16 @@ export class OnlineComponent {
   });
   protected readonly free = computed(() => {
     const lobby = this.online.lobby();
-    return lobby.step === "lobby" ? SEATS - lobby.players.length : 0;
+    return lobby.step === "lobby" && !this.horde()
+      ? SEATS - lobby.players.length
+      : 0;
   });
   protected readonly copied = signal(false);
   protected readonly count = computed(() => {
     const lobby = this.online.lobby();
     const players = lobby.step === "lobby" ? lobby.players.length : 0;
     const many = (n: number, what: string) => `${n} ${what}${n > 1 ? "s" : ""}`;
-    const bots = SEATS - players;
+    const bots = this.horde() ? 0 : SEATS - players;
     return (
       many(players, "joueur") + (bots > 0 ? ` et ${many(bots, "bot")}` : "")
     );

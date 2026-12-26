@@ -1,13 +1,19 @@
 import { LONGEST_MAP_NAME } from "../craft/read";
 import { Creation, readCreation } from "../game/creations";
 import { fitSet } from "../game/loadout";
-import { MatchRules, onlineRules, readRules } from "../game/match-rules";
+import {
+  MAX_BOTS,
+  MatchRules,
+  onlineRules,
+  readRules,
+} from "../game/match-rules";
 import { drawTroop, fitTroop, troopView } from "../game/troops";
 import { DEFAULT_SET, WeaponSet, readSet } from "../sim/armory";
 import { CASTS, Camp, CastId, drawCast } from "../sim/fighter";
 import { PRIZES } from "../game/ligue";
 import { BODIES } from "../sim/look";
-import { MapId, drawMap, knownMap } from "../sim/maps";
+import { troopsOf } from "../sim/horde";
+import { HORDE_MAPS, MapId, drawMap, knownMap } from "../sim/maps";
 import type { Persona } from "../sim/world";
 import { cleanName } from "./code";
 import { SEATS } from "./config";
@@ -110,10 +116,22 @@ export interface Table {
   readonly faces: readonly CastId[];
 }
 
-export function tableOf({ map, craft, set, rules, troop }: Setup): Table {
+/** La horde ne vient pas partout : ailleurs, on va là où elle est */
+const arenaOf = (
+  { mode }: MatchRules,
+  map: MapId | null,
+  craft: Crafted | null,
+): MapId | null =>
+  mode !== "horde" || craft || (map && HORDE_MAPS.includes(map))
+    ? map
+    : HORDE_MAPS[0]!;
+
+export function tableOf({ craft, set, troop, ...setup }: Setup): Table {
+  const rules = onlineRules(setup.rules);
+  const map = arenaOf(rules, setup.map, craft);
   const { name, members } = troopView(troop, map);
   return {
-    ...{ map, craft, set: fitSet(set, map), rules: onlineRules(rules) },
+    ...{ map, craft, set: fitSet(set, map), rules },
     ...{ troop: name, faces: facesOf(members) },
   };
 }
@@ -163,7 +181,12 @@ export function makePlan(
   const humans = players.map(({ name, cast: own, made }) =>
     personaOf(name, own ?? cast.shift()!, made),
   );
-  const where = map ?? drawMap(seed);
+  const own = onlineRules(rules);
+  const horde = own.mode === "horde";
+  const where = arenaOf(own, map, craft) ?? drawMap(seed);
+  const guests = creations.filter(({ id }) =>
+    players.every((p) => p.made?.id !== id),
+  );
   return {
     seed,
     set: fitSet(set, where),
@@ -171,18 +194,25 @@ export function makePlan(
     craft: craft?.stamp ?? null,
     humans,
     camps: players.map(({ camp }) => camp),
-    rules: onlineRules(rules),
-    bots: drawTroop(
-      fitTroop(troop, where),
-      SEATS - players.length,
-      seed,
-      humans.map(({ cast }) => cast),
-      creations.filter(({ id }) => players.every((p) => p.made?.id !== id)),
-    ).map((one) =>
-      typeof one === "string"
-        ? one
-        : personaOf(one.name, BODIES[one.look.body].cast, one),
-    ),
+    rules: own,
+    bots: horde
+      ? troopsOf(
+          own.bots,
+          guests.map((one) =>
+            personaOf(one.name, BODIES[one.look.body].cast, one),
+          ),
+        ).map(({ name, cast, made }) => (made ? { name, cast, made } : cast))
+      : drawTroop(
+          fitTroop(troop, where),
+          SEATS - players.length,
+          seed,
+          humans.map(({ cast }) => cast),
+          guests,
+        ).map((one) =>
+          typeof one === "string"
+            ? one
+            : personaOf(one.name, BODIES[one.look.body].cast, one),
+        ),
   };
 }
 
@@ -197,13 +227,16 @@ export function readPlan(value: unknown): Plan | null {
   const set = readSet(plan?.set);
   const map = knownMap(plan?.map);
   const { seed, humans, bots, craft, camps } = plan ?? {};
+  const rules = onlineRules(readRules(plan?.rules));
+  const horde = rules.mode === "horde";
   if (
     typeof seed !== "number" ||
     !Array.isArray(humans) ||
     !Array.isArray(bots) ||
     !Array.isArray(camps) ||
     camps.length !== humans.length ||
-    humans.length + bots.length > SEATS ||
+    humans.length > SEATS ||
+    bots.length > (horde ? MAX_BOTS : SEATS - humans.length) ||
     !set ||
     !map ||
     !(craft === null || isStamp(craft))
@@ -219,7 +252,7 @@ export function readPlan(value: unknown): Plan | null {
     ? {
         ...{ seed, set, map, craft, humans: people, bots: rivals },
         camps: camps.map(readCamp),
-        rules: onlineRules(readRules(plan?.rules)),
+        rules,
       }
     : null;
 }

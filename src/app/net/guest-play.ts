@@ -11,6 +11,7 @@ import {
 } from "../sim/wire";
 import { readAwards } from "../sim/feats";
 import { WEAPONS } from "../sim/armory";
+import { groping } from "../sim/horde";
 import { applyState } from "../sim/wire-modes";
 import { PlayerInput, World, limitOf, restart, stepWorld } from "../sim/world";
 import type { Link, LinkInfo } from "./link";
@@ -88,7 +89,9 @@ export class GuestPlay implements Play {
       for (const fighter of world.fighters) {
         const from = moment.from[fighter.id];
         const to = moment.to[fighter.id];
-        if (fighter.remote && fighter.alive && from && to) {
+        // (sans tête, un corps marche encore un peu)
+        const moves = fighter.alive || groping(fighter);
+        if (fighter.remote && moves && from && to) {
           applyPose(fighter, from, to, moment.k);
         }
       }

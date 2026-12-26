@@ -401,3 +401,92 @@ describe("les morts-vivants du manoir", () => {
     ]);
   });
 });
+
+describe("la horde à plusieurs", () => {
+  const people = (count: number, rules: Partial<Rules> = {}) => {
+    const humans = ["Ana", "Bob", "Cléo", "Dan"]
+      .slice(0, count)
+      .map((name) => ({ name, cast: "rosa" as const }));
+    const world = createWorld(MANOR, {
+      ...{ humans, bots: troopsOf(9), seed: 3 },
+      rules: { mode: "horde", friendly: true, lives: 1, ...rules },
+    });
+    const log: WorldEvent[] = [];
+    const emit = (event: WorldEvent) => log.push(event);
+    const step = () => stepWorld(world, still, DT, emit);
+    const live = world.fighters.filter((f) => !f.feral);
+    live.forEach((f) => (f.safe = Infinity));
+    const kill = (who: Fighter, by = live[0]!) => {
+      Object.assign(who, { safe: 0, health: 1, armor: 0 });
+      hurt(world, who, by, "torso", "R", 500, emit);
+    };
+    const until = (type: WorldEvent["type"]) => {
+      const seen = log.length;
+      for (let i = 0; i < 15000; i++) {
+        step();
+        if (log.slice(seen).some((event) => event.type === type)) {
+          return;
+        }
+        world.fighters
+          .filter((f) => f.feral && f.alive)
+          .forEach((f) => kill(f));
+      }
+      throw new Error(`rien : ${type}`);
+    };
+    return { world, live, log, emit, step, kill, until };
+  };
+
+  it("met les joueurs du même côté : ils ne se blessent jamais", () => {
+    const { world, live, emit } = people(2);
+    expect(allied(live[0]!, live[1]!)).toBe(true);
+    live[1]!.safe = 0;
+    hurt(world, live[1]!, live[0]!, "head", "R", 500, emit);
+    expect(live[1]!.health).toBe(100);
+  });
+
+  it("envoie plus de monde, et plus vite, quand on est plus nombreux", () => {
+    const sizes = [1, 2, 4].map((count) => {
+      const { world, until } = people(count);
+      until("wave");
+      return world.siege!.zombies;
+    });
+    expect(sizes).toEqual([HORDE.size, HORDE.size * 1.5, HORDE.size * 2.5]);
+  });
+
+  it("rend une vie à celui qui l'a perdue, à la fin de la vague", () => {
+    const { world, live, kill, until, step } = people(2);
+    until("wave");
+    const zombie = world.fighters.find((f) => f.feral)!;
+    kill(live[1]!, zombie);
+    expect(isOut(world, live[1]!)).toBe(true);
+    for (let i = 0; i < 400; i++) {
+      step();
+    }
+    expect(live[1]!.alive).toBe(false);
+    expect(world.match!.over).toBe(false);
+    until("calm");
+    step();
+    step();
+    expect(live[1]!.alive).toBe(true);
+    // (une seule : pas toutes celles du départ)
+    expect(livesLeft(world, live[1]!)).toBe(1);
+    expect(live[1]!.deaths).toBe(1);
+  });
+
+  it("finit quand tout le monde est à terre, et repart de zéro", () => {
+    const { world, live, kill, until, step } = people(2);
+    until("wave");
+    const zombie = world.fighters.find((f) => f.feral)!;
+    kill(live[0]!, zombie);
+    step();
+    expect(world.match!.over).toBe(false);
+    kill(live[1]!, zombie);
+    step();
+    expect(world.match!.over).toBe(true);
+    // (un joueur parti, remplacé par un bot, reste du côté des vivants)
+    live[1]!.human = false;
+    restart(world);
+    expect(live[1]).toMatchObject({ feral: false, alive: true, camp: 0 });
+    expect(livesLeft(world, live[1]!)).toBe(1);
+  });
+});

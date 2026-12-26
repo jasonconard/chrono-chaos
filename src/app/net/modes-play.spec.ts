@@ -1,8 +1,10 @@
 import type { Fighter } from "../sim/fighter";
 import { campTotal, isOut } from "../sim/score";
-import { packPose } from "../sim/wire";
-import { World, hurt } from "../sim/world";
-import { HALL, MOBILE, setup } from "./net-play.testing";
+import { packHit, packPose } from "../sim/wire";
+import { HORDE, remaining, troopsOf } from "../sim/horde";
+import { MANOR } from "../sim/manor";
+import { type ShotHit, type World, type WorldEvent, hurt } from "../sim/world";
+import { HALL, MOBILE, gap, setup } from "./net-play.testing";
 
 /** Les modes à plusieurs : l'invité voit la même partie que l'hôte */
 describe("les modes en ligne", () => {
@@ -117,6 +119,151 @@ describe("les modes en ligne", () => {
       expect(world.fighters[1]!.alive).toBe(true);
       expect(world.fighters[1]!.clock).toBeGreaterThan(28);
     }
+  });
+
+  describe("en horde", () => {
+    const bots = () => troopsOf(9).map(({ cast }) => cast);
+    const siege = (rules = {}, guests = 1) => {
+      const play = setup(
+        ...([MOBILE, bots(), guests] as const),
+        ...([{ mode: "horde", lives: 1, ...rules }, MANOR] as const),
+      );
+      const all = [play.world, ...play.others.map(({ world }) => world)];
+      const spare = () =>
+        play.world.fighters
+          .filter((f) => !f.feral)
+          .forEach((f) => Object.assign(f, { safe: 1e6, health: 100 }));
+      const ferals = (world: World) => world.fighters.filter((f) => f.feral);
+      return { ...play, all, spare, ferals };
+    };
+
+    it("montre à tous la même vague, et les mêmes morts-vivants", () => {
+      const { all, go, spare, ferals, log } = siege();
+      spare();
+      go(12);
+      const [here, there] = all as [World, World];
+      expect(there.siege).toMatchObject({ wave: 1, resting: false });
+      expect(remaining(there)).toBe(remaining(here));
+      const [mine, seen] = [ferals(here), ferals(there)];
+      expect(seen.filter((f) => f.alive).length).toBeGreaterThan(2);
+      seen.forEach((f, i) => {
+        expect(f.alive).toBe(mine[i]!.alive);
+        expect(!f.alive || gap(f.body, mine[i]!.body) < 1).toBe(true);
+      });
+      const waves = log.filter(({ event }) => event.type === "wave");
+      expect(waves.map(({ at }) => at)).toEqual(["host", 0]);
+      expect(waves[1]!.event).toEqual(waves[0]!.event);
+    });
+
+    it("compte les tirs de l'invité, et lui montre ses points", () => {
+      const { all, go, spare, ferals, guest, world } = siege();
+      spare();
+      go(9);
+      const prey = ferals(guest.world).find((f) => f.alive && f.since > 1.5)!;
+      ferals(world)[ferals(guest.world).indexOf(prey)]!.health = 1;
+      const hit = {
+        ...{ t: 1, nx: 0, ny: 0, nz: 1, fighter: prey, zone: "torso" },
+        ...{ x: prey.body.x, y: prey.body.y + 1.2, z: prey.body.z },
+        ...{ side: "R", block: null, target: null, bull: false },
+      } as ShotHit;
+      guest.link.send(true, ["shot", packHit(guest.world, hit), 0, 0]);
+      go(0.4);
+      for (const w of all) {
+        expect(w.fighters[1]!.points).toBe(HORDE.points.zombie);
+        expect(w.fighters[prey.id]!.alive).toBe(false);
+      }
+    });
+
+    it("fait griffer, trébucher et bondir les mêmes chez l'invité", () => {
+      const { host, world, go, spare, ferals, guest, log } = siege();
+      spare();
+      go(9);
+      const who = ferals(world).find((f) => f.alive && f.stunt)!;
+      const twin = guest.world.fighters[who.id]!;
+      const tell = (event: WorldEvent) => host["tell"](event);
+      Object.assign(who.stunt!, { since: 0, done: false });
+      tell({ type: "stunt", by: who, perk: who.stunt!.perk });
+      go(0.25);
+      expect(twin.stunt!.since).toBeGreaterThan(0);
+      go(3);
+      expect(twin.stunt!.since).toBeNull();
+      tell({ type: "stumble", who });
+      go(0.25);
+      expect(twin.gag?.fall).toBe(true);
+      tell({ type: "claw", by: who, who: world.fighters[1]! });
+      const { me } = guest.world;
+      tell({ type: "buffet", by: who, who: world.fighters[1]!, dx: 1, dz: 0 });
+      go(0.1);
+      // (chacun est projeté chez lui)
+      expect(me.body.flung || me.body.vx > 1).toBe(true);
+      go(0.2);
+      expect(
+        log.some(({ at, event }) => at === 0 && event.type === "claw"),
+      ).toBe(true);
+    });
+
+    it("fait voler l'acide chez l'invité, sans le brûler deux fois", () => {
+      const { host, world, go, spare, ferals, guest } = siege();
+      spare();
+      go(9);
+      const by = ferals(world).find((f) => f.alive)!;
+      const { x, y, z } = by.body;
+      const one = world.siege!.spits[0]!;
+      Object.assign(one, { live: true, by, age: 0, force: 5 });
+      Object.assign(one, { x, y: y + 1.5, z, vx: 0, vy: 9, vz: 0 });
+      host["tell"]({ type: "spit", by, spit: one });
+      go(0.3);
+      const seen = guest.world.siege!.spits.filter(({ live }) => live);
+      expect(seen).toHaveLength(1);
+      const { me } = guest.world;
+      me.safe = 0;
+      const { body } = me;
+      Object.assign(seen[0]!, { x: body.x, y: body.y + 1, z: body.z });
+      Object.assign(seen[0]!, { vx: 0, vy: 0, vz: 0.1 });
+      go(0.05);
+      expect(seen[0]!.live).toBe(false);
+      expect(me.health).toBe(100);
+    });
+
+    it("ramène l'invité tombé à la vague suivante", () => {
+      const { all, world, go, spare, ferals, ...play } = siege();
+      spare();
+      go(9);
+      const zombie = ferals(world)[0]!;
+      const tell = (event: WorldEvent) => play.host["tell"](event);
+      Object.assign(world.fighters[1]!, { safe: 0, health: 1 });
+      hurt(world, world.fighters[1]!, zombie, "torso", "R", 500, tell);
+      go(5);
+      for (const w of all) {
+        expect(isOut(w, w.fighters[1]!)).toBe(true);
+        expect(w.match!.over).toBe(false);
+      }
+      Object.assign(world.siege!, { zombies: 0, mutants: 0 });
+      for (const f of ferals(world).filter(({ alive }) => alive)) {
+        Object.assign(f, { health: 1 });
+        hurt(world, f, world.me, "torso", "R", 500, tell);
+      }
+      go(0.6);
+      for (const w of all) {
+        expect(w.siege!.resting).toBe(true);
+        expect(w.fighters[1]!.alive).toBe(true);
+        expect(isOut(w, w.fighters[1]!)).toBe(false);
+      }
+    });
+
+    it("garde un survivant de plus quand un invité s'en va", () => {
+      const { world, go, spare, guest, host } = siege({ lives: 3 });
+      spare();
+      go(7);
+      guest.play.leave();
+      go(4);
+      const left = world.fighters[1]!;
+      expect(left).toMatchObject({ feral: false, camp: 0 });
+      expect(left.brain).not.toBeNull();
+      host.again();
+      go(0.5);
+      expect(world.fighters[1]).toMatchObject({ feral: false, alive: true });
+    });
   });
 
   it("ignore un état de partie abîmé", () => {

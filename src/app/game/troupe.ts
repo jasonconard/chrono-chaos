@@ -42,7 +42,7 @@ export class Troupe {
     );
     this.focus = world.me;
     const { mode } = world.rules;
-    const marks = sided(mode) || mode === "virus";
+    const marks = sided(mode) || mode === "virus" || mode === "horde";
     this.allies = marks ? new AlliesView(Math.max(1, bodies.length)) : null;
     if (this.allies) {
       stage.scene.add(this.allies.mesh);
