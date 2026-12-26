@@ -17,6 +17,7 @@ import {
 } from "../blueprint";
 import { carriedTo } from "../carried";
 import { moved } from "../contents";
+import { isUnique } from "../gadget-kinds";
 import { NEXT, houseOf, houseRect, houseSpace, housed } from "../house-list";
 import { crosses, each, inside } from "../lattice";
 import { packed } from "../mask";
@@ -103,6 +104,8 @@ export class Sketch {
   things: Thing[] = [];
   readonly gadgets: Gadget[] = [];
   readonly wires: Wire[] = [];
+  /** L'arme d'une salle piégée : elle passe avant celles qu'on place au hasard */
+  readonly baits: Blueprint["arms"][number][] = [];
   /** Où l'on a peint, où pousse l'herbe, où le sol est adouci */
   readonly paint: Layer;
   readonly grass: Layer;
@@ -178,22 +181,25 @@ export class Sketch {
       this.flights.push(one);
       this.busy.fill(landing(one, (one.level ?? 0) < 0));
     }
-    const { things = [], signs = [] } = moved(
-      stamp,
-      (i, j) => [i + x, j + z],
-      up,
-    );
-    this.things.push(...things.map(plain));
-    this.signs.push(...signs.map(plain));
+    const { things, signs, arms } = moved(stamp, (i, j) => [i + x, j + z], up);
+    this.things.push(...(things ?? []).map(plain));
+    this.signs.push(...(signs ?? []).map(plain));
+    this.baits.push(...(arms ?? []).map(plain));
     this.rig(stamp, x, z, up);
   }
 
-  /** Ses mécanismes et ses fils, avec des numéros que la carte n'a pas encore */
+  /**
+   * Ses mécanismes et ses fils, avec des numéros que la carte n'a pas encore ; un seul
+   * lustre et un seul piège par carte, les premiers.
+   */
   private rig(stamp: Stamp, x: number, z: number, up: number): void {
     const first = Math.max(0, ...this.gadgets.map(({ id }) => id));
     const { gadgets = [] } = carriedTo(stamp, (i, j) => [i + x, j + z], up);
+    const known = new Set(this.gadgets.map(({ kind }) => kind));
     this.gadgets.push(
-      ...gadgets.map((one) => plain({ ...one, id: one.id + first })),
+      ...gadgets
+        .filter(({ kind }) => !isUnique(kind) || !known.has(kind))
+        .map((one) => plain({ ...one, id: one.id + first })),
     );
     for (const wire of stamp.wires ?? []) {
       if ("to" in wire) {

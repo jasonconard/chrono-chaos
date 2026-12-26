@@ -130,10 +130,11 @@ function surgery(): Lot {
 
 function crypt(): Lot {
   return make(["sarcophage", "Sarcophage", 5, 5], "crypt", [
-    ...[at("sarcophage", 2.5, 2.8), back("niche-crypte", 1)],
-    ...[back("niche-crypte", 4), back("chandelle-murale", 2.5)],
-    ...[at("statue", 0.6, 1.9, 90), at("statue", 4.4, 1.9, 270)],
-    at("lutrin", 4.2, 4.2, 20),
+    ...[at("sarcophage", 2.5, 2.7), back("niche-crypte", 1.65)],
+    ...[back("niche-crypte", 3.35), back("chandelle-murale", 2.5)],
+    // (dans les coins : on fait le tour du défunt)
+    ...[at("statue", 0.5, 0.6), at("statue", 4.5, 0.6)],
+    at("lutrin", 2.5, 4.71, 180),
   ]);
 }
 

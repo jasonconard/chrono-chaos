@@ -147,12 +147,14 @@ function doorways(lattice: Lattice, at: number): Place[] {
 }
 
 /** Une porte à bouton des deux côtés, ou un passage secret, dans une salle qui a une autre issue */
-const door: Maker = (floor, dice) => {
+const door: Maker = (floor, dice) => shut(floor, dice, dice.chance(0.25));
+const pivot: Maker = (floor, dice) => shut(floor, dice, true);
+
+function shut(floor: Floor, dice: Dice, secret: boolean): Blueprint | null {
   const { plan, lattice } = floor;
   const rooms = plan.halls
     .map((_, at) => doorways(lattice, at))
     .filter(({ length }) => length > 1);
-  const secret = dice.chance(0.25);
   const kind: GadgetKind = secret
     ? "secret"
     : dice.pick(["door", "gate"] as const);
@@ -165,10 +167,32 @@ const door: Maker = (floor, dice) => {
     if (refused || gadget.x !== at.x || gadget.z !== at.z) {
       continue;
     }
-    const shut = keeps(plan, gadget);
-    const done = secret ? shut : buttoned(shut, lattice, gadget, dice);
+    const closed = keeps(plan, gadget);
+    const done = secret ? closed : buttoned(closed, lattice, gadget, dice);
     if (done) {
       return done;
+    }
+  }
+  return null;
+}
+
+/** Là où une arme attend, le plafond descend sur qui la prend */
+const trap: Maker = ({ plan, lattice }, dice) => {
+  for (const { x, z, level = 0 } of dice.shuffled(plan.arms)) {
+    const home = lattice.homeAt(level, Math.floor(x), Math.floor(z)) ?? -1;
+    const hall = lattice.halls[home];
+    if (!hall) {
+      continue;
+    }
+    const walls = [
+      ...[hall.x + 0.5, hall.x + hall.w - 0.5].map((at) => ({ x: at, z })),
+      ...[hall.z + 0.5, hall.z + hall.d - 0.5].map((at) => ({ x, z: at })),
+    ];
+    for (const at of dice.shuffled(walls)) {
+      const made = addGadget(plan, lattice, "ceiling", { ...at, level });
+      if ("plan" in made && inspect(made.plan).faults.length === 0) {
+        return made.plan;
+      }
     }
   }
   return null;
@@ -267,9 +291,22 @@ const light: Maker = (floor, dice) => {
 const range = (count: number): number[] =>
   Array.from({ length: Math.max(0, count) }, (_, k) => k);
 
+/** Ce qu'une villa a toujours : un mur qui pivote, un plafond qui descend */
+const HAUNTED = { secret: pivot, ceiling: trap } as const;
+/** Celles qui manquent encore à cette villa ; rien ailleurs */
+const missing = ({ halls, gadgets = [] }: Blueprint): readonly Maker[] =>
+  halls.some(({ dress }) => dress.startsWith("manor/"))
+    ? (["secret", "ceiling"] as const)
+        .filter((kind) => !gadgets.some((one) => one.kind === kind))
+        .map((kind) => HAUNTED[kind])
+    : [];
+
 /** Un ou deux mécanismes utiles dans une carte finie ; elle reste sans défaut */
 export function rigged(plan: Blueprint, dice: Dice): Blueprint {
-  let next = plan;
+  let next = missing(plan).reduce((made, make) => {
+    const more = make(new Floor(made), dice);
+    return more && inspect(more).faults.length === 0 ? more : made;
+  }, plan);
   let left = dice.int(1, 2);
   // (faute de toit où monter ou de lampe à éteindre, on passe au suivant)
   const makers = [

@@ -1,5 +1,11 @@
 import { Floor, fill } from "./auto";
-import { type Blueprint, ERAS, type Era, type Mood } from "./blueprint";
+import {
+  type Blueprint,
+  ERAS,
+  type Era,
+  type Mood,
+  type Place,
+} from "./blueprint";
 import { type Fault, inspect } from "./check";
 import { furnish } from "./furnish";
 import { arena } from "./invent/arena";
@@ -15,6 +21,7 @@ import { type Skin, TOWN } from "./invent/skin";
 import { painted } from "./invent/soils";
 import { street } from "./invent/street";
 import { valley } from "./invent/valley";
+import { VILLA } from "./invent/villa";
 import { weightOf } from "./invent/weight";
 import { rigged } from "./invent/works";
 import { FULL } from "./model";
@@ -44,14 +51,17 @@ type Draw = (dice: Dice, extent: number, skin?: Skin) => Sketch;
 const DRAWN: Readonly<Record<Shape, Draw>> = {
   ...{ duel, arena, street, building, valley },
 };
-const SKINS = { town: TOWN, tower: OFFICES, castle: CASTLE } as const;
-/** Sur du béton ou du bitume, on bâtit des bureaux ; sur la neige, un château */
-const worldOf = (soil: Era): keyof typeof SKINS =>
-  soil === "tower" || soil === "alley"
-    ? "tower"
-    : soil === "castle"
-      ? "castle"
-      : "town";
+const SKINS = {
+  ...{ town: TOWN, tower: OFFICES, castle: CASTLE, manor: VILLA },
+} as const;
+/**
+ * Sur du béton ou du bitume, on bâtit des bureaux ; sur la neige, un château ; dans
+ * l'herbe, une villa ; ailleurs, le western.
+ */
+const WORLDS: Readonly<Partial<Record<Era, keyof typeof SKINS>>> = {
+  ...{ tower: "tower", alley: "tower", castle: "castle", manor: "manor" },
+};
+const worldOf = (soil: Era) => WORLDS[soil] ?? "town";
 
 /** On en refait une tant qu'elle a un défaut, mais pas sans fin */
 const TRIES = 12;
@@ -59,6 +69,9 @@ const TRIES = 12;
 const ROOM = { indoors: 0.7, whole: 0.82 } as const;
 /** Les meubles d'une salle, en triangles par m², au plus */
 const RICH = 45;
+
+/** D'une arme à celle d'un râtelier (m) */
+const BAIT = 4;
 
 /** Un meuble gêne : on le retire, ou l'on déplace le point */
 const MINOR: ReadonlySet<Fault["kind"]> = new Set(["lost", "cramped"]);
@@ -91,7 +104,10 @@ export function drawn({ shape, soil, extent }: Wish, dice: Dice): Blueprint {
   const bare = sketch.plan(name, { mood: moodOf(dice, soil) });
   // Les points d'abord : les meubles les laissent libres, et les chemins aussi
   const floor = new Floor(bare);
-  let plan = fill(floor, ["spawns", "arms", "kits", "areas", "bases"]);
+  let plan = baited(
+    fill(floor, ["spawns", "arms", "kits", "areas", "bases"]),
+    sketch.baits,
+  );
   const spare = ROOM.indoors * FULL - weightOf(plan);
   plan.halls.forEach(({ w, d }, at) => {
     const budget = Math.min(RICH * w * d + 1500, spare / plan.halls.length);
@@ -99,6 +115,17 @@ export function drawn({ shape, soil, extent }: Wish, dice: Dice): Blueprint {
   });
   const left = ROOM.whole * FULL - weightOf(plan);
   return new Outdoors(sketch, plan, soil, left).dress();
+}
+
+/** L'arme d'une salle piégée va à son râtelier ; une autre de la même sorte, trop près, s'en va */
+function baited(plan: Blueprint, baits: Blueprint["arms"]): Blueprint {
+  const near = (a: Place, b: Place) =>
+    (a.level ?? 0) === (b.level ?? 0) &&
+    Math.hypot(a.x - b.x, a.z - b.z) < BAIT;
+  const arms = plan.arms.filter(
+    (one) => !baits.some((bait) => bait.slot === one.slot && near(bait, one)),
+  );
+  return baits.length > 0 ? { ...plan, arms: [...arms, ...baits] } : plan;
 }
 
 /** Le soir le plus souvent, et parfois un drôle de temps */

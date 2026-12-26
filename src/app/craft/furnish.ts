@@ -115,7 +115,7 @@ const VILLA: Readonly<Record<string, string>> = {
   library:
     "globe planetaire lutrin fauteuil livres-tas telescope secretaire coffre-fort buste pendule cadre",
   bedroom:
-    "coiffeuse malle paravent miroir pantoufles cheval-bascule maison-poupee armoire papillons coucou",
+    "coiffeuse malle miroir pantoufles cheval-bascule maison-poupee armoire papillons coucou",
   sixties:
     "lit-rond television fauteuil tapis-rond gramophone radiateur porte-manteau miroir coucou pantoufles",
   kitchen:
@@ -124,7 +124,7 @@ const VILLA: Readonly<Record<string, string>> = {
   attic:
     "malle cheval-bascule maison-poupee livres-tas fauteuil-roulant paravent journaux mobile lit-enfant trou-souris sablier-geant",
   lab: "classeur paillasse cuves ordinateur machine cage-hamster chauffe-eau seau",
-  crypt: "sarcophage niche-crypte statue lutrin seau mobile malle",
+  crypt: "sarcophage niche-crypte lutrin seau mobile champignons",
   mine: "wagonnet malle caisses-vin seau champignons",
   glasshouse:
     "grand-pot plante-geante plante-carnivore table-botanique panier-suspendu champignons seau",

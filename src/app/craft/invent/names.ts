@@ -53,7 +53,26 @@ const CASTLE: typeof TOWN = {
     ...["Barbe-Givrée", "Mille-Marches", "Bas-Donjon", "Gros-Boulet"],
   ],
 };
-const NAMES = { town: TOWN, tower: OFFICES, castle: CASTLE } as const;
+const VILLA: typeof TOWN = {
+  starts: {
+    duel: ["Minuit à", "Duel à", "Querelle à", "Héritage à", "Face-à-face à"],
+    arena: ["Le bassin de", "La cour de", "Minuit à", "Panique à"],
+    street: ["L’allée de", "Halte à", "Le hameau de", "Tumulte à"],
+    building: ["La villa de", "Le manoir de", "La pension de", "Une nuit à"],
+    valley: ["Le parc de", "Le val de", "Les bois de", "Détour par"],
+  },
+  places: [
+    ...["Tante-Zélie", "Plafond-Bas", "Treize-Heures", "Canapé-Vert"],
+    ...["Belle-Agonie", "Lune-Rousse", "Porte-qui-Grince", "Yéti-Perdu"],
+    ...["Vieux-Rideau", "Canard-Hardi", "Cave-Humide", "Drap-Volant"],
+    ...["Mauvais-Rêve", "Noir-Potage", "Médor", "Clair-Obscur"],
+    ...["Fuite-d’Eau", "Trois-Orages", "Lustre-Penché", "Dent-de-Lait"],
+    ...["Feu-Grand-Père", "Six-Cercueils", "Tapis-Mité", "Froid-Fauteuil"],
+  ],
+};
+const NAMES = {
+  ...{ town: TOWN, tower: OFFICES, castle: CASTLE, manor: VILLA },
+} as const;
 
 export function nameOf(
   dice: Dice,
