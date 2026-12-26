@@ -4,6 +4,7 @@ import { SHUT } from "./movers";
 import type { Nav } from "./nav";
 import { padOf } from "./pads";
 import { SWITCH } from "./switches";
+import type { Trap } from "./trap";
 import type { Link } from "./ways";
 import { flightOf } from "./weapon";
 import type { Mover, Point, Works } from "./works";
@@ -56,6 +57,7 @@ const commands = ({ spec }: Works, at: number): boolean =>
   [
     ...[...spec.movers, ...spec.portals, ...spec.springs].map(({ by }) => by),
     ...spec.lamps,
+    spec.turret ?? [],
   ].some((by) => by.includes(at));
 
 /** Une arme dont le coup part tout droit, assez loin */
@@ -133,24 +135,56 @@ export function tinker(
     steer(body, x, z, 0.35, out);
     return true;
   }
-  const goal = Math.atan2(-x, -z);
-  const turn = wrap(goal - body.yaw);
-  const pace = Math.min(1, 12 * dt);
-  const pitch = Math.atan2(spot.y - body.y - 1.6, far);
-  out.yaw = body.yaw + turn * pace;
-  out.pitch = body.pitch + (pitch - body.pitch) * pace;
+  const off = face(body, spot, dt, out);
   if (spot.kind === "target") {
-    const steady = Math.abs(turn) < 0.03 && Math.abs(pitch - body.pitch) < 0.03;
-    out.fire = steady && brain.fiddle % 0.5 < 0.1;
+    out.fire = off < 0.03 && brain.fiddle % 0.5 < 0.1;
     return true;
   }
   if (far > SWITCH.reach - 0.3) {
     steer(body, x, z, 0.35, out);
-  } else if (Math.abs(turn) < 0.3) {
+  } else if (off < 0.3) {
     out.use = true;
     settle(brain, works, body, true);
   }
   return true;
+}
+
+/** Tourne les yeux vers ce point ; rend ce qu'il lui reste à tourner (rad) */
+function face(
+  { x, y, z, yaw, pitch }: Fighter["body"],
+  to: Point,
+  dt: number,
+  out: PlayerInput,
+): number {
+  const [dx, dz] = [to.x - x, to.z - z];
+  const turn = wrap(Math.atan2(-dx, -dz) - yaw);
+  const up = Math.atan2(to.y - y - 1.6, Math.hypot(dx, dz)) - pitch;
+  const pace = Math.min(1, 12 * dt);
+  out.yaw = yaw + turn * pace;
+  out.pitch = pitch + up * pace;
+  return Math.max(Math.abs(turn), Math.abs(up));
+}
+
+/** Enfermé sous le plafond piégé : il tire sur la poulie, en s'en approchant */
+export function jam(
+  bot: Fighter,
+  { spot: { pulley }, since }: Trap,
+  dt: number,
+  out: PlayerInput,
+): void {
+  const { body } = bot;
+  const off = face(body, pulley, dt, out);
+  const [x, z] = [pulley.x - body.x, pulley.z - body.z];
+  if (Math.hypot(x, z) > 1.5) {
+    steer(body, x, z, 0.5, out);
+  }
+  if (straight(bot)) {
+    out.fire = off < 0.05 && since % 0.5 < 0.1;
+    out.reload = bot.weapon.ammo === 0;
+  } else {
+    // (un arc ou une épée n'y feraient rien de sûr : il cherche mieux dans son sac)
+    out.swap = bot.bag.length > 0 && since % 0.6 < dt;
+  }
 }
 
 /** Il a fini : il ira voir ce que ça a changé */

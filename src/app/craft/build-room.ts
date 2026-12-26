@@ -27,6 +27,7 @@ import { Edge, GROUND, type Grid, Lattice } from "./lattice";
 import { ashore, rimBlocks, voidsOf } from "./rims";
 import { type Box, SHAPES } from "./shapes";
 import { propsIn } from "./breakables";
+import { surprisesOf } from "./surprises";
 import { worksOf } from "./works";
 
 type Point = readonly [x: number, y: number, z: number];
@@ -717,9 +718,14 @@ export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
   const [one, two] = [...(plan.bases ?? [])].sort((a, b) => a.camp - b.camp);
   const { gates = [], mood } = plan;
   const land = mainLand(lattice);
+  const pickups = byTurns(plan.arms).map((arm) => ({
+    ...at(arm),
+    gives: FIRST[arm.slot - 2]!,
+  }));
+  const { feet, ...surprises } = surprisesOf(plan, lattice, [dx, dz], pickups);
   return {
     id: "craft",
-    blocks,
+    blocks: [...blocks, ...feet],
     home: (x, y, z) => {
       const level = Math.round(y / STOREY);
       const [i, j] = [Math.floor(x - dx), Math.floor(z - dz)];
@@ -735,10 +741,7 @@ export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
     spawn: spawns[0] ?? facing(0, 0, 0),
     spawns,
     targets: [],
-    pickups: byTurns(plan.arms).map((arm) => ({
-      ...at(arm),
-      gives: FIRST[arm.slot - 2]!,
-    })),
+    pickups,
     kits: plan.kits?.map((kit) => ({ ...at(kit), gives: kit.gives })),
     props: propsIn(plan).map((prop) => ({
       ...prop,
@@ -770,6 +773,7 @@ export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
     ...(mood?.gravity === "low" ? LIGHT : {}),
     ...(mood?.weather === "sand" ? { storms: true as const } : {}),
     ...(plan.gadgets?.length ? { works: worksOf(plan, lattice) } : {}),
+    ...surprises,
   };
 }
 

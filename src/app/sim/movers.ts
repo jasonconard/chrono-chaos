@@ -1,4 +1,6 @@
 import { BODY } from "./collide";
+import { createCamera, createScreen } from "./screens";
+import { release } from "./turret";
 import type { Fighter } from "./fighter";
 import { trigger } from "./mines";
 import { nearby } from "./nearby";
@@ -60,12 +62,17 @@ const restOf = ({ kind, by }: MoverSpot): number =>
   kind === "platform" && by.length === 0 ? LIFT.pause : 0;
 
 /** Les mécanismes d'une partie, au repos ; chaque partie a les siens */
-export const createWorks = (spec: WorksSpec | undefined): Works | null =>
+export const createWorks = (
+  spec: WorksSpec | undefined,
+  online = false,
+): Works | null =>
   spec
     ? {
         spec,
         switches: spec.switches.map((spot) => ({ spot, on: false, left: 0 })),
         movers: spec.movers.map(moverOf),
+        screens: online ? [] : (spec.screens ?? []).map(createScreen),
+        cameras: online ? [] : (spec.cameras ?? []).map(createCamera),
       }
     : null;
 
@@ -74,6 +81,11 @@ export function resetWorks(works: Works | null): void {
   works?.movers.forEach((mover) => {
     Object.assign(mover, { goal: 0, want: 0, rest: restOf(mover.spot) });
     place(mover, 0);
+  });
+  works?.cameras.forEach((one) => (one.left = 0));
+  works?.screens.forEach((screen) => {
+    release(screen);
+    screen.cam = 0;
   });
 }
 
@@ -218,7 +230,7 @@ function stepDoor(world: World, at: number, dt: number, emit: Emit): void {
 function stepLift(world: World, at: number, dt: number, emit: Emit): void {
   const { works, mirror, fighters } = world;
   const mover = works!.movers[at]!;
-  const { spot, block } = mover;
+  const { spot } = mover;
   if (mover.k === mover.goal) {
     mover.rest = Math.max(0, mover.rest - dt);
     if (!mirror && mover.rest === 0) {

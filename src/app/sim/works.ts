@@ -1,4 +1,5 @@
 import type { Block, Room, Spot } from "./room";
+import type { Gun } from "./turret";
 
 /** L'univers dont un mécanisme prend l'allure */
 export type Style = Exclude<Room["id"], "hall" | "craft">;
@@ -53,6 +54,18 @@ export interface SpringSpot extends Point {
   readonly by: Wired;
 }
 
+/** Un ordinateur : la place devant, tournée vers l'écran, et les rangs de ses caméras */
+export interface ScreenSpot extends Spot {
+  readonly style: Style;
+  /** Vide : les premières de l'arène */
+  readonly cams: Wired;
+}
+
+/** Une caméra armée, accrochée à un mur ; `yaw` : vers où elle regarde */
+export interface CameraSpot extends Spot {
+  readonly style: Style;
+}
+
 /** Tous les mécanismes d'une arène */
 export interface WorksSpec {
   readonly switches: readonly SwitchSpot[];
@@ -61,6 +74,12 @@ export interface WorksSpec {
   readonly springs: readonly SpringSpot[];
   /** Ce qui éteint les circuits de lampes 1, 2 et 3 */
   readonly lamps: readonly [Wired, Wired, Wired];
+  /** Ce qui allume la tourelle, décroche le lustre et lâche le plafond piégé */
+  readonly turret?: Wired;
+  readonly lustre?: Wired;
+  readonly trap?: Wired;
+  readonly screens?: readonly ScreenSpot[];
+  readonly cameras?: readonly CameraSpot[];
 }
 
 /** Un déclencheur pendant une partie */
@@ -91,10 +110,28 @@ export interface Mover {
   rest: number;
 }
 
+/** Un ordinateur pendant une partie : qui y est assis, et ce qu'il regarde */
+export interface Screen extends Gun {
+  readonly spot: ScreenSpot;
+  /** Le rang de la caméra à l'écran, et vers où elle est tournée */
+  cam: number;
+  yaw: number;
+  pitch: number;
+}
+
+export interface Camera {
+  readonly spot: CameraSpot;
+  /** Cassée : le temps avant qu'elle revienne (s) */
+  left: number;
+}
+
 export interface Works {
   readonly spec: WorksSpec;
   readonly switches: readonly Switch[];
   readonly movers: readonly Mover[];
+  /** Vides en ligne : personne ne saurait qui est assis */
+  readonly screens: readonly Screen[];
+  readonly cameras: readonly Camera[];
 }
 
 /** Commandé : une dalle enfoncée suffit, les autres se contrarient deux à deux */

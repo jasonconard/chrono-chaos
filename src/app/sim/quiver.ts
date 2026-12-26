@@ -3,7 +3,7 @@ import { ARMS } from "./armory";
 import type { Fighter } from "./fighter";
 import type { ShotHit } from "./trace";
 import { BOW, WeaponDef } from "./weapon";
-import { manning } from "./turret";
+import { seated } from "./screens";
 import type { World, WorldEvent } from "./world";
 
 export const STUCK = {
@@ -111,7 +111,7 @@ export function gather(
       continue;
     }
     const who = world.fighters.find(
-      (f) => !f.feral && within(f, s) && !manning(world, f) && lacks(f, s.def),
+      (f) => !f.feral && within(f, s) && !seated(world, f) && lacks(f, s.def),
     );
     if (who) {
       s.left = 0;

@@ -3,7 +3,14 @@ import { Chandelier, LUSTRE } from "./chandelier";
 import { BODY } from "./collide";
 import type { Reign } from "./colossus";
 import type { Escort } from "./escort";
-import { crossing, curiosity, facesLeaf, linkAhead, tinker } from "./bot-works";
+import {
+  crossing,
+  curiosity,
+  facesLeaf,
+  jam,
+  linkAhead,
+  tinker,
+} from "./bot-works";
 import { busyHolding, callOf, dutyOf, lureOf, preyOf } from "./bot-quests";
 import type { Fighter } from "./fighter";
 import type { Bag } from "./heist";
@@ -452,12 +459,17 @@ function decide(
 function escape(
   bot: Fighter,
   brain: Brain,
-  { spot: { out: exit } }: Trap,
+  trap: Trap,
   around: Surroundings,
   dt: number,
   out: PlayerInput,
 ): void {
   const { path } = brain;
+  const { out: exit } = trap.spot;
+  if (!exit) {
+    jam(bot, trap, dt, out);
+    return;
+  }
   const last = path.at(-1);
   const { nav } = around;
   const goal = nav.near(exit.x, exit.y, exit.z);
@@ -1233,7 +1245,7 @@ function travel(
 
 /** La tourelle est libre, et l'envie lui prend d'y aller */
 function vacancy({ turret }: Surroundings, rng: Rng) {
-  if (!turret || turret.by || rng() > BOT.gunner) {
+  if (!turret?.live || turret.by || rng() > BOT.gunner) {
     return null;
   }
   const { x, y, z } = turret;

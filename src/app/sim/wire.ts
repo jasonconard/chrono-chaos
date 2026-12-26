@@ -321,6 +321,10 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "swap":
       // (l'arme en main est dans la pose)
       return null;
+    case "watch":
+    case "blind":
+      // (les ordinateurs sont hors service en ligne)
+      return null;
     case "loose":
       return ["loose", event.by.id, packArrow(event.arrow)];
     case "strike":

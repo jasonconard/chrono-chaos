@@ -31,7 +31,8 @@ export interface Notice {
 }
 
 /** Ce que fait le bouton d'action */
-type Hint = "Ouvrir" | "Fermer" | "Appuyer" | "Tourelle" | "Quitter";
+type Hint =
+  "Ouvrir" | "Fermer" | "Appuyer" | "Tourelle" | "Caméras" | "Quitter";
 
 /** Ce que le HUD sait du jeu. Envoyé seulement quand une valeur change. */
 export interface HudState {
