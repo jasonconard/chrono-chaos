@@ -170,3 +170,39 @@ export const CRIES = {
     ],
   },
 } as const satisfies Record<string, Voice>;
+
+interface Groan {
+  readonly rale: Clip;
+  readonly gag: Clip;
+  readonly cri?: Clip;
+}
+
+/** Les morts-vivants : un râle, un gag, et un cri avant d'attaquer */
+export const GROANS = {
+  suaire: { rale: [98.4337, 1.26], gag: [99.8137, 1.66] },
+  compost: {
+    rale: [101.5937, 1.26],
+    gag: [102.9737, 1.41],
+    cri: [104.5037, 1.06],
+  },
+  canape: {
+    rale: [105.6837, 1.26],
+    gag: [107.0637, 2.26],
+    cri: [109.4437, 0.96],
+  },
+  rogaton: {
+    rale: [110.5237, 1.26],
+    gag: [111.9037, 1.76],
+    cri: [113.7837, 1.9602],
+  },
+  demesure: {
+    rale: [115.864, 2.06],
+    gag: [118.044, 1.76],
+    cri: [119.924, 1.26],
+  },
+  girolle: {
+    rale: [121.304, 2.06],
+    gag: [123.484, 1.66],
+    cri: [125.264, 1.16],
+  },
+} as const satisfies Record<string, Groan>;

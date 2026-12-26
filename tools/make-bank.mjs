@@ -61,6 +61,16 @@ const CASTS = [
   "lass",
 ];
 
+/** Les voix des morts-vivants (tools/make-groans.mjs), choisies à l'écoute */
+const GROANS = {
+  suaire: { rale: "rale-3", gag: "gag" },
+  compost: { rale: "rale-3", gag: "gag", cri: "cri" },
+  canape: { rale: "rale-3", gag: "gag", cri: "cri" },
+  rogaton: { rale: "rale-3", gag: "gag", cri: "cri" },
+  demesure: { rale: "rale-2", gag: "gag", cri: "cri" },
+  girolle: { rale: "rale-2", gag: "gag", cri: "cri" },
+};
+
 /** De quoi amener la crête à 0,85 */
 const leveled = (data) =>
   0.85 / data.reduce((most, v) => Math.max(most, Math.abs(v)), 0);
@@ -136,6 +146,19 @@ const cries = Object.fromEntries(
   }),
 );
 
+// (à la fin : la place des autres sons ne change pas)
+const groans = Object.fromEntries(
+  Object.entries(GROANS).map(([who, takes]) => [
+    who,
+    Object.fromEntries(
+      Object.entries(takes).map(([kind, take]) => [
+        kind,
+        add(`morts/${who}-${take}`, [0, 3]),
+      ]),
+    ),
+  ]),
+);
+
 const input = Buffer.concat(pcm.map((part) => Buffer.from(part.buffer)));
 const done = spawnSync(
   "ffmpeg",
@@ -169,6 +192,15 @@ interface Voice {
 }
 
 export const CRIES = ${JSON.stringify(cries)} as const satisfies Record<string, Voice>;
+
+interface Groan {
+  readonly rale: Clip;
+  readonly gag: Clip;
+  readonly cri?: Clip;
+}
+
+/** Les morts-vivants : un râle, un gag, et un cri avant d'attaquer */
+export const GROANS = ${JSON.stringify(groans)} as const satisfies Record<string, Groan>;
 `,
 );
 console.log(`${at.toFixed(1)} s de sons`);

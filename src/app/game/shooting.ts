@@ -39,6 +39,7 @@ import { BeamsView } from "../render/beams-view";
 import { PebblesView } from "../render/pebbles-view";
 import { waveLine } from "./horde-news";
 import { ACID, AcidView } from "../render/acid-view";
+import { type GroanKind, GroanPace, throatOf } from "../audio/groans";
 import { PLASMA, PlasmaView, isPlasma } from "../render/plasma-view";
 import { Murk } from "../render/pools-view";
 import { PickupsView } from "../render/pickups-view";
@@ -185,6 +186,7 @@ export class Shooting {
   private readonly pebbles: PebblesView;
   private readonly plasma: PlasmaView;
   private readonly acid: AcidView | null;
+  private readonly groans = new GroanPace();
   private readonly beams = new BeamsView();
   private readonly bombs: BombsView;
   private readonly arc = new ArcView();
@@ -493,9 +495,9 @@ export class Shooting {
         this.sounds.play("growl");
         return this.say(waveLine(event));
       case "stunt":
-        return this.from(event.by, "growl", 0.7);
+        return this.groan(event.by, "cri");
       case "howl":
-        return this.from(event.by, "growl", 1.4, 30);
+        return this.from(event.by, "growl", 0.7, 30);
       case "spit":
         return this.from(event.by, "spit", 1.2);
       case "splat":
@@ -503,6 +505,7 @@ export class Shooting {
         this.effects.splat(event, ACID);
         return this.at(event, "fizz", 0.8);
       case "stumble":
+        this.groan(event.who, "gag");
         return this.from(event.who, "gag-leg", 0.7);
       case "calm":
         this.sounds.play("armor");
@@ -561,6 +564,7 @@ export class Shooting {
     this.hazards.update(dt, this.stage.camera);
     const peril = perilOf({ alive: me.alive, health: vigour(me) });
     this.sounds.breathe(voiceIn(me), this.world.match?.over ? 0 : peril);
+    this.mutter(dt);
     this.targets.update(ahead);
     this.troupe.update(dt, alpha, this.stage.camera);
     // (après les corps : le casque suit la tête)
@@ -811,6 +815,39 @@ export class Shooting {
   ): void {
     const { volume, pan } = this.heard(spot, reach);
     this.sounds.play(name, Math.min(1, volume * loud), pan);
+  }
+
+  /** Les morts-vivants qui approchent râlent chacun leur tour */
+  private mutter(dt: number): void {
+    const { siege, match, fighters } = this.world;
+    if (!siege || match?.over) {
+      return;
+    }
+    const next = this.groans.next(dt, () => {
+      const { x, z } = this.troupe.focus.body;
+      return fighters
+        .filter((one) => one.feral && one.alive && !one.stunt?.since)
+        .map(({ id, body }) => ({
+          id,
+          far: Math.hypot(body.x - x, body.z - z),
+        }));
+    });
+    const who = next && fighters.find(({ id }) => id === next.id);
+    if (who) {
+      this.groan(who, next.gag ? "gag" : "rale");
+    }
+  }
+
+  private groan(who: Fighter, kind: GroanKind): void {
+    if (!who.undead) {
+      return;
+    }
+    const { volume, pan } = this.heard(who.body, kind === "cri" ? 14 : 8);
+    const throat = throatOf(voiceIn(who), who.undead, who.id);
+    this.sounds.groan(who.id, throat, kind, volume, pan);
+    if (kind === "cri") {
+      this.groans.hush(1.8);
+    }
   }
 
   private boom({ x, y, z }: { x: number; y: number; z: number }): void {

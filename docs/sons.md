@@ -31,6 +31,7 @@ La clé Freesound va dans `.env.freesound` (`FREESOUND_API_KEY=…`), qui n'est 
 | Sons | Origine | Licence |
 | --- | --- | --- |
 | Cris, tir de revolver, claquement final du rechargement, coup sur la tête (`design/sounds/*.mp3`) | ElevenLabs, textes dans `tools/make-sounds.mjs` | Selon l'offre au moment de la création : **avec l'offre gratuite, pas d'usage commercial**, même en s'abonnant ensuite, et ElevenLabs à créditer |
+| Voix des morts-vivants (`design/sounds/morts/`) | Synthèse, `tools/make-groans.mjs` | Libre : tout est calculé ici |
 | Musiques des menus et des cartes (`design/music/`) | Composée et calculée par `tools/make-music.mjs` | À nous |
 | Ambiance des cartes (`design/sounds/air/`), sauf les sons enregistrés listés ici | Calculée par `tools/make-ambience.mjs` | À nous |
 | Cheval (`design/sounds/freesound/cheval-269571.mp3`) | Freesound, « horse neigh shortened.wav » de shadoWisp, https://freesound.org/s/269571/, pris le 23 décembre 2026 | CC0 : usage libre, sans crédit |
@@ -60,3 +61,10 @@ La clé Freesound va dans `.env.freesound` (`FREESOUND_API_KEY=…`), qui n'est 
 Pour chaque son de Freesound gardé, ajouter une ligne : fichier, titre, auteur, lien, licence, date.
 
 À relire avant une sortie commerciale : la licence de Stability AI, et les conditions de l'API Freesound, dont l'usage commercial se négocie avec eux.
+
+## Les voix des morts-vivants
+
+- Chacun des six a un râle, un gag (hoquet, rot, bâillement, gargarisme, ricanement, bulles) et un cri d'attaque, choisis à l'écoute le 26 décembre 2026. Mademoiselle Suaire n'a pas de cri : elle râle avant de foncer.
+- Dans la Horde, un seul râle à la fois, surtout le plus proche ; un sur quatre est un gag, et tomber aussi (`src/app/audio/groans.ts`). Le cri accompagne le geste d'un atout. Leur volume suit le réglage des cris.
+- Un mort-vivant créé emprunte la voix d'un des six de son espèce.
+- Les refaire : `node tools/make-groans.mjs`, puis `node tools/listen.mjs morts` pour écouter, et `node tools/make-bank.mjs` pour les mettre dans le jeu.

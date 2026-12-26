@@ -9,6 +9,7 @@ import { SCENERY } from "./scenery";
 import { CryPace } from "./cry-pace";
 import { BREATHS, Clip, EFFECTS, RELOAD, WHIZZES } from "./bank";
 import { voiceOf } from "./voices";
+import { type GroanKind, type Throat, groanOf } from "./groans";
 import { REACTION_SOUNDS, type ReactionSound } from "./reaction-sounds";
 import { type Part, WORKS_SOUNDS, type WorksSound } from "./works-sounds";
 
@@ -114,6 +115,11 @@ type Made = WorksSound | ReactionSound;
 const MADE: Readonly<Record<Made, readonly Part[]>> = {
   ...WORKS_SOUNDS,
   ...REACTION_SOUNDS,
+};
+
+/** Force de chaque voix de mort-vivant, sous les cris des vivants */
+const GROAN: Readonly<Record<GroanKind, number>> = {
+  ...{ rale: 0.2, gag: 0.22, cri: 0.28 },
 };
 
 export type SoundName = Simple | Made | `gag-${Zone}` | `fall-${Zone}`;
@@ -350,6 +356,16 @@ export class Sounds {
       notes.forEach((note) => note.stop(now + 1));
       this.humming = null;
     }
+  }
+
+  /** La voix d'un mort-vivant (groans.ts) ; elle coupe la précédente du même */
+  groan(who: number, throat: Throat, kind: GroanKind, volume = 1, pan = 0) {
+    if (!this.route(volume, pan, this.cries)) {
+      return;
+    }
+    this.shouts.get(who)?.source?.stop();
+    const source = this.clip(groanOf(throat, kind), GROAN[kind]);
+    this.shouts.set(who, { index: -1, source });
   }
 
   dispose(): void {
