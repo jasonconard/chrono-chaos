@@ -1,7 +1,13 @@
 import { BufferAttribute, BufferGeometry } from "three/webgpu";
 import { describe, expect, it } from "vitest";
-import { DRAWN, placeOf } from "./airs";
-import { type FaceSheet, flatten, paintFlat, shutters } from "./flat-face";
+import { DRAWN, MOVES, placeOf } from "./airs";
+import {
+  type FaceSheet,
+  flatten,
+  mouthOnly,
+  movesOf,
+  paintFlat,
+} from "./flat-face";
 
 const COLUMNS = 21;
 const ROWS = 31;
@@ -173,16 +179,33 @@ describe("paintFlat", () => {
   });
 });
 
-describe("shutters", () => {
-  it("ferme chaque œil de son côté, et rien d'autre", () => {
+describe("movesOf", () => {
+  it("range chaque geste à sa place, et laisse le reste immobile", () => {
     const geometry = mesh();
-    // (le bord gauche du visage, puis le droit)
-    const [one, two] = [0, COLUMNS - 1];
-    const lids = { globes: [one, 1, two, 1], ferme: [1, -200, 3, 4, -500, 6] };
-    const [left, right] = shutters(geometry, lids);
-    expect(left[one * 3 + 1]).toBeCloseTo(-0.02);
-    expect(right[two * 3 + 1]).toBeCloseTo(-0.05);
-    expect(left.filter(Boolean)).toHaveLength(3);
-    expect(right.filter(Boolean)).toHaveLength(3);
+    const moves = movesOf(geometry, {
+      jaw: { sommets: [2, 1, 9, 2], ecarts: [1, -200, 3, 4, 5, 6, 0, 0, 7] },
+      gaze: { sommets: [4, 1], ecarts: [30, 0, 0] },
+    });
+    expect(moves).toHaveLength(MOVES.length);
+    const jaw = moves[MOVES.indexOf("jaw")]!;
+    expect(jaw[2 * 3 + 1]).toBeCloseTo(-0.02);
+    expect(jaw[10 * 3 + 2]).toBeCloseTo(0.0007);
+    expect(jaw.filter(Boolean)).toHaveLength(7);
+    expect(moves[MOVES.indexOf("gaze")]![4 * 3]).toBeCloseTo(0.003);
+    expect(moves[MOVES.indexOf("lidL")]!.some(Boolean)).toBe(false);
+  });
+});
+
+describe("mouthOnly", () => {
+  it("fait vivre la bouche peinte, sans toucher aux yeux ni au front", () => {
+    const { bouche, tete, peau } = sheet;
+    const face = flatten(
+      mesh(),
+      mouthOnly({ gestes: {}, bouche, tete, peau })!,
+    );
+    const row = (z: number) => Math.round((z - 1.64) / 0.006);
+    expect(face.alive[row(1.677) * COLUMNS + 10]).toBe(1);
+    expect(face.alive[row(1.75) * COLUMNS + 10]).toBe(0);
+    expect(mouthOnly({ gestes: {} })).toBeNull();
   });
 });

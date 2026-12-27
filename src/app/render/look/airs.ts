@@ -43,6 +43,9 @@ export const AIRS = [
   ...(["smileL", "smileR", "jaw"] as const),
 ] as const;
 export type Air = (typeof AIRS)[number];
+/** Des yeux en globe roulent pour de vrai : leur regard est un mouvement de plus */
+export const MOVES = [...AIRS, "gaze"] as const;
+export type Move = (typeof MOVES)[number];
 
 /** Le dessin d'un visage : 1800 pixels par mètre, son milieu et son haut (parts_visage.py) */
 export const DRAWN = { size: 512, scale: 1800, middle: 256, top: 32 } as const;

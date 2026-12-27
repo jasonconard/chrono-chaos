@@ -3,6 +3,8 @@ import {
   DRAWN,
   type EyeTrace,
   type MouthTrace,
+  type Move,
+  MOVES,
   placeOf,
   type Posed,
   TOP,
@@ -23,29 +25,53 @@ export interface FaceSheet {
   readonly cils: readonly number[];
 }
 
-/** Les paupières d'yeux en globe (robots, animaux…) : leurs sommets, et ce qui les ferme (x, y, z, en dixièmes de millimètre) */
-export interface LidSheet {
-  readonly globes: readonly number[];
-  readonly ferme: readonly number[];
+/** Ce qu'un air déplace : des sommets, par suites, et leur écart (x, y, z, en dixièmes de millimètre) */
+interface Geste {
+  readonly sommets: readonly number[];
+  readonly ecarts: readonly number[];
+}
+export type Gestes = Readonly<Partial<Record<Move, Geste>>>;
+
+/** Une tête de robot, d'animal ou d'alien : des volumes qui bougent, et parfois une bouche peinte (design/roster/gestes.py) */
+export interface SolidSheet extends Partial<
+  Pick<FaceSheet, "bouche" | "tete" | "peau">
+> {
+  readonly gestes: Gestes;
 }
 
-/** Les deux déplacements qui ferment l'œil droit et l'œil gauche du personnage : à gauche de l'écran, puis à droite */
-export function shutters(
+/** Les déplacements de tous les sommets, un tableau par mouvement (MOVES) */
+export function movesOf(
   mesh: BufferGeometry,
-  { globes, ferme }: LidSheet,
-): readonly [Float32Array, Float32Array] {
-  const spot = mesh.attributes["position"]!;
-  const sides = [
-    new Float32Array(spot.count * 3),
-    new Float32Array(spot.count * 3),
-  ] as const;
-  listed(globes).forEach((at, i) => {
-    const side = sides[spot.getX(at) < 0 ? 0 : 1];
-    for (let axis = 0; axis < 3; axis++) {
-      side[at * 3 + axis] = ferme[i * 3 + axis]! / 10_000;
-    }
+  gestes: Gestes,
+): readonly Float32Array[] {
+  const { count } = mesh.attributes["position"]!;
+  return MOVES.map((move) => {
+    const all = new Float32Array(count * 3);
+    const { sommets, ecarts } = gestes[move] ?? { sommets: [], ecarts: [] };
+    listed(sommets).forEach((at, i) => {
+      for (let axis = 0; axis < 3; axis++) {
+        all[at * 3 + axis] = ecarts[i * 3 + axis]! / 10_000;
+      }
+    });
+    return all;
   });
-  return sides;
+}
+
+/** Loin de tout : ni œil ni sourcil dans le dessin */
+const NOWHERE = 9;
+const NO_EYE: EyeTrace = {
+  ...{ ox: NOWHERE, oz: 1.8, ow: 0.001, oh: 0, cap: 0, ob: 0, tilt: 0 },
+};
+
+/** La fiche d'une bouche peinte, sur une tête dont les yeux sont en volume ; nulle s'il n'y en a pas */
+export function mouthOnly(sheet: SolidSheet): FaceSheet | null {
+  const { bouche, tete, peau } = sheet;
+  return bouche && tete && peau
+    ? {
+        ...{ oeil: NO_EYE, sourcils: NOWHERE, poses: [], cils: [] },
+        ...{ bouche, tete, peau },
+      }
+    : null;
 }
 
 /** Un visage remis à plat : comme ceux du créateur, prêt pour airs.ts */
@@ -66,6 +92,8 @@ const MIDDLE = 0.03;
 const UNROLL = 1.5;
 /** Ce qui bouge : du menton aux sourcils, sans les tempes (m) */
 const ALIVE = { side: 0.078, under: 0.03, over: 0.028 } as const;
+/** Une bouche seule ne vit pas plus haut (m) */
+const LIPS = 0.045;
 
 function listed(runs: readonly number[]): number[] {
   const all: number[] = [];
@@ -96,7 +124,9 @@ export function flatten(mesh: BufferGeometry, sheet: FaceSheet): FlatFace {
   const alive = new Uint8Array(skin.length);
   const [bottom, top] = [
     sheet.bouche.mz - ALIVE.under,
-    sheet.sourcils + ALIVE.over,
+    sheet.sourcils < NOWHERE
+      ? sheet.sourcils + ALIVE.over
+      : sheet.bouche.mz + LIPS,
   ];
   skin.forEach((at, i) => {
     const { x, z } = drawn(at);

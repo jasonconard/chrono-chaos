@@ -14,15 +14,16 @@ import { airsOf, DRAWN, GROWN, type Traces } from "./airs";
 import {
   type FaceSheet,
   flatten,
-  type LidSheet,
+  mouthOnly,
+  movesOf,
   paintFlat,
   type Picture,
-  shutters,
+  type SolidSheet,
 } from "./flat-face";
-import { LiveFace, LiveLids, type Showing } from "./live-face";
-import { dials, livingSkin } from "./skin";
+import { LiveFace, type Showing } from "./live-face";
+import { type Dials, dials, livingSkin } from "./skin";
 
-type Sheet = FaceSheet | LidSheet;
+type Sheet = FaceSheet | SolidSheet;
 type Sheets = Readonly<Partial<Record<CastId, Sheet>>>;
 
 let sheets: Promise<Sheets> | null = null;
@@ -54,20 +55,37 @@ export async function wake(
 
 export function liven(root: Object3D, sheet: Sheet): Showing {
   const mesh = root.getObjectByProperty("isSkinnedMesh", true) as SkinnedMesh;
-  return "globes" in sheet ? hinge(mesh, sheet) : unfold(mesh, sheet);
+  return "gestes" in sheet ? stir(mesh, sheet) : unfold(mesh, sheet);
 }
 
-function hinge(mesh: SkinnedMesh, sheet: LidSheet): LiveLids {
+/** Des volumes qui bougent, par-dessus une bouche peinte s'il y en a une */
+function stir(mesh: SkinnedMesh, sheet: SolidSheet): LiveFace {
   const { geometry } = mesh;
-  geometry.morphAttributes.position = shutters(geometry, sheet).map(
-    (side) => new BufferAttribute(side, 3),
+  const flat = mouthOnly(sheet);
+  const knobs = flat ? unwrap(mesh, flat) : null;
+  const painted = geometry.morphAttributes.position ?? [];
+  geometry.morphAttributes.position = movesOf(geometry, sheet.gestes).map(
+    (own, k) => {
+      const skin = painted[k]?.array;
+      return new BufferAttribute(
+        skin ? own.map((by, i) => by + skin[i]!) : own,
+        3,
+      );
+    },
   );
   geometry.morphTargetsRelative = true;
   mesh.updateMorphTargets();
-  return new LiveLids(mesh.morphTargetInfluences!);
+  return new LiveFace(mesh.morphTargetInfluences!, knobs);
 }
 
 function unfold(mesh: SkinnedMesh, sheet: FaceSheet): LiveFace {
+  const knobs = unwrap(mesh, sheet);
+  mesh.updateMorphTargets();
+  return new LiveFace(mesh.morphTargetInfluences!, knobs);
+}
+
+/** Donne au personnage une peau qui vit, et rend de quoi la régler */
+function unwrap(mesh: SkinnedMesh, sheet: FaceSheet): Dials {
   const { geometry } = mesh;
   const plain = mesh.material as MeshPhysicalMaterial;
   const face = flatten(geometry, sheet);
@@ -97,7 +115,6 @@ function unfold(mesh: SkinnedMesh, sheet: FaceSheet): LiveFace {
     back(part, 3, (big * scale) / GROWN),
   );
   geometry.morphTargetsRelative = true;
-  mesh.updateMorphTargets();
 
   const { size } = DRAWN;
   const map = plain.map!;
@@ -121,7 +138,7 @@ function unfold(mesh: SkinnedMesh, sheet: FaceSheet): LiveFace {
   plain.dispose();
   // (rangée dans la matière : elle part avec elle, voir dispose.ts)
   mesh.material = Object.assign(living, { flat });
-  return new LiveFace(mesh.morphTargetInfluences!, knobs);
+  return knobs;
 }
 
 function pixelsOf(map: Texture): Picture {

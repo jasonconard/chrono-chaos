@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 import sheets from "../../../assets/cast/visages.json";
 import { CASTS } from "../../sim/cast";
-import type { FaceSheet, LidSheet } from "./flat-face";
+import { MOVES } from "./airs";
+import type { FaceSheet, SolidSheet } from "./flat-face";
 
 const all = Object.entries(sheets) as unknown as [
   string,
-  FaceSheet | LidSheet,
+  FaceSheet | SolidSheet,
 ][];
 const skins = all.filter((one): one is [string, FaceSheet] => "oeil" in one[1]);
-const lids = all.filter((one): one is [string, LidSheet] => "globes" in one[1]);
+const solid = all.filter(
+  (one): one is [string, SolidSheet] => "gestes" in one[1],
+);
 
 describe("les fiches des visages de la troupe", () => {
   it("sont toutes celles d'un personnage du jeu", () => {
@@ -27,12 +30,32 @@ describe("les fiches des visages de la troupe", () => {
     expect(sheet.peau.length % 2).toBe(0);
   });
 
-  it.each(lids)("%s : ses deux paupières se ferment", (_, sheet) => {
-    const { globes, ferme } = sheet;
-    const count = globes.reduce((sum, one, i) => sum + (i % 2 ? one : 0), 0);
-    expect(ferme).toHaveLength(count * 3);
-    // (vers le bas, de quelques centimètres au plus)
-    expect(Math.min(...ferme)).toBeLessThan(-100);
-    expect(Math.max(...ferme.map(Math.abs))).toBeLessThan(1200);
+  it("ont toutes les têtes de la troupe", () => {
+    expect(all.map(([id]) => id).sort()).toEqual([...CASTS].sort());
   });
+
+  it.each(solid)("%s : des gestes connus, et mesurés", (_, { gestes }) => {
+    expect(Object.keys(gestes).length).toBeGreaterThan(4);
+    for (const [move, geste] of Object.entries(gestes)) {
+      expect(MOVES).toContain(move);
+      const { sommets, ecarts } = geste;
+      const count = sommets.reduce((sum, one, i) => sum + (i % 2 ? one : 0), 0);
+      expect(ecarts).toHaveLength(count * 3);
+      // (quelques centimètres au plus, sauf le bout des antennes)
+      expect(Math.max(...ecarts.map(Math.abs))).toBeLessThan(1200);
+    }
+  });
+
+  it.each(solid)("%s : regarde de côté et ouvre la bouche", (_, sheet) => {
+    expect(sheet.gestes.gaze).toBeDefined();
+    expect(sheet.gestes.jaw ?? sheet.bouche).toBeDefined();
+  });
+
+  it.each(solid)(
+    "%s : une bouche peinte a sa peau et son échelle",
+    (_, sheet) => {
+      expect(!!sheet.peau).toBe(!!sheet.bouche);
+      expect(!!sheet.tete).toBe(!!sheet.bouche);
+    },
+  );
 });

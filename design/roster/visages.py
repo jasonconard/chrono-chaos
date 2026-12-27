@@ -5,7 +5,7 @@ Blender -b --factory-startup -P visages.py -- <id>... seulement ceux-la, les aut
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import ast,struct,importlib
 from tslib import *
-import visage as V_
+import visage as V_, gestes as GE
 sys.path.insert(0,os.path.join(OUT,'chars'))
 JEU=os.path.join(OUT,'..','..','src','assets','cast'); FICHIER=os.path.join(JEU,'visages.json')
 # les humains ; ni robots, ni animaux, ni aliens. Les masques : plus tard
@@ -41,10 +41,11 @@ def fiche(cid,mod):
     return dict(ox=.034,oz=1.760,ow=ew,oh=h,cap=h,ob=eh*.80,tilt=.10*ew),b,1,0
 # lunettes, micros, visieres, jugulaires : ils tiennent au casque, pas a la peau
 RAIDES={'dark','joint','steel','cyan','cap','black'}
-# yeux en globe, paupiere en volume (menagerie.oeil) : ils clignent, sans plus
+# robots, animaux, aliens : des volumes qui bougent (gestes.py). Ceux-ci ont des yeux en globe sous une paupiere (menagerie.oeil)
 GLOBES=['barbotin','broutille','cabriole','cagouille','coprin','firmin','hortense','piquant','ramier','soupape','thermidor','vrac']
+SANS_PAUPIERES=['brutus','planton','toner','xzirr']
 def globes(cid):
-    """la demi-coque de chaque paupiere se referme tout autour de son globe : l'ecart de chaque sommet, en dixiemes de millimetre"""
+    """la demi-coque de chaque paupiere se referme tout autour de son globe : l'ecart de chaque sommet ; puis les gestes de sa tete, en dixiemes de millimetre"""
     mod=importlib.import_module(cid); b=Body(mod.K); W=[]; vrai=b.loft
     def loft(pid,rings,*a,**k):
         i=len(b.v); vrai(pid,rings,*a,**k); R=[[V(p) for p in r] for r in rings]; n=len(R[0])
@@ -56,13 +57,20 @@ def globes(cid):
             k=(r[0]-r[-1]).dot(U_)/(2*U_.length_squared); u=U_*k; w=W_*k; c=r[m]-u*math.cos(t(m))-w*math.sin(t(m)); F+=[c+u*math.cos(p)+w*math.sin(p) for p in((t(j)-math.pi/2)*1.985+math.pi/2 for j in range(n))]
         g=[p for r in R for p in r]; assert max((V(b.v[i+j])-p).length for j,p in enumerate(g))<1e-5
         W.extend((i+j,F[j]-p) for j,p in enumerate(g))
-    b.loft=loft; mod.build(b); W=dict(W); k_=mod.K.scale; G=glb(cid); from mathutils.kdtree import KDTree
-    t=KDTree(len(b.v)); [t.insert(V(p)*k_,i) for i,p in enumerate(b.v)]; t.balance(); D={}
-    for i,g in enumerate(G):
-        c=[q[1] for q in t.find_n(g,4) if q[2]<2e-4 and q[1] in W]
-        if c: D[i]=W[c[0]]*k_
-    if len(D)<.9*len(W): print('PAUPIERES PERDUES',cid,len(W),len(D)); return None
-    print('GLOBES',cid,len(W),len(D)); return dict(globes=suites(D),ferme=[round(x*1e4) for i in sorted(D) for x in(D[i].x,D[i].z,-D[i].y)])
+    b.loft=loft; mod.build(b); b.loft=vrai; t=GE.Tete(b,morceaux(b)); t.axe=getattr(mod,'QG',(0,-1,0))
+    for i,d in W: t.G.setdefault('lidR' if b.v[i][0]>0 else 'lidL',{})[i]=np.array(tuple(d))
+    if cid not in SANS_PAUPIERES: t.ecarquille(); t.regard(t.prend('verre' if cid=='soupape' else 'oeil'),dict(vrac=14,soupape=10).get(cid,12),.18 if cid=='soupape' else .30)
+    getattr(GE,cid)(t); k_=mod.K.scale; G=glb(cid); from mathutils.kdtree import KDTree
+    a=KDTree(len(b.v)); [a.insert(V(p)*k_,i) for i,p in enumerate(b.v)]; a.balance(); pres=[[q[1] for q in a.find_n(g,4) if q[2]<2e-4] for g in G]; o={}
+    def places(M): return {i:c[0] for i,q in enumerate(pres) if (c:=[k for k in q if k in M])}
+    for air,g in t.G.items():
+        g={i:d for i,d in g.items() if np.abs(d).max()>5e-5}; D=places(g)
+        seuls=len({tuple(np.round(t.P[i],4)) for i in g})   # (deux pieces peuvent partager un bord)
+        if len({tuple(np.round(t.P[i],4)) for i in D.values()})<.9*seuls: print('GESTE PERDU',cid,air,seuls,len(D)); return None
+        o[air]=dict(sommets=suites(D),ecarts=[round(x*k_*1e4) for i in sorted(D) for x in(g[D[i]][0],g[D[i]][2],-g[D[i]][1])])
+    r=dict(gestes=o)
+    if cid in GE.BOUCHES: m,tete,q=GE.bouche(cid,t); r.update(bouche=m,tete=[*tete,k_],peau=suites(places(set(q))))
+    print('GESTES',cid,{k:len(g['ecarts'])//3 for k,g in o.items()},'peau',sum(r.get('peau',[])[1::2])); return r
 def morceaux(b):
     """les pieces d'un seul tenant : (matiere, sommets)"""
     q=list(range(len(b.v)))
@@ -122,8 +130,8 @@ def lire(cid):
     a=lambda q:{k:round(v,5) for k,v in q.items()}
     return dict(oeil=a(oeil),bouche=a(bouche),tete=[big,low,k_],sourcils=round(sourcils(cid,oeil),4),**{r:suites(s) for r,s in D.items()})
 if __name__=='__main__':
-    ids=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else HUMAINS+GLOBES; J=json.load(open(FICHIER)) if os.path.exists(FICHIER) else {}
+    ids=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else HUMAINS+GLOBES+SANS_PAUPIERES; J=json.load(open(FICHIER)) if os.path.exists(FICHIER) else {}
     for cid in ids:
-        q=globes(cid) if cid in GLOBES else lire(cid)
+        q=globes(cid) if cid in GLOBES+SANS_PAUPIERES else lire(cid)
         if q: J[cid]=q
     open(FICHIER,'w').write('{\n'+',\n'.join(json.dumps(k)+':'+json.dumps(J[k],separators=(',',':')) for k in sorted(J))+'\n}\n'); print('FICHIER',len(J),os.path.getsize(FICHIER)//1024,'Ko')

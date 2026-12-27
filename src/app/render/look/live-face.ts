@@ -4,7 +4,7 @@ import {
   type SkinnedMesh,
 } from "three/webgpu";
 import type { Face } from "../../sim/expression";
-import { type Air, AIRS, airsOf, type Posed, type Traces } from "./airs";
+import { airsOf, type Move, MOVES, type Posed, type Traces } from "./airs";
 import type { Size } from "./catalog";
 import type { Piece } from "./fuse";
 import { type Dials, dials, livingSkin } from "./skin";
@@ -19,14 +19,18 @@ export interface Showing {
 export class LiveFace implements Showing {
   constructor(
     private readonly influences: number[],
-    private readonly knobs: Dials,
+    /** Ce qui se dessine sur la peau ; nul si tout est en volume */
+    private readonly knobs: Dials | null,
   ) {}
 
   /** À chaque image ; n'alloue rien */
   show(face: Readonly<Face>): void {
     const { influences, knobs } = this;
-    for (let i = 0; i < AIRS.length; i++) {
-      influences[i] = amount(AIRS[i]!, face);
+    for (let i = 0; i < influences.length; i++) {
+      influences[i] = amount(MOVES[i]!, face);
+    }
+    if (!knobs) {
+      return;
     }
     knobs.lidL.value = face.lidL;
     knobs.lidR.value = face.lidR;
@@ -38,18 +42,8 @@ export class LiveFace implements Showing {
   }
 }
 
-/** Des yeux en globe : leurs paupières se ferment, et c'est tout */
-export class LiveLids implements Showing {
-  constructor(private readonly influences: number[]) {}
-
-  show({ lidL, lidR }: Readonly<Face>): void {
-    this.influences[0] = Math.max(0, lidL);
-    this.influences[1] = Math.max(0, lidR);
-  }
-}
-
 /** Les cils ont deux mouvements : fermer un œil, ou écarquiller les deux */
-function amount(air: Air, face: Readonly<Face>): number {
+function amount(air: Move, face: Readonly<Face>): number {
   if (air === "wide") {
     return Math.max(0, -face.lidL, -face.lidR);
   }
