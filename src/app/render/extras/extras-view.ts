@@ -8,7 +8,7 @@ import { People } from "./people";
 import { Wardrobe } from "./wardrobe";
 
 interface Setting {
-  /** La lumière de la carte, pour les bêtes ; les gens n'ont que le jour, comme nous */
+  /** La lumière de la carte : les lampes éclairent aussi les figurants */
   readonly glow?: Glow;
   /** Les murs : par où un oiseau effrayé peut s'en aller */
   readonly blocks?: readonly Block[];
@@ -39,7 +39,7 @@ export class ExtrasView {
     private readonly wardrobe: Wardrobe,
     { glow, blocks, wake = () => undefined }: Setting = {},
   ) {
-    this.people = new People((id) => wardrobe.role(id));
+    this.people = new People((id) => wardrobe.role(id), glow);
     this.herd = new Herd(glow, blocks);
     this.wake = wake;
     this.root.add(this.people.root, this.herd.root);
@@ -67,6 +67,7 @@ export class ExtrasView {
 
   /** La lumière de la carte vient d'être refaite */
   soak(nearby: Glow["nearby"]): void {
+    this.people.soak(nearby);
     this.herd.soak(nearby);
   }
 

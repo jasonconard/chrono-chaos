@@ -20,7 +20,7 @@ export class LiveFace implements Showing {
   constructor(
     private readonly influences: number[],
     /** Ce qui se dessine sur la peau ; nul si tout est en volume */
-    private readonly knobs: Dials | null,
+    readonly knobs: Dials | null,
   ) {}
 
   /** À chaque image ; n'alloue rien */

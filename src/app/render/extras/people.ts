@@ -14,8 +14,12 @@ import type { Extra } from "../../craft/extras-at";
 import type { Nerves } from "../../craft/startle";
 import type { CastId } from "../../sim/cast";
 import { GESTES, Idles } from "../../sim/idles";
+import { Expression } from "../../sim/expression";
 import { createRng } from "../../sim/rng";
 import { forget } from "../dispose";
+import { LiveFace } from "../look/live-face";
+import type { Glow } from "../works/matter";
+import { lampLit, type Presence, present, soak } from "./presence";
 import { lean, postureOf, wear } from "./reel";
 import { bonesIn } from "./rehearse";
 import type { Role } from "./wardrobe";
@@ -29,6 +33,12 @@ const NEAR = 14;
 const FAR = 32;
 const SOME = 1 / 24;
 const RARE = 1 / 8;
+
+/** Il suit des yeux qui passe aussi près (m), et devant lui ; à fond, l'œil est tourné d'autant (rad) */
+const NOTICED = 7;
+const ASIDE = 0.8;
+/** La lumière qu'il reçoit : celle de sa poitrine (m) */
+const CHEST = 1.2;
 
 const soft = (t: number): number => {
   const u = Math.min(1, Math.max(0, t));
@@ -47,12 +57,21 @@ class Actor {
   private readonly next: Float32Array;
   private time: number;
   rank = 0;
+  /** Son visage, sa lumière */
+  private readonly own: Presence[] = [];
+  private readonly shown: LiveFace[] = [];
+  private readonly mood: Expression;
+  private matter: Material;
+  private scared = false;
+  private aside: number | null = null;
+  private gaze = 0;
+  private geste: string | null = null;
   /** Le temps passé depuis qu'on l'a bougé (s) */
   private owed = 0;
 
   constructor(
     readonly id: CastId,
-    private readonly role: Role,
+    readonly role: Role,
     seed: number,
   ) {
     const { model, repertoire } = role;
@@ -61,6 +80,7 @@ class Actor {
     body.traverse((object) => {
       if (object instanceof Mesh) {
         this.meshes.push(object);
+        this.own.push(present(object));
         object.castShadow = true;
       }
       if (object instanceof SkinnedMesh) {
@@ -75,6 +95,14 @@ class Actor {
     const rng = createRng(1 + seed * 7919);
     this.time = rng() * 12;
     this.idles = new Idles(rng, [...repertoire.gestes.keys()]);
+    this.mood = new Expression(rng);
+    this.matter = role.matter;
+    if (role.alive) {
+      for (const mesh of this.meshes) {
+        this.shown.push(new LiveFace(mesh.morphTargetInfluences ?? [], null));
+      }
+      this.own.forEach((one) => (one.face = this.mood.face));
+    }
     this.act(0);
   }
 
@@ -84,6 +112,20 @@ class Actor {
     this.root.position.set(x, y, z);
     this.root.rotation.y = turn;
     this.root.scale.setScalar(scale);
+  }
+
+  /** Éclairé comme le décor autour de lui */
+  light(matter: Material, nearby: Glow["nearby"]): void {
+    this.matter = matter;
+    this.meshes.forEach((mesh) => (mesh.material = matter));
+    const { x, y, z } = this.root.position;
+    const at = { x, y: y + CHEST * this.root.scale.y, z };
+    this.own.forEach((one) => soak(one, nearby, at));
+  }
+
+  /** `aside` : où est celui qui passe, d'un côté ou de l'autre (rad) ; nul : personne à regarder */
+  watch(aside: number | null): void {
+    this.aside = aside;
   }
 
   /** `every` : on ne le bouge pas plus souvent (s) ; `fear` : de 0, tranquille, à 1 */
@@ -103,8 +145,7 @@ class Actor {
 
   /** Dans l'ombre de l'étage regardé, ou non */
   dim(on: boolean): void {
-    const { matter, dim } = this.role;
-    const worn: Material = on ? dim : matter;
+    const worn = on ? this.role.dim : this.matter;
     this.meshes.forEach((mesh) => (mesh.material = worn));
   }
 
@@ -138,6 +179,35 @@ class Actor {
       lean(now, next, fear);
     }
     wear(now, this.bones, this.hips);
+    if (this.shown.length > 0) {
+      this.look(dt, fear, geste);
+    }
+  }
+
+  /** Il cligne, regarde qui passe, bâille pour de vrai, et s'effraie */
+  private look(dt: number, fear: number, geste: string | null): void {
+    const { mood, shown, aside } = this;
+    const scared = fear > 0;
+    if (scared !== this.scared) {
+      this.scared = scared;
+      mood.feel(scared ? "surprise" : "neutre");
+    }
+    if (geste !== this.geste) {
+      this.geste = geste;
+      const air = geste === "bailler" ? "dormeur" : "joie";
+      if (!scared && (geste === "bailler" || geste === "saluer")) {
+        mood.feel(air, GESTES[geste].time - 2 * GLIDE);
+      }
+    }
+    mood.update(dt);
+    if (aside !== null) {
+      const to = Math.max(-1, Math.min(1, aside / ASIDE));
+      this.gaze += (to - this.gaze) * Math.min(1, dt * 9);
+      mood.face.gaze = this.gaze;
+    } else {
+      this.gaze = mood.face.gaze;
+    }
+    shown.forEach((face) => face.show(mood.face));
   }
 }
 
@@ -148,7 +218,16 @@ export class People {
   private readonly ahead = new Vector3();
   private readonly gap = new Vector3();
 
-  constructor(private readonly role: (id: CastId) => Role | null) {}
+  /** Les matières éclairées par les lampes, une par personnage */
+  private readonly lit = new Map<Role, Material>();
+  private nearby: Glow["nearby"] | null;
+
+  constructor(
+    private readonly role: (id: CastId) => Role | null,
+    private readonly glow?: Glow,
+  ) {
+    this.nearby = glow?.nearby ?? null;
+  }
 
   /** Les gens de cette liste ; un corps déjà là sert à celui qui lui ressemble */
   show(all: readonly Extra[]): void {
@@ -169,6 +248,27 @@ export class People {
       return actor;
     });
     spare.forEach((actor) => actor.dispose());
+    if (this.nearby) {
+      this.soak(this.nearby);
+    }
+  }
+
+  /** La lumière de la carte, à la place de chacun ; à redonner quand elle change */
+  soak(nearby: Glow["nearby"]): void {
+    const { glow, lit } = this;
+    this.nearby = nearby;
+    if (!glow) {
+      return;
+    }
+    for (const actor of this.actors) {
+      const { role } = actor;
+      let matter = lit.get(role);
+      if (!matter) {
+        matter = lampLit(role.matter, glow);
+        lit.set(role, matter);
+      }
+      actor.light(matter, nearby);
+    }
   }
 
   /** `nerves` : ceux de la liste reçue par `show` ; sans eux, rien ne leur fait peur */
@@ -184,6 +284,11 @@ export class People {
         actor.shade(far < SHADE);
         const behind = gap.dot(ahead) < -1.5;
         every = behind || far > FAR ? RARE : far > NEAR ? SOME : 0;
+        const { y } = actor.root.rotation;
+        const toward = Math.atan2(-gap.x, -gap.z) - y;
+        const aside = Math.atan2(Math.sin(toward), Math.cos(toward));
+        const seen = far < NOTICED && Math.abs(aside) < Math.PI / 2;
+        actor.watch(seen ? aside : null);
       }
       actor.update(dt, nerves ? nerves.fear(actor.rank) : 0, every);
     }
@@ -201,6 +306,8 @@ export class People {
   dispose(): void {
     this.actors.forEach((actor) => actor.dispose());
     this.actors = [];
+    this.lit.forEach((matter) => matter.dispose());
+    this.lit.clear();
     this.root.removeFromParent();
   }
 }

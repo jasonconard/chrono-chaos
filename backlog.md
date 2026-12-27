@@ -26,6 +26,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Balades des robots | Ils passent maintenant dans les coins calmes et sur les toits : les parties semblent-elles plus vivantes, ou trop dispersées ? |
 | Objets à casser | Séparés des meubles, à Trou-les-Mouches et dans les défis « Casse-tout » |
 | Personnages retouchés | Paupières fermées des robots et des animaux, longs manteaux du créateur accroupi et en roulade |
+| Éditeur de cartes | Les six objets cassables des bureaux, les façades de brique, de moellons, de pierre et de planches blanches, les battants rouges, le regard et la lumière des figurants (`#/jeu?essai=vie`) |
 | Fluidité et chargement | Les six cartes, surtout la Planète K à 9 bots (385 000 triangles pour 400 000 permis ; au pire 77 appels de dessin sur 100, en Zones) |
 | Vibrations du navigateur | Hors du mode silencieux |
 

@@ -15,6 +15,7 @@ import type { Extra } from "../../craft/extras-at";
 import { Nerves } from "../../craft/startle";
 import { dummy } from "../alive/dummy.testing";
 import { ExtrasView } from "./extras-view";
+import type { Presence } from "./presence";
 import { Wardrobe } from "./wardrobe";
 
 const LIMBS = ["corps", "tete", "aile-g", "aile-d", "queue"];
@@ -193,6 +194,62 @@ describe("les figurants d'une carte", () => {
     view.show([beast("chat", { x: 5 })]);
     expect(fresh.at).toHaveBeenLastCalledWith(5, 0.25, 0, expect.anything());
     expect(old.at).not.toHaveBeenCalled();
+  });
+
+  it("les gens reçoivent la lumière des lampes, chacun à sa place", async () => {
+    const { load } = files();
+    const power = [uniform(1), uniform(1), uniform(1), uniform(1)] as const;
+    const nearby = {
+      at: vi.fn((x: number, _y: number, _z: number, out: Float32Array) => {
+        out.fill(x > 1 ? 0.5 : 0);
+      }),
+    };
+    const view = new ExtrasView(new Wardrobe(load), {
+      glow: { nearby, power, bright: 1 },
+    });
+    view.show([person("johnny"), person("johnny", { x: 3 })]);
+    await settled();
+    const [dark, bright] = bodies(view);
+    // (une seule matière pour deux jumeaux, et pourtant deux lumières)
+    expect(dark!.material).toBe(bright!.material);
+    const lit = ({ userData }: SkinnedMesh) =>
+      (userData["presence"] as Presence).tone.x;
+    expect(lit(dark!)).toBe(0);
+    expect(lit(bright!)).toBeGreaterThan(0);
+    view.dispose();
+  });
+
+  it("un visage cligne, prend peur, et deux jumeaux ont chacun le leur", async () => {
+    const { load } = files();
+    const stir = () => Promise.resolve({ show: () => undefined });
+    const wardrobe = new Wardrobe(load, stir);
+    const all = [person("johnny"), person("johnny", { x: 30 })];
+    await wardrobe.bring(all);
+    const view = new ExtrasView(wardrobe, { blocks: [] });
+    view.show(all);
+    const faces = bodies(view).map(
+      ({ userData }) => (userData["presence"] as Presence).face!,
+    );
+    expect(faces[0]).not.toBe(faces[1]);
+    const nerves = new Nerves(all);
+    const eye = new PerspectiveCamera();
+    eye.position.set(1.5, 1.6, 3);
+    let shut = 0;
+    const pass = (seconds: number) => {
+      for (let t = 0; t < seconds; t += 1 / 60) {
+        nerves.step(1 / 60);
+        view.update(1 / 60, eye, nerves);
+        shut = Math.max(shut, faces[0]!.lidL);
+      }
+    };
+    pass(8);
+    expect(shut).toBeGreaterThan(0.9);
+    // (il suit des yeux celui qui passe à sa gauche)
+    expect(Math.abs(faces[0]!.gaze)).toBeGreaterThan(0.2);
+    nerves.shot({ x: -5, y: 1, z: 1 }, { x: 5, y: 1, z: 1 });
+    pass(0.5);
+    expect(faces[0]!.browUp).toBeGreaterThan(0.8);
+    expect(faces[1]!.browUp).toBeLessThan(0.8);
   });
 
   it("libère tout, même ce qui arrive trop tard", async () => {

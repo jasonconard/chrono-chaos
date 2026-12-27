@@ -36,7 +36,7 @@ import type { Limb, Menagerie } from "./wardrobe";
 type Beast = Extra & { readonly kind: "beast" };
 
 /** Au fond d'une pièce sans fenêtre, comme sur ses murs (craft-view.ts) */
-const INDOORS = 0.16;
+export const INDOORS = 0.16;
 /** Un chat suit des yeux ce qui passe à moins de (m) */
 const WATCH = 14;
 /** L'éditeur en ajoute une à la fois : on prévoit la place de quelques autres */
