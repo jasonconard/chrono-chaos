@@ -11,6 +11,11 @@ canvas {
   touch-action: none;
 }
 
+// Télé 3D : la page est serrée dans la moitié gauche, l'image du jeu couvre les deux
+canvas[data-wide] {
+  width: 200%;
+}
+
 // Sa mort façon vieille télé : l'image s'écrase en une ligne, puis en un point
 .tv {
   animation: collapse 1s 850ms cubic-bezier(0.7, 0, 0.3, 1) both;

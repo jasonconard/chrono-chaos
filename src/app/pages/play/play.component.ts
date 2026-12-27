@@ -45,6 +45,7 @@ import type { Party } from "../../net/play";
 import { QuestOverComponent } from "../../hud/quest-over.component";
 import { RadarComponent } from "../../hud/radar.component";
 import { SpectatorComponent } from "../../hud/spectator.component";
+import { SideBySide } from "../../shared/side-by-side";
 import { ARMS } from "../../sim/armory";
 import { knownMap } from "../../sim/maps";
 import { TouchPadComponent } from "../../hud/touch-pad.component";
@@ -158,6 +159,8 @@ export class PlayComponent {
   protected readonly host = signal(true);
   private readonly rules = loadRules();
   protected readonly settings = signal(loadSettings());
+  /** Une image par œil, pour une télé 3D */
+  protected readonly split = inject(SideBySide).on;
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
   private readonly surface =
@@ -299,6 +302,7 @@ export class PlayComponent {
           !(this.free() ?? this.visit() ?? this.built()) &&
           this.mode() !== "cibles",
         party,
+        split: this.split,
         onStats: (stats, link) => {
           this.stats.set(stats);
           this.link.set(link);

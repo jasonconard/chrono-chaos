@@ -14,6 +14,7 @@ import { SAMPLES } from "../craft/samples";
 import { loadLoadout } from "../game/loadout";
 import {
   DEFAULTS,
+  MAX_EYES,
   MAX_GYRO,
   START_GYRO,
   Settings,
@@ -28,11 +29,19 @@ import { MAPS, MAP_IDS } from "../sim/maps";
 import { canImmerse, goImmersive, leaveImmersive } from "../shared/immersive";
 import { nativeFeel } from "../shared/native-feel";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
+import { SideBySide } from "../shared/side-by-side";
 import { RELEASE_NOTES, dayOf } from "../shared/release-notes";
 
 interface Choice {
   readonly key:
-    "haptics" | "level" | "gore" | "fullscreen" | "debug" | "fps" | "unlock";
+    | "haptics"
+    | "level"
+    | "gore"
+    | "fullscreen"
+    | "stereo"
+    | "debug"
+    | "fps"
+    | "unlock";
   readonly label: string;
   /** Une petite ligne d'aide */
   readonly hint?: string;
@@ -167,6 +176,21 @@ const YES_NO = [
                 }
               </div>
             </div>
+            @if (choice.key === "stereo" && settings().stereo) {
+              <label>
+                Écart des yeux
+                <input
+                  type="range"
+                  min="0"
+                  [max]="widest"
+                  step="0.5"
+                  [value]="settings().eyes"
+                  [style.--at]="(settings().eyes / widest) * 100 + '%'"
+                  (input)="slide('eyes', $event)"
+                />
+                <output>{{ gap() }}</output>
+              </label>
+            }
           }
         </section>
       </div>
@@ -244,6 +268,11 @@ export class SettingsPanelComponent {
   protected readonly gyro = hasGyro();
   protected readonly access = gyroAccess;
   protected readonly most = MAX_GYRO;
+  protected readonly widest = MAX_EYES;
+  protected readonly gap = computed(
+    () => `${this.settings().eyes.toLocaleString("fr-FR")} cm`,
+  );
+  private readonly view = inject(SideBySide);
   /** Combien de fois plus que le téléphone le regard tourne */
   protected readonly turn = computed(() => {
     const { gyro } = this.settings();
@@ -269,6 +298,10 @@ export class SettingsPanelComponent {
           ...([["hard", "Difficile"]] as const),
         ],
       },
+      {
+        ...{ key: "stereo", label: "Télé 3D", options: YES_NO },
+        hint: "Côte à côte (side by side)",
+      },
       { key: "gore", label: "Mode gore", options: YES_NO },
       { key: "debug", label: "Debug", options: YES_NO },
       this.settings().debug && {
@@ -289,7 +322,7 @@ export class SettingsPanelComponent {
   }
 
   protected slide(
-    key: (typeof this.levels)[number]["key"] | "aim" | "gyro",
+    key: (typeof this.levels)[number]["key"] | "aim" | "gyro" | "eyes",
     event: Event,
   ) {
     this.save({ [key]: (event.target as HTMLInputElement).valueAsNumber });
@@ -312,6 +345,7 @@ export class SettingsPanelComponent {
 
   protected reset() {
     this.changed.emit(DEFAULTS);
+    this.view.want(DEFAULTS.stereo);
     this.sounds?.level(DEFAULTS);
   }
 
@@ -324,6 +358,7 @@ export class SettingsPanelComponent {
   private save(change: Partial<Settings>) {
     const next = { ...this.settings(), ...change };
     this.changed.emit(next);
+    this.view.want(next.stereo);
     this.sounds?.level(next);
   }
 }

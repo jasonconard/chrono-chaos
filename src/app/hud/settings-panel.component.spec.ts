@@ -38,6 +38,25 @@ describe("le panneau des réglages", () => {
     expect(saved.at(-1)!.gyro).toBe(9);
   });
 
+  it("ne propose l'écart des yeux que pour une télé 3D", async () => {
+    const eyes = (page: HTMLElement) =>
+      [...page.querySelectorAll("label")].find((l) =>
+        l.textContent!.includes("Écart des yeux"),
+      );
+    const flat = await show();
+    expect(eyes(flat.page)).toBeUndefined();
+    flat.page
+      .querySelector<HTMLElement>('[aria-label="Télé 3D"] button:last-child')!
+      .click();
+    expect(flat.saved.at(-1)!.stereo).toBe(true);
+    const { page, saved } = await show({ ...DEFAULTS, stereo: true });
+    expect(eyes(page)!.querySelector("output")!.textContent).toBe("7 cm");
+    const input = eyes(page)!.querySelector("input")!;
+    input.stepDown();
+    input.dispatchEvent(new Event("input"));
+    expect(saved.at(-1)!.eyes).toBe(6.5);
+  });
+
   it("dit « Non » au premier cran", async () => {
     const { gauge } = await show({ ...DEFAULTS, gyro: 0 });
     expect(gauge.querySelector("output")!.textContent).toBe("Non");

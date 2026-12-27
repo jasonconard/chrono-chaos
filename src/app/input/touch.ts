@@ -235,7 +235,9 @@ export class TouchSource implements Source {
   }
 
   private showStick(x: number, y: number, dx: number, dy: number): void {
-    const { left, top } = this.surface.getBoundingClientRect();
-    this.onStick({ x: x - left, y: y - top, dx, dy });
+    const { left, top, width } = this.surface.getBoundingClientRect();
+    // (sur une télé 3D, la page est serrée de moitié)
+    const wide = width ? this.surface.offsetWidth / width || 1 : 1;
+    this.onStick({ x: (x - left) * wide, y: y - top, dx: dx * wide, dy });
   }
 }

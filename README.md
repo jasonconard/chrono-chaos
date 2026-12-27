@@ -179,6 +179,15 @@ La **musique des menus** (« Néon », deux minutes en boucle, `src/assets/music
 
 Tendre l'arc se sent dans la main : des impulsions de plus en plus fortes, un déclic à fond, puis un léger tremblement tant qu'on tient (`effort` dans `src/app/haptics/haptics.ts`). Le lance-pierre fait pareil, en plus souple.
 
+## Télé 3D
+
+« Télé 3D », dans les réglages (menu ou pause), coupe l'écran en deux moitiés côte à côte (« half side by side ») : une image par œil, à étirer par la télé dans son mode 3D « Side by Side ». « Écart des yeux » va de 0 (aucun relief) à 15 cm, 7 au départ. C'est fait pour jouer à la manette, ou au clavier et à la souris.
+
+- Le jeu dessine la scène deux fois (`src/app/render/eyes.ts`), avec les mêmes ombres. Ce qui est à 4 m se voit à la surface de la télé (`SCREEN`), comme le HUD et le viseur ; l'arme, très proche de l'œil, n'a qu'un dixième de l'écart (`HELD`), sinon on la verrait double. L'écart se réduit avec le zoom.
+- Le HUD et tous les menus sont serrés dans la moitié gauche, et `src/app/shared/mirror.ts` en tient une copie identique à droite : nets, sans dédoublement. Un nouvel écran n'a rien à ajouter, sauf s'il lit la position du doigt : la page y est deux fois moins large.
+- L'éditeur de cartes reste en 2D. Les morts « vieille télé » et « photo », qui déforment l'image entière, ne sortent pas.
+- Environ une fois et demie plus de triangles et d'appels de dessin : à Trou-les-Mouches, 96 appels au lieu de 62.
+
 ## Essayer sur un téléphone
 
 1. Le téléphone et l'ordinateur sont sur le même Wi-Fi.

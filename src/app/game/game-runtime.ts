@@ -47,6 +47,7 @@ import type { MatchRules } from "./match-rules";
 import { gyroGain, Settings, aimGain } from "./settings";
 import { perilOf } from "./peril";
 import { type Blip, Radar } from "./radar";
+import { Eyes } from "../render/eyes";
 import { Shooting } from "./shooting";
 import { type MapQuest, questWorld } from "./map-quests";
 import { soloOf, trialOf } from "./solo";
@@ -93,6 +94,8 @@ export interface RuntimeOptions {
   counts: boolean;
   /** Une partie en ligne, prête à commencer */
   party: Party | null;
+  /** Une image par œil, côte à côte */
+  split: () => boolean;
   /** Deux fois par seconde */
   onStats: (stats: FrameStats, link: LinkInfo | null) => void;
   /** Seulement quand une valeur change */
@@ -188,6 +191,9 @@ export class GameRuntime {
   private readonly ground = { x: 0, y: 0, z: 0 };
   private readonly actors = { face: new Vector3(), foe: new Vector3() };
   private gore = false;
+  private readonly eyes = new Eyes();
+  /** L'écart des yeux (m) */
+  private gap = 0;
   private rivals: readonly Fighter[] | null = null;
   private ranks: readonly Rank[] | null = null;
   private result: Result | null = null;
@@ -324,7 +330,8 @@ export class GameRuntime {
   }
 
   apply(settings: Settings): void {
-    const { gyro, haptics, level, aim, gore } = settings;
+    const { gyro, haptics, level, aim, gore, eyes } = settings;
+    this.gap = eyes / 100;
     const { trial, quest } = this.options;
     this.world.level = (trial ?? quest)?.level ?? level;
     this.controls.aim = aimGain(aim);
@@ -490,6 +497,7 @@ export class GameRuntime {
         body: troupe.ready,
         foe: this.foe() !== null,
         calm: calm(),
+        split: this.options.split(),
       },
       this.lastDeath,
       Math.random,
@@ -822,7 +830,15 @@ export class GameRuntime {
     if (this.dying?.frozen) {
       return;
     }
-    this.gpu.renderer.render(this.stage.scene, this.stage.camera);
+    const { scene, camera } = this.stage;
+    if (this.options.split()) {
+      this.eyes.render(
+        ...([this.gpu.renderer, scene, camera, this.gap] as const),
+        ...([1 - this.zoom, this.shooting.hands.root] as const),
+      );
+    } else {
+      this.gpu.renderer.render(scene, camera);
+    }
   }
 
   private updateHud(): void {
@@ -914,7 +930,9 @@ export class GameRuntime {
   }
 
   private fit(): void {
-    const { clientWidth: w, clientHeight: h } = this.options.canvas;
+    const { clientWidth, clientHeight: h } = this.options.canvas;
+    // (serrée de moitié par la page, l'image double retrouve la largeur de l'écran)
+    const w = clientWidth / (this.options.split() ? 2 : 1);
     if (w === 0 || h === 0) {
       return;
     }

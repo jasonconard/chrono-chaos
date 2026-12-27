@@ -59,6 +59,8 @@ export interface Fate {
   readonly body: boolean;
   /** L'appareil demande moins de mouvement */
   readonly calm: boolean;
+  /** Une image par œil : rien ne peut arriver à l'image entière */
+  readonly split?: boolean;
 }
 
 /** La mort qui va avec ce coup ; sinon au hasard, jamais deux fois la même de suite */
@@ -68,12 +70,12 @@ export function castDeath(
   random: () => number,
 ): DeathScene {
   const { headless, fell, wet, blown, spent, gore, body, calm } = fate;
-  const { foe } = fate;
+  const { foe, split } = fate;
   if (calm) {
     return "eyes";
   }
   if (spent) {
-    return body ? "iris" : "tv";
+    return body ? "iris" : split ? "eyes" : "tv";
   }
   if (body && headless) {
     return "head";
@@ -89,7 +91,10 @@ export function castDeath(
       ...(foe ? (["foe"] as const) : []),
     );
   }
-  const left = all.filter((scene) => scene !== last);
+  const whole: readonly DeathScene[] = split ? ["tv", "photo"] : [];
+  const can = all.filter((scene) => !whole.includes(scene));
+  // (noyé, il ne lui reste parfois que celle-là)
+  const left = can.length > 1 ? can.filter((scene) => scene !== last) : can;
   return left[Math.min(left.length - 1, Math.floor(random() * left.length))]!;
 }
 

@@ -3,7 +3,6 @@ import {
   float,
   mix,
   positionGeometry,
-  screenUV,
   smoothstep,
   uniform,
   vec3,
@@ -27,7 +26,7 @@ export class WarpFlash {
     });
     // (collé à l'écran, comme le voile de l'eau : pools-view.ts)
     material.vertexNode = vec4(positionGeometry.xy, 0, 1);
-    const edge = smoothstep(0.1, 0.75, screenUV.sub(0.5).length());
+    const edge = smoothstep(0.1, 0.75, positionGeometry.xy.length().div(2));
     material.colorNode = mix(vec3(0.55, 0.95, 1), CYAN, edge);
     material.opacityNode = this.glow.mul(mix(float(0.24), float(0.72), edge));
     this.mesh = new Mesh(new PlaneGeometry(2, 2), material);

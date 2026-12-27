@@ -13,6 +13,7 @@ import { LoadingComponent } from "./shared/loading.component";
 import { MenuMusic } from "./shared/menu-music";
 import { RotateHintComponent } from "./shared/rotate-hint.component";
 import { fitScreen } from "./shared/screen-fit";
+import { SideBySide } from "./shared/side-by-side";
 import { StaticComponent } from "./shared/static.component";
 import { UiFeel } from "./shared/ui-feel";
 
@@ -54,5 +55,6 @@ export class AppComponent {
     inject(DestroyRef).onDestroy(wakeGyro());
     const { nativeElement } = inject<ElementRef<HTMLElement>>(ElementRef);
     inject(DestroyRef).onDestroy(fitScreen(nativeElement));
+    inject(SideBySide).follow(nativeElement);
   }
 }

@@ -3,6 +3,7 @@
     <canvas
       #canvas
       aria-label="Le jeu, en 3D"
+      [attr.data-wide]="split() ? '' : null"
       [class.tv]="hud()?.death?.scene === 'tv'"
       [class.photo]="hud()?.death?.scene === 'photo'"
       [class.still]="hud()?.paused"

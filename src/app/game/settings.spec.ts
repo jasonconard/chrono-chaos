@@ -15,6 +15,15 @@ describe("réglages", () => {
     expect(DEFAULTS.gore).toBe(false);
   });
 
+  it("garde un écart des yeux possible, 7 cm sinon", () => {
+    expect(DEFAULTS.eyes).toBe(7);
+    const kept = (eyes: number) => {
+      localStorage.setItem("fps-settings", JSON.stringify({ eyes }));
+      return loadSettings().eyes;
+    };
+    expect([kept(6.5), kept(0), kept(16), kept(-1)]).toEqual([6.5, 0, 7, 7]);
+  });
+
   it("retrouve ce qui a été choisi", () => {
     const chosen: Settings = {
       ...{
@@ -23,6 +32,8 @@ describe("réglages", () => {
         level: "hard",
         fps: true,
         gore: true,
+        stereo: true,
+        eyes: 6.5,
         unlock: true,
         debug: true,
         fullscreen: false,

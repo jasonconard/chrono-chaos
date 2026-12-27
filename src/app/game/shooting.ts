@@ -252,7 +252,7 @@ export class Shooting {
   private constructor(
     private readonly stage: Stage,
     private readonly world: World,
-    private readonly hands: HandsView,
+    readonly hands: HandsView,
     private readonly arsenal: Arsenal,
     private readonly targets: TargetsView,
     private readonly decor: Decor | null,

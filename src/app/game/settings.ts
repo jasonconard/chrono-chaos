@@ -14,6 +14,10 @@ const OLD_GYRO: Record<string, number> = {
   ...{ off: 0, soft: 4, normal: 8, fast: 12 },
 };
 
+/** L'écart des yeux, pour la télé 3D : celui de départ, et le plus grand (cm) */
+export const EYES = 7;
+export const MAX_EYES = 15;
+
 export interface Settings {
   /** Vitesse du gyroscope, de 0 (éteint) à MAX_GYRO */
   readonly gyro: number;
@@ -40,6 +44,10 @@ export interface Settings {
   readonly unlock: boolean;
   /** Des giclées et des taches, au lieu des étoiles */
   readonly gore: boolean;
+  /** Une image par œil, côte à côte, pour une télé 3D */
+  readonly stereo: boolean;
+  /** L'écart des yeux (cm), de 0 (aucun relief) à MAX_EYES */
+  readonly eyes: number;
 }
 
 /** Dans l'app, le gyroscope est prêt ; un navigateur doit d'abord le demander */
@@ -48,7 +56,7 @@ export const DEFAULTS: Settings = {
   ...{ haptics: true, level: "normal", fps: false, gore: false },
   ...{ unlock: false, debug: false, fullscreen: true },
   ...{ volume: 80, effects: 90, cries: 50, ambience: 60 },
-  ...{ music: 60, aim: 0 },
+  ...{ music: 60, aim: 0, stereo: false, eyes: EYES },
 };
 
 /** De la moitié au double */
@@ -69,17 +77,25 @@ export function loadSettings(): Settings {
       localStorage.getItem(KEY) ?? "{}",
     ) as Partial<Settings>;
     const flag = (
-      key: "haptics" | "fps" | "gore" | "unlock" | "debug" | "fullscreen",
+      key:
+        | "haptics"
+        | "fps"
+        | "gore"
+        | "unlock"
+        | "debug"
+        | "fullscreen"
+        | "stereo",
     ) => (typeof saved[key] === "boolean" ? saved[key] : DEFAULTS[key]);
     // (réglés avant que « Debug » existe : ils restent, et on peut les éteindre)
     const tried = saved.fps === true || saved.unlock === true;
     const debug = typeof saved.debug === "boolean" ? saved.debug : tried;
     const level = (
-      key: "volume" | "effects" | "cries" | "ambience" | "music" | "aim",
+      key:
+        "volume" | "effects" | "cries" | "ambience" | "music" | "aim" | "eyes",
       min = 0,
+      max = min < 0 ? -min : 100,
     ) => {
       const value = saved[key];
-      const max = min < 0 ? -min : 100;
       return typeof value === "number" && value >= min && value <= max
         ? value
         : DEFAULTS[key];
@@ -93,6 +109,7 @@ export function loadSettings(): Settings {
       ...{ volume: level("volume"), effects: level("effects") },
       ...{ cries: level("cries"), ambience: level("ambience") },
       ...{ music: level("music"), aim: level("aim", -10) },
+      ...{ stereo: flag("stereo"), eyes: level("eyes", 0, MAX_EYES) },
     };
   } catch {
     return DEFAULTS;

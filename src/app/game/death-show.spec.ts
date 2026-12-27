@@ -23,6 +23,20 @@ const pool = (fate: Partial<Fate>, last: DeathScene | null = null) =>
     ),
   );
 
+describe("sa mort sur une télé 3D", () => {
+  it("ne déforme jamais l'image entière", () => {
+    for (const fate of [{}, { wet: true }, { spent: true, body: false }]) {
+      for (const last of [null, "eyes", "foe"] as const) {
+        const scenes = pool({ ...fate, split: true }, last);
+        expect(scenes.size).toBeGreaterThan(0);
+        expect(scenes).not.toContain(undefined);
+        expect(scenes).not.toContain("tv");
+        expect(scenes).not.toContain("photo");
+      }
+    }
+  });
+});
+
 const setup = () => {
   const world = createWorld(ROOM, { bots: ["rosa"] });
   const { me } = world;

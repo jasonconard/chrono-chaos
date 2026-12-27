@@ -269,3 +269,45 @@ a.cut,
     line-height: 1.3;
   }
 }
+
+/** Télé 3D : la page serrée dans la moitié gauche, sa copie à droite (shared/mirror.ts) */
+.side-by-side > body > app-root,
+.mirror {
+  transform: scaleX(0.5);
+  transform-origin: 0 0;
+}
+
+// (l'image du jeu, elle, déborde exprès sur l'autre moitié)
+.side-by-side > body > app-root:not(:has(canvas[data-wide])) {
+  // (`hidden` laisserait la page défiler sans sa copie)
+  overflow: clip;
+}
+
+.mirror {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: clip;
+  pointer-events: none;
+  translate: 50% 0;
+
+  // (dessous, l'image du jeu pour cet œil)
+  .surface:has(> canvas[data-wide]) {
+    background: none;
+  }
+
+  canvas[data-wide] {
+    visibility: hidden;
+  }
+
+  [data-lit] {
+    --edge: #fff;
+    --thick: 3px;
+    filter: drop-shadow(0 0 6px #fff);
+  }
+
+  input[data-lit] {
+    outline: 3px solid var(--accent);
+    filter: none;
+  }
+}
