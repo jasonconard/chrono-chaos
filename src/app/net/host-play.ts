@@ -374,6 +374,7 @@ export class HostPlay implements Play {
     this.say(`${fighter.name} est parti : un bot le remplace`);
     fighter.brain = createBrain(createRng(fighter.id * 977 + this.count));
     fighter.strength = FIGHT.botStrength;
+    fighter.handicap = null;
     fighter.human = fighter.remote = false;
     fighter.weapon.reloading = fighter.weapon.drawn = 0;
     this.send(true, ["left", fighter.id]);

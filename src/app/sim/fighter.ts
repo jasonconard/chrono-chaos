@@ -1,3 +1,4 @@
+import type { Handicap } from "./handicap";
 import type { BoostKind } from "./boosts";
 import type { Stunt } from "./perks";
 import type { Brain } from "./bot";
@@ -127,6 +128,8 @@ export interface Fighter {
   remote: boolean;
   brain: Brain | null;
   strength: number;
+  /** Celui d'un joueur ; un bot a son niveau */
+  handicap: Handicap | null;
 }
 
 /** Celui dont il a la voix */
@@ -163,6 +166,7 @@ export function createFighter(
     ...{ gag: null, fatal: "torso", killer: null, foe: null },
     ...{ human: brain === null, remote: false },
     strength: brain ? FIGHT.botStrength : 1,
+    handicap: null,
   };
 }
 

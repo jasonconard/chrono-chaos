@@ -187,6 +187,9 @@
                   }
                   <span>
                     {{ player.name }}
+                    @if (player.handicap; as handicap) {
+                      <app-handicap-badge [handicap]="handicap" />
+                    }
                     <small>{{
                       player.made?.name ??
                         (player.cast ? roles[player.cast].name : "Au hasard")

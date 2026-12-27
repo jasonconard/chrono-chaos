@@ -12,6 +12,7 @@ import { DEFAULT_SET, WeaponSet, readSet } from "../sim/armory";
 import { CASTS, Camp, CastId, drawCast } from "../sim/fighter";
 import { PRIZES } from "../game/ligue";
 import { BODIES } from "../sim/look";
+import { type Handicap, carried, readHandicap } from "../sim/handicap";
 import { troopsOf } from "../sim/horde";
 import { HORDE_MAPS, MapId, drawMap, knownMap } from "../sim/maps";
 import type { Persona } from "../sim/world";
@@ -23,11 +24,13 @@ import type { Plan } from "./play";
 /** Un personnage créé, tel qu'il voyage : son portrait part à part (net/face-mail.ts) */
 export type Made = Omit<Creation, "portrait">;
 
-/** Le personnage d'un joueur */
+/** Le personnage d'un joueur, et son handicap */
 export interface Choice {
   /** Nul : au hasard. Pour un personnage créé, celui dont il a le corps */
   readonly cast: CastId | null;
   readonly made: Made | null;
+  /** Absent : aucun */
+  readonly handicap?: Handicap;
 }
 
 export interface Player extends Choice {
@@ -58,8 +61,14 @@ export const choiceOf = (
     : { cast, made: null };
 
 /** Un choix reçu : ce qui est inconnu devient « au hasard » */
-export const readChoice = (cast: unknown, made: unknown): Choice =>
-  choiceOf(knownCast(cast), readMade(made));
+export const readChoice = (
+  cast: unknown,
+  made: unknown,
+  handicap?: unknown,
+): Choice => ({
+  ...choiceOf(knownCast(cast), readMade(made)),
+  ...carried(readHandicap(handicap)),
+});
 
 function readMade(value: unknown): Made | null {
   const made = readCreation(value);
@@ -78,7 +87,7 @@ export function readLobby(value: unknown): readonly Seated[] | null {
   }
   return value.map((player: Partial<Seated> | null, i) => ({
     name: cleanName(player?.name, `Joueur ${i + 1}`),
-    ...readChoice(player?.cast, player?.made),
+    ...readChoice(player?.cast, player?.made, player?.handicap),
     camp: readCamp(player?.camp),
     busy: player?.busy === true,
   }));
@@ -178,9 +187,10 @@ export function makePlan(
   // (l'hôte ne sait pas ce que chacun a débloqué : le hasard s'en passe)
   const cast = drawCast(seed, players.length, [...taken, ...PRIZES]);
   // (deux joueurs peuvent choisir le même personnage, pas un bot)
-  const humans = players.map(({ name, cast: own, made }) =>
-    personaOf(name, own ?? cast.shift()!, made),
-  );
+  const humans = players.map(({ name, cast: own, made, handicap }) => ({
+    ...personaOf(name, own ?? cast.shift()!, made),
+    ...carried(handicap),
+  }));
   const own = onlineRules(rules);
   const horde = own.mode === "horde";
   const where = arenaOf(own, map, craft) ?? drawMap(seed);
@@ -243,7 +253,10 @@ export function readPlan(value: unknown): Plan | null {
   ) {
     return null;
   }
-  const people = humans.map((one, i) => readPersona(one, `Joueur ${i + 1}`));
+  const people = humans.map((one: Partial<Persona> | null, i) => {
+    const persona = readPersona(one, `Joueur ${i + 1}`);
+    return persona && { ...persona, ...carried(readHandicap(one?.handicap)) };
+  });
   const rivals = bots.map((one: unknown, i) =>
     typeof one === "string" ? knownCast(one) : readPersona(one, `Bot ${i + 1}`),
   );

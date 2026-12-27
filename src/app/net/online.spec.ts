@@ -94,6 +94,18 @@ describe("plan de partie", () => {
     expect(readPlan(JSON.parse(JSON.stringify(plan)))).toEqual(plan);
   });
 
+  it("emmène le handicap de chacun, sans croire n'importe quoi", () => {
+    const plan = makePlan([{ ...ana, handicap: "light" }, bob], 7, setup());
+    expect(plan.humans.map(({ handicap }) => handicap)).toEqual([
+      "light",
+      undefined,
+    ]);
+    expect(readPlan(travel(plan))).toEqual(plan);
+    const humans = plan.humans.map((one) => ({ ...one, handicap: "triche" }));
+    const read = readPlan(travel({ ...plan, humans }))!;
+    expect(read.humans[0]!.handicap).toBeUndefined();
+  });
+
   it("emmène les personnages créés, avec leur voix et leur apparence", () => {
     const plan = makePlan([ana, cleo], 7, setup());
     const { id, voice, look } = ZOE;
@@ -247,6 +259,17 @@ describe("liste du salon", () => {
       ana,
       { name: "b", cast: null, made: null, busy: false, camp: 0 },
       { name: "Joueur 3", cast: null, made: null, busy: false, camp: 0 },
+    ]);
+  });
+
+  it("montre le handicap de chacun, et ignore l'inconnu", () => {
+    const sent = [
+      { ...ana, handicap: "heavy" },
+      { ...ana, handicap: "x" },
+    ];
+    expect(readLobby(travel(sent))).toEqual([
+      { ...ana, handicap: "heavy" },
+      ana,
     ]);
   });
 

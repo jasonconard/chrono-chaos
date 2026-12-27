@@ -136,6 +136,28 @@ describe("les étapes d'une partie", () => {
     expect(loadLoadout()).toMatchObject({ cast: "rosa", made: null });
   });
 
+  it("règle son handicap avec deux flèches, et le retient", async () => {
+    const { page, press } = await show("perso");
+    const notch = () => page.querySelector(".notch p")!.textContent;
+    expect(notch()).toContain("Aucun");
+    await press("Handicap suivant");
+    await press("Handicap suivant");
+    expect(notch()).toContain("Fort");
+    expect(loadLoadout().handicap).toBe("heavy");
+    await press("Handicap suivant");
+    expect(notch()).toContain("Coup de pouce");
+    await press("Rosa", ".cast");
+    expect(loadLoadout()).toMatchObject({ cast: "rosa", handicap: "boost" });
+    await press("Handicap suivant");
+    expect(loadLoadout().handicap).toBeUndefined();
+  });
+
+  it("dit quand le handicap ne sert à rien", async () => {
+    saveRules({ ...advised("solo"), lethal: true });
+    const { page } = await show("perso");
+    expect(page.querySelector(".notch")!.textContent).toContain("Sans effet");
+  });
+
   it("ouvre la création, et revient au salon si l'on en vient", async () => {
     const { press, go } = await show("perso", "en-ligne");
     await press("Créer", ".cast");

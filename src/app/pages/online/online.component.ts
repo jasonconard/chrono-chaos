@@ -24,6 +24,7 @@ import { goImmersive } from "../../shared/immersive";
 import { KeepMapComponent } from "../../shared/keep-map.component";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { share } from "../../shared/share";
+import { HandicapBadgeComponent } from "../../shared/handicap-badge.component";
 import { CAST } from "../../sim/cast";
 import { MAPS } from "../../sim/maps";
 import { sided } from "../../sim/quests";
@@ -45,6 +46,7 @@ const TROUBLES = {
   imports: [
     BackdropComponent,
     FaceComponent,
+    HandicapBadgeComponent,
     IconComponent,
     KeepMapComponent,
     NgTemplateOutlet,

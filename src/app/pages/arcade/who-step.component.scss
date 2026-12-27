@@ -64,6 +64,12 @@
   }
 }
 
+// Ce qui touche à un personnage créé, de l'autre côté
+.own {
+  right: auto;
+  left: 10px;
+}
+
 .acts {
   display: flex;
   gap: 6px;
@@ -80,8 +86,44 @@
   .sure {
     --edge: var(--red);
   }
+}
 
-  .trash {
-    flex: 0 0 48px;
+// Le handicap : une flèche de chaque côté, comme les autres réglages à crans
+.notch {
+  display: flex;
+  align-items: center;
+  margin-top: 8px;
+  background: #04101c;
+
+  .button {
+    flex: none;
+    width: 48px;
+    min-height: 48px;
+    padding: 0;
+
+    &:first-child app-icon {
+      transform: scaleX(-1);
+    }
+  }
+
+  p {
+    flex: 1;
+    min-width: 0;
+    color: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  small {
+    display: block;
+    color: var(--dim);
+    font-size: 0.72rem;
+    font-weight: 600;
+
+    &.idle {
+      color: #ffa14a;
+    }
   }
 }

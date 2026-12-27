@@ -61,6 +61,16 @@ describe("la fin de partie", () => {
     return { page, actions };
   };
 
+  it("montre le handicap de ceux qui en ont un", async () => {
+    const { page } = await show({
+      ranks: [{ ...me, handicap: "heavy" }, rosa],
+    });
+    const badges = [...page.querySelectorAll("app-handicap-badge")];
+    expect(badges.map((b) => b.textContent)).toEqual([
+      expect.stringContaining("Fort"),
+    ]);
+  });
+
   it("montre le vainqueur, ou le meilleur du camp qui gagne", async () => {
     const star = (page: HTMLElement) =>
       page.querySelector("app-live-cast img")?.getAttribute("src");

@@ -17,6 +17,7 @@ import type { Rank } from "../game/standings";
 import { KeeperService } from "../net/keeper.service";
 import type { GameMode } from "../sim/world";
 import { FaceComponent } from "../shared/face.component";
+import { HandicapBadgeComponent } from "../shared/handicap-badge.component";
 import { IconComponent } from "../shared/icon.component";
 import { KeepMapComponent } from "../shared/keep-map.component";
 import { LiveCastComponent } from "../shared/live-cast.component";
@@ -27,6 +28,7 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
   selector: "app-match-over",
   imports: [
     FaceComponent,
+    HandicapBadgeComponent,
     IconComponent,
     KeepMapComponent,
     LiveCastComponent,
@@ -139,6 +141,12 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
                     <app-face [cast]="rank.cast" [made]="rank.made" />
                     <span>
                       {{ rank.name }}
+                      @if (rank.handicap; as handicap) {
+                        <app-handicap-badge
+                          [handicap]="handicap"
+                          [tight]="true"
+                        />
+                      }
                       @if (rank.feats.length > 0) {
                         <small>{{ titles(rank) }}</small>
                       }

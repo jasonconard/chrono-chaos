@@ -116,6 +116,7 @@ import {
   resetBoosts,
   useBoost,
 } from "./boosts";
+import { type Handicap, balance } from "./handicap";
 import { Kit, absorb, createKits, reachesKit, useKit } from "./kits";
 import type { Level } from "./level";
 import { dashOf, topple, topples } from "./perks";
@@ -488,6 +489,8 @@ export interface Persona {
   readonly cast: CastId;
   readonly made?: Custom | null;
   readonly undead?: Undead | null;
+  /** Seulement pour un joueur */
+  readonly handicap?: Handicap;
 }
 
 export interface WorldOptions {
@@ -542,9 +545,11 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
   );
   const place = (i: number) => plan?.start ?? startOf(room, rules, seats[i]!);
   const own = twists?.only ? ARMS[twists.only] : first;
-  const players = humans.map(({ name, cast, made = null }, i) =>
-    dress(createFighter(i, name, cast, place(i), null, own), made),
-  );
+  const players = humans.map(({ name, cast, made = null, handicap }, i) => {
+    const player = createFighter(i, name, cast, place(i), null, own);
+    player.handicap = handicap ?? null;
+    return dress(player, made);
+  });
   const rivals = bots.map((one, i) => {
     const id = players.length + i;
     const brain = mirror ? null : createBrain(createRng(seed * 31 + i));
@@ -1130,7 +1135,8 @@ export function hurt(
   }
   const frail = who.sick ? QUEST.frail : 1;
   const rage = has(by, "force") && who !== by && !cause ? BOOST.force : 1;
-  const force = damage * by.strength * rage * frail * ZONES[zone].damage;
+  const might = by.strength * balance(who, by);
+  const force = damage * might * rage * frail * ZONES[zone].damage;
   // (ni le Colosse ni le protégé ne tombent d'un seul coup)
   const lethal =
     world.rules.lethal && !who.giant && !who.vip && cause !== "cat";

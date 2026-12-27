@@ -144,6 +144,7 @@
             [creations]="creations()"
             [who]="role()"
             [retour]="retour()"
+            [idle]="rules().lethal"
             (changed)="save($event)"
             (edited)="reload()"
             (create)="create()"

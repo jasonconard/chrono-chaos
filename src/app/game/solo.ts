@@ -1,6 +1,7 @@
 import type { CastId } from "../sim/cast";
 import { DRILLS } from "../sim/drills";
 import { drawCast } from "../sim/fighter";
+import { carried } from "../sim/handicap";
 import { troopsOf } from "../sim/horde";
 import { BODIES } from "../sim/look";
 import { MapId, mostBots } from "../sim/maps";
@@ -20,7 +21,7 @@ import { drawTroop, fitTroop } from "./troops";
  * dans la troupe ; seul sans règles
  */
 export function soloOf(
-  { cast, set, made, troop }: Loadout,
+  { cast, set, made, troop, handicap }: Loadout,
   map: MapId,
   rules: MatchRules | null,
   seed: number,
@@ -36,7 +37,7 @@ export function soloOf(
     rules: rules ?? undefined,
     seed,
     set: fitSet(set, map),
-    humans: [me],
+    humans: [{ ...me, ...carried(handicap) }],
     bots: horde
       ? troopsOf(count, others.map(personaOf))
       : drawTroop(
@@ -58,7 +59,7 @@ export function playerOf(
   return { me: { ...me, name: "Vous" }, own };
 }
 
-/** Une épreuve : tout est imposé, sauf le personnage */
+/** Une épreuve : tout est imposé, sauf le personnage ; sans handicap, les médailles se valent */
 export function trialOf(
   trial: Trial,
   loadout: Loadout,

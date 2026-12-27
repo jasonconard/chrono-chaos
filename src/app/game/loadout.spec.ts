@@ -36,6 +36,10 @@ describe("personnage et armes choisis", () => {
     const own = { ...hana, made: "a", troop: "piste", mine: "b" };
     saveLoadout(own);
     expect(loadLoadout()).toEqual(own);
+    saveLoadout({ ...hana, handicap: "heavy" });
+    expect(loadLoadout()).toEqual({ ...hana, handicap: "heavy" });
+    saveLoadout({ ...hana, handicap: "triche" as "heavy" });
+    expect(loadLoadout()).toEqual(hana);
     saveLoadout({ ...hana, invented: true });
     expect(loadLoadout()).toEqual({ ...hana, invented: true });
   });

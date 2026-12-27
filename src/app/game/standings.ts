@@ -15,6 +15,7 @@ import {
   standing,
   wins,
 } from "../sim/score";
+import { type Handicap, carried } from "../sim/handicap";
 import type { Look } from "../sim/look";
 import { fidgety } from "../sim/twists";
 import type { GameMode, World } from "../sim/world";
@@ -29,6 +30,8 @@ export interface Rank {
   readonly kills: number;
   readonly deaths: number;
   readonly me: boolean;
+  /** Celui d'un joueur, s'il a compté ; absent : aucun */
+  readonly handicap?: Handicap;
   /** De mon camp ; nul hors du mode en équipe */
   readonly mine: boolean | null;
   /** Vies restantes ; nulles hors de la survie */
@@ -65,6 +68,7 @@ export const standings = (
         kills: f.kills,
         deaths: f.deaths,
         me: f === world.me,
+        ...(world.rules.lethal ? {} : carried(f.handicap)),
         wave: world.siege?.wave,
         ...{ points: f.points, deeds: f.deeds, won: wins(world, f) },
         ...sideOf(world, f),

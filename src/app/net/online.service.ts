@@ -10,6 +10,7 @@ import { myName } from "../game/my-name";
 import type { Parcel } from "../game/parcel";
 import { fitTroop } from "../game/troops";
 import type { Camp } from "../sim/fighter";
+import { carried } from "../sim/handicap";
 import { VERSION } from "./config";
 import { type Crate, crateOf, fits } from "./crate";
 import { Face, FaceMail } from "./face-mail";
@@ -63,11 +64,11 @@ interface Guest {
   camp: Camp;
 }
 
-/** Le personnage que ce joueur apporte */
+/** Le personnage que ce joueur apporte, et son handicap */
 function myCast(): { choice: Choice; own?: Creation } {
-  const { cast, made } = loadLoadout();
+  const { cast, made, handicap } = loadLoadout();
   const own = loadCreations().find(({ id }) => id === made);
-  return { choice: choiceOf(cast, own), own };
+  return { choice: { ...choiceOf(cast, own), ...carried(handicap) }, own };
 }
 
 /**
@@ -192,8 +193,8 @@ export class OnlineService {
         () => this.fail("left"),
       );
       const { choice, own } = myCast();
-      const { cast, made } = choice;
-      link.send(true, ["hello", VERSION, this.name, cast, made]);
+      const { cast, made, handicap } = choice;
+      link.send(true, ["hello", VERSION, this.name, cast, made, handicap]);
       this.mail = new FaceMail(link);
       this.mail.send(own ? [own] : []);
     } catch (error) {
@@ -248,7 +249,8 @@ export class OnlineService {
     this.busy = busy;
     if (this.host) {
       const { choice, own } = myCast();
-      this.host.send(true, ["choose", choice.cast, busy, choice.made]);
+      const { cast, made, handicap } = choice;
+      this.host.send(true, ["choose", cast, busy, made, handicap]);
       this.mail?.send(own ? [own] : []);
     } else {
       void this.prepare();
@@ -348,10 +350,10 @@ export class OnlineService {
     link.ready().catch(() => undefined);
     link.listen(
       (message) => {
-        const [type, version, name, cast, made] = message;
+        const [type, version, name, cast, made, handicap] = message;
         if (type === "choose" && guest.name !== null) {
-          const [, body, busy, look] = message;
-          guest.choice = readChoice(body, look);
+          const [, body, busy, look, limit] = message;
+          guest.choice = readChoice(body, look, limit);
           guest.busy = busy === true;
           this.show();
           return;
@@ -378,7 +380,7 @@ export class OnlineService {
         }
         const seat = this.guests.indexOf(guest) + 2;
         guest.name = cleanName(name, `Joueur ${seat}`);
-        guest.choice = readChoice(cast, made);
+        guest.choice = readChoice(cast, made, handicap);
         this.show();
       },
       () => {

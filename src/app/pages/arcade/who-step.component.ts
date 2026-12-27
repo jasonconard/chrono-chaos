@@ -14,12 +14,14 @@ import {
   dropCreation,
   portraitOf,
 } from "../../game/creations";
+import { nameOfHandicap, turnHandicap } from "../../game/handicap-names";
 import type { Loadout } from "../../game/loadout";
 import { locks } from "../../game/ligue";
 import type { Trial } from "../../game/trials";
 import { IconComponent } from "../../shared/icon.component";
 import { LiveCastComponent } from "../../shared/live-cast.component";
 import { CASTS, CastId } from "../../sim/cast";
+import { carried } from "../../sim/handicap";
 import type { Look } from "../../sim/look";
 import { CastListComponent } from "./cast-list.component";
 
@@ -59,36 +61,65 @@ export interface Who {
         <h1>{{ chosen.name }}</h1>
         <p>{{ chosen.era }}</p>
         @if (made(); as own) {
-          <div class="acts">
-            @if (doubt()) {
+          @if (doubt()) {
+            <div class="acts">
               <button class="button" type="button" (click)="doubt.set(false)">
                 Garder
               </button>
               <button class="button sure" type="button" (click)="drop(own.id)">
                 Supprimer
               </button>
-            } @else {
+            </div>
+          } @else {
+            <div class="tools own">
               <a
                 class="button"
+                aria-label="Modifier"
                 routerLink="/creation"
                 [queryParams]="{ id: own.id, retour: retour() }"
-                ><app-icon name="edit" />Modifier</a
-              >
+                ><app-icon name="edit"
+              /></a>
               <button
-                class="button trash"
+                class="button"
                 type="button"
                 aria-label="Supprimer ce personnage"
                 (click)="doubt.set(true)"
               >
                 <app-icon name="trash" />
               </button>
-            }
-          </div>
+            </div>
+          }
         }
       } @else {
         <b aria-hidden="true">?</b>
         <h1>Surprise</h1>
         <p>Différent à chaque partie</p>
+      }
+      @if (!sealed() && !doubt()) {
+        <div class="notch" role="group" aria-label="Handicap">
+          <button
+            class="button"
+            type="button"
+            aria-label="Handicap précédent"
+            (click)="turn(-1)"
+          >
+            <app-icon name="next" />
+          </button>
+          <p role="status">
+            <small [class.idle]="idle()">{{
+              idle() ? "Sans effet" : "Handicap"
+            }}</small>
+            {{ handicap() }}
+          </p>
+          <button
+            class="button"
+            type="button"
+            aria-label="Handicap suivant"
+            (click)="turn(1)"
+          >
+            <app-icon name="next" />
+          </button>
+        </div>
       }
       <div class="tools">
         <button
@@ -131,6 +162,8 @@ export class WhoStepComponent {
   /** Nul : au hasard */
   readonly who = input.required<Who | null>();
   readonly retour = input<string>();
+  /** La règle fait mourir au premier tir : le handicap n'y change rien */
+  readonly idle = input(false);
   readonly changed = output<Loadout>();
   /** La liste de ses personnages a changé */
   readonly edited = output<void>();
@@ -144,6 +177,9 @@ export class WhoStepComponent {
     const reward = this.sealed()?.reward;
     return reward && "cast" in reward ? portraitOf(reward.cast, null) : "";
   });
+  protected readonly handicap = computed(() =>
+    nameOfHandicap(this.loadout().handicap),
+  );
   protected readonly made = computed(() =>
     this.creations().find(({ id }) => id === this.loadout().made),
   );
@@ -171,6 +207,11 @@ export class WhoStepComponent {
     this.doubt.set(false);
     this.sealed.set(null);
     this.changed.emit({ ...this.loadout(), ...more });
+  }
+
+  protected turn(by: 1 | -1) {
+    const { handicap, ...rest } = this.loadout();
+    this.changed.emit({ ...rest, ...carried(turnHandicap(handicap, by)) });
   }
 
   protected copy(id: string) {

@@ -154,6 +154,24 @@ describe("un salon sur une carte créée", () => {
     expect(b!.parcel!.plan.spawns).toHaveLength(8);
   });
 
+  it("montre à tous le handicap de chacun, et l'emmène en partie", async () => {
+    pick(null);
+    const host = await open();
+    const guest = await enter(host);
+    // (les deux appareils partagent ici le même stockage : l'hôte a déjà le sien)
+    saveLoadout({ ...loadLoadout(), handicap: "heavy" });
+    guest.choose(false);
+    const shown = (one: OnlineService) => {
+      const lobby = one.lobby();
+      return lobby.step === "lobby" ? lobby.players[1]?.handicap : null;
+    };
+    await until(() => shown(host) === "heavy" && shown(guest) === "heavy");
+    void host.start();
+    const [a, b] = await launched(host, guest);
+    expect(a!.plan.humans[1]!.handicap).toBe("heavy");
+    expect(b!.plan).toEqual(a!.plan);
+  });
+
   it("n'envoie rien pour une carte officielle", async () => {
     pick(null);
     const host = await open();

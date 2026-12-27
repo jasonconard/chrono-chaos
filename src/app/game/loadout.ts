@@ -6,6 +6,7 @@ import {
   readSet,
 } from "../sim/armory";
 import { CASTS, CastId } from "../sim/cast";
+import { type Handicap, carried, readHandicap } from "../sim/handicap";
 import { MapId, knownMap } from "../sim/maps";
 import type { WeaponId } from "../sim/weapon";
 import { lockOf } from "./ligue";
@@ -25,6 +26,8 @@ export interface Loadout {
   readonly mine: string | null;
   /** Une carte neuve à chaque partie, jouée à la place de `map` ; hors ligne seulement */
   readonly invented: boolean;
+  /** Absent : aucun */
+  readonly handicap?: Handicap;
 }
 
 /** Le set conseillé de chaque carte */
@@ -70,6 +73,7 @@ export function loadLoadout(): Loadout {
       map: saved.map === null ? null : (knownMap(saved.map) ?? FIRST.map),
       mine: typeof saved.mine === "string" ? saved.mine : null,
       invented: saved.invented === true,
+      ...carried(readHandicap(saved.handicap)),
     };
   } catch {
     return FIRST;

@@ -180,3 +180,26 @@ describe("une épreuve", () => {
     }
   });
 });
+
+describe("le handicap", () => {
+  const mine: Loadout = { ...loadout, handicap: "light" };
+
+  it("suit le joueur dans une partie, jamais les bots", () => {
+    const rules = { ...FIRST_RULES, bots: 3 };
+    const { fighters } = createWorld(
+      ARENAS.town,
+      soloOf(mine, "town", rules, 4),
+    );
+    expect(fighters.map(({ handicap }) => handicap)).toEqual([
+      "light",
+      ...[null, null, null],
+    ]);
+  });
+
+  it("ne compte pas dans les épreuves : les médailles se valent", () => {
+    for (const trial of TRIALS) {
+      const { me } = createWorld(ARENAS[trial.map], trialOf(trial, mine, 4));
+      expect(me.handicap).toBeNull();
+    }
+  });
+});

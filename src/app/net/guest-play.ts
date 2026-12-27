@@ -211,6 +211,7 @@ export class GuestPlay implements Play {
         const fighter = typeof a === "number" ? world.fighters[a] : undefined;
         if (fighter) {
           fighter.human = false;
+          fighter.handicap = null;
           this.say(`${fighter.name} est parti : un bot le remplace`);
         }
         break;
