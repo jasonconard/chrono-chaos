@@ -13,7 +13,7 @@ import {
 
 const usual: Fate = {
   ...{ headless: false, fell: false, wet: false, blown: false, spent: false },
-  ...{ gore: false, body: true, sky: true, calm: false, foe: true },
+  ...{ gore: false, body: true, calm: false, foe: true },
 };
 /** Toutes celles que le hasard peut donner */
 const pool = (fate: Partial<Fate>, last: DeathScene | null = null) =>
@@ -38,14 +38,14 @@ const setup = () => {
 describe("le choix de sa mort", () => {
   it("tire au hasard, sans sang hors du mode gore", () => {
     expect([...pool({})].sort()).toEqual(
-      ["eyes", "foe", "iris", "photo", "soul", "third", "tv"].sort(),
+      ["eyes", "foe", "iris", "photo", "third", "tv"].sort(),
     );
     expect(pool({ gore: true })).toContain("blood");
   });
 
   it("ne rejoue jamais la même deux fois de suite", () => {
     for (const last of [
-      ...(["eyes", "blood", "third", "soul", "tv", "iris", "photo"] as const),
+      ...(["eyes", "blood", "third", "tv", "iris", "photo"] as const),
     ]) {
       expect(pool({ gore: true }, last)).not.toContain(last);
     }
@@ -63,9 +63,6 @@ describe("le choix de sa mort", () => {
   });
 
   it("se passe de ce qu'on ne peut pas montrer", () => {
-    const inside = pool({ sky: false });
-    expect(inside).not.toContain("soul");
-    expect(inside).toContain("third");
     expect(pool({ foe: false })).not.toContain("foe");
     for (const fate of [{ headless: true }, { blown: true }, {}]) {
       const seen = pool({ ...fate, body: false, foe: false });
@@ -215,21 +212,5 @@ describe("la caméra de sa mort", () => {
     expect(show.eye.x).toBeCloseTo(head.x);
     expect(show.roll).toBeGreaterThan(5);
     expect(show.aim.x).toBe(0);
-  });
-
-  it("monte au-dessus de son corps, sous le plafond", () => {
-    const { world, from, seen } = setup();
-    const show = new DeathShow(
-      ...([world, { scene: "soul", blood: "" }, from] as const),
-    );
-    let before = 0;
-    for (let i = 0; i < 90; i++) {
-      show.step(1 / 30, seen());
-      if (i === 20) {
-        before = show.eye.y;
-      }
-    }
-    expect(show.eye.y).toBeGreaterThan(before);
-    expect(show.aim.y).toBeCloseTo(0.2);
   });
 });

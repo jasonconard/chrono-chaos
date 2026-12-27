@@ -33,15 +33,15 @@ describe("le haut de l'écran", () => {
     ] as const;
     const line = "Rosa a transformé Goro en gruyère";
     const { page, text } = await show({
-      feed: [{ id: 1, parts }],
+      line: { id: 1, parts },
       notice: { id: 2, text: line, parts },
     });
-    for (const at of [".feed li", ".notice"]) {
+    for (const at of [".line", ".notice"]) {
       expect(text(at)).toBe(line);
       expect(text(`${at} .us`)).toBe("Goro");
       expect(text(`${at} .them`)).toBe("Rosa");
     }
-    expect(page.querySelectorAll(".feed li")).toHaveLength(1);
+    expect(page.querySelectorAll(".line")).toHaveLength(1);
     expect(page.querySelector(".notice.long")).toBeNull();
     const long = {
       id: 3,
@@ -51,20 +51,15 @@ describe("le haut de l'écran", () => {
       notice: { ...long, text: `${long.text} Hors jeu` },
     });
     expect(wide.page.querySelector(".notice.long")).not.toBeNull();
-    expect((await show({ feed: [] })).page.querySelector(".feed")).toBeNull();
+    expect((await show({ line: null })).page.querySelector(".line")).toBeNull();
   });
 
-  it("ne garde que le dernier coup sous un objectif", async () => {
-    const line = (id: number) => ({ id, parts: [{ text: `Coup ${id}` }] });
-    const feed = [line(1), line(2)];
-    const free = await show({ feed });
-    expect(free.page.querySelectorAll(".feed li")).toHaveLength(2);
-    const { page, text } = await show({
-      feed,
-      quest: "Le sablier est à terre",
-    });
-    expect(page.querySelectorAll(".feed li")).toHaveLength(1);
-    expect(text(".feed li")).toBe("Coup 2");
+  it("agrandit une grosse annonce, si elle est courte", async () => {
+    const big = { id: 1, text: "Encore 3 victimes !", big: true };
+    expect((await show({ notice: big })).text(".big.huge")).toBe(big.text);
+    const text = "Vague 12 · Les morts courent ! · Il fait nuit !";
+    const wave = await show({ notice: { ...big, text } });
+    expect(wave.text(".big:not(.huge)")).toBe(text);
   });
 
   it("met un nom long sur deux lignes, un court sur une", async () => {

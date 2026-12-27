@@ -4,11 +4,12 @@ import {
   computed,
   input,
 } from "@angular/core";
-import { ALARM, HudState, Notice, Part, clock } from "../game/hud-state";
+import { ALARM, HudState, clock } from "../game/hud-state";
 import type { ZoneState } from "../game/standings";
 import { WEAPON_NAMES } from "../game/weapon-names";
 import { KIT } from "../sim/kits";
 import { LETTERS, sided } from "../sim/quests";
+import { NewsComponent } from "./news.component";
 import { MedalComponent } from "../shared/medal.component";
 import { IconComponent } from "../shared/icon.component";
 
@@ -18,12 +19,9 @@ const KEYS = {
 };
 
 /** Santé, balles, score et temps */
-/** Au-delà, un message en grand passerait sur le radar (caractères) */
-const LONG = 50;
-
 @Component({
   selector: "app-weapon-hud",
-  imports: [IconComponent, MedalComponent],
+  imports: [IconComponent, MedalComponent, NewsComponent],
   template: `
     <div
       class="top"
@@ -136,34 +134,7 @@ const LONG = 50;
     @if (hud().sick) {
       <span class="fever"></span>
     }
-    @if (hud().notice; as notice) {
-      @for (n of [notice]; track n.id) {
-        <p
-          class="notice"
-          [class.long]="n.text.length > LONG"
-          [class.held]="n.held"
-          role="status"
-        >
-          @for (part of partsOf(n); track $index) {
-            <span [class]="part.side ?? ''">{{ part.text }}</span>
-          }
-          @if (n.gain; as gain) {
-            {{ " " }}<b [class.loss]="gain < 0">{{ signed(gain) }} s</b>
-          }
-        </p>
-      }
-    }
-    @if (feed().length) {
-      <ul class="feed">
-        @for (line of feed(); track line.id) {
-          <li>
-            @for (part of line.parts; track $index) {
-              <span [class]="part.side ?? ''">{{ part.text }}</span>
-            }
-          </li>
-        }
-      </ul>
-    }
+    <app-news [notice]="hud().notice" [line]="hud().line ?? null" />
     @if (hud().peril) {
       <span class="peril" [style.opacity]="hud().peril"><i></i></span>
     }
@@ -337,8 +308,6 @@ export class WeaponHudComponent {
       ? null
       : this.hud().goal,
   );
-  protected readonly signed = (n: number) =>
-    `${n < 0 ? "−" : "+"}${Math.abs(n)}`;
   protected told({ side, taker }: ZoneState, at: number): string {
     const whose = side === "us" ? "à nous" : side ? "à eux" : "libre";
     const going =
@@ -346,13 +315,5 @@ export class WeaponHudComponent {
     return `Zone ${LETTERS[at]} : ${whose}${going}`;
   }
   protected readonly endless = computed(() => this.hud().left === Infinity);
-  /** Sous un objectif, une seule ligne : la deuxième toucherait le viseur */
-  protected readonly feed = computed(() => {
-    const { feed = [], zones, quest, aim } = this.hud();
-    return zones || quest || aim ? feed.slice(-1) : feed;
-  });
-  protected readonly LONG = LONG;
-  protected readonly partsOf = ({ text, parts }: Notice): readonly Part[] =>
-    parts ?? [{ text }];
   protected readonly clock = clock;
 }

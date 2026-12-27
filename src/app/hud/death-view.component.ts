@@ -69,13 +69,6 @@ const DRIPS: readonly Drip[] = [...pour(17, 0.55, 0.2), ...pour(9, 1.5, 0.85)];
         <span class="flash"></span>
         <p class="caption">{{ death().caption }}</p>
       }
-      @case ("soul") {
-        <span class="light"></span>
-        <svg class="halo" viewBox="0 0 120 40">
-          <ellipse cx="60" cy="20" rx="50" ry="12" />
-          <ellipse class="core" cx="60" cy="20" rx="50" ry="12" />
-        </svg>
-      }
     }
     @if (outside()) {
       <span class="out"></span>
@@ -90,6 +83,6 @@ export class DeathViewComponent {
   protected readonly drips = DRIPS;
   /** La caméra est sortie du corps : un fondu avant de revenir */
   protected readonly outside = computed(() =>
-    ["third", "head", "soul", "foe"].includes(this.death().scene),
+    ["third", "head", "foe"].includes(this.death().scene),
   );
 }

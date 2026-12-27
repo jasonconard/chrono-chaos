@@ -39,6 +39,8 @@ export interface Notice {
   readonly text: string;
   /** Le même texte, quand des noms y sont en couleur */
   readonly parts?: readonly Part[];
+  /** Une grosse annonce : elle arrive en zoom */
+  readonly big?: boolean;
   /** Compte à rebours : les secondes gagnées, ou perdues */
   readonly gain?: number;
   /** Une alerte : elle reste entière tant que le danger dure */
@@ -115,8 +117,8 @@ export interface HudState {
   readonly mark: HitMark | null;
   readonly hurt: Hurt | null;
   readonly notice: Notice | null;
-  /** Les derniers coups des autres ; le même tableau tant que rien ne change */
-  readonly feed?: readonly Line[];
+  /** Le dernier coup des autres */
+  readonly line?: Line | null;
   /** Éliminé : le nom de celui qu'on regarde jouer */
   readonly watching: string | null;
   /** Le classement, une fois la partie finie */

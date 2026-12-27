@@ -8,8 +8,6 @@ import { ALONE, type Alone, HITS, KINDS, type Kind } from "./jokes";
 
 /** Le temps d'une ligne (s) : celui de son fondu (weapon-hud.component.scss) */
 export const TOLD = 4;
-/** Au-delà, la plus vieille s'en va */
-const ROWS = 2;
 
 /** Qui y est passé, et de quelle façon */
 type Tale =
@@ -20,9 +18,9 @@ type Hurt = Extract<WorldEvent, { type: "hurt" }>;
 
 /** Raconte qui a eu qui, avec un peu d'humour */
 export class KillFeed {
-  /** Un nouveau tableau dès qu'une ligne arrive ou s'en va */
-  lines: readonly Line[] = [];
-  private ages: number[] = [];
+  /** Une seule à la fois : la dernière chasse l'autre */
+  line: Line | null = null;
+  private age = 0;
   private count = 0;
   private last = "";
   /** Ce qui vient d'exploser, le temps d'en compter les victimes */
@@ -45,9 +43,8 @@ export class KillFeed {
     const { who, by } = tale;
     // (ce qui le concerne s'écrit en grand ; et une horde remplirait l'écran)
     if (who !== me && by !== me && !who.feral) {
-      const line = { id: ++this.count, parts: this.tell(tale) };
-      this.lines = [...this.lines, line].slice(-ROWS);
-      this.ages = [...this.ages, 0].slice(-ROWS);
+      this.line = { id: ++this.count, parts: this.tell(tale) };
+      this.age = 0;
     }
   }
 
@@ -59,18 +56,13 @@ export class KillFeed {
 
   update(dt: number): void {
     this.boom = null;
-    for (let i = 0; i < this.ages.length; i++) {
-      this.ages[i]! += dt;
-    }
-    while (this.ages[0]! >= TOLD) {
-      this.ages = this.ages.slice(1);
-      this.lines = this.lines.slice(1);
+    if (this.line && (this.age += dt) >= TOLD) {
+      this.line = null;
     }
   }
 
   clear(): void {
-    this.lines = [];
-    this.ages = [];
+    this.line = null;
   }
 
   private taleOf(event: WorldEvent): Tale | null {

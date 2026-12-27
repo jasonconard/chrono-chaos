@@ -38,8 +38,7 @@ describe("l'image de sa mort", () => {
   it("habille chaque scène, et finit en fondu hors du corps", async () => {
     expect((await show("tv")).querySelector(".beam")).not.toBeNull();
     expect((await show("iris")).querySelector(".iris")).not.toBeNull();
-    expect((await show("soul")).querySelector(".halo")).not.toBeNull();
-    for (const scene of ["third", "head", "soul", "foe"] as const) {
+    for (const scene of ["third", "head", "foe"] as const) {
       expect((await show(scene)).querySelector(".out")).not.toBeNull();
     }
     expect((await show("eyes")).querySelector(".out")).toBeNull();

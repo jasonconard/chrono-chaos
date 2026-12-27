@@ -1,0 +1,131 @@
+// Deux places fixes : la petite ligne reste où elle est, qu'il y ait un message ou non
+:host {
+  position: absolute;
+  inset-inline: 0;
+  height: 0;
+}
+
+p {
+  position: absolute;
+  left: 50%;
+  width: max-content;
+  margin: 0;
+  text-align: center;
+  // (les espaces autour des noms comptent)
+  white-space: pre;
+  translate: -50% 0;
+}
+
+.notice {
+  top: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.8rem;
+  text-shadow:
+    0 1px 2px #04101c,
+    0 0 9px #04101ccc;
+  animation: fade 2.4s ease-in both;
+
+  // Une grosse annonce arrive de tout près
+  &.big {
+    animation: zoom 2.4s both;
+  }
+
+  &.huge {
+    font-size: 1.9rem;
+  }
+
+  &.long {
+    max-width: 100%;
+    font-size: 0.95rem;
+  }
+
+  // Une alerte ne s'efface pas avant la fin du danger
+  &.held {
+    animation: none;
+    color: var(--accent);
+  }
+
+  b {
+    margin-left: 6px;
+    font-size: 1.7rem;
+    line-height: 1;
+    color: var(--accent);
+  }
+
+  .loss {
+    color: #ff8a70;
+  }
+}
+
+// Qui a eu qui : apparaît, puis s'efface, de gauche à droite
+.line {
+  top: 2rem;
+  padding: 0 0.4rem;
+  color: #d5e9f2;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-shadow: 0 1px 3px #04101c;
+  mask: linear-gradient(90deg, #0000 28%, #000 37% 63%, #0000 72%) 50% 0 / 400%
+    100% no-repeat;
+  animation: sweep 4s both;
+}
+
+.us {
+  color: var(--accent);
+}
+
+.them {
+  color: #ff9d52;
+}
+
+@keyframes fade {
+  60% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes zoom {
+  from {
+    opacity: 0;
+    scale: 2.6;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+
+  14% {
+    opacity: 1;
+    scale: 1;
+  }
+
+  80% {
+    opacity: 1;
+    scale: 1;
+    animation-timing-function: ease-in;
+  }
+
+  to {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+
+@keyframes sweep {
+  from {
+    mask-position: 100% 0;
+    animation-timing-function: ease-out;
+  }
+
+  14%,
+  86% {
+    mask-position: 50% 0;
+    animation-timing-function: ease-in;
+  }
+
+  to {
+    mask-position: 0 0;
+  }
+}

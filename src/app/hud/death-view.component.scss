@@ -256,48 +256,6 @@ span {
   animation: show 250ms 1.15s ease-out both;
 }
 
-// L'âme : une lumière douce, et son auréole
-.light {
-  background: radial-gradient(
-    ellipse 70% 75% at 50% 55%,
-    #fff0 45%,
-    #fff8dc99 100%
-  );
-  animation: show 1.2s 200ms ease-out both;
-}
-
-.halo {
-  position: absolute;
-  top: calc(var(--safe-y) + 25 * var(--dvh));
-  left: 50%;
-  width: calc(44 * var(--dvh));
-  margin-left: calc(-22 * var(--dvh));
-  overflow: visible;
-  fill: none;
-  stroke: #ffd54a80;
-  stroke-width: 11;
-  animation:
-    show 500ms 600ms ease-out both,
-    bob 1.3s 600ms ease-in-out infinite alternate;
-
-  .core {
-    stroke: #fff6cf;
-    stroke-width: 4;
-  }
-}
-
-@keyframes bob {
-  from {
-    translate: 0 6px;
-    rotate: -3deg;
-  }
-
-  to {
-    translate: 0 -6px;
-    rotate: 3deg;
-  }
-}
-
 .out {
   background: #05080d;
   opacity: 0;

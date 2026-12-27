@@ -8,15 +8,7 @@ import { type Spot, holdOut } from "./camera-arm";
  * vieille télé gardent la chute vue par ses yeux ; les autres déplacent la caméra.
  */
 export type DeathScene =
-  | "eyes"
-  | "blood"
-  | "tv"
-  | "third"
-  | "head"
-  | "soul"
-  | "iris"
-  | "photo"
-  | "foe";
+  "eyes" | "blood" | "tv" | "third" | "head" | "iris" | "photo" | "foe";
 
 export interface Sight extends Spot {
   yaw: number;
@@ -65,8 +57,6 @@ export interface Fate {
   readonly foe: boolean;
   /** Son corps est prêt à être montré */
   readonly body: boolean;
-  /** Assez de place au-dessus de lui pour s'envoler */
-  readonly sky: boolean;
   /** L'appareil demande moins de mouvement */
   readonly calm: boolean;
 }
@@ -77,7 +67,7 @@ export function castDeath(
   last: DeathScene | null,
   random: () => number,
 ): DeathScene {
-  const { headless, fell, wet, blown, spent, gore, body, sky, calm } = fate;
+  const { headless, fell, wet, blown, spent, gore, body, calm } = fate;
   const { foe } = fate;
   if (calm) {
     return "eyes";
@@ -97,7 +87,6 @@ export function castDeath(
       ...(gore ? (["blood"] as const) : []),
       ...(body ? (["third", "iris", "photo"] as const) : []),
       ...(foe ? (["foe"] as const) : []),
-      ...(body && sky ? (["soul"] as const) : []),
     );
   }
   const left = all.filter((scene) => scene !== last);
@@ -134,11 +123,6 @@ export const DEATH = {
   up: 0.32,
   /** Elle tourne lentement autour de lui (rad/s) */
   drift: 0.16,
-  /** L'âme monte jusque-là (m), en ce temps (s) */
-  rise: 6,
-  climb: 3,
-  /** Il faut au moins cette place au-dessus de la tête (m) */
-  headroom: 2.6,
   /** La photo est prise à ce moment de la chute (s) */
   snap: 0.8,
   /** Le vol jusqu'au vainqueur : départ et durée (s), puis à cette distance de lui (m) */
@@ -149,21 +133,12 @@ export const DEATH = {
 
 /** Les scènes où l'on voit son propre corps */
 export const showsBody = (scene: DeathScene): boolean =>
-  ["third", "head", "soul", "iris", "photo"].includes(scene);
+  ["third", "head", "iris", "photo"].includes(scene);
 
 const smooth = (t: number): number => {
   const k = Math.min(1, Math.max(0, t));
   return k * k * (3 - 2 * k);
 };
-
-/** De la place pour l'âme ? */
-export function skyAbove({ room }: World, at: Readonly<Spot>): boolean {
-  const eye = { x: 0, y: 0, z: 0 };
-  const from = { x: at.x, y: at.y + 0.5, z: at.z };
-  const up = { x: 0, y: 1, z: 0 };
-  const { headroom } = DEATH;
-  return holdOut(room.blocks, from, up, headroom, eye) >= headroom;
-}
 
 /** Les blocs à portée de caméra, sans trou où regarder au travers */
 function around({ room }: World, at: Readonly<Spot>): Block[] {
@@ -246,8 +221,6 @@ export class DeathShow {
       this.watchFall(body);
     } else if (scene === "iris") {
       this.watchFall(body, face);
-    } else if (scene === "soul") {
-      this.fly(body);
     } else if (scene === "head" && lost) {
       this.tumble(dt, body, lost);
     } else if (scene === "foe" && foe) {
@@ -311,25 +284,6 @@ export class DeathShow {
     eye.x = start.x + (goal.x - start.x) * k;
     eye.y = start.y + (goal.y - start.y) * k;
     eye.z = start.z + (goal.z - start.z) * k;
-  }
-
-  private fly({ x, y, z }: Readonly<Spot>): void {
-    const { aim, eye, start, goal, out, time } = this;
-    Object.assign(aim, { x, y: y + 0.2, z });
-    const { yaw } = start;
-    // (un peu en arrière : tout droit au-dessus, l'image tournerait sur elle-même)
-    Object.assign(out, {
-      x: Math.sin(yaw) * 0.34,
-      y: 0,
-      z: Math.cos(yaw) * 0.34,
-    });
-    out.y = Math.sqrt(1 - 0.34 * 0.34);
-    const up = 1.7 + DEATH.rise * smooth(time / DEATH.climb / 1.3);
-    holdOut(this.around, aim, out, up, goal);
-    const k = smooth(time / DEATH.out);
-    eye.x = start.x + (goal.x - start.x) * k + Math.sin(time * 1.7) * 0.12;
-    eye.y = start.y + (goal.y - start.y) * k;
-    eye.z = start.z + (goal.z - start.z) * k + Math.cos(time * 1.3) * 0.12;
   }
 
   private tumble(

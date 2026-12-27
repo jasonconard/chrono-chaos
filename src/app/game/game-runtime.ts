@@ -60,7 +60,6 @@ import {
   castDeath,
   fateOf,
   showsBody,
-  skyAbove,
 } from "./death-show";
 import { bloodOf } from "../render/blood";
 import { Rank, scoreboard, standings } from "./standings";
@@ -466,7 +465,6 @@ export class GameRuntime {
         gore: this.gore,
         body: troupe.ready,
         foe: this.foe() !== null,
-        sky: skyAbove(this.world, me.body),
         calm: calm(),
       },
       this.lastDeath,
@@ -814,6 +812,9 @@ export class GameRuntime {
     if (timed && me.alive && left <= ALARM && left < (this.hud?.left ?? 0)) {
       this.shooting.tick(left);
     }
+    if (match && !match.over) {
+      this.shooting.approach({ ...board, left });
+    }
     const next: HudState = {
       paused: this.paused,
       online: this.net?.state ?? null,
@@ -850,7 +851,7 @@ export class GameRuntime {
       mark: this.shooting.mark,
       hurt: this.shooting.hurt,
       notice: this.shooting.notice,
-      feed: this.shooting.feed.lines,
+      line: this.shooting.feed.line,
       aim: this.aim(),
       result: this.result,
       tried: this.tried,

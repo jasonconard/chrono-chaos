@@ -87,6 +87,7 @@ import { REPORT } from "./reports";
 import type { ShotHit, World, WorldEvent } from "../sim/world";
 import type { HitMark, Hurt, Notice, Part } from "./hud-state";
 import { KillFeed, plain } from "./kill-feed";
+import { type Board, Milestones } from "./milestones";
 import { Notices } from "./notices";
 import { Troupe } from "./troupe";
 import { WEAPON_NAMES } from "./weapon-names";
@@ -173,6 +174,7 @@ export class Shooting {
   mark: HitMark | null = null;
   hurt: Hurt | null = null;
   private readonly notices = new Notices();
+  private readonly milestones = new Milestones();
   /** Qui a eu qui, en petit sous le score */
   readonly feed: KillFeed;
   private count = 0;
@@ -501,7 +503,7 @@ export class Shooting {
         return this.round(event);
       case "wave":
         this.sounds.play("growl");
-        return this.say(waveLine(event));
+        return this.shout([{ text: waveLine(event) }]);
       case "stunt":
         return this.groan(event.by, "cri");
       case "howl":
@@ -758,6 +760,20 @@ export class Shooting {
     this.notices.show({ id: ++this.count, text });
   }
 
+  /** Une grosse annonce */
+  private shout(parts: readonly Part[]): void {
+    const text = plain(parts);
+    this.notices.show({ id: ++this.count, text, parts, big: true });
+  }
+
+  /** La fin de la partie approche */
+  approach(board: Board): void {
+    const news = this.milestones.step(board);
+    if (news) {
+      this.shout(news);
+    }
+  }
+
   /** Le mode gore se met et s'enlève en pleine partie */
   bleed(on: boolean): void {
     if (on === !!this.gore) {
@@ -784,6 +800,7 @@ export class Shooting {
     this.mark = this.hurt = null;
     this.notices.clear();
     this.feed.clear();
+    this.milestones.clear();
     this.troupe.views.forEach((view) => view.clean());
     this.eject = 0;
     this.arrows.clean();
@@ -1181,7 +1198,7 @@ export class Shooting {
   /** Un défi : trois, deux, un, partez */
   private ready({ count }: Of<"ready">): void {
     this.sounds.play(count > 0 ? "tick" : "point");
-    this.say(count > 0 ? `${count}…` : "Partez !");
+    this.shout([{ text: count > 0 ? `${count}…` : "Partez !" }]);
     if (count === 0) {
       this.haptics.play("tap");
     }
@@ -1202,7 +1219,8 @@ export class Shooting {
     this.sounds.play(left > 0 ? "point" : "over");
     this.haptics.play("tap");
     if (left > 0) {
-      this.say(left === 1 ? "Dernier anneau !" : `Encore ${left} anneaux`);
+      const text = left === 1 ? "Dernier anneau !" : `Encore ${left} anneaux`;
+      this.shout([{ text }]);
     }
   }
 
