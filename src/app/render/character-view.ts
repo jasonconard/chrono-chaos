@@ -38,6 +38,10 @@ class Half {
     }
   }
 
+  add(name: string, action: AnimationAction): void {
+    this.actions.set(name, action);
+  }
+
   play(name: string, once: boolean, speed: number, restart: boolean): void {
     const next = this.actions.get(name);
     if (!next) {
@@ -100,12 +104,20 @@ export class CharacterView {
 
   /** Un double, animé à part : géométrie et texture partagées */
   copy(): CharacterView {
-    return new CharacterView(clone(this.root), this.clips);
+    const root = clone(this.root);
+    // (l'original a pu tourner : recopié, un demi-tour se lirait sur deux autres axes)
+    root.rotation.set(0, 0, 0);
+    return new CharacterView(root, this.clips);
   }
 
   /** Connaît-il cette animation ? */
   has(name: string): boolean {
     return this.clips.some((clip) => clip.name === name);
+  }
+
+  /** Une animation des jambes qui n'est pas dans son fichier */
+  teach(clip: AnimationClip): void {
+    this.legs.add(clip.name, this.mixer.clipAction(clip));
   }
 
   /** Une boucle, jambes et buste ensemble ou séparés, chacun à son allure */

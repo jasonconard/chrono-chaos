@@ -7,6 +7,7 @@ import {
   Vector3,
 } from "three/webgpu";
 import type { Undead } from "../sim/cast";
+import { gaitOf } from "../sim/gait";
 import { FIGHT, Fighter, Gag } from "../sim/fighter";
 import { HORDE, groping } from "../sim/horde";
 import { dashOf } from "../sim/perks";
@@ -19,6 +20,7 @@ import { LEAN, Zone } from "../sim/zones";
 import type { Arsenal } from "./arsenal";
 import { CharacterView } from "./character-view";
 import { disposeTree } from "./dispose";
+import { type GaitRun, learnGait } from "./gait-run";
 import { LostHead } from "./lost-head";
 import { Hook } from "./racks";
 import { type Severed, sever } from "./severed";
@@ -32,7 +34,7 @@ const PACE: Readonly<Record<string, number>> = {
   ...{ RunAim: 3.2, Sneak: 2.8 },
   ...{ Shamble: 2.3, Lurch: 4.8 },
 };
-/** Leur démarche (design/roster/morts.py) */
+/** Leur démarche (design/roster/morts.py) ; les jambes des zombies : « patte » (gaits.ts) */
 const GAIT: Readonly<Record<Undead, string>> = {
   ...{ zombie: "Shamble", mutant: "Lurch" },
 };
@@ -184,6 +186,8 @@ export class FighterView {
   private readonly rest: ReadonlyMap<Object3D, Quaternion>;
   private readonly turn = new Quaternion();
   private rising = false;
+  /** Sa façon de courir, si ce n'est pas l'ordinaire */
+  private readonly gait: GaitRun | null;
   /** La tête d'un mort-vivant se détache ; nulle pour un vivant */
   private readonly severed: Severed | null;
   private readonly lost = new LostHead();
@@ -214,11 +218,14 @@ export class FighterView {
       ...{ spine: bone("spine"), chest: bone("chest"), head: bone("head") },
     };
     this.arm = PULLING.map(bone);
+    const wild = fighter.undead === "zombie" ? "patte" : null;
+    const gait = fighter.feral ? wild : gaitOf(fighter);
+    this.gait = gait && learnGait(body, gait);
     this.rest = new Map(
-      [this.bones.spine, this.bones.chest, ...this.arm].map((part) => [
-        part,
-        new Quaternion(),
-      ]),
+      [
+        ...[this.bones.spine, this.bones.chest, ...this.arm],
+        ...(this.gait?.poise.moved ?? []),
+      ].map((part) => [part, new Quaternion()]),
     );
     // (GLTFLoader retire le point de « weapon.L »)
     this.hands = { R: bone("weaponR"), L: bone("weaponL") };
@@ -405,6 +412,7 @@ export class FighterView {
         this.turn.setFromAxisAngle(SIDE, lean),
       );
     }
+    this.gait?.poise.update(dt, upright && this.striding);
     this.arms(dt, upright);
     // Clignote pendant sa protection
     const blink = fighter.safe > 0 && Math.floor(fighter.safe * 14) % 2 === 0;
@@ -506,6 +514,8 @@ export class FighterView {
 
   /** Il en est à ce geste-là */
   private stunt = false;
+  /** Il court à sa façon, l'arme en main */
+  private striding = false;
 
   /** Vrai si le buste suit le regard */
   private choose(dt: number, winner: boolean | null): boolean {
@@ -584,11 +594,14 @@ export class FighterView {
     const stood = legsClip(stance, grounded, moving);
     // (seuls les créés : les six de la villa ont leur allure de toujours)
     const dead = fighter.made ? this.undead : null;
-    const legs = clawed
+    const usual = clawed
       ? feralClip(stood, fighter.undead!)
       : shuffleClip(stood, dead);
+    const own = stood === "RunAim" ? this.gait : null;
+    const legs = own?.name ?? usual;
+    this.striding = own !== null && !clawed;
     this.pull = AIMING.has(stood) && !clawed ? stood : "Aim";
-    const stride = PACE[legs];
+    const stride = own?.pace ?? PACE[legs];
     let goal = 0;
     let pace = 1;
     if (moving) {
@@ -607,7 +620,7 @@ export class FighterView {
     if (this.swing > 0) {
       body.gesture(clawed ? "Claw" : "Swing", legs, 1, pace);
     } else if (clawed) {
-      body.play(legs, legs, pace);
+      body.play(legs, usual, pace);
     } else if (weapon.reloading > 0 && hold !== "melee" && hold !== "throw") {
       const length = RELOADS[hold];
       const name = length ? `Reload${GRIP[hold]}` : "Reload";

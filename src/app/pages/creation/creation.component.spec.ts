@@ -69,6 +69,7 @@ describe("l'écran de création", () => {
     const worn: Look[] = [];
     const calls = { closed: 0, disposed: 0, close: false, tight: false };
     const manners: string[] = [];
+    const runs: (string | null)[] = [];
     const missing = new Set(without);
     const studio: Studio = {
       catalog: (body) =>
@@ -81,6 +82,7 @@ describe("l'écran de création", () => {
           frame: (close: boolean, tight = false) =>
             void Object.assign(calls, { close, tight }),
           live: (pose, mood) => void manners.push(`${pose} ${mood}`),
+          run: (gait) => void runs.push(gait),
           rotate: () => undefined,
           steer: () => 0,
           portrait: () => Promise.resolve(PORTRAIT),
@@ -135,7 +137,7 @@ describe("l'écran de création", () => {
     };
     const last = () => worn.at(-1)!;
     const leaving = () => fixture.componentInstance.mayLeave();
-    const parts = { fixture, page, go, calls, manners, missing, settle };
+    const parts = { fixture, page, go, calls, manners, runs, missing, settle };
     return { ...parts, texts, turn, button, press, type, last, leaving };
   };
   beforeEach(() => {
@@ -589,6 +591,15 @@ describe("l'écran de création", () => {
     const { look } = loadCreations()[0]!;
     expect(look).toMatchObject({ pose: "bagarreuse", mood: "joie" });
     expect(last().pieces).not.toBe(before.pieces);
+  });
+
+  it("choisit une course, la montre et la garde", async () => {
+    const { press, calls, runs } = await show();
+    await press("Attitude", "Robot");
+    expect(calls.close).toBe(false);
+    await press("Ordinaire", "Marin", "Au hasard", "Enregistrer");
+    expect(runs).toEqual(["robot", null, "marin"]);
+    expect(loadCreations()[0]!.look.gait).toBe("marin");
   });
 
   it("libère tout en partant", async () => {

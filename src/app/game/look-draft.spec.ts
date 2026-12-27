@@ -8,6 +8,7 @@ import {
   isUsable,
   paint,
   cheer,
+  trot,
   figure,
   gauge,
   sameDraft,
@@ -221,6 +222,7 @@ describe("le brouillon", () => {
       { look: { ...look, body: "homme" as const } },
       { look: { ...look, pose: "fiere" as const } },
       { look: { ...look, mood: "joie" as const } },
+      { look: trot(look, "marin") },
       { look: gauge(look, "bras", 1) },
     ];
     for (const change of others) {
@@ -236,6 +238,7 @@ describe("la pose et l'humeur", () => {
     const calm = strike(cheer(proud, "neutre"), "detendue");
     expect(calm).toEqual(look);
     expect(Object.keys(calm)).not.toContain("pose");
+    expect(trot(trot(look, "marin"), null)).toEqual(look);
   });
 });
 

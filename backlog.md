@@ -17,6 +17,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Protection rapprochée | Deux manches, camps inversés |
 | Ligue, défis et récompenses | Seuils réglés sur des parties simulées ; les plus incertains : stands de tir et hordes de la ligue ([détail](docs/ligue-et-defis.md)) |
 | Nouveaux personnages | Huit loufoques et quatre robots, avec leurs pièces au créateur |
+| Façons de courir | Les douze, sur les personnages et dans le créateur (Attitude, tout en bas) : trop, pas assez ? |
 | Radar | La portée surtout |
 | Chats de Bourbon Alley | Ils sautent au visage quand un tir les dérange |
 | Objets à casser | Séparés des meubles, à Trou-les-Mouches et dans les défis « Casse-tout » |
@@ -35,7 +36,6 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
-| Façons de courir | Que chacun ait sa démarche : un zombie qui traîne la patte, un gros balourd qui court le dos en arrière, etc. Aujourd'hui, tous les vivants partagent la même course (`RunAim`) ; seuls les zombies (`Shamble`) et les mutants (`Lurch`) ont la leur (`GAIT`, `src/app/render/fighter-view.ts`). À prévoir : pieds qui ne glissent pas, zones touchées qui suivent encore le corps, et le choix dans le créateur |
 | Création : quatre à six corps | Deux aujourd'hui |
 | Visages vivants de la troupe | Ils sont d'un seul bloc, à reprendre un par un. Ceux des personnages créés bougent déjà |
 | Tourelle de la Planète K en ligne | Hors service : la pose des joueurs ne dit pas qui la tient |

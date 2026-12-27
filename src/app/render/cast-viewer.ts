@@ -15,10 +15,12 @@ import type { CastId } from "../sim/cast";
 import { type Look, MOODS, type Mood, POSES, type Pose } from "../sim/look";
 import { Expression } from "../sim/expression";
 import { GESTES, type GesteId } from "../sim/idles";
+import type { GaitId } from "../sim/gait";
 import { createRng } from "../sim/rng";
 import { Alive } from "./alive/alive";
 import { CharacterView } from "./character-view";
 import { disposeTree } from "./dispose";
+import { type GaitRun, learnGait } from "./gait-run";
 import { Latest } from "./latest";
 import { type Living, loadLiving, loadLook } from "./look/body";
 import type { LiveFace } from "./look/live-face";
@@ -50,6 +52,8 @@ export class CastViewer {
   private readonly aim = new Vector3();
   private neck: Object3D | null = null;
   private body: CharacterView | null = null;
+  /** Les courses déjà apprises à ce corps */
+  private readonly runs = new Map<GaitId, GaitRun | null>();
   private readonly latest = new Latest();
   /** Tourne sans le doigt, de -1 à 1 (stick droit) */
   steer: () => number = () => 0;
@@ -152,6 +156,15 @@ export class CastViewer {
     }
   }
 
+  /** Il court un instant sur place ; nulle : la course ordinaire */
+  run(gait: GaitId | null): void {
+    const { body, runs } = this;
+    if (gait && body && !runs.has(gait)) {
+      runs.set(gait, learnGait(body, gait));
+    }
+    this.alive?.run((gait && runs.get(gait)) ?? null);
+  }
+
   /** Un signe de la main */
   greet(): void {
     this.alive?.play("saluer");
@@ -237,6 +250,7 @@ export class CastViewer {
     this.body?.root.removeFromParent();
     this.body?.dispose();
     this.body = null;
+    this.runs.clear();
   }
 
   private draw(): void {

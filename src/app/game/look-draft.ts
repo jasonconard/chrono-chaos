@@ -5,6 +5,7 @@ import {
   piecesFor,
 } from "../render/look/catalog";
 import type { CastId } from "../sim/cast";
+import type { GaitId } from "../sim/gait";
 import {
   BODIES,
   type BodyId,
@@ -160,6 +161,10 @@ export const strike = (look: Look, pose: Pose): Look =>
 export const cheer = (look: Look, mood: Mood): Look =>
   mood === MOODS[0] ? without(look, "mood") : { ...look, mood };
 
+/** Change sa course ; nulle : l'ordinaire */
+export const trot = (look: Look, gait: GaitId | null): Look =>
+  gait ? { ...look, gait } : without(look, "gait");
+
 /** Toute la silhouette d'un coup */
 export function figure(look: Look, wanted: Shape): Look {
   const shape = readShape(wanted);
@@ -170,7 +175,7 @@ export function figure(look: Look, wanted: Shape): Look {
 export const gauge = (look: Look, measure: Measure, notch: number): Look =>
   figure(look, { ...look.shape, [measure]: notch });
 
-function without(look: Look, key: "pose" | "mood" | "shape"): Look {
+function without(look: Look, key: "pose" | "mood" | "gait" | "shape"): Look {
   const next = { ...look };
   delete next[key];
   return next;
@@ -179,7 +184,7 @@ function without(look: Look, key: "pose" | "mood" | "shape"): Look {
 export function sameDraft(a: Draft, b: Draft): boolean {
   const flat = ({ name, voice, look }: Draft) =>
     JSON.stringify([
-      ...[name, voice, look.body, look.pose, look.mood],
+      ...[name, voice, look.body, look.pose, look.mood, look.gait],
       ...TINTS.map((tint) => look.colors[tint]),
       ...SLOTS.map((slot) => [look.pieces[slot], look.fabrics[slot]]),
       ...MEASURES.map((measure) => look.shape?.[measure] ?? 0),

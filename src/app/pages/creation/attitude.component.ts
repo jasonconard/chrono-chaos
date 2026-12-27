@@ -4,6 +4,7 @@ import {
   input,
   output,
 } from "@angular/core";
+import { GAITS, type GaitId } from "../../sim/gait";
 import { MOODS, type Mood, POSES, type Pose } from "../../sim/look";
 
 const POSE_NAMES: Readonly<Record<Pose, string>> = {
@@ -15,7 +16,14 @@ const MOOD_NAMES: Readonly<Record<Mood, string>> = {
   ...{ surprise: "Surprise", clin: "Complice", moue: "Boudeuse" },
 };
 
-/** Sa façon de se tenir et son air habituel, dans les menus et à la fin des parties */
+const GAIT_NAMES: Readonly<Record<GaitId, string>> = {
+  ...{ balourd: "Balourd", gorille: "Gorille", patte: "Patte folle" },
+  ...{ savant: "Savant fou", cour: "De cour", ninja: "Ninja" },
+  ...{ danseur: "Danseur", militaire: "Militaire", robot: "Robot" },
+  ...{ cowboy: "Cow-boy", marin: "Marin", trouillard: "Trouillard" },
+};
+
+/** Sa façon de se tenir et son air habituel, dans les menus ; sa course, en partie */
 @Component({
   selector: "app-attitude",
   template: `
@@ -49,6 +57,29 @@ const MOOD_NAMES: Readonly<Record<Mood, string>> = {
         }
       </div>
     </section>
+    <section class="wide">
+      <h2 id="gait-title">Course</h2>
+      <div role="group" aria-labelledby="gait-title">
+        <button
+          class="cut"
+          type="button"
+          [attr.aria-pressed]="gait() === null"
+          (click)="paced.emit(null)"
+        >
+          Ordinaire
+        </button>
+        @for (id of gaits; track id) {
+          <button
+            class="cut"
+            type="button"
+            [attr.aria-pressed]="gait() === id"
+            (click)="paced.emit(id)"
+          >
+            {{ gaitNames[id] }}
+          </button>
+        }
+      </div>
+    </section>
   `,
   styleUrl: "./attitude.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,8 +87,12 @@ const MOOD_NAMES: Readonly<Record<Mood, string>> = {
 export class AttitudeComponent {
   readonly pose = input.required<Pose>();
   readonly mood = input.required<Mood>();
+  readonly gait = input<GaitId | null>(null);
   readonly struck = output<Pose>();
   readonly cheered = output<Mood>();
+  readonly paced = output<GaitId | null>();
+  protected readonly gaits = GAITS;
+  protected readonly gaitNames = GAIT_NAMES;
   protected readonly poses = POSES;
   protected readonly moods = MOODS;
   protected readonly poseNames = POSE_NAMES;

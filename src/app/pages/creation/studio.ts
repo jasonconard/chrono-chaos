@@ -7,7 +7,14 @@ import type { BodyId } from "../../sim/look";
 /** Ce que la page demande au personnage affiché */
 export type Stage = Pick<
   CastViewer,
-  "wear" | "live" | "frame" | "rotate" | "steer" | "portrait" | "dispose"
+  | "wear"
+  | "live"
+  | "run"
+  | "frame"
+  | "rotate"
+  | "steer"
+  | "portrait"
+  | "dispose"
 >;
 
 /** Tout ce qui vient de Three.js ; remplacé dans les tests */

@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { GESTES, type GesteId, POSES } from "../../sim/idles";
 import { createRng } from "../../sim/rng";
 import { CharacterView } from "../character-view";
+import { learnGait } from "../gait-run";
 import { Alive } from "./alive";
 import { dummy } from "./dummy.testing";
 import { gesture, STANCES, step } from "./moves";
@@ -52,6 +53,29 @@ describe("le personnage qui attend", () => {
         }
       }
     }
+  });
+
+  it("court un instant à sa façon, puis reprend exactement sa pose", () => {
+    const [view, calm] = [person(), person()];
+    const alive = new Alive(view, createRng(1));
+    const still = new Alive(calm, createRng(1));
+    const gait = learnGait(view, "gorille")!;
+    alive.run(gait, 1);
+    for (let i = 0; i < 30; i++) {
+      alive.update(1 / 60);
+      still.update(1 / 60);
+    }
+    const apart = () => where(view, "footL").distanceTo(where(calm, "footL"));
+    expect(apart()).toBeGreaterThan(0.03);
+    // (et rien ne s'accumule d'une image à l'autre)
+    expect(where(view, "head").y).toBeGreaterThan(1.3);
+    for (let i = 0; i < 90; i++) {
+      alive.update(1 / 60);
+      still.update(1 / 60);
+    }
+    const spine = (one: CharacterView) =>
+      one.root.getObjectByName("spine")!.quaternion;
+    expect(spine(view).angleTo(spine(calm))).toBeLessThan(0.1);
   });
 
   it("le pied d'appui ne glisse pas et ne quitte pas le sol", () => {

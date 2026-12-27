@@ -25,6 +25,14 @@ div {
   gap: 6px;
 }
 
+.wide {
+  grid-column: 1 / -1;
+
+  div {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 button {
   --corner: 8px;
   --fill: #071a2a;

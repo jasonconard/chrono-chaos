@@ -14,6 +14,7 @@ Créer son propre personnage à partir des pièces de la troupe : visages, coiff
 - **Où :** en solo d'abord, en ligne ensuite.
 - **Visage :** la forme, les yeux, les sourcils, le nez, la bouche et la barbe se choisissent à part (24 décembre 2026).
 - **Attitude :** une pose et une humeur, enregistrées avec le personnage ; gestes, clignements et émotions s'enchaînent seuls dans l'écran de création, au choix du personnage et à la fin de partie. Pas de réaction du visage en partie.
+- **Course :** l'ordinaire ou l'une des douze façons de courir (`GAITS`, `sim/gait.ts`), montrée quelques secondes quand on la choisit. Elle ne change ni la vitesse ni les zones touchées. Un mort-vivant qui n'en a pas choisi traîne la patte. Les jambes sont calculées dans le jeu pour chaque squelette (`render/gaits.ts` : les réglages ; `render/gait-clip.ts` : l'animation), et `render/poise.ts` garde la tête droite et l'arme pointée. Qui court comment, dans la troupe : `RUNNERS`, `sim/gait.ts`.
 - **Enregistrés :** une dizaine de personnages. On peut les donner aux bots d'une partie.
 
 ## Comment

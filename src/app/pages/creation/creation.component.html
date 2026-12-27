@@ -182,8 +182,10 @@
           <app-attitude
             [pose]="manner().pose"
             [mood]="manner().mood"
+            [gait]="gait()"
             (struck)="strike($event)"
             (cheered)="cheer($event)"
+            (paced)="trot($event)"
           />
         } @else {
           <app-identity

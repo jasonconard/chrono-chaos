@@ -8,6 +8,7 @@ import {
 } from "../../sim/idles";
 import type { Rng } from "../../sim/rng";
 import type { CharacterView } from "../character-view";
+import type { GaitRun } from "../gait-run";
 import { breathe, gesture, STANCES, step } from "./moves";
 import { type Posture, Rig } from "./rig";
 
@@ -16,6 +17,8 @@ const CHANGE = 0.8;
 /** Vers une animation du .glb, et retour (s) */
 const LEAVE = 0.12;
 const RETURN = 0.45;
+/** Sa course, dans les menus (m/s) */
+const JOG = 3.6;
 /** À hauteur de poitrine (m) : l'épaisseur qui permet ou non de croiser les bras */
 const CHEST = 1.24;
 
@@ -43,6 +46,8 @@ export class Alive {
   private weight = 1;
   /** Ce qu'il reste de l'animation du .glb (s) */
   private away = 0;
+  /** Sa course à part, le temps de la montrer */
+  private gait: GaitRun | null = null;
 
   constructor(
     view: CharacterView,
@@ -83,6 +88,7 @@ export class Alive {
     this.idles.allow(this.allowed());
     this.weight = 1;
     this.away = 0;
+    this.gait = null;
     this.update(0);
   }
 
@@ -103,7 +109,16 @@ export class Alive {
   /** Une animation du .glb (`HitHead`, `Dance`…) pendant ce temps, puis il reprend sa pose */
   act(clip: string, seconds = 2.4): void {
     this.idles.stop();
+    this.gait = null;
     this.view.act(clip);
+    this.away = seconds;
+  }
+
+  /** Il court sur place, à sa façon (nulle : l'ordinaire), puis il reprend sa pose */
+  run(gait: GaitRun | null, seconds = 2.4): void {
+    this.idles.stop();
+    this.gait = gait;
+    this.view.play(gait?.name ?? "Run", "Run", gait ? JOG / gait.pace : 1, 1);
     this.away = seconds;
   }
 
@@ -154,6 +169,7 @@ export class Alive {
       turn.copy(bone.quaternion);
       place.copy(bone.position);
     }
+    this.gait?.poise.update(dt, this.away > 0);
   }
 
   private blend(): void {

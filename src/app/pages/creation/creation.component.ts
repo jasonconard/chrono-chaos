@@ -27,10 +27,12 @@ import {
   putCreation,
 } from "../../game/creations";
 import { loadLoadout, saveLoadout } from "../../game/loadout";
+import type { GaitId } from "../../sim/gait";
 import {
   type Draft,
   channelsOf,
   cheer,
+  trot,
   figure,
   colorOf,
   defaultVoice,
@@ -168,6 +170,7 @@ export class CreationComponent {
     }),
     { equal: (a, b) => a.pose === b.pose && a.mood === b.mood },
   );
+  protected readonly gait = computed(() => this.look()?.gait ?? null);
   protected readonly catalog = computed(
     () => this.catalogs()[this.look()?.body ?? "femme"],
   );
@@ -376,6 +379,12 @@ export class CreationComponent {
     this.strike(POSES[(at + 1) % POSES.length]!);
   }
 
+  protected trot(gait: GaitId | null) {
+    this.close.set(false);
+    this.change({ look: trot(this.look()!, gait) });
+    this.stage()?.run(gait);
+  }
+
   protected cheer(mood: Mood) {
     this.close.set(true);
     this.change({ look: cheer(this.look()!, mood) });
@@ -390,7 +399,8 @@ export class CreationComponent {
   protected shuffle() {
     const look = randomLook(this.look()!.body, this.catalog()!);
     const { pose, mood } = this.manner();
-    this.change({ look: strike(cheer(look, mood), pose) });
+    const manner = strike(cheer(look, mood), pose);
+    this.change({ look: trot(manner, this.gait()) });
   }
 
   protected shuffleFace() {

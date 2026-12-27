@@ -1,4 +1,5 @@
 import type { CastId, Undead } from "./cast";
+import { GAITS, type GaitId } from "./gait";
 
 /** Les corps à habiller ; chacun bouge comme un personnage de la troupe */
 export const BODIES = {
@@ -70,6 +71,8 @@ export interface Look {
   readonly fabrics: Readonly<Partial<Record<Slot, readonly [Hex, Hex]>>>;
   readonly pose?: Pose;
   readonly mood?: Mood;
+  /** Sa façon de courir ; absente : la course ordinaire */
+  readonly gait?: GaitId;
   /** Sans les jauges à zéro ; absente : le corps tel quel */
   readonly shape?: Shape;
 }
@@ -122,6 +125,7 @@ export function readLook(value: unknown): Look | null {
   const figure = readShape(shape);
   const pose = POSES.find((one) => one === manner.pose);
   const mood = MOODS.find((one) => one === manner.mood);
+  const gait = GAITS.find((one) => one === manner.gait);
   const known = BODY_IDS.find((id) => id === body);
   if (!known) {
     return null;
@@ -161,6 +165,7 @@ export function readLook(value: unknown): Look | null {
     fabrics: dyed,
     ...(pose && { pose }),
     ...(mood && { mood }),
+    ...(gait && { gait }),
     ...(figure && { shape: figure }),
   };
 }
