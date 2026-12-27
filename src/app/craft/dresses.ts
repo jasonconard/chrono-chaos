@@ -20,6 +20,8 @@ export type Slot =
   | ("roof" | "eave" | "wood" | "rail" | "step")
   // Partout pareil : les barreaux et les gonds, les battants d'une porte
   | ("iron" | "leaf")
+  // Les lattes d'un battant de saloon, dans son cadre
+  | "slat"
   // Le chant d'une vitre, dans les garde-corps de la tour
   | "glass"
   // À la Planète K : le sable contre un socle, les sacs d'un parapet
@@ -79,6 +81,7 @@ const PLAIN: Paints = {
   // (sans teinte : la partie éclaire les battants à part, render/craft-doors.ts)
   iron: ["iron", "#ffffff"],
   leaf: ["wood", "#ffffff"],
+  slat: ["wood", "#ffffff"],
 };
 
 /** Façade : la couleur du bardage, puis celle des moulures */
@@ -96,7 +99,11 @@ const facade = (
   shutter: ["batten", shutter],
 });
 
-const RED = facade(["clap", "#c0523a"], "#f0dfb8", "#3f6a5c");
+const RED: Paints = {
+  ...facade(["clap", "#c0523a"], "#f0dfb8", "#3f6a5c"),
+  // (le cadre rouge des battants de Trou-les-Mouches : design/town/town.py)
+  leaf: ["red", "#ffffff"],
+};
 const CREAM = facade(["clap", "#ecd6a0"], "#8a3f2a", "#4a7a6a");
 const TEAL = facade(["clap", "#5f9a8c"], "#f2e4c0", "#b04a36", [
   ...(["slate", "#e8e0e8"] as const),
@@ -105,6 +112,19 @@ const BARN = facade(["batten", "#a8452f"], "#efe0c4", "#efe0c4", [
   ...(["tin", "#ffffff"] as const),
 ]);
 const PLUM = facade(["clap", "#8f7bb0"], "#f4e6c8", "#4a5f8a");
+/** De la pierre taillée tout autour, comme à la banque ; ni volets, ni bois peint */
+const masonry = (siding: Paint, stone: Paint, roof: Paint): Paints => ({
+  ...{ siding, roof, shutter: undefined },
+  ...{ band: stone, corner: stone, casing: stone, rail: stone },
+});
+const TIN: Paint = ["tin", "#ffffff"];
+// Les couleurs de la ville (design/town/buildings.py) : la banque, l'église, le shérif
+const BRICK = masonry(["brick", "#ffffff"], ["limestone", "#ffffff"], TIN);
+const STONE = masonry(["limestone", "#e4d8c4"], ["limestone", "#ffffff"], TIN);
+const FIELD = masonry(["field", "#ffffff"], ["limestone", "#cfc6b8"], TIN);
+const WHITE = facade(["clap", "#ffffff"], "#dfe6ea", "#5a7f92", [
+  ...(["slate", "#ffffff"] as const),
+]);
 
 const dress = (
   name: string,
@@ -359,6 +379,10 @@ const TOWN_FINISHES: Readonly<Record<Part, Readonly<Record<string, Finish>>>> =
         facade(["adobe", "#f0dcc0"], "#7a4a2a", "#4a8a8a"),
         ["adobe", "#d8b898"],
       ),
+      brick: front("Brique", "stone", BRICK, ["limestone", "#ffffff"]),
+      stone: front("Pierre taillée", "stone", STONE, ["limestone", "#b8b0a4"]),
+      field: front("Moellons", "stone", FIELD, ["limestone", "#b8b0a4"]),
+      white: front("Planches blanches", "siding", WHITE, ["field", "#ffffff"]),
     },
   };
 

@@ -17,7 +17,7 @@ export interface Doorway {
   readonly era?: Era;
   /** Et celle de son habillage, s'il en a une à lui (`Dress.form`) */
   readonly form?: string;
-  /** Et leur matière, celle de cette salle */
+  /** La matière de leur cadre, celle de cette salle ; sans elle, celle du saloon */
   readonly leaf?: Paint;
 }
 
@@ -47,6 +47,13 @@ export function batwingsOf(house: House): (Doorway & { readonly to: Side })[] {
 export const hatchOf = (sides: readonly Dress[]): Dress | undefined =>
   sides.find(({ hatch }) => hatch);
 
+/** Des deux salles d'une porte, celle dont on voit les battants ; un porche ne passe qu'à défaut */
+export const leafOwner = (sides: readonly Dress[]): Dress | undefined =>
+  hatchOf(sides) ??
+  sides.find(({ era }) => era) ??
+  sides.find(({ outside }) => !outside) ??
+  sides[0];
+
 /** L'habillage dont un battant prend les couleurs : celui de son univers, et de sa forme */
 export const leafDress = (era: Era, form?: string): Dress => {
   const all = Object.values(DRESSES).filter((dress) => dress.era === era);
@@ -71,12 +78,11 @@ export function doorsOf(grid: Grid): Doorway[] {
               const hall = cell && grid.halls[cell.hall];
               return hall ? [dressOf(hall)] : [];
             });
-            const { era, form, paints } =
-              hatchOf(sides) ?? sides.find((dress) => dress.era) ?? {};
+            const { era, form, paints } = leafOwner(sides) ?? {};
             found.push({
               ...(along === "x" ? { x: i + 1, z: j } : { x: i, z: j + 1 }),
               ...{ y: level * STOREY, along },
-              ...(era ? { era, leaf: paints!.leaf } : {}),
+              ...{ ...(era && { era }), leaf: paints?.leaf },
               ...(form ? { form } : {}),
             });
           }

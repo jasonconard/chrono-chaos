@@ -98,3 +98,74 @@ describe("une carte sculptée, prête à dessiner", () => {
     expect(sky).toBe(1);
   });
 });
+
+describe("le haut d'un mur, dans l'épaisseur du plancher qui le couvre", () => {
+  // Le saloon, sa rue au sud : son balcon fait 40 cm d'épaisseur, et le mur y monte
+  const street: Blueprint = {
+    ...{ version: 1, name: "Rue", halls: [], spawns: [], arms: [] },
+    ground: { x: 0, z: 0, w: 24, d: 24 },
+    houses: [{ id: "saloon", x: 6, z: 6 }],
+  };
+  const { places, index } = assemble(street, kit, () => 0).shade;
+  type Point = readonly [number, number, number];
+  const minus = (a: Point, b: Point): Point => [
+    ...([a[0] - b[0], a[1] - b[1], a[2] - b[2]] as const),
+  ];
+  const cross = (a: Point, b: Point): Point => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+  const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const at = (corner: number): Point => [
+    ...(places.subarray(3 * corner, 3 * corner + 3) as unknown as Point),
+  ];
+  /** Comme la carte graphique : seules les faces qui tournent le dos au soleil comptent */
+  const shaded = (from: Point, sun: Point): boolean => {
+    for (let t = 0; t < index.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => at(index[t + k]!)) as [
+        ...[Point, Point, Point],
+      ];
+      const n = cross(minus(b, a), minus(c, a));
+      const facing = dot(n, sun);
+      const far = dot(n, minus(a, from)) / facing;
+      if (facing >= 0 || far < 1e-3) {
+        continue;
+      }
+      const hit = sun.map((v, k) => from[k]! + far * v) as unknown as Point;
+      const inside = [
+        [a, b],
+        [b, c],
+        [c, a],
+      ].every(([p, q]) => dot(cross(minus(q!, p!), minus(hit, p!)), n) >= 0);
+      if (inside) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  it("reste à l'ombre, à toute heure", () => {
+    // (le mur de la rue est à 10 m du haut du bâtiment ; la carte est centrée)
+    const z = 6 + 10 - 12;
+    for (const sun of [
+      [-13, 10, 9],
+      [-7, 15, 6],
+      [9, 12, 10],
+    ] as const) {
+      for (const x of [-4, -1, 2, 4]) {
+        for (const y of [3, 3.35, 3.45, 3.52]) {
+          expect([sun, x, y, shaded([x, y, z + 0.03], sun)]).toEqual([
+            ...[sun, x, y, true],
+          ]);
+        }
+      }
+    }
+    // Le balcon garde son soleil, et le bas du toit de tôle, dessiné dans son bloc
+    expect(shaded([0, 3.9, z + 1.2], [-7, 15, 6])).toBe(false);
+    const roof = [1, 2, 3, 4, 5, 6, 7].map((back) =>
+      shaded([0, 7.12, z - back], [-7, 15, 6]),
+    );
+    expect(roof).toContain(false);
+  });
+});

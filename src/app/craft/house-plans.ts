@@ -140,19 +140,23 @@ const hotel: HousePlan = {
   ],
 };
 
+const BANK = {
+  ...{ dress: "parlor", ...ROOF },
+  finish: { facade: "brick" },
+} as const;
 const bank: HousePlan = {
   halls: [
     {
-      ...{ x: 1, z: 1, w: 5, d: 3, dress: "parlor", ...ROOF },
+      ...{ x: 1, z: 1, w: 5, d: 3, ...BANK },
       walls: { n: [door(1)], s: "none", w: [pane(1)], e: "wall" },
     },
     // La chambre forte
     {
-      ...{ x: 6, z: 1, w: 3, d: 3, dress: "parlor", ...ROOF },
+      ...{ x: 6, z: 1, w: 3, d: 3, ...BANK },
       walls: { n: [pane(0)], s: "none", w: "wall", e: "wall" },
     },
     {
-      ...{ x: 1, z: 4, w: 8, d: 4, dress: "parlor", ...ROOF },
+      ...{ x: 1, z: 4, w: 8, d: 4, ...BANK },
       walls: {
         ...{ n: "none", s: [pane(0), door(3), pane(6)] },
         ...{ w: [pane(0), pane(2)], e: [door(1)] },
@@ -171,17 +175,14 @@ const bank: HousePlan = {
   ],
   // (un robot doit pouvoir en faire le tour, le long de la chambre forte)
   things: [{ piece: "comptoir", x: 3.5, z: 5.6 }],
-  changes: [
-    "Le dôme et le fronton disparaissent",
-    "Les murs de brique deviennent des planches",
-  ],
+  changes: ["Le dôme et le fronton disparaissent"],
 };
 
 const church: HousePlan = {
   halls: [
     {
       ...{ x: 1, z: 0, w: 6, d: 9, dress: "store", top: "gable" },
-      finish: { walls: "plaster", facade: "cream" },
+      finish: { walls: "plaster", facade: "white" },
       walls: {
         ...{ n: "wall", s: [door(2)] },
         ...{ w: [door(1), pane(5)], e: [door(1), pane(5)] },
@@ -191,7 +192,6 @@ const church: HousePlan = {
   changes: [
     "Le clocher et son horloge disparaissent",
     "Les vitraux deviennent de simples fenêtres",
-    "Les murs blancs passent au crème",
   ],
 };
 
@@ -242,7 +242,7 @@ const forge: HousePlan = {
 
 const JAIL = {
   ...{ dress: "office", ...ROOF },
-  finish: { walls: "plaster", facade: "adobe" },
+  finish: { walls: "plaster", facade: "field" },
 } as const;
 const sheriff: HousePlan = {
   halls: [
@@ -281,7 +281,6 @@ const sheriff: HousePlan = {
     },
   ],
   changes: [
-    "Les murs de pierre passent à l’adobe",
     "Les créneaux deviennent un muret",
     "La fenêtre grillagée perd ses barreaux",
   ],

@@ -231,12 +231,13 @@ describe("l'habillage", () => {
       ]),
     );
     // (celles des autres univers : dresses-tower.spec.ts, dresses-castle.spec.ts)
-    expect(counts).toEqual({ walls: 10, floor: 4, ceiling: 3, facade: 7 });
+    expect(counts).toEqual({ walls: 10, floor: 4, ceiling: 3, facade: 11 });
     for (const part of Object.keys(FINISHES) as Part[]) {
       for (const [id, { name, paints }] of Object.entries(FINISHES[part])) {
         expect(name).not.toBe("");
         if (id.includes("/")) continue;
-        for (const [cell] of Object.values(paints)) {
+        // (un emplacement vidé : pas de volets sur la pierre)
+        for (const [cell] of Object.values(paints).filter((one) => one)) {
           expect(CELLS).toHaveProperty(cell);
         }
       }

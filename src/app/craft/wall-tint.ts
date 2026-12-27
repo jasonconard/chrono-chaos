@@ -9,6 +9,7 @@ const MEANS: Readonly<Record<string, string>> = {
   ...{ plaster: "#e5dfd4", adobe: "#d49e6a", field: "#9c8d7f", log: "#826145" },
   ...{ brick: "#a06554", stone: "#a79f94", rock: "#bf7046", wood: "#a07047" },
   ...{ paperr: "#812e31", paperg: "#54715b", paperp: "#937ca2" },
+  ...{ limestone: "#cfc3ab" },
   ...{ barrel: "#8d5d33", dark: "#674229", dirtwood: "#736251" },
   // La tour
   ...{ "tower/plaster": "#d5d2c9", "tower/plasterboard": "#c3c5be" },
@@ -63,6 +64,7 @@ const LAID: Readonly<Record<Exclude<Laid, "standing">, readonly string[]>> = {
     ...["planet/form", "planet/formd", "planet/vaultw", "planet/strata"],
   ],
   blocks: [
+    ...["limestone", "field"],
     ..."ashlar keep field dungeon limestone tower mossy"
       .split(" ")
       .map((cell) => `castle/${cell}`),

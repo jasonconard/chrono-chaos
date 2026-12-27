@@ -158,7 +158,7 @@ def _(k):   # accroche en x = 0, ferme le long de x ; le jeu le fait tourner (sr
     k.quad((b,y1,-z),(w-b,y1,-z),(w-b,y1,z),(b,y1,z),'leaf',cut=1); k.quad((0,y1,-z),(0,y1,z),(0,top(0),z),(0,top(0),-z),'leaf'); k.quad((w,y1,z),(w,y1,-z),(w,top(w),-z),(w,top(w),z),'leaf')
     for a,c,n in((y0+.13,.86,3),(.94,y1,4)):   # les lattes, penchees
         h=(c-a)/n
-        for i in range(n): y=a+i*h; q=[(b,y,.014),(w-b,y,.014),(w-b,y+h+.012,-.014),(b,y+h+.012,-.014)]; k.quad(*q,'leaf',cut=1); k.quad(q[1],q[0],q[3],q[2],'leaf',cut=1)
+        for i in range(n): y=a+i*h; q=[(b,y,.014),(w-b,y,.014),(w-b,y+h+.012,-.014),(b,y+h+.012,-.014)]; k.quad(*q,'slat',cut=1); k.quad(q[1],q[0],q[3],q[2],'slat',cut=1)
     for y in(y0+.1,1.3): k.box((-.02,y,-z-.008),(.16,y+.05,z+.008),'iron','')
 # ---- escalier : 2 x 6 m, monte vers le nord (-z), d'un etage
 N=20

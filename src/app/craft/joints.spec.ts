@@ -139,7 +139,7 @@ describe("des battants de saloon", () => {
       room(2, 4, 3, 6, { level: 1 }),
       room(5, 4, 3, 6, { level: 1, walls: { w: SWING } }),
     ]);
-    expect(doorsOf(new Lattice(high))).toEqual([
+    expect(doorsOf(new Lattice(high))).toMatchObject([
       { x: 5, y: 0, z: 10, along: "x" },
       { x: 5, y: STOREY, z: 7, along: "z" },
     ]);
@@ -168,7 +168,7 @@ describe("des battants de saloon", () => {
     expect(doorsOf(new Lattice(moved))).toMatchObject([{ x: 13, z: 13 }]);
     const spun = done(place(rest, turned(stamp), { x: 10, z: 9, level: 0 }));
     // (d'un quart de tour, le sud passe à l'ouest)
-    expect(doorsOf(new Lattice(spun))).toEqual([
+    expect(doorsOf(new Lattice(spun))).toMatchObject([
       { x: 10, y: 0, z: 12, along: "z" },
     ]);
   });

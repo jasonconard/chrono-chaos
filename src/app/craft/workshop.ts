@@ -171,6 +171,27 @@ const FOLDED = [2, 6, 3, 3, 6, 7] as const;
 const CREASED = [...FACES.slice(0, 12), ...FOLDED, ...FACES.slice(18)];
 
 /**
+ * Un plancher en l'air. Seules les faces à l'ombre d'un bloc en font : le dessous, ici. Le
+ * haut d'un mur dessiné plus haut que ce dessous (un balcon, le plafond d'un bâtiment) est
+ * dans l'épaisseur, et prenait le soleil : un filet de lumière. Une face de plus, un peu
+ * plus haut, le couvre.
+ */
+const isFloor = ({ min, max, rise, corners }: Block): boolean =>
+  !rise &&
+  !corners &&
+  min[1] > 1 &&
+  max[1] - min[1] > 2 * OVER &&
+  max[1] - min[1] < 0.6 &&
+  Math.min(max[0] - min[0], max[2] - min[2]) > 0.8;
+/**
+ * À quelle hauteur de l'épaisseur (m) : plus haut, elle mettrait à l'ombre les toits des
+ * bâtiments, dessinés jusqu'à 25 cm sous le dessus de leur bloc
+ */
+const OVER = 0.14;
+/** Vue de dessous : les coins 0 à 3 sont en x, puis en z */
+const LID = [0, 1, 3, 0, 3, 2] as const;
+
+/**
  * L'ombre des pièces fines, puis celle des blocs, avec les objets d'où ils viennent, et
  * celle de la roche. D'une pente, le dessus suffit : seules ses faces à l'ombre en font.
  */
@@ -189,15 +210,33 @@ function shadeOf(
     return look === "rock" ? [] : FOLDED;
   };
   const faces = blocks.map(facesOf);
+  // (un objet s'en va avec son ombre : pas de face en plus pour lui)
+  const lids = blocks.filter((block, n) => owners[n]! < 0 && isFloor(block));
   const [vertices, corners] = [fine?.count ?? 0, fine?.index.length ?? 0];
   const own = vertices + 8 * blocks.length;
-  const total = faces.reduce((sum, { length }) => sum + length, corners);
-  const places = new Float32Array(3 * (own + (rock?.count ?? 0)));
+  const last = own + 4 * lids.length;
+  const total = faces.reduce(
+    (sum, { length }) => sum + length,
+    corners + LID.length * lids.length,
+  );
+  const places = new Float32Array(3 * (last + (rock?.count ?? 0)));
   const index = new Uint32Array(total + (rock?.index.length ?? 0));
   const spans = [...(fine?.spans ?? [])];
   places.set(fine?.places ?? []);
   index.set(fine?.index ?? []);
   let first = corners;
+  lids.forEach(({ min, max }, n) => {
+    const from = own + 4 * n;
+    for (let c = 0; c < 4; c++) {
+      const x = (c & 1 ? max : min)[0];
+      places.set([x, min[1] + OVER, (c >> 1 ? max : min)[2]], 3 * (from + c));
+    }
+    index.set(
+      LID.map((c) => from + c),
+      first,
+    );
+    first += LID.length;
+  });
   blocks.forEach(({ min, max, rise, corners: tops }, n) => {
     const from = vertices + 8 * n;
     for (let c = 0; c < 8; c++) {
@@ -222,9 +261,9 @@ function shadeOf(
     first += faces[n]!.length;
   });
   if (rock) {
-    places.set(rock.places, 3 * own);
+    places.set(rock.places, 3 * last);
     index.set(
-      rock.index.map((c) => own + c),
+      rock.index.map((c) => last + c),
       total,
     );
   }
