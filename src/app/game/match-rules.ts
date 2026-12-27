@@ -43,7 +43,10 @@ export const MODE_NAMES: Readonly<Record<GameMode, string>> = {
 };
 
 /** Les règles conseillées, et ce qui en change selon le mode */
-export const FIRST_RULES: MatchRules = { ...RULES, bots: USUAL };
+export const FIRST_RULES: MatchRules = {
+  ...RULES,
+  ...{ boosts: true, bots: USUAL },
+};
 const TWEAKS: Readonly<Record<GameMode, Partial<MatchRules>>> = {
   solo: {},
   teams: { goal: 20, time: 300 },
@@ -97,7 +100,7 @@ export function readRules(value: unknown): MatchRules {
   const saved = (value ?? {}) as Partial<MatchRules>;
   const known = Object.keys(MODE_NAMES) as GameMode[];
   const first = advised(known.find((id) => id === saved.mode) ?? "solo");
-  const flag = (key: "lethal" | "kits" | "friendly" | "radar") =>
+  const flag = (key: "lethal" | "kits" | "boosts" | "friendly" | "radar") =>
     typeof saved[key] === "boolean" ? saved[key] : first[key];
   const endless = saved.time === null ? Infinity : undefined;
   const { bots } = saved;
@@ -116,6 +119,7 @@ export function readRules(value: unknown): MatchRules {
     vip: VIPS.find((vip) => vip === saved.vip) ?? first.vip,
     ...{ lethal: flag("lethal"), kits: flag("kits") },
     ...{ friendly: flag("friendly"), radar: flag("radar") },
+    boosts: flag("boosts"),
     bots: fair ? bots! : first.bots,
   };
 }

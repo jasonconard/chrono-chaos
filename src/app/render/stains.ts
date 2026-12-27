@@ -9,6 +9,8 @@ import {
 } from "three/webgpu";
 import {
   materialColor,
+  normalView,
+  positionViewDirection,
   mix,
   positionGeometry,
   sin,
@@ -39,6 +41,8 @@ export class Stains {
   /** Ce qui reste du vêtement sous la tache, et la couleur ajoutée */
   private readonly keep = new Color();
   private readonly tint = new Color();
+  /** Une lueur sur ses contours : le bonus en cours */
+  readonly glow = new Color(0, 0, 0);
   private next = 0;
   private readonly mesh: SkinnedMesh;
   private readonly local = new Vector3();
@@ -100,6 +104,17 @@ export class Stains {
     }
   }
 
+  /** De 1, comme tout le monde, à 0, invisible */
+  fade(opacity: number): void {
+    const material = this.mesh.material as MeshPhysicalNodeMaterial;
+    if (material.opacity !== opacity) {
+      material.opacity = opacity;
+      // (three ne le voit pas de lui-même)
+      material.needsUpdate = material.transparent !== opacity < 1;
+      material.transparent = opacity < 1;
+    }
+  }
+
   clear(): void {
     this.next = 0;
     this.spots.forEach((spot) => spot.set(0, 0, 0, NONE));
@@ -137,6 +152,10 @@ export class Stains {
     const base = materialColor;
     const red = base.mul(uniform(this.keep)).add(uniform(this.tint));
     material.colorNode = mix(base, red, clean.oneMinus().mul(0.9));
+    const edge = normalView.dot(positionViewDirection).saturate().oneMinus();
+    material.emissiveNode = uniform(this.glow).mul(
+      edge.mul(edge).mul(edge).mul(0.9).add(0.03),
+    );
     return material;
   }
 }

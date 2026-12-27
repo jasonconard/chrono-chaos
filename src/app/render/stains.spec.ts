@@ -58,4 +58,16 @@ describe("taches", () => {
     stains.clear();
     expect(stains.spots.every((spot) => spot.w < 0.001)).toBe(true);
   });
+
+  it("rendent transparent, puis comme avant", () => {
+    const { mesh } = cube();
+    const stains = new Stains(mesh);
+    const { material } = mesh as unknown as { material: MeshStandardMaterial };
+    const { version } = material;
+    stains.fade(0.1);
+    expect(material).toMatchObject({ opacity: 0.1, transparent: true });
+    expect(material.version).toBeGreaterThan(version);
+    stains.fade(1);
+    expect(material).toMatchObject({ opacity: 1, transparent: false });
+  });
 });

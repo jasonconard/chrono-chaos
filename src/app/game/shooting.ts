@@ -20,6 +20,7 @@ import { CraftView } from "../render/craft-view";
 import { DecorView } from "../render/decor-view";
 import { fixturesIn } from "../craft/fixtures";
 import { reactionsOf } from "../craft/reactions";
+import { BOOST_NAMES } from "./boost-names";
 import { craftOf } from "./craft";
 import { disposeTree } from "../render/dispose";
 import { Effects } from "../render/effects";
@@ -32,6 +33,7 @@ import { BeastView } from "../render/beast-view";
 import { GlassView } from "../render/glass-view";
 import type { FighterView } from "../render/fighter-view";
 import { Gore } from "../render/gore";
+import { BoostsView } from "../render/boosts-view";
 import { KitsView } from "../render/kits-view";
 import { HazardsView } from "../render/hazards-view";
 import { HandsView } from "../render/hands-view";
@@ -68,6 +70,7 @@ import type { Room } from "../sim/room";
 import { allied, isOut, livesLeft } from "../sim/score";
 import { eyeOf } from "../sim/player";
 import type { Mode } from "../sim/stance";
+import { boostOf } from "../sim/boosts";
 import { KIT } from "../sim/kits";
 import { lensOf, screenOf, seated } from "../sim/screens";
 import type { Ray } from "../sim/ray";
@@ -201,6 +204,8 @@ export class Shooting {
   private readonly path = createPath();
   private readonly pickups: PickupsView;
   private readonly kits: KitsView;
+  private readonly boosts: BoostsView;
+  private boosted = false;
   /** Nul dans une arène sans vitres */
   private readonly glass: GlassView | null;
   /** Une par sorte de portes */
@@ -262,7 +267,8 @@ export class Shooting {
     this.arrows = new ArrowsView(world.arrows, world.stuck);
     this.pickups = new PickupsView(world.pickups, arsenal);
     this.kits = new KitsView(world.kits);
-    stage.scene.add(this.kits.root);
+    this.boosts = new BoostsView(world.boosts);
+    stage.scene.add(this.kits.root, this.boosts.root);
     const bare = world.room.id === "tower";
     this.glass =
       world.panes.length > 0 ? new GlassView(world.panes, bare) : null;
@@ -427,6 +433,8 @@ export class Shooting {
         return this.fetch(event);
       case "kit":
         return this.kit(event);
+      case "boost":
+        return this.boost(event.who);
       case "swap":
         return this.swap(event.who);
       case "snap":
@@ -566,6 +574,8 @@ export class Shooting {
     this.strain(dt);
     this.pickups.update(dt);
     this.kits.update(dt);
+    this.boosts.update(dt);
+    this.fizzle();
     this.glass?.update(dt);
     this.doors.forEach((view) => view.update());
     this.trap?.update(dt);
@@ -833,6 +843,7 @@ export class Shooting {
     this.hands.dispose();
     this.pickups.dispose();
     this.kits.dispose();
+    this.boosts.dispose();
     this.quest?.dispose();
     this.heist?.dispose();
     this.giant?.dispose();
@@ -1649,6 +1660,25 @@ export class Shooting {
     } else {
       this.from(who, sound, 0.6);
     }
+  }
+
+  private boost(who: Fighter): void {
+    if (who === this.world.me) {
+      this.sounds.play("boost");
+      this.haptics.play("pick");
+      this.say(`${BOOST_NAMES[who.boost!].name} !`);
+    } else {
+      this.from(who, "boost", 0.7);
+    }
+  }
+
+  /** Le sien s'épuise : un petit bruit le dit */
+  private fizzle(): void {
+    const now = boostOf(this.world.me) !== null;
+    if (this.boosted && !now && this.world.me.alive) {
+      this.sounds.play("faded");
+    }
+    this.boosted = now;
   }
 
   private swap(who: Fighter): void {

@@ -1,3 +1,4 @@
+import { hidden } from "./boosts";
 import type { Fighter } from "./fighter";
 import { castRay } from "./ray";
 import type { Block } from "./room";
@@ -52,8 +53,10 @@ export function aimSlowdown(
       near(target.x, target.y + TARGET.center, target.z, TARGET.radius);
     }
   }
-  for (const { alive, body } of fighters) {
-    if (alive) {
+  for (const one of fighters) {
+    const { alive, body } = one;
+    // (rien n'aide à trouver un invisible)
+    if (alive && !hidden(one)) {
       near(body.x, body.y + 1.15, body.z, 0.42);
     }
   }

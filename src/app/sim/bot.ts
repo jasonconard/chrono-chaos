@@ -17,6 +17,7 @@ import type { Bag } from "./heist";
 import { LEVELS, Level } from "./level";
 import type { Nav } from "./nav";
 import { Hideout, pickHideout, shelters } from "./hideouts";
+import { BOOST, Boost, craving, hidden } from "./boosts";
 import { Kit, needs } from "./kits";
 import type { Pickup } from "./pickups";
 import { eyeHeight, eyeOf } from "./player";
@@ -255,6 +256,7 @@ export interface Surroundings {
   readonly level: Level;
   readonly pickups: readonly Pickup[];
   readonly kits: readonly Kit[];
+  readonly boosts?: readonly Boost[];
   readonly chandelier?: Chandelier | null;
   readonly rules?: Pick<Rules, "friendly"> & Partial<Pick<Rules, "mode">>;
   readonly twists?: Twists | null;
@@ -508,6 +510,9 @@ function look(bot: Fighter, brain: Brain, around: Surroundings): void {
       other.body.x - bot.body.x,
       other.body.z - bot.body.z,
     );
+    if (gap > BOOST.felt && hidden(other)) {
+      continue;
+    }
     // (il garde sa cible plutôt que d'hésiter entre deux)
     const weight =
       gap *
@@ -1212,8 +1217,11 @@ function travel(
     const free = !set && !post && den < 0;
     brain.next = null;
     const cell = free ? wander(bot, fighters, around, brain.rng) : den;
+    const treat =
+      set || bot.vip ? null : craving(bot, around.boosts ?? [], nav, brain.rng);
     const bait =
       cure ??
+      treat ??
       arm ??
       quest ??
       post ??

@@ -23,12 +23,13 @@ describe("les règles de la partie", () => {
     const lit = () => buttons.map((b) => b.getAttribute("aria-pressed"));
     expect(buttons.map((b) => b.textContent!.trim())).toEqual([
       "Soins",
+      "Bonus",
       "Radar",
     ]);
-    expect(lit()).toEqual(["true", "true"]);
-    buttons[1]!.click();
+    expect(lit()).toEqual(["true", "true", "true"]);
+    buttons[2]!.click();
     await fixture.whenStable();
     expect(got.at(-1)).toMatchObject({ radar: false, kits: true });
-    expect(lit()).toEqual(["true", "false"]);
+    expect(lit()).toEqual(["true", "true", "false"]);
   });
 });

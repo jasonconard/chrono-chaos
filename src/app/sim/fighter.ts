@@ -1,3 +1,4 @@
+import type { BoostKind } from "./boosts";
 import type { Stunt } from "./perks";
 import type { Brain } from "./bot";
 import { CASTS, CastId, UNDEAD, Undead } from "./cast";
@@ -107,6 +108,11 @@ export interface Fighter {
   hasty: number;
   /** Compte à rebours : ce qu'il lui reste à vivre (s) ; infini dans les autres modes */
   clock: number;
+  /** Le bonus en cours, et ce qu'il en reste (s) ; à lire par boostOf (boosts.ts) */
+  boost: BoostKind | null;
+  boosted: number;
+  /** Temps depuis son dernier tir (s) */
+  noise: number;
   gag: Gag | null;
   /** Où la balle mortelle a touché : la chute en dépend */
   fatal: Zone;
@@ -150,6 +156,7 @@ export function createFighter(
     ...{ undead: UNDEAD[cast] ?? null, headless: false },
     ...{ feral: false, clawing: 0, stunt: null, hasty: 0 },
     clock: Infinity,
+    ...{ boost: null, boosted: 0, noise: Infinity },
     ...{ gag: null, fatal: "torso", killer: null, foe: null },
     ...{ human: brain === null, remote: false },
     strength: brain ? FIGHT.botStrength : 1,
@@ -167,6 +174,8 @@ export function revive(fighter: Fighter, spot: Spot): void {
   fighter.headless = false;
   fighter.clawing = 0;
   fighter.hasty = 0;
+  fighter.boosted = 0;
+  fighter.noise = Infinity;
   fighter.since = 0;
   fighter.hurtAge = Infinity;
   fighter.safe = FIGHT.safe;
@@ -179,6 +188,8 @@ export function revive(fighter: Fighter, spot: Spot): void {
 export function stepFighter(fighter: Fighter, dt: number): void {
   fighter.since += dt;
   fighter.hurtAge += dt;
+  fighter.noise += dt;
+  fighter.boosted = Math.max(0, fighter.boosted - dt);
   fighter.safe = Math.max(0, fighter.safe - dt);
   const { gag } = fighter;
   if (gag && (gag.since += dt) >= gag.length) {

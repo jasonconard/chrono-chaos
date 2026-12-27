@@ -18,6 +18,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Ligue, défis et récompenses | Seuils réglés sur des parties simulées ; les plus incertains : stands de tir et hordes de la ligue ([détail](docs/ligue-et-defis.md)) |
 | Nouveaux personnages | Huit loufoques et quatre robots, avec leurs pièces au créateur |
 | Façons de courir | Les douze, sur les personnages et dans le créateur (Attitude, tout en bas) : trop, pas assez ? |
+| Bonus à ramasser | Les quatre sortes : durée, force, places ; l'invisible sur un vrai écran ; le son. Règle « Bonus » en Arcade |
 | Radar | La portée surtout |
 | Chats de Bourbon Alley | Ils sautent au visage quand un tir les dérange |
 | Objets à casser | Séparés des meubles, à Trou-les-Mouches et dans les défis « Casse-tout » |
@@ -36,12 +37,11 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
-| Création : quatre à six corps | Deux aujourd'hui |
+| Création : des corps de costauds | Une femme et un homme, larges et trapus. Deux corps aujourd'hui |
 | Visages vivants de la troupe | Ils sont d'un seul bloc, à reprendre un par un. Ceux des personnages créés bougent déjà |
 | Tourelle de la Planète K en ligne | Hors service : la pose des joueurs ne dit pas qui la tient |
 | Chats en ligne | Ils ne bougent pas |
-| Power-ups à ramasser | Dont un sur le toit de la banque, pour y attirer du monde |
-| D'autres succès de fin de partie | Tes idées à venir |
+| D'autres succès de fin de partie | Douze choisis le 27 décembre |
 
 ## Petits défauts
 

@@ -38,8 +38,12 @@ const NO_YES: Options = [
 ];
 
 /** Ce qu'on met dans la partie, ou pas : chaque bouton s'allume seul */
-const EXTRAS: readonly (readonly [key: "kits" | "radar", name: string])[] = [
+const EXTRAS: readonly (readonly [
+  key: "kits" | "boosts" | "radar",
+  name: string,
+])[] = [
   ["kits", "Soins"],
+  ["boosts", "Bonus"],
   ["radar", "Radar"],
 ];
 

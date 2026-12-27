@@ -106,6 +106,16 @@ import {
   stepFighter,
 } from "./fighter";
 import { type Custom, undeadOf } from "./look";
+import {
+  BOOST,
+  Boost,
+  boostSpots,
+  createBoosts,
+  has,
+  reachesBoost,
+  resetBoosts,
+  useBoost,
+} from "./boosts";
 import { Kit, absorb, createKits, reachesKit, useKit } from "./kits";
 import type { Level } from "./level";
 import { dashOf, topple, topples } from "./perks";
@@ -231,6 +241,7 @@ export interface World {
   readonly targets: readonly Target[];
   readonly pickups: readonly Pickup[];
   readonly kits: readonly Kit[];
+  readonly boosts: readonly Boost[];
   /** Le lustre du château ; nul ailleurs */
   readonly chandelier: Chandelier | null;
   readonly panes: readonly Pane[];
@@ -393,6 +404,7 @@ export type WorldEvent =
   | { type: "pick"; who: Fighter; at: number; hand: boolean }
   /** Un soin ou une armure ramassés */
   | { type: "kit"; who: Fighter; at: number }
+  | { type: "boost"; who: Fighter; at: number }
   /** L'arme d'un vaincu tombe à cette place */
   | { type: "drop"; at: number }
   /** Compte à rebours : son temps est écoulé, il tombe pour de bon */
@@ -444,6 +456,8 @@ export interface Rules {
   readonly lethal: boolean;
   /** Des soins et des armures sur la carte */
   readonly kits: boolean;
+  /** Des bonus de quelques secondes sur la carte */
+  readonly boosts: boolean;
   /** En équipe : on peut blesser les siens */
   readonly friendly: boolean;
   /** Le radar : ce qu'on entend autour de soi (game/radar.ts) */
@@ -458,6 +472,7 @@ export interface Rules {
 /** Les règles conseillées, et celles des parties en ligne */
 export const RULES: Rules = {
   ...{ mode: "solo", goal: 10, time: 180, lethal: false, kits: true },
+  boosts: false,
   ...{ friendly: false, lives: 3, clock: 90, bonus: 20, points: 60 },
   ...{ bags: 3, round: 120, vip: "draw", radar: true },
 };
@@ -568,6 +583,10 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
       ...createLoot(),
     ],
     kits: rules.kits && !plan ? createKits(room) : [],
+    boosts:
+      rules.boosts && !plan
+        ? createBoosts(room.boosts ?? boostSpots(room, nav()))
+        : [],
     chandelier: createChandelier(room),
     panes: createPanes(room.panes),
     doors: createDoors(room.doors),
@@ -676,6 +695,7 @@ export function restart(world: World): void {
   Object.assign(world.strain, createStrain());
   world.pickups.forEach((p) => (p.wait = p.loot ? Infinity : 0));
   world.kits.forEach((kit) => (kit.wait = 0));
+  resetBoosts(world.boosts);
   world.arrows.forEach((arrow) => (arrow.live = false));
   mendPanes(world.panes);
   resetDoors(world.doors);
@@ -757,6 +777,9 @@ export function stepWorld(
       : slowed
         ? paceOf(world, fighter)
         : 1;
+    if (has(fighter, "speed")) {
+      fighter.body.pace *= BOOST.speed;
+    }
     fighter.body.laden = fighter.giant || loaded(world, fighter);
     hamper(fighter.body);
     if (world.reign && fighter.alive) {
@@ -844,6 +867,16 @@ function collect(world: World, dt: number, emit: Emit): void {
     if (who) {
       useKit(who, kit);
       emit({ type: "kit", who, at });
+    }
+  });
+  world.boosts.forEach((boost, at) => {
+    boost.wait = Math.max(0, boost.wait - dt);
+    const who = world.mirror
+      ? undefined
+      : world.fighters.find((f) => reachesBoost(f, boost));
+    if (who) {
+      useBoost(who, boost);
+      emit({ type: "boost", who, at });
     }
   });
 }
@@ -962,7 +995,15 @@ function act(
     : pullTrigger(body.stance, wish.fire);
   const reload =
     wish.reload && !seat && !screen && !(single && weapon.ammo > 0);
-  const event = stepWeapon(weapon, fire, reload, dt);
+  const haste = has(fighter, "rapid")
+    ? weapon.reloading > 0
+      ? BOOST.reload
+      : BOOST.rapid
+    : 1;
+  const event = stepWeapon(weapon, fire, reload, dt * haste);
+  if (event === "shot") {
+    fighter.noise = 0;
+  }
   if (event === "shot" && flightOf(weapon.def, 1)) {
     loose(world, fighter, sightOf(fighter), weapon.power, emit);
   } else if (event === "shot") {
@@ -1076,7 +1117,8 @@ export function hurt(
     return;
   }
   const frail = who.sick ? QUEST.frail : 1;
-  const force = damage * by.strength * frail * ZONES[zone].damage;
+  const rage = has(by, "force") && who !== by && !cause ? BOOST.force : 1;
+  const force = damage * by.strength * rage * frail * ZONES[zone].damage;
   // (ni le Colosse ni le protégé ne tombent d'un seul coup)
   const lethal =
     world.rules.lethal && !who.giant && !who.vip && cause !== "cat";

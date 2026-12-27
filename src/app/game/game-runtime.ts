@@ -21,6 +21,7 @@ import { FixedLoop, STEP } from "../sim/fixed-loop";
 import { ROOM } from "../sim/room";
 import { ARENAS } from "../sim/arenas";
 import { MAPS, MapId, drawMap, knownMap } from "../sim/maps";
+import { boostOf } from "../sim/boosts";
 import type { Fighter } from "../sim/fighter";
 import { World, WorldEvent, createWorld, restart } from "../sim/world";
 import { Award, Tally } from "../sim/feats";
@@ -35,7 +36,7 @@ import { FrameMeter, FrameStats } from "./frame-stats";
 import { conceals } from "../sim/doors";
 import { cameraLook } from "./camera-look";
 import { useHint } from "./use-hint";
-import { ALARM, HudState, sameHud } from "./hud-state";
+import { ALARM, type HudBoost, HudState, sameHud } from "./hud-state";
 import { LocalPlayer } from "./local-player";
 import { loadCreations } from "./creations";
 import type { Craft } from "./craft";
@@ -121,6 +122,12 @@ const tale = ({ by, who }: Blow, me: Fighter): string =>
 const calm = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const coarse = () => window.matchMedia("(pointer: coarse)").matches;
+
+/** Le bonus en cours, pour l'écran */
+function boosting(me: Fighter): HudBoost | null {
+  const kind = boostOf(me);
+  return kind && { kind, left: Math.ceil(me.boosted) };
+}
 
 /**
  * Relie les contrôles, la simulation, le rendu et l'écran. Une seule boucle, hors
@@ -833,6 +840,7 @@ export class GameRuntime {
       camera: steady(this.hud?.camera, cameraLook(this.world, me)),
       health: vigour(me),
       armor: Math.ceil(me.armor),
+      boost: steady(this.hud?.boost ?? null, boosting(me)),
       peril: perilOf({ alive: me.alive, health: vigour(me) }),
       ammo: me.weapon.ammo,
       spare: me.weapon.spare,

@@ -1,3 +1,4 @@
+import { hidden } from "../sim/boosts";
 import type { Fighter } from "../sim/fighter";
 import { allied } from "../sim/score";
 import type { World, WorldEvent } from "../sim/world";
@@ -101,7 +102,10 @@ export class Radar {
     const { x, y, z, vx, vz, grounded } = body;
     const pace = Math.hypot(vx, vz);
     // (la horde traîne les pieds)
-    const steps = grounded !== false && pace > (who.feral ? 0.5 : RADAR.hush);
+    const steps =
+      !hidden(who) &&
+      grounded !== false &&
+      pace > (who.feral ? 0.5 : RADAR.hush);
     const reach = Math.max(this.loud.get(who.id) ?? 0, steps ? RADAR.steps : 0);
     let noise = this.noises.get(who.id);
     if (Math.hypot(x - me.body.x, z - me.body.z) < reach) {

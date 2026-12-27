@@ -77,6 +77,8 @@ type Simple =
   | "pick"
   | "heal"
   | "armor"
+  | "boost"
+  | "faded"
   | "splash"
   | "wade"
   | "plouf"
@@ -763,6 +765,21 @@ export class Sounds {
     [523, 659, 988].forEach((note, i) =>
       this.tone(note, note * 1.01, 0.28, 0.2, i * 0.09),
     );
+  }
+
+  /** Un bonus : une gamme qui file vers le haut, sur un souffle */
+  private boost(): void {
+    [392, 523, 659, 784, 1175].forEach((note, i) =>
+      this.tone(note, note * 1.03, 0.22, 0.17, i * 0.055),
+    );
+    this.tone(98, 392, 0.4, 0.22);
+    this.noise({ length: 0.4, frequency: 2600, volume: 0.1 });
+  }
+
+  /** Il s'éteint : deux notes qui retombent */
+  private faded(): void {
+    this.tone(660, 520, 0.16, 0.14);
+    this.tone(440, 262, 0.3, 0.16, 0.13);
   }
 
   /** On boucle le plastron : deux chocs de métal */

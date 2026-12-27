@@ -10,6 +10,7 @@ Ce qui est terminé et validé, sorti du [backlog](../backlog.md). Le détail es
 - Souffle des explosions qui pousse, brouillard de l'extincteur, dynamite et potions dangereuses pour leur lanceur
 - Recul des grosses armes ; arc et lance-pierre plus forts d'en haut, et qui vibrent quand on les tend ; touché en chargeant, on garde sa charge
 - Kits de soin et d'armure, à la place de la santé qui remontait seule
+- Bonus à ramasser : dégâts doublés, vitesse, invisible, tir rapide
 - Halo rouge et souffle quand la santé est basse, sifflement des balles proches, éclaboussement des tirs, viseur qui respire
 - Enjamber rambardes et fenêtres ; franchir les obstacles bas en avançant (55 cm) ; tête touchable au-dessus d'un abri
 - Ralenti du dernier coup, succès de fin de partie, mode gore au choix

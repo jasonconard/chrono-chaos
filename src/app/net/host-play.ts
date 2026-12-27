@@ -1,4 +1,5 @@
 import type { Dart } from "../sim/arrows";
+import { BOOST, has } from "../sim/boosts";
 import { createBrain } from "../sim/bot";
 import { setDoor } from "../sim/doors";
 import { Award, packAwards } from "../sim/feats";
@@ -227,7 +228,8 @@ export class HostPlay implements Play {
         // (un peu de marge : deux tirs peuvent arriver ensemble)
         const { interval } = fighter.weapon.def;
         claimShot(this.world, fighter, claim[1], claim[3], emit);
-        busy(guest, interval);
+        busy(guest, interval / (has(fighter, "rapid") ? BOOST.rapid : 1));
+        fighter.noise = 0;
         spend(fighter.weapon);
       }
     }
@@ -274,7 +276,10 @@ export class HostPlay implements Play {
     const dart = launch(this.world, fighter, value, emit);
     if (dart) {
       const { interval, reload, magazine } = def;
-      busy(guest, interval + (magazine === 1 ? reload : 0));
+      const quick = has(fighter, "rapid");
+      const rest = magazine === 1 ? reload / (quick ? BOOST.reload : 1) : 0;
+      fighter.noise = 0;
+      busy(guest, interval / (quick ? BOOST.rapid : 1) + rest);
       spend(fighter.weapon);
       quiver.set(dart.id, dart);
       const [oldest] = quiver.keys();

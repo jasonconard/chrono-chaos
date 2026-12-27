@@ -9,6 +9,7 @@ import type { ZoneState } from "../game/standings";
 import { WEAPON_NAMES } from "../game/weapon-names";
 import { KIT } from "../sim/kits";
 import { LETTERS, sided } from "../sim/quests";
+import { BoostComponent } from "./boost.component";
 import { NewsComponent } from "./news.component";
 import { MedalComponent } from "../shared/medal.component";
 import { IconComponent } from "../shared/icon.component";
@@ -21,7 +22,7 @@ const KEYS = {
 /** Santé, balles, score et temps */
 @Component({
   selector: "app-weapon-hud",
-  imports: [IconComponent, MedalComponent, NewsComponent],
+  imports: [BoostComponent, IconComponent, MedalComponent, NewsComponent],
   template: `
     <div
       class="top"
@@ -158,6 +159,9 @@ const KEYS = {
           <p class="plate tip">
             <b>{{ k.use }}</b> {{ hud().door }}
           </p>
+        }
+        @if (hud().boost; as boost) {
+          <app-boost [boost]="boost" />
         }
         <div class="plate state">
           @if (hud().goal && !hud().unit) {

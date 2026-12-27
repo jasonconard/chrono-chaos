@@ -13,6 +13,7 @@ import { shatter, shootGlass } from "./glass";
 import { plunge } from "./abyss";
 import { shootProps } from "./props";
 import { LIFT, setMine, shootMines, trigger } from "./mines";
+import { useBoost } from "./boosts";
 import { useKit } from "./kits";
 import { lay, take } from "./pickups";
 import { fetched, plant } from "./quiver";
@@ -360,6 +361,7 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     }
     case "pick":
     case "kit":
+    case "boost":
       return [event.type, event.who.id, event.at];
     case "fetch": {
       const { who, def, x, y, z } = event;
@@ -518,6 +520,7 @@ export function applyEvent(
     case "shot": {
       who.weapon.power = powerOf(c);
       const hit = readHit(world, b);
+      who.noise = 0;
       plant(world, who.weapon.def, sightOf(who), hit);
       return { type, by: who, hit, down: false };
     }
@@ -542,6 +545,7 @@ export function applyEvent(
       return { type, by: who };
     case "loose": {
       let event: WorldEvent | null = null;
+      who.noise = 0;
       launch(world, who, b, (e) => (event = e));
       return event;
     }
@@ -647,6 +651,14 @@ export function applyEvent(
       useKit(who, kit);
       return { type, who, at: b };
     }
+    case "boost": {
+      const boost = isNumber(b) ? world.boosts[b] : undefined;
+      if (!boost || !isNumber(b)) {
+        return null;
+      }
+      useBoost(who, boost);
+      return { type, who, at: b };
+    }
     default:
       return null;
   }
@@ -670,6 +682,7 @@ export const concerns = (wire: WireEvent, id: number): boolean =>
     "plunge",
     "pick",
     "kit",
+    "boost",
     "fetch",
     "expire",
     "take",

@@ -1,4 +1,5 @@
 import { resetBrain } from "./bot";
+import { resetBoosts } from "./boosts";
 import { resetDoors } from "./doors";
 import type { Place } from "./duty";
 import { type Camp, type Fighter, revive } from "./fighter";
@@ -238,6 +239,7 @@ function sweep(world: World): void {
   world.clouds.forEach((cloud) => (cloud.left = 0));
   world.pickups.forEach((p) => (p.wait = p.loot ? Infinity : 0));
   world.kits.forEach((kit) => (kit.wait = 0));
+  resetBoosts(world.boosts);
   // (ce que la première a cassé ne profite à personne)
   mendProps(world.props);
   mendPanes(world.panes);

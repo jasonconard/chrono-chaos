@@ -96,6 +96,12 @@ export interface Room {
     readonly z: number;
     readonly gives: KitKind;
   }[];
+  /** Où se ramassent les bonus de quelques secondes (boosts.ts) */
+  readonly boosts?: readonly {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+  }[];
   /** Les lieux à tenir, du plus central au plus lointain ; le sablier est au premier */
   readonly areas?: readonly {
     readonly x: number;

@@ -72,7 +72,7 @@ export function questOf(
   }
   const { kind } = quest;
   const measure = MEASURED[kind];
-  const alone = { bots: 0, kits: false };
+  const alone = { bots: 0, kits: false, boosts: false };
   // (la course et la survie n'ont pas de limite : le chrono monte)
   const alive = { lives: 1, time: Infinity };
   const time = { race: Infinity, range: RANGE_TIME, smash: SMASH_TIME };
@@ -86,7 +86,10 @@ export function questOf(
     set: setOf(eraOf(plan)),
     rules:
       kind === "siege"
-        ? { ...advised("horde"), bots: crowdOf(plan), ...alive }
+        ? {
+            ...advised("horde"),
+            ...{ bots: crowdOf(plan), boosts: false, ...alive },
+          }
         : { ...advised("solo"), ...alone, time: quest.time ?? time[kind] },
     drill: drillOf(plan, new Lattice(plan), room.spawn),
   };

@@ -384,6 +384,11 @@ export const TOWN: Room = {
     { x: -0.5, y: 0, z: -9.5, gives: "armor" },
     { x: 29.5, y: 0, z: 0.5, gives: "armor" },
   ],
+  // Sur le toit de la banque, entre le fronton et le dôme : son rayon se voit de la rue ; et chez le shérif
+  boosts: [
+    { x: 5.8, y: 4.5, z: -7.5 },
+    { x: -3, y: 0.2, z: 8.6 },
+  ],
   targets: [],
   // (l'épicerie à la fin : les vitres se suivent par leur rang, en ligne aussi)
   panes: [

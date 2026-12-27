@@ -7,6 +7,7 @@ import {
   Vector3,
 } from "three/webgpu";
 import type { Undead } from "../sim/cast";
+import { boostOf, hidden } from "../sim/boosts";
 import { gaitOf } from "../sim/gait";
 import { FIGHT, Fighter, Gag } from "../sim/fighter";
 import { HORDE, groping } from "../sim/horde";
@@ -20,6 +21,7 @@ import { LEAN, Zone } from "../sim/zones";
 import type { Arsenal } from "./arsenal";
 import { CharacterView } from "./character-view";
 import { disposeTree } from "./dispose";
+import { BOOST_COLORS } from "./boosts-view";
 import { type GaitRun, learnGait } from "./gait-run";
 import { LostHead } from "./lost-head";
 import { Hook } from "./racks";
@@ -153,6 +155,9 @@ export const armsClip = (
       ? `${legs}${GRIP[weapon.hold]}`
       : legs;
 
+/** Un invisible, pour les autres et pour les siens */
+export const VEIL = { foe: 0.1, ally: 0.35 } as const;
+
 /** Le bras qui tire la corde */
 const PULLING = ["upper_armR", "forearmR", "handR"] as const;
 
@@ -186,6 +191,9 @@ export class FighterView {
   private readonly rest: ReadonlyMap<Object3D, Quaternion>;
   private readonly turn = new Quaternion();
   private rising = false;
+  /** Ce qu'on voit d'un invisible : les siens le devinent mieux */
+  veil: number = VEIL.foe;
+  private seen = 1;
   /** Sa façon de courir, si ce n'est pas l'ordinaire */
   private readonly gait: GaitRun | null;
   /** La tête d'un mort-vivant se détache ; nulle pour un vivant */
@@ -193,6 +201,7 @@ export class FighterView {
   private readonly lost = new LostHead();
   /** (montrée un instant au départ : la première qui saute ne fait pas saccader) */
   private warm = 3;
+  private primed = 3;
   /** Force du dernier rebond de sa tête (m/s) */
   knock = 0;
 
@@ -414,9 +423,32 @@ export class FighterView {
     }
     this.gait?.poise.update(dt, upright && this.striding);
     this.arms(dt, upright);
+    this.charm(dt);
     // Clignote pendant sa protection
     const blink = fighter.safe > 0 && Math.floor(fighter.safe * 14) % 2 === 0;
     root.visible = !blink && (fighter.alive || fighter.since < VANISH);
+  }
+
+  /** Son bonus se voit sur lui : une lueur, ou presque plus rien */
+  private charm(dt: number): void {
+    const { fighter, stains } = this;
+    const kind = boostOf(fighter);
+    const { glow } = stains;
+    if (kind && kind !== "ghost") {
+      const beat = 0.75 + 0.35 * Math.sin(fighter.boosted * 9);
+      glow.set(BOOST_COLORS[kind]).multiplyScalar(beat);
+    } else {
+      glow.setScalar(0);
+    }
+    // (dessiné un instant ainsi au départ : le premier invisible ne fait pas saccader)
+    const goal = hidden(fighter) ? this.veil : kind === "ghost" ? 0.6 : 1;
+    const step = this.seen + (goal - this.seen) * (1 - Math.exp(-9 * dt));
+    this.seen = Math.abs(goal - step) < 0.01 ? goal : step;
+    stains.fade(this.primed > 0 ? 0.99 : this.seen);
+    this.primed = Math.max(0, this.primed - 1);
+    if (this.seen < 0.5) {
+      this.guns.forEach((gun) => (gun.visible = false));
+    }
   }
 
   /** Ce qu'il a en main, et le bras qui tend l'arc ou le lance-pierre */
@@ -492,7 +524,8 @@ export class FighterView {
   }
 
   /** Au loin, son ombre ne se voit pas et coûterait autant que lui */
-  shade(on: boolean): void {
+  shade(near: boolean): void {
+    const on = near && this.seen > 0.5;
     if (on !== this.shaded) {
       this.shaded = on;
       this.root.traverse((object) => {

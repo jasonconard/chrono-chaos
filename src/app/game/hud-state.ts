@@ -1,5 +1,6 @@
 import type { Device } from "../input/actions";
 import type { PlayState } from "../net/play";
+import type { BoostKind } from "../sim/boosts";
 import type { Mode } from "../sim/stance";
 import type { WeaponDef } from "../sim/weapon";
 import type { GameMode } from "../sim/world";
@@ -89,6 +90,8 @@ export interface HudState {
   readonly health: number;
   /** 0 : pas d'armure */
   readonly armor: number;
+  /** Le bonus en cours, et les secondes qui restent */
+  readonly boost?: HudBoost | null;
   /** À bout, de 0 à 1 : la force du halo rouge */
   readonly peril: number;
   readonly ammo: number;
@@ -138,6 +141,12 @@ export interface HudState {
   readonly death?: Death | null;
   /** Le ralenti du dernier coup : ce qu'il raconte */
   readonly finale: string | null;
+}
+
+/** Un bonus à l'écran ; le même objet tant que la seconde ne change pas */
+export interface HudBoost {
+  readonly kind: BoostKind;
+  readonly left: number;
 }
 
 export const sameHud = (a: HudState, b: HudState): boolean =>
