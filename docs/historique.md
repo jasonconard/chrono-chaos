@@ -62,7 +62,7 @@ Neuf étapes, essayées et validées le 26 décembre 2026 ([cadrage](editeur-de-
 
 - Parties en Wi-Fi ; dépôt GitHub public, chaque version lance lint, tests et build
 - Site en ligne : jauge de chargement, notes de version, seuls les fichiers changés se retéléchargent ; un tag `vX.Y.Z` publie
-- Versions 0.1.0 à 0.1.5, les 26 et 27 décembre 2026 : plein écran au choix, gyroscope du navigateur remis à l'endroit, options « Debug »
+- Versions 0.1.0 à 0.1.12, les 26 et 27 décembre 2026 ([notes](../src/notes.json)) : plein écran au choix, gyroscope du navigateur remis à l'endroit, options « Debug »
 - Validé le 27 décembre 2026 entre un iPad et un téléphone : le mode Survie, les personnages créés et les chats de Bourbon Alley
 
 ## Abandonné

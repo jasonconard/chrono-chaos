@@ -26,6 +26,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Objets à casser | Séparés des meubles, à Trou-les-Mouches et dans les défis « Casse-tout » |
 | Fluidité et chargement | Les six cartes, surtout la Planète K à 9 bots (385 000 triangles pour 400 000 permis ; au pire 77 appels de dessin sur 100, en Zones) |
 | Vibrations du navigateur | Hors du mode silencieux |
+| Plein écran sur ordinateur | Réglages, « Plein écran » : un clic pour y passer, Échap ou « Non » pour en sortir (jamais vu marcher : le navigateur de test le refuse) |
 
 ## À essayer à plusieurs
 
