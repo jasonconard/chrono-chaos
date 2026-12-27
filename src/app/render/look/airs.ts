@@ -23,12 +23,19 @@ export interface MouthTrace {
   readonly ll: number;
   readonly dents: number;
   readonly mz: number;
+  /** La bouche de travers des morts-vivants : ce qu'elle monte vers la gauche du personnage (m/m) */
+  readonly slant?: number;
 }
 
 export interface Traces {
   readonly eye: EyeTrace;
   readonly mouth: MouthTrace;
+  /** Là où commencent les sourcils (m), s'ils ne sont pas à la hauteur ordinaire */
+  readonly brow?: number;
 }
+
+/** Là où commencent les sourcils : la paupière ne les emporte pas (m) */
+export const BROW = 1.7655;
 
 /** Ce qui bouge dans la géométrie ; le reste se dessine sur la peau (skin.ts) */
 export const AIRS = [
@@ -81,12 +88,14 @@ function moveOf(
   air: Air,
   x: number,
   z: number,
-  { mz }: MouthTrace,
+  { mouth: { mz }, brow = BROW }: Traces,
 ): readonly [number, number, number] {
   const far = Math.abs(x);
   const side = Math.sign(x);
   if (air === "browUp" || air === "browTilt") {
-    const held = smooth(1.757, 1.77, z) * (1 - smooth(1.79, 1.82, z));
+    const from = z - brow;
+    const held =
+      smooth(-0.0085, 0.0045, from) * (1 - smooth(0.0245, 0.0545, from));
     const share = held * (1 - smooth(0.06, 0.085, far));
     if (air === "browUp") {
       return [0, 0.0075 * share, 0];
@@ -151,7 +160,7 @@ export function airsOf(
   for (let i = 0; i < count; i++) {
     const { x, z } = placeOf(uv, i);
     AIRS.forEach((air, k) => {
-      const [across, up, out] = moveOf(air, x, z, traces.mouth);
+      const [across, up, out] = moveOf(air, x, z, traces);
       shifts[k]!.set([across * GROWN, up * GROWN, out * GROWN], i * 3);
     });
     // (sous le menton, tous les sommets sont au même endroit)
@@ -186,6 +195,11 @@ export function airsOf(
               shift[at + axis]! + share * shift[from * 3 + axis]!;
           }
         }
+      }
+      // (un visage de la troupe a trop peu de sommets pour porter un sourcil bien droit)
+      for (const air of ["browUp", "browTilt"] as const) {
+        const by = moveOf(air, x, z, traces).map((one) => one * GROWN);
+        shifts[AIRS.indexOf(air)]!.set(by, at);
       }
       if (lashes) {
         const e = (Math.abs(x) - traces.eye.ox) / traces.eye.ow;

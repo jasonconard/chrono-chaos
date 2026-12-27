@@ -9,6 +9,8 @@ import {
   Vector3,
 } from "three/webgpu";
 import { CharacterView } from "../../../src/app/render/character-view";
+import { liven } from "../../../src/app/render/look/troupe-face";
+import type { FaceSheet } from "../../../src/app/render/look/flat-face";
 import { disposeTree } from "../../../src/app/render/dispose";
 import { createRenderer } from "../../../src/app/render/renderer-factory";
 import { Stains } from "../../../src/app/render/stains";
@@ -101,9 +103,22 @@ async function start() {
     return created;
   };
 
+  /** Un personnage de la troupe, son visage vivant si une émotion est demandée */
+  async function member(file: string, { emotion, face }: Shot) {
+    const view = await CharacterView.load(`/@fs${file}`);
+    const id = /([^/]+)\.glb$/.exec(file)![1]!;
+    sheets ??= fetch(`/@fs${__RACINE__}/src/assets/cast/visages.json`).then((answer) => answer.json());
+    const sheet = emotion && (await sheets)[id];
+    if (sheet) {
+      liven(view.root, sheet).show({ ...new Expression(() => 0.5, emotion).face, ...face });
+    }
+    return view;
+  }
+  let sheets: Promise<Record<string, FaceSheet>> | null = null;
+
   async function draw(shot: Shot, width: number, height: number) {
     const view = shot.cast
-      ? await CharacterView.load(`/@fs${shot.cast}`)
+      ? await member(shot.cast, shot)
       : await get(shot.design, !!shot.emotion).then(
           ({ scene: made, animations, face }) => {
             face?.show({ ...new Expression(() => 0.5, shot.emotion).face, ...shot.face });
@@ -149,6 +164,9 @@ async function start() {
     // (three ne recalcule les os qu'une fois par image du navigateur)
     await new Promise(requestAnimationFrame);
     renderer.render(scene, camera);
+    if (shot.cast) {
+      view.dispose();
+    }
     root.removeFromParent();
   }
 

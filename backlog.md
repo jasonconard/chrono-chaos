@@ -39,7 +39,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
-| Visages vivants de la troupe | Ils sont d'un seul bloc, à reprendre un par un. Ceux des personnages créés bougent déjà |
+| Visages vivants de la troupe : robots, animaux et masques | Les 49 humains et morts-vivants clignent, regardent et sourient dans les menus. Les autres ont des yeux et des bouches à part, à étudier un par un |
 
 ## Petits défauts
 

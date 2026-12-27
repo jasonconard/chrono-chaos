@@ -21,6 +21,7 @@ import {
   vec2,
 } from "three/tsl";
 import {
+  BROW,
   DRAWN,
   type EyeTrace,
   MEET,
@@ -38,8 +39,6 @@ const EDGE = 0.001;
 const FIRM = 0.0036;
 /** La peau qui s'étire au-dessus de l'œil, et dessous */
 const ABOVE = 0.0115;
-/** Là où commencent les sourcils : la paupière ne les emporte pas */
-const BROW = 1.7655;
 const BELOW = 0.009;
 /** Sous la lèvre du bas, la peau s'étire sur cette hauteur */
 const CHIN = 0.018;
@@ -65,10 +64,12 @@ export type Dials = ReturnType<typeof dials>;
  */
 export function livingSkin(
   from: MeshPhysicalMaterial,
-  { eye, mouth }: Traces,
+  { eye, mouth, brow = BROW }: Traces,
   tile: Tile,
   [wide, high]: Size,
   knobs: Dials,
+  /** Le visage remis à plat dans sa propre texture (troupe-face.ts) ; sinon, il y est déjà */
+  flat: Texture | null = null,
 ): MeshPhysicalNodeMaterial {
   const material = new MeshPhysicalNodeMaterial();
   const { map, side, roughness, metalness, specularIntensity } = from;
@@ -77,7 +78,7 @@ export function livingSkin(
   material.colorNode = Fn(() => {
     // (varyings : sur la peau ou non, la descente de la mâchoire ici, et celle du menton)
     const skin = attribute<"vec3">("skin", "vec3");
-    const spot = uv();
+    const spot = flat ? attribute<"vec2">("flat", "vec2") : uv();
     const x = spot.x
       .mul(wide)
       .sub(tile[0] + DRAWN.middle)
@@ -89,7 +90,7 @@ export function livingSkin(
         .div(DRAWN.scale),
     );
     // (calculés d'avance : une pente ne vaut rien dans la branche d'un « select »)
-    const still = texture(map as Texture, spot).rgb.toVar();
+    const still = texture(map as Texture, uv()).rgb.toVar();
     const [slopeX, slopeY] = [dFdx(spot).toVar(), dFdy(spot).toVar()];
     // (les pentes d'origine : la paupière et la lèvre n'ont pas de couture)
     const read = (at: Num, up: Num): Node<"vec3"> => {
@@ -100,11 +101,11 @@ export function livingSkin(
           .mul(DRAWN.scale)
           .add(tile[1] + DRAWN.top),
       ).div(vec2(wide, high));
-      return texture(map as Texture, place).grad(slopeX, slopeY).rgb;
+      return texture(flat ?? (map as Texture), place).grad(slopeX, slopeY).rgb;
     };
     const soft = fwidth(z).max(0.00005).toVar();
     const onEyes = z.greaterThan(HALF);
-    const eyes = lids(x, z, eye, knobs);
+    const eyes = lids(x, z, eye, brow, knobs);
     const lips = parted(x, z, skin, mouth, knobs, soft);
 
     const upper = read(
@@ -174,7 +175,7 @@ function slide(d: Num, by: Num, reach: number): Num {
   );
 }
 
-function lids(x: Num, z: Num, eye: EyeTrace, knobs: Dials) {
+function lids(x: Num, z: Num, eye: EyeTrace, brow: number, knobs: Dials) {
   const side = select(x.lessThan(0), float(-1), float(1));
   const e = x.abs().sub(eye.ox).div(eye.ow);
   const up = z.sub(eye.oz);
@@ -194,7 +195,7 @@ function lids(x: Num, z: Num, eye: EyeTrace, knobs: Dials) {
   // (chaque bord emporte le trait des cils, puis la peau d'après s'étire)
   const fromHigh = up.sub(top).add(EDGE);
   const fromLow = up.sub(bottom).sub(EDGE * 0.6);
-  const reach = Math.min(ABOVE, BROW - eye.oz - Math.min(eye.oh, eye.cap));
+  const reach = Math.min(ABOVE, brow - eye.oz - Math.min(eye.oh, eye.cap));
   const upper = slide(fromHigh, down, reach).add(high).sub(EDGE);
   const lower = low.add(EDGE * 0.6).sub(slide(fromLow.negate(), rise, BELOW));
 
@@ -229,7 +230,7 @@ function parted(
   knobs: Dials,
   soft: Num,
 ) {
-  const { mw, mc, ms, dents, mz } = mouth;
+  const { mw, mc, ms, dents, mz, slant = 0 } = mouth;
   const up = z.sub(mz);
   // (la bouche se resserre, et la peau autour s'étire d'autant)
   const near = smoothstep(0.026, 0.005, up.abs()).mul(
@@ -249,6 +250,7 @@ function parted(
     .sub(mw ** 2 * 0.42)
     .mul(mc)
     .add(smoothstep(0.001, mw, at).mul(ms))
+    .add(at.mul(slant))
     .sub(grin);
 
   // (la hauteur vraie, mâchoire ouverte : la lèvre du haut n'a pas bougé)

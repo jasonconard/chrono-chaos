@@ -73,7 +73,13 @@ Une pièce garde le même **nom** d'un corps à l'autre : c'est lui qui fait la 
 ## Un personnage vivant
 
 - **Corps :** `sim/idles.ts` tire les gestes ; `render/alive/` les calcule pour chaque gabarit, sans fichier d'animation, troupe comprise. Dans les menus seulement.
-- **Visage :** `sim/expression.ts` calcule l'air (clignements, regard, émotions) ; `loadLiving` assemble un visage qui le montre. En partie, `loadBody` garde un visage fixe, sans aucun coût. Ceux de la troupe sont d'un seul bloc : ils ne bougent pas encore.
+- **Visage :** `sim/expression.ts` calcule l'air (clignements, regard, émotions) ; `loadLiving` assemble un visage qui le montre. En partie, `loadBody` garde un visage fixe, sans aucun coût
+
+**Dans la troupe**, 49 visages vivent aussi, dans les menus seulement. Leurs modèles n'ont pas changé : `design/roster/visages.py` relit la fiche de chacun (où sont l'œil, la bouche, les sourcils) et retrouve ses sommets dans le `.glb` ; il écrit `src/assets/cast/visages.json`. Au chargement, `render/look/flat-face.ts` redessine le visage à plat, au format du créateur, et `troupe-face.ts` lui donne la même peau vivante. À refaire après tout nouvel export d'un personnage : ses sommets changent de numéro.
+
+- Fiches : `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/roster/visages.py -- <id>…`
+- Planche des expressions : `node design/roster/essai/troupe.mjs <dossier> <id>…`
+- Sans fiche (robots, animaux, masques), le visage reste fixe
 - **Écrans :** `CastViewer` réunit les deux ; `shared/live-cast.component.ts` le montre dans un menu, avec l'image en secours.
 
 ## Étapes

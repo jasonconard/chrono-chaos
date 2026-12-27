@@ -22,7 +22,7 @@ import { CharacterView } from "./character-view";
 import { disposeTree } from "./dispose";
 import { type GaitRun, learnGait } from "./gait-run";
 import { Latest } from "./latest";
-import { type Living, loadLiving, loadLook } from "./look/body";
+import { type Living, loadLiving, loadLook, loadTroupe } from "./look/body";
 import type { LiveFace } from "./look/live-face";
 import { pixelRatio } from "./pixel-ratio";
 import { portraitOf } from "./portrait";
@@ -70,7 +70,7 @@ export class CastViewer {
   private back = 0;
   /** Au repos, il tient sa pose et fait des gestes ; nul pendant une autre animation */
   private alive: Alive | null = null;
-  /** L'air qu'il prend, et le visage qui le montre : nul dans la troupe, d'un seul bloc */
+  /** L'air qu'il prend, et le visage qui le montre : nul s'il est masqué */
   private readonly expression = new Expression(chance());
   private face: LiveFace | null = null;
   private gesture: GesteId | null = null;
@@ -122,10 +122,7 @@ export class CastViewer {
 
   show(cast: CastId): Promise<boolean> {
     this.live(POSES[0], MOODS[0]);
-    return this.put(async () => ({
-      view: await CharacterView.load(`assets/cast/${cast}.glb`),
-      face: null,
-    }));
+    return this.put(() => loadTroupe(cast));
   }
 
   /** Un personnage créé, dans sa pose ; rend faux si une autre demande l'a remplacé */
