@@ -71,7 +71,7 @@ const still = () =>
             }
           </h2>
           <div class="tiles">
-            @if ($first && creations().length < most) {
+            @if ($first && creates() && creations().length < most) {
               <button class="cut new" type="button" (click)="create.emit()">
                 <app-icon name="plus" /><span>Créer</span>
               </button>
@@ -112,6 +112,8 @@ export class CastListComponent {
   readonly several = input(false);
   /** Ceux qu'il faut encore gagner : une silhouette, sans son nom */
   readonly locked = input<ReadonlyMap<string, unknown>>(new Map());
+  /** On peut en créer un d'ici */
+  readonly creates = input(true);
   readonly pick = output<string>();
   readonly create = output<void>();
   protected readonly most = MOST_CREATIONS;

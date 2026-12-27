@@ -25,6 +25,7 @@ import { KeepMapComponent } from "../../shared/keep-map.component";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { share } from "../../shared/share";
 import { HandicapBadgeComponent } from "../../shared/handicap-badge.component";
+import { featName } from "../../sim/feats";
 import { CAST } from "../../sim/cast";
 import { MAPS } from "../../sim/maps";
 import { sided } from "../../sim/quests";
@@ -76,6 +77,7 @@ export class OnlineComponent {
     [...this.code().padEnd(CODE_LENGTH)].map((letter) => letter.trim()),
   );
   protected readonly roles = CAST;
+  protected readonly featName = featName;
   /** La partie en quatre lignes ; l'hôte ouvre chacune pour la changer */
   protected readonly rows = computed(() => {
     const lobby = this.online.lobby();

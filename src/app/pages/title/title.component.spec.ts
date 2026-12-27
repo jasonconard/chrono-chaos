@@ -51,6 +51,7 @@ describe("l'écran titre", () => {
       expect.stringMatching(/^Ligue Et défis.*\/ligue$/),
       expect.stringMatching(/^Éditeur de cartes.*\/cartes$/),
       "Réglages /reglages",
+      "Profil /profil",
     ]);
   });
 

@@ -12,6 +12,7 @@ import { DEFAULT_SET, WeaponSet, readSet } from "../sim/armory";
 import { CASTS, Camp, CastId, drawCast } from "../sim/fighter";
 import { PRIZES } from "../game/ligue";
 import { BODIES } from "../sim/look";
+import { type FeatId, knownFeat } from "../sim/feats";
 import { type Handicap, carried, readHandicap } from "../sim/handicap";
 import { troopsOf } from "../sim/horde";
 import { HORDE_MAPS, MapId, drawMap, knownMap } from "../sim/maps";
@@ -37,6 +38,8 @@ export interface Player extends Choice {
   readonly name: string;
   /** Dans les modes à deux camps ; les autres l'ignorent */
   readonly camp: Camp;
+  /** Un succès, montré sous son nom ; absent : aucun */
+  readonly title?: FeatId;
 }
 
 /** Un joueur du salon */
@@ -44,6 +47,9 @@ export interface Seated extends Player {
   /** Sur l'écran de choix */
   readonly busy: boolean;
 }
+
+export const titled = (title: FeatId | null): { readonly title?: FeatId } =>
+  title ? { title } : {};
 
 /** Le camp demandé ; à défaut, le premier : tous ensemble */
 export const readCamp = (value: unknown): Camp => (value === 1 ? 1 : 0);
@@ -90,6 +96,7 @@ export function readLobby(value: unknown): readonly Seated[] | null {
     ...readChoice(player?.cast, player?.made, player?.handicap),
     camp: readCamp(player?.camp),
     busy: player?.busy === true,
+    ...titled(knownFeat(player?.title)),
   }));
 }
 

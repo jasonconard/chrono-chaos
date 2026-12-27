@@ -279,6 +279,13 @@ export const FEATS = [
 
 export type FeatId = (typeof FEATS)[number]["id"];
 
+/** Un succès qu'on gagne vraiment : « Figurant » n'en est pas un */
+export const knownFeat = (value: unknown): FeatId | null =>
+  FEATS.find(({ id }) => id === value && id !== "extra")?.id ?? null;
+
+export const featName = (feat: FeatId): string =>
+  FEATS.find(({ id }) => id === feat)!.name;
+
 export interface Award {
   /** Numéro du combattant */
   readonly who: number;

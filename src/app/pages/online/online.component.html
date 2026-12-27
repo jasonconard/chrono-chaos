@@ -190,10 +190,14 @@
                     @if (player.handicap; as handicap) {
                       <app-handicap-badge [handicap]="handicap" />
                     }
-                    <small>{{
-                      player.made?.name ??
-                        (player.cast ? roles[player.cast].name : "Au hasard")
-                    }}</small>
+                    @if (player.title; as title) {
+                      <small class="title">{{ featName(title) }}</small>
+                    } @else {
+                      <small>{{
+                        player.made?.name ??
+                          (player.cast ? roles[player.cast].name : "Au hasard")
+                      }}</small>
+                    }
                   </span>
                   @if ($index === lobby.me) {
                     @if (camp() !== null) {

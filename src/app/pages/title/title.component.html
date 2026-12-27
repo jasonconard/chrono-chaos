@@ -55,6 +55,9 @@
   <a class="button gear" routerLink="/reglages" aria-label="Réglages">
     <app-icon name="gear" />
   </a>
+  <a class="button gear mine" routerLink="/profil" aria-label="Profil">
+    <app-face [cast]="me.cast" [made]="me.made" />
+  </a>
   @if (pwa.canPrompt()) {
     <button
       class="button install"

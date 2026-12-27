@@ -273,6 +273,14 @@ describe("liste du salon", () => {
     ]);
   });
 
+  it("montre le titre de chacun, seulement un vrai succès", () => {
+    const sent = ["lynx", "extra", "x", 3].map((title) => ({ ...ana, title }));
+    expect(readLobby(travel(sent))).toEqual([
+      { ...ana, title: "lynx" },
+      ...[ana, ana, ana],
+    ]);
+  });
+
   it("montre un personnage créé, sur le corps qui lui correspond", () => {
     const seat = {
       name: "Cléo",

@@ -141,6 +141,15 @@ main > .gear {
   font-size: 1.3rem;
 }
 
+main > .mine {
+  top: calc(var(--safe-y) + 60px);
+
+  app-face {
+    width: 40px;
+    height: 40px;
+  }
+}
+
 main > .version {
   position: absolute;
   right: 10px;
@@ -209,6 +218,15 @@ p.install {
     min-height: 72px;
     top: 44px;
     font-size: 1.8rem;
+  }
+
+  main > .mine {
+    top: 128px;
+
+    app-face {
+      width: 56px;
+      height: 56px;
+    }
   }
 
   nav small,

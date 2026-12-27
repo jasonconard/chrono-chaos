@@ -8,7 +8,9 @@ import { SHELF } from "../game/map-shelf";
 import { loadRules, onlineRules } from "../game/match-rules";
 import { myName } from "../game/my-name";
 import type { Parcel } from "../game/parcel";
+import { loadProfile, titleOf } from "../game/profile";
 import { fitTroop } from "../game/troops";
+import { type FeatId, knownFeat } from "../sim/feats";
 import type { Camp } from "../sim/fighter";
 import { carried } from "../sim/handicap";
 import { VERSION } from "./config";
@@ -32,6 +34,7 @@ import {
   readPlan,
   readTable,
   tableOf,
+  titled,
 } from "./plan";
 import type { Party } from "./play";
 import { type RoomError, RoomRefused } from "./signal";
@@ -62,7 +65,10 @@ interface Guest {
   choice: Choice;
   busy: boolean;
   camp: Camp;
+  title: FeatId | null;
 }
+
+const myTitle = () => titleOf(loadProfile());
 
 /** Le personnage que ce joueur apporte, et son handicap */
 function myCast(): { choice: Choice; own?: Creation } {
@@ -194,7 +200,10 @@ export class OnlineService {
       );
       const { choice, own } = myCast();
       const { cast, made, handicap } = choice;
-      link.send(true, ["hello", VERSION, this.name, cast, made, handicap]);
+      link.send(true, [
+        ...["hello", VERSION, this.name, cast, made, handicap],
+        myTitle(),
+      ]);
       this.mail = new FaceMail(link);
       this.mail.send(own ? [own] : []);
     } catch (error) {
@@ -250,7 +259,10 @@ export class OnlineService {
     if (this.host) {
       const { choice, own } = myCast();
       const { cast, made, handicap } = choice;
-      this.host.send(true, ["choose", cast, busy, made, handicap]);
+      this.host.send(true, [
+        ...["choose", cast, busy, made, handicap],
+        myTitle(),
+      ]);
       this.mail?.send(own ? [own] : []);
     } else {
       void this.prepare();
@@ -344,17 +356,18 @@ export class OnlineService {
     const guest: Guest = {
       ...{ id, link, mail: new FaceMail(link), maps: new MapMail(link) },
       ...{ name: null, choice: choiceOf(null, null), busy: false },
-      camp: 0,
+      ...{ camp: 0, title: null },
     };
     this.guests.push(guest);
     link.ready().catch(() => undefined);
     link.listen(
       (message) => {
-        const [type, version, name, cast, made, handicap] = message;
+        const [type, version, name, cast, made, handicap, title] = message;
         if (type === "choose" && guest.name !== null) {
-          const [, body, busy, look, limit] = message;
+          const [, body, busy, look, limit, title] = message;
           guest.choice = readChoice(body, look, limit);
           guest.busy = busy === true;
+          guest.title = knownFeat(title);
           this.show();
           return;
         }
@@ -381,6 +394,7 @@ export class OnlineService {
         const seat = this.guests.indexOf(guest) + 2;
         guest.name = cleanName(name, `Joueur ${seat}`);
         guest.choice = readChoice(cast, made, handicap);
+        guest.title = knownFeat(title);
         this.show();
       },
       () => {
@@ -444,9 +458,9 @@ export class OnlineService {
     const { portraits, ...setup } = mySetup(crate);
     const table = tableOf(setup);
     const players: Seated[] = [
-      { name, busy, camp, ...choice },
-      ...present.map(({ name, busy, camp, choice }) => ({
-        ...{ name: name!, busy, camp, ...choice },
+      { name, busy, camp, ...choice, ...titled(myTitle()) },
+      ...present.map(({ name, busy, camp, choice, title }) => ({
+        ...{ name: name!, busy, camp, ...choice, ...titled(title) },
       })),
     ];
     const faces: Face[] = [

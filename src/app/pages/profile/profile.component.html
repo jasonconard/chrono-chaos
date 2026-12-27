@@ -1,0 +1,201 @@
+<main class="scene" appPadMenu (back)="back()" (turned)="turn($event)">
+  <app-backdrop />
+  <header>
+    <button
+      class="button square"
+      type="button"
+      aria-label="Retour"
+      (click)="back()"
+    >
+      <app-icon name="back" />
+    </button>
+    <h1>
+      {{
+        picking() === "emblem"
+          ? "Emblème"
+          : picking() === "title"
+            ? "Titre"
+            : "Profil"
+      }}
+    </h1>
+    @if (tab() === "feats") {
+      <small>{{ won().length }} sur {{ feats().length }}</small>
+    }
+    <nav class="options" aria-label="Le profil">
+      @for (one of tabs; track one.id) {
+        <button
+          class="slant"
+          type="button"
+          [attr.aria-pressed]="one.id === tab()"
+          (click)="open(one.id)"
+        >
+          {{ one.name }}
+        </button>
+      }
+    </nav>
+  </header>
+
+  @if (picking() === "emblem") {
+    <app-cast-list
+      class="body"
+      [creations]="creations"
+      [creates]="false"
+      [picked]="[emblem().id]"
+      [locked]="locked"
+      (pick)="wear($event)"
+    />
+  } @else if (picking() === "title") {
+    <div class="body scroll">
+      @if (won().length === 0) {
+        <p>Gagnez un succès en fin de partie : vous pourrez le porter ici.</p>
+      }
+      <div class="tiles">
+        <button
+          class="cut"
+          type="button"
+          [attr.aria-pressed]="title() === null"
+          (click)="call(null)"
+        >
+          Aucun titre
+        </button>
+        @for (feat of won(); track feat.id) {
+          <button
+            class="cut"
+            type="button"
+            [attr.aria-pressed]="title() === feat.id"
+            (click)="call(feat.id)"
+          >
+            <app-icon [name]="feat.icon" />{{ feat.name }}
+          </button>
+        }
+      </div>
+    </div>
+  } @else if (tab() === "me") {
+    <div class="body me">
+      <section class="card">
+        <app-live-cast
+          [cast]="emblem().cast"
+          [look]="emblem().look"
+          [image]="image()"
+          [greets]="true"
+        />
+        @if (naming()) {
+          <input
+            #field
+            type="text"
+            maxlength="14"
+            autocomplete="off"
+            enterkeyhint="done"
+            aria-label="Votre nom"
+            placeholder="Votre nom"
+            [value]="name()"
+            (input)="type($event)"
+            (keydown.enter)="naming.set(false)"
+          />
+        } @else {
+          <h2>{{ name() || "Joueur" }}</h2>
+        }
+        @if (title(); as id) {
+          <p>« {{ featName(id) }} »</p>
+        }
+        <div class="tools">
+          <button
+            class="cut"
+            type="button"
+            [attr.aria-pressed]="naming()"
+            (click)="naming.set(!naming())"
+          >
+            <app-icon [name]="naming() ? 'check' : 'edit'" />
+            {{ naming() ? "Garder" : "Nom" }}
+          </button>
+          <button class="cut" type="button" (click)="picking.set('emblem')">
+            <app-icon name="person" />Emblème
+          </button>
+          <button class="cut" type="button" (click)="picking.set('title')">
+            <app-icon name="trophy" />Titre
+          </button>
+        </div>
+      </section>
+      <dl>
+        @for (figure of figures(); track figure.name) {
+          <div class="cut">
+            <dt>{{ figure.name }}</dt>
+            <dd class="big">{{ figure.value }}</dd>
+          </div>
+        }
+        <div class="cut">
+          <dt>Personnage préféré</dt>
+          @if (friend(); as one) {
+            <dd>
+              {{ one.name }} <small>{{ one.about }}</small>
+            </dd>
+            <dd class="view" aria-hidden="true">
+              <app-face [cast]="one.cast" [made]="one.made" />
+            </dd>
+          } @else {
+            <dd class="none">Pas encore</dd>
+          }
+        </div>
+        <div class="cut">
+          <dt>Arme préférée</dt>
+          @if (arm(); as one) {
+            <dd>
+              {{ one.name }} <small>{{ one.about }}</small>
+            </dd>
+            <dd class="view" aria-hidden="true">
+              <img [src]="one.image" alt="" />
+            </dd>
+          } @else {
+            <dd class="none">Pas encore</dd>
+          }
+        </div>
+      </dl>
+    </div>
+  } @else if (tab() === "feats") {
+    <ul class="body scroll tiles">
+      @for (feat of feats(); track feat.id) {
+        <li class="cut" [class.never]="!feat.times">
+          <app-icon [name]="feat.icon" />
+          @if (feat.times) {
+            <b>× {{ feat.times }}</b>
+          }
+          <span>{{ feat.name }}</span>
+          @if (!feat.times) {
+            <small>{{ feat.hint }}</small>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <div class="body records">
+      <nav aria-label="Les modes">
+        @for (one of modes; track one.id) {
+          <button
+            class="cut"
+            type="button"
+            [attr.aria-pressed]="one.id === mode()"
+            (click)="mode.set(one.id)"
+          >
+            {{ one.name }}
+          </button>
+        }
+      </nav>
+      <div class="scroll" [style.--cells]="columns().length" role="table">
+        <div class="line names" role="row">
+          <span role="columnheader">Carte</span>
+          @for (column of columns(); track column.name) {
+            <span role="columnheader">{{ column.name }}</span>
+          }
+        </div>
+        @for (row of rows(); track row.place) {
+          <div class="line cut" role="row" [class.never]="row.empty">
+            <span role="rowheader">{{ row.name }}</span>
+            @for (cell of row.cells; track $index) {
+              <b role="cell">{{ cell }}</b>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</main>

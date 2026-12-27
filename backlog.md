@@ -32,6 +32,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | --- | --- |
 | Deux vrais appareils, à la même version | Tous les modes sauf Survie (validé), les bonus, les règles et les armes choisies par l'hôte ([plan](docs/plans/2026-12-26-modes-en-ligne.md)) |
 | Handicap | Chacun le sien, vu dans le salon et senti en partie |
+| Titres et succès du profil | Chacun voit le titre de l'autre dans le salon ; après une partie, l'invité retrouve ses victimes et ses succès dans son profil |
 | Tourelle en ligne | S'asseoir, tirer, se lever, y mourir |
 | Cartes créées | Du téléphone à l'ordinateur, puis par WhatsApp |
 | Trois ou quatre joueurs | En 4G ou 5G, et sur l'iPad |
@@ -40,7 +41,6 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
-| Profil | Cadré et dessiné ([plan](docs/plans/2026-12-27-handicap-profil.md)). Le handicap est codé et l'attend : une seule version pour les deux |
 
 ## Petits défauts
 

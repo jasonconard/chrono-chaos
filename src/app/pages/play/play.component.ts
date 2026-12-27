@@ -295,6 +295,9 @@ export class PlayComponent {
         visit: this.visit(),
         craft,
         free: this.free()?.pose ?? null,
+        counts:
+          !(this.free() ?? this.visit() ?? this.built()) &&
+          this.mode() !== "cibles",
         party,
         onStats: (stats, link) => {
           this.stats.set(stats);

@@ -25,6 +25,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: "profil",
+    loadComponent: () =>
+      import("./pages/profile/profile.component").then(
+        (m) => m.ProfileComponent,
+      ),
+  },
+  {
     path: "arcade",
     loadComponent: () =>
       import("./pages/arcade/arcade.component").then((m) => m.ArcadeComponent),

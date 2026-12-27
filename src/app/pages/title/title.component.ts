@@ -8,6 +8,8 @@ import {
 } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import { allows } from "../../game/craft-modes";
+import { emblemOf } from "../../game/emblem";
+import { loadProfile } from "../../game/profile";
 import { fitSet, loadLoadout, saveLoadout } from "../../game/loadout";
 import {
   MODE_NAMES,
@@ -16,6 +18,7 @@ import {
   saveRules,
 } from "../../game/match-rules";
 import { BackdropComponent } from "../../shared/backdrop.component";
+import { FaceComponent } from "../../shared/face.component";
 import { IconComponent } from "../../shared/icon.component";
 import { goImmersive } from "../../shared/immersive";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
@@ -33,6 +36,7 @@ const STAY_MS = 8000;
   selector: "app-title",
   imports: [
     BackdropComponent,
+    FaceComponent,
     IconComponent,
     PadMenuDirective,
     PortalComponent,
@@ -43,6 +47,8 @@ const STAY_MS = 8000;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TitleComponent {
+  /** Le visage de sa carte de joueur, ouvre son profil */
+  protected readonly me = emblemOf(loadProfile());
   protected readonly pwa = inject(PwaInstallService);
   private readonly loadout = loadLoadout();
   private readonly rules = loadRules();

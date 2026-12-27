@@ -2,6 +2,7 @@ import { EnvironmentInjector, createEnvironmentInjector } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import type { Blueprint } from "../craft/blueprint";
 import { SAMPLES } from "../craft/samples";
+import { editProfile } from "../game/profile";
 import { loadLoadout, saveLoadout } from "../game/loadout";
 import { MemoryShelf, SHELF, type SavedMap } from "../game/map-shelf";
 import { createRng } from "../sim/rng";
@@ -170,6 +171,28 @@ describe("un salon sur une carte créée", () => {
     const [a, b] = await launched(host, guest);
     expect(a!.plan.humans[1]!.handicap).toBe("heavy");
     expect(b!.plan).toEqual(a!.plan);
+  });
+
+  it("montre à tous le titre de chacun, même changé entre-temps", async () => {
+    pick(null);
+    const host = await open();
+    const guest = await enter(host);
+    const wear = (title: "lynx" | "sniper") =>
+      editProfile((from) => ({
+        ...{ ...from, title },
+        feats: { lynx: 1, sniper: 1 },
+      }));
+    const shown = (one: OnlineService) => {
+      const lobby = one.lobby();
+      return lobby.step === "lobby" ? lobby.players[1]?.title : null;
+    };
+    wear("lynx");
+    guest.choose(false);
+    await until(() => shown(host) === "lynx" && shown(guest) === "lynx");
+    wear("sniper");
+    const late = await enter(host);
+    const lobby = late.lobby();
+    expect(lobby.step === "lobby" && lobby.players[2]!.title).toBe("sniper");
   });
 
   it("n'envoie rien pour une carte officielle", async () => {

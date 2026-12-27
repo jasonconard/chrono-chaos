@@ -41,6 +41,7 @@ import { LocalPlayer } from "./local-player";
 import { loadCreations } from "./creations";
 import type { Craft } from "./craft";
 import { FREE_RULES, craftRules, crowdOf, eraOf } from "./craft-modes";
+import { Ledger } from "./ledger";
 import type { Loadout } from "./loadout";
 import type { MatchRules } from "./match-rules";
 import { gyroGain, Settings, aimGain } from "./settings";
@@ -88,6 +89,8 @@ export interface RuntimeOptions {
   craft: Craft | null;
   /** Sans score ni fin, depuis cet endroit : la visite de sa carte ; nulle ailleurs */
   free: Pose | null;
+  /** Elle compte dans la fiche du joueur ; ni l'entraînement, ni les visites */
+  counts: boolean;
   /** Une partie en ligne, prête à commencer */
   party: Party | null;
   /** Deux fois par seconde */
@@ -140,6 +143,7 @@ export class GameRuntime {
     this.shooting.remember();
     this.player.tick(step);
     this.tally?.step(step);
+    this.ledger?.step(step);
     this.tell();
   });
   /** Ce qui vient d'arriver dans ce pas */
@@ -151,6 +155,8 @@ export class GameRuntime {
   /** Compte les exploits, sauf chez un invité : l'hôte les lui donne */
   private tally: Tally | null = null;
   private awards: readonly Award[] = [];
+  /** Ce que la partie ajoute à la fiche du joueur */
+  private readonly ledger: Ledger | null;
   /** Le ralenti du dernier coup, avant le classement */
   private finale: Finale | null = null;
   private readonly resize = new ResizeObserver(() => this.fit());
@@ -201,6 +207,11 @@ export class GameRuntime {
     const { trial, quest, free } = options;
     const wanted = world.match && world.rules.radar;
     this.radar = wanted && !(trial ?? quest ?? free) ? new Radar() : null;
+    const place = options.craft ? "own" : knownMap(world.room.id);
+    this.ledger =
+      options.counts && world.match
+        ? new Ledger(world, (trial ?? quest) ? null : place)
+        : null;
     this.tally = world.match && net?.host !== false ? new Tally(world) : null;
     this.player = new LocalPlayer(
       world,
@@ -376,6 +387,7 @@ export class GameRuntime {
     this.watch.clear();
     this.radar?.clear();
     this.tally?.clear();
+    this.ledger?.clear();
     this.awards = [];
     this.shooting.reset();
     this.player.wake();
@@ -424,6 +436,7 @@ export class GameRuntime {
     news.forEach((event) => {
       this.watch.hear(event);
       this.tally?.hear(event);
+      this.ledger?.hear(event);
       this.radar?.hear(event);
     });
     const { match, room } = this.world;
@@ -431,6 +444,10 @@ export class GameRuntime {
     if (ended && this.tally) {
       this.honour(this.tally.awards());
       this.net?.honour(this.awards);
+    }
+    if (ended) {
+      // (sans attendre le ralenti : l'hôte peut relancer avant sa fin)
+      this.ledger?.finish();
     }
     const blow = ended ? this.watch.winner(this.world) : null;
     if (ended) {
@@ -565,6 +582,7 @@ export class GameRuntime {
   /** Les succès arrivent, parfois après le classement */
   private honour(awards: readonly Award[]): void {
     this.awards = awards;
+    this.ledger?.honour(awards);
     if (this.ranks) {
       this.ranks = standings(this.world, awards);
       this.updateHud();
@@ -609,6 +627,7 @@ export class GameRuntime {
     document.removeEventListener("visibilitychange", this.onHidden);
     window.removeEventListener("pagehide", this.onLeave);
     this.resize.disconnect();
+    this.ledger?.leave();
     this.net?.leave();
     this.controls.dispose();
     void this.gpu.renderer.setAnimationLoop(null);
@@ -619,11 +638,15 @@ export class GameRuntime {
   }
 
   /** Page fermée : les autres le savent tout de suite */
-  private readonly onLeave = () => this.net?.leave();
+  private readonly onLeave = () => {
+    this.ledger?.leave();
+    this.net?.leave();
+  };
 
   private readonly onHidden = () => {
     this.net?.away(document.hidden);
     if (document.hidden) {
+      this.ledger?.leave();
       this.pause();
     }
   };
