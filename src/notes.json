@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.11",
+    "date": "2026-12-27",
+    "notes": [
+      "Télé 3D : jouez en relief, avec une image par œil côte à côte.",
+      "Activez-la dans les réglages, puis passez la télé en mode « Side by Side ».",
+      "L’écart des yeux se règle, de 0 à 15 cm.",
+      "Le viseur, le score et les menus restent bien nets en 3D."
+    ]
+  },
+  {
     "version": "0.1.10",
     "date": "2026-12-27",
     "notes": [
