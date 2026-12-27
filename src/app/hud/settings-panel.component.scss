@@ -24,6 +24,11 @@ label {
   grid-template-columns: minmax(7.4rem, 34%) 1fr 2.4rem;
 }
 
+// Rien à choisir : le texte prend toute la ligne
+.row > span:only-child {
+  grid-column: 1 / -1;
+}
+
 small {
   display: block;
   margin-top: 3px;

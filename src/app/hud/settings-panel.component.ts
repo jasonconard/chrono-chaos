@@ -15,12 +15,14 @@ import { loadLoadout } from "../game/loadout";
 import {
   DEFAULTS,
   MAX_GYRO,
+  START_GYRO,
   Settings,
   aimGain,
   gyroGain,
 } from "../game/settings";
 import { hasHaptics } from "../haptics/haptics";
-import { allowGyro, hasGyro } from "../input/motion-sensors";
+import { hasGyro } from "../input/motion-sensors";
+import { allowGyro, gyroAccess } from "../shared/gyro-access";
 import { IconComponent } from "../shared/icon.component";
 import { MAPS, MAP_IDS } from "../sim/maps";
 import { canImmerse, goImmersive, leaveImmersive } from "../shared/immersive";
@@ -104,7 +106,27 @@ const YES_NO = [
             />
             <output>×{{ speed() }}</output>
           </label>
-          @if (gyro) {
+          @if (gyro && access() !== "granted") {
+            <div class="row" role="group" aria-label="Gyroscope">
+              <span>
+                Gyroscope
+                <small aria-live="polite">
+                  @if (access() === "ask") {
+                    Viser en bougeant l’appareil
+                  } @else {
+                    Refusé. Fermez le jeu et rouvrez-le pour changer d’avis.
+                  }
+                </small>
+              </span>
+              @if (access() === "ask") {
+                <div class="options">
+                  <button class="slant" type="button" (click)="allow()">
+                    Activer
+                  </button>
+                </div>
+              }
+            </div>
+          } @else if (gyro) {
             <label>
               Gyroscope
               <input
@@ -117,7 +139,6 @@ const YES_NO = [
                 [value]="settings().gyro"
                 [style.--at]="(settings().gyro / most) * 100 + '%'"
                 (input)="slide('gyro', $event)"
-                (change)="allow()"
               />
               <output>{{ turn() }}</output>
             </label>
@@ -221,6 +242,7 @@ export class SettingsPanelComponent {
     }),
   );
   protected readonly gyro = hasGyro();
+  protected readonly access = gyroAccess;
   protected readonly most = MAX_GYRO;
   /** Combien de fois plus que le téléphone le regard tourne */
   protected readonly turn = computed(() => {
@@ -282,11 +304,10 @@ export class SettingsPanelComponent {
     }
   }
 
-  /** Un navigateur demande la permission, une fois le doigt levé */
+  /** Un navigateur ne demande l'accord que lors d'un vrai appui, pas d'un glissement */
   protected async allow() {
-    if (this.settings().gyro && !(await allowGyro())) {
-      this.save({ gyro: 0 });
-    }
+    const yes = await allowGyro();
+    this.save({ gyro: yes ? this.settings().gyro || START_GYRO : 0 });
   }
 
   protected reset() {

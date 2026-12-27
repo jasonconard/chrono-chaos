@@ -107,6 +107,19 @@ describe("KeyboardMouseSource", () => {
     expect(read().yaw).toBe(0);
   });
 
+  it("ne prend pas un toucher pour un clic de souris", () => {
+    const press = (pointerType: string) => {
+      const event = new Event("pointerdown", { bubbles: true });
+      surface.dispatchEvent(Object.assign(event, { pointerType }));
+      mouse("mousedown", { button: 0 });
+    };
+    // (Safari fait suivre un toucher d'un faux clic)
+    press("touch");
+    expect(read().active).toBe(false);
+    press("mouse");
+    expect(read().active).toBe(true);
+  });
+
   it("recharge avec R", () => {
     key("keydown", "KeyR");
     expect(read().reload).toBe(true);

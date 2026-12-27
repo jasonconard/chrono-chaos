@@ -3,6 +3,8 @@ import { nativeFeel } from "../shared/native-feel";
 
 /** Le dernier cran du gyroscope */
 export const MAX_GYRO = 16;
+/** Celui de départ, une fois allumé */
+export const START_GYRO = 8;
 
 /** Vitesse du regard pour un même mouvement du téléphone. 1 : autant que lui. */
 export const gyroGain = (gyro: number): number => gyro / 4;
@@ -42,7 +44,7 @@ export interface Settings {
 
 /** Dans l'app, le gyroscope est prêt ; un navigateur doit d'abord le demander */
 export const DEFAULTS: Settings = {
-  gyro: nativeFeel()?.hasGyro() ? 8 : 0,
+  gyro: nativeFeel()?.hasGyro() ? START_GYRO : 0,
   ...{ haptics: true, level: "normal", fps: false, gore: false },
   ...{ unlock: false, debug: false, fullscreen: true },
   ...{ volume: 80, effects: 90, cries: 50, ambience: 60 },

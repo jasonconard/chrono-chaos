@@ -1,6 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { DEFAULTS, Settings } from "../game/settings";
+import { allowGyro, wakeGyro } from "../shared/gyro-access";
 import { SettingsPanelComponent } from "./settings-panel.component";
 
 describe("le panneau des réglages", () => {
@@ -10,6 +11,7 @@ describe("le panneau des réglages", () => {
       hasVibrator: () => true,
       vibrate: () => {},
     });
+    wakeGyro();
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -39,6 +41,60 @@ describe("le panneau des réglages", () => {
   it("dit « Non » au premier cran", async () => {
     const { gauge } = await show({ ...DEFAULTS, gyro: 0 });
     expect(gauge.querySelector("output")!.textContent).toBe("Non");
+  });
+
+  describe("dans un navigateur qui demande l'accord", () => {
+    const ask = vi.fn<() => Promise<string>>();
+    const open = async (known: "ask" | "granted", gyro = 0) => {
+      vi.stubGlobal("FpsFeel", undefined);
+      vi.stubGlobal("matchMedia", () => ({ matches: true }));
+      vi.stubGlobal("DeviceMotionEvent", { requestPermission: ask });
+      ask.mockReset();
+      if (known === "ask") {
+        ask.mockRejectedValueOnce(new Error("sans appui"));
+      } else {
+        ask.mockResolvedValueOnce("granted");
+      }
+      await allowGyro();
+      return show({ ...DEFAULTS, gyro });
+    };
+    const row = (page: HTMLElement) =>
+      page.querySelector<HTMLElement>('[aria-label="Gyroscope"]');
+
+    it("montre un bouton, puis allume le gyroscope une fois accepté", async () => {
+      const { page, saved } = await open("ask");
+      ask.mockResolvedValueOnce("granted");
+      row(page)!.querySelector("button")!.click();
+      // (demandé pendant l'appui même, sinon Safari refuse)
+      expect(ask).toHaveBeenCalledTimes(2);
+      await vi.waitFor(() => expect(saved.at(-1)?.gyro).toBe(8));
+      await vi.waitFor(() => expect(row(page)).toBeNull());
+      expect(page.textContent).toContain("Gyroscope");
+    });
+
+    it("garde la vitesse déjà choisie", async () => {
+      const { page, saved } = await open("ask", 12);
+      ask.mockResolvedValueOnce("granted");
+      row(page)!.querySelector("button")!.click();
+      await vi.waitFor(() => expect(saved.at(-1)?.gyro).toBe(12));
+    });
+
+    it("explique quoi faire après un refus", async () => {
+      const { page, saved } = await open("ask");
+      ask.mockResolvedValueOnce("denied");
+      row(page)!.querySelector("button")!.click();
+      await vi.waitFor(() =>
+        expect(row(page)!.textContent).toContain("Refusé"),
+      );
+      expect(row(page)!.querySelector("button")).toBeNull();
+      expect(saved.at(-1)!.gyro).toBe(0);
+    });
+
+    it("montre la jauge si l'accord est déjà donné", async () => {
+      const { page, gauge } = await open("granted");
+      expect(row(page)).toBeNull();
+      expect(gauge.querySelector("input")).not.toBeNull();
+    });
   });
 
   it("annonce la vibration forte sur le « Oui » des vibrations", async () => {

@@ -6,6 +6,7 @@ import {
   inject,
 } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
+import { wakeGyro } from "./shared/gyro-access";
 import { IncomingFiles } from "./shared/incoming";
 import { LoaderService } from "./shared/loader.service";
 import { LoadingComponent } from "./shared/loading.component";
@@ -50,6 +51,7 @@ export class AppComponent {
     inject(MenuMusic);
     inject(IncomingFiles);
     void this.loader.start();
+    inject(DestroyRef).onDestroy(wakeGyro());
     const { nativeElement } = inject<ElementRef<HTMLElement>>(ElementRef);
     inject(DestroyRef).onDestroy(fitScreen(nativeElement));
   }

@@ -1,27 +1,13 @@
 import { NativeFeel, isTouchScreen, nativeFeel } from "../shared/native-feel";
+import { allowGyro, askMotion } from "../shared/gyro-access";
 import { isIos } from "../shared/ios";
 import type { Motion, MotionSensor } from "./gyro";
 import { Axes, SteadyMotion } from "./web-motion";
 
 const still = (): Motion => ({ x: 0, y: 0, z: 0, gx: 0, gy: 0, gz: 0 });
 
-type AskMotion = { requestPermission?: () => Promise<string> };
-
-/** (Safari, et d'autres depuis, demandent l'accord du joueur, lors d'un appui) */
-const askMotion = () =>
-  (globalThis as { DeviceMotionEvent?: AskMotion }).DeviceMotionEvent;
-
 export const hasGyro = (): boolean =>
   nativeFeel()?.hasGyro() ?? (isTouchScreen() && !!askMotion());
-
-/** À appeler pendant un appui. Faux si le joueur refuse. */
-export async function allowGyro(): Promise<boolean> {
-  const ask = askMotion();
-  if (nativeFeel() || !ask?.requestPermission) {
-    return true;
-  }
-  return (await ask.requestPermission().catch(() => "denied")) === "granted";
-}
 
 export function createMotionSensor(): MotionSensor {
   const native = nativeFeel();

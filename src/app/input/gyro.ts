@@ -1,4 +1,5 @@
 import type { Actions, Source } from "./actions";
+import { screenAngle } from "./screen-angle";
 
 /** Dans les axes du téléphone tenu en portrait : droite, haut, vers le joueur */
 export interface Motion {
@@ -51,8 +52,7 @@ export class GyroSource implements Source {
 
   constructor(
     private readonly sensor: MotionSensor,
-    private readonly angle: () => number = () =>
-      screen.orientation?.angle ?? 90,
+    private readonly angle: () => number = screenAngle,
   ) {}
 
   /** 0 : éteint ; 1 : le regard tourne autant que le téléphone */

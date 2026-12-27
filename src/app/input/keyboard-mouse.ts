@@ -31,6 +31,8 @@ export class KeyboardMouseSource implements Source {
   /** Appuis depuis la dernière lecture */
   private readonly pressed = new Set<string>();
   private button = false;
+  /** Le dernier appui vient d'un doigt, pas d'une souris */
+  private finger = false;
   /** Clic droit tenu */
   private shelter = false;
   private shot = false;
@@ -54,6 +56,11 @@ export class KeyboardMouseSource implements Source {
     });
     window.addEventListener("blur", () => this.release(), { signal });
     window.addEventListener("mouseup", (e) => this.mouseUp(e), { signal });
+    window.addEventListener(
+      "pointerdown",
+      ({ pointerType }) => (this.finger = pointerType !== "mouse"),
+      { signal, capture: true },
+    );
     surface.addEventListener("mousedown", (e) => this.mouseDown(e), { signal });
     surface.addEventListener("contextmenu", (e) => e.preventDefault(), {
       signal,
@@ -151,7 +158,8 @@ export class KeyboardMouseSource implements Source {
   }
 
   private mouseDown(event: MouseEvent): void {
-    if (!this.on) {
+    // (Safari fait suivre un toucher d'un faux clic)
+    if (!this.on || this.finger) {
       return;
     }
     this.used = true;
