@@ -403,3 +403,17 @@ Le sixième et dernier univers, la **Planète K** : un bunker oublié dans le sa
 - **La Planète K** perd un peu de désert (80 m de long au lieu de 90), et sa sortie par le ravin devient un tunnel. Le cinéma de Bourbon Alley, fermé dans la vraie carte, est ouvert dans la copie.
 - **La Ligue et les défis** ne comptent que sur les vraies cartes.
 - Une carte du jeu qui change doit être changée aussi dans sa copie : rien ne le fait tout seul.
+
+## Ce qui reste
+
+Défauts connus, sans gravité, sortis du [backlog](../backlog.md) le 27 décembre 2026.
+
+- **Château** : `#/jeu?essai=chateau` et `#/jeu?essai=epoques`. Reste : les robots descendent peu aux cachots ; un arc de porte coupe les croix de charpente de l'écurie ; sur une carte au hasard de 40 m, les premiers tirages ont un défaut dans 2 à 7 % des cas, effacé en retirant
+- **Villa** : `#/jeu?essai=villa`. Reste : les robots vont peu à la crypte et au labo (54 à 57 % des endroits en deux parties), et n'entrent pas d'eux-mêmes dans les cabinets secrets au hasard ; un tapis posé au hasard peut encore traverser un mur dans les autres univers ; le bord d'une trémie reste en pierre claire dans un hall de bois ; une crypte aux arcs du château serait possible avec `Dress.form`
+- **Bourbon Alley** : `#/jeu?essai=ruelle`. Reste : les robots ne montent pas sur les toits ; le soubassement d'une devanture tombe avec sa vitre ; les côtés de l'escalier de fer sont fermés par un grillage ; la corniche dépasse de 17 cm
+- **Planète K** : `#/jeu?essai=planete` et `#/jeu?essai=univers`. Reste : les robots vont peu dans le boyau de la grotte et à la passerelle (50 à 53 % des endroits) ; sur une rue ou une vallée au hasard de 20 m, il n'y a la place que d'un camp ; les sacs de sable sont anguleux de près
+- **Copies des cartes du jeu** : « Nouvelle carte », « Copier une carte ». Reste : la villa et Bourbon Alley passent un peu 400 000 triangles à l'écran quand tous les robots sont dans le même coin ; la tour, la villa et Bourbon Alley laissent peu de place pour agrandir
+- **Bureaux** : Rien ne se casse dans le kit des bureaux (vases et bouteilles viennent du western) ; formes de collision approchées pour le vélo d'appartement et le télescope ; les robots ne montent pas d'eux-mêmes sur les toits ; feuilles et gouttes traversent les murs, et l'écran cassé éclaire encore ; les réactions ne sont pas rejouées dans les ralentis, et restent à essayer en ligne et avec des flèches
+- **Figurants** : Reste : le visage des gens ne bouge pas (seuls les personnages créés le peuvent) ; ils ne reçoivent pas la lumière des lampes, comme les adversaires ; un fichier de 0,8 à 1,1 Mo par personnage différent, chargé à l'ouverture de la carte
+- **Bâtiments** : Saloon et hôtel démontés pèsent presque le double ; pas de façade en brique, en pierre ni en planches blanches pour les imiter. Quelques meubles d'origine reposés pile à leur place sont refusés (roue, outils, râtelier, patère, un tonneau de la forge) ; un objet peut s'accrocher sur une affiche peinte ; battants bruns au lieu des rouges de la ville ; un filet de lumière en haut de certains murs
+- **Grande carte d'essai trop lourde** : « Concession 13 » vue d'un coin : 124 appels de dessin et 685 000 triangles, pour un budget de 100 et 400 000. C'était déjà le cas avant l'étape 3 ; à l'essai de l'étape 1, le téléphone y tenait 144 images par seconde

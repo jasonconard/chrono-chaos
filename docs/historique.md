@@ -13,6 +13,8 @@ Ce qui est terminé et validé, sorti du [backlog](../backlog.md). Le détail es
 - Halo rouge et souffle quand la santé est basse, sifflement des balles proches, éclaboussement des tirs, viseur qui respire
 - Enjamber rambardes et fenêtres ; franchir les obstacles bas en avançant (55 cm) ; tête touchable au-dessus d'un abri
 - Ralenti du dernier coup, succès de fin de partie, mode gore au choix
+- Freeze à la mort supprimé ; huit mises en scène de sa propre mort, validées le 27 décembre 2026
+- Qui a eu qui, en phrases drôles ; grosses annonces en zoom
 
 ## Modes et règles
 
@@ -35,6 +37,7 @@ Ce qui est terminé et validé, sorti du [backlog](../backlog.md). Le détail es
 - Choix de la carte ou au hasard, photos des cartes
 - Contrôles automatiques : dos des escaliers, faces qui tremblent, blocs invisibles, décor traversable
 - Musiques composées en code : Néon, Cow-boy, Gothique, Kurosaki, Bourbon
+- Index des 703 décors des six cartes ([liste](decors.md))
 
 ## Éditeur de cartes
 
@@ -54,7 +57,9 @@ Neuf étapes, essayées et validées le 26 décembre 2026 ([cadrage](editeur-de-
 
 ## En ligne
 
-- Parties en Wi-Fi ; dépôt GitHub public, chaque envoi lance lint, tests et build
+- Parties en Wi-Fi ; dépôt GitHub public, chaque version lance lint, tests et build
+- Site en ligne : jauge de chargement, notes de version, seuls les fichiers changés se retéléchargent ; un tag `vX.Y.Z` publie
+- Versions 0.1.0 à 0.1.5, les 26 et 27 décembre 2026 : plein écran au choix, gyroscope du navigateur remis à l'endroit, options « Debug »
 
 ## Abandonné
 
