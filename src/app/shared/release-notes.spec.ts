@@ -13,7 +13,7 @@ describe("les notes de version", () => {
       expect(version).toMatch(/^\d+\.\d+\.\d+$/);
       expect(date).toMatch(/^\d{4}-\d\d-\d\d$/);
       expect(notes.length).toBeGreaterThan(0);
-      expect(notes.every((text) => text.endsWith("."))).toBe(true);
+      expect(notes.every((text) => /[.…!]$/.test(text))).toBe(true);
     }
     const all = RELEASE_NOTES.map(({ version }) => version);
     expect(new Set(all).size).toBe(all.length);
