@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.8",
+    "date": "2026-12-27",
+    "notes": [
+      "Sur iPad, le gyroscope vise dans le bon sens.",
+      "Dans le navigateur, un bouton « Activer » allume le gyroscope.",
+      "Sur iPad, le jeu ne vous demande plus de cliquer avec une souris."
+    ]
+  },
+  {
     "version": "0.1.7",
     "date": "2026-12-27",
     "notes": [
