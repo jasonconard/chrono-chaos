@@ -150,6 +150,7 @@ import {
   sit,
   stepTurret,
   turretNear,
+  vacate,
 } from "./turret";
 import { sightIn } from "./storm";
 import {
@@ -401,6 +402,8 @@ export type WorldEvent =
   /** Un pas dans l'eau ; `hard` : il y est tombé */
   | { type: "splash"; who: Fighter; hard: boolean }
   | { type: "swap"; who: Fighter }
+  /** Il s'installe à la tourelle, ou la quitte */
+  | { type: "seat"; who: Fighter; on: boolean }
   | { type: "respawn"; who: Fighter }
   /** `at` : laquelle des armes à ramasser ; `hand` : elle passe dans sa main */
   | { type: "pick"; who: Fighter; at: number; hand: boolean }
@@ -593,8 +596,8 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
     panes: createPanes(room.panes),
     doors: createDoors(room.doors),
     props,
-    cats: online ? [] : createCats(room),
-    turret: createTurret(room.turret, online),
+    cats: createCats(room),
+    turret: createTurret(room.turret),
     trap: plan ? null : createTrap(room),
     works,
     dread: { rest: 0 },
@@ -799,6 +802,7 @@ export function stepWorld(
   stepDoors(world.doors, dt);
   hideSecrets(world, dt, emit);
   stepTrap(world, dt, emit);
+  vacate(world.turret);
   stepTurret(world.turret, dt);
   stepScreens(world, dt, stepTurret);
   crossGlass(world, emit);
@@ -932,6 +936,7 @@ function act(
     seat = null;
     wish.use = false;
     emit({ type: "swap", who: fighter });
+    emit({ type: "seat", who: fighter, on: false });
   } else if (seat) {
     pinInput(seat, wish);
   }
@@ -955,6 +960,7 @@ function act(
       seat = world.turret!;
       mount(seat, fighter);
       emit({ type: "swap", who: fighter });
+      emit({ type: "seat", who: fighter, on: true });
     } else if (sitDown(world, fighter, emit)) {
       return;
     }

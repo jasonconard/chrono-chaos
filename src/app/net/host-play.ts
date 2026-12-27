@@ -6,6 +6,7 @@ import { Award, packAwards } from "../sim/feats";
 import { FIGHT, Fighter } from "../sim/fighter";
 import { claimTouch } from "../sim/quests";
 import { createRng } from "../sim/rng";
+import { claimSeat } from "../sim/wire-life";
 import { claimWork } from "../sim/wire-works";
 import {
   Pose,
@@ -41,7 +42,7 @@ const REACH = 3;
 /** Ce qu'un invité annonce */
 const WORKS = new Set<unknown>(["switch", "leaf", "warp", "fling"]);
 const CLAIMS = new Set<unknown>([
-  ...["shot", "reload", "click", "loose", "strike", "door", "touch"],
+  ...["shot", "reload", "click", "seat", "loose", "strike", "door", "touch"],
   ...WORKS,
 ]);
 
@@ -210,6 +211,8 @@ export class HostPlay implements Play {
         // (son chargeur, compté ici pour savoir ce qu'il peut ramasser)
         refill(fighter.weapon);
         emit({ type: "reload", by: fighter });
+      } else if (claim[0] === "seat") {
+        this.seat(guest, claim[1], emit);
       } else if (claim[0] === "click") {
         emit({ type: "click", by: fighter });
       } else if (claim[0] === "door") {
@@ -234,6 +237,15 @@ export class HostPlay implements Play {
         fighter.noise = 0;
         spend(fighter.weapon);
       }
+    }
+  }
+
+  /** Refusée, il doit se relever : quelqu'un d'autre tient la place */
+  private seat({ fighter, link }: Guest, on: unknown, emit: Emit): void {
+    if (claimSeat(this.world, fighter, on)) {
+      emit({ type: "seat", who: fighter, on: on === true });
+    } else if (on === true) {
+      link.send(true, ["e", stamp(this.time), ["seat", fighter.id, 0]]);
     }
   }
 
@@ -336,7 +348,8 @@ export class HostPlay implements Play {
       }
       // (il s'est déjà téléporté de lui-même)
       const own =
-        (event.type === "warp" || event.type === "fling") &&
+        ["warp", "fling", "seat"].includes(event.type) &&
+        "who" in event &&
         event.who === guest.fighter;
       // (il a déjà vu et entendu ses propres tirs)
       if (!own && (!mine || ("by" in event && event.by !== guest.fighter))) {

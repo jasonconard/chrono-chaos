@@ -197,13 +197,7 @@ describe("la tourelle du bunker", () => {
     expect(world.me.weapon.def).not.toBe(TURRET_GUN);
   });
 
-  it("n'existe pas en ligne ni dans les autres cartes", () => {
-    const two = [
-      { name: "A", cast: "cowboy" },
-      { name: "B", cast: "xzirr" },
-    ] as const;
-    expect(ready({ humans: two }).turret).toBeNull();
-    expect(ready({ mirror: true }).turret).toBeNull();
+  it("n'existe que sur sa carte", () => {
     expect(createWorld({ ...PLANET, turret: undefined }).turret).toBeNull();
   });
 

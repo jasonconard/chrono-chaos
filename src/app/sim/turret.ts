@@ -54,12 +54,8 @@ export const TURRET_GUN: WeaponDef = {
   ...{ fades: [28, 70], kick: 0.004 },
 };
 
-/** En ligne, elle est hors service : personne ne saurait qui la tient */
-export const createTurret = (
-  spot: TurretSpot | undefined,
-  online: boolean,
-): Turret | null =>
-  spot && !online
+export const createTurret = (spot: TurretSpot | undefined): Turret | null =>
+  spot
     ? {
         ...{ ...spot, by: null, own: null, rest: 0, cooled: 0, live: true },
         weapon: createWeapon(TURRET_GUN),
@@ -113,6 +109,13 @@ export function dismount(turret: Turret | null, who?: Fighter): boolean {
   }
   release(turret);
   return true;
+}
+
+/** Son servant est tombé : la place se libère */
+export function vacate(turret: Turret | null): void {
+  if (turret?.by && !turret.by.alive) {
+    release(turret);
+  }
 }
 
 /** Retient le regard dans son arc, sur place : la main ne force pas la butée */

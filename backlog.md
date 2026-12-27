@@ -31,6 +31,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Sujet | À regarder |
 | --- | --- |
 | Deux vrais appareils, à la même version | Tous les modes, les personnages créés, les règles et les armes choisies par l'hôte ([plan](docs/plans/2026-12-26-modes-en-ligne.md)) |
+| Tourelle et chats en ligne | S'asseoir, tirer, se lever, y mourir ; se faire griffer et décrocher le chat |
 | Cartes créées | Du téléphone à l'ordinateur, puis par WhatsApp |
 | Trois ou quatre joueurs | En 4G ou 5G, et sur l'iPad |
 
@@ -40,8 +41,6 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | --- | --- |
 | Création : des corps de costauds | Une femme et un homme, larges et trapus. Deux corps aujourd'hui |
 | Visages vivants de la troupe | Ils sont d'un seul bloc, à reprendre un par un. Ceux des personnages créés bougent déjà |
-| Tourelle de la Planète K en ligne | Hors service : la pose des joueurs ne dit pas qui la tient |
-| Chats en ligne | Ils ne bougent pas |
 
 ## Petits défauts
 

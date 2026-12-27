@@ -44,7 +44,11 @@ export interface Cat {
 
 export type CatEvent =
   /** Dérangé, il crache ; puis il atteint un visage */
-  { type: "hiss"; at: number } | { type: "pounce"; who: Fighter; at: number };
+  | { type: "hiss"; who: Fighter; at: number }
+  | { type: "pounce"; who: Fighter; at: number }
+  /** Il bondit, pour `time` secondes ; il rentre */
+  | { type: "bound"; at: number; time: number }
+  | { type: "scram"; at: number };
 
 type Emit = (event: WorldEvent) => void;
 
@@ -66,12 +70,16 @@ export function resetCats(cats: readonly Cat[]): void {
 
 /** Un tir de `by` passe par là, avant de s'arrêter à `far` mètres */
 export function provoke(
-  { cats }: Pick<World, "cats">,
+  { cats, mirror }: Pick<World, "cats" | "mirror">,
   by: Fighter,
   ray: Ray,
   far: number,
   emit: Emit,
 ): void {
+  // (en ligne, l'hôte seul les fâche)
+  if (mirror) {
+    return;
+  }
   cats.forEach((cat, at) => {
     const [dx, dy, dz] = [cat.x - ray.x, cat.y + 0.3 - ray.y, cat.z - ray.z];
     const along = dx * ray.dx + dy * ray.dy + dz * ray.dz;
@@ -86,12 +94,15 @@ export function provoke(
 
 /** Une explosion les dérange aussi */
 export function startle(
-  { cats }: Pick<World, "cats">,
+  { cats, mirror }: Pick<World, "cats" | "mirror">,
   by: Fighter,
   { x, y, z }: { x: number; y: number; z: number },
   reach: number,
   emit: Emit,
 ): void {
+  if (mirror) {
+    return;
+  }
   cats.forEach((cat, at) => {
     if (Math.hypot(cat.x - x, cat.y - y, cat.z - z) < reach) {
       anger(cat, at, by, emit);
@@ -105,7 +116,7 @@ function anger(cat: Cat, at: number, by: Fighter, emit: Emit): void {
   if (cat.mode === "sit" && cat.sulk === 0 && by.alive && close) {
     turn(cat, "crouch");
     cat.prey = by;
-    emit({ type: "hiss", at });
+    emit({ type: "hiss", who: by, at });
   }
 }
 
@@ -142,6 +153,37 @@ function fly(cat: Cat, to: typeof face, k: number, high: number): void {
 const shakes = ({ mode }: Fighter["body"]["stance"]): boolean =>
   mode === "slide" || mode === "roll" || mode === "vault";
 
+/** En l'air ou accroché : il suit ce visage */
+function follow(cat: Cat, prey: Fighter): void {
+  if (cat.mode === "leap") {
+    const k = Math.min(1, cat.since / cat.time);
+    const high = CATS_RULE.high * Math.min(1, cat.time);
+    fly(cat, eyeOf(prey.body, face), k, high);
+  } else if (cat.mode === "cling") {
+    Object.assign(cat, eyeOf(prey.body, face));
+  }
+}
+
+function bound(cat: Cat, time: number): void {
+  turn(cat, "leap");
+  cat.time = time;
+}
+
+/** Chez un invité : ce que l'hôte raconte d'un chat */
+export function tellCat(cat: Cat, event: CatEvent): void {
+  if (event.type === "hiss") {
+    turn(cat, "crouch");
+    cat.prey = event.who;
+  } else if (event.type === "scram") {
+    turn(cat, "home");
+  } else if (event.type === "bound") {
+    bound(cat, event.time);
+  } else {
+    cat.prey = event.who;
+    turn(cat, "cling");
+  }
+}
+
 export function stepCats(world: World, dt: number, emit: Emit): void {
   world.cats.forEach((cat, at) => {
     if (cat.mode === "sit") {
@@ -161,29 +203,40 @@ export function stepCats(world: World, dt: number, emit: Emit): void {
       return;
     }
     const prey = cat.prey!;
-    if (!prey.alive) {
+    if (world.mirror) {
+      follow(cat, prey);
+      return;
+    }
+    const leave = () => {
       turn(cat, "home");
+      emit({ type: "scram", at });
+    };
+    if (!prey.alive) {
+      leave();
     } else if (cat.mode === "crouch" && cat.since >= CATS_RULE.crouch) {
       const far = sees(world, cat, prey);
-      turn(cat, far === null ? "home" : "leap");
-      const { pace, least, most } = CATS_RULE;
-      cat.time = Math.min(most, Math.max(least, (far ?? 0) / pace));
-    } else if (cat.mode === "leap") {
-      if (sees(world, cat, prey) === null) {
-        turn(cat, "home");
+      if (far === null) {
+        leave();
         return;
       }
-      const k = Math.min(1, cat.since / cat.time);
-      fly(cat, face, k, CATS_RULE.high * Math.min(1, cat.time));
-      if (k === 1) {
+      const { pace, least, most } = CATS_RULE;
+      bound(cat, Math.min(most, Math.max(least, far / pace)));
+      emit({ type: "bound", at, time: cat.time });
+    } else if (cat.mode === "leap") {
+      if (sees(world, cat, prey) === null) {
+        leave();
+        return;
+      }
+      follow(cat, prey);
+      if (cat.since >= cat.time) {
         turn(cat, "cling");
         emit({ type: "pounce", who: prey, at });
       }
     } else if (cat.mode === "cling") {
-      Object.assign(cat, eyeOf(prey.body, face));
+      follow(cat, prey);
       const over = cat.since >= CATS_RULE.cling;
       if (over || shakes(prey.body.stance)) {
-        turn(cat, "home");
+        leave();
       } else if (
         CATS_RULE.scratches.some((t) => before < t && cat.since >= t)
       ) {

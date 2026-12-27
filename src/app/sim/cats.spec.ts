@@ -133,8 +133,9 @@ describe("les chats de Bourbon Alley", () => {
     expect(cat.mode).toBe("sit");
   });
 
-  it("ne bougent pas en ligne", () => {
-    const { world } = meet([], { mirror: true });
-    expect(world.cats).toEqual([]);
+  it("attendent l'hôte chez un invité", () => {
+    const { cat, shoot } = meet([], { mirror: true });
+    shoot();
+    expect(cat.mode).toBe("sit");
   });
 });

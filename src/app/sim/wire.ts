@@ -10,6 +10,8 @@ import { snap, tryChain } from "./chandelier";
 import { free, spring, tryPulley } from "./trap";
 import { setDoor } from "./doors";
 import { shatter, shootGlass } from "./glass";
+import { provoke } from "./cats";
+import { TURRET_GUN, dismount } from "./turret";
 import { plunge } from "./abyss";
 import { shootProps } from "./props";
 import { LIFT, setMine, shootMines, trigger } from "./mines";
@@ -30,6 +32,7 @@ import {
   wound,
 } from "./world";
 import { shootSwitches } from "./switches";
+import { applyLife, isLifeNews, packLife } from "./wire-life";
 import { applyHorde, isHordeNews, packHorde } from "./wire-horde";
 import { applyQuest, isQuestNews, packQuest } from "./wire-quests";
 import { applyState, packState } from "./wire-modes";
@@ -74,6 +77,10 @@ export const isPose = (value: unknown): value is Pose =>
 
 /** Prend en main l'arme annoncée par un autre appareil, s'il la porte bien */
 export function hold(fighter: Fighter, at: unknown): boolean {
+  // (à la tourelle, qui n'est dans aucune liste : il la garde jusqu'à ce qu'il se lève)
+  if (fighter.weapon.def === TURRET_GUN) {
+    return at === -1;
+  }
   const def = isNumber(at) ? WEAPONS[at] : undefined;
   // (à court de munitions, chacun sort la sienne)
   if (def === LAST) {
@@ -210,6 +217,7 @@ export function claimShot(
     shootSwitches(world, by, { ...eye, ...way }, length, emit);
     shootGlass(world, by, { ...eye, ...way }, length, emit);
     shootProps(world, by, { ...eye, ...way }, length, emit);
+    provoke(world, by, { ...eye, ...way }, length, emit);
     shootMines(world, { ...eye, ...way }, length, emit);
   } else {
     tryChain(world, by, eye, def.range, emit);
@@ -217,6 +225,7 @@ export function claimShot(
     shootSwitches(world, by, eye, def.range, emit);
     shootGlass(world, by, eye, def.range, emit);
     shootProps(world, by, eye, def.range, emit);
+    provoke(world, by, eye, def.range, emit);
     shootMines(world, eye, def.range, emit);
   }
   plant(world, def, eye, hit);
@@ -342,7 +351,7 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
         ? ["strike", event.by.id, event.arrow.id, packHit(world, event.hit)]
         : null;
     case "hurt": {
-      const { who, by, zone, side, crush, burn } = event;
+      const { who, by, zone, side, crush, burn, cat } = event;
       const right = side === "R" ? 1 : 0;
       const at = ZONE_LIST.indexOf(zone);
       const left = [who.health, who.armor].map(round);
@@ -353,7 +362,7 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
         at,
         right,
         ...left,
-        crush ? 1 : burn ? 2 : 0,
+        crush ? 1 : burn ? 2 : cat ? 3 : 0,
       ];
     }
     case "respawn": {
@@ -388,10 +397,12 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "crown":
     case "round":
       return packRival(world, event);
+    case "seat":
     case "hiss":
     case "pounce":
-      // (les chats ne sortent pas en ligne)
-      return null;
+    case "bound":
+    case "scram":
+      return packLife(event);
     case "take":
     case "lose":
     case "home":
@@ -502,6 +513,9 @@ export function applyEvent(
     lay(slot, def, c, d, e);
     return { type, at: a as number };
   }
+  if (isLifeNews(type)) {
+    return applyLife(world, wire);
+  }
   if (isHordeNews(type)) {
     return applyHorde(world, wire);
   }
@@ -576,7 +590,8 @@ export function applyEvent(
       if (who.headless) {
         tell({ type: "behead", who, by });
       }
-      return { type, who, by, zone, side, dead, crush: g === 1, burn };
+      const cat = g === 3 ? { cat: true } : {};
+      return { type, who, by, zone, side, dead, crush: g === 1, burn, ...cat };
     }
     case "mine": {
       const spot = Array.isArray(c) && c.length === 6 && c.every(isNumber);
@@ -620,6 +635,7 @@ export function applyEvent(
       collapse(who);
       return { type, who };
     case "respawn": {
+      dismount(world.turret, who);
       if (isNumber(b) && isNumber(c) && isNumber(d) && isNumber(e)) {
         revive(who, { x: b, y: c, z: d, yaw: e });
         if (who.feral) {

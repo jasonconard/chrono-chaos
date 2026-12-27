@@ -301,7 +301,7 @@ Deux rues se croisent sous une horloge ; quatre ruelles et deux passages contour
 
 Le néon de l'hôtel grésille, les plaques d'égout fument, un métro aérien passe au bout de la rue et deux projecteurs cherchent dans le ciel, un dirigeable y fait sa réclame : pour le décor seulement. Des chats vous suivent des yeux, des rats longent les murs, des pigeons s'envolent. Les vitres et les petits objets se brisent.
 
-**Ne pas déranger les chats** (`src/app/sim/cats.ts`). Une balle, une flèche ou une explosion trop près d'un chat, à moins de 24 m de lui, et il se ramasse, puis bondit au visage du tireur. Il s'accroche presque deux secondes et griffe trois fois : environ la moitié de la santé. On l'évite en se cachant pendant qu'il se ramasse ; on le décroche en glissant ou en roulant. Il boude ensuite dix secondes. Les bots y ont droit aussi. En ligne, les chats restent assis.
+**Ne pas déranger les chats** (`src/app/sim/cats.ts`). Une balle, une flèche ou une explosion trop près d'un chat, à moins de 24 m de lui, et il se ramasse, puis bondit au visage du tireur. Il s'accroche presque deux secondes et griffe trois fois : environ la moitié de la santé. On l'évite en se cachant pendant qu'il se ramasse ; on le décroche en glissant ou en roulant. Il boude ensuite dix secondes. Les bots y ont droit aussi. En ligne, l'hôte décide de ce que font les chats, et tous les voient.
 
 Sons d'ambiance : piano et brouhaha au bar, vapeur, gouttières, rafales, métro, horloge du carrefour, bois, enseigne de l'hôtel.
 
@@ -334,7 +334,7 @@ Un vaisseau écrasé à l'ouest, un bunker à l'est. Trois chemins les relient :
 | --- | --- |
 | **Gravité réduite** | 11 m/s² : on saute à près de 1,90 m, et tout ce qu'on lance va plus loin. Les bots en profitent aussi. |
 | **Tempête de sable** | La première au bout de 40 s, puis toutes les 75 s. Annoncée 3 s avant, elle dure 12 s : on n'y voit plus qu'à 12 m, bots compris. En ligne, elle est la même pour tous. |
-| **Tourelle du bunker** | Sur le toit, tournée vers l'ouest, sur 120°. On s'y installe avec le bouton d'action ; le même bouton ou un saut la fait quitter. Tirer la chauffe : à fond, elle se bloque 3 s. La tête du servant dépasse, et elle ne voit pas ce qui est tout près, sous le parapet, ni le fond du ravin. Les bots s'en servent. Hors service en ligne. |
+| **Tourelle du bunker** | Sur le toit, tournée vers l'ouest, sur 120°. On s'y installe avec le bouton d'action ; le même bouton ou un saut la fait quitter. Tirer la chauffe : à fond, elle se bloque 3 s. La tête du servant dépasse, et elle ne voit pas ce qui est tout près, sous le parapet, ni le fond du ravin. Les bots s'en servent. En ligne aussi : si deux joueurs s'y installent en même temps, l'hôte tranche. |
 
 ### Où sont les armes
 
