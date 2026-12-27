@@ -2,7 +2,7 @@ import type { CastId } from "../../sim/cast";
 import type { Fighter } from "../../sim/fighter";
 import type { Look } from "../../sim/look";
 import { CharacterView } from "../character-view";
-import type { LiveFace } from "./live-face";
+import type { Showing } from "./live-face";
 import { tailorOf } from "./tailor";
 import { wake } from "./troupe-face";
 
@@ -17,7 +17,7 @@ export async function loadLook(look: Look): Promise<CharacterView> {
 export interface Living {
   readonly view: CharacterView;
   /** Nul si ses pièces ne savent pas s'animer */
-  readonly face: LiveFace | null;
+  readonly face: Showing | null;
 }
 
 /** Comme `loadLook`, avec un visage qui vit ; plus lourd, donc jamais en partie */

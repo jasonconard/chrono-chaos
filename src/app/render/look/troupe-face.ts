@@ -11,11 +11,19 @@ import {
 } from "three/webgpu";
 import type { CastId } from "../../sim/cast";
 import { airsOf, DRAWN, GROWN, type Traces } from "./airs";
-import { type FaceSheet, flatten, paintFlat, type Picture } from "./flat-face";
-import { LiveFace } from "./live-face";
+import {
+  type FaceSheet,
+  flatten,
+  type LidSheet,
+  paintFlat,
+  type Picture,
+  shutters,
+} from "./flat-face";
+import { LiveFace, LiveLids, type Showing } from "./live-face";
 import { dials, livingSkin } from "./skin";
 
-type Sheets = Readonly<Partial<Record<CastId, FaceSheet>>>;
+type Sheet = FaceSheet | LidSheet;
+type Sheets = Readonly<Partial<Record<CastId, Sheet>>>;
 
 let sheets: Promise<Sheets> | null = null;
 
@@ -39,13 +47,27 @@ function allSheets(): Promise<Sheets> {
 export async function wake(
   root: Object3D,
   cast: CastId,
-): Promise<LiveFace | null> {
+): Promise<Showing | null> {
   const sheet = (await allSheets())[cast];
   return sheet ? liven(root, sheet) : null;
 }
 
-export function liven(root: Object3D, sheet: FaceSheet): LiveFace {
+export function liven(root: Object3D, sheet: Sheet): Showing {
   const mesh = root.getObjectByProperty("isSkinnedMesh", true) as SkinnedMesh;
+  return "globes" in sheet ? hinge(mesh, sheet) : unfold(mesh, sheet);
+}
+
+function hinge(mesh: SkinnedMesh, sheet: LidSheet): LiveLids {
+  const { geometry } = mesh;
+  geometry.morphAttributes.position = shutters(geometry, sheet).map(
+    (side) => new BufferAttribute(side, 3),
+  );
+  geometry.morphTargetsRelative = true;
+  mesh.updateMorphTargets();
+  return new LiveLids(mesh.morphTargetInfluences!);
+}
+
+function unfold(mesh: SkinnedMesh, sheet: FaceSheet): LiveFace {
   const { geometry } = mesh;
   const plain = mesh.material as MeshPhysicalMaterial;
   const face = flatten(geometry, sheet);

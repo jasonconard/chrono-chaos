@@ -23,6 +23,31 @@ export interface FaceSheet {
   readonly cils: readonly number[];
 }
 
+/** Les paupières d'yeux en globe (robots, animaux…) : leurs sommets, et ce qui les ferme (x, y, z, en dixièmes de millimètre) */
+export interface LidSheet {
+  readonly globes: readonly number[];
+  readonly ferme: readonly number[];
+}
+
+/** Les deux déplacements qui ferment l'œil droit et l'œil gauche du personnage : à gauche de l'écran, puis à droite */
+export function shutters(
+  mesh: BufferGeometry,
+  { globes, ferme }: LidSheet,
+): readonly [Float32Array, Float32Array] {
+  const spot = mesh.attributes["position"]!;
+  const sides = [
+    new Float32Array(spot.count * 3),
+    new Float32Array(spot.count * 3),
+  ] as const;
+  listed(globes).forEach((at, i) => {
+    const side = sides[spot.getX(at) < 0 ? 0 : 1];
+    for (let axis = 0; axis < 3; axis++) {
+      side[at * 3 + axis] = ferme[i * 3 + axis]! / 10_000;
+    }
+  });
+  return sides;
+}
+
 /** Un visage remis à plat : comme ceux du créateur, prêt pour airs.ts */
 export interface FlatFace {
   /** La peau, ses UV dans le dessin d'un visage du créateur */
@@ -42,7 +67,7 @@ const UNROLL = 1.5;
 /** Ce qui bouge : du menton aux sourcils, sans les tempes (m) */
 const ALIVE = { side: 0.078, under: 0.03, over: 0.028 } as const;
 
-const listed = (runs: readonly number[]): number[] => {
+function listed(runs: readonly number[]): number[] {
   const all: number[] = [];
   for (let i = 0; i < runs.length; i += 2) {
     for (let k = 0; k < runs[i + 1]!; k++) {
@@ -50,7 +75,7 @@ const listed = (runs: readonly number[]): number[] => {
     }
   }
   return all;
-};
+}
 
 /** Reprend un visage de la troupe aux mesures du créateur, sans toucher au modèle */
 export function flatten(mesh: BufferGeometry, sheet: FaceSheet): FlatFace {

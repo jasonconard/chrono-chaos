@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry } from "three/webgpu";
 import { describe, expect, it } from "vitest";
 import { DRAWN, placeOf } from "./airs";
-import { type FaceSheet, flatten, paintFlat } from "./flat-face";
+import { type FaceSheet, flatten, paintFlat, shutters } from "./flat-face";
 
 const COLUMNS = 21;
 const ROWS = 31;
@@ -170,5 +170,19 @@ describe("paintFlat", () => {
     const data = new Uint8ClampedArray(16).fill(200);
     const flat = paintFlat(face, geometry, { width: 2, height: 2, data });
     expect(flat.every((value) => value >= 199)).toBe(true);
+  });
+});
+
+describe("shutters", () => {
+  it("ferme chaque œil de son côté, et rien d'autre", () => {
+    const geometry = mesh();
+    // (le bord gauche du visage, puis le droit)
+    const [one, two] = [0, COLUMNS - 1];
+    const lids = { globes: [one, 1, two, 1], ferme: [1, -200, 3, 4, -500, 6] };
+    const [left, right] = shutters(geometry, lids);
+    expect(left[one * 3 + 1]).toBeCloseTo(-0.02);
+    expect(right[two * 3 + 1]).toBeCloseTo(-0.05);
+    expect(left.filter(Boolean)).toHaveLength(3);
+    expect(right.filter(Boolean)).toHaveLength(3);
   });
 });

@@ -23,7 +23,7 @@ import { disposeTree } from "./dispose";
 import { type GaitRun, learnGait } from "./gait-run";
 import { Latest } from "./latest";
 import { type Living, loadLiving, loadLook, loadTroupe } from "./look/body";
-import type { LiveFace } from "./look/live-face";
+import type { Showing } from "./look/live-face";
 import { pixelRatio } from "./pixel-ratio";
 import { portraitOf } from "./portrait";
 import { CreatedRenderer, createRenderer } from "./renderer-factory";
@@ -72,7 +72,7 @@ export class CastViewer {
   private alive: Alive | null = null;
   /** L'air qu'il prend, et le visage qui le montre : nul s'il est masqué */
   private readonly expression = new Expression(chance());
-  private face: LiveFace | null = null;
+  private face: Showing | null = null;
   private gesture: GesteId | null = null;
 
   /** `bare` : sans fond, et il attend qu'on le tourne */

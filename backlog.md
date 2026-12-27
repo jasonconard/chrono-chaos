@@ -39,7 +39,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
-| Visages vivants de la troupe : robots, animaux et masques | Les 49 humains et morts-vivants clignent, regardent et sourient dans les menus. Les autres ont des yeux et des bouches à part, à étudier un par un |
+| Bouche et regard des robots et des animaux | Douze clignent dans les menus, sans plus. Brutus, Planton, Toner et Xzirr n'ont pas de paupières |
 
 ## Petits défauts
 

@@ -9,8 +9,14 @@ import type { Size } from "./catalog";
 import type { Piece } from "./fuse";
 import { type Dials, dials, livingSkin } from "./skin";
 
+/** Ce qui sait montrer un air */
+export interface Showing {
+  /** À chaque image ; n'alloue rien */
+  show(face: Readonly<Face>): void;
+}
+
 /** Le visage d'un personnage assemblé : on lui montre un air, il le prend */
-export class LiveFace {
+export class LiveFace implements Showing {
   constructor(
     private readonly influences: number[],
     private readonly knobs: Dials,
@@ -29,6 +35,16 @@ export class LiveFace {
     knobs.round.value = face.round;
     knobs.teeth.value = face.teeth;
     knobs.gaze.value = face.gaze;
+  }
+}
+
+/** Des yeux en globe : leurs paupières se ferment, et c'est tout */
+export class LiveLids implements Showing {
+  constructor(private readonly influences: number[]) {}
+
+  show({ lidL, lidR }: Readonly<Face>): void {
+    this.influences[0] = Math.max(0, lidL);
+    this.influences[1] = Math.max(0, lidR);
   }
 }
 

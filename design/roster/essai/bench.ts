@@ -10,7 +10,7 @@ import {
 } from "three/webgpu";
 import { CharacterView } from "../../../src/app/render/character-view";
 import { liven } from "../../../src/app/render/look/troupe-face";
-import type { FaceSheet } from "../../../src/app/render/look/flat-face";
+import type { FaceSheet, LidSheet } from "../../../src/app/render/look/flat-face";
 import { disposeTree } from "../../../src/app/render/dispose";
 import { createRenderer } from "../../../src/app/render/renderer-factory";
 import { Stains } from "../../../src/app/render/stains";
@@ -114,7 +114,7 @@ async function start() {
     }
     return view;
   }
-  let sheets: Promise<Record<string, FaceSheet>> | null = null;
+  let sheets: Promise<Record<string, FaceSheet | LidSheet>> | null = null;
 
   async function draw(shot: Shot, width: number, height: number) {
     const view = shot.cast

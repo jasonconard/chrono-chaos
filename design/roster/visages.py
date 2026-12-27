@@ -41,6 +41,28 @@ def fiche(cid,mod):
     return dict(ox=.034,oz=1.760,ow=ew,oh=h,cap=h,ob=eh*.80,tilt=.10*ew),b,1,0
 # lunettes, micros, visieres, jugulaires : ils tiennent au casque, pas a la peau
 RAIDES={'dark','joint','steel','cyan','cap','black'}
+# yeux en globe, paupiere en volume (menagerie.oeil) : ils clignent, sans plus
+GLOBES=['barbotin','broutille','cabriole','cagouille','coprin','firmin','hortense','piquant','ramier','soupape','thermidor','vrac']
+def globes(cid):
+    """la demi-coque de chaque paupiere se referme tout autour de son globe : l'ecart de chaque sommet, en dixiemes de millimetre"""
+    mod=importlib.import_module(cid); b=Body(mod.K); W=[]; vrai=b.loft
+    def loft(pid,rings,*a,**k):
+        i=len(b.v); vrai(pid,rings,*a,**k); R=[[V(p) for p in r] for r in rings]; n=len(R[0])
+        if pid!='paup' or n not in(9,10): return
+        t=lambda j:math.pi*j/(n-1); m=n//2; r=R[0]; h=m-1 if n%2 else m-2; U_=(r[h]-r[n-1-h])/(2*math.cos(t(h)))   # un anneau = c + u cos t + w sin t, sauf la ou le bord le coupe
+        W_=(r[m]-U_*math.cos(t(m))-r[h]+U_*math.cos(t(h)))/(math.sin(t(m))-math.sin(t(h))); F=[]
+        if W_.z<0: return   # celle du bas reste en place
+        for r in R:
+            k=(r[0]-r[-1]).dot(U_)/(2*U_.length_squared); u=U_*k; w=W_*k; c=r[m]-u*math.cos(t(m))-w*math.sin(t(m)); F+=[c+u*math.cos(p)+w*math.sin(p) for p in((t(j)-math.pi/2)*1.985+math.pi/2 for j in range(n))]
+        g=[p for r in R for p in r]; assert max((V(b.v[i+j])-p).length for j,p in enumerate(g))<1e-5
+        W.extend((i+j,F[j]-p) for j,p in enumerate(g))
+    b.loft=loft; mod.build(b); W=dict(W); k_=mod.K.scale; G=glb(cid); from mathutils.kdtree import KDTree
+    t=KDTree(len(b.v)); [t.insert(V(p)*k_,i) for i,p in enumerate(b.v)]; t.balance(); D={}
+    for i,g in enumerate(G):
+        c=[q[1] for q in t.find_n(g,4) if q[2]<2e-4 and q[1] in W]
+        if c: D[i]=W[c[0]]*k_
+    if len(D)<.9*len(W): print('PAUPIERES PERDUES',cid,len(W),len(D)); return None
+    print('GLOBES',cid,len(W),len(D)); return dict(globes=suites(D),ferme=[round(x*1e4) for i in sorted(D) for x in(D[i].x,D[i].z,-D[i].y)])
 def morceaux(b):
     """les pieces d'un seul tenant : (matiere, sommets)"""
     q=list(range(len(b.v)))
@@ -100,8 +122,8 @@ def lire(cid):
     a=lambda q:{k:round(v,5) for k,v in q.items()}
     return dict(oeil=a(oeil),bouche=a(bouche),tete=[big,low,k_],sourcils=round(sourcils(cid,oeil),4),**{r:suites(s) for r,s in D.items()})
 if __name__=='__main__':
-    ids=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else HUMAINS; J=json.load(open(FICHIER)) if os.path.exists(FICHIER) else {}
+    ids=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else HUMAINS+GLOBES; J=json.load(open(FICHIER)) if os.path.exists(FICHIER) else {}
     for cid in ids:
-        q=lire(cid)
+        q=globes(cid) if cid in GLOBES else lire(cid)
         if q: J[cid]=q
     open(FICHIER,'w').write('{\n'+',\n'.join(json.dumps(k)+':'+json.dumps(J[k],separators=(',',':')) for k in sorted(J))+'\n}\n'); print('FICHIER',len(J),os.path.getsize(FICHIER)//1024,'Ko')

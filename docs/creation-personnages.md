@@ -79,7 +79,8 @@ Une pièce garde le même **nom** d'un corps à l'autre : c'est lui qui fait la 
 
 - Fiches : `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/roster/visages.py -- <id>…`
 - Planche des expressions : `node design/roster/essai/troupe.mjs <dossier> <id>…`
-- Sans fiche (robots, animaux, masques), le visage reste fixe
+- Douze robots et animaux aux yeux en globe clignent seulement : la fiche dit comment leurs paupières se referment (`GLOBES`, `visages.py`)
+- Sans fiche (Brutus, Planton, Toner, Xzirr), le visage reste fixe
 - **Écrans :** `CastViewer` réunit les deux ; `shared/live-cast.component.ts` le montre dans un menu, avec l'image en secours.
 
 ## Étapes
