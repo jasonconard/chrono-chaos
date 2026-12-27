@@ -141,6 +141,7 @@ import { Rng, createRng } from "./rng";
 import type { Room, Spot } from "./room";
 import { allied, isOut, settled, spares } from "./score";
 import { Hideout, findHideouts } from "./hideouts";
+import { Nooks } from "./nooks";
 import {
   Turret,
   createTurret,
@@ -288,6 +289,8 @@ export interface World {
   readonly nav: Nav;
   /** Où les bots peuvent se couvrir */
   readonly hideouts: readonly Hideout[];
+  /** Les coins de la carte, pour les balades des robots ; nul sans adversaires */
+  readonly nooks: Nooks | null;
   readonly rng: Rng;
   /** Les règles tordues d'une épreuve ; nulles ailleurs, et toujours en ligne */
   readonly twists: Twists | null;
@@ -631,6 +634,7 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
       return nav();
     },
     hideouts: versus ? findHideouts(nav(), room.blocks) : [],
+    nooks: versus ? new Nooks(nav()) : null,
     level: "normal",
   };
   if (timely(rules.mode)) {
@@ -901,6 +905,9 @@ function act(
 ): void {
   const { body, brain, gag } = fighter;
   const free = fighter.alive && !gag;
+  if (fighter.alive) {
+    world.nooks?.tread(body.x, body.y, body.z, world.match?.played ?? 0);
+  }
   if (!input || !free) {
     order.moveX = order.moveY = 0;
     order.jump = order.fire = order.reload = order.cover = false;

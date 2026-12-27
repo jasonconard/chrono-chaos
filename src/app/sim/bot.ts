@@ -16,6 +16,7 @@ import type { Fighter } from "./fighter";
 import type { Bag } from "./heist";
 import { LEVELS, Level } from "./level";
 import type { Nav } from "./nav";
+import type { Nooks } from "./nooks";
 import { Hideout, pickHideout, shelters } from "./hideouts";
 import { BOOST, Boost, craving, hidden } from "./boosts";
 import { Kit, needs } from "./kits";
@@ -88,6 +89,8 @@ export const BOT = {
   errandUntil: 11,
   /** Chance de partir vers quelqu'un plutôt qu'au hasard (0 à 1) */
   flair: 0.5,
+  /** Personne en vue : chance d'aller voir un coin oublié de tous (0 à 1) */
+  stroll: 0.4,
   /** Tranquille depuis plus longtemps, on se cache (s) : chance d'aller le déloger */
   calm: 12,
   hunt: 0.9,
@@ -193,6 +196,8 @@ export interface Brain {
   tries: number;
   /** Où il ira voir ce qu'il a ouvert ou allumé */
   next: Place | null;
+  /** Le coin tranquille où il se rend : dérangé en route, il y retourne */
+  tour: (Place & { readonly wait: number }) | null;
   /** Il attend une plateforme (s) ; un tremplin l'a lancé */
   wait: number;
   flown: boolean;
@@ -232,6 +237,7 @@ export const createBrain = (rng: Rng): Brain => ({
     fiddle: 0,
     tries: 0,
     next: null,
+    tour: null,
     wait: 0,
     flown: false,
     pad: -1,
@@ -252,6 +258,7 @@ export interface Surroundings {
   readonly fighters: readonly Fighter[];
   readonly blocks: readonly Block[];
   readonly nav: Nav;
+  readonly nooks?: Nooks | null;
   readonly hideouts: readonly Hideout[];
   readonly level: Level;
   readonly pickups: readonly Pickup[];
@@ -1018,6 +1025,28 @@ function wander(
   return near >= 0 ? near : cell;
 }
 
+/** L'envie d'une balade, là où personne ne va */
+function stroll(
+  bot: Fighter,
+  brain: Brain,
+  { nav, nooks }: Surroundings,
+): Brain["tour"] {
+  const { rng, tour } = brain;
+  const { x, y, z } = bot.body;
+  const done =
+    tour && Math.hypot(tour.x - x, tour.z - z) < 2 && Math.abs(tour.y - y) < 1;
+  if (tour && !done) {
+    return tour;
+  }
+  brain.tour = null;
+  if (nooks && !bot.giant && rng() < BOT.stroll) {
+    const cell = nooks.quiet(rng, y);
+    const [px, pz] = [nav.x(cell), nav.z(cell)];
+    brain.tour = { x: px, y: nav.height(cell), z: pz, wait: 0 };
+  }
+  return brain.tour;
+}
+
 /** Près de celui que personne n'a touché depuis longtemps, à son étage ; -1 sinon */
 function lair(
   bot: Fighter,
@@ -1063,7 +1092,9 @@ function glimpse(
   around: Pick<Surroundings, "nav" | "pickups" | "trap">,
 ): void {
   const { x, y, z } = bot.body;
-  if (brain.errand || brain.enemy || bot.vip) {
+  // (en balade, il a le temps)
+  const pressed = brain.errand && brain.errand !== brain.tour;
+  if (pressed || brain.enemy || bot.vip) {
     return;
   }
   for (const p of around.pickups) {
@@ -1207,11 +1238,18 @@ function travel(
     const { next } = brain;
     const idle = !cure && !call && !chase && !bot.vip;
     const look = idle ? (next ?? curiosity(bot, brain, around)) : null;
+    const tour = idle && !look ? stroll(bot, brain, around) : null;
     const poor =
-      !bot.vip && !chase && !cure && !look && keen && bot.bag.length === 0;
+      !bot.vip &&
+      !chase &&
+      !cure &&
+      !look &&
+      !tour &&
+      keen &&
+      bot.bag.length === 0;
     const arm = poor ? temptation(bot, around, brain.rng) : null;
     const quest = call && !arm ? { ...call, wait: 0 } : null;
-    const set = chase || cure || arm || quest || look;
+    const set = chase || cure || arm || quest || look || tour;
     const post = set ? null : vacancy(around, brain.rng);
     const den = set || post ? -1 : lair(bot, fighters, nav, brain.rng);
     const free = !set && !post && den < 0;
@@ -1222,6 +1260,7 @@ function travel(
     const bait =
       cure ??
       treat ??
+      tour ??
       arm ??
       quest ??
       post ??
@@ -1233,6 +1272,7 @@ function travel(
         look ?? { x: nav.x(cell), y: nav.height(cell), z: nav.z(cell) });
     const known = nav.path(body, goal, path);
     brain.whim = known ? brain.whim : -1;
+    brain.tour = known ? brain.tour : null;
     if (!known && cure) {
       // (hors d'atteinte d'ici : il part ailleurs, et réessaiera)
       const far = wander(bot, fighters, around, brain.rng);

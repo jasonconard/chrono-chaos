@@ -17,6 +17,7 @@ Ce qui est terminé et validé, sorti du [backlog](../backlog.md). Le détail es
 - Ralenti du dernier coup, 33 succès de fin de partie, mode gore au choix
 - Freeze à la mort supprimé ; huit mises en scène de sa propre mort, validées le 27 décembre 2026
 - Qui a eu qui, en phrases drôles ; grosses annonces en zoom
+- Balades des robots dans les coins oubliés : jamais vus en cinq parties, 15 coins au château au lieu de 38, 8 en ville au lieu de 22, 38 à la villa au lieu de 64
 
 ## Modes et règles
 

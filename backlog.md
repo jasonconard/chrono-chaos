@@ -23,6 +23,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Douze nouveaux succès | Leurs minimums, réglés sur des parties entre robots ([liste](docs/succes.md)) |
 | Profil | Changer son nom : le clavier du téléphone ne doit pas cacher le champ. Chiffres et records justes après une partie |
 | Radar | La portée surtout |
+| Balades des robots | Ils passent maintenant dans les coins calmes et sur les toits : les parties semblent-elles plus vivantes, ou trop dispersées ? |
 | Objets à casser | Séparés des meubles, à Trou-les-Mouches et dans les défis « Casse-tout » |
 | Fluidité et chargement | Les six cartes, surtout la Planète K à 9 bots (385 000 triangles pour 400 000 permis ; au pire 77 appels de dessin sur 100, en Zones) |
 | Vibrations du navigateur | Hors du mode silencieux |
@@ -49,7 +50,6 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | --- | --- |
 | Tenues du créateur | Genou qui perce un peu les longs manteaux accroupi, tissu à la hanche en roulade, plis étirés à genoux |
 | Troupe | À l'arc, la ceinture de Berthe Rogaton traverse son tablier ; en course, deux petites taches au dos de la veste de Victoria |
-| Robots | Peu de passage dans les coins calmes (épicerie, crypte, cachots, toits) : en partie, ils poursuivent, se soignent ou s'arment, et ne se promènent presque jamais. À changer seulement si le jeu semble vide par endroits |
 | Éditeur de cartes | [Liste par univers](docs/editeur-de-cartes.md#ce-qui-reste), rien de gênant |
 
 ## Idées gardées, sans date

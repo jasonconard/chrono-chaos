@@ -110,7 +110,9 @@ for (const id of process.argv.slice(2)) {
         alive++;
         const { x, z } = before[i];
         const still = Math.hypot(body.x - x, body.z - z) < 0.05;
-        const calm = !brain.hideout && !brain.visible;
+        // (assis à la tourelle, il ne bouge pas non plus)
+        const seated = world.turret?.by === world.fighters[i];
+        const calm = !brain.hideout && !brain.visible && !seated;
         if (still && calm) rooted++;
         idle[i] = still && calm ? idle[i] + 1 : 0;
         if (idle[i] === 6) stuck.push([seed, body.x, body.y, body.z]);

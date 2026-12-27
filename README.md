@@ -61,7 +61,7 @@ rien déclencher ; l'action part au relâchement, ou après 0,09 s si le doigt r
 - relâché : on vise par-dessus ou au-delà du coin, à moitié exposé ;
 - bouger fait sortir.
 
-Les bots se couvrent aussi, surtout blessés ou à court de balles, et font parfois une roulade de côté quand on les vise. Ils rusent plus ou moins selon la difficulté (`cunning` dans `src/app/sim/level.ts`). Leurs abris sont trouvés tout seuls à partir des blocs de l'arène.
+Les bots se couvrent aussi, surtout blessés ou à court de balles, et font parfois une roulade de côté quand on les vise. Ils rusent plus ou moins selon la difficulté (`cunning` dans `src/app/sim/level.ts`). Leurs abris sont trouvés tout seuls à partir des blocs de l'arène. Sans personne en vue, ils partent parfois en balade dans un coin où nul n'est passé depuis longtemps, toits compris (`src/app/sim/nooks.ts`).
 
 Le revolver se recharge aussi tout seul une fois vide. Une balle dans la mouche abat une cible, il en faut deux ailleurs.
 
