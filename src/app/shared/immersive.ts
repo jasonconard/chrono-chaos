@@ -1,3 +1,4 @@
+import { signal } from "@angular/core";
 import { loadSettings } from "../game/settings";
 import { isNativeApp } from "./native";
 
@@ -6,6 +7,27 @@ export const canImmerse = (): boolean =>
   !isNativeApp() &&
   !!window.matchMedia?.("(pointer: coarse)").matches &&
   "requestFullscreen" in document.documentElement;
+
+/** Un ordinateur : on y choisit soi-même le plein écran, jamais au lancement d'une partie */
+export const canFill = (): boolean =>
+  !isNativeApp() &&
+  !canImmerse() &&
+  "requestFullscreen" in document.documentElement;
+
+const filling = signal(!!document.fullscreenElement);
+/** En plein écran en ce moment ; Échap en sort sans passer par le jeu */
+export const isFilled = filling.asReadonly();
+document.addEventListener("fullscreenchange", () =>
+  filling.set(!!document.fullscreenElement),
+);
+
+export async function fillScreen(): Promise<void> {
+  try {
+    await document.documentElement.requestFullscreen();
+  } catch {
+    // (refusé : le navigateur veut un vrai clic ou une touche)
+  }
+}
 
 export async function leaveImmersive(): Promise<void> {
   try {

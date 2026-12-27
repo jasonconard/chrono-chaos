@@ -26,7 +26,14 @@ import { hasGyro } from "../input/motion-sensors";
 import { allowGyro, gyroAccess } from "../shared/gyro-access";
 import { IconComponent } from "../shared/icon.component";
 import { MAPS, MAP_IDS } from "../sim/maps";
-import { canImmerse, goImmersive, leaveImmersive } from "../shared/immersive";
+import {
+  canFill,
+  canImmerse,
+  fillScreen,
+  goImmersive,
+  isFilled,
+  leaveImmersive,
+} from "../shared/immersive";
 import { nativeFeel } from "../shared/native-feel";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
 import { SideBySide } from "../shared/side-by-side";
@@ -152,6 +159,29 @@ const YES_NO = [
               <output>{{ turn() }}</output>
             </label>
           }
+          @if (fillable) {
+            <div class="row" role="group" aria-label="Plein écran">
+              <span>Plein écran<small>Échap pour en sortir</small></span>
+              <div class="options">
+                <button
+                  class="slant"
+                  type="button"
+                  [attr.aria-pressed]="!filled()"
+                  (click)="fill(false)"
+                >
+                  Non
+                </button>
+                <button
+                  class="slant"
+                  type="button"
+                  [attr.aria-pressed]="filled()"
+                  (click)="fill(true)"
+                >
+                  Oui
+                </button>
+              </div>
+            </div>
+          }
           @for (choice of choices(); track choice.key) {
             <div class="row" role="group" [attr.aria-label]="choice.label">
               <span>
@@ -268,6 +298,9 @@ export class SettingsPanelComponent {
   protected readonly gyro = hasGyro();
   protected readonly access = gyroAccess;
   protected readonly most = MAX_GYRO;
+  /** Sur ordinateur, le plein écran n'est pas un réglage gardé : on le voit tel qu'il est */
+  protected readonly fillable = canFill();
+  protected readonly filled = isFilled;
   protected readonly widest = MAX_EYES;
   protected readonly gap = computed(
     () => `${this.settings().eyes.toLocaleString("fr-FR")} cm`,
@@ -334,6 +367,12 @@ export class SettingsPanelComponent {
     this.save({ [key]: value, ...off });
     if (key === "fullscreen") {
       void (value ? goImmersive() : leaveImmersive());
+    }
+  }
+
+  protected fill(on: boolean) {
+    if (on !== this.filled()) {
+      void (on ? fillScreen() : leaveImmersive());
     }
   }
 

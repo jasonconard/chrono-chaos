@@ -154,4 +154,37 @@ describe("le panneau des réglages", () => {
     expect(saved.at(-1)!.fullscreen).toBe(false);
     expect(leave).toHaveBeenCalled();
   });
+
+  it("passe en plein écran sur ordinateur, et suit la touche Échap", async () => {
+    const enter = vi.fn(() => Promise.resolve());
+    const leave = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    vi.stubGlobal("FpsFeel", undefined);
+    Object.assign(document.documentElement, { requestFullscreen: enter });
+    Object.assign(document, { exitFullscreen: leave });
+    const screen = (element: Element | null) => {
+      vi.spyOn(document, "fullscreenElement", "get").mockReturnValue(element);
+      document.dispatchEvent(new Event("fullscreenchange"));
+    };
+    const chosen = (page: HTMLElement) =>
+      page
+        .querySelector('[aria-label="Plein écran"] [aria-pressed=true]')!
+        .textContent!.trim();
+    Object.defineProperty(document, "fullscreenElement", {
+      ...{ configurable: true, get: () => null },
+    });
+    const { page, saved } = await show();
+    expect(chosen(page)).toBe("Non");
+    pick(page, "Plein écran", "Oui");
+    expect(enter).toHaveBeenCalledTimes(1);
+    screen(document.documentElement);
+    await vi.waitFor(() => expect(chosen(page)).toBe("Oui"));
+    pick(page, "Plein écran", "Non");
+    expect(leave).toHaveBeenCalledTimes(1);
+    screen(null);
+    await vi.waitFor(() => expect(chosen(page)).toBe("Non"));
+    // (rien à garder : au prochain lancement, le navigateur repart en fenêtre)
+    expect(saved).toEqual([]);
+    vi.restoreAllMocks();
+  });
 });
