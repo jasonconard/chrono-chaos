@@ -80,6 +80,7 @@ Dans l'ordre, après la Planète K et la Villa Sépulcre.
 | --- | --- | --- |
 | 🔵 | Création : quatre à six corps | Deux aujourd'hui |
 | 🔵 | Création : petits défauts | Chaussure qui traverse les robes longues en course, genou qui perce les longs manteaux accroupi, tissu à la hanche en roulade, bottes et intérieur du short, plis étirés |
+| 🔵 | Façons de courir | Que chacun ait sa démarche : un zombie qui traîne la patte, un gros balourd qui court le dos en arrière, etc. Aujourd'hui, tous les vivants partagent la même course (`RunAim`) ; seuls les zombies (`Shamble`) et les mutants (`Lurch`) ont la leur (`GAIT`, `src/app/render/fighter-view.ts`). À prévoir : pieds qui ne glissent pas, zones touchées qui suivent encore le corps, et le choix dans le créateur |
 | 🔵 | Troupe : petits défauts | Les cuisses de Victoria percent sa jupe en course ; le pied de Monica effleure son volant |
 | 🔵 | Troupe : visages vivants | Ils sont d'un seul bloc, à reprendre un par un. Ceux des personnages créés bougent déjà |
 
