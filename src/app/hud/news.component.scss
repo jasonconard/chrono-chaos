@@ -17,9 +17,9 @@ p {
 }
 
 .notice {
-  top: 0;
+  top: 1.4rem;
   font-size: 1.35rem;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.8rem;
   text-shadow:
     0 1px 2px #04101c,
@@ -60,15 +60,19 @@ p {
 
 // Qui a eu qui : apparaît, puis s'efface, de gauche à droite
 .line {
-  top: 2rem;
+  top: 0;
   padding: 0 0.4rem;
   color: #d5e9f2;
   font-size: 0.86rem;
-  font-weight: 600;
+  font-weight: 500;
   text-shadow: 0 1px 3px #04101c;
   mask: linear-gradient(90deg, #0000 28%, #000 37% 63%, #0000 72%) 50% 0 / 400%
     100% no-repeat;
   animation: sweep 4s both;
+}
+
+.name {
+  font-weight: 700;
 }
 
 .us {

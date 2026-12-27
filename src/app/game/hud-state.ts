@@ -22,7 +22,10 @@ export interface Hurt {
   readonly angle: number;
 }
 
-/** Un bout de phrase ; en équipe, un nom porte la couleur de son camp */
+/**
+ * Un bout de phrase. `side` : c'est un nom, écrit en gras ; en équipe, à la couleur de
+ * son camp.
+ */
 export interface Part {
   readonly text: string;
   readonly side?: "us" | "them" | null;

@@ -92,6 +92,24 @@ describe("qui a eu qui", () => {
     expect(alone.feed.line!.parts.some(({ side }) => side)).toBe(false);
   });
 
+  it("retrouve les prénoms dans une phrase toute faite", () => {
+    const { feed, a, b } = setup();
+    a.name = "Otto";
+    b.name = "Baron Otto (2)";
+    expect(feed.spot(`${b.name} : aplati par Otto !`)).toEqual([
+      { text: b.name, side: null },
+      { text: " : aplati par " },
+      { text: "Otto", side: null },
+      { text: " !" },
+    ]);
+    expect(feed.spot("Partez !")).toEqual([{ text: "Partez !" }]);
+    const teams = setup("teams");
+    const foe = teams.world.fighters.find((f) => f.camp !== teams.me.camp)!;
+    expect(teams.feed.spot(`${foe.name} a le sac`)[0]).toEqual({
+      ...{ text: foe.name, side: "them" },
+    });
+  });
+
   it("a de quoi varier pour chaque arme et chaque maladresse", () => {
     const all = [...Object.values(HITS), ...Object.values(ALONE)];
     for (const lines of all) {

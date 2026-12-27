@@ -757,7 +757,8 @@ export class Shooting {
   }
 
   say(text: string): void {
-    this.notices.show({ id: ++this.count, text });
+    const parts = this.feed.spot(text);
+    this.notices.show({ id: ++this.count, text, parts });
   }
 
   /** Une grosse annonce */
@@ -1356,7 +1357,7 @@ export class Shooting {
               : "Vous avez pris votre lustre sur la tête !"
             : `Écrasé par ${fell} de ${by.name}`;
         const parts = crush
-          ? [{ text: flat }]
+          ? this.feed.spot(flat)
           : cat
             ? [{ text: "Un chat a eu votre peau !" }]
             : this.feed.joke(event);
@@ -1380,9 +1381,11 @@ export class Shooting {
       this.haptics.play(dead ? "down" : "hit");
       if (dead) {
         const parts = crush
-          ? [{ text: `${who.name} : aplati par ${crushedBy(this.world, who)}` }]
+          ? this.feed.spot(
+              `${who.name} : aplati par ${crushedBy(this.world, who)}`,
+            )
           : ally
-            ? [{ text: `Aïe ! ${who.name} était avec vous` }]
+            ? this.feed.spot(`Aïe ! ${who.name} était avec vous`)
             : this.feed.joke(event);
         const lost = this.timed ? " Hors jeu" : " Plus de vies";
         const gone = isOut(this.world, who) ? lost : "";

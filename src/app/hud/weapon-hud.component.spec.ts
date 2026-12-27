@@ -40,6 +40,7 @@ describe("le haut de l'écran", () => {
       expect(text(at)).toBe(line);
       expect(text(`${at} .us`)).toBe("Goro");
       expect(text(`${at} .them`)).toBe("Rosa");
+      expect(page.querySelectorAll(`${at} .name`)).toHaveLength(2);
     }
     expect(page.querySelectorAll(".line")).toHaveLength(1);
     expect(page.querySelector(".notice.long")).toBeNull();

@@ -11,10 +11,23 @@ const LONG = 50;
 /** Une grosse annonce plus courte que ça s'écrit en énorme (caractères) */
 const HUGE = 32;
 
-/** Sous le score : le message en grand, puis qui a eu qui en petit. Rien ne bouge. */
+/** Sous le score : qui a eu qui en petit, puis le message en grand. Rien ne bouge. */
 @Component({
   selector: "app-news",
   template: `
+    @if (line(); as line) {
+      @for (one of [line]; track one.id) {
+        <p class="line">
+          @for (part of one.parts; track $index) {
+            <span
+              [class]="part.side ?? ''"
+              [class.name]="part.side !== undefined"
+              >{{ part.text }}</span
+            >
+          }
+        </p>
+      }
+    }
     @if (notice(); as notice) {
       @for (n of [notice]; track n.id) {
         <p
@@ -26,19 +39,14 @@ const HUGE = 32;
           role="status"
         >
           @for (part of parts(); track $index) {
-            <span [class]="part.side ?? ''">{{ part.text }}</span>
+            <span
+              [class]="part.side ?? ''"
+              [class.name]="part.side !== undefined"
+              >{{ part.text }}</span
+            >
           }
           @if (n.gain; as gain) {
             {{ " " }}<b [class.loss]="gain < 0">{{ signed(gain) }} s</b>
-          }
-        </p>
-      }
-    }
-    @if (line(); as line) {
-      @for (one of [line]; track one.id) {
-        <p class="line">
-          @for (part of one.parts; track $index) {
-            <span [class]="part.side ?? ''">{{ part.text }}</span>
           }
         </p>
       }

@@ -54,6 +54,23 @@ export class KillFeed {
     return tale ? this.tell(tale) : [];
   }
 
+  /** Une phrase toute faite, ses prénoms à part */
+  spot(text: string): readonly Part[] {
+    // (le plus long d'abord : un nom peut en contenir un autre)
+    const who = this.world.fighters
+      .filter(({ name }) => name && text.includes(name))
+      .sort((a, b) => b.name.length - a.name.length)[0];
+    if (!who) {
+      return text ? [{ text }] : [];
+    }
+    const at = text.indexOf(who.name);
+    return [
+      ...this.spot(text.slice(0, at)),
+      this.name(who),
+      ...this.spot(text.slice(at + who.name.length)),
+    ];
+  }
+
   update(dt: number): void {
     this.boom = null;
     if (this.line && (this.age += dt) >= TOLD) {
