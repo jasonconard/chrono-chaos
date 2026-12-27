@@ -1,11 +1,45 @@
 import type { CastId, Undead } from "./cast";
 import { GAITS, type GaitId } from "./gait";
 
-/** Les corps à habiller ; chacun bouge comme un personnage de la troupe */
+interface BodyKind {
+  readonly name: string;
+  /** Qui prête sa voix, et son corps si les pièces manquent */
+  readonly cast: CastId;
+  /** Le dossier de ses pièces : un costaud s'habille comme les autres, son corps les élargit */
+  readonly parts: "femme" | "homme";
+  /** Sa carrure, en crans ; les jauges du joueur s'y ajoutent */
+  readonly build: Shape;
+  /** De combien tout s'élargit et s'épaissit, tête et mains comprises */
+  readonly broad: readonly [wide: number, deep: number];
+}
+
+/** Les corps à habiller */
 export const BODIES = {
-  femme: { name: "Femme", cast: "victoria" },
-  homme: { name: "Homme", cast: "bruno" },
-} as const satisfies Record<string, { name: string; cast: CastId }>;
+  femme: {
+    ...{ name: "Femme", cast: "victoria", parts: "femme" },
+    ...{ build: {}, broad: [1, 1] },
+  },
+  homme: {
+    ...{ name: "Homme", cast: "bruno", parts: "homme" },
+    ...{ build: {}, broad: [1, 1] },
+  },
+  costaude: {
+    ...{ name: "Costaude", cast: "sigrun", parts: "femme" },
+    build: {
+      ...{ taille: -3, corpulence: 2, epaules: 6, bras: 7 },
+      ...{ ventre: 1, cuisses: 3, mollets: 4 },
+    },
+    broad: [1.12, 1.07],
+  },
+  costaud: {
+    ...{ name: "Costaud", cast: "grok", parts: "homme" },
+    build: {
+      ...{ taille: -3, corpulence: 2, epaules: 8, bras: 8, poitrine: 3 },
+      ...{ ventre: 1, cuisses: 3, mollets: 4 },
+    },
+    broad: [1.12, 1.07],
+  },
+} as const satisfies Record<string, BodyKind>;
 export type BodyId = keyof typeof BODIES;
 export const BODY_IDS = Object.keys(BODIES) as readonly BodyId[];
 
@@ -57,6 +91,17 @@ export type Shape = Readonly<Partial<Record<Measure, number>>>;
 /** Sa taille, en part de celle de son corps : les zones à toucher la suivent */
 export const sizeOf = (shape?: Shape): number =>
   1 + ((shape?.taille ?? 0) / NOTCH) * 0.08;
+
+/** Sa silhouette entière : la carrure de son corps, et ses jauges */
+export function figureOf({ body, shape }: Pick<Look, "body" | "shape">): Shape {
+  const whole: Partial<Record<Measure, number>> = { ...BODIES[body].build };
+  for (const measure of MEASURES) {
+    if (shape?.[measure]) {
+      whole[measure] = (whole[measure] ?? 0) + shape[measure];
+    }
+  }
+  return whole;
+}
 
 /** « #rrvvbb » */
 export type Hex = string;

@@ -11,7 +11,13 @@ import { loadLoadout } from "../../game/loadout";
 import { OnlineService } from "../../net/online.service";
 import type { Catalog, PartSheet } from "../../render/look/catalog";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
-import { type BodyId, type Look, type Slot, SLOTS } from "../../sim/look";
+import {
+  BODY_IDS,
+  type BodyId,
+  type Look,
+  type Slot,
+  SLOTS,
+} from "../../sim/look";
 import { CreationComponent } from "./creation.component";
 import { STUDIO, type Studio } from "./studio";
 
@@ -502,13 +508,13 @@ describe("l'écran de création", () => {
   });
 
   it("ne propose pas un corps sans pièces", async () => {
-    const { page } = await show(undefined, ["homme"]);
+    const { page } = await show(undefined, ["homme", "costaud"]);
     const bodies = page.querySelector("[aria-labelledby=body-title]")!;
-    expect(bodies.textContent.trim()).toBe("Femme");
+    expect(bodies.textContent.trim()).toMatch(/^Femme\s+Costaude$/);
   });
 
   it("dit quand rien ne s'est chargé, et laisse réessayer", async () => {
-    const { page, press, missing } = await show(undefined, ["femme", "homme"]);
+    const { page, press, missing } = await show(undefined, BODY_IDS);
     expect(page.querySelector("[role=alert]")).not.toBeNull();
     missing.clear();
     await press("Réessayer");

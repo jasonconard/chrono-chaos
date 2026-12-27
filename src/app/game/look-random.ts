@@ -1,5 +1,6 @@
 import { type Catalog, piecesFor } from "../render/look/catalog";
 import {
+  BODIES,
   type BodyId,
   FEATURES,
   GRAVE,
@@ -110,7 +111,7 @@ export function randomLook(
     }
   }
   const { peau, cheveux, levres, paupieres } = pick(COMPLEXIONS, random);
-  const bare = body === "homme";
+  const bare = BODIES[body].parts === "homme";
   const [main, accent, under, shoes] = pick(OUTFITS, random);
   // (une fois sur deux, la silhouette du corps)
   const shape = random() < 0.5 ? null : readShape(pick(FIGURES, random).shape);
@@ -160,6 +161,14 @@ const NAMES: Readonly<Record<BodyId, readonly string[]>> = {
   homme: [
     ...["Marcel", "Zéphyr", "Rocky", "Basile", "Igor", "Gaspard"],
     ...["Néon", "Fernand", "Django", "Tonnerre", "Achille", "Pablo"],
+  ],
+  costaude: [
+    ...["Brunehilde", "Gudule", "Bertille", "Tornade", "Olga", "Mastoc"],
+    ...["Gertrude", "Boum-Boum", "Philomène", "Bulldozer", "Hilda", "Rosalba"],
+  ],
+  costaud: [
+    ...["Hector", "Bouledogue", "Gros-Louis", "Boris", "Ragnar", "Enclume"],
+    ...["Balthazar", "Mammouth", "Gédéon", "Ursin", "Gustave", "Tonton"],
   ],
 };
 

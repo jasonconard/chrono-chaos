@@ -1,6 +1,8 @@
 import {
+  BODIES,
   type BodyId,
   FEATURES,
+  figureOf,
   type Look,
   isOptional,
   type Shape,
@@ -96,7 +98,8 @@ export function isOnFace(slot: Slot | "mains"): boolean {
   );
 }
 
-export const partsOf = (body: BodyId): string => `assets/parts/${body}`;
+export const partsOf = (body: BodyId): string =>
+  `assets/parts/${BODIES[body].parts}`;
 
 const PLAIN = ["#8a8a8a", "#5a5a5a"] as const;
 
@@ -132,9 +135,8 @@ export function isHidden(look: Look, slot: Slot, catalog: Catalog): boolean {
 /** Sa silhouette, avec ce que sa tenue impose */
 export function shapeOf(look: Look, catalog: Catalog): Shape {
   const { poitrine, ...rest } = look.shape ?? {};
-  return poitrine && !outfitOf(look, catalog)?.sage
-    ? { ...rest, poitrine }
-    : rest;
+  const kept = poitrine && !outfitOf(look, catalog)?.sage;
+  return figureOf({ ...look, shape: kept ? { ...rest, poitrine } : rest });
 }
 
 /** Le nom de la pièce, sa fiche et ses couleurs, dans l'ordre d'assemblage */

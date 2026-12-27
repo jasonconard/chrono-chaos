@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { GRAVE, type Look } from "../../sim/look";
+import { BODIES, GRAVE, type Look } from "../../sim/look";
 import {
   type Catalog,
   choicesOf,
   isHidden,
+  partsOf,
   type PartSheet,
   shapeOf,
   tileOf,
@@ -33,6 +34,27 @@ const look = (pieces: Look["pieces"]): Look => ({
 });
 const ids = (pieces: Look["pieces"], catalog: Catalog) =>
   choicesOf(look(pieces), catalog).map(({ id }) => id);
+
+describe("les costauds", () => {
+  it("s'habillent dans la garde-robe des autres", () => {
+    expect(partsOf("costaud")).toBe(partsOf("homme"));
+    expect(partsOf("costaude")).toBe(partsOf("femme"));
+  });
+
+  it("gardent leur carrure sous un uniforme, sans la poitrine choisie", () => {
+    const school = { ...sheet("tenue-ecole")[1], sage: true };
+    const catalog = catalogOf("visage-a");
+    const pieces = { ...catalog.pieces, "tenue-ecole": school };
+    const one: Look = {
+      ...look({ tenue: "tenue-ecole" }),
+      ...{ body: "costaude", shape: { poitrine: 4, bras: 1 } },
+    };
+    const { build } = BODIES.costaude;
+    expect(shapeOf(one, { ...catalog, pieces })).toEqual({
+      ...{ ...build, bras: build.bras + 1 },
+    });
+  });
+});
 
 describe("les pièces d'un personnage", () => {
   const all = catalogOf("visage-a", "yeux-a", "yeux-b", "bouche-a", "barbe-a");

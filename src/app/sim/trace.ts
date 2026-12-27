@@ -1,5 +1,5 @@
 import { CAST, Fighter } from "./fighter";
-import { sizeOf } from "./look";
+import { figureOf, sizeOf } from "./look";
 import { sunk } from "./perks";
 import { Hit, Ray, castRay } from "./ray";
 import type { Block } from "./room";
@@ -42,7 +42,7 @@ export function trace(
     if (other === by || !other.alive || spares(rules, by, other)) {
       continue;
     }
-    const size = other.made ? sizeOf(other.made.look.shape) : undefined;
+    const size = other.made ? sizeOf(figureOf(other.made.look)) : undefined;
     const { grown = 1 } = other.body;
     // (contre un géant : le même corps, vu par un tireur plus petit d'autant)
     const seen = grown === 1 ? ray : shrink(ray, other.body, grown);

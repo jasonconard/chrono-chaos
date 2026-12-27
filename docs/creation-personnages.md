@@ -9,7 +9,7 @@ Créer son propre personnage à partir des pièces de la troupe : visages, coiff
 - **Silhouette :** « cartoon mesuré », de très mince à très costaud, par partie du corps. L'épaisseur ne change pas les zones à toucher.
 - **Taille :** environ plus ou moins 8 %. Les zones à toucher suivent ; la hauteur des yeux et la vitesse, non.
 - **Uniformes d'école :** sobres, au genou, et la poitrine y reste à la taille standard quel que soit le réglage.
-- **Corps :** une femme et un homme d'abord, puis quatre à six.
+- **Corps :** femme, homme, costaude et costaud (27 décembre 2026).
 - **Couleurs :** toutes dès la première version : peau, cheveux, vêtements, yeux et maquillage.
 - **Où :** en solo d'abord, en ligne ensuite.
 - **Visage :** la forme, les yeux, les sourcils, le nez, la bouche et la barbe se choisissent à part (24 décembre 2026).
@@ -34,6 +34,15 @@ Créer son propre personnage à partir des pièces de la troupe : visages, coiff
 - **`couvre: ["chaussures"]`** sur une tenue qui a ses propres bottes.
 - **`sage: true`** sur les uniformes d'école : la poitrine reste standard.
 - **Silhouette :** le jeu écarte ou resserre tous les sommets autour des os, de la même distance pour la peau et pour le tissu qui la couvre. Un vêtement doit donc rester à 4 mm au moins de ce qu'il couvre.
+
+## Les costauds
+
+« Costaude » et « Costaud » n'ont aucune pièce à eux : ils portent toute la garde-robe de la femme et de l'homme (`parts`, dans `BODIES`, `sim/look.ts`). Leur carrure se fait à l'assemblage, en deux temps :
+
+- `build` : des crans ajoutés à ceux du joueur (`figureOf`). Épaules et bras surtout ; trop de cuisses ou de corpulence, et le costaud devient gros. La taille compte pour les zones à toucher, comme celle du joueur.
+- `broad` : tout le corps élargi d'un bloc, tête, mains et armes comprises. Écarter les seules épaules décollerait les mains des fusils.
+
+Un autre corps de ce genre tient en une ligne de `BODIES` et quelques noms au hasard (`look-random.ts`). Une nouvelle pièce leur va donc aussi : la regarder sur eux.
 
 ## Ajouter une pièce
 
@@ -72,5 +81,5 @@ Une pièce garde le même **nom** d'un corps à l'autre : c'est lui qui fait la 
 1. **Essai technique (fait, `design/roster/essai/`) :** quatorze pièces de six personnages sur le corps de Victoria, huit combinaisons. Aucun raccord visible au cou ni aux poignets ; 7 100 triangles au plus ; une texture de 1024 ; environ 11 ms pour assembler sur le Mac. Pas encore essayé sur le téléphone.
 2. **Première version, en solo (faite, à essayer) :** deux corps ; pour chacun, environ six visages, six coiffures, quatre couvre-chefs, six hauts, cinq bas, quatre paires de chaussures ; toutes les couleurs, le nom, la voix ; dix personnages enregistrés, utilisables pour les bots.
 3. **En ligne (faite, à essayer) :** visible dans le salon, en partie et au classement. Si l'hôte lance la partie pendant qu'un joueur est dans l'écran de création, ce qui n'est pas enregistré est perdu ; l'hôte voit « fait son choix ».
-4. **Plus de choix :** quatre à six corps, accessoires.
+4. **Plus de choix :** quatre corps (faits), accessoires.
 5. **Tenues complètes et jambes :** quatorze tenues et onze paires de jambes par corps. **Fait** (24 décembre 2026), avec la silhouette réglable. Trois tenues de plus avec la garde-robe de la Planète K, faite, à essayer.

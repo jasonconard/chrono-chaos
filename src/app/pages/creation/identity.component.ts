@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  afterNextRender,
+  afterRenderEffect,
   inject,
   input,
   output,
@@ -76,11 +76,14 @@ export class IdentityComponent {
 
   constructor() {
     const page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    // (la voix choisie peut être tout en bas de la liste)
-    afterNextRender(() =>
+    let block: ScrollLogicalPosition = "center";
+    // (la voix choisie peut être tout en bas, et changer avec le corps)
+    afterRenderEffect(() => {
+      this.voice();
       page
         .querySelector(".list [aria-pressed=true]")
-        ?.scrollIntoView?.({ block: "center" }),
-    );
+        ?.scrollIntoView?.({ block });
+      block = "nearest";
+    });
   }
 }

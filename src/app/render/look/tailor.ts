@@ -15,7 +15,13 @@ import {
 } from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
-import { type BodyId, type Look, type Slot, sizeOf } from "../../sim/look";
+import {
+  BODIES,
+  type BodyId,
+  type Look,
+  type Slot,
+  sizeOf,
+} from "../../sim/look";
 import {
   type Catalog,
   type Choice,
@@ -53,16 +59,16 @@ export interface Made {
   readonly face: LiveFace | null;
 }
 
-const shops = new Map<BodyId, Promise<Tailor>>();
+const shops = new Map<string, Promise<Tailor>>();
 
-/** Le tailleur d'un corps, ouvert une seule fois */
+/** Le tailleur d'un corps, ouvert une seule fois ; un costaud partage celui des autres */
 export function tailorOf(body: BodyId, base = partsOf(body)): Promise<Tailor> {
-  let shop = shops.get(body);
+  let shop = shops.get(base);
   if (!shop) {
     shop = Tailor.open(base);
     // (un réseau coupé ne condamne pas la suite)
-    shop.catch(() => shops.delete(body));
-    shops.set(body, shop);
+    shop.catch(() => shops.delete(base));
+    shops.set(base, shop);
   }
   return shop;
 }
@@ -134,7 +140,8 @@ export class Tailor {
     const shape = shapeOf(look, catalog);
     const mold = moldOf(shape, bodyOf(skinned));
     skinned.geometry = fuse(pieces, names, size, mold);
-    scene.scale.setScalar(sizeOf(shape));
+    const whole = broaden(scene, BODIES[look.body].broad);
+    whole.scale.setScalar(sizeOf(shape));
     skinned.material = materialOf(pixels, size);
     const face =
       alive && head?.traces
@@ -143,7 +150,7 @@ export class Tailor {
             ...([size, headSize(shape)] as const),
           )
         : null;
-    return { scene, animations: body.animations, face };
+    return { scene: whole, animations: body.animations, face };
   }
 
   private part({ id, sheet }: Choice): Promise<Part> {
@@ -181,6 +188,15 @@ export class Tailor {
     });
     return { scene, meshes, face, paint, masks, animations };
   }
+}
+
+/** Élargi d'un bloc, armes comprises : les mains restent ainsi sur ce qu'elles tiennent */
+function broaden(scene: Group, [wide, deep]: readonly [number, number]): Group {
+  if (wide === 1 && deep === 1) {
+    return scene;
+  }
+  scene.scale.set(wide, 1, deep);
+  return new Group().add(scene);
 }
 
 /** Ce qui part avec la tête, même les cheveux qui descendent sur les épaules */

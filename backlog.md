@@ -39,7 +39,6 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
-| Création : des corps de costauds | Une femme et un homme, larges et trapus. Deux corps aujourd'hui |
 | Visages vivants de la troupe | Ils sont d'un seul bloc, à reprendre un par un. Ceux des personnages créés bougent déjà |
 
 ## Petits défauts

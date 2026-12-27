@@ -9,6 +9,11 @@ section {
   flex-direction: column;
   gap: 8px;
   min-height: 0;
+
+  // (trois rangées de boutons : tout juste la hauteur du téléphone)
+  &:first-child {
+    gap: 4px;
+  }
 }
 
 h2 {
@@ -19,8 +24,19 @@ h2 {
   text-transform: uppercase;
 }
 
-.options button {
-  min-height: 48px;
+// (deux par ligne : quatre noms de corps ne tiennent pas côte à côte)
+.options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 0;
+
+  button {
+    min-height: 48px;
+
+    &:nth-child(odd) {
+      margin-left: 0;
+    }
+  }
 }
 
 header {

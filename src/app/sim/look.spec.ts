@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Look, readLook, sizeOf, undeadOf } from "./look";
+import { BODIES, figureOf, Look, readLook, sizeOf, undeadOf } from "./look";
 
 const LOOK: Look = {
   body: "femme",
@@ -88,6 +88,16 @@ describe("l'apparence d'un personnage créé", () => {
     expect(sizeOf()).toBe(1);
     expect(sizeOf({ taille: 5 })).toBeCloseTo(1.08);
     expect(sizeOf({ taille: -5 })).toBeCloseTo(0.92);
+  });
+
+  it("ajoute ses jauges à la carrure de son corps", () => {
+    expect(figureOf(LOOK)).toEqual({});
+    expect(figureOf({ ...LOOK, shape: { bras: 2 } })).toEqual({ bras: 2 });
+    const { build } = BODIES.costaude;
+    const look = { ...LOOK, body: "costaude" as const, shape: { bras: -2 } };
+    expect(figureOf(look)).toEqual({ ...build, bras: build.bras - 2 });
+    expect(sizeOf(figureOf(look))).toBeLessThan(1);
+    expect(readLook(look)).toEqual(look);
   });
 
   it("oublie ce qu'elle ne connaît pas", () => {

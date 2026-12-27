@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Catalog, PartSheet } from "../render/look/catalog";
 import { piecesFor } from "../render/look/catalog";
 import {
+  BODY_IDS,
   FEATURES,
   GRAVE,
   SLOTS,
@@ -171,7 +172,7 @@ describe("un nom au hasard", () => {
   it("s'enregistre tel quel, et change de celui d'avant", () => {
     let last = "";
     for (let i = 1; i < 200; i++) {
-      const name = randomName(i % 2 ? "femme" : "homme", last, seeded(i));
+      const name = randomName(BODY_IDS[i % BODY_IDS.length]!, last, seeded(i));
       expect(typedName(name)).toBe(name);
       expect(name).not.toBe(last);
       last = name;
