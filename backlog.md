@@ -48,8 +48,8 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | --- | --- |
 | Tenues du créateur | Genou qui perce un peu les longs manteaux accroupi, tissu à la hanche en roulade, plis étirés à genoux |
 | Troupe | À l'arc, la ceinture de Berthe Rogaton traverse son tablier ; en course, deux petites taches au dos de la veste de Victoria |
-| Trou-les-Mouches | Les robots vont peu à l'épicerie (0,4 % de leur temps). Essayés sans effet : une arme de plus dedans, et des promenades vers les armes et les soins. Les combats les arrêtent en route |
-| Éditeur de cartes | [Liste par univers](docs/editeur-de-cartes.md#ce-qui-reste) ; le plus gênant : une très grande carte dépasse le budget d'affichage |
+| Robots | Peu de passage dans les coins calmes (épicerie, crypte, cachots, toits) : en partie, ils poursuivent, se soignent ou s'arment, et ne se promènent presque jamais. À changer seulement si le jeu semble vide par endroits |
+| Éditeur de cartes | [Liste par univers](docs/editeur-de-cartes.md#ce-qui-reste), rien de gênant |
 
 ## Idées gardées, sans date
 
