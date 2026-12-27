@@ -29,6 +29,7 @@ Ce qui est terminé et validé, sorti du [backlog](../backlog.md). Le détail es
 - Menus refaits : accueil avec l'horloge, quatre étapes, troupes d'adversaires, frise des époques ; parasite entre les écrans
 - HUD du même style, commandes tactiles à deux pouces, gyroscope à 16 crans
 - Sons et vibrations des menus ; vue debug et balade seul dans une carte
+- Télé 3D : une image par œil côte à côte, écart des yeux réglable (7 cm au départ), HUD et menus nets ; validée sur une vraie télé le 27 décembre 2026
 
 ## Cartes
 
