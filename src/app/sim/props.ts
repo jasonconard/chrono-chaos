@@ -1,4 +1,5 @@
 import type { Ray } from "./ray";
+import type { Fighter } from "./fighter";
 import type { World, WorldEvent } from "./world";
 
 /** Ce qui se casse : décide de la forme, du bruit et des débris */
@@ -34,11 +35,6 @@ export const createProps = (spots: readonly PropSpot[] = []): Prop[] =>
 export const mendProps = (props: readonly Prop[]): void =>
   props.forEach((prop) => (prop.broken = false));
 
-function smash(prop: Prop, at: number, dx: number, dz: number, emit: Emit) {
-  prop.broken = true;
-  emit({ type: "smash", at, dx, dz });
-}
-
 /** Distance où le rayon entre dans la boîte de l'objet ; infinie s'il la manque */
 function enters(ray: Ray, { x, y, z, size }: PropSpot): number {
   let near = 0;
@@ -59,6 +55,7 @@ function enters(ray: Ray, { x, y, z, size }: PropSpot): number {
 /** Un tir est passé par là, avant de s'arrêter à `far` mètres */
 export function shootProps(
   { props }: World,
+  by: Fighter,
   ray: Ray,
   far: number,
   emit: Emit,
@@ -66,7 +63,8 @@ export function shootProps(
   props.forEach((prop, at) => {
     // (posé contre un mur ou sur une table : la balle s'arrête juste derrière)
     if (!prop.broken && enters(ray, prop) <= far + 0.1) {
-      smash(prop, at, ray.dx, ray.dz, emit);
+      prop.broken = true;
+      emit({ type: "smash", at, dx: ray.dx, dz: ray.dz, by });
     }
   });
 }
@@ -74,6 +72,7 @@ export function shootProps(
 /** Une explosion casse ce qui l'entoure */
 export function blastProps(
   { props }: World,
+  by: Fighter,
   { x, y, z }: { x: number; y: number; z: number },
   reach: number,
   emit: Emit,
@@ -82,7 +81,9 @@ export function blastProps(
     const [dx, dy, dz] = [prop.x - x, prop.y - y, prop.z - z];
     const far = Math.hypot(dx, dy, dz);
     if (!prop.broken && far <= reach) {
-      smash(prop, at, dx / (far || 1), dz / (far || 1), emit);
+      prop.broken = true;
+      const wide = far || 1;
+      emit({ type: "smash", at, dx: dx / wide, dz: dz / wide, by });
     }
   });
 }

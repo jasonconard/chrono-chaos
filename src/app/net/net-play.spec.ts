@@ -65,6 +65,18 @@ describe("partie en ligne", () => {
     expect(there.open).toBe(here.open);
   });
 
+  it("raconte à l'hôte la détente pressée à vide par un invité", () => {
+    const { guest, go, log } = setup(WIFI);
+    go(0.5);
+    guest.world.me.weapon.ammo = 0;
+    go(0.1, {}, { fire: true });
+    go(0.4);
+    const heard = log.filter(
+      ({ at, event }) => at === "host" && event.type === "click",
+    );
+    expect(heard).toHaveLength(1);
+  });
+
   it("donne la paire de revolvers à celui qui la ramasse, chez tous", () => {
     const { world, guest, go, log } = setup(MOBILE);
     go(0.5);

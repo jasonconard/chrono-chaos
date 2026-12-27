@@ -53,8 +53,8 @@ export function blastAt(
   if (blast === 0) {
     return;
   }
-  blastGlass(world, at, blast, emit);
-  blastProps(world, at, blast, emit);
+  blastGlass(world, by, at, blast, emit);
+  blastProps(world, by, at, blast, emit);
   startle(world, by, at, blast, emit);
   const x = at.x + at.nx * 0.15;
   const y = at.y + at.ny * 0.15 + 0.1;

@@ -1,6 +1,7 @@
 import type { Mode } from "./stance";
 import type { Room } from "./room";
 import { settled } from "./score";
+import type { WeaponId } from "./weapon";
 import type { World, WorldEvent } from "./world";
 import type { Fighter } from "./fighter";
 
@@ -26,6 +27,26 @@ interface Deeds {
   loot: number;
   stunts: number;
   last: number;
+  /** Qui l'a abattu en dernier, et combien de fois il s'est vengé */
+  grudge: Fighter | null;
+  revenge: number;
+  /** Victimes à moins de `FAINT` de santé, en tête du classement, après une roulade */
+  faint: number;
+  kings: number;
+  matador: number;
+  /** Détente pressée sans une balle dans le chargeur */
+  clicks: number;
+  falls: number;
+  /** Secondes debout depuis son dernier retour, et le plus court de ses retours */
+  life: number;
+  back: boolean;
+  shortest: number;
+  /** Secondes depuis sa dernière roulade */
+  rolled: number;
+  readonly used: Set<WeaponId>;
+  broken: number;
+  scratched: number;
+  eaten: number;
   /** Par numéro : combien de fois chacun l'a abattu */
   readonly killers: Map<number, number>;
   /** Temps (s) et distance (m) */
@@ -37,6 +58,9 @@ interface Deeds {
 }
 
 const blank = (): Deeds => ({
+  ...{ grudge: null, revenge: 0, faint: 0, kings: 0, matador: 0 },
+  ...{ clicks: 0, falls: 0, life: 0, back: false, shortest: Infinity },
+  ...{ rolled: Infinity, used: new Set(), broken: 0, scratched: 0, eaten: 0 },
   ...{ shots: 0, hits: 0, heads: 0, taken: 0, selfHurt: 0, farthest: 0 },
   ...{
     killRange: 0,
@@ -184,6 +208,67 @@ export const FEATS = [
     score: (d) => plain(d.last),
     line: () => "A porté le dernier coup",
   },
+  {
+    ...{ id: "grudge", name: "Rancunier", least: 2 },
+    score: (d) => plain(d.revenge),
+    line: (a) => `A rendu la monnaie de sa pièce ${a} fois`,
+  },
+  {
+    ...{ id: "miracle", name: "Miraculé", least: 1 },
+    score: (d) => plain(d.faint),
+    line: (a) => `${times(a, "victime")} en tenant à peine debout`,
+  },
+  {
+    ...{ id: "kingslayer", name: "Tueur de roi", least: 2 },
+    score: (d) => plain(d.kings),
+    line: (a) => `A fait tomber ${a} fois la tête du classement`,
+  },
+  {
+    ...{ id: "dry", name: "À sec", least: 20 },
+    score: (d) => plain(d.clicks),
+    line: (a) => `${a} fois « clic » au lieu de « pan »`,
+  },
+  {
+    ...{ id: "gravity", name: "Gravité 1, moi 0", least: 2 },
+    score: (d) => plain(d.falls),
+    line: (a) => `${times(a, "chute")} dans le vide, sans parachute`,
+  },
+  {
+    ...{ id: "flash", name: "Feu de paille", least: 1 },
+    // (cinq secondes au plus)
+    score: ({ shortest }) => [5 / Math.max(1, shortest), Math.max(1, shortest)],
+    line: (a) => `Retombé ${a} s après son retour`,
+  },
+  {
+    ...{ id: "dabbler", name: "Touche-à-tout", least: 5 },
+    score: (d) => plain(d.used.size),
+    line: (a) => `${a} armes différentes essayées`,
+  },
+  {
+    ...{ id: "faithful", name: "Fidèle", least: 60 },
+    score: (d) => plain(d.used.size === 1 ? d.shots : 0),
+    line: (a) => `${times(a, "tir")}, toujours avec la même arme`,
+  },
+  {
+    ...{ id: "matador", name: "Toréador", least: 2 },
+    score: (d) => plain(d.matador),
+    line: (a) => `${times(a, "victime")} juste après une roulade`,
+  },
+  {
+    ...{ id: "vandal", name: "Vandale", least: 8 },
+    score: (d) => plain(d.broken),
+    line: (a) => `${times(a, "objet")} en miettes`,
+  },
+  {
+    ...{ id: "cats", name: "Ami des chats", least: 1 },
+    score: (d) => plain(d.scratched),
+    line: (a) => `${times(a, "griffure")}, et pas une caresse`,
+  },
+  {
+    ...{ id: "glutton", name: "Glouton", least: 6 },
+    score: (d) => plain(d.eaten),
+    line: (a) => `${a} soins, armures et bonus avalés`,
+  },
   // Pour qui n'a rien eu d'autre
   {
     ...{ id: "extra", name: "Figurant", least: Infinity },
@@ -202,6 +287,10 @@ export interface Award {
   readonly b: number;
 }
 
+/** Presque plus de santé */
+const FAINT = 10;
+/** Une roulade compte encore si longtemps après (s) */
+const SPIN = 1.5;
 /** Au plus par personne */
 const MOST = 2;
 /** Le toit de l'épicerie (3,2 m) compte, la plateforme du château d'eau (2 m) non */
@@ -233,10 +322,25 @@ export class Tally {
   hear(event: WorldEvent): void {
     switch (event.type) {
       case "shot":
-        this.of(event.by).shots++;
+        this.fire(event.by);
         return this.reach(event.by, event.hit);
       case "loose":
-        this.of(event.by).shots++;
+        return this.fire(event.by);
+      case "click":
+        this.of(event.by).clicks++;
+        return;
+      case "smash":
+      case "shatter":
+        if (event.by) {
+          this.of(event.by).broken++;
+        }
+        return;
+      case "kit":
+      case "boost":
+        this.of(event.who).eaten++;
+        return;
+      case "respawn":
+        Object.assign(this.of(event.who), { life: 0, back: true });
         return;
       case "strike":
         return this.reach(event.by, event.hit);
@@ -246,10 +350,10 @@ export class Tally {
         this.of(event.who).loot += this.world.pickups[event.at]?.loot ? 1 : 0;
         return;
       case "plunge":
+        this.of(event.who).falls += event.wet ? 0 : 1;
+        return this.lose(event.who);
       case "expire":
-        this.finisher = null;
-        this.of(event.who).streak = 0;
-        return;
+        return this.lose(event.who);
       case "over":
         if (this.finisher) {
           this.of(this.finisher).last = settled(this.world) ? 1 : 0;
@@ -268,6 +372,8 @@ export class Tally {
         // (une réapparition n'est pas une course)
         deeds.walked += moved < 1 ? moved : 0;
         deeds.alive += dt;
+        deeds.life += dt;
+        deeds.rolled = mode === "roll" ? 0 : deeds.rolled + dt;
         deeds.covered += mode === "cover" ? dt : 0;
         deeds.bar += within(body, this.world.room) ? dt : 0;
         deeds.high += body.y > HIGH ? dt : 0;
@@ -352,7 +458,9 @@ export class Tally {
   private wound(event: Extract<WorldEvent, { type: "hurt" }>): void {
     const { by, who, zone, dead, crush } = event;
     const [mine, theirs] = [this.of(by), this.of(who)];
-    if (by === who) {
+    if (event.cat) {
+      mine.scratched++;
+    } else if (by === who) {
       mine.selfHurt++;
     } else {
       theirs.taken++;
@@ -364,7 +472,7 @@ export class Tally {
       return;
     }
     this.wounds.delete(who);
-    theirs.streak = 0;
+    end(theirs);
     if (by !== who) {
       const { def } = by.weapon;
       this.finisher = by;
@@ -375,8 +483,39 @@ export class Tally {
       mine.melee += def.melee && !crush ? 1 : 0;
       mine.blasts += def.blast && !crush ? 1 : 0;
       mine.stolen += before && before !== by && before !== who ? 1 : 0;
+      mine.faint += by.alive && by.health < FAINT ? 1 : 0;
+      mine.kings += this.reigned(who, by) ? 1 : 0;
+      mine.matador += mine.rolled < SPIN ? 1 : 0;
+      if (mine.grudge === who) {
+        mine.revenge++;
+        mine.grudge = null;
+      }
+      theirs.grudge = by;
       theirs.killers.set(by.id, (theirs.killers.get(by.id) ?? 0) + 1);
     }
+  }
+
+  /** Tombé tout seul */
+  private lose(who: Fighter): void {
+    this.finisher = null;
+    end(this.of(who));
+  }
+
+  private fire(by: Fighter): void {
+    const deeds = this.of(by);
+    deeds.shots++;
+    deeds.used.add(by.weapon.def.id);
+  }
+
+  /** Menait-il seul, juste avant ce coup ? (la victime vient d'être comptée) */
+  private reigned(who: Fighter, by: Fighter): boolean {
+    return (
+      who.kills > 0 &&
+      !who.feral &&
+      this.world.fighters.every(
+        (f) => f === who || f.feral || f.kills - (f === by ? 1 : 0) < who.kills,
+      )
+    );
   }
 
   private of({ id }: Fighter): Deeds {
@@ -387,6 +526,15 @@ export class Tally {
     return this.world.fighters.map(({ body: { x, z, stance } }) => ({
       ...{ x, z, mode: stance.mode },
     }));
+  }
+}
+
+/** Une vie s'achève */
+function end(deeds: Deeds): void {
+  deeds.streak = 0;
+  if (deeds.back) {
+    deeds.shortest = Math.min(deeds.shortest, deeds.life);
+    deeds.back = false;
   }
 }
 

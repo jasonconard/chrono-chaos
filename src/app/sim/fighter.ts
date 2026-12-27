@@ -80,6 +80,8 @@ export interface Fighter {
   /** Temps depuis le dernier tir reçu (s) */
   hurtAge: number;
   safe: number;
+  /** Le doigt déjà sur la détente */
+  pressed: boolean;
   kills: number;
   deaths: number;
   /** Secondes à tenir le sablier, ou à échapper au virus */
@@ -151,6 +153,7 @@ export function createFighter(
     ...{ weapon: createWeapon(start), health: FIGHT.health, armor: 0 },
     alive: true,
     ...{ start, bag: [] },
+    pressed: false,
     ...{ since: 0, hurtAge: Infinity, safe: 0, kills: 0, deaths: 0 },
     ...{ points: 0, extra: 0, deeds: 0, sick: false, giant: false, vip: false },
     ...{ undead: UNDEAD[cast] ?? null, headless: false },

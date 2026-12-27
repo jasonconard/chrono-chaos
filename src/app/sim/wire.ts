@@ -208,15 +208,15 @@ export function claimShot(
     tryChain(world, by, { ...eye, ...way }, length, emit);
     tryPulley(world, by, { ...eye, ...way }, length, emit);
     shootSwitches(world, by, { ...eye, ...way }, length, emit);
-    shootGlass(world, { ...eye, ...way }, length, emit);
-    shootProps(world, { ...eye, ...way }, length, emit);
+    shootGlass(world, by, { ...eye, ...way }, length, emit);
+    shootProps(world, by, { ...eye, ...way }, length, emit);
     shootMines(world, { ...eye, ...way }, length, emit);
   } else {
     tryChain(world, by, eye, def.range, emit);
     tryPulley(world, by, eye, def.range, emit);
     shootSwitches(world, by, eye, def.range, emit);
-    shootGlass(world, eye, def.range, emit);
-    shootProps(world, eye, def.range, emit);
+    shootGlass(world, by, eye, def.range, emit);
+    shootProps(world, by, eye, def.range, emit);
     shootMines(world, eye, def.range, emit);
   }
   plant(world, def, eye, hit);
@@ -326,6 +326,7 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "reload":
       return ["reload", event.by.id];
     case "loaded":
+    case "click":
     case "swap":
       // (l'arme en main est dans la pose)
       return null;

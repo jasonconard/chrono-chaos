@@ -63,7 +63,10 @@ describe("les vitres", () => {
     go(DT, { yaw: Math.PI / 2, fire: true });
     expect(pane.broken).toBe(true);
     expect(seen()).toEqual([
-      { type: "shatter", at, dx: expect.closeTo(-1), dz: expect.closeTo(0) },
+      {
+        ...{ type: "shatter", at, by: world.me },
+        ...{ dx: expect.closeTo(-1), dz: expect.closeTo(0) },
+      },
     ]);
     go(1, { yaw: Math.PI / 2, fire: true });
     expect(seen()).toHaveLength(1);

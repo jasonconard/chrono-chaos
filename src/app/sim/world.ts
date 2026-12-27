@@ -314,6 +314,8 @@ export type WorldEvent =
     }
   | { type: "reload"; by: Fighter }
   | { type: "loaded"; by: Fighter }
+  /** La détente pressée, chargeur vide */
+  | { type: "click"; by: Fighter }
   | {
       type: "hurt";
       who: Fighter;
@@ -383,7 +385,7 @@ export type WorldEvent =
       hand: boolean;
     }
   /** Une vitre éclate : laquelle, et vers où partent les morceaux */
-  | { type: "shatter"; at: number; dx: number; dz: number }
+  | { type: "shatter"; at: number; dx: number; dz: number; by?: Fighter }
   /** Une porte s'ouvre ou se ferme */
   | { type: "door"; by: Fighter; at: number; open: boolean }
   /** Un déclencheur bascule ; une porte ou une plateforme se met en route */
@@ -393,7 +395,7 @@ export type WorldEvent =
   | { type: "warp"; who: Fighter; at: number; from: 0 | 1 }
   | { type: "fling"; who: Fighter; at: number }
   /** Un petit objet se casse */
-  | { type: "smash"; at: number; dx: number; dz: number }
+  | { type: "smash"; at: number; dx: number; dz: number; by?: Fighter }
   /** Tombé dans le vide, ou noyé (`wet`) ; `by` : celui qui l'a touché juste avant */
   | { type: "plunge"; who: Fighter; by: Fighter | null; wet?: boolean }
   /** Un pas dans l'eau ; `hard` : il y est tombé */
@@ -1000,6 +1002,10 @@ function act(
       ? BOOST.reload
       : BOOST.rapid
     : 1;
+  if (fire && !fighter.pressed && weapon.ammo === 0 && !weapon.def.melee) {
+    emit({ type: "click", by: fighter });
+  }
+  fighter.pressed = fire;
   const event = stepWeapon(weapon, fire, reload, dt * haste);
   if (event === "shot") {
     fighter.noise = 0;
@@ -1074,8 +1080,8 @@ function shoot(world: World, by: Fighter, emit: Emit): void {
   tryPulley(world, by, sight, hit?.t ?? def.range, emit);
   shootSwitches(world, by, sight, hit?.t ?? def.range, emit);
   shootCameras(world, by, sight, hit?.t ?? def.range, emit);
-  shootGlass(world, sight, hit?.t ?? def.range, emit);
-  shootProps(world, sight, hit?.t ?? def.range, emit);
+  shootGlass(world, by, sight, hit?.t ?? def.range, emit);
+  shootProps(world, by, sight, hit?.t ?? def.range, emit);
   provoke(world, by, sight, hit?.t ?? def.range, emit);
   shootMines(world, sight, hit?.t ?? def.range, emit);
   gush(world, by, emit);

@@ -1,6 +1,6 @@
 # Les succès
 
-À la fin de chaque partie, chacun reçoit un ou deux succès selon sa façon de jouer, bots compris. Il y en a 21, plus « Figurant ». Le nom s'affiche dans le classement ; le bouton « Succès » montre les phrases.
+À la fin de chaque partie, chacun reçoit un ou deux succès selon sa façon de jouer, bots compris. Il y en a 33, plus « Figurant ». Le nom s'affiche dans le classement ; le bouton « Succès » montre les phrases.
 
 Voir aussi : [armes](armes.md) · [personnages](personnages.md) · [maps](maps.md)
 
@@ -22,6 +22,9 @@ Un succès n'est donc jamais donné à deux personnes, sauf « Figurant ». Les 
 | **Chapelier fou** | Le plus de coups à la tête | 3 | « 4 coups en pleine tête » |
 | **Chirurgien** | La meilleure précision | 50 %, avec 10 tirs | « 62 % de tirs au but » |
 | **Arrosoir** | Le plus de tirs ratés | 40, avec moins de 30 % au but | « 111 tirs, 30 touches » |
+| **À sec** | Le plus de pressions sur la détente, chargeur vide | 20 | « 24 fois « clic » au lieu de « pan » » |
+| **Fidèle** | Le plus de tirs avec une seule et même arme | 60 | « 83 tirs, toujours avec la même arme » |
+| **Touche-à-tout** | Le plus d'armes différentes | 5 | « 6 armes différentes essayées » |
 
 ## Combat
 
@@ -33,6 +36,10 @@ Un succès n'est donc jamais donné à deux personnes, sauf « Figurant ». Les 
 | **Décorateur d'intérieur** | Le plus de victimes sous le lustre du château | 1 | « 2 victimes sous le lustre » |
 | **Vautour** | Le plus de victimes qu'un autre venait de blesser | 2 | « A achevé 3 blessés d'un autre » |
 | **Le mot de la fin** | Le coup qui donne la victoire | Partie gagnée à 10 points | « A porté le dernier coup » |
+| **Rancunier** | Abattre le dernier qui l'a eu, une fois par chute | 2 | « A rendu la monnaie de sa pièce 3 fois » |
+| **Miraculé** | Le plus de victimes avec moins de 10 de santé | 1 | « 2 victimes en tenant à peine debout » |
+| **Tueur de roi** | Abattre qui mène seul au nombre de victimes | 2 | « A fait tomber 3 fois la tête du classement » |
+| **Toréador** | Le plus de victimes dans la seconde et demie qui suit une roulade | 2 | « 3 victimes juste après une roulade » |
 
 ## Malchance
 
@@ -41,6 +48,9 @@ Un succès n'est donc jamais donné à deux personnes, sauf « Figurant ». Les 
 | **Passoire** | Le plus de coups reçus | 20 | « 41 coups encaissés » |
 | **Tête de Turc** | Le plus de fois abattu par la même personne | 3 | « Abattu 4 fois par Rosa » |
 | **Artificier maladroit** | Le plus de blessures par sa propre explosion | 1 | « Soufflé 2 fois par sa propre explosion » |
+| **Gravité 1, moi 0** | Le plus de chutes dans le vide | 2 | « 3 chutes dans le vide, sans parachute » |
+| **Feu de paille** | La vie la plus courte après un retour | 5 s au plus | « Retombé 2 s après son retour » |
+| **Ami des chats** | Le plus de griffures | 1 | « 3 griffures, et pas une caresse » |
 
 ## Comportement
 
@@ -53,6 +63,8 @@ Un succès n'est donc jamais donné à deux personnes, sauf « Figurant ». Les 
 | **Acrobate** | Le plus de roulades, glissades et obstacles enjambés | 8 | « 17 roulades, glissades et sauts » |
 | **Marathonien** | La plus grande distance parcourue | 500 m | « 620 m parcourus » |
 | **Statue** | Le moins de déplacements | Moins de 1 m par seconde en moyenne, avec 45 s en vie | « 35 m parcourus en tout et pour tout » |
+| **Vandale** | Le plus d'objets et de vitres cassés | 8 | « 14 objets en miettes » |
+| **Glouton** | Le plus de soins, d'armures et de bonus | 6 | « 7 soins, armures et bonus avalés » |
 
 Les minimums ont été réglés sur des parties entre bots : à revoir après de vraies parties.
 

@@ -127,6 +127,8 @@ export class GuestPlay implements Play {
         link.send(true, ["fling", event.at]);
       } else if (event.type === "reload") {
         link.send(true, ["reload"]);
+      } else if (event.type === "click") {
+        link.send(true, ["click"]);
       }
     });
     this.reach(dt);

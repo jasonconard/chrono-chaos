@@ -19,6 +19,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Nouveaux personnages | Huit loufoques et quatre robots, avec leurs pièces au créateur |
 | Façons de courir | Les douze, sur les personnages et dans le créateur (Attitude, tout en bas) : trop, pas assez ? |
 | Bonus à ramasser | Les quatre sortes : durée, force, places ; l'invisible sur un vrai écran ; le son. Règle « Bonus » en Arcade |
+| Douze nouveaux succès | Leurs minimums, réglés sur des parties entre robots ([liste](docs/succes.md)) |
 | Radar | La portée surtout |
 | Chats de Bourbon Alley | Ils sautent au visage quand un tir les dérange |
 | Objets à casser | Séparés des meubles, à Trou-les-Mouches et dans les défis « Casse-tout » |
@@ -41,7 +42,6 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Visages vivants de la troupe | Ils sont d'un seul bloc, à reprendre un par un. Ceux des personnages créés bougent déjà |
 | Tourelle de la Planète K en ligne | Hors service : la pose des joueurs ne dit pas qui la tient |
 | Chats en ligne | Ils ne bougent pas |
-| D'autres succès de fin de partie | Douze choisis le 27 décembre |
 
 ## Petits défauts
 

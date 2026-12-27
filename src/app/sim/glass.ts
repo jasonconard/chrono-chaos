@@ -1,3 +1,4 @@
+import type { Fighter } from "./fighter";
 import type { Ray } from "./ray";
 import type { World, WorldEvent } from "./world";
 
@@ -55,19 +56,21 @@ export function shatter(
   dx: number,
   dz: number,
   emit: Emit,
+  by?: Fighter,
 ): boolean {
   const pane = world.panes[at];
   if (!pane || pane.broken) {
     return false;
   }
   pane.broken = true;
-  emit({ type: "shatter", at, dx, dz });
+  emit({ type: "shatter", at, dx, dz, ...(by && { by }) });
   return true;
 }
 
 /** Un tir est passé par là, avant de s'arrêter à `far` mètres */
 export function shootGlass(
   world: World,
+  by: Fighter,
   ray: Ray,
   far: number,
   emit: Emit,
@@ -86,7 +89,7 @@ export function shootGlass(
     const inside =
       Math.abs(side) <= pane.wide / 2 && Math.abs(up) <= pane.high / 2;
     if (t >= 0 && t <= far && inside) {
-      shatter(world, at, ray.dx, ray.dz, emit);
+      shatter(world, at, ray.dx, ray.dz, emit, by);
     }
   });
 }
@@ -94,6 +97,7 @@ export function shootGlass(
 /** Une explosion souffle les vitres alentour */
 export function blastGlass(
   world: World,
+  by: Fighter,
   { x, y, z }: { x: number; y: number; z: number },
   reach: number,
   emit: Emit,
@@ -102,7 +106,7 @@ export function blastGlass(
     const [dx, dy, dz] = [pane.x - x, pane.y - y, pane.z - z];
     const far = Math.hypot(dx, dy, dz);
     if (far <= reach) {
-      shatter(world, at, dx / (far || 1), dz / (far || 1), emit);
+      shatter(world, at, dx / (far || 1), dz / (far || 1), emit, by);
     }
   });
 }
@@ -113,7 +117,8 @@ export function crossGlass(world: World, emit: Emit): void {
     if (pane.broken || pane.firm) {
       return;
     }
-    for (const { alive, body } of world.fighters) {
+    for (const one of world.fighters) {
+      const { alive, body } = one;
       const [dx, dz] = [body.x - pane.x, body.z - pane.z];
       const [out, side] = pane.along === "x" ? [dz, dx] : [dx, dz];
       if (
@@ -124,7 +129,7 @@ export function crossGlass(world: World, emit: Emit): void {
         body.y + TALL > pane.y - pane.high / 2
       ) {
         const far = Math.hypot(body.vx, body.vz) || 1;
-        shatter(world, at, body.vx / far, body.vz / far, emit);
+        shatter(world, at, body.vx / far, body.vz / far, emit, one);
         return;
       }
     }

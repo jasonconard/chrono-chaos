@@ -35,6 +35,22 @@ describe("stepWorld", () => {
     expect(world.downs).toBe(1);
   });
 
+  it("fait « clic » une fois par pression, chargeur vide", () => {
+    const { world, events, go } = setup(range);
+    const clicks = () => events.filter(({ type }) => type === "click").length;
+    world.me.weapon.ammo = 0;
+    go({ fire: true }, 10);
+    expect(clicks()).toBe(1);
+    go({});
+    go({ fire: true });
+    expect(clicks()).toBe(2);
+    world.me.weapon.reloading = 0;
+    world.me.weapon.ammo = 6;
+    go({});
+    go({ fire: true });
+    expect(clicks()).toBe(2);
+  });
+
   it("signale l'endroit touché quand on tire à côté", () => {
     const { world, events, go } = setup(range);
     go({ fire: true, pitch: -0.5 });

@@ -162,4 +162,157 @@ describe("succès de fin de partie", () => {
       expect(readAwards(bad, world)).toEqual([]);
     }
   });
+
+  describe("les douze du 27 décembre", () => {
+    const best = ({ tally }: ReturnType<typeof setup>, id: string) =>
+      tally.leaders().find(({ feat }) => feat === id);
+    const told = (all: ReturnType<typeof setup>, id: string) => {
+      const award = best(all, id);
+      return award && [award.who, tell(award, all.world).line];
+    };
+
+    it("Rancunier : abattre le dernier qui l'a eu, une fois par chute", () => {
+      const all = setup();
+      const { me, rosa, bill, kill } = all;
+      kill(rosa, me);
+      kill(me, bill);
+      kill(me, rosa);
+      kill(me, rosa);
+      expect(best(all, "grudge")).toBeUndefined();
+      kill(rosa, me);
+      kill(me, rosa);
+      expect(told(all, "grudge")).toEqual([
+        me.id,
+        "A rendu la monnaie de sa pièce 2 fois",
+      ]);
+    });
+
+    it("Miraculé : abattre avec presque plus de santé", () => {
+      const all = setup();
+      const { me, rosa, kill } = all;
+      me.health = 10;
+      kill(me, rosa);
+      expect(best(all, "miracle")).toBeUndefined();
+      me.health = 9;
+      kill(me, rosa);
+      expect(told(all, "miracle")![0]).toBe(me.id);
+    });
+
+    it("Tueur de roi : abattre qui mène seul", () => {
+      const all = setup();
+      const { me, rosa, bill, kill } = all;
+      kill(me, bill);
+      kill(rosa, bill);
+      // (à égalité, personne ne mène)
+      kill(me, rosa);
+      expect(best(all, "kingslayer")).toBeUndefined();
+      kill(rosa, me);
+      kill(rosa, bill);
+      kill(rosa, bill);
+      kill(me, rosa);
+      kill(me, rosa);
+      expect(best(all, "kingslayer")).toMatchObject({ who: me.id, a: 2 });
+    });
+
+    it("À sec, compté par la partie", () => {
+      const all = setup();
+      const { me, hear } = all;
+      for (let i = 0; i < 20; i++) {
+        hear({ type: "click", by: me });
+      }
+      expect(told(all, "dry")![0]).toBe(me.id);
+    });
+
+    it("Gravité 1, moi 0 : les chutes, pas les noyades", () => {
+      const all = setup();
+      const { me, rosa, hear } = all;
+      hear({ type: "plunge", who: me, by: null });
+      hear({ type: "plunge", who: me, by: rosa });
+      hear({ type: "plunge", who: rosa, by: null, wet: true });
+      hear({ type: "plunge", who: rosa, by: null, wet: true });
+      hear({ type: "plunge", who: rosa, by: null, wet: true });
+      expect(told(all, "gravity")).toEqual([
+        me.id,
+        "2 chutes dans le vide, sans parachute",
+      ]);
+    });
+
+    it("Feu de paille : à peine revenu, déjà reparti", () => {
+      const all = setup();
+      const { me, rosa, hear, kill, wait } = all;
+      wait(1);
+      // (le tout début de la partie n'est pas un retour)
+      kill(rosa, me);
+      expect(best(all, "flash")).toBeUndefined();
+      hear({ type: "respawn", who: me });
+      wait(3);
+      kill(rosa, me);
+      expect(told(all, "flash")).toEqual([
+        me.id,
+        "Retombé 3 s après son retour",
+      ]);
+    });
+
+    it("Touche-à-tout et Fidèle : une foule d'armes, ou une seule", () => {
+      const all = setup();
+      const { me, rosa, shoot } = all;
+      for (const def of Object.values(ARMS).slice(0, 5)) {
+        rosa.weapon = { ...rosa.weapon, def };
+        shoot(rosa, null);
+      }
+      for (let i = 0; i < 60; i++) {
+        shoot(me, null);
+      }
+      expect(best(all, "dabbler")).toMatchObject({ who: rosa.id, a: 5 });
+      expect(best(all, "faithful")).toMatchObject({ who: me.id, a: 60 });
+    });
+
+    it("Toréador : une roulade juste avant", () => {
+      const all = setup();
+      const { me, rosa, kill, wait } = all;
+      const roll = () => {
+        me.body.stance.mode = "roll";
+        wait(0.1);
+        me.body.stance.mode = "stand";
+      };
+      roll();
+      wait(4);
+      kill(me, rosa);
+      roll();
+      kill(me, rosa);
+      expect(best(all, "matador")).toBeUndefined();
+      roll();
+      kill(me, rosa);
+      expect(best(all, "matador")).toMatchObject({ who: me.id, a: 2 });
+    });
+
+    it("Vandale : objets et vitres, à qui les a cassés", () => {
+      const all = setup();
+      const { me, hear } = all;
+      for (let at = 0; at < 10; at++) {
+        hear({ type: "smash", at, dx: 0, dz: 1, by: me });
+        hear({ type: "shatter", at, dx: 0, dz: 1, by: me });
+        hear({ type: "smash", at, dx: 0, dz: 1 });
+      }
+      expect(best(all, "vandal")).toMatchObject({ who: me.id, a: 20 });
+    });
+
+    it("Ami des chats, et pas artificier", () => {
+      const all = setup();
+      const { world, me, hear } = all;
+      hurt(world, me, me, "torso", "L", 5, hear, "cat");
+      expect(told(all, "cats")![0]).toBe(me.id);
+      expect(best(all, "clumsy")).toBeUndefined();
+    });
+
+    it("Glouton : soins, armures et bonus", () => {
+      const all = setup();
+      const { me, hear } = all;
+      for (let i = 0; i < 3; i++) {
+        hear({ type: "kit", who: me, at: 0 });
+        hear({ type: "boost", who: me, at: 0 });
+      }
+      expect(best(all, "glutton")).toMatchObject({ who: me.id, a: 6 });
+    });
+  });
 });

@@ -13,7 +13,7 @@ Ce qui est terminé et validé, sorti du [backlog](../backlog.md). Le détail es
 - Bonus à ramasser : dégâts doublés, vitesse, invisible, tir rapide
 - Halo rouge et souffle quand la santé est basse, sifflement des balles proches, éclaboussement des tirs, viseur qui respire
 - Enjamber rambardes et fenêtres ; franchir les obstacles bas en avançant (55 cm) ; tête touchable au-dessus d'un abri
-- Ralenti du dernier coup, succès de fin de partie, mode gore au choix
+- Ralenti du dernier coup, 33 succès de fin de partie, mode gore au choix
 - Freeze à la mort supprimé ; huit mises en scène de sa propre mort, validées le 27 décembre 2026
 - Qui a eu qui, en phrases drôles ; grosses annonces en zoom
 

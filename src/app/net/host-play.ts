@@ -41,7 +41,7 @@ const REACH = 3;
 /** Ce qu'un invité annonce */
 const WORKS = new Set<unknown>(["switch", "leaf", "warp", "fling"]);
 const CLAIMS = new Set<unknown>([
-  ...["shot", "reload", "loose", "strike", "door", "touch"],
+  ...["shot", "reload", "click", "loose", "strike", "door", "touch"],
   ...WORKS,
 ]);
 
@@ -210,6 +210,8 @@ export class HostPlay implements Play {
         // (son chargeur, compté ici pour savoir ce qu'il peut ramasser)
         refill(fighter.weapon);
         emit({ type: "reload", by: fighter });
+      } else if (claim[0] === "click") {
+        emit({ type: "click", by: fighter });
       } else if (claim[0] === "door") {
         this.door(guest, claim, emit);
       } else if (WORKS.has(claim[0])) {
@@ -324,7 +326,7 @@ export class HostPlay implements Play {
     // (ni le lustre, ni le piège, ni une mine ne tombent chez personne sans l'hôte)
     // (et une porte finit comme l'hôte l'a laissée, même poussée à deux)
     const told = [
-      ...["hurt", "snap", "mine", "boom", "plunge", "door"],
+      ...["hurt", "snap", "mine", "boom", "plunge", "door", "shatter"],
       ...["spring", "free", "switch", "infect", "claw"],
     ];
     const mine = "by" in event && !told.includes(event.type);
