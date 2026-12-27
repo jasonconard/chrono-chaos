@@ -6,6 +6,7 @@ import { Lattice } from "./lattice";
 import { hangs } from "./lots";
 import { objectOf } from "./objects";
 import { inWall } from "./obstacles";
+import type { Box } from "./shapes";
 import { placed } from "./thing-box";
 
 const PLENTY = 200_000;
@@ -134,7 +135,10 @@ describe("meubler Bourbon Alley", () => {
             continue;
           }
           const name = `${thing.piece}, ${dress}, graine ${seed}`;
-          expect(inWall(lattice, placed(box, thing), 0), name).toBe(false);
+          const [x0, y0, z0, x1, y1, z1] = placed(box, thing);
+          // (un bidon adossé peut toucher le mur)
+          const core = [x0 + 0.03, y0, z0 + 0.03, x1 - 0.03, y1, z1 - 0.03];
+          expect(inWall(lattice, core as unknown as Box, 0), name).toBe(false);
           seen++;
         }
       }

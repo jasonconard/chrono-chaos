@@ -30,6 +30,33 @@ const placed = (dress: string, more: Partial<Hall> = {}) =>
   );
 
 describe("les habillages de la villa", () => {
+  it("le bord d'un plancher prend les boiseries de la salle, dehors la pierre", () => {
+    const pieces = placePieces(
+      new Lattice({
+        ...{ version: 1, name: "essai", spawns: [], arms: [] },
+        ground: { x: 0, z: 0, w: 24, d: 24 },
+        halls: [
+          { x: 6, z: 6, w: 10, d: 8, dress: "manor/hall", tall: 2 },
+          {
+            ...{ x: 6, z: 14, w: 10, d: 3, dress: "manor/hall" },
+            walls: { n: "none" },
+          },
+          {
+            ...{ x: 6, z: 14, w: 10, d: 3, dress: "manor/hall", level: 1 },
+            walls: { n: "rail" },
+          },
+        ],
+      } satisfies Blueprint),
+    );
+    const rims = pieces.filter(({ piece }) => piece === "rive");
+    const { crown, band } = DRESSES["manor/hall"]!.paints;
+    expect(crown).not.toEqual(band);
+    expect(rims.length).toBeGreaterThan(5);
+    expect(new Set(rims.map(({ dress }) => dress!.paints.band))).toEqual(
+      new Set([crown]),
+    );
+  });
+
   it("ont tous leur nom, leur univers et des matières de leur planche", () => {
     const all = [
       ...Object.entries(VILLA_DRESSES),

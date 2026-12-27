@@ -343,7 +343,10 @@ export class Shooting {
     }
     this.reactions =
       reactive.length > 0
-        ? new ReactionsShow(reactive, { sounds, effects, ear }, glow)
+        ? new ReactionsShow(
+            ...([reactive, { sounds, effects, ear }, glow] as const),
+            world.room.blocks,
+          )
         : null;
     if (this.reactions) {
       stage.scene.add(this.reactions.root);
@@ -1743,6 +1746,9 @@ export class Shooting {
     const slow = dt * (landed ? SLOW : 0.03);
     this.effects.update(slow);
     this.gore?.update(slow);
+    // (les feuilles en l'air et les figurants ralentissent avec le reste)
+    this.reactions?.update(slow);
+    this.extras?.update(slow, this.stage.camera);
     if (landed) {
       const fallen = this.troupe.actor(blow.who);
       fallen?.perform(false, slow);

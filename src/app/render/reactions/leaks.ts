@@ -7,6 +7,7 @@ import {
   Vector3,
 } from "three/webgpu";
 import type { Reactive } from "../../craft/reactions";
+import { type Cage, FREE, keep, nowhere } from "./cage";
 import { Pool } from "./pool";
 import type { Hurt, Reaction } from "./reaction";
 
@@ -45,6 +46,7 @@ interface Jet {
   readonly drops: readonly Drop[];
   /** Le sol où elle tombe (m) */
   floor: number;
+  cage: Cage;
   /** Son rang, et ce qu'il reste avant de le refaire entendre (s) */
   at: number;
   hush: number;
@@ -75,7 +77,7 @@ export class Leaks implements Reaction {
   private readonly jets: readonly Jet[] = Array.from({ length: JETS }, () => ({
     ...{ hole: new Vector3(), out: new Vector3(), pool: new Vector3() },
     ...{ light: new Color(), at: 0, floor: 0, left: 0, since: 0, next: 0 },
-    ...{ hush: 0, wide: 0, dry: 0 },
+    ...{ hush: 0, wide: 0, dry: 0, cage: FREE },
     drops: Array.from({ length: DROPS }, () => ({
       ...{ at: new Vector3(), speed: new Vector3(), live: false },
     })),
@@ -88,6 +90,7 @@ export class Leaks implements Reaction {
   constructor(
     private readonly all: readonly Reactive[],
     private readonly onFlow: (at: number, force: number) => void,
+    private readonly walls = nowhere,
   ) {
     this.root.add(this.drops.mesh, this.pools.mesh);
   }
@@ -108,6 +111,7 @@ export class Leaks implements Reaction {
     // (percée par le dessus, elle coule quand même sur le côté)
     jet.out.set(nx, Math.min(0.2, ny), nz).normalize();
     jet.light.copy(light);
+    jet.cage = this.walls(x + nx * 0.05, y, z + nz * 0.05);
     const floor = this.all[at]!.y;
     Object.assign(jet, { at, floor, left: LEAK, since: 0, hush: 0 });
     this.pools.tint(k, this.color.copy(WATER[2]!).multiply(light));
@@ -175,6 +179,7 @@ export class Leaks implements Reaction {
       }
       drop.speed.y -= GRAVITY * dt;
       drop.at.addScaledVector(drop.speed, dt);
+      keep(drop.at, drop.speed, jet.cage);
       if (drop.at.y <= jet.floor + 0.01) {
         this.land(jet, drop);
         this.drops.hide(k * DROPS + i);

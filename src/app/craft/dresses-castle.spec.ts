@@ -100,6 +100,23 @@ describe("les habillages du château", () => {
     ]);
   });
 
+  it("à l'écurie, une ouverture ne coupe pas de croix de charpente", () => {
+    const walls = placed("castle/stable").filter(({ piece }) =>
+      /^(mur|facade)/.test(piece),
+    );
+    const cells = (pierced: boolean) =>
+      new Set(
+        walls
+          .filter(({ piece }) => piece.includes("-") === pierced)
+          .map(({ piece, dress }) => {
+            const slot = piece.startsWith("mur") ? "high" : "siding";
+            return dress!.paints[slot]![0];
+          }),
+      );
+    expect(cells(false)).toEqual(new Set(["castle/timber"]));
+    expect(cells(true)).toEqual(new Set(["castle/stucco"]));
+  });
+
   it("sur une terrasse, on marche sur des dalles : ni paille, ni damier", () => {
     const floors = (dress: string, level: number) =>
       placed(dress, { top: "terrace" })

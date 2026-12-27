@@ -6,6 +6,7 @@ import {
   Vector3,
 } from "three/webgpu";
 import { type Reactive, outOf } from "../../craft/reactions";
+import { type Cage, FREE, keep, nowhere } from "./cage";
 import { Pool } from "./pool";
 import type { Hurt, Reaction } from "./reaction";
 
@@ -34,6 +35,7 @@ interface Sheet {
   phase: number;
   turn: number;
   live: boolean;
+  cage: Cage;
 }
 
 /** Les photocopieuses touchées : une dizaine de feuilles giclent, planent et retombent */
@@ -49,6 +51,7 @@ export class FlyingSheets implements Reaction {
     () => ({
       ...{ at: new Vector3(), speed: new Vector3(), light: new Color() },
       ...{ wait: 0, lying: 0, floor: 0, phase: 0, turn: 0, live: false },
+      cage: FREE,
     }),
   );
   /** Ce qu'il reste à chaque objet avant de pouvoir recommencer (s) */
@@ -56,7 +59,10 @@ export class FlyingSheets implements Reaction {
   private readonly color = new Color();
   private batch = 0;
 
-  constructor(private readonly all: readonly Reactive[]) {
+  constructor(
+    private readonly all: readonly Reactive[],
+    private readonly walls = nowhere,
+  ) {
     this.busy = new Float32Array(all.length);
     this.root.add(this.pool.mesh);
   }
@@ -68,6 +74,7 @@ export class FlyingSheets implements Reaction {
     this.busy[at] = SHEETS * EVERY + 0.6;
     const one = this.all[at]!;
     const [x0, , , x1, y1, z1] = one.boxes[0]!;
+    let cage: Cage | null = null;
     const from = this.batch * SHEETS;
     this.batch = (this.batch + 1) % BATCHES;
     for (let i = 0; i < SHEETS; i++) {
@@ -78,6 +85,9 @@ export class FlyingSheets implements Reaction {
       const ahead = outOf(one, [side + (random() - 0.5) * 1.3, y1, z1 + 1]);
       const push = 0.9 + random() * 0.9;
       sheet.at.set(exit.x, exit.y, exit.z);
+      // (les dix sortent du même endroit)
+      cage ??= this.walls(exit.x, exit.y + 0.05, exit.z);
+      sheet.cage = cage;
       sheet.speed.set(
         ...([(ahead.x - exit.x) * push, 2.6 + random() * 1.3] as const),
         (ahead.z - exit.z) * push,
@@ -143,6 +153,7 @@ export class FlyingSheets implements Reaction {
       at.x += (speed.x + sway * Math.cos(sheet.turn)) * dt;
       at.y += speed.y * dt;
       at.z += (speed.z - sway * Math.sin(sheet.turn)) * dt;
+      keep(at, speed, sheet.cage);
     }
     const tilt = down ? 0 : Math.sin(sheet.phase) * 0.75;
     pose.position.copy(at);

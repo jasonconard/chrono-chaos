@@ -468,3 +468,35 @@ export function onRoof(dress: Dress): Dress {
   }
   return made;
 }
+
+const lined = new WeakMap<Dress, Dress>();
+/** Le même habillage, au bord d'un plancher vu d'une salle : la corniche des murs, pas le bandeau de la façade */
+export function indoors(dress: Dress): Dress {
+  const band = dress.paints.crown;
+  let made = lined.get(dress);
+  if (!made) {
+    made = { ...dress, paints: { ...dress.paints, ...(band && { band }) } };
+    lined.set(dress, made);
+  }
+  return made;
+}
+
+/** Ce qu'une ouverture couperait en deux, et ce qu'on voit autour d'elle à la place */
+const CROSSED: Readonly<Record<string, string>> = {
+  "castle/timber": "castle/stucco",
+};
+const plainer = new WeakMap<Dress, Dress>();
+/** Le même habillage, autour d'une porte ou d'une fenêtre : pas de croix de charpente coupée */
+export function pierced(dress: Dress): Dress {
+  let made = plainer.get(dress);
+  if (!made) {
+    const paints = Object.entries(dress.paints);
+    const cut = paints.some(([, [cell]]) => CROSSED[cell]);
+    const calm = paints.map(([slot, [cell, tint]]) => [
+      ...([slot, [CROSSED[cell] ?? cell, tint]] as const),
+    ]);
+    made = cut ? { ...dress, paints: Object.fromEntries(calm) } : dress;
+    plainer.set(dress, made);
+  }
+  return made;
+}

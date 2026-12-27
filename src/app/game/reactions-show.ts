@@ -6,6 +6,7 @@ import { type Reactive, type ReactionKind, touched } from "../craft/reactions";
 import { disposeTree } from "../render/dispose";
 import type { Effects } from "../render/effects";
 import { Bits, RECIPES } from "../render/reactions/bits";
+import { type Walls, wallsOf } from "../render/reactions/cage";
 import { DeadScreens } from "../render/reactions/dead-screens";
 import { FlyingSheets } from "../render/reactions/flying-sheets";
 import { Leaks } from "../render/reactions/leaks";
@@ -13,6 +14,7 @@ import { lightIn } from "../render/reactions/light";
 import type { Reaction } from "../render/reactions/reaction";
 import { Rings } from "../render/reactions/rings";
 import type { Glow } from "../render/works/matter";
+import type { Block } from "../sim/room";
 import type { ShotHit } from "../sim/trace";
 
 type Point = { readonly x: number; readonly y: number; readonly z: number };
@@ -26,10 +28,10 @@ interface Stagehands {
 
 type Loose = keyof typeof RECIPES;
 /** Tout ce qui s'éparpille : une sorte d'objets, une recette */
-const bitsOf = (all: readonly Reactive[]) =>
+const bitsOf = (all: readonly Reactive[], walls: Walls) =>
   Object.fromEntries(
     (Object.keys(RECIPES) as Loose[]).map((kind) => [
-      ...[kind, new Bits(all, RECIPES[kind])],
+      ...[kind, new Bits(all, RECIPES[kind], walls)],
     ]),
   ) as Record<Loose, Bits>;
 
@@ -52,13 +54,19 @@ export class ReactionsShow {
     private readonly all: readonly Reactive[],
     private readonly hands: Stagehands,
     private readonly glow?: Glow,
+    blocks: readonly Block[] = [],
   ) {
+    const walls = wallsOf(blocks);
     this.views = {
       screen: new DeadScreens(all),
-      leak: new Leaks(all, (at, force) => this.play(at, "leak", force * 0.8)),
-      sheets: new FlyingSheets(all),
+      leak: new Leaks(
+        all,
+        (at, force) => this.play(at, "leak", force * 0.8),
+        walls,
+      ),
+      sheets: new FlyingSheets(all, walls),
       ring: new Rings(all, (at) => this.play(at, "ring", 0.9)),
-      ...bitsOf(all),
+      ...bitsOf(all, walls),
     };
     this.list = Object.values(this.views);
     for (const { root } of this.list) {

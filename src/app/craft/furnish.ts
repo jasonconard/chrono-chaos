@@ -284,8 +284,8 @@ const PLAIN = new Set([
   ...DIM,
 ]);
 
-/** Les univers où un tapis ne passe pas sous un mur : ceux d'avant gardent leurs salles */
-const NEAT: ReadonlySet<Era> = new Set(["manor", "alley", "planet"]);
+/** Dans un lot, un sac adossé peut toucher le mur, d'autant (m) */
+const BRUSH = 0.03;
 
 /** Une salle qu'on meuble, et tout ce qui y est déjà */
 class Room {
@@ -592,8 +592,10 @@ class Room {
     let [best, least]: [LotSettled | null, number] = [null, Infinity];
     let good = 0;
     for (const spot of this.shuffled(spots).slice(0, TRIES.lots)) {
-      const made = lotAt(this.lattice, lot, { ...spot, level }, spot.side);
-      const { things, refused, rect } = made;
+      const whole = lotAt(this.lattice, lot, { ...spot, level }, spot.side);
+      const { refused, rect } = whole;
+      const things = whole.things.filter((one) => !this.sinks(one, BRUSH));
+      const made = { ...whole, things };
       if (
         refused ||
         this.taken.some((one) => crosses(one, rect)) ||
@@ -661,12 +663,7 @@ class Room {
           thing.x > x && thing.x < x + w && thing.z > z && thing.z < z + d,
       );
       const inLot = under && spec.hold === "floor";
-      // (on marche sur un tapis : rien d'autre ne l'arrête au mur)
-      const cut =
-        spec.hold === "floor" &&
-        NEAT.has(eraIn(this.dress)) &&
-        inWall(this.lattice, boxOf(thing), this.hall.level);
-      if (refused || lost || inLot || cut) {
+      if (refused || lost || inLot || this.sinks(thing)) {
         continue;
       }
       // (un bureau vient avec son ordinateur : ils se poussent ensemble)
@@ -678,6 +675,16 @@ class Room {
       }
     }
     return false;
+  }
+
+  /** Un tapis ou un sac entré dans un mur : on marche dessus, rien d'autre ne l'y arrête */
+  private sinks(thing: Thing, by = 0): boolean {
+    if (objectOf(thing.piece)!.hold !== "floor" || SHAPES[thing.piece]) {
+      return false;
+    }
+    const [x0, y0, z0, x1, y1, z1] = boxOf(thing);
+    const box: Box = [x0 + by, y0, z0 + by, x1 - by, y1, z1 - by];
+    return inWall(this.lattice, box, this.hall.level);
   }
 
   /** Tout près d'un mur au hasard ; d'un angle pour ce qui s'y range */

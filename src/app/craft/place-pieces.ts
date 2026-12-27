@@ -28,7 +28,7 @@ import {
 } from "./build-room";
 import { DROP, GONE, LOW, rawOf } from "./caps";
 import { hatchOf, leavesOf } from "./doors";
-import { type Dress, dressOf, onRoof } from "./dresses";
+import { type Dress, dressOf, indoors, onRoof, pierced } from "./dresses";
 import { LAMPS } from "./lamps";
 import { ceilingIn, heldBy, placeHouses, toppedOut } from "./place-houses";
 import {
@@ -599,7 +599,7 @@ class Placer {
           lattice.roofed(level, ti, tj),
         );
         const above = lattice.edge(level + 1, axis, i, j);
-        place("rive", dress, {
+        place("rive", this.outdoors(mine) ? dress : indoors(dress), {
           ...{ clip, scale: walled(above.kind) ? PROUD : undefined },
         });
       }
@@ -707,7 +707,8 @@ class Placer {
       ...{ wall: "", door: "-porte", swing: "-porte", arch: "-arche" },
       ...{ window: "-fenetre", glass: "-vitre", curtain: "-baie" },
     };
-    const dress = dressOf(owner);
+    const whole = dressOf(owner);
+    const dress = kind === "wall" ? whole : pierced(whole);
     // (posée sur un plateau, une salle du premier touche le sol)
     const more = { clip, raised: level > 0 && mine?.hall !== GROUND };
     place((out ? "facade" : "mur") + names[kind], dress, more);
@@ -812,7 +813,11 @@ class Placer {
       const { turn } = QUARTERS[(roofs.indexOf(true) + 2) % 4]!;
       const above = around(lattice, level + 1, i, j);
       const under = above.some(({ edge }) => walled(edge.kind));
-      this.put("rive-angle", i, y, j, turn, this.near(level, i, j), {
+      const inside = QUARTERS.some(
+        ({ dx, dz }) => !this.outdoors(lattice.cell(level, i + dx, j + dz)),
+      );
+      const edge = this.near(level, i, j);
+      this.put("rive-angle", i, y, j, turn, inside ? indoors(edge) : edge, {
         scale: under ? [PROUD[2], 1, PROUD[2]] : undefined,
       });
     }

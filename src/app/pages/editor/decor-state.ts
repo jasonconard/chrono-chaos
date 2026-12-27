@@ -77,6 +77,8 @@ const SNAPPED: Readonly<Record<Exclude<Snap, null>, string>> = {
 };
 /** Un appui sur « Tourner » : un quart pour un meuble, un huitième pour le reste (degrés) */
 const EIGHTH = 45;
+/** Reposé aussi près de son ancienne place, un objet y retourne (m) */
+const HOME = 0.3;
 /** Sous le plafond (m) */
 const SLAB = 0.4;
 
@@ -131,6 +133,11 @@ export class DecorState {
       ...{ magnet: this.magnet(), turn, lift, look },
       scale: from ? this.state.plan().things?.[from.at]?.scale : undefined,
     });
+    // (un meuble d'origine est parfois plus près d'un mur que l'aimant ne l'accepte)
+    const home = refused && this.homeOf(one);
+    if (home) {
+      return { things: [home], refused: null, snap: null, guide: null };
+    }
     const written = text ? { ...thing, text } : thing;
     return { things: [written], refused, snap, guide };
   });
@@ -173,6 +180,17 @@ export class DecorState {
       guide: guide && { ...guide, level: this.floor() },
     };
   });
+
+  /** L'objet qu'on déplace, tel qu'il était, tant que le doigt ne l'a presque pas bougé */
+  private homeOf({ from, middle, turn }: Carried): Thing | null {
+    const old = from && this.state.plan().things?.[from.at];
+    const same =
+      old &&
+      from.level === this.floor() &&
+      turn === (old.turn ?? 0) &&
+      Math.hypot(middle.x - old.x, middle.z - old.z) < HOME;
+    return same ? old : null;
+  }
 
   /** L'étage du sol où est ce qu'on tient */
   private floor(): number {

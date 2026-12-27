@@ -14,6 +14,7 @@ import {
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { STOREY } from "../../craft/blueprint";
 import { type Reactive, outOf } from "../../craft/reactions";
+import { type Cage, FREE, keep, nowhere } from "./cage";
 import { Pool } from "./pool";
 import type { Hurt, Reaction } from "./reaction";
 
@@ -259,6 +260,7 @@ interface Bit {
   floor: number;
   phase: number;
   turn: number;
+  cage: Cage;
 }
 
 /** De petites choses qui s'échappent des objets d'une sorte, puis s'effacent */
@@ -275,6 +277,7 @@ export class Bits implements Reaction {
   constructor(
     private readonly all: readonly Reactive[],
     private readonly recipe: Recipe,
+    private readonly walls = nowhere,
   ) {
     const { shape, count, clear, tones } = recipe;
     this.pool = new Pool(
@@ -292,6 +295,7 @@ export class Bits implements Reaction {
     this.bits = Array.from({ length: count * BATCHES }, () => ({
       ...{ at: new Vector3(), speed: new Vector3(), light: new Color() },
       ...{ wait: 0, age: -1, floor: 0, phase: 0, turn: 0 },
+      cage: FREE,
     }));
     this.root.add(this.pool.mesh);
   }
@@ -306,6 +310,7 @@ export class Bits implements Reaction {
     const one = this.all[at]!;
     // (accroché au mur ou posé sur une table, tout tombe jusqu'au plancher de l'étage)
     const floor = Math.floor((one.y + 0.05) / STOREY) * STOREY + 0.03;
+    let cage = FREE;
     const first = this.batch * count;
     this.batch = (this.batch + 1) % BATCHES;
     for (let i = 0; i < count; i++) {
@@ -323,6 +328,11 @@ export class Bits implements Reaction {
       );
       bit.light.copy(hurt.light);
       bit.floor = floor;
+      // (parti du milieu de l'objet, il est encore dedans)
+      if (i === 0 && from !== "middle") {
+        cage = this.walls(x + hurt.nx * 0.05, y + 0.05, z + hurt.nz * 0.05);
+      }
+      bit.cage = cage;
       Object.assign(bit, { wait: i * every, age: 0, phase: random() * 6 });
       bit.turn = count === 1 ? (one.turn * Math.PI) / 180 : random() * 6;
       this.pool.hide(first + i);
@@ -390,6 +400,7 @@ export class Bits implements Reaction {
       at.x += (speed.x + sway * Math.cos(bit.phase)) * dt;
       at.y += speed.y * dt;
       at.z += (speed.z + sway * Math.sin(bit.phase * 0.7)) * dt;
+      keep(at, speed, bit.cage);
     }
     const { pose } = this.pool;
     const roll = spins && !down ? bit.phase * 1.7 : 0;

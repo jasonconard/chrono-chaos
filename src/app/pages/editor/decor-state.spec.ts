@@ -1,5 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import type { Blueprint } from "../../craft/blueprint";
+import { HOUSES } from "../../craft/house-list";
+import { addHouse } from "../../craft/houses";
 import { objectOf } from "../../craft/objects";
 import { MemoryShelf, SHELF } from "../../game/map-shelf";
 import { DecorState } from "./decor-state";
@@ -66,6 +68,34 @@ describe("les objets dans l'éditeur", () => {
     expect(state.level()).toBe(0);
     expect(state.picked()).toEqual({ kind: "thing", at: 0 });
     expect(state.plan().things).toEqual([table]);
+  });
+
+  it("laisse chaque meuble d'un bâtiment du jeu revenir pile à sa place", async () => {
+    const { state, decor } = await open();
+    const stuck = HOUSES.flatMap(({ id, w, d }) => {
+      const empty = { ...PLAN, halls: [], things: [] };
+      const [x, z] = [Math.floor(20 - w / 2), Math.floor(20 - d / 2)];
+      const plan = addHouse(empty, { id, x, z });
+      state.commit({ plan, picked: null });
+      return (plan.things ?? []).flatMap((thing, at) => {
+        state.level.set(thing.level ?? 0);
+        state.choose({ kind: "thing", at });
+        decor.lift();
+        decor.aim(thing.x + 0.1, thing.z);
+        const { refused } = decor.landed()!;
+        decor.cancel();
+        return refused ? [`${id} ${thing.piece} : ${refused}`] : [];
+      });
+    });
+    expect(stuck).toEqual([]);
+  }, 60_000);
+
+  it("ne revient pas à sa place si on l'emmène plus loin", async () => {
+    const { state, decor } = await open({ things: [table] });
+    state.choose({ kind: "thing", at: 0 });
+    decor.lift();
+    decor.aim(-8, 10);
+    expect(decor.landed()!.refused).toBe("outside");
   });
 
   it("déplace l'objet choisi, qui le reste", async () => {

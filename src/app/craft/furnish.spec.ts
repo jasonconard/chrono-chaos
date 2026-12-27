@@ -10,12 +10,12 @@ import { Lattice } from "./lattice";
 import { hangs } from "./lots";
 import { MODULES, passagesOf } from "./modules";
 import { objectOf } from "./objects";
-import { blockedBy } from "./obstacles";
+import { blockedBy, inWall } from "./obstacles";
 import { CONCESSION } from "./sample-large";
 import { RELAIS } from "./sample-medium";
 import { GUSTAVE } from "./sample-small";
-import { SHAPES } from "./shapes";
-import { overlaps, solidsOf } from "./thing-box";
+import { type Box, SHAPES } from "./shapes";
+import { overlaps, placed, solidsOf } from "./thing-box";
 import { ridersOf } from "./things";
 
 const PLENTY = 200_000;
@@ -290,6 +290,27 @@ describe("meubler", () => {
         things.filter(({ x, z }) => x < 4 || x > 14 || z < 4 || z > 12),
       ).toEqual([]);
     }
+  });
+
+  it("un tapis ne passe jamais sous un mur, dans aucun univers", () => {
+    const through: string[] = [];
+    for (const dress of Object.keys(DRESSES)) {
+      for (let seed = 1; seed <= 12; seed++) {
+        const plan = furnish(room({ dress }), 0, seed, PLENTY);
+        const lattice = new Lattice(plan);
+        for (const thing of plan.things!) {
+          const { hold, box } = objectOf(thing.piece)!;
+          const flat = hold === "floor" && !SHAPES[thing.piece];
+          const [x0, y0, z0, x1, y1, z1] = placed(box, thing);
+          // (un sac adossé peut toucher le mur)
+          const core = [x0 + 0.03, y0, z0 + 0.03, x1 - 0.03, y1, z1 - 0.03];
+          if (flat && inWall(lattice, core as unknown as Box, 0)) {
+            through.push(`${dress} ${seed} ${thing.piece}`);
+          }
+        }
+      }
+    }
+    expect(through).toEqual([]);
   });
 
   it("garde ce qui est là, et le chemin d'une porte à l'autre", () => {

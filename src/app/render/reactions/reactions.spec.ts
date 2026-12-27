@@ -16,6 +16,7 @@ import { LEAK, Leaks } from "./leaks";
 import type { Hurt } from "./reaction";
 import { RINGS, Rings } from "./rings";
 import { Bits, RECIPES, type Recipe } from "./bits";
+import { wallsOf } from "./cage";
 
 const DT = 1 / 60;
 const one = (more: Partial<Reactive> = {}): Reactive => ({
@@ -315,4 +316,42 @@ it("tout est préparé d'avance : une réaction ne crée ni maillage ni matière
       expect(child.frustumCulled).toBe(false);
     }
   }
+});
+
+describe("un mur tout près", () => {
+  // (à 60 cm devant l'objet, et jusqu'au plafond)
+  const wall = { look: "wall", min: [-3, 0, 1], max: [3, 3.8, 1.35] } as const;
+  const walls = wallsOf([wall]);
+  const farthest = (what: {
+    root: { children: unknown[] };
+    update(dt: number): void;
+  }) => {
+    let far = -Infinity;
+    for (let t = 0; t < 3; t += DT) {
+      what.update(DT);
+      for (const { at } of seen(pools(what.root)[0]!)) {
+        far = Math.max(far, at.z);
+      }
+    }
+    return far;
+  };
+
+  it("les feuilles ne le traversent pas", () => {
+    const open = new FlyingSheets([one()]);
+    open.start(0, HURT);
+    expect(farthest(open)).toBeGreaterThan(1.35);
+    const shut = new FlyingSheets([one()], walls);
+    shut.start(0, HURT);
+    expect(farthest(shut)).toBeLessThan(1);
+  });
+
+  it("ni les gouttes, ni les boulons", () => {
+    const tap = { ...HURT, z: 0.8 };
+    const leak = new Leaks([one()], () => undefined, walls);
+    leak.start(0, tap);
+    expect(farthest(leak)).toBeLessThan(1);
+    const bolts = new Bits([one()], RECIPES.clang, walls);
+    bolts.start(0, HURT);
+    expect(farthest(bolts)).toBeLessThan(1);
+  });
 });
