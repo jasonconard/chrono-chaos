@@ -37,6 +37,8 @@ export interface SolidSheet extends Partial<
   Pick<FaceSheet, "bouche" | "tete" | "peau">
 > {
   readonly gestes: Gestes;
+  /** Les paupières en coque, qui se referment autour d'un globe */
+  readonly paupieres?: readonly number[];
 }
 
 /** Les déplacements de tous les sommets, un tableau par mouvement (MOVES) */
@@ -56,6 +58,88 @@ export function movesOf(
     return all;
   });
 }
+
+/**
+ * De combien tournent les normales quand ces sommets ont bougé : sans cela, une paupière
+ * fermée garde l'éclairage de l'œil ouvert, et paraît froissée
+ */
+export function turned(
+  mesh: BufferGeometry,
+  shift: Float32Array,
+  lids: readonly number[],
+): Float32Array {
+  const place = mesh.attributes["position"]!;
+  const normal = mesh.attributes["normal"]!;
+  const order = mesh.index!;
+  const by = new Float32Array(place.count * 3);
+  const at = (v: number, axis: number) =>
+    place.getComponent(v, axis) + shift[v * 3 + axis]!;
+  const shells = new Set(listed(lids));
+  const moved = (v: number) =>
+    shells.has(v) && !!(shift[v * 3] || shift[v * 3 + 1] || shift[v * 3 + 2]);
+  // (deux sommets au même endroit, de part et d'autre d'une couture, tournent ensemble)
+  const key = (v: number) =>
+    [0, 1, 2].map((axis) => Math.round(at(v, axis) * 2e3)).join();
+  const sums = new Map<string, number[]>();
+  const spots = new Set<number>();
+  for (let i = 0; i < order.count; i += 3) {
+    const [a, b, c] = [order.getX(i), order.getX(i + 1), order.getX(i + 2)];
+    if (!moved(a) && !moved(b) && !moved(c)) {
+      continue;
+    }
+    const [ux, uy, uz] = [0, 1, 2].map((k) => at(b, k) - at(a, k));
+    const [vx, vy, vz] = [0, 1, 2].map((k) => at(c, k) - at(a, k));
+    const face = [
+      uy! * vz! - uz! * vy!,
+      uz! * vx! - ux! * vz!,
+      ux! * vy! - uy! * vx!,
+    ];
+    for (const v of [a, b, c]) {
+      const sum = sums.get(key(v)) ?? [0, 0, 0];
+      face.forEach((part, k) => (sum[k]! += part));
+      sums.set(key(v), sum);
+      spots.add(v);
+    }
+  }
+  for (const v of spots) {
+    const sum = sums.get(key(v))!;
+    const long = Math.hypot(sum[0]!, sum[1]!, sum[2]!);
+    if (moved(v) && long > 0) {
+      for (let k = 0; k < 3; k++) {
+        by[v * 3 + k] = sum[k]! / long - normal.getComponent(v, k);
+      }
+    }
+  }
+  return by;
+}
+
+/**
+ * La couleur des paupières en pleine lumière (sRGB, de 0 à 255) : fermées, elles montrent
+ * aussi leur dessous, peint dans l'ombre. La moyenne de leur quart le plus clair
+ */
+export function lidTint(
+  mesh: BufferGeometry,
+  lids: readonly number[],
+  { data, width, height }: Picture,
+): readonly number[] {
+  const uv = mesh.attributes["uv"]!;
+  const spot = (part: number, size: number) =>
+    Math.min(size - 1, Math.max(0, Math.floor(part * size)));
+  const seen = listed(lids)
+    .map((v) => {
+      const row = spot(uv.getY(v), height);
+      const at = (row * width + spot(uv.getX(v), width)) * 4;
+      return [data[at]!, data[at + 1]!, data[at + 2]!];
+    })
+    .sort((a, b) => light(b) - light(a));
+  const best = seen.slice(0, Math.ceil(seen.length / 4));
+  return [0, 1, 2].map(
+    (k) => best.reduce((sum, one) => sum + one[k]!, 0) / best.length,
+  );
+}
+
+const light = (one: readonly number[]) =>
+  one.reduce((sum, part) => sum + part, 0);
 
 /** Loin de tout : ni œil ni sourcil dans le dessin */
 const NOWHERE = 9;
@@ -95,7 +179,7 @@ const ALIVE = { side: 0.078, under: 0.03, over: 0.028 } as const;
 /** Une bouche seule ne vit pas plus haut (m) */
 const LIPS = 0.045;
 
-function listed(runs: readonly number[]): number[] {
+export function listed(runs: readonly number[]): number[] {
   const all: number[] = [];
   for (let i = 0; i < runs.length; i += 2) {
     for (let k = 0; k < runs[i + 1]!; k++) {

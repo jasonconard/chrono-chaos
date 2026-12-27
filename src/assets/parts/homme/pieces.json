@@ -2115,8 +2115,8 @@
     "#3a5ab0",
     "#f0e4c8"
    ],
-   "triangles": 4000,
-   "octets": 279006,
+   "triangles": 3924,
+   "octets": 276404,
    "jambes": true
   },
   "tenue-annees60": {
@@ -2208,8 +2208,8 @@
     "#9a7a54",
     "#d8cdb4"
    ],
-   "triangles": 3474,
-   "octets": 237626
+   "triangles": 3714,
+   "octets": 245836
   },
   "corps": {
    "famille": "mains",
@@ -4501,8 +4501,8 @@
     "#eceae0",
     "#8aa6b4"
    ],
-   "triangles": 3470,
-   "octets": 233762
+   "triangles": 3694,
+   "octets": 240052
   },
   "tenue-sauveteur": {
    "famille": "tenue",
@@ -4536,8 +4536,8 @@
     "#7d8a52",
     "#5a4632"
    ],
-   "triangles": 3998,
-   "octets": 260538
+   "triangles": 4166,
+   "octets": 264738
   },
   "tenue-livreur": {
    "famille": "tenue",

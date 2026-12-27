@@ -4,9 +4,11 @@ import { DRAWN, MOVES, placeOf } from "./airs";
 import {
   type FaceSheet,
   flatten,
+  lidTint,
   mouthOnly,
   movesOf,
   paintFlat,
+  turned,
 } from "./flat-face";
 
 const COLUMNS = 21;
@@ -207,5 +209,52 @@ describe("mouthOnly", () => {
     expect(face.alive[row(1.677) * COLUMNS + 10]).toBe(1);
     expect(face.alive[row(1.75) * COLUMNS + 10]).toBe(0);
     expect(mouthOnly({ gestes: {} })).toBeNull();
+  });
+});
+
+describe("les paupières en coque", () => {
+  /** Deux triangles à plat, tournés vers le haut : le premier est une paupière */
+  function pair(): BufferGeometry {
+    const geometry = new BufferGeometry();
+    const set = (name: string, size: number, values: number[]) =>
+      geometry.setAttribute(
+        name,
+        new BufferAttribute(new Float32Array(values), size),
+      );
+    set("position", 3, [0, 0, 0, 0, 0, 1, 1, 0, 0, 3, 0, 0, 3, 0, 1, 4, 0, 0]);
+    set("normal", 3, [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
+    set("uv", 2, [0.1, 0.5, 0.3, 0.5, 0.6, 0.5, 0.9, 0.5, 0.9, 0.5, 0.9, 0.5]);
+    geometry.setIndex([0, 1, 2, 3, 4, 5]);
+    return geometry;
+  }
+
+  it("prennent la lumière là où elles se ferment", () => {
+    // (le premier triangle bascule : il regarde de côté)
+    const shift = new Float32Array(18);
+    shift.set([-1, 1, 0], 6);
+    shift.set([0, 1, 0], 9);
+    const by = turned(pair(), shift, [0, 3]);
+    for (const v of [0, 1, 2]) {
+      const [x, y, z] = [by[v * 3]!, by[v * 3 + 1]! + 1, by[v * 3 + 2]!];
+      // (seul ce qui bouge tourne)
+      expect(x).toBeCloseTo(v === 2 ? -1 : 0);
+      expect(y).toBeCloseTo(v === 2 ? 0 : 1);
+      expect(z).toBeCloseTo(0);
+    }
+    // (l'autre n'est pas une paupière)
+    expect([...by.slice(9)].every((part) => part === 0)).toBe(true);
+  });
+
+  it("se teintent de leur côté clair, pas de leur dessous", () => {
+    const data = new Uint8ClampedArray(
+      [
+        [20, 10, 0],
+        [40, 20, 0],
+        [200, 100, 50],
+        [255, 255, 255],
+      ].flatMap((one) => [...one, 255]),
+    );
+    const tint = lidTint(pair(), [0, 3], { data, width: 4, height: 1 });
+    expect(tint).toEqual([200, 100, 50]);
   });
 });

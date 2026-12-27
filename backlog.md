@@ -25,6 +25,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Radar | La portée surtout |
 | Balades des robots | Ils passent maintenant dans les coins calmes et sur les toits : les parties semblent-elles plus vivantes, ou trop dispersées ? |
 | Objets à casser | Séparés des meubles, à Trou-les-Mouches et dans les défis « Casse-tout » |
+| Personnages retouchés | Paupières fermées des robots et des animaux, longs manteaux du créateur accroupi et en roulade |
 | Fluidité et chargement | Les six cartes, surtout la Planète K à 9 bots (385 000 triangles pour 400 000 permis ; au pire 77 appels de dessin sur 100, en Zones) |
 | Vibrations du navigateur | Hors du mode silencieux |
 
@@ -48,8 +49,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
-| Tenues du créateur | Genou qui perce un peu les longs manteaux accroupi, tissu à la hanche en roulade, plis étirés à genoux |
-| Troupe | À l'arc, la ceinture de Berthe Rogaton traverse son tablier ; en course, deux petites taches au dos de la veste de Victoria |
+| Tenues du créateur | Une petite tache au genou du cache-poussière et de la blouse en marche accroupie ; de petits accrocs en roulade sur le manteau gothique homme, et à genoux sur trois robes homme |
 | Éditeur de cartes | [Liste par univers](docs/editeur-de-cartes.md#ce-qui-reste), rien de gênant |
 
 ## Idées gardées, sans date

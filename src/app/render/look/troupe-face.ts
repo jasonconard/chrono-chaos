@@ -10,18 +10,21 @@ import {
   type Texture,
 } from "three/webgpu";
 import type { CastId } from "../../sim/cast";
-import { airsOf, DRAWN, GROWN, type Traces } from "./airs";
+import { airsOf, DRAWN, GROWN, MOVES, type Traces } from "./airs";
 import {
   type FaceSheet,
   flatten,
+  lidTint,
+  listed,
   mouthOnly,
   movesOf,
   paintFlat,
+  turned,
   type Picture,
   type SolidSheet,
 } from "./flat-face";
 import { LiveFace, type Showing } from "./live-face";
-import { type Dials, dials, livingSkin } from "./skin";
+import { type Dials, dials, livingSkin, shutLids } from "./skin";
 
 type Sheet = FaceSheet | SolidSheet;
 type Sheets = Readonly<Partial<Record<CastId, Sheet>>>;
@@ -62,19 +65,40 @@ export function liven(root: Object3D, sheet: Sheet): Showing {
 function stir(mesh: SkinnedMesh, sheet: SolidSheet): LiveFace {
   const { geometry } = mesh;
   const flat = mouthOnly(sheet);
-  const knobs = flat ? unwrap(mesh, flat) : null;
+  const map = (mesh.material as MeshPhysicalMaterial).map!;
+  let knobs = flat ? unwrap(mesh, flat) : null;
   const painted = geometry.morphAttributes.position ?? [];
-  geometry.morphAttributes.position = movesOf(geometry, sheet.gestes).map(
-    (own, k) => {
-      const skin = painted[k]?.array;
-      return new BufferAttribute(
-        skin ? own.map((by, i) => by + skin[i]!) : own,
-        3,
-      );
-    },
-  );
+  const moves = movesOf(geometry, sheet.gestes);
+  geometry.morphAttributes.position = moves.map((own, k) => {
+    const skin = painted[k]?.array;
+    return new BufferAttribute(
+      skin ? own.map((by, i) => by + skin[i]!) : own,
+      3,
+    );
+  });
+  const lids = sheet.paupieres;
   geometry.morphTargetsRelative = true;
   mesh.updateMorphTargets();
+  if (lids) {
+    knobs ??= dials();
+    const still = new Float32Array(moves[0]!.length);
+    geometry.morphAttributes.normal = moves.map((own, k) => {
+      const lid = MOVES[k] === "lidL" || MOVES[k] === "lidR";
+      return new BufferAttribute(lid ? turned(geometry, own, lids) : still, 3);
+    });
+    const place = geometry.attributes["position"]!;
+    const sides = new Float32Array(place.count);
+    for (const v of listed(lids)) {
+      sides[v] = Math.sign(place.getX(v));
+    }
+    geometry.setAttribute("lid", new BufferAttribute(sides, 1));
+    const plain = mesh.material as MeshPhysicalMaterial;
+    const tint = lidTint(geometry, lids, pixelsOf(map));
+    mesh.material = shutLids(plain, tint, knobs);
+    if (mesh.material !== plain) {
+      plain.dispose();
+    }
+  }
   return new LiveFace(mesh.morphTargetInfluences!, knobs);
 }
 

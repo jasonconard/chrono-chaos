@@ -35,7 +35,7 @@ const TROUPE: Readonly<Partial<Record<CastId, readonly [number, number]>>> = {
   ...{ otto: [1.99, 5548], vinnie: [1.99, 4126], marlow: [2, 6455] },
   ...{ dahlia: [2.07, 8165], donato: [1.95, 6875], lucienne: [1.89, 5254] },
   ...{ eddie: [2.06, 4362], sunny: [1.98, 6448], johnny: [1.99, 5042] },
-  ...{ katya: [2.01, 5936], bruno: [1.92, 7119], victoria: [1.91, 7977] },
+  ...{ katya: [2.01, 5936], bruno: [1.92, 7119], victoria: [1.91, 7973] },
   ...{ kevin: [1.94, 6461], lenny: [2.01, 6938], hana: [1.69, 6496] },
   ...{ monica: [1.89, 9543], nyx: [1.9, 5838], rouille: [2.09, 5867] },
   ...{ grabuge: [1.99, 9529], xzirr: [2.16, 5140], vrac: [2.13, 6864] },

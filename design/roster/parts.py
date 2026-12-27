@@ -324,6 +324,24 @@ def hanches(l,part=.25):
         k=sst(-l,l,v.x); t=(1-sst(.815,.985,v.z))*(1-part*(1-abs(2*k-1))); return {'hips':1-t,'thigh.L':t*k,'thigh.R':t*(1-k)}
     return w
 wP=hanches(.060)
+def pans(l=.075,devant=.022):
+    """long manteau ouvert devant : le genou plie la ou plie celui de la jambe, et chaque pan de devant ne suit que sa cuisse ; tendu entre les deux, il rentrait dans le genou pose au sol. Le dos, lui, se tend (sur 2 l)"""
+    def w(v):
+        if v.z>1.03: return K.wT(v)
+        m=lerp(l,devant,sst(.03,-.09,v.y)); k=sst(-m,m,v.x); t=1-sst(.815,.985,v.z); g=1-sst(.48,.58,v.z); q={'hips':1-t,'thigh.L':t*k*(1-g),'thigh.R':t*(1-k)*(1-g),'shin.L':t*k*g,'shin.R':t*(1-k)*g}; return {n:x for n,x in q.items() if x>1e-3}
+    return w
+wM=pans()
+def genou(z,y,d=.034): return y-d*sst(.30,.43,z)*sst(.70,.58,z)*sst(.02,-.10,y)   # un peu d'aisance devant le genou
+def aisance(b,i0,d=.030):
+    """la meme aisance pour un manteau ouvert deja pose"""
+    for i in range(i0,len(b.v)): x,y,z=b.v[i]; q=y-genou(z,y,1.); b.v[i]=(x*(1+.10*q),y-d*q,z)
+PLIS=(.985,.945,.905,.865,.825,.605,.555,.505,.455)   # la ou le tissu plie : il lui faut les memes tours que la jambe, sinon il coupe droit et elle en sort
+def tours(rows,Z_=PLIS,ecart=.022):
+    """ajoute a un manteau les tours qui manquent aux hanches et aux genoux"""
+    r=sorted(rows); q=[i[0] for i in r]; L=list(r)
+    for z in Z_:
+        if q[0]<z<q[-1] and min(abs(z-i[0]) for i in L)>ecart: L.append((z,*(float(np.interp(z,q,[i[k] for i in r])) for k in range(1,len(r[0])))))
+    return sorted(L)
 def buste_commun(b,pid,rows,peau=None,w=None,fond=True):
     """le torse ; peau : hauteur ou l'habit s'arrete et ou la peau commence, jusqu'a l'anneau du cou"""
     z,a,c,y=COU; n=NR; e=lambda q:lerp(2.4,2.0,sst(1.47,z,q)); R=[ring((0,y_,z_),a_,c_,n,e=e(z_),ph=.5) for z_,a_,c_,y_ in rows if z_<z-.01]+[anneau_cou()]; k=len(R)-1 if peau is None else next(i for i,q in enumerate(rows) if q[0]>=peau); tube_ouvert(b,pid,R[:k+1],w or K.wT) if not fond else b.loft(pid,R[:k+1],w or K.wT,caps=(1,0))

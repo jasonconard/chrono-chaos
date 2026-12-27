@@ -23,10 +23,7 @@ def rangs(rows,Z_=(.945,.890,.835,.605,.530,.455)):
     for z in Z_:
         if min(q)<z<max(q) and min(abs(z-o) for o in q)>.028: L.append((z,*(float(np.interp(z,q if q[0]<q[-1] else q[::-1],[r[k] for r in (rows if q[0]<q[-1] else rows[::-1])])) for k in range(1,len(rows[0])))))
     return sorted(L,key=lambda r:r[0],reverse=q[0]>q[-1])
-def genou(z,y,d=.034): return y-d*sst(.30,.43,z)*sst(.70,.58,z)*sst(.02,-.10,y)   # un peu d'aisance devant le genou
-def aisance(b,i0,d=.030):
-    """la meme aisance pour un manteau ouvert deja pose"""
-    for i in range(i0,len(b.v)): x,y,z=b.v[i]; q=y-genou(z,y,1.); b.v[i]=(x*(1+.10*q),y-d*q,z)
+genou,aisance=P.genou,P.aisance
 def fourreau(b,z0):
     """sous une jupe, un tube d'etoffe autour de chaque cuisse : tapi, la jambe repliee traverse la jupe, et c'est lui qu'on voit au lieu de la peau"""
     I=lambda z,k:float(np.interp(z,[r[0] for r in JAMBE_][::-1],[r[k] for r in JAMBE_][::-1])); Z_=[.884]+[z for z in(.80,.70,.60,.530,.470) if z>z0+.03]+[z0]
@@ -38,8 +35,8 @@ def robe(b,pid,rows,n=26,wav=0.,k=8,plis=0.,e=2.,w=None,fond='fond',ourlet=None)
     def tour(z,a,c,y,i,d=0.): return [V(((a+d)*(1+wav*i*math.cos(k*t))*sp(math.sin(t),e)+plis*i*(1 if j%2 else -1)*math.sin(t),y-(c+d)*(1+wav*i*math.cos(k*t))*sp(math.cos(t),e)-plis*i*(1 if j%2 else -1)*math.cos(t),z+(ourlet(t)*i*i if ourlet else 0))) for j,t in enumerate(T_)]
     large=lambda z,p:V((p.x*(1+.05*(p.y-genou(z,p.y,1.))),genou(z,p.y),p.z)); G=[[large(r[0],p) for p in tour(*r,(H_-r[0])/(H_-B_))] for r in rows]; b.loft(pid,G,w,caps=(0,0))
     if fond: fourreau(b,B_+.05 if B_>.45 else .42)
-    if fond:   # l'envers de l'etoffe : 12 mm a l'interieur, memes tours et memes poids que le dehors, ferme au-dessus du genou
-        D_=lambda r,d:[large(r[0],p) for p in tour(*r,(H_-r[0])/(H_-B_),d)]; z,a,c,y=rows[-1]; L=[r for r in rows[-2::-1] if B_+.05<r[0]<max(.62,B_+.20)]; h=L[-1]
+    if fond:   # l'envers de l'etoffe : 12 mm a l'interieur, memes tours et memes poids que le dehors, ferme au-dessus du genou ; dans une traine, juste au-dessus de l'ourlet : pliee au genou, la doublure passait devant l'etoffe
+        D_=lambda r,d:[large(r[0],p) for p in tour(*r,(H_-r[0])/(H_-B_),d)]; z,a,c,y=rows[-1]; L=[r for r in rows[-2::-1] if B_+.05<r[0]<(B_+.20 if B_<.10 else max(.62,B_+.20))]; h=L[-1]
         b.loft(fond,[D_((z+.001,a,c,y),-.003),D_((z+.004,a,c,y),-.014),*[D_(r,-.018) for r in L],D_((h[0]+.004,h[1]*.45,h[2]*.45,h[3]),0)],w,caps=(0,1))
     def surface(z,t,d=0.):
         u=(t/(2*math.pi)*n-.5)%n; j=int(u); f=u-j; q=next((i for i in range(len(rows)-1) if rows[i+1][0]<=z),len(rows)-2); g=(rows[q][0]-z)/(rows[q][0]-rows[q+1][0]); L=lambda R:R[j]*(1-f)+R[(j+1)%n]*f; return L(G[q])*(1-g)+L(G[q+1])*g+V((math.sin(t),-math.cos(t),0))*d
@@ -348,11 +345,11 @@ def spatiale(b):   # Juno et le Colonel Comete : combinaison d'un seul tenant, c
     jambe(b,'coque',[(.236,.050,.060,.003),(.232,.0640,.0750,.003),(.18,.0610,.0740,.004),(.125,.0570,.0780,.004)]); b.shoe('coque','sombre',top=.150,k=1.06,heel=.042,toe=.268,tw=1.05,ankle=.054); f=lambda t,w,z0,z1:b.foot('',t,w,z0,z1); b.loft('bande',[f(.067,.0695,.020,.158),f(.095,.0715,.020,.149)],FT,'B',caps=(0,0))
 def peindre_spatiale(c):
     m=c.M('maille'); c.tissu('maille',pli=.10); br=bras_(c); q=np.where(br,c.tarm*30,c.z*26); c.mix(m,'2a303c',.60*(np.abs((q%1)-.5)<.13)); c.nue('peau'); k=c.M('coque'); c.mix(k,T('tissu1',.93),.6); f=k&~br&(c.z>1.0); L=lambda m_,d,w=.0019:c.line(m_,d,w,T('tissu1',.45),.75); L(f&(c.y<0),c.ax-.112); L(f&(c.z<1.5),c.z-1.262); L(k&(c.z<.85),(np.abs(lateral(c))-1.571)*.1); L(k&(c.z<.40)&(c.z>.22),c.z-.300); L(k&(c.z<.12),le_pied(c)-.175); c.mix(c.M('bande'),T('tissu2',1.4),.25*st(.4,.95,c.nz)); c.mix(k&(np.abs(lateral(c)*.11)<.012)&(c.z<.70)&(c.z>.655)&(c.y<0),T('tissu2'))
-CACHE=rangs([(.270,.304,.272,.016,26),(.45,.282,.254,.010,26),(.64,.258,.226,.004,25),(.82,.238,.204,.003,24),(.95,.212,.180,.000,22),(1.045,.192,.158,-.006,20),(1.13,.189,.154,-.009,19),(1.23,.198,.156,-.008,20),(1.33,.217,.162,-.002,22),(1.42,.224,.159,.008,26),(1.49,.201,.132,.016,34),(1.545,.125,.108,.012,46)],(.55,))
+CACHE=P.tours([(.270,.304,.272,.016,26),(.45,.282,.254,.010,26),(.64,.258,.226,.004,25),(.82,.238,.204,.003,24),(.95,.212,.180,.000,22),(1.045,.192,.158,-.006,20),(1.13,.189,.154,-.009,19),(1.23,.198,.156,-.008,20),(1.33,.217,.162,-.002,22),(1.42,.224,.159,.008,26),(1.49,.201,.132,.016,34),(1.545,.125,.108,.012,46)])
 def cache_poussiere(b):   # le Cow-boy : long manteau a pelerine, chemise, jean, foulard
     bas(b,'jean',[(.838,.102,.120,.003),(.785,.099,.114,.001),(.72,.093,.106,.0),(.62,.082,.095,-.002),(.565,.080,.092,-.005),(.52,.078,.090,-.006),(.47,.075,.087,.0),(.38,.076,.092,.006),(.27,.073,.087,.006),(.17,.073,.087,.004),(.118,.075,.090,.004),(.122,.060,.075,.004)],h=7); P.ceinture(b,'cuir',.158,.123,-.006); disc(b,'laiton',(0,-.138,1.026),(0,-1,0),((0,.028),(.007,.028),(.011,.020)),wT,m=10)
     P.buste_commun(b,'chemise',RENTRE[:2]+TORSE+[(1.525,.120,.098,.012),(1.548,.088,.084,.004)],1.548); F=devant(b); boutonner(b,'laiton',F,0,(1.11,1.18,1.25,1.32,1.39),.0062)
-    i=len(b.v); b.shell('manteau',CACHE,w=wR,n=23); aisance(b,i); E=devant(b)
+    i=len(b.v); b.shell('manteau',CACHE,w=P.wM,n=23); aisance(b,i,.046); E=devant(b)
     arcs(b,'manteau',[(1.240,.236,.180,-.004,24,336),(1.330,.244,.184,.000,25,335),(1.420,.242,.176,.010,28,332),(1.495,.216,.146,.018,36,324),(1.545,.138,.120,.013,48,312)],0,0,n=17,w=lambda v:wT(v) if abs(v.x)<.17 else {'chest':.55,'clavicle.L' if v.x>0 else 'clavicle.R':.45},th=.007)   # pelerine
     arcs(b,'col',[(1.535,.122,.108,.012),(1.572,.114,.108,.012),(1.600,.120,.116,.016),(1.565,.152,.138,.020),(1.548,.156,.142,.020)],50,310,n=13,w={'chest':.8,'neck':.2},th=.006)
     for x in(-1,1): plaque(b,'manteau',E,.150*x,.945,(.046,.005,.016),wR,.003)

@@ -53,8 +53,9 @@ def globes(cid):
         t=lambda j:math.pi*j/(n-1); m=n//2; r=R[0]; h=m-1 if n%2 else m-2; U_=(r[h]-r[n-1-h])/(2*math.cos(t(h)))   # un anneau = c + u cos t + w sin t, sauf la ou le bord le coupe
         W_=(r[m]-U_*math.cos(t(m))-r[h]+U_*math.cos(t(h)))/(math.sin(t(m))-math.sin(t(h))); F=[]
         if W_.z<0: return   # celle du bas reste en place
+        o=R[0][m]-U_*math.cos(t(m))-W_*math.sin(t(m)); q_=U_.cross(W_).normalized()   # les centres sont tous sur l'axe du regard, meme quand le bord coupe un petit anneau
         for r in R:
-            k=(r[0]-r[-1]).dot(U_)/(2*U_.length_squared); u=U_*k; w=W_*k; c=r[m]-u*math.cos(t(m))-w*math.sin(t(m)); F+=[c+u*math.cos(p)+w*math.sin(p) for p in((t(j)-math.pi/2)*1.985+math.pi/2 for j in range(n))]
+            k=(r[0]-r[-1]).dot(U_)/(2*U_.length_squared); u=U_*k; w=W_*k; c=o+q_*(r[m]-o).dot(q_); F+=[c+u*math.cos(p)+w*math.sin(p) for p in((t(j)-math.pi/2)*2+math.pi/2 for j in range(n))]
         g=[p for r in R for p in r]; assert max((V(b.v[i+j])-p).length for j,p in enumerate(g))<1e-5
         W.extend((i+j,F[j]-p) for j,p in enumerate(g))
     b.loft=loft; mod.build(b); b.loft=vrai; t=GE.Tete(b,morceaux(b)); t.axe=getattr(mod,'QG',(0,-1,0))
@@ -69,6 +70,7 @@ def globes(cid):
         if len({tuple(np.round(t.P[i],4)) for i in D.values()})<.9*seuls: print('GESTE PERDU',cid,air,seuls,len(D)); return None
         o[air]=dict(sommets=suites(D),ecarts=[round(x*k_*1e4) for i in sorted(D) for x in(g[D[i]][0],g[D[i]][2],-g[D[i]][1])])
     r=dict(gestes=o)
+    if W: r['paupieres']=suites(places({i for i,_ in W}))   # les coques elles-memes, sans les cils
     if cid in GE.BOUCHES: m,tete,q=GE.bouche(cid,t); r.update(bouche=m,tete=[*tete,k_],peau=suites(places(set(q))))
     print('GESTES',cid,{k:len(g['ecarts'])//3 for k,g in o.items()},'peau',sum(r.get('peau',[])[1::2])); return r
 def morceaux(b):

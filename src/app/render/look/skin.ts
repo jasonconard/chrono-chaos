@@ -1,7 +1,9 @@
 import {
+  Color,
   type MeshPhysicalMaterial,
   MeshPhysicalNodeMaterial,
   type Node,
+  SRGBColorSpace,
   type Texture,
 } from "three/webgpu";
 import {
@@ -141,6 +143,35 @@ export function livingSkin(
     return select(skin.x.greaterThan(0.5), living, still);
   })();
   return material;
+}
+
+/**
+ * Les paupières en coque prennent leur couleur moyenne en se fermant (attribut « lid » :
+ * -1 à gauche, 1 à droite) : leur dessous, peint sombre, vient alors devant l'œil
+ */
+export function shutLids(
+  from: MeshPhysicalMaterial,
+  [red = 0, green = 0, blue = 0]: readonly number[],
+  { lidL, lidR }: Dials,
+): MeshPhysicalMaterial {
+  const node = from as unknown as MeshPhysicalNodeMaterial;
+  const living = node.isNodeMaterial && node.colorNode;
+  const material = living ? node : new MeshPhysicalNodeMaterial();
+  if (!living) {
+    const { map, side, roughness, metalness, specularIntensity } = from;
+    material.setValues({ map, side, roughness, metalness, specularIntensity });
+  }
+  const bare = living
+    ? (living as Node<"vec3">)
+    : texture(from.map as Texture, uv()).rgb;
+  const lid = attribute<"float">("lid", "float");
+  const shut = lid.negate().max(0).mul(lidL).add(lid.max(0).mul(lidR));
+  const tint = new Color().setRGB(
+    ...([red / 255, green / 255, blue / 255] as const),
+    SRGBColorSpace,
+  );
+  material.colorNode = mix(bare, color(tint), smoothstep(0.2, 0.8, shut));
+  return material as unknown as MeshPhysicalMaterial;
 }
 
 /** Les courbes de l'œil (parts_visage.py), à `e` de son milieu, depuis sa hauteur */

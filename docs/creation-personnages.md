@@ -80,6 +80,7 @@ Une pièce garde le même **nom** d'un corps à l'autre : c'est lui qui fait la 
 - Fiches : `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/roster/visages.py -- <id>…`
 - Planche des expressions : `node design/roster/essai/troupe.mjs <dossier> <id>…`
 - Seize robots, animaux et aliens bougent des volumes : paupières, yeux qui roulent, bec, mandibules, volets, antennes. `design/roster/gestes.py` dit ce que chaque air déplace sur chaque tête ; `visages.py` l'écrit dans la même fiche
+- Une paupière fermée reprend la lumière et la couleur de son côté clair (`turned`, `lidTint`, `flat-face.ts`) : son dessous, peint sombre, passe alors devant l'œil. La fiche dit quels sommets (`paupieres`)
 - Six d'entre eux ont une bouche peinte (`BOUCHES`, `gestes.py`) : elle s'ouvre comme celle d'un humain
 - Un nouveau personnage de ce genre : une fonction à son nom dans `gestes.py`, son nom dans `GLOBES` ou `SANS_PAUPIERES` (`visages.py`). `troupe-face.spec.ts` refuse un personnage sans fiche
 - **Écrans :** `CastViewer` réunit les deux ; `shared/live-cast.component.ts` le montre dans un menu, avec l'image en secours.
