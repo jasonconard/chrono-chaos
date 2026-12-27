@@ -21,6 +21,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Façons de courir | Les douze, sur les personnages et dans le créateur (Attitude, tout en bas) : trop, pas assez ? |
 | Bonus à ramasser | Les quatre sortes : durée, force, places ; l'invisible sur un vrai écran ; le son. Règle « Bonus » en Arcade |
 | Douze nouveaux succès | Leurs minimums, réglés sur des parties entre robots ([liste](docs/succes.md)) |
+| Profil | Changer son nom : le clavier du téléphone ne doit pas cacher le champ. Chiffres et records justes après une partie |
 | Radar | La portée surtout |
 | Objets à casser | Séparés des meubles, à Trou-les-Mouches et dans les défis « Casse-tout » |
 | Fluidité et chargement | Les six cartes, surtout la Planète K à 9 bots (385 000 triangles pour 400 000 permis ; au pire 77 appels de dessin sur 100, en Zones) |
@@ -31,8 +32,8 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Sujet | À regarder |
 | --- | --- |
 | Deux vrais appareils, à la même version | Tous les modes sauf Survie (validé), les bonus, les règles et les armes choisies par l'hôte ([plan](docs/plans/2026-12-26-modes-en-ligne.md)) |
-| Handicap | Chacun le sien, vu dans le salon et senti en partie |
-| Titres et succès du profil | Chacun voit le titre de l'autre dans le salon ; après une partie, l'invité retrouve ses victimes et ses succès dans son profil |
+| Handicap | Réglé d'un seul côté, puis des deux : vu dans le salon et senti en partie |
+| Titres et succès du profil | Chacun choisit un titre (il faut d'abord un succès) et voit celui de l'autre dans le salon ; après une partie, l'invité retrouve ses victimes et ses succès dans son profil |
 | Tourelle en ligne | S'asseoir, tirer, se lever, y mourir |
 | Cartes créées | Du téléphone à l'ordinateur, puis par WhatsApp |
 | Trois ou quatre joueurs | En 4G ou 5G, et sur l'iPad |
