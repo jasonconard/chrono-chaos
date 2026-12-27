@@ -110,6 +110,10 @@ return {
       : [["Idle", { turn: 25 }], ["Low", { turn: 40 }], ["Run", { at: 1.3, turn: 50 }]].flatMap(([clip, shot]) => SHAPES.slice(-2).map(([label, shape]) => ({ design: 0, wear, shape, clip, label: `${name(tenue)}, ${label}`, ...shot })));
   }), poses?.length ?? 6, 300, 480]])),
   // chaque tenue de près, de face puis de dos, cheveux longs et chaussures tour à tour, puis avec un chapeau
+  // La foulée ordinaire, puis celle de cour, à quatre instants
+  tenuesFoulee: [of("tenue").flatMap((id) => [undefined, "cour"].flatMap((gait) => [0, 1, 2, 3].map((i) => ({ design: 0, wear: { tenue: id }, clip: "RunAim", gait, at: 1.2 + i * 0.15, turn: 35, label: `${name(id)}, ${gait ?? "ordinaire"} ${i}` })))), 8, 300, 480],
+  // Pareil pour la troupe : foulee cast=victoria,monica
+  foulee: [(only.cast ?? []).flatMap((cast) => [undefined, ...(only.gait ?? ["cour"])].flatMap((gait) => [0, 1, 2, 3].map((i) => ({ design: 0, cast: join(here, `../../../src/assets/cast/${cast}.glb`), clip: "RunAim", gait, at: 1.2 + i * 0.15, turn: i % 2 ? 215 : 35, label: `${cast}, ${gait ?? "ordinaire"} ${i}` })))), 8, 300, 480],
   tenuesPres: [of("tenue").flatMap((tenue, i) => {
     const turn = (slot, k) => of(slot)[k % of(slot).length];
     const long = ["longue", "raide", "nattes", "tresse", "criniere", "bouclee"].map((hair) => `coiffure-${hair}`).filter((id) => of("coiffure").includes(id));

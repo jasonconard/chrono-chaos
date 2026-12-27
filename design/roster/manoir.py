@@ -82,7 +82,10 @@ def coiffe(b,tissu='coiffe',noeud='coiffe',recul=0,lien=False):
             t=math.radians(-98+196*j/(n-1)); k=math.cos(t*.86); w=(.010 if j%2 else -.004)*(z>.05); q=e*(.25+.75*k); r.append(V((( .0885+q)*math.sin(t),HY+.030-(.098+q*.6)*math.cos(t)*.80-h*k,1.858+(z+w)*max(.10,k)-.030*(1-k))))
         R.append(r)
     b.loft(tissu,R+[R[0]],HD,caps=(0,0),closed=False)
-    for s in(-1,1): b.tube(noeud,[(s*.012,HY+.128-recul,1.850),(s*.030,HY+.150-recul,1.800),(s*.036,HY+.146-recul,1.725),(s*.050,HY+.150-recul*.6,1.660)],[(.012,.004),(.020,.004),(.022,.004),(.026,.003)],HD,n=6,up=X,e=3)
+    if lien:   # un noeud court : de longs rubans traverseraient un chignon bas ou des cheveux longs
+        for s in(-1,1): b.tube(noeud,[(s*.006,HY+.128-recul,1.853),(s*.030,HY+.138-recul,1.866),(s*.058,HY+.126-recul,1.866),(s*.064,HY+.120-recul,1.850)],[(.005,.006),(.007,.018),(.007,.022),(.004,.015)],HD,n=6,up=Z,e=3)
+    else:
+        for s in(-1,1): b.tube(noeud,[(s*.012,HY+.128-recul,1.850),(s*.030,HY+.150-recul,1.800),(s*.036,HY+.146-recul,1.725),(s*.050,HY+.150-recul*.6,1.660)],[(.012,.004),(.020,.004),(.022,.004),(.026,.003)],HD,n=6,up=X,e=3)
     b.ball(noeud,(0,HY+.124-recul,1.852),.018,HD,n=8,m=4,sq=(1.3,.7,1))
     if lien: b.tube(noeud,lisse([(-.094,HY+.022,1.838),(-.088,HY+.060,1.846),(-.050,HY+.104,1.852),(0,HY+.122-recul*.3,1.853),(.050,HY+.104,1.852),(.088,HY+.060,1.846),(.094,HY+.022,1.838)],13),[(.004,.010)]*13,HD,n=4,up=Z,e=4)
 def paille(b,pid='paille',galon='galon',trou=True):

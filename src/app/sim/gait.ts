@@ -14,7 +14,10 @@ const RUNNERS: Readonly<Record<GaitId, readonly CastId[]>> = {
   gorille: ["grok", "sigrun", "grabuge"],
   patte: ["suaire", "compost", "canape", "rogaton"],
   savant: ["demesure", "girolle", "soupape"],
-  cour: ["melisande", "rosa", "ada", "margot", "hortense"],
+  cour: [
+    ...(["melisande", "rosa", "ada", "margot", "hortense"] as const),
+    ...(["victoria", "monica"] as const),
+  ],
   ninja: ["goro", "nyx", "katya"],
   danseur: ["johnny", "sunny", "eddie", "cabriole"],
   militaire: ["otto", "vrac", "thermidor", "tibere"],
@@ -28,16 +31,31 @@ const BY_CAST = new Map(
   GAITS.flatMap((gait) => RUNNERS[gait].map((cast) => [cast, gait] as const)),
 );
 
+/** Jusqu'aux pieds : une grande foulée ferait sortir la chaussure à travers l'étoffe */
+const LONG: ReadonlySet<string | undefined> = new Set([
+  ...["tenue-gothique-longue", "tenue-annees30", "tenue-princesse"],
+]);
+
+interface Clothed {
+  readonly gait?: GaitId;
+  readonly pieces?: { readonly tenue?: string };
+}
+
 interface Runner {
   readonly cast: CastId;
   readonly undead?: Undead | null;
-  readonly made?: { readonly look: { readonly gait?: GaitId } } | null;
+  readonly made?: { readonly look: Clothed } | null;
 }
+
+/** Celle d'un personnage créé qui n'en a pas choisi : sa robe décide */
+export const usualGait = ({ pieces }: Clothed): GaitId | null =>
+  LONG.has(pieces?.tenue) ? "cour" : null;
 
 /** Sa façon de courir ; un personnage créé a celle qu'on lui a choisie */
 export function gaitOf({ cast, made, undead }: Runner): GaitId | null {
   if (made) {
-    return made.look.gait ?? (undead === "zombie" ? "patte" : null);
+    const { look } = made;
+    return look.gait ?? (undead === "zombie" ? "patte" : usualGait(look));
   }
   return BY_CAST.get(cast) ?? null;
 }

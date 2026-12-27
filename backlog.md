@@ -46,12 +46,9 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
-| Tenues du créateur | Chaussure qui traverse les robes longues en course, genou qui perce les longs manteaux accroupi, tissu à la hanche en roulade, bottes et intérieur du short, plis étirés |
-| Tenues de la Planète K | Sacoche et plaques qui dépassent à genoux ; lacets des bottines et des rangers qui percent l'ourlet (tige à baisser sous un pantalon) |
-| Tenues de la Villa | Accroupi, doublure et tablier se croisent (Robe de service, Robe à pois : jupe à refaire) ; rubans de la coiffe à travers un chignon bas (variante à dessiner) ; bras de Berthe Rogaton à l'arc |
-| Coiffures des nouveaux | Mèche sous l'arrière du calot : calot à élargir ; rentrer les cheveux découvre le crâne |
-| Troupe | Les cuisses de Victoria percent sa jupe en course ; le pied de Monica effleure son volant |
-| Trou-les-Mouches | Les robots vont peu à l'épicerie |
+| Tenues du créateur | Genou qui perce un peu les longs manteaux accroupi, tissu à la hanche en roulade, plis étirés à genoux |
+| Troupe | À l'arc, la ceinture de Berthe Rogaton traverse son tablier ; en course, deux petites taches au dos de la veste de Victoria |
+| Trou-les-Mouches | Les robots vont peu à l'épicerie (0,4 % de leur temps). Essayés sans effet : une arme de plus dedans, et des promenades vers les armes et les soins. Les combats les arrêtent en route |
 | Éditeur de cartes | [Liste par univers](docs/editeur-de-cartes.md#ce-qui-reste) ; le plus gênant : une très grande carte dépasse le budget d'affichage |
 
 ## Idées gardées, sans date

@@ -16,6 +16,8 @@ import { type Made, Tailor } from "../../../src/app/render/look/tailor";
 import { isOnFace, piecesFor, type Tile } from "../../../src/app/render/look/catalog";
 import { type BodyId, isOptional, type Look, readLook, type Slot, SLOTS } from "../../../src/app/sim/look";
 
+import { learnGait } from "../../../src/app/render/gait-run";
+import type { GaitId } from "../../../src/app/sim/gait";
 import { Expression, type Face } from "../../../src/app/sim/expression";
 import type { EmotionId } from "../../../src/app/sim/idles";
 
@@ -25,6 +27,8 @@ export interface Shot {
   /** Un personnage de la troupe à la place, pour comparer */
   readonly cast?: string;
   readonly clip?: string;
+  /** Une façon de courir (sim/gait.ts), à la place de l'animation */
+  readonly gait?: GaitId;
   readonly once?: boolean;
   readonly at?: number;
   readonly turn?: number;
@@ -108,7 +112,10 @@ async function start() {
         );
     const { root } = view;
     const clip = shot.clip ?? "Idle";
-    if (shot.once) {
+    const gait = shot.gait && learnGait(view, shot.gait);
+    if (gait) {
+      view.play(gait.name);
+    } else if (shot.once) {
       view.act(clip);
     } else {
       view.play(clip);

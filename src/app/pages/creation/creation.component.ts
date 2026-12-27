@@ -27,7 +27,7 @@ import {
   putCreation,
 } from "../../game/creations";
 import { loadLoadout, saveLoadout } from "../../game/loadout";
-import type { GaitId } from "../../sim/gait";
+import { type GaitId, usualGait } from "../../sim/gait";
 import {
   type Draft,
   channelsOf,
@@ -382,7 +382,7 @@ export class CreationComponent {
   protected trot(gait: GaitId | null) {
     this.close.set(false);
     this.change({ look: trot(this.look()!, gait) });
-    this.stage()?.run(gait);
+    this.stage()?.run(gait ?? usualGait(this.look()!));
   }
 
   protected cheer(mood: Mood) {

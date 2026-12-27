@@ -11,22 +11,12 @@ wT=K.wT; COL={'chest':.7,'neck':.3}; rad=math.radians
 def sur(D,x,y,d): return D((x,y,1.60),d,(x*.92,y*.9+.001,1.30))   # pose sur l'epaule, vu du dessus
 
 # ================= outils =================
-def pan(b,pid,S,rows,m,n=28,d=.017,e=.024,k=.0,bas=.545):
-    """tablier pose sur une jupe de n points (rows : ses rangs) : 2m points devant, sur les memes sommets qu'elle, sinon la jupe repliee le traverse ; e : l envers passe sous la jupe, qui le cache ; bas : ourlet, mordu de k"""
-    R=[]; Z_=[1.045]+[r[0] for r in TH.rangs(rows) if bas+.02<r[0]<1.03]+[bas]; T_=[2*math.pi*(j+.5)/n for j in range(-m,m)]
-    cle=lambda p:(round(p[0],5),round(p[1],5),round(p[2],5)); sous={}   # chaque point prend les poids de la jupe juste dessous
-    for i,z in enumerate(Z_):
-        o=[S(z,t%(2*math.pi),d+.004*(i==len(Z_)-1)) for t in T_]; q=[S(z,t%(2*math.pi),d-e) for t in T_]
-        if i==len(Z_)-1:
-            for j in range(2*m): h=k*((j*3%5)/4-.5); o[j]=o[j]+Z*h; q[j]=q[j]+Z*h
-        for a,p_,t in zip(o,q,T_): sous[cle(a)]=sous[cle(p_)]=wR(S(a.z,t%(2*math.pi)))
-        R.append(o+q[::-1])
-    b.loft(pid,R,lambda v:sous.get(cle(v)) or wR(v))
-    # jupe et doublure reculent derriere le tablier, sinon elles le percent quand la cuisse se leve
-    a=2*math.pi*(m-1)/n
-    for i in {i for f,p in zip(b.f,b.p) if b.pids[p] in('robe','fond','dessous') for i in f}:
-        x,y,z=b.v[i]
-        if y<0 and abs(math.atan2(x,-y))<a: b.v[i]=(x,y+.024*sst(1.04,.96,z)*sst(bas+.02,bas+.07,z),z)
+def tablier(c,m,n=28,bas=.545,k=.0,col=T('tissu2'),jupe='robe'):
+    """tablier peint sur le devant d'une jupe de n points, large de 2m : une seconde epaisseur la traversait des qu'on plie les jambes. bas : ourlet, mordu de k ; rend sa surface"""
+    g=np.arctan2(c.x,-c.y); L=2*math.pi*(m-.5)/n; h=bas+k*(np.abs(((g/L*2.6+.3)%1)-.5)*2-.5)+.010*np.cos(g/L*math.pi)
+    r=c.M(jupe)&(c.y<0)&(c.z<1.062)&~bras_(c); d=np.minimum((L-np.abs(g))*.21,c.z-h); t=r&(d>0)
+    c.mix(r&(d>-.016)&(d<=0),T('tissu1',.45),.55*st(-.016,0,d)); c.mix(t,col); c.mix(t,fonce(col),.30*st(.45,.75,c.n1)); c.line(t,d-.010,.0016,fonce(col),.7); return t
+def fonce(col): return (col[0],col[1]*.62) if isinstance(col,tuple) else ''.join('%02x'%int(int(col[i:i+2],16)*.62) for i in(0,2,4))
 def bretelles(b,pid,D,l=.019,z=1.07): [ruban(b,pid,lisse([D((.100*x,-.3,1.360),.007),D((.114*x,-.12,1.43),.008),sur(D,.126*x,-.035,.007),sur(D,.126*x,.035,.007),D((.106*x,.10,1.45),.008),D((.078*x,.3,1.40),.008),D((.048*x,.3,1.26),.008),D((.022*x,.3,z),.010)],13),wT,l,.004) for x in(-1,1)]
 def noeud_dos(b,pid,c,k=1.0,bouts=.30):
     c=V(c)
@@ -56,13 +46,13 @@ def motif_pyjama(c,pid):
 # ================= Mademoiselle Suaire =================
 def gouvernante(b):   # robe noire, tablier amidonne, camee, trousseau de cles et plumeau
     buste_montant(b,'robe',[RENTRE[1],RENTRE[2]]+ROBE[1:5]); J=[(1.056,.164,.131,-.006),(1.00,.182,.148,-.004),(.90,.204,.174,.0),(.74,.224,.196,.003),(.55,.244,.218,.006),(.40,.260,.236,.008)]; s=robe(b,'robe',J,n=28)
-    pan(b,'blanc',s,J,5,k=.030); arcs(b,'blanc',[(1.055,.171,.138,-.006,-50,50),(1.19,.177,.139,-.009,-44,44),(1.29,.199,.148,-.004,-40,40),(1.375,.214,.154,.005,-36,36)],0,0,n=11,w=wT,th=.007); b.belt('blanc',1.052,.170,.137,h=.020,y=-.006,n=22,th=.010)
+    arcs(b,'blanc',[(1.055,.171,.138,-.006,-50,50),(1.19,.177,.139,-.009,-44,44),(1.29,.199,.148,-.004,-40,40),(1.375,.214,.154,.005,-36,36)],0,0,n=11,w=wT,th=.007); b.belt('blanc',1.052,.170,.137,h=.020,y=-.006,n=22,th=.010)
     D=draper(b); bretelles(b,'blanc',D); noeud_dos(b,'blanc',(0,.140,1.056)); bras_long(b,'robe','blanc')
     b.loft('blanc',[ring((0,y,z),a,c,16) for z,a,c,y in((1.556,.080,.082,-.001),(1.560,.0930,.0960,-.001),(1.604,.0790,.0850,-.013),(1.611,.0815,.0880,-.014),(1.607,.0670,.0730,-.014))],{'chest':.5,'neck':.5},caps=(0,0))
     disc(b,'laiton',(0,-.099,1.562),(0,-1,.2),((-.004,.0205),(.004,.0205),(.006,.0160)),COL,m=12); disc(b,'camee',(0,-.1035,1.563),(0,-1,.2),((-.002,.0160),(.004,.0145),(.006,.006)),COL,m=10)
     M.trousseau(b,s(1.030,rad(-40),.020),wR(V((-.12,-.1,.95))),n=(-.65,-1,0),k=1.4); M.plumeau(b,s(1.010,rad(112),.018),(.30,.26,1),wT(V((0,0,1.10))),k=.92)
 def peindre_gouvernante(c):
-    c.tissu('robe','blanc','fond',pli=.18); c.nue('peau'); k=c.M('blanc'); c.glow[k]=.16; c.line(k&(c.y<0)&(c.z<.90),np.abs(c.x)-.020,.0014,T('tissu2',.72),.6); c.mix(k&(c.z>.62)&(c.z<.640)&(c.y<0),T('tissu2',.80),.8); r=c.M('robe'); c.line(r&bras_(c),c.tarm-.430,.002,T('tissu1',1.8),.6)
+    c.tissu('robe','blanc','fond',pli=.18); c.nue('peau'); k=c.M('blanc')|tablier(c,5,k=.030); c.glow[k]=.16; c.line(k&(c.y<0)&(c.z<.90),np.abs(c.x)-.020,.0014,T('tissu2',.72),.6); c.mix(k&(c.z>.62)&(c.z<.640)&(c.y<0),T('tissu2',.80),.8); r=c.M('robe'); c.line(r&bras_(c),c.tarm-.430,.002,T('tissu1',1.8),.6)
     q=c.M('camee'); c.mix(q&(np.hypot(c.x,(c.z-1.565)*.8)<.007),'f0e4d6',.95)
 
 # ================= Pere Compost =================
@@ -109,7 +99,7 @@ def peindre_vernis(c): b,al,la=pied(c,'cuir'); c.mix(b,T('tissu1',3.4),.55*st(.7
 # ================= Berthe Rogaton =================
 def cuisiniere(b):   # robe a pois, tablier tache, collier de saucisses, louche et cuillere
     P.buste_commun(b,'robe',[RENTRE[1],RENTRE[2]]+EPAULE,1.548); J=[(1.056,.164,.131,-.006),(1.00,.190,.156,-.004),(.90,.216,.186,.0),(.74,.236,.208,.003),(.600,.250,.222,.005),(.500,.258,.230,.006)]; s=robe(b,'robe',J,n=28)
-    pan(b,'tablier',s,J,6,k=.026,bas=.590); arcs(b,'tablier',[(1.055,.171,.138,-.006,-56,56),(1.19,.182,.142,-.009,-48,48),(1.29,.202,.150,-.004,-42,42),(1.385,.217,.156,.005,-38,38)],0,0,n=11,w=wT,th=.007); b.belt('tablier',1.052,.170,.137,h=.020,y=-.006,n=22,th=.010)
+    arcs(b,'tablier',[(1.055,.171,.138,-.006,-56,56),(1.19,.182,.142,-.009,-48,48),(1.29,.202,.150,-.004,-42,42),(1.385,.217,.156,.005,-38,38)],0,0,n=11,w=wT,th=.007); b.belt('tablier',1.052,.170,.137,h=.020,y=-.006,n=22,th=.010)
     D=draper(b); bretelles(b,'tablier',D); noeud_dos(b,'tablier',(0,.140,1.056),1.,.20)
     b.arm('robe',[(-.08,.056,.052),(-.045,.108,.101),(.02,.122,.115),(.09,.114,.106),(.14,.098,.090),(.138,.074,.066)],caps=(1,0),n=12); b.arm('col',[(.124,.080,.072),(.126,.1010,.0930),(.156,.1010,.0930),(.158,.074,.066)],n=12); avant_bras(b,.10); b.arm('peau',[(.10,.076,.070),(.16,.073,.067),(.22,.060,.056),(.26,.054,.050)],n=10)
     b.loft('col',[[V((0,.006,1.556))+V((math.sin(t)*r*(1.04 if j%2 else .98),-math.cos(t)*r*.94*(1.04 if j%2 else .98),h)) for j,t in enumerate(2*math.pi*i/20 for i in range(20))] for r,h in((.082,.010),(.098,.014),(.140,-.022),(.138,-.030),(.096,.002))],CH,caps=(0,0))
@@ -118,7 +108,7 @@ def cuisiniere(b):   # robe a pois, tablier tache, collier de saucisses, louche 
     for i in range(10): t=rad(-128+256*i/9); u=math.cos(t); z=1.496-.150*max(0,u)**1.3+.020*(u<0)*-u; L.append(D((.24*math.sin(t),-.30*u+.02,z),.024,(0,0,z)))
     M.saucisses(b,L,{'chest':.9,'neck':.1})
 def peindre_cuisiniere(c):
-    c.tissu('robe','tablier','col','fond',pli=.18); c.nue('peau'); r=c.M('robe'); c.mix(r&(np.hypot((c.x*22+.5*(np.floor(c.z*22)%2))%1-.5,(c.z*22)%1-.5)<.17),T('tissu2'),.85); t=c.M('tablier')&(c.y<0)
+    c.tissu('robe','tablier','col','fond',pli=.18); c.nue('peau'); r=c.M('robe'); c.mix(r&(np.hypot((c.x*22+.5*(np.floor(c.z*22)%2))%1-.5,(c.z*22)%1-.5)<.17),T('tissu2'),.85); t=(c.M('tablier')&(c.y<0))|tablier(c,6,k=.026,bas=.590)
     for x0,z0,k,h in((.11,.86,.048,'8c3a30'),(-.09,.78,.036,'7a5a28'),(.03,.93,.028,'a8842c'),(-.13,.92,.028,'5c7a34'),(.05,1.24,.032,'8c3a30'),(-.06,1.18,.022,'7a5a28')): c.mix(t&(np.hypot(c.x-x0,(c.z-z0)*1.15)<k*(.55+.9*c.n2)),h,.72)
     cousu(c,t,c.x,c.z,[(-.115,1.32),(-.085,1.27),(-.09,1.20)],1.1,'tissu2'); g=c.M('saucisse'); c.mix(g,'e08a70',.6*st(.35,.95,c.nz))
 

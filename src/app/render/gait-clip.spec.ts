@@ -87,6 +87,21 @@ describe("les façons de courir", () => {
     expect(gaitOf({ ...made(), undead: "zombie" })).toBe("patte");
   });
 
+  it("raccourcit la foulée dans une robe longue, sauf si on en a choisi une autre", () => {
+    const wearing = (tenue: string, gait?: GaitId) => ({
+      cast: "victoria" as const,
+      made: { look: { pieces: { tenue }, ...(gait && { gait }) } },
+    });
+    expect(gaitOf(wearing("tenue-princesse"))).toBe("cour");
+    expect(gaitOf(wearing("tenue-annees30"))).toBe("cour");
+    expect(gaitOf(wearing("tenue-gothique-longue"))).toBe("cour");
+    expect(gaitOf(wearing("tenue-ecole-marin"))).toBeNull();
+    expect(gaitOf(wearing("tenue-princesse", "robot"))).toBe("robot");
+    expect(gaitOf({ ...wearing("tenue-princesse"), undead: "zombie" })).toBe(
+      "patte",
+    );
+  });
+
   it("n'est pas perturbé par la pose du moment", () => {
     const root = skeletonOf("barnabe");
     const calm = gaitClip(root, "ninja")!;
