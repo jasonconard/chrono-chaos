@@ -39,7 +39,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
-| Rien pour l'instant | |
+| Handicap, puis profil | Cadrés et dessinés ([plan](docs/plans/2026-12-27-handicap-profil.md)). Une seule version pour les deux |
 
 ## Petits défauts
 
@@ -55,5 +55,4 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Sujet | Détail |
 | --- | --- |
 | Mode Histoire | À cadrer |
-| Handicap, profil | Dans les maquettes, absents des menus tant qu'ils ne sont pas codés |
 | Plus de quatre joueurs | Le Worker accepte trois invités (`GUESTS`, `tools/worker/worker.js`). Aller plus loin demande de mesurer la connexion de l'hôte |
