@@ -9,7 +9,7 @@ import {
   type Where,
 } from "./blueprint";
 import { homeOf } from "./contents";
-import { DESK, computerOn } from "./desks";
+import { DESK, computerOn, mugOn } from "./desks";
 import { DRESSES } from "./dresses";
 import { roomOf } from "./gadget-room";
 import { LAMPS } from "./lamps";
@@ -77,11 +77,11 @@ const TOWN: Readonly<Record<string, string>> = {
 /** Pareil pour la tour, sans les « tower/ » */
 const TOWER: Readonly<Record<string, string>> = {
   office:
-    "bureau-poste classeurs poubelle-bureau cartons ramettes affiche bibliotheque extincteur parapluies",
-  open: "bureau-poste photocopieuse poubelle-bureau ramettes affiche fontaine-eau pointeuse cartons ballon",
+    "bureau-poste classeurs poubelle-bureau cartons ramettes affiche bibliotheque extincteur parapluies cadre",
+  open: "bureau-poste photocopieuse poubelle-bureau ramettes affiche fontaine-eau pointeuse cartons ballon cadre",
   meeting:
-    "bibliotheque affiche globe-bar maquette-tour poubelle-bureau cartons fontaine-eau",
-  boss: "bibliotheque buste-dore globe-bar trophee-truite telescope maquette-tour putting parapluies affiche",
+    "bibliotheque affiche globe-bar maquette-tour poubelle-bureau cartons fontaine-eau cadre",
+  boss: "bibliotheque buste-dore globe-bar trophee-truite telescope maquette-tour putting parapluies affiche cadre",
   lobby:
     "jardiniere canape-hall affiche buste-dore parapluies extincteur aquarium panneau-mouille maquette-tour",
   servers: "serveurs extincteur ramettes cartons pupitre cone",
@@ -666,9 +666,9 @@ class Room {
       if (refused || lost || inLot || this.sinks(thing)) {
         continue;
       }
-      // (un bureau vient avec son ordinateur : ils se poussent ensemble)
+      // (un bureau vient avec son ordinateur et un mug : ils se poussent ensemble)
       const crashed = spec.id === DESK && this.rng() < CRASHED;
-      const both = [thing, ...computerOn(thing, crashed)];
+      const both = [thing, ...computerOn(thing, crashed), ...mugOn(thing)];
       if (this.fits(both)) {
         this.add(both);
         return true;

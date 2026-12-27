@@ -55,6 +55,9 @@ export const LAMPS: Readonly<Record<string, LampSpec>> = {
   "tower/boule-facettes": {
     ...{ up: -0.3, color: [0.86, 0.72, 1], power: 1.3, reach: 7, hung: 0.44 },
   },
+  "tower/lampe-bureau": {
+    ...{ up: 0.32, color: [1, 0.82, 0.56], power: 0.8, reach: 4.5 },
+  },
   // Le château : du feu, et une potion
   "castle/torche": { up: -0.08, color: FLAME, power: 1.6, reach: 7.5 },
   "castle/lustre": { up: -0.4, color: FLAME, power: 2.7, reach: 10.5, hung: 0 },

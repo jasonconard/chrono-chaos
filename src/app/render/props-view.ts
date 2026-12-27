@@ -40,6 +40,8 @@ const DEBRIS: Record<PropKind, readonly string[]> = {
   bauble: ["#e0384a", "#ffd45a", "#5a9aff"],
   jug: ["#b5633c", "#d99a6a", "#7a3f26"],
   melon: ["#e0503f", "#3f7a3c", "#f2e2c0", "#e0503f"],
+  mug: ["#f4f0e6", "#c8402f", "#5a3420", "#f4f0e6"],
+  carafe: ["#dff2f8", "#7fc4e0", "#ffffff"],
 };
 /** Teintes tour à tour : des bouteilles et des boules toutes pareilles, ce serait triste */
 const BOTTLES = ["#4f9a5a", "#8a5a2a", "#7a2f3a", "#cfe8f0"] as const;
@@ -174,11 +176,34 @@ const melon = (): BufferGeometry[] => {
   );
 };
 
+/** Une tasse et son anse ; pleine, évidemment */
+const mug = (): BufferGeometry[] => {
+  const round = (radius: number, high: number, y: number) =>
+    tube(radius, radius, high, y, 8).scale(0.75, 1, 1).translate(-0.12, 0, 0);
+  return [
+    paint(round(0.46, 0.96, -0.02), "#f4f0e6"),
+    paint(round(0.49, 0.26, -0.06), "#c8402f"),
+    paint(round(0.38, 0.04, 0.48), "#5a3420"),
+    paint(box([0.08, 0.56, 0.2], [0.45, 0, 0]), "#f4f0e6"),
+    ...[-0.24, 0.24].map((y) =>
+      paint(box([0.22, 0.1, 0.2], [0.33, y, 0]), "#f4f0e6"),
+    ),
+  ];
+};
+
+/** Une carafe d'eau, à moitié pleine */
+const carafe = (): BufferGeometry[] => [
+  paint(tube(0.5, 0.42, 0.4, -0.3, 8), "#62b4d6", 0.12),
+  paint(tube(0.18, 0.5, 0.34, 0.07, 8), "#d2ecf4", 0.12),
+  paint(tube(0.18, 0.18, 0.18, 0.33, 8), "#d2ecf4", 0.12),
+  paint(tube(0.3, 0.2, 0.08, 0.46, 8), "#ffffff", 0.12),
+];
+
 const pick = (list: readonly string[], i: number) => list[i % list.length]!;
 /** Une bouteille garde sa teinte quand on en ajoute ou en retire une autre (éditeur) */
 const tintAt = ({ x, z }: Prop) => Math.abs(Math.round(x * 5 + z * 7));
 const SHAPES: Record<PropKind, (i: number, prop: Prop) => BufferGeometry[]> = {
-  ...{ screen, neon, plant, lamp, vase, jug, melon },
+  ...{ screen, neon, plant, lamp, vase, jug, melon, mug, carafe },
   bottle: (_, prop) => bottle(pick(BOTTLES, tintAt(prop))),
   bauble: (i) => bauble(pick(BAUBLES, i)),
   frame: (i) => frame(pick(PICTURES, i)),

@@ -5,6 +5,7 @@ import { PropsView } from "./props-view";
 const KINDS: readonly PropKind[] = [
   ...(["screen", "neon", "plant", "bottle"] as const),
   ...(["lamp", "vase", "frame", "bauble"] as const),
+  ...(["jug", "melon", "mug", "carafe"] as const),
 ];
 const spots: PropSpot[] = KINDS.map((kind, i) => ({
   ...{ kind, x: i * 2, y: 1, z: 0, size: [0.6, 0.4, 0.2] },

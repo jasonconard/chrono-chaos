@@ -179,8 +179,8 @@ def water(sc):
         a=len(V); P=[(r*math.cos(math.pi*k/6),r*math.sin(math.pi*k/6)) for k in range(12)]; V+=[(x,z,y) for x,z in P]; G.append(tuple(range(a,a+12))); U+=[c for x,z in P for c in((X+33+x*25)/1024,1-(Y+33-z*25)/sheet().HIGH)]
     me.from_pydata(V,[],G); me.uv_layers.new(name=o.data.uv_layers[0].name).data.foreach_set('uv',U); t=o.data.color_attributes[0]; c=me.color_attributes.new(t.name,t.data_type,t.domain); c.data.foreach_set('color',[1.0]*4*len(c.data)); me.materials.append(o.data.materials[0]); e=bpy.data.objects.new('eau',me); sc.collection.objects.link(e)
     bpy.ops.object.select_all(action='DESELECT'); e.select_set(True); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.join()
-import pancartes
-OWN+=pancartes.SIGNS['tower'].items()
+import fragiles,pancartes
+OWN+=[*pancartes.SIGNS['tower'].items(),*fragiles.TOWER.items()]
 def more(sc): [pancartes.made(sc,PRE+n,f,sheet()) for n,f in OWN]; straight(sc); water(sc)
 def pictures(sc):
     """celles de docs/images/decors/tower, en 128 px ; et la meme vue pour les objets faits ici"""

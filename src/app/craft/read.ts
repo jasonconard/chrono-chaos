@@ -79,6 +79,7 @@ const PARTS: readonly Part[] = ["walls", "floor", "ceiling", "facade"];
 const KINDS: Readonly<Record<PropKind, true>> = {
   ...{ screen: true, neon: true, plant: true, bottle: true, lamp: true },
   ...{ vase: true, frame: true, bauble: true, jug: true, melon: true },
+  ...{ mug: true, carafe: true },
 };
 
 /** Cette carte est abîmée, ou vient d'une version qu'on ne connaît pas */

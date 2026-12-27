@@ -6,6 +6,8 @@ interface Breakable {
   readonly kind: PropKind;
   /** Large, haut et profond (m), comme dans le kit */
   readonly size: PropSpot["size"];
+  /** Dans le kit, il a le dos au nord ; en jeu, un objet à 0 regarde le nord */
+  readonly about?: true;
 }
 
 /**
@@ -18,6 +20,13 @@ export const BREAKABLES: Readonly<Record<string, Breakable>> = {
   vase: { kind: "vase", size: [0.2, 0.42, 0.2] },
   lampe: { kind: "lamp", size: [0.26, 0.46, 0.26] },
   pasteque: { kind: "melon", size: [0.3, 0.28, 0.3] },
+  // Les bureaux (design/kit/fragiles.py)
+  "tower/ecran": { kind: "screen", size: [0.46, 0.42, 0.42], about: true },
+  "tower/mug": { kind: "mug", size: [0.16, 0.14, 0.12] },
+  "tower/plante": { kind: "plant", size: [0.34, 0.42, 0.34] },
+  "tower/lampe-bureau": { kind: "lamp", size: [0.28, 0.44, 0.28] },
+  "tower/carafe": { kind: "carafe", size: [0.14, 0.3, 0.14] },
+  "tower/cadre": { kind: "frame", size: [0.5, 0.4, 0.05], about: true },
 };
 
 export const breaks = ({ piece }: Pick<Thing, "piece">): boolean =>
@@ -31,14 +40,17 @@ function propOf(thing: Thing): PropSpot | null {
   if (!spec) {
     return null;
   }
-  const { x, z, y = 0, level = 0, turn = 0, scale = 1 } = thing;
+  const { x, z, y = 0, level = 0, scale = 1 } = thing;
+  const turn = degrees((thing.turn ?? 0) + (spec.about ? 180 : 0));
   const [w, h, d] = spec.size.map((side) => round(side * scale)) as [
     number,
     number,
     number,
   ];
+  // (en jeu, la taille suit les axes de la carte : de côté, la largeur est le long de z)
+  const aside = Math.round(turn / 90) % 2 === 1;
   return {
-    ...{ kind: spec.kind, x, z, size: [w, h, d] },
+    ...{ kind: spec.kind, x, z, size: aside ? [d, h, w] : [w, h, d] },
     y: round(level * STOREY + y + h / 2),
     ...(turn ? { turn: round((turn * Math.PI) / 180) } : {}),
   };
@@ -47,11 +59,13 @@ function propOf(thing: Thing): PropSpot | null {
 export const propsIn = ({ things = [] }: Blueprint): readonly PropSpot[] =>
   things.flatMap((thing) => propOf(thing) ?? []);
 
-/** Une chose à casser du jeu, rendue à l'éditeur ; nulle si le kit n'en a pas de telle */
+/** Celles des premières cartes : les autres univers n'en avaient pas */
+const FIRST = Object.entries(BREAKABLES).filter(([id]) => !id.includes("/"));
+
+/** Une chose à casser du jeu, rendue à l'éditeur ; nulle si le western n'en a pas de telle */
 export function thingFrom(prop: PropSpot): Thing | null {
   const { kind, x, y, z, size, turn = 0 } = prop;
-  const [piece, spec] =
-    Object.entries(BREAKABLES).find(([, one]) => one.kind === kind) ?? [];
+  const [piece, spec] = FIRST.find(([, one]) => one.kind === kind) ?? [];
   if (!piece || !spec) {
     return null;
   }

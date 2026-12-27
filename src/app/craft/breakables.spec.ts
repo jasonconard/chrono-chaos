@@ -19,7 +19,8 @@ describe("les objets qui se cassent", () => {
     "%s est dans le kit, à la taille où il se casse",
     (id, { size }) => {
       const { box, hold, family } = objectOf(id)!;
-      expect([hold, family]).toEqual(["top", "fragile"]);
+      expect(family).toBe("fragile");
+      expect(hold).toBe(id === "tower/cadre" ? "wall" : "top");
       expect(SHAPES[id]).toBeUndefined();
       size.forEach((side, k) => {
         expect(Math.abs(box[k + 3]! - box[k]! - side)).toBeLessThan(0.04);
@@ -71,6 +72,35 @@ describe("les objets qui se cassent", () => {
     expect(propsIn(plan(things)).map(thingFrom)).toEqual(things);
     const neon = { ...{ x: 1, y: 2, z: 3 }, size: [1, 1, 1] as const };
     expect(thingFrom({ ...neon, kind: "neon" })).toBeNull();
+  });
+
+  it("les bureaux ont les leurs, qui regardent du même côté qu'en jeu", () => {
+    const own = Object.keys(BREAKABLES).filter((id) => id.startsWith("tower/"));
+    expect(own).toHaveLength(6);
+    const things = [
+      { piece: "tower/ecran", x: 15, z: 15, y: 0.75 },
+      { piece: "tower/cadre", x: 10.2, z: 15, y: 1.5, turn: 90 },
+      { piece: "tower/mug", x: 15, z: 14, y: 0.75, turn: 40 },
+    ];
+    const [screen, frame, mug] = buildRoom(plan(things)).props!;
+    // (son dos est au nord, comme celui d'un ordinateur ; en jeu, 0 regarde le nord)
+    expect(screen).toMatchObject({ kind: "screen", y: 0.96 });
+    expect(screen!.turn).toBeCloseTo(Math.PI, 2);
+    // (au mur de l'ouest, il est large le long de z : la balle doit l'y trouver)
+    expect(frame).toMatchObject({ kind: "frame", size: [0.05, 0.4, 0.5] });
+    expect(frame!.turn).toBeCloseTo(Math.PI * 1.5, 2);
+    expect(mug).toMatchObject({ kind: "mug" });
+    expect(mug!.turn).toBeCloseTo((40 * Math.PI) / 180, 2);
+  });
+
+  it("restent dans la carte enregistrée ; une pièce inconnue s'en va seule", () => {
+    const known = Object.keys(BREAKABLES).map((piece, k) => ({
+      ...{ piece, x: 11 + k / 2, z: 15 },
+    }));
+    const things = [{ piece: "tower/licorne", x: 12, z: 12 }, ...known];
+    const read = readBlueprint(JSON.parse(JSON.stringify(plan(things))))!;
+    expect(read.things).toEqual(known);
+    expect(buildRoom(read).props).toHaveLength(known.length);
   });
 
   it("d'une vieille carte sont relus comme des objets", () => {

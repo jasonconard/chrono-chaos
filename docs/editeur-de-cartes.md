@@ -204,7 +204,7 @@ La bande du bas a trois onglets. À l'ordinateur, ils sont dans le panneau de ga
 
 - **Salles** : comme avant, avec un bouton de plus sur la salle choisie, **« Meubler »** : de quoi l'éclairer, un grand meuble, des plus petits, puis des objets seuls, d'après son habillage. Un second appui propose un autre arrangement. Il reste toujours 1,5 m d'une porte à l'autre.
 - **Décor** : 90 objets (meubles, à casser, aux murs, lumières, dehors) et 22 lots tout prêts (coin bar, cellule, forge…). Un aimant colle le dos au mur, centre, met dans un coin, pend au plafond ou pose sur une table ; la bulle le dit, ou dit pourquoi ça ne va pas. Un objet choisi se traîne, se tourne, se monte, se copie, se remplace. Déplacer une table emporte ce qui est dessus.
-- **À casser** : bouteille, cruche, vase, lampe à huile et pastèque sont des objets comme les autres, qu'on pose, déplace et supprime ; en jeu, ils se cassent. Aucun meuble n'en a de moulés sur lui : le « Meuble de bar », le comptoir et l'étal arrivent vides. Une lampe cassée continue d'éclairer, car la lumière est calculée d'avance.
+- **À casser** : bouteille, cruche, vase, lampe à huile et pastèque sont des objets comme les autres, qu'on pose, déplace et supprime ; en jeu, ils se cassent (`src/app/craft/breakables.ts`). Les bureaux ont les leurs : écran, mug, plante en pot, lampe de bureau, carafe d'eau, et cadre photo au mur. Aucun meuble du western n'en a de moulés sur lui : le « Meuble de bar », le comptoir et l'étal arrivent vides. Une lampe cassée continue d'éclairer, car la lumière est calculée d'avance.
 - **Jeu** : départs, armes 2 à 5, soins, armures, trois zones, deux bases et les entrées de la horde. On en pose plusieurs de suite, on les traîne par leur repère.
 
 En haut, deux boutons :
@@ -314,11 +314,12 @@ Les robots se servent de tout, sauf de l'ordinateur. **En ligne**, tout marche a
 
 Un deuxième univers, les **bureaux des années 90**, à mélanger librement avec le western.
 
-- **« Univers »**, en tête des onglets Salles et Décor et dans l'habillage, change ce qu'on propose : treize salles, douze habillages et leurs finitions, 93 objets et 21 lots. Rien de ce qui est posé ne bouge.
+- **« Univers »**, en tête des onglets Salles et Décor et dans l'habillage, change ce qu'on propose : treize salles, douze habillages et leurs finitions, 101 objets et 21 lots. Rien de ce qui est posé ne bouge.
 - **« Baie »** : un mur de verre, du sol au plafond, dans tous les univers. Un tir le brise ; on passe ensuite au travers, et on peut en tomber.
 - **Salles uniques** : l'ascenseur et ses boutons à chaque étage, l'open space à cloisons, la façade vitrée et sa nacelle, la salle des serveurs, le hall sur deux étages.
 - **Horizon « Avenue »** : au pied des tours, pour la rue. « Gratte-ciel » reste celui des étages. Celui de Bourbon Alley s'appelle maintenant « Vieux quartier ».
 - **Ce qui réagit aux balles**, sans rien changer au jeu : écrans d'ordinateur et de karaoké, fontaine à eau, photocopieuse, téléphones.
+- **À casser** : écran, mug, plante en pot, lampe de bureau, carafe d'eau et cadre photo. Il y en a dans six ensembles (poste de travail, îlot, réunion, grand bureau, accueil, console), et « Meubler » pose un mug sur chaque bureau et accroche un cadre. Leur forme est à deux endroits, à changer ensemble : `design/kit/fragiles.py` pour l'éditeur, `src/app/render/props-view.ts` pour le jeu.
 - **Deux modèles de plus** dans « Nouvelle carte » : « Bureaux et ascenseur » (`#/jeu?essai=tour`) et « Un saloon sous des bureaux » (`#/jeu?essai=mixte`).
 - **Au hasard** : sur du béton, le toit d'une tour, la carte est faite de bureaux.
 
@@ -413,7 +414,7 @@ Défauts connus, sans gravité, sortis du [backlog](../backlog.md) le 27 décemb
 - **Bourbon Alley** : `#/jeu?essai=ruelle`. Voulu : le soubassement d'une devanture tombe avec sa vitre, pour ouvrir le passage ; un grillage ferme les côtés de l'escalier de fer, pour qu'on n'en tombe pas ; la corniche dépasse de 17 cm, sans arrêter personne
 - **Planète K** : `#/jeu?essai=planete` et `#/jeu?essai=univers`. Reste : sur une rue ou une vallée au hasard de 20 m, il n'y a la place que d'un camp. Voulu : des sacs de sable anguleux, comme le reste du décor
 - **Copies des cartes du jeu** : « Nouvelle carte », « Copier une carte ». Reste : la villa et Bourbon Alley passent un peu 400 000 triangles à l'écran quand tous les robots sont dans le même coin ; la tour, la villa et Bourbon Alley laissent peu de place pour agrandir
-- **Bureaux** : Rien ne se casse dans le kit des bureaux (vases et bouteilles viennent du western) ; formes de collision approchées pour le vélo d'appartement et le télescope ; les réactions restent à essayer en ligne et avec des flèches
+- **Bureaux** : Le mug moulé sur le bureau ne se casse pas, et l'ordinateur posé dessus éclate sans disparaître ; formes de collision approchées pour le vélo d'appartement et le télescope ; les réactions restent à essayer en ligne et avec des flèches
 - **Figurants** : Reste : le visage des gens ne bouge pas (seuls les personnages créés le peuvent) ; ils ne reçoivent pas la lumière des lampes, comme les adversaires ; un fichier de 0,8 à 1,1 Mo par personnage différent, chargé à l'ouverture de la carte
 - **Bâtiments** : Saloon et hôtel démontés pèsent presque le double ; pas de façade en brique, en pierre ni en planches blanches pour les imiter. Un meuble d'origine reposé à moins de 30 cm de sa place y retourne ; un objet peut s'accrocher sur une affiche peinte ; battants bruns au lieu des rouges de la ville ; un filet de lumière en haut de certains murs
 - **Budget d'affichage** : mesuré le 27 décembre 2026 depuis tous les départs, dans quatre directions. « Concession 13 » : 70 appels de dessin et 364 000 triangles au pire. Château, villa, Bourbon Alley, Planète K et les autres cartes d'essai : 69 appels et 369 000 triangles au plus. Tout tient dans le budget (100 et 400 000)

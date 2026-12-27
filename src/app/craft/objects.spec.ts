@@ -1,5 +1,6 @@
 // @ts-expect-error (les types de Node ne sont pas installés)
 import { readdirSync } from "node:fs";
+import { breaks } from "./breakables";
 import { LAMPS } from "./lamps";
 import { OBJECTS, objectOf } from "./objects";
 import { ERAS } from "./blueprint";
@@ -75,9 +76,9 @@ describe("les objets à poser", () => {
     }
   });
 
-  it("toutes les lampes sont sous « Lumières », sauf celle qui se casse", () => {
+  it("toutes les lampes sont sous « Lumières », sauf celles qui se cassent", () => {
     const lit = OBJECTS.filter(({ family }) => family === "lights");
-    const others = Object.keys(LAMPS).filter((id) => id !== "lampe");
+    const others = Object.keys(LAMPS).filter((piece) => !breaks({ piece }));
     expect(lit.map(({ id }) => id).sort()).toEqual(others.sort());
   });
 });

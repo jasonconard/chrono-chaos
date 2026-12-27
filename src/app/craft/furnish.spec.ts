@@ -1,5 +1,6 @@
 import { Nav } from "../sim/nav";
 import { type Blueprint, type Hall, STOREY, type Thing } from "./blueprint";
+import { breaks } from "./breakables";
 import { buildRoom, shiftOf } from "./build-room";
 import { inspect } from "./check";
 import { homeOf } from "./contents";
@@ -311,6 +312,26 @@ describe("meubler", () => {
       }
     }
     expect(through).toEqual([]);
+  });
+
+  it("des bureaux ont de quoi casser, posé sur un meuble ou au mur", () => {
+    for (const dress of ["office", "open", "boss", "meeting", "servers"]) {
+      const made = Array.from({ length: 12 }, (_, seed) =>
+        furnish(room({ dress: `tower/${dress}` }), 0, seed, PLENTY),
+      );
+      const own = made.flatMap((plan) =>
+        (plan.things ?? []).flatMap((thing, k) =>
+          breaks(thing) ? [{ plan, thing, k }] : [],
+        ),
+      );
+      expect(own.length, dress).toBeGreaterThan(3);
+      const loose = own.filter(
+        ({ plan, thing, k }) =>
+          objectOf(thing.piece)!.hold === "top" &&
+          !plan.things!.some((_, at) => ridersOf(plan, at).includes(k)),
+      );
+      expect(loose, dress).toEqual([]);
+    }
   });
 
   it("garde ce qui est là, et le chemin d'une porte à l'autre", () => {

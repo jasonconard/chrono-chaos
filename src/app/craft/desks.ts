@@ -7,6 +7,8 @@ export const DESK = "tower/bureau-poste";
 const BEHIND = [0.2, -0.17] as const;
 /** À gauche du clavier */
 const ASIDE = [-0.25, 0.14] as const;
+/** Au coin de devant, loin de la souris */
+const CORNER = [-0.6, 0.31] as const;
 const round = (v: number): number => Math.round(v * 1000) / 1000;
 
 function onDesk(
@@ -30,3 +32,6 @@ export const computerOn = (desk: Thing, crashed = false): Thing[] =>
     : [];
 export const phoneOn = (desk: Thing): Thing[] =>
   desk.piece === DESK ? [onDesk(desk, "telephone", ASIDE)] : [];
+/** De quoi casser */
+export const mugOn = (desk: Thing): Thing[] =>
+  desk.piece === DESK ? [onDesk(desk, "mug", CORNER)] : [];

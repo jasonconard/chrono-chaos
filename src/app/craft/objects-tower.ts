@@ -74,8 +74,15 @@ export const TOWER_ROWS: Rows = {
     ["fontaine-chocolat", "Fontaine choco", "top"],
     ["sapin-mini", "Mini-sapin", "top"],
   ],
-  // (rien à casser pour l'instant : le jeu n'a que les objets du western)
-  fragile: [],
+  // (ce qu'ils font en jeu : breakables.ts)
+  fragile: [
+    ["ecran", "Écran", "top"],
+    ["mug", "Mug", "top"],
+    ["plante", "Plante en pot", "top"],
+    ["lampe-bureau", "Lampe bureau", "top"],
+    ["carafe", "Carafe d’eau", "top"],
+    ["cadre", "Cadre photo", "wall", hung(1.5)],
+  ],
   walls: [
     ["affiche", "Fresque", "wall", hung(1.9)],
     ["plaque", "Plaque blanche", "wall", hung(1.8)],

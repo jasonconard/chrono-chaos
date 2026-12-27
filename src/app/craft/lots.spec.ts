@@ -139,7 +139,11 @@ describe("les lots", () => {
       const plan = { ...bare(LOTS[0]!), things };
       const held = new Set(things.flatMap((_, k) => ridersOf(plan, k)));
       const loose = things.filter(
-        (one, k) => breaks(one) && !held.has(k) && (one.y ?? 0) > 0.05,
+        (one, k) =>
+          breaks(one) &&
+          objectOf(one.piece)!.hold === "top" &&
+          !held.has(k) &&
+          (one.y ?? 0) > 0.05,
       );
       expect(loose).toEqual([]);
     },

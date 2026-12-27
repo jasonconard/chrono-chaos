@@ -6,7 +6,7 @@ import type { World, WorldEvent } from "./world";
 export type PropKind =
   | ("screen" | "neon" | "plant" | "bottle")
   | ("lamp" | "vase" | "frame" | "bauble")
-  | ("jug" | "melon");
+  | ("jug" | "melon" | "mug" | "carafe");
 
 /** Un petit objet : son centre, sa taille le long de x, y et z (m), et son sens */
 export interface PropSpot {

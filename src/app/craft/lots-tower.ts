@@ -1,5 +1,5 @@
 import type { Thing } from "./blueprint";
-import { computerOn, phoneOn } from "./desks";
+import { computerOn, mugOn, phoneOn } from "./desks";
 import * as kit from "./lot-parts";
 import { type Lot, glass, island, on, outside } from "./lot-parts";
 
@@ -14,6 +14,12 @@ const over = (
   spot?: readonly [number, number],
   turn?: number,
 ): Thing => on(support, `tower/${piece}`, spot, turn);
+/** De quoi casser, sur un meuble (breakables.ts) */
+const frail = (
+  piece: string,
+  support: Thing,
+  ...spots: readonly (readonly [dx: number, dz: number])[]
+): Thing[] => glass(`tower/${piece}`, support, ...spots);
 const make = (
   [id, name, w, d]: readonly [string, string, number, number],
   suits: string,
@@ -31,11 +37,16 @@ const [NORTH, EAST, WEST] = [180, 270, 90];
 
 function desk(): Lot {
   const table = back("bureau-poste", 1.2);
-  return make(["poste", "Poste de travail", 3, 2], "office open", [
-    ...[table, at("chaise-reunion", 1.2, 1.35, NORTH + 12)],
-    ...[...computerOn(table), ...phoneOn(table)],
-    ...[at("poubelle-bureau", 2.6, 0.65), over(table, "cactus", [0.65, 0])],
-  ]);
+  return make(
+    ["poste", "Poste de travail", 3, 2],
+    "office open",
+    [
+      ...[table, at("chaise-reunion", 1.2, 1.35, NORTH + 12)],
+      ...[...computerOn(table), ...phoneOn(table)],
+      ...[at("poubelle-bureau", 2.6, 0.72), over(table, "cactus", [0.65, 0])],
+    ],
+    [...mugOn(table), back("cadre", 2.6, 0.1)],
+  );
 }
 
 /** Quatre postes dos à dos, de part et d'autre d'une cloison : on s'y accroupit */
@@ -54,6 +65,7 @@ function cubicles(): Lot {
       ...phoneOn(desks[3]!),
       over(desks[1]!, "agrafeuse-gelee", [0.65, 0], 20),
       over(desks[2]!, "canard-bain", [-0.65, 0], 200),
+      ...[...mugOn(desks[0]!), ...mugOn(desks[3]!)],
     ]),
   );
 }
@@ -65,20 +77,33 @@ function meeting(): Lot {
     at("chaise-reunion", x, 3.25, NORTH),
   ]);
   return island(
-    make(["reunion", "Table de réunion", 7, 4], "meeting boss", [
-      ...[table, ...seats, over(table, "retroprojecteur", [1.7, 0], EAST)],
-      over(table, "gobelets", [-1.4, 0.3], 30),
-    ]),
+    make(
+      ["reunion", "Table de réunion", 7, 4],
+      "meeting boss",
+      [
+        ...[table, ...seats, over(table, "retroprojecteur", [1.7, 0], EAST)],
+        over(table, "gobelets", [-1.4, 0.3], 30),
+      ],
+      [
+        ...frail("carafe", table, [-0.35, 0.05]),
+        ...frail("mug", table, [-0.3, -0.5], [0.05, 0.5], [-1.5, -0.5]),
+      ],
+    ),
   );
 }
 
 function boss(): Lot {
   const table = at("bureau-patron", 3, 2.4, NORTH);
-  return make(["direction", "Grand bureau", 6, 4], "boss", [
-    ...[table, at("chaise-course", 3, 1.15), back("trophee-truite", 3, 0.1)],
-    ...[back("bibliotheque", 1), at("buste-dore", 5.5, 0.5)],
-    ...[at("globe-bar", 5.4, 2.3), over(table, "peluche", [-1.1, 0], NORTH)],
-  ]);
+  return make(
+    ["direction", "Grand bureau", 6, 4],
+    "boss",
+    [
+      ...[table, at("chaise-course", 3, 1.15), back("trophee-truite", 3, 0.1)],
+      ...[back("bibliotheque", 1), at("buste-dore", 5.5, 0.5)],
+      ...[at("globe-bar", 5.4, 2.3), over(table, "peluche", [-1.1, 0], NORTH)],
+    ],
+    [...frail("lampe-bureau", table, [1.25, -0.1]), back("cadre", 4.3, 0.1)],
+  );
 }
 
 function reception(): Lot {
@@ -98,7 +123,10 @@ function reception(): Lot {
           over(counter, "cactus", [2.5, 0]),
         ],
       ],
-      glass("vase", counter, [-2.4, 0]),
+      [
+        ...glass("vase", counter, [-2.4, 0]),
+        ...frail("plante", counter, [1.6, 0]),
+      ],
     ),
   );
 }
@@ -123,10 +151,15 @@ function racks(): Lot {
 
 function control(): Lot {
   const [desk, box] = [back("pupitre", 1.3), back("cartons", 3.3)];
-  return make(["console", "Console", 4, 2], "servers stairwell", [
-    ...[desk, box, at("chaise-reunion", 1.3, 1.4, NORTH)],
-    ...[back("extincteur", 2.5), over(desk, "gobelets", [0.6, 0], 10)],
-  ]);
+  return make(
+    ["console", "Console", 4, 2],
+    "servers stairwell",
+    [
+      ...[desk, box, at("chaise-reunion", 1.3, 1.4, NORTH)],
+      ...[back("extincteur", 2.5), over(desk, "gobelets", [0.6, 0], 10)],
+    ],
+    frail("ecran", desk, [-0.45, -0.1]),
+  );
 }
 
 function canteen(): Lot {
@@ -153,7 +186,7 @@ function pause(): Lot {
     "office open cafeteria lobby stairwell parking",
     [
       ...[back("distributeur", 0.7), back("fontaine-eau", 1.8)],
-      at("poubelle-bureau", 3, 0.65),
+      at("poubelle-bureau", 3, 0.72),
     ],
   );
 }
