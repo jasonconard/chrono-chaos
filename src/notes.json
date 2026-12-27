@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.1.10",
+    "date": "2026-12-27",
+    "notes": [
+      "Votre profil : touchez le portrait, sous les réglages.",
+      "Il garde vos parties, vos victimes, votre temps de jeu et vos préférés.",
+      "Vos 33 succès sont comptés, avec un indice pour ceux qui manquent.",
+      "Vos records sont là, pour chaque mode et chaque carte.",
+      "En ligne : portez un succès gagné comme titre, tout le salon le voit.",
+      "Handicap : un coup de pouce ou un défi de plus, chacun règle le sien."
+    ]
+  },
+  {
     "version": "0.1.9",
     "date": "2026-12-27",
     "notes": [
