@@ -22,7 +22,6 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Bonus à ramasser | Les quatre sortes : durée, force, places ; l'invisible sur un vrai écran ; le son. Règle « Bonus » en Arcade |
 | Douze nouveaux succès | Leurs minimums, réglés sur des parties entre robots ([liste](docs/succes.md)) |
 | Radar | La portée surtout |
-| Chats de Bourbon Alley | Ils sautent au visage quand un tir les dérange |
 | Objets à casser | Séparés des meubles, à Trou-les-Mouches et dans les défis « Casse-tout » |
 | Fluidité et chargement | Les six cartes, surtout la Planète K à 9 bots (385 000 triangles pour 400 000 permis ; au pire 77 appels de dessin sur 100, en Zones) |
 | Vibrations du navigateur | Hors du mode silencieux |
@@ -31,8 +30,8 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | À regarder |
 | --- | --- |
-| Deux vrais appareils, à la même version | Tous les modes, les personnages créés, les règles et les armes choisies par l'hôte ([plan](docs/plans/2026-12-26-modes-en-ligne.md)) |
-| Tourelle et chats en ligne | S'asseoir, tirer, se lever, y mourir ; se faire griffer et décrocher le chat |
+| Deux vrais appareils, à la même version | Tous les modes sauf Survie (validé), les bonus, les règles et les armes choisies par l'hôte ([plan](docs/plans/2026-12-26-modes-en-ligne.md)) |
+| Tourelle en ligne | S'asseoir, tirer, se lever, y mourir |
 | Cartes créées | Du téléphone à l'ordinateur, puis par WhatsApp |
 | Trois ou quatre joueurs | En 4G ou 5G, et sur l'iPad |
 
