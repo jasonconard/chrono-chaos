@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.5",
+    "date": "2026-12-27",
+    "notes": [
+      "Les grosses annonces arrivent en zoom : dernière minute, dernières victimes.",
+      "Les petites phrases tiennent sur une ligne, et les prénoms sont en gras.",
+      "L’âme qui s’envole a quitté les morts."
+    ]
+  },
+  {
     "version": "0.1.4",
     "date": "2026-12-27",
     "notes": [
