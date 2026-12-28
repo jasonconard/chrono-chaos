@@ -1,0 +1,91 @@
+<canvas #canvas aria-hidden="true"></canvas>
+<main class="sheet">
+  <header class="sheet-top">
+    <a class="button button-quiet" routerLink="/reglages">Retour</a>
+    <h1>{{ name() }}</h1>
+  </header>
+  @switch (step()) {
+    @case ("loading") {
+      <p class="card" role="status">Chargement…</p>
+    }
+    @case ("none") {
+      <p class="card" role="alert">
+        Aucun casque trouvé. Ouvrez cette page dans le navigateur de votre
+        casque.
+      </p>
+    }
+    @case ("failed") {
+      <p class="card" role="alert">
+        La carte n’a pas pu s’ouvrir. Vérifiez votre connexion, puis rechargez
+        la page.
+      </p>
+    }
+    @default {
+      <section class="card" aria-label="Avant d’entrer">
+        @for (choice of choices; track choice.key) {
+          <div class="row" role="group" [attr.aria-label]="choice.label">
+            <span>{{ choice.label }}</span>
+            <div class="options">
+              <button
+                class="slant"
+                type="button"
+                [attr.aria-pressed]="!prefs()[choice.key]"
+                (click)="choose(choice.key, false)"
+              >
+                {{ choice.off }}
+              </button>
+              <button
+                class="slant"
+                type="button"
+                [attr.aria-pressed]="prefs()[choice.key]"
+                (click)="choose(choice.key, true)"
+              >
+                {{ choice.on }}
+              </button>
+            </div>
+          </div>
+        }
+        <button
+          class="button button-main"
+          type="button"
+          [disabled]="step() === 'inside'"
+          (click)="enter()"
+        >
+          {{ step() === "inside" ? "Dans le casque…" : "Entrer en VR" }}
+        </button>
+        @if (refused()) {
+          <p role="alert">
+            Le casque ne s’est pas ouvert. Autorisez la réalité virtuelle pour
+            ce site, puis réessayez.
+          </p>
+        }
+      </section>
+      @if (report(); as all) {
+        <section class="card" aria-label="Mesures">
+          <h2>Mesures</h2>
+          @for (run of all.runs; track $index) {
+            <h3>{{ crowdName(run.people) }}</h3>
+            @for (line of linesOf(run); track $index) {
+              <p>{{ line }}</p>
+            }
+          } @empty {
+            <p>Visite trop courte : restez au moins cinq secondes.</p>
+          }
+          @if (all.runs.length > 0) {
+            <button class="button" type="button" (click)="copy()">
+              {{ copied() ? "Copié" : "Copier" }}
+            </button>
+          }
+        </section>
+      }
+      <section class="card" aria-label="Commandes">
+        <h2>Commandes</h2>
+        <p>Stick gauche : avancer. L’enfoncer : courir.</p>
+        <p>Stick droit : tourner. A : sauter. B tenu : s’accroupir.</p>
+        <p>Gâchette droite : ouvrir ou fermer une porte.</p>
+        <p>X : du monde autour de soi. Y tenu : sortir.</p>
+        <p>Lever la main gauche devant soi : les mesures.</p>
+      </section>
+    }
+  }
+</main>

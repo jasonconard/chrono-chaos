@@ -1,5 +1,5 @@
 import { BoxGeometry, Mesh, PerspectiveCamera } from "three/webgpu";
-import { oneShadow } from "./shadow-only";
+import { SHADOW_LAYER, oneShadow } from "./shadow-only";
 
 describe("oneShadow", () => {
   it("réunit les ombres de maillages, chacun à sa place", () => {
@@ -19,4 +19,9 @@ describe("oneShadow", () => {
     // (le joueur ne la voit pas)
     expect(layers.test(new PerspectiveCamera().layers)).toBe(false);
   });
+});
+
+it("ne prend pas la couche d'un œil du casque", () => {
+  // (three montre la couche 1 à l'œil gauche, la 2 au droit)
+  expect([0, 1, 2]).not.toContain(SHADOW_LAYER);
 });

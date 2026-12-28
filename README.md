@@ -188,6 +188,14 @@ Tendre l'arc se sent dans la main : des impulsions de plus en plus fortes, un d�
 - L'éditeur de cartes reste en 2D. Les morts « vieille télé » et « photo », qui déforment l'image entière, ne sortent pas.
 - Environ une fois et demie plus de triangles et d'appels de dessin : à Trou-les-Mouches, 96 appels au lieu de 62.
 
+## Casque VR (essai)
+
+Dans le navigateur d'un casque, les réglages proposent « Casque VR » : se promener dans une des six cartes (`#/casque?carte=town`), sans arme ni adversaire. La page dit les commandes et laisse choisir assis ou debout, la façon de tourner et les bords sombres. En sortant, elle montre la fluidité mesurée, à copier. Prévu pour un Quest 3 ; jamais encore essayé sur un vrai casque ([cadrage](docs/plans/2026-12-28-visite-vr.md)).
+
+- Le jeu garde ses règles : `GameRuntime.wear` y branche `src/app/vr/headset.ts`, qui place les yeux et les mains. Le rendu y passe par WebGL 2.
+- Le corps suit la tête quand on marche pour de vrai (`src/app/vr/footing.ts`) ; dans un mur, l'image devient noire.
+- Sans casque : coller `tools/faux-casque.js` dans la console du navigateur, sur la page des réglages, puis aller à `#/casque?carte=town`. Les deux images s'affichent côte à côte. Cela ne dit rien de la fluidité ni du confort.
+
 ## Essayer sur un téléphone
 
 1. Le téléphone et l'ordinateur sont sur le même Wi-Fi.
@@ -237,6 +245,7 @@ L'APK est signé avec la clé de test de l'ordinateur : il ne sert qu'aux essais
 | `src/app/craft/` | Les cartes faites de salles à emboîter : le plan, ses règles, et ce qu'on en tire (collisions, pièces, lumière). Sans Angular ni Three.js. |
 | `src/app/input/` | Clavier, souris, tactile et manette, réunis en actions. |
 | `src/app/render/` | La scène Three.js. |
+| `src/app/vr/` | Le casque : tête, manettes, confort, mesures. Chargé seulement quand on l'ouvre. |
 | `src/app/haptics/` | Les vibrations, calées sur les sons. |
 | `src/app/audio/` | Les sons : quelques-uns enregistrés (`bank.mp3`), les autres fabriqués par le jeu. |
 | `src/app/game/` | La boucle qui relie tout. |

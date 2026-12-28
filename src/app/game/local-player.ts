@@ -1,5 +1,5 @@
 import type { Actions } from "../input/actions";
-import { clampPitch, eyeOf } from "../sim/player";
+import { type Player, clampPitch, eyeOf } from "../sim/player";
 import { vaulting } from "../sim/stance";
 import { createRng } from "../sim/rng";
 import { PlayerInput, World, WorldEvent, stepWorld } from "../sim/world";
@@ -111,6 +111,26 @@ export class LocalPlayer {
     input.reload ||= actions.reload;
     input.swap ||= actions.switchWeapon;
     input.use ||= actions.use;
+  }
+
+  /** Son cap (rad) ; un téléporteur ou un retour en jeu a pu le changer */
+  heading(): number {
+    return this.input.yaw;
+  }
+
+  /** Il regarde là, sans tremblement : c'est sa tête, dans un casque */
+  face(yaw: number, pitch: number): void {
+    this.input.yaw = yaw;
+    this.input.pitch = clampPitch(pitch);
+  }
+
+  /** Déplace son corps entre deux pas de simulation, sans que l'image le rattrape */
+  shift(move: (body: Player) => void): void {
+    const { body } = this.world.me;
+    const { x, z } = body;
+    move(body);
+    this.before.x += body.x - x;
+    this.before.z += body.z - z;
   }
 
   /** Au prochain pas, détend son arme sans tirer */

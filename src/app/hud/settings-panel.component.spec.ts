@@ -57,6 +57,22 @@ describe("le panneau des réglages", () => {
     expect(saved.at(-1)!.eyes).toBe(6.5);
   });
 
+  it("ne propose la visite en VR qu'avec un casque", async () => {
+    const visit = async (found: boolean) => {
+      vi.stubGlobal("navigator", {
+        xr: { isSessionSupported: () => Promise.resolve(found) },
+      });
+      const fixture = TestBed.createComponent(SettingsPanelComponent);
+      fixture.componentRef.setInput("settings", DEFAULTS);
+      fixture.componentRef.setInput("lab", true);
+      await fixture.whenStable();
+      const page = fixture.nativeElement as HTMLElement;
+      return page.querySelectorAll('[aria-label="Visite en VR"] a').length;
+    };
+    expect(await visit(false)).toBe(0);
+    expect(await visit(true)).toBe(6);
+  });
+
   it("dit « Non » au premier cran", async () => {
     const { gauge } = await show({ ...DEFAULTS, gyro: 0 });
     expect(gauge.querySelector("output")!.textContent).toBe("Non");

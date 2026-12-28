@@ -7,6 +7,7 @@ import {
   inject,
   input,
   output,
+  signal,
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { Sounds } from "../audio/sounds";
@@ -38,6 +39,7 @@ import { nativeFeel } from "../shared/native-feel";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
 import { SideBySide } from "../shared/side-by-side";
 import { RELEASE_NOTES, dayOf } from "../shared/release-notes";
+import { hasHeadset } from "../vr/support";
 
 interface Choice {
   readonly key:
@@ -232,6 +234,22 @@ const YES_NO = [
           }
         </section>
       }
+      @if (lab() && headset()) {
+        <section class="card visit">
+          <h2>Casque VR : se promener dans une carte (essai)</h2>
+          <nav aria-label="Visite en VR">
+            @for (id of places; track id) {
+              <a
+                class="button"
+                routerLink="/casque"
+                [queryParams]="{ carte: id }"
+              >
+                {{ maps[id].name }}
+              </a>
+            }
+          </nav>
+        </section>
+      }
       @if (lab() && settings().debug) {
         <section class="card visit">
           <h2>Debug : se balader seul dans une carte</h2>
@@ -276,6 +294,8 @@ export class SettingsPanelComponent {
   /** La version qui tourne, et ce qu'elle apporte */
   protected readonly news = RELEASE_NOTES[0]!;
   protected readonly day = dayOf;
+  /** Cet appareil a un casque */
+  protected readonly headset = signal(false);
   protected readonly places = MAP_IDS;
   protected readonly maps = MAPS;
   protected readonly samples = Object.entries(SAMPLES).map(
@@ -351,6 +371,7 @@ export class SettingsPanelComponent {
   private sounds: Sounds | null = null;
 
   constructor() {
+    void hasHeadset().then((found) => this.headset.set(found));
     inject(DestroyRef).onDestroy(() => this.sounds?.dispose());
   }
 

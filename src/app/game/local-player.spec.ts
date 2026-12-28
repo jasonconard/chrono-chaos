@@ -21,6 +21,19 @@ describe("LocalPlayer", () => {
     expect(player.view(0)).toMatchObject({ yaw: 0.5, pitch: 0.2 });
   });
 
+  it("dans un casque, la vue suit la tête et le corps sans glisser", () => {
+    const world = createWorld(ROOM);
+    const player = new LocalPlayer(world, () => undefined);
+    const { x, z } = world.me.body;
+    player.face(2, 9);
+    player.shift((body) => {
+      body.x += 0.2;
+    });
+    expect(player.heading()).toBe(2);
+    expect(player.view(0)).toMatchObject({ x: x + 0.2, z, yaw: 2, pitch: 1.5 });
+    expect(player.view(1).x).toBeCloseTo(x + 0.2);
+  });
+
   it("commence en regardant où l'on regardait déjà", () => {
     const world = createWorld(ROOM);
     Object.assign(world.me.body, { yaw: 1, pitch: -0.4 });

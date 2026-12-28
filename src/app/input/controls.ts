@@ -9,7 +9,7 @@ export class Controls {
   private readonly out = emptyActions();
 
   constructor(
-    private readonly sources: readonly Source[],
+    private sources: readonly Source[],
     initial: Device = "keyboard",
   ) {
     this.device = initial;
@@ -44,6 +44,15 @@ export class Controls {
       out.moveY /= length;
     }
     return out;
+  }
+
+  /** Un périphérique de plus, le temps qu'il est là */
+  plug(source: Source): void {
+    this.sources = [...this.sources, source];
+  }
+
+  unplug(source: Source): void {
+    this.sources = this.sources.filter((one) => one !== source);
   }
 
   enable(on: boolean): void {

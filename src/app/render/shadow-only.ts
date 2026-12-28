@@ -6,8 +6,11 @@ import {
   Vector3,
 } from "three/webgpu";
 
-/** Ce que seul le soleil voit : la caméra du joueur ne regarde pas cette couche */
-export const SHADOW_LAYER = 1;
+/**
+ * Ce que seul le soleil voit : la caméra du joueur ne regarde pas cette couche. Ni 1 ni 2 :
+ * dans un casque, three les montre à l'œil gauche et au droit.
+ */
+export const SHADOW_LAYER = 3;
 
 /** Une forme qui fait de l'ombre et ne se dessine pas ; elle appartient désormais au maillage */
 export function shadowOnly(geometry: BufferGeometry): Mesh {

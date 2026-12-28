@@ -50,6 +50,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 - `src/app/game/` : relie simulation, rendu et entrées. Une seule boucle.
 - `src/app/hud/`, `src/app/pages/`, `src/app/shared/` : Angular, sans zone.js, `OnPush`, signals.
 - Écrans : maquettes dans `design/mobile-arcade-fps.pen`. Styles communs dans `styles.scss` (`.button`, `.button-main`, `.button-quiet`, `.scene`, `.sheet`, `.card`), icônes dans `shared/icon.component.ts`. Les réglages sont un seul composant (`hud/settings-panel.component.ts`), pour la page `#/reglages` et la pause. Nouveau réglage : `game/settings.ts`, avec sa valeur d'origine. Le banc d'essai et les mesures ne se montrent qu'avec « Afficher les FPS ».
+- `src/app/vr/` : le casque (essai). Il place les yeux et les mains, les règles restent dans `sim/`. Three montre la couche 1 à l'œil gauche et la 2 au droit : ne rien cacher dessus. Rien de collé à l'écran ni de tourné vers la caméra sans penser à ses deux yeux.
 - `src/app/input/` : une `Source` par périphérique, réunies par `Controls` en `Actions`.
 - `src/app/net/` et `worker/` (jalon 4).
 - Simulation à pas fixe de 60 Hz (`FixedLoop`), rendu interpolé. Le HUD ne reçoit que des valeurs qui changent, jamais un signal écrit à chaque image.

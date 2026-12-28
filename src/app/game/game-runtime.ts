@@ -56,6 +56,9 @@ import { type Outcome, aimAt, goalOf, outcomeOf } from "./medals";
 import type { Trial } from "./trials";
 import type { Pose } from "./walker";
 import { Spectator } from "./spectator";
+import type { Headset } from "../vr/headset";
+import type { Report } from "../vr/measures";
+import type { VrPrefs } from "../vr/prefs";
 import {
   type DeathScene,
   DeathShow,
@@ -96,6 +99,8 @@ export interface RuntimeOptions {
   party: Party | null;
   /** Une image par œil, côte à côte */
   split: () => boolean;
+  /** On va la voir dans un casque (`wear`) : elle attend, et laisse la souris libre */
+  headset?: boolean;
   /** Deux fois par seconde */
   onStats: (stats: FrameStats, link: LinkInfo | null) => void;
   /** Seulement quand une valeur change */
@@ -192,6 +197,8 @@ export class GameRuntime {
   private readonly actors = { face: new Vector3(), foe: new Vector3() };
   private gore = false;
   private readonly eyes = new Eyes();
+  /** Le casque, tant qu'on l'a sur la tête */
+  private headset: Headset | null = null;
   /** L'écart des yeux (m) */
   private gap = 0;
   private rivals: readonly Fighter[] | null = null;
@@ -260,10 +267,12 @@ export class GameRuntime {
     this.fit();
     this.resize.observe(canvas);
     this.updateHud();
-    if (!coarse()) {
+    if (options.headset) {
+      this.pause();
+    } else if (!coarse()) {
       void this.mouse.lock();
     }
-    void gpu.renderer.setAnimationLoop((now: number) => this.frame(now));
+    void gpu.renderer.setAnimationLoop((now?: number) => this.frame(now));
   }
 
   static async start(options: RuntimeOptions): Promise<GameRuntime> {
@@ -364,10 +373,38 @@ export class GameRuntime {
     this.paused = false;
     this.shooting.pause(false);
     this.controls.enable(true);
-    if (this.controls.device === "keyboard") {
+    if (this.controls.device === "keyboard" && !this.options.headset) {
       void this.mouse.lock();
     }
     this.updateHud();
+  }
+
+  /**
+   * Dans le casque, jusqu'à ce qu'on en sorte ; rend ce qu'on y a mesuré. La session s'ouvre
+   * dans l'appui sur le bouton (vr/support.ts).
+   */
+  async wear(session: XRSession, prefs: VrPrefs): Promise<Report> {
+    const { gpu, stage, world, player, shooting } = this;
+    const { renderer } = gpu;
+    const { Headset } = await import("../vr/headset");
+    const map = knownMap(world.room.id);
+    const headset = await Headset.open(session, prefs, {
+      ...{ renderer, stage, world, player, held: shooting.hands.root },
+      map: map ? MAPS[map].name : "",
+      onEnd: () => (this.headset = null),
+    });
+    this.headset = headset;
+    this.controls.plug(headset.pads);
+    this.last = null;
+    this.resume();
+    const report = await headset.closed;
+    // (sorti avant même d'être entré)
+    this.headset = null;
+    this.controls.unplug(headset.pads);
+    this.last = null;
+    this.pause();
+    this.fit();
+    return report;
   }
 
   /** Après l'écran de fin. En ligne, l'hôte relance pour tout le monde. */
@@ -634,6 +671,7 @@ export class GameRuntime {
   dispose(): void {
     document.removeEventListener("visibilitychange", this.onHidden);
     window.removeEventListener("pagehide", this.onLeave);
+    this.headset?.leave();
     this.resize.disconnect();
     this.ledger?.leave();
     this.net?.leave();
@@ -652,6 +690,10 @@ export class GameRuntime {
   };
 
   private readonly onHidden = () => {
+    // (dans le casque, la page est cachée ; c'est lui qui dit si l'on regarde)
+    if (this.headset) {
+      return;
+    }
     this.net?.away(document.hidden);
     if (document.hidden) {
       this.ledger?.leave();
@@ -659,7 +701,8 @@ export class GameRuntime {
     }
   };
 
-  private frame(now: number): void {
+  private frame(now = performance.now()): void {
+    // (three ne dit pas l'heure de la première image, en sortant du casque)
     const elapsed = this.last === null ? 0 : (now - this.last) / 1000;
     this.last = now;
     const start = performance.now();
@@ -668,6 +711,7 @@ export class GameRuntime {
       this.play(elapsed);
     }
     this.draw();
+    this.headset?.measure(elapsed);
     const busy = (performance.now() - start) / 1000;
     const summary = this.meter.frame(elapsed, busy);
     if (summary) {
@@ -684,11 +728,19 @@ export class GameRuntime {
       this.film(this.finale, elapsed);
       return;
     }
-    const actions = this.paused
-      ? IDLE
-      : this.controls.read(Math.min(elapsed, 0.1));
-    // (l'image grossie, le regard ralentit d'autant)
-    this.player.look(actions, this.slowdown() * (1 - this.zoom), elapsed);
+    const { headset } = this;
+    const actions =
+      this.paused || headset?.still
+        ? IDLE
+        : this.controls.read(Math.min(elapsed, 0.1));
+    if (headset) {
+      headset.steer(actions, elapsed);
+      // (casque posé : la carte attend avec lui)
+      elapsed = headset.still ? 0 : elapsed;
+    } else {
+      // (l'image grossie, le regard ralentit d'autant)
+      this.player.look(actions, this.slowdown() * (1 - this.zoom), elapsed);
+    }
     this.firing = actions.fire;
     if (actions.pause) {
       this.pause();
@@ -704,7 +756,11 @@ export class GameRuntime {
       return;
     }
     const { x, y, z, yaw, pitch, roll } = this.player.view(alpha);
-    this.stage.look(x, y, z, yaw, pitch, roll);
+    if (headset) {
+      headset.place({ x, y, z, yaw, pitch, roll }, elapsed);
+    } else {
+      this.stage.look(x, y, z, yaw, pitch, roll);
+    }
     const animated = Math.min(elapsed, 0.1);
     const { weapon } = this.world.me;
     const zoom = this.world.match?.over
@@ -831,7 +887,7 @@ export class GameRuntime {
       return;
     }
     const { scene, camera } = this.stage;
-    if (this.options.split()) {
+    if (this.options.split() && !this.headset) {
       this.eyes.render(
         ...([this.gpu.renderer, scene, camera, this.gap] as const),
         ...([1 - this.zoom, this.shooting.hands.root] as const),
@@ -933,7 +989,8 @@ export class GameRuntime {
     const { clientWidth, clientHeight: h } = this.options.canvas;
     // (serrée de moitié par la page, l'image double retrouve la largeur de l'écran)
     const w = clientWidth / (this.options.split() ? 2 : 1);
-    if (w === 0 || h === 0) {
+    // (dans le casque, c'est lui qui fixe la taille des images)
+    if (w === 0 || h === 0 || this.headset) {
       return;
     }
     const { renderer } = this.gpu;

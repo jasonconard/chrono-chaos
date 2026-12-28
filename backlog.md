@@ -29,6 +29,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Éditeur de cartes | Les six objets cassables des bureaux, les façades de brique, de moellons, de pierre et de planches blanches, les battants rouges, le regard et la lumière des figurants (`#/jeu?essai=vie`) |
 | Tenues du créateur | Les longs manteaux, fendus dans le dos, et les robes de l'homme : à genoux, en marche accroupie, en roulade |
 | Robots | Sur une carte au hasard de la villa ou de la ruelle, ils entrent dans les cabinets secrets |
+| Visite en VR | Sur le Quest 3 : les six cartes, vides puis avec du monde (X), et copier les mesures ; nausée ou non, taille du décor, passer une porte, assis et debout, retirer puis remettre le casque ; pluie de la villa, vitres de la ruelle et eau, œil par œil. Elles décident de l'étape 2 ([cadrage](docs/plans/2026-12-28-visite-vr.md)) |
 | Fluidité et chargement | Les six cartes, surtout la Planète K à 9 bots (385 000 triangles pour 400 000 permis ; au pire 77 appels de dessin sur 100, en Zones) |
 | Vibrations du navigateur | Hors du mode silencieux |
 
@@ -47,7 +48,6 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
-| Visite en VR | Les six cartes au casque, sur Quest 3 : fluidité, confort, échelle. Cadrée, à valider ([plan](docs/plans/2026-12-28-visite-vr.md)) |
 
 ## Petits défauts
 

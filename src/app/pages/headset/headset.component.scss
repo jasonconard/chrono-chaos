@@ -1,0 +1,43 @@
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+main {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  padding: var(--safe-y) max(var(--safe-x), 4.8vw);
+  background: #03081299;
+}
+
+.card {
+  display: grid;
+  gap: 8px;
+  padding: 14px 18px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(7.4rem, 34%) 1fr;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+
+.options button {
+  min-height: 48px;
+}
+
+p,
+h2,
+h3 {
+  margin: 0;
+}
+
+h3 {
+  font-size: 1rem;
+  color: var(--accent);
+}

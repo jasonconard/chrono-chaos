@@ -13,6 +13,14 @@ export const routes: Routes = [
       import("./pages/play/play.component").then((m) => m.PlayComponent),
   },
   {
+    // #/casque?carte=town : se promener dans une carte, un casque sur la tête
+    path: "casque",
+    loadComponent: () =>
+      import("./pages/headset/headset.component").then(
+        (m) => m.HeadsetComponent,
+      ),
+  },
+  {
     path: "en-ligne",
     loadComponent: () =>
       import("./pages/online/online.component").then((m) => m.OnlineComponent),
