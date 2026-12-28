@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.15",
+    "date": "2026-12-28",
+    "notes": [
+      "Casque VR (essai) : promenez-vous dans les six cartes, comme si vous y étiez.",
+      "Avec un casque, ouvrez le jeu dans son navigateur, puis Réglages, « Casque VR ».",
+      "Dans la visite, faites venir neuf personnages autour de vous.",
+      "Assis ou debout : la visite s’adapte, et on choisit comment tourner."
+    ]
+  },
+  {
     "version": "0.1.14",
     "date": "2026-12-28",
     "notes": [
