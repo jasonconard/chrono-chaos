@@ -412,7 +412,7 @@ Le sixième et dernier univers, la **Planète K** : un bunker oublié dans le sa
 Défauts connus, sans gravité, sortis du [backlog](../backlog.md) le 27 décembre 2026.
 
 - **Château** : `#/jeu?essai=chateau` et `#/jeu?essai=epoques`. Reste : sur une carte au hasard de 40 m, les premiers tirages ont un défaut dans 2 à 7 % des cas, effacé en retirant
-- **Villa** : `#/jeu?essai=villa`. Reste : sur une carte au hasard, une partie finit souvent avant qu'un robot n'entre dans un cabinet secret ; une crypte aux arcs du château serait possible avec `Dress.form`
+- **Villa** : `#/jeu?essai=villa`. Un robot qui passe à moins de 16 m d'un cabinet secret oublié y jette un œil : 34 sur 41 sont visités dans une partie, au lieu de 28. Reste : une crypte aux arcs du château serait possible avec `Dress.form`
 - **Bourbon Alley** : `#/jeu?essai=ruelle`. Voulu : le soubassement d'une devanture tombe avec sa vitre, pour ouvrir le passage ; un grillage ferme les côtés de l'escalier de fer, pour qu'on n'en tombe pas ; la corniche dépasse de 17 cm, sans arrêter personne
 - **Planète K** : `#/jeu?essai=planete` et `#/jeu?essai=univers`. Reste : sur une rue ou une vallée au hasard de 20 m, il n'y a la place que d'un camp. Voulu : des sacs de sable anguleux, comme le reste du décor
 - **Copies des cartes du jeu** : « Nouvelle carte », « Copier une carte ». Reste : la villa et Bourbon Alley passent un peu 400 000 triangles à l'écran quand tous les robots sont dans le même coin ; la tour, la villa et Bourbon Alley laissent peu de place pour agrandir

@@ -634,7 +634,7 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
       return nav();
     },
     hideouts: versus ? findHideouts(nav(), room.blocks) : [],
-    nooks: versus ? new Nooks(nav()) : null,
+    nooks: versus ? new Nooks(nav(), room.works?.movers) : null,
     level: "normal",
   };
   if (timely(rules.mode)) {

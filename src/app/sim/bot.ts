@@ -1039,8 +1039,9 @@ function stroll(
     return tour;
   }
   brain.tour = null;
-  if (nooks && !bot.giant && rng() < BOT.stroll) {
-    const cell = nooks.quiet(rng, y);
+  const secret = nooks && !bot.giant ? nooks.peek(rng, x, y, z) : -1;
+  if (nooks && !bot.giant && (secret >= 0 || rng() < BOT.stroll)) {
+    const cell = secret >= 0 ? secret : nooks.quiet(rng, y);
     const [px, pz] = [nav.x(cell), nav.z(cell)];
     brain.tour = { x: px, y: nav.height(cell), z: pz, wait: 0 };
   }
