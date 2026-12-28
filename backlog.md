@@ -47,6 +47,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
+| Visite en VR | Les six cartes au casque, sur Quest 3 : fluidité, confort, échelle. Cadrée, à valider ([plan](docs/plans/2026-12-28-visite-vr.md)) |
 
 ## Petits défauts
 
