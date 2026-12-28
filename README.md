@@ -195,6 +195,7 @@ Dans le navigateur d'un casque, les réglages proposent « Casque VR » : se pro
 - Le jeu garde ses règles : `GameRuntime.wear` y branche `src/app/vr/headset.ts`, qui place les yeux et les mains. Le rendu y passe par WebGL 2.
 - Le corps suit la tête quand on marche pour de vrai (`src/app/vr/footing.ts`) ; dans un mur, l'image devient noire.
 - Sans casque : coller `tools/faux-casque.js` dans la console du navigateur, sur la page des réglages, puis aller à `#/casque?carte=town`. Les deux images s'affichent côte à côte. Cela ne dit rien de la fluidité ni du confort.
+- L'extension Chrome « Immersive Web Emulator » de Meta marche aussi pour les commandes (il faut l'activer pour le site), mais l'image y reste noire : elle ne fournit pas la surface où le jeu dessine.
 
 ## Essayer sur un téléphone
 
