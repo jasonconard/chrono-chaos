@@ -169,3 +169,70 @@ describe("le haut d'un mur, dans l'épaisseur du plancher qui le couvre", () => 
     expect(roof).toContain(false);
   });
 });
+
+describe("l'angle de deux murs, côté ombre", () => {
+  // Une salle fermée, sans toit ni fenêtre : ses murs y font de l'ombre, jusque dans l'angle
+  const room: Blueprint = {
+    ...{ version: 1, name: "Cour", spawns: [], arms: [] },
+    halls: [{ x: 4, z: 4, w: 6, d: 6, dress: "saloon" }],
+  };
+  const { shade, blocks } = assemble(room, kit, () => 0);
+
+  /** Les faces debout prises dans l'épaisseur des murs, et vers où elles regardent */
+  const inner = (axis: 0 | 2): number[] => {
+    const { places, index } = shade;
+    const found: number[] = [];
+    for (let t = 0; t < index.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) =>
+        Array.from(places.subarray(3 * index[t + k]!, 3 * index[t + k]! + 3)),
+      ) as [number[], number[], number[]];
+      const [u, v] = [b, c].map((p) => p.map((n, k) => n - a[k]!));
+      const [m, n] = axis === 0 ? [1, 2] : [0, 1];
+      const area = u![m]! * v![n]! - u![n]! * v![m]!;
+      const flat = a[axis] === b[axis] && b[axis] === c[axis];
+      const deep = blocks.some(
+        ({ min, max }) =>
+          max[1] - min[1] > 2 &&
+          a[axis]! > min[axis] + 0.05 &&
+          a[axis]! < max[axis] - 0.05 &&
+          max[axis] - min[axis] < 0.5,
+      );
+      if (flat && deep && Math.abs(area) > 3) {
+        found.push(Math.sign(area) * a[axis]!);
+      }
+    }
+    return found;
+  };
+
+  it("a une face d'ombre dans l'épaisseur, tournée vers chaque côté", () => {
+    for (const axis of [0, 2] as const) {
+      const walls = blocks.filter(
+        ({ min, max }) => max[1] - min[1] > 2 && max[axis] - min[axis] < 0.5,
+      );
+      expect(walls.length).toBeGreaterThan(0);
+      const faces = inner(axis);
+      for (const { min, max } of walls) {
+        const [low, high] = [min[axis] + 0.1, max[axis] - 0.1];
+        // (celle du côté bas regarde vers le bas, l'autre vers le haut)
+        const seen = (at: number, way: number) =>
+          faces.some(
+            (one) =>
+              Math.abs(Math.abs(one) - Math.abs(at)) < 1e-3 &&
+              Math.sign(one) === Math.sign(at) * way,
+          );
+        expect([low, seen(low, -1)]).toEqual([low, true]);
+        expect([high, seen(high, 1)]).toEqual([high, true]);
+      }
+    }
+  });
+
+  it("entre dans le mur voisin, sans dépasser dehors", () => {
+    const { places } = shade;
+    const west = Math.min(...blocks.map(({ min }) => min[0]));
+    let least = Infinity;
+    for (let c = 0; c < places.length; c += 3) {
+      least = Math.min(least, places[c]!);
+    }
+    expect(least).toBeGreaterThanOrEqual(Math.fround(west) - 1e-4);
+  });
+});

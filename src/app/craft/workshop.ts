@@ -188,8 +188,82 @@ const isFloor = ({ min, max, rise, corners }: Block): boolean =>
  * bâtiments, dessinés jusqu'à 25 cm sous le dessus de leur bloc
  */
 const OVER = 0.14;
-/** Vue de dessous : les coins 0 à 3 sont en x, puis en z */
+/** Une face de plus, par ses quatre coins, tournée vers le côté qu'elle met à l'ombre */
+type Quad = readonly (readonly number[])[];
 const LID = [0, 1, 3, 0, 3, 2] as const;
+
+/** Le dessous d'un plancher, un peu plus haut (vu de dessous : en x, puis en z) */
+const lidOf = ({ min, max }: Block): Quad =>
+  [0, 1, 2, 3].map((c) => [
+    ...[(c & 1 ? max : min)[0], min[1] + OVER, (c >> 1 ? max : min)[2]],
+  ]);
+
+/** Un mur, ou un morceau de mur : assez haut pour qu'un angle se voie (m) */
+const TALL = 0.5;
+/** De combien il entre chez son voisin (m) : plus que le flou de l'ombre */
+const TUCKED = 0.12;
+/** Un mur a une ombre de plus, prise dans son épaisseur, d'autant de chaque côté (m) */
+const INSIDE = 0.1;
+const isWall = ({ min, max, rise, corners, soil }: Block): boolean =>
+  !rise && !corners && !soil && max[1] - min[1] > TALL;
+
+/**
+ * Les deux grands côtés d'un mur, un peu en dedans. La face qui met un angle à l'ombre y
+ * touche le mur éclairé : juste devant elle, le flou de l'ombre trouvait encore le soleil.
+ */
+function linersOf(block: Block): readonly Quad[] {
+  const { min, max } = block;
+  return ([0, 2] as const).flatMap((axis) => {
+    const thick = max[axis] - min[axis];
+    if (!isWall(block) || thick < 0.25 || thick > 0.6) {
+      return [];
+    }
+    return [min[axis] + INSIDE, max[axis] - INSIDE].map((at, far) =>
+      [0, 1, 2, 3].map((c) => {
+        // (l'ordre des coins dit de quel côté elle est tournée)
+        const along = (c & 1) !== +((far === 1) === (axis === 0));
+        const spot = [at, (c >> 1 ? max : min)[1], at];
+        spot[2 - axis] = (along ? max : min)[2 - axis]!;
+        return spot;
+      }),
+    );
+  });
+}
+
+/**
+ * Deux murs se touchent sans se chevaucher : leurs ombres s'arrêtaient pile dans l'angle, et
+ * son bord flou y laissait un filet de soleil. L'ombre de chacun entre un peu dans l'autre,
+ * là où il est plein sur toute la hauteur.
+ */
+function tuck(
+  blocks: readonly Block[],
+  owners: readonly number[],
+): readonly Block[] {
+  const fixed = (block: Block, n: number) => owners[n]! < 0 && isWall(block);
+  const walls = new Tracer(blocks.filter(fixed));
+  return blocks.map((block, n) => {
+    if (!fixed(block, n)) {
+      return block;
+    }
+    const { min, max } = block;
+    const [low, high] = [[...min], [...max]] as [number[], number[]];
+    for (const axis of [0, 2]) {
+      const side = 2 - axis;
+      const full = (at: number): boolean =>
+        [0.02, 0.35, 0.65, 0.98].every((up) =>
+          [0.05, 0.95].every((share) => {
+            const spot = [0, min[1] + up * (max[1] - min[1]), 0];
+            spot[axis] = at;
+            spot[side] = min[side]! + share * (max[side]! - min[side]!);
+            return walls.inside(spot[0]!, spot[1]!, spot[2]!);
+          }),
+        );
+      low[axis]! -= full(min[axis]! - TUCKED) ? TUCKED : 0;
+      high[axis]! += full(max[axis]! + TUCKED) ? TUCKED : 0;
+    }
+    return { ...block, min: low, max: high } as unknown as Block;
+  });
+}
 
 /**
  * L'ombre des pièces fines, puis celle des blocs, avec les objets d'où ils viennent, et
@@ -211,7 +285,14 @@ function shadeOf(
   };
   const faces = blocks.map(facesOf);
   // (un objet s'en va avec son ombre : pas de face en plus pour lui)
-  const lids = blocks.filter((block, n) => owners[n]! < 0 && isFloor(block));
+  const lids = blocks.flatMap((block, n) => {
+    const fixed = owners[n]! < 0;
+    return fixed && isFloor(block)
+      ? [lidOf(block)]
+      : fixed
+        ? linersOf(block)
+        : [];
+  });
   const [vertices, corners] = [fine?.count ?? 0, fine?.index.length ?? 0];
   const own = vertices + 8 * blocks.length;
   const last = own + 4 * lids.length;
@@ -225,12 +306,9 @@ function shadeOf(
   places.set(fine?.places ?? []);
   index.set(fine?.index ?? []);
   let first = corners;
-  lids.forEach(({ min, max }, n) => {
+  lids.forEach((quad, n) => {
     const from = own + 4 * n;
-    for (let c = 0; c < 4; c++) {
-      const x = (c & 1 ? max : min)[0];
-      places.set([x, min[1] + OVER, (c >> 1 ? max : min)[2]], 3 * (from + c));
-    }
+    quad.forEach((spot, c) => places.set(spot, 3 * (from + c)));
     index.set(
       LID.map((c) => from + c),
       first,
@@ -299,7 +377,7 @@ export function assemble(
   const sampling = samplesOf([...zones, ...land], new Tracer(blocks));
   return {
     ...{ zones, layout, ground, rock, blocks, ...sampling },
-    shade: shadeOf(fine, solid, owners, rock),
+    shade: shadeOf(fine, tuck(solid, owners), owners, rock),
     lamps: lampsOf(plan, shiftOf(lattice)),
     times: { read: read - start, weld: now() - read },
   };

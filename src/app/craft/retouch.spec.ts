@@ -218,7 +218,9 @@ describe("l'ombre d'une carte", () => {
       0,
     );
     expect(solid.some(({ rise }) => rise)).toBe(true);
-    expect(volume / wanted).toBeCloseTo(1, 3);
+    // (un mur entre un peu chez son voisin : jamais moins, et à peine plus)
+    expect(volume / wanted).toBeGreaterThan(0.999);
+    expect(volume / wanted).toBeLessThan(1.05);
   });
 
   it("celle d'un meuble en salle s'en va avec lui", () => {
