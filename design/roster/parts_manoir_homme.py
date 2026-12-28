@@ -98,7 +98,7 @@ def peindre_vernis(c): b,al,la=pied(c,'cuir'); c.mix(b,T('tissu1',3.4),.55*st(.7
 
 # ================= Berthe Rogaton =================
 def cuisiniere(b):   # robe a pois, tablier tache, collier de saucisses, louche et cuillere
-    P.buste_commun(b,'robe',[RENTRE[1],RENTRE[2]]+EPAULE,1.548); J=[(1.056,.164,.131,-.006),(1.00,.190,.156,-.004),(.90,.216,.186,.0),(.74,.236,.208,.003),(.600,.250,.222,.005),(.500,.258,.230,.006)]; s=robe(b,'robe',J,n=28)
+    P.buste_commun(b,'robe',[RENTRE[1],RENTRE[2]]+EPAULE,1.548); J=[(1.056,.164,.131,-.006),(1.00,.190,.156,-.004),(.90,.216,.186,.0),(.74,.236,.208,.003),(.600,.250,.222,.005),(.500,.258,.230,.006)]; s=robe(b,'robe',J,n=28,double=False)
     arcs(b,'tablier',[(1.055,.171,.138,-.006,-56,56),(1.19,.182,.142,-.009,-48,48),(1.29,.202,.150,-.004,-42,42),(1.385,.217,.156,.005,-38,38)],0,0,n=11,w=wT,th=.007); b.belt('tablier',1.052,.170,.137,h=.020,y=-.006,n=22,th=.010)
     D=draper(b); bretelles(b,'tablier',D); noeud_dos(b,'tablier',(0,.140,1.056),1.,.20)
     b.arm('robe',[(-.08,.056,.052),(-.045,.108,.101),(.02,.122,.115),(.09,.114,.106),(.14,.098,.090),(.138,.074,.066)],caps=(1,0),n=12); b.arm('col',[(.124,.080,.072),(.126,.1010,.0930),(.156,.1010,.0930),(.158,.074,.066)],n=12); avant_bras(b,.10); b.arm('peau',[(.10,.076,.070),(.16,.073,.067),(.22,.060,.056),(.26,.054,.050)],n=10)
@@ -116,7 +116,7 @@ def peindre_cuisiniere(c):
 LABO=[*P.tours([(.440,.282,.256,.010,24),(.62,.260,.228,.004,22),(.82,.236,.202,.003,18),(.95,.210,.176,.000,12),(1.045,.188,.155,-.006,6),(1.14,.188,.152,-.009,6),(1.25,.201,.156,-.007,12),(1.35,.219,.161,-.001,20),(1.43,.224,.158,.009,28),(1.495,.199,.131,.017,36),(1.546,.124,.107,.013,48)])]
 def labo(b):   # blouse longue, eprouvettes qui luisent, stylo qui fuit
     TH.bottes_pantalon(b,'pant'); P.buste_commun(b,'chemise',RENTRE+TORSE+[(1.525,.120,.098,.012),(1.548,.088,.084,.004)],1.548); col_chemise(b,'chemise',.004); P.ceinture(b,'cuir',.158,.123,-.006); M.noeud_pap(b,(.0,-.128,1.545),k=.95,defait=.4,w=COL)
-    i=len(b.v); b.shell('blouse',LABO,w=P.wM,n=27); TH.aisance(b,i,.046); D=draper(b); F=devant(b)
+    i=len(b.v); b.shell('blouse',LABO,w=P.wM,n=27); P.fendre(b,i); TH.aisance(b,i,.046); D=draper(b); F=devant(b)
     for x in(-1,1): revers(b,'revers',LABO,[(1.150,.010),(1.22,.045),(1.31,.070),(1.39,.082),(1.412,.050),(1.440,.060),(1.490,.050),(1.530,.030)],K.wT,x,.006); plaque(b,'revers',F,.150*x,.920,(.046,.005,.012),wR,.003)
     boutonner(b,'bouton',F,.052,(1.09,.97,.85),.0095,wR); p,n,u=plaque(b,'revers',F,.130,1.300,(.040,.006,.042),wT,.003)
     for o,h_,q in((-.022,.040,'stylo'),(.0,.046,'cuivre')): b.tube(q,[p+u*o+n*.004+Z*.01,p+u*o+n*.004+Z*(.03+h_)],[(.0048,.0048)]*2,wT,n=6,up=X)

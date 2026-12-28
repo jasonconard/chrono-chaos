@@ -28,14 +28,15 @@ def fourreau(b,z0):
     """sous une jupe, un tube d'etoffe autour de chaque cuisse : tapi, la jambe repliee traverse la jupe, et c'est lui qu'on voit au lieu de la peau"""
     I=lambda z,k:float(np.interp(z,[r[0] for r in JAMBE_][::-1],[r[k] for r in JAMBE_][::-1])); Z_=[.884]+[z for z in(.80,.70,.60,.530,.470) if z>z0+.03]+[z0]
     b.loft('dessous',[[V((max(p.x,.003),p.y,p.z)) for p in ring(K.legc(z)+Y*I(z,3),I(z,1)+e,I(z,2)+e,10,e=2.1,ph=.5)] for z,e in[(z,.009) for z in Z_]+[(z0+.002,-.004)]],K.wL,'B',caps=(1,0))
-def robe(b,pid,rows,n=26,wav=0.,k=8,plis=0.,e=2.,w=None,fond='fond',ourlet=None):
+def robe(b,pid,rows,n=26,wav=0.,k=8,plis=0.,e=2.,w=None,fond='fond',ourlet=None,double=True,volants=False):
     """jupe et sa doublure. rows (z,demi-largeur,demi-profondeur,milieu) ; wav et k : ondulation, plis : godets d'un point sur deux (m), qui s'ouvrent vers le bas ; ourlet(t) decale le bas ;
+     double=False : sans doublure, une fois a genoux elle passait devant l'etoffe d'une robe longue ; volants : la jupe s'arrete sous eux, elle les traversait
      Rend surface(z,t,d) : le point de la jupe a la hauteur z (ourlet non compte), a d de l'etoffe"""
     w=w or wR; rows=rangs(rows); H_,B_=rows[0][0],rows[-1][0]; T_=[2*math.pi*(j+.5)/n for j in range(n)]
     def tour(z,a,c,y,i,d=0.): return [V(((a+d)*(1+wav*i*math.cos(k*t))*sp(math.sin(t),e)+plis*i*(1 if j%2 else -1)*math.sin(t),y-(c+d)*(1+wav*i*math.cos(k*t))*sp(math.cos(t),e)-plis*i*(1 if j%2 else -1)*math.cos(t),z+(ourlet(t)*i*i if ourlet else 0))) for j,t in enumerate(T_)]
-    large=lambda z,p:V((p.x*(1+.05*(p.y-genou(z,p.y,1.))),genou(z,p.y),p.z)); G=[[large(r[0],p) for p in tour(*r,(H_-r[0])/(H_-B_))] for r in rows]; b.loft(pid,G,w,caps=(0,0))
+    large=lambda z,p:V((p.x*(1+.05*(p.y-genou(z,p.y,1.))),genou(z,p.y),p.z)); G=[[large(r[0],p) for p in tour(*r,(H_-r[0])/(H_-B_))] for r in rows]; b.loft(pid,G[:-1] if volants else G,w,caps=(0,0))
     if fond: fourreau(b,B_+.05 if B_>.45 else .42)
-    if fond:   # l'envers de l'etoffe : 12 mm a l'interieur, memes tours et memes poids que le dehors, ferme au-dessus du genou ; dans une traine, juste au-dessus de l'ourlet : pliee au genou, la doublure passait devant l'etoffe
+    if fond and double:   # l'envers de l'etoffe : 12 mm a l'interieur, memes tours et memes poids que le dehors, ferme au-dessus du genou ; dans une traine, juste au-dessus de l'ourlet : pliee au genou, la doublure passait devant l'etoffe
         D_=lambda r,d:[large(r[0],p) for p in tour(*r,(H_-r[0])/(H_-B_),d)]; z,a,c,y=rows[-1]; L=[r for r in rows[-2::-1] if B_+.05<r[0]<(B_+.20 if B_<.10 else max(.62,B_+.20))]; h=L[-1]
         b.loft(fond,[D_((z+.001,a,c,y),-.003),D_((z+.004,a,c,y),-.014),*[D_(r,-.018) for r in L],D_((h[0]+.004,h[1]*.45,h[2]*.45,h[3]),0)],w,caps=(0,1))
     def surface(z,t,d=0.):
@@ -151,7 +152,7 @@ def peindre_gothique_corset(c):
     h=c.M('chemise'); br=bras_(c); dentelle(c,h&(br|(c.z>1.36)),np.where(br,tour_bras(c)*3.4,c.ang*7),np.where(br,c.tarm*22,c.z*22),T('tissu1',.60),.60); q=c.M('corset'); c.line(q,((c.ang*8/np.pi+.5)%1-.5)*.05,.0022,T('tissu2',.50),.85); c.line(q&(c.z>1.30),c.z-1.338-.018*np.abs(np.sin(2*c.ang)),.0035,T('tissu1',1.0),.9); l=q&(c.y>.05)&(c.ax<.034); c.mix(l,T('tissu1',.5),.85); c.line(l,np.abs(((c.z*26)%1)-.5)*2*.030-c.ax,.0028,'c9c6d2',.9); j=c.M('jupe'); c.line(j&(c.z<.72),c.z-.662,.0055,T('tissu2'),.95)
 def gothique_longue(b):   # Melisande et Dahlia : robe longue lacee, panneau devant, manches en cloche doublees, col de Medicis
     b.loft('robe',[ring((0,y,z),a,c,NR,e=2.4,ph=.5) for z,a,c,y in[(1.040,.163,.130,-.006)]+ROBE[:3]+[(1.41,.208,.143,.008),(1.470,.186,.126,.014)]],wT,caps=(1,0)); P.buste_commun(b,'soie',[(1.36,.175,.112,.004),(1.44,.178,.112,.010),(1.485,.172,.116,.016)]+[(1.525,.120,.096,.012),(1.548,.087,.083,.004)],1.548)
-    robe(b,'robe',[(1.056,.164,.131,-.006),(1.00,.186,.152,-.003),(.90,.214,.186,.001),(.74,.238,.212,.005),(.55,.262,.236,.010),(.34,.292,.268,.014),(.130,.328,.306,.018)],n=32,wav=.050,k=8,w=wLONG); F=devant(b)
+    robe(b,'robe',[(1.056,.164,.131,-.006),(1.00,.186,.152,-.003),(.90,.214,.186,.001),(.74,.238,.212,.005),(.55,.262,.236,.010),(.34,.292,.268,.014),(.130,.328,.306,.018)],n=32,wav=.050,k=8,w=wLONG,double=False); F=devant(b)
     arcs(b,'robe',[(1.470,.150,.112,.012),(1.530,.110,.098,.008),(1.572,.106,.100,.003),(1.612,.113,.104,.002),(1.614,.101,.093,.002)],62,298,n=15,w={'chest':.75,'neck':.25},th=.008)   # col ouvert, dresse derriere
     C=[(1.052,.171,.138,-.006,0,0),(1.030,.177,.144,-.005,0,0)]; b.belt('cuir',1.044,.168,.135,h=.017,y=-.006,n=22,th=.008); [boucle(b,F,.058*x,1.044,'cuir','argent',.012,h=.013) for x in(-1,1)]
     q=lisse([F(-.120,1.030,.010)[0],V((-.085,-.166,.965)),V((-.030,-.196,.925)),V((.020,-.200,.930)),V((.075,-.178,.970)),F(.120,1.030,.010)[0]],12); b.tube('argent',q,[(.0052,.0052)]*12,wR,n=5); b.tube('argent',[V((-.006,-.199,.925)),V((-.006,-.219,.80))],[(.005,.005)]*2,wR,n=5); disc(b,'argent',(-.006,-.216,.905),(0,-1,0),((-.004,.017),(.004,.017),(.0045,.009)),wR,m=9); [b.box('argent',(.008,-.219,z),(.012,.0035,.005),wR) for z in(.806,.822)]   # une clef
@@ -161,13 +162,13 @@ def peindre_gothique_longue(c):
     c.tissu('robe','soie','fond','dentelle',pli=.24); c.nue('peau'); r=c.M('robe'); br=bras_(c); f=r&~br&(c.y<0)&(c.z>1.07)&(c.z<1.40); y=np.abs(((c.z*22)%1)-.5)*2; c.mix(f&(c.ax<.040),T('tissu2',.55),.9); c.line(f&(c.ax<.044),c.ax-.004-.034*y,.0034,'c9c6d2',.9); c.line(f,c.ax-.043,.0026,T('tissu2'),.9)
     c.line(r&(c.z<.26),c.z-.168,.010,T('tissu2',.85),.9); t_=np.abs(np.arctan2(c.x,-c.y)); l_=np.interp(c.z,[.13,1.02],[.40,.46]); p=r&~br&(c.z<1.03)&(t_<l_); c.mix(p,T('tissu2')); g=np.hypot((c.x*13)%1-.5,(c.z*13)%1-.5); c.mix(p,T('tissu2',.60),.75*st(.05,.02,np.abs(g-.34))); c.mix(p,T('tissu2',1.5),.55*st(.10,.05,g)); q_=r&~br&(c.z<1.03); c.line(q_,t_-l_,.030,'c9c6d2',.75); c.line(q_,t_-l_-.055,.016,T('tissu1',.5),.8)
     s=c.M('soie')&br; c.line(s,c.tarm-.412,.004,T('tissu1',.55),.7); l=c.M('dentelle'); dentelle(c,l,tour_bras(c)*3.2,c.tarm*24,T('tissu1',.5),.75); k=c.M('soie')&~br&(c.y<0); dentelle(c,k,c.x*24,c.z*24,T('tissu2',.55),.45)
-MANTEAU=[*rangs([(.250,.300,.268,.014,13),(.42,.275,.240,.010,11),(.62,.257,.224,.007,8),(.82,.236,.203,.004,4),(.95,.210,.177,.001,2),(1.045,.186,.152,-.006,1.2),(1.12,.186,.151,-.009,1),(1.22,.195,.153,-.008,1),(1.33,.215,.160,-.002,1.5),(1.42,.223,.158,.008,6),(1.49,.200,.131,.016,17),(1.545,.124,.107,.012,30)],(.60,.52,.44))]
+MANTEAU=P.tours([(.250,.300,.268,.014,13),(.42,.284,.256,.008,11),(.62,.262,.232,.004,8),(.82,.236,.203,.004,4),(.95,.210,.177,.001,2),(1.045,.186,.152,-.006,1.2),(1.12,.186,.151,-.009,1),(1.22,.195,.153,-.008,1),(1.33,.215,.160,-.002,1.5),(1.42,.223,.158,.008,6),(1.49,.200,.131,.016,17),(1.545,.124,.107,.012,30)])
 def bottes_pantalon(b,pid): bas(b,pid,[(.838,.101,.119,.003),(.785,.098,.112,.001),(.72,.092,.104,.0),(.62,.083,.095,-.002),(.565,.080,.092,-.005),(.52,.077,.089,-.006),(.47,.074,.086,.0),(.38,.074,.090,.006),(.27,.071,.085,.006),(.17,.070,.084,.004),(.130,.070,.084,.004)])
 def gothique_manteau(b):   # Xavier, Nyx : long manteau boucle, col haut
     bottes_pantalon(b,'pant'); P.buste_commun(b,'chemise',SOUS+MONTANT[:2],1.548); b.loft('chemise',[ring((0,y,z),a,c,NR) for z,a,c,y in((1.535,.094,.090,.004),(1.548,.0935,.0905,.002),(1.600,.0745,.0795,-.011),(1.601,.064,.069,-.011))],{'chest':.5,'neck':.5},caps=(0,0))
-    i=len(b.v); b.shell('manteau',MANTEAU,w=wR,n=27); aisance(b,i); patte(b,'manteau',MANTEAU,.86,1.40,.020,wR); F=devant(b)
+    i=len(b.v); b.shell('manteau',MANTEAU,w=P.wM,n=27); P.fendre(b,i); aisance(b,i,.046); patte(b,'manteau',MANTEAU,.86,1.40,.020,P.wM); F=devant(b)
     arcs(b,'manteau',[(1.525,.120,.106,.012),(1.562,.104,.099,.004),(1.602,.106,.100,.001),(1.612,.109,.102,.001),(1.610,.098,.092,.001)],34,326,n=17,w={'chest':.6,'neck':.4},th=.008)
-    for z in(1.365,1.275,1.185,1.095,.985): boucle(b,F,0,z,'cuir','argent',.062,wR,.012)
+    for z in(1.365,1.275,1.185,1.095,.985): boucle(b,F,0,z,'cuir','argent',.062,P.wM,.012)
     b.belt('cuir',1.045,.190,.156,h=.018,y=-.006,n=22,th=.009); boucle(b,F,0,1.045,'cuir','argent',.030,wT,.016)
     for x in(-1,1): b.tube('cuir',[(.10*x,.02,1.553),(.155*x,.026,1.540),(.206*x,.03,1.512)],[(.026,.007),(.028,.007),(.022,.007)],{'clavicle.L' if x>0 else 'clavicle.R':1},n=5); disc(b,'argent',(.186*x,.026,1.532),(.35*x,0,1),((0,.009),(.006,.006)),{'clavicle.L' if x>0 else 'clavicle.R':1},m=6)
     b.arm('manteau',[(-.07,.054,.049),(-.035,.093,.088),(.02,.103,.098),(.10,.094,.088),(.20,.083,.076),(.30,.078,.070),(.40,.078,.069),(.462,.082,.072),(.460,.066,.057)],caps=(1,0),n=12); b.arm('chemise',[(.445,.044,.037),(.450,.0570,.0490),(.490,.0545,.0465),(.492,.041,.034)]); avant_bras(b,.44)
@@ -252,8 +253,8 @@ def encolure(b,pid,n=34,k=.005,L=((1.490,.176,.1175,-.006,0),(1.498,.158,.1115,.
     b.loft(pid,[[V(((a+d+k*(1 if j%2 else -1)*s_)*math.sin(t),.0145-(c+d+k*(1 if j%2 else -1)*s_)*math.cos(t),z)) for j,t in enumerate(2*math.pi*(i+.5)/n for i in range(n))] for z,a,c,d,s_ in L],CH,caps=(0,0))
 def saloon(b):   # robe de saloon : corsage busque, manches ballon, jupe relevee devant et volants
     P.buste_commun(b,'corsage',[(1.03,.166,.132,-.006)]+OUVERT,1.500,fond=False); F=devant(b); encolure(b,'dentelle')
-    oz=lambda t:.190*abs(math.cos(t*.5))**3; sf=robe(b,'jupe',[(1.050,.166,.131,-.006),(1.00,.192,.158,-.003),(.90,.226,.200,.004),(.74,.252,.230,.010),(.55,.272,.254,.018),(.300,.294,.284,.028)],n=40,wav=.040,k=8,w=wLONG,ourlet=oz)
-    for z in(.300,.372): volant(b,'volant',z+.076,z,sf,n=42,k=.012,evase=.016,w=wLONG)
+    oz=lambda t:.190*abs(math.cos(t*.5))**3; sf=robe(b,'jupe',[(1.050,.166,.131,-.006),(1.00,.192,.158,-.003),(.90,.226,.200,.004),(.74,.252,.230,.010),(.55,.272,.254,.018),(.300,.294,.284,.028)],n=40,wav=.040,k=8,w=wLONG,ourlet=oz,double=False,volants=True)
+    for z in(.300,.384): volant(b,'volant',z+.088,z,sf,n=42,k=.012,evase=.016,w=wLONG)
     b.belt('ruban',1.045,.170,.136,h=.020,y=-.006,n=22,th=.009); c=V((-.156,-.104,1.040)); d=V((-.75,-.66,0)).normalized(); u=d.cross(Z).normalized()   # noeud sur la hanche
     b.ball('ruban',c+d*.012,.017,HP,n=7,m=4); [b.loft('ruban',[[c+u*s_*a+Z*(h*q+g)+d*(o+.010*(q>0)) for q in(-1,1)]+[c+u*s_*a+Z*(h*q+g)+d*(o-.007) for q in(1,-1)] for a,h,o,g in((.006,.010,.014,0),(.040,.030,.026,.010),(.066,.026,.014,.006))],HP) for s_ in(-1,1)]; [b.tube('ruban',[c+d*.012,c+u*s_*.018+d*.040-Z*.060,c+u*s_*.034+d*.062-Z*.140],[(.008,.005),(.020,.005),(.024,.003)],wR,n=5,up=u) for s_ in(-1,1)]
     for z in(1.115,1.170,1.225,1.280,1.335,1.390): rond(b,'laiton',F,0,z,.0085,wT,.001)
@@ -349,7 +350,7 @@ CACHE=P.tours([(.270,.304,.272,.016,26),(.45,.282,.254,.010,26),(.64,.258,.226,.
 def cache_poussiere(b):   # le Cow-boy : long manteau a pelerine, chemise, jean, foulard
     bas(b,'jean',[(.838,.102,.120,.003),(.785,.099,.114,.001),(.72,.093,.106,.0),(.62,.082,.095,-.002),(.565,.080,.092,-.005),(.52,.078,.090,-.006),(.47,.075,.087,.0),(.38,.076,.092,.006),(.27,.073,.087,.006),(.17,.073,.087,.004),(.118,.075,.090,.004),(.122,.060,.075,.004)],h=7); P.ceinture(b,'cuir',.158,.123,-.006); disc(b,'laiton',(0,-.138,1.026),(0,-1,0),((0,.028),(.007,.028),(.011,.020)),wT,m=10)
     P.buste_commun(b,'chemise',RENTRE[:2]+TORSE+[(1.525,.120,.098,.012),(1.548,.088,.084,.004)],1.548); F=devant(b); boutonner(b,'laiton',F,0,(1.11,1.18,1.25,1.32,1.39),.0062)
-    i=len(b.v); b.shell('manteau',CACHE,w=P.wM,n=23); aisance(b,i,.046); E=devant(b)
+    i=len(b.v); b.shell('manteau',CACHE,w=P.wM,n=23); P.fendre(b,i); aisance(b,i,.046); E=devant(b)
     arcs(b,'manteau',[(1.240,.236,.180,-.004,24,336),(1.330,.244,.184,.000,25,335),(1.420,.242,.176,.010,28,332),(1.495,.216,.146,.018,36,324),(1.545,.138,.120,.013,48,312)],0,0,n=17,w=lambda v:wT(v) if abs(v.x)<.17 else {'chest':.55,'clavicle.L' if v.x>0 else 'clavicle.R':.45},th=.007)   # pelerine
     arcs(b,'col',[(1.535,.122,.108,.012),(1.572,.114,.108,.012),(1.600,.120,.116,.016),(1.565,.152,.138,.020),(1.548,.156,.142,.020)],50,310,n=13,w={'chest':.8,'neck':.2},th=.006)
     for x in(-1,1): plaque(b,'manteau',E,.150*x,.945,(.046,.005,.016),wR,.003)

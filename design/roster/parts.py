@@ -89,7 +89,7 @@ def image(a,W,H,f,q):
     i.filepath_raw=f; i.file_format='WEBP'; i.save(quality=q); return os.path.getsize(f)
 TUILES=dict(visage=(0,0,512,512),haut=(512,0,512,512),bas=(512,512,512,512),tenue=(512,0,512,1024),coiffure=(0,512,512,256),chapeau=(0,768,256,256),chaussures=(256,768,256,160),mains=(256,928,256,96),jambes=(1024,0,512,512))   # dans la texture de 1536 x 1024 ; une tenue prend la place du haut et du bas
 # Ce qu'une piece pese au plus (triangles) : au-dela, simplifier() l'allege. Le melange le plus lourd reste ainsi vers 11 000
-PLAFOND={**dict(haut=3000,tenue=4000,coiffure=1300,chapeau=1100,bas=1400,chaussures=900),'haut-chaudiere':4600,'chapeau-coprin':1802}
+PLAFOND={**dict(haut=3000,tenue=4000,coiffure=1300,chapeau=1100,bas=1400,chaussures=900),'haut-chaudiere':4600,'chapeau-coprin':1802,'tenue-gothique-manteau':5200}   # (le manteau : allege, il perdait les tours qui plient a la hanche, et le pantalon passait au travers)
 INTACTES={'haut-chaudiere':('cadran',),'tenue-chevalier':('tabard','jupe')}   # ces matieres gardent toutes leurs faces, et ce qui les borde a moins de 9 cm
 def simplifier(o,plafond,garde=()):
     """moins de triangles, meme texture ; ni les anneaux, ni les bords, ni leurs voisins ne bougent, ni les petits morceaux (un cadran, une grille) tant que les grands suffisent"""
@@ -324,11 +324,11 @@ def hanches(l,part=.25):
         k=sst(-l,l,v.x); t=(1-sst(.815,.985,v.z))*(1-part*(1-abs(2*k-1))); return {'hips':1-t,'thigh.L':t*k,'thigh.R':t*(1-k)}
     return w
 wP=hanches(.060)
-def pans(l=.075,devant=.022):
-    """long manteau ouvert devant : le genou plie la ou plie celui de la jambe, et chaque pan de devant ne suit que sa cuisse ; tendu entre les deux, il rentrait dans le genou pose au sol. Le dos, lui, se tend (sur 2 l)"""
+def pans(l=.075,devant=.022,ventre=.85):
+    """long manteau ouvert devant : le genou plie la ou plie celui de la jambe, et chaque pan de devant ne suit que sa cuisse ; tendu entre les deux, il rentrait dans le genou pose au sol. Le ventre reste au bassin : roule en boule, il ressortait par le dos. Derriere, voir fendre"""
     def w(v):
         if v.z>1.03: return K.wT(v)
-        m=lerp(l,devant,sst(.03,-.09,v.y)); k=sst(-m,m,v.x); t=1-sst(.815,.985,v.z); g=1-sst(.48,.58,v.z); q={'hips':1-t,'thigh.L':t*k*(1-g),'thigh.R':t*(1-k)*(1-g),'shin.L':t*k*g,'shin.R':t*(1-k)*g}; return {n:x for n,x in q.items() if x>1e-3}
+        m=lerp(l,devant,sst(.03,-.09,v.y)); k=sst(-m,m,v.x); t=(1-sst(.815,.985,v.z))*(1-ventre*sst(.10,.03,abs(v.x))*sst(-.03,-.10,v.y)*sst(.78,.88,v.z)); g=1-sst(.48,.58,v.z); q={'hips':1-t,'thigh.L':t*k*(1-g),'thigh.R':t*(1-k)*(1-g),'shin.L':t*k*g,'shin.R':t*(1-k)*g}; return {n:x for n,x in q.items() if x>1e-3}
     return w
 wM=pans()
 def genou(z,y,d=.034): return y-d*sst(.30,.43,z)*sst(.70,.58,z)*sst(.02,-.10,y)   # un peu d'aisance devant le genou
@@ -342,6 +342,14 @@ def tours(rows,Z_=PLIS,ecart=.022):
     for z in Z_:
         if q[0]<z<q[-1] and min(abs(z-i[0]) for i in L)>ecart: L.append((z,*(float(np.interp(z,q,[i[k] for i in r])) for k in range(1,len(r[0])))))
     return sorted(L)
+def fendre(b,i0,z1=.80):
+    """fente au dos d'un long manteau, sous z1, chaque pan a sa jambe ; d'un seul tenant, la jambe levee tirait la couture du dos devant le genou de l'autre. Il faut un nombre impair de points (n) : la couture est celui du milieu. Pres d'elle, le tissu ne suit le tibia qu'a l'ourlet : tourne avec lui des le genou, il traversait la cuisse et ressortait devant"""
+    def pan(i,k): x,y,z=b.v[i]; g=lerp(1-sst(.28,.48,z) if bas<.35 else .6*(1-sst(.42,.56,z)),1-sst(.48,.58,z),sst(.09,.17,abs(x))); b.w[i]={n+k:x for n,x in(('thigh.',1-g),('shin.',g)) if x>1e-3}
+    bas=min(v[2] for v in b.v[i0:]); S_=[i for i in range(i0,len(b.v)) if b.v[i][1]>.05 and b.v[i][2]<z1]; C={i for i in S_ if abs(b.v[i][0])<1e-4}; D={}
+    for i in S_:
+        if i not in C and abs(b.v[i][0])<.17: pan(i,'L' if b.v[i][0]>0 else 'R')
+    for i in sorted(C): D[i]=len(b.v); b.v.append(b.v[i]); b.w.append({}); pan(i,'L'); pan(D[i],'R')
+    b.f=[[D.get(i,i) for i in f] if f[0]>=i0 and C&set(f) and min(b.v[i][0] for i in f)<-1e-3 else f for f in b.f]
 def buste_commun(b,pid,rows,peau=None,w=None,fond=True):
     """le torse ; peau : hauteur ou l'habit s'arrete et ou la peau commence, jusqu'a l'anneau du cou"""
     z,a,c,y=COU; n=NR; e=lambda q:lerp(2.4,2.0,sst(1.47,z,q)); R=[ring((0,y_,z_),a_,c_,n,e=e(z_),ph=.5) for z_,a_,c_,y_ in rows if z_<z-.01]+[anneau_cou()]; k=len(R)-1 if peau is None else next(i for i,q in enumerate(rows) if q[0]>=peau); tube_ouvert(b,pid,R[:k+1],w or K.wT) if not fond else b.loft(pid,R[:k+1],w or K.wT,caps=(1,0))

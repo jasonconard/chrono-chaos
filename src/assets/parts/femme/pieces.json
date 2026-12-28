@@ -1999,7 +1999,7 @@
     "#6a2030"
    ],
    "triangles": 3652,
-   "octets": 208614
+   "octets": 207596
   },
   "tenue-ecole-marin": {
    "famille": "tenue",
@@ -2199,7 +2199,7 @@
     "#8a3a30"
    ],
    "triangles": 4028,
-   "octets": 251408
+   "octets": 254126
   },
   "corps": {
    "famille": "mains",
@@ -4275,7 +4275,7 @@
     "#8aa6b4"
    ],
    "triangles": 3694,
-   "octets": 236886
+   "octets": 237886
   },
   "tenue-sauveteur": {
    "famille": "tenue",
@@ -4310,7 +4310,7 @@
     "#5a4632"
    ],
    "triangles": 4166,
-   "octets": 256730
+   "octets": 257240
   },
   "tenue-livreur": {
    "famille": "tenue",

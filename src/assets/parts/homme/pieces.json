@@ -1988,8 +1988,8 @@
     "#3a2148",
     "#8c2a3e"
    ],
-   "triangles": 3628,
-   "octets": 215402,
+   "triangles": 3214,
+   "octets": 207936,
    "jambes": true
   },
   "tenue-gothique-manteau": {
@@ -2006,8 +2006,8 @@
     "#26232c",
     "#e6e0d6"
    ],
-   "triangles": 4000,
-   "octets": 254936
+   "triangles": 4754,
+   "octets": 277076
   },
   "tenue-ecole-marin": {
    "famille": "tenue",
@@ -2097,8 +2097,8 @@
     "#a02338",
     "#e8b84c"
    ],
-   "triangles": 4000,
-   "octets": 286102,
+   "triangles": 3974,
+   "octets": 281870,
    "jambes": true
   },
   "tenue-princesse": {
@@ -2209,7 +2209,7 @@
     "#d8cdb4"
    ],
    "triangles": 3714,
-   "octets": 245836
+   "octets": 247858
   },
   "corps": {
    "famille": "mains",
@@ -4483,8 +4483,8 @@
     "#6f8fa0",
     "#ece4cc"
    ],
-   "triangles": 3610,
-   "octets": 242554,
+   "triangles": 3416,
+   "octets": 243468,
    "jambes": true
   },
   "tenue-labo": {
@@ -4502,7 +4502,7 @@
     "#8aa6b4"
    ],
    "triangles": 3694,
-   "octets": 240052
+   "octets": 240572
   },
   "tenue-sauveteur": {
    "famille": "tenue",
@@ -4537,7 +4537,7 @@
     "#5a4632"
    ],
    "triangles": 4166,
-   "octets": 264738
+   "octets": 265074
   },
   "tenue-livreur": {
    "famille": "tenue",

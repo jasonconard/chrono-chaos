@@ -109,6 +109,9 @@ return {
       ? poses.map(([label, shot]) => ({ design: 0, wear, label: `${name(tenue)}, ${label}`, ...shot }))
       : [["Idle", { turn: 25 }], ["Low", { turn: 40 }], ["Run", { at: 1.3, turn: 50 }]].flatMap(([clip, shot]) => SHAPES.slice(-2).map(([label, shape]) => ({ design: 0, wear, shape, clip, label: `${name(tenue)}, ${label}`, ...shot })));
   }), poses?.length ?? 6, 300, 480]])),
+  // hanches et genoux de près, là où un long vêtement se laisse traverser
+  tenuesGenoux: [of("tenue").flatMap((id) => [["Sneak", 0.2, 35], ["Sneak", 0.5, -35], ["Sneak", 0.8, 100], ["Low", 0.3, 35], ["Low", 0.3, -60], ["Crouch", 0.3, 40], ["Slide", 0.5, 55], ["RollR", 0.15, 30], ["RollR", 0.3, 30], ["RollR", 0.42, 100], ["RollR", 0.5, 160]].map(([clip, at, turn]) => (
+    { design: 0, wear: { tenue: id }, clip, at, turn, once: clip === "RollR", bone: "hips", up: clip === "RollR" ? 0 : -0.15, tall: clip === "RollR" ? 1.5 : 1.15, label: `${name(id)}, ${clip} ${at}` }))), 11, 300, 340],
   // chaque tenue de près, de face puis de dos, cheveux longs et chaussures tour à tour, puis avec un chapeau
   // La foulée ordinaire, puis celle de cour, à quatre instants
   tenuesFoulee: [of("tenue").flatMap((id) => [undefined, "cour"].flatMap((gait) => [0, 1, 2, 3].map((i) => ({ design: 0, wear: { tenue: id }, clip: "RunAim", gait, at: 1.2 + i * 0.15, turn: 35, label: `${name(id)}, ${gait ?? "ordinaire"} ${i}` })))), 8, 300, 480],

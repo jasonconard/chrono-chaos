@@ -27,6 +27,8 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Objets à casser | Séparés des meubles, à Trou-les-Mouches et dans les défis « Casse-tout » |
 | Personnages retouchés | Paupières fermées des robots et des animaux, longs manteaux du créateur accroupi et en roulade |
 | Éditeur de cartes | Les six objets cassables des bureaux, les façades de brique, de moellons, de pierre et de planches blanches, les battants rouges, le regard et la lumière des figurants (`#/jeu?essai=vie`) |
+| Tenues du créateur | Les longs manteaux, fendus dans le dos, et les robes de l'homme : à genoux, en marche accroupie, en roulade |
+| Robots | Sur une carte au hasard de la villa ou de la ruelle, ils entrent dans les cabinets secrets |
 | Fluidité et chargement | Les six cartes, surtout la Planète K à 9 bots (385 000 triangles pour 400 000 permis ; au pire 77 appels de dessin sur 100, en Zones) |
 | Vibrations du navigateur | Hors du mode silencieux |
 
@@ -50,7 +52,6 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
-| Tenues du créateur | Une petite tache au genou du cache-poussière et de la blouse en marche accroupie ; de petits accrocs en roulade sur le manteau gothique homme, et à genoux sur trois robes homme |
 | Éditeur de cartes | [Liste par univers](docs/editeur-de-cartes.md#ce-qui-reste), rien de gênant |
 
 ## Idées gardées, sans date
