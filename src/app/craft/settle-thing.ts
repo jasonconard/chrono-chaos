@@ -310,7 +310,7 @@ class Held {
   ): Pan[] {
     const { lattice, house, at } = this;
     return house
-      ? pansIn(house, at, reach, range())
+      ? pansIn(house, at, reach, range(), this.spec.hold !== "floor")
       : pansNear(lattice, at, reach, keep);
   }
 

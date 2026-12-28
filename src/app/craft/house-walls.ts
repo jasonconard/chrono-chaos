@@ -12,7 +12,8 @@ import { housed } from "./house-list";
 import type { Lattice } from "./lattice";
 import type { Corner, Pan } from "./pans";
 import type { Box } from "./shapes";
-import { overlaps } from "./thing-box";
+import { overlaps, spun } from "./thing-box";
+import { HOUSE_PICTURES } from "./house-pictures";
 
 /** D'où à où (m) */
 type Span = readonly [from: number, to: number];
@@ -130,6 +131,33 @@ const minus = (spans: readonly Span[], [a, b]: Span): Span[] =>
         ],
   );
 
+/** Une affiche dépasse au plus d'autant de son mur, et on laisse un peu d'air autour (m) */
+const [PROUD, AIR] = [0.12, 0.03];
+
+/** Ce que couvrent les affiches peintes sur cette face d'un mur, entre ces hauteurs */
+function pictures(
+  house: House,
+  along: 0 | 2,
+  face: number,
+  out: 1 | -1,
+  [low, high]: readonly [number, number],
+): Span[] {
+  const { rect } = housed(house);
+  const { id, level = 0, turn = 0 } = house;
+  const [x, z] = [rect.x + rect.w / 2, rect.z + rect.d / 2];
+  return (HOUSE_PICTURES[id] ?? []).flatMap((flat): Span[] => {
+    const [x0, y0, z0, x1, y1, z1] = spun(flat, 360 - 90 * turn, 1);
+    const [from, to, off] =
+      along === 0 ? [x0 + x, x1 + x, z0 + z] : [z0 + z, z1 + z, x0 + x];
+    const up = level * STOREY;
+    const proud = (off - face) * out;
+    const here = to - from > AIR && proud > -SAME && proud < PROUD;
+    return here && y0 + up < high && y1 + up > low
+      ? [[from - AIR, to + AIR]]
+      : [];
+  });
+}
+
 /** Un regard à plat, d'un point à un autre, passe par ce mur */
 function hides(
   { along, low, high }: Line,
@@ -150,12 +178,14 @@ function hides(
 /**
  * Les murs d'un bâtiment à portée de ce point, vus d'où il est : comme `pansNear`, pour ce
  * qui doit être plein entre ces deux hauteurs. Nul : n'importe où, même une ouverture.
+ * `bare` : et sans affiche peinte, pour ce qu'on y accroche.
  */
 export function pansIn(
   house: House,
   { x, z, level }: Where,
   reach: number,
   range: readonly [low: number, high: number] | null,
+  bare = false,
 ): Pan[] {
   const floor = level * STOREY;
   const all = linesOf(house, level);
@@ -187,13 +217,23 @@ export function pansIn(
         ? []
         : [[other.low, other.high]],
     );
-    const spans = bars.reduce((left, bar) => minus(left, bar), [...full]);
+    const papers =
+      bare && range
+        ? pictures(house, along, face, near ? 1 : -1, [
+            ...[floor + range[0], floor + range[1]],
+          ] as [number, number])
+        : [];
+    const spans = [...bars, ...papers].reduce(
+      (left, bar) => minus(left, bar),
+      [...full],
+    );
     const side: Side = along === 0 ? (near ? "n" : "s") : near ? "w" : "e";
     return spans.flatMap(([from, to]): Pan[] => {
       const shut = (at: number) =>
         bars.some((bar) => bar.some((end) => Math.abs(end - at) < SAME));
       const edge = (at: number) =>
-        shut(at) || ends.some((end) => Math.abs(end - at) < SAME);
+        [...ends, ...papers.flat()].some((end) => Math.abs(end - at) < SAME) ||
+        shut(at);
       const closed = [shut(from), shut(to)] as const;
       // (à côté d'une ouverture, on laisse la place de son cadre)
       const [a, b] = [

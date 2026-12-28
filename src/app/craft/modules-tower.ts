@@ -1,5 +1,5 @@
 import type { Blueprint, Hall, Thing, Wall } from "./blueprint";
-import { computerOn } from "./desks";
+import { computerOn, mugOn } from "./desks";
 import type { Module } from "./modules";
 import type { Stamp } from "./stamp";
 
@@ -43,7 +43,7 @@ const stamp = (
 const LONE = { s: "door", n: "window" } as const;
 
 const equipped = (desk: Thing, crashed = false): Thing[] => [
-  ...[desk, ...computerOn(desk, crashed)],
+  ...[desk, ...computerOn(desk, crashed), ...mugOn(desk)],
 ];
 
 /** Quatre postes de part et d'autre d'une cloison, comme le lot du même nom */

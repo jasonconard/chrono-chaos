@@ -2,6 +2,7 @@
  * Les huit bâtiments de Trou-les-Mouches pour l'éditeur de cartes, tirés du dessin de la
  * ville par Blender, en arrière-plan (design/kit/houses.py) :
  * - src/assets/kit/western-houses.glb, leurs murs, au format du kit ;
+ * - src/app/craft/house-pictures.ts, leurs affiches peintes ;
  * - src/app/craft/house-things.ts, leurs meubles, leurs pièces et leur poids ;
  * - src/assets/editor/batiments/<id>.webp, leurs vignettes.
  * À relancer quand la ville, ses blocs (src/app/sim/town-houses.ts) ou le kit changent.
@@ -134,6 +135,7 @@ interface Drawn {
 export const HOUSE_THINGS: Readonly<Record<string, Drawn>> = ${JSON.stringify(Object.fromEntries(rows))};
 `;
 writeFileSync(LIST, await format(text, { parser: "typescript" }));
+execFileSync("node", ["tools/house-pictures.mjs"], { stdio: "inherit" });
 
 run("design/kit/house-views.py", spec, told, KIT, work, `${2 * WIDE}`);
 for (const { id } of HOUSES) {
