@@ -13,7 +13,7 @@ import {
 } from "../../game/match-rules";
 import { PRIZES } from "../../game/ligue";
 import { ANYONE, fitTroop, loadTroops } from "../../game/troops";
-import { loadSettings } from "../../game/settings";
+import { loadSettings, saveSettings } from "../../game/settings";
 import { OnlineService } from "../../net/online.service";
 import { DEFAULT_SET, WEAPONS } from "../../sim/armory";
 import { CASTS } from "../../sim/cast";
@@ -278,6 +278,16 @@ describe("les étapes d'une partie", () => {
       await press("Jouer");
       expect(go).toHaveBeenLastCalledWith(["/jeu"]);
     }
+  });
+
+  it("ne propose les cartes en chantier qu'avec les réglages Debug", async () => {
+    const drafts = async () => {
+      const { page } = await show("carte");
+      return page.textContent!.includes("Karaoké-chō");
+    };
+    expect(await drafts()).toBe(false);
+    saveSettings({ ...loadSettings(), debug: true });
+    expect(await drafts()).toBe(true);
   });
 
   it("passe à la suite quand on a choisi le mode, puis la carte", async () => {

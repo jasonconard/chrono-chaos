@@ -39,17 +39,33 @@ export const MAPS = {
     about: "Un grand hall, un fusil au mur, et des bruits à la cave.",
     crowd: 10,
   },
+  karaoke: {
+    name: "Karaoké-chō",
+    era: "Tokyo, la nuit",
+    about: "Une avenue, quatre immeubles, et des toits à enjamber.",
+    crowd: 10,
+  },
 } as const;
 
 export type MapId = keyof typeof MAPS;
 
-export const MAP_IDS = Object.keys(MAPS) as MapId[];
+/** En chantier : on y joue si les réglages Debug sont ouverts, sinon rien n'en parle */
+type DraftId = "karaoke";
+export const DRAFTS: readonly DraftId[] = ["karaoke"];
+
+/** Les cartes terminées */
+export type DoneId = Exclude<MapId, DraftId>;
+
+const ALL = Object.keys(MAPS) as MapId[];
+export const MAP_IDS = ALL.filter(
+  (id): id is DoneId => !DRAFTS.some((draft) => draft === id),
+);
 
 /** Celles où la horde a ses entrées (Room.hordes) */
 export const HORDE_MAPS: readonly MapId[] = ["manor"];
 
 export const knownMap = (value: unknown): MapId | null =>
-  MAP_IDS.find((id) => id === value) ?? null;
+  ALL.find((id) => id === value) ?? null;
 
 /** Les bots qu'on peut y ajouter ; au hasard, ce que toutes acceptent */
 export const mostBots = (map: MapId | null): number =>

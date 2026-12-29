@@ -76,6 +76,7 @@ export interface Room {
   /** Choisit le ciel et la lumière ; `craft` : une carte faite de modules (craft/) */
   readonly id:
     | ("hall" | "town" | "castle" | "tower" | "alley" | "planet" | "manor")
+    | "karaoke"
     | "craft";
   readonly blocks: readonly Block[];
   readonly spawn: Spot;

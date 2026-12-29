@@ -78,6 +78,14 @@ export const MOODS: Moods = {
     from: [8, 13, -11],
     haze: ["#1d2436", 34, 125],
   },
+  // Une nuit de néons : provisoire, assez claire pour juger les volumes
+  karaoke: {
+    background: "#1c1c3c",
+    sky: ["#d8d4ff", "#8a7890", 2.6],
+    sun: ["#ffd8ec", 1.5],
+    from: [-7, 14, 8],
+    haze: ["#2a2650", 45, 150],
+  },
   craft: {
     // Un grand ciel bleu, le soleil presque au-dessus
     day: {

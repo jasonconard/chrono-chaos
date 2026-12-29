@@ -12,7 +12,7 @@ Hors sujet : clubs pour adultes, vraies marques, vrais lieux, personnages ou mon
 
 | Sujet | Choix |
 | --- | --- |
-| Forme | Une avenue et ses ruelles, environ 60 × 45 m, 10 combattants |
+| Forme | Une avenue et ses ruelles, 56 × 44 m, 10 combattants |
 | Lieux | Salle de jeux, karaoké, hôtel capsule, restaurants empilés, supérette ouverte jour et nuit |
 | Surprise | Le monstre de l'enseigne |
 | Toits | Reliés, deux accès chacun |
@@ -44,6 +44,7 @@ Hors sujet : clubs pour adultes, vraies marques, vrais lieux, personnages ou mon
 - **Les ruelles**, 2,5 à 3 m : corps à corps, lanternes, vélos, caisses, climatiseurs qui gouttent.
 - **Deux passages** relient l'avenue aux ruelles entre les immeubles. Aucun cul-de-sac.
 - **Chaque immeuble** a un escalier intérieur et un escalier de secours sur la ruelle : deux accès par étage. Étages à 3,4 m environ, toits vers 10 m.
+- **Au premier aussi**, une passerelle relie les immeubles voisins (ajoutée à l'étape 1 : les bots y montaient trop peu).
 - **Les toits** forment un « U », avec une seule traversée de l'avenue, très exposée. On peut toujours en sauter pour fuir : le jeu n'a pas de dégâts de chute.
 
 ## Les lieux
@@ -117,7 +118,7 @@ C'est le vrai risque : beaucoup de lumières et trois étages visibles depuis l'
 
 Chacune se joue et se montre avant la suivante.
 
-1. **Le volume** : la carte en blocs gris, départs, armes, soins, bots, zones. On y joue pour juger les distances et la hauteur.
+1. **Le volume** (fait le 30 décembre 2026) : la carte en blocs gris, départs, armes, soins, bots, zones. On y joue pour juger les distances et la hauteur.
 2. **Le décor de l'avenue et des toits** : façades, néons, flaques, lointain. Première mesure sur le téléphone.
 3. **Les intérieurs** : les cinq lieux, ce qui se casse, les sons d'ambiance.
 4. **Le monstre**, jouable en ligne aussi.

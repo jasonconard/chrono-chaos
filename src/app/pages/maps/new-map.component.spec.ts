@@ -4,7 +4,7 @@ import { COPIES } from "../../craft/copies";
 import { GUSTAVE } from "../../craft/sample-small";
 import { SAMPLES } from "../../craft/samples";
 import { MemoryShelf, SHELF, type SavedMap } from "../../game/map-shelf";
-import { MAPS } from "../../sim/maps";
+import { MAPS, MAP_IDS } from "../../sim/maps";
 import { NewMapComponent } from "./new-map.component";
 
 const saved = (id: string, name: string, more: Partial<SavedMap> = {}) => ({
@@ -189,7 +189,7 @@ describe("une nouvelle carte", () => {
       one.textContent!.trim(),
     );
     // (celles du jeu d'abord, dans leur ordre)
-    const official = Object.values(MAPS).map(({ name }) => name);
+    const official = MAP_IDS.map((id) => MAPS[id].name);
     expect(names).toEqual([...official, "Le Bar"]);
     expect(page.querySelector("[aria-pressed=true] img")).toHaveProperty(
       "src",

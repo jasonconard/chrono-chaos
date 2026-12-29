@@ -464,5 +464,6 @@ const LOOT: Readonly<Record<Room["id"], () => BufferGeometry>> = {
   alley: till,
   planet: crystal,
   manor: silver,
+  karaoke: till,
   craft: usual,
 };

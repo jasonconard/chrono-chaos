@@ -26,6 +26,7 @@ import { disposeTree } from "../render/dispose";
 import { Effects } from "../render/effects";
 import { bloodOf } from "../render/blood";
 import { FinaleView } from "../render/finale-view";
+import { DraftView, KARAOKE_QUARTERS } from "../render/draft-view";
 import { DoorsView } from "../render/doors-view";
 import { SECRETS } from "../render/secret-leaves";
 import { TrapView } from "../render/trap-view";
@@ -133,6 +134,8 @@ function dress({ room }: World): Promise<Decor> | null {
       return PlanetView.load("assets/planet/planet.glb");
     case "manor":
       return ManorView.load("assets/manor/manor.glb");
+    case "karaoke":
+      return Promise.resolve(new DraftView(room, KARAOKE_QUARTERS));
     case "craft":
       return CraftView.load(craftOf(room)!);
     default:
@@ -157,6 +160,8 @@ const TUNES: Partial<Record<Room["id"], string>> = {
   alley: "assets/music/alley.mp3",
   planet: "assets/music/planet.mp3",
   manor: "assets/music/manor.mp3",
+  // (provisoire : la musique de la tour)
+  karaoke: "assets/music/tower.mp3",
 };
 const QUIET = 0.45;
 

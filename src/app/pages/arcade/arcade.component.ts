@@ -36,7 +36,14 @@ import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import { PortalComponent } from "../../shared/portal.component";
 import { CAST } from "../../sim/cast";
 import { BODIES } from "../../sim/look";
-import { HORDE_MAPS, MAPS, MAP_IDS, MapId, mostBots } from "../../sim/maps";
+import {
+  DRAFTS,
+  HORDE_MAPS,
+  MAPS,
+  MAP_IDS,
+  MapId,
+  mostBots,
+} from "../../sim/maps";
 import type { GameMode } from "../../sim/world";
 import { ArmsStepComponent } from "./arms-step.component";
 import { ComposeStepComponent } from "./compose-step.component";
@@ -127,7 +134,9 @@ export class ArcadeComponent {
   protected readonly maps = MAPS;
   /** Les cartes, puis le hasard ; la horde n'est pas partout */
   protected readonly places = computed((): readonly (MapId | null)[] =>
-    this.horde() ? HORDE_MAPS : [...MAP_IDS, null],
+    this.horde()
+      ? HORDE_MAPS
+      : [...MAP_IDS, ...(this.settings().debug ? DRAFTS : []), null],
   );
 
   /** Les cartes de l'appareil ; nulles tant qu'on ne les a pas lues */

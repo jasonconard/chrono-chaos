@@ -62,7 +62,7 @@ const PALETTES: Readonly<Record<Style, Palette>> = {
   manor: timber(["#824d34", "#73422c", "#8f593c"], "#4a2c20", [
     ...(["#8a8494", "#777182"] as const),
   ]),
-  ...{ tower: STEEL, alley: STEEL },
+  ...{ tower: STEEL, alley: STEEL, karaoke: STEEL },
 };
 
 export const paletteOf = (style: Style): Palette => PALETTES[style];

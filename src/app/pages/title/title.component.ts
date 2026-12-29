@@ -137,7 +137,7 @@ export class TitleComponent {
   };
 
   private stay() {
-    const at = MAP_IDS.indexOf(this.shown());
+    const at = MAP_IDS.findIndex((id) => id === this.shown());
     const next = MAP_IDS[(at + 1) % MAP_IDS.length]!;
     // (déjà là quand l'horloge s'emballe)
     new Image().src = `assets/menu/maps/${next}.webp`;

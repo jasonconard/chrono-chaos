@@ -1,6 +1,6 @@
 import { CASTS, CastId } from "../sim/cast";
 import { drawCast } from "../sim/fighter";
-import type { MapId } from "../sim/maps";
+import { MAP_IDS, type MapId } from "../sim/maps";
 import { createRng } from "../sim/rng";
 
 /** Ceux parmi qui les bots sont tirés */
@@ -51,10 +51,16 @@ const ADVISED: Readonly<Record<MapId, Troop>> = {
     ...(["demesure", "girolle", "monica", "anselme"] as const),
     ...(["ophelia", "otto", "sunny", "frisson"] as const),
   ),
+  // (provisoire : ses propres personnages arrivent)
+  karaoke: ready(
+    ...(["karaoke", "Dernier métro"] as const),
+    ...(["goro", "nyx", "toner", "kevin", "lenny"] as const),
+    ...(["frisson", "johnny", "roxy", "katya", "hana"] as const),
+  ),
 };
 
 export const READY: readonly Troop[] = [
-  ...Object.values(ADVISED),
+  ...MAP_IDS.map((id) => ADVISED[id]),
   ready(
     ...(["antique", "Mondes antiques"] as const),
     ...(["nefret", "tibere", "dorian", "itzel", "grok"] as const),

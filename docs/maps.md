@@ -495,6 +495,32 @@ Sons d'ambiance : les feux de cheminée et les cuves. La musique, une valse au c
 
 Le sablier attend en A. Au magot : une argenterie, au nord du parc et à l'est.
 
+## Karaoké-chō (en chantier)
+
+Une nuit d'après la pluie, dans un Tokyo inventé : une avenue, deux ruelles, quatre immeubles de trois étages. Pour l'instant en volumes de couleur, sur des carreaux de 1 m ([cadrage](plans/2026-12-30-karaoke-cho.md)). On n'y joue qu'avec les réglages Debug ouverts : elle apparaît alors dans l'arcade. `#/jeu?balade=karaoke` la fait visiter seul.
+
+- **Taille :** 56 × 44 m, de la rue aux toits (10,2 m), pour 10 combattants.
+- **Règle du plan :** le nord et le sud se répondent à un demi-tour près. La salle de jeux vaut l'hôtel, les restaurants valent le karaoké, chaque camp a sa cour.
+- **Un étage tous les 3,4 m**, chacun avec deux escaliers : un dedans, du côté du passage, un de secours dans la ruelle, qui tourne le coin et finit sur le toit.
+- **Passerelles :** entre immeubles voisins, au premier et sur les toits ; et une seule par-dessus l'avenue, très exposée, avec une armure au milieu.
+- **Cabines de l'hôtel :** celles du bas se traversent accroupi. Les bots ne s'y glissent pas.
+
+| Immeuble | En bas | Premier | Deuxième |
+| --- | --- | --- | --- |
+| Salle de jeux (nord-ouest) | Pinces à peluches | Bornes d'arcade | Jeu de danse, balcon |
+| Restaurants (nord-est) | Ramen et cuisine | Sushis | Bar de six places, balcon |
+| Karaoké (sud-ouest) | Supérette et réserve | Trois petites salles en enfilade | Grande salle et sa scène |
+| Hôtel capsule (sud-est) | Accueil et bains | Cabines | Cabines et coin repos |
+
+### Les zones
+
+| Zone | Où |
+| --- | --- |
+| A, et le sablier | Le milieu de l'avenue |
+| B | La piste de danse, au deuxième |
+| C | Le coin repos de l'hôtel, au deuxième |
+| Bases du magot | La cour du sud-ouest, celle du nord-est |
+
 ## La salle d'entraînement
 
 ![Plan de la salle d'entraînement](images/plan-entrainement.svg)
@@ -528,6 +554,7 @@ Le sablier attend en A. Au magot : une argenterie, au nord du parc et à l'est.
 - Planète K, pareil : `node tools/planet-blocks.mjs` et `node tools/walkable.mjs`, puis `design/planet/planet.py` avec Blender, puis copier `planet.glb` dans `src/assets/planet/`. Le relief est tiré des blocs de sable et de roche, puis érodé ; le script signale les trous et le décor qui s'écarte des collisions. `planet.spec.ts` vérifie aussi les zones et tous les niveaux.
 - `design/planet/pieces.json` liste les objets de décor de la Planète K (nom, mesures, collision, triangles, places), pour un futur éditeur de cartes.
 - Villa Sépulcre, pareil : `node tools/manor-blocks.mjs` et `node tools/walkable.mjs`. Ensuite `python3 design/manor/atlas.py` (la planche de textures), `design/manor/manor.py` avec Blender, qui compresse `manor.glb` et le copie dans `src/assets/manor/` (`QUICK=1` pour un essai sans lumière ni contrôles). Lumière des lampes, des feux et du ciel : trois valeurs rangées dans chaque sommet. Le script signale les trous, les faces confondues, ce qui bouche une porte et ce qui s'écarte des collisions. `manor.spec.ts` vérifie le reste.
+- Karaoké-chō : `karaoke-shell.ts` bâtit un immeuble vide avec ses escaliers, `karaoke.ts` le meuble. Une carte en chantier est dans `DRAFTS` (`src/app/sim/maps.ts`) et se montre avec `src/app/render/draft-view.ts`, sans modèle Blender. `karaoke.spec.ts` vérifie le reste.
 - `design/manor/pieces.json` : la même liste d'objets que pour la Planète K.
 - Les objets de décor sont répertoriés pour un futur éditeur de cartes, avec une image de chacun : voir [les décors](decors.md). Après un changement de décor, refaire l'index.
 - Un objet posé en ville ou au château se dessine dans `things.py`, à côté du script de la carte ; s'il est solide, il lui faut aussi son bloc dans `src/app/sim/`.

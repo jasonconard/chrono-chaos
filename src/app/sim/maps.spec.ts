@@ -1,9 +1,17 @@
 import { ARENAS } from "./arenas";
-import { MAP_IDS, drawMap, knownMap } from "./maps";
+import { DRAFTS, MAP_IDS, drawMap, knownMap } from "./maps";
 
 describe("les cartes", () => {
   it("ont chacune leur arène", () => {
     expect(MAP_IDS.map((id) => ARENAS[id].id)).toEqual(MAP_IDS);
+  });
+
+  it("cachent celles en chantier, sans les refuser", () => {
+    for (const id of DRAFTS) {
+      expect(MAP_IDS).not.toContain(id);
+      expect(knownMap(id)).toBe(id);
+      expect(ARENAS[id].id).toBe(id);
+    }
   });
 
   it("se tirent au sort sans jamais en oublier une", () => {

@@ -23,7 +23,7 @@ import {
   type Question,
   QuestionComponent,
 } from "../../shared/question.component";
-import { MAPS, MAP_IDS, knownMap } from "../../sim/maps";
+import { MAPS, MAP_IDS } from "../../sim/maps";
 import { SOILS } from "../editor/labels";
 import { ChoiceRowComponent } from "./choice-row.component";
 import { REFUSED, UNREACHED } from "./refused";
@@ -140,7 +140,7 @@ export class NewMapComponent {
   /** (elle garde son auteur, si elle vient d'un autre joueur) */
   private async copy(): Promise<string | Question> {
     const { id, name } = this.chosen();
-    const official = knownMap(id);
+    const official = MAP_IDS.find((one) => one === id);
     if (!official) {
       return (await this.shelf.copy(id))?.id ?? REFUSED;
     }

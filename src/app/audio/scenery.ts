@@ -222,4 +222,6 @@ export const SCENERY = {
     ],
     sounds: MANSION,
   },
+  // (ses propres bruits viennent avec les intérieurs)
+  karaoke: { hums: [], sounds: [] },
 } as const satisfies Record<string, Scenery>;

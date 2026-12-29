@@ -231,7 +231,7 @@ const CROWDS: Readonly<Record<MapId, readonly [...(readonly Part[])[]]>> =
         tourist,
       ],
     };
-    return { town, ...crowds, tower: town, manor: town };
+    return { town, ...crowds, tower: town, manor: town, karaoke: town };
   })();
 
 /** Toutes les silhouettes côte à côte : bandits, puis passant */

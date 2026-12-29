@@ -51,7 +51,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
-| Karaoké-chō | Septième carte, un quartier de nuit de Tokyo : cadrée, à valider avant de commencer ([cadrage](docs/plans/2026-12-30-karaoke-cho.md)) |
+| Karaoké-chō | Septième carte, un quartier de nuit de Tokyo ([cadrage](docs/plans/2026-12-30-karaoke-cho.md)). Étape 1 faite : les volumes se jouent, avec les réglages Debug. À juger sur le téléphone avant l'étape 2 : distances, hauteur, passerelles |
 
 ## Petits défauts
 
