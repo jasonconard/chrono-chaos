@@ -346,6 +346,15 @@ app-compose-step {
 }
 
 @media (max-width: 860px) {
+  // (la place va aux noms des étapes)
+  header > .pad-key {
+    display: none;
+  }
+
+  :host-context([data-pad]) header .button-main app-icon {
+    display: none;
+  }
+
   .steps app-icon {
     display: none;
   }

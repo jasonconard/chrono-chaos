@@ -46,7 +46,12 @@ const still = () =>
     RouterLink,
   ],
   template: `
-    <div class="panel" appPadMenu [class.secret]="act() === 'after'">
+    <div
+      class="panel"
+      appPadMenu
+      [later]="true"
+      [class.secret]="act() === 'after'"
+    >
       <div class="prize" [class]="act()" [class.none]="!shown()">
         @if (act() === "after") {
           <i class="rays"></i>

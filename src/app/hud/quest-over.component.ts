@@ -31,7 +31,7 @@ import { UiFeel } from "../shared/ui-feel";
   selector: "app-quest-over",
   imports: [IconComponent, MedalComponent, PadMenuDirective, RouterLink],
   template: `
-    <div class="panel" appPadMenu>
+    <div class="panel" appPadMenu [later]="true">
       <div class="prize" [class.none]="!medal()">
         @if (quest().rival) {
           <app-medal [medal]="medal()" />

@@ -62,6 +62,7 @@ Le brief complet est dans `brief-fps-arcade.md`. Réponses en français. Univers
 ## Contrôles
 
 - Le jeu lit des actions (`move`, `look`, `fire`, `reload`, `jump`, `crouch`, `cover`, `switchWeapon`, `use`, `pause`), jamais un périphérique.
+- Menus à la manette (`shared/pad-menu.directive.ts`, `shared/pad-way.ts`, décidé) : une direction suit les bords des boutons sans sauter de rangée, A valide, B revient, Start lance le `.button-main`. Un nouvel écran porte `appPadMenu`, et `data-pad-first` sur ce qui doit être choisi en premier.
 - Toute nouvelle action marche au clavier/souris (`event.code`), au tactile et à la manette, menus compris.
 - Gyroscope et vibrations : `FeelPlugin.java` dans l'app Android, avec un secours web (`input/motion-sensors.ts`, `haptics/haptics.ts`). Le gyroscope ajoute au regard sans jamais changer de périphérique. Un motif de vibration remplace le précédent : un seul par événement.
 - Tactile à deux pouces : les boutons du pouce droit longent le bord, le reste de la moitié droite sert à viser, sans aucun bouton. Hors tir, couverture et pause, un bouton attend de savoir si le doigt appuie ou vise (`SLIP`, `HOLD` dans `input/touch.ts`). Tout appui se voit (doré, halo plus large que le pouce) et une posture tenue reste dorée. Vérifier à 827 × 374, la taille réelle du RedMagic.

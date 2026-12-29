@@ -225,4 +225,166 @@ describe("PadMenuDirective", () => {
     expect(side.defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(field);
   });
+
+  describe("dans une page", () => {
+    @Component({
+      imports: [PadMenuDirective],
+      template: `<div
+        appPadMenu
+        [start]="start()"
+        [later]="later()"
+        (back)="log.push('retour')"
+      >
+        <header><button (click)="log.push('fermer')">Retour</button></header>
+        <section data-pad-first [attr.inert]="empty() ? '' : null">
+          <button>1</button>
+          @if (step() === 1) {
+            <button aria-pressed="true" (click)="step.set(2)">choisi</button>
+          } @else {
+            <button aria-pressed="true">suite</button>
+          }
+          <button>3</button>
+        </section>
+        @if (main()) {
+          <button
+            class="button-main"
+            [disabled]="shut()"
+            (click)="log.push('jouer')"
+          >
+            Jouer
+          </button>
+        }
+      </div>`,
+    })
+    class PageComponent {
+      readonly log: string[] = [];
+      readonly step = signal(1);
+      readonly main = signal(true);
+      readonly shut = signal(false);
+      readonly empty = signal(false);
+      readonly later = signal(false);
+      readonly start = signal<"main" | "back">("main");
+    }
+
+    const open = async () => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      const fixture = TestBed.createComponent(PageComponent);
+      document.body.appendChild(fixture.nativeElement);
+      await fixture.whenStable();
+      const menu =
+        fixture.debugElement.children[0]!.injector.get(PadMenuDirective);
+      const pad = (now: number, axes: number[], ...down: number[]) =>
+        menu.update(
+          {
+            axes,
+            buttons: Array.from({ length: 17 }, (_, i) => ({
+              pressed: down.includes(i),
+              value: 0,
+            })),
+          },
+          now,
+        );
+      pad(0, [0, 0]);
+      const page = fixture.componentInstance;
+      return { fixture, page, pad };
+    };
+    const lit = () => document.activeElement?.textContent?.trim();
+
+    it("lance le bouton principal avec Start", async () => {
+      const { page, pad } = await open();
+      pad(0, [0, 0], 9);
+      expect(page.log).toEqual(["jouer"]);
+    });
+
+    it("ne quitte pas la page quand ce bouton attend encore", async () => {
+      const { fixture, page, pad } = await open();
+      page.shut.set(true);
+      await fixture.whenStable();
+      pad(0, [0, 0]);
+      pad(0, [0, 0], 9);
+      expect(page.log).toEqual([]);
+    });
+
+    it("revient avec Start s'il n'y a rien à lancer, ou si la page le veut", async () => {
+      const { fixture, page, pad } = await open();
+      page.start.set("back");
+      await fixture.whenStable();
+      pad(0, [0, 0]);
+      pad(0, [0, 0], 9);
+      page.start.set("main");
+      page.main.set(false);
+      await fixture.whenStable();
+      pad(0, [0, 0]);
+      pad(0, [0, 0], 9);
+      expect(page.log).toEqual(["retour", "retour"]);
+    });
+
+    it("montre le choix en cours dès qu'on prend la manette, et à l'étape suivante", async () => {
+      const { fixture, pad } = await open();
+      pad(0, [0, 0]);
+      expect(document.activeElement).toBe(document.body);
+      pad(0, [0, 0], 13);
+      expect(lit()).toBe("choisi");
+      pad(0, [0, 0]);
+      pad(0, [0, 0], 0);
+      await fixture.whenStable();
+      pad(0, [0, 0]);
+      expect(lit()).toBe("suite");
+    });
+
+    it("attend le contenu de la page plutôt que de choisir Retour", async () => {
+      const { fixture, page, pad } = await open();
+      page.empty.set(true);
+      page.main.set(false);
+      await fixture.whenStable();
+      pad(0, [0, 0]);
+      pad(0, [0, 0], 0);
+      pad(0, [0, 0]);
+      expect(page.log).toEqual([]);
+      expect(document.activeElement).toBe(document.body);
+      page.empty.set(false);
+      await fixture.whenStable();
+      pad(0, [0, 0]);
+      expect(lit()).toBe("choisi");
+    });
+
+    it("laisse la page tranquille dès qu'on reprend la souris", async () => {
+      const { pad } = await open();
+      pad(0, [0, 0], 13);
+      pad(0, [0, 0]);
+      document.dispatchEvent(new Event("pointerdown"));
+      (document.activeElement as HTMLElement).blur();
+      pad(0, [0, 0]);
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it("attend que l'écran de fin choisisse lui-même", async () => {
+      const { fixture, page, pad } = await open();
+      page.later.set(true);
+      await fixture.whenStable();
+      pad(0, [0, 0]);
+      pad(0, [0, 0], 0);
+      pad(0, [0, 0]);
+      pad(0, [0, 0], 9);
+      pad(0, [0, 0]);
+      expect(page.log).toEqual([]);
+      document.querySelector<HTMLElement>(".button-main:last-child")!.focus();
+      pad(0, [0, 0], 9);
+      expect(page.log).toEqual(["jouer"]);
+    });
+
+    it("avance tout seul tant qu'on tient la direction, sans boucler", async () => {
+      const { pad } = await open();
+      pad(0, [0, 1]);
+      expect(lit()).toBe("choisi");
+      for (let now = 16; now < 380; now += 16) {
+        pad(now, [0, 1]);
+      }
+      expect(lit()).toBe("choisi");
+      for (let now = 380; now < 3000; now += 16) {
+        pad(now, [0, 1]);
+      }
+      expect(lit()).toBe("Jouer");
+    });
+  });
 });

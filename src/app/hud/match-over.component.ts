@@ -36,7 +36,7 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
     RouterLink,
   ],
   template: `
-    <div class="panel" appPadMenu>
+    <div class="panel" appPadMenu [later]="true">
       <section [class.crowded]="crowded()">
         <h1>{{ title() }}</h1>
         <p class="sum">{{ sum() }}</p>

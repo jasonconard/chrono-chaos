@@ -18,6 +18,9 @@
       >
         <app-icon name="back" />
       </button>
+      @if (steps().length > 1) {
+        <kbd class="pad-key">L1</kbd>
+      }
       <nav class="steps" aria-label="Les étapes">
         @for (s of steps(); track s.id) {
           <button
@@ -33,6 +36,9 @@
           </button>
         }
       </nav>
+      @if (steps().length > 1) {
+        <kbd class="pad-key">R1</kbd>
+      }
       @if (league()) {
         <button class="button button-main" type="button" (click)="back()">
           <app-icon name="check" />C’est moi
@@ -40,11 +46,12 @@
       } @else if (!online()) {
         <button class="button button-main" type="button" (click)="play()">
           <app-icon name="play" />Jouer
+          <kbd class="pad-key">Start</kbd>
         </button>
       }
     </header>
 
-    <div class="step">
+    <div class="step" [attr.data-pad-first]="step() === 'regles' ? 'top' : ''">
       @switch (step()) {
         @case ("mode") {
           <div class="modes">

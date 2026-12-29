@@ -78,7 +78,7 @@
         [picked]="wish().extent"
         (pickedChange)="choose({ extent: $event })"
       />
-      <div class="ways">
+      <div class="ways" data-pad-first>
         <button class="button" type="button" (click)="draw()">
           <app-icon name="dice" />Relancer
         </button>

@@ -1,6 +1,7 @@
 <main
   class="scene"
   appPadMenu
+  start="back"
   [padOff]="roaming() || !!visiting()"
   (back)="retreat()"
   (turned)="shoulder($event)"
