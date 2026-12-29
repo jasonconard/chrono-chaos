@@ -307,15 +307,15 @@ describe("les arrivées", () => {
   });
 });
 
-describe("les morts-vivants du manoir", () => {
+describe("les morts-vivants de la troupe", () => {
   const dead = CASTS.filter((id) => UNDEAD[id]);
 
-  it("sont six : quatre zombies et deux mutants, tous des années 60", () => {
+  it("sont sept : cinq zombies et deux mutants, des années 60 et 80", () => {
     const of = (kind: string) => dead.filter((id) => UNDEAD[id] === kind);
-    expect(of("zombie")).toHaveLength(4);
+    expect(of("zombie")).toHaveLength(5);
     expect(of("mutant")).toHaveLength(2);
     expect(new Set(dead.map((id) => CAST[id].era))).toEqual(
-      new Set(["Années 60"]),
+      new Set(["Années 60", "Années 80"]),
     );
   });
 
@@ -357,6 +357,11 @@ describe("les morts-vivants du manoir", () => {
     );
     const made = troopsOf(8, crowd).filter((one) => one.made);
     expect(made).toHaveLength(3);
+  });
+
+  it("compte Franky Frisson parmi les zombies, même quand ils sont peu", () => {
+    const names = troopsOf(7).map(({ name }) => name);
+    expect(names).toContain(CAST.frisson.name);
   });
 
   it("perdent la tête dans les autres modes aussi", () => {

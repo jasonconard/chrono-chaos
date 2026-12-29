@@ -14,7 +14,7 @@ Créer son propre personnage à partir des pièces de la troupe : visages, coiff
 - **Où :** en solo d'abord, en ligne ensuite.
 - **Visage :** la forme, les yeux, les sourcils, le nez, la bouche et la barbe se choisissent à part (24 décembre 2026).
 - **Attitude :** une pose et une humeur, enregistrées avec le personnage ; gestes, clignements et émotions s'enchaînent seuls dans l'écran de création, au choix du personnage et à la fin de partie. Pas de réaction du visage en partie.
-- **Course :** l'ordinaire ou l'une des douze façons de courir (`GAITS`, `sim/gait.ts`), montrée quelques secondes quand on la choisit. Elle ne change ni la vitesse ni les zones touchées. Un mort-vivant qui n'en a pas choisi traîne la patte ; dans une robe jusqu'aux pieds, l'ordinaire devient les petits pas « de cour » (`LONG`, `sim/gait.ts`), sinon la chaussure traverserait l'étoffe. Les jambes sont calculées dans le jeu pour chaque squelette (`render/gaits.ts` : les réglages ; `render/gait-clip.ts` : l'animation), et `render/poise.ts` garde la tête droite et l'arme pointée. Qui court comment, dans la troupe : `RUNNERS`, `sim/gait.ts`.
+- **Course :** l'ordinaire ou l'une des treize façons de courir (`GAITS`, `sim/gait.ts`), montrée quelques secondes quand on la choisit. Elle ne change ni la vitesse ni les zones touchées. Un mort-vivant qui n'en a pas choisi traîne la patte ; dans une robe jusqu'aux pieds, l'ordinaire devient les petits pas « de cour » (`LONG`, `sim/gait.ts`), sinon la chaussure traverserait l'étoffe. Les jambes sont calculées dans le jeu pour chaque squelette (`render/gaits.ts` : les réglages ; `render/gait-clip.ts` : l'animation), et `render/poise.ts` garde la tête droite et l'arme pointée. Qui court comment, dans la troupe : `RUNNERS`, `sim/gait.ts`.
 - **Enregistrés :** une dizaine de personnages. On peut les donner aux bots d'une partie.
 
 ## Comment
@@ -77,7 +77,7 @@ Une pièce garde le même **nom** d'un corps à l'autre : c'est lui qui fait la 
 - **Corps :** `sim/idles.ts` tire les gestes ; `render/alive/` les calcule pour chaque gabarit, sans fichier d'animation, troupe comprise. Dans les menus seulement.
 - **Visage :** `sim/expression.ts` calcule l'air (clignements, regard, émotions) ; `loadLiving` assemble un visage qui le montre. En partie, `loadBody` garde un visage fixe, sans aucun coût
 
-**Dans la troupe**, 49 visages vivent aussi, dans les menus seulement. Leurs modèles n'ont pas changé : `design/roster/visages.py` relit la fiche de chacun (où sont l'œil, la bouche, les sourcils) et retrouve ses sommets dans le `.glb` ; il écrit `src/assets/cast/visages.json`. Au chargement, `render/look/flat-face.ts` redessine le visage à plat, au format du créateur, et `troupe-face.ts` lui donne la même peau vivante. À refaire après tout nouvel export d'un personnage : ses sommets changent de numéro.
+**Dans la troupe**, 50 visages vivent aussi, dans les menus seulement. Leurs modèles n'ont pas changé : `design/roster/visages.py` relit la fiche de chacun (où sont l'œil, la bouche, les sourcils) et retrouve ses sommets dans le `.glb` ; il écrit `src/assets/cast/visages.json`. Au chargement, `render/look/flat-face.ts` redessine le visage à plat, au format du créateur, et `troupe-face.ts` lui donne la même peau vivante. À refaire après tout nouvel export d'un personnage : ses sommets changent de numéro.
 
 - Fiches : `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/roster/visages.py -- <id>…`
 - Planche des expressions : `node design/roster/essai/troupe.mjs <dossier> <id>…`

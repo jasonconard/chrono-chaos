@@ -21,6 +21,7 @@ const GAIT_NAMES: Readonly<Record<GaitId, string>> = {
   ...{ savant: "Savant fou", cour: "De cour", ninja: "Ninja" },
   ...{ danseur: "Danseur", militaire: "Militaire", robot: "Robot" },
   ...{ cowboy: "Cow-boy", marin: "Marin", trouillard: "Trouillard" },
+  macabre: "Danse macabre",
 };
 
 /** Sa façon de se tenir et son air habituel, dans les menus ; sa course, en partie */

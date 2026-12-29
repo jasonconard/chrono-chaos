@@ -49,7 +49,7 @@ const ADVISED: Readonly<Record<MapId, Troop>> = {
     ...(["manor", "Veillée funèbre"] as const),
     ...(["suaire", "compost", "canape", "rogaton"] as const),
     ...(["demesure", "girolle", "monica", "anselme"] as const),
-    ...(["ophelia", "otto", "sunny"] as const),
+    ...(["ophelia", "otto", "sunny", "frisson"] as const),
   ),
 };
 

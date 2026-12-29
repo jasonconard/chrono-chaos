@@ -22,7 +22,7 @@ function listen(
 }
 
 describe("voix des morts-vivants", () => {
-  it("donne à chacun des six son râle et son gag", () => {
+  it("donne à chacun son râle et son gag", () => {
     expect(Object.keys(GROANS).sort()).toEqual(Object.keys(UNDEAD).sort());
     for (const { rale, gag } of Object.values(GROANS)) {
       expect(rale[1]).toBeGreaterThan(0.5);
@@ -37,6 +37,7 @@ describe("voix des morts-vivants", () => {
 
   it("prête à un mort-vivant créé la gorge de son espèce, toujours la même", () => {
     expect(throatOf("canape", "zombie", 3)).toBe("canape");
+    expect(throatOf("frisson", "zombie", 3)).toBe("frisson");
     for (let id = 0; id < 9; id++) {
       const mutant = throatOf("rosa", "mutant", id);
       expect(UNDEAD[mutant]).toBe("mutant");

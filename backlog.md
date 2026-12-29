@@ -17,6 +17,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Protection rapprochée | Deux manches, camps inversés |
 | Ligue, défis et récompenses | Seuils réglés sur des parties simulées ; les plus incertains : stands de tir et hordes de la ligue ([détail](docs/ligue-et-defis.md)) |
 | Nouveaux personnages | Huit loufoques et quatre robots, avec leurs pièces au créateur |
+| Franky Frisson | Dans la Horde et en le jouant : sa danse, ses sons (il bat la mesure, il hurle à la lune) et sa course « Danse macabre », aussi au créateur |
 | Visages des robots et des animaux | Les seize, dans l'écran « Perso » : regard, bouche, et leurs gags (tartines, papier, capot, antennes) |
 | Façons de courir | Les douze, sur les personnages et dans le créateur (Attitude, tout en bas) : trop, pas assez ? |
 | Bonus à ramasser | Les quatre sortes : durée, force, places ; l'invisible sur un vrai écran ; le son. Règle « Bonus » en Arcade |

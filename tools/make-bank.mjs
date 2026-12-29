@@ -69,6 +69,7 @@ const GROANS = {
   rogaton: { rale: "rale-3", gag: "gag", cri: "cri" },
   demesure: { rale: "rale-2", gag: "gag", cri: "cri" },
   girolle: { rale: "rale-2", gag: "gag", cri: "cri" },
+  frisson: { rale: "rale-2", gag: "gag", cri: "cri" },
 };
 
 /**

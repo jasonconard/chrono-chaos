@@ -1,6 +1,6 @@
 # Les personnages
 
-65 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
+66 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
 
 Voir aussi : [armes](armes.md) · [maps](maps.md) · [succès](succes.md)
 
@@ -58,6 +58,7 @@ Pour les voir en 3D et écouter leurs voix : l'adresse `#/troupe`, ou le bouton 
 | <img src="../src/assets/menu/cast/comete.webp" height="90" alt=""> | **Colonel Comète** | Rétrofutur | Cosmonaute de série B | Combinaison argent et rouge, casque radio à antenne | Pistolet à rayons | Homme âgé (× 0,95) |
 | <img src="../src/assets/menu/cast/johnny.webp" height="90" alt=""> | **Johnny Flamingo** | Années 70 | Cascadeur de Miami | Chemise à fleurs, lunettes teintées, pattes d’éléphant | Revolver | Voix propre |
 | <img src="../src/assets/menu/cast/roxy.webp" height="90" alt=""> | **Roxy Tonnerre** | Années 80 | Guitariste de hard rock | Crinière blonde, veste rose à franges, pantalon rayé | Guitare | Femme jeune (× 0,91) |
+| <img src="../src/assets/menu/cast/frisson.webp" height="90" alt=""> | **Franky Frisson** | Années 80 | Vedette de clip, revenue danser (zombie) | Blouson de satin prune à éclairs orange, grande coiffure bouclée et bandeau, baladeur à la ceinture, pantalon trop court ; il avance en dansant | Guitare | Mort-vivant, homme jeune |
 | <img src="../src/assets/menu/cast/katya.webp" height="90" alt=""> | **Katya** | Années 90 | Soldate soviétique | Chapka, treillis camouflage et marinière | Kalachnikov | Femme forte (× 0,96) |
 | <img src="../src/assets/menu/cast/bruno.webp" height="90" alt=""> | **Jack Dalton** | Années 90 | Flic en congé, au mauvais étage | Débardeur sale, pieds nus, moustache rousse, guirlande de Noël sur le holster | Pistolet 9 mm | Homme viril |
 | <img src="../src/assets/menu/cast/victoria.webp" height="90" alt=""> | **Victoria Stern** | Années 90 | Directrice du 62ᵉ étage | Tailleur bleu à énormes épaulettes, chignon au crayon, téléphone géant, baskets | Fusil de précision | Femme mûre (× 0,92) |

@@ -212,6 +212,16 @@ export const STYLES: Readonly<Record<GaitId, Gait>> = {
       ...{ ahead: 0, lean: 5, roll: -10 * wave(at, 0.08), turn: 0 },
     }),
   },
+  // Un pas chaloupé par temps, les genoux pliés. En phase avec Shamble dansé (morts.py)
+  macabre: {
+    ...{ cycle: 1.955, time: 0.85, counter: 1.4 },
+    left: leg(0.38, 0.36, { lift: 0.2, wide: 0.12, turn: 16, toe: 48 }),
+    pelvis: (at) => ({
+      ...{ up: -0.11 + 0.06 * bob(at, 0.2), side: 0.07 * wave(at, 0.02) },
+      ...{ ahead: 0.02, lean: 2 + 3 * bob(at, 0.3) },
+      ...{ roll: -10 * wave(at), turn: 12 * Math.cos(TAU * at) },
+    }),
+  },
   // Le buste resté derrière, les jambes qui filent devant
   trouillard: {
     ...{ cycle: 1.6, time: RUN, counter: 1.3 },

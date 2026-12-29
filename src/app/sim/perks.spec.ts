@@ -57,6 +57,7 @@ describe("les atouts de la horde", () => {
   it("en donnent un à chaque mort-vivant, parfois le même à deux", () => {
     const dead = CASTS.filter((id) => UNDEAD[id]);
     expect(dead.every((id) => PERK_OF[id])).toBe(true);
+    expect(PERK_OF.frisson).toBe("howl");
     expect(new Set(dead.map((id) => PERK_OF[id])).size).toBe(4);
     expect(PERK_OF.compost).toBe(PERK_OF.girolle);
     expect(PERK_OF.rosa).toBeUndefined();

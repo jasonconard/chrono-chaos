@@ -54,6 +54,7 @@ export const CAST = {
   comete: role("Colonel Comète", "Rétrofutur", 0.14),
   johnny: role("Johnny Flamingo", "Années 70", 0.14),
   roxy: role("Roxy Tonnerre", "Années 80", 0.12),
+  frisson: role("Franky Frisson", "Années 80", 0.14),
   katya: role("Katya", "Années 90", 0.13),
   bruno: role("Jack Dalton", "Années 90", 0.14),
   victoria: role("Victoria Stern", "Années 90", 0.17),
@@ -100,4 +101,5 @@ export const CASTS = Object.keys(CAST) as readonly CastId[];
 export const UNDEAD: Readonly<Partial<Record<CastId, Undead>>> = {
   ...{ suaire: "zombie", compost: "zombie", canape: "zombie" },
   ...{ rogaton: "zombie", demesure: "mutant", girolle: "mutant" },
+  frisson: "zombie",
 };

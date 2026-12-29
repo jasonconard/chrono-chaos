@@ -1,8 +1,8 @@
-"""Ajoute aux deux corps du createur l'allure des morts-vivants (morts.py) : Shamble, Lurch, Loom, Claw, Rise, Grope, Stumble, Spit et Howl ; et aux six de la Villa celles qui leur manquent.
+"""Ajoute aux deux corps du createur l'allure des morts-vivants (morts.py) : Shamble, Lurch, Loom, Claw, Rise, Grope, Stumble, Spit et Howl ; et aux morts-vivants de la troupe celles qui leur manquent.
 python3 allures.py        a relancer apres « mains », qui recopie corps.glb sans elles ; ce qui est deja la ne change pas
 Les fichiers de Bruno et de Victoria ne changent pas : leurs animations sont recalculees dans un dossier temporaire, puis greffees."""
 import json,os,subprocess,tempfile
-HERE=os.path.dirname(os.path.abspath(__file__)); B='/Applications/Blender.app/Contents/MacOS/Blender'; CLIPS=('Shamble','Lurch','Loom','Claw','Rise','Grope','Stumble','Spit','Howl'); SIX=('suaire','compost','canape','rogaton','demesure','girolle')
+HERE=os.path.dirname(os.path.abspath(__file__)); B='/Applications/Blender.app/Contents/MacOS/Blender'; CLIPS=('Shamble','Lurch','Loom','Claw','Rise','Grope','Stumble','Spit','Howl'); SIX=('suaire','compost','canape','rogaton','demesure','girolle','frisson')
 def lire(f): b=open(f,'rb').read(); n=int.from_bytes(b[12:16],'little'); return json.loads(b[20:20+n]),b[28+n:]
 def greffer(f,rig,cid,source):
     f=os.path.join(HERE,'../../src/assets',f); j,raw=lire(f); g,big=lire(source); out=bytearray(raw); ici={n['name']:i for i,n in enumerate(j['nodes'])}; ici[cid+'_rig']=ici[rig]; new={}

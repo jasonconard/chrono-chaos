@@ -8,7 +8,7 @@ import {
 } from "three/webgpu";
 import type { Undead } from "../sim/cast";
 import { boostOf, hidden } from "../sim/boosts";
-import { gaitOf } from "../sim/gait";
+import { feralGait, gaitOf } from "../sim/gait";
 import { FIGHT, Fighter, Gag } from "../sim/fighter";
 import { HORDE, groping } from "../sim/horde";
 import { dashOf } from "../sim/perks";
@@ -36,7 +36,7 @@ const PACE: Readonly<Record<string, number>> = {
   ...{ RunAim: 3.2, Sneak: 2.8 },
   ...{ Shamble: 2.3, Lurch: 4.8 },
 };
-/** Leur démarche (design/roster/morts.py) ; les jambes des zombies : « patte » (gaits.ts) */
+/** Leur démarche (design/roster/morts.py) ; les jambes des zombies : « patte » ou « macabre » (gaits.ts) */
 const GAIT: Readonly<Record<Undead, string>> = {
   ...{ zombie: "Shamble", mutant: "Lurch" },
 };
@@ -227,8 +227,7 @@ export class FighterView {
       ...{ spine: bone("spine"), chest: bone("chest"), head: bone("head") },
     };
     this.arm = PULLING.map(bone);
-    const wild = fighter.undead === "zombie" ? "patte" : null;
-    const gait = fighter.feral ? wild : gaitOf(fighter);
+    const gait = fighter.feral ? feralGait(fighter) : gaitOf(fighter);
     this.gait = gait && learnGait(body, gait);
     this.rest = new Map(
       [

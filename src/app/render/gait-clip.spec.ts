@@ -11,7 +11,7 @@ import {
   Vector3,
 } from "three/webgpu";
 import { CASTS, type CastId } from "../sim/cast";
-import { GAITS, type GaitId, gaitOf } from "../sim/gait";
+import { GAITS, type GaitId, feralGait, gaitOf } from "../sim/gait";
 import { STYLES, footAt, paceOf } from "./gaits";
 import { gaitClip } from "./gait-clip";
 import { Poise } from "./poise";
@@ -85,6 +85,18 @@ describe("les façons de courir", () => {
     expect(gaitOf(made())).toBeNull();
     expect(gaitOf(made("robot"))).toBe("robot");
     expect(gaitOf({ ...made(), undead: "zombie" })).toBe("patte");
+  });
+
+  it("dans la horde, un zombie traîne la patte, sauf celui qui danse", () => {
+    const zombie = { undead: "zombie" as const };
+    expect(feralGait({ cast: "suaire", ...zombie })).toBe("patte");
+    expect(feralGait({ cast: "frisson", ...zombie })).toBe("macabre");
+    const made = (gait: GaitId) => ({
+      ...{ cast: "bruno" as const, ...zombie, made: { look: { gait } } },
+    });
+    expect(feralGait(made("macabre"))).toBe("macabre");
+    expect(feralGait(made("ninja"))).toBe("patte");
+    expect(feralGait({ cast: "girolle", undead: "mutant" })).toBeNull();
   });
 
   it("raccourcit la foulée dans une robe longue, sauf si on en a choisi une autre", () => {

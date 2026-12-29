@@ -10,7 +10,7 @@ sys.path.insert(0,os.path.join(OUT,'chars'))
 JEU=os.path.join(OUT,'..','..','src','assets','cast'); FICHIER=os.path.join(JEU,'visages.json')
 # les humains ; ni robots, ni animaux, ni aliens. Les masques : plus tard
 HUMAINS=['cowboy','victoria','bruno','monica','sigrun','grok','alba','rascasse','ada','ophelia','rosa','nyx','dahlia','marlow','donato','kevin','roxy','katya','nefret','itzel','margot','melisande','lucienne','juno','rouille','hana','grabuge',
- 'dorian','tibere','goro','gontran','malo','anselme','noel','barnabe','otto','vinnie','eddie','sunny','johnny','lenny','gaston','comete','suaire','compost','canape','rogaton','demesure','girolle']
+ 'dorian','tibere','goro','gontran','malo','anselme','noel','barnabe','otto','vinnie','eddie','sunny','johnny','lenny','gaston','comete','suaire','compost','canape','rogaton','demesure','girolle','frisson']
 def appel(cid,nom):
     """les reglages ecrits dans l'appel c.face(...) ou portrait(c,...) de son script"""
     for n in ast.walk(ast.parse(open(os.path.join(OUT,'chars',cid+'.py')).read())):

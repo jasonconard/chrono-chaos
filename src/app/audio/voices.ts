@@ -55,6 +55,7 @@ const TONES: Readonly<Record<Exclude<CastId, Take | Throat>, Tone>> = {
 const DEAD: Readonly<Record<Throat, Kind>> = {
   ...{ suaire: "lady", rogaton: "strong", compost: "old" },
   ...{ canape: "young", demesure: "old", girolle: "tough" },
+  frisson: "young",
 };
 
 const NAMES: Readonly<Record<Kind, string>> = {

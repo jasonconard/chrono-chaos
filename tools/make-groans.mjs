@@ -36,6 +36,7 @@ const WHO = {
   rogaton: { pitch: 122, size: 1.04, grit: 0.85, air: 0.35, wet: 0.15 },
   demesure: { pitch: 54, size: 0.78, grit: 0.7, air: 0.3, wet: 0.1 },
   girolle: { pitch: 64, size: 0.84, grit: 0.5, air: 0.2, wet: 0.85 },
+  frisson: { pitch: 118, size: 1.06, grit: 0.45, air: 0.4, wet: 0 },
 };
 
 /** `tune` : [part du temps, hauteur] ; `loud` : [part, force] ; `mouth` : voyelles */
@@ -213,6 +214,29 @@ const GAGS = {
     ],
     { flap: 27, wet: 1 },
   ),
+  // Il bat la mesure avec la gorge : poum, tchac, poum-poum, tchac
+  frisson: groan(
+    ...[
+      1.75,
+      "uauuau",
+      [
+        [0, 0.8],
+        [0.2, 1.7],
+        [0.42, 0.8],
+        [0.62, 0.8],
+        [0.8, 1.8],
+        [1, 1.2],
+      ],
+    ],
+    bursts([
+      [0.02, 0.12, 1],
+      [0.22, 0.07, 0.9],
+      [0.42, 0.08, 0.9],
+      [0.55, 0.1, 1],
+      [0.76, 0.18, 0.9],
+    ]),
+    { air: 1.6 },
+  ),
 };
 const CRY = [
   [0, 0],
@@ -299,6 +323,19 @@ const CRIES = {
       [1, 0],
     ],
     { wet: 1, flap: 30 },
+  ),
+  // Un hurlement à la lune
+  frisson: groan(
+    1.7,
+    "aouuuo",
+    [
+      [0, 1],
+      [0.3, 2.3],
+      [0.7, 2.5],
+      [1, 1.5],
+    ],
+    CRY,
+    { grit: 0.8 },
   ),
 };
 

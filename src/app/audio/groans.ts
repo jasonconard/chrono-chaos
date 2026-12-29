@@ -8,12 +8,12 @@ export type GroanKind = "rale" | "gag" | "cri";
 const REACH = 26;
 /** Silence entre deux râles, tous ensemble, puis pour un même mort-vivant (s) */
 const REST = { least: 1.5, more: 2.5, each: 5, look: 0.3 };
-/** Un râle sur quatre finit en hoquet, en rot ou en bâillement */
+/** Un râle sur quatre finit en hoquet, en rot, en bâillement ou en rythme */
 const GAG = 0.25;
 
 const THROATS = Object.keys(GROANS) as Throat[];
 
-/** Sa gorge : la sienne, ou celle d'un des six de son espèce s'il a été créé */
+/** Sa gorge : la sienne, ou celle d'un autre de son espèce s'il a été créé */
 export function throatOf(voice: CastId, kind: Undead, id: number): Throat {
   const same = THROATS.filter((one) => UNDEAD[one] === kind);
   return same.find((one) => one === voice) ?? same[id % same.length]!;

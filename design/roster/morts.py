@@ -1,5 +1,5 @@
 """Allure des morts-vivants (mode Horde) : Shamble (zombie), Lurch (mutant qui court), Loom (sur place), Claw (coup de griffes, buste seul), Rise (sortie de terre) Grope (sans tete, buste seul), Stumble (faux pas), Spit (crachat) et Howl (hurlement).
-Un personnage est mort-vivant s'il a MORT = 'zombie' ou 'mutant' ; ALLURE = dict(penche, tete, bras, boite, cote) regle sa facon d'aller.
+Un personnage est mort-vivant s'il a MORT = 'zombie' ou 'mutant' ; ALLURE = dict(penche, tete, bras, boite, cote, danse) regle sa facon d'aller ; danse : il marche et attend en rythme, les griffes d'un cote puis de l'autre.
 Allure des pieds, a reporter dans PACE (src/app/render/fighter-view.ts) : Shamble 2,3 m/s, Lurch 4,8 m/s."""
 from anims import *
 FALL,SPIT,HOWL=2.1,.95,1.6   # FALL et PERKS (src/app/sim/perks.ts)
@@ -14,7 +14,7 @@ VITE=lambda SF,SL,T:2*SL/(SF*T)
 def lien(a,b,t): return N(*[tuple(lerp(p,q,t) for p,q in zip(a[i],b[i])) for i in range(4)])
 BAS=((.30,-.12,-1),(.10,-.40,-1),(.0,-.35,-1),(0,-1,.3)); HAUT=((.18,-1,.04),(-.04,-1,.10),(-.05,-1,-.55),(0,-.35,1))
 def morts(mod,kind,ST,A,mirror):
-    a={**dict(penche=8,tete=8,bras=.7,boite=1,cote=0),**getattr(mod,'ALLURE',{})}; b=a['bras']; q=a['penche']; h=a['tete']; G={}
+    a={**dict(penche=8,tete=8,bras=.7,boite=1,cote=0,danse=0),**getattr(mod,'ALLURE',{})}; b=a['bras']; q=a['penche']; h=a['tete']; G={}
     def bras(l,r,cl=0,cr=0): return dict(L=lien(BAS,HAUT,clamp(l+cl)),R=lien(BAS,HAUT,clamp(r+cr)))
     B0=ST.set(hz=-.10,hlean=4+q*.3,slean=6+q,look=(0,-2-q*.35,h),fs=1)
     lourd=N((.42,-.10,-1),(.05,-.30,-1),(-.05,-.25,-1),(0,-1,.2))   # le bras enorme pend et balance
@@ -40,6 +40,19 @@ def morts(mod,kind,ST,A,mirror):
     def loom(t):
         w=sin(2*pi*t/2.6); v=sin(4*pi*t/2.6+.6); P=B0.set(off=(.035*w,0),hroll=3*w,sroll=-5*w,fL=(.17,-.08,0,8,0),fR=(.19,.12,0,30,0)).add(slean=1.5*v,look=(8*w,3*v,7*sin(2*pi*t/2.6-.7))); return pose(P,b*.7+.06*v,b*.7-.30-.06*v,.4*w)
     G['Loom']=(loom,2.6,1,12)
+    # --- la danse : un temps par pas ; les deux bras partent du meme cote, griffes en l'air, la tete claque a l'oppose
+    if a['danse']:
+        LOIN=((1,-.40,.30),(.45,-.45,1),(.55,-.75,.35),(0,-.6,-1)); PRES=((.30,-1,-.12),(-.75,-.80,.32),(-.80,-.65,-.05),(0,-.5,-1))
+        def griffes(s,h): k=(s+1)/2; o=lambda q:[v+(h if i in(2,5) else 0) for i,v in enumerate(q)]; return o(lien(PRES,LOIN,k)),o(lien(PRES,LOIN,1-k))
+        bat=lambda s,v=2.6:math.tanh(v*s)/math.tanh(v)   # il arrive vite, puis tient la pose
+        def pas_de_danse(t):
+            p=t/T; c=bat(sin(pi*(p-.06))); w=sin(2*pi*(p-.02)); d=cos(4*pi*(p-.08)); P=B0.set(hz=-.105+.030*d,off=(.045*w,0),hroll=6*w,sroll=-9*c,hyaw=8*cos(2*pi*p),tw=14*c,fL=pas(p,.15,SF,SL,.12),fR=pas(p+.46,.17,SF,SL,.030,30,42,1)).add(look=(-20*c,-3+5*d,-13*c))
+            return A(P,*griffes(c,.13*d))
+        G['Shamble']=(pas_de_danse,2*T,1,30)
+        def sur_place(t):
+            p=t/2.6; c=bat(sin(2*pi*p),3.2); d=cos(8*pi*p-.5); q=bat(sin(4*pi*p),2); P=B0.set(hz=-.085+.040*d,off=(.055*c,0),hroll=8*c,sroll=-11*c+3*q,hyaw=6*c,tw=16*c,fL=(.21,-.10,0,12,12*max(0,-c)),fR=(.21,.06,0,16,30*max(0,c))).add(slean=2*d,look=(-24*c,-2+6*d,-15*c+6*q))
+            return A(P,*griffes(c,.20*d))
+        loom=sur_place; G['Loom']=(loom,2.6,1,24)
     # --- griffes : les deux bras montent, puis s'abattent en croix
     L0=loom(0); UPA=N((.62,-.35,.75),(.10,-.65,1),(.0,-1,.5),(0,.4,1)); MID=N((.10,-1,.10),(-.35,-1,-.25),(-.35,-1,-.6),(0,-.5,1)); BASC=N((-.05,-.75,-.75),(-.55,-.65,-.7),(-.5,-.4,-1),(0,-1,.3))
     if a['cote']: UPB,MIB,BAB=N((.35,.10,.95),(.05,-.30,1),(.0,-.8,.8),(0,.6,1)),N((.02,-1,.25),(-.12,-1,-.05),(-.1,-1,-.3),(0,-.2,1)),N((-.02,-.8,-.7),(-.25,-.8,-.8),(-.2,-.5,-1),(0,-1,.3)); G['Claw']=(keys([(0,L0),(.17,A(L0,UPB,lien(BAS,HAUT,.3)).add(slean=-14,tw=20,look=(-6,-8,0)),out),(.27,A(L0,MIB,lien(BAS,HAUT,.2)).add(slean=12,tw=-10),inn),(.36,A(L0,BAB,lien(BAS,HAUT,.1)).add(slean=26,tw=-26,look=(8,-8,0)),out),(CLAW,L0)]),CLAW,0,30)

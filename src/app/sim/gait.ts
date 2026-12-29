@@ -5,6 +5,7 @@ export const GAITS = [
   ...(["balourd", "gorille", "patte", "savant"] as const),
   ...(["cour", "ninja", "danseur", "militaire"] as const),
   ...(["robot", "cowboy", "marin", "trouillard"] as const),
+  "macabre",
 ] as const;
 export type GaitId = (typeof GAITS)[number];
 
@@ -25,6 +26,7 @@ const RUNNERS: Readonly<Record<GaitId, readonly CastId[]>> = {
   cowboy: ["cowboy", "piquant", "bruno"],
   marin: ["rascasse", "alba", "malo"],
   trouillard: ["kevin", "lenny", "broutille", "ramier"],
+  macabre: ["frisson"],
 };
 
 const BY_CAST = new Map(
@@ -59,3 +61,11 @@ export function gaitOf({ cast, made, undead }: Runner): GaitId | null {
   }
   return BY_CAST.get(cast) ?? null;
 }
+
+/** Dans la horde, un zombie traîne la patte, sauf celui qui danse ; un mutant court */
+export const feralGait = (who: Runner): GaitId | null =>
+  who.undead !== "zombie"
+    ? null
+    : gaitOf(who) === "macabre"
+      ? "macabre"
+      : "patte";

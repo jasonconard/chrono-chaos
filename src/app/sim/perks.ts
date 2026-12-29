@@ -13,7 +13,7 @@ export type Perk = "rush" | "howl" | "acid" | "brute";
 /** À qui il revient : on reconnaît le danger à la silhouette */
 export const PERK_OF: Readonly<Partial<Record<CastId, Perk>>> = {
   ...{ suaire: "rush", rogaton: "howl", compost: "acid", canape: "brute" },
-  ...{ girolle: "acid", demesure: "brute" },
+  ...{ girolle: "acid", demesure: "brute", frisson: "howl" },
 };
 
 /** `from` : la première vague où il sert ; `rest` : entre deux fois (s) */
