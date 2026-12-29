@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.16",
+    "date": "2026-12-29",
+    "notes": [
+      "À la manette, on parcourt les menus sans plus sauter de bouton.",
+      "Tenir la croix ou le stick fait défiler les menus.",
+      "Start lance la partie, depuis l’arcade comme depuis le menu principal.",
+      "La sélection reste toujours visible, posée sur votre choix en cours."
+    ]
+  },
+  {
     "version": "0.1.15",
     "date": "2026-12-28",
     "notes": [
