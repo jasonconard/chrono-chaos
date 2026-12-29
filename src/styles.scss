@@ -25,6 +25,11 @@
   box-sizing: border-box;
 }
 
+/** On fait défiler, on ne zoome jamais : ni en pinçant, ni d'un double appui */
+* {
+  touch-action: pan-x pan-y;
+}
+
 html,
 body {
   height: 100%;

@@ -31,6 +31,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Robots | Sur une carte au hasard de la villa ou de la ruelle, ils entrent dans les cabinets secrets |
 | Visite en VR | Sur le Quest 3 : les six cartes, vides puis avec du monde (X), et copier les mesures ; nausée ou non, taille du décor, passer une porte, assis et debout, retirer puis remettre le casque ; pluie de la villa, vitres de la ruelle et eau, œil par œil. Elles décident de l'étape 2 ([cadrage](docs/plans/2026-12-28-visite-vr.md)) |
 | Menus à la manette | Avec une vraie manette : parcourir tous les menus à la croix et au stick (tenir fait défiler), A, B, L1 et R1, et Start qui lance le bouton orange (Jouer, Lancer, Reprendre) ; la sélection se voit toujours ; à la fin d'une partie, pas de « Rejouer » par mégarde |
+| Zoom bloqué sur iPhone et iPad | Dans Safari et depuis l'icône installée : pincer et toucher deux fois vite, dans les menus et en partie, la page ne zoome plus ; les listes défilent toujours, et l'éditeur se zoome toujours à deux doigts |
 | Fluidité et chargement | Les six cartes, surtout la Planète K à 9 bots (385 000 triangles pour 400 000 permis ; au pire 77 appels de dessin sur 100, en Zones) |
 | Vibrations du navigateur | Hors du mode silencieux |
 
