@@ -53,7 +53,7 @@ const ADVISED: Readonly<Record<MapId, Troop>> = {
   ),
   karaoke: ready(
     ...(["karaoke", "Dernier métro"] as const),
-    ...(["jun"] as const),
+    ...(["jun", "reiko"] as const),
     ...(["goro", "nyx", "toner", "kevin", "lenny"] as const),
     ...(["frisson", "hana"] as const),
   ),
@@ -74,7 +74,7 @@ export const READY: readonly Troop[] = [
   ready(
     ...(["piste", "Piste de danse"] as const),
     ...(["johnny", "roxy", "sunny", "dahlia", "eddie"] as const),
-    ...(["hana", "lenny"] as const),
+    ...(["hana", "lenny", "reiko"] as const),
   ),
   ready(
     ...(["futur", "Machines et étoiles"] as const),

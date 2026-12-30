@@ -20,7 +20,7 @@ const RUNNERS: Readonly<Record<GaitId, readonly CastId[]>> = {
     ...(["victoria", "monica"] as const),
   ],
   ninja: ["goro", "nyx", "katya"],
-  danseur: ["johnny", "sunny", "eddie", "cabriole"],
+  danseur: ["johnny", "sunny", "eddie", "cabriole", "reiko"],
   militaire: ["otto", "vrac", "thermidor", "tibere"],
   robot: ["firmin", "toner", "planton", "brutus"],
   cowboy: ["cowboy", "piquant", "bruno"],
