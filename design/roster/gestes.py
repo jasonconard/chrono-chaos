@@ -113,6 +113,14 @@ def xzirr(t):
         du=lambda lo,hi:s*(lo[0]+hi[0])>0; m=t.prend('horn',lambda lo,hi:du(lo,hi) and hi[2]<1.70); o=(.036*s,-.082,1.665); t.tourne('jaw',m,o,A_Z,s*.42); t.tourne(air,m,o,A_X,-.16); t.tourne('jaw',t.prend('flesh',lambda lo,hi:du(lo,hi) and hi[2]<1.66),(.018*s,-.09,1.650),A_Y,-s*.35)
         a=t.prend('dark',lambda lo,hi:du(lo,hi) and hi[2]>2.0); o=(.030*s,-.075,1.870); t.tourne('gaze',a,o,A_Y,.12); t.tourne('browUp',a,o,A_X,-.16); t.tourne('browTilt',a,o,A_X,.22); t.tourne('lidR' if s>0 else 'lidL',a,o,A_X,.05)
 
+def ponpon(t):
+    """la gueule de la peluche s'ouvre sur l'employe ; ses oreilles et son pompon disent le reste"""
+    t.pousse('jaw',t.prend('levre fond'),lambda p:(0,-.003*pente(1.700,1.672,p[2]),-.017*pente(1.700,1.672,p[2])))
+    for s,air in COTES:
+        t.pousse(air,t.prend('levre fond'),lambda p:(0,0,.004*pente(.045,.110,s*p[0]))); t.pousse(air,t.prend('joue',lambda lo,hi:s*(lo[0]+hi[0])>0),(0,-.003,.008))
+        q=t.prend('poil laine',lambda lo,hi:s*(lo[0]+hi[0])>.25 and hi[2]>1.7); o=(.150*s,0,1.955); t.tourne('browUp',q,o,A_Y,-s*.20); t.tourne('browTilt',q,o,A_Y,s*.16); t.tourne('gaze',q,o,A_X,.05)
+    q=t.prend('laine poil',lambda lo,hi:lo[2]>1.98 and abs(lo[0]+hi[0])<.12); o=(0,HY,2.0); t.pousse('browUp',q,lambda p:(0,0,.022*pente(2.0,2.07,p[2]))); t.tourne('browTilt',q,o,A_X,.22,lambda p:pente(1.99,2.05,p[2]))
+
 # bouches peintes, au modele : hauteur du trait au milieu, demi-largeur, courbure (z = h + c x2), pente, agrandissement du dessin, matieres
 BOUCHES=dict(broutille=(1.644,.081,1.15,0,2.1,'peau'),cagouille=(1.662,.062,2.4,.055,1.8,'chair'),coprin=(1.652,.028,-1.2,.10,1.0,'pied'),hortense=(1.690,.032,5.5,0,1.0,'urne'),piquant=(1.690,.038,-5.5,0,1.1,'vert'),vrac=(1.660,.034,3.2,.13,1.0,'peau'))
 MZ=1.664   # la meme hauteur pour toutes, une fois a plat

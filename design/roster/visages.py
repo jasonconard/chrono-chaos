@@ -10,7 +10,7 @@ sys.path.insert(0,os.path.join(OUT,'chars'))
 JEU=os.path.join(OUT,'..','..','src','assets','cast'); FICHIER=os.path.join(JEU,'visages.json')
 # les humains ; ni robots, ni animaux, ni aliens. Les masques : plus tard
 HUMAINS=['cowboy','victoria','bruno','monica','sigrun','grok','alba','rascasse','ada','ophelia','rosa','nyx','dahlia','marlow','donato','kevin','roxy','katya','nefret','itzel','margot','melisande','lucienne','juno','rouille','hana','grabuge',
- 'dorian','tibere','goro','gontran','malo','anselme','noel','barnabe','otto','vinnie','eddie','sunny','johnny','lenny','gaston','comete','suaire','compost','canape','rogaton','demesure','girolle','frisson']
+ 'dorian','tibere','goro','gontran','malo','anselme','noel','barnabe','otto','vinnie','eddie','sunny','johnny','lenny','gaston','comete','suaire','compost','canape','rogaton','demesure','girolle','frisson','jun','reiko','wasabi']
 def appel(cid,nom):
     """les reglages ecrits dans l'appel c.face(...) ou portrait(c,...) de son script"""
     for n in ast.walk(ast.parse(open(os.path.join(OUT,'chars',cid+'.py')).read())):
@@ -42,7 +42,7 @@ def fiche(cid,mod):
 # lunettes, micros, visieres, jugulaires : ils tiennent au casque, pas a la peau
 RAIDES={'dark','joint','steel','cyan','cap','black'}
 # robots, animaux, aliens : des volumes qui bougent (gestes.py). Ceux-ci ont des yeux en globe sous une paupiere (menagerie.oeil)
-GLOBES=['barbotin','broutille','cabriole','cagouille','coprin','firmin','hortense','piquant','ramier','soupape','thermidor','vrac']
+GLOBES=['barbotin','broutille','cabriole','cagouille','coprin','firmin','hortense','piquant','ponpon','ramier','soupape','thermidor','vrac']
 SANS_PAUPIERES=['brutus','planton','toner','xzirr']
 def globes(cid):
     """la demi-coque de chaque paupiere se referme tout autour de son globe : l'ecart de chaque sommet ; puis les gestes de sa tete, en dixiemes de millimetre"""

@@ -50,6 +50,7 @@ const MANNERS: Readonly<Partial<Record<CastId, Manner>>> = {
   lenny: manner("detendue", "bailler", "epaules", "saluer"),
   hana: robed("timide", "regarder", "chaussures", "saluer"),
   monica: robed("detendue", "bras", "chaussures", "regarder"),
+  jun: robed("detendue", "bailler", "epaules", "regarder"),
   nyx: manner("nonchalante", "regarder", "bras", "epaules"),
   rouille: manner("bagarreuse", "epousseter", "regarder", "epaules"),
   grabuge: manner("fiere", "epaules", "doigts", "pied"),

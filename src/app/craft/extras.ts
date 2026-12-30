@@ -40,6 +40,7 @@ const TROUPE: Readonly<Partial<Record<CastId, readonly [number, number]>>> = {
   ...{ monica: [1.89, 9543], nyx: [1.9, 5838], rouille: [2.09, 5867] },
   ...{ grabuge: [1.99, 9529], xzirr: [2.16, 5140], vrac: [2.13, 6864] },
   ...{ broutille: [1.83, 8218] },
+  ...{ jun: [1.95, 6123] },
 };
 export const PEOPLE: readonly CastId[] = CASTS.filter((id) => TROUPE[id]);
 /** Un nom trop long pour une vignette */

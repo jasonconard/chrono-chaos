@@ -49,6 +49,10 @@ export const ERAS: readonly Era[] = [
     ],
   },
   {
+    ...{ name: "Tokyo", title: "Karaoké-chō, Tokyo, la nuit" },
+    cast: ["jun"],
+  },
+  {
     ...{ name: "Futur", title: "Futur" },
     cast: [
       ...(["nyx", "rouille", "juno", "grabuge", "brutus"] as const),
