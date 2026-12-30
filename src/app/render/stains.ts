@@ -13,6 +13,7 @@ import {
   positionViewDirection,
   mix,
   positionGeometry,
+  positionLocal,
   sin,
   smoothstep,
   uniform,
@@ -27,6 +28,10 @@ const RADIUS = 0.105;
 /** Épaisseur de vêtement cherchée devant le point touché (m) */
 const REACH = 0.25;
 const NONE = 1e-4;
+/** Aucun sol à cacher (unité du modèle) */
+const BOTTOMLESS = -1e3;
+/** Ce qui est coupé s'arrête un peu dans la dalle, sans scintiller avec elle (m) */
+const INSIDE = 0.02;
 
 /**
  * Le rouge qui marque l'endroit touché. Une tache est un point du modèle au repos :
@@ -43,6 +48,8 @@ export class Stains {
   private readonly tint = new Color();
   /** Une lueur sur ses contours : le bonus en cours */
   readonly glow = new Color(0, 0, 0);
+  /** Rien ne se dessine plus bas, dans l'unité du modèle */
+  readonly ground = uniform(BOTTOMLESS);
   private next = 0;
   private readonly mesh: SkinnedMesh;
   private readonly local = new Vector3();
@@ -104,6 +111,21 @@ export class Stains {
     }
   }
 
+  /**
+   * Il sort du sol, à cette hauteur (m) : ce qui est encore dessous s'y aplatit, sinon on le
+   * verrait pendre au plafond de l'étage inférieur. `null` : il est sorti.
+   */
+  emerge(height: number | null): void {
+    if (height === null) {
+      this.ground.value = BOTTOMLESS;
+      return;
+    }
+    const { mesh, local } = this;
+    mesh.updateWorldMatrix(true, false);
+    local.setFromMatrixPosition(mesh.matrixWorld).setY(height - INSIDE);
+    this.ground.value = mesh.worldToLocal(local).y;
+  }
+
   /** De 1, comme tout le monde, à 0, invisible */
   fade(opacity: number): void {
     const material = this.mesh.material as MeshPhysicalNodeMaterial;
@@ -152,6 +174,11 @@ export class Stains {
     const base = materialColor;
     const red = base.mul(uniform(this.keep)).add(uniform(this.tint));
     material.colorNode = mix(base, red, clean.oneMinus().mul(0.9));
+    material.positionNode = vec3(
+      positionLocal.x,
+      positionLocal.y.max(this.ground),
+      positionLocal.z,
+    );
     const edge = normalView.dot(positionViewDirection).saturate().oneMinus();
     material.emissiveNode = uniform(this.glow).mul(
       edge.mul(edge).mul(edge).mul(0.9).add(0.03),

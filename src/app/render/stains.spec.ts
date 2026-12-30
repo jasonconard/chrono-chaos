@@ -47,6 +47,19 @@ describe("taches", () => {
     expect(stains.spots[0]!.z).toBe(1);
   });
 
+  it("rien n'est dessiné sous le sol d'où il sort, à la taille du personnage près", () => {
+    const { mesh } = cube();
+    const stains = new Stains(mesh);
+    expect(stains.ground.value).toBeLessThan(-100);
+    mesh.position.set(3, 2, 1);
+    mesh.scale.setScalar(2);
+    stains.emerge(4);
+    // (un peu dans la dalle, pour ne pas scintiller avec elle)
+    expect(stains.ground.value).toBeCloseTo(1 - 0.02 / 2);
+    stains.emerge(null);
+    expect(stains.ground.value).toBeLessThan(-100);
+  });
+
   it("remplacent les plus anciennes, puis s'effacent", () => {
     const { mesh } = cube();
     const stains = new Stains(mesh);

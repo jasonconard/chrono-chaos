@@ -457,6 +457,7 @@ export class FighterView {
 
     root.rotation.y = yaw + Math.PI + this.stride;
     root.scale.setScalar(this.size * (fighter.body.grown ?? 1));
+    this.stains.emerge(buried > 0 ? fighter.body.y : null);
     this.kick *= Math.exp(-14 * dt);
     if (upright) {
       const half = this.turn.setFromAxisAngle(UP, -this.stride / 2);
