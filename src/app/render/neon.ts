@@ -27,6 +27,15 @@ export interface Lamp {
   readonly hums?: boolean;
 }
 
+/** Ce que la bascule d'un quartier change à une lampe */
+export interface Fate {
+  /** Ce qu'il lui reste de courant (0 à 1) */
+  glare(lamp: Lamp): number;
+  /** De sa couleur (0) au rouge (1) */
+  red(lamp: Lamp): number;
+}
+const RED = new Color("#ff2a1c");
+
 const PUFFS = 6;
 /** Un reflet se cherche sur le sol jusqu'à cette distance de sa lampe (m) */
 const [NEAR, REACH] = [1, 42];
@@ -113,7 +122,7 @@ export class Glows {
     }
   }
 
-  update(dt: number, eye: Object3D, hum: number): void {
+  update(dt: number, eye: Object3D, hum: number, fate?: Fate): void {
     const { x, y, z } = eye.position;
     // (trois lampes par image : tout est revu en un quart de seconde)
     for (let i = 0; i < 3; i++) {
@@ -124,12 +133,14 @@ export class Glows {
     this.gleams.forEach((gleam, i) => {
       const { light, seen } = gleam;
       const [lx, ly, lz] = light.at;
-      const glare = light.hums ? hum : 1;
+      const glare = (light.hums ? hum : 1) * (fate?.glare(light) ?? 1);
+      const red = fate?.red(light) ?? 0;
       spot.set(lx, ly, lz);
       size.setScalar(light.size * 1.6);
       matrix.compose(spot, eye.quaternion, size);
       this.halos.setMatrixAt(i, matrix);
-      this.halos.setColorAt(i, tint.copy(gleam.tint).multiplyScalar(glare));
+      tint.lerpColors(gleam.tint, RED, red).multiplyScalar(glare);
+      this.halos.setColorAt(i, tint);
       const goal = seen ? 1 : 0;
       gleam.strength += (goal - gleam.strength) * Math.min(1, dt * 6);
       const { from, to, floor, far } = this.mirror(light, x, y, z);
@@ -142,7 +153,8 @@ export class Glows {
       size.set(0.5 + light.size * 0.4, 1, force > 0.01 ? to - from : 0);
       matrix.compose(spot, turn, size);
       this.streaks.setMatrixAt(i, matrix);
-      this.streaks.setColorAt(i, tint.copy(gleam.tint).multiplyScalar(force));
+      tint.lerpColors(gleam.tint, RED, red).multiplyScalar(force);
+      this.streaks.setColorAt(i, tint);
     });
     for (const mesh of [this.halos, this.streaks]) {
       mesh.instanceMatrix.needsUpdate = true;

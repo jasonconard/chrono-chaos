@@ -66,6 +66,7 @@ Pour chaque son de Freesound gardé, ajouter une ligne : fichier, titre, auteur,
 
 - Chacun des six a un râle, un gag (hoquet, rot, bâillement, gargarisme, ricanement, bulles) et un cri d'attaque, choisis à l'écoute le 26 décembre 2026. Mademoiselle Suaire n'a pas de cri : elle râle avant de foncer.
 - Dans la Horde, un seul râle à la fois, surtout le plus proche ; un sur quatre est un gag, et tomber aussi (`src/app/audio/groans.ts`). Le cri accompagne le geste d'un atout. Leur volume suit le réglage des cris.
+- À Karaoké-chō, la Horde change aussi l'ambiance : nappe, flûte, claquoirs, grelot et coupure de courant, tous calculés par `tools/make-ambience.mjs`.
 - Touché, il râle ou lâche son gag ; abattu, son râle s'éteint, plus grave. Jamais un cri de vivant.
 - Un mort-vivant créé emprunte la voix d'un des six de son espèce.
 - Pour le jeu, `make-bank.mjs` renforce leurs médiums (`THROAT`) : un téléphone ne rend presque rien sous 500 Hz.

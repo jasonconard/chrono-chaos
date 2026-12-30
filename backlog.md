@@ -6,7 +6,7 @@ Ce qui reste à faire ou à essayer. Ce qui est terminé passe dans [l'historiqu
 
 | Sujet | Détail |
 | --- | --- |
-| Horde des yōkai, à Karaoké-chō | Cadrage validé le 30 décembre 2026 ([plan](docs/plans/2026-12-30-horde-yokai.md)). Étape 3 codée : le kappa et la femme au long cou ont rejoint l'employé et le parapluie ; **les gestes, la difficulté et les voix sont à valider**. Suite : le quartier bascule au fil des vagues |
+| Horde des yōkai, à Karaoké-chō | Cadrage validé le 30 décembre 2026 ([plan](docs/plans/2026-12-30-horde-yokai.md)). Étape 4 codée : le quartier bascule au fil des vagues (néons, brume, lanternes, enseignes, lune rouge) ; **l'ambiance, les sons et la fluidité sur téléphone sont à valider**. Suite : les talismans |
 
 ## À décider
 

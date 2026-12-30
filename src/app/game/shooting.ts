@@ -27,6 +27,7 @@ import { Effects } from "../render/effects";
 import { bloodOf } from "../render/blood";
 import { FinaleView } from "../render/finale-view";
 import { KaraokeView } from "../render/karaoke-view";
+import { OmenDrift } from "../render/omen";
 import { DoorsView } from "../render/doors-view";
 import { SlidingView } from "../render/sliding-view";
 import { SLIDERS } from "../sim/karaoke-fittings";
@@ -130,7 +131,7 @@ const UNDER_LENS = new Vector3(0.05, -0.16, -0.35);
 const HEAVY = 0.6;
 
 /** Le décor de cette arène ; aucun à l'entraînement */
-function dress({ room }: World): Promise<Decor> | null {
+function dress({ room, siege }: World): Promise<Decor> | null {
   switch (room.id) {
     case "town":
       return DecorView.load("assets/town/town.glb");
@@ -148,7 +149,7 @@ function dress({ room }: World): Promise<Decor> | null {
     case "manor":
       return ManorView.load("assets/manor/manor.glb");
     case "karaoke":
-      return KaraokeView.load("assets/karaoke/karaoke.glb");
+      return KaraokeView.load("assets/karaoke/karaoke.glb", !!siege);
     case "craft":
       return CraftView.load(craftOf(room)!);
     default:
@@ -272,6 +273,9 @@ export class Shooting {
   /** La tempête est annoncée ; temps avant sa prochaine rafale (s) */
   private warned = false;
   private gust = 0;
+  /** Karaoké-chō bascule avec les vagues de la Horde ; nul partout ailleurs */
+  private readonly omens: OmenDrift | null;
+  private night = 0;
   /** L'éclair déjà vu, et le temps avant son tonnerre (s) */
   private bolt = 0;
   private rumble = 0;
@@ -291,6 +295,11 @@ export class Shooting {
     readonly troupe: Troupe,
     extras: Awaited<ReturnType<typeof extrasFor>>,
   ) {
+    this.omens =
+      world.siege && world.room.id === "karaoke" ? new OmenDrift() : null;
+    if (this.omens) {
+      stage.haunt();
+    }
     const craft = craftOf(world.room);
     const tune = TUNES[(craft && tuneOf(craft.plan.mood)) ?? world.room.id];
     this.music = tune ? new Music(tune, QUIET) : null;
@@ -721,6 +730,7 @@ export class Shooting {
     this.escort?.update(dt, this.stage.camera);
     this.bonks();
     this.fade();
+    this.dusk(dt);
     this.decor?.update(dt, this.world, this.stage.camera);
     this.blow(dt);
     this.live(dt);
@@ -780,6 +790,22 @@ export class Shooting {
       const pan = Math.sin(this.world.match!.played) * 0.7;
       this.air?.play({ name: "gust", volume: 1.6 * force + 0.4, pan });
     }
+  }
+
+  /** Le quartier bascule : les néons, la brume, les lanternes, puis la lune */
+  private dusk(dt: number): void {
+    const { omens } = this;
+    if (!omens) {
+      return;
+    }
+    this.night += dt;
+    if (omens.update(dt, this.world.siege)) {
+      this.air?.play({ name: "blackout", volume: 1.3, pan: 0 });
+    }
+    this.stage.omen(omens.now, this.night);
+    this.decor?.omen?.(omens.now, this.night);
+    this.air?.haunt(omens.now);
+    this.troupe.dark = omens.now.dark;
   }
 
   /** L'orage : l'éclair d'abord, le tonnerre un peu après */

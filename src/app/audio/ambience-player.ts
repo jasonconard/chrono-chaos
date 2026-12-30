@@ -1,5 +1,6 @@
 import type { Block } from "../sim/room";
 import { Chance, Cue, Ear, Scenery, soundscape } from "./ambience";
+import { CALM, type Omen } from "../render/omen";
 import { AIR, LoopName } from "./ambience-bank";
 
 /** Les boucles changent de force en douceur (s) */
@@ -10,8 +11,12 @@ const BEAT = 0.1;
 const BEDS: Record<LoopName, number> = {
   ...{ wind: 0.17, piano: 0.42, crowd: 0.19 },
   ...{ fire: 0.16, brew: 0.2, fans: 0.09 },
-  ...{ arcade: 0.2, karaoke: 0.26, neon: 0.05 },
+  ...{ arcade: 0.2, karaoke: 0.26, neon: 0.05, murk: 0.2 },
 };
+/** Ce que la nuit fait taire : les gens et leurs machines */
+const LIVELY: ReadonlySet<LoopName> = new Set(["crowd", "arcade", "karaoke"]);
+/** À partir de là, on entend passer autre chose */
+const EERIE = 0.3;
 const PASSING = 0.4;
 /** En la quittant, elle s'éteint sans claquer (s) */
 const FADE = 0.15;
@@ -31,6 +36,7 @@ interface Bed {
 export class Ambience {
   readonly loading: Promise<void>;
   private readonly chance: Chance;
+  private readonly ghosts: Chance | null;
   private readonly abort = new AbortController();
   private bank: AudioBuffer | null = null;
   private beds: ReadonlyMap<LoopName, Bed> | null = null;
@@ -38,6 +44,7 @@ export class Ambience {
   private age = 0;
   /** Le vent forcit pendant une tempête (1 : comme d'habitude) */
   swell = 1;
+  private omen = CALM;
 
   constructor(
     private readonly context: AudioContext,
@@ -46,12 +53,20 @@ export class Ambience {
     private readonly scenery: Scenery,
   ) {
     this.chance = new Chance(Math.random, scenery.sounds);
+    this.ghosts = scenery.haunts
+      ? new Chance(Math.random, scenery.haunts)
+      : null;
     // (la partie commence sans l'attendre)
     this.loading = this.load().catch((error: unknown) => {
       if (!this.abort.signal.aborted) {
         console.warn(error);
       }
     });
+  }
+
+  /** Le quartier bascule : la foule se tait, le vent et une nappe montent */
+  haunt(omen: Omen): void {
+    this.omen = omen;
   }
 
   update(dt: number, ear: Ear): void {
@@ -62,18 +77,28 @@ export class Ambience {
     }
     const scape = soundscape(ear, this.blocks, this.scenery);
     const now = context.currentTime;
+    const { dark, flicker, mist } = this.omen;
     for (const [name, { gain, side, filter }] of beds) {
+      if (name === "murk") {
+        gain.gain.setTargetAtTime(BEDS.murk * mist * mist, now, 1);
+        continue;
+      }
       const heard = scape.beds[name];
       if (!heard) {
         gain.gain.setTargetAtTime(
-          BEDS[name] * scape.wind * this.swell,
+          BEDS[name] * scape.wind * this.swell * (1 + mist * 0.8),
           now,
           GLIDE,
         );
         continue;
       }
       const { volume, pan, bright } = heard;
-      gain.gain.setTargetAtTime(BEDS[name] * volume, now, GLIDE);
+      const part = LIVELY.has(name)
+        ? 1 - Math.min(1, dark * 1.1)
+        : name === "neon"
+          ? 1 + flicker * 2
+          : 1;
+      gain.gain.setTargetAtTime(BEDS[name] * volume * part, now, GLIDE);
       side.pan.setTargetAtTime(pan, now, 0.05);
       filter.frequency.setTargetAtTime(bright, now, GLIDE);
     }
@@ -82,7 +107,9 @@ export class Ambience {
       this.rain.gain.gain.setTargetAtTime(RAIN * volume, now, GLIDE);
       this.rain.filter.frequency.setTargetAtTime(bright, now, GLIDE);
     }
-    const cue = this.chance.step(this.age, ear, scape.roof);
+    const cue =
+      (mist > EERIE && this.ghosts?.step(this.age, ear, scape.roof)) ||
+      this.chance.step(this.age, ear, scape.roof);
     this.age = 0;
     if (cue) {
       this.play(cue);
@@ -134,6 +161,9 @@ export class Ambience {
     }
     const names = new Set<LoopName>(["wind"]);
     this.scenery.hums.forEach(({ name }) => names.add(name));
+    if (this.ghosts) {
+      names.add("murk");
+    }
     this.beds = new Map(
       [...names].map((name) => {
         const [at, length] = AIR[name];

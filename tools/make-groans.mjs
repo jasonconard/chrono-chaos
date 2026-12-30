@@ -265,26 +265,27 @@ const OWN = {
       { foley: bubbles(0.6, 1.2, 26, 0.5) },
     ),
   ],
-  // Elle fredonne trois notes, soupire, puis s'étonne poliment
+  // Elle fredonne trois notes qui descendent, soupire, puis s'étonne poliment
   etirette: [
     groan(
       1.5,
       "mmmm",
       [
-        [0, 1],
-        [0.3, 1],
-        [0.36, 1.19],
-        [0.62, 1.19],
-        [0.68, 0.89],
-        [1, 0.89],
+        [0, 1.06],
+        [0.2, 1.06],
+        [0.26, 1],
+        [0.46, 1],
+        [0.52, 0.8],
+        [0.8, 0.75],
+        [1, 0.71],
       ],
       [
         [0, 0],
         [0.06, 0.8],
-        [0.3, 0.6],
-        [0.36, 0.9],
-        [0.62, 0.6],
-        [0.7, 0.9],
+        [0.2, 0.6],
+        [0.26, 0.9],
+        [0.46, 0.5],
+        [0.54, 0.9],
         [1, 0],
       ],
     ),

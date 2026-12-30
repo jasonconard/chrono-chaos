@@ -1,5 +1,6 @@
 import type { Mesh, Object3D } from "three/webgpu";
 import type { World } from "../sim/world";
+import type { Omen } from "./omen";
 
 /** Un bruit que fait le décor de lui-même */
 export type DecorNoise = "doors" | "portcullis";
@@ -17,6 +18,8 @@ export interface Decor {
   readonly dishes?: readonly Mesh[];
   /** Une balle a touché ce que le décor anime lui-même */
   tickle?(): void;
+  /** Le quartier bascule avec les vagues de la Horde */
+  omen?(now: Omen, time: number): void;
   onNoise: ((name: DecorNoise, x: number, z: number) => void) | null;
   update(dt: number, world: World, eye: Object3D): void;
 }

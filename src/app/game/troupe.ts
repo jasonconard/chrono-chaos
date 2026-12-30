@@ -4,6 +4,7 @@ import { ALLY, AlliesView, SICK } from "../render/allies-view";
 import type { CharacterView } from "../render/character-view";
 import { DizzyStars } from "../render/dizzy-stars";
 import { FighterView, VEIL } from "../render/fighter-view";
+import { rimOf } from "../render/omen";
 import { loadBody } from "../render/look/body";
 import { closeShops } from "../render/look/tailor";
 import type { Stage } from "../render/stage";
@@ -34,6 +35,8 @@ export class Troupe {
   private readonly allies: AlliesView | null;
   /** D'où l'on regarde : le joueur, ou celui qu'il suit une fois éliminé */
   focus: Fighter;
+  /** Ce que la carte a perdu de lumière (0 à 1) */
+  dark = 0;
   private readonly head = new Vector3();
 
   private constructor(
@@ -163,9 +166,10 @@ export class Troupe {
       const { fighter } = view;
       const winner = match?.over ? wins(this.world, fighter) : null;
       view.veil = allied(fighter, me) ? VEIL.ally : VEIL.foe;
-      view.update(dt, alpha, winner);
       const { x, z } = this.focus.body;
       const gap = Math.hypot(fighter.body.x - x, fighter.body.z - z);
+      view.moonlit = rimOf(this.dark, gap);
+      view.update(dt, alpha, winner);
       view.shade(gap < SHADE);
       const { alive, fatal, since, headless } = fighter;
       const dizzy =

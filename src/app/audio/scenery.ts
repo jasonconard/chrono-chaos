@@ -52,6 +52,23 @@ const AVENUE: readonly Sound[] = [
   { name: "drip", loud: 0.3, every: [14, 32], when: "out" },
 ];
 
+/** La Horde y joue : ce qui n'a personne au bout */
+const HAUNTS: readonly Sound[] = [
+  {
+    ...{ name: "flute", place: at(20, 9, -30), reach: 34 },
+    ...{ loud: 0.7, every: [26, 48] },
+  },
+  {
+    ...{ name: "flute", place: at(-24, 9, 28), reach: 34 },
+    ...{ loud: 0.6, every: [34, 60] },
+  },
+  {
+    ...{ name: "clappers", place: at(-26, 3, -20), reach: 26 },
+    ...{ loud: 0.5, every: [30, 58] },
+  },
+  { name: "suzu", loud: 0.3, every: [18, 40] },
+];
+
 const CASTLE: readonly Sound[] = [
   { name: "gust", loud: 0.7, every: [20, 40], when: "out" },
   { name: "owl", loud: 0.4, every: [30, 65], when: "out" },
@@ -268,5 +285,6 @@ export const SCENERY = {
       },
     ],
     sounds: AVENUE,
+    haunts: HAUNTS,
   },
 } as const satisfies Record<string, Scenery>;

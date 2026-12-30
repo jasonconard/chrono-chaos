@@ -12,23 +12,28 @@ export const AIR = {
   arcade: [68.46, 9.6],
   karaoke: [78.38, 14.72],
   neon: [93.42, 4],
-  gust: [97.74, 4],
-  doors: [102.06, 1.7],
-  wood: [104.08, 2],
-  bell: [106.4, 5.5],
-  train: [112.22, 4.8],
-  horse: [117.34, 1.28],
-  crow: [118.94, 2.4],
-  sign: [121.66, 2.6],
-  owl: [124.58, 4.05],
-  wolf: [128.95, 4.9],
-  drip: [134.17, 2.05],
-  cow: [136.54, 1.71],
-  goose: [138.57, 0.58],
-  portcullis: [139.47, 2.67],
-  chime: [142.46, 2.4],
-  rail: [145.18, 6],
-  crossing: [151.5, 3.4],
+  murk: [97.74, 12],
+  gust: [110.06, 4],
+  doors: [114.38, 1.7],
+  wood: [116.4, 2],
+  bell: [118.72, 5.5],
+  train: [124.54, 4.8],
+  horse: [129.66, 1.28],
+  crow: [131.26, 2.4],
+  sign: [133.98, 2.6],
+  owl: [136.9, 4.05],
+  wolf: [141.27, 4.9],
+  drip: [146.49, 2.05],
+  cow: [148.86, 1.71],
+  goose: [150.89, 0.58],
+  portcullis: [151.79, 2.67],
+  chime: [154.78, 2.4],
+  rail: [157.5, 6],
+  crossing: [163.82, 3.4],
+  flute: [167.54, 5.4],
+  clappers: [173.26, 3.6],
+  suzu: [177.18, 2.6],
+  blackout: [180.1, 2.8],
 } as const satisfies Record<string, Clip>;
 
 export type AirName = keyof typeof AIR;
@@ -42,4 +47,5 @@ export type LoopName =
   | "fans"
   | "arcade"
   | "karaoke"
-  | "neon";
+  | "neon"
+  | "murk";

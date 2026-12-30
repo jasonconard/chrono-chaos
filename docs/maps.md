@@ -619,6 +619,27 @@ Tout est écrit en japonais, et rien n'est sérieux.
 | 大売り出し 定価のまま · 新曲 発売延期 十四回目 | Grandes soldes, au prix habituel · Nouvelle chanson, sortie repoussée pour la quatorzième fois |
 | 音痴祭 出場者全員優勝 | Fête du chant faux : tous les participants gagnent |
 
+### Quand la Horde fait basculer le quartier
+
+À partir de la vague 3, les néons grésillent et une brume monte au ras du sol. À la vague 5, les lanternes rougissent et les enseignes changent. À la vague 8, presque tout s'éteint sous une lune rouge. Le repos rend un peu de lumière. On entend alors une nappe grave, une flûte, des claquoirs et un grelot ; la foule, elle, se tait.
+
+| Enseigne | Ce qu'elle dit alors |
+| --- | --- |
+| カンオケ町 一番街 夜は終わらない | « Le quartier du Cercueil » (une seule lettre change), première rue : la nuit ne finit pas |
+| カンオケ 後ろ注意 · 呪い放題 | Cercueil, attention derrière vous · malédictions à volonté |
+| ゲームオーバー アタリ · あと一人だけ! · あの世館 | Partie finie, gagné · encore une personne, une seule ! · la maison de l'au-delà |
+| らーめん 首ながめ 丑三つまで | Ramen, cous plutôt longs, jusqu'à l'heure des esprits |
+| 見てる · みているよ | Il regarde (la pieuvre) · je te vois (les peluches) |
+| すし処 河童 · 化け傘専門 | Sushi du kappa · spécialiste du parapluie hanté |
+| のろい · オヤスミ | Malédiction (la pharmacie) · bonne nuit (l'hôtel) |
+| 喫茶 夜明けなし · 菊 お供え用あり | Café Sans Aube · chrysanthèmes, pour les offrandes |
+| 25時間 ネムレナイ | 25 heures sur 24, « Impossible de dormir » |
+| 霊 · 怨 · 呪 | Les lanternes : esprit, rancune, malédiction |
+| 目が覚めない水 お皿の水です | Écran géant : l'eau qui ne réveille pas, c'est l'eau de l'assiette (celle du kappa) |
+| うしろ 見ないで | Écran géant : derrière… ne regardez pas |
+
+Les autres textes ont la même taille que les premiers, dans la place libre de la planche : `atlas.py` les dessine et écrit leurs places dans `src/app/render/omen-signs.ts`. Déplacer une lanterne dans `street.py`, c'est aussi la déplacer dans `src/app/render/omen-lanterns.ts`.
+
 ### Les zones
 
 | Zone | Où |

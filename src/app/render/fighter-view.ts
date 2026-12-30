@@ -1,4 +1,5 @@
 import {
+  Color,
   type Material,
   Mesh,
   Object3D,
@@ -58,6 +59,8 @@ const BARE: Partial<Record<Breed, string>> = {
 const RELOAD = 2.45;
 /** Le corps disparaît un peu avant la réapparition (s) */
 const VANISH = FIGHT.respawn - 0.25;
+/** Froid, pour trancher sur les lanternes */
+const MOONLIGHT = new Color("#a9c4ff");
 /** Un yōkai de la horde n'attend pas : il part en encre et en papiers (s) */
 const INKED = 0.5;
 
@@ -223,6 +226,8 @@ export class FighterView {
   /** Ce qu'on voit d'un invisible : les siens le devinent mieux */
   veil: number = VEIL.foe;
   private seen = 1;
+  /** Son liseré de lune, quand tout s'éteint autour (voir `rimOf`) */
+  moonlit = 0;
   /** Sa façon de courir, si ce n'est pas l'ordinaire */
   private readonly gait: GaitRun | null;
   /** La tête d'un mort-vivant se détache ; nulle pour un vivant */
@@ -487,7 +492,7 @@ export class FighterView {
       const beat = 0.75 + 0.35 * Math.sin(fighter.boosted * 9);
       glow.set(BOOST_COLORS[kind]).multiplyScalar(beat);
     } else {
-      glow.setScalar(0);
+      glow.copy(MOONLIGHT).multiplyScalar(this.moonlit);
     }
     // (dessiné un instant ainsi au départ : le premier invisible ne fait pas saccader)
     const goal = hidden(fighter) ? this.veil : kind === "ghost" ? 0.6 : 1;

@@ -653,14 +653,121 @@ function crossing() {
   return echo(out, { size: 0.08, decay: 0.4, wet: 0.2, dark: 0.3 });
 }
 
+/** Le quartier hanté : une nappe très grave, qui respire */
+function murk() {
+  const [seconds, extra] = [12, 1.5];
+  const [air, throat] = [filter(), filter()];
+  const out = make(seconds + extra, (t) => {
+    const breath = 0.55 + 0.45 * Math.sin((TAU * t) / 6);
+    const low =
+      Math.sin(TAU * 73.4 * t) +
+      Math.sin(TAU * 74.3 * t + 1) +
+      0.6 * Math.sin(TAU * 110.2 * t) +
+      0.35 * Math.sin(TAU * 155.6 * t + 2) * (1 - breath);
+    const n = hiss();
+    const wind =
+      air(n, 260 + 160 * breath, 5).band + 0.4 * throat(n, 690, 9).band;
+    return low * 0.22 + wind * (0.4 + 0.6 * breath);
+  });
+  return loop(out, seconds);
+}
+
+/** Une flûte de bambou, loin derrière les immeubles : plus de souffle que de note */
+function flute() {
+  const out = blank(5.4);
+  for (const [at, last, from, to] of [
+    [0.1, 1.5, "F5", "E5"],
+    [1.7, 0.7, "C5", "C5"],
+    [2.5, 2.4, "B4", "A#4"],
+  ]) {
+    const [breath, edge] = [filter(), filter()];
+    let phase = 0;
+    const note = make(last, (t) => {
+      const slide = smooth((t - last * 0.55) / (last * 0.35));
+      const base = hertz(from) * (hertz(to) / hertz(from)) ** slide;
+      const shake = 1 + 0.011 * smooth(t / 0.7) * Math.sin(TAU * 4.6 * t);
+      const f = base * shake * (1 - 0.05 * Math.exp(-t * 22));
+      phase += (TAU * f) / RATE;
+      const n = hiss();
+      return (
+        (Math.sin(phase) +
+          0.22 * Math.sin(2 * phase) +
+          0.9 * breath(n, f, 7).band +
+          0.12 * edge(n, 3200, 1).band) *
+        swell(t, last, 0.13, last * 0.45)
+      );
+    });
+    add(out, note, at, 0.6);
+  }
+  return echo(out, { size: 0.15, decay: 0.6, wet: 0.45, dark: 0.35 });
+}
+
+/** Deux bâtons de bois qu'on frappe, de plus en plus vite : le rideau va se lever */
+function clappers() {
+  const out = blank(3.6);
+  let gap = 0.62;
+  for (let t = 0.05; t < 2.9; t += gap, gap = Math.max(0.075, gap * 0.8)) {
+    const ring = between(0.985, 1.015);
+    const knock = make(
+      0.16,
+      (s) =>
+        (Math.sin(TAU * 1480 * ring * s) +
+          0.6 * Math.sin(TAU * 2310 * ring * s) +
+          0.25 * hiss() * Math.exp(-400 * s)) *
+        Math.exp(-46 * s),
+    );
+    add(out, knock, t, 0.45 + 0.4 * smooth(t / 2.6));
+  }
+  return echo(out, { size: 0.1, decay: 0.5, wet: 0.3, dark: 0.3 });
+}
+
+/** Un grelot qu'on secoue, trois fois, sans personne au bout */
+function suzu() {
+  const out = blank(2.6);
+  for (const at of [0.05, 0.5, 0.86]) {
+    for (let k = 0; k < 7; k++) {
+      const f = between(3300, 5200);
+      const ping = make(
+        0.24,
+        (t) =>
+          Math.sin(TAU * f * t) * Math.exp(-22 * t) * Math.min(1, t / 0.001),
+      );
+      add(out, ping, at + between(0, 0.16), between(0.15, 0.4));
+    }
+  }
+  return echo(out, { size: 0.12, decay: 0.55, wet: 0.4, dark: 0.3 });
+}
+
+/** Le courant tombe : un gros relais claque, et tout le quartier s'éteint en descendant */
+function blackout() {
+  const spark = filter();
+  let phase = 0;
+  const out = make(2.8, (t) => {
+    const f = 24 + 76 * Math.exp(-1.7 * Math.max(0, t - 0.12));
+    phase += (TAU * f) / RATE;
+    const hum = [1, 2, 3, 5].reduce(
+      (sum, n) => sum + Math.sin(phase * n) / n,
+      0,
+    );
+    const zap = random() < 0.012 * Math.exp(-2.6 * t) ? hiss() * 8 : 0;
+    return (
+      hum * 0.4 * swell(t, 2.8, 0.02, 2.2) + spark(zap, 3000, 1.5).band * 0.7
+    );
+  });
+  add(out, thud(0.4, 88, 15), 0.02, 1.3);
+  add(out, thud(0.12, 420, 40), 0.02, 0.6);
+  return echo(out, { size: 0.13, decay: 0.5, wet: 0.3, dark: 0.3 });
+}
+
 const LOOPS = {
   ...{ wind, piano, crowd, fire, brew, fans },
-  ...{ arcade, karaoke, neon },
+  ...{ arcade, karaoke, neon, murk },
 };
 const PASSING = {
   ...{ gust, doors, wood, bell, train, horse, crow, sign },
   ...{ owl, wolf, drip, cow, goose, portcullis },
   ...{ chime, rail, crossing },
+  ...{ flute, clappers, suzu, blackout },
 };
 /** Le tirage de chaque prise retenue : en changer donne une autre prise */
 const TAKES = {

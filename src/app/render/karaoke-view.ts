@@ -2,6 +2,7 @@ import {
   Group,
   Mesh,
   type MeshLambertMaterial,
+  type Node,
   MeshLambertNodeMaterial,
   NearestFilter,
   type Object3D,
@@ -12,9 +13,12 @@ import {
   attribute,
   cameraPosition,
   color,
+  float,
   int,
+  mix,
   positionLocal,
   positionWorld,
+  smoothstep,
   step,
   texture,
   time,
@@ -33,8 +37,12 @@ import type { Decor } from "./decor";
 import { CAT_PARTS, type CatPart, CatsShow } from "./cats-show";
 import { KettleView } from "./kettle-view";
 import { Swarm } from "./swarm";
-import { Glows, Steam, shade, swell } from "./neon";
-import { night } from "./night";
+import { type Fate, Glows, type Lamp, Steam, shade, swell } from "./neon";
+import { night, redden } from "./night";
+import { type Omen, currentAt } from "./omen";
+import { LANTERNS } from "./omen-lanterns";
+import { OmenLight, mark } from "./omen-light";
+import { TURNED_SCREENS } from "./omen-signs";
 import { LuckyCat } from "./lucky-cat";
 
 /** La plus forte lumière rangée dans la couleur des sommets (voir karaoke.py) */
@@ -47,6 +55,7 @@ const TONES: Record<Tone, string> = {
 const SHEET = { wide: 1024, high: 2048 } as const;
 const STRIP = { wide: 448, high: 112, top: 1824 } as const;
 const FRAME = { wide: 256, high: 112 } as const;
+const SCREENS = { x: 512, y: 1824 } as const;
 /** Les façades : leur distance au milieu de l'avenue, leur longueur, leur hauteur (m) */
 const FRONT = { far: 5, long: 56, tall: 14 } as const;
 /** Un écran géant garde son image ce temps-là (s) */
@@ -60,6 +69,11 @@ const PARTS = [
   ...(["jeux", "resto", "hotel", "chant"] as const),
 ] as const;
 const DISHES = ["plat-0", "plat-1", "plat-2", "plat-3"] as const;
+
+/** Ce que perdent les murs sous la lune quand tout s'éteint */
+const SUNK = 0.68;
+/** Une lampe si près d'une lanterne, c'est elle qui l'éclaire (m) */
+const HELD = 2.2;
 
 const middle = BAR.min.map((low, k) => (low + BAR.max[k]!) / 2);
 
@@ -91,6 +105,19 @@ export class KaraokeView implements Decor {
   private readonly hum = uniform(1);
   /** L'image des écrans géants */
   private readonly page = uniform(0);
+  /** Où en est la bascule, et depuis quand elle vit (s) */
+  private now: Omen | null = null;
+  private age = 0;
+  private readonly held = new Set<Lamp["at"]>();
+  private readonly fate: Fate = {
+    glare: ({ at }) => {
+      if (!this.now || (this.held.has(at) && this.now.red > 0.5)) {
+        return 1;
+      }
+      return currentAt(...at, this.age, this.now);
+    },
+    red: ({ at }) => (this.held.has(at) ? (this.now?.red ?? 0) : 0),
+  };
   private buzz = 3;
   private wait = 6;
   private side = 1;
@@ -105,20 +132,37 @@ export class KaraokeView implements Decor {
     cat: Readonly<Record<CatPart, Mesh>>,
     { cloths, paw, dishes }: Extras,
     map: Texture,
+    private readonly dusk: OmenLight | null,
   ) {
-    const lit = drenched(map, this.hum);
+    const lit = drenched(map, this.hum, dusk);
     for (const mesh of [...parts, far, train, monster, paw, ...dishes]) {
       mesh.material = lit;
     }
+    if (dusk) {
+      for (const mesh of [
+        ...[...parts, far, train, monster, paw, cloths],
+        ...[...dishes, ...Object.values(cat)],
+      ]) {
+        mesh.updateMatrix();
+        mark(mesh.geometry, mesh.matrix, LANTERNS);
+      }
+      for (const { at } of LIGHTS) {
+        const near = (one: (typeof LANTERNS)[number]) =>
+          Math.hypot(...one.map((v, k) => v - at[k]!)) < HELD;
+        if (LANTERNS.some(near)) {
+          this.held.add(at);
+        }
+      }
+    }
     parts.forEach((mesh) => (mesh.receiveShadow = true));
-    cloths.material = blown(drenched(map, this.hum));
+    cloths.material = blown(drenched(map, this.hum, dusk));
     this.dishes = dishes;
     this.lucky = new LuckyCat(
       paw,
       THINGS.find(({ kind }) => kind === "chat-bonheur")!,
     );
     this.root.add(cloths, this.lucky.root);
-    screens.material = playing(map, this.page);
+    screens.material = playing(map, this.page, dusk);
     this.train.add(train);
     this.train.visible = false;
     this.root.add(...parts, far, screens, this.train, shade(KARAOKE.blocks));
@@ -148,7 +192,8 @@ export class KaraokeView implements Decor {
     this.root.add(this.glows.root, this.steam.mesh, this.sky);
   }
 
-  static async load(url: string): Promise<KaraokeView> {
+  /** `haunted` : la Horde y joue, le quartier basculera */
+  static async load(url: string, haunted = false): Promise<KaraokeView> {
     const { scene } = await new GLTFLoader().loadAsync(url);
     const part = (name: string) => {
       const mesh = scene.getObjectByName(name);
@@ -173,7 +218,15 @@ export class KaraokeView implements Decor {
         dishes: DISHES.map(part),
       },
       map,
+      haunted ? new OmenLight() : null,
     );
+  }
+
+  omen(now: Omen, time: number): void {
+    this.now = now;
+    this.age = time;
+    this.dusk?.update(time, now);
+    redden(this.sky, now.moon);
   }
 
   update(dt: number, { kettle, cats }: World, eye: Object3D): void {
@@ -183,7 +236,8 @@ export class KaraokeView implements Decor {
     this.sky.position.copy(eye.position);
     this.flicker(dt);
     this.pass(dt);
-    this.glows.update(dt, eye, this.hum.value);
+    const fate = this.dusk ? this.fate : undefined;
+    this.glows.update(dt, eye, this.hum.value, fate);
     this.steam.update(dt, eye);
     this.kettle.update(dt, kettle, eye);
     this.cats.update(dt, eye, cats);
@@ -251,17 +305,25 @@ type Knob = ReturnType<typeof uniform<"float">>;
  * mouillés : dans l'avenue, le regard s'y reflète jusqu'à la façade d'en face, et lit
  * l'enseigne à sa place dans une image des deux façades. Aucun second rendu.
  */
-function drenched(map: Texture, hum: Knob): MeshLambertNodeMaterial {
+function drenched(
+  map: Texture,
+  hum: Knob,
+  dusk: OmenLight | null,
+): MeshLambertNodeMaterial {
   const material = new MeshLambertNodeMaterial({ map, flatShading: true });
   const at = uv();
   const kept = attribute<"vec4">("color", "vec4");
-  const paint = texture(map, at).rgb;
+  const turned = dusk?.turned();
+  const paint = turned
+    ? texture(map, at.add(turned.shift)).rgb
+    : texture(map, at).rgb;
   const [bx, by, bz] = middle as [number, number, number];
   const near = step(positionWorld.sub(vec3(bx, by, bz)).length(), 3);
-  const lamps = kept.rgb
+  const all = kept.rgb
     .mul(kept.rgb)
     .mul(BRIGHT)
     .mul(near.mul(hum.oneMinus()).oneMinus());
+  const lamps = dusk && turned ? dimmed(all, dusk, turned.shown) : all;
 
   const cell = (from: number, to: number) =>
     step(from / 1024, at.x)
@@ -310,7 +372,12 @@ function drenched(map: Texture, hum: Knob): MeshLambertNodeMaterial {
   const mirrored = texture(map, spot).level(int(0)).rgb.mul(seen);
 
   const dull = kept.a.mul(wet.mul(-0.22).add(1));
-  material.colorNode = paint.mul(dull);
+  // (le décor s'enfonce dans le noir, pas les combattants : on les voit venir)
+  const sunk = dusk ? dusk.dark.mul(-SUNK).add(1) : float(1);
+  const base = paint.mul(dull).mul(sunk);
+  material.colorNode = dusk
+    ? base.mul(mix(vec3(1), PAPER, paper(dusk.glow())))
+    : base;
   material.emissiveNode = paint
     .mul(lamps)
     .mul(1.6)
@@ -318,21 +385,53 @@ function drenched(map: Texture, hum: Knob): MeshLambertNodeMaterial {
       color("#3a3f8c")
         .mul(0.2)
         .add(lamps.mul(0.22))
-        .add(mirrored.mul(1.5))
+        .add(mirrored.mul(dusk ? dusk.dark.mul(-1.35).add(1.5) : 1.5))
         .mul(shine),
     );
   return material;
 }
 
+type Light = Node<"vec3">;
+/** Le papier d'une lanterne rouge, et ce qui en est fait (0 à 1) */
+const PAPER = vec3(0.9, 0.14, 0.08);
+const paper = (glow: Node<"float">) => smoothstep(0.85, 0.95, glow);
+
+/** Les néons selon le courant qu'il leur reste, et la lueur des lanternes par-dessus */
+function dimmed(
+  lamps: Light,
+  dusk: OmenLight,
+  shown: ReturnType<OmenLight["turned"]>["shown"],
+): Light {
+  const glow = dusk.glow();
+  // (là où la lumière n'allait pas, un mur l'arrête : celle des lanternes non plus)
+  const open = lamps.r.max(lamps.g).max(lamps.b).mul(2.4).clamp(0.06, 1);
+  const red = vec3(1.25, 0.1, 0.05).mul(glow).mul(open);
+  // (le papier d'une lanterne n'a plus rien de sa couleur d'avant)
+  const near = mix(vec3(1), vec3(1, 0.45, 0.4), glow.clamp(0, 1));
+  const left = mix(near, PAPER, paper(glow));
+  return lamps.mul(left).mul(dusk.current()).mul(shown).add(red);
+}
+
 /** Les écrans géants : une des quatre images de la planche, par-dessus la première */
-function playing(map: Texture, page: Knob): MeshLambertNodeMaterial {
+function playing(
+  map: Texture,
+  page: Knob,
+  dusk: OmenLight | null,
+): MeshLambertNodeMaterial {
   const material = new MeshLambertNodeMaterial({ map });
   const across = page.mod(2).mul(FRAME.wide / SHEET.wide);
   const down = page
     .div(2)
     .floor()
     .mul(FRAME.high / SHEET.high);
-  const image = texture(map, uv().add(vec2(across, down))).rgb;
+  const usual = vec2(across, down);
+  // (deux images seulement une fois le quartier retourné)
+  const other = vec2(
+    across.add((TURNED_SCREENS.x - SCREENS.x) / SHEET.wide),
+    (TURNED_SCREENS.y - SCREENS.y) / SHEET.high,
+  );
+  const shift = dusk ? mix(usual, other, step(0.5, dusk.words)) : usual;
+  const image = texture(map, uv().add(shift)).rgb;
   material.colorNode = image.mul(0.1);
   material.emissiveNode = image.mul(1.15);
   return material;

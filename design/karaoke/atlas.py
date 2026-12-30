@@ -273,4 +273,45 @@ if __name__=='__main__':
             s.paste(pic.resize((max(1,round(c-a)),max(1,round((y1-y0)*8))),Image.Resampling.BOX),(round(a),round(T-y1*8)))
         for i in range(W//10): x=i*10+3; q.rectangle((x,T-14,x+5,T-4),fill=random.choice(('#ffd890','#5a4a30','#c8e8ff')))
         im.paste(s.filter(ImageFilter.BoxBlur((.6,2))),(0,BOTTOM+k*T))
+    # ---- la Horde : ce que lisent les memes enseignes quand le quartier bascule. Chacune garde sa taille : le jeu decale seulement l'image
+    Y=1425; ALT=dict(karaoke=(0,Y),**{n:(118+48*i,Y) for i,n in enumerate(('hotel-drapeau','karaoke-drapeau','jeux-drapeau','parapluies','sushi','peluches','pharmacie'))},portique=(454,Y),lant1=(792,Y),lant2=(834,Y),lant3=(876,Y),ramen=(454,Y+89),cafe=(786,Y+89),tako=(454,Y+162),fleurs=(726,Y+162),
+        e0=(0,Y+237),e1=(256,Y+237),superette=(0,Y+350),jeux=(514,Y+237),**{'jeux-haut':(514,Y+304)})
+    for n,(x,y) in ALT.items(): SIGNS['x-'+n]=(x,y,*SIGNS[n][2:])
+    boxes=[(x,y,x+w,y+t) for x,y,w,t in(SIGNS['x-'+n] for n in ALT)]+[(x,y,x+w,y+t) for n,(x,y,w,t) in SIGNS.items() if n[:2]!='x-' and n not in('e0','e1','e2','e3')]
+    assert all(b[3]<=BOTTOM-2 and b[2]<=1024 for b in boxes) and not any(a is not b and a[0]<b[2] and b[0]<a[2] and a[1]<b[3] and b[1]<a[3] for a in boxes for b in boxes)
+    d.rectangle((0,Y-1,1023,BOTTOM-1),fill=h('#1c1a28'))
+    RED=dict(col='#ff3a30',core='#ffd0c0',halo='#ff2a20')
+    def ill(n,bg='#1a0a10',edge='#ff3a30'): fill(n,bg,.12); rim(n,edge,2,2)
+    ill('x-karaoke'); vert('x-karaoke','カンオケ',y0=12,y1=190,**RED); text('x-karaoke','後ろ注意',202,20,**tube('w'))
+    for n,t in(('hotel-drapeau','オヤスミ'),('karaoke-drapeau','呪い放題'),('jeux-drapeau','あの世館')): ill('x-'+n); vert('x-'+n,t,y0=12,y1=224,**RED)
+    for n,t,bg,ink,edge,f in(('parapluies','化け傘専門','#241438','#ffb0a0','#ff4a3a','go'),('sushi','すし処 河童','#1c2a20','#b8ffb0','#4a9a5a','min'),('peluches','みているよ','#140c14','#ff4a3a','#8a1c20','rond'),('pharmacie','のろい','#180c1c','#c8a0ff','#7a3aa0','gras')): lamp('x-'+n,bg,edge); vert('x-'+n,t,ink,f)
+    n='x-portique'; fill(n,'#1a0a10',.1); rim(n,'#c02a24',4); bulbs(n,('#ff5a40','#3a1418')); text(n,'カンオケ町',13,46,fit=292,font='gras',**RED); text(n,'一番街 夜は終わらない',64,14,'#ffd0c0','go')
+    for n,t in(('lant1','霊'),('lant2','怨'),('lant3','呪')): n='x-'+n; fill(n,'#ff2418',.04); [rec(n,0,j,39,j,'#b01410') for j in range(3,48,6)]; text(n,t,9,30,'#140608','min')
+    n='x-ramen'; fill(n,'#4a0c14',.1); rim(n,'#ff5a40',3); text(n,'らーめん',10,30,'#ffb0a0','min',x=12,fit=130); text(n,'首ながめ',13,44,'#ffffff','min',x=138,fit=182); rec(n,14,48,130,51,'#ff5a40'); text(n,'丑三つまで',54,12,'#ffb0a0','go',x=34)
+    n='x-tako'; fill(n,'#3a1c20',.1); rim(n,'#ff3a30',4); text(n,'見てる',11,50,'#ff5a48','gras',x=84,fit=160); ell(n,10,14,56,52,'#7a1420'); [ell(n,12+i*11,46,22+i*11,64,'#7a1420') for i in range(4)]; [ell(n,a,22,a+15,40,'#fff0e0') for a in(16,35)]; [ell(n,a,29,a+3,33,'#e01818') for a in(22,41)]
+    n='x-cafe'; fill(n,'#1c1018',.12); rim(n,'#ff6a50',2); text(n,'喫茶 夜明けなし',15,24,'#ff9a80','min')
+    n='x-fleurs'; fill(n,'#1a1418',.1); rim(n,'#d8d0d8',3); text(n,'菊',8,38,'#f4f0e0','min',x=14); text(n,'お供え用あり',18,20,'#c8c0d0','rond',x=60,fit=108)
+    n='x-superette'; fill(n,'#c8d0c8',.12,5); rec(n,0,0,479,6,'#8a1c20'); rec(n,0,39,479,45,'#2a2028'); text(n,'ネムレナイ',10,28,'#a81820','gras',x=120,fit=180); text(n,'25時間',11,24,'#a81820','go',x=14,fit=96); text(n,'コンビニ',12,22,'#3a3038','rond',x=330,fit=130)
+    ill('x-jeux'); text('x-jeux','ゲームオーバー',10,34,x=12,fit=236,**RED); text('x-jeux','アタリ',8,48,x=254,fit=138,font='gras',**tube('w'))
+    n='x-jeux-haut'; fill(n,'#5a0c18',.08); bulbs(n,('#ff6a50','#2a0c14')); text(n,'あと一人だけ!',12,48,'#ffffff','gras')
+    n='x-e0'; fill(n,'#120a14',.1); text(n,'目が覚めない水',12,34,'#ff4a3a','gras'); text(n,'お皿の水です',62,24,'#b8ffb0','rond')
+    n='x-e1'; fill(n,'#8a0c14',.1); [ell(n,128-r,56-r//3,128+r,56+r//3,c) for r,c in((100,'#1a060a'),(92,'#fff0e0'))]; ell(n,102,30,154,82,'#c01818'); ell(n,117,38,139,74,'#0c0408'); text(n,'うしろ',4,18,'#ffffff','gras',x=8); text(n,'見ないで',90,18,'#ffffff','gras',x=168,fit=84)
+    for n in('x-e0','x-e1'):
+        x,y,w,t=SIGNS[n]
+        for j in range(0,t,4): [px.__setitem__((i,y+j),mul(px[i,y+j],.72)) for i in range(x,x+w)]
+    print('enseignes de la Horde :',len(ALT),'- textes en defaut :',len(faults)); assert not faults,faults
+    rows='\n'.join('  [%d, %d, %d, %d, %d, %d],'%(*SIGNS[n],*SIGNS['x-'+n][:2]) for n in ALT if n not in('e0','e1'))
+    open(os.path.join(HERE,'..','..','src','app','render','omen-signs.ts'),'w').write("""// Fabriqué par design/karaoke/atlas.py : ne pas modifier à la main
+
+/** Une enseigne de la planche, et où se trouve ce qu'elle lit quand le quartier bascule (px) */
+export type Turned = readonly [
+  ...[x: number, y: number, wide: number, high: number],
+  ...[toX: number, toY: number],
+];
+export const TURNED: readonly Turned[] = [
+%s
+];
+/** Les deux images des écrans géants, côte à côte (px) */
+export const TURNED_SCREENS = { x: %d, y: %d } as const;
+"""%(rows,*SIGNS['x-e0'][:2]))
     im.save(os.path.join(HERE,'atlas.png')); print('ATLAS',os.path.getsize(os.path.join(HERE,'atlas.png'))//1024,'Ko')

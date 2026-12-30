@@ -12,6 +12,8 @@ import type { Room } from "../sim/room";
 import { STORM } from "../sim/storm";
 import { narrow, verticalFov } from "./fov";
 import { MOODS, craftMood } from "./moods";
+import type { Omen } from "./omen";
+import { LowMist } from "./omen-light";
 import { buildRoom } from "./room-view";
 import { SHADOW_LAYER } from "./shadow-only";
 
@@ -24,6 +26,9 @@ interface Point {
 /** Ce qu'il reste de lumière sans courant, et ce qu'ajoute un éclair */
 const DIM = 0.75;
 const FLASH = 5;
+/** Quand le quartier s'éteint : ce qui reste de lune, assez pour voir venir ; puis sa couleur */
+const DUSK = 0.62;
+const RED = { moon: new Color("#ff5a44"), mist: new Color("#6e2a3a") };
 
 /** Le décor, ses lumières et l'œil du joueur */
 export class Stage {
@@ -33,7 +38,14 @@ export class Stage {
   private keep = 1;
   private readonly fog: Fog | null;
   private readonly haze: readonly [near: number, far: number];
-  private readonly lights: readonly { light: Light; full: number }[];
+  private readonly lights: readonly {
+    light: Light;
+    full: number;
+    tint: Color;
+  }[];
+  /** La brume au ras du sol ; nulle tant que rien ne hante cette carte */
+  private mist: LowMist | null = null;
+  private cold: Color | null = null;
 
   constructor(room: Room) {
     const mood =
@@ -70,7 +82,7 @@ export class Stage {
     sun.shadow.normalBias = 0.03;
     sun.shadow.camera.layers.enable(SHADOW_LAYER);
     this.lights = [sky, sun].map((light) => ({
-      ...{ light, full: light.intensity },
+      ...{ light, full: light.intensity, tint: light.color.clone() },
     }));
     this.scene.add(sky, sun, sun.target, buildRoom(room.blocks));
     // (lacet, puis tangage : l'horizon reste droit)
@@ -94,6 +106,28 @@ export class Stage {
   power(dark: number, flash: number): void {
     for (const { light, full } of this.lights) {
       light.intensity = full * (1 - dark * (1 - DIM)) + flash * FLASH;
+    }
+  }
+
+  /** Cette carte peut basculer : à dire avant la première image, les matières en dépendent */
+  haunt(): void {
+    if (this.fog && !this.mist) {
+      this.mist = new LowMist();
+      this.cold = this.mist.tint.value.clone();
+      this.scene.fogNode = this.mist.node(this.fog.color, ...this.haze);
+    }
+  }
+
+  /** Le quartier bascule : moins de lumière, de la brume, puis tout vire au rouge */
+  omen({ dark, mist, moon }: Omen, time: number): void {
+    for (const { light, full, tint } of this.lights) {
+      light.intensity = full * (1 - dark * (1 - DUSK));
+      light.color.lerpColors(tint, RED.moon, moon * 0.7);
+    }
+    if (this.mist && this.cold) {
+      this.mist.level.value = mist;
+      this.mist.time.value = time;
+      this.mist.tint.value.lerpColors(this.cold, RED.mist, moon);
     }
   }
 

@@ -103,8 +103,22 @@ export function night(from: Vector3, stops: readonly Stop[] = NIGHT): Group {
   const disc = moon();
   disc.position.copy(from).setLength(138);
   disc.lookAt(0, 0, 0);
-  sky.add(dome(stops), stars(), disc);
+  const vault = dome(stops);
+  vault.name = "vault";
+  disc.name = "moon";
+  sky.add(vault, stars(), disc);
   return sky;
+}
+
+const PLAIN = new Color(1, 1, 1);
+const BLOOD = { moon: new Color("#ff3a24"), vault: new Color("#c05a70") };
+
+/** La lune et le ciel virent au rouge, de 0 à 1 */
+export function redden(sky: Group, share: number): void {
+  for (const name of ["moon", "vault"] as const) {
+    const { material } = sky.getObjectByName(name) as Mesh;
+    (material as MeshBasicMaterial).color.lerpColors(PLAIN, BLOOD[name], share);
+  }
 }
 
 /** Des chauves-souris autour du donjon */

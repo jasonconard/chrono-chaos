@@ -3,6 +3,7 @@ import type { Mood } from "../craft/blueprint";
 import { SAMPLES } from "../craft/samples";
 import { openCraft } from "../game/craft";
 import { craftMood } from "./moods";
+import { CALM } from "./omen";
 import { Stage } from "./stage";
 
 const stageOf = (mood?: Mood) =>
@@ -24,5 +25,31 @@ describe("la scène d'une carte faite de modules", () => {
       expect(light.intensity).toBe(sun[1]);
       expect((stage.scene.fog as Fog).far).toBe(haze![2]);
     }
+  });
+});
+
+describe("une carte qui bascule", () => {
+  const night = { ...CALM, dark: 0.9, mist: 0.85, moon: 1 };
+
+  it("s'assombrit et rougit sans jamais nous laisser dans le noir, puis revient", () => {
+    const stage = stageOf();
+    stage.haunt();
+    const sun = sunOf(stage);
+    const { intensity } = sun;
+    const color = sun.color.clone();
+    stage.omen(night, 1);
+    expect(sun.intensity).toBeLessThan(intensity * 0.8);
+    expect(sun.intensity).toBeGreaterThan(intensity * 0.5);
+    expect(sun.color.g / sun.color.r).toBeLessThan(color.g / color.r);
+    stage.omen(CALM, 2);
+    expect(sun.intensity).toBeCloseTo(intensity);
+    expect(sun.color.getHex()).toBe(color.getHex());
+  });
+
+  it("n'a de brume au sol que si on l'a prévue", () => {
+    const [calm, haunted] = [stageOf(), stageOf()];
+    haunted.haunt();
+    expect(calm.scene.fogNode ?? null).toBeNull();
+    expect(haunted.scene.fogNode).toBeTruthy();
   });
 });

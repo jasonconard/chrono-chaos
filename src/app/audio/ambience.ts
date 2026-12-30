@@ -43,6 +43,8 @@ export interface Hum {
 export interface Scenery {
   readonly hums: readonly Hum[];
   readonly sounds: readonly Sound[];
+  /** Ce qui passe en plus quand la Horde fait basculer le quartier */
+  readonly haunts?: readonly Sound[];
   /** Il pleut */
   readonly rain?: true;
 }
