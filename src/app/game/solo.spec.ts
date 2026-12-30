@@ -196,10 +196,11 @@ describe("le handicap", () => {
     ]);
   });
 
-  it("ne compte pas dans les épreuves : les médailles se valent", () => {
-    for (const trial of TRIALS) {
+  it.each(TRIALS.map((trial) => [trial.id, trial] as const))(
+    "ne compte pas dans les épreuves, les médailles se valent : %s",
+    (_, trial) => {
       const { me } = createWorld(ARENAS[trial.map], trialOf(trial, mine, 4));
       expect(me.handicap).toBeNull();
-    }
-  });
+    },
+  );
 });
