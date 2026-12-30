@@ -1,4 +1,5 @@
 import { BODY, Body, moveBody, surfaceAt } from "./collide";
+import { MOVE } from "./player";
 import type { Block } from "./room";
 
 const FLOOR: Block = { look: "floor", min: [-20, -1, -20], max: [20, 0, 20] };
@@ -146,6 +147,65 @@ describe("moveBody", () => {
       });
       expect(b.y).toBeCloseTo(0, 2);
       expect(flying).toBe(0);
+    });
+
+    /** Court vers le haut et saute : l'enfoncement le plus profond, pas à pas */
+    const leap = (blocks: Block[], b: Body, steps: number) => {
+      const high = blocks.find(({ rise }) => rise)!;
+      Object.assign(b, { vy: MOVE.jump, grounded: false });
+      let sunk = 0;
+      let peak = -Infinity;
+      for (let i = 0; i < steps; i++) {
+        b.vx = 6.5;
+        b.vy -= b.grounded ? 0 : MOVE.gravity / 60;
+        moveBody(b, blocks, 1 / 60);
+        const over = b.y - surfaceAt(high, b.x, b.z);
+        sunk = Math.max(sunk, -over);
+        peak = Math.max(peak, over);
+      }
+      return { sunk, peak };
+    };
+    const stairs: Block = {
+      ...{ look: "wall", min: [0, 0, -2], max: [8, 6, 2] },
+      rise: "x+",
+    };
+
+    it("n'y enfonce pas un corps qui saute en montant", () => {
+      const b = body({ x: 1, y: 0.75 });
+      const { sunk, peak } = leap([FLOOR, stairs], b, 40);
+      expect(sunk).toBeLessThan(1e-6);
+      // (et le saut décolle quand même)
+      expect(peak).toBeGreaterThan(0.04);
+      expect(b.x).toBeCloseTo(1 + (6.5 * 40) / 60, 4);
+      expect(b.grounded).toBe(true);
+    });
+
+    it("s'y pose aussi quand un plafond bas arrête le saut", () => {
+      // (un plafond qui monte avec l'escalier, 5 cm au-dessus de la tête)
+      const lid = Array.from({ length: 16 }, (_, i) => {
+        const y = (i + 1) * 0.375 + BODY.height + 0.05;
+        return solid([i / 2, y, -2], [(i + 1) / 2, y + 0.2, 2]);
+      });
+      const b = body({ x: 1, y: 0.75 });
+      expect(leap([FLOOR, stairs, ...lid], b, 40).sunk).toBeLessThan(1e-6);
+      expect(b.x).toBeGreaterThan(4);
+    });
+
+    it("laisse sauter par-dessus son flanc sans s'y accrocher en montant", () => {
+      // (au tiers de la rampe : le dessus est à 35 cm)
+      const low = { ...ramp, max: [5, 0.7, 2] as const };
+      const flight = (blocks: Block[]) => {
+        const b = body({ x: 3, z: -2.4, vy: MOVE.jump, grounded: false });
+        const path: number[] = [];
+        for (let i = 0; i < 15; i++) {
+          b.vz = 6;
+          b.vy -= MOVE.gravity / 60;
+          moveBody(b, blocks, 1 / 60);
+          path.push(b.y);
+        }
+        return path;
+      };
+      expect(flight([FLOOR, low])).toEqual(flight([FLOOR]));
     });
 
     it("est bloqué par son flanc", () => {

@@ -1,6 +1,7 @@
 import { ARENAS } from "./arenas";
 import { type Body, moveBody, surfaceAt } from "./collide";
 import { Nav } from "./nav";
+import { MOVE } from "./player";
 import { type Ray, castRay } from "./ray";
 import type { Block } from "./room";
 
@@ -59,6 +60,18 @@ describe("un sol en pente", () => {
         expect(b.grounded).toBe(true);
       }
     }
+  });
+
+  it("porte aussi celui qui saute en montant", () => {
+    const blocks = land(12, (x) => x * tan(40));
+    const b = walker({ vy: MOVE.jump, grounded: false });
+    for (let i = 0; i < 40; i++) {
+      Object.assign(b, { vx: 5, vy: b.vy - 20 / 60 });
+      moveBody(b, blocks, 1 / 60);
+      expect(b.y).toBeGreaterThan(b.x * tan(40) - 1e-6);
+    }
+    expect(b.x).toBeCloseTo((5 * 40) / 60, 4);
+    expect(b.grounded).toBe(true);
   });
 
   it("arrive sur un plateau et le quitte sans saut de la vue", () => {

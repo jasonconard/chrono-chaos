@@ -86,6 +86,7 @@ export function moveBody(
   blocks: readonly Block[],
   dt: number,
 ): number {
+  const { x, z } = body;
   body.x += body.vx * dt;
   body.z += body.vz * dt;
   // (deux passes : dans un coin, sortir d'un mur peut faire entrer dans l'autre)
@@ -94,7 +95,8 @@ export function moveBody(
       pushOut(body, block);
     }
   }
-  return fall(body, nearby(blocks, body.x, body.z), dt);
+  const moved = Math.hypot(body.x - x, body.z - z);
+  return fall(body, nearby(blocks, body.x, body.z), dt, moved);
 }
 
 /** Trop bas pour se relever ici */
@@ -169,11 +171,19 @@ function slip(body: Body, block: Block, dt: number): boolean {
   return true;
 }
 
-function fall(body: Body, blocks: readonly Block[], dt: number): number {
+function fall(
+  body: Body,
+  blocks: readonly Block[],
+  dt: number,
+  moved: number,
+): number {
   const before = body.y;
   let y = before + body.vy * dt;
   let ground = -Infinity;
   let under: Block | null = null;
+  // Ce qu'une pente a pu monter sous un corps qui était dessus au pas d'avant
+  const caught = before + moved * BODY.steep + EPS;
+  let slope = -Infinity;
   for (const block of blocks) {
     const nx = clamp(body.x, block.min[0], block.max[0]);
     const nz = clamp(body.z, block.min[2], block.max[2]);
@@ -187,6 +197,9 @@ function fall(body: Body, blocks: readonly Block[], dt: number): number {
       ground = top;
       under = block;
     }
+    if ((block.rise || block.corners) && top <= caught && top > slope) {
+      slope = top;
+    }
     const ceiling = block.min[1] - (body.height ?? BODY.height);
     if (body.vy > 0 && before <= ceiling + EPS && y > ceiling) {
       y = ceiling;
@@ -198,7 +211,9 @@ function fall(body: Body, blocks: readonly Block[], dt: number): number {
   const follow = wasGrounded ? BODY.step : 0;
   body.grounded = body.vy <= 0 && y <= ground + follow + EPS;
   if (!body.grounded) {
-    body.y = y;
+    // Sauter en montant : l'escalier peut monter plus vite que le corps. Il le porte,
+    // sans couper son élan ; on s'y pose quand le saut retombe
+    body.y = body.vy > 0 ? Math.max(y, slope) : y;
     return 0;
   }
   body.y = ground;

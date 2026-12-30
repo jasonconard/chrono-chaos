@@ -30,7 +30,6 @@ Demandées le 30 décembre 2026, à cadrer avant de coder. Chacune au clavier, a
 
 | Sujet | Détail |
 | --- | --- |
-| **Sauter en montant un escalier** | **À corriger en premier** : on traverse le décor |
 | Lointain « Avenue » de l'éditeur | Partagé avec la Tour Kurosaki : la pub au loin (« POF ! ») y est en français, pas en japonais |
 | Tenue « Caissier de nuit » | Un petit point noir sur le tablier, sur le corps de femme |
 | Grosses pattes de peluche | Elles mordent un peu l'ourlet de certains pantalons, au créateur |
