@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.1.18",
+    "date": "2026-12-30",
+    "notes": [
+      "Nouvelle carte : Karaoké-chō, un quartier de Tokyo la nuit, tout en néons.",
+      "Montez dans quatre immeubles, puis passez d’un toit à l’autre.",
+      "Sur les toits, une pieuvre géante crache sa vapeur : tirez pour la réveiller.",
+      "Cinq personnages arrivent : Franky, Jun, Reiko, Maître Wasabi et Ponpon.",
+      "Deux armes farfelues : le micro de karaoké et le lance-peluches.",
+      "Éditeur et créateur : décors et vêtements de Karaoké-chō sont à vous."
+    ]
+  },
+  {
     "version": "0.1.17",
     "date": "2026-12-29",
     "notes": ["Sur iPhone et iPad, la page ne zoome plus par accident."]
