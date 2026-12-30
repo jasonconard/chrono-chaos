@@ -103,13 +103,14 @@ describe("la troupe des yōkai", () => {
     expect(casts.filter((one) => one === "personne")).toHaveLength(4);
     expect(casts.filter((one) => one === "glouglou")).toHaveLength(1);
     expect(casts.filter((one) => one === "etirette")).toHaveLength(1);
+    expect(casts.filter((one) => one === "rancune")).toHaveLength(2);
     expect(troopsOf(9, [], "manor").some(({ cast }) => cast in YOKAI)).toBe(
       false,
     );
     // (même à sept, de quoi faire un groupe entier)
     const seven = troopsOf(7, [], "karaoke").map(({ cast }) => cast);
     expect(seven.filter((one) => one === "pepin")).toHaveLength(3);
-    expect(seven).toHaveLength(9);
+    expect(seven).toHaveLength(11);
     expect(troopsOf(9)).toEqual(troopsOf(9, [], "manor"));
   });
 

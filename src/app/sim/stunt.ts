@@ -5,6 +5,28 @@ export const NECK_TIMES = {
   ...{ windup: 0.85, lunge: 0.28, back: 1.45, length: 2.2, daze: 2 },
 } as const;
 
+/**
+ * Dame Rancune plonge dans l'encre, ses cheveux s'étalent près de sa proie, et elle
+ * surgit là. Durées : celles de ses gestes (design/roster/yokai.py)
+ */
+export const SINK = {
+  ...{ from: 8, rest: 5, near: 2.6, far: 18 },
+  /** Elle sanglote et s'enfonce, la flaque s'étale, elle surgit : en tout `length` (s) */
+  ...{ windup: 1.3, pool: 0.8, rise: 1.1, length: 3.2 },
+  /** Dans `rise` : ses griffes portent à ce moment (s), d'aussi loin (m) */
+  ...{ strike: 0.5, reach: 2, damage: 26, pause: 1.6 },
+  /** La flaque : son rayon, ce qu'on en touche, et sa distance de la proie (m) */
+  ...{ size: 0.85, touch: 1, gaps: [1.5, 1.9, 1.2] },
+  /** Sonnée (s) ; le masque encaisse alors autant de fois plus */
+  ...{ daze: 2.5, frail: 2 },
+  /** Son masque se fend (s), éclate à `split`, puis elle surgit autant de fois */
+  ...{ crack: 1.5, split: 0.58, flurry: 3 },
+  /** Pas plus de chemin que ça jusqu'à sa proie (cases d'un demi-mètre) */
+  walk: 56,
+  /** Les lumières baissent d'aussi loin (m) */
+  gloom: 16,
+} as const;
+
 /** Où en est l'atout de quelqu'un de la horde */
 export interface Stunt {
   readonly perk: Perk;
@@ -14,16 +36,20 @@ export interface Stunt {
   wait: number;
   /** Son cri ou son crachat est parti ; son visage effacé, sa morsure donnée */
   done: boolean;
-  /** Le kappa : sa coupelle est vide ; il salue ; depuis quand on le salue (s) */
+  /** Le kappa : sa coupelle est vide (le masque de Dame Rancune, fendu) ; il salue ; depuis quand on le salue (s) */
   dry: boolean;
   bow: boolean;
   polite: number;
   /** Le long cou : où il frappe (ou d'où il tombe) ; sonnée depuis (s) */
   to: { readonly x: number; readonly y: number; readonly z: number } | null;
   daze: number | null;
+  /** Dame Rancune : son masque se fend depuis (s) ; ce qu'il lui reste à surgir */
+  crack: number | null;
+  left: number;
 }
 
 export const createStunt = (perk: Perk, wait: number): Stunt => ({
   ...{ perk, since: null, wait, done: false },
   ...{ dry: false, bow: false, polite: 0, to: null, daze: null },
+  ...{ crack: null, left: 0 },
 });

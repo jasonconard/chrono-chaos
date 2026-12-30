@@ -1,5 +1,6 @@
 import { CAST, Fighter } from "./fighter";
 import { figureOf, sizeOf } from "./look";
+import { phaseOf, rayPool } from "./grudge";
 import { neckOf } from "./neck";
 import { sunk } from "./perks";
 import { Hit, Ray, castRay } from "./ray";
@@ -52,9 +53,12 @@ export function trace(
       low > 0
         ? { ...other.body, stance: { ...other.body.stance, drop: low } }
         : other.body;
+    // (sous l'encre, il ne reste que sa flaque)
     const near =
-      rayNeck(ray, neckOf(other), touch) ||
-      rayZones(seen, pose, CAST[other.cast], touch, size);
+      phaseOf(other) === "under"
+        ? rayPool(ray, other, touch)
+        : rayNeck(ray, neckOf(other), touch) ||
+          rayZones(seen, pose, CAST[other.cast], touch, size);
     if (near && touch.t * grown < (hit?.t ?? range)) {
       const { zone, side, nx, ny, nz } = touch;
       const t = touch.t * grown;

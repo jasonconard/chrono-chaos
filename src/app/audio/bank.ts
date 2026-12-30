@@ -175,6 +175,9 @@ interface Groan {
   readonly rale: Clip;
   readonly gag: Clip;
   readonly cri?: Clip;
+  /** Dame Rancune : avant de plonger, et quand son masque se fend */
+  readonly sanglot?: Clip;
+  readonly masque?: Clip;
 }
 
 /** Les morts-vivants : un râle, un gag, et un cri avant d'attaquer */
@@ -229,5 +232,12 @@ export const GROANS = {
     rale: [148.0539, 1.66],
     gag: [149.8339, 1.66],
     cri: [151.6139, 1.76],
+  },
+  rancune: {
+    rale: [153.4939, 1.9602],
+    gag: [155.5742, 2.06],
+    cri: [157.7542, 1.46],
+    sanglot: [159.3342, 1.66],
+    masque: [161.1142, 1.76],
   },
 } as const satisfies Record<string, Groan>;

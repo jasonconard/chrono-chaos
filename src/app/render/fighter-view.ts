@@ -12,6 +12,7 @@ import { boostOf, hidden } from "../sim/boosts";
 import { feralGait, gaitOf } from "../sim/gait";
 import { FIGHT, Fighter, Gag } from "../sim/fighter";
 import { HORDE, groping } from "../sim/horde";
+import { crackOf, depthOf, phaseOf } from "../sim/grudge";
 import { type Perk, bareOf, dashOf } from "../sim/perks";
 import type { Hit } from "../sim/ray";
 import type { Block } from "../sim/room";
@@ -41,13 +42,13 @@ const PACE: Readonly<Record<string, number>> = {
   ...{ Shamble: 2.3, Lurch: 4.8 },
   // (design/roster/yokai.py)
   ...{ Walk: 1.9, Rush: 5.2, Hop: 2.6 },
-  ...{ Waddle: 1.8, Droop: 1.1, Glide: 2.2 },
+  ...{ Waddle: 1.8, Droop: 1.1, Glide: 2.2, Drift: 4.2 },
 };
 /** Leur démarche (design/roster/morts.py) ; les jambes des zombies : « patte » ou « macabre » (gaits.ts) */
 const GAIT: Readonly<Record<Breed, string>> = {
   ...{ zombie: "Shamble", mutant: "Lurch" },
   ...{ personne: "Walk", pepin: "Hop" },
-  ...{ glouglou: "Waddle", etirette: "Glide" },
+  ...{ glouglou: "Waddle", etirette: "Glide", rancune: "Drift" },
 };
 /** Son visage effacé, ou sa coupelle vide */
 const worn = (who: Fighter): boolean => bareOf(who) || !!who.stunt?.dry;
@@ -122,10 +123,16 @@ export function legsClip(
 export const stuntClip = (who: Pick<Fighter, "stunt">): string | null => {
   const { stunt } = who;
   if (stunt && stunt.daze !== null) {
-    return "Daze";
+    return stunt.perk === "sink" ? "Reel" : "Daze";
+  }
+  if (stunt && stunt.crack !== null) {
+    return "Crack";
   }
   if (!stunt || stunt.since === null || dashOf(who) === "go") {
     return null;
+  }
+  if (stunt.perk === "sink") {
+    return phaseOf(who) === "surge" ? "Surge" : "Sob";
   }
   return stunt.bow ? "Salut" : (STUNTS[stunt.perk] ?? "Howl");
 };
@@ -438,7 +445,9 @@ export class FighterView {
     const { x, z, yaw, pitch, stance } = fighter.body;
     // (il monte une marche en douceur, comme ses yeux)
     const { feral, alive, since } = fighter;
-    const buried = feral && alive ? Math.max(0, 1 - since / HORDE.rise) : 0;
+    const rising = Math.max(0, 1 - since / HORDE.rise);
+    // (elle s'enfonce dans son encre, et en ressort)
+    const buried = feral && alive ? Math.max(rising, depthOf(fighter)) : 0;
     const y = fighter.body.y - fighter.body.eyeLag - buried * BURIED;
     const jump = Math.hypot(x - before.x, z - before.z) > 1.5;
     const k = jump ? 1 : alpha;
@@ -474,13 +483,14 @@ export class FighterView {
     // Clignote pendant sa protection
     const blink = fighter.safe > 0 && Math.floor(fighter.safe * 14) % 2 === 0;
     this.faceless?.show(faceOf(fighter));
-    this.bowl?.show(!!fighter.stunt?.dry);
+    const { stunt } = fighter;
+    this.bowl?.show(stunt?.perk === "sink" ? crackOf(fighter) : !!stunt?.dry);
     this.neck?.update(fighter, root, k);
     const ink = fighter.feral && yokaiOf(fighter) !== null;
     const stays = fighter.alive || fighter.since < (ink ? INKED : VANISH);
     this.inked = ink && !stays && this.whole;
     this.whole = stays;
-    root.visible = !blink && stays;
+    root.visible = !blink && stays && !(alive && phaseOf(fighter) === "under");
   }
   private whole = false;
 

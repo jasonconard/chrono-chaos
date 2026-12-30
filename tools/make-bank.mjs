@@ -74,6 +74,10 @@ const GROANS = {
   pepin: { rale: "rale-1", gag: "gag", cri: "cri" },
   glouglou: { rale: "rale-1", gag: "gag", cri: "cri" },
   etirette: { rale: "rale-1", gag: "gag", cri: "cri" },
+  rancune: {
+    ...{ rale: "rale-1", gag: "gag", cri: "cri" },
+    ...{ sanglot: "sanglot", masque: "masque" },
+  },
 };
 
 /**
@@ -218,6 +222,9 @@ interface Groan {
   readonly rale: Clip;
   readonly gag: Clip;
   readonly cri?: Clip;
+  /** Dame Rancune : avant de plonger, et quand son masque se fend */
+  readonly sanglot?: Clip;
+  readonly masque?: Clip;
 }
 
 /** Les morts-vivants : un râle, un gag, et un cri avant d'attaquer */

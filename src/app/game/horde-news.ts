@@ -13,6 +13,7 @@ const WARNING: Readonly<Record<Perk, string>> = {
   leap: "Les parapluies bondissent",
   spout: "Le kappa crache de l'eau",
   stretch: "Visez le cou quand il s'allonge",
+  sink: "Tirez dans la flaque de cheveux",
 };
 
 /** Ce qui arrive à un talisman, pour le joueur de cet écran ; nul : rien à dire */

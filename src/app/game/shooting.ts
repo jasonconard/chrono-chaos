@@ -28,7 +28,7 @@ import { Effects } from "../render/effects";
 import { bloodOf } from "../render/blood";
 import { FinaleView } from "../render/finale-view";
 import { KaraokeView } from "../render/karaoke-view";
-import { OmenDrift } from "../render/omen";
+import { CALM, OmenDrift } from "../render/omen";
 import { DoorsView } from "../render/doors-view";
 import { SlidingView } from "../render/sliding-view";
 import { SLIDERS } from "../sim/karaoke-fittings";
@@ -49,6 +49,7 @@ import type { WardEvent } from "../sim/wards";
 import { WardsView } from "../render/wards-view";
 import { wet } from "../sim/perks";
 import { ACID, AcidView } from "../render/acid-view";
+import { HairPools } from "../render/hair-pool";
 import { type GroanKind, GroanPace, throatOf } from "../audio/groans";
 import { PLASMA, PlasmaView, isPlasma } from "../render/plasma-view";
 import { Murk } from "../render/pools-view";
@@ -117,6 +118,7 @@ import { ExtrasShow, extrasFor } from "./extras-show";
 import { ReactionsShow } from "./reactions-show";
 import { WorksShow } from "./works-show";
 import { StepsShow } from "./steps-show";
+import { GrudgeShow } from "./grudge-show";
 
 /** Moment du rechargement où les douilles tombent (s) */
 const EJECT = 0.42;
@@ -186,6 +188,9 @@ const QUIET = 0.45;
  * Les bruits d'eau : lequel, à quel volume, jusqu'où (m). Les bots pataugent sans cesse :
  * à la portée des autres bruits, on les entendait de l'autre bout de la carte.
  */
+/** L'encre de Dame Rancune, et ce que les lumières perdent quand elle arrive */
+const HAIR = "#0d0914";
+const GLOOM = { light: 1.15, signs: 0.5 } as const;
 const WADE = ["wade", 0.6, 3.5] as const;
 const PLOUF = ["plouf", 1, 5] as const;
 
@@ -222,6 +227,18 @@ export class Shooting {
   private readonly pebbles: PebblesView;
   private readonly plasma: PlasmaView;
   private readonly acid: AcidView | null;
+  private readonly pools: HairPools | null;
+  private readonly grudge = new GrudgeShow({
+    ink: ({ x, y, z }) => {
+      for (let i = 0; i < 4; i++) {
+        this.effects.splat({ x, y: y + 0.15 + i * 0.25, z }, HAIR);
+      }
+    },
+    surge: (who) => {
+      this.groan(who, "cri");
+      this.from(who, "whoosh", 1.1);
+    },
+  });
   private readonly groans = new GroanPace();
   private readonly beams = new BeamsView();
   private readonly larsens = new LarsenView();
@@ -483,6 +500,10 @@ export class Shooting {
     if (this.acid) {
       stage.scene.add(this.acid.mesh);
     }
+    this.pools = HairPools.of(world.fighters);
+    if (this.pools) {
+      stage.scene.add(this.pools.root);
+    }
     if (decor) {
       stage.scene.add(decor.root);
       const { id, blocks } = world.room;
@@ -638,7 +659,9 @@ export class Shooting {
         this.sounds.play("growl");
         return this.shout([{ text: waveLine(event) }]);
       case "stunt":
-        return this.groan(event.by, "cri");
+        return this.groan(event.by, event.perk === "sink" ? "sanglot" : "cri");
+      case "crack":
+        return this.groan(event.who, "masque");
       case "howl":
         return this.from(event.by, "growl", 0.7, 30);
       case "spit":
@@ -813,7 +836,10 @@ export class Shooting {
   }
 
   /** Le quartier bascule : les néons, la brume, les lanternes, puis la lune */
+  private readonly gloomy = { ...CALM };
   private dusk(dt: number): void {
+    this.pools?.update(dt);
+    this.grudge.update(dt, this.world.fighters, this.troupe.focus);
     const { omens } = this;
     if (!omens) {
       return;
@@ -822,8 +848,14 @@ export class Shooting {
     if (omens.update(dt, this.world.siege)) {
       this.air?.play({ name: "blackout", volume: 1.3, pan: 0 });
     }
-    this.stage.omen(omens.now, this.night);
-    this.decor?.omen?.(omens.now, this.night);
+    const { gloom } = this.grudge;
+    const dim = this.gloomy;
+    Object.assign(dim, omens.now);
+    // (elle est tout près : tout baisse)
+    dim.dark = omens.now.dark + gloom * GLOOM.light;
+    this.stage.omen(dim, this.night);
+    dim.dark = Math.min(1, omens.now.dark + gloom * GLOOM.signs);
+    this.decor?.omen?.(dim, this.night);
     this.air?.haunt(omens.now);
     this.troupe.dark = omens.now.dark;
   }
@@ -1011,6 +1043,7 @@ export class Shooting {
     this.pickups.dispose();
     this.kits.dispose();
     this.wards?.dispose();
+    this.pools?.dispose();
     this.boosts.dispose();
     this.quest?.dispose();
     this.heist?.dispose();

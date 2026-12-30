@@ -1,21 +1,23 @@
 import { CASTS, type CastId, UNDEAD, type Undead, yokaiOf } from "./cast";
 import type { Fighter } from "./fighter";
 import type { Level } from "./level";
+import { type GrudgeEvent, cracking, phaseOf, stepGrudge } from "./grudge";
 import { neckOf, neckTo } from "./neck";
 import { castRay } from "./ray";
 import { shove } from "./shove";
-import { NECK_TIMES, type Stunt, createStunt } from "./stunt";
+import { NECK_TIMES, SINK, type Stunt, createStunt } from "./stunt";
 import { MOVE, eyeOf } from "./player";
 import { World, WorldEvent, hurt } from "./world";
 import type { Zone } from "./zones";
 
 /**
  * L'atout d'un mort-vivant de la horde : foncer, hurler, cracher ou projeter ;
- * celui d'un yōkai : s'essuyer le visage, bondir, cracher de l'eau, ou allonger le cou
+ * celui d'un yōkai : s'essuyer le visage, bondir, cracher de l'eau, allonger le cou,
+ * ou plonger dans l'encre
  */
 export type Perk =
   | ("rush" | "howl" | "acid" | "brute")
-  | ("wipe" | "leap" | "spout" | "stretch");
+  | ("wipe" | "leap" | "spout" | "stretch" | "sink");
 export type { Stunt };
 
 /** À qui il revient : on reconnaît le danger à la silhouette */
@@ -24,6 +26,7 @@ export const PERK_OF: Readonly<Partial<Record<CastId, Perk>>> = {
   ...{ girolle: "acid", demesure: "brute", frisson: "howl" },
   ...{ personne: "wipe", pepin: "leap" },
   ...{ glouglou: "spout", etirette: "stretch" },
+  rancune: "sink",
 };
 
 /** `from` : la première vague où il sert ; `rest` : entre deux fois (s) */
@@ -71,6 +74,7 @@ export const PERKS = {
     ...{ from: 5, rest: 3.5, near: 1.8, far: 5.2 },
     ...{ damage: 24, reach: 0.95, ...NECK_TIMES },
   },
+  sink: SINK,
 } as const;
 
 /** Le kappa est très poli : accroupi face à lui `hold` s, on le salue, et il répond */
@@ -113,6 +117,7 @@ export interface Spit {
 }
 
 export type PerkEvent =
+  | GrudgeEvent
   /** Il commence son geste */
   | { type: "stunt"; by: Fighter; perk: Perk }
   /** Le cri part */
@@ -164,7 +169,8 @@ export const stuntOf = (who: Fighter): Stunt | null => {
 
 /** La première vague où cet atout sert */
 export const debutOf = (perk: Perk, level: Level): number =>
-  PERKS[perk].from + (perk === "wipe" ? 0 : TEMPER[level].later);
+  PERKS[perk].from + (ALWAYS.has(perk) ? 0 : TEMPER[level].later);
+const ALWAYS = new Set<Perk>(["wipe", "sink"]);
 
 /** Il n'a plus de visage : il accourt */
 export const bareOf = ({ stunt }: Pick<Fighter, "stunt">): boolean =>
@@ -173,12 +179,17 @@ export const bareOf = ({ stunt }: Pick<Fighter, "stunt">): boolean =>
 /** Un yōkai au milieu de son geste ne griffe pas, ni sonné */
 export const busy = ({ stunt }: Pick<Fighter, "stunt">): boolean =>
   !!stunt &&
-  (stunt.daze !== null || (stunt.since !== null && ABSORBED.has(stunt.perk)));
-const ABSORBED = new Set<Perk>(["wipe", "leap", "spout", "stretch"]);
+  (stunt.daze !== null ||
+    stunt.crack !== null ||
+    (stunt.since !== null && ABSORBED.has(stunt.perk)));
+const ABSORBED = new Set<Perk>(["wipe", "leap", "spout", "stretch", "sink"]);
 
 /** Ce que sa carapace laisse passer d'un coup ; à sec, il ne vaut plus rien */
 export function guard(who: Fighter, by: Fighter, zone: Zone): number {
   const { stunt, body } = who;
+  if (stunt?.perk === "sink") {
+    return stunt.daze !== null && zone === "head" ? SINK.frail : 1;
+  }
   if (stunt?.perk !== "spout") {
     return 1;
   }
@@ -189,17 +200,22 @@ export function guard(who: Fighter, by: Fighter, zone: Zone): number {
   return stunt.dry ? frail : covered ? shell : 1;
 }
 
-/** Il ne bronche pas : le kappa tant qu'il a son eau, elle tant que son cou est dehors */
+/** Il ne bronche pas : le kappa tant qu'il a son eau, elle tant que son cou est dehors, et Dame Rancune jamais */
 export const steady = (
   { stunt }: Pick<Fighter, "stunt">,
   zone: Zone,
 ): boolean =>
+  stunt?.perk === "sink" ||
   (stunt?.perk === "spout" && !stunt.dry && zone !== "head") ||
   (stunt?.perk === "stretch" && (stunt.since ?? stunt.daze) !== null);
 
-/** Touché au point faible : la coupelle se vide, ou le cou s'effondre */
+/** Touché au point faible : la coupelle, le cou étiré, ou la flaque de cheveux */
 export function sting(who: Fighter, zone: Zone, emit: Emit): void {
   const { stunt } = who;
+  if (phaseOf(who) === "under") {
+    daze(who);
+    return emit({ type: "daze", who });
+  }
   if (!stunt || zone !== "head") {
     return;
   }
@@ -218,8 +234,8 @@ export function drain({ stunt }: Fighter): void {
 
 export function daze(who: Fighter): void {
   const to = neckOf(who)?.at(-1) ?? null;
-  const wait = PERKS.stretch.rest;
-  Object.assign(who.stunt!, { since: null, daze: 0, to, wait });
+  const { rest: wait } = PERKS[who.stunt!.perk];
+  Object.assign(who.stunt!, { since: null, daze: 0, to, wait, left: 0 });
 }
 
 /** Ceux dont l'atout arrive à cette vague, parmi ceux qui sont là */
@@ -249,7 +265,8 @@ export function spur(who: Pick<Fighter, "stunt" | "hasty">, own: number) {
   if (dash) {
     return dash === "go" ? PERKS.rush.pace : 0;
   }
-  if (stunt && (stunt.since !== null || stunt.daze !== null || stunt.polite)) {
+  const still = stunt && (stunt.since ?? stunt.daze ?? stunt.crack) !== null;
+  if (still || stunt?.polite) {
     return 0;
   }
   const weak = stunt?.dry ? PERKS.spout.weak : 1;
@@ -315,6 +332,8 @@ export function echoStunt(who: Fighter, dt: number): void {
   const { stunt, gag } = who;
   if (stunt && stunt.daze !== null) {
     wake(stunt, dt);
+  } else if (stunt && stunt.crack !== null) {
+    cracking(stunt, dt);
   } else if (stunt && stunt.since !== null) {
     stunt.since += dt;
     stunt.done ||= stunt.perk === "wipe" && stunt.since >= PERKS.wipe.windup;
@@ -330,7 +349,8 @@ const lengthOf = ({ perk, bow }: Stunt): number =>
 /** Sonnée, elle ramène son cou, puis reprend ses esprits */
 function wake(stunt: Stunt, dt: number): void {
   stunt.daze! += dt;
-  if (stunt.daze! >= PERKS.stretch.daze) {
+  const { daze } = PERKS[stunt.perk === "sink" ? "sink" : "stretch"];
+  if (stunt.daze! >= daze) {
     Object.assign(stunt, { daze: null, to: null });
   }
 }
@@ -382,6 +402,10 @@ export function stepStunt(
     return wake(stunt, dt);
   }
   const { perk } = stunt;
+  if (perk === "sink") {
+    const pause = PERKS.sink.rest * TEMPER[world.level].rest;
+    return stepGrudge(world, who, prey, dt, emit, pause);
+  }
   const { rest, near, far, windup } = PERKS[perk];
   const wait = rest * TEMPER[world.level].rest;
   if (stunt.since === null) {
@@ -556,7 +580,7 @@ const gapOf = ({ body: a }: Fighter, { body: b }: Fighter): number =>
   Math.hypot(a.x - b.x, a.z - b.z);
 
 /** Rien entre eux deux, et pas un étage d'écart */
-function faces({ room }: World, who: Fighter, prey: Fighter): boolean {
+export function faces({ room }: World, who: Fighter, prey: Fighter): boolean {
   if (Math.abs(who.body.y - prey.body.y) > 1.5) {
     return false;
   }

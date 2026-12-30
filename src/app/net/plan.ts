@@ -16,7 +16,7 @@ import { PRIZES } from "../game/ligue";
 import { BODIES } from "../sim/look";
 import { type FeatId, knownFeat } from "../sim/feats";
 import { type Handicap, carried, readHandicap } from "../sim/handicap";
-import { troopsOf } from "../sim/horde";
+import { TROOP, troopsOf } from "../sim/horde";
 import { HORDE_MAPS, MapId, drawMap, knownMap } from "../sim/maps";
 import type { Persona } from "../sim/world";
 import { cleanName } from "./code";
@@ -265,7 +265,7 @@ export function readPlan(value: unknown): Plan | null {
     !Array.isArray(camps) ||
     camps.length !== humans.length ||
     humans.length > SEATS ||
-    bots.length > (horde ? MAX_BOTS : SEATS - humans.length) ||
+    bots.length > (horde ? Math.max(MAX_BOTS, TROOP) : SEATS - humans.length) ||
     !set ||
     !map ||
     !(craft === null || isStamp(craft))

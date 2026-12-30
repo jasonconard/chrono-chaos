@@ -1,4 +1,5 @@
 import type { Fighter } from "./fighter";
+import { crack, pour } from "./grudge";
 import { type HordeEvent, lineOf, restock } from "./horde";
 import { PERKS, type Perk, daze, drain, knock, topple } from "./perks";
 import type { WireEvent } from "./wire";
@@ -9,7 +10,7 @@ import type { World } from "./world";
 const PERK_LIST = Object.keys(PERKS) as readonly Perk[];
 const HORDE_NEWS = new Set<unknown>([
   ...["wave", "calm", "claw", "stunt", "howl", "spit", "stumble", "buffet"],
-  ...["bow", "drain", "nip", "daze"],
+  ...["bow", "drain", "nip", "daze", "pool", "crack"],
   ...["offer", "charm", "seal", "refuse", "lapse"],
 ]);
 
@@ -41,11 +42,13 @@ export function packHorde(event: HordeEvent | WardEvent): WireEvent | null {
     case "bow":
       return ["bow", event.by.id];
     case "drain":
+    case "crack":
     case "daze":
       return [event.type, event.who.id];
+    case "pool":
     case "nip": {
       const { x, y, z } = event.to;
-      return ["nip", event.by.id, [x, y, z].map(round)];
+      return [event.type, event.by.id, [x, y, z].map(round)];
     }
     case "offer":
     case "lapse":
@@ -185,8 +188,24 @@ function act(
       one.stunt.to = to;
       return { type, by: one, to };
     }
+    case "pool": {
+      const ok = one.stunt?.perk === "sink" && Array.isArray(b);
+      if (!ok || b.length !== 3 || !b.every(isNumber)) {
+        return null;
+      }
+      const [x, y, z] = b;
+      const to = { x: x!, y: y!, z: z! };
+      pour(one, to);
+      return { type, by: one, to };
+    }
+    case "crack":
+      if (one.stunt?.perk !== "sink") {
+        return null;
+      }
+      crack(one);
+      return { type, who: one };
     case "daze":
-      if (one.stunt?.perk !== "stretch") {
+      if (one.stunt?.perk !== "stretch" && one.stunt?.perk !== "sink") {
         return null;
       }
       daze(one);

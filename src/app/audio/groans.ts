@@ -2,7 +2,7 @@ import { type Breed, type CastId, UNDEAD, YOKAI } from "../sim/cast";
 import { type Clip, GROANS } from "./bank";
 
 export type Throat = keyof typeof GROANS;
-export type GroanKind = "rale" | "gag" | "cri";
+export type GroanKind = "rale" | "gag" | "cri" | "sanglot" | "masque";
 
 /** Au-delà, on ne l'entend plus râler (m) */
 const REACH = 26;

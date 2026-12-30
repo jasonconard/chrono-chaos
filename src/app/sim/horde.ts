@@ -54,14 +54,16 @@ export const HORDE = {
   /** Le kappa et la femme au long cou : un de plus toutes les `each` vagues */
   kappas: { from: 3, each: 2, most: 4 },
   necks: { from: 5, each: 3, most: 3 },
+  /** Dame Rancune : une à la fois, deux dès la vague 12, même à plusieurs joueurs */
+  grudges: { from: 8, each: 4, most: 2 },
   health: {
     ...{ zombie: 100, mutant: 320, personne: 90, pepin: 45 },
-    ...{ glouglou: 420, etirette: 170 },
+    ...{ glouglou: 420, etirette: 170, rancune: 480 },
   },
   /** En part de l'allure d'un contaminé ; un peu plus à chaque vague, jusqu'à `rush` */
   pace: {
     ...{ zombie: 0.5, mutant: 0.8, personne: 0.4, pepin: 0.5 },
-    ...{ glouglou: 0.38, etirette: 0.46 },
+    ...{ glouglou: 0.38, etirette: 0.46, rancune: 0.66 },
   },
   /** Sans visage, il accourt */
   bare: 0.8,
@@ -72,11 +74,11 @@ export const HORDE = {
   claw: 1.1,
   damage: {
     ...{ zombie: 12, mutant: 24, personne: 12, pepin: 8 },
-    ...{ glouglou: 18, etirette: 10 },
+    ...{ glouglou: 18, etirette: 10, rancune: 18 },
   },
   points: {
     ...{ zombie: 10, mutant: 50, personne: 10, pepin: 15 },
-    ...{ glouglou: 50, etirette: 40 },
+    ...{ glouglou: 50, etirette: 40, rancune: 90 },
     ...{ head: 5, wave: 25 },
   },
   /** Personne ne sort de terre aussi près du joueur (m) */
@@ -110,7 +112,7 @@ export type Due = Record<Breed, number>;
 
 export const noOne = (): Due => ({
   ...{ zombie: 0, mutant: 0, personne: 0, pepin: 0 },
-  ...{ glouglou: 0, etirette: 0 },
+  ...{ glouglou: 0, etirette: 0, rancune: 0 },
 });
 
 export interface Siege {
@@ -150,8 +152,9 @@ export const mutantsIn = (count: number): number => Math.floor(count / 4);
 const HAUNTED = new Set<unknown>(["karaoke"]);
 
 /** Les rares : un corps de plus chacun, sans plus de monde debout à la fois (`full`) */
-const RARE = ["glouglou", "etirette"] as const;
-const TROOP = 9;
+const RARE = ["glouglou", "etirette", "rancune", "rancune"] as const;
+/** Tous les corps de la troupe la plus nombreuse */
+export const TROOP = 11;
 
 /** Un tiers de parapluies, un trio au moins si la place le permet ; la foule fait le reste */
 function yokaiTroop(count: number): readonly Persona[] {
@@ -352,10 +355,11 @@ function waveOf(
   const due = noOne();
   if (has("personne")) {
     due.pepin = has("pepin") ? Math.round(triosOf(wave) * more) * 3 : 0;
-    const { kappas, necks } = HORDE;
+    const { kappas, necks, grudges } = HORDE;
     due.glouglou = has("glouglou") ? Math.round(some(kappas, wave) * more) : 0;
     due.etirette = has("etirette") ? Math.round(some(necks, wave) * more) : 0;
-    const rare = due.glouglou + due.etirette;
+    due.rancune = has("rancune") ? some(grudges, wave) : 0;
+    const rare = due.glouglou + due.etirette + due.rancune;
     due.pepin = Math.min(due.pepin, Math.max(0, total - rare));
     due.personne = Math.max(0, total - due.pepin - rare);
   } else {

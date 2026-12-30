@@ -42,6 +42,7 @@ const OTHERS: Partial<Record<CastId, Blood>> = {
   ...{ hortense: SAP, coprin: INK },
   // (les yōkai : de l'encre, comme sur les estampes)
   ...{ personne: INK, pepin: INK, glouglou: INK, etirette: INK },
+  rancune: INK,
   ...{ brutus: robot("#e0b020"), firmin: robot("#8fe0c4", "#ffb3b8") },
   ...{ toner: robot("#efe8d8", "#2fb4e0"), planton: robot("#a5552a") },
   ...{ soupape: robot("#1f7a50", "#c0703a") },

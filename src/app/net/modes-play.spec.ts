@@ -2,6 +2,7 @@ import type { CastId } from "../sim/cast";
 import type { Fighter } from "../sim/fighter";
 import { campTotal, isOut } from "../sim/score";
 import { packHit, packPose } from "../sim/wire";
+import { crackOf, phaseOf, poolOf } from "../sim/grudge";
 import { HORDE, noOne, remaining, troopsOf } from "../sim/horde";
 import { ARENAS } from "../sim/arenas";
 import { GIANT } from "../sim/colossus";
@@ -287,6 +288,34 @@ describe("les modes en ligne", () => {
       expect(other.stunt!.daze).toBeGreaterThan(0);
       go(2.2);
       expect(other.stunt!.daze).toBeNull();
+    });
+
+    it("étale la même flaque et fend le même masque chez l'invité", () => {
+      const yokai = troopsOf(9, [], "karaoke").map(({ cast }) => cast);
+      const { host, world, go, others } = setup(
+        ...([MOBILE, yokai, 1] as const),
+        ...([{ mode: "horde", lives: 1 }, KARAOKE] as const),
+      );
+      go(1);
+      const there = others[0]!.world;
+      expect(there.fighters).toHaveLength(world.fighters.length);
+      const tell = (event: WorldEvent) => host["tell"](event);
+      const who = world.fighters.find((f) => f.cast === "rancune")!;
+      const twin = there.fighters[who.id]!;
+      Object.assign(who, { alive: true, since: 5 });
+      tell({ type: "stunt", by: who, perk: "sink" });
+      go(0.25);
+      expect(phaseOf(twin)).toBe("dive");
+      const { x, y, z } = who.body;
+      tell({ type: "pool", by: who, to: { x: x + 4, y, z } });
+      go(0.25);
+      expect(poolOf(twin)!.x).toBeCloseTo(x + 4, 2);
+      tell({ type: "daze", who });
+      go(0.25);
+      expect(twin.stunt!.daze).toBeGreaterThan(0);
+      tell({ type: "crack", who });
+      go(1);
+      expect(crackOf(twin)).toBe(true);
     });
 
     it("fait voler l'acide chez l'invité, sans le brûler deux fois", () => {

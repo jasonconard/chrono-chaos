@@ -129,6 +129,7 @@ const MADE: Readonly<Record<Made, readonly Part[]>> = {
 /** Force de chaque voix de mort-vivant : on doit les entendre venir sous les tirs */
 const GROAN: Readonly<Record<GroanKind, number>> = {
   ...{ rale: 0.5, gag: 0.5, cri: 0.65 },
+  ...{ sanglot: 0.65, masque: 0.7 },
 };
 
 export type SoundName = Simple | Made | `gag-${Zone}` | `fall-${Zone}`;
