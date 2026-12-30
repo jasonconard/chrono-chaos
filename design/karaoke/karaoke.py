@@ -10,6 +10,7 @@ from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
 import part,skin,audit,pack,kit,bibliotheque,chat
 from atlas import HIGH,FRAMES,SIGNS
+SIGNS.update({'e%d'%i:f for i,f in enumerate(FRAMES)})   # les images des ecrans geants servent aussi de reclames
 kit.HIGH=HIGH; random.seed(31); pi=math.pi; cos,sin=math.cos,math.sin; U,T2,RF=3.4,6.8,10.2
 DATA=json.load(open(os.path.join(HERE,'blocks.json'))); BLOCKS=DATA['blocks']; LIGHTS=DATA['lights']
 TONE=dict(red=(1,.18,.10),pink=(1,.22,.62),blue=(.18,.42,1),cyan=(.2,.85,1),green=(.3,1,.5),gold=(1,.66,.28),pale=(.86,.93,1))
@@ -173,7 +174,7 @@ def zones(p,ao,hot):
         i_=zone(sum(P,V((0,0,0)))/n,k.normalized()); o=out[i_]; s=len(o.v); o.v+=P; o.f.append(tuple(range(s,s+n))); o.uv+=p.uv[n0:n0+n]; o.g+=p.g[n0:n0+n]; A[i_]+=[ao[i] for i in f]; H[i_]+=[hot[i] for i in f]; n0+=n
     return [(ZONES[i],o,A[i],H[i]) for i,o in enumerate(out)]
 lit=zones(g,*light(g))
-screen=kit.Part(); SIGNS['e0']=FRAMES[0]
+screen=kit.Part()
 for x0,x1,y0,y1,z,s in SCREENS: street.face(screen,'e0',x0,x1,y0,y1,z,1.25,s)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene
 img=bpy.data.images.load(os.path.join(HERE,'atlas.png')); img.pack(); mt=bpy.data.materials.new('karaoke'); mt.use_nodes=True; nt=mt.node_tree; bs=nt.nodes['Principled BSDF']; tx=nt.nodes.new('ShaderNodeTexImage'); tx.image=img; tx.interpolation='Closest'; nt.links.new(tx.outputs[0],bs.inputs['Base Color'])
