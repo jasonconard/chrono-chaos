@@ -17,8 +17,8 @@ const ALLOWED_ORIGINS = ["https://jasonconard.github.io"];
 const LOCAL =
   /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/;
 
-/** Durée des identifiants (s) : bien plus qu'une partie */
-const TTL = 60 * 60;
+/** Durée des identifiants (s) : à leur fin, Cloudflare coupe la liaison ; une soirée entière */
+const TTL = 12 * 60 * 60;
 
 const allowed = (origin) =>
   origin !== null && (ALLOWED_ORIGINS.includes(origin) || LOCAL.test(origin));

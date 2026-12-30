@@ -38,8 +38,9 @@ const idle: Lobby = { step: "idle", trouble: null };
 describe("l'écran du salon", () => {
   const lobby = signal<Lobby>(idle);
   const arrived = signal<Parcel | null>(null);
+  const remaining = signal<number | null>(null);
   const online = {
-    ...{ lobby, parcel: arrived, ready: signal(false) },
+    ...{ lobby, parcel: arrived, ready: signal(false), remaining },
     ...{ create: vi.fn(), refresh: vi.fn(), leave: vi.fn(), side: vi.fn() },
   };
   let shelf: MemoryShelf;
@@ -145,6 +146,13 @@ describe("l'écran du salon", () => {
     expect(page.textContent).toContain("La partie en cours");
     expect(page.textContent).toContain("Vous jouez la suivante");
     expect(page.querySelector("li")!.textContent).toContain("en jeu");
+    remaining.set(200);
+    await settle();
+    expect(page.textContent).toContain("Encore 3:20");
+    remaining.set(0);
+    await settle();
+    expect(page.textContent).toContain("Finie");
+    remaining.set(null);
     lobby.set(room);
     await settle();
     expect(page.textContent).toContain("La prochaine partie");

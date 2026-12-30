@@ -124,11 +124,15 @@
                     : "La prochaine partie"
                 }}
               </h2>
-              <small>{{
-                lobby.host
-                  ? "À vous de choisir"
-                  : "Choisie par " + lobby.players[0]!.name
-              }}</small>
+              @if (left(); as text) {
+                <small class="busy">{{ text }}</small>
+              } @else {
+                <small>{{
+                  lobby.host
+                    ? "À vous de choisir"
+                    : "Choisie par " + lobby.players[0]!.name
+                }}</small>
+              }
             </header>
             @for (row of rows(); track row.name) {
               @if (lobby.host) {

@@ -166,6 +166,16 @@ export class HostPlay implements Play {
     this.send(true, ["feats", packAwards(awards)]);
   }
 
+  /** Avant la fin (s) ; 0 : finie ; nul : sans limite de temps */
+  get left(): number | null {
+    const { match } = this.world;
+    return match?.over
+      ? 0
+      : match && Number.isFinite(match.left)
+        ? Math.max(1, Math.ceil(match.left))
+        : null;
+  }
+
   away(on: boolean): void {
     this.send(true, ["away", on]);
   }

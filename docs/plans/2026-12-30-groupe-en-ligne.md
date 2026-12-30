@@ -1,6 +1,6 @@
 # Le groupe en ligne : enchaîner les parties
 
-Décidé le 30 décembre 2026. L'étape 1 est codée ; voir « Les étapes ».
+Décidé le 30 décembre 2026. Les étapes 1 et 2 sont codées ; voir « Les étapes ».
 
 ## Pourquoi
 
@@ -52,18 +52,18 @@ Retenu : **les liaisons appartiennent au groupe**, du premier salon au départ d
 - Revenir au titre quitte le groupe.
 - Changement de messages : `VERSION` (`net/config.ts`) augmente à chaque étape qui en change.
 
-## Deux faiblesses à corriger en route
+## Une soirée de plus d'une heure
 
-- L'hôte perd un instant la liaison avec le serveur des codes : le salon se ferme pour tous. Il doit se rouvrir seul, avec le même code, sans déranger ceux qui sont déjà reliés.
-- Un code expire au bout d'une heure : même remède.
-
-**À vérifier** : les identifiants du relais durent aussi une heure (`TTL`, `tools/worker/worker.js`). Il faut en demander de nouveaux pour chaque retardataire, et mesurer si une liaison relayée survit à l'heure. Sinon, le Worker est à mettre à jour, avec l'accord de l'utilisateur.
+- **Le code** : le serveur oublie un salon au bout d'une heure, ou la liaison lâche. L'hôte le rouvre seul, avec le même code, et réessaie de plus en plus lentement (3 s, puis jusqu'à 30 s). Ceux qui sont déjà reliés ne voient rien.
+- **Le relais** : à l'expiration des identifiants, Cloudflare coupe la liaison relayée peu après ([sa FAQ](https://developers.cloudflare.com/realtime/turn/faq/)). Ils peuvent durer 48 h au plus. `TTL` passe d'une à douze heures dans `tools/worker/worker.js` : **à mettre en ligne, avec l'accord de l'utilisateur**. Tant que ce n'est pas fait, un joueur relié par le relais est coupé au bout d'une heure ; il peut revenir avec le même code.
+- L'hôte demande des identifiants neufs pour chaque arrivée.
+- Un joueur qui revient après une coupure reprend sa place et son camp : son ancienne liaison est fermée, il ne compte pas deux fois.
 
 ## Les étapes, chacune jouable
 
 - [x] **0. Maquettes** : validées pour le téléphone le 30 décembre 2026 ; quatre écrans d'ordinateur ajoutés (`design/mobile-arcade-fps.pen`, page « Chrono Chaos, groupe en ligne »).
 - [x] **1. Retour au salon et nouvelle partie**, depuis les scores et la pause (30 décembre 2026). Le code reste ouvert pendant la partie, se rouvre seul si le serveur lâche, et un retardataire attend déjà au salon ; quatre joueurs au plus. Essayé à deux puis à quatre dans un navigateur, pas encore sur deux appareils.
-- [ ] **2. Code durable et retardataires** : reste le temps qui reste affiché à celui qui attend, de nouveaux identifiants de relais pour chaque arrivée, et la mesure au-delà d'une heure.
+- [x] **2. Code durable et retardataires** (30 décembre 2026) : le temps qui reste s'affiche au salon. Essayé à trois dans un navigateur, tous par le relais, serveur des codes coupé exprès. Reste la mise en ligne du Worker, puis une vraie soirée de plus d'une heure.
 - [ ] **3. Envies des invités.**
 
 ## Hors du chantier

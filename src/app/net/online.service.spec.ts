@@ -27,13 +27,30 @@ const photo = () =>
 /** Un serveur et un réseau en mémoire ; `spoil` abîme ce que l'hôte envoie au n-ième */
 function network(spoil: (guest: number, message: unknown[]) => unknown[]) {
   const air = new Airwaves({ delay: 0.05, jitter: 0.03, loss: 0 }, random);
-  const calls: Call[] = [];
+  const [hosts, guests]: [Call[], Call[]] = [[], []];
   let host: Meeting | null = null;
   let joined = 0;
   /** Les codes demandés par l'hôte ; `down` : le serveur ne répond plus */
-  const server = { opened: [] as string[], down: false };
+  const server = { opened: [] as string[], down: false, asked: 0, slow: 0 };
+  const letters: unknown[] = [];
+  const open = (one: MemoryLink): Call =>
+    Object.assign(one, {
+      ready: () => Promise.resolve(),
+      take: (letter: unknown) => void letters.push(letter),
+    });
+  const link = (guest: number) => {
+    const [here, there] = MemoryLink.pair(air);
+    const send = here.send.bind(here);
+    here.send = (sure, message) => send(sure, spoil(guest, [...message]));
+    hosts.push(open(here));
+    guests.push(open(there));
+  };
   const wires: Wires = {
-    servers: async () => [],
+    servers: async () => {
+      server.asked++;
+      await new Promise((next) => setTimeout(next, server.slow));
+      return [];
+    },
     meet: async (code, role) => {
       if (server.down) {
         throw new RoomRefused("network");
@@ -47,30 +64,20 @@ function network(spoil: (guest: number, message: unknown[]) => unknown[]) {
         server.opened.push(code);
         host = room;
       } else {
-        host!.onJoin(`g${joined}`);
+        const id = `g${joined}`;
+        link(joined++);
+        host!.onJoin(id);
+        // (il appelle tout de suite, sans savoir si l'hôte est prêt)
+        host!.onData(id, `appel de ${id}`);
       }
       return room;
     },
-    call: (_, first) => {
-      const open = (link: MemoryLink): Call =>
-        Object.assign(link, {
-          ready: () => Promise.resolve(),
-          take: () => undefined,
-        });
-      if (first) {
-        return calls.shift()!;
-      }
-      const [here, there] = MemoryLink.pair(air);
-      const guest = joined++;
-      const send = here.send.bind(here);
-      here.send = (sure, message) => send(sure, spoil(guest, [...message]));
-      calls.push(open(there));
-      return open(here);
-    },
+    // (l'un ou l'autre peut être prêt le premier)
+    call: (_, first) => (first ? guests : hosts).shift()!,
   };
   /** Le serveur des codes lâche l'hôte */
   const cut = () => host!.onClose();
-  return { air, wires, server, cut };
+  return { air, wires, server, cut, letters };
 }
 
 describe("un salon", () => {
@@ -79,6 +86,7 @@ describe("un salon", () => {
   let wires: Wires;
   let server: ReturnType<typeof network>["server"];
   let cut: () => void;
+  let letters: unknown[];
   let spoil: (guest: number, message: unknown[]) => unknown[];
 
   beforeEach(() => {
@@ -89,7 +97,7 @@ describe("un salon", () => {
     });
     shelf = new MemoryShelf();
     spoil = (_, message) => message;
-    ({ air, wires, server, cut } = network((guest, message) =>
+    ({ air, wires, server, cut, letters } = network((guest, message) =>
       spoil(guest, message),
     ));
   });
@@ -116,7 +124,7 @@ describe("un salon", () => {
     saveLoadout({ ...loadLoadout(), mine, map: "castle" });
   /** Le réseau et les calculs avancent, jusqu'à ce que ce soit vrai */
   const until = async (done: () => boolean) => {
-    for (let i = 0; i < 400 && !done(); i++) {
+    for (let i = 0; i < 1000 && !done(); i++) {
       air.advance(0.02);
       await new Promise((next) => setTimeout(next, 2));
     }
@@ -485,6 +493,62 @@ describe("un salon", () => {
       expect(host.replay()).toBe(false);
       const [a] = await launched(host, first, late);
       expect(a!.plan.humans).toHaveLength(3);
+    });
+
+    it("demande un relais neuf pour chaque ami, sans perdre son appel", async () => {
+      pick(null);
+      const host = await open();
+      const before = server.asked;
+      server.slow = 30;
+      await enter(host);
+      await enter(host);
+      // (celui qui entre, et l'hôte qui l'accueille)
+      expect(server.asked - before).toBe(4);
+      expect(letters).toEqual(["appel de g0", "appel de g1"]);
+    });
+
+    it("dit à qui attend le temps qui reste", async () => {
+      pick(null);
+      const host = await open();
+      const [zoe, leo] = [await enter(host), await enter(host)];
+      void host.start();
+      const [a, b] = await launched(host, zoe, leo);
+      const world = createWorld(HALL, { ...a!.plan, me: 0 });
+      const here = a!.join(world);
+      expect(zoe.remaining()).toBeNull();
+      b!.leave();
+      await until(() => zoe.remaining() !== null);
+      expect(zoe.remaining()).toBeCloseTo(world.match!.left, 0);
+      expect(leo.remaining()).toBeNull();
+      world.match!.over = true;
+      await until(() => zoe.remaining() === 0);
+      here.leave();
+      a!.leave();
+      await until(() => zoe.remaining() === null);
+    });
+
+    it("rend sa place à qui revient après une coupure", async () => {
+      pick(null);
+      const host = await open();
+      const [zoe] = [await enter(host), await enter(host), await enter(host)];
+      zoe.side(1);
+      const camps = () => {
+        const lobby = host.lobby();
+        return lobby.step === "lobby"
+          ? lobby.players.map(({ camp }) => camp)
+          : [];
+      };
+      await until(() => camps()[1] === 1);
+      // (l'hôte ne sait pas encore que la première liaison est morte)
+      const ghost = zoe["host"]!;
+      ghost.listen(null);
+      zoe["host"] = null;
+      void zoe.join("ABCDE", "Zoé");
+      await until(() => zoe.lobby().step === "lobby");
+      await quiet();
+      expect(seats(host)).toBe(4);
+      expect(camps()).toEqual([0, 0, 0, 1]);
+      expect(ghost.closed).toBe(true);
     });
 
     it("s'arrête à quatre joueurs", async () => {

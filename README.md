@@ -325,7 +325,7 @@ Comment ça marche :
 - Les autres s'affichent avec un dixième de seconde de retard, pour rester fluides malgré les pertes (`timeline.ts`).
 - Tout passe en direct entre les appareils (WebRTC), ou par le relais Cloudflare si c'est impossible. Le panneau de mesures indique le chemin et l'aller-retour.
 
-`tools/worker/worker.js` est le code du Worker Cloudflare `mobile-arcade-fps` : les salons, et des identifiants TURN valables une heure. La clé TURN reste dans ses réglages (`TURN_KEY_ID` et `TURN_KEY_API_TOKEN`, de type Secret), jamais dans le jeu ni dans Git.
+`tools/worker/worker.js` est le code du Worker Cloudflare `mobile-arcade-fps` : les salons, et des identifiants TURN valables douze heures (à leur fin, le relais coupe la liaison). La clé TURN reste dans ses réglages (`TURN_KEY_ID` et `TURN_KEY_API_TOKEN`, de type Secret), jamais dans le jeu ni dans Git.
 
 ```bash
 cd tools/worker && npm install

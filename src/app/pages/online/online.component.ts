@@ -10,6 +10,7 @@ import {
 } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
 import { Router, RouterLink } from "@angular/router";
+import { clock } from "../../game/hud-state";
 import { isAdvisedSet } from "../../game/loadout";
 import { myName, rename } from "../../game/my-name";
 import { MODE_NAMES, sidesOf, summary } from "../../game/match-rules";
@@ -122,6 +123,11 @@ export class OnlineComponent {
     return craft
       ? (this.online.parcel()?.photo ?? "")
       : map && `assets/menu/maps/${map}.webp`;
+  });
+  /** Où en est la partie qu'on attend */
+  protected readonly left = computed(() => {
+    const left = this.online.remaining();
+    return left === null ? "" : left > 0 ? `Encore ${clock(left)}` : "Finie";
   });
   private readonly horde = computed(() => {
     const lobby = this.online.lobby();

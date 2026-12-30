@@ -55,7 +55,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
-| Multijoueur | Enchaîner les parties sans refaire de salon : cadré le 30 décembre 2026, maquettes faites ([plan](docs/plans/2026-12-30-groupe-en-ligne.md)). Étape 1 faite : retour au salon et nouvelle partie sans redonner de code, à essayer sur deux appareils. Suite : retardataires au-delà d'une heure, puis envies des invités. À revoir à deux : en Horde, sans vie, le décor s'affiche autour du coéquipier suivi (corrigé) |
+| Multijoueur | Enchaîner les parties sans refaire de salon : cadré le 30 décembre 2026, maquettes faites ([plan](docs/plans/2026-12-30-groupe-en-ligne.md)). Étape 1 faite : retour au salon et nouvelle partie sans redonner de code, à essayer sur deux appareils. Étape 2 faite : code durable, retardataires, temps restant ; le Worker est à mettre en ligne (relais de 12 h). Suite : envies des invités. À revoir à deux : en Horde, sans vie, le décor s'affiche autour du coéquipier suivi (corrigé) |
 
 ## Petits défauts
 
