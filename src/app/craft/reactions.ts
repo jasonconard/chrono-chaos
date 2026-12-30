@@ -18,7 +18,9 @@ export type ReactionKind =
   /** Dans la ruelle : des pièces, des bulles, un roulement, des arêtes, un chat, un pigeon */
   | ("coins" | "suds" | "drum" | "trash" | "meow" | "coo")
   /** Sur la planète : du sable, du plasma, des œufs, des spores, une radio qui grésille */
-  | ("sand" | "goo" | "gloop" | "spores" | "static");
+  | ("sand" | "goo" | "gloop" | "spores" | "static")
+  /** À Tokyo : une peluche, une canette, des pixels, et un taxi vexé */
+  | ("plush" | "cans" | "arcade" | "honk");
 
 interface Trait {
   readonly kind: ReactionKind;
@@ -32,6 +34,11 @@ const TUBE: Trait = {
   kind: "screen",
   box: [-0.16, 0.17, -0.2, 0.16, 0.44, 0.163],
 };
+
+/** Un écran plat au mur : large, haut, et d'une certaine épaisseur (m) */
+const flat = (wide: number, high: number, thick: number): readonly Trait[] => [
+  { kind: "screen", box: [-wide / 2, 0, 0, wide / 2, high, thick] },
+];
 
 /** Les objets qui réagissent ; les endroits sont ceux de leur modèle (reactions.spec.ts) */
 export const REACTIONS: Traits = {
@@ -122,6 +129,39 @@ export const REACTIONS: Traits = {
   "planet/radio": [{ kind: "static" }],
   "planet/generateur": [{ kind: "clang" }],
   "planet/fut": [{ kind: "clang" }],
+  "karaoke/pinces": [{ kind: "plush" }],
+  "karaoke/gacha": [{ kind: "plush" }],
+  "karaoke/bornes": [{ kind: "arcade" }],
+  "karaoke/danse": [{ kind: "arcade" }],
+  "karaoke/ecran-danse": [{ kind: "arcade" }],
+  "karaoke/tambour": [{ kind: "drum" }],
+  "karaoke/platines": [{ kind: "chord" }],
+  "karaoke/distributeurs": [{ kind: "cans" }],
+  "karaoke/frigos": [{ kind: "cans" }],
+  "karaoke/caisse": [{ kind: "coins" }],
+  "karaoke/taxi": [{ kind: "honk" }],
+  "karaoke/chat": [
+    { kind: "meow", box: [-0.165, -0.005, -0.372, 0.165, 0.55, 0.165] },
+  ],
+  "karaoke/tele": [
+    { kind: "screen", box: [-0.81, 0.64, 0.064, 0.81, 1.58, 0.064] },
+  ],
+  "karaoke/paroles": flat(1.5, 0.86, 0.08),
+  "karaoke/paroles-rouges": flat(1.5, 0.86, 0.08),
+  "karaoke/ecran-eau": flat(3.2, 1.42, 0.16),
+  "karaoke/ecran-chanson": flat(3.2, 1.42, 0.16),
+  "karaoke/ecran-soldes": flat(3.2, 1.42, 0.16),
+  "karaoke/ecran-metro": flat(3.2, 1.42, 0.16),
+  "karaoke/horloge": [{ kind: "chime", box: [-0.24, 0, 0, 0.24, 0.48, 0.06] }],
+  "karaoke/kiosque": [{ kind: "sheets" }],
+  "karaoke/revues": [{ kind: "sheets" }],
+  "karaoke/mangas": [{ kind: "sheets" }],
+  "karaoke/citerne": [{ kind: "leak" }],
+  "karaoke/bassin": [{ kind: "suds" }],
+  "karaoke/baquet": [{ kind: "suds", box: [-0.19, 0, -0.2, 0.2, 0.2, 0.2] }],
+  "karaoke/poubelles": [{ kind: "trash" }],
+  "karaoke/plante": [{ kind: "leaves" }],
+  "karaoke/bambou": [{ kind: "leaves" }],
 };
 
 type Point = { readonly x: number; readonly y: number; readonly z: number };

@@ -236,6 +236,33 @@ describe("les objets qui réagissent aux balles", () => {
     expect(kinds("fut", 0.6)).toBe("clang");
   });
 
+  it("à Karaoké-chō, une balle suffit à réveiller le décor", () => {
+    const kinds = (piece: string, high = 1, y = 0) => {
+      const plan = planOf({ piece: `karaoke/${piece}`, x: 5, z: 4, y });
+      const all = reactiveIn(plan, NO_SHIFT);
+      const hit = touched(
+        ...([all, { x: 5, y: high, z: 7 }, { x: 5, y: high, z: 1 }] as const),
+      );
+      return hit && all[hit.at]!.kind;
+    };
+    expect(kinds("pinces")).toBe("plush");
+    expect(kinds("bornes")).toBe("arcade");
+    expect(kinds("danse", 0.2)).toBe("arcade");
+    expect(kinds("ecran-danse")).toBe("arcade");
+    expect(kinds("tambour", 0.8)).toBe("drum");
+    expect(kinds("distributeurs")).toBe("cans");
+    expect(kinds("caisse")).toBe("coins");
+    expect(kinds("taxi", 0.7)).toBe("honk");
+    expect(kinds("chat", 0.3)).toBe("meow");
+    // (l'image éclate, pas le meuble)
+    expect(kinds("tele")).toBe("screen");
+    expect(kinds("tele", 0.3)).toBeNull();
+    expect(kinds("ecran-soldes", 2.5, 2)).toBe("screen");
+    expect(kinds("citerne")).toBe("leak");
+    expect(kinds("bassin", 0.4)).toBe("suds");
+    expect(kinds("kiosque")).toBe("sheets");
+  });
+
   it("chaque endroit est bien là où l'objet du kit a sa forme", () => {
     const kit = readKit(kitOnDisk());
     for (const [piece, traits] of Object.entries(REACTIONS)) {

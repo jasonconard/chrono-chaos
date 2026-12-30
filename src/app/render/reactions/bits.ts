@@ -112,6 +112,17 @@ const bones = (): BufferGeometry =>
     ]),
   );
 
+/** Une peluche qu'on n'attrape pas : une tête, deux oreilles */
+const plush = (): BufferGeometry =>
+  plain(
+    mergeGeometries([
+      new IcosahedronGeometry(0.11, 1).toNonIndexed(),
+      ...[-0.07, 0.07].map((x) =>
+        new IcosahedronGeometry(0.045, 0).translate(x, 0.1, 0).toNonIndexed(),
+      ),
+    ]),
+  );
+
 /** Le savon : du canard de la villa à la cuve de la blanchisserie */
 const SOAP: Recipe = {
   shape: () => plain(new IcosahedronGeometry(0.075, 1)),
@@ -247,6 +258,35 @@ export const RECIPES = {
     tones: ["#ffe08a", "#ffffff", "#ff9a4a"],
     ...{ count: 14, every: 0.05, from: "hit", out: 1.6, side: 1.4, up: 1.9 },
     ...{ pull: 7, most: 9, sway: 0, lives: 0.8, spins: true },
+  },
+  /** Une pince, une boule jouet : trois lots d'un coup, c'est un record */
+  plush: {
+    shape: plush,
+    tones: ["#ff8fc4", "#8fe0f4", "#ffd76a", "#c9a4ff"],
+    ...{ count: 3, every: 0.12, from: "hit", out: 1.7, side: 0.7, up: 2.6 },
+    ...{ pull: 9, most: 9, sway: 0, lives: 4.5, spins: true },
+  },
+  /** Un distributeur : une canette, puis deux qu'on n'a pas payées */
+  cans: {
+    shape: () => plain(new CylinderGeometry(0.036, 0.036, 0.13, 8)),
+    tones: ["#e0413a", "#3aa7e0", "#3fb56a"],
+    ...{ count: 3, every: 0.22, from: "hit", out: 1.3, side: 0.4, up: 1 },
+    ...{ pull: 9, most: 9, sway: 0, lives: 4, spins: true },
+  },
+  /** Une borne, un tapis de danse : ses pixels s'échappent */
+  arcade: {
+    shape: () => plain(new BoxGeometry(0.05, 0.05, 0.05)),
+    tones: ["#ff5fb0", "#4fe6f0", "#ffe25a", "#7dff8a"],
+    ...{ count: 18, every: 0.025, from: "top", out: 0.3, side: 0.6, up: 1.4 },
+    ...{ pull: -0.2, most: 1.6, sway: 0.5, lives: 1.8 },
+  },
+  /** Un taxi : la fumée au bouchon, et deux coups de klaxon */
+  honk: {
+    shape: () => plain(new IcosahedronGeometry(0.09, 0)),
+    tones: ["#ffffff", "#d8dbe6"],
+    clear: 0.6,
+    ...{ count: 6, every: 0.07, from: "top", out: 0, side: 0.4, up: 0.9 },
+    ...{ pull: -0.5, most: 1.2, sway: 0.3, lives: 1.4, sulks: 1 },
   },
 } as const satisfies Record<string, Recipe>;
 

@@ -1,7 +1,6 @@
 import { Color, Group, Vector3 } from "three/webgpu";
 import { type Ear, heardFrom } from "../audio/heard";
-import type { ReactionSound } from "../audio/reaction-sounds";
-import type { Sounds } from "../audio/sounds";
+import type { SoundName, Sounds } from "../audio/sounds";
 import { type Reactive, type ReactionKind, touched } from "../craft/reactions";
 import { disposeTree } from "../render/dispose";
 import type { Effects } from "../render/effects";
@@ -123,12 +122,16 @@ export class ReactionsShow {
         return this.play(at, "clang", 1);
       case "ring":
         return;
+      case "plush":
+        return this.play(at, "squeak", 0.9);
+      case "cans":
+        return this.play(at, "coins", 0.8);
       default:
         return this.play(at, kind, 0.9);
     }
   }
 
-  private play(at: number, name: ReactionSound, loud: number): void {
+  private play(at: number, name: SoundName, loud: number): void {
     const { volume, pan } = heardFrom(this.hands.ear(), this.all[at]!);
     this.hands.sounds.play(name, Math.min(1, volume * loud), pan);
   }
