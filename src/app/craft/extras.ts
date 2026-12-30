@@ -51,6 +51,7 @@ export const PEOPLE: readonly CastId[] = CASTS.filter((id) => TROUPE[id]);
 /** Un nom trop long pour une vignette */
 const SHORT: Readonly<Partial<Record<CastId, string>>> = {
   ...{ margot: "Margot", johnny: "Johnny", grabuge: "Grabuge", vrac: "Vrac" },
+  jun: "Jun",
 };
 
 /** Ce qu'une personne occupe au sol : on ne passe pas à travers (m, depuis son milieu) */

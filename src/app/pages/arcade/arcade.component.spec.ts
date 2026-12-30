@@ -196,7 +196,7 @@ describe("les étapes d'une partie", () => {
   it("saute d'une époque à l'autre", async () => {
     const { page, press } = await show("perso");
     const eras = page.querySelectorAll(".eras button");
-    expect(eras).toHaveLength(11);
+    expect(eras).toHaveLength(12);
     const lit = () =>
       page.querySelector(".eras [aria-current]")!.textContent!.trim();
     // (le cow-boy est choisi)
@@ -218,7 +218,7 @@ describe("les étapes d'une partie", () => {
     ).toContain("Gâchettes de l’Ouest");
     await press("Piste de danse");
     expect(loadLoadout().troop).toBe("piste");
-    expect(page.querySelectorAll(".members app-face")).toHaveLength(7);
+    expect(page.querySelectorAll(".members app-face")).toHaveLength(8);
     await press("Toutes époques");
     expect(loadLoadout().troop).toBe(ANYONE);
     await press("Conseillée ici");
@@ -246,7 +246,7 @@ describe("les étapes d'une partie", () => {
     await press("Enregistrer");
     const [troop] = loadTroops();
     expect(troop).toMatchObject({ name: "Les copains" });
-    expect(troop!.members).toHaveLength(7);
+    expect(troop!.members).toHaveLength(8);
     expect(troop!.members).toContain("a");
     expect(troop!.members).not.toContain("hana");
     expect(loadLoadout().troop).toBe(troop!.id);
