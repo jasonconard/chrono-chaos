@@ -52,6 +52,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Sujet | Détail |
 | --- | --- |
 | Karaoké-chō | Septième carte, un quartier de nuit de Tokyo ([cadrage](docs/plans/2026-12-30-karaoke-cho.md)). Étape 1 faite : les volumes se jouent, avec les réglages Debug. À juger sur le téléphone avant l'étape 2 : distances, hauteur, passerelles |
+| Multijoueur | Des bugs et des soucis d'expérience vus en jouant à plusieurs le 30 décembre 2026. À cadrer ensemble avant de changer quoi que ce soit : qui hébergeait, quel appareil, quel mode, ce qui s'est passé |
 
 ## Petits défauts
 

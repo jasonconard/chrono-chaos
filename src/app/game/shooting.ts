@@ -26,7 +26,7 @@ import { disposeTree } from "../render/dispose";
 import { Effects } from "../render/effects";
 import { bloodOf } from "../render/blood";
 import { FinaleView } from "../render/finale-view";
-import { DraftView, KARAOKE_QUARTERS } from "../render/draft-view";
+import { KaraokeView } from "../render/karaoke-view";
 import { DoorsView } from "../render/doors-view";
 import { SECRETS } from "../render/secret-leaves";
 import { TrapView } from "../render/trap-view";
@@ -135,7 +135,7 @@ function dress({ room }: World): Promise<Decor> | null {
     case "manor":
       return ManorView.load("assets/manor/manor.glb");
     case "karaoke":
-      return Promise.resolve(new DraftView(room, KARAOKE_QUARTERS));
+      return KaraokeView.load("assets/karaoke/karaoke.glb");
     case "craft":
       return CraftView.load(craftOf(room)!);
     default:
@@ -274,7 +274,7 @@ export class Shooting {
     this.kits = new KitsView(world.kits);
     this.boosts = new BoostsView(world.boosts);
     stage.scene.add(this.kits.root, this.boosts.root);
-    const bare = world.room.id === "tower";
+    const bare = ["tower", "karaoke"].includes(world.room.id);
     this.glass =
       world.panes.length > 0 ? new GlassView(world.panes, bare) : null;
     if (this.glass) {

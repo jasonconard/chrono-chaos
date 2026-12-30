@@ -19,6 +19,7 @@ const NAMES = {
   tower: "Tour Kurosaki",
   alley: "Bourbon Alley",
   manor: "Villa Sépulcre",
+  karaoke: "Karaoké-chō",
 };
 const COLUMNS = 4;
 

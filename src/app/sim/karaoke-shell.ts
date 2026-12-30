@@ -20,6 +20,20 @@ const [WELL, FOOT] = [-15, -10.4];
 const [WIDE, RUN] = [1.6, 4.6];
 
 export type Point = [x: number, y: number, z: number];
+
+/** Un objet que le décor habille d'un modèle ; `south` : il regarde le nord */
+export interface Thing {
+  readonly kind: string;
+  readonly min: Point;
+  readonly max: Point;
+  readonly south: boolean;
+}
+
+export type Tone = "red" | "pink" | "blue" | "cyan" | "green" | "gold" | "pale";
+/** Une enseigne lumineuse : à plat sur une façade, ou en drapeau (visible des deux côtés) */
+export interface Board extends Thing {
+  readonly tone: Tone;
+}
 type Rise = NonNullable<Block["rise"]>;
 
 const TURNED = { "x+": "x-", "x-": "x+", "z+": "z-", "z-": "z+" } as const;
@@ -33,7 +47,25 @@ export class Lot {
     private readonly m: Masonry,
     private readonly panes: PaneSpot[],
     private readonly south = false,
+    private readonly things: Thing[] = [],
+    private readonly boards: Board[] = [],
   ) {}
+
+  /** Un objet plein, dessiné par son propre modèle */
+  thing(kind: string, look: Block["look"], min: Point, max: Point): this {
+    const [low, high] = this.at(min, max);
+    this.things.push({ kind, min: low, max: high, south: this.south });
+    this.m.fill(look, low, high);
+    return this;
+  }
+
+  /** Une enseigne ; elle arrête les balles */
+  board(kind: string, tone: Tone, min: Point, max: Point): this {
+    const [low, high] = this.at(min, max);
+    this.boards.push({ kind, tone, min: low, max: high, south: this.south });
+    this.m.fill("plank", low, high);
+    return this;
+  }
 
   fill(look: Block["look"], min: Point, max: Point): this {
     this.m.fill(look, ...this.at(min, max));

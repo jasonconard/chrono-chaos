@@ -13,6 +13,7 @@ import { TOWER } from "./src/app/sim/tower";
 import { ALLEY } from "./src/app/sim/alley";
 import { PLANET } from "./src/app/sim/planet";
 import { MANOR } from "./src/app/sim/manor";
+import { KARAOKE } from "./src/app/sim/karaoke";
 export const spots = ({ blocks, leap }) => {
   const nav = new Nav(blocks, leap);
   const all = [];
@@ -21,7 +22,7 @@ export const spots = ({ blocks, leap }) => {
 };
 export const maps = {
   ...{ town: TOWN, castle: CASTLE, tower: TOWER, alley: ALLEY },
-  ...{ planet: PLANET, manor: MANOR },
+  ...{ planet: PLANET, manor: MANOR, karaoke: KARAOKE },
 };
 `;
 const { outputFiles } = await build({
