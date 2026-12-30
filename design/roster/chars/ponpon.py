@@ -3,7 +3,7 @@ META=dict(name='Ponpon',era='Aujourd’hui',role='Mascotte du quartier, et emplo
 K=Skel(shx=.196,hip=.104,knee=.156,ank=.182,hand=1.06,scale=.93)
 PUSH=(-.020,-.060,-.020)
 STANCE=dict(hz=-.045,slean=9,hroll=0,sroll=0,hyaw=5,look=(-4,4,6),fL=(.27,-.10,0,12,0),fR=(.27,.10,0,20,0))
-MATS=dict(poil=('74c9a9','fur'),ventre=('f7ecd0','fur'),laine=('ffc93c','fur'),levre=('f7ecd0','fur'),fond=('2a1c24','plain'),oeil=('f4efe6','plain'),paup=('d9a184','skin'),bouton=('241c28','plain'),reflet=('ffffff','glow'),joue=('f58a9a','cloth'),nez=('4a2f4a','plain'),chemise=('f4f2ea','cloth'),cravate=('27406e','cloth'),zip_=('b9c0ca','metal'),semelle=('f2dcb0','cloth'))
+MATS=dict(poil=('74c9a9','fur'),ventre=('f7ecd0','fur'),laine=('ffc93c','fur'),levre=('f7ecd0','fur'),fond=('2a1c24','plain'),oeil=('f4efe6','plain'),paup=('a8705a','skin'),bouton=('241c28','plain'),reflet=('ffffff','glow'),joue=('f58a9a','cloth'),nez=('4a2f4a','plain'),chemise=('f4f2ea','cloth'),cravate=('27406e','cloth'),zip_=('b9c0ca','metal'),semelle=('f2dcb0','cloth'))
 UVK=dict(poil=1.0,fond=3.4,oeil=1.6,paup=1.2,bouton=.8,cravate=1.3,zip_=.8,laine=.7,semelle=.4,reflet=.3,joue=.8,levre=.7,ventre=1.3)
 HYM=-.020
 TETE=[(1.592,.120,.118,.105,HYM),(1.600,.158,.156,.140,HYM),(1.640,.200,.198,.176,HYM),(1.700,.222,.224,.196,HYM),(1.770,.228,.236,.204,HYM),(1.840,.220,.232,.202,HYM),(1.905,.198,.210,.186,HYM),(1.960,.158,.168,.152,HYM),(2.000,.100,.106,.098,HYM),(2.016,.040,.044,.040,HYM)]
@@ -54,7 +54,7 @@ def detail(c):
     o=p&((ax>.236)&(z>1.62)); m(o,'3f957c',.75*st(.10,.06,np.abs((ax*11+z*3)%1-.5))); o=p&(z<.80)&(z>.16); m(o,'3f957c',.70*st(.12,.07,np.abs((z*8.2)%1-.5))); o=p&(c.tarm>.10)&(ax>.24)&(z<1.6); m(o,'3f957c',.70*st(.12,.07,np.abs((c.tarm*8.2)%1-.5)))
     v=c.M('ventre'); f=v&(ax<.19)&(y<-.12)&(z>.9)&(z<1.32); m(v,'f7ecd0',.65); m(v,'d8c090',.22*st(.5,.8,n)); q=np.hypot(x/.150,(z-1.115)/.190); m(f&(ax<.16)&(np.abs(q-.93)<.012)&((np.arctan2(x,z-1.115)*14%1)<.6),'a8845a',.9); m(v&(np.hypot(x+.07,(z-1.02)*1.3)<.022*(.6+.8*c.n2)),'8a5a2c',.55)
     g=lambda u,w:np.exp(-u*u-w*w); k=c.M('fond'); e=np.hypot(x/.082,(z-BZ)/.040); m(k,'d9a184',st(1.02,.66,e+.10*c.n1)); m(k,'8a5644',.7*st(.6,1.0,e)*(e<1.05)); m(k,'6a4460',.65*g((ax-.036)/.024,(z-BZ+.021)/.008)); m(k,'2a1c18',.95*st(.0040,.0028,np.abs(z-BZ-.0285+.10*np.clip(ax-.020,0,1)))*st(.058,.054,ax)*st(.016,.019,ax)); m(k,'a86a54',.6*g((ax-.007)/.003,(z-BZ+.018)/.014)); m(k,'c4705c',.45*g(x/.012,(z-BZ+.028)/.007)); c.glow[k]=.45
-    regard(c,OEIL,QO,RO,iris='4a3020',ri=.52,rp=.26,dy=-.10); l=c.M('paup'); m(l,'b07868',.6*st(.5,.8,c.n2)); c.glow[l]=.35
+    regard(c,OEIL,QO,RO,iris='4a3020',ri=.52,rp=.26,dy=-.10); l=c.M('paup'); m(l,'8a5644',.6*st(.5,.8,c.n2))
     l=c.M('levre'); m(l,'f7ecd0',.7); m(l,'d8c090',.35*st(.5,.8,n)); s=c.M('laine'); m(s,'ffc93c',.6); m(s,'d08a14',.65*st(.46,.74,noise(c.pos,95,6))); m(s,'fff0a0',.5*st(.5,.25,noise(c.pos,95,6))); b=c.M('bouton'); m(b,'5a4a66',.6*st(.4,.9,c.nz))
     w=c.M('cravate'); a=(x*.55+z)*30; m(w,'9cc4e8',.9*(np.abs(a%1-.5)<.07)); m(w,'16284a',.6*(np.abs((a+.22)%1-.5)<.10)); h=c.M('chemise'); m(h,'c8c4b4',.5*st(.5,.8,c.n1))
     ecrit(c,f&(y<0),x,z-1.062,'ぽんぽん',.062,'d8344a',gras='rond'); [ecrit(c,f&(y<0),x+o,z-1.062,'ぽんぽん',.062,'d8344a',gras='rond') for o in(-.0016,.0016)]; ecrit(c,f&(y<0),x,z-.995,'商店街',.036,'2f7a66')

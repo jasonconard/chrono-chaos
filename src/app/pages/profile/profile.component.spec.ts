@@ -5,6 +5,7 @@ import { myName } from "../../game/my-name";
 import { addEnding, editProfile, loadProfile } from "../../game/profile";
 import { LIVE } from "../../shared/live-cast.component";
 import { FEATS } from "../../sim/feats";
+import { MAP_IDS } from "../../sim/maps";
 import { ProfileComponent, duration } from "./profile.component";
 
 describe("le profil", () => {
@@ -113,7 +114,7 @@ describe("le profil", () => {
     );
     const { press, all } = await show();
     await press("Records");
-    expect(all(".line")).toHaveLength(8);
+    expect(all(".line")).toHaveLength(MAP_IDS.length + 2);
     await press("Survie");
     expect(all(".names span")).toEqual([
       ...["Carte", "Victoires", "Victimes", "Série", "Tenu"],
