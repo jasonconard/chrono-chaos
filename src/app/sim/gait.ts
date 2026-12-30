@@ -11,7 +11,7 @@ export type GaitId = (typeof GAITS)[number];
 
 /** Qui court comment. En ajouter un : son nom dans une ligne. */
 const RUNNERS: Readonly<Record<GaitId, readonly CastId[]>> = {
-  balourd: ["barnabe", "donato", "gaston", "noel", "barbotin"],
+  balourd: ["barnabe", "donato", "gaston", "noel", "barbotin", "ponpon"],
   gorille: ["grok", "sigrun", "grabuge"],
   patte: ["suaire", "compost", "canape", "rogaton"],
   savant: ["demesure", "girolle", "soupape"],

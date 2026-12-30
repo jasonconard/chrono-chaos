@@ -115,7 +115,7 @@ Tenir pour lancer plus loin : un arc montre la trajectoire, un cercle rouge la z
 | <img src="../src/assets/menu/arms/mine.webp" height="34" alt=""> | **Mines laser** | 120 | 3,6 m | 1 | 2 | 0,8 s | Tenir pour viser, relâcher pour la lancer : elle se colle au sol, au mur ou au plafond, là où le trait l'annonce, sans blesser personne en vol. Son rayon s'allume au bout d'une seconde, et qui le coupe saute. Un tir la fait exploser. |
 | <img src="../src/assets/menu/arms/molotov.webp" height="34" alt=""> | **Cocktails Molotov** | 25 + 30 par seconde | 2,3 m | 1 | 3 | 1,1 s | Se lance comme la dynamite, puis brûle 6 s. Les bots évitent les flammes. |
 
-Le lance-grenades est l'arme fétiche de l'Adjudante Grabuge, les mines laser celle de Broutille, le lance-roquettes celle de Fulgence Cagouille.
+Le lance-grenades est l'arme fétiche de l'Adjudante Grabuge et, en attendant sa peluche, de Ponpon, les mines laser celle de Broutille, le lance-roquettes celle de Fulgence Cagouille.
 
 **Le souffle.** Toute explosion pousse ceux qui sont autour, le tireur aussi : avec le lance-grenades ou le lance-roquettes, on se blesse moins soi-même (la moitié, ou 40 %), assez pour sauter plus haut grâce à une explosion. Attention près du vide.
 

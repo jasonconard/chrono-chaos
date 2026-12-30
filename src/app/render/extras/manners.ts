@@ -53,6 +53,7 @@ const MANNERS: Readonly<Partial<Record<CastId, Manner>>> = {
   jun: robed("detendue", "bailler", "epaules", "regarder"),
   reiko: manner("fiere", "saluer", "col", "epousseter"),
   wasabi: robed("fiere", "bras", "epousseter", "doigts"),
+  ponpon: manner("nonchalante", "bailler", "epaules", "saluer"),
   nyx: manner("nonchalante", "regarder", "bras", "epaules"),
   rouille: manner("bagarreuse", "epousseter", "regarder", "epaules"),
   grabuge: manner("fiere", "epaules", "doigts", "pied"),

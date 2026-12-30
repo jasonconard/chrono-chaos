@@ -32,7 +32,7 @@ const ADVISED: Readonly<Record<MapId, Troop>> = {
   tower: ready(
     ...(["tower", "Heures sup"] as const),
     ...(["bruno", "victoria", "kevin", "katya", "lenny"] as const),
-    ...(["nyx", "roxy", "johnny", "gaston", "toner", "jun"] as const),
+    ...(["nyx", "roxy", "johnny", "gaston", "toner", "jun", "ponpon"] as const),
   ),
   alley: ready(
     ...(["alley", "Nuit de Bourbon"] as const),
@@ -53,7 +53,7 @@ const ADVISED: Readonly<Record<MapId, Troop>> = {
   ),
   karaoke: ready(
     ...(["karaoke", "Dernier métro"] as const),
-    ...(["jun", "reiko", "wasabi"] as const),
+    ...(["jun", "reiko", "wasabi", "ponpon"] as const),
     ...(["goro", "nyx", "toner", "kevin", "lenny"] as const),
     ...(["frisson", "hana"] as const),
   ),
