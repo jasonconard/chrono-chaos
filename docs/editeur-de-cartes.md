@@ -90,7 +90,7 @@ Réponses de Jason, dans la nuit du 25 au 26 décembre.
 
 - **Démonter** : le plan, les étages et les meubles sont gardés ; ce qui n'existe pas en pièces prend la plus proche, avec un avertissement et un aperçu.
 - **Défis** : course, tir aux cibles, casse-tout, survie. Le fichier emporte le meilleur score de l'auteur : « Battez Max : 0:42 ».
-- **Figurants** (fait) : une étagère de l'onglet « Décor », la même dans tous les univers. Six bêtes (poule, corbeau, pigeon, chat, chien, rat) et les 37 personnes de la troupe qu'on a dès le début, sans les morts-vivants. 24 bêtes et 8 personnes par carte au plus, comptées dans la jauge.
+- **Figurants** (fait) : une étagère de l'onglet « Décor », la même dans tous les univers. Six bêtes (poule, corbeau, pigeon, chat, chien, rat) et les 41 personnes de la troupe qu'on a dès le début, sans les morts-vivants. 24 bêtes et 8 personnes par carte au plus, comptées dans la jauge.
   - Un figurant est un objet comme un autre : `piece: "vie/poule"` (`src/app/craft/extras.ts`). L'aimant pose une bête sur un meuble ou sur une clôture.
   - On ne marche pas à travers une personne, et les robots en font le tour ; balles et regards passent. Une bête n'arrête rien.
   - Un tir à moins de 3 m, une explosion à moins de 8 m : une personne se tapit 2,5 secondes, un oiseau s'envole en évitant les murs et revient, les autres font un bond et se tassent. Un autre tir prolonge la peur (`src/app/craft/startle.ts`). Rien ne passe par le réseau.
@@ -347,7 +347,7 @@ Les planches de matières des univers d'une carte sont réunies en une image au 
 
 **Démonter un bâtiment** : il devient des salles, des escaliers et des objets ordinaires. On voit d'abord le résultat et ce qui change, puis on valide ; « Défaire » ramène le bâtiment.
 
-**Figurants** : 37 personnes et six bêtes à poser, avec leurs gestes. Un tir tout près, et les gens se baissent, les poules sautent, les oiseaux s'envolent.
+**Figurants** : 41 personnes et six bêtes à poser, avec leurs gestes. Un tir tout près, et les gens se baissent, les poules sautent, les oiseaux s'envolent.
 
 ### L'étape 8A, en bref
 
