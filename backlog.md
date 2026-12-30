@@ -61,6 +61,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
+| Lointain « Avenue » de l'éditeur | Partagé avec la Tour Kurosaki : la pub au loin (« POF ! ») y est en français, pas en japonais |
 | Tenue « Caissier de nuit » | Un petit point noir sur le tablier, sur le corps de femme |
 | Grosses pattes de peluche | Elles mordent un peu l'ourlet de certains pantalons, au créateur |
 | Éditeur de cartes | [Liste par univers](docs/editeur-de-cartes.md#ce-qui-reste), rien de gênant |
