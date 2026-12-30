@@ -55,7 +55,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
-| Multijoueur | Enchaîner les parties sans refaire de salon : cadré le 30 décembre 2026, maquettes en cours ([plan](docs/plans/2026-12-30-groupe-en-ligne.md)). Reste à décrire : les bugs vus à plusieurs le 30 décembre 2026 (qui hébergeait, quel appareil, quel mode) |
+| Multijoueur | Enchaîner les parties sans refaire de salon : cadré le 30 décembre 2026, maquettes faites ([plan](docs/plans/2026-12-30-groupe-en-ligne.md)). Étape suivante : retour au salon et nouvelle partie. À revoir à deux : en Horde, sans vie, le décor s'affiche autour du coéquipier suivi (corrigé) |
 
 ## Petits défauts
 

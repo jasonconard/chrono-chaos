@@ -35,9 +35,9 @@ Salon ──Lancer──> Partie ──fin──> Scores ──> Salon
 - Les camps et les personnages sont gardés d'une partie à l'autre.
 - Une envie reste affichée jusqu'à ce que son auteur la change, la retire, ou que l'hôte l'adopte.
 
-## Proposé par les maquettes, à valider
+## Décidé avec les maquettes
 
-- La pause en ligne montre **le groupe et son code** à la place du rappel des commandes : on peut inviter un ami sans quitter la partie.
+- La pause en ligne montre **le groupe et son code** à la place du rappel des commandes : on peut inviter un ami sans quitter la partie. Sur ordinateur, les deux tiennent.
 - Une partie arrêtée par l'hôte ne garde pas son score.
 - Une envie peut ne porter que sur la carte, ou que sur le mode (« Peu importe »).
 - L'envie d'un invité remplace, sur sa ligne, le bouton « Proposer » ; dans les modes à camps, elle se réduit à l'image de la carte.
@@ -59,7 +59,7 @@ Retenu : **les liaisons appartiennent au groupe**, du premier salon au départ d
 
 ## Les étapes, chacune jouable
 
-- [ ] **0. Maquettes** : dessinées, à valider (`design/mobile-arcade-fps.pen`, page « Chrono Chaos, groupe en ligne », dix écrans en 827 × 374).
+- [x] **0. Maquettes** : validées pour le téléphone le 30 décembre 2026 ; quatre écrans d'ordinateur ajoutés (`design/mobile-arcade-fps.pen`, page « Chrono Chaos, groupe en ligne »).
 - [ ] **1. Retour au salon et nouvelle partie**, depuis les scores et la pause.
 - [ ] **2. Code durable et retardataires.**
 - [ ] **3. Envies des invités.**
@@ -74,6 +74,6 @@ Entrer en pleine partie, voter, changer d'hôte, discuter par écrit.
 - Testé avec le réseau simulé : trois parties de suite sur des cartes et des modes différents ; un départ, un retour et un retardataire ; une coupure du serveur des codes ; des messages en retard.
 - À essayer sur deux vrais appareils : une soirée de plus d'une heure, en Wi-Fi et en 4G.
 
-## Question ouverte
+## Le bug vu à plusieurs
 
-Les bugs vus à plusieurs dans la nuit du 29 au 30 décembre ne sont pas encore décrits : appareils, hôte, mode, ce qui s'est passé.
+Horde à deux, Villa Sépulcre : sans vie, on suit son coéquipier, mais les murs et les sols autour de lui ne s'affichent pas. Corrigé le 30 décembre 2026 : le décor choisissait ses pièces depuis le corps du joueur tombé, avant que la caméra ne parte. La caméra est posée d'abord (`src/app/game/vantage.ts`) ; même défaut corrigé pour la caméra de sa mort et le ralenti du dernier coup. À revoir à deux, sur de vrais appareils.
