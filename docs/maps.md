@@ -504,6 +504,7 @@ Une nuit d'après la pluie, dans un Tokyo inventé : une avenue, deux ruelles, q
 - **Un étage tous les 3,4 m**, chacun avec deux escaliers : un dedans, du côté du passage, un de secours dans la ruelle, qui tourne le coin et finit sur le toit.
 - **Passerelles :** entre immeubles voisins, au premier et sur les toits ; et une seule par-dessus l'avenue, très exposée, avec une armure au milieu.
 - **Cabines de l'hôtel :** celles du bas se traversent accroupi. Les bots ne s'y glissent pas.
+- **Troupe :** Jun Toujours-Là, Reiko Décibel, Maître Wasabi et Ponpon y sont chez eux, avec sept voisins de passage (`src/app/game/troops.ts`). En attendant que la carte sorte du chantier, on les croise aussi à la tour, à Bourbon Alley et sur la piste.
 
 | Immeuble | En bas | Premier | Deuxième |
 | --- | --- | --- | --- |
