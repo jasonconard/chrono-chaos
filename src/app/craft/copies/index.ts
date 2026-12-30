@@ -8,7 +8,6 @@ export const COPIES = {
   alley: () => import("./alley").then((one) => one.BOURBON_ALLEY),
   planet: () => import("./planet").then((one) => one.PLANETE_K),
   tower: () => import("./tower").then((one) => one.TOUR_KUROSAKI),
-  // (en attendant la sienne)
-  karaoke: () => import("./alley").then((one) => one.BOURBON_ALLEY),
+  karaoke: () => import("./karaoke").then((one) => one.KARAOKE_CHO),
   manor: () => import("./manor").then((one) => one.VILLA_SEPULCRE),
 } satisfies Record<MapId, () => Promise<Blueprint>>;
