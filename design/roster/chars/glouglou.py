@@ -69,4 +69,4 @@ def detail(c):
     q=c.M('short'); m(q,'e8e4d0',.85*(np.abs(z-.640)<.006)); u=np.arctan2(x-np.sign(x)*.12,-y)*.12; zz=z-.755; m(q&(z<.84)&(z>.665),'e8e4d0',.8*st(.0036,.0018,np.abs(((np.hypot((u%.062)-.031,(zz%.040)))%.0125)-.0062))*((zz%.040)<.036))
     q=c.M('corde'); m(q,'8a6c38',.7*(np.abs((c.ang*22+z*60)%1-.5)<.16)); q=c.M('concombre'); m(q,'a8d868',.6*(np.abs(((np.arctan2(x+.19,y+.16)*5/np.pi)%1)-.5)<.12)); m(q,'d8f0a0',.6*st(.7,.78,noise(c.pos,170,5))); q=c.M('gourde'); m(q,'f0b468',.5*st(.4,.95,c.nz)); ecrit(c,q&(y<-.07),x-.232,z-.905,'水',.050,'3a1c10')
     q=c.M('crin'); m(q,'5a5a68',.5*st(.5,.8,c.n3)); q=c.M('barbe'); m(q,'b8b4b0',.6*st(.5,.8,noise(c.pos*np.array([1,1,.2]),190,5))); c.glow[q]=.35
-def mine(o,c,t): o.data.shape_keys.key_blocks['Vide'].value=1 if c=='Bow' and t>.9 else 0
+def mine(o,c,t): o.data.shape_keys.key_blocks['Vide'].value=1 if c=='Salut' and t>.9 else 0

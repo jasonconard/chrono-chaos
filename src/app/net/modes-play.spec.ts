@@ -1,3 +1,4 @@
+import type { CastId } from "../sim/cast";
 import type { Fighter } from "../sim/fighter";
 import { campTotal, isOut } from "../sim/score";
 import { packHit, packPose } from "../sim/wire";
@@ -6,6 +7,7 @@ import { ARENAS } from "../sim/arenas";
 import { GIANT } from "../sim/colossus";
 import { ESCORT } from "../sim/escort";
 import type { Bag } from "../sim/heist";
+import { KARAOKE } from "../sim/karaoke";
 import { MANOR } from "../sim/manor";
 import { QUEST, mark } from "../sim/quests";
 import {
@@ -211,6 +213,41 @@ describe("les modes en ligne", () => {
       expect(
         log.some(({ at, event }) => at === 0 && event.type === "claw"),
       ).toBe(true);
+    });
+
+    it("vide la même coupelle et tend le même cou chez l'invité", () => {
+      const yokai = troopsOf(9, [], "karaoke").map(({ cast }) => cast);
+      const { host, world, go, others } = setup(
+        ...([MOBILE, yokai, 1] as const),
+        ...([{ mode: "horde", lives: 1 }, KARAOKE] as const),
+      );
+      go(1);
+      const there = others[0]!.world;
+      const tell = (event: WorldEvent) => host["tell"](event);
+      const pair = (cast: CastId) => {
+        const who = world.fighters.find((f) => f.cast === cast)!;
+        Object.assign(who, { alive: true, since: 5 });
+        return [who, there.fighters[who.id]!] as const;
+      };
+      const [kappa, twin] = pair("glouglou");
+      tell({ type: "bow", by: kappa });
+      go(0.25);
+      expect(twin.stunt).toMatchObject({ bow: true, dry: false });
+      tell({ type: "drain", who: kappa });
+      go(0.25);
+      expect(twin.stunt!.dry).toBe(true);
+      const [lady, other] = pair("etirette");
+      const { x, z } = lady.body;
+      const to = { x: x + 3, y: 1.5, z };
+      tell({ type: "stunt", by: lady, perk: "stretch" });
+      tell({ type: "nip", by: lady, to });
+      go(0.25);
+      expect(other.stunt!.to!.x).toBeCloseTo(to.x, 2);
+      tell({ type: "daze", who: lady });
+      go(0.25);
+      expect(other.stunt!.daze).toBeGreaterThan(0);
+      go(2.2);
+      expect(other.stunt!.daze).toBeNull();
     });
 
     it("fait voler l'acide chez l'invité, sans le brûler deux fois", () => {

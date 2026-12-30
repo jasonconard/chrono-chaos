@@ -2,9 +2,12 @@ import { CASTS, type CastId, YOKAI, breedOf } from "./cast";
 import { revive } from "./fighter";
 import { HORDE, noOne, strideOf, troopsOf } from "./horde";
 import { KARAOKE } from "./karaoke";
-import { PERKS, PERK_OF, bareOf, debutOf, sunk } from "./perks";
+import { BOW, PERKS, PERK_OF, bareOf, debutOf, sunk } from "./perks";
+import { neckOf } from "./neck";
 import type { Block, Room } from "./room";
+import { trace } from "./trace";
 import { WorldEvent, createWorld, hurt, stepWorld } from "./world";
+import type { Zone } from "./zones";
 
 const DT = 1 / 60;
 const still = {
@@ -16,10 +19,15 @@ const FLOOR: Block = {
 };
 
 /** Une plaine nue, un joueur au milieu, et un seul yōkai à `far` mètres */
-function duel(cast: CastId, far: number, wave = 9) {
+function duel(
+  cast: CastId,
+  far: number,
+  wave = 9,
+  walls: readonly Block[] = [],
+) {
   const spot = { x: 0, y: 0, z: 0, yaw: 0 };
   const room = {
-    ...{ id: KARAOKE.id, blocks: [FLOOR], targets: [] },
+    ...{ id: KARAOKE.id, blocks: [FLOOR, ...walls], targets: [] },
     ...{ spawn: spot, spawns: [spot], pickups: [], kits: [] },
   } as unknown as Room;
   const world = createWorld(room, {
@@ -44,7 +52,8 @@ function duel(cast: CastId, far: number, wave = 9) {
   };
   const count = (type: WorldEvent["type"]) =>
     log.filter((event) => event.type === type).length;
-  const hit = () => hurt(world, foe, me, "torso", "R", 5, emit);
+  const hit = (zone: Zone = "torso", force = 5) =>
+    hurt(world, foe, me, zone, "R", force, emit);
   return { world, me, foe, log, go, count, hit };
 }
 
@@ -91,13 +100,16 @@ describe("la troupe des yōkai", () => {
   it("remplace les morts-vivants à Karaoké-chō, et là seulement", () => {
     const casts = troopsOf(9, [], "karaoke").map(({ cast }) => cast);
     expect(casts.filter((one) => one === "pepin")).toHaveLength(3);
-    expect(casts.filter((one) => one === "personne")).toHaveLength(6);
+    expect(casts.filter((one) => one === "personne")).toHaveLength(4);
+    expect(casts.filter((one) => one === "glouglou")).toHaveLength(1);
+    expect(casts.filter((one) => one === "etirette")).toHaveLength(1);
     expect(troopsOf(9, [], "manor").some(({ cast }) => cast in YOKAI)).toBe(
       false,
     );
     // (même à sept, de quoi faire un groupe entier)
     const seven = troopsOf(7, [], "karaoke").map(({ cast }) => cast);
     expect(seven.filter((one) => one === "pepin")).toHaveLength(3);
+    expect(seven).toHaveLength(9);
     expect(troopsOf(9)).toEqual(troopsOf(9, [], "manor"));
   });
 
@@ -212,5 +224,166 @@ describe("Pépin", () => {
 
   it("est bien plus fragile que la foule", () => {
     expect(HORDE.health.pepin).toBeLessThan(HORDE.health.personne * 0.6);
+  });
+});
+
+describe("Maître Glouglou", () => {
+  it("vient dès la vague 3, seul au début", () => {
+    const all = waves(5).map((one) =>
+      one.filter(({ cast }) => cast === "glouglou"),
+    );
+    expect(all.map((one) => one.length)).toEqual([0, 0, 1, 1, 2]);
+  });
+
+  it("s'arrête, puis crache de l'eau en cloche là où l'on se tient", () => {
+    const { me, foe, go, log, count } = duel("glouglou", 8);
+    const full = me.health;
+    go(0.2);
+    expect(log[0]).toMatchObject({ type: "stunt", perk: "spout" });
+    const from = foe.body.z;
+    go(PERKS.spout.windup - 0.3);
+    expect(count("spit")).toBe(0);
+    expect(Math.abs(foe.body.z - from)).toBeLessThan(0.2);
+    go(1.8);
+    expect(count("spit")).toBe(1);
+    expect(log.find(({ type }) => type === "splat")).toBeDefined();
+    expect(me.health).toBeLessThan(full);
+  });
+
+  it("encaisse sous sa carapace, jusqu'à ce qu'on vide sa coupelle", () => {
+    const { world, me, foe, hit, count } = duel("glouglou", 8);
+    const cost = (zone: Zone = "torso") => {
+      const { health } = foe;
+      hit(zone, 20);
+      return health - foe.health;
+    };
+    const usual = cost();
+    expect(foe.gag).toBeNull();
+    const calm = strideOf(world, foe);
+    cost("head");
+    expect(count("drain")).toBe(1);
+    expect(foe.stunt!.dry).toBe(true);
+    expect(foe.gag).not.toBeNull();
+    expect(cost()).toBeCloseTo(usual * PERKS.spout.frail);
+    expect(strideOf(world, foe)).toBeLessThan(calm);
+    cost("head");
+    expect(count("drain")).toBe(1);
+    // (de dos, c'est la carapace qu'on touche)
+    foe.stunt!.dry = false;
+    me.body.z = -20;
+    expect(cost()).toBeCloseTo(usual * PERKS.spout.shell);
+  });
+
+  it("à sec, il ne crache plus", () => {
+    const { foe, go, count } = duel("glouglou", 8);
+    foe.stunt!.dry = true;
+    go(1.5);
+    expect(count("stunt")).toBe(0);
+  });
+
+  it("rend son salut à qui s'accroupit face à lui, et renverse son eau", () => {
+    const { me, foe, go, count } = duel("glouglou", 5);
+    me.body.stance.mode = "crouch";
+    me.body.stance.latched = true;
+    go(BOW.hold + 0.1);
+    expect(count("bow")).toBe(1);
+    expect(count("stunt")).toBe(0);
+    expect(foe.stunt!.dry).toBe(false);
+    go(BOW.spill);
+    expect(foe.stunt!.dry).toBe(true);
+    expect(count("drain")).toBe(1);
+    expect(me.health).toBe(100);
+  });
+
+  it("ne salue pas quelqu'un debout, ni quelqu'un qui lui tourne le dos", () => {
+    const upright = duel("glouglou", 5);
+    upright.go(1);
+    expect(upright.count("bow")).toBe(0);
+    const { me, foe, go, count } = duel("glouglou", 5);
+    Object.assign(me.body.stance, { mode: "crouch", latched: true });
+    Object.assign(foe.body, { z: 5, yaw: 0 });
+    go(1);
+    expect(count("bow")).toBe(0);
+    expect(count("stunt")).toBe(1);
+  });
+});
+
+describe("Madame Étirette", () => {
+  const { windup, lunge, length } = PERKS.stretch;
+
+  it("vient dès la vague 5, et reste rare", () => {
+    const all = waves(5).map((one) =>
+      one.filter(({ cast }) => cast === "etirette"),
+    );
+    expect(all.map((one) => one.length)).toEqual([0, 0, 0, 0, 1]);
+  });
+
+  it("dresse son cou, puis mord une fois, de loin", () => {
+    const { me, foe, log, go, count } = duel("etirette", 4.5);
+    const full = me.health;
+    go(0.05);
+    expect(log[0]).toMatchObject({ type: "stunt", perk: "stretch" });
+    go(windup - 0.15);
+    expect(neckOf(foe)!.at(-1)!.y).toBeGreaterThan(2);
+    expect(me.health).toBe(full);
+    go(lunge + 0.2);
+    expect(count("claw")).toBe(1);
+    expect(me.health).toBeLessThan(full);
+    // (elle, elle n'a pas bougé)
+    expect(Math.abs(foe.body.z)).toBeGreaterThan(4);
+    go(length);
+    expect(count("claw")).toBe(1);
+  });
+
+  it("un pas de côté l'évite", () => {
+    const { me, go, count } = duel("etirette", 4.5);
+    go(windup + 0.1);
+    me.body.x = 1.3;
+    go(length - windup);
+    expect(count("claw")).toBe(0);
+  });
+
+  it("mord par-dessus un abri bas, pas à travers un mur", () => {
+    const wall = (high: number): Block => ({
+      ...{ look: "plank", min: [-6, 0, -2.2], max: [6, high, -1.8] },
+    });
+    const low = duel("etirette", 4.5, 9, [wall(1.2)]);
+    low.me.body.stance.mode = "crouch";
+    low.me.body.stance.latched = true;
+    low.go(windup + lunge + 0.2);
+    expect(low.count("claw")).toBe(1);
+    const tall = duel("etirette", 4.5, 9, [wall(5)]);
+    tall.go(windup + lunge + 0.2);
+    expect(tall.count("stunt")).toBe(0);
+  });
+
+  it("son cou se touche là où on le voit, et elle en reste sonnée", () => {
+    const { world, me, foe, go, count } = duel("etirette", 4.5);
+    go(windup + lunge);
+    const neck = neckOf(foe)!;
+    const { x, y, z } = neck[4]!;
+    const ray = { x: x + 3, y, z, dx: -1, dy: 0, dz: 0 };
+    const seen = trace(world, me, ray, 20)!;
+    expect(seen).toMatchObject({ fighter: foe, zone: "head" });
+    expect(seen.x).toBeCloseTo(x, 0);
+    hurt(world, foe, me, "head", "R", 5, () => undefined);
+    expect(foe.stunt!.daze).toBe(0);
+    expect(foe.stunt!.since).toBeNull();
+    expect(strideOf(world, foe)).toBe(0);
+    const before = count("claw");
+    go(PERKS.stretch.daze - 0.2);
+    expect(count("claw")).toBe(before);
+    expect(foe.stunt!.daze).not.toBeNull();
+    go(0.4);
+    expect(foe.stunt!.daze).toBeNull();
+    expect(neckOf(foe)).toBeNull();
+  });
+
+  it("touchée au corps pendant qu'il se tend, elle continue", () => {
+    const { foe, go, hit } = duel("etirette", 4.5);
+    go(windup / 2);
+    hit("torso");
+    go(0.05);
+    expect(foe.stunt!.since).not.toBeNull();
   });
 });

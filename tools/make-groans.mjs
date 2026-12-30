@@ -40,6 +40,9 @@ const WHO = {
   // (les yōkai : l'un n'a plus de bouche, l'autre n'a presque qu'une langue)
   personne: { pitch: 112, size: 0.9, grit: 0.12, air: 0.3, wet: 0 },
   pepin: { pitch: 210, size: 1.3, grit: 0.3, air: 0.3, wet: 0.6 },
+  // (un vieux batracien plein d'eau ; une dame très bien élevée)
+  glouglou: { pitch: 78, size: 0.86, grit: 0.35, air: 0.2, wet: 0.9 },
+  etirette: { pitch: 236, size: 1.2, grit: 0.08, air: 0.45, wet: 0 },
 };
 
 /** Un frottement de tissu : des coups de chiffon, de `at` pendant `last` (s) */
@@ -74,6 +77,55 @@ const creak = (until, force) => {
     }
     left *= 0.996;
     return left * Math.sin(2 * Math.PI * ring * s) * force;
+  };
+};
+/** Des bulles qui remontent : `rate` par seconde, entre `from` et `until` (s) */
+const bubbles = (from, until, rate, force) => {
+  const live = [];
+  return (s, random) => {
+    if (s > from && s < until && random() < rate / RATE) {
+      live.push({ at: s, tone: 260 + random() * 420 });
+    }
+    return live.reduce((sum, { at, tone }) => {
+      const t = s - at;
+      const rise = 2 * Math.PI * tone * (t + 5 * t * t);
+      return t < 0.09
+        ? sum + Math.sin(rise) * Math.sin((Math.PI * t) / 0.09) * force
+        : sum;
+    }, 0);
+  };
+};
+/** Un jet d'eau, de `from` pendant `last` (s) */
+const jet = (from, last, force) => {
+  let slow = 0;
+  return (s, random) => {
+    slow += (random() * 2 - 1 - slow) * 0.3;
+    const k = (s - from) / last;
+    return k > 0 && k < 1 ? slow * force * (1 - k) * Math.min(1, k * 14) : 0;
+  };
+};
+/** Une peau qu'on étire : un grincement qui monte, de `from` à `until` (s) */
+const stretch = (from, until, force) => {
+  let phase = 0;
+  return (s) => {
+    const k = (s - from) / (until - from);
+    if (k <= 0 || k >= 1) {
+      return 0;
+    }
+    phase += (150 + 520 * k * k + 26 * Math.sin(s * 71)) / RATE;
+    const grip = 0.55 + 0.45 * Math.sin(2 * Math.PI * (19 + 24 * k) * s);
+    return ((phase % 1) - 0.5) * grip * Math.sin(Math.PI * k) ** 0.6 * force;
+  };
+};
+/** L'air qu'on fend : un souffle bref et haut */
+const whip = (from, last, force) => {
+  let [slow, prior] = [0, 0];
+  return (s, random) => {
+    slow += (random() * 2 - 1 - slow) * 0.35;
+    const edge = slow - prior * 0.7;
+    prior = slow;
+    const k = (s - from) / last;
+    return k > 0 && k < 1 ? edge * Math.sin(Math.PI * k) ** 2 * force : 0;
   };
 };
 const both =
@@ -174,6 +226,92 @@ const OWN = {
       SWELL,
     ),
   ],
+  // Il marmonne sous l'eau, coasse, puis déglutit
+  glouglou: [
+    groan(
+      1.3,
+      "ououo",
+      [
+        [0, 0.9],
+        [0.5, 1.15],
+        [1, 0.8],
+      ],
+      SWELL,
+      { flap: 11, foley: bubbles(0.1, 1.1, 16, 0.4) },
+    ),
+    groan(
+      1,
+      "rara",
+      [
+        [0, 1],
+        [0.4, 1.3],
+        [1, 0.9],
+      ],
+      bursts([
+        [0.02, 0.3, 0.9],
+        [0.46, 0.38, 1],
+      ]),
+      { flap: 27, grit: 1.4 },
+    ),
+    groan(
+      1.4,
+      "muomu",
+      [
+        [0, 0.8],
+        [0.6, 1.3],
+        [1, 0.7],
+      ],
+      SWELL,
+      { foley: bubbles(0.6, 1.2, 26, 0.5) },
+    ),
+  ],
+  // Elle fredonne trois notes, soupire, puis s'étonne poliment
+  etirette: [
+    groan(
+      1.5,
+      "mmmm",
+      [
+        [0, 1],
+        [0.3, 1],
+        [0.36, 1.19],
+        [0.62, 1.19],
+        [0.68, 0.89],
+        [1, 0.89],
+      ],
+      [
+        [0, 0],
+        [0.06, 0.8],
+        [0.3, 0.6],
+        [0.36, 0.9],
+        [0.62, 0.6],
+        [0.7, 0.9],
+        [1, 0],
+      ],
+    ),
+    groan(
+      1.2,
+      "aaum",
+      [
+        [0, 1.25],
+        [0.3, 1.15],
+        [1, 0.75],
+      ],
+      SWELL,
+      { air: 2.2 },
+    ),
+    groan(
+      0.8,
+      "mara",
+      [
+        [0, 0.95],
+        [0.5, 1],
+        [0.7, 1.35],
+        [1, 1.5],
+      ],
+      SWELL,
+      { air: 1.4 },
+    ),
+  ],
   // La langue bat : « bleu-bleu-bleu », puis un bâillement mou
   pepin: [
     groan(
@@ -212,6 +350,44 @@ const OWN = {
   ],
 };
 const GAGS = {
+  // Il avale de travers, et hoquette une bulle
+  glouglou: groan(
+    1.5,
+    "ruouoo",
+    [
+      [0, 1],
+      [0.4, 0.8],
+      [0.55, 1.9],
+      [0.7, 0.9],
+      [1, 0.7],
+    ],
+    bursts([
+      [0.02, 0.32, 0.8],
+      [0.5, 0.08, 1],
+      [0.72, 0.2, 0.6],
+    ]),
+    { flap: 15, foley: bubbles(0.75, 1.35, 30, 0.6) },
+  ),
+  // Un petit rire derrière sa manche, qui finit étourdi
+  etirette: groan(
+    1.5,
+    "ueueuoa",
+    [
+      [0, 1.5],
+      [0.5, 1.3],
+      [0.62, 1.1],
+      [0.8, 1.35],
+      [1, 0.8],
+    ],
+    bursts([
+      [0.02, 0.07, 0.8],
+      [0.14, 0.07, 0.9],
+      [0.26, 0.07, 1],
+      [0.38, 0.07, 0.8],
+      [0.56, 0.38, 0.7],
+    ]),
+    { air: 1.6 },
+  ),
   // Il s'éclaircit la gorge, puis s'excuse, sans ouvrir la bouche
   personne: groan(
     1.4,
@@ -405,6 +581,57 @@ const CRY = [
   [1, 0],
 ];
 const CRIES = {
+  // Il se remplit en gargouillant, retient tout, puis le jet part (« Spout » : à 0,8 s)
+  glouglou: groan(
+    1.5,
+    "uuoouoa",
+    [
+      [0, 0.8],
+      [0.45, 1.6],
+      [0.53, 1.8],
+      [0.6, 1.2],
+      [1, 0.7],
+    ],
+    [
+      [0, 0],
+      [0.1, 0.5],
+      [0.46, 0.8],
+      [0.51, 0.15],
+      [0.54, 1],
+      [0.75, 0.5],
+      [1, 0],
+    ],
+    {
+      flap: 14,
+      foley: both(bubbles(0.05, 0.74, 34, 0.55), jet(0.79, 0.55, 5)),
+    },
+  ),
+  // Une plainte qui monte avec le cou, un silence, puis il file (« Stretch » : à 0,85 s)
+  etirette: groan(
+    1.6,
+    "muuoaaa",
+    [
+      [0, 0.8],
+      [0.34, 1.7],
+      [0.5, 2.1],
+      [0.56, 2.7],
+      [0.75, 2.4],
+      [1, 1.3],
+    ],
+    [
+      [0, 0],
+      [0.12, 0.3],
+      [0.42, 0.55],
+      [0.5, 0.08],
+      [0.54, 1],
+      [0.72, 0.8],
+      [1, 0],
+    ],
+    {
+      grit: 2.6,
+      foley: both(stretch(0.05, 0.8, 0.9), whip(0.84, 0.32, 2.6)),
+    },
+  ),
   // Le mouchoir frotte, puis plus rien : une voix qui crie derrière une peau (« Wipe » : à 1,02 s)
   personne: groan(
     1.7,

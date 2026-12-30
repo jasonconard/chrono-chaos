@@ -23,9 +23,11 @@ import { CharacterView } from "./character-view";
 import { disposeTree } from "./dispose";
 import { Faceless, faceOf } from "./faceless";
 import { BOOST_COLORS } from "./boosts-view";
+import { Bowl } from "./bowl";
 import { type GaitRun, learnGait } from "./gait-run";
 import { LostHead } from "./lost-head";
 import { Hook } from "./racks";
+import { LongNeck } from "./long-neck";
 import { type Severed, sever } from "./severed";
 import { Stains } from "./stains";
 
@@ -38,11 +40,19 @@ const PACE: Readonly<Record<string, number>> = {
   ...{ Shamble: 2.3, Lurch: 4.8 },
   // (design/roster/yokai.py)
   ...{ Walk: 1.9, Rush: 5.2, Hop: 2.6 },
+  ...{ Waddle: 1.8, Droop: 1.1, Glide: 2.2 },
 };
 /** Leur démarche (design/roster/morts.py) ; les jambes des zombies : « patte » ou « macabre » (gaits.ts) */
 const GAIT: Readonly<Record<Breed, string>> = {
   ...{ zombie: "Shamble", mutant: "Lurch" },
   ...{ personne: "Walk", pepin: "Hop" },
+  ...{ glouglou: "Waddle", etirette: "Glide" },
+};
+/** Son visage effacé, ou sa coupelle vide */
+const worn = (who: Fighter): boolean => bareOf(who) || !!who.stunt?.dry;
+/** Celle qu'ils prennent, le visage effacé ou la coupelle vide */
+const BARE: Partial<Record<Breed, string>> = {
+  ...{ personne: "Rush", glouglou: "Droop" },
 };
 /** Durée de l'animation de rechargement (s), jouée plus vite ici */
 const RELOAD = 2.45;
@@ -108,20 +118,24 @@ export function legsClip(
 /** Le geste de son atout (design/roster/morts.py) ; elle se ramasse avant sa ruée */
 export const stuntClip = (who: Pick<Fighter, "stunt">): string | null => {
   const { stunt } = who;
+  if (stunt && stunt.daze !== null) {
+    return "Daze";
+  }
   if (!stunt || stunt.since === null || dashOf(who) === "go") {
     return null;
   }
-  return STUNTS[stunt.perk] ?? "Howl";
+  return stunt.bow ? "Salut" : (STUNTS[stunt.perk] ?? "Howl");
 };
 const STUNTS: Partial<Record<Perk, string>> = {
   ...{ acid: "Spit", wipe: "Wipe", leap: "Leap" },
+  ...{ spout: "Spout", stretch: "Stretch" },
 };
 
 /** Dans la horde, debout, chacun marche et attend à sa façon ; `bare` : sans visage, il accourt */
 export const feralClip = (legs: string, breed: Breed, bare = false): string =>
   legs === "RunAim"
     ? bare
-      ? "Rush"
+      ? (BARE[breed] ?? GAIT[breed])
       : GAIT[breed]
     : legs === "Aim"
       ? "Loom"
@@ -219,6 +233,9 @@ export class FighterView {
   private primed = 3;
   /** Le visage et le mouchoir de Monsieur Personne */
   private readonly faceless: Faceless | null;
+  /** La coupelle du kappa ; le cou de Madame Étirette */
+  private readonly bowl: Bowl | null;
+  private readonly neck: LongNeck | null;
   /** Vrai une seule image : il vient de partir en encre */
   inked = false;
   /** Force du dernier rebond de sa tête (m/s) */
@@ -262,6 +279,8 @@ export class FighterView {
       this.severed.stump.visible = true;
     }
     this.faceless = Faceless.of(body.root);
+    this.bowl = Bowl.of(body.root);
+    this.neck = LongNeck.of(body.root);
     this.take(fighter.weapon.def);
     this.keepPose();
     this.remember();
@@ -425,6 +444,7 @@ export class FighterView {
     );
     // (le mélangeur n'écrit que ce qui change : on lui rend sa pose)
     this.rest.forEach((pose, bone) => bone.quaternion.copy(pose));
+    this.neck?.release();
     const upright = this.choose(dt, winner);
     body.update(dt);
     this.keepPose();
@@ -448,6 +468,8 @@ export class FighterView {
     // Clignote pendant sa protection
     const blink = fighter.safe > 0 && Math.floor(fighter.safe * 14) % 2 === 0;
     this.faceless?.show(faceOf(fighter));
+    this.bowl?.show(!!fighter.stunt?.dry);
+    this.neck?.update(fighter, root, k);
     const ink = fighter.feral && yokaiOf(fighter) !== null;
     const stays = fighter.alive || fighter.since < (ink ? INKED : VANISH);
     this.inked = ink && !stays && this.whole;
@@ -573,7 +595,7 @@ export class FighterView {
   }
 
   /** Il en est à ce geste-là */
-  private stunt = false;
+  private stunt: string | null = null;
   /** Il court à sa façon, l'arme en main */
   private striding = false;
 
@@ -614,7 +636,7 @@ export class FighterView {
     this.rising = false;
     if (gag) {
       this.rolling = false;
-      this.stunt = false;
+      this.stunt = null;
       if (gag !== this.gag) {
         this.gag = gag;
         body.act(gagClip(gag));
@@ -625,16 +647,16 @@ export class FighterView {
     this.gag = null;
     const stunt = this.clawed && winner === null ? stuntClip(fighter) : null;
     if (stunt && body.has(stunt)) {
-      if (!this.stunt) {
+      if (this.stunt !== stunt) {
         body.act(stunt);
       }
-      this.stunt = true;
+      this.stunt = stunt;
       // (mordre en plein bond ne donne pas un coup de plus à l'arrivée)
       this.swing = 0;
       this.stride *= Math.exp(-20 * dt);
       return false;
     }
-    this.stunt = false;
+    this.stunt = null;
     if (winner !== null) {
       this.stride = 0;
       body.play(winner ? "Dance" : "Idle");
@@ -657,7 +679,7 @@ export class FighterView {
     // (seuls les créés : les six de la villa ont leur allure de toujours)
     const dead = fighter.made ? this.undead : null;
     const usual = clawed
-      ? feralClip(stood, breedOf(fighter), bareOf(fighter))
+      ? feralClip(stood, breedOf(fighter), worn(fighter))
       : shuffleClip(stood, dead);
     const own = stood === "RunAim" ? this.gait : null;
     const legs = own?.name ?? usual;

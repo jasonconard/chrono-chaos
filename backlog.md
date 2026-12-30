@@ -6,7 +6,7 @@ Ce qui reste à faire ou à essayer. Ce qui est terminé passe dans [l'historiqu
 
 | Sujet | Détail |
 | --- | --- |
-| Horde des yōkai, à Karaoké-chō | Cadrage validé le 30 décembre 2026 ([plan](docs/plans/2026-12-30-horde-yokai.md)). Étape 2 codée : l'employé sans visage et le parapluie sauteur ont pris la place des morts-vivants ; **leurs gestes, leur difficulté et leurs voix sont à valider**. Suite : le kappa et la femme au long cou |
+| Horde des yōkai, à Karaoké-chō | Cadrage validé le 30 décembre 2026 ([plan](docs/plans/2026-12-30-horde-yokai.md)). Étape 3 codée : le kappa et la femme au long cou ont rejoint l'employé et le parapluie ; **les gestes, la difficulté et les voix sont à valider**. Suite : le quartier bascule au fil des vagues |
 
 ## À décider
 

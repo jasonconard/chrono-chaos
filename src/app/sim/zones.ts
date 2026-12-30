@@ -1,4 +1,5 @@
 import { BODY } from "./collide";
+import { type Knot, NECK } from "./neck";
 import type { Ray } from "./ray";
 
 export type Zone = "head" | "torso" | "arm" | "leg" | "foot";
@@ -142,6 +143,32 @@ export function rayZones(
   out.nx = -ray.dx;
   out.ny = -ray.dy;
   out.nz = -ray.dz;
+  return true;
+}
+
+/** Un cou étiré, et la tête au bout : le même point faible */
+export function rayNeck(
+  ray: Ray,
+  neck: readonly Knot[] | null,
+  out: ZoneHit,
+): boolean {
+  if (!neck) {
+    return false;
+  }
+  let best = Infinity;
+  for (let i = 1; i < neck.length; i++) {
+    const [a, b] = [neck[i - 1]!, neck[i]!];
+    const t = rayCapsule(ray, a.x, a.y, a.z, b.x, b.y, b.z, NECK.thick);
+    best = Math.min(best, t);
+  }
+  const { x, y, z } = neck.at(-1)!;
+  const t = rayCapsule(ray, x, y, z, x, y + 0.14, z, NECK.head);
+  best = Math.min(best, t);
+  if (best === Infinity) {
+    return false;
+  }
+  Object.assign(out, { t: best, zone: "head", side: "R" });
+  Object.assign(out, { nx: -ray.dx, ny: -ray.dy, nz: -ray.dz });
   return true;
 }
 

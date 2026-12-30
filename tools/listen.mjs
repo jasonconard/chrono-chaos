@@ -62,6 +62,8 @@ const DEAD = [
   ["frisson", "Franky Frisson", "Claire et soufflée", "Bat la mesure"],
   ["personne", "Monsieur Personne", "Bouche fermée", "S'éclaircit la gorge"],
   ["pepin", "Pépin", "Molle et mouillée", "Langue au vent"],
+  ["glouglou", "Maître Glouglou", "Pleine d'eau", "Avale de travers"],
+  ["etirette", "Madame Étirette", "Très bien élevée", "Rit dans sa manche"],
 ].map(([id, name, note, gag]) => ({
   ...{ name, note },
   takes: [

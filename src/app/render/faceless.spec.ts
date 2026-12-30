@@ -1,9 +1,10 @@
 import { Mesh, Object3D } from "three/webgpu";
 import { PERKS } from "../sim/perks";
+import { createStunt } from "../sim/stunt";
 import { Faceless, faceOf } from "./faceless";
 
 const at = (since: number | null, done = false, feral = true) =>
-  faceOf({ feral, stunt: { perk: "wipe", since, wait: 0, done } });
+  faceOf({ feral, stunt: { ...createStunt("wipe", 0), since, done } });
 
 describe("le visage de Monsieur Personne", () => {
   it("est ordinaire de loin, puis s'efface sous le mouchoir", () => {

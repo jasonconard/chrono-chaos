@@ -65,6 +65,7 @@ export class Radar {
       case "loose":
       case "claw":
       case "spit":
+      case "nip":
         return this.note(event.by, RADAR.quiet);
     }
   }

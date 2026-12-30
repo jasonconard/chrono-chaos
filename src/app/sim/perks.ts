@@ -1,23 +1,29 @@
 import { CASTS, type CastId, UNDEAD, type Undead, yokaiOf } from "./cast";
 import type { Fighter } from "./fighter";
 import type { Level } from "./level";
+import { neckOf, neckTo } from "./neck";
 import { castRay } from "./ray";
 import { shove } from "./shove";
+import { NECK_TIMES, type Stunt, createStunt } from "./stunt";
 import { MOVE, eyeOf } from "./player";
 import { World, WorldEvent, hurt } from "./world";
 import type { Zone } from "./zones";
 
 /**
  * L'atout d'un mort-vivant de la horde : foncer, hurler, cracher ou projeter ;
- * celui d'un yōkai : s'essuyer le visage, ou bondir
+ * celui d'un yōkai : s'essuyer le visage, bondir, cracher de l'eau, ou allonger le cou
  */
-export type Perk = "rush" | "howl" | "acid" | "brute" | "wipe" | "leap";
+export type Perk =
+  | ("rush" | "howl" | "acid" | "brute")
+  | ("wipe" | "leap" | "spout" | "stretch");
+export type { Stunt };
 
 /** À qui il revient : on reconnaît le danger à la silhouette */
 export const PERK_OF: Readonly<Partial<Record<CastId, Perk>>> = {
   ...{ suaire: "rush", rogaton: "howl", compost: "acid", canape: "brute" },
   ...{ girolle: "acid", demesure: "brute", frisson: "howl" },
   ...{ personne: "wipe", pepin: "leap" },
+  ...{ glouglou: "spout", etirette: "stretch" },
 };
 
 /** `from` : la première vague où il sert ; `rest` : entre deux fois (s) */
@@ -53,6 +59,23 @@ export const PERKS = {
     /** Il retombe à cette distance de sa proie (m) */
     short: 1.05,
   },
+  /** De l'eau en cloche ; tout tient à sa coupelle */
+  spout: {
+    ...{ from: 3, rest: 4.5, near: 2.5, far: 12 },
+    ...{ windup: 0.8, length: 1.5, damage: 15 },
+    /** Ce qu'il encaisse à travers sa carapace, puis à sec ; et son allure alors */
+    ...{ shell: 0.35, frail: 2.2, weak: 0.6 },
+  },
+  /** Son cou file jusqu'à sa proie et mord à cette distance (m) */
+  stretch: {
+    ...{ from: 5, rest: 3.5, near: 1.8, far: 5.2 },
+    ...{ damage: 24, reach: 0.95, ...NECK_TIMES },
+  },
+} as const;
+
+/** Le kappa est très poli : accroupi face à lui `hold` s, on le salue, et il répond */
+export const BOW = {
+  ...{ near: 8, hold: 0.7, aim: 0.9, spill: 1, length: 2.1 },
 } as const;
 
 /** Selon la difficulté : le repos entre deux, et les vagues d'attente en plus */
@@ -76,16 +99,6 @@ export const SPIT = {
   ...{ count: 8, speed: 10, fall: 11, radius: 0.55, life: 4 },
 } as const;
 
-export interface Stunt {
-  readonly perk: Perk;
-  /** Depuis le début de son geste (s) ; nul s'il n'en fait pas */
-  since: number | null;
-  /** Avant le prochain (s) */
-  wait: number;
-  /** Son cri ou son crachat est parti ; son visage effacé, sa morsure donnée */
-  done: boolean;
-}
-
 export interface Spit {
   live: boolean;
   by: Fighter | null;
@@ -108,7 +121,13 @@ export type PerkEvent =
   | { type: "spit"; by: Fighter; spit: Spit }
   /** Ses griffes emportent `who` par là */
   | { type: "buffet"; by: Fighter; who: Fighter; dx: number; dz: number }
-  | { type: "splat"; x: number; y: number; z: number }
+  | { type: "splat"; x: number; y: number; z: number; by: Fighter | null }
+  /** Le kappa rend un salut ; sa coupelle se vide */
+  | { type: "bow"; by: Fighter }
+  | { type: "drain"; who: Fighter }
+  /** Le long cou part vers là ; touché, il s'effondre */
+  | { type: "nip"; by: Fighter; to: NonNullable<Stunt["to"]> }
+  | { type: "daze"; who: Fighter }
   /** Il trébuche */
   | { type: "stumble"; who: Fighter };
 
@@ -138,9 +157,9 @@ export const stuntOf = (who: Fighter): Stunt | null => {
   const perk = perkOf(who);
   // (un yōkai n'attend pas : il lui faut juste s'approcher)
   if (perk && yokaiOf(who)) {
-    return { perk, since: null, wait: 0, done: false };
+    return createStunt(perk, 0);
   }
-  return perk && { perk, since: null, wait: PERKS[perk].rest / 3, done: false };
+  return perk && createStunt(perk, PERKS[perk].rest / 3);
 };
 
 /** La première vague où cet atout sert */
@@ -151,11 +170,57 @@ export const debutOf = (perk: Perk, level: Level): number =>
 export const bareOf = ({ stunt }: Pick<Fighter, "stunt">): boolean =>
   stunt?.perk === "wipe" && stunt.done;
 
-/** Un yōkai au milieu de son geste ne griffe pas */
+/** Un yōkai au milieu de son geste ne griffe pas, ni sonné */
 export const busy = ({ stunt }: Pick<Fighter, "stunt">): boolean =>
   !!stunt &&
-  stunt.since !== null &&
-  (stunt.perk === "wipe" || stunt.perk === "leap");
+  (stunt.daze !== null || (stunt.since !== null && ABSORBED.has(stunt.perk)));
+const ABSORBED = new Set<Perk>(["wipe", "leap", "spout", "stretch"]);
+
+/** Ce que sa carapace laisse passer d'un coup ; à sec, il ne vaut plus rien */
+export function guard(who: Fighter, by: Fighter, zone: Zone): number {
+  const { stunt, body } = who;
+  if (stunt?.perk !== "spout") {
+    return 1;
+  }
+  const { shell, frail } = PERKS.spout;
+  const [dx, dz] = [by.body.x - body.x, by.body.z - body.z];
+  const behind = dx * Math.sin(body.yaw) + dz * Math.cos(body.yaw) > 0;
+  const covered = behind && zone === "torso" && by !== who;
+  return stunt.dry ? frail : covered ? shell : 1;
+}
+
+/** Il ne bronche pas : le kappa tant qu'il a son eau, elle tant que son cou est dehors */
+export const steady = (
+  { stunt }: Pick<Fighter, "stunt">,
+  zone: Zone,
+): boolean =>
+  (stunt?.perk === "spout" && !stunt.dry && zone !== "head") ||
+  (stunt?.perk === "stretch" && (stunt.since ?? stunt.daze) !== null);
+
+/** Touché au point faible : la coupelle se vide, ou le cou s'effondre */
+export function sting(who: Fighter, zone: Zone, emit: Emit): void {
+  const { stunt } = who;
+  if (!stunt || zone !== "head") {
+    return;
+  }
+  if (stunt.perk === "spout" && !stunt.dry) {
+    drain(who);
+    emit({ type: "drain", who });
+  } else if (stunt.perk === "stretch" && stunt.since !== null) {
+    daze(who);
+    emit({ type: "daze", who });
+  }
+}
+
+export function drain({ stunt }: Fighter): void {
+  Object.assign(stunt!, { dry: true, polite: 0 });
+}
+
+export function daze(who: Fighter): void {
+  const to = neckOf(who)?.at(-1) ?? null;
+  const wait = PERKS.stretch.rest;
+  Object.assign(who.stunt!, { since: null, daze: 0, to, wait });
+}
 
 /** Ceux dont l'atout arrive à cette vague, parmi ceux qui sont là */
 export const debutsAt = (
@@ -184,10 +249,11 @@ export function spur(who: Pick<Fighter, "stunt" | "hasty">, own: number) {
   if (dash) {
     return dash === "go" ? PERKS.rush.pace : 0;
   }
-  if (stunt && stunt.since !== null) {
+  if (stunt && (stunt.since !== null || stunt.daze !== null || stunt.polite)) {
     return 0;
   }
-  return own * (hasty > 0 ? PERKS.howl.boost : 1);
+  const weak = stunt?.dry ? PERKS.spout.weak : 1;
+  return own * weak * (hasty > 0 ? PERKS.howl.boost : 1);
 }
 
 /** Tombé ou replié, de combien il est plus bas (m) : on touche ce qu'on voit */
@@ -245,14 +311,58 @@ export function trip(
 }
 
 /** Chez un invité : le geste annoncé par l'hôte se déroule, sans rien faire d'autre */
-export function echoStunt({ stunt, gag }: Fighter, dt: number): void {
-  if (stunt && stunt.since !== null) {
+export function echoStunt(who: Fighter, dt: number): void {
+  const { stunt, gag } = who;
+  if (stunt && stunt.daze !== null) {
+    wake(stunt, dt);
+  } else if (stunt && stunt.since !== null) {
     stunt.since += dt;
     stunt.done ||= stunt.perk === "wipe" && stunt.since >= PERKS.wipe.windup;
-    if (gag || stunt.since >= PERKS[stunt.perk].length) {
-      stunt.since = null;
+    if ((gag && !steady(who, "torso")) || stunt.since >= lengthOf(stunt)) {
+      Object.assign(stunt, { since: null, bow: false, to: null });
     }
   }
+}
+
+const lengthOf = ({ perk, bow }: Stunt): number =>
+  bow ? BOW.length : PERKS[perk].length;
+
+/** Sonnée, elle ramène son cou, puis reprend ses esprits */
+function wake(stunt: Stunt, dt: number): void {
+  stunt.daze! += dt;
+  if (stunt.daze! >= PERKS.stretch.daze) {
+    Object.assign(stunt, { daze: null, to: null });
+  }
+}
+
+/** On le salue : il s'arrête, hésite, puis s'incline ; vrai tant qu'il s'en occupe */
+function greet(
+  world: World,
+  who: Fighter,
+  prey: Fighter | null,
+  dt: number,
+  emit: Emit,
+): boolean {
+  const stunt = who.stunt!;
+  if (stunt.dry || !prey || !who.body.grounded || !bowsTo(world, prey, who)) {
+    stunt.polite = 0;
+    return false;
+  }
+  stunt.polite += dt;
+  if (stunt.polite >= BOW.hold) {
+    Object.assign(stunt, { since: 0, done: false, bow: true, polite: 0 });
+    emit({ type: "bow", by: who });
+  }
+  return true;
+}
+
+function bowsTo(world: World, me: Fighter, who: Fighter): boolean {
+  const { x, z, yaw, stance } = me.body;
+  const gap = gapOf(me, who) || 1;
+  const [dx, dz] = [(who.body.x - x) / gap, (who.body.z - z) / gap];
+  const aim = -Math.sin(yaw) * dx - Math.cos(yaw) * dz;
+  const low = stance.mode === "crouch";
+  return low && gap < BOW.near && aim > BOW.aim && faces(world, who, me);
 }
 
 /** Son geste avance, ou commence ; `prey` : le vivant le plus proche */
@@ -268,8 +378,11 @@ export function stepStunt(
   if (!stunt || stunt.perk === "brute") {
     return void (stunt && (stunt.wait = Math.max(0, stunt.wait - dt)));
   }
+  if (stunt.daze !== null) {
+    return wake(stunt, dt);
+  }
   const { perk } = stunt;
-  const { rest, near, far, windup, length } = PERKS[perk];
+  const { rest, near, far, windup } = PERKS[perk];
   const wait = rest * TEMPER[world.level].rest;
   if (stunt.since === null) {
     stunt.wait = Math.max(0, stunt.wait - dt);
@@ -277,11 +390,26 @@ export function stepStunt(
     if (bareOf(who) || !who.body.grounded) {
       return;
     }
-    if (gag || !prey || stunt.wait > 0 || wave < debutOf(perk, world.level)) {
+    if (perk === "spout" && !gag && greet(world, who, prey, dt, emit)) {
+      return;
+    }
+    if (
+      stunt.dry ||
+      gag ||
+      !prey ||
+      stunt.wait > 0 ||
+      wave < debutOf(perk, world.level)
+    ) {
       return;
     }
     const gap = gapOf(who, prey);
-    if (gap < near || gap > far || !faces(world, who, prey)) {
+    if (gap < near || gap > far) {
+      return;
+    }
+    // (son cou passe par-dessus un abri : c'est lui qui doit trouver la voie libre)
+    if (
+      perk === "stretch" ? !clear(world, who, prey) : !faces(world, who, prey)
+    ) {
       return;
     }
     Object.assign(stunt, { since: 0, done: false });
@@ -290,8 +418,15 @@ export function stepStunt(
   }
   stunt.since += dt;
   // (touché, il oublie ce qu'il allait faire)
-  if (gag || stunt.since >= length) {
-    Object.assign(stunt, { since: null, wait });
+  if ((gag && !steady(who, "torso")) || stunt.since >= lengthOf(stunt)) {
+    Object.assign(stunt, { since: null, wait, bow: false, to: null });
+    return;
+  }
+  if (stunt.bow) {
+    if (!stunt.dry && stunt.since >= BOW.spill) {
+      drain(who);
+      emit({ type: "drain", who });
+    }
     return;
   }
   if (stunt.done || stunt.since < windup || perk === "rush") {
@@ -299,6 +434,9 @@ export function stepStunt(
   }
   if (perk === "leap") {
     return leap(world, who, prey, stunt.since - dt < windup, emit);
+  }
+  if (perk === "stretch") {
+    return strike(world, who, prey, emit);
   }
   stunt.done = true;
   if (perk === "wipe") {
@@ -350,6 +488,70 @@ function leap(
   }
 }
 
+/** Où finit sa nuque quand elle mord : la bouche arrive au visage, sans le traverser */
+function mouthful(by: Fighter, prey: Fighter): NonNullable<Stunt["to"]> {
+  const { x, y, z } = eyeOf(prey.body, { x: 0, y: 0, z: 0 });
+  const gap = gapOf(by, prey) || 1;
+  const short = 0.6 / gap;
+  return {
+    x: x + (by.body.x - x) * short,
+    y: y - 0.17,
+    z: z + (by.body.z - z) * short,
+  };
+}
+
+/** Rien sur le chemin de son cou, tendu jusqu'à elle, et pas un étage d'écart */
+function clear({ room }: World, by: Fighter, prey: Fighter): boolean {
+  if (Math.abs(by.body.y - prey.body.y) > 1.5) {
+    return false;
+  }
+  const knots = neckTo(by, mouthful(by, prey));
+  return knots.every((to, i) => {
+    const from = knots[Math.max(0, i - 1)]!;
+    const [dx, dy, dz] = [to.x - from.x, to.y - from.y, to.z - from.z];
+    const far = Math.hypot(dx, dy, dz);
+    const ray = { ...from, dx: dx / far, dy: dy / far, dz: dz / far };
+    return far < 1e-6 || castRay(ray, room.blocks, [], far) === null;
+  });
+}
+
+/** Son cou part là où se tient sa proie, sans plus la suivre, et mord en arrivant */
+function strike(
+  world: World,
+  by: Fighter,
+  prey: Fighter | null,
+  emit: Emit,
+): void {
+  const stunt = by.stunt!;
+  const { windup, lunge, reach, damage } = PERKS.stretch;
+  if (!stunt.to) {
+    // (elle s'est mise à l'abri d'un mur : il rentre)
+    if (!prey || !clear(world, by, prey)) {
+      stunt.done = true;
+      return;
+    }
+    stunt.to = mouthful(by, prey);
+    emit({ type: "nip", by, to: stunt.to });
+    return;
+  }
+  if (stunt.since! < windup + lunge) {
+    return;
+  }
+  stunt.done = true;
+  const { to } = stunt;
+  for (const who of world.fighters) {
+    if (who.feral || !who.alive || who.safe > 0) {
+      continue;
+    }
+    const { x, y, z } = eyeOf(who.body, { x: 0, y: 0, z: 0 });
+    if (Math.hypot(x - to.x, y - to.y, z - to.z) < reach) {
+      emit({ type: "claw", by, who });
+      const force = (damage * FORCES[world.level]) / by.strength;
+      return hurt(world, who, by, "torso", "R", force, emit);
+    }
+  }
+}
+
 const gapOf = ({ body: a }: Fighter, { body: b }: Fighter): number =>
   Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -396,9 +598,13 @@ function spit(
     ...{ ...from, live: true, by, age: 0 },
     ...{ vx: dx / time, vz: dz / time },
     vy: rise / time + (SPIT.fall * time) / 2,
-    force: (PERKS.acid.damage * FORCES[level]) / by.strength,
+    force:
+      (PERKS[wet(by) ? "spout" : "acid"].damage * FORCES[level]) / by.strength,
   });
 }
+
+/** De l'eau, pas de l'acide */
+export const wet = (by: Fighter | null): boolean => by?.stunt?.perk === "spout";
 
 const FORCES: Readonly<Record<Level, number>> = {
   ...{ easy: 0.7, normal: 1, hard: 1.4 },
@@ -424,10 +630,11 @@ export function stepSpits(world: World, dt: number, emit: Emit): void {
     if (who || wall) {
       one.live = false;
       const at = wall ?? one;
-      emit({ type: "splat", x: at.x, y: at.y, z: at.z });
+      emit({ type: "splat", x: at.x, y: at.y, z: at.z, by: one.by });
       // (l'hôte seul blesse)
       if (who && !world.mirror) {
-        hurt(world, who, one.by!, "torso", "R", one.force, emit, "burn");
+        const cause = wet(one.by) ? null : "burn";
+        hurt(world, who, one.by!, "torso", "R", one.force, emit, cause);
       }
     }
     one.live &&= one.age < SPIT.life;

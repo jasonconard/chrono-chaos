@@ -1,3 +1,4 @@
+import { createStunt } from "../sim/stunt";
 import { createStance } from "../sim/stance";
 import {
   armsClip,
@@ -107,9 +108,21 @@ describe("feralClip", () => {
     expect(feralClip("RunAim", "pepin")).toBe("Hop");
     expect(feralClip("Aim", "pepin")).toBe("Loom");
     const stunt = (perk: "wipe" | "leap") =>
-      stuntClip({ stunt: { perk, since: 0.2, wait: 0, done: false } });
+      stuntClip({ stunt: { ...createStunt(perk, 0), since: 0.2 } });
     expect(stunt("wipe")).toBe("Wipe");
     expect(stunt("leap")).toBe("Leap");
+  });
+
+  it("alourdit le kappa à sec, et laisse sonnée la femme au long cou", () => {
+    expect(feralClip("RunAim", "glouglou")).toBe("Waddle");
+    expect(feralClip("RunAim", "glouglou", true)).toBe("Droop");
+    expect(feralClip("RunAim", "etirette")).toBe("Glide");
+    const kappa = { ...createStunt("spout", 0), since: 0.2 };
+    expect(stuntClip({ stunt: kappa })).toBe("Spout");
+    expect(stuntClip({ stunt: { ...kappa, bow: true } })).toBe("Salut");
+    const neck = createStunt("stretch", 0);
+    expect(stuntClip({ stunt: { ...neck, since: 0.2 } })).toBe("Stretch");
+    expect(stuntClip({ stunt: { ...neck, daze: 0.2 } })).toBe("Daze");
   });
 
   it("fait traîner les zombies et débouler les mutants", () => {
@@ -124,7 +137,7 @@ describe("feralClip", () => {
 
   it("dans la horde, il joue le geste de son atout, et ses faux pas", () => {
     const stunt = (perk: "rush" | "acid" | "howl", since: number | null) =>
-      stuntClip({ stunt: { perk, since, wait: 0, done: false } });
+      stuntClip({ stunt: { ...createStunt(perk, 0), since } });
     expect(stunt("acid", 0.2)).toBe("Spit");
     expect(stunt("howl", 0.2)).toBe("Howl");
     // (elle se ramasse, puis court)

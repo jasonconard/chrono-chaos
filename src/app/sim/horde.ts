@@ -50,9 +50,18 @@ export const HORDE = {
   mutants: 3,
   /** Les parapluies : dès cette vague, un groupe de plus toutes les deux, coup sur coup (s) */
   trios: { from: 2, size: 3, most: 4, every: 0.3 },
-  health: { zombie: 100, mutant: 320, personne: 90, pepin: 45 },
+  /** Le kappa et la femme au long cou : un de plus toutes les `each` vagues */
+  kappas: { from: 3, each: 2, most: 4 },
+  necks: { from: 5, each: 3, most: 3 },
+  health: {
+    ...{ zombie: 100, mutant: 320, personne: 90, pepin: 45 },
+    ...{ glouglou: 420, etirette: 170 },
+  },
   /** En part de l'allure d'un contaminé ; un peu plus à chaque vague, jusqu'à `rush` */
-  pace: { zombie: 0.5, mutant: 0.8, personne: 0.4, pepin: 0.5 },
+  pace: {
+    ...{ zombie: 0.5, mutant: 0.8, personne: 0.4, pepin: 0.5 },
+    ...{ glouglou: 0.38, etirette: 0.46 },
+  },
   /** Sans visage, il accourt */
   bare: 0.8,
   hurry: 0.02,
@@ -60,9 +69,13 @@ export const HORDE = {
   /** Les griffes : leur portée (m), l'attente entre deux coups (s) */
   reach: 1.3,
   claw: 1.1,
-  damage: { zombie: 12, mutant: 24, personne: 12, pepin: 8 },
+  damage: {
+    ...{ zombie: 12, mutant: 24, personne: 12, pepin: 8 },
+    ...{ glouglou: 18, etirette: 10 },
+  },
   points: {
     ...{ zombie: 10, mutant: 50, personne: 10, pepin: 15 },
+    ...{ glouglou: 50, etirette: 40 },
     ...{ head: 5, wave: 25 },
   },
   /** Personne ne sort de terre aussi près du joueur (m) */
@@ -96,6 +109,7 @@ export type Due = Record<Breed, number>;
 
 export const noOne = (): Due => ({
   ...{ zombie: 0, mutant: 0, personne: 0, pepin: 0 },
+  ...{ glouglou: 0, etirette: 0 },
 });
 
 export interface Siege {
@@ -134,14 +148,38 @@ export const mutantsIn = (count: number): number => Math.floor(count / 4);
 /** Les cartes où la horde est faite de yōkai */
 const HAUNTED = new Set<unknown>(["karaoke"]);
 
+/** Les rares : un corps de plus chacun, sans plus de monde debout à la fois (`full`) */
+const RARE = ["glouglou", "etirette"] as const;
+const TROOP = 9;
+
 /** Un tiers de parapluies, un trio au moins si la place le permet ; la foule fait le reste */
 function yokaiTroop(count: number): readonly Persona[] {
+  const wide = count >= 6;
+  const rare: readonly CastId[] = wide ? RARE : [];
+  const total = wide ? Math.min(TROOP, count + rare.length) : count;
   const third = Math.floor(count / 3);
-  const small = count < 6 ? third : Math.max(HORDE.trios.size, third);
-  return Array.from({ length: count }, (_, i) => {
-    const cast = i < count - small ? "personne" : "pepin";
+  const small = wide ? Math.max(HORDE.trios.size, third) : third;
+  const crowd = total - small - rare.length;
+  return Array.from({ length: total }, (_, i) => {
+    const cast =
+      i < crowd
+        ? "personne"
+        : i < crowd + small
+          ? "pepin"
+          : rare.at(i - total)!;
     return { name: CAST[cast].name, cast };
   });
+}
+
+/** Autant de monde debout que la carte en supporte, quels que soient les corps prêts */
+function full({ fighters }: World): boolean {
+  let [standing, bodies] = [0, 0];
+  for (const who of fighters) {
+    const rare = RARE.some((one) => one === who.cast);
+    standing += who.feral && who.alive ? 1 : 0;
+    bodies += who.feral && !rare ? 1 : 0;
+  }
+  return standing >= bodies;
 }
 
 /**
@@ -313,14 +351,24 @@ function waveOf(
   const due = noOne();
   if (has("personne")) {
     due.pepin = has("pepin") ? Math.round(triosOf(wave) * more) * 3 : 0;
-    due.pepin = Math.min(due.pepin, total);
-    due.personne = total - due.pepin;
+    const { kappas, necks } = HORDE;
+    due.glouglou = has("glouglou") ? Math.round(some(kappas, wave) * more) : 0;
+    due.etirette = has("etirette") ? Math.round(some(necks, wave) * more) : 0;
+    const rare = due.glouglou + due.etirette;
+    due.pepin = Math.min(due.pepin, Math.max(0, total - rare));
+    due.personne = Math.max(0, total - due.pepin - rare);
   } else {
     due.mutant = has("mutant") ? Math.round(mutantsOf(wave) * more) : 0;
     due.zombie = total - due.mutant;
   }
   return due;
 }
+
+const some = (
+  { from, each, most }: { from: number; each: number; most: number },
+  wave: number,
+): number =>
+  wave < from ? 0 : Math.min(most, 1 + Math.floor((wave - from) / each));
 
 const triosOf = (wave: number): number => {
   const { from, most } = HORDE.trios;
@@ -353,6 +401,9 @@ function arrive(world: World, siege: Siege, emit: Emit): void {
   const { fighters } = world;
   const { due } = siege;
   const { size, every } = HORDE.trios;
+  if (full(world)) {
+    return;
+  }
   const free = (breed: Breed) =>
     fighters.find(
       (f) => f.feral && !f.alive && done(f) && breedOf(f) === breed,

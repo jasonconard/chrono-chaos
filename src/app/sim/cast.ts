@@ -102,14 +102,19 @@ export const CAST = {
   // (les yōkai de Karaoké-chō, voir YOKAI)
   personne: role("Monsieur Personne", "Folklore japonais", 0.13),
   pepin: role("Pépin", "Folklore japonais", 0.1, { size: 0.82, belly: 0.27 }),
+  glouglou: role("Maître Glouglou", "Folklore japonais", 0.13, {
+    ...{ size: 0.93, belly: 0.26 },
+  }),
+  etirette: role("Madame Étirette", "Folklore japonais", 0.17, { size: 0.98 }),
 } as const satisfies Record<string, Role>;
 
 export type CastId = keyof typeof CAST;
 
 /** Les yōkai de la horde de Karaoké-chō (horde.ts) */
-export type Yokai = "personne" | "pepin";
+export type Yokai = "personne" | "pepin" | "glouglou" | "etirette";
 export const YOKAI: Readonly<Partial<Record<CastId, Yokai>>> = {
   ...{ personne: "personne", pepin: "pepin" },
+  ...{ glouglou: "glouglou", etirette: "etirette" },
 };
 
 /** Tous, même ceux qu'on ne choisit pas */
@@ -129,6 +134,7 @@ export const UNDEAD: Readonly<Partial<Record<CastId, Undead>>> = {
 export type Breed = Undead | Yokai;
 export const BREEDS: readonly Breed[] = [
   ...(["zombie", "mutant", "personne", "pepin"] as const),
+  ...(["glouglou", "etirette"] as const),
 ];
 
 export const yokaiOf = ({

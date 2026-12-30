@@ -1,12 +1,13 @@
 import { CAST, Fighter } from "./fighter";
 import { figureOf, sizeOf } from "./look";
+import { neckOf } from "./neck";
 import { sunk } from "./perks";
 import { Hit, Ray, castRay } from "./ray";
 import type { Block } from "./room";
 import { spares } from "./score";
 import type { Target } from "./targets";
 import type { Rules } from "./world";
-import { Side, Zone, ZoneHit, rayZones } from "./zones";
+import { Side, Zone, ZoneHit, rayNeck, rayZones } from "./zones";
 
 export type ShotHit = Hit & {
   fighter: Fighter | null;
@@ -51,7 +52,9 @@ export function trace(
       low > 0
         ? { ...other.body, stance: { ...other.body.stance, drop: low } }
         : other.body;
-    const near = rayZones(seen, pose, CAST[other.cast], touch, size);
+    const near =
+      rayNeck(ray, neckOf(other), touch) ||
+      rayZones(seen, pose, CAST[other.cast], touch, size);
     if (near && touch.t * grown < (hit?.t ?? range)) {
       const { zone, side, nx, ny, nz } = touch;
       const t = touch.t * grown;

@@ -1,6 +1,6 @@
 import type { Fighter } from "./fighter";
 import { type HordeEvent, lineOf, restock } from "./horde";
-import { PERKS, type Perk, knock, topple } from "./perks";
+import { PERKS, type Perk, daze, drain, knock, topple } from "./perks";
 import type { WireEvent } from "./wire";
 import type { World } from "./world";
 
@@ -8,6 +8,7 @@ import type { World } from "./world";
 const PERK_LIST = Object.keys(PERKS) as readonly Perk[];
 const HORDE_NEWS = new Set<unknown>([
   ...["wave", "calm", "claw", "stunt", "howl", "spit", "stumble", "buffet"],
+  ...["bow", "drain", "nip", "daze"],
 ]);
 
 export const isHordeNews = (type: unknown): boolean => HORDE_NEWS.has(type);
@@ -34,6 +35,15 @@ export function packHorde(event: HordeEvent): WireEvent | null {
     case "buffet": {
       const { by, who, dx, dz } = event;
       return ["buffet", by.id, who.id, ...[dx, dz].map(round)];
+    }
+    case "bow":
+      return ["bow", event.by.id];
+    case "drain":
+    case "daze":
+      return [event.type, event.who.id];
+    case "nip": {
+      const { x, y, z } = event.to;
+      return ["nip", event.by.id, [x, y, z].map(round)];
     }
     case "splat":
     case "behead":
@@ -84,8 +94,44 @@ function act(
       if (!one.stunt) {
         return null;
       }
-      Object.assign(one.stunt, { since: 0, done: false });
+      Object.assign(one.stunt, { since: 0, done: false, to: null });
       return { type, by: one, perk: one.stunt.perk };
+    case "bow":
+      if (one.stunt?.perk !== "spout") {
+        return null;
+      }
+      Object.assign(one.stunt, { since: 0, bow: true });
+      return { type, by: one };
+    case "drain":
+      if (one.stunt?.perk !== "spout") {
+        return null;
+      }
+      drain(one);
+      return { type, who: one };
+    case "nip": {
+      if (one.stunt?.perk !== "stretch") {
+        return null;
+      }
+      if (!Array.isArray(b) || b.length !== 3 || !b.every(isNumber)) {
+        return null;
+      }
+      const [x, y, z] = b;
+      const to = { x: x!, y: y!, z: z! };
+      // (jamais plus loin que son cou)
+      const { body } = one;
+      const far = Math.hypot(to.x - body.x, to.z - body.z);
+      if (far > PERKS.stretch.far + 2) {
+        return null;
+      }
+      one.stunt.to = to;
+      return { type, by: one, to };
+    }
+    case "daze":
+      if (one.stunt?.perk !== "stretch") {
+        return null;
+      }
+      daze(one);
+      return { type, who: one };
     case "howl":
       return { type, by: one };
     case "claw":

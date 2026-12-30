@@ -20,6 +20,8 @@ import { useBoost } from "./boosts";
 import { useKit } from "./kits";
 import { lay, take } from "./pickups";
 import { fetched, plant } from "./quiver";
+import { neckOf } from "./neck";
+import { PERKS } from "./perks";
 import type { Mode } from "./stance";
 import { damageAt, flightOf, heft } from "./weapon";
 import {
@@ -254,7 +256,9 @@ function claimHit(
   const { x, y, z, stance } = who.body;
   const gap = Math.hypot(hit.x - x - stance.leanX, hit.z - z - stance.leanZ);
   const up = hit.y - y;
-  if (gap < DOUBT && up > -DOUBT && up < DOUBT + 1.8) {
+  // (un cou étiré se touche loin de son corps)
+  const far = neckOf(who) ? PERKS.stretch.far : 0;
+  if (gap < DOUBT + far && up > -DOUBT && up < DOUBT + 1.8 + far / 3) {
     hurt(world, who, by, hit.zone, hit.side, damage, emit);
   }
 }
@@ -423,6 +427,10 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "splat":
     case "stumble":
     case "buffet":
+    case "bow":
+    case "drain":
+    case "nip":
+    case "daze":
       return packHorde(event);
     case "crash":
     case "slam":

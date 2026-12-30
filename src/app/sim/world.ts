@@ -121,7 +121,7 @@ import {
 import { type Handicap, balance } from "./handicap";
 import { Kit, absorb, createKits, reachesKit, useKit } from "./kits";
 import type { Level } from "./level";
-import { dashOf, topple, topples } from "./perks";
+import { dashOf, guard, steady, sting, topple, topples } from "./perks";
 import type { Nav } from "./nav";
 import { navIn } from "./nav-in";
 import { MOVE, MoveInput, Player, eyeOf, heftIn, stepPlayer } from "./player";
@@ -1157,7 +1157,8 @@ export function hurt(
   const frail = who.sick ? QUEST.frail : 1;
   const rage = has(by, "force") && who !== by && !cause ? BOOST.force : 1;
   const might = by.strength * balance(who, by);
-  const force = damage * might * rage * frail * ZONES[zone].damage;
+  const hide = guard(who, by, zone);
+  const force = damage * might * rage * frail * hide * ZONES[zone].damage;
   // (ni le Colosse ni le protégé ne tombent d'un seul coup)
   const lethal =
     world.rules.lethal && !who.giant && !who.vip && cause !== "cat";
@@ -1173,6 +1174,9 @@ export function hurt(
   }
   const cat = cause === "cat" ? { cat: true } : {};
   emit({ type: "hurt", who, by, zone, side, dead, crush, burn, ...cat });
+  if (!dead && !cause) {
+    sting(who, zone, emit);
+  }
   if (who.headless) {
     emit({ type: "behead", who, by });
   }
@@ -1247,7 +1251,13 @@ export function wound(
     who.deaths++;
     // (se faire sauter soi-même ne rapporte rien, abattre un allié non plus)
     by.kills += by === who || allied(by, who) ? 0 : 1;
-  } else if (shaken && !who.human && !unshaken(who) && !who.gag?.fall) {
+  } else if (
+    shaken &&
+    !who.human &&
+    !unshaken(who) &&
+    !steady(who, zone) &&
+    !who.gag?.fall
+  ) {
     const x = who.body.x - by.body.x;
     const z = who.body.z - by.body.z;
     const gap = Math.hypot(x, z) || 1;

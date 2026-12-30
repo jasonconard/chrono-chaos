@@ -9,6 +9,8 @@ const WARNING: Readonly<Record<Perk, string>> = {
   brute: "Leurs griffes projettent",
   wipe: "Tirez avant qu'ils s'essuient le visage",
   leap: "Les parapluies bondissent",
+  spout: "Le kappa crache de l'eau",
+  stretch: "Visez le cou quand il s'allonge",
 };
 
 /** L'annonce d'une vague : par où elle vient, et ce qu'elle a de nouveau */

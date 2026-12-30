@@ -220,4 +220,14 @@ export const GROANS = {
     gag: [139.3539, 1.66],
     cri: [141.1339, 1.66],
   },
+  glouglou: {
+    rale: [142.9139, 1.46],
+    gag: [144.4939, 1.66],
+    cri: [146.2739, 1.66],
+  },
+  etirette: {
+    rale: [148.0539, 1.66],
+    gag: [149.8339, 1.66],
+    cri: [151.6139, 1.76],
+  },
 } as const satisfies Record<string, Groan>;

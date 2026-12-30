@@ -43,6 +43,7 @@ import { HandsView } from "../render/hands-view";
 import { BeamsView } from "../render/beams-view";
 import { PebblesView } from "../render/pebbles-view";
 import { waveLine } from "./horde-news";
+import { wet } from "../sim/perks";
 import { ACID, AcidView } from "../render/acid-view";
 import { type GroanKind, GroanPace, throatOf } from "../audio/groans";
 import { PLASMA, PlasmaView, isPlasma } from "../render/plasma-view";
@@ -625,7 +626,19 @@ export class Shooting {
           this.say("Un chat furieux ! Glissez pour le décrocher");
         }
         return;
+      case "bow":
+        return this.groan(event.by, "rale");
+      case "drain":
+        return this.slosh(event.who);
+      case "nip":
+        return this.from(event.by, "whoosh", 1.2);
+      case "daze":
+        this.groan(event.who, "gag");
+        return this.from(event.who, "gag-head", 0.8);
       case "splat":
+        if (wet(event.by)) {
+          return this.drip(event.x, event.y, event.z, true);
+        }
         this.effects.splat(event, ACID);
         this.effects.splat(event, ACID);
         return this.at(event, "fizz", 0.8);
@@ -1394,6 +1407,14 @@ export class Shooting {
       }
     }
   }
+
+  /** La coupelle du kappa se renverse : une gerbe, puis il se plaint */
+  private slosh(who: Fighter): void {
+    const { x, y, z } = this.troupe.of(who)?.headAt(this.spout) ?? who.body;
+    this.drip(x, y + 0.1, z, true);
+    this.groan(who, "gag");
+  }
+  private readonly spout = new Vector3();
 
   private drip(x: number, y: number, z: number, hard = false): void {
     this.effects.splash(x, y, z, hard);
