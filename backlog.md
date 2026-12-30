@@ -6,7 +6,7 @@ Ce qui reste à faire ou à essayer. Ce qui est terminé passe dans [l'historiqu
 
 | Sujet | Détail |
 | --- | --- |
-| Horde des yōkai, à Karaoké-chō | Cadrage validé le 30 décembre 2026 ([plan](docs/plans/2026-12-30-horde-yokai.md)). Étape 5 codée : les talismans, en ligne aussi ; **à valider en jeu, avec leurs sons, et à deux appareils**. La fluidité reste à mesurer sur le téléphone. Suite : les yōkai jouables et au créateur, puis deux yōkai plus forts dès la vague 8, choisis : Dame Rancune (onryō au masque de Hannya) et une femme-araignée |
+| Horde des yōkai, à Karaoké-chō | Cadrage validé le 30 décembre 2026 ([plan](docs/plans/2026-12-30-horde-yokai.md)). Étape 5 codée : les talismans, en ligne aussi ; **à valider en jeu, avec leurs sons, et à deux appareils**. La fluidité reste à mesurer sur le téléphone. Suite : les yōkai jouables et au créateur, puis deux yōkai plus forts dès la vague 8, choisis : Dame Rancune (onryō au masque de Hannya) et une femme-araignée, « Veuve Filandre » ; **leurs modèles sont faits, à valider sur images** |
 
 ## À décider
 

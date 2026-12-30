@@ -89,7 +89,7 @@ Le corps à une jambe du parapluie n'est pas au créateur : seules ses pièces l
 2. [x] **L'employé et le parapluie** (codés le 30 décembre 2026) : ils remplacent les morts-vivants à Karaoké-chō. L'employé s'arrête 1,5 s pour s'essuyer ; touché avant la fin, il recommence. Le parapluie se replie 0,6 s puis bondit droit devant, par trios. Sa langue a ses propres os et bouge en direct (`src/app/render/tongue.ts`). Vaincus, ils partent en encre et en papiers. Gestes : `design/roster/yokai.py` ; règles : `sim/perks.ts` et `sim/horde.ts`. Ils ne se choisissent pas encore (étape 6). Une vague de sept devant soi : 69 appels de dessin, 286 000 triangles au pire.
 3. [x] **Le kappa et la femme au long cou** (codés le 30 décembre 2026). Maître Glouglou arrive à la vague 3, un de plus toutes les deux vagues, quatre au plus : 420 points de vie, protégé dans le dos par sa carapace, il crache de l'eau en cloche. Touché à la tête, ou salué (accroupi face à lui 0,7 s, à moins de 8 m), il perd son eau : il ne crache plus, ralentit et encaisse deux fois plus. Madame Étirette arrive à la vague 5, trois au plus : son cou se dresse 0,85 s, file là où l'on se tient jusqu'à 5,2 m, mord une fois et rentre. Il passe par-dessus un abri bas, pas à travers un mur. Une balle dans le cou la sonne 2 s. Une seule courbe (`sim/neck.ts`) sert aux tirs, à la morsure et à l'image (`render/long-neck.ts`). Les deux ont chacun leur corps en plus dans la troupe, sans plus de monde debout à la fois. Neuf yōkai devant soi : 62 appels de dessin, 261 000 triangles.
 4. [x] **Le quartier bascule** (validé le 30 décembre 2026). Vague 3 : des néons grésillent, une brume monte au ras du sol. Vague 5 : les lanternes rougissent et vingt enseignes et écrans disent autre chose. Vague 8 : seules les lanternes et quelques néons tiennent, sous une lune rouge. Au repos, la moitié du courant revient. Une règle unique, testée, relie la vague à tout le reste (`src/app/render/omen.ts`). Dans le noir, les combattants gardent leur lumière et prennent un liseré de lune, plus fort de loin. Aucun appel de dessin ni triangle de plus ; seul le calcul par pixel augmente : **fluidité à mesurer sur le téléphone**. Hors de la Horde, le quartier est dessiné exactement comme avant.
-5. [ ] **Les talismans**, en ligne aussi (codés le 30 décembre 2026, à valider en jeu). Huit emplacements au premier étage, quatre de chaque côté de l'avenue : l'arrivée de l'escalier, la passerelle entre immeubles et deux portes de secours (`WARDS`, `src/app/sim/karaoke-fittings.ts`). Un talisman apparaît au premier répit, puis à chaque suivant s'il n'en reste pas un par terre ; il se voit sur le radar. Règles : `src/app/sim/wards.ts`. Le refus ne regarde pas où sont les joueurs : aucun endroit ne doit être coupé des arrivées de la rue, sinon il suffirait d'y entrer ensuite. Les griffes ne passent pas, le long cou et l'eau du kappa si. À l'écran (`render/wards-view.ts`) : le papier se consume de bas en haut, et un voile de lumière baisse avec lui ; cinq appels de dessin de plus au pire.
+5. [ ] **Les talismans**, en ligne aussi (codés le 30 décembre 2026, à valider en jeu). Huit emplacements au premier étage, quatre de chaque côté de l'avenue : l'arrivée de l'escalier, la passerelle entre immeubles et deux portes de secours (`WARDS`, `src/app/sim/karaoke-fittings.ts`). Un talisman apparaît au premier répit, puis à chaque suivant s'il n'en reste pas un par terre ; il se voit sur le radar. Règles : `src/app/sim/wards.ts`. Un yōkai qui sort du sol à l'étage ne pend plus au plafond du dessous (`Stains.emerge`). Le refus ne regarde pas où sont les joueurs : aucun endroit ne doit être coupé des arrivées de la rue, sinon il suffirait d'y entrer ensuite. Les griffes ne passent pas, le long cou et l'eau du kappa si. À l'écran (`render/wards-view.ts`) : le papier se consume de bas en haut, et un voile de lumière baisse avec lui ; cinq appels de dessin de plus au pire.
 6. [ ] **Jouables et au créateur**, une épreuve de ligue, documentation.
 7. [ ] **Deux yōkai plus forts, dès la vague 8** : Dame Rancune et la femme-araignée (voir plus bas).
 
@@ -112,8 +112,19 @@ Demandés et choisis le 30 décembre 2026. À modéliser et valider sur images a
 - Parade : tirer sur la flaque de cheveux la fait sortir sonnée ; le masque encaisse alors double. Un passage fermé par un talisman l'arrête aussi.
 - Une à la fois, deux dès la vague 12.
 
-**La femme-araignée** (jorōgumo ; idée choisie, chiffres et nom à fixer)
+Modèle fait le 30 décembre 2026 (`design/roster/chars/rancune.py`), **à valider sur images**. Kimono ivoire à lys araignées, la fleur des morts, l'ourlet trempé d'encre. La forme « Fendu » retire l'éclat du masque et sa corne : dessous, le noir et un œil rouge. Les longues mèches suivent la tête, le dos et le bassin ; des os à elles sont possibles si elles restent raides en jeu.
 
-- Elle marche sur les façades et les plafonds, tire des fils qui ralentissent, puis se laisse tomber.
-- Il faut lui donner une annonce, un son et une parade, comme aux autres.
+**La femme-araignée** (jorōgumo), nom proposé : **« Veuve Filandre »**
+
+Modèle fait le 30 décembre 2026 (`design/roster/chars/filandre.py`), **à valider sur images**. De face, une dame en kimono noir ; de dos, le nœud de sa ceinture est son abdomen. Six pattes et deux bras. La forme « Eveil » ouvre six yeux de plus et sort les crochets. Les articulations des pattes sont gardées sur l'objet (`pattes`), pour leur donner des os et les poser en direct sur les murs.
+
+Le jeu proposé, **à valider** :
+
+- Elle marche sur les façades et les plafonds, et ne descend que pour attaquer.
+- Fil : ses yeux s'ouvrent 0,7 s, l'abdomen se lève, la soie crisse. Touché, on marche deux fois moins vite pendant 2,5 s ; un coup de corps à corps coupe le fil.
+- Chute : elle se suspend au-dessus de vous, son ombre grandit au sol 0,9 s, puis elle tombe.
+- Parade : tirer sur le fil qui la tient. Elle s'écrase sur le dos, sonnée 2,5 s, et son ventre rouge encaisse double.
+- Son : des petits pas secs au-dessus de la tête, qui disent où elle est.
+- Un talisman ferme aussi son passage, mais pas les façades.
+- 520 points de vie. Elle alterne avec Dame Rancune dès la vague 8 ; les deux ensemble dès la vague 12.
 - Risque principal : les chemins ne connaissent que les sols (`Nav`). Il faudra des trajets de murs prévus sur la carte.
