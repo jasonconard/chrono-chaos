@@ -55,7 +55,7 @@ Retenu : **les liaisons appartiennent au groupe**, du premier salon au départ d
 ## Une soirée de plus d'une heure
 
 - **Le code** : le serveur oublie un salon au bout d'une heure, ou la liaison lâche. L'hôte le rouvre seul, avec le même code, et réessaie de plus en plus lentement (3 s, puis jusqu'à 30 s). Ceux qui sont déjà reliés ne voient rien.
-- **Le relais** : à l'expiration des identifiants, Cloudflare coupe la liaison relayée peu après ([sa FAQ](https://developers.cloudflare.com/realtime/turn/faq/)). Ils peuvent durer 48 h au plus. `TTL` passe d'une à douze heures dans `tools/worker/worker.js` : **à mettre en ligne, avec l'accord de l'utilisateur**. Tant que ce n'est pas fait, un joueur relié par le relais est coupé au bout d'une heure ; il peut revenir avec le même code.
+- **Le relais** : à l'expiration des identifiants, Cloudflare coupe la liaison relayée peu après ([sa FAQ](https://developers.cloudflare.com/realtime/turn/faq/)). Ils peuvent durer 48 h au plus. `TTL` est passé d'une à douze heures dans `tools/worker/worker.js`, en ligne depuis le 30 décembre 2026. Une partie consomme environ 0,08 Go par heure et par invité, quand elle passe par le relais ; les 1 000 premiers Go sont gratuits.
 - L'hôte demande des identifiants neufs pour chaque arrivée.
 - Un joueur qui revient après une coupure reprend sa place et son camp : son ancienne liaison est fermée, il ne compte pas deux fois.
 
@@ -63,7 +63,7 @@ Retenu : **les liaisons appartiennent au groupe**, du premier salon au départ d
 
 - [x] **0. Maquettes** : validées pour le téléphone le 30 décembre 2026 ; quatre écrans d'ordinateur ajoutés (`design/mobile-arcade-fps.pen`, page « Chrono Chaos, groupe en ligne »).
 - [x] **1. Retour au salon et nouvelle partie**, depuis les scores et la pause (30 décembre 2026). Le code reste ouvert pendant la partie, se rouvre seul si le serveur lâche, et un retardataire attend déjà au salon ; quatre joueurs au plus. Essayé à deux puis à quatre dans un navigateur, pas encore sur deux appareils.
-- [x] **2. Code durable et retardataires** (30 décembre 2026) : le temps qui reste s'affiche au salon. Essayé à trois dans un navigateur, tous par le relais, serveur des codes coupé exprès. Reste la mise en ligne du Worker, puis une vraie soirée de plus d'une heure.
+- [x] **2. Code durable et retardataires** (30 décembre 2026) : le temps qui reste s'affiche au salon. Essayé à trois dans un navigateur, tous par le relais, serveur des codes coupé exprès. Reste une vraie soirée de plus d'une heure.
 - [ ] **3. Envies des invités.**
 
 ## Hors du chantier
