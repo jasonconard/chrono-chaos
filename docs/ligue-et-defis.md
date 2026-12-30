@@ -132,7 +132,7 @@ Dans un match, le bronze demande de gagner, l'argent et l'or de gagner avec cett
 | Une balle, et une seule     | gagner              | 2 points d'avance | 4      |
 | Des fourmis dans les jambes | gagner              | 2 points d'avance | 5      |
 | Les mains moites            | gagner              | 2 points d'avance | 5      |
-| Tout doux                   | gagner              | 2 points d'avance | 5      |
+| Tout doux                   | gagner              | 2 points d'avance | 4      |
 
 Comment ils ont été réglés : un bot prend la place du joueur, à plusieurs niveaux (débutant, moyen, bon, expert), cinq à huit parties par épreuve. Il sait où sont les objets et par où passer, ce qu'un joueur doit apprendre : les défis ont donc une marge.
 

@@ -335,7 +335,7 @@ const TWIST: readonly Trial[] = [
     line: "Ils ont des fusils. Vous avez des peluches.",
     rules: { ...imposed("solo"), bots: 5, goal: 10, time: 300 },
     ...{ set: ["nine", "uzi", "katana"], foes: NIGHT },
-    ...{ twists: { only: "plush" }, ...win("lead", 0, 2, 5, 8) },
+    ...{ twists: { only: "plush" }, ...win("lead", 0, 2, 4, 7) },
     reward: piece("tenue-peluche", "Costume de mascotte"),
   },
 ];
