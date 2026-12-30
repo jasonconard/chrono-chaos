@@ -55,7 +55,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
-| Multijoueur | Des bugs et des soucis d'expérience vus en jouant à plusieurs le 30 décembre 2026. À cadrer ensemble avant de changer quoi que ce soit : qui hébergeait, quel appareil, quel mode, ce qui s'est passé |
+| Multijoueur | Enchaîner les parties sans refaire de salon : cadré le 30 décembre 2026, maquettes en cours ([plan](docs/plans/2026-12-30-groupe-en-ligne.md)). Reste à décrire : les bugs vus à plusieurs le 30 décembre 2026 (qui hébergeait, quel appareil, quel mode) |
 
 ## Petits défauts
 
