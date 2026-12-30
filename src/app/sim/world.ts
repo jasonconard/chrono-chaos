@@ -134,6 +134,8 @@ import {
   wardAt,
   wardGuards,
 } from "./wards";
+import { WEAVE } from "./stunt";
+import { Web } from "./web";
 import { MOVE, MoveInput, Player, eyeOf, heftIn, stepPlayer } from "./player";
 import { Pickup, createLoot, drop, reaches, stepPickup, take } from "./pickups";
 import {
@@ -293,6 +295,8 @@ export interface World {
   readonly siege: Siege | null;
   /** Les talismans de la horde ; nuls ailleurs */
   readonly wards: Wards | null;
+  /** Les murs et les plafonds où court Veuve Filandre ; nul si elle n'est pas là */
+  readonly web: Web | null;
   /** Réutilisées sans fin */
   readonly arrows: readonly Arrow[];
   /** Cibles abattues */
@@ -600,6 +604,9 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
   let paths: Nav | null = null;
   const wards = createWards({ room, rules });
   const nav = () => (paths ??= navIn(room, works, wardGuards(wards)));
+  // (seulement quand elle est de la partie)
+  const webbed =
+    rules.mode === "horde" && fighters.some(({ cast }) => cast === "filandre");
   const props = createProps([
     ...(room.props ?? []),
     ...extrasOf(plan, room.blocks),
@@ -644,6 +651,7 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
     escort: createEscort(rules, fighters),
     siege: createSiege(rules.mode),
     wards,
+    web: webbed ? new Web(room.blocks, wardGuards(wards)) : null,
     targets: plan
       ? cardsOf(plan, nav(), room.blocks)
       : versus
@@ -819,12 +827,14 @@ export function stepWorld(
     if (has(fighter, "speed")) {
       fighter.body.pace *= BOOST.speed;
     }
+    fighter.body.pace *= fighter.snared > 0 ? WEAVE.slow : 1;
     fighter.body.laden = fighter.giant || loaded(world, fighter);
     hamper(fighter.body);
     if (world.reign && fighter.alive) {
       stretch(fighter.body, fighter.giant, room.blocks, dt);
     }
-    if (!fighter.remote) {
+    // (elle a ses propres pas : widow.ts)
+    if (!fighter.remote && fighter.stunt?.perk !== "web") {
       act(world, fighter, fighter === me ? input : null, dt, emit);
     }
   }
@@ -1062,6 +1072,8 @@ function act(
   const event = stepWeapon(weapon, fire, reload, dt * haste);
   if (event === "shot") {
     fighter.noise = 0;
+    // (un coup de lame coupe la soie)
+    fighter.snared = weapon.def.melee ? 0 : fighter.snared;
   }
   if (event === "shot" && flightOf(weapon.def, 1)) {
     loose(world, fighter, sightOf(fighter), weapon.power, emit);
@@ -1357,7 +1369,8 @@ function keepApart(
       const x = b.body.x - a.body.x;
       const z = b.body.z - a.body.z;
       const gap = Math.hypot(x, z);
-      const level = Math.abs(a.body.y - b.body.y) < 1.7;
+      const flat = [a, b].every(({ body: { up } }) => !up || up.y > 0.9);
+      const level = flat && Math.abs(a.body.y - b.body.y) < 1.7;
       if (a.alive && b.alive && level && gap < FIGHT.gap && gap > 1e-6) {
         // (celui qu'un autre appareil déplace n'est pas poussé d'ici)
         const push = (FIGHT.gap - gap) / gap;

@@ -8,7 +8,7 @@ import type { Scenery } from "./ambience";
 import { STEPS, type Tread } from "./steps-bank";
 import { SCENERY } from "./scenery";
 import { CryPace } from "./cry-pace";
-import { BREATHS, Clip, EFFECTS, RELOAD, WHIZZES } from "./bank";
+import { BREATHS, Clip, EFFECTS, RELOAD, WHIZZES, GROANS } from "./bank";
 import { voiceOf } from "./voices";
 import { type GroanKind, type Throat, groanOf } from "./groans";
 import { REACTION_SOUNDS, type ReactionSound } from "./reaction-sounds";
@@ -129,7 +129,7 @@ const MADE: Readonly<Record<Made, readonly Part[]>> = {
 /** Force de chaque voix de mort-vivant : on doit les entendre venir sous les tirs */
 const GROAN: Readonly<Record<GroanKind, number>> = {
   ...{ rale: 0.5, gag: 0.5, cri: 0.65 },
-  ...{ sanglot: 0.65, masque: 0.7 },
+  ...{ sanglot: 0.65, masque: 0.7, chute: 0.75 },
 };
 
 export type SoundName = Simple | Made | `gag-${Zone}` | `fall-${Zone}`;
@@ -374,6 +374,17 @@ export class Sounds {
     const source = this.clip(groanOf(throat, kind), GROAN[kind]);
     this.shouts.set(who, { index: -1, source });
   }
+
+  /** Les ongles de Veuve Filandre ; ils ne coupent pas sa voix */
+  nails(volume: number, pan: number): void {
+    if (this.route(volume, pan)) {
+      const { pas1, pas2, pas3 } = GROANS.filandre;
+      const takes = [pas1, pas2, pas3];
+      this.nail = other(takes.length, this.nail, Math.random);
+      this.clip(takes[this.nail]!, 0.5);
+    }
+  }
+  private nail = -1;
 
   /** Un pied posé ; `rate` : plus grave pour un colosse, plus vif pour un petit */
   tread(kind: Tread, volume: number, pan: number, rate = 1): void {

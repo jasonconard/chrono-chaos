@@ -91,7 +91,7 @@ Le corps à une jambe du parapluie n'est pas au créateur : seules ses pièces l
 4. [x] **Le quartier bascule** (validé le 30 décembre 2026). Vague 3 : des néons grésillent, une brume monte au ras du sol. Vague 5 : les lanternes rougissent et vingt enseignes et écrans disent autre chose. Vague 8 : seules les lanternes et quelques néons tiennent, sous une lune rouge. Au repos, la moitié du courant revient. Une règle unique, testée, relie la vague à tout le reste (`src/app/render/omen.ts`). Dans le noir, les combattants gardent leur lumière et prennent un liseré de lune, plus fort de loin. Aucun appel de dessin ni triangle de plus ; seul le calcul par pixel augmente : **fluidité à mesurer sur le téléphone**. Hors de la Horde, le quartier est dessiné exactement comme avant.
 5. [ ] **Les talismans**, en ligne aussi (codés le 30 décembre 2026, à valider en jeu). Huit emplacements au premier étage, quatre de chaque côté de l'avenue : l'arrivée de l'escalier, la passerelle entre immeubles et deux portes de secours (`WARDS`, `src/app/sim/karaoke-fittings.ts`). Un talisman apparaît au premier répit, puis à chaque suivant s'il n'en reste pas un par terre ; il se voit sur le radar. Règles : `src/app/sim/wards.ts`. Un yōkai qui sort du sol à l'étage ne pend plus au plafond du dessous (`Stains.emerge`). Le refus ne regarde pas où sont les joueurs : aucun endroit ne doit être coupé des arrivées de la rue, sinon il suffirait d'y entrer ensuite. Les griffes ne passent pas, le long cou et l'eau du kappa si. À l'écran (`render/wards-view.ts`) : le papier se consume de bas en haut, et un voile de lumière baisse avec lui ; cinq appels de dessin de plus au pire.
 6. [ ] **Jouables et au créateur**, une épreuve de ligue, documentation.
-7. [ ] **Deux yōkai plus forts, dès la vague 8** : Dame Rancune et la femme-araignée (voir plus bas).
+7. [ ] **Deux yōkai plus forts, dès la vague 8** : Dame Rancune et Veuve Filandre (voir plus bas). Les deux sont codées ; à juger en jouant.
 
 Les personnages se valident sur images avant d'entrer dans le jeu, et les sons à l'oreille. Sons synthétiques : aucun crédit dépensé sans demander.
 
@@ -130,5 +130,5 @@ Le jeu, validé le 30 décembre 2026 :
 - Parade : tirer sur le fil qui la tient. Elle s'écrase sur le dos, sonnée 2,5 s, et son ventre rouge encaisse double.
 - Son : des petits pas secs au-dessus de la tête, qui disent où elle est.
 - Un talisman ferme aussi son passage, mais pas les façades.
-- 520 points de vie. Elle alterne avec Dame Rancune dès la vague 8 ; les deux ensemble dès la vague 12.
+- 520 points de vie. Elle alterne avec Dame Rancune dès la vague 8 (Rancune à la 8 et à la 10, elle à la 9 et à la 11) ; les deux ensemble dès la vague 12.
 - Risque principal : les chemins ne connaissent que les sols (`Nav`). Il faudra des trajets de murs prévus sur la carte.

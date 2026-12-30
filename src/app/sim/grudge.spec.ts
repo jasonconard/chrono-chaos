@@ -184,7 +184,7 @@ describe("Dame Rancune", () => {
     expect(gloomAt(world.fighters, { x: 25, z: 25 })).toBe(0);
   });
 
-  it("vient à la vague 8, seule, puis à deux dès la 12", () => {
+  it("vient une vague sur deux dès la 8, puis à deux dès la 12", () => {
     const casts = troopsOf(9, [], "karaoke").map(({ cast }) => cast);
     expect(casts.filter((one) => one === "rancune")).toHaveLength(2);
     const world = createWorld(KARAOKE, {
@@ -201,6 +201,6 @@ describe("Dame Rancune", () => {
       });
       return seen;
     };
-    expect([5, 7, 8, 11, 12, 20].map(due)).toEqual([0, 0, 1, 1, 2, 2]);
+    expect([5, 7, 8, 11, 12, 20].map(due)).toEqual([0, 0, 1, 0, 2, 2]);
   });
 });

@@ -104,13 +104,14 @@ describe("la troupe des yōkai", () => {
     expect(casts.filter((one) => one === "glouglou")).toHaveLength(1);
     expect(casts.filter((one) => one === "etirette")).toHaveLength(1);
     expect(casts.filter((one) => one === "rancune")).toHaveLength(2);
+    expect(casts.filter((one) => one === "filandre")).toHaveLength(1);
     expect(troopsOf(9, [], "manor").some(({ cast }) => cast in YOKAI)).toBe(
       false,
     );
     // (même à sept, de quoi faire un groupe entier)
     const seven = troopsOf(7, [], "karaoke").map(({ cast }) => cast);
     expect(seven.filter((one) => one === "pepin")).toHaveLength(3);
-    expect(seven).toHaveLength(11);
+    expect(seven).toHaveLength(12);
     expect(troopsOf(9)).toEqual(troopsOf(9, [], "manor"));
   });
 
@@ -386,5 +387,19 @@ describe("Madame Étirette", () => {
     hit("torso");
     go(0.05);
     expect(foe.stunt!.since).not.toBeNull();
+  });
+});
+
+describe("les deux plus fortes", () => {
+  it("se relaient dès la vague 8, puis viennent ensemble dès la 12", () => {
+    const all = waves(13);
+    const [rancune, filandre] = (["rancune", "filandre"] as const).map((one) =>
+      all.map((wave) => wave.filter(({ cast }) => cast === one).length > 0),
+    ) as [boolean[], boolean[]];
+    const from8 = (list: boolean[]) => list.slice(7);
+    expect(rancune.slice(0, 7)).not.toContain(true);
+    expect(filandre.slice(0, 7)).not.toContain(true);
+    expect(from8(rancune)).toEqual([true, false, true, false, true, true]);
+    expect(from8(filandre)).toEqual([false, true, false, true, true, true]);
   });
 });

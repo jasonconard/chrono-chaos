@@ -14,6 +14,7 @@ const WARNING: Readonly<Record<Perk, string>> = {
   spout: "Le kappa crache de l'eau",
   stretch: "Visez le cou quand il s'allonge",
   sink: "Tirez dans la flaque de cheveux",
+  web: "Levez les yeux, tirez sur son fil",
 };
 
 /** Ce qui arrive à un talisman, pour le joueur de cet écran ; nul : rien à dire */

@@ -33,6 +33,9 @@ import { LongNeck } from "./long-neck";
 import { type Severed, sever } from "./severed";
 import { Stains } from "./stains";
 import { Tresses } from "./tresses";
+import { Fingers, type Knack } from "./fingers";
+import { WEAVE, plungeOf } from "../sim/widow";
+import { turnOf } from "../sim/surface";
 
 /** Un mort-vivant sort de terre : d'aussi bas (m) */
 const BURIED = 1.9;
@@ -44,12 +47,14 @@ const PACE: Readonly<Record<string, number>> = {
   // (design/roster/yokai.py)
   ...{ Walk: 1.9, Rush: 5.2, Hop: 2.6 },
   ...{ Waddle: 1.8, Droop: 1.1, Glide: 2.2, Drift: 4.2 },
+  Crawl: 4.4,
 };
 /** Leur démarche (design/roster/morts.py) ; les jambes des zombies : « patte » ou « macabre » (gaits.ts) */
 const GAIT: Readonly<Record<Breed, string>> = {
   ...{ zombie: "Shamble", mutant: "Lurch" },
   ...{ personne: "Walk", pepin: "Hop" },
   ...{ glouglou: "Waddle", etirette: "Glide", rancune: "Drift" },
+  filandre: "Crawl",
 };
 /** Son visage effacé, ou sa coupelle vide */
 const worn = (who: Fighter): boolean => bareOf(who) || !!who.stunt?.dry;
@@ -124,7 +129,11 @@ export function legsClip(
 export const stuntClip = (who: Pick<Fighter, "stunt">): string | null => {
   const { stunt } = who;
   if (stunt && stunt.daze !== null) {
-    return stunt.perk === "sink" ? "Reel" : "Daze";
+    return stunt.perk === "sink"
+      ? "Reel"
+      : stunt.perk === "web"
+        ? "Flop"
+        : "Daze";
   }
   if (stunt && stunt.crack !== null) {
     return "Crack";
@@ -135,8 +144,44 @@ export const stuntClip = (who: Pick<Fighter, "stunt">): string | null => {
   if (stunt.perk === "sink") {
     return phaseOf(who) === "surge" ? "Surge" : "Sob";
   }
+  if (stunt.perk === "web") {
+    // (elle se balance d'abord jusqu'au-dessus de sa proie)
+    return stunt.trick !== "drop"
+      ? "Weave"
+      : plungeOf(who) === "swing"
+        ? null
+        : "Plunge";
+  }
   return stunt.bow ? "Salut" : (STUNTS[stunt.perk] ?? "Howl");
 };
+/** Le geste où ses doigts ont un rôle, et depuis quand (s) */
+export function knackOf(
+  who: Pick<Fighter, "stunt" | "since" | "alive">,
+  /** Ce qu'il reste de son coup de griffes (s) */
+  swing: number,
+): readonly [Knack | null, number] {
+  const { stunt, since, alive } = who;
+  if (!alive || !stunt) {
+    return [null, 0];
+  }
+  if (since < HORDE.rise) {
+    return ["Rise", since];
+  }
+  if (stunt.daze !== null) {
+    return ["Flop", stunt.daze];
+  }
+  if (stunt.since !== null) {
+    return stunt.trick === "drop"
+      ? ["Plunge", Math.max(0, stunt.since - WEAVE.drop.swing)]
+      : ["Weave", stunt.since];
+  }
+  return swing > 0 ? ["Claw", CLAW - swing] : [null, 0];
+}
+/** Tous ses yeux s'ouvrent quand elle attaque, et quand elle a peur */
+export const awake = ([knack, t]: readonly [Knack | null, number]): boolean =>
+  knack === "Flop" ||
+  (knack === "Weave" && t > 0.15 && t < 1.4) ||
+  (knack === "Plunge" && t > 0.6 && t < 1.6);
 const STUNTS: Partial<Record<Perk, string>> = {
   ...{ acid: "Spit", wipe: "Wipe", leap: "Leap" },
   ...{ spout: "Spout", stretch: "Stretch" },
@@ -248,6 +293,10 @@ export class FighterView {
   private readonly faceless: Faceless | null;
   /** La coupelle du kappa ; le cou de Madame Étirette */
   private readonly bowl: Bowl | null;
+  /** Les doigts et les yeux de Veuve Filandre ; de combien elle penche avec son mur */
+  private readonly fingers: Fingers | null;
+  private readonly eyes: Bowl | null;
+  private readonly tilt = new Quaternion();
   private readonly neck: LongNeck | null;
   /** Les cheveux de Dame Rancune */
   private readonly hair: Tresses | null;
@@ -296,6 +345,8 @@ export class FighterView {
     }
     this.faceless = Faceless.of(body.root);
     this.bowl = Bowl.of(body.root);
+    this.fingers = Fingers.of(body.root);
+    this.eyes = this.fingers && Bowl.of(body.root, ["Eveil"]);
     this.neck = LongNeck.of(body.root);
     this.take(fighter.weapon.def);
     this.keepPose();
@@ -468,7 +519,10 @@ export class FighterView {
     this.keepPose();
     this.roll(dt);
 
-    root.rotation.y = yaw + Math.PI + this.stride;
+    root.rotation.set(0, yaw + Math.PI + this.stride, 0);
+    if (this.fingers) {
+      this.cling(dt);
+    }
     root.scale.setScalar(this.size * (fighter.body.grown ?? 1));
     this.stains.emerge(buried > 0 ? fighter.body.y : null);
     this.kick *= Math.exp(-14 * dt);
@@ -491,6 +545,12 @@ export class FighterView {
     this.bowl?.show(stunt?.perk === "sink" ? crackOf(fighter) : !!stunt?.dry);
     this.neck?.update(fighter, root, k);
     this.hair?.update(dt, fighter, root);
+    if (this.fingers) {
+      const knack = knackOf(fighter, this.swing);
+      this.eyes?.show(awake(knack));
+      root.updateMatrixWorld(true);
+      this.fingers.update(dt, ...knack);
+    }
     const ink = fighter.feral && yokaiOf(fighter) !== null;
     const stays = fighter.alive || fighter.since < (ink ? INKED : VANISH);
     this.inked = ink && !stays && this.whole;
@@ -498,6 +558,20 @@ export class FighterView {
     root.visible = !blink && stays && !(alive && phaseOf(fighter) === "under");
   }
   private whole = false;
+
+  /** Elle se tient droite sur son mur, et passe de l'un à l'autre sans à-coup */
+  private cling(dt: number): void {
+    const { root, tilt, turn, fighter } = this;
+    turn.set(...turnOf(fighter.body.up ?? UP));
+    const fast = plungeOf(fighter) || fighter.stunt?.daze != null ? 9 : 13;
+    tilt.slerp(turn, 1 - Math.exp(-fast * dt));
+    root.quaternion.premultiply(tilt);
+  }
+
+  /** Un de ses ongles vient de se planter */
+  get tapped(): boolean {
+    return !!this.fingers?.tapped;
+  }
 
   /** Son bonus se voit sur lui : une lueur, ou presque plus rien */
   private charm(dt: number): void {

@@ -65,6 +65,7 @@ const DEAD: Readonly<Record<Throat, Kind>> = {
   ...{ personne: "old", pepin: "young" },
   ...{ glouglou: "old", etirette: "lady" },
   rancune: "lady",
+  filandre: "lady",
 };
 
 const NAMES: Readonly<Record<Kind, string>> = {

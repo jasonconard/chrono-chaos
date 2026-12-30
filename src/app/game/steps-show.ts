@@ -15,8 +15,8 @@ const REACH = 5;
 const FAINT = 0.03;
 /** Une foule ne crépite pas : entre deux pas des autres (s), sauf s'il est bien plus fort */
 const CROWD = 0.09;
-/** Elle glisse, elle ne marche pas */
-const SILENT: ReadonlySet<string> = new Set(["rancune"]);
+/** L'une glisse ; l'autre marche sur ses ongles (widow-show.ts) */
+const SILENT: ReadonlySet<string> = new Set(["rancune", "filandre"]);
 
 /** Les pas de tout le monde, à la matière du sol où chacun marche */
 export class StepsShow {

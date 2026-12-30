@@ -8,6 +8,8 @@ import type { Block } from "./room";
 import { spares } from "./score";
 import type { Target } from "./targets";
 import type { Rules } from "./world";
+import { UP, type Vec, carry } from "./surface";
+import { rayBulk, rayString } from "./widow";
 import { Side, Zone, ZoneHit, rayNeck, rayZones } from "./zones";
 
 export type ShotHit = Hit & {
@@ -55,10 +57,12 @@ export function trace(
         : other.body;
     // (sous l'encre, il ne reste que sa flaque)
     const near =
-      phaseOf(other) === "under"
-        ? rayPool(ray, other, touch)
-        : rayNeck(ray, neckOf(other), touch) ||
-          rayZones(seen, pose, CAST[other.cast], touch, size);
+      other.stunt?.perk === "web"
+        ? rayWidow(ray, other)
+        : phaseOf(other) === "under"
+          ? rayPool(ray, other, touch)
+          : rayNeck(ray, neckOf(other), touch) ||
+            rayZones(seen, pose, CAST[other.cast], touch, size);
     if (near && touch.t * grown < (hit?.t ?? range)) {
       const { zone, side, nx, ny, nz } = touch;
       const t = touch.t * grown;
@@ -72,6 +76,40 @@ export function trace(
     }
   }
   return hit;
+}
+
+/**
+ * Veuve Filandre se tient droite sur son mur : on la vise comme si c'était le sol. Pendue,
+ * ses bras ne comptent pas, pour que seul son fil le fasse tomber.
+ */
+function rayWidow(ray: Ray, who: Fighter): boolean {
+  const { body } = who;
+  const n = body.up ?? UP;
+  const [at, way]: readonly [Vec, Vec] = [
+    carry(n, { x: ray.x - body.x, y: ray.y - body.y, z: ray.z - body.z }, true),
+    carry(n, { x: ray.dx, y: ray.dy, z: ray.dz }, true),
+  ];
+  const own = {
+    ...{ x: body.x + at.x, y: body.y + at.y, z: body.z + at.z },
+    ...{ dx: way.x, dy: way.y, dz: way.z },
+  };
+  const lying = who.stunt?.daze != null;
+  const parts: ZoneHit[] = [];
+  const keep = (hit: boolean, zone: Zone = touch.zone) =>
+    void (hit && parts.push({ ...touch, zone }));
+  if (!lying) {
+    const hit = rayZones(own, body, CAST[who.cast], touch);
+    keep(hit, hit && touch.zone === "arm" ? "torso" : touch.zone);
+  }
+  keep(rayBulk(ray, who, touch));
+  keep(rayString(ray, who, touch));
+  const [first, ...rest] = parts;
+  if (!first) {
+    return false;
+  }
+  const best = rest.reduce((a, b) => (b.t < a.t ? b : a), first);
+  Object.assign(touch, best, { nx: -ray.dx, ny: -ray.dy, nz: -ray.dz });
+  return true;
 }
 
 const shrink = (

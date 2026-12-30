@@ -78,6 +78,10 @@ const GROANS = {
     ...{ rale: "rale-1", gag: "gag", cri: "cri" },
     ...{ sanglot: "sanglot", masque: "masque" },
   },
+  filandre: {
+    ...{ rale: "rale-1", gag: "gag", cri: "cri", chute: "chute" },
+    ...{ pas1: "pas-1", pas2: "pas-2", pas3: "pas-3" },
+  },
 };
 
 /**
@@ -178,7 +182,10 @@ const groans = Object.fromEntries(
     Object.fromEntries(
       Object.entries(takes).map(([kind, take]) => [
         kind,
-        add(`morts/${who}-${take}`, [0, 3], leveled, THROAT),
+        add(
+          `morts/${who}-${take}`,
+          ...[[0, 3], leveled, kind.startsWith("pas") ? "" : THROAT],
+        ),
       ]),
     ),
   ]),
@@ -225,6 +232,11 @@ interface Groan {
   /** Dame Rancune : avant de plonger, et quand son masque se fend */
   readonly sanglot?: Clip;
   readonly masque?: Clip;
+  /** Veuve Filandre : elle pend et tombe, et trois fois ses ongles */
+  readonly chute?: Clip;
+  readonly pas1?: Clip;
+  readonly pas2?: Clip;
+  readonly pas3?: Clip;
 }
 
 /** Les morts-vivants : un râle, un gag, et un cri avant d'attaquer */

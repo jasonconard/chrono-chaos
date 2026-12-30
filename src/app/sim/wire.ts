@@ -433,6 +433,10 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "daze":
     case "pool":
     case "crack":
+    case "dangle":
+    case "silk":
+    case "snare":
+    case "thud":
     case "offer":
     case "charm":
     case "seal":

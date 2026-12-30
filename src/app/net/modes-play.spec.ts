@@ -1,3 +1,4 @@
+import { plungeOf, shadeOf } from "../sim/widow";
 import type { CastId } from "../sim/cast";
 import type { Fighter } from "../sim/fighter";
 import { campTotal, isOut } from "../sim/score";
@@ -316,6 +317,41 @@ describe("les modes en ligne", () => {
       tell({ type: "crack", who });
       go(1);
       expect(crackOf(twin)).toBe(true);
+    });
+
+    it("suspend et renverse la même Veuve Filandre chez l'invité", () => {
+      const yokai = troopsOf(9, [], "karaoke").map(({ cast }) => cast);
+      const { host, world, go, others } = setup(
+        ...([MOBILE, yokai, 1] as const),
+        ...([{ mode: "horde", lives: 1 }, KARAOKE] as const),
+      );
+      go(1);
+      const there = others[0]!.world;
+      const tell = (event: WorldEvent) => host["tell"](event);
+      const who = world.fighters.find((f) => f.cast === "filandre")!;
+      const twin = there.fighters[who.id]!;
+      Object.assign(who, { alive: true, since: 5 });
+      const { x, y, z } = who.body;
+      const [from, to] = [
+        { x, y: y + 6, z },
+        { x: x + 3, y, z },
+      ];
+      tell({ type: "dangle", by: who, from, to });
+      go(0.8);
+      expect(plungeOf(twin)).toBe("hang");
+      expect(shadeOf(twin)!.x).toBeCloseTo(to.x, 2);
+      tell({ type: "daze", who });
+      go(0.25);
+      expect(twin.stunt!.daze).toBeGreaterThan(0);
+      expect(plungeOf(twin)).toBeNull();
+      go(3.5);
+      expect(twin.stunt!.daze).toBeNull();
+      tell({ type: "stunt", by: who, perk: "web" });
+      tell({ type: "silk", by: who, to });
+      tell({ type: "snare", by: who, who: there.me });
+      go(0.25);
+      expect(twin.stunt!.trick).toBe("silk");
+      expect(there.me.snared).toBeGreaterThan(1.5);
     });
 
     it("fait voler l'acide chez l'invité, sans le brûler deux fois", () => {

@@ -7,17 +7,18 @@ import { castRay } from "./ray";
 import { shove } from "./shove";
 import { NECK_TIMES, SINK, type Stunt, createStunt } from "./stunt";
 import { MOVE, eyeOf } from "./player";
+import { type WidowEvent, WEAVE, forget, stepWidow, stringOf } from "./widow";
 import { World, WorldEvent, hurt } from "./world";
 import type { Zone } from "./zones";
 
 /**
  * L'atout d'un mort-vivant de la horde : foncer, hurler, cracher ou projeter ;
  * celui d'un yōkai : s'essuyer le visage, bondir, cracher de l'eau, allonger le cou,
- * ou plonger dans l'encre
+ * plonger dans l'encre, ou courir sur les murs
  */
 export type Perk =
   | ("rush" | "howl" | "acid" | "brute")
-  | ("wipe" | "leap" | "spout" | "stretch" | "sink");
+  | ("wipe" | "leap" | "spout" | "stretch" | "sink" | "web");
 export type { Stunt };
 
 /** À qui il revient : on reconnaît le danger à la silhouette */
@@ -26,7 +27,7 @@ export const PERK_OF: Readonly<Partial<Record<CastId, Perk>>> = {
   ...{ girolle: "acid", demesure: "brute", frisson: "howl" },
   ...{ personne: "wipe", pepin: "leap" },
   ...{ glouglou: "spout", etirette: "stretch" },
-  rancune: "sink",
+  ...{ rancune: "sink", filandre: "web" },
 };
 
 /** `from` : la première vague où il sert ; `rest` : entre deux fois (s) */
@@ -75,6 +76,7 @@ export const PERKS = {
     ...{ damage: 24, reach: 0.95, ...NECK_TIMES },
   },
   sink: SINK,
+  web: WEAVE,
 } as const;
 
 /** Le kappa est très poli : accroupi face à lui `hold` s, on le salue, et il répond */
@@ -118,6 +120,7 @@ export interface Spit {
 
 export type PerkEvent =
   | GrudgeEvent
+  | WidowEvent
   /** Il commence son geste */
   | { type: "stunt"; by: Fighter; perk: Perk }
   /** Le cri part */
@@ -170,7 +173,7 @@ export const stuntOf = (who: Fighter): Stunt | null => {
 /** La première vague où cet atout sert */
 export const debutOf = (perk: Perk, level: Level): number =>
   PERKS[perk].from + (ALWAYS.has(perk) ? 0 : TEMPER[level].later);
-const ALWAYS = new Set<Perk>(["wipe", "sink"]);
+const ALWAYS = new Set<Perk>(["wipe", "sink", "web"]);
 
 /** Il n'a plus de visage : il accourt */
 export const bareOf = ({ stunt }: Pick<Fighter, "stunt">): boolean =>
@@ -182,13 +185,18 @@ export const busy = ({ stunt }: Pick<Fighter, "stunt">): boolean =>
   (stunt.daze !== null ||
     stunt.crack !== null ||
     (stunt.since !== null && ABSORBED.has(stunt.perk)));
-const ABSORBED = new Set<Perk>(["wipe", "leap", "spout", "stretch", "sink"]);
+const ABSORBED = new Set<Perk>([
+  ...(["wipe", "leap", "spout", "stretch", "sink", "web"] as const),
+]);
 
 /** Ce que sa carapace laisse passer d'un coup ; à sec, il ne vaut plus rien */
 export function guard(who: Fighter, by: Fighter, zone: Zone): number {
   const { stunt, body } = who;
   if (stunt?.perk === "sink") {
     return stunt.daze !== null && zone === "head" ? SINK.frail : 1;
+  }
+  if (stunt?.perk === "web") {
+    return stunt.daze !== null && zone === "torso" ? WEAVE.frail : 1;
   }
   if (stunt?.perk !== "spout") {
     return 1;
@@ -200,19 +208,20 @@ export function guard(who: Fighter, by: Fighter, zone: Zone): number {
   return stunt.dry ? frail : covered ? shell : 1;
 }
 
-/** Il ne bronche pas : le kappa tant qu'il a son eau, elle tant que son cou est dehors, et Dame Rancune jamais */
+/** Il ne bronche pas : le kappa tant qu'il a son eau, elle tant que son cou est dehors, et les deux plus fortes jamais */
 export const steady = (
   { stunt }: Pick<Fighter, "stunt">,
   zone: Zone,
 ): boolean =>
   stunt?.perk === "sink" ||
+  stunt?.perk === "web" ||
   (stunt?.perk === "spout" && !stunt.dry && zone !== "head") ||
   (stunt?.perk === "stretch" && (stunt.since ?? stunt.daze) !== null);
 
-/** Touché au point faible : la coupelle, le cou étiré, ou la flaque de cheveux */
+/** Touché au point faible : la coupelle, le cou étiré, la flaque de cheveux, ou le fil */
 export function sting(who: Fighter, zone: Zone, emit: Emit): void {
   const { stunt } = who;
-  if (phaseOf(who) === "under") {
+  if (phaseOf(who) === "under" || (zone === "arm" && stringOf(who))) {
     daze(who);
     return emit({ type: "daze", who });
   }
@@ -233,9 +242,12 @@ export function drain({ stunt }: Fighter): void {
 }
 
 export function daze(who: Fighter): void {
-  const to = neckOf(who)?.at(-1) ?? null;
+  const { stunt } = who;
+  // (elle garde le sol où elle va s'écraser)
+  const to = stunt!.trick ? stunt!.to : (neckOf(who)?.at(-1) ?? null);
   const { rest: wait } = PERKS[who.stunt!.perk];
-  Object.assign(who.stunt!, { since: null, daze: 0, to, wait, left: 0 });
+  Object.assign(stunt!, { since: null, daze: 0, to, wait, left: 0 });
+  Object.assign(stunt!, { trick: null, from: null });
 }
 
 /** Ceux dont l'atout arrive à cette vague, parmi ceux qui sont là */
@@ -339,17 +351,23 @@ export function echoStunt(who: Fighter, dt: number): void {
     stunt.done ||= stunt.perk === "wipe" && stunt.since >= PERKS.wipe.windup;
     if ((gag && !steady(who, "torso")) || stunt.since >= lengthOf(stunt)) {
       Object.assign(stunt, { since: null, bow: false, to: null });
+      Object.assign(stunt, { trick: null, from: null });
+      forget(who);
     }
   }
 }
 
-const lengthOf = ({ perk, bow }: Stunt): number =>
-  bow ? BOW.length : PERKS[perk].length;
+const lengthOf = ({ perk, bow, trick }: Stunt): number =>
+  bow ? BOW.length : trick === "drop" ? WEAVE.drop.length : PERKS[perk].length;
 
 /** Sonnée, elle ramène son cou, puis reprend ses esprits */
 function wake(stunt: Stunt, dt: number): void {
   stunt.daze! += dt;
-  const { daze } = PERKS[stunt.perk === "sink" ? "sink" : "stretch"];
+  const { perk } = stunt;
+  const daze =
+    perk === "web"
+      ? WEAVE.daze + WEAVE.up
+      : PERKS[perk === "sink" ? "sink" : "stretch"].daze;
   if (stunt.daze! >= daze) {
     Object.assign(stunt, { daze: null, to: null });
   }
@@ -398,10 +416,17 @@ export function stepStunt(
   if (!stunt || stunt.perk === "brute") {
     return void (stunt && (stunt.wait = Math.max(0, stunt.wait - dt)));
   }
+  const { perk } = stunt;
+  if (perk === "web") {
+    if (stunt.daze !== null) {
+      wake(stunt, dt);
+    }
+    const pause = WEAVE.rest * TEMPER[world.level].rest;
+    return stepWidow(world, who, prey, dt, emit, pause);
+  }
   if (stunt.daze !== null) {
     return wake(stunt, dt);
   }
-  const { perk } = stunt;
   if (perk === "sink") {
     const pause = PERKS.sink.rest * TEMPER[world.level].rest;
     return stepGrudge(world, who, prey, dt, emit, pause);

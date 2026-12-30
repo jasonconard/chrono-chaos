@@ -51,6 +51,8 @@ export interface Player extends Body {
   flung: boolean;
   /** Lancé par un tremplin : il suit son vol, sans se diriger (pads.ts) */
   thrown: boolean;
+  /** Vers où regarde la surface qui la porte, si ce n'est pas le sol (widow.ts) */
+  up?: { readonly x: number; readonly y: number; readonly z: number } | null;
   /** Le bout de téléporteur où il se tient : il faut en sortir pour repartir ; -1 : aucun */
   pad: number;
   /** Ce qu'il porte le ralentit, le virus l'accélère (1 : normal) */

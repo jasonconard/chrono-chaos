@@ -111,6 +111,8 @@ export interface Fighter {
   stunt: Stunt | null;
   /** Pressé par un hurlement, encore ce temps (s) */
   hasty: number;
+  /** Pris dans la soie de Veuve Filandre, encore ce temps (s) */
+  snared: number;
   /** Compte à rebours : ce qu'il lui reste à vivre (s) ; infini dans les autres modes */
   clock: number;
   /** Le bonus en cours, et ce qu'il en reste (s) ; à lire par boostOf (boosts.ts) */
@@ -163,7 +165,7 @@ export function createFighter(
     ...{ points: 0, extra: 0, deeds: 0, sick: false, giant: false, vip: false },
     ...{ undead: UNDEAD[cast] ?? null, headless: false },
     charms: 0,
-    ...{ feral: false, clawing: 0, stunt: null, hasty: 0 },
+    ...{ feral: false, clawing: 0, stunt: null, hasty: 0, snared: 0 },
     clock: Infinity,
     ...{ boost: null, boosted: 0, noise: Infinity },
     ...{ gag: null, fatal: "torso", killer: null, foe: null },
@@ -184,6 +186,7 @@ export function revive(fighter: Fighter, spot: Spot): void {
   fighter.headless = false;
   fighter.clawing = 0;
   fighter.hasty = 0;
+  fighter.snared = 0;
   fighter.boosted = 0;
   fighter.noise = Infinity;
   fighter.since = 0;
@@ -200,6 +203,7 @@ export function stepFighter(fighter: Fighter, dt: number): void {
   fighter.hurtAge += dt;
   fighter.noise += dt;
   fighter.boosted = Math.max(0, fighter.boosted - dt);
+  fighter.snared = Math.max(0, fighter.snared - dt);
   fighter.safe = Math.max(0, fighter.safe - dt);
   const { gag } = fighter;
   if (gag && (gag.since += dt) >= gag.length) {

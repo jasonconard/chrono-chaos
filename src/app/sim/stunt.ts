@@ -27,6 +27,32 @@ export const SINK = {
   gloom: 16,
 } as const;
 
+/**
+ * Veuve Filandre : elle court sur les murs et les plafonds, lance un fil de soie, ou se
+ * suspend au-dessus de sa proie et tombe. Durées : celles de ses gestes (design/roster/yokai.py)
+ */
+export const WEAVE = {
+  ...{ from: 9, rest: 3, near: 3, far: 12, windup: 0.8, length: 1.7 },
+  /** Elle se poste à cette distance de sa proie (m) */
+  post: { near: 3.5, far: 9 },
+  /** Le fil : il part là où était sa proie à `aim`, file, et prend à cette distance (m/s, m) */
+  silk: { aim: 0.62, speed: 26, wide: 0.75, damage: 6 },
+  /** Pris dans la soie : ce temps (s), à cette part de l'allure */
+  ...{ snare: 2.5, slow: 0.5 },
+  /**
+   * La chute : elle se balance jusqu'au-dessus de sa proie, y reste pendue, tombe, puis se
+   * redresse (s) ; d'aussi haut, et ce qu'elle écrase autour (m)
+   */
+  drop: {
+    ...{ swing: 0.5, hang: 0.9, land: 1.18, length: 2.6 },
+    ...{ high: 4.4, low: 3.1, far: 10, reach: 1.45, damage: 28 },
+  },
+  /** Ce qu'on touche du fil qui la tient (m) */
+  string: { thick: 0.17, long: 6 },
+  /** Sur le dos (s), puis elle se relève ; son ventre encaisse alors autant de fois plus */
+  ...{ daze: 2.5, up: 0.7, frail: 2 },
+} as const;
+
 /** Où en est l'atout de quelqu'un de la horde */
 export interface Stunt {
   readonly perk: Perk;
@@ -46,10 +72,21 @@ export interface Stunt {
   /** Dame Rancune : son masque se fend depuis (s) ; ce qu'il lui reste à surgir */
   crack: number | null;
   left: number;
+  /** Veuve Filandre : ce qu'elle prépare, d'où elle part, et son chemin sur les murs */
+  trick: "silk" | "drop" | null;
+  from: { readonly x: number; readonly y: number; readonly z: number } | null;
+  readonly route: {
+    readonly path: number[];
+    at: number;
+    think: number;
+    /** Son dernier coup était une chute */
+    fell: boolean;
+  };
 }
 
 export const createStunt = (perk: Perk, wait: number): Stunt => ({
   ...{ perk, since: null, wait, done: false },
   ...{ dry: false, bow: false, polite: 0, to: null, daze: null },
-  ...{ crack: null, left: 0 },
+  ...{ crack: null, left: 0, trick: null, from: null },
+  route: { path: [], at: 0, think: 0, fell: false },
 });

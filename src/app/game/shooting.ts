@@ -118,6 +118,8 @@ import { ExtrasShow, extrasFor } from "./extras-show";
 import { ReactionsShow } from "./reactions-show";
 import { WorksShow } from "./works-show";
 import { StepsShow } from "./steps-show";
+import { WidowShow } from "./widow-show";
+import { SilkView } from "../render/silk-view";
 import { GrudgeShow } from "./grudge-show";
 
 /** Moment du rechargement où les douilles tombent (s) */
@@ -228,6 +230,15 @@ export class Shooting {
   private readonly plasma: PlasmaView;
   private readonly acid: AcidView | null;
   private readonly pools: HairPools | null;
+  private readonly silks: SilkView | null;
+  private readonly widows = new WidowShow({
+    hang: (who) => this.groan(who, "chute"),
+    tapped: (who) => this.troupe.of(who)?.tapped ?? false,
+    tap: (who) => {
+      const { volume, pan } = this.heard(who.body, 16);
+      this.sounds.nails(volume, pan);
+    },
+  });
   private readonly grudge = new GrudgeShow({
     ink: ({ x, y, z }) => {
       for (let i = 0; i < 4; i++) {
@@ -505,6 +516,10 @@ export class Shooting {
     if (this.pools) {
       stage.scene.add(this.pools.root);
     }
+    this.silks = SilkView.of(world.fighters);
+    if (this.silks) {
+      stage.scene.add(this.silks.root);
+    }
     if (decor) {
       stage.scene.add(decor.root);
       const { id, blocks } = world.room;
@@ -661,6 +676,19 @@ export class Shooting {
         return this.shout([{ text: waveLine(event) }]);
       case "stunt":
         return this.groan(event.by, event.perk === "sink" ? "sanglot" : "cri");
+      case "silk":
+        this.silks?.launch(event.by, event.to);
+        return this.from(event.by, "whoosh", 1);
+      case "snare":
+        this.silks?.catch(event.by, event.who);
+        if (event.who === this.world.me) {
+          this.haptics.play("land");
+          this.say("Pris dans la soie ! Un coup de lame la coupe");
+        }
+        return;
+      case "thud":
+        this.effects.splat(event.by.body, HAIR);
+        return this.from(event.by, "gag-leg", 0.9);
       case "crack":
         return this.groan(event.who, "masque");
       case "howl":
@@ -845,6 +873,8 @@ export class Shooting {
   private readonly gloomy = { ...CALM };
   private dusk(dt: number): void {
     this.pools?.update(dt);
+    this.silks?.update(dt);
+    this.widows.update(dt, this.world.fighters);
     this.grudge.update(dt, this.world.fighters, this.troupe.focus);
     const { omens } = this;
     if (!omens) {
@@ -1050,6 +1080,7 @@ export class Shooting {
     this.kits.dispose();
     this.wards?.dispose();
     this.pools?.dispose();
+    this.silks?.dispose();
     this.boosts.dispose();
     this.quest?.dispose();
     this.heist?.dispose();

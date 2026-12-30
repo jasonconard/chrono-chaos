@@ -4,6 +4,7 @@ import { type HordeEvent, lineOf, restock } from "./horde";
 import { PERKS, type Perk, daze, drain, knock, topple } from "./perks";
 import type { WireEvent } from "./wire";
 import { type WardEvent, type Wards, gain, peel, seal } from "./wards";
+import { WEAVE, dangle } from "./widow";
 import type { World } from "./world";
 
 /** Les nouvelles de la horde (wire.ts) */
@@ -11,6 +12,7 @@ const PERK_LIST = Object.keys(PERKS) as readonly Perk[];
 const HORDE_NEWS = new Set<unknown>([
   ...["wave", "calm", "claw", "stunt", "howl", "spit", "stumble", "buffet"],
   ...["bow", "drain", "nip", "daze", "pool", "crack"],
+  ...["dangle", "silk", "snare", "thud"],
   ...["offer", "charm", "seal", "refuse", "lapse"],
 ]);
 
@@ -45,6 +47,15 @@ export function packHorde(event: HordeEvent | WardEvent): WireEvent | null {
     case "crack":
     case "daze":
       return [event.type, event.who.id];
+    case "snare":
+      return ["snare", event.by.id, event.who.id];
+    case "thud":
+      return ["thud", event.by.id];
+    case "dangle": {
+      const list = [event.from, event.to].flatMap(({ x, y, z }) => [x, y, z]);
+      return ["dangle", event.by.id, list.map(round)];
+    }
+    case "silk":
     case "pool":
     case "nip": {
       const { x, y, z } = event.to;
@@ -112,6 +123,7 @@ export function applyHorde(
   return one ? act(world, one, type, [b, c, d]) : null;
 }
 
+const DAZED = new Set<Perk>(["stretch", "sink", "web"]);
 const WARD_NEWS = new Set(["charm", "seal", "refuse"]);
 
 /** Ce qu'un joueur a fait d'un talisman */
@@ -157,6 +169,7 @@ function act(
         return null;
       }
       Object.assign(one.stunt, { since: 0, done: false, to: null });
+      one.stunt.trick = one.stunt.perk === "web" ? "silk" : null;
       return { type, by: one, perk: one.stunt.perk };
     case "bow":
       if (one.stunt?.perk !== "spout") {
@@ -205,11 +218,42 @@ function act(
       crack(one);
       return { type, who: one };
     case "daze":
-      if (one.stunt?.perk !== "stretch" && one.stunt?.perk !== "sink") {
+      if (!one.stunt || !DAZED.has(one.stunt.perk)) {
         return null;
       }
       daze(one);
       return { type, who: one };
+    case "dangle": {
+      const ok = one.stunt?.perk === "web" && Array.isArray(b);
+      if (!ok || b.length !== 6 || !b.every(isNumber)) {
+        return null;
+      }
+      const [x, y, z, u, v, w] = b;
+      const [from, to] = [
+        { x: x!, y: y!, z: z! },
+        { x: u!, y: v!, z: w! },
+      ];
+      dangle(one, from, to);
+      return { type, by: one, from, to };
+    }
+    case "silk": {
+      const ok = one.stunt?.perk === "web" && Array.isArray(b);
+      if (!ok || b.length !== 3 || !b.every(isNumber)) {
+        return null;
+      }
+      const [x, y, z] = b;
+      const to = { x: x!, y: y!, z: z! };
+      one.stunt!.to = to;
+      return { type, by: one, to };
+    }
+    case "snare":
+      if (!other || one.stunt?.perk !== "web") {
+        return null;
+      }
+      other.snared = WEAVE.snare;
+      return { type, by: one, who: other };
+    case "thud":
+      return one.stunt?.perk === "web" ? { type, by: one } : null;
     case "howl":
       return { type, by: one };
     case "claw":

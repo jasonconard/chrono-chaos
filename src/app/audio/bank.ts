@@ -178,6 +178,11 @@ interface Groan {
   /** Dame Rancune : avant de plonger, et quand son masque se fend */
   readonly sanglot?: Clip;
   readonly masque?: Clip;
+  /** Veuve Filandre : elle pend et tombe, et trois fois ses ongles */
+  readonly chute?: Clip;
+  readonly pas1?: Clip;
+  readonly pas2?: Clip;
+  readonly pas3?: Clip;
 }
 
 /** Les morts-vivants : un râle, un gag, et un cri avant d'attaquer */
@@ -239,5 +244,14 @@ export const GROANS = {
     cri: [157.7542, 1.46],
     sanglot: [159.3342, 1.66],
     masque: [161.1142, 1.76],
+  },
+  filandre: {
+    rale: [162.9942, 1.56],
+    gag: [164.6742, 1.9602],
+    cri: [166.7544, 1.56],
+    chute: [168.4344, 1.86],
+    pas1: [170.4144, 0.38],
+    pas2: [170.9144, 0.38],
+    pas3: [171.4144, 0.38],
   },
 } as const satisfies Record<string, Groan>;
