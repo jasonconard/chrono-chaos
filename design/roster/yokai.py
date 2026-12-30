@@ -1,11 +1,14 @@
-"""Allure des yokai (Horde de Karaoke-cho). mod.YOKAI = 'personne', 'pepin', 'glouglou' ou 'etirette'.
+"""Allure des yokai (Horde de Karaoke-cho). mod.YOKAI = 'personne', 'pepin', 'glouglou', 'etirette', 'rancune' ou 'filandre'.
 Personne : Walk (il rentre du travail), Wipe (il s'essuie le visage), Rush (il accourt), Loom, Claw et Rise.
 Pepin : Hop (il sautille), Leap (il se replie, bondit, retombe), Loom, Claw (coup de langue) et Rise (il sort de terre en toupie).
 Glouglou : Waddle (il se dandine), Droop (a sec), Spout (il crache), Salut (il salue et renverse son eau), Loom, Claw et Rise.
 Etirette : Glide (a petits pas), Stretch (son cou se dresse et file ; le cou, lui, est calcule dans le jeu), Daze (sonnee, puis elle le ramene), Loom, Claw et Rise.
+Rancune : Drift (elle glisse sans marcher), Sob (elle pleure dans ses mains, puis s'affaisse dans l'encre), Surge (elle jaillit et griffe), Reel (sonnee, elle tient son masque), Crack (le masque se fend), Loom, Claw et Rise.
+Filandre : Crawl (ses doigts la portent, ses pieds pendent), Weave (elle s'eveille et jette son fil), Plunge (suspendue, puis elle tombe), Flop (sur le dos, puis elle se retourne), Loom, Claw et Rise. Ses six doigts sont poses a part (doigts.py ; en direct dans le jeu).
 Durees a reporter dans PERKS (src/app/sim/perks.ts), allures dans PACE (src/app/render/fighter-view.ts)."""
 from morts import *
 WIPE,LEAP=1.5,1.65; WALK_V,RUSH_V,HOP_V=1.9,5.2,2.6; SPOUT,BOW,STRETCH,DAZE=1.5,2.1,2.2,2.0; WADDLE_V,DROOP_V,GLIDE_V=1.8,1.1,2.2
+SOB,SURGE,REEL,CRACK=1.3,1.1,2.5,1.5; WEAVE,PLUNGE,FLOP=1.7,2.1,3.2; DRIFT_V,CRAWL_V=4.2,3.0
 def uni(fn,hop=0,per=1):
     """une seule jambe : les deux pieds n'en font qu'un, au milieu ; hop : il sautille au lieu de courir"""
     def f(t):
@@ -85,6 +88,68 @@ def yokai(mod,kind,ST,A,mirror,wr):
         G['Claw']=(keys([(0,L0),(.17,A(L0.set(tw=-20,slean=0,look=(8,0,-6)),MAN,HA),out),(.29,A(L0.set(tw=16,slean=9,look=(-8,0,4)),MAN,GIF),inn),(.42,A(L0.set(tw=20,slean=8,look=(-6,2,4)),MAN,GIF)),(CLAW,L0)]),CLAW,0,30)
         # --- elle monte toute droite, les bras croises sur la poitrine, puis ouvre les yeux
         CRX=N((.35,-.62,-.70),(-.75,-.40,.62),(-.7,-.2,.8),(0,-1,.2)); G['Rise']=(keys([(0,A(L0.set(hz=0,slean=0,look=(0,26,0)),CRX)),(.86,A(L0.set(hz=0,slean=0,look=(0,24,0)),CRX)),(1.04,A(L0.set(slean=-4,look=(0,-8,0)),AIL),out),(RISE,L0)]),RISE,0,30)
+        return G
+    if kind=='rancune':
+        # ================= l'onryo : elle ne marche pas, elle glisse ; tout pend, sauf la tete qui vous suit
+        pend=lambda z,p=52:dict(fL=(.055,.05,z,-4,p),fR=(.050,.10,z+.02,-2,p+6)); B0=ST.set(hz=.035,hlean=5,slean=11,look=(0,-2,9),fs=0,**pend(.06))
+        MOL=lambda s,k=0:N((.34,-.62+.10*s,-.80),(-.02,-.94,-.02+.22*s+k),(-.02,-.30,-1),(0,-1,.25)); TOM=N((.26,-.10,-1),(.02,-.34,-1),(.0,-.2,-1),(0,-1,.2))
+        def drift(t): w=sin(2*pi*t/2.4); c=cos(2*pi*t/2.4); return A(B0.set(hz=.05+.018*c,hlean=12,slean=20,off=(.020*w,0),hroll=2.5*w,sroll=-4*w,**pend(.10+.02*c,64+5*w)).add(look=(3*w,-14,5*w)),MOL(w),MOL(-w,-.10))
+        G['Drift']=(drift,2.4,1,20)
+        # --- sur place : elle penche la tete, trop loin, d'un coup sec
+        def loom(t): w=sin(2*pi*t/4); k=ss(1.5,1.62,t)*(1-ss(3.1,3.6,t)); return A(B0.set(off=(.016*w,0),hroll=2*w,sroll=-3*w).add(hz=.012*sin(4*pi*t/4),look=(7*w,4*k,26*k)),MOL(.2*w,-.55),TOM)
+        G['Loom']=(loom,4,1,24); L0=loom(0)
+        # --- le sanglot : le masque dans les mains, les epaules secouees ; puis elle s'affaisse, le jeu l'enfonce dans l'encre
+        VIS=lambda d=0:wr(-.052,-.300,1.585+d,(-.8,-.5,-1),(.30,-.05,1),(0,1,.05)); CO=VIS()
+        def sob(t):
+            P=keys([(0,L0),(.26,A(L0.set(slean=20,hlean=8,look=(0,26,0)),CO),out),(.80,A(L0.set(hz=-.02,slean=26,hlean=10,look=(0,30,4)),VIS(-.02))),(SOB,A(L0.set(hz=-.34,slean=44,hlean=20,look=(0,34,8),fL=(.10,-.04,0,8,30),fR=(.10,.14,0,8,50)),VIS(-.10)),inn)])(t); k=ss(.2,.35,t)*(1-ss(.95,1.1,t)); return P.add(slean=3.2*abs(sin(t*15))*k,hz=-.010*abs(sin(t*15))*k)
+        G['Sob']=(sob,SOB,0,30)
+        # --- elle jaillit : raide comme une lame, les griffes en l'air, puis les deux mains s'abattent et jettent
+        LAM=N((.20,-.10,1),(.06,-.16,1),(.05,-.35,1),(0,-1,0)); ARM_=N((.70,.10,.80),(.10,.10,1),(.2,-.6,.8),(0,-1,.2)); FRA=N((.22,-1,-.05),(-.18,-1,-.20),(-.1,-1,-.5),(0,-.3,-1)); JET=N((.75,-.62,-.55),(.62,-.62,-.62),(.6,-.4,-.8),(0,-.4,-1)); FEN=dict(fL=(.08,-.20,.04,0,30),fR=(.08,.22,.06,4,66))
+        G['Surge']=(keys([(0,A(L0.set(hz=.10,hlean=0,slean=-2,look=(0,-6,0),**pend(.16,76)),LAM)),(.24,A(L0.set(hz=.17,hlean=-4,slean=-14,look=(0,-4,14),**pend(.24,78)),ARM_),out),(.38,A(L0.set(hz=.15,hlean=-5,slean=-18,look=(0,2,-12),**pend(.22,78)),ARM_)),(.50,A(L0.set(hz=-.03,hlean=14,slean=30,look=(0,-22,0),**FEN),FRA),inn),(.64,A(L0.set(hz=-.06,hlean=16,slean=36,look=(0,-26,8),**FEN),JET),out),(SURGE,L0)]),SURGE,0,30)
+        # --- sonnee : tiree de sa flaque, elle vacille, une main sur le masque, l'autre cherche un appui
+        AP=N((.85,-.50,-.30),(.55,-.75,-.20),(.4,-.8,.3),(0,-.6,-1)); TI=wr(-.070,-.300,1.640,(-.9,-.3,-.7),(.35,-.05,1),(0,1,.05)); TIT=dict(hz=-.09,hlean=8,slean=20)
+        def reel(t):
+            P=keys([(0,A(L0.set(hz=.06,hlean=-10,slean=-26,look=(0,-24,0),**pend(.12,70)),N((.90,-.30,.40),(.62,-.40,.70),(.4,-.6,.6),(0,-1,0)))),(.24,A(L0.set(fL=(.15,-.12,0,12,0),fR=(.13,.16,0,10,26),**TIT),AP,TI),out),(2.05,A(L0.set(fL=(.15,-.12,0,12,0),fR=(.13,.16,0,10,26),**TIT),AP,TI)),(REEL,L0)])(t); k=ss(.15,.35,t)*(1-ss(1.9,2.2,t)); w=sin(2*pi*t/.95); return P.add(off=(.05*w*k,0),hroll=5*w*k,sroll=8*w*k,tw=10*sin(2*pi*(t-.2)/.95)*k,look=(12*w*k,8*k,10*w*k))
+        G['Reel']=(reel,REEL,0,30)
+        # --- le masque se fend : prise de secousses, elle s'arrache la tete en arriere et hurle
+        SER=wr(-.120,-.20,1.74,(-1,-.3,-.4),(.20,.05,1),(.6,.8,0)); ECA=N((.92,-.12,-.35),(.70,-.50,-.30),(.5,-.7,.2),(0,-.9,.5))
+        def crack(t):
+            P=keys([(0,L0),(.18,A(L0.set(slean=30,hlean=10,look=(0,28,0)),SER),out),(.52,A(L0.set(slean=34,hlean=12,look=(0,30,0)),SER)),(.64,A(L0.set(hz=.12,hlean=-8,slean=-24,look=(0,-26,10),**pend(.18,76)),ECA),out),(1.18,A(L0.set(hz=.12,hlean=-8,slean=-22,look=(0,-24,-8),**pend(.18,76)),ECA)),(CRACK,L0)])(t); k=ss(.12,.3,t)*(1-ss(.52,.58,t)); q=ss(.62,.7,t)*(1-ss(1.1,1.25,t)); return P.add(look=(9*sin(t*58)*k+4*sin(t*74)*q,0,7*sin(t*49)*k),sroll=3*sin(t*66)*k+2*sin(t*70)*q)
+        G['Crack']=(crack,CRACK,0,30)
+        # --- un coup de griffes, de haut en travers
+        LEV=N((.62,.12,.78),(.10,-.20,1),(.1,-.6,.8),(0,-1,.2)); TRA=N((.10,-1,.02),(-.34,-.94,-.12),(-.3,-.9,-.4),(-.4,-.3,-1)); FIN_=N((-.28,-.80,-.62),(-.72,-.52,-.58),(-.7,-.4,-.7),(-.6,.2,-1))
+        G['Claw']=(keys([(0,L0),(.16,A(L0.set(tw=24,slean=2,look=(-14,-4,12)),MOL(0,-.4),LEV),out),(.27,A(L0.set(tw=-10,slean=22,look=(4,-10,-4)),MOL(0,-.4),TRA),inn),(.39,A(L0.set(tw=-26,slean=26,look=(12,-10,-8)),MOL(0,-.4),FIN_),out),(CLAW,L0)]),CLAW,0,30)
+        # --- elle monte toute droite, la tete basse ; en haut seulement, elle la releve
+        G['Rise']=(keys([(0,A(L0.set(slean=4,hlean=0,look=(0,40,0)),TOM)),(.86,A(L0.set(slean=4,hlean=0,look=(0,40,0)),TOM)),(1.02,A(L0.set(slean=2,look=(0,-6,20)),MOL(0,-.4),TOM),out),(RISE,L0)]),RISE,0,30)
+        return G
+    if kind=='filandre':
+        # ================= la femme-araignee : ses doigts la portent ; elle, elle se tient droite, les pieds dans le vide, tres polie
+        vide=lambda z=.17,p=58:dict(fL=(.050,.02,z,-3,p),fR=(.050,.05,z+.015,-3,p+6)); B0=ST.set(hz=.10,hlean=2,slean=4,look=(0,0,0),fs=0,**vide()); MAN=lambda s=0:N((.36,-.40+.05*s,-.84),(-.70,-.72,.12+.05*s),(-.9,-.4,.0),(0,-.2,1))
+        def crawl(t): w=sin(2*pi*t/.62); c=cos(4*pi*t/.62); return A(B0.set(hz=.11+.014*c,off=(.018*w,0),hlean=7,slean=9,hroll=2.4*w,sroll=-3*w,hyaw=3*w,**vide(.19+.014*c,60+7*c)).add(look=(2*w,-9,3*w)),MAN(c))
+        G['Crawl']=(crawl,.62,1,30)
+        # --- sur place : immobile, sauf la tete, qui change de cote par petits coups d'insecte
+        def loom(t): k=ss(.70,.78,t)-ss(1.50,1.58,t); q=ss(2.2,2.28,t)-ss(3.3,3.4,t); w=sin(2*pi*t/3.6); return A(B0.set(hz=.10+.010*w).add(look=(16*k-14*q,5*k,-14*k+17*q),sroll=1.5*w),MAN(w))
+        G['Loom']=(loom,3.6,1,24); L0=loom(0)
+        # --- le fil : tout s'ouvre (0,7 s), le cocon passe par-dessus, puis les deux mains tirent la soie et la jettent
+        OUV=N((.90,-.20,.25),(.55,-.35,.75),(.4,-.7,.6),(0,-1,.1)); TIR=N((.55,.30,.20),(-.20,-.40,.90),(-.3,-.5,.8),(0,-1,0)); LAN=N((.24,-1,.02),(.02,-1,.10),(.05,-1,.30),(0,-.5,-1))
+        def weave(t):
+            P=keys([(0,L0),(.24,A(L0.set(hz=.06,hlean=20,slean=16,look=(0,-24,0)),MAN(1)),out),(.52,A(L0.set(hz=.03,hlean=38,slean=24,look=(0,-46,0),**vide(.16,40)),OUV)),(.68,A(L0.set(hz=.02,hlean=42,slean=18,look=(0,-46,6),**vide(.16,40)),TIR)),(.80,A(L0.set(hz=.05,hlean=30,slean=34,look=(0,-44,0),**vide(.16,46)),LAN),inn),(1.12,A(L0.set(hz=.05,hlean=28,slean=32,look=(0,-42,-6),**vide(.16,46)),LAN)),(WEAVE,L0)])(t); k=ss(.3,.45,t)*(1-ss(.72,.8,t)); return P.add(look=(3*sin(t*46)*k,0,3*sin(t*39)*k))
+        G['Weave']=(weave,WEAVE,0,30)
+        # --- la chute : pendue a son fil, recroquevillee, elle ouvre les bras (0,9 s) ; elle tombe, s'ecrase, se redresse
+        FIL_=N((.18,-.12,1),(-.10,-.04,1),(-.05,-.2,1),(0,-1,0)); ETR=N((.88,-.30,.36),(.42,-.80,.30),(.2,-1,-.1),(0,-.4,-1)); ECR=N((.62,-.62,-.50),(.12,-.86,-.46),(.05,-1,-.1),(0,-.2,-1)); BOU=dict(fL=(.07,-.12,.36,4,60),fR=(.07,-.06,.40,4,66))
+        def plunge(t):
+            P=keys([(0,A(L0.set(hz=.10,hlean=10,slean=22,look=(0,34,0),**BOU),FIL_)),(.62,A(L0.set(hz=.10,hlean=12,slean=26,look=(0,38,0),**BOU),FIL_)),(.88,A(L0.set(hz=.12,hlean=24,slean=30,look=(0,12,0),**BOU),ETR),out),(1.12,A(L0.set(hz=.14,hlean=20,slean=24,look=(0,18,0),**vide(.30,70)),ETR)),(1.22,A(L0.set(hz=-.20,hlean=20,slean=40,look=(0,-22,0),fL=(.10,-.12,.0,8,30),fR=(.10,.12,.0,8,56)),ECR),out),(1.46,A(L0.set(hz=-.16,hlean=16,slean=34,look=(0,-30,12),fL=(.10,-.12,.0,8,30),fR=(.10,.12,.0,8,56)),ECR)),(PLUNGE,L0)])(t); k=1-ss(.85,1.0,t); return P.add(sroll=2.4*sin(2*pi*t/1.1)*k,tw=5*sin(2*pi*t/1.5)*k)
+        G['Plunge']=(plunge,PLUNGE,0,30)
+        # --- sur le dos, le ventre offert : elle bat des bras et des pieds, puis se retourne d'un coup de reins
+        DOS=dict(tp=(.10,.62),hlean=0,slean=-4); BAT=lambda s:N((.80,-.70,.25*s),(.10+.25*s,-1,.20*s),(.1,-1,.4*s),(0,-.2,1)); PIE=lambda s:dict(fL=(.08,-.34-.08*s,.30+.10*s,4,30),fR=(.08,-.34+.08*s,.30-.10*s,4,30))
+        def flop(t):
+            w=sin(2*pi*t/.52); D=A(L0.set(tum=-90,tz=-.02,hz=-.06,look=(10*w,20,12*w),**DOS,**PIE(w)),BAT(w),BAT(-w)); return keys([(0,A(L0.set(tum=-28,look=(0,-20,0),**DOS,**vide()),N((.9,-.2,.5),(.6,-.4,.7),(.4,-.6,.6),(0,-1,0)))),(.20,D.set(tum=-90),inn),(.28,D.set(tum=-83),out),(.36,D),(2.46,D),(2.62,D.set(tum=-104,tz=.02)),(2.86,A(L0.set(tum=8,hz=-.10,look=(0,-14,0),**{**DOS,'slean':24}),ECR),out),(FLOP,L0.set(tp=(.10,.62)))])(t)
+        G['Flop']=(flop,FLOP,0,30)
+        # --- un revers : la main sort de la manche, ongles en avant (un doigt frappe en meme temps, voir doigts.py)
+        HA=N((.10,-.90,.55),(-.80,-.35,.70),(-.7,-.3,.8),(0,-.8,.6)); GIF=N((.92,-.60,.02),(.80,-.62,-.08),(.8,-.6,-.2),(.4,-.3,-1))
+        G['Claw']=(keys([(0,L0),(.17,A(L0.set(tw=-22,slean=2,look=(10,0,-8)),MAN(),HA),out),(.28,A(L0.set(tw=16,slean=16,look=(-8,-8,4)),MAN(),GIF),inn),(.42,A(L0.set(tw=22,slean=14,look=(-8,-6,6)),MAN(),GIF)),(CLAW,L0)]),CLAW,0,30)
+        # --- ses doigts sortent d'abord ; elle suit, pliee en deux, puis se redresse
+        G['Rise']=(keys([(0,A(L0.set(hz=.0,hlean=34,slean=60,look=(0,30,0)),MAN())),(.80,A(L0.set(hz=.02,hlean=30,slean=54,look=(0,24,0)),MAN())),(1.04,A(L0.set(hz=.12,slean=-2,look=(0,-8,-14)),MAN()),out),(RISE,L0)]),RISE,0,30)
         return G
     # ================= Pepin : une jambe =================
     pied=lambda y=0,z=0,p=0:dict(fL=(0,y,z,0,p),fR=(0,y,z,0,p)); AK=N((.95,.05,-.62),(.10,-.12,-1),(.3,-.3,-1),(0,-1,.3)); HAU=N((1,-.10,.35),(.45,-.15,1),(.5,-.2,1),(0,-.6,1)); PLI=N((.72,.42,-.62),(.12,-.10,-1),(.2,-.1,-1),(0,-1,.3)); ARR=N((.90,.62,.10),(.62,.70,.30),(.6,.7,.4),(0,-.4,1)); BAL=lambda s:N((1,-.15,-.10+.40*s),(.72,-.35,.10+.75*s),(.6,-.4,.1+.7*s),(0,-1,.4))

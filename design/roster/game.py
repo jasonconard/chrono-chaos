@@ -1,6 +1,6 @@
 """Exporte un personnage pour le jeu : sans arme (elles sont dans arsenal.glb, voir arsenal.py), avec les seules animations utiles aux parties.
 Blender -b --factory-startup -P game.py -- <id>                 ecrit game/<id>.glb
-Blender -b --factory-startup -P game.py -- <id> sheet Clip ...  planche de controle (renders/g_<id>_<clip>.png) ; ARME=<nom> choisit ce qu'il tient, PRES=1 cadre le buste, DOS=1 le montre de derriere
+Blender -b --factory-startup -P game.py -- <id> sheet Clip ...  planche de controle (renders/g_<id>_<clip>.png) ; ARME=<nom> choisit ce qu'il tient, PRES=1 cadre le buste, DOS=1 le montre de derriere ; FILM=<dossier> y range 15 images par seconde au lieu de la planche, LOIN=1 cadre large
 SORTIE=<fichier> ecrit ailleurs que dans game/ (voir allures.py)"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from gags import *
@@ -77,8 +77,10 @@ if "sheet" in A_:
         for o in list(bpy.data.objects):
             if o.name.startswith('W_'): bpy.data.objects.remove(o)
         if os.environ.get('ARME')!='rien': attach(rig,os.environ.get('ARME') or ('bow' if is_bow(c) else 'slingshot' if is_sling(c) else 'kalash' if is_rifle(c) else 'axe' if c.endswith(('Melee','Swing')) else 'revolver'),None)
+        FILM=os.environ.get('FILM'); LOIN=os.environ.get('LOIN'); n=max(8,round(ts[-1]*15)) if FILM else n
         for i in range(n):
-            j=round(i*(len(ts)-1)/(n-1)); pose(R[j]); getattr(mod,'mine',lambda *a:0)(ob,c,ts[j]); bpy.context.view_layer.update(); p=os.path.join(bpy.app.tempdir,f'{c}{i}.png'); shot(p,VUE,(0,.1,(1.30 if PRES else .88)*k_),120 if PRES else 40,(620,620) if PRES else (210,300)); P.append(p)
+            j=round(i*(len(ts)-1)/(n-(0 if FILM and CL[c][2] else 1))); pose(R[j]); getattr(mod,'mine',lambda *a:0)(ob,c,ts[j]); bpy.context.view_layer.update(); p=os.path.join(FILM or bpy.app.tempdir,f'{c}{i:03}.png' if FILM else f'{c}{i}.png'); shot(p,VUE,(0,.1,(1.30 if PRES else 1.15 if LOIN else .88)*k_),120 if PRES else 34 if LOIN else 50 if FILM else 40,(620,620) if PRES else (360,360) if FILM else (210,300)); P.append(p)
+        if FILM: print('FILM',cid,c,n); continue
         sheet(P,os.path.join(OUT,'renders','g_'+cid+'_'+c+'.png')); print('PLANCHE',cid,c,'tete',np.round(np.array(rig.pose.bones['head'].tail)[1:],2),np.round(np.array(rig.pose.bones['head'].head)[1:],2))
     sys.exit()
 def squeeze(f):

@@ -118,6 +118,8 @@ Modèle fait le 30 décembre 2026 (`design/roster/chars/rancune.py`), **à valid
 
 Modèle fait le 30 décembre 2026 (`design/roster/chars/filandre.py`), validé sur images. De face, une dame en kimono noir. Ses six pattes sont d'immenses doigts humains, crochus, aux ongles laqués (idée de l'utilisateur, qui préfère cette version aux pattes d'insecte). Dans son dos, un cocon de soie ficelé, où des mains poussent de l'intérieur : le jaune et noir n'avait plus de sens avec des doigts. La forme « Eveil » ouvre six yeux de plus et sort les crochets. Les articulations des doigts sont gardées sur l'objet (`pattes`), pour leur donner des os et les poser en direct sur les murs.
 
+Gestes des deux faits le 30 décembre 2026 (`design/roster/yokai.py`), **à valider en images animées**. Les six doigts ont leurs propres os et se posent à part (`design/roster/doigts.py`) : le jeu devra refaire ce calcul en direct pour les murs et les plafonds.
+
 Le jeu proposé, **à valider** :
 
 - Elle marche sur les façades et les plafonds, et ne descend que pour attaquer.
