@@ -1,7 +1,7 @@
 import { Group, type Object3D } from "three/webgpu";
 
 /** L'épaule, depuis le milieu du chat, à ses pieds (design/karaoke/street.py, `lucky`) */
-const SHOULDER = [-0.48, 0.9, 0.14] as const;
+const SHOULDER = [-0.31, 0.88, 0.05] as const;
 /** Battements par seconde (rad/s), au calme puis ravi, et ce que dure sa joie (s) */
 const [CALM, GLAD, JOY] = [2.6, 19, 2.6];
 

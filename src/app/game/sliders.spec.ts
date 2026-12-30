@@ -37,6 +37,19 @@ describe("les portes automatiques", () => {
     expect(run(sliders, 2)[0]).toBe(0);
   });
 
+  it("s'entendent une fois en s'ouvrant, une fois en se refermant", () => {
+    const heard: string[] = [];
+    const sliders = new Sliders(SLIDERS, ({ x }, opens) =>
+      heard.push(`${x === DOOR.x} ${opens}`),
+    );
+    run(sliders, 1);
+    expect(heard).toEqual([]);
+    run(sliders, 2, at(1));
+    expect(heard).toEqual(["true true"]);
+    run(sliders, 3);
+    expect(heard).toEqual(["true true", "true false"]);
+  });
+
   it("ne bougent ni pour un vaincu, ni pour quelqu'un à l'étage", () => {
     const sliders = new Sliders(SLIDERS);
     expect(run(sliders, 1, at(0, { alive: false }), at(0, { y: 3.4 }))).toEqual(

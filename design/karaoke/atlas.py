@@ -25,7 +25,7 @@ WANT=dict(jeux=L_,ramen=(330,72),hotel=L_,superette=(480,46),tako=(270,74),cafe=
     capsule=(72,52),pinces=(96,72),pinceo=(96,40),borne1=(60,48),borne2=(60,48),borne3=(60,48),borne4=(60,48),flanc=(40,80),pas=(64,64),rythme=(96,96),peau=(48,48),lots=(96,40),consigne=(48,64),mangas=(96,72),bouteilles=(128,64),bento=(96,48),boissons=(96,80),caisse=(64,28),
     tarif=(80,96),paroles=(128,72),paroles2=(128,72),reglement=(96,80),menusushi=(128,48),menuramen=(128,48),neonbar=(128,40),neonjeu=(144,40),neonchant=(144,40),sortie=(48,20),bain=(112,56),micro=(64,64),carte=(48,32),toilettes=(48,28),etages=(48,96),etages2=(48,96),etages3=(48,96),etages4=(48,96),promo=(96,32),
     cordon=(160,12),craie=(64,64),indice1=(20,20),indice2=(20,20),indice3=(20,20),ronde=(64,20),devise=(128,36),blason=(48,48),grade=(48,16),daruma=(24,22),pan1=(32,100),pan2=(32,100),pan3=(32,100),pan4=(32,100),
-    menu1=(72,132),menu2=(72,132),menu3=(72,132),ardoise1=(48,68),ardoise2=(48,68),totem1=(38,150),totem2=(38,150),totem3=(38,150),totem4=(38,150),nobori1=(36,128),nobori2=(36,128),nobori3=(36,128),nobori4=(36,128),nobori5=(36,128),nobori6=(36,128),fanion1=(42,88),fanion2=(42,88),maneki=(56,42),koban=(24,40))
+    menu1=(72,132),menu2=(72,132),menu3=(72,132),ardoise1=(48,68),ardoise2=(48,68),totem1=(38,150),totem2=(38,150),totem3=(38,150),totem4=(38,150),nobori1=(36,128),nobori2=(36,128),nobori3=(36,128),nobori4=(36,128),nobori5=(36,128),nobori6=(36,128),fanion1=(42,88),fanion2=(42,88),koban=(24,40))
 SIGNS=fitted(WANT,386,1024,BOTTOM-2)
 if __name__=='__main__':
     from PIL import Image,ImageDraw,ImageFilter,ImageFont
@@ -224,7 +224,6 @@ if __name__=='__main__':
     for n,bg,c,t in(('nobori1','#e8328c','#ffffff','もう一回'),('nobori2','#2f5fd0','#fff0a0','一発勝負'),('nobori3','#c02430','#ffe8b0','替え玉無限'),('nobori4','#1f8a5a','#ffffff','年中眠い'),('nobori5','#f0a020','#4a1c10','おにぎり祭'),('nobori6','#1c78a8','#e4fdff','空きあり')): fill(n,bg,.08); rec(n,0,0,35,5,c); rec(n,0,122,35,127,c); vert(n,t,c,'gras',9,119)
     for n,a_,b_,c in(('fanion1','#f0409a','#ffb83a','#ffffff'),('fanion2','#2a7ae0','#5af0e0','#ffffff')):
         x,y,w,t=SIGNS[n]; [d.rectangle((x,y+j,x+w-1,y+j),fill=mix(a_,b_,j/t)) for j in range(t)]; [ell(n,q_,70+q_%7,q_+13,83+q_%7,mix(b_,'#ffffff',.35)) for q_ in(-3,9,20,31) if 0<=q_<29]; vert(n,'カラオケ町',c,'gras',5,75)
-    fill('maneki','#f4f0e8',.03); [rec('maneki',a,b,a+c,b+1,'#1c1b26') for a,b,c in((9,15,2),(11,13,7),(18,15,2),(36,15,2),(38,13,7),(45,15,2))]; ell('maneki',4,20,13,26,'#f8b8b8'); ell('maneki',43,20,52,26,'#f8b8b8'); rec('maneki',26,18,30,20,'#e05a6a'); [rec('maneki',a,b,a+c,b,'#1c1b26') for a,b,c in((28,21,0),(28,22,0),(22,24,2),(24,25,3),(29,25,3),(32,24,2),(2,28,8),(3,32,8),(46,28,8),(45,32,8))]
     fill('koban','#f0c040',.08); rim('koban','#a87820',2); vert('koban','千客','#7a4a10','min',4,36)
     # ---- la police, et le bureau du patron
     fill('cordon','#f0c420',.05); rec('cordon',0,0,159,0,'#1c1b26'); rec('cordon',0,11,159,11,'#1c1b26'); [text('cordon','立入禁止',1,9,'#1c1b26','go',x=8+k*80,fit=60) for k in(0,1)]

@@ -54,6 +54,19 @@ interface Gleam {
   strength: number;
 }
 
+/**
+ * La houle d'un sol mouillé, de -1 à 1. Des vagues de biais, tordues par d'autres :
+ * deux vagues droites multipliées dessineraient un damier.
+ */
+export function swell() {
+  const { x, z } = positionWorld;
+  const twist = z.mul(2.7).sub(x.mul(1.6)).sin().mul(2.1);
+  const bend = x.mul(1.9).add(z.mul(0.8)).sin().mul(2.6);
+  const broad = x.mul(3.1).add(z.mul(4.3)).add(twist).sin();
+  const fine = z.mul(7.9).sub(x.mul(4.7)).add(bend).add(broad).sin();
+  return broad.mul(0.55).add(fine.mul(0.45));
+}
+
 /** Les halos des lampes, et leurs reflets couchés vers nous : deux draw calls */
 export class Glows {
   readonly root = new Group();
@@ -83,16 +96,11 @@ export class Glows {
     const far = at.sub(0.5).length().mul(2).oneMinus().max(0);
     halo.colorNode = vec3(far.mul(far).mul(0.55));
     const streak = new MeshBasicNodeMaterial(additive);
-    // (large au milieu, haché par les pavés)
+    // (large au milieu, brouillé par l'eau)
     const side = at.x.sub(0.5).abs().mul(2).oneMinus();
     const along = at.y.mul(Math.PI).sin();
-    const chop = positionWorld.z
-      .mul(9)
-      .add(positionWorld.x.mul(7))
-      .sin()
-      .mul(positionWorld.x.mul(11).sub(positionWorld.z.mul(5)).sin());
     streak.colorNode = vec3(
-      side.mul(side).mul(along).mul(chop.mul(0.3).add(0.62)),
+      side.mul(side).mul(along).mul(swell().mul(0.24).add(0.62)),
     );
     const flat = new PlaneGeometry(1, 1);
     const lying = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);

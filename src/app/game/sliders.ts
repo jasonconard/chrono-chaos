@@ -26,7 +26,11 @@ const [SEES, TIME, STAY] = [2.8, 0.3, 0.9];
 export class Sliders {
   readonly doors: readonly Slider[];
 
-  constructor(spots: readonly SliderSpot[]) {
+  constructor(
+    spots: readonly SliderSpot[],
+    /** Elle se met à glisser : pour s'ouvrir, ou se refermer */
+    private readonly onMove?: (door: Slider, opens: boolean) => void,
+  ) {
     this.doors = spots.map((spot) => ({ ...spot, gap: 0, stay: 0 }));
   }
 
@@ -39,8 +43,13 @@ export class Sliders {
           Math.abs(body.z - door.z) < SEES &&
           Math.abs(body.x - door.x) < door.wide / 2 + 0.6,
       );
-      door.stay = seen ? STAY : door.stay - dt;
-      const way = door.stay > 0 ? 1 : -1;
+      const was = door.stay > 0;
+      door.stay = seen ? STAY : Math.max(0, door.stay - dt);
+      const opens = door.stay > 0;
+      if (opens !== was) {
+        this.onMove?.(door, opens);
+      }
+      const way = opens ? 1 : -1;
       door.gap = Math.min(1, Math.max(0, door.gap + (way * dt) / TIME));
     }
   }

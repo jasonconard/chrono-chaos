@@ -525,7 +525,7 @@ Une avenue, deux ruelles, quatre immeubles de trois étages aux toits reliés. L
 
 Le point va à qui a tiré. Les robots s'écartent quand elle gronde ; les plus forts savent s'en servir. En ligne, l'hôte décide de tout.
 
-- **La porte de la supérette** joue son air à chaque passage : elle trahit tout le monde. Ses deux entrées ont des portes automatiques (`src/app/game/sliders.ts`), ouvertes avant qu'on y arrive : elles n'arrêtent ni les corps, ni les balles, ni les regards.
+- **La porte de la supérette** joue son air à chaque passage : elle trahit tout le monde. Ses deux entrées ont des portes automatiques (`src/app/game/sliders.ts`), ouvertes avant qu'on y arrive, qu'on entend glisser : elles n'arrêtent ni les corps, ni les balles, ni les regards.
 - **Les pinces à peluches :** une balle dedans fait sauter les lots. On ne les garde pas.
 - **Le reste répond aussi aux balles :** les tambours font ba-dam-tss, les distributeurs et la caisse rendent la monnaie, les bornes s'affolent, les taxis et la camionnette de livraison klaxonnent (`src/app/game/toys.ts`).
 - **Le chat porte-bonheur**, devant un rideau baissé au nord-est, salue la rue de la patte. Une balle le met en joie : sa patte s'emballe trois secondes (`src/app/render/lucky-cat.ts`).

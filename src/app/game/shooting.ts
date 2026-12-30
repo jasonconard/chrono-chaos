@@ -320,7 +320,11 @@ export class Shooting {
           )
         : null;
     const sings = world.room.id === "karaoke";
-    this.sliders = sings ? new Sliders(SLIDERS) : null;
+    this.sliders = sings
+      ? new Sliders(SLIDERS, (door, opens) =>
+          this.at(door, opens ? "slide-open" : "slide-shut", 1),
+        )
+      : null;
     this.slides = this.sliders && new SlidingView(this.sliders.doors);
     if (this.slides) {
       stage.scene.add(this.slides.root);

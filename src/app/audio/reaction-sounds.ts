@@ -233,6 +233,23 @@ export const REACTION_SOUNDS = {
     wobble([1300, 480], 0.5, 0.1, [5, 0.04], 0.08),
     wobble([260, 310], 0.4, 0.24, [21, 0.16], 0.55),
   ],
+  /** Une porte automatique s'écarte : un moteur feutré, le rail, et la butée */
+  "slide-open": [
+    click(0, 520, 0.3),
+    wobble([92, 148], 0.36, 0.3, [31, 0.05], 0.01),
+    hiss(620, 0.34, 0.34, 0.02, 0.8),
+    hiss(1500, 0.24, 0.14, 0.05, 0.7),
+    note(104, 62, 0.1, 0.42, 0.34),
+    hiss(480, 0.07, 0.26, 0.34),
+  ],
+  /** Elle se referme : le même rail à rebours, et deux joints qui se touchent */
+  "slide-shut": [
+    wobble([142, 84], 0.38, 0.28, [29, 0.05]),
+    hiss(1350, 0.22, 0.12, 0.02, 0.7),
+    hiss(560, 0.36, 0.34, 0.02, 0.8),
+    note(88, 46, 0.14, 0.55, 0.35),
+    hiss(340, 0.09, 0.4, 0.35),
+  ],
   /** Des faux plats qui dégringolent : de la dînette, pas de la porcelaine */
   dishes: [
     hiss(2400, 0.06, 0.5, 0, 1.1),

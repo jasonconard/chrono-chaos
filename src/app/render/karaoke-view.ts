@@ -33,7 +33,7 @@ import type { Decor } from "./decor";
 import { CAT_PARTS, type CatPart, CatsShow } from "./cats-show";
 import { KettleView } from "./kettle-view";
 import { Swarm } from "./swarm";
-import { Glows, Steam, shade } from "./neon";
+import { Glows, Steam, shade, swell } from "./neon";
 import { night } from "./night";
 import { LuckyCat } from "./lucky-cat";
 
@@ -284,7 +284,7 @@ function drenched(map: Texture, hum: Knob): MeshLambertNodeMaterial {
   const shine = slant.mul(slant).mul(patch).mul(wet);
 
   // Où le regard, renvoyé par le sol, touche la façade : un peu de houle le brouille
-  const ripple = x.mul(9).sin().mul(z.mul(13).sin()).mul(0.012);
+  const ripple = swell().mul(0.011);
   const across = gaze.z.add(ripple);
   const north = step(across, 0);
   const wall = north.mul(-2).add(1).mul(FRONT.far);

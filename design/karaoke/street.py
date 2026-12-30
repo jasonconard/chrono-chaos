@@ -130,13 +130,24 @@ def lucky(g,w,h,d):
     g.box((-w/2,0,-d/2),(w/2,.24,d/2),'red'); g.box((-w/2+.04,.24,-d/2+.04),(w/2-.04,.28,d/2-.04),'gold')
     with g.on(glow=.3):
         g.lathe((0,.28,-.03),[(.36,0),(.42,.2),(.38,.55),(.3,.8)],'foam',10); [g.ball((x,.36,.24),.14,'foam',7,5,.7) for x in(-.2,.2)]
-        g.lathe((0,1.05,-.03),[(.32,0),(.325,.07)],'red',10,caps=(0,0)); g.ball((0,1.05,.3),.07,'gold',7,5); H=[(.2,0),(.36,.08),(.4,.25),(.36,.44),(.2,.54)]; g.lathe((0,1.12,-.02),H,'foam',10); face(g,'maneki',-.27,.27,1.2,1.6,.372,.55)
+        g.lathe((0,1.05,-.03),[(.32,0),(.325,.07)],'red',10,caps=(0,0)); g.ball((0,1.05,.3),.07,'gold',7,5); H=[(.2,0),(.36,.08),(.4,.25),(.36,.44),(.2,.54)]; g.lathe((0,1.12,-.02),H,'foam',10); smile(g,H)
         for s in(1,-1):
             T=[(s*.34,1.5,.02),(s*.12,1.64,.02),(s*.27,h,.02)]; T=T if s<0 else T[::-1]; g.slab(T,.1,'foam'); K=[tuple(sum(p[i] for p in T)/3+(q_[i]-sum(p[i] for p in T)/3)*.55+(.006 if i==2 else 0) for i in range(3)) for q_ in T]; g.fan(K,'pink')
         g.lathe((.37,.55,.14),[(.09,0),(.1,.2),(.1,.32)],'foam',7); face(g,'koban',-.13,.17,.42,.92,.4,.7); g.box((-.14,.41,.33),(.18,.93,.396),'gold')
+def smile(g,H):
+    """le visage, en relief : chaque trait suit les facettes de la tete (dix cotes, une face devant)"""
+    def on(x,y,out=.006):
+        h=min(max(y-1.12,0),.539); (r0,a),(r1,b)=next((p,q) for p,q in zip(H,H[1:]) if p[1]<=h<=q[1]); r=r0+(r1-r0)*(h-a)/(b-a); return (x,y,-.02+.951*r-max(0,abs(x)-.309*r)*.726+out)
+    line=lambda P,r=.011,m='black':g.chain([on(*p) for p in P],r,m,4)
+    for s in(1,-1):
+        line([(s*(.15+.055*math.cos(math.pi*i/6)),1.415+.045*math.sin(math.pi*i/6)) for i in range(7)],.013)   # les yeux ravis
+        line([(0,1.33),(s*.02,1.305),(s*.05,1.298),(s*.078,1.318)])   # la bouche
+        for j,(y,t) in enumerate(((1.345,.012),(1.3,-.012))): a=on(s*.25,y); b=on(s*.37,y+t,.03); g.bar(a,b,.006,'black')   # les moustaches
+        c=[on(s*.215+.036*math.cos(math.pi*i/4),1.348+.026*math.sin(math.pi*i/4),.004) for i in range(8)]; g.fan(c,'pink')   # les joues
+    n=on(0,1.352); g.ball((0,n[1],n[2]-.004),.026,'pink',6,4,.75)
 def paw(g):
     """la patte qui salue : son epaule a l'origine (render/lucky-cat.ts)"""
-    g.lathe((0,-.08,0),[(.09,0),(.1,.12),(.1,.55)],'foam',8); g.ball((0,.55,.02),.135,'foam',8,6); [g.box((x-.02,.55,.13),(x+.02,.6,.158),'pink') for x in(-.05,0,.05)]
+    g.ball((0,0,0),.11,'foam',8,6); g.chain(((0,0,0),(-.1,.24,0),(-.19,.52,.01)),(.105,.1,.098),'foam',8); g.ball((-.2,.56,.02),.135,'foam',8,6); [g.ball((-.2+x,.58+y,.142),.024,'pink',6,4) for x,y in((-.055,.0),(0,.022),(.055,.0))]; g.ball((-.2,.525,.143),.036,'pink',6,4,.75)
 @piece('bac','Bac à plantes','rue',True)
 def planter(g,w,h,d):
     g.box((-w/2,0,-d/2),(w/2,.5,d/2),'tilec'); g.box((-w/2+.07,.5,-d/2+.07),(w/2-.07,.51,d/2-.07),'soil','B'); q=random.Random(4)
