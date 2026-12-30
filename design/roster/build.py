@@ -66,4 +66,4 @@ if __name__=='__main__':
     cid=sys.argv[sys.argv.index('--')+1]; sys.path.insert(0,os.path.join(OUT,'chars')); mod=importlib.import_module(cid); reset(); K=mod.K
     if hasattr(mod,'load'): o,img=mod.load(); rig=make_rig(cid+'_rig',K); o.parent=rig; o.modifiers.new('Armature','ARMATURE').object=rig; finish(cid,mod,[o],img,rig,K); sys.exit()
     b=Body(K); mod.build(b); d=os.path.join(OUT,cid); os.makedirs(d,exist_ok=True)
-    objs,img=bake_paint([b],[cid],mod.MATS,mod.detail,os.path.join(d,cid+'_albedo.png'),uvk=getattr(mod,'UVK',None)); rig=make_rig(cid+'_rig',K); skin(objs[0],rig,b.w); finish(cid,mod,objs,img,rig,K)
+    objs,img=bake_paint([b],[cid],mod.MATS,mod.detail,os.path.join(d,cid+'_albedo.png'),uvk=getattr(mod,'UVK',None)); rig=make_rig(cid+'_rig',K); skin(objs[0],rig,b.w); getattr(mod,'fini',lambda o:0)(objs[0]); finish(cid,mod,objs,img,rig,K)
