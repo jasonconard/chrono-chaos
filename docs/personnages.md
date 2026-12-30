@@ -1,6 +1,6 @@
 # Les personnages
 
-68 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
+69 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
 
 Voir aussi : [armes](armes.md) · [maps](maps.md) · [succès](succes.md)
 
@@ -69,6 +69,7 @@ Pour les voir en 3D et écouter leurs voix : l'adresse `#/troupe`, ou le bouton 
 | <img src="../src/assets/menu/cast/monica.webp" height="90" alt=""> | **Monica Gothica** | Aujourd’hui | Organiste gothique | Carré noir et violet, robe noire à col marin blanc, gros nœud à broche | Arbalète | Femme mûre (× 1,08) |
 | <img src="../src/assets/menu/cast/jun.webp" height="90" alt=""> | **Jun Toujours-Là** | Aujourd’hui | Caissier de nuit, que rien n’étonne | Tablier rayé orange et vert « いつもいる » (toujours là), cernes, épi de celui qui a dormi dans la réserve, badge de travers « en formation », café en boîte et boulette de riz dans la poche | Extincteur | Homme jeune (× 0,82) |
 | <img src="../src/assets/menu/cast/reiko.webp" height="90" alt=""> | **Reiko Décibel** | Aujourd’hui | Vedette de karaoké, à la retraite pour la sixième fois | La soixantaine, brushing lilas immense, grandes lunettes fumées sur le bout du nez, veste à sequins « さよなら 六回目 » (adieu, sixième fois) dans le dos, perles, plateformes dorées | Guitare | Femme mûre (× 1,26) |
+| <img src="../src/assets/menu/cast/wasabi.webp" height="90" alt=""> | **Maître Wasabi** | Aujourd’hui | Chef sushi, très susceptible | Bandeau noué « 激怒 » (furieux), sourcils en broussaille, veste croisée blanche, tablier vert « わさび », natte de bambou dans le dos, sandales de bois | Poêle à frire | Homme âgé (× 1) |
 | <img src="../src/assets/menu/cast/nyx.webp" height="90" alt=""> | **Nyx** | Futur proche | Hackeuse | Cheveux roses, visière, tenue noire à liserés lumineux | Fusil laser | Femme jeune (× 0,96) |
 | <img src="../src/assets/menu/cast/rouille.webp" height="90" alt=""> | **Rouille** | Post-apocalypse | Pilleuse du désert | Crête orange, lunettes de soudeur, épaulière en pneu | Canon scié | Femme forte (× 0,88) |
 | <img src="../src/assets/menu/cast/juno.webp" height="90" alt=""> | **Juno** | Conquête spatiale | Mécanicienne orbitale | Cheveux blancs courts, combinaison spatiale blanche et orange | Marteau à plasma | Femme forte (× 1,12) |

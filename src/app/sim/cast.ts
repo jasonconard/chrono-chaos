@@ -65,6 +65,9 @@ export const CAST = {
   monica: role("Monica Gothica", "Aujourd’hui", 0.18),
   jun: role("Jun Toujours-Là", "Aujourd’hui", 0.17),
   reiko: role("Reiko Décibel", "Aujourd’hui", 0.15, { size: 0.97 }),
+  wasabi: role("Maître Wasabi", "Aujourd’hui", 0.17, {
+    ...{ size: 0.95, belly: 0.22 },
+  }),
   nyx: role("Nyx", "Futur proche", 0.12),
   rouille: role("Rouille", "Post-apocalypse", 0.14),
   juno: role("Juno", "Conquête spatiale", 0.14),

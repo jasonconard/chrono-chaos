@@ -49,7 +49,7 @@ const TONES: Readonly<Record<Exclude<CastId, Take | Throat>, Tone>> = {
   ...{ hortense: ["lady", 1.15], coprin: ["old", 1.18, 1] },
   ...{ firmin: ["young", 1.12, 1], toner: ["strong", 0.78] },
   ...{ soupape: ["old", 0.86], planton: ["tough", 0.81] },
-  ...{ jun: ["young", 0.82], reiko: ["lady", 1.26] },
+  ...{ jun: ["young", 0.82], reiko: ["lady", 1.26], wasabi: ["old", 1.0, 1] },
 };
 
 /** Les morts-vivants râlent (groans.ts) ; à bout, ils soufflent comme un vivant */
