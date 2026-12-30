@@ -1,6 +1,6 @@
 import { CASTS, type CastId, UNDEAD } from "./cast";
 import { type Fighter, revive } from "./fighter";
-import { HORDE, strideOf, troopsOf } from "./horde";
+import { HORDE, noOne, strideOf, troopsOf } from "./horde";
 import { MANOR } from "./manor";
 import { FALL, PERKS, PERK_OF, debutsAt, perkOf, sunk } from "./perks";
 import type { Block, Room } from "./room";
@@ -31,7 +31,12 @@ function duel(cast: CastId, far: number, walls: Block[] = [], wave = 9) {
   });
   const { me } = world;
   const foe = world.fighters.find((f) => f !== me)!;
-  Object.assign(world.siege!, { wave, resting: false, wait: 999, zombies: 1 });
+  Object.assign(world.siege!, {
+    wave,
+    resting: false,
+    wait: 999,
+    due: { ...noOne(), zombie: 1 },
+  });
   revive(foe, { x: 0, y: 0, z: -far, yaw: Math.PI });
   Object.assign(foe, { safe: 0, health: 1000, since: 5 });
   revive(me, spot);

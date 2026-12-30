@@ -71,6 +71,7 @@ import type { HeistEvent } from "../sim/heist";
 import type { Dart } from "../sim/arrows";
 import type { Room } from "../sim/room";
 import { allied, isOut, livesLeft } from "../sim/score";
+import { breedOf, yokaiOf } from "../sim/cast";
 import { eyeOf } from "../sim/player";
 import type { Mode } from "../sim/stance";
 import { boostOf } from "../sim/boosts";
@@ -184,7 +185,9 @@ const PLOUF = ["plouf", 1, 5] as const;
 
 /** Sa voix ; un mort-vivant créé prend celle d'un des six */
 const throatIn = (who: Fighter) =>
-  who.undead ? throatOf(voiceIn(who), who.undead, who.id) : voiceIn(who);
+  groans(who) ? throatOf(voiceIn(who), breedOf(who), who.id) : voiceIn(who);
+/** Un mort-vivant, ou un yōkai */
+const groans = (who: Fighter): boolean => !!who.undead || !!yokaiOf(who);
 
 /** Traduit la simulation en images, en sons et en vibrations */
 export class Shooting {
@@ -704,6 +707,7 @@ export class Shooting {
     // (après les corps : le casque suit la tête)
     this.escort?.update(dt, this.stage.camera);
     this.bonks();
+    this.fade();
     this.decor?.update(dt, this.world, this.stage.camera);
     this.blow(dt);
     this.live(dt);
@@ -992,11 +996,11 @@ export class Shooting {
   }
 
   private groan(who: Fighter, kind: GroanKind): void {
-    if (!who.undead) {
+    if (!groans(who)) {
       return;
     }
     const { volume, pan } = this.heard(who.body, kind === "cri" ? 18 : 13);
-    const throat = throatOf(voiceIn(who), who.undead, who.id);
+    const throat = throatOf(voiceIn(who), breedOf(who), who.id);
     this.sounds.groan(who.id, throat, kind, volume, pan);
     if (kind === "cri") {
       this.groans.hush(1.8);
@@ -1448,6 +1452,17 @@ export class Shooting {
     this.from(who, "pop", 1.3);
   }
 
+  /** Un yōkai vaincu part en encre et en papiers */
+  private fade(): void {
+    for (const { inked, fighter } of this.troupe.views) {
+      if (inked) {
+        const { x, y, z } = fighter.body;
+        this.effects.ink(x, y, z);
+        this.from(fighter, "fizz", 0.9);
+      }
+    }
+  }
+
   private bonks(): void {
     const { fallen } = this.troupe;
     if (fallen && fallen.knock > 0) {
@@ -1511,7 +1526,7 @@ export class Shooting {
     // (le sien s'entend toujours, même de loin)
     this.sounds.play("splash", mine ? Math.max(0.7, volume) : volume, pan);
     // (le râle de celui qu'on abat s'entend toujours)
-    const near = mine && who.undead ? Math.max(0.6, volume) : volume;
+    const near = mine && groans(who) ? Math.max(0.6, volume) : volume;
     this.sounds.cry(who.id, throatIn(who), { dead, mine }, near, pan);
     if (by === me) {
       this.mark = { id: ++this.count, bull: zone === "head", down: dead };

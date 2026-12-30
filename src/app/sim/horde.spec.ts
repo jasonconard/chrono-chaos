@@ -490,7 +490,7 @@ describe("la horde à plusieurs", () => {
     const sizes = [1, 2, 4].map((count) => {
       const { world, until } = people(count);
       until("wave");
-      return world.siege!.zombies;
+      return world.siege!.due.zombie;
     });
     expect(sizes).toEqual([HORDE.size, HORDE.size * 1.5, HORDE.size * 2.5]);
   });

@@ -1,3 +1,4 @@
+import { noOne } from "../sim/horde";
 import { ARENAS } from "../sim/arenas";
 import type { Look } from "../sim/look";
 import { DRILLS } from "../sim/drills";
@@ -198,7 +199,11 @@ describe("le score en haut de l'écran", () => {
       ...{ mode: "horde", score: 0, rivalScore: 0 },
       quest: "Prochaine vague dans 6 s",
     });
-    Object.assign(world.siege!, { wave: 3, resting: false, zombies: 9 });
+    Object.assign(world.siege!, {
+      wave: 3,
+      resting: false,
+      due: { ...noOne(), zombie: 9 },
+    });
     world.me.points = 120;
     expect(scoreboard(world)).toMatchObject({
       ...{ score: 3, rival: "restants", rivalScore: 9 },

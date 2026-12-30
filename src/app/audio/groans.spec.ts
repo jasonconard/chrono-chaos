@@ -1,4 +1,4 @@
-import { UNDEAD } from "../sim/cast";
+import { UNDEAD, YOKAI } from "../sim/cast";
 import { createRng } from "../sim/rng";
 import { GROANS } from "./bank";
 import { GroanPace, groanOf, throatOf } from "./groans";
@@ -23,7 +23,9 @@ function listen(
 
 describe("voix des morts-vivants", () => {
   it("donne à chacun son râle et son gag", () => {
-    expect(Object.keys(GROANS).sort()).toEqual(Object.keys(UNDEAD).sort());
+    expect(Object.keys(GROANS).sort()).toEqual(
+      Object.keys({ ...UNDEAD, ...YOKAI }).sort(),
+    );
     for (const { rale, gag } of Object.values(GROANS)) {
       expect(rale[1]).toBeGreaterThan(0.5);
       expect(gag[1]).toBeGreaterThan(0.5);
@@ -38,6 +40,8 @@ describe("voix des morts-vivants", () => {
   it("prête à un mort-vivant créé la gorge de son espèce, toujours la même", () => {
     expect(throatOf("canape", "zombie", 3)).toBe("canape");
     expect(throatOf("frisson", "zombie", 3)).toBe("frisson");
+    expect(throatOf("pepin", "pepin", 3)).toBe("pepin");
+    expect(throatOf("personne", "personne", 4)).toBe("personne");
     for (let id = 0; id < 9; id++) {
       const mutant = throatOf("rosa", "mutant", id);
       expect(UNDEAD[mutant]).toBe("mutant");

@@ -1,4 +1,4 @@
-import { type CastId, UNDEAD, type Undead } from "../sim/cast";
+import { type Breed, type CastId, UNDEAD, YOKAI } from "../sim/cast";
 import { type Clip, GROANS } from "./bank";
 
 export type Throat = keyof typeof GROANS;
@@ -14,8 +14,8 @@ const GAG = 0.25;
 const THROATS = Object.keys(GROANS) as Throat[];
 
 /** Sa gorge : la sienne, ou celle d'un autre de son espèce s'il a été créé */
-export function throatOf(voice: CastId, kind: Undead, id: number): Throat {
-  const same = THROATS.filter((one) => UNDEAD[one] === kind);
+export function throatOf(voice: CastId, kind: Breed, id: number): Throat {
+  const same = THROATS.filter((one) => (UNDEAD[one] ?? YOKAI[one]) === kind);
   return same.find((one) => one === voice) ?? same[id % same.length]!;
 }
 

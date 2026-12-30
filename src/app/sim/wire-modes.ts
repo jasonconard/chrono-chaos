@@ -1,3 +1,4 @@
+import { BREEDS } from "./cast";
 import type { Camp } from "./fighter";
 import { mark } from "./quests";
 import type { GameMode, World } from "./world";
@@ -25,19 +26,22 @@ const CLOCKS: Codec = {
     fighters.forEach((fighter, i) => (fighter.clock = Math.max(0, list[i]!))),
 };
 
-/** Cinq nombres pour la vague, puis les points et les vies rendues de chaque joueur */
+/** La vague, ceux qu'elle attend par espèce, puis les points et les vies rendues de chaque joueur */
 const SIEGE: Codec = {
   pack: (world) => {
-    const { wave, resting, wait, zombies, mutants } = world.siege!;
+    const { wave, resting, wait, due } = world.siege!;
     return [
-      ...[wave, resting ? 1 : 0, Math.max(0, wait), zombies, mutants],
+      ...[wave, resting ? 1 : 0, Math.max(0, wait)],
+      ...BREEDS.map((breed) => due[breed]),
       ...people(world).flatMap(({ points, extra }) => [points, extra]),
     ];
   },
-  length: (world) => 5 + people(world).length * 2,
-  apply: (world, [wave, resting, wait, zombies, mutants, ...rest]) => {
+  length: (world) => 3 + BREEDS.length + people(world).length * 2,
+  apply: (world, [wave, resting, wait, ...more]) => {
+    const rest = more.slice(BREEDS.length);
     Object.assign(world.siege!, { wave, resting: resting === 1 });
-    Object.assign(world.siege!, { wait, zombies, mutants });
+    world.siege!.wait = wait!;
+    BREEDS.forEach((breed, i) => (world.siege!.due[breed] = more[i]!));
     people(world).forEach((who, i) => {
       who.points = rest[i * 2]!;
       who.extra = rest[i * 2 + 1]!;

@@ -101,6 +101,17 @@ describe("armsClip", () => {
 });
 
 describe("feralClip", () => {
+  it("donne aux yōkai leur allure, et fait accourir celui qui n'a plus de visage", () => {
+    expect(feralClip("RunAim", "personne")).toBe("Walk");
+    expect(feralClip("RunAim", "personne", true)).toBe("Rush");
+    expect(feralClip("RunAim", "pepin")).toBe("Hop");
+    expect(feralClip("Aim", "pepin")).toBe("Loom");
+    const stunt = (perk: "wipe" | "leap") =>
+      stuntClip({ stunt: { perk, since: 0.2, wait: 0, done: false } });
+    expect(stunt("wipe")).toBe("Wipe");
+    expect(stunt("leap")).toBe("Leap");
+  });
+
   it("fait traîner les zombies et débouler les mutants", () => {
     expect(feralClip("RunAim", "zombie")).toBe("Shamble");
     expect(feralClip("RunAim", "mutant")).toBe("Lurch");

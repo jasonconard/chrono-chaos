@@ -1,7 +1,7 @@
 import type { Fighter } from "../sim/fighter";
 import { campTotal, isOut } from "../sim/score";
 import { packHit, packPose } from "../sim/wire";
-import { HORDE, remaining, troopsOf } from "../sim/horde";
+import { HORDE, noOne, remaining, troopsOf } from "../sim/horde";
 import { ARENAS } from "../sim/arenas";
 import { GIANT } from "../sim/colossus";
 import { ESCORT } from "../sim/escort";
@@ -249,7 +249,7 @@ describe("les modes en ligne", () => {
         expect(isOut(w, w.fighters[1]!)).toBe(true);
         expect(w.match!.over).toBe(false);
       }
-      Object.assign(world.siege!, { zombies: 0, mutants: 0 });
+      Object.assign(world.siege!, { due: noOne() });
       for (const f of ferals(world).filter(({ alive }) => alive)) {
         Object.assign(f, { health: 1 });
         hurt(world, f, world.me, "torso", "R", 500, tell);

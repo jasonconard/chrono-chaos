@@ -1,11 +1,12 @@
 """Le parapluie sauteur (kasa-obake) : un vieux parapluie de papier huile, oublie, qui a pris vie. Un oeil, une langue, une jambe, une sandale."""
 from nuit import *
+YOKAI='pepin'; UNIJAMBE=True
 META=dict(name='Pépin',era='Époque d’Edo',role='Parapluie oublié, un peu vexé',weapon='revolver',color='c8482a')
 K=Skel(shx=.182,hip=.0,knee=.0,ank=.0,hand=.96,scale=.82); K.fd=V((0,-1,0)); K.fs=V((1,0,0)); K.fb=V((0,0,0))
 STANCE=dict(hz=-.020,slean=2,hlean=0,look=(0,0,0),fL=(0,0,0,0,0),fR=(0,0,0,0,0))
 MATS=dict(skin=('e2b090','skin'),papier=('cf4a28','cloth'),dessous=('5a2418','cloth'),noir=('26181a','plain'),coiffe=('2a2430','cloth'),bois=('b98a50','wood'),oeil=('f8f2e0','plain'),paup=('b23c20','cloth'),bouche=('3a0f16','plain'),levre=('a8341e','cloth'),dent=('f8eeda','plain'),langue=('e25a78','skin'),tabi=('f4f1ea','cloth'),lien=('2a2430','cloth'),ficelle=('e8d8a8','cloth'),etiquette=('f6e8c0','plain'))
 UVK=dict(oeil=1.7,papier=1.25,noir=.4,bois=.8,etiquette=3.0,langue=1.3,ficelle=.4,dessous=.35,bouche=.8,dent=.8,lien=.7,paup=1.1)
-C=[(.800,.312),(.835,.318),(.95,.303),(1.08,.284),(1.22,.258),(1.36,.226),(1.50,.189),(1.63,.149),(1.75,.107),(1.86,.062),(1.915,.040)]; N_=12; OEIL=V((0,-.128,1.560)); RO=.092; TAG=[]
+C=[(.800,.312),(.835,.318),(.95,.303),(1.08,.284),(1.22,.258),(1.36,.226),(1.50,.189),(1.63,.149),(1.75,.107),(1.86,.062),(1.915,.040)]; N_=12; OEIL=V((0,-.128,1.560)); RO=.092; TAG=[]; LANGUE=[]; AXE=[]; NL=16; OSL=6; LOIN=.6
 R_=lambda z:float(np.interp(z,[q[0] for q in C],[q[1] for q in C]))
 def poids(v):
     """le tissu suit le buste, puis la tete : pas de cou"""
@@ -35,7 +36,8 @@ def build(b):
     zb=1.335; L=.150; S_=lambda x,z,d:(lambda r:V((x,-math.sqrt(max(1e-4,r*r-x*x))-d,z)))(R_(z)*.965); G=[(L*math.cos(a),zb+.020*(math.cos(a)**2)*2+(.026 if math.sin(a)>0 else .050)*math.sin(a)) for a in(2*math.pi*i/20 for i in range(20))]
     b.loft('bouche',[[S_(x*k,zb+(z-zb)*k,.013) for x,z in G] for k in(1,.55,.05)],poids,caps=(0,1)); b.tube('levre',[S_(x*1.03,zb+(z-zb)*1.12,.013) for x,z in G+G[:1]],[(.0105,.0125)]*21,poids,n=6,up=Z)
     for x,h,l in((-.062,.024,.014),(.050,.030,.016)): p=S_(x,zb+.024,.020); b.box('dent',p-Z*h*.4,(l,.006,h*.62),poids,bev=.22,taper=1.1)
-    Q=lisse([S_(.012,zb-.012,.004),S_(.014,zb-.034,.050),S_(.020,zb-.110,.052),S_(.030,zb-.210,.030),S_(.034,zb-.285,.040),S_(.030,zb-.318,.078)],10); b.loft('langue',[[p+X*l*a+Y*o for a,o in((-1,.004),(-.62,-.009),(0,-.004),(.62,-.009),(1,.004),(0,.010))] for p,l in zip(Q,(.040,.046,.048,.049,.050,.051,.051,.048,.038,.014))],poids)
+    Q=lisse([S_(.012,zb-.012,.004),S_(.014,zb-.034,.050),S_(.020,zb-.110,.052),S_(.030,zb-.210,.030),S_(.034,zb-.285,.040),S_(.030,zb-.318,.078)],NL); AXE[:]=[tuple(p) for p in Q]; n0=len(b.v); b.loft('langue',[[p+X*l*a+Y*o for a,o in((-1,.004),(-.62,-.009),(0,-.004),(.62,-.009),(1,.004),(0,.010))] for p,l in zip(Q,(.040,.045,.047,.048,.049,.049,.050,.050,.051,.051,.051,.050,.047,.041,.030,.010))],poids); LANGUE[:]=[n0,len(b.v)]
+    for i in range(*LANGUE): x,y,z=b.v[i]; b.v[i]=(x,y-LOIN,z)   # peinte a l'ecart de la toile : sinon son dessous reste dans l'ombre
     # deux bras maigres, une jambe poilue, une sandale
     bare(b,'skin',True); b.hand('skin',fat=1.0)
     def bas():
@@ -45,6 +47,18 @@ def build(b):
     une_jambe(b,bas)
     # l'etiquette des objets trouves, au bout d'une ficelle
     p=bord(math.radians(30),.815)+Z*.0; q=p+V((.020,-.020,-.075)); b.tube('ficelle',[p+Z*.012,p+V((.012,-.014,-.02)),q],[(.0032,.0032)]*3,HP,n=4,up=X); TAG[:]=[plaque_nom(b,q-Z*.052,(.30,-1,.05),HP,roule=-9,l=.034,h=.050,carte='etiquette',pince='ficelle')]
+def fini(o):
+    for i in range(*LANGUE): o.data.vertices[i].co.y+=LOIN
+    o['langue']=LANGUE; o['axe']=[x for p in AXE for x in p]
+def langue(rig,o):
+    """six os en chaine, du fond de la bouche a la pointe ; chaque anneau suit les deux os les plus proches"""
+    a=list(o['axe']); P=[V(a[i:i+3]) for i in range(0,len(a),3)]; n0,n1=o['langue']; bpy.context.view_layer.objects.active=rig; bpy.ops.object.mode_set(mode='EDIT'); E=rig.data.edit_bones; at=lambda t:P[int(t)].lerp(P[min(int(t)+1,NL-1)],t%1); pas=(NL-1)/OSL; av=E['chest']
+    for i in range(OSL): e=E.new(f'langue{i+1}'); e.head=at(i*pas); e.tail=at(min((i+1)*pas,NL-1.001)); e.align_roll((e.tail-e.head).normalized().cross(X)); e.parent=av; av=e
+    bpy.ops.object.mode_set(mode='OBJECT'); G=[o.vertex_groups.new(name=f'langue{i+1}') for i in range(OSL)]; m=(n1-n0)//NL
+    for g in o.vertex_groups:
+        if not g.name.startswith('langue'): g.remove(range(n0,n1))
+    for r in range(NL):
+        t=r/pas-.5; i=max(0,min(OSL-1,int(math.floor(t)))); f=min(1,max(0,t-i)); ids=list(range(n0+r*m,n0+(r+1)*m)); G[i].add(ids,1-f if i<OSL-1 else 1,'REPLACE'); i<OSL-1 and f>0 and G[i+1].add(ids,f,'REPLACE')
 def detail(c):
     m=c.mix; x,y,z,ax=c.x,c.y,c.z,c.ax; uni(c,MATS,'papier','levre','coiffe','lien','paup'); p=c.M('papier'); a=np.arctan2(x,-y); g=lambda u,v:np.exp(-u*u-v*v)
     r=np.abs(((a/(2*np.pi)*N_)+.5)%1-.5)*2*np.pi/N_*np.hypot(x,y); o=noise(c.pos,30,5)

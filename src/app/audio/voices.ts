@@ -1,4 +1,4 @@
-import type { CastId } from "../sim/cast";
+import { type CastId, YOKAI } from "../sim/cast";
 import { BREATHS, CRIES, Clip, GROANS } from "./bank";
 import type { Throat } from "./groans";
 
@@ -62,6 +62,7 @@ const DEAD: Readonly<Record<Throat, Kind>> = {
   ...{ suaire: "lady", rogaton: "strong", compost: "old" },
   ...{ canape: "young", demesure: "old", girolle: "tough" },
   frisson: "young",
+  ...{ personne: "old", pepin: "young" },
 };
 
 const NAMES: Readonly<Record<Kind, string>> = {
@@ -93,7 +94,11 @@ export function voiceOf(cast: CastId): Voice {
   }
   if (undead(cast)) {
     const { rale, gag } = GROANS[cast];
-    const own = { pitch: 1, kind: "Mort-vivant", groans: true };
+    const own = {
+      pitch: 1,
+      kind: YOKAI[cast] ? "Yōkai" : "Mort-vivant",
+      groans: true,
+    };
     return {
       hit: [rale, gag],
       fall: [rale],

@@ -60,6 +60,8 @@ const DEAD = [
   ["demesure", "Professeur Démesure", "Très grave", "Ricanement"],
   ["girolle", "Girolle", "Pleine de bulles", "Bulles"],
   ["frisson", "Franky Frisson", "Claire et soufflée", "Bat la mesure"],
+  ["personne", "Monsieur Personne", "Bouche fermée", "S'éclaircit la gorge"],
+  ["pepin", "Pépin", "Molle et mouillée", "Langue au vent"],
 ].map(([id, name, note, gag]) => ({
   ...{ name, note },
   takes: [

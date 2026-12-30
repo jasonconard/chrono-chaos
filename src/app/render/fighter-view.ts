@@ -6,12 +6,12 @@ import {
   SkinnedMesh,
   Vector3,
 } from "three/webgpu";
-import type { Undead } from "../sim/cast";
+import { type Breed, type Undead, breedOf, yokaiOf } from "../sim/cast";
 import { boostOf, hidden } from "../sim/boosts";
 import { feralGait, gaitOf } from "../sim/gait";
 import { FIGHT, Fighter, Gag } from "../sim/fighter";
 import { HORDE, groping } from "../sim/horde";
-import { dashOf } from "../sim/perks";
+import { type Perk, bareOf, dashOf } from "../sim/perks";
 import type { Hit } from "../sim/ray";
 import type { Block } from "../sim/room";
 import { POSTURE } from "../sim/cover";
@@ -21,6 +21,7 @@ import { LEAN, Zone } from "../sim/zones";
 import type { Arsenal } from "./arsenal";
 import { CharacterView } from "./character-view";
 import { disposeTree } from "./dispose";
+import { Faceless, faceOf } from "./faceless";
 import { BOOST_COLORS } from "./boosts-view";
 import { type GaitRun, learnGait } from "./gait-run";
 import { LostHead } from "./lost-head";
@@ -35,15 +36,20 @@ const BURIED = 1.9;
 const PACE: Readonly<Record<string, number>> = {
   ...{ RunAim: 3.2, Sneak: 2.8 },
   ...{ Shamble: 2.3, Lurch: 4.8 },
+  // (design/roster/yokai.py)
+  ...{ Walk: 1.9, Rush: 5.2, Hop: 2.6 },
 };
 /** Leur démarche (design/roster/morts.py) ; les jambes des zombies : « patte » ou « macabre » (gaits.ts) */
-const GAIT: Readonly<Record<Undead, string>> = {
+const GAIT: Readonly<Record<Breed, string>> = {
   ...{ zombie: "Shamble", mutant: "Lurch" },
+  ...{ personne: "Walk", pepin: "Hop" },
 };
 /** Durée de l'animation de rechargement (s), jouée plus vite ici */
 const RELOAD = 2.45;
 /** Le corps disparaît un peu avant la réapparition (s) */
 const VANISH = FIGHT.respawn - 0.25;
+/** Un yōkai de la horde n'attend pas : il part en encre et en papiers (s) */
+const INKED = 0.5;
 
 const UP = new Vector3(0, 1, 0);
 const SIDE = new Vector3(1, 0, 0);
@@ -105,12 +111,21 @@ export const stuntClip = (who: Pick<Fighter, "stunt">): string | null => {
   if (!stunt || stunt.since === null || dashOf(who) === "go") {
     return null;
   }
-  return stunt.perk === "acid" ? "Spit" : "Howl";
+  return STUNTS[stunt.perk] ?? "Howl";
+};
+const STUNTS: Partial<Record<Perk, string>> = {
+  ...{ acid: "Spit", wipe: "Wipe", leap: "Leap" },
 };
 
-/** Dans la horde, debout, un mort-vivant marche et attend à sa façon */
-export const feralClip = (legs: string, undead: Undead): string =>
-  legs === "RunAim" ? GAIT[undead] : legs === "Aim" ? "Loom" : legs;
+/** Dans la horde, debout, chacun marche et attend à sa façon ; `bare` : sans visage, il accourt */
+export const feralClip = (legs: string, breed: Breed, bare = false): string =>
+  legs === "RunAim"
+    ? bare
+      ? "Rush"
+      : GAIT[breed]
+    : legs === "Aim"
+      ? "Loom"
+      : legs;
 
 /** Hors de la horde, armé comme un vivant, il ne traîne que les pieds */
 export const shuffleClip = (legs: string, undead: Undead | null): string =>
@@ -202,6 +217,10 @@ export class FighterView {
   /** (montrée un instant au départ : la première qui saute ne fait pas saccader) */
   private warm = 3;
   private primed = 3;
+  /** Le visage et le mouchoir de Monsieur Personne */
+  private readonly faceless: Faceless | null;
+  /** Vrai une seule image : il vient de partir en encre */
+  inked = false;
   /** Force du dernier rebond de sa tête (m/s) */
   knock = 0;
 
@@ -242,6 +261,7 @@ export class FighterView {
       this.severed.head.frustumCulled = false;
       this.severed.stump.visible = true;
     }
+    this.faceless = Faceless.of(body.root);
     this.take(fighter.weapon.def);
     this.keepPose();
     this.remember();
@@ -303,6 +323,7 @@ export class FighterView {
   /** Un coup de griffes */
   swipe(): void {
     this.swing = this.clawed ? CLAW : SWING;
+    this.body.tongue?.lash();
   }
 
   /** Sa tête perdue : elle roule dans le monde, à côté de lui */
@@ -379,7 +400,8 @@ export class FighterView {
 
   /** Dans la horde, avec les animations qu'il faut */
   private get clawed(): boolean {
-    return this.fighter.feral && this.undead !== null;
+    const { fighter, body } = this;
+    return fighter.feral && body.has(GAIT[breedOf(fighter)]);
   }
 
   private get pair(): boolean {
@@ -425,8 +447,14 @@ export class FighterView {
     this.charm(dt);
     // Clignote pendant sa protection
     const blink = fighter.safe > 0 && Math.floor(fighter.safe * 14) % 2 === 0;
-    root.visible = !blink && (fighter.alive || fighter.since < VANISH);
+    this.faceless?.show(faceOf(fighter));
+    const ink = fighter.feral && yokaiOf(fighter) !== null;
+    const stays = fighter.alive || fighter.since < (ink ? INKED : VANISH);
+    this.inked = ink && !stays && this.whole;
+    this.whole = stays;
+    root.visible = !blink && stays;
   }
+  private whole = false;
 
   /** Son bonus se voit sur lui : une lueur, ou presque plus rien */
   private charm(dt: number): void {
@@ -601,6 +629,8 @@ export class FighterView {
         body.act(stunt);
       }
       this.stunt = true;
+      // (mordre en plein bond ne donne pas un coup de plus à l'arrivée)
+      this.swing = 0;
       this.stride *= Math.exp(-20 * dt);
       return false;
     }
@@ -627,7 +657,7 @@ export class FighterView {
     // (seuls les créés : les six de la villa ont leur allure de toujours)
     const dead = fighter.made ? this.undead : null;
     const usual = clawed
-      ? feralClip(stood, fighter.undead!)
+      ? feralClip(stood, breedOf(fighter), bareOf(fighter))
       : shuffleClip(stood, dead);
     const own = stood === "RunAim" ? this.gait : null;
     const legs = own?.name ?? usual;

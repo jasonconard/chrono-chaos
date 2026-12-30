@@ -10,7 +10,8 @@ import {
 import { type Wish, readWish } from "../game/wish";
 import { drawTroop, fitTroop, troopView } from "../game/troops";
 import { DEFAULT_SET, WeaponSet, readSet } from "../sim/armory";
-import { CASTS, Camp, CastId, drawCast } from "../sim/fighter";
+import { EVERYONE } from "../sim/cast";
+import { Camp, CastId, drawCast } from "../sim/fighter";
 import { PRIZES } from "../game/ligue";
 import { BODIES } from "../sim/look";
 import { type FeatId, knownFeat } from "../sim/feats";
@@ -92,7 +93,7 @@ function readMade(value: unknown): Made | null {
 }
 
 const knownCast = (value: unknown): CastId | null =>
-  CASTS.find((cast) => cast === value) ?? null;
+  EVERYONE.find((cast) => cast === value) ?? null;
 
 /** La liste reçue de l'hôte, si elle est utilisable */
 export function readLobby(value: unknown): readonly Seated[] | null {
@@ -228,6 +229,7 @@ export function makePlan(
           guests.map((one) =>
             personaOf(one.name, BODIES[one.look.body].cast, one),
           ),
+          where,
         ).map(({ name, cast, made }) => (made ? { name, cast, made } : cast))
       : drawTroop(
           fitTroop(troop, where),

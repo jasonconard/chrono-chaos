@@ -70,6 +70,8 @@ const GROANS = {
   demesure: { rale: "rale-2", gag: "gag", cri: "cri" },
   girolle: { rale: "rale-2", gag: "gag", cri: "cri" },
   frisson: { rale: "rale-2", gag: "gag", cri: "cri" },
+  personne: { rale: "rale-1", gag: "gag", cri: "cri" },
+  pepin: { rale: "rale-1", gag: "gag", cri: "cri" },
 };
 
 /**

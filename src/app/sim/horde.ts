@@ -1,4 +1,14 @@
-import { CAST, CASTS, type CastId, UNDEAD, type Undead } from "./cast";
+import {
+  BREEDS,
+  type Breed,
+  CAST,
+  CASTS,
+  type CastId,
+  UNDEAD,
+  type Undead,
+  breedOf,
+  yokaiOf,
+} from "./cast";
 import { Fighter, revive } from "./fighter";
 import type { Level } from "./level";
 import { undeadOf } from "./look";
@@ -6,7 +16,9 @@ import {
   type Perk,
   type PerkEvent,
   type Spit,
+  bareOf,
   buffet,
+  busy,
   createSpits,
   debutsAt,
   echoStunt,
@@ -36,16 +48,23 @@ export const HORDE = {
   each: 0.5,
   /** Le premier mutant : à cette vague */
   mutants: 3,
-  health: { zombie: 100, mutant: 320 },
+  /** Les parapluies : dès cette vague, un groupe de plus toutes les deux, coup sur coup (s) */
+  trios: { from: 2, size: 3, most: 4, every: 0.3 },
+  health: { zombie: 100, mutant: 320, personne: 90, pepin: 45 },
   /** En part de l'allure d'un contaminé ; un peu plus à chaque vague, jusqu'à `rush` */
-  pace: { zombie: 0.5, mutant: 0.8 },
+  pace: { zombie: 0.5, mutant: 0.8, personne: 0.4, pepin: 0.5 },
+  /** Sans visage, il accourt */
+  bare: 0.8,
   hurry: 0.02,
   rush: 1.2,
   /** Les griffes : leur portée (m), l'attente entre deux coups (s) */
   reach: 1.3,
   claw: 1.1,
-  damage: { zombie: 12, mutant: 24 },
-  points: { zombie: 10, mutant: 50, head: 5, wave: 25 },
+  damage: { zombie: 12, mutant: 24, personne: 12, pepin: 8 },
+  points: {
+    ...{ zombie: 10, mutant: 50, personne: 10, pepin: 15 },
+    ...{ head: 5, wave: 25 },
+  },
   /** Personne ne sort de terre aussi près du joueur (m) */
   shy: 7,
   /** Il sort de terre : autant de temps sans bouger (s) */
@@ -73,15 +92,22 @@ export interface HordeGate {
   }[];
 }
 
+export type Due = Record<Breed, number>;
+
+export const noOne = (): Due => ({
+  ...{ zombie: 0, mutant: 0, personne: 0, pepin: 0 },
+});
+
 export interface Siege {
   /** La vague en cours, ou la dernière finie ; 0 avant la première */
   wave: number;
   resting: boolean;
   /** Avant la prochaine vague, ou la prochaine arrivée (s) */
   wait: number;
-  /** Ceux qui ne sont pas encore arrivés */
-  zombies: number;
-  mutants: number;
+  /** Ceux qui ne sont pas encore arrivés, par espèce */
+  due: Due;
+  /** Par où arrive le groupe de parapluies en cours (chez l'hôte) */
+  gate: HordeGate | null;
   /** L'acide en vol */
   readonly spits: readonly Spit[];
 }
@@ -105,6 +131,19 @@ const bodiesOf = (kind: Undead): readonly CastId[] =>
 /** Sur `count` corps à l'écran, combien sont des mutants */
 export const mutantsIn = (count: number): number => Math.floor(count / 4);
 
+/** Les cartes où la horde est faite de yōkai */
+const HAUNTED = new Set<unknown>(["karaoke"]);
+
+/** Un tiers de parapluies, un trio au moins si la place le permet ; la foule fait le reste */
+function yokaiTroop(count: number): readonly Persona[] {
+  const third = Math.floor(count / 3);
+  const small = count < 6 ? third : Math.max(HORDE.trios.size, third);
+  return Array.from({ length: count }, (_, i) => {
+    const cast = i < count - small ? "personne" : "pepin";
+    return { name: CAST[cast].name, cast };
+  });
+}
+
 /**
  * Les corps de la horde ; les mutants à la fin. Les morts-vivants parmi `own`, des
  * personnages créés, passent d'abord : une seule fois, sur la moitié des places au plus
@@ -112,7 +151,12 @@ export const mutantsIn = (count: number): number => Math.floor(count / 4);
 export function troopsOf(
   count: number,
   own: readonly Persona[] = [],
+  /** La carte : chacune a sa horde */
+  where: unknown = null,
 ): readonly Persona[] {
+  if (HAUNTED.has(where)) {
+    return yokaiTroop(count);
+  }
   const troop = (undead: Undead, places: number): Persona[] => {
     const guests = own
       .filter(({ made }) => made && undeadOf(made.look) === undead)
@@ -142,7 +186,7 @@ export const createSiege = (mode: string): Siege | null =>
   mode === "horde"
     ? {
         ...{ wave: 0, resting: true, wait: HORDE.first },
-        ...{ zombies: 0, mutants: 0, spits: createSpits() },
+        ...{ due: noOne(), gate: null, spits: createSpits() },
       }
     : null;
 
@@ -157,7 +201,7 @@ export function resetSiege(world: World): void {
     who.points = who.extra = 0;
     who.camp = who.feral ? 1 : 0;
     if (who.feral) {
-      who.undead ??= "zombie";
+      who.undead ??= yokaiOf(who) ? null : "zombie";
       who.stunt = stuntOf(who);
       who.alive = false;
       who.since = Infinity;
@@ -165,12 +209,15 @@ export function resetSiege(world: World): void {
   }
 }
 
+const awaited = ({ due }: Siege): number =>
+  BREEDS.reduce((sum, breed) => sum + due[breed], 0);
+
 /** Ceux de la vague encore debout, ou à venir */
 export function remaining({
   siege,
   fighters,
 }: Pick<World, "siege" | "fighters">): number {
-  let count = siege ? siege.zombies + siege.mutants : 0;
+  let count = siege ? awaited(siege) : 0;
   for (const who of fighters) {
     count += who.feral && who.alive ? 1 : 0;
   }
@@ -184,7 +231,8 @@ export function strideOf({ siege }: Pick<World, "siege">, who: Fighter) {
   }
   const hurry = 1 + HORDE.hurry * ((siege?.wave ?? 1) - 1);
   const own = 0.92 + (who.id % 5) * 0.04;
-  const pace = HORDE.pace[who.undead ?? "zombie"] * own;
+  const usual = bareOf(who) ? HORDE.bare : HORDE.pace[breedOf(who)];
+  const pace = usual * own;
   return spur(who, pace * Math.min(HORDE.rush, hurry));
 }
 
@@ -245,13 +293,39 @@ function open(world: World, siege: Siege, emit: Emit): void {
   const wave = ++siege.wave;
   siege.resting = false;
   siege.wait = 0;
-  const strong = world.fighters.some((f) => f.undead === "mutant" && f.feral);
+  siege.gate = null;
   const more = 1 + HORDE.each * (crowd(world) - 1);
-  siege.mutants = strong ? Math.round(mutantsOf(wave) * more) : 0;
-  siege.zombies = Math.round(sizeOf(wave) * more) - siege.mutants;
+  const total = Math.round(sizeOf(wave) * more);
+  siege.due = waveOf(world, wave, total, more);
   const perks = debutsAt(world, wave);
   emit({ type: "wave", wave, line: lineOf(world.room, wave), perks });
 }
+
+/** De quoi une vague est faite, selon les corps qu'il y a */
+function waveOf(
+  { fighters }: World,
+  wave: number,
+  total: number,
+  more: number,
+): Due {
+  const has = (breed: Breed) =>
+    fighters.some((f) => f.feral && breedOf(f) === breed);
+  const due = noOne();
+  if (has("personne")) {
+    due.pepin = has("pepin") ? Math.round(triosOf(wave) * more) * 3 : 0;
+    due.pepin = Math.min(due.pepin, total);
+    due.personne = total - due.pepin;
+  } else {
+    due.mutant = has("mutant") ? Math.round(mutantsOf(wave) * more) : 0;
+    due.zombie = total - due.mutant;
+  }
+  return due;
+}
+
+const triosOf = (wave: number): number => {
+  const { from, most } = HORDE.trios;
+  return wave < from ? 0 : Math.min(most, 1 + Math.floor((wave - from) / 2));
+};
 
 /** La vague est finie : soins et armes reviennent, on souffle */
 function close(world: World, siege: Siege, emit: Emit): void {
@@ -276,26 +350,38 @@ export function restock({ kits, pickups }: World): void {
 
 /** Le suivant sort, s'il reste un corps libre */
 function arrive(world: World, siege: Siege, emit: Emit): void {
-  const { fighters, rng } = world;
-  const due = siege.zombies + siege.mutants;
-  // (les mutants se mêlent aux autres, au hasard)
-  const strong = rng() * due < siege.mutants;
-  const free = (undead: Undead) =>
-    fighters.find((f) => f.feral && !f.alive && done(f) && f.undead === undead);
-  const kinds: readonly Undead[] = strong
-    ? ["mutant", "zombie"]
-    : ["zombie", "mutant"];
-  const left = { zombie: siege.zombies, mutant: siege.mutants };
-  for (const kind of kinds) {
-    const who = left[kind] > 0 ? free(kind) : undefined;
-    if (who) {
-      siege[kind === "mutant" ? "mutants" : "zombies"]--;
-      rise(world, who);
-      siege.wait = HORDE.every / (1 + HORDE.each * (crowd(world) - 1));
-      emit({ type: "respawn", who });
-      return;
-    }
+  const { fighters } = world;
+  const { due } = siege;
+  const { size, every } = HORDE.trios;
+  const free = (breed: Breed) =>
+    fighters.find(
+      (f) => f.feral && !f.alive && done(f) && breedOf(f) === breed,
+    );
+  const kind = order(world, siege).find((one) => due[one] > 0 && free(one));
+  const who = kind && free(kind);
+  if (!who) {
+    return;
   }
+  due[kind]--;
+  const small = kind === "pepin";
+  const gate = rise(world, who, small ? siege.gate : null);
+  // (le reste du groupe suit, au même endroit)
+  const more = small && due.pepin % size !== 0;
+  siege.gate = more ? gate : small ? null : siege.gate;
+  const usual = HORDE.every / (1 + HORDE.each * (crowd(world) - 1));
+  siege.wait = more ? every : usual;
+  emit({ type: "respawn", who });
+}
+
+/** Qui passe d'abord : un groupe commencé se finit, sinon c'est au hasard */
+function order({ rng }: World, siege: Siege): readonly Breed[] {
+  const { due, gate } = siege;
+  if (gate) {
+    return ["pepin", "personne"];
+  }
+  let left = rng() * awaited(siege);
+  const first = BREEDS.find((breed) => (left -= due[breed]) < 0) ?? "zombie";
+  return [first, ...BREEDS.filter((breed) => breed !== first)];
 }
 
 /** Son corps a disparu : il peut resservir */
@@ -304,11 +390,16 @@ const done = ({ since }: Fighter): boolean => since > 3.2;
 /** Tout juste sorti de terre : sa santé, et son atout */
 export function rouse(who: Fighter): void {
   who.safe = 0;
-  who.health = HORDE.health[who.undead ?? "zombie"];
+  who.health = HORDE.health[breedOf(who)];
   who.stunt = stuntOf(who);
 }
 
-function rise(world: World, who: Fighter): void {
+/** `by` : l'endroit imposé, pour que les parapluies restent groupés */
+function rise(
+  world: World,
+  who: Fighter,
+  by: HordeGate | null = null,
+): HordeGate {
   const { room, rng } = world;
   const wave = world.siege?.wave ?? 1;
   const known = arrivals(room).filter(({ from }) => from <= wave);
@@ -316,13 +407,15 @@ function rise(world: World, who: Fighter): void {
   const gates = close.length ? close : known;
   // (la dernière entrée ouverte sert le plus)
   const gate =
-    rng() < 0.5 ? gates.at(-1)! : gates[Math.floor(rng() * gates.length)]!;
+    by ??
+    (rng() < 0.5 ? gates.at(-1)! : gates[Math.floor(rng() * gates.length)]!);
   const spot = pick(world, who, gate);
   const { body } = hunted(world, spot) ?? { body: spot };
   const yaw = Math.atan2(spot.x - body.x, spot.z - body.z);
   revive(who, { ...spot, yaw });
   rouse(who);
   who.brain?.path.splice(0);
+  return gate;
 }
 
 /** Un étage de trop compte comme autant de marche (m par m) */
@@ -403,6 +496,9 @@ function stray(world: World, who: Fighter): void {
 
 function claw(world: World, by: Fighter, dt: number, emit: Emit): void {
   by.clawing = Math.max(0, by.clawing - dt);
+  if (busy(by)) {
+    return;
+  }
   const who = hunted(world, by.body);
   if (!who || by.clawing > 0 || by.gag || by.since < HORDE.rise) {
     return;
@@ -414,7 +510,7 @@ function claw(world: World, by: Fighter, dt: number, emit: Emit): void {
   }
   by.clawing = HORDE.claw;
   emit({ type: "claw", by, who });
-  const force = HORDE.damage[by.undead ?? "zombie"] * FORCE[world.level];
+  const force = HORDE.damage[breedOf(by)] * FORCE[world.level];
   hurt(world, who, by, "torso", "R", force / by.strength, emit);
   buffet(world, by, who, emit);
 }
@@ -428,8 +524,7 @@ export function bounty(
 ): void {
   if (siege && who.feral && !by.feral) {
     const { points } = HORDE;
-    by.points +=
-      points[who.undead ?? "zombie"] + (zone === "head" ? points.head : 0);
+    by.points += points[breedOf(who)] + (zone === "head" ? points.head : 0);
   }
 }
 

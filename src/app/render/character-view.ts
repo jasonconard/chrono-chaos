@@ -14,6 +14,7 @@ import {
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { disposeTree } from "./dispose";
+import { Tongue } from "./tongue";
 
 const LEGS = /^(root|hips|thigh|shin|foot)/;
 
@@ -72,6 +73,8 @@ export class CharacterView {
   private readonly mixer: AnimationMixer;
   private readonly legs: Half;
   private readonly arms: Half;
+  /** Elle vit sa vie par-dessus les animations ; nulle pour presque tous */
+  readonly tongue: Tongue | null;
   private readonly poses = new Map<string, ReadonlyMap<string, Quaternion>>();
 
   private constructor(
@@ -81,6 +84,7 @@ export class CharacterView {
     this.mixer = new AnimationMixer(root);
     this.legs = new Half(this.mixer, clips, "legs");
     this.arms = new Half(this.mixer, clips, "arms");
+    this.tongue = Tongue.of(root);
     this.play("Idle");
   }
 
@@ -156,6 +160,7 @@ export class CharacterView {
 
   update(elapsed: number): void {
     this.mixer.update(elapsed);
+    this.tongue?.update(elapsed);
   }
 
   dispose(): void {

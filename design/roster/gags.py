@@ -142,5 +142,7 @@ def gags(rg,mod):
     # --- les morts-vivants ont leur propre allure (morts.py) ; MORT dans l'environnement : pour les corps du createur
     mort=os.environ.get('MORT') or getattr(mod,'MORT',None)
     if mort: from morts import morts; G.update(morts(mod,mort,ST,A,mirror))
+    if getattr(mod,'YOKAI',None): from yokai import yokai; G.update(yokai(mod,mod.YOKAI,ST,A,mirror,rg.wrist))
+    if getattr(mod,'UNIJAMBE',False): from yokai import unijambe; G={c:q if c in('Hop','Leap','Loom','Claw','Rise') else unijambe(c,q) for c,q in G.items()}; C={c:unijambe(c,(fn,1,0,0))[0] for c,fn in C.items()}
     return k,kb,ks,kr,C,G
 def nlrow(a,b,w): return [c for i in range(0,12,3) for c in nl(a[i:i+3],b[i:i+3],w)]

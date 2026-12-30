@@ -6,7 +6,7 @@ Ce qui reste à faire ou à essayer. Ce qui est terminé passe dans [l'historiqu
 
 | Sujet | Détail |
 | --- | --- |
-| Horde des yōkai, à Karaoké-chō | Cadrage validé le 30 décembre 2026 ([plan](docs/plans/2026-12-30-horde-yokai.md)). Étape 1 faite : la Horde y vient, avec les morts-vivants de la Villa en attendant. Suite : l'employé sans visage et le parapluie |
+| Horde des yōkai, à Karaoké-chō | Cadrage validé le 30 décembre 2026 ([plan](docs/plans/2026-12-30-horde-yokai.md)). Étape 2 codée : l'employé sans visage et le parapluie sauteur ont pris la place des morts-vivants ; **leurs gestes, leur difficulté et leurs voix sont à valider**. Suite : le kappa et la femme au long cou |
 
 ## À décider
 
@@ -16,10 +16,21 @@ Ce qui reste à faire ou à essayer. Ce qui est terminé passe dans [l'historiqu
 | Mode Histoire | À cadrer, sans date |
 | Plus de quatre joueurs | Sans date. Limite dans `PLAYERS` (`src/app/net/config.ts`) et `GUESTS` (`tools/worker/worker.js`) ; mesurer d'abord la connexion de l'hôte |
 
+## Idées de jeu
+
+Demandées le 30 décembre 2026, à cadrer avant de coder. Chacune au clavier, au tactile et à la manette ; décider si les bots s'en servent.
+
+| Sujet | Détail |
+| --- | --- |
+| Élan par-dessus une rambarde | On la passe avec le bouton de saut ; un second appui projette plus loin, au lieu de tomber juste derrière |
+| S'agripper à un rebord | En plein saut, près d'un rebord, un appui sur saut (A à la manette) : on s'accroche et on monte. Vaut aussi pour les obstacles trop hauts pour être sautés |
+| Dégâts de chute | Au-delà d'une certaine hauteur, proportionnels à la chute |
+
 ## Petits défauts
 
 | Sujet | Détail |
 | --- | --- |
+| **Sauter en montant un escalier** | **À corriger en premier** : on traverse le décor |
 | Lointain « Avenue » de l'éditeur | Partagé avec la Tour Kurosaki : la pub au loin (« POF ! ») y est en français, pas en japonais |
 | Tenue « Caissier de nuit » | Un petit point noir sur le tablier, sur le corps de femme |
 | Grosses pattes de peluche | Elles mordent un peu l'ourlet de certains pantalons, au créateur |

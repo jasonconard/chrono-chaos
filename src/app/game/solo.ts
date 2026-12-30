@@ -39,7 +39,7 @@ export function soloOf(
     set: fitSet(set, map),
     humans: [{ ...me, ...carried(handicap) }],
     bots: horde
-      ? troopsOf(count, others.map(personaOf))
+      ? troopsOf(count, others.map(personaOf), map)
       : drawTroop(
           ...([fitTroop(troop, map), count, seed, [me.cast]] as const),
           others,
@@ -86,7 +86,7 @@ export function trialOf(
     ...{ rules, seed, set, twists, drill, humans: [me] },
     bots:
       rules.mode === "horde"
-        ? troopsOf(count)
+        ? troopsOf(count, [], trial.map)
         : sides.map((side) => draw(side === 0 ? mates : foes)),
   };
 }

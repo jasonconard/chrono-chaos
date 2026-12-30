@@ -1,5 +1,6 @@
 """L'employe sans visage (noppera-bo) : un salarie ordinaire, puis plus rien. Son visage est une seconde peau, posee sur la tete lisse : la forme « Visage » la fait apparaitre."""
 from nuit import *
+YOKAI='personne'; ALLURE=dict(penche=2,tete=4,bras=.85)
 META=dict(name='Monsieur Personne',era='Aujourd’hui',role='Employé modèle, que personne ne remet',weapon='revolver',color='5a6480')
 K=Skel(shx=.184,hip=.080,knee=.104,ank=.126,hand=1.0,scale=1.0)
 STANCE=dict(hz=-.030,slean=7,hroll=-2,sroll=2,hyaw=3,look=(0,4,0),fL=(.17,-.08,0,4,0),fR=(.17,.08,0,10,0))
@@ -13,7 +14,7 @@ F=Tete(rows=LIGNES,big=1.06,low=.006,oreilles=1.05,cou=1.06,ox=.0360,oz=1.7430,o
 VIDE=Tete(rows=LIGNES,big=1.06,low=.006,ox=.0360,oz=1.7430,bz=1.7755,mz=1.6610,mw=.021,ll=.0044,lu=.0026,creux=.0070,joue=.0030,jz=1.706,arc=.0014,lv=0,mt=.0050)
 T=[(.93,.154,.120,.003),(1.03,.147,.116,-.002),(1.11,.146,.117,-.006),(1.20,.150,.117,-.005),(1.31,.168,.123,.0),(1.41,.178,.124,.010),(1.480,.166,.107,.016),(1.532,.098,.082,.011),(1.560,.066,.068,.0)]
 J=[(.835,.198,.152,.004,15),(.93,.190,.150,.002,11),(1.03,.177,.141,-.003,8),(1.12,.174,.139,-.006,8),(1.21,.182,.142,-.006,13),(1.30,.198,.147,-.003,19),(1.39,.209,.148,.006,25),(1.46,.204,.136,.013,32),(1.507,.178,.118,.015,40),(1.550,.114,.100,.012,54)]
-MASQUE=[]; NOM=[]; LOIN=.6
+MASQUE=[]; NOM=[]; TISSU=[]; LOIN=.6
 def tete_lisse(b):
     """la tete sans rien : memes contours que le visage, qui se pose dessus"""
     R=[]
@@ -54,6 +55,9 @@ def build(b):
     c=V((.247,.020,.900)); b.box('sacoche',c,(.030,.128,.082),HP,bev=.12); b.box('sacoche',c+V((.012,0,.024)),(.024,.133,.062),HP,bev=.14)
     for y in(-.066,.066): b.box('sangle',c+V((.037,y,-.004)),(.003,.013,.056),HP,bev=.1); b.box('laiton',c+V((.040,y,-.044)),(.004,.012,.010),HP)
     b.tube('sangle',[c+V((0,-.040,.082)),c+V((0,-.034,.108)),c+V((0,.034,.108)),c+V((0,.040,.082))],[(.006,.006)]*4,HP,n=5,up=X)
+    # le mouchoir qu'il sort pour s'essuyer : dans la main droite, montre par la forme « Mouchoir »
+    n0=len(b.v); h=b.h; q=[(a,s) for a in(.030,.085,.140,.195,.245) for s in(-.120,-.060,0,.060,.120)]; pl=[h(a,.004+.012*math.sin(a*60+s*50),.074+.0*a)+U*s+Z*0 for a,s in q]
+    b.part('mouchoir',[p+S*e for e in(-.002,.002) for p in pl],[[o+i*5+j,o+i*5+j+1,o+i*5+j+6,o+i*5+j+5] for o in(0,25) for i in range(4) for j in range(4)],HN,'R'); TISSU[:]=range(n0,len(b.v))
     # tete
     tete_lisse(b); n0=len(b.p); F.visage(b); G={b.pid(k) for k in('face','cil','sourcil')}; MASQUE[:]=sorted({i for f,p in zip(b.f[n0:],b.p[n0:]) if p in G for i in f})
     for i in MASQUE: x,y,z=b.v[i]; b.v[i]=(x,y-.0022*(y<-.045),z)
@@ -63,7 +67,9 @@ def fini(o):
     """au repos, le visage est rentre dans la tete ; la forme « Visage » le ramene a sa place"""
     P=[v.co.copy() for v in o.data.vertices]; o.shape_key_add(name='Basis'); k=o.shape_key_add(name='Visage'); B=o.data.shape_keys.key_blocks['Basis']
     for i in MASQUE: p=P[i]+Y*LOIN; q=V((p.x*.72,HY+.012+(p.y-HY-.012)*.72,p.z+(1.76-p.z)*.10)); B.data[i].co=q; o.data.vertices[i].co=q; k.data[i].co=p
-    k.value=0
+    k.value=0; m=o.shape_key_add(name='Mouchoir'); c=sum((P[i] for i in TISSU),V())/len(TISSU)
+    for i in TISSU: q=c+(P[i]-c)*.02; B.data[i].co=q; o.data.vertices[i].co=q; k.data[i].co=q; m.data[i].co=P[i]
+    m.value=0
 def detail(c):
     X_,Z_,A_,fv=F.portrait(c); m=c.mix; x,z,ax,y=c.x,c.z,c.ax,c.y; uni(c,MATS,'veste','revers','pant','chemise','cravate','mouchoir')
     g=lambda u,v:np.exp(-u*u-v*v); l=c.M('lisse'); zl=1.66+(z+F.low-1.66)/F.big; al=ax/F.big; m(l,F.teint); c.hd|=l; c.glow[l]=.70
@@ -75,3 +81,6 @@ def detail(c):
     b=c.M('badge'); u,w=plan(c,NOM[0]); b=b&(c.ny<-.2); m(b,'fdfaf0'); m(b&(w>.022),'2f7fb0'); ecrit(c,b,u,w-.0295,'社員証',.0085,'fdfaf0'); m(b&(np.abs(u)<.0145)&(np.abs(w-.004)<.0155),'d4dae0'); m(b&(np.hypot(u,w-.008)<.0062),'9aa4b0'); m(b&(np.hypot(u/1.25,w+.0115)<.0088)&(w>-.0115),'9aa4b0'); ecrit(c,b,u,w+.0235,'名無し',.0115,'23262e'); c.glow[b]=.5
     p=c.M('sacoche'); m(p,'8a5e3c',.5*st(.5,.85,c.n2)); m(p&(np.abs(np.abs(y-.020)-.118)<.0022),'d8b080',.8); m(c.M('shoe'),'5c5a66',.55*st(.60,.95,c.nz))
     h=c.M('hair'); m(h,'50505e',.45*st(.55,.8,c.n3)); m(h,'0a0a0e',.45*st(.45,.2,c.n3))
+def mine(o,c,t):
+    """le visage et le mouchoir, comme le jeu les montre (src/app/render/faceless.ts)"""
+    k=o.data.shape_keys.key_blocks; k['Visage'].value=1 if c in('Walk','Loom','Idle') else max(0,min(1,(1.0-t)/.36)) if c=='Wipe' else 0; k['Mouchoir'].value=1 if c=='Wipe' and .16<t<1.36 else 0

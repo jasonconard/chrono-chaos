@@ -1,19 +1,23 @@
-import { CASTS, type CastId, UNDEAD, type Undead } from "./cast";
+import { CASTS, type CastId, UNDEAD, type Undead, yokaiOf } from "./cast";
 import type { Fighter } from "./fighter";
 import type { Level } from "./level";
 import { castRay } from "./ray";
 import { shove } from "./shove";
-import { eyeOf } from "./player";
+import { MOVE, eyeOf } from "./player";
 import { World, WorldEvent, hurt } from "./world";
 import type { Zone } from "./zones";
 
-/** L'atout d'un mort-vivant de la horde : foncer, hurler, cracher ou projeter */
-export type Perk = "rush" | "howl" | "acid" | "brute";
+/**
+ * L'atout d'un mort-vivant de la horde : foncer, hurler, cracher ou projeter ;
+ * celui d'un yōkai : s'essuyer le visage, ou bondir
+ */
+export type Perk = "rush" | "howl" | "acid" | "brute" | "wipe" | "leap";
 
 /** À qui il revient : on reconnaît le danger à la silhouette */
 export const PERK_OF: Readonly<Partial<Record<CastId, Perk>>> = {
   ...{ suaire: "rush", rogaton: "howl", compost: "acid", canape: "brute" },
   ...{ girolle: "acid", demesure: "brute", frisson: "howl" },
+  ...{ personne: "wipe", pepin: "leap" },
 };
 
 /** `from` : la première vague où il sert ; `rest` : entre deux fois (s) */
@@ -35,6 +39,20 @@ export const PERKS = {
   },
   /** Ses griffes emportent ; pas de geste à part */
   brute: { from: 6, rest: 3, near: 0, far: 0, windup: 0, length: 0, push: 0.8 },
+  /** Il s'essuie le visage, une fois pour toutes ; à `windup`, il n'en a plus */
+  wipe: {
+    ...{ from: 1, rest: 0.4, near: 0, far: 6 },
+    ...{ windup: 1.02, length: 1.5 },
+  },
+  /** Il se replie, puis vole `flight` secondes, droit où se tenait sa proie */
+  leap: {
+    ...{ from: 2, rest: 3.2, near: 2, far: 6.5 },
+    ...{ windup: 0.62, length: 1.65, flight: 0.6 },
+    /** Plus bas quand il est replié ; sa morsure, et jusqu'où elle porte (m) */
+    ...{ fold: 0.3, damage: 15, reach: 1.6 },
+    /** Il retombe à cette distance de sa proie (m) */
+    short: 1.05,
+  },
 } as const;
 
 /** Selon la difficulté : le repos entre deux, et les vagues d'attente en plus */
@@ -64,7 +82,7 @@ export interface Stunt {
   since: number | null;
   /** Avant le prochain (s) */
   wait: number;
-  /** Son cri ou son crachat est parti */
+  /** Son cri ou son crachat est parti ; son visage effacé, sa morsure donnée */
   done: boolean;
 }
 
@@ -118,12 +136,26 @@ export function perkOf({
 
 export const stuntOf = (who: Fighter): Stunt | null => {
   const perk = perkOf(who);
+  // (un yōkai n'attend pas : il lui faut juste s'approcher)
+  if (perk && yokaiOf(who)) {
+    return { perk, since: null, wait: 0, done: false };
+  }
   return perk && { perk, since: null, wait: PERKS[perk].rest / 3, done: false };
 };
 
 /** La première vague où cet atout sert */
 export const debutOf = (perk: Perk, level: Level): number =>
-  PERKS[perk].from + TEMPER[level].later;
+  PERKS[perk].from + (perk === "wipe" ? 0 : TEMPER[level].later);
+
+/** Il n'a plus de visage : il accourt */
+export const bareOf = ({ stunt }: Pick<Fighter, "stunt">): boolean =>
+  stunt?.perk === "wipe" && stunt.done;
+
+/** Un yōkai au milieu de son geste ne griffe pas */
+export const busy = ({ stunt }: Pick<Fighter, "stunt">): boolean =>
+  !!stunt &&
+  stunt.since !== null &&
+  (stunt.perk === "wipe" || stunt.perk === "leap");
 
 /** Ceux dont l'atout arrive à cette vague, parmi ceux qui sont là */
 export const debutsAt = (
@@ -158,8 +190,15 @@ export function spur(who: Pick<Fighter, "stunt" | "hasty">, own: number) {
   return own * (hasty > 0 ? PERKS.howl.boost : 1);
 }
 
-/** Tombé, de combien il est plus bas (m) : on touche ce qu'on voit */
-export function sunk({ gag }: Pick<Fighter, "gag">): number {
+/** Tombé ou replié, de combien il est plus bas (m) : on touche ce qu'on voit */
+export function sunk({
+  gag,
+  stunt,
+}: Pick<Fighter, "gag"> & Partial<Pick<Fighter, "stunt">>): number {
+  if (stunt?.perk === "leap" && stunt.since !== null && !gag) {
+    const { windup, fold } = PERKS.leap;
+    return stunt.since < windup ? fold * Math.min(1, stunt.since / 0.26) : 0;
+  }
   if (!gag?.fall) {
     return 0;
   }
@@ -209,6 +248,7 @@ export function trip(
 export function echoStunt({ stunt, gag }: Fighter, dt: number): void {
   if (stunt && stunt.since !== null) {
     stunt.since += dt;
+    stunt.done ||= stunt.perk === "wipe" && stunt.since >= PERKS.wipe.windup;
     if (gag || stunt.since >= PERKS[stunt.perk].length) {
       stunt.since = null;
     }
@@ -234,6 +274,9 @@ export function stepStunt(
   if (stunt.since === null) {
     stunt.wait = Math.max(0, stunt.wait - dt);
     const wave = world.siege?.wave ?? 0;
+    if (bareOf(who) || !who.body.grounded) {
+      return;
+    }
     if (gag || !prey || stunt.wait > 0 || wave < debutOf(perk, world.level)) {
       return;
     }
@@ -254,7 +297,13 @@ export function stepStunt(
   if (stunt.done || stunt.since < windup || perk === "rush") {
     return;
   }
+  if (perk === "leap") {
+    return leap(world, who, prey, stunt.since - dt < windup, emit);
+  }
   stunt.done = true;
+  if (perk === "wipe") {
+    return;
+  }
   if (perk === "howl") {
     rouse(world, who);
     emit({ type: "howl", by: who });
@@ -263,6 +312,41 @@ export function stepStunt(
     if (one) {
       emit({ type: "spit", by: who, spit: one });
     }
+  }
+}
+
+/** Il part en cloche là où se tient sa proie, et mord ce qu'il croise en vol */
+function leap(
+  world: World,
+  by: Fighter,
+  prey: Fighter | null,
+  off: boolean,
+  emit: Emit,
+): void {
+  const { body } = by;
+  const { flight, reach, damage, short } = PERKS.leap;
+  if (off) {
+    const { x, z } = prey?.body ?? body;
+    // (il retombe devant sa proie, pas dessus)
+    const gap = prey ? gapOf(by, prey) : 0;
+    const part = gap > short ? (gap - short) / gap / flight : 0;
+    body.vx = (x - body.x) * part;
+    body.vz = (z - body.z) * part;
+    body.vy = (MOVE.gravity * flight) / 2;
+    Object.assign(body, { grounded: false, thrown: true });
+    Object.assign(body, { airTime: Infinity });
+    return;
+  }
+  const who =
+    !body.grounded &&
+    prey &&
+    gapOf(by, prey) < reach &&
+    Math.abs(prey.body.y - body.y) < 1.5;
+  if (who && prey.safe <= 0) {
+    by.stunt!.done = true;
+    emit({ type: "claw", by, who: prey });
+    const force = (damage * FORCES[world.level]) / by.strength;
+    hurt(world, prey, by, "torso", "R", force, emit);
   }
 }
 

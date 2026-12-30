@@ -37,7 +37,49 @@ const WHO = {
   demesure: { pitch: 54, size: 0.78, grit: 0.7, air: 0.3, wet: 0.1 },
   girolle: { pitch: 64, size: 0.84, grit: 0.5, air: 0.2, wet: 0.85 },
   frisson: { pitch: 118, size: 1.06, grit: 0.45, air: 0.4, wet: 0 },
+  // (les yōkai : l'un n'a plus de bouche, l'autre n'a presque qu'une langue)
+  personne: { pitch: 112, size: 0.9, grit: 0.12, air: 0.3, wet: 0 },
+  pepin: { pitch: 210, size: 1.3, grit: 0.3, air: 0.3, wet: 0.6 },
 };
+
+/** Un frottement de tissu : des coups de chiffon, de `at` pendant `last` (s) */
+const rub = (strokes) => {
+  let [slow, prior] = [0, 0];
+  return (s, random) => {
+    const hiss = random() * 2 - 1;
+    slow += (hiss - slow) * 0.45;
+    const edge = slow - prior;
+    prior = slow;
+    return strokes.reduce((sum, [at, last, force]) => {
+      const k = (s - at) / last;
+      return k > 0 && k < 1 ? sum + edge * force * Math.sin(Math.PI * k) : sum;
+    }, 0);
+  };
+};
+/** Un ressort qu'on lâche : une note qui plonge en vibrant */
+const spring = (from, force) => (s) => {
+  const t = s - from;
+  const sweep =
+    2 * Math.PI * (190 * t + 16 * Math.sin(t * 58) * Math.exp(-3 * t));
+  return t > 0 ? Math.sin(sweep) * Math.exp(-5.5 * t) * force : 0;
+};
+/** Du bois et du papier huilé qu'on plie : des craquements serrés jusqu'à `until` (s) */
+const creak = (until, force) => {
+  let left = 0;
+  let ring = 0;
+  return (s, random) => {
+    if (s < until && random() < (30 + 160 * (s / until)) / RATE) {
+      left = 1;
+      ring = 900 + random() * 1300;
+    }
+    left *= 0.996;
+    return left * Math.sin(2 * Math.PI * ring * s) * force;
+  };
+};
+const both =
+  (...all) =>
+  (s, random) =>
+    all.reduce((sum, one) => sum + one(s, random), 0);
 
 /** `tune` : [part du temps, hauteur] ; `loud` : [part, force] ; `mouth` : voyelles */
 const groan = (length, mouth, tune, loud, more = {}) => ({
@@ -92,7 +134,125 @@ const bursts = (times, deep = 0) => {
   }
   return [...loud, [1, 0]];
 };
+/** Ceux des yōkai, à eux seuls */
+const OWN = {
+  // Bouche fermée : un soupir de fin de journée, un « mm » poli, une question
+  personne: [
+    groan(
+      1.3,
+      "mmm",
+      [
+        [0, 1.15],
+        [0.3, 1.2],
+        [1, 0.72],
+      ],
+      SWELL,
+      { air: 2 },
+    ),
+    groan(
+      0.9,
+      "mum",
+      [
+        [0, 1],
+        [0.45, 1.3],
+        [0.55, 1],
+        [1, 1.1],
+      ],
+      bursts([
+        [0.02, 0.3, 0.8],
+        [0.45, 0.4, 1],
+      ]),
+    ),
+    groan(
+      1.2,
+      "mmum",
+      [
+        [0, 0.9],
+        [0.6, 1],
+        [1, 1.6],
+      ],
+      SWELL,
+    ),
+  ],
+  // La langue bat : « bleu-bleu-bleu », puis un bâillement mou
+  pepin: [
+    groan(
+      1.1,
+      "eueae",
+      [
+        [0, 0.9],
+        [0.5, 1.3],
+        [1, 0.8],
+      ],
+      SWELL,
+      { flap: 13, wet: 0.9 },
+    ),
+    groan(
+      1.4,
+      "uaeau",
+      [
+        [0, 0.7],
+        [0.4, 1.5],
+        [1, 0.6],
+      ],
+      SWELL,
+      { flap: 9, wet: 0.8 },
+    ),
+    groan(
+      0.8,
+      "eae",
+      [
+        [0, 1.3],
+        [0.5, 1.6],
+        [1, 1],
+      ],
+      SWELL,
+      { flap: 19, wet: 1 },
+    ),
+  ],
+};
 const GAGS = {
+  // Il s'éclaircit la gorge, puis s'excuse, sans ouvrir la bouche
+  personne: groan(
+    1.4,
+    "mmmumm",
+    [
+      [0, 0.9],
+      [0.3, 0.8],
+      [0.4, 1.3],
+      [0.7, 1.1],
+      [1, 0.9],
+    ],
+    bursts([
+      [0.02, 0.07, 1],
+      [0.13, 0.09, 0.9],
+      [0.42, 0.12, 0.6],
+      [0.6, 0.1, 0.7],
+      [0.74, 0.22, 0.6],
+    ]),
+    { grit: 3 },
+  ),
+  // Il fait vibrer sa langue au vent, et avale de travers
+  pepin: groan(
+    1.5,
+    "eeaeuo",
+    [
+      [0, 1.1],
+      [0.6, 0.8],
+      [0.7, 1.9],
+      [1, 0.8],
+    ],
+    [
+      [0, 0],
+      [0.06, 1],
+      [0.58, 0.8],
+      [0.64, 0],
+      [0.7, 1],
+      [0.78, 0.2],
+      [1, 0],
+    ],
+    { flap: 24, wet: 1, air: 2.4 },
+  ),
   // Un râle distingué, coupé d'un hoquet
   suaire: groan(
     ...[
@@ -245,6 +405,57 @@ const CRY = [
   [1, 0],
 ];
 const CRIES = {
+  // Le mouchoir frotte, puis plus rien : une voix qui crie derrière une peau (« Wipe » : à 1,02 s)
+  personne: groan(
+    1.7,
+    "mmmmmumm",
+    [
+      [0, 0.8],
+      [0.56, 0.8],
+      [0.62, 1.6],
+      [0.8, 2.7],
+      [1, 2.2],
+    ],
+    [
+      [0, 0],
+      [0.55, 0],
+      [0.62, 0.35],
+      [0.74, 1],
+      [0.9, 0.9],
+      [1, 0],
+    ],
+    {
+      grit: 4,
+      foley: rub([
+        [0.06, 0.16, 0.9],
+        [0.36, 0.13, 2.4],
+        [0.5, 0.13, 2.4],
+        [0.64, 0.13, 2.6],
+        [0.79, 0.2, 2.8],
+      ]),
+    },
+  ),
+  // Il se replie en craquant, puis part comme un ressort, langue au vent (« Leap » : à 0,62 s)
+  pepin: groan(
+    1.5,
+    "uuueaae",
+    [
+      [0, 0.8],
+      [0.38, 1.3],
+      [0.43, 1.8],
+      [0.7, 2.4],
+      [1, 1.1],
+    ],
+    [
+      [0, 0],
+      [0.36, 0.12],
+      [0.41, 0.1],
+      [0.45, 1],
+      [0.8, 0.7],
+      [1, 0],
+    ],
+    { flap: 17, wet: 0.9, foley: both(creak(0.6, 0.55), spring(0.62, 0.8)) },
+  ),
   suaire: groan(
     1,
     "ueea",
@@ -358,7 +569,7 @@ function sing(voice, piece, seed) {
     return state / 2147483648;
   };
   const { pitch, size } = voice;
-  const { length, mouth, tune, loud, flap = 0 } = piece;
+  const { length, mouth, tune, loud, flap = 0, foley } = piece;
   const grit = Math.min(1, voice.grit * (piece.grit ?? 1));
   const air = Math.min(1, voice.air * (piece.air ?? 1));
   const wet = Math.max(voice.wet, piece.wet ?? 0);
@@ -409,6 +620,11 @@ function sing(voice, piece, seed) {
     low += (source - low) * 0.012;
     out[i] = (voiced + low * 0.25) * along(loud, t) * buzz;
   }
+  if (foley) {
+    // (autour de la voix : du tissu, du bois, un ressort)
+    const top = out.reduce((most, x) => Math.max(most, Math.abs(x)), 0) || 1;
+    out.forEach((x, i) => (out[i] = x / top + foley(i / RATE, random)));
+  }
   const peak = out.reduce((most, x) => Math.max(most, Math.abs(x)), 0) || 1;
   // (saturé, comme une gorge qui force, puis une petite pièce autour)
   const dry = out.map((x) => Math.tanh((x / peak) * (1.6 + 2.4 * grit)));
@@ -454,7 +670,7 @@ Object.entries(WHO).forEach(([who, voice], n) => {
   if (only && only !== who) {
     return;
   }
-  RALES.forEach((one, i) =>
+  (OWN[who] ?? RALES).forEach((one, i) =>
     write(`${who}-rale-${i + 1}`, sing(voice, one, n * 10 + i)),
   );
   write(`${who}-gag`, sing(voice, GAGS[who], n * 10 + 5));

@@ -7,6 +7,8 @@ const WARNING: Readonly<Record<Perk, string>> = {
   howl: "Son cri presse les autres",
   acid: "Ils crachent de l'acide",
   brute: "Leurs griffes projettent",
+  wipe: "Tirez avant qu'ils s'essuient le visage",
+  leap: "Les parapluies bondissent",
 };
 
 /** L'annonce d'une vague : par où elle vient, et ce qu'elle a de nouveau */

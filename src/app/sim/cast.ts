@@ -99,11 +99,24 @@ export const CAST = {
     ...{ size: 1.04, belly: 0.22 },
   }),
   planton: role("Planton 12 bis", "Conquête spatiale", 0.13, { size: 1.05 }),
+  // (les yōkai de Karaoké-chō, voir YOKAI)
+  personne: role("Monsieur Personne", "Folklore japonais", 0.13),
+  pepin: role("Pépin", "Folklore japonais", 0.1, { size: 0.82, belly: 0.27 }),
 } as const satisfies Record<string, Role>;
 
 export type CastId = keyof typeof CAST;
 
-export const CASTS = Object.keys(CAST) as readonly CastId[];
+/** Les yōkai de la horde de Karaoké-chō (horde.ts) */
+export type Yokai = "personne" | "pepin";
+export const YOKAI: Readonly<Partial<Record<CastId, Yokai>>> = {
+  ...{ personne: "personne", pepin: "pepin" },
+};
+
+/** Tous, même ceux qu'on ne choisit pas */
+export const EVERYONE = Object.keys(CAST) as readonly CastId[];
+
+/** Ceux qu'on peut choisir (les yōkai : étape 6 de docs/plans/2026-12-30-horde-yokai.md) */
+export const CASTS: readonly CastId[] = EVERYONE.filter((id) => !YOKAI[id]);
 
 /** Les personnages déjà morts. En ajouter un : une ligne ici. */
 export const UNDEAD: Readonly<Partial<Record<CastId, Undead>>> = {
@@ -111,3 +124,23 @@ export const UNDEAD: Readonly<Partial<Record<CastId, Undead>>> = {
   ...{ rogaton: "zombie", demesure: "mutant", girolle: "mutant" },
   frisson: "zombie",
 };
+
+/** Une espèce de la horde : elle dit la santé, l'allure et les gestes */
+export type Breed = Undead | Yokai;
+export const BREEDS: readonly Breed[] = [
+  ...(["zombie", "mutant", "personne", "pepin"] as const),
+];
+
+export const yokaiOf = ({
+  cast,
+  made,
+}: {
+  readonly cast: CastId;
+  readonly made: unknown;
+}): Yokai | null => (made ? null : (YOKAI[cast] ?? null));
+
+export const breedOf = (who: {
+  readonly cast: CastId;
+  readonly made: unknown;
+  readonly undead: Undead | null;
+}): Breed => who.undead ?? yokaiOf(who) ?? "zombie";

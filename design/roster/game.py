@@ -78,7 +78,7 @@ if "sheet" in A_:
             if o.name.startswith('W_'): bpy.data.objects.remove(o)
         if os.environ.get('ARME')!='rien': attach(rig,os.environ.get('ARME') or ('bow' if is_bow(c) else 'slingshot' if is_sling(c) else 'kalash' if is_rifle(c) else 'axe' if c.endswith(('Melee','Swing')) else 'revolver'),None)
         for i in range(n):
-            j=round(i*(len(ts)-1)/(n-1)); pose(R[j]); bpy.context.view_layer.update(); p=os.path.join(bpy.app.tempdir,f'{c}{i}.png'); shot(p,VUE,(0,.1,(1.30 if PRES else .88)*k_),120 if PRES else 40,(620,620) if PRES else (210,300)); P.append(p)
+            j=round(i*(len(ts)-1)/(n-1)); pose(R[j]); getattr(mod,'mine',lambda *a:0)(ob,c,ts[j]); bpy.context.view_layer.update(); p=os.path.join(bpy.app.tempdir,f'{c}{i}.png'); shot(p,VUE,(0,.1,(1.30 if PRES else .88)*k_),120 if PRES else 40,(620,620) if PRES else (210,300)); P.append(p)
         sheet(P,os.path.join(OUT,'renders','g_'+cid+'_'+c+'.png')); print('PLANCHE',cid,c,'tete',np.round(np.array(rig.pose.bones['head'].tail)[1:],2),np.round(np.array(rig.pose.bones['head'].head)[1:],2))
     sys.exit()
 def squeeze(f):
@@ -127,5 +127,6 @@ for i in bpy.data.images:
     if i.size[0]>1: i.scale(1024,1024); i.pack()
 os.makedirs(os.path.join(OUT,'game'),exist_ok=True); f=os.environ.get('SORTIE') or os.path.join(OUT,'game',cid+'.glb'); bpy.ops.object.select_all(action='DESELECT')
 for o in(rig,ob): o.select_set(True)
-bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',use_selection=True,export_animations=True,export_animation_mode='ACTIONS',export_force_sampling=False,export_optimize_animation_size=True,export_image_format='WEBP',export_image_quality=82); squeeze(f)
+getattr(mod,'langue',lambda *a:0)(rig,ob)   # des os de plus, que le jeu anime lui-meme
+bpy.ops.export_scene.gltf(filepath=f,export_morph_normal=False,export_try_sparse_sk=False,export_format='GLB',use_selection=True,export_animations=True,export_animation_mode='ACTIONS',export_force_sampling=False,export_optimize_animation_size=True,export_image_format='WEBP',export_image_quality=82); squeeze(f)
 print('JEU',cid,os.path.getsize(f)//1024,'Ko',len(CL),'clips')

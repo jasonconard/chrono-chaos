@@ -43,6 +43,10 @@ const DUST: Record<Block["look"] | "target" | "fighter", readonly string[]> = {
 
 const DROPS = ["#e4f7ff", "#9fd6e8", "#5fa6c2"] as const;
 
+/** Ce qui reste d'un yōkai */
+const INK = ["#14101c", "#2b2536", "#3d3550"] as const;
+const PAPER = ["#f4ead2", "#e8dcc0", "#d8402c", "#f4ead2"] as const;
+
 interface Chip {
   readonly at: Vector3;
   readonly speed: Vector3;
@@ -199,6 +203,24 @@ export class Effects {
         (hard ? 0.05 : 0.028) + Math.random() * 0.035,
         DROPS[i % DROPS.length]!,
         hard ? 0.45 + Math.random() * 0.3 : 0.25 + Math.random() * 0.15,
+      );
+    }
+  }
+
+  /** Un yōkai s'en va : une bouffée d'encre, et des papiers qui retombent */
+  ink(x: number, y: number, z: number): void {
+    for (let i = 0; i < 42; i++) {
+      const a = i * 2.4;
+      const out = 0.12 + (i % 5) * 0.07;
+      const [dx, dz] = [Math.cos(a), Math.sin(a)];
+      const paper = i % 3 === 0;
+      const up = paper ? 3 + Math.random() * 2 : 2.2 + Math.random() * 2.4;
+      this.chip(
+        ...([x + dx * out, y + 0.2 + (i / 42) * 1.4, z + dz * out] as const),
+        ...([dx * (0.6 + Math.random()), up, dz * 0.9] as const),
+        paper ? 0.035 + Math.random() * 0.025 : 0.05 + Math.random() * 0.06,
+        paper ? PAPER[i % PAPER.length]! : INK[i % INK.length]!,
+        paper ? 0.9 + Math.random() * 0.5 : 0.45 + Math.random() * 0.4,
       );
     }
   }

@@ -1458,7 +1458,8 @@ function follow(
   const gentle = hole ? Math.min(1, 0.12 + far) : 1;
   out.moveY = pace * gentle * Math.max(hole ? 0 : 0.15, Math.cos(left));
 
-  brain.markFor -= dt;
+  // (planté là par son propre geste, il n'est pas coincé)
+  brain.markFor -= body.pace > 0 ? dt : 0;
   if (brain.markFor <= 0) {
     if (around.pickups) {
       const { pickups, trap } = around;

@@ -86,7 +86,7 @@ Le corps à une jambe du parapluie n'est pas au créateur : seules ses pièces l
 ## Étapes, chacune jouable
 
 1. [x] **La Horde ouvre à Karaoké-chō** (30 décembre 2026) : arrivées et rythme, avec les morts-vivants de la Villa en attendant. La horde surgissait à 28 m en moyenne, contre 15 m à la Villa : elle arrive maintenant à 22 m au plus (`Room.within`). À la taille du téléphone, neuf morts-vivants devant soi : 71 appels de dessin et 332 000 triangles au pire. **Reste à mesurer sur le téléphone.**
-2. [ ] **L'employé et le parapluie** : modèles, gestes, attaques, sons.
+2. [ ] **L'employé et le parapluie** (codés le 30 décembre 2026, à valider en jeu et à l'oreille) : ils remplacent les morts-vivants à Karaoké-chō. L'employé s'arrête 1,5 s pour s'essuyer ; touché avant la fin, il recommence. Le parapluie se replie 0,6 s puis bondit droit devant, par trios. Sa langue a ses propres os et bouge en direct (`src/app/render/tongue.ts`). Vaincus, ils partent en encre et en papiers. Gestes : `design/roster/yokai.py` ; règles : `sim/perks.ts` et `sim/horde.ts`. Ils ne se choisissent pas encore (étape 6). Une vague de sept devant soi : 69 appels de dessin, 286 000 triangles au pire.
 3. [ ] **Le kappa et la femme au long cou.**
 4. [ ] **Le quartier bascule** : lumières, brume, enseignes, ambiance sonore.
 5. [ ] **Les talismans**, en ligne aussi.
