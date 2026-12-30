@@ -120,6 +120,9 @@ def build(E):
         y=U+1.05; ring=[(5.35+.0,z/10) for z in range(-135,-86,7)]+[(5.35+i*.68,-13.65) for i in range(1,7)]+[(5.35+i*.68,-8.75) for i in range(1,7)]+[(9.45,z) for z in(-13,-12.5,-10.2,-9.5)]
         g.quad((5.12,y+.004,-8.5),(5.58,y+.004,-8.5),(5.58,y+.004,-13.9),(5.12,y+.004,-13.9),'black'); [g.quad((5.58,y+.004,b),(9.68,y+.004,b),(9.68,y+.004,a),(5.58,y+.004,a),'black') for a,b in((-13.88,-13.42),(-8.98,-8.52))]
         for i,(x,z) in enumerate(ring): f,r=SUSHI[i%5]; g.lathe((x,y+.004,z),[(.09,0),(.13,.025)],('white','red','blue','gold')[i%4],8); [g.box((x-.06,y+.03,z+k-.03),(x+.06,y+.065,z+k+.03),r,'B') for k in(-.045,.045)]; [g.box((x-.065,y+.065,z+k-.032),(x+.065,y+.09,z+k+.032),f,'B') for k in(-.045,.045)]
+    # le socle de la pieuvre, vu des toits ; et les cones que la soiree d'hier a poses la-haut
+    side(g,'tako',-8.95,-6.05,RF+.75,RF+1.65,5.588,-1,.9); face(g,'tako',7.15,10.05,RF+.75,RF+1.65,-9.612,.9,True)
+    put(g,'cones',-4.0,2.3,-.35,12); put(g,'cones',18.3,1.9,-15.2,-20)
     # ---- le sud, retourne
     with g.frame(), g.move(turn=180):
         # l'hotel : l'accueil, puis les bains

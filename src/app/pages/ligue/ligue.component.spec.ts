@@ -49,7 +49,7 @@ describe("l'écran « Ligue et défis »", () => {
 
   it("s'ouvre sur la première épreuve, prête à jouer", async () => {
     const { page, go, button } = await show();
-    expect(page.querySelectorAll(".tiles button")).toHaveLength(6);
+    expect(page.querySelectorAll(".tiles button")).toHaveLength(7);
     expect(page.querySelector(".card h2")!.textContent).toContain(
       "Trou-les-Mouches",
     );

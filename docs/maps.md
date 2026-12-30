@@ -503,6 +503,7 @@ Le sablier attend en A. Au magot : une argenterie, au nord du parc et à l'est.
 - **Moment :** de nos jours, la nuit, juste après la pluie, dans un Tokyo inventé.
 - **Partie :** les mêmes règles que dans la ville.
 - **Code :** `src/app/sim/karaoke.ts` ([cadrage](plans/2026-12-30-karaoke-cho.md)).
+- **Troupe :** Jun Toujours-Là, Reiko Décibel, Maître Wasabi et Ponpon y sont chez eux, avec sept voisins de passage.
 
 ![Plan de Karaoké-chō](images/plan-karaoke.svg)
 

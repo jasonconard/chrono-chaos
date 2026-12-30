@@ -11,7 +11,7 @@ export type GaitId = (typeof GAITS)[number];
 
 /** Qui court comment. En ajouter un : son nom dans une ligne. */
 const RUNNERS: Readonly<Record<GaitId, readonly CastId[]>> = {
-  balourd: ["barnabe", "donato", "gaston", "noel", "barbotin"],
+  balourd: ["barnabe", "donato", "gaston", "noel", "barbotin", "ponpon"],
   gorille: ["grok", "sigrun", "grabuge"],
   patte: ["suaire", "compost", "canape", "rogaton"],
   savant: ["demesure", "girolle", "soupape"],
@@ -20,8 +20,8 @@ const RUNNERS: Readonly<Record<GaitId, readonly CastId[]>> = {
     ...(["victoria", "monica"] as const),
   ],
   ninja: ["goro", "nyx", "katya"],
-  danseur: ["johnny", "sunny", "eddie", "cabriole"],
-  militaire: ["otto", "vrac", "thermidor", "tibere"],
+  danseur: ["johnny", "sunny", "eddie", "cabriole", "reiko"],
+  militaire: ["otto", "vrac", "thermidor", "tibere", "wasabi"],
   robot: ["firmin", "toner", "planton", "brutus"],
   cowboy: ["cowboy", "piquant", "bruno"],
   marin: ["rascasse", "alba", "malo"],

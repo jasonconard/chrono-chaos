@@ -8,7 +8,7 @@ from collections import defaultdict
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[HERE,*(os.path.join(HERE,'..',n) for n in('town','castle','planet','alley','decors'))]
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
-import part,skin,audit,pack,kit,bibliotheque
+import part,skin,audit,pack,kit,bibliotheque,chat
 from atlas import HIGH,FRAMES,SIGNS
 kit.HIGH=HIGH; random.seed(31); pi=math.pi; cos,sin=math.cos,math.sin; U,T2,RF=3.4,6.8,10.2
 DATA=json.load(open(os.path.join(HERE,'blocks.json'))); BLOCKS=DATA['blocks']; LIGHTS=DATA['lights']
@@ -53,7 +53,8 @@ def matter(p,axis,sign,look):
         if y>12: return 'tar'
         return 'concrete'
     if axis==1:
-        if q: return CEIL[q[0]]
+        # (une superette n'a pas de coin sombre)
+        if q: return 'panelw' if q[0]==(1,'b') and q[1]==0 else CEIL[q[0]]
         return 'metal' if look=='plank' else 'concrete2'
     if y<0: return 'tileblue' if q else 'stone'
     if q:
@@ -110,6 +111,9 @@ for b in BLOCKS:
 for b in BLOCKS:   # les escaliers de service
     if b.get('rise') and not b.get('open'):
         with thing('escalier-service','Escalier de service','interieurs',{'z+':180,'z-':0,'x+':-90,'x-':90}[b['rise']],True): skin.stairs(g,b,'metal','concrete')
+CATS=[]
+for n,i in(('cat','chat-ruelle'),('head','tete-chat'),('tail','queue-chat')):   # le jeu les pose sur CATS (karaoke-fittings.ts)
+    p=kit.Part(); p.glow=(.42,.3,.44); kit.put(p,i,0,0,0); kit.PLACED[i]['at']=[[-3.45,1.2+(n=='head')*.35,-12.2,0,1]]; CATS.append((n,p))
 print('jamais posees :',sorted(i for i in set(kit.REG)-set(kit.PLACED)))
 bibliotheque.write('karaoke',HERE)
 if 'pieces' in sys.argv: bibliotheque.export('karaoke',HERE); sys.exit()
@@ -153,10 +157,11 @@ def light(p):
     print('faces enfermees, retirees',len(shut)); return ao,hot
 if not os.environ.get('QUICK'): audit.settle(g); audit.ghosts(g,json.load(open(os.path.join(HERE,'walk.json')))); audit.phantoms(g,[b for b in BLOCKS if not b.get('edge')])
 # (dehors, puis l'interieur de chaque immeuble : le jeu ne dessine que ce qu'on peut voir)
-ZONES=['rue-o','rue','rue-e','sud-o','sud','sud-e','jeux','resto','hotel','chant']
+ZONES=['rue-o','rue','rue-e','sud-o','sud','sud-e','jeux','resto','hotel','chant','pieuvre']
 def zone(m,n):
     q=inside(m+n*.1)
     if q: (s,b),*_=q; return ZONES.index({(0,'a'):'jeux',(0,'b'):'resto',(1,'a'):'hotel',(1,'b'):'chant'}[s,b])
+    if 5.4<m.x<11.8 and m.y>RF+2.305 and -10.2<m.z<-4.3: return ZONES.index('pieuvre')   # (elle gronde : le jeu la secoue)
     return (m.x>-9)+(m.x>9)+3*(m.z>0)
 def zones(p,ao,hot):
     out=[kit.Part() for _ in ZONES]; A=[[] for _ in out]; H=[[] for _ in out]; n0=0
@@ -173,7 +178,7 @@ for x0,x1,y0,y1,z,s in SCREENS: street.face(screen,'e0',x0,x1,y0,y1,z,1.25,s)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene
 img=bpy.data.images.load(os.path.join(HERE,'atlas.png')); img.pack(); mt=bpy.data.materials.new('karaoke'); mt.use_nodes=True; nt=mt.node_tree; bs=nt.nodes['Principled BSDF']; tx=nt.nodes.new('ShaderNodeTexImage'); tx.image=img; tx.interpolation='Closest'; nt.links.new(tx.outputs[0],bs.inputs['Base Color'])
 ones=lambda p:([1.0]*len(p.v),[(0,0,0)]*len(p.v))
-for n_,p,ao,hot in(*lit,('far',land,*ones(land)),('train',train,*ones(train)),('ecrans',screen,*ones(screen))):
+for n_,p,ao,hot in(*lit,('far',land,*ones(land)),('train',train,*ones(train)),('ecrans',screen,*ones(screen)),*((n,p,*ones(p)) for n,p in CATS)):
     me=bpy.data.meshes.new(n_); me.from_pydata([(v.x,-v.z,v.y) for v in p.v],[],p.f); uv=me.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv',[c for q in p.uv for c in q])
     col=me.color_attributes.new('Col','BYTE_COLOR','CORNER'); col.data.foreach_set('color',[v for h,e,s_ in zip(hot,p.g,ao) for v in(*(math.sqrt(min(2.5,a+b)/2.5) for a,b in zip(h,e)),s_)]); me.color_attributes.active_color=col
     me.materials.append(mt); me.update(); o=bpy.data.objects.new(n_,me); sc.collection.objects.link(o); print(n_,'triangles',sum(len(f)-2 for f in p.f))

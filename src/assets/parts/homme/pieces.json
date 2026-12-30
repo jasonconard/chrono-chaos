@@ -5213,6 +5213,323 @@
    ],
    "triangles": 408,
    "octets": 36438
+  },
+  "coiffure-brushing": {
+   "famille": "coiffure",
+   "nom": "Brushing immense",
+   "de": "reiko",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 1120,
+   "octets": 82028,
+   "oreilles": false
+  },
+  "coiffure-epi": {
+   "famille": "coiffure",
+   "nom": "Épi du matin",
+   "de": "jun",
+   "canaux": [
+    "cheveux",
+    "fixe"
+   ],
+   "triangles": 942,
+   "octets": 79418,
+   "oreilles": true
+  },
+  "chapeau-hachimaki": {
+   "famille": "chapeau",
+   "nom": "Bandeau de chef noué",
+   "de": "wasabi",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f7f4ec",
+    "#d0342a"
+   ],
+   "triangles": 314,
+   "octets": 31040,
+   "tasse": {
+    "centre": [
+     0,
+     1.7871,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "rayons": [
+     0.0936,
+     0.156,
+     0.1123
+    ]
+   }
+  },
+  "chapeau-lunettes-fumees": {
+   "famille": "chapeau",
+   "nom": "Grandes lunettes fumées",
+   "de": "reiko",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#e9b84a",
+    "#3a2048"
+   ],
+   "triangles": 346,
+   "octets": 41214
+  },
+  "chapeau-pompons": {
+   "famille": "chapeau",
+   "nom": "Pompons à ressort",
+   "de": "ponpon",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#ffc93c",
+    "#2a2028"
+   ],
+   "triangles": 736,
+   "octets": 62524
+  },
+  "chapeau-mascotte": {
+   "famille": "chapeau",
+   "nom": "Capuche de mascotte",
+   "de": "ponpon",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#74c9a9",
+    "#ffc93c"
+   ],
+   "triangles": 1451,
+   "octets": 89168,
+   "tasse": {
+    "centre": [
+     0,
+     1.5978,
+     0.03
+    ],
+    "normale": [
+     0.0,
+     0.9553,
+     0.2955
+    ],
+    "rayons": [
+     0.0894,
+     0.3286,
+     0.0926
+    ]
+   }
+  },
+  "yeux-cernes": {
+   "famille": "yeux",
+   "nom": "Nuit blanche",
+   "de": "jun",
+   "canaux": [
+    "peau",
+    "iris",
+    "paupieres",
+    "fixe"
+   ],
+   "tuile": [
+    105,
+    126,
+    302,
+    99
+   ],
+   "couverture": 4,
+   "triangles": 104,
+   "octets": 24888,
+   "trace": {
+    "ox": 0.037,
+    "oz": 1.744,
+    "ow": 0.0234,
+    "oh": 0.0114,
+    "cap": 0.0042,
+    "ob": 0.0114,
+    "tilt": -0.0012
+   }
+  },
+  "tenue-superette": {
+   "famille": "tenue",
+   "nom": "Caissier de nuit",
+   "de": "jun",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#ef7a1e",
+    "#1f8a4c"
+   ],
+   "triangles": 3416,
+   "octets": 268442
+  },
+  "tenue-comptoir": {
+   "famille": "tenue",
+   "nom": "Chef de comptoir",
+   "de": "wasabi",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f6f3ea",
+    "#24365c"
+   ],
+   "triangles": 2480,
+   "octets": 197098
+  },
+  "tenue-peluche": {
+   "famille": "tenue",
+   "nom": "Costume de mascotte",
+   "de": "ponpon",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#74c9a9",
+    "#ffc93c"
+   ],
+   "triangles": 2698,
+   "octets": 233928
+  },
+  "haut-blouse": {
+   "famille": "haut",
+   "nom": "Blouse de supérette",
+   "de": "jun",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#2f8f6a",
+    "#ef7a1e"
+   ],
+   "triangles": 1680,
+   "octets": 129688
+  },
+  "haut-paillettes": {
+   "famille": "haut",
+   "nom": "Veste à sequins",
+   "de": "reiko",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#d0287e",
+    "#1d1722"
+   ],
+   "triangles": 2192,
+   "octets": 217728
+  },
+  "haut-sushi": {
+   "famille": "haut",
+   "nom": "Veste croisée de chef",
+   "de": "wasabi",
+   "canaux": [
+    "peau",
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f6f3ea",
+    "#24365c"
+   ],
+   "triangles": 1220,
+   "octets": 90770
+  },
+  "bas-paillettes": {
+   "famille": "bas",
+   "nom": "Pattes d'éléphant à sequins",
+   "de": "reiko",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#3a2a5a",
+    "#e9b84a"
+   ],
+   "triangles": 942,
+   "octets": 130666
+  },
+  "chaussures-geta": {
+   "famille": "chaussures",
+   "nom": "Sandales de bois",
+   "de": "wasabi",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#f4f1ea",
+    "#b3302a"
+   ],
+   "triangles": 632,
+   "octets": 53348
+  },
+  "chaussures-plateformes": {
+   "famille": "chaussures",
+   "nom": "Plateformes à sequins",
+   "de": "reiko",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#e9b84a",
+    "#8a2a5c"
+   ],
+   "triangles": 452,
+   "octets": 45088
+  },
+  "chaussures-peluche": {
+   "famille": "chaussures",
+   "nom": "Grosses pattes",
+   "de": "ponpon",
+   "canaux": [
+    "tissu1",
+    "tissu2",
+    "fixe"
+   ],
+   "tissus": [
+    "#74c9a9",
+    "#ffc93c"
+   ],
+   "triangles": 508,
+   "octets": 48328
   }
  }
 }

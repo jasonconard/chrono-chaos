@@ -39,7 +39,6 @@ const ADVISED: Readonly<Record<MapId, Troop>> = {
     ...(["vinnie", "dahlia", "marlow", "donato", "lucienne"] as const),
     ...(["eddie", "otto", "ada", "gaston", "ramier"] as const),
   ),
-  // (provisoire : ses propres personnages arrivent)
   planet: ready(
     ...(["planet", "Équipage perdu"] as const),
     ...(["vrac", "grabuge", "broutille", "xzirr", "comete"] as const),
@@ -51,11 +50,11 @@ const ADVISED: Readonly<Record<MapId, Troop>> = {
     ...(["demesure", "girolle", "monica", "anselme"] as const),
     ...(["ophelia", "otto", "sunny", "frisson"] as const),
   ),
-  // (provisoire : ses propres personnages arrivent)
   karaoke: ready(
     ...(["karaoke", "Dernier métro"] as const),
+    ...(["jun", "reiko", "wasabi", "ponpon"] as const),
     ...(["goro", "nyx", "toner", "kevin", "lenny"] as const),
-    ...(["frisson", "johnny", "roxy", "katya", "hana"] as const),
+    ...(["frisson", "hana"] as const),
   ),
 };
 
@@ -74,7 +73,7 @@ export const READY: readonly Troop[] = [
   ready(
     ...(["piste", "Piste de danse"] as const),
     ...(["johnny", "roxy", "sunny", "dahlia", "eddie"] as const),
-    ...(["hana", "lenny"] as const),
+    ...(["hana", "lenny", "reiko"] as const),
   ),
   ready(
     ...(["futur", "Machines et étoiles"] as const),

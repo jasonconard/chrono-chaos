@@ -147,6 +147,23 @@ it("vise plus bas la tête d'un petit personnage", () => {
   expect(at(1.48, 0.87)).toBe("head");
 });
 
+it("touche une tête énorme aussi loin qu'elle est dessinée", () => {
+  const body = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
+  const out = {
+    ...{ t: 0, zone: "torso" as Zone, side: "R" as const },
+    ...{ nx: 0, ny: 0, nz: 0 },
+  };
+  const at = (x: number, y: number, who: "ponpon" | "jun") =>
+    rayZones({ x, y, z: 5, dx: 0, dy: 0, dz: -1 }, body, CAST[who], out) &&
+    out.zone;
+  // (la joue de la peluche, puis juste au-dessus de son crâne, sous le pompon)
+  expect(at(0.19, 1.64, "ponpon")).toBe("head");
+  expect(at(0.19, 1.64, "jun")).toBe(false);
+  expect(at(0, 1.82, "ponpon")).toBe("head");
+  expect(at(0, 1.9, "ponpon")).toBe(false);
+  expect(at(0, 1.2, "ponpon")).toBe("torso");
+});
+
 it("suit tout le corps quand il se penche à un coin", () => {
   const body = {
     ...{ x: 0, y: 0, z: 0, yaw: 0, pitch: 0 },

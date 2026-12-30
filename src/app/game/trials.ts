@@ -63,6 +63,10 @@ const CREW = [
   ...(["vrac", "grabuge", "broutille", "xzirr", "comete"] as const),
   ...(["rouille", "brutus", "juno", "planton"] as const),
 ];
+const NIGHT = [
+  ...(["jun", "reiko", "wasabi", "ponpon", "goro"] as const),
+  ...(["nyx", "toner", "lenny", "kevin"] as const),
+];
 const FARM = [
   ...(["barbotin", "cabriole", "thermidor", "piquant"] as const),
   ...(["ramier", "cagouille", "hortense", "coprin"] as const),
@@ -76,6 +80,7 @@ const SPACE = ["raygun", "beam", "laser", "launcher", "ricochet"] as const;
 const ALLEY = ["revolver", "colt", "tommy", "pump", "molotov"] as const;
 const TOWER = ["nine", "ninepair", "uzi", "sniper", "launcher"] as const;
 const MANOR = ["revolver", "pump", "crossbow", "axe", "molotov"] as const;
+const KARAOKE = ["nine", "mic", "plush", "uzi", "katana"] as const;
 
 /** Sans bonus : les médailles sont réglées sans */
 const imposed = (mode: MatchRules["mode"]) => ({
@@ -139,6 +144,15 @@ const AMATEUR: readonly Trial[] = [
     lines: { gold: "Rester sain jusqu’au bout" },
     reward: piece("tenue-gouvernante", "Robe de service"),
   },
+  {
+    ...{ id: "scene-ouverte", family: "amateur", map: "karaoke" },
+    name: "Scène ouverte",
+    line: "Tout le monde a un micro. Personne n’a répété.",
+    rules: { ...imposed("solo"), bots: 4, goal: 10, time: 240 },
+    ...{ level: "easy", set: ["mic", "plush", "nine"], foes: NIGHT },
+    ...win("lead", 0, 3, 5, 8),
+    reward: cast("jun"),
+  },
 ];
 
 const PRO: readonly Trial[] = [
@@ -194,6 +208,14 @@ const PRO: readonly Trial[] = [
     set: MANOR,
     ...{ measure: "wave", win: false, steps: [5, 6, 8, 11] },
     reward: piece("tenue-cuisiniere", "Robe à pois et saucisses"),
+  },
+  {
+    ...{ id: "tete-affiche", family: "pro", map: "karaoke", level: "normal" },
+    name: "Tête d’affiche",
+    line: "Il n’y a qu’une vedette. Elle est grande, et elle fait des jaloux.",
+    rules: { ...imposed("colossus"), bots: 7, points: 60, time: 300 },
+    ...{ set: KARAOKE, foes: NIGHT, ...win("sand", 0, 10, 25, 45) },
+    reward: piece("coiffure-brushing", "Brushing immense"),
   },
 ];
 
@@ -257,6 +279,15 @@ const ELITE: readonly Trial[] = [
     ...{ measure: "wave", win: false, steps: [3, 5, 7, 10] },
     reward: cast("noel"),
   },
+  {
+    ...{ id: "heure-de-pointe", family: "elite", map: "karaoke" },
+    name: "Heure de pointe",
+    line: "Un colis à voler, quatre immeubles, et tout le quartier debout.",
+    rules: { ...imposed("heist"), bots: 7, bags: 4, time: 300 },
+    ...{ level: "hard", set: KARAOKE, foes: NIGHT },
+    ...win("lead", 0, 2, 3, 4),
+    reward: cast("wasabi"),
+  },
 ];
 
 const TWIST: readonly Trial[] = [
@@ -297,6 +328,15 @@ const TWIST: readonly Trial[] = [
     ...{ foes: COURT, twists: { disarm: true } },
     ...win("lead", 0, 2, 5, 8),
     reward: cast("barbotin"),
+  },
+  {
+    ...{ id: "tout-doux", family: "twist", map: "karaoke", level: "normal" },
+    name: "Tout doux",
+    line: "Ils ont des fusils. Vous avez des peluches.",
+    rules: { ...imposed("solo"), bots: 5, goal: 10, time: 300 },
+    ...{ set: ["nine", "uzi", "katana"], foes: NIGHT },
+    ...{ twists: { only: "plush" }, ...win("lead", 0, 2, 5, 8) },
+    reward: piece("tenue-peluche", "Costume de mascotte"),
   },
 ];
 
@@ -339,6 +379,14 @@ const RANGE: readonly Trial[] = [
     ...{ measure: "points", win: false, steps: [500, 1000, 1450, 1850] },
     reward: piece("haut-gardien", "Plastron et barrière"),
   },
+  {
+    ...{ id: "stand-karaoke", family: "range", map: "karaoke" },
+    name: "Un lot à tous les coups",
+    line: "Des peluches contre du carton. Le client a toujours raison.",
+    ...{ ...alone(60), set: ["plush"], drill: "stand-karaoke" },
+    ...{ measure: "points", win: false, steps: [500, 1100, 1900, 2800] },
+    reward: piece("chapeau-lunettes-fumees", "Grandes lunettes fumées"),
+  },
 ];
 
 const SMASH: readonly Trial[] = [
@@ -374,6 +422,14 @@ const SMASH: readonly Trial[] = [
     ...{ measure: "points", win: true, steps: [0, 1400, 2200, 2750] },
     reward: cast("hortense"),
   },
+  {
+    ...{ id: "comptoir", family: "smash", map: "karaoke" },
+    name: "La note de trop",
+    line: "Le bar a six places et beaucoup de verres. Chantez fort.",
+    ...{ ...alone(90), set: ["mic"], drill: "comptoir" },
+    ...{ measure: "points", win: true, steps: [0, 1700, 2600, 3300] },
+    reward: piece("haut-sushi", "Veste croisée de chef"),
+  },
 ];
 
 const RACE: readonly Trial[] = [
@@ -408,6 +464,14 @@ const RACE: readonly Trial[] = [
     ...{ ...alone(120), set: ["crossbow"], drill: "cave-au-grenier" },
     ...{ measure: "time", win: true, steps: [75, 50, 38, 31] },
     reward: cast("cagouille"),
+  },
+  {
+    ...{ id: "dernier-metro", family: "race", map: "karaoke" },
+    name: "Le dernier métro",
+    line: "Il part dans une minute. L’escalator est en panne depuis mars.",
+    ...{ ...alone(120), set: ["nine"], drill: "dernier-metro" },
+    ...{ measure: "time", win: true, steps: [70, 48, 36, 28] },
+    reward: piece("chaussures-geta", "Sandales de bois"),
   },
 ];
 

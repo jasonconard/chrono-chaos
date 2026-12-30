@@ -157,10 +157,10 @@ Ni munitions ni rechargement ; le coup balaie devant soi. Appui bref : coup norm
 | <img src="../src/assets/menu/arms/katana.webp" height="34" alt=""> | **Katana** | 65 | 117 | 2 / 2 | 1 / 2 | 0,42 s | 2,4 m | Goro |
 | <img src="../src/assets/menu/arms/bat.webp" height="34" alt=""> | **Batte** | 60 | 108 | 2 / 3 | 1 / 2 | 0,48 s | 2,1 m | Eddie |
 | <img src="../src/assets/menu/arms/guitar.webp" height="34" alt=""> | **Guitare** | 80 | 144 | 1 / 2 | 1 / 1 | 0,66 s | 2,2 m | Roxy Tonnerre, Franky Frisson |
-| <img src="../src/assets/menu/arms/pan.webp" height="34" alt=""> | **Poêle à frire** | 55 | 99 | 2 / 3 | 1 / 2 | 0,42 s | 1,9 m | Chef Gaston, Berthe Rogaton, Firmin 2000 |
+| <img src="../src/assets/menu/arms/pan.webp" height="34" alt=""> | **Poêle à frire** | 55 | 99 | 2 / 3 | 1 / 2 | 0,42 s | 1,9 m | Chef Gaston, Berthe Rogaton, Firmin 2000, Maître Wasabi |
 | <img src="../src/assets/menu/arms/hammer.webp" height="34" alt=""> | **Marteau à plasma** | 105 | 189 | 1 / 2 | 1 / 1 | 0,85 s | 2,3 m | Juno |
 | <img src="../src/assets/menu/arms/knuckles.webp" height="34" alt=""> | **Poing américain** | 42 | 84 | 2 / 3 | 1 / 2 | 0,24 s | 1,8 m | — |
-| <img src="../src/assets/menu/arms/extinguisher.webp" height="34" alt=""> | **Extincteur** | 75 | 135 | 1 / 2 | 1 / 1 | 0,6 s | 2 m | Kévin Octet |
+| <img src="../src/assets/menu/arms/extinguisher.webp" height="34" alt=""> | **Extincteur** | 75 | 135 | 1 / 2 | 1 / 1 | 0,6 s | 2 m | Kévin Octet, Jun Toujours-Là |
 | <img src="../src/assets/menu/arms/mic.webp" height="34" alt=""> | **Micro de karaoké** | 40 | 68 | 2 / 4 | 1 / 2 | 0,27 s | 2 m | Reiko Décibel |
 
 Le poing américain s'arme en 0,5 s et son coup fort double les dégâts. Le coup fort de l'extincteur lâche un brouillard translucide pendant 6 s : on y devine les silhouettes, mais les bots ne voient plus à travers.

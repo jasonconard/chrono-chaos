@@ -46,7 +46,7 @@ describe("l'écran titre", () => {
       expect.stringMatching(/^Arcade.*\/arcade$/),
       expect.stringMatching(/^En ligne.*\/en-ligne$/),
       expect.stringMatching(
-        /^Personnages 66, et les vôtres \/arcade\?etape=perso$/,
+        /^Personnages 70, et les vôtres \/arcade\?etape=perso$/,
       ),
       expect.stringMatching(/^Ligue Et défis.*\/ligue$/),
       expect.stringMatching(/^Éditeur de cartes.*\/cartes$/),
@@ -132,6 +132,9 @@ describe("l'écran titre", () => {
       wait(8000);
       wait(1000);
       expect(plate().textContent).toContain("Villa Sépulcre");
+      wait(8000);
+      wait(1000);
+      expect(plate().textContent).toContain("Karaoké-chō");
       wait(8000);
       wait(1000);
       expect(plate().textContent).toContain("Trou-les-Mouches");

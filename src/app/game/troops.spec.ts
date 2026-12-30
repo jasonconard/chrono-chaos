@@ -100,7 +100,7 @@ describe("la troupe choisie", () => {
     expect(troopView(null, "town")).toMatchObject({
       ...{ name: "Gâchettes de l’Ouest", about: "Conseillée" },
     });
-    expect(troopView("piste", "town").about).toBe("7 personnages");
+    expect(troopView("piste", "town").about).toBe("8 personnages");
     expect(troopView(ANYONE, "town")).toMatchObject({
       ...{ name: "Toutes époques", members: [] },
     });

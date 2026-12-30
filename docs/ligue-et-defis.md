@@ -1,6 +1,6 @@
 # Ligue, Défis et récompenses
 
-Dix-huit matchs et seize défis, tous jouables (`#/ligue`). Les seuils des médailles ont été réglés sur des parties simulées ; il reste à les éprouver en vraie partie, au doigt.
+Vingt et un matchs et vingt défis, tous jouables (`#/ligue`). Les seuils des médailles ont été réglés sur des parties simulées ; il reste à les éprouver en vraie partie, au doigt.
 
 ## Les règles communes
 
@@ -10,7 +10,7 @@ Dix-huit matchs et seize défis, tous jouables (`#/ligue`). Les seuils des méda
   - Argent : bien joué. C'est elle qui donne la récompense.
   - Or : très bien joué, à la portée d'un bon joueur en quelques essais.
 - **Récompense :** une par épreuve, annoncée sur sa fiche (silhouette et nom caché pour un personnage).
-- **Progression :** la ligue suivante s'ouvre avec quatre médailles, de bronze ou mieux, sur les six de la précédente. Les défis avancent par famille : une médaille ouvre le suivant.
+- **Progression :** la ligue suivante s'ouvre avec quatre médailles, de bronze ou mieux, sur les sept de la précédente. Les défis avancent par famille : une médaille ouvre le suivant.
 - **Hors ligne seulement.** Tout est enregistré sur l'appareil.
 
 ## Où ça se trouve
@@ -31,6 +31,7 @@ Dix-huit matchs et seize défis, tous jouables (`#/ligue`). Les seuils des méda
 | Tournée du patron            | Bourbon Alley | Zones, 3 contre 3       | Contre les mafieux             |
 | Premier contact              | Planète K     | Chacun pour soi, 4 bots | On apprend à sauter            |
 | Visite guidée                | Villa         | Virus, 5 bots, 2 min    | Rester sain jusqu'au bout      |
+| Scène ouverte                | Karaoké-chō   | Chacun pour soi, 4 bots | Des micros et des peluches     |
 
 ## Ligue pro (bots normaux)
 
@@ -42,6 +43,7 @@ Dix-huit matchs et seize défis, tous jouables (`#/ligue`). Les seuils des méda
 | La nuit est à nous  | Bourbon Alley | Chacun pour soi, 7 bots  | Un coup au but suffit                    |
 | Tempête annoncée    | Planète K     | Zones, 4 contre 4        | La tempête, encore et encore             |
 | Veillée funèbre     | Villa         | Horde, 3 vies            | Atteindre la cinquième vague             |
+| Tête d'affiche      | Karaoké-chō   | Le Colosse, 7 bots       | Une seule vedette, tout le monde la veut |
 
 ## Ligue élite (bots difficiles)
 
@@ -53,23 +55,25 @@ Dix-huit matchs et seize défis, tous jouables (`#/ligue`). Les seuils des méda
 | Dernier service      | Bourbon Alley | Équipes, 2 contre 6      | Ils sont vraiment nombreux        |
 | Contrôle fiscal      | Planète K     | Compte à rebours, 7 bots | Contre Basse-cour et Cie          |
 | Réveil de la Villa   | Villa         | Horde, 1 vie             | Pas de deuxième chance            |
+| Heure de pointe      | Karaoké-chō   | Le Magot, 4 contre 4     | Un colis à travers quatre immeubles |
 
 ## Défis
 
-| Famille      | Principe                                                                                                                                          | Les quatre                                                                                                                            |
+| Famille      | Principe                                                                                                                                          | Les cinq                                                                                                                              |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Stand de tir | Des cibles en carton surgissent dans la carte : des points au centre, une série qui les multiplie, une pénalité si on touche un passant en carton | Ville au revolver, château à l'arc, Bourbon Alley à la mitraillette, Planète K au Fusil cafteur                                       |
-| Casse-tout   | Tout casser avant la fin du temps ; ce qui s'enchaîne vaut plus                                                                                   | Saloon, cuisines du château, bureaux de la tour, salle à manger de la Villa                                                           |
-| Course       | Des anneaux à passer dans l'ordre, contre la montre ; sauts, glissades et passages secrets                                                        | Toits de la ville, remparts du château, ravin de la Planète K, Villa, de la cave à l'étage                                            |
-| Contraintes  | Une partie avec une règle tordue                                                                                                                  | À la poêle contre des fusils ; une seule balle dans le chargeur ; on perd de la vie si on ne bouge pas ; désarmé après chaque victime |
+| Stand de tir | Des cibles en carton surgissent dans la carte : des points au centre, une série qui les multiplie, une pénalité si on touche un passant en carton | Ville au revolver, château à l'arc, Bourbon Alley à la mitraillette, Planète K au Fusil cafteur, Karaoké-chō au lance-peluches                                       |
+| Casse-tout   | Tout casser avant la fin du temps ; ce qui s'enchaîne vaut plus                                                                                   | Saloon, cuisines du château, bureaux de la tour, salle à manger de la Villa, bar de Karaoké-chō                                                           |
+| Course       | Des anneaux à passer dans l'ordre, contre la montre ; sauts, glissades et passages secrets                                                        | Toits de la ville, remparts du château, ravin de la Planète K, Villa, de la cave à l'étage, étages de Karaoké-chō                                            |
+| Contraintes  | Une partie avec une règle tordue                                                                                                                  | À la poêle contre des fusils ; une seule balle dans le chargeur ; on perd de la vie si on ne bouge pas ; désarmé après chaque victime ; au lance-peluches contre des fusils |
 
 ## À débloquer
 
-34 épreuves, 34 récompenses : 22 personnages et 12 tenues du créateur.
+41 épreuves, 41 récompenses : 24 personnages et 17 tenues ou accessoires du créateur.
 
 - **Loufoques (8) et robots (4).**
 - **Dix de la troupe actuelle :** Noël, Itzel, Goro, Dorian, Barnabé, Gaston, Roxy, Comète, Juno et BR-U7. Tous les autres sont ouverts dès le début, dont le Cow-boy, Rosa, Hana, Monica, les trois de la Planète K et les morts-vivants.
-- **Tenues :** prises parmi celles des loufoques, des robots et des morts-vivants, pour ne rien retirer de ce que le créateur proposait déjà.
+- **Deux de Karaoké-chō :** Jun Toujours-Là et Maître Wasabi. Reiko Décibel et Ponpon sont ouverts dès le début.
+- **Tenues :** prises parmi celles des loufoques, des robots, des morts-vivants et de Karaoké-chō, pour ne rien retirer de ce que le créateur proposait déjà.
 - Les plus attendus demandent les épreuves les plus dures.
 
 Règles :
@@ -91,18 +95,21 @@ Dans un match, le bronze demande de gagner, l'argent et l'or de gagner avec cett
 | Tournée du patron                         | 25 points d'avance | 50            |
 | Premier contact                           | 3 points d'avance  | 5             |
 | Visite guidée (bronze : rester sain 40 s) | rester sain 75 s   | jusqu'au bout |
+| Scène ouverte                             | 3 points d'avance  | 5             |
 | L'heure des comptes                       | 2 victimes         | 4             |
 | Le roi est tombé                          | 15 s d'avance      | 35            |
 | Heures sup                                | 3 points d'avance  | 6             |
 | La nuit est à nous                        | 3 points d'avance  | 6             |
 | Tempête annoncée                          | 30 points d'avance | 60            |
 | Veillée funèbre (bronze : vague 5)        | vague 6            | vague 8       |
+| Tête d'affiche                            | 10 s d'avance      | 25            |
 | Règlement de comptes                      | 1 victime          | 2             |
 | Dîner de têtes                            | 2 points d'avance  | 5             |
 | Plan social                               | 10 s d'avance      | 25            |
 | Dernier service                           | 3 points d'avance  | 6             |
 | Contrôle fiscal                           | 3 victimes         | 5             |
 | Réveil de la Villa (bronze : vague 3)     | vague 5            | vague 7       |
+| Heure de pointe                           | 2 butins d'avance  | 3             |
 
 | Défi                        | Bronze              | Argent            | Or     |
 | --------------------------- | ------------------- | ----------------- | ------ |
@@ -110,18 +117,22 @@ Dans un match, le bronze demande de gagner, l'argent et l'or de gagner avec cett
 | Stand de tir, château       | 700 points          | 1 800             | 4 000  |
 | Stand de tir, Bourbon Alley | 1 200 points        | 5 000             | 14 000 |
 | Stand de tir, Planète K     | 500 points          | 1 000             | 1 450  |
+| Stand de tir, Karaoké-chō   | 500 points          | 1 100             | 1 900  |
 | Casse-tout, saloon          | tout casser en 1:15 | 1 500 points      | 2 500  |
 | Casse-tout, cuisines        | tout casser en 1:15 | 1 400 points      | 2 100  |
 | Casse-tout, bureaux         | tout casser en 1:30 | 1 700 points      | 3 000  |
 | Casse-tout, salle à manger  | tout casser en 1:30 | 1 400 points      | 2 200  |
+| Casse-tout, bar             | tout casser en 1:30 | 1 700 points      | 2 600  |
 | Course, toits               | 1:15                | 0:50              | 0:36   |
 | Course, remparts            | 1:15                | 0:52              | 0:39   |
 | Course, ravin               | 1:15                | 0:50              | 0:38   |
 | Course, Villa               | 1:15                | 0:50              | 0:38   |
+| Course, Karaoké-chō         | 1:10                | 0:48              | 0:36   |
 | À la poêle                  | gagner              | 3 points d'avance | 6      |
 | Une balle, et une seule     | gagner              | 2 points d'avance | 4      |
 | Des fourmis dans les jambes | gagner              | 2 points d'avance | 5      |
 | Les mains moites            | gagner              | 2 points d'avance | 5      |
+| Tout doux                   | gagner              | 2 points d'avance | 5      |
 
 Comment ils ont été réglés : un bot prend la place du joueur, à plusieurs niveaux (débutant, moyen, bon, expert), cinq à huit parties par épreuve. Il sait où sont les objets et par où passer, ce qu'un joueur doit apprendre : les défis ont donc une marge.
 

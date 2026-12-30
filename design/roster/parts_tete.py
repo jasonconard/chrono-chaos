@@ -15,6 +15,7 @@ else: P.victoria=SimpleNamespace(F=H.G,K=P.K)
 from parts import *
 from rosa import heart
 import machines as MA,coprin,planton
+import nuit as NU
 TETE=H.G; VOISINS=('visage-victoria' if ELLE else 'visage-dorian',)
 EL=0 if ELLE else .006   # les oreilles de l'homme sont plus ecartees : ce qui les couvre aussi
 t1,t2=T('tissu1'),T('tissu2'); CH_=T('cheveux'); C1,C2=(t1,'cloth'),(t2,'cloth'); LAITON,OR=('d39a3a','metal'),('ecb844','metal')
@@ -298,6 +299,40 @@ def electrique(b):   # Professeur Demesure : le dessus degarni, deux houppes dre
         for a,z,l in((78,1.812,.085),(92,1.794,.105),(106,1.812,.100),(120,1.780,.105),(136,1.806,.090),(112,1.756,.080),(150,1.776,.080)): t=math.radians(a); f,w,k=TETE.tour(z); p=V((s*w*sp(math.sin(t),2.25),HY-k*sp(math.cos(t),2.25),z)); d=V((s*math.sin(t),-math.cos(t),.55+.2*math.sin(a))).normalized(); b.tube('hair',[p-d*.010,p+d*l*.45,p+d*l*.80+Z*.010,p+d*l+Z*.030],[(.022,.016),(.019,.013),(.010,.007),(.001,.001)],HD,n=5,up=Y)
 def peindre_electrique(c): h=c.M('hair'); c.mix(h,T('cheveux',1.55),.45*st(.55,.85,c.n3)); c.mix(h,T('cheveux',.55),.45*st(.55,.25,c.n1))
 
+# ================= Karaoke-cho =================
+def brushing(b): NU.brushing(b,TETE,k=1.10,n=21)
+def peindre_brushing(c): X_,Z_=TETE.local(c); h=c.M('hair'); w=np.sin(np.arctan2(X_,-(c.y-HY))*21+Z_*46+c.n1*5); c.mix(h,T('cheveux',.60),.55*st(.1,-.8,w)); c.mix(h,T('cheveux',1.6),.50*st(.45,1.,w)); c.glow[h]=.12
+def saut_du_lit(b): NU.epi(b,TETE)
+def peindre_epi(c): h=c.M('hair'); c.mix(h,T('cheveux',1.7),.35*st(.55,.8,c.n3)); c.mix(h,T('cheveux',.5),.45*st(.45,.2,c.n3))
+def hachimaki(b): NU.bandeau_noue(b,TETE,'toile',d=.018)
+def peindre_hachimaki(c):
+    c.tissu('toile',pli=.10); X_,Z_=TETE.local(c); b=c.M('toile'); a=np.arctan2(X_,-(c.y-HY)); c.mix(b,T('tissu1',.80),.55*st(.55,.85,np.sin(a*17+Z_*160)*.5+.5)); q=b&(np.abs(a)<.75)&(Z_<1.84); c.mix(q,T('tissu2'),st(.0135,.0125,np.hypot(X_,Z_-1.818))); [NU.ecrit(c,q,X_-x,Z_-1.817,t,.022,'24365c') for t,x in(('激',-.034),('怒',.034))]
+def fumees(b): NU.lunettes_fumees(b,TETE,z=1.7340,o=.0385,rx=.0360,rz=.0235)
+def peindre_fumees(c): X_,Z_=TETE.local(c); v=c.M('verre'); NU.peindre_verres(c,v,Z_,X_,z=1.7340,rz=.0235,haut=T('tissu2'),bas=T('tissu2',2.2,2.0,2.2))
+def pompons(b):   # deux pompons sur ressort, qui penchent chacun de leur cote
+    serre_tete(b)
+    for s,(x,y,z) in((1,(.104,-.004,2.030)),(-1,(-.122,.004,2.000))):
+        o=V((.046*s,HY-.012,1.892)); p=V((x,HY-.012+y,z)); u=X; v=Y; b.tube('ressort',[o.lerp(p,i/20)+(u*math.cos(i*1.9)+v*math.sin(i*1.9))*.010 for i in range(21)],[(.0034,.0034)]*21,HD,n=4); NU.ponpon(b,'laine',p,.040,HD,n=10,m=7)
+def peindre_laine(c,n): s=c.M(n); q=noise(c.pos,95,6); c.mix(s,T('tissu1',.65),.60*st(.46,.74,q)); c.mix(s,T('tissu1',1.6),.45*st(.5,.25,q)); c.glow[s]=.15
+def peindre_pompons(c): c.tissu('serre'); peindre_laine(c,'laine')
+def capuche_peluche(b):   # la tete de Ponpon, portee en capuche : le visage sort par la gueule
+    R=[]; n=23
+    for z,a,f,k,g in((1.985,.030,.034,.036,0),(1.968,.088,.092,.096,0),(1.930,.122,.128,.136,0),(1.885,.136,.146,.152,0),(1.850,.139,.150,.156,22),(1.800,.140,.150,.157,42),(1.745,.139,.148,.155,49),(1.690,.133,.144,.150,52),(1.640,.126,.140,.144,58),(1.606,.120,.138,.140,66)):
+        r=[V((a*sp(math.sin(t),2.15),HY-(f if math.cos(t)>0 else k)*sp(math.cos(t),2.15),z)) for t in(math.radians(g+(360-2*g)*j/(n-1)) for j in range(n))]
+        if not g: r[-1]=r[0].copy()
+        R.append(r)
+    b.loft('poil',R+[[V((p.x*.80,HY+(p.y-HY)*.80,p.z+.004)) for p in R[-1]]],HD,caps=(1,0),closed=False)
+    B=[r[-1] for r in R[:3:-1]]+[V((-.030,HY-.150,1.864)),V((.030,HY-.150,1.864))]+[r[0] for r in R[4:]]; b.tube('levre',B,[(.012,.015)]*len(B),HD,n=6)   # la levre de la gueule
+    q=lambda x,z,f:V((x,HY-f*(1-abs(x/.139)**2.15)**(1/2.15),z))
+    for s in(-1,1):
+        c=q(.060*s,1.905,.142); n_=V((.34*s,-1,.34)).normalized(); disc(b,'bouton',c,n_,((-.008,.025),(.006,.025),(.013,.018),(.015,.006)),HD,m=11)
+        NU.oreille_peluche(b,(.098*s,HY+.004,1.945),[(.160*s,HY,1.975),(.205*s,HY-.006,1.920),(.212*s,HY-.010,1.845)] if s>0 else [(-.135,HY,2.000),(-.190,HY-.004,2.000),(-.232,HY-.008,1.940)],.033,r=.034,e=.016)
+    b.ball('bouton',q(0,1.884,.158),.014,HD,n=8,m=4,sq=(1.2,.8,.8)); NU.ponpon(b,'laine',(.010,HY,2.022),.034,HD)
+def peindre_capuche(c):
+    p=c.M('poil'); X_,Z_=TETE.local(c); q=noise(c.pos*np.array([1,1,.32]),120,4); c.mix(p,T('tissu1',.62),.42*st(.48,.72,q)); c.mix(p,T('tissu1',1.45),.42*st(.50,.28,q)); o=p&(np.abs(X_)>.142); c.mix(o,T('tissu1',.55),.70*st(.12,.07,np.abs((np.abs(X_)*14+Z_*4)%1-.5))); c.glow[p]=.16
+    s=c.M('laine'); q=noise(c.pos,95,6); c.mix(s,T('tissu2',.65),.65*st(.46,.74,q)); c.mix(s,T('tissu2',1.6),.5*st(.5,.25,q)); c.mix(c.M('bouton'),'8a7a96',.7*st(.35,.95,c.nz-.4*c.ny))
+P.PLAFOND['chapeau-mascotte']=1900   # c'est une tete entiere : simplifiee davantage, ses pompons deviennent des des
+
 # ================= Basse-cour et Cie =================
 import menagerie as N
 def charlotte(b): N.charlotte(b,a=.102+EL*.5,c=.120)
@@ -380,6 +415,8 @@ PIECES={k:v for k,v in {
  'coiffure-degarnie':d_ici('coiffure-degarnie'),
  'coiffure-bigoudis':coiffure('Bigoudis','rogaton',bigoudis,peindre_bigoudis,True,('e88ca0','2a2a2a'),bigoudi=(t1,'plain')),
  'coiffure-electrique':coiffure('Électrique, crâne nu','demesure',electrique,peindre_electrique),
+ 'coiffure-brushing':coiffure('Brushing immense','reiko',brushing,peindre_brushing,False,sous=SOUS),
+ 'coiffure-epi':coiffure('Épi du matin','jun',saut_du_lit,peindre_epi),
  'coiffure-rase':coiffure('Crâne rasé','rouille',crane_rase,peindre_ras),
  'chapeau-beret':reprise('chapeau-beret',chapeau('Béret','lucienne',P.beret,P.peindre_beret,('7a2a34','2a2028'),dict(centre=[0,round(TETE_Z(1.844),4),.0279],normale=[round(P.NB.x,4),round(P.NB.z,4),round(-P.NB.y,4)],rayons=[.0985,.0760,.1185]),True,beret=C1)),
  'chapeau-casquette':reprise('chapeau-casquette',chapeau('Casquette','lenny',H.casquette,H.peindre_casquette,('2a4a7a','f0ece0'),HT(1.796,.0920,.1120,.128),toile=C1,visiere=C2,bouton=C2)),
@@ -427,6 +464,10 @@ PIECES={k:v for k,v in {
  'chapeau-tuyau':chapeau('Tuyau de poêle','soupape',tuyau,peindre_tuyau,('3a3d48','8a2a34'),P.tasse(1.832,.090,.110,.108),uvk=dict(suie=.4,cadran=1.6,laiton=.8),tole=(t1,'metal'),ruban=C2,laiton=('e0aa48','metal'),suie=('15141a','plain'),cadran=('fbf3dc','plain')),
  'chapeau-calot':chapeau('Calot de planton','planton',calot_,peindre_calot,('4f5a3c','c8382e'),P.tasse(1.846,.082,.064,.103,-.052,-.087),toile=C1,laiton=LAITON),
  'chapeau-antenne':chapeau('Casque à antenne','brutus',casque_antenne,peindre_casque_antenne,('e8b33a','2c3440'),P.tasse(1.776,.088,.134,.103),uvk=dict(boule=.6,gyro=.7),coque=(t1,'plain'),cache=(t2,'plain'),acier=('b8c0cc','metal'),boule=('d8382e','plain'),gyro=('ff9a2a','glow')),
+ 'chapeau-hachimaki':chapeau('Bandeau de chef noué','wasabi',hachimaki,peindre_hachimaki,('f7f4ec','d0342a'),P.tasse(1.788,.090,.150,.108),toile=C1),
+ 'chapeau-lunettes-fumees':chapeau('Grandes lunettes fumées','reiko',fumees,peindre_fumees,('e9b84a','3a2048'),None,uvk=dict(verre=2.),or_=(t1,'metal'),verre=(t2,'plain')),
+ 'chapeau-pompons':chapeau('Pompons à ressort','ponpon',pompons,peindre_pompons,('ffc93c','2a2028'),None,uvk=dict(serre=.7,ressort=.5),laine=(t1,'fur'),ressort=('b8c0cc','metal'),serre=C2),
+ 'chapeau-mascotte':chapeau('Capuche de mascotte','ponpon',capuche_peluche,peindre_capuche,('74c9a9','ffc93c'),P.tasse(1.606,.086,.316,.089,.30),uvk=dict(bouton=.7,laine=.7),poil=(t1,'fur'),laine=(t2,'fur'),levre=('f7ecd0','fur'),bouton=('241c28','plain')),
 }.items() if v}
 NEUVES=[n for n in PIECES if not d_ici(n)]   # sans nom demande, on ne refait que celles d'ici
 P.PIECES={**(FM if ELLE else HM),**PIECES}

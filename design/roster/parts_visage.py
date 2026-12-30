@@ -510,6 +510,8 @@ if HOMME:
      'barbe-goro':('Moustache et barbiche','goro',b_goro,deux(lambda c:c.mix(c.f,POIL,.75*st(.013,.007,c.la)*st(MZ-.016,MZ-.021,c.lz))),.8),
      'barbe-guidon':('Moustache en guidon','gaston',lambda b:bac(b,*M_GASTON),rase(.18),.75),'barbe-cowboy':('Moustache de cow-boy','cowboy',lambda b:bac(b,*M_COWBOY),rase(.45),.75),'barbe-ciree':('Moustache cirée','donato',lambda b:bac(b,*M_DONATO),rase(.12),.62)})
 FORMES['visage-recousu']=('Recousu','demesure',fiche((ORIGINES['marlow'] if HOMME else ORIGINES['ada']),rides=0,sillon=.35,cave=.0050,recousu=1))
+YEUX['yeux-cernes']=('Nuit blanche','jun',fiche(F0,ox=.0370,ow=.0234 if HOMME else .0240,oh=.0114 if HOMME else .0120,cap=.0042,ob=.0114,tilt=-.0012,ri=.88,pli=1.,fa=.6,fh=.0125,cerne=1.15,tl=.85,aile=0))
+if not HOMME: SOURCILS['sourcils-broussailleux']=('Broussailleux','wasabi',fiche(F0,bz=1.7740,bl=.0240,bt=.0050,bv=.0050,barc=.0030,binc=.0020,arc=.0020,poils=.5))
 YEUX['yeux-vides']=('Vides','suaire',fiche(F0,ox=.0372,ow=.0238,oh=.0144,cap=.0122,ob=.0142,tilt=-.0006,ri=.8,vides=(.0040,.0026),aile=0,cerne=0,pli=.6))
 YEUX['yeux-depareilles']=('Un vide, un vif','rogaton',fiche(F0,ox=.0372,ow=.0236,oh=.0136,cap=.0112,ob=.0138,tilt=-.0002,ri=.74,vides=(.0032,0),aile=0,cerne=0,pli=.6))
 GUEULES={'bouche-travers':('Mâchoire de travers','compost',fiche(F0,mw=.0255 if HOMME else .0230,lu=.0080,ll=.0085,mc=0.,ms=0,travers=.20,devie=.0085,lv=.0010),peindre_gueule,ecarts_travers),

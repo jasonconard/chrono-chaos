@@ -63,6 +63,14 @@ export const CAST = {
   gaston: role("Chef Gaston", "Aujourd’hui", 0.15, { belly: 0.25 }),
   hana: role("Hana", "Aujourd’hui", 0.17, { size: 0.88 }),
   monica: role("Monica Gothica", "Aujourd’hui", 0.18),
+  jun: role("Jun Toujours-Là", "Aujourd’hui", 0.17),
+  reiko: role("Reiko Décibel", "Aujourd’hui", 0.15, { size: 0.97 }),
+  wasabi: role("Maître Wasabi", "Aujourd’hui", 0.17, {
+    ...{ size: 0.95, belly: 0.22 },
+  }),
+  ponpon: role("Ponpon", "Aujourd’hui", 0.15, {
+    ...{ size: 0.96, belly: 0.24, head: 0.21 },
+  }),
   nyx: role("Nyx", "Futur proche", 0.12),
   rouille: role("Rouille", "Post-apocalypse", 0.14),
   juno: role("Juno", "Conquête spatiale", 0.14),

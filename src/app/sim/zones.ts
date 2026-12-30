@@ -84,6 +84,8 @@ export interface Build {
   readonly legs: number;
   /** Le torse, si le ventre dépasse */
   readonly belly?: number;
+  /** La tête, si elle est énorme : une peluche */
+  readonly head?: number;
   /** Taille, en part de celle d'un adulte ordinaire */
   readonly size?: number;
 }
@@ -92,7 +94,7 @@ export interface Build {
 export function rayZones(
   ray: Ray,
   body: Stance,
-  { legs, belly, size: grown = 1 }: Build,
+  { legs, belly, head, size: grown = 1 }: Build,
   out: ZoneHit,
   /** Celle d'un personnage créé */
   size = grown,
@@ -114,14 +116,17 @@ export function rayZones(
   let best = Infinity;
   for (const { zone, from, to, radius } of LIMBS) {
     const lift = zone === "arm" ? tilt * 0.6 : 0;
+    // (une grosse tête reste entre le cou et le sommet du crâne : elle s'arrondit)
+    const wide = zone === "head" && head ? head - radius : 0;
     const ax = body.x + from[0] * cos - from[2] * sin + leanX * LEAN;
-    const ay = body.y + from[1] * tall;
+    const ay = body.y + (from[1] + wide) * tall;
     const az = body.z - from[0] * sin - from[2] * cos + leanZ * LEAN;
     const bx = body.x + to[0] * cos - to[2] * sin + leanX * LEAN;
-    const by = body.y + to[1] * tall + lift;
+    const top = wide ? Math.max(from[1] + wide, to[1] - wide) : to[1];
+    const by = body.y + top * tall + lift;
     const bz = body.z - to[0] * sin - to[2] * cos + leanZ * LEAN;
-    const r =
-      zone === "leg" ? legs : zone === "torso" ? (belly ?? radius) : radius;
+    const own = zone === "leg" ? legs : zone === "torso" ? belly : head;
+    const r = (zone === "arm" || zone === "foot" ? null : own) ?? radius;
     const t = rayCapsule(ray, ax, ay, az, bx, by, bz, r);
     if (t < best) {
       best = t;
