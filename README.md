@@ -289,7 +289,7 @@ cd design/roster
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P thumbs.py -- cast hana juno   # images de l'écran de choix (« -- arms » pour les armes)
 ```
 
-L'ambiance de chaque carte (`src/app/audio/scenery.ts` : qui s'entend où et quand) est lue dans `ambience.mp3`. L'explosion vient du Mac ; les cris, le tir, le rechargement et le coup sur la tête viennent d'ElevenLabs (prises dans `design/sounds/`). La clé `ELEVENLABS_API_KEY` reste dans `.env`, qui n'est pas versionné : le jeu ne reçoit que des fichiers audio. Il faut `ffmpeg`.
+L'ambiance de chaque carte (`src/app/audio/scenery.ts` : qui s'entend où et quand) est lue dans `ambience.mp3`. Les pas (`steps.mp3`, fabriqué par `tools/make-steps.mjs`) suivent la matière du sol : `src/app/audio/treads.ts` la choisit, `footsteps.ts` donne le rythme. L'explosion vient du Mac ; les cris, le tir, le rechargement et le coup sur la tête viennent d'ElevenLabs (prises dans `design/sounds/`). La clé `ELEVENLABS_API_KEY` reste dans `.env`, qui n'est pas versionné : le jeu ne reçoit que des fichiers audio. Il faut `ffmpeg`.
 
 ```bash
 node --env-file=.env tools/make-sounds.mjs          # ce qui manque, sans rien dépenser

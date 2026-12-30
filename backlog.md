@@ -24,6 +24,7 @@ Demandées le 30 décembre 2026, à cadrer avant de coder. Chacune au clavier, a
 | --- | --- |
 | Élan par-dessus une rambarde | On la passe avec le bouton de saut ; un second appui projette plus loin, au lieu de tomber juste derrière |
 | S'agripper à un rebord | En plein saut, près d'un rebord, un appui sur saut (A à la manette) : on s'accroche et on monte. Vaut aussi pour les obstacles trop hauts pour être sautés |
+| Bruits de pas | En place le 30 décembre 2026, neuf matières de sol, flaques comprises ; à régler à l'oreille (`tools/make-steps.mjs`, `src/app/audio/treads.ts`) |
 | Dégâts de chute | Au-delà d'une certaine hauteur, proportionnels à la chute |
 
 ## Petits défauts

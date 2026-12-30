@@ -1,0 +1,73 @@
+import { Footsteps, type Walker } from "../audio/footsteps";
+import { heardFrom } from "../audio/heard";
+import type { Sounds } from "../audio/sounds";
+import { treadAt } from "../audio/treads";
+import { CAST } from "../sim/cast";
+import type { Fighter } from "../sim/fighter";
+import type { World } from "../sim/world";
+
+/** Les siens, discrets : on les entend sans arrêt */
+const OWN = 0.2;
+/** Ceux des autres disent d'où ils viennent ; à cette distance, la moitié (m) */
+const OTHERS = 0.55;
+const REACH = 5;
+/** Plus faible que ça, on ne cherche même pas le sol */
+const FAINT = 0.03;
+/** Une foule ne crépite pas : entre deux pas des autres (s), sauf s'il est bien plus fort */
+const CROWD = 0.09;
+/** Elle glisse, elle ne marche pas */
+const SILENT: ReadonlySet<string> = new Set(["rancune"]);
+
+/** Les pas de tout le monde, à la matière du sol où chacun marche */
+export class StepsShow {
+  private readonly steps = new Footsteps();
+  // (réutilisé pour chacun, à chaque image)
+  private readonly foot: Walker = {
+    ...{ x: 0, y: 0, z: 0, grounded: true, still: false },
+  };
+
+  private rest = 0;
+  private last = 0;
+
+  constructor(
+    private readonly world: World,
+    private readonly sounds: Pick<Sounds, "tread">,
+    private readonly rain: boolean,
+  ) {}
+
+  /** `ear` : celui qu'on suit, soi-même le plus souvent */
+  update(dt: number, ear: Fighter): void {
+    this.rest -= dt;
+    for (const who of this.world.fighters) {
+      const { body, alive, giant, cast, id } = who;
+      if (!alive || SILENT.has(cast)) {
+        this.steps.forget(id);
+        continue;
+      }
+      const { foot } = this;
+      [foot.x, foot.y, foot.z] = [body.x, body.y, body.z];
+      foot.grounded = body.grounded;
+      // (dans l'eau, les gerbes ont déjà leur bruit)
+      foot.still = body.stance.mode !== "stand" || body.wet;
+      const force = this.steps.step(id, foot, dt);
+      if (force === 0) {
+        continue;
+      }
+      const mine = who === ear;
+      const { volume, pan } = heardFrom(ear.body, body, REACH);
+      const loud = force * (mine ? OWN : OTHERS * volume) * (giant ? 1.7 : 1);
+      if (!mine && this.rest > 0 && loud < this.last * 1.5) {
+        continue;
+      }
+      const tread =
+        loud > FAINT ? treadAt(this.world.room, body, this.rain) : null;
+      if (tread) {
+        if (!mine) {
+          [this.rest, this.last] = [CROWD, loud];
+        }
+        const size = giant ? 1.6 : (CAST[cast].size ?? 1);
+        this.sounds.tread(tread, loud, mine ? 0 : pan, 1 / Math.sqrt(size));
+      }
+    }
+  }
+}

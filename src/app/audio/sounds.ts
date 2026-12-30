@@ -5,6 +5,7 @@ import type { Zone } from "../sim/zones";
 import type { Block } from "../sim/room";
 import { Ambience } from "./ambience-player";
 import type { Scenery } from "./ambience";
+import { STEPS, type Tread } from "./steps-bank";
 import { SCENERY } from "./scenery";
 import { CryPace } from "./cry-pace";
 import { BREATHS, Clip, EFFECTS, RELOAD, WHIZZES } from "./bank";
@@ -183,6 +184,9 @@ export class Sounds {
   private readonly hiss: AudioBuffer;
   private readonly abort = new AbortController();
   private bank: AudioBuffer | null = null;
+  /** Les pas (steps-bank.ts), et la prise du dernier : jamais deux fois la même de suite */
+  private soles: AudioBuffer | null = null;
+  private lastSole = 0;
   /** Le dernier cri de chacun, par numéro de combattant */
   private readonly shouts = new Map<number, Shout>();
   private readonly pace = new CryPace();
@@ -370,6 +374,22 @@ export class Sounds {
     this.shouts.set(who, { index: -1, source });
   }
 
+  /** Un pied posé ; `rate` : plus grave pour un colosse, plus vif pour un petit */
+  tread(kind: Tread, volume: number, pan: number, rate = 1): void {
+    const { soles, context } = this;
+    if (!soles || !this.route(volume, pan)) {
+      return;
+    }
+    const { at, length } = STEPS[kind];
+    const skip = 1 + Math.floor(Math.random() * (at.length - 1));
+    this.lastSole = (this.lastSole + skip) % at.length;
+    const source = context.createBufferSource();
+    source.buffer = soles;
+    source.playbackRate.value = rate * (0.94 + Math.random() * 0.12);
+    source.connect(this.bus);
+    source.start(context.currentTime, at[this.lastSole], length);
+  }
+
   dispose(): void {
     this.abort.abort();
     this.ambience?.dispose();
@@ -394,11 +414,17 @@ export class Sounds {
   }
 
   private async load(): Promise<void> {
-    const answer = await fetch("assets/sounds/bank.mp3");
-    if (!answer.ok) {
-      throw new Error(`bank.mp3 : ${answer.status}`);
-    }
-    this.bank = await this.context.decodeAudioData(await answer.arrayBuffer());
+    const read = async (name: string): Promise<AudioBuffer> => {
+      const answer = await fetch(`assets/sounds/${name}`);
+      if (!answer.ok) {
+        throw new Error(`${name} : ${answer.status}`);
+      }
+      return this.context.decodeAudioData(await answer.arrayBuffer());
+    };
+    [this.bank, this.soles] = await Promise.all([
+      read("bank.mp3"),
+      read("steps.mp3"),
+    ]);
   }
 
   private utter(

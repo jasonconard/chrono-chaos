@@ -3,6 +3,7 @@ import { heardFrom } from "../audio/heard";
 import type { Loudness } from "../audio/mix";
 import { tumbling, vaulting } from "../sim/stance";
 import { Vector3 } from "three/webgpu";
+import type { Scenery } from "../audio/ambience";
 import type { Ambience } from "../audio/ambience-player";
 import { Music } from "../audio/music";
 import { SoundName, Sounds } from "../audio/sounds";
@@ -115,6 +116,7 @@ import { whizOf } from "./whiz";
 import { ExtrasShow, extrasFor } from "./extras-show";
 import { ReactionsShow } from "./reactions-show";
 import { WorksShow } from "./works-show";
+import { StepsShow } from "./steps-show";
 
 /** Moment du rechargement où les douilles tombent (s) */
 const EJECT = 0.42;
@@ -207,6 +209,7 @@ export class Shooting {
   private readonly music: Music | null;
   /** Les bruits des alentours ; nul à l'entraînement */
   private air: Ambience | null = null;
+  private steps: StepsShow | null = null;
   private readonly effects = new Effects();
   /** Le projectile du dernier coup, le temps du ralenti */
   private film: FinaleView | null = null;
@@ -483,10 +486,11 @@ export class Shooting {
     if (decor) {
       stage.scene.add(decor.root);
       const { id, blocks } = world.room;
-      const scenery = craft
+      const scenery: Scenery | null = craft
         ? craftScenery(craft.plan)
         : SCENERY[id === "hall" || id === "craft" ? "town" : id];
       this.air = scenery && this.sounds.live(blocks, scenery);
+      this.steps = new StepsShow(world, this.sounds, scenery?.rain === true);
       decor.onNoise = (name, x, z) =>
         this.air?.play({ name, ...this.heard({ x, z }) });
     }
@@ -909,6 +913,7 @@ export class Shooting {
 
   private live(dt: number): void {
     const { air } = this;
+    this.steps?.update(dt, this.troupe.focus);
     if (!air) {
       return;
     }
