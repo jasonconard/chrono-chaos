@@ -116,7 +116,7 @@ Modèle fait le 30 décembre 2026 (`design/roster/chars/rancune.py`), **à valid
 
 **La femme-araignée** (jorōgumo), nom proposé : **« Veuve Filandre »**
 
-Modèle fait le 30 décembre 2026 (`design/roster/chars/filandre.py`), **à valider sur images**. De face, une dame en kimono noir ; de dos, le nœud de sa ceinture est son abdomen. Six pattes et deux bras. La forme « Eveil » ouvre six yeux de plus et sort les crochets. Les articulations des pattes sont gardées sur l'objet (`pattes`), pour leur donner des os et les poser en direct sur les murs.
+Modèle fait le 30 décembre 2026 (`design/roster/chars/filandre.py`), validé sur images. De face, une dame en kimono noir. Ses six pattes sont d'immenses doigts humains, crochus, aux ongles laqués (idée de l'utilisateur, qui préfère cette version aux pattes d'insecte). Dans son dos, un cocon de soie ficelé, où des mains poussent de l'intérieur : le jaune et noir n'avait plus de sens avec des doigts. La forme « Eveil » ouvre six yeux de plus et sort les crochets. Les articulations des doigts sont gardées sur l'objet (`pattes`), pour leur donner des os et les poser en direct sur les murs.
 
 Le jeu proposé, **à valider** :
 
