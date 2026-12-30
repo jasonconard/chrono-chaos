@@ -264,7 +264,7 @@ describe("les cartes d'essai", () => {
     expect(long).toBeLessThan(27);
   });
 
-  it("univers : les six univers, chacun chez soi, dans une seule image de 4 096 px", () => {
+  it("univers : les sept univers, chacun chez soi, dans une seule image de 4 096 px", () => {
     const plan: Blueprint = SAMPLES.univers;
     const eras = erasOf(plan);
     expect([...eras].sort()).toEqual([...ERAS].sort());

@@ -19,9 +19,9 @@ const under = { level: -1 } as const;
 const upstairs = { level: 1 } as const;
 
 /**
- * Six siècles autour d'un rond-point, et personne n'a la priorité : au nord des bureaux sur
+ * Sept mondes autour d'un rond-point, et personne n'a la priorité : au nord des bureaux sur
  * un saloon, un bunker sur une salle de banquet, un bar clandestin sur une bibliothèque ;
- * au sud un vaisseau et un garage ; dessous, une grotte de la cave au cachot.
+ * au sud un vaisseau et un garage ; à l'est un ramen qui n'a pas trouvé Tokyo ; dessous, une grotte de la cave au cachot.
  */
 export const ROND_POINT: Blueprint = {
   ...{ version: 1, name: "Rond-point des Siècles" },
@@ -76,6 +76,14 @@ export const ROND_POINT: Blueprint = {
       walls: {
         ...{ n: cuts("arch", 3), w: cuts("door", 8), s: cuts("door", 3) },
         e: cuts("window", 3),
+      },
+    },
+    // À l'est, le ramen
+    {
+      ...{ x: 39, z: 13, w: 7, d: 9, dress: "karaoke/ramen" },
+      walls: {
+        ...{ w: [...cuts("swing", 6), ...cuts("window", 2)], n: "wall" },
+        ...{ s: cuts("swing", 3), e: cuts("window", 5) },
       },
     },
     // Dessous : la cave du banquet, la grotte, et le cachot sous le garage
@@ -148,6 +156,17 @@ export const ROND_POINT: Blueprint = {
     ...many("alley/caisses", [29.4, 33.6, 0, 0, 1]),
     ...many("castle/longue-vue", [27, 27.2, 0, 0, 1]),
     ...many("alley/reverbere", [27, 35, 0, 0, 1]),
+    // Le ramen, son enseigne vers le rond-point, et son taxi
+    ...lot("karaoke/ramen", 39.5, 13),
+    ...many(
+      "karaoke/lanterne",
+      [41, 17.4, 3.4],
+      [44, 17.4, 3.4],
+      [42.5, 20, 3.4],
+    ),
+    ...many("karaoke/enseigne-ramen", [38.825, 18, 2.75, 270]),
+    ...many("karaoke/taxi", [41.6, 26.4, 0, 12]),
+    ...many("karaoke/lampadaire", [38, 23.4, 0, 90]),
     // Dessous
     ...lot("alley/alambic", 15.4, 5, 0, -1),
     ...many("alley/suspension", [18, 10.4, 3.4, 0, -1], [21.4, 13, 3.4, 0, -1]),
@@ -187,7 +206,7 @@ export const ROND_POINT: Blueprint = {
     ...many("planet/crane", [2.6, 31.4, 0, 90]),
     ...many("cactus", [31, 2], [2, 3], [38, 36]),
   ],
-  ground: { x: 0, z: 0, w: 40, d: 38 },
+  ground: { x: 0, z: 0, w: 48, d: 38 },
   mood: {
     ...{ hour: "day", horizon: "town" },
     ...{ tune: "planet", air: "town", arms: "planet" },

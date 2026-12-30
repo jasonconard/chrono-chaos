@@ -22,6 +22,7 @@ import type { Sketch } from "./invent/sketch";
 import { type Skin, TOWN } from "./invent/skin";
 import { painted } from "./invent/soils";
 import { street } from "./invent/street";
+import { TOKYO } from "./invent/tokyo";
 import { valley } from "./invent/valley";
 import { VILLA } from "./invent/villa";
 import { weightOf } from "./invent/weight";
@@ -29,6 +30,7 @@ import { rigged } from "./invent/works";
 import { FULL } from "./model";
 import { LONGEST_MAP_NAME } from "./read";
 import { repairAll } from "./repair";
+import { horizonOn } from "./rims";
 
 export const SHAPES = [
   "duel",
@@ -55,16 +57,16 @@ const DRAWN: Readonly<Record<Shape, Draw>> = {
 };
 const SKINS = {
   ...{ town: TOWN, tower: OFFICES, castle: CASTLE, alley: RUELLE },
-  ...{ manor: VILLA, planet: PLANETE },
+  ...{ manor: VILLA, planet: PLANETE, karaoke: TOKYO },
 } as const;
 /**
  * Sur du béton, on bâtit des bureaux ; sur le bitume, un quartier de briques ; sur la
  * neige, un château ; dans l'herbe, une villa ; dans le sable de la Planète K, un bunker et
- * un vaisseau ; ailleurs, le western.
+ * un vaisseau ; sur l'asphalte, des immeubles de Tokyo ; ailleurs, le western.
  */
 const WORLDS: Readonly<Partial<Record<Era, keyof typeof SKINS>>> = {
   ...{ tower: "tower", alley: "alley", castle: "castle", manor: "manor" },
-  planet: "planet",
+  ...{ planet: "planet", karaoke: "karaoke" },
 };
 const worldOf = (soil: Era) => WORLDS[soil] ?? "town";
 
@@ -143,14 +145,14 @@ function baited(plan: Blueprint, baits: Blueprint["arms"]): Blueprint {
 
 /** Le soir le plus souvent, et parfois un drôle de temps ; sur le bitume, il pleut souvent */
 function moodOf(dice: Dice, soil: Era): Mood {
-  const city = soil === "alley";
+  const city = soil === "alley" || soil === "karaoke";
   const hour = dice.pick([
     ...(["dusk", "dusk", "day"] as const),
     ...([city ? "night" : "day", "night"] as const),
   ]);
   const dry = soil === "town" || soil === "planet";
   return {
-    ...{ horizon: soil, hour },
+    ...{ horizon: horizonOn(soil), hour },
     ...(dice.chance(city ? 0.5 : 0.12)
       ? { weather: dry ? "sand" : "rain" }
       : {}),

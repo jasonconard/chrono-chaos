@@ -9,6 +9,7 @@ import {
 import { Router, RouterLink } from "@angular/router";
 import { type Blueprint, ERAS, type Era } from "../../craft/blueprint";
 import { COPIES } from "../../craft/copies";
+import { horizonOn } from "../../craft/rims";
 import { SAMPLES, type SampleId } from "../../craft/samples";
 import {
   SHELF,
@@ -39,7 +40,7 @@ const ABOUT = {
   villa: "Manoir, serre et labo",
   ruelle: "Banque, bar caché et toits",
   planete: "Bunker, vaisseau et grotte",
-  univers: "Les six univers réunis",
+  univers: "Les sept univers réunis",
 } as const satisfies Partial<Record<SampleId, string>>;
 type ModelId = keyof typeof ABOUT;
 const MODELS = (Object.keys(ABOUT) as ModelId[]).map((id) => ({
@@ -159,7 +160,7 @@ export class NewMapComponent {
         ...{ version: 1, halls: [], spawns: [], arms: [] },
         ground: { x: 0, z: 0, w: this.wide(), d: this.long() },
         // (celui d'une carte neuve ne s'écrit pas)
-        ...(soil === "town" ? {} : { mood: { horizon: soil } }),
+        ...(soil === "town" ? {} : { mood: { horizon: horizonOn(soil) } }),
       },
       "Ma carte",
     );

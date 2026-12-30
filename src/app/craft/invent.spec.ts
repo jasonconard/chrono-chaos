@@ -21,7 +21,7 @@ describe("une carte au hasard", () => {
   it("tire toutes les formes et tous les sols, à la taille d'une partie", () => {
     const wishes = Array.from({ length: 200 }, (_, seed) => anyWish(seed));
     expect(new Set(wishes.map((one) => one.shape)).size).toBe(SHAPES.length);
-    expect(new Set(wishes.map((one) => one.soil)).size).toBe(6);
+    expect(new Set(wishes.map((one) => one.soil)).size).toBe(7);
     expect(new Set(wishes.map((one) => one.extent))).toEqual(new Set([40, 60]));
   });
 });

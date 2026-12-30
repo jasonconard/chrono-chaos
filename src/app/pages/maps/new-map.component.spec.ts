@@ -101,7 +101,7 @@ describe("une nouvelle carte", () => {
     expect(maps[0]!.plan!.halls).toEqual(GUSTAVE.halls);
   });
 
-  it("propose onze modèles, les six univers et leurs mélanges", async () => {
+  it("propose onze modèles, les sept univers et leurs mélanges", async () => {
     const { shelf, page, press } = await show();
     await press("Un modèle");
     const picture = () => page.querySelector("img")!.getAttribute("src");
@@ -121,7 +121,7 @@ describe("une nouvelle carte", () => {
       await press(SAMPLES[id].name);
       expect(picture()).toBe(`assets/editor/${id}-carte.webp`);
     }
-    expect(page.textContent).toContain("Les six univers réunis");
+    expect(page.textContent).toContain("Les sept univers réunis");
     await press(SAMPLES.epoques.name);
     expect(page.textContent).toContain("Trois siècles empilés");
     await press("Créer");

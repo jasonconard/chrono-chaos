@@ -198,7 +198,15 @@ describe("une carte au hasard", () => {
       ...["Duel", "Arène", "Rue", "Bâtiment", "Vallée"],
     ]);
     expect(names("Sol")).toEqual([
-      ...["Sable", "Neige", "Béton", "Bitume", "Terre rouge", "Mousse"],
+      ...[
+        "Sable",
+        "Neige",
+        "Béton",
+        "Bitume",
+        "Terre rouge",
+        "Mousse",
+        "Asphalte",
+      ],
     ]);
     expect(names("Taille")).toEqual(["20 m", "40 m", "60 m", "80 m"]);
   });

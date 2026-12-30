@@ -66,5 +66,5 @@ Sur l'asphalte (horizon « Avenue ») : une avenue, des immeubles à deux ou tro
 - [x] **2. Les pièces 3D** : murs, portes, fenêtres, toits, escaliers.
 - [ ] **3. L'éditeur** : modules, ensembles, « Meubler », lampes, bruits, réactions.
 - [ ] **4. La copie** de la carte officielle.
-- [ ] **5. Le hasard**.
+- [x] **5. Le hasard**.
 - [ ] **6. Ensemble** : carte d'essai, regard dans le navigateur, parties de robots, tests, docs.

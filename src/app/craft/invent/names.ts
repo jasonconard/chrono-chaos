@@ -108,9 +108,27 @@ const PLANETE = {
     ...["Pelle-Tordue", "Quatre-Grains", "Moteur-Froid", "Grand-Coup-de-Vent"],
   ],
 };
+/** Des enseignes, des fausses notes, et le dernier métro toujours raté */
+const TOKYO: typeof TOWN = {
+  starts: {
+    duel: ["Duel à", "Minuit à", "Querelle à", "Rappel à", "Face-à-face à"],
+    arena: ["Le carrefour de", "La place de", "Panique à", "Mêlée à"],
+    street: ["L’avenue de", "La ruelle de", "Halte à", "Tumulte à"],
+    building: ["L’hôtel de", "La galerie de", "Une nuit à", "Les étages de"],
+    valley: ["Les toits de", "Le faubourg de", "Le parc de", "Détour par"],
+  },
+  places: [
+    ...["Fausse-Note", "Néon-Mouillé", "Dernier-Métro", "Bol-Percé"],
+    ...["Micro-Coupé", "Peluche-Coincée", "Vingt-Cinq-Heures", "Taxi-Vide"],
+    ...["Pieuvre-Tiède", "Thon-Muet", "Parapluie-Perdu", "Six-Tabourets"],
+    ...["Bouillon-Fort", "Cent-Lanternes", "Chat-Vexé", "Refrain-Faux"],
+    ...["Capsule-Quinze", "Tapis-Roulant", "Bain-Brûlant", "Rideau-Baissé"],
+    ...["Trois-Baguettes", "Canette-Tiède", "Petit-Matin", "Grand-Soupir"],
+  ],
+};
 const NAMES = {
   ...{ town: TOWN, tower: OFFICES, castle: CASTLE, manor: VILLA },
-  ...{ alley: RUELLE, planet: PLANETE },
+  ...{ alley: RUELLE, planet: PLANETE, karaoke: TOKYO },
 } as const;
 
 export function nameOf(
