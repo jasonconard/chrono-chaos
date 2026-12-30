@@ -43,6 +43,7 @@ Ce qui est terminé et validé, sorti du [backlog](../backlog.md). Le détail es
 - Contrôles automatiques : dos des escaliers, faces qui tremblent, blocs invisibles, décor traversable
 - Musiques composées en code : Néon, Cow-boy, Gothique, Kurosaki, Bourbon
 - Index des 703 décors des six cartes ([liste](decors.md))
+- Karaoké-chō, avec ses personnages, ses armes et ses décors dans l'éditeur ; validée sur ordinateur le 30 décembre 2026, sortie en 0.1.18
 
 ## Éditeur de cartes
 
@@ -66,6 +67,8 @@ Neuf étapes, essayées et validées le 26 décembre 2026 ([cadrage](editeur-de-
 - Site en ligne : jauge de chargement, notes de version, seuls les fichiers changés se retéléchargent ; un tag `vX.Y.Z` publie
 - Versions 0.1.0 à 0.1.12, les 26 et 27 décembre 2026 ([notes](../src/notes.json)) : plein écran au choix, gyroscope du navigateur remis à l'endroit, options « Debug »
 - Validé le 27 décembre 2026 entre un iPad et un téléphone : le mode Survie, les personnages créés et les chats de Bourbon Alley
+- Groupe en ligne, sorti en 0.1.19 le 30 décembre 2026 : parties enchaînées avec le même code, retardataires, envies des invités, relais de douze heures ([plan](plans/2026-12-30-groupe-en-ligne.md)). À essayer sur de vrais appareils
+- Corrigé dans la 0.1.19 : éliminé, le décor s'affiche autour du joueur que l'on suit
 
 ## Abandonné
 
