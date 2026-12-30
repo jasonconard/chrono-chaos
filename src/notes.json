@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.1.19",
+    "date": "2026-12-30",
+    "notes": [
+      "En ligne : enchaînez les parties avec vos amis, sans redonner de code.",
+      "Entre deux parties, l’hôte change la carte, le mode et les armes depuis le salon.",
+      "Au salon, les invités proposent une carte ou un mode, que l’hôte adopte d’un appui.",
+      "Un ami arrive en pleine partie ? Il attend au salon et joue la suivante.",
+      "La pause montre le groupe et son code : invitez un ami sans quitter la partie.",
+      "Éliminé, vous voyez bien le décor autour du joueur que vous suivez."
+    ]
+  },
+  {
     "version": "0.1.18",
     "date": "2026-12-30",
     "notes": [
