@@ -192,6 +192,35 @@ const PLANET: Readonly<Record<string, string>> = {
   slab: "sacs barbeles ventilation mat bidon panneau touffe caillou",
   deck: "debris-coque oeil-mort dard eclats oeuf langues petit-parasol",
 };
+/** Et pour Karaoké-chō, sans les « karaoke/ » */
+const TOKYO: Readonly<Record<string, string>> = {
+  arcade:
+    "pinces gacha tambour bornes distributeurs neon-jeu neon-pince affiche-fete tabouret plante etages-jeux",
+  dance:
+    "enceinte platines danse micro neon-chant ecran-chanson affiche-concours tabouret plante",
+  ramen:
+    "table-ronde tabouret affiche-menu carte-ramen distributeurs plante parapluies horloge neon-ouvert poubelles",
+  sushi:
+    "paravent plante carte-sushis tabouret table-ronde affiche-rue parapluies horloge fuji",
+  bar: "table-ronde tabouret etagere-bar neon-bar tarifs parapluies affiche-silence horloge neon-complet enceinte",
+  konbini:
+    "bento revues rayon frigos poubelles neon-promo parapluies distributeurs affiche-chat neon-ouvert plante",
+  karaoke:
+    "canape coussin table-karaoke tele micro paroles-rouges tarifs enceinte neon-chant plante affiche-concours",
+  capsule:
+    "consignes fauteuils banc mangas affiche-capsules affiche-silence horloge plante distributeurs etages-bains",
+  baths:
+    "baquet banc lavabos fuji consignes toilettes plante douches horloge etages-bains",
+  tatami:
+    "futon table-basse coussins paravent plante affiche-fete horloge fuji mangas",
+  backroom:
+    "etagere cartons casiers poubelles parapluies horloge affiche-non cuisine benne baquet",
+  // (aussi des enseignes : contre un mur, ou pas du tout)
+  street:
+    "taxi distributeurs kiosque bac poteau-rue cones flaque plaque-egout poubelles pots chevalet pancarte drapeau-bar drapeau-disques",
+  lane: "echoppe casiers benne poubelles bambou pots chat flaque plaque-egout distributeurs cones drapeau-brochettes drapeau-bains tag-sommeil",
+  roof: "clim citerne antenne cheminee panneau-toit fourneau pots banc bac plante casiers",
+};
 const ALONE: Readonly<Record<string, string>> = {
   ...TOWN,
   ...prefixed("tower", TOWER),
@@ -199,6 +228,7 @@ const ALONE: Readonly<Record<string, string>> = {
   ...prefixed("manor", VILLA),
   ...prefixed("alley", ALLEY),
   ...prefixed("planet", PLANET),
+  ...prefixed("karaoke", TOKYO),
 };
 /** De quoi éclairer : une grande salle, puis les autres */
 const LIGHTS: Readonly<Partial<Record<Era, readonly [string, string]>>> = {
@@ -208,6 +238,7 @@ const LIGHTS: Readonly<Partial<Record<Era, readonly [string, string]>>> = {
   manor: ["manor/lustre", "manor/applique"],
   alley: ["alley/suspension", "alley/suspension"],
   planet: ["planet/lampe-cage", "planet/lampe-cage"],
+  karaoke: ["karaoke/plafonnier", "karaoke/plafonnier"],
 };
 /** Là, pas celles de l'univers : une grande salle, puis les autres */
 const OWN_LIGHTS: Readonly<Record<string, readonly [string, string]>> = {
@@ -236,6 +267,15 @@ const OWN_LIGHTS: Readonly<Record<string, readonly [string, string]>> = {
   "planet/desert": ["planet/projecteur", "planet/projecteur"],
   "planet/slab": ["planet/projecteur", "planet/projecteur"],
   "planet/deck": ["planet/cristaux", "planet/cristaux"],
+  "karaoke/dance": ["karaoke/boule", "karaoke/neon-bleu"],
+  "karaoke/karaoke": ["karaoke/boule", "karaoke/neon-rose"],
+  "karaoke/ramen": ["karaoke/lanterne", "karaoke/lanterne"],
+  "karaoke/bar": ["karaoke/lanterne", "karaoke/lanterne"],
+  "karaoke/sushi": ["karaoke/lampion", "karaoke/lampion"],
+  "karaoke/tatami": ["karaoke/lampion", "karaoke/lampion"],
+  "karaoke/street": ["karaoke/lampadaire", "karaoke/lampadaire"],
+  "karaoke/lane": ["karaoke/lampadaire", "karaoke/lampadaire"],
+  "karaoke/roof": ["karaoke/lampadaire", "karaoke/lampadaire"],
 };
 /** Celles qui éclairent loin */
 const WHEELS = new Set([
@@ -258,7 +298,11 @@ const MANY: ReadonlySet<string> = new Set(
     "alley/mitrons alley/aeration alley/pigeon alley/transat " +
     "planet/sacs planet/fut planet/bidon planet/caisse-munitions planet/tabouret " +
     "planet/cocon planet/oeuf planet/petit-parasol planet/langues planet/touffe " +
-    "planet/caillou planet/eclats planet/cristaux planet/herisson planet/tuyaux"
+    "planet/caillou planet/eclats planet/cristaux planet/herisson planet/tuyaux " +
+    "karaoke/tabouret karaoke/pinces karaoke/bornes karaoke/gacha karaoke/rayon " +
+    "karaoke/capsules karaoke/futon karaoke/coussins karaoke/etagere karaoke/cartons " +
+    "karaoke/casiers karaoke/canape karaoke/enceinte karaoke/baquet karaoke/plante " +
+    "karaoke/cones karaoke/pots karaoke/flaque karaoke/bac karaoke/clim"
   ).split(" "),
 );
 const SEVERAL = 3;

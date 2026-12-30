@@ -101,6 +101,34 @@ export const LAMPS: Readonly<Record<string, LampSpec>> = {
   "planet/cristaux": {
     ...{ up: 1.45, color: [0.76, 0.56, 1], power: 2, reach: 8 },
   },
+  // Karaoké-chō : des tubes blancs, des lanternes, et les trois couleurs des néons
+  "karaoke/plafonnier": {
+    ...{ up: -0.16, color: COLD, power: 2.1, reach: 9, hung: 0 },
+  },
+  "karaoke/lanterne": {
+    ...{ up: -0.26, color: [1, 0.5, 0.3], power: 1.7, reach: 7.5, hung: 0.02 },
+  },
+  "karaoke/lampion": {
+    ...{ up: -0.66, color: [1, 0.86, 0.6], power: 2, reach: 8.5, hung: 0 },
+  },
+  "karaoke/boule": {
+    ...{ up: -0.5, color: [0.9, 0.6, 1], power: 1.8, reach: 8.5, hung: 0 },
+  },
+  "karaoke/neon-rose": {
+    ...{ up: 0, color: [1, 0.36, 0.76], power: 1.9, reach: 8.5 },
+  },
+  "karaoke/neon-bleu": {
+    ...{ up: 0, color: [0.34, 0.6, 1], power: 1.9, reach: 8.5 },
+  },
+  "karaoke/neon-vert": {
+    ...{ up: 0, color: [0.38, 1, 0.62], power: 1.8, reach: 8.5 },
+  },
+  "karaoke/lampe-papier": {
+    ...{ up: 0.26, color: [1, 0.84, 0.56], power: 0.9, reach: 5 },
+  },
+  "karaoke/lampadaire": {
+    ...{ up: 3.2, color: COLD, power: 2.4, reach: 11 },
+  },
   "manor/lampadaire": { up: 2.9, color: WARM, power: 2, reach: 9.5 },
 };
 
