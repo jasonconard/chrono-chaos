@@ -25,7 +25,7 @@ WANT=dict(jeux=L_,ramen=(330,72),hotel=L_,superette=(480,46),tako=(270,74),cafe=
     capsule=(72,52),pinces=(96,72),pinceo=(96,40),borne1=(60,48),borne2=(60,48),borne3=(60,48),borne4=(60,48),flanc=(40,80),pas=(64,64),rythme=(96,96),peau=(48,48),lots=(96,40),consigne=(48,64),mangas=(96,72),bouteilles=(128,64),bento=(96,48),boissons=(96,80),caisse=(64,28),
     tarif=(80,96),paroles=(128,72),paroles2=(128,72),reglement=(96,80),menusushi=(128,48),menuramen=(128,48),neonbar=(128,40),neonjeu=(144,40),neonchant=(144,40),sortie=(48,20),bain=(112,56),micro=(64,64),carte=(48,32),toilettes=(48,28),etages=(48,96),etages2=(48,96),etages3=(48,96),etages4=(48,96),promo=(96,32),
     cordon=(160,12),craie=(64,64),indice1=(20,20),indice2=(20,20),indice3=(20,20),ronde=(64,20),devise=(128,36),blason=(48,48),grade=(48,16),daruma=(24,22),pan1=(32,100),pan2=(32,100),pan3=(32,100),pan4=(32,100),
-    menu1=(72,132),menu2=(72,132),menu3=(72,132),ardoise1=(48,68),ardoise2=(48,68),totem1=(38,150),totem2=(38,150),totem3=(38,150),totem4=(38,150),nobori1=(36,128),nobori2=(36,128),nobori3=(36,128),nobori4=(36,128),nobori5=(36,128),nobori6=(36,128),fanion1=(42,88),fanion2=(42,88),koban=(24,40))
+    menu1=(72,132),menu2=(72,132),menu3=(72,132),ardoise1=(48,68),ardoise2=(48,68),totem1=(38,150),totem2=(38,150),totem3=(38,150),totem4=(38,150),nobori1=(36,128),nobori2=(36,128),nobori3=(36,128),nobori4=(36,128),nobori5=(36,128),nobori6=(36,128),fanion1=(42,88),fanion2=(42,88),koban=(24,40),egout=(56,56))
 SIGNS=fitted(WANT,386,1024,BOTTOM-2)
 if __name__=='__main__':
     from PIL import Image,ImageDraw,ImageFilter,ImageFont
@@ -70,7 +70,14 @@ if __name__=='__main__':
     # ---- details
     paint('grime',plain('#4c463e',.4,2)); paint('duct',lambda x,y:mul('#a0a6ae',.7 if y%16==0 else 1.1 if y%16==1 else .94+.06*N(x,y,4))); paint('vent',lambda x,y:mul('#7a828e',.4 if y%6<2 else 1)); paint('grille',lambda x,y:mul('#8a929e',.35 if x%5 and y%5 else 1)); paint('mesh',lambda x,y:mul('#5c6470',.4 if (x+y)%8>1 and (x-y)%8>1 else 1)); paint('shutter',lambda x,y:mul('#7c8a98',.62+.42*(y%8)/8))
     for n,a in dict(awnr='#c03a3e',awnb='#2f68a8',awng='#3a8a5a').items(): paint(n,lambda x,y,a=a:mul(a if x//8%2 else '#e8e0d0',.92+.08*N(x,y,3)))
-    paint('line',lambda x,y:mix('#d8d8d8','#4a4e5c',.7 if N(x,y,2)>.84 else 0)); paint('braille',lambda x,y:mul('#d8a82c',1.2 if (x%8-4)**2+(y%8-4)**2<5 else .82 if x%32==0 or y%32==0 else .95)); paint('manhole',lambda x,y:mul('#565a66',1.3 if (x//5+y//5)%2 else .8))
+    def cover(x,y):
+        """la plaque d'egout de l'editeur, en petit, au milieu de sa case"""
+        u,v=x-31.5,y-31.5; r=math.hypot(u,v); t=math.atan2(v,u)+math.pi/2; petal=min(math.hypot(u-5*math.sin(2*math.pi*k/5),v+5*math.cos(2*math.pi*k/5)) for k in range(5))
+        if r>9.6: return mul('#5c6170',.94+.12*N(x,y))
+        if r<1.8: return mul('#d8b458',1)
+        if petal<2.7: return mul('#a85c7c',1)
+        return mul('#7c8292' if r>7.4 and int(t*12/math.pi)%2 else '#2f3340',1)
+    paint('line',lambda x,y:mix('#d8d8d8','#4a4e5c',.7 if N(x,y,2)>.84 else 0)); paint('braille',lambda x,y:mul('#d8a82c',1.2 if (x%8-4)**2+(y%8-4)**2<5 else .82 if x%32==0 or y%32==0 else .95)); paint('manhole',cover)
     # ---- outils des enseignes
     def rec(n,a,b,c,e,col): x,y,_,_=SIGNS[n]; d.rectangle((x+a,y+b,x+c,y+e),fill=h(col))
     def ell(n,a,b,c,e,col): x,y,_,_=SIGNS[n]; d.ellipse((x+a,y+b,x+c,y+e),fill=h(col))
@@ -224,6 +231,11 @@ if __name__=='__main__':
     for n,bg,c,t in(('nobori1','#e8328c','#ffffff','もう一回'),('nobori2','#2f5fd0','#fff0a0','一発勝負'),('nobori3','#c02430','#ffe8b0','替え玉無限'),('nobori4','#1f8a5a','#ffffff','年中眠い'),('nobori5','#f0a020','#4a1c10','おにぎり祭'),('nobori6','#1c78a8','#e4fdff','空きあり')): fill(n,bg,.08); rec(n,0,0,35,5,c); rec(n,0,122,35,127,c); vert(n,t,c,'gras',9,119)
     for n,a_,b_,c in(('fanion1','#f0409a','#ffb83a','#ffffff'),('fanion2','#2a7ae0','#5af0e0','#ffffff')):
         x,y,w,t=SIGNS[n]; [d.rectangle((x,y+j,x+w-1,y+j),fill=mix(a_,b_,j/t)) for j in range(t)]; [ell(n,q_,70+q_%7,q_+13,83+q_%7,mix(b_,'#ffffff',.35)) for q_ in(-3,9,20,31) if 0<=q_<29]; vert(n,'カラオケ町',c,'gras',5,75)
+    # une plaque d'egout decoree, comme chaque ville du Japon a la sienne
+    fill('egout','#3c404c',.16); ell('egout',0,0,55,55,'#5c6170'); ell('egout',3,3,52,52,'#2a2d38'); ell('egout',10,10,45,45,'#565b6a'); ell('egout',12,12,43,43,'#343844')
+    for k in range(16): a=2*math.pi*k/16; u,v=27.5+21*math.cos(a),27.5+21*math.sin(a); ell('egout',round(u-1.5),round(v-1.5),round(u+1.5),round(v+1.5),'#7c8292')
+    for k in range(5): a=2*math.pi*k/5-math.pi/2; u,v=27.5+9.5*math.cos(a),27.5+9.5*math.sin(a); ell('egout',round(u-5),round(v-5),round(u+5),round(v+5),'#7a8090'); ell('egout',round(u-4),round(v-4),round(u+4),round(v+4),'#a85c7c')
+    ell('egout',20,20,35,35,'#7a8090'); ell('egout',21,21,34,34,'#2f3340'); ell('egout',23,29,27,32,'#d8b458'); ell('egout',29,28,33,31,'#d8b458'); rec('egout',26,23,27,30,'#d8b458'); rec('egout',32,22,33,29,'#d8b458'); rec('egout',26,22,33,24,'#d8b458')   # (une note de musique)
     fill('koban','#f0c040',.08); rim('koban','#a87820',2); vert('koban','千客','#7a4a10','min',4,36)
     # ---- la police, et le bureau du patron
     fill('cordon','#f0c420',.05); rec('cordon',0,0,159,0,'#1c1b26'); rec('cordon',0,11,159,11,'#1c1b26'); [text('cordon','立入禁止',1,9,'#1c1b26','go',x=8+k*80,fit=60) for k in(0,1)]

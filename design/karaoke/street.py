@@ -275,7 +275,10 @@ def build(E):
     for s in(-1,1): flat(g,-27.6,s*2.75-.05,27.6,s*2.75+.05,Y+.005,'line'); flat(g,-27.6,s*3.55-.15,27.6,s*3.55+.15,.006,'braille')
     [g.box((x0,-.1,s*3-.09 if s<0 else 3),(x0+2,.004,-3 if s<0 else 3.09),'steel','B') for s in(-1,1) for x0 in range(-28,28,2)]
     for x,z in((-13,-1.5),(18.5,1.5)): s=1 if z>0 else -1; g.sign((x-1.5*s,Y+.007,z+.55),(x-1.5*s,Y+.007,z-.55),(x+1.5*s,Y+.007,z-.55),(x+1.5*s,Y+.007,z+.55),'stop')
-    for x,y,z in D['vents'][:7]: g.lathe((x,y,z),[(.42,0),(.42,.008)],'manhole',12,caps=(0,1))
+    X0,Y0,W0,H0=atlas.SIGNS['egout']
+    for x,y,z in D['vents'][:7]:   # les plaques d'egout : un disque, l'image a plat dessus
+        n=20; A=[2*pi*(i+.5)/n for i in range(n)]; g.lathe((x,y,z),[(.46,0),(.44,.012)],'iron',n,caps=(0,0))
+        g.face([(x+.44*math.cos(a),y+.012,z-.44*math.sin(a)) for a in A],[((X0+W0/2+(W0/2-.6)*math.cos(a))/1024,1-(Y0+H0/2-(H0/2-.6)*math.sin(a))/atlas.HIGH) for a in A])
     def blob(x,z,r,y,ky=.6):
         n=12; a0=q.random()*6; rr=[r*(.7+.4*q.random()) for _ in range(n)]; g.fan([(x+rr[i]*math.cos(a0+2*pi*i/n),y,z-rr[i]*ky*math.sin(a0+2*pi*i/n)) for i in range(n)],'puddle')
     for x,z,r in((-20.4,-.9,1.7),(-12.2,.7,2.1),(-6.9,-1.4,1.3),(-1.2,1.2,1.9),(1.6,-1.3,1.6),(7.4,.5,2.0),(12.3,1.6,1.4),(19.6,-.8,1.9),(24.6,.9,1.6)): blob(x,z,r,Y+.009)
