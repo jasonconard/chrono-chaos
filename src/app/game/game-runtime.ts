@@ -56,6 +56,7 @@ import { type Outcome, aimAt, goalOf, outcomeOf } from "./medals";
 import type { Trial } from "./trials";
 import type { Pose } from "./walker";
 import { Spectator } from "./spectator";
+import { aimCamera } from "./vantage";
 import type { Headset } from "../vr/headset";
 import type { Report } from "../vr/measures";
 import type { VrPrefs } from "../vr/prefs";
@@ -612,8 +613,9 @@ export class GameRuntime {
     if (this.finale !== finale) {
       return;
     }
-    this.shooting.roll(finale, finale.step(dt), dt);
+    const hit = finale.step(dt);
     this.stage.watch(finale.eye, finale.aim);
+    this.shooting.roll(finale, hit, dt);
     if (finale.over) {
       this.cutFinale();
       this.shooting.on({ type: "over" });
@@ -762,11 +764,13 @@ export class GameRuntime {
     if (this.finale) {
       return;
     }
-    const { x, y, z, yaw, pitch, roll } = this.player.view(alpha);
+    const view = this.player.view(alpha);
+    const { yaw, pitch } = view;
     if (headset) {
-      headset.place({ x, y, z, yaw, pitch, roll }, elapsed);
+      headset.place({ ...view }, elapsed);
     } else {
-      this.stage.look(x, y, z, yaw, pitch, roll);
+      // (à sa place de l'image d'avant ; elle suit les corps une fois qu'ils ont bougé)
+      aimCamera(this.stage, view, this.spectator, this.dying);
     }
     const animated = Math.min(elapsed, 0.1);
     const { weapon } = this.world.me;

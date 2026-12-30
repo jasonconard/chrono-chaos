@@ -1877,6 +1877,8 @@ export class Shooting {
     // (les feuilles en l'air et les figurants ralentissent avec le reste)
     this.reactions?.update(slow);
     this.extras?.update(slow, this.stage.camera);
+    // (filmé d'une autre pièce, le décor doit s'y dessiner)
+    this.decor?.update(slow, this.world, this.stage.camera);
     if (landed) {
       const fallen = this.troupe.actor(blow.who);
       fallen?.perform(false, slow);
