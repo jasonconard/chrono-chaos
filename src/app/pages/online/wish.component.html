@@ -1,0 +1,58 @@
+<header class="sheet-top">
+  <button
+    class="button square"
+    type="button"
+    aria-label="Retour"
+    (click)="closed.emit()"
+  >
+    <app-icon name="back" />
+  </button>
+  <h1>Votre envie</h1>
+  <button class="button" type="button" (click)="proposed.emit(null)">
+    <app-icon name="close" />Ne rien proposer
+  </button>
+  <button
+    class="button button-main"
+    type="button"
+    [disabled]="empty()"
+    (click)="proposed.emit(wish())"
+  >
+    <app-icon name="lamp" />Proposer
+  </button>
+</header>
+<div class="choices" data-pad-first>
+  <div class="maps" role="group" aria-label="Carte">
+    @for (map of maps; track map.id) {
+      <button
+        type="button"
+        [attr.aria-pressed]="wish().map === map.id"
+        (click)="pickMap(map.id)"
+      >
+        @if (map.id) {
+          <img [src]="'assets/menu/maps/' + map.id + '.webp'" alt="" />
+        } @else {
+          <app-icon name="dice" />
+        }
+        <b>{{ map.name }}</b>
+        <small>{{ map.era }}</small>
+      </button>
+    }
+  </div>
+  <div class="modes" role="group" aria-label="Mode">
+    @for (mode of modes; track mode.id) {
+      <button
+        class="cut"
+        type="button"
+        [attr.aria-pressed]="wish().mode === mode.id"
+        (click)="pickMode(mode.id)"
+      >
+        <span>
+          {{ mode.name }}<span class="long">{{ mode.rest }}</span>
+        </span>
+        @if (wish().mode === mode.id) {
+          <app-icon name="check" />
+        }
+      </button>
+    }
+  </div>
+</div>

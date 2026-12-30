@@ -89,6 +89,8 @@ main {
 
   small {
     display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   // (un succès gagné, pas le nom de son personnage)
@@ -135,6 +137,80 @@ main {
   }
 }
 
+// L'envie d'un joueur : l'image de la carte, son nom et le mode
+.wish {
+  --corner: 10px;
+  --fill: #071a2a;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  max-width: 62%;
+  min-height: 46px;
+  padding: 3px 10px 3px 8px;
+  line-height: 1.15;
+  text-align: left;
+
+  .spot {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border: 1.5px solid #23627c;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  app-icon.spot {
+    padding: 6px;
+    box-sizing: border-box;
+    color: var(--accent);
+  }
+
+  .about {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.82rem;
+    white-space: nowrap;
+
+    b,
+    small {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .lamp {
+    color: #ffa14a;
+  }
+
+  &.brief .about {
+    display: none;
+  }
+}
+
+.row .wish {
+  padding-inline: 8px 10px;
+}
+
+// (le camp, à côté)
+em + .wish {
+  margin-left: 8px;
+}
+
+.offer {
+  --edge: #ffa14a;
+
+  > app-icon:not(.spot) {
+    color: #ffa14a;
+  }
+}
+
+.adopt {
+  display: none;
+}
+
 a.row {
   --edge: var(--line);
 }
@@ -168,7 +244,9 @@ a.row {
 }
 
 .sheet-top .button {
+  flex: none;
   min-height: 52px;
+  white-space: nowrap;
 }
 
 .hold {
@@ -373,6 +451,20 @@ ul {
 }
 
 @media (max-width: 860px) {
+  .sheet-top {
+    gap: 12px;
+  }
+
+  .sheet-top .button-main {
+    padding-inline: 14px;
+    font-size: 1.15rem;
+  }
+
+  // (la place de son propre nom)
+  .me .wish > app-icon:last-child {
+    display: none;
+  }
+
   .lobby header small {
     font-size: 0.74rem;
   }
@@ -380,5 +472,114 @@ ul {
   // (la place du nom de la troupe)
   .row app-face:nth-of-type(n + 3) {
     display: none;
+  }
+}
+
+// Sur un ordinateur : la carte en grand, et de la place pour chacun
+@media (min-height: 600px) and (min-width: 1000px) {
+  .sheet {
+    gap: 28px;
+  }
+
+  .lobby {
+    grid-template-columns: 0.87fr 1fr;
+    gap: 28px;
+
+    section {
+      gap: 12px;
+      padding: 16px 20px 22px;
+    }
+
+    h2 {
+      font-size: 1.5rem;
+    }
+
+    header small {
+      font-size: 0.95rem;
+    }
+
+    .row {
+      min-height: 92px;
+      font-size: 1.15rem;
+    }
+
+    // (au-dessus de l'image, le nom reste lisible)
+    .row:has(> .round) {
+      --corner: 0px;
+      align-items: flex-end;
+      min-height: 200px;
+      padding-bottom: 16px;
+
+      > :not(.round) {
+        position: relative;
+      }
+
+      > span {
+        font-size: 1.5rem;
+        text-shadow: 0 1px 6px #000;
+      }
+    }
+
+    .round {
+      position: absolute;
+      inset: 2px;
+      width: calc(100% - 4px);
+      height: calc(100% - 4px);
+      border: 0;
+      border-radius: 0;
+      mask: linear-gradient(#000 45%, #0004);
+    }
+
+    ul {
+      gap: 12px;
+    }
+
+    // (la place du nom de la troupe)
+    .row app-face:nth-of-type(n + 4) {
+      display: none;
+    }
+
+    li.row {
+      min-height: 112px;
+    }
+
+    li app-face {
+      width: 84px;
+      height: 100px;
+    }
+
+    .row .button {
+      min-height: 60px;
+      padding-inline: 18px;
+      font-size: 1.05rem;
+    }
+  }
+
+  .row .wish {
+    max-width: 70%;
+    min-height: 88px;
+    gap: 12px;
+
+    .spot {
+      width: 68px;
+      height: 68px;
+    }
+
+    app-icon.spot {
+      padding: 16px;
+    }
+
+    .about {
+      font-size: 1rem;
+    }
+  }
+
+  .adopt {
+    display: inline;
+  }
+
+  .free {
+    padding: 24px;
+    font-size: 1.15rem;
   }
 }

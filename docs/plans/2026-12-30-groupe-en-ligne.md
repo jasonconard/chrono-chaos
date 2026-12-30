@@ -1,6 +1,6 @@
 # Le groupe en ligne : enchaîner les parties
 
-Décidé le 30 décembre 2026. Les étapes 1 et 2 sont codées ; voir « Les étapes ».
+Décidé le 30 décembre 2026. Les étapes 1 à 3 sont codées ; voir « Les étapes ».
 
 ## Pourquoi
 
@@ -40,6 +40,9 @@ Salon ──Lancer──> Partie ──fin──> Scores ──> Salon
 - La pause en ligne montre **le groupe et son code** à la place du rappel des commandes : on peut inviter un ami sans quitter la partie. Sur ordinateur, les deux tiennent.
 - Une partie arrêtée par l'hôte ne garde pas son score.
 - Une envie peut ne porter que sur la carte, ou que sur le mode (« Peu importe »).
+- Demander la Horde emmène à la Villa Sépulcre, la seule carte où elle vient ; choisir ensuite une autre carte retire la Horde. Si l'hôte jouait la Horde et adopte une autre carte sans mode, on passe à « Chacun pour soi ».
+- Adopter une envie retire aussi celles qui demandaient exactement la même chose.
+- L'écran des envies ne propose que les cartes du jeu, pas les cartes créées.
 - L'envie d'un invité remplace, sur sa ligne, le bouton « Proposer » ; dans les modes à camps, elle se réduit à l'image de la carte.
 
 ## Comment
@@ -64,7 +67,7 @@ Retenu : **les liaisons appartiennent au groupe**, du premier salon au départ d
 - [x] **0. Maquettes** : validées pour le téléphone le 30 décembre 2026 ; quatre écrans d'ordinateur ajoutés (`design/mobile-arcade-fps.pen`, page « Chrono Chaos, groupe en ligne »).
 - [x] **1. Retour au salon et nouvelle partie**, depuis les scores et la pause (30 décembre 2026). Le code reste ouvert pendant la partie, se rouvre seul si le serveur lâche, et un retardataire attend déjà au salon ; quatre joueurs au plus. Essayé à deux puis à quatre dans un navigateur, pas encore sur deux appareils.
 - [x] **2. Code durable et retardataires** (30 décembre 2026) : le temps qui reste s'affiche au salon. Essayé à trois dans un navigateur, tous par le relais, serveur des codes coupé exprès. Reste une vraie soirée de plus d'une heure.
-- [ ] **3. Envies des invités.**
+- [x] **3. Envies des invités** (30 décembre 2026) : une carte, un mode, ou les deux, que l'hôte adopte d'un appui. Essayé à trois dans un navigateur, à la taille du téléphone et d'un ordinateur. Reste à essayer sur de vrais appareils.
 
 ## Hors du chantier
 

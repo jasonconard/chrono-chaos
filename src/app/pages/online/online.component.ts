@@ -13,6 +13,7 @@ import { Router, RouterLink } from "@angular/router";
 import { clock } from "../../game/hud-state";
 import { isAdvisedSet } from "../../game/loadout";
 import { myName, rename } from "../../game/my-name";
+import type { Wish } from "../../game/wish";
 import { MODE_NAMES, sidesOf, summary } from "../../game/match-rules";
 import { CODE_LENGTH, cleanCode } from "../../net/code";
 import { SEATS } from "../../net/config";
@@ -30,6 +31,7 @@ import { featName } from "../../sim/feats";
 import { CAST } from "../../sim/cast";
 import { MAPS } from "../../sim/maps";
 import { sided } from "../../sim/quests";
+import { WishComponent } from "./wish.component";
 
 const TROUBLES = {
   taken: "Ce code est déjà pris. Réessayez.",
@@ -54,6 +56,7 @@ const TROUBLES = {
     NgTemplateOutlet,
     PadMenuDirective,
     RouterLink,
+    WishComponent,
   ],
   templateUrl: "./online.component.html",
   styleUrl: "./online.component.scss",
@@ -62,6 +65,8 @@ const TROUBLES = {
 export class OnlineComponent {
   /** #/en-ligne?creer=oui : le salon s'ouvre sans rien demander */
   readonly creer = input<string>();
+  /** #/en-ligne?envie=oui : un invité choisit ce qu'il propose */
+  readonly envie = input<string>();
 
   protected readonly online = inject(OnlineService);
   protected readonly length = CODE_LENGTH;
@@ -133,6 +138,23 @@ export class OnlineComponent {
     const lobby = this.online.lobby();
     return lobby.step === "lobby" && lobby.table.rules.mode === "horde";
   });
+  /** L'écran des envies est ouvert ; l'hôte, lui, choisit pour de bon */
+  protected readonly wishing = computed(() => {
+    const lobby = this.online.lobby();
+    return this.envie() === "oui" && lobby.step === "lobby" && !lobby.host;
+  });
+  protected readonly wish = computed(() => {
+    const lobby = this.online.lobby();
+    return (lobby.step === "lobby" && lobby.players[lobby.me]?.wish) || null;
+  });
+  /** L'hôte a une envie à adopter sous la main */
+  protected readonly wishes = computed(() => {
+    const lobby = this.online.lobby();
+    return (
+      lobby.step === "lobby" &&
+      lobby.players.some(({ wish, busy, playing }) => wish && !busy && !playing)
+    );
+  });
   /** Mon camp ; nul dans les modes sans camps */
   protected readonly camp = computed(() => {
     const lobby = this.online.lobby();
@@ -156,9 +178,7 @@ export class OnlineComponent {
     const players = lobby.step === "lobby" ? lobby.players.length : 0;
     const many = (n: number, what: string) => `${n} ${what}${n > 1 ? "s" : ""}`;
     const bots = this.horde() ? 0 : SEATS - players;
-    return (
-      many(players, "joueur") + (bots > 0 ? ` et ${many(bots, "bot")}` : "")
-    );
+    return many(players, "joueur") + (bots > 0 ? `, ${many(bots, "bot")}` : "");
   });
   private readonly router = inject(Router);
 
@@ -181,6 +201,12 @@ export class OnlineComponent {
         // (l'adresse l'oublie aussitôt : ni un retour ni un rechargement n'en recrée un)
         void router.navigate(["/en-ligne"], { replaceUrl: true });
         untracked(() => this.open());
+      }
+    });
+    effect((onCleanup) => {
+      if (this.wishing()) {
+        untracked(() => online.choose(true));
+        onCleanup(() => untracked(() => online.choose(false)));
       }
     });
     // (de retour ici, l'hôte a pu retoucher sa carte)
@@ -209,11 +235,32 @@ export class OnlineComponent {
 
   /** Le bouton du haut et B : quitter le salon, ou revenir au titre */
   protected back() {
-    if (this.online.lobby().step === "idle") {
+    if (this.wishing()) {
+      void this.router.navigate(["/en-ligne"], { replaceUrl: true });
+    } else if (this.online.lobby().step === "idle") {
       void this.router.navigate(["/"]);
     } else {
       this.online.leave();
     }
+  }
+
+  protected propose(wish: Wish | null) {
+    this.online.propose(wish);
+    this.back();
+  }
+
+  /** Une envie en image et en deux lignes */
+  protected tell({ map, mode }: Wish) {
+    return {
+      view: map && `assets/menu/maps/${map}.webp`,
+      name: map ? MAPS[map].name : MODE_NAMES[mode!],
+      more: !map ? "Carte au choix" : mode ? MODE_NAMES[mode] : "Mode au choix",
+    };
+  }
+
+  protected said(wish: Wish) {
+    const { name, more } = this.tell(wish);
+    return `${name}, ${more}`;
   }
 
   protected async share(code: string) {

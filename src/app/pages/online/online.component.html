@@ -1,268 +1,362 @@
 <main class="scene" appPadMenu (back)="back()">
   <app-backdrop />
   @let lobby = online.lobby();
-  <div class="sheet">
-    <header class="sheet-top">
-      <button
-        class="button square"
-        type="button"
-        [attr.aria-label]="
-          lobby.step === 'idle'
-            ? 'Retour'
-            : lobby.step === 'connecting'
-              ? 'Annuler'
-              : 'Quitter le groupe'
-        "
-        (click)="back()"
-      >
-        <app-icon name="back" />
-      </button>
-      <h1>{{ lobby.step === "lobby" ? "Salon" : "En ligne" }}</h1>
-      @if (lobby.step === "lobby") {
-        <p class="cells given" [attr.aria-label]="'Code ' + lobby.code">
-          <small aria-hidden="true">Code à donner</small>
-          @for (letter of lobby.code; track $index) {
-            <b aria-hidden="true">{{ letter }}</b>
-          }
-        </p>
+  @if (wishing()) {
+    <app-wish
+      class="sheet"
+      [from]="wish()"
+      (proposed)="propose($event)"
+      (closed)="back()"
+    />
+  } @else {
+    <div class="sheet">
+      <header class="sheet-top">
         <button
           class="button square"
           type="button"
-          [attr.aria-label]="copied() ? 'Code copié' : 'Partager le code'"
-          (click)="share(lobby.code)"
+          [attr.aria-label]="
+            lobby.step === 'idle'
+              ? 'Retour'
+              : lobby.step === 'connecting'
+                ? 'Annuler'
+                : 'Quitter le groupe'
+          "
+          (click)="back()"
         >
-          <app-icon [name]="copied() ? 'check' : 'share'" />
+          <app-icon name="back" />
         </button>
-        @if (lobby.host) {
-          <button
-            class="button button-main"
-            type="button"
-            [disabled]="lobby.players.length < 2"
-            (click)="online.start()"
-          >
-            <app-icon name="play" />Lancer
-          </button>
-        } @else {
-          <p class="hold" role="status">
-            <app-icon name="wait" />{{
-              online.ready()
-                ? "C’est parti…"
-                : lobby.players[0]!.playing
-                  ? "Vous jouez la suivante"
-                  : "L’hôte va lancer…"
-            }}
+        <h1>{{ lobby.step === "lobby" ? "Salon" : "En ligne" }}</h1>
+        @if (lobby.step === "lobby") {
+          <p class="cells given" [attr.aria-label]="'Code ' + lobby.code">
+            <small aria-hidden="true">Code à donner</small>
+            @for (letter of lobby.code; track $index) {
+              <b aria-hidden="true">{{ letter }}</b>
+            }
           </p>
-        }
-      }
-      @if (lobby.step === "idle") {
-        <label class="name">
-          Votre nom
-          <input
-            type="text"
-            maxlength="14"
-            autocomplete="off"
-            placeholder="Joueur"
-            [value]="name()"
-            (input)="rename($event)"
-          />
-        </label>
-      }
-    </header>
-    @switch (lobby.step) {
-      @case ("idle") {
-        @if (trouble(); as text) {
-          <p class="trouble" role="alert">{{ text }}</p>
-        }
-        <div class="columns">
-          <section class="card">
-            <h2>Créer une partie</h2>
-            <p>
-              Vous recevez un code à donner à vos amis. Jusqu’à 4 joueurs, des
-              bots prennent les autres places.
-            </p>
-            <button class="button button-main" type="button" (click)="create()">
-              <app-icon name="plus" />Créer la partie
-            </button>
-          </section>
-          <form class="card" (submit)="join($event)">
-            <h2>Rejoindre un ami</h2>
-            <label class="code">
-              Tapez les 5 signes du code reçu.
-              <span class="cells">
-                @for (cell of cells(); track $index) {
-                  <b [class.next]="$index === code().length">{{ cell }}</b>
-                }
-                <input
-                  type="text"
-                  autocapitalize="characters"
-                  autocomplete="off"
-                  spellcheck="false"
-                  [value]="code()"
-                  (input)="type($event)"
-                />
-              </span>
-            </label>
+          <button
+            class="button square"
+            type="button"
+            [attr.aria-label]="copied() ? 'Code copié' : 'Partager le code'"
+            (click)="share(lobby.code)"
+          >
+            <app-icon [name]="copied() ? 'check' : 'share'" />
+          </button>
+          @if (lobby.host) {
             <button
-              class="button"
-              type="submit"
-              [disabled]="code().length < length"
+              class="button button-main"
+              type="button"
+              [disabled]="lobby.players.length < 2"
+              (click)="online.start()"
             >
-              <app-icon name="enter" />Rejoindre
+              <app-icon name="play" />Lancer{{
+                lobby.players.length > 1 ? ", à " + lobby.players.length : ""
+              }}
             </button>
-          </form>
-        </div>
-        <p class="hint">Tout le monde doit avoir la même version du jeu.</p>
-      }
-      @case ("lobby") {
-        <div class="lobby">
-          <section class="cut">
-            <header>
-              <h2>
-                {{
-                  lobby.players[0]!.playing
-                    ? "La partie en cours"
-                    : "La prochaine partie"
-                }}
-              </h2>
-              @if (left(); as text) {
-                <small class="busy">{{ text }}</small>
-              } @else {
-                <small>{{
-                  lobby.host
-                    ? "À vous de choisir"
-                    : "Choisie par " + lobby.players[0]!.name
-                }}</small>
-              }
-            </header>
-            @for (row of rows(); track row.name) {
-              @if (lobby.host) {
-                <a
-                  class="cut row"
-                  routerLink="/arcade"
-                  [queryParams]="{ retour: 'en-ligne', etape: row.step }"
-                >
-                  <ng-container
-                    [ngTemplateOutlet]="setting"
-                    [ngTemplateOutletContext]="{ $implicit: row }"
-                  />
-                  <app-icon name="next" />
-                </a>
-              } @else {
-                <div class="cut row">
-                  <ng-container
-                    [ngTemplateOutlet]="setting"
-                    [ngTemplateOutletContext]="{ $implicit: row }"
-                  />
-                  @if (row.step === "carte") {
-                    <app-keep-map class="tight" />
-                  }
-                </div>
-              }
-            }
-            <ng-template #setting let-row>
-              @if (row.step === "carte" && view()) {
-                <img class="round" [src]="view()" alt="" />
-              } @else {
-                <app-icon [name]="row.icon" />
-              }
-              <span>
-                <small>{{ row.name }}</small> {{ row.value }}
-              </span>
-              @if (row.step === "troupe") {
-                @for (id of lobby.table.faces; track id) {
-                  <app-face [cast]="id" />
-                }
-              }
-              @if (row.step === "armes") {
-                @for (id of lobby.table.set.slice(0, 3); track id) {
-                  <img [src]="'assets/menu/arms/' + id + '.webp'" alt="" />
-                }
-              }
-            </ng-template>
-          </section>
-          <section class="cut">
-            <header>
-              <h2>{{ count() }}</h2>
-              @if (lobby.host && lobby.players.length < 2) {
-                <small>On attend au moins un ami</small>
-              } @else if (camp() !== null) {
-                <small>{{ sides() }}</small>
-              }
-            </header>
-            <ul [class.many]="lobby.players.length > 4">
-              @for (player of lobby.players; track $index) {
-                <li
-                  class="cut row"
-                  [class.me]="$index === lobby.me"
-                  [class.rival]="camp() !== null && player.camp !== camp()"
-                >
-                  @if (player.cast; as cast) {
-                    <app-face [cast]="cast" [made]="player.made?.id ?? null" />
-                  } @else {
-                    <b class="unknown" aria-hidden="true">?</b>
-                  }
-                  <span>
-                    {{ player.name }}
-                    @if (player.handicap; as handicap) {
-                      <app-handicap-badge [handicap]="handicap" />
-                    }
-                    @if (player.title; as title) {
-                      <small class="title">{{ featName(title) }}</small>
-                    } @else {
-                      <small>{{
-                        player.made?.name ??
-                          (player.cast ? roles[player.cast].name : "Au hasard")
-                      }}</small>
-                    }
-                  </span>
-                  @if ($index === lobby.me) {
-                    @if (camp() !== null) {
-                      <button
-                        class="button"
-                        type="button"
-                        [attr.aria-label]="
-                          'Camp ' + (player.camp + 1) + ', changer de camp'
-                        "
-                        (click)="online.side(player.camp === 0 ? 1 : 0)"
-                      >
-                        <app-icon name="swap" />Camp {{ player.camp + 1 }}
-                      </button>
-                    }
-                    <a
-                      class="button"
-                      [class.brief]="camp() !== null"
-                      routerLink="/arcade"
-                      aria-label="Changer de personnage"
-                      [queryParams]="{ retour: 'en-ligne', etape: 'perso' }"
-                    >
-                      <app-icon name="person" /><span>Changer</span>
-                    </a>
-                  } @else if (player.playing) {
-                    <em>en jeu</em>
-                  } @else if (player.busy) {
-                    <em class="busy">choisit…</em>
-                  } @else if (camp() !== null) {
-                    <em>Camp {{ player.camp + 1 }}</em>
-                  } @else if ($index === 0) {
-                    <em>hôte</em>
-                  }
-                </li>
-              }
-            </ul>
-            @if (free(); as places) {
-              <p class="free">
-                {{ places }} place{{ places > 1 ? "s" : "" }} libre{{
-                  places > 1 ? "s" : ""
-                }}
-                <small>tenue{{ places > 1 ? "s" : "" }} par la troupe</small>
+          } @else {
+            <p class="hold" role="status">
+              <app-icon name="wait" />{{
+                online.ready()
+                  ? "C’est parti…"
+                  : lobby.players[0]!.playing
+                    ? "Vous jouez la suivante"
+                    : "L’hôte va lancer…"
+              }}
+            </p>
+          }
+        }
+        @if (lobby.step === "idle") {
+          <label class="name">
+            Votre nom
+            <input
+              type="text"
+              maxlength="14"
+              autocomplete="off"
+              placeholder="Joueur"
+              [value]="name()"
+              (input)="rename($event)"
+            />
+          </label>
+        }
+      </header>
+      @switch (lobby.step) {
+        @case ("idle") {
+          @if (trouble(); as text) {
+            <p class="trouble" role="alert">{{ text }}</p>
+          }
+          <div class="columns">
+            <section class="card">
+              <h2>Créer une partie</h2>
+              <p>
+                Vous recevez un code à donner à vos amis. Jusqu’à 4 joueurs, des
+                bots prennent les autres places.
               </p>
-            }
-          </section>
-        </div>
+              <button
+                class="button button-main"
+                type="button"
+                (click)="create()"
+              >
+                <app-icon name="plus" />Créer la partie
+              </button>
+            </section>
+            <form class="card" (submit)="join($event)">
+              <h2>Rejoindre un ami</h2>
+              <label class="code">
+                Tapez les 5 signes du code reçu.
+                <span class="cells">
+                  @for (cell of cells(); track $index) {
+                    <b [class.next]="$index === code().length">{{ cell }}</b>
+                  }
+                  <input
+                    type="text"
+                    autocapitalize="characters"
+                    autocomplete="off"
+                    spellcheck="false"
+                    [value]="code()"
+                    (input)="type($event)"
+                  />
+                </span>
+              </label>
+              <button
+                class="button"
+                type="submit"
+                [disabled]="code().length < length"
+              >
+                <app-icon name="enter" />Rejoindre
+              </button>
+            </form>
+          </div>
+          <p class="hint">Tout le monde doit avoir la même version du jeu.</p>
+        }
+        @case ("lobby") {
+          <div class="lobby">
+            <section class="cut">
+              <header>
+                <h2>
+                  {{
+                    lobby.players[0]!.playing
+                      ? "La partie en cours"
+                      : "La prochaine partie"
+                  }}
+                </h2>
+                @if (left(); as text) {
+                  <small class="busy">{{ text }}</small>
+                } @else {
+                  <small>{{
+                    lobby.host
+                      ? "À vous de choisir"
+                      : "Choisie par " + lobby.players[0]!.name
+                  }}</small>
+                }
+              </header>
+              @for (row of rows(); track row.name) {
+                @if (lobby.host) {
+                  <a
+                    class="cut row"
+                    routerLink="/arcade"
+                    [queryParams]="{ retour: 'en-ligne', etape: row.step }"
+                  >
+                    <ng-container
+                      [ngTemplateOutlet]="setting"
+                      [ngTemplateOutletContext]="{ $implicit: row }"
+                    />
+                    <app-icon name="next" />
+                  </a>
+                } @else {
+                  <div class="cut row">
+                    <ng-container
+                      [ngTemplateOutlet]="setting"
+                      [ngTemplateOutletContext]="{ $implicit: row }"
+                    />
+                    @if (row.step === "carte") {
+                      <app-keep-map class="tight" />
+                    }
+                  </div>
+                }
+              }
+              <ng-template #setting let-row>
+                @if (row.step === "carte" && view()) {
+                  <img class="round" [src]="view()" alt="" />
+                } @else {
+                  <app-icon [name]="row.icon" />
+                }
+                <span>
+                  <small>{{ row.name }}</small> {{ row.value }}
+                </span>
+                @if (row.step === "troupe") {
+                  @for (id of lobby.table.faces; track id) {
+                    <app-face [cast]="id" />
+                  }
+                }
+                @if (row.step === "armes") {
+                  @for (id of lobby.table.set.slice(0, 3); track id) {
+                    <img [src]="'assets/menu/arms/' + id + '.webp'" alt="" />
+                  }
+                }
+              </ng-template>
+            </section>
+            <section class="cut">
+              <header>
+                <h2>{{ count() }}</h2>
+                @if (lobby.host && lobby.players.length < 2) {
+                  <small>On attend au moins un ami</small>
+                } @else if (lobby.host && wishes()) {
+                  <small class="busy" role="status"
+                    >Un appui adopte l’envie</small
+                  >
+                } @else if (camp() !== null) {
+                  <small>{{ sides() }}</small>
+                }
+              </header>
+              <ul [class.many]="lobby.players.length > 4">
+                @for (player of lobby.players; track $index) {
+                  <li
+                    class="cut row"
+                    [class.me]="$index === lobby.me"
+                    [class.rival]="camp() !== null && player.camp !== camp()"
+                  >
+                    @if (player.cast; as cast) {
+                      <app-face
+                        [cast]="cast"
+                        [made]="player.made?.id ?? null"
+                      />
+                    } @else {
+                      <b class="unknown" aria-hidden="true">?</b>
+                    }
+                    <span>
+                      {{ player.name }}
+                      @if (player.handicap; as handicap) {
+                        <app-handicap-badge [handicap]="handicap" />
+                      }
+                      @if (player.title; as title) {
+                        <small class="title">{{ featName(title) }}</small>
+                      } @else {
+                        <small>{{
+                          player.made?.name ??
+                            (player.cast
+                              ? roles[player.cast].name
+                              : "Au hasard")
+                        }}</small>
+                      }
+                    </span>
+                    @if ($index === lobby.me) {
+                      @if (camp() !== null) {
+                        <button
+                          class="button"
+                          type="button"
+                          [attr.aria-label]="
+                            'Camp ' + (player.camp + 1) + ', changer de camp'
+                          "
+                          (click)="online.side(player.camp === 0 ? 1 : 0)"
+                        >
+                          <app-icon name="swap" />Camp {{ player.camp + 1 }}
+                        </button>
+                      }
+                      @if (!lobby.host) {
+                        <a
+                          class="button wish"
+                          [class.brief]="camp() !== null"
+                          routerLink="/en-ligne"
+                          [queryParams]="{ envie: 'oui' }"
+                          [attr.aria-label]="
+                            player.wish
+                              ? 'Votre envie : ' +
+                                said(player.wish) +
+                                ', changer'
+                              : 'Proposer une carte ou un mode'
+                          "
+                        >
+                          @if (player.wish; as wish) {
+                            <ng-container
+                              [ngTemplateOutlet]="tag"
+                              [ngTemplateOutletContext]="{ $implicit: wish }"
+                            />
+                            <app-icon name="edit" />
+                          } @else {
+                            <app-icon class="lamp" name="lamp" />
+                            <span>Proposer</span>
+                          }
+                        </a>
+                      }
+                      <a
+                        class="button"
+                        [class.brief]="camp() !== null || !lobby.host"
+                        routerLink="/arcade"
+                        aria-label="Changer de personnage"
+                        [queryParams]="{ retour: 'en-ligne', etape: 'perso' }"
+                      >
+                        <app-icon name="person" /><span>Changer</span>
+                      </a>
+                    } @else if (player.playing) {
+                      <em>en jeu</em>
+                    } @else if (player.busy) {
+                      <em class="busy">choisit…</em>
+                    } @else {
+                      @if (camp() !== null) {
+                        <em>Camp {{ player.camp + 1 }}</em>
+                      } @else if ($index === 0) {
+                        <em>hôte</em>
+                      }
+                      @if (player.wish; as wish) {
+                        @if (lobby.host) {
+                          <button
+                            class="button wish offer"
+                            [class.brief]="camp() !== null"
+                            type="button"
+                            [attr.aria-label]="
+                              'Adopter l’envie de ' +
+                              player.name +
+                              ' : ' +
+                              said(wish)
+                            "
+                            (click)="online.adopt($index)"
+                          >
+                            <ng-container
+                              [ngTemplateOutlet]="tag"
+                              [ngTemplateOutletContext]="{ $implicit: wish }"
+                            />
+                            <app-icon name="check" />
+                            <span class="adopt">Adopter</span>
+                          </button>
+                        } @else {
+                          <div class="cut wish" [class.brief]="camp() !== null">
+                            <ng-container
+                              [ngTemplateOutlet]="tag"
+                              [ngTemplateOutletContext]="{ $implicit: wish }"
+                            />
+                          </div>
+                        }
+                      }
+                    }
+                  </li>
+                }
+              </ul>
+              @if (free(); as places) {
+                <p class="free">
+                  {{ places }} place{{ places > 1 ? "s" : "" }} libre{{
+                    places > 1 ? "s" : ""
+                  }}
+                  <small>tenue{{ places > 1 ? "s" : "" }} par la troupe</small>
+                </p>
+              }
+            </section>
+          </div>
+        }
+        @default {
+          <p class="wait" role="status">Connexion…</p>
+        }
       }
-      @default {
-        <p class="wait" role="status">Connexion…</p>
-      }
+    </div>
+  }
+
+  <ng-template #tag let-wish>
+    @let shown = tell(wish);
+    @if (shown.view) {
+      <img class="spot" [src]="shown.view" alt="" />
+    } @else {
+      <app-icon class="spot" name="sliders" />
     }
-  </div>
+    <span class="about">
+      <b>{{ shown.name }}</b> <small>{{ shown.more }}</small>
+    </span>
+  </ng-template>
 </main>

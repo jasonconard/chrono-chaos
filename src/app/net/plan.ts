@@ -7,6 +7,7 @@ import {
   onlineRules,
   readRules,
 } from "../game/match-rules";
+import { type Wish, readWish } from "../game/wish";
 import { drawTroop, fitTroop, troopView } from "../game/troops";
 import { DEFAULT_SET, WeaponSet, readSet } from "../sim/armory";
 import { CASTS, Camp, CastId, drawCast } from "../sim/fighter";
@@ -48,7 +49,12 @@ export interface Seated extends Player {
   readonly busy: boolean;
   /** Dans la partie en cours ; sinon au salon, il attend la suivante */
   readonly playing: boolean;
+  /** Ce qu'il aimerait jouer ensuite ; absent : rien de particulier */
+  readonly wish?: Wish;
 }
+
+export const wished = (wish: Wish | null): { readonly wish?: Wish } =>
+  wish ? { wish } : {};
 
 export const titled = (title: FeatId | null): { readonly title?: FeatId } =>
   title ? { title } : {};
@@ -100,6 +106,7 @@ export function readLobby(value: unknown): readonly Seated[] | null {
     busy: player?.busy === true,
     playing: player?.playing === true,
     ...titled(knownFeat(player?.title)),
+    ...wished(readWish(player?.wish?.map, player?.wish?.mode)),
   }));
 }
 

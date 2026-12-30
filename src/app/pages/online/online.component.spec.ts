@@ -42,6 +42,7 @@ describe("l'écran du salon", () => {
   const online = {
     ...{ lobby, parcel: arrived, ready: signal(false), remaining },
     ...{ create: vi.fn(), refresh: vi.fn(), leave: vi.fn(), side: vi.fn() },
+    ...{ propose: vi.fn(), adopt: vi.fn(), choose: vi.fn() },
   };
   let shelf: MemoryShelf;
 
@@ -61,11 +62,12 @@ describe("l'écran du salon", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  const show = async (creer?: string) => {
+  const show = async (creer?: string, envie?: string) => {
     const go = vi.spyOn(TestBed.inject(Router), "navigate");
     go.mockResolvedValue(true);
     const fixture = TestBed.createComponent(OnlineComponent);
     fixture.componentRef.setInput("creer", creer);
+    fixture.componentRef.setInput("envie", envie);
     const page = fixture.nativeElement as HTMLElement;
     const settle = async () => {
       for (let i = 0; i < 4; i++) {
@@ -78,7 +80,14 @@ describe("l'écran du salon", () => {
       [...page.querySelectorAll("button")].find((one) =>
         one.textContent!.includes(text),
       );
-    return { page, go, settle, button, row: () => page.querySelector(".row") };
+    return {
+      fixture,
+      page,
+      go,
+      settle,
+      button,
+      row: () => page.querySelector(".row"),
+    };
   };
 
   it("nomme la carte créée et son auteur, puis montre sa photo", async () => {
@@ -157,6 +166,85 @@ describe("l'écran du salon", () => {
     await settle();
     expect(page.textContent).toContain("La prochaine partie");
     expect(page.textContent).toContain("L’hôte va lancer");
+  });
+
+  const wishing = (host: boolean): Lobby => {
+    const room = salon(host) as Extract<Lobby, { step: "lobby" }>;
+    const wish = { map: "manor", mode: "zones" } as const;
+    return { ...room, players: [seat("Max"), { ...seat("Zoé"), wish }] };
+  };
+
+  it("laisse l'hôte adopter une envie d'un appui", async () => {
+    lobby.set(wishing(true));
+    const { page, button } = await show();
+    expect(page.textContent).toContain("Un appui adopte l’envie");
+    const adopt = button("Villa Sépulcre")!;
+    expect(adopt.textContent).toContain("Zones");
+    expect(adopt.getAttribute("aria-label")).toBe(
+      "Adopter l’envie de Zoé : Villa Sépulcre, Zones",
+    );
+    adopt.click();
+    expect(online.adopt).toHaveBeenCalledWith(1);
+  });
+
+  it("montre son envie à l'invité, et celles des autres sans bouton", async () => {
+    lobby.set(salon(false));
+    const { page, settle, button } = await show();
+    const link = () => page.querySelector(".me a")!;
+    expect(link().textContent).toContain("Proposer");
+    expect(link().getAttribute("href")).toBe("/en-ligne?envie=oui");
+    lobby.set(wishing(false));
+    await settle();
+    expect(link().textContent).toContain("Villa Sépulcre");
+    lobby.set({ ...wishing(false), me: 0 } as Lobby);
+    await settle();
+    expect(page.querySelectorAll("li")[1]!.textContent).toContain("Zones");
+    expect(button("Villa")).toBeUndefined();
+  });
+
+  it("propose une carte et un mode, l'un ou l'autre suffit", async () => {
+    lobby.set(salon(false));
+    const { fixture, page, go, settle, button } = await show(undefined, "oui");
+    expect(online.choose).toHaveBeenCalledWith(true);
+    expect(page.textContent).toContain("Votre envie");
+    const main = button("Proposer")!;
+    expect(main.disabled).toBe(true);
+    button("Froidecuisse")!.click();
+    button("Horde")!.click();
+    await settle();
+    // (la Horde ne vient qu'à la villa)
+    expect(button("Villa")!.getAttribute("aria-pressed")).toBe("true");
+    button("Virus")!.click();
+    button("Tour Kurosaki")!.click();
+    await settle();
+    main.click();
+    expect(online.propose).toHaveBeenCalledWith({
+      map: "tower",
+      mode: "virus",
+    });
+    expect(go).toHaveBeenCalledWith(["/en-ligne"], { replaceUrl: true });
+    fixture.componentRef.setInput("envie", undefined);
+    await settle();
+    expect(online.choose).toHaveBeenLastCalledWith(false);
+    expect(page.textContent).toContain("Salon");
+  });
+
+  it("retire son envie, ou revient sans rien changer", async () => {
+    lobby.set(wishing(false));
+    const { page, button } = await show(undefined, "oui");
+    expect(button("Zones")!.getAttribute("aria-pressed")).toBe("true");
+    page.querySelector<HTMLButtonElement>("[aria-label='Retour']")!.click();
+    expect(online.propose).not.toHaveBeenCalled();
+    expect(online.leave).not.toHaveBeenCalled();
+    button("Ne rien proposer")!.click();
+    expect(online.propose).toHaveBeenCalledWith(null);
+  });
+
+  it("n'ouvre pas l'écran des envies à l'hôte", async () => {
+    lobby.set(salon(true));
+    const { page } = await show(undefined, "oui");
+    expect(page.textContent).not.toContain("Votre envie");
+    expect(online.choose).not.toHaveBeenCalled();
   });
 
   it("ne parle pas de bots en horde", async () => {

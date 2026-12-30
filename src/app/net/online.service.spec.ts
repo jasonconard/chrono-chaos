@@ -495,6 +495,63 @@ describe("un salon", () => {
       expect(a!.plan.humans).toHaveLength(3);
     });
 
+    it("montre à tous l'envie d'un invité, jusqu'à ce que l'hôte l'adopte", async () => {
+      pick(null);
+      const host = await open();
+      const [zoe, leo] = [await enter(host), await enter(host)];
+      const wishes = (one: OnlineService) => {
+        const lobby = one.lobby();
+        return lobby.step === "lobby"
+          ? lobby.players.map(({ wish }) => wish ?? null)
+          : [];
+      };
+      const wish = { map: "manor", mode: "zones" } as const;
+      const other = { map: null, mode: "virus" } as const;
+      zoe.propose(wish);
+      leo.propose(other);
+      const all = () => [host, zoe, leo].map(wishes);
+      await until(() =>
+        all().every(([, a, b]) => a !== undefined && !!a && !!b),
+      );
+      expect(all()).toEqual(Array(3).fill([null, wish, other]));
+      // (elle reste d'une partie à l'autre)
+      void host.start();
+      const [a] = await launched(host, zoe, leo);
+      a!.leave();
+      await until(() => wishes(leo)[1] !== undefined);
+      expect(wishes(leo)).toEqual([null, wish, other]);
+      host.adopt(1);
+      await until(() => all().every(([, one]) => one === null));
+      expect(wishes(zoe)).toEqual([null, null, other]);
+      expect(tableOf(zoe)).toMatchObject({
+        ...{ map: "manor", craft: null, rules: { mode: "zones" } },
+      });
+      leo.propose(null);
+      await until(() => wishes(host)[2] === null);
+      // (ni l'hôte ni une place vide n'ont d'envie)
+      host.adopt(0);
+      host.adopt(7);
+      await quiet();
+      expect(tableOf(host)!.map).toBe("manor");
+    });
+
+    it("retire d'un coup les envies pareilles", async () => {
+      pick(null);
+      const host = await open();
+      const [zoe, leo] = [await enter(host), await enter(host)];
+      zoe.propose({ map: "tower", mode: null });
+      leo.propose({ map: "tower", mode: null });
+      const left = () => {
+        const lobby = host.lobby();
+        return lobby.step === "lobby"
+          ? lobby.players.filter(({ wish }) => wish).length
+          : -1;
+      };
+      await until(() => left() === 2);
+      host.adopt(2);
+      await until(() => left() === 0);
+    });
+
     it("demande un relais neuf pour chaque ami, sans perdre son appel", async () => {
       pick(null);
       const host = await open();
@@ -532,6 +589,7 @@ describe("un salon", () => {
       const host = await open();
       const [zoe] = [await enter(host), await enter(host), await enter(host)];
       zoe.side(1);
+      zoe.propose({ map: "tower", mode: null });
       const camps = () => {
         const lobby = host.lobby();
         return lobby.step === "lobby"
@@ -548,6 +606,10 @@ describe("un salon", () => {
       await quiet();
       expect(seats(host)).toBe(4);
       expect(camps()).toEqual([0, 0, 0, 1]);
+      const lobby = host.lobby();
+      expect(lobby.step === "lobby" && lobby.players[3]!.wish).toEqual({
+        ...{ map: "tower", mode: null },
+      });
       expect(ghost.closed).toBe(true);
     });
 

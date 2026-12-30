@@ -4,13 +4,14 @@ import { cleanName, randomCode } from "./code";
 import { allows, eraOf, lackOf } from "../game/craft-modes";
 import { Creation, loadCreations } from "../game/creations";
 import { faceOf, forgetFaces, keepFace } from "../game/faces";
-import { loadLoadout } from "../game/loadout";
+import { loadLoadout, saveLoadout } from "../game/loadout";
 import { SHELF } from "../game/map-shelf";
-import { loadRules, onlineRules } from "../game/match-rules";
+import { loadRules, onlineRules, saveRules } from "../game/match-rules";
 import { myName } from "../game/my-name";
 import type { Parcel } from "../game/parcel";
 import { loadProfile, titleOf } from "../game/profile";
 import { fitTroop } from "../game/troops";
+import { type Wish, adopted, readWish, sameWish } from "../game/wish";
 import { type FeatId, knownFeat } from "../sim/feats";
 import type { Camp } from "../sim/fighter";
 import { carried } from "../sim/handicap";
@@ -37,6 +38,7 @@ import {
   readTable,
   tableOf,
   titled,
+  wished,
 } from "./plan";
 import type { Party } from "./play";
 import { type RoomError, RoomRefused } from "./signal";
@@ -69,6 +71,7 @@ interface Guest {
   busy: boolean;
   camp: Camp;
   title: FeatId | null;
+  wish: Wish | null;
   /** Sa voie dans la partie en cours ; nulle ou fermée : il est au salon */
   match: MatchLink | null;
 }
@@ -357,6 +360,27 @@ export class OnlineService {
     }
   }
 
+  /** Un invité dit ce qu'il aimerait jouer ensuite ; nul : plus rien */
+  propose(wish: Wish | null): void {
+    this.host?.send(true, ["wish", wish?.map ?? null, wish?.mode ?? null]);
+  }
+
+  /** L'hôte joue l'envie de ce joueur du salon ; les mêmes, ailleurs, sont exaucées */
+  adopt(seat: number): void {
+    const present = this.guests.filter(({ name }) => name !== null);
+    const wish = present[seat - 1]?.wish;
+    if (!wish) {
+      return;
+    }
+    const { loadout, rules } = adopted(wish, loadLoadout(), loadRules());
+    saveLoadout(loadout);
+    saveRules(rules);
+    present
+      .filter((guest) => sameWish(guest.wish, wish))
+      .forEach((guest) => (guest.wish = null));
+    void this.prepare();
+  }
+
   /** La carte de l'hôte a pu changer dans l'éditeur, ou disparaître */
   refresh(): void {
     const lobby = this.lobby();
@@ -495,7 +519,7 @@ export class OnlineService {
       ...{ id, device: "", link },
       ...{ mail: new FaceMail(link), maps: new MapMail(link) },
       ...{ name: null, choice: choiceOf(null, null), busy: false },
-      ...{ camp: 0, title: null, match: null },
+      ...{ camp: 0, title: null, wish: null, match: null },
     };
     this.guests.push(guest);
     link.ready().catch(() => undefined);
@@ -516,6 +540,12 @@ export class OnlineService {
         }
         if (type === "side" && guest.name !== null) {
           guest.camp = readCamp(version);
+          this.show();
+          return;
+        }
+        if (type === "wish" && guest.name !== null) {
+          const [, map, mode] = message;
+          guest.wish = readWish(map, mode);
           this.show();
           return;
         }
@@ -541,6 +571,7 @@ export class OnlineService {
         if (twin) {
           // (revenu après une coupure : sa vieille liaison ne répondait plus)
           guest.camp = twin.camp;
+          guest.wish = twin.wish;
           twin.link.close();
         }
         const others = this.guests.filter(({ name }) => name !== null);
@@ -661,6 +692,7 @@ export class OnlineService {
         ...{ name: guest.name!, busy: guest.busy, camp: guest.camp },
         ...{ ...guest.choice, ...titled(guest.title) },
         playing: isPlaying(guest),
+        ...wished(guest.wish),
       })),
     ];
     const faces: Face[] = [
