@@ -32,7 +32,7 @@ import { sided } from "../../sim/quests";
 
 const TROUBLES = {
   taken: "Ce code est déjà pris. Réessayez.",
-  full: "Cette partie est complète.",
+  full: "Ce groupe est complet : quatre joueurs au plus.",
   nobody: "Aucune partie avec ce code. Vérifiez-le auprès de votre ami.",
   network: "Le serveur des parties ne répond pas. Vérifiez votre connexion.",
   link: "Impossible de joindre l'autre joueur. Réessayez.",
@@ -160,7 +160,7 @@ export class OnlineComponent {
     const { online, router } = this;
     const keeper = inject(KeeperService);
     effect(() => {
-      if (online.lobby().step === "ready") {
+      if (online.ready()) {
         void router.navigate(["/jeu"], { queryParams: { mode: "en-ligne" } });
       }
     });

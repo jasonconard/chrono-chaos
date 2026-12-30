@@ -106,13 +106,15 @@ describe("la fin de partie", () => {
   it("ne propose pas à un invité ce qui lui ferait quitter la partie", async () => {
     const guest = { ranks: [me, rosa], host: false, online: true };
     const { page, actions } = await show(guest);
-    expect(actions).toEqual(["Succès", "Quitter"]);
-    expect(page.textContent).toContain("L’hôte peut relancer une partie");
+    expect(actions).toEqual(["Au salon", "Succès", "Quitter le groupe"]);
+    expect(page.textContent).toContain("L’hôte choisit la suite");
   });
 
   it("laisse l'hôte relancer, sans quitter les autres", async () => {
     const { actions } = await show({ ranks: [me, rosa], online: true });
-    expect(actions).toEqual(["Rejouer", "Succès", "Quitter"]);
+    expect(actions).toEqual([
+      ...["Rejouer", "Changer la partie", "Succès", "Quitter le groupe"],
+    ]);
   });
 
   it("propose de garder la carte d'un ami, puis dit qu'elle y est", async () => {
@@ -125,7 +127,9 @@ describe("la fin de partie", () => {
     await TestBed.inject(KeeperService).look(parcelOf(map, "Max"));
     const guest = { ranks: [me, rosa], host: false, online: true };
     const { page, actions } = await show(guest);
-    expect(actions).toEqual(["Garder cette carte", "Succès", "Quitter"]);
+    expect(actions).toEqual([
+      ...["Au salon", "Garder cette carte", "Succès", "Quitter le groupe"],
+    ]);
     page.querySelector<HTMLButtonElement>("app-keep-map button")!.click();
     await new Promise((done) => setTimeout(done, 20));
     expect(page.querySelector("app-keep-map")!.textContent).toContain(

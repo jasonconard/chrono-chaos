@@ -1,4 +1,4 @@
-import { Link, LinkInfo } from "./link";
+import { type LinkInfo, WireLink } from "./link";
 
 interface Weather {
   /** Trajet (s), et part de hasard en plus */
@@ -30,7 +30,7 @@ export class Airwaves {
   }
 }
 
-export class MemoryLink extends Link {
+export class MemoryLink extends WireLink {
   private other: MemoryLink | null = null;
   private lastSure = 0;
 

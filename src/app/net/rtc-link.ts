@@ -1,4 +1,4 @@
-import { Link, LinkInfo } from "./link";
+import { type LinkInfo, WireLink } from "./link";
 
 const PATIENCE = 20000;
 
@@ -8,7 +8,7 @@ type Letter = {
 };
 
 /** Une connexion WebRTC : une voie sûre et ordonnée, une voie rapide */
-export class RtcLink extends Link {
+export class RtcLink extends WireLink {
   private readonly pc: RTCPeerConnection;
   private readonly sure: RTCDataChannel;
   private readonly fast: RTCDataChannel;

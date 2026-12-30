@@ -1,15 +1,20 @@
 import { EnvironmentInjector, createEnvironmentInjector } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import { Router, provideRouter } from "@angular/router";
 import type { Blueprint } from "../craft/blueprint";
 import { SAMPLES } from "../craft/samples";
 import { editProfile } from "../game/profile";
 import { loadLoadout, saveLoadout } from "../game/loadout";
 import { MemoryShelf, SHELF, type SavedMap } from "../game/map-shelf";
+import { inMode, loadRules, saveRules } from "../game/match-rules";
 import { createRng } from "../sim/rng";
+import { type GameMode, createWorld } from "../sim/world";
 import { partsOf } from "./map-mail";
 import { Airwaves, MemoryLink } from "./memory-link";
 import { OnlineService } from "./online.service";
-import type { Party } from "./play";
+import { HALL, still } from "./net-play.testing";
+import type { Party, Play } from "./play";
+import { RoomRefused } from "./signal";
 import { type Call, type Meeting, WIRES, type Wires } from "./wires";
 
 const { petite, vallons } = SAMPLES;
@@ -25,15 +30,21 @@ function network(spoil: (guest: number, message: unknown[]) => unknown[]) {
   const calls: Call[] = [];
   let host: Meeting | null = null;
   let joined = 0;
+  /** Les codes demandés par l'hôte ; `down` : le serveur ne répond plus */
+  const server = { opened: [] as string[], down: false };
   const wires: Wires = {
     servers: async () => [],
-    meet: async (_, role) => {
+    meet: async (code, role) => {
+      if (server.down) {
+        throw new RoomRefused("network");
+      }
       const room: Meeting = {
         ...{ onJoin: () => undefined, onData: () => undefined },
         ...{ onClose: () => undefined, send: () => undefined },
         close: () => undefined,
       };
       if (role === "hote") {
+        server.opened.push(code);
         host = room;
       } else {
         host!.onJoin(`g${joined}`);
@@ -57,22 +68,30 @@ function network(spoil: (guest: number, message: unknown[]) => unknown[]) {
       return open(here);
     },
   };
-  return { air, wires };
+  /** Le serveur des codes lâche l'hôte */
+  const cut = () => host!.onClose();
+  return { air, wires, server, cut };
 }
 
-describe("un salon sur une carte créée", () => {
+describe("un salon", () => {
   let shelf: MemoryShelf;
   let air: Airwaves;
   let wires: Wires;
+  let server: ReturnType<typeof network>["server"];
+  let cut: () => void;
   let spoil: (guest: number, message: unknown[]) => unknown[];
 
   beforeEach(() => {
     localStorage.clear();
     localStorage.setItem("fps-name", "Max");
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({
+      providers: [provideRouter([{ path: "**", children: [] }])],
+    });
     shelf = new MemoryShelf();
     spoil = (_, message) => message;
-    ({ air, wires } = network((guest, message) => spoil(guest, message)));
+    ({ air, wires, server, cut } = network((guest, message) =>
+      spoil(guest, message),
+    ));
   });
   afterEach(() => localStorage.clear());
 
@@ -129,7 +148,7 @@ describe("un salon sur une carte créée", () => {
     return guest;
   };
   const launched = async (...all: OnlineService[]): Promise<Party[]> => {
-    await until(() => all.every((one) => one.lobby().step === "ready"));
+    await until(() => all.every((one) => one.ready()));
     return all.map((one) => one.take()!);
   };
 
@@ -293,7 +312,7 @@ describe("un salon sur une carte créée", () => {
     expect(a!.plan.humans).toHaveLength(2);
     expect(b!.plan).toEqual(a!.plan);
     await quiet();
-    expect(host.lobby().step).toBe("idle");
+    expect(host.ready()).toBe(false);
   });
 
   it("laisse partir un invité pendant qu'il relit la carte", async () => {
@@ -325,5 +344,207 @@ describe("un salon sur une carte créée", () => {
     const [a, b] = await launched(host, good);
     expect(b!.parcel).toEqual(a!.parcel);
     expect(bad.lobby()).toEqual({ step: "idle", trouble: "map" });
+  });
+
+  describe("d'une partie à l'autre", () => {
+    const names = (one: OnlineService) => {
+      const lobby = one.lobby();
+      return lobby.step === "lobby"
+        ? lobby.players.map(({ name, playing }) => [name, playing])
+        : null;
+    };
+    const mode = (id: GameMode) => saveRules(inMode(loadRules(), id));
+    /** La partie se charge, puis tourne un peu */
+    const play = async (...parties: Party[]) => {
+      const plays = parties.map(({ plan, me, host, join }) =>
+        join(createWorld(HALL, { ...plan, me, mirror: !host })),
+      );
+      await run(plays, () => plays.every(({ state }) => state === "on"));
+      return plays;
+    };
+    const run = (plays: readonly Play[], done: () => boolean) =>
+      until(() => {
+        plays.forEach((one) => one.step(still, 1 / 60, () => undefined));
+        return done();
+      });
+
+    it("enchaîne trois parties différentes sans redonner de code", async () => {
+      pick(null);
+      const host = await open();
+      const guest = await enter(host);
+      const { code } = host.lobby() as { code: string };
+      for (const [map, id] of [
+        ...([
+          ["town", "solo"],
+          ["tower", "teams"],
+        ] as const),
+        ["alley", "zones"] as const,
+      ]) {
+        saveLoadout({ ...loadLoadout(), map });
+        mode(id);
+        host.choose(false);
+        void host.start();
+        const [a, b] = await launched(host, guest);
+        expect(b!.plan).toEqual(a!.plan);
+        expect(a!.plan).toMatchObject({ map, rules: { mode: id } });
+        const [, there] = await play(a!, b!);
+        expect(names(guest)).toEqual([
+          ...[
+            ["Max", true],
+            ["Zoé", true],
+          ],
+        ]);
+        // (l'hôte ramène tout le monde)
+        a!.leave();
+        await run([there!], () => there!.state === "lost");
+        await until(() => names(guest)!.every(([, playing]) => !playing));
+        expect(host.lobby()).toMatchObject({ step: "lobby", host: true, code });
+      }
+      expect(server.opened).toEqual([code]);
+    });
+
+    it("laisse un invité rentrer seul : un bot le remplace", async () => {
+      pick(null);
+      const host = await open();
+      const [zoe, leo] = [await enter(host), await enter(host)];
+      void host.start();
+      const [a, b, c] = await launched(host, zoe, leo);
+      const [here, , other] = await play(a!, b!, c!);
+      const said = vi.fn();
+      here!.say = said;
+      b!.leave();
+      await run([here!, other!], () => said.mock.calls.length > 0);
+      expect(said.mock.calls[0]![0]).toMatch(/un bot le remplace/);
+      await until(() => names(zoe)![1]![1] === false);
+      expect(names(zoe)!.map(([, playing]) => playing)).toEqual([
+        ...[true, false, true],
+      ]);
+      expect([here!.state, other!.state]).toEqual(["on", "on"]);
+      // (il change de personnage en attendant, et joue la suivante)
+      saveLoadout({ ...loadLoadout(), cast: "rosa" });
+      zoe.choose(false);
+      await until(() => {
+        const lobby = host.lobby();
+        return lobby.step === "lobby" && lobby.players[1]!.cast === "rosa";
+      });
+      expect(host.replay()).toBe(false);
+      const [d, e, f] = await launched(host, zoe, leo);
+      expect(d!.plan.humans).toHaveLength(3);
+      expect([e!.me, f!.me]).toEqual([1, 2]);
+      expect(other!.state).toBe("lost");
+    });
+
+    it("rejoue sur place quand rien n'a changé, et retire une carte au hasard", async () => {
+      pick(null);
+      const host = await open();
+      const guest = await enter(host);
+      void host.start();
+      await launched(host, guest);
+      expect(host.replay()).toBe(true);
+      expect(host.ready()).toBe(false);
+      saveLoadout({ ...loadLoadout(), map: null });
+      host.choose(false);
+      await quiet();
+      expect(host.replay()).toBe(false);
+      await launched(host, guest);
+      // (seul, il continue contre les bots)
+      guest.leave();
+      await until(() => seats(host) === 1);
+      expect(host.replay()).toBe(true);
+    });
+
+    it("ignore ce qui arrive en retard de la partie d'avant", async () => {
+      pick(null);
+      const host = await open();
+      const guest = await enter(host);
+      void host.start();
+      const [a, b] = await launched(host, guest);
+      const [, old] = await play(a!, b!);
+      a!.leave();
+      void host.start();
+      // (il joue encore la première quand la suivante s'annonce)
+      const [c, d] = await launched(host, guest);
+      old!.step(still, 1 / 60, () => undefined);
+      b!.leave();
+      const plays = await play(c!, d!);
+      expect(old!.state).toBe("lost");
+      expect(plays.map(({ state }) => state)).toEqual(["on", "on"]);
+    });
+
+    it("accueille un ami en pleine partie, pour la suivante", async () => {
+      pick(null);
+      const host = await open();
+      const first = await enter(host);
+      void host.start();
+      await launched(host, first);
+      const late = await enter(host);
+      expect(names(late)!.map(([, playing]) => playing)).toEqual([
+        ...[true, true, false],
+      ]);
+      expect(late.ready()).toBe(false);
+      expect(host.replay()).toBe(false);
+      const [a] = await launched(host, first, late);
+      expect(a!.plan.humans).toHaveLength(3);
+    });
+
+    it("s'arrête à quatre joueurs", async () => {
+      pick(null);
+      const host = await open();
+      for (let i = 0; i < 3; i++) {
+        await enter(host);
+      }
+      const fifth = device();
+      void fifth.join("ABCDE", "Léa");
+      await until(() => fifth.lobby().step === "idle");
+      expect(fifth.lobby()).toEqual({ step: "idle", trouble: "full" });
+      expect(seats(host)).toBe(4);
+    });
+
+    it("rouvre le même code quand le serveur lâche, sans gêner la partie", async () => {
+      pick(null);
+      const host = await open();
+      const guest = await enter(host);
+      void host.start();
+      const [a, b] = await launched(host, guest);
+      const plays = await play(a!, b!);
+      cut();
+      await until(() => server.opened.length === 2);
+      expect(server.opened[1]).toBe(server.opened[0]);
+      expect(plays.map(({ state }) => state)).toEqual(["on", "on"]);
+      await enter(host);
+      expect(seats(host)).toBe(3);
+    });
+
+    it("ne rouvre rien une fois le groupe quitté", async () => {
+      pick(null);
+      const host = await open();
+      server.down = true;
+      cut();
+      await quiet();
+      host.leave();
+      server.down = false;
+      await quiet();
+      expect(server.opened).toHaveLength(1);
+    });
+
+    it("se termine pour tous quand l'hôte quitte le groupe", async () => {
+      pick(null);
+      const host = await open();
+      const guest = await enter(host);
+      void host.start();
+      const [a, b] = await launched(host, guest);
+      const [, there] = await play(a!, b!);
+      host.leave();
+      await until(() => guest.lobby().step === "idle");
+      expect(guest.lobby()).toEqual({ step: "idle", trouble: "left" });
+      expect(there!.state).toBe("lost");
+    });
+
+    it("quitte le groupe en revenant au titre", async () => {
+      pick(null);
+      const host = await open();
+      await TestBed.inject(Router).navigateByUrl("/?x=1");
+      expect(host.lobby()).toEqual({ step: "idle", trouble: null });
+    });
   });
 });

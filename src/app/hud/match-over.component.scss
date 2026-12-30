@@ -251,6 +251,11 @@ tr.me td {
       min-height: 50px;
     }
 
+    // (chez un invité : les boutons d'abord)
+    [role="status"] {
+      display: none;
+    }
+
     a.button {
       grid-column: auto;
       gap: 8px;

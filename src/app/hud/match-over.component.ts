@@ -52,7 +52,22 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
             <app-icon name="reset" />Rejouer
           </button>
         } @else {
-          <p role="status">L’hôte peut relancer une partie.</p>
+          <p role="status">
+            {{ leader() }} choisit la suite. Vous la jouerez, ici ou au salon.
+          </p>
+          <button
+            #first
+            class="button button-main"
+            type="button"
+            (click)="regrouped.emit()"
+          >
+            <app-icon name="group" />Au salon
+          </button>
+        }
+        @if (online() && host() && !lost()) {
+          <button class="button" type="button" (click)="regrouped.emit()">
+            <app-icon name="sliders" />Changer la partie
+          </button>
         }
         <app-keep-map />
         @if (honoured()) {
@@ -70,14 +85,27 @@ import { PadMenuDirective } from "../shared/pad-menu.directive";
             <app-icon name="person" />Changer la partie
           </a>
         }
-        <a
-          #first
-          class="button button-quiet"
-          [routerLink]="built() ? '/editeur' : '/'"
-          [queryParams]="built() ? { id: built() } : null"
-        >
-          <app-icon name="exit" />{{ built() ? "Ma carte" : "Quitter" }}
-        </a>
+        @if (online()) {
+          <button
+            #first
+            class="button button-quiet"
+            type="button"
+            (click)="parted.emit()"
+          >
+            <app-icon name="exit" />{{
+              lost() ? "Quitter" : "Quitter le groupe"
+            }}
+          </button>
+        } @else {
+          <a
+            #first
+            class="button button-quiet"
+            [routerLink]="built() ? '/editeur' : '/'"
+            [queryParams]="built() ? { id: built() } : null"
+          >
+            <app-icon name="exit" />{{ built() ? "Ma carte" : "Quitter" }}
+          </a>
+        }
       </section>
       @if (star(); as one) {
         <app-live-cast
@@ -174,16 +202,21 @@ export class MatchOverComponent {
   /** Seul l'hôte relance une partie en ligne */
   readonly host = input(true);
   readonly lost = input(false);
-  /** En ligne, changer de personnage ferait quitter la partie */
+  /** En ligne : la suite se choisit au salon */
   readonly online = input(false);
+  /** Le nom de l'hôte */
+  readonly leader = input("L’hôte");
   /** La carte construite où l'on jouait : c'est là qu'on revient */
   readonly built = input<string | null>(null);
   readonly again = output<void>();
+  /** Retour au salon : avec tous quand c'est l'hôte, seul sinon */
+  readonly regrouped = output<void>();
+  readonly parted = output<void>();
   protected readonly step = { etape: "perso" };
   private readonly keeper = inject(KeeperService);
   /** Une carte à garder, et tous les autres boutons */
   protected readonly crowded = computed(
-    () => !!this.keeper.state() && !this.online() && !this.built(),
+    () => !!this.keeper.state() && !this.built(),
   );
   /** En survie : la partie se compte en vies */
   protected readonly alive = computed(() => this.ranks()[0]?.lives != null);

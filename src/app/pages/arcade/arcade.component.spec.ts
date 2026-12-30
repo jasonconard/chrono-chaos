@@ -170,7 +170,16 @@ describe("les étapes d'une partie", () => {
     saveRules({ ...advised("horde"), bots: 4 });
     TestBed.inject(OnlineService).lobby.set({
       ...{ step: "lobby", code: "ABCDE", host: true, me: 0 },
-      players: [{ name: "Ana", cast: null, made: null, busy: false, camp: 0 }],
+      players: [
+        {
+          name: "Ana",
+          cast: null,
+          made: null,
+          busy: false,
+          playing: false,
+          camp: 0,
+        },
+      ],
       table: {
         ...{ map: null, craft: null, set: DEFAULT_SET },
         ...{ rules: FIRST_RULES, troop: "Toutes époques", faces: [] },
@@ -377,7 +386,14 @@ describe("les étapes d'une partie", () => {
       TestBed.inject(OnlineService).lobby.set({
         ...{ step: "lobby", code: "ABCDE", host: true, me: 0 },
         players: [
-          { name: "Ana", cast: null, made: null, busy: false, camp: 0 },
+          {
+            name: "Ana",
+            cast: null,
+            made: null,
+            busy: false,
+            playing: false,
+            camp: 0,
+          },
         ],
         table: {
           ...{ map: null, craft: null, set: DEFAULT_SET },
@@ -524,7 +540,14 @@ describe("les étapes d'une partie", () => {
         TestBed.inject(OnlineService).lobby.set({
           ...{ step: "lobby", code: "ABCDE", host: true, me: 0 },
           players: [
-            { name: "Ana", cast: null, made: null, busy: false, camp: 0 },
+            {
+              name: "Ana",
+              cast: null,
+              made: null,
+              busy: false,
+              playing: false,
+              camp: 0,
+            },
           ],
           table: {
             ...{ map: null, craft: null, set: DEFAULT_SET },
@@ -744,7 +767,16 @@ describe("les étapes d'une partie", () => {
   it("laisse l'hôte du salon régler la partie, sauf le nombre de bots", async () => {
     TestBed.inject(OnlineService).lobby.set({
       ...{ step: "lobby", code: "ABCDE", host: true, me: 0 },
-      players: [{ name: "Ana", cast: null, made: null, busy: false, camp: 0 }],
+      players: [
+        {
+          name: "Ana",
+          cast: null,
+          made: null,
+          busy: false,
+          playing: false,
+          camp: 0,
+        },
+      ],
       table: {
         ...{ map: null, craft: null, set: DEFAULT_SET, rules: FIRST_RULES },
         ...{ troop: "Toutes époques", faces: [] },

@@ -11,7 +11,7 @@
             ? 'Retour'
             : lobby.step === 'connecting'
               ? 'Annuler'
-              : 'Quitter le salon'
+              : 'Quitter le groupe'
         "
         (click)="back()"
       >
@@ -44,7 +44,13 @@
           </button>
         } @else {
           <p class="hold" role="status">
-            <app-icon name="wait" />L’hôte va lancer…
+            <app-icon name="wait" />{{
+              online.ready()
+                ? "C’est parti…"
+                : lobby.players[0]!.playing
+                  ? "Vous jouez la suivante"
+                  : "L’hôte va lancer…"
+            }}
           </p>
         }
       }
@@ -111,7 +117,13 @@
         <div class="lobby">
           <section class="cut">
             <header>
-              <h2>La partie</h2>
+              <h2>
+                {{
+                  lobby.players[0]!.playing
+                    ? "La partie en cours"
+                    : "La prochaine partie"
+                }}
+              </h2>
               <small>{{
                 lobby.host
                   ? "À vous de choisir"
@@ -221,6 +233,8 @@
                     >
                       <app-icon name="person" /><span>Changer</span>
                     </a>
+                  } @else if (player.playing) {
+                    <em>en jeu</em>
                   } @else if (player.busy) {
                     <em class="busy">choisit…</em>
                   } @else if (camp() !== null) {
@@ -243,9 +257,7 @@
         </div>
       }
       @default {
-        <p class="wait" role="status">
-          {{ lobby.step === "ready" ? "C’est parti…" : "Connexion…" }}
-        </p>
+        <p class="wait" role="status">Connexion…</p>
       }
     }
   </div>

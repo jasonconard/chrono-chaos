@@ -9,6 +9,7 @@ import {
 } from "../../game/creations";
 import { loadLoadout } from "../../game/loadout";
 import { OnlineService } from "../../net/online.service";
+import type { Party } from "../../net/play";
 import type { Catalog, PartSheet } from "../../render/look/catalog";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
 import {
@@ -184,7 +185,7 @@ describe("l'écran de création", () => {
       replaceUrl: true,
     });
     await press("Homme");
-    TestBed.inject(OnlineService).lobby.set({ step: "ready" });
+    TestBed.inject(OnlineService)["party"].set({} as Party);
     await settle();
     expect(go).toHaveBeenLastCalledWith(["/jeu"], {
       queryParams: { mode: "en-ligne" },

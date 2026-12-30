@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
+import { NavigationEnd, Router } from "@angular/router";
 import { cleanName, randomCode } from "./code";
 import { allows, eraOf, lackOf } from "../game/craft-modes";
 import { Creation, loadCreations } from "../game/creations";
@@ -13,13 +14,14 @@ import { fitTroop } from "../game/troops";
 import { type FeatId, knownFeat } from "../sim/feats";
 import type { Camp } from "../sim/fighter";
 import { carried } from "../sim/handicap";
-import { VERSION } from "./config";
+import { PLAYERS, VERSION } from "./config";
 import { type Crate, crateOf, fits } from "./crate";
 import { Face, FaceMail } from "./face-mail";
 import { GuestPlay } from "./guest-play";
 import { HostPlay } from "./host-play";
 import type { Link } from "./link";
-import { MapBox, MapMail } from "./map-mail";
+import { MapBox, MapMail, isStamp } from "./map-mail";
+import { MatchLink } from "./match-link";
 import {
   Choice,
   Seated,
@@ -53,8 +55,7 @@ export type Lobby =
       readonly me: number;
       /** La partie que l'hôte prépare */
       readonly table: Table;
-    }
-  | { readonly step: "ready" };
+    };
 
 interface Guest {
   readonly id: string;
@@ -66,7 +67,11 @@ interface Guest {
   busy: boolean;
   camp: Camp;
   title: FeatId | null;
+  /** Sa voie dans la partie en cours ; nulle ou fermée : il est au salon */
+  match: MatchLink | null;
 }
+
+const isPlaying = ({ match }: Guest) => match !== null && !match.closed;
 
 const myTitle = () => titleOf(loadProfile());
 
@@ -100,9 +105,13 @@ function mySetup(
 /** Une carte créée, relue et prête à être montrée */
 type Arrived = Pick<Crate, "stamp" | "parcel">;
 
+/** Le serveur des codes ne répond plus : on réessaie après, puis de moins en moins (ms) */
+const [RETRY, SLOWEST] = [3000, 30_000];
+
 /**
- * Le salon d'une partie en ligne : créer, rejoindre, lancer. Les liaisons vivent
- * ici, pour survivre au passage de l'écran du salon à celui du jeu.
+ * Le groupe en ligne : créer, rejoindre, lancer une partie, puis une autre. Les liaisons
+ * lui appartiennent jusqu'à ce qu'on le quitte ; une partie les emprunte
+ * (net/match-link.ts), et le salon est toujours là quand elle finit.
  */
 @Injectable({ providedIn: "root" })
 export class OnlineService {
@@ -116,7 +125,16 @@ export class OnlineService {
   });
   private readonly shelf = inject(SHELF);
   private readonly wires = inject(WIRES);
-  private party: Party | null = null;
+  private readonly party = signal<Party | null>(null);
+  /** Une partie attend qu'on l'ouvre (`take`) */
+  readonly ready = computed(() => this.party() !== null);
+  /** Le numéro de la dernière partie lancée, et celui de la partie que l'hôte joue */
+  private no = 0;
+  private playing = 0;
+  /** Combien d'invités y sont entrés */
+  private seated = 0;
+  /** Chez un invité, sa voie dans la partie en cours */
+  private match: MatchLink | null = null;
   private room: Meeting | null = null;
   private guests: Guest[] = [];
   private host: Call | null = null;
@@ -136,6 +154,19 @@ export class OnlineService {
   private camp: Camp = 0;
   /** Change à chaque essai : les réponses d'un essai abandonné ne comptent plus */
   private attempt = 0;
+
+  constructor() {
+    // (page fermée : les autres le savent tout de suite)
+    window.addEventListener("pagehide", () => this.leave());
+    inject(Router).events.subscribe((event) => {
+      const home =
+        event instanceof NavigationEnd &&
+        /^\/?([?#]|$)/.test(event.urlAfterRedirects);
+      if (home && this.lobby().step !== "idle") {
+        this.leave();
+      }
+    });
+  }
 
   async create(typed: string): Promise<void> {
     const attempt = this.begin();
@@ -160,11 +191,7 @@ export class OnlineService {
         room.close();
         return;
       }
-      this.room = room;
-      room.onJoin = (id) => this.welcome(id, servers);
-      room.onData = (from, data) =>
-        this.guests.find(({ id }) => id === from)?.link.take(data);
-      room.onClose = () => this.fail("network");
+      this.hold(room, servers);
       this.show();
     } catch (error) {
       this.stop(attempt, error);
@@ -211,14 +238,14 @@ export class OnlineService {
     }
   }
 
-  /** L'hôte lance la partie avec ceux qui sont là */
+  /** L'hôte lance une partie avec tous ceux qui sont là */
   async start(): Promise<void> {
     const { attempt } = this;
     // (choisie à l'instant, sa carte n'est peut-être pas encore prête)
     await this.packing;
     const present = this.guests.filter(({ name }) => name !== null);
-    // (salon quitté, ou partie déjà lancée par un premier appui)
-    if (attempt !== this.attempt || !present.length) {
+    // (groupe quitté, ou partie déjà lancée par un premier appui)
+    if (attempt !== this.attempt || !present.length || this.party()) {
       return;
     }
     const { crate } = this;
@@ -231,23 +258,55 @@ export class OnlineService {
     ];
     const seed = Math.floor(Math.random() * 1e9);
     const plan = makePlan(players, seed, mySetup(crate));
-    this.guests
-      .filter((guest) => !present.includes(guest))
-      .forEach(({ link }) => link.close());
-    const seats = present.map(({ link, maps }, i) => {
-      link.listen(null);
+    const no = ++this.no;
+    const seats = present.map((guest, i) => {
+      const { link, maps, match } = guest;
+      // (la partie d'avant s'arrête sans que personne y soit « parti »)
+      match?.listen(null);
+      match?.drop();
       if (crate) {
         maps.send(crate.stamp, crate.parts);
       }
-      link.send(true, ["start", plan, i + 1]);
-      return { seat: i + 1, link };
+      link.send(true, ["start", plan, i + 1, no]);
+      const voice = new MatchLink(link, no, () => this.show());
+      guest.match = voice;
+      guest.busy = false;
+      return { seat: i + 1, link: voice };
     });
-    this.closeRoom();
-    this.guests = [];
-    this.launch({
+    this.playing = no;
+    this.seated = seats.length;
+    this.busy = false;
+    this.party.set({
       ...{ plan, me: 0, host: true, parcel: crate?.parcel ?? null },
       join: (world) => new HostPlay(world, seats),
+      leave: () => {
+        if (this.playing === no) {
+          this.playing = 0;
+          seats.forEach(({ link }) => link.close());
+          this.show();
+        }
+      },
     });
+    this.show();
+  }
+
+  /**
+   * L'hôte rejoue avec les mêmes réglages. Vrai : le même monde peut recommencer ; faux :
+   * une autre partie se prépare, car le groupe a changé ou la carte est tirée au sort.
+   */
+  replay(): boolean {
+    const lobby = this.lobby();
+    const present = this.guests.filter(({ name }) => name !== null);
+    const same =
+      lobby.step !== "lobby" ||
+      !present.length ||
+      (lobby.table.map !== null &&
+        present.length === this.seated &&
+        present.every(isPlaying));
+    if (!same) {
+      void this.start();
+    }
+    return same;
   }
 
   /** Le joueur ouvre ou quitte l'écran de choix pendant que le salon attend */
@@ -290,17 +349,17 @@ export class OnlineService {
     }
   }
 
+  /** Quitte le groupe ; quand c'est l'hôte, il se termine pour tous */
   leave(): void {
     this.attempt++;
-    this.reset();
     this.lobby.set({ step: "idle", trouble: null });
+    this.reset();
   }
 
   /** La partie prête, une seule fois */
   take(): Party | null {
-    const { party } = this;
-    this.party = null;
-    this.lobby.set({ step: "idle", trouble: null });
+    const party = this.party();
+    this.party.set(null);
     return party;
   }
 
@@ -349,6 +408,41 @@ export class OnlineService {
     return this.attempt;
   }
 
+  /** Le salon reste ouvert pendant les parties : un ami peut arriver à tout moment */
+  private hold(room: Meeting, servers: RTCIceServer[]): void {
+    const { attempt } = this;
+    this.room = room;
+    room.onJoin = (id) => this.welcome(id, servers);
+    room.onData = (from, data) =>
+      this.guests.find(({ id }) => id === from)?.link.take(data);
+    // (ceux qui sont déjà reliés n'en ont plus besoin : rien ne s'arrête pour eux)
+    room.onClose = () => {
+      this.room = null;
+      void this.reopen(attempt, servers);
+    };
+  }
+
+  /** Reprend le même code, autant de fois qu'il le faut */
+  private async reopen(
+    attempt: number,
+    servers: RTCIceServer[],
+    wait = RETRY,
+  ): Promise<void> {
+    try {
+      const room = await this.wires.meet(this.code, "hote");
+      if (attempt === this.attempt) {
+        this.hold(room, servers);
+      } else {
+        room.close();
+      }
+    } catch {
+      await new Promise((next) => setTimeout(next, wait));
+      if (attempt === this.attempt) {
+        await this.reopen(attempt, servers, Math.min(SLOWEST, wait * 2));
+      }
+    }
+  }
+
   private welcome(id: string, servers: RTCIceServer[]): void {
     const link = this.wires.call(servers, false, (letter) =>
       this.room?.send(letter, id),
@@ -356,13 +450,17 @@ export class OnlineService {
     const guest: Guest = {
       ...{ id, link, mail: new FaceMail(link), maps: new MapMail(link) },
       ...{ name: null, choice: choiceOf(null, null), busy: false },
-      ...{ camp: 0, title: null },
+      ...{ camp: 0, title: null, match: null },
     };
     this.guests.push(guest);
     link.ready().catch(() => undefined);
     link.listen(
       (message) => {
         const [type, version, name, cast, made, handicap, title] = message;
+        if (type === "m" || type === "out") {
+          this.pass(guest.match, message);
+          return;
+        }
         if (type === "choose" && guest.name !== null) {
           const [, body, busy, look, limit, title] = message;
           guest.choice = readChoice(body, look, limit);
@@ -391,6 +489,11 @@ export class OnlineService {
           link.send(true, ["version"]);
           return;
         }
+        const others = this.guests.filter(({ name }) => name !== null);
+        if (guest.name === null && others.length >= PLAYERS - 1) {
+          link.send(true, ["full"]);
+          return;
+        }
         const seat = this.guests.indexOf(guest) + 2;
         guest.name = cleanName(name, `Joueur ${seat}`);
         guest.choice = readChoice(cast, made, handicap);
@@ -399,15 +502,35 @@ export class OnlineService {
       },
       () => {
         this.guests = this.guests.filter((other) => other !== guest);
+        guest.match?.drop();
         this.show();
       },
     );
+  }
+
+  /** Pour la partie en cours, ou sa fin ; ce qui vient d'une autre arrive trop tard */
+  private pass(
+    match: MatchLink | null,
+    [type, no, message]: readonly unknown[],
+  ): void {
+    if (no !== match?.no) {
+      return;
+    }
+    if (type === "out") {
+      match?.drop();
+    } else if (Array.isArray(message)) {
+      match?.take(message);
+    }
   }
 
   private async hearHost(
     link: Link,
     message: readonly unknown[],
   ): Promise<void> {
+    if (message[0] === "m" || message[0] === "out") {
+      this.pass(this.match, message);
+      return;
+    }
     const [type, a, b, c] = message;
     const { attempt, box } = this;
     const players = type === "lobby" ? readLobby(a) : null;
@@ -422,35 +545,46 @@ export class OnlineService {
       if (parcel && attempt === this.attempt) {
         this.arrived.set({ stamp: a as number, parcel });
       }
-    } else if (type === "version") {
-      this.fail("version");
-    } else if (type === "start" && typeof b === "number") {
+    } else if (type === "version" || type === "full") {
+      this.fail(type);
+    } else if (type === "start" && typeof b === "number" && isStamp(c)) {
       const plan = readPlan(a);
       if (!plan?.humans[b]) {
         this.fail("version");
         return;
       }
-      // (la suite attend que la carte soit relue, puis que la partie écoute)
-      link.listen(null);
+      // (ses premiers messages attendent que la carte soit relue, puis qu'elle écoute)
+      const [old, match] = [this.match, new MatchLink(link, c)];
+      this.match = match;
       const { craft } = plan;
       const parcel = craft === null ? null : await box.find(craft);
-      if (attempt !== this.attempt) {
+      // (groupe quitté, ou une autre partie s'annonce déjà)
+      if (attempt !== this.attempt || this.match !== match) {
+        old?.drop();
         return;
       }
       if (craft !== null && (!parcel || lackOf(parcel.plan, plan.rules.mode))) {
         this.fail("map");
         return;
       }
-      this.host = null;
-      this.launch({
-        ...{ plan, me: b, host: false, parcel },
-        join: (world) => new GuestPlay(world, link),
-      });
+      if (!match.closed) {
+        this.busy = false;
+        this.party.set({
+          ...{ plan, me: b, host: false, parcel },
+          join: (world) => new GuestPlay(world, match),
+          leave: () => match.close(),
+        });
+      }
+      old?.drop();
     }
   }
 
   /** Montre qui est là, ici et chez les invités */
   private show(): void {
+    // (une partie se ferme aussi quand le groupe se termine)
+    if (this.lobby().step === "idle") {
+      return;
+    }
     const present = this.guests.filter(({ name }) => name !== null);
     const { name, busy, camp } = this;
     const { choice, own } = myCast();
@@ -458,9 +592,14 @@ export class OnlineService {
     const { portraits, ...setup } = mySetup(crate);
     const table = tableOf(setup);
     const players: Seated[] = [
-      { name, busy, camp, ...choice, ...titled(myTitle()) },
-      ...present.map(({ name, busy, camp, choice, title }) => ({
-        ...{ name: name!, busy, camp, ...choice, ...titled(title) },
+      {
+        ...{ name, busy, camp, ...choice, ...titled(myTitle()) },
+        playing: this.playing > 0,
+      },
+      ...present.map((guest) => ({
+        ...{ name: guest.name!, busy: guest.busy, camp: guest.camp },
+        ...{ ...guest.choice, ...titled(guest.title) },
+        playing: isPlaying(guest),
       })),
     ];
     const faces: Face[] = [
@@ -482,11 +621,6 @@ export class OnlineService {
     this.lobby.set({ step: "lobby", code, players, ...mine });
   }
 
-  private launch(party: Party): void {
-    this.party = party;
-    this.lobby.set({ step: "ready" });
-  }
-
   private stop(attempt: number, error: unknown): void {
     if (attempt === this.attempt) {
       this.fail(error instanceof RoomRefused ? error.reason : "link");
@@ -495,19 +629,24 @@ export class OnlineService {
 
   private fail(trouble: Trouble): void {
     this.attempt++;
-    this.reset();
     this.lobby.set({ step: "idle", trouble });
+    this.reset();
   }
 
   private reset(): void {
     this.closeRoom();
-    const { guests, host } = this;
+    const { guests, host, match } = this;
     this.guests = [];
-    this.host = this.party = this.mail = null;
+    this.host = this.mail = this.match = null;
+    this.party.set(null);
+    this.no = this.playing = this.seated = 0;
     for (const link of [...guests.map((guest) => guest.link), host]) {
       link?.listen(null);
       link?.close();
     }
+    // (la partie en cours s'arrête avec le groupe)
+    guests.forEach((guest) => guest.match?.drop());
+    match?.drop();
   }
 
   private closeRoom(): void {

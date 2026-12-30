@@ -234,7 +234,7 @@ export class CreationComponent {
     const salon = inject(OnlineService);
     salon.choose(true);
     effect(() => {
-      if (salon.lobby().step === "ready") {
+      if (salon.ready()) {
         this.done = true;
         const queryParams = { mode: "en-ligne" };
         void this.router.navigate(["/jeu"], { queryParams });

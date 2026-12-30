@@ -46,6 +46,8 @@ export interface Player extends Choice {
 export interface Seated extends Player {
   /** Sur l'écran de choix */
   readonly busy: boolean;
+  /** Dans la partie en cours ; sinon au salon, il attend la suivante */
+  readonly playing: boolean;
 }
 
 export const titled = (title: FeatId | null): { readonly title?: FeatId } =>
@@ -96,6 +98,7 @@ export function readLobby(value: unknown): readonly Seated[] | null {
     ...readChoice(player?.cast, player?.made, player?.handicap),
     camp: readCamp(player?.camp),
     busy: player?.busy === true,
+    playing: player?.playing === true,
     ...titled(knownFeat(player?.title)),
   }));
 }

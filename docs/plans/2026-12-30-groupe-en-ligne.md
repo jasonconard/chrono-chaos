@@ -1,6 +1,6 @@
 # Le groupe en ligne : enchaîner les parties
 
-Décidé le 30 décembre 2026. Rien n'est codé : les maquettes d'abord.
+Décidé le 30 décembre 2026. L'étape 1 est codée ; voir « Les étapes ».
 
 ## Pourquoi
 
@@ -46,8 +46,10 @@ Salon ──Lancer──> Partie ──fin──> Scores ──> Salon
 
 Retenu : **les liaisons appartiennent au groupe**, du premier salon au départ de l'hôte ; une partie les emprunte puis les rend. Écarté : reconnecter tout le monde après chaque partie, plus lent et plus fragile. Écarté : le menu principal en « mode en ligne », plus long à faire, et l'on y voit moins bien qui est prêt.
 
-- `OnlineService` garde ses invités et le salon après le lancement. `HostPlay` et `GuestPlay` se terminent sans fermer les liaisons.
-- Chaque partie porte un numéro : un message en retard de la précédente est ignoré.
+- `OnlineService` garde ses invités et le salon après le lancement. Une partie reçoit une voie numérotée sur chaque liaison (`net/match-link.ts`) : `["m", numéro, message]`, et `["out", numéro]` pour en sortir. `HostPlay` et `GuestPlay` la ferment sans couper la liaison.
+- Un message en retard d'une partie finie porte un autre numéro : il est ignoré.
+- Rejouer (`OnlineService.replay`) recommence le même monde si rien n'a changé, sans rien recharger ; sinon une nouvelle partie part avec tout le groupe.
+- Revenir au titre quitte le groupe.
 - Changement de messages : `VERSION` (`net/config.ts`) augmente à chaque étape qui en change.
 
 ## Deux faiblesses à corriger en route
@@ -60,8 +62,8 @@ Retenu : **les liaisons appartiennent au groupe**, du premier salon au départ d
 ## Les étapes, chacune jouable
 
 - [x] **0. Maquettes** : validées pour le téléphone le 30 décembre 2026 ; quatre écrans d'ordinateur ajoutés (`design/mobile-arcade-fps.pen`, page « Chrono Chaos, groupe en ligne »).
-- [ ] **1. Retour au salon et nouvelle partie**, depuis les scores et la pause.
-- [ ] **2. Code durable et retardataires.**
+- [x] **1. Retour au salon et nouvelle partie**, depuis les scores et la pause (30 décembre 2026). Le code reste ouvert pendant la partie, se rouvre seul si le serveur lâche, et un retardataire attend déjà au salon ; quatre joueurs au plus. Essayé à deux puis à quatre dans un navigateur, pas encore sur deux appareils.
+- [ ] **2. Code durable et retardataires** : reste le temps qui reste affiché à celui qui attend, de nouveaux identifiants de relais pour chaque arrivée, et la mesure au-delà d'une heure.
 - [ ] **3. Envies des invités.**
 
 ## Hors du chantier

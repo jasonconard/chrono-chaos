@@ -251,14 +251,18 @@ describe("la table du salon", () => {
 });
 
 describe("liste du salon", () => {
-  const ana = { name: "Ana", cast: "rosa", made: null, busy: true, camp: 1 };
+  const ana = {
+    ...{ name: "Ana", cast: "rosa", made: null },
+    ...{ busy: true, playing: true, camp: 1 },
+  };
+  const calm = { busy: false, playing: false };
 
   it("garde les personnages connus et nettoie les noms", () => {
     const list = [ana, { name: "<b>", cast: "intrus" }, { cast: null }];
     expect(readLobby(list)).toEqual([
       ana,
-      { name: "b", cast: null, made: null, busy: false, camp: 0 },
-      { name: "Joueur 3", cast: null, made: null, busy: false, camp: 0 },
+      { name: "b", cast: null, made: null, ...calm, camp: 0 },
+      { name: "Joueur 3", cast: null, made: null, ...calm, camp: 0 },
     ]);
   });
 
@@ -286,7 +290,7 @@ describe("liste du salon", () => {
       name: "Cléo",
       cast: "goro",
       made: ZOE,
-      busy: false,
+      ...calm,
       camp: 1,
     };
     expect(readLobby(travel([seat]))).toEqual([{ ...seat, cast: "victoria" }]);

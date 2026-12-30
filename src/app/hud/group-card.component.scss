@@ -1,0 +1,97 @@
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  .button {
+    width: 48px;
+    min-height: 48px;
+    padding: 0;
+  }
+}
+
+.cells {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  small {
+    margin-right: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--dim);
+  }
+
+  b {
+    display: grid;
+    place-content: center;
+    width: 38px;
+    height: 44px;
+    border: 1.5px solid var(--accent);
+    background: #020912;
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+}
+
+ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 2px 12px;
+  border: 1.5px solid #23627c;
+  background: #04101c;
+  font-weight: 700;
+}
+
+app-face,
+i {
+  flex: none;
+  width: 32px;
+  height: 36px;
+  background: none;
+}
+
+i {
+  display: grid;
+  place-content: center;
+  color: var(--accent);
+  font-size: 1.4rem;
+  font-style: normal;
+}
+
+span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+em {
+  flex: none;
+  font-size: 0.9rem;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.waits {
+  color: #ffa14a;
+}
+
+@media (max-width: 700px) {
+  .cells small {
+    display: none;
+  }
+}

@@ -114,9 +114,12 @@
         [played]="hud()?.played ?? 0"
         [online]="mode() === 'en-ligne'"
         [host]="host()"
+        [leader]="group()?.players?.[0]?.name ?? 'L’hôte'"
         [lost]="hud()?.online === 'lost'"
         [built]="built()"
         (again)="again()"
+        (regrouped)="regroup()"
+        (parted)="part()"
       />
     } @else if (hud()?.finale && !hud()?.paused) {
       <app-finale [title]="hud()!.finale!" (skipped)="skip()" />
@@ -137,8 +140,11 @@
         [bench]="!mode() && !trial() && !quest() && settings().fps"
         [crowd]="crowd()"
         [settings]="settings()"
+        [group]="group()"
         (changed)="change($event)"
         (resumed)="resume()"
+        (regrouped)="regroup()"
+        (parted)="part()"
         [noting]="noting()"
         (crowded)="addCrowd()"
         (captured)="capture()"

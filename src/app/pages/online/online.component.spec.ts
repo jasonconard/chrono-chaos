@@ -21,6 +21,7 @@ const seat = (name: string, camp: 0 | 1 = 0) => ({
   cast: null,
   made: null,
   busy: false,
+  playing: false,
   camp,
 });
 const salon = (host: boolean): Lobby => ({
@@ -38,7 +39,7 @@ describe("l'écran du salon", () => {
   const lobby = signal<Lobby>(idle);
   const arrived = signal<Parcel | null>(null);
   const online = {
-    ...{ lobby, parcel: arrived },
+    ...{ lobby, parcel: arrived, ready: signal(false) },
     ...{ create: vi.fn(), refresh: vi.fn(), leave: vi.fn(), side: vi.fn() },
   };
   let shelf: MemoryShelf;
@@ -132,6 +133,22 @@ describe("l'écran du salon", () => {
     expect(rows[0]!.textContent).toContain("Camp 1");
     button("Camp 2")!.click();
     expect(online.side).toHaveBeenCalledWith(0);
+  });
+
+  it("dit à qui attend que la partie est en cours, et qui y joue", async () => {
+    const room = salon(false) as Extract<Lobby, { step: "lobby" }>;
+    lobby.set({
+      ...room,
+      players: [{ ...seat("Max"), playing: true }, seat("Zoé")],
+    });
+    const { page, settle } = await show();
+    expect(page.textContent).toContain("La partie en cours");
+    expect(page.textContent).toContain("Vous jouez la suivante");
+    expect(page.querySelector("li")!.textContent).toContain("en jeu");
+    lobby.set(room);
+    await settle();
+    expect(page.textContent).toContain("La prochaine partie");
+    expect(page.textContent).toContain("L’hôte va lancer");
   });
 
   it("ne parle pas de bots en horde", async () => {

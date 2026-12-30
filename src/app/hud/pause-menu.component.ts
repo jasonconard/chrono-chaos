@@ -19,6 +19,7 @@ import { MedalComponent } from "../shared/medal.component";
 import { sided } from "../sim/quests";
 import { MAPS, MapId } from "../sim/maps";
 import { PadMenuDirective } from "../shared/pad-menu.directive";
+import { type Group, GroupCardComponent } from "./group-card.component";
 import { SettingsPanelComponent } from "./settings-panel.component";
 
 type Lines = readonly (readonly [control: string, effect: string])[];
@@ -67,6 +68,7 @@ const HELP: Readonly<Record<Device, { title: string; lines: Lines }>> = {
 @Component({
   selector: "app-pause-menu",
   imports: [
+    GroupCardComponent,
     IconComponent,
     MedalComponent,
     PadMenuDirective,
@@ -81,6 +83,35 @@ const HELP: Readonly<Record<Device, { title: string; lines: Lines }>> = {
         (changed)="changed.emit($event)"
         (closed)="tuning.set(false)"
       />
+    } @else if (gathering()) {
+      <div
+        class="ask cut"
+        role="alertdialog"
+        aria-labelledby="ask"
+        appPadMenu
+        start="back"
+        (back)="gathering.set(false)"
+      >
+        <div>
+          <h2 id="ask">Tout le monde au salon ?</h2>
+          <p>{{ warning() }}</p>
+        </div>
+        <button
+          #first
+          class="button"
+          type="button"
+          (click)="gathering.set(false)"
+        >
+          <app-icon name="play" />Continuer
+        </button>
+        <button
+          class="button button-main"
+          type="button"
+          (click)="regrouped.emit()"
+        >
+          <app-icon name="group" />Au salon
+        </button>
+      </div>
     } @else {
       <div class="panel" appPadMenu (back)="resumed.emit()">
         <div class="menu">
@@ -113,7 +144,22 @@ const HELP: Readonly<Record<Device, { title: string; lines: Lines }>> = {
               }
             </button>
           }
-          @if (free()) {
+          @if (group(); as together) {
+            <button
+              class="button"
+              type="button"
+              (click)="together.host ? gathering.set(true) : regrouped.emit()"
+            >
+              <app-icon name="group" />Retour au salon
+            </button>
+            <button
+              class="button button-quiet"
+              type="button"
+              (click)="parted.emit()"
+            >
+              <app-icon name="exit" />Quitter le groupe
+            </button>
+          } @else if (free()) {
             <button
               class="button button-quiet"
               type="button"
@@ -131,15 +177,20 @@ const HELP: Readonly<Record<Device, { title: string; lines: Lines }>> = {
             </a>
           }
         </div>
-        <section class="card">
-          <h2>{{ help().title }}</h2>
-          <dl>
-            @for (line of help().lines; track line[0]) {
-              <dt>{{ line[0] }}</dt>
-              <dd>{{ line[1] }}</dd>
-            }
-          </dl>
-        </section>
+        <div class="side">
+          @if (group(); as together) {
+            <app-group-card class="card" [group]="together" />
+          }
+          <section class="card" [class.spare]="group()">
+            <h2>{{ help().title }}</h2>
+            <dl>
+              @for (line of help().lines; track line[0]) {
+                <dt>{{ line[0] }}</dt>
+                <dd>{{ line[1] }}</dd>
+              }
+            </dl>
+          </section>
+        </div>
       </div>
     }
   `,
@@ -169,12 +220,29 @@ export class PauseMenuComponent {
   readonly crowd = input(0);
   /** On peut envoyer une capture commentée */
   readonly noting = input(false);
+  /** En ligne : le groupe avec qui l'on joue */
+  readonly group = input<Group | null>(null);
   readonly settings = input.required<Settings>();
   readonly changed = output<Settings>();
   readonly resumed = output<void>();
   readonly crowded = output<void>();
   readonly captured = output<void>();
   readonly quitted = output<void>();
+  /** Retour au salon : pour tous quand c'est l'hôte, seul sinon */
+  readonly regrouped = output<void>();
+  readonly parted = output<void>();
+  /** L'hôte confirme : il arrête aussi la partie des autres */
+  protected readonly gathering = signal(false);
+  protected readonly warning = computed(() => {
+    const others =
+      this.group()
+        ?.players.slice(1)
+        .filter(({ playing }) => playing)
+        .map(({ name }) => name) ?? [];
+    const last = others.pop();
+    const all = others.length ? `${others.join(", ")} et ${last}` : last;
+    return `La partie s’arrête${all ? ` aussi pour ${all}` : ""}. Son score ne sera pas gardé. Le groupe et le code restent.`;
+  });
   /** Les réglages remplacent le menu */
   protected readonly tuning = signal(false);
   protected readonly help = computed(() => HELP[this.hud().device]);
@@ -243,13 +311,14 @@ export class PauseMenuComponent {
   private readonly first = viewChild<ElementRef<HTMLButtonElement>>("first");
 
   constructor() {
-    // (à l'ouverture, et au retour des réglages)
+    // (à l'ouverture, au retour des réglages, et sur « Continuer »)
     effect(() => this.first()?.nativeElement.focus());
   }
 
   protected escape() {
-    if (this.tuning()) {
+    if (this.tuning() || this.gathering()) {
       this.tuning.set(false);
+      this.gathering.set(false);
     } else {
       this.resumed.emit();
     }

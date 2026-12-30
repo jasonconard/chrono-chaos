@@ -290,7 +290,7 @@ export class ArcadeComponent {
     online.choose(true);
     inject(DestroyRef).onDestroy(() => online.choose(false));
     effect(() => {
-      if (online.lobby().step === "ready") {
+      if (online.ready()) {
         const queryParams = { mode: "en-ligne" };
         void this.router.navigate(["/jeu"], { queryParams });
       }

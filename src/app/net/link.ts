@@ -6,8 +6,7 @@ export interface LinkInfo {
 }
 
 /**
- * Une liaison avec un autre joueur, quel que soit ce qui la porte : WebRTC, ou la
- * mémoire dans les tests. Ce qui arrive sans que personne n'écoute est gardé, pour
+ * Une liaison avec un autre joueur, quel que soit ce qui la porte. Ce qui arrive sans que personne n'écoute est gardé, pour
  * passer du salon à la partie sans rien perdre.
  */
 export abstract class Link {
@@ -37,11 +36,7 @@ export abstract class Link {
   }
 
   /** `sure` : dans l'ordre et sans perte ; sinon au plus vite, tant pis si perdu */
-  send(sure: boolean, message: readonly unknown[]): void {
-    if (!this.ended) {
-      this.post(sure, JSON.stringify(message));
-    }
-  }
+  abstract send(sure: boolean, message: readonly unknown[]): void;
 
   close(): void {
     if (!this.ended) {
@@ -51,17 +46,10 @@ export abstract class Link {
   }
 
   abstract info(): Promise<LinkInfo>;
-  protected abstract post(sure: boolean, text: string): void;
   protected abstract shut(): void;
 
-  protected receive(text: unknown): void {
-    let message: unknown = null;
-    try {
-      message = typeof text === "string" ? JSON.parse(text) : null;
-    } catch {
-      // (abîmé : ignoré)
-    }
-    if (!Array.isArray(message) || this.ended) {
+  protected hear(message: readonly unknown[]): void {
+    if (this.ended) {
       return;
     }
     if (this.onMessage) {
@@ -75,6 +63,29 @@ export abstract class Link {
     if (!this.ended) {
       this.ended = true;
       this.onClose?.();
+    }
+  }
+}
+
+/** Une liaison qui transporte du texte : WebRTC, ou la mémoire dans les tests */
+export abstract class WireLink extends Link {
+  send(sure: boolean, message: readonly unknown[]): void {
+    if (!this.closed) {
+      this.post(sure, JSON.stringify(message));
+    }
+  }
+
+  protected abstract post(sure: boolean, text: string): void;
+
+  protected receive(text: unknown): void {
+    let message: unknown = null;
+    try {
+      message = typeof text === "string" ? JSON.parse(text) : null;
+    } catch {
+      // (abîmé : ignoré)
+    }
+    if (Array.isArray(message)) {
+      this.hear(message);
     }
   }
 }

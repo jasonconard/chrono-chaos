@@ -58,6 +58,8 @@ export interface Party {
   /** La carte créée où l'on joue, la même chez tous ; nulle sur une officielle */
   readonly parcel: Parcel | null;
   join(world: World): Play;
+  /** On en sort, commencée ou non : l'hôte y met fin pour tous, un invité part seul */
+  leave(): void;
 }
 
 /** Un état sur deux pas : 30 par seconde */

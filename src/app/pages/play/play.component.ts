@@ -11,6 +11,7 @@ import {
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
@@ -167,6 +168,16 @@ export class PlayComponent {
   protected readonly thanked = signal(false);
   /** Banc d'essai : personnages ajoutés */
   protected readonly crowd = signal(0);
+  /** Le groupe en ligne avec qui l'on joue ; nul en solo, ou s'il s'est terminé */
+  protected readonly group = computed(() => {
+    const lobby = this.online.lobby();
+    return this.mode() === "en-ligne" && lobby.step === "lobby" ? lobby : null;
+  });
+  /** Ma place dans la partie en ligne */
+  private party: Party | null = null;
+  /** Change à chaque partie ouverte ici : un chargement dépassé s'arrête */
+  private opening = 0;
+  private readonly online = inject(OnlineService);
   /** Peut relancer une partie et régler les bots */
   protected readonly host = signal(true);
   private readonly rules = loadRules();
@@ -189,8 +200,9 @@ export class PlayComponent {
   private readonly injector = inject(Injector);
 
   constructor() {
-    const online = inject(OnlineService);
-    const { keeper, router, shelf } = this;
+    const { online, router, shelf } = this;
+    /** La première partie est prise : les suivantes arrivent toutes seules */
+    const begun = signal(false);
     effect(() => {
       const outcome = this.tried();
       this.noted.set(null);
@@ -201,12 +213,26 @@ export class PlayComponent {
     inject(DestroyRef).onDestroy(() => {
       this.left = true;
       this.runtime?.dispose();
+      this.party?.leave();
+    });
+    effect(() => {
+      if (begun() && online.ready()) {
+        untracked(() => this.next());
+      } else if (this.group() && this.hud()?.online === "lost") {
+        // (l'hôte ramène tout le monde, ou a cessé de nous attendre)
+        untracked(() => this.regroup());
+      }
     });
     afterNextRender(async () => {
-      const party = online.take();
-      if (this.mode() === "en-ligne" && !party) {
-        // (page rechargée : la partie n'existe plus)
-        void router.navigate(["/en-ligne"]);
+      if (this.mode() === "en-ligne") {
+        const party = online.take();
+        if (party) {
+          begun.set(true);
+          await this.join(party);
+        } else {
+          // (page rechargée : la partie n'existe plus)
+          this.regroup();
+        }
         return;
       }
       const trial = this.trial();
@@ -214,10 +240,7 @@ export class PlayComponent {
         void router.navigate(["/ligue"]);
         return;
       }
-      this.host.set(party?.host ?? true);
-      const parcel = party?.parcel;
-      // (la carte de l'hôte est déjà dans les siennes)
-      void keeper.look((!party?.host && parcel) || null);
+      void this.keeper.look(null);
       if (this.invented()) {
         await this.start(() => this.invent());
         return;
@@ -229,17 +252,45 @@ export class PlayComponent {
       await this.start(
         () =>
           this.free()?.craft ??
-          (parcel
-            ? openCraft(parcel.key, parcel.plan)
-            : plan
-              ? openCraft(id!, plan)
-              : sample && openCraft(sample, SAMPLES[sample])),
-        party,
-        map && !parcel && this.defi() === "oui"
+          (plan
+            ? openCraft(id!, plan)
+            : sample && openCraft(sample, SAMPLES[sample])),
+        null,
+        map && this.defi() === "oui"
           ? (scoresOf(map)?.rival ?? null)
           : undefined,
       );
     });
+  }
+
+  /** Ouvre une partie du groupe */
+  private join(party: Party) {
+    const { parcel, host } = party;
+    this.party = party;
+    this.host.set(host);
+    // (la carte de l'hôte est déjà dans les siennes)
+    void this.keeper.look(host ? null : parcel);
+    return this.start(
+      () => parcel && openCraft(parcel.key, parcel.plan),
+      party,
+    );
+  }
+
+  /** La suivante : le même groupe, un autre monde */
+  private next() {
+    const party = this.online.take()!;
+    this.party?.leave();
+    this.clear(() => void this.join(party));
+  }
+
+  /** Au salon ; quand l'hôte y va, la partie s'arrête pour tous */
+  protected regroup() {
+    void this.router.navigate(["/en-ligne"], { replaceUrl: true });
+  }
+
+  protected part() {
+    this.online.leave();
+    void this.router.navigate(["/"]);
   }
 
   /** Garde ce score avec la carte, s'il est le meilleur qu'on y ait fait */
@@ -282,9 +333,12 @@ export class PlayComponent {
     if (this.left) {
       return;
     }
+    const opening = ++this.opening;
+    // (la page a pu être quittée pendant le chargement, ou une autre partie l'ouvrir)
+    const late = () => this.left || opening !== this.opening;
     try {
       const craft = await open();
-      if (this.left) {
+      if (late()) {
         return;
       }
       if (this.carte() !== undefined && !craft?.plan.spawns.length) {
@@ -320,13 +374,16 @@ export class PlayComponent {
           this.stats.set(stats);
           this.link.set(link);
         },
-        onHud: (hud) => this.hud.set(hud),
+        onHud: (hud) => {
+          if (!late()) {
+            this.hud.set(hud);
+          }
+        },
         onStick: (view) => this.touchPad().moveStick(view),
         onRadar: (blips) => this.radar()?.draw(blips),
         onPress: (button, on) => this.touchPad().press(button, on),
       });
-      // (la page a pu être quittée pendant le chargement)
-      if (this.left) {
+      if (late()) {
         runtime.dispose();
         return;
       }
@@ -338,7 +395,9 @@ export class PlayComponent {
       }
     } catch (error) {
       console.error(error);
-      this.state.set("failed");
+      if (!late()) {
+        this.state.set("failed");
+      }
     }
   }
 
@@ -400,19 +459,23 @@ export class PlayComponent {
   }
 
   protected again() {
-    if (!this.invented()) {
+    if (this.invented()) {
+      this.clear(() => void this.start(() => this.invent()));
+    } else if (!this.party || this.online.replay()) {
       this.runtime?.restart();
-      return;
     }
+  }
+
+  /** Range la partie finie, et ouvre la suivante sur une toile neuve */
+  private clear(then: () => void) {
+    this.opening++;
     this.runtime?.dispose();
     this.runtime = null;
     this.hud.set(null);
     this.craft.set(null);
     this.state.set("loading");
     this.round.update((count) => count + 1);
-    afterNextRender(() => void this.start(() => this.invent()), {
-      injector: this.injector,
-    });
+    afterNextRender(then, { injector: this.injector });
   }
 
   protected addCrowd() {
