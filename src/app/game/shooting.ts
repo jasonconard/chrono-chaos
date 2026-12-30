@@ -306,6 +306,7 @@ export class Shooting {
   private notch = 0;
   private grounded = true;
   private stance: Mode = "stand";
+  private bounding = false;
   private readonly rolling = new Set<Fighter>();
 
   private constructor(
@@ -802,6 +803,11 @@ export class Shooting {
         this.rolling.delete(who);
       }
     }
+    // (déjà en l'air : le second appui, par-dessus un obstacle, s'entend comme un saut)
+    if (me.body.bounding && !this.bounding && !this.grounded) {
+      this.sounds.play("jump");
+    }
+    this.bounding = me.body.bounding;
     if (by.grounded !== this.grounded) {
       this.grounded = by.grounded;
       // (dans l'eau, le plouf suffit ; au fond d'un lac, plus rien)

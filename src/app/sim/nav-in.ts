@@ -1,5 +1,7 @@
 import { createWorks } from "./movers";
+import { highest } from "./ledge";
 import { Nav } from "./nav";
+import { jumpIn } from "./player";
 import type { PaneSpot } from "./glass";
 import type { Block, Room } from "./room";
 import { type Guard, waysOf } from "./ways";
@@ -22,8 +24,12 @@ const EDGE = 0.05;
 
 /** Les chemins de cette arène, mécanismes compris ; `works` : ceux de la partie en cours */
 export const navIn = (
-  { blocks, leap, home, panes = [], works: spec }: Room,
+  { blocks, leap, home, panes = [], works: spec, gravity }: Room,
   works: Works | null = createWorks(spec),
   wards: readonly Guard[] = [],
 ): Nav =>
-  new Nav([...blocks, ...barred(panes)], leap, home, waysOf(works), wards);
+  new Nav(
+    [...blocks, ...barred(panes)],
+    ...([leap, home, waysOf(works), wards] as const),
+    highest(jumpIn({ gravity })),
+  );

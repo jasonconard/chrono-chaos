@@ -17,7 +17,9 @@ export function shove(
   dy: number,
   dz: number,
 ): void {
-  if (remote || body.stance.mode === "vault") {
+  // (par-dessus une rambarde, rien ne l'arrête ; agrippé, il lâche)
+  const { mode, vault } = body.stance;
+  if (remote || (mode === "vault" && !vault?.up)) {
     return;
   }
   const push = PUSH.near + (PUSH.edge - PUSH.near) * k;
@@ -30,4 +32,5 @@ export function shove(
   // (soufflé, on ne saute pas en l'air)
   body.airTime = Infinity;
   body.flung = true;
+  body.bounding = false;
 }

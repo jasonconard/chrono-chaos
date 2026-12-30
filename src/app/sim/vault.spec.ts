@@ -121,6 +121,77 @@ describe("chevaucher", () => {
   });
 });
 
+describe("rappuyer en chevauchant", () => {
+  /** Appuie au départ, puis aux pas donnés : où il retombe, et en combien de bonds */
+  function bound(
+    blocks: readonly Block[],
+    again: readonly number[],
+    { y = 0, ...over }: Partial<MoveInput> & { y?: number } = {},
+  ) {
+    const p = createPlayer({ x: 0, y, z: -1.4, yaw: 0 });
+    let [bounds, before, peak] = [0, false, 0];
+    for (let i = 0; i < 120; i++) {
+      const jump = i === 0 || again.includes(i);
+      stepPlayer(p, input({ moveY: 1, ...over, jump }), blocks, DT);
+      bounds += p.bounding && !before ? 1 : 0;
+      before = p.bounding;
+      peak = Math.max(peak, p.y);
+      if (i > 45 && p.grounded) {
+        break;
+      }
+    }
+    return { p, bounds, peak };
+  }
+  const land = [ground, rail];
+
+  it("projette plus loin, un peu plus haut", () => {
+    const far = bound(land, [20]);
+    expect(far.bounds).toBe(1);
+    expect(far.p.z).toBeLessThan(-6);
+    expect(far.p.z).toBeGreaterThan(-9);
+    expect(far.peak).toBeGreaterThan(1.3);
+    expect(far.p.y).toBeCloseTo(0);
+  });
+
+  it("ne change rien sans second appui, ni s'il vient trop tôt ou trop tard", () => {
+    expect(bound(land, []).bounds).toBe(0);
+    expect(bound(land, [3]).bounds).toBe(0);
+    expect(bound(land, [60]).bounds).toBe(0);
+  });
+
+  it("compte encore juste après le passage", () => {
+    expect(bound(land, [41]).bounds).toBe(1);
+  });
+
+  it("ne sert qu'une fois par passage", () => {
+    expect(bound(land, [15, 20, 25, 30, 35, 40, 45, 50]).bounds).toBe(1);
+  });
+
+  it("attend que la tête soit sortie de la fenêtre", () => {
+    const blocks = [ground, ...pane()];
+    const { p, bounds } = bound(blocks, [20]);
+    expect(bounds).toBe(1);
+    expect(p.z).toBeLessThan(-5);
+    expect(Math.abs(p.x)).toBeLessThan(0.1);
+  });
+
+  it("va là où l'on pousse, jamais en arrière", () => {
+    expect(bound(land, [20], { moveX: 0.5 }).p.x).toBeGreaterThan(1);
+    expect(bound(land, [20], { moveX: 0, moveY: 0 }).p.z).toBeLessThan(-4);
+  });
+
+  it("du haut d'un balcon, porte nettement plus loin", () => {
+    const deck: Block = { look: "plank", min: [-3, 2.8, -2.2], max: [3, 3, 2] };
+    const guard: Block = { ...rail, min: [-3, 3, -2.2], max: [3, 3.85, -2] };
+    const blocks = [ground, deck, guard];
+    const [near, far] = [[], [20]].map((again) =>
+      bound(blocks, again, { y: 3 }),
+    );
+    expect(near!.p.z - far!.p.z).toBeGreaterThan(2);
+    expect(far!.p.y).toBeCloseTo(0);
+  });
+});
+
 describe("les bots", () => {
   const wall = (a: number, b: number): Block => ({
     ...{ look: "wall", min: [a, 0, -2.35], max: [b, 4, -2] },

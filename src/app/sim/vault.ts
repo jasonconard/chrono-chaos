@@ -11,6 +11,8 @@ export interface Vault {
   readonly z: number;
   /** Hauteur à franchir au-dessus des pieds (m) */
   readonly rise: number;
+  /** Un rebord : on se hisse dessus et l'on y reste (ledge.ts) */
+  readonly up?: true;
 }
 
 export const VAULT = {
@@ -28,6 +30,12 @@ export const VAULT = {
   beyond: 0.5,
   /** Vitesse en repartant (m/s) */
   exit: 3,
+  /**
+   * Un second appui projette plus loin : vers l'avant et vers le haut (m/s). Il compte de
+   * `deaf` après le départ à `late` après la fin (s) ; on part au plus tôt à cette part du
+   * passage, les pieds encore sur l'obstacle
+   */
+  ...{ bound: 8, lift: 5, deaf: 0.1, late: 0.18, push: 0.7 },
 } as const;
 
 interface Point {

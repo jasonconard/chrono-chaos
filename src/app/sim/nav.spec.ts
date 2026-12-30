@@ -1,5 +1,6 @@
 import { Nav } from "./nav";
 import { Block, ROOM } from "./room";
+import { NO_WAYS } from "./ways";
 
 const nav = new Nav(ROOM.blocks);
 const path = (from: [number, number], to: [number, number]) => {
@@ -30,7 +31,7 @@ describe("Nav", () => {
   });
 
   it("monte sur la plateforme par la rampe, sans mur à franchir", () => {
-    const { found, out } = path([0, 0], [8, -8]);
+    const { found, out } = path([10, 3], [8, -8]);
     expect(found).toBe(true);
     for (let i = 1; i < out.length; i++) {
       const rise = nav.height(out[i]!) - nav.height(out[i - 1]!);
@@ -50,6 +51,34 @@ describe("Nav", () => {
   it("voit une ligne droite libre, et le mur qui la coupe", () => {
     expect(nav.straight(-2, 0, 0, 2, 0)).toBe(true);
     expect(nav.straight(-2, 0, 2, -2, 7)).toBe(false);
+  });
+});
+
+describe("Nav, au pied d'un talisman", () => {
+  /** Une caisse trop haute à enjamber, un talisman dessus */
+  const floor: Block = { look: "crate", min: [-5, -1, -5], max: [5, 0, 5] };
+  const crate: Block = { look: "crate", min: [-1, 0, -1], max: [1, 1.6, 1] };
+  const [ground, top] = [
+    { x: -4, y: 0, z: 0 },
+    { x: 0, y: 1.6, z: 0 },
+  ];
+  let lit = true;
+  const ward = { min: [-1, 1.6, -1], max: [1, 4, 1], shut: () => lit } as const;
+  const guarded = new Nav([floor, crate], undefined, undefined, NO_WAYS, [
+    ward,
+  ]);
+
+  it("un yōkai ne s'y hisse pas tant qu'il brûle, et y monte une fois éteint", () => {
+    guarded.spirit = true;
+    expect(guarded.path(ground, top, [])).toBe(false);
+    lit = false;
+    expect(guarded.path(ground, top, [])).toBe(true);
+    lit = true;
+  });
+
+  it("un joueur et un bot ordinaire s'en moquent", () => {
+    guarded.spirit = false;
+    expect(guarded.path(ground, top, [])).toBe(true);
   });
 });
 

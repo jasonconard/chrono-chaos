@@ -1,14 +1,17 @@
-import { BODY, Body, cramped, moveBody } from "./collide";
+import { BODY, Body, cramped, moveBody, upright } from "./collide";
+import type { Holds } from "./ledge";
 import type { Block, Spot } from "./room";
 import {
   STANCE,
   Stance,
   createStance,
   standUp,
+  startLedge,
   startVault,
   stepStance,
   stepVault,
 } from "./stance";
+import { VAULT } from "./vault";
 
 /** Un déplacement demandé : clavier, doigt, manette, réseau ou bot */
 export interface MoveInput {
@@ -26,6 +29,8 @@ export interface MoveInput {
   fire?: boolean;
   /** Roulade vers sa droite (1) ou sa gauche (-1) : les bots seulement */
   roll?: -1 | 0 | 1;
+  /** Il veut monter dessus, pas passer par-dessus : les bots seulement */
+  hoist?: boolean;
 }
 
 export interface Player extends Body {
@@ -37,6 +42,11 @@ export interface Player extends Body {
   airTime: number;
   jumpAge: number;
   readonly stance: Stance;
+  /** Il a rappuyé en chevauchant ; et le temps qu'il lui reste pour le faire (s) */
+  keen: boolean;
+  spring: number;
+  /** Projeté par ce second appui, jusqu'au sol : il garde son élan */
+  bounding: boolean;
   /** Emporté par une explosion, jusqu'au sol (shove.ts) */
   flung: boolean;
   /** Lancé par un tremplin : il suit son vol, sans se diriger (pads.ts) */
@@ -64,6 +74,8 @@ export const MOVE = {
   airAccel: 20,
   /** Soufflé, il se dirige à peine */
   flungAccel: 5,
+  /** Projeté par-dessus un obstacle, il se dirige sans perdre son élan */
+  boundAccel: 6,
   gravity: 20,
   /** 1,05 m de haut */
   jump: Math.sqrt(2 * 20 * 1.05),
@@ -77,9 +89,14 @@ export const MOVE = {
 export const heftIn = ({ gravity }: { readonly gravity?: number }): number =>
   (gravity ?? MOVE.gravity) / MOVE.gravity;
 
+/** La hauteur d'un saut ici (m) */
+export const jumpIn = ({ gravity }: { readonly gravity?: number }): number =>
+  MOVE.jump ** 2 / (2 * (gravity ?? MOVE.gravity));
+
 export const createPlayer = ({ x, y, z, yaw }: Spot): Player => ({
   ...{ x, y, z, yaw, vx: 0, vy: 0, vz: 0, pitch: 0 },
   ...{ grounded: true, eyeLag: 0, airTime: 0, jumpAge: Infinity },
+  ...{ keen: false, spring: 0, bounding: false },
   ...{ flung: false, thrown: false, pad: -1 },
   pace: 1,
   ...{ wet: false, aloft: false, wakeX: 0, wakeZ: 0 },
@@ -113,11 +130,13 @@ export function stepPlayer(
   blocks: readonly Block[],
   dt: number,
   gravity: number = MOVE.gravity,
+  /** Où l'on peut s'agripper ; sans lui, partout où la place le permet */
+  known: Holds | null = null,
 ): void {
   p.yaw = input.yaw;
   p.pitch = clampPitch(input.pitch);
   if (p.stance.mode === "vault") {
-    stepVault(p, dt);
+    cross(p, input, blocks, dt);
     p.eyeLag *= Math.exp(-14 * dt);
     return;
   }
@@ -130,21 +149,30 @@ export function stepPlayer(
   // (dans une gaine, on ne saute pas)
   p.jumpAge = input.jump && !p.stance.pinned ? 0 : p.jumpAge + dt;
   p.airTime = p.grounded ? 0 : p.airTime + dt;
-  if (p.jumpAge <= MOVE.buffer && p.airTime <= MOVE.coyote) {
+  p.spring = Math.max(0, p.spring - dt);
+  if (p.jumpAge === 0 && p.spring > 0) {
+    bound(p, input);
+  } else if (p.jumpAge <= MOVE.buffer && p.airTime <= MOVE.coyote) {
     p.jumpAge = p.airTime = Infinity;
-    if (vaults(p, input, blocks)) {
+    if (!input.hoist && vaults(p, input, blocks)) {
+      p.keen = false;
       stepVault(p, dt);
       return;
     }
     p.vy = MOVE.jump;
     p.grounded = false;
     standUp(p.stance);
+  } else if (p.jumpAge <= MOVE.buffer && grips(p, input, blocks, known)) {
+    p.jumpAge = Infinity;
+    stepVault(p, dt);
+    return;
   }
   if (!p.grounded) {
     p.vy -= gravity * dt;
   }
 
   p.flung &&= !p.grounded;
+  p.bounding &&= !p.grounded;
   const speed = Math.hypot(p.vx, p.vz);
   const climbed = moveBody(p, blocks, dt);
   if (p.thrown) {
@@ -175,22 +203,77 @@ function duck(p: Player, blocks: readonly Block[]): void {
   p.height = small ? BODY.low : BODY.height;
 }
 
-/** Vers où il va ; immobile, là où il regarde */
-function vaults(
-  p: Player,
-  { moveX, moveY, yaw }: MoveInput,
-  blocks: readonly Block[],
-): boolean {
-  const still = Math.hypot(moveX, moveY) < 0.3;
-  const [right, front] = still ? [0, 1] : [moveX, moveY];
+/** Vers où il va ; immobile, là où il regarde. Longueur 1, ou presque */
+function wayOf({ moveX, moveY, yaw }: MoveInput): readonly [number, number] {
+  const far = Math.hypot(moveX, moveY);
+  const [right, front] = far < 0.3 ? [0, 1] : [moveX / far, moveY / far];
   const sin = Math.sin(yaw);
   const cos = Math.cos(yaw);
-  return startVault(
-    p,
-    right * cos - front * sin,
-    -right * sin - front * cos,
-    blocks,
-  );
+  return [right * cos - front * sin, -right * sin - front * cos];
+}
+
+const vaults = (
+  p: Player,
+  input: MoveInput,
+  blocks: readonly Block[],
+): boolean => startVault(p, ...wayOf(input), blocks);
+
+/** En l'air, un nouvel appui face à un rebord : il s'y agrippe, s'il ne s'en éloigne pas */
+function grips(
+  p: Player,
+  input: MoveInput,
+  blocks: readonly Block[],
+  known: Holds | null,
+): boolean {
+  if (p.grounded || p.flung || p.thrown) {
+    return false;
+  }
+  const { yaw } = input;
+  const [x, z] = [-Math.sin(yaw), -Math.cos(yaw)];
+  const [goX, goZ] = wayOf(input);
+  return goX * x + goZ * z > -0.1 && startLedge(p, x, z, blocks, known);
+}
+
+/** Il passe l'obstacle ; un second appui le projette plus loin, une fois la tête libre */
+function cross(
+  p: Player,
+  input: MoveInput,
+  blocks: readonly Block[],
+  dt: number,
+): void {
+  const { stance } = p;
+  const rail = !stance.vault?.up;
+  p.keen ||= rail && input.jump && stance.slid > VAULT.deaf;
+  // (en se hissant, l'appui attend d'être debout)
+  p.jumpAge = input.jump && !rail ? 0 : p.jumpAge + dt;
+  const over = stepVault(p, dt);
+  if (!rail) {
+    return;
+  }
+  const off = stance.slid >= VAULT.time * VAULT.push && upright(p, blocks);
+  if (p.keen && (over || off)) {
+    bound(p, input);
+  } else if (over) {
+    p.spring = VAULT.late;
+  }
+}
+
+/** Il pousse sur l'obstacle, vers là où il va si ce n'est pas en arrière */
+function bound(p: Player, input: MoveInput): void {
+  const speed = Math.hypot(p.vx, p.vz) || 1;
+  let [x, z] = [p.vx / speed, p.vz / speed];
+  const [goX, goZ] = wayOf(input);
+  if (goX * x + goZ * z > 0.5) {
+    [x, z] = [goX, goZ];
+  }
+  standUp(p.stance);
+  p.vx = x * VAULT.bound;
+  p.vz = z * VAULT.bound;
+  p.vy = VAULT.lift;
+  p.grounded = p.keen = false;
+  p.bounding = true;
+  p.spring = 0;
+  p.jumpAge = p.airTime = Infinity;
 }
 
 /** Rapproche la vitesse de celle demandée, moins vite en l'air */
@@ -220,7 +303,9 @@ function steer(p: Player, input: MoveInput, dt: number): void {
     ? MOVE.accel
     : p.flung
       ? MOVE.flungAccel
-      : MOVE.airAccel;
+      : p.bounding
+        ? MOVE.boundAccel
+        : MOVE.airAccel;
   const change = accel * dt;
   const t = gap <= change ? 1 : change / gap;
   p.vx += dx * t;

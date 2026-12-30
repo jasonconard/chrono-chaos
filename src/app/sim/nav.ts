@@ -1,4 +1,5 @@
 import { BODY, surfaceAt } from "./collide";
+import { type Holds, findLedge, highest } from "./ledge";
 import type { Block } from "./room";
 import { findVault } from "./vault";
 import { type Guard, type Link, NO_WAYS, type Ways } from "./ways";
@@ -9,6 +10,14 @@ const CELL = 0.5;
 const CLEAR = BODY.radius + 0.06;
 /** Chevaucher prend un peu plus de temps que marcher (m de détour) */
 const EFFORT = 1.2;
+/** Se hisser aussi, et plus qu'un escalier : seulement si cela évite un détour (m) */
+const HOIST = 4;
+/** Un saut ordinaire (m) */
+const JUMP = 1.05;
+/** Du milieu d'une case au bord où sauter, au plus (m) */
+const BRINK = 1;
+/** Et tout ce qui peut le gêner pour s'y hisser (m) */
+const ARM = 1.8;
 const WAYS = [
   ...([
     [1, 0],
@@ -38,7 +47,7 @@ interface Point {
  * peut avoir plusieurs sols (un étage au-dessus d'une pièce) : une case par sol,
  * rangées étage par étage. Rien à dessiner à la main quand l'arène change.
  */
-export class Nav {
+export class Nav implements Holds {
   private readonly x0: number;
   private readonly z0: number;
   private readonly w: number;
@@ -53,6 +62,10 @@ export class Nav {
   private readonly cells: readonly number[];
   /** Les passages par une fenêtre ou une rambarde : d'une case à une autre */
   private readonly vaults = new Map<number, number[]>();
+  /** Les rebords où se hisser : d'une case à celle du dessus */
+  private readonly climbs = new Map<number, number[]>();
+  /** Et la descente : au pied du rebord, il n'y a pas toujours de case voisine */
+  private readonly drops = new Map<number, number[]>();
   /** Les mécanismes : passages, portes en travers, et endroits à éviter, par case */
   private readonly links = new Map<number, { to: number; link: Link }[]>();
   private readonly guards = new Map<number, Guard>();
@@ -74,6 +87,8 @@ export class Nav {
     private readonly home?: (x: number, y: number, z: number) => boolean,
     ways: Ways = NO_WAYS,
     wards: readonly Guard[] = [],
+    /** Le rebord le plus haut où se hisser, du sol (m) */
+    readonly high = highest(JUMP),
   ) {
     // (ce qui bouge n'est ni un sol ni un mur : ce sont des passages)
     const blocks = all.filter(({ edge, sweep }) => edge !== "beyond" && !sweep);
@@ -104,7 +119,7 @@ export class Nav {
     this.rank = new Float32Array(count);
     this.from = new Int32Array(count);
     this.join(ways);
-    this.cells = this.keepReachable(blocks);
+    this.cells = this.keepReachable(blocks, around);
     this.linkVaults(around);
     this.hang(wards, this.wards);
   }
@@ -138,7 +153,35 @@ export class Nav {
 
   /** Pour aller de l'une à l'autre, il faut chevaucher un obstacle */
   leaps(from: number, to: number): boolean {
-    return this.vaults.get(from)?.includes(to) ?? false;
+    return (
+      (this.vaults.get(from)?.includes(to) ?? false) || this.hoists(from, to)
+    );
+  }
+
+  /** Il faut se hisser de l'une à l'autre */
+  hoists(from: number, to: number): boolean {
+    return this.climbs.get(from)?.includes(to) ?? false;
+  }
+
+  /** Les cases où l'on se hisse d'ici */
+  above(cell: number): readonly number[] {
+    return this.climbs.get(cell) ?? [];
+  }
+
+  /** Un ennemi sait venir ici, à cette hauteur : on peut s'y agripper */
+  holds(x: number, y: number, z: number): boolean {
+    const { heights, size } = this;
+    for (let dj = -1; dj <= 1; dj++) {
+      for (let di = -1; di <= 1; di++) {
+        const column = this.column(x + di * CELL, z + dj * CELL);
+        for (let c = column; c >= 0 && c < heights.length; c += size) {
+          if (Math.abs(heights[c]! - y) < 0.05) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
   }
 
   /** Pour aller de l'une à l'autre, il faut prendre ce mécanisme ; nul sinon */
@@ -201,6 +244,16 @@ export class Nav {
           visit(next, this.gap(cell, next) + EFFORT);
         }
       });
+      this.climbs.get(cell)?.forEach((next) => {
+        if (!this.repels(next)) {
+          visit(next, this.gap(cell, next) + HOIST);
+        }
+      });
+      this.drops.get(cell)?.forEach((next) => {
+        if (!this.repels(next)) {
+          visit(next, this.gap(cell, next) + EFFORT);
+        }
+      });
     }
     return false;
   }
@@ -221,6 +274,8 @@ export class Nav {
       this.eachNext(cell, visit);
       this.links.get(cell)?.forEach(({ to }) => visit(to));
       this.vaults.get(cell)?.forEach(visit);
+      this.climbs.get(cell)?.forEach(visit);
+      this.drops.get(cell)?.forEach(visit);
     }
     return seen;
   }
@@ -232,9 +287,14 @@ export class Nav {
 
   /**
    * Depuis (ax, ay, az), on peut marcher tout droit, sans mur, marche haute ni vide, ni
-   * passer sur un téléporteur
+   * passer sur un téléporteur ; `by` : la hauteur où l'on doit arriver, à une marche près
    */
-  straight(ax: number, ay: number, az: number, bx: number, bz: number) {
+  straight(
+    ...[ax, ay, az, bx, bz, by = NaN]: [
+      ...[ax: number, ay: number, az: number, bx: number, bz: number],
+      by?: number,
+    ]
+  ): boolean {
     const steps = Math.ceil(Math.hypot(bx - ax, bz - az) / (CELL / 2));
     let before = this.heightAt(ax, az, ay);
     const [start, end] = [this.padAt(ax, az, ay), this.padAt(bx, bz, ay)];
@@ -252,7 +312,7 @@ export class Nav {
       }
       before = next;
     }
-    return !Number.isNaN(before);
+    return !Number.isNaN(before) && !(Math.abs(before - by) > BODY.stride);
   }
 
   private padAt(x: number, z: number, y: number): number | undefined {
@@ -474,8 +534,57 @@ export class Nav {
     }
   }
 
-  /** Oublie le dessus des murs et tout ce qu'on n'atteint pas à pied */
-  private keepReachable(blocks: readonly Block[]): number[] {
+  /** Les rebords autour de cette case, où il y a une case où se poser */
+  private hoist(cell: number, around: Around): readonly number[] {
+    const p = { x: this.x(cell), y: this.height(cell), z: this.z(cell) };
+    const [low, high] = [p.y + BODY.stride, p.y + this.high + 1e-3];
+    const near = around(p.x, p.z).filter(
+      ({ min, max }) =>
+        max[1] > low &&
+        p.x > min[0] - ARM &&
+        p.x < max[0] + ARM &&
+        p.z > min[2] - ARM &&
+        p.z < max[2] + ARM,
+    );
+    const found: number[] = [];
+    if (!near.some(({ max }) => max[1] <= high)) {
+      return found;
+    }
+    for (const [dx, dz] of WAYS) {
+      const up = findLedge(p, dx, dz, near, BODY.stride, this.high, BRINK);
+      const next = up ? this.level(up.x, p.y + up.rise, up.z, dx, dz) : -1;
+      if (next >= 0) {
+        found.push(next);
+      }
+    }
+    return found;
+  }
+
+  /** La case de cette hauteur, là ou juste derrière, sans changer de rangée */
+  private level(
+    x: number,
+    y: number,
+    z: number,
+    dx: number,
+    dz: number,
+  ): number {
+    const { heights, size } = this;
+    for (const far of [0, 1]) {
+      const column = this.column(x + dx * far * CELL, z + dz * far * CELL);
+      for (let c = column; c >= 0 && c < heights.length; c += size) {
+        if (Math.abs(heights[c]! - y) < 0.02) {
+          return c;
+        }
+      }
+    }
+    return -1;
+  }
+
+  /**
+   * Oublie le dessus des murs et tout ce qu'on n'atteint pas. Rend les cases où l'on va à
+   * pied ; celles où il faut se hisser restent, sans qu'on y aille par hasard
+   */
+  private keepReachable(blocks: readonly Block[], around: Around): number[] {
     const { heights } = this;
     const lowest = heights.reduce(
       (low, y) => (y < low ? y : low),
@@ -508,7 +617,29 @@ export class Nav {
         queue.splice(0, queue.length, ...zone);
       }
     }
+    // (puis tout ce qu'on atteint de là en se hissant)
+    const all = [...queue];
     const keep = new Set(queue);
+    const join = (next: number) => {
+      if (!keep.has(next)) {
+        keep.add(next);
+        all.push(next);
+      }
+    };
+    for (let n = 0; n < all.length; n++) {
+      const cell = all[n]!;
+      const up = this.hoist(cell, around);
+      if (up.length > 0) {
+        this.climbs.set(cell, [...up]);
+        for (const next of up) {
+          this.drops.set(next, [...(this.drops.get(next) ?? []), cell]);
+          join(next);
+        }
+      }
+      if (n >= queue.length) {
+        this.eachNext(cell, join);
+      }
+    }
     heights.forEach((_, cell) => {
       if (!keep.has(cell)) {
         heights[cell] = NaN;

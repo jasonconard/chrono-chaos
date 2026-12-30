@@ -38,6 +38,8 @@ npm start        # http://localhost:4200/
 | Changer d'arme | Molette ou A (Q en QWERTY) | Bouton doré, dès qu'on a deux armes | Y |
 | Sauter | Espace | Saut | A |
 | Chevaucher | Espace, face à une rambarde ou une fenêtre | Saut | A |
+| Se projeter plus loin | Espace, une seconde fois en passant l'obstacle | Saut, une seconde fois | A, une seconde fois |
+| S'agripper et monter | Espace, en l'air face à un rebord | Saut, en l'air | A, en l'air |
 | Ouvrir, fermer une porte | F, tout près | Ouvrir ou Fermer, qui apparaît à gauche du tir | RB (R1) |
 | Se baisser, glisser | C ou Maj gauche | Baissé (à droite) | B |
 | Se couvrir | E ou clic droit | Couvert (à gauche) | Gâchette gauche |

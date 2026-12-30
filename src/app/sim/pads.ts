@@ -55,7 +55,7 @@ export function fling(
   body.vy = vy + (gravity * dt) / 2;
   body.grounded = false;
   body.airTime = Infinity;
-  body.flung = false;
+  body.flung = body.bounding = false;
   body.thrown = true;
 }
 

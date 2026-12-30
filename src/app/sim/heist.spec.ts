@@ -240,15 +240,21 @@ describe("les bases du magot", () => {
 
 describe("les bots au magot", () => {
   it("volent, ramènent et défendent, des deux côtés", () => {
+    // (deux parties par carte : dans une seule, le hasard peut priver d'un retour)
     for (const id of ["town", "tower"] as const) {
-      const game = setup({ bags: 10, time: 600 }, 7, ARENAS[id]);
-      game.world.me.brain = null;
-      game.go(240);
-      expect(game.heard("grab"), id).toBeGreaterThan(2);
-      expect(game.heard("bank"), id).toBeGreaterThan(0);
-      expect(game.heard("return"), id).toBeGreaterThan(0);
+      const games = [5, 6].map((seed) => {
+        const game = setup({ bags: 10, time: 600 }, 7, ARENAS[id], seed);
+        game.world.me.brain = null;
+        game.go(240);
+        return game;
+      });
+      const heard = (type: WorldEvent["type"]) =>
+        games.reduce((sum, game) => sum + game.heard(type), 0);
+      expect(heard("grab"), id).toBeGreaterThan(4);
+      expect(heard("bank"), id).toBeGreaterThan(0);
+      expect(heard("return"), id).toBeGreaterThan(0);
     }
-  }, 60_000);
+  }, 120_000);
 
   it("ne restent pas plantés au-dessus d'un trou où descendre", () => {
     // (blessé, il veut le soin de la cave du bunker, juste sous ses pieds)

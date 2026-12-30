@@ -938,7 +938,7 @@ function act(
   if (!input || !free) {
     order.moveX = order.moveY = 0;
     order.jump = order.fire = order.reload = order.cover = false;
-    order.swap = order.use = false;
+    order.swap = order.use = order.hoist = false;
     order.roll = 0;
     order.yaw = body.yaw;
     order.pitch = body.pitch;
@@ -987,7 +987,9 @@ function act(
   const move = screen
     ? { ...command(), yaw: screen.spot.yaw, pitch: -0.1 }
     : wish;
-  stepPlayer(body, move, world.room.blocks, dt, world.room.gravity);
+  // (seul sur une carte, personne n'a à le rejoindre)
+  const known = world.fighters.length > 1 ? world.nav : null;
+  stepPlayer(body, move, world.room.blocks, dt, world.room.gravity, known);
   holdBack(world.panes, body);
   block(world.doors, body);
   if (fighter.feral && world.wards) {
@@ -1267,6 +1269,10 @@ export function wound(
   }
   if (shaken && !who.human && who.body.stance.mode !== "vault") {
     // (touché, il lâche son abri ou sa roulade)
+    standUp(who.body.stance);
+  }
+  if (dead && who.body.stance.vault?.up) {
+    // (mort, il lâche le rebord)
     standUp(who.body.stance);
   }
   if (dead) {

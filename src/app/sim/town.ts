@@ -36,10 +36,10 @@ const edge = (kind: NonNullable<Block["edge"]>, min: Point, max: Point) =>
 const ground: Block[] = [
   box("sand", [-24, -0.5, -18], [32, 0, 18]),
   // La clôture tout autour, et le désert derrière
-  edge("fence", [-25, 0, -19], [33, 6, -18]),
-  edge("fence", [-25, 0, 18], [33, 6, 19]),
-  edge("fence", [-25, 0, -18], [-24, 6, 18]),
-  edge("fence", [32, 0, -18], [33, 6, 18]),
+  edge("fence", [-25, 0, -19], [33, 16, -18]),
+  edge("fence", [-25, 0, 18], [33, 16, 19]),
+  edge("fence", [-25, 0, -18], [-24, 16, 18]),
+  edge("fence", [32, 0, -18], [33, 16, 18]),
   edge("beyond", [-90, -0.5, -84], [98, 0, -18]),
   edge("beyond", [-90, -0.5, 18], [98, 0, 84]),
   edge("beyond", [-90, -0.5, -18], [-24, 0, 18]),

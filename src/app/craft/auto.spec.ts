@@ -1,4 +1,5 @@
 import { Nav } from "../sim/nav";
+import { navIn } from "../sim/nav-in";
 import { fillPoints } from "./auto";
 import type { Blueprint, Hall, Place } from "./blueprint";
 import { buildRoom } from "./build-room";
@@ -165,26 +166,17 @@ describe("placer les points tout seul", () => {
   });
 
   it("ne met rien dans un recoin d'où l'on ne ressort pas", () => {
-    // (une estrade de comptoirs : on la monte par l'ouest, on en saute à l'est)
-    const step = (x: number, scale: number) => ({
-      ...{ piece: "comptoir", x, z: 2, turn: 90, scale },
+    // (un bâtiment fermé coupe le terrain : un tremplin y envoie, rien n'en ramène)
+    const trap = plan([room(8, 0, 2, 20)], {
+      gadgets: [{ id: 1, kind: "spring", x: 5, z: 10, end: { x: 14, z: 10 } }],
     });
-    const trap = plan([room(0, 0, 14, 4)], {
-      ground: undefined,
-      things: [
-        ...[step(5.5, 0.4), step(5.8, 0.4), step(6.1, 0.4), step(6.45, 0.4)],
-        ...[step(6.9, 0.8), step(7.5, 0.8), step(8, 0.8)],
-        ...[step(8.6, 1), step(9.2, 1)],
-      ],
-    });
-    const { blocks, home } = buildRoom(trap);
-    const nav = new Nav(blocks, undefined, home);
-    const [west, east] = [-5, 5].map((x) => ({ x, y: 0, z: 0 }));
+    const nav = navIn(buildRoom(trap));
+    const [west, east] = [-7, 6].map((x) => ({ x, y: 0, z: 0 }));
     expect(nav.path(west!, east!, [])).toBe(true);
     expect(nav.path(east!, west!, [])).toBe(false);
     const { plan: full } = fillPoints(trap);
     expect(points(full).length).toBeGreaterThan(9);
-    expect(points(full).every(({ x }) => x < 10)).toBe(true);
+    expect(points(full).every(({ x }) => x < 8)).toBe(true);
   });
 
   it("ne trouve rien sur une carte vide, ni sur un sol trop petit", () => {

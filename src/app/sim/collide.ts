@@ -112,6 +112,20 @@ export function cramped({ x, y, z }: Body, blocks: readonly Block[]): boolean {
   });
 }
 
+/** Debout ici, il ne touche ni mur ni linteau ; ce qu'il a sous les pieds ne compte pas */
+export function upright({ x, y, z }: Body, blocks: readonly Block[]): boolean {
+  return !nearby(blocks, x, z).some((block) => {
+    const { min, max } = block;
+    const nx = clamp(x, min[0], max[0]);
+    const nz = clamp(z, min[2], max[2]);
+    return (
+      min[1] < y + BODY.height - EPS &&
+      surfaceAt(block, nx, nz) > y + BODY.step &&
+      Math.hypot(x - nx, z - nz) < BODY.radius - EPS
+    );
+  });
+}
+
 function pushOut(body: Body, block: Block): void {
   const { min, max } = block;
   const nx = clamp(body.x, min[0], max[0]);

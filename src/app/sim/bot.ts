@@ -32,6 +32,7 @@ import { Door, conceals, facesDoor } from "./doors";
 import { type Kettle, scalds, inSteam } from "./kettle";
 import { TRAP, Trap, caught } from "./trap";
 import { TURRET, Turret, manning, turretNear } from "./turret";
+import { findLedge } from "./ledge";
 import { findVault } from "./vault";
 import { depthAt } from "./water";
 import { Weapon, areaOf, flightOf, pullOf } from "./weapon";
@@ -467,6 +468,10 @@ function decide(
     travel(bot, brain, around, dt, out);
   } else if (enemy && brain.hideout) {
     shelter(bot, enemy, brain.hideout, brain, around, dt, out);
+  } else if (enemy && brain.visible && walled(bot, enemy, around.nav)) {
+    // (une lame ne sert à rien d'ici : il fait le tour, ou il grimpe)
+    brain.seen = 0;
+    chase(bot, enemy, brain, around, dt, out);
   } else if (enemy && brain.visible) {
     fight(bot, enemy, brain, around, dt, out);
   } else {
@@ -750,8 +755,7 @@ function shelter(
     const cos = Math.cos(body.yaw);
     out.moveX = ((x * cos - z * sin) / left) * BOT.dash;
     out.moveY = ((-x * sin - z * cos) / left) * BOT.dash;
-    out.jump =
-      leaps(brain, nav) && findVault(body, x, z, around.blocks) !== null;
+    out.jump = hops(body, brain, x, z, around.blocks, nav, out);
   }
 }
 
@@ -1217,7 +1221,31 @@ function remedy(
   return best;
 }
 
-/** La prochaine case est de l'autre côté d'un obstacle à chevaucher */
+/** Il saute : devant l'obstacle à chevaucher, au pied du rebord, puis à portée de main */
+function hops(
+  { x, y, z, yaw, grounded }: Fighter["body"],
+  brain: Brain,
+  dirX: number,
+  dirZ: number,
+  blocks: readonly Block[],
+  nav: Nav,
+  out: PlayerInput,
+): boolean {
+  if (!leaps(brain, nav)) {
+    return false;
+  }
+  const { path, at } = brain;
+  const p = { x, y, z };
+  out.hoist = nav.hoists(path[at - 1]!, path[at]!);
+  if (!out.hoist) {
+    return findVault(p, dirX, dirZ, blocks) !== null;
+  }
+  const [low, high] = grounded ? [BODY.stride, nav.high] : [];
+  const [frontX, frontZ] = [-Math.sin(yaw), -Math.cos(yaw)];
+  return findLedge(p, frontX, frontZ, blocks, low, high) !== null;
+}
+
+/** La prochaine case est de l'autre côté d'un obstacle à chevaucher, ou au-dessus */
 const leaps = ({ path, at }: Brain, nav: Nav): boolean =>
   at > 0 && at < path.length && nav.leaps(path[at - 1]!, path[at]!);
 
@@ -1356,17 +1384,48 @@ function stalk(
   dt: number,
   out: PlayerInput,
 ): void {
-  const { nav, fighters, blocks, waters } = around;
+  const prey = preyOf(bot, around.fighters);
+  if (prey) {
+    chase(bot, prey, brain, around, dt, out);
+  }
+}
+
+/** Une lame en main, et l'adversaire en vue mais hors d'atteinte : perché, ou derrière un muret */
+function walled(
+  { body, weapon }: Fighter,
+  { body: other }: Fighter,
+  nav: Nav,
+): boolean {
+  const { x, y, z } = other;
+  const level = Math.abs(y - body.y) < 1.5;
+  const near = Math.hypot(x - body.x, z - body.z) < BOT.contact;
+  return (
+    weapon.def.melee === true &&
+    !(near && level) &&
+    !nav.straight(body.x, body.y, body.z, x, z, nav.heightAt(x, z, y))
+  );
+}
+
+/** Tout droit si c'est libre, sinon par le chemin, en se hissant s'il le faut */
+function chase(
+  bot: Fighter,
+  prey: Fighter,
+  brain: Brain,
+  around: Surroundings,
+  dt: number,
+  out: PlayerInput,
+): void {
+  const { nav, blocks, waters } = around;
   const { body } = bot;
   const { path } = brain;
-  const prey = preyOf(bot, fighters);
-  if (!prey) {
-    return;
-  }
   const { x, y, z } = prey.body;
   const gap = Math.hypot(x - body.x, z - body.z);
   const level = Math.abs(y - body.y) < 1;
-  if (gap < 9 && level && nav.straight(body.x, body.y, body.z, x, z)) {
+  if (
+    gap < 9 &&
+    level &&
+    nav.straight(body.x, body.y, body.z, x, z, nav.heightAt(x, z, y))
+  ) {
     path.length = 0;
     // (il court en crochets, pour ne pas s'offrir aux tirs)
     const wild = gap > 3 && !bot.feral ? Math.sin(brain.wobble * 4) * 0.5 : 0;
@@ -1425,12 +1484,24 @@ function follow(
   const ahead = brain.careful > 0 ? 0 : 5;
   // (jamais au-delà d'un téléporteur ou d'une plateforme à prendre)
   const link = linkAhead(brain, nav)?.at ?? Infinity;
-  const most = Math.min(path.length - 1, brain.at + ahead, link);
+  // (au bord d'un trou, sa case est déjà celle d'en bas : il lui reste à tomber)
+  const below = nav.heightAt(body.x, body.z, body.y);
+  const brim = body.grounded && body.y - below > 1;
+  let most = brim ? 0 : Math.min(path.length - 1, brain.at + ahead, link);
+  // (ni au-delà d'un obstacle à franchir : l'autre côté peut être à un autre étage)
+  for (let i = Math.max(1, brain.at); i <= most; i++) {
+    if (nav.leaps(path[i - 1]!, path[i]!)) {
+      most = i - 1;
+    }
+  }
   for (let i = most; i > brain.at; i--) {
     if (
       // (jamais par-dessus un trou où il faut tomber)
       !(brain.balked && drops(path, brain.at, i, nav)) &&
-      nav.straight(body.x, body.y, body.z, nav.x(path[i]!), nav.z(path[i]!))
+      nav.straight(
+        ...([body.x, body.y, body.z] as const),
+        ...([nav.x(path[i]!), nav.z(path[i]!), nav.height(path[i]!)] as const),
+      )
     ) {
       brain.at = i;
       break;
@@ -1439,7 +1510,8 @@ function follow(
   const cell = path[brain.at]!;
   let x = nav.x(cell) - body.x;
   let z = nav.z(cell) - body.z;
-  const hole = brain.balked && body.y - nav.height(cell) > 1;
+  const above = body.y - nav.height(cell) > 1;
+  const hole = brain.balked && above;
   if (hole) {
     // (il est plus large que cette case : il avance encore, jusqu'à tomber)
     const last = path[brain.at - 1] ?? cell;
@@ -1447,11 +1519,12 @@ function follow(
     z += (nav.z(cell) - nav.z(last)) * 0.9;
   }
   const far = Math.hypot(x, z);
-  if (!hole && far < 0.3 && brain.at !== link) {
+  // (il n'y est pas tant qu'il n'est pas tombé)
+  if (!above && far < 0.3 && brain.at !== link) {
     brain.at++;
   }
   // Une fenêtre ou une rambarde sur son chemin : il la chevauche
-  out.jump = leaps(brain, nav) && findVault(body, x, z, blocks) !== null;
+  out.jump = hops(body, brain, x, z, blocks, nav, out);
   const left = turnTo(body.yaw, Math.atan2(-x, -z), dt, out);
   out.pitch += clamp(-body.pitch, 2 * dt);
   // (il ralentit pour tourner)
