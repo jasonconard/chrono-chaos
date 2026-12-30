@@ -6,7 +6,7 @@ Ce qui reste à faire ou à essayer. Ce qui est terminé passe dans [l'historiqu
 
 | Sujet | Détail |
 | --- | --- |
-| Horde à Karaoké-chō | Elle ne vient qu'à la Villa Sépulcre. L'ouvrir ici demande des entrées pour les morts-vivants |
+| Horde des yōkai, à Karaoké-chō | Cadrage rédigé le 30 décembre 2026, à valider ([plan](docs/plans/2026-12-30-horde-yokai.md)) |
 | Visite en VR, étape 2 | Après l'essai sur le Quest 3 ([cadrage](docs/plans/2026-12-28-visite-vr.md)) |
 | Mode Histoire | À cadrer, sans date |
 | Plus de quatre joueurs | Sans date. Limite dans `PLAYERS` (`src/app/net/config.ts`) et `GUESTS` (`tools/worker/worker.js`) ; mesurer d'abord la connexion de l'hôte |
