@@ -304,13 +304,12 @@ taxi(15, -1.6);
 taxi(3.4, 1.7);
 for (const lot of [north, south]) {
   lot
-    // Distributeurs, bacs à fleurs, et les piliers du portique
+    // Distributeurs et bacs à fleurs
     .thing("distributeurs", "plank", [-8.6, 0, -4.9], [-6.4, 1.9, -4.1])
     .thing("distributeurs", "plank", [14.7, 0, -4.95], [16.5, 1.9, -4.15])
     .thing("bac", "crate", [-21.2, 0, -4], [-19.4, 0.9, -3.2])
     .thing("bac", "crate", [-13.4, 0, -3.8], [-11.6, 0.9, -3])
     .thing("bac", "crate", [2.8, 0, -3.8], [4.6, 0.9, -3])
-    .thing("pilier", "rock", [-24.4, 0, -4.2], [-23.6, 5.2, -3.4])
     // La ruelle : caisses, échoppe, casiers à bouteilles
     .thing("casiers", "crate", [-19.2, 0, -22], [-17.6, 1.2, -21])
     // (l'échoppe coupe la vue d'un bout à l'autre, entre les pieds des deux escaliers)
@@ -348,11 +347,15 @@ south
   .thing("nobori", "plank", [2.5, 0, -4.9], [2.85, 2.7, -4.1])
   .thing("menu", "plank", [-0.35, 0, -4.95], [0.15, 1.95, -4.05])
   .thing("menu", "plank", [-18.2, 0, -4.95], [-17.7, 1.95, -4.05]);
-// Une livraison en cours, qui coupe la vue ; le kiosque au bout, et la poutre du portique
+// Une livraison en cours, qui coupe la vue ; le kiosque au bout, et le portique d'entrée
 north
   .thing("camionnette", "plank", [-7.1, D, -2.4], [-3.7, 1.8, -0.8])
   .thing("kiosque", "plank", [22.4, 0, -4.95], [24.8, 2.42, -3.55])
+  .thing("pilier", "rock", [-24.4, 0, -4.2], [-23.6, 5.2, -3.4])
   .board("portique", "red", [-24.3, 5.2, -4.2], [-23.7, 7.4, 4.2]);
+
+// (l'autre pied : le côté sud est retourné, donc à l'opposé)
+south.thing("pilier", "rock", [23.6, 0, -4.2], [24.4, 5.2, -3.4]);
 
 // ---- les enseignes. À plat, puis en drapeau au-dessus du trottoir
 north

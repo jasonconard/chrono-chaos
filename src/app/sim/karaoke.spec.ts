@@ -1,4 +1,4 @@
-import { KARAOKE, THINGS } from "./karaoke";
+import { BOARDS, KARAOKE, THINGS } from "./karaoke";
 import { FLOORS } from "./karaoke-shell";
 import { Nav } from "./nav";
 import { castRay } from "./ray";
@@ -206,6 +206,21 @@ describe("Karaoké-chō", () => {
       expect(wall(max[0] - 0.1, 1, back), at).toBe(true);
       expect(wall(x, 1, front), at).toBe(false);
     }
+  });
+
+  it("pose le portique sur ses deux pieds, un à chaque bout", () => {
+    const beam = BOARDS.find(({ kind }) => kind === "portique")!;
+    const feet = THINGS.filter(({ kind }) => kind === "pilier");
+    expect(feet).toHaveLength(2);
+    for (const { min, max } of feet) {
+      expect(max[1]).toBe(beam.min[1]);
+      expect((min[0] + max[0]) / 2).toBeCloseTo(
+        (beam.min[0] + beam.max[0]) / 2,
+      );
+    }
+    const ends = feet.map(({ min, max }) => (min[2] + max[2]) / 2);
+    expect(Math.min(...ends)).toBeCloseTo(-3.8);
+    expect(Math.max(...ends)).toBeCloseTo(3.8);
   });
 
   it("fait partir les combattants hors de vue les uns des autres", () => {

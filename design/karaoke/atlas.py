@@ -123,7 +123,7 @@ if __name__=='__main__':
     fill('superette','#f4f8f4',.03); rec('superette',0,0,479,6,'#e8762c'); rec('superette',0,39,479,45,'#2f8a5a'); text('superette','ネムラナイ',10,28,'#2f7a50','gras',x=120,fit=180); text('superette','24時間',11,24,'#e8762c','go',x=14,fit=96); text('superette','コンビニ',12,22,'#2f7a50','rond',x=330,fit=130)
     fill('cafe','#4a2c22',.12); rim('cafe','#ffcf7a',2); text('cafe','喫茶 夜更かし',14,26,'#ffcf7a','min'); lamp('fleurs','#f4fff0','#3a9a5a'); text('fleurs','花',8,38,'#e0508a','min',x=14); text('fleurs','おわび用あり',18,20,'#2f7a4a','rond',x=60,fit=108)
     night('karaoke','p','#1c0f2c'); vert('karaoke','カラオケ',y0=12,y1=190,**tube('p')); text('karaoke','高音注意',202,20,**tube('c'))
-    fill('portique','#a82430',.06); rim('portique','#ffd84a',4); rim('portique','#ffe890',1,8); bulbs('portique',('#fff4c0','#ffb050')); text('portique','カラオケ町',13,46,x=22,fit=292,font='gras',**tube('y')); text('portique','一番街 夜はこれから',64,14,'#ffffff','go')
+    fill('portique','#a82430',.06); rim('portique','#ffd84a',4); rim('portique','#ffe890',1,8); bulbs('portique',('#fff4c0','#ffb050')); text('portique','カラオケ町',13,46,fit=292,font='gras',**tube('y')); text('portique','一番街 夜はこれから',64,14,'#ffffff','go')
     fill('panneau','#ece8dc',.08); rim('panneau','#5a5a68',3); text('panneau','広告募集中',14,30,'#2f5fb0','go'); text('panneau','(三年前から)',54,16,'#7a7a86','rond')
     fill('passr','#c02c38',.05); bulbs('passr',('#ffe890','#ffffff')); text('passr','ようこそ 眠らない町へ',14,28,'#ffffff','go'); fill('passb','#2348a0',.05); bulbs('passb',('#a8e8ff','#ffffff')); text('passb','今夜もおつかれさま',14,28,'#ffffff','go')
     # ---- en drapeau
