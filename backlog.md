@@ -17,6 +17,8 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Protection rapprochée | Deux manches, camps inversés |
 | Ligue, défis et récompenses | Seuils réglés sur des parties simulées ; les plus incertains : stands de tir et hordes de la ligue ([détail](docs/ligue-et-defis.md)) |
 | Nouveaux personnages | Huit loufoques et quatre robots, avec leurs pièces au créateur |
+| Karaoké-chō | Images par seconde dans l'avenue et depuis les toits ; adversaires lisibles devant les néons ; distances et hauteurs ; la pieuvre-bouilloire, en ligne aussi ; micro et lance-peluches ; sons et musiques à l'oreille ; la salle de karaoké qui note les tirs ([carte](docs/maps.md)) |
+| Épreuves de Karaoké-chō | Les sept seuils, réglés sur des parties simulées ([détail](docs/ligue-et-defis.md)). « Heure de pointe » est la plus dure |
 | Les quatre de Karaoké-chō | Jun Toujours-Là, Reiko Décibel, Maître Wasabi et Ponpon : allure, course, voix, visages ; la tête de Ponpon se touche aussi loin qu'on la voit. Leurs dix-sept pièces au créateur, plus les sourcils broussailleux de la femme |
 | Franky Frisson | Dans la Horde et en le jouant : sa danse, ses sons (il bat la mesure, il hurle à la lune) et sa course « Danse macabre », aussi au créateur |
 | Visages des robots et des animaux | Les seize, dans l'écran « Perso » : regard, bouche, et leurs gags (tartines, papier, capot, antennes) |
@@ -52,7 +54,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
-| Karaoké-chō | Septième carte, un quartier de nuit de Tokyo ([cadrage](docs/plans/2026-12-30-karaoke-cho.md)). Étape 1 faite : les volumes se jouent, avec les réglages Debug. À juger sur le téléphone avant l'étape 2 : distances, hauteur, passerelles |
+| Karaoké-chō dans l'éditeur | Le septième univers et la copie de la carte ([plan](docs/plans/2026-12-30-editeur-karaoke.md)) |
 | Multijoueur | Des bugs et des soucis d'expérience vus en jouant à plusieurs le 30 décembre 2026. À cadrer ensemble avant de changer quoi que ce soit : qui hébergeait, quel appareil, quel mode, ce qui s'est passé |
 
 ## Petits défauts

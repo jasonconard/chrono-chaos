@@ -116,7 +116,7 @@ C'est le vrai risque : beaucoup de lumières et trois étages visibles depuis l'
 
 ## Étapes
 
-Chacune se joue et se montre avant la suivante.
+Les six premières et le reste du jeu sont faits le 30 décembre 2026 ; l'éditeur suit [son propre plan](2026-12-30-editeur-karaoke.md).
 
 1. **Le volume** (fait le 30 décembre 2026) : la carte en blocs gris, départs, armes, soins, bots, zones. On y joue pour juger les distances et la hauteur.
 2. **Le décor de l'avenue et des toits** : façades, néons, flaques, lointain. Première mesure sur le téléphone.
@@ -126,7 +126,7 @@ Chacune se joue et se montre avant la suivante.
 6. **Les quatre personnages**, un par un, avec leurs pièces au créateur.
 7. **Le reste du jeu** : tous les modes, ligue et défis, copie dans l'éditeur, visite VR, documentation.
 
-Hors de ce chantier : un septième univers complet dans l'éditeur (salles, meubles, cartes au hasard), à cadrer ensuite si l'envie est là. La Horde aussi : la carte s'y prêterait, à décider une fois jouée.
+Le septième univers de l'éditeur, d'abord laissé de côté, a été demandé ensuite. La Horde reste hors de ce chantier : la carte s'y prêterait, à décider une fois jouée.
 
 ## Vérifier
 
