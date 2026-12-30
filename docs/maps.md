@@ -527,6 +527,7 @@ Le point va à qui a tiré. Les robots s'écartent quand elle gronde ; les plus 
 
 - **La porte de la supérette** joue son air à chaque passage : elle trahit tout le monde.
 - **Les pinces à peluches :** une balle dedans fait sauter les lots. On ne les garde pas.
+- **Le reste répond aussi aux balles :** les tambours font ba-dam-tss, les distributeurs et la caisse rendent la monnaie, les bornes s'affolent et les taxis klaxonnent (`src/app/game/toys.ts`).
 - **L'écran de la grande salle du karaoké** note chaque tir sur 100 : un génie (天才) quand il touche quelqu'un, sans oreille (音痴) quand il se perd.
 - **Les chats** ont les mêmes griffes qu'à Bourbon Alley. Il y en a huit, dont un sur le comptoir à ramen.
 
@@ -601,6 +602,7 @@ Tout est écrit en japonais, et rien n'est sérieux.
 | お願い : 走らない 撃たない 転ばない 全部無理 | Prière de ne pas courir, ni tirer, ni tomber. Tout ça est impossible. |
 | お品書き : 並 八百円 大 九百円 特大 無理 水 熱い | Menu : normal 800 yens, grand 900, très grand : non, eau : chaude |
 | 迷い猫 名はもち 態度大きめ | Chat perdu. Il s'appelle Mochi. Assez prétentieux. |
+| 大売り出し 定価のまま · 新曲 発売延期 十四回目 | Grandes soldes, au prix habituel · Nouvelle chanson, sortie repoussée pour la quatorzième fois |
 | 音痴祭 出場者全員優勝 | Fête du chant faux : tous les participants gagnent |
 
 ### Les zones

@@ -17,7 +17,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Protection rapprochée | Deux manches, camps inversés |
 | Ligue, défis et récompenses | Seuils réglés sur des parties simulées ; les plus incertains : stands de tir et hordes de la ligue ([détail](docs/ligue-et-defis.md)) |
 | Nouveaux personnages | Huit loufoques et quatre robots, avec leurs pièces au créateur |
-| Karaoké-chō | Images par seconde dans l'avenue et depuis les toits ; adversaires lisibles devant les néons ; distances et hauteurs ; la pieuvre-bouilloire, en ligne aussi ; micro et lance-peluches ; sons et musiques à l'oreille ; la salle de karaoké qui note les tirs ([carte](docs/maps.md)) |
+| Karaoké-chō | Images par seconde dans l'avenue et depuis les toits ; adversaires lisibles devant les néons ; distances et hauteurs ; la pieuvre-bouilloire, en ligne aussi ; micro et lance-peluches ; sons et musiques à l'oreille ; la salle de karaoké qui note les tirs ; tambours, taxis, bornes et distributeurs qui répondent aux balles ([carte](docs/maps.md)) |
 | Épreuves de Karaoké-chō | Les sept seuils, réglés sur des parties simulées ([détail](docs/ligue-et-defis.md)). « Heure de pointe » est la plus dure |
 | Les quatre de Karaoké-chō | Jun Toujours-Là, Reiko Décibel, Maître Wasabi et Ponpon : allure, course, voix, visages ; la tête de Ponpon se touche aussi loin qu'on la voit. Leurs dix-sept pièces au créateur, plus les sourcils broussailleux de la femme |
 | Franky Frisson | Dans la Horde et en le jouant : sa danse, ses sons (il bat la mesure, il hurle à la lune) et sa course « Danse macabre », aussi au créateur |
@@ -61,6 +61,8 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
+| Tenue « Caissier de nuit » | Un petit point noir sur le tablier, sur le corps de femme |
+| Grosses pattes de peluche | Elles mordent un peu l'ourlet de certains pantalons, au créateur |
 | Éditeur de cartes | [Liste par univers](docs/editeur-de-cartes.md#ce-qui-reste), rien de gênant |
 
 ## Idées gardées, sans date

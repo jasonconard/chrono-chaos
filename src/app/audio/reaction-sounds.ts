@@ -233,6 +233,28 @@ export const REACTION_SOUNDS = {
     wobble([1300, 480], 0.5, 0.1, [5, 0.04], 0.08),
     wobble([260, 310], 0.4, 0.24, [21, 0.16], 0.55),
   ],
+  /** Un taxi pas libre, et qui le dit : deux coups de klaxon */
+  honk: [
+    ...[0, 0.24].flatMap((delay, i) => [
+      wobble([415, 410], 0.14 + i * 0.32, 0.36, [64, 0.03], delay),
+      wobble([523, 517], 0.14 + i * 0.32, 0.3, [64, 0.03], delay),
+      wobble([1046, 1034], 0.12 + i * 0.3, 0.07, [64, 0.03], delay),
+    ]),
+  ],
+  /** Une borne d'arcade s'affole : elle monte, elle monte, et c'est perdu */
+  arcade: [
+    ...row(7, [0, 0.36], (delay, i) =>
+      note(
+        440 + ((i * 3) % 5) * 165,
+        660 + ((i * 3) % 5) * 165,
+        0.05,
+        0.26,
+        delay,
+      ),
+    ),
+    wobble([880, 165], 0.55, 0.3, [15, 0.09], 0.42),
+    click(0.98, 700, 0.3),
+  ],
 } as const satisfies Record<string, readonly Part[]>;
 
 export type ReactionSound = keyof typeof REACTION_SOUNDS;
