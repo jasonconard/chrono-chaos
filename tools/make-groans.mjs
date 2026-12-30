@@ -43,6 +43,9 @@ const WHO = {
   // (un vieux batracien plein d'eau ; une dame très bien élevée)
   glouglou: { pitch: 78, size: 0.86, grit: 0.35, air: 0.2, wet: 0.9 },
   etirette: { pitch: 236, size: 1.2, grit: 0.08, air: 0.45, wet: 0 },
+  // (une femme qui a trop pleuré ; une veuve qui ronronne, et claque des ongles)
+  rancune: { pitch: 196, size: 1.08, grit: 0.3, air: 0.7, wet: 0.05 },
+  filandre: { pitch: 158, size: 1.1, grit: 0.25, air: 0.55, wet: 0 },
 };
 
 /** Un frottement de tissu : des coups de chiffon, de `at` pendant `last` (s) */
@@ -128,6 +131,59 @@ const whip = (from, last, force) => {
     return k > 0 && k < 1 ? edge * Math.sin(Math.PI * k) ** 2 * force : 0;
   };
 };
+/** Des ongles sur du dur : [instant (s), force] */
+const taps = (hits) => (s, random) =>
+  hits.reduce((sum, [at, force], i) => {
+    const t = s - at;
+    if (t < 0 || t > 0.07) {
+      return sum;
+    }
+    const tone = 1650 + ((i * 577) % 900);
+    const knock =
+      Math.sin(2 * Math.PI * tone * t) * Math.exp(-120 * t) +
+      Math.sin(2 * Math.PI * 610 * t) * Math.exp(-75 * t) * 0.7 +
+      (random() * 2 - 1) * Math.exp(-420 * t) * 0.8;
+    return sum + knock * force;
+  }, 0);
+/** De la soie qu'on tire : un crissement fin, par saccades, de `from` à `until` (s) */
+const silk = (from, until, force) => {
+  let [a, b] = [0, 0];
+  return (s, random) => {
+    const k = (s - from) / (until - from);
+    if (k <= 0 || k >= 1) {
+      return 0;
+    }
+    const grip = Math.max(0, Math.sin(2 * Math.PI * (34 + 46 * k) * s)) ** 2;
+    const c = 2 * 0.9 * Math.cos((2 * Math.PI * (2100 + 1700 * k)) / RATE);
+    const y = (random() * 2 - 1) * 0.5 * grip + c * a - 0.9 ** 2 * b;
+    [a, b] = [y, a];
+    return y * Math.sin(Math.PI * k) ** 0.5 * force;
+  };
+};
+/** Un choc sourd, à `at` (s) */
+const thud = (at, force) => (s, random) => {
+  const t = s - at;
+  return t > 0 && t < 0.4
+    ? (Math.sin(2 * Math.PI * (150 * t - 130 * t * t)) * Math.exp(-13 * t) +
+        (random() * 2 - 1) * Math.exp(-48 * t) * 0.8) *
+        force
+    : 0;
+};
+/** Du bois laqué qui se fend, à `at` (s) */
+const split = (at, force) => {
+  const parts = [0, 0.045, 0.07, 0.16].map((late, i) => [at + late, i]);
+  return (s, random) =>
+    parts.reduce((sum, [from, i]) => {
+      const t = s - from;
+      return t > 0 && t < 0.2
+        ? sum +
+            ((random() * 2 - 1) * Math.exp(-90 * t) +
+              Math.sin(2 * Math.PI * (980 - 170 * i) * t) * Math.exp(-42 * t)) *
+              force *
+              (i ? 0.55 : 1)
+        : sum;
+    }, 0);
+};
 const both =
   (...all) =>
   (s, random) =>
@@ -188,6 +244,99 @@ const bursts = (times, deep = 0) => {
 };
 /** Ceux des yōkai, à eux seuls */
 const OWN = {
+  // Elle gémit sans reprendre son souffle, renifle, puis appelle tout bas
+  rancune: [
+    groan(
+      1.8,
+      "uuoau",
+      [
+        [0, 1],
+        [0.35, 1.22],
+        [0.42, 1.1],
+        [0.7, 1.16],
+        [1, 0.7],
+      ],
+      SWELL,
+      { air: 1.3 },
+    ),
+    groan(
+      1.2,
+      "ueuu",
+      [
+        [0, 1.4],
+        [0.2, 1.2],
+        [0.5, 1.35],
+        [1, 0.9],
+      ],
+      bursts([
+        [0.02, 0.12, 0.6],
+        [0.2, 0.12, 0.8],
+        [0.45, 0.5, 1],
+      ]),
+      { air: 1.4 },
+    ),
+    groan(
+      1.7,
+      "raora",
+      [
+        [0, 0.62],
+        [0.5, 0.75],
+        [1, 0.5],
+      ],
+      SWELL,
+      { grit: 2.6 },
+    ),
+  ],
+  // Elle ronronne, rit bouche fermée, puis souffle entre ses crochets
+  filandre: [
+    groan(
+      1.4,
+      "mumom",
+      [
+        [0, 0.9],
+        [0.5, 1.1],
+        [1, 0.8],
+      ],
+      SWELL,
+      {
+        flap: 23,
+        foley: taps([
+          [0.15, 0.4],
+          [0.23, 0.35],
+          [0.31, 0.45],
+          [0.98, 0.4],
+          [1.05, 0.3],
+        ]),
+      },
+    ),
+    groan(
+      1.1,
+      "mmumm",
+      [
+        [0, 1.5],
+        [0.4, 1.35],
+        [1, 1.05],
+      ],
+      bursts([
+        [0.02, 0.1, 0.8],
+        [0.17, 0.1, 0.9],
+        [0.32, 0.1, 1],
+        [0.5, 0.42, 0.7],
+      ]),
+      { flap: 31 },
+    ),
+    groan(
+      1.3,
+      "reea",
+      [
+        [0, 0.8],
+        [0.5, 1.2],
+        [1, 0.7],
+      ],
+      SWELL,
+      { air: 1.8, flap: 38, grit: 1.6 },
+    ),
+  ],
   // Bouche fermée : un soupir de fin de journée, un « mm » poli, une question
   personne: [
     groan(
@@ -351,6 +500,57 @@ const OWN = {
   ],
 };
 const GAGS = {
+  // Sonnée : une longue plainte qui tourne, une main sur le masque
+  rancune: groan(
+    1.9,
+    "aouaou",
+    [
+      [0, 1.9],
+      [0.12, 1.5],
+      [0.35, 1.1],
+      [0.55, 1.4],
+      [0.75, 0.95],
+      [1, 0.7],
+    ],
+    [
+      [0, 0],
+      [0.02, 1],
+      [0.3, 0.5],
+      [0.55, 0.75],
+      [0.75, 0.4],
+      [1, 0],
+    ],
+  ),
+  // Sur le dos : elle s'étrangle, vexée, et ses ongles battent l'air
+  filandre: groan(
+    1.8,
+    "aererea",
+    [
+      [0, 1.9],
+      [0.2, 1.3],
+      [0.5, 1.6],
+      [0.7, 1.3],
+      [1, 1.7],
+    ],
+    bursts([
+      [0.01, 0.16, 1],
+      [0.24, 0.12, 0.7],
+      [0.42, 0.12, 0.8],
+      [0.6, 0.32, 0.7],
+    ]),
+    {
+      flap: 33,
+      foley: both(
+        thud(0.02, 1.1),
+        taps(
+          Array.from({ length: 13 }, (_, i) => [
+            0.35 + i * 0.105 + (i % 3) * 0.018,
+            0.5 + (i % 2) * 0.2,
+          ]),
+        ),
+      ),
+    },
+  ),
   // Il avale de travers, et hoquette une bulle
   glouglou: groan(
     1.5,
@@ -582,6 +782,51 @@ const CRY = [
   [1, 0],
 ];
 const CRIES = {
+  // Elle jaillit en hurlant, et les griffes s'abattent (« Surge » : à 0,5 s)
+  rancune: groan(
+    1.3,
+    "eaaaea",
+    [
+      [0, 1.5],
+      [0.12, 3.1],
+      [0.4, 3.4],
+      [0.6, 2.7],
+      [1, 1.5],
+    ],
+    [
+      [0, 0],
+      [0.03, 1],
+      [0.5, 0.95],
+      [0.75, 0.5],
+      [1, 0],
+    ],
+    { grit: 2.4, foley: both(jet(0, 0.3, 2.2), whip(0.42, 0.24, 3)) },
+  ),
+  // Ses yeux s'ouvrent, la soie crisse, puis le fil part (« Weave » : à 0,74 s)
+  filandre: groan(
+    1.4,
+    "mureeea",
+    [
+      [0, 0.8],
+      [0.45, 1.4],
+      [0.52, 2.2],
+      [0.7, 2],
+      [1, 1.1],
+    ],
+    [
+      [0, 0],
+      [0.12, 0.3],
+      [0.46, 0.45],
+      [0.51, 0.1],
+      [0.54, 0.9],
+      [0.75, 0.5],
+      [1, 0],
+    ],
+    {
+      ...{ grit: 2, flap: 36, air: 1.6 },
+      foley: both(silk(0.1, 0.74, 1.1), whip(0.72, 0.34, 3)),
+    },
+  ),
   // Il se remplit en gargouillant, retient tout, puis le jet part (« Spout » : à 0,8 s)
   glouglou: groan(
     1.5,
@@ -778,6 +1023,111 @@ const CRIES = {
   ),
 };
 
+/** Ce que les plus forts ont de plus : <qui>-<quoi> */
+const MORE = {
+  rancune: {
+    // Des sanglots, puis elle s'enfonce dans l'encre (« Sob »)
+    sanglot: groan(
+      1.5,
+      "uaueuou",
+      [
+        [0, 1.5],
+        [0.2, 1.3],
+        [0.24, 1.7],
+        [0.42, 1.35],
+        [0.46, 1.6],
+        [0.62, 1.2],
+        [1, 0.6],
+      ],
+      bursts(
+        [
+          [0.03, 0.13, 0.8],
+          [0.2, 0.05, 0.5],
+          [0.27, 0.14, 1],
+          [0.46, 0.05, 0.5],
+          [0.53, 0.4, 0.9],
+        ],
+        0.04,
+      ),
+      { air: 1.3, foley: bubbles(0.95, 1.4, 38, 0.35) },
+    ),
+    // Le masque se fend, et ce qu'il retenait sort (« Crack » : à 0,58 s)
+    masque: groan(
+      1.6,
+      "mmuaaaa",
+      [
+        [0, 0.8],
+        [0.34, 1.2],
+        [0.4, 2.6],
+        [0.6, 3.2],
+        [1, 1.2],
+      ],
+      [
+        [0, 0],
+        [0.1, 0.25],
+        [0.35, 0.35],
+        [0.38, 1],
+        [0.7, 0.9],
+        [1, 0],
+      ],
+      {
+        grit: 3,
+        foley: both(creak(0.55, 0.5), split(0.57, 2.4)),
+      },
+    ),
+  },
+  filandre: {
+    // Le fil se tend et tourne, elle inspire, tombe, s'écrase (« Plunge » : à 0,9 puis 1,18 s)
+    chute: groan(
+      1.7,
+      "ummeaaa",
+      [
+        [0, 1],
+        [0.5, 1.2],
+        [0.55, 2.7],
+        [0.7, 1.9],
+        [1, 0.8],
+      ],
+      [
+        [0, 0],
+        [0.3, 0.08],
+        [0.51, 0.2],
+        [0.55, 0.8],
+        [0.7, 0.9],
+        [0.85, 0.25],
+        [1, 0],
+      ],
+      {
+        ...{ grit: 2.4, flap: 36 },
+        foley: both(
+          silk(0.05, 0.88, 0.7),
+          whip(0.88, 0.3, 2.4),
+          thud(1.18, 2.4),
+          taps([1.17, 1.18, 1.2, 1.21, 1.24, 1.26].map((at) => [at, 1.1])),
+        ),
+      },
+    ),
+  },
+};
+/** Six ongles qui marchent au-dessus de la tête, sans voix ; se rejoue à chaque foulée */
+const STEPS = [
+  [
+    [0.01, 1],
+    [0.055, 0.7],
+    [0.09, 0.85],
+  ],
+  [
+    [0.01, 0.8],
+    [0.04, 1],
+    [0.1, 0.65],
+  ],
+  [
+    [0.01, 0.9],
+    [0.07, 0.75],
+    [0.085, 0.95],
+  ],
+];
+
 function along(points, t) {
   let last = points[0];
   for (const next of points) {
@@ -903,4 +1253,20 @@ Object.entries(WHO).forEach(([who, voice], n) => {
   );
   write(`${who}-gag`, sing(voice, GAGS[who], n * 10 + 5));
   write(`${who}-cri`, sing(voice, CRIES[who], n * 10 + 6));
+  Object.entries(MORE[who] ?? {}).forEach(([what, one], i) =>
+    write(`${who}-${what}`, sing(voice, one, n * 10 + 7 + i)),
+  );
+  if (who === "filandre") {
+    const mute = [[0, 0]];
+    STEPS.forEach((hits, i) =>
+      write(
+        `filandre-pas-${i + 1}`,
+        sing(
+          voice,
+          groan(0.22, "mm", [[0, 1]], mute, { foley: taps(hits) }),
+          i,
+        ),
+      ),
+    );
+  }
 });

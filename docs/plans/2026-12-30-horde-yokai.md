@@ -112,15 +112,15 @@ Demandés et choisis le 30 décembre 2026. À modéliser et valider sur images a
 - Parade : tirer sur la flaque de cheveux la fait sortir sonnée ; le masque encaisse alors double. Un passage fermé par un talisman l'arrête aussi.
 - Une à la fois, deux dès la vague 12.
 
-Modèle fait le 30 décembre 2026 (`design/roster/chars/rancune.py`), **à valider sur images**. Kimono ivoire à lys araignées, la fleur des morts, l'ourlet trempé d'encre. La forme « Fendu » retire l'éclat du masque et sa corne : dessous, le noir et un œil rouge. Les longues mèches suivent la tête, le dos et le bassin ; des os à elles sont possibles si elles restent raides en jeu.
+Modèle fait le 30 décembre 2026 (`design/roster/chars/rancune.py`), validé sur images. Kimono ivoire à lys araignées, la fleur des morts, l'ourlet trempé d'encre. La forme « Fendu » retire l'éclat du masque et sa corne : dessous, le noir et un œil rouge. Les longues mèches suivent la tête, le dos et le bassin ; des os à elles sont possibles si elles restent raides en jeu.
 
 **La femme-araignée** (jorōgumo), nom proposé : **« Veuve Filandre »**
 
 Modèle fait le 30 décembre 2026 (`design/roster/chars/filandre.py`), validé sur images. De face, une dame en kimono noir. Ses six pattes sont d'immenses doigts humains, crochus, aux ongles laqués (idée de l'utilisateur, qui préfère cette version aux pattes d'insecte). Dans son dos, un cocon de soie ficelé, où des mains poussent de l'intérieur : le jaune et noir n'avait plus de sens avec des doigts. La forme « Eveil » ouvre six yeux de plus et sort les crochets. Les articulations des doigts sont gardées sur l'objet (`pattes`), pour leur donner des os et les poser en direct sur les murs.
 
-Gestes des deux faits le 30 décembre 2026 (`design/roster/yokai.py`), **à valider en images animées**. Les six doigts ont leurs propres os et se posent à part (`design/roster/doigts.py`) : le jeu devra refaire ce calcul en direct pour les murs et les plafonds.
+Gestes des deux faits le 30 décembre 2026 (`design/roster/yokai.py`), validés en images animées. Les six doigts ont leurs propres os et se posent à part (`design/roster/doigts.py`) : le jeu devra refaire ce calcul en direct pour les murs et les plafonds.
 
-Le jeu proposé, **à valider** :
+Le jeu, validé le 30 décembre 2026 :
 
 - Elle marche sur les façades et les plafonds, et ne descend que pour attaquer.
 - Fil : ses yeux s'ouvrent 0,7 s, l'abdomen se lève, la soie crisse. Touché, on marche deux fois moins vite pendant 2,5 s ; un coup de corps à corps coupe le fil.
