@@ -33,6 +33,25 @@ describe("ce que dit le bouton d'action", () => {
     expect(useHint(world)).toBeNull();
   });
 
+  it("devant un passage à fermer, un talisman en poche", () => {
+    const spot = { x: 0, y: 0, z: 0, along: "x", wide: 2, high: 3, marks: [] };
+    const { world, put } = playIn(roomOf({}));
+    Object.assign(world, {
+      wards: {
+        at: -1,
+        due: false,
+        places: [],
+        spots: [{ ...spot, open: true }],
+      },
+    });
+    put({ x: 0, z: 1 });
+    expect(useHint(world)).toBeNull();
+    world.me.charms = 1;
+    expect(useHint(world)).toBe("Talisman");
+    world.wards!.spots[0]!.open = false;
+    expect(useHint(world)).toBeNull();
+  });
+
   it("devant un ordinateur, puis assis", () => {
     const { world, run, put } = playIn(roomOf(office));
     put({ x: 0, z: 0.5 });

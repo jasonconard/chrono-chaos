@@ -1,3 +1,4 @@
+import { conceals } from "./doors";
 import {
   BREEDS,
   type Breed,
@@ -387,6 +388,9 @@ function close(world: World, siege: Siege, emit: Emit): void {
     }
   }
   restock(world);
+  if (world.wards) {
+    world.wards.due = true;
+  }
   emit({ type: "calm", wave: siege.wave });
 }
 
@@ -556,7 +560,8 @@ function claw(world: World, by: Fighter, dt: number, emit: Emit): void {
   }
   const { x, y, z } = by.body;
   const near = Math.hypot(who.body.x - x, who.body.z - z) < HORDE.reach;
-  if (!near || Math.abs(who.body.y - y) > 1.5 || who.safe > 0) {
+  const kept = conceals(world.wards?.spots ?? [], by.body, who.body);
+  if (!near || Math.abs(who.body.y - y) > 1.5 || who.safe > 0 || kept) {
     return;
   }
   by.clawing = HORDE.claw;

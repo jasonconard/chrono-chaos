@@ -88,12 +88,32 @@ Le corps à une jambe du parapluie n'est pas au créateur : seules ses pièces l
 1. [x] **La Horde ouvre à Karaoké-chō** (30 décembre 2026) : arrivées et rythme, avec les morts-vivants de la Villa en attendant. La horde surgissait à 28 m en moyenne, contre 15 m à la Villa : elle arrive maintenant à 22 m au plus (`Room.within`). À la taille du téléphone, neuf morts-vivants devant soi : 71 appels de dessin et 332 000 triangles au pire. **Reste à mesurer sur le téléphone.**
 2. [x] **L'employé et le parapluie** (codés le 30 décembre 2026) : ils remplacent les morts-vivants à Karaoké-chō. L'employé s'arrête 1,5 s pour s'essuyer ; touché avant la fin, il recommence. Le parapluie se replie 0,6 s puis bondit droit devant, par trios. Sa langue a ses propres os et bouge en direct (`src/app/render/tongue.ts`). Vaincus, ils partent en encre et en papiers. Gestes : `design/roster/yokai.py` ; règles : `sim/perks.ts` et `sim/horde.ts`. Ils ne se choisissent pas encore (étape 6). Une vague de sept devant soi : 69 appels de dessin, 286 000 triangles au pire.
 3. [x] **Le kappa et la femme au long cou** (codés le 30 décembre 2026). Maître Glouglou arrive à la vague 3, un de plus toutes les deux vagues, quatre au plus : 420 points de vie, protégé dans le dos par sa carapace, il crache de l'eau en cloche. Touché à la tête, ou salué (accroupi face à lui 0,7 s, à moins de 8 m), il perd son eau : il ne crache plus, ralentit et encaisse deux fois plus. Madame Étirette arrive à la vague 5, trois au plus : son cou se dresse 0,85 s, file là où l'on se tient jusqu'à 5,2 m, mord une fois et rentre. Il passe par-dessus un abri bas, pas à travers un mur. Une balle dans le cou la sonne 2 s. Une seule courbe (`sim/neck.ts`) sert aux tirs, à la morsure et à l'image (`render/long-neck.ts`). Les deux ont chacun leur corps en plus dans la troupe, sans plus de monde debout à la fois. Neuf yōkai devant soi : 62 appels de dessin, 261 000 triangles.
-4. [ ] **Le quartier bascule** (codé le 30 décembre 2026, à valider en jeu, à l'oreille et sur le téléphone). Vague 3 : des néons grésillent, une brume monte au ras du sol. Vague 5 : les lanternes rougissent et vingt enseignes et écrans disent autre chose. Vague 8 : seules les lanternes et quelques néons tiennent, sous une lune rouge. Au repos, la moitié du courant revient. Une règle unique, testée, relie la vague à tout le reste (`src/app/render/omen.ts`). Dans le noir, les combattants gardent leur lumière et prennent un liseré de lune, plus fort de loin. Aucun appel de dessin ni triangle de plus ; seul le calcul par pixel augmente : **fluidité à mesurer sur le téléphone**. Hors de la Horde, le quartier est dessiné exactement comme avant.
-5. [ ] **Les talismans**, en ligne aussi.
+4. [x] **Le quartier bascule** (validé le 30 décembre 2026). Vague 3 : des néons grésillent, une brume monte au ras du sol. Vague 5 : les lanternes rougissent et vingt enseignes et écrans disent autre chose. Vague 8 : seules les lanternes et quelques néons tiennent, sous une lune rouge. Au repos, la moitié du courant revient. Une règle unique, testée, relie la vague à tout le reste (`src/app/render/omen.ts`). Dans le noir, les combattants gardent leur lumière et prennent un liseré de lune, plus fort de loin. Aucun appel de dessin ni triangle de plus ; seul le calcul par pixel augmente : **fluidité à mesurer sur le téléphone**. Hors de la Horde, le quartier est dessiné exactement comme avant.
+5. [ ] **Les talismans**, en ligne aussi (codés le 30 décembre 2026, à valider en jeu). Huit emplacements au premier étage, quatre de chaque côté de l'avenue : l'arrivée de l'escalier, la passerelle entre immeubles et deux portes de secours (`WARDS`, `src/app/sim/karaoke-fittings.ts`). Un talisman apparaît au premier répit, puis à chaque suivant s'il n'en reste pas un par terre ; il se voit sur le radar. Règles : `src/app/sim/wards.ts`. Le refus ne regarde pas où sont les joueurs : aucun endroit ne doit être coupé des arrivées de la rue, sinon il suffirait d'y entrer ensuite. Les griffes ne passent pas, le long cou et l'eau du kappa si. À l'écran (`render/wards-view.ts`) : le papier se consume de bas en haut, et un voile de lumière baisse avec lui ; cinq appels de dessin de plus au pire.
 6. [ ] **Jouables et au créateur**, une épreuve de ligue, documentation.
+7. [ ] **Deux yōkai plus forts, dès la vague 8** : Dame Rancune et la femme-araignée (voir plus bas).
 
 Les personnages se valident sur images avant d'entrer dans le jeu, et les sons à l'oreille. Sons synthétiques : aucun crédit dépensé sans demander.
 
 ## Hors du chantier
 
 Boss, Horde sur les autres cartes, Horde dans les copies de l'éditeur, mélange avec les morts-vivants.
+
+## Deux yōkai de plus, dès la vague 8
+
+Demandés et choisis le 30 décembre 2026. À modéliser et valider sur images avant de les coder. Dessins et motifs à nous. La poupée qui se fige quand on la regarde est refusée : trop faible en jeu.
+
+**« Dame Rancune »**, l'onryō au masque de Hannya (jeu validé)
+
+- Masque blanc à cornes dorées, très longs cheveux noirs flottants, kimono ample, pieds nus.
+- Elle glisse vite et sans bruit, se dissout en encre, puis ressort tout près, même dans le dos, et griffe en projetant.
+- Annonce : un sanglot, les lumières baissent, ses cheveux s'étalent au sol 0,8 s là où elle va surgir.
+- À mi-vie, le masque se fend et elle surgit trois fois de suite.
+- Parade : tirer sur la flaque de cheveux la fait sortir sonnée ; le masque encaisse alors double. Un passage fermé par un talisman l'arrête aussi.
+- Une à la fois, deux dès la vague 12.
+
+**La femme-araignée** (jorōgumo ; idée choisie, chiffres et nom à fixer)
+
+- Elle marche sur les façades et les plafonds, tire des fils qui ralentissent, puis se laisse tomber.
+- Il faut lui donner une annonce, un son et une parade, comme aux autres.
+- Risque principal : les chemins ne connaissent que les sols (`Nav`). Il faudra des trajets de murs prévus sur la carte.

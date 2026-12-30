@@ -97,6 +97,23 @@ describe("le radar", () => {
     ]);
   });
 
+  it("montre le talisman qui attend, si on peut encore le prendre", () => {
+    const { world, me, see } = scene(0, -90);
+    const wards = {
+      at: 0,
+      due: false,
+      spots: [],
+      places: [{ x: 0, y: 0, z: -8 }],
+    };
+    Object.assign(world, { wards });
+    expect(see()).toEqual([expect.objectContaining({ kind: "goal" })]);
+    me.charms = 2;
+    expect(see()).toEqual([]);
+    me.charms = 0;
+    wards.at = -1;
+    expect(see()).toEqual([]);
+  });
+
   it("dit qui est au-dessus ou au-dessous", () => {
     const { other, foes, shot } = scene(0, -8);
     other.body.y = 4;

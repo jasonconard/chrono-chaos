@@ -57,6 +57,10 @@ export class Nav {
   private readonly links = new Map<number, { to: number; link: Link }[]>();
   private readonly guards = new Map<number, Guard>();
   private readonly pads = new Map<number, number>();
+  /** Ce qu'un talisman ferme aux yōkai seulement */
+  private readonly wards = new Map<number, Guard>();
+  /** Celui qui cherche son chemin est un yōkai : à régler avant chaque recherche */
+  spirit = false;
   // Réutilisés à chaque recherche
   private readonly cost: Float32Array;
   private readonly from: Int32Array;
@@ -69,6 +73,7 @@ export class Nav {
     /** Les sols d'où l'on part ; sans lui, tous ceux du niveau le plus bas */
     private readonly home?: (x: number, y: number, z: number) => boolean,
     ways: Ways = NO_WAYS,
+    wards: readonly Guard[] = [],
   ) {
     // (ce qui bouge n'est ni un sol ni un mur : ce sont des passages)
     const blocks = all.filter(({ edge, sweep }) => edge !== "beyond" && !sweep);
@@ -101,6 +106,7 @@ export class Nav {
     this.join(ways);
     this.cells = this.keepReachable(blocks);
     this.linkVaults(around);
+    this.hang(wards, this.wards);
   }
 
   x(cell: number): number {
@@ -190,11 +196,38 @@ export class Nav {
           visit(to, link.cost);
         }
       }
-      this.vaults
-        .get(cell)
-        ?.forEach((next) => visit(next, this.gap(cell, next) + EFFORT));
+      this.vaults.get(cell)?.forEach((next) => {
+        if (!this.repels(next)) {
+          visit(next, this.gap(cell, next) + EFFORT);
+        }
+      });
     }
     return false;
+  }
+
+  /** Les cases où un yōkai peut aller en partant de là, talismans compris */
+  reached(from: readonly Point[]): Uint8Array {
+    const seen = new Uint8Array(this.heights.length);
+    const zone: number[] = [];
+    const visit = (cell: number) => {
+      if (cell >= 0 && !seen[cell] && !this.warded(cell)) {
+        seen[cell] = 1;
+        zone.push(cell);
+      }
+    };
+    from.forEach(({ x, y, z }) => visit(this.near(x, y, z)));
+    for (let n = 0; n < zone.length; n++) {
+      const cell = zone[n]!;
+      this.eachNext(cell, visit);
+      this.links.get(cell)?.forEach(({ to }) => visit(to));
+      this.vaults.get(cell)?.forEach(visit);
+    }
+    return seen;
+  }
+
+  /** Un talisman y brûle */
+  warded(cell: number): boolean {
+    return this.wards.get(cell)?.shut() ?? false;
   }
 
   /**
@@ -228,7 +261,11 @@ export class Nav {
 
   /** Une porte qu'on n'ouvre pas soi-même est fermée ici */
   private barred(cell: number): boolean {
-    return this.guards.get(cell)?.shut() ?? false;
+    return this.repels(cell) || (this.guards.get(cell)?.shut() ?? false);
+  }
+
+  private repels(cell: number): boolean {
+    return this.spirit && this.warded(cell);
   }
 
   /** Ce qui reste jusqu'au but, au moins : tout droit, ou par un mécanisme */
@@ -262,14 +299,31 @@ export class Nav {
         this.links.set(from, [...(this.links.get(from) ?? []), { to, link }]);
       }
     }
-    if (guards.length + pads.length === 0) {
+    this.hang(guards, this.guards);
+    if (pads.length === 0) {
       return;
     }
     const half = CELL / 2;
     this.heights.forEach((y, cell) => {
-      if (Number.isNaN(y)) {
-        return;
+      const [x, z] = [this.x(cell), this.z(cell)];
+      const pad = pads.findIndex(
+        (one) =>
+          Math.hypot(x - one.x, z - one.z) < one.wide + half &&
+          Math.abs(y - one.y) < BODY.stride,
+      );
+      if (pad >= 0) {
+        this.pads.set(cell, pad);
       }
+    });
+  }
+
+  /** Range par case ce qui ferme un passage */
+  private hang(guards: readonly Guard[], on: Map<number, Guard>): void {
+    if (guards.length === 0) {
+      return;
+    }
+    const half = CELL / 2;
+    this.heights.forEach((y, cell) => {
       const [x, z] = [this.x(cell), this.z(cell)];
       const guard = guards.find(
         ({ min, max }) =>
@@ -280,15 +334,7 @@ export class Nav {
           Math.abs(y - min[1]) < BODY.stride,
       );
       if (guard) {
-        this.guards.set(cell, guard);
-      }
-      const pad = pads.findIndex(
-        (one) =>
-          Math.hypot(x - one.x, z - one.z) < one.wide + half &&
-          Math.abs(y - one.y) < BODY.stride,
-      );
-      if (pad >= 0) {
-        this.pads.set(cell, pad);
+        on.set(cell, guard);
       }
     });
   }

@@ -9,6 +9,7 @@ import { ESCORT } from "../sim/escort";
 import type { Bag } from "../sim/heist";
 import { KARAOKE } from "../sim/karaoke";
 import { MANOR } from "../sim/manor";
+import { stick } from "../sim/wards";
 import { QUEST, mark } from "../sim/quests";
 import {
   type ShotHit,
@@ -213,6 +214,44 @@ describe("les modes en ligne", () => {
       expect(
         log.some(({ at, event }) => at === 0 && event.type === "claw"),
       ).toBe(true);
+    });
+
+    it("partage les talismans : l'invité demande, l'hôte tranche", () => {
+      const yokai = troopsOf(9, [], "karaoke").map(({ cast }) => cast);
+      const { world, go, guest, log } = setup(
+        ...([MOBILE, yokai, 1] as const),
+        ...([{ mode: "horde", lives: 1 }, KARAOKE] as const),
+      );
+      go(0.5);
+      const there = guest.world;
+      const { me } = there;
+      const twin = world.fighters[me.id]!;
+      expect(world.wards!.at).toBeGreaterThanOrEqual(0);
+      expect(there.wards!.at).toBe(world.wards!.at);
+      // (il le ramasse : il est à lui des deux côtés)
+      Object.assign(me.body, world.wards!.places[world.wards!.at]);
+      go(0.5);
+      expect([twin.charms, me.charms, there.wards!.at]).toEqual([1, 1, -1]);
+      const spot = there.wards!.spots[2]!;
+      Object.assign(me.body, { x: spot.x, y: spot.y, z: spot.z + 0.6 });
+      go(0.3);
+      expect(stick(there, 2, me, () => {})).toBe(true);
+      guest.link.send(true, ["seal", 2]);
+      go(0.6);
+      for (const w of [world, there]) {
+        expect(w.wards!.spots[2]!.open).toBe(false);
+        expect(w.wards!.spots[2]!.left).toBeGreaterThan(23);
+        expect(w.fighters[me.id]!.charms).toBe(0);
+      }
+      world.wards!.spots[2]!.left = 0.05;
+      go(0.4);
+      expect(there.wards!.spots[2]!.open).toBe(true);
+      // (de trop loin, ou les mains vides : rien)
+      guest.link.send(true, ["seal", 0]);
+      guest.link.send(true, ["seal", "x"]);
+      go(0.3);
+      expect(world.wards!.spots.every(({ open }) => open)).toBe(true);
+      expect(log.some(({ event }) => event.type === "refuse")).toBe(false);
     });
 
     it("vide la même coupelle et tend le même cou chez l'invité", () => {

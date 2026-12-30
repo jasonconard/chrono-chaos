@@ -289,6 +289,35 @@ export const REACTION_SOUNDS = {
     wobble([880, 165], 0.55, 0.3, [15, 0.09], 0.42),
     click(0.98, 700, 0.3),
   ],
+  /** Un talisman ramassé : le papier se froisse, un grelot répond */
+  charm: [
+    ...row(3, [0, 0.12], (delay) => hiss(2100, 0.05, 0.4, delay, 1.4)),
+    ...row(3, [0.1, 0.34], (delay, i) =>
+      note(1180 + (i % 2) * 210, 1170 + (i % 2) * 210, 0.3, 0.16, delay),
+    ),
+  ],
+  /** Collé d'une claque : le souffle qui prend, puis une cloche de temple */
+  seal: [
+    hiss(1500, 0.05, 0.9, 0, 0.9),
+    note(210, 90, 0.12, 0.7),
+    hiss(520, 0.5, 0.4, 0.06, 0.7),
+    ...[196, 293, 523].map((tone, i) =>
+      note(tone, tone * 0.99, 1.05 - i * 0.2, 0.34 - i * 0.08, 0.1),
+    ),
+  ],
+  /** Le papier ne prend pas : deux coups sourds */
+  refuse: [
+    hiss(1300, 0.05, 0.5),
+    note(170, 120, 0.12, 0.5, 0.04),
+    note(140, 96, 0.16, 0.5, 0.2),
+  ],
+  /** Il finit de brûler : un dernier grésillement, et la corde tombe */
+  lapse: [
+    hiss(1900, 0.45, 0.36, 0, 0.8),
+    ...row(6, [0.05, 0.42], (delay) => click(delay, 1700, 0.3)),
+    note(420, 150, 0.4, 0.26, 0.28),
+    hiss(420, 0.14, 0.6, 0.62),
+  ],
 } as const satisfies Record<string, readonly Part[]>;
 
 export type ReactionSound = keyof typeof REACTION_SOUNDS;

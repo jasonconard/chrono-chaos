@@ -431,6 +431,12 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "drain":
     case "nip":
     case "daze":
+    case "offer":
+    case "charm":
+    case "seal":
+    case "refuse":
+    case "lapse":
+    case "beg":
       return packHorde(event);
     case "crash":
     case "slam":
@@ -710,6 +716,8 @@ export const concerns = (wire: WireEvent, id: number): boolean =>
   wire[0] === "mine" ||
   wire[0] === "boom" ||
   wire[0] === "door" ||
+  wire[0] === "seal" ||
+  wire[0] === "lapse" ||
   wire[0] === "switch" ||
   wire[0] === "move" ||
   wire[0] === "spring" ||
@@ -718,6 +726,8 @@ export const concerns = (wire: WireEvent, id: number): boolean =>
   (wire[0] === "buffet" && wire[2] === id) ||
   ([
     "respawn",
+    "charm",
+    "refuse",
     "plunge",
     "pick",
     "kit",

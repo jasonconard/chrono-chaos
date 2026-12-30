@@ -3,6 +3,7 @@ import { leafAt } from "../sim/movers";
 import { buttonAt } from "../sim/switches";
 import { canWatch, seated } from "../sim/screens";
 import { turretNear } from "../sim/turret";
+import { wardAt } from "../sim/wards";
 import type { World } from "../sim/world";
 import type { HudState } from "./hud-state";
 
@@ -18,6 +19,9 @@ export function useHint(world: World): HudState["door"] {
   const door = doorAt(doors, me.body);
   if (door >= 0) {
     return doors[door]!.open ? "Fermer" : "Ouvrir";
+  }
+  if (wardAt(world, me) >= 0) {
+    return "Talisman";
   }
   if (buttonAt(world, me) >= 0) {
     return "Appuyer";

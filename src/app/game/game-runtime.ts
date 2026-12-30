@@ -946,6 +946,7 @@ export class GameRuntime {
       camera: steady(this.hud?.camera, cameraLook(this.world, me)),
       health: vigour(me),
       armor: Math.ceil(me.armor),
+      charms: me.charms,
       boost: steady(this.hud?.boost ?? null, boosting(me)),
       peril: perilOf({ alive: me.alive, health: vigour(me) }),
       ammo: me.weapon.ammo,

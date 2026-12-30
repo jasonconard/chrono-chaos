@@ -2,6 +2,7 @@ import type { Fighter } from "./fighter";
 import { type HordeEvent, lineOf, restock } from "./horde";
 import { PERKS, type Perk, daze, drain, knock, topple } from "./perks";
 import type { WireEvent } from "./wire";
+import { type WardEvent, type Wards, gain, peel, seal } from "./wards";
 import type { World } from "./world";
 
 /** Les nouvelles de la horde (wire.ts) */
@@ -9,13 +10,14 @@ const PERK_LIST = Object.keys(PERKS) as readonly Perk[];
 const HORDE_NEWS = new Set<unknown>([
   ...["wave", "calm", "claw", "stunt", "howl", "spit", "stumble", "buffet"],
   ...["bow", "drain", "nip", "daze"],
+  ...["offer", "charm", "seal", "refuse", "lapse"],
 ]);
 
 export const isHordeNews = (type: unknown): boolean => HORDE_NEWS.has(type);
 
 const round = (v: number) => Math.round(v * 1000) / 1000;
 
-export function packHorde(event: HordeEvent): WireEvent | null {
+export function packHorde(event: HordeEvent | WardEvent): WireEvent | null {
   switch (event.type) {
     case "wave":
       return ["wave", event.wave, event.perks.map((p) => PERK_LIST.indexOf(p))];
@@ -45,6 +47,15 @@ export function packHorde(event: HordeEvent): WireEvent | null {
       const { x, y, z } = event.to;
       return ["nip", event.by.id, [x, y, z].map(round)];
     }
+    case "offer":
+    case "lapse":
+      return [event.type, event.at];
+    case "charm":
+      return ["charm", event.who.id];
+    case "seal":
+    case "refuse":
+      return [event.type, event.by.id, event.at];
+    case "beg":
     case "splat":
     case "behead":
       // (chacun le voit de lui-même)
@@ -56,8 +67,11 @@ const isNumber = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v);
 
 /** Applique ce que l'hôte raconte de la horde ; nul si c'est abîmé, ou d'un autre mode */
-export function applyHorde(world: World, wire: WireEvent): HordeEvent | null {
-  const { siege, fighters, room } = world;
+export function applyHorde(
+  world: World,
+  wire: WireEvent,
+): HordeEvent | WardEvent | null {
+  const { siege, fighters, room, wards } = world;
   const [type, a, b, c, d] = wire;
   // (le Colosse aussi donne des coups)
   if (!isNumber(a) || (!siege && type !== "claw")) {
@@ -73,8 +87,53 @@ export function applyHorde(world: World, wire: WireEvent): HordeEvent | null {
     restock(world);
     return { type, wave: a };
   }
+  if (type === "offer") {
+    if (!wards?.places[a]) {
+      return null;
+    }
+    wards.at = a;
+    return { type, at: a };
+  }
+  if (type === "lapse") {
+    const ward = wards?.spots[a];
+    if (!ward) {
+      return null;
+    }
+    peel(ward);
+    return { type, at: a };
+  }
   const one = fighters[a];
+  if (one && WARD_NEWS.has(type)) {
+    return ward(wards, one, type, b);
+  }
   return one ? act(world, one, type, [b, c, d]) : null;
+}
+
+const WARD_NEWS = new Set(["charm", "seal", "refuse"]);
+
+/** Ce qu'un joueur a fait d'un talisman */
+function ward(
+  wards: Wards | null,
+  one: Fighter,
+  type: string,
+  at: unknown,
+): WardEvent | null {
+  if (!wards || one.feral) {
+    return null;
+  }
+  if (type === "charm") {
+    gain(wards, one);
+    return { type, who: one };
+  }
+  const spot = isNumber(at) ? wards.spots[at] : undefined;
+  if (!spot || !isNumber(at)) {
+    return null;
+  }
+  if (type === "refuse") {
+    return { type, by: one, at };
+  }
+  seal(spot, one);
+  return { type: "seal", by: one, at };
 }
 
 function act(

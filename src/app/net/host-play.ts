@@ -2,6 +2,7 @@ import type { Dart } from "../sim/arrows";
 import { BOOST, has } from "../sim/boosts";
 import { createBrain } from "../sim/bot";
 import { setDoor } from "../sim/doors";
+import { stick } from "../sim/wards";
 import { Award, packAwards } from "../sim/feats";
 import { FIGHT, Fighter } from "../sim/fighter";
 import { claimTouch } from "../sim/quests";
@@ -42,7 +43,17 @@ const REACH = 3;
 /** Ce qu'un invité annonce */
 const WORKS = new Set<unknown>(["switch", "leaf", "warp", "fling"]);
 const CLAIMS = new Set<unknown>([
-  ...["shot", "reload", "click", "seat", "loose", "strike", "door", "touch"],
+  ...[
+    "shot",
+    "reload",
+    "click",
+    "seat",
+    "loose",
+    "strike",
+    "door",
+    "touch",
+    "seal",
+  ],
   ...WORKS,
 ]);
 
@@ -227,6 +238,8 @@ export class HostPlay implements Play {
         emit({ type: "click", by: fighter });
       } else if (claim[0] === "door") {
         this.door(guest, claim, emit);
+      } else if (claim[0] === "seal") {
+        this.seal(guest, claim[1], emit);
       } else if (WORKS.has(claim[0])) {
         const event = claimWork(this.world, fighter, claim, emit);
         if (event) {
@@ -285,6 +298,27 @@ export class HostPlay implements Play {
       });
       link.send(true, ["e", stamp(this.time), wire]);
     }
+  }
+
+  /** Refusé, lui seul l'apprend */
+  private seal({ fighter, link }: Guest, at: unknown, emit: Emit): void {
+    const spot = typeof at === "number" ? this.world.wards?.spots[at] : null;
+    const { x, y, z } = fighter.body;
+    if (
+      !spot ||
+      !fighter.alive ||
+      Math.hypot(x - spot.x, y - spot.y, z - spot.z) > REACH
+    ) {
+      return;
+    }
+    stick(this.world, at as number, fighter, (event) => {
+      if (event.type === "refuse") {
+        const wire = packEvent(this.world, event);
+        link.send(true, ["e", stamp(this.time), wire]);
+      } else {
+        emit(event);
+      }
+    });
   }
 
   private loose(guest: Guest, value: unknown, emit: Emit): void {
@@ -349,7 +383,7 @@ export class HostPlay implements Play {
     // (et une porte finit comme l'hôte l'a laissée, même poussée à deux)
     const told = [
       ...["hurt", "snap", "mine", "boom", "plunge", "door", "shatter"],
-      ...["growl", "spring", "free", "switch", "infect", "claw"],
+      ...["growl", "spring", "free", "switch", "infect", "claw", "seal"],
     ];
     const mine = "by" in event && !told.includes(event.type);
     for (const guest of this.guests) {

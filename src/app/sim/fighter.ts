@@ -103,6 +103,8 @@ export interface Fighter {
   headless: boolean;
   /** Il est de la horde : il griffe à mains nues, et revient quand elle l'appelle */
   feral: boolean;
+  /** Les talismans qu'il porte (wards.ts) */
+  charms: number;
   /** Avant son prochain coup de griffes (s) */
   clawing: number;
   /** Son atout dans la horde, et où en est son geste */
@@ -160,6 +162,7 @@ export function createFighter(
     ...{ since: 0, hurtAge: Infinity, safe: 0, kills: 0, deaths: 0 },
     ...{ points: 0, extra: 0, deeds: 0, sick: false, giant: false, vip: false },
     ...{ undead: UNDEAD[cast] ?? null, headless: false },
+    charms: 0,
     ...{ feral: false, clawing: 0, stunt: null, hasty: 0 },
     clock: Infinity,
     ...{ boost: null, boosted: 0, noise: Infinity },

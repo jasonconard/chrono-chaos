@@ -43,7 +43,9 @@ import { HazardsView } from "../render/hazards-view";
 import { HandsView } from "../render/hands-view";
 import { BeamsView } from "../render/beams-view";
 import { PebblesView } from "../render/pebbles-view";
-import { waveLine } from "./horde-news";
+import { wardLine, waveLine } from "./horde-news";
+import type { WardEvent } from "../sim/wards";
+import { WardsView } from "../render/wards-view";
 import { wet } from "../sim/perks";
 import { ACID, AcidView } from "../render/acid-view";
 import { type GroanKind, GroanPace, throatOf } from "../audio/groans";
@@ -225,6 +227,7 @@ export class Shooting {
   private readonly path = createPath();
   private readonly pickups: PickupsView;
   private readonly kits: KitsView;
+  private wards: WardsView | null = null;
   private readonly boosts: BoostsView;
   private boosted = false;
   /** Nul dans une arène sans vitres */
@@ -491,7 +494,7 @@ export class Shooting {
 
   static async load(stage: Stage, world: World): Promise<Shooting> {
     const arsenal = await Arsenal.load("assets/weapons/arsenal.glb");
-    const [hands, targets, decor, troupe, extras] = await Promise.all([
+    const [hands, targets, decor, troupe, extras, wards] = await Promise.all([
       HandsView.load("assets/weapons", arsenal),
       TargetsView.load(
         "assets/props/target.glb",
@@ -500,11 +503,17 @@ export class Shooting {
       dress(world),
       Troupe.load(stage, world, arsenal),
       extrasFor(craftOf(world.room)?.plan),
+      world.wards && WardsView.load("assets/karaoke/ofuda.png", world.wards),
     ]);
-    return new Shooting(
+    const made = new Shooting(
       ...([stage, world, hands, arsenal] as const),
       ...([targets, decor, troupe, extras] as const),
     );
+    if (wards) {
+      made.wards = wards;
+      stage.scene.add(wards.root);
+    }
+    return made;
   }
 
   /** Avant chaque pas de simulation : l'image tombe entre deux */
@@ -557,6 +566,12 @@ export class Shooting {
         return this.expire(event);
       case "door":
         return this.door(event);
+      case "offer":
+      case "charm":
+      case "seal":
+      case "refuse":
+      case "lapse":
+        return this.ward(event);
       case "switch":
       case "move":
       case "warp":
@@ -692,6 +707,7 @@ export class Shooting {
     this.strain(dt);
     this.pickups.update(dt);
     this.kits.update(dt);
+    this.wards?.update(dt, this.world.me.charms > 0);
     this.boosts.update(dt);
     this.fizzle();
     this.glass?.update(dt);
@@ -989,6 +1005,7 @@ export class Shooting {
     this.hands.dispose();
     this.pickups.dispose();
     this.kits.dispose();
+    this.wards?.dispose();
     this.boosts.dispose();
     this.quest?.dispose();
     this.heist?.dispose();
@@ -1363,6 +1380,29 @@ export class Shooting {
     if (by === this.world.me) {
       this.haptics.play("swap");
     }
+  }
+
+  /** Un talisman : ramassé, collé, refusé, ou brûlé */
+  private ward(event: Exclude<WardEvent, { type: "beg" }>): void {
+    const { me, siege, wards } = this.world;
+    const line = wardLine(event, me, siege?.wave ?? 0);
+    if (line) {
+      this.say(line);
+    }
+    if (event.type === "offer") {
+      return this.sounds.play("charm", 0.5);
+    }
+    if (event.type === "charm") {
+      if (event.who !== me) {
+        return this.from(event.who, "charm", 0.7);
+      }
+      this.haptics.play("pick");
+      return this.sounds.play("charm");
+    }
+    if (event.type !== "lapse" && event.by === me) {
+      this.haptics.play("swap");
+    }
+    this.at(wards!.spots[event.at]!, event.type, 1);
   }
 
   private shatter({ at, dx, dz }: Of<"shatter">): void {

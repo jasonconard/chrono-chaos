@@ -24,6 +24,15 @@ describe("le haut de l'écran", () => {
     expect(text(".clock")).toBe("2:14");
   });
 
+  it("compte les talismans qu'on porte", async () => {
+    const { page } = await show({ alive: true, charms: 2 });
+    const plate = page.querySelector(".charms")!;
+    expect(plate.getAttribute("aria-label")).toBe("2 talismans");
+    expect(plate.querySelectorAll("app-icon")).toHaveLength(2);
+    const none = await show({ alive: true, charms: 0 });
+    expect(none.page.querySelector(".charms")).toBeNull();
+  });
+
   it("raconte les coups, les prénoms à la couleur de leur camp", async () => {
     const parts = [
       { text: "Rosa", side: "them" },

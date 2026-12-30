@@ -117,6 +117,8 @@ export class GuestPlay implements Play {
         link.send(true, ["strike", event.arrow.id, packHit(world, event.hit)]);
       } else if (event.type === "door") {
         link.send(true, ["door", event.at, event.open]);
+      } else if (event.type === "beg") {
+        link.send(true, ["seal", event.at]);
       } else if (event.type === "switch") {
         link.send(true, ["switch", event.at, event.on]);
       } else if (event.type === "move") {

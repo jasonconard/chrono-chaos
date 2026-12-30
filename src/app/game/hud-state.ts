@@ -53,7 +53,13 @@ export interface Notice {
 
 /** Ce que fait le bouton d'action */
 type Hint =
-  "Ouvrir" | "Fermer" | "Appuyer" | "Tourelle" | "Caméras" | "Quitter";
+  | "Ouvrir"
+  | "Fermer"
+  | "Appuyer"
+  | "Talisman"
+  | "Tourelle"
+  | "Caméras"
+  | "Quitter";
 
 /** Derrière un ordinateur : le rang de la caméra, parmi celles qui marchent encore */
 export interface CameraLook {
@@ -90,6 +96,8 @@ export interface HudState {
   readonly health: number;
   /** 0 : pas d'armure */
   readonly armor: number;
+  /** Les talismans qu'il porte (Horde des yōkai) */
+  readonly charms?: number;
   /** Le bonus en cours, et les secondes qui restent */
   readonly boost?: HudBoost | null;
   /** À bout, de 0 à 1 : la force du halo rouge */

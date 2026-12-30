@@ -124,6 +124,16 @@ import type { Level } from "./level";
 import { dashOf, guard, steady, sting, topple, topples } from "./perks";
 import type { Nav } from "./nav";
 import { navIn } from "./nav-in";
+import {
+  type WardEvent,
+  type Wards,
+  createWards,
+  resetWards,
+  stepWards,
+  stick,
+  wardAt,
+  wardGuards,
+} from "./wards";
 import { MOVE, MoveInput, Player, eyeOf, heftIn, stepPlayer } from "./player";
 import { Pickup, createLoot, drop, reaches, stepPickup, take } from "./pickups";
 import {
@@ -281,6 +291,8 @@ export interface World {
   readonly escort: Escort | null;
   /** Les vagues ; nul hors du mode « Horde » */
   readonly siege: Siege | null;
+  /** Les talismans de la horde ; nuls ailleurs */
+  readonly wards: Wards | null;
   /** Réutilisées sans fin */
   readonly arrows: readonly Arrow[];
   /** Cibles abattues */
@@ -428,6 +440,7 @@ export type WorldEvent =
   | QuestEvent
   | CatEvent
   | HordeEvent
+  | WardEvent
   | HeistEvent
   | ColossusEvent
   | EscortEvent
@@ -585,7 +598,8 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
   fighters.forEach((fighter) => (fighter.clock = clockOf(rules)));
   // (le plus long à préparer, et inutile à qui se promène seul)
   let paths: Nav | null = null;
-  const nav = () => (paths ??= navIn(room, works));
+  const wards = createWards({ room, rules });
+  const nav = () => (paths ??= navIn(room, works, wardGuards(wards)));
   const props = createProps([
     ...(room.props ?? []),
     ...extrasOf(plan, room.blocks),
@@ -629,6 +643,7 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
     reign: createReign(rules.mode),
     escort: createEscort(rules, fighters),
     siege: createSiege(rules.mode),
+    wards,
     targets: plan
       ? cardsOf(plan, nav(), room.blocks)
       : versus
@@ -710,6 +725,7 @@ export function restart(world: World): void {
     resetQuests(world);
   }
   resetSiege(world);
+  resetWards(world);
   world.bags.forEach(tidy);
   resetReign(world);
   resetEscort(world);
@@ -846,6 +862,7 @@ export function stepWorld(
   } else {
     stepSiege(world, dt, emit);
   }
+  stepWards(world, dt, emit);
   stepDrill(world, dt, emit);
   if (match) {
     match.left = Math.max(0, match.left - dt);
@@ -931,7 +948,10 @@ function act(
       const sight = sightIn(world);
       const around = { ...world, blocks, climb, waters, weight, sight };
       const { yaw } = body;
+      // (les talismans n'arrêtent que les yōkai)
+      world.nav.spirit = fighter.feral;
       driveBot(fighter, brain, around, dt, order);
+      world.nav.spirit = false;
       if (dashOf(fighter) === "go") {
         // (lancée, elle ne tourne plus)
         Object.assign(order, { moveX: 0, moveY: 1, yaw });
@@ -970,6 +990,9 @@ function act(
   stepPlayer(body, move, world.room.blocks, dt, world.room.gravity);
   holdBack(world.panes, body);
   block(world.doors, body);
+  if (fighter.feral && world.wards) {
+    block(world.wards.spots, body);
+  }
   pen(world.trap, body);
   if (seat || screen) {
     sit(seat ?? screen!.spot, body);
@@ -1053,6 +1076,11 @@ function handle(world: World, fighter: Fighter, emit: Emit): boolean {
   const door = doorAt(doors, fighter.body);
   if (door >= 0) {
     setDoor(world, door, !doors[door]!.open, fighter, emit);
+    return true;
+  }
+  const ward = wardAt(world, fighter);
+  if (ward >= 0) {
+    stick(world, ward, fighter, emit);
     return true;
   }
   const button = buttonAt(world, fighter);

@@ -1,6 +1,7 @@
 import { hidden } from "../sim/boosts";
 import type { Fighter } from "../sim/fighter";
 import { allied } from "../sim/score";
+import { WARD } from "../sim/wards";
 import type { World, WorldEvent } from "../sim/world";
 
 export const RADAR = {
@@ -127,7 +128,11 @@ export class Radar {
   }
 
   private goals(world: World, me: Fighter): void {
-    const { sand, areas, bags } = world;
+    const { sand, areas, bags, wards } = world;
+    const charm = me.charms < WARD.most && wards?.places[wards.at];
+    if (charm) {
+      this.put("goal", me, charm, 1, true);
+    }
     if (sand && sand.holder !== me) {
       this.put("goal", me, sand, 1, true);
     }

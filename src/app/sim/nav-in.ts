@@ -2,7 +2,7 @@ import { createWorks } from "./movers";
 import { Nav } from "./nav";
 import type { PaneSpot } from "./glass";
 import type { Block, Room } from "./room";
-import { waysOf } from "./ways";
+import { type Guard, waysOf } from "./ways";
 import type { Works } from "./works";
 
 /** Une vitre qui tient est un mur pour un robot : il tire au travers, il n'y fonce pas */
@@ -24,4 +24,6 @@ const EDGE = 0.05;
 export const navIn = (
   { blocks, leap, home, panes = [], works: spec }: Room,
   works: Works | null = createWorks(spec),
-): Nav => new Nav([...blocks, ...barred(panes)], leap, home, waysOf(works));
+  wards: readonly Guard[] = [],
+): Nav =>
+  new Nav([...blocks, ...barred(panes)], leap, home, waysOf(works), wards);

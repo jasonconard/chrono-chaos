@@ -1,5 +1,7 @@
 import type { HordeEvent } from "../sim/horde";
+import type { Fighter } from "../sim/fighter";
 import type { Perk } from "../sim/perks";
+import type { WardEvent } from "../sim/wards";
 
 /** Un atout de plus dans la horde */
 const WARNING: Readonly<Record<Perk, string>> = {
@@ -12,6 +14,28 @@ const WARNING: Readonly<Record<Perk, string>> = {
   spout: "Le kappa crache de l'eau",
   stretch: "Visez le cou quand il s'allonge",
 };
+
+/** Ce qui arrive à un talisman, pour le joueur de cet écran ; nul : rien à dire */
+export function wardLine(
+  event: WardEvent,
+  me: Fighter,
+  wave: number,
+): string | null {
+  switch (event.type) {
+    case "offer":
+      return `${wave > 0 ? "Vague finie : un" : "Un"} talisman est apparu, suivez le radar`;
+    case "charm":
+      return event.who === me
+        ? "Talisman ! Collez-le sur un cadre, à l'étage"
+        : `${event.who.name} a pris le talisman`;
+    case "seal":
+      return event.by === me ? "Passage fermé aux yōkai" : null;
+    case "refuse":
+      return event.by === me ? "Pas ici : c'est leur dernier chemin" : null;
+    default:
+      return null;
+  }
+}
 
 /** L'annonce d'une vague : par où elle vient, et ce qu'elle a de nouveau */
 export const waveLine = ({

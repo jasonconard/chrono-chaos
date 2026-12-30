@@ -244,6 +244,15 @@ small {
   }
 }
 
+.charms {
+  --cut: 10px;
+  position: relative;
+  display: flex;
+  gap: 2px;
+  padding: 6px 10px;
+  color: #ffb347;
+}
+
 .health {
   display: flex;
   align-items: center;

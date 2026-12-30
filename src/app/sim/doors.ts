@@ -33,6 +33,14 @@ export interface Door extends DoorSpot {
   by: Fighter | null;
 }
 
+/** Ce qui ferme un passage : une porte, ou un talisman (wards.ts) */
+export interface Leaf extends Pick<
+  DoorSpot,
+  "x" | "y" | "z" | "along" | "wide" | "high"
+> {
+  open: boolean;
+}
+
 interface Point {
   readonly x: number;
   readonly y: number;
@@ -91,23 +99,23 @@ export function hideSecrets(world: World, dt: number, emit: Emit): void {
 }
 
 /** En travers de la porte, puis le long du mur, depuis son milieu */
-const outOf = (door: Door, { x, z }: { x: number; z: number }): number =>
+const outOf = (door: Leaf, { x, z }: { x: number; z: number }): number =>
   door.along === "x" ? z - door.z : x - door.x;
-const sideOf = (door: Door, { x, z }: { x: number; z: number }): number =>
+const sideOf = (door: Leaf, { x, z }: { x: number; z: number }): number =>
   door.along === "x" ? x - door.x : z - door.z;
 
-const level = ({ y, high }: Door, at: Point): boolean =>
+const level = ({ y, high }: Leaf, at: Point): boolean =>
   at.y < y + high && at.y + TALL > y;
 
 /** Quelqu'un est dans le passage */
-const within = (door: Door, at: Point): boolean =>
+const within = (door: Leaf, at: Point): boolean =>
   level(door, at) &&
   Math.abs(outOf(door, at)) < GAP &&
   Math.abs(sideOf(door, at)) < door.wide / 2 + ASIDE;
 
 /** La porte qu'on peut manœuvrer d'ici ; -1 sinon */
 export function doorAt(
-  doors: readonly Door[],
+  doors: readonly Leaf[],
   body: Point & { readonly yaw: number },
 ): number {
   return doors.findIndex((door) => {
@@ -154,7 +162,7 @@ export function setDoor(
 
 /** Une porte fermée retient celui qui s'y appuie */
 export function block(
-  doors: readonly Door[],
+  doors: readonly Leaf[],
   body: Point & { x: number; z: number; vx: number; vz: number },
 ): void {
   for (const door of doors) {
@@ -173,7 +181,7 @@ export function block(
 
 /** Une porte fermée est entre ces deux points */
 export const conceals = (
-  doors: readonly Door[],
+  doors: readonly Leaf[],
   from: Point,
   to: Point,
 ): boolean =>

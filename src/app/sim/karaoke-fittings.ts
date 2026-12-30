@@ -2,6 +2,7 @@ import type { Perch } from "./cats";
 import type { DoorSpot } from "./doors";
 import { FLOORS, type Point } from "./karaoke-shell";
 import type { PropSpot } from "./props";
+import type { Mark, WardSpot } from "./wards";
 
 const { road: D, one: U, two: V, roof: R } = FLOORS;
 
@@ -31,6 +32,62 @@ export const DOORS: readonly DoorSpot[] = ROOMS.map((z, i) => ({
   },
   ...{ hinge: i % 2 ? 1 : -1, into: -1 },
 }));
+
+/** Une feuille sur un mur, à cette hauteur du premier étage ; `yaw` : vers où elle regarde */
+const mark = (x: number, up: number, z: number, yaw: number): Mark => ({
+  ...{ x, y: U + up, z, yaw },
+});
+/** Au-dessus d'une porte de secours, dedans et dehors */
+const escape = (x: number): WardSpot => ({
+  ...{ x, y: U, z: -18.3, along: "x", wide: 1.6, high: 2.5 },
+  marks: [mark(x, 2.8, -18.1, 0), mark(x, 2.8, -18.5, Math.PI)],
+});
+const NORTH: readonly WardSpot[] = [
+  // Là où l'escalier arrive au premier : au bout du mur, puis en montant
+  {
+    ...{ x: -5.2, y: U, z: -15, along: "x", wide: 1.6, high: 3.1 },
+    marks: [
+      mark(-6.2, 1.55, -15, Math.PI),
+      mark(-4.4, 1.55, -14.4, -Math.PI / 2),
+    ],
+  },
+  // La passerelle d'un immeuble à l'autre
+  {
+    ...{ x: -4.2, y: U, z: -16.8, along: "z", wide: 1.6, high: 2.5 },
+    marks: [
+      mark(-4.4, 2.8, -16.8, -Math.PI / 2),
+      mark(-4, 2.8, -16.8, Math.PI / 2),
+    ],
+  },
+  escape(-12.6),
+  escape(4.1),
+];
+
+/** Les passages du premier étage qu'un talisman ferme, les mêmes de chaque côté */
+export const WARDS: readonly WardSpot[] = NORTH.flatMap((spot) => [
+  spot,
+  {
+    ...{ ...spot, x: -spot.x, z: -spot.z },
+    marks: spot.marks.map(({ x, y, z, yaw }) => ({
+      ...{ x: -x, y, z: -z, yaw: yaw + Math.PI },
+    })),
+  },
+]);
+
+/** Où l'on trouve un talisman : dans la rue, derrière, et à chaque étage */
+export const CHARMS = (
+  [
+    [-2.5, 0, -17.6],
+    [8, 0, -6.4],
+    [-14.6, 0, -21.1],
+    [20.7, 0, -16],
+    [-12, U, -6.6],
+    [2.4, V, -6.8],
+  ] as const
+).flatMap(([x, y, z]) => [
+  { x, y, z },
+  { x: -x, y, z: -z },
+]);
 
 const SIZES = {
   bottle: [0.1, 0.34, 0.1],

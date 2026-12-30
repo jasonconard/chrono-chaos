@@ -160,6 +160,19 @@ const KEYS = {
             <b>{{ k.use }}</b> {{ hud().door }}
           </p>
         }
+        @if (hud().charms; as charms) {
+          <p
+            class="plate charms"
+            role="img"
+            [attr.aria-label]="
+              charms > 1 ? charms + ' talismans' : 'Un talisman'
+            "
+          >
+            @for (one of "·".repeat(charms); track $index) {
+              <app-icon name="charm" />
+            }
+          </p>
+        }
         @if (hud().boost; as boost) {
           <app-boost [boost]="boost" />
         }

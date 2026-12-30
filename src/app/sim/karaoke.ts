@@ -1,11 +1,13 @@
 import type { PaneSpot } from "./glass";
 import {
   CATS,
+  CHARMS,
   DOORS,
   MANHOLES,
   PROPS,
   ROOMS,
   ROOM_DOOR,
+  WARDS,
 } from "./karaoke-fittings";
 import {
   type Board,
@@ -512,6 +514,8 @@ export const KARAOKE: Room = {
   },
   panes,
   doors: DOORS,
+  wards: WARDS,
+  charms: CHARMS,
   props: PROPS,
   cats: CATS,
   blocks: [
