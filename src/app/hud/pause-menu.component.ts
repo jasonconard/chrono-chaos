@@ -100,6 +100,11 @@ const HELP: Readonly<Record<Device, { title: string; lines: Lines }>> = {
           <button class="button" type="button" (click)="tuning.set(true)">
             <app-icon name="sliders" />Réglages
           </button>
+          @if (noting()) {
+            <button class="button" type="button" (click)="captured.emit()">
+              <app-icon name="camera" />Commenter une capture
+            </button>
+          }
           @if (bench()) {
             <button class="button" type="button" (click)="crowded.emit()">
               <app-icon name="plus" />10 cow-boys
@@ -162,10 +167,13 @@ export class PauseMenuComponent {
   readonly own = input(false);
   /** Banc d'essai : personnages ajoutés */
   readonly crowd = input(0);
+  /** On peut envoyer une capture commentée */
+  readonly noting = input(false);
   readonly settings = input.required<Settings>();
   readonly changed = output<Settings>();
   readonly resumed = output<void>();
   readonly crowded = output<void>();
+  readonly captured = output<void>();
   readonly quitted = output<void>();
   /** Les réglages remplacent le menu */
   protected readonly tuning = signal(false);

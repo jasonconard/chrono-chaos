@@ -228,6 +228,10 @@ L'APK est signé avec la clé de test de l'ordinateur : il ne sert qu'aux essais
 
 `#/jeu?rendu=webgl2` force le rendu de secours.
 
+## Commenter une carte sur place
+
+`npx ng build && node tools/serve-https.mjs --retours` construit le jeu et le sert sur le réseau local, comme `npm run phone`. En balade (réglages, « Debug »), un bouton « Capture » apparaît alors, avec la touche T, ou « Commenter une capture » dans le menu Pause à la manette. Il prend l'image à l'écran, la carte, la position et l'angle du regard, puis demande un commentaire. Tout arrive dans `tmp/retours/`, hors de Git : une image et une fiche `.json` par retour. Sans ce serveur, sur le site public et dans l'app, le bouton n'existe pas.
+
 ## Où en est le jeu
 
 - [x] **0. Socle** : écran titre, salle d'essai avec un personnage animé, boucle à pas fixe, panneau de debug, PWA. 144 images par seconde sur un RedMagic 11 Pro.

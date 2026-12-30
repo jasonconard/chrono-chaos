@@ -338,6 +338,13 @@ export class GameRuntime {
     return { x, y, z, yaw, pitch };
   }
 
+  /** L'image à l'écran, en JPEG (adresse `data:`) */
+  photo(): string {
+    // (le canvas ne se lit que juste après avoir été dessiné)
+    this.draw();
+    return this.options.canvas.toDataURL("image/jpeg", 0.9);
+  }
+
   apply(settings: Settings): void {
     const { gyro, haptics, level, aim, gore, eyes } = settings;
     this.gap = eyes / 100;

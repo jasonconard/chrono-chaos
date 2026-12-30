@@ -2,10 +2,12 @@ import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import type { Blueprint } from "../../craft/blueprint";
 import { challenged, scoresOf } from "../../game/map-scores";
+import { FieldNotes } from "../../game/field-notes";
 import { INVENTOR } from "../../game/inventor";
 import { GameRuntime, type RuntimeOptions } from "../../game/game-runtime";
 import type { HudState } from "../../game/hud-state";
 import { MemoryShelf, SHELF } from "../../game/map-shelf";
+import { loadSettings, saveSettings } from "../../game/settings";
 import type { Rank } from "../../game/standings";
 import { anyWish, invent } from "../../craft/invent";
 import { LIVE } from "../../shared/live-cast.component";
@@ -225,5 +227,48 @@ describe("une partie sur une carte inventée", () => {
     expect(restart).toHaveBeenCalledTimes(1);
     expect(games).toHaveLength(1);
     expect(seeds).toHaveLength(0);
+  });
+
+  describe("commenter une capture en balade", () => {
+    const pause = vi.fn();
+    const resume = vi.fn();
+    const walk = async (debug: boolean, desk: boolean) => {
+      pause.mockClear();
+      resume.mockClear();
+      saveSettings({ ...loadSettings(), debug });
+      vi.spyOn(TestBed.inject(FieldNotes), "open").mockResolvedValue(desk);
+      vi.spyOn(TestBed.inject(FieldNotes), "send").mockResolvedValue(true);
+      vi.mocked(GameRuntime.start).mockResolvedValue({
+        ...{ pause, resume, dispose: vi.fn() },
+        photo: () => "data:image/jpeg;base64,AA==",
+        pose: () => ({ x: 1, y: 0, z: 2, yaw: 0, pitch: 0 }),
+      } as unknown as GameRuntime);
+      return show({ balade: "karaoke" });
+    };
+
+    it("T prend l'image et arrête le jeu ; Envoyer y ramène", async () => {
+      const { fixture, page, press } = await walk(true, true);
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyT" }));
+      await settle(fixture);
+      expect(pause).toHaveBeenCalledTimes(1);
+      expect(page.querySelector("app-field-note h2")!.textContent).toContain(
+        "Karaoké-chō : x 1, y 0, z 2",
+      );
+      await press("Envoyer");
+      expect(resume).toHaveBeenCalledTimes(1);
+      expect(page.querySelector("app-field-note")).toBeNull();
+      expect(page.textContent).toContain("Retour envoyé");
+    });
+
+    it.each([
+      ["sans les réglages Debug", false, true],
+      ["sans serveur pour les recevoir", true, false],
+    ])("rien %s", async (_, debug, desk) => {
+      const { fixture, page, button } = await walk(debug, desk);
+      expect(button("Capture")).toBeUndefined();
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyT" }));
+      await settle(fixture);
+      expect(page.querySelector("app-field-note")).toBeNull();
+    });
   });
 });

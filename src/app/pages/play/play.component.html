@@ -51,6 +51,20 @@
 @if (settings().fps) {
   <app-debug-panel [stats]="stats()" [link]="link()" />
 }
+@if (noting()) {
+  @if (taken(); as shot) {
+    <app-field-note [taken]="shot" (closed)="noteClosed($event)" />
+  } @else if (!hud()?.paused) {
+    <button class="button capture" type="button" (click)="capture()">
+      <app-icon name="camera" />{{
+        hud()?.device === "keyboard" ? "Capture (T)" : "Capture"
+      }}
+    </button>
+  }
+  @if (thanked()) {
+    <p class="notice hint thanks" role="status">Retour envoyé, merci !</p>
+  }
+}
 @if (craft(); as c) {
   @if (essai() || settings().fps) {
     <app-craft-panel [craft]="c" [stats]="stats()" />
@@ -106,6 +120,8 @@
       />
     } @else if (hud()?.finale && !hud()?.paused) {
       <app-finale [title]="hud()!.finale!" (skipped)="skip()" />
+    } @else if (taken()) {
+      <!-- (la capture se commente : pas de menu dessous) -->
     } @else if (pausedHud(); as h) {
       <app-pause-menu
         [hud]="h"
@@ -123,7 +139,9 @@
         [settings]="settings()"
         (changed)="change($event)"
         (resumed)="resume()"
+        [noting]="noting()"
         (crowded)="addCrowd()"
+        (captured)="capture()"
         (quitted)="quitted.emit()"
       />
     } @else if (hud()?.watching; as name) {

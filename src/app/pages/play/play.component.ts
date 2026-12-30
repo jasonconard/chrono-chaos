@@ -21,6 +21,7 @@ import { INVENTOR } from "../../game/inventor";
 import { type MapQuest, isDone, questOf } from "../../game/map-quests";
 import { type Score, noted, scoresOf } from "../../game/map-scores";
 import { SHELF, newMapId } from "../../game/map-shelf";
+import { type FieldNote, FieldNotes, whereOf } from "../../game/field-notes";
 import { GameRuntime } from "../../game/game-runtime";
 import type { HudState } from "../../game/hud-state";
 import { isOpen } from "../../game/ligue";
@@ -35,7 +36,9 @@ import { CraftPanelComponent } from "../../hud/craft-panel.component";
 import { CrosshairComponent } from "../../hud/crosshair.component";
 import { DeathViewComponent } from "../../hud/death-view.component";
 import { DebugPanelComponent } from "../../hud/debug-panel.component";
+import { FieldNoteComponent } from "../../hud/field-note.component";
 import { FinaleComponent } from "../../hud/finale.component";
+import { IconComponent } from "../../shared/icon.component";
 import { MatchOverComponent } from "../../hud/match-over.component";
 import { PauseMenuComponent } from "../../hud/pause-menu.component";
 import { KeeperService } from "../../net/keeper.service";
@@ -74,7 +77,9 @@ export interface Free {
     CraftPanelComponent,
     CrosshairComponent,
     DebugPanelComponent,
+    FieldNoteComponent,
     FinaleComponent,
+    IconComponent,
     MatchOverComponent,
     PauseMenuComponent,
     QuestOverComponent,
@@ -87,6 +92,7 @@ export interface Free {
   ],
   templateUrl: "./play.component.html",
   styleUrl: "./play.component.scss",
+  host: { "(window:keydown)": "keyDown($event)" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlayComponent {
@@ -153,6 +159,12 @@ export class PlayComponent {
     const id = this.hud()?.weapon;
     return id !== undefined && ARMS[id].scope !== undefined;
   });
+  /** En balade, un serveur d'essai attend des captures commentées */
+  protected readonly noting = signal(false);
+  /** La capture qu'on commente */
+  protected readonly taken = signal<Omit<FieldNote, "comment"> | null>(null);
+  /** La dernière est partie */
+  protected readonly thanked = signal(false);
   /** Banc d'essai : personnages ajoutés */
   protected readonly crowd = signal(0);
   /** Peut relancer une partie et régler les bots */
@@ -173,6 +185,7 @@ export class PlayComponent {
   private readonly shelf = inject(SHELF);
   private readonly inventor = inject(INVENTOR);
   private readonly router = inject(Router);
+  private readonly notes = inject(FieldNotes);
   private readonly injector = inject(Injector);
 
   constructor() {
@@ -320,6 +333,9 @@ export class PlayComponent {
       this.runtime = runtime;
       this.craft.set(craft);
       this.state.set("ready");
+      if (this.visit() && this.settings().debug) {
+        this.noting.set(await this.notes.open());
+      }
     } catch (error) {
       console.error(error);
       this.state.set("failed");
@@ -329,6 +345,36 @@ export class PlayComponent {
   /** Où l'on est dans la partie ; nul tant qu'elle n'a pas commencé */
   pose(): Pose | null {
     return this.runtime?.pose() ?? null;
+  }
+
+  /** T : la souris est prise par le jeu, un bouton ne se clique pas */
+  protected keyDown(event: KeyboardEvent) {
+    if (event.code === "KeyT" && !event.repeat && !this.hud()?.paused) {
+      // (la lettre n'arrive pas dans le commentaire)
+      event.preventDefault();
+      this.capture();
+    }
+  }
+
+  protected capture() {
+    const { runtime } = this;
+    const map = this.visit();
+    if (!runtime || !map || !this.noting() || this.taken()) {
+      return;
+    }
+    const where = whereOf(map, runtime.pose());
+    this.thanked.set(false);
+    this.taken.set({ image: runtime.photo(), where, stats: this.stats() });
+    runtime.pause();
+  }
+
+  protected noteClosed(sent: boolean) {
+    this.taken.set(null);
+    this.thanked.set(sent);
+    if (sent) {
+      setTimeout(() => this.thanked.set(false), 2500);
+    }
+    this.resume();
   }
 
   protected resume() {

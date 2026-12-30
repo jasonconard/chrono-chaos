@@ -92,6 +92,13 @@ app-radar ~ app-craft-panel {
   }
 }
 
+.capture {
+  position: absolute;
+  top: var(--safe-y);
+  left: 50%;
+  translate: -50% 0;
+}
+
 .notice {
   position: absolute;
   // (au-dessus de la barre de vie, même sur un écran bas)
@@ -103,6 +110,11 @@ app-radar ~ app-craft-panel {
   line-height: 1.4;
   text-align: center;
   background: #04101ce6;
+}
+
+// (sous le bouton : en bas, on propose de reprendre la souris)
+.thanks {
+  inset: calc(var(--safe-y) + 60px) 0 auto;
 }
 
 .notice .button {

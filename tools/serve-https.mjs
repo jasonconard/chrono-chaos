@@ -5,14 +5,23 @@
 //   npx ng build && node tools/serve-https.mjs [dossier] [port]
 //
 // Par défaut : dist/mobile-arcade-fps, port 4443. Ctrl+C pour arrêter.
+//
+// Avec --retours, il reçoit aussi les captures commentées prises en balade (Réglages,
+// Debug) : une image et sa fiche .json dans tmp/retours/, annoncées ici.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import https from "node:https";
 import os from "node:os";
 import path from "node:path";
 
-const root = path.resolve(process.argv[2] ?? "dist/mobile-arcade-fps");
-const port = Number(process.argv[3] ?? 4443);
+const args = process.argv.slice(2);
+const listens = args.includes("--retours");
+const [folder, chosen] = args.filter((arg) => !arg.startsWith("--"));
+const root = path.resolve(folder ?? "dist/mobile-arcade-fps");
+const port = Number(chosen ?? 4443);
+const desk = path.resolve("tmp/retours");
+/** Une image d'écran, avec de la marge (octets) */
+const HEAVY = 20e6;
 const apk = path.resolve("dist/fps-arcade.apk");
 const certDir = path.resolve("tmp/https");
 const cert = path.join(certDir, "cert.pem");
@@ -62,10 +71,69 @@ const TYPES = {
   ".txt": "text/plain; charset=utf-8",
 };
 
+const reply = (res, code, body) =>
+  res
+    .writeHead(code, {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+    })
+    .end(JSON.stringify(body));
+
+/** Range une capture et sa fiche ; les noms viennent d'ici, jamais du navigateur */
+function keep(text) {
+  const { image, ...note } = JSON.parse(text);
+  const [, code] = /^data:image\/jpeg;base64,([\w+/=]+)$/.exec(image) ?? [];
+  if (!code || typeof note.comment !== "string") {
+    throw new Error("retour illisible");
+  }
+  fs.mkdirSync(desk, { recursive: true });
+  const name = new Date().toISOString().replace(/[:.]/g, "-");
+  const file = path.join(desk, name);
+  fs.writeFileSync(`${file}.jpg`, Buffer.from(code, "base64"));
+  fs.writeFileSync(`${file}.json`, JSON.stringify(note, null, 2));
+  console.log(`RETOUR ${file}.json`);
+}
+
+function receive(req, res) {
+  if (req.method !== "POST") {
+    reply(res, 200, { retours: true });
+    return;
+  }
+  // (une autre page ne peut pas écrire ici : ce type demande l'accord du serveur)
+  if (req.headers["content-type"] !== "application/json") {
+    reply(res, 415, {});
+    return;
+  }
+  const parts = [];
+  let size = 0;
+  req.on("data", (part) => {
+    size += part.length;
+    if (size > HEAVY) {
+      reply(res, 413, {});
+      req.destroy();
+      return;
+    }
+    parts.push(part);
+  });
+  req.on("end", () => {
+    try {
+      keep(Buffer.concat(parts).toString("utf8"));
+      reply(res, 200, { retours: true });
+    } catch (error) {
+      console.error(String(error));
+      reply(res, 400, {});
+    }
+  });
+}
+
 const server = https.createServer(
   { cert: fs.readFileSync(cert), key: fs.readFileSync(key) },
   (req, res) => {
     const url = new URL(req.url ?? "/", "https://localhost");
+    if (listens && url.pathname === "/retours") {
+      receive(req, res);
+      return;
+    }
     // L'app Android, si elle a été construite (npm run apk)
     if (url.pathname === "/fps-arcade.apk" && fs.existsSync(apk)) {
       res.writeHead(200, {
