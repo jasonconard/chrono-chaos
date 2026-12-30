@@ -77,6 +77,11 @@ def matter(p,axis,sign,look):
     if v<-18.4: return 'stone' if y<.9 else 'concrete2' if n=='a' else 'brick'
     return 'marblef' if y<.95 else OUT[s,n]
 skin.matter=matter
+RAW=[]; sign_=type(g).sign
+def noted(s,*a):
+    n=len(s.f); sign_(s,*a)
+    if s is g: RAW.append((a[-1],s.f[n:]))
+type(g).sign=noted   # (chaque image posee, pour verifier qu'un mur la porte)
 import street,far,inner
 street.build(globals())
 inner.build(globals())
@@ -119,6 +124,20 @@ print('jamais posees :',sorted(i for i in set(kit.REG)-set(kit.PLACED)))
 bibliotheque.write('karaoke',HERE)
 if 'pieces' in sys.argv: bibliotheque.export('karaoke',HERE); sys.exit()
 g.glow=(0,0,0); skin.cover(g,BLOCKS,lambda b:id(b) in SKIP,((-29,29),(-2,99),(-23,23)))
+def bare():
+    """les images collees sur du vide : rien a moins de 35 cm derriere, sur plus d'un quart (affiche, sans rien changer)"""
+    T_=BVHTree.FromPolygons([tuple(v) for v in g.v],[list(f) for f in g.f]); AIR=('noren1','noren2','noren3','stop','cordon','craie','indice1','indice2','indice3')
+    for name,faces in RAW:
+        for f in faces if name not in AIR else ():
+            P=[V(g.v[i]) for i in f]; n=(P[1]-P[0]).cross(P[2]-P[0]); c=sum(P,V((0,0,0)))/4
+            if n.length<1e-9 or(abs(c.z)>21.9 and abs(c.x)>23 and c.y>3): continue
+            n.normalize(); miss=sum(T_.ray_cast(P[0].lerp(P[1],u).lerp(P[3].lerp(P[2],u),v)-n*.003,-n,.35)[0] is None for u in(.1,.3,.5,.7,.9) for v in(.1,.5,.9))
+            cut=sum(T_.ray_cast(P[0].lerp(P[1],u).lerp(P[3].lerp(P[2],u),v)+n*.003,n,.3)[0] is not None for u in(.06,.2,.35,.5,.65,.8,.94) for v in(.1,.5,.9))
+            w_,h_=(P[1]-P[0]).length,(P[3]-P[0]).length; k_=w_/h_/(SIGNS[name][2]/SIGNS[name][3]) if name in SIGNS else 1
+            if not .6<k_<1.67: print('IMAGE ETIREE',name,'x%.2f'%k_,tuple(round(v,1) for v in c))
+            if 1<cut<21: print('IMAGE COUPEE',name,'%d/21'%cut,tuple(round(v,1) for v in c))
+            if miss>1: print('IMAGE SANS MUR',name,'%d/15'%miss,tuple(round(v,1) for v in c))
+bare()
 land=kit.Part(); far.build(land); train=kit.Part(); far.train(train)
 shut=set()
 def light(p):

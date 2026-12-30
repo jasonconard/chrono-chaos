@@ -79,7 +79,10 @@ export const PROPS: readonly PropSpot[] = [
   put("vase", 14.5, 1.1, 9.05),
   put("plant", 19.6, 0, 11.2),
   put("plant", 8.9, V, 17.6),
-  screen([13.8, V + 1.7, 18.02], [1.8, 1, 0.08], 0),
+  // Le bureau du patron : sa lampe, et le thé des visiteurs
+  put("lamp", 14.9, V + 0.85, 16.4),
+  put("jug", 13.8, V + 0.42, 8.85),
+  ...line("mug", [13.1, V + 0.42, 8.6], 0.45, 4),
   // La supérette : la caisse, et le café du soir
   put("jug", -1.5, 1.1, 9.05),
   put("mug", -2.4, 1.1, 9.05),
@@ -116,3 +119,9 @@ export const CHIME = {
   max: [0.6, 3, 13],
   at: [-1.3, 2.5, 5.2],
 } as const;
+
+/** Ses deux entrées : des vitres qui s'écartent quand on approche (game/sliders.ts) */
+export const SLIDERS = [
+  { x: -1.3, y: 0, z: 5.2, wide: 1.8, high: 2.5 },
+  { x: -8.4, y: 0, z: 5.2, wide: 2, high: 2.5 },
+] as const;

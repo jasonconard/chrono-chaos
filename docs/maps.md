@@ -525,9 +525,9 @@ Une avenue, deux ruelles, quatre immeubles de trois étages aux toits reliés. L
 
 Le point va à qui a tiré. Les robots s'écartent quand elle gronde ; les plus forts savent s'en servir. En ligne, l'hôte décide de tout.
 
-- **La porte de la supérette** joue son air à chaque passage : elle trahit tout le monde.
+- **La porte de la supérette** joue son air à chaque passage : elle trahit tout le monde. Ses deux entrées ont des portes automatiques (`src/app/game/sliders.ts`), ouvertes avant qu'on y arrive : elles n'arrêtent ni les corps, ni les balles, ni les regards.
 - **Les pinces à peluches :** une balle dedans fait sauter les lots. On ne les garde pas.
-- **Le reste répond aussi aux balles :** les tambours font ba-dam-tss, les distributeurs et la caisse rendent la monnaie, les bornes s'affolent et les taxis klaxonnent (`src/app/game/toys.ts`).
+- **Le reste répond aussi aux balles :** les tambours font ba-dam-tss, les distributeurs et la caisse rendent la monnaie, les bornes s'affolent, les taxis et la camionnette de livraison klaxonnent (`src/app/game/toys.ts`).
 - **L'écran de la grande salle du karaoké** note chaque tir sur 100 : un génie (天才) quand il touche quelqu'un, sans oreille (音痴) quand il se perd.
 - **Les chats** ont les mêmes griffes qu'à Bourbon Alley. Il y en a huit, dont un sur le comptoir à ramen.
 
@@ -541,7 +541,7 @@ Le point va à qui a tiré. Les robots s'écartent quand elle gronde ; les plus 
 | 4 | Sushis, au milieu du tapis | 5ᵉ | Katana |
 | 5 | Karaoké, petite salle du fond | 2ᵉ | Micro |
 | 6 | Piste de danse, au deuxième | 3ᵉ | Lance-peluches |
-| 7 | Hôtel, coin repos du deuxième | 4ᵉ | Micro-mitraillette |
+| 7 | Hôtel, bureau du patron, au deuxième | 4ᵉ | Micro-mitraillette |
 | 8 | Toit des restaurants | 5ᵉ | Katana |
 | 9 | Toit du karaoké | 2ᵉ | Micro |
 
@@ -561,7 +561,7 @@ Le point va à qui a tiré. Les robots s'écartent quand elle gronde ; les plus 
 | <img src="images/karaoke-sushis.webp" width="260" alt="Sushis"> | **Sushis** (au premier) | Le tapis roulant fait le tour du chef, qui a une arme. Au-dessus, le bar de six places et son balcon. |
 | <img src="images/karaoke-superette.webp" width="260" alt="Supérette"> | **Supérette** (sud-ouest, en bas) | Des rayons bas : on voit les têtes dépasser. La réserve sort sur la ruelle. |
 | <img src="images/karaoke-scene.webp" width="260" alt="Karaoké"> | **Karaoké** (au-dessus) | Trois petites salles en enfilade, puis la grande salle et sa scène. |
-| <img src="images/karaoke-cabines.webp" width="260" alt="Hôtel capsule"> | **Hôtel capsule** (sud-est) | Accueil et bains en bas, cabines aux deux étages. Celles du bas se traversent accroupi ; les robots ne s'y glissent pas. |
+| <img src="images/karaoke-cabines.webp" width="260" alt="Hôtel capsule"> | **Hôtel capsule** (sud-est) | Accueil et bains en bas, cabines au premier. Celles du bas se traversent accroupi ; les robots ne s'y glissent pas. Au deuxième, le bureau du patron des lieux : sabres, coffre-fort et paravents dorés. |
 | <img src="images/karaoke-toits.webp" width="260" alt="Toits"> | **Les toits** | Deux accès chacun, des climatiseurs et des édicules pour s'abriter. |
 
 ### Ce qui bouge, ce qui s'entend
@@ -595,6 +595,8 @@ Tout est écrit en japonais, et rien n'est sérieux.
 | 夜間歯科 · 合鍵五分 | Dentiste de nuit · Clefs en cinq minutes |
 | 花 おわび用あり | Fleurs, rayon excuses |
 | 喫茶 夜更かし | Café « La nuit blanche » |
+| 仁義と昼寝 | Honneur et sieste (la devise du patron) |
+| 立入禁止 | Défense d'entrer (les cordons de police, aux deux bouts de l'avenue) |
 | 売店 昨日の新聞 | Kiosque : les journaux d'hier |
 | 広告募集中(三年前から) | Espace publicitaire à louer (depuis trois ans) |
 | 本日休業 明日もたぶん | Fermé aujourd'hui, demain aussi sans doute |
@@ -611,7 +613,7 @@ Tout est écrit en japonais, et rien n'est sérieux.
 | --- | --- |
 | A, et le sablier | Le milieu de l'avenue |
 | B | La piste de danse, au deuxième |
-| C | Le coin repos de l'hôtel, au deuxième |
+| C | Le bureau du patron de l'hôtel, au deuxième |
 | Bases du magot | La cour du sud-ouest, celle du nord-est |
 
 ## La salle d'entraînement

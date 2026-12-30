@@ -28,6 +28,8 @@ import { bloodOf } from "../render/blood";
 import { FinaleView } from "../render/finale-view";
 import { KaraokeView } from "../render/karaoke-view";
 import { DoorsView } from "../render/doors-view";
+import { SlidingView } from "../render/sliding-view";
+import { SLIDERS } from "../sim/karaoke-fittings";
 import { SECRETS } from "../render/secret-leaves";
 import { TrapView } from "../render/trap-view";
 import { BeastView } from "../render/beast-view";
@@ -89,6 +91,7 @@ import { perilOf } from "./peril";
 import { crushedBy, springNews, trapAlert } from "./surprise-tale";
 import { Chimes } from "./chimes";
 import { Judge } from "./judge";
+import { Sliders } from "./sliders";
 import { Toys } from "./toys";
 import { ScoreView } from "../render/score-view";
 import { PrizesView } from "../render/prizes-view";
@@ -228,6 +231,8 @@ export class Shooting {
   private readonly monster: KettleShow | null;
   /** La porte de la supérette */
   private readonly chimes: Chimes | null;
+  private readonly sliders: Sliders | null;
+  private readonly slides: SlidingView | null;
   /** Ce qui répond aux balles, et les peluches qui sautent des pinces */
   private readonly toys: Toys | null;
   private prizes: PrizesView | null = null;
@@ -314,6 +319,11 @@ export class Shooting {
           )
         : null;
     const sings = world.room.id === "karaoke";
+    this.sliders = sings ? new Sliders(SLIDERS) : null;
+    this.slides = this.sliders && new SlidingView(this.sliders.doors);
+    if (this.slides) {
+      stage.scene.add(this.slides.root);
+    }
     this.toys = sings
       ? new Toys(
           (from) => this.prizes?.burst(from, from.nx, from.nz, from.floor),
@@ -643,6 +653,8 @@ export class Shooting {
     this.beast?.update(dt);
     this.monster?.update();
     this.chimes?.update(dt, this.world.fighters);
+    this.sliders?.update(dt, this.world.fighters);
+    this.slides?.update();
     this.toys?.update(dt);
     this.prizes?.update(dt);
     this.judge?.update(dt);

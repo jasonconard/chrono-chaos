@@ -1,4 +1,4 @@
-import { KARAOKE } from "./karaoke";
+import { KARAOKE, THINGS } from "./karaoke";
 import { FLOORS } from "./karaoke-shell";
 import { Nav } from "./nav";
 import { castRay } from "./ray";
@@ -48,8 +48,8 @@ const PLACES = {
   "l'accueil de l'hôtel": [14, 0, 7.4],
   "les bains": [10.2, 0, 14.6],
   "les cabines du premier": [14, U, 11.3],
-  "les cabines du deuxième": [14, V, 6.5],
-  "le coin repos": [14, V, 14],
+  "le salon du patron": [14, V, 6.3],
+  "le bureau du patron": [14, V, 14],
   "le toit de l'hôtel": [14, R, 12],
 } as const satisfies Record<string, Point>;
 
@@ -183,6 +183,29 @@ describe("Karaoké-chō", () => {
       expect(Math.abs(nav.z(cell))).toBeLessThan(22);
       expect(nav.height(cell)).toBeLessThan(R + 0.7);
     });
+  });
+
+  it("adosse ses distributeurs et son kiosque à un mur, face dégagée", () => {
+    const wall = (x: number, y: number, z: number) =>
+      KARAOKE.blocks.some(
+        ({ look, min, max }) =>
+          look === "rock" &&
+          [x, y, z].every((v, k) => v > min[k]! && v < max[k]!),
+      );
+    const stood = THINGS.filter(({ kind }) =>
+      ["distributeurs", "kiosque"].includes(kind),
+    );
+    expect(stood.length).toBeGreaterThan(6);
+    for (const { kind, min, max } of stood) {
+      const [x, z] = [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2];
+      // (le modèle tourne le dos au bord de la carte de son côté)
+      const back = z > 0 ? max[2] + 0.15 : min[2] - 0.15;
+      const front = z > 0 ? min[2] - 1 : max[2] + 1;
+      const at = `${kind} en ${x}, ${z}`;
+      expect(wall(min[0] + 0.1, 1, back), at).toBe(true);
+      expect(wall(max[0] - 0.1, 1, back), at).toBe(true);
+      expect(wall(x, 1, front), at).toBe(false);
+    }
   });
 
   it("fait partir les combattants hors de vue les uns des autres", () => {

@@ -49,9 +49,7 @@ for (const lot of [north, south]) {
     // L'immeuble du bout, et celui que perce une galerie couverte vers la cour
     .fill("rock", [-28, 0, -22], [-23, TALL, -5])
     .fill("rock", [14.5, 0, -14], [28, TALL, -5])
-    .carve([19.5, 0, -14], [22, 3, -5])
-    // Au bout de l'avenue
-    .fill("plank", [27.6, D, -5], [28, 1, 5]);
+    .carve([19.5, 0, -14], [22, 3, -5]); // (au bout de l'avenue : un cordon de police, et son mur invisible, `edge` plus bas)
 }
 
 // ---- la salle de jeux, et l'hôtel capsule en face
@@ -107,28 +105,59 @@ south
   .carve([-17, -0.5, -16], [-14.6, 0, -13.6])
   .carve([-13.2, -0.5, -16], [-11, 0, -13.6]);
 // Les cabines, sur deux étages. Celles du bas traversent : on s'y glisse accroupi.
-const bank = (y: number, z: number): void => {
+const bank = (y: number, z: number, k: number): void => {
   south.fill("plank", [-18.3, y, z], [-10.1, y + 2.4, z + 2.1]);
   for (const x of [-17.6, -14.8, -12]) {
     south.carve([x, y, z], [x + 1.2, y + 1.25, z + 2.1]);
   }
+  // Les autres sont trop basses pour s'y glisser : un lit, ouvert d'un côté ou de l'autre
+  const beds = [
+    ...[0, 1, 2, 3, 4].map((i) => [-17.6 + 1.4 * i, 1.42] as const),
+    ...([
+      [-16.2, 0.3],
+      [-13.4, 0.3],
+    ] as const),
+  ];
+  beds.forEach(([x, low], i) => {
+    const near = z + ((i + k) % 2 ? 0.42 : 0);
+    south.carve([x, y + low, near], [x + 1.2, y + low + 0.85, near + 1.68]);
+  });
 };
-bank(U, -9.8);
-bank(U, -14.9);
-bank(V, -9.8);
+bank(U, -9.8, 0);
+bank(U, -14.9, 1);
 south
-  .thing("fauteuils", "plank", [-17.4, V, -17], [-15.2, V + 0.8, -16])
-  .thing("fauteuils", "plank", [-12.4, V, -17], [-10.2, V + 0.8, -16])
+  // Au-dessus des cabines, le bureau du patron, qui a gardé un coin pour ses mangas
+  .thing("bureau-patron", "plank", [-15.3, V, -16.7], [-12.3, V + 0.85, -15.7])
+  .thing(
+    "fauteuil-patron",
+    "plank",
+    [-14.25, V, -17.95],
+    [-13.35, V + 1.4, -17.15],
+  )
+  .thing("fauteuils", "plank", [-11.4, V, -18], [-9.2, V + 0.8, -17])
+  .thing("canape-cuir", "plank", [-15.2, V, -10.4], [-12.4, V + 0.8, -9.6])
+  .thing("canape-cuir", "plank", [-15.2, V, -7.9], [-12.4, V + 0.8, -7.1])
+  .thing("table-laque", "plank", [-14.8, V, -9.1], [-12.8, V + 0.42, -8.4])
+  // (deux paravents coupent la vue d'un escalier à l'autre)
+  .thing("paravent-dore", "plank", [-11.2, V, -11], [-10.85, V + 1.9, -8.6])
+  .thing("paravent-dore", "plank", [-17.6, V, -11], [-17.25, V + 1.9, -8.6])
+  .thing("coffre-fort", "plank", [-20.1, V, -12.4], [-19.2, V + 1.2, -11.4])
   .thing("mangas", "plank", [-20.1, V, -16], [-19.4, V + 1.9, -13.8]);
 for (const x of [-18.6, -14.6, -10.6]) {
   pane(south, x, 2, V);
 }
 
 /** Des tabourets en rang devant un comptoir */
-const stools = (x: number, step: number, y: number, z: number): void => {
-  for (let i = 0; i < 5; i++) {
+const stools = (
+  x: number,
+  step: number,
+  y: number,
+  z: number,
+  { count = 5, lot = north } = {},
+): void => {
+  for (let i = 0; i < count; i++) {
     const at = x + i * step;
-    north.thing(
+    lot.thing(
       "tabouret",
       "plank",
       [at - 0.17, y, z - 0.17],
@@ -162,6 +191,8 @@ north
   .fill("plank", [5, U, -14], [9.8, U + 1.05, -8.4])
   .carve([5.7, U, -13.3], [9.1, U + 1.05, -9.1])
   .carve([9.1, U, -12.2], [9.8, U + 1.05, -10.6]);
+stools(5.7, 0.85, U, -7.95);
+stools(5.7, 0.85, U, -14.45);
 pane(north, 1, 2, U);
 pane(north, 5, 2.4, U);
 pane(north, 8.8, 2, U);
@@ -172,6 +203,11 @@ north
   .thing("table-ronde", "plank", [5.4, V, -9.6], [6.6, V + 0.9, -8.4])
   .thing("table-ronde", "plank", [9, V, -9.6], [10.2, V + 0.9, -8.4]);
 stools(5, 0.95, V, -13.65);
+// (autour de chaque tonneau)
+for (const x of [6, 9.6]) {
+  stools(x - 0.45, 0.9, V, -10.05, { count: 2 });
+  stools(x - 0.45, 0.9, V, -7.95, { count: 2 });
+}
 balcony(north, 4, 11.4);
 open(north, 4.8, 1.6, V);
 open(north, 9, 1.6, V);
@@ -211,6 +247,7 @@ south
   .thing("table-karaoke", "plank", [5.4, V, -12.4], [6.6, V + 0.75, -11.2])
   .thing("table-karaoke", "plank", [8.8, V, -12.4], [10, V + 0.75, -11.2])
   .thing("comptoir-bar", "plank", [5, V, -16.4], [8.4, V + 1.1, -15.7]);
+stools(5.45, 0.85, V, -15.25, { count: 4, lot: south });
 pane(south, 1, 2, V);
 pane(south, 6, 2.6, V);
 
@@ -251,13 +288,15 @@ m.carve([-9.2, R, -5.4], [-7.6, R + RAIL, -5])
 
 // ---- les abris de la rue. Un taxi : le capot protège accroupi, la cabine debout
 const taxi = (x: number, z: number): void => {
+  // (on roule à gauche : au nord, vers l'est)
+  const [front, back] = z > 0 ? [1.2, 1] : [1, 1.2];
   north
     .thing("taxi", "crate", [x - 2.2, D, z - 0.9], [x + 2.2, 0.85, z + 0.9])
     .thing(
       "cabine",
       "crate",
-      [x - 1.2, 0.85, z - 0.85],
-      [x + 1, 1.45, z + 0.85],
+      [x - front, 0.85, z - 0.85],
+      [x + back, 1.45, z + 0.85],
     );
 };
 taxi(-16, 1.6);
@@ -267,25 +306,26 @@ for (const lot of [north, south]) {
   lot
     // Distributeurs, bacs à fleurs, et les piliers du portique
     .thing("distributeurs", "plank", [-8.6, 0, -4.9], [-6.4, 1.9, -4.1])
-    .thing("distributeurs", "plank", [12.4, 0, -4.4], [14.2, 1.9, -3.6])
+    .thing("distributeurs", "plank", [14.7, 0, -4.95], [16.5, 1.9, -4.15])
     .thing("bac", "crate", [-21.2, 0, -4], [-19.4, 0.9, -3.2])
     .thing("bac", "crate", [-13.4, 0, -3.8], [-11.6, 0.9, -3])
     .thing("bac", "crate", [2.8, 0, -3.8], [4.6, 0.9, -3])
     .thing("pilier", "rock", [-24.4, 0, -4.2], [-23.6, 5.2, -3.4])
     // La ruelle : caisses, échoppe, casiers à bouteilles
     .thing("casiers", "crate", [-19.2, 0, -22], [-17.6, 1.2, -21])
-    // (l'échoppe coupe la vue d'un bout à l'autre)
-    .thing("echoppe", "plank", [-6.4, 0, -22], [-4.2, 2.4, -20.2])
+    // (l'échoppe coupe la vue d'un bout à l'autre, entre les pieds des deux escaliers)
+    .thing("echoppe", "plank", [-5.4, 0, -21.95], [-3.2, 2.4, -20.5])
     .thing("casiers", "crate", [9.2, 0, -22], [11, 1.2, -21])
     // Le passage, et la cour avec sa rangée de distributeurs
     .thing("casiers", "crate", [-4, 0, -13], [-2.9, 1.2, -11.4])
-    .thing("distributeurs", "plank", [17, 0, -15.6], [19, 1.9, -14.8])
+    .thing("distributeurs", "plank", [17.2, 0, -21.95], [19, 1.9, -21.15])
     .thing("benne", "crate", [23.4, 0, -20.2], [26, 1.1, -18.8])
     .thing("casiers", "crate", [15.4, 0, -20], [17, 1.2, -18.8]);
 }
-// Le kiosque, au milieu, et la poutre du portique
+// Une livraison en cours, qui coupe la vue ; le kiosque au bout, et la poutre du portique
 north
-  .thing("kiosque", "plank", [-5.4, D, -1.2], [-3, 2.3, 0.8])
+  .thing("camionnette", "plank", [-7.1, D, -2.4], [-3.7, 1.8, -0.8])
+  .thing("kiosque", "plank", [22.4, 0, -4.95], [24.8, 2.42, -3.55])
   .board("portique", "red", [-24.3, 5.2, -4.2], [-23.7, 7.4, 4.2]);
 
 // ---- les enseignes. À plat, puis en drapeau au-dessus du trottoir
@@ -337,7 +377,7 @@ export const KARAOKE: Room = {
   areas: [
     { x: 0.3, y: D, z: -0.3 },
     { x: -13.3, y: V, z: -9 },
-    { x: 13.8, y: V, z: 12.8 },
+    { x: 13.8, y: V, z: 13.05 },
   ],
   bases: [
     { x: -21.25, y: 0, z: 17.25 },

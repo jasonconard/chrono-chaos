@@ -28,11 +28,49 @@ def taxi(g,w,h,d,roof=.6):
     with g.on(glow=1.2): g.box((-.25,H+.03,-.3),(-.05,H+.2,.3),'lit'); [g.box((-a-.012,.66,z-.18),(-a+.06,.8,z+.18),'neonw') for z in(-.58,.58)]
     with g.on(glow=.9): [g.box((a-.06,.66,z-.16),(a+.012,.8,z+.16),'neonr') for z in(-.6,.6)]
     side(g,'plaque',-.22,.22,.4,.6,-a-.075,-1,.3); side(g,'libre',-.3,.3,h+.04,h+.22,c0+.02,-1,.9)
+@piece('camionnette','Camionnette de livraison','rue',True)
+def van(g,w,h,d):
+    """une petite camionnette carree ; l'avant est a -x"""
+    a,b=w/2,d/2; g.box((-a+.1,.22,-b+.04),(a-.1,.42,b-.04),'black'); g.box((-a+.02,.4,-b),(a-.03,.98,b),'white'); g.box((-a+.3,.98,-b+.03),(a-.03,h-.06,b-.03),'white'); g.box((-a+.24,h-.06,-b+.01),(a-.01,h,b-.01),'navy')
+    for s in(-1,1): g.box((s*a-.05*(s>0),.3,-b+.05),(s*a+.05*(s<0),.44,b-.05),'chrome')
+    for x in(-a+.62,a-.68):
+        for z in(-b-.01,b-.17): g.lathe((x,.3,z),[(.17,0),(.3,.02),(.3,.16),(.17,.18)],'rubber',10,'z',cap='chrome')
+    g.quad((-a+.03,.98,-b+.06),(-a+.03,.98,b-.06),(-a+.28,h-.1,b-.1),(-a+.28,h-.1,-b+.1),'glass'); g.quad((a-.018,1.08,b-.16),(a-.018,1.08,-b+.16),(a-.018,h-.22,-b+.16),(a-.018,h-.22,b-.16),'glass')
+    for z,k in((b-.022,False),(-b+.022,True)):
+        q=lambda x0,x1,y0,y1:g.quad(*(((x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z)) if not k else ((x1,y0,z),(x0,y0,z),(x0,y1,z),(x1,y1,z))),'glass')
+        q(-a+.36,-a+.98,1.04,h-.2); face(g,'promo',-a+1.2,a-.25,1.05,1.62,z,.35,k)
+    for z in(-b-.004,b-.008): g.box((-a+.1,.66,z),(a-.12,.78,z+.012),'navy')
+    with g.on(glow=.7): [g.box((-a-.012,.62,z-.13),(-a+.05,.82,z+.13),'neonw') for z in(-b+.24,b-.24)]
+    with g.on(glow=.7): [g.box((a-.06,.6,z-.07),(a+.0,.88,z+.07),'neonr') for z in(-b+.12,b-.12)]
+    side(g,'plaque',-.2,.2,.45,.63,-a-.012,-1,.3); side(g,'plaque',-.2,.2,.45,.63,a-.012,1,.3)
 @piece('distributeurs','Distributeurs de boissons','rue',True)
 def vending(g,w,h,d):
     for i,(n,m) in enumerate((('distri1','red'),('distri2','white'))):
         x0=-w/2+i*w/2+.02; x1=x0+w/2-.04; g.box((x0,.06,-d/2),(x1,h,d/2-.03),m); g.box((x0+.05,0,-d/2+.05),(x1-.05,.06,d/2-.08),'black')
         face(g,n,x0+.03,x1-.03,.1,h-.05,d/2-.02,1.15); g.box((x0,h-.05,d/2-.04),(x1,h,d/2+.02),m)
+@piece('cordon','Cordon de police','rue')
+def cordon(g):
+    """en travers de l'avenue, le long de z, face a +x : des rubans d'un mur a l'autre, et derriere, l'enquete"""
+    Z=(-4.95,-3.05,-1.0,1.05,3.1,4.95)
+    def tape(x,ya,yb,sag=.05):
+        P=[(z,ya+(yb-ya)*i/5-sag*(i%2)) for i,z in enumerate(Z)]
+        for (a,u),(b,v) in zip(P,P[1:]):
+            for s in(1,-1):
+                p,q_=((b,v),(a,u)) if s>0 else ((a,u),(b,v)); g.sign((x+s*.004,p[1],p[0]),(x+s*.004,q_[1],q_[0]),(x+s*.004,q_[1]+.15,q_[0]),(x+s*.004,p[1]+.15,p[0]),'cordon')
+    with g.on(glow=.5): tape(0,.92,.92); tape(.02,.48,.5,.03); tape(-.03,.3,1.18,0); tape(-.05,1.2,.28,.02)
+    for z in Z[1:5]: g.lathe((-.06,0,z),[(.2,0),(.2,.05),(.05,.08)],'black',8); [g.lathe((-.06,.08+k*.24,z),[(.035,0),(.035,.24)],('red','white')[k%2],6) for k in range(5)]
+    # la victime etait une pieuvre : le trait de craie, les indices, et la voiture de la ronde
+    g.sign((-1.4,.012,1.5),(-1.4,.012,-1.1),(-4.0,.012,-1.1),(-4.0,.012,1.5),'craie')
+    for x,z,n in((-1.7,2.3,1),(-3.2,-1.9,2),(-4.6,1.9,3)):
+        for s in(1,-1): a,b=(z+.13,z-.13) if s>0 else (z-.13,z+.13); g.sign((x+s*.1,.012,a),(x+s*.1,.012,b),(x,.3,b),(x,.3,a),'indice%d'%n)
+        [g.fan([(x-.1,.012,z+s*.13),(x+.1,.012,z+s*.13),(x,.3,z+s*.13)][::s],'yellow') for s in(1,-1)]
+    with g.move(-8.2,0,.4,78): patrol(g)
+def patrol(g):
+    for x in(-1.35,1.35):
+        for s in(1,-1): g.lathe((x,.32,s*.86-.09),[(.32,0),(.32,.18)],'rubber',10,'z')
+    g.box((-2.2,.28,-.88),(2.2,.62,.88),'black'); g.box((-2.2,.62,-.88),(2.2,.86,.88),'white'); g.box((-1.25,.86,-.8),(1.1,1.42,.8),'glass'); g.box((-1.1,1.42,-.76),(.95,1.48,.76),'white')
+    for s in(1,-1): face(g,'ronde',-.75,.75,.32,.8,s*.892,.5,s<0)
+    with g.on(glow=1.5): g.box((-.2,1.48,-.6),(.05,1.62,.6),'neonr'); [g.box((x-.02,.6,z-.18),(x+.02,.76,z+.18),m) for x,m in((2.2,'lit'),(-2.2,'neonr')) for z in(-.62,.62)]
 @piece('bac','Bac à plantes','rue',True)
 def planter(g,w,h,d):
     g.box((-w/2,0,-d/2),(w/2,.5,d/2),'tilec'); g.box((-w/2+.07,.5,-d/2+.07),(w/2-.07,.51,d/2-.07),'soil','B'); q=random.Random(4)
@@ -137,8 +175,8 @@ def build(E):
     for b in D['things']:
         if b['kind']=='cabine': continue
         lo,hi=b['min'],b['max']; id=NAME.get(b['kind'],b['kind']); w,h,d=hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2]
-        if b['kind']=='taxi': put(g,'taxi',(lo[0]+hi[0])/2,lo[1],(lo[2]+hi[2])/2,180 if (lo[2]+hi[2])<0 else 0,w=w,h=h,d=d) if (lo[2]+hi[2])>0 else put(g,'taxi',(lo[0]+hi[0])/2,lo[1],(lo[2]+hi[2])/2,0,w=w,h=h,d=d); continue
-        fit(g,id,lo,hi,turn=180 if b['south'] else 0)
+        if b['kind']=='taxi': put(g,'taxi',(lo[0]+hi[0])/2,lo[1],(lo[2]+hi[2])/2,180 if (lo[2]+hi[2])<0 else 0,w=w,h=h,d=d); continue   # (on roule a gauche)
+        fit(g,id,lo,hi,turn=0 if id=='canape-cuir' and hi[2]<9 else 180 if b['south'] else 0)   # (deux canapes face a face)
     # ---- les enseignes
     for b in D['boards']:
         (x0,y0,z0),(x1,y1,z1)=b['min'],b['max']; n=b['kind']; w,d=x1-x0,z1-z0
@@ -170,8 +208,12 @@ def build(E):
     # ---- au-dessus de l'avenue : cables et guirlandes
     for x,y,sag in((-22,8.6,.9),(-14.5,9.0,1.1),(1.7,8.9,1.0),(13.4,8.7,.8),(22.6,7.2,.7)):
         P=[(x+.5*t,y-sag*4*t*(1-t),-4.9+9.8*t) for t in(i/8 for i in range(9))]; g.chain(P,.022,'black',3,False)
-    for x in(-19,8.4):
+    for x in(-17.4,8.4):
         P=[(x,6.4-3.2*t*(1-t),-4.9+9.8*t) for t in(i/10 for i in range(11))]; g.chain(P,.018,'black',3,False); [put(g,'lanterne',*p,90,n=2) for p in P[1:-1:1]]
+    for x,t in((-28.08,0),(28.08,180)): put(g,'cordon',x,-.12,0,t)
+def parted(a,b,south):
+    """une corniche s'ouvre devant la passerelle"""
+    lo,hi=(7.5,9.3) if south else (-9.3,-7.5); return [(a,lo),(hi,b)] if a<lo<hi<b else [(a,b)]
 def sides(E,g,q,south):
     """la facade nord ; south : l'hotel et le karaoke"""
     Z=-5; panes=[p for p in E['DATA']['panes'] if (p['z']>0)==south]; clear=E['clear']; sg=-1 if south else 1
@@ -182,11 +224,11 @@ def sides(E,g,q,south):
     # bandeaux entre les etages, corniches, descentes d'eau
     for a,b,m in((-20.5,-4,'panelw' if south else 'navy'),(-1,12,'purple' if south else 'dark')):
         for y in(U-.16,VV-.16): g.box((a,y,Z),(b,y+.16,Z+.06),m,'N')
-        g.box((a-.05,RF+.72,Z-.05),(b+.05,RF+.88,Z+.1),m,'N'); g.box((a,RF+.85,-18.55),(b,RF+.9,-18.05),m)
+        [g.box((p,RF+.72,Z-.05),(q_,RF+.88,Z+.1),m,'N') for p,q_ in parted(a-.05,b+.05,south)]; g.box((a,RF+.85,-18.55),(b,RF+.9,-18.05),m)
         for x in(a+.14,b-.14): g.bar((x,.1,Z+.07),(x,RF+.7,Z+.07),.055,'duct')
     # le neon qui souligne la corniche
     for a,b,m in((-20.3,-4.2,'neonc' if south else 'neonp'),(-.8,11.8,'neonp' if south else 'neony')):
-        with g.on(glow=1.35): g.box((a,RF+.62,Z+.02),(b,RF+.69,Z+.09),m,'N')
+        with g.on(glow=1.35): [g.box((p,RF+.62,Z+.02),(q_,RF+.69,Z+.09),m,'N') for p,q_ in parted(a,b,south)]
     # fausses fenetres et bas des immeubles du bout
     for x0,x1 in((-28,-23),(14.5,28)):
         n=int((x1-x0)/2.2)
@@ -211,8 +253,9 @@ def sides(E,g,q,south):
     B=-18.5; free=lambda x,y,w,h:clear(sg*x,y,sg*B,w,h,not south)
     for x in(-19.6,-13.2,-9.0,1.2,4.8,10.8,16.4,19.6,25.6):
         for y in(1.2,4.5,7.9):
+            if y<2 and(-12<x<-6.6 or -1.9<x<3.5): continue   # (derriere une volee de marches)
             zz=B-.02 if x<13 else None
-            if zz and free(x,y+.5,1.5,1.3): (window(g,q,x,y,zz,1.2,1.0,True),) if y>2 else face(g,q.choice(('graff1','graff2','nonaff','perdu')),x-.5,x+.5,y,y+.5,zz,.15,True)
+            if zz and free(x,y+.5,1.5,1.3): (window(g,q,x,y,zz,1.2,1.0,True),) if y>2 else face(g,q.choice(('graff1','graff2','nonaff')),x-.5,x+.5,y,y+.5,zz,.15,True)
     for x in(-20.2,-8.2,-4.3,-.7,3.0,11.7):
         if free(x,5,.3,9): g.bar((x,.1,B-.08),(x,RF,B-.08),.06,'duct')
     # le mur du fond, plus haut que tout : fenetres, enseignes, gaines
@@ -221,8 +264,8 @@ def sides(E,g,q,south):
         for y in(4.2,7.4,10.4):
             if q.random()<.72: window(g,q,x,y,-21.98,1.3,1.1); frame(g,x-.65,x+.65,y,y+1.1,-22,'grey',.06,.05)
         if i%3==1: g.box((x+.95,.0,-22),(x+1.2,TALLY,-21.78),'duct','N')
-    for i,x in enumerate((-25.4,-13.4,-9.6,-1.6,1.8,6.4,14.2,20.2,25)): m=('porte','chat','rideau','silence','porte','concert','porte','rideau','perdu')[i]; w,h=(1.05,2.1) if m=='porte' else (2.2,2.2) if m=='rideau' else (.64,.88); y=0 if h>2 else 1.1; face(g,m,x-w/2,x+w/2,y,y+h,-21.98,.18)
-    for i,x in enumerate((-24.4,-11.4,-3.2,3.6,12.6,16.2,22.6)): n='vert%d'%(i%4+1); g.box((x-.06,3.1,-22),(x+.06,4.9,-21.4),'black'); [side(g,n,-21.98,-21.42,3.12,4.88,x+s*.066,s,1.05) for s in(1,-1)]
+    for i,x in enumerate((-25.4,-13.4,-8.5,-1.6,1.8,6.4,14.2,20.2,25.6)): m=('porte','chat','rideau','silence','porte','concert','porte','rideau','perdu')[i]; w,h=(1.05,2.1) if m=='porte' else (2.2,2.2) if m=='rideau' else (.64,.88); y=0 if h>2 else 1.1; face(g,m,x-w/2,x+w/2,y,y+h,-21.98,.18)
+    for i,x in enumerate((-24.4,-11.4,-4.1,4.8,12.6,16.2,22.6)): n='vert%d'%(i%4+1); g.box((x-.06,3.1,-22),(x+.06,4.9,-21.4),'black'); [side(g,n,-21.98,-21.42,3.12,4.88,x+s*.066,s,1.05) for s in(1,-1)]
     for x in(-20.8,-12.8,-8.0,-.2,2.6,13):   # guirlandes de lanternes, d'un mur a l'autre
         P=[(x+.3*t,3.75-1.5*t*(1-t)-.0,-21.9+3.3*t) for t in(i/6 for i in range(7))]
         if x in(-20.8,2.6): P=[(a,b+2.6,c) for a,b,c in P]

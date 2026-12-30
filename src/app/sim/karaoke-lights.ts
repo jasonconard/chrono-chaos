@@ -45,7 +45,7 @@ export const LIGHTS: readonly Light[] = [
   ...glowing,
   // Les distributeurs, les lampes des ruelles, des passages, des cours et des toits
   ...both("pale", 1, -7.5, 1.4, -3.7),
-  ...both("pale", 1, 13.3, 1.4, -3.2),
+  ...both("pale", 1, 15.6, 1.4, -3.75),
   ...both("pale", 1.1, 18, 1.4, -15.9),
   ...both("red", 1.1, -15, 2.7, -20.9),
   ...both("red", 1.1, -5.3, 2.2, -19.8),
