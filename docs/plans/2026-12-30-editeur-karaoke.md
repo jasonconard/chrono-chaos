@@ -63,7 +63,7 @@ Sur l'asphalte (horizon « Avenue ») : une avenue, des immeubles à deux ou tro
 ## Tâches
 
 - [x] **1. Le socle** : planche, habillages, objets, formes, vignettes, raccords.
-- [ ] **2. Les pièces 3D** : murs, portes, fenêtres, toits, escaliers.
+- [x] **2. Les pièces 3D** : murs, portes, fenêtres, toits, escaliers.
 - [ ] **3. L'éditeur** : modules, ensembles, « Meubler », lampes, bruits, réactions.
 - [ ] **4. La copie** de la carte officielle.
 - [ ] **5. Le hasard**.

@@ -818,6 +818,7 @@ const GLAZIERS: readonly {
   { era: "alley", window: "hung", bay: "shop" },
   { era: "planet", form: "vaisseau", window: "eye", bay: "ribs" },
   { era: "planet", window: "slit", bay: "truss" },
+  { era: "karaoke", window: "slide", bay: "front" },
 ];
 
 /** Une salle d'un de ces univers d'un côté de ce raccord : ses vitres sont à elle */

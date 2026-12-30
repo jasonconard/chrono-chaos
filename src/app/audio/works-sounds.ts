@@ -212,7 +212,7 @@ export const WORKS_SOUNDS = {
 export type WorksSound = keyof typeof WORKS_SOUNDS;
 
 /** Des univers d'acier peint ; les autres sont de bois et de fer */
-const STEEL: readonly Style[] = ["tower", "alley"];
+const STEEL: readonly Style[] = ["tower", "alley", "karaoke"];
 
 export function switchSound(
   { kind, style }: Pick<SwitchSpot, "kind" | "style">,

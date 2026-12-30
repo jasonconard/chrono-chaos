@@ -17,11 +17,13 @@ export interface PaneSpot {
   /**
    * Au château, des plombs ou un vitrail ; à la villa, une guillotine ou une verrière de
    * cuivre ; à Bourbon Alley, deux guillotines jumelles ou une devanture ; à la Planète K, une
-   * meurtrière ou une verrière d'acier, et au vaisseau un hublot ou une verrière d'os
+   * meurtrière ou une verrière d'acier, et au vaisseau un hublot ou une verrière d'os ;
+   * à Karaoké-chō, un châssis coulissant ou une vitrine
    */
   readonly look?:
     | ("lead" | "stain" | "sash" | "iron" | "hung" | "shop")
-    | ("slit" | "truss" | "eye" | "ribs");
+    | ("slit" | "truss" | "eye" | "ribs")
+    | ("slide" | "front");
   /** Éclate au passage d'un joueur (haunt.ts) : vers où la bête bondit, en travers */
   readonly haunt?: -1 | 1;
 }

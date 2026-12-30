@@ -173,6 +173,8 @@ function batchOf(
   if (tall) {
     leaf.scale.fromArray(TALL.scale);
   }
-  const swing = new SwingDoors(leaf, doors, tall ? TALL.half : HINGE);
+  // (à Karaoké-chō, elles coulissent dans le mur)
+  const slides = doors[0]!.era === "karaoke";
+  const swing = new SwingDoors(leaf, doors, tall ? TALL.half : HINGE, slides);
   return { doors, swing, ...light };
 }

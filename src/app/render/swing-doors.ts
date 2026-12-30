@@ -1,7 +1,7 @@
 import { Group, type Mesh, type Object3D } from "three/webgpu";
 import type { Fighter } from "../sim/fighter";
 import { Racks } from "./racks";
-import { createSwing, stepSwing } from "./swing";
+import { createSwing, stepSlide, stepSwing } from "./swing";
 
 export interface Doorway {
   readonly x: number;
@@ -19,7 +19,12 @@ interface Door {
   pushed: boolean;
 }
 
-/** Des battants qu'on pousse en passant. Ils n'arrêtent rien. */
+/** À combien de la porte on la fait bouger (m) : une porte automatique voit venir */
+const NEAR = { swing: 0.9, slide: 1.9 } as const;
+/** Ce qu'un battant qui coulisse laisse voir, une fois rentré dans le mur (part de sa largeur) */
+const LEFT = 0.05;
+
+/** Des battants qu'on pousse en passant, ou qui coulissent devant vous. Ils n'arrêtent rien. */
 export class SwingDoors {
   readonly root = new Group();
   /** Quelqu'un arrive dans les battants */
@@ -31,6 +36,7 @@ export class SwingDoors {
     leaf: Mesh,
     places: readonly Doorway[],
     private readonly half: number,
+    private readonly slides = false,
   ) {
     const racks = new Racks(() => leaf);
     const copy = () => {
@@ -64,7 +70,9 @@ export class SwingDoors {
           at.along === "x"
             ? [body.x - at.x, body.z - at.z, body.vz]
             : [body.z - at.z, body.x - at.x, body.vx];
-        const near = Math.abs(side) < this.half && Math.abs(far) < 0.9;
+        const near =
+          Math.abs(side) < this.half &&
+          Math.abs(far) < (this.slides ? NEAR.slide : NEAR.swing);
         if (alive && near && Math.abs(body.y - at.y) < 1.5) {
           push = Math.sign(Math.abs(pace) > 0.2 ? pace : -far) || 1;
         }
@@ -73,6 +81,13 @@ export class SwingDoors {
         this.onPush?.(at.x, at.z);
       }
       door.pushed = push !== 0;
+      if (this.slides) {
+        stepSlide(swing, push !== 0, dt);
+        const away = this.half * (1 + (1 - LEFT) * swing.angle);
+        leaves[0].position.x = -away;
+        leaves[1].position.x = away;
+        continue;
+      }
       stepSwing(swing, push, Math.min(dt, 1 / 30));
       const turn = at.along === "x" ? -swing.angle : swing.angle;
       leaves[0].rotation.y = turn;
