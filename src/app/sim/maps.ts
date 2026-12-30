@@ -57,7 +57,7 @@ const ALL = Object.keys(MAPS) as MapId[];
 export const MAP_IDS = ALL.filter((id) => !DRAFTS.includes(id));
 
 /** Celles où la horde a ses entrées (Room.hordes) */
-export const HORDE_MAPS: readonly MapId[] = ["manor"];
+export const HORDE_MAPS: readonly MapId[] = ["manor", "karaoke"];
 
 export const knownMap = (value: unknown): MapId | null =>
   ALL.find((id) => id === value) ?? null;

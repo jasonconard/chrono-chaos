@@ -1,6 +1,6 @@
 # La Horde des yōkai, à Karaoké-chō
 
-Proposé le 30 décembre 2026, à valider. Rien n'est codé.
+Validé le 30 décembre 2026.
 
 ## But
 
@@ -85,7 +85,7 @@ Le corps à une jambe du parapluie n'est pas au créateur : seules ses pièces l
 
 ## Étapes, chacune jouable
 
-1. [ ] **La Horde ouvre à Karaoké-chō** : arrivées, vagues, équilibre, avec des corps provisoires. Mesure sur le téléphone.
+1. [x] **La Horde ouvre à Karaoké-chō** (30 décembre 2026) : arrivées et rythme, avec les morts-vivants de la Villa en attendant. La horde surgissait à 28 m en moyenne, contre 15 m à la Villa : elle arrive maintenant à 22 m au plus (`Room.within`). À la taille du téléphone, neuf morts-vivants devant soi : 71 appels de dessin et 332 000 triangles au pire. **Reste à mesurer sur le téléphone.**
 2. [ ] **L'employé et le parapluie** : modèles, gestes, attaques, sons.
 3. [ ] **Le kappa et la femme au long cou.**
 4. [ ] **Le quartier bascule** : lumières, brume, enseignes, ambiance sonore.

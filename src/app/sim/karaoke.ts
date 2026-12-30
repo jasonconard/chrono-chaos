@@ -1,5 +1,12 @@
 import type { PaneSpot } from "./glass";
-import { CATS, DOORS, PROPS, ROOMS, ROOM_DOOR } from "./karaoke-fittings";
+import {
+  CATS,
+  DOORS,
+  MANHOLES,
+  PROPS,
+  ROOMS,
+  ROOM_DOOR,
+} from "./karaoke-fittings";
 import {
   type Board,
   FLOORS,
@@ -394,6 +401,12 @@ north
   .board("passerelle", "red", [-9.2, 8.8, -3.4], [-8.9, 10, 3.4])
   .board("passerelle", "blue", [-7.9, 8.8, -3.4], [-7.6, 10, 3.4]);
 
+/** Sous un escalier de secours, ou contre l'échoppe : personne n'y tient debout */
+const BLOCKED: readonly number[] = [6.2, -3.4];
+const at = (x: number, y: number, z: number) => ({ x, y, z });
+/** Le même endroit des deux côtés de l'avenue, à un demi-tour près */
+const both = (...[x, y, z]: Point) => [at(x, y, z), at(-x, y, -z)];
+
 /**
  * Karaoké-chō, de nos jours, une nuit d'après la pluie : une avenue, ses ruelles, et
  * quatre immeubles de trois étages dont les toits se rejoignent. Le nord et le sud se
@@ -448,6 +461,46 @@ export const KARAOKE: Room = {
     { x: -8.4, y: R, z: 0.3, gives: "armor" },
     { x: -7.2, y: 0, z: -20.9, gives: "armor" },
     { x: 7.2, y: 0, z: 20.9, gives: "armor" },
+  ],
+  // La horde : de la rue d'abord, puis d'étage en étage jusqu'aux toits
+  within: 22,
+  hordes: [
+    {
+      from: 1,
+      line: "Ils sortent des ruelles",
+      spots: [
+        // (et des plaques d'égout)
+        ...MANHOLES.filter(([x]) => !BLOCKED.includes(x)).map(([x, y, z]) =>
+          at(x, y, z),
+        ),
+        ...[
+          both(-12, 0, -20.6),
+          both(3, 0, -20.6),
+          both(-2.5, 0, -14.8),
+        ].flat(),
+      ],
+    },
+    {
+      from: 3,
+      line: "L'hôtel se réveille",
+      spots: [
+        ...[at(15.8, -0.5, 14.8), at(12.1, -0.5, 14.8)],
+        ...[at(17, U, 12.2), at(14, U, 12.2), at(11.4, U, 12.2)],
+      ],
+    },
+    {
+      from: 5,
+      line: "On chante dans les salles vides",
+      spots: [
+        ...[at(-16.2, U, -11.7), at(-12, U, -11.7), at(-14.4, 0, -12)],
+        ...[7.4, 11.8, 16.4].map((z) => at(-10.4, U, z)),
+      ],
+    },
+    {
+      from: 8,
+      line: "Ils descendent des toits",
+      spots: [both(-14, R, -11), both(-8, R, -16), both(7, R, -13.4)].flat(),
+    },
   ],
   targets: [],
   // La pieuvre-bouilloire (street.py, `octopus`) : ses yeux, son bec, et la chaussée dessous

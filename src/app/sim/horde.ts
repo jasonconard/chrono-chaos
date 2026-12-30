@@ -311,7 +311,9 @@ export function rouse(who: Fighter): void {
 function rise(world: World, who: Fighter): void {
   const { room, rng } = world;
   const wave = world.siege?.wave ?? 1;
-  const gates = arrivals(room).filter(({ from }) => from <= wave);
+  const known = arrivals(room).filter(({ from }) => from <= wave);
+  const close = nearby(world, known);
+  const gates = close.length ? close : known;
   // (la dernière entrée ouverte sert le plus)
   const gate =
     rng() < 0.5 ? gates.at(-1)! : gates[Math.floor(rng() * gates.length)]!;
@@ -321,6 +323,31 @@ function rise(world: World, who: Fighter): void {
   revive(who, { ...spot, yaw });
   rouse(who);
   who.brain?.path.splice(0);
+}
+
+/** Un étage de trop compte comme autant de marche (m par m) */
+const CLIMB = 3;
+
+/** Sur une grande carte, seulement les endroits d'où l'on arrive vite (Room.within) */
+function nearby(
+  { room: { within }, fighters }: World,
+  gates: readonly HordeGate[],
+): readonly HordeGate[] {
+  if (!within) {
+    return gates;
+  }
+  const prey = fighters.filter((f) => !f.feral && f.alive);
+  return gates.flatMap((gate) => {
+    const spots = gate.spots.filter(({ x, y, z }) => {
+      const gaps = prey.map(
+        ({ body }) =>
+          Math.hypot(body.x - x, body.z - z) + CLIMB * Math.abs(body.y - y),
+      );
+      const gap = Math.min(...gaps);
+      return gap > HORDE.shy && gap <= within;
+    });
+    return spots.length ? [{ ...gate, spots }] : [];
+  });
 }
 
 /** Un endroit au hasard, libre et pas sous le nez du joueur ; sinon le plus loin */

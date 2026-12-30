@@ -2,11 +2,16 @@
 
 Ce qui reste à faire ou à essayer. Ce qui est terminé passe dans [l'historique](docs/historique.md). Mis à jour à chaque commit.
 
+## En cours
+
+| Sujet | Détail |
+| --- | --- |
+| Horde des yōkai, à Karaoké-chō | Cadrage validé le 30 décembre 2026 ([plan](docs/plans/2026-12-30-horde-yokai.md)). Étape 1 faite : la Horde y vient, avec les morts-vivants de la Villa en attendant. Suite : l'employé sans visage et le parapluie |
+
 ## À décider
 
 | Sujet | Détail |
 | --- | --- |
-| Horde des yōkai, à Karaoké-chō | Cadrage rédigé le 30 décembre 2026, à valider ([plan](docs/plans/2026-12-30-horde-yokai.md)) |
 | Visite en VR, étape 2 | Après l'essai sur le Quest 3 ([cadrage](docs/plans/2026-12-28-visite-vr.md)) |
 | Mode Histoire | À cadrer, sans date |
 | Plus de quatre joueurs | Sans date. Limite dans `PLAYERS` (`src/app/net/config.ts`) et `GUESTS` (`tools/worker/worker.js`) ; mesurer d'abord la connexion de l'hôte |
@@ -51,7 +56,7 @@ Codé et testé par la machine : il manque ton avis.
 
 | Sujet | À regarder |
 | --- | --- |
-| Horde | La difficulté surtout, dès la vague 3 ([plan](docs/plans/2026-12-26-zombies.md)) |
+| Horde | La difficulté surtout, dès la vague 3 ; à Karaoké-chō, le rythme et la fluidité ([plan](docs/plans/2026-12-26-zombies.md)) |
 | Le Magot, Le Colosse, Protection rapprochée | Magot : une base gagne plus souvent en ville (61 %) et au château (58 %), et peu de parties finissent sur la Planète K. Colosse : ses pas. Protection : les deux manches |
 | Ligue, défis et succès | Seuils réglés sur des parties simulées ; les plus incertains : stands de tir, hordes de la ligue et « Heure de pointe » ([défis](docs/ligue-et-defis.md), [succès](docs/succes.md)) |
 | Bonus et radar | Durée, force et places des quatre bonus ; l'invisible sur un vrai écran ; la portée du radar |

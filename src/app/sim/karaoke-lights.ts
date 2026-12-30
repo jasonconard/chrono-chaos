@@ -1,7 +1,8 @@
 import { BOARDS } from "./karaoke";
+import { MANHOLES } from "./karaoke-fittings";
 import { FLOORS, type Point, type Tone } from "./karaoke-shell";
 
-const { road: D, one: U, two: V, roof: R } = FLOORS;
+const { one: U, two: V, roof: R } = FLOORS;
 const TONE_SIZE = { drapeau: 1.5, plat: 1.9 } as const;
 /** Une lumière : sa place, sa force et sa couleur. `out` : dehors, avec halo et reflet */
 export interface Light {
@@ -108,13 +109,4 @@ export const LIGHTS: readonly Light[] = [
 ];
 
 /** D'où sort la vapeur : plaques d'égout, cuisines, bains, et la bouilloire du monstre */
-export const VENTS: readonly Point[] = [
-  [-11, D, 0.6],
-  [9.4, D, -0.6],
-  [22.4, D, 1.2],
-  [6.2, 0, -19],
-  [-3.4, 0, 20.4],
-  [15.4, 0, 20.8],
-  [12.6, 0, -15],
-  [8.6, R + 5.4, -7.5],
-];
+export const VENTS: readonly Point[] = [...MANHOLES, [8.6, R + 5.4, -7.5]];

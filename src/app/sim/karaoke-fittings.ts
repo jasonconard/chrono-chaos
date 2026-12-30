@@ -3,7 +3,18 @@ import type { DoorSpot } from "./doors";
 import { FLOORS, type Point } from "./karaoke-shell";
 import type { PropSpot } from "./props";
 
-const { one: U, two: V, roof: R } = FLOORS;
+const { road: D, one: U, two: V, roof: R } = FLOORS;
+
+/** Les plaques d'égout : elles fument, et la horde en sort */
+export const MANHOLES: readonly Point[] = [
+  [-11, D, 0.6],
+  [9.4, D, -0.6],
+  [22.4, D, 1.2],
+  [6.2, 0, -19],
+  [-3.4, 0, 20.4],
+  [15.4, 0, 20.8],
+  [12.6, 0, -15],
+];
 
 /** Les petites salles du karaoké : où commence chacune, puis sa porte (m) */
 export const ROOMS = [-16.9, -12.4, -7.9] as const;

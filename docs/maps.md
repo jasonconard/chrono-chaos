@@ -411,7 +411,7 @@ Tout fonctionne aussi en ligne : l'hôte décide du piège et des fenêtres.
 
 ### Le mode Horde
 
-Seul contre des vagues de morts-vivants, contre les bots seulement, et sur cette carte pour l'instant (`src/app/sim/horde.ts`).
+Seul ou en ligne, tous ensemble contre des vagues de morts-vivants (`src/app/sim/horde.ts`). Aussi à [Karaoké-chō](#karaoké-chō), avec ses propres arrivées.
 
 | | À savoir |
 | --- | --- |
@@ -530,6 +530,7 @@ Le point va à qui a tiré. Les robots s'écartent quand elle gronde ; les plus 
 - **Le reste répond aussi aux balles :** les tambours font ba-dam-tss, les distributeurs et la caisse rendent la monnaie, les bornes s'affolent, les taxis et la camionnette de livraison klaxonnent (`src/app/game/toys.ts`).
 - **Le chat porte-bonheur**, devant un rideau baissé au nord-est, salue la rue de la patte. Une balle le met en joie : sa patte s'emballe trois secondes (`src/app/render/lucky-cat.ts`).
 - **La vitrine de faux plats** du restaurant : une balle dedans fait sauter onigiris, brochettes et bols en plastique sur le trottoir.
+- **La Horde** y vient aussi : des ruelles et des plaques d'égout, puis de l'hôtel (vague 3), de la salle de jeux et des salles de karaoké (vague 5), enfin des toits (vague 8). Elle arrive à 22 m d'un joueur au plus, s'il y a le choix. Les quatre yōkai prendront la place des morts-vivants ([plan](plans/2026-12-30-horde-yokai.md)).
 - **L'écran de la grande salle du karaoké** note chaque tir sur 100 : un génie (天才) quand il touche quelqu'un, sans oreille (音痴) quand il se perd.
 - **Les chats** ont les mêmes griffes qu'à Bourbon Alley. Il y en a huit, dont un sur le comptoir à ramen.
 
@@ -665,6 +666,6 @@ Tout est écrit en japonais, et rien n'est sérieux.
 - Les objets de décor sont répertoriés pour un futur éditeur de cartes, avec une image de chacun : voir [les décors](decors.md). Après un changement de décor, refaire l'index.
 - Un objet posé en ville ou au château se dessine dans `things.py`, à côté du script de la carte ; s'il est solide, il lui faut aussi son bloc dans `src/app/sim/`.
 - Les surprises sont des champs de `Room`, dans `src/app/sim/room.ts`, utilisables par toutes les cartes : gravité (`gravity`), tempête (`storms`), orage (`thunder`), tourelle (`turret`), pièce piégée (`trap`), passage secret (`secret` sur une porte) et vitre qui éclate au passage (`haunt` sur une vitre).
-- Pour ouvrir une carte à la horde : ses arrivées dans `Room.hordes`, et son nom dans `HORDE_MAPS` (`src/app/sim/maps.ts`).
+- Pour ouvrir une carte à la horde : ses arrivées dans `Room.hordes`, et son nom dans `HORDE_MAPS` (`src/app/sim/maps.ts`). Sur une grande carte, `Room.within` fait arriver la horde près d'un joueur, un étage comptant triple.
 - Garder 80 appels de dessin au plus par vue, 100 pour la première image. Une arme visible dans le monde passe par `arsenal.hang` (`src/app/render/racks.ts`), jamais par une copie ; plusieurs petits objets animés vont dans un `Swarm` (`swarm.ts`) ; l'ombre d'un décor fixe passe par `shadow-only.ts`.
 - Augmenter `VERSION` dans `src/app/net/config.ts`.

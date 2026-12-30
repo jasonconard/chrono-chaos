@@ -146,6 +146,8 @@ export interface Room {
   readonly trap?: TrapSpot;
   /** Par où arrive la horde (horde.ts) ; sans eux, ses départs */
   readonly hordes?: readonly HordeGate[];
+  /** Sur une grande carte, la horde arrive à cette distance d'un joueur au plus (m) */
+  readonly within?: number;
   /** De quelle hauteur un bot accepte de sauter (m) ; sans elle, 2,2 */
   readonly leap?: number;
   /** Les petits objets qui se cassent au tir. Ils n'arrêtent ni balle ni corps. */

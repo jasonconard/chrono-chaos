@@ -5,7 +5,7 @@ export const ICE_URL = "https://mobile-arcade-fps.conard-jason.workers.dev/";
 export const ROOMS_URL = "wss://mobile-arcade-fps.conard-jason.workers.dev";
 
 /** À changer dès que les messages changent : deux versions ne se mélangent pas */
-export const VERSION = 84;
+export const VERSION = 85;
 
 /** Joueurs reliés, hôte compris ; les bots prennent le reste */
 export const PLAYERS = 4;

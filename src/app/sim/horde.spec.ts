@@ -2,7 +2,9 @@ import { CAST, CASTS, UNDEAD } from "./cast";
 import type { Fighter } from "./fighter";
 import { HORDE, arrivals, mutantsIn, remaining, troopsOf } from "./horde";
 import { type Look } from "./look";
+import { KARAOKE } from "./karaoke";
 import { MANOR } from "./manor";
+import { HORDE_MAPS } from "./maps";
 import { Nav } from "./nav";
 import { allied, isOut, livesLeft, settled } from "./score";
 import { TOWN } from "./town";
@@ -278,10 +280,14 @@ describe("la tête perdue", () => {
 });
 
 describe("les arrivées", () => {
-  it("la villa : tombes, puis jardin, puis labo, toutes accessibles", () => {
-    const gates = MANOR.hordes!;
-    expect(gates.map(({ from }) => from)).toEqual([1, 3, 5]);
-    const nav = new Nav(MANOR.blocks, MANOR.leap);
+  it.each([
+    { room: MANOR, from: [1, 3, 5] },
+    { room: KARAOKE, from: [1, 3, 5, 8] },
+  ])("$room.id : de plus en plus, toutes accessibles", ({ room, from }) => {
+    expect(HORDE_MAPS).toContain(room.id);
+    const gates = room.hordes!;
+    expect(gates.map((gate) => gate.from)).toEqual(from);
+    const nav = new Nav(room.blocks, room.leap);
     const path: number[] = [];
     for (const { spots } of gates) {
       expect(spots.length).toBeGreaterThan(2);
@@ -293,6 +299,37 @@ describe("les arrivées", () => {
         expect(nav.path(spot, { x: 0, y: 0, z: 0 }, path)).toBe(true);
       }
     }
+  });
+
+  it("sur une grande carte, elle arrive près d'un joueur, jamais sous son nez", () => {
+    const gaps = (x: number, y: number, z: number) => {
+      const { me, go, log } = setup({}, 9, KARAOKE);
+      Object.assign(me.body, { x, y, z });
+      const found: number[] = [];
+      for (let i = 0; i < (HORDE.first + 6) / DT; i++) {
+        log.length = 0;
+        go(DT);
+        for (const event of log) {
+          if (event.type === "respawn" && event.who.feral) {
+            const { body } = event.who;
+            found.push(Math.hypot(body.x - me.body.x, body.z - me.body.z));
+          }
+        }
+      }
+      return found;
+    };
+    for (const [x, z] of [
+      [21, -18],
+      [-10, -21],
+      [0.3, 0.3],
+    ] as const) {
+      const all = gaps(x, z === 0.3 ? -0.12 : 0, z);
+      expect(all.length).toBeGreaterThan(4);
+      expect(Math.max(...all)).toBeLessThan(KARAOKE.within! + 0.5);
+      expect(Math.min(...all)).toBeGreaterThan(HORDE.shy - 0.5);
+    }
+    // (tout en haut, personne n'est assez près : elle vient quand même)
+    expect(gaps(6, 10.2, -13.6).length).toBeGreaterThan(4);
   });
 
   it("ailleurs, les départs de la carte en tiennent lieu", () => {

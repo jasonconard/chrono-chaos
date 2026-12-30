@@ -523,7 +523,7 @@ describe("les étapes d'une partie", () => {
       expect(steps()[1]).toContain("Chez Zoé");
       expect(loadRules()).toMatchObject({ mode: "horde", bots: 7 });
       const { page, maps } = await open("carte");
-      expect(maps()).toHaveLength(3);
+      expect(maps()).toHaveLength(4);
       expect(page.textContent).toContain("8 combattants");
     });
 
@@ -643,13 +643,16 @@ describe("les étapes d'une partie", () => {
     expect(last.steps()[2]).toContain("À la carte");
   });
 
-  it("mène la horde à la villa, la seule carte officielle qui l'attend", async () => {
+  it("mène la horde à la villa, ou à Karaoké-chō", async () => {
     const { press } = await show();
     await press("Horde", ".step");
     expect(loadRules()).toEqual(advised("horde"));
     expect(loadLoadout().map).toBe("manor");
     const where = await show("carte");
-    expect(where.page.querySelectorAll(".maps button")).toHaveLength(2);
+    const maps = [...where.page.querySelectorAll(".maps button > b")];
+    expect(maps.map((map) => map.textContent)).toEqual([
+      ...["Villa Sépulcre", "Karaoké-chō", "Carte inventée"],
+    ]);
     const rules = await show("regles");
     expect(rules.page.textContent).toContain("À la fois");
     expect(rules.page.textContent).not.toContain("Troupe");
