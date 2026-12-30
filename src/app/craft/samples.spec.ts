@@ -185,6 +185,27 @@ describe("les cartes d'essai", () => {
     expect(Math.min(...south)).toBeGreaterThan(3);
   });
 
+  it("karaoke : toute une rue, un étage de sommeil, et deux chemins pour y monter", () => {
+    const plan: Blueprint = SAMPLES.karaoke;
+    expect(plan.spawns.length).toBeGreaterThanOrEqual(8);
+    expect(new Set(plan.arms.map(({ slot }) => slot)).size).toBe(4);
+    expect(inspect(plan).faults).toEqual([]);
+    expect(inspect(plan).modes.length).toBe(11);
+    // Sans l'un des escaliers, on va encore partout, sauf sur le toit de la réserve
+    const { flights = [], halls } = plan;
+    const rear = flights.length - 1;
+    const without = (gone: number) =>
+      lonelyIn(
+        new Floor({ ...plan, flights: flights.filter((_, k) => k !== gone) }),
+      ).map((k) => halls[k]!.dress);
+    expect(without(rear)).toEqual([]);
+    const bar = flights.findIndex(({ x, z }) => x === 22 && z === 11);
+    expect(bar).toBeGreaterThanOrEqual(0);
+    expect(without(bar)).toEqual([]);
+    // Neuf des quatorze habillages, au moins
+    expect(new Set(halls.map(({ dress }) => dress)).size).toBeGreaterThan(9);
+  });
+
   it("ruelle : le pavé d'à côté n'efface aucun mur, et n'en dresse aucun", () => {
     const lattice = new Lattice(SAMPLES.ruelle);
     const along = (axis: "x" | "z", line: number, from: number, to: number) =>

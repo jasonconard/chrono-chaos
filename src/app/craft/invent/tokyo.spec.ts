@@ -68,7 +68,7 @@ describe("les immeubles de Karaoké-chō", () => {
       for (const [w, d] of sizesOf(home)) {
         const plan = alone(home, w, d);
         const solid = buildRoom(plan).blocks.filter(
-          ({ open, hidden }) => !open && !hidden,
+          ({ open, edge }) => !open && !edge,
         );
         const bad = solid.flatMap((a, i) =>
           solid

@@ -7,7 +7,7 @@
  *     node tools/craft-invent.mjs rue 40 graine=12
  *     node tools/craft-invent.mjs rue 40 sol=béton     (terre, neige, herbe, sable, bitume…) ; sur la neige, un château
  *     node tools/craft-invent.mjs rue 40 30 herbe     (pareil, sans « sol= » : sur l’herbe, une villa ; sur le bitume,
- *                                                     Bourbon Alley ; sur le sable, la Planète K)
+ *                                                     Bourbon Alley ; sur le sable, la Planète K ; sur l’asphalte, Tokyo)
  *     node tools/craft-invent.mjs rue 40 graine=12 vers=/tmp/carte.json     (finie, enregistrée)
  */
 import { build } from "esbuild";
@@ -42,6 +42,7 @@ const NAMES = {
 const SOILS = {
   ...{ terre: "town", neige: "castle", béton: "tower", bitume: "alley" },
   ...{ sable: "planet", mousse: "manor", herbe: "manor" },
+  asphalte: "karaoke",
 };
 const words = process.argv.slice(2);
 const after = (key) =>

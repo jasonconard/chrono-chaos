@@ -101,7 +101,7 @@ describe("une nouvelle carte", () => {
     expect(maps[0]!.plan!.halls).toEqual(GUSTAVE.halls);
   });
 
-  it("propose onze modèles, les sept univers et leurs mélanges", async () => {
+  it("propose douze modèles, les sept univers et leurs mélanges", async () => {
     const { shelf, page, press } = await show();
     await press("Un modèle");
     const picture = () => page.querySelector("img")!.getAttribute("src");
@@ -116,6 +116,7 @@ describe("une nouvelle carte", () => {
       "villa",
       "ruelle",
       "planete",
+      "karaoke",
       "univers",
     ] as const) {
       await press(SAMPLES[id].name);

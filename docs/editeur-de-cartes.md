@@ -139,7 +139,7 @@ Chaque étape se joue sur le téléphone.
 5. **Mécanismes et surprises.** Dont l'ordinateur et sa mitrailleuse.
 6. **La tour de bureaux.** Deuxième univers.
 7. **Démontage et envies.** Bâtiments démontables, pancartes, défis, figurants.
-8. **Les quatre autres univers**, un par livraison : 8A, le château ([plan](plans/2026-12-26-editeur-chateau.md)) ; 8B, la villa et son laboratoire ([plan](plans/2026-12-26-editeur-villa.md)) ; 8C, Bourbon Alley ([plan](plans/2026-12-26-editeur-ruelle.md)) ; 8D, la Planète K ([plan](plans/2026-12-26-editeur-planete.md)).
+8. **Les quatre autres univers**, un par livraison : 8A, le château ([plan](plans/2026-12-26-editeur-chateau.md)) ; 8B, la villa et son laboratoire ([plan](plans/2026-12-26-editeur-villa.md)) ; 8C, Bourbon Alley ([plan](plans/2026-12-26-editeur-ruelle.md)) ; 8D, la Planète K ([plan](plans/2026-12-26-editeur-planete.md)). Un septième a suivi, Karaoké-chō ([plan](plans/2026-12-30-editeur-karaoke.md)).
 9. **Copie des cartes du jeu** ([plan](plans/2026-12-26-editeur-cartes-du-jeu.md)). En dernier : il faut que tout existe en modules, et les reliefs de la Planète K seront simplifiés.
 
 ### Les maquettes
@@ -387,19 +387,32 @@ Un cinquième univers, les années trente de **Bourbon Alley**.
 
 ### L'étape 8D, en bref
 
-Le sixième et dernier univers, la **Planète K** : un bunker oublié dans le sable, un vaisseau vivant échoué, et le désert entre les deux.
+Le sixième univers, la **Planète K** : un bunker oublié dans le sable, un vaisseau vivant échoué, et le désert entre les deux.
 
 - **Construire** : 12 habillages et leurs finitions, 61 objets, 15 salles et 16 ensembles.
 - **Deux familles** : le bunker (béton coffré, meurtrières, parapets de sacs de sable) et le vaisseau (peau, côtes d'os, sas, hublots). Le vaisseau garde sa porte des deux côtés, quelle que soit la salle voisine.
 - **Salles uniques** : le bunker, la tourelle, les quartiers, le vaisseau, la couveuse, la tranchée, le cratère, la grotte aux cristaux.
 - **La verrière** : la baie de la Planète K, à côtes d'acier ou d'os, qui se brise.
 - **Ce qui réagit aux balles** : le distributeur de sable, la radio, l'écran ovale, la citerne, les œufs, le réacteur, les parasols, les châteaux de sable.
-- **Deux modèles de plus** : « Bunker 12 bis » (`#/jeu?essai=planete`) et « Rond-point des Siècles » (`#/jeu?essai=univers`), les six univers sur une même place.
+- **Deux modèles de plus** : « Bunker 12 bis » (`#/jeu?essai=planete`) et « Rond-point des Siècles » (`#/jeu?essai=univers`), tous les univers sur une même place.
 - **Au hasard** : sur la terre rouge (`src/app/craft/invent/planete.ts`). Une fois sur cinq, la gravité est faible, et le nom de la carte le dit.
+
+### Karaoké-chō, en bref
+
+Un septième univers, **Tokyo la nuit**.
+
+- **Construire** : 14 habillages et leurs finitions, 157 objets, 18 salles et 27 ensembles. Portes qui glissent, fenêtres à cadre fin, parapets de béton, garde-corps de fer, escalier de secours ajouré.
+- **Salles uniques** : la salle de jeux, le ramen et sa cuisine, les sushis, le bar, la supérette et sa réserve, les petites salles de karaoké et la grande scène, les capsules, les bains, la ruelle aux lanternes, le toit.
+- **Les enseignes** : en japonais, au mur ou en drapeau, à poser dans n'importe quel univers.
+- **La devanture** : la baie de Tokyo, vitrée jusqu'au sol sous un bandeau lumineux.
+- **Ce qui réagit aux balles** : les pinces crachent une peluche, les bornes s'affolent, les distributeurs lâchent une canette, le tambour résonne, la caisse tinte, le taxi klaxonne, le chat boude.
+- **Un modèle de plus** : « Rue de la Fausse-Note » (`#/jeu?essai=karaoke`). Le « Rond-point des Siècles » gagne un ramen.
+- **Au hasard** : sur l'asphalte, une avenue, des immeubles à deux ou trois étages et des toits reliés (`src/app/craft/invent/tokyo.ts`).
+- **La copie de la carte du jeu** (`src/app/craft/copies/karaoke.ts`) : l'avenue, quatre immeubles et leurs toits reliés.
 
 ### L'étape 9, en bref
 
-« Nouvelle carte », « Copier une carte » propose d'abord les **six cartes du jeu**, puis les siennes.
+« Nouvelle carte », « Copier une carte » propose d'abord les **sept cartes du jeu**, puis les siennes.
 
 - **Refaites avec les outils de l'éditeur** (`src/app/craft/copies/`) : les mêmes lieux, les mêmes chemins, les mêmes armes aux mêmes endroits, la même ambiance. Pas les façades au détail près, ni les escaliers en colimaçon.
 - **Des cartes comme les autres** : on casse un mur, on ajoute un étage, on change l'heure. La copie s'appelle « Froidecuisse bis », et s'envoie comme une carte créée.
@@ -415,6 +428,7 @@ Défauts connus, sans gravité, sortis du [backlog](../backlog.md) le 27 décemb
 - **Villa** : `#/jeu?essai=villa`. Un robot qui passe à moins de 16 m d'un cabinet secret oublié y jette un œil : 34 sur 41 sont visités dans une partie, au lieu de 28. Reste : une crypte aux arcs du château serait possible avec `Dress.form`
 - **Bourbon Alley** : `#/jeu?essai=ruelle`. Voulu : le soubassement d'une devanture tombe avec sa vitre, pour ouvrir le passage ; un grillage ferme les côtés de l'escalier de fer, pour qu'on n'en tombe pas ; la corniche dépasse de 17 cm, sans arrêter personne
 - **Planète K** : `#/jeu?essai=planete` et `#/jeu?essai=univers`. Reste : sur une rue ou une vallée au hasard de 20 m, il n'y a la place que d'un camp. Voulu : des sacs de sable anguleux, comme le reste du décor
+- **Karaoké-chō** : `#/jeu?essai=karaoke`. Mesuré le 30 décembre 2026 depuis tous les départs, les armes et les coins, à la taille du téléphone : 79 appels de dessin et 271 000 triangles au pire. Sa copie : 76 appels et 390 000 triangles, et 91 % de la place prise. Reste : dans la copie, les robots ne vont jamais dans le café du nord-ouest ; sur une carte au hasard, ils boudent quelques salles du premier et du deuxième
 - **Copies des cartes du jeu** : « Nouvelle carte », « Copier une carte ». Reste : la villa et Bourbon Alley passent un peu 400 000 triangles à l'écran quand tous les robots sont dans le même coin ; la tour, la villa et Bourbon Alley laissent peu de place pour agrandir
 - **Bureaux** : Voulu : l'écran d'un ordinateur éclate et reste noir, l'ordinateur ne disparaît pas. Reste : les réactions restent à essayer en ligne et avec des flèches
 - **Figurants** : Ils clignent, suivent des yeux qui passe à moins de 7 m, bâillent, s'effraient, et reçoivent la lumière des lampes (`src/app/render/extras/presence.ts`). Reste : un fichier de 0,8 à 1,1 Mo par personnage différent, chargé à l'ouverture de la carte

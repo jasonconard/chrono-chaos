@@ -67,4 +67,11 @@ Sur l'asphalte (horizon « Avenue ») : une avenue, des immeubles à deux ou tro
 - [x] **3. L'éditeur** : modules, ensembles, « Meubler », lampes, bruits, réactions.
 - [x] **4. La copie** de la carte officielle.
 - [x] **5. Le hasard**.
-- [ ] **6. Ensemble** : carte d'essai, regard dans le navigateur, parties de robots, tests, docs.
+- [x] **6. Ensemble** : carte d'essai, regard dans le navigateur, parties de robots, tests, docs.
+
+## Ce qui a changé en route
+
+- **Les immeubles fermés** de la carte du jeu sont, dans la copie, de petites boutiques où l'on entre : l'éditeur ne fait pas de bloc plein.
+- **Les étages** font 3,80 m, comme partout dans l'éditeur, et les cages d'escalier n'ont pas de cabanon sur le toit.
+- **La copie est allégée** : trois bornes au lieu de six (une borne pèse quatre pinces), moins de casiers, de bacs et de chats. Elle dépassait de peu 400 000 triangles depuis un coin.
+- **Les enseignes peintes** s'accrochent au mur d'une salle ; dans la rue, ce sont les enseignes en drapeau.

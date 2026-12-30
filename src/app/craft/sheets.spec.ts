@@ -102,7 +102,7 @@ describe("les planches de plusieurs univers, réunies en une image", () => {
 
   it("ne demande à une carte western que sa planche", () => {
     const { tour, mixte, chateau, epoques, villa, ...others } = SAMPLES;
-    const { ruelle, planete, univers, ...western } = others;
+    const { ruelle, planete, karaoke, univers, ...western } = others;
     for (const plan of Object.values(western)) {
       expect(erasOf(plan)).toEqual(["town"]);
     }
@@ -112,6 +112,7 @@ describe("les planches de plusieurs univers, réunies en une image", () => {
     expect(erasOf(villa!)).toEqual(["town", "manor"]);
     expect(erasOf(ruelle!)).toEqual(["town", "alley"]);
     expect(erasOf(planete!)).toEqual(["town", "planet"]);
+    expect(erasOf(karaoke!)).toEqual(["town", "karaoke"]);
     expect(erasOf(epoques!)).toEqual(["town", "castle", "tower"]);
     expect(erasOf(univers!)).toEqual([...ERAS]);
   });

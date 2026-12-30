@@ -31,6 +31,7 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 | Objets à casser | Séparés des meubles, à Trou-les-Mouches et dans les défis « Casse-tout » |
 | Personnages retouchés | Paupières fermées des robots et des animaux, longs manteaux du créateur accroupi et en roulade |
 | Éditeur de cartes | Les six objets cassables des bureaux, les façades de brique, de moellons, de pierre et de planches blanches, les battants rouges, le regard et la lumière des figurants (`#/jeu?essai=vie`) |
+| Karaoké-chō dans l'éditeur | « Rue de la Fausse-Note » et « Karaoké-chō bis » : images par seconde sur le téléphone (jusqu'à 390 000 triangles), enseignes lisibles, sons des pinces, des canettes et du klaxon à l'oreille ; une carte au hasard sur l'asphalte |
 | Tenues du créateur | Les longs manteaux, fendus dans le dos, et les robes de l'homme : à genoux, en marche accroupie, en roulade |
 | Robots | Sur une carte au hasard de la villa ou de la ruelle, ils entrent dans les cabinets secrets |
 | Visite en VR | Sur le Quest 3 : les six cartes, vides puis avec du monde (X), et copier les mesures ; nausée ou non, taille du décor, passer une porte, assis et debout, retirer puis remettre le casque ; pluie de la villa, vitres de la ruelle et eau, œil par œil. Elles décident de l'étape 2 ([cadrage](docs/plans/2026-12-28-visite-vr.md)) |
@@ -54,7 +55,6 @@ Codé et testé par la machine : il manque ton avis, sur le téléphone.
 
 | Sujet | Détail |
 | --- | --- |
-| Karaoké-chō dans l'éditeur | Le septième univers et la copie de la carte ([plan](docs/plans/2026-12-30-editeur-karaoke.md)) |
 | Multijoueur | Des bugs et des soucis d'expérience vus en jouant à plusieurs le 30 décembre 2026. À cadrer ensemble avant de changer quoi que ce soit : qui hébergeait, quel appareil, quel mode, ce qui s'est passé |
 
 ## Petits défauts

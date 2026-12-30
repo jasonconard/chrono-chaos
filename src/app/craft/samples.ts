@@ -1,6 +1,7 @@
 import type { Blueprint } from "./blueprint";
 import { EMBOUTEILLAGE } from "./sample-ages";
 import { FROIDECUISSE } from "./sample-castle";
+import { FAUSSE_NOTE } from "./sample-karaoke";
 import { CONCESSION } from "./sample-large";
 import { RUE_NEUVE } from "./sample-houses";
 import { RELAIS_ANIME } from "./sample-life";
@@ -31,6 +32,7 @@ export const SAMPLES = {
   villa: SEPULCRE,
   ruelle: CHAT_TREMPE,
   planete: DOUZE_BIS,
+  karaoke: FAUSSE_NOTE,
   univers: ROND_POINT,
 } as const satisfies Record<string, Blueprint>;
 
