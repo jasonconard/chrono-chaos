@@ -1,4 +1,4 @@
-import { type Era, HALF, type Side } from "./blueprint";
+import { HALF, type Land, type Side } from "./blueprint";
 import { DROP, RAW } from "./caps";
 import { DRESSES, type Dress, type Paint, type Slot } from "./dresses";
 import { battlementParts } from "./battlement";
@@ -353,7 +353,7 @@ const paints = (
  * `corner` (son dessus) et `wood` (ses corbeaux). Un rocher : `step`, et `roof` pour ce qui
  * regarde le ciel. La falaise : `floor` pour son rebord, puis `high`, `low` et `skirt`.
  */
-const RIM_DRESSES: Readonly<Record<Era, Dress>> = {
+const RIM_DRESSES: Readonly<Record<Land, Dress>> = {
   town: paints("wall", {
     base: ["adobe", "#b98a66"],
     siding: ["adobe", "#f2d8b4"],

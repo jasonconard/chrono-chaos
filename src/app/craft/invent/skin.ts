@@ -1,4 +1,4 @@
-import type { Era } from "../blueprint";
+import type { Land } from "../blueprint";
 import type { Stamp } from "../stamp";
 import type { Dice } from "./dice";
 import { HOMES, type Home } from "./homes";
@@ -44,7 +44,7 @@ export interface Skin {
   /** L'herbe : au-dessus de ce seuil, trois vagues font une tache (3 : jamais) */
   readonly grass: { readonly some: number; readonly wild: number };
   /** Ce qui pousse ou traîne sur chaque sol */
-  readonly plants: Readonly<Record<Era, readonly string[]>>;
+  readonly plants: Readonly<Record<Land, readonly string[]>>;
   /** De quoi se cacher au milieu d'une rue ; `lone` : un seul de chaque */
   readonly covers: readonly string[];
   readonly lone: readonly string[];

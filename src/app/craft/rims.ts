@@ -5,6 +5,7 @@ import {
   FREE_WALL,
   HALF,
   type Horizon,
+  type Land,
   type Rect,
   type Rim,
   SIDES,
@@ -54,16 +55,20 @@ export const horizonOf = ({ mood }: Pick<Blueprint, "mood">): Horizon =>
   mood?.horizon ?? "town";
 
 /** L'univers de ses matières (bords, falaises, mécanismes) : une avenue est au pied de la tour */
-export const eraOf = (plan: Pick<Blueprint, "mood">): Era => {
+export const eraOf = (plan: Pick<Blueprint, "mood">): Land => {
   const horizon = horizonOf(plan);
   return horizon === "avenue" ? "tower" : horizon;
 };
 
 /** L'univers de son sol : une avenue est en bitume */
-export const soilEraOf = (plan: Pick<Blueprint, "mood">): Era => {
+export const soilEraOf = (plan: Pick<Blueprint, "mood">): Land => {
   const horizon = horizonOf(plan);
   return horizon === "avenue" ? "alley" : horizon;
 };
+
+/** L'horizon d'une carte faite sur ce sol : l'asphalte mouillé est celui de l'avenue */
+export const horizonOn = (soil: Era): Horizon =>
+  soil === "karaoke" ? "avenue" : soil;
 
 /** En ville, un vide a des parois droites, et c'est le lointain qui les dessine */
 export const sheer = (horizon: Horizon): boolean =>
@@ -185,7 +190,7 @@ export const cornerRock = (side: Side): Pick<Rock, "high" | "seed"> => {
   return { seed, high: cm(3.3 + 0.7 * chance(seed, 2)) };
 };
 
-const LOOKS: Readonly<Record<Era, Block["look"]>> = {
+const LOOKS: Readonly<Record<Land, Block["look"]>> = {
   ...{ town: "wall", castle: "stone", tower: "wall" },
   ...{ alley: "stone", planet: "rock", manor: "stone" },
 };

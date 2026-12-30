@@ -51,7 +51,15 @@ describe("le choix de l'univers", () => {
 
   it("propose les univers prêts, chacun avec trois matières", () => {
     expect(UNIVERSES.map(({ name }) => name)).toEqual([
-      ...["Western", "Bureaux", "Château", "Ruelles", "Planète", "Villa"],
+      ...[
+        "Western",
+        "Bureaux",
+        "Château",
+        "Ruelles",
+        "Planète",
+        "Tokyo",
+        "Villa",
+      ],
     ]);
     for (const { paints } of UNIVERSES) {
       expect(paints).toHaveLength(3);
@@ -76,7 +84,15 @@ describe("le choix de l'univers", () => {
     expect(names()[1]).toBe("Petite");
     await press("Univers");
     expect(names().slice(1)).toEqual([
-      ...["Western", "Bureaux", "Château", "Ruelles", "Planète", "Villa"],
+      ...[
+        "Western",
+        "Bureaux",
+        "Château",
+        "Ruelles",
+        "Planète",
+        "Tokyo",
+        "Villa",
+      ],
     ]);
     await press("Bureaux");
     expect(names()[0]).toContain("Bureaux");

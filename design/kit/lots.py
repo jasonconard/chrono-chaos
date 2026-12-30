@@ -32,6 +32,10 @@ had=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(HERE,
 next(n for n in sheet.node_tree.nodes if n.type=='TEX_IMAGE').image=bpy.data.images.load(os.path.abspath(os.path.join(HERE,'..','..','src','assets','kit','planet.webp')))   # (pareil)
 for o in [o for o in bpy.data.objects if o not in had and o.type=='MESH']:
     if o.name.startswith('planet/'): KIT[o.name]=o; o.data.materials.clear(); o.data.materials.append(sheet)   # (toutes : un tas de sacs du kit fait 2 m, celui de la carte 9)
+had=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(HERE,'..','..','src','assets','kit','karaoke.glb')); sheet=KIT['planet/table'].data.materials[0].copy()
+next(n for n in sheet.node_tree.nodes if n.type=='TEX_IMAGE').image=bpy.data.images.load(os.path.abspath(os.path.join(HERE,'..','..','src','assets','kit','karaoke.webp')))
+for o in [o for o in bpy.data.objects if o not in had and o.type=='MESH']:
+    if o.name.startswith('karaoke/'): KIT[o.name]=o; o.data.materials.clear(); o.data.materials.append(sheet)   # (tout vient du kit : la carte ne partage pas ses pieces)
 for o in bpy.data.objects: o.hide_render=True
 w=bpy.data.worlds.new('ciel'); sc.world=w; w.use_nodes=True; sky=w.node_tree.nodes['Background'].inputs; sky[0].default_value=(.9,.88,.92,1); sky[1].default_value=.8
 for force,sens in((3.2,(.65,.1,.5)),(.8,(1.0,0,-2.0))): l=bpy.data.objects.new('l',bpy.data.lights.new('l','SUN')); l.data.energy=force; l.data.angle=.2; l.rotation_euler=sens; sc.collection.objects.link(l)
@@ -52,7 +56,11 @@ NOYER,BRIQUE=paint('noyer',(.22,.12,.08)),paint('brique',(.33,.13,.1)); RUELLE=d
 COFFRE,CAILLEBOTIS=paint('coffre',(.4,.38,.33)),paint('caillebotis',(.13,.15,.17)); PLANETE=dict(bunker=(paint('beton-use',(.32,.31,.28)),COFFRE),mess=(paint('planches',(.34,.22,.12)),paint('olive',(.3,.33,.17))),dorm=(paint('couvertures',(.3,.15,.12)),paint('toile',(.36,.34,.2))),store=(CAILLEBOTIS,paint('tole',(.36,.27,.21))),command=(CAILLEBOTIS,paint('formd',(.2,.19,.18))),
     hull=(paint('ecailles',(.19,.24,.29)),paint('peau',(.12,.28,.33))),nest=(paint('mousse',(.12,.27,.13)),paint('chair',(.27,.12,.22))),bridge=(paint('ecailles-sombres',(.15,.18,.23)),paint('nuit',(.12,.08,.16))),cave=(paint('sable-fin',(.6,.38,.18)),paint('strates',(.46,.17,.08))),
     desert=(paint('sable',(.68,.42,.2)),COFFRE),slab=(paint('dalle',(.42,.38,.3)),COFFRE),deck=(paint('pont',(.19,.24,.29)),COFFRE))
-def ground(lot): return next((all for pre,all in(('alley/',RUELLE),('planet/',PLANETE)) if lot['id'].startswith(pre)),VILLA).get(lot['suits'][0].split('/')[-1],(PARQUET,DAMAS))
+# (Karaoke-cho)
+CYPRES=paint('cypres',(.62,.46,.28)); TOKYO=dict(arcade=(paint('moquette-eclats',(.12,.08,.25)),paint('nuit-triangles',(.1,.08,.2))),dance=(paint('damier-net',(.4,.38,.45)),paint('carreaux-noirs',(.12,.11,.16))),ramen=(paint('carreaux-eau',(.2,.4,.36)),paint('enduit-pale',(.7,.62,.48))),sushi=(CYPRES,paint('enduit-sushi',(.7,.62,.48))),bar=(paint('parquet-bar',(.24,.12,.08)),paint('brique-bar',(.33,.13,.1))),
+    konbini=(paint('carrelage-blanc',(.7,.74,.75)),paint('panneaux-blancs',(.72,.74,.74))),karaoke=(paint('moquette-grenat',(.33,.05,.1)),paint('velours-violet',(.24,.08,.3))),capsule=(paint('moquette-marine',(.09,.13,.3)),paint('coque-blanche',(.72,.74,.76))),baths=(paint('faience-bleue',(.25,.5,.65)),paint('faience-blanche',(.7,.74,.75))),tatami=(paint('tatami',(.5,.52,.28)),paint('enduit-tatami',(.7,.62,.48))),
+    backroom=(paint('damier-reserve',(.45,.45,.45)),paint('beton-reserve',(.4,.4,.42))),street=(paint('asphalte',(.09,.1,.15)),CYPRES),lane=(paint('paves-tokyo',(.2,.21,.26)),CYPRES),roof=(paint('goudron-tokyo',(.13,.13,.17)),CYPRES))
+def ground(lot): return next((all for pre,all in(('alley/',RUELLE),('planet/',PLANETE),('karaoke/',TOKYO)) if lot['id'].startswith(pre)),VILLA).get(lot['suits'][0].split('/')[-1],(PARQUET,DAMAS))
 def box(lo,hi,m):
     bpy.ops.mesh.primitive_cube_add(size=1); o=bpy.context.object; o.scale=[b-a for a,b in zip(lo,hi)]; o.location=[(a+b)/2 for a,b in zip(lo,hi)]; o.data.materials.append(m); return o
 def look(points,way,name):
@@ -60,7 +68,7 @@ def look(points,way,name):
     cam.rotation_euler=q.to_euler(); cam.data.ortho_scale=max(max(u)-min(u),max(v)-min(v))*1.04
     cam.location=X*(min(u)+max(u))/2+Y*(min(v)+max(v))/2+way.normalized()*60; r.filepath=os.path.join(OUT,name+'.png'); bpy.ops.render.render(write_still=True)
 for lot in LOTS:
-    w,d=lot['w'],lot['d']; out=lot.get('outside'); villa=lot['id'].startswith(('manor/','alley/','planet/')); made=[box((.02,-d+.02,-.12),(w-.02,-.02,0),ground(lot)[0] if villa else FLOOR[('paves' if out else 'dalles') if lot['id'].startswith('castle/') else ('gravier' if out else 'moquette') if lot['id'].startswith('tower/') else 'dehors' if out else 'dedans'])]
+    w,d=lot['w'],lot['d']; out=lot.get('outside'); villa=lot['id'].startswith(('manor/','alley/','planet/','karaoke/')); made=[box((.02,-d+.02,-.12),(w-.02,-.02,0),ground(lot)[0] if villa else FLOOR[('paves' if out else 'dalles') if lot['id'].startswith('castle/') else ('gravier' if out else 'moquette') if lot['id'].startswith('tower/') else 'dehors' if out else 'dedans'])]
     if not(out or lot.get('island')): made.append(box((.02,-.175,-.12),(w-.02,.06,3.45 if villa and any(t.get('y',0)>1.6 for t in lot['things']) else 2.45),ground(lot)[1] if villa else PLASTER if lot['id'].startswith('tower/') else ASHLAR if lot['id'].startswith('castle/') else WALL))
     for t in lot['things']:
         src=KIT[t['piece']]; o=src.copy(); sc.collection.objects.link(o); o.hide_render=False; o.parent=None

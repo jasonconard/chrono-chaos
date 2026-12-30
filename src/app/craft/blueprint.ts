@@ -63,11 +63,18 @@ export interface Quest {
 export const ERAS = [
   ...(["town", "castle", "tower"] as const),
   ...(["alley", "planet", "manor"] as const),
+  // (toujours à la fin : le sol peint d'une carte enregistrée compte leur rang)
+  "karaoke",
 ] as const;
 export type Era = (typeof ERAS)[number];
 
-/** Ce qui peut entourer une carte : un des six univers, ou la rue au pied des tours */
-export const HORIZONS = [...ERAS, "avenue"] as const;
+/** Ceux qui ont leur lointain ; Karaoké-chō est au bord de l'avenue */
+export type Land = Exclude<Era, "karaoke">;
+/** Ce qui peut entourer une carte : un de ces univers, ou la rue au pied des tours */
+export const HORIZONS = [
+  ...(["town", "castle", "tower", "alley", "planet", "manor"] as const),
+  "avenue",
+] as const satisfies readonly (Land | "avenue")[];
 export type Horizon = (typeof HORIZONS)[number];
 
 /** L'ambiance ; ce qui manque garde le réglage d'origine, écrit ici à côté */

@@ -1,5 +1,5 @@
 import type { DataTexture } from "three/webgpu";
-import type { Era, Horizon } from "../craft/blueprint";
+import type { Era, Horizon, Land } from "../craft/blueprint";
 import {
   type Rgb,
   grain,
@@ -43,6 +43,24 @@ const SOILS: Readonly<Record<Exclude<Era, "town">, Paint>> = {
     const tone: Rgb = blade > 0.84 ? [106, 126, 68] : [88, 110, 60];
     return shade(tone, 0.84 + tuft * 0.12 + grain(x, y, 53) * 0.1);
   },
+  // De l'asphalte mouillé : des flaques bleu nuit, où traîne la couleur des néons
+  karaoke: (x, y) => {
+    const wave = (n: number) => Math.sin((n * Math.PI) / 32);
+    const wet =
+      wave(x) + wave(2 * y + 9) * 0.7 + wave(x * 2 - y) * 0.6 >
+      0.95 - 0.5 * grain(x >> 1, y >> 1, 72);
+    if (!wet) {
+      return loose([58, 62, 78], [88, 92, 110], 0.965, 71, 0.9)(x, y);
+    }
+    const streak = grain(x >> 1, y >> 4, 73);
+    const tone: Rgb =
+      streak > 0.9
+        ? [120, 58, 104]
+        : streak > 0.8
+          ? [44, 98, 122]
+          : [36, 42, 68];
+    return shade(tone, 0.92 + grain(x, y >> 2, 74) * 0.14);
+  },
 };
 
 /** La roche d'un escarpement, quand un côté de la carte est un vide */
@@ -55,7 +73,7 @@ const strata =
     const k = 0.8 + bed + grain(x >> 2, y >> 1, seed + 1) * 0.1;
     return shade(base, crack && y % 32 > 9 ? 0.8 : k);
   };
-const CLIFFS: Readonly<Record<Exclude<Era, "town">, Paint>> = {
+const CLIFFS: Readonly<Record<Exclude<Land, "town">, Paint>> = {
   castle: strata([138, 133, 134], 61),
   tower: strata([120, 124, 132], 62, 0.05),
   // Un mur de soutènement
@@ -70,7 +88,7 @@ const CLIFFS: Readonly<Record<Exclude<Era, "town">, Paint>> = {
 };
 
 // (une avenue : le bitume de la ruelle, entre des murs de béton)
-export const soilOf = (horizon: Horizon): DataTexture =>
+export const soilOf = (horizon: Horizon | Era): DataTexture =>
   horizon === "town"
     ? pixelTexture("sand")
     : painted(SOILS[horizon === "avenue" ? "alley" : horizon]);

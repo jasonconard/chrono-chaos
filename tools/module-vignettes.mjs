@@ -53,11 +53,18 @@ const FLOORS = {
   manor: "manor/hall",
   alley: "alley/flat",
   planet: "planet/bunker",
+  karaoke: "karaoke/arcade",
 };
 
 /** Celles qu'on reconnaît à leur terrasse : on la montre, avec ses créneaux */
 const TOPS = [
-  ...["castle/guet", "castle/porche", "castle/rempart", "alley/ruelle"],
+  ...[
+    "castle/guet",
+    "castle/porche",
+    "castle/rempart",
+    "alley/ruelle",
+    "karaoke/ruelle",
+  ],
   "planet/tranchee",
 ];
 

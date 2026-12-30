@@ -53,6 +53,21 @@ const MEANS: Readonly<Record<string, string>> = {
   ...{ "alley/satin": "#c3b5c3", "alley/subway": "#ccd8ce" },
   ...{ "alley/tilew": "#bdc3c1", "alley/greenp": "#2c5743" },
   ...{ "alley/redp": "#73272d" },
+  // Karaoké-chō
+  ...{ "karaoke/tilea": "#475074", "karaoke/tileb": "#845747" },
+  ...{ "karaoke/tilec": "#9e988b", "karaoke/tiled": "#392b47" },
+  ...{ "karaoke/tilew": "#d2dadd", "karaoke/tilek": "#292636" },
+  ...{ "karaoke/tilep": "#bd5c8b", "karaoke/tileblue": "#78afcf" },
+  ...{ "karaoke/tileg": "#78af99", "karaoke/concrete": "#7f7d86" },
+  ...{ "karaoke/concrete2": "#666473", "karaoke/plaster": "#b3a793" },
+  ...{ "karaoke/pale": "#dfd6c0", "karaoke/panelw": "#bfc7ce" },
+  ...{ "karaoke/night": "#2c2151", "karaoke/velvetr": "#832235" },
+  ...{ "karaoke/velvetp": "#55378c", "karaoke/asanoha": "#844534" },
+  ...{ "karaoke/seigaiha": "#699dbd", "karaoke/slat": "#a77b4c" },
+  ...{ "karaoke/slatd": "#4a3229", "karaoke/hinoki": "#d5ae78" },
+  ...{ "karaoke/woodr": "#75372e", "karaoke/brick": "#7e423a" },
+  ...{ "karaoke/brick2": "#555160", "karaoke/slab": "#9d9592" },
+  ...{ "karaoke/shoji": "#d4c2a3", "karaoke/corrug": "#727b88" },
 };
 /** Comment elles sont posées ; le reste, en planches debout */
 const LAID: Readonly<Record<Exclude<Laid, "standing">, readonly string[]>> = {
@@ -61,6 +76,9 @@ const LAID: Readonly<Record<Exclude<Laid, "standing">, readonly string[]>> = {
     ..."brick brick2 brick3 brickp brickc subway"
       .split(" ")
       .map((cell) => `alley/${cell}`),
+    ..."tilea tileb brick brick2 hinoki woodr slab"
+      .split(" ")
+      .map((cell) => `karaoke/${cell}`),
     ...["planet/form", "planet/formd", "planet/vaultw", "planet/strata"],
   ],
   blocks: [
@@ -82,6 +100,9 @@ const LAID: Readonly<Record<Exclude<Laid, "standing">, readonly string[]>> = {
     ..."marble plaster mould stripes damask flowers deco velvet satin tilew"
       .split(" ")
       .map((cell) => `alley/${cell}`),
+    ..."tilec tiled tilew tilek tilep tileblue tileg concrete concrete2 plaster pale panelw night velvetr velvetp asanoha seigaiha shoji"
+      .split(" ")
+      .map((cell) => `karaoke/${cell}`),
     ..."concrete tarpw hull ribs ribsd flesh"
       .split(" ")
       .map((cell) => `planet/${cell}`),

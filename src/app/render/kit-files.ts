@@ -6,6 +6,7 @@ const NAMES: Readonly<Partial<Record<Era, string>>> = {
   manor: "manor",
   alley: "alley",
   planet: "planet",
+  karaoke: "karaoke",
 };
 const at = (name: string) => `assets/kit/${name}`;
 /** Les murs des bâtiments western, peints sur la même planche */

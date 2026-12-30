@@ -114,12 +114,21 @@ const HOLLOW: Readonly<Record<string, number>> = {
   ...{ "planet/carte-sable": 0.88, "planet/console-alien": 1.14 },
   ...{ "planet/siege-alien": 0.3, "planet/velo-dynamo": 0.06 },
   ...{ "planet/panneau": 2.2, "planet/cote": 2.5, "planet/pancarte": 1.3 },
+  ...{
+    "karaoke/danse": 0.1,
+    "karaoke/canape": 0.3,
+    "karaoke/lavabos": 0.7,
+    "karaoke/pancarte": 1.3,
+  },
   ...{ "alley/transat": 0.21, "alley/lit-camp": 0.54, "alley/pancarte": 1.3 },
 };
 /** Pas au milieu de sa boîte : où viser, et par où passer (m) */
 const AIM: Readonly<Record<string, readonly [x: number, z: number]>> = {
   ...{ "alley/antenne": [0, 0], "alley/girouette-chat": [0, 0] },
   "alley/bidons": [0.2, 0.24],
+  ...{ "karaoke/douches": [0, 0.08], "karaoke/bento": [0, -0.2] },
+  ...{ "karaoke/lampadaire": [0, 0], "karaoke/micro": [0, 0] },
+  ...{ "karaoke/poteau-rue": [0, 0], "karaoke/plante": [0, 0] },
   ...{ "planet/mat": [0, 0], "planet/dard": [0, 0] },
 };
 /** On passe dessous, ou on entre dedans : seuls ses bords arrêtent */

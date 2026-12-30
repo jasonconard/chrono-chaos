@@ -3,6 +3,12 @@ import { CELLS, SHEET, SIGNS, TILE } from "./cells";
 import { CELLS_CASTLE, SIGNS_CASTLE } from "./cells-castle";
 import { CELLS_ALLEY, HIGH_ALLEY, SIGNS_ALLEY } from "./cells-alley";
 import { CELLS_PLANET, HIGH_PLANET, SIGNS_PLANET } from "./cells-planet";
+import {
+  CELLS_KARAOKE,
+  GLOW_KARAOKE,
+  HIGH_KARAOKE,
+  SIGNS_KARAOKE,
+} from "./cells-karaoke";
 import { CELLS_MANOR, HIGH_MANOR, SIGNS_MANOR } from "./cells-manor";
 import { CELLS_TOWER, HIGH_TOWER, SIGNS_TOWER } from "./cells-tower";
 import { dressOf } from "./dresses";
@@ -18,6 +24,8 @@ export interface Sheet {
   >;
   /** Les matières qui brillent d'elles-mêmes */
   readonly lit: readonly string[];
+  /** Et ses enseignes lumineuses */
+  readonly glow?: readonly string[];
 }
 export type Sheets = Readonly<Partial<Record<Era, Sheet>>>;
 
@@ -43,6 +51,15 @@ export const KITS: Sheets = {
     ...{ high: HIGH_PLANET, cells: CELLS_PLANET, signs: SIGNS_PLANET },
     // Plasma, cristaux, braises, et les ampoules du bunker
     lit: ["plasma", "crystal", "crystal2", "ember", "lamp", "bulbr", "bulbg"],
+  },
+  karaoke: {
+    ...{ high: HIGH_KARAOKE, cells: CELLS_KARAOKE, signs: SIGNS_KARAOKE },
+    // Papier éclairé, tubes au néon ; et tout ce qui s'allume dans la rue
+    lit: [
+      ...["lit", "litb", "litp", "neonr", "neonb", "neong"],
+      ...["neonp", "neony", "neonw", "neonc"],
+    ],
+    glow: GLOW_KARAOKE,
   },
   manor: {
     ...{ high: HIGH_MANOR, cells: CELLS_MANOR, signs: SIGNS_MANOR },
@@ -128,20 +145,27 @@ export function signAt(
   return [corner[0] + x, corner[1] + y, w, h];
 }
 
-const glows = new WeakMap<Layout, readonly (readonly [number, number])[]>();
+type Frame = readonly [x: number, y: number, w: number, h: number];
+const glows = new WeakMap<Layout, readonly Frame[]>();
 /** Ce point de l'image brille-t-il de lui-même ? */
 export function isLitAt(px: number, py: number, layout: Layout): boolean {
   let cells = glows.get(layout);
   if (!cells) {
-    cells = layout.eras.flatMap((era) =>
-      KITS[era]!.lit.map((name) =>
-        cellAt(era === "town" ? name : `${era}/${name}`, layout),
-      ),
-    );
+    cells = layout.eras.flatMap((era) => {
+      const { lit, glow = [] } = KITS[era]!;
+      const full = (name: string) => (era === "town" ? name : `${era}/${name}`);
+      return [
+        ...lit.map((name): Frame => [
+          ...cellAt(full(name), layout),
+          ...([TILE, TILE] as const),
+        ]),
+        ...glow.map((name) => signAt(full(name), layout)),
+      ];
+    });
     glows.set(layout, cells);
   }
   return cells.some(
-    ([x, y]) => px > x && px < x + TILE && py > y && py < y + TILE,
+    ([x, y, w, h]) => px > x && px < x + w && py > y && py < y + h,
   );
 }
 

@@ -5,6 +5,8 @@ import type { Sketch } from "./sketch";
 const TRACKS: Readonly<Record<Era, Era>> = {
   ...{ town: "planet", castle: "alley", tower: "alley" },
   ...{ alley: "tower", planet: "town", manor: "town" },
+  // (l'asphalte mouillé et ses reflets)
+  karaoke: "karaoke",
 };
 /** Un bord sur deux déborde ou s'efface : un chemin n'a pas de bord droit */
 const FRAYED = 0.5;

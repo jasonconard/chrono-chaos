@@ -8,6 +8,7 @@ import { EditorState } from "./editor-state";
 const NAMES: Readonly<Record<Era, string>> = {
   ...{ town: "Western", castle: "Château", tower: "Bureaux" },
   ...{ alley: "Ruelles", planet: "Planète", manor: "Villa" },
+  karaoke: "Tokyo",
 };
 
 /** Un univers à choisir : son nom, et les couleurs de sa première ambiance */

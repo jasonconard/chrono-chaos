@@ -48,7 +48,9 @@ export class Outdoors {
     }
     const wild = sketch.wild ? 2 : 1;
     for (let k = 0; k < wild * Math.min(26, area / 110); k++) {
-      const piece = dice.pick(skin.plants[this.soil]);
+      const piece = dice.pick(
+        skin.plants[this.soil === "karaoke" ? "alley" : this.soil],
+      );
       const scale = piece === "pierre" ? dice.int(2, 4) : undefined;
       this.scatter(piece, 1.2, scale);
     }

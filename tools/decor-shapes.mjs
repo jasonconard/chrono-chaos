@@ -15,6 +15,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { format } from "prettier";
 import { KITS, kitSizes } from "./kit-sizes.mjs";
 import { ALLEY_MADE, alleyShapes } from "./alley-shapes.mjs";
+import { KARAOKE_MADE, karaokeShapes } from "./karaoke-shapes.mjs";
 import { PLANET_MADE, planetShapes } from "./planet-shapes.mjs";
 import { VILLA_MADE, villaShapes } from "./villa-shapes.mjs";
 
@@ -934,6 +935,7 @@ const HAND = {
   ...villaShapes({ disc, feet, slant }),
   ...alleyShapes({ disc, feet }),
   ...planetShapes({ disc }),
+  ...karaokeShapes({ disc }),
 };
 for (const one of Object.values(HAND)) one.boxes = apart(one.boxes);
 for (const key of ["tower/telescope", "tower/velo-appartement"]) {
@@ -1005,6 +1007,7 @@ const known = {
       ...VILLA_MADE.map((id) => `manor/${id}`),
       ...ALLEY_MADE.map((id) => `alley/${id}`),
       ...PLANET_MADE.map((id) => `planet/${id}`),
+      ...KARAOKE_MADE.map((id) => `karaoke/${id}`),
     ].map((id) => [
       id,
       { ...HAND[id], boxes: HAND[id].boxes.map((b) => b.map(round)) },
@@ -1014,7 +1017,9 @@ const known = {
 const shapes = Object.fromEntries(
   KITS.flatMap(({ map, pre, pieces }) =>
     pieces
+      // (une enseigne de Tokyo s'accroche : ce n'est plus le bloc de la carte)
       .filter((id) => known[`${map}/${id}`])
+      .filter((id) => map !== "karaoke" || !id.startsWith("enseigne-"))
       .map((id) => {
         const { hull, boxes } = known[`${map}/${id}`];
         return [pre + id, { hull, boxes }];

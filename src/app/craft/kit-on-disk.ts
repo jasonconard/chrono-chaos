@@ -11,6 +11,7 @@ export function kitOnDisk(): ArrayBuffer {
     "manor",
     "alley",
     "planet",
+    "karaoke",
   ].map((name) => readFileSync(`src/assets/kit/${name}.glb`) as Uint8Array);
   const whole = new Uint8Array(
     files.reduce((sum, { length }) => sum + length, 0),

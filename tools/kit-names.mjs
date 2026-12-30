@@ -8,5 +8,6 @@ export const KIT_NAMES = [
     "manor",
     "alley",
     "planet",
+    "karaoke",
   ],
 ];

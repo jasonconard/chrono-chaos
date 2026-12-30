@@ -39,8 +39,10 @@ describe("une carte au bord d'une avenue", () => {
   });
 
   it("ne change rien aux autres horizons, où tout est du même univers", () => {
-    expect(HORIZONS).toEqual([...ERAS, "avenue"]);
-    for (const era of ERAS) {
+    const lands = ERAS.filter((era) => era !== "karaoke");
+    // (Karaoké-chō n'a pas de paysage à lui : il est sur l'avenue)
+    expect(HORIZONS).toEqual([...lands, "avenue"]);
+    for (const era of lands) {
       const map = plan(era);
       expect([horizonOf(map), eraOf(map), soilEraOf(map)]).toEqual([
         ...[era, era, era],

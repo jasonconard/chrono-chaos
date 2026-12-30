@@ -16,7 +16,8 @@ def made(sc,name,f,sheet):
         V.extend((x,-z,y) for x,y,z in q); G.append(tuple(range(len(V)-4,len(V)))); U.extend(c for a,b in C for c in(a/1024,1-b/high))
     def box(lo,hi,mat,no=''): k=Kit(); k.box(lo,hi,'',no,cut=9); [put(q,mat) for q,_,_ in k.f]
     def image(x0,y0,x1,y1,z,sign): X,Y,w,h=sheet.SIGNS[sign]; show([(x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z)],[(X+.5,Y+h-.5),(X+w-.5,Y+h-.5),(X+w-.5,Y+.5),(X+.5,Y+.5)])
-    box.face=put; f(box,image)   # (« box.face » : une face libre, pour ce qui est rond : fragiles.py)
+    def stick(q,sign): X,Y,w,h=sheet.SIGNS[sign]; show(q,[(X+.5,Y+h-.5),(X+w-.5,Y+h-.5),(X+w-.5,Y+.5),(X+.5,Y+.5)])
+    box.face=put; image.face=stick; f(box,image)   # (« box.face » : une face libre, pour ce qui est rond : fragiles.py ; « image.face » : une image de travers, a b c d dans le sens direct)
     me=bpy.data.meshes.new(name); me.from_pydata(V,[],G); me.uv_layers.new(name='UVMap').data.foreach_set('uv',U); c=me.color_attributes.new('Color','BYTE_COLOR','CORNER'); c.data.foreach_set('color',[1.0]*4*len(V)); me.color_attributes.active_color=c
     me.materials.append(next(m for m in bpy.data.materials if m.name=='planche')); me.update(); sc.collection.objects.link(bpy.data.objects.new(name,me))
 

@@ -75,6 +75,7 @@ export const SOILS: Readonly<Record<Era, Soil>> = {
   alley: { name: "Bitume", tones: ["#5a5d69", "#454752"] },
   planet: { name: "Terre rouge", tones: ["#ce7850", "#aa5a40"] },
   manor: { name: "Mousse", tones: ["#6a7e44", "#4f6337"] },
+  karaoke: { name: "Asphalte", tones: ["#343a52", "#e0609a"] },
 };
 
 export const levelName = (level: number): string =>

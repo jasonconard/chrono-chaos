@@ -19,8 +19,11 @@ const sheet = (high: number): Sheet => ({
   signs: {},
   lit: ["feu"],
 });
-const SIX = Object.fromEntries(
-  ERAS.map((era, k) => [era, sheet([1024, 2048, 2304, 2560, 1024, 2048][k]!)]),
+const SEVEN = Object.fromEntries(
+  ERAS.map((era, k) => [
+    era,
+    sheet([1024, 2048, 2304, 2560, 1024, 2048, 1472][k]!),
+  ]),
 ) as Record<Era, Sheet>;
 
 describe("les planches de plusieurs univers, réunies en une image", () => {
@@ -32,11 +35,11 @@ describe("les planches de plusieurs univers, réunies en une image", () => {
   });
 
   it("aucune ne chevauche l'autre, ni ne dépasse ce qu'un téléphone accepte", () => {
-    for (let mask = 1; mask < 64; mask++) {
+    for (let mask = 1; mask < 128; mask++) {
       const eras = ERAS.filter((_, k) => mask & (1 << k));
-      const { wide, high, at } = layoutOf(eras, SIX);
+      const { wide, high, at } = layoutOf(eras, SEVEN);
       const boxes = Object.entries(at).map(([era, [x, y]]) => ({
-        ...{ x, y, right: x + SHEET, low: y + SIX[era as Era].high },
+        ...{ x, y, right: x + SHEET, low: y + SEVEN[era as Era].high },
       }));
       expect(boxes.length).toBe(new Set(["town", ...eras]).size);
       expect(Math.max(wide, high)).toBeLessThanOrEqual(MOST);
@@ -56,19 +59,21 @@ describe("les planches de plusieurs univers, réunies en une image", () => {
   });
 
   it("dépend des univers, pas de leur ordre ni de leurs doublons", () => {
-    const some = layoutOf(["tower", "castle"], SIX);
-    expect(layoutOf(["castle", "town", "tower", "castle"], SIX)).toEqual(some);
+    const some = layoutOf(["tower", "castle"], SEVEN);
+    expect(layoutOf(["castle", "town", "tower", "castle"], SEVEN)).toEqual(
+      some,
+    );
     expect(some.eras).toEqual(["town", "castle", "tower"]);
   });
 
   it("dit où est une matière, et si elle brille d'elle-même", () => {
-    const layout = layoutOf(["castle"], SIX);
+    const layout = layoutOf(["castle"], SEVEN);
     const [x, y] = layout.at.castle!;
-    expect(cellAt("bois", layout, SIX)).toEqual([64, 128]);
-    expect(cellAt("castle/bois", layout, SIX)).toEqual([x + 64, y + 128]);
+    expect(cellAt("bois", layout, SEVEN)).toEqual([64, 128]);
+    expect(cellAt("castle/bois", layout, SEVEN)).toEqual([x + 64, y + 128]);
     // (une matière inconnue, ou d'un univers absent : le bois du western)
-    expect(cellAt("castle/rien", layout, SIX)).toEqual([0, 0]);
-    expect(cellAt("tower/bois", layout, SIX)).toEqual([0, 0]);
+    expect(cellAt("castle/rien", layout, SEVEN)).toEqual([0, 0]);
+    expect(cellAt("tower/bois", layout, SEVEN)).toEqual([0, 0]);
   });
 
   it("dit où clignotent les voyants des serveurs, s'il y en a", () => {

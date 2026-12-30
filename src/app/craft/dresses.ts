@@ -3,6 +3,7 @@ import type { Brink, Era, Hall, Part, Top } from "./blueprint";
 import { CASTLE_DRESSES, CASTLE_FINISHES } from "./dresses-castle";
 import { ALLEY_DRESSES, ALLEY_FINISHES } from "./dresses-alley";
 import { PLANET_DRESSES, PLANET_FINISHES } from "./dresses-planet";
+import { KARAOKE_DRESSES, KARAOKE_FINISHES } from "./dresses-karaoke";
 import { VILLA_DRESSES, VILLA_FINISHES } from "./dresses-manor";
 import { TOWER_DRESSES, TOWER_FINISHES } from "./dresses-tower";
 
@@ -25,7 +26,9 @@ export type Slot =
   // Le chant d'une vitre, dans les garde-corps de la tour
   | "glass"
   // À la Planète K : le sable contre un socle, les sacs d'un parapet
-  | ("drift" | "bag");
+  | ("drift" | "bag")
+  // À Karaoké-chō : le tube sous un toit ou un plafond, la bande au-dessus d'une vitrine
+  | "neon";
 
 /** Une matière de la planche, et sa teinte ; « tower/… » : celle d'un autre univers (sheets.ts) */
 export type Paint = readonly [cell: string, tint: string];
@@ -259,6 +262,7 @@ export const DRESSES: Readonly<Record<string, Dress>> = {
   ...VILLA_DRESSES,
   ...ALLEY_DRESSES,
   ...PLANET_DRESSES,
+  ...KARAOKE_DRESSES,
 };
 
 /** Ce qui remplace une partie d'un habillage, sans toucher au reste */
@@ -397,6 +401,7 @@ export const FINISHES: Readonly<
     ...VILLA_FINISHES.walls,
     ...ALLEY_FINISHES.walls,
     ...PLANET_FINISHES.walls,
+    ...KARAOKE_FINISHES.walls,
   },
   floor: {
     ...TOWN_FINISHES.floor,
@@ -405,6 +410,7 @@ export const FINISHES: Readonly<
     ...VILLA_FINISHES.floor,
     ...ALLEY_FINISHES.floor,
     ...PLANET_FINISHES.floor,
+    ...KARAOKE_FINISHES.floor,
   },
   ceiling: {
     ...TOWN_FINISHES.ceiling,
@@ -413,6 +419,7 @@ export const FINISHES: Readonly<
     ...VILLA_FINISHES.ceiling,
     ...ALLEY_FINISHES.ceiling,
     ...PLANET_FINISHES.ceiling,
+    ...KARAOKE_FINISHES.ceiling,
   },
   facade: {
     ...TOWN_FINISHES.facade,
@@ -421,6 +428,7 @@ export const FINISHES: Readonly<
     ...VILLA_FINISHES.facade,
     ...ALLEY_FINISHES.facade,
     ...PLANET_FINISHES.facade,
+    ...KARAOKE_FINISHES.facade,
   },
 };
 

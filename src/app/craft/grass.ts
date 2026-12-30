@@ -119,6 +119,10 @@ const BLADES: Readonly<Record<Era, Blade>> = {
     ...{ foot: "#476530", tip: "#88ab50" },
     ...{ high: 0.27, wide: 0.07, lean: 0.18 },
   },
+  karaoke: {
+    ...{ foot: "#2c4438", tip: "#5f9a72" },
+    ...{ high: 0.18, wide: 0.06, lean: 0.15 },
+  },
 };
 
 const linear = (v: number) =>
