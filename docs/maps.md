@@ -57,7 +57,7 @@ Sur le plan : croix vertes et carrés bleus. Chacun revient 20 s après avoir é
 Des planches mal assorties et un volet cloué par-dessus, posés au-dessus de la ruelle : elles relient l'étage du saloon au toit de la banque.
 
 - **Taille :** 1,60 m de large, 3,40 m de vide à franchir. Elle monte de 3,80 m à 4,50 m, en marchant, sans sauter.
-- **Dessous :** la ruelle reste libre, avec plus de 3 m de hauteur. Il n'y a pas de rambarde : on peut tomber, sans se blesser.
+- **Dessous :** la ruelle reste libre, avec plus de 3 m de hauteur. Il n'y a pas de rambarde : on peut tomber, sans se blesser à moins de sauter de haut ([dégâts de chute](../README.md)).
 - **Sur le toit :** on n'y monte que par la planche, mais on en redescend de trois côtés en sautant le parapet. Le fronton cache la rue juste devant, et les fenêtres du saloon donnent sur le toit : pas un bon endroit pour camper.
 - **Bots :** ils savent la traverser et sauter le parapet. Ils y vont pour déloger quelqu'un, presque jamais d'eux-mêmes : aucune arme ni aucun soin ne les y attire.
 

@@ -51,6 +51,10 @@ export interface Player extends Body {
   flung: boolean;
   /** Lancé par un tremplin : il suit son vol, sans se diriger (pads.ts) */
   thrown: boolean;
+  /** Parti d'un tremplin, d'un souffle ou d'un téléporteur : ce vol-là ne blesse pas */
+  soft: boolean;
+  /** Il touche le sol à ce pas : à cette vitesse (m/s) ; 0 sinon (falls.ts) */
+  fell: number;
   /** Vers où regarde la surface qui la porte, si ce n'est pas le sol (widow.ts) */
   up?: { readonly x: number; readonly y: number; readonly z: number } | null;
   /** Le bout de téléporteur où il se tient : il faut en sortir pour repartir ; -1 : aucun */
@@ -99,7 +103,7 @@ export const createPlayer = ({ x, y, z, yaw }: Spot): Player => ({
   ...{ x, y, z, yaw, vx: 0, vy: 0, vz: 0, pitch: 0 },
   ...{ grounded: true, eyeLag: 0, airTime: 0, jumpAge: Infinity },
   ...{ keen: false, spring: 0, bounding: false },
-  ...{ flung: false, thrown: false, pad: -1 },
+  ...{ flung: false, thrown: false, soft: false, fell: 0, pad: -1 },
   pace: 1,
   ...{ wet: false, aloft: false, wakeX: 0, wakeZ: 0 },
   stance: createStance(),
@@ -137,6 +141,7 @@ export function stepPlayer(
 ): void {
   p.yaw = input.yaw;
   p.pitch = clampPitch(input.pitch);
+  p.fell = 0;
   if (p.stance.mode === "vault") {
     cross(p, input, blocks, dt);
     p.eyeLag *= Math.exp(-14 * dt);
@@ -176,7 +181,12 @@ export function stepPlayer(
   p.flung &&= !p.grounded;
   p.bounding &&= !p.grounded;
   const speed = Math.hypot(p.vx, p.vz);
+  const down = p.grounded ? 0 : -p.vy;
   const climbed = moveBody(p, blocks, dt);
+  if (p.grounded) {
+    p.fell = p.soft ? 0 : Math.max(0, down);
+    p.soft = false;
+  }
   if (p.thrown) {
     land(p, speed);
   }

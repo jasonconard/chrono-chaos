@@ -8,10 +8,11 @@ export type Kind =
   | ("gun" | "auto" | "shot" | "sniper" | "blast" | "ray" | "wand" | "arrow")
   | ("sling" | "blade" | "blunt" | "guitar" | "pan" | "acid" | "fire")
   | ("steam" | "mic" | "plush")
-  | ("crush" | "head" | "claw" | "turret" | "ally" | "push" | "dunk");
+  | ("crush" | "head" | "claw" | "turret" | "ally" | "push" | "dunk" | "trip");
 
 /** Tout seul, comme un grand : « a [phrase] » */
-export type Alone = "void" | "water" | "bomb" | "flames" | "cat" | "self";
+export type Alone =
+  "void" | "water" | "bomb" | "flames" | "cat" | "self" | "fall";
 
 export const HITS: Readonly<Record<Kind, readonly Hit[]>> = {
   gun: [
@@ -125,6 +126,10 @@ export const HITS: Readonly<Record<Kind, readonly Hit[]>> = {
     ["aidé", " à tester la gravité"],
     ["raccompagné", " vers la sortie"],
   ],
+  trip: [
+    ["fait tomber", " de bien trop haut"],
+    ["aidé", " à prendre le raccourci"],
+  ],
   dunk: [
     ["envoyé", " nourrir les poissons"],
     ["mis", " à tremper"],
@@ -150,6 +155,11 @@ export const ALONE: Readonly<Record<Alone, readonly string[]>> = {
   ],
   flames: ["joué avec le feu", "voulu tester le barbecue"],
   cat: ["perdu contre un chat", "caressé le mauvais chat"],
+  fall: [
+    "oublié de plier les genoux",
+    "rencontré le sol, très vite",
+    "pris le raccourci par le toit",
+  ],
   self: ["marqué contre son camp", "trouvé la sortie la plus courte"],
 };
 

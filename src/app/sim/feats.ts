@@ -463,10 +463,12 @@ export class Tally {
   }
 
   private wound(event: Extract<WorldEvent, { type: "hurt" }>): void {
-    const { by, who, zone, dead, crush } = event;
+    const { by, who, zone, dead, crush, fall } = event;
     const [mine, theirs] = [this.of(by), this.of(who)];
     if (event.cat) {
       mine.scratched++;
+    } else if (fall) {
+      // (le sol ne compte ni pour l'un ni pour l'autre)
     } else if (by === who) {
       mine.selfHurt++;
     } else {
@@ -487,8 +489,8 @@ export class Tally {
       mine.best = Math.max(mine.best, ++mine.streak);
       mine.killRange += gap(by, who);
       mine.crushed += crush ? 1 : 0;
-      mine.melee += def.melee && !crush ? 1 : 0;
-      mine.blasts += def.blast && !crush ? 1 : 0;
+      mine.melee += def.melee && !crush && !fall ? 1 : 0;
+      mine.blasts += def.blast && !crush && !fall ? 1 : 0;
       mine.stolen += before && before !== by && before !== who ? 1 : 0;
       mine.faint += by.alive && by.health < FAINT ? 1 : 0;
       mine.kings += this.reigned(who, by) ? 1 : 0;

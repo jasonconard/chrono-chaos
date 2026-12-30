@@ -93,9 +93,14 @@ export class KillFeed {
   }
 
   private strike(event: Hurt): Tale {
-    const { who, by, zone, crush, burn, cat } = event;
+    const { who, by, zone, crush, burn, cat, fall } = event;
     if (cat) {
       return { who, by: null, kind: "cat" };
+    }
+    if (fall) {
+      return by === who
+        ? { who, by: null, kind: "fall" }
+        : { who, by, kind: "trip" };
     }
     const boom = this.boom?.by === by ? this.boom.def : null;
     if (by === who) {

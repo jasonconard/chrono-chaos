@@ -31,6 +31,6 @@ export function shove(
   body.grounded = false;
   // (soufflé, on ne saute pas en l'air)
   body.airTime = Infinity;
-  body.flung = true;
+  body.flung = body.soft = true;
   body.bounding = false;
 }

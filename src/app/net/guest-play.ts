@@ -125,6 +125,8 @@ export class GuestPlay implements Play {
         link.send(true, ["leaf", event.at, event.goal]);
       } else if (event.type === "warp") {
         link.send(true, ["warp", event.at, event.from]);
+      } else if (event.type === "tumble") {
+        link.send(true, ["fell", event.speed]);
       } else if (event.type === "fling") {
         link.send(true, ["fling", event.at]);
       } else if (event.type === "reload") {

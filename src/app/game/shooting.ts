@@ -676,6 +676,9 @@ export class Shooting {
         return this.shout([{ text: waveLine(event) }]);
       case "stunt":
         return this.groan(event.by, event.perk === "sink" ? "sanglot" : "cri");
+      case "tumble":
+        // (le choc, sous le bruit de l'atterrissage)
+        return this.from(event.who, "gag-foot", 0.8);
       case "silk":
         this.silks?.launch(event.by, event.to);
         return this.from(event.by, "whoosh", 1);

@@ -359,7 +359,7 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
         ? ["strike", event.by.id, event.arrow.id, packHit(world, event.hit)]
         : null;
     case "hurt": {
-      const { who, by, zone, side, crush, burn, cat } = event;
+      const { who, by, zone, side, crush, burn, cat, fall } = event;
       const right = side === "R" ? 1 : 0;
       const at = ZONE_LIST.indexOf(zone);
       const left = [who.health, who.armor].map(round);
@@ -370,7 +370,7 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
         at,
         right,
         ...left,
-        crush ? 1 : burn ? 2 : cat ? 3 : 0,
+        crush ? 1 : burn ? 2 : cat ? 3 : fall ? 4 : 0,
       ];
     }
     case "respawn": {
@@ -494,6 +494,9 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
       return ["warp", event.who.id, event.at, event.from];
     case "fling":
       return ["fling", event.who.id, event.at];
+    case "tumble":
+      // (la blessure suffit)
+      return null;
     case "over":
       // (les scores de la fin : un état peut se perdre)
       return ["over", packState(world)];
@@ -616,7 +619,7 @@ export function applyEvent(
       who.armor = f;
       const burn = g === 2;
       const dead = wound(who, by, zone, side, e, !burn);
-      const cause = burn ? "burn" : g === 1 ? "crush" : null;
+      const cause = burn ? "burn" : g === 1 ? "crush" : g === 4 ? "fall" : null;
       if (dead) {
         settle(world, who, by, zone, g === 1);
       }
@@ -624,7 +627,7 @@ export function applyEvent(
       if (who.headless) {
         tell({ type: "behead", who, by });
       }
-      const cat = g === 3 ? { cat: true } : {};
+      const cat = g === 3 ? { cat: true } : g === 4 ? { fall: true } : {};
       return { type, who, by, zone, side, dead, crush: g === 1, burn, ...cat };
     }
     case "mine": {

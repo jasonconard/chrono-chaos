@@ -151,6 +151,8 @@ Un bot réagit selon l'endroit touché, avec un cri à sa voix, et tombe aussi d
 | Bras | 25 | Secoue le bras | Toupie, puis étoile sur le dos |
 | Pied | 20 | Sautille sur un pied en tenant l'autre | Sautille, puis tombe sur le nez |
 
+**Dégâts de chute** (`src/app/sim/falls.ts`) : rien jusqu'à 5 m, puis 12 points par mètre, 80 au plus. L'armure les encaisse. Une chute mortelle donne le point à celui qui avait touché la victime dans les 6 secondes. Ne comptent pas : un vol parti d'un tremplin, d'une explosion ou d'un téléporteur, et l'arrivée dans l'eau. Les bots, la Horde, l'entraînement et la visite d'une carte, seul, n'y sont pas soumis.
+
 ## L'arène
 
 Sept cartes au choix (`src/app/sim/maps.ts`), ou au hasard : la ville de western, le château de Froidecuisse, la tour Kurosaki (bureaux des années 90, au 60ᵉ étage et plus), Bourbon Alley (quartier des années 30, la nuit), la Planète K (canyon à gravité réduite, tempêtes de sable et tourelle) la Villa Sépulcre (manoir des années 1960 : fusil piégé, passages secrets, orage) et Karaoké-chō (quartier de Tokyo la nuit : immeubles à étages et pieuvre-bouilloire). En ligne, l'hôte choisit. Détails : [docs/maps.md](docs/maps.md).

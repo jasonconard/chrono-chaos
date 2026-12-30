@@ -38,6 +38,7 @@ export function warp(
   body.y = exit.y + Math.max(0, body.y - entry.y);
   body.z = exit.z;
   body.eyeLag = 0;
+  body.soft = !body.grounded;
 }
 
 /** Il part vers l'arrivée ; en l'air, il ne se dirige plus */
@@ -56,7 +57,7 @@ export function fling(
   body.grounded = false;
   body.airTime = Infinity;
   body.flung = body.bounding = false;
-  body.thrown = true;
+  body.thrown = body.soft = true;
 }
 
 /** Chaque appareil emmène ceux qu'il déplace */

@@ -9,6 +9,24 @@ import { BlowWatch } from "../game/finale";
 import { DT, HALL, MOBILE, WIFI, gap, setup, still } from "./net-play.testing";
 
 describe("partie en ligne", () => {
+  it("un invité tombé de haut se blesse une fois, chez tous", () => {
+    const { world, guest, go, log } = setup(MOBILE);
+    go(0.5);
+    const twin = world.fighters[1]!;
+    const { me } = guest.world;
+    twin.safe = me.safe = 0;
+    const { x, y, z } = me.body;
+    Object.assign(me.body, { x, y: y + 8, z, vy: 0, grounded: false });
+    go(1.6);
+    expect(me.health).toBeLessThan(72);
+    expect(me.health).toBeGreaterThan(55);
+    expect(twin.health).toBeCloseTo(me.health, 1);
+    const falls = log.filter(
+      ({ event }) => event.type === "hurt" && event.fall,
+    );
+    expect(falls.length).toBeGreaterThan(0);
+  });
+
   it("attend que tout le monde ait chargé, puis commence", () => {
     const { host, guest, go } = setup();
     expect([host.state, guest.play.state]).toEqual(["waiting", "waiting"]);

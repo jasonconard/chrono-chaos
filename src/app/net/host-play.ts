@@ -1,3 +1,4 @@
+import { claimFall } from "../sim/falls";
 import type { Dart } from "../sim/arrows";
 import { BOOST, has } from "../sim/boosts";
 import { createBrain } from "../sim/bot";
@@ -45,6 +46,7 @@ const WORKS = new Set<unknown>(["switch", "leaf", "warp", "fling"]);
 const CLAIMS = new Set<unknown>([
   ...[
     "shot",
+    "fell",
     "reload",
     "click",
     "seat",
@@ -246,6 +248,8 @@ export class HostPlay implements Play {
           const wire = packEvent(this.world, event);
           guest.link.send(true, ["e", stamp(this.time), wire]);
         }
+      } else if (claim[0] === "fell") {
+        claimFall(this.world, fighter, claim[1], emit);
       } else if (claim[0] === "touch") {
         claimTouch(this.world, fighter, claim[1], emit);
       } else if (claim[0] === "strike") {

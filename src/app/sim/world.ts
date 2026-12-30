@@ -135,6 +135,7 @@ import {
   wardGuards,
 } from "./wards";
 import { WEAVE } from "./stunt";
+import { watchFalls } from "./falls";
 import { Web } from "./web";
 import { MOVE, MoveInput, Player, eyeOf, heftIn, stepPlayer } from "./player";
 import { Pickup, createLoot, drop, reaches, stepPickup, take } from "./pickups";
@@ -353,7 +354,11 @@ export type WorldEvent =
       burn?: boolean;
       /** Un coup de griffe d'un chat dérangé (cats.ts) */
       cat?: boolean;
+      /** Tombé de trop haut (falls.ts) */
+      fall?: boolean;
     }
+  /** Il touche le sol, assez fort pour se faire mal */
+  | { type: "tumble"; who: Fighter; speed: number }
   /** Une grenade rebondit, puis explose toute seule */
   | {
       type: "bounce";
@@ -855,6 +860,7 @@ export function stepWorld(
   stepCats(world, dt, emit);
   watchVoid(world, emit);
   watchWater(world, emit);
+  watchFalls(world, emit);
   keepApart(fighters, targets);
   collect(world, dt, emit);
   gather(world, dt, emit);
@@ -1176,7 +1182,7 @@ export function gush(world: World, by: Fighter, emit: Emit): void {
 }
 
 /** Ce qui blesse sans être une arme en main */
-export type Cause = "crush" | "burn" | "cat" | null;
+export type Cause = "crush" | "burn" | "cat" | "fall" | null;
 
 /** Blesse quelqu'un. Un bot touché joue sa réaction, un joueur garde la main. */
 export function hurt(
@@ -1200,10 +1206,14 @@ export function hurt(
   const rage = has(by, "force") && who !== by && !cause ? BOOST.force : 1;
   const might = by.strength * balance(who, by);
   const hide = guard(who, by, zone);
-  const force = damage * might * rage * frail * hide * ZONES[zone].damage;
+  const fall = cause === "fall";
+  // (le sol frappe tout le monde pareil)
+  const force = fall
+    ? damage
+    : damage * might * rage * frail * hide * ZONES[zone].damage;
   // (ni le Colosse ni le protégé ne tombent d'un seul coup)
   const lethal =
-    world.rules.lethal && !who.giant && !who.vip && cause !== "cat";
+    world.rules.lethal && !who.giant && !who.vip && cause !== "cat" && !fall;
   const health = lethal ? 0 : who.health - absorb(who, zone, force);
   const crush = cause === "crush";
   const burn = cause === "burn";
@@ -1215,7 +1225,18 @@ export function hurt(
     world.strain.strip ||= !!world.twists?.disarm && by === world.me;
   }
   const cat = cause === "cat" ? { cat: true } : {};
-  emit({ type: "hurt", who, by, zone, side, dead, crush, burn, ...cat });
+  emit({
+    type: "hurt",
+    who,
+    by,
+    zone,
+    side,
+    dead,
+    crush,
+    burn,
+    ...cat,
+    ...(fall ? { fall } : {}),
+  });
   if (!dead && !cause) {
     sting(who, zone, emit);
   }

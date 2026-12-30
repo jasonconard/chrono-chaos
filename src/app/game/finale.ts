@@ -100,7 +100,7 @@ export class BlowWatch {
       if (event.by !== event.who) {
         // (pas de projectile à suivre quand c'est le lustre)
         this.last =
-          event.crush || event.burn
+          event.crush || event.burn || event.fall
             ? null
             : tell(event, this.trails.get(event.by));
       }
