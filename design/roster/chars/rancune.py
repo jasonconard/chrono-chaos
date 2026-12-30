@@ -57,6 +57,7 @@ def flotte(v):
     if z>1.40: t=sst(1.40,1.68,z); return {'chest':1-t,'head':t}
     if z>1.02: t=sst(1.02,1.36,z); return {'hips':1-t,'chest':t}
     return {'hips':1}
+MECHES=[]   # sommet, avancee le long de sa meche (0 a la racine), rythme
 def cheveux(b):
     R=[]; n=25
     for z,a,f,k,g,o in((1.945,.030,.030,.034,0,.014),(1.940,.062,.066,.070,0,.012),(1.918,.092,.104,.102,8,.006),(1.890,.106,.116,.122,30,.004),(1.850,.114,.116,.134,58,.004),(1.800,.119,.112,.140,74,.006),(1.740,.121,.110,.142,82,.008),(1.670,.124,.110,.140,90,.014),(1.600,.134,.108,.138,98,.024),(1.520,.156,.104,.140,106,.044),(1.420,.176,.090,.140,116,.066),(1.280,.184,.070,.130,122,.096),(1.120,.188,.060,.122,126,.128),(.950,.188,.050,.110,128,.160),(.780,.170,.040,.092,130,.196)):
@@ -65,7 +66,14 @@ def cheveux(b):
             t=math.radians(g+(360-2*g)*j/(n-1)); w=1+(.050 if j%2 else -.030)*sst(1.90,1.40,z); r.append(V((a*w*math.sin(t),HY+o-(f if math.cos(t)>0 else k)*w*math.cos(t),z+(.05*(1 if j%2 else -1) if z<.8 else 0))))
         R.append(r)
     q=[[V((p.x*.86,.03+(p.y-.03)*.80,p.z+.05)) for p in R[-1]],[V((p.x*.80,.03+(p.y-.03)*.76,p.z)) for p in R[-4]]]
+    n0=len(b.v)
     b.loft('hair',R+q,flotte,caps=(1,0),closed=False)
+    # (la masse aussi remue, de la nuque vers le bas : hauteur, tour de tete)
+    MECHES.extend((i,.55*sst(1.50,.80,b.v[i][2]),.5*math.sin(3.1*b.v[i][0]/.1)) for i in range(n0,len(b.v)))
+    def suit(n,force):
+        """note ou en est chaque sommet le long de la meche qu'on vient de poser"""
+        k=len(b.v)-(len(b.v)-suit.n0)//n*n; f=suit.g.random(); MECHES.extend((i,force*((i-k)//((len(b.v)-k)//n))/(n-1),f) for i in range(k,len(b.v))); suit.n0=len(b.v)
+    import random; suit.n0=len(b.v); suit.g=random.Random(3)
     # les meches : fines, ondulees, elles partent de la masse et flottent comme sous l'eau
     import random; h=random.Random(7)
     def meche(o,d,L_,r,w,n=11):
@@ -74,9 +82,11 @@ def cheveux(b):
         for i in range(n):
             u=i/(n-1); P.append(q+(c*math.sin(f+u*k)+Z*.5*math.cos(f+u*k))*w*u**.8); e=V((d.x*.45,d.y*.6,-1)).lerp(V((d.x*.95,d.y*.8,-.75)),sst(.0,.55,u)).lerp(V((d.x*1.5,d.y*.5,.10)),sst(.55,1.,u)); q=q+e.normalized()*L_/(n-1)
         b.tube('hair',P,[(r*(.8+.4*math.sin(math.pi*min(1,u*1.6)))*(1-u**2.6)+.0008,r*.42*(1-u**2)+.0008) for u in(i/(n-1) for i in range(n))],flotte,n=4,up=Y)
+        suit(n,1)
     for s in(-1,1):
         for P,r in((((.092,-.052,1.84),(.122,-.090,1.66),(.128,-.146,1.50),(.108,-.172,1.32),(.120,-.178,1.12),(.098,-.200,.94),(.112,-.214,.80 if s>0 else .90)),.024),(((.100,-.030,1.80),(.142,-.060,1.64),(.150,-.110,1.48),(.140,-.150,1.36),(.150,-.150,1.24),(.138,-.160,1.16)),.018)):
             b.tube('hair',lisse([V((x*s,y,z)) for x,y,z in P],13),[(r*(1-(i/12.2)**2.4),r*.45*(1-(i/12.2)**2)) for i in range(13)],flotte,n=5,up=Y)
+            suit(13,.42)
         for o,d,L_,r in(((.080,.020,1.88),(.9,.45,0),1.12,.034),((.092,.050,1.80),(1.1,.5,0),1.04,.036),((.092,.080,1.70),(.9,.8,0),1.20,.038),((.105,.060,1.60),(1.2,.5,0),1.02,.036),((.110,.090,1.48),(.8,.7,0),1.08,.038),((.130,.110,1.36),(1.1,.5,0),.92,.036),((.145,.140,1.20),(.8,.6,0),.90,.036),((.150,.170,1.04),(1.0,.5,0),.74,.034),((.050,.120,1.58),(.5,1,0),1.24,.040),((.060,.170,1.30),(.4,1,0),1.06,.040),((.090,.200,1.08),(.6,.9,0),.86,.036),((.030,.215,.98),(.25,1,0),.74,.036)):
             meche((o[0]*s,o[1],o[2]),((d[0]*h.uniform(.8,1.2))*s,d[1]*h.uniform(.8,1.2),0),L_*h.uniform(.85,1.10),r,.026)
 def griffes(b):
@@ -154,3 +164,9 @@ _A=lambda g,d:dict(L=g,R=d)
 _BAS=((.40,-.16,1.02),(.25,-.55,-1),(.2,-.9,.4),(.6,.6,-.3)); _GR=((-.36,-.44,1.62),(-.15,-.70,.75),(-.2,-.5,-1),(-1,.3,-.4)); _DEV=((.30,-.52,1.34),(-.05,-1,.15),(0,.1,1),(.9,.2,-.6)); _DED=((-.30,-.50,1.40),(.05,-1,.2),(0,.1,1),(-.9,.2,-.6))
 VUES=[({},_A(_BAS,_GR),(1.5,-4.7,1.35),(0,-.02,1.03),58,(760,960),''),({},_A(_BAS,_GR),(-2.2,4.4,1.5),(0,.05,1.03),58,(760,960),''),(dict(look=(0,2,4)),_A(_BAS,_GR),(.34,-1.55,1.80),(0,-.05,1.70),62,(760,960),''),(dict(slean=14,look=(-4,2,-8)),_A(_DEV,_DED),(.42,-1.75,1.78),(0,-.1,1.66),58,(760,960),'Fendu')]
 def mine(o,c,t): o.data.shape_keys.key_blocks['Fendu'].value=1 if c=='Crack' and t>.58 else 0
+
+def langue(rig,o):
+    """pour le jeu : ou en est chaque sommet le long de sa meche ; il les fait danser (src/app/render/tresses.ts)"""
+    MECHES.clear(); b=Body(K); build(b); assert len(b.v)==len(o.data.vertices),(len(b.v),len(o.data.vertices)); assert max((V(b.v[i])-o.data.vertices[i].co).length for i,_u,_f in MECHES)<.02; a=o.data.attributes.new('_MECHE','FLOAT_VECTOR','POINT')
+    for i,u,f in MECHES: a.data[i].vector=(u,f,0)
+    print('MECHES',len(MECHES),'max',round(max(u for _,u,_f in MECHES),2))

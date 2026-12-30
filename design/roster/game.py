@@ -130,5 +130,5 @@ for i in bpy.data.images:
 os.makedirs(os.path.join(OUT,'game'),exist_ok=True); f=os.environ.get('SORTIE') or os.path.join(OUT,'game',cid+'.glb'); bpy.ops.object.select_all(action='DESELECT')
 for o in(rig,ob): o.select_set(True)
 getattr(mod,'langue',lambda *a:0)(rig,ob)   # des os de plus, que le jeu anime lui-meme
-bpy.ops.export_scene.gltf(filepath=f,export_morph_normal=False,export_try_sparse_sk=False,export_format='GLB',use_selection=True,export_animations=True,export_animation_mode='ACTIONS',export_force_sampling=False,export_optimize_animation_size=True,export_image_format='WEBP',export_image_quality=82); squeeze(f)
+bpy.ops.export_scene.gltf(filepath=f,export_morph_normal=False,export_attributes=True,export_try_sparse_sk=False,export_format='GLB',use_selection=True,export_animations=True,export_animation_mode='ACTIONS',export_force_sampling=False,export_optimize_animation_size=True,export_image_format='WEBP',export_image_quality=82); squeeze(f)
 print('JEU',cid,os.path.getsize(f)//1024,'Ko',len(CL),'clips')

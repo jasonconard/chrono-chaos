@@ -20,6 +20,7 @@ import {
   uniformArray,
   vec3,
 } from "three/tsl";
+import type { Tresses } from "./tresses";
 
 /** Taches visibles à la fois sur un personnage */
 export const SPOTS = 8;
@@ -56,7 +57,11 @@ export class Stains {
   private readonly vertex = new Vector3();
   private readonly ray = new Vector3();
 
-  constructor(root: Object3D) {
+  /** `hair` : ses cheveux bougent d'eux-mêmes */
+  constructor(
+    root: Object3D,
+    private readonly hair: Tresses | null = null,
+  ) {
     let found: SkinnedMesh | null = null;
     root.traverse((object) => {
       found ??= object instanceof SkinnedMesh ? object : null;
@@ -174,11 +179,8 @@ export class Stains {
     const base = materialColor;
     const red = base.mul(uniform(this.keep)).add(uniform(this.tint));
     material.colorNode = mix(base, red, clean.oneMinus().mul(0.9));
-    material.positionNode = vec3(
-      positionLocal.x,
-      positionLocal.y.max(this.ground),
-      positionLocal.z,
-    );
+    const at = this.hair ? positionLocal.add(this.hair.sway) : positionLocal;
+    material.positionNode = vec3(at.x, at.y.max(this.ground), at.z);
     const edge = normalView.dot(positionViewDirection).saturate().oneMinus();
     material.emissiveNode = uniform(this.glow).mul(
       edge.mul(edge).mul(edge).mul(0.9).add(0.03),

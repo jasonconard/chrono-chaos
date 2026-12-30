@@ -114,7 +114,7 @@ Demandés et choisis le 30 décembre 2026. À modéliser et valider sur images a
 
 Codée le 30 décembre 2026 (`src/app/sim/grudge.ts`, durées dans `stunt.ts`) : 480 points de vie, 26 de dégâts quand elle surgit, à 2 m au plus. Entre le sanglot et les griffes, on a 2,6 s, dont 1,3 s avec la flaque visible. Une balle ne la fait pas broncher. Sous l'encre, on ne touche que la flaque ; une explosion tout près la fait sortir aussi. À juger en jeu.
 
-Modèle fait le 30 décembre 2026 (`design/roster/chars/rancune.py`), validé sur images. Kimono ivoire à lys araignées, la fleur des morts, l'ourlet trempé d'encre. La forme « Fendu » retire l'éclat du masque et sa corne : dessous, le noir et un œil rouge. Les longues mèches suivent la tête, le dos et le bassin ; des os à elles sont possibles si elles restent raides en jeu.
+Modèle fait le 30 décembre 2026 (`design/roster/chars/rancune.py`), validé sur images. Kimono ivoire à lys araignées, la fleur des morts, l'ourlet trempé d'encre. La forme « Fendu » retire l'éclat du masque et sa corne : dessous, le noir et un œil rouge. Ses cheveux dansent comme sous l'eau (demande de l'utilisateur) : le modèle note où en est chaque sommet le long de sa mèche, et `src/app/render/tresses.ts` les fait onduler sur la carte graphique, sans os. Ils traînent quand elle glisse, montent quand elle s'enfonce, et retombent un peu quand elle est sonnée.
 
 **La femme-araignée** (jorōgumo), nom proposé : **« Veuve Filandre »**
 

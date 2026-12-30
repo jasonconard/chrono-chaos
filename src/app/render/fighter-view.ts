@@ -32,6 +32,7 @@ import { Hook } from "./racks";
 import { LongNeck } from "./long-neck";
 import { type Severed, sever } from "./severed";
 import { Stains } from "./stains";
+import { Tresses } from "./tresses";
 
 /** Un mort-vivant sort de terre : d'aussi bas (m) */
 const BURIED = 1.9;
@@ -248,6 +249,8 @@ export class FighterView {
   /** La coupelle du kappa ; le cou de Madame Étirette */
   private readonly bowl: Bowl | null;
   private readonly neck: LongNeck | null;
+  /** Les cheveux de Dame Rancune */
+  private readonly hair: Tresses | null;
   /** Vrai une seule image : il vient de partir en encre */
   inked = false;
   /** Force du dernier rebond de sa tête (m/s) */
@@ -263,7 +266,8 @@ export class FighterView {
     this.size = body.root.scale.x;
     // (sans les taches : elles suivent les os, que la tête perdue n'a plus)
     const skin = fighter.undead && skinOf(body.root);
-    this.stains = new Stains(body.root);
+    this.hair = Tresses.of(body.root);
+    this.stains = new Stains(body.root, this.hair);
     const bone = (name: string) => {
       const found = body.root.getObjectByName(name);
       if (!found) {
@@ -486,6 +490,7 @@ export class FighterView {
     const { stunt } = fighter;
     this.bowl?.show(stunt?.perk === "sink" ? crackOf(fighter) : !!stunt?.dry);
     this.neck?.update(fighter, root, k);
+    this.hair?.update(dt, fighter, root);
     const ink = fighter.feral && yokaiOf(fighter) !== null;
     const stays = fighter.alive || fighter.since < (ink ? INKED : VANISH);
     this.inked = ink && !stays && this.whole;
