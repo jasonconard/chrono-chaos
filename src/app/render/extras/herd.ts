@@ -26,7 +26,7 @@ import type { Extra } from "../../craft/extras-at";
 import { type Flyway, flywayOf } from "../../craft/flyway";
 import { type Nerves, isBird } from "../../craft/startle";
 import type { Block } from "../../sim/room";
-import { glance } from "../alley-life";
+import { glance } from "../cats-show";
 import { discard } from "../dispose";
 import { Swarm } from "../swarm";
 import type { Glow } from "../works/matter";

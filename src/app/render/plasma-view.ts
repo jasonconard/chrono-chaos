@@ -21,8 +21,8 @@ const JOIN = 0.14;
 const HIDDEN = new Matrix4().makeScale(0, 0, 0);
 
 /** Ce qui vole en rebondissant un nombre de fois compté */
-export const isPlasma = ({ flight }: WeaponDef): boolean =>
-  flight?.bounces !== undefined;
+export const isPlasma = ({ id, flight }: WeaponDef): boolean =>
+  flight?.bounces !== undefined && id !== "plush";
 
 /** Les billes du postillonneur : un cœur clair et une traîne, un seul maillage */
 export class PlasmaView {

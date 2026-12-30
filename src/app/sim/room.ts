@@ -1,3 +1,4 @@
+import type { KettleSpot } from "./kettle";
 import type { Perch } from "./cats";
 import type { HordeGate } from "./horde";
 import type { DoorSpot } from "./doors";
@@ -155,6 +156,8 @@ export interface Room {
   readonly doors?: readonly DoorSpot[];
   /** Boutons, portes, plateformes, téléporteurs, tremplins (works.ts) */
   readonly works?: WorksSpec;
+  /** Un monstre plein de vapeur, qu'un tir réveille (kettle.ts) */
+  readonly kettle?: KettleSpot;
   /** Un lustre qu'un tir fait tomber : sa place, le sol dessous et sa taille */
   readonly chandelier?: {
     readonly x: number;

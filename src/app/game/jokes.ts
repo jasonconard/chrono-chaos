@@ -7,6 +7,7 @@ export type Hit = readonly [past: string, rest: string];
 export type Kind =
   | ("gun" | "auto" | "shot" | "sniper" | "blast" | "ray" | "wand" | "arrow")
   | ("sling" | "blade" | "blunt" | "guitar" | "pan" | "acid" | "fire")
+  | ("steam" | "mic" | "plush")
   | ("crush" | "head" | "claw" | "turret" | "ally" | "push" | "dunk");
 
 /** Tout seul, comme un grand : « a [phrase] » */
@@ -84,6 +85,19 @@ export const HITS: Readonly<Record<Kind, readonly Hit[]>> = {
     ["servi", " bien cuit"],
     ["grillé", " comme une merguez"],
   ],
+  mic: [
+    ["achevé", " sur le refrain"],
+    ["fait taire", " en plein couplet"],
+  ],
+  plush: [
+    ["écrasé", " sous la tendresse"],
+    ["vaincu", " à coups de peluches"],
+    ["offert", " un gros lot"],
+  ],
+  steam: [
+    ["cuit", " à la vapeur"],
+    ["ébouillanté", " comme un ravioli"],
+  ],
   crush: [
     ["aplati", " comme une crêpe"],
     ["plié", " en quatre"],
@@ -157,4 +171,5 @@ export const KINDS: Readonly<Record<WeaponId, Kind>> = {
   ...({ guitar: "guitar", pan: "pan", acid: "acid" } as const),
   ...({ potion: "acid", molotov: "fire", dynamite: "blast" } as const),
   ...({ launcher: "blast", rocket: "blast", mine: "blast" } as const),
+  ...({ mic: "mic", plush: "plush" } as const),
 };

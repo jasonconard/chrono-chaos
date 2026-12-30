@@ -4,10 +4,11 @@ import { castRay } from "./ray";
 import { heftIn } from "./player";
 import { hitTarget } from "./targets";
 import { ShotHit, trace } from "./trace";
-import { WeaponDef, BOW, areaOf, flightOf } from "./weapon";
+import { WeaponDef, BOW, areaOf, damageAt, flightOf } from "./weapon";
 import { blastAt, explode } from "./blast";
 import { layMine, shootMines } from "./mines";
 import { tryChain } from "./chandelier";
+import { tryKettle } from "./kettle";
 import { shootCameras } from "./screens";
 import { shootSwitches } from "./switches";
 import { tryPulley } from "./trap";
@@ -63,11 +64,16 @@ const HEIGHT = { each: 0.08, most: 0.4 } as const;
 
 /**
  * Dégâts d'une flèche, selon la charge et la hauteur du tireur au-dessus de `floor`, le
- * sol de celui qu'elle touche ; une bombe ou une bille font toujours aussi mal
+ * sol de celui qu'elle touche ; une bombe ou une bille font toujours aussi mal, une peluche
+ * perd sa force avec la distance (`far`, du tireur à celui qu'elle touche)
  */
-export function damageOf({ def, power, floor: from }: Dart, floor: number) {
+export function damageOf(
+  { def, power, floor: from }: Dart,
+  floor: number,
+  far = 0,
+) {
   if (areaOf(def) > 0 || !def.charge) {
-    return def.damage;
+    return damageAt(def, far);
   }
   const high = Math.max(0, from - floor);
   return def.damage * power * (1 + Math.min(HEIGHT.most, high * HEIGHT.each));
@@ -186,6 +192,7 @@ export function stepArrows(world: World, dt: number, emit: Emit): void {
     ray.dz = arrow.vz / speed;
     const hit = meet(world, by, arrow.def, ray, speed * dt);
     tryChain(world, by, ray, hit?.t ?? speed * dt, emit);
+    tryKettle(world, by, ray, hit?.t ?? speed * dt, emit);
     tryPulley(world, by, ray, hit?.t ?? speed * dt, emit);
     shootSwitches(world, by, ray, hit?.t ?? speed * dt, emit);
     shootCameras(world, by, ray, hit?.t ?? speed * dt, emit);
@@ -227,7 +234,8 @@ export function stepArrows(world: World, dt: number, emit: Emit): void {
       continue;
     }
     const below = hit.fighter?.body ?? hit.target ?? by.body;
-    const damage = damageOf(arrow, below.y);
+    const gone = Math.hypot(hit.x - by.body.x, hit.z - by.body.z);
+    const damage = damageOf(arrow, below.y, gone);
     const down = hit.target !== null && hitTarget(hit.target, damage, hit.bull);
     world.downs += down ? 1 : 0;
     emit({ type: "strike", by, arrow, hit, down });

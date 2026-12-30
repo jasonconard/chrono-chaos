@@ -339,7 +339,7 @@ export class HostPlay implements Play {
     // (et une porte finit comme l'hôte l'a laissée, même poussée à deux)
     const told = [
       ...["hurt", "snap", "mine", "boom", "plunge", "door", "shatter"],
-      ...["spring", "free", "switch", "infect", "claw"],
+      ...["growl", "spring", "free", "switch", "infect", "claw"],
     ];
     const mine = "by" in event && !told.includes(event.type);
     for (const guest of this.guests) {

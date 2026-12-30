@@ -3,7 +3,7 @@ Chaque piece a son origine au sol, au milieu, et regarde le sud (+z) ; une piece
 import math,random
 from mathutils import Vector as V
 from kit import *
-import commun
+import commun,chat
 from commun import legs
 U,T,CE=3.8,7.6,3.4
 def bx(g,x0,x1,y0,y1,z0,z1,m,no=''): g.box((x0,y0,z0),(x1,y1,z1),m,no)
@@ -310,15 +310,6 @@ def whirl(g):
         for t in(q,r): g.fan(t,'chrome'); g.fan(t[::-1],'zinc')
     g.lathe((0,.31,0),[(.12,0),(.02,.06)],'zinc',8)
 # ---- les betes
-@piece('chat-ruelle','Chat noir assis (tête et queue mobiles)','animaux')
-def alleycat(g): 
-    g.chain([(0,.07,-.12),(0,.14,-.07),(0,.26,.0),(0,.36,.05)],[.10,.125,.095,.06],'black',8); [g.chain([(s*.05,.24,.06),(s*.055,.1,.1),(s*.055,.02,.12)],[.04,.027,.03],'black',5) for s in(-1,1)]; [g.ball((s*.09,.07,-.03),.075,'black',6,4) for s in(-1,1)]; g.lathe((0,.34,.05),[(.066,0),(.066,.02)],'red',8,caps=(0,0))
-@piece('tete-chat','Tête de chat (mobile)','animaux')
-def cathead(g):
-    g.ball((0,.06,.02),.085,'black',8,5,.9); [g.spike((s*.05,.1,.0),(s*.07,.2,-.01),.035,'black') for s in(-1,1)]; g.ball((0,.035,.09),.03,'rubber',5,3)
-    with g.on(glow=(1.5,1.35,.3)): [g.box((s*.036-.014,.062,.09),(s*.036+.014,.086,.102),'yellow') for s in(-1,1)]
-@piece('queue-chat','Queue de chat (mobile)','animaux')
-def cattail(g): g.chain([(0,0,0),(.03,-.01,-.12),(.1,.03,-.2),(.14,.12,-.2),(.11,.2,-.17)],[.028,.027,.025,.022,.012],'black',5)
 @piece('pigeon','Pigeon (tête mobile)','animaux')
 def pigeon(g):
     g.chain([(0,.07,-.17),(0,.10,-.08),(0,.12,.02),(0,.15,.08)],[.02,.055,.07,.04],'feather',7); g.slab([(-.05,.09,-.2),(.05,.09,-.2),(.045,.1,-.1),(-.045,.1,-.1)][::-1],.012,'zinc'); [g.slab([(s*.072,.08,-.12),(s*.08,.1,.03),(s*.055,.17,.03),(s*.03,.14,-.14)][::s],.012,'feather') for s in(-1,1)]; [g.bar((s*.03,.06,0),(s*.03,0,.015),.007,'coral',3) for s in(-1,1)]

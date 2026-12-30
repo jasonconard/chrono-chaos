@@ -19,14 +19,16 @@ export interface Knack {
 const SHARP: Knack = { react: 0.25, turn: 7, shake: 0.004, pace: 1 };
 
 const wrap = (a: number) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
-/** Où se tenir pour l'atteindre : à son étage, le plus près possible */
-function beside({ nav }: World, { x, y, z }: Place): Place {
+/** Où se tenir pour l'atteindre : à son étage, le plus près possible, sans grimper */
+function beside({ nav, me }: World, { x, y, z }: Place): Place {
+  const way: number[] = [];
   let best: Place = { x, y, z };
   let least = Infinity;
   nav.eachCell((cell) => {
     const spot = { x: nav.x(cell), y: nav.height(cell), z: nav.z(cell) };
     const far = Math.hypot(spot.x - x, spot.z - z);
-    if (far < least && spot.y < y && spot.y > y - 3.2) {
+    const near = far < least && spot.y < y && spot.y > y - 3.2;
+    if (near && nav.path(me.body, spot, way)) {
       least = far;
       best = spot;
     }

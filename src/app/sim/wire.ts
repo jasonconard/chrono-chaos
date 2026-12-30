@@ -7,6 +7,7 @@ import { Arrow, Dart, damageOf, loose } from "./arrows";
 import type { Fighter } from "./fighter";
 import { revive } from "./fighter";
 import { snap, tryChain } from "./chandelier";
+import { annoy, tryKettle } from "./kettle";
 import { free, spring, tryPulley } from "./trap";
 import { setDoor } from "./doors";
 import { shatter, shootGlass } from "./glass";
@@ -213,6 +214,7 @@ export function claimShot(
     const length = Math.hypot(x, y, z) || 1;
     const way = { dx: x / length, dy: y / length, dz: z / length };
     tryChain(world, by, { ...eye, ...way }, length, emit);
+    tryKettle(world, by, { ...eye, ...way }, length, emit);
     tryPulley(world, by, { ...eye, ...way }, length, emit);
     shootSwitches(world, by, { ...eye, ...way }, length, emit);
     shootGlass(world, by, { ...eye, ...way }, length, emit);
@@ -221,6 +223,7 @@ export function claimShot(
     shootMines(world, { ...eye, ...way }, length, emit);
   } else {
     tryChain(world, by, eye, def.range, emit);
+    tryKettle(world, by, eye, def.range, emit);
     tryPulley(world, by, eye, def.range, emit);
     shootSwitches(world, by, eye, def.range, emit);
     shootGlass(world, by, eye, def.range, emit);
@@ -308,7 +311,8 @@ export function claimStrike(
   if (hit && !world.match?.over) {
     land(world, by, dart.id);
     emit({ type: "strike", by, arrow: dart, hit, down: false });
-    const damage = damageOf(dart, hit.fighter?.body.y ?? dart.floor);
+    const far = Math.hypot(hit.x - by.body.x, hit.z - by.body.z);
+    const damage = damageOf(dart, hit.fighter?.body.y ?? dart.floor, far);
     claimHit(world, by, hit, damage, emit);
     explode(world, by, dart, hit, emit);
   }
@@ -383,6 +387,7 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
       return ["drop", event.at, what, ...[x, y, z].map(round)];
     }
     case "snap":
+    case "growl":
     case "spring":
     case "free":
       return [event.type, event.by.id];
@@ -443,6 +448,7 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "burst":
     case "ignite":
     case "cloud":
+    case "larsen":
       // (chacun le voit de lui-même)
       return null;
     case "mine": {
@@ -537,6 +543,8 @@ export function applyEvent(
       const hit = readHit(world, b);
       who.noise = 0;
       plant(world, who.weapon.def, sightOf(who), hit);
+      // (son nuage ou son larsen : chacun les refait chez soi)
+      gush(world, who, tell);
       return { type, by: who, hit, down: false };
     }
     case "reload":
@@ -546,6 +554,12 @@ export function applyEvent(
         return null;
       }
       snap(world.chandelier, who);
+      return { type, by: who };
+    case "growl":
+      if (!world.kettle) {
+        return null;
+      }
+      annoy(world.kettle, who);
       return { type, by: who };
     case "spring":
     case "free":

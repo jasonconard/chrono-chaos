@@ -28,6 +28,9 @@ import { LIGHTS, VENTS } from "../sim/karaoke-lights";
 import { createRng } from "../sim/rng";
 import type { World } from "../sim/world";
 import type { Decor } from "./decor";
+import { CAT_PARTS, type CatPart, CatsShow } from "./cats-show";
+import { KettleView } from "./kettle-view";
+import { Swarm } from "./swarm";
 import { Glows, Steam, shade } from "./neon";
 import { night } from "./night";
 
@@ -76,6 +79,8 @@ export class KaraokeView implements Decor {
   private readonly sky = night(new Vector3(-7, 14, 8));
   private readonly rng = createRng(47);
   private readonly train = new Group();
+  private readonly kettle: KettleView;
+  private readonly cats: CatsShow;
   /** L'enseigne qui grésille : 1 allumée */
   private readonly hum = uniform(1);
   /** L'image des écrans géants */
@@ -90,10 +95,12 @@ export class KaraokeView implements Decor {
     far: Mesh,
     train: Mesh,
     screens: Mesh,
+    monster: Mesh,
+    cat: Readonly<Record<CatPart, Mesh>>,
     map: Texture,
   ) {
     const lit = drenched(map, this.hum);
-    for (const mesh of [...parts, far, train]) {
+    for (const mesh of [...parts, far, train, monster]) {
       mesh.material = lit;
     }
     parts.forEach((mesh) => (mesh.receiveShadow = true));
@@ -101,6 +108,29 @@ export class KaraokeView implements Decor {
     this.train.add(train);
     this.train.visible = false;
     this.root.add(...parts, far, screens, this.train, shade(KARAOKE.blocks));
+    monster.receiveShadow = true;
+    this.kettle = new KettleView(monster, KARAOKE.kettle!);
+    this.root.add(this.kettle.root);
+    const many = KARAOKE.cats!.length;
+    const swarm = new Swarm<CatPart>(
+      ...([
+        {
+          cat: cat.cat.geometry,
+          head: cat.head.geometry,
+          tail: cat.tail.geometry,
+        },
+        { cat: many, head: many, tail: many },
+        lit,
+      ] as const),
+    );
+    for (const name of CAT_PARTS) {
+      cat[name].updateMatrix();
+    }
+    this.cats = new CatsShow((name, i, pose) => {
+      pose.updateMatrix();
+      swarm.put(name, i, pose.matrix.multiply(cat[name].matrix));
+    });
+    this.root.add(swarm.mesh);
     this.root.add(this.glows.root, this.steam.mesh, this.sky);
   }
 
@@ -121,11 +151,14 @@ export class KaraokeView implements Decor {
     map.magFilter = NearestFilter;
     map.anisotropy = 4;
     return new KaraokeView(
-      ...([parts, part("far"), part("train"), part("ecrans"), map] as const),
+      ...([parts, part("far"), part("train"), part("ecrans")] as const),
+      part("pieuvre"),
+      { cat: part("cat"), head: part("head"), tail: part("tail") },
+      map,
     );
   }
 
-  update(dt: number, _world: World, eye: Object3D): void {
+  update(dt: number, { kettle, cats }: World, eye: Object3D): void {
     this.time += dt;
     this.page.value = Math.floor(this.time / SHOWN) % 4;
     // (la carte est longue : fixe, le ciel dépasserait la portée de la vue)
@@ -134,6 +167,8 @@ export class KaraokeView implements Decor {
     this.pass(dt);
     this.glows.update(dt, eye, this.hum.value);
     this.steam.update(dt, eye);
+    this.kettle.update(dt, kettle, eye);
+    this.cats.update(dt, eye, cats);
   }
 
   /** L'enseigne du bar tient quelques secondes, puis hésite */

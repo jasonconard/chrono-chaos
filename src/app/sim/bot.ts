@@ -29,6 +29,7 @@ import { allied } from "./score";
 import { STANCE, tumbling } from "./stance";
 import { worth } from "./taste";
 import { Door, conceals, facesDoor } from "./doors";
+import { type Kettle, scalds, inSteam } from "./kettle";
 import { TRAP, Trap, caught } from "./trap";
 import { TURRET, Turret, manning, turretNear } from "./turret";
 import { findVault } from "./vault";
@@ -265,6 +266,7 @@ export interface Surroundings {
   readonly kits: readonly Kit[];
   readonly boosts?: readonly Boost[];
   readonly chandelier?: Chandelier | null;
+  readonly kettle?: Kettle | null;
   readonly rules?: Pick<Rules, "friendly"> & Partial<Pick<Rules, "mode">>;
   readonly twists?: Twists | null;
   readonly clouds?: readonly Cloud[];
@@ -300,6 +302,18 @@ export function driveBot(
   const fire = around.fires?.find((one) => inFire(bot, one, 0.5));
   if (fire && !tumbling(bot.body.stance)) {
     flee(bot, fire, around.nav, out);
+  }
+  // Le monstre gronde : il quitte la chaussée par le trottoir le plus proche
+  const { kettle = null } = around;
+  if (
+    kettle &&
+    !bot.feral &&
+    !tumbling(bot.body.stance) &&
+    scalds(kettle, bot.body, 0.5)
+  ) {
+    const { min, max } = kettle.spot.lane;
+    const road = { x: bot.body.x, z: (min[2] + max[2]) / 2 };
+    flee(bot, road, around.nav, out);
   }
   // Une porte fermée sur son chemin : il l'ouvre
   const { x, z } = heading(out);
@@ -373,7 +387,12 @@ const heading = ({ moveX, moveY, yaw }: PlayerInput) => ({
 });
 
 /** Les pieds dans le feu, il en sort au plus court */
-function flee({ body }: Fighter, fire: Fire, nav: Nav, out: PlayerInput): void {
+function flee(
+  { body }: Fighter,
+  fire: Pick<Fire, "x" | "z">,
+  nav: Nav,
+  out: PlayerInput,
+): void {
   const away = Math.atan2(body.x - fire.x, body.z - fire.z);
   for (const turn of [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) {
     const x = Math.sin(away + turn);
@@ -538,7 +557,7 @@ function look(bot: Fighter, brain: Brain, around: Surroundings): void {
   if (best !== brain.enemy || brain.lost > 1) {
     brain.react = between(brain.rng, LEVELS[around.level].react);
     brain.seen = 0;
-    if (around.chandelier) {
+    if (around.chandelier || around.kettle) {
       const { cunning } = LEVELS[around.level];
       brain.prank = brain.rng() < BOT.prank * cunning;
     }
@@ -763,6 +782,32 @@ function chainOver(
   return castRay(ray, blocks, [], far) ? null : at;
 }
 
+/** Entre les yeux du monstre, si l'autre est dessous et lui non */
+function kettleOver(
+  bot: Fighter,
+  { body }: Fighter,
+  { prank }: Brain,
+  { kettle, blocks }: Surroundings,
+): Place | null {
+  const { def } = bot.weapon;
+  const straight =
+    !def.melee && !def.trap && !def.scope && !flightOf(def, 1) && !def.wide;
+  if (!prank || kettle?.mode !== "ready" || !straight) {
+    return null;
+  }
+  if (!inSteam(kettle, body, -0.5) || inSteam(kettle, bot.body, 0.8)) {
+    return null;
+  }
+  const { eye: at, body: skin } = kettle.spot;
+  const eye = eyeOf(bot.body, spot);
+  const [x, y, z] = [at.x - eye.x, at.y - eye.y, at.z - eye.z];
+  const far = Math.hypot(x, y, z);
+  const ray = { ...eye, dx: x / far, dy: y / far, dz: z / far };
+  // (sa propre peau est juste derrière : elle ne compte pas)
+  const wall = castRay(ray, blocks, [], far);
+  return wall && wall.z > skin.max[2] + 0.05 ? null : at;
+}
+
 /** Réutilisé pour chaque regard */
 const spot = { x: 0, y: 0, z: 0 };
 
@@ -840,7 +885,9 @@ function aim(
     z += enemy.body.vz * flight;
     fall = (thrown.fall * (around.weight ?? 1) * flight * flight) / 2;
   }
-  const chain = chainOver(bot, enemy, brain, around);
+  const chain =
+    chainOver(bot, enemy, brain, around) ??
+    kettleOver(bot, enemy, brain, around);
   if (chain) {
     eyeOf(body, spot);
     x = chain.x - eye.x;

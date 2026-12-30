@@ -31,6 +31,8 @@ import {
   stepChandelier,
   tryChain,
 } from "./chandelier";
+import { Kettle, calm, createKettle, stepKettle, tryKettle } from "./kettle";
+import { larsen } from "./larsen";
 import { runClocks, settle } from "./countdown";
 import {
   Bag,
@@ -247,6 +249,7 @@ export interface World {
   readonly boosts: readonly Boost[];
   /** Le lustre du château ; nul ailleurs */
   readonly chandelier: Chandelier | null;
+  readonly kettle: Kettle | null;
   readonly panes: readonly Pane[];
   readonly doors: readonly Door[];
   readonly props: readonly Prop[];
@@ -368,6 +371,10 @@ export type WorldEvent =
     }
   /** La chaîne du lustre cède, puis il s'écrase */
   | { type: "snap"; by: Fighter }
+  /** Le monstre de l'enseigne se réveille (kettle.ts) */
+  | { type: "growl"; by: Fighter }
+  /** Le larsen du micro (larsen.ts) */
+  | { type: "larsen"; by: Fighter }
   /** Assis à un ordinateur, il regarde par cette caméra ; -1 : il se lève */
   | { type: "watch"; who: Fighter; at: number }
   /** Un tir casse une caméra */
@@ -601,6 +608,7 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
         ? createBoosts(room.boosts ?? boostSpots(room, nav()))
         : [],
     chandelier: createChandelier(room),
+    kettle: createKettle(room),
     panes: createPanes(room.panes),
     doors: createDoors(room.doors),
     props,
@@ -714,6 +722,7 @@ export function restart(world: World): void {
   mendPanes(world.panes);
   resetDoors(world.doors);
   resetTrap(world.trap);
+  calm(world.kettle);
   resetWorks(world.works);
   world.dread.rest = 0;
   mendProps(world.props);
@@ -808,6 +817,7 @@ export function stepWorld(
   stepMines(world, dt, emit);
   stepHazards(world, dt, emit);
   stepChandelier(world, dt, emit);
+  stepKettle(world, dt, emit);
   stepDoors(world.doors, dt);
   hideSecrets(world, dt, emit);
   stepTrap(world, dt, emit);
@@ -1095,6 +1105,7 @@ function shoot(world: World, by: Fighter, emit: Emit): void {
   world.downs += down ? 1 : 0;
   emit({ type: "shot", by, hit, down });
   tryChain(world, by, sight, hit?.t ?? def.range, emit);
+  tryKettle(world, by, sight, hit?.t ?? def.range, emit);
   tryPulley(world, by, sight, hit?.t ?? def.range, emit);
   shootSwitches(world, by, sight, hit?.t ?? def.range, emit);
   shootCameras(world, by, sight, hit?.t ?? def.range, emit);
@@ -1109,13 +1120,16 @@ function shoot(world: World, by: Fighter, emit: Emit): void {
   }
 }
 
-/** Un coup armé presque à fond vide l'extincteur */
+/** Un coup armé presque à fond vide l'extincteur, ou fait hurler le micro */
 const FULL = 0.95;
 
 export function gush(world: World, by: Fighter, emit: Emit): void {
   const { def, power } = by.weapon;
   if (def.cloud && power >= FULL) {
     puff(world, by, emit);
+  }
+  if (def.larsen && power >= FULL) {
+    larsen(world, by, emit);
   }
 }
 

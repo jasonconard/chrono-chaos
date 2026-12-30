@@ -261,8 +261,9 @@ describe("la taille du Colosse", () => {
     expect(me.body.stance.stoop).toBe(false);
   });
 
-  it("passe partout où passent les autres, sur les six cartes", () => {
-    for (const id of MAP_IDS) {
+  it.each(MAP_IDS)(
+    "passe partout où passent les autres : %s",
+    (id) => {
       const room = ARENAS[id];
       const world = createWorld(room, {
         ...{ bots: TROUPE.slice(0, 5), seed: 9 },
@@ -298,8 +299,9 @@ describe("la taille du Colosse", () => {
       }
       expect(inside, id).toBe(0);
       expect(stuck, id).toBeLessThan(3);
-    }
-  }, 60_000);
+    },
+    60_000,
+  );
 
   it("connaît la hauteur libre au-dessus de lui", () => {
     const body = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, grounded: true };

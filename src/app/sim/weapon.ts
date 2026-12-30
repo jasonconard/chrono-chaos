@@ -49,7 +49,8 @@ export type WeaponId =
   | ("bat" | "guitar" | "pan" | "hammer")
   | ("nine" | "ninepair" | "colt" | "uzi" | "pump" | "sniper")
   | ("launcher" | "rocket" | "mine" | "molotov")
-  | ("knuckles" | "extinguisher" | "beam" | "ricochet");
+  | ("knuckles" | "extinguisher" | "beam" | "ricochet")
+  | ("mic" | "plush");
 
 /** Comment elle se tient : de là viennent les gestes et la vue */
 export type Hold =
@@ -94,6 +95,8 @@ export interface WeaponDef {
   readonly trap?: boolean;
   /** Armé à fond, le coup crache un nuage (hazards.ts) */
   readonly cloud?: boolean;
+  /** Armé à fond, le coup part en larsen et repousse ceux de devant (larsen.ts) */
+  readonly larsen?: boolean;
   /** Se recharge cartouche par cartouche : `reload` est le temps de chacune */
   readonly shells?: boolean;
   /** Une paire : l'arme simple qu'elle remplace */

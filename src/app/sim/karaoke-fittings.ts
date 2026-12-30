@@ -67,7 +67,7 @@ export const PROPS: readonly PropSpot[] = [
   ...line("carafe", [5.35, U + 1.05, -13.65], 1.4, 3),
   ...[-12.6, -10.8, -9].map((z) => put("vase", 5.35, U + 1.05, z)),
   // Le bar : deux rangées au mur, et ce qui reste sur le comptoir
-  ...line("bottle", [4.85, V + 2.2, -17.8], 0.35, 11),
+  ...line("bottle", [4.85, V + 2.2, -17.6], 0.35, 11),
   ...line("bottle", [4.95, V + 1.1, -14.3], 1.2, 4),
   put("lamp", 8.9, V + 1.1, -14.45),
   put("lamp", 6, V + 0.9, -9),
@@ -106,6 +106,8 @@ export const CATS: readonly Perch[] = [
   [16.2, 1.2, -19.4, 0.8],
   [-24.6, 1.1, 19.5, -0.4],
   [-3.45, 1.2, -12.2, 1.6],
+  // (et celui du ramen, sur le comptoir, qu'on voit de l'avenue)
+  [8.83, 1.1, -9.62, 2.9],
 ];
 
 /** On y entre, la porte joue son air (game/chimes.ts) */

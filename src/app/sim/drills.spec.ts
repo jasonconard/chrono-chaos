@@ -28,6 +28,7 @@ describe("le stand de tir", () => {
     ["stand-chateau", "castle"],
     ["stand-alley", "alley"],
     ["stand-planete", "planet"],
+    ["stand-karaoke", "karaoke"],
   ] as const)("%s : douze cartons au moins, bien en vue", (id, map) => {
     const { blocks, leap } = ARENAS[map];
     const plan = DRILLS[id];
@@ -109,6 +110,7 @@ describe("le casse-tout", () => {
     ["cuisines", "castle", "pan"],
     ["bureaux", "tower", "uzi"],
     ["salle-a-manger", "manor", "katana"],
+    ["comptoir", "karaoke", "mic"],
   ] as const;
   it.each(rooms)("%s : de quoi faire, à portée de main", (id, map, start) => {
     const world = play(map, id, start);
@@ -142,6 +144,7 @@ describe("la course", () => {
     ["remparts", "castle"],
     ["ravin", "planet"],
     ["cave-au-grenier", "manor"],
+    ["dernier-metro", "karaoke"],
   ] as const)("%s : quelqu'un la court du début à la fin", (id, map) => {
     const world = play(map, id, "nine");
     const run = createRunner();

@@ -225,8 +225,8 @@ for (const lot of [north, south]) {
 }
 // (son fourneau, puis le ventre de la bouilloire)
 north
-  .thing("fourneau", "sand", [5.6, R, -9.6], [11.6, R + 1, -5.4])
-  .thing("monstre", "sand", [6.5, R + 1, -9.3], [10.7, R + 4, -5.7]);
+  .thing("fourneau", "sand", [5.6, R, -9.6], [11.6, R + 2.3, -5.4])
+  .thing("monstre", "sand", [6.5, R + 2.3, -9.3], [10.7, R + 5.3, -5.7]);
 south.thing("panneau", "plank", [4.6, R, -8.6], [8.6, R + 1.9, -8]);
 // Les passerelles entre toits, puis celle des enseignes par-dessus l'avenue
 for (const lot of [north, south]) {
@@ -381,6 +381,13 @@ export const KARAOKE: Room = {
     { x: 7.2, y: 0, z: 20.9, gives: "armor" },
   ],
   targets: [],
+  // La pieuvre-bouilloire (street.py, `octopus`) : ses yeux, son bec, et la chaussée dessous
+  kettle: {
+    body: { min: [6.5, R + 2.3, -9.3], max: [10.7, R + 5.3, -5.7] },
+    eye: { x: 8.6, y: R + 3.6, z: -5.8 },
+    spout: { x: 8.6, y: R + 3.4, z: -4.75 },
+    lane: { min: [-5, D, -3], max: [22, D + 2.4, 3] },
+  },
   panes,
   doors: DOORS,
   props: PROPS,

@@ -258,6 +258,142 @@ function piano() {
   });
 }
 
+/** La salle de jeux : trois bornes qui jouent chacune son air, des tirs, des pièces */
+function arcade() {
+  const out = blank(9.6);
+  const beat = 0.15;
+  const square = (f, seconds, fade) =>
+    make(seconds, (t) => {
+      const wave = Math.sin(TAU * f * t) + Math.sin(TAU * 3 * f * t) / 3;
+      return Math.tanh(wave * 3) * Math.exp(-fade * t) * Math.min(1, t / 0.003);
+    });
+  const machines = [
+    ["C5 E5 G5 C6 . G5 E5 .  D5 F5 A5 D6 . A5 F5 .", 0.2, 0],
+    ["A3 A3 . A4 G3 G3 . G4  F3 F3 . F4 E3 E3 . E4", 0.26, 0.05],
+    ["E6 . . B5 . . G5 .  A5 . . E6 . . C6 .", 0.12, 0.11],
+  ];
+  for (const [line, volume, late] of machines) {
+    const notes = line.split(/ +/);
+    for (let i = 0; i < 64; i++) {
+      const note = notes[i % notes.length];
+      if (note !== ".") {
+        const at = i * beat + late;
+        add(out, square(hertz(note), 0.2, 14), at, volume, true);
+      }
+    }
+  }
+  for (let i = 0; i < 9; i++) {
+    // Un vaisseau qui tire : la note tombe d'un coup
+    const high = between(1200, 2400);
+    const zap = make(
+      0.22,
+      (t) =>
+        Math.sign(Math.sin((TAU * high * (1 - Math.exp(-9 * t))) / 9)) *
+        Math.exp(-12 * t),
+    );
+    add(out, zap, between(0, 9.6), between(0.08, 0.18), true);
+  }
+  for (const at of [1.3, 1.42, 1.51, 5.9, 6.02, 6.09, 6.2]) {
+    const coin = make(
+      0.3,
+      (t) =>
+        (Math.sin(TAU * 3950 * t) + 0.6 * Math.sin(TAU * 5280 * t)) *
+        Math.exp(-20 * t),
+    );
+    add(out, coin, at, 0.2, true);
+  }
+  return echo(out, {
+    ...{ size: 0.034, decay: 0.62, wet: 0.3, dark: 0.4, wrap: true },
+  });
+}
+
+/** Une voix de karaoké : sincère, en retard, et jamais tout à fait sur la note */
+function croon(from, name, seconds, force) {
+  const goal = hertz(name) * 2 ** (between(-70, 90) / 1200);
+  const vowels = [
+    [730, 1090, 2440],
+    [500, 1500, 2500],
+    [400, 850, 2300],
+  ];
+  const mouth = vowels[Math.floor(random() * vowels.length)];
+  const throats = mouth.map(() => filter());
+  let phase = 0;
+  return make(seconds + 0.12, (t) => {
+    const slide = from * (goal / from) ** smooth(t / 0.16);
+    const shake = 0.017 * smooth((t - 0.25) / 0.3) * Math.sin(TAU * 5.4 * t);
+    phase = (phase + (slide * (1 + shake)) / RATE) % 1;
+    const cords = 1 - 2 * phase + hiss() * 0.12;
+    const voice = throats.reduce(
+      (sum, f, i) => sum + f(cords, mouth[i], 9).band * [1, 0.6, 0.3][i],
+      0,
+    );
+    return voice * force * swell(t, seconds + 0.12, 0.05, 0.14);
+  });
+}
+
+/** La chambre d'à côté chante fort, sur un accompagnement de poche */
+function karaoke() {
+  const beat = 0.46;
+  const out = blank(beat * 32);
+  const chords = ["F2 A3 C4 E4", "G2 B3 D4 F4", "E2 G3 B3 D4", "A2 C4 E4 G4"];
+  for (let bar = 0; bar < 8; bar++) {
+    const [bass, ...rest] = chords[bar % 4].split(" ");
+    for (const k of [0, 1.5, 2, 3.5]) {
+      const f = hertz(bass);
+      const pluck = make(
+        0.4,
+        (t) =>
+          (Math.sin(TAU * f * t) + 0.4 * Math.sin(TAU * 2 * f * t)) *
+          Math.exp(-7 * t),
+      );
+      add(out, pluck, (bar * 4 + k) * beat, 0.5, true);
+    }
+    for (const k of [1, 3]) {
+      for (const note of rest) {
+        add(out, key(note, 0.3, 0.12), (bar * 4 + k) * beat, 1, true);
+      }
+      const snap = filter();
+      const snare = make(
+        0.12,
+        (t) => snap(hiss(), 1900, 0.8).band * Math.exp(-34 * t),
+      );
+      add(out, snare, (bar * 4 + k) * beat, 0.5, true);
+    }
+  }
+  const air =
+    "A4 1.5 G4 .5 A4 1 C5 1 B4 3 . 1 G4 1.5 A4 .5 B4 1 D5 1 C5 3 . 1 " +
+    "A4 1 C5 1 E5 1.5 D5 .5 D5 2 B4 2 G4 1 B4 1 E5 2 A4 3 . 1";
+  const words = air.split(" ");
+  let at = 0;
+  let last = hertz("G4");
+  for (let i = 0; i < words.length; i += 2) {
+    const long = Number(words[i + 1]);
+    if (words[i] !== ".") {
+      const late = at * beat + between(0.02, 0.09);
+      add(out, croon(last, words[i], long * beat * 0.94, 1.5), late, 1, true);
+      last = hertz(words[i]);
+    }
+    at += long;
+  }
+  return echo(out, {
+    ...{ size: 0.11, decay: 0.5, wet: 0.4, dark: 0.35, wrap: true },
+  });
+}
+
+/** Un néon : le secteur, et un grésillement qui va et vient */
+function neon() {
+  const spark = filter();
+  return make(4, (t) => {
+    const net = [1, 2, 3, 5, 8].reduce(
+      (sum, n) => sum + Math.sin(TAU * 100 * n * t + n) / n,
+      0,
+    );
+    const crackle = random() < 0.0016 ? hiss() * 9 : 0;
+    const slow = 0.8 + 0.2 * Math.sin((TAU * t) / 4);
+    return net * 0.3 * slow + spark(crackle, 3600, 2).band * 0.8;
+  });
+}
+
 // ─── De temps en temps ───────────────────────────────────────────────────────
 
 function gust() {
@@ -463,10 +599,68 @@ const cow = real("vache-59245", 0, 1.71, "lowpass=f=2600");
 const goose = real("oie-805297", 0.02, 0.6, "lowpass=f=5000");
 const portcullis = real("herse-336888", 5.53, 8.2, "lowpass=f=3200");
 
-const LOOPS = { wind, piano, crowd, fire, brew, fans };
+/** L'air de la porte de la supérette : cinq notes, toujours les mêmes */
+function chime() {
+  const out = blank(2.4);
+  const notes = ["E5", "C5", "G5", "C6", "A5"];
+  notes.forEach((name, i) => {
+    const f = hertz(name);
+    const bell = make(
+      1.1,
+      (t) =>
+        (Math.sin(TAU * f * t) +
+          0.35 * Math.sin(TAU * 2 * f * t) +
+          0.12 * Math.sin(TAU * 4.1 * f * t) * Math.exp(-9 * t)) *
+        Math.exp(-4.2 * t) *
+        Math.min(1, t / 0.004),
+    );
+    add(out, bell, i * 0.21, 0.7);
+  });
+  return echo(out, { size: 0.03, decay: 0.5, wet: 0.2, dark: 0.4 });
+}
+
+/** Le métro aérien : il gronde, et ses roues passent les joints deux par deux */
+function rail() {
+  const [low, high] = [filter(), filter()];
+  const out = make(6, (t) => {
+    const force = swell(t, 6, 2, 2.6);
+    const n = hiss();
+    return (
+      force *
+      (low(n, 170, 1).low * 1.6 + high(n, 1500 + 500 * force, 3).band * 0.16)
+    );
+  });
+  for (let t = 0.7; t < 5.2; t += 0.62) {
+    for (const late of [0, 0.13]) {
+      const loud = swell(t, 6, 2, 2.6);
+      add(out, thud(0.2, 115, 26), t + late, loud * 0.7);
+    }
+  }
+  return echo(out, { size: 0.12, decay: 0.45, wet: 0.25, dark: 0.25 });
+}
+
+/** Le passage piéton : deux oiseaux électriques se répondent */
+function crossing() {
+  const out = blank(3.4);
+  for (let i = 0; i < 6; i++) {
+    const high = i % 2 ? 1560 : 2050;
+    const bird = make(0.22, (t) => {
+      const drop = high * (1 - 0.22 * smooth(t / 0.16));
+      return Math.sin(TAU * drop * t) * swell(t, 0.22, 0.01, 0.1);
+    });
+    add(out, bird, i * 0.54, 0.6);
+  }
+  return echo(out, { size: 0.08, decay: 0.4, wet: 0.2, dark: 0.3 });
+}
+
+const LOOPS = {
+  ...{ wind, piano, crowd, fire, brew, fans },
+  ...{ arcade, karaoke, neon },
+};
 const PASSING = {
   ...{ gust, doors, wood, bell, train, horse, crow, sign },
   ...{ owl, wolf, drip, cow, goose, portcullis },
+  ...{ chime, rail, crossing },
 };
 /** Le tirage de chaque prise retenue : en changer donne une autre prise */
 const TAKES = {

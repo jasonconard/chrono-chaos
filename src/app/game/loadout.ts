@@ -39,8 +39,7 @@ const SETS: Readonly<Record<MapId, WeaponSet>> = {
   planet: ["raygun", "beam", "laser", "launcher", "ricochet"],
   // (la deuxième est accrochée au mur de la salle du fusil)
   manor: ["revolver", "pump", "crossbow", "axe", "molotov"],
-  // (provisoire : le micro et le lance-peluches arrivent)
-  karaoke: ["nine", "uzi", "katana", "pump", "mine"],
+  karaoke: ["nine", "mic", "plush", "uzi", "katana"],
 };
 
 export const setOf = (map: MapId): WeaponSet => SETS[map];

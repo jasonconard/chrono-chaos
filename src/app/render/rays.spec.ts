@@ -2,6 +2,7 @@ import { Matrix4, Vector3 } from "three/webgpu";
 import { ARMS } from "../sim/armory";
 import { createArrows } from "../sim/arrows";
 import { BeamsView, glowOf } from "./beams-view";
+import { LarsenView } from "./larsen-view";
 import { PlasmaView, isPlasma } from "./plasma-view";
 
 const DT = 1 / 60;
@@ -59,5 +60,20 @@ describe("bille du postillonneur", () => {
     expect(isPlasma(ARMS.ricochet)).toBe(true);
     expect(isPlasma(ARMS.launcher)).toBe(false);
     expect(isPlasma(ARMS.rocket)).toBe(false);
+  });
+});
+
+describe("les ondes du larsen", () => {
+  it("ne dessinent rien au repos, avancent, puis s'effacent", () => {
+    const view = new LarsenView();
+    view.update(0.1);
+    expect(view.mesh.visible).toBe(false);
+    view.start(0, 1.5, 0, 0);
+    view.update(0.1);
+    expect(view.mesh.visible).toBe(true);
+    for (let i = 0; i < 10; i++) {
+      view.update(0.1);
+    }
+    expect(view.mesh.visible).toBe(false);
   });
 });

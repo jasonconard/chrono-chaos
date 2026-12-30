@@ -287,8 +287,9 @@ describe("la protection rapprochée", () => {
 });
 
 describe("les bots de la protection rapprochée", () => {
-  it("se jouent deux manches, sur les six cartes", () => {
-    for (const id of MAP_IDS) {
+  it.each(MAP_IDS)(
+    "se jouent deux manches : %s",
+    (id) => {
       const { world, go, escort, events } = setup(
         { round: 90 },
         { room: ARENAS[id], dumb: false, count: 7 },
@@ -301,8 +302,9 @@ describe("les bots de la protection rapprochée", () => {
         events.filter(({ type }) => type === "hurt").length,
         id,
       ).toBeGreaterThan(20);
-    }
-  }, 60_000);
+    },
+    60_000,
+  );
 
   it("gardent leur protégé près d'eux, et lui change d'abri", () => {
     const { world, go, start, escort, vip } = setup(

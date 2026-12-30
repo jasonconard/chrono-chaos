@@ -152,10 +152,23 @@ const spatial: readonly WeaponDef[] = [
   },
 ];
 
+/** Celles de Karaoké-chō : le micro de la chambre 7, et le canon des pinces à peluches */
+const nightlife: readonly WeaponDef[] = [
+  {
+    ...blade("mic", 40, 0.27, 2),
+    ...{ larsen: true, windup: { time: 0.55, boost: 0.7 } },
+  },
+  {
+    ...gun("plush", "rifle", 76, 0.6, 5, 2.1),
+    ...{ fades: [5, 24], kick: 0.04 },
+    flight: { speed: 25, fall: 9, bounce: 0.68, bounces: 2 },
+  },
+];
+
 /** Dans cet ordre pour le réseau */
 export const WEAPONS: readonly WeaponDef[] = [
   ...[REVOLVER, PAIR, BOW, SLING],
-  ...[...guns, ...blades, ...thrown, ...modern, ...spatial],
+  ...[...guns, ...blades, ...thrown, ...modern, ...spatial, ...nightlife],
 ];
 
 export const ARMS = Object.fromEntries(

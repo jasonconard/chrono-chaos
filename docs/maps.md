@@ -1,6 +1,6 @@
 # Les maps
 
-Six lieux : une ville de western, un château, une tour de bureaux, un quartier des années 30 et une planète lointaine pour les parties, une salle pour l'entraînement. La carte se choisit dans le menu Arcade, ou au hasard ; en ligne, l'hôte choisit pour tous.
+Huit lieux : une ville de western, un château, une tour de bureaux, un quartier des années 30, une planète lointaine, un manoir et un quartier de Tokyo la nuit pour les parties, une salle pour l'entraînement. La carte se choisit dans le menu Arcade, ou au hasard ; en ligne, l'hôte choisit pour tous.
 
 Voir aussi : [armes](armes.md) · [personnages](personnages.md) · [succès](succes.md) · [décors](decors.md)
 
@@ -495,22 +495,112 @@ Sons d'ambiance : les feux de cheminée et les cuves. La musique, une valse au c
 
 Le sablier attend en A. Au magot : une argenterie, au nord du parc et à l'est.
 
-## Karaoké-chō (en chantier)
+## Karaoké-chō
 
-Une nuit d'après la pluie, dans un Tokyo inventé : une avenue, deux ruelles, quatre immeubles de trois étages. Pour l'instant en volumes de couleur, sur des carreaux de 1 m ([cadrage](plans/2026-12-30-karaoke-cho.md)). On n'y joue qu'avec les réglages Debug ouverts : elle apparaît alors dans l'arcade. `#/jeu?balade=karaoke` la fait visiter seul.
+![L'avenue de Karaoké-chō](images/karaoke.webp)
 
 - **Taille :** 56 × 44 m, de la rue aux toits (10,2 m), pour 10 combattants.
-- **Règle du plan :** le nord et le sud se répondent à un demi-tour près. La salle de jeux vaut l'hôtel, les restaurants valent le karaoké, chaque camp a sa cour.
-- **Un étage tous les 3,4 m**, chacun avec deux escaliers : un dedans, du côté du passage, un de secours dans la ruelle, qui tourne le coin et finit sur le toit.
-- **Passerelles :** entre immeubles voisins, au premier et sur les toits ; et une seule par-dessus l'avenue, très exposée, avec une armure au milieu.
-- **Cabines de l'hôtel :** celles du bas se traversent accroupi. Les bots ne s'y glissent pas.
+- **Moment :** de nos jours, la nuit, juste après la pluie, dans un Tokyo inventé.
+- **Partie :** les mêmes règles que dans la ville.
+- **Code :** `src/app/sim/karaoke.ts` ([cadrage](plans/2026-12-30-karaoke-cho.md)).
 
-| Immeuble | En bas | Premier | Deuxième |
+![Plan de Karaoké-chō](images/plan-karaoke.svg)
+
+Une avenue, deux ruelles, quatre immeubles de trois étages aux toits reliés. Le nord et le sud se répondent à un demi-tour près : la salle de jeux vaut l'hôtel, les restaurants valent le karaoké, chaque camp a sa cour. Sur le plan : en doré les escaliers, en rouge les armes, en vert les soins, en bleu les armures, en violet les zones. `node tools/plan.mjs` le redessine.
+
+- **Un étage tous les 3,4 m**, chacun avec deux escaliers : un dedans, du côté du passage, et un de secours dans la ruelle, qui finit sur le toit.
+- **Passerelles :** entre immeubles voisins, au premier et sur les toits ; et une seule par-dessus l'avenue, très exposée, avec une armure au milieu.
+- **Du toit, on peut toujours sauter** pour fuir : tomber ne blesse pas.
+
+### Ses surprises
+
+<img src="images/karaoke-pieuvre.webp" width="260" alt="La pieuvre-bouilloire">
+
+**La pieuvre-bouilloire** (`src/app/sim/kettle.ts`) trône sur le toit des restaurants. Son voyant est vert : elle est pleine.
+
+1. Un tir sur elle la réveille. Elle gronde une seconde et la chaussée fume : c'est le moment de quitter l'avenue.
+2. Son jet de vapeur balaie l'avenue. Il prend les deux tiers de la santé, jamais plus : quelqu'un en pleine forme y survit.
+3. Elle se remplit pendant 20 secondes, voyant rouge.
+
+Le point va à qui a tiré. Les robots s'écartent quand elle gronde ; les plus forts savent s'en servir. En ligne, l'hôte décide de tout.
+
+- **La porte de la supérette** joue son air à chaque passage : elle trahit tout le monde.
+- **Les pinces à peluches :** une balle dedans fait sauter les lots. On ne les garde pas.
+- **L'écran de la grande salle du karaoké** note chaque tir sur 100 : un génie (天才) quand il touche quelqu'un, sans oreille (音痴) quand il se perd.
+- **Les chats** ont les mêmes griffes qu'à Bourbon Alley. Il y en a huit, dont un sur le comptoir à ramen.
+
+### Où sont les armes
+
+| N° | Endroit | Arme | Avec le set conseillé |
 | --- | --- | --- | --- |
-| Salle de jeux (nord-ouest) | Pinces à peluches | Bornes d'arcade | Jeu de danse, balcon |
-| Restaurants (nord-est) | Ramen et cuisine | Sushis | Bar de six places, balcon |
-| Karaoké (sud-ouest) | Supérette et réserve | Trois petites salles en enfilade | Grande salle et sa scène |
-| Hôtel capsule (sud-est) | Accueil et bains | Cabines | Cabines et coin repos |
+| 1 | Milieu de l'avenue | 2ᵉ du set | Micro |
+| 2 | Salle de jeux, entre les pinces | 3ᵉ | Lance-peluches |
+| 3 | Hôtel, les bains | 4ᵉ | Micro-mitraillette |
+| 4 | Sushis, au milieu du tapis | 5ᵉ | Katana |
+| 5 | Karaoké, petite salle du fond | 2ᵉ | Micro |
+| 6 | Piste de danse, au deuxième | 3ᵉ | Lance-peluches |
+| 7 | Hôtel, coin repos du deuxième | 4ᵉ | Micro-mitraillette |
+| 8 | Toit des restaurants | 5ᵉ | Katana |
+| 9 | Toit du karaoké | 2ᵉ | Micro |
+
+### Où sont les soins et les armures
+
+| Kit | Endroits |
+| --- | --- |
+| Soin | Les deux passages, les deux cours, le bar et la grande salle du karaoké |
+| Armure | La passerelle au-dessus de l'avenue, les deux ruelles |
+
+### Les lieux
+
+| | Lieu | À savoir |
+| --- | --- | --- |
+| <img src="images/karaoke-jeux.webp" width="260" alt="Salle de jeux"> | **Salle de jeux** (nord-ouest) | Les pinces en bas, les bornes dos à dos au premier, la danse et les tambours au deuxième, avec un balcon sur l'avenue. |
+| <img src="images/karaoke-ramen.webp" width="260" alt="Ramen"> | **Ramen** (nord-est, en bas) | Un comptoir pour s'abriter, la cuisine derrière, deux portes de service. |
+| <img src="images/karaoke-sushis.webp" width="260" alt="Sushis"> | **Sushis** (au premier) | Le tapis roulant fait le tour du chef, qui a une arme. Au-dessus, le bar de six places et son balcon. |
+| <img src="images/karaoke-superette.webp" width="260" alt="Supérette"> | **Supérette** (sud-ouest, en bas) | Des rayons bas : on voit les têtes dépasser. La réserve sort sur la ruelle. |
+| <img src="images/karaoke-scene.webp" width="260" alt="Karaoké"> | **Karaoké** (au-dessus) | Trois petites salles en enfilade, puis la grande salle et sa scène. |
+| <img src="images/karaoke-cabines.webp" width="260" alt="Hôtel capsule"> | **Hôtel capsule** (sud-est) | Accueil et bains en bas, cabines aux deux étages. Celles du bas se traversent accroupi ; les robots ne s'y glissent pas. |
+| <img src="images/karaoke-toits.webp" width="260" alt="Toits"> | **Les toits** | Deux accès chacun, des climatiseurs et des édicules pour s'abriter. |
+
+### Ce qui bouge, ce qui s'entend
+
+Une enseigne grésille, les écrans géants changent d'annonce, les néons se reflètent dans la chaussée, des plaques fument et un train passe au bout de l'avenue. Bouteilles, bols, vases, lampes, écrans et pastèques se cassent.
+
+Sons d'ambiance : bornes d'arcade, chanson lointaine, néons, vapeur, gouttières, train.
+
+### Ce que disent les enseignes
+
+Tout est écrit en japonais, et rien n'est sérieux.
+
+| Enseigne | En français |
+| --- | --- |
+| カラオケ町 一番街 夜はこれから | Karaoké-chō, première rue : la nuit ne fait que commencer |
+| ようこそ 眠らない町へ · 今夜もおつかれさま | Bienvenue au quartier qui ne dort pas · Ce soir encore, bon courage |
+| ゲームセンター ハズレ · あと一回だけ! | Salle de jeux « Perdu » · Allez, une dernière ! |
+| 取れません | Impossible à attraper (sur les pinces) |
+| らーめん 大ため息 · 深夜まで | Ramen « Le grand soupir » · jusque tard |
+| すし処 涙目 | Sushis « La larme à l'œil » |
+| たこ釜 | « La marmite à pieuvre », le nom du monstre |
+| 酒場六席 | Bar, six places |
+| 24時間 ネムラナイ | Supérette « Dort pas », 24 heures sur 24 |
+| 全品 一円引き | Tout à moins un yen |
+| カラオケ 高音注意 · 歌い放題 | Karaoké, attention aux aigus · chant à volonté |
+| 声は大きく | Chantez plus fort |
+| カプセルホテル 寝返り不可 · 一泊ぎりぎり | Hôtel capsule, interdit de se retourner · une nuit, tout juste |
+| ゆ熱すぎ | Bains (trop chauds) |
+| 耳栓専門 · 忘れ傘専門 | Spécialiste du bouchon d'oreille · du parapluie oublié |
+| 占い大体 · 近所旅行 | Voyance approximative · Voyages dans le coin |
+| 夜間歯科 · 合鍵五分 | Dentiste de nuit · Clefs en cinq minutes |
+| 花 おわび用あり | Fleurs, rayon excuses |
+| 喫茶 夜更かし | Café « La nuit blanche » |
+| 売店 昨日の新聞 | Kiosque : les journaux d'hier |
+| 広告募集中(三年前から) | Espace publicitaire à louer (depuis trois ans) |
+| 本日休業 明日もたぶん | Fermé aujourd'hui, demain aussi sans doute |
+| 回送中 | Taxi pas libre |
+| お願い : 走らない 撃たない 転ばない 全部無理 | Prière de ne pas courir, ni tirer, ni tomber. Tout ça est impossible. |
+| お品書き : 並 八百円 大 九百円 特大 無理 水 熱い | Menu : normal 800 yens, grand 900, très grand : non, eau : chaude |
+| 迷い猫 名はもち 態度大きめ | Chat perdu. Il s'appelle Mochi. Assez prétentieux. |
+| 音痴祭 出場者全員優勝 | Fête du chant faux : tous les participants gagnent |
 
 ### Les zones
 
@@ -554,7 +644,7 @@ Une nuit d'après la pluie, dans un Tokyo inventé : une avenue, deux ruelles, q
 - Planète K, pareil : `node tools/planet-blocks.mjs` et `node tools/walkable.mjs`, puis `design/planet/planet.py` avec Blender, puis copier `planet.glb` dans `src/assets/planet/`. Le relief est tiré des blocs de sable et de roche, puis érodé ; le script signale les trous et le décor qui s'écarte des collisions. `planet.spec.ts` vérifie aussi les zones et tous les niveaux.
 - `design/planet/pieces.json` liste les objets de décor de la Planète K (nom, mesures, collision, triangles, places), pour un futur éditeur de cartes.
 - Villa Sépulcre, pareil : `node tools/manor-blocks.mjs` et `node tools/walkable.mjs`. Ensuite `python3 design/manor/atlas.py` (la planche de textures), `design/manor/manor.py` avec Blender, qui compresse `manor.glb` et le copie dans `src/assets/manor/` (`QUICK=1` pour un essai sans lumière ni contrôles). Lumière des lampes, des feux et du ciel : trois valeurs rangées dans chaque sommet. Le script signale les trous, les faces confondues, ce qui bouche une porte et ce qui s'écarte des collisions. `manor.spec.ts` vérifie le reste.
-- Karaoké-chō : `karaoke-shell.ts` bâtit un immeuble vide avec ses escaliers, `karaoke.ts` le meuble. Une carte en chantier est dans `DRAFTS` (`src/app/sim/maps.ts`) et se montre avec `src/app/render/draft-view.ts`, sans modèle Blender. `karaoke.spec.ts` vérifie le reste.
+- Karaoké-chō : `karaoke-shell.ts` bâtit un immeuble vide avec ses escaliers, `karaoke.ts` le meuble, `karaoke-fittings.ts` pose les objets, `karaoke-lights.ts` les lampes. Ensuite `node tools/karaoke-blocks.mjs`, `node tools/walkable.mjs`, `python3 design/karaoke/atlas.py` (les textures et les enseignes), puis `design/karaoke/karaoke.py` avec Blender (`QUICK=1` pour un essai sans contrôles), puis copier `karaoke.glb` dans `src/assets/karaoke/`. `karaoke.spec.ts` vérifie le reste. Une carte en chantier se met dans `DRAFTS` (`src/app/sim/maps.ts`) : elle n'apparaît alors qu'avec les réglages Debug.
 - `design/manor/pieces.json` : la même liste d'objets que pour la Planète K.
 - Les objets de décor sont répertoriés pour un futur éditeur de cartes, avec une image de chacun : voir [les décors](decors.md). Après un changement de décor, refaire l'index.
 - Un objet posé en ville ou au château se dessine dans `things.py`, à côté du script de la carte ; s'il est solide, il lui faut aussi son bloc dans `src/app/sim/`.

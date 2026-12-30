@@ -25,14 +25,14 @@ export const FAMILIES: readonly {
     weapons: [
       ...(["bow", "sling", "crossbow", "blowgun", "dynamite"] as const),
       ...(["molotov", "mine", "launcher", "rocket", "potion"] as const),
-      ...(["wand", "extinguisher"] as const),
+      ...(["wand", "extinguisher", "plush"] as const),
     ],
   },
   {
     ...{ name: "Mêlée", title: "Corps à corps" },
     weapons: [
       ...(["katana", "khopesh", "axe", "trident", "shinai"] as const),
-      ...(["bat", "guitar", "pan", "knuckles"] as const),
+      ...(["bat", "guitar", "pan", "knuckles", "mic"] as const),
     ],
   },
   {

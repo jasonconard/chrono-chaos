@@ -176,6 +176,16 @@ export class Glows {
   }
 }
 
+/** Une bouffée de vapeur, ronde et cabossée */
+export function vapour(): MeshBasicNodeMaterial {
+  const fog = new MeshBasicNodeMaterial(additive);
+  const at = uv();
+  const far = at.sub(0.5).length().mul(2).oneMinus().max(0);
+  const lumps = at.x.mul(9).sin().mul(at.y.mul(8).add(1).sin());
+  fog.colorNode = vec3(far.mul(lumps.mul(0.35).add(0.75)).mul(float(0.5)));
+  return fog;
+}
+
 /** La vapeur des plaques d'égout : de grosses bouffées qui montent et s'effacent */
 export class Steam {
   readonly mesh: InstancedMesh;
@@ -186,13 +196,8 @@ export class Steam {
   private time = 0;
 
   constructor(private readonly vents: readonly (readonly number[])[]) {
-    const fog = new MeshBasicNodeMaterial(additive);
-    const at = uv();
-    const far = at.sub(0.5).length().mul(2).oneMinus().max(0);
-    const lumps = at.x.mul(9).sin().mul(at.y.mul(8).add(1).sin());
-    fog.colorNode = vec3(far.mul(lumps.mul(0.35).add(0.75)).mul(float(0.5)));
     const count = vents.length * PUFFS;
-    this.mesh = new InstancedMesh(new PlaneGeometry(1, 1), fog, count);
+    this.mesh = new InstancedMesh(new PlaneGeometry(1, 1), vapour(), count);
     this.mesh.frustumCulled = false;
     for (let i = 0; i < count; i++) {
       this.mesh.setColorAt(i, this.tint);

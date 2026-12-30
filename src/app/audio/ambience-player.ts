@@ -10,6 +10,7 @@ const BEAT = 0.1;
 const BEDS: Record<LoopName, number> = {
   ...{ wind: 0.17, piano: 0.42, crowd: 0.19 },
   ...{ fire: 0.16, brew: 0.2, fans: 0.09 },
+  ...{ arcade: 0.2, karaoke: 0.26, neon: 0.05 },
 };
 const PASSING = 0.4;
 /** En la quittant, elle s'éteint sans claquer (s) */

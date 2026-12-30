@@ -1,5 +1,6 @@
 import { Group, Mesh, Vector3 } from "three/webgpu";
 import type { Arrow } from "../sim/arrows";
+import { PRIZES } from "./prizes-view";
 import { STEP } from "../sim/fixed-loop";
 import type { WeaponDef, WeaponId } from "../sim/weapon";
 import type { Arsenal } from "./arsenal";
@@ -14,14 +15,22 @@ const SHELLS: Partial<Record<WeaponId, string>> = {
   ...{ launcher: "P_grenade", rocket: "P_rocket" },
 };
 
+/**
+ * Le nom de ce qui vole ; nul : l'arme elle-même. `id` : le numéro du tir, qui choisit la
+ * peluche
+ */
+const shellOf = (def: WeaponDef, id: number): string | null =>
+  def.id === "plush" ? PRIZES[id % PRIZES.length]! : (SHELLS[def.id] ?? null);
+
 /** Ce qui vole quand cette arme part */
-export const projectile = (def: WeaponDef, arsenal: Arsenal): Mesh => {
-  const shell = SHELLS[def.id];
+export const projectile = (def: WeaponDef, arsenal: Arsenal, id = 0): Mesh => {
+  const shell = shellOf(def, id);
   return shell ? arsenal.part(shell) : arsenal.make(def.id);
 };
 
 interface Bomb {
   def: WeaponDef | null;
+  shell: string | null;
   mesh: Mesh | null;
   readonly from: Vector3;
 }
@@ -38,7 +47,7 @@ export class BombsView {
     private readonly trail: (at: Vector3) => void,
   ) {
     this.bombs = arrows.map(() => ({
-      ...{ def: null, mesh: null, from: new Vector3() },
+      ...{ def: null, shell: null, mesh: null, from: new Vector3() },
     }));
   }
 
@@ -48,10 +57,12 @@ export class BombsView {
     if (!bomb) {
       return;
     }
-    if (bomb.def !== arrow.def) {
+    const shell = shellOf(arrow.def, arrow.id);
+    if (bomb.def !== arrow.def || bomb.shell !== shell) {
       bomb.mesh?.removeFromParent();
       bomb.def = arrow.def;
-      bomb.mesh = projectile(arrow.def, this.arsenal);
+      bomb.shell = shell;
+      bomb.mesh = projectile(arrow.def, this.arsenal, arrow.id);
       bomb.mesh.castShadow = true;
       bomb.mesh.scale.setScalar(SIZE);
       this.root.add(bomb.mesh);

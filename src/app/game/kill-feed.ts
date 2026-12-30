@@ -107,7 +107,9 @@ export class KillFeed {
       : crush
         ? "crush"
         : burn
-          ? "fire"
+          ? this.world.kettle?.mode === "blow" && this.world.kettle.by === by
+            ? "steam"
+            : "fire"
           : boom
             ? KINDS[boom.id]
             : by.feral || by.sick

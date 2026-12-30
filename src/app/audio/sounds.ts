@@ -55,7 +55,9 @@ export type Report =
   | "rocket"
   | "clack"
   | "ray"
-  | "spit";
+  | "spit"
+  | "tap"
+  | "plop";
 
 type Simple =
   | "reload"
@@ -105,6 +107,10 @@ type Simple =
   | "door"
   | "thunder"
   | "growl"
+  | "roar"
+  | "geyser"
+  | "larsen"
+  | "squeak"
   | "winch"
   | "coins"
   | "stomp"
@@ -510,6 +516,37 @@ export class Sounds {
     this.click(0.02, 900, 0.7);
   }
 
+  /** Un coup de micro : l'air, le tapotement dans la sono, et un filet de larsen */
+  private tap(): void {
+    const pitch = 0.9 + Math.random() * 0.2;
+    this.whoosh();
+    this.tone(150, 60, 0.14, 0.7, 0.05);
+    this.click(0.05, 700, 0.8);
+    this.warble(1750 * pitch, 2350 * pitch, 0.22, 0.13, 0.06, 30, 0.02);
+  }
+
+  /** Armé à fond, la sono hurle */
+  private larsen(): void {
+    this.tone(120, 44, 0.3, 0.9);
+    this.warble(980, 2900, 0.75, 0.3, 0.02, 17, 0.035);
+    this.warble(1470, 3050, 0.7, 0.16, 0.05, 23, 0.03);
+    this.noise({ length: 0.4, frequency: 500, volume: 0.6 });
+  }
+
+  /** Le canon à peluches se débouche */
+  private plop(): void {
+    this.tone(130, 420, 0.08, 1);
+    this.tone(420, 190, 0.12, 0.5, 0.06);
+    this.noise({ length: 0.16, frequency: 1100, volume: 0.7 });
+  }
+
+  /** On lui a marché sur le ventre */
+  private squeak(): void {
+    const pitch = 0.85 + Math.random() * 0.4;
+    this.warble(900 * pitch, 1650 * pitch, 0.09, 0.4, 0, 60, 0.03);
+    this.warble(1500 * pitch, 820 * pitch, 0.13, 0.32, 0.1, 60, 0.03);
+  }
+
   /** Sa bille rebondit : une goutte élastique */
   private bubble(): void {
     const pitch = 0.9 + Math.random() * 0.25;
@@ -619,6 +656,25 @@ export class Sounds {
       ...{ length: 0.7, frequency: 620, volume: 0.5, delay: 0.12 },
       ...{ type: "bandpass", q: 1.1 },
     });
+  }
+
+  /** La bouilloire géante se réveille : un grognement de métal, et le couvercle qui tremble */
+  private roar(): void {
+    this.growl();
+    this.warble(62, 40, 1, 0.9, 0, 13, 0.4);
+    for (let i = 0; i < 7; i++) {
+      this.click(0.2 + i * 0.11, 1500 + (i % 2) * 420, 0.35 + i * 0.05);
+    }
+  }
+
+  /** Le jet de vapeur, et le sifflet du bec qui monte */
+  private geyser(): void {
+    this.noise({ length: 2.9, frequency: 2600, volume: 0.8 });
+    this.noise({
+      ...{ length: 2.7, frequency: 900, volume: 0.7 },
+      ...{ type: "bandpass", q: 0.8 },
+    });
+    this.warble(1150, 1720, 2.6, 0.16, 0.05, 22, 0.05);
   }
 
   /** Un cran du treuil, et la masse qui descend */

@@ -1,6 +1,8 @@
 import { ALLEY, VENTS } from "../sim/alley";
 import { FLAMES } from "../sim/castle";
+import { VENTS as KETTLES } from "../sim/karaoke-lights";
 import { SALOON } from "../sim/town-houses";
+import { BOARDS } from "../sim/karaoke";
 import type { Place, Scenery, Sound } from "./ambience";
 
 const at = (x: number, y: number, z: number): Place => ({ x, y, z });
@@ -26,6 +28,28 @@ const TOWN: readonly Sound[] = [
     ...{ name: "horse", place: at(46, 1.5, 2), reach: 45 },
     ...{ loud: 0.75, every: [50, 95] },
   },
+];
+
+/** Les enseignes du bas, celles qu'on frôle */
+const NEONS = BOARDS.filter(({ min }) => min[1] < 3.2).map(({ min, max }) =>
+  at((min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2),
+);
+const AVENUE: readonly Sound[] = [
+  // (les trains sont aux deux bouts de l'avenue)
+  {
+    ...{ name: "rail", place: at(-62, 7, 0), reach: 45 },
+    ...{ loud: 0.75, every: [38, 70] },
+  },
+  {
+    ...{ name: "rail", place: at(62, 7, 0), reach: 45 },
+    ...{ loud: 0.75, every: [38, 70] },
+  },
+  {
+    ...{ name: "crossing", place: at(0, 2.4, 0), reach: 13 },
+    ...{ loud: 0.3, every: [24, 45], when: "out" },
+  },
+  { name: "gust", loud: 0.35, every: [35, 70], when: "out" },
+  { name: "drip", loud: 0.3, every: [14, 32], when: "out" },
 ];
 
 const CASTLE: readonly Sound[] = [
@@ -223,5 +247,26 @@ export const SCENERY = {
     sounds: MANSION,
   },
   // (ses propres bruits viennent avec les intérieurs)
-  karaoke: { hums: [], sounds: [] },
+  karaoke: {
+    hums: [
+      // La salle de jeux s'entend jusque sur le trottoir, étouffée par ses murs
+      {
+        ...{ name: "arcade", from: [at(-14, 1.4, -11), at(-14, 4.8, -11)] },
+        ...{ reach: 6, room: { min: [-20, -0.2, -18], max: [-8.5, 9, -5] } },
+      },
+      // Au karaoké, la chambre du milieu ne lâche pas le micro
+      {
+        ...{ name: "karaoke", from: [at(-8.3, 4.8, 12.4)] },
+        ...{ reach: 6, room: { min: [-11.6, 3.4, 5], max: [0.6, 9, 18] } },
+      },
+      { name: "crowd", from: [at(8, 1.2, -9), at(8, 8, -11)], reach: 2.6 },
+      { name: "neon", from: NEONS, reach: 1.6 },
+      {
+        name: "brew",
+        from: KETTLES.map(([x, y, z]) => at(x, y, z)),
+        reach: 1.4,
+      },
+    ],
+    sounds: AVENUE,
+  },
 } as const satisfies Record<string, Scenery>;

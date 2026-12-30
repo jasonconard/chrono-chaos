@@ -40,7 +40,7 @@ export class FinaleView {
 
   constructor(def: WeaponDef, arsenal: Arsenal) {
     const beam = BEAMS[def.id];
-    const bomb = areaOf(def) > 0;
+    const bomb = areaOf(def) > 0 || def.id === "plush";
     this.tumbles = (bomb && def.flight?.fall !== 0) || def.id === "sling";
     this.shot.add(
       bomb

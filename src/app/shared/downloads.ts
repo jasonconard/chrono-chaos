@@ -37,6 +37,7 @@ const STEPS: readonly (readonly [string, string, number, RegExp])[] = [
   ["Planète K", "La station lointaine", 7.5, place("planet")],
   ["Tour Kurosaki", "Les étages de la tour", 8.5, place("tower")],
   ["Villa Sépulcre", "Le manoir et ses morts-vivants", 10, place("manor")],
+  ["Karaoké-chō", "L’avenue et ses néons", 6, place("karaoke")],
   ["Les musiques", "Une par carte, une pour les menus", 11, /assets\/music\//],
   ["L’éditeur de cartes", "Pièces à poser", 2.2, /./],
 ];

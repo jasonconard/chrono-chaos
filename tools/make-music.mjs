@@ -1,6 +1,6 @@
 /**
  * Compose les musiques du jeu, sans aucun enregistrement : tout est calculé ici.
- *   node tools/make-music.mjs [neon|cowboy|gothique|bourbon|kurosaki|horloge|orage|mirage|sepulcre]
+ *   node tools/make-music.mjs [neon|cowboy|gothique|bourbon|kurosaki|horloge|orage|mirage|sepulcre|karaoke]
  * Écrit design/music/<nom>.mp3. Chaque morceau est un cercle : ce qui dépasse de la fin
  * (échos compris) retombe sur le début, la boucle n'a donc pas de couture.
  */
@@ -1874,6 +1874,111 @@ const TRACKS = {
   },
 
   /** Planète K : un désert qui n'est pas le nôtre, et quelqu'un derrière la dune */
+  /**
+   * Karaoké-chō : la ville la nuit, en variété légère. Basse qui claque, piano électrique,
+   * cuivres, et un refrain qu'on chante faux après minuit.
+   */
+  karaoke() {
+    const t = new Track(118, 64);
+    // La montée des tubes de karaoké : IV, V, iii, vi
+    const [F, G, Em, Am, Dm, E, C] = [
+      [29, 60, 64, 65, 69],
+      [31, 59, 62, 65, 67],
+      [28, 59, 62, 64, 67],
+      [33, 60, 64, 67, 69],
+      [26, 60, 62, 65, 69],
+      [28, 59, 62, 64, 68],
+      [36, 60, 64, 67, 71],
+    ];
+    const verse = [Am, Dm, G, C, F, Dm, E, Am];
+    const rise = [F, G, Em, Am, Dm, E, F, G];
+    const hook = [F, G, Em, Am, F, G, Am, C];
+    const parts = [verse, verse, rise, hook, verse, rise, hook, hook];
+    // prettier-ignore
+    const air = [0, 76, 1, 1, 77, 0.5, 1.5, 76, 0.5, 2, 72, 1.5, 3.5, 74, 1.5, 5, 71, 1, 6, 67, 2, 8, 71, 1, 9, 72, 0.5, 9.5, 74, 1.5, 11, 71, 1, 12, 72, 3, 16, 76, 1, 17, 77, 0.5, 17.5, 79, 1.5, 19, 81, 1, 20, 79, 1.5, 21.5, 77, 0.5, 22, 74, 2, 24, 76, 2, 26, 72, 1, 27, 69, 1, 28, 72, 1.5, 29.5, 74, 0.5, 30, 76, 2];
+    // prettier-ignore
+    const murmur = [0.5, 69, 0.5, 1, 72, 1, 2.5, 71, 0.5, 3, 69, 1, 4.5, 65, 0.5, 5, 69, 1.5, 7, 67, 1, 8.5, 67, 0.5, 9, 71, 1, 10.5, 69, 0.5, 11, 67, 1, 12, 64, 2.5, 16.5, 65, 0.5, 17, 69, 1, 18.5, 72, 0.5, 19, 69, 1, 20.5, 69, 0.5, 21, 65, 1.5, 24.5, 68, 0.5, 25, 71, 1, 26.5, 74, 0.5, 27, 71, 1, 28, 72, 3];
+    const soft = (at, d, n) => t.trumpet(at, d * 0.9, n, { gain: 0.075 });
+    sing(32, murmur, soft);
+    sing(128, murmur, (at, d, n) => t.whistle(at, d * 0.92, n + 12));
+    for (const at of [96, 192, 224]) {
+      sing(at, air, (b, d, n) => t.lead(b, d * 0.94, n, { gain: 0.105 }));
+      sing(at, air, (b, d, n) =>
+        t.bell(b, n + 12, { gain: 0.03, length: 0.8 }),
+      );
+    }
+    sing(224, air, (b, d, n) => t.brass(b, d * 0.9, [n - 12], { gain: 0.09 }));
+    for (let bar = 0; bar < 64; bar++) {
+      const at = bar * 4;
+      const part = bar >> 3;
+      const turn = bar % 8;
+      const [root, ...notes] = parts[part][turn];
+      const [chorus, lift] = [[3, 6, 7].includes(part), [2, 5].includes(part)];
+      const low = root < 30 ? root + 12 : root;
+      // La basse : le pouce sur le temps, l'octave qui claque à contretemps
+      const walk = chorus
+        ? [0, 0.75, 1.5, 2, 2.75, 3.5]
+        : [0, 1.5, 2, 2.75, 3.5];
+      walk.forEach((k, i) =>
+        t.bass(at + k, i % 2 ? 0.2 : 0.42, low + (i % 2 ? 12 : 0), {
+          ...{ gain: i % 2 ? 0.17 : 0.26, bright: i % 2 ? 2300 : 1200 },
+        }),
+      );
+      // Le piano électrique, en l'air
+      (turn % 2 ? [0.5, 1.5, 3] : [0, 1.5, 2.5]).forEach((k) =>
+        notes.forEach((n, i) => {
+          t.piano(at + k, 0.4, n, { gain: 0.05, pan: -0.35 + i * 0.08 });
+          t.bell(at + k, n, { gain: 0.014, length: 0.7 });
+        }),
+      );
+      t.pad(at, 4, notes.slice(0, 3), {
+        ...{ gain: chorus ? 0.024 : 0.015, cutoff: 1500, attack: 0.25 },
+      });
+      // Une guitare qui gratte
+      for (let i = 0; i < 16; i++) {
+        if ([2, 3, 6, 10, 11, 14].includes(i) && part > 0) {
+          const n = notes[i % notes.length] + 12;
+          t.pluck(at + i / 4, n, {
+            ...{ gain: 0.032, pan: 0.45, cutoff: 3400, length: 0.1, echo: 0.1 },
+          });
+        }
+      }
+      if (part > 0 || turn > 3) {
+        (chorus ? [0, 1, 2, 3] : [0, 1.75, 2]).forEach((k) =>
+          t.kick(at + k, 0.5, 0.3),
+        );
+        [1, 3].forEach((k) => {
+          t.snare(at + k, chorus ? 0.36 : 0.28);
+          t.clap(at + k, chorus ? 0.2 : 0.1);
+        });
+      }
+      for (let i = 0; i < 16; i++) {
+        const open = i % 4 === 2;
+        t.hat(at + i / 4, open ? 0.1 : i % 2 ? 0.03 : 0.05, open ? 0.06 : 0.02);
+      }
+      if (lift) {
+        t.bow(at, 3.8, notes.slice(1, 3), { gain: 0.03, bite: 0.5, pan: 0.3 });
+        t.organ(at, 3.8, notes.slice(0, 3), { gain: 0.012 });
+      }
+      if (chorus || (lift && turn > 5)) {
+        (turn % 2 ? [0, 0.75, 3.5] : [1.5, 2.25]).forEach((k) =>
+          t.brass(at + k, 0.3, notes.slice(1), { gain: 0.05 }),
+        );
+      }
+      if (turn === 7) {
+        [2.5, 2.75, 3, 3.25, 3.5, 3.75].forEach((k, i) =>
+          t.tom(at + k, 52 - i * 2, 0.24 + i * 0.03, 0.5 - i * 0.2),
+        );
+        for (let i = 0; i < 8; i++) {
+          t.bell(at + 2 + i / 4, 72 + [0, 2, 4, 7, 9, 12, 14, 16][i], {
+            ...{ gain: 0.03, length: 1 },
+          });
+        }
+      }
+    }
+    return t.mix({ delay: 0.75, feedback: 0.3, room: 0.7 });
+  },
+
   mirage() {
     const t = new Track(108, 40);
     // ré, mi bémol, fa dièse, sol, la, si bémol, do : le pas d'une caravane inquiète

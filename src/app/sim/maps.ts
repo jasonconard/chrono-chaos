@@ -50,16 +50,11 @@ export const MAPS = {
 export type MapId = keyof typeof MAPS;
 
 /** En chantier : on y joue si les réglages Debug sont ouverts, sinon rien n'en parle */
-type DraftId = "karaoke";
-export const DRAFTS: readonly DraftId[] = ["karaoke"];
-
-/** Les cartes terminées */
-export type DoneId = Exclude<MapId, DraftId>;
+export const DRAFTS: readonly MapId[] = [];
 
 const ALL = Object.keys(MAPS) as MapId[];
-export const MAP_IDS = ALL.filter(
-  (id): id is DoneId => !DRAFTS.some((draft) => draft === id),
-);
+/** Les cartes terminées */
+export const MAP_IDS = ALL.filter((id) => !DRAFTS.includes(id));
 
 /** Celles où la horde a ses entrées (Room.hordes) */
 export const HORDE_MAPS: readonly MapId[] = ["manor"];

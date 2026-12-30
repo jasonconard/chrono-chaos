@@ -1,6 +1,6 @@
 # Les armes
 
-47 armes de toutes les époques. Les chiffres viennent de `src/app/sim/weapon.ts` et `src/app/sim/armory.ts` : en changer un là-bas demande de le changer ici.
+49 armes de toutes les époques. Les chiffres viennent de `src/app/sim/weapon.ts` et `src/app/sim/armory.ts` : en changer un là-bas demande de le changer ici.
 
 Voir aussi : [personnages](personnages.md) · [maps](maps.md) · [succès](succes.md)
 
@@ -138,6 +138,12 @@ Le fusil cafteur vient du bunker de la Planète K. Il tire un rayon plus puissan
 
 Un pistolet vivant, trouvé dans le vaisseau écrasé de la Planète K. Sa bille de plasma va tout droit et blesse au contact. Elle rebondit deux fois sur les murs, le sol ou le plafond, comme un rayon sur un miroir, et fait toujours aussi mal après. Au troisième obstacle, elle s'éteint, sans explosion. Elle ne blesse jamais celui qui l'a tirée. Les bots visent un peu en avant de celui qui court, mais ne calculent pas les rebonds. C'est l'arme fétiche d'Achille Thermidor.
 
+|  | Arme | Dégâts | Coups pour abattre (tête / torse) | Entre deux tirs | Chargeur | Réserve | Recharger | Pleins dégâts → plus que 15 % | Vitesse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| <img src="../src/assets/menu/arms/plush.webp" height="34" alt=""> | **Lance-peluches** | 76 | 1 / 2 | 0,6 s | 5 | 20 | 2,1 s | 5 → 24 m | 25 m/s |
+
+Une pince de fête foraine montée en canon, trouvée dans la salle de jeux de Karaoké-chō. Il tire un lot au hasard : pieuvre, boulette de riz, radis blanc ou lapin. La peluche retombe comme une balle molle, couine et rebondit deux fois. De près, elle cogne fort ; de loin, elle chatouille. Le lot tiré ne change rien au jeu. C'est l'arme fétiche de Ponpon.
+
 ## Corps à corps
 
 Ni munitions ni rechargement ; le coup balaie devant soi. Appui bref : coup normal. Tenir 0,7 s puis relâcher : coup fort, dégâts × 1,8.
@@ -155,8 +161,11 @@ Ni munitions ni rechargement ; le coup balaie devant soi. Appui bref : coup norm
 | <img src="../src/assets/menu/arms/hammer.webp" height="34" alt=""> | **Marteau à plasma** | 105 | 189 | 1 / 2 | 1 / 1 | 0,85 s | 2,3 m | Juno |
 | <img src="../src/assets/menu/arms/knuckles.webp" height="34" alt=""> | **Poing américain** | 42 | 84 | 2 / 3 | 1 / 2 | 0,24 s | 1,8 m | — |
 | <img src="../src/assets/menu/arms/extinguisher.webp" height="34" alt=""> | **Extincteur** | 75 | 135 | 1 / 2 | 1 / 1 | 0,6 s | 2 m | Kévin Octet |
+| <img src="../src/assets/menu/arms/mic.webp" height="34" alt=""> | **Micro de karaoké** | 40 | 68 | 2 / 4 | 1 / 2 | 0,27 s | 2 m | Reiko Décibel |
 
 Le poing américain s'arme en 0,5 s et son coup fort double les dégâts. Le coup fort de l'extincteur lâche un brouillard translucide pendant 6 s : on y devine les silhouettes, mais les bots ne voient plus à travers.
+
+Le micro s'arme en 0,55 s et son coup fort ne fait que 1,7 fois les dégâts, mais il part en larsen : tous ceux qui sont devant, jusqu'à 4,6 m et sans mur entre les deux, sont repoussés, sans être blessés par le bruit. Au bord d'un toit, c'est une arme.
 
 ## Ajouter une arme
 

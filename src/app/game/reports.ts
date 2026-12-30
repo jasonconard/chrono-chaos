@@ -29,4 +29,5 @@ export const REPORT: Readonly<Record<WeaponId, Noise>> = {
   ...{ launcher: loud("thunk"), rocket: loud("rocket"), mine: quiet("clack") },
   ...{ molotov: blow, knuckles: blow, extinguisher: blow },
   ...{ beam: loud("ray"), ricochet: quiet("spit") },
+  ...{ mic: quiet("tap"), plush: quiet("plop") },
 };

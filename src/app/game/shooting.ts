@@ -87,7 +87,15 @@ import { escortNews } from "./escort-tale";
 import { heistNews } from "./heist-tale";
 import { perilOf } from "./peril";
 import { crushedBy, springNews, trapAlert } from "./surprise-tale";
+import { Chimes } from "./chimes";
+import { Claws } from "./claws";
+import { Judge } from "./judge";
+import { ScoreView } from "../render/score-view";
+import { PrizesView } from "../render/prizes-view";
+import { KettleShow } from "./kettle-show";
 import { REPORT } from "./reports";
+import { LARSEN } from "../sim/larsen";
+import { LarsenView } from "../render/larsen-view";
 import type { ShotHit, World, WorldEvent } from "../sim/world";
 import type { HitMark, Hurt, Notice, Part } from "./hud-state";
 import { KillFeed, plain } from "./kill-feed";
@@ -160,8 +168,7 @@ const TUNES: Partial<Record<Room["id"], string>> = {
   alley: "assets/music/alley.mp3",
   planet: "assets/music/planet.mp3",
   manor: "assets/music/manor.mp3",
-  // (provisoire : la musique de la tour)
-  karaoke: "assets/music/tower.mp3",
+  karaoke: "assets/music/karaoke.mp3",
 };
 const QUIET = 0.45;
 
@@ -204,6 +211,7 @@ export class Shooting {
   private readonly acid: AcidView | null;
   private readonly groans = new GroanPace();
   private readonly beams = new BeamsView();
+  private readonly larsens = new LarsenView();
   private readonly bombs: BombsView;
   private readonly arc = new ArcView();
   private readonly path = createPath();
@@ -217,6 +225,15 @@ export class Shooting {
   private readonly doors: readonly DoorsView[];
   /** Nuls dans une arène sans piège, ou sans fenêtre hantée */
   private readonly trap: TrapView | null;
+  private readonly monster: KettleShow | null;
+  /** La porte de la supérette */
+  private readonly chimes: Chimes | null;
+  /** Les pinces à peluches, et ce qui en saute */
+  private readonly claws: Claws | null;
+  private prizes: PrizesView | null = null;
+  /** L'écran du karaoké, qui note les tirs */
+  private readonly judge: Judge | null;
+  private readonly score: ScoreView | null;
   private readonly beast: BeastView | null;
   /** Le sablier ou les zones ; nul dans les autres modes */
   private readonly quest: QuestView | null;
@@ -290,6 +307,32 @@ export class Shooting {
         : [];
     });
     this.trap = world.trap && new TrapView(world.trap, made);
+    this.chimes =
+      world.room.id === "karaoke"
+        ? new Chimes((at) =>
+            this.air?.play({ name: "chime", ...this.heard(at) }),
+          )
+        : null;
+    this.claws =
+      world.room.id === "karaoke"
+        ? new Claws((from) => {
+            this.prizes?.burst(from, from.nx, from.nz, from.floor);
+            this.at(from, "squeak", 1.3);
+          })
+        : null;
+    const sings = world.room.id === "karaoke";
+    this.judge = sings ? new Judge(Math.random) : null;
+    this.score = sings ? new ScoreView() : null;
+    this.monster =
+      world.kettle &&
+      new KettleShow(world, {
+        alert: (text, lasts) =>
+          this.notices.show({ id: ++this.count, text }, lasts),
+        say: (text) => this.say(text),
+        // (de l'autre bout de l'avenue aussi)
+        hear: (at, name) => this.at(at, name, 1.8, 40),
+        jolt: () => this.haptics.play("land"),
+      });
     const haunted = world.panes.some(({ haunt }) => haunt);
     this.beast = haunted ? new BeastView(made) : null;
     for (const view of [...this.doors, this.trap, this.beast]) {
@@ -371,6 +414,13 @@ export class Shooting {
     );
     stage.scene.add(this.effects.root, targets.root, this.pickups.root);
     stage.scene.add(this.bombs.root, this.arc.root, arsenal.racks.root);
+    if (this.claws) {
+      this.prizes = new PrizesView((name) => arsenal.part(name), Math.random);
+      stage.scene.add(this.prizes.root);
+    }
+    if (this.score) {
+      stage.scene.add(this.score.mesh);
+    }
     this.pebbles = new PebblesView(world.arrows);
     this.plasma = new PlasmaView(world.arrows);
     this.acid = world.siege && new AcidView(world.siege.spits);
@@ -379,7 +429,7 @@ export class Shooting {
     if (this.murk) {
       stage.scene.add(this.murk.mesh);
     }
-    stage.scene.add(this.plasma.mesh, this.beams.mesh);
+    stage.scene.add(this.plasma.mesh, this.beams.mesh, this.larsens.mesh);
     if (this.acid) {
       stage.scene.add(this.acid.mesh);
     }
@@ -449,6 +499,8 @@ export class Shooting {
         return this.lustre("chain");
       case "crash":
         return this.lustre("crash");
+      case "growl":
+        return this.monster?.growl(event.by);
       case "spring":
         return this.spring(event.by);
       case "free":
@@ -492,6 +544,8 @@ export class Shooting {
         return this.boom(event);
       case "ignite":
         return this.at(this.world.fires[event.at]!, "flame", 1.4);
+      case "larsen":
+        return this.larsen(event.by);
       case "cloud":
         return this.at(this.world.clouds[event.at]!, "fizz", 1.2);
       case "mine":
@@ -588,6 +642,12 @@ export class Shooting {
     this.doors.forEach((view) => view.update());
     this.trap?.update(dt);
     this.beast?.update(dt);
+    this.monster?.update();
+    this.chimes?.update(dt, this.world.fighters);
+    this.claws?.update(dt);
+    this.prizes?.update(dt);
+    this.judge?.update(dt);
+    this.score?.update(dt);
     this.wind(dt);
     this.thunder(dt);
     this.notices.update(dt);
@@ -620,6 +680,7 @@ export class Shooting {
     this.whizRest = Math.max(0, this.whizRest - dt);
     this.effects.update(dt);
     this.beams.update(dt);
+    this.larsens.update(dt);
     this.gore?.update(dt);
     const { mode } = me.body.stance;
     if (mode !== this.stance) {
@@ -930,6 +991,18 @@ export class Shooting {
     }
   }
 
+  /** Le larsen part en avant : on le voit passer, et ceux de devant le sentent */
+  private larsen(by: Fighter): void {
+    const { me } = this.world;
+    const { x, z, yaw } = by.body;
+    this.from(by, "larsen", 1.2, 30);
+    this.larsens.start(x, eyeOf(by.body, this.spot).y - 0.2, z, yaw);
+    const near = Math.hypot(me.body.x - x, me.body.z - z) < LARSEN.reach;
+    if (by === me || near) {
+      this.haptics.play("land");
+    }
+  }
+
   private shot({ by, hit, down }: Of<"shot">): void {
     const { me } = this.world;
     const mine = by === me;
@@ -937,7 +1010,8 @@ export class Shooting {
     const { melee, trap } = by.weapon.def;
     const heavy = melee && by.weapon.power > HEAVY;
     const { sound: usual, flash } = REPORT[by.weapon.def.id];
-    const sound = heavy ? "swoop" : usual;
+    const howls = by.weapon.def.larsen;
+    const sound = heavy && !howls ? "swoop" : usual;
     const lens = lensOf(this.world, by);
     if (lens) {
       this.snipe(lens, mine, sound, hit);
@@ -960,6 +1034,11 @@ export class Shooting {
     if (mine && !hit?.fighter) {
       // (un motif remplace le précédent : un seul par tir)
       this.haptics.play(down ? "down" : good ? "hit" : "shot");
+    }
+    const note = this.judge?.mark(by.body, good);
+    if (note) {
+      this.score?.show(note);
+      this.at({ x: -10.1, z: 5.5 }, "tick", note >= 90 ? 1 : 0.5);
     }
     const { linger, range } = by.weapon.def;
     if (!melee && !trap) {
@@ -999,6 +1078,7 @@ export class Shooting {
     }
     this.land(hit, down, mine, !melee && !sticks(by.weapon.def));
     this.reactions?.hit(lens ?? eyeOf(by.body, { x: 0, y: 0, z: 0 }), hit);
+    this.claws?.hit(hit);
     if (!hit.target && mine && hit.fighter && !good) {
       this.haptics.play("shot");
     }
@@ -1090,7 +1170,7 @@ export class Shooting {
   private loose({ by, arrow }: Of<"loose">): void {
     const view = this.troupe.of(by);
     const pebble = arrow.def === SLING;
-    const bomb = areaOf(arrow.def) > 0;
+    const bomb = areaOf(arrow.def) > 0 || arrow.def.id === "plush";
     const { sound, flash } = REPORT[arrow.def.id];
     const gun = !!arrow.def.flight;
     const name = gun ? sound : bomb ? "whoosh" : pebble ? "snap" : "loose";
@@ -1122,6 +1202,8 @@ export class Shooting {
     if (isPlasma(arrow.def)) {
       this.effects.splat(this.spot.set(x, y, z), PLASMA);
       this.at({ x, z }, "bubble");
+    } else if (arrow.def.id === "plush") {
+      this.at({ x, z }, "squeak");
     } else {
       this.at({ x, z }, "bounce");
     }
@@ -1139,6 +1221,9 @@ export class Shooting {
       const { volume, pan } = this.heard(hit);
       this.effects.blast(hit.x, hit.y, hit.z);
       this.sounds.play("blast", Math.min(1, volume * 1.6), pan);
+    } else if (arrow.def.id === "plush") {
+      this.at(hit, "squeak", 1.2);
+      this.effects.puff(hit.x, hit.y, hit.z);
     } else if (hit.block && !arrow.def.fire) {
       const { volume, pan } = this.heard(hit);
       this.sounds.play(arrow.def === BOW ? "stick" : "clack", volume, pan);
@@ -1149,6 +1234,7 @@ export class Shooting {
     }
     this.land(hit, down, mine);
     this.reactions?.hit(null, hit);
+    this.claws?.hit(hit);
     if (blast) {
       this.extras?.blast(hit);
     } else {
@@ -1727,6 +1813,8 @@ export class Shooting {
       actor?.stand();
     }
     this.beams.clear();
+    this.larsens.clear();
+    this.prizes?.clear();
     // (celle qui vient de toucher ne se voit plus que dans le ralenti)
     this.flights(1);
     this.sounds.play(REPORT[def.id].sound);
