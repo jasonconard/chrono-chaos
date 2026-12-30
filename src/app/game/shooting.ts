@@ -88,8 +88,8 @@ import { heistNews } from "./heist-tale";
 import { perilOf } from "./peril";
 import { crushedBy, springNews, trapAlert } from "./surprise-tale";
 import { Chimes } from "./chimes";
-import { Claws } from "./claws";
 import { Judge } from "./judge";
+import { Toys } from "./toys";
 import { ScoreView } from "../render/score-view";
 import { PrizesView } from "../render/prizes-view";
 import { KettleShow } from "./kettle-show";
@@ -228,8 +228,8 @@ export class Shooting {
   private readonly monster: KettleShow | null;
   /** La porte de la supérette */
   private readonly chimes: Chimes | null;
-  /** Les pinces à peluches, et ce qui en saute */
-  private readonly claws: Claws | null;
+  /** Ce qui répond aux balles, et les peluches qui sautent des pinces */
+  private readonly toys: Toys | null;
   private prizes: PrizesView | null = null;
   /** L'écran du karaoké, qui note les tirs */
   private readonly judge: Judge | null;
@@ -313,14 +313,13 @@ export class Shooting {
             this.air?.play({ name: "chime", ...this.heard(at) }),
           )
         : null;
-    this.claws =
-      world.room.id === "karaoke"
-        ? new Claws((from) => {
-            this.prizes?.burst(from, from.nx, from.nz, from.floor);
-            this.at(from, "squeak", 1.3);
-          })
-        : null;
     const sings = world.room.id === "karaoke";
+    this.toys = sings
+      ? new Toys(
+          (from) => this.prizes?.burst(from, from.nx, from.nz, from.floor),
+          (at, sound) => this.at(at, sound, 1.3),
+        )
+      : null;
     this.judge = sings ? new Judge(Math.random) : null;
     this.score = sings ? new ScoreView() : null;
     this.monster =
@@ -414,7 +413,7 @@ export class Shooting {
     );
     stage.scene.add(this.effects.root, targets.root, this.pickups.root);
     stage.scene.add(this.bombs.root, this.arc.root, arsenal.racks.root);
-    if (this.claws) {
+    if (this.toys) {
       this.prizes = new PrizesView((name) => arsenal.part(name), Math.random);
       stage.scene.add(this.prizes.root);
     }
@@ -644,7 +643,7 @@ export class Shooting {
     this.beast?.update(dt);
     this.monster?.update();
     this.chimes?.update(dt, this.world.fighters);
-    this.claws?.update(dt);
+    this.toys?.update(dt);
     this.prizes?.update(dt);
     this.judge?.update(dt);
     this.score?.update(dt);
@@ -1078,7 +1077,7 @@ export class Shooting {
     }
     this.land(hit, down, mine, !melee && !sticks(by.weapon.def));
     this.reactions?.hit(lens ?? eyeOf(by.body, { x: 0, y: 0, z: 0 }), hit);
-    this.claws?.hit(hit);
+    this.toys?.hit(hit);
     if (!hit.target && mine && hit.fighter && !good) {
       this.haptics.play("shot");
     }
@@ -1234,7 +1233,7 @@ export class Shooting {
     }
     this.land(hit, down, mine);
     this.reactions?.hit(null, hit);
-    this.claws?.hit(hit);
+    this.toys?.hit(hit);
     if (blast) {
       this.extras?.blast(hit);
     } else {

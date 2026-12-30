@@ -36,7 +36,7 @@ describe("la page des réglages", () => {
     expect(links.map((a) => a.textContent!.trim())).toEqual(
       MAP_IDS.map((id) => MAPS[id].name),
     );
-    expect(links.at(-1)!.getAttribute("href")).toBe("/jeu?balade=manor");
+    expect(links.at(-1)!.getAttribute("href")).toBe("/jeu?balade=karaoke");
   });
 
   it("ne propose de tout débloquer qu'avec « Debug »", async () => {

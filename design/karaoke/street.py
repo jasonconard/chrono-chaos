@@ -237,6 +237,14 @@ def sides(E,g,q,south):
         for y in(4.4,7.6,10.4): window(g,q,x,y,-14.02,1.3,1.1,True)
     side(g,'graff1',-11.6,-9.8,.9,1.75,14.48,-1,.12); side(g,'graff2',-12,-10.2,.8,1.65,-22.98,1,.12)
     for z in(-20.5,-17,): [side(g,q.choice(('f1','f2','f3')),z-.65,z+.65,y,y+1.1,27.98,-1,.8) for y in(4.4,7.6,10.4)]
+    # les murs aveugles des cours et des passages : une vieille reclame, des affiches, un rideau baisse
+    g.box((12,4.45,-18.1),(12.06,6.4,-14.5),'iron'); side(g,'e1' if south else 'e2',-18.0,-14.6,4.55,6.3,12.075,1,.55)
+    for z,n in((-17.7,'concert'),(-16.95,'fete'),(-15.2,'silence' if south else 'chat')): side(g,n,z-.31,z+.31,1.2,2.05,12.015,1,.25)
+    for x,n in((15.5,'perdu'),(16.3,'concert' if south else 'regle'),(17.9,'fete')): face(g,n,x-.31,x+.31,1.15,2.0,-14.02,.25,True)
+    face(g,'rideau',23.4,25.6,0,2.2,-14.02,.12,True); frame(g,23.4,25.6,0,2.2,-14.0,'iron',.08,-.07,False)
+    for z,n in((-16.6,'tarif' if south else 'concert'),(-15.8,'fete'),(-12.6,'regle')): side(g,n,z-.31,z+.31,1.35,2.2,-20.515,-1,.25)
+    g.box((-20.58,2.75,-14.95),(-20.5,3.45,-12.75),'black'); side(g,'neonchant' if south else 'neonjeu',-14.9,-12.8,2.8,3.4,-20.592,-1,1.1)
+    for z,n in((-15.4,'perdu'),(-14.6,'chat')): side(g,n,z-.31,z+.31,1.2,2.05,-22.985,1,.25)
     # les passages : gaines et affiches
     for y in(3.0,): g.bar((-3.9,y,-17),(-3.9,y,-6),.12,'duct',6)
     side(g,'regle',-7.6,-7.0,1.1,1.95,-3.985,1,.2); side(g,'menu',-7.0,-6.4,1.1,1.95,-1.015,-1,.25)

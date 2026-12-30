@@ -17,7 +17,7 @@ import { loadSettings, saveSettings } from "../../game/settings";
 import { OnlineService } from "../../net/online.service";
 import { DEFAULT_SET, WEAPONS } from "../../sim/armory";
 import { CASTS } from "../../sim/cast";
-import { MAP_IDS } from "../../sim/maps";
+import { DRAFTS, MAP_IDS } from "../../sim/maps";
 import { ArcadeComponent } from "./arcade.component";
 
 describe("les étapes d'une partie", () => {
@@ -281,13 +281,13 @@ describe("les étapes d'une partie", () => {
   });
 
   it("ne propose les cartes en chantier qu'avec les réglages Debug", async () => {
-    const drafts = async () => {
+    const maps = async () => {
       const { page } = await show("carte");
-      return page.textContent!.includes("Karaoké-chō");
+      return page.querySelectorAll(".maps button").length - 2;
     };
-    expect(await drafts()).toBe(false);
+    expect(await maps()).toBe(MAP_IDS.length);
     saveSettings({ ...loadSettings(), debug: true });
-    expect(await drafts()).toBe(true);
+    expect(await maps()).toBe(MAP_IDS.length + DRAFTS.length);
   });
 
   it("passe à la suite quand on a choisi le mode, puis la carte", async () => {

@@ -2,6 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { DEFAULTS, Settings } from "../game/settings";
 import { allowGyro, wakeGyro } from "../shared/gyro-access";
+import { MAP_IDS } from "../sim/maps";
 import { SettingsPanelComponent } from "./settings-panel.component";
 
 describe("le panneau des réglages", () => {
@@ -70,7 +71,7 @@ describe("le panneau des réglages", () => {
       return page.querySelectorAll('[aria-label="Visite en VR"] a').length;
     };
     expect(await visit(false)).toBe(0);
-    expect(await visit(true)).toBe(6);
+    expect(await visit(true)).toBe(MAP_IDS.length);
   });
 
   it("dit « Non » au premier cran", async () => {

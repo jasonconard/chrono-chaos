@@ -120,8 +120,8 @@ describe("le choix de l'univers", () => {
     expect(on!.textContent!.trim()).toBe("Figurants");
     expect(names()).toContain("Poule blanche");
     expect(names()).toContain("Lucienne");
-    // (l'univers, puis six bêtes et quarante et une personnes)
-    expect(names()).toHaveLength(1 + 6 + 41);
+    // (l'univers, puis six bêtes et trente-neuf personnes)
+    expect(names()).toHaveLength(1 + 6 + 39);
   });
 
   it("montre les habillages de la salle choisie, puis ceux d'un autre univers", async () => {
