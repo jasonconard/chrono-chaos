@@ -13,6 +13,10 @@ export interface Decor {
   readonly root: Object3D;
   /** Ce que le jeu fait bouger lui-même, s'il a son modèle ici, en mètres */
   readonly parts?: Partial<Record<DecorPart, Mesh>>;
+  /** Les faux plats que jette une vitrine */
+  readonly dishes?: readonly Mesh[];
+  /** Une balle a touché ce que le décor anime lui-même */
+  tickle?(): void;
   onNoise: ((name: DecorNoise, x: number, z: number) => void) | null;
   update(dt: number, world: World, eye: Object3D): void;
 }

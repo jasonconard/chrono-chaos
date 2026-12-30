@@ -236,6 +236,7 @@ export class Shooting {
   /** Ce qui répond aux balles, et les peluches qui sautent des pinces */
   private readonly toys: Toys | null;
   private prizes: PrizesView | null = null;
+  private dishes: PrizesView | null = null;
   /** L'écran du karaoké, qui note les tirs */
   private readonly judge: Judge | null;
   private readonly score: ScoreView | null;
@@ -326,8 +327,16 @@ export class Shooting {
     }
     this.toys = sings
       ? new Toys(
-          (from) => this.prizes?.burst(from, from.nx, from.nz, from.floor),
-          (at, sound) => this.at(at, sound, 1.3),
+          (from, what) =>
+            (what === "dishes" ? this.dishes : this.prizes)?.burst(
+              ...([from, from.nx, from.nz, from.floor] as const),
+            ),
+          (at, sound, kind) => {
+            this.at(at, sound, 1.3);
+            if (kind === "chat-bonheur") {
+              decor?.tickle?.();
+            }
+          },
         )
       : null;
     this.judge = sings ? new Judge(Math.random) : null;
@@ -426,6 +435,15 @@ export class Shooting {
     if (this.toys) {
       this.prizes = new PrizesView((name) => arsenal.part(name), Math.random);
       stage.scene.add(this.prizes.root);
+      const plates = decor?.dishes;
+      if (plates) {
+        this.dishes = new PrizesView(
+          (name) => plates[Number(name)]!.clone(),
+          Math.random,
+          plates.map((_, i) => String(i)),
+        );
+        stage.scene.add(this.dishes.root);
+      }
     }
     if (this.score) {
       stage.scene.add(this.score.mesh);
@@ -657,6 +675,7 @@ export class Shooting {
     this.slides?.update();
     this.toys?.update(dt);
     this.prizes?.update(dt);
+    this.dishes?.update(dt);
     this.judge?.update(dt);
     this.score?.update(dt);
     this.wind(dt);
@@ -1826,6 +1845,7 @@ export class Shooting {
     this.beams.clear();
     this.larsens.clear();
     this.prizes?.clear();
+    this.dishes?.clear();
     // (celle qui vient de toucher ne se voit plus que dans le ralenti)
     this.flights(1);
     this.sounds.play(REPORT[def.id].sound);

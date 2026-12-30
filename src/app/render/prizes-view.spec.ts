@@ -45,4 +45,18 @@ describe("les lots qui sautent de la pince", () => {
     }
     expect(made).toHaveLength(12);
   });
+
+  it("respecte la taille d'un modèle compressé", () => {
+    const view = new PrizesView(
+      () => {
+        const mesh = new Mesh();
+        mesh.scale.setScalar(1 / 512);
+        return mesh;
+      },
+      () => 0.5,
+    );
+    view.burst({ x: 0, y: 1, z: 0 }, 0, 1, 0);
+    view.update(1 / 60);
+    expect(view.root.children[0]!.scale.x).toBeLessThan(2 / 512);
+  });
 });

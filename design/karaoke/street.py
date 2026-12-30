@@ -1,5 +1,6 @@
 """L'avenue, les ruelles, les cours et les facades de Karaoke-cho. Tout se dessine comme au nord de l'avenue ; le sud est le meme terrain, retourne d'un demi-tour."""
 import math,random
+import atlas
 from kit import piece,put,fit
 pi=math.pi
 U,VV,RF=3.4,6.8,10.2
@@ -71,6 +72,71 @@ def patrol(g):
     g.box((-2.2,.28,-.88),(2.2,.62,.88),'black'); g.box((-2.2,.62,-.88),(2.2,.86,.88),'white'); g.box((-1.25,.86,-.8),(1.1,1.42,.8),'glass'); g.box((-1.1,1.42,-.76),(.95,1.48,.76),'white')
     for s in(1,-1): face(g,'ronde',-.75,.75,.32,.8,s*.892,.5,s<0)
     with g.on(glow=1.5): g.box((-.2,1.48,-.6),(.05,1.62,.6),'neonr'); [g.box((x-.02,.6,z-.18),(x+.02,.76,z+.18),m) for x,m in((2.2,'lit'),(-2.2,'neonr')) for z in(-.62,.62)]
+# ---- devant les boutiques. n : la variante, dans l'ordre ou karaoke.ts les pose
+CLOTHS=set(); FREE={}   # (les tissus partent dans un maillage a part, que le vent anime : FREE dit la liberte de chaque sommet)
+def drape(g,name,a,b,rows,tall,ds,glow=.55):
+    """un tissu tenu par le haut, de a vers b, vu des deux cotes ; ds : l'ecart entre ses deux faces"""
+    x,y,w,h=atlas.SIGNS[name]; e=.3
+    with g.on(glow=glow):
+        for s in(1,-1):
+            p,q_=(a,b) if s>0 else (b,a)
+            for j in range(rows):
+                u0,u1=j/rows,(j+1)/rows; n=len(g.v); at=lambda c,u:(c[0]+s*ds[0],c[1]-tall*u,c[2]+s*ds[1])
+                g.face([at(p,u1),at(q_,u1),at(q_,u0),at(p,u0)],[((x+i)/1024,1-(y+v)/atlas.HIGH) for i,v in((e,e+(h-2*e)*u1),(w-e,e+(h-2*e)*u1),(w-e,e+(h-2*e)*u0),(e,e+(h-2*e)*u0))])
+                CLOTHS.add(g.f[-1]); FREE.update({n:u1,n+1:u1,n+2:u0,n+3:u0})
+@piece('menu','Menu lumineux sur pied','rue',True)
+def lightbox(g,w,h,d,n=0):
+    """il se lit en marchant le long du trottoir : une image de chaque cote"""
+    m=('red','purple','blue')[n]; g.box((-w/2,0,-d/2+.04),(w/2,.09,d/2-.04),'iron'); g.box((-.07,.09,-.2),(.07,.32,.2),'iron'); g.box((-w/2+.1,.3,-d/2),(w/2-.1,h,d/2),m)
+    for s in(1,-1): side(g,'menu%d'%(n+1),-d/2+.09,d/2-.09,.38,h-.09,s*(w/2-.092),s,1.05)
+    with g.on(glow=1.5):   # les ampoules, tout autour
+        P=[(-d/2+.045+(d-.09)*i/6,y) for i in range(7) for y in(.34,h-.045)]+[(z,.34+(h-.385)*j/10) for j in range(1,10) for z in(-d/2+.045,d/2-.045)]
+        for i,(z,y) in enumerate(P):
+            for s in(1,-1): x=s*(w/2-.1); g.box((min(x,x+s*.035),y-.02,z-.02),(max(x,x+s*.035),y+.02,z+.02),('lit','neony')[i%2],'W' if s>0 else 'E')
+@piece('totem','Colonne des étages','rue',True)
+def floors(g,w,h,d,n=0): g.box((-w/2,0,-d/2),(w/2,.12,d/2),'iron'); g.box((-w/2+.02,.12,-d/2+.02),(w/2-.02,h,d/2-.02),'black'); face(g,'totem%d'%(1+n),-w/2+.04,w/2-.04,.3,h-.05,d/2-.012,1.0); [side(g,'totem%d'%(1+n),-d/2+.04,d/2-.04,.3,h-.05,s*(w/2-.012),s,1.0) for s in(1,-1)]
+@piece('chevalet','Chevalet du jour','rue',True)
+def easel(g,w,h,d,n=0):
+    for s in(1,-1):   # deux ardoises appuyees l'une sur l'autre
+        x0,x1=s*w/2,s*.03; Q=[(x0,0,s*d/2),(x0,0,-s*d/2),(x1,h,-s*d/2),(x1,h,s*d/2)]; g.quad(*Q,'wood'); g.quad(*Q[::-1],'wood'); o=.012*s; L=lambda u,v:(x0+(x1-x0)*v+o,h*v+.004,s*d/2-s*d*u); g.sign(L(.08,.12),L(.92,.12),L(.92,.95),L(.08,.95),'ardoise%d'%(1+n))
+    g.box((-.05,h-.03,-d/2),(.05,h,d/2),'wood')
+@piece('nobori','Bannière de boutique','rue',True)
+def flag(g,w,h,d,n=0):
+    z=d/2-.17; g.box((-w/2,0,z-.17),(w/2,.24,z+.17),'concrete2'); g.box((-w/2+.03,.24,z-.14),(w/2-.03,.3,z+.14),'black'); g.bar((0,.3,z),(0,h,z),.022,'white'); g.bar((0,h-.06,z+.03),(0,h-.06,-d/2+.02),.014,'white')
+    drape(g,'nobori%d'%(1+n),(0,h-.07,z-.03),(0,h-.07,-d/2+.03),8,2.1,(.006,0))
+@piece('lampadaire','Lampadaire à fanions','rue',True)
+def lamppost(g,w,h,d):
+    g.lathe((0,0,0),[(w/2,0),(w/2,.5),(.1,.6),(.075,.75),(.06,h-.95)],'iron',8); g.lathe((0,.55,0),[(.125,0),(.125,.05)],'gold',8,caps=(0,1))
+    with g.on(glow=1.5): g.lathe((0,h-.95,0),[(.13,0),(.13,.85)],'neonw',8)
+    g.lathe((0,h-.1,0),[(.16,0),(.16,.06),(.05,.1)],'iron',8); g.lathe((0,h-1.0,0),[(.16,0),(.16,.05)],'iron',8); g.bar((0,h-1.12,-.86),(0,h-1.12,.86),.02,'iron')
+    drape(g,'fanion1',(0,h-1.14,.82),(0,h-1.14,.12),4,1.35,(.006,0),.65); drape(g,'fanion2',(0,h-1.14,-.12),(0,h-1.14,-.82),4,1.35,(.006,0),.65)
+@piece('vitrine','Vitrine de faux plats','rue',True)
+def dishes(g,w,h,d):
+    g.box((-w/2,0,-d/2),(w/2,.3,d/2),'woodr'); g.box((-w/2,.3,-d/2),(w/2,h,-d/2+.05),'cream'); [g.box((x-.025,.3,-d/2),(x+.025,h,d/2),'woodr') for x in(-w/2+.025,w/2-.025)]; g.box((-w/2,h-.05,-d/2),(w/2,h,d/2),'woodr')
+    with g.on(glow=.75):
+        g.box((-w/2+.05,.62,-d/2+.05),(w/2-.05,.645,d/2-.09),'white')
+        for j,y in enumerate((.3,.645)):
+            for i in range(5):
+                with g.move(-w/2+.21+i*(w-.42)/4,y,.0+.03*(i%2),0,.95): plate(g,(i*3+j)%4)
+    with g.on(glow=1.4): g.box((-w/2+.06,h-.075,d/2-.08),(w/2-.06,h-.05,d/2-.04),'lit')
+def plate(g,k):
+    """un faux plat, pose a l'origine"""
+    if k==0: g.box((-.12,0,-.07),(.12,.025,.07),'wood'); [(g.box((x-.045,.025,-.045),(x+.045,.065,.045),'white'),g.box((x-.05,.065,-.05),(x+.05,.09,.05),m)) for x,m in((-.06,'orange'),(.06,'red'))]
+    elif k==1: g.slab([(-.1,0,.045),(.1,0,.045),(0,.19,.045)],.09,'white'); g.box((-.045,0,-.05),(.045,.08,.052),'black')
+    elif k==2: g.lathe((0,0,0),[(.06,0),(.125,.09)],'red',9,cap='orange'); g.box((-.05,.088,-.05),(.0,.1,.0),'white'); g.box((.02,.088,-.02),(.07,.1,.05),'green'); g.box((-.02,.085,.0),(.04,.16,.012),'black')
+    else: [g.ball((x,.055+.085*i,0),.05,m,7,5) for i,(x,m) in enumerate(((0,'green'),(0,'white'),(0,'pink')))]; g.bar((0,.0,0),(0,.34,0),.009,'wood')
+@piece('chat-bonheur','Chat porte-bonheur géant','rue',True)
+def lucky(g,w,h,d):
+    g.box((-w/2,0,-d/2),(w/2,.24,d/2),'red'); g.box((-w/2+.04,.24,-d/2+.04),(w/2-.04,.28,d/2-.04),'gold')
+    with g.on(glow=.3):
+        g.lathe((0,.28,-.03),[(.36,0),(.42,.2),(.38,.55),(.3,.8)],'foam',10); [g.ball((x,.36,.24),.14,'foam',7,5,.7) for x in(-.2,.2)]
+        g.lathe((0,1.05,-.03),[(.32,0),(.325,.07)],'red',10,caps=(0,0)); g.ball((0,1.05,.3),.07,'gold',7,5); H=[(.2,0),(.36,.08),(.4,.25),(.36,.44),(.2,.54)]; g.lathe((0,1.12,-.02),H,'foam',10); face(g,'maneki',-.27,.27,1.2,1.6,.372,.55)
+        for s in(1,-1):
+            T=[(s*.34,1.5,.02),(s*.12,1.64,.02),(s*.27,h,.02)]; T=T if s<0 else T[::-1]; g.slab(T,.1,'foam'); K=[tuple(sum(p[i] for p in T)/3+(q_[i]-sum(p[i] for p in T)/3)*.55+(.006 if i==2 else 0) for i in range(3)) for q_ in T]; g.fan(K,'pink')
+        g.lathe((.37,.55,.14),[(.09,0),(.1,.2),(.1,.32)],'foam',7); face(g,'koban',-.13,.17,.42,.92,.4,.7); g.box((-.14,.41,.33),(.18,.93,.396),'gold')
+def paw(g):
+    """la patte qui salue : son epaule a l'origine (render/lucky-cat.ts)"""
+    g.lathe((0,-.08,0),[(.09,0),(.1,.12),(.1,.55)],'foam',8); g.ball((0,.55,.02),.135,'foam',8,6); [g.box((x-.02,.55,.13),(x+.02,.6,.158),'pink') for x in(-.05,0,.05)]
 @piece('bac','Bac à plantes','rue',True)
 def planter(g,w,h,d):
     g.box((-w/2,0,-d/2),(w/2,.5,d/2),'tilec'); g.box((-w/2+.07,.5,-d/2+.07),(w/2-.07,.51,d/2-.07),'soil','B'); q=random.Random(4)
@@ -172,10 +238,12 @@ def build(E):
     g=E['g']; D=E['DATA']; q=random.Random(8); clear=E['clear']; thing=E['thing']
     # ---- les objets, un modele par bloc
     pairs={(round(b['min'][0]+1,2),b['min'][2]):b for b in D['things'] if b['kind']=='cabine'}; NAME=dict(monstre='pieuvre')
+    VARY=dict(menu=0,totem=0,chevalet=0,nobori=0)
     for b in D['things']:
         if b['kind']=='cabine': continue
         lo,hi=b['min'],b['max']; id=NAME.get(b['kind'],b['kind']); w,h,d=hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2]
         if b['kind']=='taxi': put(g,'taxi',(lo[0]+hi[0])/2,lo[1],(lo[2]+hi[2])/2,180 if (lo[2]+hi[2])<0 else 0,w=w,h=h,d=d); continue   # (on roule a gauche)
+        if id in('menu','totem','chevalet','nobori'): VARY[id]+=1; k=VARY[id]-1; fit(g,id,lo,hi,turn=180 if b['south'] else 0,n=dict(menu=(0,1,2),totem=(0,1,2,3),chevalet=(0,1),nobori=(0,2,5,3,1,4))[id][k]); continue
         fit(g,id,lo,hi,turn=0 if id=='canape-cuir' and hi[2]<9 else 180 if b['south'] else 0)   # (deux canapes face a face)
     # ---- les enseignes
     for b in D['boards']:

@@ -24,7 +24,8 @@ WANT=dict(jeux=L_,ramen=(330,72),hotel=L_,superette=(480,46),tako=(270,74),cafe=
     # (dedans)
     capsule=(72,52),pinces=(96,72),pinceo=(96,40),borne1=(60,48),borne2=(60,48),borne3=(60,48),borne4=(60,48),flanc=(40,80),pas=(64,64),rythme=(96,96),peau=(48,48),lots=(96,40),consigne=(48,64),mangas=(96,72),bouteilles=(128,64),bento=(96,48),boissons=(96,80),caisse=(64,28),
     tarif=(80,96),paroles=(128,72),paroles2=(128,72),reglement=(96,80),menusushi=(128,48),menuramen=(128,48),neonbar=(128,40),neonjeu=(144,40),neonchant=(144,40),sortie=(48,20),bain=(112,56),micro=(64,64),carte=(48,32),toilettes=(48,28),etages=(48,96),etages2=(48,96),etages3=(48,96),etages4=(48,96),promo=(96,32),
-    cordon=(160,12),craie=(64,64),indice1=(20,20),indice2=(20,20),indice3=(20,20),ronde=(64,20),devise=(128,36),blason=(48,48),grade=(48,16),daruma=(24,22),pan1=(32,100),pan2=(32,100),pan3=(32,100),pan4=(32,100))
+    cordon=(160,12),craie=(64,64),indice1=(20,20),indice2=(20,20),indice3=(20,20),ronde=(64,20),devise=(128,36),blason=(48,48),grade=(48,16),daruma=(24,22),pan1=(32,100),pan2=(32,100),pan3=(32,100),pan4=(32,100),
+    menu1=(72,132),menu2=(72,132),menu3=(72,132),ardoise1=(48,68),ardoise2=(48,68),totem1=(38,150),totem2=(38,150),totem3=(38,150),totem4=(38,150),nobori1=(36,128),nobori2=(36,128),nobori3=(36,128),nobori4=(36,128),nobori5=(36,128),nobori6=(36,128),fanion1=(42,88),fanion2=(42,88),maneki=(56,42),koban=(24,40))
 SIGNS=fitted(WANT,386,1024,BOTTOM-2)
 if __name__=='__main__':
     from PIL import Image,ImageDraw,ImageFilter,ImageFont
@@ -206,6 +207,25 @@ if __name__=='__main__':
     fill('micro','#2a1038',.08); ell('micro',22,6,42,26,'#c8d0da'); [rec('micro',22,b_,42,b_,'#7a8290') for b_ in range(8,26,3)]; d.polygon([(SIGNS['micro'][0]+a_,SIGNS['micro'][1]+b_) for a_,b_ in((26,26),(38,26),(35,58),(29,58))],fill=h('#ff6ac8')); fill('carte','#f8f0e0'); text('carte','準備中',7,14,'#8a2a2a','go'); fill('toilettes','#ffffff'); text('toilettes','お手洗',7,14,'#2f5fb0','go')
     for n,rows,bg,ink in(('etages',('3 踊る','2 遊ぶ','1 掴む'),'#24184a','#ff9ad8'),('etages2',('3 休む','2 寝る','1 湯'),'#e8f4f8','#1f5a7a'),('etages3',('3 酒場','2 寿司','1 拉麺'),'#5a2418','#ffe0a0'),('etages4',('3 舞台','2 個室','1 売店'),'#2a0f38','#ffc0f0')): poster(n,bg,ink,[(t,8+k*29,17) for k,t in enumerate(rows)],ink)
     fill('promo','#e83a3a',.05); text('promo','全品 一円引き',8,15,'#fff0a0','gras')
+    # ---- devant les boutiques
+    def bowl(n,x,y,soup,tops):
+        ell(n,x-1,y-1,x+27,y+19,'#d8d4cc'); ell(n,x,y,x+26,y+17,'#ffffff'); ell(n,x+3,y+2,x+23,y+14,soup); [ell(n,x+a,y+b,x+a+r,y+b+r-1,c) for a,b,r,c in tops]
+    fill('menu1','#fff4dc',.03); rec('menu1',0,0,71,24,'#c02430'); text('menu1','本日の麺',5,15,'#fff0c0','gras')
+    S_=(('#d89038',((5,4,7,'#fff4d0'),(13,5,7,'#f0a8a0'),(9,9,5,'#3a7a3a'))),('#b03a20',((6,5,8,'#e8604a'),(14,7,6,'#fff4d0'))),('#e8d8a8',((6,4,6,'#3a7a3a'),(12,6,8,'#f8c8b8'))),('#5a3a24',((5,5,7,'#fff4d0'),(14,4,7,'#c87a4a'))),('#e0a840',((7,4,9,'#ffd84a'),(15,8,5,'#3a7a3a'))),('#c86a2a',((5,6,8,'#f0f0e8'),(13,4,8,'#e85a3a'))))
+    for k,(c,t) in enumerate(S_): x,y=(6,40)[k%2],28+k//2*30; bowl('menu1',x,y,c,t); rec('menu1',x+4,y+21,x+22,y+24,'#3a2418'); rec('menu1',x+6,y+22,x+12,y+23,'#fff4dc')
+    rec('menu1',0,117,71,131,'#c02430'); text('menu1','写真と違います',119,10,'#ffffff','fin')
+    night('menu2','p','#1c1034'); text('menu2','歌える店',8,16,**tube('p')); ell('menu2',22,30,50,58,'#c8c8d8'); [rec('menu2',22,j,50,j,'#8a8aa0') for j in range(34,58,4)]; [rec('menu2',i,30,i,58,'#8a8aa0') for i in range(26,50,5)]; d.polygon([(SIGNS['menu2'][0]+a,SIGNS['menu2'][1]+b) for a,b in((27,57),(45,57),(39,80),(33,80))],fill=h('#ff5ab4')); [text('menu2',t,y_,12,c,'gras') for t,y_,c in(('三十分 百円',86,'#ffffff'),('延長 永遠に',101,'#ffe45a'),('拍手 別料金',116,'#6ae4ff'))]
+    fill('menu3','#e4f6fc',.03); rec('menu3',0,0,71,24,'#1c5a8a'); text('menu3','仮眠できます',7,12,'#ffffff','gras'); [(rec('menu3',5,y_,66,y_+22,c),text('menu3',t,y_+5,12,'#ffffff','gras')) for t,y_,c in(('十五分 二百円',29,'#3aa8c8'),('一晩 ぎりぎり',55,'#2f78b0'),('一生 応相談',81,'#28487a'))]; text('menu3','いびき歓迎',111,12,'#1c5a8a','fin')
+    fill('ardoise1','#20282a',.1); rim('ardoise1','#9a6a42',3); text('ardoise1','本日の',8,12,'#f0f0e0','rond'); text('ardoise1','おすすめ',23,10,'#ffd86a','rond'); text('ardoise1','昨日の',38,11,'#f0a8b8','rond'); text('ardoise1','残り',51,12,'#f0a8b8','rond')
+    fill('ardoise2','#20282a',.1); rim('ardoise2','#9a6a42',3); text('ardoise2','枯れ花',8,12,'#f0f0e0','rond'); text('ardoise2','半額',23,17,'#ff8a9a','rond'); [ell('ardoise2',a,b,a+7,b+7,c) for a,b,c in((8,46,'#e8a04a'),(20,49,'#c86a8a'),(32,46,'#8a6ac8'))]; [rec('ardoise2',a,54,a,61,'#6a8a4a') for a in(11,23,35)]
+    for n,bg,rows in(('totem1','#e8328c',('踊る','遊ぶ','負ける')),('totem2','#a81e28',('飲む','回る','すする')),('totem3','#1c78a8',('組長','寝る','浸かる')),('totem4','#6a2aa0',('叫ぶ','歌う','買う'))):
+        fill(n,'#f4f4f8',.03); rec(n,0,0,37,23,bg); text(n,'ご案内',6,11,'#ffffff','gras')
+        for k,t in enumerate(rows): y_=28+k*41; rec(n,2,y_,35,y_+37,'#ffffff'); rec(n,2,y_,35,y_+15,bg); text(n,str(3-k)+'階',y_+2,11,'#ffffff','gras'); text(n,t,y_+20,13,'#1c1b26','go')
+    for n,bg,c,t in(('nobori1','#e8328c','#ffffff','もう一回'),('nobori2','#2f5fd0','#fff0a0','一発勝負'),('nobori3','#c02430','#ffe8b0','替え玉無限'),('nobori4','#1f8a5a','#ffffff','年中眠い'),('nobori5','#f0a020','#4a1c10','おにぎり祭'),('nobori6','#1c78a8','#e4fdff','空きあり')): fill(n,bg,.08); rec(n,0,0,35,5,c); rec(n,0,122,35,127,c); vert(n,t,c,'gras',9,119)
+    for n,a_,b_,c in(('fanion1','#f0409a','#ffb83a','#ffffff'),('fanion2','#2a7ae0','#5af0e0','#ffffff')):
+        x,y,w,t=SIGNS[n]; [d.rectangle((x,y+j,x+w-1,y+j),fill=mix(a_,b_,j/t)) for j in range(t)]; [ell(n,q_,70+q_%7,q_+13,83+q_%7,mix(b_,'#ffffff',.35)) for q_ in(-3,9,20,31) if 0<=q_<29]; vert(n,'カラオケ町',c,'gras',5,75)
+    fill('maneki','#f4f0e8',.03); [rec('maneki',a,b,a+c,b+1,'#1c1b26') for a,b,c in((9,15,2),(11,13,7),(18,15,2),(36,15,2),(38,13,7),(45,15,2))]; ell('maneki',4,20,13,26,'#f8b8b8'); ell('maneki',43,20,52,26,'#f8b8b8'); rec('maneki',26,18,30,20,'#e05a6a'); [rec('maneki',a,b,a+c,b,'#1c1b26') for a,b,c in((28,21,0),(28,22,0),(22,24,2),(24,25,3),(29,25,3),(32,24,2),(2,28,8),(3,32,8),(46,28,8),(45,32,8))]
+    fill('koban','#f0c040',.08); rim('koban','#a87820',2); vert('koban','千客','#7a4a10','min',4,36)
     # ---- la police, et le bureau du patron
     fill('cordon','#f0c420',.05); rec('cordon',0,0,159,0,'#1c1b26'); rec('cordon',0,11,159,11,'#1c1b26'); [text('cordon','立入禁止',1,9,'#1c1b26','go',x=8+k*80,fit=60) for k in(0,1)]
     x,y,w,t=SIGNS['craie']; [px.__setitem__((x+i,y+j),mul('#363a4a',.80+.26*N(i,j)+.10*N(i,j,6))) for i in range(w) for j in range(t)]; q=random.Random(4)

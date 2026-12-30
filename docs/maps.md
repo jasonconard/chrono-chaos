@@ -528,6 +528,8 @@ Le point va à qui a tiré. Les robots s'écartent quand elle gronde ; les plus 
 - **La porte de la supérette** joue son air à chaque passage : elle trahit tout le monde. Ses deux entrées ont des portes automatiques (`src/app/game/sliders.ts`), ouvertes avant qu'on y arrive : elles n'arrêtent ni les corps, ni les balles, ni les regards.
 - **Les pinces à peluches :** une balle dedans fait sauter les lots. On ne les garde pas.
 - **Le reste répond aussi aux balles :** les tambours font ba-dam-tss, les distributeurs et la caisse rendent la monnaie, les bornes s'affolent, les taxis et la camionnette de livraison klaxonnent (`src/app/game/toys.ts`).
+- **Le chat porte-bonheur**, devant un rideau baissé au nord-est, salue la rue de la patte. Une balle le met en joie : sa patte s'emballe trois secondes (`src/app/render/lucky-cat.ts`).
+- **La vitrine de faux plats** du restaurant : une balle dedans fait sauter onigiris, brochettes et bols en plastique sur le trottoir.
 - **L'écran de la grande salle du karaoké** note chaque tir sur 100 : un génie (天才) quand il touche quelqu'un, sans oreille (音痴) quand il se perd.
 - **Les chats** ont les mêmes griffes qu'à Bourbon Alley. Il y en a huit, dont un sur le comptoir à ramen.
 
@@ -601,6 +603,15 @@ Tout est écrit en japonais, et rien n'est sérieux.
 | 広告募集中(三年前から) | Espace publicitaire à louer (depuis trois ans) |
 | 本日休業 明日もたぶん | Fermé aujourd'hui, demain aussi sans doute |
 | 回送中 | Taxi pas libre |
+| 本日の麺 写真と違います | Nouilles du jour, différentes de la photo |
+| 歌える店 三十分 百円 · 延長 永遠に · 拍手 別料金 | Ici, on chante : 100 yens la demi-heure · prolongation éternelle · applaudissements en supplément |
+| 仮眠できます 一晩 ぎりぎり · 一生 応相談 · いびき歓迎 | On peut y somnoler : une nuit, tout juste · toute une vie, à discuter · ronfleurs bienvenus |
+| 本日のおすすめ 昨日の残り | Suggestion du jour : les restes d'hier |
+| 枯れ花 半額 | Fleurs fanées à moitié prix |
+| ご案内 (colonnes des étages) | Ce qu'on fait à chaque étage : danser, jouer, perdre ; boire, tourner, aspirer ses nouilles ; chef de clan, dormir, tremper ; crier, chanter, acheter |
+| もう一回 · 一発勝負 · 替え玉無限 | Bannières : Encore une fois · Tout sur un coup · Nouilles à volonté |
+| 年中眠い · おにぎり祭 · 空きあり | Bannières : Sommeil toute l'année · Fête de l'onigiri · Places libres |
+| 千客 | Mille clients (la pièce du chat) |
 | お願い : 走らない 撃たない 転ばない 全部無理 | Prière de ne pas courir, ni tirer, ni tomber. Tout ça est impossible. |
 | お品書き : 並 八百円 大 九百円 特大 無理 水 熱い | Menu : normal 800 yens, grand 900, très grand : non, eau : chaude |
 | 迷い猫 名はもち 態度大きめ | Chat perdu. Il s'appelle Mochi. Assez prétentieux. |

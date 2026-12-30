@@ -43,6 +43,10 @@ const indoor = (tone: Tone, size: number, ...at: Point): Light => ({
 /** Tout ce qui éclaire : la lumière du décor en est calculée d'avance */
 export const LIGHTS: readonly Light[] = [
   ...glowing,
+  // Les lampadaires de l'avenue
+  ...[-22.2, -14.3, -5, 6, 12.9, 19].flatMap((x) =>
+    both("pale", 0.8, x, 4.2, -3.5),
+  ),
   // Les distributeurs, les lampes des ruelles, des passages, des cours et des toits
   ...both("pale", 1, -7.5, 1.4, -3.7),
   ...both("pale", 1, 15.6, 1.4, -3.75),

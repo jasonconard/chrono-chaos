@@ -10,10 +10,10 @@ const shot = (kind: string, at = 0) => {
 };
 
 function setup() {
-  const thrown: { z: number; floor: number }[] = [];
+  const thrown: { z: number; floor: number; what: string }[] = [];
   const heard: string[] = [];
   const toys = new Toys(
-    (from) => thrown.push({ ...from }),
+    (from, what) => thrown.push({ ...from, what }),
     (_, sound) => heard.push(sound),
   );
   return { toys, thrown, heard };
@@ -26,6 +26,13 @@ describe("ce qui répond aux balles à Karaoké-chō", () => {
     expect(thrown).toHaveLength(1);
     expect(thrown[0]!.z).toBeGreaterThan(shot("pinces").z);
     expect(heard).toEqual(["squeak"]);
+  });
+
+  it("une vitrine jette ses faux plats sur le trottoir", () => {
+    const { toys, thrown, heard } = setup();
+    toys.hit(shot("vitrine"));
+    expect(thrown.map(({ what }) => what)).toEqual(["dishes"]);
+    expect(heard).toEqual(["dishes"]);
   });
 
   it("souffle un peu entre deux, chacun pour soi", () => {
@@ -41,6 +48,7 @@ describe("ce qui répond aux balles à Karaoké-chō", () => {
   });
 
   it.each([
+    ["chat-bonheur", "lucky"],
     ["tambour", "drum"],
     ["distributeurs", "coins"],
     ["caisse", "coins"],

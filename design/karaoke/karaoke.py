@@ -118,6 +118,8 @@ for b in BLOCKS:   # les escaliers de service
     if b.get('rise') and not b.get('open'):
         with thing('escalier-service','Escalier de service','interieurs',{'z+':180,'z-':0,'x+':-90,'x-':90}[b['rise']],True): skin.stairs(g,b,'metal','concrete')
 CATS=[]
+for k in range(5):   # la patte du chat porte-bonheur, et les faux plats que jette la vitrine
+    p=kit.Part(); p.glow=(.5,.46,.44); street.paw(p) if k<1 else street.plate(p,k-1); CATS.append(('patte' if k<1 else 'plat-%d'%(k-1),p))
 for n,i in(('cat','chat-ruelle'),('head','tete-chat'),('tail','queue-chat')):   # le jeu les pose sur CATS (karaoke-fittings.ts)
     p=kit.Part(); p.glow=(.42,.3,.44); kit.put(p,i,0,0,0); kit.PLACED[i]['at']=[[-3.45,1.2+(n=='head')*.35,-12.2,0,1]]; CATS.append((n,p))
 print('jamais posees :',sorted(i for i in set(kit.REG)-set(kit.PLACED)))
@@ -177,7 +179,7 @@ def light(p):
     print('faces enfermees, retirees',len(shut)); return ao,hot
 if not os.environ.get('QUICK'): audit.settle(g); audit.ghosts(g,json.load(open(os.path.join(HERE,'walk.json')))); audit.phantoms(g,[b for b in BLOCKS if not b.get('edge')])
 # (dehors, puis l'interieur de chaque immeuble : le jeu ne dessine que ce qu'on peut voir)
-ZONES=['rue-o','rue','rue-e','sud-o','sud','sud-e','jeux','resto','hotel','chant','pieuvre']
+ZONES=['rue-o','rue','rue-e','sud-o','sud','sud-e','jeux','resto','hotel','chant','pieuvre','toiles']
 def zone(m,n):
     q=inside(m+n*.1)
     if q: (s,b),*_=q; return ZONES.index({(0,'a'):'jeux',(0,'b'):'resto',(1,'a'):'hotel',(1,'b'):'chant'}[s,b])
@@ -190,7 +192,7 @@ def zones(p,ao,hot):
         if f in shut: n0+=n; continue
         k=V((0,0,0))
         for a,b in zip(P,P[1:]+P[:1]): k+=a.cross(b)
-        i_=zone(sum(P,V((0,0,0)))/n,k.normalized()); o=out[i_]; s=len(o.v); o.v+=P; o.f.append(tuple(range(s,s+n))); o.uv+=p.uv[n0:n0+n]; o.g+=p.g[n0:n0+n]; A[i_]+=[ao[i] for i in f]; H[i_]+=[hot[i] for i in f]; n0+=n
+        cloth=f in street.CLOTHS; i_=ZONES.index('toiles') if cloth else zone(sum(P,V((0,0,0)))/n,k.normalized()); o=out[i_]; s=len(o.v); o.v+=P; o.f.append(tuple(range(s,s+n))); o.uv+=p.uv[n0:n0+n]; o.g+=p.g[n0:n0+n]; A[i_]+=[1-.5*street.FREE[i] if cloth else ao[i] for i in f]; H[i_]+=[hot[i] for i in f]; n0+=n
     return [(ZONES[i],o,A[i],H[i]) for i,o in enumerate(out)]
 lit=zones(g,*light(g))
 screen=kit.Part()

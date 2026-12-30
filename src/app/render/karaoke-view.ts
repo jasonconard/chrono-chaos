@@ -13,9 +13,11 @@ import {
   cameraPosition,
   color,
   int,
+  positionLocal,
   positionWorld,
   step,
   texture,
+  time,
   uniform,
   uv,
   vec2,
@@ -23,7 +25,7 @@ import {
 } from "three/tsl";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { FLOORS, type Tone } from "../sim/karaoke-shell";
-import { BOARDS, KARAOKE } from "../sim/karaoke";
+import { BOARDS, KARAOKE, THINGS } from "../sim/karaoke";
 import { LIGHTS, VENTS } from "../sim/karaoke-lights";
 import { createRng } from "../sim/rng";
 import type { World } from "../sim/world";
@@ -33,6 +35,7 @@ import { KettleView } from "./kettle-view";
 import { Swarm } from "./swarm";
 import { Glows, Steam, shade } from "./neon";
 import { night } from "./night";
+import { LuckyCat } from "./lucky-cat";
 
 /** La plus forte lumière rangée dans la couleur des sommets (voir karaoke.py) */
 const BRIGHT = 2.5;
@@ -56,6 +59,7 @@ const PARTS = [
   ...(["rue-o", "rue", "rue-e", "sud-o", "sud", "sud-e"] as const),
   ...(["jeux", "resto", "hotel", "chant"] as const),
 ] as const;
+const DISHES = ["plat-0", "plat-1", "plat-2", "plat-3"] as const;
 
 const middle = BAR.min.map((low, k) => (low + BAR.max[k]!) / 2);
 
@@ -67,6 +71,7 @@ const middle = BAR.min.map((low, k) => (low + BAR.max[k]!) / 2);
 export class KaraokeView implements Decor {
   readonly root = new Group();
   onNoise: Decor["onNoise"] = null;
+  readonly dishes: readonly Mesh[];
   private readonly glows = new Glows(
     LIGHTS.filter(({ out }) => out).map(({ at, size, tone }) => ({
       ...{ at, size, tint: TONES[tone] },
@@ -81,6 +86,7 @@ export class KaraokeView implements Decor {
   private readonly train = new Group();
   private readonly kettle: KettleView;
   private readonly cats: CatsShow;
+  private readonly lucky: LuckyCat;
   /** L'enseigne qui grésille : 1 allumée */
   private readonly hum = uniform(1);
   /** L'image des écrans géants */
@@ -97,13 +103,21 @@ export class KaraokeView implements Decor {
     screens: Mesh,
     monster: Mesh,
     cat: Readonly<Record<CatPart, Mesh>>,
+    { cloths, paw, dishes }: Extras,
     map: Texture,
   ) {
     const lit = drenched(map, this.hum);
-    for (const mesh of [...parts, far, train, monster]) {
+    for (const mesh of [...parts, far, train, monster, paw, ...dishes]) {
       mesh.material = lit;
     }
     parts.forEach((mesh) => (mesh.receiveShadow = true));
+    cloths.material = blown(drenched(map, this.hum));
+    this.dishes = dishes;
+    this.lucky = new LuckyCat(
+      paw,
+      THINGS.find(({ kind }) => kind === "chat-bonheur")!,
+    );
+    this.root.add(cloths, this.lucky.root);
     screens.material = playing(map, this.page);
     this.train.add(train);
     this.train.visible = false;
@@ -154,6 +168,10 @@ export class KaraokeView implements Decor {
       ...([parts, part("far"), part("train"), part("ecrans")] as const),
       part("pieuvre"),
       { cat: part("cat"), head: part("head"), tail: part("tail") },
+      {
+        ...{ cloths: part("toiles"), paw: part("patte") },
+        dishes: DISHES.map(part),
+      },
       map,
     );
   }
@@ -169,6 +187,11 @@ export class KaraokeView implements Decor {
     this.steam.update(dt, eye);
     this.kettle.update(dt, kettle, eye);
     this.cats.update(dt, eye, cats);
+    this.lucky.update(dt);
+  }
+
+  tickle(): void {
+    this.lucky.tickle();
   }
 
   /** L'enseigne du bar tient quelques secondes, puis hésite */
@@ -201,6 +224,24 @@ export class KaraokeView implements Decor {
       this.wait = least + this.rng() * (most - least);
     }
   }
+}
+
+/** Ce qui bouge à part : les tissus, la patte du chat porte-bonheur, les faux plats */
+interface Extras {
+  readonly cloths: Mesh;
+  readonly paw: Mesh;
+  readonly dishes: readonly Mesh[];
+}
+
+/** Le vent dans les bannières, les fanions et les rideaux. Tenus en haut : `a` dit leur liberté */
+function blown(material: MeshLambertNodeMaterial): MeshLambertNodeMaterial {
+  const { x, y, z } = positionLocal;
+  const free = attribute<"vec4">("color", "vec4").a.oneMinus().mul(2);
+  const beat = time.mul(2.3).add(x.mul(0.9)).add(y.mul(2.4)).add(z.mul(1.4));
+  const gust = time.mul(0.6).add(x.mul(0.15)).sin().mul(0.4).add(0.8);
+  const push = beat.sin().mul(gust).mul(free).mul(0.13);
+  material.positionNode = positionLocal.add(vec3(push, 0, push.mul(0.6)));
+  return material;
 }
 
 type Knob = ReturnType<typeof uniform<"float">>;

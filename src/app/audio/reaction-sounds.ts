@@ -233,6 +233,23 @@ export const REACTION_SOUNDS = {
     wobble([1300, 480], 0.5, 0.1, [5, 0.04], 0.08),
     wobble([260, 310], 0.4, 0.24, [21, 0.16], 0.55),
   ],
+  /** Des faux plats qui dégringolent : de la dînette, pas de la porcelaine */
+  dishes: [
+    hiss(2400, 0.06, 0.5, 0, 1.1),
+    ...row(8, [0, 0.55], (delay, i) =>
+      note(720 + ((i * 5) % 8) * 95, 680, 0.09, 0.3 - i * 0.025, delay),
+    ),
+    ...row(7, [0.05, 0.62], (delay, i) => click(delay, 1500, 0.4 - i * 0.045)),
+    wobble([240, 200], 0.4, 0.14, [17, 0.06], 0.3),
+  ],
+  /** Le chat porte-bonheur : deux clochettes, et un miaulement ravi */
+  lucky: [
+    note(1047, 1042, 0.5, 0.26),
+    note(1397, 1390, 0.6, 0.24, 0.1),
+    wobble([560, 940], 0.18, 0.34, [9, 0.04], 0.26),
+    wobble([940, 620], 0.34, 0.32, [9, 0.05], 0.43),
+    hiss(1900, 0.4, 0.06, 0.28, 1.4),
+  ],
   /** Un taxi pas libre, et qui le dit : deux coups de klaxon */
   honk: [
     ...[0, 0.24].flatMap((delay, i) => [

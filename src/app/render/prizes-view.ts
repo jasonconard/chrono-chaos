@@ -18,6 +18,8 @@ const BIG = 1.5;
 
 interface Prize {
   readonly mesh: Mesh;
+  /** L'échelle du modèle : un fichier compressé n'est pas à 1 */
+  readonly size: number;
   readonly speed: Vector3;
   readonly spin: Vector3;
   floor: number;
@@ -33,6 +35,7 @@ export class PrizesView {
   constructor(
     private readonly make: (name: string) => Mesh,
     private readonly rng: Rng,
+    private readonly names: readonly string[] = PRIZES,
   ) {}
 
   /** `nx`, `nz` : vers où regarde la vitre ; `floor` : le sol devant elle */
@@ -57,14 +60,19 @@ export class PrizesView {
   private take(floor: number): Prize {
     const i = this.next;
     this.next = (i + 1) % COUNT;
-    const prize = (this.prizes[i] ??= {
-      mesh: this.make(PRIZES[i % PRIZES.length]!),
-      ...{ speed: new Vector3(), spin: new Vector3(), floor, left: 0 },
-    });
+    const prize = (this.prizes[i] ??= this.fresh(i));
     this.root.add(prize.mesh);
     prize.floor = floor;
     prize.left = STAY - (i % BURST) * 0.3;
     return prize;
+  }
+
+  private fresh(i: number): Prize {
+    const mesh = this.make(this.names[i % this.names.length]!);
+    return {
+      ...{ mesh, size: mesh.scale.x, floor: 0, left: 0 },
+      ...{ speed: new Vector3(), spin: new Vector3() },
+    };
   }
 
   clear(): void {
@@ -93,7 +101,7 @@ export class PrizesView {
         speed.set(speed.x * 0.55, alive ? speed.y * -0.45 : 0, speed.z * 0.55);
         spin.multiplyScalar(alive ? 0.6 : 0);
       }
-      mesh.scale.setScalar(BIG * Math.min(1, prize.left / SHRINK));
+      mesh.scale.setScalar(prize.size * BIG * Math.min(1, prize.left / SHRINK));
     }
   }
 }

@@ -8,12 +8,14 @@ interface Answer {
   readonly sound: SoundName;
   /** Entre deux réponses du même objet : pas une avalanche à chaque balle (s) */
   readonly rest: number;
-  /** Une pince à peluches fait aussi voler ses lots */
-  readonly prizes?: true;
+  /** Une pince fait aussi voler ses peluches, une vitrine ses faux plats */
+  readonly prizes?: "plush" | "dishes";
 }
 
 const ANSWERS: Readonly<Record<string, Answer>> = {
-  pinces: { sound: "squeak", rest: 1.6, prizes: true },
+  pinces: { sound: "squeak", rest: 1.6, prizes: "plush" },
+  vitrine: { sound: "dishes", rest: 1.4, prizes: "dishes" },
+  "chat-bonheur": { sound: "lucky", rest: 2.2 },
   tambour: { sound: "drum", rest: 0.7 },
   distributeurs: { sound: "coins", rest: 1.4 },
   caisse: { sound: "coins", rest: 1.4 },
@@ -39,8 +41,11 @@ export class Toys {
 
   /** `toss` : d'où partent les lots, vers où, et le sol devant la machine */
   constructor(
-    private readonly toss: (from: Hit & { readonly floor: number }) => void,
-    private readonly say: (at: Hit, sound: SoundName) => void,
+    private readonly toss: (
+      from: Hit & { readonly floor: number },
+      what: "plush" | "dishes",
+    ) => void,
+    private readonly say: (at: Hit, sound: SoundName, kind: string) => void,
   ) {}
 
   update(dt: number): void {
@@ -58,10 +63,13 @@ export class Toys {
     const { kind, min } = this.things[at]!;
     const { sound, rest, prizes } = ANSWERS[kind]!;
     this.rest[at] = rest;
-    this.say(hit, sound);
+    this.say(hit, sound, kind);
     if (prizes) {
       const out = 0.15;
-      this.toss({ ...hit, x: x + nx * out, z: z + nz * out, floor: min[1] });
+      this.toss(
+        { ...hit, x: x + nx * out, z: z + nz * out, floor: min[1] },
+        prizes,
+      );
     }
   }
 }

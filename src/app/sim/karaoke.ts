@@ -322,6 +322,32 @@ for (const lot of [north, south]) {
     .thing("benne", "crate", [23.4, 0, -20.2], [26, 1.1, -18.8])
     .thing("casiers", "crate", [15.4, 0, -20], [17, 1.2, -18.8]);
 }
+// Devant les boutiques : de quoi se repérer, et de petits abris (le décor varie : street.py)
+for (const lot of [north, south]) {
+  lot
+    .thing("totem", "plank", [-5, 0, -4.95], [-4.55, 2.2, -4.6])
+    .thing("totem", "plank", [11.05, 0, -4.95], [11.5, 2.2, -4.6])
+    .thing("chevalet", "plank", [-25.9, 0, -4.6], [-25.25, 1.05, -3.95])
+    .thing("nobori", "plank", [-15.2, 0, -4.9], [-14.85, 2.7, -4.1])
+    .thing("nobori", "plank", [6.95, 0, -4.9], [7.3, 2.7, -4.1]);
+  for (const x of [-22.2, -14.3, -5, 6, 12.9, 19]) {
+    lot.thing(
+      "lampadaire",
+      "rock",
+      [x - 0.18, 0, -3.68],
+      [x + 0.18, 4.7, -3.32],
+    );
+  }
+}
+north
+  .thing("nobori", "plank", [-17.95, 0, -4.9], [-17.6, 2.7, -4.1])
+  .thing("menu", "plank", [9.75, 0, -4.95], [10.25, 1.95, -4.05])
+  .thing("vitrine", "plank", [4.9, 0, -4.95], [6.5, 1, -4.45])
+  .thing("chat-bonheur", "plank", [17.2, 0, -4.95], [18.4, 1.95, -4.05]);
+south
+  .thing("nobori", "plank", [2.5, 0, -4.9], [2.85, 2.7, -4.1])
+  .thing("menu", "plank", [-0.35, 0, -4.95], [0.15, 1.95, -4.05])
+  .thing("menu", "plank", [-18.2, 0, -4.95], [-17.7, 1.95, -4.05]);
 // Une livraison en cours, qui coupe la vue ; le kiosque au bout, et la poutre du portique
 north
   .thing("camionnette", "plank", [-7.1, D, -2.4], [-3.7, 1.8, -0.8])
