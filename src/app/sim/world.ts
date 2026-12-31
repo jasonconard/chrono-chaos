@@ -192,6 +192,7 @@ import {
   resetStealth,
 } from "./stealth";
 import { sightIn } from "./storm";
+import { stepLenses } from "./watchers";
 import {
   Drill,
   DrillEvent,
@@ -860,6 +861,7 @@ export function stepWorld(
   }
   stepMovers(world, dt, emit);
   stepWatch(world, dt, emit);
+  stepLenses(world, dt, emit);
   for (const fighter of fighters) {
     stepFighter(fighter, dt);
     // (la horde, elle, revient quand une vague l'appelle ; un assommé se réveille)

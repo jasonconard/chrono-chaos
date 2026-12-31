@@ -88,7 +88,8 @@ function stage(more: Partial<StealthPlan> = {}) {
   };
 }
 const tally = (more: Partial<Tally> = {}): Tally => ({
-  ...{ alarms: 0, searches: 0, knocks: 0, doubts: 0, slept: new Set() },
+  ...{ alarms: 0, searches: 0, lenses: 0, knocks: 0, doubts: 0 },
+  slept: new Set(),
   ...more,
 });
 

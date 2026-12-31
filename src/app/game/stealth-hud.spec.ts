@@ -52,11 +52,31 @@ describe("l'infiltration à l'écran", () => {
     expect(stealthHud(world)!.worry).toBe("search");
   });
 
+  it("dit qu'une caméra vous voit, puis qu'elle a prévenu un garde", () => {
+    const world = play();
+    const [lens] = world.stealth!.lenses;
+    lens!.sees = true;
+    expect(stealthHud(world)).toMatchObject({
+      ...{ worry: "camera", news: "La caméra vous voit : reculez" },
+    });
+    lens!.red = 2;
+    expect(stealthHud(world)!.news).toBe("La caméra a prévenu un garde");
+    // (l'alerte générale passe devant)
+    setMood(world.watch!.guards[0]!, "alert");
+    expect(stealthHud(world)!.worry).toBe("alert");
+  });
+
   it("à la fin, un titre et le détail de ce qui a coûté", () => {
     const world = play();
     expect(stealthTale(world)!.title).toBe("Fantôme");
     const { run } = world.stealth!;
-    Object.assign(run, { alarms: 3, searches: 2, knocks: 1, doubts: 6 });
+    Object.assign(run, {
+      alarms: 3,
+      searches: 2,
+      lenses: 1,
+      knocks: 1,
+      doubts: 6,
+    });
     world.match!.played = 255;
     const tale = stealthTale(world)!;
     expect(tale.title).toBe("Discret comme un camion");
@@ -65,6 +85,7 @@ describe("l'infiltration à l'écran", () => {
         ["3", 1200],
         ["2", 200],
       ],
+      ["1", 100],
       ...[
         ["1", 50],
         ["4:15", 20],

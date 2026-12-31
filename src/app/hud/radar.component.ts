@@ -110,13 +110,17 @@ export class RadarComponent {
     pen.beginPath();
     diamond(pen, gx, gy);
     pen.fill();
-    for (const { x, y, level, mood, asleep } of guards) {
+    for (const { x, y, level, mood, asleep, camera } of guards) {
       if (Math.hypot(x, y) < 1) {
         // (à un autre étage, ou endormi : il ne vous voit pas)
         pen.globalAlpha = level === 0 && !asleep ? 1 : 0.5;
         pen.fillStyle = asleep ? "#9fb4c4" : MOOD_COLORS[mood];
         pen.beginPath();
-        dot(pen, ...place(x, y), level);
+        if (camera) {
+          square(pen, ...place(x, y));
+        } else {
+          dot(pen, ...place(x, y), level);
+        }
         pen.fill();
       }
     }
@@ -153,6 +157,11 @@ function diamond(pen: CanvasRenderingContext2D, x: number, y: number): void {
   pen.lineTo(x + DOT + 3, y);
   pen.lineTo(x, y + DOT + 3);
   pen.lineTo(x - DOT - 3, y);
+}
+
+/** Une caméra */
+function square(pen: CanvasRenderingContext2D, x: number, y: number): void {
+  pen.rect(x - DOT + 2, y - DOT + 2, 2 * DOT - 4, 2 * DOT - 4);
 }
 
 /** Un rond ; une pointe vers le haut ou le bas : à un autre étage */

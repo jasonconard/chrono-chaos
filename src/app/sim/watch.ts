@@ -15,7 +15,7 @@ import type { Fighter } from "./fighter";
 import type { Nav } from "./nav";
 import { createRng } from "./rng";
 import type { Block } from "./room";
-import { eyeOf } from "./player";
+import { type Player, eyeOf } from "./player";
 import { type Ground, type Noise, heard, spots, stepReach } from "./senses";
 import { STEALTH } from "./stealth";
 import type { World, WorldEvent } from "./world";
@@ -276,6 +276,27 @@ export function stepWatch(world: World, dt: number, emit: Emit): void {
     judge(guard, me, awake, dt, emit);
   }
   noises.length = 0;
+}
+
+/** Une caméra appelle : le garde le plus proche va voir là, sans donner l'alerte */
+export function summon(world: World, place: Player, emit: Emit): void {
+  const awake = (world.watch?.guards ?? []).filter(
+    ({ fighter, mood }) => fighter.alive && mood !== "alert",
+  );
+  // (un étage compte comme un long détour)
+  const far = ({ fighter: { body } }: Guard) =>
+    Math.hypot(body.x - place.x, body.z - place.z) +
+    Math.abs(body.y - place.y) * 4;
+  const [first, ...rest] = awake;
+  if (!first) {
+    return;
+  }
+  const guard = rest.reduce((a, b) => (far(b) < far(a) ? b : a), first);
+  if (guard.mood !== "search") {
+    change(guard, "search", emit, { asked: true });
+  }
+  guard.stirred = true;
+  guard.belief.hear(place, 1);
 }
 
 /** Près d'un collègue, ou par radio en alerte, ils mettent en commun ce qu'ils savent */

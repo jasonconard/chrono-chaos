@@ -66,9 +66,9 @@ Deux ou trois, aux passages importants : elles balaient, avec un faisceau visibl
 
 ### Le trajet
 
-1. **La ruelle nord**, un garde, une caméra : on apprend à passer dans son dos.
+1. **La ruelle nord**, un garde : on apprend à passer dans son dos.
 2. **L'avenue**, deux rondes croisées : taxis, abris, et deux façons de traverser, par la chaussée ou par la passerelle.
-3. **L'accueil et les bains de l'hôtel**, un garde assis, un qui marche. Le sol mouillé s'entend.
+3. **L'accueil et les bains de l'hôtel**, un garde assis, un qui marche, et une caméra au bas de l'escalier. Le sol mouillé s'entend.
 4. **Les cabines**, au premier : on traverse celles du bas accroupi pendant qu'une ronde passe devant.
 5. **Le bureau du patron**, au deuxième : une caméra, le chef de la sécurité, et le coffre.
 
@@ -119,14 +119,18 @@ En ligne, éditeur de cartes, déguisements, corps à transporter, points de pas
 - [x] 1. Maquettes : radar et cônes, jauge, silhouette, écran de fin. Et le plan du trajet avec les rondes. Dessinées le 31 décembre 2026 dans `design/mobile-arcade-fps.pen`, page « Chrono Chaos, infiltration » ; validées le même jour.
 - [x] 2. Les sens et la croyance, avec deux gardes d'essai pris dans la troupe et une page pour voir ce qu'ils pensent. Codés le 31 décembre 2026, page `#/gardes`.
   - `sim/senses.ts` (cône, jauge, ouïe), `sim/belief.ts` (carte de croyance), `sim/guard.ts` (ronde et quatre états), `sim/watch.ts` (bruits, appel radio, mise en commun). Une partie les reçoit par `createWorld({ watch })` ; sous vos yeux, un garde en alerte se bat comme un bot.
-- [ ] 3. Le défi jouable de bout en bout : fermetures, rondes, objets, assommer, score. Codé le 31 décembre 2026, à essayer sur `#/jeu?epreuve=coffre-du-patron` (ou le bouton de `#/gardes`).
+- [x] 3. Le défi jouable de bout en bout : fermetures, rondes, objets, assommer, score. Codé le 31 décembre 2026, première ruelle validée le même jour, sur `#/jeu?epreuve=coffre-du-patron` (ou le bouton de `#/gardes`).
   - `sim/stealth.ts` (score, canettes, assommer, réveil), `sim/karaoke-stealth.ts` (fermetures, rondes, étapes). À l'écran : `render/stealth-view.ts`, `hud/stealth-hud.component.ts`, `hud/wary.component.ts` ; au son : `audio/stealth-sounds.ts`.
   - Le départ est dans la ruelle de côté, hors de vue : sans bouger, on n'est jamais soupçonné.
   - En alerte, les gardes frappent deux fois plus fort qu'un bot ordinaire. Sans cela, on arrivait au coffre en courant, avec 600 points.
   - Premier essai le 31 décembre 2026 : la première ruelle ne passait pas. Une recherche de chemin l'a confirmé : même un joueur parfait n'atteignait pas l'avenue sans être vu. Corrigé : regard de 13 m et 76° (au lieu de 18 m et 100°), jauge plus lente, pas moins bruyants, rondes qui laissent des moments de dos, conseil à l'écran dans la ruelle.
   - Un test garantit désormais un passage du départ au coffre sans être vu, à une seconde près, une fois le premier garde assommé (`sim/stealth.testing.ts`) : 99 secondes. Le relancer à chaque ronde changée.
   - Les gardes viennent encore de la troupe.
-- [ ] 4. Les caméras.
+- [ ] 4. Les caméras. Codées le 31 décembre 2026, à essayer.
+  - Trois : dans la cour (sur le détour seulement), au bas de l'escalier de l'hôtel, et au-dessus du coffre. Aucune dans la première ruelle.
+  - `sim/watchers.ts` (balayage, jauge, rouge, aveuglement), `render/lens-view.ts` (tête, voyant, faisceau). Le faisceau s'arrête sur ce qu'il touche : ce qui est éclairé est ce qu'elle voit.
+  - Un étage compte comme un long détour quand elle choisit le garde le plus proche. Le garde qu'elle envoie n'est pas compté en plus.
+  - Le test de passage tient compte des caméras : 128 secondes sans être vu, à une seconde près, au lieu de 99.
 - [ ] 5. L'équipe de sécurité : images à valider, puis modèles et sons.
 - [ ] 6. Réglage de la difficulté, entrée dans les Défis, récompense à choisir.
 

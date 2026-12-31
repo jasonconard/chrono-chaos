@@ -5,13 +5,20 @@ import { GUARD, type Guard, setMood } from "./guard";
 import { wrap } from "./senses";
 import type { Nav } from "./nav";
 import type { WatchPlan } from "./watch";
+import {
+  type Lens,
+  type LensEvent,
+  type LensSpot,
+  createLens,
+  resetLens,
+} from "./watchers";
 import { CAN } from "./weapon";
 import type { World, WorldEvent } from "./world";
 
 export const STEALTH = {
   /** On part de là, et l'on en perd */
   points: 1000,
-  ...{ alarm: 400, search: 100, knock: 50 },
+  ...{ alarm: 400, search: 100, lens: 100, knock: 50 },
   /** Le temps ne coûte rien jusque-là (s), puis tant de points par tranche (s) */
   ...{ calm: 240, slice: 10, late: 10 },
   /** Un garde assommé dort (s) ; moins longtemps si on le trouve */
@@ -61,6 +68,7 @@ export interface StealthPlan {
   readonly cans: readonly Place[];
   readonly stages: readonly Stage[];
   readonly watch: WatchPlan;
+  readonly lenses?: readonly LensSpot[];
 }
 
 /** Ce qui compte dans le score et le titre */
@@ -68,6 +76,8 @@ export interface Tally {
   /** Les alertes générales, et ceux qui sont partis vous chercher d'eux-mêmes */
   alarms: number;
   searches: number;
+  /** Les caméras passées au rouge */
+  lenses: number;
   knocks: number;
   /** Combien de fois un garde s'est douté de quelque chose */
   doubts: number;
@@ -82,6 +92,7 @@ export interface Can extends Place {
 export interface Stealth {
   readonly plan: StealthPlan;
   readonly cans: readonly Can[];
+  readonly lenses: readonly Lens[];
   readonly run: Tally;
   /** L'alerte est donnée, et pas encore retombée */
   alarm: boolean;
@@ -95,7 +106,8 @@ export type StealthEvent =
   /** Un garde s'endort, ou se réveille */
   | { type: "knock"; who: Fighter; by: Fighter }
   | { type: "wake"; who: Fighter }
-  | { type: "can"; at: number };
+  | { type: "can"; at: number }
+  | LensEvent;
 
 type Emit = (event: WorldEvent) => void;
 
@@ -138,7 +150,7 @@ export const shutBlocks = (
   });
 
 const fresh = (): Tally => ({
-  ...{ alarms: 0, searches: 0, knocks: 0, doubts: 0 },
+  ...{ alarms: 0, searches: 0, lenses: 0, knocks: 0, doubts: 0 },
   slept: new Set(),
 });
 
@@ -161,7 +173,10 @@ export function createStealth(
           taken: false,
         };
   });
-  return { plan, cans, run: fresh(), alarm: false, stage: 0, why: "heard" };
+  return {
+    ...{ plan, cans, lenses: (plan.lenses ?? []).map(createLens) },
+    ...{ run: fresh(), alarm: false, stage: 0, why: "heard" },
+  };
 }
 
 /** Une canette en poche au départ, pour apprendre à la lancer */
@@ -173,6 +188,7 @@ export function resetStealth({ stealth, me }: World): void {
   run.slept.clear();
   Object.assign(run, { ...fresh(), slept: run.slept });
   stealth.cans.forEach((can) => (can.taken = false));
+  stealth.lenses.forEach(resetLens);
   stealth.alarm = false;
   stealth.stage = 0;
   me.weapon.spare = 0;
@@ -184,7 +200,7 @@ export const lateOf = (played: number): number =>
   STEALTH.late;
 
 export const scoreOf = (
-  { alarms, searches, knocks }: Tally,
+  { alarms, searches, lenses, knocks }: Tally,
   played: number,
 ): number =>
   Math.max(
@@ -192,6 +208,7 @@ export const scoreOf = (
     STEALTH.points -
       alarms * STEALTH.alarm -
       searches * STEALTH.search -
+      lenses * STEALTH.lens -
       knocks * STEALTH.knock -
       lateOf(played),
   );
@@ -285,6 +302,8 @@ export function hearStealth(
           ? "seen"
           : "heard";
     }
+  } else if (event.type === "lens") {
+    run.lenses += event.now === "red" ? 1 : 0;
   } else if (event.type === "wake") {
     stealth.why = "woke";
   }

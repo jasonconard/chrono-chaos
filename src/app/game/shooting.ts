@@ -457,6 +457,8 @@ export class Shooting {
       world.stealth &&
       new StealthShow(world, {
         from: (who, name, loud, reach) => this.from(who, name, loud, reach),
+        lens: (at, name, loud) =>
+          this.at(world.stealth!.lenses[at]!.spot, name, loud, 25),
         play: (name, loud) => this.sounds.play(name, loud),
         buzz: (name) => this.haptics.play(name),
         fall: ({ body: { x, y, z } }) => this.effects.puff(x, y + 1, z),

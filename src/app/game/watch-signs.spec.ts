@@ -11,7 +11,9 @@ const play = () => {
     rules: { time: Infinity, goal: 99, kits: false },
   });
   const guards = world.watch!.guards;
-  return { world, guards, first: guards[0]!, reader: new WatchReader(guards) };
+  const { lenses } = world.stealth!;
+  const reader = new WatchReader(guards, lenses);
+  return { world, lenses, guards, first: guards[0]!, reader };
 };
 
 describe("ce que le radar montre des gardes", () => {
@@ -42,6 +44,22 @@ describe("ce que le radar montre des gardes", () => {
     first.fighter.alive = false;
     reader.step(world, 1);
     expect(sign).toMatchObject({ asleep: true, sees: false });
+  });
+
+  it("montre une caméra, de la couleur de son voyant, et ce qu'elle voit", () => {
+    const { world, guards, lenses, reader } = play();
+    const [lens] = lenses;
+    const { x, z } = lens!.spot;
+    Object.assign(world.me.body, { x: x - 1, y: 0, z: z + 4 });
+    const read = () => reader.step(world, 1).guards[guards.length]!;
+    expect(read()).toMatchObject({ camera: true, mood: "calm", level: 0 });
+    expect(Math.hypot(...read().edge.slice(0, 2))).toBeGreaterThan(0.1);
+    Object.assign(lens!, { gauge: 0.5, sees: true });
+    expect(read()).toMatchObject({ mood: "search", gauge: 0.5, sees: true });
+    lens!.red = 1;
+    expect(read().mood).toBe("alert");
+    lens!.blind = 3;
+    expect(read()).toMatchObject({ asleep: true, sees: false });
   });
 
   it("ramène la suite du trajet au bord du cadran", () => {

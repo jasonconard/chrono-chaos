@@ -12,10 +12,19 @@ export interface Senses {
     loud: number,
     reach: number,
   ) => void;
+  /** Depuis cette caméra */
+  readonly lens: (at: number, name: SoundName, loud: number) => void;
   readonly play: (name: SoundName, loud?: number) => void;
   readonly buzz: (name: HapticName) => void;
   readonly fall: (who: Fighter) => void;
 }
+
+const LENSES = {
+  sees: "spying",
+  red: "tattle",
+  blind: "dazed",
+  back: "awake",
+} as const satisfies Record<string, SoundName>;
 
 /** Entre deux doutes, le temps de les distinguer (s) */
 const REST = 0.5;
@@ -50,6 +59,9 @@ export class StealthShow {
         return senses.fall(event.who);
       case "wake":
         return senses.from(event.who, "relief", 1.2, 14);
+      case "lens":
+        senses.lens(event.at, LENSES[event.now], event.now === "red" ? 1.5 : 1);
+        return event.now === "red" ? senses.buzz("hurt") : undefined;
       case "can":
         senses.play("pick");
         return senses.buzz("tap");

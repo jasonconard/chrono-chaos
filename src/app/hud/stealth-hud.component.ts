@@ -8,7 +8,13 @@ import { type HudState, clock } from "../game/hud-state";
 import type { StealthHud } from "../game/stealth-hud";
 import { IconComponent } from "../shared/icon.component";
 
-const ICONS = { curious: "ear", search: "search", alert: "megaphone" } as const;
+const ICONS = {
+  calm: "eye",
+  curious: "ear",
+  search: "search",
+  camera: "camera",
+  alert: "megaphone",
+} as const;
 
 /** L'infiltration en haut de l'écran : ce qu'il reste, le temps, où l'on est, qui s'inquiète */
 @Component({
@@ -55,8 +61,5 @@ export class StealthHudComponent {
     const { step, steps } = this.stealth();
     return Array.from({ length: steps }, (_, i) => i <= step);
   });
-  protected readonly icon = computed(() => {
-    const { worry } = this.stealth();
-    return worry === "calm" ? "eye" : ICONS[worry];
-  });
+  protected readonly icon = computed(() => ICONS[this.stealth().worry]);
 }
