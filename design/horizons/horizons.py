@@ -8,6 +8,7 @@ import numpy as np
 from mathutils import Vector as V
 from sheet import Sheet,Source,grain,lit,read,rect,tone
 from shapes import Shape,mix
+from pubs import PUBS
 OUT=os.path.join(HERE,'..','..','src','assets','horizons'); pi=math.pi
 YELLOW=(255,214,128)
 # ================ des matieres composees : une travee de facade, et sa fenetre
@@ -104,7 +105,8 @@ def tower(sheet,R):
     s=Source('tower'); C=s.cell; M=('winwarm','wincool','windark')
     for m in M: a=C(m); lit(a,a[...,:3].sum(-1)>330,.9); sheet.add(m,a)
     sheet.add('street',C('street')); sheet.add('roof',C('roof')); sheet.add('metal',C('metaldark')); sheet.add('steel',C('steel')); sheet.add('yellow',C('yellow')); red=C('ledred'); lit(red,np.ones((64,64),bool)); sheet.add('red',red); a=C('street'); G={}; new=lambda n:G.setdefault(n,Shape(sheet))
-    for n in range(1,8): a=s.sign(f'ad{n}'); k=2 if n in(2,3,4,6) else 1; a=a[::k,::k]; lit(a,a[...,:3].sum(-1)>250,.7); sheet.add(f'ad{n}',a)
+    P=read(f'{HERE}/pubs.png'); pubs={n:P[y:y+h,x:x+w] for n,(x,y,w,h) in PUBS.items()}   # (celles de la Tour sont en francais)
+    for n in range(1,8): a=pubs[f'ad{n}'].copy(); lit(a,a[...,:3].sum(-1)>250,.7); sheet.add(f'ad{n}',a)
     def build(n,w,d,h,m,cap=0,mast=0,ad=None,step=None):
         g=new(n); k=.9+.25*R(); g.tint=(k,k,k*1.03); x,z=w/2,d/2; low=h*step if step else h; g.box((-x,0,-z),(x,low,z),m,'BT',14)
         def flat(x,z,y): t=g.tint; g.tint=(.62,.66,.8); g.quad((-x,y,z),(x,y,z),(x,y,-z),(-x,y,-z),'roof'); g.tint=t

@@ -5566,7 +5566,7 @@
     "#1f8a4c"
    ],
    "triangles": 3416,
-   "octets": 268442
+   "octets": 265824
   },
   "tenue-comptoir": {
    "famille": "tenue",
@@ -5714,8 +5714,8 @@
     "#74c9a9",
     "#ffc93c"
    ],
-   "triangles": 508,
-   "octets": 48328
+   "triangles": 536,
+   "octets": 49384
   },
   "haut-carapace": {
    "famille": "haut",

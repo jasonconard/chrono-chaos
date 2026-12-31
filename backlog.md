@@ -34,9 +34,6 @@ Demandées le 30 décembre 2026, à cadrer avant de coder. Chacune au clavier, a
 
 | Sujet | Détail |
 | --- | --- |
-| Lointain « Avenue » de l'éditeur | Partagé avec la Tour Kurosaki : la pub au loin (« POF ! ») y est en français, pas en japonais |
-| Tenue « Caissier de nuit » | Un petit point noir sur le tablier, sur le corps de femme |
-| Grosses pattes de peluche | Elles mordent un peu l'ourlet de certains pantalons, au créateur |
 | Éditeur de cartes | [Liste par univers](docs/editeur-de-cartes.md#ce-qui-reste), rien de gênant |
 
 ## À essayer
