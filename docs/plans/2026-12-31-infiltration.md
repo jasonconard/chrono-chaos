@@ -1,6 +1,6 @@
 # Infiltration
 
-Cadrage demandé le 31 décembre 2026. **À valider avant les maquettes et le code.**
+Cadrage demandé et validé le 31 décembre 2026. **Maquettes à valider avant de coder.**
 
 ## Ce qu'on veut
 
