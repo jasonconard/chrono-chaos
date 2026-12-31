@@ -59,6 +59,10 @@ const MANNERS: Readonly<Partial<Record<CastId, Manner>>> = {
   grabuge: manner("fiere", "epaules", "doigts", "pied"),
   xzirr: manner("heroique", "regarder", "doigts", "saluer"),
   vrac: manner("heroique", "saluer", "bras", "epaules"),
+  personne: manner("detendue", "col", "regarder", "epousseter"),
+  pepin: manner("nonchalante", "saluer", "epaules", "etirer"),
+  glouglou: manner("nonchalante", "bailler", "saluer", "epaules"),
+  etirette: robed("timide", "regarder", "col", "saluer"),
   broutille: manner("timide", "saluer", "chaussures", "bailler"),
 };
 

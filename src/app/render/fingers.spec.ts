@@ -117,3 +117,55 @@ describe("les six doigts", () => {
     fingers.nails.forEach((nail) => expect(nail.x).toBeGreaterThan(18));
   });
 });
+
+describe("les doigts repliés dans son dos", () => {
+  const settle = (one: ReturnType<typeof start>, folded: boolean) => {
+    for (let i = 0; i < 120; i++) {
+      one.fingers.update(1 / 60, null, 0, folded);
+    }
+    return one.fingers.joints.map((joints) => joints.map((j) => j.clone()));
+  };
+
+  it("restent derrière elle, au-dessus du sol, et sans s'étirer", () => {
+    const one = start();
+    const open = settle(one, false);
+    const shut = settle(one, true);
+    shut.forEach((joints, i) => {
+      // (dans le repère de Blender : y vers l'arrière, z vers le haut)
+      expect(Math.min(...joints.map(({ y }) => y))).toBeGreaterThan(0.1);
+      expect(Math.min(...joints.map(({ z }) => z))).toBeGreaterThan(0.6);
+      expect(Math.max(...joints.map(({ x }) => Math.abs(x)))).toBeLessThan(0.8);
+      for (let k = 0; k < 3; k++) {
+        const size = open[i]![k]!.distanceTo(open[i]![k + 1]!);
+        expect(joints[k]!.distanceTo(joints[k + 1]!)).toBeCloseTo(size, 4);
+      }
+    });
+  });
+
+  it("ne tapotent pas le sol quand elle marche", () => {
+    const { root, fingers } = start();
+    let taps = 0;
+    for (let i = 0; i < 180; i++) {
+      root.position.z += 4 / 60;
+      fingers.update(1 / 60, null, 0, true);
+      taps += i > 60 && fingers.tapped ? 1 : 0;
+    }
+    expect(taps).toBe(0);
+  });
+
+  it("remuent un peu, comme un éventail", () => {
+    const one = start();
+    const [a] = settle(one, true);
+    for (let i = 0; i < 40; i++) {
+      one.fingers.update(1 / 60, null, 0, true);
+    }
+    expect(a![3]!.distanceTo(one.fingers.joints[0]![3]!)).toBeGreaterThan(0.01);
+  });
+
+  it("se déplient pour la victoire", () => {
+    const one = start();
+    settle(one, true);
+    const open = settle(one, false);
+    expect(Math.min(...open.map((j) => j[3]!.z))).toBeLessThan(0.3);
+  });
+});

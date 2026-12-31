@@ -8,9 +8,9 @@ from tslib import *
 import visage as V_, gestes as GE
 sys.path.insert(0,os.path.join(OUT,'chars'))
 JEU=os.path.join(OUT,'..','..','src','assets','cast'); FICHIER=os.path.join(JEU,'visages.json')
-# les humains ; ni robots, ni animaux, ni aliens. Les masques : plus tard
+# les humains ; ni robots, ni animaux, ni aliens. Personne n'a pas de visage, Dame Rancune porte un masque : pas de fiche
 HUMAINS=['cowboy','victoria','bruno','monica','sigrun','grok','alba','rascasse','ada','ophelia','rosa','nyx','dahlia','marlow','donato','kevin','roxy','katya','nefret','itzel','margot','melisande','lucienne','juno','rouille','hana','grabuge',
- 'dorian','tibere','goro','gontran','malo','anselme','noel','barnabe','otto','vinnie','eddie','sunny','johnny','lenny','gaston','comete','suaire','compost','canape','rogaton','demesure','girolle','frisson','jun','reiko','wasabi']
+ 'dorian','tibere','goro','gontran','malo','anselme','noel','barnabe','otto','vinnie','eddie','sunny','johnny','lenny','gaston','comete','suaire','compost','canape','rogaton','demesure','girolle','frisson','jun','reiko','wasabi','etirette','filandre']
 def appel(cid,nom):
     """les reglages ecrits dans l'appel c.face(...) ou portrait(c,...) de son script"""
     for n in ast.walk(ast.parse(open(os.path.join(OUT,'chars',cid+'.py')).read())):
@@ -42,7 +42,7 @@ def fiche(cid,mod):
 # lunettes, micros, visieres, jugulaires : ils tiennent au casque, pas a la peau
 RAIDES={'dark','joint','steel','cyan','cap','black'}
 # robots, animaux, aliens : des volumes qui bougent (gestes.py). Ceux-ci ont des yeux en globe sous une paupiere (menagerie.oeil)
-GLOBES=['barbotin','broutille','cabriole','cagouille','coprin','firmin','hortense','piquant','ponpon','ramier','soupape','thermidor','vrac']
+GLOBES=['barbotin','broutille','cabriole','cagouille','coprin','firmin','glouglou','hortense','pepin','piquant','ponpon','ramier','soupape','thermidor','vrac']
 SANS_PAUPIERES=['brutus','planton','toner','xzirr']
 def globes(cid):
     """la demi-coque de chaque paupiere se referme tout autour de son globe : l'ecart de chaque sommet ; puis les gestes de sa tete, en dixiemes de millimetre"""
@@ -58,9 +58,14 @@ def globes(cid):
             k=(r[0]-r[-1]).dot(U_)/(2*U_.length_squared); u=U_*k; w=W_*k; c=o+q_*(r[m]-o).dot(q_); F+=[c+u*math.cos(p)+w*math.sin(p) for p in((t(j)-math.pi/2)*2+math.pi/2 for j in range(n))]
         g=[p for r in R for p in r]; assert max((V(b.v[i+j])-p).length for j,p in enumerate(g))<1e-5
         W.extend((i+j,F[j]-p) for j,p in enumerate(g))
-    b.loft=loft; mod.build(b); b.loft=vrai; t=GE.Tete(b,morceaux(b)); t.axe=getattr(mod,'QG',(0,-1,0))
-    for i,d in W: t.G.setdefault('lidR' if b.v[i][0]>0 else 'lidL',{})[i]=np.array(tuple(d))
-    if cid not in SANS_PAUPIERES: t.ecarquille(); t.regard(t.prend('verre' if cid=='soupape' else 'oeil'),dict(vrac=14,soupape=10).get(cid,12),.18 if cid=='soupape' else .30)
+    b.loft=loft; mod.build(b); b.loft=vrai
+    for i in getattr(mod,'BARBE',()): x,y,z=b.v[i]; b.v[i]=(x,y+mod.LOIN,z)   # peinte a l'ecart (glouglou) : revenue a sa place
+    seul=cid=='pepin'; t=GE.Tete(b,morceaux(b),-1 if seul else .9)   # (sa tete, c'est tout son corps)
+    t.axe=getattr(mod,'QG',(0,-1,0))
+    for i,d in W:
+        if seul: [t.G.setdefault(air,{}).__setitem__(i,np.array(tuple(d))/2) for air in('lidL','lidR')]   # un seul oeil : chaque paupiere en fait la moitie
+        else: t.G.setdefault('lidR' if b.v[i][0]>0 else 'lidL',{})[i]=np.array(tuple(d))
+    if cid not in SANS_PAUPIERES: t.ecarquille(); t.regard(t.prend('verre' if cid=='soupape' else 'oeil'),dict(vrac=14,soupape=10,pepin=20).get(cid,12),.18 if cid=='soupape' else .30)
     getattr(GE,cid)(t); k_=mod.K.scale; G=glb(cid); from mathutils.kdtree import KDTree
     a=KDTree(len(b.v)); [a.insert(V(p)*k_,i) for i,p in enumerate(b.v)]; a.balance(); pres=[[q[1] for q in a.find_n(g,4) if q[2]<2e-4] for g in G]; o={}
     def places(M): return {i:c[0] for i,q in enumerate(pres) if (c:=[k for k in q if k in M])}

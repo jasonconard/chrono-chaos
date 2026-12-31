@@ -7,6 +7,8 @@ import { depthOf, phaseOf } from "../sim/grudge";
 const DANCE = { wide: 0.17, high: 0.11, deep: 0.15, quick: 0.035 } as const;
 /** Ce qu'une vitesse fait traîner (s), et jusqu'où (m) */
 const TRAIL = { move: 0.075, turn: 0.05, most: 0.5 } as const;
+/** Sa victoire : ils se dressent d'autant (m) */
+const LIFT = 0.62;
 /** Le ressort qui les ramène : il les laisse dépasser un peu */
 const SPRING = { pull: 34, drag: 5.5 } as const;
 /** Elles s'agitent davantage selon ce qu'elle fait */
@@ -59,7 +61,13 @@ export class Tresses {
     return dance.mul(mood).mul(loose).add(this.drawn.mul(loose));
   }
 
-  update(dt: number, who: Fighter, root: Object3D): void {
+  /** `lift` : ils se dressent, de 0 à 1 */
+  update(
+    dt: number,
+    who: Pick<Fighter, "stunt">,
+    root: Object3D,
+    lift = 0,
+  ): void {
     const { trail, speed, before } = this;
     const yaw = root.rotation.y;
     const { x, y, z } = root.position;
@@ -85,16 +93,20 @@ export class Tresses {
     const most = TRAIL.most;
     const goal = {
       x: clamp(aside + (jump ? 0 : spun * rate * TRAIL.turn), most),
-      y: clamp(up, most),
+      y: clamp(up + lift * LIFT, most + lift * LIFT),
       z: clamp(ahead, most),
     };
     for (const axis of ["x", "y", "z"] as const) {
       const pull = (goal[axis] - trail[axis]) * SPRING.pull;
       speed[axis] += (pull - speed[axis] * SPRING.drag) * step;
-      trail[axis] = clamp(trail[axis] + speed[axis] * step, most * 1.3);
+      trail[axis] = clamp(
+        trail[axis] + speed[axis] * step,
+        (most + lift * LIFT) * 1.3,
+      );
     }
     const phase = phaseOf(who);
-    const wild = who.stunt?.daze !== null ? MOOD.stunned : MOOD.calm;
+    const dazed = (who.stunt?.daze ?? null) !== null;
+    const wild = dazed ? MOOD.stunned : lift > 0 ? MOOD.dive : MOOD.calm;
     const want =
       phase === null ? wild : phase === "surge" ? MOOD.surge : MOOD.dive;
     this.mood.value += (want - this.mood.value) * (1 - Math.exp(-6 * step));

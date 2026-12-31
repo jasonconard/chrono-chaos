@@ -24,6 +24,7 @@ import {
   type SolidSheet,
 } from "./flat-face";
 import { LiveFace, type Showing } from "./live-face";
+import { keepShapes } from "./own-shapes";
 import { type Dials, dials, livingSkin, shutLids } from "./skin";
 
 type Sheet = FaceSheet | SolidSheet;
@@ -65,6 +66,8 @@ export function liven(root: Object3D, sheet: Sheet): Showing {
 function stir(mesh: SkinnedMesh, sheet: SolidSheet): LiveFace {
   const { geometry } = mesh;
   const flat = mouthOnly(sheet);
+  const restore = keepShapes(mesh);
+  geometry.morphAttributes.position = [];
   const map = (mesh.material as MeshPhysicalMaterial).map!;
   let knobs = flat ? unwrap(mesh, flat) : null;
   const painted = geometry.morphAttributes.position ?? [];
@@ -78,7 +81,6 @@ function stir(mesh: SkinnedMesh, sheet: SolidSheet): LiveFace {
   });
   const lids = sheet.paupieres;
   geometry.morphTargetsRelative = true;
-  mesh.updateMorphTargets();
   if (lids) {
     knobs ??= dials();
     const still = new Float32Array(moves[0]!.length);
@@ -99,12 +101,14 @@ function stir(mesh: SkinnedMesh, sheet: SolidSheet): LiveFace {
       plain.dispose();
     }
   }
+  restore();
   return new LiveFace(mesh.morphTargetInfluences!, knobs);
 }
 
 function unfold(mesh: SkinnedMesh, sheet: FaceSheet): LiveFace {
+  const restore = keepShapes(mesh);
   const knobs = unwrap(mesh, sheet);
-  mesh.updateMorphTargets();
+  restore();
   return new LiveFace(mesh.morphTargetInfluences!, knobs);
 }
 

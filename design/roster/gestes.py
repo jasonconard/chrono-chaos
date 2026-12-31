@@ -5,7 +5,7 @@ from manoir import *
 
 class Tete:
     """les pieces d'un seul tenant de la tete, et ce que chaque air leur fait"""
-    def __init__(s,b,pieces): s.P=np.array([tuple(v) for v in b.v]); s.pieces=[(p,np.array(q)) for p,q in pieces if max(b.w[i].get('head',0) for i in q)>.9]; s.G={}
+    def __init__(s,b,pieces,part=.9): s.P=np.array([tuple(v) for v in b.v]); s.pieces=[(p,np.array(q)) for p,q in pieces if max(b.w[i].get('head',0) for i in q)>part]; s.G={}
     def prend(s,pid,ou=lambda lo,hi:True):
         """les pieces de cette matiere dont la boite (coin bas, coin haut) convient"""
         return [q for p,q in s.pieces if p in pid.split() and ou(s.P[q].min(0),s.P[q].max(0))]
@@ -120,6 +120,17 @@ def ponpon(t):
         t.pousse(air,t.prend('levre fond'),lambda p:(0,0,.004*pente(.045,.110,s*p[0]))); t.pousse(air,t.prend('joue',lambda lo,hi:s*(lo[0]+hi[0])>0),(0,-.003,.008))
         q=t.prend('poil laine',lambda lo,hi:s*(lo[0]+hi[0])>.25 and hi[2]>1.7); o=(.150*s,0,1.955); t.tourne('browUp',q,o,A_Y,-s*.20); t.tourne('browTilt',q,o,A_Y,s*.16); t.tourne('gaze',q,o,A_X,.05)
     q=t.prend('laine poil',lambda lo,hi:lo[2]>1.98 and abs(lo[0]+hi[0])<.12); o=(0,HY,2.0); t.pousse('browUp',q,lambda p:(0,0,.022*pente(2.0,2.07,p[2]))); t.tourne('browTilt',q,o,A_X,.22,lambda p:pente(1.99,2.05,p[2]))
+def pepin(t):
+    """un parapluie : sa bouche est un pli du papier, sa coiffe lui sert de sourcils"""
+    zb=1.335; bo=t.prend('bouche levre'); t.pousse('jaw',bo,lambda p:(0,-.012*pente(zb+.02,zb-.05,p[2]),-.040*pente(zb+.02,zb-.05,p[2]))); t.pousse('jaw',t.prend('dent'),(0,-.002,.004))
+    for s,air in COTES: t.pousse(air,bo,lambda p:(0,.006*pente(.05,.15,s*p[0]),.030*pente(.05,.15,s*p[0])))
+    q=t.prend('coiffe ficelle bois',lambda lo,hi:lo[2]>1.82); t.pousse('browUp',q,(0,0,.022)); t.tourne('browTilt',q,(0,0,1.84),A_X,.16)
+def glouglou(t):
+    """son bec claque, ses sourcils et ses moustaches disent le reste"""
+    t.tourne('jaw',t.prend('becbas'),(0,-.095,1.668),A_X,.26); t.tourne('jaw',t.prend('bec'),(0,-.095,1.706),A_X,-.06)
+    for s,air in COTES:
+        t.tourne(air,t.prend('barbe',lambda lo,hi:hi[2]<1.72 and s*(lo[0]+hi[0])>.08),(.042*s,-.180,1.676),A_Y,-s*.22)
+        q=t.prend('barbe',lambda lo,hi:lo[2]>1.70 and s*(lo[0]+hi[0])>.08); o=(.060*s,-.15,1.84); t.pousse('browUp',q,(0,0,.014)); t.tourne('browTilt',q,o,A_Y,-s*.26)
 
 # bouches peintes, au modele : hauteur du trait au milieu, demi-largeur, courbure (z = h + c x2), pente, agrandissement du dessin, matieres
 BOUCHES=dict(broutille=(1.644,.081,1.15,0,2.1,'peau'),cagouille=(1.662,.062,2.4,.055,1.8,'chair'),coprin=(1.652,.028,-1.2,.10,1.0,'pied'),hortense=(1.690,.032,5.5,0,1.0,'urne'),piquant=(1.690,.038,-5.5,0,1.1,'vert'),vrac=(1.660,.034,3.2,.13,1.0,'peau'))

@@ -1,7 +1,7 @@
 import { Matrix4, Mesh, Object3D, Quaternion, Vector3 } from "three/webgpu";
 import { STEP } from "../sim/fixed-loop";
 import type { Fighter } from "../sim/fighter";
-import { NECK, neckOf } from "../sim/neck";
+import { type Knot, NECK, neckOf } from "../sim/neck";
 import { NECK_TIMES } from "../sim/stunt";
 
 const UP = new Vector3(0, 1, 0);
@@ -14,6 +14,11 @@ const REACH = 7;
 
 const ramp = (from: number, to: number, at: number) =>
   Math.max(0, Math.min(1, (at - from) / (to - from)));
+
+/** Ce qu'il lui faut savoir d'elle */
+export type Necked = Pick<Fighter, "stunt" | "cast" | "alive"> & {
+  readonly body: Knot & { readonly yaw: number };
+};
 
 /** De 0, bouche fermée, à 1, toutes dents dehors */
 export function gapeOf({ stunt }: Pick<Fighter, "stunt">): number {
@@ -108,7 +113,7 @@ export class LongNeck {
   }
 
   /** Après l'animation ; `alpha` : fraction du pas en cours */
-  update(who: Fighter, root: Object3D, alpha: number): void {
+  update(who: Necked, root: Object3D, alpha: number): void {
     const { bones, head, rest, at, goal, gap, own, turn, size, world } = this;
     if (this.mouth) {
       this.mouth.shapes[this.mouth.at] = gapeOf(who);

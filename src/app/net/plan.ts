@@ -10,7 +10,7 @@ import {
 import { type Wish, readWish } from "../game/wish";
 import { drawTroop, fitTroop, troopView } from "../game/troops";
 import { DEFAULT_SET, WeaponSet, readSet } from "../sim/armory";
-import { EVERYONE } from "../sim/cast";
+import { CASTS } from "../sim/cast";
 import { Camp, CastId, drawCast } from "../sim/fighter";
 import { PRIZES } from "../game/ligue";
 import { BODIES } from "../sim/look";
@@ -93,7 +93,7 @@ function readMade(value: unknown): Made | null {
 }
 
 const knownCast = (value: unknown): CastId | null =>
-  EVERYONE.find((cast) => cast === value) ?? null;
+  CASTS.find((cast) => cast === value) ?? null;
 
 /** La liste reçue de l'hôte, si elle est utilisable */
 export function readLobby(value: unknown): readonly Seated[] | null {

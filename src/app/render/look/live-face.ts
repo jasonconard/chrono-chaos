@@ -26,7 +26,9 @@ export class LiveFace implements Showing {
   /** À chaque image ; n'alloue rien */
   show(face: Readonly<Face>): void {
     const { influences, knobs } = this;
-    for (let i = 0; i < influences.length; i++) {
+    // (au-delà, ce sont les formes du modèle : own-shapes.ts)
+    const own = Math.min(influences.length, MOVES.length);
+    for (let i = 0; i < own; i++) {
       influences[i] = amount(MOVES[i]!, face);
     }
     if (!knobs) {

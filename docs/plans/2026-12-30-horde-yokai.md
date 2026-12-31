@@ -70,6 +70,16 @@ En partie normale, ils suivent **les mêmes règles que tous** : même santé, m
 
 Le corps à une jambe du parapluie n'est pas au créateur : seules ses pièces le sont.
 
+Choisi le 31 décembre 2026, pour les six :
+
+- **Déblocage** : Personne, Pépin, Glouglou et Étirette libres tout de suite. Dame Rancune et Veuve Filandre se gagnent dans deux nouvelles épreuves de Horde à Karaoké-chō, la seconde plus dure.
+- **Veuve Filandre** marche sur ses jambes, ses six doigts repliés dans le dos comme un éventail qui remue. Ils se déploient dans les menus et à la victoire, et ne se touchent pas.
+- **Monsieur Personne** a toujours le visage lisse ; à la victoire, il s'essuie quand même.
+- **Autres gestes de victoire** : Pépin tire la langue, Glouglou salue, Étirette s'étire, les cheveux de Rancune se dressent, Filandre ouvre ses six yeux.
+- **Bots** : ils tirent aussi un yōkai au sort, dans tous les modes ; jamais un personnage encore à gagner, s'il l'est déjà ainsi pour les autres.
+- **Au créateur, en plus** : le masque à cornes et le kimono aux lys araignées de Rancune, le cocon de soie de Filandre porté dans le dos.
+- **Ordre** : les six jouables, puis les pièces (validées sur images avant de les brancher), puis la ligue et la documentation.
+
 ## Comment
 
 - **Retenu : étendre la Horde actuelle.** Chaque carte dit sa troupe et ses arrivées (`Room.hordes`, `HORDE_MAPS`), et les attaques rejoignent `src/app/sim/perks.ts`. La Villa ne change pas, et la Horde en ligne marche déjà.
@@ -90,7 +100,7 @@ Le corps à une jambe du parapluie n'est pas au créateur : seules ses pièces l
 3. [x] **Le kappa et la femme au long cou** (codés le 30 décembre 2026). Maître Glouglou arrive à la vague 3, un de plus toutes les deux vagues, quatre au plus : 420 points de vie, protégé dans le dos par sa carapace, il crache de l'eau en cloche. Touché à la tête, ou salué (accroupi face à lui 0,7 s, à moins de 8 m), il perd son eau : il ne crache plus, ralentit et encaisse deux fois plus. Madame Étirette arrive à la vague 5, trois au plus : son cou se dresse 0,85 s, file là où l'on se tient jusqu'à 5,2 m, mord une fois et rentre. Il passe par-dessus un abri bas, pas à travers un mur. Une balle dans le cou la sonne 2 s. Une seule courbe (`sim/neck.ts`) sert aux tirs, à la morsure et à l'image (`render/long-neck.ts`). Les deux ont chacun leur corps en plus dans la troupe, sans plus de monde debout à la fois. Neuf yōkai devant soi : 62 appels de dessin, 261 000 triangles.
 4. [x] **Le quartier bascule** (validé le 30 décembre 2026). Vague 3 : des néons grésillent, une brume monte au ras du sol. Vague 5 : les lanternes rougissent et vingt enseignes et écrans disent autre chose. Vague 8 : seules les lanternes et quelques néons tiennent, sous une lune rouge. Au repos, la moitié du courant revient. Une règle unique, testée, relie la vague à tout le reste (`src/app/render/omen.ts`). Dans le noir, les combattants gardent leur lumière et prennent un liseré de lune, plus fort de loin. Aucun appel de dessin ni triangle de plus ; seul le calcul par pixel augmente : **fluidité à mesurer sur le téléphone**. Hors de la Horde, le quartier est dessiné exactement comme avant.
 5. [ ] **Les talismans**, en ligne aussi (codés le 30 décembre 2026, à valider en jeu). Huit emplacements au premier étage, quatre de chaque côté de l'avenue : l'arrivée de l'escalier, la passerelle entre immeubles et deux portes de secours (`WARDS`, `src/app/sim/karaoke-fittings.ts`). Un talisman apparaît au premier répit, puis à chaque suivant s'il n'en reste pas un par terre ; il se voit sur le radar. Règles : `src/app/sim/wards.ts`. Un yōkai qui sort du sol à l'étage ne pend plus au plafond du dessous (`Stains.emerge`). Le refus ne regarde pas où sont les joueurs : aucun endroit ne doit être coupé des arrivées de la rue, sinon il suffirait d'y entrer ensuite. Les griffes ne passent pas, le long cou et l'eau du kappa si. À l'écran (`render/wards-view.ts`) : le papier se consume de bas en haut, et un voile de lumière baisse avec lui ; cinq appels de dessin de plus au pire.
-6. [ ] **Jouables et au créateur**, une épreuve de ligue, documentation.
+6. [ ] **Jouables et au créateur**, deux épreuves de ligue, documentation. Jouables et épreuves : faits le 31 décembre 2026. Reste les pièces du créateur.
 7. [ ] **Deux yōkai plus forts, dès la vague 8** : Dame Rancune et Veuve Filandre (voir plus bas). Les deux sont codées ; à juger en jouant.
 
 Les personnages se valident sur images avant d'entrer dans le jeu, et les sons à l'oreille. Sons synthétiques : aucun crédit dépensé sans demander.

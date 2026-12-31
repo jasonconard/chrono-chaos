@@ -125,7 +125,7 @@ nav {
 
 .tiles {
   display: grid;
-  // (deux rangées pleines : trois puis quatre matchs, trois puis deux défis)
+  // (deux rangées pleines : trois ou quatre matchs puis quatre, trois puis deux défis)
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-auto-rows: minmax(0, 1fr);
   gap: 8px;
@@ -168,6 +168,13 @@ nav {
 
   &.few button:nth-child(n + 4) {
     grid-column: span 6;
+  }
+
+  // (huit matchs : quatre et quatre)
+  &.full button {
+    grid-column: span 3;
+    padding: 4px 6px 4px 10px;
+    font-size: 0.78rem;
   }
 
   // (sur un téléphone, l'image de la carte suffit)

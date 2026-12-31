@@ -121,11 +121,8 @@ export const YOKAI: Readonly<Partial<Record<CastId, Yokai>>> = {
   ...{ rancune: "rancune", filandre: "filandre" },
 };
 
-/** Tous, même ceux qu'on ne choisit pas */
-export const EVERYONE = Object.keys(CAST) as readonly CastId[];
-
-/** Ceux qu'on peut choisir (les yōkai : étape 6 de docs/plans/2026-12-30-horde-yokai.md) */
-export const CASTS: readonly CastId[] = EVERYONE.filter((id) => !YOKAI[id]);
+/** Tous ceux qu'on peut choisir */
+export const CASTS = Object.keys(CAST) as readonly CastId[];
 
 /** Les personnages déjà morts. En ajouter un : une ligne ici. */
 export const UNDEAD: Readonly<Partial<Record<CastId, Undead>>> = {

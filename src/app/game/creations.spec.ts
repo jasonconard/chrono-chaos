@@ -94,7 +94,7 @@ describe("les personnages créés", () => {
     putCreation(one("a"));
     const saved = JSON.parse(localStorage.getItem("fps-creations")!);
     saved.push({ id: "b", name: "B", voice: "ada", look: { body: "x" } });
-    saved.push({ ...one("c"), voice: "personne", portrait: "http://x/y.png" });
+    saved.push({ ...one("c"), voice: "inconnu", portrait: "http://x/y.png" });
     localStorage.setItem("fps-creations", JSON.stringify(saved));
     const [, c, ...rest] = loadCreations();
     expect(rest).toEqual([]);

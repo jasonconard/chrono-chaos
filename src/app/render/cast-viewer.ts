@@ -20,6 +20,7 @@ import { createRng } from "../sim/rng";
 import { Alive } from "./alive/alive";
 import { CharacterView } from "./character-view";
 import { disposeTree } from "./dispose";
+import { Flourish } from "./flourish";
 import { type GaitRun, learnGait } from "./gait-run";
 import { Latest } from "./latest";
 import { type Living, loadLiving, loadLook, loadTroupe } from "./look/body";
@@ -74,6 +75,9 @@ export class CastViewer {
   private readonly expression = new Expression(chance());
   private face: Showing | null = null;
   private gesture: GesteId | null = null;
+  /** Le geste d'un yōkai ; `tall` : la place que la caméra lui laisse en plus (m) */
+  private flourish: Flourish | null = null;
+  private tall = 0;
 
   /** `bare` : sans fond, et il attend qu'on le tourne */
   static async start(
@@ -122,7 +126,7 @@ export class CastViewer {
 
   show(cast: CastId): Promise<boolean> {
     this.live(POSES[0], MOODS[0]);
-    return this.put(() => loadTroupe(cast));
+    return this.put(() => loadTroupe(cast), cast);
   }
 
   /** Un personnage créé, dans sa pose ; rend faux si une autre demande l'a remplacé */
@@ -164,7 +168,19 @@ export class CastViewer {
 
   /** Un signe de la main */
   greet(): void {
-    this.alive?.play("saluer");
+    if (this.flourish) {
+      this.flaunt();
+    } else {
+      this.alive?.play("saluer");
+    }
+  }
+
+  private flaunt(): void {
+    const { flourish, alive } = this;
+    if (flourish && alive && this.clip === "Idle") {
+      alive.act(flourish.clip, flourish.time);
+      flourish.play();
+    }
   }
 
   rotate(by: number): void {
@@ -173,7 +189,7 @@ export class CastViewer {
   }
 
   /** Le dernier demandé l'emporte, même si un autre finit de se charger après */
-  private put(load: () => Promise<Living>): Promise<boolean> {
+  private put(load: () => Promise<Living>, cast?: CastId): Promise<boolean> {
     return this.latest.run(async () => {
       const { view: body, face } = await load();
       if (this.abort.signal.aborted) {
@@ -197,6 +213,7 @@ export class CastViewer {
       } else {
         this.alive = new Alive(body, chance(), this.pose);
       }
+      this.flourish = cast ? Flourish.of(body, cast) : null;
       this.fit();
     });
   }
@@ -247,6 +264,8 @@ export class CastViewer {
     this.body?.root.removeFromParent();
     this.body?.dispose();
     this.body = null;
+    this.flourish = null;
+    this.tall = 0;
     this.runs.clear();
   }
 
@@ -261,17 +280,35 @@ export class CastViewer {
       this.expression.update(dt);
       this.face?.show(this.expression.face);
       this.body.root.rotation.y = this.turn;
+      const { flourish } = this;
+      flourish?.release();
+      if (flourish?.due(dt) && this.alive?.geste === null) {
+        this.flaunt();
+      }
       if (this.clip === "Idle") {
         this.alive?.update(dt);
         this.feel();
       } else {
         this.body.update(dt);
       }
+      if (flourish) {
+        flourish.update(dt);
+        this.widen(flourish.tall, dt);
+      }
       if (this.close) {
         this.follow(1 - Math.exp(-dt * CHASE));
       }
     }
     this.gpu.renderer.render(this.scene, this.camera);
+  }
+
+  /** La caméra recule en douceur devant un cou qui se dresse */
+  private widen(tall: number, dt: number): void {
+    const goal = this.close ? 0 : tall;
+    if (Math.abs(goal - this.tall) > 0.002) {
+      this.tall += (goal - this.tall) * (1 - Math.exp(-dt * CHASE));
+      this.stand();
+    }
   }
 
   /** Le visage accompagne chaque geste, puis reprend son humeur */
@@ -296,7 +333,8 @@ export class CastViewer {
   }
 
   private point(): void {
-    const { camera, close, aim, height, far } = this;
+    const { camera, close, aim, far } = this;
+    const height = this.height + this.tall;
     const x = close ? aim.x : 0;
     const y = close ? aim.y + 0.1 : height / 2;
     // (penché vers nous, il ne grossit pas)
@@ -306,7 +344,7 @@ export class CastViewer {
   }
 
   private fit(): void {
-    const { canvas, camera, close, tight, height } = this;
+    const { canvas, camera } = this;
     const { clientWidth: w, clientHeight: h } = canvas;
     if (w === 0 || h === 0) {
       return;
@@ -315,10 +353,17 @@ export class CastViewer {
     renderer.setPixelRatio(pixelRatio(devicePixelRatio, true));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    this.stand();
+  }
+
+  /** À la bonne distance pour tout montrer */
+  private stand(): void {
+    const { camera, close, tight } = this;
+    const height = this.height + this.tall;
     // (en hauteur ou en largeur, ce qui manque le plus)
     const near = tight ? 0.38 : 0.62;
     const tall = close ? near : height * 1.12;
-    const wide = close ? near : 1.5;
+    const wide = close ? near : (this.flourish?.wide ?? 1.5);
     const show = Math.max(tall, wide / camera.aspect);
     const far = show / 2 / Math.tan((camera.fov * Math.PI) / 360);
     this.far = far;

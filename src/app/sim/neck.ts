@@ -20,7 +20,9 @@ export const NECK = {
   ...{ drop: 0.2, ahead: 1.6 },
 } as const;
 
-type Who = Pick<Fighter, "body" | "stunt" | "cast">;
+type Who = Pick<Fighter, "stunt" | "cast"> & {
+  readonly body: Knot & { readonly yaw: number };
+};
 
 const ease = (t: number): number => {
   const k = Math.max(0, Math.min(1, t));

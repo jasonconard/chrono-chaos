@@ -87,8 +87,8 @@ function waves(upto: number) {
 }
 
 describe("la troupe des yōkai", () => {
-  it("ne se mêle pas encore aux personnages qu'on choisit", () => {
-    expect(CASTS.some((id) => id in YOKAI)).toBe(false);
+  it("se choisit comme les autres, et garde sa race", () => {
+    expect(CASTS.filter((id) => id in YOKAI)).toHaveLength(6);
     expect(breedOf({ cast: "personne", made: null, undead: null })).toBe(
       "personne",
     );

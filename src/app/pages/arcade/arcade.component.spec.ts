@@ -205,7 +205,7 @@ describe("les étapes d'une partie", () => {
   it("saute d'une époque à l'autre", async () => {
     const { page, press } = await show("perso");
     const eras = page.querySelectorAll(".eras button");
-    expect(eras).toHaveLength(12);
+    expect(eras).toHaveLength(13);
     const lit = () =>
       page.querySelector(".eras [aria-current]")!.textContent!.trim();
     // (le cow-boy est choisi)

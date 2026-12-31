@@ -21,6 +21,18 @@ export const STEPS = {
   lead: 0.13,
 } as const;
 
+/**
+ * Repliés dans son dos, comme une règle de menuisier : chaque phalange revient sur la
+ * précédente, un peu plus en arrière. Un doigt par rayon de l'éventail (rad, depuis le haut)
+ */
+const FOLD = {
+  fan: [0.2, 0.62, 1.04],
+  /** Vers l'arrière, une phalange après l'autre */
+  back: [0.16, 0.12, 0.1],
+  /** Il se replie, ou s'ouvre (s) ; il remue d'autant (rad) */
+  ...{ time: 0.45, stir: 0.055 },
+} as const;
+
 /** Un geste où ses doigts ont un rôle ; les autres fois, ils la portent */
 export type Knack = "Loom" | "Weave" | "Claw" | "Plunge" | "Flop" | "Rise";
 
@@ -169,7 +181,11 @@ export class Fingers {
   private readonly speed = new Vector3();
   private readonly one = new Vector3();
   private readonly two = new Vector3();
+  private readonly past = new Vector3();
   private fresh = true;
+  /** De 0, sur ses doigts, à 1, repliés */
+  private shut: number | null = null;
+  private time = 0;
 
   private constructor(
     root: Object3D,
@@ -219,8 +235,21 @@ export class Fingers {
     return this.fingers.map(({ at }) => at);
   }
 
-  /** Après l'animation ; `knack` : son geste, commencé depuis `t` s */
-  update(dt: number, knack: Knack | null, t: number): void {
+  /** Racine, articulations et ongle de chacun, dans le repère de Blender */
+  get joints(): readonly (readonly Vector3[])[] {
+    return this.fingers.map(({ now }) => now);
+  }
+
+  /**
+   * Après l'animation ; `knack` : son geste, commencé depuis `t` s ; `folded` : elle marche
+   * sur ses jambes, les doigts repliés dans le dos
+   */
+  update(dt: number, knack: Knack | null, t: number, folded = false): void {
+    const goal = folded ? 1 : 0;
+    const by = dt / FOLD.time;
+    this.shut ??= goal;
+    this.shut += Math.max(-by, Math.min(by, goal - this.shut));
+    this.time += dt;
     const { base, world, back, carry, fingers, was, speed, one } = this;
     const frame = base.parent!;
     this.chest.updateWorldMatrix(true, false);
@@ -246,6 +275,33 @@ export class Fingers {
     this.swing.setFromRotationMatrix(this.inside);
     for (const finger of fingers) {
       this.pose(finger, knack, t);
+    }
+    if (this.shut > 0.5) {
+      this.tapped = null;
+    }
+  }
+
+  /** Mêle à sa pose celle d'un doigt replié, sans changer la longueur des phalanges */
+  private tuck({ now, sizes, k, side }: Finger): void {
+    const { carry, one, two, time } = this;
+    const shut = ss(0, 1, this.shut!);
+    const stir = FOLD.stir * Math.sin(time * 1.7 + k * 0.9 + side * 0.4);
+    const fan = FOLD.fan[k]! + stir * (1 + k * 0.5);
+    const from = this.past.copy(now[0]);
+    for (let i = 0; i < 3; i++) {
+      two.subVectors(now[i + 1]!, from).normalize();
+      from.copy(now[i + 1]!);
+      // (une sur deux revient sur ses pas)
+      const sense = i === 1 ? -1 : 1;
+      const wide = fan + (i === 0 ? 0 : 0.1);
+      one.set(side * Math.sin(wide) * sense, 0, Math.cos(wide) * sense);
+      one.y = FOLD.back[i]!;
+      one.transformDirection(carry);
+      two.lerp(one, shut);
+      if (two.lengthSq() < 1e-4) {
+        two.copy(one);
+      }
+      now[i + 1]!.copy(now[i]!).addScaledVector(two.normalize(), sizes[i]!);
     }
   }
 
@@ -307,6 +363,9 @@ export class Fingers {
       }
     }
     bend(now, sizes, out, fold, up);
+    if (this.shut! > 0) {
+      this.tuck(finger);
+    }
     for (let i = 0; i < 3; i++) {
       one.subVectors(still[i + 1]!, still[i]!).normalize();
       two.subVectors(now[i + 1]!, now[i]!).normalize();

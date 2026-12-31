@@ -11,6 +11,7 @@ const TALL: ReadonlySet<CastId> = new Set([
   ...(["brutus", "xzirr", "vrac", "compost", "canape", "girolle"] as const),
   ...(["thermidor", "cabriole", "cagouille", "hortense"] as const),
   ...(["coprin", "firmin", "toner", "soupape", "planton"] as const),
+  "rancune",
 ]);
 
 /** Le visage d'un personnage : le haut de son image en pied, à la taille voulue */
@@ -18,6 +19,7 @@ const TALL: ReadonlySet<CastId> = new Set([
   selector: "app-face",
   template: `<span
     [class.small]="cast() === 'hana'"
+    [class.low]="cast() === 'pepin'"
     [class.big]="tall()"
     [style.background-image]="'url(' + image() + ')'"
   ></span>`,
@@ -42,6 +44,10 @@ const TALL: ReadonlySet<CastId> = new Set([
     .small {
       --part: 0.52;
       --skip: 0.17;
+    }
+    /* (son œil est au milieu du parapluie) */
+    .low {
+      --skip: 0.22;
     }
     .big {
       --part: 0.68;

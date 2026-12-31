@@ -34,6 +34,7 @@ import { type Severed, sever } from "./severed";
 import { Stains } from "./stains";
 import { Tresses } from "./tresses";
 import { Fingers, type Knack } from "./fingers";
+import { Flair } from "./flair";
 import { WEAVE, plungeOf } from "../sim/widow";
 import { turnOf } from "../sim/surface";
 
@@ -197,9 +198,12 @@ export const feralClip = (legs: string, breed: Breed, bare = false): string =>
       ? "Loom"
       : legs;
 
+/** Deux yōkai gardent leur démarche partout : l'un n'a qu'une jambe, l'autre flotte */
+const OWN_WAY: ReadonlySet<Breed> = new Set(["pepin", "rancune"]);
+
 /** Hors de la horde, armé comme un vivant, il ne traîne que les pieds */
-export const shuffleClip = (legs: string, undead: Undead | null): string =>
-  undead && legs === "RunAim" ? GAIT[undead] : legs;
+export const shuffleClip = (legs: string, breed: Breed | null): string =>
+  breed && legs === "RunAim" ? GAIT[breed] : legs;
 
 /** Les animations où il vise : le haut du corps change selon ce qu'il tient */
 const AIMING = new Set(["Aim", "RunAim", "Crouch", "Low", "Sneak", "Slide"]);
@@ -300,6 +304,8 @@ export class FighterView {
   private readonly neck: LongNeck | null;
   /** Les cheveux de Dame Rancune */
   private readonly hair: Tresses | null;
+  /** Son geste de victoire ; nul pour presque tous */
+  private readonly flair: Flair | null;
   /** Vrai une seule image : il vient de partir en encre */
   inked = false;
   /** Force du dernier rebond de sa tête (m/s) */
@@ -348,6 +354,7 @@ export class FighterView {
     this.fingers = Fingers.of(body.root);
     this.eyes = this.fingers && Bowl.of(body.root, ["Eveil"]);
     this.neck = LongNeck.of(body.root);
+    this.flair = fighter.made ? null : Flair.of(fighter.cast, fighter.body);
     this.take(fighter.weapon.def);
     this.keepPose();
     this.remember();
@@ -540,16 +547,23 @@ export class FighterView {
     this.charm(dt);
     // Clignote pendant sa protection
     const blink = fighter.safe > 0 && Math.floor(fighter.safe * 14) % 2 === 0;
-    this.faceless?.show(faceOf(fighter));
-    const { stunt } = fighter;
-    this.bowl?.show(stunt?.perk === "sink" ? crackOf(fighter) : !!stunt?.dry);
-    this.neck?.update(fighter, root, k);
-    this.hair?.update(dt, fighter, root);
+    // (vainqueur, ce qui bouge sur lui suit son geste, et non la partie)
+    const flair = winner && this.flair?.playing ? this.flair : null;
+    const who = flair?.who ?? fighter;
+    this.faceless?.show(flair?.face ?? faceOf(fighter));
+    const { stunt } = who;
+    this.bowl?.show(stunt?.perk === "sink" ? crackOf(who) : !!stunt?.dry);
+    this.neck?.update(flair?.who ?? fighter, root, k);
+    this.hair?.update(dt, who, root, flair?.lift);
+    if (flair?.lash) {
+      body.tongue?.lash();
+    }
     if (this.fingers) {
-      const knack = knackOf(fighter, this.swing);
+      const knack = knackOf(who, this.swing);
       this.eyes?.show(awake(knack));
       root.updateMatrixWorld(true);
-      this.fingers.update(dt, ...knack);
+      const folded = !fighter.feral && !(winner && alive);
+      this.fingers.update(dt, ...knack, folded);
     }
     const ink = fighter.feral && yokaiOf(fighter) !== null;
     const stays = fighter.alive || fighter.since < (ink ? INKED : VANISH);
@@ -754,7 +768,12 @@ export class FighterView {
     this.stunt = null;
     if (winner !== null) {
       this.stride = 0;
-      body.play(winner ? "Dance" : "Idle");
+      const step = winner && this.flair?.step(dt);
+      if (step === "start") {
+        body.act(this.flair!.clip);
+      } else if (step !== "on") {
+        body.play(winner ? "Dance" : "Idle");
+      }
       return false;
     }
     const { vx, vz, yaw, grounded, stance } = fighter.body;
@@ -772,9 +791,14 @@ export class FighterView {
     const { clawed } = this;
     const stood = legsClip(stance, grounded, moving);
     // (seuls les créés : les six de la villa ont leur allure de toujours)
-    const dead = fighter.made ? this.undead : null;
+    const breed = breedOf(fighter);
+    const dead = fighter.made
+      ? this.undead
+      : OWN_WAY.has(breed) && body.has(GAIT[breed])
+        ? breed
+        : null;
     const usual = clawed
-      ? feralClip(stood, breedOf(fighter), worn(fighter))
+      ? feralClip(stood, breed, worn(fighter))
       : shuffleClip(stood, dead);
     const own = stood === "RunAim" ? this.gait : null;
     const legs = own?.name ?? usual;

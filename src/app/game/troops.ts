@@ -91,6 +91,12 @@ export const READY: readonly Troop[] = [
     ...(["brutus", "firmin", "toner", "soupape", "planton"] as const),
     ...(["ophelia", "juno", "broutille"] as const),
   ),
+  ready(
+    ...(["yokai", "Défilé des yōkai"] as const),
+    ...(["personne", "pepin", "glouglou"] as const),
+    ...(["etirette", "rancune", "filandre"] as const),
+    ...(["jun", "reiko"] as const),
+  ),
 ];
 
 /** Le choix « Toutes époques » */

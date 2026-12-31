@@ -30,8 +30,11 @@ describe("les fiches des visages de la troupe", () => {
     expect(sheet.peau.length % 2).toBe(0);
   });
 
-  it("ont toutes les têtes de la troupe", () => {
-    expect(all.map(([id]) => id).sort()).toEqual([...CASTS].sort());
+  it("ont toutes les têtes de la troupe, sauf un visage lisse et un masque", () => {
+    const still = ["personne", "rancune"];
+    expect([...all.map(([id]) => id), ...still].sort()).toEqual(
+      [...CASTS].sort(),
+    );
   });
 
   it.each(solid)("%s : des gestes connus, et mesurés", (_, { gestes }) => {

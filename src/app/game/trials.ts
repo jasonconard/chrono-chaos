@@ -217,6 +217,15 @@ const PRO: readonly Trial[] = [
     ...{ set: KARAOKE, foes: NIGHT, ...win("sand", 0, 10, 25, 45) },
     reward: piece("coiffure-brushing", "Brushing immense"),
   },
+  {
+    ...{ id: "dernier-rappel", family: "pro", map: "karaoke" },
+    name: "Dernier rappel",
+    line: "La salle est comble, et Personne n’a réservé. Trois vies.",
+    rules: { ...imposed("horde"), lives: 3 },
+    ...{ level: "normal", set: KARAOKE },
+    ...{ measure: "wave", win: false, steps: [5, 7, 9, 12] },
+    reward: cast("rancune"),
+  },
 ];
 
 const ELITE: readonly Trial[] = [
@@ -287,6 +296,15 @@ const ELITE: readonly Trial[] = [
     ...{ level: "hard", set: KARAOKE, foes: NIGHT },
     ...win("lead", 0, 2, 3, 4),
     reward: cast("wasabi"),
+  },
+  {
+    ...{ id: "bout-du-fil", family: "elite", map: "karaoke", level: "hard" },
+    name: "Au bout du fil",
+    line: "Une seule vie, qui ne tient qu’à un fil. Méfiez-vous du plafond.",
+    rules: { ...imposed("horde"), lives: 1 },
+    set: KARAOKE,
+    ...{ measure: "wave", win: false, steps: [3, 6, 8, 11] },
+    reward: cast("filandre"),
   },
 ];
 

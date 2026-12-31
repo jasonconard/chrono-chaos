@@ -1,4 +1,4 @@
-import { CASTS, UNDEAD } from "../sim/cast";
+import { CASTS, UNDEAD, YOKAI } from "../sim/cast";
 import { CRIES, GROANS } from "./bank";
 import { voiceOf } from "./voices";
 
@@ -37,11 +37,11 @@ describe("souffle", () => {
     expect(new Set(news.map(heard)).size).toBe(news.length);
   });
 
-  it("ne fait jamais crier un mort-vivant : il râle, de sa voix à lui", () => {
+  it("ne fait jamais crier un mort-vivant ni un yōkai : il râle, de sa voix à lui", () => {
     const cries = Object.values(CRIES).flatMap((c) => [...c.hit, ...c.fall]);
     for (const cast of CASTS) {
       const { groans, hit, fall } = voiceOf(cast);
-      expect(groans).toBe(cast in UNDEAD);
+      expect(groans).toBe(cast in UNDEAD || cast in YOKAI);
       const human = [...hit, ...fall].some((clip) =>
         cries.some(([at]) => at === clip[0]),
       );

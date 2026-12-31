@@ -53,6 +53,13 @@ export const ERAS: readonly Era[] = [
     cast: ["jun", "reiko", "wasabi", "ponpon"],
   },
   {
+    ...{ name: "Yōkai", title: "Yōkai du folklore japonais" },
+    cast: [
+      ...(["personne", "pepin", "glouglou"] as const),
+      ...(["etirette", "rancune", "filandre"] as const),
+    ],
+  },
+  {
     ...{ name: "Futur", title: "Futur" },
     cast: [
       ...(["nyx", "rouille", "juno", "grabuge", "brutus"] as const),

@@ -17,9 +17,12 @@ const loadout: Loadout = {
 };
 
 describe("la liste des épreuves", () => {
-  it("donne sept matchs par ligue et cinq défis par famille", () => {
+  it("donne sept ou huit matchs par ligue et cinq défis par famille", () => {
+    const count = { amateur: 7, pro: 8, elite: 8 };
     for (const family of FAMILIES) {
-      expect(trialsOf(family)).toHaveLength(isLeague(family) ? 7 : 5);
+      expect(trialsOf(family)).toHaveLength(
+        isLeague(family) ? count[family as keyof typeof count] : 5,
+      );
     }
     expect(new Set(TRIALS.map(({ id }) => id)).size).toBe(TRIALS.length);
     expect(new Set(TRIALS.map(({ name }) => name)).size).toBe(TRIALS.length);
@@ -91,10 +94,10 @@ describe("la liste des épreuves", () => {
     },
   );
 
-  it("donne quarante et une récompenses : 24 personnages et 17 pièces", () => {
-    expect(TRIALS).toHaveLength(41);
+  it("donne quarante-trois récompenses : 26 personnages et 17 pièces", () => {
+    expect(TRIALS).toHaveLength(43);
     const casts = TRIALS.filter(({ reward }) => "cast" in reward);
-    expect([casts.length, 41 - casts.length]).toEqual([24, 17]);
+    expect([casts.length, 43 - casts.length]).toEqual([26, 17]);
   });
 
   it("pose chaque défi sur sa carte, en vrai", () => {

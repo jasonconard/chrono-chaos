@@ -1,4 +1,5 @@
 import { ARENAS } from "../sim/arenas";
+import { troopsOf } from "../sim/horde";
 import { MAP_IDS } from "../sim/maps";
 import { STEP } from "../sim/fixed-loop";
 import { createWorld, stepWorld } from "../sim/world";
@@ -150,7 +151,12 @@ describe("une épreuve", () => {
       );
       const { me, fighters, rules } = world;
       expect(me.cast).toBe("rosa");
-      expect(fighters).toHaveLength(trial.rules.bots + 1);
+      // (à Karaoké-chō, les yōkai rares ont leur place en plus)
+      const others =
+        trial.rules.mode === "horde"
+          ? troopsOf(trial.rules.bots, [], trial.map).length
+          : trial.rules.bots;
+      expect(fighters).toHaveLength(others + 1);
       expect(rules.mode).toBe(trial.rules.mode);
       if (rules.mode !== "horde") {
         expect(new Set(fighters.map((f) => f.cast)).size).toBe(fighters.length);
