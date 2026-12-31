@@ -83,17 +83,27 @@ export const KARAOKE_STEALTH: StealthPlan = {
   watch: {
     ...KARAOKE_WATCH,
     rounds: [
-      // (au départ, il s'éloigne, puis s'attarde : on apprend à venir dans son dos)
+      // (il tourne longtemps le dos à la ruelle : on apprend à venir derrière lui)
       [
-        { x: -11, y: 0, z: -20.9, wait: 0 },
-        { x: -6.8, y: 0, z: -20.9, yaw: -Math.PI / 2, wait: 6 },
-        { x: -16, y: 0, z: -20.9 },
+        { x: -8, y: 0, z: -20.9, yaw: -Math.PI / 2, wait: 16 },
+        { x: -12, y: 0, z: -20.9, wait: 1.5 },
       ],
       ...KARAOKE_WATCH.rounds,
-      // (derrière le comptoir, tourné vers l'entrée)
-      [{ x: 13.5, y: 0, z: 10.2, yaw: 0 }],
-      round("17.6,13.2 11.6,13.2 11.6,16.6 17.6,16.6"),
-      round("18.8,11.3 18.8,6.6 9.4,6.6 9.4,11.3", R),
+      // (derrière le comptoir : un œil sur l'entrée, puis le nez dans ses clés)
+      [
+        { x: 13.5, y: 0, z: 10.2, yaw: 0, wait: 4 },
+        { x: 12.7, y: 0, z: 10.4, yaw: Math.PI, wait: 9 },
+      ],
+      // (les deux suivants s'attardent dos au passage : c'est le moment)
+      [
+        ...round("17.6,13.2 11.6,13.2 11.6,16.6"),
+        { x: 17.6, y: 0, z: 16.6, yaw: -Math.PI / 2, wait: 8 },
+      ],
+      [
+        ...round("18.8,11.3", R),
+        { x: 18.8, y: R, z: 6.6, yaw: -Math.PI / 2, wait: 8 },
+        ...round("9.4,6.6 9.4,11.3", R),
+      ],
       round("16.4,14.2 10,14.2 10,7 18.6,7 18.6,10.2", S),
     ],
   },

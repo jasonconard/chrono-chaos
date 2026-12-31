@@ -28,7 +28,7 @@ export const GUARD = {
   /** Rien de nouveau depuis : il cesse de fouiller, ou il oublie son doute (s) */
   ...{ quiet: 8, forgets: 30 },
   /** Avant que son appel parte, et sans vous voir avant de redescendre (s) */
-  ...{ radio: 1, lose: 7 },
+  ...{ radio: 1.6, lose: 7 },
   /** Il vous croit encore là où il vous a vu, le temps de cligner des yeux (s) */
   blink: 0.5,
   /** Il parle à un collègue jusque-là (m) */

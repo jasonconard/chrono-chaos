@@ -5,22 +5,22 @@ import type { Block } from "./room";
 
 /** Ce que voit un garde, dans un cône droit devant lui */
 export const SIGHT = {
-  /** Du milieu au bord (rad) : 100° en tout */
-  half: (50 * Math.PI) / 180,
-  far: 18,
+  /** Du milieu au bord (rad) : 76° en tout */
+  half: (38 * Math.PI) / 180,
+  far: 13,
   /** En deçà, il voit tout de suite (m) */
-  close: 3,
+  close: 2,
   /** La jauge, par seconde : de près, puis tout au bout */
-  ...{ quick: 4, slow: 0.25 },
+  ...{ quick: 2.5, slow: 0.15 },
   /** De côté, accroupi, ou à moitié caché : autant de fois moins vite */
-  ...{ side: 0.45, low: 0.5, part: 0.6 },
+  ...{ side: 0.45, low: 0.4, part: 0.6 },
   /** Pour savoir qu'un endroit est vide, il doit le voir à cette hauteur (m) */
   empty: 0.9,
 } as const;
 
 /** D'où l'on entend quelqu'un, selon son allure (m) */
 export const STEPS = {
-  ...{ run: 12, walk: 5, crouch: 0.7, slide: 6 },
+  ...{ run: 8, walk: 1.8, crouch: 0.7, slide: 3.5 },
   /** Jusque-là il marche, et à partir de là il court (m/s) */
   ...{ stroll: 3.4, dash: 6 },
   least: 0.5,

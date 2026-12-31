@@ -1,4 +1,4 @@
-import type { Guard } from "./guard";
+import { GUARD, type Guard } from "./guard";
 import type { Block, Room } from "./room";
 import type { WatchPlan } from "./watch";
 import {
@@ -96,14 +96,14 @@ describe("un garde", () => {
     const { first, body, put, run, until } = stage({
       rounds: [[at(8, -6), at(8, -4)]],
     });
-    put(6, 4);
+    put(6, 1);
     body.yaw = Math.PI / 2;
     run(0.6, { moveY: 1 });
     expect(first.mood).toBe("curious");
     put(-10, 11);
     // (il fait le tour par le passage, et ne trouve personne)
     const { body: legs } = first.fighter;
-    expect(until(() => legs.z > 2, 14)).toBeLessThan(14);
+    expect(until(() => legs.z > 0.5, 14)).toBeLessThan(14);
     put(-10, -11);
     expect(until(() => first.mood === "calm", 20)).toBeLessThan(20);
     expect(until(() => legs.z < -3, 25)).toBeLessThan(25);
@@ -119,7 +119,7 @@ describe("un garde", () => {
     expect(first.mood).toBe("calm");
   });
 
-  it("appelle au bout d'une seconde : tous accourent, et savent où", () => {
+  it("prend le temps d'appeler : tous accourent, et savent où", () => {
     const { first, second, put, until, events } = stage({
       rounds: [post, [at(9, 9), at(9, 10)]],
     });
@@ -127,8 +127,8 @@ describe("un garde", () => {
     until(() => first.mood === "alert", 3);
     expect(second.mood).toBe("calm");
     const time = until(() => second.mood === "alert", 3);
-    expect(time).toBeGreaterThan(0.8);
-    expect(time).toBeLessThan(1.3);
+    expect(time).toBeGreaterThan(GUARD.radio - 0.2);
+    expect(time).toBeLessThan(GUARD.radio + 0.3);
     expect(second.belief.known).toBe(true);
     expect(events.some(({ type }) => type === "radio")).toBe(true);
     // (invincible, pour les voir arriver)

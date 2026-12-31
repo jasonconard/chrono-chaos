@@ -17,9 +17,21 @@ describe("l'infiltration à l'écran", () => {
   it("dit où l'on en est, et ce qu'on a en poche", () => {
     const hud = stealthHud(play())!;
     expect(hud).toMatchObject({
-      ...{ worry: "calm", news: null, place: "Ruelle nord" },
+      ...{ worry: "calm", place: "Ruelle nord" },
       ...{ step: 0, steps: 5, cans: 1, room: 2 },
     });
+  });
+
+  it("donne un conseil dans la première ruelle, tant qu'on n'a assommé personne", () => {
+    const world = play();
+    expect(stealthHud(world)!.news).toContain("dans son dos");
+    world.stealth!.run.knocks = 1;
+    expect(stealthHud(world)!.news).toBeNull();
+    Object.assign(world.stealth!, {
+      stage: 1,
+      run: { ...world.stealth!.run, knocks: 0 },
+    });
+    expect(stealthHud(world)!.news).toBeNull();
   });
 
   it("annonce le pire de ce que pensent les gardes", () => {

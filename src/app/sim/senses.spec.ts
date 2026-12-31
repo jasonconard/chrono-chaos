@@ -18,8 +18,10 @@ const open = { blocks: [] };
 
 describe("la vue d'un garde", () => {
   it("remplit la jauge presque aussitôt de près, en quelques secondes de loin", () => {
-    expect(1 / sightOf(eye, someone(2), open)).toBeLessThan(0.3);
-    expect(1 / sightOf(eye, someone(17.5), open)).toBeGreaterThan(2.5);
+    expect(1 / sightOf(eye, someone(2), open)).toBeLessThan(0.5);
+    expect(1 / sightOf(eye, someone(SIGHT.far - 0.5), open)).toBeGreaterThan(
+      2.5,
+    );
     expect(sightOf(eye, someone(6), open)).toBeGreaterThan(
       sightOf(eye, someone(12), open),
     );
@@ -27,14 +29,14 @@ describe("la vue d'un garde", () => {
 
   it("s'arrête au bout du cône et à ses bords", () => {
     expect(sightOf(eye, someone(SIGHT.far + 0.5), open)).toBe(0);
-    expect(sightOf(eye, someone(6, 45), open)).toBeGreaterThan(0);
-    expect(sightOf(eye, someone(6, 55), open)).toBe(0);
+    expect(sightOf(eye, someone(6, 34), open)).toBeGreaterThan(0);
+    expect(sightOf(eye, someone(6, 42), open)).toBe(0);
     expect(sightOf(eye, someone(1, 180), open)).toBe(0);
   });
 
   it("est moins sûre sur le côté, ou de quelqu'un d'accroupi", () => {
     const front = sightOf(eye, someone(8), open);
-    expect(sightOf(eye, someone(8, 40), open)).toBeLessThan(front * 0.7);
+    expect(sightOf(eye, someone(8, 34), open)).toBeLessThan(front * 0.7);
     const low = someone(8);
     low.stance.mode = "crouch";
     low.stance.drop = 0.6;
@@ -81,8 +83,12 @@ describe("l'ouïe d'un garde", () => {
 
   it("tient compte du sol : une flaque s'entend de plus loin, un tapis de moins loin", () => {
     const box = { min: [-1, -1, -1], max: [1, 1, 1] } as const;
-    expect(stepReach(walking(6.5), [{ ...box, loud: 1.5 }])).toBeCloseTo(18);
-    expect(stepReach(walking(6.5), [{ ...box, loud: 0.5 }])).toBeCloseTo(6);
+    expect(stepReach(walking(6.5), [{ ...box, loud: 1.5 }])).toBeCloseTo(
+      STEPS.run * 1.5,
+    );
+    expect(stepReach(walking(6.5), [{ ...box, loud: 0.5 }])).toBeCloseTo(
+      STEPS.run / 2,
+    );
   });
 
   it("rien en l'air", () => {

@@ -17,7 +17,7 @@ export const STEALTH = {
   /** Un garde assommé dort (s) ; moins longtemps si on le trouve */
   ...{ nap: 45, shaken: 5 },
   /** On l'assomme d'aussi près (m), dans son dos, et en le regardant (rad) */
-  ...{ reach: 1.15, back: 1.25, face: 0.9 },
+  ...{ reach: 1.5, back: 1.4, face: 0.9 },
   /** Ce qu'on ramasse, et ce qu'on porte au plus */
   ...{ grab: 1, cans: 2 },
   /** Un garde frappe aussi fort qu'un joueur, le double d'un bot : l'alerte tue */

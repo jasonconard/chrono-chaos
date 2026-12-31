@@ -1,8 +1,9 @@
 import { ARENAS } from "./arenas";
 import { KARAOKE_STEALTH } from "./karaoke-stealth";
 import { navIn } from "./nav-in";
-import { closed, createStealth, shutBlocks } from "./stealth";
-import { command, createWorld, restart, stepWorld } from "./world";
+import { closed, createStealth, preyOf, shutBlocks } from "./stealth";
+import { heist, wayThrough } from "./stealth.testing";
+import { command, restart, stepWorld } from "./world";
 
 const { blocks } = ARENAS.karaoke;
 const plan = KARAOKE_STEALTH;
@@ -86,10 +87,7 @@ describe("le coffre du patron", () => {
   });
 
   it("l'alerte tue : on ne traverse pas le quartier en courant", () => {
-    const world = createWorld(ARENAS.karaoke, {
-      ...{ drill: plan, set: ["nine"], bots: Array(7).fill("bruno") },
-      rules: { time: Infinity, goal: 99, kits: false },
-    });
+    const world = heist(ARENAS.karaoke, plan);
     const { me } = world;
     // (droit dans la ruelle des gardes, puis vers l'avenue)
     const path = [at(-6.6, 0, -21), at(-2.4, 0, -19.4), at(-2.4, 0, 0)];
@@ -113,13 +111,37 @@ describe("le coffre du patron", () => {
   });
 
   it("au départ et au suivant, les gardes ne clignotent pas", () => {
-    const world = createWorld(ARENAS.karaoke, {
-      ...{ drill: plan, set: ["nine"], bots: Array(7).fill("bruno") },
-      rules: { time: Infinity, goal: 99, kits: false },
-    });
+    const world = heist(ARENAS.karaoke, plan);
     const shy = () => world.watch!.guards.map(({ fighter }) => fighter.safe);
     expect(shy()).toEqual(Array(7).fill(0));
     restart(world);
     expect(shy()).toEqual(Array(7).fill(0));
+  });
+
+  it("se traverse sans être vu, même en se trompant d'une seconde", () => {
+    const crawl = [at(14.2, 3.4, 11.3), at(12.6, 3.4, 19.2)];
+    const time = wayThrough(ARENAS.karaoke, plan, { crawl });
+    expect(time).not.toBeNull();
+    expect(time).toBeLessThan(150);
+  }, 40_000);
+
+  it("le premier garde se laisse surprendre par qui vient baissé", () => {
+    for (const wait of [0, 4, 8]) {
+      const world = heist(ARENAS.karaoke, plan);
+      const { fighter } = world.watch!.guards[0]!;
+      const { body } = world.me;
+      for (let time = 0; fighter.alive && time < 40; time += 1 / 60) {
+        // (il sort de la ruelle de côté, puis va droit sur lui)
+        const to = body.z > -19.6 ? at(-21.3, 0, -20.2) : fighter.body;
+        const input = {
+          ...{ ...command(), moveY: time < wait ? 0 : 1, crouch: true },
+          yaw: Math.atan2(body.x - to.x, body.z - to.z),
+          use: preyOf(world) !== null,
+        };
+        stepWorld(world, input, 1 / 60, () => {});
+      }
+      expect(fighter.asleep).toBe(true);
+      expect(world.stealth!.run.alarms).toBe(0);
+    }
   });
 });

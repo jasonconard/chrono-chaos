@@ -1,3 +1,4 @@
+import { GUARD } from "./guard";
 import type { Block, Room } from "./room";
 import {
   STEALTH,
@@ -243,7 +244,7 @@ describe("assommer", () => {
     expect(events).toContainEqual({
       ...{ type: "found", who: first.fighter, by: second.fighter },
     });
-    run(1.2);
+    run(GUARD.radio + 0.2);
     expect(stealth.run.alarms).toBe(1);
     expect(first.nap).toBeLessThan(STEALTH.shaken);
   });
@@ -261,7 +262,7 @@ describe("les fautes", () => {
     });
     put(-4, 1);
     world.me.safe = 99;
-    run(1.8);
+    run(GUARD.radio + 0.9);
     expect(stealth.run.alarms).toBe(1);
     expect(stealth.alarm).toBe(true);
     expect(world.drill!.score).toBe(600);

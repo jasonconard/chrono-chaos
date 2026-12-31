@@ -8,7 +8,7 @@ export type Worry = "calm" | "curious" | "search" | "alert";
 /** L'infiltration, telle qu'on la lit en haut de l'écran */
 export interface StealthHud {
   readonly worry: Worry;
-  /** Une phrase, quand quelqu'un se doute de quelque chose */
+  /** Une phrase, quand quelqu'un se doute de quelque chose ; au départ, un conseil */
   readonly news: string | null;
   /** Le bout du trajet où l'on est, et son rang */
   readonly place: string;
@@ -28,6 +28,8 @@ const WHY = {
   woke: "Un garde vient de se réveiller",
 } as const;
 
+const LESSON = "Baissez-vous, venez dans son dos, assommez-le";
+
 const several = (n: number, one: string, many: string) =>
   `${COUNT[n] ?? n} garde${n > 1 ? `s ${many}` : ` ${one}`}`;
 
@@ -45,7 +47,8 @@ export function stealthHud({ stealth, watch, me }: World): StealthHud | null {
     ({ mood, radio }) => mood !== "alert" || radio > 0,
   );
   const news = {
-    calm: null,
+    // (dans la première ruelle, on apprend le geste)
+    calm: stealth.stage === 0 && stealth.run.knocks === 0 ? LESSON : null,
     curious: WHY[stealth.why],
     search: several(count("search"), "vous cherche", "vous cherchent"),
     alert: calling ? "Il va donner l’alerte !" : "ALERTE ! Tous arrivent",

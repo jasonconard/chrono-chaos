@@ -20,11 +20,11 @@ L'inspiration est [INKOGiTA](https://kalabasa.itch.io/inkogita), pour une idée 
 
 ### Ce que voit et entend un garde
 
-| Sens     | Règle                                                                                                                                                                                   |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vue      | Un cône de 100° environ, jusqu'à 18 m, arrêté par les murs et les meubles. De près et de face, on est vu presque aussitôt ; de loin, sur le côté ou accroupi, une jauge monte lentement |
-| Ouïe     | Courir s'entend à 12 m, marcher à 5 m, accroupi presque pas. Le sol compte : une flaque ou une grille s'entend de plus loin, un tapis de moins loin. Un étage étouffe                   |
-| Le reste | Un collègue à terre, une porte ouverte qui ne l'était pas, un objet qui tombe                                                                                                           |
+| Sens     | Règle                                                                                                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Vue      | Un cône de 76°, jusqu'à 13 m, arrêté par les murs et les meubles. De près et de face, on est vu presque aussitôt ; de loin, sur le côté ou accroupi, une jauge monte lentement |
+| Ouïe     | Courir s'entend à 8 m, marcher à moins de 2 m, accroupi presque pas. Le sol compte : une flaque ou une grille s'entend de plus loin, un tapis de moins loin. Un étage étouffe  |
+| Le reste | Un collègue à terre, une porte ouverte qui ne l'était pas, un objet qui tombe                                                                                                  |
 
 Les portes automatiques de la supérette, qui jouent leur air à chaque passage, deviennent un vrai piège, ou une bonne diversion.
 
@@ -123,7 +123,8 @@ En ligne, éditeur de cartes, déguisements, corps à transporter, points de pas
   - `sim/stealth.ts` (score, canettes, assommer, réveil), `sim/karaoke-stealth.ts` (fermetures, rondes, étapes). À l'écran : `render/stealth-view.ts`, `hud/stealth-hud.component.ts`, `hud/wary.component.ts` ; au son : `audio/stealth-sounds.ts`.
   - Le départ est dans la ruelle de côté, hors de vue : sans bouger, on n'est jamais soupçonné.
   - En alerte, les gardes frappent deux fois plus fort qu'un bot ordinaire. Sans cela, on arrivait au coffre en courant, avec 600 points.
-  - Trajet vérifié en simulation, gardes endormis : 44 secondes en courant, 63 en marchant.
+  - Premier essai le 31 décembre 2026 : la première ruelle ne passait pas. Une recherche de chemin l'a confirmé : même un joueur parfait n'atteignait pas l'avenue sans être vu. Corrigé : regard de 13 m et 76° (au lieu de 18 m et 100°), jauge plus lente, pas moins bruyants, rondes qui laissent des moments de dos, conseil à l'écran dans la ruelle.
+  - Un test garantit désormais un passage du départ au coffre sans être vu, à une seconde près, une fois le premier garde assommé (`sim/stealth.testing.ts`) : 99 secondes. Le relancer à chaque ronde changée.
   - Les gardes viennent encore de la troupe.
 - [ ] 4. Les caméras.
 - [ ] 5. L'équipe de sécurité : images à valider, puis modèles et sons.

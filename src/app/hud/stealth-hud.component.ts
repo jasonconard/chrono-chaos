@@ -33,9 +33,9 @@ const ICONS = { curious: "ear", search: "search", alert: "megaphone" } as const;
       </p>
     </div>
     <div class="news" role="status">
-      @if (stealth().worry !== "calm") {
+      @if (stealth().news; as news) {
         <p>
-          <app-icon [name]="icon()" /><b>{{ stealth().news }}</b>
+          <app-icon [name]="icon()" /><b>{{ news }}</b>
         </p>
       }
     </div>
@@ -57,6 +57,6 @@ export class StealthHudComponent {
   });
   protected readonly icon = computed(() => {
     const { worry } = this.stealth();
-    return worry === "calm" ? "ear" : ICONS[worry];
+    return worry === "calm" ? "eye" : ICONS[worry];
   });
 }
