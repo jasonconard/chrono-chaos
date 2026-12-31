@@ -1,6 +1,6 @@
 # Lecteur de musique
 
-Cadrage demandé le 31 décembre 2026. **À valider avant de coder.**
+Cadrage demandé le 31 décembre 2026. Cadrage validé le même jour ; **maquettes à valider avant de coder.**
 
 ## Ce qu'on veut
 
@@ -78,7 +78,7 @@ Tactile (48 px au moins, à vérifier à 827 × 374), clavier et manette. À la 
 
 ## Étapes
 
-- [ ] 1. Maquettes : le lecteur, la feuille « Utiliser pour… », la ligne en pause, le bouton de l'accueil. **À valider.**
+- [ ] 1. Maquettes : le lecteur, la feuille « Utiliser pour… », la ligne en pause, le bouton de l'accueil. Dessinées dans `design/mobile-arcade-fps.pen`, page « Chrono Chaos, lecteur de musique ». **À valider.**
 - [ ] 2. Le lecteur et le bouton de l'accueil.
 - [ ] 3. Choisir pour les menus et chaque carte, puis la ligne en pause.
 
