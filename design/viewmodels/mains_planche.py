@@ -11,8 +11,8 @@ OBJ={n:o for n,o in zip(names,objs)}
 for o in objs: o.hide_render=True
 def colore(o,cols):   # copie teintee, comme le fera le jeu
     c=o.copy(); c.data=o.data.copy(); sc.collection.objects.link(c); c.hide_render=False; m=bpy.data.materials.new('t'); m.use_nodes=True; N=m.node_tree.nodes; L=m.node_tree.links; bs=N['Principled BSDF']; bs.inputs['Roughness'].default_value=.85; bs.inputs['Specular IOR Level'].default_value=.15
-    ca=c.data.color_attributes['Region']; k=1/(.729**2.2); cb=c.data.color_attributes.new('Teinte','FLOAT_COLOR','CORNER')
-    for d,f in zip(ca.data,cb.data): f.color=(*(hexc(cols[round(d.color[0]*3)])**2.2*k),1)
+    cols=(*cols,cols[0]); ca=c.data.color_attributes['Region']; k=1/(.729**2.2); cb=c.data.color_attributes.new('Teinte','FLOAT_COLOR','CORNER')
+    for d,f in zip(ca.data,cb.data): f.color=(*(hexc(cols[round(d.color[0]*4)])**2.2*k),1)
     a=N.new('ShaderNodeVertexColor'); a.layer_name='Teinte'
     if FAST: L.new(a.outputs[0],bs.inputs['Base Color'])
     else: t=N.new('ShaderNodeTexImage'); t.image=img; x=N.new('ShaderNodeMix'); x.data_type='RGBA'; x.blend_type='MULTIPLY'; x.inputs[0].default_value=1; L.new(t.outputs[0],x.inputs[6]); L.new(a.outputs[0],x.inputs[7]); L.new(x.outputs[2],bs.inputs['Base Color'])

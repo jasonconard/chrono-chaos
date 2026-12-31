@@ -11,6 +11,9 @@ import {
 import type { Arsenal } from "./arsenal";
 import { BowView } from "./bow-view";
 import { GunView } from "./gun-view";
+import { HandCharm, type Charmed } from "./hand-charm";
+import { HandKit } from "./hand-kit";
+import type { HandStyle } from "./hand-styles";
 import type { Carrier } from "./weapon-motion";
 import { HOLD, SHRINK, WeaponClip, WeaponView } from "./weapon-view";
 
@@ -26,7 +29,7 @@ export function dipOf({ def, reloading }: Weapon): number {
   return k * k * (3 - 2 * k);
 }
 
-/** Celles qui ont leur propre modèle, mains comprises ; les autres sont des `GunView` */
+/** Celles qui ont leur propre modèle animé ; les autres sont des `GunView` */
 const SPECIAL: readonly WeaponDef[] = [REVOLVER, PAIR, BOW, SLING];
 
 /** Zoom à partir duquel on ne voit plus que par la lunette */
@@ -51,6 +54,7 @@ export class HandsView {
     private readonly gun: GunView,
     /** Le deuxième pistolet d'une paire, en miroir */
     private readonly twin: GunView,
+    private readonly bonus: HandCharm,
   ) {
     this.last = right;
     this.shot = gun;
@@ -63,15 +67,24 @@ export class HandsView {
     this.root.add(this.arms, right.light);
   }
 
-  static async load(folder: string, arsenal: Arsenal): Promise<HandsView> {
-    const [[right, left], bow, sling, gun, twin] = await Promise.all([
-      WeaponView.loadPair(`${folder}/revolver.glb`),
-      BowView.load(`${folder}/bow.glb`, "bow"),
-      BowView.load(`${folder}/sling.glb`, "sling"),
-      GunView.load(`${folder}/hands.glb`, arsenal),
-      GunView.load(`${folder}/hands.glb`, arsenal),
+  static async load(
+    folder: string,
+    arsenal: Arsenal,
+    style: HandStyle,
+  ): Promise<HandsView> {
+    const kit = await HandKit.load(`${folder}/mains.glb`, style);
+    const [[right, left], bow, sling] = await Promise.all([
+      WeaponView.loadPair(`${folder}/revolver.glb`, kit),
+      BowView.load(`${folder}/bow.glb`, "bow", kit),
+      BowView.load(`${folder}/sling.glb`, "sling", kit),
     ]);
-    return new HandsView(right, left, bow, sling, gun, twin);
+    const bonus = new HandCharm();
+    const gun = new GunView(arsenal, kit, bonus);
+    const twin = new GunView(arsenal, kit, bonus, "L");
+    for (const { root } of [right, left, bow, sling]) {
+      bonus.wear(root);
+    }
+    return new HandsView(right, left, bow, sling, gun, twin, bonus);
   }
 
   /** La paire se recharge hors de l'écran : seul le revolver simple le montre */
@@ -153,6 +166,11 @@ export class HandsView {
     drawn?.update(dt, by, weapon);
     this.right.update(dt, by, dip);
     this.left.update(dt, by, dip);
+  }
+
+  /** Son bonus se voit sur ses mains et sur son arme */
+  charm(dt: number, me: Charmed): void {
+    this.bonus.update(dt, me);
   }
 
   /** Bout du canon qui vient de tirer, dans le monde */

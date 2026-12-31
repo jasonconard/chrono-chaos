@@ -25,8 +25,8 @@ Demandées le 30 décembre 2026, à cadrer avant de coder. Chacune au clavier, a
 | Rambardes et rebords | En place le 31 décembre 2026 : un second appui sur saut projette plus loin, et un appui en l'air face à un rebord fait monter dessus (2,1 m au plus). Les bots et la Horde grimpent aussi. À essayer au pouce, à la manette, au casque et à deux |
 | Toits hors d'atteinte | Quelques toits et corniches, atteints par un simple saut, restent hors de portée de la Horde : apprendre à `Nav` les sauts par-dessus un vide |
 | Bruits de pas | En place le 30 décembre 2026, neuf matières de sol, flaques comprises ; à régler à l'oreille (`tools/make-steps.mjs`, `src/app/audio/treads.ts`) |
-| Les mains de son personnage | À la première personne, on voit toujours les gants du cow-boy. De vraies paires de mains (main nue, gant, robot, patte d'animal, mort-vivant, yōkai) et quelques manches, aux couleurs du personnage, créés compris. Revolver, arc et lance-pierre ont leurs mains dans le même modèle animé. À faire avant les yōkai jouables |
-| Les bonus sur ses mains | À la première personne aussi : mains et arme translucides avec le bonus invisible, teintées de la couleur du bonus pour les autres |
+| Les mains de son personnage | En place le 31 décembre 2026 : à la première personne, chacun a ses mains (main nue, gant, robot, patte, palme, mort-vivant ; yōkai prêtes) et ses manches, à ses couleurs, créés compris, sur toutes les armes. À juger en jeu |
+| Les bonus sur ses mains | En place le 31 décembre 2026 : mains et arme translucides avec le bonus invisible, un peu moins tant qu'un tir ou une blessure le montre, et teintées de la couleur du bonus pour les autres. À juger en jeu |
 
 ## Petits défauts
 

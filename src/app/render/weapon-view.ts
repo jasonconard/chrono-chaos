@@ -16,6 +16,7 @@ import {
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { disposeTree } from "./dispose";
+import { type HandKit, graft } from "./hand-kit";
 import { Carrier, WeaponMotion } from "./weapon-motion";
 
 /** Place de la poignée devant l'œil (m), comme dans design/viewmodels */
@@ -31,7 +32,7 @@ const DIP = 0.42;
 
 export type WeaponClip = "Draw" | "Fire" | "Reload";
 
-/** Une arme et sa main, accrochées à la caméra. La gauche est la droite en miroir. */
+/** Le revolver et ses mains, accrochés à la caméra. Le gauche est le droit en miroir. */
 export class WeaponView {
   readonly root = new Group();
   private readonly motion = new WeaponMotion();
@@ -50,6 +51,7 @@ export class WeaponView {
     private readonly model: Group,
     clips: readonly AnimationClip[],
     private readonly side: 1 | -1,
+    kit: HandKit,
   ) {
     model.rotation.y = Math.PI;
     model.traverse((object) => {
@@ -58,6 +60,10 @@ export class WeaponView {
         object.frustumCulled = false;
       }
     });
+    const hand = side > 0 ? "R" : "L";
+    graft(model, "weapon", kit.make("Grip", hand, false));
+    graft(model, "finger", kit.finger(hand));
+    graft(model, "handL", kit.make("Fore", "L"));
     this.root.scale.set(SHRINK * side, SHRINK, SHRINK);
     this.muzzle = model.getObjectByName("muzzle") ?? model;
     this.muzzle.add(this.flash);
@@ -72,12 +78,15 @@ export class WeaponView {
     this.play("Draw");
   }
 
-  static async loadPair(url: string): Promise<[WeaponView, WeaponView]> {
+  static async loadPair(
+    url: string,
+    kit: HandKit,
+  ): Promise<[WeaponView, WeaponView]> {
     const { scene, animations } = await new GLTFLoader().loadAsync(url);
     const twin = clone(scene) as Group;
     return [
-      new WeaponView(scene, animations, 1),
-      new WeaponView(twin, animations, -1),
+      new WeaponView(scene, animations, 1, kit),
+      new WeaponView(twin, animations, -1, kit),
     ];
   }
 

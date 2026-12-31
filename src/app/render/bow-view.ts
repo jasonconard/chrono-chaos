@@ -11,6 +11,7 @@ import {
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Weapon } from "../sim/weapon";
 import { disposeTree } from "./dispose";
+import { type HandKit, graft } from "./hand-kit";
 import { Carrier, WeaponMotion } from "./weapon-motion";
 import { SHRINK, WeaponClip } from "./weapon-view";
 
@@ -37,6 +38,7 @@ export class BowView {
     private readonly model: Group,
     private readonly hold: { x: number; y: number; z: number },
     clips: readonly AnimationClip[],
+    kit: HandKit,
   ) {
     model.rotation.y = Math.PI;
     model.traverse((object) => {
@@ -45,6 +47,8 @@ export class BowView {
         object.frustumCulled = false;
       }
     });
+    graft(model, "weapon", kit.make("Bow", "L"));
+    graft(model, "handR", kit.make("Pinch", "R"));
     this.tip = model.getObjectByName("muzzle") ?? model;
     this.root.scale.setScalar(SHRINK);
     this.root.add(model);
@@ -59,9 +63,13 @@ export class BowView {
     this.play("Draw");
   }
 
-  static async load(url: string, kind: keyof typeof HOLD): Promise<BowView> {
+  static async load(
+    url: string,
+    kind: keyof typeof HOLD,
+    kit: HandKit,
+  ): Promise<BowView> {
     const { scene, animations } = await new GLTFLoader().loadAsync(url);
-    return new BowView(scene, HOLD[kind], animations);
+    return new BowView(scene, HOLD[kind], animations, kit);
   }
 
   play(name: WeaponClip): void {

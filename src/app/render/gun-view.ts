@@ -1,8 +1,9 @@
 import { Group, Mesh, Object3D, Vector3 } from "three/webgpu";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Weapon, WeaponDef, WeaponId } from "../sim/weapon";
 import { Arsenal, SHAPES } from "./arsenal";
 import { disposeTree } from "./dispose";
+import type { HandCharm } from "./hand-charm";
+import type { HandKit } from "./hand-kit";
 import { Carrier, WeaponMotion } from "./weapon-motion";
 import { SHRINK, muzzleFlash } from "./weapon-view";
 
@@ -39,7 +40,7 @@ const RISE = 9;
 const ease = (k: number) => k * k * (3 - 2 * k);
 
 /**
- * N'importe quelle arme de l'arsenal, tenue par une ou deux mains gantées. Les gestes
+ * N'importe quelle arme de l'arsenal, tenue par une ou deux mains. Les gestes
  * sont calculés : recul, rechargement, frappe et lancer.
  */
 export class GunView {
@@ -54,15 +55,21 @@ export class GunView {
   private low = 1;
   private swing = 1;
   private side: 1 | -1 = 1;
+  private readonly left: Object3D;
   private lit = 0;
   private drawn = 0;
   private age = 0;
 
-  private constructor(
+  constructor(
     private readonly arsenal: Arsenal,
-    private readonly right: Object3D,
-    private readonly left: Object3D,
+    kit: HandKit,
+    private readonly bonus: HandCharm,
+    /** Le deuxième d'une paire est tenu de la main gauche, en miroir */
+    side: "R" | "L" = "R",
   ) {
+    const right = kit.make("Grip", side);
+    this.left = kit.make("Fore", "L");
+    const { left } = this;
     this.model.rotation.y = Math.PI;
     this.model.add(right, left, this.muzzle);
     this.muzzle.add(this.flash);
@@ -73,18 +80,6 @@ export class GunView {
     for (const hand of [right, left]) {
       this.prepare(hand);
     }
-  }
-
-  static async load(url: string, arsenal: Arsenal): Promise<GunView> {
-    const { scene } = await new GLTFLoader().loadAsync(url);
-    const hand = (name: string) => {
-      const found = scene.getObjectByName(name);
-      if (!found) {
-        throw new Error(`${url} : il manque ${name}`);
-      }
-      return found;
-    };
-    return new GunView(arsenal, hand("HandR"), hand("HandL"));
   }
 
   /** L'arme qu'on vient de prendre monte dans l'écran */
@@ -215,6 +210,7 @@ export class GunView {
   }
 
   private prepare(part: Object3D): void {
+    this.bonus.wear(part);
     part.traverse((object) => {
       object.receiveShadow = object instanceof Mesh;
       object.frustumCulled = false;

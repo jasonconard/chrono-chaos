@@ -1,4 +1,4 @@
-"""Le revolver vu a la premiere personne : arme, mains et animations, en un seul maillage a os rigides (1 draw call).
+"""Le revolver vu a la premiere personne : arme et animations, en un seul maillage a os rigides (1 draw call).
 Repere arme : a = vers l'avant (-Y), u = vers le haut (+Z), s = vers la gauche du tireur (+X) ; origine = centre de la poignee.
 Blender -b --factory-startup -P revolver.py            (texture, .blend, .glb et planche de controle)
 Blender -b --factory-startup -P revolver.py -- vite    (sans la texture, pour regler forme et mouvements)"""
@@ -38,33 +38,12 @@ ch=[(.0215*math.cos(t),.0215*math.sin(t)) for t in(math.pi*i/3+math.pi/6 for i i
 for du,ds in ch: rod('dark',[(.0966,CY+du,.0072),(.0950,CY+du,.0072)],'cylinder',8,c=ds); rod('shell',[(.0276,CY+du,.0085),(.0290,CY+du,.0085),(.0300,CY+du,.0070),(.0600,CY+du,.0068)],'rounds',8,c=ds); rod('copper',[(.0270,CY+du,.0036),(.0277,CY+du,.0036)],'rounds',6,c=ds)
 rod('steel',[(.088,CY,.0060),(.108,CY,.0060)],'cylinder',8); rod('steel',[(.088,.064,.0050),(.112,.064,.0050)],'crane',6,c=.010); slab('steel',[(.0975,.060),(.1025,.060),(.1025,.100),(.0975,.100)],.0070,'crane',.001)
 slab('steel',[(.000,.094),(.004,.118),(-.004,.133),(-.016,.142),(-.034,.148),(-.037,.141),(-.022,.130),(-.016,.112),(-.018,.096)],.0062,'hammer'); pipe('steel',[(.062,.056),(.057,.040),(.057,.028),(.064,.019)],[(.0042,.0050),(.0038,.0046),(.0036,.0040),(.0030,.0030)],'trigger')
-# ---- mains gantees. Doigts : phalanges epaisses, coutures peintes
-def digit(p,pts,r,b,off=(0,0,0),up=Z): pipe(p,pts,[(k,k*1.04) for k in r],b,8,up,2.3,off)
-def oval(p,secs,b,off=(0,0,0),n=12,e=2.5,caps=(1,1)):
-    """sections (a,u,s, demi-hauteur, demi-epaisseur) perpendiculaires au trajet"""
-    P=[q(*[i+o for i,o in zip(t[:3],off)]) for t in secs]; R=[]
-    for i,t in enumerate(secs):
-        d=(P[min(i+1,len(P)-1)]-P[max(i-1,0)]).normalized(); x=d.cross(Z).normalized(); y=x.cross(d); R.append(ring(P[i],t[4],t[3],n,x,y,e,.5))
-    g.loft(p,R,W(b),caps=caps)
-oval('glove',[(-.118,-.030,-.020,.036,.030),(-.092,-.020,-.016,.038,.031),(-.062,-.004,-.012,.046,.030),(-.036,.004,-.016,.050,.029),(-.010,.004,-.030,.046,.019),(.016,.002,-.036,.041,.0145),(.030,.000,-.034,.034,.010)],'weapon')
-for u,k in((.017,1.02),(-.009,1.0),(-.034,.90)): t=-.10*(u+.034)/.05*.0; digit('glove',[(.012-.20*(.02-u),u+.001,-.0385),(.034-.20*(.02-u),u,-.0375),(.047-.20*(.02-u),u-.001,-.018),(.046-.20*(.02-u),u-.002,.008),(.030-.20*(.02-u),u-.002,.0265),(.008-.20*(.02-u),u-.001,.0290)],[.0125*k,.0145*k,.0135*k,.0130*k,.0125*k,.0090*k],'weapon')
-digit('glove',[(.008,.040,-.036),(.036,.043,-.0375),(.060,.043,-.0300),(.071,.038,-.0130),(.070,.034,.0040),(.066,.032,.0140)],[.0120,.0140,.0128,.0120,.0112,.0070],'finger')
-digit('glove',[(-.064,.010,.006),(-.044,.034,.016),(-.022,.050,.0255),(.004,.055,.0300),(.028,.054,.0290),(.040,.053,.0275)],[.0190,.0185,.0155,.0140,.0125,.0075],'weapon',up=X)
-def sleeve(b,off,pts,end=1.2):
-    """poignet, manchette evasee a franges, manche rayee. pts : direction du bras"""
-    p=lambda t,h,w:(*[pts[0][i]+(pts[1][i]-pts[0][i])*t for i in range(3)],h,w)
-    oval('glove',[p(0,.036,.031),p(.07,.040,.035),p(.30,.062,.056),p(.32,.064,.058)],b,off,14,2.2,(0,0)); oval('gloveD',[p(.29,.0635,.0575),p(.295,.0665,.0605),p(.335,.0675,.0615),p(.34,.060,.054)],b,off,14,2.2,(0,0)); oval('gloveD',[p(.035,.0385,.0335),p(.04,.0415,.0365),p(.075,.0430,.0380),p(.08,.0405,.0355)],b,off,14,2.2,(0,0))
-    oval('shirt',[p(.25,.046,.042),p(.42,.060,.056),p(.62,.066,.062),p(1.0,.072,.068),p(end,.080,.076)],b,off,14,2.1,(0,1))
-sleeve('weapon',(0,0,0),((-.105,-.026,-.018),(-.62,-.255,-.150)))
-o=LH; oval('glove',[(-.120,-.062,.050,.036,.030),(-.095,-.045,.040,.040,.030),(-.066,-.030,.030,.046,.026),(-.040,-.022,.024,.040,.018),(-.028,-.020,.022,.030,.012)],'handL',o)
-for ds,du,k in((-.020,-.030,1),(.004,-.036,1.0),(.027,-.034,.94)): digit('glove',[(-.050,du+.002,ds+.012),(-.024,du-.006,ds+.006),(-.002,du-.004,ds*.75),(.010,du+.012,ds*.55),(.008,du+.024,ds*.45)],[.0125*k,.0142*k,.0135*k,.0125*k,.0085*k],'handL',o,X)
-digit('glove',[(-.075,-.008,.030),(-.052,.018,.026),(-.026,.030,.015),(-.004,.026,.006),(.006,.022,.003)],[.0175,.0170,.0145,.0130,.0085],'handL',o,X)
-sleeve('handL',o,((-.110,-.055,.046),(-.50,-.33,.26)),2.4)
+# (les mains sont celles du personnage, posees par le jeu sur les os weapon, finger et handL : mains.py)
 lo=lambda p,secs,n=12,c=(0,0):g.loft(p,[ring(q(LH[0]+a,LH[1]+c[0],LH[2]+c[1]),r,r,n,X,Z,2,.5) for a,r in secs],W('loader'))
 lo('dark',[(-.012,.010),(-.010,.012),(.004,.012),(.005,.008)],8); lo('red',[(.004,.024),(.006,.0285),(.015,.0285),(.017,.026)])
 for c in ch: lo('shell',[(.016,.0082),(.018,.0068),(.044,.0066)],8,c); lo('copper',[(.0435,.0064),(.052,.0050),(.057,.0018)],8,c)
 # ---- texture
-MATS=dict(steel=('8a94a4','metal'),dark=('0a0a0c','plain'),gold=('e0a43c','metal'),brass=('d9a441','metal'),shell=('c8902f','glow'),copper=('c06a40','metal'),wood=('7a341a','wood'),glove=('7c4224','leather'),gloveD=('4e2614','leather'),shirt=('ead9b0','cloth'),red=('b3261c','plain'))
+MATS=dict(steel=('8a94a4','metal'),dark=('0a0a0c','plain'),gold=('e0a43c','metal'),brass=('d9a441','metal'),shell=('c8902f','glow'),copper=('c06a40','metal'),wood=('7a341a','wood'),red=('b3261c','plain'))
 def det(c):
     m=c.mix; a=-c.y; u=c.z; s=c.x; main=(u>-.2); w=c.M('steel'); body=w&main&(np.abs(s)>.0125)&(a<.03)&(u<.122)
     m(w,'2c3444',.55*st(.15,-.85,c.nz)); m(w,'ffe9c8',.30*st(.55,1,c.nz)); m(w,'c9d6ea',.35*st(.35,.9,np.abs(c.nx))*st(.4,.7,c.n1))
@@ -72,10 +51,6 @@ def det(c):
     m(body&(star<.0172),'4a2c10'); m(body&(star<.0150),'f2b84a'); m(body&(star<.0150)&(y_>0),'ffdc86',.5)
     pl=w&main&(np.abs(s)>.0070)&(a>.115)&(a<.262)&(u<.092); m(pl&(np.abs(u-.0805-.0032*np.sin(a*170))<.0008),'2a303c',.8); m(pl&(np.abs(u-.0805+.0032*np.sin(a*170))<.0008),'2a303c',.8)
     wo=c.M('wood'); m(wo,'c8743a',.5*st(.5,.9,c.n3)); dq=wo&(np.abs(s)>.011)&(u<.006)&(u>-.062); ch_=np.minimum(np.abs(((a+u*.9)*190)%1-.5),np.abs(((a-u*.9)*190)%1-.5)); m(dq&(ch_<.12),'3a1608',.75)
-    gl=c.M('glove'); m(gl,'a8643a',.45*st(.35,.95,c.nz)); m(gl,'3c1c0e',.55*st(.5,.8,c.n1)); m(gl,'c08050',.30*st(.6,.85,c.n4)); 
-    for lim in(-.010,.018,.041): m(gl&main&(a>.0)&(np.abs(u-lim+.004)<.0011),'2e140a',.6)
-    d=(a+.105)*-.89-(u+.026)*.40; sh=c.M('shirt'); m(sh,'b8493a',.85*(np.abs(((c.ang*0+np.arctan2(s+.02,u+.2)*9+np.arctan2(s-.6,u+.7)*9)%1)-.5)<.10)); m(sh,'8a7450',.4*st(.5,.8,c.n1))
-    gd=c.M('gloveD'); m(gd,'a8643a',.6*(np.abs(((a*1.0+s)*70)%1-.5)<.10)*(c.n2>.35))
 ws=g.w
 if FAST:
     me=bpy.data.meshes.new('Revolver'); me.from_pydata(g.v,[],g.f); ob=bpy.data.objects.new('Revolver',me); sc.collection.objects.link(ob)

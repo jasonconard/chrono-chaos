@@ -267,7 +267,7 @@ L'APK est signé avec la clé de test de l'ordinateur : il ne sert qu'aux essais
 ```bash
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/viewmodels/revolver.py
 cp design/viewmodels/revolver.glb src/assets/weapons/                                              # de même pour bow.py (l'arc, bow.glb) et bow.py -- sling (le lance-pierre, sling.glb)
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/viewmodels/hands.py      # les mains gantées de toutes les autres armes
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/viewmodels/mains.py      # les mains de chaque personnage : sept sortes, douze manches (couleurs dans src/app/render/hand-styles.ts)
 ```
 
 « Se balader seul dans une carte », en bas des réglages (`#/jeu?balade=tower`), ouvre une carte sans adversaire ni limite de temps, avec les armes de la carte et des munitions sans fin.

@@ -1,5 +1,5 @@
 """Les mains de la vue a la premiere personne, une paire par sorte de personnage, et leurs manches. Tout est peint en gris :
-le jeu donne ses couleurs a chaque region (main, ongle, tissu, bord), lue dans la couleur des sommets (rouge = region / 3).
+le jeu donne ses couleurs a chaque region (main, ongle, tissu, bord, bras), lue dans la couleur des sommets (rouge = region / 4).
 Meme repere que revolver.py : a = vers l'avant (-Y), u = vers le haut (+Z), s = vers la gauche du tireur (+X).
 Quatre poses : Grip (la droite sur la crosse, index a part), Fore (la gauche sous le fut, centree sur son axe), Bow (la gauche sur la
 poignee de l'arc), Pinch (la droite sur la corde, centree sur l'encoche). Une manche sert a toutes : <Pose>_wrist dit ou la poser.
@@ -67,7 +67,7 @@ def paume(sorte,p):
         oval('ongle',[(*s[:3],s[3]*.84,s[4]*.84) for s in secs],to,10,3.0); oval('main',secs[1:4],to,10,4.5,k=1.04); oval('main',[tuple(lerp(a,b,.12) for a,b in zip(secs[3],secs[4])),*secs[4:]],to,10,4.5,k=1.0)
         a,b=secs[0],secs[1]; oval('bord',[tuple(lerp(x,y,t) for x,y in zip(a[:3],b[:3]))+(h,w) for t,h,w in((.05,.034,.029),(.10,.043,.037),(.55,.043,.037),(.60,.034,.029))],to,12,2.0)
     else:   # le poignet plonge dans l'avant-bras
-        a,b=secs[0],secs[1]; bout=[tuple(a[i]+(a[i]-b[i])*t for i in range(3))+(a[3]*h,a[4]*h) for t,h in((1.25,.74),(.70,.88),(.32,.965))] if sorte!='gant' else []
+        a,b=secs[0],secs[1]; bout=[tuple(a[i]+(a[i]-b[i])*t for i in range(3))+(a[3]*h,a[4]*h) for t,h in((1.25,.74),(.70,.88),(.32,.965))]
         oval('main',bout+secs,to,12,e,k=k)
     if sorte=='palme':   # la peau tendue d'un doigt a l'autre
         F=[[q(*to(*t)) for t in x[0]] for x in p[cle]]
@@ -125,7 +125,7 @@ def m_retroussee(): bras(.70); tour('bord',[(.335,.048,.043),(.325,.0620,.0570),
 MANCHES=dict(nu=m_nu,bracelet=m_bracelet,chemise=m_chemise,carreaux=lambda:m_chemise('carreaux'),veste=m_veste,gantelet=m_gantelet,cowboy=lambda:m_gantelet('carreaux'),large=m_large,fourrure=m_fourrure,armure=m_armure,meca=m_meca,retroussee=m_retroussee)
 for nom,f in MANCHES.items(): g=Build(); f(); ALL['manche_'+nom]=(g,V())
 # ================= maillages =================
-GREY='bababa'; MATS=dict(main=(GREY,'plain'),bras=(GREY,'plain'),ongle=(GREY,'plain'),tissu=(GREY,'plain'),carreaux=(GREY,'plain'),bord=(GREY,'plain')); REG=dict(main=0,bras=0,ongle=1,tissu=2,carreaux=2,bord=3)
+GREY='bababa'; MATS=dict(main=(GREY,'plain'),bras=(GREY,'plain'),ongle=(GREY,'plain'),tissu=(GREY,'plain'),carreaux=(GREY,'plain'),bord=(GREY,'plain')); REG=dict(main=0,bras=4,ongle=1,tissu=2,carreaux=2,bord=3)
 names=list(ALL)
 def det(c):   # une matiere par sorte serait mieux, mais tout doit rester gris : le relief vient des taches et des plis
     # la lumiere peinte s'efface au poignet : la main et l'avant-bras s'y rejoignent, quelle que soit la pose
@@ -148,9 +148,9 @@ if FAST:
         for m in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
 else: objs,img=bake_paint([ALL[n][0] for n in names],names,MATS,det,os.path.join(HERE,'mains_albedo.png'),tex=1024,weapon=True)
 for o,n in zip(objs,names):
-    b,org=ALL[n]; me=o.data; ca=me.color_attributes.new('Region','BYTE_COLOR','CORNER')
+    b,org=ALL[n]; me=o.data; ca=me.color_attributes.new('Region','FLOAT_COLOR','CORNER')
     for p in me.polygons:
-        r=REG[b.pids[b.p[p.index]]]/3
+        r=REG[b.pids[b.p[p.index]]]/4
         for l in p.loop_indices: ca.data[l].color=(r,r,r,1)
     me.color_attributes.active_color=ca; me.color_attributes.render_color_index=0
     for v in me.vertices: v.co-=org

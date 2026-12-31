@@ -114,8 +114,10 @@ export const boostOf = ({
 }: Pick<Fighter, "alive" | "boost" | "boosted">): BoostKind | null =>
   alive && boosted > 0 ? boost : null;
 
-export const has = (who: Fighter, kind: BoostKind): boolean =>
-  boostOf(who) === kind;
+export const has = (
+  who: Pick<Fighter, "alive" | "boost" | "boosted">,
+  kind: BoostKind,
+): boolean => boostOf(who) === kind;
 
 /** Ni la horde, ni un malade, ni le Colosse, ni le protégé */
 const allowed = ({ alive, feral, sick, giant, vip }: Fighter): boolean =>
@@ -142,7 +144,9 @@ export function useBoost(who: Fighter, boost: Boost): BoostKind {
 }
 
 /** Invisible en ce moment : ni tir ni blessure pour le montrer */
-export const hidden = (who: Fighter): boolean =>
+export const hidden = (
+  who: Pick<Fighter, "alive" | "boost" | "boosted" | "noise" | "hurtAge">,
+): boolean =>
   has(who, "ghost") && who.noise >= BOOST.shown && who.hurtAge >= BOOST.shown;
 
 /** Où un bot irait en prendre un ; nul s'il n'en a pas envie */

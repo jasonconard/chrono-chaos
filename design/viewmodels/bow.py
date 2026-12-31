@@ -1,8 +1,8 @@
-"""L'arc vu a la premiere personne : arc, corde, fleche, mains et animations, en un seul maillage a os (1 draw call).
+"""L'arc vu a la premiere personne : arc, corde, fleche et animations, en un seul maillage a os (1 draw call).
 Meme repere que revolver.py : a = vers l'avant (-Y), u = vers le haut (+Z), s = vers la gauche du tireur (+X) ; origine = poignee.
 Blender -b --factory-startup -P bow.py            (texture, .blend, .glb et planche de controle)
 Blender -b --factory-startup -P bow.py -- vite    (sans la texture, pour regler forme et mouvements)
-Ajouter « sling » apres -- pour le lance-pierre : memes mains, memes os, ecrit sling.glb"""
+Ajouter « sling » apres -- pour le lance-pierre : memes os, ecrit sling.glb"""
 import sys,os; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(HERE,'..','roster'))
 from tslib import *
 import bmesh
@@ -45,36 +45,15 @@ def sling():
         tube('red',[(-.012,.168,.070*x),(lerp(-.012,NK[0],.5),lerp(.168,NK[1],.5),.046*x),(NK[0]+.004,NK[1],.021*x)],[(.0060,.0038),(.0052,.0034),(.0060,.0036)],[W(b),{b:.5,'nock':.5},W('nock')],6)
     g.loft('hide',[ring(q(NK[0]+a_,NK[1]),.0235*r_,.0200*r_,9,X,Z) for a_,r_ in((.012,.98),(-.004,1.08),(-.016,.85),(-.023,.4))],W('nock')); g.ball('stone',q(NK[0]+.010,NK[1]),.0185,W('arrow'),n=9,m=6)
 (sling if SL else bow)()
-# ---- mains gantees (celles du revolver) : la gauche en miroir sur la poignee, la droite pince la corde, tournee d'un quart de tour
-def digit(p,pts,r,b,to): g.loft(p,chain([q(*to(*t)) for t in pts],[(k,k*1.04) for k in r],8,Z,2.3),W(b))
-def oval(p,secs,b,to,n=12,e=2.5,caps=(1,1)):
-    P=[q(*to(*t[:3])) for t in secs]; R=[]
-    for i,t in enumerate(secs):
-        d=(P[min(i+1,len(P)-1)]-P[max(i-1,0)]).normalized(); y=q(*to(t[0],t[1]+1,t[2]))-P[i]; x=d.cross(y).normalized(); y=x.cross(d); R.append(ring(P[i],t[4],t[3],n,x,y,e,.5))
-    g.loft(p,R,W(b),caps=caps)
-def sleeve(b,to,p0,p1,end=1.2):
-    p=lambda t,h,w:(*[p0[i]+(p1[i]-p0[i])*t for i in range(3)],h,w)
-    oval('glove',[p(0,.036,.031),p(.07,.040,.035),p(.30,.062,.056),p(.32,.064,.058)],b,to,14,2.2,(0,0)); oval('gloveD',[p(.29,.0635,.0575),p(.295,.0665,.0605),p(.335,.0675,.0615),p(.34,.060,.054)],b,to,14,2.2,(0,0)); oval('gloveD',[p(.035,.0385,.0335),p(.04,.0415,.0365),p(.075,.0430,.0380),p(.08,.0405,.0355)],b,to,14,2.2,(0,0))
-    oval('shirt',[p(.25,.046,.042),p(.42,.060,.056),p(.62,.066,.062),p(1.0,.072,.068),p(end,.080,.076)],b,to,14,2.1,(0,1))
-L=lambda a,u,s:(a-.004,u-.014,-s)
-oval('glove',[(-.118,-.030,-.020,.036,.030),(-.092,-.020,-.016,.038,.031),(-.062,-.004,-.012,.046,.030),(-.036,.004,-.016,.050,.029),(-.010,.004,-.030,.046,.019),(.016,.002,-.036,.041,.0145),(.030,.000,-.034,.034,.010)],'weapon',L)
-for u,k in((.040,1.0),(.017,1.02),(-.009,1.0),(-.034,.90)): digit('glove',[(.012-.20*(.02-u),u+.001,-.0385),(.034-.20*(.02-u),u,-.0375),(.047-.20*(.02-u),u-.001,-.018),(.046-.20*(.02-u),u-.002,.008),(.030-.20*(.02-u),u-.002,.0265),(.008-.20*(.02-u),u-.001,.0290)],[.0125*k,.0145*k,.0135*k,.0130*k,.0125*k,.0090*k],'weapon',L)
-digit('glove',[(-.064,.010,.006),(-.044,.030,.016),(-.022,.040,.0255),(.004,.042,.0300),(.024,.040,.0290),(.034,.038,.0275)],[.0190,.0185,.0155,.0140,.0125,.0075],'weapon',L)
-sleeve('weapon',L,(-.105,-.026,-.018),(-.58,-.215,-.330))
-H=lambda a,u,s:(NK[0]+a+.004,NK[1]+s-.004,u+.006)
-oval('glove',[(-.120,-.062,.050,.036,.030),(-.095,-.045,.040,.040,.030),(-.066,-.030,.030,.046,.026),(-.040,-.022,.024,.040,.018),(-.028,-.020,.022,.030,.012)],'handR',H)
-for ds,du,k in((-.020,-.030,1),(.004,-.036,1.0),(.027,-.034,.94)): digit('glove',[(-.050,du+.002,ds+.012),(-.024,du-.006,ds+.006),(-.002,du-.004,ds*.9),(.010,du+.012,ds*.85),(.008,du+.024,ds*.8)],[.0125*k,.0142*k,.0135*k,.0125*k,.0085*k],'handR',H)
-digit('glove',[(-.075,-.008,.030),(-.056,.014,.022),(-.036,.024,.008),(-.018,.024,-.006),(-.008,.022,-.014)],[.0175,.0170,.0145,.0130,.0085],'handR',H)
-sleeve('handR',H,(-.110,-.055,.046),(-.52,-.30,-.10),1.6)
+# (les mains sont celles du personnage, posees par le jeu sur les os weapon et handR : mains.py)
 # ---- texture
-MATS=dict(gold=('e0a43c','metal'),red=('b3261c','plain'),hide=('6b3a1c','leather'),tendon=('f3ead2','plain'),branch=('9a6a3a','wood'),steel=('b8c2d0','metal'),stone=('a9a294','plain'),bone=('efe2c0','plain'),cream=('f3ead2','cloth'),glove=('7c4224','leather'),gloveD=('4e2614','leather'),shirt=('ead9b0','cloth'))
+MATS=dict(gold=('e0a43c','metal'),red=('b3261c','plain'),hide=('6b3a1c','leather'),tendon=('f3ead2','plain'),branch=('9a6a3a','wood'),steel=('b8c2d0','metal'),stone=('a9a294','plain'),bone=('efe2c0','plain'),cream=('f3ead2','cloth'),)
 def det(c):
     m=c.mix; a=-c.y; u=c.z; s=c.x
     o=c.M('gold'); m(o,'fff0b8',.55*st(.35,1,c.nz)); m(o,'8a5514',.55*st(-.2,-.9,c.nz)); m(o&(np.abs(((np.abs(u)*46)%1)-.5)<.07)&(np.abs(u)>.17),'8a5514',.7)
     r=c.M('red'); m(r,'e8604a',.5*st(.3,1,c.nz)); m(r&(np.abs(((a*160+u*60)%1)-.5)<.12)&(np.abs(u-.055)<.05),'7a1410',.6)
     h=c.M('hide'); m(h,'3a1c0c',.7*(np.abs(((u*70+a*30)%1)-.5)<.13)); m(h,'a8643a',.4*st(.4,.9,c.n1)); m(c.M('branch'),'5a3a1c',.5*st(.5,.8,c.n1)); m(c.M('cream')&(np.abs(((a*160+u*60)%1)-.5)<.12),'b8a880',.6)
-    m(c.M('stone'),'6e675c',.6*st(.45,.75,c.n1)); m(c.M('stone'),'d8d2c4',.5*st(.4,1,c.nz)); gl=c.M('glove'); m(gl,'a8643a',.45*st(.35,.95,c.nz)); m(gl,'3c1c0e',.55*st(.5,.8,c.n1)); m(gl,'c08050',.30*st(.6,.85,c.n4))
-    sh=c.M('shirt'); m(sh,'b8493a',.85*(np.abs(((np.arctan2(s-.02,u+.2)*9)%1)-.5)<.10)); m(sh,'8a7450',.4*st(.5,.8,c.n1)); gd=c.M('gloveD'); m(gd,'a8643a',.6*(np.abs(((a+s)*70)%1-.5)<.10)*(c.n2>.35))
+    m(c.M('stone'),'6e675c',.6*st(.45,.75,c.n1)); m(c.M('stone'),'d8d2c4',.5*st(.4,1,c.nz))
 ws=g.w
 if FAST:
     me=bpy.data.meshes.new('Bow'); me.from_pydata(g.v,[],g.f); ob=bpy.data.objects.new('Bow',me); sc.collection.objects.link(ob)
@@ -84,7 +63,7 @@ if FAST:
     bpy.context.view_layer.objects.active=ob; ob.select_set(True); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(48))
     for m in list(ob.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
 else: (ob,),img=bake_paint([g],['Bow'],{k:v for k,v in MATS.items() if k in g.pids},det,os.path.join(HERE,OUT_+'_albedo.png'),weapon=True)
-bm=bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(ob.data); bm.free()   # (les mains sont en miroir)
+bm=bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(ob.data); bm.free()
 # ---- squelette : tous les os ont l'orientation du monde
 ar=bpy.data.armatures.new('Rig'); rig=bpy.data.objects.new('Rig',ar); sc.collection.objects.link(rig); bpy.ops.object.select_all(action='DESELECT'); rig.select_set(True); bpy.context.view_layer.objects.active=rig; bpy.ops.object.mode_set(mode='EDIT')
 for n,(par,p) in BONES.items():

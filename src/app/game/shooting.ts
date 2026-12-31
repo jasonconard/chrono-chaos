@@ -42,6 +42,7 @@ import { BoostsView } from "../render/boosts-view";
 import { KitsView } from "../render/kits-view";
 import { HazardsView } from "../render/hazards-view";
 import { HandsView } from "../render/hands-view";
+import { styleOf } from "../render/hand-choice";
 import { BeamsView } from "../render/beams-view";
 import { PebblesView } from "../render/pebbles-view";
 import { wardLine, waveLine } from "./horde-news";
@@ -536,7 +537,9 @@ export class Shooting {
   static async load(stage: Stage, world: World): Promise<Shooting> {
     const arsenal = await Arsenal.load("assets/weapons/arsenal.glb");
     const [hands, targets, decor, troupe, extras, wards] = await Promise.all([
-      HandsView.load("assets/weapons", arsenal),
+      styleOf(world.me).then((style) =>
+        HandsView.load("assets/weapons", arsenal, style),
+      ),
       TargetsView.load(
         "assets/props/target.glb",
         world.drill ? [] : world.targets,
@@ -756,6 +759,7 @@ export class Shooting {
     const { me } = this.world;
     this.hands.show(me.alive && !me.sick && !screenOf(this.world, me));
     this.hands.update(dt, by, me.weapon, keep);
+    this.hands.charm(dt, me);
     // (une main sur l'obstacle : l'arme se baisse)
     this.hands.root.position.y = -0.16 * vaulting(me.body.stance);
     this.flights(alpha);
