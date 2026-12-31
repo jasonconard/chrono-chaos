@@ -53,6 +53,7 @@ import { type MapQuest, questWorld } from "./map-quests";
 import { soloOf, trialOf } from "./solo";
 import { type Result, record } from "./ligue";
 import { type Outcome, aimAt, goalOf, outcomeOf } from "./medals";
+import type { Twists } from "../sim/twists";
 import type { Trial } from "./trials";
 import { type StealthTale, stealthHud, stealthTale } from "./stealth-hud";
 import { WatchReader, type WatchSigns } from "./watch-signs";
@@ -119,6 +120,8 @@ export interface RuntimeOptions {
 }
 
 const IDLE = emptyActions();
+/** Dans un casque, on ne sait encore tenir que le revolver : il ne s'épuise pas */
+const HELD: Twists = { only: "revolver", endless: true };
 const FELT: ReadonlySet<TouchButton> = new Set<TouchButton>([
   ...(["jump", "crouch", "cover"] as const),
 ]);
@@ -304,7 +307,13 @@ export class GameRuntime {
           ? eraOf(craft.plan)
           : (visit ?? trial?.map ?? loadout.map ?? drawMap(seed));
       const room =
-        craft?.room ?? (party || rules || visit ? ARENAS[map] : ROOM);
+        craft?.room ??
+        (party || rules || visit
+          ? ARENAS[map]
+          : options.headset
+            ? // (le casque ne sait tenir que le revolver)
+              { ...ROOM, pickups: [] }
+            : ROOM);
       const stage = new Stage(room);
       const born = performance.now();
       const world = createWorld(
@@ -315,10 +324,13 @@ export class GameRuntime {
             ? trialOf(trial, loadout, seed, loadCreations())
             : quest
               ? questWorld(quest, loadout, seed, loadCreations())
-              : soloOf(
-                  ...([loadout, map, rules, seed, loadCreations()] as const),
-                  craft ? crowdOf(craft.plan) : undefined,
-                ),
+              : {
+                  ...soloOf(
+                    ...([loadout, map, rules, seed, loadCreations()] as const),
+                    craft ? crowdOf(craft.plan) : undefined,
+                  ),
+                  ...(options.headset && rules ? { twists: HELD } : {}),
+                },
       );
       if (free) {
         const { x, y, z, yaw, pitch } = free;
@@ -413,8 +425,11 @@ export class GameRuntime {
     const { Headset } = await import("../vr/headset");
     const map = knownMap(world.room.id);
     const headset = await Headset.open(session, prefs, {
-      ...{ renderer, stage, world, player, held: shooting.hands.root },
+      ...{ renderer, stage, world, player, hands: shooting.hands },
       map: map ? MAPS[map].name : "",
+      armed: this.options.visit === null,
+      news: () => ({ hurt: shooting.hurt, ranks: this.ranks }),
+      again: () => this.restart(),
       onEnd: () => (this.headset = null),
     });
     this.headset = headset;
@@ -461,7 +476,7 @@ export class GameRuntime {
     this.player.wake();
     this.lastYaw = this.world.me.body.yaw;
     this.controls.enable(true);
-    if (this.controls.device === "keyboard") {
+    if (this.controls.device === "keyboard" && !this.headset) {
       void this.mouse.lock();
     }
     this.updateHud();
@@ -517,7 +532,8 @@ export class GameRuntime {
       // (sans attendre le ralenti : l'hôte peut relancer avant sa fin)
       this.ledger?.finish();
     }
-    const blow = ended ? this.watch.winner(this.world) : null;
+    // (dans un casque, la caméra est sa tête : ni ralenti, ni chute)
+    const blow = ended && !this.headset ? this.watch.winner(this.world) : null;
     if (ended) {
       this.revive();
     } else {
@@ -547,7 +563,7 @@ export class GameRuntime {
       this.revive();
     }
     const fate = this.world.match && fateOf(news, me);
-    if (!fate) {
+    if (!fate || this.headset) {
       return;
     }
     const { troupe } = this.shooting;
@@ -670,7 +686,10 @@ export class GameRuntime {
       this.tried = outcomeOf(this.world, quest.measure);
     }
     this.firing = false;
-    this.controls.enable(false);
+    // (dans le casque, les manettes servent encore à rejouer ou à sortir)
+    if (!this.headset) {
+      this.controls.enable(false);
+    }
     if (this.mouse.locked) {
       document.exitPointerLock();
     }

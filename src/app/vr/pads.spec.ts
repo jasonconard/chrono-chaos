@@ -8,12 +8,12 @@ const pad = (axes: number[] = [], pressed: number[] = []) => ({
   })),
 });
 
-const make = (smooth = false) => {
+const make = (smooth = false, armed = false) => {
   const held: { -readonly [K in keyof Held]: Held[K] } = {
     left: pad(),
     right: pad(),
   };
-  const pads = new VrPads(() => held, smooth);
+  const pads = new VrPads(() => held, smooth, armed);
   pads.enable(true);
   const read = (dt = 0.02) => {
     const out = emptyActions();
@@ -108,5 +108,23 @@ describe("les manettes du casque", () => {
     held.right = null;
     held.left = null;
     expect(read()).toEqual(emptyActions());
+  });
+
+  it("armé, la gâchette tire tant qu'on la tient, B recharge et X accroupit", () => {
+    const { held, read } = make(false, true);
+    held.right = pad([], [0, 5]);
+    expect(read()).toMatchObject({ fire: true, reload: true, use: false });
+    expect(read()).toMatchObject({ fire: true, reload: false });
+    held.right = pad();
+    held.left = pad([], [4]);
+    expect(read(0.2)).toMatchObject({ fire: false, crouch: true });
+    held.left = pad([], [0]);
+    expect(read().use).toBe(true);
+  });
+
+  it("sans arme, la gâchette ne tire jamais", () => {
+    const { held, read } = make();
+    held.right = pad([], [0]);
+    expect(read()).toMatchObject({ fire: false, use: true });
   });
 });

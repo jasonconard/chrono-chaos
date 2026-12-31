@@ -1,6 +1,7 @@
 import type { Actions } from "../input/actions";
 import { type Player, clampPitch, eyeOf } from "../sim/player";
 import { vaulting } from "../sim/stance";
+import type { Ray } from "../sim/ray";
 import { createRng } from "../sim/rng";
 import { PlayerInput, World, WorldEvent, stepWorld } from "../sim/world";
 import { SCREEN, lensOf, screenOf } from "../sim/screens";
@@ -31,6 +32,8 @@ export interface View {
   yaw: number;
   pitch: number;
   roll: number;
+  /** De combien sa posture baisse ses yeux (m) */
+  drop: number;
 }
 
 /**
@@ -38,8 +41,10 @@ export interface View {
  * regard suit la main à chaque image, sans ce retard.
  */
 export class LocalPlayer {
-  private readonly before = { x: 0, y: 0, z: 0 };
-  private readonly out: View = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
+  private readonly before = { x: 0, y: 0, z: 0, drop: 0 };
+  private readonly out: View = {
+    ...{ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, drop: 0 },
+  };
   private readonly input: PlayerInput;
   private readonly kick = new AimKick();
   private readonly breath = new Breath();
@@ -124,6 +129,11 @@ export class LocalPlayer {
     this.input.pitch = clampPitch(pitch);
   }
 
+  /** Son arme pointe là, où qu'il regarde ; nul : elle suit ses yeux */
+  point(aim: Ray | null): void {
+    this.input.aim = aim;
+  }
+
   /** Déplace son corps entre deux pas de simulation, sans que l'image le rattrape */
   shift(move: (body: Player) => void): void {
     const { body } = this.world.me;
@@ -164,6 +174,7 @@ export class LocalPlayer {
     out.x = before.x + (eye.x - before.x) * alpha;
     out.y = before.y + (eye.y - before.y) * alpha;
     out.z = before.z + (eye.z - before.z) * alpha;
+    out.drop = before.drop + (body.stance.drop - before.drop) * alpha;
     out.yaw = input.yaw;
     out.pitch = input.pitch;
     out.roll = 0.14 * vaulting(body.stance);
@@ -231,6 +242,7 @@ export class LocalPlayer {
   private remember(): void {
     const { me } = this.world;
     const { x, y, z } = lensOf(this.world, me) ?? eyeOf(me.body, this.before);
-    Object.assign(this.before, { x, y, z });
+    const { drop } = me.body.stance;
+    Object.assign(this.before, { x, y, z, drop });
   }
 }

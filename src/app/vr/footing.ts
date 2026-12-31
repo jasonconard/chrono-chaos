@@ -13,6 +13,8 @@ interface Point {
 const LEAP = 0.5;
 /** Ce que le corps rattrape au plus en une image : moins que l'épaisseur d'un mur (m) */
 const STRIDE = 0.3;
+/** La tête sous cette hauteur, il s'est accroupi pour de vrai (m) */
+const LOW = 1.15;
 /** Si près d'un mur, on en verrait l'intérieur (m) */
 const NOSE = 0.12;
 /** Entre ces hauteurs au-dessus des pieds, le regard part du corps (m) */
@@ -55,6 +57,11 @@ export class Footing {
   private readonly out = { x: 0, y: 0, z: 0 };
 
   constructor(private readonly seated: boolean) {}
+
+  /** Accroupi ou penché pour de vrai */
+  get low(): boolean {
+    return this.known && this.head.y + this.lift < LOW;
+  }
 
   get away(): number {
     return Math.hypot(this.ahead.x, this.ahead.z);
@@ -109,12 +116,15 @@ export class Footing {
     body.eyeLag += climbed;
   }
 
-  /** Où poser le support, pour ces yeux du jeu. L'objet rendu est réutilisé. */
-  place(eye: Point): Point {
+  /**
+   * Où poser le support, pour ces yeux du jeu. `sunk` : ce que sa vraie tête a déjà fait de
+   * la posture, à ne pas baisser deux fois (m). L'objet rendu est réutilisé.
+   */
+  place(eye: Point, sunk = 0): Point {
     const { head, ahead, out } = this;
     const [hx, hz] = this.turned(head.x, head.z);
     out.x = eye.x + ahead.x - hx;
-    out.y = eye.y - BODY.eye + this.lift;
+    out.y = eye.y + sunk - BODY.eye + this.lift;
     out.z = eye.z + ahead.z - hz;
     return out;
   }

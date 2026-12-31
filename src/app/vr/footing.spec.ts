@@ -56,6 +56,16 @@ describe("la place du support", () => {
     expect(seated.place(eye()).y + 0.8).toBeCloseTo(BODY.eye - 0.3);
   });
 
+  it("accroupi pour de vrai, la vue ne baisse pas deux fois", () => {
+    const footing = new Footing(false);
+    footing.track(head(0, 0, 1.7));
+    expect(footing.low).toBe(false);
+    footing.track(head(0, 0, 1));
+    expect(footing.low).toBe(true);
+    const down = { ...eye(), y: BODY.eye - 0.6 };
+    expect(footing.place(down, 0.6).y).toBeCloseTo(0);
+  });
+
   it("un pas dans la pièce emmène le corps, dans le sens où l'on est tourné", () => {
     const footing = new Footing(false);
     const body = start();

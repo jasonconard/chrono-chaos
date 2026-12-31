@@ -13,11 +13,16 @@ import {
 import { RouterLink } from "@angular/router";
 import { GameRuntime } from "../../game/game-runtime";
 import { loadLoadout } from "../../game/loadout";
+import { FIRST_RULES } from "../../game/match-rules";
 import { loadSettings } from "../../game/settings";
+import { DEFAULT_SET } from "../../sim/armory";
 import { MAPS, knownMap } from "../../sim/maps";
 import { type Report, crowdName, linesOf, reportText } from "../../vr/measures";
 import { type VrPrefs, loadPrefs, savePrefs } from "../../vr/prefs";
 import { hasHeadset, openSession } from "../../vr/support";
+
+/** Deux images à dessiner au lieu d'une : moins de monde qu'à l'écran */
+const BOTS = 5;
 
 type Step = "loading" | "ready" | "inside" | "none" | "failed";
 
@@ -32,8 +37,20 @@ type Step = "loading" | "ready" | "inside" | "none" | "failed";
 export class HeadsetComponent {
   /** #/casque?carte=town */
   readonly carte = input<string>();
-  protected readonly map = computed(() => knownMap(this.carte()) ?? "town");
-  protected readonly name = computed(() => MAPS[this.map()].name);
+  /** Contre des bots, au revolver : #/casque?partie=town */
+  readonly partie = input<string>();
+  protected readonly fight = computed(() => knownMap(this.partie()));
+  protected readonly map = computed(
+    () => this.fight() ?? knownMap(this.carte()) ?? "town",
+  );
+  /** Le revolver en main, face aux cibles : #/casque?carte=entrainement */
+  protected readonly range = computed(
+    () => !this.fight() && this.carte() === "entrainement",
+  );
+  protected readonly armed = computed(() => this.range() || !!this.fight());
+  protected readonly name = computed(() =>
+    this.range() ? "Stand de tir" : MAPS[this.map()].name,
+  );
   protected readonly step = signal<Step>("loading");
   /** Le casque a refusé de s'ouvrir */
   protected readonly refused = signal(false);
@@ -78,8 +95,12 @@ export class HeadsetComponent {
         ...{ canvas, surface: canvas, headset: true },
         // (WebGPU dans un casque est encore trop récent)
         ...{ forceWebGL: true, settings: loadSettings() },
-        ...{ loadout: loadLoadout(), visit: this.map(), counts: false },
-        ...{ rules: null, trial: null, quest: null, craft: null },
+        loadout: this.armed()
+          ? { ...loadLoadout(), set: DEFAULT_SET, map: this.map() }
+          : loadLoadout(),
+        ...{ visit: this.armed() ? null : this.map(), counts: false },
+        rules: this.fight() ? { ...FIRST_RULES, bots: BOTS } : null,
+        ...{ trial: null, quest: null, craft: null },
         ...{ free: null, party: null, split: () => false },
         ...{ onStats: nothing, onHud: nothing, onStick: nothing },
         ...{ onRadar: nothing, onWatch: nothing, onPress: nothing },

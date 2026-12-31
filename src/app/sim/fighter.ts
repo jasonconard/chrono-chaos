@@ -1,3 +1,4 @@
+import type { Ray } from "./ray";
 import type { Handicap } from "./handicap";
 import type { BoostKind } from "./boosts";
 import type { Stunt } from "./perks";
@@ -83,6 +84,8 @@ export interface Fighter {
   safe: number;
   /** Le doigt déjà sur la détente */
   pressed: boolean;
+  /** Où pointe son arme, si ce n'est pas là où il regarde : dans un casque, sa main */
+  aim?: Ray | null;
   kills: number;
   deaths: number;
   /** Secondes à tenir le sablier, ou à échapper au virus */

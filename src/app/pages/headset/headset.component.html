@@ -81,10 +81,24 @@
       <section class="card" aria-label="Commandes">
         <h2>Commandes</h2>
         <p>Stick gauche : avancer. L’enfoncer : courir.</p>
-        <p>Stick droit : tourner. A : sauter. B tenu : s’accroupir.</p>
-        <p>Gâchette droite : ouvrir ou fermer une porte.</p>
-        <p>X : du monde autour de soi. Y tenu : sortir.</p>
-        <p>Lever la main gauche devant soi : les mesures.</p>
+        @if (armed()) {
+          <p>Gâchette droite : tirer. B : recharger.</p>
+          <p>Stick droit : tourner. A : sauter. X tenu : s’accroupir.</p>
+          <p>Gâchette gauche : ouvrir une porte. Y tenu : sortir.</p>
+          <p>
+            S’accroupir pour de vrai marche aussi : on se cache derrière un
+            abri.
+          </p>
+          <p>
+            Lever la main gauche devant soi : la vie, les balles, le score et
+            les mesures.
+          </p>
+        } @else {
+          <p>Stick droit : tourner. A : sauter. B tenu : s’accroupir.</p>
+          <p>Une gâchette : ouvrir ou fermer une porte.</p>
+          <p>X : du monde autour de soi. Y tenu : sortir.</p>
+          <p>Lever la main gauche devant soi : les mesures.</p>
+        }
       </section>
     }
   }

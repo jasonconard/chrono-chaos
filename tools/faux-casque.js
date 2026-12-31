@@ -57,8 +57,17 @@
     count = 0;
     inputSources = [hands.left, hands.right];
     visibilityState = "visible";
-    frameRate = 72;
-    enabledFeatures = ["local-floor"];
+    frameRate = 90;
+    supportedFrameRates = new Float32Array([72, 80, 90, 120]);
+    enabledFeatures = ["local-floor", "layers"];
+    /** Comme le Quest : sans surface où dessiner, il ne répond jamais */
+    updateTargetFrameRate(rate) {
+      if (!this.renderState.layers) {
+        return new Promise(() => undefined);
+      }
+      this.frameRate = rate;
+      return Promise.resolve();
+    }
     updateRenderState(state) {
       Object.assign(this.renderState, state);
     }
@@ -69,7 +78,7 @@
       return window.requestAnimationFrame((time) => {
         next(time, this.frame());
         if (++this.count % 6 === 0) {
-          this.renderState.baseLayer.show();
+          this.renderState.layers?.[0].show();
         }
       });
     }
@@ -104,34 +113,37 @@
       };
     }
     end() {
-      this.renderState.baseLayer.screen.remove();
+      this.renderState.layers?.[0].screen.remove();
       this.dispatchEvent(new Event("end"));
       return Promise.resolve();
     }
   }
 
-  // (sans lui, three dessine dans XRWebGLLayer, plus simple à imiter)
-  window.XRWebGLBinding = undefined;
-  window.XRWebGLLayer = class {
-    framebufferWidth = SIZE.w;
-    framebufferHeight = SIZE.h;
-    constructor(_session, gl) {
+  /** La surface où three dessine : une texture pour les deux yeux, comme sur un Quest */
+  class Layer {
+    textureWidth = SIZE.w;
+    textureHeight = SIZE.h;
+    ignoreDepthValues = false;
+    constructor(gl, { colorFormat, depthFormat }) {
       this.gl = gl;
       const { w, h } = SIZE;
+      const { TEXTURE_2D, FRAMEBUFFER } = gl;
+      const bound = gl.getParameter(gl.TEXTURE_BINDING_2D);
+      const texture = (format) => {
+        const made = gl.createTexture();
+        gl.bindTexture(TEXTURE_2D, made);
+        gl.texStorage2D(TEXTURE_2D, 1, format, w, h);
+        return made;
+      };
+      this.color = texture(colorFormat);
+      this.depth = texture(depthFormat);
+      gl.bindTexture(TEXTURE_2D, bound);
       const before = gl.getParameter(gl.FRAMEBUFFER_BINDING);
       this.framebuffer = gl.createFramebuffer();
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
-      for (const [format, place] of [
-        [gl.RGBA8, gl.COLOR_ATTACHMENT0],
-        [gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL_ATTACHMENT],
-      ]) {
-        const buffer = gl.createRenderbuffer();
-        gl.bindRenderbuffer(gl.RENDERBUFFER, buffer);
-        gl.renderbufferStorage(gl.RENDERBUFFER, format, w, h);
-        const { FRAMEBUFFER, RENDERBUFFER } = gl;
-        gl.framebufferRenderbuffer(FRAMEBUFFER, place, RENDERBUFFER, buffer);
-      }
-      gl.bindFramebuffer(gl.FRAMEBUFFER, before);
+      gl.bindFramebuffer(FRAMEBUFFER, this.framebuffer);
+      const place = gl.COLOR_ATTACHMENT0;
+      gl.framebufferTexture2D(FRAMEBUFFER, place, TEXTURE_2D, this.color, 0);
+      gl.bindFramebuffer(FRAMEBUFFER, before);
       this.screen = document.createElement("canvas");
       Object.assign(this.screen, { width: w, height: h });
       this.screen.style.cssText =
@@ -154,9 +166,21 @@
       }
       this.screen.getContext("2d").putImageData(image, 0, 0);
     }
-    getViewport({ eye }) {
+  }
+  window.XRWebGLBinding = class {
+    constructor(_session, gl) {
+      this.gl = gl;
+    }
+    createProjectionLayer(options) {
+      return new Layer(this.gl, options);
+    }
+    getViewSubImage({ color, depth }, { eye }) {
       const { w, h } = SIZE;
-      return { x: eye === "left" ? 0 : w / 2, y: 0, width: w / 2, height: h };
+      const x = eye === "left" ? 0 : w / 2;
+      return {
+        ...{ colorTexture: color, depthStencilTexture: depth },
+        viewport: { x, y: 0, width: w / 2, height: h },
+      };
     }
   };
   WebGL2RenderingContext.prototype.makeXRCompatible = () => Promise.resolve();

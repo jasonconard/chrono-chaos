@@ -9,13 +9,21 @@ import {
 } from "three/webgpu";
 import type { LocalPlayer, View } from "../game/local-player";
 import { useHint } from "../game/use-hint";
-import type { Actions } from "../input/actions";
+import { type Actions, emptyActions } from "../input/actions";
+import type { Hurt } from "../game/hud-state";
+import { perilOf } from "../game/peril";
+import type { Rank } from "../game/standings";
 import type { PadLike } from "../input/gamepad";
 import { CharacterView } from "../render/character-view";
 import { disposeTree } from "../render/dispose";
+import { BARREL } from "../render/weapon-view";
 import type { Stage } from "../render/stage";
+import { vigour } from "../game/colossus-tale";
+import { eyeOf } from "../sim/player";
 import type { World } from "../sim/world";
 import { guests, places } from "./company";
+import { lineOfFire } from "./aim";
+import { endPage, fallenPage, wristPage } from "./board";
 import { Footing, blinded, headingOf } from "./footing";
 import { Measures, type Report, crowdName, linesOf } from "./measures";
 import { type Held, VrPads } from "./pads";
@@ -37,11 +45,46 @@ export interface HeadsetParts {
   readonly stage: Stage;
   readonly world: World;
   readonly player: LocalPlayer;
-  /** L'arme à l'écran : on ne la voit pas pendant la visite */
-  readonly held: Object3D;
+  /** L'arme à l'écran : dans la main droite, ou cachée pendant la visite */
+  readonly hands: { readonly root: Object3D; loosen(on: boolean): void };
+  /** Avec le revolver, ou en visite */
+  readonly armed: boolean;
   readonly map: string;
+  /** Le dernier coup reçu, et le classement quand la partie est finie */
+  news(): {
+    readonly hurt: Hurt | null;
+    readonly ranks: readonly Rank[] | null;
+  };
+  /** Une autre partie, les mêmes règles */
+  again(): void;
   /** On en sort : plus aucune image n'est pour lui */
   onEnd(): void;
+}
+
+/** Le grand panneau : sa largeur, à quelle distance, et plus bas que les yeux (m) */
+const BOARD = { wide: 1.3, far: 1.7, down: 0.05 } as const;
+/** À terre, on voit encore un peu ce qui se passe */
+const FAINT = 0.7;
+/** La partie finie, on ne la relance pas d'un appui en cours (s) */
+const PAUSE = 1.5;
+const CALM: Readonly<Actions> = emptyActions();
+/** Un coup reçu, dans les deux mains */
+const OUCH = { force: 1, time: 160 } as const;
+/** Le recul dans la main : force (0 à 1) et durée (ms) */
+const KNOCK = { force: 0.8, time: 70 } as const;
+
+interface Shaking {
+  readonly hapticActuators?: readonly {
+    pulse?(force: number, time: number): Promise<unknown>;
+  }[];
+}
+
+function shake(
+  pad: PadLike | null,
+  { force, time }: { readonly force: number; readonly time: number },
+): void {
+  const { hapticActuators } = (pad ?? {}) as Shaking;
+  void hapticActuators?.[0]?.pulse?.(force, time).catch(() => undefined);
 }
 
 /** Une manette, très simple : une poignée et un anneau */
@@ -67,6 +110,7 @@ export class Headset {
   private readonly hands = { left: handle(), right: handle() };
   private readonly veil = new Veil();
   private readonly wrist = new Wrist();
+  private readonly board = new Wrist(BOARD.wide, true);
   private readonly measures: Measures;
   private readonly held: { left: PadLike | null; right: PadLike | null } = {
     ...{ left: null, right: null },
@@ -74,6 +118,23 @@ export class Headset {
   private readonly head = new Vector3(0, 1.6, 0);
   private readonly gaze = new Vector3(0, 0, -1);
   private readonly to = new Vector3();
+  /** Ce qui porte l'arme : toujours affiché, car sa lumière ne doit jamais s'éteindre */
+  private readonly gun = new Group();
+  private readonly muzzle = new Vector3();
+  private readonly way = new Vector3();
+  private readonly eye = { x: 0, y: 0, z: 0 };
+  /** L'œil du jeu à la dernière image */
+  private readonly stood = { x: 0, y: 0, z: 0 };
+  /** Aucune image encore : on ne sait pas où est la main dans la carte */
+  private placed = false;
+  private ammo = 0;
+  /** Le dernier coup reçu déjà montré */
+  private hurt = 0;
+  /** Depuis quand la partie est finie (s) */
+  private over = 0;
+  /** Ses vrais genoux sont pliés, ou il finit de se relever */
+  private knelt = false;
+  private sunk = 0;
   /** Le cap et le regard donnés au jeu à la dernière image ; nul : pas encore */
   private faced: number | null = null;
   private moving = false;
@@ -87,15 +148,26 @@ export class Headset {
     private readonly prefs: VrPrefs,
     private readonly parts: HeadsetParts,
   ) {
-    const { stage, held, map } = parts;
-    this.pads = new VrPads(() => this.look(), prefs.smooth);
+    const { stage, hands: arms, armed, map } = parts;
+    this.pads = new VrPads(() => this.look(), prefs.smooth, armed);
     this.pads.mayUse = () => USES.has(useHint(parts.world));
     this.footing = new Footing(prefs.seated);
     this.measures = new Measures(map, session.frameRate ?? RATE);
+    if (parts.world.match) {
+      this.measures.crowd(parts.world.fighters.length - 1);
+    }
     const { rig, hands, veil, wrist } = this;
     rig.add(stage.camera, hands.left, hands.right, wrist.mesh);
+    rig.add(this.board.mesh);
+    this.hurt = parts.news().hurt?.id ?? 0;
     stage.scene.add(rig, veil.mesh);
-    held.removeFromParent();
+    if (armed) {
+      arms.loosen(true);
+      this.gun.add(arms.root);
+      rig.add(this.gun);
+    } else {
+      arms.root.removeFromParent();
+    }
     this.closed = new Promise((resolve) => {
       session.addEventListener(
         "end",
@@ -115,9 +187,6 @@ export class Headset {
     parts: HeadsetParts,
   ): Promise<Headset> {
     const { xr } = parts.renderer;
-    if (session.supportedFrameRates?.includes(RATE)) {
-      await session.updateTargetFrameRate(RATE).catch(() => undefined);
-    }
     // (avant three : à la fin, il redessine aussitôt, et l'image ne doit plus être la nôtre)
     const headset = new Headset(session, prefs, parts);
     xr.enabled = true;
@@ -125,6 +194,11 @@ export class Headset {
     xr.getReferenceSpace()?.addEventListener("reset", () =>
       headset.footing.recenter(),
     );
+    // (ne jamais l'attendre, ni la demander avant : le Quest peut ne pas répondre, et resterait
+    // sur ses trois points)
+    if (session.supportedFrameRates?.includes(RATE)) {
+      session.updateTargetFrameRate(RATE).catch(() => undefined);
+    }
     return headset;
   }
 
@@ -145,6 +219,15 @@ export class Headset {
       player.look(actions);
       return;
     }
+    const { ranks } = this.parts.news();
+    this.over = ranks ? this.over + elapsed : 0;
+    if (this.over > PAUSE && actions.jump) {
+      this.over = 0;
+      this.parts.again();
+    }
+    if (ranks) {
+      actions = CALM;
+    }
     const { position, orientation } = pose.transform;
     const { yaw, pitch } = headingOf(orientation);
     const heading = player.heading();
@@ -157,6 +240,7 @@ export class Headset {
     }
     footing.yaw += pads.turned();
     footing.track(position);
+    pads.low = this.parts.armed && footing.low;
     this.head.set(position.x, position.y, position.z);
     this.gaze.set(
       ...([-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch)] as const),
@@ -172,6 +256,9 @@ export class Headset {
     this.faced = footing.yaw + yaw;
     player.face(this.faced, pitch);
     this.grip(frame!, space as never);
+    if (this.parts.armed) {
+      this.aim();
+    }
     if (pads.leaving) {
       this.leave();
     }
@@ -183,15 +270,25 @@ export class Headset {
 
   /** Après la simulation : la pièce se pose autour de ces yeux */
   place(eye: Readonly<View>, elapsed: number): void {
-    const { rig, footing, veil, wrist, prefs, hands } = this;
-    const { x, y, z } = footing.place(eye);
-    rig.position.set(x, y, z);
-    rig.rotation.y = footing.yaw;
-    rig.updateMatrixWorld();
+    const { rig, veil, wrist, prefs, hands } = this;
     const { me, room } = this.parts.world;
+    // (à terre, la vue ne tombe pas : on aurait la nausée)
+    if (me.alive || !this.placed) {
+      this.knelt = this.pads.low || (this.knelt && eye.drop > 0.01);
+      this.sunk = this.knelt ? eye.drop : 0;
+      Object.assign(this.stood, { x: eye.x, y: eye.y, z: eye.z });
+    }
+    this.placed = true;
+    this.settle();
+    this.buzz();
+    this.ache();
     const head = rig.localToWorld(this.to.copy(this.head));
-    const lost = this.away || !me.alive || blinded(me.body, head, room.blocks);
-    veil.update(elapsed, prefs.vignette && this.moving, lost);
+    const lost = this.away || (me.alive && blinded(me.body, head, room.blocks));
+    const { ranks } = this.parts.news();
+    const dim = lost ? 1 : me.alive && !ranks ? 0 : FAINT;
+    const peril = perilOf({ alive: me.alive, health: vigour(me) });
+    veil.update(elapsed, prefs.vignette && this.moving, dim, peril);
+    this.present(elapsed, ranks);
     const { mesh } = wrist;
     const { left } = hands;
     mesh.position.copy(left.position).y += PANEL.up;
@@ -204,6 +301,71 @@ export class Headset {
     );
   }
 
+  /** Le grand panneau, posé devant soi quand il arrive : il ne suit pas la tête */
+  private present(elapsed: number, ranks: readonly Rank[] | null): void {
+    const { board, rig, head, gaze, to } = this;
+    const { world } = this.parts;
+    const { mesh } = board;
+    const shown = ranks !== null || (world.match !== null && !world.me.alive);
+    if (shown && !mesh.visible) {
+      const flat = Math.hypot(gaze.x, gaze.z) || 1;
+      const k = BOARD.far / flat;
+      mesh.position.set(
+        ...([head.x + gaze.x * k, head.y - BOARD.down] as const),
+        head.z + gaze.z * k,
+      );
+      mesh.lookAt(rig.localToWorld(to.copy(head)));
+    }
+    board.update(elapsed, shown, () =>
+      ranks ? endPage(ranks) : fallenPage(world),
+    );
+  }
+
+  /** Touché : du rouge du côté d'où ça vient, et les deux manettes */
+  private ache(): void {
+    const { hurt } = this.parts.news();
+    if (!hurt || hurt.id === this.hurt) {
+      return;
+    }
+    this.hurt = hurt.id;
+    this.veil.hit(hurt.angle);
+    shake(this.held.left, OUCH);
+    shake(this.held.right, OUCH);
+  }
+
+  /** Pose la pièce autour des yeux du jeu */
+  private settle(): void {
+    const { rig, footing, stood } = this;
+    const { x, y, z } = footing.place(stood, this.sunk);
+    rig.position.set(x, y, z);
+    rig.rotation.y = footing.yaw;
+    rig.updateMatrixWorld();
+  }
+
+  /** L'arme tire là où pointe la main, avant même que l'image la montre */
+  private aim(): void {
+    const { gun, muzzle, way, eye } = this;
+    const { player, world } = this.parts;
+    if (!this.placed) {
+      return;
+    }
+    // (la pièce vient peut-être de tourner d'un cran)
+    this.settle();
+    gun.localToWorld(muzzle.set(0, BARREL.y, BARREL.z));
+    way.set(0, 0, -1).transformDirection(gun.matrixWorld);
+    eyeOf(world.me.body, eye);
+    player.point(lineOfFire(eye, muzzle, way, world.room.blocks));
+  }
+
+  /** La manette tremble à chaque tir */
+  private buzz(): void {
+    const { ammo } = this.parts.world.me.weapon;
+    if (this.parts.armed && ammo < this.ammo) {
+      shake(this.held.right, KNOCK);
+    }
+    this.ammo = ammo;
+  }
+
   /** Après l'image : ce qu'elle a coûté */
   measure(elapsed: number): void {
     // (ni l'arrivée du monde, ni le casque posé, ne sont des retards)
@@ -211,6 +373,8 @@ export class Headset {
       this.measures.rest();
       return;
     }
+    // (la fréquence demandée arrive un peu après l'entrée)
+    this.measures.rate = this.session.frameRate ?? RATE;
     const { renderer, world } = this.parts;
     const { drawCalls, triangles } = renderer.info.render;
     this.measures.frame(elapsed, world.me.body);
@@ -228,6 +392,9 @@ export class Headset {
     const run = this.measures.now();
     const { length } = this.friends;
     const wait = this.inviting ? "Ils arrivent…" : "On mesure…";
+    if (this.parts.armed) {
+      return wristPage(this.parts.world, run);
+    }
     return {
       title: this.parts.map,
       lines: [
@@ -254,7 +421,8 @@ export class Headset {
   private grip(frame: XRFrame, space: XRReferenceSpace): void {
     const { left, right } = this.hands;
     left.visible = right.visible = false;
-    for (const { handedness, gripSpace } of this.session.inputSources) {
+    for (const source of this.session.inputSources) {
+      const { handedness, gripSpace, targetRaySpace } = source;
       const pose = gripSpace && frame.getPose(gripSpace, space);
       if (pose && handedness !== "none") {
         const { position: p, orientation: q } = pose.transform;
@@ -262,6 +430,14 @@ export class Headset {
         hand.position.set(p.x, p.y, p.z);
         hand.quaternion.set(q.x, q.y, q.z, q.w);
         hand.visible = true;
+        if (this.parts.armed && handedness === "right") {
+          // (la poignée dans la paume, le canon là où la manette pointe)
+          hand.visible = false;
+          const ray = frame.getPose(targetRaySpace, space);
+          const way = ray?.transform.orientation ?? q;
+          this.gun.position.copy(hand.position);
+          this.gun.quaternion.set(way.x, way.y, way.z, way.w);
+        }
       }
     }
   }
@@ -312,12 +488,14 @@ export class Headset {
   /** Tout revient comme avant le casque */
   private close(): void {
     this.ended = true;
-    const { stage, held, renderer, onEnd } = this.parts;
+    const { stage, hands, renderer, player, onEnd } = this.parts;
     onEnd();
     renderer.xr.enabled = false;
     stage.scene.add(stage.camera);
     stage.camera.scale.setScalar(1);
-    stage.camera.add(held);
+    hands.loosen(false);
+    stage.camera.add(hands.root);
+    player.point(null);
     this.friends.forEach((friend) => friend.dispose());
     this.friends = [];
     disposeTree(this.rig);

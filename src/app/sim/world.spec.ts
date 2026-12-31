@@ -35,6 +35,19 @@ describe("stepWorld", () => {
     expect(world.downs).toBe(1);
   });
 
+  it("tire là où pointe la main, pas là où l'on regarde", () => {
+    const { world, events, go } = setup(range);
+    const { center: y } = TARGET;
+    const aim = { x: 0.3, y, z: -1, dx: 0, dy: 0, dz: -1 };
+    go({ fire: true, yaw: Math.PI / 2, aim });
+    expect(events[0]).toMatchObject({ type: "shot", hit: { x: 0.3, y } });
+    expect(world.targets[0]!.health).toBeLessThan(TARGET.health);
+    go({}, 40);
+    events.length = 0;
+    go({ fire: true, yaw: Math.PI / 2 });
+    expect(events[0]).toMatchObject({ type: "shot", hit: null });
+  });
+
   it("fait « clic » une fois par pression, chargeur vide", () => {
     const { world, events, go } = setup(range);
     const clicks = () => events.filter(({ type }) => type === "click").length;

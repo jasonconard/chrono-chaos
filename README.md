@@ -198,11 +198,14 @@ Tendre l'arc se sent dans la main : des impulsions de plus en plus fortes, un d�
 
 ## Casque VR (essai)
 
-Dans le navigateur d'un casque, les réglages proposent « Casque VR » : se promener dans une des sept cartes (`#/casque?carte=town`), sans arme ni adversaire. La page dit les commandes et laisse choisir assis ou debout, la façon de tourner et les bords sombres. En sortant, elle montre la fluidité mesurée, à copier. Prévu pour un Quest 3 ; jamais encore essayé sur un vrai casque ([cadrage](docs/plans/2026-12-28-visite-vr.md)).
+Dans le navigateur d'un casque, les réglages proposent « Casque VR » : se promener dans une des sept cartes (`#/casque?carte=town`), sans arme ni adversaire. La page dit les commandes et laisse choisir assis ou debout, la façon de tourner et les bords sombres. En sortant, elle montre la fluidité mesurée, à copier. Essayé sur un Quest 3 : on y entre ; fluidité et confort restent à mesurer ([cadrage](docs/plans/2026-12-28-visite-vr.md)).
 
+- **Stand de tir** (`#/casque?carte=entrainement`) : le revolver dans la main droite, face aux cibles de l'entraînement. La gâchette tire, B recharge, X accroupit ; le panneau du poignet gauche compte les balles et les cibles. La balle part du canon (`src/app/vr/aim.ts`, puis `aim` dans `PlayerInput`), pas du regard ; canon passé dans un mur, elle s'arrête dessus.
+- **Partie** (`#/casque?partie=town`) : chacun pour soi contre cinq bots, au revolver, sa réserve sans fin (`HELD`, `game/game-runtime.ts`). Ni ralenti final ni chute : la caméra est la tête du joueur. Un coup reçu rougit le bord d'où il vient et fait trembler les deux manettes ; la vie, les balles et le score sont au poignet, la mort et le classement sur un panneau posé devant soi (`src/app/vr/board.ts`). S'accroupir pour de vrai accroupit le personnage.
 - Le jeu garde ses règles : `GameRuntime.wear` y branche `src/app/vr/headset.ts`, qui place les yeux et les mains. Le rendu y passe par WebGL 2.
 - Le corps suit la tête quand on marche pour de vrai (`src/app/vr/footing.ts`) ; dans un mur, l'image devient noire.
 - Sans casque : coller `tools/faux-casque.js` dans la console du navigateur, sur la page des réglages, puis aller à `#/casque?carte=town`. Les deux images s'affichent côte à côte. Cela ne dit rien de la fluidité ni du confort.
+- Fréquence d'images : la demander après avoir branché le rendu, sans attendre la réponse. Le Quest peut ne jamais répondre, et resterait sur ses trois points.
 - L'extension Chrome « Immersive Web Emulator » de Meta marche aussi pour les commandes (il faut l'activer pour le site), mais l'image y reste noire : elle ne fournit pas la surface où le jeu dessine.
 
 ## Essayer sur un téléphone

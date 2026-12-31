@@ -236,6 +236,28 @@ const YES_NO = [
       }
       @if (lab() && headset()) {
         <section class="card visit">
+          <h2>Casque VR : tirer au revolver (essai)</h2>
+          <nav aria-label="Tir en VR">
+            <a
+              class="button"
+              routerLink="/casque"
+              [queryParams]="{ carte: 'entrainement' }"
+            >
+              Stand de tir
+            </a>
+          </nav>
+          <h2>Casque VR : jouer contre cinq bots, au revolver (essai)</h2>
+          <nav aria-label="Partie en VR">
+            @for (id of places; track id) {
+              <a
+                class="button"
+                routerLink="/casque"
+                [queryParams]="{ partie: id }"
+              >
+                {{ maps[id].name }}
+              </a>
+            }
+          </nav>
           <h2>Casque VR : se promener dans une carte (essai)</h2>
           <nav aria-label="Visite en VR">
             @for (id of places; track id) {

@@ -51,7 +51,7 @@ export class Measures {
   /** `rate` : les images que le casque montre par seconde */
   constructor(
     private readonly map: string,
-    private readonly rate: number,
+    public rate: number,
   ) {}
 
   /** Une image, `elapsed` secondes après la précédente, vue de là */

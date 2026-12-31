@@ -28,6 +28,8 @@ export class VrPads implements Source {
   readonly device = "gamepad";
   /** Le bouton d'action aurait-il ici un effet que la visite sait montrer ? */
   mayUse: () => boolean = () => true;
+  /** Il est accroupi pour de vrai */
+  low = false;
   private readonly left = new PadEdges();
   private readonly right = new PadEdges();
   private readonly turner: Turner;
@@ -43,6 +45,8 @@ export class VrPads implements Source {
   constructor(
     private readonly find: () => Held,
     smooth: boolean,
+    /** Une arme dans la main droite : la gâchette tire, B recharge, X accroupit */
+    private readonly armed = false,
   ) {
     this.turner = new Turner(smooth);
   }
@@ -90,14 +94,25 @@ export class VrPads implements Source {
   private steer(pad: PadLike | null, dt: number, out: Actions): void {
     if (!pad) {
       this.right.reset();
-      this.ducking = this.down = 0;
+      if (!this.armed) {
+        this.ducking = this.down = 0;
+      }
       return;
     }
     const pressed = this.right.update(pad);
     this.turn += this.turner.step(pad.axes[AXES.x] ?? 0, dt);
     out.jump ||= pressed(PAD.low);
-    out.use ||= pressed(PAD.trigger) && this.mayUse();
-    this.ducking = pad.buttons[PAD.high]?.pressed ? this.ducking + dt : 0;
+    if (this.armed) {
+      out.fire ||= pad.buttons[PAD.trigger]?.pressed ?? false;
+      out.reload ||= pressed(PAD.high);
+    } else {
+      out.use ||= pressed(PAD.trigger) && this.mayUse();
+      this.duck(pad.buttons[PAD.high]?.pressed ?? false, dt, out);
+    }
+  }
+
+  private duck(held: boolean, dt: number, out: Actions): void {
+    this.ducking = held || this.low ? this.ducking + dt : 0;
     if (this.ducking > DUCK.after) {
       this.down = Math.max(this.down, DUCK.least);
     }
@@ -109,13 +124,21 @@ export class VrPads implements Source {
     if (!pad) {
       this.left.reset();
       this.leave = 0;
+      if (this.armed) {
+        this.ducking = this.down = 0;
+      }
       return;
     }
     const pressed = this.left.update(pad);
     if (pressed(PAD.stick)) {
       this.fast = !this.fast;
     }
-    this.asked ||= pressed(PAD.low);
+    out.use ||= pressed(PAD.trigger) && this.mayUse();
+    if (this.armed) {
+      this.duck(pad.buttons[PAD.low]?.pressed ?? false, dt, out);
+    } else {
+      this.asked ||= pressed(PAD.low);
+    }
     this.menu ||= pressed(PAD.menu);
     this.leave = pad.buttons[PAD.high]?.pressed ? this.leave + dt : 0;
     const [x, y] = stick(pad.axes[AXES.x] ?? 0, pad.axes[AXES.y] ?? 0);

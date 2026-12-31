@@ -26,6 +26,9 @@ export const HOLD = { x: 0.128, y: -0.178, z: -0.35 } as const;
  * dans le corps du joueur et ne traverse donc jamais un mur.
  */
 export const SHRINK = 0.4;
+/** Dans la main d'un casque, elle a sa vraie taille ; le bout du canon, vu de la poignée (m) */
+export const BARREL = { y: 0.105, z: -0.352 } as const;
+const STILL: Carrier = { yaw: 0, pitch: 0, speed: 0, grounded: true };
 const FLASH = 0.045;
 /** De combien l'arme descend pour sortir de l'écran (m) */
 const DIP = 0.42;
@@ -45,7 +48,10 @@ export class WeaponView {
    */
   readonly light = new PointLight("#ffb45a", 0, 9, 1.6);
   private readonly muzzle: Object3D;
+  private readonly fore: Mesh;
   private lit = 0;
+  /** Tenue pour de vrai : c'est la main qui la porte, plus la caméra */
+  private loose = false;
 
   private constructor(
     private readonly model: Group,
@@ -63,7 +69,8 @@ export class WeaponView {
     const hand = side > 0 ? "R" : "L";
     graft(model, "weapon", kit.make("Grip", hand, false));
     graft(model, "finger", kit.finger(hand));
-    graft(model, "handL", kit.make("Fore", "L"));
+    this.fore = kit.make("Fore", "L");
+    graft(model, "handL", this.fore);
     this.root.scale.set(SHRINK * side, SHRINK, SHRINK);
     this.muzzle = model.getObjectByName("muzzle") ?? model;
     this.muzzle.add(this.flash);
@@ -109,18 +116,31 @@ export class WeaponView {
     this.lit = FLASH;
   }
 
+  /** Dans une vraie main (casque), ou devant l'œil */
+  loosen(on: boolean): void {
+    const size = on ? 1 : SHRINK;
+    this.loose = on;
+    this.root.scale.set(size * this.side, size, size);
+    // (l'autre main est ailleurs : celle du modèle flotterait)
+    this.fore.visible = !on;
+  }
+
   /** `dip` : de 0, arme levée, à 1, hors de l'écran */
   update(dt: number, by: Carrier, dip: number): void {
     this.mixer.update(dt);
     const { motion, root } = this;
-    motion.update(dt, by);
-    root.position
-      .set(
-        HOLD.x * this.side + motion.x,
-        HOLD.y + motion.y - dip * DIP,
-        HOLD.z + motion.z,
-      )
-      .multiplyScalar(SHRINK);
+    motion.update(dt, this.loose ? STILL : by);
+    if (this.loose) {
+      root.position.set(0, 0, motion.z);
+    } else {
+      root.position
+        .set(
+          HOLD.x * this.side + motion.x,
+          HOLD.y + motion.y - dip * DIP,
+          HOLD.z + motion.z,
+        )
+        .multiplyScalar(SHRINK);
+    }
     root.rotation.x = motion.pitch - dip * 0.6;
     this.lit -= dt;
     this.flash.visible = this.lit > 0;

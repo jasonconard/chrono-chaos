@@ -22,7 +22,10 @@ describe("mains", () => {
   });
 
   it("gardent leur lumière en disparaissant : la scène en compte toujours autant", () => {
-    const view = () => ({ root: new Group(), light: new PointLight() });
+    const view = () => ({
+      ...{ root: new Group(), light: new PointLight() },
+      loosen: () => undefined,
+    });
     const [right, left] = [view(), view()];
     const hands = Reflect.construct(HandsView, [
       ...[right, left, view(), view(), view(), view()],

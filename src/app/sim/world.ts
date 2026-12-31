@@ -1,3 +1,4 @@
+import type { Ray } from "./ray";
 import {
   type Escort,
   type EscortEvent,
@@ -259,6 +260,8 @@ export interface PlayerInput extends MoveInput {
   swap?: boolean;
   /** Ouvrir ou fermer la porte d'à côté */
   use?: boolean;
+  /** Où pointe l'arme ; sans elle, là où il regarde */
+  aim?: Ray | null;
 }
 
 export interface Match {
@@ -994,6 +997,7 @@ function act(
 ): void {
   const { body, brain, gag } = fighter;
   const free = fighter.alive && !gag;
+  fighter.aim = input?.aim ?? null;
   if (fighter.alive) {
     world.nooks?.tread(body.x, body.y, body.z, world.match?.played ?? 0);
   }
@@ -1101,7 +1105,8 @@ function act(
   const { weapon } = fighter;
   const pull = pullOf(weapon.def);
   // (l'entraînement ne s'arrête pas faute de balles)
-  if ((!world.match || world.drill) && !weapon.def.lure) {
+  const endless = !!world.twists?.endless && fighter === world.me;
+  if ((!world.match || world.drill || endless) && !weapon.def.lure) {
     weapon.spare = weapon.def.spare;
   }
   if (dry(weapon) && weapon.def.lure) {
@@ -1193,8 +1198,11 @@ function recoil(
   out.moveY = (-gag.awayX * sin - gag.awayZ * cos) * pace;
 }
 
-/** De l'œil, droit devant */
-export function sightOf({ body }: Fighter) {
+/** De l'œil, droit devant ; ou du canon, quand la main vise à part */
+export function sightOf({ body, aim }: Fighter): Ray {
+  if (aim) {
+    return { ...aim };
+  }
   const { yaw, pitch } = body;
   return eyeOf(body, {
     ...{ x: 0, y: 0, z: 0 },

@@ -15,7 +15,7 @@ import { HandCharm, type Charmed } from "./hand-charm";
 import { HandKit } from "./hand-kit";
 import type { HandStyle } from "./hand-styles";
 import type { Carrier } from "./weapon-motion";
-import { HOLD, SHRINK, WeaponClip, WeaponView } from "./weapon-view";
+import { BARREL, HOLD, SHRINK, WeaponClip, WeaponView } from "./weapon-view";
 
 /** Temps pour sortir les deux armes de l'écran, et pour les y ramener (s) */
 const DIP = 0.35;
@@ -38,6 +38,7 @@ const SIGHTED = 0.72;
 /** Ce que le joueur tient */
 export class HandsView {
   readonly root = new Group();
+  loose = false;
   private last: WeaponView;
   /** Celui des deux pistolets qui vient de tirer */
   private shot: GunView;
@@ -62,8 +63,7 @@ export class HandsView {
     this.mirror.add(twin.root);
     this.arms.add(right.root, left.root, bow.root, sling.root, gun.root);
     this.arms.add(this.mirror);
-    right.light.position.set(HOLD.x, HOLD.y + 0.3, HOLD.z - 1.2);
-    right.light.position.multiplyScalar(SHRINK);
+    this.loosen(false);
     this.root.add(this.arms, right.light);
   }
 
@@ -85,6 +85,18 @@ export class HandsView {
       bonus.wear(root);
     }
     return new HandsView(right, left, bow, sling, gun, twin, bonus);
+  }
+
+  /** Dans une vraie main (casque, le revolver seulement), ou devant l'œil */
+  loosen(on: boolean): void {
+    this.loose = on;
+    this.right.loosen(on);
+    const { position } = this.right.light;
+    if (on) {
+      position.set(0, BARREL.y + 0.1, BARREL.z - 0.15);
+    } else {
+      position.set(HOLD.x, HOLD.y + 0.3, HOLD.z - 1.2).multiplyScalar(SHRINK);
+    }
   }
 
   /** La paire se recharge hors de l'écran : seul le revolver simple le montre */

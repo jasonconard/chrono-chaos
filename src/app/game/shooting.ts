@@ -109,7 +109,12 @@ import { KettleShow } from "./kettle-show";
 import { REPORT } from "./reports";
 import { LARSEN } from "../sim/larsen";
 import { LarsenView } from "../render/larsen-view";
-import type { ShotHit, World, WorldEvent } from "../sim/world";
+import {
+  type ShotHit,
+  type World,
+  type WorldEvent,
+  sightOf,
+} from "../sim/world";
 import type { HitMark, Hurt, Notice, Part } from "./hud-state";
 import { KillFeed, plain } from "./kill-feed";
 import { type Board, Milestones } from "./milestones";
@@ -782,7 +787,9 @@ export class Shooting {
     this.hands.update(dt, by, me.weapon, keep);
     this.hands.charm(dt, me);
     // (une main sur l'obstacle : l'arme se baisse)
-    this.hands.root.position.y = -0.16 * vaulting(me.body.stance);
+    this.hands.root.position.y = this.hands.loose
+      ? 0
+      : -0.16 * vaulting(me.body.stance);
     this.flights(alpha);
     this.dunk();
     this.murk?.update(this.stage.camera);
@@ -837,7 +844,11 @@ export class Shooting {
     this.blow(dt);
     this.live(dt);
     if (this.eject > 0 && (this.eject -= dt) <= 0) {
-      this.stage.camera.localToWorld(this.spot.set(0.07, -0.12, -0.3));
+      if (this.hands.loose) {
+        this.hands.root.getWorldPosition(this.spot);
+      } else {
+        this.stage.camera.localToWorld(this.spot.set(0.07, -0.12, -0.3));
+      }
       this.effects.casings(this.spot);
     }
     this.whizRest = Math.max(0, this.whizRest - dt);
@@ -1315,14 +1326,10 @@ export class Shooting {
   }
 
   /** Le bout d'un tir parti dans le ciel, depuis `spot` */
-  private beyond({ body: { yaw, pitch } }: Fighter, far: number) {
+  private beyond(by: Fighter, far: number) {
     const { x, y, z } = this.spot;
-    const flat = Math.cos(pitch) * far;
-    return {
-      x: x - Math.sin(yaw) * flat,
-      y: y + Math.sin(pitch) * far,
-      z: z - Math.cos(yaw) * flat,
-    };
+    const { dx, dy, dz } = sightOf(by);
+    return { x: x + dx * far, y: y + dy * far, z: z + dz * far };
   }
 
   /** Un tir manqué de peu siffle à l'oreille, du côté où il passe */

@@ -8,19 +8,18 @@ import {
 } from "three/webgpu";
 
 const SIZE = { w: 640, h: 400 } as const;
-/** En vrai (m) */
-const WIDE = 0.22;
 /** Redessiné aussi souvent (s) */
 const EVERY = 0.5;
 
-/** Un petit panneau de texte au-dessus de la main gauche */
+/** Un panneau de texte : petit au-dessus de la main gauche, ou grand devant soi */
 export class Wrist {
   readonly mesh: Mesh<PlaneGeometry, MeshBasicMaterial>;
   private readonly texture: CanvasTexture;
   private readonly pen: CanvasRenderingContext2D;
   private age = EVERY;
 
-  constructor() {
+  /** `wide` : sa largeur en vrai (m) ; `front` : il passe devant tout, voile compris */
+  constructor(wide = 0.22, front = false) {
     const canvas = document.createElement("canvas");
     canvas.width = SIZE.w;
     canvas.height = SIZE.h;
@@ -28,12 +27,14 @@ export class Wrist {
     this.texture = new CanvasTexture(canvas);
     this.texture.colorSpace = SRGBColorSpace;
     this.mesh = new Mesh(
-      new PlaneGeometry(WIDE, (WIDE * SIZE.h) / SIZE.w),
+      new PlaneGeometry(wide, (wide * SIZE.h) / SIZE.w),
       new MeshBasicMaterial({
         ...{ map: this.texture, side: DoubleSide },
         ...{ fog: false, toneMapped: false },
+        ...{ depthTest: !front, transparent: front },
       }),
     );
+    this.mesh.renderOrder = front ? 1001 : 0;
     this.mesh.visible = false;
   }
 

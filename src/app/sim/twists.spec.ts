@@ -154,4 +154,13 @@ describe("les règles tordues", () => {
       expect(world.fighters.filter(({ sick }) => sick)).toHaveLength(1);
     }
   });
+
+  it("une réserve sans fond ne sert que moi", () => {
+    const { world, go } = setup({ only: "revolver", endless: true });
+    const [me, other] = world.fighters;
+    me!.weapon.spare = other!.weapon.spare = 0;
+    go(DT);
+    expect(me!.weapon.spare).toBe(me!.weapon.def.spare);
+    expect(other!.weapon.spare).toBe(0);
+  });
 });

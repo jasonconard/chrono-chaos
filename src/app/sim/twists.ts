@@ -17,6 +17,8 @@ export interface Twists {
   readonly disarm?: true;
   /** Ma seule arme : je n'en ramasse aucune autre */
   readonly only?: WeaponId;
+  /** Ma réserve ne s'épuise jamais ; je recharge quand même */
+  readonly endless?: true;
   /** Virus : le premier contaminé est un bot */
   readonly healthy?: true;
   /** Planète K : la tempête revient deux fois plus souvent (storm.ts) */
