@@ -13,7 +13,7 @@ Ce qui reste à faire ou à essayer. Ce qui est terminé passe dans [l'historiqu
 | Sujet | Détail |
 | --- | --- |
 | Visite en VR, étape 2 | Après l'essai sur le Quest 3 ([cadrage](docs/plans/2026-12-28-visite-vr.md)) |
-| Lecteur de musique | Codé le 31 décembre 2026 : écouter, choisir pour les menus et chaque carte, changer en pause. À écouter sur le téléphone, pas encore publié ([plan](docs/plans/2026-12-31-lecteur-de-musique.md)) |
+| Lecteur de musique | Codé le 31 décembre 2026 : écouter, choisir pour les menus et chaque carte, changer en pause. Sorti en 0.1.21 ; à écouter sur le téléphone ([plan](docs/plans/2026-12-31-lecteur-de-musique.md)) |
 | Mode Histoire | À cadrer, sans date |
 | Plus de quatre joueurs | Sans date. Limite dans `PLAYERS` (`src/app/net/config.ts`) et `GUESTS` (`tools/worker/worker.js`) ; mesurer d'abord la connexion de l'hôte |
 
