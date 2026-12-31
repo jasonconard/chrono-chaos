@@ -58,6 +58,9 @@
   <a class="button gear mine" routerLink="/profil" aria-label="Profil">
     <app-face [cast]="me.cast" [made]="me.made" />
   </a>
+  <a class="button gear tunes" routerLink="/musique" aria-label="Musique">
+    <app-icon name="note" />
+  </a>
   @if (pwa.canPrompt()) {
     <button
       class="button install"

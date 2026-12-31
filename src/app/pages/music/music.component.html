@@ -1,0 +1,134 @@
+<main class="scene" appPadMenu start="back" (back)="back()">
+  <app-backdrop />
+  <header>
+    <button
+      class="button square"
+      type="button"
+      aria-label="Retour"
+      (click)="back()"
+    >
+      <app-icon name="back" />
+    </button>
+    <h1>Musique</h1>
+    <label [class.muted]="muted()">
+      <app-icon [name]="muted() ? 'mute' : 'sound'" />
+      <input
+        type="range"
+        min="0"
+        max="100"
+        step="5"
+        aria-label="Volume de la musique"
+        [value]="settings().music"
+        [style.--at]="settings().music + '%'"
+        (input)="loud($event)"
+      />
+    </label>
+  </header>
+
+  <section class="now" aria-label="En cours">
+    <div class="title">
+      @if (now().home === "menus") {
+        <span class="disc"><img src="assets/menu/logo.webp" alt="" /></span>
+      } @else {
+        <span class="disc">
+          <img
+            class="map"
+            [src]="'assets/menu/maps/' + now().home + '.webp'"
+            alt=""
+          />
+        </span>
+      }
+      <div>
+        <h2>{{ now().title }}</h2>
+        <p>{{ now().place }}</p>
+        @if (muted()) {
+          <p class="warning" role="status">La musique est à zéro</p>
+        }
+      </div>
+    </div>
+    <div class="time">
+      <span>{{ clock(at()) }}</span>
+      <input
+        type="range"
+        min="0"
+        step="1"
+        aria-label="Avancée dans le morceau"
+        [max]="end()"
+        [value]="at()"
+        [style.--at]="(100 * at()) / end() + '%'"
+        (input)="seek($event)"
+      />
+      <span>{{ clock(end()) }}</span>
+    </div>
+    @if (muted()) {
+      <button class="button button-main" type="button" (click)="unmute()">
+        <app-icon name="sound" />Remettre le son
+      </button>
+    } @else {
+      <div class="keys">
+        <button
+          class="button"
+          type="button"
+          aria-label="Morceau précédent"
+          (click)="music.step(-1)"
+        >
+          <app-icon name="before" />
+        </button>
+        <button
+          class="button button-main"
+          type="button"
+          data-cue="tap"
+          [attr.aria-label]="music.playing() ? 'Pause' : 'Lecture'"
+          (click)="music.toggle()"
+        >
+          <app-icon [name]="music.playing() ? 'pause' : 'play'" />
+        </button>
+        <button
+          class="button"
+          type="button"
+          aria-label="Morceau suivant"
+          (click)="music.step(1)"
+        >
+          <app-icon name="after" />
+        </button>
+        <button
+          class="button"
+          type="button"
+          aria-label="En boucle"
+          [attr.aria-pressed]="music.endless()"
+          (click)="music.repeat()"
+        >
+          <app-icon name="loop" />
+        </button>
+      </div>
+    }
+  </section>
+
+  <div class="tunes" role="group" aria-label="Les morceaux" data-pad-first>
+    @for (tune of tunes; track tune.id) {
+      <button
+        class="cut"
+        type="button"
+        [attr.aria-pressed]="tune.id === now().id"
+        (click)="music.choose(tune.id)"
+      >
+        @if (tune.home === "menus") {
+          <app-icon class="face" name="house" />
+        } @else {
+          <img
+            class="face"
+            [src]="'assets/menu/maps/' + tune.home + '.webp'"
+            alt=""
+          />
+        }
+        <span>
+          <b>{{ tune.title }}</b>
+          <small>{{ tune.place }}</small>
+        </span>
+        @if (tune.id === now().id && music.playing() && !muted()) {
+          <app-icon class="beat" name="beat" />
+        }
+      </button>
+    }
+  </div>
+</main>

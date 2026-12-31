@@ -40,6 +40,11 @@ export const routes: Routes = [
       ),
   },
   {
+    path: "musique",
+    loadComponent: () =>
+      import("./pages/music/music.component").then((m) => m.MusicComponent),
+  },
+  {
     path: "arcade",
     loadComponent: () =>
       import("./pages/arcade/arcade.component").then((m) => m.ArcadeComponent),

@@ -141,6 +141,10 @@ main > .gear {
   font-size: 1.3rem;
 }
 
+main > .tunes {
+  top: calc(var(--safe-y) + 120px);
+}
+
 main > .mine {
   top: calc(var(--safe-y) + 60px);
 
@@ -218,6 +222,10 @@ p.install {
     min-height: 72px;
     top: 44px;
     font-size: 1.8rem;
+  }
+
+  main > .tunes {
+    top: 212px;
   }
 
   main > .mine {

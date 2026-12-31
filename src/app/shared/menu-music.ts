@@ -1,6 +1,13 @@
-import { DOCUMENT, Injectable, inject } from "@angular/core";
+import { DOCUMENT, Injectable, computed, inject, signal } from "@angular/core";
 import { NavigationStart, Router } from "@angular/router";
 import { Music } from "../audio/music";
+import {
+  type TuneId,
+  besideTune,
+  homeTune,
+  tuneFile,
+  tuneOfId,
+} from "../audio/tunes";
 import { loadSettings } from "../game/settings";
 import { nativeFeel } from "./native-feel";
 
@@ -9,14 +16,27 @@ const QUIET = /^\/(jeu|troupe)\b/;
 
 export const hasMusic = (url: string): boolean => !QUIET.test(url);
 
-/** La musique des menus : elle passe d'un écran à l'autre, et s'efface en partie */
+/**
+ * La musique des menus : elle passe d'un écran à l'autre, et s'efface en partie. Le
+ * lecteur (pages/music) choisit ici ce qu'elle joue ; après une partie, celle d'origine
+ * revient.
+ */
 @Injectable({ providedIn: "root" })
 export class MenuMusic {
-  private readonly music = new Music("assets/music/menu.mp3");
+  private readonly id = signal<TuneId>(homeTune("menus").id);
+  readonly tune = computed(() => tuneOfId(this.id()));
+  private readonly paused = signal(false);
+  /** Un navigateur attend un appui ; l'app Android joue tout de suite */
+  private readonly allowed = signal(nativeFeel() !== null);
+  readonly playing = computed(() => this.allowed() && !this.paused());
+  /** Le lecteur s'est ouvert : à la fin d'un morceau, le suivant */
+  private readonly listening = signal(false);
+  private readonly repeated = signal(false);
+  /** Le morceau tourne sans fin */
+  readonly endless = computed(() => !this.listening() || this.repeated());
+  private readonly music = new Music(tuneFile(this.id()));
   private readonly page = inject(DOCUMENT);
   private url = "/";
-  /** Un navigateur attend un appui ; l'app Android joue tout de suite */
-  private allowed = nativeFeel() !== null;
 
   constructor() {
     const { page } = this;
@@ -26,19 +46,70 @@ export class MenuMusic {
       if (event instanceof NavigationStart) {
         this.url = event.url;
         this.refresh();
+        if (!hasMusic(this.url)) {
+          this.reset();
+        }
       }
     });
+    this.music.ended = () => this.step(1);
     // (après le bouton ou la jauge : un volume changé compte déjà)
     for (const type of ["click", "keyup", "input", "visibilitychange"]) {
       page.addEventListener(type, () => {
-        this.allowed ||= type !== "visibilitychange";
+        if (type !== "visibilitychange") {
+          this.allowed.set(true);
+        }
         this.refresh();
       });
     }
   }
 
-  private refresh(): void {
+  listen(): void {
+    this.listening.set(true);
+    this.music.loop(this.endless());
+  }
+
+  choose(id: TuneId): void {
+    this.id.set(id);
+    this.music.tune(tuneFile(id));
+    this.pause(false);
+  }
+
+  step(by: 1 | -1): void {
+    this.choose(besideTune(this.id(), by));
+  }
+
+  toggle(): void {
+    this.pause(this.playing());
+  }
+
+  repeat(): void {
+    this.repeated.update((on) => !on);
+    this.music.loop(this.endless());
+  }
+
+  /** Où en est le morceau (s) */
+  at(): number {
+    return this.music.at();
+  }
+
+  seek(to: number): void {
+    this.music.seek(to);
+  }
+
+  /** Prend en compte un volume changé, sans attendre l'appui suivant */
+  refresh(): void {
     this.music.level(loadSettings());
-    this.music.play(this.allowed && hasMusic(this.url) && !this.page.hidden);
+    this.music.play(this.allowed() && hasMusic(this.url) && !this.page.hidden);
+  }
+
+  pause(on: boolean): void {
+    this.paused.set(on);
+    this.music.hold(on);
+  }
+
+  private reset(): void {
+    this.listening.set(false);
+    this.music.loop(this.endless());
+    this.choose(homeTune("menus").id);
   }
 }

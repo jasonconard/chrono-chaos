@@ -52,6 +52,7 @@ describe("l'écran titre", () => {
       expect.stringMatching(/^Éditeur de cartes.*\/cartes$/),
       "Réglages /reglages",
       "Profil /profil",
+      "Musique /musique",
     ]);
   });
 

@@ -1,4 +1,10 @@
-import { hasMusic } from "./menu-music";
+import { TestBed } from "@angular/core/testing";
+import { Router, provideRouter } from "@angular/router";
+import { Component } from "@angular/core";
+import { MenuMusic, hasMusic } from "./menu-music";
+
+@Component({ template: "" })
+class BlankComponent {}
 
 describe("la musique des menus", () => {
   it("accompagne tous les menus, et se tait en partie", () => {
@@ -8,5 +14,51 @@ describe("la musique des menus", () => {
     for (const url of ["/jeu", "/jeu?mode=cibles", "/troupe"]) {
       expect(hasMusic(url)).toBe(false);
     }
+  });
+
+  const start = () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([{ path: "**", component: BlankComponent }])],
+    });
+    const music = TestBed.inject(MenuMusic);
+    document.body.click();
+    return music;
+  };
+
+  it("commence par « Néon », sans fin tant qu'on n'ouvre pas le lecteur", () => {
+    const music = start();
+    expect(music.tune().title).toBe("Néon");
+    expect(music.playing()).toBe(true);
+    expect(music.endless()).toBe(true);
+    music.listen();
+    expect(music.endless()).toBe(false);
+    music.repeat();
+    expect(music.endless()).toBe(true);
+  });
+
+  it("joue le morceau choisi, et repart si l'on était en pause", () => {
+    const music = start();
+    music.toggle();
+    expect(music.playing()).toBe(false);
+    music.choose("mirage");
+    expect(music.tune().title).toBe("Mirage");
+    expect(music.playing()).toBe(true);
+    music.step(-1);
+    expect(music.tune().title).toBe("Bourbon");
+  });
+
+  it("garde le morceau d'un menu à l'autre, et l'oublie après une partie", async () => {
+    const music = start();
+    const router = TestBed.inject(Router);
+    music.listen();
+    music.choose("mirage");
+    music.toggle();
+    await router.navigateByUrl("/reglages");
+    expect(music.tune().title).toBe("Mirage");
+    expect(music.playing()).toBe(false);
+    await router.navigateByUrl("/jeu");
+    expect(music.tune().title).toBe("Néon");
+    expect(music.playing()).toBe(true);
+    expect(music.endless()).toBe(true);
   });
 });

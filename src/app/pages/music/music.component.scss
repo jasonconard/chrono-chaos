@@ -1,0 +1,309 @@
+main {
+  display: grid;
+  grid-template:
+    auto minmax(0, 1fr) / minmax(300px, 330fr)
+    minmax(0, 387fr);
+  gap: 10px 30px;
+  overflow: hidden;
+
+  > :not(app-backdrop) {
+    position: relative;
+    min-width: 0;
+  }
+}
+
+header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  h1 {
+    flex: 1;
+    font-size: 1.7rem;
+    font-style: italic;
+    line-height: 1;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .square {
+    width: 52px;
+    min-height: 52px;
+    padding: 0;
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(38vw, 420px);
+    color: var(--accent);
+    font-size: 1.6rem;
+  }
+
+  .muted {
+    color: #ff8a1f;
+  }
+}
+
+.now {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 0;
+
+  p {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--dim);
+  }
+
+  .warning {
+    margin-top: 8px;
+    font-weight: 700;
+    color: #ff8a1f;
+  }
+}
+
+.title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 20px;
+  min-height: 0;
+
+  > div {
+    min-width: 0;
+  }
+
+  h2 {
+    font-size: 1.95rem;
+    font-style: italic;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+}
+
+.disc {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: min(calc(36 * var(--dvh)), 118px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 18px #35e0ff80;
+
+  img {
+    width: 84%;
+  }
+
+  .map {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.time {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr) 2.4rem;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+
+  > :last-child {
+    text-align: right;
+    color: var(--dim);
+  }
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr 1fr;
+  gap: 8px;
+
+  .button {
+    padding: 0;
+    font-size: 1.7rem;
+  }
+}
+
+.now .button-main {
+  min-height: 52px;
+}
+
+.now > .button-main {
+  justify-content: flex-start;
+}
+
+.tunes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: minmax(56px, 1fr);
+  gap: 6px 7px;
+  min-height: 0;
+
+  button {
+    --corner: 10px;
+    --fill: #04101c;
+    --edge: #23627c;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 0 10px;
+    text-align: left;
+    line-height: 1.25;
+  }
+
+  .face {
+    flex: none;
+    width: min(calc(12.5 * var(--dvh)), 46px);
+    height: auto;
+    aspect-ratio: 1;
+    border: 1.5px solid var(--line);
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  app-icon {
+    color: var(--accent);
+  }
+
+  app-icon.face {
+    padding: 2.5%;
+    background: var(--ink);
+  }
+
+  span {
+    flex: 1;
+    min-width: 0;
+  }
+
+  b {
+    display: block;
+    font-size: 1rem;
+  }
+
+  small {
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--dim);
+  }
+
+  .beat {
+    align-self: flex-start;
+    margin-top: 8px;
+    font-size: 1.3rem;
+  }
+
+  // (choisi : le bleu profond, pour que le nom et l'image se lisent)
+  [aria-pressed="true"] {
+    --fill: #0b5f80;
+    --edge: var(--accent);
+    --thick: 2.5px;
+    color: var(--text);
+
+    b {
+      color: var(--accent);
+    }
+
+    small {
+      color: var(--text);
+    }
+  }
+}
+
+@media (min-height: 560px) {
+  main {
+    grid-template:
+      auto minmax(0, 550px) / minmax(320px, 540px)
+      minmax(0, 680px);
+    align-content: center;
+    justify-content: center;
+    gap: 30px clamp(24px, 4vw, 60px);
+  }
+
+  header .square {
+    width: 72px;
+    min-height: 72px;
+    font-size: 1.6rem;
+  }
+
+  header h1 {
+    font-size: 2.4rem;
+  }
+
+  .now {
+    gap: 16px;
+
+    p {
+      font-size: 1.15rem;
+    }
+
+    .button {
+      min-height: 80px;
+    }
+  }
+
+  .title {
+    gap: 32px;
+
+    h2 {
+      font-size: clamp(1.8rem, 3.4vw, 2.9rem);
+    }
+  }
+
+  .disc {
+    width: min(20vw, 270px);
+    border-width: 5px;
+  }
+
+  .time {
+    grid-template-columns: 3.2rem minmax(0, 1fr) 3.2rem;
+    font-size: 1.15rem;
+  }
+
+  .keys {
+    gap: 14px;
+
+    .button {
+      font-size: 2.4rem;
+    }
+  }
+
+  .tunes {
+    gap: 10px 16px;
+
+    button {
+      gap: 20px;
+      padding: 0 20px;
+    }
+
+    .face {
+      width: min(7vw, 90px);
+    }
+
+    b {
+      font-size: 1.5rem;
+    }
+
+    small {
+      font-size: 1.05rem;
+    }
+
+    .beat {
+      font-size: 1.8rem;
+      margin-top: 14px;
+    }
+  }
+}
