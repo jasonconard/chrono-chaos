@@ -116,7 +116,7 @@ En ligne, éditeur de cartes, déguisements, corps à transporter, points de pas
 
 ## Étapes
 
-- [ ] 1. Maquettes : radar et cônes, jauge, silhouette, écran de fin. Et le plan du trajet avec les rondes. Dessinées le 31 décembre 2026 dans `design/mobile-arcade-fps.pen`, page « Chrono Chaos, infiltration » ; **à valider avant de coder.**
+- [x] 1. Maquettes : radar et cônes, jauge, silhouette, écran de fin. Et le plan du trajet avec les rondes. Dessinées le 31 décembre 2026 dans `design/mobile-arcade-fps.pen`, page « Chrono Chaos, infiltration » ; validées le même jour.
 - [ ] 2. Les sens et la croyance, avec deux gardes d'essai pris dans la troupe et une page pour voir ce qu'ils pensent.
 - [ ] 3. Le défi jouable de bout en bout : fermetures, rondes, objets, assommer, score.
 - [ ] 4. Les caméras.
