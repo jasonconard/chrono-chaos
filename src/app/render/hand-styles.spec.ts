@@ -53,6 +53,16 @@ describe("mains de chacun", () => {
     expect(handsOf({ ...LOOK, pieces }, () => undefined).sleeve).toBe("nu");
   });
 
+  it("les pièces des yōkai ont leurs manches", () => {
+    const sleeveOf = (pieces: Look["pieces"]) =>
+      handsOf({ ...LOOK, pieces }, sheet).sleeve;
+    expect(sleeveOf({ haut: "haut-carapace" })).toBe("retroussee");
+    expect(sleeveOf({ haut: "haut-cocon" })).toBe("retroussee");
+    expect(sleeveOf({ tenue: "tenue-kimono" })).toBe("large");
+    expect(sleeveOf({ tenue: "tenue-kimono-lys" })).toBe("large");
+    expect(sleeveOf({ tenue: "tenue-employe" })).toBe("veste");
+  });
+
   it("les manches parlent de pièces qui existent", async () => {
     const sheets = [
       await import("../../assets/parts/homme/pieces.json"),

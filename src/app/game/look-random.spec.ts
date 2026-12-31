@@ -13,7 +13,7 @@ import {
   undeadOf,
 } from "../sim/look";
 import { PALETTES } from "./look-colors";
-import { randomFace, randomLook, randomName } from "./look-random";
+import { ODD, randomFace, randomLook, randomName } from "./look-random";
 import { typedName } from "./look-draft";
 
 /** Un hasard qui se répète, pour que l'essai soit toujours le même */
@@ -63,6 +63,28 @@ describe("un personnage au hasard", () => {
     for (let i = 1; i < 200; i++) {
       const look = randomLook("homme", more, seeded(i * 7919));
       expect(undeadOf(randomFace(look, more, seeded(i)))).toBeNull();
+    }
+  });
+
+  it("ne tire jamais un trait effacé ni un bec : on les choisit", () => {
+    const more = { ...catalog, pieces: { ...pieces } };
+    for (const id of ODD) {
+      const famille = id.split("-")[0] as Slot;
+      more.pieces[id] = { ...pieces[`${famille}-a`]!, famille };
+    }
+    for (let i = 1; i < 200; i++) {
+      const look = randomLook("homme", more, seeded(i * 7919));
+      const again = randomFace(look, more, seeded(i));
+      const worn = [look, again].flatMap((one) => Object.values(one.pieces));
+      expect(worn.filter((id) => ODD.has(id))).toEqual([]);
+    }
+  });
+
+  it("ses traits étranges sont des pièces qui existent, sur les deux corps", async () => {
+    const homme = await import("../../assets/parts/homme/pieces.json");
+    const femme = await import("../../assets/parts/femme/pieces.json");
+    for (const id of ODD) {
+      expect([id in homme.pieces, id in femme.pieces]).toEqual([true, true]);
     }
   });
 

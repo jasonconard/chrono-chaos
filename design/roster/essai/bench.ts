@@ -308,7 +308,9 @@ async function start() {
     // (un trait se montre sur une tête neutre)
     keep(root, slot === "coiffure" ? ["coiffure", "visage"] : [isOnFace(slot) ? "visage" : slot]);
     if (slot === "coiffure") plain(root, catalog.tuiles.visage!, catalog.texture[0]);
-    const [turn, pitch, bone, up, tall, tight] = FRAMES[slot];
+    const [turn, pitch, bone, up, tall, tight] =
+      // (le bec dépasse d'une bouche : de plus loin)
+      id === "bouche-bec" ? [0, 0, "head", 0.055, 0.2, false] as const : FRAMES[slot];
     root.rotation.y = MathUtils.degToRad(turn);
     scene.add(root);
     root.updateMatrixWorld(true);

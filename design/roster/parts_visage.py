@@ -516,6 +516,26 @@ YEUX['yeux-vides']=('Vides','suaire',fiche(F0,ox=.0372,ow=.0238,oh=.0144,cap=.01
 YEUX['yeux-depareilles']=('Un vide, un vif','rogaton',fiche(F0,ox=.0372,ow=.0236,oh=.0136,cap=.0112,ob=.0138,tilt=-.0002,ri=.74,vides=(.0032,0),aile=0,cerne=0,pli=.6))
 GUEULES={'bouche-travers':('Mâchoire de travers','compost',fiche(F0,mw=.0255 if HOMME else .0230,lu=.0080,ll=.0085,mc=0.,ms=0,travers=.20,devie=.0085,lv=.0010),peindre_gueule,ecarts_travers),
  'bouche-cousue':('Cousue','suaire',fiche(F0,mw=.0225 if HOMME else .0205,lu=.0030,ll=.0044,mc=3.,ms=0,lq=.2),peindre_cousue,ecarts_bouche)}
+# ================= yokai =================
+def effacer(nom,fam,z,h,l):
+    """rien : la peau lisse a la place du trait, a peine une ombre ; sans mesures, donc sans clignement ni sourire"""
+    def peindre(c,F): c.mix(c.f,T('peau',.80,.66,.62),.10*g(c.la/l,(c.lz-z)/h))
+    d=np.zeros_like(grille(NEUTRE)); d[int(np.argmax(-grille(NEUTRE)[:,1]))]=(0,-.0001,0)   # (un fichier sans aucun point ne se lirait pas)
+    Pt,M,A=decalque(peindre,NEUTRE,('peau',)); return enregistrer(nom,fam,Pt,M,A,cadrer(A),maillage_ecarts(d))
+BEC=dict(bec=(MZ+.007,MZ+.0400),becbas=(MZ-.0185,MZ-.004))   # la part du visage que le bec cache : sa peinture s'y range
+def b_bec(b):
+    """bec court et large de kappa, narines dessus"""
+    m=lambda pid,L:b.loft(pid,[[V((a*sp(math.sin(t),2.3),HY-y,z-c_*sp(math.cos(t),2.3))) for t in(2*math.pi*i/14 for i in range(14))] for y,z,a,c_ in L],HD,caps=(0,1))
+    m('bec',[(.052,MZ+.024,.0560,.0230),(.084,MZ+.025,.0530,.0225),(.106,MZ+.022,.0450,.0190),(.123,MZ+.013,.0310,.0155),(.133,MZ+.001,.0150,.0110),(.136,MZ-.007,.0040,.0040)]); m('becbas',[(.052,MZ-.010,.0500,.0115),(.082,MZ-.011,.0440,.0110),(.102,MZ-.010,.0320,.0085),(.114,MZ-.007,.0160,.0050),(.117,MZ-.006,.0050,.0020)])
+def bec(nom):
+    def peindre(c,F):
+        x,z,ax,k=c.lx,c.lz,c.la,c.f
+        for (z0,z1),l,col,bas in((BEC['bec'],.0490,'c9a044','8f6a24'),(BEC['becbas'],.0420,'a8803a','6e4e1c')):
+            zm,h=(z0+z1)/2,(z1-z0)/2; u=(np.abs(ax/l)**2.3+np.abs((z-zm)/h)**2.3); q=k&(u<1.12)&(z>z0-.001)&(z<z1+.001); t=(z-z0)/(z1-z0); c.glow[q]=.95; c.mix(q,col); c.mix(q,'ecd088',.65*st(.45,.95,t)); c.mix(q,bas,.65*st(.40,.0,t)); c.mix(q,bas,.45*st(.5,.8,noise(np.stack([x*.5,z,0*x],1),120,3)))
+        z0,z1=BEC['bec']; c.mix(k,'4a2a10',.95*st(.0044,.0028,np.hypot((ax-.0105)*.9,z-(z0+.66*(z1-z0)))))
+    def uv(pid,v,l): z0,z1=BEC[pid]; a,b_=BORNES[pid]; return uv_face(v.x*.80,z0+(z1-z0)*(.03+.94*(v.z-a)/(b_-a)))
+    b=Body(K); b_bec(b); BORNES={p:(min(b.v[i][2] for f,q in zip(b.f,b.p) if b.pids[q]==p for i in f),max(b.v[i][2] for f,q in zip(b.f,b.p) if b.pids[q]==p for i in f)) for p in BEC}
+    Pt,M,A=decalque(peindre,NEUTRE,('peau','levres','fixe')); reset(); b=Body(K); b_bec(b); mail=maillage_pose([geometrie(b,PEAU_N(),uv)]); reset(); return enregistrer(nom,'bouche',Pt,M,A,cadrer(A),mail)
 def pose_yeux(F,G): return cils(F,G)
 CAN=dict(yeux=('peau','iris','paupieres','fixe'),sourcils=('cheveux',),bouche=('peau','levres','fixe'))
 PIECES={}; TRACES={}
@@ -533,6 +553,8 @@ ajouter('bouche',N5,BOUCHES,lambda k,F:trait(k,'bouche',F,peindre_bouche,ecarts_
 TRACES.update({i:trace('bouche',F) for i,(a,d,F,p,e) in GUEULES.items()})
 for i,(a,d,F,p,e) in GUEULES.items(): PIECES[i]=dict(nom=a,de=d,f=lambda k,F=F,p=p,e=e:trait(k,'bouche',F,p,e,CAN['bouche']))
 for i,(a,d,vol,p,t_) in BARBES.items(): PIECES[i]=dict(nom=a,de=d,f=lambda k,vol=vol,p=p,t_=t_:barbe(k,vol,p,t_,('peau','cheveux','fixe') if k=='barbe-tressee' else ('peau','cheveux')))
+for i,a,z,h,l in(('yeux-effaces','Effacés',NEUTRE.oz,.012,.05),('sourcils-effaces','Effacés',NEUTRE.bz,.006,.045),('nez-efface','Effacé',NEUTRE.nz+.008,.014,.012),('bouche-effacee','Effacée',MZ,.007,.022)): PIECES[i]=dict(nom=a,de='personne',f=lambda k,z=z,h=h,l=l:effacer(k,k.split('-')[0],z,h,l))
+PIECES['bouche-bec']=dict(nom='Bec de kappa',de='glouglou',f=bec)
 ORDRE=list(PIECES)
 if __name__=='__main__' and ARGS[1:]==['traces']:   # n'ecrit que les mesures, sans rien repeindre
     import json; J=json.load(open(os.path.join(SORTIE,'pieces.json')))['pieces']; P.ranger({k:{**J[k],**t} for k,t in TRACES.items()},list(J)); print('TRACES',len(TRACES))

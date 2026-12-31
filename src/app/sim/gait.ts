@@ -36,6 +36,7 @@ const BY_CAST = new Map(
 /** Jusqu'aux pieds : une grande foulée ferait sortir la chaussure à travers l'étoffe */
 const LONG: ReadonlySet<string | undefined> = new Set([
   ...["tenue-gothique-longue", "tenue-annees30", "tenue-princesse"],
+  ...["tenue-kimono", "tenue-kimono-lys"],
 ]);
 
 interface Clothed {

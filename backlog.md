@@ -6,7 +6,7 @@ Ce qui reste à faire ou à essayer. Ce qui est terminé passe dans [l'historiqu
 
 | Sujet | Détail |
 | --- | --- |
-| Horde des yōkai, à Karaoké-chō | Cadrage validé le 30 décembre 2026 ([plan](docs/plans/2026-12-30-horde-yokai.md)). Étape 5 codée : les talismans, en ligne aussi ; **à valider en jeu, avec leurs sons, et à deux appareils**. Dame Rancune (vague 8) et Veuve Filandre (vague 9) sont en jeu, **à juger en jouant : difficulté, distance où l'une surgit, obscurité, cadence et sons de l'autre**. La fluidité reste à mesurer sur le téléphone. Les six sont jouables partout depuis le 31 décembre 2026 : quatre libres, Dame Rancune et Veuve Filandre à gagner dans deux nouvelles Hordes de ligue, **dont la difficulté est à juger**. Suite : leurs pièces au créateur. |
+| Horde des yōkai, à Karaoké-chō | Cadrage validé le 30 décembre 2026 ([plan](docs/plans/2026-12-30-horde-yokai.md)). Étape 5 codée : les talismans, en ligne aussi ; **à valider en jeu, avec leurs sons, et à deux appareils**. Dame Rancune (vague 8) et Veuve Filandre (vague 9) sont en jeu, **à juger en jouant : difficulté, distance où l'une surgit, obscurité, cadence et sons de l'autre**. La fluidité reste à mesurer sur le téléphone. Les six sont jouables partout depuis le 31 décembre 2026 : quatre libres, Dame Rancune et Veuve Filandre à gagner dans deux nouvelles Hordes de ligue, **dont la difficulté est à juger**. Leurs quatorze pièces sont au créateur : cheveux longs qui entrent un peu dans le dos du kimono aux lys (corps homme), jambe repliée visible sous les kimonos quand on est tapi. |
 
 ## À décider
 

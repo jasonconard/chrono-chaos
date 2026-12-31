@@ -107,6 +107,8 @@ describe("les façons de courir", () => {
     expect(gaitOf(wearing("tenue-princesse"))).toBe("cour");
     expect(gaitOf(wearing("tenue-annees30"))).toBe("cour");
     expect(gaitOf(wearing("tenue-gothique-longue"))).toBe("cour");
+    expect(gaitOf(wearing("tenue-kimono"))).toBe("cour");
+    expect(gaitOf(wearing("tenue-kimono-lys"))).toBe("cour");
     expect(gaitOf(wearing("tenue-ecole-marin"))).toBeNull();
     expect(gaitOf(wearing("tenue-princesse", "robot"))).toBe("robot");
     expect(gaitOf({ ...wearing("tenue-princesse"), undead: "zombie" })).toBe(

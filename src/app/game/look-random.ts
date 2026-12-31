@@ -89,13 +89,21 @@ function isWorn(slot: Slot, random: Random): boolean {
   return chance === undefined || random() < chance;
 }
 
-/** (le hasard ne fait pas de mort-vivant : on les choisit ; ni rien d'encore à gagner) */
+/** Des traits de yōkai : drôles quand on les choisit, déroutants quand ils tombent tout seuls */
+export const ODD: ReadonlySet<string> = new Set([
+  ...["yeux-effaces", "sourcils-effaces", "nez-efface"],
+  ...["bouche-effacee", "bouche-bec"],
+]);
+
+/** (le hasard ne fait pas de mort-vivant ni de visage étrange : on les choisit ; ni rien d'encore à gagner) */
 const living = (
   catalog: Catalog,
   slot: Slot,
   locked: ReadonlyMap<string, unknown>,
 ): readonly string[] =>
-  piecesFor(catalog, slot).filter((id) => !(id in GRAVE) && !locked.has(id));
+  piecesFor(catalog, slot).filter(
+    (id) => !(id in GRAVE) && !ODD.has(id) && !locked.has(id),
+  );
 
 export function randomLook(
   body: BodyId,

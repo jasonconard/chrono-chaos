@@ -226,6 +226,15 @@ export const SLEEVES: Readonly<Record<string, Worn>> = {
   "tenue-livreur": ["veste", 0, 1],
   "tenue-jardin": ["gantelet", 0, 1, "#f2c85a"],
   "tenue-peluche": ["fourrure", 0, 1],
+  ...{
+    "haut-carapace": ["retroussee", 1, 1],
+    "haut-cocon": ["retroussee", 0, 1],
+  },
+  ...{
+    "tenue-kimono": ["large", 0, 1],
+    "tenue-kimono-lys": ["large", 0, "#a3262a"],
+  },
+  "tenue-employe": JACKET,
 };
 
 /** Les gants d'une machine ou d'une armure sont articulés */
