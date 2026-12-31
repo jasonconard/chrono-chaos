@@ -474,10 +474,8 @@ export class Nav implements Holds {
     return best;
   }
 
-  private eachNext(
-    cell: number,
-    visit: (next: number, length: number) => void,
-  ): void {
+  /** Les cases où l'on passe en marchant depuis celle-ci, et leur distance (m) */
+  eachNext(cell: number, visit: (next: number, length: number) => void): void {
     const { w, h, heights, size } = this;
     const column = cell % size;
     const i = column % w;

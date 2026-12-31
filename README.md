@@ -276,6 +276,8 @@ cp design/viewmodels/revolver.glb src/assets/weapons/                           
 
 « Personnages et voix », dans les réglages quand « Debug » est à « Oui » (`#/troupe`), montre chaque personnage en 3D et joue chacun de ses cris, à la hauteur voulue.
 
+`#/gardes` montre, sur le plan de Karaoké-chō, ce que voient, entendent et croient deux gardes de la future infiltration ([plan](docs/plans/2026-12-31-infiltration.md)). Glisser fait marcher ou courir, toucher le plan fait tomber un objet. Au clavier : ZQSD ou les flèches, Maj pour marcher, C pour s'accroupir. À la manette : stick gauche, B pour s'accroupir, A pour lancer, X pour voir de près, Y pour recommencer, Start pour sortir.
+
 Les personnages du jeu se refont avec `design/roster/game.py` ; leurs réactions sont dans `gags.py`. Leur nom et leur corpulence sont dans `src/app/sim/cast.ts`. Sept ont leurs propres cris (`tools/make-sounds.mjs`), les autres ont celle de leur type (homme jeune, viril ou âgé ; femme jeune, forte ou mûre), plus ou moins grave : `src/app/audio/voices.ts`. Avec `sheet` et des noms d'animation, il dessine une planche de contrôle dans `design/roster/renders/` :
 
 ```bash

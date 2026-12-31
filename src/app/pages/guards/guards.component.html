@@ -1,0 +1,57 @@
+<main appPadMenu [padOff]="true" (back)="back()">
+  <canvas
+    #canvas
+    role="img"
+    aria-label="Plan de Karaoké-chō, avec les deux gardes et vous"
+    (pointerdown)="press($event)"
+    (pointermove)="slide($event)"
+    (pointerup)="release($event)"
+    (pointercancel)="release($event)"
+  ></canvas>
+
+  <aside>
+    <h1>Gardes</h1>
+    @for (card of cards(); track card.name) {
+      <button
+        class="card"
+        type="button"
+        [class]="card.mood"
+        [style.--tint]="card.tint"
+        [attr.aria-pressed]="shown() === $index"
+        (click)="show($index)"
+      >
+        <img [src]="card.image" alt="" width="44" height="44" />
+        <span>
+          <b>{{ card.name }}</b>
+          <strong>{{ card.label }}</strong>
+          <small>{{ card.thought }}</small>
+          <i class="gauge"><i [style.width.%]="card.gauge"></i></i>
+        </span>
+      </button>
+    }
+    <p>
+      Glissez sur le plan pour marcher, plus loin pour courir. Touchez un
+      endroit : un objet y tombe.
+    </p>
+    @if (hits() > 0) {
+      <p class="hits" role="status">Touché {{ hits() }} fois</p>
+    }
+    <div class="row">
+      <button
+        class="button"
+        type="button"
+        [attr.aria-pressed]="low()"
+        (click)="low.set(!low())"
+      >
+        {{ low() ? "Se relever" : "S’accroupir" }}
+      </button>
+      <button class="button" type="button" (click)="close.set(!close())">
+        {{ close() ? "De loin" : "De près" }}
+      </button>
+      <button class="button" type="button" (click)="restart()">
+        Recommencer
+      </button>
+      <button class="button" type="button" (click)="back()">Retour</button>
+    </div>
+  </aside>
+</main>

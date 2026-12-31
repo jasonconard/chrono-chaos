@@ -1466,7 +1466,7 @@ function drowning(
 }
 
 /** Avance le long de son chemin */
-function follow(
+export function follow(
   bot: Fighter,
   brain: Brain,
   around: Pick<Surroundings, "nav" | "blocks"> & Partial<Surroundings>,

@@ -112,5 +112,11 @@ export const routes: Routes = [
     loadComponent: () =>
       import("./pages/troupe/troupe.component").then((m) => m.TroupeComponent),
   },
+  {
+    // Page de test : ce que voient, entendent et croient les gardes de l'infiltration
+    path: "gardes",
+    loadComponent: () =>
+      import("./pages/guards/guards.component").then((m) => m.GuardsComponent),
+  },
   { path: "**", redirectTo: "" },
 ];

@@ -1,6 +1,6 @@
 # Infiltration
 
-Cadrage demandé et validé le 31 décembre 2026. **Maquettes à valider avant de coder.**
+Cadrage demandé et validé le 31 décembre 2026. Maquettes validées le même jour.
 
 ## Ce qu'on veut
 
@@ -117,7 +117,9 @@ En ligne, éditeur de cartes, déguisements, corps à transporter, points de pas
 ## Étapes
 
 - [x] 1. Maquettes : radar et cônes, jauge, silhouette, écran de fin. Et le plan du trajet avec les rondes. Dessinées le 31 décembre 2026 dans `design/mobile-arcade-fps.pen`, page « Chrono Chaos, infiltration » ; validées le même jour.
-- [ ] 2. Les sens et la croyance, avec deux gardes d'essai pris dans la troupe et une page pour voir ce qu'ils pensent.
+- [ ] 2. Les sens et la croyance, avec deux gardes d'essai pris dans la troupe et une page pour voir ce qu'ils pensent. Codés le 31 décembre 2026, à valider sur la page `#/gardes`.
+  - `sim/senses.ts` (cône, jauge, ouïe), `sim/belief.ts` (carte de croyance), `sim/guard.ts` (ronde et quatre états), `sim/watch.ts` (bruits, appel radio, mise en commun). Une partie les reçoit par `createWorld({ watch })` ; sous vos yeux, un garde en alerte se bat comme un bot.
+  - Reste pour l'étape 3 : remarquer un collègue à terre ou une porte laissée ouverte, et une touche pour marcher au clavier, où l'on court toujours.
 - [ ] 3. Le défi jouable de bout en bout : fermetures, rondes, objets, assommer, score.
 - [ ] 4. Les caméras.
 - [ ] 5. L'équipe de sécurité : images à valider, puis modèles et sons.

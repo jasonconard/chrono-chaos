@@ -135,6 +135,18 @@ import {
   wardGuards,
 } from "./wards";
 import { WEAVE } from "./stunt";
+import { driveGuard } from "./guard";
+import {
+  type Watch,
+  type WatchEvent,
+  type WatchPlan,
+  busyBut,
+  createWatch,
+  guardOf,
+  hearWatch,
+  resetWatch,
+  stepWatch,
+} from "./watch";
 import { watchFalls } from "./falls";
 import { Web } from "./web";
 import { MOVE, MoveInput, Player, eyeOf, heftIn, stepPlayer } from "./player";
@@ -317,6 +329,8 @@ export interface World {
   readonly strain: Strain;
   /** Le défi en cours ; nul dans un match */
   readonly drill: Drill | null;
+  /** Les gardes et ce qu'ils croient (watch.ts) ; nuls hors de l'infiltration */
+  readonly watch: Watch | null;
   /** Copie d'une partie calculée ailleurs : l'hôte décide des coups et du score */
   readonly mirror: boolean;
   /** Peut changer en pleine partie */
@@ -454,6 +468,7 @@ export type WorldEvent =
   | ColossusEvent
   | EscortEvent
   | DrillEvent
+  | WatchEvent
   | { type: "over" };
 
 type Emit = (event: WorldEvent) => void;
@@ -542,6 +557,8 @@ export interface WorldOptions {
   readonly twists?: Twists;
   /** Un défi, seul : stand de tir, casse-tout ou course */
   readonly drill?: DrillPlan;
+  /** Les bots montent la garde au lieu de se battre */
+  readonly watch?: WatchPlan;
 }
 
 /** Lui donne l'apparence d'un personnage créé, mort-vivant compris */
@@ -617,6 +634,7 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
     ...extrasOf(plan, room.blocks),
   ]);
   const world: World = {
+    watch: mirror ? null : createWatch(options.watch, fighters, nav),
     ...{ room, me, rng, rules, fighters, seats, mirror, downs: 0 },
     ...{ twists, strain: createStrain() },
     drill: plan && createDrill(plan, props, nav()),
@@ -743,6 +761,7 @@ export function restart(world: World): void {
   resetReign(world);
   resetEscort(world);
   resetDrill(world);
+  resetWatch(world);
   Object.assign(world.strain, createStrain());
   world.pickups.forEach((p) => (p.wait = p.loot ? Infinity : 0));
   world.kits.forEach((kit) => (kit.wait = 0));
@@ -784,12 +803,14 @@ export function stepWorld(
   tell: Emit,
 ): void {
   const { fighters, match, targets, me, room, drill } = world;
-  const emit: Emit = !drill
-    ? tell
-    : (event) => {
-        tell(event);
-        hearDrill(world, event, tell);
-      };
+  const emit: Emit =
+    !drill && !world.watch
+      ? tell
+      : (event) => {
+          tell(event);
+          hearDrill(world, event, tell);
+          hearWatch(world, event);
+        };
   const slowed = timely(world.rules.mode);
   const quest = slowed && !world.mirror;
   if (match?.over) {
@@ -812,6 +833,7 @@ export function stepWorld(
     world.turret.live = isLive(world.works, spec.turret ?? []);
   }
   stepMovers(world, dt, emit);
+  stepWatch(world, dt, emit);
   for (const fighter of fighters) {
     stepFighter(fighter, dt);
     // (la horde, elle, revient quand une vague l'appelle)
@@ -967,7 +989,13 @@ function act(
       const { yaw } = body;
       // (les talismans n'arrêtent que les yōkai)
       world.nav.spirit = fighter.feral;
-      driveBot(fighter, brain, around, dt, order);
+      const guard = guardOf(world, fighter);
+      if (guard) {
+        const busy = busyBut(world, guard);
+        driveGuard(guard, { ...around, busy }, dt, order);
+      } else {
+        driveBot(fighter, brain, around, dt, order);
+      }
       world.nav.spirit = false;
       if (dashOf(fighter) === "go") {
         // (lancée, elle ne tourne plus)
