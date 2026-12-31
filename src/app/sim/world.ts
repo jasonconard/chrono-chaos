@@ -955,6 +955,7 @@ function act(
     order.moveX = order.moveY = 0;
     order.jump = order.fire = order.reload = order.cover = false;
     order.swap = order.use = order.hoist = false;
+    order.fly = null;
     order.roll = 0;
     order.yaw = body.yaw;
     order.pitch = body.pitch;

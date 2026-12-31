@@ -420,6 +420,7 @@ function decide(
   out.moveX = out.moveY = 0;
   out.jump = out.fire = out.reload = out.cover = out.swap = false;
   out.use = false;
+  out.fly = null;
   out.roll = 0;
   out.yaw = body.yaw;
   out.pitch = body.pitch;

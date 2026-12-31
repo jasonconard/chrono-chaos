@@ -1,4 +1,5 @@
 import { BODY, Body, cramped, moveBody, upright } from "./collide";
+import { hopTo } from "./jumps";
 import type { Holds } from "./ledge";
 import type { Block, Spot } from "./room";
 import {
@@ -31,6 +32,16 @@ export interface MoveInput {
   roll?: -1 | 0 | 1;
   /** Il veut monter dessus, pas passer par-dessus : les bots seulement */
   hoist?: boolean;
+  /** Il saute par-dessus un vide, et retombe là : les bots seulement */
+  fly?: Landing | null;
+}
+
+/** Où finit un saut de bot ; `rail` : il chevauche d'abord la rambarde devant lui */
+export interface Landing {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly rail?: boolean;
 }
 
 export interface Player extends Body {
@@ -53,6 +64,8 @@ export interface Player extends Body {
   thrown: boolean;
   /** Parti d'un tremplin, d'un souffle ou d'un téléporteur : ce vol-là ne blesse pas */
   soft: boolean;
+  /** Un bot chevauche une rambarde : il s'élancera vers là de l'autre côté */
+  beyond?: Landing | null;
   /** Il touche le sol à ce pas : à cette vitesse (m/s) ; 0 sinon (falls.ts) */
   fell: number;
   /** Vers où regarde la surface qui la porte, si ce n'est pas le sol (widow.ts) */
@@ -143,7 +156,7 @@ export function stepPlayer(
   p.pitch = clampPitch(input.pitch);
   p.fell = 0;
   if (p.stance.mode === "vault") {
-    cross(p, input, blocks, dt);
+    cross(p, input, blocks, dt, gravity);
     p.eyeLag *= Math.exp(-14 * dt);
     return;
   }
@@ -159,6 +172,15 @@ export function stepPlayer(
   p.spring = Math.max(0, p.spring - dt);
   if (p.jumpAge === 0 && p.spring > 0) {
     bound(p, input);
+  } else if (input.fly && input.jump && p.grounded) {
+    p.jumpAge = p.airTime = Infinity;
+    if (!input.fly.rail) {
+      hop(p, input.fly, gravity);
+    } else if (vaults(p, input, blocks)) {
+      p.beyond = input.fly;
+      stepVault(p, dt);
+      return;
+    }
   } else if (p.jumpAge <= MOVE.buffer && p.airTime <= MOVE.coyote) {
     p.jumpAge = p.airTime = Infinity;
     if (!input.hoist && vaults(p, input, blocks)) {
@@ -252,6 +274,7 @@ function cross(
   input: MoveInput,
   blocks: readonly Block[],
   dt: number,
+  gravity: number,
 ): void {
   const { stance } = p;
   const rail = !stance.vault?.up;
@@ -259,6 +282,13 @@ function cross(
   // (en se hissant, l'appui attend d'être debout)
   p.jumpAge = input.jump && !rail ? 0 : p.jumpAge + dt;
   const over = stepVault(p, dt);
+  if (p.beyond) {
+    if (over) {
+      hop(p, p.beyond, gravity);
+      p.beyond = null;
+    }
+    return;
+  }
   if (!rail) {
     return;
   }
@@ -268,6 +298,14 @@ function cross(
   } else if (over) {
     p.spring = VAULT.late;
   }
+}
+
+/** Un bot s'élance par-dessus un vide : il suit son vol jusque-là */
+function hop(p: Player, to: Landing, gravity: number): void {
+  const { vx, vy, vz } = hopTo(p, to, jumpIn({ gravity }), gravity);
+  standUp(p.stance);
+  p.jumpAge = p.airTime = Infinity;
+  Object.assign(p, { vx, vy, vz, grounded: false, thrown: true });
 }
 
 /** Il pousse sur l'obstacle, vers là où il va si ce n'est pas en arrière */

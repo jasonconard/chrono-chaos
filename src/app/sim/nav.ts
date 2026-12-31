@@ -1,5 +1,6 @@
 import { BODY, surfaceAt } from "./collide";
 import { type Holds, findLedge, highest } from "./ledge";
+import { HOP, clears, hopTo } from "./jumps";
 import type { Block } from "./room";
 import { findVault } from "./vault";
 import { type Guard, type Link, NO_WAYS, type Ways } from "./ways";
@@ -12,6 +13,14 @@ const CLEAR = BODY.radius + 0.06;
 const EFFORT = 1.2;
 /** Se hisser aussi, et plus qu'un escalier : seulement si cela évite un détour (m) */
 const HOIST = 4;
+/** Sauter par-dessus un vide : seulement s'il n'y a pas d'autre chemin (m de détour) */
+const PLUNGE = 8;
+/** Vers où sauter : tout autour, en pas de cases */
+const TURNS = [-2, -1, 0, 1, 2];
+const shared = (a: number, b: number): number => (b ? shared(b, a % b) : a);
+const RAYS = TURNS.flatMap((i) =>
+  TURNS.filter((j) => Math.abs(shared(i, j)) === 1).map((j) => [i, j] as const),
+);
 /** Un saut ordinaire (m) */
 const JUMP = 1.05;
 /** Du milieu d'une case au bord où sauter, au plus (m) */
@@ -66,6 +75,8 @@ export class Nav implements Holds {
   private readonly climbs = new Map<number, number[]>();
   /** Et la descente : au pied du rebord, il n'y a pas toujours de case voisine */
   private readonly drops = new Map<number, number[]>();
+  /** Les sauts par-dessus un vide, vers ce qu'on n'atteint pas autrement, et retour */
+  private readonly jumps = new Map<number, { to: number; link: Link }[]>();
   /** Les mécanismes : passages, portes en travers, et endroits à éviter, par case */
   private readonly links = new Map<number, { to: number; link: Link }[]>();
   private readonly guards = new Map<number, Guard>();
@@ -89,6 +100,7 @@ export class Nav implements Holds {
     wards: readonly Guard[] = [],
     /** Le rebord le plus haut où se hisser, du sol (m) */
     readonly high = highest(JUMP),
+    private readonly gravity = 20,
   ) {
     // (ce qui bouge n'est ni un sol ni un mur : ce sont des passages)
     const blocks = all.filter(({ edge, sweep }) => edge !== "beyond" && !sweep);
@@ -186,7 +198,12 @@ export class Nav implements Holds {
 
   /** Pour aller de l'une à l'autre, il faut prendre ce mécanisme ; nul sinon */
   linkAt(from: number, to: number): Link | null {
-    return this.links.get(from)?.find((one) => one.to === to)?.link ?? null;
+    const there = (one: { to: number }) => one.to === to;
+    return (
+      this.links.get(from)?.find(there)?.link ??
+      this.jumps.get(from)?.find(there)?.link ??
+      null
+    );
   }
 
   /** Une case libre au hasard ; `pick` : de 0 à 1 */
@@ -254,6 +271,11 @@ export class Nav implements Holds {
           visit(next, this.gap(cell, next) + EFFORT);
         }
       });
+      this.jumps.get(cell)?.forEach(({ to, link }) => {
+        if (!this.repels(to)) {
+          visit(to, link.cost);
+        }
+      });
     }
     return false;
   }
@@ -276,6 +298,7 @@ export class Nav implements Holds {
       this.vaults.get(cell)?.forEach(visit);
       this.climbs.get(cell)?.forEach(visit);
       this.drops.get(cell)?.forEach(visit);
+      this.jumps.get(cell)?.forEach(({ to }) => visit(to));
     }
     return seen;
   }
@@ -517,13 +540,7 @@ export class Nav implements Holds {
   private linkVaults(around: Around): void {
     for (const cell of this.cells) {
       const p = { x: this.x(cell), y: this.height(cell), z: this.z(cell) };
-      const near = around(p.x, p.z).filter(
-        ({ min, max }) =>
-          p.x > min[0] - AROUND &&
-          p.x < max[0] + AROUND &&
-          p.z > min[2] - AROUND &&
-          p.z < max[2] + AROUND,
-      );
+      const near = beside(p, around, AROUND);
       for (const [dx, dz] of WAYS) {
         const over = findVault(p, dx, dz, near);
         const next = over ? this.landing(over.x, p.y, over.z) : -1;
@@ -640,12 +657,243 @@ export class Nav implements Holds {
         this.eachNext(cell, join);
       }
     }
+    this.jumpAcross(all, keep, around);
     heights.forEach((_, cell) => {
       if (!keep.has(cell)) {
         heights[cell] = NaN;
       }
     });
     return queue.sort((a, b) => a - b);
+  }
+
+  /**
+   * Un joueur saute où il veut : ce qu'on n'atteint qu'ainsi s'ajoute à `keep`, si l'on
+   * peut en revenir
+   */
+  private jumpAcross(
+    all: readonly number[],
+    keep: Set<number>,
+    around: Around,
+  ): void {
+    const before = new Set(keep);
+    const found: number[] = [];
+    const join = (cell: number) => {
+      if (!keep.has(cell)) {
+        keep.add(cell);
+        found.push(cell);
+      }
+    };
+    const leapFrom = (cell: number, wanted: Goals) => {
+      for (const { to, over } of this.across(cell, wanted, around)) {
+        const cost = this.gap(cell, to) + PLUNGE;
+        const [from, end] = [this.spot(cell), this.spot(to)];
+        const link = {
+          ...({ kind: "jump", at: -1, end: 0, open: () => true } as const),
+          ...{ from, to: end, cost, over },
+        };
+        this.jumps.set(cell, [...(this.jumps.get(cell) ?? []), { to, link }]);
+        join(to);
+      }
+    };
+    const count = this.heights.length;
+    const [fresh, home] = [this.goals(count), this.goals(count)];
+    this.heights.forEach((y, cell) => {
+      if (!Number.isNaN(y)) {
+        const { cells, columns } = before.has(cell) ? home : fresh;
+        cells[cell] = columns[cell % this.size] = 1;
+      }
+    });
+    all.forEach((cell) => leapFrom(cell, fresh));
+    for (let n = 0; n < found.length; n++) {
+      const cell = found[n]!;
+      this.eachNext(cell, join);
+      const up = this.hoist(cell, around);
+      if (up.length > 0) {
+        this.climbs.set(cell, [...up]);
+        up.forEach((next) => {
+          this.drops.set(next, [...(this.drops.get(next) ?? []), cell]);
+          join(next);
+        });
+      }
+      // (plus loin encore, puis de retour)
+      leapFrom(cell, fresh);
+      leapFrom(cell, home);
+    }
+    this.forgetTraps(found, before, keep);
+  }
+
+  /** Là d'où l'on ne revient pas, on n'y va pas */
+  private forgetTraps(
+    found: readonly number[],
+    before: ReadonlySet<number>,
+    keep: Set<number>,
+  ): void {
+    const back = new Set(before);
+    const inside = new Map<number, number[]>();
+    const queue: number[] = [];
+    const free = (cell: number) => {
+      if (!back.has(cell)) {
+        back.add(cell);
+        queue.push(cell);
+      }
+    };
+    for (const cell of found) {
+      const visit = (to: number) => {
+        if (before.has(to)) {
+          free(cell);
+        } else {
+          inside.set(to, [...(inside.get(to) ?? []), cell]);
+        }
+      };
+      this.eachNext(cell, visit);
+      this.climbs.get(cell)?.forEach(visit);
+      this.drops.get(cell)?.forEach(visit);
+      this.jumps.get(cell)?.forEach(({ to }) => visit(to));
+    }
+    for (let n = 0; n < queue.length; n++) {
+      inside.get(queue[n]!)?.forEach(free);
+    }
+    for (const cell of found) {
+      if (!back.has(cell)) {
+        keep.delete(cell);
+        [this.climbs, this.drops, this.jumps].forEach((one) =>
+          one.delete(cell),
+        );
+      }
+    }
+    for (const [cell, list] of this.jumps) {
+      this.jumps.set(
+        cell,
+        list.filter(({ to }) => back.has(to)),
+      );
+    }
+    for (const one of [this.climbs, this.drops]) {
+      for (const [cell, list] of one) {
+        one.set(
+          cell,
+          list.filter((to) => back.has(to)),
+        );
+      }
+    }
+  }
+
+  private goals(count: number): Goals {
+    return { cells: new Uint8Array(count), columns: new Uint8Array(this.size) };
+  }
+
+  private spot(cell: number): Point {
+    return { x: this.x(cell), y: this.height(cell), z: this.z(cell) };
+  }
+
+  /**
+   * Où l'on se pose en sautant d'ici, une case au plus par direction ; `over` : au-delà
+   * d'une rambarde, qu'on chevauche d'abord, et d'où l'on s'élance
+   */
+  private across(
+    cell: number,
+    wanted: Goals,
+    around: Around,
+  ): { to: number; over: Point | null }[] {
+    const { size, w } = this;
+    const nexts = new Set<number>();
+    this.eachNext(cell, (next) => nexts.add(next % size));
+    // (au milieu d'un sol, il n'y a rien à sauter)
+    if (nexts.size === 8) {
+      return [];
+    }
+    const from = this.spot(cell);
+    const column = cell % size;
+    const open = (di: number, dj: number) => {
+      const most = Math.max(Math.abs(di), Math.abs(dj));
+      const [si, sj] = [Math.round(di / most), Math.round(dj / most)];
+      return !nexts.has(column + si + sj * w);
+    };
+    const found = this.reachFrom(from, open, wanted, around).map((to) => ({
+      ...{ to, over: null as Point | null },
+    }));
+    const near = beside(from, around, AROUND);
+    for (const [dx, dz] of WAYS) {
+      if (nexts.has(column + dx + dz * w)) {
+        continue;
+      }
+      const rail = findVault(from, dx, dz, near);
+      if (rail) {
+        const over = { x: rail.x, y: from.y, z: rail.z };
+        const ahead = (di: number, dj: number) => di * dx + dj * dz > 0;
+        this.reachFrom(over, ahead, wanted, around).forEach((to) =>
+          found.push({ to, over }),
+        );
+      }
+    }
+    return found;
+  }
+
+  /** Les cases où l'on se pose en s'élançant de ce point, dans les directions `open` */
+  private reachFrom(
+    from: Point,
+    open: (di: number, dj: number) => boolean,
+    wanted: Goals,
+    around: Around,
+  ): number[] {
+    const { heights, size, w, h, gravity } = this;
+    const jump = this.high - highest(0);
+    const column = this.column(from.x, from.z);
+    const [i, j] = [column % w, Math.floor(column / w)];
+    const lowest = { ...from, y: from.y - HOP.drop };
+    const longest = hopTo(from, lowest, jump, gravity);
+    const most = longest.time * HOP.speed + HOP.edge;
+    const found: number[] = [];
+    if (column < 0) {
+      return found;
+    }
+    for (const [di, dj] of RAYS) {
+      if (!open(di, dj)) {
+        continue;
+      }
+      const long = Math.hypot(di, dj) * CELL;
+      search: for (let k = 1; long * k <= most; k++) {
+        const [ci, cj] = [i + di * k, j + dj * k];
+        if (ci < 0 || cj < 0 || ci >= w || cj >= h) {
+          break;
+        }
+        if (!wanted.columns[cj * w + ci]) {
+          continue;
+        }
+        for (let c = cj * w + ci; c < heights.length; c += size) {
+          const rise = heights[c]! - from.y;
+          if (!(rise > -HOP.drop && rise < jump) || !wanted.cells[c]) {
+            continue;
+          }
+          const far = Math.hypot(this.x(c) - from.x, this.z(c) - from.z);
+          const hop = hopTo(from, this.spot(c), jump, gravity);
+          if (
+            far <= hop.time * HOP.speed + HOP.edge &&
+            clears(from, hop, gravity, this.along(from, di, dj, far, around))
+          ) {
+            found.push(c);
+            break search;
+          }
+        }
+      }
+    }
+    return found;
+  }
+
+  /** Les blocs le long d'un saut */
+  private along(
+    { x, z }: Point,
+    di: number,
+    dj: number,
+    far: number,
+    around: Around,
+  ): readonly Block[] {
+    const long = Math.hypot(di, dj);
+    const near = new Set<Block>();
+    for (let d = 0; d < far + AROUND; d += AROUND) {
+      const k = Math.min(d, far) / long;
+      around(x + di * k, z + dj * k).forEach((block) => near.add(block));
+    }
+    return [...near];
   }
 
   // Un petit tas binaire, trié par `rank`
@@ -690,8 +938,24 @@ export class Nav implements Holds {
   }
 }
 
+/** Les cases où l'on veut se poser, et les colonnes où il y en a une */
+interface Goals {
+  readonly cells: Uint8Array;
+  readonly columns: Uint8Array;
+}
+
 /** Les blocs à regarder autour d'un endroit */
 type Around = (x: number, z: number) => readonly Block[];
+
+/** Les blocs à moins de `far` de là */
+const beside = ({ x, z }: Point, around: Around, far: number): Block[] =>
+  around(x, z).filter(
+    ({ min, max }) =>
+      x > min[0] - far &&
+      x < max[0] + far &&
+      z > min[2] - far &&
+      z < max[2] + far,
+  );
 
 /** Range les blocs par carreaux : une case ne regarde pas toute l'arène */
 function tiled(blocks: readonly Block[]): Around {

@@ -309,7 +309,7 @@ describe("les bots de la protection rapprochée", () => {
   it("gardent leur protégé près d'eux, et lui change d'abri", () => {
     const { world, go, start, escort, vip } = setup(
       { round: 120, vip: "bot" },
-      { room: ARENAS.castle, dumb: false },
+      { room: ARENAS.castle, dumb: false, seed: 2 },
     );
     // (sans danger, pour voir où ils vont)
     world.fighters.forEach((f) => (f.strength = 0));

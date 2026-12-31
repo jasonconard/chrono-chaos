@@ -124,7 +124,9 @@ describe("une fosse sans issue", () => {
       for (const high of [-2, -3] as const) {
         const things = [{ piece: "tonneau", x: 14, z: 15, y: high }];
         const map = plan({ mounds: [pit(high)], things });
-        expect(climbs(map, 18, 15)).toBeLessThan(high + 1.2);
+        // (sans le tonneau : du dessus, il saute dehors)
+        const bare = plan({ mounds: [pit(high)] });
+        expect(climbs(bare, 18, 15)).toBeLessThan(high + 1.2);
         const next = repair(map, pitIn(map));
         expect(next.ramps).toHaveLength(1);
         expect(pits(next)).toEqual([]);

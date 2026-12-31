@@ -32,4 +32,5 @@ export const navIn = (
     [...blocks, ...barred(panes)],
     ...([leap, home, waysOf(works), wards] as const),
     highest(jumpIn({ gravity })),
+    gravity,
   );

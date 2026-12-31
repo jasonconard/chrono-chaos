@@ -6,12 +6,14 @@ import { type Point, type SwitchSpot, type Works, isLive } from "./works";
 
 /** Un passage qui ne se marche pas ; `at` : le rang du mécanisme dans sa liste */
 export interface Link {
-  readonly kind: "warp" | "fling" | "ride";
+  readonly kind: "warp" | "fling" | "ride" | "jump";
   readonly at: number;
   /** Pour une plateforme et un téléporteur : par quel bout on entre */
   readonly end: 0 | 1;
   readonly from: Point;
   readonly to: Point;
+  /** Un saut : derrière la rambarde qu'on chevauche d'abord, s'il y en a une */
+  readonly over?: Point | null;
   /** Ce qu'il coûte, en mètres de marche */
   readonly cost: number;
   readonly open: () => boolean;

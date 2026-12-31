@@ -237,6 +237,11 @@ export function linkAhead(
   { path, at }: Brain,
   nav: Nav,
 ): { readonly at: number; readonly link: Link } | null {
+  // (parti du bord même : le saut est déjà derrière lui, mais pas encore fait)
+  const first = nav.linkAt(path[at - 1] ?? -1, path[at] ?? -1);
+  if (first?.kind === "jump") {
+    return { at: at - 1, link: first };
+  }
   for (let i = at; i < Math.min(path.length - 1, at + 12); i++) {
     const link = nav.linkAt(path[i]!, path[i + 1]!);
     if (link) {
@@ -261,7 +266,7 @@ export function crossing(
     brain.markX = brain.markZ = Infinity;
     return true;
   };
-  if (body.thrown) {
+  if (body.thrown || body.beyond) {
     brain.flown = true;
     return hold();
   }
@@ -270,8 +275,11 @@ export function crossing(
     Math.hypot(nav.x(path[i]!) - body.x, nav.z(path[i]!) - body.z);
   if (brain.flown) {
     brain.flown = false;
-    if (next?.link.kind === "fling" && away(next.at + 1) < 2) {
-      brain.at = next.at + 1;
+    const flying = next?.link.kind === "fling" || next?.link.kind === "jump";
+    if (next && flying && away(next.at + 1) < 2) {
+      // (le chemin repart d'ici : ce vol-là n'est plus à faire)
+      path.splice(0, next.at + 1);
+      brain.at = 0;
       return false;
     }
     path.length = 0;
@@ -290,10 +298,48 @@ export function crossing(
       return hold();
     }
   }
+  if (next?.link.kind === "jump") {
+    return jumps(body, brain, nav, next, dt, out, hold);
+  }
   return next?.link.kind === "ride" && works
     ? rides(body, brain, works, next, dt, out, hold)
     : false;
 }
+
+/** Va au bord du vide, se tourne vers l'autre côté, et saute */
+function jumps(
+  body: Fighter["body"],
+  brain: Brain,
+  nav: Nav,
+  { at, link }: { readonly at: number; readonly link: Link },
+  dt: number,
+  out: PlayerInput,
+  hold: () => boolean,
+): boolean {
+  brain.at = Math.min(brain.at, at);
+  const { from, to, over = null } = link;
+  const near =
+    Math.hypot(from.x - body.x, from.z - body.z) < (over ? RAIL : EDGE);
+  if (brain.at < at || !near || Math.abs(from.y - body.y) > 0.3) {
+    return false;
+  }
+  // (une rambarde se chevauche de face)
+  const ahead = over
+    ? { x: body.x + over.x - from.x, y: to.y, z: body.z + over.z - from.z }
+    : to;
+  if (
+    face(body, { ...ahead, y: body.y + 1.6 }, dt, out) < 0.4 &&
+    body.grounded
+  ) {
+    out.jump = true;
+    out.fly = { ...to, rail: !!over };
+  }
+  return hold();
+}
+/** Assez près du bord pour sauter (m) */
+const EDGE = 0.4;
+/** Et pour en chevaucher la rambarde (m) */
+const RAIL = 0.15;
 
 /** Attend la plateforme à côté, y monte quand elle est à quai, et descend à l'arrivée */
 function rides(
