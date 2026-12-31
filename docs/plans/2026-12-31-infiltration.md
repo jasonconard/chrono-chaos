@@ -74,6 +74,15 @@ Deux ou trois, aux passages importants : elles balaient, avec un faisceau visibl
 
 Sept gardes en tout. Le reste est fermé par des rideaux de fer, des grilles et des portes à cadenas, bien visibles : salle de jeux, karaoké, toits, ruelle sud. Ces fermetures n'existent que pendant le défi. Durée visée : trois à quatre minutes.
 
+![Le plan du trajet, avec les rondes, les caméras et les fermetures](../images/plan-infiltration.svg)
+
+Le plan vient des blocs de la carte (`node tools/plan-infiltration.mjs`). Ce qu'il a précisé :
+
+- **Deux façons d'atteindre l'avenue** : le passage entre la salle de jeux et les restaurants, court, ou la cour à l'est, plus longue, sous une caméra. La passerelle des enseignes ne sert pas : elle part des toits, qui sont fermés.
+- **L'hôtel** n'a qu'une entrée côté avenue, et une grille coupe l'accueil : il faut passer par les bains pour atteindre l'escalier.
+- **Les cabines** : deux grilles au premier obligent à ramper dans la rangée du fond. On ressort par l'escalier de secours, qui monte au bureau.
+- Vérifié avec le calcul de chemins des bots : avec ces fermetures, le bureau est hors d'atteinte sans ramper.
+
 ### Le score
 
 On part de 1 000 points, et l'on en perd.
@@ -101,13 +110,13 @@ En ligne, éditeur de cartes, déguisements, corps à transporter, points de pas
 - **`sim/belief.ts`** : la carte de croyance, sur les cases de `Nav`. Une mise à jour cinq fois par seconde par garde suffit, un garde à la fois, pour ne pas peser sur le téléphone.
 - **`sim/guard.ts`** : rondes et états. Il ne produit que des commandes, comme `bot.ts`, et suit ses chemins avec le même code.
 - **`sim/watchers.ts`** : les caméras qui voient.
-- **Rendu** : cônes sur le radar, faisceaux des lampes et des caméras, silhouette fantôme, jauge au bord de l'écran du côté de celui qui vous voit.
+- **Rendu** : cônes sur le radar, faisceaux des lampes et des caméras, silhouette fantôme, jauge en arc autour du viseur, du côté de celui qui vous voit (les bords de l'écran sont pris par les boutons).
 - **Sons** : bribes de talkie-walkie, « Hm ? », pas des gardes bien audibles. Calculés ou sans parole d'abord ; pas de crédits de voix sans demander.
 - Pas de nouvelle dépendance. `VERSION` ne change pas : défi hors ligne.
 
 ## Étapes
 
-- [ ] 1. Maquettes : radar et cônes, jauge, silhouette, écran de fin. Et le plan du trajet avec les rondes.
+- [ ] 1. Maquettes : radar et cônes, jauge, silhouette, écran de fin. Et le plan du trajet avec les rondes. Dessinées le 31 décembre 2026 dans `design/mobile-arcade-fps.pen`, page « Chrono Chaos, infiltration » ; **à valider avant de coder.**
 - [ ] 2. Les sens et la croyance, avec deux gardes d'essai pris dans la troupe et une page pour voir ce qu'ils pensent.
 - [ ] 3. Le défi jouable de bout en bout : fermetures, rondes, objets, assommer, score.
 - [ ] 4. Les caméras.
