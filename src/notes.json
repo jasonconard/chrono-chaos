@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.21",
+    "date": "2026-12-31",
+    "notes": [
+      "Un lecteur de musique : touchez la note sur l’accueil pour écouter les huit morceaux.",
+      "Choisissez la musique des menus et celle de chaque carte.",
+      "En pause, changez de morceau sans quitter la partie."
+    ]
+  },
+  {
     "version": "0.1.20",
     "date": "2026-12-31",
     "notes": [
