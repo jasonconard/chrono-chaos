@@ -5556,7 +5556,7 @@
     "#2a1838"
    ],
    "triangles": 3394,
-   "octets": 273086
+   "octets": 271494
   },
   "tenue-kimono-lys": {
    "famille": "tenue",
@@ -5573,7 +5573,7 @@
     "#26324e"
    ],
    "triangles": 4570,
-   "octets": 341380
+   "octets": 339454
   },
   "tenue-employe": {
    "famille": "tenue",

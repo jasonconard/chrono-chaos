@@ -85,13 +85,13 @@ def etoffe_longue(c,k):
 def ecailles(c,o,fonce,clair,pas=.034):
     q=c.z/.030; r=np.floor(q); a=c.ang*.175/pas+.5*(r%2); w=np.abs((a%1)-.5)*2+(q%1); c.mix(o,fonce,.75*st(.10,.03,np.abs(w-1))); c.mix(o,clair,.35*st(.6,.2,w)); c.glow[o]=.2
 def peindre_kimono(c):
-    m=c.mix; x,y,z=c.x,c.y,c.z; c.tissu('kimono','bord','juban','obi','cordon',pli=.14); c.nue('peau'); k=c.M('kimono'); u,v,arm=etoffe_longue(c,k)
+    m=c.mix; x,y,z=c.x,c.y,c.z; c.tissu('kimono','bord','juban','obi','cordon',pli=.14); c.nue('peau'); k=c.M('kimono','dessous'); u,v,arm=etoffe_longue(c,k)   # (le fourreau est de la meme etoffe : hanches pliees a fond, il passe devant la robe)
     # petits points en vagues, puis une brume de feuilles d'erable vers l'ourlet et le bas des manches
     p=.026; r=np.floor(v/p); a=u/p+.5*(r%2); i=np.floor(a); d=np.hypot((a-i-.5)*p,(v/p-r-.5)*p); m(k,T('tissu1',1.7),.65*st(.0034,.0022,d)); m(k,T('tissu1',.62),.5*st(.55,.1,np.where(arm,1,z)))
     p=.115; r=np.floor(v/p); a=u/p+.5*(r%2); i=np.floor(a); h=lambda q:(np.sin(i*127.1+r*311.7+q*74.7)*43758.5453)%1; X_=(a-i-.5)*p; Y_=(v/p-r-.5)*p; g=h(1)*6.28; R=np.hypot(X_,Y_); t=np.arctan2(X_,Y_)+g; f=R/(.036*(.35+.65*np.abs(np.cos(2.5*t))**1.4)); vu=(h(2)<np.where(arm,st(.20,.44,c.tarm),st(.78,.12,z)))
     m(k&vu,'e8a03c',st(1.05,.92,f)*(h(3)<.5)); m(k&vu,'c83a2c',st(1.05,.92,f)*(h(3)>=.5)); m(k&vu,'fbe2a0',.8*st(.0016,.0006,np.abs(np.sin(2.5*t+math.pi/2))*R*.4)*(f<.8)); c.glow[k]=.15
     s=np.abs(x+.055+.02*(1-z)); m(k&(y<0)&(z<1.03)&~arm,T('tissu1',.45),.9*st(.0040,.0018,s)); m(k&(z<.135),T('tissu2'),.9)
-    o=c.M('obi'); ecailles(c,o,'a86c1c','f6dc90'); c.glow[c.M('juban')]=.35; m(c.M('cordon'),'7a1420',.5*(np.abs((c.ang*26+z*50)%1-.5)<.15))
+    o=c.M('obi'); ecailles(c,o,'a86c1c','f6dc90'); c.glow[c.M('juban')]=.35; m(c.M('juban')&(z<1.10),T('tissu1',1.9),1); m(c.M('cordon'),'7a1420',.5*(np.abs((c.ang*26+z*50)%1-.5)<.15))
 def onryo(b):   # Dame Rancune : trois robes ouvertes l'une sur l'autre, l'ourlet trempe d'encre
     P.buste_commun(b,'juban',DESSOUS_K,1.485); robe(b,'indigo',[(1.050,.168,.138,-.006),(.98,.176,.146,-.004),(.88,.188,.160,-.002),(.70,.190,.166,.000),(.52,.192,.170,.001),(.32,.200,.180,.003),(.115,.216,.202,.006)],n=22,w=wLONG,double=False)
     def pan(pid,rows,n,vague):
@@ -106,7 +106,7 @@ def peindre_onryo(c):
     m=c.mix; x,y,z=c.x,c.y,c.z; c.tissu('robe','juban','obi','cordon','rouge','indigo',pli=.14); c.nue('peau'); r=c.M('robe'); u,v,arm=etoffe_longue(c,r); m(r,T('tissu1',.86,.80,.70),.40*st(.45,.75,c.n1)); RA.lys(c,r&(arm|(z<1.02)|(y>.06)),u*1.0,v,P_=.225,k=.86)
     e=noise(c.pos*np.array([1,1,.22]),26,11)*.18+noise(c.pos,60,12)*.05; w=np.where(arm,st(.340,.425,c.tarm-e*.35+.06),st(.32,.19,z-e+.06)); m(r,'1a1822',.95*w); m(r&(w>.05)&(w<.7),'4a4a62',.5); c.glow[r]=.20
     k=c.M('rouge'); m(k,'e07a4a',.40*(np.abs(((c.ang*20)%1)-.5)<.06)*(z<1)); m(k,'1a1822',.9*st(.26,.12,z-e+.04)*(z<1)); c.glow[k]=.12; k=c.M('indigo'); q=np.abs(((z*22+.5*np.sin(c.ang*22))%1)-.5); m(k,'7a8ab0',.55*st(.07,.03,q)*(z<1.05)); m(k,'0e0e18',.8*st(.30,.14,z))
-    k=c.M('obi'); q=z/.030; r_=np.floor(q); a=c.ang*.180/.044+.5*(r_%2); R=np.hypot((a%1)-.5,(q%1)*.62); m(k,T('tissu2',2.6),.65*st(.05,.02,np.abs(((R*4.2)%1)-.5))*(R<.52)); c.glow[k]=.22; m(c.M('cordon'),'6a0e14',.5*(np.abs((z*90+x*30)%1-.5)<.14)); c.glow[c.M('juban')]=.35
+    k=c.M('obi'); q=z/.030; r_=np.floor(q); a=c.ang*.180/.044+.5*(r_%2); R=np.hypot((a%1)-.5,(q%1)*.62); m(k,T('tissu2',2.6),.65*st(.05,.02,np.abs(((R*4.2)%1)-.5))*(R<.52)); c.glow[k]=.22; m(c.M('cordon'),'6a0e14',.5*(np.abs((z*90+x*30)%1-.5)<.14)); c.glow[c.M('juban')]=.35; m(c.M('juban')&(z<1.10),T('tissu2',1.6),1)
 
 # ================= l'employe =================
 VC=P.tours([(.862,.224,.184,.004,15),(.93,.212,.174,.002,11),(1.03,.194,.160,-.005,8),(1.12,.187,.154,-.009,8),(1.21,.194,.154,-.009,13),(1.31,.213,.160,-.003,19),(1.40,.226,.163,.005,25),(1.47,.216,.146,.014,32),(1.508,.168,.118,.015,42),(1.534,.122,.100,.011,54)])
@@ -135,7 +135,7 @@ def peindre_employe(c):
 # ================= la liste =================
 CREME=('f4efe6','cloth'); ALU=('c2c8d0','metal'); NOIR=('191a22','plain')
 PIECES={
- 'tenue-kimono':tenue(kimono,peindre_kimono,'Kimono de ville','etirette',('4a2a62','2a1838'),dict(kimono=C1,bord=C2,juban=CREME,dessous=CREME,obi=('d8a63c','cloth'),cordon=('c8323c','cloth'),peau=PEAU),uvk=dict(obi=1.3,kimono=1.25,juban=.8,bord=.7)),
+ 'tenue-kimono':tenue(kimono,peindre_kimono,'Kimono de ville','etirette',('4a2a62','2a1838'),dict(kimono=C1,bord=C2,juban=CREME,dessous=C1,obi=('d8a63c','cloth'),cordon=('c8323c','cloth'),peau=PEAU),uvk=dict(obi=1.3,kimono=1.25,juban=.8,bord=.7)),
  'tenue-kimono-lys':tenue(onryo,peindre_onryo,'Kimono aux lys araignées','rancune',('efe6d2','26324e'),dict(robe=C1,rouge=('a3262a','cloth'),indigo=C2,dessous=C2,juban=CREME,obi=C2,cordon=('b8262e','cloth'),peau=PEAU),uvk=dict(robe=1.35,rouge=.65,indigo=.65,juban=.7,obi=1.2)),
  'tenue-employe':tenue(employe,peindre_employe,'Costume fatigué, mallette','personne',('454c60','9a2c36'),dict(veste=C1,revers=(T('tissu1',.86),'cloth'),pant=(T('tissu1',.92),'cloth'),chemise=('dfe8f4','cloth'),cravate=C2,cuir=('3c2618','leather'),boucle=('d8a84a','metal'),noir=NOIR,mouchoir=('fdfbf4','cloth'),mallette=('5a3a26','leather'),badge=('fdfaf0','plain'),alu=ALU,peau=PEAU),uvk=dict(badge=3.,alu=.5,boucle=.6,mouchoir=1.2,cravate=1.4,cuir=.7,noir=.5)),
  'haut-carapace':habit('haut',carapace,peindre_carapace,'Carapace et plastron','glouglou',('6a5a34','3f7a48'),dict(toile=C2,bord=(T('tissu2',.72),'cloth'),ventre=('e6dc9a','plain'),carap=(t1,'plain'),rebord=('c8a858','plain'),sangle=(T('tissu2',.55),'cloth'),corde=('d9c08a','cloth'),peau=PEAU),uvk=dict(carap=1.5,rebord=.6,corde=.6,sangle=.7)),
