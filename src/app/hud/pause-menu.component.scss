@@ -64,6 +64,47 @@ dd {
   min-width: 0;
 }
 
+.tune {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+
+  .button {
+    width: 56px;
+    align-self: stretch;
+    padding: 0;
+    font-size: 1.5rem;
+  }
+
+  > app-icon {
+    flex: none;
+    font-size: 1.5rem;
+    color: var(--accent);
+  }
+
+  p {
+    flex: 1;
+    min-width: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  small {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--dim);
+  }
+}
+
+@media (max-height: 480px) {
+  .side {
+    gap: 10px;
+  }
+}
+
 // (le groupe d'abord ; les commandes, quand l'écran a la place)
 @media (max-height: 759px) {
   .spare {

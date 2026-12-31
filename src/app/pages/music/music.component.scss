@@ -223,7 +223,114 @@ header {
   }
 }
 
+// Où l'entendre
+.places {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  min-height: 0;
+
+  button {
+    --corner: 10px;
+    --fill: #04101c;
+    --edge: #23627c;
+    display: grid;
+    grid-template: minmax(0, 1fr) auto auto / 1fr auto;
+    gap: 1px;
+    min-width: 0;
+    padding: 9px 13px;
+    text-align: left;
+    line-height: 1.25;
+  }
+
+  .face {
+    align-self: center;
+    width: min(calc(17 * var(--dvh)), 140px);
+    height: auto;
+    aspect-ratio: 1;
+    border: 1.5px solid var(--line);
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  app-icon {
+    color: var(--accent);
+  }
+
+  app-icon.face {
+    padding: 4%;
+    background: var(--ink);
+  }
+
+  b,
+  small {
+    grid-column: 1 / -1;
+  }
+
+  b {
+    font-size: 0.95rem;
+  }
+
+  small {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--dim);
+  }
+
+  i {
+    display: grid;
+    grid-area: 1 / 2;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1.5px solid var(--line);
+    font-size: 1.1rem;
+  }
+
+  [aria-pressed="true"] {
+    --fill: #0b5f80;
+    --edge: var(--accent);
+    --thick: 2.5px;
+    color: var(--text);
+
+    small {
+      color: var(--accent);
+    }
+
+    i {
+      border-color: #0000;
+    }
+  }
+}
+
 @media (min-height: 560px) {
+  .places {
+    gap: 16px;
+
+    button {
+      gap: 6px;
+      padding: 20px 22px;
+    }
+
+    b {
+      font-size: 1.4rem;
+    }
+
+    small {
+      font-size: 1.05rem;
+    }
+
+    i {
+      width: 32px;
+      height: 32px;
+      font-size: 1.5rem;
+    }
+  }
+
   main {
     grid-template:
       auto minmax(0, 550px) / minmax(320px, 540px)
@@ -252,6 +359,7 @@ header {
 
     .button {
       min-height: 80px;
+      font-size: 1.4rem;
     }
   }
 

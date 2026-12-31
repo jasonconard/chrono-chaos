@@ -10,6 +10,7 @@ import {
   viewChild,
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
+import { tuneOfId } from "../audio/tunes";
 import { HudState, clock } from "../game/hud-state";
 import type { Settings } from "../game/settings";
 import type { Trial } from "../game/trials";
@@ -178,6 +179,31 @@ const HELP: Readonly<Record<Device, { title: string; lines: Lines }>> = {
           }
         </div>
         <div class="side">
+          @if (tune(); as title) {
+            <div class="tune cut" role="group" aria-label="Musique">
+              <button
+                class="button"
+                type="button"
+                aria-label="Morceau précédent"
+                (click)="tuned.emit(-1)"
+              >
+                <app-icon name="before" />
+              </button>
+              <app-icon name="note" />
+              <p aria-live="polite">
+                {{ title }}
+                <small>{{ silent() ?? "Musique de cette carte" }}</small>
+              </p>
+              <button
+                class="button"
+                type="button"
+                aria-label="Morceau suivant"
+                (click)="tuned.emit(1)"
+              >
+                <app-icon name="after" />
+              </button>
+            </div>
+          }
           @if (group(); as together) {
             <app-group-card class="card" [group]="together" />
           }
@@ -225,6 +251,8 @@ export class PauseMenuComponent {
   readonly settings = input.required<Settings>();
   readonly changed = output<Settings>();
   readonly resumed = output<void>();
+  /** Le morceau suivant (1) ou précédent (-1) */
+  readonly tuned = output<1 | -1>();
   readonly crowded = output<void>();
   readonly captured = output<void>();
   readonly quitted = output<void>();
@@ -242,6 +270,15 @@ export class PauseMenuComponent {
     const last = others.pop();
     const all = others.length ? `${others.join(", ")} et ${last}` : last;
     return `La partie s’arrête${all ? ` aussi pour ${all}` : ""}. Son score ne sera pas gardé. Le groupe et le code restent.`;
+  });
+  /** Le titre du morceau de la partie */
+  protected readonly tune = computed(() => {
+    const id = this.hud().tune;
+    return id ? tuneOfId(id).title : null;
+  });
+  protected readonly silent = computed(() => {
+    const { music, volume } = this.settings();
+    return music && volume ? null : "À zéro dans les réglages";
   });
   /** Les réglages remplacent le menu */
   protected readonly tuning = signal(false);

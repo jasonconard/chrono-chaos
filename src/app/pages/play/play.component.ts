@@ -440,6 +440,10 @@ export class PlayComponent {
     this.runtime?.resume();
   }
 
+  protected retune(step: 1 | -1) {
+    this.runtime?.retune(step);
+  }
+
   protected change(settings: Settings) {
     this.settings.set(settings);
     saveSettings(settings);

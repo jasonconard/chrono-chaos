@@ -1,14 +1,9 @@
 import { DOCUMENT, Injectable, computed, inject, signal } from "@angular/core";
 import { NavigationStart, Router } from "@angular/router";
 import { Music } from "../audio/music";
-import {
-  type TuneId,
-  besideTune,
-  homeTune,
-  tuneFile,
-  tuneOfId,
-} from "../audio/tunes";
+import { type TuneId, besideTune, tuneFile, tuneOfId } from "../audio/tunes";
 import { loadSettings } from "../game/settings";
+import { chosenTune } from "../game/tune-choice";
 import { nativeFeel } from "./native-feel";
 
 /** Les pages sans musique : le jeu, et l'écoute des voix */
@@ -18,12 +13,12 @@ export const hasMusic = (url: string): boolean => !QUIET.test(url);
 
 /**
  * La musique des menus : elle passe d'un écran à l'autre, et s'efface en partie. Le
- * lecteur (pages/music) choisit ici ce qu'elle joue ; après une partie, celle d'origine
+ * lecteur (pages/music) choisit ici ce qu'elle joue ; après une partie, celle des menus
  * revient.
  */
 @Injectable({ providedIn: "root" })
 export class MenuMusic {
-  private readonly id = signal<TuneId>(homeTune("menus").id);
+  private readonly id = signal<TuneId>(chosenTune("menus"));
   readonly tune = computed(() => tuneOfId(this.id()));
   private readonly paused = signal(false);
   /** Un navigateur attend un appui ; l'app Android joue tout de suite */
@@ -110,6 +105,6 @@ export class MenuMusic {
   private reset(): void {
     this.listening.set(false);
     this.music.loop(this.endless());
-    this.choose(homeTune("menus").id);
+    this.choose(chosenTune("menus"));
   }
 }

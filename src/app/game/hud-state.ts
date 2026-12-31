@@ -1,3 +1,4 @@
+import type { TuneId } from "../audio/tunes";
 import type { Device } from "../input/actions";
 import type { PlayState } from "../net/play";
 import type { BoostKind } from "../sim/boosts";
@@ -121,6 +122,8 @@ export interface HudState {
   readonly rivalScore: number;
   /** Le sablier et le virus : où en est l'objectif */
   readonly quest?: string;
+  /** Le morceau de la partie ; nul s'il n'y en a pas */
+  readonly tune?: TuneId | null;
   /** Vide hors du mode « Zones » */
   readonly zones?: readonly ZoneState[];
   /** Contaminé : mains nues */

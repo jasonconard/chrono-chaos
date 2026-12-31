@@ -1,12 +1,16 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import { Component } from "@angular/core";
+import { chooseTune } from "../game/tune-choice";
 import { MenuMusic, hasMusic } from "./menu-music";
 
 @Component({ template: "" })
 class BlankComponent {}
 
 describe("la musique des menus", () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => localStorage.clear());
+
   it("accompagne tous les menus, et se tait en partie", () => {
     for (const url of ["/", "/arcade?etape=regles", "/reglages", "/en-ligne"]) {
       expect(hasMusic(url)).toBe(true);
@@ -60,5 +64,9 @@ describe("la musique des menus", () => {
     expect(music.tune().title).toBe("Néon");
     expect(music.playing()).toBe(true);
     expect(music.endless()).toBe(true);
+    await router.navigateByUrl("/");
+    chooseTune("menus", "bourbon");
+    await router.navigateByUrl("/jeu");
+    expect(music.tune().title).toBe("Bourbon");
   });
 });

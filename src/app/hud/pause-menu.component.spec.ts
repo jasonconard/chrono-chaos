@@ -49,6 +49,30 @@ describe("la pause", () => {
     return { page, press, escape, changes, resumed: () => resumed };
   };
 
+  it("dit la musique de la partie, et en change", async () => {
+    const fixture = TestBed.createComponent(PauseMenuComponent);
+    const { componentRef, componentInstance } = fixture;
+    const hud = { device: "touch", mode: "solo", goal: 10, score: 3, left: 9 };
+    componentRef.setInput("hud", hud);
+    componentRef.setInput("settings", DEFAULTS);
+    const steps: number[] = [];
+    componentInstance.tuned.subscribe((step) => steps.push(step));
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const line = () => page.querySelector("[aria-label=Musique]");
+    expect(line()).toBeNull();
+    componentRef.setInput("hud", { ...hud, tune: "bourbon" });
+    await fixture.whenStable();
+    expect(line()!.textContent).toContain("Bourbon");
+    line()!
+      .querySelectorAll("button")
+      .forEach((button) => button.click());
+    expect(steps).toEqual([-1, 1]);
+    componentRef.setInput("settings", { ...DEFAULTS, music: 0 });
+    await fixture.whenStable();
+    expect(line()!.textContent).toContain("À zéro");
+  });
+
   it("ramène à sa carte, à l'Arcade ou à l'accueil", async () => {
     const link = ({ page }: { page: HTMLElement }) => {
       const a = page.querySelector("a")!;

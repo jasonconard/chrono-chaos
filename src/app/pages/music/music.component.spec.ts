@@ -2,6 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import { TUNES } from "../../audio/tunes";
 import { DEFAULTS, loadSettings, saveSettings } from "../../game/settings";
+import { chosenTune } from "../../game/tune-choice";
 import { MenuMusic } from "../../shared/menu-music";
 import { MusicComponent } from "./music.component";
 
@@ -105,6 +106,34 @@ describe("le lecteur de musique", () => {
     expect(music.playing()).toBe(true);
     expect(loadSettings()).toEqual(DEFAULTS);
     expect(page.textContent).not.toContain("La musique est à zéro");
+  });
+
+  it("choisit où entendre le morceau, et remet tout d'origine", async () => {
+    const { page, press } = await show();
+    await press("Karaoké");
+    await press("Utiliser pour…");
+    expect(page.querySelector("h1")!.textContent).toContain(
+      "« Karaoké » pour…",
+    );
+    const place = (name: string) =>
+      [...page.querySelectorAll(".places button")].find((b) =>
+        b.textContent!.includes(name),
+      )!;
+    expect(place("Karaoké-chō").getAttribute("aria-pressed")).toBe("true");
+    expect(place("Bourbon Alley").textContent).toContain("Bourbon");
+    await press("Bourbon Alley");
+    expect(chosenTune("alley")).toBe("karaoke");
+    expect(place("Bourbon Alley").getAttribute("aria-pressed")).toBe("true");
+    // (décocher rend la musique d'origine ; la sienne ne s'enlève pas)
+    await press("Bourbon Alley");
+    expect(chosenTune("alley")).toBe("bourbon");
+    await press("Karaoké-chō");
+    expect(chosenTune("karaoke")).toBe("karaoke");
+    await press("Les menus");
+    await press("Tout remettre d’origine");
+    expect(chosenTune("menus")).toBe("neon");
+    await press("Retour");
+    expect(page.querySelector("h1")!.textContent).toContain("Musique");
   });
 
   it("revient à l'accueil", async () => {

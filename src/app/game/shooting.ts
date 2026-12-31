@@ -6,6 +6,8 @@ import { Vector3 } from "three/webgpu";
 import type { Scenery } from "../audio/ambience";
 import type { Ambience } from "../audio/ambience-player";
 import { Music } from "../audio/music";
+import { tuneFile } from "../audio/tunes";
+import { MatchTune } from "./tune-choice";
 import { SoundName, Sounds } from "../audio/sounds";
 import { Haptics, Pull } from "../haptics/haptics";
 import { ArcView } from "../render/arc-view";
@@ -76,7 +78,6 @@ import type { EscortEvent } from "../sim/escort";
 import type { ColossusEvent } from "../sim/colossus";
 import type { HeistEvent } from "../sim/heist";
 import type { Dart } from "../sim/arrows";
-import type { Room } from "../sim/room";
 import { allied, isOut, livesLeft } from "../sim/score";
 import { breedOf, yokaiOf } from "../sim/cast";
 import { eyeOf } from "../sim/player";
@@ -175,16 +176,7 @@ type Of<T extends WorldEvent["type"]> = Extract<WorldEvent, { type: T }>;
 /** Le sol tremble jusque-là quand le lustre tombe (m) */
 const SHAKEN = 9;
 
-/** Le morceau de chaque arène, en fond : les pas et les tirs passent devant */
-const TUNES: Partial<Record<Room["id"], string>> = {
-  town: "assets/music/town.mp3",
-  castle: "assets/music/castle.mp3",
-  tower: "assets/music/tower.mp3",
-  alley: "assets/music/alley.mp3",
-  planet: "assets/music/planet.mp3",
-  manor: "assets/music/manor.mp3",
-  karaoke: "assets/music/karaoke.mp3",
-};
+/** La musique, en fond : les pas et les tirs passent devant */
 const QUIET = 0.45;
 
 /**
@@ -215,6 +207,7 @@ export class Shooting {
   private count = 0;
   private readonly sounds = new Sounds();
   private readonly music: Music | null;
+  readonly tune: MatchTune | null;
   /** Les bruits des alentours ; nul à l'entraînement */
   private air: Ambience | null = null;
   private steps: StepsShow | null = null;
@@ -337,8 +330,10 @@ export class Shooting {
       stage.haunt();
     }
     const craft = craftOf(world.room);
-    const tune = TUNES[(craft && tuneOf(craft.plan.mood)) ?? world.room.id];
-    this.music = tune ? new Music(tune, QUIET) : null;
+    this.tune = craft
+      ? MatchTune.by(tuneOf(craft.plan.mood))
+      : MatchTune.on(world.room.id);
+    this.music = this.tune && new Music(tuneFile(this.tune.id), QUIET);
     stage.camera.add(hands.root);
     this.feed = new KillFeed(world);
     this.arrows = new ArrowsView(world.arrows, world.stuck);
@@ -1067,6 +1062,15 @@ export class Shooting {
     this.sounds.level(loudness);
     this.music?.level(loudness);
     this.music?.play(true);
+  }
+
+  /** Le morceau d'à côté : on l'entend tout de suite, même en pause */
+  retune(step: 1 | -1): void {
+    if (this.tune) {
+      this.tune.step(step);
+      this.music?.tune(tuneFile(this.tune.id));
+      this.music?.hold(false);
+    }
   }
 
   pause(on: boolean): void {

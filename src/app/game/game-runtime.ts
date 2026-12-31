@@ -387,6 +387,12 @@ export class GameRuntime {
     this.updateHud();
   }
 
+  /** La musique suivante, ou la précédente */
+  retune(step: 1 | -1): void {
+    this.shooting.retune(step);
+    this.updateHud();
+  }
+
   /**
    * Dans le casque, jusqu'à ce qu'on en sorte ; rend ce qu'on y a mesuré. La session s'ouvre
    * dans l'appui sur le bouton (vr/support.ts).
@@ -707,6 +713,10 @@ export class GameRuntime {
     if (document.hidden) {
       this.ledger?.leave();
       this.pause();
+      if (this.paused) {
+        // (déjà en pause, on écoutait peut-être un morceau)
+        this.shooting.pause(true);
+      }
     }
   };
 
@@ -930,6 +940,7 @@ export class GameRuntime {
     }
     const next: HudState = {
       paused: this.paused,
+      tune: this.shooting.tune?.id ?? null,
       online: this.net?.state ?? null,
       device: this.controls.device,
       locked: this.mouse.locked,

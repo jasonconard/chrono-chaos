@@ -7,7 +7,13 @@ import {
   signal,
 } from "@angular/core";
 import { Router } from "@angular/router";
-import { type Place, TUNES } from "../../audio/tunes";
+import { type Place, TUNES, homeTune, tuneOfId } from "../../audio/tunes";
+import {
+  changedTunes,
+  chooseTune,
+  chosenTune,
+  forgetTunes,
+} from "../../game/tune-choice";
 import { clock } from "../../game/hud-state";
 import {
   DEFAULTS,
@@ -26,6 +32,11 @@ const TICK = 250;
 
 const placeName = (place: Place): string =>
   place === "menus" ? "Menus" : MAPS[place].name;
+
+const readChoices = () => ({
+  tunes: TUNES.map(({ home }) => [home, chosenTune(home)] as const),
+  changed: changedTunes(),
+});
 
 /** Le lecteur : tous les morceaux du jeu, et celui qui joue */
 @Component({
@@ -54,6 +65,17 @@ export class MusicComponent {
     () => !this.settings().music || !this.settings().volume,
   );
 
+  /** On choisit où entendre le morceau en cours */
+  protected readonly picking = signal(false);
+  private readonly choices = signal(readChoices());
+  protected readonly changed = computed(() => this.choices().changed);
+  protected readonly places = computed(() =>
+    this.choices().tunes.map(([id, tune]) => ({
+      ...{ id, name: id === "menus" ? "Les menus" : placeName(id) },
+      ...{ title: tuneOfId(tune).title, on: tune === this.now().id },
+    })),
+  );
+
   constructor() {
     this.music.listen();
     const timer = setInterval(() => this.follow(), TICK);
@@ -61,6 +83,10 @@ export class MusicComponent {
   }
 
   protected back() {
+    if (this.picking()) {
+      this.picking.set(false);
+      return;
+    }
     void this.router.navigate(["/"]);
   }
 
@@ -80,6 +106,19 @@ export class MusicComponent {
       volume: volume || DEFAULTS.volume,
     });
     this.music.pause(false);
+  }
+
+  /** Déjà là : cet endroit retrouve sa musique d'origine */
+  protected use(place: Place) {
+    const { id } = this.now();
+    const used = chosenTune(place) === id;
+    chooseTune(place, used ? homeTune(place).id : id);
+    this.choices.set(readChoices());
+  }
+
+  protected forget() {
+    forgetTunes();
+    this.choices.set(readChoices());
   }
 
   private follow() {
