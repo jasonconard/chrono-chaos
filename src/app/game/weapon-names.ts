@@ -25,5 +25,5 @@ export const WEAPON_NAMES: Readonly<Record<WeaponId, string>> = {
   ...{ mine: "Mines laser", molotov: "Cocktails Molotov" },
   ...{ knuckles: "Poing américain", extinguisher: "Extincteur" },
   ...{ beam: "Fusil cafteur", ricochet: "Postillonneur" },
-  ...{ mic: "Micro de karaoké", plush: "Lance-peluches" },
+  ...{ mic: "Micro de karaoké", plush: "Lance-peluches", can: "Canette" },
 };

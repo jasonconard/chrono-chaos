@@ -41,6 +41,7 @@ npm start        # http://localhost:4200/
 | Se projeter plus loin | Espace, une seconde fois en passant l'obstacle | Saut, une seconde fois | A, une seconde fois |
 | S'agripper et monter | Espace, en l'air face à un rebord | Saut, en l'air | A, en l'air |
 | Ouvrir, fermer une porte | F, tout près | Ouvrir ou Fermer, qui apparaît à gauche du tir | RB (R1) |
+| Marcher sans bruit, puis recourir | X | À peine pousser le stick | À peine pousser le stick |
 | Se baisser, glisser | C ou Maj gauche | Baissé (à droite) | B |
 | Se couvrir | E ou clic droit | Couvert (à gauche) | Gâchette gauche |
 | Pause | Échap ou P | Bouton en haut à droite | Start |
@@ -135,6 +136,7 @@ Quand un coup donne la victoire, il se rejoue au **ralenti** avant le classement
 - **Profil** (`#/profil`, le portrait sous les réglages) : sa carte de joueur (nom, emblème, et pour titre un succès déjà gagné, montré dans le salon), ses chiffres, ses 33 succès comptés et ses records par mode et par carte. Tout reste sur l'appareil (`fps-profile`, `game/profile.ts`), en totaux. `game/ledger.ts` note chaque partie, une seule fois. L'entraînement, les visites et les essais de l'éditeur ne comptent pas ; Ligue et défis comptent, sauf dans les records ; d'une partie quittée, on ne garde que le temps et les victimes.
 - **Radar** : en haut à gauche, devant soi en haut. Un adversaire n'y apparaît que s'il fait du bruit : un tir à moins de 30 m, une course à moins de 14 m. Accroupi ou immobile, il reste caché. Un triangle : un autre étage. Alliés (bleu) et objectifs (jaune) s'y voient toujours. Il s'éteint dans les règles de l'Arcade, et n'existe pas dans la Ligue ni dans les défis.
 - **Ligue et défis** (`#/ligue`) : dix-huit matchs et seize défis aux règles imposées, leurs médailles, et des personnages à débloquer.
+- **Infiltration** (`#/jeu?epreuve=coffre-du-patron`, pas encore dans les menus) : de la ruelle nord au coffre du patron, à Karaoké-chō, sans se faire voir de sept gardes. On ramasse des canettes (deux au plus) qu'on lance pour les attirer, et l'on assomme par derrière avec l'action. Le radar montre leurs regards, le bruit de ses propres pas et l'endroit où ils vous croient. On part de 1 000 points, et chaque faute en coûte. Mourir recommence aussitôt. Règles dans `sim/stealth.ts` et `sim/karaoke-stealth.ts` ([plan](docs/plans/2026-12-31-infiltration.md)).
 - **Entraînement** (`#/jeu?mode=cibles`), en haut de « Ligue et défis » : les cibles, sans adversaire, avec le même choix d'armes.
 
 Le sablier, les zones et le virus sont dans `src/app/sim/quests.ts` (les bots : `bot-quests.ts`) ; comme le magot, le colosse et la protection rapprochée, ils n'ont pas de ralenti du dernier coup.
@@ -276,7 +278,7 @@ cp design/viewmodels/revolver.glb src/assets/weapons/                           
 
 « Personnages et voix », dans les réglages quand « Debug » est à « Oui » (`#/troupe`), montre chaque personnage en 3D et joue chacun de ses cris, à la hauteur voulue.
 
-`#/gardes` montre, sur le plan de Karaoké-chō, ce que voient, entendent et croient deux gardes de la future infiltration ([plan](docs/plans/2026-12-31-infiltration.md)). Glisser fait marcher ou courir, toucher le plan fait tomber un objet. Au clavier : ZQSD ou les flèches, Maj pour marcher, C pour s'accroupir. À la manette : stick gauche, B pour s'accroupir, A pour lancer, X pour voir de près, Y pour recommencer, Start pour sortir.
+`#/gardes` montre, sur le plan de Karaoké-chō, ce que voient, entendent et croient deux gardes de l'infiltration ([plan](docs/plans/2026-12-31-infiltration.md)). Glisser fait marcher ou courir, toucher le plan fait tomber un objet. Au clavier : ZQSD ou les flèches, Maj pour marcher, C pour s'accroupir. À la manette : stick gauche, B pour s'accroupir, A pour lancer, X pour voir de près, Y pour recommencer, Start pour sortir.
 
 Les personnages du jeu se refont avec `design/roster/game.py` ; leurs réactions sont dans `gags.py`. Leur nom et leur corpulence sont dans `src/app/sim/cast.ts`. Sept ont leurs propres cris (`tools/make-sounds.mjs`), les autres ont celle de leur type (homme jeune, viril ou âgé ; femme jeune, forte ou mûre), plus ou moins grave : `src/app/audio/voices.ts`. Avec `sheet` et des noms d'animation, il dessine une planche de contrôle dans `design/roster/renders/` :
 

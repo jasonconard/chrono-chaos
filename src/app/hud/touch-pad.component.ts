@@ -10,6 +10,7 @@ import {
 import type { HudState } from "../game/hud-state";
 import type { StickView, TouchButton } from "../input/touch";
 import { WEAPON_NAMES } from "../game/weapon-names";
+import { IconComponent } from "../shared/icon.component";
 import { StickComponent } from "./stick.component";
 
 /** Durée de l'éclat après un appui (ms) */
@@ -19,6 +20,9 @@ const DOOR = "M6 21V3h9v18M3 21h18M12 12h.01";
 /** Le dessin du bouton d'action : une porte, un bouton, un canon sur pied, un écran,
  * une sortie */
 const USES = {
+  // (une main grande ouverte)
+  Assommer:
+    "M8 12.5V6a1.500 1.500 0 0 1 3 0v4.500V4.500a1.500 1.500 0 0 1 3 0v6V6a1.500 1.500 0 0 1 3 0v8.500c0 4-2.300 6.500-5.500 6.500-2.700 0-4.200-1.300-5.500-3.700l-2-3.800a1.500 1.500 0 0 1 2.600-1.500z",
   ...{ Ouvrir: DOOR, Fermer: DOOR },
   Appuyer: "M4 21h16M7 21v-4h10v4M12 3v9M8 9l4 4 4-4",
   Talisman:
@@ -31,7 +35,7 @@ const USES = {
 /** Le dessin des contrôles tactiles. `TouchSource` lit les `data-touch`. */
 @Component({
   selector: "app-touch-pad",
-  imports: [StickComponent],
+  imports: [IconComponent, StickComponent],
   template: `
     <app-stick />
     <button type="button" class="pause" data-touch="pause" aria-label="Pause">
@@ -101,20 +105,37 @@ const USES = {
       </button>
     }
     @if (door(); as action) {
-      <button type="button" class="use" data-touch="use">
+      <button
+        type="button"
+        class="use"
+        data-touch="use"
+        [class.strike]="action === 'Assommer'"
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path [attr.d]="USES[action]" />
         </svg>
         {{ action }}
       </button>
     }
-    <button type="button" class="fire" data-touch="fire" aria-label="Tir">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          d="M12 2v5M12 17v5M2 12h5M17 12h5M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13M12 12h.01"
-        />
-      </svg>
-    </button>
+    @if (cans() === null) {
+      <button type="button" class="fire" data-touch="fire" aria-label="Tir">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12 2v5M12 17v5M2 12h5M17 12h5M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13M12 12h.01"
+          />
+        </svg>
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="fire"
+        data-touch="fire"
+        [class.empty]="cans() === 0"
+      >
+        <app-icon name="can" />
+        Lancer
+      </button>
+    }
   `,
   styleUrl: "./touch-pad.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -131,6 +152,8 @@ export class TouchPadComponent {
   readonly stance = input<HudState["stance"]>("stand");
   /** Arme de corps à corps : rien à recharger */
   readonly melee = input(false);
+  /** L'infiltration : ce qu'on a à lancer, au lieu de tirer ; nul ailleurs */
+  readonly cans = input<number | null>(null);
   protected readonly low = computed(
     () => this.stance() === "crouch" || this.stance() === "slide",
   );

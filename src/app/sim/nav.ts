@@ -101,6 +101,8 @@ export class Nav implements Holds {
     /** Le rebord le plus haut où se hisser, du sol (m) */
     readonly high = highest(JUMP),
     private readonly gravity = 20,
+    /** Garder toutes les zones d'où l'on part, même coupées les unes des autres */
+    private readonly apart = false,
   ) {
     // (ce qui bouge n'est ni un sol ni un mur : ce sont des passages)
     const blocks = all.filter(({ edge, sweep }) => edge !== "beyond" && !sweep);
@@ -628,7 +630,11 @@ export class Nav implements Holds {
         this.eachNext(zone[n]!, reach);
         this.links.get(zone[n]!)?.forEach(({ to }) => reach(to));
       }
-      if (zone.length > queue.length) {
+      if (this.apart) {
+        for (const one of zone) {
+          queue.push(one);
+        }
+      } else if (zone.length > queue.length) {
         queue.splice(0, queue.length, ...zone);
       }
     }

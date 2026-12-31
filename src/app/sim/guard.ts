@@ -33,6 +33,8 @@ export const GUARD = {
   blink: 0.5,
   /** Il parle à un collègue jusque-là (m) */
   talk: 8,
+  /** Il voit un collègue à terre, ou une porte qui a bougé (m) */
+  ...{ body: 14, door: 9 },
   /** Rayons pour regarder son cône */
   rays: 51,
   /** Il tourne la tête (rad/s), et de combien il la balance en regardant autour (rad) */
@@ -48,8 +50,15 @@ interface Place {
   readonly z: number;
 }
 
+/** Un arrêt ; `yaw` : à son poste, il regarde toujours par là (rad) */
+export interface Stop extends Place {
+  readonly yaw?: number;
+  /** Il s'y attarde plus que d'habitude (s) */
+  readonly wait?: number;
+}
+
 /** Une ronde : ses arrêts, qu'il refait en boucle */
-export type Round = readonly Place[];
+export type Round = readonly Stop[];
 
 export interface Guard {
   readonly fighter: Fighter;
@@ -71,6 +80,9 @@ export interface Guard {
   wary: boolean;
   /** Avant que son appel parte (s) ; négatif : c'est fait */
   radio: number;
+  /** Assommé, encore ce temps (s) ; un collègue l'a trouvé */
+  nap: number;
+  found: boolean;
   readonly belief: Belief;
   /** Où porte son regard, d'un bord à l'autre du cône (senses.ts) */
   readonly cone: Float32Array;
@@ -96,7 +108,7 @@ export function createGuard(
   return {
     ...{ fighter, round, belief, leg: 0 },
     ...{ mood: "calm", since: 0, gauge: 0, rate: 0, unseen: Infinity },
-    ...{ stirred: false, wary: false, radio: -1 },
+    ...{ stirred: false, wary: false, radio: -1, nap: 0, found: false },
     cone: new Float32Array(GUARD.rays),
     ...{ goal: null, facing: fighter.body.yaw, linger: 0 },
     checked: false,
@@ -113,7 +125,7 @@ export function resetGuard(guard: Guard): void {
     ...{ leg: 0, mood: "calm", since: 0, gauge: 0, rate: 0 },
     ...{ unseen: Infinity, stirred: false, wary: false, radio: -1 },
     ...{ goal: null, facing: guard.fighter.body.yaw, linger: 0 },
-    checked: false,
+    ...{ checked: false, nap: 0, found: false },
   });
 }
 
@@ -251,10 +263,11 @@ export function driveGuard(
     guard.linger -= dt;
     look(guard, dt, out);
   } else if (mood === "calm") {
-    if (go(round[guard.leg]!, GUARD.stroll)) {
+    const stop = round[guard.leg]!;
+    if (go(stop, GUARD.stroll)) {
       guard.leg = (guard.leg + 1) % round.length;
-      guard.linger = wary ? GUARD.brisk : GUARD.stop;
-      guard.facing = body.yaw;
+      guard.linger = wary ? GUARD.brisk : (stop.wait ?? GUARD.stop);
+      guard.facing = stop.yaw ?? body.yaw;
     }
   } else if (mood === "curious") {
     if (guard.goal && guard.since < GUARD.stare) {
@@ -276,8 +289,11 @@ export function driveGuard(
     if (!guard.goal) {
       look(guard, dt, out);
     } else if (go(guard.goal, mood === "alert" ? GUARD.rush : GUARD.hunt)) {
+      const { x, z } = guard.goal;
+      // (derrière une grille : il attend un peu avant de chercher un autre chemin)
+      const cut = Math.hypot(x - body.x, z - body.z) > 1.5;
       guard.goal = null;
-      guard.linger = mood === "alert" ? 0 : GUARD.glance;
+      guard.linger = mood === "alert" && !cut ? 0 : GUARD.glance;
       guard.facing = body.yaw;
     }
   }

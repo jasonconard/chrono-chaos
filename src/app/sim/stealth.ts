@@ -1,0 +1,349 @@
+import { castRay } from "./ray";
+import type { Block, Room, Spot } from "./room";
+import { type Fighter, revive } from "./fighter";
+import { GUARD, type Guard, setMood } from "./guard";
+import { wrap } from "./senses";
+import type { Nav } from "./nav";
+import type { WatchPlan } from "./watch";
+import { CAN } from "./weapon";
+import type { World, WorldEvent } from "./world";
+
+export const STEALTH = {
+  /** On part de là, et l'on en perd */
+  points: 1000,
+  ...{ alarm: 400, search: 100, knock: 50 },
+  /** Le temps ne coûte rien jusque-là (s), puis tant de points par tranche (s) */
+  ...{ calm: 240, slice: 10, late: 10 },
+  /** Un garde assommé dort (s) ; moins longtemps si on le trouve */
+  ...{ nap: 45, shaken: 5 },
+  /** On l'assomme d'aussi près (m), dans son dos, et en le regardant (rad) */
+  ...{ reach: 1.15, back: 1.25, face: 0.9 },
+  /** Ce qu'on ramasse, et ce qu'on porte au plus */
+  ...{ grab: 1, cans: 2 },
+  /** Un garde frappe aussi fort qu'un joueur, le double d'un bot : l'alerte tue */
+  force: 1,
+  /** Le coffre est à portée de main (m) */
+  safe: 1.5,
+  /** Plus haut ou plus bas : un autre étage (m) */
+  floor: 1.6,
+} as const;
+
+interface Place {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/** Un passage fermé pendant le défi, d'un bord à l'autre ; `y` : le sol */
+export interface Shut {
+  /** Un rideau de fer, une grille qui laisse voir, ou une porte à cadenas */
+  readonly kind: "curtain" | "grille" | "door";
+  readonly from: readonly [x: number, z: number];
+  readonly to: readonly [x: number, z: number];
+  readonly y: number;
+}
+
+/** Un bout du trajet : son nom, la boîte où il se trouve, et par où continuer */
+export interface Stage {
+  readonly name: string;
+  readonly min: Block["min"];
+  readonly max: Block["max"];
+  readonly next: Place;
+}
+
+/** L'infiltration : aller du départ au coffre sans se faire voir */
+export interface StealthPlan {
+  readonly kind: "stealth";
+  readonly start: Spot;
+  readonly goal: Place;
+  readonly shuts: readonly Shut[];
+  /** Les canettes à ramasser */
+  readonly cans: readonly Place[];
+  readonly stages: readonly Stage[];
+  readonly watch: WatchPlan;
+}
+
+/** Ce qui compte dans le score et le titre */
+export interface Tally {
+  /** Les alertes générales, et ceux qui sont partis vous chercher d'eux-mêmes */
+  alarms: number;
+  searches: number;
+  knocks: number;
+  /** Combien de fois un garde s'est douté de quelque chose */
+  doubts: number;
+  /** Ceux qui ont dormi, au moins une fois */
+  readonly slept: Set<number>;
+}
+
+export interface Can extends Place {
+  taken: boolean;
+}
+
+export interface Stealth {
+  readonly plan: StealthPlan;
+  readonly cans: readonly Can[];
+  readonly run: Tally;
+  /** L'alerte est donnée, et pas encore retombée */
+  alarm: boolean;
+  /** Où l'on en est du trajet */
+  stage: number;
+  /** Ce qui a intrigué le dernier garde */
+  why: "heard" | "seen" | "door" | "woke";
+}
+
+export type StealthEvent =
+  /** Un garde s'endort, ou se réveille */
+  | { type: "knock"; who: Fighter; by: Fighter }
+  | { type: "wake"; who: Fighter }
+  | { type: "can"; at: number };
+
+type Emit = (event: WorldEvent) => void;
+
+/** La moitié de l'épaisseur d'une fermeture, et sa hauteur au plus (m) */
+const THICK = 0.09;
+const TALL = 3;
+
+/** La carte du défi : fermée, et chacun y garde ses chemins, même coupé des autres */
+export function closed(room: Room, plan: StealthPlan): Room {
+  const posts = [plan.start, ...plan.watch.rounds.flat()];
+  return {
+    ...room,
+    blocks: [...room.blocks, ...shutBlocks(plan.shuts, room.blocks)],
+    home: (x, y, z) =>
+      posts.some(
+        (one) =>
+          Math.abs(one.y - y) < 0.4 && Math.hypot(one.x - x, one.z - z) < 1,
+      ),
+    apart: true,
+  };
+}
+
+/** Les fermetures montent jusqu'au linteau, ou assez haut pour ne pas les passer */
+export const shutBlocks = (
+  shuts: readonly Shut[],
+  blocks: readonly Block[],
+): Block[] =>
+  shuts.map(({ kind, from, to, y }) => {
+    const [x, z] = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+    const up = { x, y: y + 0.3, z, dx: 0, dy: 1, dz: 0 };
+    const top = castRay(up, blocks, [], TALL - 0.3)?.y ?? y + TALL;
+    const along = Math.abs(to[0] - from[0]) > Math.abs(to[1] - from[1]);
+    const [w, d] = along ? [0, THICK] : [THICK, 0];
+    return {
+      ...{ look: "wall", hidden: true },
+      ...(kind === "grille" ? { edge: "fence" as const } : {}),
+      min: [Math.min(from[0], to[0]) - w, y, Math.min(from[1], to[1]) - d],
+      max: [Math.max(from[0], to[0]) + w, top, Math.max(from[1], to[1]) + d],
+    };
+  });
+
+const fresh = (): Tally => ({
+  ...{ alarms: 0, searches: 0, knocks: 0, doubts: 0 },
+  slept: new Set(),
+});
+
+export function createStealth(
+  plan: StealthPlan,
+  nav: Nav,
+  guards: readonly Fighter[] = [],
+): Stealth {
+  for (const guard of guards) {
+    guard.strength = STEALTH.force;
+  }
+  const cans = plan.cans.map(({ x, y, z }) => {
+    const cell = nav.near(x, y, z);
+    // (là où l'on peut marcher : pas dans un mur)
+    return cell < 0
+      ? { x, y, z, taken: false }
+      : {
+          ...{ x: nav.x(cell), z: nav.z(cell) },
+          y: nav.height(cell),
+          taken: false,
+        };
+  });
+  return { plan, cans, run: fresh(), alarm: false, stage: 0, why: "heard" };
+}
+
+/** Une canette en poche au départ, pour apprendre à la lancer */
+export function resetStealth({ stealth, me }: World): void {
+  if (!stealth) {
+    return;
+  }
+  const { run } = stealth;
+  run.slept.clear();
+  Object.assign(run, { ...fresh(), slept: run.slept });
+  stealth.cans.forEach((can) => (can.taken = false));
+  stealth.alarm = false;
+  stealth.stage = 0;
+  me.weapon.spare = 0;
+}
+
+/** Ce que coûte le temps passé (s) */
+export const lateOf = (played: number): number =>
+  Math.max(0, Math.ceil((played - STEALTH.calm) / STEALTH.slice)) *
+  STEALTH.late;
+
+export const scoreOf = (
+  { alarms, searches, knocks }: Tally,
+  played: number,
+): number =>
+  Math.max(
+    0,
+    STEALTH.points -
+      alarms * STEALTH.alarm -
+      searches * STEALTH.search -
+      knocks * STEALTH.knock -
+      lateOf(played),
+  );
+
+export type Title = "ghost" | "sandman" | "truck";
+
+/** Le titre que mérite cette partie ; nul : rien de spécial */
+export function titleOf(
+  { doubts, alarms, slept }: Tally,
+  guards: number,
+): Title | null {
+  return doubts === 0
+    ? "ghost"
+    : alarms >= 3
+      ? "truck"
+      : slept.size >= guards
+        ? "sandman"
+        : null;
+}
+
+/** Le garde qu'on peut assommer d'ici ; nul : aucun */
+export function preyOf({ stealth, watch, me }: World): Guard | null {
+  if (!stealth || !watch || !me.alive) {
+    return null;
+  }
+  const { body } = me;
+  const ready = watch.guards.find(({ fighter, mood, radio }) => {
+    const { x, y, z, yaw } = fighter.body;
+    const [dx, dz] = [body.x - x, body.z - z];
+    // (vers lui, puis de son regard à moi)
+    const to = Math.atan2(dx, dz);
+    const from = Math.atan2(-dx, -dz);
+    return (
+      fighter.alive &&
+      // (il se bat : trop tard)
+      !(mood === "alert" && radio <= 0) &&
+      Math.hypot(dx, dz) <= STEALTH.reach &&
+      Math.abs(y - body.y) < STEALTH.floor / 2 &&
+      Math.abs(wrap(to - body.yaw)) < STEALTH.face &&
+      Math.abs(wrap(from - yaw)) > Math.PI - STEALTH.back
+    );
+  });
+  return ready ?? null;
+}
+
+/** Il assomme celui qu'il a devant lui ; faux s'il n'y a personne */
+export function knock(world: World, by: Fighter, emit: Emit): boolean {
+  const guard = by === world.me ? preyOf(world) : null;
+  if (!guard) {
+    return false;
+  }
+  const { fighter } = guard;
+  const { run } = world.stealth!;
+  guard.nap = STEALTH.nap;
+  guard.found = false;
+  setMood(guard, "calm");
+  Object.assign(guard, { radio: -1, rate: 0, unseen: Infinity });
+  Object.assign(fighter, { alive: false, asleep: true, since: 0 });
+  Object.assign(fighter, { fatal: "head", gag: null });
+  fighter.weapon.drawn = 0;
+  fighter.body.vx = fighter.body.vz = 0;
+  run.knocks++;
+  run.slept.add(fighter.id);
+  emit({ type: "knock", who: fighter, by });
+  return true;
+}
+
+/** Ce qu'il retient de ce que font les gardes */
+export function hearStealth(
+  { stealth, watch }: World,
+  event: WorldEvent,
+): void {
+  if (!stealth) {
+    return;
+  }
+  const { run } = stealth;
+  if (event.type === "radio") {
+    // (deux appels en même temps ne font qu'une alerte)
+    run.alarms += stealth.alarm ? 0 : 1;
+    stealth.alarm = true;
+  } else if (event.type === "mood" && event.mood !== "calm") {
+    run.doubts++;
+    // (ni ceux qu'un collègue appelle, ni une alerte qui retombe)
+    const alone = event.from !== "alert" && !event.asked;
+    run.searches += event.mood === "search" && alone ? 1 : 0;
+    if (event.mood === "curious") {
+      const gauge = watch?.guards.find((g) => g.fighter === event.who)?.gauge;
+      stealth.why = event.door
+        ? "door"
+        : (gauge ?? 0) >= GUARD.odd
+          ? "seen"
+          : "heard";
+    }
+  } else if (event.type === "wake") {
+    stealth.why = "woke";
+  }
+}
+
+const within = ({ x, y, z }: Place, { min, max }: Stage): boolean =>
+  [x, y, z].every((v, k) => v >= min[k]! && v <= max[k]!);
+
+/** Ceux qui dorment, ce qu'on ramasse, et où l'on en est ; vrai au coffre */
+export function stepStealth(world: World, dt: number, emit: Emit): boolean {
+  const { stealth, watch, me } = world;
+  if (!stealth || !watch) {
+    return false;
+  }
+  for (const guard of watch.guards) {
+    const { fighter } = guard;
+    if (guard.nap > 0 && (guard.nap -= dt) <= 0) {
+      const { x, y, z, yaw } = fighter.body;
+      guard.nap = 0;
+      revive(fighter, { x, y, z, yaw });
+      fighter.safe = 0;
+      // (il sait qu'il y a quelqu'un, mais pas où)
+      setMood(guard, "curious");
+      guard.wary = guard.stirred = true;
+      const [from, mood] = ["calm", "curious"] as const;
+      emit({ type: "mood", who: fighter, mood, from });
+      emit({ type: "wake", who: fighter });
+    }
+  }
+  stealth.alarm &&= watch.guards.some(
+    ({ mood, fighter }) => fighter.alive && mood === "alert",
+  );
+  if (!me.alive) {
+    return false;
+  }
+  const { body, weapon } = me;
+  stealth.cans.forEach((can, at) => {
+    const carried = weapon.ammo + weapon.spare;
+    const near = Math.hypot(can.x - body.x, can.z - body.z) < STEALTH.grab;
+    const level = Math.abs(can.y - body.y) < STEALTH.floor / 2;
+    if (can.taken || !near || !level || weapon.def !== CAN) {
+      return;
+    }
+    if (carried < STEALTH.cans) {
+      can.taken = true;
+      // (la main vide en prend une tout de suite)
+      if (weapon.ammo === 0 && weapon.reloading === 0) {
+        weapon.ammo = 1;
+      } else {
+        weapon.spare++;
+      }
+      emit({ type: "can", at });
+    }
+  });
+  const { stages, goal } = stealth.plan;
+  const here = stages.findIndex((stage) => within(body, stage));
+  stealth.stage = here < 0 ? stealth.stage : here;
+  return (
+    Math.hypot(goal.x - body.x, goal.z - body.z) < STEALTH.safe &&
+    Math.abs(goal.y - body.y) < STEALTH.floor / 2
+  );
+}

@@ -163,4 +163,16 @@ describe("KeyboardMouseSource", () => {
     source.enable(false);
     expect(key("keydown", "Space").defaultPrevented).toBe(false);
   });
+
+  it("X fait marcher, puis recourir", () => {
+    key("keydown", "KeyW");
+    expect(read().moveY).toBe(1);
+    key("keydown", "KeyX");
+    key("keyup", "KeyX");
+    expect(read().moveY).toBe(0.5);
+    key("keydown", "KeyX");
+    // (la touche tenue se répète : elle ne compte qu'une fois)
+    key("keydown", "KeyX", true);
+    expect(read().moveY).toBe(1);
+  });
 });

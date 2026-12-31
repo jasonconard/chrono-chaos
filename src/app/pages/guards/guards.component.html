@@ -36,6 +36,13 @@
     @if (hits() > 0) {
       <p class="hits" role="status">Touché {{ hits() }} fois</p>
     }
+    <a
+      class="button button-main"
+      routerLink="/jeu"
+      [queryParams]="{ epreuve: 'coffre-du-patron' }"
+    >
+      Jouer le défi
+    </a>
     <div class="row">
       <button
         class="button"

@@ -121,6 +121,8 @@ export interface Room {
    * zone d'un seul tenant. Sans lui, celle du niveau le plus bas, même une cave fermée.
    */
   readonly home?: (x: number, y: number, z: number) => boolean;
+  /** Tout ce qui part de là compte, même coupé du reste (stealth.ts) */
+  readonly apart?: boolean;
   /** Chance qu'un bot sans but change d'étage (0 à 1) */
   readonly climb?: number;
   /** Le coin où l'on traîne (voir le succès « Pilier de comptoir ») */

@@ -38,7 +38,8 @@ export function traceArc(world: World, by: Fighter, out: Path): void {
   const { charge, flight, steady, trap } = def;
   out.count = out.beam = 0;
   out.hit = null;
-  if (!(charge ?? steady) || areaOf(def) === 0 || drawn === 0 || !by.alive) {
+  const aims = areaOf(def) > 0 || def.lure;
+  if (!(charge ?? steady) || !aims || drawn === 0 || !by.alive) {
     return;
   }
   const from = sightOf(by);

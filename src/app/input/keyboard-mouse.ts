@@ -15,8 +15,11 @@ const KEYS = {
   reload: ["KeyR"],
   switchWeapon: ["KeyQ"],
   use: ["KeyF"],
+  walk: ["KeyX"],
   pause: ["Escape", "KeyP"],
 } as const;
+/** Au pas : deux fois moins vite, et bien moins de bruit */
+const WALK = 0.5;
 const HANDLED = new Set<string>(Object.values(KEYS).flat());
 
 /** Radians par pixel de souris */
@@ -30,6 +33,8 @@ export class KeyboardMouseSource implements Source {
   private readonly held = new Set<string>();
   /** Appuis depuis la dernière lecture */
   private readonly pressed = new Set<string>();
+  /** Un appui passe au pas, un autre fait recourir */
+  private walks = false;
   private button = false;
   /** Le dernier appui vient d'un doigt, pas d'une souris */
   private finger = false;
@@ -105,8 +110,10 @@ export class KeyboardMouseSource implements Source {
       codes.some((code) => this.held.has(code)) ? 1 : 0;
     const hit = (codes: readonly string[]) =>
       codes.some((code) => this.pressed.has(code));
-    out.moveX += down(KEYS.right) - down(KEYS.left);
-    out.moveY += down(KEYS.forward) - down(KEYS.back);
+    this.walks = hit(KEYS.walk) ? !this.walks : this.walks;
+    const pace = this.walks ? WALK : 1;
+    out.moveX += (down(KEYS.right) - down(KEYS.left)) * pace;
+    out.moveY += (down(KEYS.forward) - down(KEYS.back)) * pace;
     out.yaw += this.yaw;
     out.pitch += this.pitch;
     out.fire ||= this.button || this.shot;

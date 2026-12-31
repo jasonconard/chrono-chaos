@@ -566,7 +566,8 @@ export class FighterView {
       this.fingers.update(dt, ...knack, folded);
     }
     const ink = fighter.feral && yokaiOf(fighter) !== null;
-    const stays = fighter.alive || fighter.since < (ink ? INKED : VANISH);
+    const stays =
+      fighter.alive || fighter.asleep || fighter.since < (ink ? INKED : VANISH);
     this.inked = ink && !stays && this.whole;
     this.whole = stays;
     root.visible = !blink && stays && !(alive && phaseOf(fighter) === "under");
@@ -662,6 +663,13 @@ export class FighterView {
 
   get skull(): Object3D {
     return this.bones.head;
+  }
+
+  /** Un double de son corps, à sa vraie taille (il a pu être montré minuscule) */
+  double(): CharacterView {
+    const body = this.body.copy();
+    body.root.scale.setScalar(this.size);
+    return body;
   }
 
   headAt(out: Vector3): Vector3 {

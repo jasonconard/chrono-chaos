@@ -117,10 +117,14 @@ En ligne, éditeur de cartes, déguisements, corps à transporter, points de pas
 ## Étapes
 
 - [x] 1. Maquettes : radar et cônes, jauge, silhouette, écran de fin. Et le plan du trajet avec les rondes. Dessinées le 31 décembre 2026 dans `design/mobile-arcade-fps.pen`, page « Chrono Chaos, infiltration » ; validées le même jour.
-- [ ] 2. Les sens et la croyance, avec deux gardes d'essai pris dans la troupe et une page pour voir ce qu'ils pensent. Codés le 31 décembre 2026, à valider sur la page `#/gardes`.
+- [x] 2. Les sens et la croyance, avec deux gardes d'essai pris dans la troupe et une page pour voir ce qu'ils pensent. Codés le 31 décembre 2026, page `#/gardes`.
   - `sim/senses.ts` (cône, jauge, ouïe), `sim/belief.ts` (carte de croyance), `sim/guard.ts` (ronde et quatre états), `sim/watch.ts` (bruits, appel radio, mise en commun). Une partie les reçoit par `createWorld({ watch })` ; sous vos yeux, un garde en alerte se bat comme un bot.
-  - Reste pour l'étape 3 : remarquer un collègue à terre ou une porte laissée ouverte, et une touche pour marcher au clavier, où l'on court toujours.
-- [ ] 3. Le défi jouable de bout en bout : fermetures, rondes, objets, assommer, score.
+- [ ] 3. Le défi jouable de bout en bout : fermetures, rondes, objets, assommer, score. Codé le 31 décembre 2026, à essayer sur `#/jeu?epreuve=coffre-du-patron` (ou le bouton de `#/gardes`).
+  - `sim/stealth.ts` (score, canettes, assommer, réveil), `sim/karaoke-stealth.ts` (fermetures, rondes, étapes). À l'écran : `render/stealth-view.ts`, `hud/stealth-hud.component.ts`, `hud/wary.component.ts` ; au son : `audio/stealth-sounds.ts`.
+  - Le départ est dans la ruelle de côté, hors de vue : sans bouger, on n'est jamais soupçonné.
+  - En alerte, les gardes frappent deux fois plus fort qu'un bot ordinaire. Sans cela, on arrivait au coffre en courant, avec 600 points.
+  - Trajet vérifié en simulation, gardes endormis : 44 secondes en courant, 63 en marchant.
+  - Les gardes viennent encore de la troupe.
 - [ ] 4. Les caméras.
 - [ ] 5. L'équipe de sécurité : images à valider, puis modèles et sons.
 - [ ] 6. Réglage de la difficulté, entrée dans les Défis, récompense à choisir.

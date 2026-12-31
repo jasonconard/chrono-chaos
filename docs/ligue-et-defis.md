@@ -21,6 +21,10 @@ Vingt et un matchs et vingt défis, tous jouables (`#/ligue`). Les seuils des m�
 - À la fin : la médaille gagnée, le score, le meilleur score, ce qui se débloque, puis « Rejouer » et « Épreuve suivante ».
 - Tout se fait au tactile, à la manette et au clavier.
 
+## Infiltration (en cours)
+
+Une famille à part : « Le coffre du patron », à Karaoké-chō. Elle se joue par `#/jeu?epreuve=coffre-du-patron` et n'est pas encore dans l'écran des défis : il manque les caméras, l'équipe de sécurité, le réglage et la récompense ([plan](plans/2026-12-31-infiltration.md)). Bronze : arriver au coffre ; argent : avec 600 points ; or : avec 900.
+
 ## Ligue amateur (bots faciles)
 
 | Match                        | Carte         | Mode                    | Ce qui le rend drôle           |

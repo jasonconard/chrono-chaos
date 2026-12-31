@@ -109,6 +109,21 @@ export function sightOf(eye: Eye, who: Player, sights: Sights): number {
   );
 }
 
+/** Il voit ce point, à cette distance au plus et dans son cône */
+export function spots(
+  eye: Eye,
+  { x, y, z }: Place,
+  far: number,
+  sights: Sights,
+): boolean {
+  const off = Math.atan2(eye.x - x, eye.z - z) - eye.yaw;
+  return (
+    Math.hypot(x - eye.x, z - eye.z) < far &&
+    Math.abs(wrap(off)) < SIGHT.half &&
+    clear(eye, x, y, z, sights)
+  );
+}
+
 /**
  * Jusqu'où son regard porte, d'un bord à l'autre du cône, de gauche à droite : ce qu'il
  * peut dire vide. `floor` : la hauteur du sol où il est.

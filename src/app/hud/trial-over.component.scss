@@ -107,6 +107,32 @@ h1 {
   }
 }
 
+table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 2px 0;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  td {
+    min-width: 4.2rem;
+    text-align: right;
+  }
+
+  td:last-child {
+    color: #ff9d52;
+  }
+
+  .free,
+  .free td:last-child {
+    color: var(--dim);
+  }
+}
+
 .fresh {
   color: #ffd42a;
 }

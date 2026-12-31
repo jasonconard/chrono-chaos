@@ -50,6 +50,7 @@ const HELP: Readonly<Record<Device, { title: string; lines: Lines }>> = {
       ["C", "s'accroupir ; tenu en courant, glisser"],
       ["E ou clic droit", "se mettre à couvert"],
       ["R", "recharger"],
+      ["X", "marcher sans bruit, puis recourir"],
     ],
   },
   gamepad: {

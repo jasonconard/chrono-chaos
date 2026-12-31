@@ -102,6 +102,11 @@ export class Troupe {
     return this.mine !== null && this.warm === 0;
   }
 
+  /** Une copie de son corps, pour la silhouette ; nulle tant qu'il n'est pas chargé */
+  double(): CharacterView | null {
+    return this.ready ? this.mine!.double() : null;
+  }
+
   /** Le joueur qui tombe sous nos yeux */
   get fallen(): FighterView | null {
     return this.falling === "no" ? null : this.mine;
@@ -177,7 +182,7 @@ export class Troupe {
         !headless &&
         (fatal === "head" || fatal === "leg") &&
         since > 0.4 &&
-        since < 2.9;
+        (since < 2.9 || fighter.asleep);
       this.stars.set(i, dizzy ? view.headAt(this.head) : null);
       // (au virus : qui fuir pour les sains, qui attraper pour les contaminés)
       const { mode } = this.world.rules;

@@ -82,7 +82,7 @@ export class HeadsetComponent {
         ...{ rules: null, trial: null, quest: null, craft: null },
         ...{ free: null, party: null, split: () => false },
         ...{ onStats: nothing, onHud: nothing, onStick: nothing },
-        ...{ onRadar: nothing, onPress: nothing },
+        ...{ onRadar: nothing, onWatch: nothing, onPress: nothing },
       });
       if (this.left) {
         runtime.dispose();

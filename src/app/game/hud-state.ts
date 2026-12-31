@@ -9,6 +9,7 @@ import type { Death } from "./death-show";
 import type { Result } from "./ligue";
 import type { Medal, Outcome } from "./medals";
 import type { Rank, ZoneState } from "./standings";
+import type { StealthHud, StealthTale } from "./stealth-hud";
 
 /** Le dernier tir au but. Un nouvel objet à chaque fois. */
 export interface HitMark {
@@ -54,6 +55,7 @@ export interface Notice {
 
 /** Ce que fait le bouton d'action */
 type Hint =
+  | "Assommer"
   | "Ouvrir"
   | "Fermer"
   | "Appuyer"
@@ -146,6 +148,10 @@ export interface HudState {
   readonly result?: Result | null;
   /** Le défi d'une carte construite est fini : ce qu'on y a fait */
   readonly tried?: Outcome | null;
+  /** L'infiltration : où l'on en est, et ce que pensent les gardes ; nul ailleurs */
+  readonly stealth?: StealthHud | null;
+  /** Son décompte, une fois au coffre */
+  readonly tale?: StealthTale | null;
   /** Le radar est dans les règles de cette partie */
   readonly radar?: boolean;
   /** Mort : la scène à montrer, un nouvel objet à chaque fois */

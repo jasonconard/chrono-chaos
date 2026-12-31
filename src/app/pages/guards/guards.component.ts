@@ -7,7 +7,7 @@ import {
   signal,
   viewChild,
 } from "@angular/core";
-import { Router } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
 import { WatchTrial, type Wish } from "../../game/watch-trial";
 import { PadEdges, PAD, firstPad, stick } from "../../input/gamepad";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
@@ -62,7 +62,7 @@ export function thoughtOf(guard: Guard, error: number | null): string {
 /** Page de test : deux gardes sur l'avenue de Karaoké-chō, et ce qu'ils ont en tête */
 @Component({
   selector: "app-guards",
-  imports: [PadMenuDirective],
+  imports: [PadMenuDirective, RouterLink],
   templateUrl: "./guards.component.html",
   styleUrl: "./guards.component.scss",
   host: {

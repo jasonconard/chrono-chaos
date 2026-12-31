@@ -183,4 +183,21 @@ describe("le haut de l'écran", () => {
     expect(text(".ammo")).toBe("Mains nues");
     expect(page.querySelector(".fever")).not.toBeNull();
   });
+
+  it("en infiltration : la santé, les canettes, et la touche pour lancer", async () => {
+    const stealth: HudState["stealth"] & object = {
+      ...{ worry: "calm" as const, news: null, place: "Ruelle nord" },
+      ...{ step: 0, steps: 5, cans: 1, room: 2 },
+    };
+    const { page, text } = await show({
+      ...{ alive: true, health: 80, device: "keyboard", stealth },
+    });
+    expect(page.querySelector(".top")).toBeNull();
+    expect(text(".tip")).toBe("Clic Lancer");
+    expect(page.querySelectorAll(".state app-icon[name=can]")).toHaveLength(2);
+    const none = await show({
+      ...{ alive: true, device: "gamepad", stealth: { ...stealth, cans: 0 } },
+    });
+    expect(none.page.querySelector(".tip")).toBeNull();
+  });
 });

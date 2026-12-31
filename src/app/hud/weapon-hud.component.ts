@@ -15,8 +15,8 @@ import { MedalComponent } from "../shared/medal.component";
 import { IconComponent } from "../shared/icon.component";
 
 const KEYS = {
-  keyboard: { cover: "E", swap: "molette", use: "F" },
-  gamepad: { cover: "LT", swap: "Y", use: "RB" },
+  keyboard: { cover: "E", swap: "molette", use: "F", fire: "Clic" },
+  gamepad: { cover: "LT", swap: "Y", use: "RB", fire: "RT" },
 };
 
 /** Santé, balles, score et temps */
@@ -24,89 +24,95 @@ const KEYS = {
   selector: "app-weapon-hud",
   imports: [BoostComponent, IconComponent, MedalComponent, NewsComponent],
   template: `
-    <div
-      class="top"
-      [class.wide]="
-        long() ||
-        (limit() ?? 0) >= 50 ||
-        hud().mode === 'virus' ||
-        horde() ||
-        escort() ||
-        hud().unit
-      "
-    >
-      @if (!calm()) {
-        <p
-          class="score"
-          [attr.aria-label]="
-            (hud().mode === 'survival'
-              ? 'Vies : '
-              : hud().mode === 'virus'
-                ? 'Sains : '
-                : horde()
-                  ? 'Vague '
-                  : timed()
-                    ? 'Victimes : '
-                    : 'Score : ') + hud().score
-          "
-        >
-          @if (hud().goal && hud().mode === "survival") {
-            <app-icon class="gold" name="heart" />
-          } @else if (hud().goal && us()) {
-            <small class="gold">Nous</small>
-          } @else if (hud().unit) {
-            <!-- (seul : pas de rang) -->
-          } @else if (limit()) {
-            <small class="gold">n° {{ hud().place }}</small>
-          } @else if (horde()) {
-            <small class="gold">Vague</small>
-          } @else if (!hud().goal) {
-            <span class="disc" aria-hidden="true"></span>
-          }
-          {{ escort() ? clock(hud().score) : hud().score }}
-          @if (hud().unit; as unit) {
-            <small>{{ unit }}</small>
-          } @else if (limit(); as goal) {
-            <small>/ {{ goal }}</small>
-          } @else if (timed()) {
-            <small>victime{{ hud().score > 1 ? "s" : "" }}</small>
-          } @else if (hud().mode === "virus") {
-            <small>sain{{ hud().score > 1 ? "s" : "" }}</small>
-          }
-        </p>
-      }
-      @if (hud().goal && !calm()) {
-        <p
-          class="clock"
-          [class.gold]="hud().left <= 20"
-          [class.dire]="timed() && hud().left <= ALARM"
-          [attr.aria-label]="endless() ? 'Temps écoulé' : 'Temps restant'"
-        >
-          {{ clock(endless() ? hud().played : hud().left) }}
-        </p>
-        @if (hud().unit && !hud().rival) {
-          <!-- (rien à surveiller) -->
-        } @else if (
-          hud().unit ||
-          hud().mode === "survival" ||
-          timed() ||
-          hud().mode === "virus" ||
-          horde()
-        ) {
-          <p class="rival">
-            {{ hud().rivalScore }} <small>{{ hud().rival }}</small>
-          </p>
-        } @else {
-          <p class="rival" [class.them]="us()" [class.ahead]="hud().place > 1">
-            @if (hud().place > 1) {
-              <app-icon name="trophy" />
+    @if (!hud().stealth) {
+      <div
+        class="top"
+        [class.wide]="
+          long() ||
+          (limit() ?? 0) >= 50 ||
+          hud().mode === 'virus' ||
+          horde() ||
+          escort() ||
+          hud().unit
+        "
+      >
+        @if (!calm()) {
+          <p
+            class="score"
+            [attr.aria-label]="
+              (hud().mode === 'survival'
+                ? 'Vies : '
+                : hud().mode === 'virus'
+                  ? 'Sains : '
+                  : horde()
+                    ? 'Vague '
+                    : timed()
+                      ? 'Victimes : '
+                      : 'Score : ') + hud().score
+            "
+          >
+            @if (hud().goal && hud().mode === "survival") {
+              <app-icon class="gold" name="heart" />
+            } @else if (hud().goal && us()) {
+              <small class="gold">Nous</small>
+            } @else if (hud().unit) {
+              <!-- (seul : pas de rang) -->
+            } @else if (limit()) {
+              <small class="gold">n° {{ hud().place }}</small>
+            } @else if (horde()) {
+              <small class="gold">Vague</small>
+            } @else if (!hud().goal) {
+              <span class="disc" aria-hidden="true"></span>
             }
-            <small [class.long]="long()">{{ hud().rival }}</small>
-            {{ escort() ? clock(hud().rivalScore) : hud().rivalScore }}
+            {{ escort() ? clock(hud().score) : hud().score }}
+            @if (hud().unit; as unit) {
+              <small>{{ unit }}</small>
+            } @else if (limit(); as goal) {
+              <small>/ {{ goal }}</small>
+            } @else if (timed()) {
+              <small>victime{{ hud().score > 1 ? "s" : "" }}</small>
+            } @else if (hud().mode === "virus") {
+              <small>sain{{ hud().score > 1 ? "s" : "" }}</small>
+            }
           </p>
         }
-      }
-    </div>
+        @if (hud().goal && !calm()) {
+          <p
+            class="clock"
+            [class.gold]="hud().left <= 20"
+            [class.dire]="timed() && hud().left <= ALARM"
+            [attr.aria-label]="endless() ? 'Temps écoulé' : 'Temps restant'"
+          >
+            {{ clock(endless() ? hud().played : hud().left) }}
+          </p>
+          @if (hud().unit && !hud().rival) {
+            <!-- (rien à surveiller) -->
+          } @else if (
+            hud().unit ||
+            hud().mode === "survival" ||
+            timed() ||
+            hud().mode === "virus" ||
+            horde()
+          ) {
+            <p class="rival">
+              {{ hud().rivalScore }} <small>{{ hud().rival }}</small>
+            </p>
+          } @else {
+            <p
+              class="rival"
+              [class.them]="us()"
+              [class.ahead]="hud().place > 1"
+            >
+              @if (hud().place > 1) {
+                <app-icon name="trophy" />
+              }
+              <small [class.long]="long()">{{ hud().rival }}</small>
+              {{ escort() ? clock(hud().rivalScore) : hud().rivalScore }}
+            </p>
+          }
+        }
+      </div>
+    }
     @if (hud().zones || hud().quest) {
       <div class="aim">
         @for (zone of hud().zones; track $index) {
@@ -127,7 +133,7 @@ const KEYS = {
         }
       </div>
     }
-    @if (hud().aim; as aim) {
+    @if (!hud().stealth && hud().aim; as aim) {
       @for (one of [aim]; track one.medal) {
         <p class="medal"><app-medal [medal]="one.medal" />{{ one.line }}</p>
       }
@@ -160,6 +166,11 @@ const KEYS = {
             <b>{{ k.use }}</b> {{ hud().door }}
           </p>
         }
+        @if (hud().stealth?.cans && key(); as k) {
+          <p class="plate tip">
+            <b>{{ k.fire }}</b> Lancer
+          </p>
+        }
         @if (hud().charms; as charms) {
           <p
             class="plate charms"
@@ -177,7 +188,7 @@ const KEYS = {
           <app-boost [boost]="boost" />
         }
         <div class="plate state">
-          @if (hud().goal && !hud().unit) {
+          @if (hud().goal && (!hud().unit || hud().stealth)) {
             <div
               class="health"
               role="meter"
@@ -209,49 +220,61 @@ const KEYS = {
               }
             </div>
           }
-          <p
-            class="ammo"
-            [class.arrow]="hud().weapon === 'bow'"
-            [class.pebble]="hud().weapon === 'sling'"
-            [attr.aria-label]="
-              held() +
-              (hud().drawTime > 0 || hud().melee
-                ? ''
-                : ', ' + hud().ammo + ' balles, réserve ' + hud().spare)
-            "
-          >
-            <span class="name">{{ held() }}</span>
-            @if (heat() !== null) {
-              <span
-                class="heat"
-                role="meter"
-                aria-label="Chaleur"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                [attr.aria-valuenow]="heat()"
-                [class.hot]="heat() === 100"
-              >
-                <span class="bar">
-                  <span [style.scale]="(heat() ?? 0) / 100 + ' 1'"></span>
-                </span>
-              </span>
-            }
-            @if (hud().melee) {
-              <!-- (une lame ne s'use pas) -->
-            } @else if (hud().magazine > MANY) {
-              <b>{{ hud().reloading ? "…" : hud().ammo }}</b>
-              <i></i>
-            } @else {
-              @for (loaded of rounds(); track $index) {
-                <i [class.spent]="!loaded"></i>
+          @if (hud().stealth; as stealth) {
+            <p
+              class="cans"
+              role="img"
+              [attr.aria-label]="'Canettes : ' + stealth.cans"
+            >
+              @for (one of "·".repeat(stealth.room); track $index) {
+                <app-icon name="can" [class.none]="$index >= stealth.cans" />
               }
-            }
-            @if (!hud().melee) {
-              <span class="spare" [class.none]="hud().spare === 0">
-                {{ hud().spare }}
-              </span>
-            }
-          </p>
+            </p>
+          } @else {
+            <p
+              class="ammo"
+              [class.arrow]="hud().weapon === 'bow'"
+              [class.pebble]="hud().weapon === 'sling'"
+              [attr.aria-label]="
+                held() +
+                (hud().drawTime > 0 || hud().melee
+                  ? ''
+                  : ', ' + hud().ammo + ' balles, réserve ' + hud().spare)
+              "
+            >
+              <span class="name">{{ held() }}</span>
+              @if (heat() !== null) {
+                <span
+                  class="heat"
+                  role="meter"
+                  aria-label="Chaleur"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-valuenow]="heat()"
+                  [class.hot]="heat() === 100"
+                >
+                  <span class="bar">
+                    <span [style.scale]="(heat() ?? 0) / 100 + ' 1'"></span>
+                  </span>
+                </span>
+              }
+              @if (hud().melee) {
+                <!-- (une lame ne s'use pas) -->
+              } @else if (hud().magazine > MANY) {
+                <b>{{ hud().reloading ? "…" : hud().ammo }}</b>
+                <i></i>
+              } @else {
+                @for (loaded of rounds(); track $index) {
+                  <i [class.spent]="!loaded"></i>
+                }
+              }
+              @if (!hud().melee) {
+                <span class="spare" [class.none]="hud().spare === 0">
+                  {{ hud().spare }}
+                </span>
+              }
+            </p>
+          }
           @if (swap(); as next) {
             @if (key(); as k) {
               <p class="plate other">

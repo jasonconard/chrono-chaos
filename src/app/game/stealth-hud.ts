@@ -1,0 +1,108 @@
+import { type Title, STEALTH, lateOf, titleOf } from "../sim/stealth";
+import type { World } from "../sim/world";
+import { clock } from "./hud-state";
+
+/** Le pire de ce que pensent les gardes ; `calm` : rien à dire */
+export type Worry = "calm" | "curious" | "search" | "alert";
+
+/** L'infiltration, telle qu'on la lit en haut de l'écran */
+export interface StealthHud {
+  readonly worry: Worry;
+  /** Une phrase, quand quelqu'un se doute de quelque chose */
+  readonly news: string | null;
+  /** Le bout du trajet où l'on est, et son rang */
+  readonly place: string;
+  readonly step: number;
+  readonly steps: number;
+  /** Ce qu'on a à lancer, sur ce qu'on peut porter */
+  readonly cans: number;
+  readonly room: number;
+}
+
+const COUNT = ["Aucun", "Un", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept"];
+
+const WHY = {
+  heard: "Un garde a entendu quelque chose",
+  seen: "Un garde a cru voir quelqu’un",
+  door: "Un garde a remarqué une porte ouverte",
+  woke: "Un garde vient de se réveiller",
+} as const;
+
+const several = (n: number, one: string, many: string) =>
+  `${COUNT[n] ?? n} garde${n > 1 ? `s ${many}` : ` ${one}`}`;
+
+export function stealthHud({ stealth, watch, me }: World): StealthHud | null {
+  if (!stealth || !watch) {
+    return null;
+  }
+  const awake = watch.guards.filter(({ fighter }) => fighter.alive);
+  const count = (mood: Worry) =>
+    awake.filter((guard) => guard.mood === mood).length;
+  const worry =
+    (["alert", "search", "curious"] as const).find((mood) => count(mood) > 0) ??
+    "calm";
+  const calling = awake.every(
+    ({ mood, radio }) => mood !== "alert" || radio > 0,
+  );
+  const news = {
+    calm: null,
+    curious: WHY[stealth.why],
+    search: several(count("search"), "vous cherche", "vous cherchent"),
+    alert: calling ? "Il va donner l’alerte !" : "ALERTE ! Tous arrivent",
+  }[worry];
+  const { stages } = stealth.plan;
+  return {
+    ...{ worry, news },
+    place: stages[stealth.stage]!.name,
+    step: stealth.stage,
+    steps: stages.length,
+    cans: me.weapon.ammo + me.weapon.spare,
+    room: STEALTH.cans,
+  };
+}
+
+/** Une ligne du décompte : combien de fois, et ce que ça a coûté */
+export interface Cost {
+  readonly name: string;
+  readonly count: string;
+  readonly lost: number;
+}
+
+/** L'écran de fin d'une infiltration ; `title` nul : la médaille suffit */
+export interface StealthTale {
+  readonly title: string | null;
+  readonly line: string | null;
+  readonly costs: readonly Cost[];
+}
+
+const TITLES: Readonly<Record<Title, readonly [string, string]>> = {
+  ghost: ["Fantôme", "Personne ne vous a soupçonné."],
+  sandman: ["Marchand de sable", "Tout le monde dort. Bonne nuit."],
+  truck: ["Discret comme un camion", "Tout le quartier vous a entendu passer."],
+};
+
+export function stealthTale({
+  stealth,
+  watch,
+  match,
+}: World): StealthTale | null {
+  if (!stealth || !watch) {
+    return null;
+  }
+  const { run } = stealth;
+  const played = match?.played ?? 0;
+  const title = titleOf(run, watch.guards.length);
+  const cost = (name: string, count: number, price: number): Cost => ({
+    ...{ name, count: `${count}`, lost: count * price },
+  });
+  return {
+    title: title && TITLES[title][0],
+    line: title && TITLES[title][1],
+    costs: [
+      cost("Alertes générales", run.alarms, STEALTH.alarm),
+      cost("Gardes en recherche", run.searches, STEALTH.search),
+      cost("Gardes assommés", run.knocks, STEALTH.knock),
+      { name: "Temps", count: clock(played), lost: lateOf(played) },
+    ],
+  };
+}

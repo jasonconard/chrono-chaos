@@ -101,4 +101,25 @@ describe("la fin d'une épreuve", () => {
     expect(title()).toBe("Platine !");
     expect(page.querySelector(".shard")).toBeNull();
   });
+
+  it("une infiltration : son titre, et ce que chaque faute a coûté", () => {
+    const { page, title, fixture } = play(1);
+    fixture.componentRef.setInput("trial", findTrial("coffre-du-patron")!);
+    fixture.componentRef.setInput("tale", {
+      ...{ title: "Fantôme", line: "Personne ne vous a soupçonné." },
+      costs: [
+        { name: "Alertes générales", count: "0", lost: 0 },
+        { name: "Gardes assommés", count: "2", lost: 100 },
+      ],
+    });
+    fixture.detectChanges();
+    expect(title()).toBe("Fantôme");
+    const rows = [...page.querySelectorAll("tr")].map((row) =>
+      [...row.children].map((cell) => cell.textContent!.trim()),
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[1]![0]).toBe("Gardes assommés");
+    expect(rows[1]![2]).toContain("100");
+    expect(page.querySelector(".acts")!.textContent).toContain("Les défis");
+  });
 });

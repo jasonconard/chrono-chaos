@@ -1,4 +1,5 @@
 import type { DrillPlan, Place } from "./drill";
+import { KARAOKE_STEALTH } from "./karaoke-stealth";
 import type { PropKind } from "./props";
 import type { Spot } from "./room";
 
@@ -177,6 +178,8 @@ export const DRILLS = {
       8, 2.5, 3.4, 8, 8.4, 0, 7, 20.75, 0, 9,
     ]),
   },
+  /** De la ruelle au coffre du patron, sans se faire voir (stealth.ts) */
+  "coffre-du-patron": KARAOKE_STEALTH,
 } as const satisfies Readonly<Record<string, DrillPlan>>;
 
 export type DrillId = keyof typeof DRILLS;

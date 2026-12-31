@@ -8,13 +8,16 @@ import {
   fill,
   resetGuard,
   setMood,
+  suspect,
   watch as look,
 } from "./guard";
 import type { Fighter } from "./fighter";
 import type { Nav } from "./nav";
 import { createRng } from "./rng";
 import type { Block } from "./room";
-import { type Ground, type Noise, heard, stepReach } from "./senses";
+import { eyeOf } from "./player";
+import { type Ground, type Noise, heard, spots, stepReach } from "./senses";
+import { STEALTH } from "./stealth";
 import type { World, WorldEvent } from "./world";
 
 /** Ce qui s'entend, et d'où (m) */
@@ -50,11 +53,23 @@ export interface Watch {
   beat: number;
   /** Les portes à musique qu'il a passées */
   readonly inside: boolean[];
+  /** Les portes qu'il a laissées ouvertes, et que personne n'a remarquées */
+  readonly ajar: Set<number>;
 }
 
 export type WatchEvent =
   /** Un garde change d'humeur */
-  | { type: "mood"; who: Fighter; mood: Mood }
+  | {
+      type: "mood";
+      who: Fighter;
+      mood: Mood;
+      from: Mood;
+      /** Un collègue lui a demandé de l'aide, ou une porte a bougé */
+      asked?: boolean;
+      door?: boolean;
+    }
+  /** Il trouve un collègue à terre */
+  | { type: "found"; who: Fighter; by: Fighter }
   /** Son appel part : tous sont au courant */
   | { type: "radio"; by: Fighter };
 
@@ -64,10 +79,13 @@ const BEAT = 0.2;
 type Emit = (event: WorldEvent) => void;
 
 /** Un corps à cet endroit, tourné vers la suite de sa ronde */
-function post({ body }: Fighter, [first, next = first]: Round): void {
-  const { x, y, z } = first!;
+function post(guard: Fighter, [first, next = first]: Round): void {
+  const { body } = guard;
+  const { x, y, z, yaw = body.yaw } = first!;
   Object.assign(body, { x, y, z, vx: 0, vz: 0 });
-  body.yaw = next === first ? body.yaw : Math.atan2(x - next!.x, z - next!.z);
+  body.yaw = next === first ? yaw : Math.atan2(x - next!.x, z - next!.z);
+  // (personne ne l'attaque au départ : il ne clignote pas)
+  guard.safe = 0;
 }
 
 export function createWatch(
@@ -86,7 +104,15 @@ export function createWatch(
       ...([bots[i]!, round, new Belief(ways), createRng(77 + i), i] as const),
     );
   });
-  return { plan, guards, noises: [], loud: 0, beat: 0, inside: [] };
+  return {
+    plan,
+    guards,
+    noises: [],
+    loud: 0,
+    beat: 0,
+    inside: [],
+    ajar: new Set(),
+  };
 }
 
 export function resetWatch({ watch }: World): void {
@@ -95,6 +121,7 @@ export function resetWatch({ watch }: World): void {
   }
   watch.noises.length = watch.inside.length = 0;
   watch.loud = watch.beat = 0;
+  watch.ajar.clear();
   for (const guard of watch.guards) {
     post(guard.fighter, guard.round);
     resetGuard(guard);
@@ -112,6 +139,11 @@ export function hearWatch({ watch, me }: World, event: WorldEvent): void {
   ) => void watch.noises.push({ x, y, z, reach });
   switch (event.type) {
     case "door":
+      if (event.by === me && event.open) {
+        watch.ajar.add(event.at);
+      } else {
+        watch.ajar.delete(event.at);
+      }
       return event.by === me ? make(me.body, NOISES.door) : undefined;
     case "splash":
       return event.who === me ? make(me.body, NOISES.splash) : undefined;
@@ -170,10 +202,53 @@ function hear(guard: Guard, noises: readonly Noise[]): boolean {
   return true;
 }
 
-const change = (guard: Guard, mood: Mood, emit: Emit): void => {
+const change = (
+  guard: Guard,
+  mood: Mood,
+  emit: Emit,
+  why: { readonly asked?: boolean; readonly door?: boolean } = {},
+): void => {
+  const from = guard.mood;
   setMood(guard, mood);
-  emit({ type: "mood", who: guard.fighter, mood });
+  emit({ type: "mood", who: guard.fighter, mood, from, ...why });
 };
+
+const eye = { x: 0, y: 0, z: 0, yaw: 0 };
+
+/** Un collègue à terre : l'alerte. Une porte qui a bougé : il va voir. */
+function notice(world: World, watch: Watch, guard: Guard, emit: Emit): void {
+  const { room, doors } = world;
+  const { body } = guard.fighter;
+  const sights = { blocks: room.blocks, doors };
+  eyeOf(body, eye);
+  eye.yaw = body.yaw;
+  for (const other of watch.guards) {
+    const { x, y, z } = other.fighter.body;
+    const lies = other.nap > 0 && !other.found;
+    if (lies && spots(eye, { x, y: y + 0.4, z }, GUARD.body, sights)) {
+      other.found = true;
+      // (il le secoue)
+      other.nap = Math.min(other.nap, STEALTH.shaken);
+      emit({ type: "found", who: other.fighter, by: guard.fighter });
+      if (guard.mood !== "alert") {
+        change(guard, "alert", emit);
+        guard.radio = GUARD.radio;
+        guard.stirred = true;
+        guard.belief.hear({ x, y, z }, 6);
+      }
+    }
+  }
+  for (const at of watch.ajar) {
+    const { x, y, z } = doors[at]!;
+    if (spots(eye, { x, y: y + 1.2, z }, GUARD.door, sights)) {
+      watch.ajar.delete(at);
+      if (guard.mood === "calm") {
+        change(guard, "curious", emit, { door: true });
+      }
+      guard.belief.hear({ x, y, z }, 2);
+    }
+  }
+}
 
 /** Ses sens, puis ce qu'il en conclut. Les gardes ne connaissent rien d'autre de vous. */
 export function stepWatch(world: World, dt: number, emit: Emit): void {
@@ -195,6 +270,7 @@ export function stepWatch(world: World, dt: number, emit: Emit): void {
       guard.think += GUARD.think;
       guard.belief.spread(GUARD.think);
       look(guard, me, { blocks: room.blocks, doors });
+      notice(world, watch, guard, emit);
       talk(guard, awake, emit);
     }
     judge(guard, me, awake, dt, emit);
@@ -224,7 +300,7 @@ function talk(guard: Guard, awake: readonly Guard[], emit: Emit): void {
       other.belief.share(guard.belief);
     }
     if (asked) {
-      change(other, "search", emit);
+      change(other, "search", emit, { asked: true });
     }
   }
 }
@@ -297,6 +373,47 @@ export function guardOf({ watch }: World, fighter: Fighter): Guard | null {
 
 const fights = ({ mood, unseen }: Guard) =>
   mood === "alert" && unseen < GUARD.blink;
+
+/** Un endroit où ils vous croient, et le plus inquiet de ceux qui le pensent */
+export interface Ghost {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly mood: Mood;
+}
+
+const WORRY: readonly Mood[] = ["calm", "curious", "search", "alert"];
+/** Deux gardes qui pensent au même coin n'en montrent qu'un (m) */
+const SAME = 2.5;
+
+/** Où ils vous croient, le plus inquiétant d'abord, dans `out` */
+export function ghostsOf({ watch, nav }: World, out: Ghost[]): Ghost[] {
+  out.length = 0;
+  for (const guard of watch?.guards ?? []) {
+    const { mood, fighter } = guard;
+    const at = fighter.alive && mood !== "calm" ? suspect(guard, nav) : null;
+    if (at) {
+      out.push({ ...at, mood });
+    }
+  }
+  out.sort((a, b) => WORRY.indexOf(b.mood) - WORRY.indexOf(a.mood));
+  let kept = 0;
+  for (const one of out) {
+    const { x, y, z } = one;
+    const known = out
+      .slice(0, kept)
+      .some(
+        (other) =>
+          Math.hypot(other.x - x, other.z - z) < SAME &&
+          Math.abs(other.y - y) < 1,
+      );
+    if (!known) {
+      out[kept++] = one;
+    }
+  }
+  out.length = kept;
+  return out;
+}
 
 /** Où vont les autres : pas deux au même endroit */
 export const busyBut = ({ watch }: World, guard: Guard) =>

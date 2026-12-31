@@ -21,6 +21,7 @@ import {
   rankOf,
   sayScore,
 } from "../game/medals";
+import type { StealthTale } from "../game/stealth-hud";
 import { FAMILY_NAMES, Trial } from "../game/trials";
 import { IconComponent } from "../shared/icon.component";
 import { MedalComponent } from "../shared/medal.component";
@@ -66,6 +67,9 @@ const still = () =>
       <section aria-live="polite">
         <p class="where">{{ families[trial().family] }} · {{ trial().name }}</p>
         <h1>{{ title() }}</h1>
+        @if (tale()?.line; as line) {
+          <p class="line">{{ line }}</p>
+        }
         <p class="score">
           @if (arrived()) {
             <b>{{ say(result().score) }}</b>
@@ -76,6 +80,19 @@ const still = () =>
             <span>Votre meilleur : {{ say(result().best) }}</span>
           }
         </p>
+        @if (tale(); as tale) {
+          <table>
+            <tbody>
+              @for (cost of tale.costs; track cost.name) {
+                <tr [class.free]="!cost.lost">
+                  <th scope="row">{{ cost.name }}</th>
+                  <td>{{ cost.count }}</td>
+                  <td>{{ cost.lost ? "−" + cost.lost : "0" }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
         @if (act() === "after") {
           <p class="line">
             Personne ne vous en avait parlé. Vous l’avez trouvée quand même.
@@ -85,7 +102,7 @@ const still = () =>
             <app-medal [medal]="aim.medal" />{{ aim.line }}
           </p>
         }
-        @if (result().unlocked) {
+        @if (result().unlocked && !tale()) {
           <div class="cut won">
             <app-reward [reward]="trial().reward" [won]="true" />
             <strong>Débloqué !</strong>
@@ -119,9 +136,9 @@ const still = () =>
           <a
             class="button button-quiet"
             routerLink="/ligue"
-            [queryParams]="{ epreuve: trial().id }"
+            [queryParams]="tale() ? {} : { epreuve: trial().id }"
           >
-            <app-icon name="exit" />Quitter
+            <app-icon name="exit" />{{ tale() ? "Les défis" : "Quitter" }}
           </a>
         </div>
       </section>
@@ -133,6 +150,8 @@ const still = () =>
 export class TrialOverComponent {
   readonly trial = input.required<Trial>();
   readonly result = input.required<Result>();
+  /** Une infiltration : son titre et son décompte */
+  readonly tale = input<StealthTale | null>(null);
   readonly again = output<void>();
   protected readonly families = FAMILY_NAMES;
   protected readonly shards = Array.from({ length: 12 }, (_, i) => i / 12);
@@ -146,6 +165,10 @@ export class TrialOverComponent {
   });
   protected readonly title = computed(() => {
     const medal = this.shown();
+    const named = this.tale()?.title;
+    if (medal && named && this.act() !== "after") {
+      return named;
+    }
     if (medal) {
       return medal === "platinum" ? "Platine !" : MEDAL_NAMES[medal];
     }
@@ -165,7 +188,9 @@ export class TrialOverComponent {
   protected readonly next = computed(() => {
     // (à relire après chaque partie : elle a pu ouvrir la suite)
     this.result();
-    const next = nextOf(this.trial());
+    // (l'infiltration est encore à part)
+    const alone = this.trial().family === "stealth";
+    const next = alone ? null : nextOf(this.trial());
     return next && isOpen(next) ? next : null;
   });
   /** L'argent en poche, on passe plutôt à la suite */

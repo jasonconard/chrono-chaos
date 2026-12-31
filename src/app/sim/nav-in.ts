@@ -24,7 +24,7 @@ const EDGE = 0.05;
 
 /** Les chemins de cette arène, mécanismes compris ; `works` : ceux de la partie en cours */
 export const navIn = (
-  { blocks, leap, home, panes = [], works: spec, gravity }: Room,
+  { blocks, leap, home, panes = [], works: spec, gravity, apart }: Room,
   works: Works | null = createWorks(spec),
   wards: readonly Guard[] = [],
 ): Nav =>
@@ -33,4 +33,5 @@ export const navIn = (
     ...([leap, home, waysOf(works), wards] as const),
     highest(jumpIn({ gravity })),
     gravity,
+    apart,
   );

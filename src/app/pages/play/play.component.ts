@@ -49,6 +49,8 @@ import type { Party } from "../../net/play";
 import { QuestOverComponent } from "../../hud/quest-over.component";
 import { RadarComponent } from "../../hud/radar.component";
 import { SpectatorComponent } from "../../hud/spectator.component";
+import { StealthHudComponent } from "../../hud/stealth-hud.component";
+import { WaryComponent } from "../../hud/wary.component";
 import { SideBySide } from "../../shared/side-by-side";
 import { ARMS } from "../../sim/armory";
 import { knownMap } from "../../sim/maps";
@@ -87,8 +89,10 @@ export interface Free {
     RadarComponent,
     RouterLink,
     SpectatorComponent,
+    StealthHudComponent,
     TouchPadComponent,
     TrialOverComponent,
+    WaryComponent,
     WeaponHudComponent,
   ],
   templateUrl: "./play.component.html",
@@ -190,6 +194,7 @@ export class PlayComponent {
     viewChild.required<ElementRef<HTMLElement>>("surface");
   private readonly touchPad = viewChild.required(TouchPadComponent);
   private readonly radar = viewChild(RadarComponent);
+  private readonly wary = viewChild(WaryComponent);
   private runtime: GameRuntime | null = null;
   private left = false;
   private readonly keeper = inject(KeeperService);
@@ -381,6 +386,10 @@ export class PlayComponent {
         },
         onStick: (view) => this.touchPad().moveStick(view),
         onRadar: (blips) => this.radar()?.draw(blips),
+        onWatch: (signs) => {
+          this.radar()?.watch(signs);
+          this.wary()?.draw(signs);
+        },
         onPress: (button, on) => this.touchPad().press(button, on),
       });
       if (late()) {

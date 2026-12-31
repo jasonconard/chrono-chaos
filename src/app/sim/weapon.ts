@@ -50,7 +50,9 @@ export type WeaponId =
   | ("nine" | "ninepair" | "colt" | "uzi" | "pump" | "sniper")
   | ("launcher" | "rocket" | "mine" | "molotov")
   | ("knuckles" | "extinguisher" | "beam" | "ricochet")
-  | ("mic" | "plush");
+  | ("mic" | "plush")
+  /** L'infiltration seulement (stealth.ts) */
+  | "can";
 
 /** Comment elle se tient : de là viennent les gestes et la vue */
 export type Hold =
@@ -91,6 +93,8 @@ export interface WeaponDef {
     readonly last: number;
     readonly burn: number;
   };
+  /** Ne blesse personne : le bruit de sa chute attire (stealth.ts) */
+  readonly lure?: boolean;
   /** Se colle à la paroi qu'elle atteint, sans toucher personne en vol (mines.ts) */
   readonly trap?: boolean;
   /** Armé à fond, le coup crache un nuage (hazards.ts) */
@@ -170,6 +174,13 @@ export const SLING: WeaponDef = {
   ...{ id: "sling", hold: "sling", damage: 45, magazine: 1, range: 60 },
   ...{ interval: 0.1, reload: 0.25, spare: 19 },
   charge: { time: 0.5, least: 0.25, speed: [12, 36], fall: 9, zoom: 0.12 },
+};
+
+/** Une canette ramassée : on tient pour la lancer plus loin */
+export const CAN: WeaponDef = {
+  ...{ id: "can", hold: "throw", damage: 0, magazine: 1, range: 30 },
+  ...{ interval: 0.3, reload: 0.4, spare: 1, lure: true },
+  charge: { time: 0.7, least: 0.3, speed: [5, 15], fall: 10, zoom: 0 },
 };
 
 /** En deçà, un appui bref : le coup reste normal */

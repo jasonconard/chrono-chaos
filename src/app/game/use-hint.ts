@@ -2,6 +2,7 @@ import { doorAt } from "../sim/doors";
 import { leafAt } from "../sim/movers";
 import { buttonAt } from "../sim/switches";
 import { canWatch, seated } from "../sim/screens";
+import { preyOf } from "../sim/stealth";
 import { turretNear } from "../sim/turret";
 import { wardAt } from "../sim/wards";
 import type { World } from "../sim/world";
@@ -15,6 +16,9 @@ export function useHint(world: World): HudState["door"] {
   }
   if (!me.alive) {
     return null;
+  }
+  if (preyOf(world)) {
+    return "Assommer";
   }
   const door = doorAt(doors, me.body);
   if (door >= 0) {

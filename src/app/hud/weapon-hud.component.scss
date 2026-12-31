@@ -233,6 +233,23 @@ small {
   }
 }
 
+.state:has(.cans) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cans {
+  display: flex;
+  gap: 2px;
+  color: var(--accent);
+  font-size: 1.5rem;
+
+  .none {
+    color: #ffffff4d;
+  }
+}
+
 .state .other {
   position: absolute;
   bottom: 0;

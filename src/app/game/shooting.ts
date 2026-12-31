@@ -62,6 +62,7 @@ import { TowerView } from "../render/tower-view";
 import { EscortView } from "../render/escort-view";
 import { ColossusView } from "../render/colossus-view";
 import { HeistView } from "../render/heist-view";
+import { StealthView } from "../render/stealth-view";
 import { DrillView } from "../render/drill-view";
 import { QuestView } from "../render/quest-view";
 import { ManorView } from "../render/manor-view";
@@ -118,6 +119,7 @@ import { WEAPON_NAMES } from "./weapon-names";
 import { whizOf } from "./whiz";
 import { ExtrasShow, extrasFor } from "./extras-show";
 import { ReactionsShow } from "./reactions-show";
+import { StealthShow } from "./stealth-show";
 import { WorksShow } from "./works-show";
 import { StepsShow } from "./steps-show";
 import { WidowShow } from "./widow-show";
@@ -283,6 +285,9 @@ export class Shooting {
   /** Le casque et le repère du protégé ; nul dans les autres modes */
   private readonly escort: EscortView | null;
   private readonly drill: DrillView | null;
+  /** L'infiltration : ce qu'on en voit et ce qu'on en entend ; nuls ailleurs */
+  private readonly stealth: StealthView | null;
+  private readonly guards: StealthShow | null;
   /** Nulle dans une arène sans tourelle */
   private readonly turret: TurretView | null;
   /** Boutons, portes, plateformes… ; nuls dans une arène sans mécanisme */
@@ -433,6 +438,24 @@ export class Shooting {
     if (this.drill) {
       stage.scene.add(this.drill.root);
     }
+    this.stealth =
+      world.stealth &&
+      new StealthView(
+        ...([world, world.stealth] as const),
+        (who, out) => this.troupe.of(who)?.headAt(out) ?? null,
+        () => this.troupe.double(),
+      );
+    if (this.stealth) {
+      stage.scene.add(this.stealth.root);
+    }
+    this.guards =
+      world.stealth &&
+      new StealthShow(world, {
+        from: (who, name, loud, reach) => this.from(who, name, loud, reach),
+        play: (name, loud) => this.sounds.play(name, loud),
+        buzz: (name) => this.haptics.play(name),
+        fall: ({ body: { x, y, z } }) => this.effects.puff(x, y + 1, z),
+      });
     const { turret } = world.room;
     this.turret = turret ? new TurretView(turret) : null;
     if (this.turret) {
@@ -564,6 +587,7 @@ export class Shooting {
   /** Appelé pendant un pas de simulation */
   on(event: WorldEvent): void {
     this.feed.hear(event);
+    this.guards?.on(event);
     switch (event.type) {
       case "shot":
         return this.shot(event);
@@ -752,7 +776,9 @@ export class Shooting {
     keep: number,
   ): void {
     const { me } = this.world;
-    this.hands.show(me.alive && !me.sick && !screenOf(this.world, me));
+    // (une canette lancée laisse la main vide)
+    const bare = me.sick || (me.weapon.def.lure && dry(me.weapon));
+    this.hands.show(me.alive && !bare && !screenOf(this.world, me));
     this.hands.update(dt, by, me.weapon, keep);
     this.hands.charm(dt, me);
     // (une main sur l'obstacle : l'arme se baisse)
@@ -790,6 +816,8 @@ export class Shooting {
     this.heist?.update(dt, this.stage.camera);
     this.giant?.update(dt, this.stage.camera);
     this.drill?.update(dt, ahead, this.stage.camera);
+    this.guards?.update(dt);
+    this.stealth?.update(dt, this.stage.camera);
     this.works?.update(dt, alpha);
     this.reactions?.update(dt);
     this.extras?.update(dt, this.stage.camera);
@@ -1098,6 +1126,7 @@ export class Shooting {
     this.giant?.dispose();
     this.escort?.dispose();
     this.drill?.dispose();
+    this.stealth?.dispose();
     this.reactions?.dispose();
     this.extras?.dispose();
     this.targets.dispose();
@@ -1317,7 +1346,8 @@ export class Shooting {
     traceArc(world, me, path);
     const { def } = me.weapon;
     const muzzle = def.hold === "rifle" ? this.hands.tipAt(this.spot) : null;
-    this.arc.update(path, this.stage.camera, areaOf(def), muzzle);
+    const zone = def.lure ? 0.45 : areaOf(def);
+    this.arc.update(path, this.stage.camera, zone, muzzle);
   }
 
   /** L'arme du joueur se tend : elle grince, puis un signal à fond */
@@ -1350,7 +1380,8 @@ export class Shooting {
   private loose({ by, arrow }: Of<"loose">): void {
     const view = this.troupe.of(by);
     const pebble = arrow.def === SLING;
-    const bomb = areaOf(arrow.def) > 0 || arrow.def.id === "plush";
+    const soft = arrow.def.id === "plush" || arrow.def.lure === true;
+    const bomb = areaOf(arrow.def) > 0 || soft;
     const { sound, flash } = REPORT[arrow.def.id];
     const gun = !!arrow.def.flight;
     const name = gun ? sound : bomb ? "whoosh" : pebble ? "snap" : "loose";
@@ -1384,6 +1415,8 @@ export class Shooting {
       this.at({ x, z }, "bubble");
     } else if (arrow.def.id === "plush") {
       this.at({ x, z }, "squeak");
+    } else if (arrow.def.lure) {
+      this.at({ x, z }, "tin", 0.6);
     } else {
       this.at({ x, z }, "bounce");
     }
@@ -1401,6 +1434,8 @@ export class Shooting {
       const { volume, pan } = this.heard(hit);
       this.effects.blast(hit.x, hit.y, hit.z);
       this.sounds.play("blast", Math.min(1, volume * 1.6), pan);
+    } else if (arrow.def.lure) {
+      this.at(hit, "tin", 1.4, 20);
     } else if (arrow.def.id === "plush") {
       this.at(hit, "squeak", 1.2);
       this.effects.puff(hit.x, hit.y, hit.z);

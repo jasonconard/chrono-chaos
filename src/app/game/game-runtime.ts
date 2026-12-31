@@ -54,6 +54,8 @@ import { soloOf, trialOf } from "./solo";
 import { type Result, record } from "./ligue";
 import { type Outcome, aimAt, goalOf, outcomeOf } from "./medals";
 import type { Trial } from "./trials";
+import { type StealthTale, stealthHud, stealthTale } from "./stealth-hud";
+import { WatchReader, type WatchSigns } from "./watch-signs";
 import type { Pose } from "./walker";
 import { Spectator } from "./spectator";
 import { aimCamera } from "./vantage";
@@ -110,6 +112,8 @@ export interface RuntimeOptions {
   onStick: (view: StickView | null) => void;
   /** Trente fois par seconde, quand il est dans les règles : à dessiner tout de suite */
   onRadar: (blips: readonly Blip[]) => void;
+  /** De même pour ce que voient et croient les gardes, dans l'infiltration */
+  onWatch: (signs: WatchSigns) => void;
   /** Un bouton tactile s'enfonce ou se relâche */
   onPress: (button: TouchButton, on: boolean) => void;
 }
@@ -121,6 +125,8 @@ const FELT: ReadonlySet<TouchButton> = new Set<TouchButton>([
 
 /** Champ de la caméra pendant le ralenti : un peu plus serré, comme au cinéma */
 const FILM = 0.94;
+/** L'infiltration recommence dès qu'on a compris qu'on est tombé (s) */
+const AGAIN = 1.6;
 /** Le temps de tomber, avant de suivre les survivants (s) */
 const FALL = 2.2;
 
@@ -160,6 +166,7 @@ export class GameRuntime {
   private readonly watch = new BlowWatch();
   /** Nul sans partie, dans une épreuve, ou si les règles s'en passent */
   private readonly radar: Radar | null;
+  private readonly signs: WatchReader | null;
   private radarAge = 0;
   /** Compte les exploits, sauf chez un invité : l'hôte les lui donne */
   private tally: Tally | null = null;
@@ -206,6 +213,8 @@ export class GameRuntime {
   private ranks: readonly Rank[] | null = null;
   private result: Result | null = null;
   private tried: Outcome | null = null;
+  /** Une infiltration finie : son décompte */
+  private tale: StealthTale | null = null;
   /** Une épreuve jouée d'avance : depuis quand (s) */
   private doomed = 0;
 
@@ -221,6 +230,7 @@ export class GameRuntime {
     const { trial, quest, free } = options;
     const wanted = world.match && world.rules.radar;
     this.radar = wanted && !(trial ?? quest ?? free) ? new Radar() : null;
+    this.signs = world.stealth && new WatchReader(world.watch!.guards);
     const place = options.craft ? "own" : knownMap(world.room.id);
     this.ledger =
       options.counts && world.match
@@ -435,7 +445,7 @@ export class GameRuntime {
     this.spectator = null;
     this.revive();
     this.lastDeath = null;
-    this.result = this.tried = null;
+    this.result = this.tried = this.tale = null;
     this.doomed = 0;
     this.paused = false;
     this.shooting.pause(false);
@@ -655,6 +665,7 @@ export class GameRuntime {
     const { trial, quest } = this.options;
     if (trial) {
       this.result = record(trial, outcomeOf(this.world, trial.measure));
+      this.tale = stealthTale(this.world);
     } else if (quest) {
       this.tried = outcomeOf(this.world, quest.measure);
     }
@@ -825,6 +836,9 @@ export class GameRuntime {
       const who = this.spectator?.who ?? this.world.me;
       this.options.onRadar(this.radar.step(this.world, who, this.radarAge));
       this.radarAge = 0;
+    } else if (this.signs && this.radarAge > 1 / 31) {
+      this.options.onWatch(this.signs.step(this.world, this.radarAge));
+      this.radarAge = 0;
     }
     // (dix fois par seconde suffisent pour allumer un bouton)
     this.shelterAge += animated;
@@ -840,7 +854,13 @@ export class GameRuntime {
 
   /** Une épreuve s'arrête avec le joueur : plus rien ne peut changer son score */
   private giveUp(elapsed: number): void {
-    const { me, rules } = this.world;
+    const { me, rules, stealth } = this.world;
+    if (stealth) {
+      if (!me.alive && me.since > AGAIN) {
+        this.restart();
+      }
+      return;
+    }
     const done = isOut(this.world, me) || (rules.mode === "virus" && me.sick);
     this.doomed = done ? this.doomed + elapsed : 0;
     if (this.doomed > FALL) {
@@ -983,6 +1003,8 @@ export class GameRuntime {
       tried: this.tried,
       watching: this.spectator?.who.name ?? null,
       ranks: this.ranks,
+      stealth: steady(this.hud?.stealth, stealthHud(this.world)),
+      tale: this.tale,
       radar: this.radar !== null,
       death: this.dying?.death ?? null,
       finale: this.finale && tale(this.finale.blow, me),

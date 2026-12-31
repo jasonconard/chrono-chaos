@@ -13,12 +13,14 @@ export const FAMILIES = [
   ...LEAGUES,
   ...(["range", "smash", "race", "twist"] as const),
 ] as const;
-export type Family = (typeof FAMILIES)[number];
+/** L'infiltration n'a pas encore d'entrée dans les Défis */
+export type Family = (typeof FAMILIES)[number] | "stealth";
 
 export const FAMILY_NAMES: Readonly<Record<Family, string>> = {
   ...{ amateur: "Amateur", pro: "Pro", elite: "Élite" },
   ...{ range: "Stand de tir", smash: "Casse-tout" },
   ...{ race: "Course", twist: "Contraintes" },
+  stealth: "Infiltration",
 };
 
 /** Ce qu'on gagne avec l'argent : un personnage, ou une pièce du créateur */
@@ -502,8 +504,33 @@ export const TRIALS: readonly Trial[] = [
 export const trialsOf = (family: Family): readonly Trial[] =>
   TRIALS.filter((trial) => trial.family === family);
 
+/**
+ * À l'essai, ouvert par son adresse (#/jeu?epreuve=coffre-du-patron) ; sa récompense reste
+ * à choisir.
+ */
+export const HEIST: Trial = {
+  ...{ id: "coffre-du-patron", family: "stealth", map: "karaoke" },
+  name: "Le coffre du patron",
+  line: "De la ruelle au bureau, sans réveiller tout le quartier.",
+  rules: {
+    ...{ ...imposed("solo"), bots: 7, goal: 99, time: Infinity },
+    kits: false,
+  },
+  ...{ level: "normal", set: ["nine"], foes: OFFICE },
+  ...{ measure: "points", win: true, steps: [0, 600, 900, 1000] },
+  lines: {
+    bronze: "Arriver au coffre",
+    silver: "Arriver au coffre avec 600 points",
+    gold: "Arriver au coffre avec 900 points",
+  },
+  reward: piece("", ""),
+  drill: "coffre-du-patron",
+};
+
+export const ALL_TRIALS: readonly Trial[] = [...TRIALS, HEIST];
+
 export const findTrial = (id: unknown): Trial | null =>
-  TRIALS.find((trial) => trial.id === id) ?? null;
+  ALL_TRIALS.find((trial) => trial.id === id) ?? null;
 
 export const isLeague = (family: Family): boolean =>
   LEAGUES.some((one) => one === family);

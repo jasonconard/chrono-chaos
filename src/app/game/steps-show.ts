@@ -11,6 +11,8 @@ const OWN = 0.2;
 /** Ceux des autres disent d'où ils viennent ; à cette distance, la moitié (m) */
 const OTHERS = 0.55;
 const REACH = 5;
+/** Dans l'infiltration, on guette les pas des gardes */
+const GUARDS = { loud: 0.95, reach: 9 } as const;
 /** Plus faible que ça, on ne cherche même pas le sol */
 const FAINT = 0.03;
 /** Une foule ne crépite pas : entre deux pas des autres (s), sauf s'il est bien plus fort */
@@ -54,8 +56,13 @@ export class StepsShow {
         continue;
       }
       const mine = who === ear;
-      const { volume, pan } = heardFrom(ear.body, body, REACH);
-      const loud = force * (mine ? OWN : OTHERS * volume) * (giant ? 1.7 : 1);
+      const { volume, pan } = heardFrom(
+        ear.body,
+        body,
+        this.world.stealth ? GUARDS.reach : REACH,
+      );
+      const others = this.world.stealth ? GUARDS.loud : OTHERS;
+      const loud = force * (mine ? OWN : others * volume) * (giant ? 1.7 : 1);
       if (!mine && this.rest > 0 && loud < this.last * 1.5) {
         continue;
       }

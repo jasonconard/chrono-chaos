@@ -457,6 +457,10 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
     case "gain":
     case "ring":
     case "mood":
+    case "found":
+    case "knock":
+    case "wake":
+    case "can":
     case "radio":
       // (les défis se jouent seul)
       return null;

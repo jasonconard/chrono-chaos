@@ -12,6 +12,7 @@ import { BREATHS, Clip, EFFECTS, RELOAD, WHIZZES, GROANS } from "./bank";
 import { voiceOf } from "./voices";
 import { type GroanKind, type Throat, groanOf } from "./groans";
 import { REACTION_SOUNDS, type ReactionSound } from "./reaction-sounds";
+import { STEALTH_SOUNDS, type StealthSound } from "./stealth-sounds";
 import { type Part, WORKS_SOUNDS, type WorksSound } from "./works-sounds";
 
 /** Un numéro au hasard sous `count`, différent du dernier */
@@ -119,11 +120,12 @@ type Simple =
   | "referee"
   | Report;
 
-type Made = WorksSound | ReactionSound;
+type Made = WorksSound | ReactionSound | StealthSound;
 /** Les sons faits de quelques bruits, sans fichier */
 const MADE: Readonly<Record<Made, readonly Part[]>> = {
   ...WORKS_SOUNDS,
   ...REACTION_SOUNDS,
+  ...STEALTH_SOUNDS,
 };
 
 /** Force de chaque voix de mort-vivant : on doit les entendre venir sous les tirs */

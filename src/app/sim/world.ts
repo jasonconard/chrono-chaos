@@ -181,6 +181,15 @@ import {
   turretNear,
   vacate,
 } from "./turret";
+import {
+  type Stealth,
+  type StealthEvent,
+  closed,
+  createStealth,
+  hearStealth,
+  knock,
+  resetStealth,
+} from "./stealth";
 import { sightIn } from "./storm";
 import {
   Drill,
@@ -231,6 +240,7 @@ import {
 } from "./screens";
 import { type Works, isLive } from "./works";
 import {
+  CAN,
   WeaponDef,
   damageAt,
   flightOf,
@@ -331,6 +341,8 @@ export interface World {
   readonly drill: Drill | null;
   /** Les gardes et ce qu'ils croient (watch.ts) ; nuls hors de l'infiltration */
   readonly watch: Watch | null;
+  /** Le défi d'infiltration (stealth.ts) ; nul ailleurs */
+  readonly stealth: Stealth | null;
   /** Copie d'une partie calculée ailleurs : l'hôte décide des coups et du score */
   readonly mirror: boolean;
   /** Peut changer en pleine partie */
@@ -469,6 +481,7 @@ export type WorldEvent =
   | EscortEvent
   | DrillEvent
   | WatchEvent
+  | StealthEvent
   | { type: "over" };
 
 type Emit = (event: WorldEvent) => void;
@@ -570,9 +583,11 @@ function dress(fighter: Fighter, made: Custom | null): Fighter {
 
 const ALONE: readonly Persona[] = [{ name: "Vous", cast: "cowboy" }];
 
-export function createWorld(from: Room, options: WorldOptions = {}): World {
+export function createWorld(arena: Room, options: WorldOptions = {}): World {
   const { humans: people = ALONE } = options;
   const online = options.mirror === true || people.length > 1;
+  const sneaky = options.drill?.kind === "stealth" ? options.drill : null;
+  const from = sneaky ? closed(arena, sneaky) : arena;
   const works = createWorks(from.works, online);
   // (ce qui bouge n'appartient qu'à cette partie)
   const room = works
@@ -586,14 +601,14 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
   const [first, ...others] = (set ?? []).map((id) => ARMS[id]);
   const rng = createRng(seed);
   const twists = (!mirror && humans.length === 1 && options.twists) || null;
-  const plan =
-    (!mirror && humans.length + bots.length === 1 && options.drill) || null;
+  const alone = sneaky ? humans.length : humans.length + bots.length;
+  const plan = (!mirror && alone === 1 && options.drill) || null;
   const seats = seatsOf(
     ...([humans.length + bots.length, twists?.allies] as const),
     options.camps,
   );
   const place = (i: number) => plan?.start ?? startOf(room, rules, seats[i]!);
-  const own = twists?.only ? ARMS[twists.only] : first;
+  const own = sneaky ? CAN : twists?.only ? ARMS[twists.only] : first;
   const players = humans.map(({ name, cast, made = null, handicap }, i) => {
     const player = createFighter(i, name, cast, place(i), null, own);
     player.handicap = handicap ?? null;
@@ -634,7 +649,10 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
     ...extrasOf(plan, room.blocks),
   ]);
   const world: World = {
-    watch: mirror ? null : createWatch(options.watch, fighters, nav),
+    watch: mirror
+      ? null
+      : createWatch(sneaky?.watch ?? options.watch, fighters, nav),
+    stealth: sneaky && plan && createStealth(sneaky, nav(), rivals),
     ...{ room, me, rng, rules, fighters, seats, mirror, downs: 0 },
     ...{ twists, strain: createStrain() },
     drill: plan && createDrill(plan, props, nav()),
@@ -701,6 +719,7 @@ export function createWorld(from: Room, options: WorldOptions = {}): World {
   resetSiege(world);
   resetReign(world);
   resetEscort(world);
+  resetStealth(world);
   return world;
 }
 
@@ -762,6 +781,7 @@ export function restart(world: World): void {
   resetEscort(world);
   resetDrill(world);
   resetWatch(world);
+  resetStealth(world);
   Object.assign(world.strain, createStrain());
   world.pickups.forEach((p) => (p.wait = p.loot ? Infinity : 0));
   world.kits.forEach((kit) => (kit.wait = 0));
@@ -810,6 +830,7 @@ export function stepWorld(
           tell(event);
           hearDrill(world, event, tell);
           hearWatch(world, event);
+          hearStealth(world, event);
         };
   const slowed = timely(world.rules.mode);
   const quest = slowed && !world.mirror;
@@ -836,9 +857,12 @@ export function stepWorld(
   stepWatch(world, dt, emit);
   for (const fighter of fighters) {
     stepFighter(fighter, dt);
-    // (la horde, elle, revient quand une vague l'appelle)
+    // (la horde, elle, revient quand une vague l'appelle ; un assommé se réveille)
     const due =
-      !world.mirror && !fighter.feral && fighter.since >= FIGHT.respawn;
+      !world.mirror &&
+      !fighter.feral &&
+      !world.stealth &&
+      fighter.since >= FIGHT.respawn;
     if (!fighter.alive && due && !fighter.vip && !isOut(world, fighter)) {
       revive(fighter, spawnFor(world, fighter));
       if (fighter.brain) {
@@ -1047,7 +1071,11 @@ function act(
   if (!free) {
     return;
   }
-  if (wish.use && !handle(world, fighter, emit)) {
+  if (
+    wish.use &&
+    !knock(world, fighter, emit) &&
+    !handle(world, fighter, emit)
+  ) {
     if (turretNear(world, fighter)) {
       seat = world.turret!;
       mount(seat, fighter);
@@ -1073,8 +1101,11 @@ function act(
   const { weapon } = fighter;
   const pull = pullOf(weapon.def);
   // (l'entraînement ne s'arrête pas faute de balles)
-  if (!world.match || world.drill) {
+  if ((!world.match || world.drill) && !weapon.def.lure) {
     weapon.spare = weapon.def.spare;
+  }
+  if (dry(weapon) && weapon.def.lure) {
+    return;
   }
   if (dry(weapon) && weapon.wait === 0) {
     give(fighter, nextWeapon(fighter)?.def ?? LAST);

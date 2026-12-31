@@ -1,6 +1,7 @@
 import { Mesh, Object3D } from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { WeaponId } from "../sim/weapon";
+import { canModel } from "./can-model";
 import { disposeTree } from "./dispose";
 import { Hook, Racks } from "./racks";
 
@@ -64,6 +65,7 @@ export const SHAPES: Readonly<Record<WeaponId, Shape>> = {
   ricochet: { muzzle: [0.27, 0.085] },
   mic: { muzzle: [0, 0.2] },
   plush: { muzzle: [0.6, 0.1], fore: [0.3, 0.02] },
+  can: { muzzle: [0, 0.06] },
 };
 
 /** Celles dont le modèle porte un autre nom */
@@ -87,6 +89,7 @@ export class Arsenal {
 
   static async load(url: string): Promise<Arsenal> {
     const { scene } = await new GLTFLoader().loadAsync(url);
+    scene.add(canModel());
     return new Arsenal(scene);
   }
 

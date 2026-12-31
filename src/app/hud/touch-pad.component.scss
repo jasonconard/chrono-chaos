@@ -103,6 +103,25 @@ svg {
   }
 }
 
+.fire app-icon {
+  font-size: 2.6rem;
+}
+
+.fire.empty {
+  --edge: #ffffff66;
+  --fill: #04101cb8;
+  --tick: #ffffff66;
+  opacity: 0.6;
+}
+
+.use.strike {
+  --edge: #fff2b0;
+  --fill: #ffc21ae6;
+  --tick: #fff;
+  color: var(--ink);
+  font-size: 0.72rem;
+}
+
 .jump {
   right: var(--safe-x);
   bottom: calc(var(--safe-y) + 164px);

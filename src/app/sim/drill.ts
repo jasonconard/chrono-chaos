@@ -3,6 +3,7 @@ import type { PropKind, PropSpot } from "./props";
 import { castRay } from "./ray";
 import type { Rng } from "./rng";
 import type { Block, Spot } from "./room";
+import { type StealthPlan, scoreOf, stepStealth } from "./stealth";
 import { TARGET, Target, createTarget } from "./targets";
 import type { ShotHit } from "./trace";
 import type { World, WorldEvent } from "./world";
@@ -40,7 +41,7 @@ export interface RacePlan {
   readonly rings: readonly Place[];
 }
 
-export type DrillPlan = RangePlan | SmashPlan | RacePlan;
+export type DrillPlan = RangePlan | SmashPlan | RacePlan | StealthPlan;
 
 export const DRILL = {
   /** Le compte à rebours avant de commencer (s) */
@@ -196,17 +197,23 @@ export function createDrill(
       : [];
   const rings =
     plan.kind === "race" ? plan.rings.map((one) => ground(one, nav)) : [];
-  return { plan, aims, rings, ...fresh() };
+  return { plan, aims, rings, ...fresh(plan) };
 }
 
-const fresh = () => ({
-  ...{ wait: DRILL.ready, score: 0, streak: 0, since: Infinity },
+/** L'infiltration commence tout de suite, et ses points ne font que baisser */
+const fresh = ({ kind }: DrillPlan) => ({
+  ...{
+    wait: kind === "stealth" ? 0 : DRILL.ready,
+    score: 0,
+    streak: 0,
+    since: Infinity,
+  },
   ...{ done: false, next: 0, pause: 0 },
 });
 
 export function resetDrill({ drill, targets }: World): void {
   if (drill) {
-    Object.assign(drill, fresh());
+    Object.assign(drill, fresh(drill.plan));
     targets.forEach((card) =>
       Object.assign(card, { up: false, since: Infinity }),
     );
@@ -231,11 +238,17 @@ export const leftOf = ({ drill, props }: World): number =>
 
 /** Ce qu'il faut aller chercher, du plus pressé au moins pressé, dans `out` */
 export function aimsOf(
-  { drill, props, targets }: World,
+  { drill, props, targets, stealth }: World,
   out: Place[],
 ): readonly Place[] {
   out.length = 0;
-  if (drill?.plan.kind === "race") {
+  if (drill?.plan.kind === "stealth") {
+    const { stages, goal } = drill.plan;
+    // (avant, c'est au radar de guider : rien ne traîne au milieu de l'image)
+    if (stealth?.stage === stages.length - 1) {
+      out.push(goal);
+    }
+  } else if (drill?.plan.kind === "race") {
     const ring = drill.rings[drill.next];
     if (ring) {
       out.push(ring);
@@ -289,6 +302,10 @@ export function stepDrill(world: World, dt: number, emit: Emit): void {
       return stepRange(world, drill, dt, emit);
     case "race":
       return stepRace(drill, me.body, emit);
+    case "stealth":
+      drill.done ||= stepStealth(world, dt, emit);
+      drill.score = scoreOf(world.stealth!.run, match.played);
+      return;
     case "smash":
       if (drill.since >= SMASH.chain) {
         drill.streak = 0;

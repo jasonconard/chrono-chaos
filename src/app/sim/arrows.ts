@@ -239,7 +239,7 @@ export function stepArrows(world: World, dt: number, emit: Emit): void {
     const down = hit.target !== null && hitTarget(hit.target, damage, hit.bull);
     world.downs += down ? 1 : 0;
     emit({ type: "strike", by, arrow, hit, down });
-    if (hit.fighter && hit.zone && !world.mirror) {
+    if (hit.fighter && hit.zone && !world.mirror && !arrow.def.lure) {
       hurt(world, hit.fighter, by, hit.zone, hit.side, damage, emit);
     }
     explode(world, by, arrow, hit, emit);

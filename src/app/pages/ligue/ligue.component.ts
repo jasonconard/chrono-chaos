@@ -92,10 +92,14 @@ export class LigueComponent {
 
   protected readonly family = computed<Family>(
     () =>
-      findTrial(this.epreuve())?.family ??
-      FAMILIES.find((id) => id === this.famille()) ??
+      this.known(findTrial(this.epreuve())?.family) ??
+      this.known(this.famille()) ??
       this.current(),
   );
+  /** Une famille qui a son onglet ici */
+  private known(family: string | undefined) {
+    return FAMILIES.find((id) => id === family);
+  }
   protected readonly tiles = computed(() =>
     trialsOf(this.family()).map((trial) => ({
       ...{ trial, id: trial.id, name: trial.name, medal: this.medalOf(trial) },
@@ -141,7 +145,8 @@ export class LigueComponent {
 
   /** L1 et R1 : la famille d'à côté */
   protected turn(by: 1 | -1) {
-    const next = FAMILIES[FAMILIES.indexOf(this.family()) + by];
+    const next =
+      FAMILIES[FAMILIES.findIndex((id) => id === this.family()) + by];
     if (next) {
       this.open(next);
     }

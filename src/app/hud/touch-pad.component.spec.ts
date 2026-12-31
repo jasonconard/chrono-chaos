@@ -74,4 +74,15 @@ describe("les boutons tactiles", () => {
       vi.useRealTimers();
     }
   });
+
+  it("en infiltration, on lance des canettes et l'on assomme", async () => {
+    const full = (await show({ cans: 2 })).button("fire")!;
+    expect(full.textContent).toContain("Lancer");
+    expect(full.classList).not.toContain("empty");
+    const none = (await show({ cans: 0 })).button("fire")!;
+    expect(none.classList).toContain("empty");
+    const near = (await show({ door: "Assommer" })).button("use")!;
+    expect(near.textContent).toContain("Assommer");
+    expect(near.classList).toContain("strike");
+  });
 });

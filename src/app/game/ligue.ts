@@ -2,6 +2,7 @@ import type { CastId } from "../sim/cast";
 import { MEDALS, Medal, Outcome, beats, judge, rankOf } from "./medals";
 import { loadSettings } from "./settings";
 import {
+  ALL_TRIALS,
   FAMILIES,
   Family,
   LEAGUES,
@@ -29,7 +30,7 @@ export function loadProgress(): Progress {
     const saved = (JSON.parse(localStorage.getItem(KEY) ?? "{}") ??
       {}) as Record<string, Partial<Feat> | null>;
     return Object.fromEntries(
-      TRIALS.flatMap(({ id }) => {
+      ALL_TRIALS.flatMap(({ id }) => {
         const { best, medal } = saved[id] ?? {};
         return typeof best === "number" && Number.isFinite(best)
           ? [[id, { best, medal: MEDALS.find((m) => m === medal) ?? null }]]
